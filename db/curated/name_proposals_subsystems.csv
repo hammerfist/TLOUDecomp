@@ -1,0 +1,49 @@
+addr,name,name_source,confidence,evidence
+0x0c86ae0,GetAssertHandler,inferred,medium,"4666 callers; returns global fn pointer 0x1b76790; every assert site calls it then invokes the result as handler(expr, __FILE__, __FUNCTION__, msg, line, 0) followed by int 0x41"
+0x0a80450,CheckProcessAccessConflict,string-evidence,high,"2203 callers; __FUNCTION__ argument of its own assert (process.cpp line 0x87c); body compares the updating process with the accessed one and prints ""Process %s trying to access process %s while both are updating."""
+0x0a805a0,RecordProcessAccess,inferred,low,"2201 callers; process.cpp; fetches the per-job updating process (sub_0a7d230) and tail-calls sub_0a766f0 in process-critical-section.cpp with (global 0x1769a10, updater, target, file, line, func); always paired with CheckProcessAccessConflict"
+0x0a7bef0,BoundFrame::GetLocatorWs,inferred,medium,2108 callers; bound-frame.cpp; refreshes the cached parent locator at +0x20/+0x30 from the bound rigid body (sub_0a6dfb0 on this+8) and returns parent * local (quat rotate + translate) through a hidden result pointer
+0x0c81050,operator delete(void*),inferred,medium,"1675 callers; memory-new-malloc-ps4.cpp; tail-calls the memory.cpp free routine sub_0c7d370(ptr, ""UNKNOWN"", 0, ""UNKNOWN""); 1675 callers"
+0x08118a0,ScriptArgIterator::ScriptArgIterator,inferred,medium,"1619 callers; nd-script-arg-iterator.cpp; stores argc, argv, index 0, expected count, function id into a 0x28-byte object and flags an arg-count error; called once at the top of ~1600 script natives; class name taken from the file name"
+0x0811930,ScriptArgIterator::~ScriptArgIterator,inferred,low,"1619 callers; nd-script-arg-iterator.cpp; single ret, same caller count (1619) as the constructor"
+0x0c81010,operator new(unsigned long),inferred,medium,"1556 callers; memory-new-malloc-ps4.cpp; tail-calls the memory.cpp allocate routine sub_0c7d290(size, align 16, ""UNKNOWN"", 0, ""UNKNOWN"")"
+0x07dcc00,,,,1421 callers; nd-game-object.cpp; one-line accessor returning the pointer at this+0x150; member not identified
+0x0c86ad0,GetAssertMessageFormatter,inferred,medium,846 callers; returns global fn pointer 0x1b76788; assert sites call the result with a printf-style format and pass the returned string as the handler message argument
+0x0bc4c30,LookupPointer,string-evidence,medium,679 callers; __FUNCTION__ argument of its assert (script-manager-eval.cpp line 0x2a7); looks a symbol up via sub_0bc46b0 and returns *entry; the message text names LookupSymbolValue so one of the two may be inlined
+0x0be85e0,StringToStringId,inferred,low,"637 callers; ndlib/text TU 1381; returns 0 for null/empty strings else tail-calls fn pointer 0x153bb28 (-> sub_0be8620) with (0, str, flag); 637 callers pass literal names"
+0x0c823f0,Thread::SleepMs,inferred,medium,631 callers; thread-ps4.cpp; edi*1000 then tail-call sceKernelUsleep
+0x0e1c080,hkArrayUtil::_reserveMore,library-match,medium,"585 callers; Havok base: (hkMemoryAllocator&, array, elemSize); doubles capacity (or 1), bufRealloc via vtable+0x30 or bufAlloc+memcpy when the DONT_DEALLOCATE sign bit of m_capacityAndFlags is set"
+0x0a71ca0,,,,"561 callers; ndlib/process TU 1205 (references event.h); validates a process handle (ptr + id at +0x8c), runs the access checks and dispatches; probably the event send path, not confirmed"
+0x0e26d90,hkReferencedObject::removeReference,library-match,medium,"561 callers; tests m_memSizeAndFlags (+8), decrements m_referenceCount (+0xA) under the global reference lock (inlined hkCriticalSection::enter/leave from hkPosixCriticalSection.inl), deletes at zero"
+0x0a7b8a0,BoundFrame::BoundFrame,inferred,medium,"552 callers; bound-frame.cpp; default-initialises a 0x60-byte object: invalid handle markers 0x7fcccccc, null binding, two identity locators"
+0x0e1bfd0,hkArrayUtil::_reserve,library-match,medium,"549 callers; Havok base: (hkMemoryAllocator&, array, numElem, elemSize); same realloc/alloc+memcpy split as _reserveMore with an explicit element count"
+0x0a7bed0,BoundFrame::operator=,inferred,medium,547 callers; bound-frame.cpp; copies 0x60 bytes (three ymm moves) and returns this
+0x0704d30,SafeSnprintf,inferred,low,"536 callers; variadic (buf, size, fmt, ...) -> vsnprintf, forces termination, returns bool fits; emitted in gamelib/audio/arm.cpp TU but called from exactly the 536 TUs that carry the ""An assertion fired in"" literal, i.e. a shared inline"
+0x0c02bd0,SetupNextState,string-evidence,medium,525 callers; __FUNCTION__ argument of its assert in finite-state-machine.cpp (argSize <= m_argBufAllocSize); memset/memcpy of the state argument buffer
+0x0c84610,MsgSetThreadChannel,inferred,low,482 callers; msg.cpp; stores the channel index into a thread-local via sub_0c86ca0; callers pass a small constant right before a print call
+0x0bc4cb0,LookupPointerOrDefault,inferred,low,480 callers; script-manager-eval.cpp; same lookup as LookupPointer (sub_0bc46b0) but returns the second argument when the symbol is missing
+0x0c81030,operator new[](unsigned long),inferred,low,470 callers; memory-new-malloc-ps4.cpp; byte-identical twin of 0xc81010 placed directly after it; which of the two is new and which is new[] is assumed from order
+0x0a7d4a0,,,,"426 callers; process.cpp; single ret, 426 callers; an empty (compiled-out) hook"
+0x0d62f80,,,,"425 callers; Scream TU 1654 (contains ""SCREAM Error: cause %d -> ...""); variadic wrapper that forwards a va_list to sub_0d63150; a library log/print routine, original name unknown"
+0x08775d0,GetCharacter,string-evidence,medium,414 callers; __FUNCTION__ argument of its assert in animaction-controller.cpp (m_pNavCharacter); returns the pointer at this+8; owning class not established
+0x0c7e170,PopAllocator,string-evidence,high,402 callers; __FUNCTION__ argument of its asserts in memory.cpp (pAllocStack->m_allocatorStackSize > 0)
+0x0811ab0,ScriptArgIterator::NextStringId,inferred,low,"391 callers; nd-script-arg-iterator.cpp; reads the 32-bit value of the current 8-byte arg slot, optionally advances, reports an error when zero and required"
+0x09fad80,,,,"386 callers; anim-control.cpp; scans the 0x20-byte layer entries (+0x28, count +0x20) for an active one with id 0x7339d08c and returns it if its type is 2; the id is not FNV-1/1a of ""base"", so the layer name is not established"
+0x0c81270,,,,"379 callers; memory-new-malloc-ps4.cpp; (size, &context, align): resolves the allocator for a memory context (sub_0c7d170) and calls its vtable+0x48 with (""UNKNOWN"", 0, ""UNKNOWN""); an overloaded operator new with context, exact signature unknown"
+0x0c84ff0,,,,"368 callers; msg.cpp; maps a channel through hook 0x1b766f8, picks the stream object from table 0x1b76620 and tail-calls its vtable+0x48 with the second argument"
+0x0a74fe0,GetProcessDeltaTime,string-evidence,high,"367 callers; __FUNCTION__ argument of both asserts in clock.cpp (pContextProcess, pContextClock); returns the float at clock+0x18"
+0x0a7b7b0,BoundFrame::GetParentSpace,inferred,low,351 callers; bound-frame.cpp; refreshes the cached parent locator from the bound body and returns this+0x20
+0x049c630,GetPlayer,inferred,medium,"349 callers; player.cpp; index 0..1 into a 16-byte handle table at 0x15e19a0, validates the process id at +0x8c, runs the process access checks and returns the process pointer"
+0x0c7dd30,PushAllocator,string-evidence,high,348 callers; __FUNCTION__ argument of its asserts in memory.cpp (m_allocatorStackSize < AllocStack::kMaxAllocatorStackDepth)
+0x0c68c90,GetActiveJobId,inferred,low,"336 callers; job-system.cpp; reads the worker-thread index from TLS (sub_0c89bd0, max 5) and returns the 64-bit field at worker*0x100+0x1d0 of the job system, or -1"
+0x0811a70,ScriptArgIterator::NextFloat,inferred,low,317 callers; nd-script-arg-iterator.cpp; returns the float in the current arg slot and optionally advances the index
+0x0c79110,ScopedTempAllocator::ScopedTempAllocator,string-evidence,high,"306 callers; __FUNCTION__ ""ScopedTempAllocator"" in scoped-temp-allocator.cpp plus ""Ran out of scoped temp allocators trying to create a new one at %s:%d"""
+0x0c795d0,ScopedTempAllocator::~ScopedTempAllocator,string-evidence,high,"306 callers; __FUNCTION__ ""~ScopedTempAllocator"" in scoped-temp-allocator.cpp (blockIndex < s_numBlocks)"
+0x00431f0,,,,"300 callers; game TU 49; script-native helper that resolves an argument to an NPC and reports ""%s: Arg %u: NPC '%s' not found"" / ""found in limbo""; 300 callers"
+0x0c821e0,GetCurrent,string-evidence,medium,300 callers; __FUNCTION__ argument of its assert in thread-ps4.cpp (err == SCE_OK); scePthreadSelf + attribute query; owning class (probably Thread) not established
+0x0c823a0,,,,"300 callers; thread-ps4.cpp; returns the first 8-byte member; same caller count (300) as GetCurrent, i.e. used on its result"
+0x0e26c80,hkReferencedObject::addReference,library-match,medium,292 callers; tests m_memSizeAndFlags (+8) and increments m_referenceCount (+0xA) under the global reference lock; inlined hkCriticalSection::enter strings
+0x0a7d160,GetContextProcess,inferred,medium,286 callers; process.cpp; lock-free hash lookup keyed by the active job id in table 0x1771580; GetProcessDeltaTime asserts its result under the name pContextProcess
+0x0a7be80,BoundFrame::BoundFrame(const BoundFrame&),inferred,low,276 callers; bound-frame.cpp; default-initialises then copies 0x60 bytes from the argument
+0x0a6dfb0,RigidBodyHandle::ToBody,inferred,low,"275 callers; ndlib/ndphys/gamephys.cpp; validates a {slot pointer, id} handle against the id stored at object+0x50 and the slot index, returns the object or null; used by BoundFrame"
+0x08118f0,,,,"274 callers; nd-script-arg-iterator.cpp; single ret, 274 callers"

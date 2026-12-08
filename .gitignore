@@ -1,0 +1,17 @@
+# Original game materials: never tracked, never distributed.
+/CUSA00552/
+*.psarc
+*.pkg
+*.elf
+*.prx
+*.sprx
+*.self
+*.bin
+# Generated from the user's own copy of the executable.
+/db/tlou.sqlite*
+/db/curated/*.tmp
+/analysis/
+/asm/
+/build/
+__pycache__/
+*.pyc
