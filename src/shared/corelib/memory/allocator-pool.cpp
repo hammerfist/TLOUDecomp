@@ -162,7 +162,7 @@ bool Unk_AllocatorPool_14f47b0::vf_80(U32 size, U32 align)
     ctx.size  = size;
     ctx.align = align;
     ctx.found = 0;
-    sub_0c78a90(&field_50, sub_0c7f700, &ctx);
+    VisitAllNodes(&field_50, sub_0c7f700, &ctx);       // 0xc78a90
     return ctx.found != 0;
 }
 
@@ -248,7 +248,7 @@ bool Unk_AllocatorPool_14f47b0::vf_60()
 // vtable +0x68.
 bool Unk_AllocatorPool_14f47b0::vf_68(void* p)
 {
-    return sub_0c77aa0(&field_50, p);                // tail call ('IsValidPtr')
+    return IsValidPtr(&field_50, p);                 // tail call (0xc77aa0)
 }
 
 // @func 0x00c7f7d0

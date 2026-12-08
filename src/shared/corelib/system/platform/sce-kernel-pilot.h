@@ -58,6 +58,88 @@ int sceKernelWaitSema(SceKernelSema sema, int needCount, SceKernelUseconds* pTim
 
 } // extern "C"
 
+// ---------------------------------------------------------------------------
+// Added by recon-c for condition-variable-ps4.cpp (TU 1517) and thread-ps4.cpp
+// (TU 1518).  Names are nid-hash verified (plt addresses below); prototypes are
+// INFERRED from the call sites (argument registers and widths) and the
+// conventional SDK shapes.
+//
+//   0x1087170 sceKernelUsleep            0x1087590..0x1087600 scePthreadCond*/Condattr*
+//   0x10876a0..0x10877c0 scePthread*     0x1087610..0x1087690 (_)sceFiber*
+// ---------------------------------------------------------------------------
+extern "C" {
+
+typedef struct Unk_ScePthreadOpaque*         ScePthread;
+typedef struct Unk_ScePthreadAttrOpaque*     ScePthreadAttr;
+typedef struct Unk_ScePthreadCondOpaque*     ScePthreadCond;
+typedef struct Unk_ScePthreadCondattrOpaque* ScePthreadCondattr;
+typedef U64                                  SceKernelCpumask;
+typedef struct { int sched_priority; }       SceKernelSchedParam;   // 4 bytes at the call site
+typedef void* (*ScePthreadEntry)(void* arg);
+
+int  sceKernelUsleep(SceKernelUseconds usec);
+
+int  scePthreadCondInit(ScePthreadCond* pCond, const ScePthreadCondattr* pAttr, const char* name);
+int  scePthreadCondDestroy(ScePthreadCond* pCond);
+int  scePthreadCondWait(ScePthreadCond* pCond, ScePthreadMutex* pMutex);
+int  scePthreadCondTimedwait(ScePthreadCond* pCond, ScePthreadMutex* pMutex, SceKernelUseconds usec);
+int  scePthreadCondSignal(ScePthreadCond* pCond);
+int  scePthreadCondBroadcast(ScePthreadCond* pCond);
+int  scePthreadCondattrInit(ScePthreadCondattr* pAttr);
+int  scePthreadCondattrDestroy(ScePthreadCondattr* pAttr);
+
+int  scePthreadAttrInit(ScePthreadAttr* pAttr);
+int  scePthreadAttrDestroy(ScePthreadAttr* pAttr);
+int  scePthreadAttrGet(ScePthread thread, ScePthreadAttr* pAttr);
+int  scePthreadAttrGetdetachstate(const ScePthreadAttr* pAttr, int* pState);
+int  scePthreadAttrSetdetachstate(ScePthreadAttr* pAttr, int state);
+int  scePthreadAttrSetstacksize(ScePthreadAttr* pAttr, size_t size);
+int  scePthreadAttrSetinheritsched(ScePthreadAttr* pAttr, int inherit);
+int  scePthreadAttrSetschedpolicy(ScePthreadAttr* pAttr, int policy);
+int  scePthreadAttrSetschedparam(ScePthreadAttr* pAttr, const SceKernelSchedParam* pParam);
+int  scePthreadAttrSetaffinity(ScePthreadAttr* pAttr, SceKernelCpumask mask);
+int  scePthreadCreate(ScePthread* pThread, const ScePthreadAttr* pAttr, ScePthreadEntry entry,
+                      void* arg, const char* name);
+int  scePthreadJoin(ScePthread thread, void** pValue);
+int  scePthreadEqual(ScePthread a, ScePthread b);
+ScePthread scePthreadSelf(void);
+int  scePthreadSetprio(ScePthread thread, int prio);
+int  scePthreadGetaffinity(ScePthread thread, SceKernelCpumask* pMask);
+int  scePthreadSetaffinity(ScePthread thread, SceKernelCpumask mask);
+void scePthreadExit(void* value) __attribute__((noreturn));
+int  scePthreadYield(void);
+
+// SceFiber: opaque storage written by the library; callers here keep it at the
+// start of a 0x280-byte, 128-aligned block ('FiberContext' in thread.h).
+struct SceFiber;
+typedef void (*SceFiberEntry)(U64 argOnInitialize, U64 argOnRun);
+struct SceFiberOptParam { U8 data[0x80]; };          // 0x80 bytes reserved by CreateFiber (INFERRED size)
+struct SceFiberInfo                                  // size field 0x80 set by RenameFiber
+{
+    U64           size;              // +0x00
+    SceFiberEntry entry;             // +0x08
+    U64           argOnInitialize;   // +0x10
+    void*         addrContext;       // +0x18
+    U64           sizeContext;       // +0x20  read by RenameFiber
+    char          name[32];          // +0x28
+    U64           sizeContextMargin; // +0x48
+    U8            pad_50[0x30];
+};
+
+int _sceFiberInitializeImpl(SceFiber* fiber, const char* name, SceFiberEntry entry,
+                            U64 argOnInitialize, void* addrContext, U64 sizeContext,
+                            const SceFiberOptParam* optParam, U32 buildVersion);
+int sceFiberOptParamInitialize(SceFiberOptParam* optParam);
+int sceFiberFinalize(SceFiber* fiber);
+int sceFiberRun(SceFiber* fiber, U64 argOnRunTo, U64* argOnReturn);
+int sceFiberSwitch(SceFiber* fiber, U64 argOnRunTo, U64* argOnRun);
+int sceFiberGetSelf(SceFiber** fiber);
+int sceFiberReturnToThread(U64 argOnReturn, U64* argOnRun);
+int sceFiberGetInfo(SceFiber* fiber, SceFiberInfo* info);
+int sceFiberRename(SceFiber* fiber, const char* name);
+
+} // extern "C"
+
 // Error codes.  The NAMES are string-evidence (they are spelled in the assert
 // expressions of both TUs).  The VALUES are what the code compares against:
 // the range/bit-mask tests at 0xc8183a (mask 0x2000000000801 over err-0x8002000B)

@@ -65,8 +65,9 @@ void sub_0010730(void)
 
 // @func 0x000108b0
 // Empty function (single 'ret').  Its address is handed to sub_0c6fc70 by
-// SystemInit.
-void sub_00108b0(void)
+// SystemInit as the random-number hook (Unk_RandomHook), so it takes the seed
+// argument and ignores it.
+void sub_00108b0(uint32_t)
 {
 }
 

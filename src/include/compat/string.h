@@ -21,6 +21,7 @@ char  *strrchr(const char *s, int c);
 char  *strstr(const char *h, const char *n);
 char  *strtok(char *s, const char *delim);
 char  *strdup(const char *s);
+char  *strerror(int errnum);
 #ifdef __cplusplus
 }
 #endif

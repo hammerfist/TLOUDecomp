@@ -17,6 +17,7 @@ double atof(const char *s);
 long   strtol(const char *s, char **end, int base);
 unsigned long strtoul(const char *s, char **end, int base);
 double strtod(const char *s, char **end);
+int    rand(void);
 void   qsort(void *base, size_t n, size_t size, int (*cmp)(const void *, const void *));
 #ifdef __cplusplus
 }

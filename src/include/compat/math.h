@@ -1,0 +1,32 @@
+// Minimal <math.h> for reconstructed code (project-written; see README.md).
+//
+// The game imports Dinkumware's internal float helpers from libc.prx (NID-verified
+// names): _FSin(x, q) computes sin(x) for q == 0 and cos(x) for q == 1, and
+// _FLog(x, base) computes log(x) for base 0.  The image never calls sinf/cosf/logf
+// directly: every call site calls _FSin/_FLog, which is what the SDK's inline
+// sinf/cosf/logf expand to (INFERRED from the call shapes, e.g. 0xc6ff95).
+// The wrappers below reproduce those calls.
+#ifndef COMPAT_MATH_H
+#define COMPAT_MATH_H
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+float _FSin(float x, unsigned int qoff);   // libc::_FSin (nid-hash)
+float _FLog(float x, int baseoff);         // libc::_FLog (nid-hash)
+float acosf(float x);                      // libc::acosf (nid-hash)
+float asinf(float x);                      // libc::asinf (nid-hash, PLT 0x10861a0)
+float atan2f(float y, float x);            // libc::atan2f (nid-hash, PLT 0x1086170)
+
+#ifdef __cplusplus
+}
+#endif
+
+static inline float sinf(float x) { return _FSin(x, 0); }
+static inline float cosf(float x) { return _FSin(x, 1); }
+static inline float logf(float x) { return _FLog(x, 0); }
+static inline float sqrtf(float x) { return __builtin_sqrtf(x); }   // vsqrtss
+static inline float floorf(float x) { return __builtin_floorf(x); } // vroundss 9
+
+#endif // COMPAT_MATH_H

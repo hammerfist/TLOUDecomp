@@ -11,35 +11,35 @@ Totals: **58227** functions, **16850590** code bytes (import stubs excluded).
 
 | status | functions | % | bytes | % |
 |---|---:|---:|---:|---:|
-| unanalyzed | 52803 | 90.685% | 14978129 | 88.888% |
-| named | 5318 | 9.133% | 1860516 | 11.041% |
+| unanalyzed | 52203 | 89.654% | 14879487 | 88.302% |
+| named | 5268 | 9.047% | 1858378 | 11.029% |
 | decompiled | 0 | 0.000% | 0 | 0.000% |
-| reconstructed | 106 | 0.182% | 11945 | 0.071% |
+| reconstructed | 735 | 1.262% | 112561 | 0.668% |
 | equivalent | 0 | 0.000% | 0 | 0.000% |
-| matched | 0 | 0.000% | 0 | 0.000% |
+| matched | 21 | 0.036% | 164 | 0.001% |
 
-With source (decompiled or better): 106 functions (0.182%), 11945 bytes (0.071%).
+With source (decompiled or better): 756 functions (1.298%), 112725 bytes (0.669%).
 
 ## By verification
 
 | verification | functions | % | bytes | % |
 |---|---:|---:|---:|---:|
-| none | 58121 | 99.818% | 16838645 | 99.929% |
+| none | 57471 | 98.702% | 16737865 | 99.331% |
 | asm-reviewed | 0 | 0.000% | 0 | 0.000% |
-| compiles | 106 | 0.182% | 11945 | 0.071% |
+| compiles | 735 | 1.262% | 112561 | 0.668% |
 | emulation-tested | 0 | 0.000% | 0 | 0.000% |
-| byte-matched | 0 | 0.000% | 0 | 0.000% |
+| byte-matched | 21 | 0.036% | 164 | 0.001% |
 
 ## Status x verification (functions)
 
 | status \ verification | none | asm-reviewed | compiles | emulation-tested | byte-matched |
 |---|---:|---:|---:|---:|---:|
-| unanalyzed | 52803 | 0 | 0 | 0 | 0 |
-| named | 5318 | 0 | 0 | 0 | 0 |
+| unanalyzed | 52203 | 0 | 0 | 0 | 0 |
+| named | 5268 | 0 | 0 | 0 | 0 |
 | decompiled | 0 | 0 | 0 | 0 | 0 |
-| reconstructed | 0 | 0 | 106 | 0 | 0 |
+| reconstructed | 0 | 0 | 735 | 0 | 0 |
 | equivalent | 0 | 0 | 0 | 0 | 0 |
-| matched | 0 | 0 | 0 | 0 | 0 |
+| matched | 0 | 0 | 0 | 0 | 21 |
 
 ## By function kind
 
@@ -54,14 +54,18 @@ With source (decompiled or better): 106 functions (0.182%), 11945 bytes (0.071%)
 | module | functions | bytes | named | decompiled | reconstructed | equivalent | matched |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | common | 8 | 2243 | 0 | 0 | 8 | 0 | 0 |
-| corelib | 79 | 6267 | 0 | 0 | 79 | 0 | 0 |
+| corelib | 494 | 69158 | 3 | 0 | 468 | 0 | 13 |
+| corelib/hash | 11 | 545 | 0 | 0 | 11 | 0 | 0 |
+| corelib/math | 97 | 31466 | 6 | 0 | 90 | 0 | 1 |
+| corelib/memory | 18 | 5021 | 1 | 0 | 13 | 0 | 4 |
+| corelib/random | 16 | 1370 | 0 | 0 | 13 | 0 | 3 |
 | crt | 3 | 270 | 0 | 0 | 3 | 0 | 0 |
 | game | 9 | 11063 | 1 | 0 | 8 | 0 | 0 |
 | gamelib | 4 | 969 | 0 | 0 | 4 | 0 | 0 |
 | ndlib | 4 | 355 | 0 | 0 | 4 | 0 | 0 |
-| (unassigned) | 58120 | 16829423 | 5317 | 0 | 0 | 0 | 0 |
+| (unassigned) | 57563 | 16728130 | 5257 | 0 | 113 | 0 | 0 |
 
-Functions with a recorded name: 5355 (9.197%).
+Functions with a recorded name: 5412 (9.295%).
 
 ## Claims
 

@@ -72,6 +72,7 @@ struct Unk_AllocStackEntry { // 0x28 bytes
 struct Unk_AllocStack {
     Unk_AllocStackEntry field_000[0x2e]; // +0x000 .. +0x730
     uint32_t            m_allocatorStackSize; // +0x730  name from assert text
+    uint8_t             pad_734[0x4c];        // +0x734  size 0x780: element stride of the pool g_1b5e380 (recon-e); contents unknown
 };
 
 // Memory-map table entry (0x20 bytes, table terminated by field_00 == 0).
@@ -106,9 +107,15 @@ struct alignas(64) Unk_JobDesc {
     uint64_t field_10[5];         // +0x10 .. +0x30  zeroed by all callers seen
     uint64_t field_38;            // +0x38  0, 0x10 or 0x50 in the callers seen
 };
+// Job counter (recon-c, job-system.cpp): 0x80-byte element of the counter pool
+// allocated by sub_0c6a5e0.  Type name UNRESOLVED ('NotifyCounterUpdate' string).
 struct Unk_JobHandle {
-    uint8_t  pad_00[0x20];
-    uint64_t field_20; // +0x20  polled until 0 by GameLoop
+    const char *field_00; // +0x00  file of the allocation site
+    uint64_t    field_08; // +0x08  line (U32 zero-extended)
+    const char *field_10; // +0x10  function of the allocation site
+    uint64_t    field_18; // +0x18  rdtsc at allocation
+    uint64_t    field_20; // +0x20  value (atomic; polled until 0 by GameLoop)
+    uint8_t     pad_28[0x58];
 };
 
 // Parameter block for sub_0c695e0 (job-system.cpp), 0x58 bytes.
@@ -129,10 +136,16 @@ struct Unk_c695e0_params {
 // Output object used by sub_0c84a70 (msg.cpp).
 struct Unk_MsgOutput;
 struct Unk_MsgOutput_vtbl {
-    void *slot_00[6];                                                              // +0x00 .. +0x28
+    // Slot roles refined by recon-e from msg.cpp (TU 1523) and the null output's
+    // vtable 0x14f4f90 (+0x50..+0x78 hold further, unanalysed slots).
+    void *slot_00[2];                                                              // +0x00 D1, +0x08 D0
+    void (*slot_10)(Unk_MsgOutput *self);                                          // +0x10 called on registration (sub_0c84490)
+    const char *(*slot_18)(Unk_MsgOutput *self);                                   // +0x18 INFERRED name ("NULL" for the null output)
+    void *slot_20[2];                                                              // +0x20, +0x28
     void (*slot_30)(Unk_MsgOutput *self, const char *fmt, va_list args, const char *prefix); // +0x30
-    void *slot_38[2];                                                              // +0x38, +0x40
-    void (*slot_48)(Unk_MsgOutput *self, int a1);                                  // +0x48
+    void *slot_38;                                                                 // +0x38
+    void (*slot_40)(Unk_MsgOutput *self, const float *rgba);                       // +0x40 INFERRED set colour (4 floats 0..1)
+    void (*slot_48)(Unk_MsgOutput *self, int a1);                                  // +0x48 message kind: 1 error, 3 warning, 0 normal
 };
 struct Unk_MsgOutput {
     const Unk_MsgOutput_vtbl *vtbl; // +0x00
@@ -211,7 +224,8 @@ extern const int32_t g_108e120; // build number constant (2863488)
 extern Unk_1524a70 g_1524a70;
 extern uint8_t     g_1524a60;
 extern Unk_153d930 g_153d930;
-extern Unk_VoidFn  g_153d918;            // hook called by sub_0c6f8e0, set by sub_0c6fc70
+typedef void (*Unk_RandomHook)(uint32_t value);  // called with the seed in edi (verified at 0xc6f8ed)
+extern Unk_RandomHook g_153d918;         // hook called by sub_0c6f8e0, set by sub_0c6fc70
 extern uint64_t    g_153d958;            // sceKernelGetTscFrequency() result
 extern Unk_MsgChannelObj g_153d948;
 extern Unk_15181c0 g_15181c0;
@@ -277,6 +291,7 @@ extern void    *g_1b76798;
 extern thread_local uint64_t tls_m0a8; // tp-0xa8, offset slot 0x15132b0
 extern thread_local uint64_t tls_m0a0; // tp-0xa0, offset slot 0x1513280
 extern thread_local uint64_t tls_m098; // tp-0x98, offset slot 0x15132b8 (current message channel)
+extern thread_local uint64_t tls_m090; // tp-0x90, offset slot 0x15132a8 (TU 1530 accessors)
 
 // ---------------------------------------------------------------------------
 // Functions reconstructed by the startup pilot
@@ -288,7 +303,7 @@ extern "C" void _fini(void);                              // 0x1085b30
 int main(int argc, char **argv);                          // 0x0010d40
 
 void sub_0010730(void);                                   // 0x0010730
-void sub_00108b0(void);                                   // 0x00108b0
+void sub_00108b0(uint32_t);                               // 0x00108b0 (empty Unk_RandomHook)
 int  SystemConfig(int aArgc, char **aArgv);               // 0x00108c0
 int  SystemInit(int argc, char **argv);                   // 0x0010a60
 int  GameInit(void);                                      // 0x000db90
@@ -313,13 +328,16 @@ void RegisterProductConfig(Unk_ProductConfig *pProdCfg);  // 0x09b15b0
 void sub_09b3220(void);                                   // 0x09b3220
 bool sub_09b32f0(void);                                   // 0x09b32f0
 void sub_0c6f8e0(uint32_t seed);                          // 0x0c6f8e0
-void sub_0c6fc70(Unk_VoidFn fn);                          // 0x0c6fc70
+void sub_0c6fc70(Unk_RandomHook fn);                          // 0x0c6fc70
 void SetMemoryMap(Unk_MemoryMapEntry *map);               // 0x0c7cc60
 uint64_t sub_0c7d010(uint32_t id);                        // 0x0c7d010
 Unk_Allocator *sub_0c7d170(const Unk_AllocContext *context); // 0x0c7d170
 void RegisterAllocator(const Unk_AllocContext *context, Unk_Allocator *allocator); // 0x0c7d650
 void InitializeThreadAllocStack(void);                    // 0x0c7db70
-void PushAllocator(const Unk_AllocContext *context, const char *a1, int a2, const char *a3); // 0x0c7dd30
+// Two overloads (memory.cpp, both with assert function name 'PushAllocator'); the
+// trailing arguments are stored in the AllocStack entry as file / line / func.
+void PushAllocator(const Unk_AllocContext *context, const char *file, int line, const char *func); // 0x0c7dd30
+void PushAllocator(Unk_Allocator *allocator, const char *file, int line, const char *func);       // 0x0c7de90
 Unk_Allocator *PopAllocator(void);                        // 0x0c7e170
 void MakeThreadSafe(Unk_c7e4c0_this *self);               // 0x0c7e4c0
 void RegisterSysModuleConfig(const char *name, void *config); // 0x0c7f820
@@ -377,7 +395,7 @@ void sub_0c6ad30(Unk_JobDesc *descs, uint64_t count, Unk_JobHandle **outHandle,
                  uint32_t a6, uint64_t a7); // 0x0c6ad30 - job-system.cpp ('RegisterJobArray' string nearby)
 void sub_0c6af50(void (*fn)(uint64_t), void *arg, uint64_t a2,
                  const char *a3, uint32_t a4, const char *a5); // 0x0c6af50 - job-system.cpp
-void sub_0c6b090(Unk_JobHandle *handle, uint32_t a1, uint32_t a2); // 0x0c6b090 - job-system.cpp
+void sub_0c6b090(Unk_JobHandle *handle, int64_t a1, uint32_t a2); // 0x0c6b090 - job-system.cpp (a1: 64-bit target value, recon-c)
 void sub_0c79850(void *mem, uint64_t size, uint32_t a2); // 0x0c79850 - scoped-temp-allocator.cpp
 uint64_t sub_0c7a680(Unk_MemoryMapEntry *map, uint32_t id); // 0x0c7a680 - memory-map.cpp
 void sub_0c7a6c0(Unk_MemoryMapEntry *map, const Unk_AllocContext *context, uint64_t expectedSize,
@@ -385,6 +403,8 @@ void sub_0c7a6c0(Unk_MemoryMapEntry *map, const Unk_AllocContext *context, uint6
 Unk_AllocStack *sub_0c7d750(Unk_1b5e380 *a0); // 0x0c7d750 - memory.cpp
 void sub_0c7ff10(int argc, char **argv, const char *name, uint32_t a3, uint32_t a4); // 0x0c7ff10 - memory-ps4.cpp
 void sub_0c80490(void);                   // 0x0c80490
+uint64_t sub_0c82060(void);               // 0x0c82060 - thread-ps4.cpp (returns 0)
+void sub_0c82080(uint64_t value);         // 0x0c82080 - thread-ps4.cpp (empty)
 uint64_t sub_0c82380(uint64_t value);     // 0x0c82380 - thread-ps4.cpp (returns its argument)
 void sub_0c82390(uint64_t *slot, uint64_t value); // 0x0c82390 - thread-ps4.cpp (*slot = value)
 void sub_0c823f0(uint32_t ms);            // 0x0c823f0 - thread-ps4.cpp (sceKernelUsleep(ms * 1000))

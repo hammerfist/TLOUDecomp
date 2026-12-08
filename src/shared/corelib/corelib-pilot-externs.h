@@ -80,6 +80,7 @@ const char* sub_0c86bc0(const char* path);
 // ---------------------------------------------------------------------------
 void  sub_0c81050(void* p);
 void  sub_0c81070(void* p);
+void* sub_0c81090(size_t size, U32 align);   // INFERRED: operator new(size_t, alignment); used once by job-system.cpp (recon-c)
 void* sub_0c810b0(size_t size, U32 align);
 void* sub_0c81130(size_t size, U32 align);
 

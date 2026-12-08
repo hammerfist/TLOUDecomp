@@ -35,7 +35,7 @@ CLANG_FLAGS = ["-target", "x86_64-unknown-freebsd", "-fPIE", "-fdirect-access-ex
                "-ffreestanding", "-nostdlibinc", "-ffunction-sections", "-fno-stack-protector", "-w"]
 SRC = os.path.join(dbm.ROOT, "src")
 OUT = os.path.join(dbm.ROOT, "build", "cc")
-_MARK = re.compile(r"^\s*//\s*@func\s+0x([0-9a-fA-F]+)")
+_MARK = re.compile(r"^\s*//\s*@func\s+0x([0-9a-fA-F]+)(?:\s+sym=(\S+))?")
 # function name immediately before the parameter list: Ns::Class::name / ~Class / operator...
 _DEF = re.compile(r"((?:[A-Za-z_]\w*::)*~?[A-Za-z_]\w*|operator\s*\S+?)\s*\(")
 _KEYWORDS = {"if", "while", "for", "switch", "return", "sizeof", "static_assert", "defined"}
@@ -61,6 +61,9 @@ def markers(path: str) -> list[tuple[int, str]]:
         if not m:
             continue
         addr = int(m.group(1), 16)
+        if m.group(2):          # explicit object symbol: overloads, D0/D2 destructor variants, etc.
+            out.append((addr, "sym=" + m.group(2)))
+            continue
         name = None
         for nxt in lines[i + 1:i + 40]:
             s = nxt.strip()
@@ -132,7 +135,10 @@ def run(record: bool = False, only: str | None = None, verbose: bool = False) ->
         explicit, unmatched = {}, []
         for addr, name in marks:
             hit = None
-            if name:
+            if name.startswith("sym="):
+                raw = name[4:]
+                hit = raw if raw in dm else None
+            elif name:
                 for raw, pretty in dm.items():
                     base = pretty.split("(")[0].strip()
                     if base == name or base.endswith("::" + name) or raw == name:

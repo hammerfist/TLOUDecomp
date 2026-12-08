@@ -326,3 +326,17 @@ Byte-matching stays opportunistic; functional equivalence is the standard.
 
 **Unverified ABI details of the FreeBSD stand-in:** `wchar_t` width, `long double`
 handling, default symbol visibility. Do not rely on them until confirmed from the image.
+
+### Open question: global addressing model (2026-12-08)
+
+The job-system TUs load *cross-TU* globals with `lea reg,[rip+sym]; mov reg,[reg]`,
+which is the shape of a linker-relaxed `GOTPCRELX` load, while small accessors
+whose globals live in the same TU use direct `mov reg,[rip+sym]`. That points to
+the original compiling with GOT access for external globals (as upstream
+`x86_64-scei-ps4` does) and direct access for globals the TU defines. On the
+751 mapped functions of the corelib sweep, the two flag sets come out level
+(FreeBSD-PIE: 136 MATCH / 949 bytes; PS4 target: 137 MATCH / 1,039 bytes),
+because reconstructed sources currently declare every global `extern`, even
+ones the TU owns. Resolving it needs (a) TU-owned globals defined in their TU,
+then (b) the PS4 target plus `objdiff`'s GOT-relaxation modelling. Until then the
+FreeBSD-PIE flags stay the default.

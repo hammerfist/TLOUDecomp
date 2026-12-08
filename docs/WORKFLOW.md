@@ -87,7 +87,11 @@ Addresses are hex virtual addresses in `eboot.elf` (image base 0), with or witho
    source path is known (`shared/src/ndlib/x.cpp` → `src/shared/ndlib/x.cpp`,
    `t1ps4/src/game/y.cpp` → `src/game/y.cpp`); otherwise `src/unsorted/tu_NNNN.cpp`.
 4. Put this marker line directly above every reconstructed function:
-   `// @func 0x00XXXXXXX` — the consistency checker keys on it.
+   `// @func 0x00XXXXXXX` — the consistency checker keys on it. When the build cannot
+   tell which object symbol a marker means (overloads with one name, or the deleting
+   `D0` destructor the compiler emits from the same `~Class` definition), add the
+   mangled symbol: `// @func 0x00XXXXXXX sym=_ZN5ClassD0Ev`. A D0 marker may sit on the
+   line before the D1 marker above the same destructor.
 5. Inside the body, mark anything not directly dictated by the machine code with
    `// INFERRED:`; mark open questions with `// UNRESOLVED:`.
 6. `set` name/signature/status/verification/confidence/notes.  Be conservative.
