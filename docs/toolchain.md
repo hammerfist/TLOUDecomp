@@ -293,3 +293,36 @@ simpler if it never touches SDK material.
 * `sret`, SSE struct passing and `long` width are assumed from the target, not yet shown
   on concrete functions.
 * Why TU 1588 is the one game-region TU whose FDE order differs from address order.
+
+## Upstream clang flag set (established 2026-12-08)
+
+Installed tools: LLVM/clang 23.1.7 (`C:\Program Files\LLVM`), Ghidra 12.2
+(`C:\Users\Acek\Tools\ghidra_12.2_PUBLIC`, SHA-256 verified against the official
+release), unicorn 2.1.4 (Python).
+
+`tlou.py build` compiles reconstructed source with:
+
+```
+-target x86_64-unknown-freebsd -fPIE -fdirect-access-external-data -O2 -march=btver2
+-std=c++11 -fno-rtti -fno-exceptions -fno-omit-frame-pointer -momit-leaf-frame-pointer
+-ffreestanding -nostdlibinc -ffunction-sections -fno-stack-protector
+```
+
+Evidence for each choice (measured with `objdiff` on the pilot functions):
+
+| Flag | Why |
+|---|---|
+| FreeBSD target, not `x86_64-scei-ps4` | upstream clang's PS4 target forces GOT-indirect access to external globals (`mov rax,[rip+GOT]; mov rax,[rax]`); the original always addresses globals directly. The PS4 OS is FreeBSD-derived and shares the SysV ABI. |
+| `-fPIE -fdirect-access-external-data` | reproduces the original's direct RIP-relative global access |
+| `-fno-omit-frame-pointer -momit-leaf-frame-pointer` | the original keeps `rbp` frames in every non-leaf function and omits them in leaves |
+| `-ffreestanding -nostdlibinc` + `src/include/compat` | no Sony headers; the project writes its own libc declarations |
+
+Result on the 106 pilot functions: all 32 files compile. 23 functions match
+byte for byte, 13 match apart from unverified relocation targets, and 69
+mismatch. The mismatches are a mix of reconstruction choices (statement order,
+types) and codegen differences between clang 23 and the original
+LLVM-3.8-based compiler (register allocation, loop alignment, scheduling).
+Byte-matching stays opportunistic; functional equivalence is the standard.
+
+**Unverified ABI details of the FreeBSD stand-in:** `wchar_t` width, `long double`
+handling, default symbol visibility. Do not rely on them until confirmed from the image.

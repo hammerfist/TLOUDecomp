@@ -364,6 +364,11 @@ def cmd_objdiff(a):
     objdiff.cmd_objdiff(a)
 
 
+def cmd_build(a):
+    from . import build
+    sys.exit(build.run(record=a.record, only=a.only, verbose=a.verbose))
+
+
 def cmd_mkobj(a):
     from . import objdiff
     objdiff.cmd_mkobj(a)
@@ -439,6 +444,12 @@ def main(argv=None):
     p.add_argument("--notes")
     p.add_argument("--force", action="store_true")
     p.set_defaults(fn=cmd_set)
+
+    p = sub.add_parser("build", help="compile src/ with clang (x86_64-scei-ps4) and compare against the original")
+    p.add_argument("--record", action="store_true", help="raise verification to 'compiles' for compiled functions")
+    p.add_argument("--only", help="substring filter on source paths")
+    p.add_argument("-v", "--verbose", action="store_true")
+    p.set_defaults(fn=cmd_build)
 
     p = sub.add_parser("nids", help="resolve import NIDs by hashing candidate names")
     p.add_argument("--missing", action="store_true", help="list unresolved NIDs")

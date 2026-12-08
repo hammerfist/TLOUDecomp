@@ -20,7 +20,11 @@ reconstruction.  The lead agent enforces it; tools enforce parts of it.
 
 ## Tooling
 
-Everything goes through `python tools/tlou.py` (Python 3 + `capstone`):
+Installed: LLVM/clang 23 (`C:/Program Files/LLVM/bin`), Ghidra 12.2
+(`C:/Users/Acek/Tools/ghidra_12.2_PUBLIC`, headless: `support/analyzeHeadless.bat`),
+unicorn 2.1.4 (Python), capstone 5.
+
+Everything goes through `python tools/tlou.py`:
 
 | Command | Purpose |
 |---|---|
@@ -38,6 +42,7 @@ Everything goes through `python tools/tlou.py` (Python 3 + `capstone`):
 | `mkobj ADDR... -o build/x.o` | relocatable object from original bytes (self-tests; output stays in git-ignored `build/`) |
 | `objdiff OBJ [--func NAME=ADDR]` | relocation-aware byte comparison of a compiled object against the original |
 | `progress` | regenerate `docs/PROGRESS.md` |
+| `build [--record] [--only PATH] [-v]` | compile all of `src/` with the project clang flags and byte-compare every `@func` against the original; `--record` raises verification to `compiles` |
 
 Addresses are hex virtual addresses in `eboot.elf` (image base 0), with or without `0x`.
 
@@ -58,7 +63,8 @@ Addresses are hex virtual addresses in `eboot.elf` (image base 0), with or witho
 
 * **named** – identity established, no source yet.
 * **decompiled** – C/C++ written from the disassembly and reviewed against it
-  instruction by instruction; not yet compiled.
+  instruction by instruction; not yet compiled. Since clang is installed, new work
+  should go straight to `reconstructed`.
 * **reconstructed** – source compiles in the project build (`verification >= compiles`).
 * **equivalent** – behaviour shown equal to the original by differential testing.
 * **matched** – compiled output is byte-identical after relocation masking.
@@ -77,7 +83,7 @@ Addresses are hex virtual addresses in `eboot.elf` (image base 0), with or witho
 
 1. `next`/`claim` the functions (prefer whole translation units: `list --tu N`).
 2. Read `func` + `disasm` for each; read callers/callees you depend on.
-3. Write source under `src/` at the path mirroring the original tree when the TU's
+3. Write source under `src/` (it must compile: run `tlou.py build --only <your file>` before recording status) at the path mirroring the original tree when the TU's
    source path is known (`shared/src/ndlib/x.cpp` → `src/shared/ndlib/x.cpp`,
    `t1ps4/src/game/y.cpp` → `src/game/y.cpp`); otherwise `src/unsorted/tu_NNNN.cpp`.
 4. Put this marker line directly above every reconstructed function:

@@ -13,8 +13,8 @@ Totals: **58227** functions, **16850590** code bytes (import stubs excluded).
 |---|---:|---:|---:|---:|
 | unanalyzed | 52803 | 90.685% | 14978129 | 88.888% |
 | named | 5318 | 9.133% | 1860516 | 11.041% |
-| decompiled | 106 | 0.182% | 11945 | 0.071% |
-| reconstructed | 0 | 0.000% | 0 | 0.000% |
+| decompiled | 0 | 0.000% | 0 | 0.000% |
+| reconstructed | 106 | 0.182% | 11945 | 0.071% |
 | equivalent | 0 | 0.000% | 0 | 0.000% |
 | matched | 0 | 0.000% | 0 | 0.000% |
 
@@ -25,8 +25,8 @@ With source (decompiled or better): 106 functions (0.182%), 11945 bytes (0.071%)
 | verification | functions | % | bytes | % |
 |---|---:|---:|---:|---:|
 | none | 58121 | 99.818% | 16838645 | 99.929% |
-| asm-reviewed | 106 | 0.182% | 11945 | 0.071% |
-| compiles | 0 | 0.000% | 0 | 0.000% |
+| asm-reviewed | 0 | 0.000% | 0 | 0.000% |
+| compiles | 106 | 0.182% | 11945 | 0.071% |
 | emulation-tested | 0 | 0.000% | 0 | 0.000% |
 | byte-matched | 0 | 0.000% | 0 | 0.000% |
 
@@ -36,8 +36,8 @@ With source (decompiled or better): 106 functions (0.182%), 11945 bytes (0.071%)
 |---|---:|---:|---:|---:|---:|
 | unanalyzed | 52803 | 0 | 0 | 0 | 0 |
 | named | 5318 | 0 | 0 | 0 | 0 |
-| decompiled | 0 | 106 | 0 | 0 | 0 |
-| reconstructed | 0 | 0 | 0 | 0 | 0 |
+| decompiled | 0 | 0 | 0 | 0 | 0 |
+| reconstructed | 0 | 0 | 106 | 0 | 0 |
 | equivalent | 0 | 0 | 0 | 0 | 0 |
 | matched | 0 | 0 | 0 | 0 | 0 |
 
@@ -53,12 +53,12 @@ With source (decompiled or better): 106 functions (0.182%), 11945 bytes (0.071%)
 
 | module | functions | bytes | named | decompiled | reconstructed | equivalent | matched |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| common | 8 | 2243 | 0 | 8 | 0 | 0 | 0 |
-| corelib | 79 | 6267 | 0 | 79 | 0 | 0 | 0 |
-| crt | 3 | 270 | 0 | 3 | 0 | 0 | 0 |
-| game | 9 | 11063 | 1 | 8 | 0 | 0 | 0 |
-| gamelib | 4 | 969 | 0 | 4 | 0 | 0 | 0 |
-| ndlib | 4 | 355 | 0 | 4 | 0 | 0 | 0 |
+| common | 8 | 2243 | 0 | 0 | 8 | 0 | 0 |
+| corelib | 79 | 6267 | 0 | 0 | 79 | 0 | 0 |
+| crt | 3 | 270 | 0 | 0 | 3 | 0 | 0 |
+| game | 9 | 11063 | 1 | 0 | 8 | 0 | 0 |
+| gamelib | 4 | 969 | 0 | 0 | 4 | 0 | 0 |
+| ndlib | 4 | 355 | 0 | 0 | 4 | 0 | 0 |
 | (unassigned) | 58120 | 16829423 | 5317 | 0 | 0 | 0 | 0 |
 
 Functions with a recorded name: 5355 (9.197%).

@@ -1,0 +1,191 @@
+"""Compile reconstructed sources and compare them with the original.
+
+`tlou.py build` compiles every src/**/*.cpp for the PS4 ABI with upstream
+clang (freestanding, project-owned compat headers only), maps each
+`// @func 0x...` marker to the function symbol defined right after it, and runs
+the relocation-aware differ on every mapped function.
+
+It answers two separate questions and reports them separately:
+  * compiles  - the translation unit builds without errors (all its functions);
+  * match     - the compiled bytes equal the original after relocation masking.
+With `--record` it raises curated `verification` from asm-reviewed to `compiles`
+(never lowers it, never changes status).  Byte matches are reported only: an
+upstream-clang match is strong evidence but the project policy reviews them first.
+"""
+from __future__ import annotations
+
+import glob
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+
+from . import db as dbm
+
+# Code-generation flags established empirically against the original (see docs/toolchain.md,
+# "Upstream clang flag set").  x86_64-scei-ps4 in upstream clang forces GOT-indirect access to
+# external globals, which the original never uses; the FreeBSD target (the PS4 OS is
+# FreeBSD-derived) with PIE + direct external data access reproduces the original addressing.
+# UNVERIFIED ABI details vs the real PS4 target: wchar_t width, long double, default visibility.
+CLANG_FLAGS = ["-target", "x86_64-unknown-freebsd", "-fPIE", "-fdirect-access-external-data",
+               "-O2", "-march=btver2", "-std=c++11", "-fno-rtti", "-fno-exceptions",
+               "-fno-omit-frame-pointer", "-momit-leaf-frame-pointer",
+               "-ffreestanding", "-nostdlibinc", "-ffunction-sections", "-fno-stack-protector", "-w"]
+SRC = os.path.join(dbm.ROOT, "src")
+OUT = os.path.join(dbm.ROOT, "build", "cc")
+_MARK = re.compile(r"^\s*//\s*@func\s+0x([0-9a-fA-F]+)")
+# function name immediately before the parameter list: Ns::Class::name / ~Class / operator...
+_DEF = re.compile(r"((?:[A-Za-z_]\w*::)*~?[A-Za-z_]\w*|operator\s*\S+?)\s*\(")
+_KEYWORDS = {"if", "while", "for", "switch", "return", "sizeof", "static_assert", "defined"}
+
+
+def find_tool(name: str) -> str | None:
+    p = shutil.which(name)
+    if p:
+        return p
+    for d in (r"C:\Program Files\LLVM\bin", "/c/Program Files/LLVM/bin"):
+        c = os.path.join(d, name + (".exe" if os.name == "nt" else ""))
+        if os.path.exists(c):
+            return c
+    return None
+
+
+def markers(path: str) -> list[tuple[int, str]]:
+    """[(addr, function name)] for every marker in a source file."""
+    lines = open(path, encoding="utf-8", errors="replace").read().splitlines()
+    out = []
+    for i, ln in enumerate(lines):
+        m = _MARK.match(ln)
+        if not m:
+            continue
+        addr = int(m.group(1), 16)
+        name = None
+        for nxt in lines[i + 1:i + 40]:
+            s = nxt.strip()
+            if not s or s.startswith(("//", "/*", "*", "#", "template")):
+                continue
+            for cand in _DEF.finditer(s):
+                base = cand.group(1).split("::")[-1]
+                if base not in _KEYWORDS:
+                    name = cand.group(1)
+                    break
+            if name or s.endswith(";") or "{" in s:
+                break
+        out.append((addr, name or ""))
+    return out
+
+
+def demangle(names: list[str]) -> dict[str, str]:
+    tool = find_tool("llvm-cxxfilt")
+    if not tool or not names:
+        return {n: n for n in names}
+    r = subprocess.run([tool], input="\n".join(names), capture_output=True, text=True)
+    out = r.stdout.splitlines()
+    return dict(zip(names, out)) if len(out) == len(names) else {n: n for n in names}
+
+
+def compile_one(clang: str, src: str, obj: str) -> tuple[bool, str]:
+    os.makedirs(os.path.dirname(obj), exist_ok=True)
+    cmd = [clang] + CLANG_FLAGS + ["-isystem", os.path.join(SRC, "include", "compat"),
+                                   "-I", os.path.join(SRC, "include"), "-c", src, "-o", obj]
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    return r.returncode == 0, r.stderr
+
+
+def run(record: bool = False, only: str | None = None, verbose: bool = False) -> int:
+    from . import cli, objdiff
+    from .sceelf import SceElf
+    clang = find_tool("clang++")
+    if not clang:
+        sys.exit("clang++ not found (install LLVM)")
+    con = cli._con()
+    elf = SceElf(dbm.ELF_PATH)
+    files = sorted(glob.glob(os.path.join(SRC, "**", "*.cpp"), recursive=True))
+    if only:
+        files = [f for f in files if only.replace("\\", "/") in f.replace("\\", "/")]
+    report = {"clang": subprocess.run([clang, "--version"], capture_output=True, text=True).stdout.splitlines()[0],
+              "flags": CLANG_FLAGS, "files": {}}
+    tot = {"files": 0, "compiled": 0, "funcs": 0, "mapped": 0, "match": 0, "match_rel": 0, "mismatch": 0,
+           "bytes": 0, "match_bytes": 0}
+    compiled_addrs = []
+    for src in files:
+        rel = os.path.relpath(src, dbm.ROOT).replace("\\", "/")
+        obj = os.path.join(OUT, os.path.relpath(src, SRC)[:-4] + ".o")
+        ok, err = compile_one(clang, src, obj)
+        marks = markers(src)
+        tot["files"] += 1
+        tot["funcs"] += len(marks)
+        entry = {"compiled": ok, "markers": len(marks), "results": []}
+        report["files"][rel] = entry
+        if not ok:
+            entry["errors"] = [l for l in err.splitlines() if "error:" in l][:10]
+            print("FAIL     %s (%d errors)" % (rel, len(entry["errors"])))
+            continue
+        tot["compiled"] += 1
+        compiled_addrs += [a for a, _ in marks]
+        o = objdiff.ElfObject.load(obj)
+        fsyms = [s.name for s in o.symbols if s.type == 2 and s.shndx not in (0, 0xFFF1, 0xFFF2)] \
+            if hasattr(o, "symbols") else []
+        dm = demangle(fsyms)
+        explicit, unmatched = {}, []
+        for addr, name in marks:
+            hit = None
+            if name:
+                for raw, pretty in dm.items():
+                    base = pretty.split("(")[0].strip()
+                    if base == name or base.endswith("::" + name) or raw == name:
+                        hit = raw
+                        break
+            if hit and hit not in explicit:
+                explicit[hit] = addr
+            else:
+                unmatched.append((addr, name))
+        tot["mapped"] += len(explicit)
+        results, _unmapped, _missing = objdiff.run(o, con, elf, explicit, dict(explicit), 4,
+                                                   only_mapped=set(explicit))
+        byaddr = {r.addr: r for r in results}
+        for addr, name in marks:
+            r = byaddr.get(addr)
+            if r is None:
+                entry["results"].append({"addr": "%#x" % addr, "name": name, "status": "UNMAPPED"})
+                continue
+            entry["results"].append({"addr": "%#x" % addr, "name": name, "status": r.status,
+                                     "obj_size": r.obj_size, "orig_size": r.orig_size, "byte_diffs": r.byte_diffs})
+            tot["bytes"] += r.orig_size
+            if r.status == "MATCH":
+                tot["match"] += 1
+                tot["match_bytes"] += r.orig_size
+            elif r.status == "MATCH*":
+                tot["match_rel"] += 1
+            else:
+                tot["mismatch"] += 1
+        st = {}
+        for x in entry["results"]:
+            st[x["status"]] = st.get(x["status"], 0) + 1
+        print("ok       %-62s %s" % (rel, " ".join("%s=%d" % kv for kv in sorted(st.items()))))
+        if verbose:
+            for x in entry["results"]:
+                print("           %-9s %s %s" % (x["status"], x["addr"], x["name"]))
+    report["totals"] = tot
+    os.makedirs(OUT, exist_ok=True)
+    with open(os.path.join(OUT, "report.json"), "w", encoding="utf-8") as fh:
+        json.dump(report, fh, indent=1)
+    print("build: %(compiled)d/%(files)d files compiled; %(funcs)d markers, %(mapped)d mapped to symbols; "
+          "MATCH %(match)d, MATCH* %(match_rel)d, MISMATCH %(mismatch)d "
+          "(matched %(match_bytes)d of %(bytes)d original bytes)" % tot)
+    if record and compiled_addrs:
+        n = 0
+        con.execute("BEGIN IMMEDIATE")
+        for a in compiled_addrs:
+            cur = con.execute("SELECT status, verification FROM curation WHERE addr = ?", (a,)).fetchone()
+            if cur and cur["status"] != "unanalyzed" and cur["verification"] in ("none", "asm-reviewed"):
+                con.execute("UPDATE curation SET verification = 'compiles', updated_at = ? WHERE addr = ?",
+                            (dbm.now(), a))
+                dbm.log(con, "build", "verify", a, "compiles (%s)" % report["clang"])
+                n += 1
+        con.commit()
+        dbm.export_curated(con)
+        print("recorded verification=compiles for %d function(s)" % n)
+    return 0 if tot["compiled"] == tot["files"] else 1
