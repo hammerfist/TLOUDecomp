@@ -108,6 +108,88 @@ bool sub_0c74440(const Unk_Vec4 &s, const Unk_Vec4 &p0, const Unk_Vec4 &p1)
     return UnkV_AllTrue(_mm_cmplt_ps(UnkV_Dot3(d, d), rr));
 }
 
+// Helpers for sub_0c74510 (recon-mem).  yzx swizzle (vpermilps 0x09) and the
+// cross product in the form the image uses: (a * b.yzx - a.yzx * b).yzx.
+static inline __m128 SwizzleYZX(__m128 v) { return _mm_permute_ps(v, 0x09); }
+static inline __m128 Cross3(__m128 a, __m128 b)
+{
+    return SwizzleYZX(_mm_sub_ps(_mm_mul_ps(a, SwizzleYZX(b)), _mm_mul_ps(SwizzleYZX(a), b)));
+}
+// (v.xyz, 1)
+static inline __m128 WithW1(__m128 v)
+{
+    return _mm_blend_ps(v, _mm_setr_ps(0.0f, 0.0f, 0.0f, 1.0f), 8);
+}
+
+// @func 0x00c74510
+// Sphere (centre xyz, radius w) vs triangle a, b, c.  No callers in the image.
+//  1. true when the nearest vertex is strictly inside (r^2 > |v - c|^2; ties pick
+//     the lower index; vertex selection by strict '>' compares).
+//  2. Separating plane through the sphere surface towards that vertex,
+//     n = normalize(v - c) (rsqrt Newton step, no zero-length guard),
+//     plane = (n, -(r + n.c)); false when all three vertices are strictly in front.
+//  3. Triangle normal N = cross(b - a, c - a) / |..| (sqrtss + rcp Newton step).
+//     When |cross|^2 <= FLT_MIN (degenerate): edge tests ab || bc || ca.
+//  4. Centre projected onto the triangle plane, P = c - N * dot((c,1), plane);
+//     edge functions u (bc), v (ca), w (ab) = N . cross(..).  If all >= 0:
+//     r^2 > |P - c|^2.  Otherwise the sphere/segment test sub_0c74440 (inlined in
+//     the image) on each edge with a negative edge function, in the order bc, ca,
+//     ab, stopping at the first hit.
+bool sub_0c74510(const Unk_Vec4 &s, const Unk_Vec4 &a, const Unk_Vec4 &b, const Unk_Vec4 &c)
+{
+    const __m128 S = s.m;
+    const __m128 zero = _mm_setzero_ps();
+    const __m128 v[3] = { a.m, b.m, c.m };
+    float d2[3];
+    for (int k = 0; k < 3; ++k) {
+        const __m128 d = _mm_sub_ps(v[k], S);
+        d2[k] = Lane0(UnkV_HSum3(_mm_mul_ps(d, d)));
+    }
+    int nearest = d2[0] > d2[1] ? 1 : 0;
+    if (d2[nearest] > d2[2])
+        nearest = 2;
+    const float r = Lane0(UnkV_Splat3(S));
+    const float r2 = r * r;
+    if (r2 > d2[nearest])
+        return true;
+
+    const __m128 dir = _mm_sub_ps(v[nearest], S);
+    const __m128 n = _mm_mul_ps(dir, UnkV_RsqrtNR(UnkV_Dot3(dir, dir)));
+    const __m128 sep = _mm_blend_ps(n, _mm_sub_ps(zero, _mm_add_ps(UnkV_Splat3(S), UnkV_Dot3(S, n))), 8);
+    int inFront = 0;
+    for (int k = 0; k < 3; ++k)
+        if (Lane0(UnkV_Dot4(sep, WithW1(v[k]))) > 0.0f)
+            ++inFront;
+    if (inFront == 3)
+        return false;
+
+    const __m128 cr = Cross3(_mm_sub_ps(b.m, a.m), _mm_sub_ps(c.m, a.m));
+    const float len2 = Lane0(UnkV_HSum3(_mm_mul_ps(cr, cr)));
+    if (!(len2 > 1.17549435e-38f))
+        return sub_0c74440(s, a, b) || sub_0c74440(s, b, c) || sub_0c74440(s, c, a);
+
+    const float len = Lane0(_mm_sqrt_ss(_mm_set_ss(len2)));
+    const __m128 N = _mm_mul_ps(cr, UnkV_RecipNR(_mm_set1_ps(len)));
+    const __m128 plane = _mm_blend_ps(N, _mm_sub_ps(zero, UnkV_Dot3(a.m, N)), 8);
+    const __m128 P = _mm_sub_ps(S, _mm_mul_ps(N, UnkV_Dot4(WithW1(S), plane)));
+    const __m128 pa = _mm_sub_ps(a.m, P), pb = _mm_sub_ps(b.m, P), pc = _mm_sub_ps(c.m, P);
+    const float u = Lane0(UnkV_HSum3(_mm_mul_ps(N, Cross3(pb, pc))));
+    const float w = Lane0(UnkV_HSum3(_mm_mul_ps(N, Cross3(pa, pb))));
+    const float vv = Lane0(UnkV_HSum3(_mm_mul_ps(N, Cross3(pc, pa))));
+    if (w >= 0.0f && u >= 0.0f && vv >= 0.0f) {
+        const __m128 d = _mm_sub_ps(P, S);
+        return r2 > Lane0(UnkV_HSum3(_mm_mul_ps(d, d)));
+    }
+    bool hit = false;
+    if (u < 0.0f)
+        hit = sub_0c74440(s, b, c);
+    if (vv < 0.0f && !hit)
+        hit = sub_0c74440(s, c, a);
+    if (w < 0.0f && !hit)
+        hit = sub_0c74440(s, a, b);
+    return hit;
+}
+
 // @func 0x00c74d70
 // Bounding sphere of n points (Ritter's two-pass method).  Pass 1 keeps, per axis,
 // the point with the smallest and the largest coordinate (strict compares; initial

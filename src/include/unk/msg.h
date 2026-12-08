@@ -65,16 +65,23 @@ void           sub_0c85130(uint32_t channel, const float *rgba);
 void           sub_0c85180(const char *fmt, ...);
 int            sub_0c85220(const char *fmt, va_list args);
 
-// ScopedTempAllocator (DB names of 0xc79110 / 0xc795d0; defining TU not
-// reconstructed): used by msg-mem.cpp as a stack object of at most 0x18 bytes,
-// constructed with ("", 0, "").  Argument meaning INFERRED (file, line, func);
-// while it lives, operator new[] is expected to take temp memory.
+// ScopedTempAllocator (scoped-temp-allocator.cpp, TU 1504, recon-mem).  A stack
+// object (0x18 bytes): the constructor finds or creates the AllocatorHeap block
+// owned by the current job / thread, pushes it on the allocator stack and
+// remembers its current top; the destructor pops it, rewinds it to that top and,
+// if this scope created the block, gives the block back.
+// Arguments (file, line, func) are passed through to PushAllocator.
+class AllocatorHeap;   // src/shared/corelib/memory/allocator-heap.h
 struct ScopedTempAllocator
 {
     ScopedTempAllocator(const char *file, int line, const char *func);   // 0xc79110
     ~ScopedTempAllocator();                                              // 0xc795d0
-    uint8_t m_data[0x18];
+    AllocatorHeap *m_pAllocator;   // +0x00 [V]
+    void          *m_pMark;        // +0x08 top at construction (allocator slot +0x30) [V]
+    bool           m_created;      // +0x10 this scope took a new block [V]
 };
+uint32_t sub_0c79830(const ScopedTempAllocator *self);   // 0xc79830: free bytes of the block (slot +0x98), 0 without one
+AllocatorHeap *sub_0c79540(int64_t jobId);               // 0xc79540: block owned by a job / thread key, or NULL
 
 // tu_1530.cpp (recon-f): thread-local value saved/restored around some prints.
 uint64_t sub_0c86d20(void);

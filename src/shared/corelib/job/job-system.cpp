@@ -18,9 +18,8 @@
 //   - power-save switching (worker priorities 0x2bd / 0x2ff), statistics and
 //     debug queries.
 //
-// NOT reconstructed here (left named/unanalyzed in the database, see notes):
-//   sub_0c695e0 (init, 2658 bytes), sub_0c6a0f0 (shutdown, 1073 bytes),
-//   sub_0c6b750 (constructor, 1856 bytes).
+// Init (sub_0c695e0), shutdown (sub_0c6a0f0) and the Unk_JobSystem
+// constructor (0xc6b750) were added later by recon-mem.
 //
 // Names: IncrementLockCount, GetActiveJobId, AllocateJobLocalStorage,
 // DecrementLockCount, GetLockCount are assert function-name strings;
@@ -31,8 +30,10 @@
 //
 // Reconstructed by recon-c from the disassembly.
 #include "job-system.h"
+#include "../memory/allocator-heap.h"   // AllocatorHeap (the init function's local allocator)
 
 #include <stdio.h>
+#include <string.h>
 
 static const char s_file[] = "c:/perforce/discbot02/t1ps4final-1.11/shared/src/corelib/job/job-system.cpp";
 
@@ -305,6 +306,335 @@ Unk_JobNameRecord* sub_0c695a0(void (*fn)(uint64_t))
     return NULL;
 }
 
+// ---------------------------------------------------------------------------
+// Inlined constructors of the platform types (their original header bodies are
+// not recoverable; the assert texts below are the image's).  Each checks the
+// alignment of `this`, then clears the object.
+// ---------------------------------------------------------------------------
+static const char s_mutexH[]  = ".\\corelib/system/platform/mutex.h";
+static const char s_condVarH[] = ".\\corelib/system/platform/condition-variable.h";
+static const char s_threadH[] = ".\\corelib/system/platform/thread.h";
+
+static inline void ConstructMutex(Unk_Mutex* pMutex)
+{
+    RECON_ASSERT(((uintptr_t)pMutex & 0xf) == 0, "IsPointerAligned(this, kAlign16)", s_mutexH, "Mutex", 0x47);
+    memset(pMutex, 0, sizeof(*pMutex));
+}
+
+static inline void ConstructConditionVariable(Unk_ConditionVariable* pCv)
+{
+    RECON_ASSERT(((uintptr_t)pCv & 0xf) == 0, "IsPointerAligned(this, kAlign16)", s_condVarH,
+                 "ConditionVariable", 0x31);
+    memset(pCv, 0, sizeof(*pCv));
+}
+
+static inline void ConstructThread(Unk_Thread* pThread)
+{
+    RECON_ASSERT(((uintptr_t)pThread & 0xf) == 0, "IsPointerAligned(this, kAlign16)", s_threadH, "Thread", 0x88);
+    pThread->field_00 = 0;
+    pThread->field_08 = 0;
+    pThread->pad_0c = 0;
+}
+
+static inline void ConstructFiber(Unk_Fiber* pFiber)
+{
+    RECON_ASSERT(((uintptr_t)pFiber & 0xf) == 0, "IsPointerAligned(this, kAlign16)", s_threadH, "Fiber", 0xd1);
+    pFiber->field_00 = NULL;
+    pFiber->field_08 = 0;
+}
+
+static inline void ConstructFiberContext(Unk_FiberContext* pContext)
+{
+    RECON_ASSERT(((uintptr_t)pContext & 0x7f) == 0, "IsPointerAligned(this, kAlign128)", s_threadH,
+                 "FiberContext", 0xc3);
+    memset(pContext, 0, sizeof(*pContext));
+}
+
+// INFERRED: same copy-and-terminate as sub_0c81730 (mutex descriptor name),
+// inlined for the thread attributes.
+static inline void SetThreadAttrName(Unk_ThreadAttr* pAttr, const char* name)
+{
+    if (name != NULL)
+    {
+        const I32 len = (I32)strlen(name);
+        const I64 n = (len <= 0x1f) ? (I64)len : 0x1f;
+        strncpy(pAttr->field_14, name, (size_t)n);
+        pAttr->field_14[n] = 0;
+    }
+    else
+    {
+        memset(pAttr->field_14, 0, sizeof(pAttr->field_14));
+    }
+}
+
+// Pool "constructors" (spin lock word released with xchg, no items yet) and
+// "Init(items, capacity)" helpers, inlined in the original.
+static inline void ConstructSpinLock(Unk_SpinLock* pLock)
+{
+    __atomic_store_n(&pLock->m_word, (int64_t)0, __ATOMIC_SEQ_CST);
+    pLock->field_10 = 0;
+}
+
+static inline void InitCounterPool(Unk_JobCounterPool* pPool, Unk_JobHandle* pItems, U64 bytes)
+{
+    __atomic_store_n(&pPool->field_000.m_word, (int64_t)0, __ATOMIC_SEQ_CST);
+    memset(pPool->field_020, 0, sizeof(pPool->field_020));
+    pPool->field_120 = pItems;
+    pPool->field_128 = (I32)bytes / (I32)sizeof(Unk_JobHandle);
+}
+
+static inline void InitArrayPool(Unk_JobArrayPool* pPool, Unk_JobArray* pItems, U64 bytes)
+{
+    __atomic_store_n(&pPool->field_00.m_word, (int64_t)0, __ATOMIC_SEQ_CST);
+    memset(pPool->field_20, 0, sizeof(pPool->field_20));
+    pPool->field_a0 = pItems;
+    pPool->field_a8 = (I32)bytes / (I32)sizeof(Unk_JobArray);
+}
+
+// Index of the lowest set bit at a position > `index`, or numWords * 64.
+// Inlined in the original (andn + blsi/lzcnt).
+static inline U64 FindNextSetBit(const U64* bits, U64 index, U32 numWords)
+{
+    U64 w = index >> 6;
+    const U64 bit = 1ull << (index & 63);
+    U64 word = bits[w] & ~(bit | (bit - 1));
+    while ((word & (0 - word)) == 0)
+    {
+        if (++w >= numWords)
+            return (U64)numWords << 6;
+        word = bits[w];
+    }
+    return ((w << 6) | 63) - (U64)__builtin_clzll(word & (0 - word));
+}
+
+// Index of the lowest set bit, or numWords * 64.  Inlined (unrolled) in the
+// original for the 16-word array pool; the 32-word counter pool calls the
+// out-of-line sub_095c600 instead.
+static inline U64 FindFirstSetBit(const U64* bits, U32 numWords)
+{
+    for (U64 w = 0; w < numWords; ++w)
+    {
+        if (bits[w] != 0)
+            return ((w << 6) | 63) - (U64)__builtin_clzll(bits[w] & (0 - bits[w]));
+    }
+    return (U64)numWords << 6;
+}
+
+// Free every allocated counter (debug fields cleared), then every bit.
+static inline void ResetCounterPool(Unk_JobCounterPool* pPool)
+{
+    for (U64 i = sub_095c600(pPool->field_020); i < 0x800; i = FindNextSetBit(pPool->field_020, i, 32))
+    {
+        Unk_JobHandle* const pCounter = &pPool->field_120[i];
+        pCounter->field_00 = NULL;
+        pCounter->field_08 = 0;
+        pCounter->field_10 = NULL;
+        pCounter->field_18 = 0;
+    }
+    memset(pPool->field_020, 0, sizeof(pPool->field_020));
+}
+
+// Free every allocated job array (ring indices cleared), then every bit.
+static inline void ResetArrayPool(Unk_JobArrayPool* pPool)
+{
+    for (U64 i = FindFirstSetBit(pPool->field_20, 16); i < 0x400; i = FindNextSetBit(pPool->field_20, i, 16))
+    {
+        Unk_JobArray* const pArray = &pPool->field_a0[i];
+        pArray->field_00 = 0;
+        pArray->field_04 = 0;
+        pArray->field_08 = 0;
+    }
+    memset(pPool->field_20, 0, sizeof(pPool->field_20));
+}
+
+// INFERRED: reset of one worker's data before its thread starts.
+static inline void ResetWorker(Unk_JobWorker* pWorker)
+{
+    memset(&pWorker->field_00, 0, sizeof(pWorker->field_00));
+    pWorker->field_40 = 0;
+    pWorker->field_48 = 0xffffffff;
+    pWorker->field_50 = 0;
+    pWorker->field_58 = 0;
+    pWorker->field_60 = 0xff;
+    pWorker->field_68 = 0;
+    pWorker->field_80 = -1;
+    pWorker->field_88 = -1;
+    pWorker->field_90 = 0;
+    memset(pWorker->field_98, 0, sizeof(pWorker->field_98));
+}
+
+// Placement form used to run the Unk_JobSystem constructor on the memory from
+// sub_0c81090 (no <new> in this freestanding build).
+inline void* operator new(size_t, void* p) throw() { return p; }
+
+// @func 0x00c695e0
+// INFERRED role: job system Init (sole caller SystemInit).  Everything is
+// carved from the parameter block's memory (p->field_00 / field_08) through a
+// local AllocatorHeap pushed as the current allocator; `remaining` tracks what
+// is left (each allocation plus its alignment slack) and becomes the bigmalloc
+// heap for job declarations.  Then creates the fibers (large first; each is
+// started once with g_1aa4788 set so it returns to its creator immediately) and
+// one thread per worker ('NdJobWorkerThread %d', stack 0x8000, priority 0x2ff,
+// affinity 1 << i, joinable).  Always returns 0.
+// Parameter roles (from the uses here): field_20 counters, field_28 job arrays,
+// field_30 workers, field_38 / field_48 small fibers / stack size,
+// field_40 / field_50 large fibers / stack size; field_10 and field_18 are not read.
+int sub_0c695e0(Unk_c695e0_params* p)
+{
+    AllocatorHeap heap(NULL);
+    heap.sub_0c7ec20(p->field_00, p->field_08);
+    // INFERRED: the heap is pushed through the Unk_Allocator view of startup.h.
+    PushAllocator((Unk_Allocator*)&heap, "", 0, "");
+
+    U64 remaining = p->field_08;
+    Unk_JobSystem* const pNew = (Unk_JobSystem*)sub_0c81090(sizeof(Unk_JobSystem), 0x80);
+    g_1aa4780 = new (pNew) Unk_JobSystem();
+    remaining -= sizeof(Unk_JobSystem) + 0x80;
+
+    const U64 now = __builtin_ia32_rdtsc();
+    for (U32 i = 0; i < 6; ++i)
+        g_1aa4780->field_0a80[i] = now;
+    g_1aa4780->field_0000 = *p;
+    g_1aa4780->field_0058 = 0;
+    g_1aa4780->field_0100 = 0;
+    g_1aa4780->field_4dd8 = 0;
+    g_1aa4780->field_4ed0 = NULL;
+    sub_0c89b80();
+
+    if (p->field_20 != 0)
+    {
+        const U64 bytes = p->field_20 * sizeof(Unk_JobHandle);
+        Unk_JobHandle* const pItems = (Unk_JobHandle*)sub_0c810b0(bytes, 0x80);
+        memset(pItems, 0, bytes);
+        InitCounterPool(&g_1aa4780->field_0ae0, pItems, bytes);
+        remaining -= bytes + 0x80;
+    }
+
+    if (p->field_28 != 0)
+    {
+        const U64 bytes = p->field_28 * sizeof(Unk_JobArray);
+        Unk_JobArray* const pItems = (Unk_JobArray*)sub_0c810b0(bytes, 0x80);
+        memset(pItems, 0, bytes);
+        InitArrayPool(&g_1aa4780->field_0c30, pItems, bytes);
+        remaining -= bytes + 0x80;
+    }
+
+    // INFERRED: `new Fiber[n]` in the original (overflow-checked size, element
+    // constructor loop); written as allocation plus loop.
+    if (p->field_40 != 0)
+    {
+        const U64 n = p->field_40;
+        Unk_Fiber* const pFibers = (Unk_Fiber*)sub_0c810b0(n * sizeof(Unk_Fiber), 0x80);
+        for (U64 i = 0; i < n; ++i)
+            ConstructFiber(&pFibers[i]);
+        remaining -= n * sizeof(Unk_Fiber) + 0x80;
+        g_1aa4780->field_4dc8 = pFibers;
+    }
+
+    if (p->field_38 != 0)
+    {
+        const U64 n = p->field_38;
+        Unk_Fiber* const pFibers = (Unk_Fiber*)sub_0c810b0(n * sizeof(Unk_Fiber), 0x80);
+        for (U64 i = 0; i < n; ++i)
+            ConstructFiber(&pFibers[i]);
+        remaining -= n * sizeof(Unk_Fiber) + 0x80;
+        g_1aa4780->field_4dc0 = pFibers;
+    }
+
+    void* const pWaitItems = sub_0c810b0(0x2000, 0x80);
+    memset(pWaitItems, 0, 0x2000);
+    Unk_JobWaitContextPool* const pWaitPool = &g_1aa4780->field_4e90;
+    __atomic_store_n(&pWaitPool->field_00.m_word, (int64_t)0, __ATOMIC_SEQ_CST);
+    pWaitPool->field_20[0] = 0;
+    pWaitPool->field_28 = pWaitItems;
+    pWaitPool->field_30 = 0x40;
+    remaining -= 0x2000 + 0x80;
+
+    void* const pBuffer = sub_0c810b0(0x8000, 0x80);
+    memset(pBuffer, 0, 0x8000);
+    g_1aa4780->field_4ed8 = pBuffer;
+    remaining -= 0x8000 + 0x80;
+
+    Unk_JobQueue* const pQueues = (Unk_JobQueue*)sub_0c810b0(8 * sizeof(Unk_JobQueue), 0x80);
+    memset(pQueues, 0, 8 * sizeof(Unk_JobQueue));
+    g_1aa4780->field_4f10 = pQueues;
+    remaining -= 8 * sizeof(Unk_JobQueue) + 0x80;
+
+    for (U32 q = 0; q < 8; ++q)
+    {
+        void* const pQueueBuffer = sub_0c810b0(0x8000, 0x80);
+        memset(pQueueBuffer, 0, 0x8000);
+        g_1aa4780->field_4f10[q].field_2070 = pQueueBuffer;
+        remaining -= 0x8000 + 0x80;
+    }
+
+    // INFERRED: `new FiberContext[ctxBytes / sizeof(FiberContext)]` in the original.
+    const U64 ctxBytes = (p->field_38 + p->field_40) * sizeof(Unk_FiberContext);
+    const U64 numContexts = ctxBytes / sizeof(Unk_FiberContext);
+    Unk_FiberContext* const pContexts =
+        (Unk_FiberContext*)sub_0c810b0(numContexts * sizeof(Unk_FiberContext), 0x80);
+    for (U64 i = 0; i < numContexts; ++i)
+        ConstructFiberContext(&pContexts[i]);
+    g_1aa4780->field_4db0 = pContexts;
+    remaining -= ctxBytes + 0x80;
+
+    const U64 stackBytes = p->field_38 * p->field_48 + p->field_40 * p->field_50;
+    U8* const pStacks = (U8*)sub_0c810b0(stackBytes, 0x4000);
+    memset(pStacks, 0, stackBytes);
+    g_1aa4780->field_4db8 = pStacks;
+    remaining -= stackBytes + 0x4000;
+
+    sub_0c778d0(&g_1aa4780->field_0ce0, sub_0c810b0(remaining, 0x80), (U32)remaining);
+
+    for (U64 i = 0; i < p->field_40; ++i)
+    {
+        Unk_JobSystem* const pJs = g_1aa4780;
+        Unk_Fiber fiber = CreateFiber(&pJs->field_4db0[pJs->field_4dd8], sub_0c6a050,
+                                      pJs->field_4db8 + p->field_50 * i, p->field_50, 0);
+        g_1aa4788 = true;
+        StartFiberExecution(&fiber);
+        g_1aa4788 = false;
+        g_1aa4780->field_4dc8[g_1aa4780->field_4dd8] = fiber;
+        g_1aa4780->field_4dd8++;
+    }
+
+    for (U64 i = 0; i < p->field_38; ++i)
+    {
+        Unk_JobSystem* const pJs = g_1aa4780;
+        Unk_Fiber fiber = CreateFiber(&pJs->field_4db0[pJs->field_4dd8 + pJs->field_4dd0], sub_0c6a050,
+                                      pJs->field_4db8 + p->field_50 * p->field_40 + p->field_48 * i,
+                                      p->field_48, 0);
+        g_1aa4788 = true;
+        StartFiberExecution(&fiber);
+        g_1aa4788 = false;
+        g_1aa4780->field_4dc0[g_1aa4780->field_4dd0] = fiber;
+        g_1aa4780->field_4dd0++;
+    }
+
+    g_1aa4780->field_0100 = p->field_30;
+    __atomic_exchange_n(&g_1aa4780->field_4f50, (I64)p->field_30, __ATOMIC_SEQ_CST);
+
+    for (U64 i = 0; i < p->field_30; ++i)
+    {
+        ResetWorker(&g_1aa4780->field_0180[i]);
+
+        char name[0x20] = {};
+        snprintf(name, sizeof(name), "NdJobWorkerThread %d", (int)i);
+
+        Unk_ThreadAttr attr;
+        attr.field_00 = 0x8000;
+        attr.field_08 = 0x2ff;
+        attr.m_cpuAffinity = 0xffffffff;
+        attr.field_10 = 1;
+        SetThreadAttrName(&attr, name);
+        attr.m_cpuAffinity = 1u << i;
+        g_1aa4780->field_00a0[i] = CreateThread(&attr, sub_0c6a0a0, (void*)i);
+    }
+
+    PopAllocator();
+    return 0;
+}
+
 // @func 0x00c6a050
 // INFERRED: entry point of every job fiber (passed to CreateFiber by the init
 // function).  During init (g_1aa4788 set) a new fiber returns to its creator
@@ -337,6 +667,48 @@ void* sub_0c6a0a0(void* arg)
     sub_0c7dc10();
     sub_0c823c0(NULL);
     return NULL;
+}
+
+// @func 0x00c6a0f0
+// INFERRED role: job system Shutdown (sole caller GameClose).  Flags shutdown,
+// joins the workers (count from the init parameters), frees field_0ab8 with the
+// allocation source / context 8 recorded first, clears the thread handles,
+// releases every fiber, frees every allocated counter and job array, destroys
+// the worker-index TLS slot and forgets the job system.
+// UNRESOLVED: the Unk_JobSystem object, its pools, buffers and mutexes are
+// neither destroyed nor freed here.
+void sub_0c6a0f0(void)
+{
+    g_1aa4780->field_0058 = 1;
+    for (U64 i = 0; i < g_1aa4780->field_0000.field_30; ++i)
+        Join(&g_1aa4780->field_00a0[i]);
+
+    if (g_1aa4780->field_0ab8 != NULL)
+    {
+        // INFERRED: an array delete with a recorded source ("", 0, "") in
+        // allocator context 8; the NULL test is the delete-expression's.
+        sub_0c7cfe0("", 0, "");
+        Unk_AllocContext context;
+        context.field_00 = 8;
+        sub_0c7e290(&context);
+        void* const p = g_1aa4780->field_0ab8;
+        if (p != NULL)
+            sub_0c81070(p);
+    }
+
+    for (U64 i = 0; i < g_1aa4780->field_0100; ++i)
+        sub_0c82720(&g_1aa4780->field_00a0[i]);
+
+    for (U64 i = 0; i < g_1aa4780->field_4dd8; ++i)
+        ReleaseFiber(&g_1aa4780->field_4dc8[i]);
+    for (U64 i = 0; i < g_1aa4780->field_4dd0; ++i)
+        ReleaseFiber(&g_1aa4780->field_4dc0[i]);
+
+    ResetCounterPool(&g_1aa4780->field_0ae0);
+    ResetArrayPool(&g_1aa4780->field_0c30);
+
+    sub_0c89bb0();
+    g_1aa4780 = NULL;
 }
 
 // @func 0x00c6a530
@@ -856,6 +1228,94 @@ bool sub_0c6b620(void)
     }
     sub_0c89c70();
     return result;
+}
+
+// @func 0x00c6b750
+// INFERRED role: Unk_JobSystem constructor (only call: sub_0c695e0, on the
+// 0x80-aligned 0x4f80-byte block).  First the members in declaration order
+// (inlined platform constructors with their alignment asserts, pool
+// constructors, the bigmalloc heap constructor sub_0c77780), then the body:
+// power-save mutex and condition variable, clearing, and the six kind-2
+// "jobSysLock" mutexes.  Parameter defaults: 6 workers, small / large fiber
+// stacks 0x4000 / 0x10000 (16-byte rodata constant 0x1197080), all else 0.
+// INFERRED: the member initialisation is written as explicit calls because the
+// member types are plain structs shared with other TUs.  The order of the
+// clearing stores in the body is UNRESOLVED (the compiler moved them around the
+// memset calls).
+Unk_JobSystem::Unk_JobSystem()
+{
+    memset(&field_0000, 0, sizeof(field_0000));
+    field_0000.field_30 = 6;
+    field_0000.field_48 = 0x4000;
+    field_0000.field_50 = 0x10000;
+
+    ConstructMutex(&field_0060);
+    ConstructConditionVariable(&field_0080);
+    for (U32 i = 0; i < 6; ++i)
+        ConstructThread(&field_00a0[i]);
+    ConstructMutex(&field_0ac0);
+
+    ConstructSpinLock(&field_0ae0.field_000);
+    memset(field_0ae0.field_020, 0, sizeof(field_0ae0.field_020));
+    field_0ae0.field_120 = NULL;
+    ConstructMutex(&field_0c10);
+
+    ConstructSpinLock(&field_0c30.field_00);
+    memset(field_0c30.field_20, 0, sizeof(field_0c30.field_20));
+    field_0c30.field_a0 = NULL;
+    sub_0c77780(&field_0ce0);
+    ConstructMutex(&field_0d50);
+    memset(field_4d70, 0, sizeof(field_4d70));
+    ConstructMutex(&field_4d90);
+    memset(field_4de0, 0, sizeof(field_4de0));
+    ConstructMutex(&field_4e70);
+
+    ConstructSpinLock(&field_4e90.field_00);
+    field_4e90.field_20[0] = 0;
+    field_4e90.field_28 = NULL;
+    ConstructMutex(&field_4ef0);
+    ConstructMutex(&field_4f30);
+
+    field_0058 = 0;
+    field_0059 = 0;
+
+    Unk_MutexDesc powerSaveDesc;
+    powerSaveDesc.field_00 = 0;
+    sub_0c81730(&powerSaveDesc, "JobSysPowerSave");
+    CreateMutex(&powerSaveDesc, &field_0060);
+
+    Unk_CondVarDesc cvDesc;
+    sub_0c81bc0(&cvDesc, NULL);
+    CreateConditionVariable(&cvDesc, &field_0080);
+
+    memset(field_00a0, 0, sizeof(field_00a0));
+    field_0100 = 0;
+    // One memset over the workers, the unused 0x780 block, the timestamps and
+    // field_0ab8 (0x180 .. 0xac0), and one over the JLS slots and their bits.
+    memset(field_0180, 0, offsetof(Unk_JobSystem, field_0ac0) - offsetof(Unk_JobSystem, field_0180));
+    memset(field_0d70, 0, offsetof(Unk_JobSystem, field_4d90) - offsetof(Unk_JobSystem, field_0d70));
+    field_4db0 = NULL;
+    field_4db8 = NULL;
+    field_4dc0 = NULL;
+    field_4dc8 = NULL;
+    field_4dd0 = 0;
+    field_4dd8 = 0;
+    memset(field_4de0, 0, sizeof(field_4de0));
+    field_4ed0 = NULL;
+    field_4ed8 = NULL;
+    field_4ee0 = 0;
+    field_4f10 = NULL;
+    __atomic_store_n(&field_4f20, (I64)0x1001, __ATOMIC_SEQ_CST);
+
+    Unk_MutexDesc lockDesc;
+    lockDesc.field_00 = 2;
+    sub_0c81730(&lockDesc, "jobSysLock");
+    CreateMutex(&lockDesc, &field_4d90);
+    CreateMutex(&lockDesc, &field_0c10);
+    CreateMutex(&lockDesc, &field_0d50);
+    CreateMutex(&lockDesc, &field_4ef0);
+    CreateMutex(&lockDesc, &field_4f30);
+    CreateMutex(&lockDesc, &field_4e70);
 }
 
 // @func 0x00c6be90

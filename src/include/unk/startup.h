@@ -172,8 +172,13 @@ struct alignas(64) Unk_c6acc0_out {
 };
 // UNRESOLVED: true size of Unk_c6acc0_out (callers reserve 0x80 bytes of stack).
 
+struct Unk_1524a70_18;   // unk/process.h (clock.cpp reads it)
+struct Unk_1524a70_20;   // unk/process.h
 struct Unk_1524a70 {
-    uint8_t pad_00[0xc8];
+    uint8_t pad_00[0x18];
+    Unk_1524a70_18 *field_18; // +0x18  frame-timing block (clock.cpp, TU 1211; recon-proc)
+    Unk_1524a70_20 *field_20; // +0x20  byte +0x17 read by clock.cpp
+    uint8_t pad_28[0xa0];
     int32_t field_c8; // +0xc8  build number, written by main
     uint8_t pad_cc[0x14];
     void   *field_e0; // +0xe0  set to &sub_0002a80 by GameInit
@@ -292,6 +297,7 @@ extern thread_local uint64_t tls_m0a8; // tp-0xa8, offset slot 0x15132b0
 extern thread_local uint64_t tls_m0a0; // tp-0xa0, offset slot 0x1513280
 extern thread_local uint64_t tls_m098; // tp-0x98, offset slot 0x15132b8 (current message channel)
 extern thread_local uint64_t tls_m090; // tp-0x90, offset slot 0x15132a8 (TU 1530 accessors)
+extern thread_local uint64_t tls_m0b0; // tp-0xb0, offset slot 0x15132a0 (TU 1391 per-thread DoutJob data, recon-util)
 
 // ---------------------------------------------------------------------------
 // Functions reconstructed by the startup pilot
@@ -387,7 +393,7 @@ void sub_0a30870(Unk_1568970 *a0, uint32_t a1); // 0x0a30870
 void sub_0a86c60(Unk_177f750 *a0);        // 0x0a86c60
 void *sub_0b3a610(void);                  // 0x0b3a610
 void sub_0bedad0(Unk_671be0_bufs *a0);    // 0x0bedad0
-void sub_0c695e0(Unk_c695e0_params *a0);  // 0x0c695e0 - job-system.cpp
+int  sub_0c695e0(Unk_c695e0_params *a0);  // 0x0c695e0 - job-system.cpp (always returns 0; callers ignore it)
 void sub_0c6a0f0(void);                   // 0x0c6a0f0 - job-system.cpp
 bool sub_0c6acc0(Unk_c6acc0_out *out);    // 0x0c6acc0 - job-system.cpp
 void sub_0c6ad30(Unk_JobDesc *descs, uint64_t count, Unk_JobHandle **outHandle,
@@ -396,7 +402,9 @@ void sub_0c6ad30(Unk_JobDesc *descs, uint64_t count, Unk_JobHandle **outHandle,
 void sub_0c6af50(void (*fn)(uint64_t), void *arg, uint64_t a2,
                  const char *a3, uint32_t a4, const char *a5); // 0x0c6af50 - job-system.cpp
 void sub_0c6b090(Unk_JobHandle *handle, int64_t a1, uint32_t a2); // 0x0c6b090 - job-system.cpp (a1: 64-bit target value, recon-c)
-void sub_0c79850(void *mem, uint64_t size, uint32_t a2); // 0x0c79850 - scoped-temp-allocator.cpp
+void InitializeScopedTempAllocSystem(void *mem, uint64_t memSize, uint64_t numBlocks); // 0x0c79850 - scoped-temp-allocator.cpp (name: assert text; numBlocks is 64-bit, recon-mem)
+char *sub_0c84080(const char *src, char *dst, size_t n); // 0x0c84080 - tu_1521.cpp: bounded copy, always terminated
+char *sub_0c840c0(const char *src);                     // 0x0c840c0 - tu_1521.cpp: sub_0c84080 into the static buffer g_1b764b0
 uint64_t sub_0c7a680(Unk_MemoryMapEntry *map, uint32_t id); // 0x0c7a680 - memory-map.cpp
 void sub_0c7a6c0(Unk_MemoryMapEntry *map, const Unk_AllocContext *context, uint64_t expectedSize,
                  uint64_t padding); // 0x0c7a6c0 - memory-map.cpp (assert text names it 'ValidateContext')

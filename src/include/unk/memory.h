@@ -186,7 +186,11 @@ public:
     void  sub_0c7c200(void* mem, uint32_t size);                    // set the block (INFERRED: Init)
     void  sub_0c7c2b0();                                            // empty body, no callers
     bool  sub_0c7c2c0(uint32_t size, uint32_t align) const;         // can Allocate() succeed
-    void* Allocate(uint32_t size, uint32_t align);                  // 0xc7c2f0
+    // 0xc7c2f0.  Callers load (size, align, file, line, func) [V: AllocatorHeap::vf_48,
+    // tu_1379, script-module]; the body never reads the last three.  Defaults are the
+    // "" / 0 / "" literals every non-forwarding caller passes.
+    void* Allocate(uint32_t size, uint32_t align, const char* file = "", int line = 0,
+                   const char* func = "");
     void  sub_0c7c440();                                            // empty body (allocator slot +0x40)
     bool  sub_0c7c450(const void* p) const;                         // p in [base, m_pTop)
     bool  sub_0c7c460(const void* p) const;                         // p in [stack, end)

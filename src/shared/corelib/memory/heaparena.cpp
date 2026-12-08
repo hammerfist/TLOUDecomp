@@ -123,7 +123,8 @@ bool HeapArena::sub_0c7c2c0(uint32_t size, uint32_t align) const
 // Bottom-up allocation.  On failure the high-water mark is set to the block
 // size and, unless flag bit 0 is set, a report is formatted into a 256-byte
 // buffer and printed (through printf, as the format string).
-void* HeapArena::Allocate(uint32_t size, uint32_t align)
+void* HeapArena::Allocate(uint32_t size, uint32_t align, const char* /*file*/, int /*line*/,
+                          const char* /*func*/)
 {
     const uint64_t reqSize = size != 0 ? size : 1;
     Unk_SpinLockAcquire(&field_30.m_word);

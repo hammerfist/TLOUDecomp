@@ -176,7 +176,7 @@ int SystemInit(int argc, char **argv)
     uint64_t   tempSize = sub_0c7d010(0x14);    // rbx, full 64 bits kept
     ctx.field_00 = 5;                           // [rbp-0xa0]
     void *tempMem = sub_0c812c0(tempSize, &ctx, 0x400);
-    sub_0c79850(tempMem, tempSize, 0x20);
+    InitializeScopedTempAllocSystem(tempMem, tempSize, 0x20);
 
     bool noRedis = false;
     for (int64_t i = 0; i < (int64_t)argc; ++i) {

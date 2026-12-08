@@ -8,7 +8,7 @@
 //   0xc72c20  axis-aligned box vs plane set (reconstructed below)
 //   0xc72e30  sphere (centre xyz, radius w) vs plane set; unrolled paths for
 //             exactly 5 and 6 planes and a generic loop for other counts
-//             (1586 bytes; not reconstructed, status named)
+//             (reconstructed below by recon-mem)
 //
 // Both return 0 = outside, 1 = fully inside, -1 = intersecting (INFERRED meaning
 // from the arithmetic).  Inside/outside is decided by SIGN BITS (movmskps), so a
@@ -69,4 +69,108 @@ int sub_0c72c20(const Unk_PlaneSet *self, const Unk_Vec4 &boxMin, const Unk_Vec4
         }
     }
     return _mm_movemask_ps(acc) == 0 ? 1 : -1;
+}
+
+// ---------------------------------------------------------------------------
+// Sphere vs plane set (reconstructed by recon-mem).
+//
+// Signed distance of the sphere centre to a plane: dot3(centre, n) + d, added
+// as plane.w + dot (Dot3 helper, w lane ignored).  Per plane two values matter:
+// r + dist (negative: the sphere is completely outside the plane) and dist - r
+// (negative: the sphere crosses the plane).  The image combines them per group
+// of planes with min trees and tests only the sign bits of the minimum
+// (movmskps), so -0.0 and NaN behave as the min order dictates; the trees are
+// reproduced exactly.
+
+static inline __m128 PlaneDist(__m128 sphere, const Unk_Vec4 &plane)
+{
+    return _mm_add_ps(UnkV_Splat3(plane.m), UnkV_Dot3(sphere, plane.m));
+}
+
+// @func 0x00c72e30
+// Sphere (centre xyz, radius w) vs plane set.  Returns 0 when the sphere is
+// outside some plane, 1 when it is inside all of them, -1 when it intersects.
+// Special cases for exactly 6 planes (early exit) and 5 planes (both tests
+// evaluated, branch-free select); other counts run groups of four planes and a
+// 1-3 plane remainder.  INFERRED source shape: hand-unrolled code (a 4-wide loop
+// with a switch on the remainder) rather than a compiler-unrolled single-plane
+// loop, because the per-plane early exits are merged into min trees, which the
+// compiler would not do on its own.  The 'result' update keeps the first -1.
+int sub_0c72e30(const Unk_PlaneSet *self, const Unk_Vec4 &sphere)
+{
+    const __m128 s = sphere.m;
+    const __m128 r = UnkV_Splat3(s);
+    const uint32_t n = self->count;
+    const Unk_Vec4 *pl = self->planes;
+
+    if (n == 6) {
+        __m128 d0 = PlaneDist(s, pl[0]), d1 = PlaneDist(s, pl[1]), d2 = PlaneDist(s, pl[2]);
+        __m128 d3 = PlaneDist(s, pl[3]), d4 = PlaneDist(s, pl[4]), d5 = PlaneDist(s, pl[5]);
+        __m128 out = _mm_min_ps(_mm_min_ps(_mm_min_ps(_mm_add_ps(r, d0), _mm_add_ps(r, d1)),
+                                           _mm_min_ps(_mm_add_ps(r, d2), _mm_add_ps(r, d3))),
+                                _mm_min_ps(_mm_add_ps(r, d4), _mm_add_ps(r, d5)));
+        if (_mm_movemask_ps(out) != 0)
+            return 0;
+        __m128 in = _mm_min_ps(_mm_min_ps(_mm_min_ps(_mm_sub_ps(d0, r), _mm_sub_ps(d1, r)),
+                                          _mm_min_ps(_mm_sub_ps(d2, r), _mm_sub_ps(d3, r))),
+                               _mm_min_ps(_mm_sub_ps(d4, r), _mm_sub_ps(d5, r)));
+        return _mm_movemask_ps(in) == 0 ? 1 : -1;
+    }
+    if (n == 5) {
+        __m128 d0 = PlaneDist(s, pl[0]), d1 = PlaneDist(s, pl[1]), d2 = PlaneDist(s, pl[2]);
+        __m128 d3 = PlaneDist(s, pl[3]), d4 = PlaneDist(s, pl[4]);
+        __m128 out = _mm_min_ps(_mm_min_ps(_mm_min_ps(_mm_add_ps(r, d0), _mm_add_ps(r, d1)),
+                                           _mm_min_ps(_mm_add_ps(r, d2), _mm_add_ps(r, d3))),
+                                _mm_add_ps(r, d4));
+        __m128 in = _mm_min_ps(_mm_min_ps(_mm_min_ps(_mm_sub_ps(d0, r), _mm_sub_ps(d1, r)),
+                                          _mm_min_ps(_mm_sub_ps(d2, r), _mm_sub_ps(d3, r))),
+                               _mm_sub_ps(d4, r));
+        if (_mm_movemask_ps(out) != 0)
+            return 0;
+        return _mm_movemask_ps(in) == 0 ? 1 : -1;
+    }
+
+    int result = 1;
+    const uint32_t groups = n >> 2;
+    for (uint32_t g = 0; g < groups; ++g, pl += 4) {
+        __m128 d0 = PlaneDist(s, pl[0]), d1 = PlaneDist(s, pl[1]);
+        __m128 d2 = PlaneDist(s, pl[2]), d3 = PlaneDist(s, pl[3]);
+        __m128 out = _mm_min_ps(_mm_min_ps(_mm_add_ps(r, d0), _mm_add_ps(r, d1)),
+                                _mm_min_ps(_mm_add_ps(r, d2), _mm_add_ps(r, d3)));
+        if (_mm_movemask_ps(out) != 0)
+            return 0;
+        __m128 in = _mm_min_ps(_mm_min_ps(_mm_sub_ps(d0, r), _mm_sub_ps(d1, r)),
+                               _mm_min_ps(_mm_sub_ps(d2, r), _mm_sub_ps(d3, r)));
+        if (result == 1)
+            result = _mm_movemask_ps(in) == 0 ? 1 : -1;
+    }
+
+    __m128 out, in;
+    switch (n - groups * 4) {
+    case 1: {
+        __m128 d0 = PlaneDist(s, pl[0]);
+        out = _mm_add_ps(r, d0);
+        in = _mm_sub_ps(d0, r);
+        break;
+    }
+    case 2: {
+        __m128 d0 = PlaneDist(s, pl[0]), d1 = PlaneDist(s, pl[1]);
+        out = _mm_min_ps(_mm_add_ps(r, d0), _mm_add_ps(r, d1));
+        in = _mm_min_ps(_mm_sub_ps(d0, r), _mm_sub_ps(d1, r));
+        break;
+    }
+    case 3: {
+        __m128 d0 = PlaneDist(s, pl[0]), d1 = PlaneDist(s, pl[1]), d2 = PlaneDist(s, pl[2]);
+        out = _mm_min_ps(_mm_min_ps(_mm_add_ps(r, d0), _mm_add_ps(r, d1)), _mm_add_ps(r, d2));
+        in = _mm_min_ps(_mm_min_ps(_mm_sub_ps(d0, r), _mm_sub_ps(d1, r)), _mm_sub_ps(d2, r));
+        break;
+    }
+    default:
+        return result;
+    }
+    if (_mm_movemask_ps(out) != 0)
+        return 0;
+    if (result == 1)
+        result = _mm_movemask_ps(in) == 0 ? 1 : -1;
+    return result;
 }

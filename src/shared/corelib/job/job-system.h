@@ -99,50 +99,54 @@ struct Unk_JobQueue {
 };
 
 // The job system (g_1aa4780), 0x4f80 bytes, allocated 0x80-aligned.
+// Members touched by the constructor (sub_0c6b750), init (sub_0c695e0) and
+// shutdown (sub_0c6a0f0) are described from those functions [V]; roles [I].
 struct Unk_JobSystem {
+    Unk_JobSystem();                          // 0xc6b750
+
     Unk_c695e0_params      field_0000;        // +0x0000  copy of the init parameters
-    U8                     field_0058;        // +0x0058  shutting down
+    U8                     field_0058;        // +0x0058  shutting down (1 in shutdown)
     U8                     field_0059;        // +0x0059  power-save mode
     U8                     pad_005a[6];
-    Unk_Mutex              field_0060;        // +0x0060  "JobSysPowerSave"
-    Unk_ConditionVariable  field_0080;        // +0x0080
+    Unk_Mutex              field_0060;        // +0x0060  "JobSysPowerSave" (kind 0)
+    Unk_ConditionVariable  field_0080;        // +0x0080  unnamed
     Unk_Thread             field_00a0[6];     // +0x00a0  worker threads
     U64                    field_0100;        // +0x0100  number of workers
     U8                     pad_0108[0x78];
     Unk_JobWorker          field_0180[6];     // +0x0180
-    U8                     pad_0780[0x300];
+    U8                     pad_0780[0x300];   // +0x0780  only cleared (ctor memset 0x180..0xac0)
     U64                    field_0a80[6];     // +0x0a80  per-worker rdtsc
     U64                    pad_0ab0;
-    void*                  field_0ab8;        // +0x0ab8
-    Unk_Mutex              field_0ac0;        // +0x0ac0
+    void*                  field_0ab8;        // +0x0ab8  delete[]'d (context 8) by shutdown; never set by init
+    Unk_Mutex              field_0ac0;        // +0x0ac0  constructed (zeroed) but never created by the ctor
     Unk_JobCounterPool     field_0ae0;        // +0x0ae0
-    Unk_Mutex              field_0c10;        // +0x0c10  counter lock
+    Unk_Mutex              field_0c10;        // +0x0c10  counter lock ("jobSysLock", kind 2)
     Unk_JobArrayPool       field_0c30;        // +0x0c30
     Unk_BigMallocHeap      field_0ce0;        // +0x0ce0  heap for declarations
-    Unk_Mutex              field_0d50;        // +0x0d50  job-system lock
+    Unk_Mutex              field_0d50;        // +0x0d50  job-system lock ("jobSysLock", kind 2)
     Unk_JlsSlot            field_0d70[256];   // +0x0d70
     U64                    field_4d70[4];     // +0x4d70  slot in-use bits
-    Unk_Mutex              field_4d90;        // +0x4d90  JLS lock
-    Unk_FiberContext*      field_4db0;
-    U8*                    field_4db8;        // fiber stacks
-    Unk_Fiber*             field_4dc0;        // small fibers
-    Unk_Fiber*             field_4dc8;        // large fibers
-    U64                    field_4dd0;
-    U64                    field_4dd8;
-    U8                     pad_4de0[0x90];
-    Unk_Mutex              field_4e70;        // +0x4e70  worker start lock
+    Unk_Mutex              field_4d90;        // +0x4d90  JLS lock ("jobSysLock", kind 2)
+    Unk_FiberContext*      field_4db0;        // +0x4db0  contexts: large fibers first, then small
+    U8*                    field_4db8;        // +0x4db8  fiber stacks (large first), 0x4000-aligned
+    Unk_Fiber*             field_4dc0;        // +0x4dc0  small fibers
+    Unk_Fiber*             field_4dc8;        // +0x4dc8  large fibers
+    U64                    field_4dd0;        // +0x4dd0  number of small fibers created
+    U64                    field_4dd8;        // +0x4dd8  number of large fibers created
+    U8                     field_4de0[0x90];  // +0x4de0  UNRESOLVED: zeroed as one member by the ctor, never read here
+    Unk_Mutex              field_4e70;        // +0x4e70  worker start lock ("jobSysLock", kind 2)
     Unk_JobWaitContextPool field_4e90;        // +0x4e90
     U64                    pad_4ec8;
-    void*                  field_4ed0;
-    void*                  field_4ed8;
+    void*                  field_4ed0;        // +0x4ed0  cleared by ctor and init
+    void*                  field_4ed8;        // +0x4ed8  0x8000-byte buffer (init)
     U64                    field_4ee0;        // +0x4ee0  compared with 1 by sub_0c6b620
     U64                    pad_4ee8;
-    Unk_Mutex              field_4ef0;
+    Unk_Mutex              field_4ef0;        // +0x4ef0  "jobSysLock", kind 2
     Unk_JobQueue*          field_4f10;        // +0x4f10  8 queues
     U64                    pad_4f18;
-    volatile I64           field_4f20;
+    volatile I64           field_4f20;        // +0x4f20  0x1001 after construction (xchg)
     U64                    pad_4f28;
-    Unk_Mutex              field_4f30;
+    Unk_Mutex              field_4f30;        // +0x4f30  "jobSysLock", kind 2
     volatile I64           field_4f50;        // +0x4f50  number of workers (atomic)
     U8                     pad_4f58[0x28];
 };
@@ -159,10 +163,14 @@ static_assert(offsetof(Unk_JobSystem, field_0c30) == 0xc30, "js");
 static_assert(offsetof(Unk_JobSystem, field_0ce0) == 0xce0, "js");
 static_assert(offsetof(Unk_JobSystem, field_0d70) == 0xd70, "js");
 static_assert(offsetof(Unk_JobSystem, field_4d90) == 0x4d90, "js");
+static_assert(offsetof(Unk_JobSystem, field_4dd8) == 0x4dd8, "js");
 static_assert(offsetof(Unk_JobSystem, field_4e70) == 0x4e70, "js");
 static_assert(offsetof(Unk_JobSystem, field_4e90) == 0x4e90, "js");
 static_assert(offsetof(Unk_JobSystem, field_4ed0) == 0x4ed0, "js");
+static_assert(offsetof(Unk_JobSystem, field_4ef0) == 0x4ef0, "js");
 static_assert(offsetof(Unk_JobSystem, field_4f10) == 0x4f10, "js");
+static_assert(offsetof(Unk_JobSystem, field_4f20) == 0x4f20, "js");
+static_assert(offsetof(Unk_JobSystem, field_4f30) == 0x4f30, "js");
 static_assert(offsetof(Unk_JobSystem, field_4f50) == 0x4f50, "js");
 static_assert(sizeof(Unk_JobSystem) == 0x4f80, "js");
 

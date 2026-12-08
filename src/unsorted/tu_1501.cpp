@@ -19,6 +19,7 @@
 // Insert / m_pDeadList are string evidence; everything else is a placeholder.
 
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
 
 #include "unk/corelib-memory.h"   // startup.h (PushAllocator, PopAllocator, sub_0c812c0,
@@ -266,7 +267,7 @@ public:
     virtual const char *vf_30(void *p);                                   // +0x30 file of p
     virtual int32_t vf_38(void *p);                                       // +0x38 line of p
     virtual uint32_t vf_40();                                             // +0x40 record count
-    virtual void vf_48();                                                 // +0x48 report (sub_0c766d0, not reconstructed)
+    virtual void vf_48();                                                 // +0x48 report (sub_0c766d0, recon-mem)
     virtual void TrackAllocation(const char *file, int32_t line, const char *func,
                                  uint32_t size, uint32_t align, void *ptr); // +0x50
     virtual void TrackDeallocation(const char *file, int32_t line, const char *func,
@@ -598,6 +599,116 @@ done:
 // vtable +0x68: empty.
 void AllocationTracker::vf_68()
 {
+}
+
+// @func 0x00c766d0
+// vtable +0x48 (recon-mem): per-call-site summary.  Under the lock and a
+// re-entrancy guard (+0xa1): when allocator context 8 can take 12 bytes per
+// live record, group the live records by the string "%.50s:%d - %s"
+// (short file, line, function) using its CRC-32 (sub_0c68770, seed 0); up to
+// 128 distinct sites get a copy of the string (new[] in context 8) and a
+// count.  Then the copies are freed again (free context 8 set first).
+// UNRESOLVED: nothing is printed: the output of the summary (names[], counts[])
+// was evidently compiled out of this build; only its side effects remain.
+// The record walk ends at the bit array's end index (+0x88) like the other
+// walks in this file.
+void AllocationTracker::vf_48()
+{
+    if (m_reporting)
+        return;
+    Unk_SpinLockAcquire(&m_lock);
+
+    uint64_t numUsed = 0;
+    for (uint32_t w = 0; w < m_numWords; ++w)
+        numUsed += (uint64_t)__builtin_popcountll(m_usedWords[w]);
+
+    Unk_AllocContext ctx;
+    ctx.field_00 = 8;
+    Unk_Allocator *pAllocator = sub_0c7d170(&ctx);
+    // Allocator slot +0x80 = can-allocate(size, align); reached through the C view.
+    typedef bool (*CanAllocateFn)(Unk_Allocator *self, uint32_t size, uint32_t align);
+    if (pAllocator != NULL &&
+        ((CanAllocateFn)pAllocator->vtbl->slot_50[6])(pAllocator, (uint32_t)numUsed * 12, 4)) {
+        m_reporting = true;
+        if ((uint32_t)numUsed != 0) {
+            uint64_t    counts[128];
+            uint32_t    hashes[128] = { 0 };
+            char       *names[128];
+            uint32_t    numSites = 0;
+            char        line[300];
+            memset(counts, 0, sizeof(counts));
+
+            const uint32_t numWords = m_numWords;
+            uint32_t w = 0;
+            if (numWords != 0) {
+                while (m_usedWords[w] == 0)
+                    if (++w >= numWords)
+                        goto walked;
+                uint64_t rest = m_usedWords[w];
+                uint64_t bit = rest & (0 - rest);
+                rest ^= bit;
+                uint64_t idx = BitIndex(w, bit);
+                while (idx < m_maxEntries) {
+                    const Unk_AllocRecord *rec = &m_records[idx];
+                    const char *file = sub_0c86bc0(rec->file);
+                    snprintf(line, sizeof(line), "%.50s:%d - %s", file, rec->line, sub_0c840c0(rec->func));
+                    line[sizeof(line) - 1] = 0;
+                    const uint32_t hash = sub_0c68770(line, 0);
+                    uint32_t i;
+                    for (i = 0; i < numSites; ++i)
+                        if (hashes[i] == hash)
+                            break;
+                    if (i < numSites) {
+                        counts[i]++;
+                    } else if (numSites < 0x80) {
+                        const uint32_t slot = numSites++;
+                        const uint32_t len = (uint32_t)strlen(line) + 1;
+                        Unk_AllocContext ctxNew;
+                        ctxNew.field_00 = 8;
+                        char *copy = (char *)sub_0c811e0(len, &ctxNew);
+                        strncpy(copy, line, len);
+                        names[slot] = copy;
+                        hashes[slot] = hash;
+                        counts[slot] = 1;
+                    }
+                    // Next set bit: rest of this word, then the next non-empty word,
+                    // else the end index.
+                    if (rest) {
+                        bit = rest & (0 - rest);
+                        rest ^= bit;
+                        idx = BitIndex(w, bit);
+                        continue;
+                    }
+                    for (;;) {
+                        if (++w >= numWords) {
+                            idx = m_numBits;
+                            rest = 0;
+                            break;
+                        }
+                        if (m_usedWords[w]) {
+                            rest = m_usedWords[w];
+                            bit = rest & (0 - rest);
+                            rest ^= bit;
+                            idx = BitIndex(w, bit);
+                            break;
+                        }
+                    }
+                }
+            }
+walked:
+            (void)counts;
+            for (uint32_t i = 0; i < numSites; ++i) {
+                sub_0c7cfe0("", 0, "");
+                Unk_AllocContext ctxFree;
+                ctxFree.field_00 = 8;
+                sub_0c7e290(&ctxFree);
+                if (names[i])
+                    sub_0c81070(names[i]);
+            }
+        }
+        m_reporting = false;
+    }
+    Unk_SpinLockRelease(&m_lock);
 }
 
 // @func 0x00c76b50

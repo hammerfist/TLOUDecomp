@@ -251,3 +251,41 @@ buffer output (0x14f5020) and a spin-locked log output (0x14f50b8; SetBuffer/Rep
   (notes in the DB). Deleting destructors 0xc7ea20, 0xc7f220, 0xc85340, 0xc85ba0 cannot carry markers.
 - UNRESOLVED: HeapArena::Allocate receives file/line/func in the image (shared decl takes 2 args);
   sub_0c844c0's declared parameter is unused; meaning of the TLS value set by the "value" print variants.
+
+## recon-mem: corelib cleanup workstream (31 functions)
+
+Tracker: `docs/workstreams/corelib-cleanup.md` (31/31 done, refreshed with `tools/workstream_report.py`).
+
+Files touched: `src/shared/corelib/memory/{allocator-heap.h (new), allocator-heap.cpp, scoped-temp-allocator.cpp (new, TU 1504)}`,
+`src/shared/corelib/util/msg-mem.cpp`, `src/shared/corelib/job/job-system.cpp` (helper agent), `src/unsorted/{tu_1501,tu_1514 (new),tu_1492,tu_1494,tu_1499}.cpp`,
+`src/shared/common/common-main-ps4.cpp` (call rename).
+Shared header edits: `unk/msg.h` (ScopedTempAllocator real members `m_pAllocator`/`m_pMark`/`m_created`,
+`sub_0c79830`, `sub_0c79540`), `unk/startup.h` (`sub_0c79850` -> `InitializeScopedTempAllocSystem(mem, size, numBlocks)`,
+`sub_0c84080`, `sub_0c840c0`, `int sub_0c695e0`), `unk/corelib-memory.h` (`sub_0c811e0`), `unk/job-system.h`
+(`Unk_JobSystem()` constructor, `pad_4de0` -> `field_4de0`), `compat/math.h` (`fmodf`, `expf`).
+`AllocatorHeap` moved to `allocator-heap.h`; its constructor now has `name = NULL` as default argument.
+
+### Results
+- Deleting destructors (0xc7ea20, 0xc7f220, 0xc85340, 0xc85ba0) are mapped with `// @func ADDR sym=_ZN<Class>D0Ev`
+  markers placed above the D1 marker; all MATCH*.
+- scoped-temp-allocator.cpp (TU 1504, 9 functions incl. static init `_GLOBAL__sub_I_scoped_temp_allocator.cpp`,
+  `__cxx_global_array_dtor`, and the `Unk_HashTable<int64_t, AllocatorHeap*>::Insert` instantiation): 64 `AllocatorHeap`
+  blocks, 64 guarded 0x38-byte records (guard words 0x12348888 / 0x56789999 / 0xc0dec0de / 0xaabbaabb), a guarded
+  block-usage mask and a hash table keyed by job id, or `thread key | 1 << 62` outside jobs.
+- Byte matches promoted to matched: 0xc79830 (ScopedTempAllocator free bytes), 0xc80b50 (allocator context name).
+- Job system (helper agent): Init 0xc695e0 returns int; constructor 0xc6b750 defaults are +0x48 = 0x4000 and
+  +0x50 = 0x10000 (corrects the earlier note).
+- Math (helper agent, tu_1492/1494/1499): six functions; native side-by-side runs are bit-identical except the
+  NaN sign / payload for non-finite input in 0xc70960 / 0xc70ca0.
+
+### Quirks kept (faithful)
+- msg-mem log output ReplaceBuffer (0xc85e10) takes the output's spin lock and then calls a path that takes it
+  again: a self-deadlock if reached.
+- AllocationTracker::vf_48 (0xc766d0) groups allocations by per-site CRC, but its print calls are compiled out.
+- QuickSort 0xc86420 (Numerical Recipes style) has a 5th argument `uint32_t bufferSize`; 0xc863c0 passes count << 4.
+
+### Per-TU header helpers
+Every ndlib object (and others with the "An assertion fired in" literal) carries its own copies of the
+191-byte / 285-byte helpers (`ND_TU_STATIC_HELPERS`, `unk/nd-tu-statics.h`). Finding: .data pointers
+`g_1520b00 = 0x986050` and `g_1520b18 = 0x986830` refer to per-TU copies (smalloc.cpp and TU 1013), which is
+one plausible reason the otherwise uncalled copies are emitted.

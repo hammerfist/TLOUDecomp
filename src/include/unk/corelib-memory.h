@@ -231,5 +231,6 @@ int sceSysmoduleUnloadModule(uint16_t id);    // nid-hash (import 0x1086600)
 // memory-new-malloc-ps4.cpp (TU 1515)
 // ---------------------------------------------------------------------------
 void *sub_0c813a0(uint64_t size, const Unk_AllocContext *context, uint32_t align);
+void *sub_0c811e0(size_t size, const Unk_AllocContext *context);   // operator new[] (size, context) (recon-mem)
 
 #endif // UNK_CORELIB_MEMORY_H
