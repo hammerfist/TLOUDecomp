@@ -374,6 +374,11 @@ def cmd_mkobj(a):
     objdiff.cmd_mkobj(a)
 
 
+def cmd_ghidra(a):
+    from . import ghidra
+    ghidra.cmd(a)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="tlou.py", description=__doc__)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -499,6 +504,12 @@ def main(argv=None):
     p.add_argument("-o", "--output", required=True, help="output file, must be inside build/")
     p.add_argument("--function-sections", action="store_true", help="one .text.NAME section per function")
     p.set_defaults(fn=cmd_mkobj)
+
+    p = sub.add_parser("ghidra", help="print Ghidra's exported machine decompilation of the function containing "
+                                      "ADDR (second opinion, not verified source; see docs/ghidra.md)")
+    p.add_argument("addr", type=_addr, nargs="?")
+    p.add_argument("--status", action="store_true", help="export coverage summary")
+    p.set_defaults(fn=cmd_ghidra)
 
     a = ap.parse_args(argv)
     a.fn(a)
