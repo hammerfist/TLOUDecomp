@@ -340,3 +340,34 @@ because reconstructed sources currently declare every global `extern`, even
 ones the TU owns. Resolving it needs (a) TU-owned globals defined in their TU,
 then (b) the PS4 target plus `objdiff`'s GOT-relaxation modelling. Until then the
 FreeBSD-PIE flags stay the default.
+
+## Stock clang 3.8.1 (established 2026-12-09)
+
+The original was built with orbis-clang, Sony's fork of LLVM 3.8 (section 2). The closest public
+compiler is the official LLVM 3.8.1 release, installed outside the repository at `C:\LLVM-3.8.1`
+(installer `LLVM-3.8.1-win64.exe` from releases.llvm.org, sha256
+`a8a41b1738cfad9151e3cc77d89ae326d3cad3283f0a2cbd7a679a8ef26f3d5d`, GPG signature by the 3.8
+release manager, key `B6C8 F982 82B9 44E3 B0D5 C253 0FC3 042E 345A D05D`, verified). It is not on
+PATH. Use it with:
+
+    python tools/tlou.py build --cc C:/LLVM-3.8.1/bin/clang++.exe
+
+Objects and the report go to `build/cc-3.8/`, never mixed with the default `build/cc/`. The flag set
+is the same except `-fdirect-access-external-data`, which clang 3.8 does not have (`flags_for` in
+`tools/tlou_re/build.py` drops it for clang < 12).
+
+Comparison on the whole tree (221 files, 4,985 markers):
+
+| compiler | MATCH | MATCH* | matched bytes |
+|---|---:|---:|---:|
+| upstream clang 23.1.7 (default) | 719 | 292 | 5,856 |
+| stock clang 3.8.1 | 1,019 | 1,218 | 24,667 |
+
+681 functions match with both, 338 only with 3.8.1, 38 only with 23.1.7 (union 1,057). With 3.8.1, 46
+markers stay unmapped (vs 3): it emits or names some inline functions, constructors and destructor
+variants differently, so their `sym=` markers find no symbol. Source must stay valid for both
+compilers: no builtins newer than clang 3.8 (e.g. `__builtin_bitreverse32`; entity-spawner.cpp now
+uses the byte-wise reversal the original code shows).
+
+Open: why the remaining MATCH* / MISMATCH differ (orbis-clang patches, the global addressing model
+above, or reconstruction choices) has not been categorised yet.

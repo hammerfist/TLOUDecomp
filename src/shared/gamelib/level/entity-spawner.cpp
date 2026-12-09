@@ -541,6 +541,21 @@ void sub_0797000(EntitySpawner* p)
     }
 }
 
+// Byte-wise bit reversal: each byte is reversed with the multiply/mask idiom
+// ((b * 0x0802 & 0x22110) | (b * 0x8020 & 0x88440)) * 0x10101 >> 16 and the byte order
+// is swapped [V 0x7970ee..: imul 0x802 / 0x8020, and 0x22110 / 0x88440, imul 0x10101].
+// INFERRED: written as an inline helper in the original (no builtin is used).
+static inline uint32_t ReverseBits8(uint32_t b)
+{
+    return ((((b * 0x0802u) & 0x22110u) | ((b * 0x8020u) & 0x88440u)) * 0x10101u >> 16) & 0xffu;
+}
+
+static inline uint32_t ReverseBits32(uint32_t v)
+{
+    return (ReverseBits8(v & 0xff) << 24) | (ReverseBits8((v >> 8) & 0xff) << 16) |
+           (ReverseBits8((v >> 16) & 0xff) << 8) | ReverseBits8(v >> 24);
+}
+
 // @func 0x007970c0
 // Post-load initialisation: the flag word is stored bit-reversed in the data and is
 // reversed in place; +0x58 holds a pointer to the level pointer until here.  Then
@@ -548,7 +563,7 @@ void sub_0797000(EntitySpawner* p)
 // from properties, and flag 0x100000 is set.
 void sub_07970c0(EntitySpawner* p)
 {
-    p->m_flags = __builtin_bitreverse32(p->m_flags);
+    p->m_flags = ReverseBits32(p->m_flags);
     p->m_pLevel = *(Level**)p->m_pLevel;
     sub_0797000(p);
     const Unk_EntityDbTable* pProps = p->m_pProps;

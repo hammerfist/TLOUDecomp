@@ -14,9 +14,9 @@ Totals: **58227** functions, **16850590** code bytes (import stubs excluded).
 | unanalyzed | 48846 | 83.889% | 14110069 | 83.736% |
 | named | 4396 | 7.550% | 1713081 | 10.166% |
 | decompiled | 0 | 0.000% | 0 | 0.000% |
-| reconstructed | 4266 | 7.326% | 1021584 | 6.063% |
+| reconstructed | 3928 | 6.746% | 1002213 | 5.948% |
 | equivalent | 0 | 0.000% | 0 | 0.000% |
-| matched | 719 | 1.235% | 5856 | 0.035% |
+| matched | 1057 | 1.815% | 25227 | 0.150% |
 
 With source (decompiled or better): 4985 functions (8.561%), 1027440 bytes (6.097%).
 
@@ -26,9 +26,9 @@ With source (decompiled or better): 4985 functions (8.561%), 1027440 bytes (6.09
 |---|---:|---:|---:|---:|
 | none | 53242 | 91.439% | 15823150 | 93.903% |
 | asm-reviewed | 0 | 0.000% | 0 | 0.000% |
-| compiles | 3883 | 6.669% | 983837 | 5.839% |
-| emulation-tested | 383 | 0.658% | 37747 | 0.224% |
-| byte-matched | 719 | 1.235% | 5856 | 0.035% |
+| compiles | 3623 | 6.222% | 967781 | 5.743% |
+| emulation-tested | 305 | 0.524% | 34432 | 0.204% |
+| byte-matched | 1057 | 1.815% | 25227 | 0.150% |
 
 ## Status x verification (functions)
 
@@ -37,9 +37,9 @@ With source (decompiled or better): 4985 functions (8.561%), 1027440 bytes (6.09
 | unanalyzed | 48846 | 0 | 0 | 0 | 0 |
 | named | 4396 | 0 | 0 | 0 | 0 |
 | decompiled | 0 | 0 | 0 | 0 | 0 |
-| reconstructed | 0 | 0 | 3883 | 383 | 0 |
+| reconstructed | 0 | 0 | 3623 | 305 | 0 |
 | equivalent | 0 | 0 | 0 | 0 | 0 |
-| matched | 0 | 0 | 0 | 0 | 719 |
+| matched | 0 | 0 | 0 | 0 | 1057 |
 
 ## By function kind
 
@@ -54,25 +54,25 @@ With source (decompiled or better): 4985 functions (8.561%), 1027440 bytes (6.09
 | module | functions | bytes | named | decompiled | reconstructed | equivalent | matched |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | common | 8 | 2243 | 0 | 0 | 6 | 0 | 2 |
-| corelib | 494 | 69158 | 0 | 0 | 394 | 0 | 100 |
-| corelib/hash | 11 | 545 | 0 | 0 | 11 | 0 | 0 |
-| corelib/math | 97 | 31466 | 0 | 0 | 96 | 0 | 1 |
+| corelib | 494 | 69158 | 0 | 0 | 342 | 0 | 152 |
+| corelib/hash | 11 | 545 | 0 | 0 | 6 | 0 | 5 |
+| corelib/math | 97 | 31466 | 0 | 0 | 94 | 0 | 3 |
 | corelib/memory | 18 | 5021 | 0 | 0 | 14 | 0 | 4 |
-| corelib/random | 16 | 1370 | 0 | 0 | 13 | 0 | 3 |
+| corelib/random | 16 | 1370 | 0 | 0 | 7 | 0 | 9 |
 | crt | 3 | 270 | 0 | 0 | 3 | 0 | 0 |
 | game | 9 | 11063 | 1 | 0 | 7 | 0 | 1 |
 | gamelib | 4 | 969 | 0 | 0 | 4 | 0 | 0 |
-| gamelib/level | 328 | 113855 | 8 | 0 | 304 | 0 | 16 |
-| gamelib/script | 541 | 135787 | 0 | 0 | 499 | 0 | 42 |
-| gamelib/state-script | 78 | 11291 | 0 | 0 | 61 | 0 | 17 |
+| gamelib/level | 328 | 113855 | 8 | 0 | 284 | 0 | 36 |
+| gamelib/script | 541 | 135787 | 0 | 0 | 479 | 0 | 62 |
+| gamelib/state-script | 78 | 11291 | 0 | 0 | 50 | 0 | 28 |
 | ndlib | 4 | 355 | 0 | 0 | 4 | 0 | 0 |
-| ndlib/io | 83 | 15080 | 0 | 0 | 66 | 0 | 17 |
-| ndlib/process | 360 | 54181 | 0 | 0 | 301 | 0 | 59 |
-| ndlib/script | 41 | 9708 | 0 | 0 | 35 | 0 | 6 |
-| ndlib/stringid | 20 | 1271 | 0 | 0 | 14 | 0 | 6 |
-| ndlib/text | 27 | 9427 | 1 | 0 | 25 | 0 | 1 |
-| ndlib/util | 359 | 93220 | 2 | 0 | 300 | 0 | 57 |
-| (unassigned) | 55726 | 16284310 | 4384 | 0 | 2109 | 0 | 387 |
+| ndlib/io | 83 | 15080 | 0 | 0 | 59 | 0 | 24 |
+| ndlib/process | 360 | 54181 | 0 | 0 | 278 | 0 | 82 |
+| ndlib/script | 41 | 9708 | 0 | 0 | 28 | 0 | 13 |
+| ndlib/stringid | 20 | 1271 | 0 | 0 | 11 | 0 | 9 |
+| ndlib/text | 27 | 9427 | 1 | 0 | 21 | 0 | 5 |
+| ndlib/util | 359 | 93220 | 2 | 0 | 271 | 0 | 86 |
+| (unassigned) | 55726 | 16284310 | 4384 | 0 | 1960 | 0 | 536 |
 
 Functions with a recorded name: 5563 (9.554%).
 

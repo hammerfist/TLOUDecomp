@@ -89,34 +89,53 @@ def demangle(names: list[str]) -> dict[str, str]:
     return dict(zip(names, out)) if len(out) == len(names) else {n: n for n in names}
 
 
-def compile_one(clang: str, src: str, obj: str) -> tuple[bool, str]:
+def clang_version(clang: str) -> tuple[str, tuple[int, int]]:
+    """(first line of --version, (major, minor))."""
+    line = subprocess.run([clang, "--version"], capture_output=True, text=True).stdout.splitlines()[0]
+    m = re.search(r"version (\d+)\.(\d+)", line)
+    return line, ((int(m.group(1)), int(m.group(2))) if m else (0, 0))
+
+
+def flags_for(ver: tuple[int, int]) -> list[str]:
+    """CLANG_FLAGS adjusted for older compilers (see docs/toolchain.md)."""
+    flags = list(CLANG_FLAGS)
+    if ver < (12, 0):           # -fdirect-access-external-data appeared in clang 12
+        flags.remove("-fdirect-access-external-data")
+    return flags
+
+
+def compile_one(clang: str, src: str, obj: str, flags: list[str] | None = None) -> tuple[bool, str]:
     os.makedirs(os.path.dirname(obj), exist_ok=True)
-    cmd = [clang] + CLANG_FLAGS + ["-isystem", os.path.join(SRC, "include", "compat"),
+    cmd = [clang] + (CLANG_FLAGS if flags is None else flags) + ["-isystem", os.path.join(SRC, "include", "compat"),
                                    "-I", os.path.join(SRC, "include"), "-c", src, "-o", obj]
     r = subprocess.run(cmd, capture_output=True, text=True)
     return r.returncode == 0, r.stderr
 
 
-def run(record: bool = False, only: str | None = None, verbose: bool = False) -> int:
+def run(record: bool = False, only: str | None = None, verbose: bool = False, cc: str | None = None) -> int:
+    """cc: path to an alternative clang++ (e.g. C:/LLVM-3.8.1/bin/clang++.exe); its objects and
+    report go to build/cc-<major>.<minor>/ so they never mix with the default build/cc/."""
     from . import cli, objdiff
     from .sceelf import SceElf
-    clang = find_tool("clang++")
-    if not clang:
-        sys.exit("clang++ not found (install LLVM)")
+    clang = cc or find_tool("clang++")
+    if not clang or not os.path.exists(clang) and not shutil.which(clang):
+        sys.exit("clang++ not found (install LLVM, or pass --cc PATH)")
+    ver_line, ver = clang_version(clang)
+    flags = flags_for(ver)
+    out_dir = OUT if not cc else os.path.join(dbm.ROOT, "build", "cc-%d.%d" % ver)
     con = cli._con()
     elf = SceElf(dbm.ELF_PATH)
     files = sorted(glob.glob(os.path.join(SRC, "**", "*.cpp"), recursive=True))
     if only:
         files = [f for f in files if only.replace("\\", "/") in f.replace("\\", "/")]
-    report = {"clang": subprocess.run([clang, "--version"], capture_output=True, text=True).stdout.splitlines()[0],
-              "flags": CLANG_FLAGS, "files": {}}
+    report = {"clang": ver_line, "flags": flags, "files": {}}
     tot = {"files": 0, "compiled": 0, "funcs": 0, "mapped": 0, "match": 0, "match_rel": 0, "mismatch": 0,
            "bytes": 0, "match_bytes": 0}
     compiled_addrs = []
     for src in files:
         rel = os.path.relpath(src, dbm.ROOT).replace("\\", "/")
-        obj = os.path.join(OUT, os.path.relpath(src, SRC)[:-4] + ".o")
-        ok, err = compile_one(clang, src, obj)
+        obj = os.path.join(out_dir, os.path.relpath(src, SRC)[:-4] + ".o")
+        ok, err = compile_one(clang, src, obj, flags)
         marks = markers(src)
         tot["files"] += 1
         tot["funcs"] += len(marks)
@@ -175,8 +194,8 @@ def run(record: bool = False, only: str | None = None, verbose: bool = False) ->
             for x in entry["results"]:
                 print("           %-9s %s %s" % (x["status"], x["addr"], x["name"]))
     report["totals"] = tot
-    os.makedirs(OUT, exist_ok=True)
-    dbm.write_atomic(os.path.join(OUT, "report.json"), lambda fh: json.dump(report, fh, indent=1))
+    os.makedirs(out_dir, exist_ok=True)
+    dbm.write_atomic(os.path.join(out_dir, "report.json"), lambda fh: json.dump(report, fh, indent=1))
     print("build: %(compiled)d/%(files)d files compiled; %(funcs)d markers, %(mapped)d mapped to symbols; "
           "MATCH %(match)d, MATCH* %(match_rel)d, MISMATCH %(mismatch)d "
           "(matched %(match_bytes)d of %(bytes)d original bytes)" % tot)

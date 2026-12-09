@@ -366,7 +366,7 @@ def cmd_objdiff(a):
 
 def cmd_build(a):
     from . import build
-    sys.exit(build.run(record=a.record, only=a.only, verbose=a.verbose))
+    sys.exit(build.run(record=a.record, only=a.only, verbose=a.verbose, cc=a.cc))
 
 
 def cmd_emu(a):
@@ -459,6 +459,7 @@ def main(argv=None):
     p.add_argument("--record", action="store_true", help="raise verification to 'compiles' for compiled functions")
     p.add_argument("--only", help="substring filter on source paths")
     p.add_argument("-v", "--verbose", action="store_true")
+    p.add_argument("--cc", help="alternative clang++ to compile with (output under build/cc-<version>/)")
     p.set_defaults(fn=cmd_build)
 
     p = sub.add_parser("nids", help="resolve import NIDs by hashing candidate names")
