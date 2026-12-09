@@ -534,7 +534,7 @@ static inline Process* Unk_ProcessFromHandle(Unk_ProcessHandleRec* pRec, U32 id)
     Process* p = pRec->m_pProcess;
     if (p == NULL || p->field_8c != id)
         return NULL;
-    if (g_177157c | g_177157b)
+    if (g_177157b | g_177157c)   // operand order reproduces the original load order
         CheckProcessAccessConflict(p);
     if (g_177157d)
         RecordProcessAccess(p, "", 0, "");

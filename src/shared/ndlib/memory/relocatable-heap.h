@@ -23,6 +23,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "unk/assert.h"    // RECON_ASSERT (inline GetRecord)
 #include "unk/memory.h"    // Unk_SpinLock, Unk_SpinLockAcquire/Release, sub_0c76d00
 
 // Object stored in a relocatable block (type UNRESOLVED; slots +0x00/+0x08/+0x18 unknown).
@@ -126,6 +127,24 @@ public:
     void     sub_09891a0(void* pCtx, const Unk_RelocHeapDrawParams* pParams);  // debug draw
     void     sub_09899c0();                              // empty
     void     sub_09899d0(void* pMsgOutput, int a2, int a3);   // empty (compiled-out dump)
+
+    // Inline accessors of the original header, seen through snapshot-node-heap.cpp (TU 1073):
+    // assert 'iRec < m_maxRecordCount' in function 'GetRecord' of '.\ndlib/memory/relocatable-heap.h',
+    // line 0x39 in the non-const and 0x3a in the const variant [I which is which];
+    // 'm_reloHeap.GetMaxRecordCount()' names the count accessor.
+    uint32_t GetMaxRecordCount() const { return m_maxRecordCount; }
+    RelocatableHeapRecord* GetRecord(uint32_t iRec)
+    {
+        RECON_ASSERT(iRec < m_maxRecordCount, "iRec < m_maxRecordCount",
+                     ".\\ndlib/memory/relocatable-heap.h", "GetRecord", 0x39);
+        return &m_pRecords[iRec];
+    }
+    const RelocatableHeapRecord* GetRecord(uint32_t iRec) const
+    {
+        RECON_ASSERT(iRec < m_maxRecordCount, "iRec < m_maxRecordCount",
+                     ".\\ndlib/memory/relocatable-heap.h", "GetRecord", 0x3a);
+        return &m_pRecords[iRec];
+    }
 
     RelocCallback          field_08;              // +0x08 [V] called before every move
     RelocatableHeapRecord  m_head;                // +0x10 [V] sentinel at the heap start [I name]
