@@ -270,7 +270,7 @@ public release.
 | Propose research (a structure, a subsystem, a tool) | Open an issue describing the evidence and how you plan to verify it |
 | Submit work | Open a pull request following [CONTRIBUTING.md](CONTRIBUTING.md) |
 | Follow live progress | Visit [tloudecomp.com](https://tloudecomp.com/): statistics, subsystems and the contributor leaderboard, refreshed hourly from the project database |
-| Support the project | [Ko-fi](https://ko-fi.com/vuraredux) |
+| Support the project | [Ko-fi](https://ko-fi.com/vura) |
 | Join the community | There is no official chat server yet; issues and pull requests are the place to talk |
 
 Never attach game files, disassembly dumps or extracted assets to issues or pull requests.
