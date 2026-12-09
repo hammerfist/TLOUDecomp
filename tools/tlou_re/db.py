@@ -277,10 +277,10 @@ def _write_stamp(path: str, ns: int) -> None:
         pass
 
 
-def import_curated(con: sqlite3.Connection) -> None:
-    """Load db/curated/*.csv into an empty database (fresh clone / lost sqlite file)."""
+def import_curated(con: sqlite3.Connection, in_dir: str | None = None) -> None:
+    """Load db/curated/*.csv (or in_dir/*.csv) into an empty database (fresh clone / lost sqlite file)."""
     for table, cols in CURATED_TABLES.items():
-        p = os.path.join(CURATED_DIR, table + ".csv")
+        p = os.path.join(in_dir or CURATED_DIR, table + ".csv")
         if not os.path.exists(p):
             continue
         with open(p, newline="", encoding="utf-8") as fh:

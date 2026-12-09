@@ -30,6 +30,13 @@ python tools/tlou.py stats   # prints the image summary; SHA-256 must match docs
 python tools/tlou.py check   # exits 0 on a clean checkout
 ```
 
+Then install the pre-commit hook once per clone. It runs `tlou.py check --staged` and refuses a commit that
+would add `check` errors, for example curated rows whose source file was left out of the commit:
+
+```powershell
+git config core.hooksPath tools/hooks
+```
+
 | Path | Contents | Tracked in git |
 |---|---|---|
 | `CUSA00552/` | your game files (read-only input) | no |
@@ -171,7 +178,8 @@ The CLI and `check` both refuse anything else. Before you set a signature, run
 
 ## 8. Open a pull request
 
-Commit your source, the changed `db/curated/*.csv` files and any documentation. Do not commit `db/tlou.sqlite`,
+Commit your source, the changed `db/curated/*.csv` files and any documentation. Commit a function's curated
+row in the same commit as its source file; the pre-commit hook enforces this. Do not commit `db/tlou.sqlite`,
 `build/`, `analysis/` or anything from `CUSA00552/` (they are git-ignored; keep it that way).
 
 Your pull request description should say:

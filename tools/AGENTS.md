@@ -33,5 +33,6 @@ python tools/tlou.py progress --selftest
 python tools/tlou.py objdiff --selftest
 python tools/tlou.py emu --selftest
 python tools/tests/test_export_concurrency.py
+python tools/tests/test_check_staged.py
 python tools/tlou.py check
 ```

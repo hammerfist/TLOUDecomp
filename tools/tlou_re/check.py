@@ -294,9 +294,101 @@ def selftest() -> int:
     return fails
 
 
+# ---- staged mode (pre-commit hook) -------------------------------------------------
+# A commit must not add check errors to the tree it records.  The working tree is not that
+# tree: other agents' rows and files may be present but unstaged.  So the staged src/ and
+# db/curated/ are written to a temporary folder and checked against the local `functions`
+# table; the same is done for HEAD, and only errors HEAD does not have are reported.
+STAGED_PATHS = ("src", "db/curated")
+
+
+def _git(root: str, *args: str, data: bytes | None = None) -> bytes:
+    import subprocess
+    r = subprocess.run(("git",) + args, cwd=root, input=data, capture_output=True)
+    if r.returncode:
+        raise RuntimeError("git %s: %s" % (" ".join(args), r.stderr.decode("utf-8", "replace").strip()))
+    return r.stdout
+
+
+def write_tree(root: str, dest: str, rev: str | None = None) -> None:
+    """Write src/ and db/curated/ as staged (rev None) or as in commit `rev` under dest."""
+    if rev is None:
+        names = _git(root, "ls-files", "-z", "--", *STAGED_PATHS)
+        if names:
+            _git(root, "checkout-index", "-z", "--stdin", "--prefix=%s/" % dest.replace("\\", "/"), data=names)
+        return
+    import io
+    import tarfile
+    data = _git(root, "archive", "--format=tar", rev, "--", *STAGED_PATHS)
+    with tarfile.open(fileobj=io.BytesIO(data)) as tf:
+        if hasattr(tarfile, "data_filter"):
+            tf.extractall(dest, filter="data")
+        else:
+            tf.extractall(dest)
+
+
+def tree_errors(funcs_db: str, tree: str, now: float | None = None) -> list:
+    """Errors of `check` for the tree at `tree`, with function bounds from the database funcs_db."""
+    import sqlite3
+    con = sqlite3.connect(":memory:")
+    con.row_factory = sqlite3.Row
+    con.executescript(dbm.CURATED_SCHEMA)
+    con.execute("ATTACH DATABASE ? AS m", (funcs_db,))
+    con.execute("CREATE TABLE functions AS SELECT addr, size FROM m.functions")
+    con.commit()
+    con.execute("DETACH DATABASE m")
+    dbm.import_curated(con, os.path.join(tree, "db", "curated"))
+    res, _ = run_checks(con, root=tree, now=now)
+    con.close()
+    return [r for r in res if r[0] == "error"]
+
+
+def staged_new_errors(root: str, funcs_db: str, now: float | None = None):
+    """(errors the staged tree adds over HEAD, number of errors already in HEAD)."""
+    import tempfile
+    with tempfile.TemporaryDirectory(prefix="tlou-staged-") as tmp:
+        idx, head = os.path.join(tmp, "index"), os.path.join(tmp, "head")
+        os.makedirs(idx)
+        os.makedirs(head)
+        write_tree(root, idx)
+        new = tree_errors(funcs_db, idx, now)
+        try:
+            _git(root, "rev-parse", "-q", "--verify", "HEAD^{commit}")
+            has_head = True
+        except RuntimeError:
+            has_head = False
+        old = []
+        if has_head:
+            write_tree(root, head, "HEAD")
+            old = tree_errors(funcs_db, head, now)
+    known = {(c, m) for _s, c, m in old}
+    return [r for r in new if (r[1], r[2]) not in known], len(old)
+
+
+def cmd_staged() -> None:
+    root = dbm.ROOT
+    if not _git(root, "diff", "--cached", "--name-only", "--", *STAGED_PATHS).strip():
+        return                                  # the commit touches neither src/ nor db/curated/
+    if not os.path.exists(dbm.DB_PATH):
+        print("check --staged: skipped, no database (run: python tools/tlou.py db build)")
+        return
+    added, n_old = staged_new_errors(root, dbm.DB_PATH)
+    for sev, code, msg in added:
+        print("%-7s %-18s %s" % (sev, code, msg))
+    note = " (%d already in HEAD, not blocking)" % n_old if n_old else ""
+    print("check --staged: %d error(s) added by the staged changes%s" % (len(added), note))
+    if any(code == "E-SOURCE-MISSING" for _s, code, _m in added):
+        print("Stage the source files these rows point at, or leave the rows out of this commit.")
+    if added:
+        sys.exit(1)
+
+
 def cmd(a) -> None:
     if a.selftest:
         sys.exit(1 if selftest() else 0)
+    if getattr(a, "staged", False):
+        cmd_staged()
+        return
     from . import cli
     con = cli._con()
     src = os.path.abspath(a.src) if a.src else os.path.join(dbm.ROOT, "src")

@@ -486,6 +486,9 @@ def main(argv=None):
     p.add_argument("--stale-hours", type=float, default=24.0, help="claims older than this are reported (default 24)")
     p.add_argument("--strict", action="store_true", help="exit non-zero on warnings too")
     p.add_argument("--selftest", action="store_true", help="run the built-in tests on a temporary tree")
+    p.add_argument("--staged", action="store_true",
+                   help="check the tree staged for commit (src/, db/curated/) and fail only on errors it adds "
+                        "over HEAD; used by the pre-commit hook in tools/hooks/")
     p.set_defaults(fn=cmd_check)
 
     p = sub.add_parser("progress", help="write docs/PROGRESS.md (functions/bytes by status, verification, module)")

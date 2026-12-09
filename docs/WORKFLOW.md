@@ -42,6 +42,7 @@ Everything goes through `python tools/tlou.py`:
 | `sql "SELECT ..."` | read-only ad-hoc queries (schema in `tools/tlou_re/db.py`) |
 | `abi ADDR... [--check "proto"] [--check-db]` | register-dataflow evidence for signatures; flags contradictions |
 | `check [--strict]` | repository linter: markers vs database, status rules, stale claims (run before integrating) |
+| `check --staged` | the same checks on the tree staged for commit (`src/`, `db/curated/`), failing only on errors it adds over `HEAD`, such as a curated row whose source file is not staged; run by the pre-commit hook (`git config core.hooksPath tools/hooks`) |
 | `mkobj ADDR... -o build/x.o` | relocatable object from original bytes (self-tests; output stays in git-ignored `build/`) |
 | `objdiff OBJ [--func NAME=ADDR]` | relocation-aware byte comparison of a compiled object against the original |
 | `progress` | regenerate `docs/PROGRESS.md` |

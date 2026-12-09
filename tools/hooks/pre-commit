@@ -1,0 +1,14 @@
+#!/bin/sh
+# TLOUDecomp pre-commit hook: refuse a commit whose staged src/ and db/curated/ would add
+# `tlou.py check` errors, e.g. curated rows that point at a source file left out of the commit.
+# Errors already present in HEAD do not block. Install once per clone:
+#   git config core.hooksPath tools/hooks
+# Without a local database (python tools/tlou.py db build) the check is skipped.
+root=$(git rev-parse --show-toplevel) || exit 1
+for py in python3 python; do
+    if "$py" -c 'import sys; sys.exit(sys.version_info < (3, 8))' >/dev/null 2>&1; then
+        exec "$py" "$root/tools/tlou.py" check --staged
+    fi
+done
+echo "pre-commit: Python 3 not found; tlou.py check --staged skipped" >&2
+exit 0
