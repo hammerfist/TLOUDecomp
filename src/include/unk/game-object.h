@@ -1723,4 +1723,10 @@ void sub_07ce480(U8* bits, U32 i);              // set bit
 void sub_07ce4a0(U8* bits, U32 i);              // clear bit
 bool sub_07ce4c0(const U8* bits, U32 i);        // test bit
 
+// Cast-job helpers (shared/src/gamelib/ndphys/collision-cast.cpp TU 948, havok-collision-cast.cpp
+// TU 958), same prototypes as the private copies in tu_0815.cpp / nd-phys-script-funcs.cpp (o55-ailib-1).
+void sub_0927f80(Unk_CastJob* job);       // wait for completion [I]
+bool sub_0935fa0(Unk_CastJob* job);       // IsValid [N assert text 'pJob->IsValid()']
+void sub_0935fc0(Unk_CastJob* job);       // close the finished query [I]
+
 #endif // UNK_GAME_OBJECT_H
