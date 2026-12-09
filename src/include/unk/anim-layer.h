@@ -38,7 +38,7 @@ public:
     virtual bool  vf_18() const;                                      // slot 3
     virtual bool  vf_20() const;                                      // slot 4
     virtual void  Setup(uint32_t a, uint32_t b);                      // slot 5 (name: assert function)
-    virtual void  vf_30();                                            // slot 6 (0x9f5050)
+    virtual void  vf_30(void* pArg, float f);                         // slot 6 (0x9f5050) INFERRED params (AnimCmdGeneratorLayer)
     virtual void  vf_38();                                            // slot 7 (0x9f5110)
     virtual void  vf_40();                                            // slot 8 (0x9c6f00)
     virtual void  Setup(uint32_t a, uint32_t b, void* pData);         // slot 9 (base 0x9c6df0) INFERRED overload
@@ -93,4 +93,41 @@ public:
     virtual void Setup(uint32_t a, uint32_t b, void* pData);
 
     Unk_AnimSnapshot* m_pSnapshot;   // +0x40
+};
+
+// Command generator driven by an AnimCmdGeneratorLayer (+0x40).  Interface only. [V slots]
+struct Unk_AnimCmdGenResult    // returned through a hidden pointer; contents UNRESOLVED
+{
+    uint64_t m_00;
+    Unk_AnimCmdGenResult(const Unk_AnimCmdGenResult& o) : m_00(o.m_00) {}
+};
+class Unk_AnimCmdGenerator
+{
+public:
+    virtual void vf_00();
+    virtual void vf_08();
+    virtual void Generate(Unk_AnimCmdList* pList, void* a, void* b, bool instance);   // +0x10 INFERRED
+    virtual Unk_AnimCmdGenResult vf_18();                                            // +0x18
+    virtual void vf_20(void* pArg);                                                  // +0x20
+    virtual void vf_28();
+    virtual void vf_30(void* pArg);                                                  // +0x30
+    virtual float vf_38();                                                           // +0x38 fade scale
+};
+
+// Command-generator layer (type 0x10, vt_14eb3c8): forwards to a command generator.
+// Class name from the assert message "This variant of AnimLayer::Setup() is not intended to
+// be used on AnimCmdGeneratorLayer"; member name m_pAnimCmdGenerator from assert text.
+class AnimCmdGeneratorLayer : public AnimLayer
+{
+public:
+    AnimCmdGeneratorLayer(void* a, void* b);
+    virtual void  Relocate(int64_t delta, uintptr_t lo, uintptr_t hi);
+    virtual float GetCurrentFade() const;
+    virtual bool  vf_20() const;
+    virtual void  Setup(uint32_t a, uint32_t b);
+    virtual void  vf_30(void* pArg, float f);
+    virtual void  vf_38();
+    virtual void  Setup(uint32_t a, uint32_t b, void* pData);
+
+    Unk_AnimCmdGenerator* m_pAnimCmdGenerator;   // +0x40
 };
