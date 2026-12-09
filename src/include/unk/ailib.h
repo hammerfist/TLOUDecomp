@@ -13,6 +13,7 @@
 #include "unk/process.h"       // U8..U64, I32
 #include "unk/game-object.h"   // Unk_CastJob, cast-job helpers
 #include "unk/simd-vec.h"      // <x86intrin.h>
+#include "unk/nav.h"           // Unk_MultiPathFindParams (Unk_PostPathfinder)
 
 #include <string.h>
 
@@ -23,9 +24,42 @@ struct Unk_JobHandle;          // unk/startup.h
 // shared/src/ailib/posts/post-pathfinder.cpp (TU 701).  Object embedded in PostGenerator at
 // +0x100 (0x8b0 bytes: PostGenerator's next member is at +0x9b0).  [V]
 // ---------------------------------------------------------------------------
+// Result of one kicked path read by GetResult (0x6dcea0).  0x1c bytes. [V]  Names placeholders.
+struct Unk_PostPathResult
+{
+    struct Float4    // copied as one 16-byte block (trivially copyable 4 floats) [V]
+    {
+        float m_v[4];
+    };
+    float  m_00;     // +0x00 [V] results +0x444 (FLT_MAX without a path)
+    Float4 m_04;     // +0x04 [V] results +0x430; without a path [0] = FLT_MAX, [2] = [3] = 0, [1] not written
+    float  m_14;     // +0x14 [V] results +0x440 (FLT_MAX without a path)
+    U32    m_flags;  // +0x18 [V] 0x10 path found; 0x40, 0x100000, 0x20, 0x40000, 0x08 from result bytes
+};
+
+// Typed layout of Unk_PostPathfinder (o55-ailib-2, TU 701).  Kept apart from the embedded
+// storage type below because the project's Unk_Vec4 has a user default constructor: typing the
+// member inside PostGenerator gives it a non-trivial (empty) constructor that changes the
+// PostGenerator constructor's code (0x6d3e60).  The original class is one type.  UNRESOLVED.
+struct Unk_PostPathfinderData
+{
+    Unk_MultiPathFindParams   m_params;           // +0x000 [V] (0x8a0 with tail padding)
+    Unk_MultiPathFindResults* m_pResults;         // +0x8a0 [V] BeginMultiplePathFind result
+    U32                       m_numKickedPaths;   // +0x8a8 [N] assert 'index < m_numKickedPaths'
+    bool                      m_bInProgress;      // +0x8ac [N] assert '!m_bInProgress'
+
+    void sub_06dbf40(const Unk_PathFindParams& params);   // [I] reset from search parameters
+    void AddGoal(const Unk_Vec4& pos, Unk_NavId a, Unk_NavId b);   // 0x6dcd80 [N, inlined nav-mesh-util.h AddGoal]
+    void sub_06dce30();                                   // [I] kick the path finds
+    void GetResult(U32 index, Unk_PostPathResult* pOut) const;               // 0x6dcea0 [N]
+    void GetResult(U32 index, const Unk_PathFindResults** ppOut) const;      // 0x6dd020 [N]
+};
 struct Unk_PostPathfinder
 {
     U8 m_data[0x8b0];
+
+    Unk_PostPathfinderData*       Data() { return (Unk_PostPathfinderData*)m_data; }
+    const Unk_PostPathfinderData* Data() const { return (const Unk_PostPathfinderData*)m_data; }
 };
 void sub_06db220(Unk_PostPathfinder* p);   // constructor (ends by calling Clear) [V]
 void sub_06db250(Unk_PostPathfinder* p);   // 'Clear' [N string-evidence, DB name]
@@ -380,5 +414,126 @@ Unk_GridVec     sub_06dea20();
 extern float       g_15204e4;   // .data, 8.0: grid cell size (broadcast into g_1615580 by InitNoLock)
 extern Unk_GridVec g_1615580;   // .bss: cell size vector
 extern volatile U64 g_161f5b0;  // .bss: reader count (bit 63: writer) guarding the grid. UNRESOLVED owner
+
+// ---------------------------------------------------------------------------
+// shared/src/ailib/util/potential-targets.cpp (TU 707, o55-ailib-2).  The list of game objects
+// the AI may target: a character-manager listener (vtable 0x14d74a0, 2 slots) that keeps a
+// handle and a cached record per registered character.  Singleton s_pAiPotentialTargets
+// (g_161f5c0) [N assert 's_pAiPotentialTargets == NULL' in 'Init'].  Class name placeholder.
+// ---------------------------------------------------------------------------
+// Process handle {record, id}.  Copies are 12 bytes (+0x08 dword, +0x00 qword) that the compiler
+// treats as aliasing everything: a trivially copyable but non-POD (user constructors) class, whose
+// assignment copies only the data size.  UNRESOLVED: original handle class.  [V]
+struct Unk_AiProcessHandle
+{
+    Unk_ProcessHandleRec* m_pRec;   // +0x00
+    U32                   m_id;     // +0x08 Process +0x8c
+
+    Unk_AiProcessHandle() : m_pRec(NULL), m_id(0) {}
+    Unk_AiProcessHandle(Process* p) : m_pRec(p ? p->m_pHandle : NULL), m_id(p ? p->field_8c : 0) {}
+    Unk_AiProcessHandle(Unk_ProcessHandleRec* pRec, U32 id) : m_pRec(pRec), m_id(id) {}
+    bool operator==(const Unk_AiProcessHandle& o) const { return m_pRec == o.m_pRec && m_id == o.m_id; }
+    Process* ToProcess() const { return Unk_ProcessFromHandle(m_pRec, m_id); }
+};
+
+// Vector as the potential-target code copies it: 16-byte aligned storage (the 0x70-byte record
+// stride needs it) but every load and store unaligned (vmovups).  UNRESOLVED: original vector
+// class (possibly the same as Unk_GridVec).  [V]
+struct __attribute__((aligned(16))) Unk_AiVec4
+{
+    float m_v[4];
+    Unk_AiVec4() {}
+    Unk_AiVec4(__m128 v) { _mm_storeu_ps(m_v, v); }
+    Unk_AiVec4(const Unk_AiVec4& o) { _mm_storeu_ps(m_v, _mm_loadu_ps(o.m_v)); }
+    Unk_AiVec4& operator=(const Unk_AiVec4& o) { _mm_storeu_ps(m_v, _mm_loadu_ps(o.m_v)); return *this; }
+    __m128 Get() const { return _mm_loadu_ps(m_v); }
+};
+
+// Cached state of one potential target, refreshed by sub_06e0de0.  0x70 bytes. [V]
+struct Unk_PotentialTarget
+{
+    enum
+    {
+        kValid        = 0x01,   // [V] set once the handle resolved
+        kFlag02       = 0x02,   // [V] Character slot +0x6c0 answer (dead [I])
+        kCharacter    = 0x04,   // [V] the object is a Character
+        kFlag08       = 0x08,   // [V] not a nav character and Process +0x30 == 0xa5a63e9b
+        kNavCharacter = 0x10,   // [V] sub_06d1ed0 cast succeeded
+        kFlag20       = 0x20,   // [V] Character +0x494 bit 1
+    };
+
+    Unk_AiVec4          m_sphere;      // +0x00 [V] centre xyz, radius w
+    Unk_AiVec4          m_locPosWs;    // +0x10 [V] object world locator: position
+    Unk_AiVec4          m_locRotWs;    // +0x20 [V] and rotation
+    Unk_AiVec4          m_navPos;      // +0x30 [V] nav characters: parent space applied to sub_08695f0
+    Unk_AiProcessHandle m_hTarget;     // +0x40 [V] process returned by nav-character slot +0xb90
+    Unk_AiVec4          m_targetPos;   // +0x50 [V] its world position (zero without one)
+    U32                 m_processId;   // +0x60 [V] Process +0x8c
+    U8                  m_faction;     // +0x64 [V] NdGameObject +0x178 (0xff by default)
+    union                              // +0x65 [V] k* bits above.  Written as bit-fields (separate
+    {                                  //   read-modify-write stores that alias other byte loads),
+        U8 m_flags;                    //   read as a whole byte by the queries.  [I] layout
+        struct
+        {
+            U8 m_valid : 1;
+            U8 m_flag02 : 1;
+            U8 m_character : 1;
+            U8 m_flag08 : 1;
+            U8 m_navCharacter : 1;
+            U8 m_flag20 : 1;
+        } m_bits;
+    };
+
+    Unk_PotentialTarget() : m_faction(0xff), m_flags(0) {}
+};
+
+class Unk_PotentialTargets : public Unk_CharacterListener
+{
+public:
+    explicit Unk_PotentialTargets(U32 maxTargets);                        // 0x6e09b0
+    virtual void OnRegister(Process* pChar);                              // +0x00 0x6e2100 -> sub_06e0a90
+    virtual void OnUnRegister(Process* pChar);                            // +0x08 0x6e2110 -> sub_06e0c20
+
+    static void Init(U32 maxTargets);                                     // 0x6e1fa0 [N]
+    void sub_06e0a90(Process* p);                                         // add
+    void sub_06e0c20(Process* p);                                         // remove
+    void sub_06e0de0(U32 index);                                          // refresh one record
+    void sub_06e1110();                                                   // refresh all records
+    U32  sub_06e1150(Process* p) const;                                   // index of p, m_maxTargets if absent
+    U32  sub_06e11a0(const Unk_AiVec4& sphere, U8* pOut, U32 maxOut, U8 mask, U8 want) const;
+    U32  sub_06e1260(const Unk_AiVec4& a, const Unk_AiVec4& b, U8* pOut, U32 maxOut, U8 mask, U8 want,
+                     float radius) const;
+    U32  sub_06e13f0(const U8* pIndices, U32 numIndices, Unk_AiProcessHandle* pOut, U32 maxOut, U8 faction) const;
+    U32  sub_06e14f0(const U8* pIndices, U32 numIndices, Unk_AiProcessHandle* pOut, U32 maxOut, U8 faction) const;
+    U32  sub_06e15f0(const Unk_AiVec4& sphere, Unk_AiProcessHandle* pOut, U32 maxOut, U8 faction) const;
+    U32  sub_06e1800(const Unk_AiVec4& sphere, Unk_AiProcessHandle* pOut, U32 maxOut) const;
+    U32  sub_06e1810(const Unk_AiVec4& sphere, Unk_AiProcessHandle* pOut, U32 maxOut, U8 faction) const;
+    U32  sub_06e1a20(const Unk_AiVec4& a, const Unk_AiVec4& b, Unk_AiProcessHandle* pOut, U32 maxOut,
+                     float radius) const;
+    U32  sub_06e1a30(const Unk_AiVec4& a, const Unk_AiVec4& b, Unk_AiProcessHandle* pOut, U32 maxOut,
+                     U8 faction, float radius) const;
+    void sub_06e1d10();                                                   // drop dead handles, debug pass
+
+    void RemoveAt(I32 i)   // [I] inlined in sub_06e0c20 and sub_06e1d10
+    {
+        m_numTargets--;
+        m_pHandles[i] = m_pHandles[m_numTargets];
+        m_pTargets[i] = m_pTargets[m_numTargets];
+        m_pHandles[m_numTargets] = Unk_AiProcessHandle();
+        m_pTargets[m_numTargets].m_flags = 0;
+    }
+
+    // +0x00 vptr, +0x08 m_pNext, +0x10 m_pPrev (Unk_CharacterListener)
+    Unk_AiProcessHandle* m_pHandles;     // +0x18 [V] new[] of m_maxTargets
+    Unk_PotentialTarget* m_pTargets;     // +0x20 [V] new[] of m_maxTargets
+    U32                  m_numTargets;   // +0x28 [V]
+    U32                  m_maxTargets;   // +0x2c [V] constructor argument
+};
+extern Unk_PotentialTargets* g_161f5c0;   // s_pAiPotentialTargets [N]
+extern U8 g_1520460[];                    // .data debug switches; byte +0xb enables the sub_06e1d10 debug pass. UNRESOLVED owner
+
+// TU 691 (ailib, no path): checked cast through type record g_1614ff0 (NULL-safe).  Callers treat
+// the result as a nav character (sub_0870f40 / sub_08695f0, slot +0xb90).  [V] [I role]
+Process* sub_06d1ed0(Process* p);
 
 #endif // UNK_AILIB_H

@@ -1728,5 +1728,12 @@ bool sub_07ce4c0(const U8* bits, U32 i);        // test bit
 void sub_0927f80(Unk_CastJob* job);       // wait for completion [I]
 bool sub_0935fa0(Unk_CastJob* job);       // IsValid [N assert text 'pJob->IsValid()']
 void sub_0935fc0(Unk_CastJob* job);       // close the finished query [I]
+bool sub_07e6460(NdGameObject* pObj);    // 0x7e6460 nd-game-object.cpp: true without a net controller (+0x2e0), else its answer (o55-ndnet-2)
+
+// Used by ailib potential-targets.cpp (o55-ailib-2); same prototypes as the definitions.
+void*    sub_07e0050(Process* pObj);              // 0x7e0050 nd-game-object.cpp: draw control (+0x148)
+void*    sub_0acf4e0(void* pDrawControl);         // 0xacf4e0 draw-control.cpp: (+0x08)->+0xf0 + 0x20 [V]
+float    sub_0870f40(Process* pNavChar, bool b);  // 0x870f40 nav-character.cpp (TU 874): a radius (+0x67c fallback) [V]
+Unk_Vec4 sub_08695f0(Process* pNavChar);          // 0x8695f0 nav-character.cpp: (+0x600)->+0x2a0 vector [V]
 
 #endif // UNK_GAME_OBJECT_H
