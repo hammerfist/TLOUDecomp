@@ -263,4 +263,8 @@ void sub_0bea530(char *out, int size, int value);                     // grouped
 void sub_0bea700(char *buf, int size, float value, int decimals);     // fixed-point float
 void sub_0bea7c0(char *out, int size, float value, int decimals);     // float into text 0xa2397aab
 
+// parser.cpp character classes (also called by dmenu-cfg.cpp, TU 1157)
+bool sub_0be6a30(char c);   // 0x0be6a30 blank: NUL, tab, LF, CR, space
+bool sub_0be6a50(char c);   // 0x0be6a50 decimal digit
+
 #endif // UNK_TEXT_H

@@ -120,4 +120,12 @@ Unk_Mat44 sub_0c6de10(const Unk_Vec4 &a, const Unk_Vec4 &b, bool keepA);
 // sine, sin/cos of the half angle, normalised).  Result through sret.
 Unk_Vec4 sub_0cd1ad0(const Unk_Vec4 &from, const Unk_Vec4 &to);
 
+// TU 1485 (tu_1485.cpp, recon-f): rotation quaternion from a direction and an up vector
+// (basis sub_0c6de10, then sub_0cd1060).  Declared here for camera-location.cpp (o55-ndmisc-1).
+Unk_Vec4 sub_0c6e230(const Unk_Vec4 &a, const Unk_Vec4 &b, bool keepA);
+
+// TU 1584 (not reconstructed).  INFERRED role: quaternion slerp (acosf, _FSin), t splatted.
+// Same declaration as nd-script-funcs.cpp's local one.
+Unk_Vec4 sub_0cd19b0(const Unk_Vec4 &a, const Unk_Vec4 &b, const Unk_Vec4 &t);
+
 #endif // UNK_SIMD_VEC_H
