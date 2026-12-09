@@ -155,31 +155,7 @@ struct Unk_CharacterSnapshot
     I32     field_154;       // +0x154 field_5b8
 };
 
-// Description passed to sub_091b1d0 (0x80 bytes on the stack). [V offsets]
-struct Unk_CompositeBodyDesc
-{
-    Process* m_pOwner;     // +0x00
-    U32      field_08;
-    U32      field_0c;
-    U32      field_10;     // +0x10 0
-    U32      field_14;     // +0x14 0
-    void*    field_18;     // +0x18 vf_3a8() when NULL
-    U8       pad_20[0x20];
-    U8       pad_40[0x10]; // +0x40 0
-    float    field_50;     // +0x50 1
-    float    field_54;     // +0x54 -1
-    U8       field_58;     // +0x58 1
-    U8       field_59;     // 1
-    U8       field_5a;     // 0
-    U8       field_5b;     // 1
-    U8       field_5c;     // 0
-    U8       pad_5d[3];
-    U8       pad_60[0x10];
-    U8       field_70;     // +0x70 1
-    U8       pad_71[3];
-    U32      field_74;
-    U64      field_78;
-};
+// Unk_CompositeBodyDesc (description passed to sub_091b1d0): unk/game-object.h.
 
 extern Unk_StateRecord g_16455f0;    // Character "Active"
 extern Unk_StateRecord g_1645610;    // Character "Dead"
@@ -778,7 +754,7 @@ I32 sub_07bf9d0(Character* self, const Unk_CompositeBodyDesc* pDesc)
     self->field_498 = body;
     Unk_CompositeBodyDesc d;
     memset(&d, 0, 0x3c);
-    memset(d.pad_40, 0, sizeof(d.pad_40));
+    memset(&d.m_pSrcA, 0, 0x10);
     d.field_50 = 1.0f;
     d.field_54 = -1.0f;
     d.field_58 = 0;
@@ -786,7 +762,7 @@ I32 sub_07bf9d0(Character* self, const Unk_CompositeBodyDesc* pDesc)
     d.field_5a = 0;
     d.field_5b = 1;
     d.field_5c = 0;
-    memset(d.pad_60, 0, sizeof(d.pad_60));
+    memset(&d.field_60, 0, sizeof(d.field_60));
     d.field_70 = 1;
     d.field_74 = 0;
     d.field_78 = 0;
@@ -795,20 +771,20 @@ I32 sub_07bf9d0(Character* self, const Unk_CompositeBodyDesc* pDesc)
         d.field_10 = 0;
         d.field_58 = 1;
         d.field_5b = 1;
-        d.field_14 = 0;
-        memset(d.pad_40, 0, sizeof(d.pad_40));
+        d.m_count = 0;
+        memset(&d.m_pSrcA, 0, 0x10);
         if (d.m_pOwner == NULL)
             d.m_pOwner = self;
     } else {
         d.field_10 = 0;
         d.field_58 = 1;
         d.field_5b = 1;
-        d.field_14 = 0;
-        memset(d.pad_40, 0, sizeof(d.pad_40));
+        d.m_count = 0;
+        memset(&d.m_pSrcA, 0, 0x10);
         d.m_pOwner = self;
     }
-    if (d.field_18 == NULL) {
-        d.field_18 = UNK_VCALL(void*, self, 0x3a8)(self);
+    if (d.m_pPhysFxSet == NULL) {
+        d.m_pPhysFxSet = UNK_VCALL(void*, self, 0x3a8)(self);
         body = self->field_498;
     }
     I32 rc = sub_091b1d0(body, &d);
