@@ -500,3 +500,10 @@ bool sub_0791a30();   // 0x0791a30 PlayGo suspended? (g_1643dd0 > 0)
 // TU 777 (tu_0777.cpp): string-id value of a 16-byte tag entry, or *pDef [V 0x7a3830].
 // Same prototype as spline-tracker.cpp's local copy (o55-ndfx-1).
 const StringId32* sub_07a3830(const Unk_ParamEntry* e, const StringId32* pDef);
+
+// nd-dmenu.cpp (TU 1158), appended by o55-gcam-2 (camera-shake.cpp).  Same prototypes as the
+// file-local copies in ss-menu.cpp and gesture-menu.cpp.
+void sub_0a29510(Unk_DMenuItem* it);                  // separator item (0x90 bytes)
+void sub_0a2dcc0(Unk_DMenu* m, Unk_DMenuItem* it);    // append item
+bool sub_0a298a0(Unk_DMenuItem* it, I32 msg);         // bool-item callback (passed as Unk_DMenuCallback) [I]
+bool sub_0a31880(Unk_DMenuItem* it, I32 msg);         // bool-item callback (passed as Unk_DMenuCallback) [I]

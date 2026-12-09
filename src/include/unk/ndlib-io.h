@@ -1321,4 +1321,8 @@ int  sub_037d320(char *buf, const char *fmt, ...);                       // 0x03
 // o55-ndcore-1) reaches it through the GOT (sub_09b38d0) and by address (pad update).
 extern Unk_PadState g_17152b0[2];                                        // .bss 0x17152b0
 
+// TU 1188 (ndlib, unsorted; appended by o55-gcam-2): item `id` of a package table [I]; the
+// callers pass an art group's +0x30 -> +0x10 and read +0x28 / +0x50 of the result (0x7514c2).
+void* sub_0a5c8c0(const void* pTable, uint32_t id);   // 0xa5c8c0
+
 #endif // UNK_NDLIB_IO_H

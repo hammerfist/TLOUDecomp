@@ -415,4 +415,142 @@ extern Unk_CameraConfig         g_162d1a0;   // "kCameraFixed" (priority 2)
 extern Unk_CameraFixedStartInfo g_162d1d0;   // "kCameraFixedOverride" start info
 extern Unk_CameraConfig         g_162d230;   // "kCameraFixedOverride" (priority 3)
 
+// ===========================================================================
+// camera-shake.cpp (TU 742).  Section owner: o55-gcam-2.  Other agents may append.
+// Per-screen lists of camera additives (2 screens): two lists of 5 procedural shakes
+// (vt_14d9d60, 0x28 bytes) and one of 50 animated additives (vt_14d9da0, 0x50 bytes), plus one
+// TU 735 object per screen.  Class names are placeholders (no registration record); the vtables
+// have no destructor slots.  Times are clock ticks (1/300 s, g_1524a70.field_18->field_90).
+// ===========================================================================
+struct Unk_9f99e0_Entry;
+
+// Procedural shake (vtable 0x14d9d60, 6 slots).  Constructor inlined into the static
+// initialiser 0x751ca0 [V: +0x08 / +0x0c cleared].
+class Unk_14d9d60
+{
+public:
+    Unk_14d9d60() : m_startTime(0), m_duration(0) {}
+    virtual Locator vf_00(const Locator& loc, float blend);         // 0x7507c0 apply
+    virtual float   vf_08(const float& value, float x);              // 0x750d10 returns value
+    virtual bool    vf_10();                                          // 0x750d20 expired
+    virtual void    vf_18();                                          // 0x750d40 empty
+    virtual bool    vf_20();                                          // 0x750d50 false
+    virtual void    vf_28(Unk_ProcessFrames duration, float freq, float amplitude);   // 0x750d60 start
+
+    I32   m_startTime;   // +0x08 [V] clock tick at start
+    I32   m_duration;    // +0x0c [V] ticks
+    float m_phase[3];    // +0x10 [V] random phases 0..2pi
+    float m_freq;        // +0x1c [V]
+    float m_amplitude;   // +0x20 [V]
+};
+
+// Animated additive (vtable 0x14d9da0, 8 slots).  Constructor inlined into the static
+// initialiser [V: +0x2c..+0x3f cleared].
+class Unk_14d9da0
+{
+public:
+    Unk_14d9da0() : m_startTime(0), m_endTime(0), m_fadeIn(0), m_fadeOut(0), m_vel(0.0f) {}
+    virtual Locator vf_00(const Locator& loc, float blend);         // 0x750df0 apply
+    virtual float   vf_08(const float& value, float x);              // 0x751340 returns value
+    virtual bool    vf_10();                                          // 0x751350 finished
+    virtual void    vf_18();                                          // 0x7513e0 -> sub_0751c00
+    virtual bool    vf_20();                                          // 0x7513f0 m_4c
+    virtual void    Init(StringId32 id, StringId32 nameId, StringId32 animId, Unk_ProcessFrames fade,
+                         Unk_ProcessFrames hold, float target, float f48, float speed, bool b4c,
+                         bool b28);                                   // 0x751400 [N assert function 'Init']
+    virtual void    vf_30(float phase);                               // 0x751590
+    virtual void    vf_38(Unk_ProcessFrames fade);                    // 0x7515a0 end earlier
+
+    Locator sub_07515d0() const;   // 0x7515d0 channel locator at the current phase
+    Locator sub_07518f0() const;   // 0x7518f0 same at phase 0
+    void    sub_0751c00();         // 0x751c00 advance the phase
+
+    StringId32 m_id;          // +0x08 [V] lookup key of the callers
+    StringId32 m_animId;      // +0x0c [V]
+    StringId32 m_nameId;      // +0x10 [V] collected by GetArrayOfNameIds [N]
+    U32        field_14;      // +0x14 [V] first sub_09d7100 argument (art-group item +0x50)
+    U32        field_18;      // +0x18 [V] second sub_09d7100 argument (art-group item +0x28 -> +4)
+    float      m_phase;       // +0x1c [V] 0..1
+    float      m_speed;       // +0x20 [V] phase rate factor
+    float      m_blend;       // +0x24 [V]
+    bool       field_28;      // +0x28 [V] removable by sub_074fbc0
+    I32        m_startTime;   // +0x2c [V]
+    I32        m_endTime;     // +0x30 [V]
+    I32        m_fadeIn;      // +0x34 [V] ticks
+    I32        m_fadeOut;     // +0x38 [V] ticks
+    float      m_vel;         // +0x3c [V] spring velocity of m_value
+    float      m_value;       // +0x40 [V] spring value, follows m_target
+    float      m_target;      // +0x44 [V]
+    float      field_48;      // +0x48 [V] lower bound of the blend scale
+    bool       field_4c;      // +0x4c [V] returned by vf_20
+};
+
+// TU 735 (gamelib/camera, unsorted; not reconstructed): per-screen object, 0x19c bytes [V: array
+// stride 0x19c at 0x1639e60, constructor 0x738ee0 writes up to +0x18b].
+struct Unk_Vec2f { float x, y; };   // passed packed in xmm0 [V 0x56ddca]
+struct Unk_1639e60
+{
+    U32 m_data[0x19c / 4];
+
+    Unk_1639e60();                                                  // 0x738ee0
+    void    sub_0738840();                                          // 0x738840 clears the count at +0x180
+    void    sub_0738850();                                          // 0x738850 update
+    Locator sub_0738aa0(Locator loc, float blend, bool flag);       // 0x738aa0
+    void    sub_0738e60(Unk_Vec2f v, float a, float b);             // 0x738e60 add (at most 16)
+};
+
+// Object at +0x1f4 of the fixed / animated / spline cameras (Unk_Camera1d0 +0x24) whose
+// methods apply the additives; `this` is never read. [V 0x73a857]  INFERRED: empty class.
+struct Unk_Camera1f4
+{
+    Locator sub_0750280(I32 screen, const Unk_Vec4& pos, const Unk_Vec4& target, const Unk_Vec4& up,
+                        float blend, bool all);                     // 0x750280
+    Locator sub_0750310(I32 screen, Locator loc, float blend, bool all);   // 0x750310
+    float   sub_0750650(I32 screen, float value, float x);          // 0x750650
+};
+
+// Argument of sub_074fdc0 (Flicker, 0x609d00). [V offsets]
+struct Unk_074fdc0Params
+{
+    StringId32 m_id;   // +0x00
+    float      field_04;
+    float      field_08;   // upper end of the input range
+    float      field_0c;
+    float      field_10;   // lower end of the input range
+};
+
+extern Unk_14d9d60 g_1637be0[2][5];
+extern StringId32  g_1637d70;          // rumble settings id 0x1673844e
+extern Unk_14d9d60 g_1637d80[2][5];
+extern Unk_14d9da0 g_1637f10[2][50];
+extern StringId32  g_1639e50;          // rumble settings id 0xb6f7f708
+extern Unk_1639e60 g_1639e60[2];
+extern I32         g_163a198[2];       // count of g_1637d80
+extern I32         g_163a1a0[2];       // count of g_1637be0
+extern I32         g_163a1a8[2];       // count of g_1637f10
+extern U8          g_162d0aa;          // 'Allow Manual Camera Shake' debug flag (owner TU UNRESOLVED)
+extern float       g_153be28[4];       // curve coefficients (entry 5 of the table at g_153bdd8)
+
+// TU 860 (gamelib, unsorted): rumble by settings id [N 'Unknown rumble settings: %s'].
+void sub_084b110(I32 pad, StringId32 settingsId, bool flag, float a, float b);   // 0x84b110
+
+void sub_074f560();
+void sub_074f570(I32 screen);
+void sub_074f850(I32 screen);
+void sub_074f8a0(I32 pad);
+void sub_074f8c0(I32 screen, StringId32 id, StringId32 nameId, StringId32 animId, Unk_ProcessFrames fade,
+                 Unk_ProcessFrames hold, float target, float f48, float speed, bool b4c, bool restart,
+                 bool b28);
+void sub_074fa70(I32 screen, StringId32 id, Unk_ProcessFrames fade);
+void GetArrayOfNameIds(StringId32* pOut, I32 maxNameIds, I32* pCount);
+void sub_074fbc0(I32 screen, const StringId32* pIds, I32 count);
+void sub_074fc80(I32 screen);
+void sub_074fcf0();
+void sub_074fd00(I32 screen, float target);
+void sub_074fd60(I32 screen, Unk_ProcessFrames duration, float freq, float amplitude);
+void sub_074fdc0(I32 screen, const Unk_074fdc0Params* p, float x);
+void sub_074fea0(I32 screen, float target, float seconds);
+void sub_0750200(I32 screen, StringId32 id, float phase);
+void sub_07507a0(I32 screen, Unk_Vec2f v, float a, float b);
+
 #endif // UNK_CAMERA_H
