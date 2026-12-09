@@ -491,4 +491,27 @@ struct Unk_MaterialPatch
     uint32_t          pad_24;
 };
 
+
+// ---------------------------------------------------------------------------
+// ScriptManager::Eval ('Eval' in .\ndlib/script/script-manager.h line 0x22c), inlined into
+// its callers: a lambda whose script id (+0x18) is neither 0 nor the expected id asserts
+// "Script ID mismatch" and yields 0; otherwise EvalEx.  [V 0x9cf56a, 0x9cf0fe] (o55-ndanim-3)
+// ---------------------------------------------------------------------------
+#include "unk/assert.h"
+static inline Unk_ScriptValue Unk_ScriptEvalChecked(const Unk_ScriptLambda *lambda, uint32_t scriptId,
+                                                    uint32_t argc, const Unk_ScriptValue *argv)
+{
+    if (lambda) {
+        uint32_t id = ((const uint32_t *)lambda)[6];
+        if (id != 0 && id != scriptId) {
+            RECON_ASSERTF(false, "false", ".\ndlib/script/script-manager.h", "Eval", 0x22c,
+                          "Script ID mismatch ( desired: '%s' / actual: '%s' )", "", "");
+            Unk_ScriptValue zero;
+            zero.m_u64 = 0;
+            return zero;
+        }
+    }
+    return EvalEx(lambda, argc, argv);
+}
+
 #endif // UNK_SCRIPT_H

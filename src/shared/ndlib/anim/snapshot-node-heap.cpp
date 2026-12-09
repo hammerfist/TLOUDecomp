@@ -17,6 +17,7 @@
 #include "unk/msg.h"           // sub_0c84c70 (print on a channel)
 #include "unk/startup.h"       // g_1524a70 (field_18: frame timing)
 #include "../memory/relocatable-heap.h"
+#include "unk/anim-layer.h"     // Unk_SnapshotNodeHeap, g_1725780
 
 #define SNAPSHOT_NODE_HEAP_FILE "c:/perforce/discbot02/t1ps4final-1.11/shared/src/ndlib/anim/snapshot-node-heap.cpp"
 
@@ -30,28 +31,7 @@ extern Unk_AnimNodeLibrary g_172a850;
 uint32_t sub_09f4e10(Unk_AnimNodeLibrary* pLib, uint32_t type);                       // node size
 uint8_t* sub_09f4c70(Unk_AnimNodeLibrary* pLib, uint32_t type, void* pMem, uint32_t index);   // construct
 
-extern uint8_t g_1725780[];    // returned for index -1  UNRESOLVED: what it is
-
-class Unk_SnapshotNodeHeap
-{
-public:
-    void      Init(void* pMem, uint64_t numBytes, uint32_t maxNumItems, uint32_t heapId);
-    void      Relocate(int64_t delta, uintptr_t lo, uintptr_t hi);
-    void      sub_09bb400(void* a, void* b);
-    void      Print(uint32_t channel) const;
-    void      Update();
-    void*     GetNodeByIndex(uint32_t idx) const;
-    uint8_t*  AllocNode(uint32_t type, uint32_t* pIndex);
-    void      ReleaseNode(uint32_t idx);
-    uint32_t  GetMaxNodeCount() const;
-
-    RelocatableHeap m_reloHeap;      // +0x000 (0xf8 bytes)
-    uint8_t         pad_f8[8];
-    uint32_t        m_numBytes;      // +0x100
-    uint32_t        m_highRecords;   // +0x104 most records in use
-    uint32_t        m_highUsed;      // +0x108 most bytes in use
-    uint64_t        m_frame;         // +0x110 frame of the last update [I]
-};
+// Unk_SnapshotNodeHeap and g_1725780: unk/anim-layer.h.
 
 // @func 0x009bb3b0
 // INFERRED: Init.  Callers sub_01768b0, sub_049e0c0, sub_087bfd0, sub_09631f0, sub_09cc200.
@@ -116,7 +96,7 @@ void Unk_SnapshotNodeHeap::Update()
 void* Unk_SnapshotNodeHeap::GetNodeByIndex(uint32_t idx) const
 {
     if (idx == 0xffffffff)
-        return g_1725780;
+        return &g_1725780;
     RECON_ASSERT(idx < m_reloHeap.GetMaxRecordCount(), "idx < m_reloHeap.GetMaxRecordCount()",
                  SNAPSHOT_NODE_HEAP_FILE, "GetNodeByIndex", 0x53);
     const RelocatableHeapRecord* pRec = m_reloHeap.GetRecord(idx);
