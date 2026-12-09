@@ -12,6 +12,7 @@ size_t strlen(const char *s);
 size_t strnlen(const char *s, size_t n);
 char  *strcpy(char *dst, const char *src);
 char  *strncpy(char *dst, const char *src, size_t n);
+size_t strlcpy(char *dst, const char *src, size_t n);   /* BSD extension (libc import) */
 char  *strcat(char *dst, const char *src);
 char  *strncat(char *dst, const char *src, size_t n);
 int    strcmp(const char *a, const char *b);

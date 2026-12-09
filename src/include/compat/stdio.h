@@ -17,6 +17,9 @@ int vfprintf(FILE *f, const char *fmt, va_list ap);
 int puts(const char *s);
 int putchar(int c);
 int fflush(FILE *f);
+FILE *fopen(const char *path, const char *mode);
+int fclose(FILE *f);
+int remove(const char *path);
 #ifdef __cplusplus
 }
 #endif

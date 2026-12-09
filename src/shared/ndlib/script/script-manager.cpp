@@ -730,10 +730,10 @@ bool sub_0bbdc50(uint32_t moduleId, const Unk_AllocContext *pCtx)
 
 // @func 0x00bbdd90
 // Asynchronous request (flag 0).
-void sub_0bbdd90(uint32_t moduleId, const Unk_AllocContext *pCtx)
+bool sub_0bbdd90(uint32_t moduleId, const Unk_AllocContext *pCtx)
 {
     Unk_AllocContext ctx = *pCtx;
-    AddModuleRequest(moduleId, &ctx, false);
+    return AddModuleRequest(moduleId, &ctx, false);   // result left in al [V]
 }
 
 // @func 0x00bbddb0
@@ -771,10 +771,10 @@ bool sub_0bbdec0(uint32_t moduleId, const Unk_AllocContext *pCtx)
 
 // @func 0x00bbe000
 // Asynchronous request (flag 1).
-void sub_0bbe000(uint32_t moduleId, const Unk_AllocContext *pCtx)
+bool sub_0bbe000(uint32_t moduleId, const Unk_AllocContext *pCtx)
 {
     Unk_AllocContext ctx = *pCtx;
-    AddModuleRequest(moduleId, &ctx, true);
+    return AddModuleRequest(moduleId, &ctx, true);   // result left in al [V]
 }
 
 void sub_0bbff10(Unk_ScriptModuleInfo *info, const Unk_AllocContext *pCtx);
@@ -2291,7 +2291,10 @@ extern Unk_ScriptNativeRecord g_1a7efe8, g_1a7f000, g_1a7f018, g_1a7f030, g_1a7f
 extern Unk_JobNameRecord      g_1a7ef88, g_1a7efd0;
 extern uint8_t                g_1a7ef70[];   // console command record ("dc")
 extern Unk_SpinLock           g_1a7ef50;     // lock next to the frame pool; not used in this TU
-void sub_09ada40(void *rec, const char *name, int a2, void (*fn)(void), int a4);   // register console command [I]
+// Register console command; same prototype as unk/ndlib-io.h (rdx -> record +0x28,
+// rcx -> +0x30, r8b -> +0x38 [V 0x9adac8]).  This caller fills +0x30, not +0x28.
+typedef void (*Unk_CmdHandler)(void);
+void sub_09ada40(void *rec, const char *name, Unk_CmdHandler handler, void *arg, bool flag);
 void sub_09c9810(uint32_t *out, int a1);                                         // anim-snapshot-node-blend.cpp [I]
 
 #define RECON_REGISTER_NATIVE(rec, name, func)                   \
@@ -2323,7 +2326,7 @@ void sub_0bc3730(void)
     *(uint64_t *)((uint8_t *)&g_1a7ef00 + 0x30) = 0;
     Unk_SpinLockRelease(&g_1a7ef50.m_word);
     *(uint64_t *)((uint8_t *)&g_1a7ef50 + 0x10) = 0;
-    sub_09ada40(g_1a7ef70, "dc", 0, sub_0bbfb10, 1);
+    sub_09ada40(g_1a7ef70, "dc", NULL, (void *)sub_0bbfb10, true);   // rdx = 0, rcx = fn [V 0xbc37c2]
     sub_0002570(&g_1a7ef88, "GenerateLoadsJob", GenerateLoadsJob);
     Unk_SpinLockRelease(&g_1a7efc0);
     sub_0002570(&g_1a7efd0, "ScriptManagerUpdateJob", ScriptManagerUpdateJob);

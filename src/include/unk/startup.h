@@ -174,11 +174,20 @@ struct alignas(64) Unk_c6acc0_out {
 
 struct Unk_1524a70_18;   // unk/process.h (clock.cpp reads it)
 struct Unk_1524a70_20;   // unk/process.h
+class Unk_GameIface;      // unk/level.h (recon-level): polymorphic object, slots +0x38, +0x88, +0x90
+struct Unk_LevelMgr;      // unk/level.h (recon-level)
+class Unk_StringCache;    // unk/ndlib-util.h
+class Unk_FileSystem;     // unk/ndlib-io.h (file-system-fios2.cpp)
 struct Unk_1524a70 {
-    uint8_t pad_00[0x18];
+    Unk_GameIface *field_00;  // +0x00  game interface object (calls through [[g_1524a70]+N]; recon-level)
+    uint8_t pad_08[0x10];
     Unk_1524a70_18 *field_18; // +0x18  frame-timing block (clock.cpp, TU 1211; recon-proc)
     Unk_1524a70_20 *field_20; // +0x20  byte +0x17 read by clock.cpp
-    uint8_t pad_28[0xa0];
+    Unk_FileSystem *field_28; // +0x28  engine file system (g_1743038; unk/ndlib-io.h; recon-io)
+    uint8_t pad_30[0x18];
+    Unk_LevelMgr    *field_48; // +0x48  level manager (level-mgr.cpp, TU 776; recon-level)
+    Unk_StringCache *field_50; // +0x50  string cache used for level names (want-load.cpp; recon-level)
+    uint8_t pad_58[0x70];
     int32_t field_c8; // +0xc8  build number, written by main
     uint8_t pad_cc[0x14];
     void   *field_e0; // +0xe0  set to &sub_0002a80 by GameInit

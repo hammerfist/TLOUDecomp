@@ -637,6 +637,11 @@ struct Unk_SpawnInfo_14ed1f0 : public Unk_ProcessSpawnInfo
         sub_0a6ec60(this, NULL);
     }
     explicit Unk_SpawnInfo_14ed1f0(void* pSpawner);   // 0xa6ebf0 (TU 1202): Set(spawner+0x40, NULL, spawner, NULL, NULL) [V]
+    // recon-level (entity-spawner.cpp 0x795990 / 0x796530): the same inline form over the
+    // 1-argument (0xa779c0) and 4-argument (0xa77ad0) base constructors.
+    explicit Unk_SpawnInfo_14ed1f0(StringId32 type) : Unk_ProcessSpawnInfo(type) { sub_0a6ec60(this, NULL); }
+    Unk_SpawnInfo_14ed1f0(StringId32 type, Process* pParent, void* a20, void* a28)
+        : Unk_ProcessSpawnInfo(type, pParent, a20, a28) { sub_0a6ec60(this, NULL); }
     // Non-virtual readers of the spawner at +0x58 (TU 1202, recon-proc):
     StringId32 sub_0a6ecc0(StringId32 def) const;    // SID(spawner+0x48 name), else field_60, else def
     StringId32 sub_0a6ecf0() const;                  // SID(spawner+0x48 name), else field_60

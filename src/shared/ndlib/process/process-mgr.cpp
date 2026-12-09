@@ -941,7 +941,7 @@ bool sub_0a7aff0(Unk_ProcessMgr* mgr)
         return false;
     if (!mgr->field_1c8)
         return false;
-    const U8* p = *(const U8* const*)g_1524a70.pad_00;
+    const U8* p = (const U8*)g_1524a70.field_00;
     return p[0x2e7e] != 0;
 }
 

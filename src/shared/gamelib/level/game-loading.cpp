@@ -1,0 +1,1260 @@
+// game-loading.cpp
+//
+// TU 770, 55 functions, 0x78ba40 .. 0x79289c.  Reconstructed by recon-level.
+// Original path (assert file string):
+//   c:/perforce/discbot02/t1ps4final-1.11/shared/src/gamelib/level/game-loading.cpp
+//
+// Archive mounting and PlayGo (streamed install) control.  The progress of the
+// loader is the value of a job counter, g_pGameLoadingState [N: assert text]
+// (g_1643cd0).  Values seen [V]: 11 mounting bin.psarc [N kMountingBin], 10 data
+// [N kMountingData], 9 core [N kMountingCore], 8 the rest [N kMountingOthers],
+// 7 initial mounts done, 6 a switch was requested, 5 PlayGo wait job, 4 copy-to-HDD
+// job, 3 SP/MP job, 2 language job, 1 world job, 0 steady state.  UpdatePlayGo
+// (0x791220) walks the requested-vs-current state down from 5 to 1 and starts one
+// job per step (GameLoadingPlayGoWait, GameLoadingCopyToHDD, GameLoadingMountSPMP,
+// GameLoadingMountLanguage, GameLoadingMountWorld); each job decrements the counter
+// when done.  WaitFor*Availability / WaitForSteadyState poll the counter.
+//
+// PlayGo: chunk sets are 100-bit masks [V: SCE_PLAYGO_CHUNK_INDEX_MAX assert, 36-bit
+// high word mask] named in chunks.txt (g_ChunkSets [N: assert text
+// 'found != g_ChunkSets.End()'], the hash table g_1644020).  CheckPlayGoStatus
+// (a job looping forever) refreshes the locus of every chunk into the "local" set
+// (g_1644010, locus 2 or 3) and the "fast" set (g_1644000, locus 3) and the to-do
+// list.
+//
+// Not reconstructed (status named, role notes in the DB): GameLoadingMountInitialArchives
+// 0x78ba40, GetMovieProgressForMenu 0x78e890, GameLoadingPlayGoWait 0x78f150 and
+// the init function sub_0790030.
+#include <stdio.h>
+#include <string.h>
+#include "unk/assert.h"
+#include "unk/startup.h"
+#include "unk/hash.h"
+#include "unk/hashtable.h"
+#include "unk/ndlib-io.h"
+#include "unk/ndlib-memory.h"   // g_1754d68
+#include "../../corelib/job/job-system.h"
+
+static const char s_file[] =
+    "c:/perforce/discbot02/t1ps4final-1.11/shared/src/gamelib/level/game-loading.cpp";
+
+// ---------------------------------------------------------------------------
+// PlayGo SDK (libScePlayGo imports; prototypes from the call sites).
+// ---------------------------------------------------------------------------
+typedef int32_t  ScePlayGoHandle;
+typedef uint16_t ScePlayGoChunkId;
+struct ScePlayGoProgress { uint64_t progressSize; uint64_t totalSize; };
+struct ScePlayGoToDo     { ScePlayGoChunkId chunkId; uint8_t locus; uint8_t reserved; };
+extern "C" {
+int32_t scePlayGoPrefetch(ScePlayGoHandle h, const ScePlayGoChunkId* ids, uint32_t n, int8_t minLocus);
+int32_t scePlayGoGetEta(ScePlayGoHandle h, const ScePlayGoChunkId* ids, uint32_t n, int64_t* pEta);
+int32_t scePlayGoGetProgress(ScePlayGoHandle h, const ScePlayGoChunkId* ids, uint32_t n,
+                             ScePlayGoProgress* pProgress);
+int32_t scePlayGoGetLanguageMask(ScePlayGoHandle h, uint64_t* pMask);
+int32_t scePlayGoSetLanguageMask(ScePlayGoHandle h, uint64_t mask);
+int32_t scePlayGoSetInstallSpeed(ScePlayGoHandle h, int32_t speed);
+int32_t scePlayGoGetLocus(ScePlayGoHandle h, const ScePlayGoChunkId* ids, uint32_t n, int8_t* pLoci);
+int32_t scePlayGoGetToDoList(ScePlayGoHandle h, ScePlayGoToDo* pList, uint32_t n, uint32_t* pCount);
+}
+
+// ---------------------------------------------------------------------------
+// Types local to this file.
+// ---------------------------------------------------------------------------
+// A set of PlayGo chunks (bit i = chunk i, 100 chunks).
+struct Unk_ChunkSet
+{
+    uint64_t m_bits[2];
+    Unk_ChunkSet() { m_bits[0] = 0; m_bits[1] = 0; }
+};
+static const uint64_t kChunkHighMask = 0xfffffffffull;   // chunks 64..99
+
+// Language table entry (0x40 bytes, table at 0x1a89638, defined outside this TU).
+// [V offsets; roles I]
+struct Unk_LanguageInfo
+{
+    uint32_t    m_speechLanguage;  // +0x00 language whose speech is mounted (index into this table)
+    uint32_t    pad_04[2];
+    uint32_t    m_playGoLanguage;  // +0x0c PlayGo language bit (AddToPlayGoLanguageMask)
+    uint32_t    pad_10[2];
+    const char* m_name;            // +0x18 "<name>-sp" / "<name>-mp" chunk sets, speech archives
+    uint8_t     pad_20[0x20];
+};
+static const uint32_t kNoLanguage = 0x15;   // [V] "none"
+
+extern Unk_LanguageInfo g_1a89638[];   // language table
+extern uint32_t         g_1a89ce0;     // current language index
+
+// String-keyed tables (instances of corelib/containers/hashtable.h with a C-string
+// key: FNV-1a of the string, strcmp compare).  Node: {next, prev, key, value}.
+template <typename V>
+struct Unk_StrNode
+{
+    Unk_StrNode* next;
+    Unk_StrNode* prev;
+    const char*  key;
+    V            value;
+};
+template <typename V>
+struct Unk_StrIter
+{
+    Unk_StrNode<V>** bucket;
+    Unk_StrNode<V>*  node;
+};
+template <typename V>
+struct Unk_StrHashTable
+{
+    Unk_StrNode<V>** m_buckets;     // +0x00
+    Unk_StrNode<V>*  m_pDeadList;   // +0x08 [N]
+    uint32_t         m_nodeSize;    // +0x10
+    int32_t          m_numNodes;    // +0x14
+    Unk_StrNode<V>*  m_pNodes;      // +0x18
+    Unk_StrNode<V>*  m_pNodesEnd;   // +0x20
+    void*            m_pMemory;     // +0x28
+    Unk_StrNode<V>** m_pBucketsEnd; // +0x30
+    uint32_t         pad_38;
+    uint32_t         m_numBuckets;  // +0x3c
+    bool             m_initialized; // +0x40
+    uint8_t          pad_41[7];
+
+    // Constructor: the static initialiser zeroes these four members.  [V]
+    Unk_StrHashTable() : m_buckets(NULL), m_pDeadList(NULL), m_numBuckets(0), m_initialized(false) {}
+
+    Unk_StrNode<V>* EndNode() const { return m_buckets[(int32_t)m_numBuckets]; }
+    Unk_StrNode<V>** BucketFor(const char* key) const
+    {
+        return &m_buckets[(int32_t)(sub_0c68610(key, 0x811c9dc5u) % m_numBuckets)];
+    }
+    Unk_StrNode<V>* FindNode(const char* key) const
+    {
+        for (Unk_StrNode<V>* n = *BucketFor(key); n != NULL; n = n->next)
+            if (strcmp(n->key, key) == 0)
+                return n;
+        return EndNode();
+    }
+    // Number of free nodes == capacity: the table holds nothing.  [V idiom]
+    bool IsEmpty() const
+    {
+        uint32_t free = 0;
+        for (Unk_StrNode<V>* n = m_pDeadList; n != NULL; n = n->next)
+            ++free;
+        return (int64_t)m_numNodes == (int64_t)free;
+    }
+};
+
+// Integer-keyed table (chunk id -> label).
+struct Unk_ChunkLabelTable : Unk_HashTable<int32_t, const char*>
+{
+    Unk_ChunkLabelTable() { m_buckets = NULL; m_pDeadList = NULL; m_numBuckets = 0; m_initialized = false; }
+};
+
+// Spin lock object (the constructor stores 0 with xchg and clears +0x10).  [V]
+struct Unk_GameLoadingLock
+{
+    Unk_SpinLock m;
+    Unk_GameLoadingLock() { __sync_lock_test_and_set(&m.m_word, (int64_t)0); m.field_10 = 0; }
+};
+
+// Job-name registration (the static initialiser fills a 0x18-byte record per job
+// entry point and pushes it on the list g_1aa4758; sub_0002570).
+struct Unk_JobNameRegistrar
+{
+    Unk_JobNameRecord m_rec;
+    Unk_JobNameRegistrar(const char* name, void (*fn)(uint64_t)) { sub_0002570(&m_rec, name, fn); }
+};
+
+// ---------------------------------------------------------------------------
+// Globals.  .bss of this TU unless noted; names [N] where an assert names them.
+// ---------------------------------------------------------------------------
+uint64_t         g_16439c8;           // 0x16439c8 [N g_NumCoreArchives] (< kMaxCoreArchives = 32)
+Unk_ArchiveMount g_16439d0[32];       // 0x16439d0 core archives
+Unk_JobHandle*   g_1643cd0;           // 0x1643cd0 [N g_pGameLoadingState]
+Unk_JobHandle*   g_1643cd8;           // 0x1643cd8 counter of the running loading job
+Unk_ArchiveMount g_1643ce0;           // 0x1643ce0 speech archive, SP
+Unk_ArchiveMount g_1643cf8;           // 0x1643cf8 mp-common.psarc
+Unk_ArchiveMount g_1643d10;           // 0x1643d10 mp-levels.psarc
+Unk_ArchiveMount g_1643d28;           // 0x1643d28 speech archive, MP
+Unk_ArchiveMount g_1643d40;           // 0x1643d40 unmounted with the MP archives; mounted elsewhere [I]
+const char*      g_1643d58;           // 0x1643d58 current world
+const char*      g_1643d60;           // 0x1643d60 current second world archive ("next")
+int32_t          g_1643d70;           // 0x1643d70 current mode: 0 none, 1 SP, 2 MP
+uint32_t         g_1643d74;           // 0x1643d74 current language (kNoLanguage = none)
+uint8_t          g_1643d78[3];        // 0x1643d78 done flags: [0] copy-to-HDD, [1] PlayGo wait, [2] UNRESOLVED
+const char*      g_1643d80;           // 0x1643d80 requested world
+const char*      g_1643d88;           // 0x1643d88 requested "next"
+const char*      g_1643d90;           // 0x1643d90 requested movie
+int32_t          g_1643d98;           // 0x1643d98 requested mode
+uint32_t         g_1643d9c;           // 0x1643d9c requested language
+uint8_t          g_1643da0[3];        // 0x1643da0 wanted flags (compared with g_1643d78)
+uint8_t          g_1643da8;           // 0x1643da8 mode switched: forces the language job
+ScePlayGoHandle  g_1643dac;           // 0x1643dac PlayGo handle (0 without PlayGo)
+static Unk_GameLoadingLock g_1643db0; // 0x1643db0 install-speed lock
+int32_t          g_1643dd0;           // 0x1643dd0 suspend count
+uint64_t         g_1643dd8;           // 0x1643dd8 PlayGo language mask
+Unk_JobHandle*   g_1643de0;           // 0x1643de0 [N g_pCheckPlayGoStatus]
+static Unk_ChunkSet g_1643df0;        // 0x1643df0 UNRESOLVED (zeroed by the static initialiser)
+int8_t           g_1643e00[100];      // 0x1643e00 locus of every chunk
+uint32_t         g_1643e64;           // 0x1643e64 to-do list count
+ScePlayGoToDo    g_1643e70[100];      // 0x1643e70 to-do list
+Unk_ChunkSet     g_1644000;           // 0x1644000 fast chunks (locus 3)
+Unk_ChunkSet     g_1644010;           // 0x1644010 local chunks (locus 2 or 3)
+Unk_StrHashTable<Unk_ChunkSet> g_1644020;   // 0x1644020 [N g_ChunkSets] name -> chunk set
+Unk_ChunkLabelTable g_1644068;        // 0x1644068 chunk id -> label (chunks.txt)
+Unk_StrHashTable<uint64_t> g_16440b0; // 0x16440b0 name -> largest total size seen
+uint64_t         g_16440f8;           // 0x16440f8 cleared with every request
+extern uint32_t  g_1644100;           // 0x1644100 UNRESOLVED (read by sub_0791780)
+
+// .data, owner UNRESOLVED (zero in the file image).
+extern int32_t   g_1520618;           // PlayGo install speed (scePlayGoGetInstallSpeed)
+extern int32_t   g_152061c;           // number of PlayGo chunks
+extern uint32_t  g_1520620;           // UNRESOLVED (read by sub_0791780)
+
+// Defined in this TU but not reconstructed.
+void GameLoadingMountInitialArchives(uint64_t arg);
+void GameLoadingPlayGoWait(uint64_t arg);
+void GameLoadingCopyToHDD(uint64_t arg);
+void GameLoadingMountWorld(uint64_t arg);
+void GameLoadingMountLanguage(uint64_t arg);
+void GameLoadingMountSPMP(uint64_t arg);
+
+bool sub_0791a40(const char* name, Unk_ArchiveMount* pMount);
+bool sub_0791c20(const char* name, Unk_ArchiveMount* pMount);
+
+// Outside this TU.
+bool sub_0a582a0(Unk_PackageMgr* pMgr);   // [I] "package manager idle"
+
+// Members of the object at g_1524a70.field_00 read here.  [V offsets; roles I]
+static inline const uint8_t* GameObj()      { return (const uint8_t*)g_1524a70.field_00; }
+static inline bool        UseArchives()     { return GameObj()[0x2e3d] != 0; }
+static inline const char* DataRoot()        { return (const char*)GameObj() + 0x1998; }
+// g_1524a70+0x10: object with flags at +0x31 / +0x32 forcing MP.  [V; role I]
+static inline const uint8_t* G1524Obj10()   { return *(const uint8_t* const*)((const uint8_t*)&g_1524a70 + 0x10); }
+
+static inline const char* ModeSuffix(int32_t mode) { return mode == 2 ? "mp" : "sp"; }
+
+// Job counter helpers (inlined sub_0c6a820 / sub_0c6b160 bodies).
+static inline void NotifyCounter(Unk_JobHandle* c, int64_t v)
+{
+    sub_0c89c50("NotifyCounterUpdate");
+    sub_0c875f0(c, v);
+    sub_0c89c70();
+}
+static inline void SetLoadingState(int64_t v)
+{
+    Unk_JobHandle* c = g_1643cd0;
+    __atomic_store_n(&c->field_20, (uint64_t)v, __ATOMIC_SEQ_CST);
+    sub_0c6a820(c, v);
+}
+static inline void DecrementLoadingState()
+{
+    Unk_JobHandle* c = g_1643cd0;
+    int64_t v = (int64_t)__sync_fetch_and_sub(&c->field_20, (uint64_t)1) - 1;
+    sub_0c6a820(c, v);
+}
+static inline void WaitForCounter(Unk_JobHandle* c, int64_t value, uint32_t mode)
+{
+    bool isWorker = g_1aa4780 != NULL && sub_0c89bd0() < 6;
+    int64_t countdown = 1000;
+    while (!sub_0c875d0((int64_t)c->field_20, value, mode)) {
+        if (countdown > 1) {
+            --countdown;
+        } else {
+            puts("A really long job has been encountered. Is it deadlocked?");
+            countdown = 1000;
+        }
+        if (isWorker)
+            sub_0c89380(c, value, mode);
+        else
+            sub_0c823f0(1);
+    }
+}
+static inline void StartLoadingJob(void (*fn)(uint64_t))
+{
+    Unk_JobDesc desc;
+    memset(&desc, 0, sizeof(desc));
+    desc.field_00 = fn;
+    sub_0c6ad30(&desc, 1, &g_1643cd8, "", 0, "", 7, 0x3f);
+}
+
+// UnmountArchive [N: assert function name, inlined].
+static inline void UnmountArchive(Unk_ArchiveMount* pMount)
+{
+    if (pMount->field_00 != 0) {
+        int err = g_1743038.sub_0a48830(pMount);
+        RECON_ASSERT(err == 0, "err == Err::kOK", s_file, "UnmountArchive", 0x122);
+        pMount->field_00 = 0;
+    }
+}
+
+// ArchiveIsMounted [N: assert function name, inlined]: the path of a core archive
+// equals `path`.
+static inline bool ArchiveIsMounted(const char* path)
+{
+    for (uint64_t i = 0; i < g_16439c8; ++i) {
+        const char* mounted = NULL;
+        int err = g_1743038.sub_0a49740(g_16439d0[i].field_00, &mounted);
+        RECON_ASSERT(err == 0, "err == Err::kOK", s_file, "ArchiveIsMounted", 0x116);
+        if (strcmp(mounted, path) == 0)
+            return true;
+    }
+    return false;
+}
+
+static inline bool SetIsLocal(const Unk_ChunkSet& s, const Unk_ChunkSet& have)
+{
+    return (s.m_bits[1] & ~have.m_bits[1] & kChunkHighMask) == 0 && (s.m_bits[0] & ~have.m_bits[0]) == 0;
+}
+
+// The four "is chunk set installed" tests share this body.  True without PlayGo.
+static inline bool ChunkSetInstalled(const char* name, const Unk_ChunkSet& have)
+{
+    if (g_1644020.IsEmpty() || g_1643dac == 0 || g_152061c == 1)
+        return true;
+    Unk_StrNode<Unk_ChunkSet>* n = g_1644020.FindNode(name);
+    if (n == g_1644020.EndNode())
+        return false;
+    return SetIsLocal(n->value, have);
+}
+
+// ===========================================================================
+
+// @func 0x0078cc10
+// GameLoadingMountWorld [N] (job): mounts the texture archives of the requested
+// "next" and world and the world archive, makes the request current and
+// decrements the loading state.
+void GameLoadingMountWorld(uint64_t)
+{
+    printf("----- Switching world: from %s to %s (next %s, movie %s)\n", g_1643d58 ? g_1643d58 : "none",
+           g_1643d80 ? g_1643d80 : "none", g_1643d88 ? g_1643d88 : "none", g_1643d90 ? g_1643d90 : "none");
+    if (UseArchives()) {
+        if (sub_0791c20(g_1643d88, &g_16439d0[g_16439c8]))
+            g_16439c8++;
+        if (sub_0791c20(g_1643d80, &g_16439d0[g_16439c8]))
+            g_16439c8++;
+        if (sub_0791a40(g_1643d80, &g_16439d0[g_16439c8]))
+            g_16439c8++;
+    }
+    g_1643d58 = g_1643d80;
+    g_1643d60 = g_1643d88;
+    Unk_JobHandle* c = g_1643cd0;
+    int64_t v = (int64_t)__sync_fetch_and_sub(&c->field_20, (uint64_t)1) - 1;
+    NotifyCounter(c, v);
+}
+
+// @func 0x0078cd20
+// GameLoadingMountLanguage [N] (job): swaps the speech archive
+// "<root>/sound1/streams/speech/<lang>-sp|mp.psarc".
+void GameLoadingMountLanguage(uint64_t)
+{
+    uint32_t curLang = g_1643d74;
+    uint32_t reqLang = g_1643d9c;
+    int32_t reqMode = g_1643d98;
+    const char* root = DataRoot();
+    char mountPoint[0x100] = { 0 };
+    char archive[0x100] = { 0 };
+
+    int32_t curMode = g_1643ce0.field_00 != 0 ? 1 : (g_1643d28.field_00 != 0 ? 2 : 0);
+    printf("----- Switching language: from %s-%s to %s-%s\n",
+           curLang != kNoLanguage ? g_1a89638[curLang].m_name : "none",
+           curMode == 0 ? "none" : (curMode == 2 ? "mp" : "sp"),
+           reqLang != kNoLanguage ? g_1a89638[reqLang].m_name : "none",
+           reqMode == 0 ? "none" : (reqMode == 2 ? "mp" : "sp"));
+    if (UseArchives()) {
+        if (curLang != kNoLanguage) {
+            UnmountArchive(&g_1643ce0);
+            UnmountArchive(&g_1643d28);
+            g_1643d74 = kNoLanguage;
+        }
+        if (reqLang != kNoLanguage) {
+            const char* name = g_1a89638[reqLang].m_name;
+            Unk_ArchiveMount* pMount;
+            if (reqMode == 2) {
+                snprintf(archive, 0xff, "%s/sound1/streams/speech/%s-mp.psarc", root, name);
+                snprintf(mountPoint, 0xff, "%s/sound1/streams/speech/%s", root, name);
+                pMount = &g_1643d28;
+            } else if (reqMode == 1) {
+                snprintf(archive, 0xff, "%s/sound1/streams/speech/%s-sp.psarc", root, name);
+                snprintf(mountPoint, 0xff, "%s/sound1/streams/speech/%s", root, name);
+                pMount = &g_1643ce0;
+            } else {
+                goto done;
+            }
+            g_1743038.sub_0a486f0(archive, mountPoint, pMount, false);
+        }
+    }
+done:
+    g_1643d74 = reqLang;
+    DecrementLoadingState();
+}
+
+// @func 0x0078d0a0
+// GameLoadingMountSPMP [N] (job): unmounts the MP archives when leaving MP and
+// mounts mp-common / mp-levels when entering it.
+void GameLoadingMountSPMP(uint64_t)
+{
+    int32_t cur = g_1643d70;
+    int32_t req = g_1643d98;
+    const char* root = DataRoot();
+    char mountPoint[0x100] = { 0 };
+    char archive[0x100] = { 0 };
+    printf("----- Switching SPMP: from %s to %s\n", cur == 0 ? "none" : (cur == 1 ? "SP" : "MP"),
+           req == 0 ? "none" : (req == 1 ? "SP" : "MP"));
+    if (UseArchives()) {
+        if (cur == 2 && req != 2) {
+            UnmountArchive(&g_1643d10);
+            UnmountArchive(&g_1643cf8);
+            UnmountArchive(&g_1643d40);
+        }
+        if (cur != 2 && req == 2) {
+            snprintf(archive, 0xff, "%s/mp-common.psarc", root);
+            snprintf(mountPoint, 0xff, "%s", root);
+            g_1743038.sub_0a486f0(archive, mountPoint, &g_1643cf8, false);
+            snprintf(archive, 0xff, "%s/mp-levels.psarc", root);
+            snprintf(mountPoint, 0xff, "%s", root);
+            g_1743038.sub_0a486f0(archive, mountPoint, &g_1643d10, false);
+        }
+    }
+    g_1643d70 = req;
+    DecrementLoadingState();
+    g_1643da8 = 1;
+}
+
+// @func 0x0078d3f0
+// ChunkSetToChunks [N]: the chunk ids of a set, ascending; returns the count.
+uint32_t ChunkSetToChunks(const Unk_ChunkSet* pSet, ScePlayGoChunkId* pOut)
+{
+    uint32_t numChunks = 0;
+    for (uint32_t word = 0; word < 2; ++word) {
+        uint64_t bits = pSet->m_bits[word];
+        while (bits != 0) {
+            uint64_t low = bits & (0 - bits);
+            bits ^= low;
+            uint64_t chunk = ((uint64_t)word << 6) | (63 - __builtin_clzll(low));
+            if (chunk >= 100)
+                return numChunks;
+            RECON_ASSERT(numChunks < 100, "numChunks < SCE_PLAYGO_CHUNK_INDEX_MAX", s_file, "ChunkSetToChunks",
+                         0x303);
+            pOut[numChunks++] = (ScePlayGoChunkId)chunk;
+        }
+    }
+    return numChunks;
+}
+
+static inline const char* ChunkLabel(int32_t chunk, char* buf)
+{
+    Unk_ChunkLabelTable::Iter it = g_1644068.Find(chunk);
+    if (it.node != g_1644068.EndNode())
+        return it.node->value;
+    snprintf(buf, 8, "%d", chunk);
+    buf[7] = '\0';
+    return buf;
+}
+
+// @func 0x0078d540
+// Label of a chunk (chunks.txt), or its number printed into `buf` (8 bytes).
+const char* sub_078d540(int32_t chunk, char* buf)
+{
+    return ChunkLabel(chunk, buf);
+}
+
+// @func 0x0078d5e0
+// Prints the PlayGo to-do list ("(s)" after chunks of locus 2).
+void sub_078d5e0(const ScePlayGoToDo* pList, uint32_t count)
+{
+    char line[0x400];
+    char num[8];
+    size_t len = strlcpy(line, "PlayGo to-do list: ", sizeof(line));
+    for (uint32_t i = 0; i != count; ++i) {
+        len += strlcpy(line + len, ChunkLabel(pList[i].chunkId, num), sizeof(line) - len);
+        if (pList[i].locus == 2)
+            len += strlcpy(line + len, "(s)", sizeof(line) - len);
+        len += strlcpy(line + len, " ", sizeof(line) - len);
+    }
+    puts(line);
+}
+
+// @func 0x0078d770
+// Prints "<title>: <chunk> <chunk> ...".
+void sub_078d770(const char* title, const ScePlayGoChunkId* pChunks, uint32_t count)
+{
+    char line[0x400];
+    char num[8];
+    size_t len = strlcpy(line, title, sizeof(line));
+    len += strlcpy(line + len, ": ", sizeof(line) - len);
+    for (uint32_t i = 0; i != count; ++i) {
+        len += strlcpy(line + len, ChunkLabel(pChunks[i], num), sizeof(line) - len);
+        len += strlcpy(line + len, " ", sizeof(line) - len);
+    }
+    puts(line);
+}
+
+// @func 0x0078d8e0
+// Prints the chunks of a set.
+void sub_078d8e0(const char* title, const Unk_ChunkSet* pSet)
+{
+    ScePlayGoChunkId chunks[100];
+    uint32_t n = ChunkSetToChunks(pSet, chunks);
+    sub_078d770(title, chunks, n);
+}
+
+// @func 0x0078d920
+// PrefetchChunkSet [N: assert function name, shared with the inlined copy in
+// 0x78d9f0, so not set as name]: asks PlayGo to install a chunk set first.
+void sub_078d920(const char* name, const Unk_ChunkSet* pSet)
+{
+    ScePlayGoChunkId chunks[100];
+    uint32_t n = ChunkSetToChunks(pSet, chunks);
+    if (g_1643dac != 0) {
+        char title[0x40];
+        snprintf(title, sizeof(title), "PlayGo prefetch (%s)", name);
+        sub_078d770(title, chunks, n);
+        int err = scePlayGoPrefetch(g_1643dac, chunks, n, 3);
+        RECON_ASSERT(err == 0, "prefetchErr == SCE_OK", s_file, "PrefetchChunkSet", 0x35d);
+    }
+}
+
+// @func 0x0078d9f0
+// PrefetchChunkSet by name (asserts that chunks.txt defines it); nothing without
+// chunk sets.
+void sub_078d9f0(const char* name)
+{
+    if (g_1644020.IsEmpty())
+        return;
+    Unk_StrNode<Unk_ChunkSet>* n = g_1644020.FindNode(name);
+    const Unk_ChunkSet* pSet = n == g_1644020.EndNode() ? NULL : &n->value;
+    RECON_ASSERT(pSet != NULL, "chunkSetNameIsValid", s_file, "PrefetchChunkSet", 0x36a);
+    sub_078d920(name, pSet);
+}
+
+// @func 0x0078db40
+// Prefetches "<current language>-<suffix>".
+void sub_078db40(const char* suffix)
+{
+    char name[0x20] = { 0 };
+    snprintf(name, 0x1f, "%s-%s", g_1a89638[g_1a89ce0].m_name, suffix);
+    sub_078d9f0(name);
+}
+
+// @func 0x0078dba0
+// Is the chunk set installed (local)?
+bool sub_078dba0(const char* name)
+{
+    return ChunkSetInstalled(name, g_1644010);
+}
+
+// @func 0x0078dcf0
+// Is "<current language>-<suffix>" installed?
+bool sub_078dcf0(const char* suffix)
+{
+    char name[0x20] = { 0 };
+    snprintf(name, 0x1f, "%s-%s", g_1a89638[g_1a89ce0].m_name, suffix);
+    return ChunkSetInstalled(name, g_1644010);
+}
+
+// @func 0x0078de70
+// Is "<current language>-sp" on fast storage?
+bool sub_078de70()
+{
+    char name[0x20] = { 0 };
+    snprintf(name, 0x1f, "%s-%s", g_1a89638[g_1a89ce0].m_name, "sp");
+    return ChunkSetInstalled(name, g_1644000);
+}
+
+// @func 0x0078e000
+// Is the chunk set on fast storage?
+bool sub_078e000(const char* name)
+{
+    return ChunkSetInstalled(name, g_1644000);
+}
+
+// @func 0x0078e150
+// Is the speech chunk set of a language and mode on fast storage (true for mode 0)?
+bool sub_078e150(uint32_t language, int32_t mode)
+{
+    if (mode == 0)
+        return true;
+    char name[0x20] = { 0 };
+    snprintf(name, 0x1f, "%s-%s", g_1a89638[language].m_name, mode == 1 ? "sp" : "mp");
+    return sub_078e000(name);
+}
+
+// @func 0x0078e1c0
+// As 0x78e150 with the requested mode.
+bool sub_078e1c0(uint32_t language)
+{
+    if (g_1643d98 == 0)
+        return true;
+    char name[0x20] = { 0 };
+    snprintf(name, 0x1f, "%s-%s", g_1a89638[language].m_name, g_1643d98 == 1 ? "sp" : "mp");
+    return sub_078e000(name);
+}
+
+// @func 0x0078e240
+// As 0x78e1c0 for the speech language of the current language.
+bool sub_078e240()
+{
+    if (g_1643d98 == 0)
+        return true;
+    char name[0x20] = { 0 };
+    snprintf(name, 0x1f, "%s-%s", g_1a89638[g_1a89638[g_1a89ce0].m_speechLanguage].m_name,
+             g_1643d98 == 1 ? "sp" : "mp");
+    return sub_078e000(name);
+}
+
+// Insert of g_16440b0 (defined below).
+Unk_StrIter<uint64_t> sub_07925a0(Unk_StrHashTable<uint64_t>* t, const char* key, const uint64_t* pValue,
+                                  int mode);
+
+// @func 0x0078e2d0
+// Progress fraction of a named set: the largest total size seen for the name is
+// kept (PlayGo totals shrink as chunks install), fraction = (progress - total +
+// largest) / largest.
+float sub_078e2d0(const char* name, const ScePlayGoProgress* pProgress)
+{
+    uint64_t largest = pProgress->totalSize;
+    const char* key = name ? name : "";
+    Unk_StrNode<uint64_t>* n = g_16440b0.FindNode(key);
+    if (n != g_16440b0.EndNode() && n->value >= largest)
+        largest = n->value;
+    sub_07925a0(&g_16440b0, key, &largest, 0);
+    uint64_t done = pProgress->progressSize - pProgress->totalSize + largest;
+    return (float)done / (float)largest;
+}
+
+// @func 0x0078e430
+// GetProgressForMenu [N]: install progress (0..1) and ETA of the set `setName`
+// (asserted to exist when given) plus "<language>-<suffix>".  When chunks of the
+// to-do list ahead of them are missing too, only the ETA of all of them is given
+// and the progress is 0.
+void GetProgressForMenu(const char* setName, const char* suffix, float* pProgress, float* pEta)
+{
+    const Unk_ChunkSet* pSet = NULL;
+    *pProgress = 1.0f;
+    *pEta = 0.0f;
+    if (setName != NULL) {
+        Unk_StrNode<Unk_ChunkSet>* n = g_1644020.FindNode(setName);
+        if (n == g_1644020.EndNode())
+            RECON_ASSERT_FAIL("chunkSetNameIsValid", s_file, "GetProgressForMenu", "", 0x400);
+        else
+            pSet = &n->value;
+    }
+    Unk_StrNode<Unk_ChunkSet>* end = g_1644020.EndNode();
+    char name[0x20] = { 0 };
+    snprintf(name, 0x1f, "%s-%s", g_1a89638[g_1a89ce0].m_name, suffix);
+    uint32_t todoCount = g_1643e64;
+    Unk_StrNode<Unk_ChunkSet>* lang = g_1644020.FindNode(name);
+
+    Unk_ChunkSet wanted;
+    if (pSet != NULL)
+        wanted = *pSet;
+    if (lang != end) {
+        wanted.m_bits[1] |= lang->value.m_bits[1];
+        wanted.m_bits[0] |= lang->value.m_bits[0];
+    }
+    struct {
+        Unk_ChunkSet  needed;
+        ScePlayGoToDo todo[100];
+    } work;
+    memcpy(work.todo, g_1643e70, (size_t)todoCount * 4);
+    Unk_ChunkSet missing;
+    missing.m_bits[0] = wanted.m_bits[0] & ~g_1644010.m_bits[0];
+    missing.m_bits[1] = wanted.m_bits[1] & ~g_1644010.m_bits[1];
+    work.needed = missing;
+    Unk_ChunkSet found;
+    if (missing.m_bits[0] == 0 && missing.m_bits[1] == 0)
+        return;
+    // Everything on the to-do list up to the last missing chunk must come first.
+    for (uint32_t i = 0; i < todoCount; ++i) {
+        uint32_t c = work.todo[i].chunkId;
+        uint64_t bit = 1ull << (c & 63);
+        work.needed.m_bits[c >> 6] |= bit;
+        if ((missing.m_bits[c >> 6] >> (c & 63)) & 1)
+            found.m_bits[c >> 6] |= bit;
+        if (((missing.m_bits[1] ^ found.m_bits[1]) & kChunkHighMask) == 0 && missing.m_bits[0] == found.m_bits[0])
+            break;
+    }
+    ScePlayGoChunkId chunks[100];
+    uint32_t n = ChunkSetToChunks(&work.needed, chunks);
+    int64_t eta;
+    if (scePlayGoGetEta(g_1643dac, chunks, n, &eta) == 0)
+        *pEta = (float)eta;
+    if (((missing.m_bits[1] ^ work.needed.m_bits[1]) & kChunkHighMask) == 0 &&
+        missing.m_bits[0] == work.needed.m_bits[0]) {
+        ScePlayGoProgress progress;
+        if (scePlayGoGetProgress(g_1643dac, chunks, n, &progress) == 0)
+            *pProgress = sub_078e2d0(setName ? setName : suffix, &progress);
+    } else {
+        *pProgress = 0.0f;
+    }
+}
+
+// @func 0x0078ed70
+// Install progress and ETA of the speech set of the current language in the
+// requested mode.
+void sub_078ed70(float* pProgress, float* pEta)
+{
+    *pProgress = 1.0f;
+    *pEta = 0.0f;
+    if (g_1643d98 == 0)
+        return;
+    char name[0x20] = { 0 };
+    Unk_StrNode<Unk_ChunkSet>* end = g_1644020.EndNode();
+    snprintf(name, 0x1f, "%s-%s", g_1a89638[g_1a89ce0].m_name, g_1643d98 == 2 ? "mp" : "sp");
+    Unk_StrNode<Unk_ChunkSet>* n = g_1644020.FindNode(name);
+    Unk_ChunkSet set;
+    if (n != end)
+        set = n->value;
+    if (set.m_bits[0] == 0 && set.m_bits[1] == 0)
+        return;
+    ScePlayGoChunkId chunks[100];
+    uint32_t count = ChunkSetToChunks(&set, chunks);
+    int64_t eta;
+    if (scePlayGoGetEta(g_1643dac, chunks, count, &eta) == 0)
+        *pEta = (float)eta;
+    ScePlayGoProgress progress;
+    if (scePlayGoGetProgress(g_1643dac, chunks, count, &progress) == 0)
+        *pProgress = sub_078e2d0(name, &progress);
+}
+
+// @func 0x0078efa0
+// AddToPlayGoLanguageMask [N]: adds PlayGo language `language` (bit 63 - n, none
+// past 47) and prefetches the "languages" set when it was new.  True when added.
+bool AddToPlayGoLanguageMask(uint32_t language)
+{
+    uint64_t bit = language < 0x30 ? 1ull << (63 - language) : 0;
+    if (g_1643dac == 0)
+        return false;
+    int err = scePlayGoGetLanguageMask(g_1643dac, &g_1643dd8);
+    RECON_ASSERT(err == 0, "langErr == SCE_OK", s_file, "AddToPlayGoLanguageMask", 0x4e7);
+    if ((g_1643dd8 & bit) != 0)
+        return false;
+    g_1643dd8 |= bit;
+    err = scePlayGoSetLanguageMask(g_1643dac, g_1643dd8);
+    RECON_ASSERT(err == 0, "langErr == SCE_OK", s_file, "AddToPlayGoLanguageMask", 0x4ef);
+    Unk_StrNode<Unk_ChunkSet>* end = g_1644020.EndNode();
+    Unk_StrNode<Unk_ChunkSet>* n = g_1644020.FindNode("languages");
+    if (n != end)
+        sub_078d920("languages", &n->value);
+    return true;
+}
+
+// @func 0x0078fc60
+// GameLoadingCopyToHDD [N] (job): makes sure the speech set of the requested
+// language and mode is on fast storage.  Bug kept: when it is not, the set is
+// prefetched once and the job returns without decrementing the loading state.
+void GameLoadingCopyToHDD(uint64_t)
+{
+    if (!UseArchives() || g_1643dac == 0 || g_152061c == 1) {
+        g_1643d78[1] = 1;
+    } else {
+        char name[0x20] = { 0 };
+        Unk_StrNode<Unk_ChunkSet>* end = g_1644020.EndNode();
+        Unk_StrNode<Unk_ChunkSet>* n = end;
+        if (g_1643d9c != kNoLanguage) {
+            snprintf(name, 0x1f, "%s-%s", g_1a89638[g_1643d9c].m_name, ModeSuffix(g_1643d98));
+            n = g_1644020.FindNode(name);
+        }
+        RECON_ASSERT(!(n == end && g_1643d9c != kNoLanguage && g_1643d98 != 0), "languageChunkSet != none",
+                     s_file, "GameLoadingCopyToHDD", 0x677);
+        uint64_t lo = 0, hi = 0;
+        if (n != end) {
+            lo = n->value.m_bits[0];
+            hi = n->value.m_bits[1] & kChunkHighMask;
+        }
+        if (((g_1644000.m_bits[1] ^ kChunkHighMask) & hi) != 0 || (~g_1644000.m_bits[0] & lo) != 0) {
+            if (g_1643d78[0] == 0) {
+                sub_078d920(name, &n->value);
+                g_1643d78[0] = 1;
+            }
+            return;
+        }
+        g_1643d78[0] = 1;
+    }
+    DecrementLoadingState();
+}
+
+// @func 0x0078feb0
+// WaitForBinAvailability [N]: waits until the state is <= 10 (bin mounted).
+void WaitForBinAvailability()
+{
+    RECON_ASSERT(g_1643cd0 != NULL, "g_pGameLoadingState", s_file, "WaitForBinAvailability", 0x6b6);
+    WaitForCounter(g_1643cd0, 10, 1);
+}
+
+// @func 0x0078ff10
+// WaitForDataAvailability [N]: state <= 9.
+void WaitForDataAvailability()
+{
+    RECON_ASSERT(g_1643cd0 != NULL, "g_pGameLoadingState", s_file, "WaitForDataAvailability", 0x6bc);
+    WaitForCounter(g_1643cd0, 9, 1);
+}
+
+// @func 0x0078ff70
+// WaitForCoreAvailability [N]: state <= 8.
+void WaitForCoreAvailability()
+{
+    RECON_ASSERT(g_1643cd0 != NULL, "g_pGameLoadingState", s_file, "WaitForCoreAvailability", 0x6c2);
+    WaitForCounter(g_1643cd0, 8, 1);
+}
+
+// @func 0x0078ffd0
+// WaitForSteadyState [N]: state == 0.
+void WaitForSteadyState()
+{
+    RECON_ASSERT(g_1643cd0 != NULL, "g_pGameLoadingState", s_file, "WaitForSteadyState", 0x6c8);
+    WaitForCounter(g_1643cd0, 0, 0);
+}
+
+// @func 0x00790e80
+// Starts the GameLoadingMountInitialArchives job (priority 3, no counter).
+void sub_0790e80()
+{
+    Unk_JobDesc desc;
+    memset(&desc, 0, sizeof(desc));
+    desc.field_00 = GameLoadingMountInitialArchives;
+    sub_0c6ad30(&desc, 1, NULL, "", 0, "", 3, 0x3f);
+}
+
+// @func 0x00790ee0
+// Waits until the initial mounts are done (state <= 7).
+void sub_0790ee0()
+{
+    WaitForCounter(g_1643cd0, 7, 1);
+}
+
+// Common tail of the switch requests: clear the done flags and set state 6.
+static inline void RequestSwitch()
+{
+    g_1643d90 = NULL;
+    g_1643d78[0] = 0;
+    g_1643d78[2] = 0;
+    Unk_JobHandle* c = g_1643cd0;
+    __atomic_store_n(&c->field_20, (uint64_t)6, __ATOMIC_SEQ_CST);
+    NotifyCounter(c, 6);
+}
+
+// @func 0x00790f00
+// Requests multiplayer: world "mp-levels", next "mp-common", the speech language of
+// the current language.
+void sub_0790f00()
+{
+    g_16440f8 = 0;
+    g_1643da0[0] = g_1643da0[1] = g_1643da0[2] = 1;
+    g_1643d98 = 2;
+    g_1643d9c = g_1a89638[g_1a89ce0].m_speechLanguage;
+    g_1643d80 = "mp-levels";
+    g_1643d88 = "mp-common";
+    RequestSwitch();
+}
+
+// @func 0x00790fa0
+// SwitchToSPLevel [N]: requests single player with world `pWorldLevel` and next
+// `pNext` (default "common").
+void SwitchToSPLevel(const char* pWorldLevel, const char* pNext)
+{
+    RECON_ASSERT(pWorldLevel != NULL, "pWorldLevel != NULL", s_file, "SwitchToSPLevel", 0x70f);
+    g_16440f8 = 0;
+    g_1643da0[0] = g_1643da0[1] = g_1643da0[2] = 1;
+    g_1643d98 = 1;
+    g_1643d9c = g_1a89638[g_1a89ce0].m_speechLanguage;
+    g_1643d88 = pNext ? pNext : "common";
+    g_1643d80 = pWorldLevel;
+    RequestSwitch();
+}
+
+// @func 0x00791080
+// Requests the menu state: world "core", next "common", no mode, no language.
+void sub_0791080()
+{
+    g_1643d80 = "core";
+    g_1643d88 = "common";
+    g_16440f8 = 0;
+    g_1643da0[0] = g_1643da0[1] = g_1643da0[2] = 1;
+    g_1643d98 = 0;
+    g_1643d9c = kNoLanguage;
+    RequestSwitch();
+}
+
+// @func 0x00791110
+// Requests a movie (world "core", next "common", single player).
+void sub_0791110(const char* pMovie)
+{
+    g_16440f8 = 0;
+    g_1643da0[0] = g_1643da0[1] = g_1643da0[2] = 1;
+    g_1643d98 = 1;
+    g_1643d9c = g_1a89638[g_1a89ce0].m_speechLanguage;
+    g_1643d80 = "core";
+    g_1643d88 = "common";
+    g_1643d78[0] = 0;
+    g_1643d78[2] = 0;
+    g_1643d90 = pMovie;
+    Unk_JobHandle* c = g_1643cd0;
+    __atomic_store_n(&c->field_20, (uint64_t)6, __ATOMIC_SEQ_CST);
+    NotifyCounter(c, 6);
+}
+
+// @func 0x007911b0
+// Requests a language change.
+void sub_07911b0(uint32_t language)
+{
+    g_1643d9c = g_1a89638[language].m_speechLanguage;
+    g_1643da0[0] = 1;
+    g_1643da0[1] = 1;
+    g_1643da0[2] = 1;
+    g_16440f8 = 0;
+    g_1643d78[0] = 0;
+    g_1643d78[2] = 0;
+    Unk_JobHandle* c = g_1643cd0;
+    __atomic_store_n(&c->field_20, (uint64_t)6, __ATOMIC_SEQ_CST);
+    NotifyCounter(c, 6);
+}
+
+// @func 0x00791220
+// UpdatePlayGo [N: assert function name, unique here; not set as name because the
+// function is not otherwise named]: wakes CheckPlayGoStatus, then, unless a loading
+// job still runs, starts the next job of the switch (state 5 .. 1) or, in state 0,
+// switches between SP and MP when the package manager is idle (flags +0x31/+0x32
+// of g_1524a70+0x10 force MP).  Returns the state.
+uint32_t sub_0791220()
+{
+    RECON_ASSERT(g_1643de0 != NULL, "g_pCheckPlayGoStatus", s_file, "UpdatePlayGo", 0x56b);
+    {
+        Unk_JobHandle* c = g_1643de0;
+        __atomic_store_n(&c->field_20, (uint64_t)1, __ATOMIC_SEQ_CST);
+        sub_0c6a820(c, 1);
+    }
+    uint64_t state = g_1643cd0->field_20;
+    if (g_1643cd8 != NULL) {
+        if ((int64_t)g_1643cd8->field_20 > 0)
+            return (uint32_t)state;
+        sub_0c6a740(g_1643cd8);
+        g_1643cd8 = NULL;
+    }
+    AddToPlayGoLanguageMask(g_1a89638[g_1a89ce0].m_playGoLanguage);
+    state = g_1643cd0->field_20;
+    if ((uint32_t)state >= 8) {
+        SetLoadingState(0);
+        return 0;
+    }
+    switch ((uint32_t)state) {
+    default:   // 5, 6, 7
+        if (g_1643d78[1] != g_1643da0[1]) {
+            SetLoadingState(5);
+            StartLoadingJob(GameLoadingPlayGoWait);
+            return 5;
+        }
+        // fall through
+    case 4:
+        if (g_1643d78[0] != g_1643da0[0]) {
+            SetLoadingState(4);
+            StartLoadingJob(GameLoadingCopyToHDD);
+            return 4;
+        }
+        // fall through
+    case 3:
+        if (g_1643d70 != g_1643d98) {
+            SetLoadingState(3);
+            StartLoadingJob(GameLoadingMountSPMP);
+            return 3;
+        }
+        // fall through
+    case 2:
+        if (g_1643d74 != g_1643d9c || g_1643da8 != 0) {
+            g_1643da8 = 0;
+            SetLoadingState(2);
+            StartLoadingJob(GameLoadingMountLanguage);
+            return 2;
+        }
+        // fall through
+    case 1:
+        if (strcmp(g_1643d58, g_1643d80) != 0 || strcmp(g_1643d60, g_1643d88) != 0) {
+            SetLoadingState(1);
+            StartLoadingJob(GameLoadingMountWorld);
+            return 1;
+        }
+        // fall through
+    case 0:
+        if (sub_0a582a0(&g_1754d68)) {
+            int32_t mode = 2;
+            if (G1524Obj10()[0x32] == 0 && G1524Obj10()[0x31] == 0) {
+                mode = 0;
+                if (g_1643d70 != 2)
+                    mode = g_1643d98;
+            }
+            if (mode != g_1643d98) {
+                g_1643da0[0] = 1;
+                g_1643da0[1] = 1;
+                g_1643da0[2] = 1;
+                g_16440f8 = 0;
+                if (mode == 2) {
+                    g_1643d98 = 2;
+                    g_1643d9c = g_1a89638[g_1a89ce0].m_speechLanguage;
+                    g_1643d80 = "mp-levels";
+                    g_1643d88 = "mp-common";
+                } else {
+                    g_1643d98 = 0;
+                    g_1643d9c = kNoLanguage;
+                    g_1643d80 = "core";
+                    g_1643d88 = "common";
+                }
+                g_1643d90 = NULL;
+                g_1643d78[0] = 0;
+                g_1643d78[2] = 0;
+                SetLoadingState(6);
+                return (uint32_t)g_1643cd0->field_20;
+            }
+        }
+        SetLoadingState(0);
+        return 0;
+    }
+}
+
+// @func 0x00791730
+// Runs UpdatePlayGo and stores its result as the state.
+uint32_t sub_0791730()
+{
+    uint32_t state = sub_0791220();
+    SetLoadingState(state);
+    return state;
+}
+
+// @func 0x00791770
+// Current loading state.
+uint64_t sub_0791770()
+{
+    return g_1643cd0->field_20;
+}
+
+// @func 0x00791780
+void sub_0791780(uint32_t* pA, uint32_t* pB)
+{
+    *pA = g_1520620;
+    *pB = g_1644100;
+}
+
+// @func 0x007917a0
+// Does chunks.txt define the chunk set?
+bool sub_07917a0(const char* name)
+{
+    return g_1644020.FindNode(name) != g_1644020.EndNode();
+}
+
+// @func 0x00791860
+// Is the PlayGo to-do list non-empty?
+bool sub_0791860()
+{
+    return g_1643e64 != 0;
+}
+
+// @func 0x00791870
+// Are some local chunks not on fast storage yet?
+bool sub_0791870()
+{
+    return (((g_1644010.m_bits[1] ^ g_1644000.m_bits[1]) & kChunkHighMask) |
+            (g_1644010.m_bits[0] ^ g_1644000.m_bits[0])) != 0;
+}
+
+// @func 0x007918a0
+// SuspendPlayGo [N]: the first suspension sets the install speed to 0.
+void SuspendPlayGo()
+{
+    Unk_SpinLockAcquire(&g_1643db0.m.m_word);
+    int32_t prev = g_1643dd0++;
+    if (prev >= 0 && g_1643dac != 0) {
+        int err = scePlayGoSetInstallSpeed(g_1643dac, 0);
+        RECON_ASSERT(err == 0, "err == SCE_OK", s_file, "SuspendPlayGo", 0x7ff);
+    }
+    Unk_SpinLockRelease(&g_1643db0.m.m_word);
+}
+
+// @func 0x00791960
+// UnsuspendPlayGo [N]: restores the install speed (on every call).
+void UnsuspendPlayGo()
+{
+    Unk_SpinLockAcquire(&g_1643db0.m.m_word);
+    if (--g_1643dd0 < 0)
+        g_1643dd0 = 0;
+    if (g_1643dac != 0) {
+        int err = scePlayGoSetInstallSpeed(g_1643dac, g_1520618);
+        RECON_ASSERT(err == 0, "err == SCE_OK", s_file, "UnsuspendPlayGo", 0x810);
+    }
+    Unk_SpinLockRelease(&g_1643db0.m.m_word);
+}
+
+// @func 0x00791a30
+// Is PlayGo suspended?
+bool sub_0791a30()
+{
+    return g_1643dd0 > 0;
+}
+
+// @func 0x00791a40
+// Mounts "<root>/<name>.psarc" unless it is already mounted.  True when mounted now.
+bool sub_0791a40(const char* name, Unk_ArchiveMount* pMount)
+{
+    const char* root = DataRoot();
+    char mountPoint[0x100] = { 0 };
+    char archive[0x100] = { 0 };
+    snprintf(archive, 0xff, "%s/%s.psarc", root, name);
+    if (ArchiveIsMounted(archive))
+        return false;
+    snprintf(mountPoint, 0xff, "%s", root);
+    return g_1743038.sub_0a486f0(archive, mountPoint, pMount, false) < 1;
+}
+
+// @func 0x00791c20
+// Mounts "<root>/<name>-textures.psarc" unless it is already mounted.
+bool sub_0791c20(const char* name, Unk_ArchiveMount* pMount)
+{
+    const char* root = DataRoot();
+    char mountPoint[0x100] = { 0 };
+    char archive[0x100] = { 0 };
+    snprintf(archive, 0xff, "%s/%s-textures.psarc", root, name);
+    if (ArchiveIsMounted(archive))
+        return false;
+    snprintf(mountPoint, 0xff, "%s", root);
+    return g_1743038.sub_0a486f0(archive, mountPoint, pMount, false) < 1;
+}
+
+// @func 0x00791e00
+// CheckPlayGoStatus [N] (job, never returns): each time g_pCheckPlayGoStatus is
+// raised, reads the locus of every chunk into the local / fast sets and the to-do
+// list, prints them when something changed, and lowers the counter again.
+void CheckPlayGoStatus(uint64_t)
+{
+    for (;;) {
+        int32_t numChunks;
+        while (numChunks = g_152061c, g_1643de0->field_20 == 0)
+            sub_0c823f0(0x32);
+        if (g_1643dac != 0) {
+            ScePlayGoChunkId ids[100];
+            for (int32_t i = 0; i != g_152061c; ++i)
+                ids[i] = (ScePlayGoChunkId)i;
+            int err = scePlayGoGetLocus(g_1643dac, ids, g_152061c, g_1643e00);
+            RECON_ASSERTF(err == 0, "err == SCE_OK", s_file, "CheckPlayGoStatus", 0x51f,
+                          "scePlayGoGetLocus failed: 0x%08X", err);
+            Unk_ChunkSet oldFast = g_1644000;
+            Unk_ChunkSet oldLocal = g_1644010;
+            for (int32_t i = 0; i != numChunks; ++i) {
+                uint64_t bit = 1ull << (i & 63);
+                if (g_1643e00[i] == 2) {
+                    g_1644010.m_bits[i >> 6] |= bit;
+                    g_1644000.m_bits[i >> 6] &= ~bit;
+                } else if (g_1643e00[i] == 3) {
+                    g_1644010.m_bits[i >> 6] |= bit;
+                    g_1644000.m_bits[i >> 6] |= bit;
+                } else {
+                    g_1644010.m_bits[i >> 6] &= ~bit;
+                    g_1644000.m_bits[i >> 6] &= ~bit;
+                }
+            }
+            bool setsChanged =
+                ((g_1644010.m_bits[1] ^ oldLocal.m_bits[1]) & kChunkHighMask) != 0 ||
+                g_1644010.m_bits[0] != oldLocal.m_bits[0] ||
+                ((oldFast.m_bits[1] ^ g_1644000.m_bits[1]) & kChunkHighMask) != 0 ||
+                oldFast.m_bits[0] != g_1644000.m_bits[0];
+            uint32_t oldCount = g_1643e64;
+            ScePlayGoToDo oldList[100];
+            memcpy(oldList, g_1643e70, (size_t)oldCount * 4);
+            err = scePlayGoGetToDoList(g_1643dac, g_1643e70, 100, &g_1643e64);
+            RECON_ASSERTF(err == 0, "err == SCE_OK", s_file, "CheckPlayGoStatus", 0x540,
+                          "scePlayGoGetToDoList failed: 0x%08X", err);
+            bool listChanged = true;
+            if (oldCount == g_1643e64)
+                listChanged = memcmp(oldList, g_1643e70, (size_t)oldCount * 4) != 0;
+            if (listChanged || setsChanged) {
+                Unk_ChunkSet slow;
+                slow.m_bits[0] = g_1644000.m_bits[0] ^ g_1644010.m_bits[0];
+                slow.m_bits[1] = g_1644000.m_bits[1] ^ g_1644010.m_bits[1];
+                ScePlayGoChunkId chunks[100];
+                uint32_t n = ChunkSetToChunks(&slow, chunks);
+                sub_078d770("PlayGo slow chunks", chunks, n);
+                n = ChunkSetToChunks(&g_1644000, chunks);
+                sub_078d770("PlayGo fast chunks", chunks, n);
+                sub_078d5e0(g_1643e70, g_1643e64);
+            }
+        }
+        Unk_JobHandle* c = g_1643de0;
+        __atomic_store_n(&c->field_20, (uint64_t)0, __ATOMIC_SEQ_CST);
+        sub_0c6a820(c, 0);
+    }
+}
+
+// Out-of-line Insert of the integer-keyed table.
+// @func 0x00792230 sym=_ZN13Unk_HashTableIiPKcE6InsertEiRKS1_i
+template struct Unk_HashTable<int32_t, const char*>;
+
+// Insert for a string-keyed table (hashtable.h Insert with a C-string key):
+// existing key -> mode 1 returns end(), otherwise overwrites; a new node goes to
+// the head of its bucket.
+template <typename V>
+static inline Unk_StrIter<V> StrInsert(Unk_StrHashTable<V>* t, const char* key, const V* pValue, int mode)
+{
+    Unk_StrNode<V>** b = t->BucketFor(key);
+    Unk_StrNode<V>* found = NULL;
+    for (Unk_StrNode<V>* n = *b; n != NULL; n = n->next)
+        if (strcmp(n->key, key) == 0) {
+            found = n;
+            break;
+        }
+    Unk_StrNode<V>** endBucket = &t->m_buckets[(int32_t)t->m_numBuckets];
+    if (found == NULL) {
+        found = *endBucket;
+        b = endBucket;
+    }
+    if (found != *endBucket) {
+        if (mode == 1) {
+            Unk_StrIter<V> r = { endBucket, *endBucket };
+            return r;
+        }
+        found->key = key;
+        found->value = *pValue;
+        Unk_StrIter<V> r = { b, found };
+        return r;
+    }
+    b = t->BucketFor(key);
+    RECON_ASSERTF(t->m_pDeadList != NULL, "m_pDeadList != NULL", ".\\corelib/containers/hashtable.h", "Insert",
+                  0x1b4, "Hash table overflow");
+    Unk_StrNode<V>* node = t->m_pDeadList;
+    t->m_pDeadList = node->next;
+    node->key = key;
+    node->value = *pValue;
+    if (node != found) {
+        node->prev = NULL;
+        if (*b != NULL) {
+            node->next = *b;
+            (*b)->prev = node;
+        } else {
+            node->next = NULL;
+        }
+        *b = node;
+    }
+    Unk_StrIter<V> r = { b, node };
+    return r;
+}
+
+// @func 0x007923b0
+// Insert into g_ChunkSets.
+Unk_StrIter<Unk_ChunkSet> sub_07923b0(Unk_StrHashTable<Unk_ChunkSet>* t, const char* key,
+                                      const Unk_ChunkSet* pValue, int mode)
+{
+    return StrInsert(t, key, pValue, mode);
+}
+
+// @func 0x007925a0
+// Insert into the largest-total table.
+Unk_StrIter<uint64_t> sub_07925a0(Unk_StrHashTable<uint64_t>* t, const char* key, const uint64_t* pValue,
+                                  int mode)
+{
+    return StrInsert(t, key, pValue, mode);
+}
+
+// Static objects, in the order the static initialiser builds them.
+// @func 0x00792780 sym=_GLOBAL__sub_I_game_loading.cpp
+// (static initialiser: g_1643df0, the lock g_1643db0, the chunk sets, the three
+// tables, then the job-name records 0x1644220 .. 0x1644298.)
+static Unk_JobNameRegistrar g_1644220("GameLoadingMountInitialArchives", GameLoadingMountInitialArchives);
+static Unk_JobNameRegistrar g_1644238("GameLoadingMountWorld", GameLoadingMountWorld);
+static Unk_JobNameRegistrar g_1644250("GameLoadingMountLanguage", GameLoadingMountLanguage);
+static Unk_JobNameRegistrar g_1644268("GameLoadingMountSPMP", GameLoadingMountSPMP);
+static Unk_JobNameRegistrar g_1644280("GameLoadingPlayGoWait", GameLoadingPlayGoWait);
+static Unk_JobNameRegistrar g_1644298("GameLoadingCopyToHDD", GameLoadingCopyToHDD);

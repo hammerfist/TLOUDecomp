@@ -133,14 +133,14 @@ void Unk_AllocatorLevelMem_14e97c8::vf_38(bool a1, U64 a2)
 // Slot +0x88: base address = start of the loading heap.
 void* Unk_AllocatorLevelMem_14e97c8::vf_88()
 {
-    return m_pLoadingHeap->field_00;
+    return m_pLoadingHeap->m_mainHeap.m_pData;
 }
 
 // @func 0x00986eb0
-// Slot +0x90: size = page size * page count of the loading heap (32-bit).
+// Slot +0x90: size = page count * page stride of the standard heap (32-bit).
 U32 Unk_AllocatorLevelMem_14e97c8::vf_90()
 {
-    return m_pLoadingHeap->field_28 * m_pLoadingHeap->field_30;
+    return (U32)m_pLoadingHeap->m_mainHeap.m_numElements * (U32)m_pLoadingHeap->m_mainHeap.field_30;
 }
 
 // @func 0x00986ec0

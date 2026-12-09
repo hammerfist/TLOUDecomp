@@ -86,24 +86,10 @@ struct Unk_AllocContextRange
 void sub_0986950(Unk_AllocContextRange* self, const Unk_AllocContext* context);
 
 // ---------------------------------------------------------------------------
-// ndlib/io types used by allocator-levelmem.cpp (not reconstructed; opaque).
+// ndlib/io types used by allocator-levelmem.cpp: Unk_Package, Unk_PackageMgr
+// (g_1754d68), Unk_LoadingHeap (g_1754c10), g_1754d18 (LoadingHeap::s_PageSize),
+// sub_0a58530, sub_0a583b0, sub_0a501f0 are declared in unk/ndlib-io.h Section D.
 // ---------------------------------------------------------------------------
-struct Unk_Package;                  // package-mgr.cpp: 0x2a8-byte package records ('pPackage')
-struct Unk_PackageMgr;               // g_1754d68 [I]
-struct Unk_LoadingHeap               // loadingheap.cpp, g_1754c10 [I]
-{
-    uint8_t* field_00;               // +0x00 [V] base (levelmem slot +0x88)
-    uint8_t  pad_08[0x20];
-    uint32_t field_28;               // +0x28 [V] page size [I]
-    uint32_t pad_2c;
-    uint32_t field_30;               // +0x30 [V] page count [I]
-};
-extern Unk_PackageMgr  g_1754d68;
-extern Unk_LoadingHeap g_1754c10;
-extern uint32_t        g_1754d18;    // LoadingHeap::s_PageSize [N] (assert text)
-void*        sub_0a58530(Unk_PackageMgr* mgr, Unk_Package* pPackage, uint32_t size, uint32_t align,
-                         const char* file, int line, const char* func);   // package-mgr.cpp: allocate for a package
-Unk_Package* sub_0a583b0(Unk_PackageMgr* mgr, const void* p);           // package-mgr.cpp: package owning p, or NULL
-bool         sub_0a501f0(Unk_LoadingHeap* heap, const void* p);         // loadingheap.cpp: p inside the heap
+#include "unk/ndlib-io.h"
 
 #endif // UNK_NDLIB_MEMORY_H

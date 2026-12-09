@@ -30,5 +30,6 @@ static inline float cosf(float x) { return _FSin(x, 1); }
 static inline float logf(float x) { return _FLog(x, 0); }
 static inline float sqrtf(float x) { return __builtin_sqrtf(x); }   // vsqrtss
 static inline float floorf(float x) { return __builtin_floorf(x); } // vroundss 9
+static inline float fabsf(float x) { return __builtin_fabsf(x); }   // vandps with 0x7fffffff
 
 #endif // COMPAT_MATH_H
