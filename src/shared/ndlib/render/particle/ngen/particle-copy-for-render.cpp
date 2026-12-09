@@ -25,6 +25,7 @@
 #include "unk/memory.h"        // Unk_SpinLockAcquire / Release
 #include "unk/startup.h"       // PushAllocator, PopAllocator, Unk_AllocContext, g_153d958
 #include "unk/job.h"           // Unk_JobNameRecord, sub_0002570
+#include "unk/particle-ngen.h" // GlobalParams, job stats, bit-array / block iterators, instance view
 
 #define PARTICLE_COPY_FOR_RENDER_FILE \
     "c:/perforce/discbot02/t1ps4final-1.11/shared/src/ndlib/render/particle/ngen/particle-copy-for-render.cpp"
@@ -33,46 +34,12 @@
 // @func 0x00c47e10 sym=_ZL11sub_0c47e10PKcibS0_z
 ND_TU_STATIC_HELPERS(sub_0c47d50, sub_0c47e10)
 
-// Job statistics block (GlobalParams+0x98), shared by the particle jobs: each job
-// writes its own item count and adds its run time (microseconds).  [V] offsets
-// (0x38/0x48/0x74 copy-for-render, 0x4c/0x78 light probes, 0x50/0x7c draw-reg,
-// 0x58/0x84 draw-env).
-struct Unk_ParticleJobStats
-{
-    int64_t  m_lock;          // +0x00 spin lock
-    uint8_t  pad_08[0x30];
-    uint32_t field_38;        // +0x38
-    uint8_t  pad_3c[0xc];
-    uint32_t field_48;        // +0x48
-    uint32_t field_4c;        // +0x4c
-    uint32_t field_50;        // +0x50
-    uint32_t field_54;
-    uint32_t field_58;        // +0x58
-    uint8_t  pad_5c[0x18];
-    float    field_74;        // +0x74
-    float    field_78;        // +0x78
-    float    field_7c;        // +0x7c
-    float    field_80;
-    float    field_84;        // +0x84
-};
-
-// Shared parameters of the particle jobs.  Name and 'magic' from the assert text.
-struct GlobalParams
-{
-    enum { kMagic = 0x610ba10 };
-
-    uint32_t              magic;      // +0x00 [N]
-    uint8_t               pad_04[0x94];
-    Unk_ParticleJobStats* m_pStats;   // +0x98 [V]
-};
-
 // Particle root data record (particle-root-data.cpp).  [V]
 struct Unk_PartRootRecord
 {
     uint32_t field_00;
     uint16_t m_flags;     // +0x04 0x2004 cleared by the copy
 };
-struct Unk_PartRootData;   // copied record (opaque)
 
 // Root data to copy: one entry per used slot.  [V] 0x10 bytes.
 struct Unk_PartRootCopy
@@ -87,54 +54,6 @@ struct Unk_PartRootCopyList
     uint32_t          m_count;      // +0x08
 };
 
-// Particle block buffer (particle-engine.cpp).  [V]
-struct Unk_PartBlockBuffer
-{
-    char*    m_pData;     // +0x00
-    char*    m_pLimit;    // +0x08 m_pData + m_capacity
-    int64_t  m_used;      // +0x10 bytes in use (stored with xchg)
-    uint64_t field_18;
-    uint64_t m_capacity;  // +0x20
-};
-
-// Particle block header (particle-engine.h).  [V]
-struct Unk_PartBlock
-{
-    uint8_t            pad_00[0xa];
-    uint16_t           m_slot;        // +0x0a root-data slot
-    uint16_t           m_numQwords;   // +0x0c payload in 16-byte units after the 0x30-byte header
-    uint8_t            pad_0e[0x12];
-    Unk_PartRootData*  m_pRootData;   // +0x20
-    uint64_t           field_28;
-};
-
-// Iterator over the blocks of a Unk_PartBlockBuffer (particle-engine.h; the
-// constructor is out of line in particle-engine.cpp).  [V] 0x20 bytes.
-struct Unk_PartBlockIter
-{
-    Unk_PartBlockIter(const Unk_PartBlockBuffer* pBuffer);   // 0xb849c0
-
-    char* m_pBegin;   // +0x00
-    char* m_pCur;     // +0x08
-    char* m_pEnd;     // +0x10 [N]
-    char* field_18;   // +0x18 buffer limit
-
-    Unk_PartBlock* Begin()
-    {
-        m_pCur = m_pBegin;
-        return m_pCur != m_pEnd ? (Unk_PartBlock*)m_pCur : NULL;
-    }
-    Unk_PartBlock* Next()
-    {
-        char* pNext = m_pCur + ((Unk_PartBlock*)m_pCur)->m_numQwords * 16 + 0x30;
-        RECON_ASSERTF(pNext <= m_pEnd, "pNext <= m_pEnd", ".\\ndlib/render/particle/particle-engine.h", "Next",
-                      0x54, "Error: Particle block traversal bug! current = %010llX, next = %010llX, end = %010llX\n",
-                      m_pCur, pNext, m_pEnd);
-        m_pCur = pNext;
-        return pNext != m_pEnd ? (Unk_PartBlock*)pNext : NULL;
-    }
-};
-
 // Global field record (0x20 bytes).  [V]
 struct Unk_PartGlobalField
 {
@@ -144,54 +63,6 @@ struct Unk_PartGlobalField
     Unk_PartRootData* m_pRootData;   // +0x10
     uint64_t          field_18;
 };
-
-// Job input.  [V] offsets.
-struct Unk_CopyForRenderParams
-{
-    Unk_PartBlockBuffer*  m_pSrcBlocks;     // +0x00
-    Unk_PartBlockBuffer*  m_pDstBlocks;     // +0x08
-    char*                 m_pDstBlockData;  // +0x10
-    bool                  m_copyBlocks;     // +0x18
-    uint8_t               pad_19[7];
-    Unk_PartRootCopyList* m_pRootCopies;    // +0x20
-    char*                 m_pDstRootData;   // +0x28
-    Unk_PartRootData**    m_ppRootData;     // +0x30 1024 slots
-    uint32_t              m_numFields;      // +0x38
-    uint32_t              pad_3c;
-    Unk_PartGlobalField*  m_pSrcFields;     // +0x40
-    Unk_PartGlobalField*  m_pDstFields;     // +0x48
-};
-
-class CopyForRenderJob
-{
-public:
-    CopyForRenderJob(GlobalParams* pGParams, Unk_CopyForRenderParams* pParams);
-    void Start();
-    void Run();
-    void CopyRootData();
-    void CopyBlocks();
-    void CopyGlobalFields();
-    void PatchParticleBlocks();
-    void PatchGlobalFields();
-    void Finish();
-
-    GlobalParams*            m_gparams;      // +0x00 [N]
-    Unk_CopyForRenderParams* m_pParams;      // +0x08
-    Unk_PartBlockBuffer*     m_pSrcBlocks;   // +0x10
-    Unk_PartBlockBuffer*     m_pDstBlocks;   // +0x18
-    bool                     m_copyBlocks;   // +0x20
-    Unk_PartRootData**       m_ppRootData;   // +0x28
-    uint64_t                 m_startTicks;   // +0x30
-    uint32_t                 m_count;        // +0x38 added to the stats; not written in this TU [I]
-};
-
-// Seconds since 'start' (whole seconds plus the fraction, as floats).
-static inline float Unk_TicksToSeconds(uint64_t ticks)
-{
-    uint64_t freq = g_153d958;
-    uint64_t sec = ticks / freq;
-    return (float)sec + (float)(ticks - sec * freq) / (float)freq;
-}
 
 // @func 0x00c47f30
 CopyForRenderJob::CopyForRenderJob(GlobalParams* pGParams, Unk_CopyForRenderParams* pParams)

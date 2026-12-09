@@ -23,6 +23,7 @@
 #include "unk/startup.h"       // PushAllocator, PopAllocator, Unk_AllocContext, g_153d958
 #include "unk/bound-frame.h"   // BoundFrame, Locator
 #include "unk/job.h"           // Unk_JobNameRecord, sub_0002570
+#include "unk/particle-ngen.h" // GlobalParams, job stats, bit-array / block iterators, instance view
 
 #define PARTICLE_DRAW_ENV_FILE \
     "c:/perforce/discbot02/t1ps4final-1.11/shared/src/ndlib/render/particle/ngen/particle-draw-env.cpp"
@@ -31,56 +32,9 @@
 // @func 0x00c4da60 sym=_ZL11sub_0c4da60PKcibS0_z
 ND_TU_STATIC_HELPERS(sub_0c4d9a0, sub_0c4da60)
 
-// Job statistics block (GlobalParams+0x98), shared by the particle jobs: each job
-// writes its own item count and adds its run time (microseconds).  [V] offsets
-// (0x38/0x48/0x74 copy-for-render, 0x4c/0x78 light probes, 0x50/0x7c draw-reg,
-// 0x58/0x84 draw-env).
-struct Unk_ParticleJobStats
-{
-    int64_t  m_lock;          // +0x00 spin lock
-    uint8_t  pad_08[0x30];
-    uint32_t field_38;        // +0x38
-    uint8_t  pad_3c[0xc];
-    uint32_t field_48;        // +0x48
-    uint32_t field_4c;        // +0x4c
-    uint32_t field_50;        // +0x50
-    uint32_t field_54;
-    uint32_t field_58;        // +0x58
-    uint8_t  pad_5c[0x18];
-    float    field_74;        // +0x74
-    float    field_78;        // +0x78
-    float    field_7c;        // +0x7c
-    float    field_80;
-    float    field_84;        // +0x84
-};
-
-// Object whose two buffers (at +0x54c0 / +0x5a90 of the block at +0x28) feed the
-// constant buffers (TU 1250, no path).  [V] 0xabb3b0 / 0xabb3d0
-struct Unk_EnvSource;
+// Unk_EnvSource (particle-ngen.h), TU 1250, no path.  [V] 0xabb3b0 / 0xabb3d0
 void* sub_0abb3b0(Unk_EnvSource* pSrc);   // 0xabb3b0 returns pSrc->+0x28 + 0x54c0
 void* sub_0abb3d0(Unk_EnvSource* pSrc);   // 0xabb3d0 returns pSrc->+0x28 + 0x5a90
-
-// Entry of the GlobalParams table (0x128 bytes).  [V]
-struct Unk_EnvEntry
-{
-    void*          m_pData[4];     // +0x00
-    void*          m_pBuffers[4];  // +0x20 constant buffers (const-buffer-mgr.cpp)
-    Unk_EnvSource* m_pSource;      // +0x40
-    uint8_t        pad_48[0xe0];
-};
-
-// Shared parameters of the particle jobs.  Name and 'magic' from the assert text.
-struct GlobalParams
-{
-    enum { kMagic = 0x610ba10 };
-
-    uint32_t              magic;          // +0x00 [N]
-    uint8_t               pad_04[0x94];
-    Unk_ParticleJobStats* m_pStats;       // +0x98 [V]
-    uint32_t              m_numEntries;   // +0xa0 [V]
-    uint8_t               pad_a4[0x34];
-    Unk_EnvEntry          m_entries[1];   // +0xd8 [V] m_numEntries entries
-};
 
 // Constant-buffer update sources (const-buffer-mgr.cpp).  The 32-byte alignment is
 // INFERRED from the realigned stack frames of both functions that build them.
@@ -151,132 +105,6 @@ struct Unk_PartEnv
     uint8_t  pad_80[0x60];
     uint8_t  m_buffer[1];  // +0xe0 constant buffer object
 };
-
-// Light probe as stored in the instance data (see particle-light-probes.cpp).
-struct Unk_LightProbe
-{
-    __m128 m_v0;
-    __m128 m_v1;
-    __m128 m_v2;
-};
-
-// Particle instance as seen by this job.  [V] offsets.
-struct Unk_ParticleInst
-{
-    uint32_t          field_00;
-    uint16_t          m_flags;      // +0x04 0x80 has a probe, 0x800 static locator
-    uint8_t           pad_06[0x1d];
-    uint8_t           m_probeOfs;   // +0x23 float index of the probe in m_data
-    uint32_t          pad_24;
-    Unk_PartEnv*      m_pEnv;       // +0x28
-    Unk_PartDrawList* m_pList;      // +0x30
-    uint8_t           pad_38[0x58];
-    BoundFrame        m_frame;      // +0x90
-    uint8_t           pad_f0[0x40];
-    Locator           m_loc;        // +0x130
-    float             m_data[1];    // +0x150
-};
-
-// 1024-bit mask of the instances to process.
-struct Unk_BitArray1024
-{
-    uint64_t m_words[16];
-};
-
-// Iterator over the set bits of a Unk_BitArray1024 (index >= 1024 ends).  [I] shape.
-struct Unk_BitArrayIter
-{
-    const Unk_BitArray1024* m_pArray;
-    uint64_t                m_bits;
-    uint32_t                m_word;
-    uint64_t                m_index;
-
-    explicit Unk_BitArrayIter(const Unk_BitArray1024* pArray) : m_pArray(pArray), m_bits(0), m_index(~0ull)
-    {
-        for (m_word = 0; m_word < 16; ++m_word) {
-            m_bits = pArray->m_words[m_word];
-            if (m_bits != 0) {
-                Take();
-                return;
-            }
-        }
-    }
-    void Take()
-    {
-        uint64_t low = m_bits & (0 - m_bits);
-        m_bits ^= low;
-        m_index = (((uint64_t)m_word << 6) | 63) - __builtin_clzll(low);
-    }
-    void Next()
-    {
-        if (m_bits != 0) {
-            Take();
-            return;
-        }
-        m_index = 0x400;
-        while (++m_word < 16) {
-            m_bits = m_pArray->m_words[m_word];
-            if (m_bits != 0) {
-                Take();
-                return;
-            }
-        }
-    }
-    bool Valid() const { return m_index < 0x400; }
-};
-
-// Emitter transform: rows 0..2 and the translation (x, y, z) at +0x30.  [V]
-struct Unk_EnvXform
-{
-    __m128 m_row[3];   // +0x00
-    float  m_t[3];     // +0x30
-};
-struct Unk_EnvSettings
-{
-    uint8_t pad_000[0x100];
-    float   m_probeScale;   // +0x100
-};
-
-// Job input.  [V] offsets.
-struct Unk_DrawEnvParams
-{
-    Unk_BitArray1024*  m_pMask;       // +0x00
-    Unk_ParticleInst** m_ppInsts;     // +0x08 indexed by bit
-    uint64_t           field_10;
-    Unk_EnvSettings*   m_pSettings;   // +0x18
-    Unk_EnvXform*      m_pXform;      // +0x20 may be NULL
-    void*              m_pCmd;        // +0x28
-    Unk_DynamicBuffer* m_pBuffer0;    // +0x30
-    Unk_DynamicBuffer* m_pBuffer1;    // +0x38
-};
-
-class DrawEnvJob
-{
-public:
-    DrawEnvJob(GlobalParams* pGParams, Unk_DrawEnvParams* pParams);
-    void Start();
-    void Run();
-    void SetupInst(uint64_t index, Unk_ParticleInst* pInst);
-    void UpdateMaterial(Unk_PartDrawData* pData);
-    void Finish();
-
-    GlobalParams*      m_gparams;      // +0x00 [N]
-    Unk_DrawEnvParams* m_pParams;      // +0x08
-    void*              m_pCmd;         // +0x10
-    Unk_BitArray1024*  m_pMask;        // +0x18
-    Unk_ParticleInst** m_ppInsts;      // +0x20
-    float              m_probeScale;   // +0x28
-    uint32_t           pad_2c;
-    uint64_t           m_startTicks;   // +0x30
-};
-
-// Seconds since 'start' (whole seconds plus the fraction, as floats).
-static inline float Unk_TicksToSeconds(uint64_t ticks)
-{
-    uint64_t freq = g_153d958;
-    uint64_t sec = ticks / freq;
-    return (float)sec + (float)(ticks - sec * freq) / (float)freq;
-}
 
 // @func 0x00c4db80
 DrawEnvJob::DrawEnvJob(GlobalParams* pGParams, Unk_DrawEnvParams* pParams)
