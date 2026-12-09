@@ -13,7 +13,7 @@ through reverse engineering, collaborative research and AI-assisted development.
 ![Tooling](https://img.shields.io/badge/tooling-Python%203.10%2B-3a3f3b?style=flat-square)
 ![AI](https://img.shields.io/badge/AI--assisted-model--agnostic-a3843f?style=flat-square)
 
-[Contributing](CONTRIBUTING.md) · [Roadmap](ROADMAP.md) · [Progress report](docs/PROGRESS.md) · [Workflow](docs/WORKFLOW.md) · [Legal](LEGAL.md)
+**[tloudecomp.com](https://tloudecomp.com/)** · [Contributing](CONTRIBUTING.md) · [Roadmap](ROADMAP.md) · [Progress report](docs/PROGRESS.md) · [Workflow](docs/WORKFLOW.md) · [Legal](LEGAL.md)
 
 </div>
 
@@ -269,6 +269,8 @@ public release.
 | Ask a technical question | Open an [issue](https://github.com/seralliser/TLOUDecomp/issues) and describe what you tried |
 | Propose research (a structure, a subsystem, a tool) | Open an issue describing the evidence and how you plan to verify it |
 | Submit work | Open a pull request following [CONTRIBUTING.md](CONTRIBUTING.md) |
+| Follow live progress | Visit [tloudecomp.com](https://tloudecomp.com/): statistics, subsystems and the contributor leaderboard, refreshed hourly from the project database |
+| Support the project | [Ko-fi](https://ko-fi.com/vuraredux) |
 | Join the community | There is no official chat server yet; issues and pull requests are the place to talk |
 
 Never attach game files, disassembly dumps or extracted assets to issues or pull requests.
