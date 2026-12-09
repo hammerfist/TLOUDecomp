@@ -17,7 +17,8 @@ utilities, animation, camera, rendering, physics wrappers, networking and debug 
 | `anim/` | anim layers, snapshots, IK, joint modifiers, plugins | (none yet) | `unk/anim-layer.h` |
 | `render/` | `ndgi` device layer, `ngen`, lighting, particle, interface | (none yet) | file-local so far |
 | `net/`, `netbridge/` | NP/session/HTTP wrappers; mail and SQL proxy (dev tooling, inferred from names) | (none yet) | `unk/sce-net.h` (netbridge) |
-| `camera/`, `debug/`, `profiling/`, `ndphys/` | small areas | (none yet) | |
+| `ndphys/` | Havok glue: cast filter, rigid-body handles, wind, group filter | `ndlib-ndphys.md` | `unk/ndphys.h`, `unk/bound-frame.h` |
+| `camera/`, `debug/`, `profiling/` | small areas | (none yet) | |
 
 All write-ups are in `docs/subsystems/`. Module order and call graph: `docs/subsystems/overview.md`
 sections 5-7. Process is the root of the type hierarchy: `docs/structures/type-system.md`.
