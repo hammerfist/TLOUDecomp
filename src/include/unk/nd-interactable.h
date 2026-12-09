@@ -1,0 +1,145 @@
+// NdInteractControl: the interactable component of a game object, and the DC types it
+// reads.  NOT an original header: moved out of nd-interactable.cpp (TU 786) so that
+// subclasses (npc-interactable.cpp, TU 357) can share the declaration.  Evidence and
+// names: see nd-interactable.cpp.
+#pragma once
+
+#include <stddef.h>
+#include <stdint.h>
+
+#include "unk/process.h"
+#include "unk/simd-vec.h"
+#include "unk/script.h"   // sub_0bc4d50 (DC lookup)
+
+// DC interactable definition (module 0xf5d942ec).  Only the fields read here.  [V offsets]
+struct Unk_InteractDef
+{
+    U32   field_00;
+    I32   m_type;          // +0x04 [V] kind; see sub_07ac190
+    float m_radius;        // +0x08 [V] written by interactable-set-interact-radius [I role]
+    float field_0c;        // +0x0c [V] first view limit of IsWithinInteractionRadius (sub_07ac810)
+    float field_10;        // +0x10 [V] second view limit (sub_07ac810)
+    U8    field_14;        // +0x14 [V] region height taken from the interactor (GetInteractionRegion)
+    U8    pad_15[0xb];
+    float field_20;        // +0x20 [V] third value of vf_50
+    float field_24;        // +0x24 [V] max camera angle (degrees) of vf_a0; +0x0c is the min
+    U8    pad_28[4];
+    float field_2c;        // +0x2c [V] region offset x (rotated by the object's locator)
+    float field_30;        // +0x30 [V] region offset y (also copied to w)
+    float field_34;        // +0x34 [V] region offset z
+    U8    field_38;        // +0x38 [V] region centred on the object's locator
+    U8    pad_39[0x1b];
+    U8    field_54;        // +0x54 [V]
+    U8    field_55;        // +0x55 [V]
+    U8    pad_56[2];
+    float field_58;        // +0x58 [V]
+    U8    pad_5c[0x20];
+    U32   field_7c;        // +0x7c [V] vf_98 result when sub_07ad750 returns 1
+    U32   field_80;        // +0x80 [V] vf_98 result otherwise
+    U8    pad_84[5];
+    U8    field_89;        // +0x89 [V]
+    U8    pad_8a[0x16];
+    float field_a0;        // +0xa0 [V] timeout in seconds (sub_07af280)
+    U8    pad_a4[0x30];    // size 0xd4 [V] (copied whole by Init)
+};
+
+// Script lambda reference copied by interactable-set-override-interaction-lambda.  [V]
+struct Unk_InteractLambda
+{
+    U64 field_00;
+    U64 field_08;
+    U32 field_10;
+    U32 field_14;
+    U32 field_18;
+    U32 field_1c;
+};
+
+struct Unk_InteractRadii      // output of vf_50  [V]
+{
+    float m_a;   // -1.0 or -0.5
+    float m_b;   // 2.5
+    float m_c;   // definition +0x20, or 0
+};
+
+class NdInteractControl
+{
+public:
+    NdInteractControl();                                             // 0x7ada70
+    virtual void     vf_00(Process* pObj);                           // +0x00 0x7ae370 per-frame selection / focus edges
+    virtual I32      vf_08(const void* a, Unk_ProcessHandleRec* pRec, U32 id);   // +0x08 0x7b0040 -1; GetAvailability forwards its arguments [I]
+    virtual void     vf_10(Process* pObj, Process* pWho, bool a);     // +0x10 0x7ad6a0 empty (interact-with passes obj, who, false)
+    virtual void     vf_18(intptr_t delta, uintptr_t lo, uintptr_t hi);   // +0x18 0x7ae340 relocate
+    virtual void     vf_20(Process* pObj);                           // +0x20 0x7ae360 empty (npc-interactable forwards pObj to vf_00)
+    virtual void     vf_28(Process* pObj, Process* pWho, bool a, bool b);  // +0x28 0x7ad5f0 empty (request-interact)
+    virtual void     vf_30();                                        // +0x30 0x7ad6b0 empty
+    virtual void     vf_38();                                        // +0x38 0x7ad6c0 empty
+    virtual U32      vf_40();                                        // +0x40 0x7ad5d0 0
+    virtual Unk_Vec4 vf_48(const void* a, const void* b, const float* p);   // +0x48 0x7ac220 splat p[2]
+    virtual void     vf_50(Unk_InteractRadii* pOut, const void* a, const void* b, bool alt); // +0x50 0x7acda0
+    virtual __m128   vf_58(const void* a, const void* b);            // +0x58 0x7ae8b0 (0,1,0,0); npc-interactable passes (a, b) on to vf_c8
+    virtual void     vf_60(const void* a, const void* b, U32 c, bool d);   // +0x60 0x7ad5e0 empty; npc-interactable: vf_b8(a, b, d, true, false)
+    virtual U32      vf_68(const void* a, const void* b, const void* c, U32* pOut);   // +0x68 0x7ad5a0
+    virtual U32      vf_70();                                        // +0x70 0x7ad5b0 0
+    virtual Unk_Vec4 vf_78(Process* pObj, Unk_ProcessHandleRec* pWhoRec, U32 whoId, U32 c);   // +0x78 0x7aebb0 interaction position (sret)
+    virtual Unk_Vec4 vf_80(const void* a, const Unk_Vec4* p);        // +0x80 0x7aeba0 *p
+    virtual U32      vf_88();                                        // +0x88 0x7ad5c0 0
+    virtual void     vf_90();                                        // +0x90 0x7ad6d0 empty
+    virtual U32      vf_98(const void* a, Process* pWho);            // +0x98 0x7ad6e0
+    virtual float    vf_a0(Process* pObj, Process* pWho);            // +0xa0 0x7aef70 camera-angle weight
+    virtual U32      vf_a8();                                        // +0xa8 0x7ad890 0
+    virtual U32      vf_b0(Process* pObj, const Unk_ProcessSpawnInfo* pInfo, StringId32 defId,
+                           bool a, bool b);                          // +0xb0 0x7adb00 (not reconstructed; assert 'Init', '!m_initialized'); args from npc-interactable [V]
+    virtual void     vf_b8(const void* a, const void* b, bool c, bool d, bool e) = 0;   // +0xb8 no relocation in the image [I]; args from npc-interactable vf_60 [V]
+    virtual void     vf_c0() = 0;                                    // +0xc0 no relocation in the image [I]
+    virtual __m128   vf_c8(const void* a, const void* b, U32 c);     // +0xc8 0x7ae8c0 (not reconstructed); npc-interactable tail-calls it from vf_58 [V]
+    virtual Unk_InteractDef* vf_d0();                                // +0xd0 0x3a6b0 (shared stub); Init stores its result as the custom definition
+    virtual void     vf_d8();                                        // +0xd8 0x3a6c0 (shared stub)
+    virtual void     vf_e0(const void* a, Process* pWho);            // +0xe0 0x7ae660
+    virtual bool     vf_e8();                                        // +0xe8 0x7ae650 trigger-only flag
+    virtual ~NdInteractControl();                                    // +0xf0 D1 0x7adae0 (empty), +0xf8 D0 0x7adaf0
+
+    const Unk_InteractDef* GetDef() const
+    {
+        return m_pDef ? m_pDef : (const Unk_InteractDef*)sub_0bc4d50(m_defId, 0xf5d942ec, NULL);
+    }
+    bool IsEnabled() const { return (m_flags & 0xd) == 1; }
+
+    const Unk_InteractDef* sub_07ac430() const;
+    bool  sub_07ac190() const;
+    I32   sub_07ac1f0() const;
+    bool  sub_07ace30() const;
+    bool  sub_07ad8a0() const;
+    bool  sub_07ae580() const;
+    bool  sub_07ae5b0() const;
+    void  sub_07ae5f0(StringId32 defId);
+    bool  sub_07ae640() const;
+    bool  sub_07af1e0() const;
+    float sub_07af220() const;
+    void  sub_07af250(bool enable, bool scripted);
+    bool  sub_07af280() const;
+    void  sub_07af2f0(float radius);
+    I32   GetAvailability(const void* a, Unk_ProcessHandleRec* pRec, U32 id);   // 0x7ad750
+    float sub_07ae710(Process* pObj, U32 screen, const Unk_Vec4* pFrom, const Unk_Vec4* pDir);   // 0x7ae710
+    Unk_Vec4 GetInteractionRegion(Process* pInteractable, Process* pWho);   // 0x7ac230
+    U32   Init(const NdInteractControl* pOther);   // 0x7ae120
+    bool  IsWithinInteractionRadius(Process* pInteractable, Process* pWho); // 0x7acbd0
+
+    StringId32             m_defId;      // +0x08 [V] DC definition id (override-interact-def)
+    U32                    pad_0c;
+    Unk_InteractDef*       m_pDef;       // +0x10 [V] custom definition (preferred when set)
+    I32                    field_18;     // +0x18 [V] -1
+    U32                    field_1c;     // +0x1c [V] 0
+    I64                    m_selFrame;   // +0x20 [V] frame of the last selection (-1)
+    I64                    field_28;     // +0x28 [V] frame stamp (-1)
+    I32                    m_time;       // +0x30 [V] Clock tick stamp (sub_07af280)
+    // +0x34 flag word [V]: 0x1 initialised [I], 0x4 disabled by code [I], 0x8 disabled by
+    // script, 0x10 scripted unavailable, 0x20 trigger only, 0x80 partner enabled; the top
+    // nibble survives the constructor.
+    U16                    m_flags;      // +0x34
+    U16                    pad_36;
+    U32                    field_38;     // +0x38 [V] 0
+    U32                    field_3c;     // +0x3c [V] 0
+    U32                    field_40;     // +0x40 [V] 0
+    U32                    pad_44;
+    Unk_InteractLambda     m_lambda;     // +0x48 [V] override interaction lambda
+};   // size 0x68 [V]: the constructor clears the lambda (+0x48..+0x67) with one ymm store
