@@ -177,3 +177,229 @@ public:
     bool     field_70;       // +0x70 [V]
     uint8_t  pad_71[7];
 };
+
+// ---------------------------------------------------------------------------
+// savemanager.cpp (TU 838), appended by o55-gsave-2.
+// Names [N]: SaveManager ('SaveManager [%s] ...' log text, 'SaveManager::s_options.m_disable'
+// assert), g_saveMgr and m_autoSaveDataId ('g_saveMgr.m_autoSaveDataId != ...' assert),
+// m_currentStory / m_currentDataId / m_request / m_justCompleted (asserts in
+// StartProcessingRequest), SetRequest / SetStatus (their log text), Update (assert function
+// name in 0x80a6d0), StartProcessingRequest.  Everything else is a placeholder or [I].
+// ---------------------------------------------------------------------------
+struct Unk_ProductConfig;      // unk/startup.h
+class  Unk_GameIface;          // unk/level.h
+struct Unk_StreamingState;     // unk/ndlib-io.h
+
+// 4-byte story value.  Always passed by value through a temporary whose address is passed,
+// so its copy operations are non-trivial; the default value is -1 (SaveManager constructor
+// 0x809880).  INFERRED: the same type as ndsavedata.cpp's local Unk_SaveSlot (the request's
+// story is what StartProcessingRequest passes to CreateFromGameState).
+struct Unk_SaveStoryId
+{
+    Unk_SaveStoryId() : m_value(-1) {}
+    Unk_SaveStoryId(const Unk_SaveStoryId& other) : m_value(other.m_value) {}
+    Unk_SaveStoryId& operator=(const Unk_SaveStoryId& other) { m_value = other.m_value; return *this; }
+
+    int32_t m_value;
+};
+
+// Story values in .bss (written outside this TU).  g_1647abc is compared with the request
+// story under the assert text 'm_currentStory != SaveWorker::STORY_INVALID' (INFERRED:
+// SaveWorker::STORY_INVALID); g_1647ac0 / g_1647ac4 are picked by product-config bit 3 (+0x1cc)
+// and the latter selects the 'SPDLC1_%d.PNG' icon name (INFERRED: main game / DLC story).
+extern Unk_SaveStoryId g_1647abc;
+extern Unk_SaveStoryId g_1647ac0;
+extern Unk_SaveStoryId g_1647ac4;
+
+extern uint32_t g_16473e0;     // ndsavedata.cpp: buffer id of the TASK slot
+extern uint32_t g_16473e4;     // ndsavedata.cpp: buffer id of the PROFILE slot
+extern float    g_15206f8;     // seconds between auto-saves? (x 300 ticks, 0x809f10) [I]
+
+// ndsavedata.cpp (TU 836) entry points called here (definitions there).
+void ApplyToAudioSettings(void* a0);                        // 0x0809240
+void RestoreActiveTaskAndGameClocks(void* a0, bool a1);     // 0x08092b0
+
+// Save worker (TU 839, 0x568 bytes, constructed by sub_080c360).  'SaveWorker' is the class
+// named by the log text 'Failed to start the SaveWorker' printed after sub_080c880 fails; the
+// tie between that name and this object is INFERRED, so the type keeps a placeholder name.
+struct Unk_SaveWorker
+{
+    uint8_t pad_000[0xc4];
+    int32_t field_c4;          // +0xc4 [V] returned by SaveManager::sub_080b880
+    uint8_t pad_0c8[0x568 - 0xc8];
+};
+
+// TU 839 functions called by TU 838.  Roles [I].
+void            sub_080bce0();                                    // 0x080bce0 save-data system init
+void            sub_080c340();                                    // 0x080c340 unload save-data module, terminate
+void            sub_080c360(Unk_SaveWorker* self);                // 0x080c360 constructor
+bool            sub_080cb60(Unk_SaveWorker* self);                // 0x080cb60 either state machine busy
+int             sub_08109a0(Unk_SaveWorker* self);                // 0x08109a0 returns 0
+int             sub_08109b0(Unk_SaveWorker* self);                // 0x08109b0
+int             sub_08109d0(Unk_SaveWorker* self, uint32_t mask); // 0x08109d0
+int             sub_0810080(Unk_SaveWorker* self);                // 0x0810080 byte +0xd7
+const char*     sub_080f3a0(const Unk_SaveStoryId& story);        // 0x080f3a0 story name or '???'
+Unk_SaveStoryId sub_0810aa0(Unk_SaveStoryId story);               // 0x0810aa0 set current story, return the old one
+Unk_SaveStoryId sub_0810ac0();                                    // 0x0810ac0 current story
+
+// 4-byte value at SaveManager+0x180 (TU 1244, no source path): constructor zeroes it,
+// sub_0ab02a0 moves it towards the target by a frame-time step.  Class name UNRESOLVED.
+struct Unk_SaveFade
+{
+    Unk_SaveFade();                 // 0x0ab0290 (sub_0ab0290)
+    void sub_0ab02a0(float target); // 0x0ab02a0
+    void sub_0ab02f0();             // 0x0ab02f0
+
+    float m_value;                  // +0x00 [V]
+};
+
+// Member functions of Unk_NdGameInfo (nd-game-info.cpp, class declared in that .cpp); the
+// object is the one at g_1524a70.field_00.  Declared here as a free function until that
+// class gets a header.
+Unk_ProductConfig* sub_09b0ec0(Unk_GameIface* self);              // 0x09b0ec0
+
+// Request stored in each slot (0x20 bytes at slot+0x5c).  Field order from the store pattern
+// of 0x80a110 / 0x80ac40.
+struct Unk_SaveRequest
+{
+    Unk_SaveRequest() : m_frame(0), m_justCompleted(false) {}
+    Unk_SaveRequest(uint32_t flags, int32_t type, Unk_SaveStoryId story, int32_t dataId,
+                    int32_t kind, int32_t arg, int32_t frame, bool justCompleted)
+        : m_flags(flags), m_type(type), m_story(story), m_dataId(dataId), m_kind(kind),
+          m_arg(arg), m_frame(frame), m_justCompleted(justCompleted) {}
+
+    uint32_t        m_flags;          // +0x00 [V] bit 2 copied to slot field_58 on a LOAD start
+    int32_t         m_type;           // +0x04 [V] 0 NONE 1 SAVE 2 LOAD 3 SYNC 4 DUMP 5 SERR (name table 0x14e3bf0)
+    Unk_SaveStoryId m_story;          // +0x08 [V]
+    int32_t         m_dataId;         // +0x0c [V] 0..9 slots, 10 profile, 12/13 auto-save
+    int32_t         m_kind;           // +0x10 [V] 4 selects the PROFILE slot
+    int32_t         m_arg;            // +0x14 [V]
+    int32_t         m_frame;          // +0x18 [V] clock frame at request time
+    bool            m_justCompleted;  // +0x1c [N]
+};
+
+class SaveManager;
+
+// One request slot (0x80 bytes).  Three of them: SYNC, PROFILE, TASK (0x809990).
+class Unk_SaveMgrSlot
+{
+public:
+    Unk_SaveMgrSlot() : m_startFrame(0) {}
+
+    void Init(Unk_SaveWorker* pWorker, int32_t type, uint32_t id, uint32_t size,
+              const char* name);                       // 0x0809be0
+    void Update(SaveManager* pMgr);                    // 0x080a6d0 [N] (not reconstructed)
+    void SetRequest(const Unk_SaveRequest& request);   // 0x080ac40 [N]
+    bool StartProcessingRequest();                     // 0x080b230 [N] (not reconstructed)
+    void SetStatus(int32_t status);                    // 0x080b830 [N]
+
+    // Status 0 (none) and 3/4/5 (finished) are idle; 1 (requested) and 2 (processing) are not.
+    // INFERRED from the bit masks 0x39 / 6 used on m_status.
+    bool IsIdle() const
+    {
+        switch (m_status) {
+        case 0: case 3: case 4: case 5: return true;
+        default: return false;
+        }
+    }
+    bool IsBusy() const
+    {
+        return m_status != 0 && m_status != 3 && m_status != 4 && m_status != 5;
+    }
+
+    uint32_t        m_id;             // +0x00 [V] buffer id
+    uint32_t        m_size;           // +0x04 [V] buffer size
+    int32_t         m_type;           // +0x08 [V] 0 SYNC, 1 PROFILE, 2 TASK
+    uint8_t         pad_0c[4];
+    Unk_SaveWorker* m_pWorker;        // +0x10 [V]
+    SaveBuffer*     m_pBuffer;        // +0x18 [V]
+    char            m_name[0x20];     // +0x20 [V] printed by every log line
+    int32_t         m_status;         // +0x40 [V] (SetStatus)
+    int32_t         m_startFrame;     // +0x44 [V]
+    int32_t         m_currentType;    // +0x48 [V]
+    int32_t         m_currentDataId;  // +0x4c [N]
+    Unk_SaveStoryId m_currentStory;   // +0x50 [N]
+    int32_t         m_result;         // +0x54 [V] worker result (+0xc)
+    bool            field_58;         // +0x58 [V]
+    Unk_SaveRequest m_request;        // +0x5c [N]
+};
+
+// Static options (0x10 bytes at 0x1647990).  Menu labels in 0x80b8a0 give the roles of the
+// bytes; only m_disable is named by image text.
+struct Unk_SaveMgrOptions
+{
+    Unk_SaveMgrOptions()
+        : m_disable(false), field_01(false), field_02(false), field_03(false), field_04(false),
+          field_05(true), field_06(false), field_07(false), field_08(0), field_0c(0) {}
+
+    bool    m_disable;       // +0x00 [N] 'Disable Save System'
+    bool    field_01;        // +0x01 'Verbose Logging' (gates the SetRequest/SetStatus logs)
+    bool    field_02;        // +0x02 'Debug Logging (Trace)'
+    bool    field_03;
+    bool    field_04;        // +0x04 'Never Delete GameData Saves'
+    bool    field_05;        // +0x05 initialised to true
+    bool    field_06;
+    bool    field_07;
+    int32_t field_08;
+    int32_t field_0c;        // +0x0c 'Force Failure (TEST ERROR HANDLING)' selection
+};
+
+class SaveManager
+{
+public:
+    SaveManager();                                     // 0x0809880
+
+    void Init();                                       // 0x0809990
+    void Shutdown();                                   // 0x0809c60
+    bool IsBusy();                                     // 0x0809cf0
+    void Update();                                     // 0x0809d40
+    bool sub_0809ef0();                                // 0x0809ef0
+    bool sub_0809f10();                                // 0x0809f10
+    void sub_0809f50();                                // 0x0809f50
+    bool sub_0809f70();                                // 0x0809f70
+    void sub_0809f90(Unk_StreamingState* pState);      // 0x0809f90
+    void sub_0809fd0(int32_t kind, int32_t dataId);    // 0x0809fd0
+    void sub_0809ff0();                                // 0x0809ff0
+    bool Request(int32_t type, Unk_SaveStoryId story, int32_t dataId, uint32_t flags,
+                 int32_t kind, int32_t arg, bool justCompleted);   // 0x080a110 INFERRED name
+    void sub_080a520();                                // 0x080a520
+    void ShowMessage(uint32_t msg, uint32_t dataId);   // 0x080a570 INFERRED name
+    void sub_080ac10();                                // 0x080ac10
+    bool sub_080ace0();                                // 0x080ace0
+    bool sub_080ad00();                                // 0x080ad00
+    void sub_080b120();                                // 0x080b120
+    int  sub_080b130(uint32_t slot);                   // 0x080b130
+    void sub_080b170(bool a1);                         // 0x080b170
+    int  sub_080b180();                                // 0x080b180
+    int  sub_080b1a0();                                // 0x080b1a0
+    int  sub_080b1c0();                                // 0x080b1c0
+    int  sub_080b1e0(uint32_t mask);                   // 0x080b1e0
+    bool sub_080b200();                                // 0x080b200
+    void sub_080b210(int32_t dataId);                  // 0x080b210
+    int  sub_080b880();                                // 0x080b880
+    SaveBuffer** sub_080b890();                        // 0x080b890
+
+    Unk_SaveMgrSlot m_slots[3];       // +0x000
+    Unk_SaveFade    m_fade;           // +0x180 [V] driven towards 0.9 while the TASK slot works on data id 12
+    SaveBuffer*     m_pTaskBuffer;    // +0x188 [V] TASK slot buffer
+    int32_t         field_190;        // +0x190 [V] only cleared here
+    bool            m_started;        // +0x194 [V] first Update issued the start-up requests
+    uint32_t        m_msgType;        // +0x198 [V] pending message (ShowMessage)
+    uint32_t        m_msgDataId;      // +0x19c [V]
+    Unk_SaveWorker* m_pWorker;        // +0x1a0 [V]
+    bool            field_1a8;        // +0x1a8 [V] sub_0809ff0 ran
+    int32_t         field_1ac;        // +0x1ac [V] deferred LOAD data id (-1: none)
+    bool            field_1b0;        // +0x1b0 [V] deferred SERR request
+    int32_t         m_autoSaveDataId; // +0x1b4 [N] -1 (SaveWorker::kDataIdInvalid), 0..9, 10, 12, 13
+    int32_t         field_1b8;        // +0x1b8 [V] previous m_autoSaveDataId
+    int32_t         field_1bc;        // +0x1bc [V] clock frame of the last auto-save
+
+    static Unk_SaveMgrOptions s_options;   // 0x1647990
+};
+
+extern SaveManager g_saveMgr;          // 0x16477d0 [N]
+
+// Log helpers (vsnprintf into a 0x200-byte stack buffer; the output call is compiled out).
+void sub_080a2b0(const char* fmt, ...);   // 0x080a2b0 always
+void sub_080a370(const char* fmt, ...);   // 0x080a370 only with s_options.field_01
+void sub_080a440(const char* fmt, ...);   // 0x080a440 then sub_0c84ff0(0x19, 1) / (0x19, 0)

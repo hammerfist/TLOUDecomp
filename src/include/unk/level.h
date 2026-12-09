@@ -31,7 +31,8 @@ class Unk_GameIface            // object whose pointer is the first qword of g_1
 {
 public:
     virtual void vf_00();  virtual void vf_08();  virtual void vf_10();  virtual void vf_18();
-    virtual void vf_20();  virtual void vf_28();  virtual void vf_30();
+    virtual void vf_20();  virtual void vf_28();
+    virtual bool vf_30();                         // +0x30 [V] bool result tested by SaveManager::Request (0x80a110)
     virtual bool vf_38();                         // +0x38 [V] read by EntitySpawner init (0x7970c0)
     virtual void vf_40();  virtual void vf_48();  virtual void vf_50();  virtual void vf_58();
     virtual void vf_60();  virtual void vf_68();  virtual void vf_70();  virtual void vf_78();
@@ -491,3 +492,6 @@ bool  sub_0bbe9d0(uint32_t moduleId);
 struct Unk_ScriptModuleInfo;
 Unk_ScriptModuleInfo* sub_0bbed80(uint32_t nameId, bool loadedOnly);
 char* sub_03e7420(char* buf, const char* fmt, ...);   // snprintf(buf, 0x100, ...) and returns buf [V]
+
+// game-loading.cpp (TU 770), declared for savemanager.cpp by o55-gsave-2.
+bool sub_0791a30();   // 0x0791a30 PlayGo suspended? (g_1643dd0 > 0)
