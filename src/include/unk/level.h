@@ -520,3 +520,15 @@ void sub_0a29510(Unk_DMenuItem* it);                  // separator item (0x90 by
 void sub_0a2dcc0(Unk_DMenu* m, Unk_DMenuItem* it);    // append item
 bool sub_0a298a0(Unk_DMenuItem* it, I32 msg);         // bool-item callback (passed as Unk_DMenuCallback) [I]
 bool sub_0a31880(Unk_DMenuItem* it, I32 msg);         // bool-item callback (passed as Unk_DMenuCallback) [I]
+
+// Appended by o55-greg-1 (gamelib/region/region.cpp, TU 834).  Same prototypes as the definitions.
+// TU 777 (tu_0777.cpp): typed tag getters, value or *pDef.
+const I32*   sub_07a3730(const Unk_ParamEntry* e, const I32* pDef);
+const bool*  sub_07a3770(const Unk_ParamEntry* e, const bool* pDef);
+const float* sub_07a3790(const Unk_ParamEntry* e, const float* pDef);
+// level.cpp (TU 773) / level-mgr.cpp (TU 776).
+void  sub_079dde0(Level* pLevel, Process* pProcess);
+void* sub_07a0120(const Unk_LevelMgr* p, StringId32 id);   // region (Unk_Region) by name id, first level that has it
+// task-graph-mgr.cpp (TU 848) on g_164a780; roles [I] from region.cpp 0x8064d0.
+bool  sub_0835a10(void* pGraph, StringId32 nodeId, StringId32 value);
+bool  sub_08359e0(void* pGraph, StringId32 nodeId);

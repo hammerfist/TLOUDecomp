@@ -54,4 +54,11 @@ extern U8 g_162a420[];
 void sub_072bfa0(void* pRegistry, Unk_CatmullRom* pSpline, const Unk_Vec4* pSphere);
 void sub_072c3d0(void* pRegistry, Unk_CatmullRom* pSpline);
 
+// sfx-process.cpp (TU 724), declared by o55-greg-1 for region.cpp (0x805390): build the spawn
+// info of a sound process for a region in place (caller storage, at most 0x228 bytes) [V];
+// roles [I].  0x704540 never reads rsi.
+struct Unk_Region;
+void sub_0704380(void* pInfo, uint32_t id, Unk_Region* pRegion, uint32_t flags);
+void sub_0704540(void* pInfo, uint32_t id, int32_t voxLine, Unk_Region* pRegion, uint32_t flags);
+
 #endif // UNK_SFX_PROCESS_H

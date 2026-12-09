@@ -12,22 +12,27 @@
 
 #include "unk/simd-vec.h"
 
-struct Unk_Region;   // region object; +0x11c id compared by the handle [V]
+struct Unk_Region;   // region object (layout below)
+class Level;         // unk/level.h
 
 // Region handle (0x20 bytes) [V size: embedded at +0 of the AI zone, whose next member is at
-// +0x20].  'm_regionHandle' [N assert text in zone.cpp].  Offsets [V] from 0x808290 / 0x8082d0 /
-// 0x808340; roles [I].
+// +0x20].  'm_regionHandle' [N assert text in zone.cpp].  Offsets [V] from 0x8082d0 / 0x808340;
+// roles [I].  o55-greg-1 (region.cpp): +0x08 is the region found by name (level-mgr.cpp
+// 0x7a0120), +0x10/+0x18 a level handle {region->m_pLevel, Level::m_uniqueId (+0x11c)} that
+// validates the cached region (it was described as {region, region +0x11c} before).  The
+// getter is const but refreshes the cache, hence `mutable` [I].
 struct Unk_RegionHandle
 {
-    int32_t     m_nameId;    // +0x00 [V] region name id; 0 = none [I]
-    uint8_t     pad_04[4];
-    void*       m_pLookup;   // +0x08 [V] lookup result of the name [I]
-    Unk_Region* m_pRegion;   // +0x10 [V] cached region
-    int32_t     m_regionId;  // +0x18 [V] the region's +0x11c when cached
-    uint8_t     pad_1c[4];
+    int32_t             m_nameId;    // +0x00 [V] region name id; 0 = none
+    uint8_t             pad_04[4];
+    mutable Unk_Region* m_pRegion;   // +0x08 [V] cached region (sub_07a0120 result)
+    mutable Level*      m_pLevel;    // +0x10 [V] the region's level when cached
+    mutable uint32_t    m_levelId;   // +0x18 [V] that level's +0x11c when cached
+    uint8_t             pad_1c[4];
 
     Unk_Region* sub_0808340() const;   // region or NULL; the zone.cpp assert text calls it
                                        // 'm_regionHandle.GetTarget()' [N]
+    void        sub_08082d0(int32_t nameId);   // 0x8082d0 set the name and look the region up [I role]
 };
 
 float    sub_0805620(Unk_Region* pRegion);   // region.cpp: a height of the region [I from the zone caller]
@@ -45,5 +50,161 @@ extern uint8_t g_1647396[];
 // within `radius`; returns the count [I roles].
 int sub_07ff760(void* self, const Unk_ParamEntry** out, int max, const Unk_Vec4* pPos,
                 uint32_t kind, uint32_t tagKey, float radius);
+
+// ===========================================================================
+// region.cpp (TU 834), appended by o55-greg-1.  Class name 'Region' [N assert text
+// 'Region::kScriptCount'] (tag kept: Unk_Region).  Offsets [V] at the addresses given.
+// ===========================================================================
+class EntitySpawner;           // unk/level.h
+struct Unk_LevelHandle;        // unk/level.h {Level*, Level::m_uniqueId}
+struct Unk_ProcessHandleRec;   // unk/process.h
+class Process;
+struct Unk_ScriptLambda;       // unk/script.h
+union Unk_ScriptValue;         // unk/script.h
+
+// Control object of a region (Region +0x10): optional process spawned for the region.
+// Flag bit-fields in the dword at +0 (0x805200 writes it with a 32-bit read-modify-write;
+// 0x8052d0 loads +0 and +4 with one qword load and tests the flag dword with
+// `cmp 0x3fffffff; jbe`); level.cpp 0x79d5d0 tests bit 0 and 0x79d900 clears bit 30 through
+// byte casts.
+struct Unk_RegionControl
+{
+    uint32_t m_state       : 2;    // +0x00 [V] set to 2 by 0x805200 when the state script's options bit 1 is set; bit 0 tested by level.cpp [I]
+    uint32_t m_bits02      : 28;
+    uint32_t m_bit30       : 1;    // [V] cleared by level.cpp 0x79d900; blocks spawning (0x8052d0)
+    uint32_t m_spawnFailed : 1;    // [V] set when the spawn failed (0x805390), cleared on kill (0x805550) [I name]
+    uint32_t m_type;               // +0x04 [V] 0xde420f16 = existing object found by m_id (0x806780),
+                                   //       0xf18aaf1b = sound process (0x805390), 0xc013a7cd = state script m_id
+    uint32_t              m_id;         // +0x08 [V] object / script id, also spawn-info +0x3c
+    uint32_t              pad_0c;
+    Unk_ProcessHandleRec* m_hProcess;   // +0x10 [V] spawned / found process
+    uint32_t              m_processId;  // +0x18 [V]
+};
+
+// Polygon node of a shape (types 1 and 2), 0x70 bytes [V stride, 0x805a60].  Before 0x805a60 runs
+// +0x00..+0x3f hold a 4x4 matrix (rows; row 3 = translation); 0x805a60 replaces them in place.
+struct Unk_RegionShapeNode
+{
+    Unk_Vec4 m_pos;         // +0x00 [V] Rotate(conj(m_matRot), -m_matPos): the node frame used by the tests
+    Unk_Vec4 m_rot;         // +0x10 [V] conj(m_matRot)
+    Unk_Vec4 m_matPos;      // +0x20 [V] matrix translation
+    Unk_Vec4 m_matRot;      // +0x30 [V] quaternion of the matrix (sub_0cd1060)
+    Unk_Vec4 m_plane;       // +0x40 [V] (third column of the rotation of m_rot, -dot(m_pos, it))
+    float    m_corners[4][2];   // +0x50 [V] (x, y) of four corners in the node plane
+};
+
+// Shape of a region, singly linked from Region +0x28.
+struct Unk_RegionShape
+{
+    Unk_RegionShape* m_pNext;     // +0x00 [V]
+    Unk_Vec4*        m_pSphere;   // +0x08 [V] bounding sphere shared by every shape (0x805a60)
+    uint16_t         m_type;      // +0x10 [V] 0 sphere, 1 / 2 polygon nodes, 3 capsule
+    uint16_t         m_numNodes;  // +0x12 [V] node count (types 1 / 2)
+    uint8_t          pad_14[0xc];
+    Unk_Vec4         m_center;    // +0x20 [V] types 0 (w = radius) and 3; node 0 for types 1 / 2
+    Unk_Vec4         m_rot;       // +0x30 [V] type 3 rotation
+    float            m_radius;    // +0x40 [V] type 3
+    float            m_height;    // +0x44 [V] type 3
+};
+static inline Unk_RegionShapeNode* Unk_RegionNodes(Unk_RegionShape* s)
+{
+    return (Unk_RegionShapeNode*)&s->m_center;   // nodes start at +0x20 [V]
+}
+
+// Script entry (16 bytes), sorted by key: binary search in 0x806ee0.
+struct Unk_RegionScript
+{
+    uint32_t                m_key;      // +0x00 [V] unsigned compare
+    uint32_t                pad_04;
+    const Unk_ScriptLambda* m_pLambda;  // +0x08 [V] EvalEx(lambda, 0, 0)
+};
+
+struct Unk_Region
+{
+    uint64_t           field_00;     // +0x00 [V] copied to spawn-info +0x30 (0x805390)
+    uint32_t           m_nameId;     // +0x08 [V] region id (tag table, level lookup 0x799d50)
+    uint8_t            pad_0c[2];
+    uint8_t            m_flags;      // +0x0e [V] 0x1 disabled (0x807b90), 0x2 tag-table region (0x805a60),
+                                     //       0x8 task condition met (0x8064d0), 0x10 control type 0xde420f16
+    uint8_t            pad_0f;
+    Unk_RegionControl* m_pControl;   // +0x10 [V]
+    EntitySpawner*     m_pSpawner;   // +0x18 [V] parent spawner: locator source (0x807230)
+    Level*             m_pLevel;     // +0x20 [V] set by 0x805a60
+    Unk_RegionShape*   m_pShapes;    // +0x28 [V]
+    int16_t            m_numTags;    // +0x30 [V]
+    int16_t            m_numScripts; // +0x32 [V]
+    uint32_t           pad_34;
+    Unk_RegionScript*  m_pScripts;   // +0x38 [V]
+    Unk_ParamEntry*    m_pTags;      // +0x40 [V] values of tags 0x2983e4c9 / 0xada5fcbf are replaced by
+                                     //       Unk_RegionTagHandle pointers by LoginRegion
+};
+
+// Region tag table (*g_16473a0, 0x5008 bytes [V 0x806070]).  Member names [N assert text
+// 'm_numTableEntries < kMaxNumRegionTagTableEntries', 'm_numHandles < kMaxNumRegionTagTableHandles'].
+struct Unk_RegionTagRef            // passed by value in one register to 0x8063e0 [V]
+{
+    uint32_t m_regionId;   // +0x00 [V] name id of the target region
+    uint32_t m_index;      // +0x04 [V] its slot in m_regions, 0x400 = not logged in
+};
+struct Unk_RegionTagHandle
+{
+    Unk_RegionTagRef m_ref;    // +0x00
+    uint32_t         m_self;   // +0x08 [V] own index in m_handles
+};
+struct Unk_RegionTagTable
+{
+    Unk_Region*         m_regions[0x400];      // +0x0000 [V]
+    uint32_t            m_numTableEntries;     // +0x2000 [N]
+    Unk_RegionTagHandle m_handles[0x400];      // +0x2004 [V]
+    uint32_t            m_numHandles;          // +0x5004 [N]
+};
+extern Unk_RegionTagTable* g_16473a0;
+
+// Control (this = Region +0x10).
+void      sub_0805200(Unk_RegionControl* p);                       // state-script flag refresh (inline copy, no callers)
+Process*  sub_0805250(Unk_RegionControl* p);                       // process of the handle
+bool      sub_08052d0(Unk_RegionControl* p);                       // may spawn
+Process*  sub_0805390(Unk_RegionControl* p, Unk_Region* pRegion);  // spawn the process
+void      sub_0805550(Unk_RegionControl* p, uint32_t kind);        // kill the process (Process::vf_e8(kind))
+// Region.
+float     sub_0805620(Unk_Region* pRegion);                        // (declared above) local height extent
+struct Locator;
+void      sub_0805990(Unk_Region* pRegion, Locator* pOut);         // inverse of the region locator
+void      sub_0805a20(Unk_Region* pRegion);                        // log out of the tag table when flag 0x2
+void      sub_0805a40(Unk_Region* pRegion);                        // log out of the tag table
+void      sub_0805a60(Unk_Region* pRegion, Level* pLevel);         // login: bounding sphere, nodes, level bits
+bool      sub_0805ff0(Unk_Region* pRegion, uint32_t key, uint32_t* pOut);   // tag as string id
+void      sub_0806050(Unk_Region* pRegion);                        // LoginRegion(*g_16473a0, region)
+void      sub_0806070();                                           // allocate the tag table
+void      LoginRegion(Unk_RegionTagTable* pTable, Unk_Region* pRegion);     // 0x8060c0 [N assert function]
+void      sub_08062c0(Unk_RegionTagTable* pTable, Unk_Region* pRegion);     // log out
+Unk_Region* sub_08063e0(Unk_RegionTagRef ref);                     // region of a tag reference or NULL
+const Unk_ParamEntry* sub_0806410(Unk_Region* pRegion, uint32_t key);       // tag lookup
+bool      sub_0806430(Unk_Region* pRegion, uint32_t value);        // has tag 0x10a28888 == value
+bool      sub_08064d0(Unk_Region* pRegion);                        // task condition (sets / clears flag 0x8)
+bool      sub_08065a0(Unk_Region* pRegion);                        // same test without the flag
+bool      sub_0806660(Unk_Region* pRegion);                        // shapes and tag 0xe601ddf1 / 0x12b1cfdb
+void      sub_08066b0(Unk_Region* pRegion, Unk_RegionShapeNode** pA, Unk_RegionShapeNode** pB);
+float     sub_0806740(Unk_Region* pRegion);                        // tag 0xbbb3b618 as float, 0 default
+Process*  sub_0806780(Unk_Region* pRegion);                        // object of a 0xde420f16 control
+bool      sub_0806870(Unk_Region* pRegion, Unk_Vec4* pOut);        // average shape point in region space
+void      sub_0806ed0(Unk_Region* pRegion);                        // empty
+const Unk_ScriptLambda* sub_0806ee0(Unk_Region* pRegion, uint32_t key);    // script by key
+Unk_ScriptValue sub_0806f50(Unk_Region* pRegion, uint32_t key, uint32_t unused, uint32_t scriptType); // Eval [N]
+Unk_ScriptValue sub_0807170(Unk_Region* pRegion, uint32_t key, uint32_t scriptType);
+bool      InRegionScript(uint32_t scriptType);                     // 0x807180 [N]
+bool      sub_0807230(Unk_Region* pRegion, Locator* pOut);         // world -> region transform
+uint32_t  sub_0807430(Unk_Region* pRegion);                        // tag 0x990eb6f7 as string id
+uint32_t  sub_0807d70(Unk_Region* pRegion, const Unk_Vec4* pA, const Unk_Vec4* pB, float tol);  // segment crossing (1 / 2 bits)
+bool      sub_0807b90(Unk_Region* pRegion, const Unk_Vec4* pPos, bool* pFlag, bool noLocator,
+                      bool allowNoLocator, Unk_Vec4* pOut, float radius);   // point inside
+// region-shared.cpp (TU 833): point (region space) inside the shapes; *pFlag cleared first,
+// pOut written when non-NULL [V rdx/rcx dataflow 0x8047b0]; roles [I].
+bool      sub_08047b0(Unk_Region* pRegion, const Unk_Vec4* pLocal, bool* pFlag, Unk_Vec4* pOut, float radius);
+bool      sub_08081c0(Unk_Region* pRegion, uint32_t key, const char** pOut);   // tag as string
+bool      sub_0808210(Unk_Region* pRegion, uint32_t key, float* pOut);         // tag as float
+bool      sub_0808250(Unk_Region* pRegion, uint32_t key, int32_t* pOut);       // tag as int
+void      sub_0808290(Unk_LevelHandle* h, Level* pLevel);          // level handle set (inline copy)
+Level*    sub_08082b0(const Unk_LevelHandle* h);                   // level handle get (inline copy)
 
 #endif // UNK_REGION_H

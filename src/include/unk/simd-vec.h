@@ -135,4 +135,8 @@ Unk_Mat44 sub_0cd0c90(const Unk_Mat44& m);
 // definition; declared here for catmull-rom-manager.cpp (o55-gspl-1).
 bool sub_0c743f0(const Unk_Vec4 &a, const Unk_Vec4 &b);
 
+// TU 1499 (tu_1499.cpp): grow sphere *s to take in sphere o.  Same prototype as the definition;
+// declared for region.cpp (o55-greg-1).
+void sub_0c74340(Unk_Vec4 *s, const Unk_Vec4 &o);
+
 #endif // UNK_SIMD_VEC_H

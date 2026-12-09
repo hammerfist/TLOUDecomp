@@ -463,4 +463,8 @@ bool sub_0c86d70(void);                   // 0x0c86d70 (TU 1531: `xor eax,eax; r
 extern uint8_t g_1524d10[];               // .data; byte +0xe4 cleared by sub_09b1110 (same form as nd-game-object.cpp)
 extern uint8_t g_1524a48[];               // .data flags; byte +0 gates the pad light-bar close in nd-frame-state.cpp (same form as nd-script-funcs.cpp)
 
+// common/audio/vox.cpp (TU 16), declared by o55-greg-1 for region.cpp (TU 834).  Roles [I].
+int32_t sub_0022ec0(uint32_t id);          // vox line of an id (> 0 when known)
+bool    IsVoxLineInBank(int32_t line);     // 0x22f90 [curated string-evidence name]
+
 #endif // UNK_STARTUP_H

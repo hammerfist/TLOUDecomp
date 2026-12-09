@@ -1163,3 +1163,7 @@ bool       sub_0a6c2b0(const RigidBody* pBody);   // gamephys (TU 1198): +0x40 o
 int32_t    sub_0909540(void* pBody);              // rigid-body.cpp (TU 935): motion type [I] (also declared locally in nd-attachable-object.cpp)
 
 #endif // UNK_NDPHYS_H
+
+// TU 928 (path-less, between ndphys TUs), declared by o55-greg-1 for region.cpp: index stored
+// for a string id in the sorted table g_16b9658 (count g_16b9668), -1 when absent [V 0x8eb3d0].
+int32_t sub_08eb3d0(uint32_t id);
