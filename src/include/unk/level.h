@@ -35,7 +35,8 @@ public:
     virtual bool vf_30();                         // +0x30 [V] bool result tested by SaveManager::Request (0x80a110)
     virtual bool vf_38();                         // +0x38 [V] read by EntitySpawner init (0x7970c0)
     virtual void vf_40();  virtual void vf_48();  virtual void vf_50();  virtual void vf_58();
-    virtual void vf_60();  virtual void vf_68();  virtual void vf_70();  virtual void vf_78();
+    virtual Process* vf_60(I32 screenIndex);      // +0x60 [V] player process of a screen (camera-control.cpp 0x743a04; nd-interactable.cpp)
+    virtual void vf_68();  virtual void vf_70();  virtual void vf_78();
     virtual void vf_80();  virtual void vf_88();
     // +0x90 [V] may replace the spawn info of an entity spawner (EntitySpawner::Spawn);
     // returns NULL to keep the default one.  Argument roles [I].
@@ -495,3 +496,7 @@ char* sub_03e7420(char* buf, const char* fmt, ...);   // snprintf(buf, 0x100, ..
 
 // game-loading.cpp (TU 770), declared for savemanager.cpp by o55-gsave-2.
 bool sub_0791a30();   // 0x0791a30 PlayGo suspended? (g_1643dd0 > 0)
+
+// TU 777 (tu_0777.cpp): string-id value of a 16-byte tag entry, or *pDef [V 0x7a3830].
+// Same prototype as spline-tracker.cpp's local copy (o55-ndfx-1).
+const StringId32* sub_07a3830(const Unk_ParamEntry* e, const StringId32* pDef);

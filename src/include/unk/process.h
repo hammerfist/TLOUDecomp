@@ -150,7 +150,9 @@ struct Unk_1524a70_18
     Clock field_90;        // +0x090 [V] clock given to PersistentEvent processes (m_frame read at +0xa0)
     U8    pad_d8[0x120 - 0xd8];
     Clock field_120;       // +0x120 [I] clock whose m_frame (+0x130) is read by 0xa750c0/0xa75110
-    U8    pad_168[0x240 - 0x168];
+    U8    pad_168[0x1b0 - 0x168];
+    Clock field_1b0;       // +0x1b0 [V] clock of cameras with flag bit 1 (camera-control.cpp 0x7429b0.., o55-gcam-1)
+    U8    pad_1f8[0x240 - 0x1f8];
     Clock field_240;       // +0x240 [I] clock whose m_frame (+0x250) is read by 0xa75180..0xa751c0
 };
 struct Unk_1524a70_20
@@ -756,5 +758,14 @@ static inline bool Unk_TypeRecordIsA(const void* pRecord, const void* pClass)
 }
 U32   sub_0988990();                                           // 0x988990 process heap alignment
 void  sub_0a7d840(U32 value);                                  // 0xa7d840 (process.cpp; called by nd-game-info.cpp)
+void  sub_0a750c0(I32* pOut, float seconds);                  // 0xa750c0 clock.cpp: stamp = global clock + seconds (o55-ndnet-2)
+
+// event.cpp area (TU 1205): send an event now and return the response through ret (rdi).
+// Declared here by o55-ndfx-1 (god-ray-emitter.cpp); same prototype as the private copies in
+// spline-tracker.cpp, ss-action.cpp and others.
+Unk_BoxedValue* sub_0a71ca0(Unk_BoxedValue* ret, Unk_ProcessHandleRec* senderRec, U32 senderPid,
+                            StringId32 msg, Unk_ProcessHandleRec* targetRec, U32 targetPid,
+                            const Unk_BoxedValue* p0, const Unk_BoxedValue* p1,
+                            const Unk_BoxedValue* p2, const Unk_BoxedValue* p3);
 
 #endif // UNK_PROCESS_H

@@ -130,10 +130,8 @@ struct Unk_CameraStartInfo
     Locator           m_loc;           // +0x20 [V] used when field_50 (0x73c3e4)
     Unk_ProcessHandle m_hTarget;       // +0x40 [V] process handle
     bool              field_50;        // +0x50 [V] use m_loc
-    bool              field_51;        // +0x51 [V] copied to CameraControl flag bit 6
-    bool              field_52;        // +0x52 [V] start at the current final camera
-    bool              field_53;        // +0x53 [V] copied to CameraControlFixed +0x2e0
-    U8                pad_54[0xc];
+    // +0x51.. tail padding, reused by the subclasses (Unk_CameraFixedStartInfo) [V: the
+    // kCameraNone constructor stores one byte at +0x50, the fixed one a dword]
 
     Unk_CameraStartInfo()              // inlined into the static initialiser [V 0x743b0b]
         : m_kind(0), m_spawnerId(0), m_dcSettingsId(0), m_fov(g_115de80), field_10(-1.0f),
@@ -212,7 +210,9 @@ static inline const Unk_CameraUpOverride* Unk_GetCameraUpOverride()
 struct Unk_CameraFinalView
 {
     Locator m_loc;
-    U8      pad_20[0x2e0 - 0x20];
+    U8      pad_20[0x10];
+    float   m_fov;    // +0x30 [V camera-final.cpp; read by 0x73c686]
+    U8      pad_34[0x2e0 - 0x34];
 };
 extern Unk_CameraFinalView g_172db10[];
 
@@ -327,5 +327,92 @@ extern Unk_TypeRecord      g_16377e0;   // type record "CameraControl"
 extern Unk_StateRecord     g_16378f8;   // CameraControl "Active"
 extern Unk_CameraConfig    g_16378d0;   // "kCameraNone"
 extern Unk_CameraStartInfo g_1637870;   // its default start info
+
+// ---- camera-fixed.cpp (TU 737) ----
+Locator sub_074a020(I32 screen);   // 0x74a020 camera-manager.cpp: locator of a screen's camera
+                                   //   (also declared in nd-interactable.cpp)
+extern U8 g_181a770[];             // settings block: +0x6ac / +0x6b0 defaults copied by Fixed start [V]
+
+// Start request of CameraControlFixed ("kCameraFixed" g_162d140, "kCameraFixedOverride" g_162d1d0).
+struct Unk_CameraFixedStartInfo : public Unk_CameraStartInfo
+{
+    bool field_51;   // +0x51 [V] copied to CameraControl flag bit 6
+    bool field_52;   // +0x52 [V] start at the screen's current camera locator
+    bool field_53;   // +0x53 [V] copied to CameraControlFixed +0x2e0
+
+    Unk_CameraFixedStartInfo() : field_51(false), field_52(false), field_53(false) {}
+};
+
+// Settings of CameraControlFixed (DC record 0x70 bytes, copied whole by 0x73c6d0).
+struct Unk_CameraFixedSettings : public Unk_CameraSettings
+{
+    U32 field_60;    // +0x60 [V] property 0x7d338c69 == 0; copied to CameraControlFixed +0x240
+    U8  pad_64[0xc];
+};
+
+// Member at +0x1d0 of the fixed, animated and spline cameras.  Constructor 0x73ac40 (out-of-line
+// copy in TU 737, called by five other factories, inlined into the fixed one).  [V] offsets.
+struct Unk_Camera1d0
+{
+    Unk_Vec4 field_00;   // +0x00 [V] 0
+    Unk_Vec4 field_10;   // +0x10 [V] 0
+    bool     field_20;   // +0x20 [V] true
+    U8       pad_21[0x1f];
+    float    field_40;   // +0x40 [V] -1
+    float    field_44;   // +0x44 [V] -1
+    U32      field_48;   // +0x48 [V] 0; spawn info field_80 (0x73c300)
+    U8       pad_4c[0x14];
+    U32      field_60;   // +0x60 [V] 0
+    U8       pad_64[0xc];
+
+    Unk_Camera1d0();   // 0x73ac40 (camera-fixed.cpp)
+};
+
+// NdGameObject slot +0x418 returns a rigid body (0x7e5470: rax = table + index * 0x120); unk/
+// game-object.h declares it as returning U32.  Called through the vtable with the right type. [V]
+typedef const RigidBody* (*Unk_GetBodyFn)(Process* pObj, U64 index);
+static inline const RigidBody* Unk_GetObjectBody(Process* pObj, U64 index)
+{
+    return (*(Unk_GetBodyFn* const*)pObj)[0x418 / 8](pObj, index);
+}
+
+// CameraControlFixed (vtable 0x14d8de0, 76 slots; 0x300 bytes from the factory 0x73abb0).
+class CameraControlFixed : public CameraControl
+{
+public:
+    CameraControlFixed() {}                                            // inlined into the factory
+    virtual ~CameraControlFixed();                                     // 0x73d170 / 0x73d180
+    virtual void vf_10(I64 delta, uintptr_t lo, uintptr_t hi);         // 0x73ca60
+    virtual I32  vf_60(Unk_ProcessSpawnInfo* pInfo);                   // 0x73c300
+    virtual Unk_CameraBlend vf_188(const Unk_CameraStartInfo& info);   // 0x73c330
+    virtual Unk_CameraLocation vf_198(const Unk_CameraLocation& loc);  // 0x73ca10
+    virtual Unk_CameraLocation vf_1b8(const Unk_CameraLocation& loc);  // 0x73cab0 (not reconstructed)
+    virtual StringId32 vf_258();                                       // +0x258 0x73c320 default DC settings id
+
+    EntitySpawner* sub_073c6d0(Unk_CameraFixedSettings* pOut, StringId32 dcId, StringId32 spawnerId);
+    // 0x73c6d0 [N assert function 'ReadSettingsFromDcAndSpawner', file '.\gamelib/camera/camera-control.h']
+    void sub_073c860(const Locator& locWs, float fov, float f2bc, float f2b8);       // 0x73c860
+    void sub_073c8f0(const BoundFrame& frame, float fov, float f2bc, float f2b8);    // 0x73c8f0
+    void sub_073c960(Unk_CameraFixedSettings* pOut, const EntitySpawner* pSpawner); // 0x73c960
+    void sub_073ca70(float a, float b, float c, float d, float e, float f, float g); // 0x73ca70
+
+    Unk_Camera1d0 field_1d0;     // +0x1d0 [V]
+    bool          field_240;     // +0x240 [V]
+    U8            pad_241[0xf];
+    BoundFrame    field_250;     // +0x250 [V] camera frame
+    U8            pad_2b0[4];    // +0x2b0 not touched by this TU
+    float         field_2b4;     // +0x2b4 [V] fov
+    float         field_2b8;     // +0x2b8 [V]
+    float         field_2bc;     // +0x2bc [V]
+    float         field_2c0[7];  // +0x2c0 [V] 0x73ca70; [0] = -1 at start
+    float         field_2dc;     // +0x2dc [V] property 0x27aca821 (default 1)
+    bool          field_2e0;     // +0x2e0 [V] start info field_53
+};
+
+extern Unk_TypeRecord           g_162d0b0;   // type record "CameraControlFixed"
+extern Unk_CameraFixedStartInfo g_162d140;   // "kCameraFixed" start info
+extern Unk_CameraConfig         g_162d1a0;   // "kCameraFixed" (priority 2)
+extern Unk_CameraFixedStartInfo g_162d1d0;   // "kCameraFixedOverride" start info
+extern Unk_CameraConfig         g_162d230;   // "kCameraFixedOverride" (priority 3)
 
 #endif // UNK_CAMERA_H

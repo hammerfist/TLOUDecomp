@@ -623,3 +623,4 @@ bool sub_0bef2a0(Unk_LevelSet *set, uint32_t id, void **outLevel, void **outB, v
 
 // ---- TU 1388 (src/unsorted/tu_1388.cpp; appended by o55-nav-2 for nav-path-node-mgr.cpp) ----
 void sub_0bedc00(const char *fmt, ...);   // 0xbedc00 formatted print
+void sub_0bedd70(const char *fmt, ...);   // 0xbedd70 formatted error print (o55-gcam-1, camera-fixed.cpp)
