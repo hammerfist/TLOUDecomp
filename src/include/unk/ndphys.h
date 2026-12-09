@@ -204,7 +204,10 @@ public:
     void sub_0a6db90(int32_t layerA, int32_t layerB);   // per layer pair [I]
     void sub_0a6dbc0(uint32_t layerBitsA, uint32_t layerBitsB);   // per layer bit set [I]
 
-    uint8_t pad_30[0x248 - 0x30];
+    uint8_t  pad_30[0x18];
+    // +0x48 per-layer collision mask, indexed by layer [V 0x978eed, o55-gphys-3]; 64 entries fill
+    // the object to 0x248 [I].
+    uint64_t field_48[64];
 };
 
 // ---- cast filter (shared/src/ndlib/ndphys/havok-cast-filter.cpp, TU 1197) ----------------------
@@ -389,6 +392,10 @@ struct Unk_Havok
     uint8_t            pad_4e8[0x10];
     Unk_HkGroupFilter* field_4f8;            // +0x4f8 [V 0x8dbe2a] game collision filter
     Unk_HkConstraintFilter* field_500;       // +0x500 [V 0x8dc095]
+    uint8_t            pad_508[0x5a0 - 0x508];
+    float              field_5a0;            // +0x5a0 [V 0x925a75] step time [I]; 0: keyframe control off (o55-gphys-3)
+    uint8_t            pad_5a4[0x601 - 0x5a4];
+    bool               field_601;            // +0x601 [V 0x8ea6a2] compare with the world space body (o55-gphys-3)
 };
 extern Unk_Havok g_16982c0;
 
@@ -888,5 +895,266 @@ Unk_Vec4 sub_0924c90(const Unk_Vec4& planePt, const Unk_Vec4& n, const Unk_Vec4&
 uint32_t sub_0924dc0(const Unk_Vec4* pPos, uint32_t* pCount, void* a2, void* a3, float radius, float a5);
 uint32_t sub_0924e30(const Unk_FeatureSphere* pSphere, const void* a1, void* a2, uint32_t* pCount);
 uint32_t sub_0924e50(const Unk_Vec4* pPos, uint32_t* pCount, void* a2, float radius);
+
+// ---- composite-body penetration (composite-body-penetration.cpp, TU 1002) -----------------------
+// Added by o55-gphys-3.
+
+// Hierarchy record of a composite-body element: index of the parent element at +0x24 (negative at
+// the root). [V 0x978583, 0x9786ae]
+struct Unk_CompositeBodyNode
+{
+    uint8_t pad_00[0x24];
+    int32_t m_parent;   // +0x24 [V] [I role]
+};
+
+// The game rigid body (gamephys.cpp, 0x120 bytes: kRigidBodySize in havok-alloc.cpp) as read by
+// TU 1002.  unk/bound-frame.h declares RigidBody with its first 0x58 bytes only; this is a view of
+// the same object (AsBody converts).  [V offsets]
+struct Unk_RigidBodyData
+{
+    uint8_t                      pad_00[0x40];
+    Unk_HkRigidBody*             m_pHkBody;   // +0x40 [V 0x978de2] physics body
+    uint8_t                      pad_48[0xe];
+    uint8_t                      field_56;    // +0x56 [V 0x8e97e2] bit 0 selects motion kind 2 or 1 [I]
+    uint8_t                      pad_57[0x31];
+    struct Unk_ProcessHandleRec* field_88;    // +0x88 [V 0x8eac39] owner process handle record (TU 925)
+    uint32_t                     field_90;    // +0x90 [V 0x8eac45] owner process id
+    uint8_t                      pad_94[0x12];
+    uint16_t                     field_a6;    // +0xa6 [V 0x8eafa2] copied to physics body +0x214
+    uint16_t                     pad_a8;
+    uint16_t                     field_aa;    // +0xaa [V 0x8eafb0] copied to physics body +0x216
+    // +0xac flags [V 0x8eac10]: bits 1..5 are pending changes applied by FrameSyncEnd.
+    uint32_t                     field_ac_b0 : 1;
+    uint32_t                     field_ac_b1 : 1;    // push locator to the physics body
+    uint32_t                     field_ac_b2 : 1;    // push velocities to the physics body
+    uint32_t                     field_ac_b3 : 1;    // push field_a6 / field_aa
+    uint32_t                     field_ac_b4 : 1;    // push m_layer
+    uint32_t                     field_ac_b5 : 1;    // push field_ac_18
+    uint32_t                     field_ac_6 : 10;
+    uint32_t                     field_ac_16 : 2;    // motion kind at the last sync (sub_08e97a0) [I]
+    int32_t                      field_ac_18 : 5;    // [V 0x8eafdc] copied to physics body byte +0x4a
+    uint32_t                     field_ac_23 : 3;
+    uint32_t                     field_ac_b26 : 1;   // [V 0x8ea750] force the position update [I]
+    uint32_t                     field_ac_27 : 5;
+    float                        field_b0[3];  // +0xb0 [V 0x8ea973] angular velocity [I]
+    float                        field_bc[3];  // +0xbc [V 0x8ea924] linear velocity [I]
+    float                        field_c8[3];  // +0xc8 [V 0x8ea996] cleared after the velocity push
+    float                        field_d4[3];  // +0xd4 [V 0x8ea99e]
+    uint8_t                      pad_e0[0x10];
+    uint16_t                     m_layer;     // +0xf0 [V 0x9787d4, 0x9795a3] collision layer [I]
+    uint8_t                      pad_f2[6];
+    const Unk_CompositeBodyNode* m_pNode;     // +0xf8 [V 0x978580]
+    uint8_t                      pad_100[0x20];
+
+    RigidBody* AsBody() { return (RigidBody*)this; }
+};
+
+// Composite body (composite-body.cpp, TU 939) as read by TU 1002.  Class name UNRESOLVED.
+struct Unk_CompositeBodyData
+{
+    uint32_t                    field_00_lo : 16;
+    uint32_t                    field_00_b16 : 1;   // +0x02 bit 0 [V 0x9795fd] skip the penetration update [I]
+    uint32_t                    field_00_hi : 15;
+    uint32_t                    pad_04;
+    const Unk_PenetrationOwner* m_pOwner;          // +0x08 [V 0x978ef5] object ignored by the probes [I]
+    uint32_t                    m_numBodies;       // +0x10 [V]
+    uint8_t                     pad_14[0x34];
+    Unk_RigidBodyData*          m_pBodies;         // +0x48 [V] 0x120-byte stride
+};
+void RegisterForPostHavokStep(Unk_CompositeBodyData* pBody);   // 0x922cb0 [N] (TU 939)
+
+// One probe (8 bytes): from body m_from to body m_to, or past m_from when m_to is -1. [V 0x9786a0..0x9786f4]
+struct Unk_CompositeProbe
+{
+    int32_t  m_to;     // +0x00 [V] [I role]
+    uint32_t m_from;   // +0x04 [V] [I role]
+};
+
+enum { kMaxIgnoreBodies = 32 };   // [N 'm_numIgnoreBodies < kMaxIgnoreBodies'] [V] (0x310 - 0x110) / 0x10
+
+// Penetration test of a composite body: each body-to-parent segment, and a segment past each leaf
+// body, is probed in both directions by a cast job (probe i + m_numProbes is the inverse of probe
+// i).  Class name UNRESOLVED; member names [N] from the assert text.
+struct Unk_CompositeBodyPenetration
+{
+    Unk_CompositeBodyData* m_pBody;         // +0x00 [V]
+    Unk_CompositeProbe*    m_pProbes;       // +0x08 [V]
+    uint32_t               m_numProbes;     // +0x10 [V]
+    uint32_t               pad_14;
+    uint32_t*              field_18;        // +0x18 [V] per body: saved collision layer [I]
+    uint32_t*              field_20;        // +0x20 [V] per probe (2 * m_numProbes): 0, 1 hit, 2 hit upstream [I]
+    Unk_PenetrationHit*    field_28;        // +0x28 [V] per probe hit
+    RigidBodyHandle*       field_30;        // +0x30 [V] per probe body hit
+    uint32_t               field_38;        // +0x38 [V] frames with a penetration [I]
+    bool                   field_3c;        // +0x3c [V] probes valid / clear [I]
+    uint8_t                pad_3d[3];
+    uint8_t                m_castJob[0xd0]; // +0x40 [V] cast job (Unk_CastJob)
+    RigidBodyHandle        m_ignoreBodies[kMaxIgnoreBodies];   // +0x110 [V] [I name]
+    uint32_t               m_numIgnoreBodies;                  // +0x310 [V][N]
+
+    void    sub_09784f0(Unk_CompositeBodyData* pBody);                                         // init [I]
+    void    sub_0978800();                                                                     // clear [I]
+    void    sub_0978840(Unk_CompositeBodyData* pBody, const Unk_CompositeBodyPenetration* pOther);  // copy [I]
+    void    sub_09789b0(int64_t delta, uintptr_t lo, uintptr_t hi);                            // relocate [I]
+    void    sub_0978a50();                                                                     // reset [I]
+    void    DisregardCollisionWith(const RigidBody* pBody);                                   // 0x978aa0 [N]
+    void    sub_0978b80(const Unk_CompositeBodyData* pOther);
+    int32_t sub_0978ca0(int32_t body) const;                                                  // probe from body [I]
+    bool    sub_0978ce0(int32_t body) const;                                                  // body penetrating [I]
+    void    sub_0978d50();                                                                     // kick the probes [I]
+    bool    sub_0978fd0();                                                                     // gather the results [I]
+    void    sub_0979560();                                                                     // update layers [I]
+    void    sub_09795f0();                                                                     // post-step update [I]
+    void    ApplyImpulse(int32_t probe, RigidBody* pBody, bool inverse);                       // 0x979730 [N]
+};
+
+void sub_0909670(RigidBody* pBody, uint32_t layer);   // rigid-body.cpp (TU 935): set collision layer [I]
+RigidBody* sub_0a6c290(RigidBody* pBody);           // gamephys (TU 1198): the body when its physics body is of kind 1, else NULL [V]
+float    sub_0a6ca20(RigidBody* pBody);             // gamephys (TU 1198) [I: inverse mass]
+Unk_Vec4 sub_090ae60(RigidBody* pBody, Unk_Vec4 point);                   // rigid-body.cpp: velocity at a point [I]
+void     sub_090bda0(RigidBody* pBody, Unk_Vec4 impulse, Unk_Vec4 point);  // rigid-body.cpp: apply impulse [I]
+// Ray job (TU 948), prototypes as in nd-phys-script-funcs.cpp; roles [I].
+void             sub_0936310(Unk_CastJob* job, int32_t i, uint64_t mask, uint32_t layers, const void* pIgnore);  // probe filter
+Unk_Vec4         sub_09366b0(Unk_CastJob* job, int32_t i);             // probe start
+Unk_Vec4         sub_09366d0(Unk_CastJob* job, int32_t i);             // probe end
+bool             sub_0936800(Unk_CastJob* job, int32_t i, int32_t j);  // hit
+Unk_HkRigidBody* sub_0936b60(Unk_CastJob* job, int32_t i, int32_t j);  // hit physics body
+extern bool  g_1520ac4;   // .data, 1 [V]: penetration queries enabled [I]
+extern float g_1520ac8;   // .data, 1.75 [V]: impulse factor [I]
+extern bool  g_16e4370;   // bss [V]: debug draw of the probes [I]
+extern bool  g_16e4371;   // bss [V]: keep the post-step update registered [I]
+
+// ---- composite keyframe controller (composite-keyframe-controller.cpp, TU 942) ----------------
+// Added by o55-gphys-3.
+
+void RegisterForFrameSyncEnd(Unk_CompositeBodyData* pBody);   // 0x91fde0 [N] (TU 939)
+
+// Ragdoll keyframe control settings [N: 'Ragdoll keyframe control settings %s not found'],
+// looked up by id (LookupPointerOrDefault).  Per-joint groups of a settings record.  [V 0x9253d0]
+struct Unk_KeyframeJointGroup
+{
+    const uint32_t* m_pJoints;     // +0x00 joint ids (sub_0907c70 of a body)
+    uint32_t        m_numJoints;   // +0x08
+    uint32_t        pad_0c;
+    const void*     m_pSettings;   // +0x10 settings of these joints (stored per body, +0x30)
+};
+struct Unk_KeyframeControlSettings
+{
+    const void*                   m_pDefault;    // +0x00 settings of the other joints, may be NULL
+    const Unk_KeyframeJointGroup* m_pGroups;     // +0x08
+    uint32_t                      m_numGroups;   // +0x10
+};
+
+// Keyframed body (0x80 bytes). [V 0x925140 SetupBody, 0x925a60]
+struct Unk_KeyframeBody
+{
+    uint32_t    m_bodyIndex;    // +0x00 [V] index in the composite body
+    int32_t     m_jointIndex;   // +0x04 [V][N 'jointIndex >= 0']
+    uint64_t    pad_08;
+    __m128      field_10;       // +0x10 [V] position of the body in joint space [I]
+    __m128      field_20;       // +0x20 [V] rotation of the body in joint space [I]
+    const void* m_pSettings;    // +0x30 [V]
+    uint64_t    pad_38;
+    __m128      field_40[4];    // +0x40 [V 0x9263a5] controller state (0x925bc0) [I]
+};
+
+// Keyframe controller of a composite body.  Class name UNRESOLVED; member names [N] from the
+// assert text ('m_numBodies < m_maxNumBodies').
+struct Unk_CompositeKeyframeController
+{
+    Unk_CompositeBodyData* m_pBody;           // +0x00 [V]
+    Unk_KeyframeBody*      m_pBodies;         // +0x08 [V] m_maxNumBodies entries
+    Locator*               m_pTargets;        // +0x10 [V] per body: target locator (world) [I]
+    uint32_t               m_numBodies;       // +0x18 [V][N]
+    uint32_t               m_maxNumBodies;    // +0x1c [V][N]
+    uint32_t               field_20;          // +0x20 [V] settings id
+    bool                   field_24;          // +0x24 [V] reset the controller state on the next update [I]
+    uint8_t                pad_25[3];
+    RigidBodyHandle        field_28;          // +0x28 [V] reference body
+    uint8_t                pad_38[8];
+    __m128                 field_40;          // +0x40 [V] reference body sub_0a6cc10 (centre of mass [I])
+    __m128                 field_50;          // +0x50 [V] reference body sub_0a6c600 (velocity [I])
+    __m128                 field_60;          // +0x60 [V] reference body sub_0a6c6e0 (angular velocity [I])
+
+    void                    sub_0924ea0(Unk_CompositeBodyData* pBody, uint32_t maxNumBodies);   // init [I]
+    void                    sub_0924f10(Unk_CompositeBodyData* pBody, const Unk_CompositeKeyframeController* pOther);  // copy [I]
+    void                    sub_0924fb0(int64_t delta, uintptr_t lo, uintptr_t hi);   // relocate [I]
+    void                    sub_0925000(RigidBody* pBody);                            // set the reference body [I]
+    void                    sub_09250c0();                                            // sample the reference body [I]
+    void                    SetupBody(uint32_t bodyIndex, const void* pSettings);     // 0x925140 [N]
+    Unk_KeyframeBody*       sub_09252b0(uint32_t bodyIndex);                          // find [I]
+    void                    sub_09252f0(uint32_t settingsId);                         // set settings by id [I]
+    void                    sub_0925360();                                            // re-apply settings [I]
+    void                    sub_09253c0(const Unk_KeyframeControlSettings* pSettings);
+    void                    sub_09253d0(const Unk_KeyframeControlSettings* pSettings);   // apply settings [I]
+    void                    sub_09259d0();                                            // clear [I]
+    void                    sub_09259e0();                                            // sample and reset [I]
+    void                    sub_0925a60();                                            // targets from the joints [I]
+};
+
+// Rigid body queries (TU 1198 gamephys, TU 935 rigid-body.cpp).  Roles [I].
+Unk_Vec4 sub_0a6cc10(const RigidBody* pBody);                         // centre of mass
+Unk_Vec4 sub_0a6c600(const RigidBody* pBody);                         // linear velocity
+Unk_Vec4 sub_0a6c6e0(const RigidBody* pBody);                         // angular velocity
+Unk_Vec4 sub_0a6cc90(const RigidBody* pBody, const Locator& loc);     // loc.pos + loc.rot * physics body +0x1f0 [V]
+int32_t  sub_0907c10(const RigidBody* pBody);                         // joint index of the body
+uint32_t sub_0907c70(const RigidBody* pBody);                         // joint id of the body
+Locator  sub_0908190(const RigidBody* pBody, const Locator& loc);     // locator relative to the body
+
+// ---- TU 925 rigid-body-fse.cpp (shared/src/gamelib/ndphys) --------------------------------------
+// Added by o55-gphys-3.  The physics body (Unk_HkRigidBody) fields this TU touches are accessed
+// through offset helpers in the .cpp (+0x10 world, +0x4a, +0x4c filter info, +0x150 motion,
+// +0x15c motion type, +0x1e0, +0x214, +0x216, +0x230, +0x240).
+
+// [N 'g_pActivatedEntityList->m_numEntities < ActivatedEntityList::kMaxActivatedBodies']
+struct ActivatedEntityList
+{
+    enum { kMaxActivatedBodies = 0xfff };              // [V cmp 0xfff, 0x8e9721]
+    Unk_HkRigidBody* m_entities[kMaxActivatedBodies];  // +0x0000 [V 0x8e9770]
+    uint32_t         m_numEntities;                    // +0x7ff8 [V][N]
+};
+extern ActivatedEntityList* g_16b91a8;   // [N 'g_pActivatedEntityList']
+
+// [N 'g_pMotionChangeList->m_numBodies < MotionChangeList::kMaxChangedMotionBodies']
+struct MotionChangeList
+{
+    enum { kMaxChangedMotionBodies = 0xfff };          // [V cmp 0xfff, 0x8ead34]
+    RigidBody* m_bodies[kMaxChangedMotionBodies];      // +0x0000 [V 0x8ead8e]
+    uint32_t   m_numBodies;                            // +0x7ff8 [V][N]
+};
+extern MotionChangeList* g_16b91b0;      // [N 'g_pMotionChangeList']
+
+void ActivateEntity(Unk_HkRigidBody* pEntity, Unk_HkRigidBody* pItem);                     // 0x8e9700 [N]
+void sub_08e96d0();
+void sub_08e96e0();
+void sub_08e96f0();
+void sub_08e9780(RigidBody* pBody);
+void sub_08e9790(RigidBody* pBody);
+int32_t sub_08e97a0(const Unk_RigidBodyData* pBody);                                       // motion kind: -1 no body, 0..3
+void sub_08e9800(Unk_HkRigidBody* pEntity, uint32_t layer, bool update);                   // set collision layer
+void sub_08e9de0(const __m128* pPos, const __m128* pRot, Unk_HkRigidBody* pEntity,
+                 Unk_HkRigidBody* pItem, float a, float b);                                // not reconstructed
+void HavokSetPositionAndSync(const __m128* pPos, Unk_HkRigidBody* pEntity, Unk_HkRigidBody* pItem);   // 0x8ea290 [N]
+void HavokSetPositionRotationAndSync(const __m128* pPos, const __m128* pRot,
+                                     Unk_HkRigidBody* pEntity, Unk_HkRigidBody* pItem);  // 0x8ea370 [N]
+void HavokSetTransformAndSync(const Unk_HkTransform* pTrans, Unk_HkRigidBody* pEntity,
+                              Unk_HkRigidBody* pItem);                                    // 0x8ea4b0 [N]
+void sub_08ea590(Unk_RigidBodyData* pBody, const Unk_HkQTransform* pXf, Unk_HkRigidBody* pItem, float a, float b);
+void sub_08ea790(Unk_RigidBodyData* pBody, const Unk_HkQTransform* pXf, Unk_HkRigidBody* pItem);
+void sub_08ea8f0(Unk_RigidBodyData* pBody, const Unk_HavokWorldSpace* pWs, Unk_HkRigidBody* pItem);
+void sub_08eaab0(Unk_RigidBodyData* pBody, const Unk_HkQTransform* pXf, Unk_HkRigidBody* pItem);
+void FrameSyncEnd(Unk_RigidBodyData* pBody, const Unk_HavokWorldSpace* pWs, RigidBody* pChanged,
+                  Unk_HkRigidBody* pItem, float a, float b);                              // 0x8eac10 [N]
+
+// Library calls (Havok, not reconstructed).  Roles [I].
+bool    sub_08e4250();                                                  // TU 919: g_havok.m_pWorld != NULL [V]
+int32_t sub_0e22920(const __m128* pQuat);                               // quaternion isOk
+bool    sub_0e20d30(const Unk_HkTransform* pTrans);                     // transform isOk
+void    sub_0f6d570(void* pMotion, const __m128* pPos);                 // set position
+void    sub_0f6d580(void* pMotion, const __m128* pRot);                 // set rotation
+void    sub_0f6d5b0(void* pMotion, const Unk_HkTransform* pTrans);      // set transform
+void    sub_0f6d5d0(void* pMotion, const __m128* pVel);                 // set linear velocity
+void    sub_0f6d5e0(void* pMotion, const __m128* pVel);                 // set angular velocity
+void    sub_0f73d00(Unk_HkWorld* pWorld, Unk_HkRigidBody* pEntity, int32_t a, int32_t b);   // update filter on entity
 
 #endif // UNK_NDPHYS_H
