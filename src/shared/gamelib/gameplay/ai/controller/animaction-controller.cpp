@@ -71,8 +71,9 @@ void Unk_AnimActionController::vf_28()
 
 static inline void Unk_Relocate(void*& p, I64 delta, uintptr_t lo, uintptr_t hi)
 {
-    if ((uintptr_t)p < hi && (uintptr_t)p >= lo && p)
-        p = (U8*)p + delta;
+    char* q = (char*)p;
+    if (q < (char*)hi && q >= (char*)lo && q)   // pointer compares (reproduces the branch order)
+        p = q + delta;
 }
 
 // @func 0x00877580
