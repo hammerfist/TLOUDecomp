@@ -11,35 +11,35 @@ Totals: **58227** functions, **16850590** code bytes (import stubs excluded).
 
 | status | functions | % | bytes | % |
 |---|---:|---:|---:|---:|
-| unanalyzed | 48584 | 83.439% | 14080896 | 83.563% |
+| unanalyzed | 48565 | 83.406% | 14079079 | 83.552% |
 | named | 4388 | 7.536% | 1712112 | 10.161% |
 | decompiled | 0 | 0.000% | 0 | 0.000% |
-| reconstructed | 4104 | 7.048% | 1028722 | 6.105% |
+| reconstructed | 4119 | 7.074% | 1030488 | 6.115% |
 | equivalent | 0 | 0.000% | 0 | 0.000% |
-| matched | 1151 | 1.977% | 28860 | 0.171% |
+| matched | 1155 | 1.984% | 28911 | 0.172% |
 
-With source (decompiled or better): 5255 functions (9.025%), 1057582 bytes (6.276%).
+With source (decompiled or better): 5274 functions (9.058%), 1059399 bytes (6.287%).
 
 ## By verification
 
 | verification | functions | % | bytes | % |
 |---|---:|---:|---:|---:|
-| none | 52972 | 90.975% | 15793008 | 93.724% |
+| none | 52953 | 90.942% | 15791191 | 93.713% |
 | asm-reviewed | 0 | 0.000% | 0 | 0.000% |
-| compiles | 3799 | 6.524% | 994290 | 5.901% |
+| compiles | 3814 | 6.550% | 996056 | 5.911% |
 | emulation-tested | 305 | 0.524% | 34432 | 0.204% |
-| byte-matched | 1151 | 1.977% | 28860 | 0.171% |
+| byte-matched | 1155 | 1.984% | 28911 | 0.172% |
 
 ## Status x verification (functions)
 
 | status \ verification | none | asm-reviewed | compiles | emulation-tested | byte-matched |
 |---|---:|---:|---:|---:|---:|
-| unanalyzed | 48584 | 0 | 0 | 0 | 0 |
+| unanalyzed | 48565 | 0 | 0 | 0 | 0 |
 | named | 4388 | 0 | 0 | 0 | 0 |
 | decompiled | 0 | 0 | 0 | 0 | 0 |
-| reconstructed | 0 | 0 | 3799 | 305 | 0 |
+| reconstructed | 0 | 0 | 3814 | 305 | 0 |
 | equivalent | 0 | 0 | 0 | 0 | 0 |
-| matched | 0 | 0 | 0 | 0 | 1151 |
+| matched | 0 | 0 | 0 | 0 | 1155 |
 
 ## By function kind
 
@@ -72,9 +72,9 @@ With source (decompiled or better): 5255 functions (9.025%), 1057582 bytes (6.27
 | ndlib/stringid | 20 | 1271 | 0 | 0 | 11 | 0 | 9 |
 | ndlib/text | 27 | 9427 | 1 | 0 | 21 | 0 | 5 |
 | ndlib/util | 359 | 93220 | 2 | 0 | 271 | 0 | 86 |
-| (unassigned) | 55726 | 16284310 | 4376 | 0 | 2136 | 0 | 630 |
+| (unassigned) | 55726 | 16284310 | 4376 | 0 | 2151 | 0 | 634 |
 
-Functions with a recorded name: 5598 (9.614%).
+Functions with a recorded name: 5599 (9.616%).
 
 ## Claims
 
