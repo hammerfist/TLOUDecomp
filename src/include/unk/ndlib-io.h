@@ -529,7 +529,8 @@ static inline Unk_FsHookFn &Unk_FsHook(Unk_FileSystem *fs)    // +0x08 [V] Init'
 // +0x38 (returns bool) is used here.  Type and role UNRESOLVED.
 struct Unk_1520720;
 struct Unk_1520720_vtbl {
-    void *slot_00[7];                                  // +0x00 .. +0x30
+    void *slot_00[6];                                  // +0x00 .. +0x28
+    int (*slot_30)(Unk_1520720 *self, void *pOut, int *pStatus); // +0x30 [V] movie-rendering.cpp: next movie frame (0 = ok) [I]
     bool (*slot_38)(Unk_1520720 *self);                // +0x38 [V]
 };
 struct Unk_1520720 {
@@ -974,7 +975,10 @@ struct Unk_WindowContext;                         // [I] window-context.cpp
 void sub_0ac50e0(Unk_WindowContext *ctx, uint32_t color, float x0, float y0, float x1, float y1);   // filled rect [I]
 struct Unk_179f820                                // [V] screen layout values read here
 {
-    uint8_t pad_00[0x34];
+    uint8_t  pad_00[8];
+    uint32_t field_08;                            // +0x08 [V] movie-rendering.cpp: width in pixels [I]
+    uint32_t field_0c;                            // +0x0c [V] height in pixels [I]
+    uint8_t  pad_10[0x24];
     int32_t field_34;                             // +0x34 [V]
     int32_t pad_38;
     int32_t field_3c;                             // +0x3c [V]
