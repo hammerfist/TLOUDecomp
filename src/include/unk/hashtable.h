@@ -23,6 +23,14 @@
 #include "unk/hash.h"
 #include "unk/corelib-memory.h"   // sub_0c7d290
 
+// Assert file string of the inlined Insert.  It depends on the directory the including TU
+// was compiled from: '.\corelib/...' for shared/src TUs, '../../shared/src\corelib/...'
+// for common/audio (vox-action.cpp 0x1cf73, vox-remap.cpp 0x2f773).  A TU defines
+// UNK_HASHTABLE_H_FILE before including this header to select it (o55-caudio-1).
+#ifndef UNK_HASHTABLE_H_FILE
+#define UNK_HASHTABLE_H_FILE ".\\corelib/containers/hashtable.h"
+#endif
+
 template <typename Key, typename Value>
 struct Unk_HashTable
 {
@@ -144,6 +152,17 @@ struct Unk_HashTable
         memset(m_buckets, 0, (size_t)(int64_t)(int32_t)numBuckets * 8);
         m_initialized = true;
     }
+    // Size of the block Init allocates for numNodes (same arithmetic as Init).  Used by the
+    // memory-size queries of vox-action.cpp (0x1c5b0) and vox-remap.cpp (0x2ec00, folded to
+    // a constant there).  INFERRED helper (o55-caudio-1).
+    static int32_t AllocSize(int32_t numNodes)
+    {
+        const int64_t numBuckets = ((int64_t)numNodes + 15) & ~(int64_t)15;
+        const int64_t bucketBytes = (int64_t)(int32_t)numBuckets * 8;
+        const int64_t nodesOffset = (bucketBytes + 8 + 15) & ~(int64_t)15;
+        return (int32_t)((uint32_t)numNodes * (uint32_t)sizeof(Node) + (uint32_t)nodesOffset +
+                         (uint32_t)sizeof(Node));
+    }
     // Insert(key, value, mode): existing key -> mode 1 returns end(), otherwise
     // overwrites.  A new node is pushed at the head of its bucket.
     Iter Insert(Key key, const Value &value, int mode)
@@ -157,7 +176,7 @@ struct Unk_HashTable
             return it;
         }
         Node **b = BucketFor(key);
-        RECON_ASSERTF(m_pDeadList != NULL, "m_pDeadList != NULL", ".\\corelib/containers/hashtable.h",
+        RECON_ASSERTF(m_pDeadList != NULL, "m_pDeadList != NULL", UNK_HASHTABLE_H_FILE,
                       "Insert", 0x1b4, "Hash table overflow");
         Node *node = m_pDeadList;
         m_pDeadList = node->next;

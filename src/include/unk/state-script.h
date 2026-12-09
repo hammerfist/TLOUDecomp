@@ -1177,4 +1177,9 @@ const char* sub_095b790(const SsSourceFile* p);           // same for m_pPath
 
 // ---- TU 977 (end) ----
 
+// ss-manager.cpp (TU 765), declared by o55-caudio-1 for common/audio/vox-action.cpp.  Same
+// prototype as the definition; vox-action.cpp 0x1cc9c also loads a symbol id into esi, which
+// the callee never reads.
+void sub_0775d40(Unk_SsManager* pMgr);   // 0x775d40
+
 #endif // UNK_STATE_SCRIPT_H

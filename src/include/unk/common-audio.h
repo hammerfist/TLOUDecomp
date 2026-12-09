@@ -1,0 +1,162 @@
+// Dialogue (vox) audio declarations of shared/src/common/audio: speaker-selectors.cpp (TU 15),
+// vox-action.cpp (TU 13), vox-remap.cpp (TU 17).
+// NOT an original header.  Owner: o55-caudio-1 (first author).  Others may append; do not
+// reorder existing declarations.
+// Evidence tags: [V] read/written as described, [N] name from image text, [I] inferred.
+#ifndef UNK_COMMON_AUDIO_H
+#define UNK_COMMON_AUDIO_H
+
+#include <stddef.h>
+#include <stdint.h>
+
+#include "unk/process.h"   // U32, Process, Unk_BoxedValue
+#include "unk/hashtable.h" // Unk_HashTable (define UNK_HASHTABLE_H_FILE before including this header)
+
+class Character;           // unk/game-object.h
+
+// ---------------------------------------------------------------------------
+// speaker-selectors.cpp (TU 15)
+// ---------------------------------------------------------------------------
+
+// Common layout of the speaker selectors: up to four speaker ids (Process +0xa8 user ids).
+// INFERRED base: both selector classes store the same fields at the same offsets, and only
+// their own vtable is installed by their constructors (a base vtable store would be dead).
+class Unk_SpeakerSelector
+{
+public:
+    virtual const char* vf_00() const = 0;   // +0x00 the class name string [V both overrides]
+    virtual U32         vf_08() const = 0;   // +0x08 a count (see the overrides)
+
+    U32 m_speakers[4];   // +0x08 [V] user ids of the chosen speakers
+    U32 m_numSpeakers;   // +0x18 [N assert 'm_numSpeakers > 1'] [V]
+};
+
+// [N] class name: the string returned by its vtable slot 0 and the __FUNCTION__ string of
+// its constructor's assert.  Vtable vt_1474718 (2 slots).  Size 0x20.
+class ClosestToTargetWithVis : public Unk_SpeakerSelector
+{
+public:
+    ClosestToTargetWithVis(Character* pChar, U32 maxSpeakers, U32 flags);   // 0x1d450
+    virtual const char* vf_00() const;       // 0x1e950 "ClosestToTargetWithVis"
+    virtual U32         vf_08() const;       // 0x1e960 returns field_1c
+
+    U32 field_1c;        // +0x1c [V] maxSpeakers constructor argument
+};
+
+// [N] class name: the string returned by its vtable slot 0.  Vtable vt_1474738 (2 slots).
+// Size 0x1c (no member of its own seen).
+class NpcAndNearestAlly : public Unk_SpeakerSelector
+{
+public:
+    NpcAndNearestAlly(U32 flags, Character* pPreferred, bool usePlayerDistance,
+                      float radius, float height);                          // 0x1da70
+    NpcAndNearestAlly(Character* pNpc, U32 flags, float radius, float height); // 0x1e430
+    virtual const char* vf_00() const;       // 0x1e970 "NpcAndNearestAlly"
+    virtual U32         vf_08() const;       // 0x1e980 returns 2
+};
+
+// ---------------------------------------------------------------------------
+// Shared by vox-action.cpp (TU 13) and vox-remap.cpp (TU 17)
+// ---------------------------------------------------------------------------
+
+struct Unk_DcHashTable;    // unk/script.h (script-manager.cpp)
+
+// vox.cpp (TU 16): per-character vox table entry, 0x20 bytes (index << 5 at 0x1ecdd). [V]
+struct Unk_VoxCharacter
+{
+    U8               pad_00[0x10];
+    Unk_DcHashTable* field_10;   // +0x10 [V] vox actions loaded with the character (vox-action.cpp)
+    Unk_DcHashTable* field_18;   // +0x18 [V] vox remaps loaded with the character (vox-remap.cpp)
+};
+// [function name 'FindCharacterVoxTableNoLock' in its own assert; not recorded here]
+Unk_VoxCharacter* sub_001ec60(U32 characterId);   // 0x1ec60
+
+// Spin lock taken by every locked vox-action / vox-remap entry point (unk/memory.h idiom). [V]
+extern volatile int64_t g_1567840;
+
+// Dialogue statistics block (owner: dialog-manager.cpp / vox.cpp, UNRESOLVED).  Same type
+// as nd-vox-controller-base.cpp's private declaration.  U32 counters [V]:
+//   +0x1c vox-remap symbols loaded, +0x20 empty vox-remap symbols, +0x24 max of +0x1c,
+//   +0x28 vox-action symbols loaded, +0x2c empty vox-action symbols, +0x30 max of +0x28.
+extern uint8_t g_1622008[];
+static inline U32& Unk_VoxStat(U32 offset)
+{
+    return *(U32*)(g_1622008 + offset);
+}
+
+// dialog-manager.cpp (TU 10).  Writes into pOut the largest +0x20 value among the remaps of
+// pList whose +0x24 equals the game interface's frame (+0x2eac), else 0xc0000000, with
+// type 2 (+0xc). [V]  The first argument is not read.
+struct Unk_VoxRemap;
+extern uint8_t g_1565d90[];   // dialog manager object [I]
+void sub_0017b70(void* pDialogMgr, Unk_BoxedValue* pOut, Unk_VoxRemap* const* pList, I32 count);   // 0x17b70
+
+// ---------------------------------------------------------------------------
+// vox-action.cpp (TU 13)
+// ---------------------------------------------------------------------------
+
+struct Unk_SsTrackGroupDef;   // unk/state-script.h
+
+struct Unk_VoxActionEntry     // 0x10 bytes [V]
+{
+    U32                  m_eventId;   // +0x00 [V] 0 = default entry
+    U32                  pad_04;
+    Unk_SsTrackGroupDef* m_pDef;      // +0x08 [V] given state "initial" / "vox-action-event" on import
+};
+struct Unk_VoxAction          // DC symbol imported by the script manager [I]
+{
+    U32                 m_id;          // +0x00 [V] hash key
+    U16                 field_04;
+    I16                 m_numEntries;  // +0x06 [V] signed (movsx; jle)
+    Unk_VoxActionEntry* m_pEntries;    // +0x08 [V]
+};
+struct Unk_VoxActionTable     // g_1518480 (.data; +0x48 is 0x200 in the image)
+{
+    Unk_HashTable<U32, Unk_VoxAction*> m_table;    // +0x00 [V] 0x48 bytes
+    I32                                m_numNodes; // +0x48 [V] 0x200; 0x2000 when g_1524a70.field_00 +0x2e78 is set
+    bool                               m_valid;    // +0x4c [V] set by sub_001c620
+};
+extern Unk_VoxActionTable g_1518480;
+
+size_t              sub_001c5b0();                                   // 0x1c5b0 memory needed
+void                sub_001c620();                                   // 0x1c620 init + observer
+void                sub_001c800();                                   // 0x1c800 shutdown
+Unk_VoxAction*      sub_001c840(U32 characterId, U32 actionId);      // 0x1c840 lookup
+Unk_VoxActionEntry* sub_001c8f0(U32 characterId, U32 actionId, U32 eventId, Unk_VoxAction* pAction); // 0x1c8f0
+
+// ---------------------------------------------------------------------------
+// vox-remap.cpp (TU 17)
+// ---------------------------------------------------------------------------
+
+struct Unk_VoxRemapEntry      // 0x10 bytes [V]
+{
+    U32 m_value;              // +0x00 [V] result of sub_002f120
+    U32 pad_04;
+    U64 field_08;
+};
+struct Unk_VoxRemap           // DC symbol imported by the script manager [I]
+{
+    U32                m_id;          // +0x00 [V] hash key
+    I32                m_numEntries;  // +0x04 [V] signed (jle); count passed to sub_077d730
+    Unk_VoxRemapEntry* m_pEntries;    // +0x08 [V]
+    void**             field_10;      // +0x10 [V] list passed to sub_077d730
+    U8                 pad_18[8];
+    U32                field_20;      // +0x20 [V] read by sub_0017b70
+    I32                field_24;      // +0x24 [V] read by sub_0017b70 (frame)
+};
+struct Unk_VoxRemapTable      // g_1567fa8 (.bss)
+{
+    Unk_HashTable<U32, Unk_VoxRemap*> m_table;     // +0x00 [V] 0x48 bytes, 16 nodes
+    bool                              m_valid;     // +0x48 [V] set by sub_002ec10
+};
+extern Unk_VoxRemapTable g_1567fa8;
+
+size_t        sub_002ec00();                                         // 0x2ec00 memory needed (0x2e0)
+void          sub_002ec10();                                         // 0x2ec10 init + observer
+void          sub_002ee80();                                         // 0x2ee80 shutdown
+Unk_VoxRemap* sub_002eec0(U32 characterId, U32 remapId);             // 0x2eec0 locked lookup
+Unk_VoxRemap* sub_002efd0(U32 characterId, U32 remapId);             // 0x2efd0 lookup
+U32           sub_002f080(U32 a, U32 characterId, U32 remapId, void* pContext, Unk_VoxRemap** ppRemap); // 0x2f080
+U32           sub_002f120(U32 a, U32 characterId, U32 remapId, void* pContext, Unk_VoxRemap** ppRemap); // 0x2f120
+
+#endif // UNK_COMMON_AUDIO_H

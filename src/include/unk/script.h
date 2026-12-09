@@ -514,4 +514,16 @@ static inline Unk_ScriptValue Unk_ScriptEvalChecked(const Unk_ScriptLambda *lamb
     return EvalEx(lambda, argc, argv);
 }
 
+// script-manager.cpp (TU 1372): DC hash table lookup (struct defined in that file).
+// Declared here by o55-caudio-1 for common/audio/vox-action.cpp and vox-remap.cpp.
+struct Unk_DcHashTable;
+void *sub_0bbdbf0(const Unk_DcHashTable *table, uint32_t key);   // 0xbbdbf0
+
+// script-manager.cpp (TU 1372): observer registration.  The observer class body is still
+// copied into each user .cpp (script-manager.cpp, id-group.cpp, ss-manager.cpp, ...);
+// declared here by o55-caudio-1 so new users need no extern line.
+class Unk_ScriptObserver;
+void sub_0bba720(Unk_ScriptObserver *obs);   // 0xbba720 RegisterObserver [N assert function name]
+void sub_0bba850(Unk_ScriptObserver *obs);   // 0xbba850 UnregisterObserver [I]
+
 #endif // UNK_SCRIPT_H
