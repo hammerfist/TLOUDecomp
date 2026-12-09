@@ -1042,7 +1042,7 @@ public:
     virtual void vf_28();                                                 // +0x28 0x75de10 stop action
     virtual void vf_30();                                                 // +0x30 0x75de20 stop action
     virtual Unk_SsAnimatePlayback* vf_38() = 0;                           // +0x38
-    virtual void vf_40() = 0;                                             // +0x40
+    virtual const void* vf_40(bool b) = 0;                                // +0x40 (net-character-animate.cpp: GetLookatScriptInfo(bool))
     virtual StringId32 HookGetPluggableStateId(const Unk_SsAnimateRequest& req, bool looping); // +0x48
     virtual void vf_50(bool b);                                           // +0x50 0xfa8d0 (TU 115)
     virtual void vf_58();                                                 // +0x58 0x75fcc0 enter script state

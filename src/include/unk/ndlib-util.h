@@ -583,6 +583,14 @@ struct Unk_FsmStateDesc {
 };
 class Unk_Fsm_14f2948 {                         // vtable vt_14f2948 (3 slots)
 public:
+    // Inline constructor (zeroes every member) [V: inlined into the AI skill constructor
+    // 0x253780, opus55-speech-1].
+    Unk_Fsm_14f2948()
+        : m_owner(NULL), m_pState(NULL), m_pNextState(NULL), m_pPrevState(NULL), m_stateSize(0),
+          m_stateAllocSize(0), m_pStateBuf(NULL), m_pArg(NULL), m_pNextArg(NULL),
+          m_argBufAllocSize(0), m_argSize(0), m_nextArgSize(0)
+    {
+    }
     virtual ~Unk_Fsm_14f2948();                 // +0x00 0xc026a0, +0x08 0xc02730 (D0)
     virtual void sub_0c028a0(intptr_t delta, const void *lo, const void *hi); // +0x10 relocate
     void     InitRaw(void *owner, uint32_t maxStateSize, size_t maxArgSize);  // 0xc02790

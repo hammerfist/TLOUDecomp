@@ -552,6 +552,7 @@ void     sub_0a7a750(Unk_ProcessMgr* pMgr, Process* pRoot, Unk_ProcessWalkFn fn,
 void     KillTree(Process* pProcess);                                        // 0xa7f650 [curated]
 void     sub_0a7f5a0(Process* pProcess);                                     // 0xa7f5a0 tail-calls KillTree
 void     sub_0a7f5b0(Process* pProcess);                                     // 0xa7f5b0 KillTree when non-NULL
+void     sub_0a7f5c0(Unk_ProcessHandleRec* pRec, U32 id);                     // 0xa7f5c0 kill the process of a handle {rec, id}
 U32      sub_0a7f240(const Process* pProcess);                               // 0xa7f240 id (+0x18) of the current state's record
 void     sub_0a7f3f0(Process* pProcess, void* pLevel);                       // 0xa7f3f0 attach to / detach from a level
 void     sub_0a802f0(Process* pProcess, StringId32 userId);                  // 0xa802f0 set user id (+0xa8)

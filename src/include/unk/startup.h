@@ -219,6 +219,8 @@ struct Unk_156a488_target {
 struct Unk_156a480_target {
     uint8_t  pad_000[0x130];
     uint32_t field_130; // +0x130
+    uint8_t  pad_134[0x11c];
+    int32_t  field_250; // +0x250 [V] frame counter compared against stored frames (net-interactable-manager.cpp)
 };
 
 struct Unk_15181c0;  // sys-module config blob in .data (contents not analysed)
