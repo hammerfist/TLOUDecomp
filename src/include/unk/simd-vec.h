@@ -128,4 +128,11 @@ Unk_Vec4 sub_0c6e230(const Unk_Vec4 &a, const Unk_Vec4 &b, bool keepA);
 // Same declaration as nd-script-funcs.cpp's local one.
 Unk_Vec4 sub_0cd19b0(const Unk_Vec4 &a, const Unk_Vec4 &b, const Unk_Vec4 &t);
 
+// TU 1583 (not reconstructed).  INFERRED role: 4x4 matrix inverse (sret).  Declared for
+// catmull-rom-manager.cpp (o55-gspl-1).
+Unk_Mat44 sub_0cd0c90(const Unk_Mat44& m);
+// TU 1499 (tu_1499.cpp): sphere / sphere overlap (centre xyz, radius w).  Same prototype as the
+// definition; declared here for catmull-rom-manager.cpp (o55-gspl-1).
+bool sub_0c743f0(const Unk_Vec4 &a, const Unk_Vec4 &b);
+
 #endif // UNK_SIMD_VEC_H

@@ -46,4 +46,12 @@ static inline float Unk_SfxSnapshotTime(const ProcessSnapshot* p)
     return *(const float*)((const U8*)p + 0x58);
 }
 
+// audiospline.cpp (TU 727), declared for catmull-rom-manager.cpp (o55-gspl-1).  Roles INFERRED:
+// the audio-spline registry g_162a420 adds a spline with its bounding sphere / removes it.
+struct Unk_CatmullRom;
+struct Unk_Vec4;
+extern U8 g_162a420[];
+void sub_072bfa0(void* pRegistry, Unk_CatmullRom* pSpline, const Unk_Vec4* pSphere);
+void sub_072c3d0(void* pRegistry, Unk_CatmullRom* pSpline);
+
 #endif // UNK_SFX_PROCESS_H

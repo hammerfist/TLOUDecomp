@@ -1157,4 +1157,9 @@ void    sub_0f6d5d0(void* pMotion, const __m128* pVel);                 // set l
 void    sub_0f6d5e0(void* pMotion, const __m128* pVel);                 // set angular velocity
 void    sub_0f73d00(Unk_HkWorld* pWorld, Unk_HkRigidBody* pEntity, int32_t a, int32_t b);   // update filter on entity
 
+// ---- feature-db-ref.cpp (TU 713) users; added by o55-gspl-1 ----
+RigidBody* sub_0a6c270(RigidBody* pBody);         // gamephys (TU 1198): the body when its +0x40 object's +0x18 & 3 == 1, else NULL [V]
+bool       sub_0a6c2b0(const RigidBody* pBody);   // gamephys (TU 1198): +0x40 object exists and its +0x10 is non-zero [V]
+int32_t    sub_0909540(void* pBody);              // rigid-body.cpp (TU 935): motion type [I] (also declared locally in nd-attachable-object.cpp)
+
 #endif // UNK_NDPHYS_H

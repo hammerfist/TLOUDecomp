@@ -405,6 +405,16 @@ void sub_0a2c830(Unk_DMenuItem* it, const char* name, Unk_DMenuCallback cb, U64 
 void sub_0a29930(Unk_DMenuItem* it, const char* name, Unk_DMenuCallback cb, U64 data, U64 a);      // bool item [I]
 void sub_0a2da80(Unk_DMenu* m);                     // remove all items [I]
 void sub_0a2db80(Unk_DMenu* m, Unk_DMenuItem* it);  // append item [I]
+// Appended for catmull-rom-manager.cpp (o55-gspl-1); prototypes as in ss-menu.cpp's local copies.
+void sub_0a2dcc0(Unk_DMenu* m, Unk_DMenuItem* it);  // append item
+void sub_0a2ae00(Unk_DMenuItem* it, const char* name, Unk_DMenuCallback cb, I32 width,
+                 const char* fmt, I32* pValue, U64 a);              // int item (0xc8 bytes)
+void sub_0a2b960(Unk_DMenuItem* it, const char* name, Unk_DMenuCallback cb, I32 width,
+                 const char* fmt, float* pValue);                   // float item (0xc8 bytes)
+void sub_0a2bc70(Unk_DMenuItem* it, float lo, float hi);           // float range
+bool sub_0a298a0(Unk_DMenuItem* it, I32 msg);                      // bool item handler [I]
+bool sub_0a29e90(Unk_DMenuItem* it, I32 msg);                      // int item handler
+bool sub_0a2bbd0(Unk_DMenuItem* it, I32 msg);                      // float item handler
 // gamelib/state-script (TU 756, recon-state-script): context lookups used for special ids.
 // (types aligned with unk/state-script.h, which declares the same functions; recon-ss)
 struct SsContext;
@@ -500,6 +510,9 @@ bool sub_0791a30();   // 0x0791a30 PlayGo suspended? (g_1643dd0 > 0)
 // TU 777 (tu_0777.cpp): string-id value of a 16-byte tag entry, or *pDef [V 0x7a3830].
 // Same prototype as spline-tracker.cpp's local copy (o55-ndfx-1).
 const StringId32* sub_07a3830(const Unk_ParamEntry* e, const StringId32* pDef);
+// TU 777 (tu_0777.cpp): tag entry with key `key` among `count` entries, or NULL (declared for
+// catmull-rom-manager.cpp, o55-gspl-1; same prototype as tu_0777.cpp's definition).
+const Unk_ParamEntry* sub_07a3700(StringId32 key, I32 count, const Unk_ParamEntry* pEntries);
 
 // nd-dmenu.cpp (TU 1158), appended by o55-gcam-2 (camera-shake.cpp).  Same prototypes as the
 // file-local copies in ss-menu.cpp and gesture-menu.cpp.
@@ -507,7 +520,3 @@ void sub_0a29510(Unk_DMenuItem* it);                  // separator item (0x90 by
 void sub_0a2dcc0(Unk_DMenu* m, Unk_DMenuItem* it);    // append item
 bool sub_0a298a0(Unk_DMenuItem* it, I32 msg);         // bool-item callback (passed as Unk_DMenuCallback) [I]
 bool sub_0a31880(Unk_DMenuItem* it, I32 msg);         // bool-item callback (passed as Unk_DMenuCallback) [I]
-
-// TU 777 (tu_0777.cpp): string-id value of a 16-byte tag entry, or *pDef [V 0x7a3830].
-// Same prototype as spline-tracker.cpp's local copy (o55-ndfx-1).
-const StringId32* sub_07a3830(const Unk_ParamEntry* e, const StringId32* pDef);
