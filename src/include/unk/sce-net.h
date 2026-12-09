@@ -298,3 +298,292 @@ public:
     __m128   field_40;     // +0x40 [V]
     __m128   m_velocity;   // +0x50 [V][N] per second
 };
+
+// ---------------------------------------------------------------------------
+// ndlib/net/net-event-connection.cpp (TU 1030, o55-ndnet-2): Unk_NetConnection that
+// carries game events.  Class names UNRESOLVED.  'n->m_event' and
+// 'm_event->m_sendToObjectOwner' are from WritePacket's assert text; ReadPacket and
+// WritePacket are the __FUNCTION__ strings of the +0x08 / +0x10 overrides.
+// Events are created by CreateNetEventByType (t1ps4/src/game/net/net-event.cpp).
+// ---------------------------------------------------------------------------
+#include "unk/memory.h"   // Unk_SpinLock
+
+class Unk_NetEventConnection;
+
+// Event object (game side).  Only the members the connection touches.
+class Unk_NetEvent {
+public:
+    virtual ~Unk_NetEvent();                                           // +0x00/+0x08 [V] delete via +0x08
+    virtual void vf_10(Unk_BitStream *bs);                             // +0x10 read payload
+    virtual void vf_18(Unk_BitStream *bs);                             // +0x18 write payload
+    virtual void vf_20(Unk_NetEventConnection *conn);                  // +0x20 execute
+    virtual void vf_28(Unk_NetEventConnection *conn, uint32_t count,
+                       const uint16_t *data);                          // +0x28 execute with data
+    virtual void vf_30(Unk_NetEventConnection *conn, uint64_t arg);    // +0x30 owner not usable
+    virtual bool vf_38();                                              // +0x38 drop unsent (unreliable)
+    virtual bool vf_40();                                              // +0x40 ready to execute
+
+    uint8_t  m_type;               // +0x08 [V] 8 bits on the wire, CreateNetEventByType argument
+    uint8_t  field_09;             // +0x09 [V] delivery: 0 ordered/reliable, 1 resent when lost, 2 unreliable
+    uint8_t  m_refCount;           // +0x0a [V] one per queued node; deleted at 0
+    bool     field_0b;             // +0x0b [V]
+    bool     field_0c;             // +0x0c [V]
+    bool     m_sendToObjectOwner;  // +0x0d [V][N]
+    uint8_t  pad_0e[2];
+    uint32_t field_10;             // +0x10 [V] owner object id (sub_07eaa10), sent when m_sendToObjectOwner
+};
+
+// 0x28-byte queue node, one per queued / sent / received event.
+struct Unk_NetEventNode {
+    Unk_NetEventNode();                     // 0x997f30
+    ~Unk_NetEventNode();                    // 0x997f40
+
+    Unk_NetEvent     *m_event;   // +0x00 [V][N]
+    int32_t           m_seq;     // +0x08 [V] sequence number, -1 for unordered events
+    uint16_t         *m_pData;   // +0x10 [V] operator new[] (count * 2)
+    uint16_t          m_count;   // +0x18 [V] 0..15 on the wire
+    uint16_t          field_1a;  // +0x1a [V] bool flag sent with the data
+    uint32_t          pad_1c;
+    Unk_NetEventNode *m_pNext;   // +0x20 [V]
+};
+
+// 0x18-byte packet notify record: Unk_NetPacketNotify + the nodes sent in the packet.
+struct Unk_NetEventNotify : Unk_NetPacketNotify {
+    Unk_NetEventNode *m_pNodes;  // +0x10 [V]
+};
+
+struct Unk_997260;                       // net-connection.cpp (file-local type)
+void sub_0997260(Unk_997260 *p);         // 0x997260 notify record init (net-connection.cpp)
+
+// 0x190 bytes; vtable 0x14ea120 (6 slots).
+class Unk_NetEventConnection : public Unk_NetConnection {
+public:
+    typedef void (*Callback)(Unk_NetEvent *ev, float t);
+
+    Unk_NetEventConnection();                                              // 0x997f90
+    virtual Unk_NetPacketNotify *vf_00();                                  // 0x997f50
+    virtual void vf_08(Unk_BitStream *bs);                                 // 0x998210 ReadPacket [N]
+    virtual void vf_10(Unk_BitStream *bs, Unk_NetPacketNotify *notify);    // 0x998980 WritePacket [N]
+    virtual void vf_18(Unk_NetPacketNotify *notify);                       // 0x999010 acknowledged
+    virtual void vf_20(Unk_NetPacketNotify *notify);                       // 0x9991f0 lost
+    virtual void vf_28();                                                  // 0x9996e0 print wait queue
+    bool sub_0998020() const;                                              // events pending
+    void sub_0998090(Unk_NetEvent *ev, uint32_t count, const uint16_t *data, bool flag); // queue
+    void sub_0999350();                                                    // reset
+    void sub_09995b0(Callback cb, void *p);                                // set callbacks
+    void sub_09995c0();                                                    // drop expired unordered
+
+    Unk_NetEventNode *m_pSendHead;     // +0x110 [V] ordered events not yet sent, by sequence
+    Unk_NetEventNode *m_pSendTail;     // +0x118 [V]
+    Unk_NetEventNode *m_pUnordHead;    // +0x120 [V] unordered events not yet sent
+    Unk_NetEventNode *m_pUnordTail;    // +0x128 [V]
+    Unk_NetEventNode *m_pRecvHead;     // +0x130 [V] received ordered events waiting, by sequence
+    Unk_NetEventNode *m_pAckedHead;    // +0x138 [V] acknowledged ordered events past a gap
+    int32_t           m_nextSendSeq;   // +0x140 [V]
+    int32_t           m_lastAckedSeq;  // +0x144 [V] -1 initially
+    uint32_t          m_nextRecvSeq;   // +0x148 [V] printed as "Wait Seq"
+    uint32_t          pad_14c;
+    Callback          field_150;       // +0x150 [V] called with (event, 0.0f) on receipt
+    void             *field_158;       // +0x158 [V] set with field_150, not read here
+    uint32_t          pad_160;
+    int32_t           field_164;       // +0x164 [V] time stamp (sub_0a750c0, 0.5 s ahead)
+    uint64_t          pad_168;
+    Unk_SpinLock      m_lock;          // +0x170 [V]
+};
+
+Unk_NetEvent *CreateNetEventByType(uint8_t type);   // 0x3dba60 net-event.cpp (game) [N]; refcount 1
+
+// Object at *(g_1524a70 + 0x10) + 0x10 whose state ReadPacket queries before running
+// events.  g_1524a70 + 0x10 is 'g_ndConfig.m_pNetInfo' (assert text in nd-net-controller
+// Init; its byte +0x32 is IsNetActive()).  Class and slot roles UNRESOLVED.
+#include "unk/process-handle.h"   // Unk_ProcessHandle
+// INFERRED: the objects returned by session slots +0x18 and +0x20 share this class.
+class Unk_NetEventPeer {
+public:
+    virtual uint32_t vf_00();                // +0x00 id (nd-net-controller.cpp stores it)
+    virtual void vf_08(); virtual void vf_10(); virtual void vf_18();
+    virtual void vf_20();
+    virtual bool vf_28();                    // +0x28
+
+    Unk_ProcessHandle m_hObject;             // +0x08 [V] {record, id} (nd-net-controller.cpp 0xc04680)
+};
+// Record returned by session slot +0x08: a process handle at +0x08.
+struct Unk_NetObjectRef {
+    uint64_t          field_00;
+    Unk_ProcessHandle m_hObject;             // +0x08 [V] {record, id}
+};
+class Unk_NetEventSession {
+public:
+    virtual bool vf_00();                    // +0x00
+    virtual Unk_NetObjectRef *vf_08(uint32_t id); // +0x08 (net-phase-snapshot.cpp)
+    virtual void vf_10();
+    virtual Unk_NetEventPeer *vf_18(int32_t i);   // +0x18 (called with 0)
+    virtual Unk_NetEventPeer *vf_20();       // +0x20 (nd-net-controller.cpp Init)
+    virtual bool vf_28();                    // +0x28
+    virtual bool vf_30();                    // +0x30
+    virtual bool vf_38();                    // +0x38 (nd-net-controller.cpp 0xc049f0)
+    virtual bool vf_40();                    // +0x40 (nd-net-controller.cpp)
+};
+
+#include "unk/startup.h"   // g_1524a70
+// 'g_ndConfig.m_pNetInfo' is the pointer at g_1524a70 + 0x10 (inside its padding).
+static inline Unk_NetEventSession *Unk_GetNetSession()
+{
+    uint8_t *pNetInfo = *(uint8_t **)((uint8_t *)&g_1524a70 + 0x10);
+    return *(Unk_NetEventSession **)(pNetInfo + 0x10);
+}
+
+// ---------------------------------------------------------------------------
+// ndlib/net/net-phase-snapshot.cpp (TU 1428, o55-ndnet-2): the last four received
+// (animation id, time, phase, frame) samples of a remote object, newest first, and
+// the phase interpolated between them.  Class names UNRESOLVED; 'm_snapshotCount' is
+// from GetSnapshotPhase's assert text.  Times are seconds.
+// ---------------------------------------------------------------------------
+#include "unk/bound-frame.h"   // BoundFrame
+class NdGameObject;            // unk/game-object.h
+
+// 0x80 bytes; copied with the implicit assignment (+0x0c is padding, never copied).
+struct Unk_NetPhaseSample {
+    uint32_t   field_00;      // +0x00 [V] animation id (sub_09f99e0 key)
+    float      field_04;      // +0x04 [V] time stamp
+    float      field_08;      // +0x08 [V] phase 0..1
+    BoundFrame m_frame;       // +0x10 [V]
+    bool       field_70 : 1;  // +0x70 bit 0 [V]
+    bool       field_70_1 : 1;// +0x70 bit 1 [V] phase wraps from 1 to 0 (looping, INFERRED)
+};
+
+// 0x230 bytes (operator new in nd-net-controller.cpp Init).
+class Unk_NetPhaseSnapshot {
+public:
+    enum { kMaxSnapshots = 4 };
+
+    Unk_NetPhaseSnapshot();                                         // 0xc1d310
+    void sub_0c1d370();                                             // reset
+    void sub_0c1d390(Unk_NetPhaseSample s);                         // add a sample (by value: nd-net-controller.cpp copies the argument [V 0xc042c5])
+    bool GetSnapshotPhase(Unk_NetPhaseSample *pOut);                // 0xc1d4d0 [N]
+    float sub_0c1d770(bool flag, float t, NdGameObject *pObj, const Unk_NetPhaseSample &s,
+                      float *pRate);                                // phase at field_08
+    void sub_0c1d850();                                             // advance field_08
+
+    uint32_t           field_00;          // +0x000 [V] object id (session slot +0x08)
+    uint32_t           pad_04;
+    float              field_08;          // +0x008 [V] playback time
+    float              field_0c;          // +0x00c [V] phase at field_08 (sub_0c1d770)
+    float              field_10;          // +0x010 [V] phase rate between the two samples used
+    Unk_NetPhaseSample m_samples[kMaxSnapshots];   // +0x020 [V] newest first
+    uint32_t           m_snapshotCount;   // +0x220 [V][N]
+};
+
+// ---------------------------------------------------------------------------
+// ndlib/net/net-simple-snapshot.cpp (TU 1407, o55-ndnet-2): the last eight received
+// (time, frame) pairs of a remote object, newest first.  Vtable 0x14f29c0, no
+// destructor slot.  Class name UNRESOLVED; 'GetSnapshotLocator' and 'm_snapshotCount'
+// are from the assert in slot +0x18.
+// ---------------------------------------------------------------------------
+#include "unk/process-handle.h"   // Unk_ProcessHandle
+
+struct Unk_NetSimpleSample {          // 0x70 bytes
+    float      field_00;              // +0x00 [V] time stamp
+    BoundFrame m_frame;               // +0x10 [V]
+};
+
+struct Unk_NetSimpleEvent {           // 0x40 bytes, copied whole (slot +0x08)
+    float             field_00;       // +0x00 [V] time stamp
+    uint32_t          field_04;
+    Unk_ProcessHandle m_hObject;      // +0x08 [V] zeroed by the snapshot constructor (INFERRED handle)
+    uint8_t           pad_18[8];
+    float             field_20[4];    // +0x20 [V] (copied with unaligned moves: not an __m128)
+    uint32_t          field_30;       // +0x30 [V]
+    uint8_t           pad_34[0xc];
+
+    Unk_NetSimpleEvent() { m_hObject.m_pRec = 0; m_hObject.m_id = 0; }
+};
+
+class Unk_NetSimpleSnapshot {         // 0x5c0 bytes (operator new in nd-net-controller.cpp Init)
+public:
+    enum { kMaxSnapshots = 8 };
+
+    Unk_NetSimpleSnapshot();                                                // 0xc05250
+    virtual void vf_00(const BoundFrame &frame, uint32_t id, float t);      // 0xc05380 add a frame
+    virtual void vf_08(uint32_t id, const Unk_NetSimpleEvent &e);           // 0xc05470 add an event
+    virtual void vf_10();                                                   // 0xc05550 reset
+    virtual bool GetSnapshotLocator(BoundFrame *pOut);                      // 0xc05680 [N]
+    virtual void vf_20();                                                   // 0xc058c0 (not reconstructed)
+    virtual uint32_t vf_28();                                               // 0xc05eb0 field_08
+
+    uint32_t              field_08;           // +0x008 [V] object id
+    uint32_t              pad_0c;
+    float                 field_10;           // +0x010 [V] playback time (0: clock - 0.2 s)
+    uint8_t               pad_14[0xc];
+    Unk_NetSimpleSample   m_samples[kMaxSnapshots];  // +0x020 [V] newest first
+    uint32_t              m_snapshotCount;    // +0x3a0 [V][N]
+    uint8_t               pad_3a4[0xc];
+    Unk_NetSimpleEvent    m_events[kMaxSnapshots];   // +0x3b0 [V] newest first
+    uint32_t              m_eventCount;       // +0x5b0 [V]
+};
+
+// ---------------------------------------------------------------------------
+// ndlib/net/nd-net-controller.cpp (TU 1406, o55-ndnet-2): per-object network
+// controller base (vtable 0x14f2970: destructor, deleting destructor, five pure
+// virtual slots, one empty slot).  Class name UNRESOLVED.
+// ---------------------------------------------------------------------------
+class NdGameObject;
+struct Unk_Event;
+
+// Result of the controller's slot +0x10 (INFERRED view: only slots +0x18/+0x20 are called).
+class Unk_NetCtrlTarget {
+public:
+    virtual void vf_00(); virtual void vf_08(); virtual void vf_10();
+    virtual bool vf_18();
+    virtual bool vf_20(int32_t a1);          // +0x20 [V] called with 0 (0xc04680)
+
+    Unk_ProcessHandle m_hObject;             // +0x08 [V] {record, id} (0xc04390, 0xc04680)
+};
+
+// Spawn info as Init reads it (INFERRED view of Unk_ProcessSpawnInfo slot +0x08 with a
+// bool result and default).
+class Unk_NetCtrlInfo {
+public:
+    virtual void vf_00();
+    virtual bool vf_08(uint32_t key, const bool *pDef);
+};
+
+class Unk_NetController {
+public:
+    Unk_NetController();                                                    // 0xc03f10
+    virtual ~Unk_NetController();                                           // 0xc03f50
+    virtual Unk_NetCtrlTarget *vf_10(uint64_t a1) = 0;
+    virtual void vf_18() = 0;
+    virtual void vf_20(NdGameObject *pObj) = 0;                             // called by 0xc04680
+    virtual void vf_28(NdGameObject *pObj) = 0;                             // called by 0xc049f0
+    virtual void vf_30() = 0;
+    virtual void vf_38();                                                   // 0xc05060 empty
+
+    int32_t Init(NdGameObject *pObj, Unk_NetCtrlInfo *pInfo);               // 0xc03f70 [N]
+    void    sub_0c04110(intptr_t delta, uintptr_t lo, uintptr_t hi);       // relocate
+    void    sub_0c04150(void *a1, const Unk_Event *pEvent);                 // event handler
+    void    sub_0c04300(uint64_t a1, Unk_NetEventPeer *pPeer);
+    bool    sub_0c04330(uint64_t a1);
+    bool    sub_0c04390(NdGameObject *pObj, const Unk_NetCtrlTarget *pOther);
+    void    sub_0c04680(NdGameObject *pObj);
+    void    sub_0c04b80(const BoundFrame &frame, uint32_t id, float t);
+    void    sub_0c04b90();
+    bool    sub_0c04ba0(BoundFrame *pOut);
+    void    sub_0c049f0(NdGameObject *pObj);                                // send / apply locator
+    bool    sub_0c04fb0(uint64_t a1);
+
+    uint8_t                pad_08[8];
+    Locator                field_10;      // +0x10 [V] last sent locator (pos +0x10, rot +0x20)
+    Unk_NetSimpleSnapshot *m_pSimple;     // +0x30 [V]
+    int32_t                field_38;      // +0x38 [V] frame + 30 at Init
+    uint32_t               pad_3c;
+    Unk_NetPhaseSnapshot  *m_pPhase;      // +0x40 [V]
+    uint32_t               field_48;      // +0x48 [V]
+    uint8_t                pad_4c[8];
+    int32_t                field_54;      // +0x54 [V] compared > 2
+    uint32_t               field_58;      // +0x58 [V] peer id
+    int32_t                field_5c;      // +0x5c [V] clock stamp (sub_0a75080 / sub_0a750e0, 0xc04680)
+    bool                   field_60 : 1;  // +0x60 bit 0 [V] info key 0xbdb7d9d9
+    bool                   field_60_1 : 1;// +0x60 bit 1 [V] phase snapshot present
+    bool                   field_60_2 : 1;// +0x60 bit 2 [V] info key 0x9b255f95 (default true)
+};
