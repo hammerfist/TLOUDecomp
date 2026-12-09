@@ -40,15 +40,29 @@ class Unk_ActionPack
 {
 public:
     virtual void vf_00(); virtual void vf_08(); virtual void vf_10(); virtual void vf_18();
-    virtual void vf_20(); virtual void vf_28(); virtual void vf_30(); virtual void vf_38();
+    virtual void vf_20(); virtual void vf_28();
+    virtual const char* vf_30();                  // +0x30 [V] printed with %s (0x89556a) (o55-nav-4)
+    virtual void vf_38();
     virtual void vf_40(); virtual void vf_48();
     virtual void vf_50();                         // +0x50 INFERRED: unregister from its poly
+    // Slots +0x58..+0xe0 appended by o55-nav-4 (action-pack-mgr.cpp TU 893).  Roles UNRESOLVED.
+    virtual void vf_58(); virtual void vf_60(); virtual void vf_68(); virtual void vf_70();
+    virtual void vf_78(); virtual void vf_80(); virtual void vf_88(); virtual void vf_90();
+    virtual bool vf_98(int a);                    // +0x98 [V] called with 1 (0x897018)
+    virtual void vf_a0();
+    virtual bool vf_a8();                         // +0xa8 [V] bool (0x8959b9, 0x89702d)
+    virtual bool vf_b0(const void* p);            // +0xb0 [V] bool; pointer passed through from 0x896f20's last argument
+    virtual void vf_b8(); virtual void vf_c0(); virtual void vf_c8(); virtual void vf_d0(); virtual void vf_d8();
+    virtual void vf_e0(const uint32_t* p);        // +0xe0 [V] pointer to a copy of a 4-byte value (0x895bd5)
 
-    uint32_t        m_type;                       // +0x08 [V] bit index into the type masks of nav-mesh-util.cpp (o55-nav-3)
-    uint8_t         pad_0c[0x84];
+    uint32_t        m_type;                       // +0x08 [V] bit index into the type masks of nav-mesh-util.cpp (o55-nav-3); read as a byte by action-pack-mgr.cpp
+    uint32_t        m_mgrId;                      // +0x0c [V] manager slot << 16 | unique (0x895d4d); -1 logged out (o55-nav-4)
+    uint8_t         pad_10[0x80];
     NavPolyHandle   m_hRegisteredPoly;            // +0x90
     Unk_ActionPack* m_pNextRegistered;            // +0x98
-    uint8_t         pad_a0[0x14];
+    uint8_t         pad_a0[0x8];
+    class Level*    m_pLevel;                     // +0xa8 [V] compared with the level being logged out (0x896431) (o55-nav-4)
+    uint32_t        field_b0;                     // +0xb0 [V] key of the search 0x896d90 (o55-nav-4)
     uint8_t         m_disabled : 1;               // +0xb4 bit 0 [V] skipped by the searches (0x885b70) (o55-nav-3)
     uint8_t         pad_b4_1 : 7;
 };
@@ -560,6 +574,107 @@ uint32_t FindReachableActionPacksFromPolysAlongSegment(Unk_ActionPack** pOut, ui
                                                        uint32_t numPolys, const Unk_ApSegmentParams& params);
 uint32_t sub_0886450(const Unk_NavMesh* pMesh, const Unk_Vec4& posWs, Unk_PolyDistNode* pNodes, uint32_t maxNodes,
                      const Unk_PolyCostFn* pCostFn);
+
+// ---------------------------------------------------------------------------
+// Action-pack manager (action-pack-mgr.cpp TU 893).  Appended by o55-nav-4.  The global
+// instance is g_167b580 (constructed by the TU's static initialiser).  Messages name the
+// class 'ActionPackMgr' and the mutexes 'ActionPack Mutex'; the type names here stay
+// placeholders.  Functions are written as free functions taking the object first, as the
+// nav-mesh manager above.  Offsets [V], roles [I] unless noted.
+// ---------------------------------------------------------------------------
+#include "unk/memory.h"           // Unk_SpinLock
+#include "unk/process-handle.h"   // Unk_ProcessHandle
+
+class Process;
+
+// One action-pack mutex (0xb0 bytes; 0xc8 of them in one new[] of 0x8980 bytes, 0x895b0f).
+// The action-pack references are 4-byte handles of TU 895 (sub_0898520 / sub_0898540:
+// the action pack's m_mgrId, -1 none).
+struct Unk_ActionPackMutex
+{
+    uint32_t          m_nameId;          // +0x00 [V] key of 0x896290
+    int32_t           m_numRegistered;   // +0x04 [V] entries used in m_hRegistered (signed: 0x895474, 0x8962e3)
+    int32_t           m_numUsers;        // +0x08 [V] counted by 0x8957c0 / 0x8958a0
+    uint32_t          m_hOwner;          // +0x0c [V] action pack handle (0x8959f0)
+    uint32_t          m_hWaiting[4];     // +0x10 [V] action pack handles (0x895480)
+    Unk_ProcessHandle m_users[8];        // +0x20 [V] process handles {record, id}
+    uint32_t          m_hRegistered[4];  // +0xa0 [V] action pack handles; message 'has too many registered Aps' [N]
+};
+
+typedef void (*Unk_ActionPackFn)(Unk_ActionPack* pAp);
+
+struct Unk_ActionPackMgr                 // 0x480 bytes (memset in the constructor 0x895a60)
+{
+    enum { kMaxActionPackCount = 0x1000 };   // [N] message 'increase kMaxActionPackCount'
+
+    uint64_t             m_used[0x40];               // +0x000 [V] slot allocated (LoginActionPack)
+    uint64_t             m_loggedIn[0x40];           // +0x200 [V] set by 0x8960d0, cleared by 0x896190; lookups need it
+    Unk_ActionPack**     m_pActionPack;              // +0x400 [V] kMaxActionPackCount entries (name [N] from TU 903)
+    uint8_t*             m_apType;                   // +0x408 [V] Unk_ActionPack::m_type per slot, 0xff free (name [N] from TU 903)
+    uint32_t             m_nextUnique;               // +0x410 [V] low 16 bits go into the ids
+    uint32_t             m_numLoggedIn;              // +0x414 [V]
+    uint32_t             m_numActionPacks;           // +0x418 [V]
+    uint32_t             m_peakActionPacks;          // +0x41c [V] high-water mark of m_numActionPacks
+    uint32_t             m_maxActionPackMutexCount;  // +0x420 [V] 0xc8 [N] message 'Increase m_maxActionPackMutexCount'
+    uint8_t              m_traversalDirty;           // +0x424 [V] set by 0x896960, consumed by 0x896970
+    uint8_t              pad_425[3];
+    Unk_ActionPackMutex* m_pMutexes;                 // +0x428 [V]
+    Unk_SpinLock         m_lock;                     // +0x430 [V] word +0x430 only
+    Unk_ActionPackFn     m_pfnOnLogin;               // +0x450 [V] called by 0x8960d0
+    Unk_ActionPackFn     m_pfnOnLogout;              // +0x458 [V] called by 0x896190
+    uint8_t              pad_460[0x20];
+
+    Unk_ActionPackMgr();                             // 0x895a60
+};
+extern Unk_ActionPackMgr g_167b580;
+
+// action-pack-mgr.cpp (TU 893)
+void            sub_0895400(Unk_ActionPackMutex* pMutex);
+void            sub_0895430(Unk_ActionPackMutex* pMutex, uint32_t nameId);
+bool            sub_0895470(const Unk_ActionPackMutex* pMutex);
+void            sub_0895480(Unk_ActionPackMutex* pMutex, Unk_ActionPack* pAp);
+void            sub_0895540(Unk_ActionPackMutex* pMutex, Unk_ActionPack* pAp);
+void            sub_0895710(Unk_ActionPackMutex* pMutex, Unk_ActionPack* pAp);
+void            sub_08957c0(Unk_ActionPackMutex* pMutex, Process* pProcess);
+void            sub_08958a0(Unk_ActionPackMutex* pMutex, Process* pProcess);
+bool            sub_0895990(Unk_ActionPackMutex* pMutex, const Unk_ActionPack* pAp);
+bool            sub_08959f0(Unk_ActionPackMutex* pMutex, Unk_ActionPack* pAp);
+void            sub_0895aa0(Unk_ActionPackMgr* pMgr);
+void            sub_0895b60(Unk_ActionPackMgr* pMgr, Unk_ActionPackFn pfn);
+void            sub_0895b70(Unk_ActionPackMgr* pMgr, Unk_ActionPackFn pfn);
+void            sub_0895b80(Unk_ActionPackMgr* pMgr, const uint32_t* pValue);
+void            LoginActionPack(Unk_ActionPackMgr* pMgr, Unk_ActionPack* pActionPack);
+void            sub_0895f20(Unk_ActionPackMgr* pMgr, Unk_ActionPack* pAp, int64_t delta, uintptr_t lo, uintptr_t hi);
+void            sub_0895ff0(Unk_ActionPackMgr* pMgr, Unk_ActionPack* pAp);
+void            sub_08960d0(Unk_ActionPackMgr* pMgr, Unk_ActionPack* pAp);
+void            sub_0896190(Unk_ActionPackMgr* pMgr, Unk_ActionPack* pAp);
+Unk_ActionPack* sub_0896250(Unk_ActionPackMgr* pMgr, uint32_t id);
+Unk_ActionPackMutex* sub_0896290(Unk_ActionPackMgr* pMgr, uint32_t nameId);
+void            LogoutLevel(Unk_ActionPackMgr* pMgr, Level* pLevel);
+void            sub_08965b0(Unk_ActionPackMgr* pMgr);
+void            sub_0896670(Unk_ActionPackMgr* pMgr);
+void            sub_08967e0(Unk_ActionPackMgr* pMgr);
+void            sub_0896960(Unk_ActionPackMgr* pMgr);
+void            sub_0896970(Unk_ActionPackMgr* pMgr);
+uint32_t        sub_08969e0(Unk_ActionPackMgr* pMgr, int32_t slotMod4, Unk_ActionPack** pOut, uint32_t maxOut,
+                            int32_t numPoints, const Unk_Vec4* pPoints, const Unk_ActionPack* pExclude);
+uint32_t        sub_0896d90(Unk_ActionPackMgr* pMgr, Unk_ActionPack** pOut, uint32_t maxOut, uint32_t key);
+uint32_t        sub_0896de0(Unk_ActionPackMgr* pMgr, Unk_ActionPack** pOut, uint32_t maxOut, uint8_t type);
+void            sub_0896f20(Unk_ActionPackMgr* pMgr, Unk_ActionPack** ppOut, uint8_t type, const Unk_Vec4* pPos,
+                            const void* pFilterArg);
+uint64_t        sub_0897160(const Unk_ActionPackMgr* pMgr);
+uint64_t        sub_0897190(const Unk_ActionPackMgr* pMgr);
+void            sub_08971c0();
+
+// action-pack.cpp (TU 899, path unknown), not reconstructed.
+Unk_Vec4 sub_0899d50(const Unk_ActionPack* pAp);    // INFERRED: world position of the pack (sret)
+// traversal-action-pack.cpp (TU 891), not reconstructed.  Type-1 packs.
+Unk_NavMesh* sub_0891af0(const Unk_ActionPack* pAp);              // mesh of the handle at +0x180
+bool         sub_0892740(const Unk_ActionPack* pAp, Unk_Vec4 pos); // INFERRED: point test (copy passed by address)
+void         sub_0892aa0(Unk_ActionPack* pAp);                    // UNRESOLVED role (rebuild after a nav change)
+void         sub_0893550(Unk_ActionPack* pAp);                    // INFERRED: drop path nodes, clear the mesh / poly handles
+// nav-path-node-mgr.cpp (TU 908): defined there without parameters; 0x8969bf passes &g_1693eb0.
+void         sub_08aa9f0();
 
 // nav-mesh-shared.cpp (TU 901), not reconstructed; declared by o55-gai-2 for search-map-portal.cpp
 // (0x9708eb).  Both return a Unk_Vec4 through a hidden pointer; roles [I] from the poly vertex

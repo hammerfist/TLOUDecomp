@@ -32,6 +32,7 @@
 #include "unk/ndlib-io.h"       // Unk_Joypad and the joypad.cpp / joypad-ps4.cpp functions
 #include "unk/text.h"           // StringIdSelection
 #include "unk/gamelib-script.h"
+#include "unk/nav.h"            // nav-mesh manager (g_1520860), Unk_FindNavMeshParams
 
 // ---------------------------------------------------------------------------
 // Declarations first needed by part 1 of the natives.
@@ -500,27 +501,7 @@ void  sub_0becb40(void** p, void* v);                 // boxedvalue.cpp: store p
 float sub_0bed080(const BoxedValue* v, float def);    // boxedvalue.cpp: as float
 uint32_t sub_0be8750(uint32_t seed, int value, bool flag);   // tu_1381.cpp
 
-// nav (nav-mesh-mgr.cpp, nav-mesh-handle.cpp).  The manager is *g_1520860.
-extern void* g_1520860;
-U64   sub_089ad80(void* pMgr, StringId32 id);              // nav mesh handle by name (0 none) [I]
-void  sub_089ae50(void* pMgr, U64 hMesh, bool enable);
-U32   sub_089b320(void* pMgr, const void** pOut, U32 max); // all nav meshes [I]
-void  sub_08990b0(U64* pHandle, const void* pMesh);        // handle constructor [I]
-void  sub_089a6e0(void* pMgr, void* pQuery);               // closest point query [I]
-
-// Closest-point query block passed to sub_089a6e0 (0x40 bytes on the stack). [V] layout.
-struct Unk_089a6e0
-{
-    Unk_Vec4 m_pos;       // +0x00 in
-    float    m_radius;    // +0x10 in (arg 2, default 1.0) [I]
-    float    m_height;    // +0x14 in (arg 3, default 5.0) [I]
-    U32      field_18;    // +0x18 0
-    U8       field_1c;    // +0x1c 0
-    U8       pad_1d[3];
-    Unk_Vec4 m_result;    // +0x20 out
-    U64      field_30;    // +0x30 0
-    U64      field_38;    // +0x38 0; non-zero when a point was found [I]
-};
+// nav (nav-mesh-mgr.cpp, nav-mesh-handle.cpp): unk/nav.h.  The manager is *g_1520860.
 
 // region (TU 834)
 extern U8 g_1647396[];   // object passed as `this` (bss) [I]
@@ -4512,8 +4493,10 @@ Unk_ScriptValue sub_081f9e0(int argc, Unk_ScriptValue* argv, const void* self)
     ScriptArgIterator it(argc, argv, self, 1);
     StringId32 id = it.NextStringId(g_1520710, g_1520714);
     bool enable = it.sub_08119d0(true, g_1520714);
-    U64 hMesh = sub_089ad80(g_1520860, id);
-    if (hMesh)
+    Unk_NavMeshHandle hMesh = sub_089ad80(g_1520860, id);
+    U64 idBits;
+    __builtin_memcpy(&idBits, &hMesh, sizeof(idBits));   // whole 8-byte id tested [V]
+    if (idBits)
         sub_089ae50(g_1520860, hMesh, enable);
     else
         // the name argument is "" (string-id-to-string compiled out) [V]
@@ -4530,12 +4513,12 @@ Unk_ScriptValue sub_081faa0(int argc, Unk_ScriptValue* argv, const void* self)
     StringId32 level = it.NextStringId(g_1520710, g_1520714);
     bool enable = it.sub_08119d0(true, g_1520714);
     if (level) {
-        const void* meshes[0x400];
+        Unk_NavMesh* meshes[0x400];
         U32 n = sub_089b320(g_1520860, meshes, 0x400);
         for (U32 i = 0; i < n; ++i) {
-            const void* pMesh = meshes[i];
+            const Unk_NavMesh* pMesh = meshes[i];
             if (*(const StringId32*)((const U8*)pMesh + 0x30) == level) {
-                U64 hMesh;
+                Unk_NavMeshHandle hMesh;
                 sub_08990b0(&hMesh, pMesh);
                 sub_089ae50(g_1520860, hMesh, enable);
             }
@@ -4555,17 +4538,17 @@ Unk_ScriptValue sub_081fb90(int argc, Unk_ScriptValue* argv, const void* self)
     float height = it.NextFloat(5.0f, g_1520714);
     BoundFrame* bf = new (Unk_ScriptTempAlloc(0x60)) BoundFrame();
     *bf = *pFrame;   // no NULL check [V]
-    Unk_089a6e0 q;
-    q.field_18 = 0;
+    Unk_FindNavMeshParams q;
+    q.m_bindSpawnerId = 0;
     q.field_1c = 0;
-    q.field_30 = 0;
-    q.field_38 = 0;
+    q.m_pPoly = NULL;
+    q.m_pMesh = NULL;
     q.m_radius = radius;
-    q.m_height = height;
+    q.m_yThreshold = height;
     q.m_pos = pFrame->GetLocatorWs().m_pos;
     sub_089a6e0(g_1520860, &q);
-    if (q.field_38 != 0)
-        bf->sub_0a7c000(q.m_result);
+    if (q.m_pMesh != NULL)
+        bf->sub_0a7c000(q.m_nearestPos);
     return Unk_SVPtr(bf);
 }
 

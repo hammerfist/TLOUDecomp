@@ -30,6 +30,7 @@
 #include "unk/ndlib-util.h"     // Unk_BitStream
 #include "unk/game-object.h"
 #include "unk/msg.h"            // ScopedTempAllocator (wave 3, recon-obj-g)
+#include "unk/nav.h"            // NavPolyHandle, sub_089a6e0 (nav-mesh manager)
 
 void* operator new(size_t size);
 void  operator delete(void* p) noexcept;
@@ -41,27 +42,10 @@ static const char s_file[] =
 // ---------------------------------------------------------------------------
 // Callees outside this TU (roles from their use here; signatures provisional).
 // ---------------------------------------------------------------------------
-struct NavPolyHandle                                 // nav-mesh-handle.cpp
-{
-    U64 m_value;
-    NavPolyHandle(void* pPoly);                      // 0x899110 [N: DB name, string-evidence]
-};
-void* sub_08991d0(const U64* pHandle);               // nav-mesh-handle.cpp: poly of a handle (NULL when stale)
+// NavPolyHandle, sub_08991d0 (nav-mesh-handle.cpp): unk/nav.h.  The object keeps the handle
+// as a U64 (field_270).
 void  sub_0883d70(void* pPoly, bool block);          // nav-mesh.cpp: block / unblock a poly [I]
-struct Unk_NavPolyQuery                              // argument of sub_089a6e0 [V: 0x7dc5c0 frame]
-{
-    Unk_Vec4 m_pos;        // +0x00 query position (world locator position)
-    float    m_radius;     // +0x10 0.35
-    float    m_height;     // +0x14 1.0
-    U32      m_bindId;     // +0x18 NdLocatableObject +0x138
-    U8       m_flag;       // +0x1c 0
-    U8       pad_1d[3];
-    Unk_Vec4 m_outPos;     // +0x20 closest point found
-    void*    m_outPoly;    // +0x30 poly found (NULL: none)
-    U64      pad_38;
-};
-extern void* g_1520860;                                   // nav-mesh manager
-void  sub_089a6e0(void* pMgr, Unk_NavPolyQuery* pQuery);  // nav-mesh-mgr.cpp: find poly
+// sub_089a6e0, Unk_FindNavMeshParams, g_1520860 (nav-mesh-mgr.cpp): unk/nav.h.
 void  sub_0898520(U32* pList, U32 value);                 // child list head init
 Process* sub_0898540(U32* pList);                         // first child of the list (next at +0xa0)
 void  sub_078aff0(void* p);                               // catmull-rom.cpp: spline object ctor
@@ -70,7 +54,7 @@ void  sub_09d1650(void* p);                               // skel-table.cpp: rel
 extern U8 g_172ad80[];                                    // anim-data pool (anim-mgr.cpp)
 void  sub_09ff1a0(void* pPool, void* p);                  // anim-mgr.cpp: free anim data
 void  sub_08a15a0(void* pPlatform, NdGameObject* pOwner); // platform-control.cpp: release
-extern U8 g_167b450[];                                    // nav blocker manager
+// g_167b450: nav blocker manager object (unk/nav.h; passed by address)
 void  sub_0887c50(void* pMgr, NdGameObject* pOwner, void* pBlocker); // nav-blocker-mgr.cpp: release
 void  DestroyCompositeBody(void* pBody);                  // 0x91c7d0 [N: DB name]
 void  sub_091a310(void* pBody);                           // composite-body.cpp: destructor
@@ -100,9 +84,9 @@ static inline NdGameObjectSnapshot* AsGameObjectSnapshot(ProcessSnapshot* p)
 // the object blocks.
 static inline void ReleaseNavPoly(U64* pHandle)
 {
-    if (void* pPoly = sub_08991d0(pHandle)) {
+    if (void* pPoly = sub_08991d0((const NavPolyHandle*)pHandle)) {
         sub_0883d70(pPoly, false);
-        *pHandle = NavPolyHandle(NULL).m_value;
+        *(NavPolyHandle*)pHandle = NavPolyHandle(NULL);
     }
 }
 
@@ -261,7 +245,7 @@ NdGameObject::~NdGameObject()
         field_278 = NULL;
     }
     if (field_260) {
-        sub_0887c50(g_167b450, this, field_260);
+        sub_0887c50(&g_167b450, this, field_260);
         field_260 = NULL;
     }
     if (field_210) {
@@ -298,21 +282,21 @@ void sub_07dc5c0(NdGameObject* pObj, bool b)
     ReleaseNavPoly(&pObj->field_270);
     if (!b)
         return;
-    Unk_NavPolyQuery q;
-    q.m_flag = 0;
-    q.m_outPoly = NULL;
-    q.pad_38 = 0;
+    Unk_FindNavMeshParams q;
+    q.field_1c = 0;
+    q.m_pPoly = NULL;
+    q.m_pMesh = NULL;
     Locator loc = pObj->m_boundFrame.GetLocatorWs();
     q.m_pos = loc.m_pos;
     q.m_radius = 0.35f;
-    q.m_height = 1.0f;
-    q.m_bindId = pObj->m_bindSpawnerId;
+    q.m_yThreshold = 1.0f;
+    q.m_bindSpawnerId = pObj->m_bindSpawnerId;
     sub_089a6e0(g_1520860, &q);
-    void* pPoly = q.m_outPoly;
+    Unk_NavPoly* pPoly = q.m_pPoly;
     if (!pPoly)
         return;
     // xz distance: rsqrt estimate with one Newton step, zero below FLT_MIN [V]
-    __m128 d = _mm_sub_ps(q.m_outPos.m, q.m_pos.m);
+    __m128 d = _mm_sub_ps(q.m_nearestPos.m, q.m_pos.m);
     d = _mm_mul_ps(d, d);
     __m128 len2 = _mm_add_ps(_mm_permute_ps(d, 0), _mm_permute_ps(d, 0xaa));
     __m128 r = _mm_rsqrt_ps(len2);
@@ -322,7 +306,7 @@ void sub_07dc5c0(NdGameObject* pObj, bool b)
     __m128 len = _mm_and_ps(_mm_mul_ps(len2, r), _mm_cmple_ps(_mm_set1_ps(1.1754943508222875e-38f), len2));
     if (_mm_cvtss_f32(len) < 0.35f) {
         sub_0883d70(pPoly, true);
-        pObj->field_270 = NavPolyHandle(pPoly).m_value;
+        *(NavPolyHandle*)&pObj->field_270 = NavPolyHandle(pPoly);
     }
 }
 
@@ -2242,7 +2226,6 @@ void  sub_0c049f0(void* p, NdGameObject* pObj);          // [I]
 void* sub_079ea80(void* pMap, StringId32 key);           // [I] tag lookup
 bool  sub_079eb50(void* pTag, const bool* pDef);         // [I] tag as bool
 void* sub_08879e0(void* pMgr, NdGameObject* pObj, U32 a, U32 b);   // nav blocker alloc (g_167b450) [I]
-extern U8 g_167b450[];
 void  sub_07e2fb0(NdGameObject* pObj);                   // nav blocker: update from the body [I] (801 bytes)
 
 // @func 0x007e62b0
@@ -2386,7 +2369,7 @@ bool sub_07e65a0(NdGameObject* pObj, U32 type, U64 a)
     pObj->field_268 = a;
     if (!pObj->field_210)
         return false;
-    void* pBlocker = sub_08879e0(g_167b450, pObj, 3, 0);
+    void* pBlocker = sub_08879e0(&g_167b450, pObj, 3, 0);
     SetNavBlocker(pObj, pBlocker);
     *(U32*)((U8*)pBlocker + 8) = type;
     pObj->field_2f0 |= 0x40;

@@ -23,6 +23,7 @@ inline void* operator new(size_t, void* p) { return p; }   // placement new (no 
 #include "unk/memory.h"     // Unk_SpinLock, Unk_SpinLockAcquire / Release, sub_0c823f0
 #include "unk/msg.h"        // ScopedTempAllocator
 #include "unk/ndlib-io.h"   // Unk_FileSystem, Unk_Prefetcher, PrefetchFile
+#include "unk/nav.h"        // Unk_NavMeshArray, Unk_FindNavMeshParams, sub_08859a0
 
 static const char s_file[] =
     "c:/perforce/discbot02/t1ps4final-1.11/shared/src/gamelib/level/level.cpp";
@@ -60,14 +61,7 @@ struct Unk_DependentNode
     Unk_DependentNode**   m_ppPrev;     // +0x18 [N]
 };
 
-// Nav-mesh pointer list ('ListArray', corelib/containers/list-array.h) [N].
-struct Unk_NavMesh;
-struct Unk_NavMeshArray
-{
-    U32           m_size;       // +0x00 [N 'm_size']
-    U32           m_allocSize;  // +0x04 [N 'm_allocSize']
-    Unk_NavMesh** m_pData;      // +0x08
-};
+// Nav-mesh pointer list: Unk_NavMeshArray (unk/nav.h).
 
 // Cover action-pack pool (0x100 bytes; 'AllocateCoverActionPack' message) [V].
 struct Unk_CoverPool
@@ -251,8 +245,6 @@ void         sub_0749650(void* pMgr, void* p);
 void         sub_088f050(Unk_NavMesh* pMesh, Level* pLevel);
 void         sub_088fbd0(Unk_NavMesh* pMesh, Level* pLevel);
 void         sub_08841e0(Unk_NavMesh* pMesh);
-struct Unk_FindNavMeshParams;
-void         sub_08859a0(Unk_NavMeshArray* pArray, Unk_FindNavMeshParams* pParams);
 struct Unk_Corner;
 Unk_Corner*  GetCorner(void* pFeatureDb, I32 index);
 struct Unk_ActionPack;
@@ -269,8 +261,7 @@ void*        sub_0805390(Unk_Region* pRegion, Unk_RegionEntry* pEntry);
 extern U8    g_1643670[];
 void         sub_0782430(void* pMgr);
 void         sub_07823c0(void* pMgr, void* p);
-extern U8    g_167b580[];
-void         LogoutLevel(void* p, Level* pLevel);
+// g_167b580, LogoutLevel (action-pack-mgr.cpp): unk/nav.h.
 extern U8    g_1a999a0[];
 void         sub_0c17860(void* pMgr, void* pNode, U32 a);
 void         sub_0c17a80(void* pMgr, void* p);
@@ -796,7 +787,7 @@ void sub_0798d10(Level* pLevel)
             sub_08841e0(pMesh);
         }
     }
-    LogoutLevel(g_167b580, pLevel);
+    LogoutLevel(&g_167b580, pLevel);
     sub_0797750((EntitySpawner*)pLevel);   // spawner hook +0x28 with the level as argument [V]
     r->m_pCoverPool = NULL;
 }
@@ -922,19 +913,7 @@ void LogoutNavMesh(Level* pLevel, Unk_NavMesh* pMesh)
         r->m_pNavMeshArray = NULL;
 }
 
-// Search parameters of FindBestNavMeshOldWayWs (nav-mesh-util.cpp) [V layout].
-struct Unk_FindNavMeshParams
-{
-    Unk_Vec4  m_pos;        // +0x00
-    float     m_radius;     // +0x10
-    float     m_yThreshold; // +0x14
-    StringId32 m_levelId;   // +0x18 0xc84aed14 = any [V]
-    U8        field_1c;
-    U8        pad_1d[3];
-    Unk_Vec4  m_nearestPos; // +0x20 result
-    void*     m_pPoly;      // +0x30 result
-    Unk_NavMesh* m_pMesh;   // +0x38 result
-};
+// Search parameters: Unk_FindNavMeshParams (unk/nav.h).
 
 // @func 0x00799390
 // FindNavMeshWs [N: assert function 'FindNavMeshWs']: search this level's nav meshes.
@@ -960,7 +939,7 @@ Unk_NavMesh* sub_0799450(Level* pLevel, const Unk_Vec4* pPos, StringId32 levelId
     params.m_pMesh = NULL;
     params.m_pos = *pPos;
     if (r->m_pNavMeshArray != NULL) {
-        params.m_levelId = levelId;
+        params.m_bindSpawnerId = levelId;
         params.m_pPoly = NULL;
         params.m_pMesh = NULL;
         CheckNavMeshArray(r, "FindNavMeshWs", 0x1e0);
