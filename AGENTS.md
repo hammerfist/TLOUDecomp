@@ -147,6 +147,9 @@ python tools/tlou.py release <addr>... --agent <name>
   "tidy" code outside your claim; re-read a shared file right before editing it and keep edits local.
 * Shared headers are the main conflict point: re-read before editing, append small edits, never reorder or
   rewrite another area's declarations ([src/include/AGENTS.md](src/include/AGENTS.md)).
+* When you commit (only when asked), stage each function's `db/curated/` rows in the same commit as its
+  source file. The pre-commit hook in `tools/hooks/` refuses rows whose source file is not staged; never
+  bypass it with `--no-verify`.
 * If you need a change in someone else's function or header area, describe it in your report (or in the
   subsystem write-up under "proposals") instead of making it.
 

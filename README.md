@@ -201,6 +201,13 @@ python tools/tlou.py check
 ```
 
 `stats` prints the image's SHA-256: it must match the one at the top of [docs/PROGRESS.md](docs/PROGRESS.md).
+Then turn on the pre-commit hook. It refuses a commit that would add `check` errors, such as curated rows
+whose source file was left out of the commit:
+
+```powershell
+git config core.hooksPath tools/hooks
+```
+
 Self-tests: `python tools/tlou.py abi --selftest`, `check --selftest`, `progress --selftest`, `objdiff --selftest`.
 
 ### 5. Build and compare the source

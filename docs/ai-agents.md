@@ -47,7 +47,8 @@ Set up the TLOUDecomp project on this Windows machine. Work step by step and sto
 5. If CUSA00552/eboot.elf does not exist, ask me before downloading ps4_unfself.py from https://github.com/SocraticBliss/ps4_unfself, then run it from inside CUSA00552: python <path-to>\ps4_unfself.py eboot.bin
 6. Run: python tools/tlou.py db build, then python tools/tlou.py stats. Confirm the printed SHA-256 matches the one at the top of docs/PROGRESS.md.
 7. Run the self-tests: python tools/tlou.py abi --selftest, check --selftest, progress --selftest and objdiff --selftest. Then run python tools/tlou.py check.
-8. Report what passed, what failed, and the current phase from ROADMAP.md.
+8. Turn on the pre-commit hook: git config core.hooksPath tools/hooks
+9. Report what passed, what failed, and the current phase from ROADMAP.md.
 
 Rules: never modify, move or commit anything in CUSA00552/ other than creating eboot.elf in step 5. Never commit game files, dumps or disassembly. Do not claim or edit any functions yet. Do not commit or push.
 ```
@@ -80,7 +81,10 @@ someone else holds is never handed out. When running several agents in parallel:
 * give each agent its own scratch folder named after its agent name (`<scratch>/<agentname>/`); an agent
   writes temporary files only there, never elsewhere in a shared scratch folder or in another agent's;
 * have each agent `release` everything it did not finish before it stops;
-* run `python tools/tlou.py check` afterwards: it reports stale claims and conflicting markers.
+* run `python tools/tlou.py check` afterwards: it reports stale claims and conflicting markers;
+* commit each agent's source files together with its own rows of `db/curated/*.csv`, never the rows of an
+  agent that is still working: the pre-commit hook (`git config core.hooksPath tools/hooks`) refuses rows
+  whose source file is not in the commit.
 
 ## 3. Provide the evidence
 
