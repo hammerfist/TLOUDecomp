@@ -71,7 +71,7 @@ public:
     virtual void     vf_18(intptr_t delta, uintptr_t lo, uintptr_t hi);   // +0x18 0x7ae340 relocate
     virtual void     vf_20(Process* pObj);                           // +0x20 0x7ae360 empty (npc-interactable forwards pObj to vf_00)
     virtual void     vf_28(Process* pObj, Process* pWho, bool a, bool b);  // +0x28 0x7ad5f0 empty (request-interact)
-    virtual void     vf_30();                                        // +0x30 0x7ad6b0 empty
+    virtual void     vf_30(Process* pObj, Process* pWho);            // +0x30 0x7ad6b0 empty; args from carry-object-stand [V]
     virtual void     vf_38();                                        // +0x38 0x7ad6c0 empty
     virtual U32      vf_40();                                        // +0x40 0x7ad5d0 0
     virtual Unk_Vec4 vf_48(const void* a, const void* b, const float* p);   // +0x48 0x7ac220 splat p[2]
@@ -143,3 +143,20 @@ public:
     U32                    pad_44;
     Unk_InteractLambda     m_lambda;     // +0x48 [V] override interaction lambda
 };   // size 0x68 [V]: the constructor clears the lambda (+0x48..+0x67) with one ymm store
+
+// interactable.cpp (TU 359, not reconstructed): the game-side interact control, base of the
+// controls in melee-interactable.cpp and carry-object-stand.cpp (vtable slots +0x78, +0xb8,
+// +0xc0, +0xc8, +0xe0, +0xe8 and a new +0x100) [V].
+class Unk_GameInteractControl : public NdInteractControl
+{
+public:
+    virtual ~Unk_GameInteractControl() {}
+    virtual Unk_Vec4 vf_78(Process* pObj, Unk_ProcessHandleRec* pWhoRec, U32 whoId, U32 c);   // 0x2d2ef0
+    virtual void     vf_b8(const void* a, const void* b, bool c, bool d, bool e);              // 0x2d1c70
+    virtual void     vf_c0();                                                                 // 0x2d22f0
+    virtual __m128   vf_c8(const void* a, const void* b, U32 c);                              // 0x2d2b90
+    virtual void     vf_e0(const void* a, Process* pWho);                                     // 0x2d20d0
+    virtual bool     vf_e8();                                                                 // 0x2d1c50
+    virtual bool     vf_100();                                                                // 0x2d28b0
+};
+

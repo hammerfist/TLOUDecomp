@@ -4070,32 +4070,7 @@ void NdGameObject::vf_2f8(U64 a1)
     ((Fn40)(*(void***)field_160)[0x40 / 8])(field_160, &ev);
 }
 
-// Composite-body description (0x80 bytes, 32-byte aligned) [V: 0x7e4efd..0x7e4f86].
-struct __attribute__((aligned(32))) Unk_CompositeBodyDesc
-{
-    NdGameObject* m_pOwner;     // +0x00
-    U64           field_08;     // +0x08
-    U32           field_10;     // +0x10 8
-    U32           m_count;      // +0x14 *pSrc
-    void*         m_pPhysFxSet; // +0x18 slot +0x3a8
-    void**        m_pCloths;    // +0x20 cloth prototypes (FindClothPrototypes)
-    void**        m_pClothInst; // +0x28 zeroed, same size
-    U32           field_30;
-    U32           field_34;
-    U32           m_numCloths;  // +0x38
-    U32           field_3c;
-    void*         m_pSrcA;      // +0x40 source (0x7e4ea0)
-    void*         m_pSrcB;      // +0x48 source (0x7e5020)
-    float         field_50;     // +0x50 1.0
-    float         field_54;     // +0x54 -1.0
-    U8            field_58, field_59, field_5a, field_5b, field_5c;   // 0,1,0,1,0
-    U8            pad_5d[3];
-    Unk_Vec4      field_60;     // +0x60 0
-    U8            field_70;     // +0x70 1
-    U8            pad_71[3];
-    U32           field_74;     // +0x74 0
-    U64           field_78;     // +0x78 0
-};
+// Unk_CompositeBodyDesc: unk/game-object.h (shared with nd-cutscene-actor.cpp).
 
 bool  sub_08e4250();                                       // havok world ready [I]
 void  sub_091a260(void* pBody);                            // composite body constructor [I]

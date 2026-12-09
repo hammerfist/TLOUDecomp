@@ -67,13 +67,17 @@ struct Unk_NavMesh
 {
     uint8_t      pad_00[0x38];
     Unk_NavId    m_id;          // +0x38
-    uint8_t      pad_40[0x08];
+    const char*  m_name;        // +0x40 [V] printed as the mesh name (nav-blocker-mgr.cpp)
     Unk_NavPoly* m_pPolys;      // +0x48 polys, 0x80 bytes each
     uint8_t      pad_50[0x2c];
     uint16_t     m_numPolys;    // +0x7c
     uint8_t      pad_7e[2];
     Locator      m_locator;     // +0x80 INFERRED role
 };
+
+// nav-mesh-handle.cpp (TU 897).
+void         sub_08990b0(Unk_NavMeshHandle* self, const Unk_NavMesh* pMesh);   // handle from a mesh (NULL: null id)
+Unk_NavMesh* sub_08990d0(const Unk_NavMeshHandle* self);                       // handle -> mesh or NULL
 
 struct Unk_NavMeshMgr;
 extern Unk_NavMeshMgr* g_1520860;                                     // nav-mesh manager

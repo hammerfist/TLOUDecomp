@@ -30,7 +30,8 @@ struct RigidBody;
 // (rsi, edx) by 0xa7b680.
 struct RigidBodyHandle
 {
-    RigidBody* m_pBody;   // +0x00
+    RigidBody* m_pBody;   // +0x00 [V] in fact the address of the body's slot in the handle table
+                          //       g_1759500 (gamephys.cpp: ToBody dereferences it); name kept
     uint32_t   m_id;      // +0x08
     uint32_t   pad_0c;
 
@@ -53,8 +54,11 @@ struct Locator
 
 struct RigidBody
 {
-    Locator m_loc;       // +0x00 current world locator (copied into the binding's parent space) [V]
-    Locator m_locPrev;   // +0x20 [I] previous-frame locator (0xa7c430 / 0xa7c690 diff the two)
+    Locator  m_loc;           // +0x00 current world locator (copied into the binding's parent space) [V]
+    Locator  m_locPrev;       // +0x20 [I] previous-frame locator (0xa7c430 / 0xa7c690 diff the two)
+    uint8_t  pad_40[0x10];
+    uint32_t m_handleId;      // +0x50 [V][N 'pBody->m_handleId != kInvalidId'] (gamephys.cpp)
+    uint16_t m_handleIndex;   // +0x54 [V][N 'pBody->m_handleIndex < kMaxRigidBodyHandles'] slot in g_1759500
 };
 
 // ---------------------------------------------------------------------------

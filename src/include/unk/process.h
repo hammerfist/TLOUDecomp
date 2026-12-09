@@ -750,7 +750,7 @@ extern "C" int __cxa_atexit(void (*fn)(void*), void* arg, void* dso);
 // Seen in 0xa73940, 0xa74550.  INFERRED helper.
 static inline bool Unk_TypeRecordIsA(const void* pRecord, const void* pClass)
 {
-    const U32 index = *(const U32*)((const U8*)pClass + 0x14);
+    const U64 index = *(const U32*)((const U8*)pClass + 0x14);   // 64-bit: (index >> 3) & 0x1ffffff8 [V]
     const U64 word = ((const U64*)((const U8*)pRecord + 0x20))[index >> 6];
     return (word >> (index & 63)) & 1;
 }

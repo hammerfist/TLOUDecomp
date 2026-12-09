@@ -6,7 +6,7 @@
 // the character, pSelf): a base one (vtable 0x14a25d0) and a derived one (vtable
 // 0x14a26f8) that also tracks which of three prompts applies (+0x68).  Both derive from
 // the game's interact control of interactable.cpp (TU 359, vtable slots +0x78, +0xb8,
-// +0xc0, +0xc8, +0xe0, +0xe8 and a new +0x100), declared below as Unk_GameInteractControl
+// +0xc0, +0xc8, +0xe0, +0xe8 and a new +0x100), declared as Unk_GameInteractControl in unk/nd-interactable.h
 // until that TU is reconstructed.  Costs: the base cost of vf_c8 lowered by 10, 20 or 30
 // times pi.
 //
@@ -25,19 +25,7 @@
 
 static const float kPi = 3.14159265f;
 
-// interactable.cpp (TU 359, not reconstructed): the game-side interact control.
-class Unk_GameInteractControl : public NdInteractControl
-{
-public:
-    virtual ~Unk_GameInteractControl() {}
-    virtual Unk_Vec4 vf_78(Process* pObj, Unk_ProcessHandleRec* pWhoRec, U32 whoId, U32 c);   // 0x2d2ef0
-    virtual void     vf_b8(const void* a, const void* b, bool c, bool d, bool e);              // 0x2d1c70
-    virtual void     vf_c0();                                                                 // 0x2d22f0
-    virtual __m128   vf_c8(const void* a, const void* b, U32 c);                              // 0x2d2b90
-    virtual void     vf_e0(const void* a, Process* pWho);                                     // 0x2d20d0
-    virtual bool     vf_e8();                                                                 // 0x2d1c50
-    virtual bool     vf_100();                                                                // 0x2d28b0
-};
+// Unk_GameInteractControl (interactable.cpp, TU 359): unk/nd-interactable.h.
 
 // Player (player.cpp): the two melee components reached here [I].
 class Unk_PlayerMeleeA

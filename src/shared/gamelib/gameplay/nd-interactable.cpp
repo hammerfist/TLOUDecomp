@@ -681,7 +681,7 @@ void NdInteractControl::vf_10(Process* pObj, Process* pWho, bool a)
 }
 
 // @func 0x007ad6b0
-void NdInteractControl::vf_30()
+void NdInteractControl::vf_30(Process* pObj, Process* pWho)
 {
 }
 

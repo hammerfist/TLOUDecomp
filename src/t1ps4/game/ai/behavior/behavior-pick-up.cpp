@@ -13,6 +13,7 @@
 #include "unk/assert.h"
 #include "unk/process.h"   // Process, Unk_ProcessFromHandle, type registration helpers
 #include "unk/ndlib-util.h"   // Unk_TypeRecord
+#include "unk/behavior.h"     // Behavior
 
 #define BEHAVIOR_PICK_UP_FILE "c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/ai/behavior/behavior-pick-up.cpp"
 #define BEHAVIOR_H ".\\game/ai/behavior/behavior.h"
@@ -57,31 +58,7 @@ static inline const T* BehaviorPunRequired(const void* pRawParams, U32 typeId)
     return pParams;
 }
 
-// Behavior base (behavior.cpp, TU 131; constructor 0x10d9c0, destructor 0x10dcf0).
-class Behavior
-{
-public:
-    Behavior(U32 typeId);
-    virtual ~Behavior();
-    virtual void vf_10();
-    virtual void vf_18();
-    virtual void vf_20();
-    virtual void vf_28();
-    virtual void vf_30();
-    virtual void vf_38();
-    virtual void vf_40();
-    virtual void vf_48();
-    virtual bool vf_50(Unk_Npc* pNpc);   // 0x10db70: start [I]
-    virtual void vf_58();
-    virtual void vf_60(Unk_Npc* pNpc);   // update [I]
-
-    void sub_010dae0();              // succeed [I]
-    void sub_010dd90(U32 reason);    // fail with a reason id [I]
-
-    U8  pad_08[8];
-    U32 m_typeId;   // +0x10 [V]
-    U8  pad_14[0x24];
-};
+// Behavior base: unk/behavior.h.
 
 class BehaviorPickUp : public Behavior
 {
