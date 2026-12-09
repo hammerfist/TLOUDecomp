@@ -101,7 +101,7 @@ cite it as a name source.
 ## 5. Write the source
 
 **Where.** Mirror the original tree when the TU's source path is known
-(`shared/src/ndlib/x.cpp` → `src/shared/ndlib/x.cpp`, `t1ps4/src/game/y.cpp` → `src/game/y.cpp`);
+(`shared/src/ndlib/x.cpp` → `src/shared/ndlib/x.cpp`, `t1ps4/src/game/y.cpp` → `src/t1ps4/game/y.cpp`);
 otherwise use `src/unsorted/tu_NNNN.cpp`.
 
 **Markers.** Put a marker line directly above every reconstructed function:

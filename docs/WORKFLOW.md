@@ -89,7 +89,7 @@ Addresses are hex virtual addresses in `eboot.elf` (image base 0), with or witho
 2. Read `func` + `disasm` for each; read callers/callees you depend on.
 3. Write source under `src/` (it must compile: run `tlou.py build --only <your file>` before recording status) at the path mirroring the original tree when the TU's
    source path is known (`shared/src/ndlib/x.cpp` → `src/shared/ndlib/x.cpp`,
-   `t1ps4/src/game/y.cpp` → `src/game/y.cpp`); otherwise `src/unsorted/tu_NNNN.cpp`.
+   `t1ps4/src/game/y.cpp` → `src/t1ps4/game/y.cpp`); otherwise `src/unsorted/tu_NNNN.cpp`.
 4. Put this marker line directly above every reconstructed function:
    `// @func 0x00XXXXXXX` — the consistency checker keys on it. When the build cannot
    tell which object symbol a marker means (overloads with one name, or the deleting

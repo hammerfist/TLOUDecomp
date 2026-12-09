@@ -9,6 +9,16 @@ anyone else's. Many agents also read [AGENTS.md](../AGENTS.md) at the repository
 holds the same rules in short form. Read [CONTRIBUTING.md](../CONTRIBUTING.md) and [WORKFLOW.md](WORKFLOW.md) first; the rules
 there apply to agents unchanged.
 
+**Layered instructions.** Besides the root file, `src/` and each library directory under it
+(`src/shared/corelib/`, `src/shared/ndlib/`, `src/shared/gamelib/`, `src/shared/ailib/`, `src/shared/common/`,
+`src/t1ps4/game/`, `src/include/`, `src/unsorted/`, `src/platform/`) and `tools/` carry an `AGENTS.md` with the
+subsystem's files, headers, idioms and pitfalls; the root `AGENTS.md` lists them. An agent reads every
+`AGENTS.md` from the root down to the file it edits. Claude Code loads them automatically, on demand, when it
+first reads a file in the directory; other agents differ (some load only the files above their working
+directory at start-up), so name the relevant files in the agent's brief unless you know it loads them. Each of
+these directories also has a one-line `CLAUDE.md` (`@AGENTS.md`) so that Claude Code loads the same text;
+write content only in `AGENTS.md`.
+
 ## What an agent needs
 
 An agent works through the same CLI as a person. It needs:

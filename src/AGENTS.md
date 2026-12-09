@@ -1,0 +1,61 @@
+# src/: reconstruction technique
+
+Applies to every source file. The root `AGENTS.md` rules still apply; the subsystem `AGENTS.md` below this
+directory adds what is specific to an area.
+
+## Layout
+
+| Directory | Original tree | Instructions |
+|---|---|---|
+| `shared/{corelib,ndlib,gamelib,ailib,common}/` | `shared/src/<lib>/...` | `shared/<lib>/AGENTS.md` |
+| `t1ps4/game/` | `t1ps4/src/game/...` | `t1ps4/game/AGENTS.md` |
+| `platform/ps4/` | SDK runtime (crt0) | `platform/AGENTS.md` |
+| `unsorted/` | TUs with no known path | `unsorted/AGENTS.md` |
+| `include/unk/`, `include/compat/` | not original headers | `include/AGENTS.md` |
+
+`build` compiles every `src/**/*.cpp` with `-I src/include -isystem src/include/compat`; nothing else is
+on the include path. A new directory is created only when it mirrors a real path from a TU's
+`source_path` (`tlou.py sql "SELECT source_path FROM tus WHERE id=<TU>"`).
+
+## Target and compiler
+
+Game code (TUs 0-1584) was built by orbis-clang (LLVM 3.8 base), `x86_64-scei-ps4`, `-march=btver2`,
+`-fno-exceptions -fno-rtti -fno-stack-protector`, frame pointers kept. Details: `docs/toolchain.md`.
+
+* The default `build` uses the installed modern clang and decides `compiles`. For byte-matching, iterate
+  with stock clang 3.8.1 if it is installed (`build --cc <path-to-3.8.1>/clang++.exe --only <file> -v`),
+  then diff one function with `tlou.py objdiff build/cc-3.8/<path>.o --func <mangled>=<addr>`. Record with
+  the default `build --only <file> --record`.
+* Not worth chasing (compiler-only): `vmovups` vs `vmovaps` constant-pool loads, commuted `vmulps`
+  operands, register allocation, `lea`+load vs GOTPCREL `mov` of externs (objdiff accepts it).
+* Status path that `set` accepts: `set --status decompiled --verification asm-reviewed`, then
+  `build --only <file> --record`, then `set --status reconstructed`.
+
+## Codegen idioms (verified against the image)
+
+* **Asserts** are live: handler fetched through `sub_0c86ae0`, called with expression, `__FILE__`, function,
+  `""`, line; then `int 0x41`, and execution continues. Write `RECON_ASSERT`/`RECON_ASSERTF`
+  (`unk/assert.h`), never `noreturn`. The `__FILE__` string identifies the TU; a different file string
+  marks inlined header code. Details: `docs/subsystems/corelib-pilot.md`.
+* **Global access form decides `extern` vs `static`**: `lea rax,[rip+g]` then `[rax]` only byte-matches when
+  the global is declared `extern` (even if the TU owns it); `mov [rip+g]` means `static`/internal.
+* **In-range pointer relocation** (`cmp hi; cmp lo; test NULL`) reproduces only with `char*` compares:
+  `char* q = (char*)p; if (q < (char*)hi && q >= (char*)lo && q) p = q + delta;` Integer compares hoist
+  the NULL test.
+* **Array new**: overflow-checked size (`mul; cmovno`) followed by an element-constructor loop is a
+  new-expression: declare the allocator as an `operator new[]` overload and write `new (ctx) T[n]`.
+  `cmp rax,-2; cmovg` before a new thunk is clang's clamp for a signed count.
+* **Error-code sets** compile to `lea; cmp span; bt mask`: decode the mask back to the constants.
+* **Signedness** comes from the instruction (`test; jne` on a `> 0` assert means unsigned), not the text.
+* **Vtables** have no RTTI (both header words zero). A slot may point into an unrelated TU (an inline
+  virtual emitted once): do not attribute it to that TU. Deleting (`D0`) destructors get their own
+  `@func ... sym=` marker next to the destructor.
+* **Struct clears** are single 16/32-byte `vmovups` stores and reveal object sizes.
+
+## Common mistakes
+
+* Declaring a callee with an `extern` line inside the `.cpp` instead of in `include/unk/`.
+* Writing `uintptr_t` arithmetic where the original compares pointers (changes branch order).
+* "Simplifying" a redundant reload after an assert or a call: the reload is real.
+* Rewriting a file with a Python script on Windows: the repository is LF (`.gitattributes`); open files with
+  `newline=''` or the whole file becomes CRLF.
