@@ -369,6 +369,11 @@ def cmd_build(a):
     sys.exit(build.run(record=a.record, only=a.only, verbose=a.verbose))
 
 
+def cmd_emu(a):
+    from . import emu
+    emu.cmd(a)
+
+
 def cmd_mkobj(a):
     from . import objdiff
     objdiff.cmd_mkobj(a)
@@ -504,6 +509,20 @@ def main(argv=None):
     p.add_argument("-o", "--output", required=True, help="output file, must be inside build/")
     p.add_argument("--function-sections", action="store_true", help="one .text.NAME section per function")
     p.set_defaults(fn=cmd_mkobj)
+
+    p = sub.add_parser("emu", help="differential test: run original and recompiled code under unicorn on the same "
+                                   "inputs and compare (see docs/emulation.md)")
+    p.add_argument("addrs", type=_addr, nargs="*", help="functions to test (default: the pilot set)")
+    p.add_argument("--tu", help="TU id or LO:HI range instead of the pilot set")
+    p.add_argument("--file", help="substring of the source path instead of the pilot set")
+    p.add_argument("--seeds", type=int, default=64, help="input sets per function (default 64)")
+    p.add_argument("--limit", type=int, default=0, help="test at most this many functions")
+    p.add_argument("--report", help="report path (default build/emu/emu-report.txt)")
+    p.add_argument("--record", action="store_true",
+                   help="raise verification to 'emulation-tested' for passing functions (status is not changed)")
+    p.add_argument("-v", "--verbose", action="store_true", help="one line per function")
+    p.add_argument("--selftest", action="store_true", help="identity / mutation / byte-matched checks")
+    p.set_defaults(fn=cmd_emu)
 
     p = sub.add_parser("ghidra", help="print Ghidra's exported machine decompilation of the function containing "
                                       "ADDR (second opinion, not verified source; see docs/ghidra.md)")

@@ -2185,7 +2185,7 @@ I32 SsProcess::vf_60(Unk_ProcessSpawnInfo* pInfo)
 // the initial 'go'.  Missing script: error "state script ... missing/error".
 I32 SsProcess::vf_68(Unk_ProcessSpawnInfo* pInfo)
 {
-    I32 rc = (I32)Process::vf_68();
+    I32 rc = Process::vf_68(pInfo);
     if (rc >= 1)
         return rc;
     U8* info = (U8*)pInfo;

@@ -1,0 +1,239 @@
+# Emulation-based differential testing (`tlou.py emu`)
+
+`tlou.py emu` runs a reconstructed function twice under the unicorn CPU emulator - once as
+the **original** machine code from your own `CUSA00552/eboot.elf`, once as the
+**recompiled** code built from `src/` - on the same generated inputs, and compares what
+the two runs do.  It is the tool behind the `emulation-tested` verification level
+(`docs/verification.md`).  Module: `tools/tlou_re/emu.py`.
+
+Nothing from the image is written anywhere: original pages are mapped into the emulator
+straight from the local file.  Objects and reports go to `build/emu/` (git-ignored).
+
+## Running it
+
+    python tools/tlou.py emu ADDR...              # test these functions
+    python tools/tlou.py emu                      # pilot set: reconstructed + compiles in corelib
+                                                  #   (TUs 1472-1530) and ndlib/util
+    python tools/tlou.py emu --tu 1386            # one TU (or --tu LO:HI)
+    python tools/tlou.py emu --file ndlib/util/   # functions whose source path contains this
+    python tools/tlou.py emu --seeds 128 -v       # more input sets, one line per function
+    python tools/tlou.py emu --record             # raise verification to emulation-tested for passes
+    python tools/tlou.py emu --selftest           # harness self-test (needs the image)
+
+Each run writes `build/emu/emu-report.txt` (one line per function: verdict, original
+coverage, failure category, first divergence or the reason it is unsupported) and
+`build/emu/emu-report.json`, and prints a summary by area, failure category and
+unsupported reason.  Exit status 1 if any function failed.
+
+`emu` compiles the function's source file itself (same clang and flags as `tlou.py
+build`, output in `build/emu/obj/`), so it always tests the current source and never
+races with a concurrent `build`.
+
+## Verdicts
+
+| verdict | meaning |
+|---|---|
+| `pass` | no divergence on any seed; every instruction of the original function (= every basic block) executed on some seed; at least one seed returned normally; at least 3/4 of the seeds finished within the instruction limit |
+| `agree-partial` | no divergence, but the coverage or "returned" condition is not met - the uncovered instruction addresses are listed in the report |
+| `fail` | some seed produced a different observable result; the first difference is reported |
+| `unsupported` | the harness cannot test the function (reason given), or too many seeds ran into the instruction limit |
+| `error` | harness bug (exception) - report it |
+
+Only `pass` is recorded by `--record`.
+
+## How a test works
+
+### Memory (identical on both sides)
+
+| region | content |
+|---|---|
+| `0x40_0000_0000 + v` | the original image (LOAD segments; RELATIVE relocations applied for this load address; import GOT slots point at the import's PLT stub, imported data at per-symbol slots); pages are mapped on first touch |
+| image + 1 GiB | the recompiled object: only the sections reachable from the function under test, relocated in memory |
+| `0x50_0000_0000` | 16 scratch buffers of 16 KiB (argument pointees, stub return pointers) |
+| `0x48_0000_0000` | slots for imported data symbols |
+| `0x7ff0_0000_0000` | 1 MiB stack; entry `rsp` points at the return address `SENTINEL`, followed by 16 generated stack-argument qwords |
+| other canonical addresses >= 64 KiB | a generated page is mapped when a generated pointer is first dereferenced (at most 64 per run); the first 64 KiB stay unmapped so null dereferences fault |
+
+The original is loaded at a high base (not 0) so that null pointers fault and 32-bit
+truncation of addresses shows up.
+
+### Linking the recompiled object
+
+The object's relocations are applied by the harness.  A symbol resolves, in order, through
+`sym=` markers anywhere in `src/`, the objdiff resolver (database names, import names,
+`sub_/g_/vt_XXXXXXX` placeholders), the demangled name's placeholder component
+(`Class::sub_0c64d30(...)` -> `0xc64d30`), database names, and qualified `@func` marker
+names.  Everything that resolves points at the *original* address, so calls to other
+functions and accesses to globals go to the same places as in the original.  The function
+under test itself, local statics, string literals, constant pools and any helper the
+compiler emitted out of line without a mapping stay in the object.  GOTPCREL references to
+imports use the original GOT slot.  A function that references a symbol which does not
+resolve is `unsupported` (it would otherwise read placeholder memory).
+
+### Inputs
+
+The prototype comes from the definition in the source (`// @func` header), else from the
+database signature, else (no prototype at all) only from `abi` evidence.
+
+* integer/pointer argument registers: a pointer parameter (or any register the original
+  dereferences on entry, per `abi`) points into its own scratch buffer (`T*` is null in
+  ~12% of seeds, `T&` never); integers get edge values (0, 1, -1, 0x7fffffff,
+  0x80000000, ...) or random values, extended to 32 bits as the ABI requires and with
+  **random upper halves** for parameters narrower than 64 bits;
+* `this` for qualified non-static prototypes;
+* registers beyond the prototype still get deterministic values; xmm registers get floats
+  (0, +-1, 0.5, 100, random ...) or doubles per the prototype;
+* scratch contents rotate through four modes by seed: all zero, pointer-rich (40% of
+  qwords point into scratch), random bytes, small integers (every dword one value 1..8,
+  or dwords drawn from 0..9/16/-1 - this is what reaches type-tag `switch`es);
+* in half of the seeds the `.data`/`.bss` globals the original refers to (database
+  xrefs) are overwritten with 256 bytes of scratch pattern;
+* `al` (the vector-register count of a variadic call) is 0 or 8 on alternate seeds;
+* callee-saved registers and other registers get fixed patterns.
+
+Default 64 seeds (`--seeds`).
+
+### Calls
+
+Whenever execution reaches an address outside the function under test (outside the
+original byte range on the original side; outside the object on the recompiled side), the
+harness treats it as a call and answers it itself:
+
+* the callee is canonicalised (original address, thunks followed to their target, import
+  slots mapped to the import's PLT stub, scratch / generated addresses as such);
+* it records the callee and the argument registers the callee takes, masked to the
+  parameter widths (its database signature, else `abi` evidence for it; unknown imports:
+  none; indirect calls into generated memory: `rdi`);
+* it returns a value that depends only on the seed and the call's index in the sequence
+  (0, 1, a scratch pointer, a small integer, -1; xmm0 a float), sets `rdx`, the other
+  caller-saved registers and `xmm1-15` to fixed patterns, pops the return address and
+  continues there;
+* a tail call returns straight to the sentinel;
+* if the return address is the end of the function (the call was the last instruction:
+  the callee is `noreturn`) or points at `ud2`/`int3`, the run ends with `noreturn`.
+
+`memcpy memmove memset strlen strcmp strncmp memcmp strcpy strncpy` imports are *executed*
+(not recorded), so a copy the compiler inlines on one side and calls on the other compares
+equal.  Callees never write through their pointer arguments.
+
+### Termination
+
+`ret` to the sentinel, a fault (read/write/fetch of unmapped memory, with the address), a
+CPU exception (`int 0` division, ...), an invalid instruction, a return to an address
+outside the function, `noreturn`, or a limit (200 000 instructions or 1 000 calls per
+run; 60 s per function, after which the remaining seeds are skipped).  `int 0x41` (the
+assert trap that follows a failed `ASSERT`) is recorded as an event and execution
+continues, as on the console.  A seed in which either side hits a limit is inconclusive and is
+not compared.  An instruction unicorn cannot execute (valid per capstone, e.g.
+`vpermilpd`) makes the function `unsupported`.
+
+### What is compared (per seed, in this order)
+
+1. how the run ended (fault kind and canonical fault address; any access to the first
+   64 KiB is reported as a `null-page` fault without the address, so that touching a
+   different field of a null object first is not a difference);
+2. the sequence of calls and `int 0x41` traps, with canonicalised arguments;
+3. only for runs that returned (or ended in a `noreturn` call): the return value - `rax`
+   masked to the declared width (`al` for `char`, `eax` for `int` ...), `al != 0` for
+   `bool` (generated memory can hold a "bool" byte of 4; the original passes it through,
+   clang normalises it - both mean `true`), the low 32/64 bits of `xmm0` for
+   `float`/`double`, nothing for `void`, full `rax` for unclassified return types;
+4. `rbx rbp r12-r15` and `rsp` after return;
+5. the final value of every byte written outside the function's own stack frame (argument
+   buffers, globals, generated pages, stack arguments), compared as state, not as a write
+   sequence.  Where bytes differ, aligned qwords that canonicalise equal (below) are
+   accepted.
+
+After a fault or CPU exception only items 1 and 2 are compared: the memory a crash leaves
+behind is not observable by the program.
+
+Canonical values: a pointer into the function's own stack frame compares as `stack`; a
+pointer to a NUL-terminated printable string in the image's read-only data or in the
+object's string sections compares by the string's content (assert messages, file names);
+a pointer to other object-local data compares as `objdata+offset` and therefore differs
+from any original address.
+
+Floating-point values are compared as bit patterns.
+
+### Coverage
+
+The original side records every translation block executed inside the function.  The
+denominator is every decoded instruction of the original function except `nop`/`int3`
+padding and in-function jump tables.  100% instruction coverage is the same as every
+basic block executed.  A block in which a fault happens counts as executed.
+
+## Self-test
+
+`tlou.py emu --selftest`:
+
+1. *identity*: original functions re-packed by `mkobj` (original bytes, relocations
+   re-created) are linked by the harness's own loader and must not diverge from the
+   original - this tests the loader, relocation handling, canonicalisation and stubs
+   independently of clang;
+2. *mutation*: in each identity case that reached full coverage, the first conditional
+   branch is inverted; the harness must report `fail`;
+3. *byte-matched*: functions with status `matched` are compiled from source and must
+   not diverge.
+
+## Failure categories
+
+The report assigns each failure one category from its first divergence: `assert path
+differs` (an assert fires on one side only, or with a different message/line),
+`inlining: original calls, recompiled inlines a function of the same TU` (and the
+reverse), `call arguments differ`, `different callee`, `call sequence differs`,
+`return value differs`, `memory writes differs`, `different fault/termination`,
+`noreturn handling differs`, `callee-saved registers`, `writes object-local data`.
+A failure is a finding to be read, not automatically a bug: see the input-domain
+limitation below.
+
+## Limitations
+
+* Inputs are not restricted to the function's valid domain.  Random values reach paths
+  that are undefined behaviour in C++ (shift counts >= 32, out-of-range enums, invalid
+  `bool` bytes, signed overflow); clang may compile those differently from the original
+  compiler without either being wrong for valid inputs.  Check a failing seed's inputs
+  before calling it a reconstruction bug.
+* Inlining decisions are compared: if clang inlines a function of the same TU that the
+  original called (or the reverse), the call sequences differ.  `__attribute__((noinline))`
+  or a different source structure fixes the comparison when the original really called it.
+
+* Equivalence on tested inputs only.  Random inputs rarely satisfy a data structure's
+  invariants, so functions that walk real structures often reach `agree-partial` only.
+* Calls are stubs: callees never write memory, so code after a call sees memory as the
+  call left it.  Argument comparison depends on the callee's signature being right; for
+  unknown imports and indirect calls little or nothing is compared.
+* A difference in how work is split between functions (the original calls a helper that
+  the recompiled source inlines, or the reverse) is reported as a call-sequence failure
+  even when the overall behaviour is the same.  `memcpy`-style builtins are the exception.
+* Reads are not compared, only their consequences.  Reading uninitialised stack gives the
+  same (zero) values on both sides.
+* Not supported: `fs:`-relative (TLS) accesses, `syscall`/`rdtsc`/`cpuid`, 256-bit AVX
+  (unicorn 2.1 does not emulate VEX.256; 128-bit VEX works), TLS relocations, unresolved
+  symbols, `long double`, vector parameters/returns.
+* Return values of class type are compared as a full `rax`; structs returned in
+  `rax:rdx` or through memory are not modelled beyond the memory comparison.
+* Floating-point exceptions/MXCSR state and x87 state are not compared.
+* Unicorn is an emulator, not the console: instruction semantics are QEMU's.  Both sides
+  run on the same emulator, so this matters only where the two binaries use different
+  instructions for the same operation.
+
+## Pilot results (first run)
+
+Pilot set: every `reconstructed` + `compiles` function in corelib (TUs 1472-1530 and
+other TUs whose source path is under `corelib/`) and `ndlib/util`, 64 seeds each:
+762 functions - 379 `pass`, 89 `agree-partial`, 57 `fail`, 237 `unsupported`.
+The 379 passes were re-run with `--record` and raised to `emulation-tested`; their
+status stays `reconstructed`.  Control: all 174 byte-matched (`matched`) functions of the
+same areas pass.
+
+Unsupported, by reason: 256-bit AVX (60), AVX instructions unicorn 2.1 lacks
+(`vpermilps/pd`, `vbroadcastss`, `vblendv*`, `vtestps`: 78), unresolved symbols (35:
+vtable `vf_` slots of classes defined in the object, `operator new[]/delete`, named
+globals without an address), too many seeds hitting the instruction limit (spin loops,
+~50), TLS (10), `rdtsc` (6).
+
+The 57 failures split into reconstruction findings (wrong assert text, a `bool` global
+declared wider, a virtual call slot, float differences to review), structural
+differences (clang inlines a same-TU function the original called, or the reverse) and
+harness limits (vtables/tables defined in the object and not mapped to their original
+address).  `build/emu/emu-failures.txt` has one line per failure.

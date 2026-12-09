@@ -340,7 +340,8 @@ void sub_0bf34e0(const Unk_Bitmap2d *bm, Unk_Bitmap2dRay *ray, bool invert)
 
 // @func 0x00bf3b00
 // Copies grid row iRow into *pRowArray (bit x of the row = cell (x, iRow)).
-void GetRow(const Unk_Bitmap2d *bm, int iRow, RowBitArray *pRowArray)
+// iRow is unsigned: the original checks it with one unsigned compare (cmp ebx, 0xaa; jb) [V 0xbf3b12].
+void GetRow(const Unk_Bitmap2d *bm, uint32_t iRow, RowBitArray *pRowArray)
 {
     RECON_ASSERT(iRow < kBitmap2dZDim, "iRow<kZDim", kThisFile, "GetRow", 0x1ed);
     RECON_ASSERT(pRowArray, "pRowArray", kThisFile, "GetRow", 0x1ee);

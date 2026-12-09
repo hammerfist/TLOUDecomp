@@ -17,6 +17,9 @@ reconstruction.  The lead agent enforces it; tools enforce parts of it.
 4. **One owner per function.**  Claim before you work; release when done.
 5. Do not run `tlou.py db build` while other agents are active (lead only).
 6. Do not install software or download files without the project owner's approval.
+7. **Own scratch folder.**  Temporary files go only in `<scratch>/<agent>/` (your `--agent` name), never
+   elsewhere in a shared scratch folder or in another agent's.  The tools themselves name their temp
+   files per process, and the `db/curated/*.csv` export is lock-protected and atomic.
 
 ## Tooling
 
@@ -43,6 +46,7 @@ Everything goes through `python tools/tlou.py`:
 | `objdiff OBJ [--func NAME=ADDR]` | relocation-aware byte comparison of a compiled object against the original |
 | `progress` | regenerate `docs/PROGRESS.md` |
 | `build [--record] [--only PATH] [-v]` | compile all of `src/` with the project clang flags and byte-compare every `@func` against the original; `--record` raises verification to `compiles` |
+| `emu [ADDR...] [--tu N] [--file S] [--seeds N] [--record]` | differential test under unicorn: original vs recompiled code on the same generated inputs, calls stubbed (`docs/emulation.md`); `--record` raises verification to `emulation-tested` for passing functions, never changes status |
 
 Addresses are hex virtual addresses in `eboot.elf` (image base 0), with or without `0x`.
 

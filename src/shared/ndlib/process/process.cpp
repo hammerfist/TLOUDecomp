@@ -472,8 +472,9 @@ I32 Process::vf_60(Unk_ProcessSpawnInfo* pInfo)
 }
 
 // @func 0x00a7da70
-U64 Process::vf_68()
+I32 Process::vf_68(Unk_ProcessSpawnInfo* pInfo)
 {
+    (void)pInfo;
     m_flags |= 0x80;
     return 0;
 }
@@ -632,8 +633,9 @@ U64 Process::vf_138()
 }
 
 // @func 0x00a7dd70
-void Process::vf_140()
+void Process::vf_140(EntitySpawner* pSpawner)
 {
+    (void)pSpawner;
 }
 
 // ---------------------------------------------------------------------------

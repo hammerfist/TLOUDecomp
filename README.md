@@ -32,6 +32,12 @@ piece of it against the original machine code.
 verifiable source reconstruction preserves how the game works, makes its engine available for study, and is
 the foundation for a possible native PC implementation that runs on data from the player's own copy.
 
+**For PS4 modders.** Readable source with real names, recovered structures and documented systems is also a
+map for modding the game on PS4. Homebrew patches and plugins can target named functions and known data
+layouts instead of raw addresses. Later, once the project can build a hybrid executable, so can rebuilt
+code: changed C++ compiled back into the game and run on your own console or in an emulator. Mods are
+shared as source or patches only, never as game files or executables (see [Legal information](#legal-information)).
+
 **Source reconstruction is not the same as running a decompiler.** A decompiler such as Ghidra produces
 machine-generated C that is hard to read, full of invented names, and cannot be rebuilt into the original
 program. Reconstruction means writing source code a person could have written: real names backed by

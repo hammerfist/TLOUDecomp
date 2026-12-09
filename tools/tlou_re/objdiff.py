@@ -850,7 +850,7 @@ def selftest(n_random: int = 20, seed: int = 552) -> int:
 
     for fsec in (False, True):
         blob, info = build_object(con, elf, addrs, function_sections=fsec)
-        out = safe_build_path(os.path.join(BUILD_DIR, "selftest", "orig_fsec.o" if fsec else "orig.o"))
+        out = safe_build_path(os.path.join(BUILD_DIR, "selftest", str(os.getpid()), "orig_fsec.o" if fsec else "orig.o"))
         os.makedirs(os.path.dirname(out), exist_ok=True)
         with open(out, "wb") as fh:
             fh.write(blob)

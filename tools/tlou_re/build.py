@@ -176,8 +176,7 @@ def run(record: bool = False, only: str | None = None, verbose: bool = False) ->
                 print("           %-9s %s %s" % (x["status"], x["addr"], x["name"]))
     report["totals"] = tot
     os.makedirs(OUT, exist_ok=True)
-    with open(os.path.join(OUT, "report.json"), "w", encoding="utf-8") as fh:
-        json.dump(report, fh, indent=1)
+    dbm.write_atomic(os.path.join(OUT, "report.json"), lambda fh: json.dump(report, fh, indent=1))
     print("build: %(compiled)d/%(files)d files compiled; %(funcs)d markers, %(mapped)d mapped to symbols; "
           "MATCH %(match)d, MATCH* %(match_rel)d, MISMATCH %(mismatch)d "
           "(matched %(match_bytes)d of %(bytes)d original bytes)" % tot)

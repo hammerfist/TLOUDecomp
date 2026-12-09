@@ -27,6 +27,8 @@ compiles and is compared against the original machine code. Read these before ch
 7. **Do not run `tlou.py db build`** while other agents are working, and do not install software or
    download files without the user's approval.
 8. **Do not commit or push** unless the user asks you to.
+9. **Own scratch folder.** Write temporary files only in `<scratch>/<agent>/` (your `--agent` name), never
+   elsewhere in a shared scratch folder.
 
 ## Working loop
 

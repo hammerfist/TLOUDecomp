@@ -121,9 +121,10 @@ def main() -> int:
             labels.append((t, "g_%07x" % t, ""))
             taken.add(t)
     dst = os.path.join(OUT, "eboot_ghidra.elf")
-    with open(dst + ".tmp", "wb") as fh:
+    tmp = "%s.%d.tmp" % (dst, os.getpid())
+    with open(tmp, "wb") as fh:
         fh.write(img)
-    os.replace(dst + ".tmp", dst)
+    os.replace(tmp, dst)
 
     # ---- noreturn detection ------------------------------------------------------------------
     noret = {plt for plt, v in imp.items() if v[2] in NORETURN_IMPORTS}

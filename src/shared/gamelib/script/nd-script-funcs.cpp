@@ -211,7 +211,7 @@ extern Unk_1644c70* g_1644c70;
 //   Unk_LevelMgr: +0x48 m_numLevels, +0x50 m_ppLevels
 class EntitySpawner;
 struct Unk_DebugPrinter;
-struct Unk_AttachObj;
+// Unk_AttachObj: typedef of NdGameObject in unk/level.h (Phase 3d)
 bool     sub_07a0370(const Unk_LevelMgr* pMgr, StringId32 id);   // level present and loaded
 bool     sub_07a03b0(const Unk_LevelMgr* pMgr, StringId32 id);   // level fully spawned [I]
 bool     sub_079a090(void* pLevel);                               // level fully spawned [I]

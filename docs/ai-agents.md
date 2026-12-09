@@ -67,6 +67,8 @@ someone else holds is never handed out. When running several agents in parallel:
 
 * give them disjoint TU ranges;
 * run them from the same database, or commit `db/curated/claims.csv` between sessions;
+* give each agent its own scratch folder named after its agent name (`<scratch>/<agentname>/`); an agent
+  writes temporary files only there, never elsewhere in a shared scratch folder or in another agent's;
 * have each agent `release` everything it did not finish before it stops;
 * run `python tools/tlou.py check` afterwards: it reports stale claims and conflicting markers.
 

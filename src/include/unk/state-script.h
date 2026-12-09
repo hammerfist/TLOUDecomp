@@ -468,9 +468,8 @@ public:
     virtual ~SsProcess();                                          // 0x769f80 (D2/D1) / 0x769fb0 (D0)
     virtual void vf_10(I64 delta, uintptr_t lo, uintptr_t hi);     // 0x769b40
     virtual I32  vf_60(Unk_ProcessSpawnInfo* pInfo);               // 0x7698c0 Init
-    // vf_68 / vf_118 / vf_140 take an argument in the original [V: rsi used] while the
-    // Process declarations (unk/process.h) have none, so these are declared with their
-    // real parameters and do not override (vtable layout differs).  UNRESOLVED.
+    // vf_68 / vf_118 / vf_140 take an argument [V: rsi used]; the Process base declarations
+    // were fixed in Phase 3d (recon-obj), so these now override.
     virtual I32  vf_68(Unk_ProcessSpawnInfo* pInfo);               // 0x7699b0 Init (SsInstance Init + initial go)
     virtual void vf_78(Unk_Event* pEvent);                         // 0x769c00
     virtual U32  vf_80();                                          // 0x769ff0

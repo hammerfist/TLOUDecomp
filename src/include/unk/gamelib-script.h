@@ -211,7 +211,8 @@ void*      sub_079f6c0(const Unk_LevelMgr* pLevelMgr, StringId32 id);   // secon
 
 // gamelib/gameplay and others (roles [I]).
 Process*   sub_07eaa10(StringId32 id);                        // nd-game-object.cpp: game object by user id
-void*      sub_07cd6c0(Process* p);                           // checked downcast
+class NdLocatableObject;   // unk/game-object.h (Phase 3d)
+NdLocatableObject* sub_07cd6c0(Process* p);                 // checked downcast (to NdLocatableObject, TU 809)
 void*      sub_07c99c0(void* p, StringId32 id);               // lookup in *g_1645d10
 void*      sub_07be670(Process* p);                           // checked downcast
 extern void* g_1645d10;

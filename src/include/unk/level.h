@@ -458,7 +458,8 @@ struct Unk_DebugPrinter
 
 // Callees in TU 818 (owner object of an attached spawner; [I] role "attach target"),
 // TU 848/849 (task graph), TU 1279 (g_181a770), TU 757 (state scripts).
-struct Unk_AttachObj;   // polymorphic; slot +0x418 takes an attach-point id
+class NdGameObject;      // unk/game-object.h (Phase 3d): type record 'NdGameObject' [N]
+typedef NdGameObject Unk_AttachObj;   // polymorphic; slot +0x418 takes an attach-point id (NdGameObject::vf_418)
 Unk_AttachObj* sub_07dbfd0(Process* p);
 bool           sub_07e1300(Unk_AttachObj* pObj, Unk_ProcessSpawnInfo* pInfo);
 Unk_Binding    sub_07e5540(Unk_AttachObj* pObj, StringId32 attachId);

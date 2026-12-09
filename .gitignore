@@ -10,6 +10,8 @@
 # Generated from the user's own copy of the executable.
 /db/tlou.sqlite*
 /db/curated/*.tmp
+/db/curated/.export.lock
+/db/curated/.export.stamp
 /analysis/
 /asm/
 /build/

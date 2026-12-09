@@ -42,6 +42,7 @@ typedef uint32_t StringId32;   // CRC-32 string id, docs/structures/type-system.
 class Process;
 struct Clock;
 struct Unk_ProcessSpawnInfo;   // process-spawn-info.cpp (TU 1217), defined below
+class EntitySpawner;             // gamelib level (unk/level.h); Process::vf_138/vf_140 spawner accessors
 
 // Frame count returned by Process::vf_b0 (recon-proc fork, TUs 1207-1217).  Returned
 // through a hidden pointer (0xa7de40 / 0xa75670 write `*rdi` and return rdi; callers
@@ -181,7 +182,7 @@ public:
     virtual void        vf_50();                                 // +0x050 0xa80400 request state g_17717c0
     virtual void        vf_58();                                 // +0x058 0xa80380 request state g_17717a0
     virtual I32         vf_60(Unk_ProcessSpawnInfo* pInfo);      // +0x060 0xa7d850 flag 0x40; builds "<name>-<n>" user id.  Init: overrides 0xa75520/0xa77190 take the spawn info and return 0 or an error code (> 0, e.g. 0xcf10002) [V]
-    virtual U64         vf_68();                                 // +0x068 0xa7da70 flag 0x80, returns 0
+    virtual I32         vf_68(Unk_ProcessSpawnInfo* pInfo);      // +0x068 0xa7da70 flag 0x80, returns 0 (32-bit). Second init step: SpawnProcess calls it with the spawn info (rsi = r12 at 0xa81243) after vf_60 succeeded; overrides (SsProcess 0x7699b0, NdGameObject 0x7debb0) read rsi and return 0 or an error code [V]
     virtual void        vf_70();                                 // +0x070 0xa7db90 tail-calls vf_58
     virtual void        vf_78(struct Unk_Event* pEvent);         // +0x078 0xa7da80 empty; event handler used by vf_c0 when no state is active (state slot +0x10 forwards here)
     virtual U32         vf_80();                                 // +0x080 0xa7dba0 returns 0x100
@@ -203,12 +204,12 @@ public:
     virtual U64         vf_100();                                // +0x100 0x18060 returns 0
     virtual U64         vf_108();                                // +0x108 0x18070 returns 0
     virtual U64         vf_110();                                // +0x110 0x18080 returns 0
-    virtual void        vf_118();                                // +0x118 0x18090 empty
+    virtual void        vf_118(void* pStream);                   // +0x118 0x18090 empty; save counterpart of vf_120: overrides (SsProcess 0x769f50, NdGameObject 0x7e3ce0) pass rsi to the SsInstance serialiser 0x7640e0 (Unk_BitStream) [V]
     virtual void        vf_120(void* pStream);                   // +0x120 0x180a0 empty; sub_0a7f430 passes a bit stream over save-buffer data (Unk_BitStream, unk/ndlib-util.h)
     virtual void        vf_128();                                // +0x128 0xa6f4c0 empty (process-tree.cpp)
     virtual void        vf_130(char* buf, int size);             // +0x130 0xa7f2e0 buf[0] = 0 when buf && size > 0
     virtual U64         vf_138();                                // +0x138 0xa7dd60 returns 0
-    virtual void        vf_140();                                // +0x140 0xa7dd70 empty
+    virtual void        vf_140(class EntitySpawner* pSpawner);   // +0x140 0xa7dd70 empty; setter paired with vf_138: overrides (SsProcess 0x769dc0, 0x36610 used by NdGameObject) store rsi as the spawner [V]
     virtual void        vf_148(char* flagsOut);                  // +0x148 0xa7e430 debug flag letters
     virtual void        vf_150();                                // +0x150 0xa7da90 empty
     virtual void        vf_158();                                // +0x158 0xa7daa0 OnKillProcess [N: KillTree message "didn't call its parent class' OnKillProcess()" after this call; sets m_reachedOnKill 0x100]; releases m_pLevel

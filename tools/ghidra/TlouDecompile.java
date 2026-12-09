@@ -147,7 +147,7 @@ public class TlouDecompile extends GhidraScript {
 	private static void writeOut(File outDir, long a, String ext, String text) throws IOException {
 		File f = file(outDir, a, ext);
 		f.getParentFile().mkdirs();
-		File tmp = new File(f.getPath() + ".tmp");
+		File tmp = new File(f.getPath() + "." + ProcessHandle.current().pid() + ".tmp");
 		Files.writeString(tmp.toPath(), text, StandardCharsets.UTF_8);
 		Files.move(tmp.toPath(), f.toPath(), StandardCopyOption.REPLACE_EXISTING);
 	}

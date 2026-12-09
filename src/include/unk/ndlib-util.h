@@ -564,8 +564,10 @@ struct Unk_0c01910_BitWriter {            // 0x18 bytes [V sub_0c01910]
 struct Unk_FsmStateDesc;
 class Unk_FsmState {                            // polymorphic state object
 public:
-    virtual ~Unk_FsmState();                    // +0x00 [V 0xc026d5] complete dtor (no delete)
-    virtual void vf_08();                       // +0x08 [I] deleting dtor slot, unused here
+    // The virtual destructor fills two slots (Itanium ABI): +0x00 complete dtor
+    // [V 0xc026d5, called without delete], +0x08 deleting dtor (unused here).
+    // emu caught an earlier extra `vf_08()` here that shifted every slot below by 8.
+    virtual ~Unk_FsmState();
     virtual void vf_10(intptr_t delta, const void *lo, const void *hi); // +0x10 [V 0xc02900] relocate
     virtual void vf_18();                       // +0x18 [V 0xc02a7f] after switch (args ready) [I enter]
     virtual void vf_20();                       // +0x20 [V 0xc026cb] before destruction [I exit]

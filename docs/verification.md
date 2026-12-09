@@ -11,7 +11,7 @@ each step, and what those tools can and cannot prove.  The vocabulary is the one
 | `none` | nothing | - | - |
 | `asm-reviewed` | the source was read against the disassembly instruction by instruction | reviewer's statement, `abi --check` shows no contradiction, `check` passes | `disasm`, `abi`, `check` |
 | `compiles` | the source builds in the project build | a compiler run (not possible yet) | none - needs clang |
-| `emulation-tested` | compiled code and original code behave the same on tested inputs | differential test log (not possible yet) | none - needs clang + an emulator |
+| `emulation-tested` | compiled code and original code behave the same on tested inputs | `tlou.py emu` verdict `pass` (policy below) | `emu` (`docs/emulation.md`) |
 | `byte-matched` | compiled code is byte-identical to the original after relocation masking | `objdiff` reports `MATCH` (not `MATCH*`) | `objdiff` (ready, needs clang to produce objects) |
 
 Each rung is strictly stronger evidence, but none is a proof of full equivalence
@@ -179,6 +179,34 @@ For functions that compile but do not byte-match:
 Limits to state up front: equivalence only on tested inputs; functions depending on
 syscalls, TLS, threads or hardware state need stubs that may hide differences; floating
 point must compare bit patterns; AVX support depends on the emulator build.
+
+#### Implemented: `tlou.py emu` and the `emulation-tested` policy
+
+Stage 2 is implemented as `tlou.py emu` (design, comparison rules and limits:
+`docs/emulation.md`).  The original is loaded at a high base rather than 0 so that null
+pointers fault.  The policy, tightening point 5 above:
+
+* `emulation-tested` is recorded (`emu --record`) only for verdict `pass`:
+  * at least 64 seeds (the default), zero divergences on every compared observable (end
+    of run, call/trap sequence with arguments, return value, callee-saved registers,
+    final memory state outside the frame);
+  * 100% of the original function's instructions executed on some seed (`nop`/`int3`
+    padding and jump-table data excluded; for reachable code this equals every basic
+    block);
+  * at least one seed returned normally, and at least 3/4 of the seeds finished within
+    the instruction limit;
+  * every symbol the recompiled function references resolved to an original address
+    (otherwise `unsupported`).
+* `agree-partial` (no divergence, coverage or return condition not met) is reported
+  with the uncovered addresses and recorded nowhere; the function stays at `compiles`.
+* `--record` never lowers verification, never touches `matched`/`byte-matched`
+  functions and skips functions another agent has claimed.
+* **Status is not promoted to `equivalent` by the tool.**  A pass shows equal behaviour
+  on generated inputs with every callee replaced by a stub that writes nothing; it does
+  not show that the function and its callees interact correctly, and argument checks are
+  only as good as the callee signatures.  An owner may set `equivalent` with `set` after
+  reading the `emu` result and noting in `notes` what the stubs hide (as with
+  `matched`, no tool raises status unattended).
 
 ### Stage 3 - whole-TU and link-order checks
 
