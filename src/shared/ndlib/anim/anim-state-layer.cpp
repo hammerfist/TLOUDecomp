@@ -1,0 +1,433 @@
+// shared/src/ndlib/anim/anim-state-layer.cpp (TU 1083, 0x9cc020..0x9ceadc, 53 functions).
+// Reconstruction by o55-ndanim-4 (partial: 38 of 53).  Path from the assert strings
+// ('destStateId != INVALID_STRING_ID' at 0x9ce0a9 passes this file name with function name
+// 'RequestTransitionByFinalState').
+//
+// The state animation layer (type 2, vt_14ead08, 11 slots).  It holds up to four pending
+// requests (Unk_AnimStateRequest, +0x60), four finished-request records (+0x420), a list of
+// instance tracks (+0x4b8; the first is the current one [I]) and a pool of 0x190-byte state
+// instances with a used-bit word (+0x4c8 / +0x4d0).  Declarations in unk/anim-layer.h.
+// 0x9cc020 / 0x9cc0e0 are the TU's copies of the static helpers.
+//
+// Names with image evidence: RequestTransitionByFinalState, SetApRefOnCurrentState,
+// UpdateCurrentApReference (__FUNCTION__ of their asserts).  Everything else is a placeholder.
+//
+// Left out (not reconstructed): the constructor 0x9cc200 (2485 bytes), 0x9ccbc0, Relocate
+// 0x9ccc90, Setup 0x9cce80, sub_09cd0d0, sub_09cd450, sub_09cd8e0, sub_09cdb60, sub_09ce1a0,
+// and 0x9ce820 with the 5-slot helper object it builds on the stack (vt_14ead70: 0x9ce8c0,
+// 0x9ce9d0, 0x9ce9e0, 0x9cea00, 0x9cea70), whose interface belongs to sub_00e8b30 (TU 114).
+#include "unk/nd-tu-statics.h"
+#include "unk/assert.h"
+#include "unk/anim-layer.h"
+#include "unk/bound-frame.h"
+
+#define ANIM_STATE_LAYER_FILE "c:/perforce/discbot02/t1ps4final-1.11/shared/src/ndlib/anim/anim-state-layer.cpp"
+
+// @func 0x009cc020 sym=_ZL11sub_09cc020PcmPKcz
+// @func 0x009cc0e0 sym=_ZL11sub_09cc0e0PKcibS0_z
+ND_TU_STATIC_HELPERS(sub_09cc020, sub_09cc0e0)
+
+// IsFinite of a locator: x, y, z of the position (z repeated in lane 3) and all four lanes of
+// the rotation have no all-ones exponent (mask 0x7f800000, 0x1156a00).
+static inline bool Unk_IsFiniteLocator(const Locator& loc)
+{
+    const __m128 kExp = _mm_castsi128_ps(_mm_set1_epi32(0x7f800000));
+    __m128 p = _mm_and_ps(_mm_permute_ps(loc.m_pos.m, 0xa4), kExp);
+    if (_mm_movemask_ps(_mm_cmpeq_ps(p, kExp)) != 0)
+        return false;
+    __m128 r = _mm_and_ps(loc.m_rot.m, kExp);
+    return _mm_movemask_ps(_mm_cmpeq_ps(r, kExp)) == 0;
+}
+
+// Index of the lowest set bit of `w` in the 64-bit word that holds bit `base`, or ~0 when none
+// (blsi + lzcnt, 0x9ce93a).
+static inline uint64_t Unk_LowestBit(uint64_t w, uint64_t base)
+{
+    uint64_t b = w & (0 - w);
+    return b ? (base | 63) - _lzcnt_u64(b) : ~(uint64_t)0;
+}
+
+// Index of the finished-request record with `id` among the four, or -1.
+static inline int32_t Unk_FindDone(const Unk_AnimStateLayer* self, uint32_t id)
+{
+    for (int32_t i = 0; i < 4; i++)
+        if (self->m_done[i].m_id == id)
+            return i;
+    return -1;
+}
+
+// @func 0x009ccf60 sym=_ZN18Unk_AnimStateLayer11sub_09ccf60EjjPK21Unk_AnimTreeKeySource
+// Slot 10: Setup(a, b) through the vtable (slot 5), then the key source.
+void Unk_AnimStateLayer::sub_09ccf60(uint32_t a, uint32_t b, const Unk_AnimTreeKeySource* pSource)
+{
+    Setup(a, b);
+    m_40 = pSource;
+}
+
+// @func 0x009ccf80 sym=_ZNK18Unk_AnimStateLayer5vf_20Ev
+// Slot 4: a current instance exists.
+bool Unk_AnimStateLayer::vf_20() const
+{
+    return sub_09fbd30(this) != NULL;
+}
+
+// @func 0x009ccfa0 sym=_ZNK18Unk_AnimStateLayer11sub_09ccfa0Ev
+// Slot 9: flip bit of the current instance.
+bool Unk_AnimStateLayer::sub_09ccfa0() const
+{
+    if (!sub_09fbd70(this))
+        return false;
+    return sub_09fbd30(this)->m_12c & 1;
+}
+
+// @func 0x009ccfd0
+// The current state has a transition named `name` (sub_09f6180 on the snapshot's state record).
+bool sub_09ccfd0(Unk_AnimStateLayer* pLayer, uint32_t name)
+{
+    const Unk_AnimStateSnapshot* pSnap = sub_09fbd70(pLayer);
+    if (!pSnap)
+        return false;
+    // INFERRED: the snapshot begins with the copy of the DC state record.
+    return sub_09f6180((const Unk_DcAnimState*)pSnap, name, pLayer->m_10, pLayer->m_18);
+}
+
+// @func 0x009cd010
+// 0x9ccfd0 and, through the current instance, sub_09e39c0 finds something for `id`.
+bool sub_09cd010(Unk_AnimStateLayer* pLayer, uint32_t id)
+{
+    const Unk_AnimStateInstance* pInst = sub_09fbd30(pLayer);
+    if (!pInst)
+        return false;
+    if (!sub_09ccfd0(pLayer, id))
+        return false;
+    return sub_09e39c0(pInst, id, pLayer->m_4f0) != NULL;
+}
+
+// @func 0x009cd080
+// The word sub_09e3c20 returns for `id` on the current instance, or 0.
+uint32_t sub_09cd080(const Unk_AnimStateLayer* pLayer, uint32_t id)
+{
+    const Unk_AnimStateInstance* pInst = sub_09fbd30(pLayer);
+    uint32_t result = 0;
+    if (pInst) {
+        const uint32_t* p = sub_09e3c20(pInst, id, pLayer->m_4f0);
+        if (p)
+            result = *p;
+    }
+    return result;
+}
+
+// @func 0x009cd620
+// Pending request by index, or NULL past the count.
+Unk_AnimStateRequest* sub_09cd620(Unk_AnimStateLayer* pLayer, int32_t index)
+{
+    if ((uint32_t)index < pLayer->m_numRequests)
+        return &pLayer->m_requests[index];
+    return NULL;
+}
+
+// @func 0x009cd640
+// Request slot with instance id `id` (all four slots, regardless of the count), or NULL.
+Unk_AnimStateRequest* sub_09cd640(Unk_AnimStateLayer* pLayer, uint32_t id)
+{
+    for (int32_t i = 0; i < 4; i++)
+        if (pLayer->m_requests[i].m_id == id)
+            return &pLayer->m_requests[i];
+    return NULL;
+}
+
+// @func 0x009cd740
+// Passes the key source to every track.
+void sub_09cd740(Unk_AnimStateLayer* pLayer)
+{
+    for (uint32_t i = 0; i < pLayer->m_numTracks; i++)
+        pLayer->m_ppTracks[i]->sub_09f1420(pLayer->m_40);
+}
+
+// @func 0x009cd680
+// Sets the key source, passes it to every track (0x9cd740 inlined) and clears the per-slot
+// words of the requests and finished records.
+void sub_09cd680(Unk_AnimStateLayer* pLayer, const Unk_AnimTreeKeySource* pSource)
+{
+    pLayer->m_40 = pSource;
+    sub_09cd740(pLayer);
+    for (int32_t i = 0; i < 4; i++) {
+        pLayer->m_requests[i].m_d8 = 0;
+        pLayer->m_done[i].m_08 = 0;
+    }
+}
+
+// @func 0x009cd790
+void sub_09cd790(Unk_AnimStateLayer* pLayer)
+{
+    for (uint32_t i = 0; i < pLayer->m_numTracks; i++)
+        pLayer->m_ppTracks[i]->sub_09f13e0();
+}
+
+// @func 0x009cd7e0
+void sub_09cd7e0(Unk_AnimStateLayer* pLayer, void* p)
+{
+    for (uint32_t i = 0; i < pLayer->m_numTracks; i++)
+        pLayer->m_ppTracks[i]->sub_09b72b0(p);
+}
+
+// @func 0x009cd830 sym=_ZN18Unk_AnimStateLayer5vf_38Ev
+// Slot 7: empty.
+void Unk_AnimStateLayer::vf_38()
+{
+}
+
+// @func 0x009cd840
+// A request is pending.
+bool sub_09cd840(const Unk_AnimStateLayer* pLayer)
+{
+    return pLayer->m_numRequests != 0;
+}
+
+// @func 0x009cd850 sym=_ZNK18Unk_AnimStateLayer11sub_09cd850Ev
+// Slot 3: number of instances over all tracks, minus one (0 when none).
+uint32_t Unk_AnimStateLayer::sub_09cd850() const
+{
+    uint32_t n = sub_09fbc70(this);
+    return n ? n - 1 : 0;
+}
+
+// @func 0x009cd870
+// The current state's snapshot flags lack bit 1 (false without a current instance).
+bool sub_09cd870(Unk_AnimStateLayer* pLayer)
+{
+    const Unk_AnimStateSnapshot* pSnap = sub_09fbd70(pLayer);
+    if (!pSnap)
+        return false;
+    return !(pSnap->m_flags & 2);
+}
+
+// @func 0x009cd890
+// Id of the current state (snapshot +0x08), or 0.
+uint32_t sub_09cd890(const Unk_AnimStateLayer* pLayer)
+{
+    const Unk_AnimStateSnapshot* pSnap = sub_09fbd70(pLayer);
+    return pSnap ? pSnap->m_08 : 0;
+}
+
+// @func 0x009cd8b0
+// Snapshot +0x24 of the current state, or 0.
+uint32_t sub_09cd8b0(const Unk_AnimStateLayer* pLayer)
+{
+    const Unk_AnimStateSnapshot* pSnap = sub_09fbd70(pLayer);
+    return pSnap ? pSnap->m_24 : 0;
+}
+
+// @func 0x009cd8d0
+uint32_t sub_09cd8d0(const Unk_AnimStateLayer* pLayer)
+{
+    return pLayer->m_4e0;
+}
+
+// @func 0x009cdde0
+// Status of instance id `instanceId`: from a pending request, else from a finished record,
+// else 1 (also for the invalid id 0xffffff).
+uint8_t sub_09cdde0(Unk_AnimStateLayer* pLayer, uint32_t instanceId)
+{
+    uint8_t status = 1;
+    if (instanceId != 0xffffff) {
+        for (uint32_t i = 0; i < pLayer->m_numRequests; i++)
+            if (pLayer->m_requests[i].m_id == instanceId)
+                return pLayer->m_requests[i].m_dd;
+        int32_t d = Unk_FindDone(pLayer, instanceId);
+        if (d >= 0)
+            status = pLayer->m_done[d].m_status;
+    }
+    return status;
+}
+
+// @func 0x009cde70
+// Used instance whose key is that of the finished record for `instanceId` (const).
+const Unk_AnimStateInstance* sub_09cde70(const Unk_AnimStateLayer* pLayer, uint32_t instanceId)
+{
+    if (instanceId == 0xffffff)
+        return NULL;
+    int32_t d = Unk_FindDone(pLayer, instanceId);
+    if (d < 0)
+        return NULL;
+    uint32_t key = pLayer->m_done[d].m_key;
+    for (uint64_t i = 0; i < pLayer->m_numInstances; i++)
+        if (((pLayer->m_used[i >> 6] >> (i & 63)) & 1) && pLayer->m_pInstances[i].m_164 == key)
+            return &pLayer->m_pInstances[i];
+    return NULL;
+}
+
+// @func 0x009cdf30
+// Used instance with key `key`, or NULL.
+Unk_AnimStateInstance* sub_09cdf30(Unk_AnimStateLayer* pLayer, uint32_t key)
+{
+    for (uint32_t i = 0; i < pLayer->m_numInstances; i++)
+        if (((pLayer->m_used[i >> 6] >> (i & 63)) & 1) && pLayer->m_pInstances[i].m_164 == key)
+            return &pLayer->m_pInstances[i];
+    return NULL;
+}
+
+// @func 0x009cdfa0
+// Non-const variant of 0x9cde70.
+Unk_AnimStateInstance* sub_09cdfa0(Unk_AnimStateLayer* pLayer, uint32_t instanceId)
+{
+    if (instanceId == 0xffffff)
+        return NULL;
+    int32_t d = Unk_FindDone(pLayer, instanceId);
+    if (d < 0)
+        return NULL;
+    uint32_t key = pLayer->m_done[d].m_key;
+    for (uint64_t i = 0; i < pLayer->m_numInstances; i++)
+        if (((pLayer->m_used[i >> 6] >> (i & 63)) & 1) && pLayer->m_pInstances[i].m_164 == key)
+            return &pLayer->m_pInstances[i];
+    return NULL;
+}
+
+// @func 0x009ce060
+// Asks the current instance (sub_09b6cd0) for the state name leading to `destStateId` and
+// requests it through sub_09cd8e0 (fade -1.0); 0xffffff when already there or when none.
+uint32_t RequestTransitionByFinalState(Unk_AnimStateLayer* pLayer, uint32_t destStateId, const BoundFrame* pApRef,
+                                       void* pArg)
+{
+    RECON_ASSERT(destStateId != 0, "destStateId != INVALID_STRING_ID", ANIM_STATE_LAYER_FILE,
+                 "RequestTransitionByFinalState", 0x257);
+    const Unk_AnimStateSnapshot* pSnap = sub_09fbdb0(pLayer);
+    if (pSnap && pSnap->m_08 != destStateId) {
+        const uint32_t* pName = sub_09b6cd0(sub_09fbd50(pLayer), destStateId, pLayer->m_4f0, pArg);
+        if (pName)
+            return sub_09cd8e0(pLayer, *pName, pApRef, -1.0f);
+    }
+    return 0xffffff;
+}
+
+// @func 0x009ce110
+// Removes (sub_09fc5b0) every pending request whose flags meet `mask`, except those with
+// status bit 6.  The count is taken once; a removal keeps the index.
+void sub_09ce110(Unk_AnimStateLayer* pLayer, uint32_t mask)
+{
+    int32_t count = (int32_t)pLayer->m_numRequests;
+    int32_t i = 0;
+    for (int32_t n = 0; n < count; n++) {
+        if ((pLayer->m_requests[i].m_dc & mask) && !(pLayer->m_requests[i].m_dd & 0x40))
+            sub_09fc5b0(pLayer, i);
+        else
+            i++;
+    }
+}
+
+// @func 0x009ce190
+// Slot 4 of the layer, through the vtable (caller 0x9faf50).
+bool sub_09ce190(Unk_AnimStateLayer* pLayer)
+{
+    return pLayer->vf_20();
+}
+
+// @func 0x009ce410
+void sub_09ce410(Unk_AnimStateLayer* pLayer, const BoundFrame& frame, bool (*pFilter)(uint32_t))
+{
+    for (uint32_t i = 0; i < pLayer->m_numTracks; i++)
+        pLayer->m_ppTracks[i]->sub_09f14c0(frame, pFilter);
+}
+
+// @func 0x009ce470
+void sub_09ce470(Unk_AnimStateLayer* pLayer, const Unk_Vec4& posWs, bool (*pFilter)(uint32_t))
+{
+    for (uint32_t i = 0; i < pLayer->m_numTracks; i++)
+        pLayer->m_ppTracks[i]->sub_09f1560(posWs, pFilter);
+}
+
+// @func 0x009ce4d0
+void sub_09ce4d0(Unk_AnimStateLayer* pLayer, const Locator& from, const Locator& to)
+{
+    for (uint32_t i = 0; i < pLayer->m_numTracks; i++)
+        pLayer->m_ppTracks[i]->sub_09f1860(from, to);
+}
+
+// @func 0x009ce530
+// The current instance's frame; without one the second BoundFrame constructor's frame
+// (sub_0a7b8e0) and false.
+bool sub_09ce530(const Unk_AnimStateLayer* pLayer, BoundFrame* pOut)
+{
+    const Unk_AnimStateInstance* pInst = sub_09fbd30(pLayer);
+    if (pInst) {
+        *pOut = pInst->sub_09e2d40();
+    } else {
+        // UNRESOLVED: the image passes a second, zero argument to sub_0a7b8e0 (declared with one).
+        alignas(16) uint8_t buf[sizeof(BoundFrame)];
+        BoundFrame* pTmp = (BoundFrame*)buf;
+        sub_0a7b8e0(pTmp);
+        *pOut = *pTmp;
+    }
+    return pInst != NULL;
+}
+
+// @func 0x009ce590
+// World locator of the current instance's frame (0x9ce530 inlined).
+bool sub_09ce590(const Unk_AnimStateLayer* pLayer, Locator* pOut)
+{
+    BoundFrame frame;
+    bool ok = sub_09ce530(pLayer, &frame);
+    *pOut = frame.GetLocatorWs();
+    return ok;
+}
+
+// @func 0x009ce640
+// Sets the current instance's ap reference, asserting that it is finite.
+void SetApRefOnCurrentState(Unk_AnimStateLayer* pLayer, const BoundFrame& apReference)
+{
+    // INFERRED: const_cast because GetLocatorWs is declared non-const (bound-frame.h).
+    Locator loc = const_cast<BoundFrame&>(apReference).GetLocatorWs();
+    RECON_ASSERT(Unk_IsFiniteLocator(loc), "IsFinite(apReference)", ANIM_STATE_LAYER_FILE,
+                 "SetApRefOnCurrentState", 0x34e);
+    Unk_AnimStateInstance* pInst = sub_09fbd50(pLayer);
+    if (pInst)
+        pInst->sub_09e2cc0(apReference);
+}
+
+// @func 0x009ce6f0
+// As 0x9ce640 without the NULL check on the current instance.
+void UpdateCurrentApReference(Unk_AnimStateLayer* pLayer, const BoundFrame& apReference)
+{
+    Locator loc = const_cast<BoundFrame&>(apReference).GetLocatorWs();
+    RECON_ASSERT(Unk_IsFiniteLocator(loc), "IsFinite(apReference)", ANIM_STATE_LAYER_FILE,
+                 "UpdateCurrentApReference", 0x35b);
+    sub_09fbd50(pLayer)->sub_09e2cc0(apReference);
+}
+
+// @func 0x009ce7a0
+// The first pending request's ap reference unless its bit 0 of +0xde is set; otherwise the
+// current instance's frame (0x9ce530 inlined).
+void sub_09ce7a0(const Unk_AnimStateLayer* pLayer, BoundFrame* pOut)
+{
+    if (pLayer->m_numRequests != 0 && !(pLayer->m_requests[0].m_de & 1)) {
+        *pOut = pLayer->m_requests[0].m_params.m_apRef;
+        return;
+    }
+    sub_09ce530(pLayer, pOut);
+}
+
+// @func 0x009ce8d0
+// `pInst` is a used instance of this layer.
+bool sub_09ce8d0(const Unk_AnimStateLayer* pLayer, const Unk_AnimStateInstance* pInst)
+{
+    if (!pInst)
+        return false;
+    int64_t idx = pInst - pLayer->m_pInstances;
+    if (idx >= (int64_t)pLayer->m_numInstances)
+        return false;
+    uint64_t u = (uint64_t)idx;
+    return (pLayer->m_used[u >> 6] >> (u & 63)) & 1;
+}
+
+// @func 0x009ce920 sym=_ZN18Unk_AnimStateLayer5vf_40Ev
+// Slot 8: releases (sub_09e2d70) every used instance and clears its bit.
+void Unk_AnimStateLayer::vf_40()
+{
+    for (uint64_t i = Unk_LowestBit(m_used[0], 0); i < m_numInstances;) {
+        m_pInstances[i].sub_09e2d70();
+        uint64_t bit = (uint64_t)1 << (i & 63);
+        uint64_t w = m_used[i >> 6];
+        m_used[i >> 6] = w & ~bit;
+        i = Unk_LowestBit(w & ~(bit | (bit - 1)), i);
+    }
+}

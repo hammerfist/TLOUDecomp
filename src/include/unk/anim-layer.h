@@ -44,16 +44,26 @@ public:
     virtual void  Setup(uint32_t a, uint32_t b, void* pData);         // slot 9 (base 0x9c6df0) INFERRED overload
 
     uint32_t m_type;   // +0x08 [V] constructor argument (0x9c6d76); 1 simple, 2 state layer [V 0x9c8576] (o55-ndanim-3)
-    uint8_t  pad_0c[0x14];
+    uint32_t pad_0c;
+    const struct Unk_AnimTable* m_10;   // +0x10 [V] ctor arg a; returned by 0x9c6e30; anim lookups (0x9e1050) (o55-ndanim-4)
+    struct Unk_AnimOverlay*     m_18;   // +0x18 [V] ctor arg b; name remap (0x9e1050), set by 0x9e2410 (o55-ndanim-4)
     uint32_t m_20;     // +0x20 Setup a
-    uint32_t m_24;     // +0x24 Setup b
+    uint32_t m_24;     // +0x24 Setup b; blend mode (0x9c6e20, 'GetBlendMode' in ss-animate assert text)
     float    m_fade;   // +0x28
-    uint8_t  pad_2c[4];
+    float    m_2c;     // +0x2c [V 0x9f5120] fade target [I] (o55-ndanim-4)
     float    m_30;     // +0x30
-    uint8_t  pad_34[0xa];
+    float    m_34;     // +0x34 [V 0x9f5120] fade time [I]
+    float    m_38;     // +0x38 [V 0x9f5120] fade start (copy of m_fade) [I]
+    uint8_t  m_3c;     // +0x3c [V 0x9f5120] fade curve/mode [I]
+    uint8_t  m_3d;     // +0x3d [V 0x9f5120, 0x9c6df0]
     uint8_t  m_3e;     // +0x3e when set, BeginStepInternal passes NULL instead of the control [I role]
     uint8_t  pad_3f;
 };
+
+// AnimLayer non-virtual members in TUs 1078 / 1111 (not reconstructed; o55-ndanim-4).
+int32_t                     sub_09c6e20(const AnimLayer* pLayer);   // 0x9c6e20 returns m_24 (blend mode)
+const struct Unk_AnimTable* sub_09c6e30(const AnimLayer* pLayer);   // 0x9c6e30 returns m_10
+void sub_09f5120(AnimLayer* pLayer, uint8_t mode, float target, float time);   // 0x9f5120 start a fade [I]
 
 // Pose layer (type 4, vt_14f2c18): plays a fixed pose.
 struct Unk_AnimPose
@@ -743,12 +753,13 @@ public:
     float      m_158;              // +0x158 [V] phase
     uint8_t    pad_15c[4];
     float      m_160;              // +0x160 [V]
-    uint32_t   pad_164;
+    uint32_t   m_164;              // +0x164 [V 0x9cdf30] key matched by the state layer (o55-ndanim-4)
     Unk_AnimStateDesc* m_168;      // +0x168 [V]
     uint8_t    pad_170[4];
     uint32_t   m_frozen : 1;       // +0x174 bit 0 [V] (" [frozen]" in DebugPrint)
     uint32_t   m_174_1 : 6;
     uint32_t   m_174_7 : 1;        // +0x174 bit 7 [V]
+    uint8_t    pad_178[0x18];      // size 0x190 [V array stride in 0x9cdf30] (o55-ndanim-4)
 };
 
 // Instance track (TU 1106).  [V]
@@ -762,6 +773,7 @@ public:
                           const void* pInfo, float fade, int32_t mode, Unk_AnimCmdCallback cb,
                           uint32_t b, void* p38);                                    // 0x9f1040
     void sub_09f13e0();                                                              // 0x9f13e0
+    void sub_09b72b0(void* p);   // 0x9b72b0 (TU 1070) passes p to m_pOverlay (sub_09eedc0) when both are set [V] (o55-ndanim-4)
     void sub_09f1420(const Unk_AnimTreeKeySource* pSource);                          // 0x9f1420
     void sub_09f14c0(const BoundFrame& frame, bool (*pFilter)(uint32_t));            // 0x9f14c0
     void sub_09f1560(const Unk_Vec4& posWs, bool (*pFilter)(uint32_t));              // 0x9f1560
@@ -800,7 +812,12 @@ struct Unk_9f99e0_Clip {
     float   field_24;      // +0x24 [V] > 0 tested
 };
 struct Unk_9f99e0_Entry {
-    uint8_t          pad_00[0x28];
+    const char*      field_00;   // +0x00 [V 0x9e15ca] name printed with %s (o55-ndanim-4)
+    uint8_t          pad_08[0x10];
+    uint32_t         field_18;   // +0x18 [V 0x9e14bb] id passed to the stream queries (o55-ndanim-4)
+    uint8_t          pad_1c[8];
+    uint8_t          field_24;   // +0x24 [V 0x9e1446] flags; bit 2: streamed (o55-ndanim-4), bit 0: loops
+    uint8_t          pad_25[3];
     Unk_9f99e0_Clip *field_28;   // +0x28 [V]
 };
 Unk_9f99e0_Entry* sub_09f99e0(void* pAnimControl, uint32_t id);   // 0x9f99e0
@@ -1103,8 +1120,8 @@ extern uint32_t g_1156a40;
 
 // Layer kinds reached through the anim control (anim-control.cpp, TU 1114).  Layouts beyond
 // AnimLayer UNRESOLVED.
-class Unk_AnimSimpleLayer : public AnimLayer {};   // m_type 1 (anim-simple-layer.cpp)
-class Unk_AnimStateLayer  : public AnimLayer {};   // m_type 2 (anim-state-layer.cpp)
+class Unk_AnimSimpleLayer;                         // m_type 1 (anim-simple-layer.cpp); defined below (o55-ndanim-4)
+class Unk_AnimStateLayer;                          // m_type 2 (anim-state-layer.cpp); defined below (o55-ndanim-4)
 struct Unk_AnimSimpleInstance;                     // instance of a simple layer (TUs 1068/1086/1096)
 
 Unk_AnimStateLayer*        sub_09fa100(void* pAnimControl, uint32_t layerId);         // 0x9fa100 state layer by id
@@ -1161,11 +1178,11 @@ struct Unk_AnimSimplePlayParams
     float      m_0c;      // +0x0c [V] 1.0
     float      m_10;      // +0x10 [V] 1.0
     uint8_t    m_14;      // +0x14 [V] 0
-    uint8_t    m_15;      // +0x15 [V]
+    bool       m_15;      // +0x15 [V] bool: shifted into a bitfield unmasked (0x9e1280) (o55-ndanim-4)
     uint8_t    m_16;      // +0x16 [V] 0
-    uint8_t    m_17;      // +0x17 [V]
+    bool       m_17;      // +0x17 [V] bool: passed straight to sub_09e03c0 (0x9e12d2) (o55-ndanim-4)
     uint8_t    m_18;      // +0x18 [V] 0
-    uint8_t    m_19;      // +0x19 [V] 0
+    bool       m_19;      // +0x19 [V] 0; bool: shifted into a bitfield unmasked (0x9e121a) (o55-ndanim-4)
     uint8_t    m_1a;      // +0x1a [V] 0
     BoundFrame m_apRef;   // +0x20 [V] default-constructed
     int32_t    m_80;      // +0x80 [V] 0
@@ -1278,3 +1295,209 @@ public:
     float      m_98;          // +0x98 [V] blend time [I]
     uint8_t    m_9c;          // +0x9c [V] -> fade params +0xc8
 };
+
+// ---------------------------------------------------------------------------
+// Simple layer and its instances (anim-simple-layer.cpp, TU 1098; appended by o55-ndanim-4).
+// The instance functions live in TUs 1086 / 1096 / 1102 (not reconstructed).  Offsets [V]
+// (addresses given), roles [I]; all names placeholders.
+// ---------------------------------------------------------------------------
+// Per-call information handed to the layers' command generation by the anim control
+// (0x9fb140, rbp-0x40).  Only the member read here.  [V 0x9e17fa]
+struct Unk_AnimCmdGenInfo
+{
+    uint8_t  pad_00[0x50];
+    uint32_t m_50;   // +0x50 [V] passed to the layer's command hooks
+};
+
+// Hooks called around the layer's blend command (layer +0x98 / +0xa0).  Argument types
+// UNRESOLVED (all passed in 32-bit registers: list, info m_50, 0, 1, 0, 1).  [V 0x9e17e8]
+typedef void (*Unk_AnimLayerCmdHook)(Unk_AnimCmdList* pList, uint32_t a, uint32_t b, uint32_t c,
+                                     uint32_t d, uint32_t e);
+
+// 0xa0 bytes [V stride 0x9e0d18].  Constructor 0x9d0320 (TU 1086).
+struct Unk_AnimSimpleInstance
+{
+    Unk_AnimSimpleInstance();                       // 0x9d0320
+
+    BoundFrame              m_apRef;    // +0x00 [V] 0x9d07a0 returns it, 0x9d0790 assigns it
+    Unk_9f99e0_Entry*       m_pAnim;    // +0x60 [V 0x9d03b8] NULL: anim not found
+    uint32_t                m_name;     // +0x68 [V 0x9d03d7]
+    uint32_t                pad_6c;
+    const Unk_AnimTable*    m_pTable;   // +0x70 [V 0x9d039d] relocated by 0x9d0720
+    float                   m_frame;    // +0x78 [V 0x9d0433] (frames + C) * phase; command 8 operand
+    float                   m_phase;    // +0x7c [V 0x9e0140]
+    float                   m_80;       // +0x80 [V 0x9e0150] phase at the previous step [I]
+    float                   m_84;       // +0x84 [V 0x9e152a] passed to sub_09dc490 with flag 6
+    float                   m_88;       // +0x88 [V 0x9d043d]
+    float                   m_8c;       // +0x8c [V 0x9d045a]
+    float                   m_90;       // +0x90 [V 0x9d0462]
+    float                   m_blend;    // +0x94 [V 0x9e0370] blend into the previous instance [I]
+    uint16_t                m_f0 : 1;   // +0x98 bit 0 [V 0x9e03b0 / 0x9e03c0]
+    uint16_t                m_f1 : 1;   //       bit 1 [V 0x9e0380] (anim entry bit 0, loops)
+    uint16_t                m_f2 : 1;   //       bit 2 [V 0x9e1212]
+    uint16_t                m_hasApRef : 1;   // bit 3 [V 0x9d0760 / 0x9d0780]
+    uint16_t                m_f4 : 1;   //       bit 4 [V 0x9e121f]
+    uint16_t                m_f5 : 1;   //       bit 5 [V 0x9e11f8]
+    uint16_t                m_f6 : 1;   //       bit 6 [V 0x9e1516]
+    uint16_t                m_f7 : 1;   //       bit 7 [V 0x9e11d5]
+    uint16_t                m_f8 : 1;   //       bit 8 [V 0x9e12fe]
+    uint8_t                 m_9a;       // +0x9a [V 0x9d046a] mode
+    uint8_t                 m_key;      // +0x9b [V 0x9d0396] low byte of the layer's play counter
+    uint32_t                pad_9c;
+};
+
+void  sub_09d0380(Unk_AnimSimpleInstance* pInst, uint32_t key, const Unk_AnimTable* pTable,
+                  Unk_9f99e0_Entry* pAnim, uint8_t mode, float phase, float f88, float f8c);   // 0x9d0380 start
+void  sub_09d0720(Unk_AnimSimpleInstance* pInst, int64_t delta, uintptr_t lo, uintptr_t hi); // 0x9d0720 relocate
+void  sub_09d0740(Unk_AnimSimpleInstance* pInst);                  // 0x9d0740 look the anim up again
+void  sub_09d0760(Unk_AnimSimpleInstance* pInst, bool b);          // 0x9d0760 m_hasApRef = b
+bool  sub_09d0780(const Unk_AnimSimpleInstance* pInst);            // 0x9d0780 m_hasApRef
+float sub_09e0150(const Unk_AnimSimpleInstance* pInst);            // 0x9e0150 m_80
+float sub_09e0370(const Unk_AnimSimpleInstance* pInst);            // 0x9e0370 m_blend
+void  sub_09e0380(Unk_AnimSimpleInstance* pInst, bool b);          // 0x9e0380 m_f1 = b
+bool  sub_09e03b0(const Unk_AnimSimpleInstance* pInst);            // 0x9e03b0 m_f0
+void  sub_09e03c0(Unk_AnimSimpleInstance* pInst, bool b);          // 0x9e03c0 m_f0 = b
+bool  sub_09e6a60(const Unk_AnimSimpleInstance* pInst, const Locator* pIn, Locator* pOut);   // 0x9e6a60 (TU 1102)
+void  sub_09b6050(AnimLayer* pLayer, void* pControl, float dt);    // 0x9b6050 (TU 1068) step a simple layer
+// anim-streaming.cpp (TU 1071).  Third argument: the phase left in xmm0 by the caller [V 0x9b9ccb].
+void              sub_09b9cc0(Unk_9f99e0_Entry* pAnim, uint32_t id, float phase);    // 0x9b9cc0
+float             sub_09ba330(Unk_9f99e0_Entry* pAnim, uint32_t id, float phase);    // 0x9ba330 phase in the chunk [I]
+Unk_9f99e0_Entry* sub_09ba000(Unk_9f99e0_Entry* pAnim, uint32_t id, float phase);    // 0x9ba000 chunk entry [I]
+
+// Error text buffer (BSS, size UNRESOLVED) written by sprintf when an anim is missing.
+extern char g_17255d0[];
+
+// Byte +0x214 of the object at AnimLayer +0x10: skeleton id passed to sub_09f3640 [V 0x9e1c44].
+static inline uint32_t Unk_AnimTableSkelId(const Unk_AnimTable* p)
+{
+    return *(const uint32_t*)((const char*)p + 0x214);
+}
+
+// Simple layer (type 1, vt_14eb0a0: 9 slots).  Size >= 0xb8 [V].
+class Unk_AnimSimpleLayer : public AnimLayer
+{
+public:
+    Unk_AnimSimpleLayer(void* a, void* b, uint32_t numInstances);   // 0x9e0c80
+    void Reset();                                                    // 0x9e0da0
+    virtual void Relocate(int64_t delta, uintptr_t lo, uintptr_t hi);   // slot 0, 0x9e0e00
+    virtual bool vf_20() const;                                      // slot 4, 0x9b5ec0 (TU 1068)
+    virtual void Setup(uint32_t a, uint32_t b);                      // slot 5, 0x9e0ff0
+    virtual void vf_30(void* pArg, float f);                         // slot 6, 0x9e1330
+    virtual void vf_38();                                            // slot 7, 0x9e1340
+    // Slot 3 (0x9e0ed0) returns a 32-bit count, but AnimLayer declares slot 3 `bool vf_18()`;
+    // kept non-virtual until the base declaration is settled.  UNRESOLVED.
+    uint32_t sub_09e0ed0() const;
+
+    Unk_AnimSimpleInstance*  m_pInstances;    // +0x40 [V] new[] of m_numInstances (0x9e0c80)
+    Unk_AnimSimpleInstance*  m_active[6];     // +0x48 [V] newest first; count INFERRED (+0x78 follows)
+    uint64_t                 m_used[1];       // +0x78 [V] bit per m_pInstances entry
+    uint32_t                 m_numInstances;  // +0x80 [V]
+    uint32_t                 m_numActive;     // +0x84 [V]
+    uint32_t                 m_counter;       // +0x88 [V] incremented per play; low byte is the key
+    uint8_t                  pad_8c[0xc];
+    Unk_AnimLayerCmdHook     m_pPreHook;      // +0x98 [V 0x9e17dc]
+    Unk_AnimLayerCmdHook     m_pPostHook;     // +0xa0 [V 0x9e1869]
+    uint64_t                 m_a8;            // +0xa8 [V] cleared by the command generation
+    float                    m_b0;            // +0xb0 [V] 0.3 (play params +0x84)
+    uint8_t                  m_b4;            // +0xb4 [V] 2   (play params +0x88)
+    uint8_t                  m_b5;            // +0xb5 [V] 0   (play params +0x89)
+};
+
+// ---------------------------------------------------------------------------
+// State layer (anim-state-layer.cpp, TU 1083; appended by o55-ndanim-4).  vt_14ead08, 11
+// slots: 0 Relocate 0x9ccc90, 1/2 base, 3 0x9cd850, 4 0x9ccf80, 5 Setup 0x9cce80, 6 0x9fdf30
+// (TU 1115), 7 0x9cd830, 8 0x9ce920, 9 0x9ccfa0, 10 0x9ccf60.  The base AnimLayer has 9 slots
+// (vt_14eab68), so its declared "slot 9 Setup(a, b, pData)" does not hold here: slots 3, 9 and
+// 10 are kept non-virtual.  UNRESOLVED.  Offsets [V] (addresses given), roles [I]; names
+// placeholders.
+// ---------------------------------------------------------------------------
+// Pending request: the fade parameters plus bookkeeping; 0xf0 bytes [V stride 0x9cd620].
+struct Unk_AnimStateRequest
+{
+    Unk_AnimFadeParams m_params;   // +0x00 [V] (m_apRef read by 0x9ce7a0)
+    uint32_t           m_id;       // +0xd0 [V] instance id (0x9cdde0)
+    uint32_t           pad_d4;
+    uint32_t           m_d8;       // +0xd8 [V] cleared by 0x9cd680
+    uint8_t            m_dc;       // +0xdc [V] flags tested against a mask (0x9ce110)
+    uint8_t            m_dd;       // +0xdd [V] status (0x9cdde0); bit 6 keeps it (0x9ce110)
+    uint8_t            m_de;       // +0xde [V] bit 0: ignore the request's ap reference (0x9ce7a0)
+    uint8_t            pad_df[0x11];
+};
+
+// Finished request: id, instance key and status; 0x1c bytes [V stride 0x9cdde0].
+struct Unk_AnimStateDoneRecord
+{
+    uint32_t m_id;         // +0x00 [V]
+    uint32_t m_key;        // +0x04 [V] matched against Unk_AnimStateInstance::m_164
+    uint32_t m_08;         // +0x08 [V] cleared by 0x9cd680
+    uint8_t  pad_0c[0xc];
+    uint8_t  m_status;     // +0x18 [V]
+    uint8_t  pad_19[3];
+};
+
+class Unk_AnimStateLayer : public AnimLayer
+{
+public:
+    virtual bool vf_20() const;   // slot 4, 0x9ccf80: a current instance exists
+    virtual void vf_38();         // slot 7, 0x9cd830: empty
+    virtual void vf_40();         // slot 8, 0x9ce920: releases every used instance
+    uint32_t sub_09cd850() const;                                   // slot 3 (returns a count; see above)
+    bool     sub_09ccfa0() const;                                   // slot 9
+    void     sub_09ccf60(uint32_t a, uint32_t b, const Unk_AnimTreeKeySource* pSource);   // slot 10
+
+    const Unk_AnimTreeKeySource* m_40;           // +0x40 [V] passed to every track (0x9cd680)
+    uint8_t                      pad_48[0x18];   // +0x48 node heap, +0x50 (constructor 0x9cc200)
+    Unk_AnimStateRequest         m_requests[4];  // +0x60 [V] count INFERRED (0x9cd640 checks four)
+    Unk_AnimStateDoneRecord      m_done[4];      // +0x420 [V] (0x9cdde0 checks four)
+    uint32_t                     m_490;
+    uint32_t                     m_numRequests;  // +0x494 [V]
+    uint8_t                      pad_498[0x20];  // +0x4a0 track array, +0x4b0 its count (0x9cc200)
+    Unk_AnimStateInstanceTrack** m_ppTracks;     // +0x4b8 [V] first entry is the current track [I]
+    uint32_t                     m_numTracks;    // +0x4c0 [V]
+    uint32_t                     pad_4c4;
+    Unk_AnimStateInstance*       m_pInstances;   // +0x4c8 [V] 0x190-byte instances
+    uint64_t                     m_used[1];      // +0x4d0 [V] bit per instance
+    uint32_t                     m_numInstances; // +0x4d8 [V]
+    uint32_t                     pad_4dc;
+    uint32_t                     m_4e0;          // +0x4e0 [V] (0x9cd8d0)
+    uint8_t                      pad_4e4[0xc];
+    void*                        m_4f0;          // +0x4f0 [V] passed to the instance queries (0x9cd010)
+    uint8_t                      pad_4f8[0x58];  // up to +0x548 (constructor 0x9cc200); size INFERRED
+};
+
+// TU 1083 functions not declared above.
+uint32_t RequestTransitionByFinalState(Unk_AnimStateLayer* pLayer, uint32_t destStateId, const BoundFrame* pApRef,
+                                       void* pArg);                                        // 0x9ce060 [N]
+void     SetApRefOnCurrentState(Unk_AnimStateLayer* pLayer, const BoundFrame& apReference);   // 0x9ce640 [N]
+void     UpdateCurrentApReference(Unk_AnimStateLayer* pLayer, const BoundFrame& apReference); // 0x9ce6f0 [N]
+uint32_t sub_09cd080(const Unk_AnimStateLayer* pLayer, uint32_t id);                       // 0x9cd080
+Unk_AnimStateRequest*  sub_09cd620(Unk_AnimStateLayer* pLayer, int32_t index);             // 0x9cd620
+Unk_AnimStateRequest*  sub_09cd640(Unk_AnimStateLayer* pLayer, uint32_t id);               // 0x9cd640
+void     sub_09cd680(Unk_AnimStateLayer* pLayer, const Unk_AnimTreeKeySource* pSource);    // 0x9cd680
+void     sub_09cd740(Unk_AnimStateLayer* pLayer);                                          // 0x9cd740
+void     sub_09cd790(Unk_AnimStateLayer* pLayer);                                          // 0x9cd790
+void     sub_09cd7e0(Unk_AnimStateLayer* pLayer, void* p);                                 // 0x9cd7e0
+bool     sub_09cd840(const Unk_AnimStateLayer* pLayer);                                    // 0x9cd840
+uint32_t sub_09cd890(const Unk_AnimStateLayer* pLayer);                                    // 0x9cd890 current state id [I]
+uint32_t sub_09cd8b0(const Unk_AnimStateLayer* pLayer);                                    // 0x9cd8b0
+uint32_t sub_09cd8d0(const Unk_AnimStateLayer* pLayer);                                    // 0x9cd8d0
+Unk_AnimStateInstance* sub_09cdf30(Unk_AnimStateLayer* pLayer, uint32_t key);              // 0x9cdf30
+bool     sub_09ce190(Unk_AnimStateLayer* pLayer);                                          // 0x9ce190
+void     sub_09ce410(Unk_AnimStateLayer* pLayer, const BoundFrame& frame, bool (*pFilter)(uint32_t));   // 0x9ce410
+void     sub_09ce470(Unk_AnimStateLayer* pLayer, const Unk_Vec4& posWs, bool (*pFilter)(uint32_t));     // 0x9ce470
+void     sub_09ce4d0(Unk_AnimStateLayer* pLayer, const Locator& from, const Locator& to);              // 0x9ce4d0
+bool     sub_09ce530(const Unk_AnimStateLayer* pLayer, BoundFrame* pOut);                  // 0x9ce530
+bool     sub_09ce590(const Unk_AnimStateLayer* pLayer, Locator* pOut);                     // 0x9ce590
+void     sub_09ce7a0(const Unk_AnimStateLayer* pLayer, BoundFrame* pOut);                  // 0x9ce7a0
+bool     sub_09ce8d0(const Unk_AnimStateLayer* pLayer, const Unk_AnimStateInstance* pInst);   // 0x9ce8d0
+
+// Callees in anim-state-layer-step.cpp (TU 1115) and the instance TUs 1069 / 1099 (not
+// reconstructed).  The snapshot embedded at instance +0x90 starts with the copy of the DC state
+// record, so it is also read as an Unk_DcAnimState (0x9ccfd0).  [I]
+const Unk_AnimStateSnapshot* sub_09fbd70(const Unk_AnimStateLayer* pLayer);   // 0x9fbd70 &current instance->m_snapshot or NULL
+Unk_AnimStateSnapshot*       sub_09fbdb0(Unk_AnimStateLayer* pLayer);         // 0x9fbdb0 non-const variant
+uint32_t sub_09fbc70(const Unk_AnimStateLayer* pLayer);                       // 0x9fbc70 instances over all tracks
+void     sub_09fc5b0(Unk_AnimStateLayer* pLayer, int32_t index);              // 0x9fc5b0 RemoveChangeRequestByIndex(index, 4, 0)
+const void*     sub_09e39c0(const Unk_AnimStateInstance* pInst, uint32_t id, void* p);   // 0x9e39c0 (TU 1099)
+const uint32_t* sub_09e3c20(const Unk_AnimStateInstance* pInst, uint32_t id, void* p);   // 0x9e3c20 (TU 1099)
+const uint32_t* sub_09b6cd0(Unk_AnimStateInstance* pInst, uint32_t destStateId, void* p, void* pArg);   // 0x9b6cd0 (TU 1069)
