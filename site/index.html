@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Last of Us Remastered: Community Decompilation Project</title>
+<meta name="description" content="A community effort to reconstruct the source-level implementation of The Last of Us Remastered (PS4) through reverse engineering, collaborative research and AI-assisted development. Live progress, subsystems, contributors and how to help.">
+<meta name="theme-color" content="#111312">
+<meta property="og:title" content="The Last of Us Remastered: Community Decompilation Project">
+<meta property="og:description" content="Rebuilding the game, one function at a time. Independent preservation and reverse-engineering research.">
+<meta property="og:type" content="website">
+<link rel="icon" href="assets/img/mark.svg" type="image/svg+xml">
+<link rel="preload" href="data/progress.json" as="fetch" crossorigin>
+<link rel="stylesheet" href="assets/css/site.css">
+<script type="module" src="assets/js/main.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="TLOU:R Decomp, back to top">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M24 14h-4a4 4 0 0 0-4 4v9a5 5 0 0 1-5 5 5 5 0 0 1 5 5v9a4 4 0 0 0 4 4h4M40 14h4a4 4 0 0 1 4 4v9a5 5 0 0 0 5 5 5 5 0 0 0-5 5v9a4 4 0 0 1-4 4h-4" fill="none" stroke="#b9b6ac" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="32" r="9" fill="#e2b862" opacity=".18"/><circle cx="32" cy="32" r="4.4" fill="#e2b862"/></svg>
+      <b>TLOU:R</b><span>Decomp</span>
+    </a>
+    <button class="nav-toggle" aria-expanded="false" aria-controls="nav">Menu</button>
+    <nav class="nav" id="nav" aria-label="Sections">
+      <a href="#progress">Progress</a>
+      <a href="#subsystems">Subsystems</a>
+      <a href="#trends">Trends</a>
+      <a href="#leaderboard">Board</a>
+      <a href="#models">Models</a>
+      <a href="#milestones">Milestones</a>
+      <a href="#contribute">Contribute</a>
+      <a href="#legal">Legal</a>
+      <a class="nav-kofi" href="https://ko-fi.com/vuraredux" rel="noopener">Support</a>
+      <a class="nav-gh" data-repo-link href="https://github.com/seralliser/TLOUDecomp" rel="noopener">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<div class="hero" id="top">
+  <div class="hero-art hero-shot" aria-hidden="true"></div>
+  <div class="fireflies" aria-hidden="true" id="fireflies"></div>
+  <div class="wrap">
+    <p class="eyebrow">The Last of Us Remastered &mdash; Community Decompilation Project</p>
+    <h1>Reconstructing <em>The Last of Us</em> Remastered.</h1>
+    <p class="tagline">Rebuilding the game, one function at a time.</p>
+    <p class="lede">A community-driven effort to reconstruct the original PS4 game's source-level implementation through reverse engineering, collaborative research and AI-assisted development.</p>
+    <div class="cta">
+      <a class="btn btn-primary" href="#contribute">Contribute</a>
+      <a class="btn" data-doc="docs/WORKFLOW.md" href="https://github.com/seralliser/TLOUDecomp/blob/master/docs/WORKFLOW.md" rel="noopener">Documentation</a>
+      <a class="btn" data-repo-link href="https://github.com/seralliser/TLOUDecomp" rel="noopener">
+        <svg viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38v-1.33c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.05-.49.05-.49.8.06 1.23.83 1.23.83.72 1.22 1.87.87 2.33.66.07-.52.28-.87.5-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+        GitHub
+      </a>
+      <a class="btn btn-kofi" href="https://ko-fi.com/vuraredux" rel="noopener">
+        <svg viewBox="0 0 16 16" aria-hidden="true" fill="currentColor"><path d="M8 14.2 6.9 13.2C3 9.7.5 7.4.5 4.6.5 2.3 2.3.5 4.6.5c1.3 0 2.5.6 3.4 1.6C8.9 1.1 10.1.5 11.4.5c2.3 0 4.1 1.8 4.1 4.1 0 2.8-2.5 5.1-6.4 8.6L8 14.2z"/></svg>
+        Support on Ko-fi
+      </a>
+    </div>
+    <div class="hero-status" id="hero-status" aria-live="polite">
+      <div class="loading">Loading project status&hellip;</div>
+    </div>
+    <p class="affil">Independent research project. Not affiliated with or endorsed by Naughty Dog, Sony Interactive Entertainment or PlayStation. No game files are distributed.</p>
+  </div>
+</div>
+
+<main id="main">
+
+  <section id="progress" aria-labelledby="progress-h">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="num">01 / Statistics</div>
+        <div>
+          <h2 id="progress-h">Reconstruction statistics</h2>
+          <p>Every figure below is generated from the project's function database, its tracked CSV files and git history, never typed in by hand. Each category is counted separately: a function that compiles is not counted as behaviourally verified.</p>
+        </div>
+      </div>
+      <div id="provenance" class="provenance"></div>
+      <div id="stats" aria-live="polite"><div class="grid grid-4"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div></div>
+      <div class="ladder" aria-label="Verification ladder">
+        <div><span class="step">1</span><b>Identified</b><p>Function boundary recovered from the executable's unwind tables.</p></div>
+        <div><span class="step">2</span><b>Named</b><p>Identity recorded with an evidence class: hash, SDK, library, or string evidence. Inferred names are counted separately.</p></div>
+        <div><span class="step">3</span><b>Reconstructed</b><p>C++ source written from the machine code and checked in under <code>src/</code>.</p></div>
+        <div><span class="step">4</span><b>Compiling</b><p>The source builds with the project clang flags. Says nothing about behaviour.</p></div>
+        <div><span class="step">5</span><b>Behaviourally verified</b><p>Shown equal to the original by differential testing in an emulator.</p></div>
+        <div><span class="step">6</span><b>Byte-identical</b><p>Compiled code equals the original after relocation masking, with every reference verified.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="subsystems" aria-labelledby="subsystems-h">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="num">02 / Subsystems</div>
+        <div>
+          <h2 id="subsystems-h">Progress by subsystem</h2>
+          <p>Subsystems follow the roadmap. Their functions are selected by translation-unit range or module path from the recovered module map, so totals come from the executable, not estimates. Third-party middleware and SDK code are out of scope.</p>
+        </div>
+      </div>
+      <div class="filters" role="group" aria-label="Filter subsystems" id="sub-filters"></div>
+      <div id="subs" class="subs" aria-live="polite"><div class="skeleton"></div><div class="skeleton"></div></div>
+    </div>
+  </section>
+
+  <section id="trends" aria-labelledby="trends-h">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="num">03 / Trends</div>
+        <div>
+          <h2 id="trends-h">Progress over time</h2>
+          <p>Each point is a checkpoint: a commit that changed the curated function database, replayed from git history. The final point can be the uncommitted working tree, and is labelled when it is.</p>
+        </div>
+      </div>
+      <div id="trends-body" aria-live="polite"><div class="mini"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div></div>
+    </div>
+  </section>
+
+  <section id="leaderboard" aria-labelledby="board-h">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="num">04 / Leaderboard</div>
+        <div>
+          <h2 id="board-h">Contributors</h2>
+          <p>Ranked by the code each contributor has rebuilt, measured in bytes of the original executable. Byte-identical work ranks by default; switch to reconstructed to see everything checked in. Open a row to see how their work splits by function size. Claims alone earn nothing.</p>
+        </div>
+      </div>
+      <div id="board" aria-live="polite"><div class="skeleton"></div></div>
+    </div>
+  </section>
+
+  <section id="models" aria-labelledby="models-h">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="num">05 / Models &amp; tools</div>
+        <div>
+          <h2 id="models-h">AI models and tools</h2>
+          <p>The project is model-agnostic. Model statistics come only from what commits record: <code>Co-Authored-By</code> trailers from AI providers, or an explicit <code>AI-Model:</code> trailer. Work is credited to the models named on the commit that landed it.</p>
+        </div>
+      </div>
+      <div id="models-body" aria-live="polite"><div class="skeleton"></div></div>
+      <h3 style="margin-top:40px" id="usage-h">Token usage and cost</h3>
+      <div id="usage-body"></div>
+      <h3 style="margin-top:40px">Tools</h3>
+      <div id="tools-body" class="grid grid-3"></div>
+    </div>
+  </section>
+
+  <section id="milestones" aria-labelledby="milestones-h">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="num">06 / Milestones</div>
+        <div>
+          <h2 id="milestones-h">Milestones</h2>
+          <p>Status is read from the checkboxes in <a data-doc="ROADMAP.md" href="https://github.com/seralliser/TLOUDecomp/blob/master/ROADMAP.md">ROADMAP.md</a>; dates are those of the commit that landed the work.</p>
+        </div>
+      </div>
+      <div class="ms-grid" id="ms-grid">
+        <ol class="timeline" id="timeline" aria-live="polite"><li><div class="loading">Loading&hellip;</div></li></ol>
+        <div>
+          <h3>Recent activity</h3>
+          <ul class="feed" id="feed"></ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="contribute" aria-labelledby="contribute-h">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="num">07 / Contribute</div>
+        <div>
+          <h2 id="contribute-h">How to contribute</h2>
+          <p>No decompilation experience needed: the tooling records evidence, enforces the status rules and checks your work. Pick a translation unit, write C++ that compiles, and let the build tell you how close you are. The full guide is <a data-doc="CONTRIBUTING.md" href="https://github.com/seralliser/TLOUDecomp/blob/master/CONTRIBUTING.md">CONTRIBUTING.md</a>.</p>
+        </div>
+      </div>
+
+      <ol class="steps">
+        <li><div>
+          <h3>Own the game, and read the rules</h3>
+          <p>You need your own legally obtained copy of <em>The Last of Us Remastered</em> for PS4 (CUSA00552, patch 1.11). Everything is analysed from your copy: the repository never contains the executable, archives or assets. Read <a data-doc="LEGAL.md" href="https://github.com/seralliser/TLOUDecomp/blob/master/LEGAL.md">LEGAL.md</a> first.</p>
+        </div></li>
+        <li><div>
+          <h3>Get the project and the tools</h3>
+          <p>Windows is the reference platform. You need Git, Python 3.10+ with <code>capstone</code>, and LLVM/clang. Ghidra (for second-opinion decompilation) and Unicorn (for planned emulation testing) are optional.</p>
+<pre><code>git clone https://github.com/seralliser/TLOUDecomp.git
+cd TLOUDecomp
+python -m pip install capstone</code></pre>
+        </div></li>
+        <li><div>
+          <h3>Point the tooling at your copy</h3>
+          <p>Place the files dumped from your own copy in <code>CUSA00552/</code> (git-ignored, never modified). The tooling reads <code>CUSA00552/eboot.elf</code>. A dump contains <code>eboot.bin</code>, a fake-signed SELF, so convert it to a plain ELF with the third-party script <a href="https://github.com/SocraticBliss/ps4_unfself" rel="noopener">ps4_unfself</a> (GPL-3.0, Python 3, standard library only). It writes <code>eboot.elf</code> into the directory you run it from:</p>
+<pre><code>cd CUSA00552
+python &lt;path-to&gt;\ps4_unfself.py eboot.bin
+cd ..</code></pre>
+          <p class="small muted">ps4_unfself does no decryption: it only rebuilds the ELF headers of an already-decrypted dump. Obtaining that dump from your own copy is your responsibility (see LEGAL.md); the project does not distribute game files or decryption tools.</p>
+          <p>Then generate the local database. It takes a few seconds and loads all tracked community knowledge.</p>
+<pre><code>python tools/tlou.py db build
+python tools/tlou.py stats</code></pre>
+          <p class="small muted">Compare the SHA-256 that <code>stats</code> prints with the one at the top of <a data-doc="docs/PROGRESS.md" href="https://github.com/seralliser/TLOUDecomp/blob/master/docs/PROGRESS.md">docs/PROGRESS.md</a>.</p>
+        </div></li>
+        <li><div>
+          <h3>Choose work that nobody holds</h3>
+          <p>Pick an unclaimed translation unit (<code>&lt;TU&gt;</code> is its number) from the current phase or a subsystem above. Claims are atomic, so two people or agents can never hold the same function.</p>
+<pre><code>python tools/tlou.py list --tu &lt;TU&gt; --unclaimed
+python tools/tlou.py next --agent &lt;yourname&gt; --count 20 --tu &lt;TU&gt;</code></pre>
+          <div id="claims-now" class="small muted"></div>
+        </div></li>
+        <li><div>
+          <h3>Study the evidence</h3>
+          <p><code>func</code> shows callers, callees, strings and data references; <code>disasm</code> gives annotated disassembly; <code>ghidra</code> prints a second-opinion decompilation (evidence only, never source). Names need evidence: an assert string, a registration table, a hash, or a known library routine.</p>
+<pre><code>python tools/tlou.py func &lt;addr&gt;
+python tools/tlou.py disasm &lt;addr&gt;
+python tools/tlou.py ghidra &lt;addr&gt;</code></pre>
+        </div></li>
+        <li><div>
+          <h3>Write the C++ and build it</h3>
+          <p>Put each function under <code>src/</code> with a <code>// @func 0x…</code> marker above it. The build compiles every file with the project flags and compares each function's machine code with the original.</p>
+<pre><code>python tools/tlou.py build --only src/unsorted/tu_&lt;TU&gt;.cpp -v</code></pre>
+          <p class="small muted"><code>MATCH</code> means byte-identical with every reference verified; <code>MATCH*</code> means identical bytes but unverified references (not counted); <code>MISMATCH</code> shows a side-by-side diff. Compiling is the requirement; matching is a bonus.</p>
+        </div></li>
+        <li><div>
+          <h3>Record, check and release</h3>
+          <p>Record names, signatures and status with their evidence. The CLI refuses statuses that outrun their verification. Run the linter, then release your claims.</p>
+<pre><code>python tools/tlou.py build --only src/unsorted/tu_&lt;TU&gt;.cpp --record
+python tools/tlou.py check
+python tools/tlou.py release &lt;addr&gt;... --agent &lt;yourname&gt;</code></pre>
+        </div></li>
+        <li><div>
+          <h3>Open a pull request</h3>
+          <p>Commit source, the updated <code>db/curated/*.csv</code> and any notes. Say which functions you worked on, what the build reported, and what remains unresolved. If an AI model helped, name it with an <code>AI-Model:</code> or <code>Co-Authored-By:</code> trailer so it shows up in the statistics. A reviewer reruns <code>build</code> and <code>check</code> before merging.</p>
+        </div></li>
+      </ol>
+
+      <div class="agent-prompts" id="agent-prompts" aria-labelledby="prompts-h">
+        <h3 id="prompts-h" class="prompts-title">Let your AI agent do it</h3>
+        <p class="muted" style="margin-top:0">Works with any coding agent that can run commands (Claude Code, Codex, Cursor, Aider and others). Paste the first prompt to set everything up, then the second to start reconstructing. Agents also pick up the rules automatically from <a data-doc="AGENTS.md" href="https://github.com/seralliser/TLOUDecomp/blob/master/AGENTS.md">AGENTS.md</a>.</p>
+
+        <div class="prompt">
+          <div class="prompt-head">
+            <div>
+              <span class="tag">Prompt 1</span>
+              <h4>Set up the project</h4>
+              <p>Checks the tools, converts your <code>eboot.bin</code>, builds the database and runs the self-tests. It stops and asks when something is missing, and it never claims work.</p>
+            </div>
+            <button type="button" class="btn copy" data-copy="prompt-setup">Copy prompt</button>
+          </div>
+<pre id="prompt-setup" tabindex="0">Set up the TLOUDecomp project on this Windows machine. Work step by step and stop to ask me whenever something is missing.
+
+1. Clone https://github.com/seralliser/TLOUDecomp.git (skip if it is already cloned) and read README.md, AGENTS.md, CONTRIBUTING.md, LEGAL.md and docs/WORKFLOW.md.
+2. Check that Python 3.10+ is installed and install the capstone package with pip.
+3. Check that clang++ is on PATH or in C:\Program Files\LLVM\bin. If it is missing, tell me how to install LLVM and wait for me.
+4. Check that CUSA00552/eboot.bin exists. If it does not, stop: I have to copy my own game dump there myself.
+5. If CUSA00552/eboot.elf does not exist, ask me before downloading ps4_unfself.py from https://github.com/SocraticBliss/ps4_unfself, then run it from inside CUSA00552: python &lt;path-to&gt;\ps4_unfself.py eboot.bin
+6. Run: python tools/tlou.py db build, then python tools/tlou.py stats. Confirm the printed SHA-256 matches the one at the top of docs/PROGRESS.md.
+7. Run the self-tests: python tools/tlou.py abi --selftest, check --selftest, progress --selftest and objdiff --selftest. Then run python tools/tlou.py check.
+8. Report what passed, what failed, and the current phase from ROADMAP.md.
+
+Rules: never modify, move or commit anything in CUSA00552/ other than creating eboot.elf in step 5. Never commit game files, dumps or disassembly. Do not claim or edit any functions yet. Do not commit or push.</pre>
+        </div>
+
+        <div class="prompt">
+          <div class="prompt-head">
+            <div>
+              <span class="tag">Prompt 2</span>
+              <h4>Reconstruct a translation unit</h4>
+              <p>Pick an unclaimed translation unit from the subsystem list above (<code>python tools/tlou.py list --tu &lt;TU&gt; --unclaimed</code>) and choose a name for your agent. The prompt updates as you type.</p>
+            </div>
+            <button type="button" class="btn copy" data-copy="prompt-task">Copy prompt</button>
+          </div>
+          <div class="prompt-fields">
+            <label>Translation unit <input id="pf-tu" inputmode="numeric" autocomplete="off" placeholder="e.g. 766" maxlength="6"></label>
+            <label>Agent name <input id="pf-agent" autocomplete="off" placeholder="e.g. yourname-ai-1" maxlength="40"></label>
+            <label>Functions to claim <input id="pf-count" inputmode="numeric" autocomplete="off" placeholder="20" maxlength="4"></label>
+          </div>
+<pre id="prompt-task" tabindex="0" data-template>You are reconstructing translation unit &lt;TU&gt; of The Last of Us Remastered (PS4) in the TLOUDecomp repository. Read AGENTS.md and docs/WORKFLOW.md first and follow them exactly. Work only through python tools/tlou.py.
+
+1. Claim before working: python tools/tlou.py next --agent &lt;agentname&gt; --count &lt;N&gt; --tu &lt;TU&gt;
+   Work only on the functions you hold.
+2. For each function, read python tools/tlou.py func &lt;addr&gt;, disasm &lt;addr&gt; and abi &lt;addr&gt;. Ghidra output (tlou.py ghidra &lt;addr&gt;) is evidence only: never copy its names, types or layouts.
+3. Names need an evidence class (nid-hash, sdk-known, library-match, string-evidence) with the evidence in notes. Behaviour-based names are recorded as inferred. Otherwise keep the sub_/g_/vt_/Unk_ placeholders.
+4. Write the C++ at the path that mirrors the original source tree (see python tools/tlou.py list --tu &lt;TU&gt; and docs/WORKFLOW.md), or src/unsorted/tu_&lt;TU&gt;.cpp if the path is unknown. Put // @func 0x... above every function. Reuse declarations from src/include/unk/ and add new shared ones there.
+5. Mark guesses with // INFERRED: and open questions with // UNRESOLVED:.
+6. The file must compile: python tools/tlou.py build --only &lt;file&gt; -v
+   Report MATCH, MATCH* and MISMATCH honestly. Do not distort readable code to force a match.
+7. Before setting a signature, run python tools/tlou.py abi &lt;addr&gt; --check "&lt;prototype&gt;" and resolve every CONTRADICTION.
+8. Record results with python tools/tlou.py set and python tools/tlou.py build --only &lt;file&gt; --record.
+9. Finish with python tools/tlou.py check (it must exit 0), then release every claim you did not complete: python tools/tlou.py release &lt;addr&gt;... --agent &lt;agentname&gt;
+
+Never touch CUSA00552/ and never put game material in the repository. Do not commit or push.
+When done, report: functions completed, build results, names added with their evidence, and everything still unresolved.</pre>
+        </div>
+        <p class="note">Read what the agent wrote before you submit it: you are the author of record. Name the model in your commit with an <code>AI-Model:</code> trailer so it shows up in the model statistics. More in the <a data-doc="docs/ai-agents.md" href="https://github.com/seralliser/TLOUDecomp/blob/master/docs/ai-agents.md">AI-assisted reconstruction guide</a>.</p>
+      </div>
+
+      <div class="grid grid-2" style="margin-top:28px">
+        <div class="panel">
+          <h3>Working with AI agents</h3>
+          <p class="muted" style="margin-top:0">AI-assisted work is welcome with any model or coding agent. The rules that keep it trustworthy:</p>
+          <ul class="ol">
+            <li>Give each agent one translation unit or subsystem, and its own <code>--agent</code> name for claims.</li>
+            <li>Have it claim with <code>next</code> before it starts, so agents never overlap.</li>
+            <li>Feed it <code>func</code>, <code>disasm</code> and <code>ghidra</code> output, plus the shared headers in <code>src/include/unk/</code>.</li>
+            <li>Require an evidence class for every name; behaviour-based names are recorded as <code>inferred</code>.</li>
+            <li>Require <code>build</code> and <code>check</code> to pass before anything is recorded.</li>
+            <li>Read the generated code yourself before you submit it. You are the author of record.</li>
+          </ul>
+          <p class="small" style="margin-bottom:0"><a data-doc="docs/ai-agents.md" href="https://github.com/seralliser/TLOUDecomp/blob/master/docs/ai-agents.md">AI-assisted reconstruction guide &rarr;</a></p>
+        </div>
+        <div class="panel">
+          <h3>Other ways to help</h3>
+          <ul class="ol">
+            <li><strong>Research:</strong> recover structures, vtables and class layouts (<a data-doc="docs/structures/type-system.md" href="https://github.com/seralliser/TLOUDecomp/blob/master/docs/structures/type-system.md">type system</a>).</li>
+            <li><strong>Naming:</strong> review proposals in <code>db/curated/name_proposals_*.csv</code> against the evidence.</li>
+            <li><strong>Verification:</strong> help build the emulation-based differential tester (<a data-doc="docs/verification.md" href="https://github.com/seralliser/TLOUDecomp/blob/master/docs/verification.md">verification.md</a>).</li>
+            <li><strong>Matching:</strong> turn <code>MISMATCH</code> into <code>MATCH</code> by studying compiler behaviour (<a data-doc="docs/toolchain.md" href="https://github.com/seralliser/TLOUDecomp/blob/master/docs/toolchain.md">toolchain.md</a>).</li>
+            <li><strong>Documentation:</strong> write up a subsystem in <code>docs/subsystems/</code>.</li>
+            <li><strong>Questions and ideas:</strong> open an <a data-repo-path="/issues" href="https://github.com/seralliser/TLOUDecomp/issues">issue</a>.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="legal" aria-labelledby="legal-h">
+    <div class="wrap">
+      <div class="section-head">
+        <div class="num">08 / Legal</div>
+        <div>
+          <h2 id="legal-h">Legal and disclaimer</h2>
+          <p>A summary of the project's policy. The binding text is <a data-doc="LEGAL.md" href="https://github.com/seralliser/TLOUDecomp/blob/master/LEGAL.md">LEGAL.md</a>. It is a project policy, not legal advice.</p>
+        </div>
+      </div>
+      <div class="grid grid-2">
+        <div class="panel">
+          <h3>What this project is</h3>
+          <ul class="ol">
+            <li>An independent community project for software preservation, research and interoperability.</li>
+            <li>Not affiliated with or endorsed by Naughty Dog, Sony Interactive Entertainment or PlayStation.</li>
+            <li><em>The Last of Us</em> and related names are trademarks of their owners. Copyright and trademark ownership remain with their respective owners.</li>
+            <li>Names are used only to identify the software being studied, not to suggest endorsement.</li>
+          </ul>
+        </div>
+        <div class="panel">
+          <h3>What contributors must do</h3>
+          <ul class="ol">
+            <li>Own a legally obtained copy of the game and work only from files extracted from that copy.</li>
+            <li>Never commit or share the executable, modules, archives, assets, keys, SDK material, disassembly listings or bulk game text.</li>
+            <li>Never use leaked source code, SDKs or confidential documentation.</li>
+            <li>The project does not provide tools or instructions for decrypting packages or defeating console security.</li>
+          </ul>
+        </div>
+      </div>
+      <p class="note">LEGAL.md also lists open questions (copyright in reconstructed code, anti-circumvention law, licence terms, third-party middleware) that it says qualified counsel must assess before any public release. This website makes no claim that any activity is lawful where you live.</p>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="cols">
+      <div>
+        <a class="brand" href="#top" aria-label="Back to top">
+          <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M24 14h-4a4 4 0 0 0-4 4v9a5 5 0 0 1-5 5 5 5 0 0 1 5 5v9a4 4 0 0 0 4 4h4M40 14h4a4 4 0 0 1 4 4v9a5 5 0 0 0 5 5 5 5 0 0 0-5 5v9a4 4 0 0 1-4 4h-4" fill="none" stroke="#b9b6ac" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="32" r="4.4" fill="#e2b862"/></svg>
+          <b>TLOU:R</b><span>Decomp</span>
+        </a>
+        <p class="small muted" style="max-width:36ch">The Last of Us Remastered &mdash; Community Decompilation Project. Rebuilding the game, one function at a time.</p>
+        <p class="small muted" id="footer-status"></p>
+      </div>
+      <div>
+        <h4>Project</h4>
+        <ul>
+          <li><a data-repo-link href="https://github.com/seralliser/TLOUDecomp">GitHub repository</a></li>
+          <li><a data-doc="ROADMAP.md" href="https://github.com/seralliser/TLOUDecomp/blob/master/ROADMAP.md">Roadmap</a></li>
+          <li><a data-doc="docs/PROGRESS.md" href="https://github.com/seralliser/TLOUDecomp/blob/master/docs/PROGRESS.md">Progress report</a></li>
+          <li><a data-repo-path="/issues" href="https://github.com/seralliser/TLOUDecomp/issues">Issues</a></li>
+          <li><a href="https://ko-fi.com/vuraredux" rel="noopener">Support the project on Ko-fi</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Contribute</h4>
+        <ul>
+          <li><a data-doc="CONTRIBUTING.md" href="https://github.com/seralliser/TLOUDecomp/blob/master/CONTRIBUTING.md">Contributing guide</a></li>
+          <li><a data-doc="docs/WORKFLOW.md" href="https://github.com/seralliser/TLOUDecomp/blob/master/docs/WORKFLOW.md">Workflow and tooling</a></li>
+          <li><a data-doc="docs/ai-agents.md" href="https://github.com/seralliser/TLOUDecomp/blob/master/docs/ai-agents.md">AI-assisted reconstruction</a></li>
+          <li><a data-doc="AGENTS.md" href="https://github.com/seralliser/TLOUDecomp/blob/master/AGENTS.md">AGENTS.md (rules for coding agents)</a></li>
+          <li><a href="#agent-prompts">Prompts for your AI agent</a></li>
+          <li><a data-doc="docs/verification.md" href="https://github.com/seralliser/TLOUDecomp/blob/master/docs/verification.md">Verification</a></li>
+          <li id="discord-link" hidden><a href="#">Discord</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Legal</h4>
+        <ul>
+          <li><a data-doc="LEGAL.md" href="https://github.com/seralliser/TLOUDecomp/blob/master/LEGAL.md">Legal and distribution policy</a></li>
+          <li><a href="#legal">Disclaimer</a></li>
+        </ul>
+      </div>
+    </div>
+    <p class="fine">Independent community research project. Not affiliated with or endorsed by Naughty Dog, Sony Interactive Entertainment or PlayStation. <em>The Last of Us</em> is a trademark of its owner; all game content remains the property of its respective owners. This site and the repository contain no game files, executables, archives or game assets. The header image is an in-game screenshot of <em>The Last of Us Remastered</em>, shown for identification and commentary; it remains the property of its owners and is not included in the repository. The rest of the site design is original to this project. Ko-fi donations support the maintainer's time and do not buy any game content or access. This site sets no cookies and loads no third-party scripts; it reads public repository statistics from the GitHub API in your browser.</p>
+  </div>
+</footer>
+
+<noscript><div class="wrap"><p class="error">This page needs JavaScript to draw its statistics. The same figures are in <a href="https://github.com/seralliser/TLOUDecomp/blob/master/docs/PROGRESS.md">docs/PROGRESS.md</a>.</p></div></noscript>
+</body>
+</html>

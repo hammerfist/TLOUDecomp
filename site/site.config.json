@@ -1,0 +1,260 @@
+{
+  "_comment": "Editorial configuration for the project website. Contains NO statistics: every number on the site is computed by tools/site_data.py from the function database, the tracked CSVs in db/curated/ and git history. Add a subsystem by appending to `subsystems` (select functions by `tus` ranges and/or `modules` prefixes from db/curated/tu_modules.csv).",
+
+  "repository": {
+    "url": "https://github.com/seralliser/TLOUDecomp",
+    "branch": "master"
+  },
+
+  "community": {
+    "discord": null,
+    "_discord_note": "Set to an official invite URL to show Discord links. Leave null until one exists."
+  },
+
+  "scope": {
+    "exclude_module_prefixes": ["thirdparty/", "sdk/"],
+    "_note": "Prebuilt third-party and SDK libraries (Havok, Scream, FIOS2, zlib, crypto, Gnm/Gnmx, SDK archives) are documented but not reconstructed; see docs/WORKFLOW.md."
+  },
+
+  "subsystems": [
+    {
+      "id": "corelib",
+      "name": "Core library",
+      "phase": "Phase 3a",
+      "description": "Job system, fibers and threads, heaps and allocators, messaging, hashing, math and random numbers: the lowest layer every other system builds on.",
+      "tus": ["1472-1530"],
+      "docs": "docs/subsystems/corelib.md"
+    },
+    {
+      "id": "ndlib-process",
+      "name": "NDLib: process",
+      "phase": "Phase 3b",
+      "description": "The engine's process tree: spawning, updating and messaging between game objects.",
+      "tus": ["1201-1221"],
+      "docs": "docs/subsystems/ndlib-process.md"
+    },
+    {
+      "id": "ndlib-script-text",
+      "name": "NDLib: script & text",
+      "phase": "Phase 3b",
+      "description": "Script value runtime, symbol tables and text handling used by the DC data and script layers.",
+      "tus": ["1370-1374", "1379", "1380", "1382", "1383"],
+      "docs": "docs/subsystems/ndlib-script.md"
+    },
+    {
+      "id": "ndlib-util",
+      "name": "NDLib: util & string IDs",
+      "phase": "Phase 3b",
+      "description": "Containers, utilities and the CRC-32 string-id runtime.",
+      "tus": ["1381", "1385-1403"],
+      "docs": "docs/subsystems/ndlib-util.md"
+    },
+    {
+      "id": "ndlib-memory",
+      "name": "NDLib: memory",
+      "phase": "Phase 3b",
+      "description": "Engine-level memory contexts, relocatable heaps and allocation front-ends.",
+      "tus": ["1012-1016"],
+      "docs": "docs/subsystems/ndlib-memory.md"
+    },
+    {
+      "id": "gamelib-state-script",
+      "name": "Gamelib: state scripts",
+      "phase": "Phase 3c",
+      "description": "State-script instances, tracks and the per-object scripted state machines.",
+      "tus": ["755-765", "977"]
+    },
+    {
+      "id": "gamelib-script",
+      "name": "Gamelib: game scripting",
+      "phase": "Phase 3c",
+      "description": "Game-level script functions, including several hundred native script functions.",
+      "tus": ["841-844", "991"],
+      "docs": "docs/subsystems/gamelib-script.md"
+    },
+    {
+      "id": "ndlib-io",
+      "name": "NDLib: I/O",
+      "phase": "Phase 3c",
+      "description": "Package manager, FIOS2 file-system front end, loading heap, joypad input and prefetching.",
+      "tus": ["1169-1187"]
+    },
+    {
+      "id": "gamelib-level",
+      "name": "Gamelib: level loading",
+      "phase": "Phase 3c",
+      "description": "Level manager, game loading, load registry and entity spawning.",
+      "tus": ["770-782", "979"]
+    },
+    {
+      "id": "render",
+      "name": "Rendering",
+      "phase": "Milestone 4",
+      "description": "Renderer, NDGI graphics interface, particles, lighting and GUI rendering.",
+      "modules": ["ndlib/render", "game/render"]
+    },
+    {
+      "id": "anim",
+      "name": "Animation",
+      "phase": "Milestone 4",
+      "description": "Animation runtime, IK and game-side animation control.",
+      "modules": ["ndlib/anim", "game/anim", "gamelib/gameplay/leg-ik"]
+    },
+    {
+      "id": "physics",
+      "name": "Physics integration",
+      "phase": "Milestone 4",
+      "description": "Game-side physics layer over the third-party physics middleware (the middleware itself is out of scope).",
+      "modules": ["gamelib/ndphys"]
+    },
+    {
+      "id": "audio",
+      "name": "Audio",
+      "phase": "Milestone 4",
+      "description": "Game and engine audio layers over the third-party sound middleware.",
+      "modules": ["gamelib/audio", "common/audio"]
+    },
+    {
+      "id": "net",
+      "name": "Networking",
+      "phase": "Milestone 4",
+      "description": "Engine networking and the multiplayer game layer.",
+      "modules": ["ndlib/net", "game/net"]
+    },
+    {
+      "id": "ai",
+      "name": "AI & navigation",
+      "phase": "Milestone 4",
+      "description": "Agents, skills, behaviours, knowledge, coordinators and navigation.",
+      "modules": ["game/ai", "gamelib/gameplay/ai", "gamelib/gameplay/nav"]
+    },
+    {
+      "id": "gameplay",
+      "name": "Player & gameplay",
+      "phase": "Milestone 4",
+      "description": "Player control, melee, traversal, weapons, interactables, vehicles and camera.",
+      "modules": ["game/player", "game/weapon", "game/interactable", "game/vehicle", "game/camera", "gamelib/camera"]
+    },
+    {
+      "id": "ui",
+      "name": "Menus & UI",
+      "phase": "Milestone 4",
+      "description": "Front-end menus and in-game user interface logic.",
+      "modules": ["game/menu"]
+    },
+    {
+      "id": "save",
+      "name": "Save data",
+      "phase": "Milestone 4",
+      "description": "Save game serialization and storage.",
+      "modules": ["gamelib/save"]
+    }
+  ],
+
+  "milestones": [
+    {
+      "title": "Executable analysis",
+      "description": "SCE ELF parsed; functions enumerated from unwind tables; call graph, string and data cross-references; translation units recovered in link order; import NIDs resolved by hash.",
+      "commit": "bf49cdf",
+      "roadmap": "## Milestone 1"
+    },
+    {
+      "title": "Reconstruction infrastructure",
+      "description": "Function database with generated and git-tracked curated halves, atomic claims, an evidence-gated status model, ABI checker, linter, object differ and progress reports.",
+      "commit": "bf49cdf"
+    },
+    {
+      "title": "Compiler integration",
+      "description": "LLVM/clang wired into tlou.py build: every reconstructed file is compiled with the project flag set and each function is byte-compared against the original.",
+      "commit": "2b0eb2e",
+      "roadmap": "Install a compiler"
+    },
+    {
+      "title": "Ghidra integration",
+      "description": "Headless Ghidra driven by the database provides a second-opinion decompilation for every game function, used as evidence only.",
+      "commit": "01e874f",
+      "roadmap": "Ghidra 12.2 second-opinion decompiler"
+    },
+    {
+      "title": "Phase 3a: core library sweep",
+      "description": "The core library swept translation unit by translation unit.",
+      "commit": "72ec981",
+      "roadmap": "**Phase 3a:**"
+    },
+    {
+      "title": "Core library completed",
+      "description": "The corelib cleanup workstream finished the functions left over from Phase 3a.",
+      "commit": "f97e279",
+      "roadmap": "**Workstream: corelib cleanup**"
+    },
+    {
+      "title": "Phase 3b: NDLib foundation",
+      "description": "Process, script/text, util and memory layers of NDLib reconstructed by four parallel workstreams.",
+      "commit": "f97e279",
+      "roadmap": "**Phase 3b:**"
+    },
+    {
+      "title": "Phase 3c: scripting, I/O and level loading",
+      "description": "Game scripting, state scripts, the I/O layer and level loading.",
+      "roadmap": "**Phase 3c (current):**"
+    },
+    {
+      "title": "Emulation-based differential testing",
+      "description": "Run original and reconstructed functions side by side in an emulator to establish behavioural equivalence for code that does not byte-match.",
+      "roadmap": "Emulation-based differential testing"
+    },
+    {
+      "title": "Leaf-first sweep of remaining translation units",
+      "description": "One translation unit per agent across the rest of the game and engine code.",
+      "roadmap": "Leaf-first sweep across remaining TUs"
+    },
+    {
+      "title": "Milestone 4: system reconstruction",
+      "description": "Rendering backend interface, animation, physics integration, audio, script VM, AI, navigation, networking, save data and UI.",
+      "roadmap": "## Milestone 4"
+    },
+    {
+      "title": "Milestone 5: buildable source",
+      "description": "Every game and engine translation unit compiles and links against stubs for third-party middleware.",
+      "roadmap": "## Milestone 5"
+    },
+    {
+      "title": "Milestone 6: native PC foundation",
+      "description": "A platform layer, a rendering backend replacing Gnm, and a loader for user-supplied game data.",
+      "roadmap": "## Milestone 6"
+    }
+  ],
+
+  "tools": [
+    {
+      "name": "tlou.py",
+      "kind": "Project tooling",
+      "role": "Function database, claims, evidence-gated status changes, ABI evidence, linter, build and byte comparison.",
+      "docs": "docs/WORKFLOW.md"
+    },
+    {
+      "name": "LLVM / clang",
+      "kind": "Compiler",
+      "role": "Compiles every reconstructed file with the project flag set; the build compares each function's machine code with the original.",
+      "docs": "docs/toolchain.md"
+    },
+    {
+      "name": "Ghidra",
+      "kind": "Decompiler",
+      "role": "Headless second-opinion decompilation driven by the database. Output is evidence, never submitted as source.",
+      "docs": "docs/ghidra.md"
+    },
+    {
+      "name": "Capstone",
+      "kind": "Disassembler",
+      "role": "Disassembly engine behind the analysis sweep and tlou.py disasm.",
+      "docs": "docs/WORKFLOW.md"
+    },
+    {
+      "name": "Unicorn",
+      "kind": "Emulator",
+      "role": "Planned engine for emulation-based differential testing (installed, harness not built yet).",
+      "docs": "docs/verification.md"
+    }
+  ]
+}

@@ -15,5 +15,14 @@
 /build/
 __pycache__/
 *.pyc
-# Project website: hosted separately by the maintainer, kept out of version control.
-/site/
+# Project website: built and deployed by .github/workflows/site.yml.  Generated output and local
+# deploy state stay out of git.
+/site/dist/
+/site/data/
+/site/.wrangler/
+/site/.last-deploy-hash
+/site/publish.log
+/.wrangler/
+# The header image is an in-game screenshot: game material, never committed.  The workflow carries it
+# over from the live site on each deploy; to change it, run site/publish.ps1 locally once.
+/site/assets/img/hero.jpg

@@ -1,0 +1,69 @@
+# Builds the project website from committed project data and deploys it to Cloudflare Pages.
+#
+# Runs on every push to master (and by hand from the Actions tab).  It needs no game files: function
+# sizes come from site/derived/ (exported with `python site/tools/site_data.py --export-sizes`).
+#
+# Repository secrets required (Settings > Secrets and variables > Actions):
+#   CLOUDFLARE_API_TOKEN   an API token with the "Cloudflare Pages: Edit" permission
+#   CLOUDFLARE_ACCOUNT_ID  the Cloudflare account that owns the Pages project
+name: Website
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: website
+  cancel-in-progress: true
+
+env:
+  PAGES_PROJECT: tlou-decomp
+  SITE_URL: https://tloudecomp.com
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # the progress history replays every commit
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Generate site data
+        run: python site/tools/site_data.py
+
+      - name: Assemble public files
+        run: |
+          mkdir -p dist
+          cp site/index.html dist/
+          cp -r site/assets site/data dist/
+          # The header image is game material and is never committed: carry it over from the live site.
+          mkdir -p dist/assets/img
+          if curl -fsSL --retry 3 -o dist/assets/img/hero.jpg "$SITE_URL/assets/img/hero.jpg" \
+             && file dist/assets/img/hero.jpg | grep -q JPEG; then
+            echo "header image carried over"
+          else
+            rm -f dist/assets/img/hero.jpg
+            echo "::warning::header image not found on the live site; deploying without it (run site/publish.ps1 locally to restore it)"
+          fi
+          find dist -type f | sort
+
+      - name: Deploy to Cloudflare Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID repository secrets are not set"
+            exit 1
+          fi
+          npx --yes wrangler@4 pages deploy dist --project-name "$PAGES_PROJECT" --branch main \
+            --commit-hash "$GITHUB_SHA" --commit-message "$(git log -1 --format=%s)"
