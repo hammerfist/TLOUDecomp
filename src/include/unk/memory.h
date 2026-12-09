@@ -290,6 +290,7 @@ void        sub_0c85180(const char* fmt, ...);              // msg.cpp (TU 1523)
 void        ValidateMemoryMapEntries(Unk_MemoryMapEntry* map);   // 0xc7a9a0, memory-map.cpp
 
 uint32_t sub_0c6f800(void);   // TU 1490: 5-word generator step, returns the new word 0 (INFERRED: random number)
+float    sub_0c6f700(void);   // TU 1490: random float (INFERRED [0,1)); nav-mesh-util.cpp (o55-nav-3)
 
 // ---------------------------------------------------------------------------
 // containers/tagged-heap.cpp (TU 1475), recon-d.  Original class name

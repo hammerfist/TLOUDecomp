@@ -36,7 +36,7 @@ void*    sub_07e3df0(NdGameObject* p);                    // attach system
 Locator  GetLocator(void* pAttachSystem, U8 index);       // 0xa05520 (DB name)
 I16      sub_09c78a0(void* pSkel, StringId32 joint);      // joint index, < 0 if missing
 void     MsgSetThreadChannel(I32 channel);
-void     sub_0c6f700();
+// sub_0c6f700 (TU 1490, returns a random float in xmm0) is declared in unk/memory.h; the result is unused here.
 extern "C" int sprintf(char* buf, const char* fmt, ...);
 extern const U8 g_115ae20;                                // invalid attach index (rodata)
 extern const Unk_Vec4 g_111ea60;                          // identity quaternion
