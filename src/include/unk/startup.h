@@ -184,14 +184,21 @@ struct Unk_1524a70 {
     Unk_1524a70_18 *field_18; // +0x18  frame-timing block (clock.cpp, TU 1211; recon-proc)
     Unk_1524a70_20 *field_20; // +0x20  byte +0x17 read by clock.cpp
     Unk_FileSystem *field_28; // +0x28  engine file system (g_1743038; unk/ndlib-io.h; recon-io)
-    uint8_t pad_30[0x18];
+    uint8_t pad_30[0x10];
+    struct Unk_LoadRegistry *field_40; // +0x40  want-load registry (common-drawscript-init.cpp, sub_0794650)
     Unk_LevelMgr    *field_48; // +0x48  level manager (level-mgr.cpp, TU 776; recon-level)
     Unk_StringCache *field_50; // +0x50  string cache used for level names (want-load.cpp; recon-level)
-    uint8_t pad_58[0x70];
+    uint8_t pad_58[0x6c];
+    int32_t field_c4; // +0xc4  -1 by default (nd-config.cpp)
     int32_t field_c8; // +0xc8  build number, written by main
     uint8_t pad_cc[0x14];
     void   *field_e0; // +0xe0  set to &sub_0002a80 by GameInit
+
+    // Configuration record (shared/src/ndlib/nd-config.cpp): the game builds one and passes it
+    // to Initialize, which copies it into g_1524a70.
+    Unk_1524a70();    // 0x9b35d0: all zero, field_c4 = -1
 };
+static_assert(sizeof(Unk_1524a70) == 0xe8, "Unk_1524a70 size");
 
 struct Unk_153d930 {
     uint8_t pad_00[0x15];
