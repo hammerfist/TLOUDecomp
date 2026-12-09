@@ -49,7 +49,9 @@ public:
     float    m_fade;   // +0x28
     uint8_t  pad_2c[4];
     float    m_30;     // +0x30
-    uint8_t  pad_34[0xc];
+    uint8_t  pad_34[0xa];
+    uint8_t  m_3e;     // +0x3e when set, BeginStepInternal passes NULL instead of the control [I role]
+    uint8_t  pad_3f;
 };
 
 // Pose layer (type 4, vt_14f2c18): plays a fixed pose.

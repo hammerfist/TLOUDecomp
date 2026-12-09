@@ -11,35 +11,35 @@ Totals: **58227** functions, **16850590** code bytes (import stubs excluded).
 
 | status | functions | % | bytes | % |
 |---|---:|---:|---:|---:|
-| unanalyzed | 48846 | 83.889% | 14110069 | 83.736% |
-| named | 4396 | 7.550% | 1713081 | 10.166% |
+| unanalyzed | 48668 | 83.583% | 14091798 | 83.628% |
+| named | 4388 | 7.536% | 1712112 | 10.161% |
 | decompiled | 0 | 0.000% | 0 | 0.000% |
-| reconstructed | 3928 | 6.746% | 1002213 | 5.948% |
+| reconstructed | 4047 | 6.950% | 1018810 | 6.046% |
 | equivalent | 0 | 0.000% | 0 | 0.000% |
-| matched | 1057 | 1.815% | 25227 | 0.150% |
+| matched | 1124 | 1.930% | 27870 | 0.165% |
 
-With source (decompiled or better): 4985 functions (8.561%), 1027440 bytes (6.097%).
+With source (decompiled or better): 5171 functions (8.881%), 1046680 bytes (6.212%).
 
 ## By verification
 
 | verification | functions | % | bytes | % |
 |---|---:|---:|---:|---:|
-| none | 53242 | 91.439% | 15823150 | 93.903% |
+| none | 53056 | 91.119% | 15803910 | 93.788% |
 | asm-reviewed | 0 | 0.000% | 0 | 0.000% |
-| compiles | 3623 | 6.222% | 967781 | 5.743% |
+| compiles | 3742 | 6.427% | 984378 | 5.842% |
 | emulation-tested | 305 | 0.524% | 34432 | 0.204% |
-| byte-matched | 1057 | 1.815% | 25227 | 0.150% |
+| byte-matched | 1124 | 1.930% | 27870 | 0.165% |
 
 ## Status x verification (functions)
 
 | status \ verification | none | asm-reviewed | compiles | emulation-tested | byte-matched |
 |---|---:|---:|---:|---:|---:|
-| unanalyzed | 48846 | 0 | 0 | 0 | 0 |
-| named | 4396 | 0 | 0 | 0 | 0 |
+| unanalyzed | 48668 | 0 | 0 | 0 | 0 |
+| named | 4388 | 0 | 0 | 0 | 0 |
 | decompiled | 0 | 0 | 0 | 0 | 0 |
-| reconstructed | 0 | 0 | 3623 | 305 | 0 |
+| reconstructed | 0 | 0 | 3742 | 305 | 0 |
 | equivalent | 0 | 0 | 0 | 0 | 0 |
-| matched | 0 | 0 | 0 | 0 | 1057 |
+| matched | 0 | 0 | 0 | 0 | 1124 |
 
 ## By function kind
 
@@ -72,9 +72,9 @@ With source (decompiled or better): 4985 functions (8.561%), 1027440 bytes (6.09
 | ndlib/stringid | 20 | 1271 | 0 | 0 | 11 | 0 | 9 |
 | ndlib/text | 27 | 9427 | 1 | 0 | 21 | 0 | 5 |
 | ndlib/util | 359 | 93220 | 2 | 0 | 271 | 0 | 86 |
-| (unassigned) | 55726 | 16284310 | 4384 | 0 | 1960 | 0 | 536 |
+| (unassigned) | 55726 | 16284310 | 4376 | 0 | 2079 | 0 | 603 |
 
-Functions with a recorded name: 5563 (9.554%).
+Functions with a recorded name: 5588 (9.597%).
 
 ## Claims
 
