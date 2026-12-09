@@ -15,3 +15,5 @@
 /build/
 __pycache__/
 *.pyc
+# Project website: hosted separately by the maintainer, kept out of version control.
+/site/
