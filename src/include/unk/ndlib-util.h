@@ -615,3 +615,8 @@ public:
     size_t                  m_nextArgSize;      // +0x58 [V] bytes valid in m_pNextArg [I]
 };
 uint32_t GetMaxAllocSize(uint32_t maxStateSize, uint32_t maxArgSize);   // 0xc02780 [N]
+
+// ---- TU 1390 functions (defined in src/unsorted/tu_1390.cpp; appended by o55-rpart-1 for the
+// particle draw-reg job, TU 1451) ----
+bool sub_0bef190(Unk_LevelSet *set, uint32_t id, void **outLevel, Unk_MaterialTableEntry **outEntry);   // 0xbef190
+bool sub_0bef2a0(Unk_LevelSet *set, uint32_t id, void **outLevel, void **outB, void **outResult);       // 0xbef2a0
