@@ -454,4 +454,13 @@ int      sceCoredumpRegisterCoredumpHandler(int (*handler)(void *), size_t stack
                                             void *common); // libSceCoredump NID 8zLSfEfW5AU (hash checked by recon-a)
 }
 
+// ---- used by nd-game-info.cpp (TU 1057; appended by o55-ndcore-1) ----
+// product-config.cpp (TU 1058): returns the registered record whose name (first bytes)
+// equals the code; asserts 'No product configuration specified...' otherwise (function
+// name in that assert: 'GetProductConfig', not recorded here; TU 1058 owns it).
+Unk_ProductConfig *sub_09b1620(const char *productCode);  // 0x09b1620
+bool sub_0c86d70(void);                   // 0x0c86d70 (TU 1531: `xor eax,eax; ret`; return type INFERRED)
+extern uint8_t g_1524d10[];               // .data; byte +0xe4 cleared by sub_09b1110 (same form as nd-game-object.cpp)
+extern uint8_t g_1524a48[];               // .data flags; byte +0 gates the pad light-bar close in nd-frame-state.cpp (same form as nd-script-funcs.cpp)
+
 #endif // UNK_STARTUP_H

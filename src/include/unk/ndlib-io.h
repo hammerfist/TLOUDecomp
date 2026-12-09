@@ -1317,4 +1317,8 @@ extern uint8_t g_181a84d;
 // TU 725: snprintf into a 0x400-byte buffer (same as script-manager.cpp's local declaration).
 int  sub_037d320(char *buf, const char *fmt, ...);                       // 0x037d320
 
+// The per-port raw pad states (Section A, Unk_PadState); nd-frame-state.cpp (TU 1064,
+// o55-ndcore-1) reaches it through the GOT (sub_09b38d0) and by address (pad update).
+extern Unk_PadState g_17152b0[2];                                        // .bss 0x17152b0
+
 #endif // UNK_NDLIB_IO_H

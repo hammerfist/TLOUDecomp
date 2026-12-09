@@ -755,5 +755,6 @@ static inline bool Unk_TypeRecordIsA(const void* pRecord, const void* pClass)
     return (word >> (index & 63)) & 1;
 }
 U32   sub_0988990();                                           // 0x988990 process heap alignment
+void  sub_0a7d840(U32 value);                                  // 0xa7d840 (process.cpp; called by nd-game-info.cpp)
 
 #endif // UNK_PROCESS_H
