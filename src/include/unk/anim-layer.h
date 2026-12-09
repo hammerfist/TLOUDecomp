@@ -767,6 +767,9 @@ public:
     void sub_09f1560(const Unk_Vec4& posWs, bool (*pFilter)(uint32_t));              // 0x9f1560
     void sub_09f1860(const Locator& from, const Locator& to);                        // 0x9f1860
     float sub_09b7790() const;                                                       // 0x9b7790 (TU 1070)
+    Unk_AnimStateInstance* sub_09b7380(uint32_t index) const;   // 0x9b7380 (TU 1070) m_ppInstanceList[index] [V] (o55-gcam-3)
+    float sub_09b7760() const;                                  // 0x9b7760 (TU 1070) value of the last instance (0 when none) (o55-gcam-3)
+    float sub_09b77c0() const;                                  // 0x9b77c0 (TU 1070) same pattern (o55-gcam-3)
 
     Unk_AnimStateInstance** m_ppInstanceList;   // +0x00 [N]
     Unk_AnimOverlay*        m_pOverlay;         // +0x08

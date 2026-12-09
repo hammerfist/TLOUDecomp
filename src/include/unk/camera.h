@@ -252,7 +252,7 @@ public:
     virtual bool vf_238() { return true; }                             // +0x238 0x286a40 use the up override [I]
     virtual Unk_Vec4 vf_240(bool useVector);                           // +0x240 0x742d10 up axis [I]
     virtual float vf_248() { return -1.0f; }                           // +0x248 0x286a50 blend speed, < 0 = timed [I]
-    virtual I32  vf_250() { return 0; }                                // +0x250 0x286a60 return type UNRESOLVED
+    virtual bool vf_250() { return false; }                            // +0x250 0x286a60 bool: override 0x741950 returns al = 1 (o55-gcam-3)
 
     bool            sub_0742800() const;                           // 0x742800 flag bit 1
     void            sub_07429b0(Unk_CameraSettings* pOut, const EntitySpawner* pSpawner);   // 0x7429b0
@@ -552,5 +552,353 @@ void sub_074fdc0(I32 screen, const Unk_074fdc0Params* p, float x);
 void sub_074fea0(I32 screen, float target, float seconds);
 void sub_0750200(I32 screen, StringId32 id, float phase);
 void sub_07507a0(I32 screen, Unk_Vec2f v, float a, float b);
+
+// ===========================================================================
+// camera-animated.cpp (TU 738).  Section owner: o55-gcam-3.  Other agents may append.
+// Cameras driven by a camera channel of an object's animation: CameraControlAnimated
+// ("CameraControlAnimated", parent "CameraControl") and CameraControlAnimatedOverride.  Every
+// frame the objects that play camera animations register a source (Unk_CameraAnimSource) in the
+// per-screen TU 734 object g_1635820; the per-screen list g_162d4c0 collects the evaluated camera
+// channels of the frame (AddAnimation, [N 'kMaxOneFrameCameraAnimations'], 50 entries).
+// Types from '.\gamelib/camera/camera-animation-handle.h' (assert file of GetSource) are here too.
+// ===========================================================================
+#include "unk/anim-layer.h"   // Unk_AnimXform, Unk_AnimStateInstance(Track), AnimLayer
+
+// Source of a camera animation (0x30 bytes): the record SendCameraUpdate (0x75fb20) fills, as
+// Unk_CameraAnimUpdate there.  Entry constructor inlined in 0x2b7ae0 [V]: +0x00..+0x1c = 0,
+// +0x20 = 1, +0x28 = -1, +0x2c = 0 (+0x10 not set).  Compared field by field by GetSource
+// (0x741fb0) and 0x7370a0.
+struct Unk_CameraAnimSource
+{
+    Unk_ProcessHandleRec* m_pRec;   // +0x00 [V] object handle
+    U32  m_pid;                     // +0x08 [V]
+    U32  pad_0c;
+    U32  m_layerId;                 // +0x10 [V] AnimLayer m_20
+    U32  m_instanceId;              // +0x14 [V] Unk_AnimStateInstance +0x164
+    bool field_18;                  // +0x18 [V] GetSource matches only when clear
+    U8   pad_19[3];
+    U32  field_1c;                  // +0x1c [V] GetSource matches only when 1
+    bool field_20;                  // +0x20 [V]
+    U8   pad_21[7];
+    I32  field_28;                  // +0x28 [V]
+    U32  field_2c;                  // +0x2c [V] key of 0x73e860
+};
+
+// At most 16 sources plus a count (0x308 bytes).  Constructor 0x2b7ae0 (TU 345 copy); at
+// CameraControlAnimated +0x350 and at the start of Unk_1635820.  [V]
+struct Unk_CameraAnimSourceList
+{
+    Unk_CameraAnimSource m_sources[16];      // +0x000
+    I32                  m_numAnimations;    // +0x300 [N 'i < m_numAnimations' in GetSource]
+    bool                 field_304;          // +0x304 [V 0x737083] overflow warned
+
+    Unk_CameraAnimSourceList();                                         // 0x2b7ae0 (TU 345)
+    void sub_0737000(const Unk_CameraAnimSource* p);                    // 0x737000 add (warns when full)
+    void sub_07370a0(const Unk_CameraAnimSource* p);                    // 0x7370a0 match / remove [I]
+    bool sub_0737140(const Unk_CameraAnimSourceList* pOther) const;     // 0x737140 compare [I]
+};
+
+class CameraControlAnimated;
+
+// Per-screen object of TU 734 (not reconstructed): 0x418 bytes; constructor 0x737930 builds the
+// source list and a fixed array (count +0x308, capacity 16 at +0x30c, pointer +0x310 to storage
+// +0x318).  The array destructor 0x73d4e0 clears +0x308 of both screens. [V]
+struct Unk_1635820
+{
+    Unk_CameraAnimSourceList m_list;        // +0x000
+    I32                      field_308;     // +0x308 [V] count
+    U8                       pad_30c[0x418 - 0x30c];
+
+    Unk_1635820();                                                      // 0x737930
+    ~Unk_1635820() { field_308 = 0; }                                   // INFERRED inline (0x73d4e0)
+    void sub_0737650(CameraControlAnimated* pCamera);                   // 0x737650 (camera start)
+    void sub_0737720(CameraControlAnimated* pCamera);                   // 0x737720 (camera killed)
+    void sub_07377b0(const Unk_CameraAnimSource* p);                    // 0x7377b0 (0x73d790)
+};
+// g_1635820[2] (0x1635820) and g_162d4c0[2] (0x162d4c0) are internal to camera-animated.cpp (lea access).
+
+// Optional depth-of-field style block: five floats, the first < 0 meaning "unset". [V 0x741030
+// lerps [0..3] as a vector and [4] alone when both [0] >= 0]  Role [I].
+struct Unk_CameraAnimDof
+{
+    float v[5];
+};
+// +0x104 of the anim params (0x18 bytes, constructor 0x73f690). [V]
+struct Unk_CameraAnimDofParam
+{
+    Unk_CameraAnimDof m_dof;     // +0x00 [V] -1, 0, 0, 0, 0
+    bool              m_valid;   // +0x14 [V]
+
+    Unk_CameraAnimDofParam();    // 0x73f690
+};
+
+// Evaluated camera channel of one animation (0x140 bytes; built by 0x736ea0, copied whole by
+// AddAnimation).  Reset 0x73f6b0 gives the defaults.  [V] offsets; roles [I].
+struct Unk_CameraAnimParams
+{
+    BoundFrame m_frame0;          // +0x000 [V] camera locator
+    BoundFrame m_frame1;          // +0x060 [V] second frame (used when field_101)
+    float      m_fov;             // +0x0c0 [V] -> CameraControlAnimated +0x290
+    U32        field_c4;
+    U32        field_c8;          // (+0xcc padding: not copied [V 0x73d660])
+    Unk_Vec4   m_scale;           // +0x0d0 [V] (1,1,1,1)
+    Unk_Vec4   m_rot;             // +0x0e0 [V] (0,0,0,1)
+    Unk_Vec4   m_trans;           // +0x0f0 [V] 0
+    bool       field_100;         // +0x100 [V] valid (0x741d70, 0x740ed0)
+    bool       field_101;         // +0x101 [V] m_frame1 valid
+    U8         pad_102[2];
+    Unk_CameraAnimDofParam field_104;   // +0x104 [V]
+    U32        field_11c;         // +0x11c [V] compared with CameraControlAnimated +0x2c4
+    U32        field_120;         // +0x120
+    U32        field_124;         // +0x124
+    float      field_128;         // +0x128 [V] -1
+    U32        field_12c;         // +0x12c [V] != 0 -> frame +0xc8
+    float      field_130;         // +0x130 [V] -1; -> frame +0xc4
+    float      field_134;         // +0x134 [V] 1
+    float      field_138;         // +0x138 [V] 1; -> frame +0xe0
+
+    Unk_CameraAnimParams();       // 0x741bd0 (INFERRED: inline in the original; TU 734 inlines it)
+    void Reset();                 // 0x73f6b0 [I name]
+};
+Unk_CameraAnimParams sub_0736ea0(const Unk_CameraAnimSource* pSrc, U32 a);   // 0x736ea0 (TU 734)
+
+// One frame's camera animation: params plus two caller values (0x150 bytes). [V 0x73d620]
+struct Unk_CameraAnimEntry
+{
+    Unk_CameraAnimParams m_params;   // +0x000
+    U32                  field_140;  // +0x140 [V] AddAnimation arg 2
+    U32                  field_144;  // +0x144 [V] AddAnimation arg 3
+};
+// Per-screen list of the frame's camera animations (0x41b0 bytes).  [V]
+struct Unk_CameraAnimList
+{
+    Unk_CameraAnimEntry m_entries[50];       // +0x0000 [N kMaxOneFrameCameraAnimations] (assert at 50)
+    I32                 m_numAnimations;     // +0x41a0 [N 'm_numAnimations']
+
+    Unk_CameraAnimList();                                                 // 0x741960
+    void AddAnimation(Unk_CameraAnimParams anim, U32 a, U32 b);           // 0x73d620 [N assert function]
+};
+
+// Camera state copied from the params (0xe4 bytes, aligned 0xf0).  At CameraControlAnimated
+// +0x1d0.  Default constructor 0x741890; built from params by 0x73e900. [V]
+struct Unk_CameraAnimFrame
+{
+    BoundFrame        m_frame0;    // +0x00 [V]
+    BoundFrame        m_frame1;    // +0x60 [V]
+    float             m_fov;       // +0xc0 [V] params m_fov
+    float             field_c4;    // +0xc4 [V] FLT_MAX; params +0x130
+    bool              field_c8;    // +0xc8 [V] params +0x12c != 0
+    bool              field_c9;    // +0xc9 [V] params +0x101 (m_frame1 valid)
+    U8                pad_ca[2];
+    Unk_CameraAnimDof field_cc;    // +0xcc [V] [0] = -1 when unset
+    float             field_e0;    // +0xe0 [V] 1; params +0x138
+
+    Unk_CameraAnimFrame();                                     // 0x741890
+};
+Unk_CameraAnimFrame sub_073e900(const Unk_CameraAnimParams& p);   // 0x73e900 frame from params
+Unk_CameraAnimFrame sub_0741030(const Unk_CameraAnimFrame& a, const Unk_CameraAnimFrame& b, float t);   // 0x741030 blend
+
+// Result of the frame visitor: frame plus a valid flag and one more byte. [V 0x741d10]
+struct Unk_CameraAnimFrameResult
+{
+    Unk_CameraAnimFrame m_frame;   // +0x00
+    bool                m_valid;   // +0xf0 [V]
+    bool                field_f1;  // +0xf1 [V]
+
+    Unk_CameraAnimFrameResult() : m_valid(false), field_f1(false) {}   // [V 0x741d10]
+};
+// Result of the transform visitor. [V 0x7420b0]
+struct Unk_CameraAnimXformResult
+{
+    Unk_AnimXform m_xf;      // +0x00 scale (1), rotation (0,0,0,1), translation (0)
+    bool          m_valid;   // +0x30 [V]
+};
+
+// Visitors over the instances of a state layer (vtables 0x14d9540 and 0x14d9578, 5 slots:
+// D1, D0, default result, leaf, blend).  The base layout is INFERRED from the two vtables and
+// the walkers 0x73e9f0 / 0x7421b0 that call slots +0x18 / +0x20.
+class Unk_CameraAnimFrameVisitor
+{
+public:
+    virtual ~Unk_CameraAnimFrameVisitor() {}
+    virtual Unk_CameraAnimFrameResult vf_10() = 0;
+    virtual bool vf_18(const Unk_AnimStateInstance* pInst, Unk_CameraAnimFrameResult* pOut) = 0;
+    virtual Unk_CameraAnimFrameResult vf_20(const Unk_CameraAnimFrameResult& a,
+                                            const Unk_CameraAnimFrameResult& b, float f0, float f1,
+                                            float f2) = 0;
+};
+class Unk_CameraAnimXformVisitor
+{
+public:
+    virtual ~Unk_CameraAnimXformVisitor() {}
+    virtual Unk_CameraAnimXformResult vf_10() = 0;
+    virtual bool vf_18(const Unk_AnimStateInstance* pInst, Unk_CameraAnimXformResult* pOut) = 0;
+    virtual Unk_CameraAnimXformResult vf_20(const Unk_CameraAnimXformResult& a,
+                                            const Unk_CameraAnimXformResult& b, float f0, float f1,
+                                            float f2) = 0;
+};
+
+Unk_CameraAnimFrameResult sub_073e9f0(Unk_CameraAnimFrameVisitor* pVisitor, const Unk_AnimStateLayer* pLayer,
+                                      const Unk_CameraAnimFrameResult& init);                 // 0x73e9f0
+Unk_CameraAnimFrameResult sub_07421b0(Unk_CameraAnimFrameVisitor* pVisitor,
+                                      const Unk_AnimStateInstanceTrack* pTrack,
+                                      Unk_CameraAnimFrameResult init);                        // 0x7421b0
+
+// Channel accumulator (0x44 bytes, constructor 0x73f5f0). [V 0x73f7b0]
+struct Unk_CameraChannelResult
+{
+    Unk_AnimXform m_xf;          // +0x00 [V]
+    U32           m_count;       // +0x30 [V] channels found (unsigned compare at 0x742140)
+    U32           m_id;          // +0x34 [V] instance sub_09e2b40 of the first one
+    float         field_38;      // +0x38 [V] -1
+    I32           field_3c;      // +0x3c [V] summed
+    float         field_40;      // +0x40 [V] -1
+
+    Unk_CameraChannelResult();   // 0x73f5f0
+};
+// Channel query (0x58 bytes, constructor 0x73f5b0). [V offsets]
+struct Unk_CameraChannelQuery;
+typedef I32  (*Unk_CameraChannelModeFn)(Unk_CameraChannelQuery* pQuery, U32 id);
+typedef bool (*Unk_CameraChannelFilterFn)(Unk_CameraChannelQuery* pQuery, Unk_CameraChannelResult* pResult, U32 id);
+struct Unk_CameraChannelQuery
+{
+    Unk_Vec4                  field_00;   // +0x00 [V] 0
+    Unk_Vec4                  field_10;   // +0x10 [V] (0,0,0,1)
+    U64                       field_20;   // +0x20 [V] 0
+    U64                       field_28;   // +0x28 [V] 0
+    U64                       field_30;   // +0x30 [V] 0
+    U32                       field_38;   // +0x38 [V] channel id passed to 0x73f920 [I]
+    bool                      field_3c;   // +0x3c [V]
+    bool                      field_3d;   // +0x3d [V] 1; read by 0x742100
+    U8                        pad_3e[2];
+    Unk_CameraChannelFilterFn field_40;   // +0x40 [V]
+    Unk_CameraChannelModeFn   field_48;   // +0x48 [V] mode; 2 without it
+    U64                       field_50;   // +0x50 [V] 0
+
+    Unk_CameraChannelQuery();   // 0x73f5b0
+};
+struct Unk_073f920Ctx
+{
+    const Unk_AnimStateInstance* m_pInst;   // +0x00 [V]
+    U64                          field_08;  // +0x08 [V] 0
+};
+bool sub_073f920(Unk_073f920Ctx* pCtx, U32 channel, Unk_CameraChannelQuery* pQuery, bool flag,
+                 Unk_CameraChannelResult* pOut, I32 mode);                                    // 0x73f920
+bool sub_073f7b0(const Unk_AnimStateInstance* pInst, Unk_CameraChannelQuery* pQuery,
+                 Unk_CameraAnimXformResult* pOut, Unk_CameraChannelResult* pAccum);            // 0x73f7b0
+
+// Iterator over the camera channels of an anim control (0x98 bytes).  Reset 0x73f630; Next
+// 0x740520 (not reconstructed). [V offsets]
+struct Unk_CameraAnimIterator
+{
+    BoundFrame m_frame;        // +0x00 [V] object frame
+    void*      m_pAnimControl; // +0x60 [V]
+    U32        field_68;
+    U32        field_6c;
+    U32        field_70;
+    U32        field_74;
+    I32        m_index;        // +0x78 [V] counted by 0x7414f0
+    U32        field_7c;
+    U64        field_80;
+    U64        field_88;
+    U64        field_90;
+
+    Unk_CameraAnimIterator() { Reset(); }   // inlined in 0x7414f0 [V]
+    void Reset();                           // 0x73f630
+    bool sub_0740520(Unk_CameraAnimParams* pOut);   // 0x740520 next (not reconstructed)
+};
+
+// Start request of the animated cameras ("kCameraAnimated" g_162d2f0, "kCameraAnimatedOverride"
+// g_162d420); the config records give 0x70 bytes. [V 0x742415]
+struct Unk_CameraAnimatedStartInfo : public Unk_CameraStartInfo
+{
+    U32                             field_54;   // +0x54 [V] -> camera +0x2c4
+    U32                             field_58;   // +0x58 [V] -> camera +0x2cc
+    bool                            field_5c;   // +0x5c [V] -> camera +0x2d9
+    bool                            field_5d;   // +0x5d [V] -> camera +0x2da
+    U8                              pad_5e[2];
+    float                           field_60;   // +0x60 [V] 1 -> camera +0x2d0
+    bool                            field_64;   // +0x64 [V] -> camera +0x2d8
+    bool                            field_65;   // +0x65 [V] -> camera +0x2db
+    U8                              pad_66[2];
+    const Unk_CameraAnimSourceList* field_68;   // +0x68 [V] compared by vf_190
+
+    Unk_CameraAnimatedStartInfo()
+        : field_54(0), field_58(0), field_5c(false), field_5d(false), field_60(1.0f), field_64(false),
+          field_65(false), field_68(NULL)
+    {
+    }
+};
+
+// CameraControlAnimated (vtable 0x14d9050, 77 slots; 0x660 bytes from the factory 0x73d390).
+class CameraControlAnimated : public CameraControl
+{
+public:
+    CameraControlAnimated() {}                                                // inlined into the factories
+    virtual ~CameraControlAnimated();                                         // 0x7418e0 / 0x7418f0
+    virtual I32  vf_60(Unk_ProcessSpawnInfo* pInfo);                          // 0x73e1a0
+    virtual void vf_158();                                                    // 0x73e1c0 OnKillProcess
+    virtual Unk_CameraBlend vf_188(const Unk_CameraStartInfo& info);          // 0x73dee0
+    virtual bool vf_190(const Unk_CameraStartInfo& info);                     // 0x73e200
+    virtual void vf_1b0();                                                    // 0x73e290 (not reconstructed)
+    virtual Unk_CameraLocation vf_1b8(const Unk_CameraLocation& loc);         // 0x73eca0 (not reconstructed) signature [I]
+    virtual bool vf_1e8() { return false; }                                   // +0x1e8 0x2b7ad0 (TU 345 copy)
+    virtual void vf_258(const Unk_CameraAnimParams& p);                       // +0x258 0x740f30
+    virtual void vf_260(const Unk_CameraAnimFrame& frame);                    // +0x260 0x7413a0
+
+    void sub_0740ed0(const Unk_CameraAnimParams& p, I32 priority, U32 id);    // 0x740ed0 offer params
+    void sub_0740f80(const Unk_CameraAnimSource* p);                          // 0x740f80
+    Unk_CameraAnimatedStartInfo sub_0740f90() const;                          // 0x740f90 start info of the current state
+
+    Unk_CameraAnimFrame      m_frame;       // +0x1d0 [V]
+    I32                      field_2c0;     // +0x2c0 [V] -1 at start; highest priority accepted
+    StringId32               field_2c4;     // +0x2c4 [V] start info field_54
+    U32                      pad_2c8;
+    U32                      field_2cc;     // +0x2cc [V] start info field_58 (0: any)
+    float                    field_2d0;     // +0x2d0 [V] start info field_60
+    float                    field_2d4;     // +0x2d4 [V] FLT_MAX at start
+    bool                     field_2d8;     // +0x2d8 [V] start info field_64
+    bool                     field_2d9;     // +0x2d9 [V] start info field_5c
+    bool                     field_2da;     // +0x2da [V] start info field_5d
+    bool                     field_2db;     // +0x2db [V] start info field_65
+    U8                       pad_2dc[4];
+    Unk_Camera1d0            field_2e0;     // +0x2e0 [V] (field_48 at +0x328 = spawn info field_80)
+    Unk_CameraAnimSourceList field_350;     // +0x350 [V]
+};
+
+class CameraControlAnimatedOverride : public CameraControlAnimated
+{
+public:
+    CameraControlAnimatedOverride() {}
+    virtual ~CameraControlAnimatedOverride();                                 // 0x741910 / 0x741920
+    virtual bool vf_218();                                                    // 0x741940 false
+    virtual bool vf_250();                                                    // 0x741950 true
+};
+
+extern Unk_TypeRecord              g_162d260;   // type record "CameraControlAnimated"
+extern Unk_CameraAnimatedStartInfo g_162d2f0;   // "kCameraAnimated" start info
+extern Unk_CameraConfig            g_162d360;   // "kCameraAnimated" (priority 2)
+extern Unk_TypeRecord              g_162d388;   // type record "CameraControlAnimatedOverride"
+extern Unk_CameraAnimatedStartInfo g_162d420;   // "kCameraAnimatedOverride" start info
+extern Unk_CameraConfig            g_162d490;   // "kCameraAnimatedOverride" (priority 3)
+extern I32                         g_1520554;   // .data: only this camera id is accepted, -1 = any [V] (owner TU UNRESOLVED)
+
+void sub_073d500(I32 screen);                                                // 0x73d500 clear the frame's lists (RunCameras)
+void sub_073d540(Unk_CameraAnimParams anim, U32 a, U32 b, I32 screen);       // 0x73d540
+void sub_073d790(I32 screen, const Unk_CameraAnimSource* p);                 // 0x73d790 (SendCameraUpdate and others)
+void sub_073d840(void* pAnimControl, BoundFrame* pFrame);                    // 0x73d840 (not reconstructed)
+void sub_073e860(U32 key, Unk_CameraAnimSourceList* pOut, U32 screen);       // 0x73e860
+float sub_07404a0(const Unk_Vec4& v);                                        // 0x7404a0 fov from a lens value
+void sub_07414f0(void* pAnimControl, BoundFrame* pFrame, U32 cam, U32 b, I32 screen);   // 0x7414f0
+
+// Light updates collected for "ndi_lightN" (0x7413f0, from light-update.cpp TU 911): 0xb8-byte
+// record, same layout as the file-local Unk_LightUpdate of light-update.cpp.
+struct Unk_LightUpdate
+{
+    char  m_name[0x80];     // +0x00
+    float m_values[11];     // +0x80
+    float m_angles[3];      // +0xac
+};
+void sub_07413f0(U32 index, const Unk_LightUpdate* pUpdate);                 // 0x7413f0
 
 #endif // UNK_CAMERA_H
