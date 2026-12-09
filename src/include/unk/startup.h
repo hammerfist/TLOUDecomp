@@ -168,9 +168,9 @@ struct Unk_671be0_bufs {
 struct alignas(64) Unk_c6acc0_out {
     uint8_t pad_00[0x38];
     int8_t  field_38; // +0x38  tested for sign
-    uint8_t pad_39[0x47];
+    uint8_t pad_39[7];
 };
-// UNRESOLVED: true size of Unk_c6acc0_out (callers reserve 0x80 bytes of stack).
+// Size 0x40: submit-queue.cpp's Add (0xb500a0) reserves exactly 0x80 bytes of stack, 0x40 of them for this block.
 
 struct Unk_1524a70_18;   // unk/process.h (clock.cpp reads it)
 struct Unk_1524a70_20;   // unk/process.h
