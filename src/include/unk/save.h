@@ -257,6 +257,7 @@ struct Unk_SaveFade
 // object is the one at g_1524a70.field_00.  Declared here as a free function until that
 // class gets a header.
 Unk_ProductConfig* sub_09b0ec0(Unk_GameIface* self);              // 0x09b0ec0
+Unk_ProductConfig* sub_09b0ed0(Unk_GameIface* self);              // 0x09b0ed0 (second accessor; web-api.cpp, o55-ndnet-3)
 
 // Request stored in each slot (0x20 bytes at slot+0x5c).  Field order from the store pattern
 // of 0x80a110 / 0x80ac40.

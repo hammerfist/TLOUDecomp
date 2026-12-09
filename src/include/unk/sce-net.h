@@ -131,7 +131,9 @@ public:
     virtual void vf_20(); virtual void vf_28(); virtual void vf_30(); virtual void vf_38();
     virtual void vf_40(); virtual void vf_48(); virtual void vf_50(); virtual void vf_58();
     virtual void vf_60(); virtual void vf_68(); virtual void vf_70(); virtual void vf_78();
-    virtual void vf_80(); virtual void vf_88(); virtual void vf_90(); virtual void vf_98();
+    virtual bool vf_80(const struct Unk_NpId *pNpId);   // +0x80 (np-connection-manager-orbis.cpp 0x9a50f1;
+                                                        //  rsi = NP id, al tested; o55-ndnet-3)
+    virtual void vf_88(); virtual void vf_90(); virtual void vf_98();
     virtual void vf_a0(const void *pTo, uint32_t id, const void *pData, uint32_t size); // +0xa0
 };
 extern Unk_1524840 *g_1524840;
@@ -587,3 +589,299 @@ public:
     bool                   field_60_1 : 1;// +0x60 bit 1 [V] phase snapshot present
     bool                   field_60_2 : 1;// +0x60 bit 2 [V] info key 0x9b255f95 (default true)
 };
+
+// ---------------------------------------------------------------------------
+// ndlib/net/web-api.cpp (TU 1409, o55-ndnet-3): PSN Web API wrapper (contexts, push
+// event filters, requests, JSON response handlers).  Class names UNRESOLVED; member
+// names m_webApiCtxId, m_webApiUserCtxId, m_pushFilterId, m_pushCallbackId and
+// m_serviceFilterId are from the assert/check texts of the sceNpWebApi* calls.
+// libSceNpWebApi import names are NID-verified; prototypes INFERRED from the calls in
+// TU 1409; struct names are placeholders, not SDK names.
+// ---------------------------------------------------------------------------
+struct Unk_NpWebApiContentParam {        // 0x20 bytes, zeroed before use [V] 0xc09599
+    int64_t     contentLength;           // +0x00 [V]
+    const char *pContentType;            // +0x08 [V]
+    uint8_t     reserved[0x10];
+};
+struct Unk_NpPushEventDataType {         // 0x41 bytes: NUL-terminated data type text [V] 0xc08b05
+    char val[0x41];
+};
+struct Unk_NpExtdPushEventFilterParam {  // 0x58 bytes [V] 0xc08b71
+    Unk_NpPushEventDataType dataType;    // +0x00
+    void                   *pExtdDataKey;// +0x48 (always NULL here)
+    size_t                  extdDataKeyNum; // +0x50 (always 0 here)
+};
+// Push event callbacks: only the first seven arguments are read (pTo / pFrom are compared
+// with strcmp, so they begin with the online id text).  Later arguments UNRESOLVED.
+typedef void (*Unk_NpWebApiPushEventCallback)(int32_t userCtxId, int32_t callbackId,
+                                              const char *pNpServiceName, uint32_t npServiceLabel,
+                                              const char *pTo, const char *pFrom,
+                                              const Unk_NpPushEventDataType *pDataType);
+struct Unk_NpId {   // 0x24 bytes, copied whole [V] 0xc0b0c4; the online id text is at +0x00
+    char data[0x24];
+};
+
+extern "C" {
+int sceNpWebApiInitialize(int libHttpCtxId, size_t poolSize);
+int sceNpWebApiTerminate(int libCtxId);
+int sceNpWebApiCreateContext(int libCtxId, const void *pOnlineIdHandle);
+int sceNpWebApiDeleteContext(int userCtxId);
+int sceNpWebApiCreateHandle(int libCtxId);
+int sceNpWebApiCreateExtdPushEventFilter(int libCtxId, int handleId, const char *pNpServiceName,
+                                         uint32_t npServiceLabel,
+                                         const Unk_NpExtdPushEventFilterParam *pFilterParam,
+                                         size_t filterParamNum);
+int sceNpWebApiDeleteExtdPushEventFilter(int libCtxId, int filterId);
+int sceNpWebApiRegisterExtdPushEventCallback(int userCtxId, int filterId,
+                                             Unk_NpWebApiPushEventCallback cbFunc, void *pUserArg);
+int sceNpWebApiUnregisterExtdPushEventCallback(int userCtxId, int callbackId);
+int sceNpWebApiCreateServicePushEventFilter(int libCtxId, int handleId, const char *pNpServiceName,
+                                            uint32_t npServiceLabel,
+                                            const Unk_NpPushEventDataType *pFilterParam,
+                                            size_t filterParamNum);
+int sceNpWebApiDeleteServicePushEventFilter(int libCtxId, int filterId);
+int sceNpWebApiRegisterServicePushEventCallback(int userCtxId, int filterId,
+                                                Unk_NpWebApiPushEventCallback cbFunc,
+                                                void *pUserArg);
+int sceNpWebApiCreateRequest(int userCtxId, const char *pApiGroup, const char *pPath, int method,
+                             const Unk_NpWebApiContentParam *pContentParameter,
+                             int64_t *pRequestId);
+int sceNpWebApiSendRequest2(int64_t requestId, const void *pData, size_t dataSize,
+                            void *pResponseInformation);
+int sceNpWebApiReadData(int64_t requestId, void *pData, size_t size);
+int sceNpWebApiAbortRequest(int64_t requestId);
+int sceNpWebApiDeleteRequest(int64_t requestId);
+int sceNpWebApiUtilityParseNpId(const char *pJsonNpId, Unk_NpId *pNpId);
+}
+
+// Result check used around every SDK call in ndlib/net (TU 1040, no source path): returns
+// its 4th argument; in this build the file / function texts are "" and the line is 0.
+// The callers pass ("", 0, "", result, 0, 0, "%s", expression text) [V] 0x09a6e20.
+int sub_09a6e20(const char *file, int line, const char *func, int result, int a5, int a6,
+                const char *fmt, ...);
+int sub_098eec0(void);   // http.cpp (TU 1022): returns the dword at 0x16e62f4; the check text
+                         // calls it GetHttpLibCtx() (string-evidence, not recorded as a name)
+
+// Request watchdog of TU 1040 (0x28 bytes, on the stack of web-api.cpp Request): a thread
+// that calls m_fn(m_requestId) when m_seconds pass before Stop.
+typedef void (*Unk_NpTimeoutFn)(int64_t requestId);
+class Unk_NpTimeout {
+public:
+    Unk_NpTimeout() : m_thread() {}                                             // inline [V] 0xc0956a
+    void sub_09a6bc0(Unk_NpTimeoutFn fn, int64_t requestId, float seconds);     // start [V]
+    void sub_09a6b50();                                                         // stop + Join [V]
+
+    int64_t         m_requestId;   // +0x00 [V]
+    bool            m_done;        // +0x08 [V] set by sub_09a6b50
+    float           m_seconds;     // +0x0c [V]
+    uint64_t        m_thread[2];   // +0x10 [V] Unk_Thread returned by CreateThread
+    Unk_NpTimeoutFn m_fn;          // +0x20 [V]
+};
+
+// Response sink passed to Request (vtables 0x14f2b70..0x14f2bf0 in web-api.cpp, two
+// slots each, no destructor, no RTTI).  Request calls slot +0x00 before the first read and
+// Parse(buf, n) for every chunk, then Parse(buf, 0) at the end.  'Parse' is the function
+// text of the assert in the override at 0xc0ac30 [N].
+class Unk_WebApiHandler {
+public:
+    virtual void    vf_00() = 0;                                  // +0x00
+    virtual int32_t Parse(const char *pData, int32_t size) = 0;   // +0x08
+};
+
+// The friend list / presence cache at g_1a92210 (TU 1410, no source path).
+class Unk_1a92210 {
+public:
+    void sub_0c0c410();                                                       // (np-connection-manager-orbis.cpp)
+    void sub_0c0c510();                                                       // refresh (thread)
+    void sub_0c0c5d0(const void *pFriend, int32_t a2);                        // (np-connection-manager-orbis.cpp)
+    void sub_0c0c740(const void *pFriend, const void *pGameData, int32_t status);
+    void sub_0c0cc20(const char *pOnlineId, int32_t a2);
+};
+extern Unk_1a92210 g_1a92210;
+
+// Two counters at g_16f7960 (TUs 388 / 409 read them).
+struct Unk_16f7960 {
+    int32_t field_00;   // +0x00 [V] number of unused invitations (0xc0a910)
+    int32_t field_04;   // +0x04 [V] incremented on an "np:service:invitation" push
+};
+extern Unk_16f7960 g_16f7960;
+
+struct Unk_WebApiSessionId {          // 0x30 bytes, copied whole [V] 0xc0a52b
+    char data[0x30];
+};
+// 0x38-byte session record: sent base64-encoded as changeable session data and decoded back
+// by the 'Parse' override ('len == sizeof(m_invitation)').  Only +0x08 is read as a field.
+struct Unk_WebApiInvitation {
+    uint8_t pad_00[8];
+    int64_t field_08;                 // +0x08 [V] compared with Unk_WebApi::field_80
+    uint8_t pad_10[0x28];
+};
+struct Unk_WebApiInvitationRef {      // 0x40 bytes, copied whole [V] 0xc0a770
+    char data[0x40];                  // invitation id text; data[0] != 0: one is pending
+};
+
+// The Web API object, g_1a92110 (.bss; used by about 15 TUs).  Size >= 0xf1.
+class Unk_WebApi {
+public:
+    Unk_WebApi();                                                             // 0xc089a0
+    void    sub_0c08a10();                                                    // init
+    void    sub_0c08f20();                                                    // recreate user context
+    void    sub_0c090c0();                                                    // service push filter
+    void    sub_0c09370();                                                    // delete service filter
+    void    sub_0c093c0();                                                    // terminate
+    int32_t sub_0c09520(const char *pApiGroup, const char *pPath, const char *pBody,
+                        int32_t method, Unk_WebApiHandler *pHandler, int32_t contentType,
+                        int32_t bodySize);                                    // request
+    int32_t sub_0c09880(int64_t requestId, Unk_WebApiHandler *pHandler, int32_t *pTotal);  // inline
+                                                                              // (`this` unused)
+    void    sub_0c09990(const char *pGameStatus);
+    int32_t sub_0c09a40(const void *pGameData, int32_t size);
+    void    sub_0c09b00();
+    int32_t sub_0c09b80(const char *pOnlineId, int32_t *pStatus, const char *pTitleName,
+                        void *pGameData, uint32_t gameDataSize, int32_t *pGameDataLen);
+    int32_t sub_0c09cb0(const char *pOnlineId, const char *pTitleName);
+    void    CreateNpSession(const Unk_WebApiInvitation *pSession);                        // [N] 0xc09dd0
+    void    sub_0c0a350(const char *pSessionId, const Unk_WebApiInvitation *pData);
+    void    sub_0c0a400(char *pSessionId);
+    void    sub_0c0a4a0(const Unk_WebApiSessionId *pSessionId);
+    void    sub_0c0a560(const char *pSessionId, const char *pTo, const char *pMessage);
+    void    sub_0c0a6b0(const char *pSessionId);
+    void    sub_0c0a750(const Unk_WebApiInvitationRef *pInvitation,
+                        const Unk_WebApiSessionId *pSessionId);
+    bool    sub_0c0a7b0() const;
+    bool    sub_0c0a7c0(Unk_WebApiInvitation *pOut);
+    void    sub_0c0a900();
+    void    sub_0c0a910();
+    void    sub_0c0a9b0(int32_t count, const Unk_NpId *pIds, const char *pDescription);
+    void    sub_0c0ab00(const char *pServiceLabel, int32_t count, const char *const *ppIds);
+
+    bool                    m_initialized;       // +0x00 [V]
+    int32_t                 m_webApiCtxId;       // +0x04 [N]
+    int32_t                 m_webApiUserCtxId;   // +0x08 [N]
+    uint8_t                 pad_0c[4];
+    int32_t                 m_pushFilterId;      // +0x10 [N]
+    int32_t                 m_serviceFilterId;   // +0x14 [N]
+    int32_t                 m_pushCallbackId;    // +0x18 [N]
+    Unk_WebApiSessionId     field_1c;            // +0x1c [V] session of the pending invitation
+    Unk_WebApiSessionId     field_4c;            // +0x4c [V] joined / created session id
+    uint8_t                 pad_7c[4];
+    int64_t                 field_80;            // +0x80 [V] -1 after init; compared with the
+                                                 //       session record's +0x08 (CreateNpSession)
+    uint8_t                 pad_88[8];
+    alignas(16) uint64_t    m_mutex[4];          // +0x90 [V] Unk_Mutex (corelib mutex-ps4.h)
+    Unk_WebApiInvitationRef field_b0;            // +0xb0 [V] pending invitation
+    bool                    field_f0;            // +0xf0 [V] friend list fetched
+};
+extern Unk_WebApi g_1a92110;
+
+// Used by web-api.cpp, defined elsewhere.
+class Unk_1520b80 {   // .data object of TU 1024 (no source path)
+public:
+    void sub_0995f60(const char *pName, bool flag, const char *pLabel, const char *pPrice,
+                     const char *pImageUrl);
+};
+extern Unk_1520b80 g_1520b80;
+// TU 444 (no source path): base64 encode / decode (decode stops at '=', skips CR/LF, a size of
+// 0 means unbounded).  INFERRED roles from the code; both return the output length.
+int sub_04181f0(char *pDst, const void *pSrc, size_t size);    // encode
+int sub_0417200(void *pDst, const char *pSrc, size_t size);    // decode
+extern "C" {
+// libc imports (C11 Annex K); proposal: move to compat/string.h.
+int strcpy_s(char *dst, size_t size, const char *src);
+int strcat_s(char *dst, size_t size, const char *src);
+}
+struct Unk_Semaphore;            // corelib/system/platform/semaphore-ps4.h
+extern Unk_Semaphore g_16e62d0;  // .bss of http.cpp (TU 1022): web-api.cpp Request holds it
+                                 // (Wait / Post) around every request [V] 0xc09570
+
+// ---------------------------------------------------------------------------
+// ndlib/net/np-connection-manager-orbis.cpp (TU 1039, o55-ndnet-3): NP signaling
+// connection manager.  The manager and connection classes are file-local; below are
+// the SDK imports and the interfaces of unreconstructed TUs it uses.
+// ---------------------------------------------------------------------------
+void sub_0c82ff0(Unk_NetAddress *addr, int a, int b, int c, int d, uint16_t port); // 0x0c82ff0 endpoint a.b.c.d:port (socket-ps4.cpp)
+
+// libSceNpSignaling / libSceNet (import NIDs).  Layouts: only what TU 1039 touches.
+union Unk_NpSignalingConnectionInfo {     // 0x24 bytes (zeroed as 0x20 + 4 [V] 0x9a477e)
+    int32_t  rtt;                         // code 1
+    int32_t  bandwidth;                   // code 2
+    Unk_NpId npId;                        // code 3
+    struct {
+        uint32_t addr;                    // +0x00 network order
+        uint16_t port;                    // +0x04 network order
+    } address;
+    int32_t  packetLoss;
+};
+struct Unk_NpSignalingNetInfo {           // 0x18 bytes; size written first [V] 0x9a4662
+    size_t   size;
+    uint32_t localAddr;                   // +0x08
+    uint32_t mappedAddr;                  // +0x0c
+    int32_t  natStatus;                   // +0x10
+};
+typedef void (*Unk_NpSignalingHandler)(uint32_t ctxId, uint32_t subjectId, int32_t event,
+                                       int32_t errorCode, void *arg);
+extern "C" {
+int32_t sceNpSignalingInitialize(size_t poolSize, int32_t threadPriority, int32_t cpuAffinityMask,
+                                 size_t threadStackSize);
+int32_t sceNpSignalingTerminate(void);
+int32_t sceNpSignalingCreateContext(const Unk_NpId *npId, Unk_NpSignalingHandler handler, void *arg,
+                                    uint32_t *ctxId);
+int32_t sceNpSignalingDeleteContext(uint32_t ctxId);
+int32_t sceNpSignalingActivateConnection(uint32_t ctxId, const Unk_NpId *npId, int32_t *connId);
+int32_t sceNpSignalingTerminateConnection(uint32_t ctxId, int32_t connId);
+int32_t sceNpSignalingGetConnectionStatus(uint32_t ctxId, int32_t connId, int32_t *connStatus,
+                                          uint32_t *peerAddr, uint16_t *peerPort);
+int32_t sceNpSignalingGetConnectionInfo(uint32_t ctxId, int32_t connId, int32_t code,
+                                        Unk_NpSignalingConnectionInfo *info);
+int32_t sceNpSignalingGetConnectionFromNpId(uint32_t ctxId, const Unk_NpId *npId, int32_t *connId);
+int32_t sceNpSignalingGetPeerNetInfoResult(uint32_t ctxId, uint32_t reqId, Unk_NpSignalingNetInfo *info);
+const char *sceNetInetNtop(int32_t af, const void *src, char *dst, uint32_t size);
+}
+
+// TU 1038 (no source path): 0x58-byte member of each signaling connection (+0x200).
+// Name and role UNRESOLVED.  The constructor is inline (np-connection-manager-orbis.cpp
+// static initialiser 0x9a6785: +0x18..+0x33 zero, the 8 bytes at +0x50 all ones).
+struct Unk_9a3a00 {
+    Unk_9a3a00()   // INFERRED form: one 0x1c-byte clear and one 8-byte all-ones store [V]
+    {
+        __builtin_memset(field_18, 0, sizeof(field_18));
+        __builtin_memset(&field_50, 0xff, 8);
+    }
+    int32_t sub_09a3a00(int32_t index);   // 0x9a3a00 (called with the connection index)
+    void    sub_09a3b30();                // 0x9a3b30 (connection reset)
+    void    sub_09a3b90(int32_t a1);      // 0x9a3b90 (connection reset, a1 = 1)
+    void    sub_09a3c30();                // 0x9a3c30 (manager shutdown)
+
+    uint8_t pad_00[0x18];
+    int32_t field_18[7];                  // +0x18 [V] zeroed (INFERRED split)
+    uint8_t pad_34[0x1c];
+    int32_t field_50;                     // +0x50 [V] -1
+    int32_t field_54;                     // +0x54 [V] -1 (0x9a3c39 compares it with -1)
+};
+
+// TU 1041 (no source path): 0x50-byte datagram endpoint at manager +0x6280 (INFERRED size:
+// the next .bss object is at manager + 0x62d0).  Role from use: broadcast HELLO messages.
+class Unk_9a7fb0 {
+public:
+    Unk_9a7fb0();                                                       // 0x9a7fb0
+    int32_t sub_09a8740(int32_t port, int32_t a2, int32_t a3);          // 0x9a8740 open (port, 1, 0)
+    void    sub_09a82f0();                                              // 0x9a82f0 close
+    int32_t sub_09a88e0(const void *buf, uint32_t len, const Unk_NetAddress *to);   // 0x9a88e0 send
+    int32_t sub_09a88f0(void *buf, uint32_t len, Unk_NetAddress *from);             // 0x9a88f0 receive
+
+    uint8_t data[0x50];
+};
+
+extern bool g_151f82c;   // .data; when set, ActivateConnection is deferred (np-connection-manager-orbis.cpp)
+
+// Object behind g_1524870 (lea+load: extern).  Manager slot +0xa0 forwards to its slot +0x68.
+// Class and slot roles UNRESOLVED.
+class Unk_1524870 {
+public:
+    virtual void vf_00(); virtual void vf_08(); virtual void vf_10(); virtual void vf_18();
+    virtual void vf_20(); virtual void vf_28(); virtual void vf_30(); virtual void vf_38();
+    virtual void vf_40(); virtual void vf_48(); virtual void vf_50(); virtual void vf_58();
+    virtual void vf_60();
+    virtual void vf_68();                 // +0x68 (return type UNRESOLVED: tail call)
+};
+extern Unk_1524870 *g_1524870;
