@@ -431,4 +431,346 @@ struct Unk_RigidBodyTrackerTable
 };
 extern Unk_RigidBodyTrackerTable g_16d8bb0;
 
+// ---- skeletons and joint transforms (used by ragdoll-mapping.cpp, TU 1001) ---------------------
+// Added by o55-gphys-2.  The defining TUs are anim code (skel-table.cpp TU 1088, TU 1072 with no
+// known path, retarget-shared.plugin.cpp TU 1146); these declarations belong in the anim header
+// once those TUs are reconstructed.
+
+// Joint transform, 0x30 bytes: scale [I] (+0x00, never read here), rotation quaternion, translation.
+// [V 0x977e66..0x977e72]
+struct Unk_JointParams
+{
+    __m128 m_scale;   // +0x00 [I]
+    __m128 m_rot;     // +0x10 [V]
+    __m128 m_trans;   // +0x20 [V]
+};
+
+// Joint hierarchy entry, 0x10 bytes: parent index at +0x04 (negative at a root). [V 0x977e0a]
+struct Unk_JointHierEntry
+{
+    uint32_t field_00;
+    int32_t  m_parent;   // +0x04 [V]
+    uint64_t field_08;
+};
+
+// Runtime skeleton [N 'm_table[i].m_pSkel->m_pRsxSkel', skel-table.cpp].  Offsets of the arrays are
+// relative to the skeleton.
+struct Unk_RsxSkel
+{
+    uint32_t field_00;
+    uint32_t m_hierarchyId;       // +0x04 [V 0x9d15dd] compared by LookupSkelByHierarchyId
+    uint8_t  pad_08[6];
+    uint16_t m_numJoints;         // +0x0e [V 0x9778a3]
+    uint8_t  pad_10[6];
+    uint16_t field_16;            // +0x16 [V 0x977a24, 0x9bb102]
+    uint16_t field_18;            // +0x18 [V 0x977a17]
+    uint8_t  pad_1a[0xe];
+    uint32_t m_defaultJointsOfs;  // +0x28 [V 0x9bb0b0] Unk_JointParams[m_numJoints] [I]
+    uint8_t  pad_2c[0xc];
+    uint32_t field_38;            // +0x38 [V 0x9bb109] offset, valid when field_16 != 0
+    uint8_t  pad_3c[0x10];
+    uint32_t m_hierOfs;           // +0x4c [V 0x977dd4] hierarchy header; its +0x14 is the offset of
+                                  //       the Unk_JointHierEntry array (from the header)
+
+    // Inline accessor without NULL checks, as in 0x977dd4 (sub_09bb090 is the checked copy).
+    const Unk_JointHierEntry* GetHierarchy() const
+    {
+        const char* h = (const char*)this + m_hierOfs;
+        return (const Unk_JointHierEntry*)(h + *(const uint32_t*)(h + 0x14));
+    }
+};
+
+// Skeleton table entry [N 'm_table[i].m_pSkel'] (skel-table.cpp).
+struct Unk_ArtSkel
+{
+    uint8_t      pad_00[0x28];
+    Unk_RsxSkel* m_pRsxSkel;   // +0x28 [V][N]
+    uint8_t      pad_30[0x20];
+    uint32_t     field_50;     // +0x50 [V] id used by the retarget lookup sub_09d4130
+};
+
+// Retarget table entry, 0x28 bytes (table bss 0x1721480). [V 0x9d4130]
+struct Unk_RetargetEntry
+{
+    uint32_t    field_00;
+    uint32_t    pad_04;
+    uint32_t    m_srcId;      // +0x08 [V]
+    uint32_t    m_dstId;      // +0x0c [V]
+    uint64_t    pad_10;
+    const void* m_pTable;     // +0x18 [V 0x977a91] retarget table handed to ApplyJointRetargets
+    uint16_t    field_20;     // +0x20 [V 0x9779fd]
+};
+
+const Unk_JointHierEntry* sub_09bb090(const Unk_RsxSkel* pSkel);   // TU 1072: hierarchy, NULL-checked
+const Unk_JointParams*    sub_09bb0b0(const Unk_RsxSkel* pSkel);   // TU 1072: default (bind) joints [I]
+const void*               sub_09bb100(const Unk_RsxSkel* pSkel);   // TU 1072: +0x38 data, NULL if field_16 == 0
+Unk_ArtSkel*              sub_09d1510(uint32_t hierarchyId);       // skel-table.cpp ('LookupSkelByHierarchyId' assert)
+const Unk_RetargetEntry*  sub_09d4130(uint32_t srcId, uint32_t dstId);   // skel-table.cpp: retarget entry or NULL
+
+// Skeleton description passed to ApplyJointRetargets (0x10 bytes on the stack). [V 0x9779e4..0x977a5e]
+struct Unk_RetargetSkelInfo
+{
+    float    m_scale;     // +0x00 destination / source root distance ratio
+    uint16_t field_04;    // +0x04 retarget entry +0x20
+    uint16_t field_06;    // +0x06 source skeleton +0x18
+    uint16_t field_08;    // +0x08 destination skeleton +0x18
+    uint16_t field_0a;    // +0x0a source skeleton +0x16
+    uint16_t field_0c;    // +0x0c destination skeleton +0x16
+    uint8_t  field_0e;    // +0x0e 0
+};
+
+// Argument block of ApplyJointRetargets (0x58 bytes).  retarget.plugin.cpp declares the same block
+// locally as Unk_RetargetArgs with untyped fields; this is the view of ragdoll-mapping.cpp.
+// [V 0x977a43..0x977af8]
+struct Unk_JointRetargetArgs
+{
+    const Unk_RetargetSkelInfo* m_pInfo;       // +0x00
+    const void*                 m_pTable;      // +0x08 retarget entry table
+    const void*                 m_pSrcData;    // +0x10 sub_09bb100(source)
+    uint64_t                    field_18;      // +0x18 0
+    const Unk_JointParams*      m_pSrcJoints;  // +0x20
+    const void*                 m_pDstData;    // +0x28 sub_09bb100(destination)
+    const Unk_JointParams*      m_pDstDefault; // +0x30
+    uint64_t                    field_38;      // +0x38 0
+    Unk_JointParams*            m_pDstJoints;  // +0x40 output
+    uint32_t                    field_48;
+    uint32_t                    m_numSrcJoints;   // +0x4c
+    uint32_t                    field_50;         // +0x50 0
+    uint32_t                    m_numDstJoints;   // +0x54
+};
+void ApplyJointRetargets(const Unk_JointRetargetArgs* pArgs);   // 0xa21660 [N] (TU 1146)
+
+// Anim / skeleton data of a game object (NdGameObject field_158, sub_07dcab0).  [V 0x97781d..]
+struct Unk_ObjSkelData
+{
+    uint8_t        pad_00[0x18];
+    Unk_ArtSkel*   field_18;      // +0x18 [V] the object's (final) skeleton
+    uint8_t        pad_20[0x18];
+    const Locator* field_38;      // +0x38 [V 0x97827f] world-space joint locators [I]
+    uint8_t        pad_40[0x58];
+    Unk_ArtSkel*   field_98;      // +0x98 [V] ragdoll skeleton, optional
+};
+
+// Joint cache view read by CreateFromJointCache. [V 0x9779b9, 0x977abe]
+struct Unk_JointCacheView
+{
+    const Unk_RsxSkel*     m_pSkel;      // +0x00
+    const Unk_JointParams* m_pJointsLs;  // +0x08 local-space joints [I]
+    const Locator*         m_pLocsWs;    // +0x10 world-space locators [I]
+};
+
+// ---- ragdoll mapping (ragdoll-mapping.cpp, TU 1001) ------------------------------------------
+// World-space joints of a ragdoll skeleton (0x1c bytes, cleared by 0x9777e0).  Either owns a
+// joint array (m_pJoints, built here) or refers to the cache's locators (m_pLocsWs).
+// Class name UNRESOLVED; member names [N] from the assert text ('m_numWsJoints').
+class NdGameObject;
+struct Unk_RagdollMapping
+{
+    const Unk_RsxSkel* m_pSkel;          // +0x00 [V]
+    Unk_JointParams*   m_pJoints;        // +0x08 [V] world-space joints (new[])
+    const Locator*     m_pLocsWs;        // +0x10 [V] used instead of m_pJoints when set
+    uint32_t           m_numWsJoints;    // +0x18 [V][N]
+
+    Unk_RagdollMapping();                                                        // 0x9777e0
+    void    CreateFromJointCache(NdGameObject* pObj, const Unk_JointCacheView* pCache);   // 0x9777f0 [N]
+    void    ConvertLsJointsToWs(const Unk_RsxSkel* pSkel);                       // 0x977dc0 [N]
+    void    CreateFromJointParams(NdGameObject* pObj, const Unk_JointParams* pJointsLs,
+                                  const Unk_RsxSkel* pSourceSkel, const uint64_t* pValidSrcBits,
+                                  const uint64_t* pSimulatedBits, float scale,
+                                  const Locator& locWs);                         // 0x977f60 [N]
+    Locator GetMappedLocWs(uint32_t jointIndex) const;                           // 0x978430 [N]
+};
+
+// ---- jointed-body penetration (jointed-body-penetration.cpp, TU 1004) ---------------------------
+// Added by o55-gphys-2.
+
+// Animation skeleton of the library.  [N 'm_ragdollSkeleton->m_bones.getSize()']
+struct Unk_HkaSkeleton
+{
+    uint8_t        pad_00[0x18];
+    const int16_t* m_parentIndices;   // +0x18 [V 0x97b5b2] parent bone per bone, negative at a root [I]
+    uint8_t        pad_20[8];
+    void*          m_bones;           // +0x28 array data [I]
+    int32_t        m_numBonesArr;     // +0x30 [V 0x97b195] m_bones.getSize() [N]
+};
+
+// Library transform with scale, 0x30 bytes: translation first. [V 0x97b5c6: stride 0x30, +0x00]
+struct Unk_HkQsTransform
+{
+    __m128 m_translation;   // +0x00 [V]
+    __m128 m_rotation;      // +0x10 [I]
+    __m128 m_scale;         // +0x20 [I]
+};
+
+// Hit record of one bone probe (0x20 bytes). [V 0x97bff3]
+struct Unk_PenetrationHit
+{
+    __m128 field_00;   // +0x00 [V] point (world space) [I]
+    __m128 field_10;   // +0x10 [V] normal [I]
+};
+
+// Object whose collision is ignored by the bone probes. [V 0x97b6ba]
+struct Unk_PenetrationOwner
+{
+    uint8_t  pad_00[0x78];
+    uint64_t field_78;   // +0x78 [V] copied into the probe filter
+    uint8_t  pad_80[0xc];
+    uint32_t field_8c;   // +0x8c [V]
+};
+
+// Probe filter of sub_0936160 (0x10 bytes on the stack). [V 0x97b6be..0x97b6e2]
+struct Unk_CastIgnoreHandle
+{
+    uint64_t field_00;
+    uint32_t field_08;
+};
+void sub_0936160(Unk_CastJob* job, uint32_t layers, int32_t a2, const void* pIgnore);   // collision filter [I]
+
+extern bool g_1520ac5;   // .data, initialised to 1 [V]; lets the bone probes run again after a penetration [I]
+
+// Bone-segment penetration test of a ragdoll: every bone segment is probed in both directions by
+// a cast job (2 * (m_numBones - 1) probes; probe i + m_numBones - 1 is the inverse of probe i).
+// Class name UNRESOLVED; member names [N] from the assert text.
+struct Unk_JointedBodyPenetration
+{
+    const Unk_HkaSkeleton* m_ragdollSkeleton;   // +0x00 [V][N]
+    int32_t                m_numBones;          // +0x08 [V][N]
+    uint32_t               pad_0c;
+    int32_t*               field_10;            // +0x10 [V] per-probe state (2 * m_numBones); 1 = hit [I]
+    Unk_PenetrationHit*    field_18;            // +0x18 [V] per-probe hit (2 * m_numBones)
+    Unk_HkRigidBody**      field_20;            // +0x20 [V] per-probe body hit (2 * m_numBones) [I]
+    bool                   field_28;            // +0x28 [V] penetration found [I]
+    uint8_t                pad_29[7];
+    uint8_t                m_castJob[0xd0];     // +0x30 [V] cast job (Unk_CastJob)
+    void*                  field_100;           // +0x100 [V] set by Init, role UNRESOLVED
+
+    void sub_097b170(const Unk_HkaSkeleton* pSkel, void* p100);   // init [I]
+    void sub_097b240();                                           // clear [I]
+    void Reload(const Unk_HkaSkeleton* pSkel);                    // 0x97b280 [N]
+    void TakeOver(const Unk_JointedBodyPenetration* pOther);      // 0x97b300 [N]
+    void sub_097b3d0(const Unk_HkQsTransform* pPoseMs, const Locator& loc,
+                     const Unk_PenetrationOwner* pOwner);         // kick the bone probes [I]
+};
+
+// ---- cast jobs as used by simple-probe.cpp (TU 941) ---------------------------------------------
+// Added by o55-gphys-2.  The ray job (collision-cast.cpp TU 948, sub_0935xxx / sub_0936xxx) and the
+// sphere job (havok-collision-cast.cpp TU 958, sub_0936f00.. / sub_0937xxx) share the polymorphic
+// base declared here (only the slots called from ndphys).  nd-phys-script-funcs.cpp keeps a private
+// definition of the same class (slot +0x30, field +0x44); merge when TU 948/958 are reconstructed.
+class Unk_CastJob
+{
+public:
+    virtual void vf_00();
+    virtual void vf_08();
+    virtual void vf_10(uint32_t count, int32_t a2, uint32_t flags, int32_t a4, int32_t a5, int32_t a6);  // open [V 0x923ea8]
+    virtual void vf_18(const char* file, int32_t line, const char* func, int32_t a4);   // kick [V 0x9240c0]
+    virtual void vf_20();                                                               // close [V 0x92442b][I]
+
+    uint8_t  pad_08[0x48];
+    uint32_t m_numProbes;   // +0x50 [V 0x9241d5] probes opened [I]
+};
+
+// Hit object of a probe (sret, 0x20 bytes): process handle, then body handle. [V 0x924335..0x92434e]
+// (nd-phys-script-funcs.cpp: Unk_CastHitObject, same layout.)
+struct Unk_ProbeHitObject
+{
+    void*           m_rec;     // +0x00 process handle record
+    uint32_t        m_pid;     // +0x08
+    uint32_t        pad_0c;
+    RigidBodyHandle m_hBody;   // +0x10
+};
+
+// Ray job (TU 948).  Prototypes as in nd-phys-script-funcs.cpp; roles [I].
+void               sub_0936570(Unk_CastJob* job, int32_t i, const void* pFilter);   // probe filter
+uint32_t           sub_09367e0(Unk_CastJob* job, int32_t i);                        // number of hits
+Unk_Vec4           sub_0936870(Unk_CastJob* job, int32_t i, int32_t j);             // hit fraction in x
+uint64_t           sub_0936970(Unk_CastJob* job, int32_t i, int32_t j);             // hit surface bits
+Unk_Vec4           sub_0936a50(Unk_CastJob* job, int32_t i, int32_t j);             // hit point
+Unk_Vec4           sub_0936ab0(Unk_CastJob* job, int32_t i, int32_t j);             // hit normal
+Unk_ProbeHitObject sub_0936bc0(Unk_CastJob* job, int32_t i, int32_t j);             // hit object
+
+// Sphere job (TU 958).  Roles [I].
+void               sub_0936f00(Unk_CastJob* job);                                   // constructor
+uint32_t           sub_0936f90(Unk_CastJob* job, uint32_t count, int32_t a2, uint32_t flags);   // bytes needed (job unused)
+void               sub_0936fc0(Unk_CastJob* job, uint32_t count, int32_t a2, uint32_t flags, int32_t a4,
+                               void* pMemory, uint32_t bytes);                      // open in given memory
+bool               sub_0937210(Unk_CastJob* job);                                   // IsValid
+void               sub_0937230(Unk_CastJob* job);                                   // close
+void               sub_0937270(Unk_CastJob* job, int32_t i, const Unk_Vec4* pStart, const Unk_Vec4* pDir,
+                               float fraction);                                     // probe i: start, start + dir * fraction [V]
+void               sub_09372b0(Unk_CastJob* job, int32_t i, float radius);          // probe radius
+void               sub_09374a0(Unk_CastJob* job, const void* pFilter);              // filter of every probe
+void               sub_09375a0(Unk_CastJob* job, int32_t i, const void* pFilter);   // probe filter
+uint32_t           sub_09377f0(Unk_CastJob* job, int32_t i);                        // number of hits
+Unk_Vec4           sub_0937970(Unk_CastJob* job, int32_t i, int32_t j);             // hit fraction in x
+Unk_Vec4           sub_0937ab0(Unk_CastJob* job, int32_t i, int32_t j);             // hit normal
+Unk_ProbeHitObject sub_0937b40(Unk_CastJob* job, int32_t i, int32_t j);             // hit object
+uint64_t           sub_0937ba0(Unk_CastJob* job, int32_t i, int32_t j);             // hit surface bits
+Unk_Vec4           sub_0937e10(Unk_CastJob* job, int32_t i, int32_t j);             // hit point
+
+// ---- simple probes (simple-probe.cpp, TU 941) ---------------------------------------------------
+
+// Result of a probe (0x50 bytes). [V 0x9242c6..0x92434e, 0x924514..0x92457a]
+struct Unk_ProbeResult
+{
+    Unk_Vec4        m_normal;    // +0x00 [V]
+    Unk_Vec4        m_point;     // +0x10 [V][I role]
+    uint64_t        m_surface;   // +0x20 [V] surface bits [I]
+    float           m_t;         // +0x28 [V] hit fraction
+    uint32_t        pad_2c;
+    RigidBodyHandle m_hBody;     // +0x30 [V]
+    void*           m_hRec;      // +0x40 [V] process handle of the hit object
+    uint32_t        m_hPid;      // +0x48 [V]
+    uint32_t        pad_4c;
+};
+
+// Probe description and result (0xa0 bytes). [V stride 0xa0]
+struct Unk_SimpleProbe
+{
+    Unk_Vec4        m_start;      // +0x00 [V]
+    Unk_Vec4        m_dir;        // +0x10 [V] start to end; zero length: flag 0x10 [I]
+    float           m_radius;     // +0x20 [V]
+    uint8_t         pad_24[0xc];
+    Unk_ProbeResult m_result;     // +0x30 [V]
+    uint8_t         pad_80[0x10];
+    float           m_fraction;   // +0x90 [V] -1 when nothing was hit
+    uint8_t         pad_94[0xc];
+};
+
+struct Unk_Float3;   // 12-byte point, defined in unk/game-object.h [V 0x924b40]
+
+// Query sphere of the feature edge database (0x20 bytes on the stack): center + radius in w, then
+// a zero vector. [V 0x924de4..0x924e0a]
+struct Unk_FeatureSphere
+{
+    __m128 m_sphere;   // +0x00
+    __m128 field_10;   // +0x10 0 [I role]
+};
+// gamelib/feature/cedgedb.cpp (TU 709), roles UNRESOLVED.
+void sub_06e4890(const Unk_FeatureSphere* pSphere, uint32_t* pCount, void* a2, void* a3, const Unk_Vec4* pCosLimit, float a5);
+void sub_06e6740(const Unk_FeatureSphere* pSphere, const void* pUnused, uint32_t* pCount, void* a3);
+void sub_06e6e20(const Unk_FeatureSphere* pSphere, const void* pUnused, uint32_t* pCount, void* a3);
+
+// simple-probe.cpp (TU 941)
+void     sub_0923d00(const char* file, int32_t line, const char* func);   // source location of the next kick
+uint16_t sub_0923d20(const Unk_SimpleProbe* pProbes, uint32_t count);
+void     sub_0923d80(Unk_CastJob* pJob, const Unk_SimpleProbe* pProbes, uint32_t count, int32_t a3, uint32_t flags, int32_t a5);
+void     sub_0923e20(Unk_CastJob* pJob, const Unk_SimpleProbe* pProbes, uint32_t count, int32_t a3, uint32_t flags, int32_t a5);
+void     _SimpleProbeBatched(Unk_SimpleProbe* pProbes, const void* pFilter, uint32_t count, uint32_t flags, int32_t a4);  // 0x923ec0 [N]
+void     sub_0924100(Unk_CastJob* pJob, const Unk_SimpleProbe* pProbes, const void* pFilter, uint32_t count);
+void     sub_09241b0(Unk_CastJob* pJob, Unk_SimpleProbe* pProbes, const void* pUnused, uint32_t count);
+void     sub_0924380(Unk_CastJob* pJob, const Unk_Vec4* pStart, const Unk_Vec4* pDir, const void* pFilter, float radius);
+float    sub_0924400(Unk_CastJob* pJob, Unk_Vec4 dir, Unk_ProbeResult* pResult);
+float    sub_0924440(Unk_CastJob* pJob, Unk_Vec4 dir, Unk_ProbeResult* pResult, int32_t unused);
+void     sub_09245a0(Unk_CastJob* pJob, const Unk_Vec4* pStart, const Unk_Vec4* pDir, const void* pFilter);
+float    sub_0924610(Unk_CastJob* pJob, Unk_Vec4 dir, Unk_ProbeResult* pResult);
+float    sub_09247e0(Unk_CastJob* pJob, Unk_Vec4 dir, Unk_ProbeResult* pResult);
+float    sub_0924b40(const Unk_Float3& planePt, const Unk_Float3& n, const Unk_Float3& p0, const Unk_Float3& p1,
+                     Unk_Float3* pClamped, Unk_Float3* pHit);
+Unk_Vec4 sub_0924c90(const Unk_Vec4& planePt, const Unk_Vec4& n, const Unk_Vec4& p0, const Unk_Vec4& p1,
+                     Unk_Vec4* pClamped, Unk_Vec4* pHit);
+uint32_t sub_0924dc0(const Unk_Vec4* pPos, uint32_t* pCount, void* a2, void* a3, float radius, float a5);
+uint32_t sub_0924e30(const Unk_FeatureSphere* pSphere, const void* a1, void* a2, uint32_t* pCount);
+uint32_t sub_0924e50(const Unk_Vec4* pPos, uint32_t* pCount, void* a2, float radius);
+
 #endif // UNK_NDPHYS_H
