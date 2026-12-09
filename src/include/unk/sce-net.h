@@ -95,3 +95,11 @@ struct Unk_SocketData {
 const char *sub_0c83410(int err);                                      // 0x0c83410
 int Select(Unk_SocketData *pSocketData, int timeoutMs, uint32_t events); // 0x0c839f0
 int sub_0c83e40(Unk_SocketData *sock);                                 // 0x0c83e40 close
+void sub_0c82fe0(Unk_NetAddress *addr);                                // 0x0c82fe0 clear endpoint
+void sub_0c83080(Unk_SocketData *sock);                                // 0x0c83080 init (invalid handle)
+bool sub_0c83090(const Unk_SocketData *sock);                          // 0x0c83090 holds a handle
+int  sub_0c83690(Unk_SocketData *sock, const void *buf, size_t len);   // 0x0c83690 send
+int  Receive(Unk_SocketData *sock, void *buf, size_t len);             // 0x0c836e0
+int  CreateSocket(Unk_SocketData *sock, uint32_t type);                // 0x0c83d00
+int  ResolveAddressByName(Unk_NetAddress *out, const char *host, uint16_t port);   // 0x0c83e80
+void sub_0c83f70(Unk_SocketData *sock, const Unk_NetAddress *addr);    // 0x0c83f70 blocking connect
