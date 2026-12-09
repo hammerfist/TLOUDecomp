@@ -41,7 +41,9 @@ extern __thread Unk_HkMemoryRouter* tls_m018;   // tp-0x18, offset slot 0x151328
 class Unk_HkReferencedObject
 {
 public:
-    virtual ~Unk_HkReferencedObject();
+    // Empty and inline: the cast filter's complete destructor is a bare ret and its deleting
+    // destructor frees without a call [V 0xa6b880, 0xa6b8d0].
+    virtual ~Unk_HkReferencedObject() {}
     virtual void vf_10();                                // 0x2bc1a0 [V vtable]
     virtual void vf_18();                                // 0xe26a60 [V vtable]
 
@@ -135,35 +137,45 @@ static inline Unk_HkRigidBody* Unk_RootOwner(const Unk_HkCdBody* pBody)
 // ---- Havok collision filter interfaces (vtable shapes from vt 0x14e7590) -----------------------
 // The four secondary bases of the group filter, each a vptr only (+0x10, +0x18, +0x20, +0x28).
 // Slot names give the offset of the matching slot in the primary vtable of the filter.
+// Destructors are empty and inline [V 0xa6b880: bare ret].  Slot parameters as read by the cast
+// filter (havok-cast-filter.cpp, TU 1197); parameters declared `const void*` are never read there
+// and their types are UNRESOLVED.
+
+struct Unk_HkShape;
+class Unk_HkShapeContainer;
 
 class Unk_HkFilterIface1     // +0x10: slots D1, D0, collidable pair
 {
 public:
-    virtual ~Unk_HkFilterIface1();
+    virtual ~Unk_HkFilterIface1() {}
     virtual Unk_HkBool vf_28(const Unk_HkCollidable& a, const Unk_HkCollidable& b) = 0;
 };
 
 class Unk_HkFilterIface2     // +0x18: three slots, then D1, D0
 {
 public:
-    virtual void vf_30() = 0;
-    virtual void vf_38() = 0;
+    // Child shape `key` of body b's shape [V 0xa6bce5: shape read through [rcx]].
+    virtual Unk_HkBool vf_30(const void* p1, const void* p2, const Unk_HkCdBody& b,
+                             const Unk_HkShapeContainer& container, uint32_t key) = 0;
+    virtual Unk_HkBool vf_38() = 0;   // UNRESOLVED: parameters (none read at 0xa6bc50)
     virtual void vf_40() = 0;
-    virtual ~Unk_HkFilterIface2();
+    virtual ~Unk_HkFilterIface2() {}
 };
 
 class Unk_HkFilterIface3     // +0x20: one slot, then D1, D0
 {
 public:
-    virtual void vf_48() = 0;
-    virtual ~Unk_HkFilterIface3();
+    // Child shape `key` of a shape [V 0xa6be6b].
+    virtual Unk_HkBool vf_48(const void* p1, const Unk_HkShape& shape,
+                             const Unk_HkShapeContainer& container, uint32_t key) = 0;
+    virtual ~Unk_HkFilterIface3() {}
 };
 
 class Unk_HkFilterIface4     // +0x28: D1, D0, one slot
 {
 public:
-    virtual ~Unk_HkFilterIface4();
-    virtual void vf_50() = 0;
+    virtual ~Unk_HkFilterIface4() {}
+    virtual Unk_HkBool vf_50(const void* p1, const Unk_HkCollidable& c) = 0;   // [V 0xa6bfd4]
 };
 
 // Group (layer-matrix) collision filter of the library, 0x248 bytes [V 0x8dbdac].  Constructor
@@ -179,11 +191,13 @@ public:
     virtual ~Unk_HkGroupFilter();           // sub_0a6cf70
     virtual void vf_20(Unk_HkWorld* pWorld);                                  // slot 4 [I]
     virtual Unk_HkBool vf_28(const Unk_HkCollidable& a, const Unk_HkCollidable& b);  // slot 5, sub_0a6d550
-    virtual void vf_30();                   // 0xa6d780
-    virtual void vf_38();                   // 0xa6d610
+    virtual Unk_HkBool vf_30(const void* p1, const void* p2, const Unk_HkCdBody& b,
+                             const Unk_HkShapeContainer& container, uint32_t key);   // 0xa6d780
+    virtual Unk_HkBool vf_38();             // 0xa6d610
     virtual void vf_40();                   // 0xf38230
-    virtual void vf_48();                   // 0xa6d960
-    virtual void vf_50();                   // 0xa6da60
+    virtual Unk_HkBool vf_48(const void* p1, const Unk_HkShape& shape,
+                             const Unk_HkShapeContainer& container, uint32_t key);   // 0xa6d960
+    virtual Unk_HkBool vf_50(const void* p1, const Unk_HkCollidable& c);              // 0xa6da60
     virtual int32_t vf_58();                // slot 11 [I return type]
 
     void sub_0a6db20(int32_t a, int32_t b);    // called with (-1, -1) first [I: reset all pairs]
@@ -192,6 +206,108 @@ public:
 
     uint8_t pad_30[0x248 - 0x30];
 };
+
+// ---- cast filter (shared/src/ndlib/ndphys/havok-cast-filter.cpp, TU 1197) ----------------------
+
+// Shape as read by the cast filter.  [V 0xa6ba95..0xa6baa9, 0xa6bbd9..0xa6bbfb]
+struct Unk_HkShape
+{
+    uint8_t  pad_00[0x0c];
+    uint8_t  m_type;                       // +0x0c; 0x11: shape with optional per-key user data
+    uint8_t  pad_0d[3];
+    union {
+        uint64_t        m_userData;        // +0x10
+        const uint64_t* m_pKeyUserData;    // +0x10 type 0x11 with field_2e set: one value per key
+    };
+    uint8_t  pad_18[0x16];
+    uint8_t  field_2e;                     // +0x2e read for type 0x11 only
+};
+
+// Shape container: children by shape key.  [V slots +0x28 / +0x30 called at 0xa6bbb7 / 0xa6bc15]
+class Unk_HkShapeContainer
+{
+public:
+    virtual void vf_00(); virtual void vf_08(); virtual void vf_10(); virtual void vf_18();
+    virtual void vf_20();
+    virtual uint32_t vf_28(uint32_t key) const;   // collision filter info of child `key` [I]
+    // Child shape `key`, possibly built in pBuffer (0x200 bytes on the caller's stack). [I]
+    virtual const Unk_HkShape* vf_30(uint32_t key, void* pBuffer) const;
+};
+
+// Library (TU 2308): user-data index of `key` in a type-0x11 shape. [I role]
+uint32_t sub_0fa5500(const Unk_HkShape* pShape, uint32_t key);
+
+// Base collision filter of the library: vt 0x1504220, 11 primary slots (slots 5-7, 9 and 10 pure),
+// data size 0x48.  Unk_HkGroupFilter above has the same five-vtable shape (slot 4 and slot 8 are
+// shared with it) and probably derives from this class; that is not modelled here.
+class Unk_HkCollisionFilter : public Unk_HkReferencedObject,
+                              public Unk_HkFilterIface1,
+                              public Unk_HkFilterIface2,
+                              public Unk_HkFilterIface3,
+                              public Unk_HkFilterIface4
+{
+public:
+    // sub_0f381e0 [V]: reference count (+0x0a) 1, the five vtable pointers, m_type 0.
+    Unk_HkCollisionFilter();
+    virtual ~Unk_HkCollisionFilter() {}
+    // 0x8dc130: an empty inline member, emitted once in TU 916.  [V the same address fills slot 4
+    // of vt 0x1504220, vt 0x14e7590 and vt 0x14ecfb8]  INFERRED parameter (the world).
+    virtual void vf_20(Unk_HkWorld* pWorld) {}
+    virtual Unk_HkBool vf_28(const Unk_HkCollidable& a, const Unk_HkCollidable& b) = 0;
+    virtual Unk_HkBool vf_30(const void* p1, const void* p2, const Unk_HkCdBody& b,
+                             const Unk_HkShapeContainer& container, uint32_t key) = 0;
+    virtual Unk_HkBool vf_38() = 0;
+    virtual void vf_40();                   // 0xf38230 (returns its 8th argument) [V]
+    virtual Unk_HkBool vf_48(const void* p1, const Unk_HkShape& shape,
+                             const Unk_HkShapeContainer& container, uint32_t key) = 0;
+    virtual Unk_HkBool vf_50(const void* p1, const Unk_HkCollidable& c) = 0;
+
+    uint8_t  pad_30[8];
+    uint32_t m_type;        // +0x38 [V 0xf3821c, 0xa6b7cc] 0 in the base, 4 in the cast filter [I: kind]
+    uint8_t  pad_3c[0x0c];
+};
+static_assert(sizeof(Unk_HkCollisionFilter) == 0x48, "library collision filter base");
+
+// Parameter block of the cast filter (0x20 bytes, copied whole by the second constructor
+// [V 0xa6b867]).  UNRESOLVED: whether it is Unk_CastFilter below (same shape, stored per probe by
+// sub_0936670); the cast jobs pass a pointer into a 0x20-byte-stride array [V 0x979a23].
+struct Unk_CastFilterParams
+{
+    uint64_t field_00;   // +0x00 layer mask, bit = filter info (mod 64); bit 0 always passes [V 0xa6ba10]
+    uint64_t field_08;   // +0x08 a shape whose user data shares a bit with it is rejected [V 0xa6ba50]
+    uint32_t field_10;   // +0x10 rejected group (filter info >> 20) when non-zero [V 0xa6ba20]
+    uint32_t pad_14;
+    uint64_t field_18;   // +0x18 bit set indexed by user data (mod 64) of rejected shapes [V 0xa6ba59]
+
+    Unk_CastFilterParams() : field_00(~0ull), field_08(0), field_10(0), field_18(0) {}
+};
+
+// The cast filter: vt 0x14ecfb8 (no RTTI), 0x68 bytes [V stack object at 0x9380b6].  Used on the
+// stack by the cast code (TUs 958, 1003, 1006, 1008).
+class Unk_CastCollisionFilter : public Unk_HkCollisionFilter
+{
+public:
+    Unk_CastCollisionFilter();                                              // 0xa6b750
+    explicit Unk_CastCollisionFilter(const Unk_CastFilterParams& params);   // 0xa6b7e0
+    virtual ~Unk_CastCollisionFilter();                                     // 0xa6b880
+    virtual Unk_HkBool vf_28(const Unk_HkCollidable& a, const Unk_HkCollidable& b);   // 0xa6bad0
+    virtual Unk_HkBool vf_30(const void* p1, const void* p2, const Unk_HkCdBody& b,
+                             const Unk_HkShapeContainer& container, uint32_t key);    // 0xa6bcd0
+    virtual Unk_HkBool vf_38();                                                       // 0xa6bc50
+    virtual Unk_HkBool vf_48(const void* p1, const Unk_HkShape& shape,
+                             const Unk_HkShapeContainer& container, uint32_t key);    // 0xa6be50
+    virtual Unk_HkBool vf_50(const void* p1, const Unk_HkCollidable& c);              // 0xa6bfd0
+
+    bool sub_0a6ba10(uint32_t filterInfo) const;    // layer test
+    bool sub_0a6ba20(uint32_t filterInfo) const;    // layer and group test
+    bool sub_0a6ba50(uint64_t userData) const;      // user-data test
+    bool sub_0a6ba70(const Unk_HkCollidable& c) const;
+    bool sub_0a6bb90(const Unk_HkShape& shape, const Unk_HkShapeContainer& container,
+                     uint32_t key) const;
+
+    Unk_CastFilterParams m_params;   // +0x48
+};
+static_assert(sizeof(Unk_CastCollisionFilter) == 0x68, "cast filter size");
 
 // Constraint-aware pair filter of the library, 0x68 bytes [V 0x8dc06b], wrapping a child filter;
 // registered with the world through its listener base at +0x60 [V 0x8dc09c].
