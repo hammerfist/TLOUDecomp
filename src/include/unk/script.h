@@ -18,6 +18,7 @@
 // The bool is passed as 1 by every native registration; meaning UNRESOLVED.
 // ---------------------------------------------------------------------------
 uint32_t StringToStringId(const char *str, bool b);   // 0x0be85e0
+uint32_t sub_0be8610(uint32_t seed, const char *str, bool flag);   // 0x0be8610: id continued with str (o55-gphys-4)
 
 // ---------------------------------------------------------------------------
 // Script value: one 8-byte register / argument slot.

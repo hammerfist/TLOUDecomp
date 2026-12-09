@@ -14,6 +14,7 @@
 #include <string.h>
 
 #include "unk/bound-frame.h"   // RigidBody, RigidBodyHandle, sub_0a6dec0, Locator, __m128
+#include "unk/process-handle.h"   // Unk_ProcessHandle (Unk_PhysFx, o55-gphys-4)
 
 // ---- Havok memory router (per-thread) ---------------------------------------------------------
 
@@ -1162,8 +1163,183 @@ RigidBody* sub_0a6c270(RigidBody* pBody);         // gamephys (TU 1198): the bod
 bool       sub_0a6c2b0(const RigidBody* pBody);   // gamephys (TU 1198): +0x40 object exists and its +0x10 is non-zero [V]
 int32_t    sub_0909540(void* pBody);              // rigid-body.cpp (TU 935): motion type [I] (also declared locally in nd-attachable-object.cpp)
 
-#endif // UNK_NDPHYS_H
+// ---- TU 930 buoyancy.cpp (shared/src/gamelib/ndphys); added by o55-gphys-4 ----------------------
+// World lock pair around shape queries (havok-base.cpp, TU 919); no arguments [V 0x8f65b9, 0x8f65f6].
+// (Also declared locally in nd-phys-script-funcs.cpp.)
+void sub_08e4320();   // lock [I]
+void sub_08e43c0();   // unlock [I]
+
+// Library triangle shape embedded in the buoyancy controller at +0x50 (vtable 0x15052c0; slots
+// +0x20/+0x28 are Unk_HkReferencedObject's 0x2bc1a0 / 0xe26a60; not derived from that view here
+// because its pad_0c would move m_type).  Type 2 is the triangle
+// shape type ['pSubShape->getType() == HK_SHAPE_TRIANGLE' in 0x8f4010].  Fields [V 0x8f3b40],
+// roles [I].  The inline constructor is library code compiled into 0x8f3b40.
+extern float g_1550968;   // 0.05 (data): default convex radius [I]
+class Unk_HkTriangleShape
+{
+public:
+    Unk_HkTriangleShape()
+    {
+        m_refCount = 1;
+        m_type = 2;
+        field_0d = 4;
+        field_0e = 0;
+        field_0f = 0;
+        m_userData = 0;
+        m_radius = g_1550968;
+        m_weldingInfo = 0;
+        m_weldingType = 6;
+        m_isExtruded = 0;
+        m_extrusion = _mm_setzero_ps();
+    }
+    virtual ~Unk_HkTriangleShape();   // library (not reconstructed)
+    virtual void vf_10();             // 0x2bc1a0
+    virtual void vf_18();             // 0xe26a60
+
+    uint16_t m_memSizeAndFlags;   // +0x08 (not written by the constructor)
+    uint16_t m_refCount;          // +0x0a [V] 1
+    uint8_t  m_type;          // +0x0c [V] 2
+    uint8_t  field_0d;        // +0x0d [V] 4
+    uint8_t  field_0e;        // +0x0e [V] 0
+    uint8_t  field_0f;        // +0x0f [V] 0
+    uint64_t m_userData;      // +0x10 [V] 0
+    float    m_radius;        // +0x18 [V] g_1550968
+    uint16_t m_weldingInfo;   // +0x1c [V] 0
+    uint8_t  m_weldingType;   // +0x1e [V] 6
+    uint8_t  m_isExtruded;    // +0x1f [V] 0
+    __m128   m_vertices[3];   // +0x20 [I]
+    __m128   m_extrusion;     // +0x50 [V] 0
+};
+static_assert(sizeof(Unk_HkTriangleShape) == 0x60, "triangle shape");
 
 // TU 928 (path-less, between ndphys TUs), declared by o55-greg-1 for region.cpp: index stored
 // for a string id in the sorted table g_16b9658 (count g_16b9668), -1 when absent [V 0x8eb3d0].
 int32_t sub_08eb3d0(uint32_t id);
+
+// ---- TU 963 rigid-body-destruction.cpp (shared/src/gamelib/ndphys); added by o55-gphys-4 --------
+// Library destruction objects as read by TU 963 (and destruction.cpp 0x910590).  Offsets [V], roles
+// and names [I].  A physics body's breakable body is at Unk_HkRigidBody +0xe8.
+struct Unk_HkBreakableShape;
+struct Unk_HkBreakableShapeChild                 // 0x40 bytes [V 0x947614]
+{
+    uint8_t               pad_00[0x20];
+    Unk_HkBreakableShape* m_pShape;              // +0x20 [V]
+    uint8_t               pad_28[0x18];
+};
+struct Unk_HkBreakableShapeData
+{
+    uint8_t  pad_00[0x18];
+    int32_t* field_18;                           // +0x18 [V 0x947632] first word: id [I]
+};
+struct Unk_HkBreakableShape
+{
+    uint8_t                    pad_00[0x20];
+    uint8_t                    field_20;         // +0x20 [V 0x947798] bit 4 tested
+    uint8_t                    pad_21[2];
+    uint8_t                    field_23;         // +0x23 [V] 1: no id
+    uint8_t                    pad_24[0x3c];
+    Unk_HkBreakableShapeChild* m_children;       // +0x60 [V]
+    int32_t                    m_numChildren;    // +0x68 [V]
+    uint32_t                   pad_6c;
+    Unk_HkBreakableShapeData*  field_70;         // +0x70 [V]
+};
+struct Unk_HkBreakableBody
+{
+    uint8_t               pad_00[0x18];
+    Unk_HkBreakableShape* m_pShape;              // +0x18 [V]
+    uint8_t               pad_20[0x40];
+    void*                 field_60;              // +0x60 [V 0x94779e] tested for NULL
+};
+static inline Unk_HkBreakableBody* Unk_HkBreakable(const Unk_HkRigidBody* pBody)
+{
+    return *(Unk_HkBreakableBody* const*)((const uint8_t*)pBody + 0xe8);
+}
+
+// Point impulse request (0x80 bytes) taken by 0x9477b0.  [V 0x947be0, 0x947cb0]  The same layout
+// is declared locally as Unk_PointImpulse in nd-phys-script-funcs.cpp (proposal: use this one).
+struct Unk_ImpulseFlags                          // 2 bytes, allocated with context 0xc [V 0x947c5b]
+{
+    uint8_t field_00;                            // +0x00 [V] 0
+    uint8_t field_01_b0 : 1;                     // +0x01 bit 0 [V]
+    uint8_t field_01_b1 : 1;                     // +0x01 bit 1 [V]
+    uint8_t field_01_hi : 6;
+    Unk_ImpulseFlags() : field_00(0) {}
+};
+struct Unk_ImpulseRequest
+{
+    Unk_Vec4          m_point;                   // +0x00 [V]
+    Unk_Vec4          field_10;                  // +0x10 [V]
+    Unk_Vec4          field_20;                  // +0x20 [V]
+    Unk_Vec4          field_30;                  // +0x30 [V] (float read at +0x30 by 0x9477b0)
+    Unk_Vec4          field_40;                  // +0x40 [V]
+    Unk_Vec4          field_50;                  // +0x50 [V]
+    Unk_Vec4          field_60;                  // +0x60 [V]
+    uint32_t          field_70;                  // +0x70 [V] flags (0x40 here; 0x9477b0 ORs 1)
+    uint32_t          pad_74;
+    Unk_ImpulseFlags* field_78;                  // +0x78 [V]
+};
+bool sub_09477b0(Unk_RigidBodyData* pBody, const Unk_ImpulseRequest* pReq);   // TU 963, not reconstructed
+class Process;
+void sub_0946fd0(Unk_RigidBodyData* pBody, Process* pOwner, void* pComposite, Unk_HkRigidBody* pHkBody,
+                 uint8_t layerHi, bool flag56, uint16_t layer, void* pListener);   // TU 963, not reconstructed [I]
+extern int32_t g_1520a70;   // data, 0x7e: count read by 0x946150 [V]
+void sub_0910590(const Unk_HkBreakableShape* pShape, int32_t* pCount);   // destruction.cpp (TU 936): count [I]
+void sub_0904440(Unk_RigidBodyData* pBody);   // rigid-body.cpp (TU 935) [I] (void* in tu_0805.cpp / nd-game-object.cpp)
+void OnApplyMotionType(void* pComposite, Unk_RigidBodyData* pBody, int32_t kind, int32_t a);   // 0x91ceb0 [N] (TU 939)
+
+// ---- TU 954 phys-fx.cpp (shared/src/gamelib/ndphys); added by o55-gphys-4 ----------------------
+// Physics effects state of a rigid body (0x110 bytes, created by InitPhysFx 0x7e5220, which keeps
+// its own local view Unk_PhysFx in nd-game-object.cpp: proposal, use this one).  Offsets [V
+// 0x930c00 reset, 0x930d10, 0x931170..0x931270], roles [I].
+struct Unk_PhysFxProto
+{
+    uint8_t  pad_00[0x0c];
+    uint32_t m_numHits;                  // +0x0c [N 'm_pFxProto->m_numHits <= kMaxHits'] (kMaxHits 8 [V])
+};
+struct Unk_PhysFx
+{
+    RigidBodyHandle        m_hBody;      // +0x00 [V] body the effects belong to
+    RigidBodyHandle        field_10;     // +0x10 [V] reset to the handle of NULL
+    const Unk_PhysFxProto* m_pFxProto;   // +0x20 [N]
+    float                  field_28;     // +0x28 [V] -1.0
+    uint32_t               field_2c;     // +0x2c [V] 0
+    uint32_t               field_30;     // +0x30 [V] 0
+    uint8_t                field_34;     // +0x34 [V] 0
+    uint8_t                field_35;     // +0x35 [V] 0
+    uint16_t               pad_36;
+    union {
+        uint32_t           field_38;     // +0x38 [V] zeroed as a 32-bit word by the reset
+        struct {
+            uint16_t       field_38_lo;
+            uint16_t       field_3a_b0 : 1;
+            uint16_t       field_3a_b1 : 1;   // [V 0x931170]
+            uint16_t       field_3a_b2 : 1;
+            uint16_t       field_3a_b3 : 1;
+            uint16_t       field_3a_b4 : 1;   // [V 0x931200] field_50 / field_60 valid
+            uint16_t       field_3a_b5 : 1;   // [V 0x931150]
+            uint16_t       field_3a_b6 : 1;   // [V 0x931170]
+            uint16_t       field_3a_b7 : 1;   // [V 0x931270] field_70 valid
+            uint16_t       field_3a_b8 : 1;   // [V] cleared by the reset
+            uint16_t       field_3a_hi : 7;
+        };
+    };
+    uint32_t               pad_3c;
+    __m128                 field_40;     // +0x40 [V] (0, 1, 0, 0) after the reset; y read by 0x931170
+    __m128                 field_50;     // +0x50 [V] smoothed vector (0x931200)
+    __m128                 field_60;     // +0x60 [V] smoothed vector (0x931200)
+    __m128                 field_70;     // +0x70 [V] smoothed vector (0x931270)
+    uint8_t                pad_80[0x10];
+    __m128                 field_90;     // +0x90 [V] 0
+    uint32_t               field_a0;     // +0xa0 [V] 0
+    uint32_t               pad_a4;
+    Unk_ProcessHandle      m_processes[5];   // +0xa8 [V] effect processes, killed when the body changes
+    float                  field_f8[4];  // +0xf8 [V] (-1, -1, -1, -1)
+    float                  field_108;    // +0x108 [V] -1.0
+    uint32_t               pad_10c;
+};
+static_assert(sizeof(Unk_PhysFx) == 0x110, "Unk_PhysFx size");
+static_assert(offsetof(Unk_PhysFx, m_processes) == 0xa8, "Unk_PhysFx processes");
+extern float  g_1520994;   // data 0.5: smoothing factor [V 0x931222]
+extern __m128 g_1aa4940;   // (1, 1, 1, 1), set by tu_1490.cpp's static initialiser
+
+#endif // UNK_NDPHYS_H

@@ -572,17 +572,73 @@ public:
 // NdRigidBodyObject +0x500 and NdBuoyantObject +0x418) [V].  Destructor not seen [I].
 struct Unk_FloatCtrl;
 void sub_08f3b40(Unk_FloatCtrl* p);
+struct Unk_HkRigidBody;   // unk/ndphys.h
+// Members below +0x150 from the buoyancy.cpp functions (TU 930, o55-gphys-4): constructor
+// 0x8f3b40, Init 0x8f3be0 [N assert function 'Init'], SyncBuoyancyObjectDef 0x8f66a0.
 struct alignas(16) Unk_FloatCtrl
 {
     Unk_FloatCtrl() { sub_08f3b40(this); }
     ~Unk_FloatCtrl();
-    U8 m_data[0x150];
+    Unk_HkRigidBody* m_pBody;          // +0x000 [V 0x8f3dd7] physics body ('pBody' in Init) [I name]
+    const void*      m_pHkShape;       // +0x008 [N 'm_pHkShape'] shape of m_pBody (body+0x20)
+    float            field_10;         // +0x010 [V 0x8f3d91] convex radius (largest of a list shape's children)
+    U16              field_14;         // +0x014 [V] 0
+    U16              field_16;         // +0x016 [V] 0
+    U8               pad_18[0x50 - 0x18];
+    U8               m_triangle[0x60]; // +0x050 [V] library triangle shape (Unk_HkTriangleShape, unk/ndphys.h)
+    U8               pad_b0[0xd0 - 0xb0];
+    __m128           field_d0;         // +0x0d0 [V] zeroed by Init
+    U8               pad_e0[0xf0 - 0xe0];
+    __m128           field_f0;         // +0x0f0 [V] zeroed by Init
+    I32              field_100;        // +0x100 [V] -1
+    U32              field_104;        // +0x104 [V] 0
+    U8               field_108_0 : 1;  // +0x108 bit 0 [V] cleared by Init
+    U8               m_useExpensiveSimulation : 1;   // bit 1 [N assert text] from the def (+0x20)
+    U8               field_108_2 : 1;  // bit 2 [V] cleared by Init
+    U8               pad_109[3];
+    float            field_10c;        // +0x10c [V] def +0x08 (0.25 without a def)
+    float            field_110;        // +0x110 [V] def +0x0c (1.0)
+    float            field_114;        // +0x114 [V] def +0x10 (1.1)
+    float            field_118;        // +0x118 [V] def +0x14 (4.0)
+    float            field_11c;        // +0x11c [V] def +0x18; > 0: body linear damping [I]
+    float            field_120;        // +0x120 [V] def +0x1c; > 0: body angular damping [I]
+    float            field_124;        // +0x124 [V] def +0x24
+    float            field_128;        // +0x128 [V] def +0x28
+    float            field_12c;        // +0x12c [V] def +0x2c
+    __m128           field_130;        // +0x130 [V] *def +0x30
+    float            field_140;        // +0x140 [V] 0
+    float            field_144;        // +0x144 [V] 0 (Init)
+    Unk_Vec4*        m_fractionSamplesLocal;   // +0x148 [N assert text] new[0x2000] when m_useExpensiveSimulation
     U32   field_150;      // +0x150 [V] buoyancy value ("set-body-buoyancy" param 0)
-    U8    pad_154[0x174 - 0x154];
+    U8    pad_154[0x170 - 0x154];
+    float field_170;      // +0x170 [V] -1.0 (constructor)
     float field_174;      // +0x174 [V] scale * g_1520a00
     float field_178;      // +0x178 [V] spawn float 0x5fdb81e6 (negative -> 0.9)
-    U8    pad_17c[0x190 - 0x17c];
+    float field_17c;      // +0x17c [V] 1.0 (constructor)
+    U32   field_180;      // +0x180 [V] copied from g_1524a70.field_18 +0x38 by Init
+    bool  field_184;      // +0x184 [V] Init succeeded (convex or list-of-convex shape)
+    U8    pad_185[0x190 - 0x185];
 };
+static_assert(sizeof(Unk_FloatCtrl) == 0x190, "Unk_FloatCtrl size");
+static_assert(offsetof(Unk_FloatCtrl, m_fractionSamplesLocal) == 0x148, "Unk_FloatCtrl samples");
+// Buoyancy settings read by Init / SyncBuoyancyObjectDef [V 0x8f66a0].  Name UNRESOLVED
+// (the function name suggests 'BuoyancyObjectDef' [I]).
+struct Unk_BuoyancyDef
+{
+    U32           pad_00;
+    float         field_04;               // +0x04 [V] SyncBuoyancyObjectDef -> ctrl field_150
+    float         field_08, field_0c, field_10, field_14, field_18, field_1c;   // -> ctrl +0x10c..+0x120
+    bool          m_useExpensiveSimulation;   // +0x20 [V] -> ctrl bit [I name]
+    U8            pad_21[3];
+    float         field_24, field_28, field_2c;   // -> ctrl +0x124..+0x12c
+    const Unk_Vec4* field_30;             // +0x30 [V] -> ctrl field_130
+    bool          m_useFirstChildShape;   // +0x38 [N '!pDef->m_useFirstChildShape']
+};
+// buoyancy.cpp (TU 930, o55-gphys-4).  Callers in nd-buoyant-object.cpp / tu_0805.cpp still use
+// their own void* declarations of 0x8f3be0 / 0x8f4010.
+void sub_08f3be0(Unk_FloatCtrl* pCtrl, Unk_HkRigidBody* pBody, const Unk_BuoyancyDef* pDef, float buoyancy, float scale);   // Init [N]
+void sub_08f3fe0(Unk_FloatCtrl* pCtrl, I64 delta, uintptr_t lo, uintptr_t hi);   // relocate m_fractionSamplesLocal
+void SyncBuoyancyObjectDef(Unk_FloatCtrl* pCtrl, const Unk_BuoyancyDef* pDef);   // 0x8f66a0 [N]
 
 // Composite-body callback object embedded in NdBuoyantObject at +0x410 (vtable 0x14e2900).
 // Slots +0x10..+0x30 are shared defaults (0x90f0a0, 0x4bd40..0x4bd70) of an unidentified base.
