@@ -620,3 +620,6 @@ uint32_t GetMaxAllocSize(uint32_t maxStateSize, uint32_t maxArgSize);   // 0xc02
 // particle draw-reg job, TU 1451) ----
 bool sub_0bef190(Unk_LevelSet *set, uint32_t id, void **outLevel, Unk_MaterialTableEntry **outEntry);   // 0xbef190
 bool sub_0bef2a0(Unk_LevelSet *set, uint32_t id, void **outLevel, void **outB, void **outResult);       // 0xbef2a0
+
+// ---- TU 1388 (src/unsorted/tu_1388.cpp; appended by o55-nav-2 for nav-path-node-mgr.cpp) ----
+void sub_0bedc00(const char *fmt, ...);   // 0xbedc00 formatted print
