@@ -227,8 +227,8 @@ void Unk_PathWaypoints::sub_0897af0(const Unk_PathWaypoints* pSrc)
 // INFERRED: the point `dist` along the path (the last point when the path is shorter).
 Unk_Vec4 Unk_PathWaypoints::sub_0897b70(float dist) const
 {
-    __m128 prev = m_points[0].m;
     const U32 count = GetWaypointCount(this);
+    __m128 prev = m_points[0].m;
     if (count < 2)
         return Unk_Vec4(prev);
     for (U32 i = 1; i < count; i++) {

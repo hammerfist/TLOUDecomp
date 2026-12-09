@@ -241,8 +241,15 @@ struct Unk_StaticPathFindParams : Unk_PathFindParams
 // by sub_06dd0e0 (ailib post-pathfinder.cpp, TU 701).
 struct Unk_MultiPathFindParams : Unk_PathFindParams
 {
-    Unk_Vec4  field_290[48];       // +0x290 .. +0x590
-    uint8_t   field_590[0x305];    // +0x590 starts with null poly handles (sub_06dd0e0)
+    enum { kMaxGoals = 48 };       // [N] assert 'm_numGoals < kMaxGoals' (cmp 0x30, nav-mesh-util.h)
+
+    Unk_Vec4  field_290[48];       // +0x290 .. +0x590 goal positions (AddGoal, 0x6dcd80)
+    // o55-ailib-2: the former uint8_t field_590[0x305], typed from sub_06dd0e0 / AddGoal; the
+    // trivially copyable run +0x590..+0x895 is still copied as one 0x305-byte memcpy.
+    Unk_NavId field_590[48];       // +0x590 null poly handles in the constructor; AddGoal argument 2
+    Unk_NavId field_710[48];       // +0x710 null poly handles in the constructor; AddGoal argument 3
+    uint32_t  m_numGoals;          // +0x890 [N] (not set by sub_06dd0e0; zeroed by the ailib callers)
+    uint8_t   field_894;           // +0x894 [V] zeroed with m_numGoals
 };
 void sub_06dd0e0(Unk_MultiPathFindParams* self);   // 0x6dd0e0 constructor (TU 701)
 
@@ -304,6 +311,7 @@ Unk_PathFindResults* BeginStaticPathFind(const Unk_StaticPathFindParams& params,
                                          uint32_t line, const char* func, uint32_t priority);  // 0x899450
 Unk_MultiPathFindResults* BeginMultiplePathFind(const Unk_MultiPathFindParams& params, const char* file,
                                                 uint32_t line, const char* func, uint32_t priority); // 0x8998a0
+void sub_0899cb0(Unk_MultiPathFindResults* pResults);   // 0x899cb0 wait for the searches, release the counter (o55-ailib-2)
 
 // ---------------------------------------------------------------------------
 // Path waypoints (path-waypoints.cpp TU 894; inline accessors from path-waypoints.h).
