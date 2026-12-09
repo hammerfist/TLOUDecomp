@@ -9,9 +9,8 @@
 // Evidence tags: [V] read/written as described, [N] name from image text, [I] inferred.
 // Type names are placeholders (Unk_*): no type-registration record names these classes.
 //
-// search-map-post-process.cpp (TU 994) predates this header and still declares its own
-// partial Unk_SearchMap / Unk_SearchMapGrid; there 'Unk_SearchMapGrid' is the object this
-// header calls Unk_SearchMapLevel (sub_085c5b0's result).
+// Also used by search-map-post-process.cpp (TU 994), search-map-kick-job.cpp (TU 997) and
+// search-map-portal.cpp (TU 996).
 #ifndef UNK_SEARCH_MAP_H
 #define UNK_SEARCH_MAP_H
 
@@ -146,6 +145,120 @@ void     HandleSpuJobExposureMapResult(Unk_SearchMapGrid* pGrid);   // 0x858c70 
 bool     sub_085aaa0(Unk_SearchMapGrid* pGrid, int32_t iCell, int32_t dirMask);   // neighbour in direction (1/2/4/8)
 
 // ---------------------------------------------------------------------------
+// Search map portals (search-map-portal.cpp TU 996, search-map-kick-job.cpp TU 997).
+// Appended by o55-gai-2.  Offsets [V]; names [N] where an assert text gives them.
+// ---------------------------------------------------------------------------
+static const int32_t kMaxNumPortalPolys = 4;                       // [N]; 'cmp 5; jge' (0x970496) [V]
+static const int32_t kMaxNumSearchMapNavLinkPortalsPerLevel = 32;  // [N]; 'cmp 0x21; jb' (0x972a07) [V]
+static const int32_t kMaxNumSearchMapTapPortalsPerLevel = 32;      // [N]; 'cmp 0x21; jb' (0x972b23) [V]
+static const int32_t kMaxNumSearchMapAllPortals = 64;              // [N]; 'cmp 0x41; jb' (0x972c98) [V]
+static const int32_t kMaxNumSearchMapNavMeshs = 16;                // [N]; 'cmp 0x11; jb' (0x972c5e) [V]
+static const int32_t kMaxNumSearchGridsNormalizationJob = 32;      // [N]; 'cmp 0x21; jl' (0x97338e) [V]
+
+// Cell rectangle of a portal side on its search grid.  Constructed to -1 (0x9723a7);
+// field names from the Validate assert texts (search-map.h lines 0x14a / 0x14b). [N]
+struct Unk_SearchMapCellRect
+{
+    int32_t m_iMinX;   // +0x00
+    int32_t m_iMaxX;   // +0x04
+    int32_t m_iMinZ;   // +0x08
+    int32_t m_iMaxZ;   // +0x0c
+
+    Unk_SearchMapCellRect() : m_iMinX(-1), m_iMaxX(-1), m_iMinZ(-1), m_iMaxZ(-1) {}
+    void Validate() const
+    {
+        RECON_ASSERT(m_iMinX >= 0 && m_iMaxX >= m_iMinX, "m_iMinX >= 0 && m_iMaxX >= m_iMinX",
+                     SEARCH_MAP_H_FILE, "Validate", 0x14a);
+        RECON_ASSERT(m_iMinZ >= 0 && m_iMaxZ >= m_iMinZ, "m_iMinZ >= 0 && m_iMaxZ >= m_iMinZ",
+                     SEARCH_MAP_H_FILE, "Validate", 0x14b);
+    }
+};
+
+// Portal as built by BuildNavLinkPortal / BuildTapPortal (0xa0 bytes: the stack arrays of 32 in
+// 0x970e70 and 0x971840 have a 0xa0 stride).  Constructor (inlined there, not reconstructed):
+// level ids and poly indices -1, handles and poly handles 0, flags and counts 0, m_hAp from
+// sub_0898520(&h, NULL).  alignas(16) INFERRED: 0x9c bytes of fields in a 0xa0 stride.
+struct Unk_SearchMapLevel;
+struct alignas(16) Unk_SearchMapFullPortal
+{
+    int32_t               m_srcLevelId;          // +0x00 [V] level id of the source side [I name]
+    int32_t               m_dstLevelId;          // +0x04 [V]
+    Unk_NavMeshHandle     m_hSrcMesh;            // +0x08 [V]
+    Unk_NavMeshHandle     m_hDstMesh;            // +0x10 [V]
+    Unk_SearchMapCellRect m_srcRect;             // +0x18 [V] (0x970870)
+    Unk_SearchMapCellRect m_dstRect;             // +0x28 [V]
+    bool                  m_38;                  // +0x38 [V] set with m_39 by the builders
+    bool                  m_39;                  // +0x39 [V]
+    bool                  m_valid;               // +0x3a [V] both sides have polys and level ids
+    uint8_t               pad_3b;
+    uint32_t              m_iSrcPoly0;           // +0x3c [V] poly indices into the meshes (GetPoly)
+    uint32_t              m_iDstPoly0;           // +0x40 [V]
+    uint32_t              m_iSrcPoly1;           // +0x44 [V]
+    uint32_t              m_iDstPoly1;           // +0x48 [V]
+    uint8_t               pad_4c[4];
+    Unk_NavId             m_srcPolys[kMaxNumPortalPolys];   // +0x50 [V] NavPolyHandle ids
+    Unk_NavId             m_dstPolys[kMaxNumPortalPolys];   // +0x70 [V]
+    int32_t               m_iNumSrcPortalPoly;   // +0x90 [N]
+    int32_t               m_iNumDstPortalPoly;   // +0x94 [N]
+    uint32_t              m_hAp;                 // +0x98 [V] action pack handle (sub_0898520 / sub_0898540)
+
+    // search-map-portal.cpp (TU 996).
+    bool sub_0970280() const;                                        // GetPoly checks, returns true
+    void BuildNavLinkPortal(const Unk_SearchMapLevel* pLevel);   // 0x970350 [N]
+    void BuildTapPortal(const Unk_SearchMapLevel* pLevel);       // 0x970650 [N]
+    void sub_0970870();                                              // cell rectangles of both sides
+    bool sub_0970c40(const Unk_SearchMapFullPortal& other) const;    // same or reverse portal [I]
+    bool sub_0970dd0() const;                                        // both meshes resolve
+};
+
+// Portal as stored in a search map level and handed to the normalization job (0x50 bytes:
+// level arrays and the job's portal array have a 0x50 stride; 0x44 bytes are copied).
+// alignas(16) INFERRED from that stride.
+struct alignas(16) Unk_SearchMapPortal
+{
+    int32_t               m_srcLevelId;   // +0x00 [V]
+    int32_t               m_dstLevelId;   // +0x04 [V]
+    Unk_NavMeshHandle     m_hSrcMesh;     // +0x08 [V]
+    Unk_NavMeshHandle     m_hDstMesh;     // +0x10 [V]
+    Unk_SearchMapCellRect m_srcRect;      // +0x18 [V]
+    Unk_SearchMapCellRect m_dstRect;      // +0x28 [V]
+    bool                  m_valid;        // +0x38 [V]
+    uint8_t               pad_39[3];
+    uint32_t              m_hAp;          // +0x3c [V] action pack handle, -1 constructed
+    uint32_t              m_checksum;     // +0x40 [V] 0x12345678 once converted
+
+    // Constructor (0x972381, 0x9730e0): handles cleared, rectangles and m_hAp -1.
+    // INFERRED: the handle clears stand for a NavMeshHandle constructor (stores of the
+    // 16-, 32- and 16-bit parts).
+    Unk_SearchMapPortal() : m_hAp(0xffffffff)
+    {
+        m_hSrcMesh.m_id.m_index = 0;
+        m_hSrcMesh.m_id.m_iPoly = 0;
+        m_hSrcMesh.m_id.m_unique = 0;
+        m_hDstMesh.m_id.m_index = 0;
+        m_hDstMesh.m_id.m_iPoly = 0;
+        m_hDstMesh.m_id.m_unique = 0;
+    }
+    Unk_SearchMapPortal(const Unk_SearchMapFullPortal& src);   // 0x972370 (TU 996)
+    bool sub_0970e20() const;                                  // both meshes resolve (TU 996)
+};
+
+// Per-level input of the tap-portal generation (0x971790): 3 records of 0x88 bytes, then the
+// level count 'mergeInfo.m_numLevels' [N] at +0x198 [V].  Record contents are read only by
+// 0x971840 (not reconstructed): +0x00 16 pointers, +0x80 their count [V].
+struct Unk_SearchMapMergeInfo
+{
+    struct Level
+    {
+        void*   m_entries[16];   // +0x00 [V] UNRESOLVED type (+0x40 count, +0x44 action pack handles)
+        int32_t m_numEntries;    // +0x80 [V]
+        uint8_t pad_84[4];
+    };
+    Level   m_levels[3];         // +0x000
+    int32_t m_numLevels;         // +0x198 [N]
+};
+
+// ---------------------------------------------------------------------------
 // Search map level (search-map-level.cpp, TU 865): up to kMaxNumNavMeshsInLevel linked nav
 // meshes.  At least 0x1828 bytes. [V offsets]
 // ---------------------------------------------------------------------------
@@ -163,8 +276,15 @@ struct Unk_SearchMapLevel
 {
     Unk_SearchMapNavMeshInfo m_entries[16];           // +0x000 [V]
     int32_t                  m_numLinkedNavMeshs;     // +0x400 [N]
-    uint8_t                  pad_404[0x1420];
+    // pad_404[0x1420] split by o55-gai-2 (portal arrays [V] 0x9729b0, 0x972240):
+    uint8_t                  pad_404[0xc];
+    Unk_SearchMapPortal      m_navLinkPortals[kMaxNumSearchMapNavLinkPortalsPerLevel];   // +0x410 [V]
+    int32_t                  m_numNavLinkPortals;     // +0xe10 [N]
+    uint8_t                  pad_e14[0xc];
+    Unk_SearchMapPortal      m_tapPortals[kMaxNumSearchMapTapPortalsPerLevel];           // +0xe20 [V]
+    int32_t                  m_numTapPortals;         // +0x1820 [N]
     int32_t                  m_levelId;               // +0x1824 [V] [I name, from 'newLevelId']
+    // sizeof 0x1830 [V]: stride of the levels in the search map (0x9717c3).
 
     int32_t GetNumLinkedNavMeshs() const
     {
@@ -172,6 +292,34 @@ struct Unk_SearchMapLevel
                      "m_numLinkedNavMeshs >= 0 && m_numLinkedNavMeshs <= kMaxNumNavMeshsInLevel",
                      SEARCH_MAP_H_FILE, "GetNumLinkedNavMeshs", 0x410);
         return m_numLinkedNavMeshs;
+    }
+    // search-map.h inlines appended by o55-gai-2 [N function names and lines in the assert texts].
+    const Unk_SearchMapNavMeshInfo* GetNavMeshInfoByIndex(int32_t Index) const
+    {
+        RECON_ASSERT(Index >= 0 && Index < m_numLinkedNavMeshs,
+                     "Index >= 0 && Index < m_numLinkedNavMeshs",
+                     SEARCH_MAP_H_FILE, "GetNavMeshInfoByIndex", 0x411);
+        return &m_entries[Index];
+    }
+    int32_t GetNavLinkPortalsNum() const
+    {
+        RECON_ASSERT(m_numNavLinkPortals >= 0 && m_numNavLinkPortals <= kMaxNumSearchMapNavLinkPortalsPerLevel,
+                     "m_numNavLinkPortals >= 0 && m_numNavLinkPortals <= kMaxNumSearchMapNavLinkPortalsPerLevel",
+                     SEARCH_MAP_H_FILE, "GetNavLinkPortalsNum", 0x418);
+        return m_numNavLinkPortals;
+    }
+    int32_t GetTapPortalsNum() const
+    {
+        RECON_ASSERT(m_numTapPortals >= 0 && m_numTapPortals <= kMaxNumSearchMapTapPortalsPerLevel,
+                     "m_numTapPortals >= 0 && m_numTapPortals <= kMaxNumSearchMapTapPortalsPerLevel",
+                     SEARCH_MAP_H_FILE, "GetTapPortalsNum", 0x41a);
+        return m_numTapPortals;
+    }
+    const Unk_SearchMapPortal* GetTapPortal(int32_t Index) const
+    {
+        RECON_ASSERT(Index >= 0 && Index < m_numTapPortals, "Index >= 0 && Index < m_numTapPortals",
+                     SEARCH_MAP_H_FILE, "GetTapPortal", 0x41b);
+        return &m_tapPortals[Index];
     }
 
     // search-map-level.cpp (TU 865).  Members: the assert texts of 0x84d800 / 0x84df00 name
@@ -215,10 +363,18 @@ struct Unk_SearchMap
     uint8_t        field_45;      // +0x45 [V] set by the area influence
     uint8_t        pad_46[2];
     int32_t        m_numLevels;   // +0x48 [V]
-    uint8_t        pad_4c[0x489c];
+    // pad_4c[0x489c] split by o55-gai-2: levels inline at +0x50, stride 0x1830 (0x9717c3) [V].
+    uint8_t        pad_4c[4];
+    Unk_SearchMapLevel m_levels[kMaxNumSearchMapLevels];   // +0x50 [V]
+    uint8_t        pad_48e0[8];
     Unk_JobHandle* field_48e8;    // +0x48e8 [V] job counters waited on and cleared [I]
     Unk_JobHandle* field_48f0;    // +0x48f0 [V]
+    // Appended by o55-gai-2 (search-map-kick-job.cpp):
+    Unk_JobHandle* field_48f8;    // +0x48f8 [V] counter of the exposure jobs (0x973a24)
+    bool           field_4900[kMaxNumSearchMapLevels];   // +0x4900 [V] exposure job kicked for the level (0x973a02)
 };
+static_assert(sizeof(Unk_SearchMapLevel) == 0x1830, "Unk_SearchMapLevel size");
+static_assert(offsetof(Unk_SearchMap, field_48e8) == 0x48e8, "Unk_SearchMap layout");
 
 extern uint8_t g_1520754[];   // search-map settings (debug flags); byte +0x38 [V] [I role]
 
@@ -233,6 +389,9 @@ int32_t InternalLevelFindBestSearchGridWs(const Unk_Vec4& posWs, int32_t numGrid
                                           const Unk_SearchMapAabb* pBoxesLs);   // 0x865bb0 [N]
 bool    sub_0865f50(const Unk_Vec4& posWs, const Locator& loc, const Unk_SearchMapAabb& boxLs,
                     float a, float b);                                         // point in box [I]
+// Arguments [V]: grid -> sub_0852ee0/sub_0854d40 (0x863584), out-float cleared at 0x863651;
+// float result in xmm0 used by 0x84e120 through sub_096ee50.
+float   InternalSearchMapGridSumCullAndAccumulate(Unk_SearchMapGrid* pGrid, float* pOut);   // 0x863570 [N]
 
 // search-map-portal.cpp (TU 996).
 void AddTemporaryPortals(Unk_SearchMapLevel* pLevel, const Unk_SearchMapNavMeshInfo* const* ppInfos,
@@ -240,8 +399,70 @@ void AddTemporaryPortals(Unk_SearchMapLevel* pLevel, const Unk_SearchMapNavMeshI
 
 // search-map-post-process.cpp (TU 994).  0x96ee50 forwards to
 // InternalSearchMapGridSumCullAndAccumulate; the float result and the float out-parameter
-// are [V] from the caller 0x84e120 (TU 994 itself declares it as void*(void*, void*)).
+// are [V] from the caller 0x84e120.
 float sub_096ee50(Unk_SearchMapGrid* pGrid, float* pOut);
+void  sub_096ec80(Unk_SearchMap* pMap);                       // forwards to sub_0972e30 [V]
+void  sub_096ec90(Unk_SearchMap* pMap, const float* pA, const float* pB,
+                  const float* pNewSums);                     // NormalizeGrid on every level
+void  NormalizeGrid(Unk_SearchMapLevel* pLevel, float a, float b, float fNewSum);   // 0x96ed30 [N]
+
+// search-map-kick-job.cpp (TU 997).
+void sub_0972e30(Unk_SearchMap* pMap);   // [V] arg: walks pMap->m_numLevels levels via sub_085c5b0
+void KickAllLevelPropagateProbabilityJob(Unk_SearchMap* pMap, float a, float b);   // 0x972610 [N]
+
+// Job inputs of search-map-kick-job.cpp (appended by o55-gai-2).  Field names [N] from the
+// job assert texts ('pMetaData->m_numLevels', ...), others by offset.
+struct Unk_SearchMapPropagationMetaData     // 0x10 bytes (0x972868: index << 4)
+{
+    Unk_SearchMapGrid* m_pSearchGrid;   // +0x00 [V] 'pSearchGrid != NULL' [N local name]
+    float              field_08;        // +0x08 [V] PropagateProbability argument 1
+    float              field_0c;        // +0x0c [V] PropagateProbability argument 2
+};
+struct Unk_SearchMapNormalizationMetaData   // 0x110 bytes (operator new 0x972efc)
+{
+    int32_t            m_numLevels;         // +0x00 [N]
+    int32_t            m_numPortals;        // +0x04 [N]
+    int32_t            m_numSearchGrids;    // +0x08 [N]
+    uint8_t            pad_0c[4];
+    Unk_SearchMapGrid* m_pSearchGrids[32];  // +0x10 [V] (0x972fb2) [I name]
+};
+struct Unk_SearchMapExposureMetaData        // 0x910 bytes (array of 3, 0x973800)
+{
+    int32_t            m_numSearchGrids;                 // +0x000 [V] [I name]
+    uint8_t            pad_004[4];
+    Unk_SearchMapGrid* m_pSearchGrids[32];               // +0x008 [V]
+    Locator            m_locs[32];                       // +0x110 [V] mesh locators
+    Unk_SearchMapAabb  m_boxesLs[32];                    // +0x510 [V] mesh boxes, constructed empty (0x973540)
+};
+// Exposure job parameters (0x1060 bytes, the job's second buffer); filled by search-map.cpp. [V]
+struct Unk_SearchMapExposureParams
+{
+    int32_t m_iLevel;            // +0x00 [V] level index passed to sub_085c5b0 [I name]
+    int32_t m_numSearchGrids;    // +0x04 [N] 'params.m_numSearchGrids'
+    uint8_t pad_08[0x1058];
+};
+void sub_0973470(Unk_SearchMap* pMap, const bool* pKick, Unk_SearchMapExposureParams* const* ppParams,
+                 void* const* ppOut);   // kicks the exposure job of each flagged level
+
+// search-map-shared.cpp (TU 871), not reconstructed.  Arguments [V] from the jobs in TU 997.
+void sub_0862490(int32_t numLevels, uint32_t numGrids, Unk_SearchMapGrid** ppGrids, int32_t numPortals,
+                 Unk_SearchMapPortal* pPortals);           // normalization over all grids and portals
+bool sub_0860d30(const Unk_SearchMapExposureParams* pParams);   // UNRESOLVED (exposure job enabled)
+void sub_0864b80(Unk_SearchMapExposureParams* pParams, void* pOut, uint32_t numGrids,
+                 Unk_SearchMapGrid** ppGrids, Locator* pLocs, Unk_SearchMapAabb* pBoxesLs);   // exposure
+// search-map-grid.cpp (TU 867), not reconstructed.
+void PropagateProbability(Unk_SearchMapGrid* pGrid, float a, float b);   // 0x858310 [N, DB]
+void sub_0858a70(Unk_SearchMapGrid* pGrid);                 // forwards to ValidateProbabilityGrid
+bool sub_0855d30(Unk_SearchMapGrid* pGrid, const Unk_Vec4& posLs, int32_t* pX, int32_t* pZ);   // cell of a point [I]
+// search-map-region.cpp (TU 864), not reconstructed.
+void sub_084cf30(Unk_SearchMapGrid* pGrid, int32_t levelId);   // UNRESOLVED (regions of a grid)
+
+// search-map-portal.cpp (TU 996).
+bool HasSameOrReverseTap(const Unk_ActionPack* pAp0, const Unk_ActionPack* pAp1);   // 0x970ce0 [N]
+void sub_0971790(Unk_SearchMap* pMap, const Unk_SearchMapMergeInfo& mergeInfo);    // tap portals of every level
+void sub_0971840(Unk_SearchMap* pMap, const Unk_SearchMapMergeInfo::Level* pInfo,
+                 Unk_SearchMapLevel* pLevel);              // tap portals of one level (not reconstructed)
+bool sub_0972240(Unk_SearchMap* pMap, const Unk_ActionPack* pAp);   // a tap portal of the map uses pAp
 
 // ---------------------------------------------------------------------------
 // Functions of the reconstructed TUs used across TUs.

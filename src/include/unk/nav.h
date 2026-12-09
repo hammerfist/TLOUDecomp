@@ -560,3 +560,9 @@ uint32_t FindReachableActionPacksFromPolysAlongSegment(Unk_ActionPack** pOut, ui
                                                        uint32_t numPolys, const Unk_ApSegmentParams& params);
 uint32_t sub_0886450(const Unk_NavMesh* pMesh, const Unk_Vec4& posWs, Unk_PolyDistNode* pNodes, uint32_t maxNodes,
                      const Unk_PolyCostFn* pCostFn);
+
+// nav-mesh-shared.cpp (TU 901), not reconstructed; declared by o55-gai-2 for search-map-portal.cpp
+// (0x9708eb).  Both return a Unk_Vec4 through a hidden pointer; roles [I] from the poly vertex
+// reads (+0x1c.., offset by mesh +0x50).
+Unk_Vec4 sub_089b600(const Unk_NavPoly* pPoly);   // INFERRED: min corner of the poly, mesh-local
+Unk_Vec4 sub_089b730(const Unk_NavPoly* pPoly);   // INFERRED: max corner of the poly, mesh-local

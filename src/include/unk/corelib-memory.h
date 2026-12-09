@@ -235,5 +235,11 @@ void *sub_0c811e0(size_t size, const Unk_AllocContext *context);   // operator n
 void *sub_0c81090(size_t size, uint32_t align);   // memory-new-malloc-ps4.cpp; (size, align) allocation (o55-ndanim-1)
 void *sub_0c81190(size_t size, const Unk_AllocContext *context);   // operator new (size, context) (o55-ailib-1)
 void *sub_0c814f0(size_t bytes, uint32_t id);   // operator new[] (memory-map id overload), memory-new-malloc-ps4.cpp (o55-gsave-2)
+// The same entry points as operator new overloads, for new-expressions (constructor run on the
+// result, no NULL test) seen in the image (o55-gai-2: search-map-kick-job.cpp 0x972eec,
+// 0x97264d, 0x9730c8).  Same addresses as sub_0c81190 / sub_0c811e0 / sub_0c812c0.
+void *operator new(size_t size, const Unk_AllocContext *context);                    // 0xc81190
+void *operator new[](size_t size, const Unk_AllocContext *context);                  // 0xc811e0
+void *operator new[](size_t size, const Unk_AllocContext *context, uint32_t align);  // 0xc812c0
 
 #endif // UNK_CORELIB_MEMORY_H
