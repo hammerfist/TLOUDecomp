@@ -101,6 +101,9 @@ def flags_for(ver: tuple[int, int]) -> list[str]:
     flags = list(CLANG_FLAGS)
     if ver < (12, 0):           # -fdirect-access-external-data appeared in clang 12
         flags.remove("-fdirect-access-external-data")
+        # The original never emits vzeroupper after 256-bit (ymm) code; stock LLVM 3.8 does
+        # unless the pass is switched off (docs/toolchain.md, "vzeroupper").
+        flags += ["-mllvm", "-x86-use-vzeroupper=false"]
     return flags
 
 

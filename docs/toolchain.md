@@ -371,3 +371,24 @@ uses the byte-wise reversal the original code shows).
 
 Open: why the remaining MATCH* / MISMATCH differ (orbis-clang patches, the global addressing model
 above, or reconstruction choices) has not been categorised yet.
+
+### vzeroupper (established 2026-12-09)
+
+The original never emits `vzeroupper` after 256-bit (ymm) code such as large struct copies or
+memsets; stock LLVM 3.8 inserts one before every return/call that follows ymm use. `flags_for`
+therefore adds `-mllvm -x86-use-vzeroupper=false` for clang < 12. Whole-tree effect with
+3.8.1: MATCH 1052 -> 1057, MATCH* 1251 -> 1253, no function got worse.
+
+### Known compiler differences that source cannot fix
+
+* **Aligned vector moves.** orbis-clang emits `vmovups` for 16-byte loads/stores even when the
+  alignment is known; stock 3.8.1 emits `vmovaps`. Functions that copy aligned `__m128` data
+  therefore stay MISMATCH by a byte or two (e.g. black-list.cpp).
+* **TLS access.** The original reads thread-locals as `mov rax, fs:[0]; add rax, [rip+slot]`;
+  clang emits the GOTTPOFF form `mov rax, [rip+slot]; mov rcx, fs:[0]; mov rax, [rcx+rax]`.
+
+### Source idiom: relocating a pointer
+
+The `Relocate(delta, lo, hi)` virtuals test `p < hi && p >= lo && p != NULL` in that order. Only a
+pointer comparison reproduces it (`char* q = (char*)p; if (q < (char*)hi && q >= (char*)lo && q)`);
+with `uintptr_t` comparisons clang 3.8 hoists the NULL test to the front.
