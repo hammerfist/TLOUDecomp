@@ -255,7 +255,7 @@
 
 - Reconstructed `sub_0017ef0` as a vtable thunk that forwards its incoming pointer to global `operator delete(void*)`. No type name is evidenced.
 - ABI check found no contradiction. The TU compiles with `MATCH*`; no behavioral verification was run. Claim released.
-- Implementation commit: pending.
+- Implementation commit: `297f1b9` (`Reconstruct TU 10 deallocation thunk`).
 
 ### TU 10 remap-frame boxed value at 0x17b70
 
