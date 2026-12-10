@@ -16,12 +16,13 @@
 #include "unk/script.h"
 #include "unk/ndlib-io.h"
 #include "unk/ndlib-util.h"
+#include "unk/msg.h"
 #include <string.h>
 
 void *operator new(size_t size);
 inline void *operator new(size_t, void *p) noexcept { return p; }
 void *sub_0017420(void);
-void *sub_00169b0(void);
+void *AllocRequest(void);
 void RequestNextDialog(void *, const ConversationHandle *, void *, const void *, uint32_t, void *);
 uint32_t sub_0015240(void *, const Unk_Conversation *, const uint32_t *, uint32_t, uint32_t *);
 
@@ -739,7 +740,7 @@ void RequestDialogInternal(void *, uint32_t flags, const FactDictionary *facts,
         return;
     }
 
-    auto *request = static_cast<uint8_t *>(sub_00169b0());
+    auto *request = static_cast<uint8_t *>(AllocRequest());
     *reinterpret_cast<uint32_t *>(request) = 3;
     *reinterpret_cast<void **>(request + 8) =
         *reinterpret_cast<void **>(g_001622008 + 0x38);
@@ -748,6 +749,48 @@ void RequestDialogInternal(void *, uint32_t flags, const FactDictionary *facts,
     *reinterpret_cast<void **>(request + 0x28) = context;
     *reinterpret_cast<uint32_t *>(request + 0x30) = flags;
     sub_0024560(g_001566e08, request);
+}
+
+// @func 0x000170b0
+void RequestDialog(void *manager, uint32_t flags, int32_t numSpeakers,
+                   const uint32_t *speakerIds, const FactDictionary *initialFacts,
+                   const ConversationHandle *conversation, void *context) {
+    void *releaseContext = const_cast<FactDictionary *>(initialFacts);
+    {
+        ScopedTempAllocator temp(g_00108afa0, 0, g_00108afa0);
+
+        RECON_ASSERTF(numSpeakers > 0, "numSpeakers > 0",
+                      "c:/perforce/discbot02/t1ps4final-1.11/shared/src/common/audio/dialog-manager.cpp",
+                      "RequestDialog", 0x573,
+                      "DialogManager::RequestDialog(): You must supply at least one speaker.");
+
+        if (numSpeakers >= 5)
+            numSpeakers = 4;
+
+        FactDictionary *contextFacts = sub_077c0f0(g_1643645, initialFacts, 4);
+        if (contextFacts == nullptr) {
+            RECON_ASSERTF(contextFacts != nullptr, "pContextFacts",
+                          "c:/perforce/discbot02/t1ps4final-1.11/shared/src/common/audio/dialog-manager.cpp",
+                          "RequestDialog", 0x578,
+                          "DialogManager::RequestDialog(): Out of memory growing fact dictionary");
+        } else {
+            for (int32_t i = 0; i < numSpeakers; ++i) {
+                FactEntry entry;
+                Unk_BoxedValue speakerValue;
+                entry.m_key = *reinterpret_cast<const uint32_t *>(g_001565d50 + i * sizeof(uint32_t));
+                *reinterpret_cast<uint32_t *>(&speakerValue) = speakerIds[i];
+                speakerValue.m_type = 3;
+                sub_0becd80(Unk_AsBoxed(&entry.m_value), Unk_AsBoxed(&speakerValue));
+                sub_0007480(contextFacts, &entry);
+            }
+
+            RequestDialogInternal(manager, flags, contextFacts, conversation, context);
+            releaseContext = nullptr;
+        }
+    }
+
+    if (releaseContext != nullptr)
+        sub_0735fb0(releaseContext, flags, false);
 }
 
 // @func 0x00018200

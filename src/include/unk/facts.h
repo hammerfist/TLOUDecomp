@@ -109,6 +109,8 @@ struct FactDictionary
     }
 };
 
+FactDictionary* sub_077c0f0(void* pMgr, const FactDictionary* pOther, U32 extra); // 0x77c0f0 [V]
+
 // map-array.h Set instance emitted in TU 1 (assert file '../../shared/src\corelib/containers/
 // map-array.h', function 'Set', 'exceeded MapArray capacity of %u'): insert or overwrite; returns
 // (node, inserted) in rax:dl [V 0x7480].

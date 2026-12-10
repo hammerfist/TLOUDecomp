@@ -171,3 +171,9 @@
 - The function-name string `AllocRequest` in its assertion supplies `string-evidence`. ABI check is consistent. TU 10 compiles and 29 consumers of the changed `job.h` / `common-audio.h` headers compile. Build comparison is `MISMATCH`; no behavioral test was run.
 - TU 10 now has 50 reconstructed functions: 14 `MATCH`, 3 `MATCH*`, 33 `MISMATCH`.
 - Implementation commit: `a5bc6cf` (`Reconstruct TU 10 request allocator`).
+
+### TU 10 public dialog request at 0x170b0
+
+- Reconstructed `RequestDialog`: asserts for nonpositive speaker counts, caps the inserted speakers at four, copies the initial fact dictionary with four spare entries, adds each speaker id under the corresponding key in `g_001565d50`, and submits the request.
+- The name is `string-evidence` from the assertion function string. Added declarations for the fact dictionary copy helper and the vox callback chain method. The callback declaration uses the exact compiled TU 731 method symbol. ABI check found no contradiction; TU 10 and all 43 affected shared-header consumers compile. The build comparison is `MISMATCH`; no behavioral verification was run.
+- Fixed `RequestDialogInternal` to call the now named `AllocRequest` symbol directly. TU 10 now has 51 reconstructed functions: 14 `MATCH`, 3 `MATCH*`, 34 `MISMATCH`.

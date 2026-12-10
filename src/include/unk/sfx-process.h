@@ -602,4 +602,8 @@ public:
 };
 extern Unk_1566198 g_1566198;   // [V] defined in TU 12
 
+// TU 731: execute and destroy a VoxCallbackContext chain [I; 0x735fb0].
+void sub_0735fb0(void *context, uint32_t a, bool b)
+    __asm__("_ZN18VoxCallbackContext19FireAndDestroyChainEjb");
+
 #endif // UNK_SFX_PROCESS_H

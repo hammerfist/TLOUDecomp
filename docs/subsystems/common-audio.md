@@ -32,6 +32,18 @@ the active job id or tagged native-thread handle in the recursive lock at 0x1567
 and later releasing its depth. The function initializes the allocation before checking it for
 null, matching the observed call order. Its name is supported by the assert function string.
 
+`RequestDialog` (0x170b0) uses a scoped temporary allocator while it copies the caller's
+fact dictionary with four spare slots. It inserts up to four speaker ids under the four
+keys in `g_001565d50`, boxing each as type 3, then submits the new dictionary through
+`RequestDialogInternal`. It asserts on a nonpositive input count but continues through the
+assert path in the reconstructed control flow. If dictionary creation fails, the original
+cleanup path passes the initial facts pointer to `sub_0735fb0` after the scoped allocator
+destructor; that sequence is preserved. Its name comes from the assertion function string.
+
+The fact dictionary copy helper `sub_077c0f0` is declared in `unk/facts.h`. The callback-chain
+declaration in `unk/sfx-process.h` aliases the compiled `VoxCallbackContext::FireAndDestroyChain`
+symbol from TU 731, allowing the TU 10 call to resolve to the existing implementation.
+
 The TU's reconstructed functions and build counts are tracked in
 [`docs/progress/codex-third.md`](../progress/codex-third.md). `MATCH`/`MISMATCH` report object
 comparison only; this callback has not had behavioral verification.
