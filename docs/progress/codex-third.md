@@ -73,3 +73,4 @@
 - Reconstructed `sub_0014fb0`, called by the `dialog-acquire-exclusive-lock` native and the VOX process. It rejects a differing active ID; otherwise it writes the ID and schedules the observed timed setting (priority 100, duration 30, image constant blend).
 - Added the observed `g_001565d98+0x114` field and the `0x108aed4` constant declaration. The role as an exclusive-lock gate is inferred from the caller; the function keeps its address placeholder.
 - ABI check found no contradiction. The TU compiles; `0x14fb0` reports `MISMATCH` and has not been behaviorally tested. TU 10 now has 34 reconstructed functions: 14 `MATCH`, 2 `MATCH*`, 18 `MISMATCH`.
+- Implementation commit: `c380c3b` (`Reconstruct exclusive dialog setting gate`).
