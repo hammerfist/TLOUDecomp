@@ -249,6 +249,15 @@ void sub_0017b70(void *, Unk_BoxedValue *out, Unk_VoxRemap *const *remaps, int32
 // @func 0x00017ee0
 void sub_0017ee0(void *) {}
 
+// @func 0x00017f00
+void sub_0017f00(void *) {}
+
+// @func 0x00017f10
+void sub_0017f10(void *) {}
+
+// @func 0x00017f20
+void sub_0017f20(void *) {}
+
 bool sub_0015160(Process *, void *);
 
 // @func 0x00014d40

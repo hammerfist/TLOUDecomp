@@ -122,3 +122,7 @@ contradiction; the function compiles with `MISMATCH`, and no behavioral verifica
 
 `sub_0017ee0` is a bare `ret` at a vtable slot. It is reconstructed as a no-op with an unused
 receiver argument; no function name or additional behavior is evidenced. It compiles with `MATCH`.
+
+The vtable entries at `0x17f00`, `0x17f10`, and `0x17f20` are also bare returns. Each is
+represented as a no-op with an unused receiver. Their bodies compile with `MATCH`; names and
+more specific prototypes are not evidenced.

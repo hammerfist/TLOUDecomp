@@ -249,3 +249,9 @@
 
 - Reconstructed the bare return as a no-op with an unused receiver, supported by its vtable slot and one-instruction disassembly. ABI check found no contradiction; the TU compiles with `MATCH`. No behavioral verification was run.
 - Implementation commit: `0a54a2a` (`Reconstruct TU 10 empty vtable slot`).
+
+### TU 10 bare-return vtable slots at 0x17f00, 0x17f10, 0x17f20
+
+- Reconstructed the three one-instruction `ret` entries as no-op methods with unused receiver parameters; all three are referenced by vtable slots. No names or further behavior are evidenced.
+- ABI checks found no contradiction, and the TU compiles with `MATCH` for all three. No behavioral verification was run. TU 10 now has 65 reconstructed functions represented in source: 19 `MATCH`, 3 `MATCH*`, 43 `MISMATCH`.
+- Implementation commit: pending.
