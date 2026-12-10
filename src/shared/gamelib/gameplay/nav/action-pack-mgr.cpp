@@ -536,7 +536,7 @@ void LogoutLevel(Unk_ActionPackMgr* pMgr, Level* pLevel)
             RECON_ASSERTF(false, "false", ACTION_PACK_MGR_FILE, "LogoutLevel", 0x202,
                           "ActionPack data corruption detected while logging out level '%s'\n", pLevel->m_name);
         } else if (pAp->m_pLevel == pLevel) {
-            pAp->vf_00();
+            pAp->~Unk_ActionPack();   // slot +0x00 (complete destructor); o55-nav-6
             pMgr->m_pActionPack[i] = NULL;
         }
     }

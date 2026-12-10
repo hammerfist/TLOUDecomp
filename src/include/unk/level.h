@@ -541,3 +541,7 @@ void sub_0799390(Level* pLevel, Unk_FindNavMeshParams* pParams);
 // task-graph-mgr.cpp 0x8356f0 (o55-gspl-2); same prototype as the definition.
 struct Unk_NameSet;
 bool sub_07935f0(Unk_NameSet* s, const char* name, bool display);
+
+// level.cpp, declared by o55-nav-6 (action-pack.cpp destructor returns cover packs to the level's
+// cover pool); same prototype as the definition (the pointer travels as a 32-bit value).
+void sub_0799b60(Level* pLevel, I32 p);

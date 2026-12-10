@@ -34,50 +34,115 @@ struct NavPolyHandle
 };
 Unk_NavPoly* sub_08991d0(const NavPolyHandle* self);  // handle -> poly or NULL
 
-// Action pack (action-pack.cpp), partial.  Registered action packs of a poly form a list
-// through m_pNextRegistered ('pActionPack->GetRegisteredNavPoly()' assert text).
+// Action pack (action-pack.cpp, TU 882).  Vtable vt_14e5548, 31 slots (+0x00..+0xf0); the
+// slots +0x40, +0x48, +0x68, +0x90, +0xf0 are inline virtuals emitted in TU 99 (0x8f5f0..).
+// Registered action packs of a poly form a list through m_pNextRegistered
+// ('pActionPack->GetRegisteredNavPoly()' assert text).  o55-nav-6: slot signatures from the
+// definitions in action-pack.cpp; names TryRegisterSelf / RegisterSelfToNavPoly /
+// AdjustGameTime from assert function names [string-evidence].
+#include "unk/process-handle.h"   // Unk_ProcessHandle
+class Process;
+class EntitySpawner;
+struct Unk_ApRegisterParams;
+
 class Unk_ActionPack
 {
 public:
-    virtual void vf_00(); virtual void vf_08(); virtual void vf_10(); virtual void vf_18();
-    virtual void vf_20(); virtual void vf_28();
-    virtual const char* vf_30();                  // +0x30 [V] printed with %s (0x89556a) (o55-nav-4)
-    virtual void vf_38();
-    virtual void vf_40(); virtual void vf_48();
-    virtual void vf_50();                         // +0x50 INFERRED: unregister from its poly
-    // Slots +0x58..+0xe0 appended by o55-nav-4 (action-pack-mgr.cpp TU 893).  Roles UNRESOLVED.
-    // o55-nav-5 (platform-control.cpp): vf_60 takes a mesh (0x8a2d4e, rsi = found mesh),
-    // vf_68 returns a Locator through sret (0x8a2934), vf_c8 takes a bool (0x8a282c: 1, 0x8a2878: 0).
-    virtual void vf_58();
-    virtual void vf_60(struct Unk_NavMesh* pMesh); // +0x60 [V] INFERRED: register on the mesh
-    virtual Locator vf_68();                      // +0x68 [V] INFERRED: locator relative to the spawner
-    virtual void vf_70();
-    virtual void vf_78(); virtual void vf_80(); virtual void vf_88(); virtual void vf_90();
-    virtual bool vf_98(int a);                    // +0x98 [V] called with 1 (0x897018)
-    virtual void vf_a0();
-    virtual bool vf_a8();                         // +0xa8 [V] bool (0x8959b9, 0x89702d)
-    virtual bool vf_b0(const void* p);            // +0xb0 [V] bool; pointer passed through from 0x896f20's last argument
-    virtual void vf_b8(); virtual void vf_c0();
-    virtual void vf_c8(bool enable);              // +0xc8 [V] bool argument (o55-nav-5)
-    virtual void vf_d0(); virtual void vf_d8();
-    virtual void vf_e0(const uint32_t* p);        // +0xe0 [V] pointer to a copy of a 4-byte value (0x895bd5)
+    // m_type values: magic 0xac7102 << 8 | kind; the kind names are the strings of the type-name
+    // switch in 0x8779d0 and 'ActionPack::kTraversalActionPack' (assert text) [string-evidence].
+    enum Type
+    {
+        kCoverActionPack       = 0xac710200,
+        kTraversalActionPack   = 0xac710201,
+        kCinematicActionPack   = 0xac710202,
+        kTurretActionPack      = 0xac710203,
+        kPerchActionPack       = 0xac710204,
+        kInvestigateActionPack = 0xac710205,
+        kExitActionPack        = 0xac710206,
+    };
 
-    uint32_t        m_type;                       // +0x08 [V] bit index into the type masks of nav-mesh-util.cpp (o55-nav-3); read as a byte by action-pack-mgr.cpp
+    Unk_ActionPack(uint32_t type);                                            // 0x8776c0
+    Unk_ActionPack(uint32_t type, const Unk_Vec4& offset, const BoundFrame& frame, class Level* pLevel,
+                   uint32_t spawnerId);                                       // 0x877740 (then LoginActionPack)
+
+    virtual ~Unk_ActionPack();                    // +0x00 0x8777e0, +0x08 deleting 0x877870
+    virtual void vf_10();                         // +0x10 0x877900 INFERRED: logout (the destructor body)
+    virtual void vf_18();                         // +0x18 0x877ae0 INFERRED: reset (enable, clear bit 4 and bit 1)
+    virtual void vf_20();                         // +0x20 0x878600 empty
+    virtual uint32_t vf_28() const;               // +0x28 0x8779b0 string id of m_type
+    virtual const char* vf_30() const;            // +0x30 0x8779d0 "<type name>@0x<this>" [V] printed with %s (0x89556a) (o55-nav-4)
+    virtual const char* vf_38() const;            // +0x38 0x877a60 status text
+    virtual void vf_40(); virtual void vf_48();   // TU 99
+    virtual void vf_50();                         // +0x50 0x877b30 unregister from its poly
+    virtual bool TryRegisterSelf(const Unk_ApRegisterParams& params);   // +0x58 0x8781f0 [string-evidence]
+    virtual bool RegisterSelfToNavPoly(Unk_NavPoly* pPoly);             // +0x60 0x877b80 [string-evidence]
+                                                  //   (o55-nav-6: was vf_60(Unk_NavMesh*); 0x8a2d3c passes params +0x30, the poly)
+    virtual Locator vf_68();                      // +0x68 [V] TU 99 0x8f610 (identity) (o55-nav-5)
+    virtual Unk_Vec4 vf_70() const;               // +0x70 0x878980 m_frame local position
+    virtual Unk_Vec4 vf_78() const;               // +0x78 0x878990 same
+    virtual Unk_Vec4 vf_80() const;               // +0x80 0x8789a0 same
+    virtual Unk_Vec4 vf_88() const;               // +0x88 0x878900 INFERRED: a point in front of the pack, parent space
+    virtual float vf_90();                        // +0x90 TU 99 0x8f650 (0.0f)
+    virtual bool vf_98(bool checkBlocked);        // +0x98 0x878410 INFERRED: available
+    virtual bool vf_a0(Process* pProcess);        // +0xa0 0x878460 INFERRED: available to the process
+    virtual bool vf_a8();                         // +0xa8 0x8782a0 reserver handle valid
+    virtual bool vf_b0(const void* pProcess);     // +0xb0 0x8782e0 reserved by this process
+    virtual bool vf_b8(Process* pProcess);        // +0xb8 0x878500 INFERRED: reserve
+    virtual void vf_c0();                         // +0xc0 0x878550 clear the reserver
+    virtual void vf_c8(bool enable);              // +0xc8 0x878570 m_disabled = !enable
+    virtual void vf_d0();                         // +0xd0 0x878280 set bit 1
+    virtual void vf_d8();                         // +0xd8 0x878290 clear bit 1
+    virtual void vf_e0(const uint32_t* p);        // +0xe0 0x878aa0 AdjustGameTime (asserts false, action-pack.h)
+    virtual void vf_e8(EntitySpawner* pSpawner);  // +0xe8 0x878590 INFERRED: re-register at the spawner
+    virtual Unk_Vec4 vf_f0() const;               // +0xf0 TU 99 0x8f670 (zero): extra offset
+
+    uint32_t        m_type;                       // +0x08 [V] Unk_ActionPack::Type; low byte = kind (bit index into the type masks, o55-nav-3)
     uint32_t        m_mgrId;                      // +0x0c [V] manager slot << 16 | unique (0x895d4d); -1 logged out (o55-nav-4)
-    uint8_t         pad_10[0x10];
+    Unk_Vec4        m_offset;                     // +0x10 [V] INFERRED: registration offset in frame space
     BoundFrame      m_frame;                      // +0x20 [V] assigned by RegisterActionPackAt (0x8a2bc2) (o55-nav-5)
-    uint8_t         pad_80[0x10];
-    NavPolyHandle   m_hRegisteredPoly;            // +0x90
+    Unk_ProcessHandle m_hReserver;                // +0x80 [V] process handle (0x878500) [I role]
+    NavPolyHandle   m_hRegisteredPoly;            // +0x90 [N 'm_hRegisteredNavPoly.IsNull()']
     Unk_ActionPack* m_pNextRegistered;            // +0x98
-    uint8_t         pad_a0[0x8];
+    uint64_t        field_a0;                     // +0xa0 [V] zeroed by the constructors
     class Level*    m_pLevel;                     // +0xa8 [V] compared with the level being logged out (0x896431) (o55-nav-4)
-    uint32_t        field_b0;                     // +0xb0 [V] key of the search 0x896d90 (o55-nav-4)
+    uint32_t        field_b0;                     // +0xb0 [V] spawner id in m_pLevel (0x8789d0); key of the search 0x896d90 (o55-nav-4)
     uint8_t         m_disabled : 1;               // +0xb4 bit 0 [V] skipped by the searches (0x885b70) (o55-nav-3)
-    uint8_t         pad_b4_1 : 7;
+    uint8_t         field_b4_1 : 1;               // +0xb4 bit 1 [V] 'player-blocked' when bit 4 is clear (0x877a60)
+    uint8_t         field_b4_2 : 1;               // +0xb4 bit 2 [V] cover pack from the level pool (0x8777e0)
+    uint8_t         field_b4_3 : 1;               // +0xb4 bit 3 [V] cleared by the constructors
+    uint8_t         field_b4_4 : 1;               // +0xb4 bit 4 [V] cleared by vf_18
+    uint8_t         pad_b4_5 : 3;
 };
-// action-pack.cpp (TU 882), not reconstructed (o55-nav-3).
-Unk_Vec4 sub_0878610(const Unk_ActionPack* pAp, const Unk_Vec4& offset);   // INFERRED: a world position of the pack
+
+// Parameters of TryRegisterSelf / CanRegisterSelf (0x40 bytes; constructor 0x877690).
+// [V offsets, I roles]
+struct Unk_ApRegisterParams
+{
+    class Level* pLevel;              // +0x00 [N 'params.pLevel']
+    uint32_t     m_bindSpawnerId;     // +0x08 -> Unk_FindNavMeshParams::m_bindSpawnerId
+    uint8_t      field_0c;            // +0x0c
+    uint8_t      field_0d;            // +0x0d TryRegisterSelf also succeeds when 0
+    uint8_t      pad_0e[2];
+    float        m_radius;            // +0x10 0.25: clearance tested sideways and backwards
+    float        m_yThreshold;        // +0x14 1.5
+    uint8_t      pad_18[8];
+    Unk_Vec4     m_offset;            // +0x20 frame-space point to look up
+    Unk_Vec4     field_30;            // +0x30 zeroed
+
+    Unk_ApRegisterParams();           // 0x877690
+};
+
+// action-pack.cpp (TU 882), o55-nav-6.
+Unk_Vec4 sub_0878610(const Unk_ActionPack* pAp, const Unk_Vec4& offset);   // INFERRED: world position of the pack (offset along m_offset)
 bool sub_08789b0(const Unk_ActionPack* pAp);      // IsCorrupted ('!pAp->IsCorrupted()')
+bool       RegisterSelf(Unk_ActionPack* pAp, class Level* pLevel, uint32_t bindSpawnerId);       // 0x877cf0 [string-evidence]
+bool       CanRegisterSelf(const Unk_ApRegisterParams& params, BoundFrame* pFrame, Unk_NavPoly** ppPoly); // 0x877de0 [string-evidence]
+Process*   sub_0878380(const Unk_ActionPack* pAp);                    // INFERRED: the reserving process (access hooks)
+Unk_Vec4   sub_0878740(const Unk_ActionPack* pAp, const Unk_Vec4& offset);   // sub_0899de0 with vf_f0
+BoundFrame sub_0878790(const Unk_ActionPack* pAp, const Unk_Vec4& offset);   // INFERRED: m_frame moved to the sub_0878610 point
+Process*   sub_08789f0(const Unk_ActionPack* pAp);                    // INFERRED: process of the spawner (sub_08789d0)
+// TU 899 (path unknown), not reconstructed.
+Unk_Vec4   sub_0899de0(const Unk_ActionPack* pAp, const Unk_Vec4& offset, const Unk_Vec4& extra);   // INFERRED: sub_0878610 in parent space
 
 // Nav poly (0x80 bytes). [V offsets]  Name NavPoly from assert text 'NavPoly::kNoAdjacent'.
 struct Unk_NavPoly
@@ -195,6 +260,14 @@ struct NavMap
     void sub_08ab6f0(const Unk_Vec4& center);                   // sets m_origin (snapped)
     void sub_08ab780();                                         // UNRESOLVED
     void sub_08b0390(Unk_NavMapJob* pJob);                      // job body (build + path find)
+    // nav-map-core.cpp (TU 909), o55-nav-6.  Members by the +0x3880/+0x3894 accesses [V];
+    // 0x8ab800 and 0x8ab9d0 do not read `this` (membership [I]).
+    int32_t  sub_08ab600(const Unk_Vec4& pos) const;            // cell index (bitmap-2d.h asserts)
+    bool     sub_08ab7c0(const Unk_Vec4& pos, int32_t* pX, int32_t* pZ) const;
+    bool     sub_08ab800(const Unk_Vec4& posLs) const;          // local point inside the grid
+    int32_t  sub_08ab830(uint32_t cell, uint32_t dir) const;    // neighbour cell or -1
+    bool     sub_08ab8a0(const Unk_Vec4& pos, int32_t* pCell) const;
+    uint16_t sub_08ab9d0(const uint64_t* pBitsA, const uint64_t* pBitsB, int32_t cell) const;
 
     uint8_t        pad_0000[0x3880];
     Unk_Vec4       m_origin;           // +0x3880 [V] grid corner in world space
@@ -328,9 +401,12 @@ struct Unk_ReachablePolysParams
 // Reachable-poly results (0x6020 bytes).
 struct Unk_ReachablePolysResults
 {
-    uint8_t        pad_0000[8];
+    uint32_t       m_count;          // +0x0000 [V] polys found (0x88dd85, o55-nav-6)
+    uint8_t        pad_0004[4];
     Unk_NavId      m_polys[0x400];   // +0x0008 null-constructed, then the whole block is cleared
-    uint8_t        pad_2008[0x4010];
+    uint8_t        pad_2008[8];
+    Unk_Vec4       m_pos[0x400];     // +0x2010 [V] one position per poly (0x88ddac, o55-nav-6) [I role]
+    uint8_t        pad_6010[8];
     Unk_JobHandle* m_pCounter;       // +0x6018 job counter
 };
 
@@ -850,3 +926,16 @@ void           sub_08738d0(const EntitySpawner* pSpawner, const char* fmt, ...);
 
 // nav-mesh-handle.cpp (TU 897), declared by o55-gai-3 for search-map.cpp: poly handle -> owning mesh.
 Unk_NavMesh* sub_08991b0(const NavPolyHandle* self);
+
+// nav-mesh.cpp (TU 884), declared by o55-nav-6 for action-pack.cpp; same prototypes as the definitions.
+void ValidateRegisteredActionPacks(const Unk_NavPoly* self);                  // 0x883e20
+void RegisterActionPack(Unk_NavPoly* self, Unk_ActionPack* pActionPack);      // 0x883eb0
+bool sub_0883fe0(Unk_NavPoly* self, Unk_ActionPack* pActionPack);             // 0x883fe0 unregister
+
+// nav-path-find.cpp (TU 889), o55-nav-6.
+uint32_t sub_088dd00(NavPolyHandle* pOutPolys, Unk_Vec4* pOutPos, uint32_t maxOut,
+                     const Unk_ReachablePolysParams* pParams);   // INFERRED: synchronous reachable-poly search
+float    sub_088e430(const void* pCtx, const Unk_Vec4& a, const Unk_Vec4& b);   // distance a..b (search cost callback, 0x88adb6)
+// Debug options block (bss; ss-menu.cpp declares the same symbol): +0xbc selects the open list
+// of the path searches (0 linear list, 1 binary heap).  [V 0x888db1]
+extern uint8_t g_15207a0[];

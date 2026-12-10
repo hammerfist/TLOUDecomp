@@ -445,5 +445,5 @@ void RegisterActionPackAt(Unk_PlatformControl* self, Unk_ActionPack* pAp, const 
             }
         }
     }
-    pAp->vf_60(params.m_pMesh);
+    pAp->RegisterSelfToNavPoly(params.m_pPoly);   // o55-nav-6: slot +0x60 takes the poly (rsi = params +0x30, 0x8a2d3c)
 }
