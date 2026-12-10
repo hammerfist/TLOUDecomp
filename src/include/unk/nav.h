@@ -1404,6 +1404,31 @@ Unk_NavPoly* sub_08a3650(const Unk_ActionPack* pAp, const Unk_ApRegisterParams& 
 // Stores a, b at +0xe0 / +0xf0, sets +0x100, tail-calls 0x8a4560. [V]
 void         sub_08a4530(Unk_CoverActionPack* pAp, const Unk_Vec4& a, const Unk_Vec4& b);
 
+// ---------------------------------------------------------------------------
+// t1ps4 game/nav/nav-game-util.cpp (TU 391).  Appended by o55-gmisc-1.  Roles [I].
+// ---------------------------------------------------------------------------
+struct Unk_Zone;   // unk/region.h
+// Random point of the zone (up to `count` tries) that has a nav mesh within 0.5 and lies in the
+// zone: *pOut = the nearest nav-mesh position.  pParentSpace is not read.  [V 0x374d10]
+bool sub_0374d10(Unk_Vec4* pOut, Unk_Zone* pZone, const Locator* pParentSpace, int32_t count);
+// Same search; *ppOut = the poly found.  [V 0x374f10]
+bool sub_0374f10(Unk_NavPoly** ppOut, Unk_Zone* pZone, const Locator* pParentSpace, int32_t count);
+// Random point in a 36-degree sector in front of the camera, minR..maxR from *pCenter (in the
+// space pSpace), with a nav mesh within 0.5: *pOut = nearest position in pSpace.  [V 0x375100]
+bool sub_0375100(Unk_Vec4* pOut, const Unk_Vec4* pCenter, const Locator* pSpace, int32_t count,
+                 float minR, float maxR);
+struct Unk_DMenu;
+void NavMeshMgrPopulateSelectionMenu(Unk_DMenu* pMenu);   // 0x375780 [string-evidence]
+// Nearest action pack of `type` reachable around *pPos (radius 2, 4, .. 10), optionally only
+// those pProcess may use; falls back to the action-pack manager when no mesh is there.  [V 0x3759a0]
+Unk_ActionPack* sub_03759a0(Process* pProcess, uint32_t type, const Unk_Vec4* pPos, bool checkReserved);
+// Debug display options (bss, one bool each), read by the nav debug menu 0x375390.  [V]
+extern bool g_167b408[0x14];
+// Game debug options block (bss); byte +3 is the 'Display Cover AP Feature Details' bool of
+// 0x375390.  nd-prop-control.cpp keeps a file-local struct view of the same symbol (byte +4);
+// UNRESOLVED: the block's real type.  [V 0x3755d1]
+extern uint8_t g_167b120[];
+
 // nav-character.cpp (TU 874), not reconstructed: a locator of the NavCharacter (sret; built from
 // its parent space and +0x740/+0x750) [V 0x86bdf0].  Appended by o55-ganim-1 for
 // t1ps4/game/anim/gesture-util.cpp, which reads only its position.  Role UNRESOLVED.

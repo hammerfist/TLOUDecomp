@@ -222,4 +222,13 @@ void      sub_085ffe0(Unk_Zone* pZone);                             // 0x85ffe0
 // false (role of the result UNRESOLVED).  Appended by o55-gagt-3. [V 0x860500 abi]
 bool      sub_0860500(Unk_Zone* pZone, const Unk_Vec4* pPos, Unk_Vec4* pOut, float f);
 
+// zone.cpp (TU 870): appended by o55-gmisc-1 for nav-game-util.cpp.  zone.cpp defines 0x860410 and
+// 0x860940 as members of its file-local Unk_Zone (Unk_Zone::sub_0860410 / sub_0860940); until the
+// type moves to this header they are declared here as free functions on the zone pointer.
+// 0x860320 (not reconstructed) as declared in zone-info.cpp.  [V abi]
+class BoundFrame;
+BoundFrame sub_0860320(const Unk_Zone* pZone);   // GetBoundFrame [N] (zone-info.cpp)
+float      sub_0860410(const Unk_Zone* pZone);   // height
+float      sub_0860940(const Unk_Zone* pZone);   // radius
+
 #endif // UNK_REGION_H

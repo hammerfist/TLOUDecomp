@@ -923,4 +923,8 @@ void sub_0872260(Character* pNpc, U32 mode);   // 0x872260 counterpart of sub_08
 float sub_0104c60(const float* pRange);   // 0x104c60
 float sub_0104b10();                      // 0x104b10 thunk to sub_0c6f700 (random float [I])
 
+// ai/base/ai-game-util.cpp (TU 119).  Appended by o55-gmisc-1.  [V 0x104ae0, 0x104b10]
+float sub_0104ae0(float lo, float hi);   // lo + sub_0c6f700() * (hi - lo)
+float sub_0104b10();                     // thunk: jmp sub_0c6f700 (random [0, 1))
+
 #endif // UNK_GAME_AI_H

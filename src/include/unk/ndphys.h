@@ -1985,4 +1985,16 @@ void sub_02b8e30(const Unk_RagdollJointFx** ppFx, Unk_Vec4 pos, Unk_Vec4 up, Unk
 // layout as nd-phys-script-funcs.cpp's local declaration (Unk_CastIgnore there).  Appended by o55-gmel-1. [V 0x9373f0]
 void sub_09373f0(Unk_CastJob* job, int32_t i, uint64_t mask, uint32_t layers, const Unk_ProcessHandle* pIgnore);
 
+// ---- t1ps4 game/gamephys/simple-breakable.cpp (TU 350); appended by o55-gmisc-1 ----------------
+// Queries over the composite body (NdGameObject +0x210, Unk_CompositeBodyData) of a breakable
+// object; called by the net code (0x431ca0, 0x4337e0, 0x433820, 0x433950, 0x432b90).  [V]
+class NdGameObject;
+struct Unk_RigidBodyData;
+Unk_RigidBodyData* sub_02b98c0(const NdGameObject* pObj);   // first body whose breakable shape has bit 0x10 of +0x20
+bool     sub_02bb4b0(const NdGameObject* pObj);             // sub_02b98c0(pObj) == NULL
+bool     sub_02bb530(const NdGameObject* pObj);             // a breakable-kind body without a hierarchy node
+void     GetJointsFromBreakableHierarchy(const Unk_HkBreakableShape* pShape, uint8_t* pJoints,
+                                         uint8_t* pCount);  // 0x2bb590 [string-evidence]
+uint32_t GetBrokenJoints(const NdGameObject* pObj, uint8_t* pJoints, uint32_t bufferSize);   // 0x2bb660 [string-evidence]
+
 #endif // UNK_NDPHYS_H

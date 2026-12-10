@@ -585,3 +585,5 @@ const char* sub_07a3600(const Unk_LevelMgr* p);                                 
 // Same prototypes as the local copies in ss-menu.cpp (o55-rnd-3, ambient-shadows.cpp).
 void sub_0a29830(Unk_DMenuItem* it, const char* name, bool* pValue);   // 0xa29830 bool item (0xa0 bytes)
 void sub_0a2bce0(Unk_DMenuItem* it, float step, float fineStep);      // 0xa2bce0 float steps [I]
+// Appended by o55-gmisc-1 (nav-game-util.cpp): same prototype as the local copies in ss-menu.cpp.
+void sub_0a29510(Unk_DMenuItem* it);   // 0xa29510 separator item (0x90 bytes)

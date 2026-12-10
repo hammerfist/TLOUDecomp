@@ -910,4 +910,26 @@ void sub_084b350(I32 pad, StringId32 settingsId);   // 0x84b350
 // [V 0x37b92].  Appended by o55-gply-3.
 Process* sub_028c6b0(U32 index);   // 0x28c6b0
 
+// t1ps4 game/camera/tracking-spline.cpp (TU 344).  Appended by o55-gmisc-1.  A path of up to
+// kMaxNumPoints (256) points kept in a ring buffer, followed by a critically damped spring
+// (0x2b5d80).  Member of the camera-zoom2.cpp camera (TU 340, 0x29d970 calls 0x2b5a40, AddPoint,
+// 0x2b5d80).  The class name is UNRESOLVED.  Offsets [V 0x2b5a40..0x2b5d80], roles [I].
+struct Unk_02b5a40
+{
+    int32_t  m_numPoints;      // +0x0000 [N 'm_numPoints <= kMaxNumPoints']
+    int32_t  m_start;          // +0x0004 ring index of the oldest point
+    uint8_t  pad_08[8];
+    Unk_Vec4 m_points[0x100];  // +0x0010 kMaxNumPoints [N] = 0x100 [V assert 0x2b5b36]
+    Unk_Vec4 m_pos;            // +0x1010 current position on the path
+    int32_t  m_id;             // +0x1020 serial from a static counter (0x2b5a53)
+    uint8_t  pad_1024[0xc];
+    Unk_Vec4 m_vel;            // +0x1030 spring velocity (0x2b5f5f)
+
+    void     sub_02b5a40(const Unk_Vec4& pos);       // reset at pos
+    void     AddPoint(const Unk_Vec4& p);            // 0x2b5a70 [string-evidence]
+    Unk_Vec4 sub_02b5b80() const;                    // path length (splatted)
+    void     sub_02b5d40(const Unk_Vec4& offset);    // translate everything
+    Unk_Vec4 sub_02b5d80(float dt, float omega);     // advance m_pos along the path, return it
+};
+
 #endif // UNK_CAMERA_H
