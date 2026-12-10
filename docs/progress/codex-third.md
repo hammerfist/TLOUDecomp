@@ -98,7 +98,7 @@
 
 - Reconstructed two bare-return vtable functions (`0x2de70`, `0x2de80`) with unused receivers and unresolved roles, plus the `0x2de90` tail thunk to `sub_0c81050` at vtable slot `0x1474ae8`.
 - ABI checks found no contradictions. `vox.cpp` compiles with `MATCH` for both returns and `MATCH*` for the deallocation thunk; `tlou.py check` exits 0. No behavioral verification was run.
-- Implementation commit: pending.
+- Implementation commit: `04e7691` (`Reconstruct TU 16 allocator vtable functions`).
 
 ### TU 2 caller-supplied bare return at 0x9a00
 
