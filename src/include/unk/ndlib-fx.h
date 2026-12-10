@@ -244,7 +244,9 @@ void* sub_0b436b0(void** pAlloc, uint32_t size, void** ppGpu);
 void  sub_0b437d0(void** pAlloc, Unk_GfxContext* pCtx, void* p, uint32_t size);
 // sub_0b4b840 (pFactor: const float*; o55-rnd-4: was uint32_t, the callee reads the full rdx):
 // declared in unk/render.h with the other cached-device-context.cpp functions (moved by o55-rnd-5).
-void  sub_0b90ea0(void* pQuad, Unk_GfxContext* pCtx, uint32_t a, uint32_t b, uint32_t c,
+// post-shape-win.cpp (TU 1339).  b and c are tested as bytes [V 0xb90f1b, 0xb90f2a] (o55-rnd-6:
+// were uint32_t); x0..y1 are scale x/y and offset x/y of the quad in [0, 1] screen space.
+void  sub_0b90ea0(void* pQuad, Unk_GfxContext* pCtx, uint32_t a, U8 b, U8 c,
                   float x0, float y0, float x1, float y1);
 // texture-map.cpp 0xafa960 (Unk_TextureMap::Release there, which takes no argument).
 // UNRESOLVED: 0xa397a0 passes esi = 1, which the body never reads (identical-code folding

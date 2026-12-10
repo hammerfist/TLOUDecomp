@@ -12,18 +12,16 @@
 
 #include "unk/assert.h"
 #include "unk/level.h"     // WantLoadInfo, g_1524a70
+#include "unk/render.h"    // sub_0b49eb0, sub_0b965d0, sub_0b95fc0
 
 #define COMMON_DRAWSCRIPT_INIT_FILE "c:/perforce/discbot02/t1ps4final-1.11/shared/src/common/common-drawscript-init.cpp"
 
 // g_177f750 (Unk_177f750, unk/startup.h) is g_renderMgr.
-void sub_0b49eb0();
 bool sub_0a86a90(Unk_177f750* pMgr);              // g_renderMgr.InitPlatform()
 bool sub_0a86c10(Unk_177f750* pMgr);              // g_renderMgr.InitPlatform2()
 void sub_0a86ef0(Unk_177f750* pMgr);              // INFERRED: platform shutdown
 
 void sub_0794650(Unk_LoadRegistry* r, const WantLoadInfo* pInfo);   // register a want-load entry
-void* sub_0b965d0();
-void  sub_0b95fc0(void* p);
 void  sub_07a0610(Unk_LevelMgr* p, bool quick);
 bool  sub_09b32f0(void);
 void  sub_08b2c60(void* p);

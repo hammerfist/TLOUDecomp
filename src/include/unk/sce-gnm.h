@@ -22,6 +22,8 @@ int32_t sub_0e08e50(uint32_t count, void* const* ppDcbAddrs, const uint32_t* pDc
                     uint32_t displayBufferIndex, uint32_t flipMode, int64_t flipArg);
 // -> sceGnmDingDong
 void    sub_0e08f50(uint32_t vqueueId, uint32_t nextOffsetDw);
+// -> sceGnmSubmitDone (callers submit-done-keep-alive.cpp 0xabb870, 0xabba30; result unused)
+int32_t sub_0e08ff0();
 
 // ---- Gnm command buffer and compute queue (TUs 1823, 1853: SDK library code) ----
 

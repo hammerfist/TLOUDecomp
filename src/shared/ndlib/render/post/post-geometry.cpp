@@ -9,9 +9,9 @@
 // m_numVertex / m_numEdges / m_numPolygons / m_vertexOffset / m_indiceOffset / m_numItems and
 // the kMax* constants (assert text).
 //
-// Reconstructed: the helper pair, FindEdge, 0xb919d0, 0xb91fa0, AddGeometry, 0xb93b70.
-// Left out (see the report): 0xb91e30 (buffer creation through post-shading-win.cpp types not
-// yet declared), 0xb921b0 (vector normal/plane code, no callers), CreateSphere (4310 bytes),
+// Reconstructed: the helper pair, FindEdge, 0xb919d0, 0xb91fa0, AddGeometry, 0xb93b70; 0xb91e30
+// added by o55-rnd-6 once the post-shading-win.cpp buffer class (Unk_PostBuffer) was declared.
+// Left out (see the report): 0xb921b0 (vector normal/plane code, no callers), CreateSphere (4310 bytes),
 // 0xb933c0 (CreateRawBuffer of buffers.cpp's file-local class), 0xb93730 (render pass).
 #include <stddef.h>
 #include <stdint.h>
@@ -69,6 +69,36 @@ void sub_0b919d0(Unk_PostPolygon* pPoly, uint32_t numSides, uint32_t a, uint32_t
     pPoly->m_e2 = FindEdge(c, numSides == 3 ? a : d, pEdges, numEdges);
     if (numSides == 4)
         pPoly->m_e3 = FindEdge(d, a, pEdges, numEdges);
+}
+
+// @func 0x00b91e30
+// The mesh's vertex (12 bytes each), edge (4 bytes) and polygon (8 bytes) buffers, each a new
+// Unk_PostBuffer filled from the given arrays (memory context 0xd, flags 0x88).
+void sub_0b91e30(Unk_PostGeoMesh* pMesh, void* pDesc, const float* pVertices, const Unk_PostEdge* pEdges,
+                 const Unk_PostPolygon* pPolygons)
+{
+    Unk_GfxDevice* const pDevice = (Unk_GfxDevice*)pDesc;
+
+    Unk_PostBuffer* const pVb = new Unk_PostBuffer;
+    sub_0b852b0(pVb, 2, false);
+    pMesh->m_10 = pVb;
+    Unk_AllocContext vbCtx;
+    vbCtx.field_00 = 0xd;
+    sub_0b85680(pVb, pDevice, &vbCtx, pMesh->m_numVertex * 12, 0, 0x88, 0, pVertices);
+
+    Unk_PostBuffer* const pEb = new Unk_PostBuffer;
+    sub_0b852b0(pEb, 2, false);
+    pMesh->m_18 = pEb;
+    Unk_AllocContext ebCtx;
+    ebCtx.field_00 = 0xd;
+    sub_0b85680(pEb, pDevice, &ebCtx, pMesh->m_numEdges * 4, 0, 0x88, 0, pEdges);
+
+    Unk_PostBuffer* const pPb = new Unk_PostBuffer;
+    sub_0b852b0(pPb, 2, false);
+    pMesh->m_20 = pPb;
+    Unk_AllocContext pbCtx;
+    pbCtx.field_00 = 0xd;
+    sub_0b85680(pPb, pDevice, &pbCtx, pMesh->m_numPolygons * 8, 0, 0x88, 0, pPolygons);
 }
 
 // @func 0x00b91fa0
