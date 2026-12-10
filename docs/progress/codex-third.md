@@ -100,6 +100,12 @@
 - ABI checks found no contradictions. `vox.cpp` compiles with `MATCH` for both returns and `MATCH*` for the deallocation thunk; `tlou.py check` exits 0. No behavioral verification was run.
 - Implementation commit: `04e7691` (`Reconstruct TU 16 allocator vtable functions`).
 
+### TU 16 shared vtable bare return at 0x2e490
+
+- Added the one-byte `ret` as a no-op with unused receiver, supported by 27 vtable references; exact slot roles remain unresolved.
+- ABI check found no contradiction. `vox.cpp` compiles with `MATCH`; `tlou.py check` exits 0. No behavioral verification was run.
+- Implementation commit: pending.
+
 ### TU 2 caller-supplied bare return at 0x9a00
 
 - Reconstructed the one-byte `ret` with one unused 32-bit argument because its caller passes the low 32 bits from `sub_0c7d010` (a memory-map size lookup). The function's purpose and argument signedness remain unresolved.

@@ -49,3 +49,10 @@ void sub_002de90(void *self)
 {
     sub_0c81050(self);
 }
+
+// @func 0x002e490
+// Bare return shared by many vtables; exact slot role unresolved.
+void sub_002e490(void *self)
+{
+    (void)self;
+}

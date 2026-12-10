@@ -203,3 +203,6 @@ exact slot role is unresolved; the receiver is unused.
 `sub_002de70` and `sub_002de80` are bare returns referenced by multiple
 vtables; their exact slot roles are unresolved. `sub_002de90` is a tail thunk
 from vtable slot `0x1474ae8` to `sub_0c81050`.
+
+`sub_002e490` is a bare return shared by 27 vtable slots. Its exact role is
+unresolved; its receiver is unused.
