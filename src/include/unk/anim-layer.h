@@ -2607,3 +2607,17 @@ void     sub_0a01ab0(Unk_AnimMgr* pMgr, uint32_t a, uint32_t column);           
 void     sub_0a03100(Unk_AnimMgr* pMgr, uint32_t a, uint32_t column);              // 0xa03100
 void     sub_0a03160(Unk_AnimMgr* pMgr, void* p);                                  // 0xa03160
 void     sub_0a03260(Unk_AnimMgr* pMgr, Unk_AnimData* pAnim, const void* p);       // 0xa03260
+
+// Appended by o55-gaip-1 for t1ps4 ai/ai-process.cpp (TU 93).  [V abi]
+// The Unk_AnimMgr instance, declared as the other users declare it (U8[]; cast at the call).
+extern uint8_t g_172ad80[];
+// anim-control.cpp (TU 1114), not reconstructed: out-of-line member addresses.
+void* sub_09f9640(void* pAnimControl);   // 0x9f9640 returns pAnimControl + 0x58 [V]
+void* sub_09f9660(void* pAnimControl);   // 0x9f9660 returns pAnimControl + 0x278 [V] (an Unk_AnimTreeTable: RelookupMaps is called on it)
+void  sub_09fb6a0(void* pAnimControl);   // 0x9fb6a0 walks the 0x20-byte entries at +0x28 (count +0x20) [V]; role UNRESOLVED
+// anim-table.cpp (TU 1091): re-resolves the table at the +0x58 block of an anim control
+// (LookupPointerOrDefault of +0x200 into +0x208, ...). [V 0x9d84e0]; role [I]
+void  sub_09d84e0(void* pAnimTable);     // 0x9d84e0
+// TU 1065 (no path): log in an anim actor (DC symbol of type 0x1c0746f3); false on failure.
+// [V 0x8b835; N 'actorLoggedin' / 'Anim actor failed to login' in ai-process.cpp]
+bool  sub_09b49e0(void* pActor);         // 0x9b49e0

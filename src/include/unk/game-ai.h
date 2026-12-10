@@ -403,4 +403,52 @@ struct Unk_NpcManagerAccessB
 };
 extern U8 g_1586a80;   // .bss debug switch: target-appraiser.cpp re-counts with the NPC manager (owner UNRESOLVED) [V 0x2157e4]
 
+// ---------------------------------------------------------------------------
+// Appended by o55-gaip-1 for ai/ai-process.cpp (TU 93).  Argument registers [V abi]; roles
+// UNRESOLVED unless noted (all are called once per frame or per DC (re)load by ai-process.cpp).
+// ---------------------------------------------------------------------------
+// npc-manager.cpp (TU 109): a third out-of-line constructor with the body of 0xd5af0 (same lock,
+// same "" strings); destructor inlined. [V 0x8ab69]
+struct Unk_NpcManagerAccessC
+{
+    Unk_NpcMgrLock* m_pLock;     // +0x00 [V] &g_1575510
+    const char*     field_08;    // +0x08 [V] ""
+    const char*     field_10;    // +0x10 [V] ""
+    U32             field_18;    // +0x18 [V] 0
+    U32             pad_1c;
+    Unk_NpcManager* m_pMgr;      // +0x20 [V] &g_15700c0
+
+    Unk_NpcManagerAccessC();     // 0xd5b90
+    ~Unk_NpcManagerAccessC()
+    {
+        Unk_NpcMgrLock* pLock = m_pLock;
+        __builtin_ia32_sfence();
+        I64 id = Unk_NpcMgrLockOwnerId();
+        if (pLock->m_owner == id && --pLock->m_count == 0)
+            __sync_lock_test_and_set(&pLock->m_owner, (I64)0);
+    }
+};
+void sub_00c8c70(Unk_NpcManager* pMgr);   // 0xc8c70 (npc-manager.cpp)
+void sub_00cd310(Unk_NpcManager* pMgr);   // 0xcd310 (npc-manager.cpp)
+void sub_00d15f0(Unk_NpcManager* pMgr);   // 0xd15f0 (npc-manager.cpp)
+void sub_009a1d0(Process* pNpc);          // 0x9a1d0 (npc.cpp)
+void sub_00b8ad0(Process* pNpc);          // 0xb8ad0 (npc.cpp)
+// TU 216 (no path): called with &g_151a138 (the AI DC module ref).
+void sub_01b0db0(Unk_AiDcModuleRef* pRef);   // 0x1b0db0
+// simple/simple-npc-manager.cpp (TU 117): called on g_1575e50 (layout UNRESOLVED).
+void sub_00fd100(void* pMgr);             // 0xfd100
+extern U8 g_1575e50[];
+// TU 907 (no path): empty function, called on g_1693b80 (layout UNRESOLVED).
+void sub_08a8e90(void* p);                // 0x8a8e90
+extern U8 g_1693b80[];
+// net/net-game-manager.cpp (TU 424): called on g_15d5d40 in network games (same U8[] view as
+// tu_0395.cpp's).
+void sub_03fce40(void* pMgr);             // 0x3fce40
+extern U8 g_15d5d40[];
+// action-pack-mgr (unk/nav.h sub_0896670 on g_167b580) is also called by sub_008ab50.
+// ai-process.cpp (TU 93) functions called from other TUs.
+void sub_008aa50();   // 0x8aa50 register the AI script observer (GameInitInternal)
+void sub_008aaa0();   // 0x8aaa0 spawn the AiProcess if it is not alive (GameLoopUpdate)
+void sub_008ab50();   // 0x8ab50 per-frame AI manager updates (called by 0x6490e0)
+
 #endif // UNK_GAME_AI_H
