@@ -1222,5 +1222,915 @@ public:
     uint32_t m_format;     // +0x1c [V]
 };
 void sub_0afa960(void* pTex, uint32_t a);   // 0xafa960 Unk_TextureMap::Release (same as ndlib-fx.h)
+// ndgi/frame-submission.cpp (TU 1315) and its callees.  Appended by render-1.
+// ===========================================================================
+
+// GPU ring buffer embedded at +0x18 of Unk_GpuQueue.  Same offsets read by the
+// frame-submission writer (0xb4a780) and the SDK submit at 0xdd0420 [V].
+struct Unk_GpuRing
+{
+    uint32_t* m_pBase;          // +0x00 [V 0xb4a7d0]
+    uint32_t* m_pEnd;           // +0x08 [V] reset to m_pBase + m_sizeInDwords on wrap
+    uint32_t* m_pCur;           // +0x10 [V] write pointer
+    uint8_t   pad_18[0x20];
+    uint32_t  m_sizeInDwords;   // +0x38 [V 0xb4a83c]
+};
+
+// The queue a submit entry may target instead of the graphics ring.  Opaque in
+// ngen/compute-queue-mgr.cpp (Unk_ComputeQueue); identity of the two not proven.
+struct Unk_GpuQueue
+{
+    uint8_t                  pad_00[8];
+    uint32_t                 m_vqueueId;     // +0x08 [V 0xb4a5d2] passed to the DingDong thunk
+    uint8_t                  pad_0c[4];
+    const volatile uint32_t* m_pReadOffset;  // +0x10 [V 0xb4a5d5] GPU read offset in dwords [I]
+    Unk_GpuRing              m_ring;         // +0x18 [V]
+};
+
+// One command buffer submit, 0x50 bytes (stride at 0xb4a256 / 0xb4a6e2) [V].
+struct Unk_FrameSubmitEntry
+{
+    Unk_GpuQueue*            m_pQueue;       // +0x00 NULL = graphics ring [V 0xb4a26f]
+    void*                    m_dcbAddr;      // +0x08 [V]
+    void*                    m_ccbAddr;      // +0x10 [V]
+    uint32_t                 m_dcbSize;      // +0x18 bytes [V]
+    uint32_t                 m_ccbSize;      // +0x1c bytes [V]
+    const volatile uint64_t* m_pLabel;       // +0x20 completion label, compared with the frame number [V 0xb4a2eb]
+    uint64_t                 m_submitTsc;    // +0x28 rdtsc at submit [V 0xb4a26a]
+    const char*              m_pName;        // +0x30 context name ("Context '%s' ...") [V 0xb4a41c]
+    uint8_t                  pad_38[0x18];
+};
+
+// Frame record a request points to [V].
+struct Unk_FrameSubmitFrame
+{
+    int64_t  m_frameNumber;     // +0x000 [I] compared with labels, waited on minus 3
+    uint8_t  pad_008[0x9c8];
+    uint64_t m_flipTsc;         // +0x9d0 rdtsc after a flip submit [V 0xb49fa3]
+};
+
+// A request queued to the submission thread by sub_0b49e50 [V].
+struct Unk_FrameSubmitRequest
+{
+    bool                  m_flip;             // +0x00 [V 0xb4a18b] submit-and-flip
+    bool                  m_batch;            // +0x01 [V 0xb4a22d] batch entries per queue
+    uint8_t               pad_02[6];
+    Unk_FrameSubmitFrame* m_pFrame;           // +0x08 [V]
+    int64_t               m_numEntries;       // +0x10 [V]
+    Unk_FrameSubmitEntry* m_pEntries;         // +0x18 [V]
+    uint8_t               pad_20[8];
+    void*                 m_dcbAddr;          // +0x28 flip arguments [V 0xb4a1a7]
+    void*                 m_ccbAddr;          // +0x30
+    uint32_t              m_dcbSize;          // +0x38
+    uint32_t              m_ccbSize;          // +0x3c
+    uint32_t              m_flipMode;         // +0x40
+    uint8_t               pad_44[4];
+    uint32_t              m_videoOutHandle;   // +0x48
+    uint8_t               pad_4c[4];
+    uint32_t              m_displayBufferIndex; // +0x50
+    uint8_t               pad_54[4];
+    int64_t               m_flipArg;          // +0x58
+};
+
+// frame-submission.cpp (TU 1315)
+void sub_0b49e50(Unk_FrameSubmitRequest* pRequest);   // 0xb49e50 queue a request (callers 0xb28810, 0xb28a30)
+void sub_0b49eb0();                                   // 0xb49eb0 create the queue and the thread [I]
+void sub_0b4a740();                                   // 0xb4a740 join the thread, destroy the queue [I]
+
+// Callees in other Naughty Dog TUs (no header of their own yet).
+bool sub_09b2060(int64_t frameNumber);                // 0x9b2060 frame-params.cpp (TU 1059) [I]
+bool sub_09b33b0();                                   // 0x9b33b0 TU 1062 [I]
+void sub_0abb870();                                   // 0xabb870 submit-done-keep-alive.cpp (TU 1251)
+void sub_0b4f020(void* pCmd, uint32_t sizeInBytes);   // 0xb4f020 TU 1317, called on submit failure / timeout [I]
+
+// Gnm (SDK, not reconstructed).  Thunks in TU 1850 tail-call the libSceGnmDriver
+// imports named in the comments; argument order as the import [nid-hash import names].
+int sub_0e08e30(uint32_t count, void** dcbAddrs, uint32_t* dcbSizes, void** ccbAddrs,
+                uint32_t* ccbSizes);                                // 0xe08e30 -> sceGnmSubmitCommandBuffers
+int sub_0e08e50(uint32_t count, void** dcbAddrs, uint32_t* dcbSizes, void** ccbAddrs,
+                uint32_t* ccbSizes, uint32_t videoOutHandle, uint32_t displayBufferIndex,
+                uint32_t flipMode, int64_t flipArg);               // 0xe08e50 -> sceGnmSubmitAndFlipCommandBuffers
+int sub_0e08f50(uint32_t vqueueId, uint32_t nextOffsetInDwords);   // 0xe08f50 -> sceGnmDingDong
+// TU 1823 / 1853 (Gnm).  Roles [I] from use.
+int  sub_0dd0420(Unk_GpuQueue* pQueue, uint32_t count, void** addrs, uint32_t* sizes);   // 0xdd0420 queue submit: 0 or 0x80000001
+void sub_0e0cab0(Unk_GpuRing* pRing, void* addr, uint32_t sizeInDwords);   // 0xe0cab0 write an indirect-buffer call [I]
+void sub_0e0ce20(Unk_GpuRing* pRing, uint32_t numDwords);                   // 0xe0ce20 pad to the ring end [I]
+
+// ===========================================================================
+// ngen/shader-pool.cpp (TU 1443).  Appended by render-1.
+// ===========================================================================
+
+// Trailer at the end of a shader's code ("OrbShdr" in the low 7 bytes of m_signature:
+// assert 'kShaderBinaryInfoSignatureMask' / 'kShaderBinaryInfoSignatureU64' [N]).
+struct Unk_ShaderBinaryInfo
+{
+    uint64_t m_signature;   // +0x00 [N] low 56 bits 0x7264685362724f
+    uint32_t m_08;          // +0x08 [V 0xc3bb11] bits 10.. = code length in dwords [I]
+};
+
+// Header / code view filled by the SDK parser 0xddce60 (TU 1832) [V].
+struct Unk_ShaderCodeView
+{
+    const uint32_t* m_pHeader;   // +0x00 source +0x34; low 23 bits of [0] = code bytes [V]
+    uint32_t*       m_pCode;     // +0x08 [V]
+    uint32_t        m_10;        // +0x10 [V 0xddce87]
+};
+void sub_0ddce60(Unk_ShaderCodeView* pOut, void* pShader);   // 0xddce60 (SDK, TU 1832) [V]
+
+void PatchGradientAdjust(void* pShader);   // 0xc3ba30 [N] (callers 0xb6c4e0, 0xb6cc30)
+
+// Render-target block (render-globals area).  Same declaration as unk/ndlib-fx.h, which
+// cannot be included together with this header (g_179fb98 is declared differently there).
+// Byte view: +0x1a6 / +0x1a8 U16 current width / height [V 0xc3ba4d, 0xc3ba69].
+extern uint8_t g_17a1290[];
+
+// ===========================================================================
+// util/screen-shot.cpp (TU 1350) and its writers (screen-shot-tga/bmp/jpeg/png/exr,
+// TUs 1355-1368).  Appended by render-1.
+// ===========================================================================
+
+// Pixel buffer of a screen shot.  Field names from assert text ('buffer.m_pBuffer',
+// 'm_format != kScreenShotPixelFormatUndefined', 'm_width', 'm_height', 'm_stride') [N].
+// Formats 1..5 have 4, 4, 8, 16, 12 bytes per pixel (table 0x11865a0) [V]; 0 is
+// kScreenShotPixelFormatUndefined [N].  0x19 bytes are cleared by 0xba2670 [V].
+struct Unk_ScreenShotBuffer
+{
+    uint8_t* m_pBuffer;   // +0x00 [N]
+    int32_t  m_format;    // +0x08 [N]
+    uint32_t m_width;     // +0x0c [N]
+    uint32_t m_height;    // +0x10 [N]
+    uint32_t m_stride;    // +0x14 [N] bytes per row
+    bool     m_owned;     // +0x18 [V] set by AllocBuffer, freed by DisposeBuffer [I name]
+
+    void AllocBuffer();    // 0xba2710 [N]
+    void DisposeBuffer();  // 0xba28b0 [N]
+};
+enum { kScreenShotPixelFormatUndefined = 0 };   // [N assert text]
+
+void     sub_0ba2670(Unk_ScreenShotBuffer* pBuf);                        // 0xba2670 clear
+void     sub_0ba2680(Unk_ScreenShotBuffer* pBuf, uint8_t* pData, int32_t format, uint32_t width,
+                     uint32_t height, uint32_t stride);                  // 0xba2680 wrap (stride 0: packed)
+int32_t  sub_0ba26c0(int32_t format);                                    // 0xba26c0 bytes per pixel, -1 unknown
+bool     sub_0ba26e0(const Unk_ScreenShotBuffer* pBuf);                  // 0xba26e0 'Valid()' [N assert text]
+uint8_t* sub_0ba2970(const Unk_ScreenShotBuffer* pBuf, uint32_t x, uint32_t y);   // 0xba2970 pixel address
+
+// Output rectangle size ('outputSize.m_w', 'outputSize.m_h' [N]); passed by value.
+struct Unk_ScreenShotSize
+{
+    uint32_t m_w;   // +0x0 [N]
+    uint32_t m_h;   // +0x4 [N]
+};
+
+// Screen-shot controller.  Class name from the writers' messages
+// ('ScreenShotAct::StitchHiResScreenShotPng(): Not implemented yet!' etc.), printed by
+// functions that take this object as `this` [N].  One instance, g_1a7b960 (0xb0 bytes:
+// the type record g_1a7ba10 follows).  The ten string buffers are allocated by
+// sub_0ba2510 with the same size [V].
+struct ScreenShotAct
+{
+    int32_t  m_00;                  // +0x00 [V] -1 by default; *arg of sub_0ba2510
+    int32_t  m_04;                  // +0x04 [V] hi-res tile index (sub_0ba40c0)
+    int32_t  m_08;                  // +0x08 [V] cube face / video / texture index
+    int32_t  m_0c;                  // +0x0c [V] sub_0ba3e20
+    bool     m_10;                  // +0x10 [V] cube-map source choice (sub_0ba3070)
+    bool     m_11;                  // +0x11 [V] cube-map shot pending
+    bool     m_12;                  // +0x12 [V] video shot pending
+    bool     m_13;                  // +0x13 [V] screen shot pending
+    int32_t  m_14;                  // +0x14 [V] output type: 0 bmp, 1 tga, 2 png, 3 jpg, 4 server,
+                                    //            5 exr, 6 cube-map raw (names table 0x14f21f0)
+    int32_t  m_18;                  // +0x18 [V] stitch argument (sub_0ba3bd0)
+    bool     m_1c;                  // +0x1c [V]
+    bool     m_1d;                  // +0x1d [V] hi-res stitch pending
+    bool     m_1e;                  // +0x1e [V] stereo stitch pending
+    char*    m_20;                  // +0x20 [V] file name
+    char*    m_pSnapshotPathName;   // +0x28 [N assert 'm_pSnapshotPathName'] directory
+    char*    m_30;                  // +0x30 [V] script file name (sub_0ba29c0)
+    char*    m_38;                  // +0x38 [V] script directory (sub_0ba29c0)
+    char*    m_40;                  // +0x40 [V] full output path override
+    char*    m_48;                  // +0x48 [V]
+    char*    m_50;                  // +0x50 [V]
+    char*    m_58;                  // +0x58 [V] tmp base directory
+    char*    m_60;                  // +0x60 [V] tmp sub directory (time stamp)
+    char*    m_68;                  // +0x68 [V] cube-map base name
+    float    m_70[4][4];            // +0x70 [V] tile matrix, identity by default
+
+    ScreenShotAct();                                                      // 0xba2470
+    void sub_0ba2510(const int32_t* pId, uint32_t bufferSize);            // 0xba2510 allocate buffers
+    void sub_0ba2660(const char* s);                                      // 0xba2660
+    void sub_0ba29c0(const char* dir, const char* name);                  // 0xba29c0 ($script::take-screenshot)
+    void TakeAScreenShot(bool useScriptName);                             // 0xba2a00 [N]
+    void sub_0ba2c30(const char* s);                                      // 0xba2c30
+    void sub_0ba2c40(bool first);                                         // 0xba2c40
+    void sub_0ba2c80(const char* s);                                      // 0xba2c80
+    void sub_0ba2c90(const char* s);                                      // 0xba2c90
+    void sub_0ba2ca0(const char* s);                                      // 0xba2ca0
+    void sub_0ba2cb0();                                                   // 0xba2cb0
+    void sub_0ba3070();                                                   // 0xba3070 (RenderFrameJob)
+    void sub_0ba31f0(const char* dir, const char* name, const Unk_ScreenShotBuffer* pBuffer,
+                     uint32_t srcX, uint32_t srcY, Unk_ScreenShotSize outputSize);   // 0xba31f0 'DumpFrame' [N assert]
+    void DumpFrameRaw(const char* dir, const char* name, const Unk_ScreenShotBuffer* pBuffer,
+                      uint32_t srcX, uint32_t srcY, Unk_ScreenShotSize outputSize);  // 0xba38d0 [N]
+    void sub_0ba3b80(char* pOut, const char* dir, const char* name, const char* ext) const;   // 0xba3b80
+    void sub_0ba3bd0(int32_t arg, bool flag);                             // 0xba3bd0
+    void sub_0ba3be0(bool flag);                                          // 0xba3be0
+    void sub_0ba3bf0();                                                   // 0xba3bf0 (RenderFrameJob)
+    void sub_0ba3c80();                                                   // 0xba3c80 (RenderFrameJob)
+    void sub_0ba3d00(int32_t face);                                       // 0xba3d00 cube-map face
+    void sub_0ba3e20(int32_t value);                                      // 0xba3e20
+    bool sub_0ba31d0() const;   // 0xba31d0 g_181a770 +0x39c != 0 (rdi passed, not read; callers ignore it)
+    void sub_0ba3e50(int32_t index, bool pending);                        // 0xba3e50 video shot
+    void sub_0ba3fb0(int32_t count, int32_t index);                       // 0xba3fb0 tile matrix
+    void sub_0ba40c0(int32_t index);                                      // 0xba40c0 hi-res tile
+    void sub_0ba4160(bool left);                                          // 0xba4160 stereo eye
+    void sub_0ba41c0(int32_t mode);                                       // 0xba41c0 debug render settings
+    void sub_0ba4310(int32_t index, bool pending);                        // 0xba4310 texture shot
+
+    // Writers in other TUs (not reconstructed); same argument list as sub_0ba31f0.
+    void DumpFrameTga(const char* dir, const char* name, const Unk_ScreenShotBuffer* pBuffer,
+                      uint32_t srcX, uint32_t srcY, Unk_ScreenShotSize outputSize);  // 0xba86c0 [N] TU 1357
+    void DumpFrameBmp(const char* dir, const char* name, const Unk_ScreenShotBuffer* pBuffer,
+                      uint32_t srcX, uint32_t srcY, Unk_ScreenShotSize outputSize);  // 0xbb7a60 [N] TU 1367
+    void DumpFrameJpeg(const char* dir, const char* name, const Unk_ScreenShotBuffer* pBuffer,
+                       uint32_t srcX, uint32_t srcY, Unk_ScreenShotSize outputSize); // 0xbb8910 [N] TU 1368
+    void DumpFrameJpegToTasker(const Unk_ScreenShotBuffer* pBuffer, uint32_t srcX, uint32_t srcY,
+                               Unk_ScreenShotSize outputSize);                       // 0xbb8b60 [N] TU 1368
+    void sub_0ba6dd0(const char* dir, const char* name, const Unk_ScreenShotBuffer* pBuffer,
+                     uint32_t srcX, uint32_t srcY, Unk_ScreenShotSize outputSize);   // 0xba6dd0 png (TU 1355)
+    void sub_0bb80b0(int32_t arg, bool flag);   // 0xbb80b0 stitch hi-res bmp (TU 1367)
+    void sub_0ba7cd0(int32_t arg, bool flag);   // 0xba7cd0 'StitchHiResScreenShotPng' (TU 1355) [N msg]
+    void sub_0bb8cd0(int32_t arg, bool flag);   // 0xbb8cd0 stitch hi-res jpeg (TU 1368)
+    void sub_0bb8710(bool flag);                // 0xbb8710 'StitchStereo3dScreenShotBmp' (TU 1367) [N msg]
+    void sub_0ba7cf0(bool flag);                // 0xba7cf0 stereo png (TU 1355)
+    void sub_0bb8cf0(bool flag);                // 0xbb8cf0 stereo jpeg (TU 1368)
+};
+extern ScreenShotAct g_1a7b960;   // the controller [V 0xba450f]
+
+bool     sub_0ba2d00(Unk_ScreenShotBuffer* pOut, uint32_t renderTarget);   // 0xba2d00 GPU read-back into pOut
+const char* sub_0ba24e0();                    // 0xba24e0 screen-shot base directory
+void     sub_0ba1cd0(char* pOut);             // 0xba1cd0 "YYYYMMDD_hhmmss" (UTC)
+void     sub_0ba3ce0();                       // 0xba3ce0
+const char* sub_0ba3cf0(int32_t face);        // 0xba3cf0 cube face name (PosX ... NegZ)
+const char* sub_0ba44e0(int32_t type);        // 0xba44e0 output type extension, '???' when > 6
+void     sub_0ba4490();                       // 0xba4490 request the screen-shot camera
+
+// Out-of-line helpers of the writers (0xba66e0 / 0xba6a30 in TU 1354, 0xba6df0 in TU 1355),
+// called by sub_0ba31f0.  Roles [I].
+void     sub_0ba6df0(const char* dir, const char* name, const Unk_ScreenShotBuffer* pBuffer,
+                     uint32_t srcX, uint32_t srcY, Unk_ScreenShotSize outputSize,
+                     int32_t type);           // 0xba6df0 hand-off of a frame (type 3 jpg, 4 server, 5 exr)
+uint32_t sub_0ba66e0(int32_t compression, uint32_t width, uint32_t height, uint8_t* pOut);   // 0xba66e0 EXR header, returns bytes
+uint32_t sub_0ba6a30(int32_t compression, uint32_t y, uint32_t width, uint8_t* pOut,
+                     const uint8_t* pRow, uint64_t rowOffset);   // 0xba6a30 EXR scan line, returns bytes
+
+struct Unk_RenderOptions;   // below (render-options.cpp section)
+bool     sub_0aebc70(const Unk_RenderOptions* pOptions);   // 0xaebc70 render-options.cpp (TU 1279): mode 6 && +0x6a2
+void     sub_0a98360(void* p);                   // 0xa98360 TU 1232: empty function
+extern uint8_t g_178c78c[];                      // passed to sub_0a98360 [V]
+extern uint8_t g_1a85e50[];                      // settings targets: floats +0x108c..+0x1094 [V 0xba4254]
+extern char    g_1a7bb30[];                      // video shot base name [V 0xba3f06]
+extern char    g_1a7bb60[];                      // texture shot base name [V 0xba43fc]
+
+// TU 1457 (path unknown): wrappers of the SDK JPEG encoder (sceJpegEnc*), used by
+// screen-shot-jpeg.cpp.  0xc508c0 reads neither outW nor outH (r9, first stack slot) [V abi].
+uint32_t sub_0c508b0(uint32_t width, uint32_t height);   // 0xc508b0 width * height * 4
+bool     sub_0c508c0(uint32_t width, uint32_t height, uint32_t stride, const uint8_t* pData,
+                     int32_t mode, uint32_t outW, uint32_t outH, uint8_t* pOut,
+                     uint32_t* pSize);   // 0xc508c0 encode (mode 2: RGBA [I]); *pSize in: capacity, out: bytes
+
+// ngen/json-dom.cpp (TU 1324).  Appended by render-1.  A DOM built from the callbacks of
+// the JSON_parser library (TU 1172, unk/ndlib-io.h).  'm_type', 'kList', 'kMap', 'u_list',
+// 'u_map' and the list element's 'm_value' are assert text; other fields are by offset.
+enum Unk_JsonDomType
+{
+    kJsonDomType0 = 0,   // null (also the node's initial type)
+    kJsonDomType1 = 1,   // integer (int32, truncated from the parser's long long)
+    kJsonDomType2 = 2,   // float (converted from double)
+    kJsonDomType3 = 3,   // bool
+    kJsonDomType4 = 4,   // string (copied with sub_0bfdd60)
+    kList         = 5,
+    kMap          = 6,
+    kJsonDomType7 = 7,   // type of the static fallback node g_1538380 [V .data]
+};
+struct Unk_JsonDomNode;
+struct Unk_JsonDomListElem       // 0x10, operator new
+{
+    Unk_JsonDomNode*     m_value;    // +0x00
+    Unk_JsonDomListElem* field_08;   // +0x08 next
+};
+struct Unk_JsonDomList           // 0x18, operator new
+{
+    Unk_JsonDomNode*     field_00;   // +0x00 parent (the builder's m_curr when opened)
+    int32_t              field_08;   // +0x08 element count
+    Unk_JsonDomListElem* field_10;   // +0x10 first element
+};
+struct Unk_JsonDomMapElem        // 0x18, sub_0c81090(0x18, 8)
+{
+    char*               field_00;    // +0x00 key
+    Unk_JsonDomNode*    field_08;    // +0x08 value
+    Unk_JsonDomMapElem* field_10;    // +0x10 next
+};
+struct Unk_JsonDomMap            // 0x18, operator new; same layout as Unk_JsonDomList
+{
+    Unk_JsonDomNode*    field_00;    // +0x00 parent
+    int32_t             field_08;    // +0x08 element count
+    Unk_JsonDomMapElem* field_10;    // +0x10 first element
+};
+struct Unk_JsonDomNode           // 0x10, sub_0c81090(0x10, 8)
+{
+    int32_t m_type;                  // +0x00 Unk_JsonDomType
+    union {
+        int32_t          u_08_int;
+        float            u_08_float;
+        bool             u_08_bool;
+        char*            u_08_string;
+        Unk_JsonDomList* u_list;
+        Unk_JsonDomMap*  u_map;
+    };                               // +0x08
+};
+extern Unk_JsonDomNode g_1538380;    // fallback node returned by Elem and sub_0b5a8a0 ({7, 0})
+
+Unk_JsonDomNode*       sub_0b5a4a0(const char* path);   // 0xb5a4a0 load a file and parse it; NULL on failure
+void                   sub_0b5a680(Unk_JsonDomNode* node);   // 0xb5a680 'Release' (recursive)
+void                   sub_0b5a790(const Unk_JsonDomNode* node);
+const Unk_JsonDomNode* GetValueFromKey(const Unk_JsonDomNode* obj, const char* key);   // 0xb5a7e0
+int32_t                sub_0b5a880(const Unk_JsonDomNode* node);   // 0xb5a880 count, -1 if not a container
+const Unk_JsonDomNode* sub_0b5a8a0(const Unk_JsonDomNode* obj, const char* key);   // 0xb5a8a0
+const Unk_JsonDomNode* Elem(const Unk_JsonDomNode* list, int32_t index);   // 0xb5a910
+int32_t                sub_0b5a990(const Unk_JsonDomNode* obj, const char* key, int32_t def);
+bool                   sub_0b5aa30(const Unk_JsonDomNode* obj, const char* key, bool def);
+const char*            sub_0b5aad0(const Unk_JsonDomNode* obj, const char* key);
+
+// TU 1433 (path unknown): whole-file load through g_1743038 into an allocator-context-5
+// buffer (callers: LoadShaderBinary, json-dom.cpp and others).  Roles from the code [V].
+struct Unk_FileData
+{
+    uint8_t* m_00;   // +0x00 data (new[]), NULL when empty
+    uint64_t m_08;   // +0x08 size in bytes
+};
+bool sub_0c1ed20(Unk_FileData* pOut, const char* path);   // 0xc1ed20 open, fstat, read, close
+void sub_0c1ecf0(Unk_FileData* pData);                    // 0xc1ecf0 free (sub_0c81070) and clear
+
+// texture/tga-reader.cpp (TU 1346).  Appended by render-1.
+// Texture creation: Unk_TextureDesc2d, Unk_TextureInitData and CreateTextureMap2d are declared in
+// the ambient-shadows section above (o55-rnd-3).  The init data's m_08 holds two 32-bit words
+// here (row bytes, image bytes) [V tga-reader].
+void     sub_0b2dbb0(uint64_t* pTexture, const char* name);   // 0xb2dbb0 empty (debug name)
+
+struct Unk_TgaReadHeader                // the 18-byte TGA file header [V]
+{
+    uint8_t  field_00;              // +0x00 id length
+    uint8_t  m_colorMapType;        // +0x01 assert text
+    uint8_t  field_02;              // +0x02 image type (2/10 RGB, 3/11 grey, +8 RLE)
+    uint8_t  pad_03[9];
+    uint16_t field_0c;              // +0x0c width
+    uint16_t field_0e;              // +0x0e height
+    uint8_t  m_bits;                // +0x10 assert text
+    uint8_t  field_11;              // +0x11 descriptor (bit 5: top-left origin)
+};
+bool     sub_0b9f8d0(uint32_t** ppPixels, uint32_t* pWidth, uint32_t* pHeight,
+                     const Unk_TgaReadHeader* header);   // 0xb9f8d0 'UnpackTarga'
+uint32_t sub_0ba0200(int32_t size);                  // 0xba0200 'MipsBySize'
+uint64_t sub_0ba0320(void* pDevice, const char* path, bool mips, uint32_t* pFileSize);   // 0xba0320 load a .tga
+
+// dev/render-options.cpp (TU 1279).  Appended by render-1.  The render debug options; the one
+// instance is g_181a770 (declared elsewhere as a byte array; constructor 0xaeaf10, called
+// from the static initialiser 0xaebfd0, not reconstructed).  Only the fields the reconstructed
+// accessors touch are declared.  'm_subPixelIdx' and 'kMaxNumHirezCapturePass' (64) are assert text.
+struct Unk_RenderOptions
+{
+    int32_t  field_000;              // +0x000 mode 1..6 (meaning UNRESOLVED; read by $script::is-3d?)
+    int32_t  field_004;              // +0x004
+    int32_t  field_008;              // +0x008
+    uint8_t  pad_00c[0xe5 - 0x0c];
+    uint8_t  field_0e5;              // +0x0e5
+    uint8_t  pad_0e6[0x24c - 0xe6];
+    float    field_24c;              // +0x24c field of view in degrees [I]
+    float    field_250;              // +0x250 tan(field_24c / 2)
+    uint8_t  pad_254[0x414 - 0x254];
+    int32_t  field_414;              // +0x414
+    uint8_t  pad_418[0x470 - 0x418];
+    uint8_t  field_470;              // +0x470
+    uint8_t  pad_471[0x48c - 0x471];
+    int32_t  field_48c;              // +0x48c hi-res capture tiles per side, n: (2n - 1)^2 + 1 passes
+    int32_t  m_subPixelIdx;          // +0x490
+    uint8_t  pad_494[4];
+    int64_t  field_498[64];          // +0x498 frame number of each capture pass (0 = not started)
+    uint8_t  pad_698[0x69e - 0x698];
+    uint8_t  field_69e;              // +0x69e
+    uint8_t  field_69f;              // +0x69f
+    uint8_t  pad_6a0[2];
+    uint8_t  field_6a2;              // +0x6a2
+    uint8_t  pad_6a3[0x7b3 - 0x6a3];
+    bool     field_7b3;              // +0x7b3 cached-device-context.cpp: skip redundant state sets (loaded as a bool [V 0xb4c55d])
+};
+void     sub_0aebad0(Unk_RenderOptions* p, float degrees);   // 0xaebad0
+void     sub_0aebb10(Unk_RenderOptions* p);                  // 0xaebb10
+bool     sub_0aebb50(const Unk_RenderOptions* p);            // 0xaebb50 mode 3
+bool     sub_0aebb60(const Unk_RenderOptions* p);            // 0xaebb60 mode 2
+bool     sub_0aebb70(const Unk_RenderOptions* p);            // 0xaebb70 mode 2, 4 or 5
+bool     sub_0aebb90(const Unk_RenderOptions* p);            // 0xaebb90 mode 2 or 3
+bool     sub_0aebba0(const Unk_RenderOptions* p);            // 0xaebba0 mode 4 or 5
+bool     sub_0aebbb0(const Unk_RenderOptions* p);            // 0xaebbb0 mode 5
+bool     sub_0aebbc0(const Unk_RenderOptions* p);            // 0xaebbc0
+bool     sub_0aebbf0(const Unk_RenderOptions* p);            // 0xaebbf0 mode 4
+bool     sub_0aebc00(const Unk_RenderOptions* p);            // 0xaebc00
+bool     sub_0aebc30(const Unk_RenderOptions* p);            // 0xaebc30 mode 1 or 6
+bool     sub_0aebc50(const Unk_RenderOptions* p);            // 0xaebc50 mode 1, 3 or 6
+bool     sub_0aebc90(const Unk_RenderOptions* p);            // 0xaebc90 mode 6
+int32_t* sub_0aebca0(Unk_RenderOptions* p);                  // 0xaebca0 &field_004
+int32_t* sub_0aebcb0(Unk_RenderOptions* p);                  // 0xaebcb0 &field_008
+int32_t  sub_0aebcc0(const Unk_RenderOptions* p);            // 0xaebcc0 field_000
+int32_t  sub_0aebcd0(const Unk_RenderOptions* p);            // 0xaebcd0 number of hi-res capture passes
+int32_t  sub_0aebce0(const Unk_RenderOptions* p, int32_t n); // 0xaebce0 the same for n (p not read)
+bool     IsHiresCaptureFrameDone(const Unk_RenderOptions* p, uint32_t frame);   // 0xaebcf0
+Unk_Vec4 GetCameraScaleOffset(Unk_RenderOptions* p);         // 0xaebd70 (scale, scale, offset x, offset y)
+void     sub_0aebea0(Unk_RenderOptions* p, int32_t value);   // 0xaebea0 field_008 = value
+void     sub_0aebeb0(Unk_RenderOptions* p);                  // 0xaebeb0 choose the mode from field_004 / field_008
+int32_t  sub_0aebf30(const Unk_RenderOptions* p);            // 0xaebf30
+void     sub_0aebf50(Unk_RenderOptions* p, bool on);         // 0xaebf50
+
+// TU 1245 (path unknown): returns true (body 'mov al, 1').  rdi = &g_179f820.
+struct Unk_179f820;
+bool     sub_0ab0670(const Unk_179f820* p);   // 0xab0670
+
+// util/exr-image.cpp (TU 1362).  Appended by render-1.  The OpenEXR writer behind the cutscene
+// capture screenshots (CutsceneCaptureRenderSaveScreenshotBufferToDisk).  Layout from the
+// constructor 0xbaf650 (stores +0x00..+0x37), the destructor 0xbaf670 and the adders.
+struct Unk_AllocContext;
+struct Unk_ExrAttribute            // 0x28 bytes [V: stride of both arrays]
+{
+    const char* m_name;            // +0x00 sorted with strcmp (0xbaf7b0)
+    const char* m_type;            // +0x08 EXR type name ("string", ...)
+    const void* m_data;            // +0x10 owned copy unless (m_flags & 1)
+    uint64_t    m_size;            // +0x18
+    uint32_t    m_flags;           // +0x20 bit 0: data not owned
+    uint8_t     pad_24[4];
+};
+struct Unk_ExrChannel              // 0x28 bytes; only +0x18 (freed by the destructor) is known
+{
+    uint8_t     pad_00[0x18];
+    void*       field_18;          // +0x18
+    uint8_t     pad_20[8];
+};
+struct Unk_ExrImage
+{
+    uint32_t          m_context;   // +0x00 allocator context of every owned buffer
+    uint8_t           pad_04[4];
+    Unk_ExrChannel*   field_08;    // +0x08 channels
+    uint64_t          field_10;    // +0x10 channel count
+    Unk_ExrAttribute* field_18;    // +0x18 attributes (capacity 64)
+    uint64_t          field_20;    // +0x20 attribute count
+    uint32_t          field_28;    // +0x28 width [I]
+    uint8_t           pad_2c[4];
+    uint32_t          field_30;    // +0x30 height [I]
+    uint8_t           pad_34[4];
+};
+void     sub_0baf650(Unk_ExrImage* p, const Unk_AllocContext* context);   // 0xbaf650 constructor
+void     sub_0baf670(Unk_ExrImage* p);                                    // 0xbaf670 destructor
+int      sub_0baf7b0(const void* a, const void* b);                       // 0xbaf7b0 attribute name compare
+bool     sub_0bb06d0(Unk_ExrImage* p, const char* name, const char* type, const void* data,
+                     uint64_t size, uint32_t flags);                      // 0xbb06d0 add attribute
+bool     sub_0bb0760(Unk_ExrImage* p, const char* name, const char* value);   // 0xbb0760 add "string" attribute
+// 0xbb0800 (not reconstructed): add a channel covering (x0, y0)..(x1, y1).  Parameter types from
+// the register use of its one caller 0xbb0f30. INFERRED.
+bool     sub_0bb0800(Unk_ExrImage* p, const char* name, uint32_t x0, uint32_t y0, uint32_t x1,
+                     uint32_t y1, const void* data, int32_t type, uint64_t xStride, uint64_t yStride);
+bool     sub_0bb0f30(Unk_ExrImage* p, const char* name, const void* data, int32_t type,
+                     uint64_t xStride, uint64_t yStride);                 // 0xbb0f30 whole-image channel
+
+// ndgi/cached-device-context.cpp (TU 1316).  Appended by render-1.  Redundant-state filters in
+// front of the ndgi-orbis-device-context.cpp setters (TU 1312): each remembers the last value in
+// the context and skips the device call when g_181a770 +0x7b3 is set and nothing changed.
+// SetVsConstantBuffers is declared above.
+void     SetPsConstantBuffers(Unk_GfxContext* pCtx, uint32_t slot, uint32_t count, void* const* ppBuffers);   // 0xb4bb90
+void     SetVsSamplers(Unk_GfxContext* pCtx, uint32_t slot, uint32_t count, void* const* ppSamplers);          // 0xb4bd60
+void     SetPsSamplers(Unk_GfxContext* pCtx, uint32_t slot, uint32_t count, void* const* ppSamplers);          // 0xb4bf30
+void     SetVsTextures(Unk_GfxContext* pCtx, uint32_t slot, uint32_t count, void* const* ppTextures);          // 0xb4c100
+void     SetPsTextures(Unk_GfxContext* pCtx, uint32_t slot, uint32_t count, void* const* ppTextures);          // 0xb4c320
+// Blend state: pBlendFactor NULL means (1, 1, 1, 1); the cache is bypassed unless
+// targetMask == 0xff and pMask == NULL.  targetMask: render targets 0..7 that take the state's
+// control word; pMask (NULL = all bits) is ANDed with the state's second word (0xb2f730).
+void     sub_0b4b840(Unk_GfxContext* pCtx, void* pBlendState, const float* pBlendFactor, const uint32_t* pMask,
+                     uint8_t targetMask);                                                   // 0xb4b840
+void     sub_0b4b920(Unk_GfxContext* pCtx, void* pDepthState, uint32_t stencilRef);   // 0xb4b920 [I]
+void     sub_0b4b980(Unk_GfxContext* pCtx, void* pRasterState);                       // 0xb4b980 [I]
+void     sub_0b4c540(Unk_GfxContext* pCtx, void* p);                                  // 0xb4c540
+void     sub_0b4c580(Unk_GfxContext* pCtx, void* p);                                  // 0xb4c580
+bool     sub_0b4c5c0(Unk_GfxContext* pCtx, void* p);   // 0xb4c5c0 stores p; true if unchanged and caching on
+
+// ndgi-orbis-device-context.cpp (TU 1312) and ndgi-orbis-device.cpp (TU 1313), not
+// reconstructed.  Argument types from the cached wrappers above; roles UNRESOLVED.
+void     sub_0b2f730(Unk_GfxContext* pCtx, void* pBlendState, const float* pBlendFactor, const uint32_t* pMask,
+                     uint8_t targetMask);
+void     sub_0b2f7f0(Unk_GfxContext* pCtx, void* pDepthState, uint32_t stencilRef);
+void     sub_0b2ff00(Unk_GfxContext* pCtx, void* pRasterState);
+void     sub_0b31bb0(Unk_GfxContext* pCtx, uint32_t slot, uint32_t count, void* const* pp);   // VS constant buffers
+void     sub_0b31c70(Unk_GfxContext* pCtx, uint32_t slot, uint32_t count, void* const* pp);   // PS constant buffers
+void     sub_0b31f10(Unk_GfxContext* pCtx, uint32_t slot, uint32_t count, void* const* pp);   // VS samplers
+void     sub_0b31f70(Unk_GfxContext* pCtx, uint32_t slot, uint32_t count, void* const* pp);   // PS samplers
+void     sub_0b321b0(Unk_GfxContext* pCtx, uint32_t slot, uint32_t count, void* const* pp);   // VS textures
+void     sub_0b321d0(Unk_GfxContext* pCtx, uint32_t slot, uint32_t count, void* const* pp);   // PS textures
+void     sub_0b32430(Unk_GfxContext* pCtx, void* p);
+void     sub_0b325c0(Unk_GfxContext* pCtx, void* p);
+void     sub_0b43d00(void* const* ppTexture, void* p);   // TU 1313: sub_0b2de20(*ppTexture, p)
+
+// ndgi device context layout (TUs 1312 and 1316).  Appended by render-1.  Unk_GfxContext is kept
+// incomplete in the shared headers; these files cast it to this view.  Only offsets the two TUs
+// touch are declared.  +0x000 is the Gnmx graphics context (unk/gnmx.h), +0x2e8 the TU 1824 member.
+struct Unk_NdgiDeviceContext
+{
+    uint8_t  pad_0000[0x30c];
+    uint32_t field_030c;                         // +0x030c sub_0b28520 result [V 0xb32930]
+    uint8_t  pad_0310[0xe888 - 0x310];
+    uint8_t  field_e888;                         // +0xe888 set / cleared by 0xb308e0 / 0xb308f0
+    uint8_t  pad_e889[0xe8c0 - 0xe889];
+    void*    field_e8c0;                         // +0xe8c0 passed to sub_0b43d00 (cached-device-context.cpp)
+    uint8_t  pad_e8c8[0x10];
+    // Cached state (cached-device-context.cpp).  Array names from assert text.
+    void*    field_e8d8;                         // +0xe8d8 blend state
+    float    field_e8e0[4];                      // +0xe8e0 blend factor
+    void*    field_e8f0;                         // +0xe8f0 depth state [I]
+    uint32_t field_e8f8;                         // +0xe8f8 stencil reference [I]
+    uint8_t  pad_e8fc[4];
+    void*    field_e900;                         // +0xe900 raster state [I]
+    void*    m_ahCurrentVsConstantBuffers[16];   // +0xe908
+    void*    m_ahCurrentPsConstantBuffers[16];   // +0xe988
+    void*    m_ahCurrentVsSamplerStates[16];     // +0xea08
+    void*    m_ahCurrentPsSamplerStates[16];     // +0xea88
+    void*    m_ahCurrentVsTextures[128];         // +0xeb08
+    void*    m_ahCurrentPsTextures[128];         // +0xef08
+    void*    field_f308;                         // +0xf308
+    void*    field_f310;                         // +0xf310
+    void*    field_f318;                         // +0xf318
+};
+
+// ndgi-orbis-device-context.cpp (TU 1312).  Appended by render-1 (the declarations of
+// sub_0b2f730 .. sub_0b325c0 above belong to it as well).  Roles UNRESOLVED unless noted.
+extern void* g_19b39b0;   // six pointer slots with a setter and a getter each [V 0xb2e6b0..0xb2e760]
+extern void* g_19b39b8;
+extern void* g_19b39c0;
+extern void* g_19b39c8;
+extern void* g_19b39d0;
+extern void* g_19b39d8;
+void   sub_0b2e6b0(void* p);   void* sub_0b2e710(void);
+void   sub_0b2e6c0(void* p);   void* sub_0b2e720(void);
+void   sub_0b2e6d0(void* p);   void* sub_0b2e730(void);
+void   sub_0b2e6e0(void* p);   void* sub_0b2e740(void);
+void   sub_0b2e6f0(void* p);   void* sub_0b2e750(void);
+void   sub_0b2e700(void* p);   void* sub_0b2e760(void);
+// 0xb2e770 (not reconstructed): arguments 2 and 3 are 64-bit and swap roles between callers.
+void   sub_0b2e770(Unk_GfxContext* pCtx, uint64_t a, uint64_t b, uint32_t dwords, bool c);
+void   sub_0b2ea30(Unk_GfxContext* pCtx, uint64_t a, uint64_t b, uint32_t dwords, bool c);
+void   sub_0b2ec50(Unk_GfxContext* pCtx, uint32_t value);
+void   sub_0b2ec70(Unk_GfxContext* pCtx, void* p, uint32_t value);
+void   sub_0b2ecb0(Unk_GfxContext* pCtx, void* p, uint32_t value);
+void   sub_0b2f3b0(Unk_GfxContext* pCtx, void* p, uint32_t count);
+void   sub_0b2f710(Unk_GfxContext* pCtx, uint32_t index);
+void   sub_0b2fd00(Unk_GfxContext* pCtx);
+void   sub_0b30570(Unk_GfxContext* pCtx);
+void   sub_0b30580(Unk_GfxContext* pCtx);
+void   sub_0b30590(Unk_GfxContext* pCtx);
+void   sub_0b305b0(Unk_GfxContext* pCtx, uint32_t value);
+void   sub_0b306d0(Unk_GfxContext* pCtx, void* p, uint64_t value);
+void   sub_0b306f0(Unk_GfxContext* pCtx, void* p);
+void   sub_0b30710(Unk_GfxContext* pCtx, void* p);
+void   RunUserReadBackCallback(uint64_t arg);   // 0xb30730 job entry: calls the function at *arg with arg
+void   sub_0b30880(Unk_GfxContext* pCtx);
+void   sub_0b308e0(Unk_GfxContext* pCtx);
+void   sub_0b308f0(Unk_GfxContext* pCtx);
+void   sub_0b31160(Unk_GfxContext* pCtx);
+void   sub_0b31190(Unk_GfxContext* pCtx);
+void   sub_0b311a0(Unk_GfxContext* pCtx, void* p, uint32_t value);
+void   sub_0b31470(Unk_GfxContext* pCtx);
+void   sub_0b31a70(Unk_GfxContext* pCtx, void* p, uint32_t bytes);   // stage 2
+void   sub_0b31a90(Unk_GfxContext* pCtx, void* p, uint32_t bytes);   // stage 1
+void   sub_0b31ab0(Unk_GfxContext* pCtx, void* p, uint32_t bytes);   // stage 3
+void   sub_0b31ad0(Unk_GfxContext* pCtx, void* p, uint32_t bytes);   // stage 0
+// 0xb32090 / 0xb2fbd0 (not reconstructed): per-stage slot setters.
+void   sub_0b32090(Unk_GfxContext* pCtx, uint32_t stage, uint32_t slot, uint32_t count, void* const* pp);
+void   sub_0b2fbd0(Unk_GfxContext* pCtx, uint32_t stage, uint32_t slot, uint32_t count, void* const* pp);
+void   sub_0b321f0(Unk_GfxContext* pCtx, uint32_t slot, uint32_t count, void* const* pp);   // stage 3
+void   sub_0b32210(Unk_GfxContext* pCtx, uint32_t slot, uint32_t count, void* const* pp);   // stage 0
+void   sub_0b323f0(Unk_GfxContext* pCtx, uint32_t slot, uint32_t count, void* const* pp);   // stage 1
+void   sub_0b32410(Unk_GfxContext* pCtx, uint32_t slot, uint32_t count, void* const* pp);   // stage 0
+void   sub_0b32920(Unk_GfxContext* pCtx, uint32_t index);
+uint64_t sub_0b32ab0(Unk_GfxContext* pCtx, const uint64_t* p);   // *p (pCtx not read)
+// Per-stage constant buffer / sampler setters (stage-specific copies 0xb31bb0.. / 0xb31f10..
+// are declared above as VS / PS; 3 and 0 here).
+void   sub_0b31af0(Unk_GfxContext* pCtx, uint32_t stage, uint32_t slot, uint32_t count, void* const* pp);
+void   sub_0b31d30(Unk_GfxContext* pCtx, uint32_t slot, uint32_t count, void* const* pp);   // stage 3
+void   sub_0b31df0(Unk_GfxContext* pCtx, uint32_t slot, uint32_t count, void* const* pp);   // stage 0
+void   sub_0b31eb0(Unk_GfxContext* pCtx, uint32_t stage, uint32_t slot, uint32_t count, void* const* pp);
+void   sub_0b31fd0(Unk_GfxContext* pCtx, uint32_t slot, uint32_t count, void* const* pp);   // stage 3
+void   sub_0b32030(Unk_GfxContext* pCtx, uint32_t slot, uint32_t count, void* const* pp);   // stage 0
+// ndgi-orbis-device.cpp (TU 1313): the descriptor of a buffer handle, (*ph) + 0x10 [V 0xb43550].
+struct Unk_NdgiBufferDesc
+{
+    uint8_t  pad_00[8];
+    uint64_t field_08;   // +0x08 low 16 bits: type; bit 63: m_bUniqueDynamicSingleFrameCopy (assert text)
+};
+Unk_NdgiBufferDesc* sub_0b43550(void* const* ph);
+void   sub_0b32d40(Unk_GfxContext* pCtx);
+void   sub_0b32d50(Unk_GfxContext* pCtx);
+void   sub_0b32df0(Unk_GfxContext* pCtx);
+struct Unk_JobNameRecord;                 // unk/job.h
+extern Unk_JobNameRecord g_19b39e0;       // job-name record of RunUserReadBackCallback
+void   sub_0b32ef0(void);                 // 0xb32ef0 static initialiser: registers it
+void   sub_0b2f480(void);   // empty functions; signatures UNRESOLVED
+void   sub_0b30560(void);
+void   sub_0b30850(void);
+void   sub_0b30860(void);
+void   sub_0b30870(void);
+void   sub_0b32ac0(void);
+// ndgi-orbis.cpp (TU 1311) and ndgi-orbis-device.cpp (TU 1313), not reconstructed.
+uint32_t sub_0b284f0(int32_t index);   // table 0x1177340, 17 entries; int 0x41 out of range [V]
+uint32_t sub_0b28520(int32_t index);   // table 0x1177390, 5 entries [V]
+uint32_t sub_0b3a660(void);            // returns the u32 at 0x1a38db0 [V]
+uint32_t sub_0b3a620(void);            // frame number (sub_09b1f00) % 3 [V]
+
+// interface/material-table.cpp (TU 1294).  Appended by render-1.  Unk_MaterialTable itself is in
+// unk/ndlib-util.h (count +0x02, 0x28-byte entries +0x08 with a pointer at +0x00 and the id at +0x08).
+struct Unk_MaterialTable;
+struct Unk_TextureCollection           // 0x10 bytes [V 0xafdc10 stride]
+{
+    uint32_t m_technique;              // +0x00 compared with techniqueIndex [V]
+    uint32_t m_numTextures;            // +0x04 (assert text)
+    void**   m_textures;               // +0x08
+};
+// The texture collections of a material table.  INFERRED: the same 0x30-byte object as
+// Unk_MaterialTable (data-loading.cpp allocates 0x30 bytes; 0xafeeb0 fills +0x10..+0x2f).
+struct Unk_TextureCollectionSet
+{
+    uint8_t                pad_00[0x18];
+    int32_t                m_numTextureCollections;   // +0x18 (assert text)
+    uint8_t                pad_1c[4];
+    Unk_TextureCollection* field_20;                  // +0x20
+};
+struct Unk_MaterialTableCopy           // 0x20 bytes copied by 0xafdd20 [V]
+{
+    uint32_t field_00;
+    uint8_t  pad_04[4];
+    uint64_t field_08;
+    uint64_t field_10;
+    uint64_t field_18;
+};
+struct Unk_MaterialListNode            // intrusive list node; head g_1820708 (file-static in material-table.cpp; +0x00 vtable vt_14f07c0)
+{
+    void*                 field_00;
+    Unk_MaterialListNode* field_08;    // +0x08 previous [I]
+    Unk_MaterialListNode* field_10;    // +0x10 next [I]
+};
+struct Unk_MasterMaterialEntry         // 0x10 bytes; table g_181e700 (0x200 entries to 0x1820700)
+{
+    void*    field_00;
+    uint32_t field_08;                 // +0x08 key
+    uint8_t  pad_0c[4];
+};
+extern Unk_MasterMaterialEntry g_181e700[];
+extern uint32_t                g_1820700;    // entries in use
+void     sub_0afd9b0(Unk_TextureCollectionSet* p);                                    // 0xafd9b0 free collections
+void*    sub_0afda20(void* const* p);                                                 // 0xafda20
+uint32_t sub_0afda50(const uint32_t* const* p);                                       // 0xafda50
+uint32_t GetNumTexturesByIndex(const Unk_TextureCollectionSet* p, uint32_t techniqueIndex);   // 0xafdbb0
+void*    GetTextureByIndex(const Unk_TextureCollectionSet* p, uint32_t techniqueIndex, uint32_t textureIndex);   // 0xafdc40
+void     sub_0afdd20(Unk_MaterialTableCopy* dst, const Unk_MaterialTableCopy* src);  // 0xafdd20
+void     sub_0afdd40(Unk_MaterialTable* t, void* data);                               // 0xafdd40 (data not read)
+bool     sub_0afdd50(Unk_MaterialTable* t, const char* name);                         // 0xafdd50 returns true
+uint32_t sub_0afe0f0(Unk_MaterialTable* table, uint32_t id);                          // 0xafe0f0 index or 0xffffffff
+void     sub_0afe8a0(Unk_MaterialTable* t, void* a, uint32_t b);                      // 0xafe8a0
+void     sub_0afedd0(Unk_MaterialTable* t, void* a, void* b, uint32_t c, uint32_t d); // 0xafedd0
+void     sub_0afee40(Unk_MaterialTable* t, void* a, uint32_t b);                      // 0xafee40
+void     sub_0afe910(Unk_MaterialTableCopy* p);                                       // 0xafe910 (not reconstructed)
+void     sub_0afeeb0(Unk_MaterialTable* t, const Unk_MaterialTableCopy* src);         // 0xafeeb0
+void*    sub_0aff1c0(uint32_t key);                                                   // 0xaff1c0 master table lookup
+void     sub_0aff200(void (*fn)(void* p, void* arg), void* arg);                      // 0xaff200 for each master entry
+void     sub_0aff260(void);                                                           // 0xaff260 list init
+void     sub_0aff280(Unk_MaterialListNode* node);                                     // 0xaff280 append
+void     sub_0aff2b0(Unk_MaterialListNode* node);                                     // 0xaff2b0 unlink
+bool     sub_0afefb0(void);                                                           // 0xafefb0 returns true
+void     sub_0afefc0(void);   // empty; signatures UNRESOLVED
+void     sub_0aff1a0(void);
+void     sub_0aff1b0(void);
+void     sub_0aff2d0(void);
+void     sub_0aff2e0(void);
+// ngen/material.cpp (TU 1329), not reconstructed.
+void     sub_0b6bec0(void* p, void* a, uint32_t b);
+void     sub_0b6bf30(void* p, void* a, void* b, uint32_t c, uint32_t d);
+void     sub_0b6c010(void* p, void* a, uint32_t b);
+
+void   sub_0b26540(void);
+// ndgi-orbis-device.cpp (TU 1313), not reconstructed: release a device object in place.
+void   sub_0b3fbf0(void* pp);
+void   sub_0b41620(void* pp);
+void   sub_0b43570(void* pp);
+
+// ===========================================================================
+// post/post-shape-win.cpp (TU 1339).  Appended by render-1.
+// ===========================================================================
+
+// Post-shape geometry: vertex / index buffers created by sub_0b90410 [V 0xb904b6..0xb90767,
+// 0xb90875, 0xb908ad] and released by sub_0b916d0.  Per-buffer roles from the vertex data
+// (unit quad, full-screen triangle, quad at z = 1, cube, 10 x 10 sphere) [I].
+struct Unk_PostShapes
+{
+    void*    m_quadVb;           // +0x00 4 vertices, stride 0x14 (x y z u v)
+    void*    m_quadIb;           // +0x08 6 indices
+    void*    m_triangleVb;       // +0x10 3 vertices, stride 0x14
+    void*    m_quad2Ib;          // +0x18 3 indices {0, 1, 2}
+    void*    m_quad2Vb;          // +0x20 4 vertices, stride 0x14, z = 1
+    void*    m_stripIb;          // +0x28 4 indices {0, 1, 3, 2}
+    void*    m_cubeVb;           // +0x30 8 vertices, stride 0xc
+    void*    m_cubeIb;           // +0x38 36 indices
+    void*    m_sphereVb;         // +0x40 stride 0x10
+    void*    m_sphereIb;         // +0x48
+    uint32_t m_sphereNumIndices; // +0x50
+};
+
+// TU 1314 (no source path; strings "VertexBuffer" / "IndexBuffer").  Argument roles from the
+// packing into the descriptor words [V 0xb49231..0xb4927a, 0xb49369..0xb493af]; UNRESOLVED
+// beyond that.
+void* sub_0b49220(Unk_GfxDevice* pDev, const uint32_t* pUsage, const void* pData, uint32_t count,
+                  uint32_t stride, uint16_t a, int32_t b, uint32_t c);         // vertex buffer
+void* sub_0b49360(Unk_GfxDevice* pDev, const uint32_t* pUsage, const void* pData, uint32_t size,
+                  uint16_t a, int32_t b, uint32_t c);                          // index buffer
+
+// TU 1261 (no source path): sphere vertex / index counts and generation [I from the caller].
+void sub_0ac9ff0(uint32_t a, uint32_t b, uint32_t* pNumVerts, uint32_t* pNumIndices);
+void sub_0aca010(uint32_t a, uint32_t b, __m128* pVerts, uint16_t* pIndices);
+
+// ndgi-orbis-device-context.cpp (TU 1312), not reconstructed.
+void sub_0b2f670(Unk_GfxContext* pCtx, void* pIndexBuffer, uint32_t a, uint32_t b);   // bind index buffer [I]
+void sub_0b301c0(Unk_GfxContext* pCtx, uint32_t count, uint32_t a, uint32_t b);       // indexed draw [I]
+void sub_0b32740(Unk_GfxContext* pCtx, void* pShader);   // GS shader: asserts when non-NULL [N]
+
+// TU 1351 (no source path): constant buffers holding a 4x4 matrix / one vector [V size 0x40 / 0x10].
+// By value: the callers build a copy and pass its address (non-trivial Unk_Vec4 copies) [V 0xb915f5].
+void* sub_0ba4cf0(Unk_GfxContext* pCtx, Unk_Mat44 mat);
+void* sub_0ba4eb0(Unk_GfxContext* pCtx, Unk_Vec4 vec);
+
+// Post-shading technique, 0x18-byte entries of the array at g_1a75f30+0x7d0 [V 0xb90d77].
+struct Unk_PostTechnique
+{
+    void* m_vs;     // +0x00 bound with sub_0b4c540
+    void* m_ps;     // +0x08 bound with sub_0b4c580
+    void* m_10;     // +0x10 non-NULL selects sub_0b32920(ctx, 1) [V 0xb91670]
+};
+
+// Render globals.  Same declarations as unk/ndlib-fx.h, which cannot be included together with
+// this header.  Offsets used by TU 1339: +0x508 / +0x518 constant allocators, +0x7d0 the
+// post-shading technique array (0x18-byte entries) [V 0xb908f7, 0xb90ad5, 0xb90d7b].
+extern uint8_t g_1a75f30[];
+void* sub_0b436b0(void** pAlloc, uint32_t size, void** ppGpu);
+void  sub_0b437d0(void** pAlloc, Unk_GfxContext* pCtx, void* p, uint32_t size);
+
+// ===========================================================================
+// gui/hud-quad.cpp (TU 1290).  Appended by render-1.
+// ===========================================================================
+
+// Two floats copied as one 8-byte unit [V 0xaf8032].  Same shape as unk/camera.h's Unk_Vec2f,
+// kept separate so this header does not include camera.h.
+struct Unk_HudVec2
+{
+    float x, y;
+};
+
+// HUD vertex, 0x40 bytes.  The first 0x1c bytes are copied as one block and the two vectors
+// separately [V 0xaf7f30], so the vectors are the non-trivial Unk_Vec4.  Roles from the quad
+// builders: position (z = 0), texcoord; +0x14 is not written by them [V 0xaf8000].
+struct Unk_HudVertex
+{
+    float     m_pos[3];          // +0x00
+    Unk_HudVec2 m_uv;              // +0x0c
+    float     m_14[2];           // +0x14
+    Unk_Vec4  m_color0;          // +0x20 per-corner colour [I]
+    Unk_Vec4  m_color1;          // +0x30 same value on all four corners [V 0xaf8000]
+};
+
+struct Unk_HudQuad               // 0x110 bytes (0x104 used)
+{
+    Unk_HudVertex m_verts[4];    // +0x000 corners in order (x0,y0) (x1,y0) (x1,y1) (x0,y1)
+    uint32_t      m_100;         // +0x100 0 from every builder
+};
+
+// Screen rectangle used by sub_0af8100: size, position, texcoord corners [V 0xaf8100].
+struct Unk_HudRect
+{
+    float     m_w, m_h;          // +0x00
+    float     m_x, m_y;          // +0x08
+    Unk_HudVec2 m_uv0;             // +0x10
+    Unk_HudVec2 m_uv1;             // +0x18
+};
+
+struct Unk_HudTextures           // four texture handles (0x20 bytes) [V 0xaf8800]
+{
+    void* m_tex[4];
+};
+
+// Quad drawing state: an open batch (or NULL) and the current textures [V 0xaf9841..0xaf9851].
+struct Unk_HudQuadState
+{
+    void*           m_batch;     // +0x00
+    uint8_t         pad_08[8];
+    Unk_HudTextures m_textures;  // +0x10
+};
+
+// HUD draw-queue items (list node, type word, payload) [V 0xaf992a, 0xaf9704].
+struct Unk_HudListNode
+{
+    Unk_HudListNode* m_next;
+    Unk_HudListNode* m_prev;
+};
+struct Unk_HudTexturesItem       // type 0x3039, 0x50 bytes
+{
+    Unk_HudListNode m_link;      // +0x00
+    uint32_t        m_type;      // +0x10
+    uint32_t        pad_14;
+    Unk_HudTextures m_textures;  // +0x18
+    bool            m_hasColor;  // +0x38
+    uint8_t         pad_39[7];
+    Unk_Vec4f       m_color;     // +0x40
+};
+struct Unk_HudQuadItem           // type 0x303a
+{
+    Unk_HudListNode m_link;      // +0x000
+    uint32_t        m_type;      // +0x010
+    uint32_t        pad_14[3];
+    Unk_HudQuad     m_quad;      // +0x020
+    float           m_130;       // +0x130 from sub_0ba1150
+};
+
+// HudDrawQueue: declared in the hud-draw-queue section below (g_181db90).
+class HudDrawQueue;
+
+// nd-hud.cpp (TU 1289), not reconstructed: texture reference (table, index) returned in two
+// registers by sub_0af6800 and resolved by sub_0af6920 [V 0xaf9d24..0xaf9d2e].  INFERRED roles.
+struct Unk_HudTexRef
+{
+    const void* m_table;
+    uint32_t    m_index;
+};
+Unk_HudTexRef sub_0af6800(void* p);
+void*         sub_0af6920(Unk_HudTexRef ref);
+
+float sub_0ba1150(void);   // TU 1348 (no source path)
+
+// hud-quad.cpp functions not reconstructed yet.
+bool  sub_0af8810(void* pBatch, const Unk_HudTextures* pTextures, const Unk_Vec4f* pColor);
+void  sub_0af8d40(void* pBatch, const Unk_HudQuad* pQuad, float a);
+void  sub_0af9d60(HudDrawQueue* pQueue, const Unk_HudQuadItem* pItem);   // PushItem for quad items
+void  sub_0af9ab0(Unk_HudQuadState* pState, bool a);
+
+// ===========================================================================
+// gui/hud-draw-queue.cpp (TU 1286).  Appended by render-1.
+// ===========================================================================
+#include "unk/memory.h"   // HeapArena (leaf header: stddef/stdint only)
+
+// HudDrawQueue [N: 'HudDrawQueue is out of space', 'Unknown HudDrawQueue::Item encountered'].
+// Items are allocated from the queue's arena and appended to a circular list with a sentinel
+// node by the inline PushItem (hud-draw-queue.h, line 0xcc) [V 0xaf0db0, 0xaf98b5].  Size 0x90.
+struct Unk_HudDrawList               // returned by value [V 0xaf1200]; 0x19 bytes cleared
+{
+    Unk_HudListNode* m_first;        // +0x00
+    Unk_HudListNode* m_08;           // +0x08 queue m_80
+    Unk_HudListNode* m_10;           // +0x10 queue m_88
+    bool             m_18;           // +0x18 only cleared
+};
+
+class HudDrawQueue
+{
+public:
+    HudDrawQueue();                                 // 0xaf0960
+    void sub_0af09a0(void* mem, uint32_t size);     // set the arena's block (INFERRED: Init)
+    void sub_0af0db0();                             // push a type 0x3043 item, remember it in m_80
+    void sub_0af0e90();                             // push a type 0x3044 item, remember it in m_88
+    Unk_HudDrawList sub_0af1200();                  // detach the list
+    void sub_0af1240();                             // empty the list and the arena (INFERRED: Reset)
+
+    bool             m_00;           // +0x00 [V 0xaf0960]
+    uint8_t          pad_01[0xf];
+    HeapArena        m_arena;        // +0x10
+    Unk_HudListNode  m_list;         // +0x70 sentinel: m_next first item, m_prev last item
+    Unk_HudListNode* m_80;           // +0x80
+    Unk_HudListNode* m_88;           // +0x88
+};
+extern HudDrawQueue g_181db90;       // defined in hud-draw-queue.cpp
+
+// Draw (assert function name 'Draw' [N]): walks the items from pFirst and draws each through
+// the batch.  Not reconstructed.
+void sub_0af0f70(void* pBatch, Unk_HudListNode* pFirst);
+
+// ===========================================================================
+// lighting/light-rendering-win.cpp (TU 1303).  Appended by render-1.
+// Same prototypes as unk/ndlib-fx.h, which cannot be included together with this header.
+// ===========================================================================
+extern uint8_t g_1a79368[];   // screen-quad helper of sub_0b90ea0 [V]
+void  sub_0abd6e0(uint8_t* pTargets, Unk_GfxContext* pCtx, uint32_t set, void* b, void* c, void* d);
+void  sub_0b90ea0(void* pQuad, Unk_GfxContext* pCtx, uint32_t a, uint32_t b, uint32_t c,
+                  float x0, float y0, float x1, float y1);   // post-shape-win.cpp
+// render-mgr.cpp (TU 1231), not reconstructed: binds samplers from g_179fb98 +0x18..+0x28.  [I]
+void  sub_0a869f0(Unk_GfxContext* pCtx);
+// render-camera.cpp (TU 1240), not reconstructed: &g_179daa0[index], 0x290-byte records
+// [V 0xaa82a0]; light-rendering reads floats at +0x240 and +0x244.
+const uint8_t* sub_0aa82a0(uint32_t index);
 
 #endif // UNK_RENDER_H

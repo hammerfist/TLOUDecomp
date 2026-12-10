@@ -244,9 +244,12 @@ void* sub_0b436b0(void** pAlloc, uint32_t size, void** ppGpu);
 void  sub_0b437d0(void** pAlloc, Unk_GfxContext* pCtx, void* p, uint32_t size);
 void  sub_0b4b920(Unk_GfxContext* pCtx, void* p, uint32_t a);
 void  sub_0b4b980(Unk_GfxContext* pCtx, void* p);
-// pFactor: 0 here; ssr.cpp passes a pointer to four floats (1, 1, 1, 1) [V 0xb11f4e] (o55-rnd-4:
-// was uint32_t, the callee reads the full rdx).
-void  sub_0b4b840(Unk_GfxContext* pCtx, void* p, const float* pFactor, uint32_t b, uint32_t c);
+// pBlendFactor: NULL here; ssr.cpp passes a pointer to four floats (1, 1, 1, 1) [V 0xb11f4e]
+// (o55-rnd-4).  Arguments 3 and 4 are pointers (rdx defaulted with cmovne, rcx dereferenced as a
+// dword by the device setter 0xb2f730) and 5 a byte [V 0xb4b850, 0xb4b8b8, 0xb4b8ad, 0xb2f7c7];
+// signature corrected by render-1 (cached-device-context.cpp).
+void  sub_0b4b840(Unk_GfxContext* pCtx, void* pBlendState, const float* pBlendFactor, const uint32_t* pMask,
+                  uint8_t targetMask);
 void  sub_0b90ea0(void* pQuad, Unk_GfxContext* pCtx, uint32_t a, uint32_t b, uint32_t c,
                   float x0, float y0, float x1, float y1);
 // texture-map.cpp 0xafa960 (Unk_TextureMap::Release there, which takes no argument).

@@ -308,6 +308,12 @@ void  sub_0bca5c0(uint32_t nameId, int32_t *addr, const int32_t *value, uint32_t
                   const int32_t *duration, float blend);                   // 0x0bca5c0 timed setting (4 bytes) ['AddTimedSetting' assert]
 void  sub_0bca420(uint32_t nameId, uint8_t *addr, const uint8_t *value, uint32_t priority,
                   const int32_t *duration, float blend);                   // 0x0bca420 timed setting (1 byte) ['AddTimedSetting' assert]
+// Two more 4-byte copies of the same template (render-1, screen-shot.cpp 0xba41c0): the
+// first is called for an int setting, the second for float settings.  Value types [I].
+void  sub_0bca4f0(uint32_t nameId, int32_t *addr, const int32_t *value, uint32_t priority,
+                  const int32_t *duration, float blend);                   // 0x0bca4f0 ['AddTimedSetting' assert]
+void  sub_0bca690(uint32_t nameId, float *addr, const float *value, uint32_t priority,
+                  const int32_t *duration, float blend);                   // 0x0bca690 ['AddTimedSetting' assert]
 void  sub_0bcb200(uint32_t nameId, void *addr);                            // 0x0bcb200 remove setting
 // clock.cpp (TU 1211, recon-proc); not declared in a shared header yet.
 void  sub_0a75080(int32_t *pOut, float seconds);                           // 0x0a75080 stamp = now + seconds

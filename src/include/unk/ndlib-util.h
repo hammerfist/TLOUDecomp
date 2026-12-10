@@ -361,6 +361,7 @@ void sub_0c02f30(Unk_0c02ef0_Rect *r, const char *label);
 // frame number) [V 0xbf75c8].
 uint8_t *sub_09b1f00(void);
 void    *sub_09b1e60(int64_t frameNumber);   // 0x9b1e60 frame-params.cpp: per-frame block (0xa20 bytes) or NULL; +0x9e0 read by movie-player.cpp (o55-gmov-1)
+int64_t  GetCurrentFrameNumber(void);         // 0x9b1f80 frame-params.cpp (name: string-evidence); stored as a qword by ambient-shadows.cpp (render-1)
 
 // ---- TU 1397 ----
 // State of the sub-stepped spring sub_0bf7870 (caller 0x48c4af stores k = 25.0 at
@@ -654,3 +655,6 @@ float    sub_0c6f780(Unk_RandomMother *state);                  // 0xc6f780 unif
 uint32_t sub_0c6f870(Unk_RandomMother *state);                  // 0xc6f870 32-bit step
 void     sub_0c6f940(Unk_RandomMother *state, uint32_t seed);   // 0xc6f940 seed
 void     sub_0c6fbd0(Unk_RandomMother *state);                  // 0xc6fbd0 seed 0 (default constructor [I])
+
+// ---- TU 1399 string-cache.cpp (appended by render-1 for json-dom.cpp) ----
+char *sub_0bfdd60(const char *str, const char *file, uint32_t line, const char *func);   // 0xbfdd60 string dup
