@@ -39,6 +39,7 @@
 ### Checks and next work
 
 - `python tools/tlou.py check`: 0 errors; warnings remain elsewhere in the shared working tree.
+- Request relocation and queueing commit: `dd8e6c33813227144ad489d988311bfab62c2669` (`Reconstruct dialogue request queue callbacks`).
 - Next: inspect the remaining TU 10 initialization, relocation, and manager callbacks.
 - Initial implementation commit: `294d37f528e305f3ff3fcfa2b8af40043c64c165` (`Reconstruct dialog manager callbacks and TU 9 accessors`).
 - Dialogue entity database accessor commit: `975c75786afc8971485648abe0da0d7248b2a3ae` (`Reconstruct dialogue entity database accessors`).
