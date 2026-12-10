@@ -7,7 +7,7 @@
 - Reconstructed `sub_00080f0` as a forwarding wrapper to allocator base destructor `sub_0c7e2e0`, matching the tail-call disassembly and vtable reference at `0x14f43f8`.
 - Added the missing shared prototype in `unk/corelib-memory.h`. ABI check reports no contradiction; `common-allocator.cpp` compiles with `MATCH*`.
 - No behavioral verification was run. Claim released after status recording.
-- Implementation commit: pending.
+- Implementation commit: `d6a6af3` (`Reconstruct allocator destructor thunk`).
 
 ### TU 9
 
