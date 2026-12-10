@@ -116,7 +116,7 @@
 
 - Reconstructed the 14-byte tail thunk to seed opaque state at `g_001566c18` with zero via existing `sub_0c6f940`.
 - Added the opaque global declaration to `unk/common-audio.h`; reused `Unk_RandomMother` and the callee prototype from `unk/ndlib-util.h`. ABI reports no contradiction, `vox.cpp` compiles with `MATCH*`, and `tlou.py check` exits 0. No behavioral verification was run.
-- Implementation commit: pending.
+- Implementation commit: `2117de2` (`Reconstruct vox RNG state wrapper`).
 
 ### TU 2 caller-supplied bare return at 0x9a00
 
