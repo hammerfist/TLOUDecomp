@@ -96,6 +96,7 @@ void sub_0017b70(void* pDialogMgr, Unk_BoxedValue* pOut, Unk_VoxRemap* const* pL
 // ---------------------------------------------------------------------------
 
 struct Unk_SsTrackGroupDef;   // unk/state-script.h
+struct FactDictionary;        // unk/facts.h
 
 struct Unk_VoxActionEntry     // 0x10 bytes [V]
 {
@@ -200,6 +201,7 @@ extern uint8_t *g_001512a40;      // [V] base pointer used for slot storage
 
 // TU 16 vox request queue operations used by TU 10; argument roles follow call-site dataflow [V].
 void sub_0024380(void *request, const void *facts); // 0x24380 deep-copies request facts.
+void sub_00241a0(void *request, const FactDictionary *facts); // 0x241a0 copies requested-dialog facts.
 void sub_0024560(void *queue, void *request);        // 0x24560 appends the request.
 extern uint8_t g_001566e08[];                        // TU 10 request queue object.
 extern uint8_t g_001622008[];                        // TU 16 request configuration object.

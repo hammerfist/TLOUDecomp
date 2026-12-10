@@ -157,3 +157,9 @@
 - Reconstructed `sub_0016820`: when enabled, look up the callback key in each imported module's hash table, then stamp matching records with the game frame and timing frame at the observed offsets.
 - ABI check found no contradiction. TU 10 compiles; build comparison is `MISMATCH`. No behavioral verification was run. TU 10 now has 48 reconstructed functions: 14 `MATCH`, 3 `MATCH*`, 31 `MISMATCH`.
 - Implementation commit: `f64e419` (`Reconstruct TU 10 vox update callback`).
+
+### TU 10 internal dialog request enqueue at 0x168b0
+
+- Reconstructed `RequestDialogInternal`: reject reentrant submissions through the existing assert path, allocate a type-3 request, copy its conversation handle and facts, store the callback context and flags, then append it to the vox request queue.
+- The function name is recorded as `string-evidence` from the assertion's `__FUNCTION__` string. Added a shared TU 16 declaration for the request fact-copy helper. ABI check found no contradiction; TU 10 and all six `common-audio.h` consumers compile. Build result is `MISMATCH`; no behavioral verification was run.
+- TU 10 now has 49 reconstructed functions: 14 `MATCH`, 3 `MATCH*`, 32 `MISMATCH`.

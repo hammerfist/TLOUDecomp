@@ -20,6 +20,7 @@
 void *operator new(size_t size);
 inline void *operator new(size_t, void *p) noexcept { return p; }
 void *sub_0017420(void);
+void *sub_00169b0(void);
 void RequestNextDialog(void *, const ConversationHandle *, void *, const void *, uint32_t, void *);
 uint32_t sub_0015240(void *, const Unk_Conversation *, const uint32_t *, uint32_t, uint32_t *);
 
@@ -668,6 +669,27 @@ void sub_0016820(void *, bool enabled, const uint8_t *context) {
             *reinterpret_cast<uint32_t *>(entry + 0x20) = frame;
         }
     }
+}
+
+// @func 0x000168b0
+void RequestDialogInternal(void *, uint32_t flags, const FactDictionary *facts,
+                           const ConversationHandle *conversation, void *context) {
+    if (*reinterpret_cast<const uint8_t *>(g_001566e08 + 0xa0c) != 0) {
+        RECON_ASSERTF(false, "false",
+                      "c:/perforce/discbot02/t1ps4final-1.11/shared/src/common/audio/dialog-manager.cpp",
+                      "RequestDialogInternal", 0x4f7, "ah ha! reentrant requests!");
+        return;
+    }
+
+    auto *request = static_cast<uint8_t *>(sub_00169b0());
+    *reinterpret_cast<uint32_t *>(request) = 3;
+    *reinterpret_cast<void **>(request + 8) =
+        *reinterpret_cast<void **>(g_001622008 + 0x38);
+    *reinterpret_cast<ConversationHandle *>(request + 0x10) = *conversation;
+    sub_00241a0(request, facts);
+    *reinterpret_cast<void **>(request + 0x28) = context;
+    *reinterpret_cast<uint32_t *>(request + 0x30) = flags;
+    sub_0024560(g_001566e08, request);
 }
 
 // @func 0x00018200

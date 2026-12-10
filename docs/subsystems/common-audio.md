@@ -20,6 +20,12 @@ hash table, and for every match writes the game-interface frame to record +0x24 
 frame (`g_1524a70.field_18` +0x58) to record +0x20. The key, lookup path, loop bound, and writes
 are directly visible in the disassembly; the record roles are descriptive interpretations.
 
+`RequestDialogInternal` (0x168b0) allocates and enqueues a type-3 vox request. It copies the
+passed conversation handle, deep-copies the fact dictionary through TU 16's `sub_00241a0`,
+stores the callback context and flags, and appends the request to the queue. If the queue's
+processing byte is already set, it follows the assert path instead. Its descriptive name comes
+from the function-name string embedded in that assert path.
+
 The TU's reconstructed functions and build counts are tracked in
 [`docs/progress/codex-third.md`](../progress/codex-third.md). `MATCH`/`MISMATCH` report object
 comparison only; this callback has not had behavioral verification.
