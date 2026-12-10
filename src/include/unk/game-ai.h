@@ -248,4 +248,48 @@ void sub_00aca60(Character* pNpc, bool b);   // 0xaca60 npc.cpp: bit 27 of the f
 void sub_00c0bf0(Character* pNpc, U32 mode); // 0xc0bf0 npc.cpp: mode asserted < 3 [V]
 extern const char* const g_1495180[5];       // patrol state names (relro) [V 0x1c9709]
 
+// ---------------------------------------------------------------------------
+// Appended by o55-gaico-1 for ai/coordinator/threat-group.cpp (TU 239).
+// ---------------------------------------------------------------------------
+
+// More Unk_AiEntity members, as accessors so that the struct above stays as it is. [V TU 239]
+static inline I32 Unk_AiEntityField24(const Unk_AiEntity* e)          // +0x24 compared signed (max kept by 0x1ffb10)
+{
+    return *(const I32*)((const U8*)e + 0x24);
+}
+static inline const Unk_AiFrame& Unk_AiEntityField28(const Unk_AiEntity* e)   // +0x28 frame stamp (0x2006e0, 0x200510)
+{
+    return *(const Unk_AiFrame*)((const U8*)e + 0x28);
+}
+static inline I32 Unk_AiEntityField50(const Unk_AiEntity* e)          // +0x50 compared with 3 (0x1ffc60)
+{
+    return *(const I32*)((const U8*)e + 0x50);
+}
+static inline const Unk_AiFrame& Unk_AiEntityField80(const Unk_AiEntity* e)   // +0x80 frame stamp (0x200940)
+{
+    return *(const Unk_AiFrame*)((const U8*)e + 0x80);
+}
+static inline I32 Unk_AiEntityField84(const Unk_AiEntity* e)          // +0x84 0xc0000000 = unset (0x1ffb10)
+{
+    return *(const I32*)((const U8*)e + 0x84);
+}
+static inline U32 Unk_AiEntityFlags(const Unk_AiEntity* e)            // +0x1fc flag word; bits 0x100, 0x4000,
+{                                                                     // 0x10000, 0x200000 tested in TU 239
+    return *(const U32*)((const U8*)e + 0x1fc);
+}
+
+// entity.cpp (TU 248).  Roles UNRESOLVED unless noted.  [V abi]
+Unk_AiFrame sub_020b3c0(const Unk_AiEntity* pEntity, I32 index);   // 0x20b3c0 stamp +0x5c[index], or max(+0x60, +0x64, 0xc0000000) for -1
+bool        sub_020c110(const Unk_AiEntity* pEntity);              // 0x20c110
+void        sub_020d050(Unk_AiEntity* pEntity);                    // 0x20d050
+I32         sub_020d080(const Unk_AiEntity* pEntity, Unk_AiFrame limit);   // 0x20d080 -1 / 0 / 1 from the ages of +0x160 and +0x15c
+bool        sub_020d0c0(const Unk_AiEntity* pEntity, I32 index, Unk_AiFrame limit);   // 0x20d0c0 age of sub_020b3c0's stamp <= limit
+bool        sub_020d150(const Unk_AiEntity* pEntity);              // 0x20d150
+bool        sub_020d550(const Unk_AiEntity* pEntity);              // 0x20d550
+bool        sub_020ec50(Unk_AiEntity* pEntity);                    // 0x20ec50
+
+// knowledge.cpp (TU 252).  The NPC's knowledge is Character +0xf40 (Unk_NpcKnowledge). [V]
+Unk_AiEntity* sub_021ce40(void* pKnowledge);   // 0x21ce40 entity of the guid at +0xd4, or NULL (tail-calls GetEntityByGuid)
+bool          sub_021efd0(void* pKnowledge);   // 0x21efd0
+
 #endif // UNK_GAME_AI_H

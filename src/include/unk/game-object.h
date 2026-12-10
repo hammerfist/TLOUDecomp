@@ -1800,4 +1800,14 @@ struct Unk_GoAmbientOccluders;
 void Shutdown(Unk_GoAmbientOccluders* ao);      // 0x7eab40 [N]
 void sub_07eab30(Unk_GoAmbientOccluders* ao);   // 0x7eab30 (calls Shutdown)
 
+// character.cpp (TU 801, defined there with this signature): vf_758(a) when vf_750 allows it.
+// Declared here by o55-gaico-1 for threat-group.cpp, which passes the address of a bounding
+// sphere (sub_07dcbe0) as `a` and tests the low byte of the result. [V 0x2004c3..0x2004d7]
+U64 sub_07c2770(Character* self, U64 a);   // 0x7c2770
+
+// t1ps4 game/faction.cpp (TU 68): constant faction indices used with g_1645f10 and
+// NdGameObject::field_178.  Declared by o55-gaico-1 for coordinator.cpp. [V]
+U8 sub_0062a50();   // 0x62a50 returns 2
+U8 sub_0062b40();   // 0x62b40 returns 0xff (no faction, as NdGameObject +0x178 after construction)
+
 #endif // UNK_GAME_OBJECT_H
