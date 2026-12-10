@@ -702,3 +702,8 @@ struct Unk_0c02f40_Style {
 };
 void sub_0c02f40(Unk_0c02ef0_Rect *r, Unk_WindowContext *pWin, Unk_FloatRing *ring, void *p4,
                  const Unk_0c02f40_Style *style);   // 0xc02f40 draw the plot [I]; p4 role UNRESOLVED
+
+// type-factory.cpp alias record constructor / destructor (same prototypes as the local declarations
+// in particle-spawner.cpp, tu_0805.cpp, tu_0815.cpp); declared here by o55-gint-1.
+void sub_0bebcd0(Unk_TypeAlias* a, uint32_t id, uint32_t field14, uint64_t field18);
+void sub_0bebdf0(Unk_TypeAlias* a);

@@ -89,7 +89,7 @@ public:
     virtual U32      vf_a8();                                        // +0xa8 0x7ad890 0
     virtual U32      vf_b0(Process* pObj, const Unk_ProcessSpawnInfo* pInfo, StringId32 defId,
                            bool a, bool b);                          // +0xb0 0x7adb00 (not reconstructed; assert 'Init', '!m_initialized'); args from npc-interactable [V]
-    virtual void     vf_b8(const void* a, const void* b, bool c, bool d, bool e) = 0;   // +0xb8 no relocation in the image [I]; args from npc-interactable vf_60 [V]
+    virtual void     vf_b8(const void* a, const void* b, bool c, I32 d, bool e) = 0;    // +0xb8 no relocation in the image [I]; args from npc-interactable vf_60 [V]; d: I32 (conversation-piece 0x2e0bb6 passes the vf_08 result in r8d; 0x2d1c70 stores it as a dword; o55-gint-1)
     virtual void     vf_c0() = 0;                                    // +0xc0 no relocation in the image [I]
     virtual __m128   vf_c8(const void* a, const void* b, U32 c);     // +0xc8 0x7ae8c0 (not reconstructed); npc-interactable tail-calls it from vf_58 [V]
     virtual Unk_InteractDef* vf_d0();                                // +0xd0 0x3a6b0 (shared stub); Init stores its result as the custom definition
@@ -152,11 +152,15 @@ class Unk_GameInteractControl : public NdInteractControl
 public:
     virtual ~Unk_GameInteractControl() {}
     virtual Unk_Vec4 vf_78(Process* pObj, Unk_ProcessHandleRec* pWhoRec, U32 whoId, U32 c);   // 0x2d2ef0
-    virtual void     vf_b8(const void* a, const void* b, bool c, bool d, bool e);              // 0x2d1c70
+    virtual void     vf_b8(const void* a, const void* b, bool c, I32 d, bool e);               // 0x2d1c70
     virtual void     vf_c0();                                                                 // 0x2d22f0
     virtual __m128   vf_c8(const void* a, const void* b, U32 c);                              // 0x2d2b90
     virtual void     vf_e0(const void* a, Process* pWho);                                     // 0x2d20d0
     virtual bool     vf_e8();                                                                 // 0x2d1c50
-    virtual bool     vf_100();                                                                // 0x2d28b0
+    virtual bool     vf_100(Process* pObj, Unk_ProcessHandleRec* pWhoRec, U32 whoId);        // 0x2d28b0 (arguments [V]: conversation-piece.cpp 0x2e09e8, 0x2e0f7f; abi rdi..ecx; o55-gint-1)
 };
 
+// nd-interactable.cpp (TU 786) free functions; same prototypes as the definitions.  Declared by
+// o55-gint-1 for conversation-piece.cpp.  Roles [I]: focus enter / leave of a screen's player.
+void sub_07ace70(Process* pObj, I32 screenIndex);
+void sub_07ad060(Process* pObj, I32 screenIndex);

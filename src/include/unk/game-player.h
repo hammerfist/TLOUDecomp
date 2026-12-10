@@ -78,4 +78,8 @@ bool           sub_043bc60(const Unk_CoverApRef* a, const Unk_CoverApRef* b, boo
 Unk_CoverApRef sub_043d560(const Unk_CoverApRef* a, const Unk_CoverApRef* b, const Unk_Vec4* pPos, bool c,
                            float f0, float f1);
 
+// t1-player-strafe-state.cpp (TU 520, not reconstructed): two 32-bit ids in, 32-bit result
+// tested for zero by cover-environment.cpp 0x6086ee [V].  Appended by o55-gply-2.
+uint32_t sub_04ff5c0(uint32_t a, uint32_t b);   // 0x4ff5c0
+
 #endif // UNK_GAME_PLAYER_H

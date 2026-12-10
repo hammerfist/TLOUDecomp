@@ -1830,4 +1830,14 @@ void     sub_092a4f0(Unk_CastJob* job, const Unk_CastProbe90* pProbes, uint32_t 
 // Collects the results of a kicked job into the probes (rax written, 32-bit) [V 0x92a5c0].
 uint32_t sub_092a5c0(Unk_CastJob* job, Unk_CastProbe90* pProbes, uint32_t count);
 
+// ---- rigid-body.cpp (TU 935) / gamephys (TU 1198), not reconstructed; appended by o55-gint-1 for
+// push-object-taps.cpp (TU 361).  Roles [I] (nd-game-object.cpp and nd-phys-script-funcs.cpp read
+// them the same way).
+Unk_Vec4  sub_0909ab0(const RigidBody* b);   // angular velocity (falls back to +0xb0..+0xb8) [V 0x909ae6]
+Unk_Vec4  sub_0909b20(const RigidBody* b);   // linear velocity
+struct Unk_Mat33;                            // unk/mat33.h
+Unk_Mat33 sub_0a6c8e0(RigidBody* pBody);     // 3x3 matrix (sret, 0x24 bytes): world inertia tensor [I]
+// Sphere job (TU 958): contact point and normal of hit j of probe i [V 0x2d6f13].
+void      sub_0937910(Unk_CastJob* job, int32_t i, int32_t j, Unk_Vec4* pPoint, Unk_Vec4* pNormal);
+
 #endif // UNK_NDPHYS_H

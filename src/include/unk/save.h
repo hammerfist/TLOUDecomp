@@ -404,3 +404,22 @@ extern SaveManager g_saveMgr;          // 0x16477d0 [N]
 void sub_080a2b0(const char* fmt, ...);   // 0x080a2b0 always
 void sub_080a370(const char* fmt, ...);   // 0x080a370 only with s_options.field_01
 void sub_080a440(const char* fmt, ...);   // 0x080a440 then sub_0c84ff0(0x19, 1) / (0x19, 0)
+
+// ---------------------------------------------------------------------------
+// t1ps4/src/game/save/serial-save-data.cpp (TU 688, not reconstructed); appended by o55-gint-1 for
+// item-pickup.cpp.  Per-level records of an object, keyed by (user id, type id, level name id);
+// the object g_16107e8 is passed as `this`.  Prototypes from the call sites [V 0x2c0dcd..0x2c0dec,
+// 0x2c0e39]; roles [I].
+// ---------------------------------------------------------------------------
+struct Unk_SerialSaveData;
+extern Unk_SerialSaveData g_16107e8;
+void sub_06d1160(Unk_SerialSaveData* pData, uint32_t userId, uint32_t typeId, uint32_t levelId, const void* pRecord,
+                 uint32_t size);   // store (variant 1)
+void sub_06d11c0(Unk_SerialSaveData* pData, uint32_t userId, uint32_t typeId, uint32_t levelId, const void* pRecord,
+                 uint32_t size);   // store (variant 2)
+bool sub_06d1bf0(Unk_SerialSaveData* pData, uint32_t userId, uint32_t typeId, uint32_t levelId);   // remove
+// Per-spawner byte blobs (conversation-piece.cpp 0x2e0dfc / 0x2e0e62): load returns the data and
+// writes its size to *pSize; store copies `size` bytes.  [V call sites; roles I]
+class EntitySpawner;
+const uint8_t* sub_06d0ec0(Unk_SerialSaveData* pData, EntitySpawner* pSpawner, uint32_t* pSize);
+void           sub_06d1020(Unk_SerialSaveData* pData, EntitySpawner* pSpawner, const uint8_t* p, uint32_t size);

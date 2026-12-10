@@ -353,4 +353,9 @@ extern Unk_GameData g_1647420;
 char*       sub_0809680(Unk_GameData* pData);   // 0x809680 data directory [I]
 const char* sub_0997a20();                      // 0x997a20 (net-drm.cpp)
 
+// net-event-pickup.cpp (TU 4xx area, not reconstructed): request the interaction over the network
+// (who, object user id).  Same prototype as carry-object-stand.cpp's local declaration; declared by
+// o55-gint-1 for conversation-piece.cpp.
+void sub_041d1a0(Process* pWho, StringId32 objUserId);
+
 #endif // UNK_GAME_NET_H

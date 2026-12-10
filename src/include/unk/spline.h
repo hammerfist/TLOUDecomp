@@ -294,4 +294,29 @@ void sub_078aff0(Unk_CatmullRomHandle* pHandle);   // 0x78aff0 constructor: none
 // mask 9), else `def`.  [V 0x78b590]
 U32  sub_078b590(const Unk_CatmullRomData* pData, StringId32 key, U32 index, U32 def);
 
+// ---------------------------------------------------------------------------
+// Closest-point query of a spline (catmull-rom.cpp, TU 769, not reconstructed).  Appended by
+// o55-gint-1 for push-object-taps.cpp (TU 361).  Prototypes from the call site 0x2d6270 [V];
+// roles [I].
+// ---------------------------------------------------------------------------
+struct Unk_CatmullRomParam          // returned packed in rax [V 0x2d629e]
+{
+    I32   m_segment;
+    float m_t;
+};
+float               sub_0787b80(Unk_CatmullRom* p, const Unk_Vec4* pPos, I32 hint, void* pOut);   // find the closest point
+Unk_CatmullRomParam sub_0786e20(const Unk_CatmullRom* p);                              // its segment + t
+Unk_Vec4            sub_0786340(const Unk_CatmullRom* p, I32 segment, float t);        // position
+
+// ---------------------------------------------------------------------------
+// Arc-length helpers of the spline (catmull-rom.cpp, TU 769, not reconstructed).  Appended by
+// o55-gply-2 for cover-edge-spline.cpp (TU 477).  Prototypes from the call sites [V]; roles [I].
+// ---------------------------------------------------------------------------
+float               sub_0785ea0(const Unk_CatmullRom* p);              // GetTotalArcLength [N assert]
+float               sub_0785ff0(const Unk_CatmullRom* p, U32 segment); // arc length of one segment
+float               sub_0787470(const Unk_CatmullRom* p, U32 index);   // cumulative arc length before index
+Unk_CatmullRomParam sub_0787200(const Unk_CatmullRom* p, const I32* pFirstSegment, float arc);   // arc -> segment + t
+float               sub_07892e0(const Unk_CatmullRom* p, const Unk_Vec4* pPos, I32 first, I32 last);   // closest arc
+void                sub_078b9e0(Unk_CatmullRom** ppSpline, I64 delta, uintptr_t lo, uintptr_t hi);   // relocate owner
+
 #endif // UNK_SPLINE_H
