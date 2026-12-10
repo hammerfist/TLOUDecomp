@@ -804,4 +804,8 @@ static inline Process* Unk_ProcessFromHandleNoMark(Unk_ProcessHandleRec* pRec, U
     return p;
 }
 
+// process.cpp (TU 1220): the process is in the state with id `stateId` (same prototype as the
+// definition 0xa7f180).  Declared by o55-gnet-2.
+bool sub_0a7f180(const Process* p, StringId32 stateId);
+
 #endif // UNK_PROCESS_H

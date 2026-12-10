@@ -352,10 +352,431 @@ class Unk_GameData;
 extern Unk_GameData g_1647420;
 char*       sub_0809680(Unk_GameData* pData);   // 0x809680 data directory [I]
 const char* sub_0997a20();                      // 0x997a20 (net-drm.cpp)
-
 // net-event-pickup.cpp (TU 4xx area, not reconstructed): request the interaction over the network
 // (who, object user id).  Same prototype as carry-object-stand.cpp's local declaration; declared by
 // o55-gint-1 for conversation-piece.cpp.
 void sub_041d1a0(Process* pWho, StringId32 objUserId);
+
+// ---------------------------------------------------------------------------
+// Added by o55-gnet-2 for net-character-event-handler.cpp (TU 441).
+// NetCharacter [N type record "NetCharacter", vtable 0x14b04a8, size 0xcc20; parent PlayerBase,
+// itself a Character].  PlayerBase is not declared, so its members are part of this view.
+// Fields [V] at the TU 441 addresses given; roles [I] unless noted.
+// ---------------------------------------------------------------------------
+#include "unk/game-object.h"   // Character, NdGameObject, BoundFrame, Unk_Vec4
+#include "unk/ndlib-util.h"    // Unk_BitStream, Unk_PosRot, BoxedValue
+
+class SsAnimate;
+
+// Attack record carried by the attack event 0x539335e (param 0, a pointer; sub_003dd90).
+// 'pAttack' and m_sourceWeaponId from the CheckAttackDamage assert [N].
+struct Unk_NetAttack
+{
+    U8                    pad_00[8];
+    Unk_ProcessHandleRec* m_attackerRec;     // +0x08 [V 0x41355] attacker handle
+    U32                   m_attackerId;      // +0x10 [V]
+    U8                    pad_14[0x8c];
+    StringId32            m_sourceWeaponId;  // +0xa0 [N assert]
+    I32                   m_kind;            // +0xa4 [V] 0, 1, 2 (5 tested): attack type [I]
+    U8                    pad_a8[8];
+    U32                   m_damage;          // +0xb0 [V] 'damageTotal' in the assert [I]
+    U8                    pad_b4[0x840 - 0xb4];
+    float                 field_840;         // +0x840 [V 0x413ed4] kept only inside the facing cone
+    U8                    pad_844[0x878 - 0x844];
+    U8                    field_878;         // +0x878 [V 0x4139c1] bit 3, bit 4: damage results
+    U8                    pad_879[0x889 - 0x879];
+    U8                    field_889;         // +0x889 [V] bit 1
+    U8                    pad_88a[0x9b4 - 0x88a];
+    U16                   field_9b4;         // +0x9b4 [V] bit 0
+};
+
+// Armor damage list (0x3020 bytes, constructor sub_003aac0 of TU 35: zero, then the 256
+// piece indices to -1).  Filled by sub_003ab00 / sub_003b280. [V]
+struct Unk_ArmorDamageEntry      // 0x30 bytes
+{
+    I32 m_amount;                // +0x00 [V 0x4144be] (list +0x20)
+    I32 m_piece;                 // +0x04 [V] -1 after construction; 'iPiece' [N assert]
+    U8  pad_08[0x28];
+};
+struct Unk_ArmorDamageList
+{
+    U32                  field_00;
+    U32                  m_count;          // +0x04 [V 0x414447]
+    U8                   pad_08[0x18];
+    Unk_ArmorDamageEntry m_entries[256];   // +0x20 [V] INFERRED: entries start at +0x20
+
+    Unk_ArmorDamageList();                 // 0x3aac0
+};
+
+// Net snapshot (net-snapshot.cpp, TU 434): constructor 0x407800 (fields up to +0x490), anim
+// command list +0x498 / +0x1d18 ('m_numAnimCommands < kMaxAnimCommands' [N], kMaxAnimCommands
+// = 0xc4 [V]).  The class is probably the file's NetSnapshot ('NetSnapshot::kAnimCmdCustomPlugin'
+// in the parser 0x4083a0) [I]; the anim list being part of the same object is INFERRED (it
+// starts right after the last constructor field).  Also the data of NetCharacter event
+// 0x883551b9 (param 0, a pointer).
+struct Unk_NetSnapshotPart18   // +0x18, 0x218 bytes, constructor sub_00954f0 (TU 104 area) [V]
+{
+    Unk_NetSnapshotPart18();   // 0x954f0
+    U8 m_data[0x218];
+};
+
+// Animation state block (0x90 bytes) at snapshot +0x3e0: constructor 0x407940 (inlined in
+// 0x407800), bit-stream write 0x407c80 / read 0x4079a0.  Roles UNRESOLVED.
+struct Unk_NetAnimState
+{
+    U32     m_anim[8];       // +0x00 [V] 7 bits each in the stream
+    U16     field_20[8];     // +0x20 [V]
+    U16     field_30[8];     // +0x30 [V]
+    U8      field_40[8];     // +0x40 [V] 0xff after construction
+    U8      field_48;        // +0x48 [V]
+    int8_t  field_49;        // +0x49 [V]
+    U32     field_4c;        // +0x4c [V] 1 bit; 1 after construction
+    float   field_50;        // +0x50 [V] 3 bits, in 1/7 units
+    U32     field_54;        // +0x54 [V] sent when non-zero
+    U32     field_58;        // +0x58 [V] sent with field_60 when non-zero
+    U32     pad_5c;
+    Unk_PosRot field_60;     // +0x60 [V] (0, identity) after construction
+    bool    field_80;        // +0x80 [V]
+    bool    field_81;        // +0x81 [V]
+    bool    field_82;        // +0x82 [V] (not set by the constructor)
+    bool    field_83;        // +0x83 [V] (not set by the constructor)
+    U8      field_84 : 2;    // +0x84 [V] bits 0..1
+    U8      field_84_hi : 6; // [I] other bits untouched here
+    U8      pad_85[3];
+    float   field_88;        // +0x88 [V] sent only when field_84 bits are 0
+    U32     pad_8c;
+
+    Unk_NetAnimState();                       // 0x407940
+    void sub_04079a0(Unk_BitStream* bs);      // 0x4079a0 read
+    void sub_0407c80(Unk_BitStream* bs);      // 0x407c80 write
+};
+
+// Anim command (0x20 bytes).  Field use by type from the player 0x408210 [V].
+struct Unk_NetAnimCmd
+{
+    union {
+        U32         m_id;      // +0x00 types 0, 1, 5, 10
+        const void* m_ptr;     // +0x00 types 2, 8
+    };
+    U32   m_08;                // +0x08
+    U32   m_0c;                // +0x0c types 0, 1
+    float m_10;                // +0x10 types 0, 1, 2, 8
+    U32   m_14;                // +0x14 types 0, 1, 8, 10
+    U32   m_type;              // +0x18 [V] 0..10 (kAnimCmd* [N 'NetSnapshot::kAnimCmdCustomPlugin'])
+    U32   pad_1c;
+};
+
+// BoundFrame built by the second BoundFrame constructor sub_0a7b8e0 (unk/bound-frame.h). [V]
+struct Unk_NetBoundFrame2
+{
+    alignas(16) U8 m_data[0x60];
+    Unk_NetBoundFrame2() { sub_0a7b8e0((BoundFrame*)m_data); }
+    BoundFrame&       Get()       { return *(BoundFrame*)m_data; }
+    const BoundFrame& Get() const { return *(const BoundFrame*)m_data; }
+};
+#pragma pack(push, 1)
+struct Unk_NetSnapshot31c
+{
+    U8  field_00[0x10];        // +0x31c
+    U32 m_flags;               // +0x32c [V 0x4133d5] bits 6..11, 13 copied to the character
+    U8  field_14;              // +0x330
+};
+#pragma pack(pop)
+
+struct Unk_NetSnapshot
+{
+    U16        field_00;       // +0x000 [V]
+    U8         field_02;       // +0x002 [V]
+    U8         pad_03;
+    U16        field_04;       // +0x004 [V]
+    U16        pad_06;
+    U32        field_08;       // +0x008 [V]
+    U32        pad_0c;
+    U64        field_10;       // +0x010 [V]
+    Unk_NetSnapshotPart18 field_18;   // +0x018 [V]
+    Unk_NetBoundFrame2 field_230;   // +0x230 [V]
+    Unk_Vec4   field_290;      // +0x290 [V]
+    BoundFrame field_2a0;      // +0x2a0 [V]
+    U8         field_300[0x1c];
+    Unk_NetSnapshot31c field_31c;   // +0x31c [V] 0x15 bytes, value-initialised (memset)
+    U8         pad_331[0xf];
+    Unk_NetBoundFrame2 m_frame;     // +0x340 [V]
+    Unk_Vec4   m_dir;          // +0x3a0 [V] facing direction
+    float      m_yaw;          // +0x3b0 [V] passed to sub_07c2580
+    U32        field_3b4;      // +0x3b4 [V]
+    I32        m_mode;         // +0x3b8 [V] sub_07bec40
+    U32        pad_3bc;
+    U32        field_3c0;      // +0x3c0 [V] (low 16 bits read by NetCharacter)
+    I32        field_3c4;      // +0x3c4 [V] -1
+    U8         pad_3c8[0x10];
+    U8         field_3d8;      // +0x3d8 [V]
+    U8         pad_3d9[7];
+    Unk_NetAnimState field_3e0;   // +0x3e0 [V]
+    Unk_Vec4   field_470;      // +0x470 [V]
+    Unk_Vec4   field_480;      // +0x480 [V]
+    U32        field_490;      // +0x490 [V]
+    U32        pad_494;
+    Unk_NetAnimCmd m_animCommands[0xc4];   // +0x498 [V]
+    I32        m_numAnimCommands;          // +0x1d18 [N assert]
+
+    Unk_NetSnapshot();                                                  // 0x407800
+    void PreparseAddAnimCmd(const Unk_NetAnimCmd& cmd);                 // 0x409c00 [N assert]
+    void sub_0409550(const void* p, U32 b, float f);                    // 0x409550 type 2
+    void sub_0409610(U32 a, U32 b, U32 c, U32 d, float f);              // 0x409610 type 0
+    void sub_04096f0(U32 a, U32 b, U32 c, U32 d, float f);              // 0x4096f0 type 1
+    void sub_0409b50(U32 a, U32 b, U32 c);                              // 0x409b50 type 10
+    void sub_0409d40(const void* p, U32 b, U32 c, float f);             // 0x409d40 type 8
+};
+
+// net-snapshot.cpp (TU 434): package item of an anim art group [N assert 'GetAnimArtGroup'].
+void* GetAnimArtGroup(U32 netAnimGroup, U32 artGroup);   // 0x4076c0
+extern I32 g_15dd548;   // .bss: high-water mark of Unk_NetSnapshot::m_numAnimCommands [V 0x4095eb]
+
+// Anim command player (base vtable 0x14b24d0, 12 slots; default slots in
+// net-anim-command-generator.cpp TU 403 and in TU 434).  Name UNRESOLVED.
+class Unk_NetAnimCmdPlayer
+{
+public:
+    virtual void Reset();                                               // +0x00 0x4081d0
+    virtual void vf_08(U32 a, U32 b, U32 c, U32 d, float f);            // +0x08 type 0
+    virtual void vf_10(U32 a, U32 b, U32 c, U32 d, float f);            // +0x10 type 1
+    virtual void vf_18(const void* p, U32 b, float f);                  // +0x18 type 2 (0x409e10 empty)
+    virtual void vf_20(U32 a);                                          // +0x20 type 3
+    virtual void vf_28(U32 a);                                          // +0x28 type 4
+    virtual void vf_30(U32 a);                                          // +0x30 type 9
+    virtual void vf_38(U32 a, U32 b);                                   // +0x38 type 5
+    virtual void vf_40();                                               // +0x40 type 6
+    virtual void vf_48();                                               // +0x48 type 7
+    virtual void vf_50(const void* p, U32 b, float f, U32 d);           // +0x50 type 8 (0x409e20 empty)
+    virtual void vf_58(U32 a, U32 b, U32 c);                            // +0x58 type 10
+
+    // 0x408210: Reset, then play the snapshot's commands until m_stop.  rdx (and any further
+    // arguments of the callers in TU 403) are not read.
+    void sub_0408210(const Unk_NetSnapshot* pSnapshot, const void* pUnused, U32 a, U32 b);
+
+    U32        field_08;       // +0x08 [V] set by sub_0408210
+    U32        field_0c;       // +0x0c [V]
+    BoundFrame field_10;       // +0x10 [V] reset by slot 0
+    U8         pad_70[4];
+    bool       m_stop;         // +0x74 [V] cleared by slot 0, ends the loop
+};
+
+class NetCharacter : public Character
+{
+public:
+    // net-character-event-handler.cpp (TU 441).
+    void EventHandler(Unk_Event* pEvent);                     // 0x412740 vtable slot +0x78 [N assert]
+    void HandleAttackEvent(Unk_Event* pEvent);                // 0x413530 [N assert]
+    void ForwardAttackEvent(Unk_NetAttack* pAttack);          // 0x413c40 [N assert]
+    bool CheckAttackDamage(Unk_NetAttack* pAttack, bool* pA, bool* pB, bool* pC);   // 0x413f00 [N assert]
+    void sub_0414130(Unk_NetAttack* pAttack);                 // 0x414130
+    void sub_04142d0(Unk_NetAttack* pAttack);                 // 0x4142d0
+    void sub_0414370(Unk_NetAttack* pAttack);                 // 0x414370
+    I32  HandleLocalArmorDamage(I32 damage, Unk_NetAttack* pAttack);   // 0x4143c0 [N assert]
+
+    U8                    pad_5e8[0x5f0 - 0x5e8];
+    U8                    field_5f0;        // +0x5f0 [V 0x41346e] bit 2
+    U8                    pad_5f1[3];
+    I32                   field_5f4;        // +0x5f4 [V] frame stamp
+    I32                   field_5f8;        // +0x5f8 [V] frame stamp
+    U8                    pad_5fc[0xfb0 - 0x5fc];
+    Unk_Vec4              field_fb0;        // +0xfb0 [V]
+    U8                    pad_fc0[0xfe0 - 0xfc0];
+    void*                 field_fe0;        // +0xfe0 [V] passed to sub_07aabd0 / sub_07aad80
+    U8                    field_fe8;        // +0xfe8 [V] armor slot 0 present [I]
+    U8                    field_fe9;        // +0xfe9 [V] armor slot 1 present [I]
+    U8                    pad_fea[0x1018 - 0xfea];
+    U16                   field_1018;       // +0x1018 [V]
+    U8                    pad_101a[0x1030 - 0x101a];
+    U8                    field_1030[0xc230 - 0x1030];   // +0x1030 [V] object (sub_038f5a0, sub_0390660)
+    U8                    field_c230;       // +0xc230 [V]
+    U8                    field_c231;       // +0xc231 [V] 0, 1, 2
+    U8                    pad_c232[0xc240 - 0xc232];
+    U8                    field_c240[0xc2c0 - 0xc240];   // +0xc240 [V] object (sub_04d4f90)
+    U8                    field_c2c0;       // +0xc2c0 [V]
+    U8                    pad_c2c1[3];
+    float                 field_c2c4;       // +0xc2c4 [V] sub_06c44d0 of the weapon
+    I32                   field_c2c8;       // +0xc2c8 [V]
+    U32                   pad_c2cc;
+    I32                   field_c2d0;       // +0xc2d0 [V] frame of the last attack
+    U8                    pad_c2d4[0xc390 - 0xc2d4];
+    Unk_ProcessHandleRec* m_beltAttachmentRec;   // +0xc390 'm_beltAttachment' [N assert] handle
+    U32                   m_beltAttachmentId;    // +0xc398
+    U32                   pad_c39c;
+    U8                    pad_c3a0[0x10];
+    void*                 m_pReaction;      // +0xc3b0 [V] hit-reaction controller (net-character-reaction.cpp,
+                                            //        vtable 0x14b0450): +0x28 (attack), +0x30, +0x38, +0x40
+    SsAnimate*            field_c3b8;       // +0xc3b8 [V] returned by the animate controller (slot +0x20)
+    void*                 field_c3c0;       // +0xc3c0 [V] slot +0x20 (BoundFrame*, U32)
+    void*                 field_c3c8;       // +0xc3c8 [V] sub_002cf90 / sub_002d1d0 / sub_002d380
+    void*                 field_c3d0;       // +0xc3d0 [V] slot +0x28 (U32)
+    U8                    pad_c3d8[8];
+    BoundFrame            field_c3e0;       // +0xc3e0 [V]
+    U32                   field_c440;       // +0xc440 [V]
+    U8                    pad_c444[0xc788 - 0xc444];
+    U32                   field_c788;       // +0xc788 [V] script face anim id ('set-script-face-anim-id')
+    U8                    pad_c78c[0xcb68 - 0xc78c];
+    U32                   field_cb68;       // +0xcb68 [V]
+    U8                    pad_cb6c[0xcbe0 - 0xcb6c];
+    U8                    field_cbe0[0xcc10 - 0xcbe0];   // +0xcbe0 [V] object (sub_04e1190 / sub_04e11b0)
+    U16                   field_cc10;       // +0xcc10 [V] flag bits 0, 2, 4..7, 9, 10
+    U8                    pad_cc12[0xcc20 - 0xcc12];
+};
+
+// Callees of net-character-event-handler.cpp.  Signatures from `abi` and the call sites [I].
+void   sub_002cf90(void* p, Unk_Event* pEvent);          // 0x2cf90 (on NetCharacter +0xc3c8)
+void   sub_002d1d0(void* p, Unk_Event* pEvent);          // 0x2d1d0
+void   sub_002d380(void* p, Unk_Event* pEvent);          // 0x2d380
+void   sub_038f5a0(void* p, void* pData);                // 0x38f5a0 (TU 403 area)
+void   sub_0390660(void* p, void* a, void* b);           // 0x390660
+void   sub_03abd70(NetCharacter* p, void* pData);        // 0x3abd70 (net-character.cpp)
+void   sub_04690b0(Character* p, Unk_Event* pEvent);     // 0x4690b0 event handler of the parent class [I]
+void   sub_04d4f90(void* p);                             // 0x4d4f90
+void   sub_04e1190(void* p, float t);                    // 0x4e1190
+void   sub_04e11b0(void* p, float t);                    // 0x4e11b0
+float  sub_06c44d0(void* pWeapon);                       // 0x6c44d0
+void   sub_07aabd0(void* p, U32 id);                     // 0x7aabd0
+void   sub_07aad80(void* p, U32 id);                     // 0x7aad80
+Unk_NetAttack* sub_003dd90(const Unk_Event* pEvent);     // 0x3dd90 param 0 as a pointer, NULL without params
+void   sub_00367a0(NetCharacter* p, Unk_NetAttack* pAttack);   // 0x367a0
+bool   sub_03f3780(void* pMgr);                          // 0x3f3780 (net-game-manager.cpp; ignores pMgr)
+void   sub_04f57e0(void* p, StringId32 weaponId, U32 b); // 0x4f57e0 (on g_0015eed78)
+void   sub_04b92d0(void* pEntry, NetCharacter* p, bool a, bool b);   // 0x4b92d0
+void   sub_0436630(Process* pPlayer, void* p);           // 0x436630
+void   sub_03d88a0(Unk_Event* pEvent, U32 userId, U32 c);   // 0x3d88a0 (TU 418 area) send [I]
+I32    sub_0380940(void* p, I32 amount, I32 slot, float time);   // 0x380940
+I32    sub_03809b0(void* p, U8 a, I32 b, I32 c, I32 d, I32 e, float time);   // 0x3809b0
+struct Unk_NetWeaponInfo
+{
+    U8 pad_00[0x39];
+    U8 field_39;                                         // +0x39 [V 0x4140c4]
+    U8 field_3a;                                         // +0x3a [V]
+};
+const Unk_NetWeaponInfo* sub_06bf230(StringId32 weaponId);   // 0x6bf230 (process-weapon-base.cpp)
+I32    sub_003ab00(NetCharacter* p, Unk_NetAttack* pAttack, Unk_ArmorDamageList* pList, U32 d);   // 0x3ab00
+I32    sub_003b280(NetCharacter* p, Unk_NetAttack* pAttack, Unk_ArmorDamageList* pList);          // 0x3b280
+void   sub_003b7d0(NetCharacter* p, Unk_NetAttack* pAttack, Unk_ArmorDamageList* pList);          // 0x3b7d0
+const U32* sub_04d82e0(NetCharacter* p, Unk_NetAttack* pAttack, BoundFrame* pOut);   // 0x4d82e0
+const U32* sub_04db710(NetCharacter* p, Unk_NetAttack* pAttack, BoundFrame* pOut);   // 0x4db710
+bool   sub_05ed970(Process* p);                          // 0x5ed970 (same as net-character-reaction.cpp)
+bool   sub_05edb00(NetCharacter* p, Unk_NetAttack* pAttack);   // 0x5edb00
+void   sub_041a2c0(Unk_NetAttack* pAttack, NetCharacter* p);   // 0x41a2c0
+void   sub_042f700(Unk_NetAttack* pAttack, NetCharacter* p);   // 0x42f700
+extern U8* const g_1512a18;      // relro: table of 0x43a0-byte records indexed by player +0x27d4 [V]
+extern U8* g_15c2aa0;            // object; +0x10 frame counter [V 0x414500]
+// Spawn info built by sub_07033f0 (TU 724): vtable 0x14d83b8, 0x220 bytes. [V]
+struct Unk_SpawnInfo_14d83b8 : public Unk_ProcessSpawnInfo
+{
+    Unk_SpawnInfo_14d83b8(StringId32 id, U32 b);         // 0x7033f0
+    U8 pad_58[0x220 - 0x58];
+};
+
+
+// ---------------------------------------------------------------------------
+// Added by o55-gnet-2 for net-event/net-event-character-move.cpp (TU 451).
+// Character-move net events.  Base (vtable 0x14b3838, 11 slots, +0x20 pure) and two
+// subclasses: type 0xd (vtable 0x14b38a0, 0x380 bytes [I]) and type 0xe (vtable 0x14b3908).
+// Class names INFERRED ('NetEventCharacterMove - ...' messages of this file).
+// This is a layout-identical view of Unk_NetEvent (unk/sce-net.h) rather than a subclass:
+// that header declares ~Unk_NetEvent out of line, while the destructors here are empty
+// ('ret').  Slots +0x28, +0x30, +0x40 are the base event implementations (0x996c50,
+// 0x996d60, 0x3dd9c0), declared but not defined here.
+// ---------------------------------------------------------------------------
+class Unk_NetEventConnection;
+class Unk_NetEventCharMove
+{
+public:
+    explicit Unk_NetEventCharMove(U8 type);                    // 0x4230d0
+    virtual ~Unk_NetEventCharMove();                           // +0x00 0x426c10, +0x08 0x426c20
+    virtual void vf_10(Unk_BitStream* bs);                     // +0x10 0x423150 read
+    virtual void vf_18(Unk_BitStream* bs);                     // +0x18 0x423290 write
+    virtual void vf_20(Unk_NetEventConnection* conn) = 0;      // +0x20 execute (pure here)
+    virtual void vf_28(Unk_NetEventConnection* conn, U32 count, const U16* data);   // +0x28 0x996c50 (base)
+    virtual void vf_30(Unk_NetEventConnection* conn, U64 arg); // +0x30 0x996d60 (base)
+    virtual bool vf_38();                                      // +0x38 0x423120 expired [I]
+    virtual bool vf_40();                                      // +0x40 0x3dd9c0 (base)
+    virtual void* vf_48();                                     // +0x48 0x426c30 NULL (subclasses: +0x60)
+    virtual Process* vf_50();                                  // +0x50 0x426c40 NULL (subclasses: the character [I])
+
+    // Unk_NetEvent members (unk/sce-net.h).
+    U8    m_type;              // +0x08
+    U8    field_09;            // +0x09 delivery: 2 here
+    U8    m_refCount;          // +0x0a
+    bool  field_0b;            // +0x0b
+    bool  field_0c;            // +0x0c
+    bool  m_sendToObjectOwner; // +0x0d
+    U8    pad_0e[2];
+    U32   field_10;            // +0x10
+    // Character move members [V 0x423150 / 0x423290]; roles [I].
+    float m_time;              // +0x14 11-bit time (sub_0c00d70); compared with the clock
+    U32   field_18;            // +0x18 14 bits; bit 0 selects the width of field_1c / field_2c
+    U32   field_1c;            // +0x1c 13 or 32 bits: object id
+    U32   field_20;            // +0x20 5 bits: mode (1..3 carry field_28 / field_30; 11..12 a frame)
+    U32   field_24;            // +0x24
+    float field_28;            // +0x28
+    U32   field_2c;            // +0x2c 3 bits
+    Unk_Vec4 field_30;         // +0x30
+    U8    m_flag0 : 1;         // +0x40 bit 0: field_44 / field_48 present
+    U8    m_flag1 : 1;         // +0x40 bit 1 (type 0xd)
+    U8    m_flag2 : 1;         // +0x40 bit 2 (not touched here)
+    U8    m_flag3 : 1;         // +0x40 bit 3 (type 0xe)
+    U8    m_flagsHi : 4;
+    U8    pad_41[3];
+    float field_44;            // +0x44 8 bits in 1/255
+    float field_48;            // +0x48 8 bits in 1/255
+    bool  field_4c;            // +0x4c field_50..58 present
+    U8    pad_4d[3];
+    U32   field_50;            // +0x50
+    float field_54;            // +0x54
+    float field_58;            // +0x58
+};
+
+// Type 0xd (vtable 0x14b38a0).
+class Unk_NetEventCharMove_d : public Unk_NetEventCharMove
+{
+public:
+    Unk_NetEventCharMove_d();                                  // 0x4251d0
+    virtual ~Unk_NetEventCharMove_d();                         // 0x426c50, 0x426c60
+    virtual void vf_10(Unk_BitStream* bs);                     // 0x425260
+    virtual void vf_18(Unk_BitStream* bs);                     // 0x425330
+    virtual void vf_20(Unk_NetEventConnection* conn);          // 0x425400 (not reconstructed)
+    virtual void* vf_48();                                     // 0x426c70
+    virtual Process* vf_50();                                  // 0x425e50
+
+    U32              m_numBits;      // +0x5c [V] 12 bits (tail padding of the base)
+    U8               m_data[0x200];  // +0x60 [V] bit data
+    Unk_NetAnimState field_260;      // +0x260 [V]
+    Unk_NetBoundFrame2 field_2f0;    // +0x2f0 [V] sent for modes 11..12
+    Unk_Vec4         field_350;      // +0x350 [V] 0x25 bytes from here cleared together
+    Unk_Vec4         field_360;      // +0x360 [V]
+    I32              field_370;      // +0x370 [V]
+    U8               field_374;      // +0x374 [V]
+    U8               pad_375[3];
+    float            field_378;      // +0x378 [V]
+};
+
+// Type 0xe (vtable 0x14b3908).
+class Unk_NetEventCharMove_e : public Unk_NetEventCharMove
+{
+public:
+    Unk_NetEventCharMove_e();                                  // 0x426190
+    virtual ~Unk_NetEventCharMove_e();                         // 0x426c80, 0x426c90
+    virtual void vf_10(Unk_BitStream* bs);                     // 0x426200
+    virtual void vf_18(Unk_BitStream* bs);                     // 0x4262a0
+    virtual void vf_20(Unk_NetEventConnection* conn);          // 0x426340 (not reconstructed)
+    virtual void* vf_48();                                     // 0x426ca0
+    virtual Process* vf_50();                                  // 0x426a50
+
+    U32   m_numBits;           // +0x5c [V] 12 bits
+    U8    m_data[0xc8];        // +0x60 [V]
+    U32   field_128;           // +0x128 [V]
+    I32   field_12c;           // +0x12c [V] -1..2 (sent + 1 in 2 bits)
+    bool  field_130;           // +0x130 [V]
+    U8    pad_131;
+    I16   field_132;           // +0x132 [V]
+};
+
+// net-game-manager.cpp (TU 424): handle of the object with id `id` [I].
+const Unk_ProcessHandle* sub_03f5870(void* pMgr, U32 id);   // 0x3f5870
 
 #endif // UNK_GAME_NET_H

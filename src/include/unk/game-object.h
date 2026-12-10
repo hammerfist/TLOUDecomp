@@ -1868,4 +1868,8 @@ bool sub_0037b70(Process* pObj);   // 0x37b70
 class Unk_147b9b8;
 Unk_147b9b8* sub_0066cb0();
 
+// character.cpp (TU 801); same prototypes as the definitions.  Declared by o55-gnet-2.
+void sub_07c2580(float yaw, float pitch, Character* self);   // angle limits +0x57c / +0x580 [I]
+void sub_07c25a0(Character* self, const Unk_Vec4* pDir);     // facing direction +0x590 [I]
+
 #endif // UNK_GAME_OBJECT_H
