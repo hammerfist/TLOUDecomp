@@ -110,7 +110,7 @@
 
 - Reconstructed the getter to return the address of opaque global `g_001566d4c`; three callers read byte `+0x11` from the returned pointer.
 - Added the cross-TU declaration in `unk/common-audio.h`; the block's semantic role remains unresolved. ABI reports no contradiction, `vox.cpp` compiles with `MATCH`, and `tlou.py check` exits 0. No behavioral verification was run.
-- Implementation commit: pending.
+- Implementation commit: `8a02d36` (`Reconstruct vox state getter`).
 
 ### TU 2 caller-supplied bare return at 0x9a00
 
