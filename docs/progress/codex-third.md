@@ -38,7 +38,7 @@
 
 - Reconstructed `sub_000a730` as an integer zero return with an unused receiver, matching the instructions and seven vtable references. The existing allocator header already declares slot `+0xa0` with a `U32` result.
 - ABI check found no contradiction. The TU compiles with `MATCH`; `tlou.py check` exits 0. No behavioral verification was run.
-- Implementation commit: pending.
+- Implementation commit: `3b3b3b9` (`Reconstruct allocator vtable slot zero return`).
 
 ### TU 2 caller-supplied bare return at 0x9a00
 
