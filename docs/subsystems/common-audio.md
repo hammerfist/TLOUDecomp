@@ -132,6 +132,12 @@ whether receiver byte `+0x42` has bit 3 clear; `sub_0017fd0` and `sub_0017ff0` r
 `sub_0017fe0` returns the qword at receiver offset `+0x78`. All five compile with `MATCH`. Their
 address placeholders remain because no function-name evidence is present.
 
+`sub_00180c0` looks up the requested key in the entity table reached through receiver `+0x58`
+and nested object `+0x68`. If the entry exists, it converts that value to bool using the supplied
+default pointer; when the receiver object or entry is absent, it returns the pointed-to default
+byte as a bool. Existing `unk/level.h` declarations cover the two helper calls. It compiles with
+`MISMATCH`; no behavioral verification was run.
+
 ## Reconstruction proposals with cross-TU dependencies
 
 `sub_0017b10` (0x17b10) looks up the incoming id in the dialog manager's audio-prefetch table,

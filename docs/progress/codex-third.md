@@ -267,3 +267,9 @@
 - Reconstructed five vtable methods: no-op at `0x17fb0`, bit-3 test of receiver byte `+0x42` at `0x17fc0`, constant-zero returns at `0x17fd0` and `0x17ff0`, and qword getter at `+0x78` at `0x17fe0`.
 - ABI checks found no contradictions. The TU compiles with `MATCH` for all five; no behavioral verification was run. TU 10 now has 70 reconstructed functions represented in source: 24 `MATCH`, 3 `MATCH*`, 43 `MISMATCH`.
 - Implementation commit: `6e8fde4` (`Reconstruct TU 10 vtable accessors`).
+
+### TU 10 entity-tag bool accessor at 0x180c0
+
+- Reconstructed `sub_00180c0`: reads the entity-tag table through receiver offsets `+0x58/+0x68`, looks up the supplied key, converts a found entry to bool, or returns the supplied default byte. Reused the declarations in `unk/level.h`; no shared header change.
+- ABI check found no contradiction. The TU compiles with `MISMATCH`; no behavioral verification was run. Claim released.
+- Implementation commit: pending.

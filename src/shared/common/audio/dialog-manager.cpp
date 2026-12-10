@@ -281,6 +281,18 @@ uint32_t sub_0017ff0(void *) {
     return 0;
 }
 
+// @func 0x000180c0
+bool sub_00180c0(const uint8_t *self, uint32_t key, const bool *defaultValue) {
+    const uint8_t *object = *reinterpret_cast<const uint8_t *const *>(self + 0x58);
+    if (object != nullptr) {
+        const auto *table = *reinterpret_cast<const Unk_EntityDbTable *const *>(object + 0x68);
+        const Unk_EntityDbValue *value = sub_079ea80(table, key);
+        if (value != nullptr)
+            return sub_079eb50(value, defaultValue);
+    }
+    return *defaultValue != false;
+}
+
 bool sub_0015160(Process *, void *);
 
 // @func 0x00014d40
