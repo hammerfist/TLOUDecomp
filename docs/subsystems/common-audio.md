@@ -106,3 +106,10 @@ instead of making them. Proposed declaration, based on the callee ABI and its ex
 The TU's reconstructed functions and build counts are tracked in
 [`docs/progress/codex-third.md`](../progress/codex-third.md). `MATCH`/`MISMATCH` report object
 comparison only; this callback has not had behavioral verification.
+
+## Reconstructed getter: 0x17bd0
+
+`sub_0017bd0` returns the 32-bit value at `0x1565ea4`, which is offset `+0x10c` from
+`g_001565d98`. The current shared declaration intentionally leaves that region as padding, so the
+function accesses the observed address through a byte pointer rather than extending the global
+structure layout. It compiles with `MISMATCH`; no behavioral verification was run.

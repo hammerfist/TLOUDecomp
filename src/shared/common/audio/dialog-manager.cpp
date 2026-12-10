@@ -219,6 +219,13 @@ void RequestNextDialog(void *, const ConversationHandle *conversation, void *arg
     sub_0024380(request, facts);
     sub_0024560(g_001566e08, request);
 }
+
+// @func 0x00017bd0
+uint32_t sub_0017bd0(void) {
+    return *reinterpret_cast<const uint32_t *>(
+        reinterpret_cast<const uint8_t *>(&g_001565d98) + 0x10c);
+}
+
 bool sub_0015160(Process *, void *);
 
 // @func 0x00014d40
