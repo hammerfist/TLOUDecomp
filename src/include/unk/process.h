@@ -759,6 +759,7 @@ static inline bool Unk_TypeRecordIsA(const void* pRecord, const void* pClass)
 U32   sub_0988990();                                           // 0x988990 process heap alignment
 void  sub_0a7d840(U32 value);                                  // 0xa7d840 (process.cpp; called by nd-game-info.cpp)
 void  sub_0a750c0(I32* pOut, float seconds);                  // 0xa750c0 clock.cpp: stamp = global clock + seconds (o55-ndnet-2)
+bool  sub_0a75110(const I32* pStamp);                        // 0xa75110 clock.cpp: global clock reached the stamp (o55-ndnet-4)
 
 // event.cpp area (TU 1205): send an event now and return the response through ret (rdi).
 // Declared here by o55-ndfx-1 (god-ray-emitter.cpp); same prototype as the private copies in

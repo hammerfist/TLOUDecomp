@@ -868,8 +868,15 @@ public:
     void    sub_09a82f0();                                              // 0x9a82f0 close
     int32_t sub_09a88e0(const void *buf, uint32_t len, const Unk_NetAddress *to);   // 0x9a88e0 send
     int32_t sub_09a88f0(void *buf, uint32_t len, Unk_NetAddress *from);             // 0x9a88f0 receive
+    // Stream use by np-connection-manager-otg.cpp (TU 1408, o55-ndnet-4):
+    int32_t sub_09a8340();                                              // 0x9a8340 Select(0, 5) & 5: readable
+    int32_t sub_09a8460(const char *host, uint16_t port, int32_t a3, int32_t a4);   // 0x9a8460 connect (host, port, 1, 1)
+    int32_t sub_09a8640(const void *buf, int32_t len, bool a3);         // 0x9a8640 send (a3 false)
+    int32_t sub_09a8680(void *buf, int32_t len, int32_t a3);            // 0x9a8680 receive (a3 0)
 
-    uint8_t data[0x50];
+    // 0x48 bytes [V]: the OTG manager (TU 1408) holds two of these at +0x6fb0 and +0x6ff8,
+    // followed by a pointer at +0x7040 (o55-ndnet-4; was 0x50, INFERRED, before).
+    uint8_t data[0x48];
 };
 
 extern bool g_151f82c;   // .data; when set, ActivateConnection is deferred (np-connection-manager-orbis.cpp)
@@ -885,3 +892,102 @@ public:
     virtual void vf_68();                 // +0x68 (return type UNRESOLVED: tail call)
 };
 extern Unk_1524870 *g_1524870;
+
+// ---------------------------------------------------------------------------
+// ndlib/net/np-connection-manager-otg.cpp (TU 1408, o55-ndnet-4): connection manager over
+// the exchange library of TU 1614 (no source path; beyond the game TUs, declared only).
+// The manager and connection classes are file-local.
+// ---------------------------------------------------------------------------
+class Unk_OtgConnectionManager;
+struct Unk_OtgServerConfig;                     // 'pServerConfig' [N]; layout file-local in TU 1408
+Unk_OtgConnectionManager *GetOtgConnectionManager(const Unk_OtgServerConfig *pServerConfig); // 0xc06140 [N]
+
+// Peer statistics handed to the exchange's statistics callback (params +0x78).
+struct Unk_1a8b050_Stats {
+    uint8_t  pad_00[8];
+    uint64_t field_08;                 // +0x08 [V] peer id (StringToStringId of the online id)
+    uint8_t  pad_10[0x44];
+    int32_t  field_54;                 // +0x54 [V] (x2000 into the connection)
+    int32_t  field_58;                 // +0x58 [V]
+};
+// 0x28-byte peer record returned by sub_0cfc070 (copied whole [V] 0xc067c1).
+struct Unk_1a8b050_PeerInfo {
+    uint64_t data[5];
+};
+typedef void    (*Unk_1a8b050_EventCb)(int32_t connId, int32_t errorCode, void *user);
+typedef int32_t (*Unk_1a8b050_SendCb)(uint64_t id, const void *data, uint32_t len, void *user);
+typedef void    (*Unk_1a8b050_StatsCb)(const Unk_1a8b050_Stats *stats, void *user);
+
+// TU 1047 (no source path): 0x28-byte object at OTG manager +0x6740 (INFERRED size).
+struct Unk_9ac3a0 {
+    void sub_09ac3a0();                // 0x9ac3a0 init
+    uint8_t data[0x28];
+};
+
+// Start-up parameters of the exchange (built on the stack by 0xc07510).  Offsets [V]; all
+// roles INFERRED except where the value says it (server host / port globals of TU 1408).
+struct Unk_1a8b050_Params {
+    uint64_t    field_00;              // +0x00 local id (StringToStringId of the online id)
+    uint8_t     pad_08[0x18];
+    const char *field_20;              // +0x20 stun host (g_1a920b0)
+    uint16_t    field_28;              // +0x28 stun port
+    uint8_t     pad_2a[6];
+    uint64_t    field_30;              // +0x30
+    uint32_t    field_38;              // +0x38
+    uint32_t    pad_3c;
+    const char *field_40;              // +0x40 third host or NULL
+    uint16_t    field_48;              // +0x48 port (default 0xd96)
+    uint8_t     field_4a;              // +0x4a
+    uint8_t     field_4b;              // +0x4b
+    uint8_t     field_4c;              // +0x4c
+    uint8_t     pad_4d[3];
+    uint64_t    field_50;              // +0x50
+    uint16_t    field_58;              // +0x58 local port
+    uint16_t    field_5a;              // +0x5a (0x7fff)
+    uint32_t    field_5c;              // +0x5c (0x10, then 0x40)
+    void       *field_60;              // +0x60 (NULL)
+    Unk_1a8b050_EventCb field_68;      // +0x68 connection event
+    Unk_1a8b050_SendCb  field_70;      // +0x70 send data
+    Unk_1a8b050_StatsCb field_78;      // +0x78 statistics
+    void       *field_80;              // +0x80 user pointer of the callbacks
+    uint32_t    field_88;              // +0x88 (15000, then 10000)
+    uint32_t    field_8c;              // +0x8c (30000, then 60000)
+    uint8_t     field_90;              // +0x90
+    uint8_t     pad_91[7];
+    Unk_9ac3a0 *field_98;              // +0x98
+    uint32_t    field_a0;              // +0xa0 (500)
+    uint32_t    field_a4;              // +0xa4 (12)
+    uint32_t    field_a8;              // +0xa8 (24)
+};
+
+// Object g_1a8b050 (16 bytes, defined and constructed in TU 1408; methods in TU 1614: each
+// forwards to an implementation object through the first word).  Roles from TU 1408's use.
+class Unk_1a8b050 {
+public:
+    Unk_1a8b050(void *(*pAlloc)(size_t), void (*pFree)(void *));   // 0xcfbe70
+    ~Unk_1a8b050();                                                // 0xcfbe90 (registered with atexit)
+    void    sub_0cfbed0();                                         // 0xcfbed0 shut down
+    int32_t sub_0cfbf10(const Unk_1a8b050_Params *params);         // 0xcfbf10 start
+    int32_t sub_0cfbfc0(uint32_t peerId, int32_t *pConnId);        // 0xcfbfc0 open connection
+    int32_t sub_0cfbff0(int32_t connId);                           // 0xcfbff0 close connection
+    int32_t sub_0cfc010(int32_t connId, uint32_t *pIp, uint16_t *pPort);   // 0xcfc010 address; 7 = pending
+    int32_t sub_0cfc040(int32_t connId, uint32_t *pIp, uint16_t *pPort);   // 0xcfc040 second address
+    int32_t sub_0cfc070(int32_t connId, Unk_1a8b050_PeerInfo **ppInfo);    // 0xcfc070
+    int32_t sub_0cfc0a0();                                         // 0xcfc0a0 update
+    int32_t sub_0cfc0c0(uint64_t id, const void *data, uint32_t len);       // 0xcfc0c0 received data
+
+    void    *m_pImpl;                                              // +0x00 [V]
+    uint64_t pad_08;
+};
+
+// TU 1043 (no source path): object whose pointer the OTG manager keeps at +0x7040.
+class Unk_9a9a50 {
+public:
+    int32_t sub_09a9a50(const Unk_NetAddress *addr);               // 0x9a9a50 (creates a socket)
+};
+
+int32_t sub_0ce1130();                 // 0xce1130 (TU 1593, beyond the game TUs; no arguments)
+extern "C" {
+uint64_t sceNetHtonll(uint64_t host64);   // libSceNet import (np-connection-manager-otg.cpp)
+uint64_t sceNetNtohll(uint64_t net64);    // libSceNet import (np-connection-manager-otg.cpp)
+}
