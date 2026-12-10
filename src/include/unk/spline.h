@@ -319,4 +319,10 @@ Unk_CatmullRomParam sub_0787200(const Unk_CatmullRom* p, const I32* pFirstSegmen
 float               sub_07892e0(const Unk_CatmullRom* p, const Unk_Vec4* pPos, I32 first, I32 last);   // closest arc
 void                sub_078b9e0(Unk_CatmullRom** ppSpline, I64 delta, uintptr_t lo, uintptr_t hi);   // relocate owner
 
+// catmull-rom.cpp (TU 769): position, a second vector and the tangent at (segment, t).  Same
+// argument order as spline-tracker.cpp's local declaration [V call sites 0x57d0d3].  Appended by
+// o55-gply-5 (player-flame.cpp).
+void EvaluateLocal(const Unk_CatmullRom* p, I32 segment, float t, Unk_Vec4* pPos, Unk_Vec4* pOut2,
+                   Unk_Vec4* pTangent);   // 0x786aa0 [DB name]
+
 #endif // UNK_SPLINE_H

@@ -162,4 +162,63 @@ float sub_04b3490(Process* pPickup, Character* pPlayer);   // 0x4b3490 (player.c
 // record LookupPointer(0xacb550ac); floats +0x10 and +0x14 read by 0x537a40.  [V 0x4b0530]
 const void* sub_04b0530();
 
+// ---------------------------------------------------------------------------
+// Appended by o55-gply-5 for player/player-flame.cpp (TU 561).
+// ---------------------------------------------------------------------------
+#include "unk/bound-frame.h"      // BoundFrame
+
+// player.cpp (TU 482): string id of name, continued from the seed 0x634ee4de
+// (sub_0be8610(0x634ee4de, name, true)).  [V 0x4b0050]
+uint32_t sub_04b0050(const char* name);   // 0x4b0050
+// player.cpp (TU 482): (anim control's sub_09fa7a0 record)+0x20 == 1.  [V 0x4a0d30]
+bool sub_04a0d30(Character* pPlayer);     // 0x4a0d30
+// weapon/process-weapon-base.cpp (TU 684): weapon definition of the weapon's id (+0x6e4) has a
+// kind (+8) of 1 or 2.  The weapon is the player's slot +0x718 result.  [V 0x6c1510]
+bool sub_06c1510(void* pWeapon);          // 0x6c1510
+
+// TU 54 (no path, not reconstructed): a static list of 0x90-byte records at 0x1569520 (count
+// at +0, records at +8; guarded static of 0x4abc0).  A record starts with a BoundFrame and holds
+// a radius at +0x60 [V 0x4aab0, 0x49df0, 0x49db0].  Roles [I].
+struct Unk_1569520Rec
+{
+    BoundFrame m_frame;     // +0x00 [V 0x49df0]
+    float      m_radius;    // +0x60 [V 0x49db0]
+    uint8_t    pad_64[0x2c];
+};
+struct Unk_1569520
+{
+    uint32_t        m_count;     // +0x00 [V 0x4aacb]
+    uint32_t        pad_04;
+    Unk_1569520Rec* m_pRecs;     // +0x08 [V 0x4aaf0]
+};
+Unk_1569520*    sub_004abc0();                                        // 0x4abc0 the list
+Unk_1569520Rec* sub_004aab0(Unk_1569520* pList, const Unk_Vec4* pPos);   // 0x4aab0 nearest record (or NULL)
+Unk_Vec4        sub_0049df0(const Unk_1569520Rec* pRec);             // 0x49df0 world position
+Unk_Vec4        sub_0049db0(const Unk_1569520Rec* pRec);             // 0x49db0 position, radius in w
+
+// Appended by o55-gply-5 for player/grenade-magnet.cpp (TU 501).
+// TU 78 (no path): value of a difficulty-scaled DC float record (+8), 0 for NULL; called with
+// &g_15198f8 (unk/game-interactable.h) in rdi, which it does not read.  [V 0x72880]
+float sub_0072880(const void* pDifficulty, const void* pValue);   // 0x72880
+// grenade-hint-mgr.cpp (TU 463): the hint manager g_15df3f0.  Same layout as the class in
+// grenade-hint-mgr.cpp (file-local there; proposal: use this declaration).  [V]
+struct Unk_GrenadeHint;
+class Unk_GrenadeHintMgr
+{
+public:
+    enum { kMaxHints = 256 };
+
+    void Init();
+    bool Register(Unk_GrenadeHint* pHint);
+    bool Unregister(Unk_GrenadeHint* pHint);
+    void UnregisterOwner(const void* pOwner);
+    uint32_t FindGrenadeHintsInRadius(Unk_Vec4* pOutHintPoints, uint32_t maxPoints,
+                                      const Unk_Vec4& sphere);   // 0x459840 [N]
+
+    Unk_GrenadeHint* m_hints[kMaxHints];   // +0x000 [V]
+    int32_t          m_count;              // +0x800 [V]
+    uint32_t         pad_804;
+};
+extern Unk_GrenadeHintMgr g_15df3f0;   // [V 0x4d53f4]
+
 #endif // UNK_GAME_PLAYER_H

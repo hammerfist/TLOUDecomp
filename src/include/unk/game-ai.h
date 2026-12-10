@@ -917,4 +917,10 @@ void sub_00c0b60(Character* pNpc, U32 id, U32 mode);
 void MoveToActionPack(Character* pNpc, const Unk_ActionPack* pAp, const Unk_NavMoveParams* pParams);   // 0x869a60
 void sub_0872260(Character* pNpc, U32 mode);   // 0x872260 counterpart of sub_08721b0 (no id)
 
+// ai/base/ai-game-util.cpp (TU 119).  Appended by o55-gply-5 for grenade-magnet.cpp.  [V abi]
+// 0x104c60 is RandomRange (assert function name, expression 'pRange'; name not recorded in the
+// DB yet): min + rand * (max - min) of a {min, max} pair; 0 (after the assert) for NULL.
+float sub_0104c60(const float* pRange);   // 0x104c60
+float sub_0104b10();                      // 0x104b10 thunk to sub_0c6f700 (random float [I])
+
 #endif // UNK_GAME_AI_H
