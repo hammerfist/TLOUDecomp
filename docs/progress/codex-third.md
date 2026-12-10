@@ -267,7 +267,7 @@
 
 - Reconstructed `sub_0a253d0`: initializes two `g_172db10` records at stride `0x2e0`, writing the observed scalar, byte, and vector defaults. Reused the global declaration from `unk/camera.h` and removed the duplicate local camera-settings declaration that conflicted with that header.
 - ABI check found no contradiction. The TU compiles with `MISMATCH`; no behavioral verification was run. No shared header was modified. Claim released.
-- Implementation commit: pending.
+- Implementation commit: `845b6f3` (`Reconstruct TU 1153 camera initializer`).
 
 ### TU 10 remap-frame boxed value at 0x17b70
 
