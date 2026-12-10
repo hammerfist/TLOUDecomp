@@ -150,3 +150,4 @@
 
 - Reconstructed `sub_0016480`: if the callback's enable byte is nonzero, load the lambda pointer from context +0x30 and invoke it synchronously with zero arguments; null/disabled paths return directly.
 - Added the existing script runtime function `sub_0bbd9e0` to the shared `unk/script.h` declarations. ABI check found no contradiction; TU 10 compiles. Build comparison is `MISMATCH` and no behavioral verification was run.
+- TU 10 now has 47 reconstructed functions: 14 `MATCH`, 3 `MATCH*`, 30 `MISMATCH`. Implementation commit: `62e1485` (`Reconstruct TU 10 dialog callback`).
