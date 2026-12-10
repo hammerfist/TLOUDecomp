@@ -269,6 +269,12 @@ struct NavMap
     int32_t  sub_08ab830(uint32_t cell, uint32_t dir) const;    // neighbour cell or -1
     bool     sub_08ab8a0(const Unk_Vec4& pos, int32_t* pCell) const;
     uint16_t sub_08ab9d0(const uint64_t* pBitsA, const uint64_t* pBitsB, int32_t cell) const;
+    // nav-map-core.cpp (TU 909), declared by o55-nav-8 for nav-control.cpp (not reconstructed).
+    // pBits is one of the four 0xe20-byte bit grids at +0x0000/+0x0e20/+0x1c40/+0x2a60 (the
+    // callers pass this + offset); the ray record is Unk_Bitmap2dRay (unk/ndlib-util.h).
+    void     sub_08aba30(const uint64_t* pBits, struct Unk_Bitmap2dRay* pRay, bool flag) const;  // INFERRED: grid ray cast (world space)
+    void     ProbeReentrantPs(const uint64_t* pBits, struct Unk_Bitmap2dRay* pRay) const;   // 0x8abb10 [string-evidence]
+    bool     sub_08abe60(const uint64_t* pBits, const Unk_Vec4& pos, Unk_Vec4* pOut, float radius) const;  // INFERRED: nearest free cell
 
     uint8_t        pad_0000[0x3880];
     Unk_Vec4       m_origin;           // +0x3880 [V] grid corner in world space
@@ -392,10 +398,19 @@ struct Unk_MultiPathFindResults
 struct Unk_ReachablePolysParams
 {
     Unk_Vec4  field_00;            // +0x00
-    uint32_t  field_10[4];         // +0x10
+    // o55-nav-8: field_10[4] split by the stores in nav-control.cpp 0x89f110 (was uint32_t field_10[4]).
+    float     m_radius;            // +0x10 [V 0x89f16d] INFERRED role
+    float     m_yThreshold;        // +0x14 [V 0x89f19e] NavControl +0x18 ('SetPathYThreshold')
+    float     field_18;            // +0x18 [V 0x89f172] 1000.0f
+    uint32_t  field_1c;            // +0x1c
     Unk_NavId field_20[2];         // +0x20 null poly handles in the constructor
     uint32_t  field_30;            // +0x30
-    uint32_t  field_34[4];         // +0x34
+    // o55-nav-8: field_34[4] split by the stores in 0x89f110 (was uint32_t field_34[4]).
+    uint32_t  field_34;            // +0x34 [V]
+    uint32_t  field_38;            // +0x38 [V]
+    uint32_t  field_3c;            // +0x3c [V] a bit (1 << n)
+    uint8_t   field_40;            // +0x40 [V] 0 (bit 0 read by 0x885ef0)
+    uint8_t   pad_41[3];
     uint32_t  field_44;            // +0x44 0xffbbbbbb in the constructor (a colour [I])
 };
 
@@ -609,9 +624,20 @@ struct Unk_ApSearchParams
 {
     Unk_Vec4          m_pos;       // +0x00 mesh-local
     float             m_radius;    // +0x10
-    uint8_t           pad_14[0xc];
+    // o55-nav-8: pad_14[0xc] and pad_28[0x20] split by the stores in nav-control.cpp
+    // 0x89f3a0 / 0x89f480 / 0x89f550 (same first 0x48 bytes as Unk_ReachablePolysParams).
+    float             m_yThreshold; // +0x14 [V] NavControl +0x18
+    float             field_18;    // +0x18 [V] 1000.0f
+    uint32_t          pad_1c;
     Unk_NavMeshHandle m_hMesh;     // +0x20
-    uint8_t           pad_28[0x20];
+    Unk_NavId         field_28;    // +0x28 [V] null poly handle
+    uint32_t          field_30;    // +0x30 [V]
+    uint32_t          field_34;    // +0x34 [V]
+    uint32_t          field_38;    // +0x38 [V]
+    uint32_t          field_3c;    // +0x3c [V] a bit (1 << n)
+    uint8_t           field_40;    // +0x40 [V] 0
+    uint8_t           pad_41[3];
+    uint32_t          field_44;    // +0x44 [V] 0xffbbbbbb
     uint32_t          m_typeMask;  // +0x48 bit per Unk_ActionPack::m_type
     float             m_offsetY;   // +0x4c splatted into sub_0878610's offset
 };
@@ -1116,3 +1142,103 @@ bool         sub_08935a0(const Unk_ApRegisterParams& params, BoundFrame* pFrame,
 // g_167af58 +0x14 of the type record), NULL otherwise.  [V 0x866f70]
 class NdGameObject;
 NdGameObject* sub_0866f70(Process* pProcess);
+
+// ---------------------------------------------------------------------------
+// nav-control.cpp (TU 902).  Appended by o55-nav-8.  The object NavCharacter (nav-character.cpp
+// TU 874) allocates with operator new(0x90) at 0x867c0b and keeps at +0x5f8 (0x867c3c); the
+// placeholder name is the one animaction-controller.cpp uses for its 'm_pNavControl'.
+// Offsets [V], roles [I] unless noted.
+// ---------------------------------------------------------------------------
+struct Unk_Bitmap2dRay;            // unk/ndlib-util.h
+
+// 4-byte flag block at +0x50, copied as one dword by 0x89ebc0.
+struct Unk_NavControlFlags
+{
+    uint16_t m_bits;               // +0x0 [V] 0x71 in the constructor; bit 14 saved/restored by 0x89f1f0
+    uint8_t  field_2;              // +0x2 [V] 0 in the constructor
+    uint8_t  field_3;              // +0x3
+};
+
+struct Unk_NavControl              // 0x90 bytes
+{
+    Unk_NavControl();                                                          // 0x89df80
+
+    void     sub_089e0a0(Unk_NavMesh* pMesh);                                  // INFERRED: set the mesh (ref counts +0x10c)
+    bool     sub_089e140(const Unk_Vec4& from, const Unk_Vec4& to) const;      // ray over map grid 3 clear
+    bool     sub_089e190() const;
+    void     sub_089e1c0(NavMap* pMap);
+    void     sub_089e1d0(Unk_NavMesh* pMesh);                                  // set the mesh, clear the poly
+    void     sub_089e270(const Unk_NavPoly* pPoly);                            // set the poly and its mesh
+    void     SetPathYThreshold(float thresh);                                  // 0x89e340 [string-evidence]
+    void     sub_089e3a0(float f);
+    void     sub_089e3b0(float f);
+    int32_t  sub_089e3c0(float radius) const;                                  // INFERRED: radius class index
+    float    sub_089e410(float radius, int32_t down) const;
+    float    sub_089e470(float radius) const;
+    void     sub_089e500(float radius);
+    void     sub_089e5e0(int32_t index);
+    void     sub_089ebc0(const Unk_NavControlFlags& flags);
+    // 0x89ebd0 is not reconstructed.  UNRESOLVED: parameter types (abi: six register
+    // arguments, the 7th a pointer to a mesh handle; callers 0x89f1f0 / 0x89f280 pass NULLs).
+    void     sub_089ebd0(void* p1, void* p2, void* p3, void* p4, uint32_t a5, const Unk_NavMeshHandle* pMesh);
+    uint32_t sub_089f110(const Unk_Vec4& pos, NavPolyHandle* pOut, uint32_t maxOut, float radius) const;
+    void     sub_089f1f0(void* p1);
+    void     sub_089f280(void* p1);
+    void     sub_089f2e0();
+    Unk_Vec4 sub_089f320(const Unk_Vec4& pos) const;                           // INFERRED: nearest point on the mesh
+    uint32_t sub_089f3a0(const Unk_Vec4& pos, uint32_t typeMask, Unk_ActionPack** pOut, uint32_t maxOut, float radius) const;
+    uint32_t sub_089f480(const Unk_Vec4& pos, Unk_ActionPack** pOut, uint32_t maxOut, float radius) const;
+    uint32_t sub_089f550(const Unk_Vec4& pos, uint32_t type, Unk_ActionPack** pOut, uint32_t maxOut, float radius) const;
+    bool     sub_089f670(const Unk_Vec4& from, const Unk_Vec4& to) const;      // ray over map grid 1 clear
+    bool     sub_089f6c0(const Unk_Vec4& from, const Unk_Vec4& to) const;      // ray over map grid 0 clear
+    bool     sub_089f710(const Unk_Vec4& from, const Unk_Vec4& to) const;      // ray over (~grid 0 & grid 1) clear
+    bool     sub_089f900(const Unk_Vec4& pos) const;                           // grid 1 bit at pos
+    bool     sub_089f960(const Unk_Vec4& pos) const;                           // grid 0 bit at pos
+    bool     sub_089f9c0(const Unk_Vec4& pos, Unk_Vec4* pOut, float radius) const;
+    bool     sub_089fa10(const Unk_Vec4& pos, Unk_Vec4* pOut, float radius) const;
+    void     sub_089fa60(Unk_Bitmap2dRay* pRay) const;
+    void     sub_089fa90(Unk_Bitmap2dRay* pRay) const;
+    void     sub_089fab0(Unk_Bitmap2dRay* pRay) const;
+    void     sub_089fad0(Unk_Bitmap2dRay* pRay) const;
+
+    Unk_NavMeshHandle m_hMesh;          // +0x00 [V]
+    Unk_NavId         m_hPoly;          // +0x08 [V] NavPolyHandle id (NavPolyHandle has no default constructor)
+    uint32_t          m_meshNameId;     // +0x10 [V] Unk_NavMesh::m_nameId (not set by the constructor)
+    uint32_t          m_meshLevelNameId;// +0x14 [V] Unk_NavMesh::m_levelNameId
+    float             m_pathYThreshold; // +0x18 [V] 2.0f ('SetPathYThreshold', 'thresh > 0.f')
+    float             field_1c;         // +0x1c [V] 3.0f
+    float             field_20;         // +0x20 [V] 0.0f
+    float             field_24;         // +0x24 [V] radius from sub_089e470
+    uint32_t          field_28;         // +0x28 [V] g_1133080 (the "any" bind-spawner id)
+    uint32_t          field_2c;         // +0x2c [V] -1
+    uint32_t          field_30;         // +0x30 [V] -1
+    uint8_t           field_34;         // +0x34 [V] 0; shift count (1 << field_34)
+    uint8_t           field_35_0 : 1;   // +0x35 bit 0 [V] 1
+    uint8_t           field_35_1 : 1;   // +0x35 bit 1 [V] 1
+    uint8_t           field_35_2 : 1;   // +0x35 bit 2 [V] 0
+    uint8_t           pad_35_3 : 5;
+    uint8_t           pad_36[2];
+    uint32_t          field_38;         // +0x38 [V] 0
+    uint8_t           pad_3c[4];
+    Unk_Vec4          field_40;         // +0x40 [V] zero
+    Unk_NavControlFlags m_flags;        // +0x50 [V]
+    int32_t           field_54;         // +0x54 [V] radius class index (sub_089e3c0)
+    float             field_58;         // +0x58 [V] radius
+    uint8_t           pad_5c[4];
+    uint64_t          field_60;         // +0x60 [V] 0
+    uint32_t          field_68;         // +0x68 [V] 0
+    uint8_t           pad_6c[4];
+    uint64_t          field_70;         // +0x70 [V] 0
+    uint32_t          field_78;         // +0x78 [V] 0
+    uint8_t           pad_7c[4];
+    NavMap*           m_pNavMap;        // +0x80 [V] set by sub_089e1c0 (0x867c46)
+    uint8_t           pad_88[8];
+};
+
+// Radius classes (.data): g_1520898 entries of g_1520870 in map cells.  [V 0x89e3c0]
+extern float   g_1520870[];
+extern int32_t g_1520898;
+
+// nav-mesh-util.cpp (TU 886), not reconstructed: action packs of the polys reachable from
+// params.m_pos (0x885ef0 reads +0x00..+0x48 and calls sub_088dd00).
+uint32_t sub_0885ef0(Unk_ActionPack** pOut, uint32_t maxOut, const Unk_ApSearchParams* pParams);
