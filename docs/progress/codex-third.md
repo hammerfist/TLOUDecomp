@@ -27,6 +27,13 @@
 - ABI check reports no contradiction. The TU compiles with `MATCH`; `tlou.py check` exits 0. No behavioral verification was run.
 - Implementation commit: `f458c5c` (`Reconstruct TU 2 second unreferenced return`).
 
+### TU 2 allocator vtable zero return at 0xa5c0
+
+- Reconstructed `sub_000a5c0` to return integer zero with an unused receiver, matching `xor eax,eax; ret` and eight vtable references.
+- The shared allocator header currently declares the corresponding `vf_50` as `void`; recorded a signature correction proposal in `docs/subsystems/startup.md` and left the separately owned header untouched.
+- ABI check found no contradiction for the observed receiver and integer return. The TU compiles with `MATCH`; `tlou.py check` exits 0. No behavioral verification was run.
+- Implementation commit: pending.
+
 ### TU 2 caller-supplied bare return at 0x9a00
 
 - Reconstructed the one-byte `ret` with one unused 32-bit argument because its caller passes the low 32 bits from `sub_0c7d010` (a memory-map size lookup). The function's purpose and argument signedness remain unresolved.

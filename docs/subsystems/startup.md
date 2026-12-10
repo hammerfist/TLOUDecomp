@@ -76,6 +76,15 @@ references; its role also remains unresolved.
 `sub_0009ae0` has the same one-byte bare-return form and no discovered callers
 or table references. Its role is unresolved.
 
+### Shared allocator vtable zero return (0xa5c0) — verified
+
+`sub_000a5c0` writes zero to `EAX` and returns. Eight allocator-related vtable
+slots reference it. The receiver is unused. The local allocator declarations
+currently type `vf_50` as `void` (and leave the tracker slot unresolved); the
+zero return suggests both declarations need an integer return type. This is a
+header correction proposal for the allocator-header owner; the header was not
+changed here.
+
 ### Unresolved bare return called by GameSystemInitInternal (0x9a00) — verified
 
 `sub_0009a00` is a one-byte `ret`. `GameSystemInitInternal` passes it the

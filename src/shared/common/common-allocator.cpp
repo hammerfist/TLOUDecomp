@@ -36,6 +36,14 @@ void sub_0009ae0(void)
 {
 }
 
+// @func 0x0000a5c0
+// Shared vtable entry: returns the integer value zero. The receiver is unused.
+uint32_t sub_000a5c0(void *self)
+{
+    (void)self;
+    return 0;
+}
+
 // @func 0x00009a00
 // Bare return. The sole observed caller passes a 32-bit value from sub_0c7d010;
 // its role and signedness are unresolved.
