@@ -51,6 +51,11 @@ two lookups in order and only performs the fourth lookup if both succeed; all of
 then submit the request and transfer the callback chain. No role name is evidenced, so the
 function keeps its address-based identifier.
 
+`sub_0017270` (0x17270) is a one-speaker adapter. It reads a speaker id from argument 3
+at +0xa8, writes it to a local one-element list, then forwards it to `RequestDialog` with
+speaker count 1, along with the flags, facts, conversation, and callback context. No name
+evidence is present.
+
 The TU's reconstructed functions and build counts are tracked in
 [`docs/progress/codex-third.md`](../progress/codex-third.md). `MATCH`/`MISMATCH` report object
 comparison only; this callback has not had behavioral verification.

@@ -823,6 +823,15 @@ void sub_0016fc0(void *, uint32_t flags, const FactDictionary *facts,
         sub_0735fb0(releaseContext, flags, false);
 }
 
+// @func 0x00017270
+void sub_0017270(void *, uint32_t flags, const uint8_t *speaker,
+                 const FactDictionary *facts, const ConversationHandle *conversation,
+                 void *context) {
+    const uint32_t speakerId = *reinterpret_cast<const uint32_t *>(speaker + 0xa8);
+    RequestDialog(const_cast<FactDictionary *>(facts), flags, 1, &speakerId, facts,
+                  conversation, context);
+}
+
 // @func 0x00018200
 Unk_Vec4 sub_0018200(const uint8_t *self, StringId32 key, const Unk_Vec4 *def) {
     const uint8_t *owner = *reinterpret_cast<const uint8_t *const *>(self + 0x58);
