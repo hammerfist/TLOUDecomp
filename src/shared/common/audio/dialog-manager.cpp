@@ -8,6 +8,7 @@
 #include "unk/game-ai.h"
 #include "unk/game-player.h"
 #include "unk/facts.h"
+#include "unk/gamelib-script.h"
 #include "unk/level.h"
 #include "unk/simd-vec.h"
 #include "unk/sfx-process.h"
@@ -531,6 +532,49 @@ int32_t sub_0015af0(const uint8_t *entry, const uint8_t *array) {
     if (reinterpret_cast<uintptr_t>(entry) == end)
         return 0;
     return sub_0bed100(reinterpret_cast<const BoxedValue *>(entry + 8), 0);
+}
+
+// @func 0x00015b20
+Process *sub_0015b20(const uint8_t *entry, const uint8_t *array) {
+    const uint64_t count = *reinterpret_cast<const uint64_t *>(array + 0x10);
+    const auto *entries = *reinterpret_cast<const uint8_t *const *>(array);
+    const uintptr_t end = reinterpret_cast<uintptr_t>(entries) + count * 0x18;
+    if (reinterpret_cast<uintptr_t>(entry) == end)
+        return nullptr;
+
+    const int32_t id = sub_0bed100(reinterpret_cast<const BoxedValue *>(entry + 8), 0);
+    if (id == 0)
+        return nullptr;
+    return sub_07eaa10(static_cast<StringId32>(id));
+}
+
+// @func 0x00015b60
+Process *sub_0015b60(uint32_t key, const Unk_00158b0Array *array) {
+    const uint64_t count = array->field_10;
+    int32_t remaining = static_cast<int32_t>(count);
+    int32_t first = 0;
+    while (remaining > 0) {
+        const int32_t half = remaining / 2;
+        const int32_t middle = first + half;
+        if (array->field_00[middle].field_00 >= key) {
+            remaining = half;
+        } else {
+            first = middle + 1;
+            remaining = remaining - half - 1;
+        }
+    }
+
+    const uint64_t index = static_cast<uint64_t>(static_cast<int64_t>(first));
+    if (index >= count || array->field_00[first].field_00 != key)
+        return nullptr;
+    if (index == count)
+        return nullptr;
+
+    const int32_t id = sub_0bed100(
+        reinterpret_cast<const BoxedValue *>(array->field_00[first].field_08), 0);
+    if (id == 0)
+        return nullptr;
+    return sub_07eaa10(static_cast<StringId32>(id));
 }
 // @func 0x00014d30
 int32_t sub_0014d30(void) {
