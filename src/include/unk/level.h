@@ -565,9 +565,22 @@ bool sub_07a0450(const Unk_LevelMgr* p, StringId32 id);                // level-
 void sub_0799530(Level* pLevel, void* pFeatureDb);   // add ('Out of featuredb slots')
 void sub_0799580(Level* pLevel, void* pFeatureDb);   // remove (swap with the last)
 
+// Debug menu (TU 1158) number items with range / step pairs passed by address (o55-rnd-3,
+// ssr.cpp).  The ctor copies range to +0xa8/+0xac and steps to +0xb0/+0xb4 [V 0xa2bacb];
+// items are 0xc8 bytes [V operator new at 0xb111c4].
+struct Unk_DMenuFloatPair { float m_0; float m_1; };
+struct Unk_DMenuIntPair   { I32 m_0; I32 m_1; };
+void sub_0a2ba30(Unk_DMenuItem* it, const char* name, float* pValue, const Unk_DMenuFloatPair* pRange,
+                 const Unk_DMenuFloatPair* pSteps);   // 0xa2ba30 float item, format '%6.2f'
+void sub_0a2aed0(Unk_DMenuItem* it, const char* name, I32* pValue, const Unk_DMenuIntPair* pRange,
+                 const Unk_DMenuIntPair* pSteps);     // 0xa2aed0 int item
+
 // ---- used by cutscene/nd-cutscene-loader.cpp (TU 976; o55-gcut-1); definitions in load-registry.cpp,
 // level.cpp and level-mgr.cpp (same signatures as there) ----
 void        AddActorWantLoad(Unk_LoadRegistry* r, const WantLoadInfo* pInfo);   // 0x794480 [N]
 void        sub_0794650(Unk_LoadRegistry* r, const WantLoadInfo* pInfo);        // 0x794650 add level want-load
 bool        sub_079e6e0(const Level* pLevel);                                   // 0x79e6e0 status is a loading status
 const char* sub_07a3600(const Unk_LevelMgr* p);                                 // 0x7a3600 name of the loading level
+// Same prototypes as the local copies in ss-menu.cpp (o55-rnd-3, ambient-shadows.cpp).
+void sub_0a29830(Unk_DMenuItem* it, const char* name, bool* pValue);   // 0xa29830 bool item (0xa0 bytes)
+void sub_0a2bce0(Unk_DMenuItem* it, float step, float fineStep);      // 0xa2bce0 float steps [I]

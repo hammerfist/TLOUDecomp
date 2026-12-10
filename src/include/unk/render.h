@@ -699,9 +699,13 @@ struct Unk_HeadDirectionInfo
 // Light-env record, 0x40 bytes [V stride 0xb254ed].
 struct Unk_LightEnvRec
 {
-    uint8_t            pad_00[0x18];
+    Unk_Vec4f          m_00;    // +0x00 passed by reference as the position of sub_0c26ea0 [V 0xc25d5a] (o55-rnd-3)
+    uint8_t            pad_10[8];
     Unk_LightEnvState* m_18;    // +0x18 flags at +0x30 read [V 0xb254fb] (type [I])
-    uint8_t            pad_20[0x18];
+    uint8_t            pad_20[8];
+    uint32_t           m_28;    // +0x28 index into Unk_ForegroundLightEnvParams::m_28 [V 0xc25d38] (o55-rnd-3)
+    uint32_t           m_2c;    // +0x2c passed on to sub_0c26ea0 [V 0xc25d3c] (o55-rnd-3)
+    uint8_t            pad_30[8];
     uint32_t           m_38;    // +0x38 >= 0x30000000 selects the record [V 0xb254f1]
     uint8_t            pad_3c[4];
 };
@@ -759,5 +763,335 @@ void                 sub_0b25620();
 Unk_LightProbeResult GetProbeQueryResult(int32_t index);    // 0xb25630 [N]
 void                 AddProbeQuery(const Unk_Vec4f* pPos);  // 0xb256f0 [N]
 uint32_t             sub_0b25780();
+
+// ===========================================================================
+// lighting/foreground-light-env.cpp (TU 1439), o55-rnd-3.  Type names are placeholders.
+// ===========================================================================
+
+// Parameter block built by sub_0b24d30 (0xc0 bytes, allocated with sub_0c81190) and read by
+// CreateForegroundLightEnvsList / CreateLightEnvUpdateJob [V 0xb24d68..0xb24ec8].
+struct Unk_ForegroundLightEnvParams
+{
+    const uint8_t*   m_00;      // +0x00 u32 at +0x28 tested == 0 [V 0xc25df6]
+    const uint8_t*   m_08;      // +0x08 byte at +0x61 tested != 0 [V 0xc25ded]
+    Unk_LightEnvRec* m_10;      // +0x10 records, 0x40 stride [V 0xc25d17]
+    uint32_t         m_18;      // +0x18 [V 0xc25d41] (from mgr +0x4010 [V 0xb24d88])
+    uint8_t          pad_1c[4];
+    void*            m_20;      // +0x20 [V 0xc25d46] (mgr +0x4040 [V 0xb24d81])
+    Unk_Vec4f*       m_28;      // +0x28 16-byte elements indexed by Unk_LightEnvRec::m_28 [V 0xc25d5d]
+    uint8_t          pad_30[0x70 - 0x30];
+    float            m_70;      // +0x70 [V 0xc25d4b]
+};
+
+// Job argument, 0x20 bytes per job [V 0xc25eed..0xc25f1f].
+struct Unk_ForegroundLightEnvJob
+{
+    Unk_ForegroundLightEnvParams* m_00;   // +0x00
+    Unk_LightBlend*               m_08;   // +0x08
+    uint32_t                      m_10;   // +0x10 first record
+    uint32_t                      m_14;   // +0x14 end record (exclusive)
+    struct Unk_JobHandle*         m_18;   // +0x18 written by sub_0c6ad30
+};
+
+// 0xc23c80, 8268 bytes, not reconstructed.  Return value unused by its callers.
+void sub_0c23c80(Unk_LightEnvRec* pRec, Unk_ForegroundLightEnvParams* pParams, Unk_LightBlend* pBlend,
+                 uint32_t n, float f);
+void sub_0c23870(const float* pIn, float (*pOut)[9]);
+void CreateLightEnvUpdateJob(uint64_t arg);                                                // 0xc25cd0 [N]
+void CreateForegroundLightEnvsList(uint32_t count, Unk_ForegroundLightEnvParams* pParams); // 0xc25dc0 [N]
+
+// ===========================================================================
+// lighting/ssr.cpp (TU 1302), o55-rnd-3.  Type names are placeholders.
+// ===========================================================================
+
+// ingame-shaders.cpp (TU 1233), not reconstructed: look-up by name id in the shader library
+// g_178c798; the result points at an 8-byte slot of the library's table (+0x20).
+void** sub_0a9a3c0(void* pLib, uint32_t nameId);   // 0xa9a3c0 [N assert function 'GetVsShaderByNameId']
+void** sub_0a9a520(void* pLib, uint32_t nameId);   // 0xa9a520 [N assert function 'GetPsShaderByNameId']
+
+// ndgi (TUs 1313 / 1314), not reconstructed.  sub_0b49490 never reads rdi; it rounds size up
+// to 16 and names the object 'ConstantBuffer' [V 0xb494d7].
+void* sub_0b49490(void* pDevice, const uint32_t* pMemType, uint32_t size, uint16_t a, const void* pInit);
+void  sub_0b43570(void** ppBuffer);   // 0xb43570 release a constant buffer [I]
+
+// Shader pair, 0x18 bytes [V 0xb11081..0xb11089].
+struct Unk_SsrPass
+{
+    void** m_vs;                // +0x00 from sub_0a9a3c0
+    void** m_ps;                // +0x08 from sub_0a9a520
+    void*  m_10;                // +0x10 0 [V]
+};
+
+// SSR render object at g_1959cb0 [V 0xa86ddc], 0x98 bytes touched.
+struct Unk_Ssr
+{
+    void*       m_cb;           // +0x00 constant buffer, 0x140 bytes [V 0xb1105e]
+    Unk_SsrPass m_pass[6];      // +0x08 [V]
+};
+
+// Settings block g_1a88070 (owning TU UNRESOLVED): SSR tuning values edited by the debug
+// menu of sub_0b11180 [N menu item text].  Only the touched offsets are declared.
+struct Unk_1a88070
+{
+    uint8_t pad_000[0x29c];
+    float   m_29c;              // 'Screen Edge Fadeout'
+    float   m_2a0;              // 'Depth Compare Threshold Scale'
+    float   m_2a4;              // 'Max Reflected Roughness'
+    float   m_2a8;              // 'Roughness Fadeout Scale'
+    float   m_2ac;              // 'Direction Fadeout Scale'
+    float   m_2b0;              // 'Max Depth Difference'
+    float   m_2b4;              // 'Near Fade-in Start'
+    float   m_2b8;              // 'Near Fade-in Length'
+    float   m_2bc;              // 'Far Fade-out Start'
+    float   m_2c0;              // 'Far Fade-out Length'
+    float   m_2c4;              // 'Trace Start Step Size'
+    float   m_2c8;              // 'Trace Step Multiplier'
+    int32_t m_2cc;              // 'Max Steps'
+    int32_t m_2d0;              // 'Num Binary Steps'
+    float   m_2d4;              // 'Roughness Blur Scale'
+    float   m_2d8;              // 'Roughness Blur Power'
+};
+extern Unk_1a88070 g_1a88070;
+
+struct Unk_DMenu;
+void sub_0b11020(Unk_Ssr* pSsr, void* pDevice);
+void sub_0b11180(void* pUnused, Unk_DMenu* pParent);
+void sub_0b11770(Unk_Ssr* pSsr);
+
+// ===========================================================================
+// lighting/ambient-probe-cache-mgr.cpp (TU 1305), o55-rnd-3.  Type names are placeholders.
+// ===========================================================================
+
+// Cached ambient cube, 0x10 bytes [V 0x4000-byte array of 0x400, swapped as 16 bytes 0xb1efcb].
+struct Unk_AmbientCube
+{
+    uint64_t m_key;     // +0x00 quantised position key; bit 63 flag, bit 0 cleared for hashing [V 0xb1f598]
+    uint8_t  pad_08[2];
+    uint8_t  m_0a;      // +0x0a age: incremented each sub_0b1ee90 pass, entry freed at 2 [V 0xb1eed9]
+    uint8_t  m_0b;      // +0x0b 3 for entries 0..0x37f, 4 for 0x380..0x3ff [V 0xb1ee18]
+    uint8_t  pad_0c[4];
+};
+
+// Hash table slot, 10 bytes [V stride 0xa, 0xb1ec42]; 0x620 slots.
+struct __attribute__((packed)) Unk_AmbientHashSlot
+{
+    uint64_t m_subHash; // +0x00 [N 'm_subHash'] 1 = kAmbientCubeInvalidHash [N, V 0xb1ed90]
+    uint16_t m_id;      // +0x08 cube index, 0xffff empty [V]
+};
+
+// Ambient probe cache manager at g_1959d90 [V 0xa86c48].
+struct Unk_AmbientProbeCacheMgr
+{
+    Unk_AmbientCube*     m_cubes;       // +0x0000 [V 0xb1edeb]
+    uint8_t              pad_0008[0x4010 - 0x8];
+    uint64_t             m_used[16];    // +0x4010 1024-bit in-use mask [V 0xb1ee2d]
+    uint32_t             m_4090;        // +0x4090 next free cube below 0x380 after compaction [V 0xb1f131]
+    uint8_t              pad_4094[4];
+    Unk_AmbientHashSlot* m_pHashTable;  // +0x4098 [N assert text] [V 0xb1ee52]
+};
+
+void     sub_0b1eaa0(Unk_Vec4f* pOut, const Unk_Vec4f* pSh);
+void     sub_0b1eb40(Unk_Vec4f* pOut, const Unk_Vec4f* pDir, const Unk_Vec4f* pCoef);
+uint32_t sub_0b1ec00(const Unk_AmbientProbeCacheMgr* pMgr, uint64_t key);
+void     AddIdToHashTable(Unk_AmbientProbeCacheMgr* pMgr, uint64_t key, uint16_t id);   // 0xb1eca0 [N]
+void     sub_0b1ed80(Unk_AmbientProbeCacheMgr* pMgr);
+void     sub_0b1edb0(Unk_AmbientProbeCacheMgr* pMgr);
+void     sub_0b1ee90(Unk_AmbientProbeCacheMgr* pMgr);
+// 0xb1f270 (first clear bit of a 16-qword array) is declared in unk/job.h.
+bool     sub_0b1f3f0(Unk_AmbientProbeCacheMgr* pMgr, void* pUnused, const Unk_Vec4f* pPos,
+                     Unk_AmbientCube** ppOut, bool alloc);
+
+// ===========================================================================
+// lighting/ambient-shadows.cpp (TU 1310), o55-rnd-3.  Type names are placeholders.
+// ===========================================================================
+
+// ingame-shaders.cpp (TU 1233), not reconstructed: look-up by name.
+void** sub_0a99dd0(void* pLib, const char* name);   // 0xa99dd0 [N assert function 'GetVsShaderByName']
+void** sub_0a9a030(void* pLib, const char* name);   // 0xa9a030 [N assert function 'GetPsShaderByName']
+
+// ndgi (TUs 1313 / 1314), not reconstructed.  The device argument (rdi) is never read.
+// 16-byte texture description read by CreateTextureMap2d; field split [I], values [V 0xb25da9].
+struct Unk_TextureDesc2d
+{
+    uint16_t m_00;              // 0x200 (width [I])
+    uint16_t m_02;              // 0x80 (height [I])
+    uint8_t  m_04;              // 1
+    uint8_t  m_05;              // 1
+    uint8_t  m_06;              // 0x3d (format [I])
+    uint8_t  m_07;
+    uint32_t m_08;              // 0x10001
+    uint32_t m_0c;              // 8
+};
+struct Unk_TextureInitData
+{
+    const void* m_data;         // +0x00
+    uint64_t    m_08;           // +0x08 0x200 (row pitch [I])
+};
+extern uint8_t g_1528300[];     // initial texel data (0xff bytes) [V 0xb25dc7]
+void* CreateTextureMap2d(void* pDevice, const uint32_t* pMemType, const Unk_TextureDesc2d* pDesc,
+                         const Unk_TextureInitData* pInit, void** ppSecond);   // 0xb3e2d0 [N]
+void* sub_0b406c0(void* pDevice, void* pTexture, uint32_t format);            // 0xb406c0 view [I]
+void* sub_0b49580(void* pDevice, const uint32_t* pMemType, uint32_t stride, uint32_t count, uint16_t a,
+                  const void* pInit);                                           // 0xb49580 'StructuredBuffer'
+void  sub_0b3fbf0(void** ppTexture);   // 0xb3fbf0 release texture [I]
+void  sub_0b41620(void** ppView);      // 0xb41620 release view [I]
+
+struct Unk_GoAmbientOccluders;   // nd-game-object.cpp (file-local type)
+
+// Ambient shadow manager (constructor 0xb25970, set-up 0xb25d90), 0x218c bytes touched.
+struct Unk_AmbientShadows
+{
+    volatile int64_t m_lock;             // +0x0000 spin lock (unk/memory.h idiom) [V 0xb25a3d]
+    uint8_t          pad_0008[8];
+    uint64_t         m_010;              // +0x0010 0 [V 0xb25979]
+    uint8_t          pad_0018[0xa0 - 0x18];
+    uint8_t          m_0a0;              // +0x00a0 [V]
+    uint8_t          pad_00a1[7];
+    uint64_t         m_0a8[2];           // +0x00a8 [V]
+    uint8_t          pad_00b8[8];
+    uint64_t         m_0c0;              // +0x00c0 [V]
+    uint8_t          pad_00c8[0x100 - 0xc8];
+    uint8_t          m_100;              // +0x0100 [V]
+    uint8_t          pad_0101[7];
+    uint64_t         m_108[2];           // +0x0108 [V]
+    uint8_t          pad_0118[8];
+    uint64_t         m_120;              // +0x0120 [V]
+    uint8_t          pad_0128[0x160 - 0x128];
+    Unk_GoAmbientOccluders** m_occluders;        // +0x0160 at most 0x40 [V 0xb25a63]
+    uint32_t         m_numOccluders;             // +0x0168
+    uint8_t          pad_016c[0x180 - 0x16c];
+    void**           m_volumeOccluders;          // +0x0180 at most 0x40 [V 0xb25c83]
+    uint32_t         m_numVolumeOccluders;       // +0x0188
+    uint8_t          pad_018c[4];
+    void*            m_190;                      // +0x0190 freed by sub_0b26180 [V]
+    uint8_t          pad_0198[0x1c1 - 0x198];
+    bool             m_showOccluders;            // +0x01c1 [N menu 'Show Ambient Occluders']
+    bool             m_showInfluenceRadius;      // +0x01c2 [N menu 'Show Occluder Influence Radius']
+    uint8_t          pad_01c3[0x1dc - 0x1c3];
+    float            m_bilateralWeight;          // +0x01dc 1.0 [N menu 'Shadow Bilateral Weight']
+    float            m_bilateralOffset;          // +0x01e0 0 [N menu 'Shadow Bilateral Offset']
+    uint8_t          pad_01e4;
+    bool             m_blurShadows;              // +0x01e5 false [N menu 'Blur Shadows']
+    bool             m_bilateralUpsampling;      // +0x01e6 true [N menu 'Use Bilateral Upsampling']
+    uint8_t          pad_01e7[9];
+    void**           m_vs;                       // +0x01f0 'AmbientShadowVolume_VS'
+    void**           m_ps;                       // +0x01f8 'AmbientShadowVolume_PS'
+    void*            m_200;                      // +0x0200 0
+    void*            m_texture;                  // +0x0208 CreateTextureMap2d
+    void*            m_210;                      // +0x0210 view of m_texture
+    void*            m_218;                      // +0x0218 structured buffer 0x40 x 0x200
+    void*            m_220;                      // +0x0220 [V zeroed only]
+    void*            m_228;                      // +0x0228 released with sub_0b41620
+    void*            m_230;                      // +0x0230 constant buffer 0x80
+    void*            m_238;                      // +0x0238 [V zeroed only]
+    void*            m_240;                      // +0x0240 constant buffer 0x80
+    int64_t          m_zombieFrame[500];         // +0x0248 frame number of each zombie list
+    Unk_GoAmbientOccluders* m_zombieLists[500];  // +0x11e8
+    int32_t          m_numZombiePointerLists;    // +0x2188 [N assert text] < kMaxNumZombieOccluderPointers (500)
+};
+
+void  sub_0b25970(Unk_AmbientShadows* p);
+void  sub_0b25a00(void);
+void  sub_0b25a10(Unk_AmbientShadows* p, Unk_GoAmbientOccluders* pList, uint32_t unused);
+void  sub_0b25ad0(Unk_AmbientShadows* p, Unk_GoAmbientOccluders* pList);
+void  AddCubemapAmbientOccludersList(Unk_AmbientShadows* p, void* pList);       // 0xb25b70 [N]
+void  RemoveCubemapAmbientOccludersList(Unk_AmbientShadows* p, void* pList);    // 0xb25bd0 [N]
+void  sub_0b25c30(Unk_AmbientShadows* p, void* pList, uint32_t unused);
+void  sub_0b25cf0(Unk_AmbientShadows* p, void* pList);
+void  sub_0b25d90(Unk_AmbientShadows* p, void* pDevice);
+void  sub_0b25f50(Unk_AmbientShadows* p, Unk_DMenu* pParent);
+void  sub_0b26180(Unk_AmbientShadows* p);
+void* sub_0b26200(const Unk_AmbientShadows* p);
+void* sub_0b26210(const Unk_AmbientShadows* p);
+void  AddOccludersListToZombieList(Unk_AmbientShadows* p, Unk_GoAmbientOccluders* pList);   // 0xb27020 [N]
+void  sub_0b27100(Unk_AmbientShadows* p);
+void  sub_0b27240(Unk_AmbientShadows* p);
+
+// ===========================================================================
+// cubemap-set.cpp (TU 1259), o55-rnd-3.  Type names are placeholders.
+// ===========================================================================
+
+void sub_0b04350(void* pRes);   // 0xb04350 (TU 1297) release unless +0x40 < 0 or +0x3c != 0 [V]
+
+// Cubemap entry, 0x18 bytes [V stride 0xac6f82].
+struct Unk_CubemapEntry
+{
+    void*      m_res;           // +0x00 released by sub_0b04350; +0x10 read by 0xac7fe7
+    void*      m_cb;            // +0x08 constant buffer (sub_0b43570)
+    Unk_Vec4f* m_pos;           // +0x10 16-byte vector copied by 0xac7fde
+};
+
+// Cubemap set [I one object; offsets from this TU only].
+struct Unk_CubemapSet
+{
+    uint32_t         m_numCubemaps;           // +0x0000 [N assert 'm_numCubemaps == 0']
+    uint8_t          pad_0004[4];
+    Unk_CubemapEntry m_entries[0x400];        // +0x0008 [I count: 0x6008 - 8 = 0x400 * 0x18]
+    uint32_t         m_6008;                  // +0x6008 [V 0xac7d6b]
+    uint8_t          pad_600c[4];
+    void*            m_6010;                  // +0x6010 buffer (sub_0b43570) [V 0xac6839]
+    void*            m_6018;                  // +0x6018 buffer (sub_0b43570) [V 0xac6845]
+};
+
+// Element of the page table filled by sub_0ac7de0, 0x18 bytes [V 0xac7e9e].
+struct Unk_CubemapRef
+{
+    Unk_CubemapSet* m_set;      // +0x00
+    uint32_t        m_index;    // +0x08
+    uint8_t         pad_0c[4];
+    void*           m_10;       // +0x10
+};
+// Page table (inlined from corelib/containers/page-table.h [N assert file]): 8 pages of 0x100
+// elements, allocated on demand with alignment 0x10 [V 0xac7e10..0xac7ea7].
+struct Unk_CubemapRefTable
+{
+    uint32_t        m_allocCtx;   // +0x00 allocation context id
+    uint8_t         pad_04[4];
+    uint64_t        m_count;      // +0x08
+    int32_t         m_pageCount[8];  // +0x10
+    Unk_CubemapRef* m_pages[8];   // +0x30
+};
+
+// Seven buffers released by sub_0ac62a0 [V].
+struct Unk_0ac62a0
+{
+    void* m_00;
+    void* m_08;
+    void* m_10;
+    void* m_18;
+    void* m_20;
+    void* m_28;
+    void* m_30;
+};
+
+// Source / destination of the copy in sub_0ac5f60 [V 0xac5f60].
+struct Unk_0ac5f60Block { Unk_Vec4f m[11]; };
+struct Unk_0ac5f60Src
+{
+    Unk_0ac5f60Block m_00;
+    uint32_t         m_b0;
+    uint32_t         m_b4;
+    uint64_t         m_b8;
+};
+struct Unk_0ac5f60Dst
+{
+    Unk_0ac5f60Block m_00;
+    uint32_t         m_b0;
+    uint32_t         m_b4;
+    uint32_t         m_b8;      // 0
+    uint8_t          pad_bc[4];
+    uint64_t         m_c0;
+};
+
+void sub_0ac5f60(Unk_0ac5f60Dst* pDst, const Unk_0ac5f60Src* pSrc);
+void sub_0ac62a0(Unk_0ac62a0* p);
+void sub_0ac6830(Unk_CubemapSet* pSet);
+void sub_0ac6f60(Unk_CubemapSet* pSet);
+// Not reconstructed (1862 / 1145 bytes); argument roles UNRESOLVED.
+void sub_0ac70f0(Unk_CubemapSet* pSet, void* a, void* b, void* c, Unk_CubemapEntry* pEntry);
+void sub_0ac78c0(Unk_CubemapSet* pSet, void* a, void* b, void* c);
+void sub_0ac7840(void);
+void sub_0ac7850(Unk_CubemapSet* pSet, void* a, void* b, void* c);
+void sub_0ac7de0(Unk_CubemapSet* pSet, void* a, Unk_CubemapRefTable* pTable);
 
 #endif // UNK_RENDER_H

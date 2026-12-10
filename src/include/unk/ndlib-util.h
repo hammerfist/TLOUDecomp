@@ -642,3 +642,7 @@ int32_t  sub_0becf70(const BoxedValue *v, int32_t def);    // as I32
 uint32_t sub_0becfa0(const BoxedValue *v, uint32_t def);   // as U32
 float    sub_0bed080(const BoxedValue *v, float def);      // as F32
 int32_t  sub_0bed100(const BoxedValue *v, int32_t def);    // 0xbed100 (string-id style getter)
+
+// ---- frame-params.cpp (TU 1059), declared for ambient-shadows.cpp (o55-rnd-3) ----
+int64_t GetCurrentFrameNumber(void);        // 0x9b1f80 [N]
+bool    sub_09b2010(int64_t frame);         // 0x9b2010 frame within the last 0x1e and its two slots set [V]

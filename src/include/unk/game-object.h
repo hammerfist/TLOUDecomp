@@ -1792,4 +1792,10 @@ void*    sub_0acf4e0(void* pDrawControl);         // 0xacf4e0 draw-control.cpp: 
 float    sub_0870f40(Process* pNavChar, bool b);  // 0x870f40 nav-character.cpp (TU 874): a radius (+0x67c fallback) [V]
 Unk_Vec4 sub_08695f0(Process* pNavChar);          // 0x8695f0 nav-character.cpp: (+0x600)->+0x2a0 vector [V]
 
+// nd-game-object.cpp (TU 818), declared for ambient-shadows.cpp (o55-rnd-3).  The type is
+// file-local to nd-game-object.cpp; these prototypes match its definitions.
+struct Unk_GoAmbientOccluders;
+void Shutdown(Unk_GoAmbientOccluders* ao);      // 0x7eab40 [N]
+void sub_07eab30(Unk_GoAmbientOccluders* ao);   // 0x7eab30 (calls Shutdown)
+
 #endif // UNK_GAME_OBJECT_H
