@@ -74,7 +74,7 @@
 
 - Added the one-byte `ret` to a new `vox.cpp` TU source file with an unnamed zero-argument `void` signature. The sole caller does not set explicit arguments; the function's role remains unresolved.
 - ABI check found no contradiction. The new TU compiles with `MATCH`; `tlou.py check` exits 0. No behavioral verification was run.
-- Implementation commit: pending.
+- Implementation commit: `cf4ad30` (`Reconstruct TU 16 bare return`).
 
 ### TU 2 caller-supplied bare return at 0x9a00
 
