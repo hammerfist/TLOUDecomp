@@ -646,6 +646,30 @@ void sub_0016480(void *, bool enabled, const uint8_t *context) {
         (void)sub_0bbd9e0(lambda, 0, nullptr);
 }
 
+// @func 0x00016820
+void sub_0016820(void *, bool enabled, const uint8_t *context) {
+    if (!enabled)
+        return;
+
+    const int32_t count = g_001565d98.field_100;
+    if (count <= 0)
+        return;
+
+    const uint32_t key = *reinterpret_cast<const uint32_t *>(context + 0x30);
+    const uint32_t frame = *reinterpret_cast<const uint32_t *>(
+        reinterpret_cast<const uint8_t *>(g_1524a70.field_18) + 0x58);
+    for (int32_t i = 0; i < count; ++i) {
+        const uintptr_t tableAddress = static_cast<uintptr_t>(g_001565d98.field_80[i]) + 8;
+        auto *entry = static_cast<uint8_t *>(sub_0bbdbf0(
+            reinterpret_cast<const Unk_DcHashTable *>(tableAddress), key));
+        if (entry != nullptr) {
+            *reinterpret_cast<uint32_t *>(entry + 0x24) = *reinterpret_cast<const uint32_t *>(
+                reinterpret_cast<const uint8_t *>(g_1524a70.field_00) + 0x2eac);
+            *reinterpret_cast<uint32_t *>(entry + 0x20) = frame;
+        }
+    }
+}
+
 // @func 0x00018200
 Unk_Vec4 sub_0018200(const uint8_t *self, StringId32 key, const Unk_Vec4 *def) {
     const uint8_t *owner = *reinterpret_cast<const uint8_t *const *>(self + 0x58);

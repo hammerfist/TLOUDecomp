@@ -14,6 +14,12 @@ disassembly; the function retains its address-based name.
 `sub_0bbd9e0` is declared in `unk/script.h` with the prototype from its definition in
 `ndlib/script/script-manager.cpp`. This is the shared cross-TU declaration used by the callback.
 
+`sub_0016820` (0x16820) is the companion callback installed by `PlayDialogRecursive`. When
+enabled, it reads a key at callback context +0x30, checks that key in each imported module's
+hash table, and for every match writes the game-interface frame to record +0x24 and the timing
+frame (`g_1524a70.field_18` +0x58) to record +0x20. The key, lookup path, loop bound, and writes
+are directly visible in the disassembly; the record roles are descriptive interpretations.
+
 The TU's reconstructed functions and build counts are tracked in
 [`docs/progress/codex-third.md`](../progress/codex-third.md). `MATCH`/`MISMATCH` report object
 comparison only; this callback has not had behavioral verification.
