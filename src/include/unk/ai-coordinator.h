@@ -242,4 +242,18 @@ public:
 U8    sub_01e1de0(U8 faction);   // 0x1e1de0 faction 2's view: 2 when friendly with it, else unchanged [I]
 void* sub_01e3210();             // 0x1e3210 &g_156a480->+0x48
 
+// ---------------------------------------------------------------------------
+// search-coordinator-group-util.cpp (TU 238), not reconstructed.  Appended by o55-gbeh-3 for
+// behavior-search-clear-graph.cpp (TU 158).  [V 0x1f5320, 0x12b73f..0x12b76d]
+// The object at npc +0xeb8 (search coordinator group [I]): search graph id at +0x51e8, region
+// records (0x120 bytes) at +0x5240, their count at +0x68c0.  A region: name id +0x110, a count
+// at +0x74 (role UNRESOLVED), graph id +0x78.
+struct Unk_SearchCoordGroup;
+struct Unk_SearchRegion;
+Unk_SearchRegion* sub_01f5320(Unk_SearchCoordGroup* pGroup, StringId32 regionNameId);   // NULL when absent
+static inline Unk_SearchCoordGroup* Unk_NpcSearchCoordGroup(const void* pNpc)
+{
+    return *(Unk_SearchCoordGroup* const*)((const U8*)pNpc + 0xeb8);
+}
+
 #endif // UNK_AI_COORDINATOR_H

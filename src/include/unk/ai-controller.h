@@ -471,4 +471,14 @@ Unk_ActionPack* sub_087c510(void* pNavStateMachine);   // argument: Npc +0x600 (
 // non-zero, else NULL. [V 0x868840]
 const Unk_ActionPack* sub_0868840(const Unk_NavCharacter* pChar);
 
+// Appended by o55-gbeh-3 for ai/behavior/behavior-avoid.cpp (TU 153).  nav-character.cpp (TU 874),
+// not reconstructed.  [V]
+// 0x86a680: +0x840 = (pos.x, (+0x110).y, pos.z, pos.w) (word blend), clears bit 15 of +0x5f0.
+// The position is passed by value (the caller copies it to a fresh slot).
+void sub_086a680(Unk_NavCharacter* pChar, Unk_Vec4 pos);
+void sub_086a760(Unk_NavCharacter* pChar);   // 0x86a760 sets bit 7 of byte +0x5f1
+
+// 0x8729f0: (+0x600)->+0x10 non-NULL and its +0x10 == g_1512f88.  Role UNRESOLVED.
+bool sub_08729f0(const Unk_NavCharacter* pChar);
+
 #endif // UNK_AI_CONTROLLER_H

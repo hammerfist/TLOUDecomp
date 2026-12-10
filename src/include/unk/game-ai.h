@@ -875,4 +875,19 @@ static inline U32 Unk_NpcLimboCount(const Unk_NpcManager* pMgr)          // +0x5
     return *(const U32*)((const U8*)pMgr + 0x5350);
 }
 
+// ---------------------------------------------------------------------------
+// Appended by o55-gbeh-3 for ai/behavior/behavior-search-clear-graph.cpp (TU 158).  [V]
+// ---------------------------------------------------------------------------
+// 0xffffffff in .data (read, never written by the code seen): the invalid search-graph id [I];
+// about 75 readers.  Owner TU UNRESOLVED.
+extern U32 g_151a1c8;
+// search-knowledge.cpp (TU 256): +0xa30 = a1 and +0xa70 = frame after shifting a 16-entry history
+// (count +0xab0) [V 0x229e70]; roles [I].  The frame is passed by value (hidden reference).
+void sub_0229e70(Unk_SearchKnowledge* pSk, I32 a1, Unk_AiFrame frame);
+bool sub_022adc0(const Unk_SearchKnowledge* pSk, float f);   // 0x22adc0 +0xd00 > f
+static inline U16 Unk_SearchKnowledgeFlags(const Unk_SearchKnowledge* pSk)   // +0x04 [V 0x12bcb0]
+{
+    return *(const U16*)((const U8*)pSk + 4);
+}
+
 #endif // UNK_GAME_AI_H
