@@ -12563,7 +12563,31 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0a8e840,AppendAsyncComputeJobs,string-evidence,,,,named,none,low,lead,evidence: __FUNCTION__ string 'AppendAsyncComputeJobs' passed with file 'render-mgr.cpp' at 0xa8e8d4; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded) | ALSO registered/known as: AppendAsyncComputeJobsPass,2026-12-08T07:20:16
 0x0a94690,GetSkyFogColor,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'GetSkyFogColor' passed with file 'render-mgr.cpp' at 0xa94789; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
 0x0a94e50,KickOffRenderJob,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'KickOffRenderJob' passed with file 'render-mgr.cpp' at 0xa94ebb; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
-0x0a99090,LoadShaderBinary,string-evidence,,,,named,none,medium,lead,"evidence: job-name record 0x178c818 built at 0xa9a9d0 by sub_0002570(rec,'LoadShaderBinary',entry); layout +0 name,+8 entry,+0x10 next (list head 0x1aa4758); entry-point identifier assumed equal to the registered name",2026-12-08T07:20:16
+0x0a98370,,,,ndlib/render,src/shared/ndlib/render/ingame-shaders.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:50:49
+0x0a98430,,,,ndlib/render,src/shared/ndlib/render/ingame-shaders.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:50:49
+0x0a98550,,,,ndlib/render,src/shared/ndlib/render/ingame-shaders.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:50:49
+0x0a985a0,,,,ndlib/render,src/shared/ndlib/render/ingame-shaders.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:50:49
+0x0a99090,LoadShaderBinary,string-evidence,,ndlib/render,src/shared/ndlib/render/ingame-shaders.cpp,reconstructed,compiles,medium,render-1,"evidence: job-name record 0x178c818 built at 0xa9a9d0 by sub_0002570(rec,'LoadShaderBinary',entry); layout +0 name,+8 entry,+0x10 next (list head 0x1aa4758); entry-point identifier assumed equal to the registered name",2026-12-10T21:50:49
+0x0a99400,,,,ndlib/render,src/shared/ndlib/render/ingame-shaders.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:50:49
+0x0a99680,,,,ndlib/render,src/shared/ndlib/render/ingame-shaders.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:50:49
+0x0a998f0,,,,ndlib/render,src/shared/ndlib/render/ingame-shaders.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:50:49
+0x0a99b60,,,,ndlib/render,src/shared/ndlib/render/ingame-shaders.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:50:49
+0x0a99dd0,,,,ndlib/render,src/shared/ndlib/render/ingame-shaders.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:50:49
+0x0a99f00,,,,ndlib/render,src/shared/ndlib/render/ingame-shaders.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:50:49
+0x0a9a030,,,,ndlib/render,src/shared/ndlib/render/ingame-shaders.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:50:49
+0x0a9a160,,,,ndlib/render,src/shared/ndlib/render/ingame-shaders.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:50:49
+0x0a9a290,,,,ndlib/render,src/shared/ndlib/render/ingame-shaders.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:50:49
+0x0a9a3c0,,,,ndlib/render,src/shared/ndlib/render/ingame-shaders.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:50:49
+0x0a9a470,,,,ndlib/render,src/shared/ndlib/render/ingame-shaders.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:50:49
+0x0a9a520,,,,ndlib/render,src/shared/ndlib/render/ingame-shaders.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:50:49
+0x0a9a5d0,,,,ndlib/render,src/shared/ndlib/render/ingame-shaders.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:50:49
+0x0a9a680,,,,ndlib/render,src/shared/ndlib/render/ingame-shaders.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:50:49
+0x0a9a730,,,,ndlib/render,src/shared/ndlib/render/ingame-shaders.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:50:49
+0x0a9a780,,,,ndlib/render,src/shared/ndlib/render/ingame-shaders.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:50:49
+0x0a9a7d0,,,,ndlib/render,src/shared/ndlib/render/ingame-shaders.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:50:49
+0x0a9a820,,,,ndlib/render,src/shared/ndlib/render/ingame-shaders.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:50:49
+0x0a9a830,,,,ndlib/render,src/shared/ndlib/render/ingame-shaders.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:50:49
+0x0a9a980,,,,ndlib/render,src/shared/ndlib/render/ingame-shaders.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:50:49
 0x0a9adb0,CreateGeometry,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'CreateGeometry' passed with file 'background.cpp' at 0xa9ae08; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
 0x0a9ae40,LoginInstances,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'LoginInstances' passed with file 'background.cpp' at 0xa9ae84; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
 0x0a9aea0,HasCreatedGeometry,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'HasCreatedGeometry' passed with file 'background.cpp' at 0xa9aee4; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
@@ -12621,13 +12645,74 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0abba30,,,,,src/shared/ndlib/render/submit-done-keep-alive.cpp,reconstructed,compiles,,claude-opus,"submit-done-keep-alive.cpp (TU 1251): sceGnmSubmitDone keep-alive thread. Keep-alive thread entry: every 100 ms, submit done when more than 1 s has passed since the last; exits through sub_0c823c0. clang 3.8.1 MISMATCH: loop layout / register allocation not tuned.",2026-12-09T06:32:19
 0x0abbc00,TerminateSubmitDoneKeepAliveThread,string-evidence,,,src/shared/ndlib/render/submit-done-keep-alive.cpp,reconstructed,compiles,medium,claude-opus,"submit-done-keep-alive.cpp (TU 1251): sceGnmSubmitDone keep-alive thread. TerminateSubmitDoneKeepAliveThread [N assert func; lines 0x42, 0x4d].",2026-12-09T06:32:19
 0x0abbcb0,,,,,src/shared/ndlib/render/submit-done-keep-alive.cpp,reconstructed,compiles,,claude-opus,submit-done-keep-alive.cpp (TU 1251): sceGnmSubmitDone keep-alive thread. INFERRED keep-alive thread is valid.,2026-12-09T06:32:19
-0x0abc690,CreateTexture,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'CreateTexture' passed with file 'render-target-mgr.cpp' at 0xabc6e2; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
-0x0ac0940,AllocateInstance,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'AllocateInstance' passed with file 'fg-draw-mgr.cpp' at 0xac09d2; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
-0x0ac10e0,FrameBegin,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'FrameBegin' passed with file 'fg-draw-mgr.cpp' at 0xac11cd; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
-0x0ac13b0,ForAllInstances,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'ForAllInstances' passed with file 'fg-draw-mgr.cpp' at 0xac1402; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
-0x0ac1f20,PrepareFgJob,string-evidence,,,,named,none,medium,lead,"evidence: job-name record 0x17aa700 built at 0xac417d by sub_0002570(rec,'PrepareFgJob',entry); layout +0 name,+8 entry,+0x10 next (list head 0x1aa4758); entry-point identifier assumed equal to the registered name",2026-12-08T07:20:16
+0x0abbf80,,,,ndlib/render,src/shared/ndlib/render/render-target-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:02:59
+0x0abc040,,,,ndlib/render,src/shared/ndlib/render/render-target-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:02:59
+0x0abc160,,,,ndlib/render,src/shared/ndlib/render/render-target-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:02:59
+0x0abc2a0,,,,ndlib/render,src/shared/ndlib/render/render-target-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:02:59
+0x0abc3e0,,,,ndlib/render,src/shared/ndlib/render/render-target-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:02:59
+0x0abc470,,,,ndlib/render,src/shared/ndlib/render/render-target-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:02:59
+0x0abc590,,,,ndlib/render,src/shared/ndlib/render/render-target-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:02:59
+0x0abc660,,,,ndlib/render,src/shared/ndlib/render/render-target-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:02:59
+0x0abc690,CreateTexture,string-evidence,,ndlib/render,src/shared/ndlib/render/render-target-mgr.cpp,reconstructed,compiles,medium,render-1,evidence: __FUNCTION__ string 'CreateTexture' passed with file 'render-target-mgr.cpp' at 0xabc6e2; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-10T21:02:59
+0x0abc8a0,,,,ndlib/render,src/shared/ndlib/render/render-target-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:02:59
+0x0abc8e0,,,,ndlib/render,src/shared/ndlib/render/render-target-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:02:59
+0x0abc970,,,,ndlib/render,src/shared/ndlib/render/render-target-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:02:59
+0x0abca80,,,,ndlib/render,src/shared/ndlib/render/render-target-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:02:59
+0x0abcb20,,,,ndlib/render,src/shared/ndlib/render/render-target-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:02:59
+0x0abcc10,,,,ndlib/render,src/shared/ndlib/render/render-target-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:02:59
+0x0abcc40,,,,ndlib/render,src/shared/ndlib/render/render-target-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:02:59
+0x0abcfa0,,,,ndlib/render,src/shared/ndlib/render/render-target-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:02:59
+0x0abd350,,,,ndlib/render,src/shared/ndlib/render/render-target-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:02:59
+0x0abd6a0,,,,ndlib/render,src/shared/ndlib/render/render-target-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:02:59
+0x0abd6e0,,,,ndlib/render,src/shared/ndlib/render/render-target-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:02:59
+0x0abd910,,,,ndlib/render,src/shared/ndlib/render/render-target-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:02:59
+0x0abd920,,,,ndlib/render,src/shared/ndlib/render/render-target-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:02:59
+0x0abdad0,,,,ndlib/render,src/shared/ndlib/render/render-target-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:02:59
+0x0abdcb0,,,,ndlib/render,src/shared/ndlib/render/render-target-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:02:59
+0x0abdd50,,,,ndlib/render,src/shared/ndlib/render/render-target-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:02:59
+0x0abdef0,,,,ndlib/render,src/shared/ndlib/render/render-target-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:02:59
+0x0abe000,,,,ndlib/render,src/shared/ndlib/render/render-target-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:02:59
+0x0abe100,,,,ndlib/render,src/shared/ndlib/render/render-target-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:02:59
+0x0abe110,,,,ndlib/render,src/shared/ndlib/render/render-target-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:02:59
+0x0abe240,,,,ndlib/render,src/shared/ndlib/render/render-target-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:02:59
+0x0abe470,,,,ndlib/render,src/shared/ndlib/render/render-target-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:02:59
+0x0abe6b0,,,,ndlib/render,src/shared/ndlib/render/render-target-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:02:59
+0x0abe8f0,,,,ndlib/render,src/shared/ndlib/render/render-target-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:02:59
+0x0abeb20,,,,ndlib/render,src/shared/ndlib/render/render-target-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:02:59
+0x0abeb60,,,,ndlib/render,src/shared/ndlib/render/render-target-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:02:59
+0x0abeb80,,,,ndlib/render,src/shared/ndlib/render/render-target-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:02:59
+0x0abed80,,,,ndlib/render,src/shared/ndlib/render/render-target-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:02:59
+0x0abeed0,,,,ndlib/render,src/shared/ndlib/render/render-target-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:02:59
+0x0ac0580,,,,ndlib/render,src/shared/ndlib/render/render-target-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:02:59
+0x0ac06f0,,,,ndlib/render,src/shared/ndlib/render/fg-draw-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T20:28:47
+0x0ac07b0,,,,ndlib/render,src/shared/ndlib/render/fg-draw-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T20:28:47
+0x0ac08d0,,,,ndlib/render,src/shared/ndlib/render/fg-draw-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T20:28:47
+0x0ac08e0,,,,ndlib/render,src/shared/ndlib/render/fg-draw-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T20:28:47
+0x0ac0920,,,,ndlib/render,src/shared/ndlib/render/fg-draw-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T20:28:47
+0x0ac0940,AllocateInstance,string-evidence,,ndlib/render,src/shared/ndlib/render/fg-draw-mgr.cpp,reconstructed,compiles,medium,render-1,evidence: __FUNCTION__ string 'AllocateInstance' passed with file 'fg-draw-mgr.cpp' at 0xac09d2; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-10T20:28:47
+0x0ac0cb0,Unk_FgDrawMgr::FreeInstance,string-evidence,,ndlib/render,src/shared/ndlib/render/fg-draw-mgr.cpp,reconstructed,compiles,medium,render-1,evidence: __FUNCTION__ string 'FreeInstance' passed with file 'fg-draw-mgr.cpp' to the 'pAnimData' assert at 0xac0d44 (line 0x72); the 'DetachInstanceFromAnimData' assert inside is the inlined 0xac0e80,2026-12-10T20:28:47
+0x0ac0e80,Unk_FgDrawMgr::DetachInstanceFromAnimData,string-evidence,,ndlib/render,src/shared/ndlib/render/fg-draw-mgr.cpp,reconstructed,compiles,medium,render-1,"evidence: __FUNCTION__ string 'DetachInstanceFromAnimData' with file 'fg-draw-mgr.cpp' at 0xac0f07 (line 0xa3), the only function-name string of this function",2026-12-10T20:28:47
+0x0ac0f30,Unk_FgDrawMgr::AttachInstanceToAnimData,string-evidence,,ndlib/render,src/shared/ndlib/render/fg-draw-mgr.cpp,reconstructed,compiles,medium,render-1,evidence: __FUNCTION__ string 'AttachInstanceToAnimData' with file 'fg-draw-mgr.cpp' at 0xac0fb9 (line 0x89),2026-12-10T20:28:47
+0x0ac1010,,,,ndlib/render,src/shared/ndlib/render/fg-draw-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T20:28:47
+0x0ac1060,,,,ndlib/render,src/shared/ndlib/render/fg-draw-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T20:28:47
+0x0ac10d0,,,,ndlib/render,src/shared/ndlib/render/fg-draw-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T20:28:47
+0x0ac10e0,FrameBegin,string-evidence,,ndlib/render,src/shared/ndlib/render/fg-draw-mgr.cpp,reconstructed,compiles,medium,render-1,evidence: __FUNCTION__ string 'FrameBegin' passed with file 'fg-draw-mgr.cpp' at 0xac11cd; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-10T20:28:47
+0x0ac1360,,,,ndlib/render,src/shared/ndlib/render/fg-draw-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T20:28:47
+0x0ac13b0,ForAllInstances,string-evidence,,ndlib/render,src/shared/ndlib/render/fg-draw-mgr.cpp,reconstructed,compiles,medium,render-1,evidence: __FUNCTION__ string 'ForAllInstances' passed with file 'fg-draw-mgr.cpp' at 0xac1402; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-10T20:28:47
+0x0ac1570,,,,ndlib/render,src/shared/ndlib/render/fg-draw-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T20:28:47
+0x0ac1580,,,,ndlib/render,src/shared/ndlib/render/fg-draw-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T20:28:47
+0x0ac1f10,,,,ndlib/render,src/shared/ndlib/render/fg-draw-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T20:28:47
+0x0ac1f20,PrepareFgJob,string-evidence,,ndlib/render,src/shared/ndlib/render/fg-draw-mgr.cpp,reconstructed,compiles,medium,render-1,"evidence: job-name record 0x17aa700 built at 0xac417d by sub_0002570(rec,'PrepareFgJob',entry); layout +0 name,+8 entry,+0x10 next (list head 0x1aa4758); entry-point identifier assumed equal to the registered name",2026-12-10T20:28:47
+0x0ac1fa0,,,,ndlib/render,src/shared/ndlib/render/fg-draw-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T20:28:47
+0x0ac2410,,,,ndlib/render,src/shared/ndlib/render/fg-draw-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T20:28:47
+0x0ac2450,,,,ndlib/render,src/shared/ndlib/render/fg-draw-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T20:28:47
 0x0ac2490,PrepareInstanceForRendering,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'PrepareInstanceForRendering' passed with file 'fg-draw-mgr.cpp' at 0xac2592; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
-0x0ac34b0,ForAllUsedInstances,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'ForAllUsedInstances' passed with file 'fg-draw-mgr.cpp' at 0xac3505; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
+0x0ac30d0,,,,ndlib/render,src/shared/ndlib/render/fg-draw-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T20:28:47
+0x0ac30e0,,,,ndlib/render,src/shared/ndlib/render/fg-draw-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T20:28:47
+0x0ac3490,,,,ndlib/render,src/shared/ndlib/render/fg-draw-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T20:28:47
+0x0ac34b0,ForAllUsedInstances,string-evidence,,ndlib/render,src/shared/ndlib/render/fg-draw-mgr.cpp,reconstructed,compiles,medium,render-1,evidence: __FUNCTION__ string 'ForAllUsedInstances' passed with file 'fg-draw-mgr.cpp' at 0xac3505; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-10T20:28:47
+0x0ac3710,,,,ndlib/render,src/shared/ndlib/render/fg-draw-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T20:28:47
+0x0ac4110,,,,ndlib/render,src/shared/ndlib/render/fg-draw-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T20:28:47
 0x0ac4190,,,"int (char* buf, size_t size, const char* fmt, ...)",,src/shared/ndlib/render/movie-rendering.cpp,reconstructed,compiles,,opus55-nav-1,TU-local copy of the static snprintf helper (ND_TU_STATIC_HELPERS),2026-12-09T03:49:57
 0x0ac4250,,,"bool (const char* file, int line, bool result, const char* fmt, ...)",,src/shared/ndlib/render/movie-rendering.cpp,reconstructed,compiles,,opus55-nav-1,TU-local copy of the static assert-message helper (ND_TU_STATIC_HELPERS),2026-12-09T03:49:57
 0x0ac4370,,,void (),,src/shared/ndlib/render/movie-rendering.cpp,matched,byte-matched,,opus55-nav-1,empty,2026-12-09T03:49:57
@@ -12669,12 +12754,29 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0ac7de0,,,"void sub_0ac7de0(Unk_CubemapSet* pSet, void* a, Unk_CubemapRefTable* pTable)",ndlib/render,src/shared/ndlib/render/cubemap-set.cpp,reconstructed,compiles,,o55-rnd-3,"role: registers each cubemap in a page table (page-table.h Allocate inlined); build: MISMATCH (count load hoisting/scheduling, 3.8.1)",2026-12-10T05:46:36
 0x0ac7ed0,,,"void sub_0ac7ed0(Unk_CubemapSet* pSet, Unk_GfxContext* pCtx, const Unk_RenderViewCtx* pView, const Unk_CubemapEntry* pEntry, float scale)",ndlib/render,src/shared/ndlib/render/cubemap-set.cpp,reconstructed,compiles,medium,o55-rnd-4,"role: draws one entry via sub_0ac62f0 (texture res+0x10 if any, PS constant 1.0); build: MISMATCH (clang 3.8.1: position copy hoisting)",2026-12-10T06:03:10
 0x0ac7f80,,,"void sub_0ac7f80(Unk_CubemapSet* pSet, Unk_GfxContext* pCtx, const Unk_RenderViewCtx* pView)",ndlib/render,src/shared/ndlib/render/cubemap-set.cpp,reconstructed,compiles,medium,o55-rnd-4,"role: when g_181a770[0x209], draws every entry with scale 0.25 (sub_0ac7ed0 inlined); build: MISMATCH (clang 3.8.1: as sub_0ac7ed0)",2026-12-10T06:03:10
-0x0ac8730,AddDictionary,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'AddDictionary' passed with file 'texture-dictionary-manager.cpp' at 0xac882c; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
-0x0ac8ad0,Logout,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'Logout' passed with file 'texture-dictionary-manager.cpp' at 0xac8b70; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
-0x0ac8c60,RemoveDictionary,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'RemoveDictionary' passed with file 'texture-dictionary-manager.cpp' at 0xac8e16; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
-0x0ac9840,UnGuardedGetNumEntries,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'UnGuardedGetNumEntries' passed with file 'texture-dictionary-manager.cpp' at 0xac9884; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
-0x0ac98a0,UnGuardedFindTextureIndex,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'UnGuardedFindTextureIndex' passed with file 'texture-dictionary-manager.cpp' at 0xac98ea; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
-0x0ac9970,UnGuardedFindTextureIndexAndDictionary,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'UnGuardedFindTextureIndexAndDictionary' passed with file 'texture-dictionary-manager.cpp' at 0xac99cc; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
+0x0ac80a0,,,,ndlib/render,src/shared/ndlib/render/texture-dictionary-manager.cpp,reconstructed,compiles,,render-1,,2026-12-10T20:11:57
+0x0ac8160,,,,ndlib/render,src/shared/ndlib/render/texture-dictionary-manager.cpp,reconstructed,compiles,,render-1,,2026-12-10T20:11:57
+0x0ac8280,,,,ndlib/render,src/shared/ndlib/render/texture-dictionary-manager.cpp,reconstructed,compiles,,render-1,,2026-12-10T20:11:57
+0x0ac8500,Unk_TexDictMgr::Login,string-evidence,,ndlib/render,src/shared/ndlib/render/texture-dictionary-manager.cpp,reconstructed,compiles,medium,render-1,"evidence: __FUNCTION__ string 'Login' passed with file 'texture-dictionary-manager.cpp' to the asserts at 0xac8580 and 0xac868d (lines 0x34, 0x55); qualified with the placeholder class because 'Login' is also 0x79cec0",2026-12-10T20:19:59
+0x0ac8720,,,,ndlib/render,src/shared/ndlib/render/texture-dictionary-manager.cpp,reconstructed,compiles,,render-1,,2026-12-10T20:11:57
+0x0ac8730,AddDictionary,string-evidence,,ndlib/render,src/shared/ndlib/render/texture-dictionary-manager.cpp,reconstructed,compiles,medium,render-1,evidence: __FUNCTION__ string 'AddDictionary' passed with file 'texture-dictionary-manager.cpp' at 0xac882c; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-10T20:11:57
+0x0ac8ad0,Logout,string-evidence,,ndlib/render,src/shared/ndlib/render/texture-dictionary-manager.cpp,reconstructed,compiles,medium,render-1,evidence: __FUNCTION__ string 'Logout' passed with file 'texture-dictionary-manager.cpp' at 0xac8b70; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-10T20:11:57
+0x0ac8c60,RemoveDictionary,string-evidence,,ndlib/render,src/shared/ndlib/render/texture-dictionary-manager.cpp,reconstructed,compiles,medium,render-1,evidence: __FUNCTION__ string 'RemoveDictionary' passed with file 'texture-dictionary-manager.cpp' at 0xac8e16; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-10T20:11:57
+0x0ac92a0,,,,ndlib/render,src/shared/ndlib/render/texture-dictionary-manager.cpp,reconstructed,compiles,,render-1,,2026-12-10T20:11:57
+0x0ac9380,,,,ndlib/render,src/shared/ndlib/render/texture-dictionary-manager.cpp,reconstructed,compiles,,render-1,,2026-12-10T20:11:57
+0x0ac9390,,,,ndlib/render,src/shared/ndlib/render/texture-dictionary-manager.cpp,reconstructed,compiles,,render-1,,2026-12-10T20:11:57
+0x0ac93a0,,,,ndlib/render,src/shared/ndlib/render/texture-dictionary-manager.cpp,reconstructed,compiles,,render-1,,2026-12-10T20:11:57
+0x0ac9440,,,,ndlib/render,src/shared/ndlib/render/texture-dictionary-manager.cpp,reconstructed,compiles,,render-1,,2026-12-10T20:11:57
+0x0ac94a0,,,,ndlib/render,src/shared/ndlib/render/texture-dictionary-manager.cpp,reconstructed,compiles,,render-1,,2026-12-10T20:11:57
+0x0ac9520,,,,ndlib/render,src/shared/ndlib/render/texture-dictionary-manager.cpp,reconstructed,compiles,,render-1,,2026-12-10T20:11:57
+0x0ac95a0,,,,ndlib/render,src/shared/ndlib/render/texture-dictionary-manager.cpp,reconstructed,compiles,,render-1,,2026-12-10T20:11:57
+0x0ac9630,,,,ndlib/render,src/shared/ndlib/render/texture-dictionary-manager.cpp,reconstructed,compiles,,render-1,,2026-12-10T20:11:57
+0x0ac9650,,,,ndlib/render,src/shared/ndlib/render/texture-dictionary-manager.cpp,reconstructed,compiles,,render-1,,2026-12-10T20:11:57
+0x0ac9840,UnGuardedGetNumEntries,string-evidence,,ndlib/render,src/shared/ndlib/render/texture-dictionary-manager.cpp,reconstructed,compiles,medium,render-1,evidence: __FUNCTION__ string 'UnGuardedGetNumEntries' passed with file 'texture-dictionary-manager.cpp' at 0xac9884; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-10T20:11:57
+0x0ac98a0,UnGuardedFindTextureIndex,string-evidence,,ndlib/render,src/shared/ndlib/render/texture-dictionary-manager.cpp,reconstructed,compiles,medium,render-1,evidence: __FUNCTION__ string 'UnGuardedFindTextureIndex' passed with file 'texture-dictionary-manager.cpp' at 0xac98ea; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-10T20:11:57
+0x0ac9970,UnGuardedFindTextureIndexAndDictionary,string-evidence,,ndlib/render,src/shared/ndlib/render/texture-dictionary-manager.cpp,reconstructed,compiles,medium,render-1,evidence: __FUNCTION__ string 'UnGuardedFindTextureIndexAndDictionary' passed with file 'texture-dictionary-manager.cpp' at 0xac99cc; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-10T20:11:57
+0x0ac9aa0,,,,ndlib/render,src/shared/ndlib/render/texture-dictionary-manager.cpp,reconstructed,compiles,,render-1,,2026-12-10T20:11:57
+0x0ac9b90,,,,ndlib/render,src/shared/ndlib/render/texture-dictionary-manager.cpp,reconstructed,compiles,,render-1,,2026-12-10T20:11:57
 0x0acd1b0,UpdateFgJob,string-evidence,,,,named,none,medium,lead,"evidence: job-name record 0x180cb60 built at 0xacd559 by sub_0002570(rec,'UpdateFgJob',entry); layout +0 name,+8 entry,+0x10 next (list head 0x1aa4758); entry-point identifier assumed equal to the registered name",2026-12-08T07:20:16
 0x0acd3e0,PrepareForRenderFgJob,string-evidence,,,,named,none,medium,lead,"evidence: job-name record 0x180cb78 built at 0xacd574 by sub_0002570(rec,'PrepareForRenderFgJob',entry); layout +0 name,+8 entry,+0x10 next (list head 0x1aa4758); entry-point identifier assumed equal to the registered name",2026-12-08T07:20:16
 0x0acda60,AddMesh,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'AddMesh' passed with file 'draw-control.cpp' at 0xacdd66; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
@@ -12714,8 +12816,50 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0addb40,,,"void sub_0addb40(Unk_Vec4f* pCorners, const Unk_RenderCamera* pCam, float nearDist, float farDist)",ndlib/render,src/shared/ndlib/render/frustum-corners.cpp,reconstructed,compiles,,o55-rnd-1,"role: 8 world corners of the camera frustum between near/far (negative = camera's +0x248/+0x24c): clip corners (+-d,+-d,d*P[2][2]+P[3][2],d) through inverse(cam+0xc0) (sub_0cd0c90), w-divide with rcp+NR. callers sub_0aac1a0, sub_0b99860. build: MISMATCH (clang 3.8.1: corner vectors built with vinsertps instead of splat/unpck; vmovaps vs vmovups)",2026-12-09T19:13:26
 0x0ade240,,,"Unk_Vec4 sub_0ade240(Unk_Vec4 plane, Unk_Vec4 point, Unk_Vec4 dir)",ndlib/render,src/shared/ndlib/render/frustum-corners.cpp,reconstructed,compiles,,o55-rnd-1,"role: line/plane intersection point - dir*(dot4(plane,point)/dot3(plane,dir)), sret; no callers. build: MISMATCH (clang 3.8.1: vmovaps vs vmovups only, vaddps operand order)",2026-12-09T19:13:26
 0x0adf840,CreateOutlinePolygon,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'CreateOutlinePolygon' passed with file 'frustum-corners.cpp' at 0xadfb55; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
-0x0aebcf0,IsHiresCaptureFrameDone,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'IsHiresCaptureFrameDone' passed with file 'render-options.cpp' at 0xaebd30; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
-0x0aebd70,GetCameraScaleOffset,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'GetCameraScaleOffset' passed with file 'render-options.cpp' at 0xaebde8; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
+0x0ae2c50,,,,ndlib/render/dev,src/shared/ndlib/render/dev/menu-selectgeo.cpp,reconstructed,compiles,,render-1,,2026-12-10T15:45:12
+0x0ae2d10,,,,ndlib/render/dev,src/shared/ndlib/render/dev/menu-selectgeo.cpp,reconstructed,compiles,,render-1,,2026-12-10T15:45:12
+0x0ae2e30,,,,ndlib/render/dev,src/shared/ndlib/render/dev/menu-selectgeo.cpp,reconstructed,compiles,,render-1,,2026-12-10T15:45:12
+0x0ae3420,,,,ndlib/render/dev,src/shared/ndlib/render/dev/menu-selectgeo.cpp,reconstructed,compiles,,render-1,,2026-12-10T15:45:12
+0x0ae3430,,,,ndlib/render/dev,src/shared/ndlib/render/dev/menu-selectgeo.cpp,reconstructed,compiles,,render-1,,2026-12-10T15:45:12
+0x0ae3440,,,,ndlib/render/dev,src/shared/ndlib/render/dev/menu-selectgeo.cpp,reconstructed,compiles,,render-1,,2026-12-10T15:45:12
+0x0ae3450,,,,ndlib/render/dev,src/shared/ndlib/render/dev/menu-selectgeo.cpp,reconstructed,compiles,,render-1,,2026-12-10T15:45:12
+0x0ae3460,,,,ndlib/render/dev,src/shared/ndlib/render/dev/menu-selectgeo.cpp,reconstructed,compiles,,render-1,,2026-12-10T15:45:12
+0x0ae3470,,,,ndlib/render/dev,src/shared/ndlib/render/dev/menu-selectgeo.cpp,reconstructed,compiles,,render-1,,2026-12-10T15:45:12
+0x0ae3a70,,,,ndlib/render/dev,src/shared/ndlib/render/dev/menu-selectgeo.cpp,reconstructed,compiles,,render-1,,2026-12-10T15:45:12
+0x0ae3a80,,,,ndlib/render/dev,src/shared/ndlib/render/dev/menu-selectgeo.cpp,reconstructed,compiles,,render-1,,2026-12-10T15:45:12
+0x0ae3a90,,,,ndlib/render/dev,src/shared/ndlib/render/dev/menu-selectgeo.cpp,reconstructed,compiles,,render-1,,2026-12-10T15:45:12
+0x0ae3d10,,,,ndlib/render/dev,src/shared/ndlib/render/dev/menu-selectgeo.cpp,reconstructed,compiles,,render-1,,2026-12-10T15:45:12
+0x0ae3fd0,,,,ndlib/render/dev,src/shared/ndlib/render/dev/menu-selectgeo.cpp,reconstructed,compiles,,render-1,,2026-12-10T15:45:12
+0x0ae3ff0,,,,ndlib/render/dev,src/shared/ndlib/render/dev/menu-selectgeo.cpp,reconstructed,compiles,,render-1,,2026-12-10T15:45:12
+0x0ae4000,,,,ndlib/render/dev,src/shared/ndlib/render/dev/menu-selectgeo.cpp,reconstructed,compiles,,render-1,,2026-12-10T15:45:12
+0x0aead30,,,,ndlib/render/dev,src/shared/ndlib/render/dev/render-options.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:36:23
+0x0aeadf0,,,,ndlib/render/dev,src/shared/ndlib/render/dev/render-options.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:36:23
+0x0aebad0,,,,ndlib/render/dev,src/shared/ndlib/render/dev/render-options.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:36:23
+0x0aebb10,,,,ndlib/render/dev,src/shared/ndlib/render/dev/render-options.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:36:23
+0x0aebb50,,,,ndlib/render/dev,src/shared/ndlib/render/dev/render-options.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:36:23
+0x0aebb60,,,,ndlib/render/dev,src/shared/ndlib/render/dev/render-options.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:36:23
+0x0aebb70,,,,ndlib/render/dev,src/shared/ndlib/render/dev/render-options.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:36:23
+0x0aebb90,,,,ndlib/render/dev,src/shared/ndlib/render/dev/render-options.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:36:23
+0x0aebba0,,,,ndlib/render/dev,src/shared/ndlib/render/dev/render-options.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:36:23
+0x0aebbb0,,,,ndlib/render/dev,src/shared/ndlib/render/dev/render-options.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:36:23
+0x0aebbc0,,,,ndlib/render/dev,src/shared/ndlib/render/dev/render-options.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:36:23
+0x0aebbf0,,,,ndlib/render/dev,src/shared/ndlib/render/dev/render-options.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:36:23
+0x0aebc00,,,,ndlib/render/dev,src/shared/ndlib/render/dev/render-options.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:36:23
+0x0aebc30,,,,ndlib/render/dev,src/shared/ndlib/render/dev/render-options.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:36:23
+0x0aebc50,,,,ndlib/render/dev,src/shared/ndlib/render/dev/render-options.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:36:23
+0x0aebc70,,,,ndlib/render/dev,src/shared/ndlib/render/dev/render-options.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:36:23
+0x0aebc90,,,,ndlib/render/dev,src/shared/ndlib/render/dev/render-options.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:36:23
+0x0aebca0,,,,ndlib/render/dev,src/shared/ndlib/render/dev/render-options.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:36:23
+0x0aebcb0,,,,ndlib/render/dev,src/shared/ndlib/render/dev/render-options.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:36:23
+0x0aebcc0,,,,ndlib/render/dev,src/shared/ndlib/render/dev/render-options.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:36:23
+0x0aebcd0,,,,ndlib/render/dev,src/shared/ndlib/render/dev/render-options.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:36:23
+0x0aebce0,,,,ndlib/render/dev,src/shared/ndlib/render/dev/render-options.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:36:23
+0x0aebcf0,IsHiresCaptureFrameDone,string-evidence,,ndlib/render/dev,src/shared/ndlib/render/dev/render-options.cpp,reconstructed,compiles,medium,render-1,evidence: __FUNCTION__ string 'IsHiresCaptureFrameDone' passed with file 'render-options.cpp' at 0xaebd30; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-10T12:36:23
+0x0aebd70,GetCameraScaleOffset,string-evidence,,ndlib/render/dev,src/shared/ndlib/render/dev/render-options.cpp,reconstructed,compiles,medium,render-1,evidence: __FUNCTION__ string 'GetCameraScaleOffset' passed with file 'render-options.cpp' at 0xaebde8; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-10T12:36:23
+0x0aebea0,,,,ndlib/render/dev,src/shared/ndlib/render/dev/render-options.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:36:23
+0x0aebeb0,,,,ndlib/render/dev,src/shared/ndlib/render/dev/render-options.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:36:23
+0x0aebf30,,,,ndlib/render/dev,src/shared/ndlib/render/dev/render-options.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:36:23
+0x0aebf50,,,,ndlib/render/dev,src/shared/ndlib/render/dev/render-options.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:36:23
 0x0aec1c0,$cmd::surferCmd [variant],string-evidence,,,,named,none,low,lead,"evidence: command table 0x16fe960 (0x38-byte entries: +8 name[32],+0x28 handler,+0x30 arg,+0x38 flag) filled at 0xaed843 by sub_09ada40(_, 'surferCmd', handler, ...) | same name also evidenced for a lower-address function",2026-12-08T07:20:16
 0x0aedcd0,$cmd::rainbowCmd,string-evidence,,,,named,none,high,lead,"evidence: command table 0x16fe960 (0x38-byte entries: +8 name[32],+0x28 handler,+0x30 arg,+0x38 flag) filled at 0xaeddfd by sub_09ada40(_, 'rainbowCmd', handler, ...)",2026-12-08T07:20:16
 0x0af0780,,,,ndlib/render,src/shared/ndlib/render/gui/hud-draw-queue.cpp,reconstructed,compiles,medium,o55-rnd-7,role: per-TU vsnprintf helper; build: MISMATCH (helper pair),2026-12-10T11:01:06
@@ -12735,6 +12879,20 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0af1270,,,,ndlib/render,src/shared/ndlib/render/gui/hud-draw-queue.cpp,matched,byte-matched,medium,o55-rnd-7,role: empty function (stack object argument); build: MATCH,2026-12-10T11:01:06
 0x0af1280,,,,ndlib/render,src/shared/ndlib/render/gui/hud-draw-queue.cpp,matched,byte-matched,medium,o55-rnd-7,role: empty function (stack object argument); build: MATCH,2026-12-10T11:01:06
 0x0af1290,,,,ndlib/render,src/shared/ndlib/render/gui/hud-draw-queue.cpp,reconstructed,compiles,medium,o55-rnd-7,role: TU static initialiser (g_181db90); build: MISMATCH (codegen),2026-12-10T11:01:06
+0x0af7d50,,,,ndlib/render/gui,src/shared/ndlib/render/gui/hud-quad.cpp,reconstructed,compiles,,render-1,,2026-12-10T15:35:20
+0x0af7e10,,,,ndlib/render/gui,src/shared/ndlib/render/gui/hud-quad.cpp,reconstructed,compiles,,render-1,,2026-12-10T15:35:20
+0x0af7f30,,,,ndlib/render/gui,src/shared/ndlib/render/gui/hud-quad.cpp,reconstructed,compiles,,render-1,,2026-12-10T15:35:20
+0x0af8000,,,,ndlib/render/gui,src/shared/ndlib/render/gui/hud-quad.cpp,reconstructed,compiles,,render-1,,2026-12-10T15:35:20
+0x0af8100,,,,ndlib/render/gui,src/shared/ndlib/render/gui/hud-quad.cpp,reconstructed,compiles,,render-1,,2026-12-10T15:35:20
+0x0af87e0,,,,ndlib/render/gui,src/shared/ndlib/render/gui/hud-quad.cpp,reconstructed,compiles,,render-1,,2026-12-10T15:35:20
+0x0af87f0,,,,ndlib/render/gui,src/shared/ndlib/render/gui/hud-quad.cpp,reconstructed,compiles,,render-1,,2026-12-10T15:35:20
+0x0af8800,,,,ndlib/render/gui,src/shared/ndlib/render/gui/hud-quad.cpp,reconstructed,compiles,,render-1,,2026-12-10T15:35:20
+0x0af9630,,,,ndlib/render/gui,src/shared/ndlib/render/gui/hud-quad.cpp,reconstructed,compiles,,render-1,,2026-12-10T15:35:20
+0x0af9680,,,,ndlib/render/gui,src/shared/ndlib/render/gui/hud-quad.cpp,reconstructed,compiles,,render-1,,2026-12-10T15:35:20
+0x0af96b0,,,,ndlib/render/gui,src/shared/ndlib/render/gui/hud-quad.cpp,reconstructed,compiles,,render-1,,2026-12-10T15:35:20
+0x0af9830,,,,ndlib/render/gui,src/shared/ndlib/render/gui/hud-quad.cpp,reconstructed,compiles,,render-1,,2026-12-10T15:35:20
+0x0af9ce0,,,,ndlib/render/gui,src/shared/ndlib/render/gui/hud-quad.cpp,reconstructed,compiles,,render-1,,2026-12-10T15:35:20
+0x0af9d10,,,,ndlib/render/gui,src/shared/ndlib/render/gui/hud-quad.cpp,reconstructed,compiles,,render-1,,2026-12-10T15:35:20
 0x0afa620,,,,,src/shared/ndlib/render/interface/texture-map.cpp,reconstructed,compiles,,claude-opus,"texture-map.cpp (TU 1291): texture wrapper (resource, RGBA8, preset). Per-object copy of a header helper (unk/nd-tu-statics.h). clang 3.8.1 MISMATCH (codegen, same as every other copy).",2026-12-09T06:15:31
 0x0afa6e0,,,,,src/shared/ndlib/render/interface/texture-map.cpp,reconstructed,compiles,,claude-opus,"texture-map.cpp (TU 1291): texture wrapper (resource, RGBA8, preset). Per-object copy of a header helper (unk/nd-tu-statics.h).",2026-12-09T06:15:31
 0x0afa800,,,,,src/shared/ndlib/render/interface/texture-map.cpp,reconstructed,compiles,,claude-opus,"texture-map.cpp (TU 1291): texture wrapper (resource, RGBA8, preset). INFERRED create from a texture resource (context 0xe); fills format/width/height/view.",2026-12-09T06:15:31
@@ -12743,21 +12901,69 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0afa960,,,,,src/shared/ndlib/render/interface/texture-map.cpp,reconstructed,compiles,,claude-opus,"texture-map.cpp (TU 1291): texture wrapper (resource, RGBA8, preset).",2026-12-09T06:15:32
 0x0afaba0,CreateForegroundJob,string-evidence,,,,named,none,medium,lead,"evidence: job-name record 0x181e648 built at 0xafae85 by sub_0002570(rec,'CreateForegroundJob',entry); layout +0 name,+8 entry,+0x10 next (list head 0x1aa4758); entry-point identifier assumed equal to the registered name",2026-12-08T07:20:16
 0x0afb640,AllocateShaderInstanceParams,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'AllocateShaderInstanceParams' passed with file 'fg-instance.cpp' at 0xafb697; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
-0x0afdbb0,GetNumTexturesByIndex,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'GetNumTexturesByIndex' passed with file 'material-table.cpp' at 0xafdbf3; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
-0x0afdc40,GetTextureByIndex,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'GetTextureByIndex' passed with file 'material-table.cpp' at 0xafdc8c; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
+0x0afd7d0,,,,ndlib/render/interface,src/shared/ndlib/render/interface/material-table.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:58:59
+0x0afd890,,,,ndlib/render/interface,src/shared/ndlib/render/interface/material-table.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:58:59
+0x0afd9b0,,,,ndlib/render/interface,src/shared/ndlib/render/interface/material-table.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:58:59
+0x0afda20,,,,ndlib/render/interface,src/shared/ndlib/render/interface/material-table.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:58:59
+0x0afda50,,,,ndlib/render/interface,src/shared/ndlib/render/interface/material-table.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:58:59
+0x0afdbb0,GetNumTexturesByIndex,string-evidence,,ndlib/render/interface,src/shared/ndlib/render/interface/material-table.cpp,reconstructed,compiles,medium,render-1,evidence: __FUNCTION__ string 'GetNumTexturesByIndex' passed with file 'material-table.cpp' at 0xafdbf3; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-10T12:58:59
+0x0afdc40,GetTextureByIndex,string-evidence,,ndlib/render/interface,src/shared/ndlib/render/interface/material-table.cpp,reconstructed,compiles,medium,render-1,evidence: __FUNCTION__ string 'GetTextureByIndex' passed with file 'material-table.cpp' at 0xafdc8c; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-10T12:58:59
+0x0afdd20,,,,ndlib/render/interface,src/shared/ndlib/render/interface/material-table.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:58:59
+0x0afdd40,,,,ndlib/render/interface,src/shared/ndlib/render/interface/material-table.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:58:59
+0x0afdd50,,,,ndlib/render/interface,src/shared/ndlib/render/interface/material-table.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:58:59
 0x0afde50,LogoutMaterialParamTable,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'LogoutMaterialParamTable' passed with file 'material-table.cpp' at 0xafdf85; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
+0x0afe0f0,,,,ndlib/render/interface,src/shared/ndlib/render/interface/material-table.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:58:59
 0x0afe4f0,MaterialParamTableCb,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'MaterialParamTableCb' passed with file 'material-table.cpp' at 0xafe7ef; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
+0x0afe8a0,,,,ndlib/render/interface,src/shared/ndlib/render/interface/material-table.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:58:59
+0x0afedd0,,,,ndlib/render/interface,src/shared/ndlib/render/interface/material-table.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:58:59
+0x0afee40,,,,ndlib/render/interface,src/shared/ndlib/render/interface/material-table.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:58:59
+0x0afeeb0,,,,ndlib/render/interface,src/shared/ndlib/render/interface/material-table.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:58:59
+0x0afefb0,,,,ndlib/render/interface,src/shared/ndlib/render/interface/material-table.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:58:59
+0x0afefc0,,,,ndlib/render/interface,src/shared/ndlib/render/interface/material-table.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:58:59
 0x0afefd0,LoginMaterialTable,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'LoginMaterialTable' passed with file 'material-table.cpp' at 0xaff05b; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
-0x0b00080,AddTexture,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'AddTexture' passed with file 'texture-mgr-base.cpp' at 0xb0015a; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
-0x0b00390,FinalizeLoad,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'FinalizeLoad' passed with file 'texture-mgr-base.cpp' at 0xb00432; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
-0x0b00520,LoadDebugTexture,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'LoadDebugTexture' passed with file 'texture-mgr-base.cpp' at 0xb00616; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
-0x0b01010,GetTexture,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'GetTexture' passed with file 'texture-mgr-base.cpp' at 0xb01053; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
-0x0b01210,UnguardedProcessTextureReleaseQueue,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'UnguardedProcessTextureReleaseQueue' passed with file 'texture-mgr-base.cpp' at 0xb01328; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
-0x0b016f0,FindTextureById,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'FindTextureById' passed with file 'texture-mgr-base.cpp' at 0xb017ea; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
-0x0b01a60,CreateSubResDescription,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'CreateSubResDescription' passed with file 'texture-mgr-base.cpp' at 0xb01be4; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
-0x0b01c10,CreateDdsTextureFromMemory,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'CreateDdsTextureFromMemory' passed with file 'texture-mgr-base.cpp' at 0xb01c6b; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
-0x0b02200,DumpStats,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'DumpStats' passed with file 'texture-mgr-base.cpp' at 0xb022e5; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
+0x0aff1a0,,,,ndlib/render/interface,src/shared/ndlib/render/interface/material-table.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:58:59
+0x0aff1b0,,,,ndlib/render/interface,src/shared/ndlib/render/interface/material-table.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:58:59
+0x0aff1c0,,,,ndlib/render/interface,src/shared/ndlib/render/interface/material-table.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:58:59
+0x0aff200,,,,ndlib/render/interface,src/shared/ndlib/render/interface/material-table.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:58:59
+0x0aff260,,,,ndlib/render/interface,src/shared/ndlib/render/interface/material-table.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:58:59
+0x0aff280,,,,ndlib/render/interface,src/shared/ndlib/render/interface/material-table.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:58:59
+0x0aff2b0,,,,ndlib/render/interface,src/shared/ndlib/render/interface/material-table.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:58:59
+0x0aff2d0,,,,ndlib/render/interface,src/shared/ndlib/render/interface/material-table.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:58:59
+0x0aff2e0,,,,ndlib/render/interface,src/shared/ndlib/render/interface/material-table.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:58:59
+0x0aff330,,,,ndlib/render,src/shared/ndlib/render/interface/texture-mgr-base.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:36:42
+0x0aff3f0,,,,ndlib/render,src/shared/ndlib/render/interface/texture-mgr-base.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:36:42
+0x0aff510,,,,ndlib/render,src/shared/ndlib/render/interface/texture-mgr-base.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:36:42
+0x0aff700,,,,ndlib/render,src/shared/ndlib/render/interface/texture-mgr-base.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:36:42
+0x0b00080,AddTexture,string-evidence,,ndlib/render,src/shared/ndlib/render/interface/texture-mgr-base.cpp,reconstructed,compiles,medium,render-1,evidence: __FUNCTION__ string 'AddTexture' passed with file 'texture-mgr-base.cpp' at 0xb0015a; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-10T21:36:42
+0x0b00320,,,,ndlib/render,src/shared/ndlib/render/interface/texture-mgr-base.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:36:42
+0x0b00390,FinalizeLoad,string-evidence,,ndlib/render,src/shared/ndlib/render/interface/texture-mgr-base.cpp,reconstructed,compiles,medium,render-1,evidence: __FUNCTION__ string 'FinalizeLoad' passed with file 'texture-mgr-base.cpp' at 0xb00432; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-10T21:36:42
+0x0b00520,LoadDebugTexture,string-evidence,,ndlib/render,src/shared/ndlib/render/interface/texture-mgr-base.cpp,reconstructed,compiles,medium,render-1,evidence: __FUNCTION__ string 'LoadDebugTexture' passed with file 'texture-mgr-base.cpp' at 0xb00616; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-10T21:36:42
+0x0b00650,,,,ndlib/render,src/shared/ndlib/render/interface/texture-mgr-base.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:36:42
+0x0b00810,,,,ndlib/render,src/shared/ndlib/render/interface/texture-mgr-base.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:36:42
+0x0b00920,,,,ndlib/render,src/shared/ndlib/render/interface/texture-mgr-base.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:36:42
+0x0b00ad0,,,,ndlib/render,src/shared/ndlib/render/interface/texture-mgr-base.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:36:42
+0x0b00b50,,,,ndlib/render,src/shared/ndlib/render/interface/texture-mgr-base.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:36:42
+0x0b00c10,UnguardedTryAddReference,string-evidence,,ndlib/render,src/shared/ndlib/render/interface/texture-mgr-base.cpp,reconstructed,compiles,,render-1,assert function name 'UnguardedTryAddReference' (0x117314f) with 'm_accessLock.IsLocked()' at line 0xc5; this body takes no lock,2026-12-10T21:36:42
+0x0b00c80,,,,ndlib/render,src/shared/ndlib/render/interface/texture-mgr-base.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:36:42
+0x0b00cf0,UnguardedUnlink,string-evidence,,ndlib/render,src/shared/ndlib/render/interface/texture-mgr-base.cpp,reconstructed,compiles,,render-1,"assert function name 'UnguardedUnlink' (0x1173168), lines 0xd8/0xd9; the 'QueueTextureRelease' assert inside is the inlined callee",2026-12-10T21:36:42
+0x0b00f30,QueueTextureRelease,string-evidence,,ndlib/render,src/shared/ndlib/render/interface/texture-mgr-base.cpp,reconstructed,compiles,,render-1,"assert function name 'QueueTextureRelease' (0x11731e0), line 0x114, is this whole body",2026-12-10T21:36:42
+0x0b01010,GetTexture,string-evidence,,ndlib/render,src/shared/ndlib/render/interface/texture-mgr-base.cpp,reconstructed,compiles,medium,render-1,evidence: __FUNCTION__ string 'GetTexture' passed with file 'texture-mgr-base.cpp' at 0xb01053; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-10T21:36:42
+0x0b01070,,,,ndlib/render,src/shared/ndlib/render/interface/texture-mgr-base.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:36:42
+0x0b01160,UnguardedQueueMap2DRelease,string-evidence,,ndlib/render,src/shared/ndlib/render/interface/texture-mgr-base.cpp,reconstructed,compiles,,render-1,"assert function name 'UnguardedQueueMap2DRelease' (0x11731c5), line 0x10a; no lock taken (0xb01070 is the locked wrapper)",2026-12-10T21:36:42
+0x0b011f0,,,,ndlib/render,src/shared/ndlib/render/interface/texture-mgr-base.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:36:42
+0x0b01210,UnguardedProcessTextureReleaseQueue,string-evidence,,ndlib/render,src/shared/ndlib/render/interface/texture-mgr-base.cpp,reconstructed,compiles,medium,render-1,evidence: __FUNCTION__ string 'UnguardedProcessTextureReleaseQueue' passed with file 'texture-mgr-base.cpp' at 0xb01328; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-10T21:36:42
+0x0b01410,,,,ndlib/render,src/shared/ndlib/render/interface/texture-mgr-base.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:36:42
+0x0b014f0,,,,ndlib/render,src/shared/ndlib/render/interface/texture-mgr-base.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:36:42
+0x0b016f0,FindTextureById,string-evidence,,ndlib/render,src/shared/ndlib/render/interface/texture-mgr-base.cpp,reconstructed,compiles,medium,render-1,evidence: __FUNCTION__ string 'FindTextureById' passed with file 'texture-mgr-base.cpp' at 0xb017ea; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-10T21:36:42
+0x0b01920,,,,ndlib/render,src/shared/ndlib/render/interface/texture-mgr-base.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:36:42
+0x0b01a60,CreateSubResDescription,string-evidence,,ndlib/render,src/shared/ndlib/render/interface/texture-mgr-base.cpp,reconstructed,compiles,medium,render-1,evidence: __FUNCTION__ string 'CreateSubResDescription' passed with file 'texture-mgr-base.cpp' at 0xb01be4; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-10T21:36:42
+0x0b01c10,CreateDdsTextureFromMemory,string-evidence,,ndlib/render,src/shared/ndlib/render/interface/texture-mgr-base.cpp,reconstructed,compiles,medium,render-1,evidence: __FUNCTION__ string 'CreateDdsTextureFromMemory' passed with file 'texture-mgr-base.cpp' at 0xb01c6b; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-10T21:36:42
+0x0b01ff0,,,,ndlib/render,src/shared/ndlib/render/interface/texture-mgr-base.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:36:42
+0x0b020e0,,,,ndlib/render,src/shared/ndlib/render/interface/texture-mgr-base.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:36:42
+0x0b02200,DumpStats,string-evidence,,ndlib/render,src/shared/ndlib/render/interface/texture-mgr-base.cpp,reconstructed,compiles,medium,render-1,evidence: __FUNCTION__ string 'DumpStats' passed with file 'texture-mgr-base.cpp' at 0xb022e5; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-10T21:36:42
 0x0b02560,DumpCsvStats,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'DumpCsvStats' passed with file 'texture-mgr-base.cpp' at 0xb026b1; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
+0x0b02b30,,,,ndlib/render,src/shared/ndlib/render/interface/texture-mgr-base.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:36:42
+0x0b02d30,,,,ndlib/render,src/shared/ndlib/render/interface/texture-mgr-base.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:36:42
 0x0b02eb0,,,,ndlib/render,src/shared/ndlib/render/interface/bg-geometry.cpp,reconstructed,compiles,medium,o55-rnd-7,role: per-TU vsnprintf helper; build: MISMATCH (helper pair),2026-12-10T11:04:55
 0x0b02f70,,,,ndlib/render,src/shared/ndlib/render/interface/bg-geometry.cpp,reconstructed,emulation-tested,medium,o55-rnd-7,role: per-TU assert printer helper; build: MATCH* (clang 3.8.1),2026-12-10T11:05:00
 0x0b03090,,,,ndlib/render,src/shared/ndlib/render/interface/bg-geometry.cpp,reconstructed,compiles,medium,o55-rnd-7,role: Unk_BgGeometry initialiser (clears all but +0x00/+0x44) [I]; build: MISMATCH (store merging),2026-12-10T11:04:55
@@ -12773,6 +12979,11 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0b04110,,,,ndlib/render,src/shared/ndlib/render/interface/bg-geometry.cpp,reconstructed,emulation-tested,medium,o55-rnd-7,role: forward to sub_0b55bc0; build: MATCH*,2026-12-10T11:05:00
 0x0b04120,,,,ndlib/render,src/shared/ndlib/render/interface/bg-geometry.cpp,matched,byte-matched,medium,o55-rnd-7,role: clear byte at second argument; build: MATCH,2026-12-10T11:04:55
 0x0b04130,,,,ndlib/render,src/shared/ndlib/render/interface/bg-geometry.cpp,reconstructed,emulation-tested,medium,o55-rnd-7,role: TU static initialiser: register job name CreateBackgroundJob; build: MATCH*,2026-12-10T11:05:07
+0x0b04150,,,,ndlib/render,src/unsorted/tu_1297.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:45:54
+0x0b04210,,,,ndlib/render,src/unsorted/tu_1297.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:45:54
+0x0b04330,,,,ndlib/render,src/unsorted/tu_1297.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:45:54
+0x0b04350,,,,ndlib/render,src/unsorted/tu_1297.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:45:54
+0x0b04370,,,,ndlib/render,src/unsorted/tu_1297.cpp,reconstructed,compiles,,render-1,,2026-12-10T21:45:54
 0x0b05390,TextureMgrItemEndJob,string-evidence,,,,named,none,medium,lead,"evidence: job-name record 0x19369f8 built at 0xb0aebb by sub_0002570(rec,'TextureMgrItemEndJob',entry); layout +0 name,+8 entry,+0x10 next (list head 0x1aa4758); entry-point identifier assumed equal to the registered name",2026-12-08T07:20:16
 0x0b05a10,CreateTextureWithSizeLimit,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'CreateTextureWithSizeLimit' passed with file 'texture-mgr.cpp' at 0xb05ba9; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
 0x0b06000,CreatePreTiledTexture,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'CreatePreTiledTexture' passed with file 'texture-mgr.cpp' at 0xb0616f; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
@@ -12807,6 +13018,18 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0b11770,,,void sub_0b11770(Unk_Ssr* pSsr),ndlib/render,src/shared/ndlib/render/lighting/ssr.cpp,reconstructed,compiles,,o55-rnd-3,role: releases the SSR constant buffer (tail call sub_0b43570); build: MATCH* (both compilers),2026-12-09T19:47:56
 0x0b11780,UpdateConstBuffer,string-evidence,"void UpdateConstBuffer(Unk_Ssr* pSsr, Unk_GfxContext* pCtx, const Unk_RenderViewCtx* pView)",ndlib/render,src/shared/ndlib/render/lighting/ssr.cpp,reconstructed,compiles,medium,o55-rnd-4,"role: fills the 0x140-byte SSR constant block (camera matrices, projection terms, settings +0x29c..+0x2f0, buffer dimensions) and asserts the SSR targets match; evidence: __FUNCTION__ string 'UpdateConstBuffer' with ssr.cpp; build: MISMATCH (clang 3.8.1: settings copy vectorised, scheduling)",2026-12-10T06:03:10
 0x0b11e90,,,"void sub_0b11e90(Unk_Ssr* pSsr, Unk_GfxContext* pCtx)",ndlib/render,src/shared/ndlib/render/lighting/ssr.cpp,reconstructed,compiles,medium,o55-rnd-4,role: SSR passes over render-target sets 0x47..0x4a and the resolve into set 7; build: MISMATCH (clang 3.8.1: stack layout / scheduling),2026-12-10T06:03:10
+0x0b12420,,,,ndlib/render/lighting,src/shared/ndlib/render/lighting/light-rendering-win.cpp,reconstructed,compiles,,render-1,,2026-12-10T16:06:41
+0x0b124e0,,,,ndlib/render/lighting,src/shared/ndlib/render/lighting/light-rendering-win.cpp,reconstructed,compiles,,render-1,,2026-12-10T16:06:41
+0x0b12600,,,,ndlib/render/lighting,src/shared/ndlib/render/lighting/light-rendering-win.cpp,reconstructed,compiles,,render-1,,2026-12-10T16:06:41
+0x0b12610,,,,ndlib/render/lighting,src/shared/ndlib/render/lighting/light-rendering-win.cpp,reconstructed,compiles,,render-1,,2026-12-10T16:06:41
+0x0b12620,,,,ndlib/render/lighting,src/shared/ndlib/render/lighting/light-rendering-win.cpp,reconstructed,compiles,,render-1,,2026-12-10T16:06:41
+0x0b126e0,,,,ndlib/render/lighting,src/shared/ndlib/render/lighting/light-rendering-win.cpp,reconstructed,compiles,,render-1,,2026-12-10T16:06:41
+0x0b126f0,,,,ndlib/render/lighting,src/shared/ndlib/render/lighting/light-rendering-win.cpp,reconstructed,compiles,,render-1,,2026-12-10T16:06:41
+0x0b12740,,,,ndlib/render/lighting,src/shared/ndlib/render/lighting/light-rendering-win.cpp,reconstructed,compiles,,render-1,,2026-12-10T16:06:41
+0x0b13360,,,,ndlib/render/lighting,src/shared/ndlib/render/lighting/light-rendering-win.cpp,reconstructed,compiles,,render-1,,2026-12-10T16:06:41
+0x0b17660,,,,ndlib/render/lighting,src/shared/ndlib/render/lighting/light-rendering-win.cpp,reconstructed,compiles,,render-1,,2026-12-10T16:06:41
+0x0b176b0,,,,ndlib/render/lighting,src/shared/ndlib/render/lighting/light-rendering-win.cpp,reconstructed,compiles,,render-1,,2026-12-10T16:06:41
+0x0b17710,,,,ndlib/render/lighting,src/shared/ndlib/render/lighting/light-rendering-win.cpp,reconstructed,compiles,,render-1,,2026-12-10T16:06:41
 0x0b1e8c0,,,,ndlib/render,src/shared/ndlib/render/lighting/ambient-probe-cache-mgr.cpp,reconstructed,compiles,,o55-rnd-3,role: per-TU bounded vsnprintf helper; build: MISMATCH (shared macro),2026-12-09T19:52:24
 0x0b1e980,,,,ndlib/render,src/shared/ndlib/render/lighting/ambient-probe-cache-mgr.cpp,reconstructed,emulation-tested,,o55-rnd-3,role: per-TU assertion printer helper; build: MATCH* (clang 3.8.1),2026-12-09T19:52:32
 0x0b1eaa0,,,"void sub_0b1eaa0(Unk_Vec4f* pOut, const Unk_Vec4f* pSh)",ndlib/render,src/shared/ndlib/render/lighting/ambient-probe-cache-mgr.cpp,reconstructed,emulation-tested,,o55-rnd-3,"role: nine SH vectors to ten irradiance-matrix vectors (0.429043/0.743125/0.511664/0.886227/0.247708); build: MISMATCH (vmovaps vs vmovups constant loads only, 3.8.1)",2026-12-09T19:52:32
@@ -12818,12 +13041,43 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0b1ee90,,,void sub_0b1ee90(Unk_AmbientProbeCacheMgr* pMgr),ndlib/render,src/shared/ndlib/render/lighting/ambient-probe-cache-mgr.cpp,reconstructed,compiles,,o55-rnd-3,"role: ages/frees cubes, compacts used persistent cubes, rebuilds hash table; build: MISMATCH (bit-search inlining/scheduling, 3.8.1)",2026-12-09T19:52:24
 0x0b1f270,,,uint64_t sub_0b1f270(const uint64_t* pBits),ndlib/render,src/shared/ndlib/render/lighting/ambient-probe-cache-mgr.cpp,matched,byte-matched,,o55-rnd-3,"role: first clear bit of a 1024-bit mask or ~0 (also called by job system); build: MATCH (clang 3.8.1), byte-matched",2026-12-09T19:52:28
 0x0b1f3f0,,,"bool sub_0b1f3f0(Unk_AmbientProbeCacheMgr* pMgr, void* pUnused, const Unk_Vec4f* pPos, Unk_AmbientCube** ppOut, bool alloc)",ndlib/render,src/shared/ndlib/render/lighting/ambient-probe-cache-mgr.cpp,reconstructed,compiles,,o55-rnd-3,"role: find or allocate the cached cube for a quantised position; original adds a 16-bit truncated key to the hash table (kept); build: MISMATCH (regalloc/scheduling, 3.8.1)",2026-12-09T19:52:24
-0x0b204c0,ForceLoadLutSync,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'ForceLoadLutSync' passed with file 'post-lut.cpp' at 0xb2092c; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
-0x0b20a50,AllocateLutMemory,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'AllocateLutMemory' passed with file 'post-lut.cpp' at 0xb20b51; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
-0x0b20c80,FreeLutMemory,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'FreeLutMemory' passed with file 'post-lut.cpp' at 0xb20d59; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
-0x0b215f0,ProcessClosing,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'ProcessClosing' passed with file 'post-lut.cpp' at 0xb216e8; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
-0x0b21990,RequestLoadLut,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'RequestLoadLut' passed with file 'post-lut.cpp' at 0xb21bd7; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
-0x0b221a0,RequestUnloadLut,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'RequestUnloadLut' passed with file 'post-lut.cpp' at 0xb22305; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
+0x0b1f790,,,,ndlib/render,src/shared/ndlib/render/lighting/post-lut.cpp,reconstructed,compiles,,render-1,,2026-12-10T20:51:47
+0x0b1f850,,,,ndlib/render,src/shared/ndlib/render/lighting/post-lut.cpp,reconstructed,compiles,,render-1,,2026-12-10T20:51:47
+0x0b1f970,,,,ndlib/render,src/shared/ndlib/render/lighting/post-lut.cpp,reconstructed,compiles,,render-1,,2026-12-10T20:51:47
+0x0b1fbe0,CreateDefaultLut,string-evidence,,ndlib/render,src/shared/ndlib/render/lighting/post-lut.cpp,reconstructed,compiles,,render-1,assert function name 'CreateDefaultLut' (0x117573f) at 0xb1fc74 for 'red <= 255'; the body is only the identity-LUT fill loop (inlined in sub_0b1f970),2026-12-10T20:51:47
+0x0b1fcf0,,,,ndlib/render,src/shared/ndlib/render/lighting/post-lut.cpp,reconstructed,compiles,,render-1,,2026-12-10T20:51:47
+0x0b1fd00,,,,ndlib/render,src/shared/ndlib/render/lighting/post-lut.cpp,reconstructed,compiles,,render-1,,2026-12-10T20:51:47
+0x0b1fe10,UpdateLutTextureHashTable,string-evidence,,ndlib/render,src/shared/ndlib/render/lighting/post-lut.cpp,reconstructed,compiles,,render-1,assert function name 'UpdateLutTextureHashTable' (0x11757c8) at 0xb1fe6e; the whole body is the assert scope,2026-12-10T20:51:47
+0x0b1fe90,,,,ndlib/render,src/shared/ndlib/render/lighting/post-lut.cpp,reconstructed,compiles,,render-1,,2026-12-10T20:51:47
+0x0b1fea0,,,,ndlib/render,src/shared/ndlib/render/lighting/post-lut.cpp,reconstructed,compiles,,render-1,,2026-12-10T20:51:47
+0x0b1fed0,,,,ndlib/render,src/shared/ndlib/render/lighting/post-lut.cpp,reconstructed,compiles,,render-1,,2026-12-10T20:51:47
+0x0b1ff40,,,,ndlib/render,src/shared/ndlib/render/lighting/post-lut.cpp,reconstructed,compiles,,render-1,,2026-12-10T20:51:47
+0x0b20310,,,,ndlib/render,src/shared/ndlib/render/lighting/post-lut.cpp,reconstructed,compiles,,render-1,,2026-12-10T20:51:47
+0x0b204c0,ForceLoadLutSync,string-evidence,,ndlib/render,src/shared/ndlib/render/lighting/post-lut.cpp,reconstructed,compiles,medium,render-1,evidence: __FUNCTION__ string 'ForceLoadLutSync' passed with file 'post-lut.cpp' at 0xb2092c; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-10T20:51:47
+0x0b209c0,,,,ndlib/render,src/shared/ndlib/render/lighting/post-lut.cpp,reconstructed,compiles,,render-1,,2026-12-10T20:51:47
+0x0b20a00,,,,ndlib/render,src/shared/ndlib/render/lighting/post-lut.cpp,reconstructed,compiles,,render-1,,2026-12-10T20:51:47
+0x0b20a20,,,,ndlib/render,src/shared/ndlib/render/lighting/post-lut.cpp,reconstructed,compiles,,render-1,,2026-12-10T20:51:47
+0x0b20a50,AllocateLutMemory,string-evidence,,ndlib/render,src/shared/ndlib/render/lighting/post-lut.cpp,reconstructed,compiles,medium,render-1,evidence: __FUNCTION__ string 'AllocateLutMemory' passed with file 'post-lut.cpp' at 0xb20b51; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-10T20:51:47
+0x0b20c30,,,,ndlib/render,src/shared/ndlib/render/lighting/post-lut.cpp,reconstructed,compiles,,render-1,,2026-12-10T20:51:47
+0x0b20c80,FreeLutMemory,string-evidence,,ndlib/render,src/shared/ndlib/render/lighting/post-lut.cpp,reconstructed,compiles,medium,render-1,evidence: __FUNCTION__ string 'FreeLutMemory' passed with file 'post-lut.cpp' at 0xb20d59; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-10T20:51:47
+0x0b20e40,,,,ndlib/render,src/shared/ndlib/render/lighting/post-lut.cpp,reconstructed,compiles,,render-1,,2026-12-10T20:51:47
+0x0b20ea0,,,,ndlib/render,src/shared/ndlib/render/lighting/post-lut.cpp,reconstructed,compiles,,render-1,,2026-12-10T20:51:47
+0x0b20eb0,,,,ndlib/render,src/shared/ndlib/render/lighting/post-lut.cpp,reconstructed,compiles,,render-1,,2026-12-10T20:51:47
+0x0b210e0,,,,ndlib/render,src/shared/ndlib/render/lighting/post-lut.cpp,reconstructed,compiles,,render-1,,2026-12-10T20:51:47
+0x0b21150,,,,ndlib/render,src/shared/ndlib/render/lighting/post-lut.cpp,reconstructed,compiles,,render-1,,2026-12-10T20:51:47
+0x0b21230,,,,ndlib/render,src/shared/ndlib/render/lighting/post-lut.cpp,reconstructed,compiles,,render-1,,2026-12-10T20:51:47
+0x0b212d0,,,,ndlib/render,src/shared/ndlib/render/lighting/post-lut.cpp,reconstructed,compiles,,render-1,,2026-12-10T20:51:47
+0x0b214d0,,,,ndlib/render,src/shared/ndlib/render/lighting/post-lut.cpp,reconstructed,compiles,,render-1,,2026-12-10T20:51:47
+0x0b21570,,,,ndlib/render,src/shared/ndlib/render/lighting/post-lut.cpp,reconstructed,compiles,,render-1,,2026-12-10T20:51:47
+0x0b215f0,ProcessClosing,string-evidence,,ndlib/render,src/shared/ndlib/render/lighting/post-lut.cpp,reconstructed,compiles,medium,render-1,evidence: __FUNCTION__ string 'ProcessClosing' passed with file 'post-lut.cpp' at 0xb216e8; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-10T20:51:47
+0x0b21780,,,,ndlib/render,src/shared/ndlib/render/lighting/post-lut.cpp,reconstructed,compiles,,render-1,,2026-12-10T20:51:47
+0x0b21990,RequestLoadLut,string-evidence,,ndlib/render,src/shared/ndlib/render/lighting/post-lut.cpp,reconstructed,compiles,medium,render-1,evidence: __FUNCTION__ string 'RequestLoadLut' passed with file 'post-lut.cpp' at 0xb21bd7; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-10T20:51:47
+0x0b21cb0,,,,ndlib/render,src/shared/ndlib/render/lighting/post-lut.cpp,reconstructed,compiles,,render-1,,2026-12-10T20:51:47
+0x0b21d30,,,,ndlib/render,src/shared/ndlib/render/lighting/post-lut.cpp,reconstructed,compiles,,render-1,,2026-12-10T20:51:47
+0x0b221a0,RequestUnloadLut,string-evidence,,ndlib/render,src/shared/ndlib/render/lighting/post-lut.cpp,reconstructed,compiles,medium,render-1,evidence: __FUNCTION__ string 'RequestUnloadLut' passed with file 'post-lut.cpp' at 0xb22305; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-10T20:51:47
+0x0b22340,,,,ndlib/render,src/shared/ndlib/render/lighting/post-lut.cpp,reconstructed,compiles,,render-1,,2026-12-10T20:51:47
+0x0b22480,,,,ndlib/render,src/shared/ndlib/render/lighting/post-lut.cpp,reconstructed,compiles,,render-1,,2026-12-10T20:51:47
+0x0b225d0,,,,ndlib/render,src/shared/ndlib/render/lighting/post-lut.cpp,reconstructed,compiles,,render-1,,2026-12-10T20:51:47
 0x0b22720,,,,,src/shared/ndlib/render/lighting/probetree-weight-control.cpp,reconstructed,compiles,,claude-opus,"probetree-weight-control.cpp (TU 1307): pool of probe-tree weight controls. Per-object copy of a header helper (unk/nd-tu-statics.h). clang 3.8.1 MISMATCH (codegen, same as every other copy).",2026-12-09T06:14:54
 0x0b227e0,,,,,src/shared/ndlib/render/lighting/probetree-weight-control.cpp,reconstructed,compiles,,claude-opus,probetree-weight-control.cpp (TU 1307): pool of probe-tree weight controls. Per-object copy of a header helper (unk/nd-tu-statics.h).,2026-12-09T06:14:54
 0x0b22900,,,,,src/shared/ndlib/render/lighting/probetree-weight-control.cpp,reconstructed,compiles,,claude-opus,probetree-weight-control.cpp (TU 1307): pool of probe-tree weight controls.,2026-12-09T06:14:54
@@ -12882,12 +13136,82 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0b2bef0,SetCsShader,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'SetCsShader' passed with file 'ndgi-orbis.cpp' at 0xb2c04b; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
 0x0b2d350,Map,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'Map' passed with file 'ndgi-orbis.cpp' at 0xb2d404; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
 0x0b2d4f0,Submit,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'Submit' passed with file 'ndgi-orbis.cpp' at 0xb2d58c; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
+0x0b2e4d0,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device-context.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:52:44
+0x0b2e590,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device-context.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:52:44
+0x0b2e6b0,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device-context.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:52:44
+0x0b2e6c0,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device-context.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:52:44
+0x0b2e6d0,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device-context.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:52:44
+0x0b2e6e0,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device-context.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:52:44
+0x0b2e6f0,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device-context.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:52:44
+0x0b2e700,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device-context.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:52:44
+0x0b2e710,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device-context.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:52:44
+0x0b2e720,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device-context.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:52:44
+0x0b2e730,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device-context.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:52:44
+0x0b2e740,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device-context.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:52:44
+0x0b2e750,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device-context.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:52:44
+0x0b2e760,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device-context.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:52:44
+0x0b2ea30,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device-context.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:52:44
+0x0b2ec50,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device-context.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:52:44
+0x0b2ec70,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device-context.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:52:44
+0x0b2ecb0,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device-context.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:52:44
 0x0b2ecd0,MemSetCompute,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'MemSetCompute' passed with file 'ndgi-orbis-device-context.cpp' at 0xb2edd5; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
 0x0b2f1b0,PrepareVertexStreams,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'PrepareVertexStreams' passed with file 'ndgi-orbis-device-context.cpp' at 0xb2f20f; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
-0x0b30730,RunUserReadBackCallback,string-evidence,,,,named,none,medium,lead,"evidence: job-name record 0x19b39e0 built at 0xb32f05 by sub_0002570(rec,'RunUserReadBackCallback',entry); layout +0 name,+8 entry,+0x10 next (list head 0x1aa4758); entry-point identifier assumed equal to the registered name",2026-12-08T07:20:16
+0x0b2f3b0,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device-context.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:52:44
+0x0b2f480,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device-context.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:52:44
+0x0b2f710,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device-context.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:52:44
+0x0b2f730,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device-context.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:55:29
+0x0b2f7f0,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device-context.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:52:44
+0x0b2fd00,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device-context.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:52:44
+0x0b2ff00,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device-context.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:52:44
+0x0b30560,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device-context.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:52:44
+0x0b30570,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device-context.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:52:44
+0x0b30580,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device-context.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:52:44
+0x0b30590,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device-context.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:52:44
+0x0b305b0,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device-context.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:52:44
+0x0b306d0,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device-context.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:52:44
+0x0b306f0,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device-context.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:52:44
+0x0b30710,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device-context.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:52:44
+0x0b30730,RunUserReadBackCallback,string-evidence,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device-context.cpp,reconstructed,compiles,medium,render-1,"evidence: job-name record 0x19b39e0 built at 0xb32f05 by sub_0002570(rec,'RunUserReadBackCallback',entry); layout +0 name,+8 entry,+0x10 next (list head 0x1aa4758); entry-point identifier assumed equal to the registered name",2026-12-10T12:52:44
+0x0b30850,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device-context.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:52:44
+0x0b30860,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device-context.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:52:44
+0x0b30870,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device-context.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:52:44
+0x0b30880,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device-context.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:52:44
+0x0b308e0,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device-context.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:52:44
+0x0b308f0,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device-context.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:52:44
 0x0b30ba0,ClearRenderSurface,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'ClearRenderSurface' passed with file 'ndgi-orbis-device-context.cpp' at 0xb30f2b; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
+0x0b31160,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device-context.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:52:44
+0x0b31190,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device-context.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:52:44
+0x0b311a0,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device-context.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:52:44
+0x0b31470,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device-context.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:52:44
+0x0b31a70,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device-context.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:52:44
+0x0b31a90,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device-context.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:52:44
+0x0b31ab0,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device-context.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:52:44
+0x0b31ad0,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device-context.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:52:44
+0x0b31af0,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device-context.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:54:27
+0x0b31bb0,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device-context.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:54:27
+0x0b31c70,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device-context.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:54:27
+0x0b31d30,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device-context.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:54:27
+0x0b31df0,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device-context.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:54:27
+0x0b31eb0,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device-context.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:54:27
+0x0b31f10,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device-context.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:54:27
+0x0b31f70,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device-context.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:54:27
+0x0b31fd0,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device-context.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:54:27
+0x0b32030,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device-context.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:54:27
+0x0b321b0,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device-context.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:52:44
+0x0b321d0,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device-context.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:52:44
+0x0b321f0,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device-context.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:52:44
+0x0b32210,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device-context.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:52:44
+0x0b323f0,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device-context.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:52:44
+0x0b32410,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device-context.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:52:44
+0x0b32920,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device-context.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:52:44
 0x0b32950,BeginQuery,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'BeginQuery' passed with file 'ndgi-orbis-device-context.cpp' at 0xb32995; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
 0x0b329d0,EndQuery,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'EndQuery' passed with file 'ndgi-orbis-device-context.cpp' at 0xb32a15; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
+0x0b32ab0,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device-context.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:52:44
+0x0b32ac0,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device-context.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:52:44
+0x0b32d40,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device-context.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:52:44
+0x0b32d50,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device-context.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:52:44
+0x0b32df0,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device-context.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:52:44
+0x0b32ef0,,,,ndlib/render/ndgi,src/shared/ndlib/render/ndgi/ndgi-orbis-device-context.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:52:44
 0x0b33930,FindFirstBiggestUnder,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'FindFirstBiggestUnder' passed with file 'sorted-index-array.h' at 0xb339ed; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
 0x0b33b50,Remove,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'Remove' passed with file 'sorted-index-array.h' at 0xb33c06; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
 0x0b36e90,AllocateInputLayout,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'AllocateInputLayout' passed with file 'ndgi-orbis-device.cpp' at 0xb36ef7; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
@@ -12968,15 +13292,40 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0b561e0,,,"uint32_t Unk_RwBuffer::Create(void* pDesc, Unk_GpuFormat fmt, uint64_t a, uint64_t b, uint64_t c, uint8_t rwFlag, uint64_t d)",,src/shared/ndlib/render/ngen/buffers.cpp,reconstructed,compiles,,opus55-nav-1,"sub_0b496e0, read view, RW view (+0x10, sub_0b423c0) with rwFlag; callers include InitComputeBuffers; MISMATCH register allocation",2026-12-09T03:24:14
 0x0b56250,CreateRawBuffer (rw overload),string-evidence,"uint32_t Unk_RwBuffer::CreateRawBuffer(void* pDesc, Unk_GpuFormat fmt, uint32_t a, uint32_t b, uint32_t bindFlag, uint8_t c, uint64_t d)",,src/shared/ndlib/render/ngen/buffers.cpp,reconstructed,compiles,,opus55-nav-1,"evidence: assert function name, expr '(bindFlag & ndgi::kBindRwBuffer) != 0' (line 0x40); MISMATCH scheduling",2026-12-09T03:24:14
 0x0b56320,,,void Unk_RwBuffer::Destroy(),,src/shared/ndlib/render/ngen/buffers.cpp,reconstructed,compiles,,opus55-nav-1,"RW view sub_0b421e0, view sub_0b41620, sub_0b43570",2026-12-09T03:24:14
-0x0b56730,BoundVertexStream,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'BoundVertexStream' passed with file 'vertex-stream.cpp' at 0xb56792; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
-0x0b56e00,CreateErrorStream,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'CreateErrorStream' passed with file 'vertex-stream.cpp' at 0xb56e52; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
-0x0b573c0,LinkToShader,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'LinkToShader' passed with file 'vertex-stream.cpp' at 0xb57414; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
-0x0b57ef0,RequestInputLayout,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'RequestInputLayout' passed with file 'object-cache.cpp' at 0xb58259; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
-0x0b58580,RequestBlendState,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'RequestBlendState' passed with file 'object-cache.cpp' at 0xb588fb; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
-0x0b58c30,RequestDepthStencilState,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'RequestDepthStencilState' passed with file 'object-cache.cpp' at 0xb5904e; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
-0x0b590b0,RequestRasterizerState,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'RequestRasterizerState' passed with file 'object-cache.cpp' at 0xb593fc; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
-0x0b59720,RequestSamplerState,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'RequestSamplerState' passed with file 'object-cache.cpp' at 0xb59a96; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
-0x0b59af0,UpdateSamplers,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'UpdateSamplers' passed with file 'object-cache.cpp' at 0xb59b47; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
+0x0b56350,,,,ndlib/render,src/shared/ndlib/render/ngen/vertex-stream.cpp,reconstructed,compiles,,render-1,,2026-12-10T19:00:51
+0x0b56410,,,,ndlib/render,src/shared/ndlib/render/ngen/vertex-stream.cpp,reconstructed,compiles,,render-1,,2026-12-10T19:00:51
+0x0b56530,,,,ndlib/render,src/shared/ndlib/render/ngen/vertex-stream.cpp,reconstructed,compiles,,render-1,,2026-12-10T19:00:51
+0x0b56630,,,,ndlib/render,src/shared/ndlib/render/ngen/vertex-stream.cpp,reconstructed,compiles,,render-1,,2026-12-10T19:00:51
+0x0b56730,BoundVertexStream,string-evidence,,ndlib/render,src/shared/ndlib/render/ngen/vertex-stream.cpp,reconstructed,compiles,medium,render-1,evidence: __FUNCTION__ string 'BoundVertexStream' passed with file 'vertex-stream.cpp' at 0xb56792; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-10T19:00:51
+0x0b568d0,,,,ndlib/render,src/shared/ndlib/render/ngen/vertex-stream.cpp,reconstructed,compiles,,render-1,,2026-12-10T19:00:51
+0x0b56ae0,,,,ndlib/render,src/shared/ndlib/render/ngen/vertex-stream.cpp,reconstructed,compiles,,render-1,,2026-12-10T19:00:51
+0x0b56b70,,,,ndlib/render,src/shared/ndlib/render/ngen/vertex-stream.cpp,reconstructed,compiles,,render-1,,2026-12-10T19:00:51
+0x0b56d20,,,,ndlib/render,src/shared/ndlib/render/ngen/vertex-stream.cpp,reconstructed,compiles,,render-1,,2026-12-10T19:00:51
+0x0b56dd0,,,,ndlib/render,src/shared/ndlib/render/ngen/vertex-stream.cpp,reconstructed,compiles,,render-1,,2026-12-10T19:00:51
+0x0b56e00,CreateErrorStream,string-evidence,,ndlib/render,src/shared/ndlib/render/ngen/vertex-stream.cpp,reconstructed,compiles,medium,render-1,evidence: __FUNCTION__ string 'CreateErrorStream' passed with file 'vertex-stream.cpp' at 0xb56e52; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-10T19:00:51
+0x0b56f50,,,,ndlib/render,src/shared/ndlib/render/ngen/vertex-stream.cpp,reconstructed,compiles,,render-1,,2026-12-10T19:00:51
+0x0b57100,,,,ndlib/render,src/shared/ndlib/render/ngen/vertex-stream.cpp,reconstructed,compiles,,render-1,,2026-12-10T19:00:51
+0x0b572a0,,,,ndlib/render,src/shared/ndlib/render/ngen/vertex-stream.cpp,reconstructed,compiles,,render-1,,2026-12-10T19:00:51
+0x0b57330,,,,ndlib/render,src/shared/ndlib/render/ngen/vertex-stream.cpp,reconstructed,compiles,,render-1,,2026-12-10T19:00:51
+0x0b573c0,LinkToShader,string-evidence,,ndlib/render,src/shared/ndlib/render/ngen/vertex-stream.cpp,reconstructed,compiles,medium,render-1,evidence: __FUNCTION__ string 'LinkToShader' passed with file 'vertex-stream.cpp' at 0xb57414; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-10T19:00:51
+0x0b57630,,,,ndlib/render,src/shared/ndlib/render/ngen/vertex-stream.cpp,reconstructed,compiles,,render-1,,2026-12-10T19:00:51
+0x0b57680,,,,ndlib/render,src/shared/ndlib/render/ngen/vertex-stream.cpp,reconstructed,compiles,,render-1,,2026-12-10T19:00:51
+0x0b57740,,,,ndlib/render,src/shared/ndlib/render/ngen/vertex-stream.cpp,reconstructed,compiles,,render-1,,2026-12-10T19:00:51
+0x0b57770,,,,ndlib/render,src/shared/ndlib/render/ngen/object-cache.cpp,reconstructed,compiles,,render-1,,2026-12-10T19:09:11
+0x0b57830,,,,ndlib/render,src/shared/ndlib/render/ngen/object-cache.cpp,reconstructed,compiles,,render-1,,2026-12-10T19:09:11
+0x0b57950,,,,ndlib/render,src/shared/ndlib/render/ngen/object-cache.cpp,reconstructed,compiles,,render-1,,2026-12-10T19:09:11
+0x0b57c00,,,,ndlib/render,src/shared/ndlib/render/ngen/object-cache.cpp,reconstructed,compiles,,render-1,,2026-12-10T19:09:11
+0x0b57d50,,,,ndlib/render,src/shared/ndlib/render/ngen/object-cache.cpp,reconstructed,compiles,,render-1,,2026-12-10T19:09:11
+0x0b57ef0,RequestInputLayout,string-evidence,,ndlib/render,src/shared/ndlib/render/ngen/object-cache.cpp,reconstructed,compiles,medium,render-1,evidence: __FUNCTION__ string 'RequestInputLayout' passed with file 'object-cache.cpp' at 0xb58259; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-10T19:09:11
+0x0b582b0,,,,ndlib/render,src/shared/ndlib/render/ngen/object-cache.cpp,reconstructed,compiles,,render-1,,2026-12-10T19:09:11
+0x0b58580,RequestBlendState,string-evidence,,ndlib/render,src/shared/ndlib/render/ngen/object-cache.cpp,reconstructed,compiles,medium,render-1,evidence: __FUNCTION__ string 'RequestBlendState' passed with file 'object-cache.cpp' at 0xb588fb; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-10T19:09:11
+0x0b58960,,,,ndlib/render,src/shared/ndlib/render/ngen/object-cache.cpp,reconstructed,compiles,,render-1,,2026-12-10T19:09:11
+0x0b58c30,RequestDepthStencilState,string-evidence,,ndlib/render,src/shared/ndlib/render/ngen/object-cache.cpp,reconstructed,compiles,medium,render-1,evidence: __FUNCTION__ string 'RequestDepthStencilState' passed with file 'object-cache.cpp' at 0xb5904e; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-10T19:09:11
+0x0b590b0,RequestRasterizerState,string-evidence,,ndlib/render,src/shared/ndlib/render/ngen/object-cache.cpp,reconstructed,compiles,medium,render-1,evidence: __FUNCTION__ string 'RequestRasterizerState' passed with file 'object-cache.cpp' at 0xb593fc; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-10T19:09:11
+0x0b59460,,,,ndlib/render,src/shared/ndlib/render/ngen/object-cache.cpp,reconstructed,compiles,,render-1,,2026-12-10T19:09:11
+0x0b59720,RequestSamplerState,string-evidence,,ndlib/render,src/shared/ndlib/render/ngen/object-cache.cpp,reconstructed,compiles,medium,render-1,evidence: __FUNCTION__ string 'RequestSamplerState' passed with file 'object-cache.cpp' at 0xb59a96; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-10T19:09:11
+0x0b59af0,UpdateSamplers,string-evidence,,ndlib/render,src/shared/ndlib/render/ngen/object-cache.cpp,reconstructed,compiles,medium,render-1,evidence: __FUNCTION__ string 'UpdateSamplers' passed with file 'object-cache.cpp' at 0xb59b47; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-10T19:09:11
+0x0b59bf0,,,,ndlib/render,src/shared/ndlib/render/ngen/object-cache.cpp,reconstructed,compiles,,render-1,,2026-12-10T19:09:11
 0x0b59c00,,,"static bool sub_0b59c00(char*, size_t, const char*, ...)",ndlib/render,src/shared/ndlib/render/ngen/json-dom.cpp,reconstructed,emulation-tested,high,o55-rnd-8,role: per-TU bounded vsnprintf helper (ND_TU_STATIC_HELPERS); build: MISMATCH (shared helper macro),2026-12-10T10:53:32
 0x0b59cc0,,,"static int sub_0b59cc0(const char*, int, bool, const char*, ...)",ndlib/render,src/shared/ndlib/render/ngen/json-dom.cpp,reconstructed,compiles,high,o55-rnd-8,role: per-TU assert printer helper; build: MATCH* (clang 3.8.1),2026-12-10T10:53:29
 0x0b59de0,Append,string-evidence,void Unk_JsonDomBuilder::Append(Unk_JsonDomValue* v),ndlib/render,src/shared/ndlib/render/ngen/json-dom.cpp,reconstructed,compiles,high,o55-rnd-8,role: appends v to the open list/map (map: value of last key); build: MATCH* (clang 3.8.1),2026-12-10T10:53:29
@@ -13030,6 +13379,35 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0b619c0,MapComputeQueue,string-evidence,,,src/shared/ndlib/render/ngen/compute-queue-mgr.cpp,reconstructed,compiles,medium,claude-opus,"compute-queue-mgr.cpp (TU 1327): compute queue mapping table under a spin lock. MapComputeQueue [N assert func; m_initialized 0x1d, false 0x2f, !m_mapped[pipeId][queueId] 0x34]. clang 3.8.1 MISMATCH: scheduling only (same size).",2026-12-09T06:21:39
 0x0b61c00,UnmapComputeQueue,string-evidence,,,src/shared/ndlib/render/ngen/compute-queue-mgr.cpp,reconstructed,compiles,medium,claude-opus,compute-queue-mgr.cpp (TU 1327): compute queue mapping table under a spin lock. UnmapComputeQueue [N assert func; wasMapped 0x43].,2026-12-09T06:21:39
 0x0b61cf0,,,,,src/shared/ndlib/render/ngen/compute-queue-mgr.cpp,reconstructed,compiles,,claude-opus,compute-queue-mgr.cpp (TU 1327): compute queue mapping table under a spin lock. Static initialiser of g_1a53a70. clang 3.8.1 MISMATCH: memset call vs inline ymm stores; GOT addressing.,2026-12-09T06:21:39
+0x0b61d20,,,,ndlib/render,src/shared/ndlib/render/ngen/const-buffer-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T19:29:39
+0x0b61de0,,,,ndlib/render,src/shared/ndlib/render/ngen/const-buffer-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T19:29:39
+0x0b61f00,,,,ndlib/render,src/shared/ndlib/render/ngen/const-buffer-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T19:29:39
+0x0b61f20,CBufferScope,string-evidence,,ndlib/render,src/shared/ndlib/render/ngen/const-buffer-mgr.cpp,reconstructed,compiles,medium,render-1,evidence: assert function name 'CBufferScope' with file const-buffer-mgr.cpp at 0xb6200b,2026-12-10T19:29:39
+0x0b62020,,,,ndlib/render,src/shared/ndlib/render/ngen/const-buffer-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T19:29:39
+0x0b62040,,,,ndlib/render,src/shared/ndlib/render/ngen/const-buffer-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T19:29:39
+0x0b62100,,,,ndlib/render,src/shared/ndlib/render/ngen/const-buffer-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T19:29:39
+0x0b621b0,,,,ndlib/render,src/shared/ndlib/render/ngen/const-buffer-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T19:29:39
+0x0b621d0,,,,ndlib/render,src/shared/ndlib/render/ngen/const-buffer-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T19:29:39
+0x0b622a0,,,,ndlib/render,src/shared/ndlib/render/ngen/const-buffer-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T19:29:39
+0x0b622f0,RegisterCBufferInfo,string-evidence,,ndlib/render,src/shared/ndlib/render/ngen/const-buffer-mgr.cpp,reconstructed,compiles,medium,render-1,evidence: assert function name 'RegisterCBufferInfo' with file const-buffer-mgr.cpp at 0xb62543,2026-12-10T19:29:39
+0x0b62550,,,,ndlib/render,src/shared/ndlib/render/ngen/const-buffer-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T19:29:39
+0x0b62660,,,,ndlib/render,src/shared/ndlib/render/ngen/const-buffer-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T19:29:39
+0x0b62760,,,,ndlib/render,src/shared/ndlib/render/ngen/const-buffer-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T19:29:39
+0x0b62e50,,,,ndlib/render,src/shared/ndlib/render/ngen/const-buffer-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T19:29:39
+0x0b63aa0,,,,ndlib/render,src/shared/ndlib/render/ngen/const-buffer-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T19:29:39
+0x0b63ae0,,,,ndlib/render,src/shared/ndlib/render/ngen/const-buffer-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T19:29:39
+0x0b63b20,,,,ndlib/render,src/shared/ndlib/render/ngen/const-buffer-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T19:29:39
+0x0b63b60,,,,ndlib/render,src/shared/ndlib/render/ngen/const-buffer-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T19:29:39
+0x0b63be0,,,,ndlib/render,src/shared/ndlib/render/ngen/const-buffer-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T19:29:39
+0x0b63c40,,,,ndlib/render,src/shared/ndlib/render/ngen/const-buffer-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T19:29:39
+0x0b64bb0,,,,ndlib/render,src/shared/ndlib/render/ngen/const-buffer-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T19:29:39
+0x0b65820,,,,ndlib/render,src/shared/ndlib/render/ngen/const-buffer-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T19:29:39
+0x0b65840,,,,ndlib/render,src/shared/ndlib/render/ngen/const-buffer-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T19:29:39
+0x0b658a0,,,,ndlib/render,src/shared/ndlib/render/ngen/const-buffer-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T19:29:39
+0x0b659c0,,,,ndlib/render,src/shared/ndlib/render/ngen/const-buffer-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T19:29:39
+0x0b65a10,,,,ndlib/render,src/shared/ndlib/render/ngen/const-buffer-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T19:29:39
+0x0b65c60,,,,ndlib/render,src/shared/ndlib/render/ngen/const-buffer-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T19:29:39
+0x0b65cb0,,,,ndlib/render,src/shared/ndlib/render/ngen/const-buffer-mgr.cpp,reconstructed,compiles,,render-1,,2026-12-10T19:29:39
 0x0b68e30,SetupTechniques,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'SetupTechniques' passed with file 'material.cpp' at 0xb68f38; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
 0x0b69300,AllocateBuffers,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'AllocateBuffers' passed with file 'material.cpp' at 0xb693c5; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
 0x0b695c0,PrepareConstants,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'PrepareConstants' passed with file 'material.cpp' at 0xb6961e; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
@@ -13104,6 +13482,7 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0b919d0,,,"void sub_0b919d0(Unk_PostPolygon* pPoly, uint32_t numSides, uint32_t a, uint32_t b, uint32_t c, uint32_t d, const Unk_PostEdge* pEdges, uint32_t numEdges)",ndlib/render,src/shared/ndlib/render/post/post-geometry.cpp,reconstructed,compiles,medium,o55-rnd-5,role: set a 3/4-sided polygon's edge references (FindEdge inlined x4); build: MISMATCH (bitfield/inlining layout),2026-12-10T06:24:31
 0x0b91e30,,,,ndlib/render,src/shared/ndlib/render/post/post-geometry.cpp,reconstructed,compiles,,o55-rnd-6,"role: create mesh vertex/edge/polygon Unk_PostBuffer objects (context 0xd, flags 0x88); build: MISMATCH",2026-12-10T10:45:04
 0x0b91fa0,,,"void sub_0b91fa0(Unk_PostGeoMesh* pMesh, void* pDesc)",ndlib/render,src/shared/ndlib/render/post/post-geometry.cpp,reconstructed,compiles,medium,o55-rnd-5,"role: build the unit box mesh (8 vertices, 12 edges, 6 quads) and its buffers (0xb91e30); build: MISMATCH",2026-12-10T06:24:31
+0x0b921b0,,,,ndlib/render/post,src/shared/ndlib/render/post/post-geometry.cpp,reconstructed,compiles,,render-1,,2026-12-10T15:47:54
 0x0b922e0,CreateSphere,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'CreateSphere' passed with file 'post-geometry.cpp' at 0xb9264a; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
 0x0b93500,AddGeometry,string-evidence,"Unk_PostGeoItem* AddGeometry(Unk_PostGeometry* pGeo, uint32_t meshIndex, const Unk_Mat44* pMat, const Unk_PostGeoParams* pParams, float f)",ndlib/render,src/shared/ndlib/render/post/post-geometry.cpp,reconstructed,compiles,medium,o55-rnd-5,"evidence: __FUNCTION__ 'AddGeometry' at 0xb93674; role: queue a geometry item, advance vertex/index offsets with kMax asserts; build: MISMATCH (load merging of +0xe8/+0xec)",2026-12-10T06:24:31
 0x0b93b70,,,"void sub_0b93b70(Unk_PostGeometry* pGeo, Unk_GfxContext* pCtx, const Unk_PostGeoItem* pItem)",ndlib/render,src/shared/ndlib/render/post/post-geometry.cpp,reconstructed,compiles,medium,o55-rnd-5,"role: draw one geometry item (transposed matrix constants, vertex/index buffers, indirect draw); build: MISMATCH (register allocation only)",2026-12-10T06:24:31
@@ -13131,15 +13510,65 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0b98430,,,"void sub_0b98430(Unk_ShadowHull* pHull, const Unk_RenderCamera* pCam, const Unk_Vec4f* pVerts)",ndlib/render,src/shared/ndlib/render/shadowing/shadow-frustum.cpp,reconstructed,compiles,high,o55-rnd-2,role: drop faces facing away from camera; build: MISMATCH (schedule),2026-12-09T19:30:15
 0x0b98550,,,void sub_0b98550(Unk_ShadowHull* pHull),ndlib/render,src/shared/ndlib/render/shadowing/shadow-frustum.cpp,matched,byte-matched,high,o55-rnd-2,role: drop faces with fewer than 3 vertices; build: MATCH (clang 3.8.1),2026-12-09T19:30:15
 0x0b98a50,,,"void sub_0b98a50(const Unk_ShadowHull* pHull, const void* pUnused, Unk_ShadowEdgeList* pList)",ndlib/render,src/shared/ndlib/render/shadowing/shadow-frustum.cpp,reconstructed,emulation-tested,medium,o55-rnd-2,"role: edge list of hull, shared edges marked; rsi never read; build: MISMATCH (schedule)",2026-12-09T19:30:17
+0x0b9f6f0,,,,ndlib/render/texture,src/shared/ndlib/render/texture/tga-reader.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:32:31
+0x0b9f7b0,,,,ndlib/render/texture,src/shared/ndlib/render/texture/tga-reader.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:32:31
+0x0b9f8d0,,,,ndlib/render/texture,src/shared/ndlib/render/texture/tga-reader.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:32:31
+0x0ba0200,,,,ndlib/render/texture,src/shared/ndlib/render/texture/tga-reader.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:32:31
+0x0ba0320,,,,ndlib/render/texture,src/shared/ndlib/render/texture/tga-reader.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:32:31
 0x0ba19d0,$cmd::letterbox-on,string-evidence,,,,named,none,high,lead,"evidence: command table 0x16fe960 (0x38-byte entries: +8 name[32],+0x28 handler,+0x30 arg,+0x38 flag) filled at 0xba1abe by sub_09ada40(_, 'letterbox-on', handler, ...)",2026-12-08T07:20:16
 0x0ba1a30,$cmd::letterbox-off,string-evidence,,,,named,none,high,lead,"evidence: command table 0x16fe960 (0x38-byte entries: +8 name[32],+0x28 handler,+0x30 arg,+0x38 flag) filled at 0xba1ae1 by sub_09ada40(_, 'letterbox-off', handler, ...)",2026-12-08T07:20:16
-0x0ba2400,CameraControlScreenShot::~CameraControlScreenShot,string-evidence,,,,named,none,medium,lead,evidence: vtable 0x14f1f80 slot 0 is the complete-object destructor (D1): slot 1 ends in a tail call to the deallocator sub_0c81050; vtable named by: type record 0x1a7ba10 name 'CameraControlScreenShot' parent 'CameraControl'; inlined constructor in factory sub_0ba2430; sizeof=0x240,2026-12-08T07:20:16
-0x0ba2410,CameraControlScreenShot::~CameraControlScreenShot [deleting],string-evidence,,,,named,none,medium,lead,evidence: vtable 0x14f1f80 slot 1 is the deleting destructor (D0): slot 1 ends in a tail call to the deallocator sub_0c81050; vtable named by: type record 0x1a7ba10 name 'CameraControlScreenShot' parent 'CameraControl'; inlined constructor in factory sub_0ba2430; sizeof=0x240,2026-12-08T07:20:16
-0x0ba2430,CameraControlScreenShot::$TypeFactory,string-evidence,,,,named,none,high,lead,"evidence: type record 0x1a7ba10 built at 0xba45c2 by sub_0beb8e0(rec,name,SID(name),factory,0x10000,SID(parent=CameraControl)); record layout +0x10 sid,+0x18 parent sid,+0x60 arg4,+0x68 factory,+0x70 name",2026-12-08T07:20:16
-0x0ba2710,AllocBuffer,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'AllocBuffer' passed with file 'screen-shot.cpp' at 0xba2753; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
-0x0ba28b0,DisposeBuffer,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'DisposeBuffer' passed with file 'screen-shot.cpp' at 0xba292a; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
-0x0ba2a00,TakeAScreenShot,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'TakeAScreenShot' passed with file 'screen-shot.cpp' at 0xba2a4b; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
-0x0ba38d0,DumpFrameRaw,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'DumpFrameRaw' passed with file 'screen-shot.cpp' at 0xba395f; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
+0x0ba1af0,,,,ndlib/render/util,src/shared/ndlib/render/util/screen-shot.cpp,reconstructed,compiles,,render-1,,2026-12-10T11:48:43
+0x0ba1bb0,,,,ndlib/render/util,src/shared/ndlib/render/util/screen-shot.cpp,reconstructed,compiles,,render-1,,2026-12-10T11:48:43
+0x0ba1cd0,,,,ndlib/render/util,src/shared/ndlib/render/util/screen-shot.cpp,reconstructed,compiles,,render-1,,2026-12-10T11:48:43
+0x0ba2400,CameraControlScreenShot::~CameraControlScreenShot,string-evidence,,ndlib/render/util,src/shared/ndlib/render/util/screen-shot.cpp,reconstructed,compiles,medium,render-1,evidence: vtable 0x14f1f80 slot 0 is the complete-object destructor (D1): slot 1 ends in a tail call to the deallocator sub_0c81050; vtable named by: type record 0x1a7ba10 name 'CameraControlScreenShot' parent 'CameraControl'; inlined constructor in factory sub_0ba2430; sizeof=0x240,2026-12-10T11:48:43
+0x0ba2410,CameraControlScreenShot::~CameraControlScreenShot [deleting],string-evidence,,ndlib/render/util,src/shared/ndlib/render/util/screen-shot.cpp,reconstructed,compiles,medium,render-1,evidence: vtable 0x14f1f80 slot 1 is the deleting destructor (D0): slot 1 ends in a tail call to the deallocator sub_0c81050; vtable named by: type record 0x1a7ba10 name 'CameraControlScreenShot' parent 'CameraControl'; inlined constructor in factory sub_0ba2430; sizeof=0x240,2026-12-10T11:48:43
+0x0ba2430,CameraControlScreenShot::$TypeFactory,string-evidence,,ndlib/render/util,src/shared/ndlib/render/util/screen-shot.cpp,reconstructed,compiles,high,render-1,"evidence: type record 0x1a7ba10 built at 0xba45c2 by sub_0beb8e0(rec,name,SID(name),factory,0x10000,SID(parent=CameraControl)); record layout +0x10 sid,+0x18 parent sid,+0x60 arg4,+0x68 factory,+0x70 name",2026-12-10T11:48:43
+0x0ba2470,,,,ndlib/render/util,src/shared/ndlib/render/util/screen-shot.cpp,reconstructed,compiles,,render-1,,2026-12-10T11:48:43
+0x0ba24e0,,,,ndlib/render/util,src/shared/ndlib/render/util/screen-shot.cpp,reconstructed,compiles,,render-1,,2026-12-10T11:48:43
+0x0ba2510,,,,ndlib/render/util,src/shared/ndlib/render/util/screen-shot.cpp,reconstructed,compiles,,render-1,,2026-12-10T11:48:43
+0x0ba2660,,,,ndlib/render/util,src/shared/ndlib/render/util/screen-shot.cpp,reconstructed,compiles,,render-1,,2026-12-10T11:48:43
+0x0ba2670,,,,ndlib/render/util,src/shared/ndlib/render/util/screen-shot.cpp,reconstructed,compiles,,render-1,,2026-12-10T11:48:43
+0x0ba2680,,,,ndlib/render/util,src/shared/ndlib/render/util/screen-shot.cpp,reconstructed,compiles,,render-1,,2026-12-10T11:48:43
+0x0ba26c0,,,,ndlib/render/util,src/shared/ndlib/render/util/screen-shot.cpp,reconstructed,compiles,,render-1,,2026-12-10T11:48:43
+0x0ba26e0,,,,ndlib/render/util,src/shared/ndlib/render/util/screen-shot.cpp,reconstructed,compiles,,render-1,,2026-12-10T11:48:43
+0x0ba2710,AllocBuffer,string-evidence,,ndlib/render/util,src/shared/ndlib/render/util/screen-shot.cpp,reconstructed,compiles,medium,render-1,evidence: __FUNCTION__ string 'AllocBuffer' passed with file 'screen-shot.cpp' at 0xba2753; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-10T11:48:43
+0x0ba28b0,DisposeBuffer,string-evidence,,ndlib/render/util,src/shared/ndlib/render/util/screen-shot.cpp,reconstructed,compiles,medium,render-1,evidence: __FUNCTION__ string 'DisposeBuffer' passed with file 'screen-shot.cpp' at 0xba292a; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-10T11:48:43
+0x0ba2970,,,,ndlib/render/util,src/shared/ndlib/render/util/screen-shot.cpp,reconstructed,compiles,,render-1,,2026-12-10T11:48:43
+0x0ba29c0,,,,ndlib/render/util,src/shared/ndlib/render/util/screen-shot.cpp,reconstructed,compiles,,render-1,,2026-12-10T11:48:43
+0x0ba2a00,TakeAScreenShot,string-evidence,,ndlib/render/util,src/shared/ndlib/render/util/screen-shot.cpp,reconstructed,compiles,medium,render-1,evidence: __FUNCTION__ string 'TakeAScreenShot' passed with file 'screen-shot.cpp' at 0xba2a4b; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-10T11:48:43
+0x0ba2c30,,,,ndlib/render/util,src/shared/ndlib/render/util/screen-shot.cpp,reconstructed,compiles,,render-1,,2026-12-10T11:48:43
+0x0ba2c40,,,,ndlib/render/util,src/shared/ndlib/render/util/screen-shot.cpp,reconstructed,compiles,,render-1,,2026-12-10T11:48:43
+0x0ba2c80,,,,ndlib/render/util,src/shared/ndlib/render/util/screen-shot.cpp,reconstructed,compiles,,render-1,,2026-12-10T11:48:43
+0x0ba2c90,,,,ndlib/render/util,src/shared/ndlib/render/util/screen-shot.cpp,reconstructed,compiles,,render-1,,2026-12-10T11:48:43
+0x0ba2ca0,,,,ndlib/render/util,src/shared/ndlib/render/util/screen-shot.cpp,reconstructed,compiles,,render-1,,2026-12-10T11:48:43
+0x0ba2cb0,,,,ndlib/render/util,src/shared/ndlib/render/util/screen-shot.cpp,reconstructed,compiles,,render-1,,2026-12-10T11:48:43
+0x0ba3070,,,,ndlib/render/util,src/shared/ndlib/render/util/screen-shot.cpp,reconstructed,compiles,,render-1,,2026-12-10T11:48:43
+0x0ba31d0,,,,ndlib/render/util,src/shared/ndlib/render/util/screen-shot.cpp,reconstructed,compiles,,render-1,,2026-12-10T11:48:43
+0x0ba31f0,,,,ndlib/render/util,src/shared/ndlib/render/util/screen-shot.cpp,reconstructed,compiles,,render-1,,2026-12-10T11:48:43
+0x0ba38d0,DumpFrameRaw,string-evidence,,ndlib/render/util,src/shared/ndlib/render/util/screen-shot.cpp,reconstructed,compiles,medium,render-1,evidence: __FUNCTION__ string 'DumpFrameRaw' passed with file 'screen-shot.cpp' at 0xba395f; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-10T11:48:43
+0x0ba3b80,,,,ndlib/render/util,src/shared/ndlib/render/util/screen-shot.cpp,reconstructed,compiles,,render-1,,2026-12-10T11:48:43
+0x0ba3bd0,,,,ndlib/render/util,src/shared/ndlib/render/util/screen-shot.cpp,reconstructed,compiles,,render-1,,2026-12-10T11:48:43
+0x0ba3be0,,,,ndlib/render/util,src/shared/ndlib/render/util/screen-shot.cpp,reconstructed,compiles,,render-1,,2026-12-10T11:48:43
+0x0ba3bf0,,,,ndlib/render/util,src/shared/ndlib/render/util/screen-shot.cpp,reconstructed,compiles,,render-1,,2026-12-10T11:48:43
+0x0ba3c80,,,,ndlib/render/util,src/shared/ndlib/render/util/screen-shot.cpp,reconstructed,compiles,,render-1,,2026-12-10T11:48:43
+0x0ba3ce0,,,,ndlib/render/util,src/shared/ndlib/render/util/screen-shot.cpp,reconstructed,compiles,,render-1,,2026-12-10T11:48:43
+0x0ba3cf0,,,,ndlib/render/util,src/shared/ndlib/render/util/screen-shot.cpp,reconstructed,compiles,,render-1,,2026-12-10T11:48:43
+0x0ba3d00,,,,ndlib/render/util,src/shared/ndlib/render/util/screen-shot.cpp,reconstructed,compiles,,render-1,,2026-12-10T11:48:43
+0x0ba3e20,,,,ndlib/render/util,src/shared/ndlib/render/util/screen-shot.cpp,reconstructed,compiles,,render-1,,2026-12-10T11:48:43
+0x0ba3e50,,,,ndlib/render/util,src/shared/ndlib/render/util/screen-shot.cpp,reconstructed,compiles,,render-1,,2026-12-10T11:48:43
+0x0ba3fb0,,,,ndlib/render/util,src/shared/ndlib/render/util/screen-shot.cpp,reconstructed,compiles,,render-1,,2026-12-10T11:48:43
+0x0ba40c0,,,,ndlib/render/util,src/shared/ndlib/render/util/screen-shot.cpp,reconstructed,compiles,,render-1,,2026-12-10T11:48:43
+0x0ba4160,,,,ndlib/render/util,src/shared/ndlib/render/util/screen-shot.cpp,reconstructed,compiles,,render-1,,2026-12-10T11:48:43
+0x0ba41c0,,,,ndlib/render/util,src/shared/ndlib/render/util/screen-shot.cpp,reconstructed,compiles,,render-1,,2026-12-10T11:48:43
+0x0ba4310,,,,ndlib/render/util,src/shared/ndlib/render/util/screen-shot.cpp,reconstructed,compiles,,render-1,,2026-12-10T11:48:43
+0x0ba4490,,,,ndlib/render/util,src/shared/ndlib/render/util/screen-shot.cpp,reconstructed,compiles,,render-1,,2026-12-10T11:48:43
+0x0ba44e0,,,,ndlib/render/util,src/shared/ndlib/render/util/screen-shot.cpp,reconstructed,compiles,,render-1,,2026-12-10T11:48:43
+0x0ba4500,,,,ndlib/render/util,src/shared/ndlib/render/util/screen-shot.cpp,reconstructed,compiles,,render-1,,2026-12-10T11:48:43
+0x0ba6bf0,,,,ndlib/render/util,src/unsorted/tu_1355.cpp,reconstructed,compiles,,render-1,,2026-12-10T11:55:44
+0x0ba6cb0,,,,ndlib/render/util,src/unsorted/tu_1355.cpp,reconstructed,compiles,,render-1,,2026-12-10T11:55:44
+0x0ba6dd0,,,,ndlib/render/util,src/unsorted/tu_1355.cpp,reconstructed,compiles,,render-1,,2026-12-10T11:55:44
+0x0ba7cd0,,,,ndlib/render/util,src/unsorted/tu_1355.cpp,reconstructed,compiles,,render-1,,2026-12-10T11:55:44
+0x0ba7cf0,,,,ndlib/render/util,src/unsorted/tu_1355.cpp,reconstructed,compiles,,render-1,,2026-12-10T11:55:44
 0x0ba7d10,,,"static bool sub_0ba7d10(char* buf, size_t size, const char* fmt, ...)",,src/shared/ndlib/render/util/glyph.cpp,reconstructed,compiles,,opus55-speech-1,Per-TU copy of the snprintf helper (ND_TU_STATIC_HELPERS).,2026-12-09T04:36:58
 0x0ba7dd0,,,"static bool sub_0ba7dd0(const char* file, int line, bool result, const char* fmt, ...)",,src/shared/ndlib/render/util/glyph.cpp,reconstructed,compiles,,opus55-speech-1,Per-TU copy of the assert-message helper (ND_TU_STATIC_HELPERS).,2026-12-09T04:36:58
 0x0ba7ef0,,,"void sub_0ba7ef0(Unk_GlyphScreenScale* pOut, const Unk_GlyphTexture* pTex, float w, float h, float aspect)",,src/shared/ndlib/render/util/glyph.cpp,reconstructed,compiles,,opus55-speech-1,Screen scale vs 1280x720 reference plus 1/texture size (U16 +0x26/+0x28). Caller sub_0babd70. clang3.8: division scheduling differs.,2026-12-09T04:36:58
@@ -13148,11 +13577,29 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0ba7fb0,,,U64 Unk_GlyphBatch::GetBufferSize() const,,src/shared/ndlib/render/util/glyph.cpp,reconstructed,compiles,,opus55-speech-1,"AlignUp(max*0x120, 64).",2026-12-09T04:36:58
 0x0ba7fd0,Unk_GlyphBatch::FillVerts,string-evidence,"void Unk_GlyphBatch::FillVerts(Unk_GlyphRenderCtx* pCtx, const Unk_GlyphQuad* pQuad)",,src/shared/ndlib/render/util/glyph.cpp,reconstructed,compiles,,opus55-speech-1,"Assert func string 'FillVerts' (glyph.cpp lines 0x60/0x61). Appends 4 vertices (0x24 bytes) and 6 indices, inlined DynamicStream::SetPointer (dynamic-stream-mgr.h). clang3.8: 0x90-byte quad copy is vectorized (original copies dwords) and branch layout differs.",2026-12-09T04:36:58
 0x0ba83a0,Unk_GlyphBatch::Draw,string-evidence,"void Unk_GlyphBatch::Draw(Unk_GlyphRenderCtx* pCtx, void** pCmdList)",,src/shared/ndlib/render/util/glyph.cpp,reconstructed,compiles,,opus55-speech-1,"Assert func string 'Draw' (lines 0x91/0x92). Draws new glyphs via sub_0ba0d80(&g_1a7b858, ...), stride 0x24; null command list resets counts.",2026-12-09T04:36:58
-0x0ba86c0,DumpFrameTga,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'DumpFrameTga' passed with file 'screen-shot-tga.cpp' at 0xba873f; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
+0x0ba84e0,,,,ndlib/render/util,src/shared/ndlib/render/util/screen-shot-tga.cpp,reconstructed,compiles,,render-1,,2026-12-10T11:53:39
+0x0ba85a0,,,,ndlib/render/util,src/shared/ndlib/render/util/screen-shot-tga.cpp,reconstructed,compiles,,render-1,,2026-12-10T11:53:39
+0x0ba86c0,DumpFrameTga,string-evidence,,ndlib/render/util,src/shared/ndlib/render/util/screen-shot-tga.cpp,reconstructed,compiles,medium,render-1,evidence: __FUNCTION__ string 'DumpFrameTga' passed with file 'screen-shot-tga.cpp' at 0xba873f; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-10T11:53:39
 0x0baaa20,StitchCubemapJob,string-evidence,,,,named,none,medium,lead,"evidence: job-name record 0x1a7c0e0 built at 0xbaba55 by sub_0002570(rec,'StitchCubemapJob',entry); layout +0 name,+8 entry,+0x10 next (list head 0x1aa4758); entry-point identifier assumed equal to the registered name",2026-12-08T07:20:16
-0x0bb7a60,DumpFrameBmp,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'DumpFrameBmp' passed with file 'screen-shot-bmp.cpp' at 0xbb7add; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
-0x0bb8910,DumpFrameJpeg,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'DumpFrameJpeg' passed with file 'screen-shot-jpeg.cpp' at 0xbb8973; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
-0x0bb8b60,DumpFrameJpegToTasker,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'DumpFrameJpegToTasker' passed with file 'screen-shot-jpeg.cpp' at 0xbb8bba; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
+0x0baf470,,,,ndlib/render/util,src/shared/ndlib/render/util/exr-image.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:40:50
+0x0baf530,,,,ndlib/render/util,src/shared/ndlib/render/util/exr-image.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:40:50
+0x0baf650,,,,ndlib/render/util,src/shared/ndlib/render/util/exr-image.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:40:50
+0x0baf670,,,,ndlib/render/util,src/shared/ndlib/render/util/exr-image.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:40:50
+0x0baf7b0,,,,ndlib/render/util,src/shared/ndlib/render/util/exr-image.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:40:50
+0x0bb06d0,,,,ndlib/render/util,src/shared/ndlib/render/util/exr-image.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:40:50
+0x0bb0760,,,,ndlib/render/util,src/shared/ndlib/render/util/exr-image.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:40:50
+0x0bb0f30,,,,ndlib/render/util,src/shared/ndlib/render/util/exr-image.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:40:50
+0x0bb0f70,,,,ndlib/render/util,src/shared/ndlib/render/util/exr-image.cpp,reconstructed,compiles,,render-1,,2026-12-10T12:40:50
+0x0bb7880,,,,ndlib/render/util,src/shared/ndlib/render/util/screen-shot-bmp.cpp,reconstructed,compiles,,render-1,,2026-12-10T11:55:03
+0x0bb7940,,,,ndlib/render/util,src/shared/ndlib/render/util/screen-shot-bmp.cpp,reconstructed,compiles,,render-1,,2026-12-10T11:55:03
+0x0bb7a60,DumpFrameBmp,string-evidence,,ndlib/render/util,src/shared/ndlib/render/util/screen-shot-bmp.cpp,reconstructed,compiles,medium,render-1,evidence: __FUNCTION__ string 'DumpFrameBmp' passed with file 'screen-shot-bmp.cpp' at 0xbb7add; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-10T11:55:03
+0x0bb8710,,,,ndlib/render/util,src/shared/ndlib/render/util/screen-shot-bmp.cpp,reconstructed,compiles,,render-1,,2026-12-10T11:55:03
+0x0bb8730,,,,ndlib/render/util,src/shared/ndlib/render/util/screen-shot-jpeg.cpp,reconstructed,compiles,,render-1,,2026-12-10T11:52:48
+0x0bb87f0,,,,ndlib/render/util,src/shared/ndlib/render/util/screen-shot-jpeg.cpp,reconstructed,compiles,,render-1,,2026-12-10T11:52:48
+0x0bb8910,DumpFrameJpeg,string-evidence,,ndlib/render/util,src/shared/ndlib/render/util/screen-shot-jpeg.cpp,reconstructed,compiles,medium,render-1,evidence: __FUNCTION__ string 'DumpFrameJpeg' passed with file 'screen-shot-jpeg.cpp' at 0xbb8973; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-10T11:52:48
+0x0bb8b60,DumpFrameJpegToTasker,string-evidence,,ndlib/render/util,src/shared/ndlib/render/util/screen-shot-jpeg.cpp,reconstructed,compiles,medium,render-1,evidence: __FUNCTION__ string 'DumpFrameJpegToTasker' passed with file 'screen-shot-jpeg.cpp' at 0xbb8bba; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-10T11:52:48
+0x0bb8cd0,,,,ndlib/render/util,src/shared/ndlib/render/util/screen-shot-jpeg.cpp,reconstructed,compiles,,render-1,,2026-12-10T11:52:48
+0x0bb8cf0,,,,ndlib/render/util,src/shared/ndlib/render/util/screen-shot-jpeg.cpp,reconstructed,compiles,,render-1,,2026-12-10T11:52:48
 0x0bb9790,,,,,src/unsorted/tu_1370.cpp,reconstructed,compiles,high,recon-script,per-object copy of a header helper (see unk/nd-tu-statics.h); 492 byte-identical copies; build: MISMATCH (codegen only),2026-12-08T12:12:05
 0x0bb9850,,,,,src/unsorted/tu_1370.cpp,reconstructed,compiles,high,recon-script,per-object copy of a header helper (see unk/nd-tu-statics.h); 492 byte-identical copies; build: MISMATCH (codegen only),2026-12-08T12:12:05
 0x0bb9970,$script::scaleform-start-movie-internal,string-evidence,"Unk_ScriptValue fn(int argc, Unk_ScriptValue *argv, const void *self)",,src/unsorted/tu_1370.cpp,matched,byte-matched,high,recon-script,compiled-out Scaleform native stub (returns constant); name from registration string; build: MATCH build: MATCH (clang version 23.1.7 (https://github.com/llvm/llvm-project 6532c21545b74e8dbc62183785d397da73e2442e)),2026-12-09T00:45:27
@@ -14053,7 +14500,9 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0c32820,StructEnd,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'StructEnd' passed with file 'json-mesh.cpp' at 0xc32874; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
 0x0c36e20,ArrayElementEnd,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'ArrayElementEnd' passed with file 'json-mesh.cpp' at 0xc36e65; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
 0x0c37fc0,StructBegin,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'StructBegin' passed with file 'json-mesh.cpp' at 0xc38009; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
-0x0c3ba30,PatchGradientAdjust,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'PatchGradientAdjust' passed with file 'shader-pool.cpp' at 0xc3bb0d; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
+0x0c3b850,,,,ndlib/render/ngen,src/shared/ndlib/render/ngen/shader-pool.cpp,reconstructed,compiles,,render-1,,2026-12-10T11:35:31
+0x0c3b910,,,,ndlib/render/ngen,src/shared/ndlib/render/ngen/shader-pool.cpp,reconstructed,compiles,,render-1,,2026-12-10T11:35:31
+0x0c3ba30,PatchGradientAdjust,string-evidence,void PatchGradientAdjust(void* pShader),ndlib/render/ngen,src/shared/ndlib/render/ngen/shader-pool.cpp,reconstructed,compiles,medium,render-1,evidence: __FUNCTION__ string 'PatchGradientAdjust' passed with file 'shader-pool.cpp' at 0xc3bb0d; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-10T11:35:31
 0x0c3bed0,,,,,src/shared/ndlib/render/ngen/dynamic-buffer.cpp,reconstructed,compiles,,claude-opus,"dynamic-buffer.cpp (TU 1444): per-frame dynamic GPU buffer. Per-object copy of a header helper (unk/nd-tu-statics.h). clang 3.8.1 MISMATCH (codegen, same as every other copy).",2026-12-09T06:22:37
 0x0c3bf90,,,,,src/shared/ndlib/render/ngen/dynamic-buffer.cpp,reconstructed,compiles,,claude-opus,dynamic-buffer.cpp (TU 1444): per-frame dynamic GPU buffer. Per-object copy of a header helper (unk/nd-tu-statics.h).,2026-12-09T06:22:37
 0x0c3c0b0,,,,,src/shared/ndlib/render/ngen/dynamic-buffer.cpp,reconstructed,compiles,,claude-opus,"dynamic-buffer.cpp (TU 1444): per-frame dynamic GPU buffer. Create [N assert func; m_pCpuBufferStart == NULL, line 0xc]. clang 3.8.1 MISMATCH: register allocation.",2026-12-09T06:22:38

@@ -10,12 +10,14 @@
 // the kMax* constants (assert text).
 //
 // Reconstructed: the helper pair, FindEdge, 0xb919d0, 0xb91fa0, AddGeometry, 0xb93b70; 0xb91e30
-// added by o55-rnd-6 once the post-shading-win.cpp buffer class (Unk_PostBuffer) was declared.
-// Left out (see the report): 0xb921b0 (vector normal/plane code, no callers), CreateSphere (4310 bytes),
+// added by o55-rnd-6 once the post-shading-win.cpp buffer class (Unk_PostBuffer) was declared;
+// 0xb921b0 (plane distance, no callers) added by render-1 when merging.
+// Left out (see the report): CreateSphere (4310 bytes),
 // 0xb933c0 (CreateRawBuffer of buffers.cpp's file-local class), 0xb93730 (render pass).
 #include <stddef.h>
 #include <stdint.h>
 #include <x86intrin.h>
+#include <math.h>
 
 #include "unk/nd-tu-statics.h"
 #include "unk/assert.h"
@@ -138,6 +140,27 @@ void sub_0b91fa0(Unk_PostGeoMesh* pMesh, void* pDesc)
     sub_0b919d0(&polygons[5], 4, 3, 0, 4, 7, edges, 12);
     sub_0b91e30(pMesh, pDesc, vertices, edges, polygons);
     PopAllocator();
+}
+
+// @func 0x00b921b0
+// Distance from the origin of the plane through vertices i0, i1, i2 of a packed float3 array:
+// |dot(n, v0)| with n the normalised cross product (v1 - v0) x (v2 - v0); n is not normalised
+// when its length is at most 2^-63 (constant 0x1182e24).  No references (dead code).
+float sub_0b921b0(const float* pVerts, int32_t i0, int32_t i1, int32_t i2)
+{
+    const float* p0 = pVerts + (int64_t)i0 * 3;
+    const float* p1 = pVerts + (int64_t)i1 * 3;
+    const float* p2 = pVerts + (int64_t)i2 * 3;
+    float e1x = p1[0] - p0[0], e1y = p1[1] - p0[1], e1z = p1[2] - p0[2];
+    float e2x = p2[0] - p0[0], e2y = p2[1] - p0[1], e2z = p2[2] - p0[2];
+    float nx = e1y * e2z - e1z * e2y;
+    float ny = e1z * e2x - e1x * e2z;
+    float nz = e1x * e2y - e1y * e2x;
+    float len = sqrtf(nz * nz + (nx * nx + ny * ny));
+    float inv = (1.0842022e-19f >= len) ? 1.0f : 1.0f / len;
+    __m128 n = _mm_setr_ps(nx * inv, ny * inv, nz * inv, 0.0f);
+    __m128 p = _mm_setr_ps(p0[0], p0[1], p0[2], 0.0f);
+    return _mm_cvtss_f32(UnkV_Abs(UnkV_HSum3(_mm_mul_ps(p, n))));
 }
 
 // @func 0x00b93500

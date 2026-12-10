@@ -21,6 +21,7 @@ float atan2f(float y, float x);            // libc::atan2f (nid-hash, PLT 0x1086
 float fmodf(float x, float y);             // libc::fmodf (PLT 0x1086110)
 float expf(float x);                       // libc::expf (PLT 0x1086370)
 float powf(float x, float y);              // libc::powf (PLT 0x1085fc0)
+float tanf(float x);                       // libc::tanf (PLT 0x10861e0; render-1)
 
 #ifdef __cplusplus
 }

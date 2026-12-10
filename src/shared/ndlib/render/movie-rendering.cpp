@@ -16,6 +16,7 @@
 #include "unk/assert.h"
 #include "unk/ndlib-io.h"   // g_1520720, g_179f820
 #include "unk/render.h"     // g_179fb98, sub_0b4b840
+#include "unk/ndlib-fx.h"   // g_1a75f30 (U8[])
 
 #define MOVIE_RENDERING_FILE "c:/perforce/discbot02/t1ps4final-1.11/shared/src/ndlib/render/movie-rendering.cpp"
 
@@ -53,18 +54,21 @@ struct Unk_1a75f30
     Unk_GfxTexture* m_7c0;    // small-movie luma / chroma textures [I]
     Unk_GfxTexture* m_7c8;
 };
-extern Unk_1a75f30 g_1a75f30;
+// g_1a75f30 is declared in unk/ndlib-fx.h (U8[]); this overlay is read through MR_1a75f30()
+// (render-1, when merging with the shared declaration).
+static inline Unk_1a75f30& MR_1a75f30() { return *(Unk_1a75f30*)g_1a75f30; }
 
 struct Unk_17a1290
 {
     uint8_t pad_000[0x978];
     void*   m_978;            // output UAV [I]
 };
-extern Unk_17a1290 g_17a1290;
+// g_17a1290 is declared in unk/render.h (uint8_t[]); read the same way.
+static inline Unk_17a1290& MR_17a1290() { return *(Unk_17a1290*)g_17a1290; }
 extern uint8_t g_1a79368[];   // full-screen quad helper [I]
 
 uint8_t* sub_09b1f00(void);
-void  sub_0abd6e0(Unk_17a1290* p, Unk_GfxContext* pCtx, uint32_t a, void* b, void* c, void* d);
+// sub_0abd6e0 and sub_0b4b840: declared in unk/render.h.
 void  sub_0b30860(Unk_GfxContext* pCtx);
 void  sub_0b30870(Unk_GfxContext* pCtx);
 void  sub_0b85340(Unk_GfxTexture* pTex, void* pData);
@@ -107,7 +111,7 @@ void Unk_MovieRenderer::Render(Unk_GfxContext* pCtx)
     if (g_1520720->vtbl->slot_30(g_1520720, &movieFrameBuffer, &status) != 0)
         return;
     sub_09b1f00();
-    sub_0abd6e0(&g_17a1290, pCtx, 0x54, NULL, NULL, NULL);
+    sub_0abd6e0(g_17a1290, pCtx, 0x54, NULL, NULL, NULL);
     if (status >= 0) {
         RECON_ASSERT(movieFrameBuffer.m_frameBuffer != NULL, "movieFrameBuffer.m_frameBuffer != NULL",
                      MOVIE_RENDERING_FILE, "Render", 0x44);
@@ -118,22 +122,22 @@ void Unk_MovieRenderer::Render(Unk_GfxContext* pCtx)
         Unk_GfxTexture** ppChroma;
         if (height > 0x500) {
             pitch = (pitch + 0x3f) & ~0x3fu;
-            sub_0b85340(g_1a75f30.m_7b0, movieFrameBuffer.m_frameBuffer);
-            ppLuma = &g_1a75f30.m_7b0;
-            ppChroma = &g_1a75f30.m_7b8;
+            sub_0b85340(MR_1a75f30().m_7b0, movieFrameBuffer.m_frameBuffer);
+            ppLuma = &MR_1a75f30().m_7b0;
+            ppChroma = &MR_1a75f30().m_7b8;
         } else {
-            sub_0b85340(g_1a75f30.m_7c0, movieFrameBuffer.m_frameBuffer);
-            ppLuma = &g_1a75f30.m_7c0;
-            ppChroma = &g_1a75f30.m_7c8;
+            sub_0b85340(MR_1a75f30().m_7c0, movieFrameBuffer.m_frameBuffer);
+            ppLuma = &MR_1a75f30().m_7c0;
+            ppChroma = &MR_1a75f30().m_7c8;
         }
         sub_0b85340(*ppChroma, movieFrameBuffer.m_frameBuffer + pitch * height);
         void* views[2] = { (*ppLuma)->m_pView, (*ppChroma)->m_pView };
         sub_0b32210(pCtx, 0, 2, views);
         void* samplers[2] = { g_179fb98.m_000[2], g_179fb98.m_000[3] };
         sub_0b32030(pCtx, 0, 2, samplers);
-        void* uav = g_17a1290.m_978;
+        void* uav = MR_17a1290().m_978;
         sub_0b32230(pCtx, 0, 1, &uav);
-        sub_0b327b0(pCtx, g_1a75f30.m_440);
+        sub_0b327b0(pCtx, MR_1a75f30().m_440);
         void* pOut = NULL;
         sub_0b30340(pCtx, g_179f820.field_08 >> 5, g_179f820.field_0c >> 1, 1, &pOut);
         sub_0b30710(pCtx, pOut);
@@ -143,7 +147,7 @@ void Unk_MovieRenderer::Render(Unk_GfxContext* pCtx)
     RECON_ASSERTF(!movieFrameBuffer.m_frameBuffer, "!movieFrameBuffer.m_frameBuffer", MOVIE_RENDERING_FILE,
                   "Render", 0x30, "we don't need a buffer");
     void* pGpu = NULL;
-    void* pAlloc = g_1a75f30.m_568;
+    void* pAlloc = MR_1a75f30().m_568;
     __m128* pColor = (__m128*)sub_0b436b0(&pAlloc, 0x10, &pGpu);
     _mm_storeu_ps((float*)pColor, _mm_setr_ps(0.0f, 0.0f, 0.0f, 1.0f));
     sub_0b437d0(&pAlloc, pCtx, pColor, 0x10);
