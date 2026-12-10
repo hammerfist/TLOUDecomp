@@ -261,7 +261,7 @@
 
 - Reviewed `0x4c7c30`, `0x4c7d70`, and `0x4c7ea0` (`Enable`). Each reads an animation id from `sub_04a0d90(owner)` before constructing/requesting the hand animation. `sub_04a0d90` is declared only locally in `player-face.cpp`, so these functions cannot use it without an ad-hoc cross-TU declaration.
 - Released all three claims without source edits. Proposed adding the existing ABI-level declaration `void* sub_04a0d90(Unk_Player* pPlayer);` to the shared player header owned by another agent (`unk/game-player.h`). No header was changed.
-- Documentation commit: pending.
+- Documentation commit: `15db4b9` (`Document TU 491 player-hands dependency`).
 
 ### TU 10 remap-frame boxed value at 0x17b70
 
