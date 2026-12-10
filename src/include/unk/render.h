@@ -2321,4 +2321,9 @@ void  sub_0afe130(Unk_GeoBuildArgs* pArgs, Unk_GeoMaterialGroup* mats, uint32_t 
 void* sub_0b20310(void* pLutMgr, uint32_t id);  // returns a record whose +0x10 is used, or NULL
 extern void* g_1961b70;                         // post-LUT manager (+0x400 default) [V 0xb0403a]
 
+// render-camera.cpp (TU 1240) 0xaa82a0: &g_179daa0[index] (0x290-byte render cameras, read as
+// Unk_RenderCamera by dynamic-light-game-interface.cpp).  Return type kept void* to match the
+// local declarations in nd-game-object.cpp / nd-interactable.cpp (appended by o55-ndfx-3).
+void* sub_0aa82a0(uint32_t index);
+
 #endif // UNK_RENDER_H

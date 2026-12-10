@@ -593,4 +593,155 @@ extern I32               g_1757bf0;   // entries requested (may exceed 8) [V loc
 void sub_0a5cc70(Process* p);
 void sub_0a5ccc0();
 
+
+// ===========================================================================
+// ndlib/lights/dynamic-light-game-interface.cpp (TU 1194).  Appended by o55-ndfx-3.
+// Names with image evidence: DynamicGameLight, GameDynamicLightMgr, kMaxNumGameDynamicLights,
+// kMaxDynamicLightsInBuffer (assert text 0xa690e4, 0xa685d6); AddLight, UpdateGameLights,
+// InitMgr (assert function names).  Field roles [I].
+// ===========================================================================
+
+#include "unk/memory.h"   // Unk_SpinLock, Unk_SpinLockAcquire / Release
+#include "../../shared/corelib/containers/fixedsizeheap.h"   // FixedSizeHeap (TU 1474)
+
+struct DynamicGameLight;
+
+// Intrusive list node embedded in each light at +0x170 [V 0xa67bc4..0xa67bea, 0xa67dd0].
+struct Unk_DynLightNode
+{
+    DynamicGameLight* m_owner;   // +0x00 [V] the light itself
+    Unk_DynLightNode* m_next;    // +0x08 [V]
+    Unk_DynLightNode* m_prev;    // +0x10 [V]
+};
+// List head (8 bytes): manager +0x50, and the per-frame list returned by UpdateGameLights
+// (allocated with sub_0c81190(8, {0x31}) and cleared, 0xa68206).
+struct Unk_DynLightList
+{
+    Unk_DynLightNode* m_head;    // +0x00 [V]
+    Unk_DynLightList() : m_head(NULL) {}
+};
+
+// DynamicGameLight [N 'sizeof(DynamicGameLight)'], 0x190 bytes [V: heap element size 0xa69120,
+// double-buffer allocation 0xa6758e].  Constructor 0xa68e10 (also inlined into AddLight and
+// UpdateGameLights).  Every access to the vectors is vmovups, hence float members.
+struct DynamicGameLight
+{
+    DynamicGameLight();                  // 0xa68e10
+
+    U32               m_00;          // +0x000 [V] 0, or 1 when the light has a cone angle (spot [I])
+    U32               m_04;          // +0x004 [V] 1: attached to a joint of m_90 (local locator m_a0)
+    I32               m_08;          // +0x008 [V] -1 (AddLight), script id (0xa69a6c)
+    I32               m_0c;          // +0x00c [V] -1; compared by the duplicate check
+    BoundFrame        m_frame;       // +0x010 [V]
+    Unk_Vec4f         m_70[2];       // +0x070 [V] world locator (pos, rot) cached when m_134 is set
+    Unk_ProcessHandle m_90;          // +0x090 [V] process of the joint (+0x90 record, +0x98 id)
+    Unk_Vec4f         m_a0[2];       // +0x0a0 [V] joint-space locator (pos, rot); identity by default
+    I32               m_c0;          // +0x0c0 [V] joint index
+    float             m_c4;          // +0x0c4 [V] intensity [I]; the light is skipped when 0
+    float             m_c8[3];       // +0x0c8 [V] colour [I]
+    float             m_d4;          // +0x0d4 [V]
+    float             m_d8[4];       // +0x0d8 [V]
+    float             m_e8;          // +0x0e8 [V] skipped when 0
+    float             m_ec;          // +0x0ec [V]
+    float             m_f0;          // +0x0f0 [V] cone angle in radians [I]
+    float             m_f4;          // +0x0f4 [V] inner cone angle in radians [I]
+    float             m_f8;          // +0x0f8 [V]
+    float             m_fc;          // +0x0fc [V]
+    float             m_100;         // +0x100 [V] 1.0 (0xa69bf5)
+    float             m_104;         // +0x104 [V] 1.0
+    float             m_108;         // +0x108 [V] 0.2
+    U8                m_10c;         // +0x10c [V] 0
+    U8                m_10d;         // +0x10d [V] 1; 0..3 from a kind argument (0xa69660)
+    U8                m_10e;         // +0x10e [V] 0 / 1 / 2 (shadow mode [I], 0xa69aca)
+    U8                m_10f;         // +0x10f [V]
+    U32               m_110;         // +0x110 [V]
+    U32               m_114;         // +0x114 [V]
+    U32               m_118[6];      // +0x118 [V] cleared by the constructor
+    U8                m_130;         // +0x130 [V] inner cone uses 0.9 instead of g_1a85e50 +0x3dc
+    U8                m_131;         // +0x131 [V]
+    U8                m_132;         // +0x132 [V] cleared
+    U8                m_133;         // +0x133 [V] cleared
+    U8                m_134;         // +0x134 [V] m_70 holds the world locator
+    U8                pad_135[3];
+    U64               m_138;         // +0x138 [V]
+    U8                m_140;         // +0x140 [V] timed: removed after m_144 ticks
+    U8                pad_141[3];
+    I32               m_144;         // +0x144 [V] lifetime in 1/300 s ticks
+    I32               m_148;         // +0x148 [V] clock frame when added
+    I32               m_14c;         // +0x14c [V] ticks
+    U8                m_150;         // +0x150 [V] kept while m_158 >= the UpdateGameLights key
+    U8                m_151;         // +0x151 [V] kept while m_158 <= the key, then removed
+    U8                m_152;         // +0x152 [V] double-buffer memory (not from the heap)
+    U8                pad_153[5];
+    U64               m_158;         // +0x158 [V] key passed to AddLight
+    I32               m_160;         // +0x160 [V] script id (FindById)
+    U32               pad_164;
+    const char*       m_168;         // +0x168 [V] "" (0x11655d0) for script lights
+    Unk_DynLightNode  m_node;        // +0x170 [V]
+    U8                pad_188[8];
+};
+
+// GameDynamicLightMgr [N 'GameDynamicLightMgr::kMaxNumGameDynamicLights'], the single instance
+// g_1758570 (static initialiser 0xa69ef0).  0x80 bytes [I: lock + 0x20].
+class GameDynamicLightMgr
+{
+public:
+    enum { kMaxNumGameDynamicLights = 0x20 };     // [N][V 0xa6911b; 0x20 * 0x190 = 0x3200]
+    enum { kMaxDynamicLightsInBuffer = 0x100 };   // [N][V 0xa685bf]
+
+    GameDynamicLightMgr();                                        // 0xa674d0
+    DynamicGameLight* AddLight(bool doubleBuffer, U64 key);       // 0xa67510 [N]
+    void              sub_0a67dd0(DynamicGameLight* pLight);      // unlink and free, no lock
+    bool              sub_0a67e10(const DynamicGameLight* pLight);   // false: duplicate (warning)
+    DynamicGameLight* sub_0a67f00(I32 id);                        // find by m_160
+    void              sub_0a67f30(I32 id);                        // remove by id
+    void              sub_0a68020(DynamicGameLight* pLight);      // remove
+    void              sub_0a680e0();                              // remove every light without m_151
+    Unk_DynLightList* UpdateGameLights(bool clearAll, U64 key);   // 0xa681d0 [N]
+
+    FixedSizeHeap     m_heap;    // +0x00 [V] kMaxNumGameDynamicLights lights
+    Unk_DynLightList  m_list;    // +0x50 [V]
+    U8                m_58;      // +0x58 [V] "too many lights" warning printed
+    U8                pad_59[7];
+    Unk_SpinLock      m_lock;    // +0x60 [V]
+};
+
+void              sub_0a67500();                               // empty (role UNRESOLVED)
+Locator           sub_0a67c10(DynamicGameLight* pLight);       // world locator of a light
+DynamicGameLight* sub_0a68f90(U64 key);                        // double-buffered, m_150
+DynamicGameLight* sub_0a68ff0(U64 key);                        // double-buffered, m_151
+DynamicGameLight* sub_0a69060(U64 key, I32 id);
+void              InitMgr();                                   // 0xa690c0 [N]
+void              sub_0a69140();
+bool              sub_0a69150(const DynamicGameLight* pLight);
+void              sub_0a69240(DynamicGameLight* pLight);
+void              sub_0a69300(I32 id);
+void              sub_0a693f0();
+DynamicGameLight* sub_0a694f0(const I32* pTicks, U64 key);
+DynamicGameLight* sub_0a69530(U64 key, const Unk_Vec4f* pPos, const Unk_Vec4f* pColor, U32 kind,
+                              const I32* pTicks, const I32* pTicks14c, float intensity, float f8,
+                              float fc);
+// Light description read by sub_0a696c0 / sub_0a69860 [V].
+struct Unk_DynLightDesc
+{
+    float m_00;      // +0x00 [V] seconds -> m_144 ticks
+    float m_04[4];   // +0x04 [V] copied to light +0xc4..+0xd3
+    float m_14;      // +0x14 [V] -> m_f8
+    float m_18;      // +0x18 [V] -> m_fc
+    U32   m_1c;      // +0x1c [V] kind 0..3 -> m_10d
+    float m_20;      // +0x20 [V] seconds -> m_14c ticks
+};
+DynamicGameLight* sub_0a696c0(U64 key, const Unk_Vec4f* pPos, const Unk_DynLightDesc* pDesc);
+DynamicGameLight* sub_0a69860(U64 key, const BoundFrame* pFrame, const Unk_DynLightDesc* pDesc);
+DynamicGameLight* sub_0a699a0(U64 key, I32 id, const BoundFrame* pFrame, const Unk_Vec4f* pColor,
+                              bool castShadows, float intensity, float coneDeg);
+DynamicGameLight* sub_0a69af0(U64 key, I32 id, Process* pObj, I32 joint, BoundFrame* pFrameWs,
+                              const Unk_Vec4f* pColor, float intensity, float coneDeg,
+                              bool castShadows, bool flag);
+void              sub_0a69db0(I32 id, const BoundFrame* pFrame, const Unk_Vec4f* pColor,
+                              float intensity, float coneDeg);
+bool              sub_0a69e80(I32 id, const Unk_Vec4f* pColor, float e8);
+Unk_DynLightList* sub_0a69ed0(U64 key, bool clearAll);
+extern U8 g_1a85e50[];   // +0x3dc float: inner cone fraction [V 0xa69aa2]; owner UNRESOLVED
+
 #endif // UNK_NDLIB_FX_H
