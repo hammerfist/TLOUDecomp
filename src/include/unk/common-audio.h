@@ -261,4 +261,6 @@ void sub_00172b0(void* pMgr, U32 id, const Process* a, const Process* b, const F
 // Appended by o55-gply-4 (player-pickup.cpp, TU 460).  [V 0x448fb1]
 void sub_0016fc0(void* pMgr, U32 id, const FactDictionary* pFacts, const ConversationHandle* pHandle,
                  void* pContext);
+// TU 16 vox.cpp: initializes request fields at offsets 0x00..0x38 [V, 0x24350].
+void sub_0024350(void* request);
 #endif // UNK_COMMON_AUDIO_H

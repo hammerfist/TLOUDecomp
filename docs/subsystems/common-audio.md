@@ -76,6 +76,16 @@ the selector's vtable slot +8, then submits the ids at +8 with the empty convers
 `g_16207d0`. For a zero count it destroys the callback context only when that pointer is
 non-null. The function compiles and reports `MISMATCH`; no behavioral verification was run.
 
+`sub_0017420` (0x17420) allocates a 0x40-byte vox request with allocator context 0x41,
+initializes it through TU 16's `sub_0024350`, and conditionally enters/releases the recursive
+owner lock at `g_1567820`. The initializer call precedes the null assertion in the image and is
+kept in that order. The assert's function string is `AllocRequest`, already used by another
+function in this TU, so this address keeps its placeholder. It compiles with `MISMATCH`; no
+behavioral verification was run.
+
+The declaration `sub_0024350(void*)` was appended to `unk/common-audio.h` for the cross-TU
+initializer call.
+
 The TU's reconstructed functions and build counts are tracked in
 [`docs/progress/codex-third.md`](../progress/codex-third.md). `MATCH`/`MISMATCH` report object
 comparison only; this callback has not had behavioral verification.

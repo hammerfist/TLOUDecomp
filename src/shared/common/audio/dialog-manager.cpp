@@ -883,6 +883,64 @@ void sub_00173a0(void *manager, uint32_t flags, Unk_SpeakerSelector *selector,
     }
 }
 
+// @func 0x00017420
+void *sub_0017420(void) {
+    const uint8_t *requestConfig = g_001622008;
+    const uint64_t threadOwnerTag = 0x4000000000000000ull;
+    auto *lock = reinterpret_cast<volatile uint8_t *>(g_001567820);
+
+    if (requestConfig[0x13] == 0) {
+        int64_t owner = GetActiveJobId();
+        if (owner < 0) {
+            Unk_Thread thread = GetCurrent();
+            owner = static_cast<int64_t>(reinterpret_cast<uintptr_t>(sub_0c823a0(&thread)) |
+                                         threadOwnerTag);
+        }
+
+        auto *ownerWord = reinterpret_cast<volatile uint64_t *>(lock);
+        for (;;) {
+            const uint64_t current = *ownerWord;
+            if (current == static_cast<uint64_t>(owner))
+                break;
+            uint64_t expected = 0;
+            if (!__atomic_compare_exchange_n(ownerWord, &expected, static_cast<uint64_t>(owner),
+                                             false, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST))
+                continue;
+            break;
+        }
+        ++*reinterpret_cast<volatile uint32_t *>(lock + 0x10);
+        __builtin_ia32_lfence();
+    }
+
+    Unk_AllocContext allocContext = {0x41};
+    auto *request = sub_0c81190(0x40, &allocContext);
+    // Preserve the observed call order: the request initializer runs before the null assert.
+    sub_0024350(request);
+    if (request == nullptr) {
+        RECON_ASSERTF(request != nullptr, "pRequest", "../../shared/src\\common/audio/vox.h",
+                      "AllocRequest", 0xfa,
+                      "Out of single-game-frame memory allocating a VoxRequestQueue::Request!");
+    }
+
+    if (*reinterpret_cast<volatile uint64_t *>(lock) != 0) {
+        __builtin_ia32_sfence();
+        int64_t owner = GetActiveJobId();
+        if (owner < 0) {
+            Unk_Thread thread = GetCurrent();
+            owner = static_cast<int64_t>(reinterpret_cast<uintptr_t>(sub_0c823a0(&thread)) |
+                                         threadOwnerTag);
+        }
+        if (*reinterpret_cast<volatile uint64_t *>(lock) == static_cast<uint64_t>(owner)) {
+            auto *depth = reinterpret_cast<volatile uint32_t *>(lock + 0x10);
+            --*depth;
+            if (*depth == 0)
+                __atomic_exchange_n(reinterpret_cast<volatile uint64_t *>(lock), 0,
+                                    __ATOMIC_SEQ_CST);
+        }
+    }
+    return request;
+}
+
 // @func 0x00018200
 Unk_Vec4 sub_0018200(const uint8_t *self, StringId32 key, const Unk_Vec4 *def) {
     const uint8_t *owner = *reinterpret_cast<const uint8_t *const *>(self + 0x58);
