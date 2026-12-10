@@ -272,4 +272,4 @@
 
 - Reconstructed `sub_00180c0`: reads the entity-tag table through receiver offsets `+0x58/+0x68`, looks up the supplied key, converts a found entry to bool, or returns the supplied default byte. Reused the declarations in `unk/level.h`; no shared header change.
 - ABI check found no contradiction. The TU compiles with `MISMATCH`; no behavioral verification was run. Claim released.
-- Implementation commit: pending.
+- Implementation commit: `1f7f32e` (`Reconstruct TU 10 entity tag bool lookup`).
