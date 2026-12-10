@@ -19,6 +19,7 @@ void *operator new(size_t size);
 inline void *operator new(size_t, void *p) noexcept { return p; }
 void *sub_0017420(void);
 void RequestNextDialog(void *, const ConversationHandle *, void *, const void *, uint32_t, void *);
+uint32_t sub_0015240(void *, const Unk_Conversation *, const uint8_t *, uint32_t, uint32_t *);
 
 namespace Unk_0014750 {
 // @func 0x00014750
@@ -358,6 +359,22 @@ bool sub_0015180(void *, uint32_t id) {
 bool sub_00151b0(void *, uint32_t id) {
     const auto *ids = reinterpret_cast<const uint32_t *>(g_001565d50);
     return (ids[1] == id) | (ids[2] == id) | (ids[3] == id);
+}
+
+// @func 0x000151d0
+uint32_t sub_00151d0(void *self, const ConversationHandle *handle) {
+    const uint32_t defaultResult = 1;
+    if (handle == nullptr || handle->m_id == 0)
+        return defaultResult;
+
+    const auto *record = reinterpret_cast<const uint8_t *>(handle->m_pRecord);
+    if (*reinterpret_cast<const uint32_t *>(record + 4) != handle->m_id)
+        return defaultResult;
+
+    const Unk_Conversation *params = sub_06fdd60(handle);
+    uint32_t speakerIds[16] = {};
+    speakerIds[0] = *reinterpret_cast<const uint32_t *>(record + 8);
+    return sub_0015240(self, params, g_00108b5c0, 0, speakerIds);
 }
 // @func 0x00014d30
 int32_t sub_0014d30(void) {

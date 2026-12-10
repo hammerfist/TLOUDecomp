@@ -112,3 +112,9 @@
 - Reconstructed `sub_00151b0` as an equality check against entries 1–3 of the four-dword table at `g_001565d50`. No name or caller evidence was found.
 - ABI check found no contradiction. It compiles; the function reports `MISMATCH` and has not been behaviorally tested. TU 10 now has 40 reconstructed functions: 14 `MATCH`, 2 `MATCH*`, 24 `MISMATCH`.
 - Implementation commit: `89c15d3` (`Reconstruct TU 10 three-value membership query`).
+
+### TU 10 conversation-handle dispatcher
+
+- Reconstructed `sub_00151d0`: invalid handles return 1; valid handles resolve the conversation parameter block and delegate with the observed constant table and a zeroed 16-dword buffer seeded from record +8.
+- Added the constant-table declaration and a same-TU prototype for the still-unreconstructed worker `0x15240`. ABI check found no contradiction; `dialog-manager.cpp` compiles and reports `MISMATCH`. The receiver role is unresolved.
+- TU 10 now has 41 reconstructed functions: 14 `MATCH`, 2 `MATCH*`, 25 `MISMATCH`.
