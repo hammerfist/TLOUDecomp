@@ -137,3 +137,4 @@
 
 - Reconstructed `sub_0015af0`: compares an entry pointer with the array end (`data + count * 0x18`), returns 0 at end, otherwise reads the integer value at entry +8 with default 0.
 - Reused `sub_0bed100` from `unk/ndlib-util.h`. ABI check found no contradiction; it compiles and reports `MISMATCH`, with no behavioral test. TU 10 now has 44 reconstructed functions: 14 `MATCH`, 2 `MATCH*`, 28 `MISMATCH`.
+- Implementation commit: `dbd781c` (`Reconstruct TU 10 boxed-value array accessor`).
