@@ -15,6 +15,8 @@ void sub_04f9690(void *pState); // 0x4f9690
 // Appended by o55-gply-1 for player/bow-aim-control.cpp (TU 527).
 // ---------------------------------------------------------------------------
 #include "unk/process-handle.h"   // Unk_ProcessHandle
+#include "unk/simd-vec.h"          // Unk_Vec4 (used by the structs below)
+class Character;                   // unk/game-object.h
 
 // throw-arc.cpp (TU 521, not reconstructed): the throw arc object embedded at +0x10 of the bow
 // aim control (0x270 bytes: the control's next member is at +0x280).  Members [V] from
@@ -451,5 +453,74 @@ public:
 };
 // g_1156a40 (.rodata 0x00ffffff, initial field_138) is declared in unk/anim-layer.h.
 Unk_14c7450* sub_05faa20();        // 0x5faa20 factory
+
+// player.cpp (TU 482, not reconstructed); appended by o55-gply-6.  One of four floats of the
+// record LookupPointer(0x8b0111c2): +0x00 / +0x08 when a is false, +0x04 / +0x0c when a is true,
+// the second of each pair when b is true.  [V 0x4a5ad0]  Roles [I].
+float   sub_04a5ad0(bool a, bool b);   // 0x4a5ad0
+
+// ---------------------------------------------------------------------------
+// Appended by o55-gply-6 for player/player-prone.cpp (TU 546).
+// ---------------------------------------------------------------------------
+#include "unk/game-object.h"   // Unk_ProcessStateObj, NdGameObject
+
+// Player state base (view).  The Player states' vtables (e.g. Player::Prone 0x14bdeb0, 19 slots)
+// share OnEvent 0x54e610 (player-active.cpp, TU 548; in 17 vtables) and the slots 0x58..0x68
+// (0x54e6f0, 0x54e700, 0x54e7f0, player-active.cpp), 0x38 / 0x70 / 0x78 / 0x80 / 0x90 (0x439c20,
+// 0x439c60, 0x439c70, 0x439c80, 0x439c90, TU 456) and 0x88 (0x549480).  Class name UNRESOLVED; the
+// signatures of slots not used by a reconstructed TU are UNRESOLVED (declared void()).
+class Unk_PlayerStateBase : public Unk_ProcessStateObj
+{
+public:
+    virtual void     OnEvent(Unk_Event* pEvent);   // +0x10 0x54e610
+    virtual void     vf_38();                      // +0x38
+    virtual void     vf_40();                      // +0x40
+    virtual void     vf_48();                      // +0x48
+    virtual Unk_Vec4 vf_50();                      // +0x50 (sret)
+    virtual void     vf_58();
+    virtual void     vf_60();
+    virtual void     vf_68();
+    virtual void     vf_70();
+    virtual void     vf_78();
+    virtual void     vf_80();
+    virtual void     vf_88();
+    virtual void     vf_90();                      // +0x90 last slot of 0x14bdeb0
+};
+
+// player-prone.cpp (TU 546): frame of the player aligned to its animation's channel 0x306c3455
+// (identity when the channel is missing), turned to face along -Z with the frame's Y as up.
+// Callers in camera code (0x29fe60, 0x2a2860, ...) and in this TU.  [V 0x5421e0]
+BoundFrame sub_05421e0(NdGameObject* pObj);
+// player-prone.cpp: request the Player::Prone state (record g_15f7638) on p.  [V 0x542540]
+bool       sub_0542540(Process* p);
+extern Unk_StateRecord g_15f7638;   // state record 'Player' / 'Prone' [N registration 0x5445e1]
+
+// player-aim.cpp (TU 523, not reconstructed): aim target of the player's aim object (player
+// +0x1090), sret; *pOut receives the result of 0x7b0890 on a local.  [V 0x510ec0]  Roles [I].
+Unk_Vec4   sub_0510ec0(void* pAim, uint64_t* pOut);
+
+// ---------------------------------------------------------------------------
+// Appended by o55-gply-6 for player/player-aim-recoil.cpp (TU 535).
+// ---------------------------------------------------------------------------
+// Aim recoil interface: 7 virtual slots, no destructor [V vtables 0x14bd680, 0x14bd6c8,
+// 0x14bd710].  Its own vtable is not in the image (INFERRED abstract).  Update's float is read by
+// 0x522620 only (0x521c40 ignores it, so callers leave xmm0 undefined [V 0x522514]).  Slots
+// 0x10..0x28 return floats read from the recoil state (roles UNRESOLVED).
+class Character;
+class Unk_AimRecoilBase
+{
+public:
+    virtual void  Update(Character* pPlayer, float dt) = 0;   // +0x00 [N 'Update' assert in 0x522620]
+    virtual void  Reset() = 0;                                // +0x08 [I]
+    virtual float vf_10() = 0;
+    virtual float vf_18() = 0;
+    virtual float vf_20() = 0;
+    virtual float vf_28() = 0;
+    virtual void  vf_30() = 0;
+};
+// player-aim-recoil.cpp: factory of the player's aim recoil (0x90 bytes: two recoil models, the
+// flag g_15f5480 picks which one answers).  Caller 0x56b390 stores it at +0x20.  [V 0x522450]
+Unk_AimRecoilBase* sub_0522450();
+extern bool g_15f5480;   // [V] only read, in player-aim-recoil.cpp (no writer found)
 
 #endif // UNK_GAME_PLAYER_H

@@ -185,10 +185,42 @@ public:
 // definition).  Appended by o55-gply-5 (player-flame.cpp).
 float sub_07be490(Unk_PlayerJoypad* self, uint32_t i);   // 0x7be490
 
+// Appended by o55-gply-6 (player-climb-jumps.cpp).  nd-player-joypad.cpp (TU 800): stick i as a
+// vector (same prototype as the definition).
+#include "unk/simd-vec.h"
+Unk_Vec4 sub_07be3d0(Unk_PlayerJoypad* self, uint32_t i);   // 0x7be3d0
+
+// commonactions.cpp (TU 480, not reconstructed); appended by o55-gply-6.  Move component of
+// 0x10 bytes (vtable 0x14b9008, 6 slots: 0x458290, 0x4582a0, 0x4582b0, 0x498870, 0x4582d0,
+// 0x47acd0; roles UNRESOLVED), built inline with +0x08 = false [V 0x5801f5..0x58024f].
+class Unk_14b9008
+{
+public:
+    Unk_14b9008() : m_08(false) {}
+    virtual void vf_00();
+    virtual void vf_08();
+    virtual void vf_10();
+    virtual void vf_18();
+    virtual void vf_20();
+    virtual void vf_28();
+
+    bool m_08;   // +0x08 [V]
+};
+// Update component of 0xa0 bytes (vtable 0x14b8d98), constructor 0x497bf0: +0x08 the state id,
+// +0x0c 0x7339d08c, +0x10/+0x14/+0x18 the floats, +0x1c/+0x1d the bools, +0x30 a BoundFrame
+// copied from pFrame when it is not NULL (+0x90 = pFrame != NULL).  [V 0x497bf0]  Roles [I].
+class BoundFrame;
+class Unk_14b8d98
+{
+public:
+    Unk_14b8d98(uint32_t stateId, const BoundFrame* pFrame, bool b0, bool b1, float f0, float f1,
+                float f2);   // 0x497bf0
+
+    alignas(16) uint8_t m_data[0xa0];   // [V operator new(0xa0) 0x5801bc]
+};
 
 // nd-player-collision.cpp (gamelib TU, not reconstructed), appended by o55-gmel-1 for
 // melee-probes.cpp: vector (sret) of the player collision object at player +0x1e30. [V abi 0x7f9960] Role [I]: up axis.
-struct Unk_Vec4;   // unk/simd-vec.h
 Unk_Vec4 sub_07f9960(const void* pCollision);
 
 #endif // UNK_GAMELIB_PLAYER_H

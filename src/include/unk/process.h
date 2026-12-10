@@ -814,4 +814,6 @@ bool sub_0a7f180(const Process* p, StringId32 stateId);
 
 Process* sub_0a6f4d0(Process* p);                                           // 0xa6f4d0 p when m_flags bit 0 is set, else NULL (process-tree.cpp; appended by o55-gply-4)
 
+bool     sub_0a7f1b0(const Process* p, StringId32 stateId);                  // 0xa7f1b0 (process.cpp, same prototype as the definition; appended by o55-gply-6)
+
 #endif // UNK_PROCESS_H
