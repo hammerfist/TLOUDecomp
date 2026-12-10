@@ -72,10 +72,10 @@ public:
     virtual ~Unk_CarryStandInteractControl();
     virtual I32    vf_08(const void* a, Unk_ProcessHandleRec* pRec, U32 id);
     virtual void   vf_28(Process* pObj, Process* pWho, bool a, bool b);
-    virtual void   vf_30(Process* pObj, Process* pWho);
-    virtual void   vf_38();
+    virtual void   vf_30(Process* pObj, Process* pWho, U32 c);
+    virtual void   vf_38(Process* pObj, U32 a, float b);
     virtual __m128 vf_58(const void* a, const void* b);
-    virtual void   vf_60(const void* a, const void* b, U32 c, bool d);
+    virtual void   vf_60(const void* a, const void* b, bool c, bool d);
 };
 
 class CarryObjectStand : public NdSimpleObject
@@ -195,7 +195,7 @@ __m128 Unk_CarryStandInteractControl::vf_58(const void* a, const void* b)
 
 // @func 0x002ef040
 // INFERRED: sets melee-manager value (+0x38) of the player's entry 0x73409198 to 1.
-void Unk_CarryStandInteractControl::vf_60(const void* a, const void* b, U32 c, bool d)
+void Unk_CarryStandInteractControl::vf_60(const void* a, const void* b, bool c, bool d)
 {
     NdLocatableObject* pPlayer = sub_049c950((Process*)b);
     if (!pPlayer)
@@ -249,13 +249,13 @@ void Unk_CarryStandInteractControl::vf_28(Process* pObj, Process* pWho, bool a, 
 }
 
 // @func 0x002ef1f0
-void Unk_CarryStandInteractControl::vf_30(Process* pObj, Process* pWho)
+void Unk_CarryStandInteractControl::vf_30(Process* pObj, Process* pWho, U32 c)
 {
     Unk_SendStandMessage(pObj, pWho);
 }
 
 // @func 0x002ef300
-void Unk_CarryStandInteractControl::vf_38()
+void Unk_CarryStandInteractControl::vf_38(Process* pObj, U32 a, float b)
 {
 }
 

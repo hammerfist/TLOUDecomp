@@ -2326,4 +2326,10 @@ extern void* g_1961b70;                         // post-LUT manager (+0x400 defa
 // local declarations in nd-game-object.cpp / nd-interactable.cpp (appended by o55-ndfx-3).
 void* sub_0aa82a0(uint32_t index);
 
+// render-camera.cpp (TU 1240) 0xaad640, not reconstructed: projects the world point *pPos with the
+// camera's matrix (+0xc0..+0xf0) to screen pixels (*pX, *pY; g_179f820 +0x08 / +0x0c); returns
+// false without writing them when the projected z is negative [V] (appended by o55-gint-3).
+struct Unk_Vec4;
+bool sub_0aad640(const void* pCam, float* pX, float* pY, const Unk_Vec4* pPos);
+
 #endif // UNK_RENDER_H

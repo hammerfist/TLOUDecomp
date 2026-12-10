@@ -10,11 +10,11 @@
 // the pickup keeps a per-level save record (serial-save-data.cpp).
 //
 // Not reconstructed (left out, see the report): 0x2c0ea0 (vf_698), 0x2c1090 (SpawnFromSaveNoLock),
-// 0x2c11b0 (interact control vf_10), 0x2c1840 (GetHudAmmoCount: needs a Process* argument on
-// NdInteractControl::vf_a8, declared without one in unk/nd-interactable.h).
+// 0x2c11b0 (interact control vf_10).  0x2c1840 (GetHudAmmoCount) reconstructed by o55-gint-3 after
+// NdInteractControl::vf_a8 got its argument.
 //
-// Names with image evidence: ItemPickup, ItemPickup::Active (type / state records), Init (assert
-// function name), m_pInteractCtrl (assert expression).
+// Names with image evidence: ItemPickup, ItemPickup::Active (type / state records), Init,
+// GetHudAmmoCount (assert function names), m_pInteractCtrl (assert expression).
 #include <stddef.h>
 #include <stdint.h>
 
@@ -281,6 +281,18 @@ bool ItemPickup::sub_02c0e50()
     if (!pLevel->m_nameId)
         return false;
     return sub_06d1bf0(&g_16107e8, field_a8, field_30, pLevel->m_nameId);
+}
+
+// @func 0x002c1840
+// Name: GetHudAmmoCount [string-evidence: assert function name].  The pickup's amount, or the
+// base value (0) while the pickup is in state 0x8eb432dc / 0xaaa290e1.
+U32 Unk_ItemPickupInteractControl::vf_a8(const void* a)
+{
+    ItemPickup* pSelf = sub_02c0810((Process*)a);
+    RECON_ASSERT(pSelf, "pSelf", ITEM_PICKUP_FILE, "GetHudAmmoCount", 0x186);
+    if (sub_02d8fe0(pSelf))
+        return Unk_PickupInteractControl::vf_a8(a);
+    return pSelf->m_amount;
 }
 
 // @func 0x002c18f0

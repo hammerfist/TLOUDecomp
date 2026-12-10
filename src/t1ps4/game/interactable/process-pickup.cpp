@@ -12,13 +12,13 @@
 // the net interactable manager.  SnapToGround drops the object onto the ground with a ray cast;
 // Reveal keeps it hidden for the definition's reveal time (+0xc8).
 //
-// Not reconstructed (left out, see the report): 0x2d98a0 (control +0x30 'RequestNetInteract') and
-// 0x2d9a50 (control +0x38 'OnNetInteract'): both take more arguments than NdInteractControl's
-// slots are declared with in unk/nd-interactable.h.
+// 0x2d98a0 (control +0x30 'RequestNetInteract') and 0x2d9a50 (control +0x38 'OnNetInteract')
+// reconstructed by o55-gint-3 after the NdInteractControl slot signatures were corrected.
 //
 // Names with image evidence: ProcessPickup and its states (type / state records),
 // m_instantRespawn (assert text), DetermineAvailability, GetBaseCost, GetHudIcon,
-// DrawInteractHudIcon, RequestInteract, OnInteract (assert function names).
+// DrawInteractHudIcon, RequestInteract, OnInteract, RequestNetInteract, OnNetInteract (assert function
+// names).
 #include <stddef.h>
 #include <stdint.h>
 
@@ -787,14 +787,13 @@ U32 Unk_PickupInteractControl::vf_98(const void* a, Process* pWho)
 
 // @func 0x002d9380
 // Name: DrawInteractHudIcon [string-evidence: assert function name].
-// c is passed on as a byte (movzx at 0x2d942a / 0x2d948a): a bool in the original, declared U32
-// by unk/nd-interactable.h.
-void Unk_PickupInteractControl::vf_60(const void* a, const void* b, U32 c, bool d)
+// c is passed on as a byte (movzx at 0x2d942a / 0x2d948a).
+void Unk_PickupInteractControl::vf_60(const void* a, const void* b, bool c, bool d)
 {
     ProcessPickup* pSelf = sub_02d7990((Process*)a);
     RECON_ASSERT(pSelf, "pSelf", PROCESS_PICKUP_FILE, "DrawInteractHudIcon", 0x2c3);
     if (sub_02d8fe0(pSelf)) {
-        Unk_GameInteractControl::vf_60(a, b, (U8)c, d);
+        Unk_GameInteractControl::vf_60(a, b, c, d);
         return;
     }
     const Process* pWho = (const Process*)b;
@@ -804,7 +803,7 @@ void Unk_PickupInteractControl::vf_60(const void* a, const void* b, U32 c, bool 
         pRec = pWho->m_pHandle;
         id = pWho->field_8c;
     }
-    vf_b8(pSelf, b, d, vf_08(a, pRec, id), (U8)c != 0);
+    vf_b8(pSelf, b, d, vf_08(a, pRec, id), c);
 }
 
 // @func 0x002d94b0
@@ -867,6 +866,59 @@ void Unk_PickupInteractControl::vf_10(Process* pObj, Process* pWho, bool a)
         pSelf->vf_680();
     else
         pSelf->vf_58();
+}
+
+// @func 0x002d98a0
+// Name: RequestNetInteract [string-evidence: assert function name].  Unless already picked up,
+// sends message 0x4825a9f1 {locator} from the pickup to pWho (the message RequestInteract sends).
+void Unk_PickupInteractControl::vf_30(Process* pObj, Process* pWho, U32 c)
+{
+    ProcessPickup* pSelf = sub_02d7990(pObj);
+    RECON_ASSERT(pSelf, "pSelf", PROCESS_PICKUP_FILE, "RequestNetInteract", 0x30f);
+    if (sub_02d8fe0(pSelf)) {
+        Unk_GameInteractControl::vf_30(pObj, pWho, c);
+        return;
+    }
+    if (pSelf->field_425 & 1)
+        return;
+    Locator loc = pSelf->m_boundFrame.GetLocatorWs();
+    Unk_ProcessHandleRec* pSelfRec = pSelf->m_pHandle;
+    U32 selfId = pSelf->field_8c;
+    Unk_ProcessHandleRec* pWhoRec = NULL;
+    U32 whoId = 0;
+    if (pWho) {
+        pWhoRec = pWho->m_pHandle;
+        whoId = pWho->field_8c;
+    }
+    Unk_BoxedValue p0, p1, p2, p3;
+    p0.m_type = 0xc;   // locator [I]
+    sub_0becb40((void**)&p0.m_value, &loc);
+    p1.m_type = 0; p1.m_value = 0;
+    p2.m_type = 0; p2.m_value = 0;
+    p3.m_type = 0; p3.m_value = 0;
+    Unk_BoxedValue ret;
+    sub_0a71ca0(&ret, pSelfRec, selfId, 0x4825a9f1, pWhoRec, whoId, &p0, &p1, &p2, &p3);
+}
+
+// @func 0x002d9a50
+// Name: OnNetInteract [string-evidence: assert function name].  For a net interactable pickup:
+// message channel 0x16 on / off, mark it picked up, set the net respawn tick from b (seconds;
+// 0 unless b > -1) and go to PickedUp.  a is not read.
+void Unk_PickupInteractControl::vf_38(Process* pObj, U32 a, float b)
+{
+    ProcessPickup* pSelf = sub_02d7990(pObj);
+    RECON_ASSERT(pSelf, "pSelf", PROCESS_PICKUP_FILE, "OnNetInteract", 0x321);
+    if (sub_02d8fe0(pSelf)) {
+        Unk_GameInteractControl::vf_38(pObj, a, b);
+        return;
+    }
+    if (!pSelf->field_424_2)
+        return;
+    sub_0c84ff0(0x16, 1);
+    sub_0c84ff0(0x16, 0);
+    pSelf->field_425 |= 1;
+    pSelf->field_40c = b > -1.0f ? (I32)(b * 300.0f) : 0;
+    pSelf->vf_680();
 }
 
 // @func 0x002d9ba0 sym=_ZN25Unk_PickupInteractControlD0Ev

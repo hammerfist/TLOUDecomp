@@ -107,9 +107,9 @@ public:
     virtual void   vf_20(Process* pObj);
     virtual void   vf_28(Process* pObj, Process* pWho, bool a, bool b);
     virtual __m128 vf_58(const void* a, const void* b);
-    virtual void   vf_60(const void* a, const void* b, U32 c, bool d);
+    virtual void   vf_60(const void* a, const void* b, bool c, bool d);
     virtual U32    vf_98(const void* a, Process* pWho);
-    virtual U32    vf_a8();
+    virtual U32    vf_a8(const void* a);
     virtual U32    vf_108(Process* pObj);   // Init [I]
     virtual StringId32 vf_110();             // prompt / melee id
 
@@ -145,7 +145,7 @@ void Unk_MeleeInteractControl::sub_02d3410()
 }
 
 // @func 0x002d3420
-U32 Unk_MeleeInteractControl::vf_a8()
+U32 Unk_MeleeInteractControl::vf_a8(const void* a)
 {
     return 0;
 }
@@ -153,7 +153,7 @@ U32 Unk_MeleeInteractControl::vf_a8()
 // @func 0x002d3430
 // In a melee-capable mode (or a network game): push this control's id to the melee
 // manager with 1.0 and the object's bound frame.
-void Unk_MeleeInteractControl::vf_60(const void* a, const void* b, U32 c, bool d)
+void Unk_MeleeInteractControl::vf_60(const void* a, const void* b, bool c, bool d)
 {
     Process* pObj = (Process*)a;
     if (!Unk_Slot<Unk_Bool0Fn>(g_156a488, 0x128)(g_156a488) && !g_15dee08[0x32])

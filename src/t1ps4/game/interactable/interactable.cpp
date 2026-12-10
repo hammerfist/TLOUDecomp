@@ -9,8 +9,9 @@
 // to the HUD of the player's screen (hud.cpp, g_15ff120 + screen * 0x5f0), counts player stats
 // when an object is interacted with, and keeps a permanent icon request.
 //
-// Not reconstructed (left out, see the report): 0x2d22f0 (+0xc0: returns a BoundFrame through
-// sret and takes five arguments, declared `void vf_c0()` in unk/nd-interactable.h), 0x2d2b90 (+0xc8,
+// 0x2d22f0 (+0xc0, interaction frame) reconstructed by o55-gint-3 after the slot's signature was
+// corrected in unk/nd-interactable.h.
+// Not reconstructed (left out, see the report): 0x2d2b90 (+0xc8,
 // camera-direction maths), 0x2d2ef0 (+0x78, interaction position: target spawner / joint /
 // object locator) and the destructors 0x2d3340 / 0x2d3350 (inline in the header; emitted with
 // the vtable, whose key function +0x78 is not reconstructed).
@@ -32,6 +33,10 @@
 #include "unk/game-player.h"        // g_0015eed78, g_15f5110, player stats
 #include "unk/game-net.h"           // Unk_HudInteractRecord, g_15ff120, g_160e650
 #include "unk/joint-modifiers.h"    // sub_0a74fc0 (clock.cpp)
+#include "unk/game-ai.h"            // g_156feb0
+#include "unk/ndlib-io.h"           // g_179f820
+#include "unk/render.h"             // sub_0aa82a0, sub_0aad640
+#include "unk/simd-vec.h"
 
 #define INTERACTABLE_FILE "c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/interactable/interactable.cpp"
 
@@ -42,22 +47,6 @@ static inline U32 Unk_ScreenOf(Unk_ProcessHandleRec* pRec, U32 id)
     Unk_GameIface* p = g_1524a70.field_00;
     typedef U32 (*Fn)(Unk_GameIface*, Unk_ProcessHandleRec*, U32);
     return ((Fn)(*(void***)p)[0x80 / 8])(p, pRec, id);
-}
-
-// Control slots called with more arguments than unk/nd-interactable.h declares [V]:
-// +0xa8 takes the interactable (0x2d2062, 0x2d2aa6), +0xc0 returns a BoundFrame through sret
-// with five arguments (0x2d1ce7).
-static inline U32 Unk_CtrlVfA8(NdInteractControl* pCtrl, const void* pObj)
-{
-    typedef U32 (*Fn)(NdInteractControl*, const void*);
-    return ((Fn)(*(void***)pCtrl)[0xa8 / 8])(pCtrl, pObj);
-}
-static inline BoundFrame Unk_CtrlVfC0(NdInteractControl* pCtrl, const Unk_InteractDef* pDef, const void* a,
-                                      const void* b, Unk_Vec4* pOut0, Unk_Vec4* pOut1)
-{
-    typedef BoundFrame (*Fn)(NdInteractControl*, const Unk_InteractDef*, const void*, const void*,
-                             Unk_Vec4*, Unk_Vec4*);
-    return ((Fn)(*(void***)pCtrl)[0xc0 / 8])(pCtrl, pDef, a, b, pOut0, pOut1);
 }
 
 static inline void* Unk_ScreenHud(U32 screen)
@@ -83,7 +72,7 @@ void Unk_GameInteractControl::vf_b8(const void* a, const void* b, bool c, I32 d,
     Unk_Vec4 out1(_mm_setzero_ps());
     BoundFrame frame;
     if (a)
-        frame = Unk_CtrlVfC0(this, pDef, a, b, &out0, &out1);
+        frame = vf_c0(pDef, a, b, &out0, &out1);
     const Process* pObj = (const Process*)a;
     const Process* pWho = (const Process*)b;
     if (c) {
@@ -141,7 +130,7 @@ void Unk_GameInteractControl::vf_b8(const void* a, const void* b, bool c, I32 d,
         rec.field_a0 = Unk_Vec4(_mm_setzero_ps());
         rec.field_b0 = 0;
         rec.field_b4 = 0;
-        rec.field_20 = Unk_CtrlVfA8(this, pObj);
+        rec.field_20 = vf_a8(pObj);
         rec.field_28 = 0;
         rec.field_2c = 0;
         sub_0611210(Unk_ScreenHud(screen), &rec);
@@ -197,6 +186,110 @@ void Unk_GameInteractControl::vf_e0(const void* a, Process* pWho)
     }
 }
 
+// Lane i (0..2, any other value: lane 3) of v replaced by lane i of src.  INFERRED helper: the
+// original selects the lane with a switch (cmp 2 / cmp 1 / test, then vblendps 4 / 2 / 1 / 8).
+static inline __m128 Unk_InsertLane(__m128 v, I32 i, __m128 src)
+{
+    switch (i) {
+    case 0:  return _mm_blend_ps(v, src, 1);
+    case 1:  return _mm_blend_ps(v, src, 2);
+    case 2:  return _mm_blend_ps(v, src, 4);
+    default: return _mm_blend_ps(v, src, 8);
+    }
+}
+
+// Object slot +0x6c0 tested as a bool (al) [V 0x2d2380]; unk/game-object.h declares it void.
+static inline bool Unk_ObjVf6c0(const void* pObj)
+{
+    typedef bool (*Fn)(const void*);
+    return (*(Fn**)pObj)[0x6c0 / 8](pObj);
+}
+
+// @func 0x002d22f0
+// INFERRED role: frame of the interaction point.  ProcessRagdolls (and NPCs whose +0x6c0 is set)
+// use the draw control's position.  For a player and a definition with +0xa4 set, the point
+// slides along the object's box on axis +0xa8: the box centre moved to the min / max face on
+// that axis gives a segment, whose screen projection is intersected with the perpendicular
+// through the screen centre; pOut0 / pOut1 receive -(extent before) / (extent after) the point
+// on that axis, capped at +0xac.  Otherwise the position comes from vf_78.
+BoundFrame Unk_GameInteractControl::vf_c0(const Unk_InteractDef* pDef, const void* a, const void* b,
+                                          Unk_Vec4* pOut0, Unk_Vec4* pOut1)
+{
+    *pOut0 = Unk_Vec4(_mm_setzero_ps());
+    *pOut1 = Unk_Vec4(_mm_setzero_ps());
+    Process* pObj = (Process*)a;
+    const Process* pWho = (const Process*)b;
+    if (Unk_TypeRecordIsA(pObj->field_38, &g_1569448)
+        || (Unk_TypeRecordIsA(pObj->field_38, g_156feb0) && Unk_ObjVf6c0(pObj))) {
+        Unk_Vec4 pos(*(const Unk_Vec4*)sub_0acf4e0(sub_07e0050(pObj)));
+        Unk_Binding binding;
+        return BoundFrame(pos, binding);
+    }
+    Unk_ProcessHandleRec* pWhoRec = NULL;
+    U32 whoId = 0;
+    if (pWho) {
+        if (pWho->field_30 == 0xa5a63e9b && pDef->field_a4
+            && Unk_TypeRecordIsA(pObj->field_38, g_1646278)) {
+            const void* pCam = sub_0aa82a0(Unk_ScreenOf(pWho->m_pHandle, pWho->field_8c));
+            const U8* pAnim = (const U8*)sub_07dea90(pObj);
+            const __m128* pBox = *(const __m128* const*)(pAnim + 0xf0);
+            const __m128 one = _mm_setr_ps(0.0f, 0.0f, 0.0f, 1.0f);
+            const __m128 lo = pBox[0];
+            const __m128 hi = pBox[1];
+            const __m128 centre = _mm_mul_ps(_mm_add_ps(_mm_blend_ps(lo, one, 8), _mm_blend_ps(hi, one, 8)),
+                                             _mm_set1_ps(0.5f));
+            const __m128 p0 = Unk_InsertLane(centre, pDef->field_a8, lo);
+            const __m128 p1 = Unk_InsertLane(centre, pDef->field_a8, hi);
+            const __m128* m = (const __m128*)(pAnim + 0xb0);
+            Unk_Vec4 w0(_mm_add_ps(m[3], _mm_add_ps(_mm_mul_ps(UnkV_Splat2(p0), m[2]),
+                                   _mm_add_ps(_mm_mul_ps(UnkV_Splat0(p0), m[0]), _mm_mul_ps(UnkV_Splat1(p0), m[1])))));
+            Unk_Vec4 w1(_mm_add_ps(m[3], _mm_add_ps(_mm_mul_ps(UnkV_Splat2(p1), m[2]),
+                                   _mm_add_ps(_mm_mul_ps(UnkV_Splat0(p1), m[0]), _mm_mul_ps(UnkV_Splat1(p1), m[1])))));
+            float x0, y0, x1, y1;
+            sub_0aad640(pCam, &x0, &y0, &w0);
+            sub_0aad640(pCam, &x1, &y1, &w1);
+            const float dx = x1 - x0;
+            const float dy = y1 - y0;
+            const float len = _mm_cvtss_f32(_mm_sqrt_ss(_mm_set_ss(dy * dy + dx * dx))) + 0.0001f;   // vsqrtss (no errno path) [V]
+            const float nx = dy / len;
+            const float ny = -dx / len;
+            const float cx = (float)g_179f820.field_08 * 0.5f;
+            const float cy = (float)g_179f820.field_0c * 0.5f;
+            const float dist = (nx * cx + ny * cy) - (x0 * nx + y0 * ny);
+            float t;
+            if (x0 != x1)
+                t = ((cx - nx * dist) - x0) / dx;
+            else if (y0 != y1)
+                t = ((cy - ny * dist) - y0) / dy;
+            else
+                t = 0.0f;
+            t = 0.0f > t ? 0.0f : t;
+            t = 1.0f < t ? 1.0f : t;
+            const __m128 d = _mm_sub_ps(w1.m, w0.m);
+            const __m128 point = _mm_add_ps(w0.m, _mm_mul_ps(d, _mm_set1_ps(t)));
+            const float segLen = _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3(d, d)));
+            float before = t * segLen;
+            float after = (1.0f - t) * segLen;
+            const float cap = pDef->field_ac;
+            before = before < cap ? before : cap;
+            after = after < cap ? after : cap;
+            pOut0->m = Unk_InsertLane(pOut0->m, pDef->field_a8, _mm_set1_ps(-before));   // +0xa8 read again [V 0x2d2729]
+            pOut1->m = Unk_InsertLane(pOut1->m, pDef->field_a8, _mm_set1_ps(after));
+            Locator loc = ((NdLocatableObject*)pObj)->m_boundFrame.GetLocatorWs();
+            loc.m_pos.m = point;
+            Unk_Binding binding;
+            return BoundFrame(loc, binding);
+        }
+        pWhoRec = pWho->m_pHandle;
+        whoId = pWho->field_8c;
+    }
+    Locator loc;
+    loc.m_pos = vf_78(pObj, pWhoRec, whoId, 0);
+    loc.m_rot.m = _mm_setr_ps(0.0f, 0.0f, 0.0f, 1.0f);
+    Unk_Binding binding;
+    return BoundFrame(loc, binding);
+}
+
 // Game-object snapshot of a process (Process +0x80) when valid and of the NdGameObjectSnapshot
 // type, else NULL (+0x80 is read again after sub_0a73a90, as compiled).  INFERRED helper (same
 // form as conversation-piece.cpp).
@@ -250,7 +343,7 @@ void Unk_GameInteractControl::vf_100(Process* pObj, Unk_ProcessHandleRec* pWhoRe
     rec.m_id = id;
     rec.field_18 = g_1524a70.field_18->field_90.m_frame;
     rec.m_avail = GetAvailability(pObj, pWhoRec, whoId);
-    rec.field_20 = Unk_CtrlVfA8(this, pObj);
+    rec.field_20 = vf_a8(pObj);
     rec.field_24 = 0;
     rec.field_28 = 0;
     rec.field_2c = 0;

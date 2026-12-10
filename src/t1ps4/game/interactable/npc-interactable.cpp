@@ -78,9 +78,9 @@ public:
     virtual void   vf_20(Process* pObj);
     virtual void   vf_28(Process* pObj, Process* pWho, bool a, bool b);
     virtual __m128 vf_58(const void* a, const void* b);
-    virtual void   vf_60(const void* a, const void* b, U32 c, bool d);
+    virtual void   vf_60(const void* a, const void* b, bool c, bool d);
     virtual U32    vf_98(const void* a, Process* pWho);
-    virtual U32    vf_a8();
+    virtual U32    vf_a8(const void* a);
 
     U32  sub_02cce30(Process* pNpc);
     U32  sub_02ccf30(Process* pObj, Process* pSrcNpc);
@@ -138,13 +138,13 @@ void Unk_NpcInteractControl::sub_02ccff0()
 }
 
 // @func 0x002cd000
-U32 Unk_NpcInteractControl::vf_a8()
+U32 Unk_NpcInteractControl::vf_a8(const void* a)
 {
     return m_itemCount;
 }
 
 // @func 0x002cd010
-void Unk_NpcInteractControl::vf_60(const void* a, const void* b, U32 c, bool d)
+void Unk_NpcInteractControl::vf_60(const void* a, const void* b, bool c, bool d)
 {
     vf_b8(a, b, d, true, false);
 }

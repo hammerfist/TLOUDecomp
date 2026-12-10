@@ -638,7 +638,7 @@ U32 NdInteractControl::vf_40()
 }
 
 // @func 0x007ad5e0
-void NdInteractControl::vf_60(const void* a, const void* b, U32 c, bool d)
+void NdInteractControl::vf_60(const void* a, const void* b, bool c, bool d)
 {
 }
 
@@ -681,12 +681,12 @@ void NdInteractControl::vf_10(Process* pObj, Process* pWho, bool a)
 }
 
 // @func 0x007ad6b0
-void NdInteractControl::vf_30(Process* pObj, Process* pWho)
+void NdInteractControl::vf_30(Process* pObj, Process* pWho, U32 c)
 {
 }
 
 // @func 0x007ad6c0
-void NdInteractControl::vf_38()
+void NdInteractControl::vf_38(Process* pObj, U32 a, float b)
 {
 }
 
@@ -706,7 +706,7 @@ U32 NdInteractControl::vf_98(const void* a, Process* pWho)
 }
 
 // @func 0x007ad890
-U32 NdInteractControl::vf_a8()
+U32 NdInteractControl::vf_a8(const void* a)
 {
     return 0;
 }

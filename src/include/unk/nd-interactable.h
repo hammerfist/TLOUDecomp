@@ -11,6 +11,8 @@
 #include "unk/simd-vec.h"
 #include "unk/script.h"   // sub_0bc4d50 (DC lookup)
 
+class BoundFrame;          // unk/bound-frame.h (return type of vf_c0)
+
 // DC interactable definition (module 0xf5d942ec).  Only the fields read here.  [V offsets]
 struct Unk_InteractDef
 {
@@ -41,7 +43,11 @@ struct Unk_InteractDef
     U8    field_89;        // +0x89 [V]
     U8    pad_8a[0x16];
     float field_a0;        // +0xa0 [V] timeout in seconds (sub_07af280)
-    U8    pad_a4[0x24];
+    U8    field_a4;        // +0xa4 [V] interaction point slides along the object's box (interactable.cpp vf_c0 0x2d23f2; o55-gint-3)
+    U8    pad_a5[3];
+    I32   field_a8;        // +0xa8 [V] box axis of that segment (0/1/2, else lane 3) (0x2d247e, 0x2d2729)
+    float field_ac;        // +0xac [V] limit of the extents written to vf_c0's outputs (0x2d27b8)
+    U8    pad_b0[0x18];
     float field_c8;        // +0xc8 [V] reveal time in seconds: ProcessPickup Init / SnapToGround / Reveal (0x2d7d11, 0x2d8e18; o55-gint-2)
     U32   field_cc;        // +0xcc [V] player stat id counted on interaction (interactable.cpp 0x2d21c2; o55-gint-2)
     U32   field_d0;        // +0xd0 [V] second stat id (0x2d224f); size 0xd4 [V] (copied whole by Init)
@@ -75,13 +81,13 @@ public:
     virtual void     vf_18(intptr_t delta, uintptr_t lo, uintptr_t hi);   // +0x18 0x7ae340 relocate
     virtual void     vf_20(Process* pObj);                           // +0x20 0x7ae360 empty (npc-interactable forwards pObj to vf_00)
     virtual void     vf_28(Process* pObj, Process* pWho, bool a, bool b);  // +0x28 0x7ad5f0 empty (request-interact)
-    virtual void     vf_30(Process* pObj, Process* pWho);            // +0x30 0x7ad6b0 empty; args from carry-object-stand [V]
-    virtual void     vf_38();                                        // +0x38 0x7ad6c0 empty
+    virtual void     vf_30(Process* pObj, Process* pWho, U32 c);     // +0x30 0x7ad6b0 empty; args from carry-object-stand [V]; c: ecx passed on by process-pickup 0x2d98a0 (RequestNetInteract) [V] (width only; o55-gint-3)
+    virtual void     vf_38(Process* pObj, U32 a, float b);           // +0x38 0x7ad6c0 empty; args from process-pickup 0x2d9a50 (OnNetInteract: rsi, edx, xmm0 passed on) [V] (o55-gint-3)
     virtual U32      vf_40();                                        // +0x40 0x7ad5d0 0
     virtual Unk_Vec4 vf_48(const void* a, const void* b, const float* p);   // +0x48 0x7ac220 splat p[2]
     virtual void     vf_50(Unk_InteractRadii* pOut, const void* a, const void* b, bool alt); // +0x50 0x7acda0
     virtual __m128   vf_58(const void* a, const void* b);            // +0x58 0x7ae8b0 (0,1,0,0); npc-interactable passes (a, b) on to vf_c8
-    virtual void     vf_60(const void* a, const void* b, U32 c, bool d);   // +0x60 0x7ad5e0 empty; npc-interactable: vf_b8(a, b, d, true, false)
+    virtual void     vf_60(const void* a, const void* b, bool c, bool d);  // +0x60 0x7ad5e0 empty; npc-interactable: vf_b8(a, b, d, true, false); c: bool (movzx at process-pickup 0x2d942a / 0x2d948a; o55-gint-3)
     virtual U32      vf_68(const void* a, const void* b, const void* c, U32* pOut);   // +0x68 0x7ad5a0
     virtual U32      vf_70();                                        // +0x70 0x7ad5b0 0
     virtual Unk_Vec4 vf_78(Process* pObj, Unk_ProcessHandleRec* pWhoRec, U32 whoId, U32 c);   // +0x78 0x7aebb0 interaction position (sret)
@@ -90,11 +96,12 @@ public:
     virtual void     vf_90();                                        // +0x90 0x7ad6d0 empty
     virtual U32      vf_98(const void* a, Process* pWho);            // +0x98 0x7ad6e0
     virtual float    vf_a0(Process* pObj, Process* pWho);            // +0xa0 0x7aef70 camera-angle weight
-    virtual U32      vf_a8();                                        // +0xa8 0x7ad890 0
+    virtual U32      vf_a8(const void* a);                           // +0xa8 0x7ad890 0; a: the interactable (interactable.cpp 0x2d2062, 0x2d2aa6; item-pickup 0x2c1840 reads rsi) [V] (o55-gint-3)
     virtual U32      vf_b0(Process* pObj, const Unk_ProcessSpawnInfo* pInfo, StringId32 defId,
                            bool a, bool b);                          // +0xb0 0x7adb00 (not reconstructed; assert 'Init', '!m_initialized'); args from npc-interactable [V]
     virtual void     vf_b8(const void* a, const void* b, bool c, I32 d, bool e) = 0;    // +0xb8 no relocation in the image [I]; args from npc-interactable vf_60 [V]; d: I32 (conversation-piece 0x2e0bb6 passes the vf_08 result in r8d; 0x2d1c70 stores it as a dword; o55-gint-1)
-    virtual void     vf_c0() = 0;                                    // +0xc0 no relocation in the image [I]
+    virtual BoundFrame vf_c0(const Unk_InteractDef* pDef, const void* a, const void* b,
+                             Unk_Vec4* pOut0, Unk_Vec4* pOut1) = 0;   // +0xc0 no relocation in the image [I]; sret BoundFrame, args from interactable.cpp 0x2d1ce7 and 0x2d22f0 [V] (o55-gint-3)
     virtual __m128   vf_c8(const void* a, const void* b, U32 c);     // +0xc8 0x7ae8c0 (not reconstructed); npc-interactable tail-calls it from vf_58 [V]
     virtual Unk_InteractDef* vf_d0();                                // +0xd0 0x3a6b0 (shared stub); Init stores its result as the custom definition
     virtual void     vf_d8();                                        // +0xd8 0x3a6c0 (shared stub)
@@ -157,7 +164,8 @@ public:
     virtual ~Unk_GameInteractControl() {}
     virtual Unk_Vec4 vf_78(Process* pObj, Unk_ProcessHandleRec* pWhoRec, U32 whoId, U32 c);   // 0x2d2ef0
     virtual void     vf_b8(const void* a, const void* b, bool c, I32 d, bool e);               // 0x2d1c70
-    virtual void     vf_c0();                                                                 // 0x2d22f0
+    virtual BoundFrame vf_c0(const Unk_InteractDef* pDef, const void* a, const void* b,
+                             Unk_Vec4* pOut0, Unk_Vec4* pOut1);                           // 0x2d22f0
     virtual __m128   vf_c8(const void* a, const void* b, U32 c);                              // 0x2d2b90
     virtual void     vf_e0(const void* a, Process* pWho);                                     // 0x2d20d0
     virtual bool     vf_e8();                                                                 // 0x2d1c50

@@ -226,7 +226,7 @@ Unk_Vec4 Unk_ConversationInteractControl::vf_80(const void* a, const Unk_Vec4* p
 }
 
 // @func 0x002e0b70
-void Unk_ConversationInteractControl::vf_60(const void* a, const void* b, U32 c, bool d)
+void Unk_ConversationInteractControl::vf_60(const void* a, const void* b, bool c, bool d)
 {
     const Process* pWho = (const Process*)b;
     Unk_ProcessHandleRec* pRec = NULL;

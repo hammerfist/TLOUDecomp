@@ -90,9 +90,8 @@ struct Unk_CastJob;
 
 // Interact control of ProcessPickup (process-pickup.cpp; vtable 0x14a2810, address point
 // 0x14a2820, 0x68 bytes [V 0x2d9c40]) on interactable.cpp's control.  Name UNRESOLVED.
-// Overrides +0x08, +0x10, +0x20, +0x28, +0x30, +0x38, +0x58, +0x60, +0x98 [V].  +0x30 0x2d98a0
-// ('RequestNetInteract', third argument ecx passed on) and +0x38 0x2d9a50 ('OnNetInteract', reads
-// edx and xmm0) take more arguments than NdInteractControl declares: not declared here (o55-gint-2).
+// Overrides +0x08, +0x10, +0x20, +0x28, +0x30, +0x38, +0x58, +0x60, +0x98 [V].  +0x30 / +0x38
+// declared after NdInteractControl's slots were corrected (o55-gint-3).
 class Unk_PickupInteractControl : public Unk_GameInteractControl
 {
 public:
@@ -100,8 +99,10 @@ public:
     virtual void   vf_10(Process* pObj, Process* pWho, bool a);                // 0x2d96c0 OnInteract [N]
     virtual void   vf_20(Process* pObj);                                       // 0x2d9020
     virtual void   vf_28(Process* pObj, Process* pWho, bool a, bool b);        // 0x2d94b0 RequestInteract [N]
+    virtual void   vf_30(Process* pObj, Process* pWho, U32 c);                 // 0x2d98a0 RequestNetInteract [N]
+    virtual void   vf_38(Process* pObj, U32 a, float b);                       // 0x2d9a50 OnNetInteract [N]
     virtual __m128 vf_58(const void* a, const void* b);                        // 0x2d91b0 GetBaseCost [N]
-    virtual void   vf_60(const void* a, const void* b, U32 c, bool d);         // 0x2d9380 DrawInteractHudIcon [N]
+    virtual void   vf_60(const void* a, const void* b, bool c, bool d);        // 0x2d9380 DrawInteractHudIcon [N]
     virtual U32    vf_98(const void* a, Process* pWho);                        // 0x2d92a0 GetHudIcon [N]
     virtual ~Unk_PickupInteractControl() {}                                    // +0xf0 D1 0x2d9b90, +0xf8 D0 0x2d9ba0
 
@@ -188,6 +189,7 @@ class Unk_ItemPickupInteractControl : public Unk_PickupInteractControl   // vtab
 {
 public:
     virtual ~Unk_ItemPickupInteractControl();          // +0xf0 D1 0x2c1930, +0xf8 D0 0x2c1940
+    virtual U32 vf_a8(const void* a);                  // +0xa8 0x2c1840 GetHudAmmoCount [N] (o55-gint-3)
 };
 
 class ItemPickup : public ProcessPickup
@@ -249,7 +251,7 @@ public:
     virtual void     vf_20(Process* pObj);                                          // +0x20 0x2e0a70 Update [N]
     virtual void     vf_28(Process* pObj, Process* pWho, bool a, bool b);           // +0x28 0x2e0be0 RequestInteract [N]
     virtual __m128   vf_58(const void* a, const void* b);                           // +0x58 0x2e0b20
-    virtual void     vf_60(const void* a, const void* b, U32 c, bool d);            // +0x60 0x2e0b70
+    virtual void     vf_60(const void* a, const void* b, bool c, bool d);           // +0x60 0x2e0b70
     virtual Unk_Vec4 vf_80(const void* a, const Unk_Vec4* p);                       // +0x80 0x2e0b40
     virtual ~Unk_ConversationInteractControl();                                     // +0xf0 D1 0x2e1010, +0xf8 D0 0x2e1020
 };
@@ -283,3 +285,7 @@ public:
     virtual void Update();                                             // 0x2e0e70
     static Unk_ProcessStateObj* StateFactory(const Unk_StateRecord* pRecord, void* pMem);   // 0x2e0fd0
 };
+
+// Type record read by interactable.cpp (vf_c0 0x2d230f), owned by process-ragdoll.cpp (TU 53,
+// not reconstructed) [N type record name 'ProcessRagdoll'] (o55-gint-3).
+extern Unk_TypeRecord g_1569448;
