@@ -263,6 +263,12 @@
 - Released all three claims without source edits. Proposed adding the existing ABI-level declaration `void* sub_04a0d90(Unk_Player* pPlayer);` to the shared player header owned by another agent (`unk/game-player.h`). No header was changed.
 - Documentation commit: `15db4b9` (`Document TU 491 player-hands dependency`).
 
+### TU 1153 final-camera initializer at 0xa253d0
+
+- Reconstructed `sub_0a253d0`: initializes two `g_172db10` records at stride `0x2e0`, writing the observed scalar, byte, and vector defaults. Reused the global declaration from `unk/camera.h` and removed the duplicate local camera-settings declaration that conflicted with that header.
+- ABI check found no contradiction. The TU compiles with `MISMATCH`; no behavioral verification was run. No shared header was modified. Claim released.
+- Implementation commit: pending.
+
 ### TU 10 remap-frame boxed value at 0x17b70
 
 - Reconstructed `sub_0017b70`: scans remap records for the game-interface frame, retains the largest signed `+0x20` value from matches (starting at `0xc0000000`), then writes the 32-bit value and boxed type `2`. The unused first argument and four-argument ABI match the existing declaration.
