@@ -170,3 +170,4 @@
 - Reconstructed `AllocRequest`: conditionally tracks the active job/thread as a recursive lock owner, allocates a 0x38-byte record with allocator context 0x41, initializes it through TU 16, follows the null assert path, then decrements/releases the matching lock depth.
 - The function-name string `AllocRequest` in its assertion supplies `string-evidence`. ABI check is consistent. TU 10 compiles and 29 consumers of the changed `job.h` / `common-audio.h` headers compile. Build comparison is `MISMATCH`; no behavioral test was run.
 - TU 10 now has 50 reconstructed functions: 14 `MATCH`, 3 `MATCH*`, 33 `MISMATCH`.
+- Implementation commit: `a5bc6cf` (`Reconstruct TU 10 request allocator`).
