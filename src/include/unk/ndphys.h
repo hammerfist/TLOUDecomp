@@ -1848,4 +1848,137 @@ void sub_0936090(Unk_CastJob* job, int32_t i, const Unk_Vec4* pStart, const Unk_
 // NULL before the job's destructor by player-move-stick.cpp 0x535670.  Appended by o55-gply-4.
 void     sub_092a3a0(Unk_CastJob* job, Unk_CastProbe90* pProbes);
 
+// ---- ragdoll.cpp (TU 962) / jointed-body.cpp (TU 915), not reconstructed; appended by o55-gphy-1
+// for character-ragdoll.cpp (TU 349).  Class names UNRESOLVED (no type registration): the
+// ragdoll is Unk_14e87b8 (vtable vt_14e87b8, 28 slots, constructor 0x93f780 after the jointed-body
+// constructor 0x8d2080; slots 13 and 20 are jointed-body code).  Only the members TU 349 touches.
+class Process;
+struct Unk_HkRigidBody;
+struct Unk_JointedBodySkelB
+{
+    uint8_t  pad_00[0x30];
+    int32_t  m_count;             // +0x30 [V 0x2b8d38] number of entries of Unk_JointedBodySkel::field_30
+};
+struct Unk_JointedBodySkel
+{
+    uint8_t                     pad_00[0x18];
+    uint32_t                    m_numBodies;   // +0x18 [V 0x8d2854] returned by sub_08d2850
+    uint8_t                     pad_1c[0x14];
+    const int32_t*              field_30;      // +0x30 [V 0x2b8d41] per entry: body index or < 0
+    uint8_t                     pad_38[8];
+    const Unk_JointedBodySkelB* field_40;      // +0x40 [V 0x2b8d34] (also copied to +0x10 by 0x8d2129)
+};
+struct Unk_RagdollBodyDef          // 0x50 bytes [V new[] count * 0x50 at 0x93f9fe]
+{
+    uint8_t    pad_00[0x34];
+    uint32_t   m_jointId;          // +0x34 [V 0x2b8d62, 0x2b947b] joint / body name id [I]
+    uint8_t    pad_38[0x18];
+};
+struct Unk_RagdollBodyState        // 0x190 bytes [V imul 0x190 at 0x2b92e9]
+{
+    uint8_t    pad_00[0x160];
+    Unk_Vec4   field_160;          // +0x160 [V 0x2b9303] position [I]
+    float      field_170;          // +0x170 [V 0x2b92f0] > 0 triggers the impact effect [I]
+    uint8_t    pad_174[0x1c];
+};
+class Unk_14e87b8
+{
+public:
+    Unk_14e87b8();                                                       // 0x93f780
+    virtual ~Unk_14e87b8();                                              // +0x00 D1 0x93f7c0, +0x08 D0 0x93f850
+    // +0x10 0x93f870: init.  rsi is the owner process (handle +0x78/+0x8c read by 0x8d20d0), rdx
+    // the skeleton (+0x40 read); the two floats are forwarded in xmm0/xmm1; the last two
+    // stack arguments are not read by 0x93f870 [V].  Other roles UNRESOLVED.
+    virtual void vf_10(Process* pOwner, const Unk_JointedBodySkel* pSkel, void* a3, void* a4, uint32_t a5,
+                       float f0, float f1, bool a6, uint32_t a7, void* a8, bool a9, bool a10, void* a11,
+                       int32_t a12, int32_t a13);
+    virtual void vf_18();                                   // 0x93fe80 signature UNRESOLVED
+    virtual void vf_20();                                   // 0x93ff70 signature UNRESOLVED
+    virtual Unk_14e87b8* vf_28();                           // 0x2b95a0 returns this [V]
+    virtual Unk_14e87b8* vf_30();                           // 0x2b95b0 returns this [V]
+    virtual void vf_38();                                   // 0x941720 signature UNRESOLVED
+    virtual void vf_40();                                   // 0x941b90 signature UNRESOLVED
+    virtual void vf_48();                                   // 0x942d30 (rdi only [V abi])
+    virtual void vf_50();                                   // 0x944250 signature UNRESOLVED
+    virtual void vf_58();                                   // 0x944430 signature UNRESOLVED
+    virtual void vf_60();                                   // 0x944790 signature UNRESOLVED
+    virtual void vf_68();                                   // 0x8d8620 signature UNRESOLVED
+    virtual void vf_70(Unk_HkRigidBody* pHkBody, const Unk_Vec4& posWs);   // 0x8db570 (empty) [I args]
+    virtual void vf_78();                                   // 0x9460f0 signature UNRESOLVED
+    virtual void vf_80();                                   // 0x9460e0 signature UNRESOLVED
+    virtual void vf_88(int64_t delta, uintptr_t lo, uintptr_t hi);       // 0x9456b0 relocate [I]
+    virtual void vf_90();                                   // 0x942650 signature UNRESOLVED
+    virtual void vf_98();                                   // 0x942830 signature UNRESOLVED
+    virtual void vf_a0();                                   // 0x8d8680 signature UNRESOLVED
+    virtual void vf_a8();                                   // 0x945850 signature UNRESOLVED
+    virtual void vf_b0();                                   // 0x940ac0 (rdi only [V abi])
+    virtual void vf_b8();                                   // 0x944aa0 signature UNRESOLVED
+    virtual void vf_c0();                                   // 0x941140 signature UNRESOLVED
+    virtual bool vf_c8();                                   // 0x2b95c0 returns true [V]
+    virtual bool vf_d0();                                   // 0x2b95d0 returns field_26d [V]
+    virtual void vf_d8();                                   // 0x942b70 signature UNRESOLVED
+
+    const Unk_JointedBodySkel*  m_pSkel;      // +0x08 [V 0x8d211d]
+    uint8_t                     pad_10[0x40];
+    void*                       field_50;     // +0x50 [V 0x2b92b7] body table (+0x10 array, 0x8d4bbb)
+    uint8_t                     pad_58[0x70];
+    Unk_RagdollBodyDef*         field_c8;     // +0xc8 [V 0x93fa06]
+    uint8_t                     pad_d0[0x28];
+    Unk_RagdollBodyState*       field_f8;     // +0xf8 [V 0x2b92a9]
+    uint8_t                     pad_100[0x16d];
+    bool                        field_26d;    // +0x26d [V 0x2b95d0]
+    uint8_t                     pad_26e[7];
+    bool                        field_275;    // +0x275 [V 0x2b9448] (0 after 0x93f870)
+    uint8_t                     pad_276[2];
+    bool                        field_278;    // +0x278 [V 0x2b9504]
+    uint8_t                     pad_279[0x17];   // INFERRED: size 0x290 (the TU 349 subclass starts there)
+};
+// jointed-body.cpp (TU 915).  Same prototypes as the private copies in character.cpp.
+uint32_t sub_08d2850(void* pBody);             // 0x8d2850 [V] m_pSkel->m_numBodies
+void*    sub_08d4bb0(void* pBody, uint32_t i); // 0x8d4bb0 [V] body i of field_50 (+0x10 table) or NULL
+uint32_t GetBodyIndex(void* pBody, const Unk_HkRigidBody* pHkBody);   // 0x8d4c30 [N assert text]
+// ragdoll.cpp (TU 962): set the body bound at +0x258 and refresh (0x940830) when it changes [V].
+void     sub_0940a60(Unk_14e87b8* pRagdoll, const RigidBody* pBody);
+
+// character-ragdoll.cpp (TU 349, o55-gphy-1): DC list of per-joint impact effects (symbol
+// 0xbc4d130c), 0x18-byte entries [V 0x2b8dd7].  Roles [I].
+struct Unk_RagdollJointFx
+{
+    uint32_t m_jointId;   // +0x00 [V] matched against Unk_RagdollBodyDef::m_jointId
+    uint32_t field_04;    // +0x04 [V] particle effect (soft impact) [I]
+    uint32_t field_08;    // +0x08 [V] particle effect (hard impact) [I]
+    uint32_t field_0c;    // +0x0c [V] sound (soft impact) [I]
+    uint32_t field_10;    // +0x10 [V] sound (hard impact) [I]
+    float    field_14;    // +0x14 [V] downward speed threshold between the two [I]
+};
+struct Unk_RagdollJointFxList
+{
+    uint32_t                  m_count;    // +0x00 [V]
+    uint32_t                  pad_04;
+    const Unk_RagdollJointFx* m_pItems;   // +0x08 [V]
+};
+// The character ragdoll (vtable vt_149e4e8, 28 slots), 0x2a0 bytes: allocated by the factory
+// 0x2b8870 in tu_0347.cpp (which has its own overlay Unk_RagdollObj).  Constructor 0x2b8c50.
+class Unk_149e4e8 : public Unk_14e87b8
+{
+public:
+    Unk_149e4e8();                                                              // 0x2b8c50
+    virtual ~Unk_149e4e8();                                                     // D1 0x2b9570, D0 0x2b9580
+    virtual void vf_10(Process* pOwner, const Unk_JointedBodySkel* pSkel, void* a3, void* a4, uint32_t a5,
+                       float f0, float f1, bool a6, uint32_t a7, void* a8, bool a9, bool a10, void* a11,
+                       int32_t a12, int32_t a13);                               // 0x2b8c80
+    virtual void vf_48();                                                       // 0x2b9290
+    virtual void vf_70(Unk_HkRigidBody* pHkBody, const Unk_Vec4& posWs);       // 0x2b9430
+    virtual void vf_88(int64_t delta, uintptr_t lo, uintptr_t hi);             // 0x2b9520
+    virtual void vf_b0();                                                       // 0x2b9380
+    void sub_02b8d30(const Unk_RagdollJointFx* pFx);                            // 0x2b8d30
+    void sub_02b8d90(uint32_t listId);                                          // 0x2b8d90
+
+    const Unk_RagdollJointFx** field_290;   // +0x290 [V] per body: pending impact effect or NULL
+    bool                       field_298;   // +0x298 [V] the one-shot vf_70 effect has played
+    uint8_t                    pad_299[7];
+};
+// character-ragdoll.cpp (TU 349): play the impact effect *ppFx at pos and clear it [V 0x2b8e30].
+void sub_02b8e30(const Unk_RagdollJointFx** ppFx, Unk_Vec4 pos, Unk_Vec4 up, Unk_Vec4 vel);
+
 #endif // UNK_NDPHYS_H

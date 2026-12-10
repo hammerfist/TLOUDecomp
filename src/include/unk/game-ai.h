@@ -890,4 +890,24 @@ static inline U16 Unk_SearchKnowledgeFlags(const Unk_SearchKnowledge* pSk)   // 
     return *(const U16*)((const U8*)pSk + 4);
 }
 
+// ---------------------------------------------------------------------------
+// Appended by o55-gphy-1 for item-drop.cpp (TU 57).  Argument registers [V abi]; roles [I].
+// ---------------------------------------------------------------------------
+// weapon/process-weapon-base.cpp (TU 684): calls fn(id, entry, pCtx) for every non-empty entry of
+// the weapon-definition list (0x6bee50: {I32 count; U32* ids; void** entries}) until fn returns
+// false [V 0x6bf030].
+typedef bool (*Unk_WeaponDefVisitFn)(U32 id, void* pEntry, void* pCtx);
+void sub_06bf030(Unk_WeaponDefVisitFn fn, void* pCtx);
+// weapon/processweapon.cpp (TU 662) [N string-evidence]: rolled amount from an ammo drop table
+// (weapon definition +0x80) for an item id.
+I32  RollAmmoDropTable(const void* pTable, StringId32 itemId);   // 0x685170
+// game-inventory.cpp (TU 92): amount of itemId held (0x14 entries at +0x14 / U16 counts at +0xf4 of
+// pInv; also visits the weapon list with pOwnerInv) [V 0x89f40].
+U32  sub_0089f40(const void* pInv, StringId32 itemId, const void* pOwnerInv);
+// ai/base/ai-game-util.cpp (TU 119): index in [lo, hi] whose running sum of weights[i] / total
+// first exceeds r (a random number is drawn when r < 0); hi when none [V 0x104b50].
+I32  sub_0104b50(I32 lo, I32 hi, const float* weights, float r);
+// player/player.cpp (TU 482): same prototype as the local copy in melee-interactable.cpp.
+bool sub_049e590(Process* pPlayer);
+
 #endif // UNK_GAME_AI_H
