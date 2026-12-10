@@ -21,11 +21,19 @@
 
 - Added `0x18200`, `0x18250`, and `0x182c0`: a vector property lookup with default, a count of repeated-key records, and a bounded collection of non-default string IDs.
 - Reused the existing entity database declarations and helper prototypes from `unk/level.h`; ABI checks found no contradictions.
-- Build result for these three: all compile, all `MISMATCH`; the code has not been behaviorally tested. TU 10 now has 20 reconstructed functions: 13 `MATCH`, 7 `MISMATCH`.
+- Build result for these three: all compile, all `MISMATCH`; the code has not been behaviorally tested.
+
+### TU 10 type factory and initializer
+
+- Reconstructed `DelayedDialogRequest::$TypeFactory` at `0x14cd0` and its static initializer at `0x18370`.
+- Added offset-based fields for the `DelayedDialogRequest` derived object and static data touched in `g_001565d98`, plus address-based declarations for fixed data blocks. The type and method names are supported by registration text; the function name at `0x18370` remains an address placeholder.
+- Both compile and report `MISMATCH`; neither has been behaviorally tested. All six shared-audio header dependents compiled, as did `src/t1ps4/game/ai/behavior/behavior-throw-grenade.cpp`.
+- TU 10 now has 22 reconstructed functions: 13 `MATCH`, 9 `MISMATCH`.
 
 ### Checks and next work
 
 - `python tools/tlou.py check`: 0 errors; warnings remain elsewhere in the shared working tree.
-- Next: inspect the remaining TU 10 functions, starting with its type factory and static initializer.
+- Next: inspect the remaining TU 10 request, relocation, and dialog initialization methods.
 - Initial implementation commit: `294d37f528e305f3ff3fcfa2b8af40043c64c165` (`Reconstruct dialog manager callbacks and TU 9 accessors`).
 - Dialogue entity database accessor commit: `975c75786afc8971485648abe0da0d7248b2a3ae` (`Reconstruct dialogue entity database accessors`).
+- Type factory and initializer commit hash will be added after commit creation.

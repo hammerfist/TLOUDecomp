@@ -182,13 +182,41 @@ U64  sub_001f350(U32 id);                      // 0x1f350
 // TU 10 imported-symbol registry, recovered from accesses at 0x14750, 0x14820,
 // 0x14880, 0x14d40 and 0x14f80. Offset-only global layout [V].
 struct Unk_001565d98 {
-    uint8_t pad_00[0x80];
+    uint8_t pad_00[0x3c];
+    uint32_t field_3c;     // [V] initialized to zero at 0x183d6.
+    uint8_t field_40;      // [V] initialized to zero at 0x183dd.
+    uint8_t pad_41[0x3f];
     uint64_t field_80[16]; // [V] slot range begins at 0x1565e18.
     int32_t field_100;     // [V] slot count at 0x1565e98.
     uint8_t field_104;     // [V] set by imported-symbol callbacks.
     uint8_t field_105;     // [V] reset by initialization at 0x14d40.
     uint8_t field_106;     // [V] set at initialization and cleared at 0x14f80.
+    uint8_t pad_107[0x11];
+    uint8_t field_118[0x20]; // [V] every even byte through +0x136 initialized to 0xff.
 };
 extern Unk_001565d98 g_001565d98; // address 0x1565d98
 extern uint8_t *g_001512a40;      // [V] base pointer used for slot storage
+
+// TU 10 static initialization and type registration [V].
+extern int32_t g_001565d40;
+extern uint8_t g_001565d50[16];
+extern uint8_t g_001565d60[16];
+extern uint8_t g_001565d70[16];
+extern uint8_t g_001565d80[16];
+extern const uint8_t g_00108af60[16];
+extern const uint8_t g_00108af70[16];
+extern const uint8_t g_00108af80[16];
+extern const uint8_t g_00108af90[16];
+extern void *vt_00147198[]; // vtable address point for DelayedDialogRequest.
+extern Unk_TypeRecord g_001565ed0;
+
+class DelayedDialogRequest : public Process {
+public:
+    static void *$TypeFactory(void *a, void *existing);
+    uint64_t field_c8;
+    uint32_t field_d0;
+    uint8_t pad_d4[0x2c];
+    uint32_t field_100;
+    uint8_t pad_104[0x1c];
+};
 #endif // UNK_COMMON_AUDIO_H

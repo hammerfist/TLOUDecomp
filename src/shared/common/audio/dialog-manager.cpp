@@ -5,6 +5,10 @@
 #include "unk/common-audio.h"
 #include "unk/level.h"
 #include "unk/simd-vec.h"
+#include <string.h>
+
+void *operator new(size_t size);
+inline void *operator new(size_t, void *p) noexcept { return p; }
 
 namespace Unk_0014750 {
 // @func 0x00014750
@@ -175,4 +179,56 @@ int32_t sub_00182c0(const uint8_t *self, StringId32 key, StringId32 *out,
         }
     }
     return count;
+}
+
+// @func 0x00014cd0 sym=_ZN20DelayedDialogRequest12$TypeFactoryEPvS0_
+void *DelayedDialogRequest::$TypeFactory(void *, void *existing) {
+    void *memory = existing;
+    if (memory == nullptr)
+        memory = ::operator new(0x120);
+
+    new (memory) Process();
+    auto *request = reinterpret_cast<DelayedDialogRequest *>(memory);
+    *reinterpret_cast<void **>(memory) = vt_00147198 + 2;
+    request->field_c8 = 0;
+    request->field_d0 = 0;
+    request->field_100 = 0;
+    return request;
+}
+
+// @func 0x00018370
+int sub_0018370(void) {
+    g_001565d40 = 0;
+    memcpy(g_001565d50, g_00108af60, 0x10);
+    memcpy(g_001565d60, g_00108af70, 0x10);
+    memcpy(g_001565d70, g_00108af80, 0x10);
+    memcpy(g_001565d80, g_00108af90, 0x10);
+
+    g_001565d98.field_3c = 0;
+    g_001565d98.field_40 = 0;
+    memset(&g_001565d98, 0, 0x10);
+    memset(reinterpret_cast<uint8_t *>(&g_001565d98) + 0x58, 0, 0x30);
+    g_001565d98.field_118[0] = 0xff;
+    g_001565d98.field_118[2] = 0xff;
+    g_001565d98.field_118[4] = 0xff;
+    g_001565d98.field_118[6] = 0xff;
+    g_001565d98.field_118[8] = 0xff;
+    g_001565d98.field_118[10] = 0xff;
+    g_001565d98.field_118[12] = 0xff;
+    g_001565d98.field_118[14] = 0xff;
+    g_001565d98.field_118[16] = 0xff;
+    g_001565d98.field_118[18] = 0xff;
+    g_001565d98.field_118[20] = 0xff;
+    g_001565d98.field_118[22] = 0xff;
+    g_001565d98.field_118[24] = 0xff;
+    g_001565d98.field_118[26] = 0xff;
+    g_001565d98.field_118[28] = 0xff;
+    g_001565d98.field_118[30] = 0xff;
+
+    const uint32_t requestId = StringToStringId("DelayedDialogRequest", true);
+    const uint32_t parentId = StringToStringId("Process", true);
+    sub_0beb8e0(&g_001565ed0, const_cast<char *>("DelayedDialogRequest"), requestId,
+                &DelayedDialogRequest::$TypeFactory, 0x320, parentId);
+    return __cxa_atexit(reinterpret_cast<void (*)(void *)>(sub_0bebaa0),
+                        &g_001565ed0, g_1520448);
 }
