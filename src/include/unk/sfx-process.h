@@ -69,25 +69,86 @@ public:
 // gamelib/audio/conversation.cpp (TU 723).  16 bytes; zeroed when constructed.  Same class as
 // the file-local copies in nd-vox-controller-base.cpp and npc-speech-controller.cpp (declared
 // here by o55-caudio-2 for vox-process.cpp).
+// Members completed by o55-caudio-3 (conversation.cpp reconstructed): method names [N] are the
+// __FUNCTION__ / message strings of their asserts ('ConversationHandle::SetValidSpeakerBits()',
+// 'm_pRecord->...'); sub_ methods have no name evidence.  The record (ConversationRecord [N:
+// 'ConversationRecord::kMaxSpeakers']) is file-local to conversation.cpp: 64 records of 0x60
+// bytes at g_16207e0, guarded by a spin lock.
+class ConversationRecord;
+class NdGameObject;
+struct Unk_Conversation;
+// Dialog entry passed to sub_06fcd00 and kept at record +0x10 (relocated by the script
+// observer).  Only the two bytes copied into the record are known [V 0x6fcdd3]; type UNRESOLVED.
+struct Unk_ConversationDialog
+{
+    U8 pad_00[0x14];
+    U8 field_14;   // +0x14 [V] -> record +0x5c
+    U8 field_15;   // +0x15 [V] -> record +0x5b
+};
 class ConversationHandle
 {
 public:
-    ConversationHandle() : field_00(0), field_08(0) {}
+    ConversationHandle() : m_pRecord(NULL), m_id(0) {}
+    explicit ConversationHandle(ConversationRecord& record);         // 0x6fc880 [I] (no lock, no assert)
     ConversationHandle(const ConversationHandle& other);             // 0x6fc900 [I] (copy)
     ~ConversationHandle();                                           // 0x6fcbc0 [N]
-    ConversationHandle& operator=(const ConversationHandle& other);  // 0x6fc9b0 [I]
+    ConversationHandle& operator=(const ConversationHandle& other);  // 0x6fc9b0 [N]
 
-    U64 field_00;   // +0x00 [V]
-    U32 field_08;   // +0x08 [V]
+    ConversationHandle& CopyNoLock(ConversationRecord& record);      // 0x6fc890 [N]
+    void DestroyNoLock();                                            // 0x6fcb20 [N]
+    void sub_06fcd00(U32 a, U32 b, Unk_ConversationDialog* pDialog, const Unk_Conversation* pParams,
+                     const U8* pOverrides, NdGameObject* pObj, void* p18, bool flag);   // 0x6fcd00 set the vox params
+    void SetValidSpeakerBits(U32 bits);                              // 0x6fced0 [N]
+    I32  sub_06fd020(StringId32 speakerId) const;                    // 0x6fd020 speaker index or -1 (no lock)
+    I32  sub_06fd070(StringId32 speakerId) const;                    // 0x6fd070 same, locked
+    void AddSpeaker(NdGameObject* pObj, bool pokeThrough);           // 0x6fd140 [N]
+    bool sub_06fd440(const NdGameObject* pObj);                      // 0x6fd440 remove a speaker
+    U32  GetNumSpeakers() const;                                     // 0x6fd530 [N]
+    U32  GetNumValidSpeakers() const;                                // 0x6fd630 [N]
+    U32  GetValidSpeakerBits() const;                                // 0x6fd740 [N]
+    NdGameObject* GetSpeaker(I32 i) const;                           // 0x6fd850 [N]
+    StringId32    GetSpeakerId(I32 i) const;                         // 0x6fd9b0 [N]
+    NdGameObject* sub_06fdad0() const;                               // 0x6fdad0 object of record +0x54
+    bool sub_06fdbb0(StringId32 speakerId) const;                    // 0x6fdbb0 has speaker
+    bool sub_06fdc80(const NdGameObject* pObj) const;                // 0x6fdc80 has speaker
+    int8_t   GetExclusiveTo() const;                                     // 0x6fde20 [N]
+    int8_t   sub_06fdf30() const;                                        // 0x6fdf30 record +0x5c, else -1
+    static void Create(ConversationHandle& hConversation, U32 key);  // 0x6fe130 [N] ('hConversation' in its assert)
+
+    ConversationRecord* m_pRecord;   // +0x00 [V] [N 'm_pRecord']
+    U32                 m_id;        // +0x08 [V] must equal record +0x04 to be valid
 };
-// Conversation record resolved from a handle (0x6fdd60, conversation.cpp) [I role].
+// Vox parameter block of a conversation record (record +0x20, 0x20 bytes), returned by
+// sub_06fdd60; g_16207b0 is the empty block (zeroed by the static initialiser except +0x14).
+// The first four dwords are copied one by one and the rest as one 16-byte block [V 0x6fc849,
+// 0x6fce72]: members of a type with a user copy assignment.  INFERRED wrapper (role UNRESOLVED).
+struct Unk_ConversationWord
+{
+    U32 m_value;
+    Unk_ConversationWord& operator=(const Unk_ConversationWord& o) { m_value = o.m_value; return *this; }
+};
 struct Unk_Conversation
 {
-    U8    pad_00[0x10];
+    Unk_ConversationWord field_00;   // +0x00 [V] (copied only)
+    Unk_ConversationWord field_04;   // +0x04
+    Unk_ConversationWord field_08;   // +0x08
+    Unk_ConversationWord field_0c;   // +0x0c
     float field_10;   // +0x10 [V 0x1bc5a] seconds before VoxProcess::Done ends the process [I]
+    U32   pad_14;
+    U64   field_18;   // +0x18 [V] (copied only)
 };
 Unk_Conversation* sub_06fdd60(const ConversationHandle* pHandle);
 extern ConversationHandle g_16207d0;   // [V] empty handle used to reset handles (TU 723)
+extern Unk_Conversation   g_16207b0;   // [V] empty vox parameter block (TU 723)
+// Free functions of conversation.cpp (TU 723) [V]; roles [I].
+void sub_06fdfe0();                                                         // init: clear records, register the observer
+I32  sub_06fe3b0(U8 faction, const ConversationHandle* pSelf, U32* pOutKey);   // highest record +0x5c among friendly conversations
+I32  sub_06fe590(const ConversationHandle* pSelf, U32* pOutKey);            // sub_06fe3b0(0xff, ...)
+void KillAllFactionConversationsExcept(const ConversationHandle* pExcept, int8_t priority, U8 faction);   // 0x6fe5b0 [N]
+bool sub_06ff670(U32 key, U8 faction);
+void sub_06ff7a0(U32 key);
+void sub_06ff9e0(const ConversationHandle* pExcept, int8_t priority);            // KillAll...(pExcept, priority, 0xff)
+void sub_06ff9f0();                                                         // debug dump
 
 // Snapshot class of the sound process.  [N: type registration "SfxProcessSnapshot", parent
 // "ProcessSnapshot"]  Factory 0x6fffa0 (0xe8 bytes), vtable vt_14d8410 (slot +0x00 0x7000d0).
@@ -247,7 +308,6 @@ void     sub_0723b60(Unk_1622210* self, uint32_t sid);   // 0x723b60 (movie-play
 // and tail-call 0x70b910 (which receives the float) [V]; roles [I].
 void     sub_070bad0(Unk_1622210* self, uint32_t mode, float seconds);   // 0x70bad0
 void     sub_0736d50();   // 0x736d50 kills the two process handles at 0x162cde0 / 0x162cdf0 and clears them [V]
-
 float    sub_070d4d0(Unk_1622210* self, int32_t category);   // 0x70d4d0 arm.cpp: volume of a category (0..30) or 0 [V]; used by TU 1038 (o55-ndnet-5)
 
 #endif // UNK_SFX_PROCESS_H
