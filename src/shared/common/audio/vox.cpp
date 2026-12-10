@@ -6,3 +6,9 @@
 void sub_001f620(void)
 {
 }
+
+// @func 0x0020b90
+// Bare return; no callers or table references identify a role.
+void sub_0020b90(void)
+{
+}

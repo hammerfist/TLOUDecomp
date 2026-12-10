@@ -189,3 +189,6 @@ unreconstructed pending those shared declarations.
 explicit argument setup before the call and continues with an allocation. It
 is reconstructed as an unnamed zero-argument `void` function; its role remains
 unresolved.
+
+`sub_0020b90` is an unreferenced one-byte `ret`. Its role is unresolved; it is
+represented as an unnamed zero-argument `void` function.
