@@ -301,6 +301,13 @@ bool sub_0015020(void *, uint8_t slot) {
     return reinterpret_cast<const uint8_t *>(&g_001565d98)[0x119 + static_cast<size_t>(slot) * 2] == 0;
 }
 
+// @func 0x00015040
+void sub_0015040(void *, uint8_t slot, bool enabled) {
+    if (slot <= 0xf)
+        reinterpret_cast<uint8_t *>(&g_001565d98)[0x119 + static_cast<size_t>(slot) * 2] =
+            static_cast<uint8_t>(enabled) ^ 1;
+}
+
 // @func 0x00015160
 bool sub_0015160(Process *process, void *) {
     Character *character = sub_0095ba0(process);

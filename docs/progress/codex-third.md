@@ -80,3 +80,8 @@
 - Reconstructed `sub_0015020`: indices above 15 return true; other indices test the byte at `g_001565d98 + 0x119 + 2 * index` for zero. The function name and higher-level role remain unresolved; its two callers include a character check at `0x9c840`.
 - ABI check found no contradiction. The TU compiles; `0x15020` reports `MISMATCH` and has not been behaviorally tested. TU 10 now has 35 reconstructed functions: 14 `MATCH`, 2 `MATCH*`, 19 `MISMATCH`.
 - Implementation commit: `0ce72af` (`Reconstruct TU 10 indexed state query`).
+
+### TU 10 indexed state update
+
+- Reconstructed `sub_0015040`: for indices 0–15, stores the supplied boolean inverted into the odd byte at `g_001565d98 + 0x119 + 2 * index`; larger indices leave the table unchanged. Its caller is the `npc-faction-allow-combat-remarks` native.
+- ABI check found no contradiction. The TU compiles; `0x15040` reports `MISMATCH` and has not been behaviorally tested. TU 10 now has 36 reconstructed functions: 14 `MATCH`, 2 `MATCH*`, 20 `MISMATCH`.
