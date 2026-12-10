@@ -243,7 +243,7 @@
 
 - Reconstructed `sub_0017be0` as a no-argument 32-bit getter of `0x1565ea8` (`g_001565d98 + 0x110`) using raw address access because this offset remains padding in the shared layout.
 - ABI check found no contradiction. The TU compiles with `MISMATCH`; no behavioral verification was run. Claim released.
-- Implementation commit: pending.
+- Implementation commit: `c7ecc8e` (`Reconstruct TU 10 adjacent global getter`).
 
 ### TU 10 remap-frame boxed value at 0x17b70
 
