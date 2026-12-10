@@ -1810,4 +1810,6 @@ U64 sub_07c2770(Character* self, U64 a);   // 0x7c2770
 U8 sub_0062a50();   // 0x62a50 returns 2
 U8 sub_0062b40();   // 0x62b40 returns 0xff (no faction, as NdGameObject +0x178 after construction)
 
+U8 sub_0062a70();   // 0x62a70 returns 4 (declared by o55-gkn-1 for target-appraiser.cpp)
+
 #endif // UNK_GAME_OBJECT_H

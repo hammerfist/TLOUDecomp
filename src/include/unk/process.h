@@ -783,5 +783,25 @@ void sub_0a7f2f0(Process* p, const char* fmt, ...);
 // Appended by o55-gbeh-1.
 class StringIdSelection;
 StringIdSelection* sub_0a73e90();
+// tu_1213.cpp 0xa75a60: the selected process of a selection (same prototype as the definition and
+// as the private copy in ss-menu.cpp).  Appended by o55-gkn-1.
+Process* sub_0a75a60(StringIdSelection* pSel);
+
+// Variant of Unk_ProcessFromHandle with the access hooks but without the lfence / +0x46 store /
+// sfence, as inlined where only the liveness of the process is tested (cover-post-generator.cpp
+// 0x22dd15, environment-analyzer.cpp 0x21962a).  INFERRED helper.  Appended by o55-gkn-1.
+static inline Process* Unk_ProcessFromHandleNoMark(Unk_ProcessHandleRec* pRec, U32 id)
+{
+    if (pRec == NULL || id == 0)
+        return NULL;
+    Process* p = pRec->m_pProcess;
+    if (p == NULL || p->field_8c != id)
+        return NULL;
+    if (g_177157b | g_177157c)
+        CheckProcessAccessConflict(p);
+    if (g_177157d)
+        RecordProcessAccess(p, "", 0, "");
+    return p;
+}
 
 #endif // UNK_PROCESS_H

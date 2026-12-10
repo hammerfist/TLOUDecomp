@@ -211,4 +211,10 @@ Level*    sub_08082b0(const Unk_LevelHandle* h);                   // level hand
 // bool fourth argument (ecx tested as a byte) role [I].  Appended by o55-gfeat-1.
 bool      DoesSegmentIntersect(Unk_Region* pRegion, const Unk_Vec4* pA, const Unk_Vec4* pB, bool a3);
 
+// zone.cpp (TU 870, not reconstructed): default constructor of the 0x88-byte AI zone (Unk_Zone is
+// file-local in zone.cpp; region handle cleared, frame built, radius FLT_MAX, height 1.0).
+// Appended by o55-gkn-1 for cover-post-generator.cpp (member at +0x1d00). [V 0x85ffe0]
+struct Unk_Zone;
+void      sub_085ffe0(Unk_Zone* pZone);                             // 0x85ffe0
+
 #endif // UNK_REGION_H

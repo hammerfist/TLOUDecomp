@@ -366,4 +366,40 @@ class ConversationHandle;
 void sub_0017270(void* pMgr, StringId32 id, Character* pNpc, const void* a, const ConversationHandle* pHandle,
                  const void* b);   // 0x17270 (reads pNpc +0xa8)
 
+// ---------------------------------------------------------------------------
+// Appended by o55-gkn-1 for ai/knowledge/target-appraiser.cpp (TU 250).  [V abi]
+// ---------------------------------------------------------------------------
+// knowledge.cpp (TU 252).  The entity list at +0xb0 is intrusive: an entity's first qword is
+// the next entity, +0xb0 itself is the sentinel. [V 0x214fa0]
+Unk_AiEntity* GetEntityByGuid(void* pKnowledge, U32 guid);   // 0x21ce60 [DB name] NULL when absent
+Unk_AiEntity* sub_021ac60(void* pKnowledge);                 // 0x21ac60 *(+0xb0): first entity
+Unk_AiEntity* sub_021ac70(void* pKnowledge);                 // 0x21ac70 +0xb0: end sentinel
+// entity.cpp (TU 248): 3 when +0x48 == 5, else from the entity's process; compared with 3. [V]
+I32 sub_020c870(const Unk_AiEntity* pEntity);                // 0x20c870 role UNRESOLVED
+// npc-manager.cpp (TU 109): when (I32)+0x04 <= 0, increment it and return true. [V]
+bool sub_00c9f30(Unk_NpcManager* pMgr);                      // 0xc9f30 role UNRESOLVED
+// npc-manager.cpp (TU 109): a second out-of-line constructor with the same body as 0xd5af0
+// (same lock, same "" strings).  Separate type because both constructors take no
+// arguments; destructor inlined as in Unk_NpcManagerAccess. [V 0x214da0]
+struct Unk_NpcManagerAccessB
+{
+    Unk_NpcMgrLock* m_pLock;     // +0x00 [V] &g_1575510
+    const char*     field_08;    // +0x08 [V] ""
+    const char*     field_10;    // +0x10 [V] ""
+    U32             field_18;    // +0x18 [V] 0
+    U32             pad_1c;
+    Unk_NpcManager* m_pMgr;      // +0x20 [V] &g_15700c0
+
+    Unk_NpcManagerAccessB();     // 0xd59b0
+    ~Unk_NpcManagerAccessB()
+    {
+        Unk_NpcMgrLock* pLock = m_pLock;
+        __builtin_ia32_sfence();
+        I64 id = Unk_NpcMgrLockOwnerId();
+        if (pLock->m_owner == id && --pLock->m_count == 0)
+            __sync_lock_test_and_set(&pLock->m_owner, (I64)0);
+    }
+};
+extern U8 g_1586a80;   // .bss debug switch: target-appraiser.cpp re-counts with the NPC manager (owner UNRESOLVED) [V 0x2157e4]
+
 #endif // UNK_GAME_AI_H
