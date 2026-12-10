@@ -123,6 +123,10 @@ the table at module `+8`; if the key is present, it writes the timing frame to e
 the game-interface frame to entry `+0x24`. It uses the existing `sub_0bbdbf0` declaration and
 compiles with `MISMATCH`; no behavioral verification was run.
 
+`sub_0017ef0` is a vtable thunk that tail-calls global `operator delete(void*)` with its incoming
+pointer. Its type name is not evidenced. The thunk compiles with `MATCH*`; no behavioral
+verification was run.
+
 `sub_0017b70` writes a boxed value with type `2`. Starting from `0xc0000000`, it examines each
 remap pointer and considers its `+0x20` signed value only when the adjacent `+0x24` frame equals
 the game-interface frame at `+0x2eac`. It retains the largest signed candidate and writes only

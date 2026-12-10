@@ -251,6 +251,12 @@
 - ABI check found no contradiction. The TU compiles with `MISMATCH`; no behavioral verification was run. Reused `sub_0bbdbf0` from `unk/script.h`; claim released.
 - Implementation commit: `ef7f124` (`Reconstruct TU 10 module record updater`).
 
+### TU 10 deallocation thunk at 0x17ef0
+
+- Reconstructed `sub_0017ef0` as a vtable thunk that forwards its incoming pointer to global `operator delete(void*)`. No type name is evidenced.
+- ABI check found no contradiction. The TU compiles with `MATCH*`; no behavioral verification was run. Claim released.
+- Implementation commit: pending.
+
 ### TU 10 remap-frame boxed value at 0x17b70
 
 - Reconstructed `sub_0017b70`: scans remap records for the game-interface frame, retains the largest signed `+0x20` value from matches (starting at `0xc0000000`), then writes the 32-bit value and boxed type `2`. The unused first argument and four-argument ABI match the existing declaration.

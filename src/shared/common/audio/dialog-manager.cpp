@@ -275,6 +275,11 @@ void sub_0017b70(void *, Unk_BoxedValue *out, Unk_VoxRemap *const *remaps, int32
 // @func 0x00017ee0
 void sub_0017ee0(void *) {}
 
+// @func 0x00017ef0
+void sub_0017ef0(void *self) {
+    ::operator delete(self);
+}
+
 // @func 0x00017f00
 void sub_0017f00(void *) {}
 
