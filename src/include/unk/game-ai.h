@@ -910,4 +910,11 @@ I32  sub_0104b50(I32 lo, I32 hi, const float* weights, float r);
 // player/player.cpp (TU 482): same prototype as the local copy in melee-interactable.cpp.
 bool sub_049e590(Process* pPlayer);
 
+// Appended by o55-gbeh-4 for ai/behavior/behavior-move-to.cpp (TU 128).  [V abi]; roles [I].
+// npc.cpp (TU 105): paired with sub_00c0bf0(npc, 1) when the behaviour stops.
+void sub_00c0b60(Character* pNpc, U32 id, U32 mode);
+// nav-character.cpp (gamelib TU 874).  MoveToActionPack [string-evidence: DB name].
+void MoveToActionPack(Character* pNpc, const Unk_ActionPack* pAp, const Unk_NavMoveParams* pParams);   // 0x869a60
+void sub_0872260(Character* pNpc, U32 mode);   // 0x872260 counterpart of sub_08721b0 (no id)
+
 #endif // UNK_GAME_AI_H

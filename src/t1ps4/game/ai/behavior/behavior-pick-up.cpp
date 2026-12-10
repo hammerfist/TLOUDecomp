@@ -14,6 +14,7 @@
 #include "unk/process.h"   // Process, Unk_ProcessFromHandle, type registration helpers
 #include "unk/ndlib-util.h"   // Unk_TypeRecord
 #include "unk/behavior.h"     // Behavior
+#include "unk/game-ai.h"      // sub_021ce40
 
 #define BEHAVIOR_PICK_UP_FILE "c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/ai/behavior/behavior-pick-up.cpp"
 
@@ -37,7 +38,7 @@ struct Unk_HeldItem
     Unk_ProcessHandleRec* m_hRec;   // +0x38 [V]
     U32                   m_hId;    // +0x40 [V]
 };
-void* sub_021ce40(void* pComponent);   // returns Unk_HeldItem* [I]
+// sub_021ce40: unk/game-ai.h (returns Unk_AiEntity*; +0x38/+0x40 read here as Unk_HeldItem).
 
 struct Unk_Npc
 {
