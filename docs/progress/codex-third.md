@@ -119,3 +119,9 @@
 - Added the constant-table declaration and a same-TU prototype for the still-unreconstructed worker `0x15240`. ABI check found no contradiction; `dialog-manager.cpp` compiles and reports `MISMATCH`. The receiver role is unresolved.
 - TU 10 now has 41 reconstructed functions: 14 `MATCH`, 2 `MATCH*`, 25 `MISMATCH`.
 - Implementation commit: `79bf0b7` (`Reconstruct TU 10 conversation handle dispatcher`).
+
+### TU 10 recursive speaker-mask worker
+
+- Reconstructed `sub_0015240` as a recursive 32-bit mask builder across imported dialogue-module hash tables. It constructs child lookup tables, tracks up to 16 path entries, and handles an optional override list.
+- Added local offset overlays for returned hash values, marked inferred, and typed the read-only 0x108b5c0 table as dwords. The original unmatched-override path reads `table[-1]`; that unguarded access is preserved and documented in source.
+- ABI check found no contradiction. The TU and all seven `common-audio.h` consumers compile; the function reports `MISMATCH` and has not been behaviorally tested. TU 10 now has 42 reconstructed functions: 14 `MATCH`, 2 `MATCH*`, 26 `MISMATCH`.

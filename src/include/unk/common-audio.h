@@ -224,7 +224,7 @@ extern const uint8_t g_00108aee0[16];
 extern const uint8_t g_00108aef0[16];
 extern const float g_00108aed0;
 extern const float g_00108aed4;
-extern const uint8_t g_00108b5c0[];
+extern const uint32_t g_00108b5c0[];
 extern const char g_00108afa0[];
 extern void *vt_01474148[]; // base address 0x1474148.
 extern void *vt_01474198[]; // vtable table base address 0x1474198.

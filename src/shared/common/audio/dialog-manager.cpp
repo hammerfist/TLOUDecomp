@@ -19,7 +19,7 @@ void *operator new(size_t size);
 inline void *operator new(size_t, void *p) noexcept { return p; }
 void *sub_0017420(void);
 void RequestNextDialog(void *, const ConversationHandle *, void *, const void *, uint32_t, void *);
-uint32_t sub_0015240(void *, const Unk_Conversation *, const uint8_t *, uint32_t, uint32_t *);
+uint32_t sub_0015240(void *, const Unk_Conversation *, const uint32_t *, uint32_t, uint32_t *);
 
 namespace Unk_0014750 {
 // @func 0x00014750
@@ -375,6 +375,108 @@ uint32_t sub_00151d0(void *self, const ConversationHandle *handle) {
     uint32_t speakerIds[16] = {};
     speakerIds[0] = *reinterpret_cast<const uint32_t *>(record + 8);
     return sub_0015240(self, params, g_00108b5c0, 0, speakerIds);
+}
+
+// INFERRED: local overlays for values returned by the imported dialogue-module hash tables.
+// The touched offsets and the 0x10-byte array stride are from 0x15240.
+struct Unk_0015240Data {
+    uint8_t pad_00[4];
+    int32_t field_04;
+    void *field_08;
+    uint8_t pad_10[8];
+    void *field_18;
+};
+struct Unk_0015240ArrayEntry {
+    uint64_t field_00;
+    void *field_08;
+};
+
+// @func 0x00015240
+uint32_t sub_0015240(void *self, const Unk_Conversation *params, const uint32_t *table,
+                     uint32_t depth, uint32_t *speakerIds) {
+    const uint32_t initialBit = 1u << (table[0] & 0x1f);
+    const uint32_t key = params->field_0c.m_value;
+    if (key == 0)
+        return 1;
+
+    const auto *knownIds = reinterpret_cast<const uint32_t *>(g_001565d50);
+    const uint32_t candidateId = params->field_04.m_value;
+    uint32_t matchedSlot = 0;
+    while (matchedSlot < 4 && knownIds[matchedSlot] != candidateId)
+        ++matchedSlot;
+    if (matchedSlot == 4)
+        return initialBit;
+
+    const uint32_t *row = reinterpret_cast<const uint32_t *>(
+        reinterpret_cast<const uint8_t *>(g_00108b5c0) + static_cast<size_t>(matchedSlot) * 0x10);
+    uint32_t bits = initialBit | (1u << (table[matchedSlot] & 0x1f));
+    if (g_001565d98.field_100 <= 0)
+        return bits;
+
+    int32_t moduleIndex = 0;
+    while (moduleIndex < g_001565d98.field_100) {
+        const uintptr_t tableAddress = static_cast<uintptr_t>(g_001565d98.field_80[moduleIndex]) + 8;
+        const auto *moduleTable = reinterpret_cast<const Unk_DcHashTable *>(tableAddress);
+        const auto *entry = reinterpret_cast<const Unk_0015240Data *>(sub_0bbdbf0(moduleTable, key));
+        if (entry == nullptr) {
+            ++moduleIndex;
+            continue;
+        }
+
+        const auto *special = reinterpret_cast<const uint8_t *>(entry->field_18);
+        const uint32_t *overrideIds = nullptr;
+        if (special != nullptr)
+            overrideIds = *reinterpret_cast<const uint32_t *const *>(special + 8);
+        if (overrideIds != nullptr) {
+            const auto *overrideArray = reinterpret_cast<const uint8_t *>(overrideIds);
+            const int32_t overrideCount = *reinterpret_cast<const int32_t *>(overrideArray);
+            if (overrideCount <= 0)
+                return bits;
+
+            const uint32_t *values = *reinterpret_cast<const uint32_t *const *>(overrideArray + 8);
+            for (int32_t i = 0; i < overrideCount; ++i) {
+                int32_t idIndex = -1;
+                for (int32_t j = 0; j < 4; ++j) {
+                    if (knownIds[j] == values[i]) {
+                        idIndex = j;
+                        break;
+                    }
+                }
+
+                // UNRESOLVED: the original indexes table[-1] when the override ID is unmatched.
+                const uintptr_t shiftAddress = reinterpret_cast<uintptr_t>(table) +
+                                               static_cast<intptr_t>(idIndex) * 4;
+                const uint8_t shift = *reinterpret_cast<const uint8_t *>(shiftAddress);
+                bits |= 1u << (shift & 0x1f);
+            }
+            return bits;
+        }
+
+        const int32_t childCount = entry->field_04;
+        const auto *entries = reinterpret_cast<const Unk_0015240ArrayEntry *>(entry->field_08);
+        for (int32_t i = 0; i < childCount; ++i) {
+            const auto *child = reinterpret_cast<const Unk_Conversation *>(entries[i].field_08);
+            if (child == nullptr)
+                continue;
+
+            ++depth;
+            if (depth > 0xf)
+                continue;
+
+            uint32_t derivedTable[4];
+            for (uint32_t j = 0; j < 4; ++j) {
+                const int32_t sourceIndex = static_cast<int32_t>(row[j]);
+                const uintptr_t sourceAddress = reinterpret_cast<uintptr_t>(table) +
+                                                static_cast<intptr_t>(sourceIndex) * 4;
+                derivedTable[j] = *reinterpret_cast<const uint32_t *>(sourceAddress);
+            }
+            speakerIds[depth] = key;
+            bits |= sub_0015240(self, child, derivedTable, depth, speakerIds);
+        }
+
+        ++moduleIndex;
+    }
+    return bits;
 }
 // @func 0x00014d30
 int32_t sub_0014d30(void) {
