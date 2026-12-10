@@ -728,7 +728,7 @@ void* ScriptArgIterator::sub_0812d60(U32 arg, int required, int advance)
     if (advance)
         m_index = i + 1;
     if (id) {
-        void* r = sub_07824a0(g_1643670, id, arg);
+        void* r = sub_07824a0(&g_1643670, id, arg);
         if (r)
             return r;
     }

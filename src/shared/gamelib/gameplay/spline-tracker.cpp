@@ -77,7 +77,7 @@ struct Unk_SplineParam
     I32   m_segment;
     float m_t;
 };
-Unk_SplineSlot* sub_0782cd0(U8* pMgr);                                   // slot array
+Unk_SplineSlot* sub_0782cd0(void* pLock);                                   // slot array
 void            sub_078b000(Unk_SplineHandle* pHandle, const Unk_Spline* pSpline);   // handle constructor
 float           sub_0785ea0(const Unk_Spline* pSpline);                  // length
 float           sub_0788d20(const Unk_Spline* pSpline, const void* pPos, I32* pHint);   // distance of the closest point
@@ -116,9 +116,9 @@ static inline const Unk_Spline* Unk_ResolveSpline(const Unk_SplineHandle& h)
 {
     if (h.m_index == 0xffffffffu)
         return NULL;
-    if (sub_0782cd0(g_1643670)[h.m_index].m_spline.m_pData != h.m_pData)
+    if (sub_0782cd0(&g_1643670)[h.m_index].m_spline.m_pData != h.m_pData)
         return NULL;
-    return &sub_0782cd0(g_1643670)[h.m_index].m_spline;
+    return &sub_0782cd0(&g_1643670)[h.m_index].m_spline;
 }
 
 // Queued transfer (0x28 bytes).
@@ -513,8 +513,8 @@ static inline bool Unk_GapIsSmall(__m128 a, __m128 b)
 bool Unk_SplineTracker::sub_07c4f50()
 {
     if (m_spline.m_index != 0xffffffffu
-        && sub_0782cd0(g_1643670)[m_spline.m_index].m_spline.m_pData == m_spline.m_pData) {
-        const Unk_Spline* s = &sub_0782cd0(g_1643670)[m_spline.m_index].m_spline;
+        && sub_0782cd0(&g_1643670)[m_spline.m_index].m_spline.m_pData == m_spline.m_pData) {
+        const Unk_Spline* s = &sub_0782cd0(&g_1643670)[m_spline.m_index].m_spline;
         StringId32 noTarget = 0;
         if (s->m_pData) {
             const Unk_ParamEntry* e = sub_07a3700(0xf515bd98, s->m_pData->m_numTags,
@@ -530,7 +530,7 @@ bool Unk_SplineTracker::sub_07c4f50()
                         if (e)
                             mode = *sub_07a3830(e, &defMode);
                     }
-                    const Unk_Spline* pTarget = (const Unk_Spline*)sub_07824a0(g_1643670, targetId, 0);
+                    const Unk_Spline* pTarget = (const Unk_Spline*)sub_07824a0(&g_1643670, targetId, 0);
                     if (pTarget) {
                         SetupTransferRequest(s, pTarget,
                                              mode == 0x91654a83 ? 2 : (mode == 0x1f198bb6),

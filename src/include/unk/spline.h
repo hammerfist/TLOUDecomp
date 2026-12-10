@@ -16,6 +16,8 @@
 
 #include "unk/process.h"    // U8..U64, I32, StringId32
 #include "unk/simd-vec.h"   // Unk_Vec4, Unk_Mat44
+#include "unk/memory.h"     // Unk_SpinLock
+#include "unk/assert.h"     // RECON_ASSERT (FdIterator::GetNextPoint)
 
 class NdGameObject;
 class Level;
@@ -174,8 +176,18 @@ public:
 
 extern CatmullRomManager g_1643690;   // the manager instance (constructed by the TU's static initialiser)
 
-// Locked entry points (first argument: the lock object g_1643670, declared as U8[] in
-// unk/gamelib-script.h).  The prototypes keep the parameter types the existing callers use.
+// Lock object at g_1643670 (0x20 bytes): a spin lock whose constructor is 0x781f00 (defined in
+// TU 768).  Callers pass &g_1643670 as the first argument of the locked entry points below.
+// Class name UNRESOLVED.
+struct Unk_CatmullRomLock
+{
+    Unk_SpinLock m_lock;
+    Unk_CatmullRomLock();
+};
+
+extern Unk_CatmullRomLock g_1643670;
+
+// Locked entry points (first argument: the lock object, &g_1643670).
 void            sub_0781f10(void* pLock);                                    // Init
 void            sub_0781f80(void* pLock);                                    // sub_077ffa0
 void            sub_0782020(void* pLock, Unk_SplineCallback pCallback, void* pUser, U32 mode);   // WalkSplines
@@ -197,7 +209,7 @@ void            sub_0782860(void* pLock, const void* pUnused, I32 onlyIndex);   
 void            sub_07828d0(void* pLock, const void* pViewer, I32 onlyIndex);   // sub_0781dc0
 void            sub_0782a70(void* pLock, NdGameObject* pObj);                // OnSpawnGameObject
 void            sub_0782ba0(void* pLock, NdGameObject* pObj);                // OnDestroyGameObject
-CatmullRomManager::SplineRecord* sub_0782cd0(U8* pLock);                     // m_aSplineRecord
+CatmullRomManager::SplineRecord* sub_0782cd0(void* pLock);                   // m_aSplineRecord
 struct Unk_DMenu;
 Unk_DMenu*      sub_0782d40();                                               // "Splines" debug menu
 
@@ -212,5 +224,4 @@ extern bool  g_1520600;   // 'Draw Splines On Top' (1)
 extern I32   g_15205fc;   // 'Only Draw Spline' (-1)
 extern float g_15205f4;   // 'Distance of Minimum Draw Accuracy (m)' (400.0)
 extern float g_15205f8;   // 'Spline Draw Radius (m)' (250.0)
-
 #endif // UNK_SPLINE_H

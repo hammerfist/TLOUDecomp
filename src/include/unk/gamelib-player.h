@@ -1,0 +1,138 @@
+// unk/gamelib-player.h: gamelib/player (shared/src/gamelib/player/): movesequencer.cpp (TU 828)
+// and moveactioncontroller.cpp (TU 829).
+//
+// NOT an original header.  Provisional declarations for the player move sequencer: per-channel
+// circular lists of move actions allocated from a fixed-size heap, plus a small id -> block
+// table.  Owner: o55-gspl-2.  Others may append; keep edits small.
+// Evidence tags: [V] offset read/written as described (address given), [N] name from image
+// text (assert / __FUNCTION__ / message strings), [I] inferred.
+#ifndef UNK_GAMELIB_PLAYER_H
+#define UNK_GAMELIB_PLAYER_H
+
+#include <stddef.h>
+#include <stdint.h>
+
+#include "unk/hashtable.h"                                   // Unk_HashTable
+#include "../../shared/corelib/containers/fixedsizeheap.h"   // FixedSizeHeap (TU 1474)
+
+class Unk_MoveAction;
+
+// Link part of a move action (non-polymorphic base at +0x08 of the action).  A channel's list
+// head is one of these (allocated with new[] and an array cookie, so the type has a non-trivial
+// destructor [V 0x7f3574]); the end of the list is static_cast<Unk_MoveAction*>(&head), which is
+// why every end computation carries a NULL check (lea -8 / cmove) [V 0x7f3b90].  The
+// constructor links the object to itself with a cast of `this` (no NULL check) [V 0x7f3590].
+struct Unk_MoveActionLink
+{
+    Unk_MoveAction* m_pNext;   // +0x00 [V]
+    Unk_MoveAction* m_pPrev;   // +0x08 [V]
+
+    inline Unk_MoveActionLink();
+    ~Unk_MoveActionLink() {}
+
+    // Inlined into PlayerMoveSequencer::sub_07f37c0 (defined in movesequencer.cpp): relocate the
+    // links of a list head and of its actions.  Name INFERRED.
+    void RelocateLinks(intptr_t delta, uintptr_t lo, uintptr_t hi);
+};
+
+// Action states; names [N] from the state-name lookup table 0x14e3a60 used by AllocAction.
+enum
+{
+    kMoveActionCreated  = 0,
+    kMoveActionStarted  = 1,
+    kMoveActionFailed   = 2,
+    kMoveActionComplete = 3,
+};
+
+// A move action (0x30 bytes of base; derived classes live in t1ps4 game code).  Class name
+// UNRESOLVED ('RemovePlayerMoveAction' / 'pAction' [N] suggest a PlayerMoveAction).
+// Virtual slots [V] from the calls in movesequencer.cpp; roles [I].
+class Unk_MoveAction : public Unk_MoveActionLink
+{
+public:
+    virtual ~Unk_MoveAction();                                        // +0x00 / +0x08 [V 0x7f3ea1 slot 0]
+    virtual void        vf_10(void* pOwner);                          // +0x10 start (state 0 -> 1) [V 0x7f3fe6]
+    virtual void        vf_18(void* pOwner);                          // +0x18 stop (on removal of a started action) [V 0x7f3e60]
+    virtual void        vf_20();                                      // +0x20 not called here (UNRESOLVED)
+    virtual void        vf_28(void* pOwner);                          // +0x28 update, sequencer mode 0 [V]
+    virtual void        vf_30(void* pOwner);                          // +0x30 update, mode 1 [V]
+    virtual void        vf_38(void* pOwner);                          // +0x38 update, mode 2 [V]
+    virtual void        vf_40(void* pOwner);                          // +0x40 update, other modes [V]
+    virtual const char* vf_48();                                      // +0x48 name or NULL [V 0x7f4872]
+    virtual void        sub_07f4930(intptr_t delta, uintptr_t lo, uintptr_t hi);   // +0x50 relocate [V 0x7f383f]
+
+    // Link fields are inherited at +0x08 / +0x10.
+    int32_t m_state;    // +0x18 [V] kMoveAction*
+    int32_t m_id;       // +0x1c [V 0x7f4cd0] set from the controller's pending id when negative
+    uint32_t m_flags;   // +0x20 [V 0x7f41fa] bit 0: remove now; bit 1: remove when done even if last [I]
+    uint32_t pad_24;
+    void*   m_pOwner;   // +0x28 [V] controller that created the action (relocated by sub_07f4930)
+};
+
+inline Unk_MoveActionLink::Unk_MoveActionLink()
+{
+    m_pNext = static_cast<Unk_MoveAction*>(this);
+    m_pPrev = static_cast<Unk_MoveAction*>(this);
+}
+
+// End (sentinel) of a channel list.
+inline Unk_MoveAction* Unk_MoveListEnd(Unk_MoveActionLink* pHead)
+{
+    return static_cast<Unk_MoveAction*>(pHead);
+}
+
+// Per-channel flags (U16).  Bit 0 is GetFlagProcessAll [N 'm_pChannelFlags[...].GetFlagProcessAll()'];
+// bit 1 keeps finished actions of a process-all channel unless the action has m_flags bit 1 [V 0x7f41bf].
+struct Unk_MoveChannelFlags
+{
+    uint16_t m_flags;   // +0x00 [V 0x7f4480]
+
+    Unk_MoveChannelFlags() : m_flags(0) {}   // [V 0x7f35cb] element loop (lowered to memset)
+    bool GetFlagProcessAll() const { return (m_flags & 1) != 0; }
+};
+
+// PlayerMoveSequencer [N 'PlayerMoveSequencer::AllocAction()'].  Size >= 0x12c.  The vtable
+// 0x14e3a40 has one slot (relocate, 0x7f37c0); no constructor is in TU 828 (sub_07f34f0 is the
+// initialiser, called from 0x4a2350).
+class PlayerMoveSequencer
+{
+public:
+    virtual void sub_07f37c0(intptr_t delta, uintptr_t lo, uintptr_t hi);   // +0x00 relocate
+
+    void            sub_07f34f0(void* pOwner, int32_t numChannels, int32_t maxActions,
+                                int32_t actionSize, int32_t numBlocks);        // initialise [I]
+    Unk_MoveAction* sub_07f3b40(int channel);                          // first action (or the end)
+    Unk_MoveAction* sub_07f3b60(int channel);                          // first action or NULL
+    Unk_MoveAction* sub_07f3b90(int channel);                          // list end (sentinel)
+    int32_t         sub_07f3bb0(int channel);                          // action count
+    Unk_MoveAction* sub_07f3bf0(int channel);                          // second action or NULL
+    Unk_MoveAction* sub_07f3c30(int channel);                          // last action or NULL
+    void            ClearAllActions(int channelIndex);                 // 0x7f3c60 [N]
+    void            RemovePlayerMoveAction(Unk_MoveAction* pAction, int channelIndex);   // 0x7f3d50 [N]
+    void            sub_07f3ec0(Unk_MoveAction* pAction);              // append to channel 0
+    void            sub_07f3ef0(int channel, Unk_MoveAction* pAction); // append to a channel
+    void            sub_07f3f20(int mode);                             // update all channels
+    void            sub_07f4470();                                     // empty
+    void            sub_07f4480(int channel, uint16_t flags);          // set channel flags
+    void*           sub_07f4490(int32_t id);                           // block of an id, or NULL
+    void            sub_07f4500(int32_t id, void* pBlock);             // replace (or, NULL, drop) the block of an id
+    void            sub_07f4640(void* pBlock);                         // free a block of m_blockHeap
+    void            sub_07f4680(int32_t id);                           // drop the block of an id
+    void*           AllocAction();                                     // 0x7f4770 [N]
+
+    int32_t                    field_08;          // +0x008 [V 0x7f3546] 0
+    uint32_t                   pad_0c;
+    uint64_t                   field_10;          // +0x010 [V 0x7f354d] 0
+    void*                      m_pOwner;          // +0x018 [V] passed to the action virtuals [I name]
+    Unk_HashTable<int32_t, void*> m_blockTable;   // +0x020 [V] id -> block of m_blockHeap [I name]
+    FixedSizeHeap              m_blockHeap;       // +0x068 [V] 0x80-byte blocks [I name]
+    int32_t                    m_numChannels;     // +0x0b8 [V]
+    uint32_t                   pad_bc;
+    Unk_MoveChannelFlags*      m_pChannelFlags;   // +0x0c0 [N]
+    Unk_MoveActionLink*        m_pChannels;       // +0x0c8 [V] list heads, one per channel
+    FixedSizeHeap              m_actionHeap;      // +0x0d0 [N 'm_actionHeap']
+    int64_t                    m_peakActions;     // +0x120 [V 0x7f47a1] high-water mark of m_actionHeap [I]
+    int32_t                    m_actionSize;      // +0x128 [V] element size of m_actionHeap
+};
+
+#endif // UNK_GAMELIB_PLAYER_H

@@ -1325,4 +1325,11 @@ extern Unk_PadState g_17152b0[2];                                        // .bss
 // callers pass an art group's +0x30 -> +0x10 and read +0x28 / +0x50 of the result (0x7514c2).
 void* sub_0a5c8c0(const void* pTable, uint32_t id);   // 0xa5c8c0
 
+// settings.cpp (TU 1377), callers in task-graph-mgr.cpp (o55-gspl-2).  Argument roles INFERRED from
+// the register use; sub_0bc9f30 / sub_0bca9e0 are the 1-byte copies (addr = a bool setting).
+void  sub_0bc8410(uint32_t a, uint32_t b, const int32_t *pFrames, uint32_t c, float f);   // 0x0bc8410
+void  sub_0bc9f30(uint8_t *addr, const uint8_t *value, uint32_t priority, void *pOwner,
+                  float blend);                                          // 0x0bc9f30 set (owner-keyed)
+void  sub_0bca9e0(uint8_t *addr, void *pOwner);                          // 0x0bca9e0 remove the owner's value
+
 #endif // UNK_NDLIB_IO_H

@@ -768,4 +768,9 @@ Unk_BoxedValue* sub_0a71ca0(Unk_BoxedValue* ret, Unk_ProcessHandleRec* senderRec
                             const Unk_BoxedValue* p0, const Unk_BoxedValue* p1,
                             const Unk_BoxedValue* p2, const Unk_BoxedValue* p3);
 
+// tu_1210.cpp (TU 1210): relocate a two-pointer object (+0x08 first, then +0x00).  Called by
+// movesequencer.cpp with its two FixedSizeHeaps (m_pData / m_usage.field_00) [V 0x7f395f].
+struct Unk_PtrPair_1210;
+void sub_0a74940(Unk_PtrPair_1210* p, int64_t delta, uintptr_t lo, uintptr_t hi);
+
 #endif // UNK_PROCESS_H

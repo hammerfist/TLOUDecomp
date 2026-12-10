@@ -536,3 +536,8 @@ bool  sub_08359e0(void* pGraph, StringId32 nodeId);
 // level.cpp, declared by o55-nav-5 (platform-control.cpp calls it); same prototype as the definition.
 struct Unk_FindNavMeshParams;   // unk/nav.h
 void sub_0799390(Level* pLevel, Unk_FindNavMeshParams* pParams);
+
+// load-registry.cpp (TU 771): add a level name to a want-load name set unless present.  Called by
+// task-graph-mgr.cpp 0x8356f0 (o55-gspl-2); same prototype as the definition.
+struct Unk_NameSet;
+bool sub_07935f0(Unk_NameSet* s, const char* name, bool display);

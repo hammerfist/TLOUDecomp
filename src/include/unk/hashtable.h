@@ -68,6 +68,16 @@ struct Unk_HashTable
         Iter it = { &m_buckets[(int32_t)m_numBuckets], m_buckets[(int32_t)m_numBuckets] };
         return it;
     }
+    // First element: the first non-empty bucket up to the end slot (inlined walks in
+    // task-graph-mgr.cpp 0x834390, vox-action.cpp 0x1cd80).  INFERRED helper (o55-gspl-2).
+    Iter Begin() const
+    {
+        Node **b = m_buckets;
+        while (b != m_pBucketsEnd && *b == NULL)
+            ++b;
+        Iter it = { b, *b };
+        return it;
+    }
     Iter Find(Key key) const
     {
         Node **b = BucketFor(key);
@@ -195,6 +205,32 @@ struct Unk_HashTable
         }
         Iter r = { b, node };
         return r;
+    }
+    // Relocate(delta, lo, hi): shift every pointer inside [lo, hi) by delta (NULL stays NULL):
+    // the links of all nodes (sentinel included), the bucket slots (walked from m_pMemory up to
+    // and including the end slot), then the table's own pointers.  Out-of-line copy at 0x7f3a20
+    // (movesequencer.cpp, <int32_t, void*>).  Name INFERRED (o55-gspl-2).
+    template <typename T>
+    static void RelocatePtr(T *&p, intptr_t delta, uintptr_t lo, uintptr_t hi)
+    {
+        char *q = (char *)p;
+        if (q < (char *)hi && q >= (char *)lo && q)
+            p = (T *)(q + delta);
+    }
+    void Relocate(intptr_t delta, uintptr_t lo, uintptr_t hi)
+    {
+        for (Node *n = m_pNodes; n <= m_pNodesEnd; ++n) {
+            RelocatePtr(n->prev, delta, lo, hi);
+            RelocatePtr(n->next, delta, lo, hi);
+        }
+        for (Node **b = (Node **)m_pMemory; b <= m_pBucketsEnd; ++b)
+            RelocatePtr(*b, delta, lo, hi);
+        RelocatePtr(m_buckets, delta, lo, hi);
+        RelocatePtr(m_pDeadList, delta, lo, hi);
+        RelocatePtr(m_pNodes, delta, lo, hi);
+        RelocatePtr(m_pNodesEnd, delta, lo, hi);
+        RelocatePtr(m_pMemory, delta, lo, hi);
+        RelocatePtr(m_pBucketsEnd, delta, lo, hi);
     }
 };
 

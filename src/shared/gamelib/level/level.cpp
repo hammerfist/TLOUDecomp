@@ -24,6 +24,7 @@ inline void* operator new(size_t, void* p) { return p; }   // placement new (no 
 #include "unk/msg.h"        // ScopedTempAllocator
 #include "unk/ndlib-io.h"   // Unk_FileSystem, Unk_Prefetcher, PrefetchFile
 #include "unk/nav.h"        // Unk_NavMeshArray, Unk_FindNavMeshParams, sub_08859a0
+#include "unk/spline.h"     // g_1643670, sub_0782430, sub_07823c0 (catmull-rom-manager.cpp)
 
 static const char s_file[] =
     "c:/perforce/discbot02/t1ps4final-1.11/shared/src/gamelib/level/level.cpp";
@@ -258,9 +259,6 @@ void         sub_07ff270(void* pRegions, Level* pLevel);
 void         sub_0805550(Unk_Region* pRegion, U32 kind);
 bool         sub_08052d0(Unk_Region* pRegion);
 void*        sub_0805390(Unk_Region* pRegion, Unk_RegionEntry* pEntry);
-extern U8    g_1643670[];
-void         sub_0782430(void* pMgr);
-void         sub_07823c0(void* pMgr, void* p);
 // g_167b580, LogoutLevel (action-pack-mgr.cpp): unk/nav.h.
 extern U8    g_1a999a0[];
 void         sub_0c17860(void* pMgr, void* pNode, U32 a);
@@ -834,7 +832,7 @@ bool sub_0798e40(float timeLimit, Level* pLevel)
         return false;
     if (r->m_pSpawners != NULL)
         sub_095c110(r->m_pSpawners, (U64)pLevel);
-    sub_0782430(g_1643670);
+    sub_0782430(&g_1643670);
     GameIfaceLevelCall(0xe8, pLevel);
     return true;
 }
@@ -1806,7 +1804,7 @@ bool LogoutResItem(Level* pLevel, I32 type, void* pPkg, void** pItem)
     case 0x11: {
         I32 n = *(I32*)(pItem + 4);
         for (void** p = pItem + 5; n != 0; p += 0xb, --n)
-            sub_07823c0(g_1643670, p);
+            sub_07823c0(&g_1643670, (const Unk_CatmullRomData*)p);
         break;
     }
     case 0x14:

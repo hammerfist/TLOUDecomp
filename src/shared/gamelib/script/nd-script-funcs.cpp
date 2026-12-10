@@ -33,6 +33,7 @@
 #include "unk/text.h"           // StringIdSelection
 #include "unk/gamelib-script.h"
 #include "unk/nav.h"            // nav-mesh manager (g_1520860), Unk_FindNavMeshParams
+#include "unk/feature.h"        // sub_06ed3b0 (feature-db-ref.cpp)
 
 // ---------------------------------------------------------------------------
 // Declarations first needed by part 1 of the natives.
@@ -385,7 +386,6 @@ void sub_06e4270(const Unk_07a0120* pRegion, Unk_06e4270List* pHits, Unk_06e3960
                  Unk_06ed3b0List* pOther, bool background);   // edges in a region [I]
 void sub_06e4580(const Unk_07a0120* pRegion, Unk_06e4270List* pHits, Unk_06e3960* pQuery,
                  Unk_06ed3b0List* pOther);                    // covers in a region [I]
-void sub_06ed3b0(void* p);                                    // [I] invalidate (disable variants only)
 
 // Centre of a region in world space, w = local w (radius).  [V] inlined
 static inline __m128 Unk_RegionCenterWs(const Unk_07a0120* pRegion)

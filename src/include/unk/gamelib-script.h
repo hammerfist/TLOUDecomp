@@ -220,8 +220,13 @@ I32        sub_08dbb60(StringId32 id);                        // enum from strin
 bool       sub_0bebb00(const void* pRecord, U32 typeId);      // type-record is-a test (TU 1385)
 void       sub_0898520(void* pHandle, const void* p);         // handle constructor [I]
 void*      sub_0898540(void* pHandle);                        // handle target [I]
-void*      sub_07824a0(void* pTable, StringId32 id, U32 arg);
-extern U8  g_1643670[];
+// CatmullRomManager (catmull-rom-manager.cpp, TU 768): the lock object and the locked find-by-name.
+// Same declarations as unk/spline.h (repeated here because spline-tracker.cpp keeps file-local
+// spline types that conflict with that header).
+struct Unk_CatmullRom;
+struct Unk_CatmullRomLock;
+extern Unk_CatmullRomLock g_1643670;
+Unk_CatmullRom* sub_07824a0(void* pLock, StringId32 nameId, U32 mode);
 void*      sub_07dea90(Process* pObj);                        // anim/skeleton data of the object [I]
 I32        sub_07e00e0(Process* pObj, StringId32 jointId);    // joint index, < 0 when absent
 const Locator* sub_09f6a80(void* pJoints, I32 index);         // joint locator

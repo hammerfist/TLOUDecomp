@@ -31,6 +31,7 @@
 #include "unk/game-object.h"
 #include "unk/msg.h"            // ScopedTempAllocator (wave 3, recon-obj-g)
 #include "unk/nav.h"            // NavPolyHandle, sub_089a6e0 (nav-mesh manager)
+#include "unk/spline.h"         // g_1643670, sub_0782a70 / sub_0782ba0 (catmull-rom-manager.cpp)
 
 void* operator new(size_t size);
 void  operator delete(void* p) noexcept;
@@ -927,9 +928,6 @@ void  sub_09ff2d0(void* pPool, void* pAnimData, U32 a);       // anim-mgr.cpp [I
 void  sub_09ff3b0(void* pPool, void* pAnimData, U32 a);       // anim-mgr.cpp [I]
 void  sub_09ff4a0(void* pPool, void* pAnimData);              // anim-mgr.cpp [I]
 U32   sub_0920650(void* pBody, U32 a);                        // composite-body.cpp [I]
-extern U8 g_1643670[];                                        // platform-object registry [I]
-void  sub_0782a70(void* pReg, NdGameObject* pObj);            // register [I]
-void  sub_0782ba0(void* pReg, NdGameObject* pObj);            // unregister [I]
 void* sub_0bee120(U32 lookId);                                // look record (+4 skeleton name id) [I]
 void* sub_09d14d0(U32 id);                                    // skel-table.cpp (+0x50 skeleton id) [I]
 void* sub_09cb420(U32 id);                                    // (+0x28 skeleton id) [I]
@@ -1039,7 +1037,7 @@ void sub_07e1290(NdGameObject* pObj)
     if (!v)
         return;
     pObj->field_2f0 |= 1;
-    sub_0782a70(g_1643670, pObj);
+    sub_0782a70(&g_1643670, pObj);
 }
 
 // @func 0x007e1300
@@ -1060,7 +1058,7 @@ bool sub_07e1300(NdGameObject* pObj)
 // @func 0x007e1340
 void sub_07e1340(NdGameObject* pObj)
 {
-    sub_0782a70(g_1643670, pObj);
+    sub_0782a70(&g_1643670, pObj);
 }
 
 // @func 0x007e1360
@@ -1118,7 +1116,7 @@ void NdGameObject::vf_158()
         struct Unk_KillListener { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void vf_28(NdGameObject* p); };
         ((Unk_KillListener*)field_2d8)->vf_28(this);
     }
-    sub_0782ba0(g_1643670, this);
+    sub_0782ba0(&g_1643670, this);
     if (field_198) {
         sub_0764790((SsInstance*)field_198);
         field_198 = NULL;
@@ -4279,7 +4277,7 @@ I32 sub_07e4760(NdGameObject* pObj, void* pBody)
         }
         if (v) {
             pObj->field_2f0 |= 1;
-            sub_0782a70(g_1643670, pObj);
+            sub_0782a70(&g_1643670, pObj);
         }
     }
     return 0;
@@ -4626,7 +4624,7 @@ U32 NdGameObject::vf_380(U64 a1)
         }
         if (v) {
             field_2f0 |= 1;
-            sub_0782a70(g_1643670, this);
+            sub_0782a70(&g_1643670, this);
         }
     }
     return 0;

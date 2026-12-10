@@ -16,43 +16,17 @@
 #include "unk/startup.h"     // PushAllocator, PopAllocator
 #include "unk/assert.h"
 #include "../../corelib/memory/allocator-heap.h"
+#include "unk/gamelib-player.h"   // PlayerMoveSequencer, Unk_MoveAction (movesequencer.cpp, TU 828)
 
 #define MOVEACTIONCONTROLLER_FILE \
     "c:/perforce/discbot02/t1ps4final-1.11/shared/src/gamelib/player/moveactioncontroller.cpp"
-
-// An entry in one of the sequencer's circular, doubly linked action lists.
-struct Unk_MoveAction
-{
-    void*           vptr;        // +0x00 INFERRED
-    Unk_MoveAction* m_pNext;     // +0x08
-    Unk_MoveAction* m_pPrev;     // +0x10
-    uint32_t        field_18;
-    int32_t         m_id;        // +0x1c set from the controller's pending id when negative
-    uint64_t        field_20;
-    void*           m_pOwner;    // +0x28 controller that created the action
-};
-
-// movesequencer.cpp (TU 828).  Only what this TU touches.
-class Unk_MoveSequencer
-{
-public:
-    Unk_MoveAction* sub_07f3b40(int channel);                          // first action of a channel
-    Unk_MoveAction* sub_07f3b60(int channel);                          // UNRESOLVED (an action or NULL)
-    Unk_MoveAction* sub_07f3b90(int channel);                          // list end (sentinel) of a channel
-    void            sub_07f3d50(Unk_MoveAction* pAction, int channel); // remove / release an action
-    void            sub_07f3ef0(int channel, Unk_MoveAction* pAction); // append an action to a channel
-    void*           sub_07f4770();                                     // block for a new action, or NULL
-
-    uint8_t pad_00[0x128];
-    int32_t m_actionSize;        // +0x128 size of the block returned by sub_07f4770
-};
 
 class MoveActionController
 {
 public:
     MoveActionController();
     virtual ~MoveActionController();                                            // +0x00 / +0x08
-    virtual void sub_07f4b10(void* a1, Unk_MoveSequencer* pSequencer);          // +0x10
+    virtual void sub_07f4b10(void* a1, PlayerMoveSequencer* pSequencer);          // +0x10
     virtual void sub_07f4f90(intptr_t delta, uintptr_t lo, uintptr_t hi);       // +0x18 relocate
     virtual void sub_07f4b30();                                                 // +0x20
     virtual void vf_28();   // +0x28 0x439ac0, a bare `ret` outside this TU (UNRESOLVED owner)
@@ -73,7 +47,7 @@ public:
     int32_t            m_pendingId;     // +0x110 -2: no allocator pushed
     uint32_t           pad_114;
     void*              field_118;       // +0x118
-    Unk_MoveSequencer* m_pSequencer;    // +0x120
+    PlayerMoveSequencer* m_pSequencer;    // +0x120
 };
 
 static const int kNoPendingAction = -2;
@@ -85,7 +59,7 @@ MoveActionController::MoveActionController()
 }
 
 // @func 0x007f4b10
-void MoveActionController::sub_07f4b10(void* a1, Unk_MoveSequencer* pSequencer)
+void MoveActionController::sub_07f4b10(void* a1, PlayerMoveSequencer* pSequencer)
 {
     field_118 = a1;
     m_pendingId = kNoPendingAction;
@@ -100,8 +74,8 @@ void MoveActionController::sub_07f4b30()
 // @func 0x007f4b40
 void MoveActionController::CreateAction(int id)
 {
-    Unk_MoveSequencer* pSequencer = m_pSequencer;
-    void* pAction = pSequencer->sub_07f4770();
+    PlayerMoveSequencer* pSequencer = m_pSequencer;
+    void* pAction = pSequencer->AllocAction();
     RECON_ASSERT(pAction != NULL, "pAction != NULL", MOVEACTIONCONTROLLER_FILE, "CreateAction", 0x23);
     m_pendingId = id;
     m_heap.sub_0c7ec20(pAction, pSequencer->m_actionSize);
@@ -121,12 +95,12 @@ void MoveActionController::sub_07f4be0()
 // Releases every action of the channel, then appends pAction (tagged with this controller).
 void MoveActionController::sub_07f4c10(int channel, Unk_MoveAction* pAction)
 {
-    Unk_MoveSequencer* pSequencer = m_pSequencer;
+    PlayerMoveSequencer* pSequencer = m_pSequencer;
     Unk_MoveAction* pCur = pSequencer->sub_07f3b40(channel);
     Unk_MoveAction* pEnd = pSequencer->sub_07f3b90(channel);
     while (pCur != pEnd) {
         Unk_MoveAction* pNext = pCur->m_pNext;
-        pSequencer->sub_07f3d50(pCur, channel);
+        pSequencer->RemovePlayerMoveAction(pCur, channel);
         pCur = pNext;
     }
     sub_07f4cd0(channel, pAction);
@@ -150,7 +124,7 @@ void MoveActionController::sub_07f4cd0(int channel, Unk_MoveAction* pAction)
 // clang 3.8.1 keeps one loop.  Same for sub_07f4dd0 and sub_07f4e80.
 Unk_MoveAction* MoveActionController::sub_07f4d20(int channel, int id, bool anyOwner)
 {
-    Unk_MoveSequencer* pSequencer = m_pSequencer;
+    PlayerMoveSequencer* pSequencer = m_pSequencer;
     Unk_MoveAction* pCur = pSequencer->sub_07f3b40(channel);
     Unk_MoveAction* pEnd = pSequencer->sub_07f3b90(channel);
     for (; pCur != pEnd; pCur = pCur->m_pNext) {
@@ -165,7 +139,7 @@ Unk_MoveAction* MoveActionController::sub_07f4d20(int channel, int id, bool anyO
 // anyOwner).
 void MoveActionController::sub_07f4dd0(int channel, bool anyOwner)
 {
-    Unk_MoveSequencer* pSequencer = m_pSequencer;
+    PlayerMoveSequencer* pSequencer = m_pSequencer;
     Unk_MoveAction* pCur = pSequencer->sub_07f3b40(channel);
     Unk_MoveAction* pEnd = pSequencer->sub_07f3b90(channel);
     if (pCur != pEnd)
@@ -173,7 +147,7 @@ void MoveActionController::sub_07f4dd0(int channel, bool anyOwner)
     while (pCur != pEnd) {
         Unk_MoveAction* pNext = pCur->m_pNext;
         if (anyOwner || pCur->m_pOwner == this)
-            pSequencer->sub_07f3d50(pCur, channel);
+            pSequencer->RemovePlayerMoveAction(pCur, channel);
         pCur = pNext;
     }
 }
@@ -182,13 +156,13 @@ void MoveActionController::sub_07f4dd0(int channel, bool anyOwner)
 // Releases every action of the channel (only this controller's unless anyOwner).
 void MoveActionController::sub_07f4e80(int channel, bool anyOwner)
 {
-    Unk_MoveSequencer* pSequencer = m_pSequencer;
+    PlayerMoveSequencer* pSequencer = m_pSequencer;
     Unk_MoveAction* pCur = pSequencer->sub_07f3b40(channel);
     Unk_MoveAction* pEnd = pSequencer->sub_07f3b90(channel);
     while (pCur != pEnd) {
         Unk_MoveAction* pNext = pCur->m_pNext;
         if (anyOwner || pCur->m_pOwner == this)
-            pSequencer->sub_07f3d50(pCur, channel);
+            pSequencer->RemovePlayerMoveAction(pCur, channel);
         pCur = pNext;
     }
 }
@@ -219,7 +193,7 @@ void MoveActionController::sub_07f4f90(intptr_t delta, uintptr_t lo, uintptr_t h
         field_118 = p + delta;
     p = (char*)m_pSequencer;
     if (p < (char*)hi && p >= (char*)lo && p)
-        m_pSequencer = (Unk_MoveSequencer*)(p + delta);
+        m_pSequencer = (PlayerMoveSequencer*)(p + delta);
 }
 
 // @func 0x007f5000 sym=_ZN20MoveActionControllerD0Ev

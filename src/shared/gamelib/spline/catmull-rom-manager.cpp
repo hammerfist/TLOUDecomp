@@ -47,14 +47,7 @@ inline void* operator new[](size_t size, U32 memId) { return sub_0c814f0(size, m
 // Globals of the TU
 // ---------------------------------------------------------------------------
 
-// Lock object at g_1643670 (0x20 bytes; unk/gamelib-script.h declares it as U8[]).  Only this
-// TU knows its type: a spin lock whose constructor is 0x781f00.  Class name UNRESOLVED.
-struct Unk_CatmullRomLock
-{
-    Unk_SpinLock m_lock;
-    Unk_CatmullRomLock();
-};
-
+// Lock object at g_1643670 (Unk_CatmullRomLock, declared in unk/spline.h).
 Unk_CatmullRomLock g_1643670;
 CatmullRomManager  g_1643690;
 
@@ -851,7 +844,7 @@ void sub_0782ba0(void* pLock, NdGameObject* pObj)
 }
 
 // @func 0x00782cd0
-CatmullRomManager::SplineRecord* sub_0782cd0(U8* pLock)
+CatmullRomManager::SplineRecord* sub_0782cd0(void* pLock)
 {
     Unk_SpinLockAcquire((volatile int64_t*)pLock);
     CatmullRomManager::SplineRecord* p = g_1643690.m_aSplineRecord;
