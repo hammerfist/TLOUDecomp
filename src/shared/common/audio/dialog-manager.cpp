@@ -323,6 +323,23 @@ void sub_0015060(void) {
     sub_04f9690(g_0015eed78);
 }
 
+// @func 0x000150e0
+void sub_00150e0(void *, uint32_t mode) {
+    if (mode < 3) {
+        sub_0063360(1);
+        memcpy(g_001565d98.field_118, g_00108af40, 0x10);
+        memcpy(g_001565d98.field_118 + 0x10, g_00108af50, 0x10);
+        sub_0a7a750(&g_1769bb0, g_1769bb0.field_c8, sub_0015160, nullptr);
+        return;
+    }
+    if (mode == 3) {
+        sub_0063360(3);
+        return;
+    }
+    if (mode == 4)
+        sub_0063360(2);
+}
+
 // @func 0x00015160
 bool sub_0015160(Process *process, void *) {
     Character *character = sub_0095ba0(process);

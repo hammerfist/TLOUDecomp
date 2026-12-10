@@ -93,3 +93,9 @@
 - Added `unk/game-player.h` for the cross-subsystem function/global declaration, and the observed constant declarations to `unk/common-audio.h`. The function name remains a placeholder.
 - ABI check found no contradiction. The TU compiles; `0x15060` reports `MISMATCH` and has not been behaviorally tested. All seven `common-audio.h` consumers compiled. TU 10 now has 37 reconstructed functions: 14 `MATCH`, 2 `MATCH*`, 21 `MISMATCH`.
 - Implementation commit: `b0d65ca` (`Reconstruct TU 10 shared state initialization`).
+
+### TU 10 state-mode handler
+
+- Reconstructed `sub_00150e0`: modes 0–2 set faction mode 1, copy two observed blocks, and run the CharacterTree callback; mode 3 sets faction mode 3; mode 4 sets faction mode 2; other values return without action.
+- Added declarations for the two constant blocks. ABI check found no contradiction; the TU and all seven `common-audio.h` consumers compile. The function reports `MISMATCH`, has not been behaviorally tested, and keeps its address placeholder.
+- TU 10 now has 38 reconstructed functions: 14 `MATCH`, 2 `MATCH*`, 22 `MISMATCH`.
