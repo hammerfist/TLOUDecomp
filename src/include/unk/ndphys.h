@@ -1790,5 +1790,11 @@ void* sub_0909750(void* p);
 uint32_t sub_08d26c0(const void* pBody);                   // 0x8d26c0 joint count [I]
 Locator  sub_08d2e90(const void* pBody, uint32_t index);   // 0x8d2e90 joint locator (sret) [I]
 
+// simple-probe.cpp (TU 941, not reconstructed) [N _SimpleProbe]: ray (radius below a
+// threshold) or sphere probe; returns the hit fraction.  Reads rdi, rsi, rdx, rcx, r8b, xmm0
+// [V abi]; the caller in TU 151 also sets r9d = 0 and xmm1 = 0 (a6, a7: unread).
+// Declared by o55-gbeh-2.
+float _SimpleProbe(const Unk_Vec4* pStart, const Unk_Vec4* pDir, void* pResult, const void* pFilter,
+                   float radius, bool a5, int32_t a6, float a7);
 
 #endif // UNK_NDPHYS_H

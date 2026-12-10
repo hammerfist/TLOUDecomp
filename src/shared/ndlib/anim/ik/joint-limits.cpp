@@ -37,15 +37,8 @@ ND_TU_STATIC_HELPERS(sub_0a12050, sub_0a12110)
 // ---- file-local layouts (only this TU touches them so far; jacobian-ik.cpp, TU 1129, will
 // share Unk_JointLimitMap when it is reconstructed) ----
 
-// Limit data of one joint, 0x80 bytes (the chain-side array 0xa19910 uses a 0x80 stride).
-struct Unk_JointLimitData
-{
-    uint8_t pad_00[0x40];
-    void*   m_ptrs[5];   // +0x40 [V 0xa12374..0xa123f4] relocated pointers (+0x48 read by ApplyJointLimit)
-    int32_t m_type;      // +0x68 [V 0xa15810] 0 = no limit
-    float   m_6c;        // +0x6c [V 0xa15844]
-    uint8_t pad_70[0x10];
-};
+// Unk_JointLimitData (limit data of one joint, 0x80 bytes) and ApplyJointLimit are declared in
+// unk/anim-layer.h (moved there by o55-ndanim-10: the joint chain holds an array of them).
 
 // One limit entry, 0x90 bytes; the constructor (0xa12230) zeroes it.
 struct Unk_JointLimitEntry
@@ -64,8 +57,6 @@ struct Unk_JointLimitDefs
     uint32_t           pad_04;
     Unk_JointLimitDef* m_pDefs;   // +0x08 [V 0xa125db]
 };
-
-struct Unk_JointChain;
 
 class Unk_JointLimits
 {
@@ -89,10 +80,7 @@ struct Unk_JointLimitMap
     int32_t  m_count;    // +0x10 [V 0xa12277]
 };
 
-// Defined in this TU, not reconstructed.  The third ApplyJointLimit argument is never read
-// (the in-TU callers leave rdx undefined, 0xa19910 passes 0); its type is UNRESOLVED.
-void ApplyJointLimit(Unk_JointChain* pJoints, Unk_JointLimitData* ikData, int unused, int joint,
-                     void* pScratch);
+// Defined in this TU, not reconstructed (ApplyJointLimit: unk/anim-layer.h).
 bool SetupJointConstraintAnim(Unk_JointLimits* pLimits, Unk_JointLimitEntry* pEntry,
                               Unk_JointLimitDef* pDef);
 bool SetupJointConstraintConePoints(Unk_JointLimits* pLimits, Unk_JointLimitEntry* pEntry,

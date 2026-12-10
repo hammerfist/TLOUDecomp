@@ -477,6 +477,10 @@ struct Unk_PathWaypoints
     Unk_Vec4 m_points[kMaxCount];   // +0x010 [V]
 };
 
+// TU 896 (no path): facing direction of an action pack (switch on +0xc4), sret; zero for
+// other kinds [V 0x898e60].  Declared by o55-gbeh-2 (behavior-interact-env-utils.cpp).
+Unk_Vec4 sub_0898e60(const Unk_ActionPack* pAp);
+
 // ---------------------------------------------------------------------------
 // Nav path nodes and links (nav-path-node-mgr.cpp TU 908).  Appended by o55-nav-2.
 // Messages 'NavPathNode limit exceeded!' / 'NavPathLink limit exceeded!' name the two
@@ -786,6 +790,7 @@ void            sub_0895ff0(Unk_ActionPackMgr* pMgr, Unk_ActionPack* pAp);
 void            sub_08960d0(Unk_ActionPackMgr* pMgr, Unk_ActionPack* pAp);
 void            sub_0896190(Unk_ActionPackMgr* pMgr, Unk_ActionPack* pAp);
 Unk_ActionPack* sub_0896250(Unk_ActionPackMgr* pMgr, uint32_t id);
+bool            sub_0898560(const void* pHandle); // 0x898560: valid ID whose manager lookup returned NULL.
 Unk_ActionPackMutex* sub_0896290(Unk_ActionPackMgr* pMgr, uint32_t nameId);
 void            LogoutLevel(Unk_ActionPackMgr* pMgr, Level* pLevel);
 void            sub_08965b0(Unk_ActionPackMgr* pMgr);

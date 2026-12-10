@@ -905,6 +905,8 @@ struct Unk_9f99e0_Clip {
     uint8_t pad_20[2];
     uint16_t field_22;     // +0x22 [V 0x9cfca4] frame count [I] (o55-ndanim-3)
     float   field_24;      // +0x24 [V] > 0 tested
+    float   field_28;      // +0x28 [V 0x9dc516] multiplied with field_2c (o55-ndanim-11)
+    float   field_2c;      // +0x2c [V 0x9dc51b] (nd-anim-util.cpp scales field_2c * 30 * field_28 by a phase)
 };
 struct Unk_9f99e0_Entry {
     const char*      field_00;   // +0x00 [V 0x9e15ca] name printed with %s (o55-ndanim-4)
@@ -916,7 +918,8 @@ struct Unk_9f99e0_Entry {
     uint8_t          field_24;   // +0x24 [V 0x9e1446] flags; bit 2: streamed (o55-ndanim-4), bit 0: loops
     uint8_t          pad_25[3];
     Unk_9f99e0_Clip *field_28;   // +0x28 [V]
-    uint8_t          pad_30[0x10];
+    const struct Unk_AnimChannelList* m_pChannels;   // +0x30 [V 0x9df9b5] channel ids (o55-ndanim-11)
+    uint8_t          pad_38[8];
     uint32_t         m_skelId;   // +0x40 [V 0x9d7167] skeleton id the art item belongs to (o55-ndanim-7)
 };
 Unk_9f99e0_Entry* sub_09f99e0(void* pAnimControl, uint32_t id);   // 0x9f99e0
@@ -1266,7 +1269,9 @@ static inline bool Unk_AnimEntryLoops(const Unk_9f99e0_Entry* p)
 // TU 1107 (ndlib/anim, unsorted): evaluates one channel of an animation at a phase.  The request
 // layout is the one nd-game-object.cpp keeps file-locally as Unk_PartRequest (0x7e8383); the
 // output is scale, rotation quaternion, translation (0x9f36e9 writes the identity on failure).
-struct Unk_AnimChannelRequest
+// 16-byte aligned: every caller places it at a 16-aligned frame slot (0x9dc5b8, 0x9e4af1;
+// o55-ndanim-11).
+struct alignas(16) Unk_AnimChannelRequest
 {
     uint64_t          field_00;   // +0x00 UNRESOLVED: not written by the callers seen
     Unk_9f99e0_Entry* m_pAnim;    // +0x08 [V 0x9f364e]
@@ -2083,67 +2088,156 @@ const Unk_Vec4*           sub_09f6a80(const Unk_AnimDataSub28* self, uint32_t in
 // for weapon-grip-modifier.cpp, which embeds an Unk_ArmIk at +0x28 and inlines its destructor.
 // [V 0xa09890 ctor, 0xa166d0 base chain dtor, 0x209b00 inlined dtors]
 #include "unk/assert.h"   // RECON_ASSERTF in the armik.h inline Init overrides
+class Process;
+struct Unk_ProcessHandleRec;   // unk/process.h
+// Joint data block of a chain (m_jointData [N assert 'm_jointData', GetJointLocLs 0xa17360]);
+// arrays indexed by chain joint.  Pointers +0x00..+0x20 are relocated by 0xa167f0.
+// Updated by o55-ndanim-10 (joint-chain.cpp).
+struct Unk_JointChainData
+{
+    Locator*  m_jointLocLs;   // +0x00 [V 0xa17472] local-space locators (GetJointLocLs) [I role]
+    Locator*  m_jointLocWs;   // +0x08 [V 0xa1749e] world-space locators [I role]
+    void*     m_10;           // +0x10 [V 0xa16923] relocated; UNRESOLVED
+    float*    m_18;           // +0x18 [V 0xa1786d] per-joint length summed by sub_0a17830 [I role]
+    bool*     m_jointValid;   // +0x20 [N assert 'm_jointData->m_jointValid[jointOffset]']
+    float     m_28;           // +0x28 [V 0xa178a4]
+    uint32_t  pad_2c;
+    Unk_Vec4  m_30;           // +0x30 [V 0x9efb00] written by Unk_LegIkChain::vf_70
+    Unk_Vec4  m_40;           // +0x40 [V 0x9efb00]
+};
+// Joint limit data (joint-limits.cpp, TU 1131), 0x80 bytes; moved here from joint-limits.cpp by
+// o55-ndanim-10 because the chain's limit table (m_30) holds an array of them.
+struct Unk_JointLimitData
+{
+    uint8_t pad_00[0x40];
+    void*   m_ptrs[5];   // +0x40 [V 0xa12374..0xa123f4] relocated pointers (+0x48 read by ApplyJointLimit);
+                         //       the chain destructor 0xa166d0 frees [0..2] with operator delete[]
+    int32_t m_type;      // +0x68 [V 0xa15810, 0xa19921] 0 = no limit
+    float   m_6c;        // +0x6c [V 0xa15844]
+    uint8_t pad_70[0x10];
+};
+// Limit table of a chain (+0x30): a DC symbol and one Unk_JointLimitData per chain joint.  Only
+// joint-chain.cpp touches its members, so it is defined there.
+struct Unk_JointChainLimits;
 // Corrected by o55-ndanim-8 (armik.cpp): joint-chain.cpp has two levels.  The base (vtable
 // 0x14eb668, 13 slots: slot 0 Init(Process*) 0xa167d0, slots 1/2 destructor 0xa166d0/0xa167b0,
 // slot 3 relocate 0xa167f0, slots 4, 6, 8..12 pure) and the chain proper (vtable 0x14eb6e0,
 // constructor 0xa19b50 sets type +0x18 = 2; slot 0 0xa19ba0; slot 13 Init(Process*, start, end)
 // 0xa19c00).  The chain's own destructor is empty and inline: ~ArmIkChain (0xa0a9f0) jumps
-// straight to the base destructor.  Data starts at +0x08 (fields set by 0xa19b50/0xa167d0).
-class Process;
+// straight to the base destructor (Unk_JointChain's D2/D0 are emitted in joint-chain.cpp at
+// 0xa1a860 / 0xa1a870).  Slot signatures from joint-chain.cpp (o55-ndanim-10): slot 4 returns
+// the parent of a chain joint (Unk_JointChain: joint - 1), slot 8 brings a joint's world
+// locator up to date, slot 9 invalidates from a joint, slot 10 tests validity.
 class Unk_JointChainBase                   // vtable 0x14eb668 [V 0xa166d0]
 {
 public:
+    Unk_JointChainBase();                                               // 0xa16690 (inlined everywhere)
     virtual bool Init(Process* pObj);                                   // 0  0xa167d0
     virtual ~Unk_JointChainBase();                                      // 1, 2  0xa166d0, 0xa167b0
     virtual void vf_18(intptr_t delta, uintptr_t lo, uintptr_t hi);    // 3  relocate 0xa167f0 [V 0xa0994f]
-    virtual void vf_20() = 0;                                           // 4
+    virtual int  vf_20(int joint) = 0;                                  // 4  parent joint [V 0xa17338]
     virtual void vf_28();                                               // 5  0xa184e0
     virtual void vf_30() = 0;                                           // 6
     virtual void vf_38();                                               // 7  0xa19a60
-    virtual void vf_40() = 0;                                           // 8
-    virtual void vf_48() = 0;                                           // 9
-    virtual void vf_50() = 0;                                           // 10
-    virtual void vf_58() = 0;                                           // 11
+    virtual void vf_40(int joint) = 0;                                  // 8  [V 0xa17490]
+    virtual void vf_48(int joint, bool flag) = 0;                       // 9  [V 0xa19111]
+    virtual bool vf_50(int joint) = 0;                                  // 10 [V 0xa19fd0]
+    virtual void vf_58(int joint) = 0;                                  // 11 [V 0xa19fe0]
     virtual void vf_60() = 0;                                           // 12
 
-    void*    m_08;     // +0x08 [V 0xa167dc] owner +0x78
-    uint32_t m_10;     // +0x10 [V 0xa167e0] owner +0x8c
+    Unk_ProcessHandleRec* m_08;     // +0x08 [V 0xa167dc] owner +0x78 (handle record)
+    uint32_t m_10;     // +0x10 [V 0xa167e0] owner +0x8c (unique id)
     uint32_t pad_14;
     uint16_t m_type;   // +0x18 [V 0xa19b84] 2 = Unk_JointChain, 3 = Unk_ArmIkChain [V 0xa08bcd]
-    uint16_t m_1a;     // +0x1a [V 0xa19b5b]
+    int16_t  m_numJoints;   // +0x1a [N assert 'jointOffset < m_numJoints'] (was m_1a)
     uint32_t pad_1c;
-    uint64_t m_20;     // +0x20 [V 0xa19b70] cleared by one 16-byte store with +0x28
-    void*    m_28;     // +0x28 [V 0x9efb35] joint data block (+0x30, +0x40 written by 0x9efb00)
-    uint64_t m_30;     // +0x30 [V 0xa19b75]
-    int32_t  m_38;     // +0x38 [V 0xa19b8a] -1
+    int16_t* m_20;     // +0x20 [V 0xa171b0] skeleton joint index of each chain joint [I role]
+    Unk_JointChainData* m_jointData;   // +0x28 [N assert 'm_jointData'] (was m_28)
+    Unk_JointChainLimits* m_30;        // +0x30 [V 0xa166f9]
 };
 class Unk_JointChain : public Unk_JointChainBase   // vtable 0x14eb6e0, 14 slots [V 0xa19b50]
 {
 public:
     Unk_JointChain();                                                   // 0xa19b50
     virtual bool Init(Process* pObj);                                   // 0  0xa19ba0
-    virtual void vf_20();                                               // 4  0xa19d30
+    virtual int  vf_20(int joint);                                      // 4  0xa19d30
     virtual void vf_30();                                               // 6  0xa19d40
-    virtual void vf_40();                                               // 8  0xa19e60
-    virtual void vf_48();                                               // 9  0xa19fb0
-    virtual void vf_50();                                               // 10 0xa19fd0
-    virtual void vf_58();                                               // 11 0xa19fe0
+    virtual void vf_40(int joint);                                      // 8  0xa19e60
+    virtual void vf_48(int joint, bool flag);                           // 9  0xa19fb0
+    virtual bool vf_50(int joint);                                      // 10 0xa19fd0
+    virtual void vf_58(int joint);                                      // 11 0xa19fe0
     virtual void vf_60();                                               // 12 0xa19fc0
     virtual bool Init(Process* pObj, uint32_t startJoint, uint32_t endJoint);   // 13 0xa19c00 (joint name ids)
+
+    int32_t  m_38;     // +0x38 [V 0xa19b8a] -1; first joint whose world locator is stale [I role]
 };
 // Joint index (in the chain) of a joint name id, < 0 when absent.  [V 0xa08c3f; INFERRED role]
-int32_t sub_0a17200(Unk_JointChain* pChain, uint32_t jointName);
+int32_t sub_0a17200(Unk_JointChainBase* pChain, uint32_t jointName);
 // Joint `joint` as two vectors: [0] position, [1] rotation (same declaration as unk/leg-ik.h).
-const Unk_Vec4* sub_0a17480(Unk_JointChain* pChain, int joint);
+const Unk_Vec4* sub_0a17480(Unk_JointChainBase* pChain, int joint);
 // Called for (shoulder, elbow) and (elbow, wrist) before the arm IK solve; result unused.  [V 0xa08d16]
-float sub_0a17830(Unk_JointChain* pChain, int joint, int childJoint);
+float sub_0a17830(Unk_JointChainBase* pChain, int joint, int childJoint);
 // Rotates `joint` by `rot` (same declaration as unk/leg-ik.h).  INFERRED role.
 Unk_Vec4 sub_0a186c0(Unk_JointChain* pChain, int joint, const Unk_Vec4& rot, bool flag);
 // Owner process of the chain [I] (footik.cpp 0x9efb12), skeleton joint of chain joint `joint` [I]
 // (0x9efb2a), and a chain update run before reading joints [I] (0x9efb0a, 0xa0a63b).
-Process* sub_0a17130(Unk_JointChain* pChain);
-int32_t  sub_0a171b0(Unk_JointChain* pChain, int joint);
+Process* sub_0a17130(Unk_JointChainBase* pChain);
+int32_t  sub_0a171b0(Unk_JointChainBase* pChain, int joint);
 void     sub_0a17d80(Unk_JointChain* pChain);
+// Moves the chain by `offset` (leg-ik.cpp root adjustment).  INFERRED role.  [V 0x960b65]
+void     sub_0a195a0(Unk_JointChain* pChain, const Unk_Vec4& offset, bool flag);
+// Clamps chain joint `joint` against `ikData` (joint-limits.cpp, TU 1131, not reconstructed).
+// The third argument is never read (UNRESOLVED type); `pScratch` is a 0x50-byte stack buffer or
+// NULL.  [N assert function name]  First parameter: the chain (0xa1993b passes it).
+void ApplyJointLimit(Unk_JointChainBase* pChain, Unk_JointLimitData* ikData, int unused, int joint,
+                     void* pScratch);   // 0xa15780
+// Further joint-chain.cpp accessors (o55-ndanim-10).  Chain joint = index into the chain,
+// skeleton joint = m_20[chain joint].  Roles INFERRED unless a name is given.
+const Locator* GetJointLocLs(const Unk_JointChainBase* pChain, int jointOffset);   // 0xa17360 [N assert function]
+Locator  sub_0a174b0(Unk_JointChainBase* pChain, int joint);                          // 0xa174b0 (not reconstructed)
+void*    sub_0a170e0(Unk_JointChainBase* pChain);                    // 0xa170e0 limit table DC symbol value
+int      sub_0a171c0(const Unk_JointChainBase* pChain, int skelJoint);          // 0xa171c0 chain joint of a skeleton joint, -1
+int      sub_0a172e0(Unk_JointChainBase* pChain, uint32_t jointName);          // 0xa172e0 skeleton joint of a joint name, -1
+bool     sub_0a17310(Unk_JointChainBase* pChain, int joint, int childJoint);   // 0xa17310 joint is childJoint or a parent of it
+const Locator*  sub_0a17660(const Unk_JointChainBase* pChain, int skelJoint);  // 0xa17660 GetJointLocLs by skeleton joint
+const Unk_Vec4* sub_0a176b0(Unk_JointChainBase* pChain, int skelJoint);        // 0xa176b0 sub_0a17480 by skeleton joint
+Locator  sub_0a17710(Unk_JointChainBase* pChain, int skelJoint);               // 0xa17710 sub_0a174b0 by skeleton joint
+const Unk_Vec4* sub_0a17760(Unk_JointChainBase* pChain, uint32_t jointName);   // 0xa17760 sub_0a17480 by joint name
+float    sub_0a178a0(const Unk_JointChainBase* pChain);                         // 0xa178a0 m_jointData->m_28
+bool     sub_0a178b0(const Unk_JointChainBase* pChain, const uint64_t* pBits, int firstJoint); // 0xa178b0 128-bit joint set test
+const Unk_Vec4* sub_0a188c0(Unk_JointChainBase* pChain, int joint);            // 0xa188c0 sub_0a17480 of the parent
+void     sub_0a190f0(Unk_JointChainBase* pChain, int joint, const Unk_Vec4& rot, bool flag);    // 0xa190f0 set local rotation
+void     sub_0a19270(Unk_JointChainBase* pChain, int joint, const Locator& loc, bool flag);     // 0xa19270 set local locator
+void     sub_0a19430(Unk_JointChainBase* pChain, int skelJoint, const Locator& loc, bool flag); // 0xa19430 same by skeleton joint
+void     sub_0a19910(Unk_JointChainBase* pChain, int joint);                    // 0xa19910 apply the joint's limit
+void     sub_0a19950(Unk_JointChainBase* pChain);                               // 0xa19950 apply the limits of joints 1..n-1
+struct Unk_JointChainLimitSel;   // joint-chain.cpp (file-local view)
+void     sub_0a199d0(Unk_JointChainBase* pChain, const Unk_JointChainLimitSel* pSel); // 0xa199d0 apply the limits of listed joints
+
+// Joint chain with an explicit parent table (vtable 0x14eb760, 15 slots; constructor 0xa1a010
+// sets type +0x18 = 1).  0x48 bytes.  Used by Unk_ArmIkRig (armik.cpp).  Slot signatures not
+// listed here are UNRESOLVED; the functions not marked are not reconstructed.  (o55-ndanim-10)
+class Unk_JointChain_14eb760 : public Unk_JointChainBase
+{
+public:
+    Unk_JointChain_14eb760();                                           // 0xa1a010
+    virtual bool Init(Process* pObj);                                   // 0  0xa1a890
+    virtual ~Unk_JointChain_14eb760();                                  // 1, 2  0xa1a050, 0xa1a090
+    virtual void vf_18(intptr_t delta, uintptr_t lo, uintptr_t hi);    // 3  0xa1a4f0
+    virtual int  vf_20(int joint);                                      // 4  0xa1a540 m_parents[joint]
+    virtual void vf_28();                                               // 5  0xa1a5f0
+    virtual void vf_30();                                               // 6  0xa1a550
+    virtual void vf_40(int joint);                                      // 8  0xa1a620
+    virtual void vf_48(int joint, bool flag);                           // 9  0xa1a780
+    virtual bool vf_50(int joint);                                      // 10 0xa1a7e0 m_valid[joint]
+    virtual void vf_58(int joint);                                      // 11 0xa1a7f0 m_valid[joint] = true
+    virtual void vf_60();                                               // 12 0xa1a5a0
+    virtual void vf_68();                                               // 13 0xa1a0d0
+    virtual void vf_70();                                               // 14 0xa1a1c0
+
+    int16_t* m_parents;   // +0x38 [V 0xa1a540] parent chain joint of each joint [I role]; freed by the destructor
+    bool*    m_valid;     // +0x40 [V 0xa1a7e0] [I role]; not freed by the destructor [V 0xa1a050]
+};
 
 // ArmIkChain [N assert message 'this variant of Init() it not intended to be used for
 // ArmIkChain', '.\ndlib/anim/armik.h'].  0x50 bytes.  [V 0xa08a60, 0xa08a90, 0xa08b70]
@@ -2199,7 +2293,20 @@ public:
 
     int8_t m_legIndex;     // +0x3c [V 0x9efa2b]
     int8_t m_joints[6];    // +0x3d [V 0x9efa69] chain indices of the six leg joint names
+                           // ([0] root side [V 0x9609e4], [3] ankle [V 0x960cbf], leg-ik.cpp)
 };
+// Foot IK solve request (footik.cpp, TU 1105; moved here from unk/leg-ik.h by o55-ndanim-10).
+// 0x60 bytes; sub_09efc60 zeroes it and sets +0x50 to (0, pi, -pi, pi). [V 0x9efc60]
+struct Unk_LegIkRequest
+{
+    Unk_JointChain* m_pChain;   // +0x00 [V 0x960ca1]
+    uint8_t         pad_08[8];
+    Unk_Vec4        m_target;   // +0x10 [V 0x960cad] goal position
+    uint8_t         pad_20[0x30];
+    Unk_Vec4        m_50;       // +0x50 [V 0x9600c8, 0x9efc7a] (0, pi, -pi, pi) [I angle limits]
+};
+void sub_09efc60(Unk_LegIkRequest* pReq);   // 0x9efc60 constructor
+void SolveLegIk(Unk_LegIkRequest* pReq);    // 0x9efc80 [N]; return value unused by leg-ik.cpp
 class Unk_ArmIk                             // vtable 0x14eb520, 0xb0 bytes [V 0xa09890; 0x209550: the next member is at +0xb0]
 {
 public:
@@ -2403,6 +2510,18 @@ void ConvertJointWeights(uint32_t settingsId, uint32_t skelId, uint32_t* pOut00,
                          Unk_JointWeight* pWeights, uint32_t* pCount,
                          int32_t maxNumWeights);   // 0x9ed2f0 [N]
 
+// nd-anim-util.cpp (TU 1095), not reconstructed.  Appended by o55-gctl-1 (traversal controller).
+// Locator of an animation's channel (channelId, e.g. 0xeb87513f / 0xcb6a9241) at a phase, placed
+// relative to apRef [I].  Return value unused by the callers (bool [I]).  [V abi]
+bool sub_09dc800(uint32_t skelId, const Unk_9f99e0_Entry* pAnim, const Locator* pApRef, uint32_t channelId,
+                 Locator* pOut, bool b, float phase);   // 0x9dc800
+bool sub_09dcbd0(void* pAnimControl, uint32_t animId, const Locator* pApRef, Locator* pOut, bool b,
+                 float phase);                          // 0x9dcbd0 (channel 0xeb87513f, skeleton of the anim control)
+// anim-util.cpp (TU 1100, not reconstructed) [N ComputePhaseToMatchDistance]: phase of pAnim's
+// align channel at which it has travelled `distance`.  Reads rdi, esi, xmm0..xmm3 [V abi].
+// Declared by o55-gbeh-2; roles of a1, f1..f3 UNRESOLVED.
+float ComputePhaseToMatchDistance(const Unk_9f99e0_Entry* pAnim, uint32_t a1, float distance, float f1,
+                                  float f2, float f3);   // 0x9e4600
 // anim-control.cpp (TU 1114) 0x9fade0: the anim control's layer of kind 2 (state layer) with id
 // 0x7339d08c, or NULL.  TU 1069 0x9b6a30: forwards the instance's +0x10c, +0x108, +0x110 to
 // sub_09d7100 (role UNRESOLVED).  Appended by o55-gbeh-1 for behavior-throw-grenade.cpp.
@@ -2568,7 +2687,8 @@ struct Unk_AnimMgrBits
 
 // Bit array of anim slots handed to the iterator.  INFERRED: a corelib bit array whose
 // constructor clears it; the queries select (bits1 & ~bits0) & ~bits2.
-struct Unk_AnimSlotMask
+// 128-byte aligned on the stack in both users (and rsp,-0x80 [V 0x7d87d4, 0x9ef3fe]).
+struct alignas(128) Unk_AnimSlotMask
 {
     uint64_t m_words[64];
     Unk_AnimSlotMask()
@@ -2622,10 +2742,107 @@ void  sub_09d84e0(void* pAnimTable);     // 0x9d84e0
 // [V 0x8b835; N 'actorLoggedin' / 'Anim actor failed to login' in ai-process.cpp]
 bool  sub_09b49e0(void* pActor);         // 0x9b49e0
 
-// nd-anim-util.cpp (TU 1095), not reconstructed.  Appended by o55-gctl-1 (traversal controller).
-// Locator of an animation's channel (channelId, e.g. 0xeb87513f / 0xcb6a9241) at a phase, placed
-// relative to apRef [I].  Return value unused by the callers (bool [I]).  [V abi]
-bool sub_09dc800(uint32_t skelId, const Unk_9f99e0_Entry* pAnim, const Locator* pApRef, uint32_t channelId,
-                 Locator* pOut, bool b, float phase);   // 0x9dc800
-bool sub_09dcbd0(void* pAnimControl, uint32_t animId, const Locator* pApRef, Locator* pOut, bool b,
-                 float phase);                          // 0x9dcbd0 (channel 0xeb87513f, skeleton of the anim control)
+// ---------------------------------------------------------------------------
+// nd-anim-util.cpp (TU 1095), appended by o55-ndanim-11.  Also declared above: sub_09dc490,
+// sub_09dc4c0, sub_09dc500, sub_09dc800, sub_09dcbd0, sub_09de540; sub_09dc710 in
+// unk/gamelib-script.h (same prototype here).
+// ---------------------------------------------------------------------------
+// Channel ids of an animation (Unk_9f99e0_Entry +0x30).  [V 0x9df9c7]
+struct Unk_AnimChannelList
+{
+    uint32_t        m_count;   // +0x00 [V]
+    uint32_t        pad_04;
+    const uint32_t* m_pIds;    // +0x08 [V]
+};
+// Sorted table searched by sub_09dbfd0 (callers in anim-table.cpp 0x9d8120..0x9d84c0).  [V]
+struct Unk_AnimSortedEntry
+{
+    uint32_t m_key;   // +0x00 [V] ascending
+    uint32_t m_04;    // +0x04 UNRESOLVED (stride 8)
+};
+struct Unk_AnimSortedTable
+{
+    const Unk_AnimSortedEntry* m_pEntries;   // +0x00 [V]
+    int32_t                    m_count;      // +0x08 [V] signed (jle)
+};
+// anim-control.cpp (TU 1114): pAnimControl + 0x58 (same body as sub_09f9640); its +0x214 is the
+// skeleton id.  [V 0x9f9650]
+void* sub_09f9650(void* pAnimControl);   // 0x9f9650
+
+float    sub_09dbeb0(uint32_t type, float t);                                            // 0x9dbeb0 blend curve, clamped
+const Unk_AnimSortedEntry* sub_09dbfd0(const Unk_AnimSortedTable* pTable, uint32_t key); // 0x9dbfd0
+uint32_t sub_09dc050(uint32_t a, uint32_t b);                                            // 0x9dc050
+float    sub_09dc0a0(const Unk_9f99e0_Clip* pClip, float phase);                         // 0x9dc0a0 frame at a phase
+float    sub_09dc0e0(const Unk_9f99e0_Clip* pClip, float frame);                         // 0x9dc0e0 phase at a frame, clamped
+void     sub_09dc3c0();                                                                  // 0x9dc3c0 decay the time offset
+float    sub_09dc4a0();                                                                  // 0x9dc4a0
+void     sub_09dc4f0(void* pClock);                                                      // 0x9dc4f0 set g_1524d10 +0xb8
+float    sub_09dc530(const Unk_9f99e0_Clip* pClip, float frame);                         // 0x9dc530
+float    sub_09dc570(const Unk_9f99e0_Clip* pClip, float t);                             // 0x9dc570
+bool     sub_09dc5a0(uint32_t skelId, const Unk_9f99e0_Entry* pAnim, uint32_t channelId,
+                     Unk_AnimJointSqt* pOut, bool b20, bool b21, uint64_t f18, float phase);   // 0x9dc5a0
+bool     sub_09dc5f0(uint32_t skelId, const Unk_9f99e0_Entry* pAnim, uint32_t channelId, Locator* pOut,
+                     bool b20, bool b21, uint64_t f18, float phase);                     // 0x9dc5f0
+bool     sub_09dc650(void* pAnimControl, uint32_t animId, uint32_t channelId, Unk_AnimJointSqt* pOut,
+                     bool b20, bool b21, uint64_t f18, float phase);                     // 0x9dc650
+bool     sub_09dc710(void* pAnimControl, uint32_t animId, uint32_t channelId, void* pOut, uint64_t a5,
+                     uint64_t a6, uint64_t a7, float phase);                             // 0x9dc710 (pOut: Locator)
+bool     sub_09dcb60(void* pAnimControl, uint32_t animId, const Locator* pApRef, uint32_t channelId,
+                     Locator* pOut, bool b, float phase);                                // 0x9dcb60
+bool     sub_09dcc40(void* pAnimControl, uint32_t animId, const Locator* pApRef, Locator* pOut, bool b);   // 0x9dcc40 phase 0
+bool     sub_09dccb0(uint32_t skelId, const Unk_9f99e0_Entry* pAnim, const Locator* pFrom, Locator* pOut,
+                     uint32_t channelId, bool b, float phase);                           // 0x9dccb0
+bool     sub_09dce40(uint32_t skelId, const Unk_9f99e0_Entry* pAnim, const Locator* pFrom, Locator* pOut, bool b,
+                     float phase);                                                       // 0x9dce40 (align channel)
+// joint-cache (TU 1113): entry +4 of hierarchy entry `joint` (parent index [I]), -1 when out of range.  [V 0x9f6e20]
+int32_t  sub_09f6e20(const Unk_AnimDataSub28* self, int32_t joint);                      // 0x9f6e20
+void     sub_09dd2d0(const Unk_AnimDataSub28* pJoints, Unk_AnimJointSqt* pOut, int32_t joint, const Locator* pWorld,
+                     const Locator* pRoot);                                              // 0x9dd2d0 world -> parent space
+int16_t  sub_09de570(const void* pTable, uint32_t count, const char* name);              // 0x9de570 joint index by name
+bool     sub_09df9b0(const Unk_9f99e0_Entry* pAnim, uint32_t channelId);                 // 0x9df9b0 has the channel
+void     sub_09dfa00(void* pAnimControl, uint32_t animId, const Locator* pApRef, bool b, uint64_t a5,
+                     uint64_t a6, uint64_t a7, uint32_t count);                          // 0x9dfa00 (no callers)
+
+// Two more blender classes with the slot shape of Unk_14eb130 / Unk_14eb0f8 above.
+// vt_14eb030 (5 slots from 0x14eb040): float weight, 1 for instances whose snapshot flags share
+// a bit with m_mask; lerped by the weight m_mode selects.  0x18 bytes [V 0x9df4d8].
+class Unk_14eb030
+{
+public:
+    Unk_14eb030(uint64_t mask, uint32_t mode) : m_mask(mask), m_mode(mode) {}
+    virtual ~Unk_14eb030();                                                           // 0x9df510 / D0 0x9dfd60
+    virtual float vf_10() const;                                                      // 0x9dfd70
+    virtual bool  vf_18(const Unk_AnimStateInstance* pInst, float* pOut) const;       // 0x9dfd80
+    virtual float vf_20(const float& a, const float& b, float f0, float f1, float f2) const;   // 0x9dfdb0
+
+    uint64_t m_mask;   // +0x08 [V]
+    uint32_t m_mode;   // +0x10 [V] 0, 1, 2 select f0, f1, f2
+};
+// t1ps4 leg-modifier.cpp object (TU 241): the state-layer walk instantiated for Unk_14eb030
+// (same shape as sub_09e4350).  Return float [I] (xmm0 of the last vf_20).
+float sub_02045d0(const Unk_14eb030* pBlender, const Unk_AnimStateLayer* pLayer, float init);   // 0x2045d0
+float sub_09df4d0(const Unk_AnimStateLayer* pLayer, uint64_t mask, uint32_t mode);   // 0x9df4d0
+
+// vt_14eb068 (5 slots from 0x14eb078): value = joint transform + result word of sub_09b6a50.
+// Copies are member-wise (0x34 bytes) [V 0x9dfe00, 0x9dfea7].  Constructor not seen (UNRESOLVED).
+struct Unk_14eb068_Value
+{
+    Unk_AnimJointSqt m_sqt;   // +0x00 [V]
+    uint32_t         m_30;    // +0x30 [V] 0 = no sample
+};
+class Unk_14eb068
+{
+public:
+    virtual ~Unk_14eb068();                                                           // 0x9df9a0 / D0 0x9dfdf0
+    virtual Unk_14eb068_Value vf_10() const;                                          // 0x9dfe00 (m_sqt, 0)
+    virtual bool vf_18(const Unk_AnimStateInstance* pInst, Unk_14eb068_Value* pOut);  // 0x9dfe30
+    virtual Unk_14eb068_Value vf_20(const Unk_14eb068_Value& a, const Unk_14eb068_Value& b,
+                                    float f0, float f1, float f2) const;              // 0x9dfea0
+
+    uint32_t         m_08;          // +0x08 [V] or of the sample results
+    uint32_t         m_channelId;   // +0x0c [V] passed as a 1-entry id list
+    Unk_AnimJointSqt m_sqt;         // +0x10 [V] default value
+    bool             m_40;          // +0x40 [V] passed to sub_09b6a50
+    bool             m_41;          // +0x41 [V] weight f2 when set, else f1
+    bool             m_42;          // +0x42 [V] blend towards m_sqt when b is empty
+};

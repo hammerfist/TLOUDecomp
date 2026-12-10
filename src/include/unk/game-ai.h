@@ -499,9 +499,123 @@ void sub_008ab50();   // 0x8ab50 per-frame AI manager updates (called by 0x6490e
 // process-platform.cpp's local one.  Role UNRESOLVED. [V 0x62a30]
 bool sub_0062a30();
 
+// ---------------------------------------------------------------------------
+// Appended by o55-gbeh-2 for ai/behavior/behavior-interact-env-utils.cpp (TU 151).
+// ---------------------------------------------------------------------------
+// The NPC's search knowledge: knowledge (+0xf40) -> +0x118 [V 0x11f37b] (search-knowledge.cpp, TU 256).
+struct Unk_SearchKnowledge;
+static inline Unk_SearchKnowledge* Unk_NpcSearchKnowledge(const Character* pNpc)
+{
+    return *(Unk_SearchKnowledge* const*)((const U8*)Unk_NpcKnowledge(pNpc) + 0x118);
+}
+// search-knowledge.cpp (TU 256): pPosDir = {position, direction} [V 0x11f3ad]; roles UNRESOLVED.
+void sub_0229a60(Unk_SearchKnowledge* pSk, const Unk_Vec4* pPosDir, const Unk_Vec4* pPos);
+// nav-character.cpp (gamelib TU 874).  Identical to the declaration in unk/ai-controller.h
+// (work in progress by another agent; that header currently clashes with this one on
+// sub_016c130), repeated here so TU 151 need not include it.  Drop when the clash is fixed.
+struct Unk_NavCharacter;
+bool sub_0869260(const Unk_NavCharacter* pChar);
+// player.cpp (TU 482): checked downcast (type bit g_15e19e0+0x14), NULL-safe [V]; the player [I].
+Process* sub_049c950(Process* p);
+
 // ai-game-util.cpp (TU 119), declared by o55-gctl-1 for pick-up-controller.cpp (TU 188).
 // PickupItemImmediate [string-evidence: DB name]; result unused by the caller [I: pointer]. [V abi]
 void* PickupItemImmediate(Character* pNpc, Process* pItem);   // 0x1059c0
 U32   sub_0105710(Process* pItem);                            // 0x105710 key of the item's overlay set [I]
+
+// ---------------------------------------------------------------------------
+// Appended by o55-gbeh-2 for ai/behavior/behavior-check-dead.cpp (TU 156) and
+// behavior-give.cpp (TU 145).  [V abi] unless noted; roles [I].
+// ---------------------------------------------------------------------------
+// look-aim.cpp (TU 209): in-place storage for one look/aim mode (0x40 bytes).  The constructor
+// installs a default mode (vt 0x1494dd8); assignment destroys the held mode (slot 0) and has the
+// source clone itself into the storage (slot +0x20).
+class Unk_LookAimStorage
+{
+public:
+    Unk_LookAimStorage();                                            // 0x1ab570
+    ~Unk_LookAimStorage();                                           // 0x1ab580
+    Unk_LookAimStorage& operator=(const Unk_LookAimMode& mode);      // 0x1ab5d0
+    Unk_LookAimStorage& operator=(const Unk_LookAimStorage& other);  // 0x1ab600
+    Unk_LookAimMode* Get();                                          // 0x1ab5b0 returns this
+    void* m_data[8];
+};
+// search-look-aim.cpp (TU 222): a look/aim mode with no data (vt 0x14950c0); destroyed through
+// the base destructor 0x1a90a0 [V 0x129606].
+class Unk_SearchLookAimMode : public Unk_LookAimMode
+{
+public:
+    Unk_SearchLookAimMode();   // 0x1bf200
+};
+
+// npc.cpp (TU 105): find a point near pPos (out *pOut); radius 2.0 and 0 passed by
+// behavior-check-dead.cpp.  Roles of a3..a5 UNRESOLVED.
+bool sub_00c1a40(Character* pNpc, Unk_Vec4* pOut, const Unk_Vec4* pPos, U32 a3, float a4, float a5);
+
+// nav-character.cpp (gamelib TU 874).
+struct Unk_NavControl;   // unk/nav.h
+struct Unk_NavMoveParams   // 0x20 bytes on the stack [V 0x129cdb]
+{
+    float m_00;            // +0x00 0.1
+    U32   m_04;            // +0x04
+    U32   m_08;            // +0x08 0
+    U32   m_0c;            // +0x0c 1
+    U64   m_10;            // +0x10 0
+    U8    m_18[5];         // +0x18 0 (one store with +0x10..)
+    U8    pad_1d[3];
+};
+void            sub_0869710(Character* pNpc, const Unk_Vec4* pPosPs, const Unk_NavMoveParams* pParams);   // move to (parent space)
+void            sub_08721b0(Character* pNpc, U32 a1, U32 a2);
+U32             sub_086b7c0(const Character* pNpc);            // (+0x600)->+0x208 move state
+Unk_ProcessFrames sub_086b8b0(const Character* pNpc);         // frames of the current move (sret)
+Unk_NavControl* sub_08681a0(const Character* pNpc);            // +0x5f8
+void            sub_08693d0(Character* pNpc, const Unk_Vec4* pPosPs);   // return value UNRESOLVED (unused)
+void            sub_0869fc0(Character* pNpc, float f);
+bool            sub_0869230(const Character* pNpc);            // (+0x600)->+0x10->+0x10 == g_1512f70
+
+// npc-follow.cpp (TU 112): follow settings filled by a behaviour's vf_38 and evaluated by
+// EvaluateFollowPosition [N] (result 6 = keep following [I]).  Members from BehaviorGive's
+// stack copy (0x117332); names m_pDcSettings / m_hLeader from asserts [N].
+struct Unk_FollowSettings
+{
+    U32               field_00;       // +0x00 0
+    U32               pad_04;
+    const void*       m_pDcSettings;  // +0x08 [N]
+    Unk_ProcessHandle m_hLeader;      // +0x10 [N]
+    U8                field_20;       // +0x20 false
+    U8                pad_21[3];
+    float             field_24;       // +0x24 3.0
+    U8                field_28;       // +0x28 false
+    U8                pad_29[0x27];
+    Unk_Vec4          field_50;       // +0x50 0
+
+    Unk_FollowSettings() : field_00(0), m_pDcSettings(NULL), field_20(0), field_24(3.0f), field_28(0)
+    {
+        m_hLeader.m_pRec = NULL;
+        m_hLeader.m_id = 0;
+        field_50.m = _mm_setzero_ps();
+    }
+};
+struct Unk_FollowEval { I32 m_result; U32 pad_04[3]; };
+void EvaluateFollowPosition(Character* pNpc, const Unk_FollowSettings* pSettings, void* pNpc2bb0,
+                            Unk_FollowEval* pOut);   // 0xdc500 [N]; return value UNRESOLVED (unused)
+
+// item-pickup.cpp (TU 355): the DC list of item pickups (LookupPointer of 0x95dc9038 or
+// 0x8700224c by a g_15dee08 flag).  Entries 0x2c bytes, keyed by +0x00. [V 0x117a40]
+struct Unk_ItemPickupEntry
+{
+    U32 m_id;          // +0x00 [V]
+    U32 field_04[2];
+    U32 field_0c;      // +0x0c [V]
+    U32 field_10;      // +0x10 [V]
+    U32 field_14[6];
+};
+struct Unk_ItemPickupList
+{
+    U32                  m_count;     // +0x00 [V]
+    U32                  pad_04;
+    Unk_ItemPickupEntry* m_entries;   // +0x08 [V]
+};
+const Unk_ItemPickupList* sub_02c07f0();
 
 #endif // UNK_GAME_AI_H
