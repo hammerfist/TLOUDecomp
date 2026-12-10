@@ -273,4 +273,9 @@ extern uint8_t g_001566c18[];
 void sub_0020290(void); // seeds g_001566c18 with zero [V 0x20290]
 extern uint32_t g_001566d58; // [V 0x23130] dword returned to sub_064a4b0
 uint32_t sub_0023130(void); // returns g_001566d58 [V]
+
+// TU 16 VoxManager::Active state record, initialized by sub_001b9a0 [N/V]
+struct Unk_StateRecord;
+extern Unk_StateRecord g_001567f70;
+bool sub_00231b0(Process* p); // requests the Active state [V 0x231b0]
 #endif // UNK_COMMON_AUDIO_H

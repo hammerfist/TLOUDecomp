@@ -4,6 +4,7 @@
 #include "unk/corelib-memory.h"
 #define UNK_HASHTABLE_H_FILE "../../shared/src\\corelib/containers/hashtable.h"
 #include "unk/common-audio.h"
+#include "unk/game-object.h" // Unk_StateRecord, sub_0a802a0
 #include "unk/ndlib-util.h" // Unk_RandomMother, sub_0c6f940
 
 // @func 0x001f620
@@ -37,6 +38,13 @@ void sub_0020290(void)
 uint32_t sub_0023130(void)
 {
     return g_001566d58;
+}
+
+// @func 0x00231b0
+// Requests the VoxManager Active state using its state record.
+bool sub_00231b0(Process *p)
+{
+    return sub_0a802a0(p, &g_001567f70);
 }
 
 // @func 0x002d550

@@ -203,6 +203,11 @@ from `unk/ndlib-util.h`; the state global remains opaque in `unk/common-audio.h`
 `sub_0023130` returns the 32-bit global at `0x1566d58`; its caller uses the
 value during an audio update. The global's role remains unresolved.
 
+`sub_00231b0` tail-calls `sub_0a802a0` with the receiver and state record
+`g_001567f70`. The record is initialized as `VoxManager::Active` by
+`sub_001b9a0`; the wrapper returns the state-request result. It compiles with
+`MATCH*` because the wrapper is a tail call.
+
 `sub_002d550` is a one-byte `ret` referenced by vtable slot `0x1474a90`. The
 exact slot role is unresolved; the receiver is unused.
 

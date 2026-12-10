@@ -449,3 +449,12 @@
 - Reconstructed the entity-table lookup/default path for float (`0x18140`), string id (`0x18180`), and C string (`0x181c0`) values, reusing `unk/level.h` declarations.
 - ABI checks found no contradictions. The TU compiles with `MATCH*` for all three; no behavioral verification was run. Claims released. TU 10 now has 75 reconstructed source functions: 24 `MATCH`, 7 `MATCH*`, 44 `MISMATCH`.
 - Implementation commit: `87c4fd5` (`Reconstruct TU 10 typed property accessors`).
+
+### TU 16 VoxManager Active state wrapper at 0x231b0
+
+- Reconstructed `sub_00231b0` as a tail call to `sub_0a802a0` with the receiver
+  and `g_001567f70`, the state record initialized as `VoxManager::Active`.
+- Added the shared declaration in `unk/common-audio.h`. ABI check found no
+  contradiction; the TU compiles with `MATCH*`. Global `tlou.py check` exits 0
+  with pre-existing warnings. No behavioral verification was run.
+- Implementation commit: pending.
