@@ -8,11 +8,9 @@
 // (occluder lists kept alive until the frame that last used them is done, then shut down and
 // deleted by sub_0b27100 under the static lock g_1961cf0).
 //
-// Not reconstructed in this batch (claims released): sub_0b26220 (775 bytes), sub_0b26550
-// (1036), sub_0b26960 (416) and sub_0b26b00 (1308), the render passes; they call ndgi /
-// Gnm wrappers (sub_0b43970, sub_0b30400.., sub_0b91560, sub_0cd0c90, ...) that have no
-// declarations yet, and some of their binding helpers are only declared in unk/ndlib-fx.h,
-// which cannot be included together with unk/render.h (g_179fb98 conflict).
+// sub_0b26220 (occluder upload and constant block) and sub_0b26960 (compute pass) were added
+// by o55-rnd-4.  Still not reconstructed: sub_0b26550 (1036 bytes) and sub_0b26b00 (1308), the
+// remaining render passes.
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -26,6 +24,8 @@
 #include "unk/ndlib-util.h"      // sub_0bedc00, GetCurrentFrameNumber, sub_09b2010
 #include "unk/level.h"           // debug menu
 #include "unk/game-object.h"     // Shutdown, sub_07eab30
+#include "unk/ndlib-fx.h"        // render-target sets of g_17a1290, constant allocator (o55-rnd-4)
+#include "unk/ndlib-io.h"        // g_179f820
 
 static const char kFile[] =
     "c:/perforce/discbot02/t1ps4final-1.11/shared/src/ndlib/render/lighting/ambient-shadows.cpp";
@@ -289,6 +289,91 @@ void* sub_0b26210(const Unk_AmbientShadows* p)
     return p->m_228;
 }
 
+// GetWidth(0) / GetHeight(0) of a render target as inlined here: the stored size, or 1 [V 0xb263ed].
+static inline uint32_t AmbGetWidth(const Unk_RtTarget* pRt)  { return pRt->m_46 ? pRt->m_46 : 1; }
+static inline uint32_t AmbGetHeight(const Unk_RtTarget* pRt) { return pRt->m_48 ? pRt->m_48 : 1; }
+
+// Constant block written by sub_0b26220, 0x80 bytes [V size 0xb263b2].  File-local.
+struct Unk_AmbientShadowConsts
+{
+    uint32_t  m_00;             // +0x00 width of set 69 target 0
+    uint32_t  m_04;             // +0x04 height
+    uint32_t  m_08;             // +0x08 total occluder count
+    uint32_t  m_0c;             // +0x0c width of g_17a1290 + 0x268 / m_00 (16-bit division)
+    float     m_10;             // +0x10 proj[3][0]
+    float     m_14;             // +0x14 1 / proj[0][0]
+    float     m_18;             // +0x18 proj[3][1]
+    float     m_1c;             // +0x1c 1 / proj[1][1]
+    float     m_20;             // +0x20 proj[2][2]
+    float     m_24;             // +0x24 proj[3][2]
+    float     m_28;             // +0x28 proj[2][0] / proj[0][0]
+    float     m_2c;             // +0x2c proj[2][1] / proj[1][1]
+    Unk_Vec4f m_30;             // +0x30 (0.9, 0.2, 0.35, 0)
+    Unk_Vec4f m_40[4];          // +0x40 copy of camera m_040
+};
+
+// @func 0x00b26220
+// Under the manager lock: copies every occluder of pLists into the 0x8000-byte buffer m_218
+// (the w components of the first two vectors exchanged), recreates the view m_228 of it, and
+// fills the 0x80-byte constant block m_230.  Caller RenderSpecularIbl (0xa89f30).
+void sub_0b26220(Unk_AmbientShadows* p, Unk_GfxContext* pCtx, const Unk_AmbientOccluderLists* pLists,
+                 const Unk_RenderCamera* pCam)
+{
+    Unk_SpinLockAcquire(&p->m_lock);
+    uint32_t total = 0;
+    for (uint32_t i = 0; i < pLists->m_count; i++)
+        total += pLists->m_lists[i]->m_count;
+
+    Unk_AmbientOccluderGpu* pBuffer = (Unk_AmbientOccluderGpu*)sub_0b436b0(&p->m_218, 0x8000, &p->m_220);
+    Unk_AmbientOccluderGpu* pOut = pBuffer;
+    for (uint32_t i = 0; i < pLists->m_count; i++) {
+        const Unk_AmbientOccluderList* pList = pLists->m_lists[i];
+        for (uint32_t j = 0; j < pList->m_count; j++) {
+            const Unk_AmbientOccluderGpu* pIn = &pList->m_data[j];
+            __m128 v0 = _mm_loadu_ps(pIn->m[0].m);
+            __m128 v1 = _mm_loadu_ps(pIn->m[1].m);
+            for (int k = 0; k < 4; k++)   // element copy, 16 bytes at a time [V 0xb2631c..0xb26348]
+                _mm_storeu_ps(pOut->m[k].m, _mm_loadu_ps(pIn->m[k].m));
+            _mm_storeu_ps(pOut->m[0].m, _mm_blend_ps(v0, v1, 8));
+            _mm_storeu_ps(pOut->m[1].m, _mm_blend_ps(v1, v0, 8));
+            pOut++;
+        }
+    }
+    sub_0b437d0(&p->m_218, pCtx, pBuffer, 0x8000);
+    sub_0b41620(&p->m_228);
+    p->m_228 = sub_0b43970(sub_0b3a610(), p->m_220, 0);
+
+    Unk_AmbientShadowConsts* pConsts =
+        (Unk_AmbientShadowConsts*)sub_0b436b0(&p->m_230, 0x80, &p->m_238);
+    const Unk_RtTarget* pRt = UnkR_TargetSet(69).m_targets[0];   // g_17a1290 + 0x5de8
+    // g_17a1290 + 0x268: render target with the Unk_RtTarget layout (the 0x58-byte preset 7) [V 0xb26412].
+    const Unk_RtTarget* pPreset = (const Unk_RtTarget*)(g_17a1290 + 0x268);
+    uint16_t width = (uint16_t)AmbGetWidth(pRt);
+    pConsts->m_00 = AmbGetWidth(pRt);
+    pConsts->m_04 = AmbGetHeight(pRt);
+    pConsts->m_08 = total;
+    pConsts->m_0c = (uint16_t)((uint16_t)AmbGetWidth(pPreset) / width);
+    const float* pProj = (const float*)&pCam->m_080;
+    __m128 row3 = _mm_loadu_ps(pProj + 12);
+    float  i00  = _mm_cvtss_f32(UnkV_RecipNR(_mm_set1_ps(pProj[0])));
+    pConsts->m_10 = _mm_cvtss_f32(row3);
+    pConsts->m_14 = i00;
+    pConsts->m_18 = _mm_cvtss_f32(_mm_permute_ps(row3, 0x55));
+    float  i11  = _mm_cvtss_f32(UnkV_RecipNR(_mm_set1_ps(pProj[5])));
+    pConsts->m_1c = i11;
+    __m128 row2 = _mm_loadu_ps(pProj + 8);
+    pConsts->m_20 = _mm_cvtss_f32(_mm_permute_ps(row2, 0xaa));
+    pConsts->m_24 = _mm_cvtss_f32(_mm_permute_ps(row3, 0xaa));
+    pConsts->m_28 = _mm_cvtss_f32(row2) * i00;
+    pConsts->m_2c = _mm_cvtss_f32(_mm_movehdup_ps(row2)) * i11;
+    _mm_storeu_ps(pConsts->m_30.m, _mm_setr_ps(0.9f, 0.2f, 0.35f, 0.0f));
+    const float* pView = (const float*)&pCam->m_040;
+    for (int i = 0; i < 4; i++)
+        _mm_storeu_ps(pConsts->m_40[i].m, _mm_loadu_ps(pView + 4 * i));
+    sub_0b437d0(&p->m_230, pCtx, pConsts, 0x80);
+    Unk_SpinLockRelease(&p->m_lock);
+}
+
 // @func 0x00b26530
 void sub_0b26530(void)
 {
@@ -297,6 +382,42 @@ void sub_0b26530(void)
 // @func 0x00b26540
 void sub_0b26540(void)
 {
+}
+
+// @func 0x00b26960
+// Compute pass (caller sub_0b26550): four inputs (g_17a1290 + 0x270, + 0x3f10, m_210, m_228),
+// output set 68 target 0 (+0x30), constants m_238, groups of 16 x 16 over set 69 target 0.
+// The shader is g_1a75f30 + 0x2b8 when g_179f820.field_60 > 1, else + 0x2c0.
+void sub_0b26960(const Unk_AmbientShadows* p, Unk_GfxContext* pCtx)
+{
+    void* views[4];
+    views[0] = *(void**)(g_17a1290 + 0x270);   // texture of the target at + 0x268 [V]
+    views[1] = *(void**)(g_17a1290 + 0x3f10);
+    views[2] = p->m_210;
+    views[3] = p->m_228;
+    // UNRESOLVED: the store is repeated for field_60 <= 1 with the value already loaded from
+    // the same address [V 0xb269b4]; the two source expressions are not recoverable.
+    if (g_179f820.field_60 <= 1)
+        views[1] = *(void**)(g_17a1290 + 0x3f10);
+    void* uav = *(void**)((uint8_t*)UnkR_TargetSet(68).m_targets[0] + 0x30);   // g_17a1290 + 0x5d98, +0x30 [V]
+    void* sampler = g_179fb98.m_000[0];
+    void* cb = p->m_238;
+    const Unk_RtTarget* pRt = UnkR_TargetSet(69).m_targets[0];
+    uint16_t width  = pRt->m_46;
+    uint16_t height = pRt->m_48;
+    sub_0b30860(pCtx);
+    sub_0b327b0(pCtx, ((void**)g_1a75f30)[g_179f820.field_60 > 1 ? 0x57 : 0x58]);
+    sub_0b32210(pCtx, 0, 4, views);
+    sub_0b322f0(pCtx, 0, 1, &uav, NULL);
+    sub_0b32030(pCtx, 0, 1, &sampler);
+    sub_0b31df0(pCtx, 0, 1, &cb);
+    // (GetWidth(0) + 15) / 16 with GetWidth(0) = width, or 1 when 0 [V 0xb26a88].
+    sub_0b30400(pCtx, ((width ? width : 1) + 15) / 16, ((height ? height : 1) + 15) / 16, 1, g_180cb98);
+    void* nullUav = NULL;
+    void* nullViews[3] = {};
+    sub_0b32210(pCtx, 0, 3, nullViews);
+    sub_0b32230(pCtx, 0, 1, &nullUav);
+    sub_0b30870(pCtx);
 }
 
 // @func 0x00b27020

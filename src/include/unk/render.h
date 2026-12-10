@@ -6,9 +6,8 @@
 // Evidence tags: [V] read/written as described (address given), [N] name from image text
 // (assert text, function-name strings), [I] inferred.
 //
-// Note: movie-rendering.cpp (TU 1255) has a file-local partial view of Unk_179fb98 and
-// unk/ndlib-fx.h declares g_179fb98 as U8[]; this header holds the full layout proven by
-// its owning TU (render-globals.cpp).  Unifying those views is left to their owners.
+// Note: this header holds the one declaration of g_179fb98 (full layout proven by its owning
+// TU, render-globals.cpp); unk/ndlib-fx.h includes it.
 #ifndef UNK_RENDER_H
 #define UNK_RENDER_H
 
@@ -162,7 +161,8 @@ struct Unk_ViewFrustum
 // render-camera.cpp (TU 1240) object; only the fields used by these TUs.
 struct Unk_RenderCamera
 {
-    uint8_t   pad_000[0x80];
+    Unk_Mat44 m_000;            // +0x000 matrix [I role] [V 0xac7a23, read transposed] (o55-rnd-4)
+    Unk_Mat44 m_040;            // +0x040 matrix [I role: world to view] [V 0xac6348] (o55-rnd-4)
     Unk_Mat44 m_080;            // +0x080 projection [I]; row 2 / row 3 z read [V 0xaddb6f]
     Unk_Mat44 m_0c0;            // +0x0c0 matrix inverted to unproject corners [I] [V 0xaddb8b]
     uint8_t   pad_100[0x120];
@@ -591,8 +591,7 @@ void sub_0b3ac80(Unk_GfxContext* pCtx);
 void sub_0b2f490(Unk_GfxContext* pCtx, void* pLayout, uint32_t a, void* pBuffer, uint32_t stride,
                  uint32_t offset, uint32_t b, uint32_t c);                  // bind vertex stream [I]
 
-// cached-device-context.cpp (TU 1316).  Identical to the declaration in unk/ndlib-fx.h, which
-// cannot be included together with this header (it declares g_179fb98 as U8[]).
+// cached-device-context.cpp (TU 1316).  The only declaration (unk/ndlib-fx.h includes this header).
 void SetVsConstantBuffers(Unk_GfxContext* pCtx, uint32_t slot, uint32_t count, void* const* ppBuffers);
 
 uint32_t sub_0ac4f80(Unk_WindowContext* pWin, void** ppOut, uint32_t count);
@@ -833,7 +832,9 @@ struct Unk_Ssr
 // menu of sub_0b11180 [N menu item text].  Only the touched offsets are declared.
 struct Unk_1a88070
 {
-    uint8_t pad_000[0x29c];
+    uint8_t  pad_000[0x188];
+    uint32_t m_188;             // +0x188 [V 0xac7d0a, through Unk_RenderViewCtx::m_10] (o55-rnd-4)
+    uint8_t  pad_18c[0x29c - 0x18c];
     float   m_29c;              // 'Screen Edge Fadeout'
     float   m_2a0;              // 'Depth Compare Threshold Scale'
     float   m_2a4;              // 'Max Reflected Roughness'
@@ -850,6 +851,10 @@ struct Unk_1a88070
     int32_t m_2d0;              // 'Num Binary Steps'
     float   m_2d4;              // 'Roughness Blur Scale'
     float   m_2d8;              // 'Roughness Blur Power'
+    // (appended by o55-rnd-4; read by UpdateConstBuffer 0xb11ae0 through Unk_RenderViewCtx::m_10)
+    uint8_t pad_2dc[0x2ec - 0x2dc];
+    float   m_2ec;
+    float   m_2f0;
 };
 extern Unk_1a88070 g_1a88070;
 
@@ -857,6 +862,10 @@ struct Unk_DMenu;
 void sub_0b11020(Unk_Ssr* pSsr, void* pDevice);
 void sub_0b11180(void* pUnused, Unk_DMenu* pParent);
 void sub_0b11770(Unk_Ssr* pSsr);
+// (o55-rnd-4)
+struct Unk_RenderViewCtx;   // defined with sub_0abb180 below
+void UpdateConstBuffer(Unk_Ssr* pSsr, Unk_GfxContext* pCtx, const Unk_RenderViewCtx* pView);   // 0xb11780 [N]
+void sub_0b11e90(Unk_Ssr* pSsr, Unk_GfxContext* pCtx);
 
 // ===========================================================================
 // lighting/ambient-probe-cache-mgr.cpp (TU 1305), o55-rnd-3.  Type names are placeholders.
@@ -1006,6 +1015,41 @@ void* sub_0b26210(const Unk_AmbientShadows* p);
 void  AddOccludersListToZombieList(Unk_AmbientShadows* p, Unk_GoAmbientOccluders* pList);   // 0xb27020 [N]
 void  sub_0b27100(Unk_AmbientShadows* p);
 void  sub_0b27240(Unk_AmbientShadows* p);
+// (o55-rnd-4)
+// Occluder lists read by sub_0b26220 [V 0xb2627e]; type and roles [I].  Elements are 0x40 bytes.
+struct Unk_AmbientOccluderGpu
+{
+    Unk_Vec4f m[4];
+};
+struct Unk_AmbientOccluderList
+{
+    const Unk_AmbientOccluderGpu* m_data;   // +0x00
+    uint32_t                      m_count;  // +0x08
+};
+struct Unk_AmbientOccluderLists
+{
+    uint8_t                         pad_000[0x100];
+    const Unk_AmbientOccluderList** m_lists;   // +0x100
+    uint8_t                         pad_108[0x830 - 0x108];
+    uint64_t                        m_count;   // +0x830
+};
+void sub_0b26220(Unk_AmbientShadows* p, Unk_GfxContext* pCtx, const Unk_AmbientOccluderLists* pLists,
+                 const Unk_RenderCamera* pCam);
+void sub_0b26960(const Unk_AmbientShadows* p, Unk_GfxContext* pCtx);
+// ndgi (TUs 1312-1316), not reconstructed.  Same prototypes as movie-rendering.cpp's local ones
+// where that file declares the callee.  Roles [I].
+void* sub_0b43970(void* pDevice, void* pBuffer, uint32_t unused);   // view of a buffer (only rsi read) [V]
+void  sub_0b30860(Unk_GfxContext* pCtx);
+void  sub_0b30870(Unk_GfxContext* pCtx);
+void  sub_0b327b0(Unk_GfxContext* pCtx, void* pShader);                          // compute shader
+void  sub_0b32210(Unk_GfxContext* pCtx, uint32_t slot, uint32_t count, void* const* ppViews);
+void  sub_0b32030(Unk_GfxContext* pCtx, uint32_t slot, uint32_t count, const void* pSamplers);
+void  sub_0b32230(Unk_GfxContext* pCtx, uint32_t slot, uint32_t count, void* const* ppUavs);
+void  sub_0b322f0(Unk_GfxContext* pCtx, uint32_t slot, uint32_t count, void* const* ppUavs,
+                  const void* pCounts);                                          // r8 read as 64 bits [V]
+void  sub_0b31df0(Unk_GfxContext* pCtx, uint32_t slot, uint32_t count, void* const* ppBuffers);
+void  sub_0b30400(Unk_GfxContext* pCtx, uint32_t x, uint32_t y, uint32_t z, void* p);   // dispatch
+extern void* g_180cb98;   // passed to sub_0b30400 by sub_0b26960 [V 0xb26aa0]
 
 // ===========================================================================
 // cubemap-set.cpp (TU 1259), o55-rnd-3.  Type names are placeholders.
@@ -1014,11 +1058,35 @@ void  sub_0b27240(Unk_AmbientShadows* p);
 void sub_0b04350(void* pRes);   // 0xb04350 (TU 1297) release unless +0x40 < 0 or +0x3c != 0 [V]
 
 // Cubemap entry, 0x18 bytes [V stride 0xac6f82].
+// Cubemap resource [I]: only +0x10 is read (bound as a pixel-shader texture, 0xac7ef2) [V].
+struct Unk_CubemapRes
+{
+    uint8_t pad_00[0x10];
+    void*   m_10;               // +0x10 texture [I]
+};
+
 struct Unk_CubemapEntry
 {
-    void*      m_res;           // +0x00 released by sub_0b04350; +0x10 read by 0xac7fe7
+    Unk_CubemapRes* m_res;      // +0x00 released by sub_0b04350; +0x10 read by 0xac7fe7
     void*      m_cb;            // +0x08 constant buffer (sub_0b43570)
     Unk_Vec4f* m_pos;           // +0x10 16-byte vector copied by 0xac7fde
+};
+
+// Draw resources of the cubemap pass, 0x48 bytes [V 0xac62f0; size from the next member at
+// +0x6098 of Unk_CubemapSet] (o55-rnd-4).  Roles [I].
+struct Unk_CubemapDraw
+{
+    void*    m_00;              // +0x00 vertex-shader constant allocator (sub_0b436b0)
+    void*    m_08;              // +0x08 pixel-shader constant allocator (sub_0b436b0)
+    void*    m_10;              // +0x10 vertex buffer (sub_0b2f490, stride 0xc)
+    void*    m_18[4];           // +0x18 index buffers, indexed by 3 - lod (sub_0b2f670)
+    uint32_t m_38[4];           // +0x38 index counts, indexed by 3 - lod (sub_0b301c0)
+};
+// Vertex / pixel shader pair (sub_0b4c540 / sub_0b4c580) [V 0xac666d].
+struct Unk_ShaderPair
+{
+    void* m_vs;
+    void* m_ps;
 };
 
 // Cubemap set [I one object; offsets from this TU only].
@@ -1031,6 +1099,10 @@ struct Unk_CubemapSet
     uint8_t          pad_600c[4];
     void*            m_6010;                  // +0x6010 buffer (sub_0b43570) [V 0xac6839]
     void*            m_6018;                  // +0x6018 buffer (sub_0b43570) [V 0xac6845]
+    // (appended by o55-rnd-4)
+    uint8_t          pad_6020[0x30];
+    Unk_CubemapDraw  m_6050;                  // +0x6050 passed to sub_0ac62f0 [V 0xac7efe]
+    Unk_ShaderPair   m_6098;                  // +0x6098 passed to sub_0ac62f0 [V 0xac7f0a]
 };
 
 // Element of the page table filled by sub_0ac7de0, 0x18 bytes [V 0xac7e9e].
@@ -1093,5 +1165,37 @@ void sub_0ac78c0(Unk_CubemapSet* pSet, void* a, void* b, void* c);
 void sub_0ac7840(void);
 void sub_0ac7850(Unk_CubemapSet* pSet, void* a, void* b, void* c);
 void sub_0ac7de0(Unk_CubemapSet* pSet, void* a, Unk_CubemapRefTable* pTable);
+// (o55-rnd-4)
+struct Unk_RenderViewCtx;   // defined below
+void sub_0ac62f0(Unk_CubemapDraw* pDraw, Unk_GfxContext* pCtx, const Unk_RenderViewCtx* pView, uint32_t lod,
+                 const Unk_Vec4f* pPos, float scale, const Unk_ShaderPair* pShaders,
+                 int32_t numTextures, void* const* ppTextures, const void* pData, uint32_t dataSize);
+void sub_0ac7d40(Unk_CubemapSet* pSet, void* a, void* b, void* c);
+void sub_0ac7d90(Unk_CubemapSet* pSet, Unk_GfxContext* pCtx);
+void sub_0ac7ed0(Unk_CubemapSet* pSet, Unk_GfxContext* pCtx, const Unk_RenderViewCtx* pView,
+                 const Unk_CubemapEntry* pEntry, float scale);
+void sub_0ac7f80(Unk_CubemapSet* pSet, Unk_GfxContext* pCtx, const Unk_RenderViewCtx* pView);
+
+// ---- render callees used by cubemap-set.cpp / ssr.cpp / ambient-shadows.cpp (o55-rnd-4).
+// Not reconstructed; argument roles [I] unless stated.
+// TU 1250 (path unknown): returns p->+0x28->+0x28 [V 0xabb180]; 53 callers.  The result is
+// read as a render camera (+0x40 / +0x80 matrices, +0x230 position) [I].
+// View context passed to sub_0abb180 by cubemap-set.cpp and ssr.cpp [I one type].  Its +0x10
+// points to an object read at the offsets of the SSR settings g_1a88070 (+0x29c..+0x2d8, the
+// same fields in the same order) [I same type].
+struct Unk_RenderViewCtx
+{
+    uint8_t      pad_00[0x10];
+    Unk_1a88070* m_10;          // +0x10 [V 0xac7d0a, 0xb117cb]
+};
+const Unk_RenderCamera* sub_0abb180(const Unk_RenderViewCtx* pView);
+// ndgi device context (TUs 1312-1316).
+void sub_0b2f670(Unk_GfxContext* pCtx, void* pIndexBuffer, uint32_t format, uint32_t offset);  // bind index buffer [I]
+void sub_0b2f710(Unk_GfxContext* pCtx, uint32_t primType);                                     // primitive type [I]
+void sub_0b301c0(Unk_GfxContext* pCtx, uint32_t count, uint32_t a, uint32_t b);                // indexed draw [I]
+void sub_0b32740(Unk_GfxContext* pCtx, void* p);                                               // reads only rsi [V]
+void sub_0b4c540(Unk_GfxContext* pCtx, void* pVs);                                             // set vertex shader [I]
+void sub_0b4c580(Unk_GfxContext* pCtx, void* pPs);                                             // set pixel shader [I]
+void SetPsSamplers(Unk_GfxContext* pCtx, uint32_t slot, uint32_t count, void* const* ppSamplers);   // 0xb4bf30
 
 #endif // UNK_RENDER_H

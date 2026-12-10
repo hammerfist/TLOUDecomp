@@ -15,6 +15,7 @@
 #include "unk/nd-tu-statics.h"
 #include "unk/assert.h"
 #include "unk/ndlib-io.h"   // g_1520720, g_179f820
+#include "unk/render.h"     // g_179fb98
 
 #define MOVIE_RENDERING_FILE "c:/perforce/discbot02/t1ps4final-1.11/shared/src/ndlib/render/movie-rendering.cpp"
 
@@ -53,19 +54,6 @@ struct Unk_1a75f30
     Unk_GfxTexture* m_7c8;
 };
 extern Unk_1a75f30 g_1a75f30;
-
-struct Unk_179fb98
-{
-    uint8_t pad_000[0x10];
-    __m128  m_10;             // two sampler pointers [I]
-    uint8_t pad_020[0xe8];
-    void*   m_108;
-    uint8_t pad_110[0x58];
-    void*   m_168;
-    uint8_t pad_170[0x30];
-    void*   m_1a0;
-};
-extern Unk_179fb98 g_179fb98;
 
 struct Unk_17a1290
 {
@@ -145,8 +133,8 @@ void Unk_MovieRenderer::Render(Unk_GfxContext* pCtx)
         sub_0b85340(*ppChroma, movieFrameBuffer.m_frameBuffer + pitch * height);
         void* views[2] = { (*ppLuma)->m_pView, (*ppChroma)->m_pView };
         sub_0b32210(pCtx, 0, 2, views);
-        __m128 samplers = g_179fb98.m_10;
-        sub_0b32030(pCtx, 0, 2, &samplers);
+        void* samplers[2] = { g_179fb98.m_000[2], g_179fb98.m_000[3] };
+        sub_0b32030(pCtx, 0, 2, samplers);
         void* uav = g_17a1290.m_978;
         sub_0b32230(pCtx, 0, 1, &uav);
         sub_0b327b0(pCtx, g_1a75f30.m_440);
@@ -165,9 +153,9 @@ void Unk_MovieRenderer::Render(Unk_GfxContext* pCtx)
     sub_0b437d0(&pAlloc, pCtx, pColor, 0x10);
     void* cb = pGpu;
     SetPsConstantBuffers(pCtx, 2, 1, &cb);
-    sub_0b4b920(pCtx, g_179fb98.m_1a0, 0);
-    sub_0b4b980(pCtx, g_179fb98.m_108);
-    sub_0b4b840(pCtx, g_179fb98.m_168, 0, 0, 0xff);
+    sub_0b4b920(pCtx, g_179fb98.m_1a0[0], 0);
+    sub_0b4b980(pCtx, g_179fb98.m_108[0]);
+    sub_0b4b840(pCtx, g_179fb98.m_130[7], 0, 0, 0xff);
     sub_0b90ea0(g_1a79368, pCtx, 0x10, 0, 0, 1.0f, 1.0f, 0.0f, 0.0f);
 }
 

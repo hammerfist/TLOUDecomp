@@ -50,7 +50,6 @@ static inline Unk_FxTargetSet& Unk_GetTargetSet(U32 i)
 }
 
 static inline void*& Unk_RenderGlobal(U32 offset) { return *(void**)(g_1a75f30 + offset); }
-static inline void*  Unk_RenderState(U32 offset)  { return *(void**)(g_179fb98 + offset); }
 static inline float  Unk_FrameTime()              { return *(const float*)(g_172e520 + 8); }
 
 // @func 0x00a383d0 sym=_ZL11sub_0a383d0PcmPKcz
@@ -136,8 +135,8 @@ void Unk_0a385b0::sub_0a386c0(Unk_GfxContext* pCtx)
     sub_0b437d0(&pAlloc, pCtx, pConst, 0x10);
     void* cb = pGpu;
     SetVsConstantBuffers(pCtx, 2, 1, &cb);
-    sub_0b4b920(pCtx, Unk_RenderState(0x1a0), 0);
-    sub_0b4b980(pCtx, Unk_RenderState(0x108));
+    sub_0b4b920(pCtx, g_179fb98.m_1a0[0], 0);
+    sub_0b4b980(pCtx, g_179fb98.m_108[0]);
     if (field_10 > 0)
         sub_0a389c0(pCtx, field_1c, field_10, false);
     if (field_14 > 0)
@@ -159,7 +158,7 @@ void Unk_0a385b0::sub_0a389c0(Unk_GfxContext* pCtx, const Unk_FxRect* pRects, I3
     if (blend)
         pBlend = RequestBlendState(g_1a51360, false, true, 4, 1, 4, 0, 1, 0, -1);
     else
-        pBlend = Unk_RenderState(0x130);
+        pBlend = g_179fb98.m_130[0];
     sub_0b4b840(pCtx, pBlend, 0, 0, 0xff);
     for (I32 i = 0; i < count; i++) {
         const Unk_FxRect& r = pRects[i];
@@ -391,17 +390,17 @@ void Unk_0a38bc0::sub_0a38fa0(Unk_GfxContext* pCtx, const Unk_FxRect* pRects, I3
     sub_0b437d0(&pAlloc, pCtx, pConst, 0x10);
     void* cb = pGpu;
     SetVsConstantBuffers(pCtx, 2, 1, &cb);
-    sub_0b4b920(pCtx, Unk_RenderState(0x1a0), 0);
-    sub_0b4b980(pCtx, Unk_RenderState(0x108));
+    sub_0b4b920(pCtx, g_179fb98.m_1a0[0], 0);
+    sub_0b4b980(pCtx, g_179fb98.m_108[0]);
     for (I32 i = 0; i < count; i++) {
         const Unk_FxRect& r = pRects[i];
         void* pBlend;
         switch (r.m_type) {
         case 0:
-            pBlend = Unk_RenderState(0x130);
+            pBlend = g_179fb98.m_130[0];
             break;
         case 1:
-            pBlend = Unk_RenderState(0x148);
+            pBlend = g_179fb98.m_130[3];
             break;
         default:
             pBlend = RequestBlendState(g_1a51360, false, true, 4, 1, 4, 0, 1, 0, -1);

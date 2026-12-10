@@ -13,6 +13,7 @@
 #include "unk/simd-vec.h"
 #include "unk/process.h"
 #include "unk/game-object.h"   // NdLocatableObject, Unk_ProcessStateObj, Unk_StateRecord
+#include "unk/render.h"        // Unk_179fb98 g_179fb98, SetVsConstantBuffers
 
 struct Unk_Region;   // unk/region.h
 
@@ -227,7 +228,7 @@ extern U8 g_17a1290[];   // render targets: 0x58-byte presets from +0 (texture +
                          // target sets from +0x4850 (U32 count, then target pointers; target +0x08
                          // texture, +0x20 surface) [V 0xa38640, 0xa38ba0, 0xa393e0]
 extern U8 g_1a75f30[];   // render globals: +0x550 / +0x568 constant allocators [V]
-extern U8 g_179fb98[];   // render states: +0x108, +0x130, +0x148, +0x1a0 [V]
+// g_179fb98 (render states read at +0x108, +0x130, +0x148, +0x1a0 [V]): Unk_179fb98 in unk/render.h.
 extern U8 g_1a51360[];   // blend-state cache passed to RequestBlendState [V]
 extern U8 g_1a79368[];   // screen-quad helper of sub_0b90ea0 [V]
 extern U8 g_172e520[];   // frame state: +0x08 float time, +0x9a debug print, +0xa0 U32 [V]
@@ -236,19 +237,54 @@ void  sub_0b309c0(Unk_GfxContext* pCtx, void* pSurface, U32 slot, U32 a);   // r
 // The callee never reads r8; the callers pass the target index there [V 0xa38779].
 void  ClearRenderSurface(Unk_GfxContext* pCtx, void* pSurface, const void* pColor, U32 a, U32 index);
 void  SetPsTextures(Unk_GfxContext* pCtx, uint32_t slot, uint32_t count, void* const* ppTextures);
-void  SetVsConstantBuffers(Unk_GfxContext* pCtx, uint32_t slot, uint32_t count, void* const* ppBuffers);
+// SetVsConstantBuffers: declared in unk/render.h.
 void  SetPsConstantBuffers(Unk_GfxContext* pCtx, uint32_t slot, uint32_t count, void* const* ppBuffers);
 void* RequestBlendState(void* pCache, bool a, bool b, U32 c, U32 d, U32 e, U32 f, U32 g, U32 h, I32 i);
 void* sub_0b436b0(void** pAlloc, uint32_t size, void** ppGpu);
 void  sub_0b437d0(void** pAlloc, Unk_GfxContext* pCtx, void* p, uint32_t size);
 void  sub_0b4b920(Unk_GfxContext* pCtx, void* p, uint32_t a);
 void  sub_0b4b980(Unk_GfxContext* pCtx, void* p);
-void  sub_0b4b840(Unk_GfxContext* pCtx, void* p, uint32_t a, uint32_t b, uint32_t c);
+// pFactor: 0 here; ssr.cpp passes a pointer to four floats (1, 1, 1, 1) [V 0xb11f4e] (o55-rnd-4:
+// was uint32_t, the callee reads the full rdx).
+void  sub_0b4b840(Unk_GfxContext* pCtx, void* p, const float* pFactor, uint32_t b, uint32_t c);
 void  sub_0b90ea0(void* pQuad, Unk_GfxContext* pCtx, uint32_t a, uint32_t b, uint32_t c,
                   float x0, float y0, float x1, float y1);
 // texture-map.cpp 0xafa960 (Unk_TextureMap::Release there, which takes no argument).
 // UNRESOLVED: 0xa397a0 passes esi = 1, which the body never reads (identical-code folding
 // of a one-argument function cannot be excluded).
 void  sub_0afa960(void* pTex, U32 a);
+
+// ---- appended by o55-rnd-4 (render/lighting/ssr.cpp, render/cubemap-set.cpp) ----
+// Render-target sets of g_17a1290 (0x50 bytes each from +0x4850; the same layout wetmask.cpp
+// keeps file-local).  The assert texts of UpdateConstBuffer (0xb11b43..) read
+// 'g_renderTargetMgr.GetColorSurfaceByRenderTargetId(kRtPrimaryNoDepth)->GetWidth(0)' for the
+// first target of set 6 (kRtGBuffer: set 46, kRtSsrTempBuffer0..2: sets 72..74) [N].
+struct Unk_RtTarget
+{
+    U8    pad_00[8];
+    void* m_08;        // +0x08 texture [V]
+    U8    pad_10[0x10];
+    void* m_20;        // +0x20 surface [V]
+    U8    pad_28[0x1e];
+    U16   m_46;        // +0x46 width; GetWidth(0) is m_46, or 1 when 0 [V 0xb11b04]
+    U16   m_48;        // +0x48 height; GetHeight(0) likewise [V 0xb11b14]
+};
+struct Unk_RtTargetSet
+{
+    U32           m_count;        // +0x00 [V]
+    U32           pad_04;
+    Unk_RtTarget* m_targets[9];   // +0x08 [V]
+};
+static inline Unk_RtTargetSet& UnkR_TargetSet(U32 id)
+{
+    return ((Unk_RtTargetSet*)(g_17a1290 + 0x4850))[id];
+}
+// Render-target manager calls (render-target-mgr, TU UNRESOLVED; not reconstructed).  Roles [I].
+void sub_0abeb80(U8* pTargets, Unk_GfxContext* pCtx, U32 set, U32 a, U32 b, U32 c);
+void sub_0abdd50(U8* pTargets, Unk_GfxContext* pCtx, U32 set, U32 a, U32 b);   // rdi never read [V]
+// Full-screen pass with a shader pair (rcx never read; r8 read as a byte) [V 0xb90ca0].
+void sub_0b90ca0(void* pQuad, Unk_GfxContext* pCtx, void* pPass, U32 unused, U8 b);
+extern U8 g_1961b80[];   // object whose +0x08 is bound as a texture by ssr.cpp [V 0xb12340]
+extern U8 g_181db24[];   // byte +0x0f gates sub_0abdd50 in ssr.cpp [V 0xb123f0]
 
 #endif // UNK_NDLIB_FX_H

@@ -985,6 +985,8 @@ struct Unk_179f820                                // [V] screen layout values re
     int32_t field_40;                             // +0x40 [V]
     int32_t field_44;
     int32_t field_48;
+    uint8_t  pad_4c[0x14];                        // (appended by o55-rnd-4)
+    uint32_t field_60;                            // +0x60 [V 0xb26987] compared unsigned with 1 (ambient-shadows.cpp)
 };
 extern Unk_179f820 g_179f820;
 
