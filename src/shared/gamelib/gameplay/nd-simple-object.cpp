@@ -22,6 +22,7 @@
 #include "unk/ndlib-util.h"
 #include "unk/state-script.h"   // Unk_SsAnimateSimple
 #include "unk/game-object.h"
+#include "unk/anim-layer.h"     // Unk_AttachSystem, Unk_AttachPointSpec (attach-system.cpp)
 
 void* operator new(size_t size);
 void  operator delete(void* p) noexcept;
@@ -45,7 +46,6 @@ void* GetArtItemSkel(void* pAnimControl);            // 0x9f8990 [DB name]
 void  sub_09f8d00(U64 a1);
 void* sub_09f9c90(U64 a1, StringId32 layer);
 void  sub_09f5120(void* pLayer, I32 a2, float a3, float a4);
-void* sub_09f9d20(void* pAnimControl, StringId32 layer);
 U32   sub_09fb8b0(void* pAnimControl);
 void* sub_09faa30(void* pAnimControl, U32 index);
 void* sub_09e1350(void* pLayer, I32 index);
@@ -56,9 +56,6 @@ float sub_09e0140(void* p);
 float sub_09c6e50(void* p);
 void  sub_09e1050(void* pLayer, StringId32 anim, const void* pParams);
 void  sub_0772d50(Unk_SsAnimateSimple* p);
-void  sub_0a04e30(void* p, I32 a2);
-void  sub_0a04d60(void* pOut, StringId32 id, I32 index);
-void  sub_0a05200(void* p, const void* pIn);
 // Physics (TUs 1150-1200):
 void* sub_0904fa0(void* p);
 void* sub_08da690(void* p);
@@ -374,10 +371,9 @@ void NdSimpleObject::vf_378(U64 a1)
     if ((U32)index >= n)
         return;
     void* p = sub_07e05f0(this);
-    sub_0a04e30(p, 1);
-    U8 tmp[0x30];
-    sub_0a04d60(tmp, id, index);
-    sub_0a05200(p, tmp);
+    sub_0a04e30((Unk_AttachSystem*)p, 1);
+    Unk_AttachPointSpec tmp(id, index);
+    sub_0a05200((Unk_AttachSystem*)p, &tmp);
 }
 
 // @func 0x007ba9a0

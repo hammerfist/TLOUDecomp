@@ -24,6 +24,7 @@
 #include "unk/gamelib-script.h" // sub_0a053b0, sub_09f6a80
 #include "unk/simd-vec.h"
 #include "unk/game-object.h"
+#include "unk/anim-layer.h"       // GetLocator (attach-system.cpp)
 
 void* operator new(size_t size);
 inline void* operator new(size_t, void* p) noexcept { return p; }
@@ -33,7 +34,6 @@ void     sub_0a7f2f0(Process* p, const char* fmt, ...);   // formatted process e
 bool     sub_0a7f180(Process* p, StringId32 id);
 I32      sub_07e1360(NdGameObject* p);                    // object state; 3 = gone [I]
 void*    sub_07e3df0(NdGameObject* p);                    // attach system
-Locator  GetLocator(void* pAttachSystem, U8 index);       // 0xa05520 (DB name)
 I16      sub_09c78a0(void* pSkel, StringId32 joint);      // joint index, < 0 if missing
 void     MsgSetThreadChannel(I32 channel);
 // sub_0c6f700 (TU 1490, returns a random float in xmm0) is declared in unk/memory.h; the result is unused here.

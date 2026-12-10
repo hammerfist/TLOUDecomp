@@ -23,6 +23,8 @@
 #include "unk/level.h"
 #include "unk/script.h"
 #include "unk/startup.h"   // sub_0c84610 / sub_0c84a70 (msg.cpp)
+#include "unk/anim-layer.h"       // GetLocator (attach-system.cpp)
+#include "unk/gamelib-script.h"  // sub_0a053b0 (attach-system.cpp)
 #include <stdio.h>
 
 static const char s_file[] =
@@ -224,8 +226,6 @@ struct Unk_ScopedProcessWriteLock
 void*  sub_07e0050(Process* pObj);                    // nd-game-object.cpp: draw control (+0x148)
 void   sub_0acf9a0(void* pDrawControl, U32 id, I32 index);   // draw-control.cpp [I]
 extern const U8 g_115ae20;                                   // 0xff: "no slot" [V]
-bool   sub_0a053b0(void* p, U8* pOut, U32 id);
-Locator GetLocator(void* p, U8 index);
 void*  sub_07e3df0(NdGameObject* pObj);
 void*  sub_07dea90(Process* pObj);
 void   sub_0ad0350(void* pDrawControl, I32 index);    // TU ~1300: per-mesh flag, -1 = all [I]

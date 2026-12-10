@@ -13,12 +13,11 @@
 // kNumSpots (assert text).  Everything else is sub_ / Unk_ / INFERRED.
 #include "unk/assert.h"
 #include "unk/game-object.h"
+#include "unk/anim-layer.h"   // GetAttachPosition (attach-system.cpp, TU 1118)
 
 static const char s_file[] =
     "c:/perforce/discbot02/t1ps4final-1.11/shared/src/gamelib/gameplay/targetable.cpp";
 
-// ndlib/anim/attach-system.cpp (TU 1118).  Returned through a hidden pointer.
-Unk_Vec4 GetAttachPosition(const void* pAttachSystem, U8 index);   // 0xa05770 [N]
 // nd-game-object.cpp (TU 818): the targetable of a game object (+0x170).
 Unk_Targetable* sub_07e27b0(Process* pObj);
 
@@ -74,7 +73,7 @@ Process* Unk_Targetable::sub_07b0b90() const
 void Unk_TargetSpot::sub_07b0c20(const void* pAttachSystem)
 {
     m_prevPos = m_pos;
-    m_pos = GetAttachPosition(pAttachSystem, m_attachIdx);
+    m_pos = GetAttachPosition((const Unk_AttachSystem*)pAttachSystem, m_attachIdx);
 }
 
 // @func 0x007b0c60

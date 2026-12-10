@@ -17,6 +17,7 @@
 #include "unk/ndlib-util.h"
 #include "unk/script.h"
 #include "unk/game-object.h"
+#include "unk/anim-layer.h"     // Unk_AttachSystem, sub_0a04ea0 (attach-system.cpp)
 
 void* operator new(size_t size);
 void  operator delete(void* p) noexcept;
@@ -30,7 +31,6 @@ void  sub_0a6ef30(Process* p, const char* name);     // process-tree.cpp: set th
 void  sub_07e0830(Process* pObj, U32 a);             // nd-game-object.cpp (TU 818)
 void* sub_07dcc00(NdGameObject* p);                  // nd-game-object.cpp: anim control (field_150)
 void* sub_07e05f0(NdGameObject* p);                  // nd-game-object.cpp (TU 818)
-void  sub_0a04ea0(void* p, StringId32 id, U32 a3);   // attach system setup (TU 1089 area)
 void  FindClothPrototypes(NdGameObject* pObj, Unk_CompositeBodyDesc* pDesc);   // TU 818
 // Composite body (gamelib/ndphys, TUs 1150-1200):
 void  sub_091c500(void* pBody, U32 a);
@@ -228,7 +228,7 @@ void NdCutsceneActor::vf_378(U64 a1)
 {
     (void)a1;
     RECON_ASSERT(sub_07dcc00(this), "GetAnimControl()", ND_CUTSCENE_ACTOR_FILE, "SetupAttachSystem", 0x58);
-    sub_0a04ea0(sub_07e05f0(this), m_pInfo->m_kind, 0);
+    sub_0a04ea0((Unk_AttachSystem*)sub_07e05f0(this), m_pInfo->m_kind, 0);
 }
 
 // @func 0x0075a030

@@ -32,6 +32,7 @@
 #include "unk/ndlib-io.h"       // Unk_Joypad and the joypad.cpp / joypad-ps4.cpp functions
 #include "unk/text.h"           // StringIdSelection
 #include "unk/gamelib-script.h"
+#include "unk/anim-layer.h"     // FindPointIndexById (attach-system.cpp)
 #include "unk/nav.h"            // nav-mesh manager (g_1520860), Unk_FindNavMeshParams
 #include "unk/feature.h"        // sub_06ed3b0 (feature-db-ref.cpp)
 #include "unk/gamelib-tasks.h"  // task graph / task subnode functions (TUs 848/849)
@@ -108,11 +109,10 @@ void  sub_07dcbe0(void* pOut, Process* pObj); // bounding volume of an object [I
 
 // ---- look-at (TU 974) ----
 void  sub_0955dc0(void* pOut, const void* pFrame);
-void  sub_0955e60(void* pOut, Process* pObj, bool b);
+void  sub_0955e60(void* pOut, Process* pObj, U8 attachIndex);   // stores the index byte at +0x90 [V 0x955eab]
 void  sub_0955ec0(void* pOut, const void* pDir);
 void  sub_0956510(void* pLookAt);
 void  sub_0956570(void* pLookAt, const void* pTarget, float f0, float f1);
-bool  sub_0a053f0(void* p, U32 id);           // TU 1118 [I]
 
 // ---- misc ----
 void  sub_096d7f0();                          // empty function (TU 992)
@@ -399,7 +399,6 @@ static inline __m128 Unk_RegionCenterWs(const Unk_07a0120* pRegion)
 }
 void        sub_0acfe00(void* pDraw, StringId32 meshId, I32 a); // show mesh [I]
 void        sub_0acf9a0(void* pDraw, StringId32 meshId, I32 a); // hide mesh [I]
-void*       sub_09f99e0(void* p, StringId32 id);
 void        sub_09ba2d0(void* p, StringId32 id);
 I32         sub_09f6e20(void* pJoints, I32 index);              // parent joint index [I]
 void        sub_07cddc0(void* pObj, const BoundFrame* pFrame);  // set object frame [I]
@@ -1273,10 +1272,10 @@ Unk_ScriptValue sub_08143e0(int argc, Unk_ScriptValue* argv, const void* self)
     if (pObj) {
         void* pCam = GetPtr(cam);
         if (pCam) {
-            bool b = sub_0a053f0(sub_07e05f0(pObj), jointId);
+            U8 index = FindPointIndexById((const Unk_AttachSystem*)sub_07e05f0(pObj), jointId);
             void* pLookAt = Unk_CameraLookAt(pCam);
             Unk_LookAtTarget target;
-            sub_0955e60(&target, pObj, b);
+            sub_0955e60(&target, pObj, index);
             sub_0956570(pLookAt, &target, f1, f0);
         }
     }

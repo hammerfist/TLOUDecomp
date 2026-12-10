@@ -32,6 +32,8 @@
 #include "unk/process.h"
 #include "unk/script.h"
 #include "unk/state-script.h"
+#include "unk/anim-layer.h"     // GetLocator (attach-system.cpp)
+#include "unk/simd-vec.h"       // sub_0c6e5d0
 
 #define SS_ANIMATE_FILE "c:/perforce/discbot02/t1ps4final-1.11/shared/src/gamelib/state-script/ss-animate.cpp"
 
@@ -43,10 +45,7 @@ void*  sub_07dcc00(Process* pObj);                               // anim control
 void*  sub_07e05f0(Process* pObj);                               // joint data of a game object
 bool   sub_0a053b0(void* p, void* pOut, StringId32 id);          // joint index by name
 bool   sub_09dc710(void* p, StringId32 id, U32 arg, void* pOut, U64 a5, U64 a6, U64 a7, float f); // apReference of an animation
-Locator GetLocator(const void* pJoints, U32 index);              // DB name; joint locator (sret) [I]
-void*  sub_09fa100(void* pAnimControl, StringId32 layer);        // layer by id
 void*  sub_09fbd50(void* pLayer);                                // current instance of a layer
-void*  sub_09f99e0(void* pAnimControl, StringId32 animId);       // animation by id
 void*  sub_09fa7c0(void* pAnimControl);
 void*  sub_09b4c20(void* p, StringId32 id);                      // lambda-name record
 U64    sub_09fa790(void* pAnimControl);
@@ -65,8 +64,6 @@ float  sub_09b6bb0(void* pInstance);
 float  sub_09e7ec0(void* pAnim, void* pQuery, U32 a);
 float  sub_09d88f0(float phase, void* pAnim, U32 a);
 void*  sub_0a06150(void* p, U32 a);
-void*  sub_09d7100(U32 a, U32 b, U32 c, U32 d);
-bool   sub_0c6e5d0(const Unk_Vec4* pQuat);                       // [I] quaternion is valid
 bool   sub_07e1bc0(Process* pObj, I32 filter, StringId32 layer);
 void   sub_07414f0(void* pAnimControl, BoundFrame* pFrame, U32 a, U32 b, U32 c);
 void   sub_073d790(U64 a, const void* pUpdate);
@@ -210,7 +207,7 @@ void OverrideApOrigin(Unk_SsAnimateParams* p, const BoundFrame& apOrigin)
     p->m_flags |= 0x100000;
     p->m_apReference = apOrigin;
     Locator l2 = const_cast<BoundFrame&>(apOrigin).GetLocatorWs();
-    if (!sub_0c6e5d0(&l2.m_rot)) {
+    if (!sub_0c6e5d0(l2.m_rot)) {
         sub_0bedd70("WARNING: Attempt to play animation with a bad apReference rotation! Assuming ZERO.\n"
                     "******** Did you use (get-spawner-position) instead of (get-spawner-locator)?\n");
         Unk_Vec4 identity(_mm_set_ps(1.0f, 0.0f, 0.0f, 0.0f));

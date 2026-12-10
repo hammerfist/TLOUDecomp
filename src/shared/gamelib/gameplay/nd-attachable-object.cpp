@@ -28,16 +28,16 @@
 #include "unk/game-object.h"
 #include "unk/simd-vec.h"
 #include "unk/startup.h"         // g_1524a70
-#include "unk/gamelib-script.h" // sub_0bebb00
+#include "unk/gamelib-script.h" // sub_0bebb00, sub_0a053b0
+#include "unk/anim-layer.h"      // GetPointSpec, GetLocator (attach-system.cpp)
 
 void* operator new(size_t size);
 void  operator delete(void* p) noexcept;
 inline void* operator new(size_t, void* p) noexcept { return p; }
 
 // ---- callees outside this TU (roles INFERRED) ----
-void  sub_07e3e80(Process* pParent, U32 slot, U32 userId);   // TU 818: release a joint/hand slot
+void  sub_07e3e80(NdGameObject* pParent, U8 slot, U32 value); // TU 818: set the slot's spec m_28 (sub_0a05dc0)
 void* sub_07e05f0(NdGameObject* p);                         // TU 818
-bool  sub_0a053b0(void* p, U8* pOut, U32 id);
 void* sub_07dea90(Process* pObj);                           // TU 818: anim data
 void  sub_09f75e0(void* p, const Locator* pLoc);
 void* sub_07e0050(NdGameObject* p);
@@ -59,8 +59,6 @@ Unk_StateRecord g_1646000;
 // More callees (recon-obj-h).
 Process* sub_0a80bb0(Unk_ProcessSpawnInfo* pInfo, void* pMem);   // SpawnProcess (new-process.cpp)
 void*    sub_07e3df0(NdGameObject* pObj);                      // TU 818: attach system (+0x168)
-const U8* GetPointSpec(void* pAttachSystem, U8 index);         // 0xa05490 [DB]; +0x20 = point id
-Locator  GetLocator(void* pAttachSystem, U8 index);            // 0xa05520 [DB]
 void     sub_09385d0(Unk_AttachHookBase* pHook, void* pRec, void* a2, void* pCollidable);  // base slot +0x18
 RigidBody* sub_0904fa0(void* pCollidable);                     // gamephys: body of a collidable [I]
 
@@ -81,11 +79,9 @@ void  sub_091dd60(void* pCompositeBody, U32 a);                // composite-body
 void  sub_0ad0930(void* pDrawControl, U32 flags);              // draw-control.cpp set flags [I]
 void  sub_0ad09c0(void* pDrawControl, U32 flags);              // draw-control.cpp clear flags [I]
 void* sub_07dcc00(NdGameObject* pObj);                         // TU 818: anim control (+0x150)
-void* sub_09f9d20(void* pAnimControl, StringId32 layer);
 void  sub_09e1050(void* pLayer, StringId32 anim, const void* pParams);
 void  sub_0c04b80(void* p, const BoundFrame* pFrame, U32 a, float time);   // TU 1406: forwards to (+0x30)->slot 0
 void  sub_07e9990(Unk_ProcessStateObj* pState);                // TU 818: empty Enter of NdGameObject's Active
-void* sub_09f99e0(void* pAnimControl, StringId32 anim);       // animation lookup [I]
 
 void* sub_09f88d0(void* pAnimControl);                      // anim control -> joints [I]
 const Locator* sub_09f6a80(void* pJoints, I32 index);         // joint locator
@@ -254,7 +250,7 @@ NdAttachableObject::~NdAttachableObject()
 {
     if (Process* parent = Unk_ProcessFromHandle(field_3e0, field_3e8)) {
         if (field_544 != g_115ae20)
-            sub_07e3e80(parent, field_544, 0);
+            sub_07e3e80((NdGameObject*)parent, field_544, 0);
     }
 }
 
@@ -263,7 +259,7 @@ void NdAttachableObject::sub_07d3da0()
 {
     if (Process* parent = Unk_ProcessFromHandle(field_3e0, field_3e8)) {
         if (field_544 != g_115ae20)
-            sub_07e3e80(parent, field_544, 0);
+            sub_07e3e80((NdGameObject*)parent, field_544, 0);
     }
 }
 
@@ -317,7 +313,7 @@ void NdAttachableObject::sub_07d4c70()
 {
     if (Process* parent = Unk_ProcessFromHandle(field_3e0, field_3e8)) {
         if (field_544 != g_115ae20)
-            sub_07e3e80(parent, field_544, field_a8);
+            sub_07e3e80((NdGameObject*)parent, field_544, field_a8);
     }
 }
 
@@ -333,7 +329,7 @@ U64 NdAttachableObject::vf_438()
 // Mirror the sign bit (+0x24) of attach point `idx` into flag 0x100 and the draw control [V].
 static inline void Unk_ApplyPointSide813(NdAttachableObject* o, void* attach, U8 idx)
 {
-    const I32 v = *(const I32*)(GetPointSpec(attach, idx) + 0x24);
+    const I32 v = GetPointSpec((const Unk_AttachSystem*)attach, idx)->m_jointIndex;
     if ((U32)v >> 31 != ((o->field_54c >> 8) & 1)) {
         if (void* dc = sub_07e0050(o)) {
             if (v < 0)
@@ -463,7 +459,7 @@ StringId32 NdAttachableObject::sub_07d5e60()
     if (Process* parent = Unk_ProcessFromHandle(field_3e0, field_3e8)) {
         if (void* attach = sub_07e3df0((NdGameObject*)parent)) {
             if (field_544 != g_115ae20)
-                id = *(const StringId32*)(GetPointSpec(attach, field_544) + 0x20);
+                id = GetPointSpec((const Unk_AttachSystem*)attach, field_544)->m_id;
         }
     }
     return id;
