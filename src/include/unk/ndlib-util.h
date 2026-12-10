@@ -260,6 +260,11 @@ struct Unk_BitGridBox {
     uint32_t hi[3];
     uint32_t pad_1c;
 };
+// tu_1394.cpp functions called by nav-mesh-shared.cpp (declared by o55-nav-5; same prototypes
+// as the definitions).  Unk_Vec4 is forward-declared below (passed by reference).
+struct Unk_Vec4;
+void sub_0bf1d10(const Unk_BitGrid *g, uint8_t *out, const Unk_Vec4 &p);
+void sub_0bf2820(const Unk_BitGrid *g, uint8_t *out, const Unk_Vec4 &pos, float radius);
 
 // ---- TU 1395 bitmap-2d.cpp ----
 // A 170 x 170 bit grid (kXDim, kZDim, kCellCount and kConvKernelCount are [N] from the

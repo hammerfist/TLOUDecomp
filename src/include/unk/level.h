@@ -532,3 +532,7 @@ void* sub_07a0120(const Unk_LevelMgr* p, StringId32 id);   // region (Unk_Region
 // task-graph-mgr.cpp (TU 848) on g_164a780; roles [I] from region.cpp 0x8064d0.
 bool  sub_0835a10(void* pGraph, StringId32 nodeId, StringId32 value);
 bool  sub_08359e0(void* pGraph, StringId32 nodeId);
+
+// level.cpp, declared by o55-nav-5 (platform-control.cpp calls it); same prototype as the definition.
+struct Unk_FindNavMeshParams;   // unk/nav.h
+void sub_0799390(Level* pLevel, Unk_FindNavMeshParams* pParams);

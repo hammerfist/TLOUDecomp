@@ -46,18 +46,27 @@ public:
     virtual void vf_40(); virtual void vf_48();
     virtual void vf_50();                         // +0x50 INFERRED: unregister from its poly
     // Slots +0x58..+0xe0 appended by o55-nav-4 (action-pack-mgr.cpp TU 893).  Roles UNRESOLVED.
-    virtual void vf_58(); virtual void vf_60(); virtual void vf_68(); virtual void vf_70();
+    // o55-nav-5 (platform-control.cpp): vf_60 takes a mesh (0x8a2d4e, rsi = found mesh),
+    // vf_68 returns a Locator through sret (0x8a2934), vf_c8 takes a bool (0x8a282c: 1, 0x8a2878: 0).
+    virtual void vf_58();
+    virtual void vf_60(struct Unk_NavMesh* pMesh); // +0x60 [V] INFERRED: register on the mesh
+    virtual Locator vf_68();                      // +0x68 [V] INFERRED: locator relative to the spawner
+    virtual void vf_70();
     virtual void vf_78(); virtual void vf_80(); virtual void vf_88(); virtual void vf_90();
     virtual bool vf_98(int a);                    // +0x98 [V] called with 1 (0x897018)
     virtual void vf_a0();
     virtual bool vf_a8();                         // +0xa8 [V] bool (0x8959b9, 0x89702d)
     virtual bool vf_b0(const void* p);            // +0xb0 [V] bool; pointer passed through from 0x896f20's last argument
-    virtual void vf_b8(); virtual void vf_c0(); virtual void vf_c8(); virtual void vf_d0(); virtual void vf_d8();
+    virtual void vf_b8(); virtual void vf_c0();
+    virtual void vf_c8(bool enable);              // +0xc8 [V] bool argument (o55-nav-5)
+    virtual void vf_d0(); virtual void vf_d8();
     virtual void vf_e0(const uint32_t* p);        // +0xe0 [V] pointer to a copy of a 4-byte value (0x895bd5)
 
     uint32_t        m_type;                       // +0x08 [V] bit index into the type masks of nav-mesh-util.cpp (o55-nav-3); read as a byte by action-pack-mgr.cpp
     uint32_t        m_mgrId;                      // +0x0c [V] manager slot << 16 | unique (0x895d4d); -1 logged out (o55-nav-4)
-    uint8_t         pad_10[0x80];
+    uint8_t         pad_10[0x10];
+    BoundFrame      m_frame;                      // +0x20 [V] assigned by RegisterActionPackAt (0x8a2bc2) (o55-nav-5)
+    uint8_t         pad_80[0x10];
     NavPolyHandle   m_hRegisteredPoly;            // +0x90
     Unk_ActionPack* m_pNextRegistered;            // +0x98
     uint8_t         pad_a0[0x8];
@@ -74,7 +83,8 @@ bool sub_08789b0(const Unk_ActionPack* pAp);      // IsCorrupted ('!pAp->IsCorru
 struct Unk_NavPoly
 {
     uint32_t        m_iPoly;            // +0x00 own index in the mesh
-    uint8_t         pad_04[0x06];
+    uint8_t         pad_04[0x04];
+    uint16_t        m_iPathNode;        // +0x08 [V] path node of the poly (0x88edb4, nav-mesh-login.cpp) (o55-nav-5)
     uint16_t        m_iLink;            // +0x0a [V] mesh-link index (0x89a590, GetLink) (o55-nav-3)
     uint32_t        m_adjacent[4];      // +0x0c adjacent poly ids, -1 none (count +0x60) [V 0x886370] (o55-nav-3: was [0x11])
     float           m_verts[4][3];      // +0x1c [V] vertices x,y,z, mesh-local (count +0x60) (0x884f50, o55-nav-3)
@@ -89,34 +99,46 @@ struct Unk_NavPoly
 // Nav mesh (partial). [V offsets]
 struct Unk_NavMesh
 {
-    uint8_t      pad_00[0x2c];
+    uint8_t      pad_00[0x24];
+    uint32_t     m_versionId;   // +0x24 [N] 'kVersionId == m_versionId' (4; 0x88f104) (o55-nav-5)
+    uint32_t     pad_28;
     uint32_t     m_nameId;      // +0x2c [V] name string id; 0 = unnamed (0x899fe0, 0x89ad40) (o55-nav-3)
-    uint32_t     pad_30;
+    uint32_t     m_levelNameId; // +0x30 [V] Level::m_nameId of the owning level (0x88f185) (o55-nav-5)
     uint32_t     m_bindSpawnerId; // +0x34 [V] copied to the manager slot (0x899fe0) (o55-nav-3)
     Unk_NavId    m_id;          // +0x38
     const char*  m_name;        // +0x40 [V] printed as the mesh name (nav-blocker-mgr.cpp)
     Unk_NavPoly* m_pPolys;      // +0x48 polys, 0x80 bytes each
     Unk_Vec4     m_50;          // +0x50 [V] box centre, local space [I] (o55-gai-1: search-map-level.cpp)
     Unk_Vec4     m_60;          // +0x60 [V] box half extents [I]; box = (m_50 - m_60, m_50 + m_60)
-    uint8_t      pad_70[0xc];
+    float        m_70[3];       // +0x70 [V] point added to the box centre when bound to a spawner, then zeroed (0x88f396) (o55-nav-5)
     uint16_t     m_numPolys;    // +0x7c
     uint16_t     m_linkCount;   // +0x7e [V] 'i < m_linkCount' (GetLink, nav-mesh.h) (o55-nav-3)
     Locator      m_locator;     // +0x80 INFERRED role
-    uint8_t      pad_a0[0x40];
+    uint8_t      m_polyGrid[0x38]; // +0xa0 [V] Unk_BitGrid (unk/ndlib-util.h) of poly bits, queried by 0x89c9a0 / 0x89cd20 (o55-nav-5)
+    uint8_t      pad_d8[0x8];
     struct Unk_NavMeshVolume* m_pVolume;   // +0xe0 [V] box read by 0x89b0d0 (o55-nav-3)
-    uint8_t      pad_e8[0x18];
+    uint8_t      pad_e8[0x10];
+    struct Unk_NavGrid* m_pNavGrid;   // +0xf8 [V] 0x10-byte grid view, new'ed by 0x88fa7b (o55-nav-5)
     struct Unk_SearchMapGrid* m_pSearchMapGrid;   // +0x100 [V] search grid of the mesh (unk/search-map.h)
     uint32_t     m_spawnerId;   // +0x108 [V] spawner that receives the mesh as login data (0x89adf0) (o55-nav-3)
-    uint32_t     pad_10c;
-    uint8_t      m_disabled : 1; // +0x110 bit 0 [V] (0x89ae50, 0x899fe0) (o55-nav-3)
-    uint8_t      pad_110_1 : 7;
-    uint8_t      pad_111[0x2f];
-    struct Unk_NavMeshLink {    // 0x20 bytes, inline from +0x140 (GetLink, 0x89a590) [V]
-        Unk_NavMeshHandle m_hMesh;   // +0x00 [V] mesh on the other side
-        uint8_t           pad_08[0xc];
-        uint32_t          m_iPoly;   // +0x14 [V] poly on the other side
-        uint8_t           pad_18[8];
-    } m_links[1];               // +0x140 [V] m_linkCount entries
+    uint16_t     field_10c;     // +0x10c [V] 0 at login (0x88f221) (o55-nav-5)
+    uint16_t     field_10e;     // +0x10e [V] 1, or 0xffff when the XZ area exceeds 6.5 (0x88f212) (o55-nav-5)
+    uint8_t      m_disabled : 1; // +0x110 bit 0 [V] (0x89ae50, 0x899fe0) (o55-nav-3); cleared at logout (0x88fc0c)
+    uint8_t      field_110_1 : 1; // +0x110 bit 1 [V] cleared by PlatformControl::Destroy for its meshes (0x8a18b7) (o55-nav-5)
+    uint8_t      m_pathNodesOk : 1;  // +0x110 bit 2 [V] path-node registration result (0x88f2c3) (o55-nav-5)
+    uint8_t      pad_110_3 : 5;
+    uint8_t      pad_111[0x27];
+    // o55-nav-5: the links start at +0x138, not +0x140 (the link id at +0x00 is compared in
+    // 0x88eafc / 0x88f5ac); the absolute offsets of m_hMesh (+0x140) and m_iPoly (+0x154) are unchanged.
+    struct Unk_NavMeshLink {    // 0x20 bytes, inline from +0x138 (GetLink, 0x89a590) [V]
+        uint32_t          m_linkId;      // +0x00 [V] matched between meshes at login (0x88f5ac)
+        uint32_t          pad_04;
+        Unk_NavMeshHandle m_hMesh;       // +0x08 [V] mesh on the other side
+        uint32_t          m_iPrePoly;    // +0x10 [V] own poly next to the link poly ('pre-link polygon' [N message], 0x88e58d)
+        uint32_t          m_iLinkPoly;   // +0x14 [V] own link poly (0x88eb0e)
+        uint32_t          m_iOtherPrePoly; // +0x18 [V] pre-link poly of the other side (copied at 0x88f753)
+        uint32_t          m_iPoly;       // +0x1c [V] link poly on the other side
+    } m_links[1];               // +0x138 [V] m_linkCount entries
 };
 
 // Box of a mesh (mesh +0xe0): corner and cell counts; cells are 0.5 m wide and
@@ -405,6 +427,7 @@ struct Unk_NavPathNodeMgr              // 0x430 bytes
     bool     AddLink(uint32_t iFrom, uint32_t iTo, uint32_t iEdge, uint32_t data);  // 0x8aac70 [string-evidence]
     void     sub_08aadf0(uint32_t iFrom, uint32_t iTo, uint8_t iEdge, uint32_t data); // INFERRED: add unless present
     void     sub_08aae50(uint32_t iFrom, uint32_t iTo);                         // INFERRED: remove a link
+    bool     sub_08aaec0(Unk_NavMesh* pMesh);                                   // INFERRED: create the poly nodes of a mesh (not reconstructed; o55-nav-5)
     void     sub_08ab480(Unk_NavMesh* pMesh);                                   // INFERRED: free the poly nodes of a mesh
 
     uint32_t         m_maxNodes;       // +0x000 [V] 0x2000
@@ -452,7 +475,8 @@ struct Unk_NavMeshProbe
     uint8_t      field_14;         // +0x14
     uint8_t      pad_15[3];
     Unk_NavPoly* m_pPoly;          // +0x18 result (NULL: none)
-    uint8_t      pad_20[0x10];
+    float        m_dist;           // +0x20 [V] result: |dy| + XZ distance to m_nearest (0x89d18a) (o55-nav-5)
+    uint8_t      pad_24[0xc];
     Unk_Vec4     m_nearest;        // +0x30 result, mesh-local
 
     Unk_NavMeshProbe() : m_pos(_mm_setzero_ps()), m_radius(0.0f), field_14(0) {}
@@ -461,7 +485,7 @@ struct Unk_NavMeshProbe
 // nav-mesh-shared.cpp (TU 901), not reconstructed.
 void  sub_089da70(const Unk_NavMesh* pMesh, Unk_NavMeshProbe* pProbe);                   // closest poly (local)
 bool  sub_089c910(const Unk_NavMesh* pMesh, const Unk_Vec4& posWs, const Unk_Vec4& expand); // INFERRED: point near the mesh box
-void* sub_089bdc0(const Unk_NavPoly* pPoly);                                             // UNRESOLVED role (non-NULL adds a penalty)
+Unk_NavPoly* sub_089bdc0(const Unk_NavPoly* pPoly);                                      // GetLinkedPoly [string-evidence]: poly on the other side of a link poly (o55-nav-5: was void*)
 // nav-mesh-login.cpp (TU 890), not reconstructed.
 void  sub_088fbd0(Unk_NavMesh* pMesh, Level* pLevel);                                    // INFERRED: log a mesh out
 
@@ -681,3 +705,145 @@ void         sub_08aa9f0();
 // reads (+0x1c.., offset by mesh +0x50).
 Unk_Vec4 sub_089b600(const Unk_NavPoly* pPoly);   // INFERRED: min corner of the poly, mesh-local
 Unk_Vec4 sub_089b730(const Unk_NavPoly* pPoly);   // INFERRED: max corner of the poly, mesh-local
+
+// ---------------------------------------------------------------------------
+// nav-mesh-login.cpp (TU 890).  Appended by o55-nav-5.  Mesh login / logout and the mesh
+// links that join two meshes (messages 'NavMesh::Login', 'NavMesh::LoginLink' [N]).
+// ---------------------------------------------------------------------------
+class Level;
+int8_t sub_088eeb0(const Unk_NavPoly* pPoly, const Unk_NavPoly* pOther);   // INFERRED: edge of pPoly that leads to pOther, -1 none
+bool   sub_088e550(Unk_NavMesh* pMesh, uint32_t iLink);       // INFERRED: LoginLink (fit the pre-link poly to the other side's quad)
+void   sub_088e950(const char* fmt, ...);                     // "Nav: " message (same code as sub_089a230)
+void   sub_088ea50(Unk_NavMesh* pMesh, uint32_t iLink);       // INFERRED: detach a link (both sides)
+void   sub_088f050(Unk_NavMesh* pMesh, Level* pLevel);        // INFERRED: NavMesh::Login ('Login' assert function name)
+// sub_088fbd0 (logout) is declared above.
+
+// Path-node manager instance g_1693eb0 (nav-path-node-mgr.cpp TU 908).  nav-mesh.cpp declares
+// the same symbol with a private partial type (Unk_PathNodeMgr), so this declaration binds to it
+// through an asm label.  PROPOSAL: give nav-mesh.cpp this declaration and drop the label.
+extern Unk_NavPathNodeMgr g_NavPathNodeMgr __asm__("g_1693eb0");
+void sub_08aa9e0();   // nav-path-node-mgr.cpp: empty; defined without parameters (callers pass &g_1693eb0)
+
+// nav-mesh.cpp (TU 884)
+void sub_0884260(Unk_NavMesh* self, const Locator* pLoc);    // sets the mesh locator, tells the manager
+
+// Grid view of a mesh (nav-grid.cpp TU 892, 0x10 bytes; new'ed per mesh at login).  nav-grid.cpp
+// keeps the full private definition (its 'level' argument is the nav mesh: +0x80 locator,
+// +0xe0 volume); only Init and the two members are repeated here.  [V 0x894c90]
+struct Unk_NavGridLevel;
+struct Unk_NavGrid
+{
+    void Init(const Unk_NavGridLevel* pLevel);   // 0x894c90
+    const Unk_NavGridLevel* m_pLevel;            // +0x00
+    bool                    m_warned;            // +0x08
+};
+
+// TU 862 (path unknown), not reconstructed.  UNRESOLVED role: a global flag (byte g_1520754+2)
+// or a byte (+0x32) of g_1524a70.field_10; when true no search grid is built at login.
+bool sub_084bc10();
+
+// nav-mesh-shared.cpp (TU 901).  Appended by o55-nav-5.
+void sub_089dad0(Unk_NavMesh* pMesh, const Unk_Vec4& offset);   // m_50 = point(m_70) + offset
+
+// More of nav-mesh-shared.cpp (TU 901), o55-nav-5.  "Parent space" = mesh-local + Unk_NavMesh::m_50.
+// XZ move along the polys of a mesh, stopped by edges without a neighbour or into a poly with
+// flag 0x10 (0x89d1b0).  [V offsets, I roles]
+struct Unk_NavMeshMove
+{
+    Unk_Vec4           m_start;      // +0x00 [V] start (mesh-local; parent space for the wrappers)
+    Unk_Vec4           m_move;       // +0x10 [V] y and w ignored
+    const Unk_NavPoly* m_pStartPoly; // +0x20 [V] NULL: looked up with sub_089c9a0
+    const Unk_NavPoly* m_pPoly;      // +0x28 [V] result: poly reached (NULL when no start poly)
+    uint8_t            m_hit;        // +0x30 [V] result: stopped by an edge
+    uint8_t            pad_31[0xf];
+    Unk_Vec4           m_end;        // +0x40 [V] result
+    Unk_Vec4           m_normal;     // +0x50 [V] result: -(edge normal) when m_hit, else 0
+};
+// Variant with the blocking edge (0x89d5a0).
+struct Unk_NavMeshMoveEx : Unk_NavMeshMove
+{
+    Unk_Vec4           m_edge0;      // +0x60 [V] blocking edge start vertex
+    Unk_Vec4           m_edge1;      // +0x70 [V] blocking edge end vertex
+    int32_t            m_iEdge;      // +0x80 [V] -1 when not blocked
+};
+
+Unk_Vec4     sub_089b4e0(const Unk_NavPoly* pPoly);                     // INFERRED: min of the 4 vertices (local)
+Unk_Vec4     sub_089b570(const Unk_NavPoly* pPoly);                     // INFERRED: max of the 4 vertices (local)
+Unk_Vec4     sub_089b860(const Unk_NavPoly* pPoly);                     // INFERRED: min of the 4 vertices (world)
+Unk_Vec4     sub_089bb10(const Unk_NavPoly* pPoly);                     // INFERRED: max of the 4 vertices (world)
+bool         sub_089bef0(const Unk_NavPoly* pPoly, const Unk_Vec4& p);  // INFERRED: XZ point inside the quad
+void         sub_089c070(const Unk_NavPoly* pPoly, Unk_Vec4* pPos, Unk_Vec4* pNormal, const Unk_Vec4& p);  // INFERRED: project onto the poly plane
+void         sub_089c360(const Unk_NavPoly* pPoly, Unk_Vec4* pPos, Unk_Vec4* pNormal, const Unk_Vec4& p);  // same, parent space
+Unk_Vec4     sub_089c3f0(const Unk_NavPoly* pPoly, Unk_Vec4* pNearest, const Unk_Vec4& p);  // INFERRED: |dy| + XZ distance to the poly
+Unk_Vec4     sub_089c660(const Unk_NavPoly* pPoly, Unk_Vec4* pNearest, const Unk_Vec4& p);  // same, parent space
+void         sub_089cd20(const Unk_NavMesh* pMesh, Unk_NavMeshProbe* pProbe);              // closest poly (sub_089da70 without the offset)
+void         sub_089d1b0(const Unk_NavMesh* pMesh, Unk_NavMeshMove* pMove);
+void         sub_089d550(const Unk_NavMesh* pMesh, Unk_NavMeshMove* pMove);                 // parent space
+void         sub_089d5a0(const Unk_NavMesh* pMesh, Unk_NavMeshMoveEx* pMove);
+void         sub_089d9d0(const Unk_NavMesh* pMesh, Unk_NavMeshMoveEx* pMove);               // parent space
+Unk_NavPoly* sub_089da40(const Unk_NavMesh* pMesh, const Unk_Vec4* pPos, float yThreshold); // sub_089c9a0, parent space
+uint32_t     sub_089db00(const Unk_NavMesh* pMesh, Unk_NavPoly** pOut, uint32_t maxOut, const Unk_Vec4& pos,
+                         const Unk_Vec4& radius);                                           // INFERRED: polys within an XZ radius
+uint32_t     sub_089df70(const Unk_NavMesh* pMesh);                     // INFERRED: size of the mesh blob (end of the grid bits)
+
+// ---------------------------------------------------------------------------
+// platform-control.cpp (TU 904), o55-nav-5.  Name PlatformControl from the messages
+// ('PlatformControl: MEMORY OVERWRITE! ...'); the struct keeps a placeholder name.
+// Object at NdGameObject +0x278.  Offsets [V], roles [I].
+// ---------------------------------------------------------------------------
+class EntitySpawner;
+class NdGameObject;
+class Process;
+
+// Polymorphic view of the spawner login-chunk list (EntitySpawner::m_pLoginChunks, unk/level.h):
+// slot +0x10 gives a nav mesh (0x8a0446; Unk_NavMeshLoginChunk::vf_10 in nav-mesh-login.cpp),
+// slot +0x18 an action pack (0x8a246f).  Slots +0x00/+0x08 are the destructors.
+struct Unk_LoginChunkView
+{
+    virtual void vf_00();
+    virtual void vf_08();
+    virtual Unk_NavMesh*    vf_10();
+    virtual Unk_ActionPack* vf_18();
+
+    Unk_LoginChunkView* m_pNext;   // +0x08 [N 'pNode->m_pNext']
+};
+
+struct Unk_PlatformControl
+{
+    uint32_t          m_sig1;          // +0x000 [N 'm_sig1 == kSignatureWord'] 0x504c4154
+    uint32_t          pad_004;
+    Unk_ProcessHandle m_hOwner;        // +0x008 [V] platform process ('pSelf' assert, 0x8a2b18)
+    Unk_ProcessHandle m_hRiders[0x40]; // +0x018 [V] riders ('platform %s is full of riders!')
+    Unk_NavMeshArray  m_navMeshes;     // +0x418 [N 'm_navMeshes.size() <= kMaxNavMeshesPerPlatform']
+    RigidBodyHandle   m_hBody;         // +0x428 [V] platform body (ToBody 0x8a2b7a)
+    uint32_t          pad_434;
+    uint32_t          m_sig2;          // +0x438 [N 'm_sig2']
+    uint32_t          pad_43c;
+};
+
+void         sub_08a0350(const Unk_PlatformControl* self);                // Validate [string-evidence]
+bool         sub_08a0420(const EntitySpawner* pSpawner);                  // INFERRED: a login chunk carries a nav mesh
+void         sub_08a0470(Unk_PlatformControl* self);                      // INFERRED: constructor
+void         sub_08a1390(Unk_PlatformControl* self, Unk_ActionPack* pAp, uint32_t bindSpawnerId, bool quiet); // RegisterActionPack [string-evidence]
+void         sub_08a1570(Unk_PlatformControl* self, int64_t delta, uintptr_t lo, uintptr_t hi);  // INFERRED: relocate
+void         sub_08a15a0(Unk_PlatformControl* self, NdGameObject* pObj);  // Destroy [string-evidence]
+void         sub_08a19a0(Unk_PlatformControl* self, Process* pRider);     // INFERRED: add a rider
+void         sub_08a1c00(Unk_PlatformControl* self, Process* pRider);     // INFERRED: remove a rider
+bool         sub_08a1cd0(const Unk_PlatformControl* self);                // INFERRED: has a nav mesh
+void         sub_08a1d10(Unk_PlatformControl* self);                      // empty
+Locator      sub_08a1d20(const Unk_PlatformControl* self);                // INFERRED: owner locator (identity without)
+void         sub_08a22d0(const Unk_PlatformControl* self, Unk_FindNavMeshParams* pParams);  // sub_08859a0 over m_navMeshes
+uint32_t     sub_08a22e0(const Unk_PlatformControl* self, Unk_ActionPack** pOut, uint32_t maxOut, uint32_t typeMask);
+void         sub_08a2430(Unk_PlatformControl* self, NdGameObject* pObj);  // INFERRED: unregister the object's platform packs
+void         sub_08a24a0(Unk_PlatformControl* self, NdGameObject* pObj);  // INFERRED: re-register them
+uint32_t     sub_08a2730(Unk_PlatformControl* self, NdGameObject* pObj, Unk_ActionPack** pOut, int32_t maxOut);
+void         sub_08a27b0(Unk_PlatformControl* self, NdGameObject* pObj, bool enable);
+Locator      GetActionPackRegistrationLocWs(const Unk_PlatformControl* self, const Unk_ActionPack* pAp);
+void         RegisterActionPackAt(Unk_PlatformControl* self, Unk_ActionPack* pAp, const BoundFrame* pFrame,
+                                  uint32_t bindSpawnerId, bool quiet);
+
+// Callees outside this TU (o55-nav-5).
+bool           sub_0877980(const Unk_ActionPack* pAp);   // action-pack.cpp: the manager maps m_mgrId back to the pack (registered)
+EntitySpawner* sub_08789d0(const Unk_ActionPack* pAp);   // action-pack.cpp: spawner field_b0 of m_pLevel (NULL without level)
+void           sub_08841e0(Unk_NavMesh* pMesh);          // nav-mesh.cpp (signature from the DB)
+void           sub_08738d0(const EntitySpawner* pSpawner, const char* fmt, ...);   // TU 875 (no path): spawner message

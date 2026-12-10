@@ -92,9 +92,17 @@ struct Unk_SearchMapGrid
     uint8_t            pad_0c4[4];
     Unk_SearchMapProbs m_probs;          // +0x0c8 [V]
     uint32_t           m_checksum1;      // +0x128 [N] 0x12345678
-    uint8_t            pad_12c[0x34];
+    uint8_t            pad_12c[0x24];
+    uint8_t            field_150;        // +0x150 [V] 0 when constructed (o55-nav-5)
+    uint8_t            pad_151[0xf];
     Unk_Vec4           m_160;            // +0x160 [V] local point used when a region has no centre cell [I]
-    uint8_t            pad_170[0x30];
+    // +0x170..+0x19f split by o55-nav-5 from the inlined constructor (nav-mesh-login.cpp 0x88fac3).
+    uint64_t           field_170;        // +0x170 [V] 0 when constructed
+    float              field_178;        // +0x178 [V] -1.0f when constructed
+    uint32_t           field_17c;        // +0x17c [V] 0 when constructed
+    uint32_t           field_180;        // +0x180 [V] 0 when constructed
+    uint8_t            pad_184[0xc];
+    Unk_Vec4           field_190;        // +0x190 [V] (-1, -1, -1, -1) when constructed
     int32_t            m_levelId;        // +0x1a0 [V] [I name, from 'SetLevelId']
     uint8_t            pad_1a4[4];
     Unk_NavMeshHandle  m_hMesh;          // +0x1a8 [V] owning nav mesh
@@ -107,6 +115,32 @@ struct Unk_SearchMapGrid
                      "levelId >= 0 && levelId < kMaxNumSearchMapLevels",
                      SEARCH_MAP_H_FILE, "SetLevelId", 0x340);
         m_levelId = levelId;
+    }
+    void*              field_1c8;        // +0x1c8 [V] freed by sub_0853dd0 (o55-nav-5); size 0x1d0 [V new 0x88fac3]
+
+    // Constructor, inlined by NavMesh login (0x88fac3, o55-nav-5).  The stores are [V]; the
+    // memsets stand for zero-initialised members whose types are UNRESOLVED.
+    Unk_SearchMapGrid()
+    {
+        __builtin_memset(this, 0, 0xc0);
+        m_checksum0 = 0x12345678;
+        __builtin_memset(&m_probs, 0, sizeof(m_probs));
+        m_checksum1 = 0x12345678;
+        field_150 = 0;
+        m_160 = _mm_setzero_ps();
+        field_170 = 0;
+        field_178 = -1.0f;
+        field_17c = 0;
+        field_180 = 0;
+        field_190 = _mm_set1_ps(-1.0f);
+        m_levelId = -1;
+        m_regionResult.m_pBasicInfos = NULL;
+        m_regionResult.m_pSpuInfos = NULL;
+        field_1c8 = NULL;
+        m_regionResult.m_numRegions = 0;
+        m_hMesh.m_id.m_index = 0;
+        m_hMesh.m_id.m_unique = 0;
+        m_hMesh.m_id.m_iPoly = 0;
     }
     void ValidateChecksum() const
     {
@@ -152,6 +186,10 @@ static const int32_t kMaxNumPortalPolys = 4;                       // [N]; 'cmp 
 static const int32_t kMaxNumSearchMapNavLinkPortalsPerLevel = 32;  // [N]; 'cmp 0x21; jb' (0x972a07) [V]
 static const int32_t kMaxNumSearchMapTapPortalsPerLevel = 32;      // [N]; 'cmp 0x21; jb' (0x972b23) [V]
 static const int32_t kMaxNumSearchMapAllPortals = 64;              // [N]; 'cmp 0x41; jb' (0x972c98) [V]
+// Declared by o55-nav-5 for nav-mesh-login.cpp.  sub_0852a50: 'Init' ('pNavMesh != NULL' [N]);
+// sub_0853dd0: frees the grid buffers (the out-of-line destructor body; the caller then deletes).
+void     sub_0852a50(Unk_SearchMapGrid* pGrid, Unk_NavMesh* pNavMesh, uint32_t a, uint32_t b);   // Init; a, b UNRESOLVED (0, 0 at login)
+void     sub_0853dd0(Unk_SearchMapGrid* pGrid);
 static const int32_t kMaxNumSearchMapNavMeshs = 16;                // [N]; 'cmp 0x11; jb' (0x972c5e) [V]
 static const int32_t kMaxNumSearchGridsNormalizationJob = 32;      // [N]; 'cmp 0x21; jl' (0x97338e) [V]
 
