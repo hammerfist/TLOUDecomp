@@ -74,3 +74,8 @@
 - Added the observed `g_001565d98+0x114` field and the `0x108aed4` constant declaration. The role as an exclusive-lock gate is inferred from the caller; the function keeps its address placeholder.
 - ABI check found no contradiction. The TU compiles; `0x14fb0` reports `MISMATCH` and has not been behaviorally tested. TU 10 now has 34 reconstructed functions: 14 `MATCH`, 2 `MATCH*`, 18 `MISMATCH`.
 - Implementation commit: `c380c3b` (`Reconstruct exclusive dialog setting gate`).
+
+### TU 10 indexed state query
+
+- Reconstructed `sub_0015020`: indices above 15 return true; other indices test the byte at `g_001565d98 + 0x119 + 2 * index` for zero. The function name and higher-level role remain unresolved; its two callers include a character check at `0x9c840`.
+- ABI check found no contradiction. The TU compiles; `0x15020` reports `MISMATCH` and has not been behaviorally tested. TU 10 now has 35 reconstructed functions: 14 `MATCH`, 2 `MATCH*`, 19 `MISMATCH`.

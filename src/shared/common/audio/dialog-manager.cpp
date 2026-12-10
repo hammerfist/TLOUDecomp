@@ -294,6 +294,13 @@ bool sub_0014fb0(void *, uint32_t settingId) {
     return true;
 }
 
+// @func 0x00015020
+bool sub_0015020(void *, uint8_t slot) {
+    if (slot > 0xf)
+        return true;
+    return reinterpret_cast<const uint8_t *>(&g_001565d98)[0x119 + static_cast<size_t>(slot) * 2] == 0;
+}
+
 // @func 0x00015160
 bool sub_0015160(Process *process, void *) {
     Character *character = sub_0095ba0(process);
