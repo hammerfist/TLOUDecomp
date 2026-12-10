@@ -14,6 +14,7 @@
 // Everything else is sub_ / Unk_ / INFERRED.
 #include "unk/assert.h"
 #include "unk/game-object.h"
+#include "unk/anim-layer.h"   // Unk_AnimData, Unk_AnimMgr g_172ad80, Unk_AnimSlotMask, sub_09ffcc0 (anim-mgr.cpp)
 
 static const char s_file[] =
     "c:/perforce/discbot02/t1ps4final-1.11/shared/src/gamelib/gameplay/nd-game-object-collector.cpp";
@@ -32,19 +33,8 @@ Unk_Vec4 sub_0c6f090(const Unk_Cylinder& c);                        // bounding 
 bool     sub_0c6f230(const Unk_Cylinder& c, const Unk_Vec4& sphere); // cylinder / sphere overlap
 bool     sub_0c743f0(const Unk_Vec4& a, const Unk_Vec4& b);         // sphere / sphere overlap
 
-// Animation data slot of the animation manager (NdGameObject +0x158 points at one).
-struct Unk_AnimBoundInfo
-{
-    U8       pad_00[0x20];
-    Unk_Vec4 m_sphere;          // +0x20 [V] bounding sphere (centre, radius)
-};
-struct Unk_AnimData
-{
-    U8                 pad_00[0xa0];
-    Unk_ProcessHandle  m_hOwner;   // +0xa0 [V] owning game object
-    U8                 pad_b0[0x40];
-    Unk_AnimBoundInfo* m_pBound;   // +0xf0 [V]
-};
+// Animation data slot of the animation manager (NdGameObject +0x158 points at one):
+// Unk_AnimData / Unk_AnimBoundInfo in unk/anim-layer.h (+0xa0 owner handle, +0xf0 bound).
 
 // Search state passed to the functor (0x58 bytes on the callers' stacks).  [V]
 struct Unk_GoSearchData
@@ -60,40 +50,12 @@ struct Unk_GoSearchData
     bool           m_useCylinder;  // +0x50 [V]
 };
 
-// Animation manager slot bitmaps (g_172ad80): 4096-bit arrays at +0x000, +0x200, +0x800.
-struct Unk_AnimMgrBits
-{
-    U64 m_bits0[64];     // +0x000 [V]
-    U64 m_bits1[64];     // +0x200 [V]
-    U8  pad_400[0x400];
-    U64 m_bits2[64];     // +0x800 [V]
-};
-extern U8 g_172ad80[];   // anim-data pool (anim-mgr.cpp)
-
-// Bit array of anim slots handed to the iterator.  INFERRED: a corelib bit array whose
-// constructor clears it; the queries select (bits1 & ~bits0) & ~bits2.
-struct Unk_AnimSlotMask
-{
-    U64 m_words[64];
-    Unk_AnimSlotMask()
-    {
-        for (int i = 0; i < 64; i++)
-            m_words[i] = 0;
-    }
-    void SetQuerySlots(const Unk_AnimMgrBits* pBits)
-    {
-        for (int i = 0; i < 64; i++)
-            m_words[i] = ~pBits->m_bits0[i] & pBits->m_bits1[i];
-        for (int i = 0; i < 64; i++)
-            m_words[i] = ~pBits->m_bits2[i] & m_words[i];
-    }
-};
+// Animation manager slot bitmaps, the slot mask and the iterator sub_09ffcc0: unk/anim-layer.h
+// (anim-mgr.cpp section).
+extern U8 g_172ad80[];   // the Unk_AnimMgr instance (anim-mgr.cpp)
 
 bool sub_0bebb00(const void* pRecord, U32 typeId);   // type-record is-a test (TU 1385)
 
-typedef void (*Unk_AnimDataFn)(Unk_AnimData* pAnim, void* pData);
-// anim-mgr.cpp: call fn for every slot set in the mask.
-void sub_09ffcc0(void* pAnimMgr, const Unk_AnimSlotMask* pMask, Unk_AnimDataFn fn, void* pData);
 Unk_ProcessHandleRec* sub_0a7e140(Unk_ProcessHandleRec* rec, Unk_ProcessHandleRec* root);   // tree walk
 
 void FindNdGameObjectsInShapeFunctor(Unk_AnimData* pAnim, void* pData);
@@ -102,7 +64,7 @@ static inline I32 Unk_RunShapeQuery(Unk_GoSearchData* pData)
 {
     Unk_AnimSlotMask mask;
     mask.SetQuerySlots((const Unk_AnimMgrBits*)g_172ad80);
-    sub_09ffcc0(g_172ad80, &mask, FindNdGameObjectsInShapeFunctor, pData);
+    sub_09ffcc0((Unk_AnimMgr*)g_172ad80, &mask, FindNdGameObjectsInShapeFunctor, pData);
     return pData->m_count;
 }
 
@@ -164,7 +126,7 @@ void FindNdGameObjectsInShapeFunctor(Unk_AnimData* pAnim, void* pVoid)
         return;
 
     NdGameObject* pObj =
-        sub_07dbfd0(Unk_ProcessFromHandle(pAnim->m_hOwner.m_pRec, pAnim->m_hOwner.m_id));
+        sub_07dbfd0(Unk_ProcessFromHandle((Unk_ProcessHandleRec*)pAnim->m_hOwnerRec, pAnim->m_hOwnerId));
 
     bool hit;
     if (pSearchData->m_useCylinder)

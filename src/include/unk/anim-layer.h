@@ -2309,8 +2309,301 @@ uint32_t          sub_09d77f0(uint32_t skelId, void* pArg);            // 0x9d77
 void              ValidateAnimTable();                                 // 0x9d78e0 [N]
 void*             sub_0a5c960(const void* pTable, uint32_t index);     // 0xa5c960 (TU 1188) item by index [I]
 
+// ---------------------------------------------------------------------------
+// pose-matching.cpp (TU 1103), appended by o55-ndanim-9.
+// ---------------------------------------------------------------------------
+// The align-cache instance and its channel read (anim-align-cache.cpp, TU 1090; ReadCachedChannel
+// not reconstructed).  Returns true when the locator was read from the cache [V 0x9e7906].
+// tu_0788.cpp / load-registry.cpp still declare the global as U8[] locally.
+extern Unk_AnimAlignCache g_1721c50;
+bool ReadCachedChannel(Unk_AnimAlignCache* pCache, uint32_t skelId, const Unk_9f99e0_Entry* pAnim,
+                       uint32_t channelId, Locator* pOut, float phase);   // 0x9d5c20 [N]
+// TU 1107 (not reconstructed): joint `index` of a pose source into *pOut [V 0x9e7938].  Type of
+// the first argument and the return value UNRESOLVED.
+void sub_09f27d0(void* pSource, uint16_t index, Unk_AnimJointXform* pOut);
+
+// 0x60-byte filter state cleared by sub_09e7720 / sub_09e7740 and advanced by sub_09e7760
+// (callers in game code: Player::Player 0x49ce70, 0x8672c0).  Roles [I] from 0x9e7760: the last
+// two inputs, then two filtered values and their rates (critically damped smoothing).
+struct Unk_9e7760_State
+{
+    Unk_Vec4 m_00;   // +0x00 [V] last input A
+    Unk_Vec4 m_10;   // +0x10 [V] last input B
+    Unk_Vec4 m_20;   // +0x20 [V] smoothed rate of A
+    Unk_Vec4 m_30;   // +0x30 [V] smoothed rate of B
+    Unk_Vec4 m_40;   // +0x40 [V] spring velocity of m_20
+    Unk_Vec4 m_50;   // +0x50 [V] spring velocity of m_30
+};
+struct Unk_9e7760_Out
+{
+    Unk_Vec4 m_00;   // +0x00 [V] input A
+    Unk_Vec4 m_10;   // +0x10 [V] state m_10
+    Unk_Vec4 m_20;   // +0x20 [V] state m_20
+    Unk_Vec4 m_30;   // +0x30 [V] state m_30
+    Unk_Vec4 m_40;   // +0x40 [V] input C
+};
+void sub_09e7720(Unk_9e7760_State* pState);   // 0x9e7720 clear
+void sub_09e7740(Unk_9e7760_State* pState);   // 0x9e7740 clear (identical body)
+void sub_09e7760(Unk_9e7760_State* pState, const Unk_Vec4* pA, const Unk_Vec4* pB,
+                 const Unk_Vec4* pC, Unk_9e7760_Out* pOut, float dt);   // 0x9e7760
+
+// Records initialised by sub_09ea340 (caller 0x6f1cc0) and sub_09ed470 (caller 0x6f2820).
+// Only the touched offsets; roles UNRESOLVED.  0xeb87513f is the channel id the align-channel
+// readers use (tu_0788.cpp).
+struct Unk_9ea340_Params
+{
+    uint32_t m_00;        // +0x00 [V] 0
+    uint32_t pad_04;
+    uint64_t m_08;        // +0x08 [V] 0
+    uint32_t m_channel;   // +0x10 [V] 0xeb87513f
+    uint8_t  m_14;        // +0x14 [V] 0
+    uint8_t  pad_15[3];
+    float    m_18[8];     // +0x18 [V] constants 0.15 .. 0.8
+};
+struct Unk_9ed470_Params
+{
+    uint64_t m_00;        // +0x00 [V] 0
+    uint16_t m_08;        // +0x08 [V] 0
+    uint8_t  pad_0a[6];
+    float    m_10[4];     // +0x10 [V] 0
+    uint64_t m_20;        // +0x20 [V] 0
+    float    m_28;        // +0x28 [V] 1.0
+    uint32_t m_channel;   // +0x2c [V] 0xeb87513f
+    uint8_t  m_30;        // +0x30 [V] 0
+    uint8_t  pad_31[7];
+    float    m_38[4];     // +0x38 [V] 0 (16-byte store at an 8-aligned offset)
+};
+void sub_09ea340(Unk_9ea340_Params* p);   // 0x9ea340 defaults
+void sub_09ed470(Unk_9ed470_Params* p);   // 0x9ed470 defaults
+
+// 16-byte joint weight produced by ConvertJointWeights from a DC list of 12-byte entries
+// (DC module 0x3be1d0f0).  Field names [N] from 'newWeight.m_jointIndex != -1' and
+// 'settings->m_count <= maxNumWeights'.
+struct Unk_DcJointWeight
+{
+    uint32_t m_jointName;   // +0x00 [V] looked up in the skeleton's joint table
+    uint32_t m_04;          // +0x04 [V] copied to +0x08
+    uint32_t m_08;          // +0x08 [V] copied to +0x0c
+};
+struct Unk_DcJointWeightSettings
+{
+    uint32_t           m_00;        // +0x00 [V] returned through the third argument
+    uint32_t           m_count;     // +0x04 [N]
+    Unk_DcJointWeight* m_pWeights;  // +0x08 [V]
+};
+struct Unk_JointWeight
+{
+    uint32_t m_jointName;   // +0x00 [V]
+    int16_t  m_jointIndex;  // +0x04 [N]
+    uint16_t pad_06;
+    uint32_t m_08;          // +0x08 [V]
+    uint32_t m_0c;          // +0x0c [V]
+};
+void ConvertJointWeights(uint32_t settingsId, uint32_t skelId, uint32_t* pOut00,
+                         Unk_JointWeight* pWeights, uint32_t* pCount,
+                         int32_t maxNumWeights);   // 0x9ed2f0 [N]
+
 // anim-control.cpp (TU 1114) 0x9fade0: the anim control's layer of kind 2 (state layer) with id
 // 0x7339d08c, or NULL.  TU 1069 0x9b6a30: forwards the instance's +0x10c, +0x108, +0x110 to
 // sub_09d7100 (role UNRESOLVED).  Appended by o55-gbeh-1 for behavior-throw-grenade.cpp.
 void*               sub_09fade0(void* pAnimControl);              // 0x9fade0 (Unk_AnimStateLayer*; void* as the private copies in nd-game-object.cpp, nd-script-funcs.cpp)
 void*               sub_09b6a30(const Unk_AnimStateInstance* p);  // 0x9b6a30
+
+// ---------------------------------------------------------------------------
+// anim-util.cpp (TU 1100), appended by o55-ndanim-9.
+// ---------------------------------------------------------------------------
+// nd-anim-util.cpp (TU 1095): clip +0x28 * clip +0x2c of the anim, -1.0 [V 0x11580bc] when
+// the anim or its clip is NULL (duration [I], as ss-animate.cpp reads it).
+float sub_09dc500(const Unk_9f99e0_Entry* pAnim);   // 0x9dc500
+// TU 1069 (not reconstructed): forwards to pInst's snapshot Evaluate (flip bit and the instance
+// phase added) [V 0x9b6a50].  pResults: 0x30-byte results read as Unk_AnimJointSqt [I].
+uint32_t sub_09b6a50(const Unk_AnimStateInstance* pInst, const uint32_t* pIds, uint32_t count,
+                     Unk_AnimJointSqt* pResults, bool b, void* pArg, bool b1d);
+
+// 0x20-byte record refreshed by sub_09f9790 (anim-control.cpp, TU 1114), with its inline
+// constructor and Set [V 0x9e54ef..0x9e5532].  Same layout as the file-local Unk_AnimTrack of
+// t1ps4/game/player/player-face.cpp (proposal: that file should use this declaration).
+struct Unk_AnimTrack
+{
+    Unk_AnimTrack()
+    {
+        c = 0;
+        a = 0;
+        b = 0;
+        Clear();
+    }
+    void Clear();                                    // 0x9bb010 (TU 1072) zeroes 32 bytes
+
+    void Set(uint32_t id)
+    {
+        if (a != id) {
+            Clear();
+            if (a != id) {
+                c = 0;
+                a = id;
+                b = id;
+            }
+            d = id;
+        }
+    }
+
+    uint32_t a;          // +0x00 [V]
+    uint32_t b;          // +0x04 [V]
+    uint32_t c;          // +0x08 [V]
+    uint32_t d;          // +0x0c [V]
+    void*    m_10;       // +0x10 [V] returned by sub_09e54d0 [I pointer]
+    uint64_t m_18;       // +0x18
+};
+Unk_AnimTrack sub_09f9790(void* pAnimControl, const Unk_AnimTrack& cur);   // 0x9f9790 (TU 1114)
+
+// Locator sample with a flag, blended by Unk_14eb130 (0x30 bytes).  The inline default
+// constructor [V 0x9e5860, 0x9e4437]: position 0, identity rotation, flag false.
+struct Unk_AnimLocatorSample
+{
+    Locator m_loc;   // +0x00 [V]
+    bool    m_20;    // +0x20 [V] when set in the first blend operand, the second is taken as is
+
+    Unk_AnimLocatorSample()
+        : m_loc(_mm_setzero_ps(), _mm_setr_ps(0.0f, 0.0f, 0.0f, 1.0f)), m_20(false) {}
+};
+
+// Two blender classes of this TU with the same slot shape: +0x10 default value, +0x18 sample an
+// instance, +0x20 blend two values with three weights.  No RTTI; a common (template) base is
+// INFERRED and not modelled.
+// vt_14eb130 (5 slots from 0x14eb140): value Unk_AnimLocatorSample.  Only a vptr [V 0x9e42f7].
+class Unk_14eb130
+{
+public:
+    virtual ~Unk_14eb130();                                                            // 0x9e45f0 / D0 0x9e5850
+    virtual Unk_AnimLocatorSample vf_10() const;                                       // 0x9e5860
+    virtual bool vf_18(const Unk_AnimStateInstance* pInst, Unk_AnimLocatorSample* pOut) const;   // 0x9e5880 (not reconstructed)
+    virtual Unk_AnimLocatorSample vf_20(const Unk_AnimLocatorSample& a, const Unk_AnimLocatorSample& b,
+                                        float f0, float f1, float f2) const;          // 0x9e5d90
+};
+// vt_14eb0f8 (5 slots from 0x14eb108): value Locator, sampled from channel m_channelId.
+class Unk_14eb0f8
+{
+public:
+    Unk_14eb0f8(uint32_t channelId, const Locator& loc);                               // 0x9e5630
+    virtual ~Unk_14eb0f8();                                                            // 0x9e5830 / D0 0x9e5840
+    virtual Locator vf_10() const;                                                     // 0x9e5660 m_loc
+    virtual bool    vf_18(const Unk_AnimStateInstance* pInst, Locator* pOut) const;   // 0x9e5680
+    virtual Locator vf_20(const Locator& a, const Locator& b, float f0, float f1, float f2) const;   // 0x9e5770
+
+    uint32_t m_channelId;   // +0x08 [V]
+    uint32_t pad_0c;
+    Locator  m_loc;         // +0x10 [V]
+};
+
+Unk_AnimLocatorSample sub_09e4350(const Unk_14eb130* pBlender, const Unk_AnimStateLayer* pLayer,
+                                  const Unk_AnimLocatorSample& init);                   // 0x9e4350
+void          sub_09e42e0(const void* pAnimControl, uint32_t layerId, Locator* pOut);  // 0x9e42e0
+float         sub_09e4ad0(const Unk_9f99e0_Entry* pAnim, float phase0, float phase1);  // 0x9e4ad0
+void          sub_09e5300(Unk_AnimDataSub28* pJointCache, uint32_t index, const Unk_Vec4* pRot);   // 0x9e5300
+bool          sub_09e53c0(Unk_AnimStateInstance* pInst, Unk_AnimStateLayer* pLayer, void* pCtx);  // 0x9e53c0
+void          sub_09e5450(Unk_AnimStateLayer* pLayer);                                  // 0x9e5450
+float         sub_09e5460();                                                            // 0x9e5460 0.0f
+bool          sub_09e5470(const Unk_AnimStateLayer* pLayer, const Unk_AnimOverlays* pOverlays);   // 0x9e5470
+void*         sub_09e54d0(void* pAnimControl, uint32_t key);                            // 0x9e54d0
+Unk_AnimTrack sub_09e5560(void* pAnimControl, uint32_t key, Unk_AnimTrack* pTrack,
+                          const Unk_AnimTreeKeyRecord** ppRec);                         // 0x9e5560
+
+// ---------------------------------------------------------------------------
+// anim-mgr.cpp (TU 1116), appended by o55-ndanim-9.  The animation manager: one global
+// instance g_172ad80 (GameInitInternal calls sub_09feb80, GameCloseInternal sub_09febf0) owning
+// the pool of 0x300 Unk_AnimData slots and sixteen 4096-bit slot bitmaps.  Bitmap roles [I] from
+// the setters below; kNumBuckets [N] ('newBucket < kNumBuckets', value 8 [V 0x9ff723]).
+// Unk_AnimMgrBits / Unk_AnimSlotMask / sub_09ffcc0 moved here from
+// gamelib/gameplay/nd-game-object-collector.cpp (same declarations).
+// ---------------------------------------------------------------------------
+enum { kNumBuckets = 8 };
+
+// nd-anim-plugins.cpp (TU 1094), stored at Unk_AnimMgr +0x2a50 by sub_09feb80.  Argument types
+// UNRESOLVED (five integer registers read, the third dereferenced).
+void NdCustomAnimPlugin_ProcessCommand(void* a, void* b, void* c, uint32_t d, void* e);   // 0x9db900 [N]
+typedef void (*Unk_AnimMgrCmdFn)(void* a, void* b, void* c, uint32_t d, void* e);
+
+// 0x10-byte entry of the array at Unk_AnimMgr +0x2008 (32 x 5 entries), cleared by the
+// constructor [V 0x9feae0]; role UNRESOLVED.
+struct Unk_AnimMgrEntry
+{
+    uint64_t m_00;   // +0x00 [V] 0
+    uint32_t m_08;   // +0x08 [V] 0
+    uint32_t pad_0c;
+};
+
+struct Unk_AnimMgr
+{
+    // m_bits[k][w] bit b: slot w * 64 + b.  [V]
+    //   0, 1   read by the shape queries (bits1 & ~bits0) [I allocated / ...]
+    //   2      set by sub_09ff1a0 (free), skipped by sub_09ffcc0 [I free]
+    //   3      m_160 non-NULL (flag 0x400)          sub_09ff3b0
+    //   4      set by sub_09ff4a0, read by the shape queries (excluded)
+    //   5      flag 0x200                           sub_09ff2d0
+    //   6      sub_09ff540
+    //   7      m_98 non-NULL (flag 0x800)           sub_0a03260
+    //   8..15  bucket (kNumBuckets)                 ChangeBucket / sub_09ff7f0
+    uint64_t         m_bits[16][64];   // +0x0000
+    Unk_AnimData*    m_pSlots;         // +0x2000 [V] 0x300 slots of 0x200 bytes
+    Unk_AnimMgrEntry m_2008[32][5];    // +0x2008 [V] stride 0x50 / 0x10 (0xa01af3)
+    uint32_t         m_2a08[5];        // +0x2a08 [V] entries used per column (third argument of sub_0a03100)
+    int32_t          m_2a1c;           // +0x2a1c [V] -1 on construction; sub_0a01aa0
+    void*            m_2a20;           // +0x2a20 [V] sub_0a03160
+    uint64_t         pad_2a28;
+    Unk_SpinLock     m_lock;           // +0x2a30 [V] taken by the slot setters
+    Unk_AnimMgrCmdFn m_pCmdFn;         // +0x2a50 [V] NdCustomAnimPlugin_ProcessCommand by default
+};
+// The instance is g_172ad80 (.bss).  Not declared here yet: nd-game-object.cpp and
+// nd-game-object-collector.cpp still declare it locally as U8[] (proposal: switch them to
+// `extern Unk_AnimMgr g_172ad80;` here).
+
+// View of the first bitmaps as the shape queries read them (nd-game-object-collector.cpp).
+struct Unk_AnimMgrBits
+{
+    uint64_t m_bits0[64];     // +0x000 [V]
+    uint64_t m_bits1[64];     // +0x200 [V]
+    uint8_t  pad_400[0x400];
+    uint64_t m_bits2[64];     // +0x800 [V]
+};
+
+// Bit array of anim slots handed to the iterator.  INFERRED: a corelib bit array whose
+// constructor clears it; the queries select (bits1 & ~bits0) & ~bits2.
+struct Unk_AnimSlotMask
+{
+    uint64_t m_words[64];
+    Unk_AnimSlotMask()
+    {
+        for (int i = 0; i < 64; i++)
+            m_words[i] = 0;
+    }
+    void SetQuerySlots(const Unk_AnimMgrBits* pBits)
+    {
+        for (int i = 0; i < 64; i++)
+            m_words[i] = ~pBits->m_bits0[i] & pBits->m_bits1[i];
+        for (int i = 0; i < 64; i++)
+            m_words[i] = ~pBits->m_bits2[i] & m_words[i];
+    }
+};
+
+typedef void (*Unk_AnimDataFn)(Unk_AnimData* pAnim, void* pData);
+
+void     sub_09fe880(int32_t kind, Unk_AnimData* pAnim);                           // 0x9fe880 (not reconstructed)
+void     sub_09feab0(Unk_AnimMgr* pMgr);                                           // 0x9feab0 construct
+void     sub_09feb60(Unk_AnimMgr* pMgr);                                           // 0x9feb60 clear m_2a08
+void     sub_09feb80(Unk_AnimMgr* pMgr);                                           // 0x9feb80 allocate the slots
+void     sub_09febf0(Unk_AnimMgr* pMgr);                                           // 0x9febf0 empty
+void     sub_09fec00(Unk_AnimMgr* pMgr, Unk_AnimMgrCmdFn fn);                      // 0x9fec00
+void     sub_09ff1a0(Unk_AnimMgr* pMgr, Unk_AnimData* pAnim);                      // 0x9ff1a0 free a slot
+void     sub_09ff2d0(Unk_AnimMgr* pMgr, Unk_AnimData* pAnim, bool set);            // 0x9ff2d0
+void     sub_09ff3b0(Unk_AnimMgr* pMgr, Unk_AnimData* pAnim, void* p);             // 0x9ff3b0
+void     sub_09ff4a0(Unk_AnimMgr* pMgr, Unk_AnimData* pAnim);                      // 0x9ff4a0
+void     sub_09ff540(Unk_AnimMgr* pMgr, Unk_AnimData* pAnim, bool set);            // 0x9ff540
+void     ChangeBucket(Unk_AnimMgr* pMgr, Unk_AnimData* pAnim, uint32_t newBucket); // 0x9ff710 [N]
+uint32_t sub_09ff7f0(const Unk_AnimMgr* pMgr, const Unk_AnimData* pAnim);          // 0x9ff7f0 bucket, kNumBuckets if none
+void     sub_09ffcc0(Unk_AnimMgr* pMgr, const Unk_AnimSlotMask* pMask, Unk_AnimDataFn fn, void* pData);   // 0x9ffcc0
+void     sub_0a00390(Unk_AnimData* pAnim);                                         // 0xa00390
+void     sub_0a01aa0(Unk_AnimMgr* pMgr, int32_t v);                                // 0xa01aa0
+void     sub_0a01ab0(Unk_AnimMgr* pMgr, uint32_t a, uint32_t column);              // 0xa01ab0 (not reconstructed)
+void     sub_0a03100(Unk_AnimMgr* pMgr, uint32_t a, uint32_t column);              // 0xa03100
+void     sub_0a03160(Unk_AnimMgr* pMgr, void* p);                                  // 0xa03160
+void     sub_0a03260(Unk_AnimMgr* pMgr, Unk_AnimData* pAnim, const void* p);       // 0xa03260
