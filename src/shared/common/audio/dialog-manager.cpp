@@ -3,9 +3,14 @@
 
 #include "unk/assert.h"
 #include "unk/common-audio.h"
+#include "unk/corelib-memory.h"
+#include "unk/game-faction.h"
+#include "unk/game-ai.h"
 #include "unk/level.h"
 #include "unk/simd-vec.h"
 #include "unk/sfx-process.h"
+#include "unk/script.h"
+#include "unk/ndlib-io.h"
 #include <string.h>
 
 void *operator new(size_t size);
@@ -71,6 +76,14 @@ void sub_0014880(uint64_t, uint64_t, uint64_t, intptr_t delta,
     }
 }
 
+// @func 0x00014710
+void sub_0014710(uint8_t *self) {
+    memset(self + 8, 0, 0x10);
+    *reinterpret_cast<uint32_t *>(self + 0x18) = 0x58749ac4;
+    *reinterpret_cast<const char **>(self + 0x20) = g_00108afa0;
+    *reinterpret_cast<uint32_t *>(self + 0x28) = 0;
+    *reinterpret_cast<void **>(self) = vt_01474148 + 2;
+}
 // @func 0x00014b10
 void sub_0014b10(Process *self, intptr_t delta, uintptr_t lo, uintptr_t hi) {
     char **member = reinterpret_cast<char **>(reinterpret_cast<uint8_t *>(self) + 0xf8);
@@ -131,6 +144,83 @@ void RequestNextDialog(void *, const ConversationHandle *conversation, void *arg
     *reinterpret_cast<uint8_t *>(request + 0x38) = static_cast<uint8_t>(flags);
     sub_0024380(request, facts);
     sub_0024560(g_001566e08, request);
+}
+bool sub_0015160(Process *, void *);
+
+// @func 0x00014d40
+void sub_0014d40(void) {
+    uint8_t *manager = reinterpret_cast<uint8_t *>(&g_001565d98);
+    *reinterpret_cast<int32_t *>(manager + 0x100) = 0;
+    manager[0x104] = 1;
+    manager[0x105] = 0;
+    *reinterpret_cast<int32_t *>(manager + 0x110) = 0;
+    *reinterpret_cast<uint64_t *>(manager + 0x108) = 0;
+
+    if (sub_0c7d010(0x2c) != 0) {
+        uint8_t *observer = reinterpret_cast<uint8_t *>(::operator new(0x30));
+        *reinterpret_cast<void **>(manager + 0x78) = observer;
+        memset(observer + 8, 0, 0x10);
+        *reinterpret_cast<uint32_t *>(observer + 0x18) = 0x58749ac4;
+        *reinterpret_cast<const char **>(observer + 0x20) = g_00108afa0;
+        *reinterpret_cast<uint32_t *>(observer + 0x28) = 0;
+        *reinterpret_cast<void **>(observer) = vt_01474148 + 2;
+        sub_0bba720(reinterpret_cast<Unk_ScriptObserver *>(observer));
+    }
+
+    int32_t defaultValue = 0;
+    sub_0bcba40(reinterpret_cast<int32_t *>(manager + 0x114), &defaultValue);
+    sub_06fb9e0(reinterpret_cast<Unk_SsAudioPrefetch *>(manager));
+
+    const uint64_t allocationSize = sub_0c7d010(0x32);
+    if (allocationSize != 0) {
+        Unk_AllocContext context;
+        context.field_00 = 5;
+        void *memory = sub_0c812c0(allocationSize, &context, 8);
+        // INFERRED: stack-local allocator object size from its surrounding locals.
+        uint8_t allocatorStorage[0x108];
+        Unk_Allocator *allocator = reinterpret_cast<Unk_Allocator *>(allocatorStorage);
+        sub_0c7e9d0(allocator, nullptr);
+        sub_0c7ec20(allocator, memory, allocationSize);
+        PushAllocator(allocator, g_00108afa0, 0, g_00108afa0);
+
+        // INFERRED: 0x400-byte error buffer spans to the allocator local; no bound is passed.
+        char errorBuffer[0x400];
+        errorBuffer[0] = 0;
+        if (!sub_06fb9f0(reinterpret_cast<Unk_SsAudioPrefetch *>(manager),
+                         "rulebook-audio-precache.txt", 0x7f, errorBuffer)) {
+            sub_0c84610(6);
+            sub_0c84a70("Unable to read %s - audio prefetching disabled\n", errorBuffer);
+        }
+
+        PopAllocator();
+        sub_0c7ea10(allocator);
+    }
+
+    sub_06fdfe0();
+    sub_0063360(0);
+    memcpy(manager + 0x118, g_00108aee0, 0x10);
+    memcpy(manager + 0x128, g_00108aef0, 0x10);
+    sub_0a7a750(&g_1769bb0, g_1769bb0.field_c8, sub_0015160, nullptr);
+    manager[0x106] = 1;
+}
+// @func 0x00014f30
+void sub_0014f30(void) {
+    memcpy(g_001565d98.field_118, g_00108af00, 0x10);
+    memcpy(g_001565d98.field_118 + 0x10, g_00108af10, 0x10);
+    sub_0a7a750(&g_1769bb0, g_1769bb0.field_c8, sub_0015160, nullptr);
+}
+
+// @func 0x00014f90
+bool sub_0014f90(void) {
+    return g_001565d98.field_106;
+}
+
+// @func 0x00015160
+bool sub_0015160(Process *process, void *) {
+    Character *character = sub_0095ba0(process);
+    if (character != nullptr)
+        sub_009c830(character);
+    return true;
 }
 // @func 0x00014d30
 int32_t sub_0014d30(void) {
@@ -253,7 +343,7 @@ void *DelayedDialogRequest::$TypeFactory(void *, void *existing) {
 
     new (memory) Process();
     auto *request = reinterpret_cast<DelayedDialogRequest *>(memory);
-    *reinterpret_cast<void **>(memory) = vt_00147198 + 2;
+    *reinterpret_cast<void **>(memory) = vt_01474198 + 2;
     request->field_c8 = 0;
     request->field_d0 = 0;
     request->field_100 = 0;

@@ -37,6 +37,7 @@ extern U8 g_156feb0[];
 extern U8 g_15dfea8[];
 
 Character* sub_0095ba0(Process* p);          // 0x95ba0 checked downcast (NULL-safe) to the NPC [V]
+void sub_009c830(Character* p);              // 0x9c830 clears bit 1 of byte +0xcd9 [V]
 Character* sub_0095be0(Process* p);          // 0x95be0 same body as 0x95ba0 [V]
 
 struct Unk_AiEntity;

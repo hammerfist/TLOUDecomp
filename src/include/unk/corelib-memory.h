@@ -192,6 +192,9 @@ int32_t   sub_0c7e070(void *p);
 uint32_t  GetAllocatorStackDepth(void);
 void      sub_0c7e290(const Unk_AllocContext *context);
 void      sub_0c7e6b0(Unk_1b5e3d0 *self);
+void      sub_0c7e9d0(Unk_Allocator *self, void *arg);           // allocator-stack constructor path, 0xc7e9d0
+void  sub_0c7ec20(Unk_Allocator *self, void *memory, uint64_t size); // bind memory, then base allocator init, 0xc7ec20
+void  sub_0c7ea10(Unk_Allocator *self);                     // allocator-stack destructor thunk, 0xc7ea10
 
 // ---------------------------------------------------------------------------
 // memory-ps4.cpp (TU 1512)

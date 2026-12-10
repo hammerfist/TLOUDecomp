@@ -190,7 +190,7 @@ struct Unk_001565d98 {
     int32_t field_100;     // [V] slot count at 0x1565e98.
     uint8_t field_104;     // [V] set by imported-symbol callbacks.
     uint8_t field_105;     // [V] reset by initialization at 0x14d40.
-    uint8_t field_106;     // [V] set at initialization and cleared at 0x14f80.
+    bool field_106;        // [V] set at initialization, cleared at 0x14f80, and returned by 0x14f90.
     uint8_t pad_107[0x11];
     uint8_t field_118[0x20]; // [V] every even byte through +0x136 initialized to 0xff.
 };
@@ -213,7 +213,13 @@ extern const uint8_t g_00108af60[16];
 extern const uint8_t g_00108af70[16];
 extern const uint8_t g_00108af80[16];
 extern const uint8_t g_00108af90[16];
-extern void *vt_00147198[]; // vtable address point for DelayedDialogRequest.
+extern const uint8_t g_00108af00[16];
+extern const uint8_t g_00108af10[16];
+extern const uint8_t g_00108aee0[16];
+extern const uint8_t g_00108aef0[16];
+extern const char g_00108afa0[];
+extern void *vt_01474148[]; // base address 0x1474148.
+extern void *vt_01474198[]; // vtable table base address 0x1474198.
 extern Unk_TypeRecord g_001565ed0;
 
 class DelayedDialogRequest : public Process {

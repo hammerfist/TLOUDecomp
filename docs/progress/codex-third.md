@@ -28,7 +28,7 @@
 - Reconstructed `DelayedDialogRequest::$TypeFactory` at `0x14cd0` and its static initializer at `0x18370`.
 - Added offset-based fields for the `DelayedDialogRequest` derived object and static data touched in `g_001565d98`, plus address-based declarations for fixed data blocks. The type and method names are supported by registration text; the function name at `0x18370` remains an address placeholder.
 - Both compile and report `MISMATCH`; neither has been behaviorally tested. All six shared-audio header dependents compiled, as did `src/t1ps4/game/ai/behavior/behavior-throw-grenade.cpp`.
-- TU 10 now has 26 reconstructed functions: 13 `MATCH`, 1 `MATCH*`, 12 `MISMATCH`.
+- TU 10 now has 31 reconstructed functions: 13 `MATCH`, 2 `MATCH*`, 16 `MISMATCH`.
 
 ### TU 10 request relocation and queueing
 
@@ -36,11 +36,19 @@
 - `RequestNextDialog` uses its own assert function-name string as naming evidence; ABI checks for `0x14b80` and `0x14bd0` found no contradictions.
 - Added TU16 queue helper/global declarations to `unk/common-audio.h` for the two cross-TU calls. All five `src/shared/common/audio` translation units compile.
 - Build results across TU10: 13 `MATCH`, 1 `MATCH*` (`0x14b80`), 12 `MISMATCH`; the new functions compile. `tlou.py check`: 0 errors, 417 warnings in the shared tree.
+
+### TU 10 prefetch initialization and observer callbacks
+
+- Added the observer initializer `0x14710`, full audio manager initializer `0x14d40`, CharacterTree walk `0x14f30`, boolean getter `0x14f90`, and callback `0x15160`.
+- The observer initializer writes the same vtable and fields as the inline setup in `0x14d40`. The process-walk callback uses the already declared NPC type check and clears the bit touched by `0x9c830`.
+- Added declarations for allocator helpers (`unk/corelib-memory.h`), the faction initialization interface (`unk/game-faction.h`), and the NPC flag helper (`unk/game-ai.h`). The local allocator storage extent in `0x14d40` is inferred from its stack region; behavior has not been emulation-tested.
+- Build results across TU10: 13 `MATCH`, 2 `MATCH*` (`0x14b80`, `0x15160`), 16 `MISMATCH`. All five audio translation units compile. `tlou.py check`: 0 errors, 417 warnings in the shared tree.
+
 ### Checks and next work
 
 - `python tools/tlou.py check`: 0 errors; warnings remain elsewhere in the shared working tree.
 - Request relocation and queueing commit: `dd8e6c33813227144ad489d988311bfab62c2669` (`Reconstruct dialogue request queue callbacks`).
-- Next: inspect the remaining TU 10 initialization, relocation, and manager callbacks.
+- Next: inspect the remaining TU 10 request processing and manager callbacks.
 - Initial implementation commit: `294d37f528e305f3ff3fcfa2b8af40043c64c165` (`Reconstruct dialog manager callbacks and TU 9 accessors`).
 - Dialogue entity database accessor commit: `975c75786afc8971485648abe0da0d7248b2a3ae` (`Reconstruct dialogue entity database accessors`).
 - Type factory and initializer commit: `dad2de47d82c25efb46dd7b6fef8458a0ac19573` (`Reconstruct dialog manager type registration`).
