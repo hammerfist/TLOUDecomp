@@ -44,6 +44,13 @@ The fact dictionary copy helper `sub_077c0f0` is declared in `unk/facts.h`. The 
 declaration in `unk/sfx-process.h` aliases the compiled `VoxCallbackContext::FireAndDestroyChain`
 symbol from TU 731, allowing the TU 10 call to resolve to the existing implementation.
 
+`sub_0016fc0` (0x16fc0) gates a request on the presence of the first key in
+`g_001565d50`. A miss prints the supplied dialog-request message and destroys the callback
+chain after the scoped allocator is released. When the first key exists, it performs the next
+two lookups in order and only performs the fourth lookup if both succeed; all of those paths
+then submit the request and transfer the callback chain. No role name is evidenced, so the
+function keeps its address-based identifier.
+
 The TU's reconstructed functions and build counts are tracked in
 [`docs/progress/codex-third.md`](../progress/codex-third.md). `MATCH`/`MISMATCH` report object
 comparison only; this callback has not had behavioral verification.

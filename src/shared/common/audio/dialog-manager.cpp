@@ -11,6 +11,7 @@
 #include "unk/facts.h"
 #include "unk/gamelib-script.h"
 #include "unk/level.h"
+#include "unk/state-script.h"
 #include "unk/simd-vec.h"
 #include "unk/sfx-process.h"
 #include "unk/script.h"
@@ -785,6 +786,35 @@ void RequestDialog(void *manager, uint32_t flags, int32_t numSpeakers,
             }
 
             RequestDialogInternal(manager, flags, contextFacts, conversation, context);
+            releaseContext = nullptr;
+        }
+    }
+
+    if (releaseContext != nullptr)
+        sub_0735fb0(releaseContext, flags, false);
+}
+
+// @func 0x00016fc0
+void sub_0016fc0(void *, uint32_t flags, const FactDictionary *facts,
+                  const ConversationHandle *conversation, void *context) {
+    void *releaseContext = context;
+    {
+        ScopedTempAllocator temp(g_00108afa0, 0, g_00108afa0);
+        const auto *firstSpeaker = sub_077c4c0(g_1643645, *reinterpret_cast<const uint32_t *>(g_001565d50),
+                                               facts);
+        if (firstSpeaker == nullptr) {
+            sub_0776d40(&g_1642b90,
+                        "Dialog request '%s': no 'speaker found in context facts dict\n",
+                        g_00108afa0);
+        } else {
+            if (sub_077c4c0(g_1643645,
+                            *reinterpret_cast<const uint32_t *>(g_001565d50 + 4), facts) != nullptr &&
+                sub_077c4c0(g_1643645,
+                            *reinterpret_cast<const uint32_t *>(g_001565d50 + 8), facts) != nullptr) {
+                (void)sub_077c4c0(g_1643645,
+                                  *reinterpret_cast<const uint32_t *>(g_001565d50 + 12), facts);
+            }
+            RequestDialogInternal(nullptr, flags, facts, conversation, context);
             releaseContext = nullptr;
         }
     }

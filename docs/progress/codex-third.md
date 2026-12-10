@@ -178,3 +178,8 @@
 - The name is `string-evidence` from the assertion function string. Added declarations for the fact dictionary copy helper and the vox callback chain method. The callback declaration uses the exact compiled TU 731 method symbol. ABI check found no contradiction; TU 10 and all 43 affected shared-header consumers compile. The build comparison is `MISMATCH`; no behavioral verification was run.
 - Fixed `RequestDialogInternal` to call the now named `AllocRequest` symbol directly. TU 10 now has 51 reconstructed functions: 14 `MATCH`, 3 `MATCH*`, 34 `MISMATCH`.
 - Implementation commit: `30b0d1e` (`Reconstruct TU 10 public dialog requests`).
+
+### TU 10 context-fact request gate at 0x16fc0
+
+- Reconstructed `sub_0016fc0`: under a scoped temporary allocator, requires the first key in `g_001565d50`; on a miss it logs the original message and releases the callback chain. When the first key exists it checks the next two keys in sequence, conditionally looks up the fourth, then enqueues the request regardless of those optional lookup results.
+- Kept the address placeholder because no function name evidence is present. ABI check found no contradiction; TU 10 compiles with `MISMATCH`; no behavioral verification was run. TU 10 now has 52 reconstructed functions: 14 `MATCH`, 3 `MATCH*`, 35 `MISMATCH`.
