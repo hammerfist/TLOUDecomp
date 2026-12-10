@@ -245,5 +245,8 @@ void *sub_0c814f0(size_t bytes, uint32_t id);   // operator new[] (memory-map id
 void *operator new(size_t size, const Unk_AllocContext *context);                    // 0xc81190
 void *operator new[](size_t size, const Unk_AllocContext *context);                  // 0xc811e0
 void *operator new[](size_t size, const Unk_AllocContext *context, uint32_t align);  // 0xc812c0
+// sub_0c810b0 (size, align) as an operator new[] for new-expressions (o55-rnd-5: frame-submission.cpp
+// 0xb4a492, overflow-checked `mul; cmovo` size).  The align parameter type is INFERRED.
+void *operator new[](size_t size, uint32_t align);                                    // 0xc810b0
 
 #endif // UNK_CORELIB_MEMORY_H

@@ -1223,4 +1223,218 @@ public:
 };
 void sub_0afa960(void* pTex, uint32_t a);   // 0xafa960 Unk_TextureMap::Release (same as ndlib-fx.h)
 
+// ---- render/ndgi/cached-device-context.cpp (TU 1316; appended by o55-rnd-5) ----
+// The device context that render code passes around is the cached one: it keeps the last state
+// set through it and skips redundant device calls while g_181a770[0x7b3] is set.  Class name
+// UNRESOLVED (the file name suggests a cached device context); the device part below +0xe890
+// belongs to ndgi-orbis-device-context.cpp (TU 1312) and is not laid out here.
+// Size 0xf330, allocated with alignment 0x80 [V 0xb4ab21].  Member names [N] from the asserts.
+struct Unk_AllocContext;   // unk/startup.h
+enum
+{
+    kMaxConstantBuffers = 16,    // [N] 'startSlot + numBuffers <= kMaxConstantBuffers', value [V 0xb4b9e0]
+    kMaxSamplerStates   = 16,    // [N] value [V 0xb4bd80]
+    kMaxTextures        = 128,   // [N] value [V 0xb4c122]
+};
+struct Unk_GfxContext
+{
+    uint8_t  pad_0000[0xe890];
+    void*    m_e890;                                         // +0xe890 [V 0xb4b348] Init argument
+    uint8_t  pad_e898[0x28];
+    void*    m_e8c0;                                         // +0xe8c0 [V 0xb4b341] passed to sub_0b43d00 per texture
+    uint8_t  pad_e8c8[8];
+    uint64_t m_e8d0;                                         // +0xe8d0 [V] only cleared
+    void*    m_e8d8;                                         // +0xe8d8 [V] blend state (sub_0b4b840)
+    float    m_e8e0[4];                                      // +0xe8e0 [V] blend factor
+    void*    m_e8f0;                                         // +0xe8f0 [V] sub_0b4b920 state
+    uint32_t m_e8f8;                                         // +0xe8f8 [V] sub_0b4b920 argument
+    uint32_t m_e8fc;                                         // +0xe8fc [V] only cleared
+    void*    m_e900;                                         // +0xe900 [V] sub_0b4b980 state
+    void*    m_ahCurrentVsConstantBuffers[kMaxConstantBuffers];   // +0xe908 [N]
+    void*    m_ahCurrentPsConstantBuffers[kMaxConstantBuffers];   // +0xe988 [N]
+    void*    m_ahCurrentVsSamplerStates[kMaxSamplerStates];       // +0xea08 [N]
+    void*    m_ahCurrentPsSamplerStates[kMaxSamplerStates];       // +0xea88 [N]
+    void*    m_ahCurrentVsTextures[kMaxTextures];                 // +0xeb08 [N]
+    void*    m_ahCurrentPsTextures[kMaxTextures];                 // +0xef08 [N]
+    void*    m_f308;                                         // +0xf308 [V] vertex shader (sub_0b4c540)
+    void*    m_f310;                                         // +0xf310 [V] pixel shader (sub_0b4c580)
+    void*    m_f318;                                         // +0xf318 [V] sub_0b4c5c0
+    uint64_t m_f320;                                         // +0xf320 [V] only cleared
+    uint32_t m_f328;                                         // +0xf328 [V] Init argument
+    uint32_t pad_f32c;
+};
+
+Unk_GfxContext* sub_0b4ab00(uint32_t a, void* b, uint32_t c, void* d, const Unk_AllocContext* pCtx);   // create [I]
+void sub_0b4ae10(Unk_GfxContext* pCtx);                                                   // reset [I]
+void sub_0b4b060(Unk_GfxContext* pCtx);                                                   // clear the cache [I]
+void sub_0b4b2c0(Unk_GfxContext* pCtx, uint32_t a, void* b, uint32_t c, void* d, const Unk_AllocContext* pAllocCtx); // construct [I]
+void sub_0b4b5b0(Unk_GfxContext* pCtx, uint32_t a, void* b, uint32_t c, void* d, const Unk_AllocContext* pAllocCtx); // init [I]
+// pFactor: a pointer to four floats; ssr.cpp passes (1, 1, 1, 1) [V 0xb11f4e], NULL selects
+// (1, 1, 1, 1).  p4 is tested as a 64-bit value and mask as a byte [V 0xb4b8b8, 0xb4b8ad]
+// (o55-rnd-5: were uint32_t; callers pass 0 and 0xff).
+void sub_0b4b840(Unk_GfxContext* pCtx, void* p, const float* pFactor, const void* p4, uint8_t mask);
+void sub_0b4b920(Unk_GfxContext* pCtx, void* p, uint32_t a);
+void sub_0b4b980(Unk_GfxContext* pCtx, void* p);
+void SetPsConstantBuffers(Unk_GfxContext* pCtx, uint32_t slot, uint32_t count, void* const* ppBuffers);
+void SetVsSamplers(Unk_GfxContext* pCtx, uint32_t slot, uint32_t count, void* const* ppSamplers);
+void SetVsTextures(Unk_GfxContext* pCtx, uint32_t slot, uint32_t count, void* const* ppTextures);
+void SetPsTextures(Unk_GfxContext* pCtx, uint32_t slot, uint32_t count, void* const* ppTextures);
+bool sub_0b4c5c0(Unk_GfxContext* pCtx, void* p);   // true when p was already set and the cache is on
+
+// The uncached device calls (ndgi-orbis-device-context.cpp TU 1312, ndgi-orbis.cpp TU 1311,
+// ndgi-orbis-device.cpp TU 1313; not reconstructed).  Types from the cached wrappers.
+void sub_0b2f150(Unk_GfxContext* pCtx, void* p);
+void sub_0b2b790(Unk_GfxContext* pCtx, uint32_t a, uint32_t b, void* c, uint32_t d, const Unk_AllocContext* pAllocCtx);
+void sub_0b2f730(Unk_GfxContext* pCtx, void* p, const float* pFactor, const void* p4, uint8_t mask);
+void sub_0b2f7f0(Unk_GfxContext* pCtx, void* p, uint32_t a);
+void sub_0b2ff00(Unk_GfxContext* pCtx, void* p);
+void sub_0b31bb0(Unk_GfxContext* pCtx, uint32_t slot, uint32_t count, void* const* ppBuffers);    // Vs constant buffers
+void sub_0b31c70(Unk_GfxContext* pCtx, uint32_t slot, uint32_t count, void* const* ppBuffers);    // Ps constant buffers
+void sub_0b31f10(Unk_GfxContext* pCtx, uint32_t slot, uint32_t count, void* const* ppSamplers);   // Vs samplers
+void sub_0b31f70(Unk_GfxContext* pCtx, uint32_t slot, uint32_t count, void* const* ppSamplers);   // Ps samplers
+void sub_0b321b0(Unk_GfxContext* pCtx, uint32_t slot, uint32_t count, void* const* ppTextures);   // Vs textures
+void sub_0b321d0(Unk_GfxContext* pCtx, uint32_t slot, uint32_t count, void* const* ppTextures);   // Ps textures
+void sub_0b32430(Unk_GfxContext* pCtx, void* pVs);
+void sub_0b325c0(Unk_GfxContext* pCtx, void* pPs);
+void sub_0b43d00(void* const* ppTexture, void* p);
+
+// ---- render/ndgi/frame-submission.cpp (TU 1315; appended by o55-rnd-5) ----
+struct Unk_GnmQueue;   // unk/sce-gnm.h
+
+// Frame parameter block (0xa20 bytes, ring of 32 at 0x1700c30, frame-params.cpp 0x9b2060) [V];
+// only the fields the submission thread touches.
+struct Unk_FrameParams
+{
+    int64_t  m_000;            // +0x000 [V 0xb4a15d] frame number [I]
+    uint8_t  pad_008[0x9c8];
+    uint64_t m_9d0;            // +0x9d0 [V 0xb49fa3] TSC after the flip was submitted
+};
+
+// One command buffer submit of a request (0x50 bytes, stride [V 0xb4a6e2]).
+struct Unk_SubmitEntry
+{
+    Unk_GnmQueue*    m_00;     // +0x00 [V] queue, or NULL for a graphics submit
+    void*            m_08;     // +0x08 [V] draw command buffer
+    void*            m_10;     // +0x10 [V] constant command buffer
+    uint32_t         m_18;     // +0x18 [V] draw command buffer size (bytes)
+    uint32_t         m_1c;     // +0x1c [V] constant command buffer size (bytes)
+    int64_t*         m_20;     // +0x20 [V 0xb4a2f4] label compared with the frame number
+    uint64_t         m_28;     // +0x28 [V] TSC at submit
+    const char*      m_30;     // +0x30 [V 0xb4a41c] context name ('%s' of the timeout message)
+    uint8_t          pad_38[0x18];
+};
+
+// A request queued for the submission thread (sub_0b49e50) [V PerformSubmissionThread].
+struct Unk_SubmitRequest
+{
+    bool             m_00;     // +0x00 [V] submit and flip
+    bool             m_01;     // +0x01 [V] submit the entries in batches
+    uint8_t          pad_02[6];
+    Unk_FrameParams* m_08;     // +0x08 [V]
+    int64_t          m_10;     // +0x10 [V] entry count
+    Unk_SubmitEntry* m_18;     // +0x18 [V] entries
+    uint8_t          pad_20[8];
+    void*            m_28;     // +0x28 [V] flip: draw command buffer
+    void*            m_30;     // +0x30 [V] flip: constant command buffer
+    uint32_t         m_38;     // +0x38 [V] flip: draw size
+    uint32_t         m_3c;     // +0x3c [V] flip: constant size
+    uint32_t         m_40;     // +0x40 [V] flip mode
+    uint32_t         pad_44;
+    uint32_t         m_48;     // +0x48 [V] video out handle
+    uint32_t         pad_4c;
+    uint32_t         m_50;     // +0x50 [V] display buffer index
+    uint32_t         pad_54;
+    int64_t          m_58;     // +0x58 [V] flip argument
+};
+
+void sub_0b49e50(Unk_SubmitRequest* pRequest);   // 0xb49e50 queue a request, wake the thread
+void sub_0b49eb0();                              // 0xb49eb0 create mutex, condition, thread
+void sub_0b4a740();                              // 0xb4a740 join the thread, destroy both
+// Callees of frame-submission.cpp defined elsewhere:
+bool sub_09b2060(int64_t frame);                 // frame-params.cpp (TU 1059) [I] frame done
+bool sub_09b33b0();                              // TU 1062: waits while 0x17152a2 is set; true if it waited [V]
+void sub_0abb870();                              // submit-done-keep-alive.cpp (TU 1251)
+void sub_0b4f020(void* pDcb, uint32_t size);     // TU 1317 [I] failed-submit report
+
+// ---- render/post/post-geometry.cpp (TU 1340; appended by o55-rnd-5) ----
+// Edge of a post geometry mesh: two 11-bit vertex indices [V 0xb91933 bextr 11:11].
+struct Unk_PostEdge
+{
+    uint32_t m_v0 : 11;
+    uint32_t m_v1 : 11;
+};
+// Polygon: 3 or 4 edge references (12 bits: edge index | reversed << 11) and the side count,
+// packed in 7 bytes [V 0xb919f8]; stride 8 [V 0xb92082].  The byte +7 is not touched here
+// (its presence is what makes the bitfield run 7 bytes wide).
+struct Unk_PostPolygon
+{
+    uint64_t m_e0 : 12;
+    uint64_t m_e1 : 12;
+    uint64_t m_numSides : 8;
+    uint64_t m_e2 : 12;
+    uint64_t m_e3 : 12;
+    uint8_t  m_07;               // INFERRED
+};
+// A mesh (0x28 bytes, three at +0x00 / +0x28 / +0x50 of Unk_PostGeometry, stride [V 0xb93630]).
+struct Unk_PostGeoMesh
+{
+    uint32_t m_numVertex;        // +0x00 [N 'm_numVertex' assert in CreateSphere]
+    uint32_t m_numEdges;         // +0x04 [N 'm_numEdges']
+    uint32_t m_numPolygons;      // +0x08 [N 'm_numPolygons']
+    float    m_0c;               // +0x0c [V 0xb92033] 1.0 for the box
+    void*    m_10;               // +0x10 [V] vertex buffer object (12 bytes per vertex)
+    void*    m_18;               // +0x18 [V] edge buffer object (4 bytes per edge)
+    void*    m_20;               // +0x20 [V] polygon buffer object (8 bytes per polygon)
+};
+struct Unk_PostGeoParams { float m[32]; };   // 0x80 bytes copied per item [V 0xb935d7] (contents UNRESOLVED)
+// One queued geometry (0x70 bytes, operator new [V 0xb9353e]).
+struct Unk_PostGeoItem
+{
+    Unk_PostGeoItem*   m_00;     // +0x00 [V] next (list head Unk_PostGeometry::m_e0)
+    uint32_t           m_08;     // +0x08 [V] mesh index
+    uint32_t           pad_0c;
+    Unk_Mat44          m_10;     // +0x10 [V] transform (copied)
+    uint32_t           m_50;     // +0x50 [V] vertex offset at add time
+    uint32_t           m_54;     // +0x54 [V] index offset at add time
+    uint32_t           m_58;     // +0x58 [V] item number
+    float              m_5c;     // +0x5c [V]
+    Unk_PostGeoParams* m_60;     // +0x60 [V] copy of the optional parameters, or NULL
+    void*              m_68;     // +0x68 [V] NULL; passed to sub_0b30710 by 0xb93b70, written through by 0xb93730
+};
+// The post geometry set [I]: three meshes, three raw buffers, the item list and counters.
+struct Unk_PostGeometry
+{
+    Unk_PostGeoMesh  m_meshes[3];   // +0x00 [V]
+    uint8_t          pad_78[8];
+    void*            m_80;          // +0x80 [V 0xb93c5b] first word of the vertex output buffer object
+    uint8_t          pad_88[0x18];
+    void*            m_a0;          // +0xa0 [V 0xb93c9b] first word of the index output buffer object
+    uint8_t          pad_a8[0x18];
+    void*            m_c0;          // +0xc0 [V 0xb93ccd] first word of the indirect-args buffer object
+    uint8_t          pad_c8[0x18];
+    Unk_PostGeoItem* m_e0;          // +0xe0 [V] item list
+    uint32_t         m_numItems;    // +0xe8 [N 'm_numItems']
+    uint32_t         m_vertexOffset;// +0xec [N 'm_vertexOffset']
+    uint32_t         m_indiceOffset;// +0xf0 [N 'm_indiceOffset']
+};
+enum
+{
+    kMaxNumVertexOutput   = 0x10000,   // [N] value [V 0xb93642]
+    kMaxNumTriangleOutput = 0x10000,   // [N] 'm_indiceOffset <= kMaxNumTriangleOutput * 3', 0x30000 [V 0xb93696]
+    kMaxNumGeometryOutput = 0x400,     // [N] value [V 0xb936d0]
+};
+uint32_t FindEdge(uint32_t v0, uint32_t v1, const Unk_PostEdge* pEdges, uint32_t numEdges);   // 0xb91910
+void sub_0b919d0(Unk_PostPolygon* pPoly, uint32_t numSides, uint32_t a, uint32_t b, uint32_t c, uint32_t d,
+                 const Unk_PostEdge* pEdges, uint32_t numEdges);
+void sub_0b91e30(Unk_PostGeoMesh* pMesh, void* pDesc, const float* pVertices, const Unk_PostEdge* pEdges,
+                 const Unk_PostPolygon* pPolygons);   // 0xb91e30 create the three buffers (not reconstructed)
+void sub_0b91fa0(Unk_PostGeoMesh* pMesh, void* pDesc);   // 0xb91fa0 unit box
+Unk_PostGeoItem* AddGeometry(Unk_PostGeometry* pGeo, uint32_t meshIndex, const Unk_Mat44* pMat,
+                             const Unk_PostGeoParams* pParams, float f);   // 0xb93500
+void sub_0b93b70(Unk_PostGeometry* pGeo, Unk_GfxContext* pCtx, const Unk_PostGeoItem* pItem);   // 0xb93b70 draw one item
+// ndgi device calls used by 0xb93b70 (ndgi-orbis-device-context.cpp TU 1312; not reconstructed).
+void sub_0b30710(Unk_GfxContext* pCtx, void* p);   // same prototype as movie-rendering.cpp's
+void sub_0b32920(Unk_GfxContext* pCtx, uint32_t a);
+void sub_0b302b0(Unk_GfxContext* pCtx, void* pArgsBuffer, uint32_t offset);   // indirect draw [I]
+
 #endif // UNK_RENDER_H

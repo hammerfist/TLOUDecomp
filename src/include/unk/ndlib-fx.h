@@ -236,17 +236,14 @@ void  sub_0abd6e0(U8* pTargets, Unk_GfxContext* pCtx, uint32_t set, void* b, voi
 void  sub_0b309c0(Unk_GfxContext* pCtx, void* pSurface, U32 slot, U32 a);   // reads only dl of slot [V]                       // ndgi-orbis-device-context.cpp
 // The callee never reads r8; the callers pass the target index there [V 0xa38779].
 void  ClearRenderSurface(Unk_GfxContext* pCtx, void* pSurface, const void* pColor, U32 a, U32 index);
-void  SetPsTextures(Unk_GfxContext* pCtx, uint32_t slot, uint32_t count, void* const* ppTextures);
+// SetPsTextures, SetPsConstantBuffers, sub_0b4b920, sub_0b4b980 (cached-device-context.cpp): declared
+// in unk/render.h (moved by o55-rnd-5).
 // SetVsConstantBuffers: declared in unk/render.h.
-void  SetPsConstantBuffers(Unk_GfxContext* pCtx, uint32_t slot, uint32_t count, void* const* ppBuffers);
 void* RequestBlendState(void* pCache, bool a, bool b, U32 c, U32 d, U32 e, U32 f, U32 g, U32 h, I32 i);
 void* sub_0b436b0(void** pAlloc, uint32_t size, void** ppGpu);
 void  sub_0b437d0(void** pAlloc, Unk_GfxContext* pCtx, void* p, uint32_t size);
-void  sub_0b4b920(Unk_GfxContext* pCtx, void* p, uint32_t a);
-void  sub_0b4b980(Unk_GfxContext* pCtx, void* p);
-// pFactor: 0 here; ssr.cpp passes a pointer to four floats (1, 1, 1, 1) [V 0xb11f4e] (o55-rnd-4:
-// was uint32_t, the callee reads the full rdx).
-void  sub_0b4b840(Unk_GfxContext* pCtx, void* p, const float* pFactor, uint32_t b, uint32_t c);
+// sub_0b4b840 (pFactor: const float*; o55-rnd-4: was uint32_t, the callee reads the full rdx):
+// declared in unk/render.h with the other cached-device-context.cpp functions (moved by o55-rnd-5).
 void  sub_0b90ea0(void* pQuad, Unk_GfxContext* pCtx, uint32_t a, uint32_t b, uint32_t c,
                   float x0, float y0, float x1, float y1);
 // texture-map.cpp 0xafa960 (Unk_TextureMap::Release there, which takes no argument).

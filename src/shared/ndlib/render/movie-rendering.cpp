@@ -15,7 +15,7 @@
 #include "unk/nd-tu-statics.h"
 #include "unk/assert.h"
 #include "unk/ndlib-io.h"   // g_1520720, g_179f820
-#include "unk/render.h"     // g_179fb98
+#include "unk/render.h"     // g_179fb98, sub_0b4b840
 
 #define MOVIE_RENDERING_FILE "c:/perforce/discbot02/t1ps4final-1.11/shared/src/ndlib/render/movie-rendering.cpp"
 
@@ -79,7 +79,6 @@ void  sub_0b437d0(void** pAlloc, Unk_GfxContext* pCtx, void* p, uint32_t size);
 void  SetPsConstantBuffers(Unk_GfxContext* pCtx, uint32_t slot, uint32_t count, void* const* ppBuffers);
 void  sub_0b4b920(Unk_GfxContext* pCtx, void* p, uint32_t a);
 void  sub_0b4b980(Unk_GfxContext* pCtx, void* p);
-void  sub_0b4b840(Unk_GfxContext* pCtx, void* p, uint32_t a, uint32_t b, uint32_t c);
 void  sub_0b90ea0(void* pQuad, Unk_GfxContext* pCtx, uint32_t a, uint32_t b, uint32_t c,
                   float x0, float y0, float x1, float y1);
 
