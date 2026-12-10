@@ -106,3 +106,8 @@
 - Reconstructed `sub_0015180` as an equality check against the four dwords at `g_001565d50`; all four comparisons are represented. Its name and caller-independent role remain unresolved.
 - ABI check found no contradiction. The TU compiles; the function reports `MISMATCH` and has not been behaviorally tested. TU 10 now has 39 reconstructed functions: 14 `MATCH`, 2 `MATCH*`, 23 `MISMATCH`.
 - Implementation commit: `02cdc20` (`Reconstruct TU 10 four-value membership query`).
+
+### TU 10 three-value membership query
+
+- Reconstructed `sub_00151b0` as an equality check against entries 1–3 of the four-dword table at `g_001565d50`. No name or caller evidence was found.
+- ABI check found no contradiction. It compiles; the function reports `MISMATCH` and has not been behaviorally tested. TU 10 now has 40 reconstructed functions: 14 `MATCH`, 2 `MATCH*`, 24 `MISMATCH`.
