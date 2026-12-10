@@ -213,3 +213,4 @@
 
 - Reconstructed `sub_00173a0`: if selector count +0x18 is nonzero, calls virtual slot +8 and submits the speaker ids at +8 using `g_16207d0`; otherwise destroys a nonnull callback context.
 - No function-name evidence was found, so the address placeholder remains. ABI check found no contradiction. TU 10 compiles with `MISMATCH`; no behavioral verification was run. TU 10 now has 57 reconstructed functions: 15 `MATCH`, 3 `MATCH*`, 39 `MISMATCH`.
+- Implementation commit: `f8d3c9a` (`Reconstruct TU 10 selector dialog adapter`).
