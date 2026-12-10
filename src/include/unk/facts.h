@@ -196,4 +196,8 @@ void            sub_077c530(void* pMgr, StringId32 factId, FactDictionary* pDict
 Unk_BoxedValue* sub_077d3a0(void* pMgr, const Unk_FactKey* pKey, const FactDictionary* pLocal,
                             const Unk_FactQuery* pQuery, bool bDefault);          // 'ResolveFact'
 
+// Dictionary of a process (same prototype as the definition in fact-manager.cpp).  Appended by
+// o55-gagt-3 for faction.cpp.
+FactDictionary* sub_077c210(void* pMgr, Process* p);
+
 #endif // UNK_FACTS_H

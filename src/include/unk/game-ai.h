@@ -585,16 +585,29 @@ struct Unk_FollowSettings
     U8                field_20;       // +0x20 false
     U8                pad_21[3];
     float             field_24;       // +0x24 3.0
-    U8                field_28;       // +0x28 false
-    U8                pad_29[0x27];
-    Unk_Vec4          field_50;       // +0x50 0
+    U8                field_28;       // +0x28 false; bit 0: near threats found (CalculateThreats) [V 0xdc279]
+    U8                pad_29[7];
+    // o55-gagt-3 (npc-follow.cpp): +0x30..+0x5f from GetDirectionWs 0xdb950, 0xdbbe0, 0xdc2c0 and
+    // CalculateThreats 0xdbd80.  field_20 bit 2: m_dir is valid [V 0xdba4f, 0xdc4e5].  The former
+    // field_50 (one 16-byte zero store) is the two bit arrays below (the stores merge). [V]
+    Unk_Vec4          m_leaderPos;    // +0x30 [V] leader position (0xdbbe0) [I role]
+    Unk_Vec4          m_dir;          // +0x40 [V] direction used when field_20 bit 2 is set [I role]
+    U64               m_threats[1];   // +0x50 [V] one bit per threat index (AiThreatGroup) [I role]
+    U64               m_nearThreats[1]; // +0x58 [N 'm_nearThreats.CountSetBits()>0']
 
     Unk_FollowSettings() : field_00(0), m_pDcSettings(NULL), field_20(0), field_24(3.0f), field_28(0)
     {
         m_hLeader.m_pRec = NULL;
         m_hLeader.m_id = 0;
-        field_50.m = _mm_setzero_ps();
+        m_threats[0] = 0;
+        m_nearThreats[0] = 0;
     }
+
+    // npc-follow.cpp (TU 112), o55-gagt-3.
+    Unk_Vec4 GetDirectionWs(Character* pNpc, bool bFromLeader) const;   // 0xdb950 [N]
+    void     sub_00dbbe0(Character* pNpc);                              // 0xdbbe0 refresh m_leaderPos
+    void     CalculateThreats(Character* pNpc);                         // 0xdbd80 [N]
+    void     sub_00dc2c0(Character* pNpc);                              // 0xdc2c0 m_dir away from the near threats
 };
 struct Unk_FollowEval { I32 m_result; U32 pad_04[3]; };
 void EvaluateFollowPosition(Character* pNpc, const Unk_FollowSettings* pSettings, void* pNpc2bb0,
@@ -605,10 +618,16 @@ void EvaluateFollowPosition(Character* pNpc, const Unk_FollowSettings* pSettings
 struct Unk_ItemPickupEntry
 {
     U32 m_id;          // +0x00 [V]
-    U32 field_04[2];
-    U32 field_0c;      // +0x0c [V]
+    U32 field_04;      // +0x04 [V] -> ItemPickup +0x420 (o55-gint-1, 0x2c0b7a)
+    U32 field_08;      // +0x08 [V] matched against the spawn-info name id when m_id is not found (0x2c0b00)
+    U32 field_0c;      // +0x0c [V] kind: 1 sets interact definition 0x506a841a; <= 1 scaled amounts (0x2c0b63)
     U32 field_10;      // +0x10 [V]
-    U32 field_14[6];
+    I32 field_14;      // +0x14 [V] minimum amount (signed compare 0x2c0b96)
+    I32 field_18;      // +0x18 [V] maximum amount
+    U32 field_1c;
+    U32 field_20;
+    U32 field_24;      // +0x24 [V] (0x2c107d)
+    U32 field_28;      // +0x28 [V] shimmer setting id (0x2c0c23)
 };
 struct Unk_ItemPickupList
 {
@@ -685,6 +704,67 @@ Unk_Vec4 sub_00baca0(Character* pNpc);   // 0xbaca0
 // weapon/turret.cpp (TU 679): bool test of a turret process against a world position.
 bool sub_06b1a00(Process* pTurret, const Unk_Vec4& posWs);   // 0x6b1a00
 
+// ---------------------------------------------------------------------------
+// Appended by o55-gagt-3 for ai/agent/npc-follow.cpp (TU 112).  Argument registers [V abi];
+// roles [I] unless noted.  The follow settings are Unk_FollowSettings above.
+// ---------------------------------------------------------------------------
+class Unk_CoverActionPack;      // unk/nav.h
+struct Locator;                 // unk/bound-frame.h
+struct Unk_FeatureCoverRef;     // unk/feature.h
+struct Unk_CoverApRef;          // unk/game-player.h
+struct Unk_Zone;                // unk/region.h
+class AiThreatGroup;            // unk/ai-coordinator.h
+class NpcSnapshot;              // npc-snapshot.cpp (TU 107; layout file-local there)
+// The NPC's follow evaluation, 0xa0 bytes, twice in the Npc: the current one at +0x2c50
+// ('m_bHasFollowEval', Npc +0xcd8 bit 6) and the next one at +0x2bb0 ('m_bHasNextFollowEval',
+// bit 7) [N asserts in UpdateCurrentFollowEval / UseNextFollowEval].  The next one is the third
+// argument of EvaluateFollowPosition.  UseNextFollowEval copies it member by member: byte +0,
+// seven vectors, 12 bytes at +0x80, 8 bytes at +0x90 [V 0xe3caf..0xe3d4c].
+struct Unk_NpcFollowEval
+{
+    U8       m_flags;     // +0x00 [V] bit 1 tested by 0x12c7ce (create a cover pack), bit 3 [V 0xe3c1c]
+    Unk_Vec4 field_10;    // +0x10
+    Unk_Vec4 m_pos;       // +0x20 [V] with m_rot: world locator of the follow position (CreateFollowCoverAp)
+    Unk_Vec4 m_rot;       // +0x30 [V]
+    Unk_Vec4 field_40;    // +0x40
+    Unk_Vec4 field_50;    // +0x50
+    Unk_Vec4 field_60;    // +0x60
+    Unk_Vec4 field_70;    // +0x70
+    struct { U64 m_lo; U32 m_hi; } field_80;   // +0x80 [V] (copied as 8 + 4 bytes)
+    struct { U32 m_a; U32 m_b; } field_90;     // +0x90 [V]
+};
+// Request record returned by sub_02387d0 (requests.cpp TU 265): the slot's request when its
+// type word is 0x32b6f90c, else NULL. [V 0x2387d0]
+struct Unk_02387d0
+{
+    U8                    pad_00[8];
+    StringId32            field_08;   // +0x08 [V] DC settings id (LookupPointer)
+    U8                    pad_0c[0x34];
+    Unk_ProcessHandleRec* field_40;   // +0x40 [V] leader handle record
+    U32                   field_48;   // +0x48 [V] leader process id
+};
+const Unk_02387d0* sub_02387d0(const void* pSlot);   // 0x2387d0 (requests.cpp); slot = Npc +0xf88
+// knowledge.cpp (TU 252): the threat group of an NPC's knowledge (+0x130). [V 0x21de90]
+AiThreatGroup* sub_021de90(void* pKnowledge);
+// npc.cpp (TU 105).
+void*     sub_00a07b0(Character* pNpc);   // 0xa07b0 returns +0xf58 (object with a vf_68(npc, settings*) slot)
+Unk_Zone* sub_00b8630(Character* pNpc);   // 0xb8630 returns +0x42d0 (the NPC's AI zone [I])
+// npc-snapshot.cpp (TU 107): checked downcast to NpcSnapshot (same prototype as the definition).
+const NpcSnapshot* sub_00c6a40(const ProcessSnapshot* p);
+// npc-action-pack-util.cpp (TU 108, o55-gagt-2): same prototypes as the definitions.
+struct Locator;   // unk/bound-frame.h (forward declaration added by o55-gagt-2: sub_00c8470 needs it)
+Unk_CoverActionPack*       sub_00c81a0(Unk_ActionPack* pAp);
+const Unk_CoverActionPack* sub_00c81c0(const Unk_ActionPack* pAp);
+Unk_CoverActionPack*       sub_00c8470(Unk_CoverActionPack* pAp, U32 kind, const BoundFrame& frame, const Locator& locWs,
+                                       const Unk_Vec4& a, const Unk_Vec4& b, float f);
+// npc-follow.cpp (TU 112) functions.
+bool     sub_00de9f0(Character* pNpc, Unk_FollowSettings* pOut);   // follow settings: behaviour, +0xf58, request
+void     ProcessCoverTracker(Character* pNpc);                     // 0xde800 [N]
+Unk_Vec4 sub_00e2590(const Unk_FeatureCoverRef* pRef);              // world normal of a cover record (13 callers)
+bool     sub_00e38c0(Character* pNpc, Unk_FollowSettings* pOut);   // follow settings from the request slot
+Unk_CoverActionPack* CreateFollowCoverAp(Character* pNpc, const Unk_FollowSettings* pSettings);   // 0xe3950 [N]
+void     UpdateCurrentFollowEval(Character* pNpc);                 // 0xe3b80 [N]
+void     UseNextFollowEval(Character* pNpc);                       // 0xe3c40 [N]
 
 // ---------------------------------------------------------------------------
 // Appended by o55-gagt-2 for ai/agent/npc-script-commands.cpp (TU 111).
@@ -774,5 +854,25 @@ void sub_019f9a0(void* pCoverCtrl, U32 value);   // 0x19f9a0
 // int (2 at 0xdb8a5). [V abi]
 void sub_086b4c0(Character* pNpc, const char* file, U32 line, const char* func, const Unk_Vec4* pPos, I32 mode);
 
+// Appended by o55-gagt-3 for faction.cpp (TU 68).
+class NdGameObjectSnapshot;     // unk/game-object.h
+// player.cpp (TU 482): snapshot of player `index` (0 or 1; slot handle in g_15e19a0) when it is a
+// valid NdGameObjectSnapshot, else NULL. [V 0x4aac60]
+const NdGameObjectSnapshot* sub_04aac60(I32 index);
+// npc-manager.cpp (TU 109): record `index` of the limbo state (0x270 bytes each at +0x550; count
+// +0x5350 'm_limboState.m_numRecords' [N assert]).  Faction byte +0x0c, flag byte +0x44 bit 0
+// (read by UpdateFactionFacts). [V 0xd3d00]
+struct Unk_NpcLimboRecord
+{
+    U8 pad_00[0xc];
+    U8 m_faction;      // +0x0c [V]
+    U8 pad_0d[0x37];
+    U8 field_44;       // +0x44 [V] bit 0: not counted as alive [I]
+};
+Unk_NpcLimboRecord* GetLimboRecord(Unk_NpcManager* pMgr, I32 index);   // 0xd3d00 [N]
+static inline U32 Unk_NpcLimboCount(const Unk_NpcManager* pMgr)          // +0x5350 [V]
+{
+    return *(const U32*)((const U8*)pMgr + 0x5350);
+}
 
 #endif // UNK_GAME_AI_H

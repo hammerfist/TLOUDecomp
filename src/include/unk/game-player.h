@@ -58,4 +58,24 @@ struct Unk_160f960
 };
 extern Unk_160f960 g_160f960;
 
+// TU 457 cover-ap-tracker.cpp (not reconstructed).  Appended by o55-gagt-3 for npc-follow.cpp
+// (TU 112).  A tracked cover record, 0x50 bytes (stride of the NPC's cover list, Npc +0x3e18 [V
+// 0xde984]).  Copies move the four vectors, then 12 bytes at +0x40 [V 0xde793..0xde7d8].
+#include "unk/simd-vec.h"
+struct Unk_ProcessHandleRec;
+struct Unk_CoverApRef
+{
+    Unk_Vec4              field_00;   // +0x00 [V]
+    Unk_Vec4              field_10;   // +0x10 [V]
+    Unk_Vec4              field_20;   // +0x20
+    Unk_Vec4              field_30;   // +0x30 [V] dotted with the other record's +0x30 by sub_043bc60
+    Unk_ProcessHandleRec* field_40;   // +0x40 [V] handle record (resolved by sub_043bc60)
+    uint32_t              field_48;   // +0x48 [V] process id
+};
+// Same record as b (dot of +0x30 above a, then more tests); third argument a bool. [V abi]
+bool           sub_043bc60(const Unk_CoverApRef* a, const Unk_CoverApRef* b, bool c, float f0, float f1);
+// Merge of b into a towards pPos (sret). [V abi]
+Unk_CoverApRef sub_043d560(const Unk_CoverApRef* a, const Unk_CoverApRef* b, const Unk_Vec4* pPos, bool c,
+                           float f0, float f1);
+
 #endif // UNK_GAME_PLAYER_H

@@ -217,4 +217,9 @@ bool      DoesSegmentIntersect(Unk_Region* pRegion, const Unk_Vec4* pA, const Un
 struct Unk_Zone;
 void      sub_085ffe0(Unk_Zone* pZone);                             // 0x85ffe0
 
+// zone.cpp (TU 870, not reconstructed): position test against the zone; *pOut is cleared first
+// when pOut is given.  npc-follow.cpp 0xdbbe0 replaces its position with *pOut when this returns
+// false (role of the result UNRESOLVED).  Appended by o55-gagt-3. [V 0x860500 abi]
+bool      sub_0860500(Unk_Zone* pZone, const Unk_Vec4* pPos, Unk_Vec4* pOut, float f);
+
 #endif // UNK_REGION_H

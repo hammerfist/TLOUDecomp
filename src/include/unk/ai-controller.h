@@ -464,4 +464,11 @@ static inline const char* Unk_NavCharVfA80(Unk_NavCharacter* p)
 // devmenu.cpp (TU 74), no header: vsnprintf into a 0x100-byte buffer. [V 0x6dc00]
 void sub_006dc00(char* pBuf, const char* fmt, ...);
 
+// Appended by o55-gagt-3 for npc-follow.cpp (TU 112).
+// nav-state-machine.cpp (TU 883): the action pack of the handle at +0x230 (sub_0898540). [V 0x87c510]
+Unk_ActionPack* sub_087c510(void* pNavStateMachine);   // argument: Npc +0x600 (a pointer)
+// nav-character.cpp (TU 874): action pack of the handle (+0x600)->+0x2d8 when (+0x600)->+0x2e0 is
+// non-zero, else NULL. [V 0x868840]
+const Unk_ActionPack* sub_0868840(const Unk_NavCharacter* pChar);
+
 #endif // UNK_AI_CONTROLLER_H
