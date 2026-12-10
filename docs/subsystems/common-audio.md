@@ -195,3 +195,7 @@ represented as an unnamed zero-argument `void` function.
 
 `sub_002d550` is a one-byte `ret` referenced by vtable slot `0x1474a90`. The
 exact slot role is unresolved; the receiver is unused.
+
+`sub_002d560` is the adjacent tail thunk from vtable slot `0x1474a98` to
+`sub_0c81050`. The latter is the inferred scalar deallocator, now declared in
+`unk/corelib-memory.h` for this cross-TU call.
