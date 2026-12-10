@@ -40,6 +40,12 @@
 - ABI check found no contradiction. The TU compiles with `MATCH`; `tlou.py check` exits 0. No behavioral verification was run.
 - Implementation commit: `3b3b3b9` (`Reconstruct allocator vtable slot zero return`).
 
+### TU 2 allocator vtable slot +0xa8 at 0xa740
+
+- Reconstructed `sub_000a740` as `false` with unused receiver, pointer, and subtag arguments, matching `xor eax,eax; ret` and nine vtable references.
+- ABI check found no contradiction. The TU compiles with `MATCH`; `tlou.py check` exits 0. No behavioral verification was run.
+- Implementation commit: pending.
+
 ### TU 2 caller-supplied bare return at 0x9a00
 
 - Reconstructed the one-byte `ret` with one unused 32-bit argument because its caller passes the low 32 bits from `sub_0c7d010` (a memory-map size lookup). The function's purpose and argument signedness remain unresolved.

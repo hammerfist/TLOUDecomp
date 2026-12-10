@@ -52,6 +52,16 @@ uint32_t sub_000a730(void *self)
     return 0;
 }
 
+// @func 0x0000a740
+// Shared allocator vtable slot +0xa8: false, with all arguments unused.
+bool sub_000a740(void *self, void *p, uint32_t subTag)
+{
+    (void)self;
+    (void)p;
+    (void)subTag;
+    return false;
+}
+
 // @func 0x00009a00
 // Bare return. The sole observed caller passes a 32-bit value from sub_0c7d010;
 // its role and signedness are unresolved.
