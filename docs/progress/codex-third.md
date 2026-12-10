@@ -19,7 +19,7 @@
 
 - Reconstructed the one-byte `ret` with one unused 32-bit argument because its caller passes the low 32 bits from `sub_0c7d010` (a memory-map size lookup). The function's purpose and argument signedness remain unresolved.
 - ABI check reports no contradiction. The TU compiles with `MATCH`; `tlou.py check` exits 0. No behavioral verification was run.
-- Implementation commit: pending.
+- Implementation commit: `1b90248` (`Reconstruct TU 2 caller-supplied bare return`).
 
 ### TU 9
 
