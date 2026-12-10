@@ -13,7 +13,7 @@
 
 - Reconstructed the one-byte `ret` as an unnamed zero-argument `void` function; no callers or table references were found, so its role remains unresolved.
 - The ABI report provides no argument or return evidence. The TU compiles with `MATCH`; `tlou.py check` exits 0. No behavioral verification was run.
-- Implementation commit: pending.
+- Implementation commit: `1ec9f98` (`Reconstruct TU 2 bare return`).
 
 ### TU 9
 
