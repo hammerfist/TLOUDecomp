@@ -179,4 +179,16 @@ extern uint8_t g_1629fa8[];        // UNRESOLVED owner/role; +0x50 dword pushed 
 void sub_0017e10(void* pDialogMgr, void* p);   // 0x17e10 reads *(U64*)p
 U64  sub_001f350(U32 id);                      // 0x1f350
 
+// TU 10 imported-symbol registry, recovered from accesses at 0x14750, 0x14820,
+// 0x14880, 0x14d40 and 0x14f80. Offset-only global layout [V].
+struct Unk_001565d98 {
+    uint8_t pad_00[0x80];
+    uint64_t field_80[16]; // [V] slot range begins at 0x1565e18.
+    int32_t field_100;     // [V] slot count at 0x1565e98.
+    uint8_t field_104;     // [V] set by imported-symbol callbacks.
+    uint8_t field_105;     // [V] reset by initialization at 0x14d40.
+    uint8_t field_106;     // [V] set at initialization and cleared at 0x14f80.
+};
+extern Unk_001565d98 g_001565d98; // address 0x1565d98
+extern uint8_t *g_001512a40;      // [V] base pointer used for slot storage
 #endif // UNK_COMMON_AUDIO_H
