@@ -127,6 +127,11 @@ The vtable entries at `0x17f00`, `0x17f10`, and `0x17f20` are also bare returns.
 represented as a no-op with an unused receiver. Their bodies compile with `MATCH`; names and
 more specific prototypes are not evidenced.
 
+Additional TU 10 vtable entries: `sub_0017fb0` is a bare-return no-op; `sub_0017fc0` returns
+whether receiver byte `+0x42` has bit 3 clear; `sub_0017fd0` and `sub_0017ff0` return zero;
+`sub_0017fe0` returns the qword at receiver offset `+0x78`. All five compile with `MATCH`. Their
+address placeholders remain because no function-name evidence is present.
+
 ## Reconstruction proposals with cross-TU dependencies
 
 `sub_0017b10` (0x17b10) looks up the incoming id in the dialog manager's audio-prefetch table,

@@ -258,6 +258,29 @@ void sub_0017f10(void *) {}
 // @func 0x00017f20
 void sub_0017f20(void *) {}
 
+// @func 0x00017fb0
+void sub_0017fb0(void *) {}
+
+// @func 0x00017fc0
+bool sub_0017fc0(const uint8_t *self) {
+    return (self[0x42] & 8) == 0;
+}
+
+// @func 0x00017fd0
+uint32_t sub_0017fd0(void *) {
+    return 0;
+}
+
+// @func 0x00017fe0
+void *sub_0017fe0(const uint8_t *self) {
+    return *reinterpret_cast<void *const *>(self + 0x78);
+}
+
+// @func 0x00017ff0
+uint32_t sub_0017ff0(void *) {
+    return 0;
+}
+
 bool sub_0015160(Process *, void *);
 
 // @func 0x00014d40

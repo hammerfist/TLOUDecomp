@@ -261,3 +261,9 @@
 - Reviewed each candidate's disassembly and released its claim without adding source because the required callees lack shared declarations: TU 16 `sub_0021a90`, `sub_0023ae0`, and `sub_00282f0`, plus effect-tag helpers `sub_0a0c330` and `sub_09d4640` declared locally in other TUs.
 - Recorded the observed behavior and dependency proposals in `docs/subsystems/common-audio.md`. The relevant shared header areas are owned by other agents, so no header was edited. These addresses remain open pending shared declarations.
 - Documentation commit: `7c9504b` (`Document TU 10 cross-TU dependencies`).
+
+### TU 10 vtable accessors at 0x17fb0..0x17ff0
+
+- Reconstructed five vtable methods: no-op at `0x17fb0`, bit-3 test of receiver byte `+0x42` at `0x17fc0`, constant-zero returns at `0x17fd0` and `0x17ff0`, and qword getter at `+0x78` at `0x17fe0`.
+- ABI checks found no contradictions. The TU compiles with `MATCH` for all five; no behavioral verification was run. TU 10 now has 70 reconstructed functions represented in source: 24 `MATCH`, 3 `MATCH*`, 43 `MISMATCH`.
+- Implementation commit: pending.
