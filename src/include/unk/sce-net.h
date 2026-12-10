@@ -130,10 +130,16 @@ public:
     virtual void vf_00(); virtual void vf_08(); virtual void vf_10();
     virtual void vf_18(const struct Unk_NpId *pNpId, uint32_t a, uint32_t b);   // +0x18 (net-session-manager-lan.cpp
                                                         //  0x99b822: NP id, u32, 0xcfb; result unused; o55-ndnet-6)
-    virtual void vf_20(); virtual void vf_28(); virtual void vf_30(); virtual void vf_38();
+    virtual int32_t vf_20(const struct Unk_NpId *pNpId);   // +0x20 connection index for an NP id
+                                                           //  (net-session.cpp 0x9a06cb; o55-ndnet-7)
+    virtual void vf_28(); virtual void vf_30();
+    virtual void vf_38(int32_t connIndex);                 // +0x38 release a connection index
+                                                           //  (net-session.cpp 0x9a0b4b; o55-ndnet-7)
     virtual class Unk_NpConnIface *vf_40(int32_t index);   // +0x40 connection by index (TU 1038
                                                            //  0x9a37c0, index 0..31; o55-ndnet-5)
-    virtual void vf_48(); virtual void vf_50(); virtual void vf_58();
+    virtual class Unk_NpConnIface *vf_48(int32_t connIndex);  // +0x48 connection of a member's index,
+                                                           //  or NULL (net-session.cpp 0x9a147e; o55-ndnet-7)
+    virtual void vf_50(); virtual void vf_58();
     virtual void vf_60(); virtual void vf_68(); virtual void vf_70(); virtual void vf_78();
     virtual bool vf_80(const struct Unk_NpId *pNpId);   // +0x80 (np-connection-manager-orbis.cpp 0x9a50f1;
                                                         //  rsi = NP id, al tested; o55-ndnet-3)
@@ -720,7 +726,9 @@ struct Unk_WebApiSessionId {          // 0x30 bytes, copied whole [V] 0xc0a52b
 struct Unk_WebApiInvitation {
     uint8_t pad_00[8];
     int64_t field_08;                 // +0x08 [V] compared with Unk_WebApi::field_80
-    uint8_t pad_10[0x28];
+    Unk_NpId field_10;                // +0x10 [V] host NP id, written by net-session.cpp 0x9a1f4a
+                                      //       (o55-ndnet-7; was padding)
+    uint8_t pad_34[4];
 };
 struct Unk_WebApiInvitationRef {      // 0x40 bytes, copied whole [V] 0xc0a770
     char data[0x40];                  // invitation id text; data[0] != 0: one is pending
@@ -895,10 +903,13 @@ class Unk_NpConnIface {
 public:
     virtual void vf_00(); virtual void vf_08(); virtual void vf_10();
     virtual bool vf_18();                          // +0x18 in use
-    virtual void vf_20(); virtual void vf_28(); virtual void vf_30(); virtual void vf_38();
+    virtual void vf_20(); virtual void vf_28(); virtual void vf_30();
+    virtual bool vf_38();                          // +0x38 bool (net-session.cpp 0x9a148c; o55-ndnet-7)
     virtual void vf_40();
     virtual struct Unk_NpId *vf_48();              // +0x48 peer NP id (printed with %s)
-    virtual void vf_50(); virtual void vf_58();
+    virtual void vf_50();
+    virtual Unk_NetEventConnection *vf_58();       // +0x58 event connection: net-session.cpp calls
+                                                   //  sub_0998090 on it (0x9a152f; o55-ndnet-7)
     virtual Unk_9a3a00 *vf_60();                   // +0x60 voice member
 };
 
@@ -1398,57 +1409,209 @@ int32_t sub_098e7b0(Unk_16e5ee8* pCache, const char* url, void* pBuf, uint64_t b
                     uint16_t* pStatus);
 
 // ---------------------------------------------------------------------------
-// ndlib/net/net-session.cpp (TU 1035, not reconstructed; declared by o55-ndnet-6 from the
-// uses in net-session-manager-lan.cpp / -nd.cpp).  Class name UNRESOLVED; virtual slots
-// are declared up to the highest one called, with the types the call sites show.
+// ndlib/net/net-session.cpp (TU 1035; first declared by o55-ndnet-6 from the uses in
+// net-session-manager-lan.cpp / -nd.cpp, completed from the machine code by o55-ndnet-7).
+// Class name UNRESOLVED.  Base vtable vt_14ea2c0 (address point 0x14ea2d0, 16 slots, no
+// destructor slot); the constructor is inline (game TU 393, 0x37aca7).  Game classes derive
+// from it (vt_14afe28, vt_14b10b8).  Members are 12 records of 0x180 bytes at +0x710;
+// field_1a94 is the local member id, field_1a98 the host member id [V 0x9a1360, 0x9a0b70].
+// The six free functions at the end were declared before reconstruction and are kept as
+// free functions for their callers; the other functions are members.
 // ---------------------------------------------------------------------------
 class Unk_NetSession;
-// Member record returned by sub_099fdb0 (0x180-byte array at session +0x710) [V 0x99fdb0].
+class Unk_NetEvent;
+class Unk_NetEventConnection;
+
+// Session manager seen through Unk_NetSession::field_08 (the LAN and ND managers have this
+// slot layout; they are not declared as deriving from it).  Slots typed from the calls in
+// net-session.cpp [V]; INFERRED common interface.
+class Unk_NetSessionMgr {
+public:
+    virtual void vf_00(); virtual void vf_08(); virtual void vf_10(); virtual void vf_18();
+    virtual void vf_20(); virtual void vf_28(); virtual void vf_30(); virtual void vf_38();
+    virtual void vf_40();
+    virtual int32_t vf_48(Unk_NetSession* pSession);                         // +0x48 leave [V 0x99f43c]
+    virtual int32_t vf_50(Unk_NetSession* pSession, bool flag);              // +0x50 [V 0x9a110a]
+    virtual int32_t vf_58(Unk_NetSession* pSession, bool flag);              // +0x58 [V 0x9a115a]
+    virtual int32_t vf_60(Unk_NetSession* pSession, uint32_t id, bool flag); // +0x60 kick [V 0x9a0b05]
+    virtual int32_t vf_68(Unk_NetSession* pSession, uint32_t id);            // +0x68 [V 0x9a11e7]
+    virtual int32_t vf_70(Unk_NetSession* pSession, uint32_t flags);         // +0x70 [V 0x9a11c7]
+    virtual int32_t SetMemberData(Unk_NetSession* pSession, const void* pData, uint32_t size);  // +0x78 [N]
+    virtual int32_t vf_80(Unk_NetSession* pSession, bool flag);              // +0x80 [V 0x9a12e8]
+    virtual int32_t vf_88(Unk_NetSession* pSession, const uint16_t* p, int32_t count);  // +0x88 [V 0x9a1330]
+    virtual int32_t vf_90(Unk_NetSession* pSession);                         // +0x90 [V 0x9a1184]
+    virtual int32_t vf_98(Unk_NetSession* pSession);                         // +0x98 [V 0x9a11a4]
+
+    Unk_NpId field_08;           // +0x08 [V 0x9a0f69] local NP id (copied into the self member)
+};
+
+// Objects reached through Unk_NdNetInfo +0x10 / +0x28 [V 0x9a0e43, 0x9a0866]; roles UNRESOLVED.
+class Unk_NdNetPlayer {
+public:
+    virtual void vf_00(); virtual void vf_08(); virtual void vf_10(); virtual void vf_18();
+    virtual void vf_20(); virtual void vf_28();
+    virtual int32_t vf_30();                 // +0x30 [V 0x9a0e5b] -1 = none
+};
+class Unk_NdNetPlayers {
+public:
+    virtual void vf_00(); virtual void vf_08();
+    virtual Unk_NdNetPlayer* vf_10(const Unk_NpId* pNpId, int32_t a);   // +0x10 [V 0x9a0e4a] (a = 0)
+};
+class Unk_NdNetFlag {
+public:
+    virtual bool vf_00();                    // +0x00 [V 0x9a086d]
+};
+
+// Member record (0x180 bytes) [V stride 0x99f2e0].
 struct Unk_NetSessionMember {
-    uint8_t  pad_000[0xf8];
-    uint32_t field_f8;           // +0xf8 [V 0x99bb20] member data size
-    uint8_t  field_fc[0x40];     // +0xfc [V 0x99bb37] member data
+    char* sub_09a1fd0(int32_t a, const char* p);   // 0x9a1fd0 display name ('[%s] %s')
+
+    Unk_NpId field_00;           // +0x000 [V 0x9a0709] NP id; online id text compared by name
+    uint8_t  pad_024[0x34];
+    bool     field_58;           // +0x058 [V 0x9a0f8c] cleared when the self member is filled
+    uint8_t  pad_059[0x7f];
+    uint64_t field_d8;           // +0x0d8 [V 0x9a06df] copied from the description +0x08
+    bool     field_e0;           // +0x0e0 [V] in use
+    uint8_t  pad_0e1[3];
+    uint32_t field_e4;           // +0x0e4 [V 0x9a0725] serial (session field_1a90++)
+    uint32_t field_e8;           // +0x0e8 [V] member id (low 16 bits of description +0x38)
+    uint32_t field_ec;           // +0x0ec [V 0x9a06fa] byte 3 of description +0x38
+    int32_t  field_f0;           // +0x0f0 [V] connection index (g_1524840 slots +0x20/+0x38/+0x48), -1
+    uint8_t  pad_0f4[4];
+    uint32_t field_f8;           // +0x0f8 [V][N 'm_binDataSize'] member data size
+    uint8_t  field_fc[0x40];     // +0x0fc [V] member data (SCE_NP_MATCHING2_ROOMMEMBER_BIN_ATTR_INTERNAL_MAX_SIZE)
+    char     field_13c[0x40];    // +0x13c [V 0x9a2026] display name buffer
+    bool     field_17c;          // +0x17c [V 0x9a0739]
+    uint8_t  pad_17d[3];
 };
 // Blob descriptor referenced by Unk_NetSessionMemberDesc::field_48 [V 0x99b800].
 struct Unk_NetSessionBlob {
     uint8_t        pad_00[0x10];
     const uint8_t* field_10;     // +0x10 [V] data
-    uint64_t       field_18;     // +0x18 [V] size
+    uint64_t       field_18;     // +0x18 [V] size (read as 32 bits, 0x9a075a)
 };
 // Member description passed to sub_09a04b0; zeroed (0x48 bytes) before use [V 0x99b7a4].
 struct Unk_NetSessionMemberDesc {
-    uint8_t             pad_00[0x10];
+    uint8_t             pad_00[8];
+    uint64_t            field_08;     // +0x08 [V 0x9a06da]
     struct Unk_NpId     field_10;     // +0x10 [V]
     uint8_t             pad_34[4];
-    uint16_t            field_38;     // +0x38 [V]
+    uint16_t            field_38;     // +0x38 [V] member id
     uint8_t             pad_3a;
     uint8_t             field_3b;     // +0x3b [V]
     uint8_t             pad_3c[4];
     uint64_t            field_40;     // +0x40 [V] 0
     Unk_NetSessionBlob* field_48;     // +0x48 [V]
-    uint64_t            field_50;     // +0x50 [V] 1
+    uint64_t            field_50;     // +0x50 [V] 1 = field_48 is valid
 };
+// List filled by Unk_NetSession::sub_09a0cf0 [V 0x9a0f9b: count +0x00, pointers +0x08].
+struct Unk_NetSessionMemberList {
+    uint32_t              m_count;        // +0x00 [V]
+    Unk_NetSessionMember* m_members[12];  // +0x08 [V]
+};
+// Thread request of sub_099f740 [V 0x99f7c1].
+struct Unk_NetSessionInvite {
+    Unk_NetSession* m_pSession;    // +0x00 [V]
+    const char*     m_pTo;         // +0x08 [V]
+    const char*     m_pMessage;    // +0x10 [V]
+    bool            m_done;        // +0x18 [V] set by the thread
+    uint8_t         pad_19[7];
+};
+// Thread request of sub_099f830 [V 0x99f8b1]; +0x04..+0x147 not touched here.
+struct Unk_NetSessionMultiInvite {
+    uint32_t             m_count;     // +0x000 [V]
+    uint8_t              pad_004[0x144];
+    Unk_NetSessionInvite m_invites[1];// +0x148 [V] m_count entries
+};
+
 class Unk_NetSession {
 public:
-    virtual void vf_00(); virtual void vf_08(); virtual void vf_10(); virtual void vf_18();
-    virtual bool vf_20();                    // +0x20 [V 0x99bd82] bool (port 0x2332 | result)
-    virtual void vf_28();                    // +0x28 [V 0x99b890] result unused
-    virtual void vf_30();                    // +0x30 [V 0x99b74b] result unused
-    virtual void vf_38();                    // +0x38 [V 0x99b874] result unused
-    virtual void vf_40(); virtual void vf_48();
-    virtual void vf_50(Unk_NetSessionMember* pMember);   // +0x50 [V 0x9a0b35]
-    virtual void vf_58();                    // +0x58 [V 0x99b5df] result unused
-    virtual void vf_60();                    // +0x60 [V 0x99ba8c] result unused
+    virtual void vf_00(Unk_NetEvent* pEvent, uint32_t id);     // +0x00 0x9a1360 send to member id
+    virtual void vf_08(Unk_NetEvent* pEvent, uint32_t mask);   // +0x08 0x9a13f0 send to member mask
+    virtual void vf_10(Unk_NetEvent* pEvent);                  // +0x10 0x9a1630 send to all
+    virtual void vf_18(Unk_NetEvent* pEvent);                  // +0x18 0x9a1640 send to the host
+    virtual bool vf_20();                                      // +0x20 0x9a2070 false
+    virtual void vf_28();                                      // +0x28 0x9a1f00 field_10 = false
+    virtual void vf_30() {}                                    // +0x30 0x3bba70 (inline, emitted in TU 409)
+    virtual void vf_38();                                      // +0x38 0x9a1f10 field_10 = false
+    virtual void vf_40() {}                                    // +0x40 0x3bba80 (inline, emitted in TU 409)
+    virtual void vf_48(Unk_NetSessionMember* pMember);         // +0x48 0x9a2080 empty (member added)
+    virtual void vf_50(Unk_NetSessionMember* pMember);         // +0x50 0x9a2090 empty (member removed)
+    virtual void vf_58();                                      // +0x58 0x9a20a0 empty
+    virtual void vf_60();                                      // +0x60 0x9a1f20 field_10 = true
+    virtual void vf_68();                                      // +0x68 0x9a1f30 host changed
+    virtual void vf_70();                                      // +0x70 0x9a20b0 empty
+    virtual void vf_78() {}                                    // +0x78 0x37c8d0 (inline, emitted in TU 393)
 
-    uint8_t  pad_008[0xc];
+    int32_t sub_099f160();                                     // 0x99f160 init
+    int32_t sub_099f2c0();                                     // 0x99f2c0 remove all, leave
+    int32_t sub_099f420();                                     // 0x99f420 leave
+    int32_t sub_099f470(uint32_t value);                       // 0x99f470 set field_14
+    void    sub_099f480();                                     // 0x99f480 create NP session
+    void    sub_099f500();                                     // 0x99f500 update NP session data
+    void    sub_099f560();                                     // 0x99f560 join NP session
+    void    sub_099f5b0();                                     // 0x99f5b0 leave NP session
+    void    sub_099f600(const char* pTo, const char* pMessage);// 0x99f600 send invitation
+    void    sub_099f660();                                     // 0x99f660 thread 'Join ND Session'
+    void    sub_099f740(Unk_NetSessionInvite* pReq);           // 0x99f740 thread 'Send Nd Session Invite'
+    void    sub_099f830(Unk_NetSessionMultiInvite* pReq);      // 0x99f830 thread 'Send Nd Session Multiple Invite'
+    void    sub_099f960();                                     // 0x99f960 thread 'Leave ND Session'
+    void    sub_099fa20();                                     // 0x99fa20 thread 'Create ND Session'
+    void    sub_099fb10();                                     // 0x99fb10 thread 'Update ND Session Data'
+    Unk_NetSessionMember*       sub_099fbe0(const char* pName);  // 0x99fbe0 member by name
+    Unk_NetSessionMember*       GetMemberByIndex(int32_t index); // 0x99ff10 [N]
+    Unk_NetSessionMember*       sub_099ff80();                   // 0x99ff80 host member
+    const Unk_NetSessionMember* sub_09a0120() const;             // 0x9a0120 host member (2nd copy)
+    Unk_NetSessionMember*       sub_09a02c0();                   // 0x9a02c0 local member
+    void     sub_09a0470(uint32_t id);                         // 0x9a0470 set local id
+    void     sub_09a0480(uint32_t id);                         // 0x9a0480 set host id
+    bool     sub_09a0490(uint32_t id) const;                   // 0x9a0490 id is local
+    bool     sub_09a04a0(uint32_t id) const;                   // 0x9a04a0 id is host
+    uint32_t sub_09a0910();                                    // 0x9a0910 member count
+    int32_t  sub_09a09b0(uint32_t id, bool flag);              // 0x9a09b0 kick (once)
+    bool     sub_09a0b90() const;                              // 0x9a0b90 field_a0
+    void     sub_09a0ba0(uint32_t bits);                       // 0x9a0ba0 set field_f8
+    int32_t  sub_09a0bb0() const;                              // 0x9a0bb0 state 1/2/3
+    int32_t  sub_09a0bd0() const;                              // 0x9a0bd0 state 1/2/3
+    uint32_t* sub_09a0bf0();                                   // 0x9a0bf0 &field_210 when ready
+    int32_t  sub_09a0c20() const;                              // 0x9a0c20 state 1/2/3/-1
+    uint32_t sub_09a0c60() const;                              // 0x9a0c60 member count, 1 alone
+    int32_t  sub_09a0ce0();                                    // 0x9a0ce0 0
+    int32_t  sub_09a0cf0(Unk_NetSessionMemberList* pOut, bool sorted);  // 0x9a0cf0 member list
+    const uint8_t* sub_09a1020(const char* pName);             // 0x9a1020 0x28-byte member data
+    int32_t  sub_09a10d0() const;                              // 0x9a10d0 state 1/2/3
+    int32_t  sub_09a10f0(bool flag);                           // 0x9a10f0 manager +0x50
+    int32_t  sub_09a1120() const;                              // 0x9a1120 state 1/2/3
+    int32_t  sub_09a1140(bool flag);                           // 0x9a1140 manager +0x58
+    int32_t  sub_09a1170();                                    // 0x9a1170 manager +0x90
+    int32_t  sub_09a1190();                                    // 0x9a1190 manager +0x98
+    int32_t  sub_09a11b0(uint32_t flags);                      // 0x9a11b0 manager +0x70
+    int32_t  sub_09a11d0(uint32_t id);                         // 0x9a11d0 manager +0x68
+    int32_t  SetInternalData(int32_t type, const void* pData, uint32_t size);  // 0x9a11f0 [N]
+    int32_t  sub_09a1290(void* pOut, uint32_t size) const;     // 0x9a1290 internal data out
+    int32_t  sub_09a12d0(bool flag);                           // 0x9a12d0 manager +0x80
+    int32_t  sub_09a12f0() const;                              // 0x9a12f0 state 1/2/3
+    int32_t  sub_09a1310(const uint16_t* p, int32_t count);    // 0x9a1310 manager +0x88
+    int32_t  sub_09a1340() const;                              // 0x9a1340 state 1/2/3
+    bool     sub_09a1680(Unk_NetSession* pOther);              // 0x9a1680 all remote members muted
+    bool     sub_09a1880(Unk_NetSession* pOther);              // 0x9a1880 no remote member muted
+    void     sub_09a1a80(bool mute, Unk_NetSession* pOther);   // 0x9a1a80 mute remote members
+    int32_t  SetMemberData(const void* pData, uint32_t size);  // 0x9a1c70 [N]
+    int32_t  sub_09a1d10();                                    // 0x9a1d10 0
+    uint32_t sub_09a1d20();                                    // 0x9a1d20 AND of member data byte 8
+    int32_t  sub_09a2060();                                    // 0x9a2060 0
+
+    Unk_NetSessionMgr* field_08; // +0x008 [V] manager (sub_099f460)
+    bool     field_10;           // +0x010 [V 0x9a1f00]
+    uint8_t  pad_011[3];
     uint32_t field_14;           // +0x014 [V 0x99dfa5] sent with room create / search
     uint64_t field_18;           // +0x018 [V] session id; 0 = none
     char     field_20[0x80];     // +0x020 [V 0x99dfce] room name ('%s.%lld'); size INFERRED
-    uint8_t  pad_0a0;
+    bool     field_a0;           // +0x0a0 [V 0x9a0b90]
     bool     field_a1;           // +0x0a1 [V] set when the join reply was handled
     uint8_t  pad_0a2[2];
     int32_t  field_a4;           // +0x0a4 [V] -1 when hosting failed
-    uint8_t  pad_0a8[8];
+    uint64_t field_a8;           // +0x0a8 [V 0x99f1c0] 0 at init
     bool     field_b0;           // +0x0b0 [V 0x99e31a]
     uint8_t  pad_0b1[3];
     int32_t  field_b4;           // +0x0b4 [V 0x99e30f]
@@ -1459,33 +1622,63 @@ public:
     bool     field_c8;           // +0x0c8 [V 0x99e520]
     uint8_t  pad_0c9[3];
     int32_t  field_cc;           // +0x0cc [V 0x99e527]
-    uint8_t  pad_0d0[0x10];
+    bool     field_d0;           // +0x0d0 [V 0x9a1120]
+    uint8_t  pad_0d1[3];
+    int32_t  field_d4;           // +0x0d4 [V 0x9a1120]
+    bool     field_d8;           // +0x0d8 [V 0x9a12f0]
+    uint8_t  pad_0d9[3];
+    int32_t  field_dc;           // +0x0dc [V 0x9a12f0]
     bool     field_e0;           // +0x0e0 [V 0x99ec49]
-    uint8_t  pad_0e1[7];
+    uint8_t  pad_0e1[3];
+    int32_t  field_e4;           // +0x0e4 [V 0x9a1340]
     bool     field_e8;           // +0x0e8 [V 0x99ec7b]
     uint8_t  pad_0e9[7];
     bool     field_f0;           // +0x0f0 [V 0x99e95b]
     uint8_t  pad_0f1[7];
     uint32_t field_f8;           // +0x0f8 [V 0x99de39] attribute bits (0x40000000 added on request)
-    uint8_t  pad_0fc[0x104];
+    int32_t  field_fc;           // +0x0fc [V 0x9a122c] internal data size
+    uint8_t  field_100[0x100];   // +0x100 [V] internal data (SCE_NP_MATCHING2_ROOM_BIN_ATTR_INTERNAL_MAX_SIZE)
     uint32_t field_200;          // +0x200 [V 0x99e954]
-    uint8_t  pad_204[4];
-    int32_t  field_208;          // +0x208 [V]
-    uint8_t  pad_20c[4];
+    uint32_t field_204;          // +0x204 [V 0x99f1f4]
+    uint32_t field_208;          // +0x208 [V][N 'm_roomSize'] unsigned (0x9a087c test/jne)
+    uint32_t field_20c;          // +0x20c [V 0x99f27c]
     uint32_t field_210;          // +0x210 [V 0x99e124]
-    uint8_t  pad_214[0x1888];
+    uint8_t  pad_214[0x464];
+    Unk_WebApiSessionId field_678;   // +0x678 [V 0x99f4d3] NP session id (Unk_WebApi::field_4c)
+    bool     field_6a8;          // +0x6a8 [V 0x99f2aa]
+    uint8_t  pad_6a9[7];
+    alignas(16) uint64_t field_6b0[4];   // +0x6b0 [V] Unk_Mutex (corelib mutex-ps4.h)
+    bool     field_6d0;          // +0x6d0 [V] NP session created
+    bool     field_6d1;          // +0x6d1 [V] NP session data updated
+    bool     field_6d2;          // +0x6d2 [V] NP session joined
+    uint8_t  pad_6d3[5];
+    Unk_WebApiInvitation field_6d8;  // +0x6d8 [V 0x99f4ad] session record
+    Unk_NetSessionMember field_710[12];  // +0x710 [V]
+    Unk_NetSessionMember field_1910; // +0x1910 [V 0x9a0f7c] self member without a session
+    uint32_t field_1a90;         // +0x1a90 [V] next member serial (0x1234 at init)
+    uint32_t field_1a94;         // +0x1a94 [V] local member id
+    uint32_t field_1a98;         // +0x1a98 [V] host member id
     bool     field_1a9c;         // +0x1a9c [V 0x99e5d7]
     bool     field_1a9d;         // +0x1a9d [V 0x99e6e7]
     uint8_t  pad_1a9e[2];
     uint32_t field_1aa0;         // +0x1aa0 [V] size of m_meBinData
     uint8_t  m_meBinData[0x40];  // +0x1aa4 [N 'sizeof(pSession->m_meBinData)'; 0x40 from the assert]
+    bool     field_1ae4[12];     // +0x1ae4 [V 0x9a0adf] per member: kick sent
 };
-void                  sub_099f380(Unk_NetSession* pSession);                  // 0x99f380 [I] reset
+int32_t               sub_099f380(Unk_NetSession* pSession);                  // 0x99f380 remove all members, -1
 int32_t               sub_099f460(Unk_NetSession* pSession, void* pManager);  // 0x99f460 stores +0x08, returns 0
 Unk_NetSessionMember* sub_099fdb0(Unk_NetSession* pSession, uint32_t id);     // 0x99fdb0 member by id
 int32_t               sub_09a04b0(Unk_NetSession* pSession, const Unk_NetSessionMemberDesc* pDesc,
-                                  uint8_t a, uint8_t b);                       // 0x9a04b0
-int32_t               sub_09a0b10(Unk_NetSession* pSession, const void* pMsg); // 0x9a0b10
+                                  uint8_t a, uint8_t b);                       // 0x9a04b0 AddMember [N]
+int32_t               sub_09a0b10(Unk_NetSession* pSession, const void* pMsg); // 0x9a0b10 remove member by name
+Unk_NpId*             sub_09a2040(Unk_NpId* pDst, const Unk_NpId* pSrc);      // 0x9a2040 NP id copy
+// QuickSort instance (corelib/util/bigsort.h) for 0x18-byte elements [V 0x9a20c0].
+struct Unk_NetSessionSortEntry;
+typedef int32_t (*Unk_NetSessionSortFn)(const Unk_NetSessionSortEntry* a, const Unk_NetSessionSortEntry* b);
+void sub_09a20c0(Unk_NetSessionSortEntry* arr, uint32_t n, Unk_NetSessionSortFn cmp, int32_t* istack,
+                 uint32_t bufferSize);
+// Game flow.cpp (TU 409, not reconstructed): delivers an event locally [V 0x9a13af].
+void sub_03b02a0(Unk_NetEvent* pEvent, float t);
 
 // TU 1427 (no source path, not reconstructed): per-session object of the session managers
 // (17 Unk_9a7fb0 sockets inside, 0x8da8 bytes in the LAN slot).  Roles UNRESOLVED.
@@ -1586,7 +1779,11 @@ public:
     virtual void vf_80(); virtual void vf_88();
     virtual const uint32_t* vf_90();         // +0x90 [V 0x99decd] pointer to flag bits
 
-    uint8_t  pad_008[0x30];
+    uint8_t  pad_008[0x8];
+    class Unk_NdNetPlayers* field_10;   // +0x10 [V 0x9a0e43] (net-session.cpp; o55-ndnet-7)
+    uint8_t  pad_018[0x10];
+    class Unk_NdNetFlag*    field_28;   // +0x28 [V 0x9a0866] (net-session.cpp; o55-ndnet-7)
+    uint8_t  pad_030[0x8];
     Unk_NpId field_38;           // +0x38 [V] local NP id; online id text first ('%s.%lld')
     uint8_t  pad_05c[0x94];
     uint32_t field_f0;           // +0xf0 [V 0x99be18]

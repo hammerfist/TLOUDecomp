@@ -9098,8 +9098,94 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x099eb40,,,,ndlib/net,src/shared/ndlib/net/net-session-manager-nd.cpp,reconstructed,compiles,medium,o55-ndnet-6,role: vt slot +0x88 host rank 0x142 (stack buffer 0x10 + 2n); build: MISMATCH (regalloc),2026-12-10T06:06:04
 0x099ec60,,,,ndlib/net,src/shared/ndlib/net/net-session-manager-nd.cpp,reconstructed,emulation-tested,medium,o55-ndnet-6,role: vt slot +0x90 new room name '%s.%lld' and send 0x143; build: MISMATCH (store order/regalloc),2026-12-10T06:06:18
 0x099ed20,,,,ndlib/net,src/shared/ndlib/net/net-session-manager-nd.cpp,reconstructed,emulation-tested,high,o55-ndnet-6,role: vt slot +0x98 send room name 0x143; build: MISMATCH (store order only),2026-12-10T06:06:18
-0x099ff10,GetMemberByIndex,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'GetMemberByIndex' passed with file 'net-session.cpp' at 0x99ff4f; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
-0x09a11f0,SetInternalData,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'SetInternalData' passed with file 'net-session.cpp' at 0x9a1267; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
+0x099ef80,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,reconstructed,compiles,medium,o55-ndnet-7,role: TU helper (bounded vsnprintf); build: MISMATCH (clang 3.8.1: block layout / register allocation),2026-12-10T06:22:25
+0x099f040,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,reconstructed,emulation-tested,medium,o55-ndnet-7,role: TU helper (assert printer); build: MATCH* (clang 3.8.1),2026-12-10T06:22:46
+0x099f160,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,matched,byte-matched,medium,o55-ndnet-7,role: session init; build: MATCH (clang 3.8.1),2026-12-10T06:22:26
+0x099f2c0,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,matched,byte-matched,medium,o55-ndnet-7,"role: remove all members, leave, clear manager; build: MATCH (clang 3.8.1)",2026-12-10T06:22:26
+0x099f380,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,matched,byte-matched,medium,o55-ndnet-7,"role: remove all members, returns -1; build: MATCH (clang 3.8.1)",2026-12-10T06:22:26
+0x099f420,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,matched,byte-matched,medium,o55-ndnet-7,"role: leave through the manager (+0x48), vf_40; build: MATCH (clang 3.8.1)",2026-12-10T06:22:26
+0x099f460,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,matched,byte-matched,medium,o55-ndnet-7,role: set manager; build: MATCH (clang 3.8.1),2026-12-10T06:22:26
+0x099f470,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,matched,byte-matched,medium,o55-ndnet-7,role: set field_14; build: MATCH (clang 3.8.1),2026-12-10T06:22:26
+0x099f480,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,reconstructed,compiles,medium,o55-ndnet-7,role: create NP session (Web API) under the session mutex; build: MATCH* (clang 3.8.1),2026-12-10T06:22:25
+0x099f500,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,reconstructed,emulation-tested,medium,o55-ndnet-7,role: update NP session data; build: MATCH* (clang 3.8.1),2026-12-10T06:22:46
+0x099f560,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,reconstructed,emulation-tested,medium,o55-ndnet-7,role: join NP session; build: MATCH* (clang 3.8.1),2026-12-10T06:22:46
+0x099f5b0,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,reconstructed,emulation-tested,medium,o55-ndnet-7,role: leave NP session; build: MATCH* (clang 3.8.1),2026-12-10T06:22:46
+0x099f600,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,reconstructed,emulation-tested,medium,o55-ndnet-7,role: send NP session invitation; build: MATCH* (clang 3.8.1),2026-12-10T06:22:46
+0x099f660,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,reconstructed,emulation-tested,medium,o55-ndnet-7,role: start thread 'Join ND Session'; build: MISMATCH (stock clang 3.8.1 calls strcpy for the thread name; original uses immediate stores),2026-12-10T06:22:46
+0x099f6e0,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,reconstructed,emulation-tested,medium,o55-ndnet-7,role: thread: join NP session; build: MATCH* (clang 3.8.1),2026-12-10T06:22:46
+0x099f740,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,reconstructed,emulation-tested,medium,o55-ndnet-7,role: start thread 'Send Nd Session Invite'; build: MISMATCH (stock clang 3.8.1 calls strcpy for the thread name; original uses immediate stores),2026-12-10T06:22:46
+0x099f7b0,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,reconstructed,emulation-tested,medium,o55-ndnet-7,role: thread: send invitation; build: MATCH* (clang 3.8.1),2026-12-10T06:22:46
+0x099f830,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,reconstructed,emulation-tested,medium,o55-ndnet-7,role: start thread 'Send Nd Session Multiple Invite'; build: MISMATCH (stock clang 3.8.1 calls strcpy for the thread name; original uses immediate stores),2026-12-10T06:22:46
+0x099f8a0,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,reconstructed,compiles,medium,o55-ndnet-7,role: thread: send invitations; build: MISMATCH (clang 3.8.1: block layout / register allocation),2026-12-10T06:22:25
+0x099f960,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,reconstructed,emulation-tested,medium,o55-ndnet-7,role: start thread 'Leave ND Session'; build: MISMATCH (stock clang 3.8.1 calls strcpy for the thread name; original uses immediate stores),2026-12-10T06:22:46
+0x099f9c0,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,reconstructed,emulation-tested,medium,o55-ndnet-7,role: thread: leave NP session; build: MATCH* (clang 3.8.1),2026-12-10T06:22:46
+0x099fa20,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,reconstructed,emulation-tested,medium,o55-ndnet-7,role: start thread 'Create ND Session'; build: MISMATCH (stock clang 3.8.1 calls strcpy for the thread name; original uses immediate stores),2026-12-10T06:22:46
+0x099fa90,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,reconstructed,compiles,medium,o55-ndnet-7,role: thread: create NP session; build: MATCH* (clang 3.8.1),2026-12-10T06:22:25
+0x099fb10,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,reconstructed,emulation-tested,medium,o55-ndnet-7,role: start thread 'Update ND Session Data'; build: MISMATCH (stock clang 3.8.1 calls strcpy for the thread name; original uses immediate stores),2026-12-10T06:22:46
+0x099fb80,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,reconstructed,emulation-tested,medium,o55-ndnet-7,role: thread: update NP session data; build: MATCH* (clang 3.8.1),2026-12-10T06:22:46
+0x099fbe0,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,matched,byte-matched,medium,o55-ndnet-7,role: member by online id; build: MATCH (clang 3.8.1),2026-12-10T06:22:26
+0x099fdb0,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,matched,byte-matched,medium,o55-ndnet-7,role: member by id; build: MATCH (clang 3.8.1),2026-12-10T06:22:26
+0x099ff10,GetMemberByIndex,string-evidence,,ndlib/net,src/shared/ndlib/net/net-session.cpp,reconstructed,emulation-tested,medium,o55-ndnet-7,role: member by record index; build: MATCH* (clang 3.8.1),2026-12-10T06:22:46
+0x099ff80,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,matched,byte-matched,medium,o55-ndnet-7,role: host member; build: MATCH (clang 3.8.1),2026-12-10T06:22:26
+0x09a0120,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,matched,byte-matched,medium,o55-ndnet-7,"role: host member (second copy, const); build: MATCH (clang 3.8.1)",2026-12-10T06:22:26
+0x09a02c0,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,matched,byte-matched,medium,o55-ndnet-7,role: local member (self member without a session); build: MATCH (clang 3.8.1),2026-12-10T06:22:26
+0x09a0470,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,matched,byte-matched,medium,o55-ndnet-7,role: set local member id; build: MATCH (clang 3.8.1),2026-12-10T06:22:26
+0x09a0480,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,matched,byte-matched,medium,o55-ndnet-7,role: set host member id; build: MATCH (clang 3.8.1),2026-12-10T06:22:26
+0x09a0490,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,matched,byte-matched,medium,o55-ndnet-7,role: id is the local member; build: MATCH (clang 3.8.1),2026-12-10T06:22:26
+0x09a04a0,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,matched,byte-matched,medium,o55-ndnet-7,role: id is the host; build: MATCH (clang 3.8.1),2026-12-10T06:22:26
+0x09a04b0,Unk_NetSession::AddMember,string-evidence,,ndlib/net,src/shared/ndlib/net/net-session.cpp,reconstructed,compiles,medium,o55-ndnet-7,role: add member from a description; build: MISMATCH (clang 3.8.1: block layout / register allocation); name: assert function string 'AddMember' with file net-session.cpp at 0x9a0794/0x9a08af,2026-12-10T06:22:25
+0x09a0910,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,matched,byte-matched,medium,o55-ndnet-7,role: member count; build: MATCH (clang 3.8.1),2026-12-10T06:22:26
+0x09a09b0,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,matched,byte-matched,medium,o55-ndnet-7,role: kick member once through the manager; build: MATCH (clang 3.8.1),2026-12-10T06:22:26
+0x09a0b10,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,matched,byte-matched,medium,o55-ndnet-7,role: remove member by online id; build: MATCH (clang 3.8.1),2026-12-10T06:22:26
+0x09a0b70,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,matched,byte-matched,medium,o55-ndnet-7,role: no session or local member is host; build: MATCH (clang 3.8.1),2026-12-10T06:22:26
+0x09a0b90,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,matched,byte-matched,medium,o55-ndnet-7,role: field_a0; build: MATCH (clang 3.8.1),2026-12-10T06:22:26
+0x09a0ba0,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,matched,byte-matched,medium,o55-ndnet-7,role: set field_f8; build: MATCH (clang 3.8.1),2026-12-10T06:22:26
+0x09a0bb0,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,matched,byte-matched,medium,o55-ndnet-7,role: state 1/2/3; build: MATCH (clang 3.8.1),2026-12-10T06:22:26
+0x09a0bd0,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,matched,byte-matched,medium,o55-ndnet-7,role: state 1/2/3; build: MATCH (clang 3.8.1),2026-12-10T06:22:26
+0x09a0bf0,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,matched,byte-matched,medium,o55-ndnet-7,role: &field_210 when state 3; build: MATCH (clang 3.8.1),2026-12-10T06:22:26
+0x09a0c20,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,matched,byte-matched,medium,o55-ndnet-7,role: state 1/2/3/-1; build: MATCH (clang 3.8.1),2026-12-10T06:22:26
+0x09a0c60,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,matched,byte-matched,medium,o55-ndnet-7,"role: member count, 1 without a session; build: MATCH (clang 3.8.1)",2026-12-10T06:22:26
+0x09a0ce0,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,matched,byte-matched,medium,o55-ndnet-7,role: returns 0; build: MATCH (clang 3.8.1),2026-12-10T06:22:26
+0x09a0cf0,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,reconstructed,compiles,medium,o55-ndnet-7,"role: member list, optionally sorted; build: MISMATCH (clang 3.8.1: block layout / register allocation)",2026-12-10T06:22:25
+0x09a1020,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,reconstructed,compiles,medium,o55-ndnet-7,role: member's 0x28-byte data; build: MISMATCH (clang 3.8.1: block layout / register allocation),2026-12-10T06:22:25
+0x09a1090,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,matched,byte-matched,medium,o55-ndnet-7,role: member sort comparator; build: MATCH (clang 3.8.1),2026-12-10T06:22:26
+0x09a10d0,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,matched,byte-matched,medium,o55-ndnet-7,role: state 1/2/3; build: MATCH (clang 3.8.1),2026-12-10T06:22:26
+0x09a10f0,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,matched,byte-matched,medium,o55-ndnet-7,role: manager slot +0x50; build: MATCH (clang 3.8.1),2026-12-10T06:22:26
+0x09a1120,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,matched,byte-matched,medium,o55-ndnet-7,role: state 1/2/3; build: MATCH (clang 3.8.1),2026-12-10T06:22:26
+0x09a1140,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,matched,byte-matched,medium,o55-ndnet-7,role: manager slot +0x58; build: MATCH (clang 3.8.1),2026-12-10T06:22:26
+0x09a1170,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,matched,byte-matched,medium,o55-ndnet-7,role: manager slot +0x90; build: MATCH (clang 3.8.1),2026-12-10T06:22:26
+0x09a1190,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,matched,byte-matched,medium,o55-ndnet-7,role: manager slot +0x98; build: MATCH (clang 3.8.1),2026-12-10T06:22:26
+0x09a11b0,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,matched,byte-matched,medium,o55-ndnet-7,role: manager slot +0x70; build: MATCH (clang 3.8.1),2026-12-10T06:22:26
+0x09a11d0,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,matched,byte-matched,medium,o55-ndnet-7,role: manager slot +0x68; build: MATCH (clang 3.8.1),2026-12-10T06:22:26
+0x09a11f0,SetInternalData,string-evidence,,ndlib/net,src/shared/ndlib/net/net-session.cpp,reconstructed,compiles,medium,o55-ndnet-7,role: room internal data / name; build: MISMATCH (clang 3.8.1: block layout / register allocation),2026-12-10T06:22:25
+0x09a1290,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,matched,byte-matched,medium,o55-ndnet-7,role: copy internal data out; build: MATCH (clang 3.8.1),2026-12-10T06:22:26
+0x09a12d0,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,matched,byte-matched,medium,o55-ndnet-7,role: manager slot +0x80; build: MATCH (clang 3.8.1),2026-12-10T06:22:26
+0x09a12f0,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,matched,byte-matched,medium,o55-ndnet-7,role: state 1/2/3; build: MATCH (clang 3.8.1),2026-12-10T06:22:26
+0x09a1310,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,matched,byte-matched,medium,o55-ndnet-7,role: manager slot +0x88; build: MATCH (clang 3.8.1),2026-12-10T06:22:26
+0x09a1340,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,matched,byte-matched,medium,o55-ndnet-7,role: state 1/2/3; build: MATCH (clang 3.8.1),2026-12-10T06:22:26
+0x09a1360,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,reconstructed,compiles,medium,o55-ndnet-7,role: vf_00 send event to member id; build: MATCH* (clang 3.8.1),2026-12-10T06:22:25
+0x09a13f0,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,reconstructed,compiles,medium,o55-ndnet-7,role: vf_08 send event to member mask; build: MISMATCH (clang 3.8.1: block layout / register allocation),2026-12-10T06:22:25
+0x09a1630,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,matched,byte-matched,medium,o55-ndnet-7,role: vf_10 send event to all; build: MATCH (clang 3.8.1),2026-12-10T06:22:26
+0x09a1640,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,matched,byte-matched,medium,o55-ndnet-7,role: vf_18 send event to host; build: MATCH (clang 3.8.1),2026-12-10T06:22:26
+0x09a1680,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,reconstructed,compiles,medium,o55-ndnet-7,role: all remote members voice-flagged; build: MISMATCH (clang 3.8.1: block layout / register allocation),2026-12-10T06:22:25
+0x09a1880,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,reconstructed,compiles,medium,o55-ndnet-7,role: no remote member voice-flagged; build: MISMATCH (clang 3.8.1: block layout / register allocation),2026-12-10T06:22:25
+0x09a1a80,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,reconstructed,compiles,medium,o55-ndnet-7,role: set voice flag of remote members; build: MISMATCH (clang 3.8.1: block layout / register allocation),2026-12-10T06:22:25
+0x09a1c70,Unk_NetSession::SetMemberData,string-evidence,,ndlib/net,src/shared/ndlib/net/net-session.cpp,reconstructed,compiles,medium,o55-ndnet-7,role: set member data through the manager; build: MATCH* (clang 3.8.1); name: assert function string 'SetMemberData' with file net-session.cpp at 0x9a1d04,2026-12-10T06:22:25
+0x09a1d10,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,matched,byte-matched,medium,o55-ndnet-7,role: returns 0; build: MATCH (clang 3.8.1),2026-12-10T06:22:26
+0x09a1d20,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,reconstructed,compiles,medium,o55-ndnet-7,role: AND of member data byte 8 | product config bit 3; build: MISMATCH (clang 3.8.1: block layout / register allocation),2026-12-10T06:22:25
+0x09a1f00,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,matched,byte-matched,medium,o55-ndnet-7,role: vf_28 field_10 = false; build: MATCH (clang 3.8.1),2026-12-10T06:22:26
+0x09a1f10,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,matched,byte-matched,medium,o55-ndnet-7,role: vf_38 field_10 = false; build: MATCH (clang 3.8.1),2026-12-10T06:22:26
+0x09a1f20,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,matched,byte-matched,medium,o55-ndnet-7,role: vf_60 field_10 = true; build: MATCH (clang 3.8.1),2026-12-10T06:22:26
+0x09a1f30,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,reconstructed,compiles,medium,o55-ndnet-7,"role: vf_68 host changed: NP id into session record, update; build: MISMATCH (clang 3.8.1: block layout / register allocation)",2026-12-10T06:22:25
+0x09a1fd0,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,matched,byte-matched,medium,o55-ndnet-7,role: member display name; build: MATCH (clang 3.8.1),2026-12-10T06:22:26
+0x09a2040,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,matched,byte-matched,medium,o55-ndnet-7,role: NP id copy; build: MATCH (clang 3.8.1),2026-12-10T06:22:26
+0x09a2060,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,matched,byte-matched,medium,o55-ndnet-7,role: returns 0; build: MATCH (clang 3.8.1),2026-12-10T06:22:26
+0x09a2070,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,matched,byte-matched,medium,o55-ndnet-7,role: vf_20 false; build: MATCH (clang 3.8.1),2026-12-10T06:22:26
+0x09a2080,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,matched,byte-matched,medium,o55-ndnet-7,role: vf_48 empty; build: MATCH (clang 3.8.1),2026-12-10T06:22:26
+0x09a2090,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,matched,byte-matched,medium,o55-ndnet-7,role: vf_50 empty; build: MATCH (clang 3.8.1),2026-12-10T06:22:26
+0x09a20a0,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,matched,byte-matched,medium,o55-ndnet-7,role: vf_58 empty; build: MATCH (clang 3.8.1),2026-12-10T06:22:26
+0x09a20b0,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,matched,byte-matched,medium,o55-ndnet-7,role: vf_70 empty; build: MATCH (clang 3.8.1),2026-12-10T06:22:26
+0x09a20c0,,,,ndlib/net,src/shared/ndlib/net/net-session.cpp,reconstructed,compiles,medium,o55-ndnet-7,role: QuickSort (corelib/util/bigsort.h) for sort entries; build: MISMATCH (clang 3.8.1: block layout / register allocation),2026-12-10T06:22:25
 0x09a2fa0,,,,ndlib/net,src/unsorted/tu_1038.cpp,reconstructed,compiles,high,o55-ndnet-5,"role: ndlib per-TU helper (bounded vsnprintf), ND_TU_STATIC_HELPERS; build: MISMATCH (shared macro)",2026-12-09T19:43:02
 0x09a3060,,,,ndlib/net,src/unsorted/tu_1038.cpp,reconstructed,emulation-tested,high,o55-ndnet-5,"role: ndlib per-TU helper (assertion printer), ND_TU_STATIC_HELPERS; build: MATCH* (clang 3.8.1)",2026-12-09T19:43:09
 0x09a3180,,,int32_t sub_09a3180(bool loopback),ndlib/net,src/unsorted/tu_1038.cpp,reconstructed,compiles,high,o55-ndnet-5,"role: voice init: sceVoiceInit, microphone/headset/loopback ports, 0x40000-byte memory, start, connect; build: MISMATCH (stack layout of the SDK parameter blocks)",2026-12-09T19:43:02
