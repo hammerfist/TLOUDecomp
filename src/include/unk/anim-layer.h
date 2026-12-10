@@ -531,11 +531,16 @@ public:
     uint64_t        m_frame;         // +0x110 [V] frame of the last update [I]
 };
 
-// Returned by value through a hidden pointer from the node's slot 0x90.  UNRESOLVED:
-// contents and size (> 16 bytes or non-trivial; 0x20 assumed).
+// Returned by value through a hidden pointer from the node's slot 0x90.  16 bytes [V 0x9ca6d0:
+// the blend node ORs two results with one 16-byte store; 0x9ca150 tests a & ~b over both
+// qwords].  A 16-byte value returned in memory is not trivially copyable: the user-provided
+// copy constructor is INFERRED from that (o55-ndanim-5; was a 0x20-byte guess).
 struct Unk_AnimValidBits
 {
-    uint64_t m_bits[4];
+    uint64_t m_bits[2];
+
+    Unk_AnimValidBits() {}
+    Unk_AnimValidBits(const Unk_AnimValidBits& o) { m_bits[0] = o.m_bits[0]; m_bits[1] = o.m_bits[1]; }
 };
 
 // Anim state description reached from instance +0x168 (DC data [I]).  [V 0xa06200]
@@ -597,35 +602,81 @@ struct Unk_AnimSnapshotPrintCtx
     float       m_2c;          // +0x2c 1.0
 };
 
-// Snapshot tree node (anim-snapshot-node.cpp, TU 1076).  Only the slots called here. [V]
+// Snapshot tree node: AnimSnapshotNode [N: type record 0x1716358 'AnimSnapshotNode', built by the
+// static initialiser 0x9c5840] (anim-snapshot-node.cpp, TU 1076; o55-ndanim-5).  Abstract (null
+// factory); vtable vt_14ea9d8, 33 slots [V relptrs / __cxa_pure_virtual imports].  Nodes live in
+// the snapshot node heap and refer to each other by heap record index.  Slot names are
+// placeholders unless noted; slot 0x68 is RefreshBreadth [N: the blend override's assert].
+// Slots marked "pure" hold __cxa_pure_virtual in the image; they are not declared `= 0` here
+// because g_1725780 below is declared with this type.
+struct Unk_TypeRecord;                 // unk/ndlib-util.h
+class  Unk_AnimSnapshotNode;
+// Callback of the node walks (slots 0xf0 / 0xf8): called for every node of the requested type
+// with the accumulated weight [V 0x9c55e0: fn(pSnap, node, ctx, weight)].
+typedef void (*Unk_AnimNodeVisitFn)(const Unk_AnimStateSnapshot* pSnap, const Unk_AnimSnapshotNode* pNode,
+                                    void* pCtx, float weight);
+typedef void (*Unk_AnimNodeVisitMutFn)(Unk_AnimStateSnapshot* pSnap, Unk_AnimSnapshotNode* pNode,
+                                       void* pCtx, float weight);
+// Object handed to slot 0xc8: combines the results of two subtrees [V 0x9caeb0 slot 0x18].
+class Unk_AnimSnapshotNodeCombiner
+{
+public:
+    virtual void  vf_00(); virtual void vf_08(); virtual void vf_10();
+    virtual void* vf_18(void* pA, void* pB, float blend);   // +0x18 [V 0x9caf33]
+};
 class Unk_AnimSnapshotNode
 {
 public:
-    virtual void vf_00(); virtual void vf_08(); virtual void vf_10(); virtual void vf_18();
-    virtual void vf_20(); virtual void vf_28(); virtual void vf_30(); virtual void vf_38();
-    virtual void vf_40(); virtual void vf_48();
+    Unk_AnimSnapshotNode(uint32_t typeId, uint32_t dcType, uint32_t index);   // 0x9c5530
+    virtual ~Unk_AnimSnapshotNode() {}   // +0x00 / +0x08 (0x9c57c0 / 0x9c57d0); inline [V: the blend destructor
+                                         // 0x9cafb0 is a bare ret, no call to it]
+    virtual void        Relocate(int64_t delta, uintptr_t lo, uintptr_t hi);   // +0x10 0x9c5580 relocates m_20
+    virtual void        vf_18() {}               // +0x18 0x17fb0 (TU 10: an empty inline virtual emitted once); args UNRESOLVED
+    virtual bool        vf_20();                 // +0x20 0x9c57e0 true; args UNRESOLVED
+    virtual uint64_t    vf_28() { return 0; }    // +0x28 0x17fd0 (TU 10: inline, returns 0); args/type UNRESOLVED
+    virtual const char* vf_30();                 // +0x30 0x9c55a0 "" (a name [I]); args UNRESOLVED
+    virtual void*       vf_38();                 // +0x38 0x9c57f0 m_20
+    virtual void        vf_40();                 // +0x40 0x9c5800 empty; args UNRESOLVED
+    virtual void        vf_48();                 // +0x48 0x9c5810 empty; args UNRESOLVED
     virtual void vf_50(Unk_AnimStateSnapshot* pSnap, const struct Unk_AnimNodeDesc* pDesc,
-                       struct Unk_AnimSnapshotBuildCtx* pCtx, struct Unk_AnimSnapshotBuildOut* pOut);   // +0x50 [V 0x9cf5c7]
-    virtual bool vf_58(Unk_AnimStateSnapshot* pSnap);                                         // +0x58 [V 0x9cfc73]
-    virtual void vf_60(Unk_AnimStateSnapshot* pSnap, bool a, void* pArg, float f);            // +0x60 [V 0x9cf9ff]
-    virtual void vf_68(Unk_AnimStateSnapshot* pSnap);                                         // +0x68 [V 0x9cf33f]
-    virtual void vf_70(Unk_AnimStateSnapshot* pSnap, void* pArg, float f);                    // +0x70 [V 0x9cfa90]
+                       struct Unk_AnimSnapshotBuildCtx* pCtx, struct Unk_AnimSnapshotBuildOut* pOut);   // +0x50 pure [V 0x9cf5c7] build
+    virtual bool vf_58(Unk_AnimStateSnapshot* pSnap);                                         // +0x58 pure [V 0x9cfc73]
+    virtual bool vf_60(Unk_AnimStateSnapshot* pSnap, bool a, void* pArg, float f);            // +0x60 pure [V 0x9cf9ff] (pArg: Unk_AnimStateDesc [V 0x9c9e33])
+    virtual uint8_t vf_68(Unk_AnimStateSnapshot* pSnap);                                      // +0x68 pure RefreshBreadth [N] [V 0x9cf33f]
+    virtual void vf_70(Unk_AnimStateSnapshot* pSnap, void* pArg, float f);                    // +0x70 pure [V 0x9cfa90]
     virtual void GenerateAnimCommands(Unk_AnimStateSnapshot* pSnap, Unk_AnimCmdList* pList,
-                                      uint32_t instance, Unk_AnimSnapshotCmdContext* pCtx);   // +0x78
-    virtual void vf_80(); virtual void vf_88();
-    virtual Unk_AnimValidBits GetValidBits(Unk_AnimStateSnapshot* pSnap, uint32_t arg);       // +0x90
-    virtual void vf_98(); virtual void vf_a0();
-    virtual bool HasLoopingAnim(Unk_AnimStateSnapshot* pSnap);                                // +0xa8
-    virtual void vf_b0(Unk_AnimStateSnapshot* pSnap, struct Unk_AnimPhaseCtx* pCtx, float f); // +0xb0 [V 0x9d00ac]
+                                      uint32_t instance, Unk_AnimSnapshotCmdContext* pCtx);   // +0x78 pure
+    virtual void     vf_80(Unk_SnapshotNodeHeap* pHeap);                                      // +0x80 0x9c5570 releases the node
+    virtual uint32_t Clone(Unk_SnapshotNodeHeap* pDst, Unk_SnapshotNodeHeap* pSrc);           // +0x88 0x9c56e0 [N]; index of the copy
+    virtual Unk_AnimValidBits GetValidBits(Unk_AnimStateSnapshot* pSnap, uint32_t arg);       // +0x90 pure
+    virtual bool vf_98(Unk_AnimStateSnapshot* pSnap);                                         // +0x98 pure [V 0x9c9cf2]
+    virtual bool vf_a0(Unk_AnimStateSnapshot* pSnap);                                         // +0xa0 0x9c5820 true
+    virtual bool HasLoopingAnim(Unk_AnimStateSnapshot* pSnap);                                // +0xa8 pure
+    virtual void vf_b0(Unk_AnimStateSnapshot* pSnap, struct Unk_AnimPhaseCtx* pCtx, float f); // +0xb0 pure [V 0x9d00ac]
     virtual bool vf_b8(Unk_AnimStateSnapshot* pSnap, struct Unk_AnimEvalResult* pResult,
-                       struct Unk_AnimEvalCtx* pCtx, bool b, void* pArg);                     // +0xb8 [V 0x9cfeed]
+                       struct Unk_AnimEvalCtx* pCtx, bool b, void* pArg);                     // +0xb8 pure [V 0x9cfeed]
     virtual bool vf_c0(Unk_AnimStateSnapshot* pSnap, struct Unk_AnimEvalResult* pResult,
-                       struct Unk_AnimEvalCtx* pCtx, bool b);                                 // +0xc0 [V 0x9d0009]
-    virtual void vf_c8(void* pArg, Unk_AnimStateSnapshot* pSnap);                             // +0xc8
-    virtual void vf_d0(Unk_SnapshotNodeHeap* pHeap, uint32_t* pA, uint32_t* pB);             // +0xd0
-    virtual void DebugPrint(Unk_AnimStateSnapshot* pSnap, Unk_AnimSnapshotPrintCtx* pCtx);   // +0xd8
+                       struct Unk_AnimEvalCtx* pCtx, bool b);                                 // +0xc0 0x9c5830 false [V 0x9d0009]
+    virtual void* vf_c8(void* pArg, Unk_AnimStateSnapshot* pSnap);                            // +0xc8 0x9c57b0 NULL (pArg: Unk_AnimSnapshotNodeCombiner)
+    virtual void vf_d0(Unk_SnapshotNodeHeap* pHeap, uint32_t* pA, uint32_t* pB);             // +0xd0 0x9c5770 adds the node size / count
+    virtual void DebugPrint(Unk_AnimStateSnapshot* pSnap, Unk_AnimSnapshotPrintCtx* pCtx);   // +0xd8 pure
+    virtual void vf_e0();                                                                     // +0xe0 pure; args UNRESOLVED
+    virtual Unk_AnimSnapshotNode* vf_e8(Unk_AnimStateSnapshot* pSnap, uint32_t typeId);       // +0xe8 0x9c55b0 node of a type
+    virtual void vf_f0(const Unk_AnimStateSnapshot* pSnap, uint32_t typeId, Unk_AnimNodeVisitFn fn,
+                       void* pCtx, float weight) const;                                       // +0xf0 0x9c55e0
+    virtual void vf_f8(Unk_AnimStateSnapshot* pSnap, uint32_t typeId, Unk_AnimNodeVisitMutFn fn,
+                       void* pCtx, float weight);                                             // +0xf8 0x9c5670
+    virtual void vf_100(Unk_AnimStateSnapshot* pSnap, void* pArg, float f);                   // +0x100 pure [V 0x9ca627]
 
-    void sub_09c55c0(Unk_AnimStateSnapshot* pSnap, uint32_t a, void* b, void* c);   // 0x9c55c0 (TU 1076)
+    void sub_09c55c0(Unk_AnimStateSnapshot* pSnap, uint32_t a, void* b, void* c);   // 0x9c55c0 vf_f0 with weight 1
+    void sub_09c5650(Unk_AnimStateSnapshot* pSnap, uint32_t a, void* b, void* c);   // 0x9c5650 vf_f8 with weight 1
+
+    uint32_t              m_typeId;   // +0x08 [V] type factory id (heap allocation type, node library key of the size)
+    uint32_t              m_dcType;   // +0x0c [V] DC type of the description (0xb249ac72 for a blend)
+    const Unk_TypeRecord* m_pType;    // +0x10 [V] type record of m_typeId
+    uint32_t              m_index;    // +0x18 [V] own heap record index (released by slot 0x80)
+    uint32_t              pad_1c;
+    void*                 m_20;       // +0x20 [V] relocated by slot 0x10, returned by slot 0x38; NULL at construction
 };
 
 // Node returned for index -1 [V lea_bss in 0x9bb530 and 0xa06150]; BSS, so its vtable is
@@ -938,6 +989,7 @@ struct Unk_AnimNodeLibrary
 {
     uint32_t GetTypeId(uint32_t key) const;   // 0x9f4c10
     void*    GetData(uint32_t key) const;     // 0x9f4e40 registration argument of the key
+    uint32_t GetNodeSize(uint32_t typeId) const;   // 0x9f4e10 (o55-ndanim-5: Clone, slot 0xd0)
 };
 extern Unk_AnimNodeLibrary g_172a850;
 
@@ -1001,19 +1053,95 @@ struct Unk_AnimStateMapOwner
     const struct Unk_DcMap* m_pMap;   // +0xa0 [V]
 };
 
-// Blend node of the snapshot tree (type check sub_09c9b00, TU 1081; node key 0xdd66b2a9).
+// Blend node of the snapshot tree: AnimSnapshotNodeBlend [N: type record 0x1716438, parent
+// 'AnimSnapshotNode', registered size 0x60] (anim-snapshot-node-blend.cpp, TU 1081;
+// o55-ndanim-5).  vt_14eabc0, 33 slots.  Node library key 0xb249ac72 (the DC type of its
+// description), type id 0xdd66b2a9.  Type check sub_09c9b00 / sub_09c9b40.
 class Unk_AnimSnapshotNodeBlend : public Unk_AnimSnapshotNode
 {
 public:
-    uint8_t                        pad_08[0x20];
+    Unk_AnimSnapshotNodeBlend(uint32_t typeId, uint32_t dcType, uint32_t index);   // 0x9c9b80
+    virtual ~Unk_AnimSnapshotNodeBlend();                                           // 0x9cafb0 / 0x9cafc0
+
+    virtual void vf_50(Unk_AnimStateSnapshot* pSnap, const struct Unk_AnimNodeDesc* pDesc,
+                       struct Unk_AnimSnapshotBuildCtx* pCtx, struct Unk_AnimSnapshotBuildOut* pOut);   // 0x9c9bd0
+    virtual bool vf_58(Unk_AnimStateSnapshot* pSnap);                                         // 0x9c9c80
+    virtual bool vf_60(Unk_AnimStateSnapshot* pSnap, bool a, void* pArg, float f);            // 0x9c9de0
+    virtual uint8_t vf_68(Unk_AnimStateSnapshot* pSnap);                                      // 0x9c9fd0 RefreshBreadth [N]
+    virtual void vf_70(Unk_AnimStateSnapshot* pSnap, void* pArg, float f);                    // 0x9ca0e0
+    virtual void GenerateAnimCommands(Unk_AnimStateSnapshot* pSnap, Unk_AnimCmdList* pList,
+                                      uint32_t instance, Unk_AnimSnapshotCmdContext* pCtx);   // 0x9ca150
+    virtual void     vf_80(Unk_SnapshotNodeHeap* pHeap);                                      // 0x9ca660
+    virtual uint32_t Clone(Unk_SnapshotNodeHeap* pDst, Unk_SnapshotNodeHeap* pSrc);           // 0x9cadb0
+    virtual Unk_AnimValidBits GetValidBits(Unk_AnimStateSnapshot* pSnap, uint32_t arg);       // 0x9ca6d0
+    virtual bool vf_98(Unk_AnimStateSnapshot* pSnap);                                         // 0x9ca760
+    virtual bool vf_a0(Unk_AnimStateSnapshot* pSnap);                                         // 0x9caf50
+    virtual bool HasLoopingAnim(Unk_AnimStateSnapshot* pSnap);                                // 0x9ca7c0
+    virtual void vf_b0(Unk_AnimStateSnapshot* pSnap, struct Unk_AnimPhaseCtx* pCtx, float f); // 0x9ca820
+    virtual bool vf_b8(Unk_AnimStateSnapshot* pSnap, struct Unk_AnimEvalResult* pResult,
+                       struct Unk_AnimEvalCtx* pCtx, bool b, void* pArg);                     // 0x9ca8e0
+    virtual bool vf_c0(Unk_AnimStateSnapshot* pSnap, struct Unk_AnimEvalResult* pResult,
+                       struct Unk_AnimEvalCtx* pCtx, bool b);                                 // 0x9caa50
+    virtual void* vf_c8(void* pArg, Unk_AnimStateSnapshot* pSnap);                            // 0x9caeb0
+    virtual void vf_d0(Unk_SnapshotNodeHeap* pHeap, uint32_t* pA, uint32_t* pB);             // 0x9cae40
+    virtual void DebugPrint(Unk_AnimStateSnapshot* pSnap, Unk_AnimSnapshotPrintCtx* pCtx);   // 0x9cab90 empty
+    virtual void vf_e0();                                                                     // 0x9caba0 empty
+    virtual Unk_AnimSnapshotNode* vf_e8(Unk_AnimStateSnapshot* pSnap, uint32_t typeId);       // 0x9cabb0
+    virtual void vf_f0(const Unk_AnimStateSnapshot* pSnap, uint32_t typeId, Unk_AnimNodeVisitFn fn,
+                       void* pCtx, float weight) const;                                       // 0x9cac30
+    virtual void vf_f8(Unk_AnimStateSnapshot* pSnap, uint32_t typeId, Unk_AnimNodeVisitMutFn fn,
+                       void* pCtx, float weight);                                             // 0x9cacf0
+    virtual void vf_100(Unk_AnimStateSnapshot* pSnap, void* pArg, float f);                   // 0x9ca570
+
+    uint32_t sub_09c9d60(Unk_AnimStateSnapshot* pSnap);   // 0x9c9d60 blend mode from the children's slot 0x98
+
     uint32_t                       m_childA;        // +0x28 [V] node index
     uint32_t                       m_childB;        // +0x2c [V] node index (skipped when |m_blend| < 0.0001)
-    uint8_t                        m_flags;         // +0x30 [V] bit 7: blend from m_pBlendLambda
-    uint8_t                        pad_31[0xf];
+    uint8_t                        m_flags;         // +0x30 [V] description +0x18.  0x01 / 0x04 gate the second
+                                                    //       child in slots 0xb8 / 0xc0 (0x04 also in 0xc8), 0x02
+                                                    //       children swapped (RefreshBreadth), 0x08 extra breadth,
+                                                    //       0x10 mode forced to 1, 0x20 lambda only when asked
+                                                    //       (slot 0x60), 0x40 build without overlay, 0x80 slot 0x60
+                                                    //       keeps m_blend
+    uint8_t                        pad_31[3];
+    uint32_t                       m_mode;          // +0x34 [V] 1, 2 or 6: blend command mode (slot 0x58)
+    bool                           m_38;            // +0x38 [V] description +0x2c
+    uint8_t                        pad_39[7];
     const struct Unk_ScriptLambda* m_pBlendLambda;  // +0x40 [V] script id 0xcdfc7f1b
     float                          m_blend;         // +0x48 [V]
 };
 Unk_AnimSnapshotNodeBlend* sub_09c9b00(const Unk_AnimSnapshotNode* pNode);   // 0x9c9b00 NULL unless a blend node
+Unk_AnimSnapshotNodeBlend* sub_09c9b40(const Unk_AnimSnapshotNode* pNode);   // 0x9c9b40 identical copy [I second overload]
+
+// DC description of a blend node (DC type 0xb249ac72 [V assert 0x9c983d]).  [V 0x9c9bd0]
+struct Unk_AnimNodeBlendDesc
+{
+    uint32_t                       m_dcType;        // +0x00 [N 'pNodeLs->m_dcType']
+    uint32_t                       pad_04;
+    const struct Unk_AnimNodeDesc* m_pChildA;       // +0x08 [V]
+    const struct Unk_AnimNodeDesc* m_pChildB;       // +0x10 [V]
+    uint8_t                        m_flags;         // +0x18 [V] copied to the node; bit 6: build without overlay
+    uint8_t                        pad_19[7];
+    const struct Unk_ScriptLambda* m_pBlendLambda;  // +0x20 [V]
+    float                          m_blend;         // +0x28 [V]
+    bool                           m_2c;            // +0x2c [V] blend evaluated at build time
+};
+
+// Type records of the two node classes (static initialisers 0x9c5840 / 0x9cafd0). [V]
+extern Unk_TypeRecord g_1716358;   // 'AnimSnapshotNode'
+extern Unk_TypeRecord g_1716438;   // 'AnimSnapshotNodeBlend'
+
+// Build function of the blend node, registered in the node library [N __FUNCTION__ 0x9c9875].
+uint32_t SnapshotAnimNodeBlend(Unk_AnimStateSnapshot* pSnapshot, const Unk_AnimNodeDesc* pDesc,
+                               struct Unk_AnimSnapshotBuildCtx* pCtx, struct Unk_AnimSnapshotBuildOut* pOut);   // 0x9c9820
+// Pre/post callbacks of a blend command (context +0x28 / +0x30) [V 0x9ca36c]: (ctx, list, node,
+// first input, second input, output, mode).
+typedef void (*Unk_AnimBlendCmdCallbackFn)(Unk_AnimSnapshotCmdContext* pCtx, Unk_AnimCmdList* pList,
+                                           Unk_AnimSnapshotNodeBlend* pNode, uint32_t a, uint32_t b,
+                                           uint32_t out, uint32_t mode);
+void sub_09c9810(uint32_t* pOut, uint32_t value);   // 0x9c9810 stores a string id (out-of-line inline helper [I])
+void sub_09f4a40(void* pUnused, uint32_t typeId, uint32_t key, void* pData);   // 0x9f4a40 (anim-node-library.cpp)
+void sub_09f5460(Unk_AnimXform* pOut, const Unk_AnimXform* pA, const Unk_AnimXform* pB, float t);   // 0x9f5460 (TU 1112)
 
 // Overlay entry, 0x28 bytes [V stride in 0x9ef290].
 struct Unk_AnimOverlayEntry
@@ -1502,9 +1630,85 @@ const void*     sub_09e39c0(const Unk_AnimStateInstance* pInst, uint32_t id, voi
 const uint32_t* sub_09e3c20(const Unk_AnimStateInstance* pInst, uint32_t id, void* p);   // 0x9e3c20 (TU 1099)
 const uint32_t* sub_09b6cd0(Unk_AnimStateInstance* pInst, uint32_t destStateId, void* p, void* pArg);   // 0x9b6cd0 (TU 1069)
 
-
 // skel-table.cpp (TU 1088) and attach-system.cpp (TU 1118), not reconstructed.  Appended by
 // o55-gik-1 for human-center-of-mass.cpp.  GetLocator: same prototype as the file-local
 // declarations in nd-attachable-object.cpp / nd-particle-tracker.cpp.
 Unk_AnimSkelInfo* sub_09d13b0(uint32_t skelId);              // 0x9d13b0 skeleton by id (+0x50), or NULL [I]
 Locator           GetLocator(void* pAttachSystem, uint8_t index);   // 0xa05520 [N] attach point locator
+
+// ---------------------------------------------------------------------------
+// anim-commands.cpp (TU 1125), appended by o55-ndanim-5.
+// ---------------------------------------------------------------------------
+// skel-table.cpp (TU 1088, not reconstructed): packs a Locator into 14 bytes (7 halfs: pos xyz,
+// rotation xyzw; float -> half conversion inlined).  [V 0x9d3f00]
+void sub_09d3f00(void* pOut14, const Locator* pLoc);
+
+// Abstract class with vtable vt_14eb570 (8 slots from 0x14eb580; no RTTI).  Its key function is
+// in anim-commands.cpp.  Slot 0x18 (0xa0be80) also appears in the vtables at 0x1476f80 and
+// 0x14eb470, so this is probably a base class of those; slots 0x20 / 0x38 point to TU 44
+// (inline virtuals emitted once there).  Argument lists of the empty slots are UNRESOLVED.
+class Unk_14eb570
+{
+public:
+    virtual ~Unk_14eb570();                 // +0x00 / +0x08 (0xa0bea0 / 0xa0beb0)
+    virtual void    vf_10() = 0;            // +0x10 __cxa_pure_virtual
+    virtual Locator vf_18() const;          // +0x18 0xa0be80 identity locator
+    virtual void    vf_20() {}              // +0x20 0x41260 (TU 44 copy)
+    virtual void    vf_28();                // +0x28 0xa0bec0
+    virtual void    vf_30();                // +0x30 0xa0bed0
+    virtual float   vf_38() { return 1.0f; }   // +0x38 0x41270 (TU 44 copy)
+};
+
+// ---------------------------------------------------------------------------
+// anim-align-cache.cpp (TU 1090), appended by o55-ndanim-5.  Cache of sampled align channels
+// (packed locators) per (anim, channel); one global instance (bss 0x1721c50, set up by
+// GameInitInternal with 0x100 entries / 0xf00 locators).  Field names [N] from the asserts of
+// EvictEntry; inline helpers named by the asserts of '.\ndlib/anim/anim-align-cache.h'.
+// load-registry.cpp and tu_0788.cpp still see the global as U8[] with free-function callees.
+// ---------------------------------------------------------------------------
+// 14-byte packed locator: position xyz and rotation xyzw as halfs.  [V 0x9d5930]
+struct Unk_AACPackedLocator
+{
+    uint16_t m_pos[3];   // +0x00
+    uint16_t m_rot[4];   // +0x06
+
+    void FromLocator(const Locator& loc);   // 0x9d5930 [N] (asserts 'IsFinite(p)', 'IsNormal(r)')
+};
+
+// 12-byte cache entry.  [V 0x9d5719..0x9d5788, 0x9d6586..0x9d6630]
+struct Unk_AACEntry
+{
+    uint32_t m_key;            // +0x00 channel id + anim +0x18 + anim +0x40 (sub_09d5590)
+    uint16_t m_locatorStart;   // +0x04 first locator in m_pLocators [I name, 'locatorStart' local]
+    uint16_t m_numLocators;    // +0x06 locators cached
+    uint16_t m_firstSample;    // +0x08 [I] sample index of the first cached locator
+    uint16_t m_numSamples;     // +0x0a [I] samples of the whole channel
+
+    float PhaseStart() const;  // inline [N 'PhaseStart', anim-align-cache.h line 0x64]
+    float PhaseEnd() const;    // inline [N 'PhaseEnd', anim-align-cache.h line 0x6e]
+};
+
+class Unk_AnimAlignCache
+{
+public:
+    Unk_SpinLock          m_lock;          // +0x00
+    Unk_AACEntry*         m_pEntries;      // +0x20
+    uint16_t              m_numEntries;    // +0x28 [N]
+    uint16_t              m_maxEntries;    // +0x2a [N]
+    uint32_t              pad_2c;
+    Unk_AACPackedLocator* m_pLocators;     // +0x30
+    uint16_t              m_numLocators;   // +0x38 [N]
+    uint16_t              m_maxLocators;   // +0x3a [N]
+    uint32_t              pad_3c;
+    uint32_t*             m_pSentinal;     // +0x40 [N] holds kAACSentinalVal 0x53544f50
+
+    Unk_AnimAlignCache();                                                  // 0x9d48e0
+    bool     sub_09d4920(uint16_t maxEntries, uint16_t maxLocators);        // 0x9d4920 allocate
+    void     sub_09d49f0();                                                 // 0x9d49f0 empty (per frame)
+    uint32_t sub_09d5590(const void* pAnim, uint32_t channelId) const;      // 0x9d5590 entry key
+    int32_t  sub_09d55a0(uint32_t key) const;                               // 0x9d55a0 entry index or -1
+    void     EvictEntry(int32_t entryIndex);                                // 0x9d55e0 [N]
+    bool     sub_09d5900();                                                 // 0x9d5900 evict entry 0
+    bool     sub_09d64b0(const void* pAnim, uint32_t channelId, float phase);   // 0x9d64b0 phase cached
+    void     sub_09d66e0();                                                 // 0x9d66e0 evict all (locked)
+};
