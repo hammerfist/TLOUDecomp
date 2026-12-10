@@ -92,7 +92,7 @@
 
 - Reconstructed the tail jump at `0x2d560` to `sub_0c81050`, with receiver forwarded to the scalar deallocator.
 - Added the missing cross-TU declaration to `unk/corelib-memory.h`. ABI reports no contradiction, `vox.cpp` compiles with `MATCH*`, and `tlou.py check` exits 0. No behavioral verification was run.
-- Implementation commit: pending.
+- Implementation commit: `a967dc0` (`Reconstruct TU 16 deallocation thunk`).
 
 ### TU 2 caller-supplied bare return at 0x9a00
 
