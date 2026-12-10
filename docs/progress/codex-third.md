@@ -225,3 +225,4 @@
 
 - Analysis found the `GetNextSpeakerContext` name in its assert strings and decoded the 4x4 key remap table at `0x108b5c0`. The function depends on TU 767's `sub_077c050` to allocate a `FactDictionary`; `unk/facts.h` has no declaration for it.
 - The facts header is owned by another agent, and the repository rules prohibit modifying another agent's header area. Released the claim without adding source. Proposal and the ABI-based declaration are recorded in `docs/subsystems/common-audio.md`.
+- Documentation commit: `8b1a2af` (`Document TU 10 speaker-context dependency`).
