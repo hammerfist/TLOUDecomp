@@ -68,7 +68,7 @@
 
 - Added the bare return as a no-op with unused receiver, matching three allocator vtable references. Its exact slot role remains unresolved.
 - ABI check found no contradiction. The TU compiles with `MATCH`; `tlou.py check` exits 0. No behavioral verification was run.
-- Implementation commit: pending.
+- Implementation commit: `d081b76` (`Reconstruct allocator bare return at 0xa780`).
 
 ### TU 2 caller-supplied bare return at 0x9a00
 
