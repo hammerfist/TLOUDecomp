@@ -73,6 +73,9 @@ does not establish a role.
 `sub_0009a10` is another one-byte `ret` with no discovered callers or table
 references; its role also remains unresolved.
 
+`sub_0009ae0` has the same one-byte bare-return form and no discovered callers
+or table references. Its role is unresolved.
+
 ### Unresolved bare return called by GameSystemInitInternal (0x9a00) — verified
 
 `sub_0009a00` is a one-byte `ret`. `GameSystemInitInternal` passes it the
