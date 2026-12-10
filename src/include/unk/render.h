@@ -1407,69 +1407,6 @@ bool     sub_0c508c0(uint32_t width, uint32_t height, uint32_t stride, const uin
                      int32_t mode, uint32_t outW, uint32_t outH, uint8_t* pOut,
                      uint32_t* pSize);   // 0xc508c0 encode (mode 2: RGBA [I]); *pSize in: capacity, out: bytes
 
-// ngen/json-dom.cpp (TU 1324).  Appended by render-1.  A DOM built from the callbacks of
-// the JSON_parser library (TU 1172, unk/ndlib-io.h).  'm_type', 'kList', 'kMap', 'u_list',
-// 'u_map' and the list element's 'm_value' are assert text; other fields are by offset.
-enum Unk_JsonDomType
-{
-    kJsonDomType0 = 0,   // null (also the node's initial type)
-    kJsonDomType1 = 1,   // integer (int32, truncated from the parser's long long)
-    kJsonDomType2 = 2,   // float (converted from double)
-    kJsonDomType3 = 3,   // bool
-    kJsonDomType4 = 4,   // string (copied with sub_0bfdd60)
-    kList         = 5,
-    kMap          = 6,
-    kJsonDomType7 = 7,   // type of the static fallback node g_1538380 [V .data]
-};
-struct Unk_JsonDomNode;
-struct Unk_JsonDomListElem       // 0x10, operator new
-{
-    Unk_JsonDomNode*     m_value;    // +0x00
-    Unk_JsonDomListElem* field_08;   // +0x08 next
-};
-struct Unk_JsonDomList           // 0x18, operator new
-{
-    Unk_JsonDomNode*     field_00;   // +0x00 parent (the builder's m_curr when opened)
-    int32_t              field_08;   // +0x08 element count
-    Unk_JsonDomListElem* field_10;   // +0x10 first element
-};
-struct Unk_JsonDomMapElem        // 0x18, sub_0c81090(0x18, 8)
-{
-    char*               field_00;    // +0x00 key
-    Unk_JsonDomNode*    field_08;    // +0x08 value
-    Unk_JsonDomMapElem* field_10;    // +0x10 next
-};
-struct Unk_JsonDomMap            // 0x18, operator new; same layout as Unk_JsonDomList
-{
-    Unk_JsonDomNode*    field_00;    // +0x00 parent
-    int32_t             field_08;    // +0x08 element count
-    Unk_JsonDomMapElem* field_10;    // +0x10 first element
-};
-struct Unk_JsonDomNode           // 0x10, sub_0c81090(0x10, 8)
-{
-    int32_t m_type;                  // +0x00 Unk_JsonDomType
-    union {
-        int32_t          u_08_int;
-        float            u_08_float;
-        bool             u_08_bool;
-        char*            u_08_string;
-        Unk_JsonDomList* u_list;
-        Unk_JsonDomMap*  u_map;
-    };                               // +0x08
-};
-extern Unk_JsonDomNode g_1538380;    // fallback node returned by Elem and sub_0b5a8a0 ({7, 0})
-
-Unk_JsonDomNode*       sub_0b5a4a0(const char* path);   // 0xb5a4a0 load a file and parse it; NULL on failure
-void                   sub_0b5a680(Unk_JsonDomNode* node);   // 0xb5a680 'Release' (recursive)
-void                   sub_0b5a790(const Unk_JsonDomNode* node);
-const Unk_JsonDomNode* GetValueFromKey(const Unk_JsonDomNode* obj, const char* key);   // 0xb5a7e0
-int32_t                sub_0b5a880(const Unk_JsonDomNode* node);   // 0xb5a880 count, -1 if not a container
-const Unk_JsonDomNode* sub_0b5a8a0(const Unk_JsonDomNode* obj, const char* key);   // 0xb5a8a0
-const Unk_JsonDomNode* Elem(const Unk_JsonDomNode* list, int32_t index);   // 0xb5a910
-int32_t                sub_0b5a990(const Unk_JsonDomNode* obj, const char* key, int32_t def);
-bool                   sub_0b5aa30(const Unk_JsonDomNode* obj, const char* key, bool def);
-const char*            sub_0b5aad0(const Unk_JsonDomNode* obj, const char* key);
-
 // TU 1433 (path unknown): whole-file load through g_1743038 into an allocator-context-5
 // buffer (callers: LoadShaderBinary, json-dom.cpp and others).  Roles from the code [V].
 struct Unk_FileData
@@ -1874,8 +1811,8 @@ struct Unk_HudQuadItem           // type 0x303a
     float           m_130;       // +0x130 from sub_0ba1150
 };
 
-// HudDrawQueue: declared in the hud-draw-queue section below (g_181db90).
-class HudDrawQueue;
+// The HUD draw queue (g_181db90): Unk_HudDrawQueue in unk/ndlib-gui.h (hud-draw-queue.cpp, TU 1286).
+class Unk_HudDrawQueue;
 
 // nd-hud.cpp (TU 1289), not reconstructed: texture reference (table, index) returned in two
 // registers by sub_0af6800 and resolved by sub_0af6920 [V 0xaf9d24..0xaf9d2e].  INFERRED roles.
@@ -1892,47 +1829,8 @@ float sub_0ba1150(void);   // TU 1348 (no source path)
 // hud-quad.cpp functions not reconstructed yet.
 bool  sub_0af8810(void* pBatch, const Unk_HudTextures* pTextures, const Unk_Vec4f* pColor);
 void  sub_0af8d40(void* pBatch, const Unk_HudQuad* pQuad, float a);
-void  sub_0af9d60(HudDrawQueue* pQueue, const Unk_HudQuadItem* pItem);   // PushItem for quad items
+void  sub_0af9d60(Unk_HudDrawQueue* pQueue, const Unk_HudQuadItem* pItem);   // PushItem for quad items
 void  sub_0af9ab0(Unk_HudQuadState* pState, bool a);
-
-// ===========================================================================
-// gui/hud-draw-queue.cpp (TU 1286).  Appended by render-1.
-// ===========================================================================
-#include "unk/memory.h"   // HeapArena (leaf header: stddef/stdint only)
-
-// HudDrawQueue [N: 'HudDrawQueue is out of space', 'Unknown HudDrawQueue::Item encountered'].
-// Items are allocated from the queue's arena and appended to a circular list with a sentinel
-// node by the inline PushItem (hud-draw-queue.h, line 0xcc) [V 0xaf0db0, 0xaf98b5].  Size 0x90.
-struct Unk_HudDrawList               // returned by value [V 0xaf1200]; 0x19 bytes cleared
-{
-    Unk_HudListNode* m_first;        // +0x00
-    Unk_HudListNode* m_08;           // +0x08 queue m_80
-    Unk_HudListNode* m_10;           // +0x10 queue m_88
-    bool             m_18;           // +0x18 only cleared
-};
-
-class HudDrawQueue
-{
-public:
-    HudDrawQueue();                                 // 0xaf0960
-    void sub_0af09a0(void* mem, uint32_t size);     // set the arena's block (INFERRED: Init)
-    void sub_0af0db0();                             // push a type 0x3043 item, remember it in m_80
-    void sub_0af0e90();                             // push a type 0x3044 item, remember it in m_88
-    Unk_HudDrawList sub_0af1200();                  // detach the list
-    void sub_0af1240();                             // empty the list and the arena (INFERRED: Reset)
-
-    bool             m_00;           // +0x00 [V 0xaf0960]
-    uint8_t          pad_01[0xf];
-    HeapArena        m_arena;        // +0x10
-    Unk_HudListNode  m_list;         // +0x70 sentinel: m_next first item, m_prev last item
-    Unk_HudListNode* m_80;           // +0x80
-    Unk_HudListNode* m_88;           // +0x88
-};
-extern HudDrawQueue g_181db90;       // defined in hud-draw-queue.cpp
-
-// Draw (assert function name 'Draw' [N]): walks the items from pFirst and draws each through
-// the batch.  Not reconstructed.
-void sub_0af0f70(void* pBatch, Unk_HudListNode* pFirst);
 
 // ===========================================================================
 // lighting/light-rendering-win.cpp (TU 1303).  Appended by render-1.
@@ -1946,7 +1844,7 @@ void  sub_0abd6e0(uint8_t* pTargets, Unk_GfxContext* pCtx, uint32_t set, uint32_
 void  sub_0a869f0(Unk_GfxContext* pCtx);
 // render-camera.cpp (TU 1240), not reconstructed: &g_179daa0[index], 0x290-byte records
 // [V 0xaa82a0]; light-rendering reads floats at +0x240 and +0x244.
-const uint8_t* sub_0aa82a0(uint32_t index);
+// sub_0aa82a0: declared at the end of this header (returns void*).
 
 // ---- render/ndgi/cached-device-context.cpp (TU 1316; appended by o55-rnd-5) ----
 // The device context that render code passes around is the cached one: it keeps the last state
@@ -2063,10 +1961,10 @@ struct Unk_FrameParamsClock
 
 struct Unk_FrameParams
 {
-    int64_t  m_000;            // +0x000 [V 0xb4a15d] frame number [I]
     Unk_FrameParams();         // inline in frame-params.cpp (static initialiser 0x9b2970)
     void Reset();              // inline in frame-params.cpp (0x9b2970, 0x9b1a60) [I name]
 
+    int64_t  m_000;            // +0x000 [V 0xb4a15d] frame number [I]
     Unk_FrameParamsClock m_008;   // +0x008 [V]
     Unk_FrameParamsClock m_050;   // +0x050 [V]
     uint8_t  pad_098[8];
@@ -2463,6 +2361,66 @@ bool sub_0a87b20(const void* p);
 // passed on to sub_0c144b0 [V 0xc0f6d8].
 void sub_0c0f680(void* pRain, void* pOut, void* a, const void* b);
 
+// ===========================================================================
+// ngen/json-dom.cpp (TU 1324; o55-rnd-8): DOM built from JSON_parser callbacks.  Used by
+// ingame-shaders.cpp (0xa985e0) and json-mesh.cpp (ParseGeometryAlt 0xc294a0).
+// Names [N] from assert text: m_type, kList, kMap, u_list, u_map, m_value, m_curr,
+// m_lastMapElem, m_mapLevel.  Other names are placeholders.
+// ===========================================================================
+enum {
+    kJsonDomNull      = 0,   // [V 0xb5a2d6] JSON_T_NULL
+    kJsonDomInt       = 1,   // [V 0xb5a272] JSON_T_INTEGER, 32-bit value
+    kJsonDomFloat     = 2,   // [V 0xb5a2a0] JSON_T_FLOAT, stored as float
+    kJsonDomBool      = 3,   // [V 0xb5a032] JSON_T_TRUE / JSON_T_FALSE
+    kJsonDomString    = 4,   // [V 0xb5a307] JSON_T_STRING
+    kJsonDomList      = 5,   // [N kList] JSON_T_ARRAY_BEGIN
+    kJsonDomMap       = 6,   // [N kMap] JSON_T_OBJECT_BEGIN
+    kJsonDomUndefined = 7    // [V] type of g_1538380, the "not found" value
+};
+struct Unk_JsonDomList;
+struct Unk_JsonDomMap;
+struct Unk_JsonDomValue {            // 16 bytes, allocated with sub_0c81090(0x10, 8) [V 0xb5a012]
+    int32_t m_type;                  // +0x00 [N]
+    union {                          // +0x08
+        int32_t          m_int;      // kJsonDomInt
+        float            m_float;    // kJsonDomFloat
+        bool             m_bool;     // kJsonDomBool
+        char*            m_string;   // kJsonDomString, freed with operator delete[]
+        Unk_JsonDomList* u_list;     // kJsonDomList [N]
+        Unk_JsonDomMap*  u_map;      // kJsonDomMap [N]
+    };
+};
+struct Unk_JsonDomListElem {         // 16 bytes, operator new [V 0xb59ef1]
+    Unk_JsonDomValue*    m_value;    // +0x00 [N 'p->m_value']
+    Unk_JsonDomListElem* m_08;       // +0x08 next
+};
+struct Unk_JsonDomMapElem {          // 0x18 bytes, sub_0c81090(0x18, 8) [V 0xb5a381]
+    char*               m_00;        // +0x00 key (sub_0bfdd60 copy)
+    Unk_JsonDomValue*   m_08;        // +0x08 value
+    Unk_JsonDomMapElem* m_10;        // +0x10 next
+};
+struct Unk_JsonDomList {             // 0x18 bytes, operator new [V 0xb5a064]
+    Unk_JsonDomValue*    m_00;       // +0x00 enclosing value (m_curr when opened)
+    int32_t              m_08;       // +0x08 element count
+    Unk_JsonDomListElem* m_10;       // +0x10 first element
+};
+struct Unk_JsonDomMap {              // 0x18 bytes, operator new [V 0xb5a14b]
+    Unk_JsonDomValue*   m_00;        // +0x00 enclosing value
+    int32_t             m_08;        // +0x08 element count
+    Unk_JsonDomMapElem* m_10;        // +0x10 first element
+};
+extern Unk_JsonDomValue g_1538380;   // { kJsonDomUndefined } in json-dom.cpp's .data [V]
+
+Unk_JsonDomValue*  sub_0b5a4a0(const char* path);   // parse a file; NULL on read or parse error
+void               sub_0b5a680(Unk_JsonDomValue* v);   // Release [N]: frees the tree
+Unk_JsonDomValue*  GetValueFromKey(const Unk_JsonDomValue* obj, const char* key);   // 0xb5a7e0 [N]
+int32_t            sub_0b5a880(const Unk_JsonDomValue* v);   // element count, -1 if not a list/map
+Unk_JsonDomValue*  sub_0b5a8a0(const Unk_JsonDomValue* v, const char* key);   // &g_1538380 if absent
+Unk_JsonDomValue*  Elem(const Unk_JsonDomValue* v, int32_t index);   // 0xb5a910 [N]
+int32_t            sub_0b5a990(const Unk_JsonDomValue* obj, const char* key, int32_t def);
+bool               sub_0b5aa30(const Unk_JsonDomValue* obj, const char* key, bool def);
+const char*        sub_0b5aad0(const Unk_JsonDomValue* obj, const char* key);
+
 // ---- appended by o55-ndfx-2 (ndlib/lights/runtime-lights.cpp, TU 1193) ----
 // render-camera.cpp (TU 1240), not reconstructed.  Roles [I].
 void sub_0aa8850(Unk_RenderCamera* pCam);   // update (also 'update' in camera-final.cpp's notes)
@@ -2472,227 +2430,6 @@ void sub_0aab3f0(Unk_RenderCamera* pCam, const Unk_Vec4f* pPos, const Unk_Vec4f*
                  bool flag, float nearDist, float farDist, float a, float b);
 // render-options.cpp (TU 1279): (*(U32*)p | 1) == 3 [V 0xaebb90].  Called with g_181a770.
 bool sub_0aebb90(const void* pOptions);
-
-// ===========================================================================
-// ngen/geometry-desc.cpp (TU 1326).  Appended by render-1.  The geometry description loaded
-// from a binary blob (PrepareBinary 0xb615b0, upgrading versions 12..15 to 16) or filled by
-// ParseGeometry (json-mesh.cpp, 0xc29750).  Each header slot is a count and an array; the
-// element layouts change between versions and are given per version below.  Field roles are
-// [I] unless noted; offsets [V] from the conversion functions 0xb60c30..0xb61460.
-struct Unk_GeoDescBlk32                 // 32 bytes copied as one unit (ymm) [V]
-{
-    void*    m_p00;                     // +0x00
-    void*    m_p08;                     // +0x08
-    uint64_t m_10;                      // +0x10
-    uint64_t m_18;                      // +0x18
-};
-
-struct Unk_GeometryDesc                 // 0x68 bytes [V operator new 0x68 at 0xb6042e]
-{
-    uint32_t m_version;                 // +0x00 12..16; 16 is current [V 0xb6162a]
-    uint32_t m_04;                      // +0x04
-    int32_t  m_count08;                 // +0x08
-    void*    m_p10;                     // +0x10 v16: Unk_GeoDescItem88[m_count08]
-    int32_t  m_count18;                 // +0x18
-    void*    m_p20;                     // +0x20 v13: Unk_GeoDescV13Item40[]; v14+: pointer array
-    int32_t  m_count28;                 // +0x28
-    void*    m_p30;                     // +0x30 pointer array (v12 parts, v13+ Unk_GeoDescPart*)
-    int32_t  m_count38;                 // +0x38
-    void*    m_p40;                     // +0x40 v16: Unk_GeoDescItem28[m_count38]
-    int32_t  m_count48;                 // +0x48
-    void*    m_p50;                     // +0x50 v16: Unk_GeoDescMaterial[m_count48]
-    int32_t  m_count58;                 // +0x58
-    void*    m_p60;                     // +0x60
-
-    // Every field but m_version is zeroed by both allocation sites [V 0xb60442, 0xb6163d].
-    Unk_GeometryDesc()
-        : m_04(0), m_count08(0), m_p10(0), m_count18(0), m_p20(0), m_count28(0), m_p30(0),
-          m_count38(0), m_p40(0), m_count48(0), m_p50(0), m_count58(0), m_p60(0) {}
-};
-
-// v16 +0x10 elements (0x88 bytes).
-struct Unk_GeoDescItem88
-{
-    uint8_t     m_00[8];
-    const char* m_pName;                // +0x08 indexed by name [V 0xb5fc70]
-    uint8_t     m_10[0x38];
-    const char* m_pRefName;             // +0x48 name of a +0x50 material [V 0xb60558]
-    int32_t     m_refIndex;             // +0x50 resolved index, -1 when absent [V 0xb605c5]
-    uint8_t     m_54[0x34];
-};
-
-// v16 +0x40 elements (0x28 bytes): only the name is read here.
-struct Unk_GeoDescItem28
-{
-    const char* m_pName;                // +0x00 [V 0xb602ed]
-    uint8_t     m_08[0x20];
-};
-
-// A texture reference of a material (0x28 bytes).
-struct Unk_GeoDescTextureRef
-{
-    uint8_t     m_00[0x10];
-    const char* m_pName;                // +0x10 texture name [V 0xb609a6, message text]
-    int32_t     m_textureMapIndex;      // +0x18 index into +0x40 [N assert 'textureMapIndex >= 0']
-    uint8_t     m_1c[0xc];
-};
-
-// v16 +0x50 elements (0x48 bytes), the material instances of the assert message.
-struct Unk_GeoDescMaterial
-{
-    const char*            m_pName;     // +0x00 [V 0xb6012d, message text 'material instance']
-    uint8_t                m_08[0x20];
-    Unk_GeoDescTextureRef* m_pTextures; // +0x28 [V 0xb609a3]
-    uint8_t                m_30[8];
-    uint32_t               m_numTextures; // +0x38 [V 0xb60951]
-    uint8_t                m_3c[0xc];
-};
-
-// A name and the index it resolves to (0x10 bytes; v16 +0x20 item entries).
-struct Unk_GeoDescNameRef
-{
-    const char* m_pName;                // +0x00
-    int32_t     m_index;                // +0x08 resolved into the +0x10 array
-    uint32_t    m_0c;
-};
-
-// +0x20 items: v13 inline (0x40 bytes), v14/v15 allocated one by one (0x50 bytes, tag 2),
-// v16 (0x78 bytes, tag 3).
-struct Unk_GeoDescV13Item40
-{
-    uint32_t         m_00;
-    uint32_t         m_04;
-    Unk_GeoDescBlk32 m_08;
-    uint32_t         m_28;
-    uint32_t         m_2c;
-    uint64_t         m_30;
-    uint32_t         m_38;
-};
-struct Unk_GeoDescV14Item50
-{
-    uint32_t         m_tag;             // +0x00 2
-    uint32_t         m_04;
-    uint32_t         m_08;
-    Unk_GeoDescBlk32 m_10;
-    uint32_t         m_30;
-    uint32_t         m_34;
-    uint64_t         m_38;
-    uint32_t         m_40;
-    uint64_t         m_48;
-};
-struct Unk_GeoDescItem78                // v16
-{
-    uint32_t         m_tag;             // +0x00 3
-    uint32_t         m_numRefs;         // +0x04 entries of m_10.m_p08 [V 0xb60646]
-    uint32_t         m_08;
-    Unk_GeoDescBlk32 m_10;              // +0x10 m_p00 = name [V 0xb5fedd], m_p08 = Unk_GeoDescNameRef*
-    uint32_t         m_30;
-    uint32_t         m_34;
-    uint64_t         m_38;
-    uint32_t         m_40;
-    uint64_t         m_48;
-    Unk_GeoDescBlk32 m_50;              // zeroed by the upgrade [V 0xb60e04]
-    uint64_t         m_70;
-};
-
-// +0x30 sub-entries: v12 (0x30 bytes), v13+ (0x50 bytes, with an empty bounding box).
-struct Unk_GeoDescV12Sub
-{
-    uint64_t m_00;
-    uint64_t m_08;
-    uint32_t m_10;
-    uint64_t m_18;
-    uint64_t m_20;
-    uint8_t  m_28;
-    uint8_t  m_29;
-    uint32_t m_2c;
-};
-struct Unk_GeoDescSub
-{
-    const char* m_pName;                // +0x00 [V 0xb60830]
-    int32_t     m_index;                // +0x08 resolved into the +0x10 array [V 0xb608b0]
-    uint32_t    m_0c;
-    uint32_t    m_10;
-    uint64_t    m_18;
-    uint64_t    m_20;
-    uint8_t     m_28;
-    uint8_t     m_29;
-    uint32_t    m_2c;
-    Unk_Vec4f   m_30;                   // +0x30 set to +1e6 by the upgrade
-    Unk_Vec4f   m_40;                   // +0x40 set to -1e6
-};
-
-// +0x30 parts: v12 (0x90 bytes), v13/v14 (0xb0), v15/v16 (0xc0, tag 3).
-struct Unk_GeoDescV12Part
-{
-    uint64_t         m_00;
-    uint64_t         m_08;
-    uint32_t         m_10;
-    uint32_t         m_14;
-    uint16_t         m_18;
-    uint8_t          m_1a;
-    uint32_t         m_numSubs;         // +0x1c
-    uint32_t         m_20;
-    Unk_GeoDescBlk32 m_28;              // m_p00 = Unk_GeoDescV12Sub*
-    uint64_t         m_48;              // not copied by the upgrade
-    Unk_Vec4f        m_50;
-    Unk_Vec4f        m_60;
-    Unk_Vec4f        m_70;
-    Unk_Vec4f        m_80;
-};
-struct Unk_GeoDescV13Part
-{
-    uint64_t         m_00;
-    uint64_t         m_08;
-    uint32_t         m_10;
-    uint32_t         m_14;
-    uint16_t         m_18;
-    uint8_t          m_1a;
-    uint32_t         m_numSubs;         // +0x1c
-    uint16_t         m_20;
-    uint16_t         m_22;
-    Unk_GeoDescBlk32 m_28;              // m_p00 = Unk_GeoDescSub*
-    uint64_t         m_48;              // not written by the upgrade
-    Unk_Vec4f        m_50;              // +1e6 after the v12 upgrade
-    Unk_Vec4f        m_60;              // -1e6 after the v12 upgrade
-    Unk_Vec4f        m_70;
-    Unk_Vec4f        m_80;
-    Unk_Vec4f        m_90;
-    Unk_Vec4f        m_a0;
-};
-struct Unk_GeoDescPart
-{
-    uint32_t         m_tag;             // +0x00 3
-    uint32_t         m_04;
-    const char*      m_pName;           // +0x08 [V 0xb6079c]
-    int32_t          m_index;           // +0x10 resolved into the +0x20 items [V 0xb60807]
-    uint32_t         m_14;
-    uint32_t         m_18;
-    uint16_t         m_1c;
-    uint8_t          m_1e;
-    uint32_t         m_numSubs;         // +0x20 [V 0xb6080a]
-    uint16_t         m_24;
-    uint16_t         m_26;
-    uint32_t         m_28;
-    Unk_GeoDescBlk32 m_30;              // m_p00 = Unk_GeoDescSub* [V 0xb60814]
-    uint64_t         m_50;
-    uint64_t         m_58;              // not written by the upgrade
-    Unk_Vec4f        m_60;
-    Unk_Vec4f        m_70;
-    Unk_Vec4f        m_80;
-    Unk_Vec4f        m_90;
-    Unk_Vec4f        m_a0;
-    Unk_Vec4f        m_b0;
-};
-
-void ResolveReferences(Unk_GeometryDesc* pDesc);                 // 0xb604e0
-void PrepareBinary(Unk_GeometryDesc** ppDesc);                   // 0xb615b0
-Unk_GeometryDesc* sub_0b60420(const void* pSource);              // 0xb60420 parse + resolve
-int32_t sub_0b5fdb0(const Unk_GeometryDesc* pDesc, const char* name);   // +0x10 index by name
-int32_t sub_0b60010(const Unk_GeometryDesc* pDesc, const char* name);   // +0x20 index by name
-int32_t sub_0b60b00(const Unk_GeometryDesc* pDesc, const char* name);   // +0x20 index by name
-Unk_GeoDescItem78* sub_0b60b90(const Unk_GeometryDesc* pDesc, const char* name);   // +0x20 by name
-bool ParseGeometry(void* pContext, const void* pSource, Unk_GeometryDesc* pGeometryDesc);   // 0xc29750, json-mesh.cpp
 
 // ===========================================================================
 // ngen/vertex-stream.cpp (TU 1322).  Appended by render-1.  A vertex stream is a GPU buffer
@@ -3181,7 +2918,10 @@ void* sub_0b418c0(Unk_GfxDevice* pDevice, void* pTexture, uint32_t format);   //
 // ('kMaxLoadedTextures' [N], 0xb0101c).
 struct Unk_LoadedTexture
 {
-    void*    m_texture;          // +0x00 [V] 2D texture
+    union {
+        void*    m_texture;      // +0x00 [V] 2D texture
+        uint64_t m_highMip;      // +0x00 name used by texture-streamer.cpp [N 'hasHighMip' I]
+    };
     void*    m_volume;           // +0x08 [V] volume texture (CreateDdsTextureFromMemory's last output)
     void*    m_view;             // +0x10 [V]
     char*    m_fileName;         // +0x18 [N 'tt->m_fileName'] sub_0b3aa30: always NULL in this build
@@ -3190,10 +2930,13 @@ struct Unk_LoadedTexture
     uint32_t m_30;               // +0x30 [V] zeroed by the loaders
     uint32_t m_34;               // +0x34 [V] printed by DumpCsvStats
     uint32_t m_38;               // +0x38 [V] value of m_uid in the manager's sorted table (FinalizeLoad)
-    uint32_t m_uid;              // +0x3c [N 'pTexture->m_uid']; ~0 when the slot is released
+    union {
+        uint32_t m_uid;          // +0x3c [N 'pTexture->m_uid']; ~0 when the slot is released
+        uint32_t m_3c;           // +0x3c name used by texture-streamer.cpp
+    };
     int32_t  m_refCount : 31;    // +0x40 [N 'pLoadedTexture->m_refCount'] signed 31-bit field [V 0xb00b20]
     uint32_t m_inTable : 1;      // +0x40 bit 31 [V]: m_uid is in the manager's uid hash table
-    uint8_t  pad_44[4];
+    uint32_t m_44;               // +0x44 [V texture-streamer.cpp] cleared before UnguardedUnlink
     bool     m_loaded;           // +0x48 [V] set by FinalizeLoad
     uint8_t  pad_49[0xf];
     uint32_t m_58;               // +0x58 [V] selects the m_volume bit set
@@ -3500,5 +3243,508 @@ void   sub_0b3da10(Unk_GfxDevice* pDevice, const uint32_t* pMemType, void** ppSh
                    uint64_t size, const char* name);   // compute
 void   sub_0b3da40(Unk_GfxDevice* pDevice, const uint32_t* pMemType, void** ppShader, const void* pData,
                    uint64_t size, const char* name);   // geometry
+// ---- render/interface/texture-streamer.cpp (TU 1299; appended by o55-rnd-7) ----
+// Texture manager g_1820740 (uint8_t[] in unk/ndlib-io.h; texture-mgr.cpp TU 1298, texture-mgr-base.cpp
+// TU 1295, header code texture-mgr.h / texture-mgr-base.h).  Offsets used by TU 1299 [V]:
+//   +0x000000 spin lock (InitializeHighMip 0xb0cb25)
+//   +0x000498 uint64_t[] high-mip bits     [N 'hasHighMipBit' 0xb0cb74]
+//   +0x000898 uint64_t[] high-mip requests [N 'hasHighMipRequest' 0xb0cb81]
+//   +0x001098 uint64_t[0x80] bits OR-ed in under the lock at +0x14a0 (UpdateStreamingState) [V]
+//   +0x0014c0 Unk_LoadedTexture m_textures[kMaxLoadedTextures] [N 'm_textures', 0xb0cab8]
+//   +0x1015b0 / +0x1015b8 uint64_t pair compared before a streaming allocation [V 0xb0be3d] [I role]
+//   +0x109c14 uint32_t read at an UNSCALED texture index (see texture-streamer.cpp) [V 0xb0be2c]
+// Unk_LoadedTexture: declared with texture-mgr-base.cpp (TU 1295) above; the names this TU uses
+// (m_highMip at +0x00, m_3c, m_44, m_5c) are kept there as aliases.
+enum { kMaxLoadedTextures = 0x2000 };   // [N] value from GetTexture's assert bound [V 0xb0101c]
+// GetTexture (0xb01010), sub_0b00c80 and UnguardedUnlink (0xb00cf0): texture-mgr-base.cpp section above.
+// 0xb09dd0 (TU 1298): texture memory statistics; the outputs are byte counts / counters [I].
+void sub_0b09dd0(uint8_t* pMgr, uint64_t* pMissing, uint64_t* pVisibleMissing, uint64_t* pPotential,
+                 uint64_t* pCurrent, uint64_t* pResident, uint64_t* pRecent, int64_t frames,
+                 uint64_t* pNoStreamingMemory);
+
+// texture-dictionary-manager.cpp (TU 1260): file location of a texture's streamed part.
+struct Unk_TexFileInfo {
+    uint8_t  pad_00[8];
+    uint64_t m_offset;                // +0x08 [V 0xb0b961] file offset
+    uint32_t m_size;                  // +0x10 [V 0xb0b8dc] bytes to stream
+};
+struct Unk_TexFileDesc {              // 0x18 bytes, filled by sub_0ac92a0 [V 0xb0bdc5]
+    uint8_t*         m_pPackage;      // +0x00 [V] +0x144 copied into the stream slot [I]
+    Unk_TexFileInfo* m_pInfo;         // +0x08 [V]
+    int32_t          m_fh;            // +0x10 [V] file handle for PreadAsync
+    int32_t          m_14;            // +0x14 [V] -1 before the call
+};
+// g_17aaa40 and sub_0ac92a0: texture-dictionary-manager.cpp section above (Unk_TexDictMgr; the
+// out argument Unk_TexDictFindResult is the same 0x18-byte object as Unk_TexFileDesc).
+
+// TU 1361 (no path): debug text at (x, y) with scale; variadic (al = vector count) [V 0xbade4e].
+void sub_0bade40(Unk_WindowContext* pWin, uint32_t color, const char* fmt, float x, float y,
+                 float scaleX, float scaleY, ...);   // roles of the four floats [I]
+
+// One streaming slot (0x88 bytes, 64 per streamer) [V constructor 0xb0b0f0].
+struct Unk_StreamTexture {
+    int32_t            m_ops[8];      // +0x00 [V] PreadAsync ops, ring indexed by m_issued & 7
+    uint32_t           m_sizes[8];    // +0x20 [V] bytes of each op
+    Unk_LoadedTexture* m_loadedTexture;   // +0x40 [N 'streamTexture->m_loadedTexture']
+    Unk_TexFileInfo*   m_pInfo;       // +0x48 [V]
+    uint32_t           m_state;       // +0x50 [V] 0 free; 1..5 (switch in UpdateStreamingState)
+    uint32_t           pad_54;
+    uint64_t           m_58;          // +0x58 [V] copy of m_pInfo->m_offset
+    uint32_t           m_bytesIssued; // +0x60 [V] bytes requested so far
+    uint32_t           pad_64;
+    uint8_t*           m_pBuffer;     // +0x68 [V] streaming buffer (allocator slot +0x50)
+    uint64_t           m_70;          // +0x70 [V]
+    uint8_t            m_78;          // +0x78 [V]
+    uint8_t            pad_79[3];
+    uint32_t           m_7c;          // +0x7c [V] package +0x144
+    int32_t            m_fh;          // +0x80 [V]
+    uint8_t            m_issued;      // +0x84 [V] reads issued (wrapping counter)
+    uint8_t            m_completed;   // +0x85 [V] reads completed
+    uint8_t            pad_86[2];
+
+    Unk_StreamTexture() : m_pBuffer(NULL), m_70(0), m_78(0), m_issued(0), m_completed(0) {}
+};
+
+// One queued request (0x10 bytes); sorted by sub_0b0d020 [V].
+struct Unk_StreamRequest {
+    int64_t  m_key;                   // +0x00 [V] signed difference compared [I role]
+    uint32_t m_08;                    // +0x08 [V] unsigned compare
+    uint32_t m_index : 13;            // +0x0c [V] & 0x1fff -> GetTexture
+    uint32_t m_generation : 18;       // +0x0c [V] bextr 13,18 vs Unk_LoadedTexture::m_5c
+    uint32_t m_flag : 1;              // +0x0c [V] bit 31 [I role]
+};
+
+// The texture streamer (class name from the file name only: placeholder).  Single global
+// instance g_1937528 built by the TU's static initialiser [V 0xb0d180].
+class Unk_TextureStreamer {
+public:
+    Unk_TextureStreamer();                                   // 0xb0b0e0
+    void sub_0b0b250(Unk_WindowContext* pWin);               // 0xb0b250 statistics display [I]
+    void sub_0b0b9f0(uint64_t frame, int64_t* pBytesInFlight, const int32_t* pFreeSlots,
+                     uint64_t numFreeSlots);                 // 0xb0b9f0 start queued requests [I]
+    void UpdateStreamingState();                             // 0xb0bee0 [N] (not reconstructed)
+    void sub_0b0cc00(Unk_StreamRequest** ppOut, uint32_t* pMaxRequests, uint32_t* pC,
+                     uint64_t* pD);                          // 0xb0cc00 request buffer [I]
+    void AddRequests(uint32_t numTextures);                  // 0xb0ccd0 [N]
+    void AddPresortedRequests(uint32_t numTextures);         // 0xb0d080 [N]
+    void sub_0b0d100();                                      // 0xb0d100 drop all queued requests [I]
+
+    uint32_t GetMaxRequests() const                          // [N 'maxRequests'] inline [V 0xb0d08a]
+    {
+        return (uint32_t)(m_begin - m_end) + (uint32_t)((0x2000 - m_begin) >> 1);
+    }
+
+    Unk_StreamTexture  m_streams[64];      // +0x00000 [V]
+    uint8_t            field_2200[0xf0];   // +0x02200 [V] zeroed by the constructor only
+    uint64_t           m_end;              // +0x022f0 [V] one past the last queued request
+    uint64_t           m_begin;            // +0x022f8 [V] first queued request
+    uint64_t           m_allocFailures;    // +0x02300 [V] consecutive failed allocations
+    Unk_StreamRequest  m_requests[0x2000]; // +0x02308 [V]
+    uint64_t           m_failedBytes;      // +0x22308 [V]
+    uint64_t           m_bytesInFlight;    // +0x22310 [V 0xb0ca79]
+};
+extern Unk_TextureStreamer g_1937528;
+
+// ===========================================================================
+// ngen/geo-group.cpp (TU 1320; o55-rnd-8): material, mesh and mesh-instance groups of a
+// geometry (callers 0xafac50 / 0xafad80 / 0xb031a0 / 0xb03df0 / 0xa9c740).  Names [N]:
+// GetBoundMaterial, m_numMaterialInstances, m_numMeshInstances (assert text; geo-group.h is
+// the inline header).  Element types live in material.cpp (TU 1329), mesh.cpp and
+// const-buffer-mgr.cpp (TU 1328); only what geo-group.cpp touches is declared.
+// ===========================================================================
+// 0x20-byte element of Unk_GeoMaterialGroup::m_08; constructor 0xb68e20 (+0x10 = 0) [V].
+struct Unk_NgenMatInst {
+    Unk_NgenMatInst();               // 0xb68e20
+    uint8_t m_00[0x20];
+};
+// Pair of string-table indices read as one 32-bit word [V 0xb5536d].
+struct Unk_NgenStrPair { uint16_t m_00; uint16_t m_02; };
+struct Unk_NgenMatParamDesc { uint8_t pad_00[0x98]; const Unk_NgenStrPair* m_98; };   // [V 0xb55366]
+struct Unk_NgenMatParam     { uint8_t pad_00[0x20]; const Unk_NgenMatParamDesc* m_20; };   // [V 0xb55354]
+// 0x70-byte material (material.cpp); constructor 0xb6b730 [V].
+struct Unk_NgenMaterial {
+    Unk_NgenMaterial();              // 0xb6b730
+    uint32_t           m_00;         // +0x00 parameter count [V 0xb55306]
+    uint8_t            pad_04[4];
+    Unk_NgenMatParam** m_08;         // +0x08 parameters (NULL entries skipped) [V 0xb55314]
+    uint8_t            pad_10[0x60];
+};
+// String table: u16 count, entries from +0x08 [V 0xb55358, 0xb5537e].
+struct Unk_NgenStringTable {
+    uint16_t    m_00;
+    uint8_t     pad_02[6];
+    const char* m_08[1];
+};
+struct Unk_GeoMaterialGroup {        // [V 0xb54a50, 0xb54af0]
+    int32_t              m_00;       // +0x00 m_numMaterialInstances [N]
+    uint8_t              pad_04[4];
+    Unk_NgenMatInst*     m_08;       // +0x08 new[] (operator delete[] only when m_20)
+    Unk_NgenMaterial*    m_10;       // +0x10 new[]
+    Unk_NgenStringTable* m_18;       // +0x18 from the build arguments (+0x28) [V 0xb54e4c]
+    bool                 m_20;       // +0x20
+};
+// Source record of a material (0x48 bytes) and its texture slots (0x28 bytes) [V 0xb54bf0].
+struct Unk_GeoTexSlot   { uint8_t pad_00[0x18]; int32_t m_18; uint8_t pad_1c[4]; uint32_t m_20; uint8_t pad_24[4]; };
+struct Unk_GeoMatSrc    { uint8_t pad_00[0x18]; void* m_18; uint8_t pad_20[8]; Unk_GeoTexSlot* m_28;
+                          uint8_t pad_30[8]; uint32_t m_38; uint8_t pad_3c[0xc]; };
+struct Unk_GeoTexture   { uint8_t pad_00[8]; uint32_t m_08; uint8_t pad_0c[0x1c]; };   // 0x28 bytes
+struct Unk_GeoMatSource {            // [V 0xb54b0b, 0xb54c3f, 0xb54bf0]
+    uint8_t         pad_00[0x40];
+    Unk_GeoTexture* m_40;
+    int32_t         m_48;            // material count
+    uint8_t         pad_4c[4];
+    Unk_GeoMatSrc*  m_50;
+};
+struct Unk_GeoBuildArgs { uint8_t pad_00[0x28]; Unk_NgenStringTable* m_28; };   // [V 0xb54e4c]
+
+// 0x270-byte mesh (mesh.cpp); the inline constructor clears what is declared [V 0xb55220].
+struct Unk_NgenMesh270 {
+    Unk_NgenMesh270()
+        : m_00(0), m_04(0), m_20(0), m_248(0), m_250(NULL), m_258(false), m_260(NULL)
+    {
+        m_10[0] = m_10[1] = 0;
+        m_28[0] = m_28[1] = m_28[2] = m_28[3] = 0;
+    }
+    int32_t  m_00;
+    int32_t  m_04;                   // [V 0xb55625] added to the running offset
+    uint8_t  pad_08[8];
+    uint64_t m_10[2];
+    int32_t  m_20;
+    uint8_t  pad_24[4];
+    uint64_t m_28[4];
+    uint8_t  pad_48[0x200];
+    int32_t  m_248;
+    uint8_t  pad_24c[4];
+    void*    m_250;
+    bool     m_258;
+    uint8_t  pad_259[7];
+    void*    m_260;
+    uint8_t  pad_268[8];
+};
+struct Unk_GeoMeshSrcRec { uint8_t pad_00[0x50]; int32_t m_50; uint8_t pad_54[0x34]; };   // 0x88 [V]
+struct Unk_GeoMeshSource { uint8_t pad_00[8]; int32_t m_08; uint8_t pad_0c[4]; Unk_GeoMeshSrcRec* m_10; };
+struct Unk_GeoMeshGroup {            // [V 0xb55140, 0xb55150]
+    int32_t          m_00;
+    uint8_t          pad_04[4];
+    Unk_NgenMesh270* m_08;
+};
+
+// Mesh object (mesh.cpp), vtable 0x14f1e50, 0x1f0 bytes; secondary base at +0x140.  The same
+// object is declared file-locally in particle-draw-reg.cpp (Unk_ParticleMesh).  [V 0xb557d6]
+struct Unk_ConstBuffer40 { Unk_ConstBuffer40(); uint8_t m_data[0x40]; };   // ctor 0xb62020
+class Unk_NgenMeshPrimary {
+public:
+    Unk_NgenMeshPrimary() : m_c8(NULL), m_d0(NULL) {}
+    virtual ~Unk_NgenMeshPrimary();
+    uint8_t pad_08[0xc0];
+    void*   m_c8;
+    void*   m_d0;
+    uint8_t pad_d8[0x10];
+    struct Unk_NgenMeshE8* m_e8;     // +0xe8 [V 0xb55b8d] ->m_50 > 0 tested
+    uint8_t pad_f0[0x28];
+    void*   m_118;                   // +0x118 0x330-byte block [V 0xb55900]
+    uint8_t pad_120[0x20];
+};
+struct Unk_NgenMeshE8 { uint8_t pad_00[0x50]; int32_t m_50; };
+class Unk_NgenMeshSecondary {
+public:
+    virtual ~Unk_NgenMeshSecondary();
+    virtual void vf_10();
+};
+class Unk_NgenMesh : public Unk_NgenMeshPrimary, public Unk_NgenMeshSecondary {
+public:
+    virtual ~Unk_NgenMesh();
+    virtual void vf_10();
+    uint8_t           pad_148[0x18];
+    Unk_ConstBuffer40 m_160;
+    Unk_ConstBuffer40 m_1a0;
+    uint8_t           pad_1e0[0x10];
+};
+struct Unk_Vec16 { uint64_t m_00; uint64_t m_08; };
+struct Unk_NgenMeshBlock330 { uint8_t pad_000[0x2a0]; Unk_Vec16 m_2a0[9]; };   // copy of g_1a79d60
+extern Unk_NgenMeshBlock330 g_1a79d60;
+struct Unk_GeoInstParam { int32_t m_00; uint8_t pad_04[0xc]; Unk_Vec16 m_10; };   // 0x20 [V 0xb558d0]
+struct Unk_GeoInstRec {              // [V 0xb557b8, 0xb55882]
+    uint8_t           pad_00[0x10];
+    int32_t           m_10;          // geometry index, < 0 none
+    uint8_t           pad_14[0x14];
+    uint32_t          m_28;          // parameter count
+    uint8_t           pad_2c[0x24];
+    Unk_GeoInstParam* m_50;
+};
+struct Unk_GeoInstSource {           // [V 0xb556f7]
+    uint8_t          pad_00[0x20];
+    void**           m_20;           // geometries
+    int32_t          m_28;           // record count
+    uint8_t          pad_2c[4];
+    Unk_GeoInstRec** m_30;
+};
+struct Unk_GeoMeshInstGroup {        // [V 0xb556c0, 0xb556d0]
+    void*          m_00;
+    int32_t        m_08;             // m_numMeshInstances [N]
+    uint8_t        pad_0c[4];
+    Unk_NgenMesh** m_10;
+};
+// Page table of mesh pointers (corelib/containers/page-table.h, inlined): 16 pages of 0x800.
+struct Unk_NgenMeshPageTable {       // [V 0xb55c03..0xb55c97]
+    uint32_t       m_allocCtx;
+    uint8_t        pad_04[4];
+    uint64_t       m_count;
+    int32_t        m_pageCount[16];
+    Unk_NgenMesh** m_pages[16];
+};
+struct Unk_GeoKeyedPtr { uint8_t pad_00[8]; void* m_08; };   // a4 of 0xb556d0 / a5 of 0xb559f0 [V]
+
+void sub_0b54a50(Unk_GeoMaterialGroup* g);
+void sub_0b54af0(Unk_GeoMaterialGroup* g, void* unused, bool flag, Unk_GeoMatSource* src, const char* pkgName,
+                 bool jobFlag, Unk_GeoBuildArgs* args);
+void sub_0b54e70(Unk_GeoMaterialGroup* g);
+void sub_0b54ec0(Unk_GeoMaterialGroup* g);
+void sub_0b55140(Unk_GeoMeshGroup* g);
+void sub_0b55150(Unk_GeoMeshGroup* g, void* a1, Unk_GeoMeshSource* src, const char* name,
+                 Unk_GeoMaterialGroup* mats, void* a5);
+void sub_0b55660(Unk_GeoMeshGroup* g);
+void sub_0b556c0(Unk_GeoMeshInstGroup* g);
+void sub_0b556d0(Unk_GeoMeshInstGroup* g, void* pDevice, Unk_GeoInstSource* src, const char* name,
+                 Unk_GeoKeyedPtr* a4, void* a5, void* a6);
+void sub_0b55940(Unk_GeoMeshInstGroup* g, int32_t count);
+Unk_NgenMesh* sub_0b559f0(Unk_GeoMeshInstGroup* g, void* pDevice, void* pGeo, Unk_GeoInstRec* rec,
+                          Unk_GeoInstSource* src, Unk_GeoKeyedPtr* a5, void* a6);
+void sub_0b55a80(Unk_GeoMeshInstGroup* g, uint32_t start, uint32_t end);
+void UpdateRootTransform(Unk_GeoMeshInstGroup* g, const void* xform, uint32_t start, uint32_t end);   // 0xb55ad0 [N]
+void sub_0b55b60(Unk_GeoMeshInstGroup* g, uint32_t start, uint32_t end);
+void sub_0b55bc0(Unk_GeoMeshInstGroup* g, Unk_NgenMeshPageTable* table, void* a2, void* a3);
+void sub_0b55cd0(Unk_GeoMeshInstGroup* g, void* a1, void* a2, void* a3, void* a4, void* a5, int32_t a6,
+                 int32_t a7, void* a8, void* a9);
+void sub_0b55d60(Unk_GeoMeshInstGroup* g);
+
+// Callees of geo-group.cpp in other TUs.  Roles [I]; argument widths from the call sites.
+// FindTextureById (0xb016f0): texture-mgr-base.cpp section above.
+// const-buffer-mgr.cpp (TU 1328): 0x18-byte object, constructor 0xb65820 (clears it) [V].
+struct Unk_NgenCbSet { Unk_NgenCbSet(); uint64_t m_00[3]; };
+void sub_0b65840(Unk_NgenCbSet* p);
+void sub_0b65a10(Unk_NgenCbSet* p);
+void sub_0b65a70(void* pMgr, Unk_NgenCbSet* p);   // pMgr = &g_1a75690
+struct Unk_1a75690;               // defined in const-buffer-mgr.cpp (TU 1328)
+extern Unk_1a75690 g_1a75690;
+// material.cpp (TU 1329)
+void sub_0b68fb0(Unk_NgenMatInst* p, int32_t a, bool flag, Unk_GeoMatSrc* rec, Unk_GeoMatSource* src,
+                 Unk_GeoBuildArgs* args);
+void sub_0b6b770(Unk_NgenMaterial* m, void* pDevice, int32_t a, Unk_NgenMatInst* inst, bool flag,
+                 Unk_GeoBuildArgs* args, Unk_GeoMatSrc* rec);
+void sub_0b69220(Unk_NgenMatInst* p, bool flag);
+void sub_0b6c070(Unk_NgenMaterial* m, Unk_NgenCbSet* cb);
+void sub_0b6bfb0(Unk_NgenMaterial* m);
+void sub_0b6bdf0(Unk_NgenMaterial* m);
+// mesh.cpp
+void sub_0b6fe30(Unk_NgenMesh270* mesh, void* a1, Unk_GeoMeshSrcRec* rec, Unk_NgenMaterial* mat,
+                 Unk_NgenStringTable* table, void* a5, int32_t flag, int64_t offset);
+void sub_0b71230(Unk_NgenMesh270* mesh);
+void sub_0b76570(Unk_NgenMesh* mesh, void* pDevice, const char* name, void* pGeo, Unk_GeoInstRec* rec,
+                 Unk_GeoInstSource* src, void* a6, void* a7, void* a8, void* a9, int32_t a10, int32_t a11,
+                 int32_t a12);
+void sub_0b76f10(Unk_NgenMesh* mesh);
+void sub_0b776c0(Unk_NgenMesh* mesh, void* a2, void* a3);
+void sub_0b77b80(Unk_NgenMesh* mesh);
+void sub_0b77c40(Unk_NgenMesh* mesh, const void* xform);
+void sub_0b77d60(Unk_NgenMesh* mesh);
+void sub_0b79a20(Unk_NgenMesh* mesh, void* a1, void* a2, void* a3, void* a4, void* a5, int32_t a6, int32_t a7,
+                 void* a8, void* a9);
+
+// ===========================================================================
+// ngen/geometry-desc.cpp (TU 1326; o55-rnd-8): the geometry description (binary version 16
+// layout, after PrepareBinary).  Unk_GeoMatSource / Unk_GeoMeshSource / Unk_GeoInstSource
+// above are partial views of this same object as geo-group.cpp reads it (same offsets).
+// Names [N]: textureMapIndex, PrepareBinary, ResolveReferences (assert text).
+// ===========================================================================
+struct Unk_GeoNameRef {              // 16 bytes: a name and the index it resolves to [V 0xb60706]
+    const char* m_00;
+    int32_t     m_08;
+    uint8_t     pad_0c[4];
+};
+struct Unk_GeoBoxPoint { float m[4]; };   // bounds corner, written from (+-1e6, 1) constants [V]
+struct Unk_GeoDescMesh {             // section A, 0x88 bytes [V 0xb5fc70, 0xb6055f]
+    uint8_t     pad_00[8];
+    const char* m_08;                // name
+    uint8_t     pad_10[0x38];
+    const char* m_48;                // material instance name
+    int32_t     m_50;                // -> index into section E
+    uint8_t     pad_54[0x34];
+};
+struct Unk_GeoDescGeom {             // section B (version 16), 0x78 bytes [V 0xb60dc0]
+    int32_t         m_00;            // 3
+    uint32_t        m_04;            // reference count
+    uint32_t        m_08;
+    uint8_t         pad_0c[4];
+    const char*     m_10;            // name
+    Unk_GeoNameRef* m_18;            // references -> section A index
+    uint64_t        m_20[2];
+    uint32_t        m_30;
+    uint32_t        m_34;
+    uint64_t        m_38;
+    uint32_t        m_40;
+    uint8_t         pad_44[4];
+    uint64_t        m_48;
+    uint64_t        m_50[4];         // cleared by the version-16 conversion
+    uint64_t        m_70;
+};
+struct Unk_GeoDescInstSub {          // 0x50 bytes [V 0xb60d70]
+    Unk_GeoNameRef  m_00;            // -> section A index
+    uint32_t        m_10;
+    uint8_t         pad_14[4];
+    uint64_t        m_18;
+    uint64_t        m_20;
+    uint8_t         m_28;
+    uint8_t         m_29;
+    uint8_t         pad_2a[2];
+    uint32_t        m_2c;
+    Unk_GeoBoxPoint m_30;            // (1e6, 1e6, 1e6, 1)
+    Unk_GeoBoxPoint m_40;            // (-1e6, -1e6, -1e6, 1)
+};
+struct Unk_GeoDescInst {             // section C (version 14+), 0xc0 bytes [V 0xb60cc0]
+    int32_t             m_00;        // 3
+    uint32_t            m_04;
+    Unk_GeoNameRef      m_08;        // -> section B index
+    uint32_t            m_18;
+    uint16_t            m_1c;
+    uint8_t             m_1e;
+    uint8_t             pad_1f;
+    uint32_t            m_20;        // sub-entry count
+    uint16_t            m_24;
+    uint16_t            m_26;
+    uint32_t            m_28;        // cleared (parameter count, see Unk_GeoInstRec)
+    uint8_t             pad_2c[4];
+    Unk_GeoDescInstSub* m_30;
+    uint64_t            m_38[3];
+    uint64_t            m_50;        // cleared (parameter array)
+    uint8_t             pad_58[8];
+    Unk_GeoBoxPoint     m_60;
+    Unk_GeoBoxPoint     m_70;
+    uint64_t            m_80[8];
+};
+struct Unk_GeoDescTexture { const char* m_00; uint8_t pad_08[0x20]; };   // section D, 0x28 bytes
+struct Unk_GeoDescTexSlot {          // 0x28 bytes [V 0xb609a6]
+    uint8_t     pad_00[0x10];
+    const char* m_10;                // texture name
+    int32_t     m_18;                // textureMapIndex [N] -> section D index
+    uint8_t     pad_1c[0xc];
+};
+struct Unk_GeoDescMatInst {          // section E, 0x48 bytes [V 0xb60951]
+    const char*         m_00;        // name
+    uint8_t             pad_08[0x20];
+    Unk_GeoDescTexSlot* m_28;
+    uint8_t             pad_30[8];
+    uint32_t            m_38;        // slot count
+    uint8_t             pad_3c[0xc];
+};
+struct Unk_GeometryDesc {            // 0x68 bytes; the constructor clears +0x04.. [V 0xb60442]
+    Unk_GeometryDesc()
+        : m_04(0), m_08(0), m_10(NULL), m_18(0), m_20(NULL), m_28(0), m_30(NULL), m_38(0), m_40(NULL),
+          m_48(0), m_50(NULL), m_58(0), m_60(NULL) {}
+    int32_t              m_00;       // binary version (12..16)
+    uint32_t             m_04;
+    int32_t              m_08;
+    uint8_t              pad_0c[4];
+    Unk_GeoDescMesh*     m_10;
+    int32_t              m_18;
+    uint8_t              pad_1c[4];
+    Unk_GeoDescGeom**    m_20;
+    int32_t              m_28;
+    uint8_t              pad_2c[4];
+    Unk_GeoDescInst**    m_30;
+    int32_t              m_38;
+    uint8_t              pad_3c[4];
+    Unk_GeoDescTexture*  m_40;
+    int32_t              m_48;
+    uint8_t              pad_4c[4];
+    Unk_GeoDescMatInst*  m_50;
+    int32_t              m_58;       // added in version 13 (cleared by the upgrade)
+    uint8_t              pad_5c[4];
+    void*                m_60;
+};
+// INFERRED: inline string equality inlined into geo-group.cpp and geometry-desc.cpp (original
+// helper and header unknown).  The compiled loop stops at the first mismatch or terminator and
+// returns the last comparison [V 0xb5fdd0, 0xb55700].
+inline bool Unk_NgenStrEq(const char* a, const char* b)
+{
+    for (;; a++, b++) {
+        bool eq = (*a == *b);
+        if (*a == 0 || *b == 0 || !eq)
+            return eq;
+    }
+}
+// Sorted (string id -> index) table filled from one section, searched by lower bound [V 0xb5fbe0].
+struct Unk_GeoIdMapEntry {
+    Unk_GeoIdMapEntry() : m_04(0) {}
+    uint32_t m_00;                   // StringToStringId(name, true)
+    int32_t  m_04;                   // section index
+};
+struct Unk_GeoIdMap {
+    Unk_GeoIdMapEntry* m_00;
+    uint64_t           m_08;         // capacity
+    uint64_t           m_10;         // count
+};
+
+void              sub_0b5fbe0(const Unk_GeometryDesc* d, Unk_GeoIdMap* map);   // section A names
+int32_t           sub_0b5fd20(const Unk_GeometryDesc* d, const char* name, const Unk_GeoIdMap* map);
+int32_t           sub_0b5fdb0(const Unk_GeometryDesc* d, const char* name);   // section A index or -1
+void              sub_0b5fe50(const Unk_GeometryDesc* d, Unk_GeoIdMap* map);   // section B names
+int32_t           sub_0b5ff80(const Unk_GeometryDesc* d, const char* name, const Unk_GeoIdMap* map);
+int32_t           sub_0b60010(const Unk_GeometryDesc* d, const char* name);   // section B index or -1
+void              sub_0b600a0(const Unk_GeometryDesc* d, Unk_GeoIdMap* map);   // section E names
+int32_t           sub_0b601d0(const Unk_GeometryDesc* d, const char* name, const Unk_GeoIdMap* map);
+void              sub_0b60260(const Unk_GeometryDesc* d, Unk_GeoIdMap* map);   // section D names
+int32_t           sub_0b60390(const Unk_GeometryDesc* d, const char* name, const Unk_GeoIdMap* map);
+Unk_GeometryDesc* sub_0b60420(const char* path);
+void              ResolveReferences(Unk_GeometryDesc* d);   // 0xb604e0 [N]
+int32_t           sub_0b60b00(const Unk_GeometryDesc* d, const char* name);   // section B index or -1
+Unk_GeoDescGeom*  sub_0b60b90(const Unk_GeometryDesc* d, const char* name);   // section B entry or NULL
+void              PrepareBinary(Unk_GeometryDesc** ppDesc);   // 0xb615b0 [N]
+// json-mesh.cpp (TU 1442).  UNRESOLVED: the first argument is an uninitialised 16-byte local of
+// the caller [V 0xb6043b].
+bool ParseGeometry(void* pCtx, const char* path, Unk_GeometryDesc* desc);   // 0xc29750 [N]
+
+// ---- render/interface/bg-geometry.cpp (TU 1296; appended by o55-rnd-7) ----
+// Background geometry of a level: material, mesh and mesh-instance groups built by the
+// CreateBackgroundJob job [N job name], plus per-geometry collections (0xe8 bytes each,
+// mesh-gpu-inst.cpp code).  Class name placeholder; offsets [V] from TU 1296.
+struct Unk_BgCollection { uint8_t m_data[0xe8]; };   // [V stride 0xb03eb2]; layout in CreateCollections
+struct Unk_BgGeometry {
+    Unk_GeometryDesc*      m_00;   // +0x00 [V 0xb030ed] geometry description (PrepareBinary(&m_00) 0xb03225)
+    Unk_GeoMeshGroup*      m_08;   // +0x08 [V 0xb03201] new 0x10
+    Unk_GeoMeshInstGroup*  m_10;   // +0x10 [V 0xb031ec] new 0x18
+    Unk_GeoMaterialGroup*  m_18;   // +0x18 [V 0xb0321e] new 0x28
+    Unk_GeoBuildArgs*      m_20;   // +0x20 [V 0xb030f0]
+    int32_t                m_28;   // +0x28 [V] instances with a visible part (m_e8->m_50 > 0) [I]
+    int32_t                m_2c;   // +0x2c [V] of those, flag 0x10 at mesh +0xb0
+    int32_t                m_30;   // +0x30 [V] of those, flag 0x08 at mesh +0xb0
+    int32_t                m_34;   // +0x34 [V] of those, mesh +0xd8 set
+    const char*            m_38;   // +0x38 [V] name
+    bool                   m_40;   // +0x40 [V] package +0x148
+    uint8_t                pad_41[3];
+    uint32_t               m_44;   // +0x44 [V] id, also stored at each instance +0xb8 [I]
+    int32_t                m_48;   // +0x48 [V] collection count
+    uint8_t                pad_4c[4];
+    Unk_BgCollection*      m_50;   // +0x50 [V] operator new[] of m_48 * 0xe8
+    uint8_t*               m_58;   // +0x58 [V] level package (+0x148 byte, +0x28 -> +0x465 bit 0)
+    struct Unk_JobHandle*  m_60;   // +0x60 [V] CreateBackgroundJob counter
+};
+void CreateBackgroundJob(uint64_t pGeometry);   // 0xb030c0 [N job name]
+void sub_0b031a0(Unk_BgGeometry* self);         // 0xb031a0 job body
+void sub_0b033b0(Unk_BgGeometry* self);         // 0xb033b0 CreateCollections [N] (not reconstructed)
+extern uint8_t g_1820738;                       // [V 0xb0317e] when set, wait for the job at once [I]
+// mesh-gpu-inst.cpp (TU 1319), geometry-desc.cpp (TU 1326), material-table.cpp (TU 1294),
+// post-lut.cpp (TU 1306): callees of TU 1296, not reconstructed.  Roles [I].
+void  sub_0b54100(Unk_BgCollection* c);         // per-collection cleanup
+void  sub_0b533c0(Unk_BgCollection* c);
+void  sub_0b534b0(Unk_BgCollection* c, void* a1, void* a2, void* a3, void* a4, void* a5, int32_t a6,
+                  int32_t a7, void* a8, void* p, void* a9);
+void  sub_0afe130(Unk_GeoBuildArgs* pArgs, Unk_GeoMaterialGroup* mats, uint32_t a);
+// sub_0b20310 and g_1961b70 (Unk_LutTableMgr): post-lut.cpp section above.
+
+// render-camera.cpp (TU 1240) 0xaa82a0: &g_179daa0[index] (0x290-byte render cameras, read as
+// Unk_RenderCamera by dynamic-light-game-interface.cpp).  Return type kept void* to match the
+// local declarations in nd-game-object.cpp / nd-interactable.cpp (appended by o55-ndfx-3).
+void* sub_0aa82a0(uint32_t index);
 
 #endif // UNK_RENDER_H

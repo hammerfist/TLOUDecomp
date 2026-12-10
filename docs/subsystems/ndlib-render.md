@@ -66,20 +66,11 @@ CameraControl) with configuration "kCameraScreenShot" (`g_1a7bb00`, kind (5, 0xf
 * 0xba6df0: screenshot-server hand-off (sockets; TU 1355). 0xbb80b0: hi-res BMP stitch.
 * Roles of the camera-manager calls 0x748060 / 0x749c20 and of the EXR helpers are inferred.
 
-## ngen/json-dom.cpp (TU 1324, render-1)
+## ngen/json-dom.cpp (TU 1324)
 
-A DOM over the JSON_parser library (TU 1172). `sub_0b5a4a0(path)` loads the file (`sub_0c1ed20`,
-TU 1433) with allocator context 0x2e pushed, feeds it character by character, and builds
-`Unk_JsonDomNode` trees from the callbacks (`Unk_JsonDomBuilder`, a stack-local 0x218-byte state:
-root, `m_curr`, last element per map and list level, `m_mapLevel`, list level). Node types: 0 null,
-1 int (truncated to 32 bits), 2 float (single), 3 bool, 4 string (`sub_0bfdd60` copy), `kList` 5,
-`kMap` 6; 7 is the static fallback node `g_1538380`. Accessors: `GetValueFromKey`, `Elem`, count
-(`sub_0b5a880`), int / bool / string by key, and `sub_0b5a8a0` (lookup with fallback). Callers:
-ingame-shaders.cpp and `ParseGeometryAlt`.
-
-Original bugs kept: JSON `false` is stored as true (the true and false cases share code); `Elem`
-accepts index == count; the accessors dereference after asserting on NULL; `Release` leaks a node
-of unknown type. `sub_0b5a790` walks to a container's end link and discards it (UNRESOLVED).
+master has its own reconstruction of this TU (15/15, commit db67804), so it is kept and render-1's copy
+was dropped in the merge. render-1's old `Unk_JsonDomNode` section in `unk/render.h` was removed
+(no other file used it).
 
 ## lighting/ambient-probe-cache-mgr.cpp (TU 1305)
 
@@ -228,28 +219,11 @@ The file on master (o55-rnd-5 / o55-rnd-6) is the one in the tree. render-1 adde
 unreferenced plane-distance helper `sub_0b921b0` to it when merging; master's version did not
 have it.
 
-## gui/hud-draw-queue.cpp (TU 1286, render-1)
+## gui/hud-draw-queue.cpp (TU 1286)
 
-13 of 17 functions.
-
-**Layout.** `HudDrawQueue` (string-evidence class name) is 0x90 bytes:
-* a byte flag;
-* `HeapArena` at +0x10;
-* a circular list with a sentinel node at +0x70;
-* two remembered marker items, at +0x80 (type 0x3043) and +0x88 (type 0x3044).
-
-**Functions.**
-* Constructor, arena set-up and reset.
-* The two marker pushes. Each inlines `PushItem`, which builds the empty link on the stack
-  before the allocation.
-* `sub_0af1200` returns the list by value: the first item and both markers. It cuts the list
-  after its last item but leaves the sentinel's pointers as they are.
-* Static initialiser (0xaf1290): the global queue `g_181db90` is defined here. hud-quad.cpp now
-  uses its members instead of byte offsets.
-
-**Not reconstructed.** `Draw` (0xaf0f70) is a jump table over item types 0x3039..0x3046 that calls
-into HUD batch, text and debug-draw code. Also not done: the two named PushDrawGameText* functions
-and the GPU-marker wrapper 0xaf11a0.
+master's reconstruction (17/17, `Unk_HudDrawQueue` in `unk/ndlib-gui.h`) is kept and render-1's copy
+(13 functions) was dropped. `hud-quad.cpp` now uses `Unk_HudDrawQueue`. `Unk_HudListNode` stays in
+`unk/render.h`, which `ndlib-gui.h` includes, so it is declared once.
 
 ## lighting/light-rendering-win.cpp (TU 1303, render-1)
 
@@ -275,20 +249,10 @@ Reconstructed upstream by o55-rnd-3 in parallel; that version is the one in the 
 version was dropped when this branch was rebased onto master, so there is one definition per
 function. Declarations are in the o55-rnd-3 section of `unk/render.h`.
 
-## ngen/geometry-desc.cpp (TU 1326, render-1)
+## ngen/geometry-desc.cpp (TU 1326)
 
-All 26 functions. This file loads geometry descriptions and upgrades their binary format.
-
-* **Loading.** `sub_0b60420` creates a description (`Unk_GeometryDesc`, 0x68 bytes), parses it
-  and then calls `ResolveReferences`. If either step fails, it deletes the description and
-  returns NULL.
-* **Linking references.** `ResolveReferences` links names to texture, material and part indexes.
-  It uses sorted string-id to index arrays, searched by binary search. The assert
-  `textureMapIndex >= 0` is at line 0x102.
-* **Format upgrades.** `PrepareBinary` upgrades a binary of version 12, 13, 14 or 15, one version
-  at a time, to version 16. Each step uses per-element converters.
-* **Bounding boxes.** They start at (+1e6, +1e6, +1e6) for the minimum and (-1e6, -1e6, -1e6) for
-  the maximum.
+master's reconstruction (26/26, `Unk_GeometryDesc`) is kept and render-1's copy (also 26/26) was
+dropped along with its `unk/render.h` section.
 
 ## ngen/vertex-stream.cpp (TU 1322, render-1)
 

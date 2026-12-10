@@ -217,7 +217,9 @@ struct Unk_156a488_target {
 
 // Target of the pointer stored at g_156a480.
 struct Unk_156a480_target {
-    uint8_t  pad_000[0x130];
+    uint8_t  pad_000[0x58];
+    int32_t  field_58;  // +0x58 [V] frame counter (process-pickup.cpp 0x2d877f; game-ai.h sub_020c9f0) (o55-gint-2)
+    uint8_t  pad_05c[0x130 - 0x5c];
     uint32_t field_130; // +0x130
     uint8_t  pad_134[0x11c];
     int32_t  field_250; // +0x250 [V] frame counter compared against stored frames (net-interactable-manager.cpp)

@@ -141,4 +141,48 @@ class Unk_PlayerJoypad;
 bool sub_07be4e0(Unk_PlayerJoypad* self, uint32_t cmdId, bool ignoreDisable);   // 0x7be4e0
 void sub_07be5c0(Unk_PlayerJoypad* self, uint32_t cmdId);                       // 0x7be5c0
 
+// Appended by o55-gply-4: nd-player-collision.cpp (TU 830) object embedded at player +0x1e30;
+// 0x7f9950 returns its byte +0x43c.  [V]
+struct Unk_NdPlayerCollision;
+bool sub_07f9950(const Unk_NdPlayerCollision* self);   // 0x7f9950
+
+// Appended by o55-gply-5 (player-flame.cpp): t1ps4 player/commonactions.cpp (TU 480, not
+// reconstructed), declared here because it derives from Unk_MoveAction.  A move action of 0x48 bytes (vtable
+// 0x14b9260, 11 slots, built inline by its users) with three component pointers; the field
+// names are [N] from ValidatePointers' asserts 'ValidCommonActionComponent(this, m_pMove)',
+// '... m_pFinishCondition)', '... m_pUpdate)'.  Class name UNRESOLVED.
+class Unk_14b9260 : public Unk_MoveAction
+{
+public:
+    // [V 0x57c240..0x57c2a3]: the base fields are stored by the inlined constructors.
+    Unk_14b9260(void* pMove) : m_pMove(pMove), m_pFinishCondition(NULL), m_pUpdate(NULL)
+    {
+        m_state = 0;
+        m_id = -1;
+        m_flags = 0;
+        m_pOwner = NULL;
+    }
+    virtual ~Unk_14b9260();       // 0x49a690 / 0x49a6a0
+    void ValidatePointers();      // 0x49a280 [N]
+
+    void* m_pMove;                // +0x30 [N]
+    void* m_pFinishCondition;     // +0x38 [N]
+    void* m_pUpdate;              // +0x40 [N]
+};
+// A move component of 8 bytes (vtable 0x14b93d0, 5 slots: 0x49a6d0, 0x4582a0, 0x4582b0,
+// 0x499b30, 0x4582d0; roles UNRESOLVED), used as m_pMove by player-flame.cpp.
+class Unk_14b93d0
+{
+public:
+    virtual void vf_00();
+    virtual void vf_08();
+    virtual void vf_10();
+    virtual void vf_18();
+    virtual void vf_20();
+};
+
+// nd-player-joypad.cpp (TU 800): stick value i of the player's joypad (same prototype as the
+// definition).  Appended by o55-gply-5 (player-flame.cpp).
+float sub_07be490(Unk_PlayerJoypad* self, uint32_t i);   // 0x7be490
+
 #endif // UNK_GAMELIB_PLAYER_H

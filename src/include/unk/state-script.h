@@ -1190,4 +1190,14 @@ void sub_0764080(SsInstance* self, I64 delta, uintptr_t lo, uintptr_t hi);
 // by o55-gcut-1 for fact-manager.cpp.
 Process* sub_0764630(Process* p);
 
+// ss-animate.cpp (TU 755) event handlers (same prototypes as the definitions).  Declared by
+// o55-gnet-2 for net-character-event-handler.cpp.
+void HandleEventAnimate(Unk_Event* pEvent, Unk_SsAnimateController* pCtrl);   // 0x760820
+void sub_0760a30(Unk_Event* pEvent, Unk_SsAnimateController* pCtrl);
+void sub_0760cc0(Unk_Event* pEvent, Unk_SsAnimateController* pCtrl);
+void sub_0760e40(Unk_Event* pEvent, Unk_SsAnimateController* pCtrl);
+void sub_0761030(Unk_Event* pEvent, Unk_SsAnimateController* pCtrl);
+void sub_0761320(Unk_Event* pEvent, Unk_SsAnimateController* pCtrl);
+void sub_07613d0(Unk_Event* pEvent, Unk_SsAnimateController* pCtrl);
+
 #endif // UNK_STATE_SCRIPT_H

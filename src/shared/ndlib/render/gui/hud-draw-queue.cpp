@@ -1,54 +1,68 @@
-// Reconstruction of shared/src/ndlib/render/gui/hud-draw-queue.cpp (TU 1286,
-// 0xaf0780..0xaf12cf, 17 functions; the queue itself is reconstructed here) by render-1.
-// Path from the TU's unique __FILE__ string (assert in Draw).
+// hud-draw-queue.cpp
 //
-// HudDrawQueue (unk/render.h): HUD draw items in an arena, chained in a circular list.  The
-// global queue g_181db90 is defined here (static initializer 0xaf1290).
+// TU 1286 (0xaf0780..0xaf12ce, 17 functions).  Reconstruction by o55-rnd-7.
+// Original path (assert file string at 0xaf0a2b):
+//   c:/perforce/discbot02/t1ps4final-1.11/shared/src/ndlib/render/gui/hud-draw-queue.cpp
 //
-// Not reconstructed (claims released): PushDrawGameTextItem / PushDrawGameTextSimpleItem
-// (0xaf09b0, 0xaf0bb0, named by another agent), Draw (0xaf0f70: a switch over the item types
-// 0x3039..0x3046 into the HUD, text and debug-draw code) and 0xaf11a0 (Draw between GPU markers
-// through the argument-less thunks 0xb32ad0 / 0xb32ae0).
-#include <stddef.h>
-#include <stdint.h>
-
+// HudDrawQueue [N, assert text]: HUD draw items are allocated from a HeapArena, appended to a
+// circular list and drawn later by Draw (0xaf0f70), which dispatches on the item type
+// (0x3039..0x3046) to the hud-quad / text / debug-text drawing code.  Two marker items
+// (0x3043, 0x3044) remember list positions so that parts of the queue can be drawn separately.
+// The PushItem header template (hud-draw-queue.h, line 0xcc) is inlined into the marker pushes.
+// Layouts and callees: unk/ndlib-gui.h.
 #include "unk/nd-tu-statics.h"
-#include "unk/assert.h"
-#include "unk/render.h"
+#include "unk/assert.h"       // RECON_ASSERTF
+#include "unk/ndlib-gui.h"
 
-// Item with no payload (types 0x3043 and 0x3044) [V 0xaf0e48..0xaf0e51].  File-local overlay.
-struct Unk_HudMarkerItem
-{
-    Unk_HudListNode m_link;   // +0x00
-    uint32_t        m_type;   // +0x10
+#include <stdint.h>
+#include <string.h>
+
+inline void* operator new(size_t, void* p) noexcept { return p; }   // placement new (no <new>)
+
+static const char s_file[] =
+    "c:/perforce/discbot02/t1ps4final-1.11/shared/src/ndlib/render/gui/hud-draw-queue.cpp";
+static const char s_header[] = ".\\ndlib/render/gui/hud-draw-queue.h";
+
+// Item payloads (overlays used by this TU only).
+// Text item (0x303d / 0x303e): parameters at +0x20, text at +0xd0 [V 0xaf0a64]; the
+// allocation is strlen + 0xe0 [V 0xaf09da].
+struct Unk_HudTextItem : Unk_HudDrawItem {
+    Unk_HudTextParams m_params;     // +0x20 [V] (0xb0 bytes with its 16-byte alignment)
+    char              m_text[1];    // +0xd0 [V] strcpy target
+};
+// Marker item (0x3043 / 0x3044), 0x18 bytes [V 0xaf0dcd].
+struct Unk_HudMarkerItem : Unk_HudDrawItem {
 };
 
-// Inlined HudDrawQueue::PushItem (hud-draw-queue.h, assert "itemPlace", line 0xcc).
-static const char s_drawQueueHeader[] = ".\\ndlib/render/gui/hud-draw-queue.h";
-static inline void PushMarkerItem(HudDrawQueue* q, uint32_t type)
+static inline void AppendItem(Unk_HudListNode* pList, Unk_HudListNode* pItem)
 {
-    Unk_HudListNode link;   // the item's empty link, built before the allocation [V 0xaf0de4]
-    link.m_next = NULL;
-    link.m_prev = NULL;
-    Unk_HudMarkerItem* pPlace = (Unk_HudMarkerItem*)q->m_arena.Allocate(sizeof(Unk_HudMarkerItem), 0x10);
-    RECON_ASSERTF(pPlace, "itemPlace", s_drawQueueHeader, "PushItem", 0xcc, "HudDrawQueue is out of space");
-    pPlace->m_link = link;
-    pPlace->m_type = type;
-    Unk_HudListNode* pLast = q->m_list.m_prev;
-    pPlace->m_link.m_next = pLast->m_next;
-    pPlace->m_link.m_prev = pLast;
-    pLast->m_next->m_prev = &pPlace->m_link;
-    pPlace->m_link.m_prev->m_next = &pPlace->m_link;
+    Unk_HudListNode* pLast = pList->m_prev;
+    pItem->m_next = pLast->m_next;
+    pItem->m_prev = pLast;
+    pLast->m_next->m_prev = pItem;
+    pItem->m_prev->m_next = pItem;
+}
+
+// INFERRED: inline PushItem of hud-draw-queue.h for a marker item.
+static inline void PushMarker(Unk_HudDrawQueue* pQueue, uint32_t type)
+{
+    void* itemPlace = pQueue->m_arena.Allocate(sizeof(Unk_HudMarkerItem), 0x10);
+    RECON_ASSERTF(itemPlace, "itemPlace", s_header, "PushItem", 0xcc, "HudDrawQueue is out of space");
+    Unk_HudListNode zero = { NULL, NULL };
+    Unk_HudMarkerItem* pItem = (Unk_HudMarkerItem*)itemPlace;
+    *(Unk_HudListNode*)pItem = zero;
+    pItem->m_type = type;
+    AppendItem(&pQueue->m_list, pItem);
 }
 
 // @func 0x00af0780 sym=_ZL11sub_0af0780PcmPKcz
 // @func 0x00af0840 sym=_ZL11sub_0af0840PKcibS0_z
 ND_TU_STATIC_HELPERS(sub_0af0780, sub_0af0840)
 
-// @func 0x00af0960 sym=_ZN12HudDrawQueueC2Ev
-HudDrawQueue::HudDrawQueue()
-    : m_00(false)
+// @func 0x00af0960 sym=_ZN16Unk_HudDrawQueueC2Ev
+Unk_HudDrawQueue::Unk_HudDrawQueue()
 {
+    m_00 = 0;
     m_list.m_next = &m_list;
     m_list.m_prev = &m_list;
     m_80 = NULL;
@@ -56,60 +70,161 @@ HudDrawQueue::HudDrawQueue()
 }
 
 // @func 0x00af09a0
-void HudDrawQueue::sub_0af09a0(void* mem, uint32_t size)
+void Unk_HudDrawQueue::Init(void* pMem, uint32_t size)
 {
-    m_arena.sub_0c7c200(mem, size);
+    m_arena.sub_0c7c200(pMem, size);
+}
+
+// @func 0x00af09b0
+void Unk_HudDrawQueue::PushDrawGameTextItem(const Unk_HudTextParams* pParams, const char* text)
+{
+    void* itemPlace = m_arena.Allocate((uint32_t)strlen(text) + sizeof(Unk_HudTextItem), 0x10);
+    RECON_ASSERTF(itemPlace, "itemPlace", s_file, "PushDrawGameTextItem", 0x2b,
+                  "HudDrawQueue is out of space");
+    Unk_HudTextItem* pItem = new (itemPlace) Unk_HudTextItem;
+    pItem->m_next = NULL;
+    pItem->m_prev = NULL;
+    pItem->m_type = 0x303d;
+    pItem->m_params = *pParams;
+    strcpy(pItem->m_text, text);
+    AppendItem(&m_list, pItem);
+}
+
+// @func 0x00af0bb0
+void Unk_HudDrawQueue::PushDrawGameTextSimpleItem(const Unk_HudTextParams* pParams, const char* text)
+{
+    void* itemPlace = m_arena.Allocate((uint32_t)strlen(text) + sizeof(Unk_HudTextItem), 0x10);
+    RECON_ASSERTF(itemPlace, "itemPlace", s_file, "PushDrawGameTextSimpleItem", 0x3f,
+                  "HudDrawQueue is out of space");
+    Unk_HudTextItem* pItem = new (itemPlace) Unk_HudTextItem;
+    pItem->m_next = NULL;
+    pItem->m_prev = NULL;
+    pItem->m_type = 0x303e;
+    pItem->m_params = *pParams;
+    strcpy(pItem->m_text, text);
+    AppendItem(&m_list, pItem);
 }
 
 // @func 0x00af0db0
-void HudDrawQueue::sub_0af0db0()
+void Unk_HudDrawQueue::sub_0af0db0()
 {
-    PushMarkerItem(this, 0x3043);
+    PushMarker(this, 0x3043);
     m_80 = m_list.m_prev;
 }
 
 // @func 0x00af0e90
-void HudDrawQueue::sub_0af0e90()
+void Unk_HudDrawQueue::sub_0af0e90()
 {
-    PushMarkerItem(this, 0x3044);
+    PushMarker(this, 0x3044);
     m_88 = m_list.m_prev;
 }
 
-// @func 0x00af1190
-// Draws a detached list.
-void sub_0af1190(void* pBatch, const Unk_HudDrawList* pList)
+// @func 0x00af0f70
+// Draw [N function string]: walks the NULL-terminated item list.  An item of type 0x3039 that
+// sub_0af8810 rejects suppresses the following 0x303a..0x303c items until the next 0x3039.
+void sub_0af0f70(Unk_WindowContext* pWin, Unk_HudListNode* pFirst)
 {
-    sub_0af0f70(pBatch, pList->m_first);
+    bool skip = false;
+    for (Unk_HudListNode* p = pFirst; p != NULL; p = p->m_next) {
+        uint8_t* pItem = (uint8_t*)p;
+        switch (((Unk_HudDrawItem*)p)->m_type) {
+        case 0x3039:
+            skip = !sub_0af8810(pWin, pItem + 0x18, pItem[0x38] ? pItem + 0x40 : NULL);
+            break;
+        case 0x303a:
+            if (!skip)
+                sub_0af8d40(pWin, pItem + 0x20, *(const float*)(pItem + 0x130));
+            break;
+        case 0x303b:
+            if (!skip)
+                sub_0af90f0(pWin, pItem + 0x18, NULL, 0);
+            break;
+        case 0x303c:
+            if (!skip)
+                sub_0af90f0(pWin, pItem + 0x18, pItem + 0x38, 0);
+            break;
+        case 0x303d:
+            sub_0bae030(&((Unk_HudTextItem*)p)->m_params, ((Unk_HudTextItem*)p)->m_text);
+            break;
+        case 0x303e:
+            sub_0badec0(&((Unk_HudTextItem*)p)->m_params, ((Unk_HudTextItem*)p)->m_text);
+            break;
+        case 0x303f:
+            sub_0bb3850(pWin, *(void**)(pItem + 0x18), pItem + 0x20, pItem + 0x40, pItem + 0x84,
+                        pItem + 0xa0, *(const float*)(pItem + 0x80));
+            break;
+        case 0x3040:
+            sub_0ba9d50(pWin);
+            break;
+        case 0x3041:
+            sub_0ba6370(g_1a7bc48, pWin);
+            break;
+        case 0x3042:
+            sub_0b63030(g_1a74350 + 0x1240, pWin->m_08, pItem + 0x18, NULL, false);
+            break;
+        case 0x3043:
+        case 0x3044:
+            break;
+        case 0x3045:
+            sub_0bac140(pWin);
+            break;
+        case 0x3046:
+            sub_0bada70(pWin, *(const uint32_t*)(pItem + 0x24), *(const uint32_t*)(pItem + 0x28), "%s",
+                        *(const float*)(pItem + 0x14), *(const float*)(pItem + 0x18),
+                        *(const float*)(pItem + 0x1c), *(const float*)(pItem + 0x20),
+                        *(const char* const*)(pItem + 0x30));
+            break;
+        default:
+            RECON_ASSERTF(false, "false", s_file, "Draw", 0xc6, "Unknown HudDrawQueue::Item encountered");
+            break;
+        }
+    }
+}
+
+// @func 0x00af1190
+void sub_0af1190(Unk_WindowContext* pWin, const Unk_HudDrawList* pList)
+{
+    sub_0af0f70(pWin, pList->m_first);
+}
+
+// @func 0x00af11a0
+// Draws the items after marker 0x3044 inside a "HudDrawQueue" GPU marker.
+void sub_0af11a0(Unk_WindowContext* pWin, const Unk_HudDrawList* pList)
+{
+    sub_0b32ad0(pWin->m_08, "HudDrawQueue");
+    sub_0af0f70(pWin, pList->m_10->m_next);
+    sub_0b32ae0(pWin->m_08);
 }
 
 // @func 0x00af11e0
-// Draws the list a holder points to, if any.  INFERRED: the holder's +8 points to a
-// Unk_HudDrawList (its first word is read).
-void sub_0af11e0(void* pBatch, const void* pHolder)
+// Draws the items after marker 0x3043, if it was pushed.
+void sub_0af11e0(Unk_WindowContext* pWin, const Unk_HudDrawList* pList)
 {
-    const Unk_HudDrawList* pList = *(const Unk_HudDrawList* const*)((const uint8_t*)pHolder + 8);
-    if (pList)
-        sub_0af0f70(pBatch, pList->m_first);
+    if (pList->m_08)
+        sub_0af0f70(pWin, pList->m_08->m_next);
 }
 
 // @func 0x00af1200
-// Detaches the items: returns the first one with the two remembered marker items, and cuts the
-// list after the last one (the sentinel itself is not reset).
-Unk_HudDrawList HudDrawQueue::sub_0af1200()
+// Hands the current list out (NULL-terminating it at the tail) if it is not empty.
+Unk_HudDrawList Unk_HudDrawQueue::sub_0af1200()
 {
-    Unk_HudDrawList r;
-    __builtin_memset(&r, 0, 0x19);   // two overlapping 16-byte stores [V 0xaf120c]
+    Unk_HudDrawList list;
+    list.m_first = NULL;
+    list.m_08 = NULL;
+    list.m_10 = NULL;
+    list.m_18 = 0;
     if (m_list.m_next != &m_list) {
-        r.m_first = m_list.m_next;
-        r.m_08 = m_80;
-        r.m_10 = m_88;
+        list.m_first = m_list.m_next;
+        list.m_08 = m_80;
+        list.m_10 = m_88;
         m_list.m_prev->m_next = NULL;
     }
-    return r;
+    return list;
 }
 
 // @func 0x00af1240
-void HudDrawQueue::sub_0af1240()
+// Empties the list and the arena.
+void Unk_HudDrawQueue::sub_0af1240()
 {
     m_list.m_next = &m_list;
     m_list.m_prev = &m_list;
@@ -119,16 +234,16 @@ void HudDrawQueue::sub_0af1240()
 }
 
 // @func 0x00af1270
-// Empty (two callers).  INFERRED: no parameters.
-void sub_0af1270(void)
+void sub_0af1270(void* p)
 {
 }
 
 // @func 0x00af1280
-// Empty (two callers).  INFERRED: no parameters.
-void sub_0af1280(void)
+void sub_0af1280(void* p)
 {
 }
 
+Unk_HudDrawQueue g_181db90;   // .bss 0x181db90 [V]
+
 // @func 0x00af1290 sym=_GLOBAL__sub_I_hud_draw_queue.cpp
-HudDrawQueue g_181db90;
+// Static initialiser: constructs g_181db90.

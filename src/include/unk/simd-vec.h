@@ -150,4 +150,9 @@ void sub_0c74340(Unk_Vec4 *s, const Unk_Vec4 &o);
 float sub_0c73930(float x);
 float sub_0c73a30(float x);
 
+// TU 706 (no path, not reconstructed): |b - a|^2 < eps^2 in every lane (Dot3 splat compared with
+// eps*eps).  Callers pass a splatted tolerance (0.01, 2.0, 5.0 in behavior-avoid.cpp).  Role [I]
+// (appended by o55-gbeh-3).
+bool sub_06e0110(const Unk_Vec4 &a, const Unk_Vec4 &b, const Unk_Vec4 &eps);
+
 #endif // UNK_SIMD_VEC_H

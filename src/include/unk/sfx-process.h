@@ -615,4 +615,10 @@ void sub_0735fb0(void *context, uint32_t a, bool b)
 void sub_0702e10(Unk_SfxSpawnInfo* pInfo, StringId32 soundId, Unk_ProcessHandle hParent, U32 a5,
                  StringId32 a6, U32 a7);   // 0x702e10
 
+// sfx-process.cpp (TU 724), appended by o55-gphy-1 for character-ragdoll.cpp (0x2b91a5): build the
+// spawn info of a sound process in place (caller storage, 0x220 bytes [I]; 53 callers): runs the
+// vt_14ed1f0 base with type 0xf18aaf1b, installs vt_14d83b8, stores soundId (esi) and flags (edx,
+// +0x200) [V 0x703401..0x703475].  Roles [I].
+void sub_07033f0(void* pInfo, StringId32 soundId, uint32_t flags);   // 0x7033f0
+
 #endif // UNK_SFX_PROCESS_H

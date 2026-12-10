@@ -305,3 +305,40 @@ public:
 
     U8 field_38[0x38];   // +0x38 UNRESOLVED (members of TU 159); size 0x70 [V new 0x70 at 0x118312]
 };
+
+// ---------------------------------------------------------------------------
+// Appended by o55-gbeh-3 for behavior-avoid.cpp (TU 153).
+// ---------------------------------------------------------------------------
+
+// behavior.h inline (assert 'pParams->m_typeId == typeId', function 'BehaviorPunOptional', line
+// 0x29 [N]): like BehaviorPunRequired, but a NULL parameter block is allowed (no assert).  [V 0x125953]
+template <typename T>
+static inline const T* BehaviorPunOptional(const void* pRawParams, U32 typeId)
+{
+    const T* pParams = (const T*)pRawParams;
+    if (pParams)
+        RECON_ASSERT(pParams->m_typeId == typeId, "pParams->m_typeId == typeId", BEHAVIOR_H_FILE, "BehaviorPunOptional", 0x29);
+    return pParams;
+}
+
+// BehaviorMoveTo (behavior-move-to.cpp TU 128): unk/behavior-params.h (its parameters hold a
+// Unk_LookAimStorage from unk/game-ai.h, which this header cannot include).
+
+// BehaviorTurnToFace (TU 138, no path; type id 0xa3d17d9f, vtable 0x1481f40, 0x70 bytes).
+class BehaviorTurnToFace : public Behavior
+{
+public:
+    struct Params   // 0x30 bytes [I: stack slot in 0x125ce0]
+    {
+        Params();                // 0x111500
+        U32      m_typeId;       // +0x00 [V] 0xa3d17d9f
+        U32      field_04;       // +0x04 [V] 0
+        U8       pad_08[8];
+        Unk_Vec4 field_10;       // +0x10 [V] 0
+        I32      field_20;       // +0x20 [V] 1
+    };
+    BehaviorTurnToFace(const void* pRawParams);   // 0x1115e0
+    virtual ~BehaviorTurnToFace();
+
+    U8 data_38[0x38];    // +0x38 (+0x40 copy of the parameters [V]); size 0x70
+};

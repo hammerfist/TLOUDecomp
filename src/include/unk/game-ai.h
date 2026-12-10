@@ -875,4 +875,52 @@ static inline U32 Unk_NpcLimboCount(const Unk_NpcManager* pMgr)          // +0x5
     return *(const U32*)((const U8*)pMgr + 0x5350);
 }
 
+// ---------------------------------------------------------------------------
+// Appended by o55-gbeh-3 for ai/behavior/behavior-search-clear-graph.cpp (TU 158).  [V]
+// ---------------------------------------------------------------------------
+// 0xffffffff in .data (read, never written by the code seen): the invalid search-graph id [I];
+// about 75 readers.  Owner TU UNRESOLVED.
+extern U32 g_151a1c8;
+// search-knowledge.cpp (TU 256): +0xa30 = a1 and +0xa70 = frame after shifting a 16-entry history
+// (count +0xab0) [V 0x229e70]; roles [I].  The frame is passed by value (hidden reference).
+void sub_0229e70(Unk_SearchKnowledge* pSk, I32 a1, Unk_AiFrame frame);
+bool sub_022adc0(const Unk_SearchKnowledge* pSk, float f);   // 0x22adc0 +0xd00 > f
+static inline U16 Unk_SearchKnowledgeFlags(const Unk_SearchKnowledge* pSk)   // +0x04 [V 0x12bcb0]
+{
+    return *(const U16*)((const U8*)pSk + 4);
+}
+
+// ---------------------------------------------------------------------------
+// Appended by o55-gphy-1 for item-drop.cpp (TU 57).  Argument registers [V abi]; roles [I].
+// ---------------------------------------------------------------------------
+// weapon/process-weapon-base.cpp (TU 684): calls fn(id, entry, pCtx) for every non-empty entry of
+// the weapon-definition list (0x6bee50: {I32 count; U32* ids; void** entries}) until fn returns
+// false [V 0x6bf030].
+typedef bool (*Unk_WeaponDefVisitFn)(U32 id, void* pEntry, void* pCtx);
+void sub_06bf030(Unk_WeaponDefVisitFn fn, void* pCtx);
+// weapon/processweapon.cpp (TU 662) [N string-evidence]: rolled amount from an ammo drop table
+// (weapon definition +0x80) for an item id.
+I32  RollAmmoDropTable(const void* pTable, StringId32 itemId);   // 0x685170
+// game-inventory.cpp (TU 92): amount of itemId held (0x14 entries at +0x14 / U16 counts at +0xf4 of
+// pInv; also visits the weapon list with pOwnerInv) [V 0x89f40].
+U32  sub_0089f40(const void* pInv, StringId32 itemId, const void* pOwnerInv);
+// ai/base/ai-game-util.cpp (TU 119): index in [lo, hi] whose running sum of weights[i] / total
+// first exceeds r (a random number is drawn when r < 0); hi when none [V 0x104b50].
+I32  sub_0104b50(I32 lo, I32 hi, const float* weights, float r);
+// player/player.cpp (TU 482): same prototype as the local copy in melee-interactable.cpp.
+bool sub_049e590(Process* pPlayer);
+
+// Appended by o55-gbeh-4 for ai/behavior/behavior-move-to.cpp (TU 128).  [V abi]; roles [I].
+// npc.cpp (TU 105): paired with sub_00c0bf0(npc, 1) when the behaviour stops.
+void sub_00c0b60(Character* pNpc, U32 id, U32 mode);
+// nav-character.cpp (gamelib TU 874).  MoveToActionPack [string-evidence: DB name].
+void MoveToActionPack(Character* pNpc, const Unk_ActionPack* pAp, const Unk_NavMoveParams* pParams);   // 0x869a60
+void sub_0872260(Character* pNpc, U32 mode);   // 0x872260 counterpart of sub_08721b0 (no id)
+
+// ai/base/ai-game-util.cpp (TU 119).  Appended by o55-gply-5 for grenade-magnet.cpp.  [V abi]
+// 0x104c60 is RandomRange (assert function name, expression 'pRange'; name not recorded in the
+// DB yet): min + rand * (max - min) of a {min, max} pair; 0 (after the assert) for NULL.
+float sub_0104c60(const float* pRange);   // 0x104c60
+float sub_0104b10();                      // 0x104b10 thunk to sub_0c6f700 (random float [I])
+
 #endif // UNK_GAME_AI_H

@@ -305,7 +305,7 @@ public:
     virtual U32 vf_3d8();                                        // +0x3d8 0x0038680
     virtual U32 vf_3e0();                                        // +0x3e0 0x0038690
     virtual U32 vf_3e8();                                        // +0x3e8 0x00386a0
-    virtual U32 vf_3f0();                                        // +0x3f0 0x00386b0
+    virtual bool vf_3f0();                                       // +0x3f0 0x00386b0 (bool [V]: callers test al, PushObject 0x2e9580 sets al; o55-gint-1)
     virtual void vf_3f8();                                       // +0x3f8 0x00386c0
     virtual void vf_400();                                       // +0x400 0x00386d0
     virtual void vf_408(U64 a1);                                 // +0x408 0x07e7510
@@ -350,9 +350,9 @@ public:
     virtual U32 vf_540();                                        // +0x540 0x0038830
     virtual U32 vf_548();                                        // +0x548 0x0038840
     virtual U32 vf_550();                                        // +0x550 0x0038850
-    virtual U32 vf_558();                                        // +0x558 0x0038860
-    virtual U32 vf_560(U64 a1);                                  // +0x560 0x0038870
-    virtual U32 vf_568();                                        // +0x568 0x0038880
+    virtual bool vf_558();                                       // +0x558 0x0038860 (bool [V]: PushObject 0x2d6b60 sets al; o55-gint-1)
+    virtual bool vf_560(U64 a1);                                 // +0x560 0x0038870 (bool [V]: PushObject 0x2d6bd0; o55-gint-1)
+    virtual bool vf_568();                                       // +0x568 0x0038880 (bool [V]: PushObject 0x2d6e40; o55-gint-1)
     virtual U32 vf_570(U64 a1, U64 a2, U64 a3);                  // +0x570 0x0038890
     virtual U64 vf_578();                                        // +0x578 0x00388a0
     virtual void vf_580(U64 a1, float f1, float f2);             // +0x580 0x07ea3c0
@@ -1829,5 +1829,63 @@ U8 sub_0062a70();   // 0x62a70 returns 4 (declared by o55-gkn-1 for target-appra
 struct Unk_PointCurve;
 float sub_0866810(const Unk_PointCurve* pCurve, float x);   // 0x866810 value at x
 float sub_0866d50(const Unk_PointCurve* pCurve);            // 0x866d50 x of the last point
+
+// ---- nd-game-object.cpp (TU 818) free functions; declared by o55-gint-1 for item-pickup.cpp (same
+// prototypes as the definitions) ----
+void sub_07dde20(NdGameObject* pObj, U32 id, bool apply);   // select the shimmer setting [I]
+void sub_07ddf80(NdGameObject* pObj, float intensity);      // shimmer intensity [I]
+
+// nd-game-object.cpp (TU 818); same prototypes as the definitions / nd-drawable-object.cpp's
+// declaration.  Declared by o55-gint-1 for conversation-piece.cpp.
+void sub_07e0100(NdGameObject* pObj, bool b);   // enable the nav blocker [I]
+void sub_07e8f60(NdGameObject* p);              // called after the Active update [I]
+
+// draw-control.cpp (TU 1266) 0xad0930: applies a flag word to every mesh entry of a draw control
+// (+0x18 entries of 0x210 bytes, +0x20 count); role [I].  Appended by o55-gply-3 (flashlight.cpp).
+void sub_0ad0930(void* pDrawControl, U32 flags);
+
+// character-util.cpp (TU 30), appended by o55-gply-3.  Custom attach point specs: array
+// {specs, count}, 0x20-byte entries [V 0x37949, 0x37a99..0x37b30].
+struct Unk_CustomAttachSpec
+{
+    StringId32 m_id;          // +0x00 [V] attach point id
+    StringId32 m_jointId;     // +0x04 [V] joint name id; 0xa7cd2ff2 = no joint (index -1)
+    float      m_pos[3];      // +0x08 [V] offset position
+    float      m_angles[3];   // +0x14 [V] Euler angles in degrees (scaled by pi/180)
+};
+struct Unk_CustomAttachSpecArray
+{
+    const Unk_CustomAttachSpec* m_pSpecs;   // +0x00 [V]
+    U32                         m_count;    // +0x08 [V]
+};
+void sub_0037890(...);   // 0x37890 empty (27 callers pass arguments; compiled-out debug output [I])
+U32  CountCustomAttachPoints(Process* pObj, const Unk_CustomAttachSpecArray* pSpecArray);   // 0x378a0
+void AddCustomAttachPoints(Process* pObj, const Unk_CustomAttachSpecArray* pSpecArray);     // 0x379a0
+bool sub_0037b70(Process* pObj);   // 0x37b70
+
+// character-hand-ik.cpp (TU 71): allocate and construct the hand IK object (0x270 bytes, vtable
+// 0x147b9b8; layout file-local in that file).  Caller 0x49d6b0.  Appended by o55-gply-3.
+class Unk_147b9b8;
+Unk_147b9b8* sub_0066cb0();
+
+// character.cpp (TU 801); same prototypes as the definitions.  Declared by o55-gnet-2.
+void sub_07c2580(float yaw, float pitch, Character* self);   // angle limits +0x57c / +0x580 [I]
+void sub_07c25a0(Character* self, const Unk_Vec4* pDir);     // facing direction +0x590 [I]
+
+// Callees of process-pickup.cpp (TU 362), appended by o55-gint-2.  Prototypes as declared
+// locally by nd-game-object.cpp / nd-attachable-object.cpp / character.cpp; roles [I].
+void sub_0ad2480(void* pDrawControl);                 // draw-control.cpp
+void sub_0ad2400(void* pDrawControl, bool b);         // draw-control.cpp
+void sub_0acfc90(void* pDrawControl, I32 i);          // draw-control.cpp
+void sub_0acf840(void* pDrawControl, I32 i);          // draw-control.cpp
+void sub_0ad11e0(void* pDrawControl, U32 id);         // draw-control.cpp
+void sub_0ad09c0(void* pDrawControl, U32 flags);      // draw-control.cpp clear flags
+void sub_0ad1250(void* pDrawControl);                 // draw-control.cpp (tail-calls 0x7ead60)
+void sub_07e0830(Process* pObj, U32 a);               // nd-game-object.cpp
+void sub_07e9990(Unk_ProcessStateObj* pState);        // nd-game-object.cpp: empty Enter of NdGameObject's Active
+void sub_091dd60(void* pBody, U32 a);                 // composite-body.cpp
+void sub_09f6ee0(void* pJoints, Unk_Mat44* pOut, U32 index);   // TU 1113: joint transform (object space)
+void sub_0a1f8d0(void* p, const Locator* pLoc, const Locator* pJointLocs, U32 count, void* p70,
+                 void* p140);                          // TU 1144 (7 arguments: [rsp] at 0x2d7fb3)
 
 #endif // UNK_GAME_OBJECT_H

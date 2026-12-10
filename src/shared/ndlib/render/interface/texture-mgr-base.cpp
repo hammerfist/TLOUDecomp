@@ -31,7 +31,6 @@
 
 #define TMB_FILE "c:/perforce/discbot02/t1ps4final-1.11/shared/src/ndlib/render/interface/texture-mgr-base.cpp"
 
-static const uint32_t kMaxLoadedTextures = 0x2000;   // [N]
 static const uint32_t kFourccDds = 0x20534444;       // 'DDS ' ('FOURCC_DDS' [N])
 static const uint32_t kFourccDxt5 = 0x35545844;      // 'DXT5'; 'DXT1' | 0x04000000 is the same value
 static const uint32_t kDdsRequired = 0x1007;         // 'kRequired' [N]: caps, height, width, pixel format

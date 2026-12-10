@@ -114,7 +114,7 @@ void sub_0b13360(Unk_GfxContext* pCtx, uint32_t value)
         w = 1;
     if (h == 0)
         h = 1;
-    const uint8_t* pCam = sub_0aa82a0(0);
+    const uint8_t* pCam = (const uint8_t*)sub_0aa82a0(0);
     void* pGpu = NULL;
     void* alloc = *(void**)(g_1a75f30 + 0x618);
     uint32_t* cb = (uint32_t*)sub_0b436b0(&alloc, 0x40, &pGpu);

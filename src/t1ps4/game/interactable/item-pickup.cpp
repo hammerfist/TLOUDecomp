@@ -1,0 +1,342 @@
+// t1ps4/src/game/interactable/item-pickup.cpp (TU 355, 0x2c0760..0x2c1ac5, 25 functions).
+// Reconstruction by o55-gint-1.  Path from the assert strings ('m_pInteractCtrl' in Init,
+// 'pData' in SpawnFromSaveNoLock, 'pSelf' in GetHudAmmoCount).
+//
+// ItemPickup (type record g_158b760, vtable 0x14a1138, 0x520 bytes, parent ProcessPickup; class
+// declarations in unk/game-interactable.h): a pickup whose item comes from the DC list of item
+// pickups (LookupPointer 0x95dc9038 in network games, else 0x8700224c; entries keyed by the
+// spawn key 0xb9458182).  The amount is the spawn key 0x7ae5b88d or a random value in the
+// entry's range, scaled by the difficulty setting for entry kinds 0/1.  In single-player games
+// the pickup keeps a per-level save record (serial-save-data.cpp).
+//
+// Not reconstructed (left out, see the report): 0x2c0ea0 (vf_698), 0x2c1090 (SpawnFromSaveNoLock),
+// 0x2c11b0 (interact control vf_10), 0x2c1840 (GetHudAmmoCount: needs a Process* argument on
+// NdInteractControl::vf_a8, declared without one in unk/nd-interactable.h).
+//
+// Names with image evidence: ItemPickup, ItemPickup::Active (type / state records), Init (assert
+// function name), m_pInteractCtrl (assert expression).
+#include <stddef.h>
+#include <stdint.h>
+
+#include "unk/assert.h"
+#include "unk/process.h"
+#include "unk/script.h"             // LookupPointer
+#include "unk/memory.h"             // sub_0c6f800
+#include "unk/level.h"              // Level, sub_079f680
+#include "unk/startup.h"            // g_1524a70
+#include "unk/game-object.h"
+#include "unk/nd-interactable.h"
+#include "unk/game-interactable.h"  // ProcessPickup, ItemPickup
+#include "unk/game-ai.h"            // Unk_ItemPickupList, g_15dee08
+#include "unk/save.h"               // g_16107e8, sub_06d1160 ...
+
+void* operator new(size_t size);
+void  operator delete(void* p) noexcept;
+inline void* operator new(size_t, void* p) noexcept { return p; }
+
+#define ITEM_PICKUP_FILE "c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/interactable/item-pickup.cpp"
+
+Unk_TypeRecord  g_158b760;   // type record "ItemPickup"
+Unk_StateRecord g_158b7f0;   // ItemPickup "Active", priority 6
+
+// Save data handed in the spawn info (+0x28) when the pickup is restored (file-local view: only
+// the members read by Init) [V 0x2c09b4..0x2c0c68].
+struct Unk_ItemPickupSpawnSave
+{
+    U8  pad_00[0x14];
+    U32 m_itemId;     // +0x14 -> m_itemId
+    U32 field_18;     // +0x18 -> field_500
+    U32 m_levelId;    // +0x1c level name id (sub_079f680)
+    I32 m_amount;     // +0x20 -> m_amount
+    U8  field_24;     // +0x24 -> field_50d
+    U8  field_25;     // +0x25 -> field_50e
+    U8  field_26;     // +0x26 passed to sub_02c0d10 as (field_26 == 0)
+};
+
+// Per-level save record written by sub_02c0d10 (0x40 bytes passed) [V 0x2c0d62..0x2c0dcb].
+struct Unk_ItemPickupSaveRecord
+{
+    Locator m_loc;        // +0x00 locator (world)
+    U32     m_itemId;     // +0x20
+    U32     field_24;     // +0x24 vf_260()
+    U32     field_28;     // +0x28 field_500
+    U32     m_defId;      // +0x2c interact control m_defId
+    I32     m_amount;     // +0x30
+    U8      field_34;     // +0x34 field_50d
+    U8      pad_35[0xb];
+};
+
+// Typed calls of spawn-info getter slots +0x08 / +0x10 / +0x20.
+static inline bool Unk_InfoGetBool(Unk_ProcessSpawnInfo* p, StringId32 key, const bool* pDef)
+{
+    typedef bool (*Fn)(Unk_ProcessSpawnInfo*, StringId32, const bool*);
+    return ((Fn)(*(void***)p)[1])(p, key, pDef);
+}
+static inline I32 Unk_InfoGetI32(Unk_ProcessSpawnInfo* p, StringId32 key, const I32* pDef)
+{
+    typedef I32 (*Fn)(Unk_ProcessSpawnInfo*, StringId32, const I32*);
+    return ((Fn)(*(void***)p)[2])(p, key, pDef);
+}
+static inline U32 Unk_InfoGetU32(Unk_ProcessSpawnInfo* p, StringId32 key, const U32* pDef)
+{
+    typedef U32 (*Fn)(Unk_ProcessSpawnInfo*, StringId32, const U32*);
+    return ((Fn)(*(void***)p)[4])(p, key, pDef);
+}
+
+static inline bool Unk_IsItemPickup(const Process* p)
+{
+    return Unk_TypeRecordIsA(p->field_38, &g_158b760);
+}
+
+// @func 0x002c0760 sym=_ZL18ItemPickup_FactoryPvS_
+// Name: DB 'ItemPickup::$TypeFactory' [string-evidence: type record].
+static void* ItemPickup_Factory(void* a, void* b)
+{
+    (void)a;
+    if (b == NULL)
+        b = operator new(sizeof(ItemPickup));
+    return new (b) ItemPickup;
+}
+
+// @func 0x002c07f0
+const Unk_ItemPickupList* sub_02c07f0()
+{
+    return (const Unk_ItemPickupList*)LookupPointer(g_15dee08[0x32] ? 0x95dc9038 : 0x8700224c);
+}
+
+// @func 0x002c0810
+ItemPickup* sub_02c0810(Process* p)
+{
+    if (p && Unk_IsItemPickup(p))
+        return (ItemPickup*)p;
+    return NULL;
+}
+
+// @func 0x002c0850
+const ItemPickup* sub_02c0850(const Process* p)
+{
+    if (p && Unk_IsItemPickup(p))
+        return (const ItemPickup*)p;
+    return NULL;
+}
+
+// @func 0x002c0890
+ItemPickup::ItemPickup()
+{
+    field_500 = 0;
+}
+
+// @func 0x002c0940 sym=_ZN10ItemPickupD0Ev
+
+// @func 0x002c0900 sym=_ZN10ItemPickupD1Ev
+ItemPickup::~ItemPickup()
+{
+}
+
+// Entry of the DC list with the pickup's m_itemId (inline find).
+static inline const Unk_ItemPickupEntry* Unk_FindItemPickupEntry(const ItemPickup* p)
+{
+    const Unk_ItemPickupList* pList = sub_02c07f0();
+    if (pList) {
+        for (U32 i = 0; i < pList->m_count; i++) {
+            if (pList->m_entries[i].m_id == p->m_itemId)
+                return &pList->m_entries[i];
+        }
+    }
+    return NULL;
+}
+
+// @func 0x002c0980
+// Name: Init [string-evidence: assert function name].
+I32 ItemPickup::vf_60(Unk_ProcessSpawnInfo* pInfo)
+{
+    I32 result = ProcessPickup::vf_60(pInfo);
+    if (result > 0)
+        return result;
+    m_flags |= 0x2000000;
+
+    const Unk_ItemPickupSpawnSave* pSave = (const Unk_ItemPickupSpawnSave*)pInfo->field_28;
+    if (pSave) {
+        m_itemId = pSave->m_itemId;
+        field_500 = pSave->field_18;
+        m_amount = pSave->m_amount;
+        field_50d = pSave->field_24;
+        field_50e = pSave->field_25;
+    } else {
+        const U32 defId = 0;
+        m_itemId = Unk_InfoGetU32(pInfo, 0xb9458182, &defId);
+        const I32 defAmount = -1;
+        m_amount = Unk_InfoGetI32(pInfo, 0x7ae5b88d, &defAmount);
+        const I32 def50d = 0;
+        field_50d = Unk_InfoGetI32(pInfo, 0xa488ec77, &def50d) != 0;
+        const bool def50e = false;
+        field_50e = Unk_InfoGetBool(pInfo, 0x7d7dfda0, &def50e);
+    }
+
+    const Unk_ItemPickupEntry* pEntry = Unk_FindItemPickupEntry(this);
+    if (!pEntry) {
+        const Unk_ItemPickupList* pList = sub_02c07f0();
+        if (!pList)
+            return 0xcf10002;
+        const StringId32 nameId = ((Unk_SpawnInfo_14ed1f0*)pInfo)->sub_0a6ecf0();
+        U32 i = 0;
+        for (;;) {
+            if (i >= pList->m_count)
+                return 0xcf10002;
+            if (pList->m_entries[i].field_08 == nameId)
+                break;
+            i++;
+        }
+        pEntry = &pList->m_entries[i];
+        m_itemId = pEntry->m_id;
+    }
+
+    RECON_ASSERT(m_pInteractCtrl, "m_pInteractCtrl", ITEM_PICKUP_FILE, "Init", 0x67);
+    if (pEntry->field_0c == 1)
+        m_pInteractCtrl->sub_07ae5f0(0x506a841a);
+    field_420 = pEntry->field_04;
+
+    if (m_amount < 0) {
+        const I32 lo = pEntry->field_14;
+        const I32 hi = pEntry->field_18;
+        if (hi > lo)
+            m_amount = sub_0c6f800() % (U32)(hi + 1 - lo) + lo;
+        else
+            m_amount = lo;
+    }
+    if (pEntry->field_0c <= 1 && g_15198f8.sub_00727f0() >= 5) {
+        const float amount = (float)m_amount;
+        const __m128 scaled = _mm_set_ss(amount * *(const float*)(g_15198f8.sub_0072830() + 0x7c));
+        m_amount = (I32)_mm_cvtss_f32(_mm_ceil_ss(scaled, scaled));   // ceilf (vroundss 0xa)
+    }
+    if (g_15198f8.sub_00727f0() <= 3) {
+        const U32 shimmerId = pEntry->field_28;
+        sub_07ddf80(this, 1.0f);
+        sub_07dde20(this, shimmerId, true);
+    }
+
+    result = 0;
+    if (pSave) {
+        Level* pLevel = sub_079f680(g_1524a70.field_48, pSave->m_levelId);
+        if (pLevel) {
+            sub_0a7f3f0(this, pLevel);
+            sub_02c0d10(pSave->field_26 == 0);
+        }
+    }
+    return result;
+}
+
+// @func 0x002c0c90
+const Unk_ItemPickupEntry* ItemPickup::sub_02c0c90() const
+{
+    return Unk_FindItemPickupEntry(this);
+}
+
+// @func 0x002c0d10
+// INFERRED: writes the pickup's per-level save record (single-player games only).
+bool ItemPickup::sub_02c0d10(bool b)
+{
+    if (g_15dee08[0x32])
+        return false;
+    Level* pLevel = (Level*)m_pLevel;
+    if (!pLevel)
+        return false;
+    if (!pLevel->m_nameId)
+        return false;
+    Unk_ItemPickupSaveRecord rec;
+    rec.m_loc = m_boundFrame.GetLocatorWs();
+    rec.m_itemId = m_itemId;
+    rec.field_24 = vf_260();
+    rec.field_28 = field_500;
+    rec.m_defId = ((NdInteractControl*)vf_1e8())->m_defId;
+    rec.m_amount = m_amount;
+    rec.field_34 = field_50d;
+    if (b)
+        sub_06d1160(&g_16107e8, field_a8, field_30, pLevel->m_nameId, &rec, sizeof(rec));
+    else
+        sub_06d11c0(&g_16107e8, field_a8, field_30, pLevel->m_nameId, &rec, sizeof(rec));
+    return true;
+}
+
+// @func 0x002c0e00
+// OnKillProcess: drops the per-level save record first.
+void ItemPickup::vf_158()
+{
+    if (!g_15dee08[0x32]) {
+        Level* pLevel = (Level*)m_pLevel;
+        if (pLevel && pLevel->m_nameId)
+            sub_06d1bf0(&g_16107e8, field_a8, field_30, pLevel->m_nameId);
+    }
+    ProcessPickup::vf_158();
+}
+
+// @func 0x002c0e50
+bool ItemPickup::sub_02c0e50()
+{
+    if (g_15dee08[0x32])
+        return false;
+    Level* pLevel = (Level*)m_pLevel;
+    if (!pLevel)
+        return false;
+    if (!pLevel->m_nameId)
+        return false;
+    return sub_06d1bf0(&g_16107e8, field_a8, field_30, pLevel->m_nameId);
+}
+
+// @func 0x002c18f0
+Unk_ProcessStateObj* ItemPickup::Active::StateFactory(const Unk_StateRecord* pRecord, void* pMem)
+{
+    (void)pMem;
+    Active* s = new Active;
+    s->m_pRecord = pRecord;
+    return s;
+}
+
+// @func 0x002c1920
+void ItemPickup::vf_58()
+{
+    sub_0a802a0(this, &g_158b7f0);
+}
+
+// @func 0x002c1940 sym=_ZN29Unk_ItemPickupInteractControlD0Ev
+
+// @func 0x002c1930 sym=_ZN29Unk_ItemPickupInteractControlD1Ev
+Unk_ItemPickupInteractControl::~Unk_ItemPickupInteractControl()
+{
+}
+
+// @func 0x002c1960
+Unk_PickupInteractControl* ItemPickup::vf_6a0()
+{
+    return new Unk_ItemPickupInteractControl;
+}
+
+// @func 0x002c19b0 sym=_ZN10ItemPickup6ActiveD0Ev
+
+// @func 0x002c19a0 sym=_ZN10ItemPickup6ActiveD1Ev
+ItemPickup::Active::~Active()
+{
+}
+
+// @func 0x002c19d0
+void ItemPickup::Active::Update()
+{
+    NdDrawableObject::Active::Update();
+    ItemPickup* pSelf = (ItemPickup*)m_pOwner;
+    ((NdInteractControl*)pSelf->vf_1e8())->vf_20(m_pOwner);
+}
+
+// @func 0x002c1a10 sym=_GLOBAL__sub_I_item_pickup.cpp
+// Static initialiser: type "ItemPickup" (parent ProcessPickup, 0x10000), state "Active" (6).
+static struct Unk_158b758 { U32 m_value; Unk_158b758() : m_value(0) {} } s_158b758;   // UNRESOLVED
+static void RegisterTypes()
+{
+    static const char kName[] = "ItemPickup";
+    StringId32 id = StringToStringId(kName, true);
+    sub_0beb8e0(&g_158b760, (void*)kName, id, ItemPickup_Factory, 0x10000,
+                StringToStringId("ProcessPickup", true));
+    __cxa_atexit((void (*)(void*))sub_0bebaa0, &g_158b760, g_1520448);
+    sub_001b9a0(&g_158b7f0, kName, "Active", ItemPickup::Active::StateFactory,
+                StringToStringId("Active", true), 6);
+}
+static struct Unk_Init355 { Unk_Init355() { RegisterTypes(); } } s_init355;

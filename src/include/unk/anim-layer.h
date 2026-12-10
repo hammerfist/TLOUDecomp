@@ -2890,3 +2890,19 @@ void sub_09c6e90(AnimLayer* pLayer, uint8_t mode, float time);   // 0x9c6e90
 void sub_09c6ed0(AnimLayer* pLayer);                             // 0x9c6ed0
 // TU 1111: m_fade = m_2c = clamp(f, 0, 1); m_30 = m_34 = 0.  [V 0x9f5190]
 void sub_09f5190(AnimLayer* pLayer, float f);                    // 0x9f5190
+
+// joint-chain.cpp (TU 1133, not reconstructed) 0xa180d0: chain update after the solve; the
+// bool is tested once (0xa18242).  Roles [I].  Appended by o55-gply-3 (character-hand-ik.cpp).
+void sub_0a180d0(Unk_JointChain* pChain, bool flag);
+
+// anim-control.cpp (TU 1114, not reconstructed).  Appended by o55-gply-5 (player-flame.cpp).
+// 0x9f9540: creates layer layerId; edx is passed through untouched (blend mode [I]: 2 for the
+// 'pAddLayer', 1 for the 'pPartLayer' of player-flame.cpp), ecx a priority [I].  [V abi]
+AnimLayer* sub_09f9540(void* pAnimControl, uint32_t layerId, uint32_t blendMode, uint32_t priority);   // 0x9f9540
+// 0x9fb640: fades layer layerId out (sub_09c6e90(layer, mode, time)) when it exists and is active;
+// true when it did.  [V 0x9fb640]
+bool sub_09fb640(void* pAnimControl, uint32_t layerId, uint8_t mode, float time);   // 0x9fb640
+// anim-simple-layer.cpp (TU 1096): play anim pAnim on a simple layer with pParams; false when
+// it could not.  Same prototype as the definition (local declaration there).  Appended by
+// o55-gply-5 (character-wall-touch-hand-ik.cpp).
+bool sub_09e10a0(Unk_AnimSimpleLayer* self, Unk_9f99e0_Entry* pAnim, const Unk_AnimSimplePlayParams* pParams);   // 0x9e10a0

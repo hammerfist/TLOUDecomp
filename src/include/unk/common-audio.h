@@ -247,4 +247,18 @@ public:
     void *field_108;          // +0x108 [V] pointer from spawn info.
     uint8_t pad_110[0x10];
 };
+// Appended by o55-gply-4 (player-event-handler.cpp, TU 560): dialog-manager.cpp (TU 10)
+// request wrappers.  The manager argument is not read.  [V abi, 0x173a0 / 0x172b0]
+struct FactDictionary;     // unk/facts.h
+class ConversationHandle;  // unk/sfx-process.h
+// Speakers from a selector (+0x18 count, slot +0x08); without speakers and with a context,
+// tail-calls 0x735fb0.
+void sub_00173a0(void* pMgr, U32 id, Unk_SpeakerSelector* pSel, const FactDictionary* pFacts, void* pContext);
+// Two speakers: the user ids (+0xa8) of a and b.
+void sub_00172b0(void* pMgr, U32 id, const Process* a, const Process* b, const FactDictionary* pFacts,
+                 const ConversationHandle* pHandle, void* pContext);
+// Facts only (no speaker); same parameter list as the definition in dialog-manager.cpp.
+// Appended by o55-gply-4 (player-pickup.cpp, TU 460).  [V 0x448fb1]
+void sub_0016fc0(void* pMgr, U32 id, const FactDictionary* pFacts, const ConversationHandle* pHandle,
+                 void* pContext);
 #endif // UNK_COMMON_AUDIO_H

@@ -663,6 +663,10 @@ char *sub_0bfdd60(const char *str, const char *file, uint32_t line, const char *
 // definition.  Declared by o55-gctl-1 for the traversal controller (TU 194).
 bool sub_0bf3250(const Unk_Bitmap2d* bm, const float* p);   // 0xbf3250
 
+// ---- string-cache.cpp (TU 1399): string duplicate, same prototype as the definition at
+// 0xbfdd60.  Declared by o55-rnd-8 for ngen/json-dom.cpp (called with "", 0, "").
+char *sub_0bfdd60(const char *str, const char *file, uint32_t line, const char *func);   // 0xbfdd60
+
 // ---- frame-params.cpp (TU 1059), the rest of the TU (appended by o55-ndmisc-2; same prototypes as
 // the definitions in src/shared/ndlib/frame-params.cpp).  sub_09b1f40 is declared in unk/startup.h,
 // sub_09b2060 in unk/render.h.
@@ -674,3 +678,44 @@ void    sub_09b2140(void);                     // 0x9b2140 initialise the frame 
 void    DisableGameFrame(void);                // 0x9b21a0 [N]
 void    sub_09b23b0(void);                     // 0x9b23b0 undo DisableGameFrame [I]
 void    sub_09b2500(void);                     // 0x9b2500
+
+// ---- TU 1404 (no path): float-history plot drawing; appended by o55-rnd-7 for
+// render/interface/texture-streamer.cpp (TU 1299). ----
+struct Unk_WindowContext;
+// Ring of float samples (0x20 bytes; same field order as Unk_0bf7400 +0xd0..+0xe8).
+// Read by sub_0c02f40 [V 0xc02f77..0xc02f8b]; pushed inline by TU 1299 [V 0xb0b484].
+struct Unk_FloatRing {
+    int32_t  start;      // +0x00 [V] oldest sample
+    int32_t  write;      // +0x04 [V] next write index
+    int32_t  count;      // +0x08 [V]
+    uint32_t pad_0c;
+    float   *data;       // +0x10 [V]
+    int32_t  capacity;   // +0x18 [V]
+    uint32_t pad_1c;
+};
+// Plot style block passed to sub_0c02f40 (stack object in 0xb0b250; roles [I]).
+struct Unk_0c02f40_Style {
+    int32_t  field_00;     // +0x00 [V] 0
+    uint8_t  field_04[7];  // +0x04 [V] all 1 in TU 1299; +0x08 tested by sub_0c02f40
+    uint8_t  pad_0b;
+    uint32_t color;        // +0x0c [V] 0x80c800ff in TU 1299 [I role]
+    uint8_t  field_10;     // +0x10 [V] 1
+    uint8_t  field_11;     // +0x11 [V] 1
+    uint8_t  pad_12[2];
+    float    range[4];     // +0x14 [V] {0, max, -1, -1}; +0x1c read by sub_0c02f40 [I role]
+};
+void sub_0c02f40(Unk_0c02ef0_Rect *r, Unk_WindowContext *pWin, Unk_FloatRing *ring, void *p4,
+                 const Unk_0c02f40_Style *style);   // 0xc02f40 draw the plot [I]; p4 role UNRESOLVED
+
+// type-factory.cpp alias record constructor / destructor (same prototypes as the local declarations
+// in particle-spawner.cpp, tu_0805.cpp, tu_0815.cpp); declared here by o55-gint-1.
+void sub_0bebcd0(Unk_TypeAlias* a, uint32_t id, uint32_t field14, uint64_t field18);
+void sub_0bebdf0(Unk_TypeAlias* a);
+
+// boxedvalue.cpp (TU 1386): value as bool, `def` for non-scalar types (same prototype as the
+// definition 0xbecf20).  Declared by o55-gnet-2.
+bool sub_0becf20(const BoxedValue *v, bool def);
+
+// tu_1381.cpp (TU 1381): id of "<base><index>" (prototype as declared locally by id-group.cpp and
+// nd-drawable-object.cpp).  Appended by o55-gint-2 for interactable.cpp.
+uint32_t sub_0be8750(uint32_t base, int32_t index, bool flag);   // 0xbe8750 [I role]

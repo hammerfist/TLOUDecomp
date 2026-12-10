@@ -146,7 +146,11 @@ struct Unk_1524a70_18
     float field_14;        // +0x14 [V] period of Clock::field_14
     U8    pad_18[8];
     float field_20;        // +0x20 [V] default Clock::field_0c
-    U8    pad_24[0x90 - 0x24];
+    U8    pad_24[0x38 - 0x24];
+    I64   field_38;        // +0x38 [V] frame stamp copied to NdInteractControl +0x20 / +0x28 (interactable.cpp 0x2d1edb; o55-gint-2)
+    U8    pad_40[0x58 - 0x40];
+    I32   field_58;        // +0x58 [V] frame stamp stored in NdInteractControl +0x38 (interactable.cpp 0x2d2126; o55-gint-2)
+    U8    pad_5c[0x90 - 0x5c];
     Clock field_90;        // +0x090 [V] clock given to PersistentEvent processes (m_frame read at +0xa0)
     U8    pad_d8[0x120 - 0xd8];
     Clock field_120;       // +0x120 [I] clock whose m_frame (+0x130) is read by 0xa750c0/0xa75110
@@ -803,5 +807,11 @@ static inline Process* Unk_ProcessFromHandleNoMark(Unk_ProcessHandleRec* pRec, U
         RecordProcessAccess(p, "", 0, "");
     return p;
 }
+
+// process.cpp (TU 1220): the process is in the state with id `stateId` (same prototype as the
+// definition 0xa7f180).  Declared by o55-gnet-2.
+bool sub_0a7f180(const Process* p, StringId32 stateId);
+
+Process* sub_0a6f4d0(Process* p);                                           // 0xa6f4d0 p when m_flags bit 0 is set, else NULL (process-tree.cpp; appended by o55-gply-4)
 
 #endif // UNK_PROCESS_H

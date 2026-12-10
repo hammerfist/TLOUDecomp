@@ -16,6 +16,7 @@
 #include "unk/nd-tu-statics.h"
 #include "unk/assert.h"
 #include "unk/render.h"
+#include "unk/ndlib-gui.h"   // Unk_HudDrawQueue, g_181db90
 
 // @func 0x00af7d50 sym=_ZL11sub_0af7d50PcmPKcz
 // @func 0x00af7e10 sym=_ZL11sub_0af7e10PKcibS0_z
