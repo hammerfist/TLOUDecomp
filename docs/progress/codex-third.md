@@ -92,3 +92,4 @@
 - Reconstructed `sub_0015060`: clears the matching dictionary field, initializes faction state, copies the two observed 16-byte blocks, walks the CharacterTree with callback `0x15160`, and tail-calls the player stat-manager routine with its state object.
 - Added `unk/game-player.h` for the cross-subsystem function/global declaration, and the observed constant declarations to `unk/common-audio.h`. The function name remains a placeholder.
 - ABI check found no contradiction. The TU compiles; `0x15060` reports `MISMATCH` and has not been behaviorally tested. All seven `common-audio.h` consumers compiled. TU 10 now has 37 reconstructed functions: 14 `MATCH`, 2 `MATCH*`, 21 `MISMATCH`.
+- Implementation commit: `b0d65ca` (`Reconstruct TU 10 shared state initialization`).
