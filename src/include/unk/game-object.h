@@ -1891,4 +1891,8 @@ void sub_0a1f8d0(void* p, const Locator* pLoc, const Locator* pJointLocs, U32 co
 // character.cpp (TU 801), same prototype as the definition.  Appended by o55-gmel-1.
 bool sub_07c0330(Character* self);   // 0x7c0330
 
+// nd-game-object.cpp (TU 818): attach system of the object (+0x168), same prototype as the
+// definition.  Appended by o55-ganim-1 for t1ps4/game/anim/gesture-util.cpp.
+void* sub_07e3df0(NdGameObject* pObj);   // 0x7e3df0
+
 #endif // UNK_GAME_OBJECT_H

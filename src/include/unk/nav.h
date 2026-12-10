@@ -1403,3 +1403,8 @@ Unk_NavPoly* sub_08a3650(const Unk_ActionPack* pAp, const Unk_ApRegisterParams& 
                          Unk_NavMesh** ppMesh, Unk_NavPoly** ppPoly);
 // Stores a, b at +0xe0 / +0xf0, sets +0x100, tail-calls 0x8a4560. [V]
 void         sub_08a4530(Unk_CoverActionPack* pAp, const Unk_Vec4& a, const Unk_Vec4& b);
+
+// nav-character.cpp (TU 874), not reconstructed: a locator of the NavCharacter (sret; built from
+// its parent space and +0x740/+0x750) [V 0x86bdf0].  Appended by o55-ganim-1 for
+// t1ps4/game/anim/gesture-util.cpp, which reads only its position.  Role UNRESOLVED.
+Locator sub_086bdf0(NdGameObject* pChar);   // 0x86bdf0
