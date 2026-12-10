@@ -774,4 +774,8 @@ Unk_BoxedValue* sub_0a71ca0(Unk_BoxedValue* ret, Unk_ProcessHandleRec* senderRec
 struct Unk_PtrPair_1210;
 void sub_0a74940(Unk_PtrPair_1210* p, int64_t delta, uintptr_t lo, uintptr_t hi);
 
+// process.cpp 0xa7f2f0: formatted process error (passes the text to vf_168); same prototype as the
+// private copies in tu_0809.cpp and others.  Appended by o55-gcut-1.
+void sub_0a7f2f0(Process* p, const char* fmt, ...);
+
 #endif // UNK_PROCESS_H

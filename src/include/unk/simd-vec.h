@@ -142,4 +142,9 @@ bool sub_0c743f0(const Unk_Vec4 &a, const Unk_Vec4 &b);
 // declared for region.cpp (o55-greg-1).
 void sub_0c74340(Unk_Vec4 *s, const Unk_Vec4 &o);
 
+// TU 1496 (tu_1496.cpp): next representable float towards +inf / -inf.  Same prototypes as the
+// definitions; declared for fact-manager.cpp (o55-gcut-1).
+float sub_0c73930(float x);
+float sub_0c73a30(float x);
+
 #endif // UNK_SIMD_VEC_H

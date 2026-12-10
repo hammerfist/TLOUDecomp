@@ -88,4 +88,8 @@ uint64_t sub_0c86d20(void);
 void     sub_0c86d40(uint64_t value);
 void     sub_0c86c30(void);
 
+// tu_1522.cpp (recon-f): ANSI colour escape for (foreground, background); same prototype as the
+// definition.  Declared by o55-gcut-1 for fact-manager.cpp.
+const char *sub_0c84120(uint32_t fg, uint32_t bg);
+
 #endif // RECON_UNK_MSG_H

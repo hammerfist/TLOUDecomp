@@ -564,3 +564,11 @@ bool sub_07a0450(const Unk_LevelMgr* p, StringId32 id);                // level-
 // feature-db.cpp (o55-gfeat-1); same prototypes as the definitions.
 void sub_0799530(Level* pLevel, void* pFeatureDb);   // add ('Out of featuredb slots')
 void sub_0799580(Level* pLevel, void* pFeatureDb);   // remove (swap with the last)
+
+
+// ---- used by cutscene/nd-cutscene-loader.cpp (TU 976; o55-gcut-1); definitions in load-registry.cpp,
+// level.cpp and level-mgr.cpp (same signatures as there) ----
+void        AddActorWantLoad(Unk_LoadRegistry* r, const WantLoadInfo* pInfo);   // 0x794480 [N]
+void        sub_0794650(Unk_LoadRegistry* r, const WantLoadInfo* pInfo);        // 0x794650 add level want-load
+bool        sub_079e6e0(const Level* pLevel);                                   // 0x79e6e0 status is a loading status
+const char* sub_07a3600(const Unk_LevelMgr* p);                                 // 0x7a3600 name of the loading level

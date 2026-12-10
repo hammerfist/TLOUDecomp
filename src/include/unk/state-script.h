@@ -1186,4 +1186,8 @@ void sub_0775d40(Unk_SsManager* pMgr);   // 0x775d40
 // an SsInstance (same prototype as its definition).
 void sub_0764080(SsInstance* self, I64 delta, uintptr_t lo, uintptr_t hi);
 
+// ss-instance.cpp (TU 757): checked cast to SsProcess (same prototype as its definition); declared
+// by o55-gcut-1 for fact-manager.cpp.
+Process* sub_0764630(Process* p);
+
 #endif // UNK_STATE_SCRIPT_H

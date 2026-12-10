@@ -635,3 +635,10 @@ bool sub_0bef2a0(Unk_LevelSet *set, uint32_t id, void **outLevel, void **outB, v
 // ---- TU 1388 (src/unsorted/tu_1388.cpp; appended by o55-nav-2 for nav-path-node-mgr.cpp) ----
 void sub_0bedc00(const char *fmt, ...);   // 0xbedc00 formatted print
 void sub_0bedd70(const char *fmt, ...);   // 0xbedd70 formatted error print (o55-gcam-1, camera-fixed.cpp)
+
+// ---- TU 1386 boxedvalue.cpp accessors (same prototypes as the definitions; appended by o55-gcut-1
+// for fact-manager.cpp) ----
+int32_t  sub_0becf70(const BoxedValue *v, int32_t def);    // as I32
+uint32_t sub_0becfa0(const BoxedValue *v, uint32_t def);   // as U32
+float    sub_0bed080(const BoxedValue *v, float def);      // as F32
+int32_t  sub_0bed100(const BoxedValue *v, int32_t def);    // 0xbed100 (string-id style getter)

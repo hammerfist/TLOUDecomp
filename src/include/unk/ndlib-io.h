@@ -1341,4 +1341,8 @@ struct Unk_ProcessHandle;   // unk/process-handle.h
 void  sub_0bc8aa0(uint32_t b, const int32_t *pFrames, bool c, float f);              // 0x0bc8aa0
 void  sub_0bc8260(uint32_t a, Unk_ProcessHandle hProcess, uint32_t c, float f0, float f1);   // 0x0bc8260
 
+// settings.cpp (TU 1377) 0xbcb9e0: 4-byte setting through sub_0bcdb10 (key 0x309861e2, then flag 0x08
+// on the returned record); used by cutscene-capture.cpp (o55-gcut-1).  Roles [I].
+void  sub_0bcb9e0(int32_t *addr, const int32_t *value);
+
 #endif // UNK_NDLIB_IO_H
