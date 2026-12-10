@@ -263,4 +263,8 @@ void sub_0016fc0(void* pMgr, U32 id, const FactDictionary* pFacts, const Convers
                  void* pContext);
 // TU 16 vox.cpp: initializes request fields at offsets 0x00..0x38 [V, 0x24350].
 void sub_0024350(void* request);
+
+// TU 16 vox.cpp: opaque state returned at 0x22040; callers read byte +0x11. [V]
+extern uint8_t g_001566d4c[];
+uint8_t* sub_0022040(void); // returns &g_001566d4c [V 0x22040]
 #endif // UNK_COMMON_AUDIO_H

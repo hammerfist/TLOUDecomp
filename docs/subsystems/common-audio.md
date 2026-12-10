@@ -193,6 +193,9 @@ unresolved.
 `sub_0020b90` is an unreferenced one-byte `ret`. Its role is unresolved; it is
 represented as an unnamed zero-argument `void` function.
 
+`sub_0022040` returns the address of opaque global block `g_001566d4c`. Its
+three callers read byte `+0x11`; no evidence identifies the field's role.
+
 `sub_002d550` is a one-byte `ret` referenced by vtable slot `0x1474a90`. The
 exact slot role is unresolved; the receiver is unused.
 

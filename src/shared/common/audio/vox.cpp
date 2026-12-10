@@ -2,6 +2,8 @@
 // Path evidence: unique source-path string in the image. Reconstructing agent: codex-third.
 
 #include "unk/corelib-memory.h"
+#define UNK_HASHTABLE_H_FILE "../../shared/src\\corelib/containers/hashtable.h"
+#include "unk/common-audio.h"
 
 // @func 0x001f620
 // Bare return; the sole observed caller supplies no explicit arguments.
@@ -13,6 +15,13 @@ void sub_001f620(void)
 // Bare return; no callers or table references identify a role.
 void sub_0020b90(void)
 {
+}
+
+// @func 0x0022040
+// Returns the address of the opaque state block; callers read its byte +0x11.
+uint8_t *sub_0022040(void)
+{
+    return g_001566d4c;
 }
 
 // @func 0x002d550

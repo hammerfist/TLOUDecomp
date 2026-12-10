@@ -106,6 +106,12 @@
 - ABI check found no contradiction. `vox.cpp` compiles with `MATCH`; `tlou.py check` exits 0. No behavioral verification was run.
 - Implementation commit: `d946e88` (`Reconstruct TU 16 shared vtable return`).
 
+### TU 16 state-block getter at 0x22040
+
+- Reconstructed the getter to return the address of opaque global `g_001566d4c`; three callers read byte `+0x11` from the returned pointer.
+- Added the cross-TU declaration in `unk/common-audio.h`; the block's semantic role remains unresolved. ABI reports no contradiction, `vox.cpp` compiles with `MATCH`, and `tlou.py check` exits 0. No behavioral verification was run.
+- Implementation commit: pending.
+
 ### TU 2 caller-supplied bare return at 0x9a00
 
 - Reconstructed the one-byte `ret` with one unused 32-bit argument because its caller passes the low 32 bits from `sub_0c7d010` (a memory-map size lookup). The function's purpose and argument signedness remain unresolved.
