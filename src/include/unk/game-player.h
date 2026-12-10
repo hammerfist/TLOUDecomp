@@ -221,4 +221,10 @@ public:
 };
 extern Unk_GrenadeHintMgr g_15df3f0;   // [V 0x4d53f4]
 
+// player-stat-manager.cpp (TU 516) as called by interactable.cpp (TU 359) on g_0015eed78
+// (o55-gint-2).  0x4f5690 is a 3-byte stub (six argument registers set by the caller).  Roles [I].
+void    sub_04f5690(void* pStats, StringId32 eventId, const void* pObj, U32 id, U64 a4, U64 a5);   // 0x4f5690
+void    sub_04f4990(void* pStats, int32_t* pOut, StringId32 statId);                               // 0x4f4990 read a stat
+void    sub_04f49d0(void* pStats, int32_t value, StringId32 statId, bool c);                       // 0x4f49d0 set a stat
+
 #endif // UNK_GAME_PLAYER_H

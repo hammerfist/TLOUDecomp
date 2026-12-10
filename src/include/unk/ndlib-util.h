@@ -711,3 +711,7 @@ void sub_0bebdf0(Unk_TypeAlias* a);
 // boxedvalue.cpp (TU 1386): value as bool, `def` for non-scalar types (same prototype as the
 // definition 0xbecf20).  Declared by o55-gnet-2.
 bool sub_0becf20(const BoxedValue *v, bool def);
+
+// tu_1381.cpp (TU 1381): id of "<base><index>" (prototype as declared locally by id-group.cpp and
+// nd-drawable-object.cpp).  Appended by o55-gint-2 for interactable.cpp.
+uint32_t sub_0be8750(uint32_t base, int32_t index, bool flag);   // 0xbe8750 [I role]

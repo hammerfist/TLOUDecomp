@@ -783,4 +783,51 @@ const Unk_ProcessHandle* sub_03f5870(void* pMgr, U32 id);   // 0x3f5870
 bool sub_0384e30(Unk_NetPlayerTracker* t);                            // 0x384e30 (net-player-tracker.cpp)
 I32  sub_03f0470(void* pMgr);                                         // 0x3f0470 (net-game-manager.cpp), called on g_15d5d40
 
+// net-interactable-manager.cpp (TU 436) and net-event-pickup.cpp (TU 448), as called by
+// process-pickup.cpp (o55-gint-2).  net-interactable-manager.cpp (the definition, member names
+// from there) and carry-object-stand.cpp keep file-local copies of the class.
+class NetInteractableManager
+{
+public:
+    bool AddNetInteractable(Process* pObj, const int32_t* pFrame);   // 0x411830 [DB name]
+    void RemoveNetInteractable(uint32_t userId, bool kill);          // 0x411970
+    void SetLocked(uint32_t userId, bool locked);                    // 0x411c80
+};
+extern NetInteractableManager g_15deb40;
+void sub_041da90(Process* pWho, StringId32 objUserId, float respawnDelay);      // 0x41da90 net pickup event [I role]
+
+// hud.cpp (TU 606): interaction icon records handed to the HUD of a screen (g_15ff120 + screen *
+// 0x5f0, reached through the GOT slot 0x1512a10).  Record layout from the builders in
+// interactable.cpp (TU 359, o55-gint-2) [V 0x2d1db4..0x2d1ecf, 0x2d2a11..0x2d2b73]; roles [I].
+struct Unk_HudInteractRecord
+{
+    U32                   m_icon;      // +0x00 [V] icon id (control +0x98 / definition +0x84)
+    U32                   pad_04;
+    Unk_ProcessHandleRec* m_pRec;      // +0x08 [V] handle of the interactable
+    U32                   m_id;        // +0x10 [V]
+    U32                   pad_14;
+    I32                   field_18;    // +0x18 [V] frame (g_1524a70.field_18 +0xa0)
+    I32                   m_avail;     // +0x1c [V] GetAvailability
+    U32                   field_20;    // +0x20 [V] control +0xa8 (not set on the 0x610e80 path)
+    U8                    field_24;    // +0x24 [V]
+    U8                    pad_25[3];
+    U32                   field_28;    // +0x28 [V] 0
+    U8                    field_2c;    // +0x2c [V] 0
+    U8                    field_2d;    // +0x2d [V] interactable present
+    U8                    pad_2e[2];
+    BoundFrame            m_frame;     // +0x30 [V]
+    Unk_Vec4              field_90;    // +0x90 [V]
+    Unk_Vec4              field_a0;    // +0xa0 [V]
+    U32                   field_b0;    // +0xb0 [V]
+    U32                   field_b4;    // +0xb4 [V]
+    U8                    pad_b8[8];
+
+    Unk_HudInteractRecord() : m_pRec(NULL), m_id(0), field_18(0) {}   // inlined [V 0x2d1dbb..0x2d1dda]
+};
+void sub_0610e80(void* pHud, const Unk_HudInteractRecord* pRec);   // 0x610e80
+void sub_0611210(void* pHud, const Unk_HudInteractRecord* pRec);   // 0x611210
+void sub_06115d0(void* pHud, const Unk_HudInteractRecord* pRec);   // 0x6115d0 permanent icon [I]
+// processweapon.cpp (TU 662): type record of the processed weapons (sub_067b840).
+extern Unk_TypeRecord g_160e650;
+
 #endif // UNK_GAME_NET_H

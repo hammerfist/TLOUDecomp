@@ -82,18 +82,30 @@ public:
 };
 
 // ---------------------------------------------------------------------------
-// ProcessPickup [N type record]: vtable 0x14a2928 (address point 0x14a2938), size 0x500, parent
-// NdSimpleObject; process-pickup.cpp (TU 363), not reconstructed.  ItemPickup (TU 355) inlines
+// ProcessPickup [N type record g_158b9c8]: vtable 0x14a2928 (address point 0x14a2938), size 0x500,
+// parent NdSimpleObject; process-pickup.cpp (TU 362, o55-gint-2).  ItemPickup (TU 355) inlines
 // its constructor and destructor [V 0x2c0890, 0x2c0900].
 // ---------------------------------------------------------------------------
 struct Unk_CastJob;
 
-// Interact control of ProcessPickup (process-pickup.cpp; overrides +0x08, +0x20..+0x38, +0x58,
-// +0x60, +0x98 [V vtable 0x14a1808]) on interactable.cpp's control.  Name UNRESOLVED.
+// Interact control of ProcessPickup (process-pickup.cpp; vtable 0x14a2810, address point
+// 0x14a2820, 0x68 bytes [V 0x2d9c40]) on interactable.cpp's control.  Name UNRESOLVED.
+// Overrides +0x08, +0x10, +0x20, +0x28, +0x30, +0x38, +0x58, +0x60, +0x98 [V].  +0x30 0x2d98a0
+// ('RequestNetInteract', third argument ecx passed on) and +0x38 0x2d9a50 ('OnNetInteract', reads
+// edx and xmm0) take more arguments than NdInteractControl declares: not declared here (o55-gint-2).
 class Unk_PickupInteractControl : public Unk_GameInteractControl
 {
 public:
-    virtual ~Unk_PickupInteractControl() {}
+    virtual I32    vf_08(const void* a, Unk_ProcessHandleRec* pRec, U32 id);   // 0x2d9030 DetermineAvailability [N]
+    virtual void   vf_10(Process* pObj, Process* pWho, bool a);                // 0x2d96c0 OnInteract [N]
+    virtual void   vf_20(Process* pObj);                                       // 0x2d9020
+    virtual void   vf_28(Process* pObj, Process* pWho, bool a, bool b);        // 0x2d94b0 RequestInteract [N]
+    virtual __m128 vf_58(const void* a, const void* b);                        // 0x2d91b0 GetBaseCost [N]
+    virtual void   vf_60(const void* a, const void* b, U32 c, bool d);         // 0x2d9380 DrawInteractHudIcon [N]
+    virtual U32    vf_98(const void* a, Process* pWho);                        // 0x2d92a0 GetHudIcon [N]
+    virtual ~Unk_PickupInteractControl() {}                                    // +0xf0 D1 0x2d9b90, +0xf8 D0 0x2d9ba0
+
+    bool sub_02d8fe0(const Process* pObj) const;   // 0x2d8fe0 pObj in state 0x8eb432dc or 0xaaa290e1 [V]
 };
 
 class ProcessPickup : public NdSimpleObject
@@ -108,34 +120,65 @@ public:
     {
         sub_0927c10((Unk_CastJob*)m_job);
     }
-    virtual void vf_58();                              // +0x058 0x2d86e0
+    virtual void vf_10(I64 delta, uintptr_t lo, uintptr_t hi);   // +0x010 0x2d8070 relocate
+    virtual void vf_58();                              // +0x058 0x2d86e0 go to Active
     virtual I32  vf_60(Unk_ProcessSpawnInfo* pInfo);   // +0x060 0x2d7a10 Init
+    virtual void vf_78(Unk_Event* pEvent);             // +0x078 0x2d81d0
     virtual void vf_158();                             // +0x158 0x2d7fe0 OnKillProcess
-    // slots introduced by ProcessPickup (signatures from the ItemPickup overrides [V], else [I])
-    virtual void vf_680();                             // +0x680 0x2d8b20 [I signature]
-    virtual void vf_688();                             // +0x688 0x2d8d40 [I signature]
-    virtual void vf_690();                             // +0x690 0x2d8fd0 [I signature]
+    virtual void vf_1f8();                             // +0x1f8 0x2d8230 load the saved flags [I]
+    virtual void vf_200();                             // +0x200 0x2d8280 save the flags [I]
+    virtual U32  vf_5d0(U64 a1);                       // +0x5d0 0x2d7d40
+    // slots introduced by ProcessPickup (+0x6a8 is the shared stub 0x3a900, not declared)
+    virtual void vf_680();                             // +0x680 0x2d8b20 go to PickedUp
+    virtual void vf_688();                             // +0x688 0x2d8d40 go to SnapToGround
+    virtual void vf_690();                             // +0x690 0x2d8fd0 go to Reveal
     virtual bool vf_698(Process* pWho);                // +0x698 0x2d8170
-    virtual Unk_PickupInteractControl* vf_6a0();       // +0x6a0 0x2d9c40 create the interact control [I]
+    virtual Unk_PickupInteractControl* vf_6a0();       // +0x6a0 0x2d9c40 create the interact control
 
     class Active;
+    class PickedUp;
+    class SnapToGround;
+    class Reveal;
 
-    U8                         pad_410[0x420 - 0x410];
-    U32                        field_420;              // +0x420 [V] from the DC entry +0x04 (ItemPickup Init)
-    U32                        pad_424;
+    void  sub_02d8050();
+    float sub_02d80e0() const;
+    void  sub_02d81a0(Unk_Event* pEvent);
+    void  sub_02d82d0();
+    void  sub_02d83e0();
+    bool  sub_02d84b0();
+
+    // field_40c (NdSimpleObject): net respawn tick (clock +0x250 ticks, 1/300 s) [V 0x2d984e].
+    float                      field_410;              // +0x410 [V] spawn key 0x6bcf0125 (respawn time) [I role]
+    float                      field_414;              // +0x414 [V] spawn key 0xedb10959 (random extra time) [I role]
+    float                      field_418;              // +0x418 [V] spawn key 0x0cea90fd (player distance blocking respawn) [I role]
+    float                      field_41c;              // +0x41c [V] respawn delay chosen on PickedUp entry
+    U32                        field_420;              // +0x420 [V] HUD icon (0x9bdcabe0 by default; ItemPickup: DC entry +0x04)
+    U8                         m_instantRespawn : 1;   // +0x424 bit 0 [N '!pickup.m_instantRespawn'] spawn key 0xee13e985
+    U8                         field_424_1 : 1;        //        bit 1 [V] spawn key 0x251c7d92
+    U8                         field_424_2 : 1;        //        bit 2 [V] spawn key 0x27444940 (default true): net interactable
+    U8                         field_424_3 : 1;        //        bit 3 [V] last RequestInteract's first flag
+    U8                         field_425;              // +0x425 [V] saved flags: 0x1 picked up, 0x2 event 0x7c3f0d67 [I]
+    U8                         pad_426[2];
     Unk_PickupInteractControl* m_pInteractCtrl;        // +0x428 [V][N 'm_pInteractCtrl' assert in ItemPickup Init]
     U8                         m_job[0xd0];            // +0x430 [V] ray-cast job (ctor sub_0935bc0, dtor sub_0927c10)
 };
 
-// State "Active" of ProcessPickup: OnEvent 0x2d85d0, Enter 0x2d8520, Exit 0x2d85b0 [V vtable 0x14a1920].
+// State "Active" of ProcessPickup (vtable 0x14a2fe8): OnEvent 0x2d85d0, Enter 0x2d8520, Exit
+// 0x2d85b0 [V]; ItemPickup::Active (vtable 0x14a1910) inherits them.
 class ProcessPickup::Active : public NdSimpleObject::Active
 {
 public:
-    virtual ~Active() {}
+    virtual ~Active() {}                                // 0x2d9c80 / 0x2d9c90
     virtual void OnEvent(Unk_Event* pEvent);
     virtual void Enter();
     virtual void Exit();
+    static Unk_ProcessStateObj* StateFactory(const Unk_StateRecord* pRecord, void* pMem);   // 0x2d86b0
 };
+
+ProcessPickup*       sub_02d7990(Process* p);         // checked downcasts (type record g_158b9c8) [V]
+const ProcessPickup* sub_02d79d0(const Process* p);
+void                 sub_02d82f0(bool on);            // pickup highlight on / off (caller UpdateAppliedBuffs 0x383190) [I role]
+extern Unk_TypeRecord g_158b9c8;                     // type record "ProcessPickup" (process-pickup.cpp)
 
 // ---------------------------------------------------------------------------
 // ItemPickup [N type record g_158b760]: vtable 0x14a1138, size 0x520, parent ProcessPickup;

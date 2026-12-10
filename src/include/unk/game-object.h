@@ -1872,4 +1872,20 @@ Unk_147b9b8* sub_0066cb0();
 void sub_07c2580(float yaw, float pitch, Character* self);   // angle limits +0x57c / +0x580 [I]
 void sub_07c25a0(Character* self, const Unk_Vec4* pDir);     // facing direction +0x590 [I]
 
+// Callees of process-pickup.cpp (TU 362), appended by o55-gint-2.  Prototypes as declared
+// locally by nd-game-object.cpp / nd-attachable-object.cpp / character.cpp; roles [I].
+void sub_0ad2480(void* pDrawControl);                 // draw-control.cpp
+void sub_0ad2400(void* pDrawControl, bool b);         // draw-control.cpp
+void sub_0acfc90(void* pDrawControl, I32 i);          // draw-control.cpp
+void sub_0acf840(void* pDrawControl, I32 i);          // draw-control.cpp
+void sub_0ad11e0(void* pDrawControl, U32 id);         // draw-control.cpp
+void sub_0ad09c0(void* pDrawControl, U32 flags);      // draw-control.cpp clear flags
+void sub_0ad1250(void* pDrawControl);                 // draw-control.cpp (tail-calls 0x7ead60)
+void sub_07e0830(Process* pObj, U32 a);               // nd-game-object.cpp
+void sub_07e9990(Unk_ProcessStateObj* pState);        // nd-game-object.cpp: empty Enter of NdGameObject's Active
+void sub_091dd60(void* pBody, U32 a);                 // composite-body.cpp
+void sub_09f6ee0(void* pJoints, Unk_Mat44* pOut, U32 index);   // TU 1113: joint transform (object space)
+void sub_0a1f8d0(void* p, const Locator* pLoc, const Locator* pJointLocs, U32 count, void* p70,
+                 void* p140);                          // TU 1144 (7 arguments: [rsp] at 0x2d7fb3)
+
 #endif // UNK_GAME_OBJECT_H

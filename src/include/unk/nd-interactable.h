@@ -36,11 +36,15 @@ struct Unk_InteractDef
     U8    pad_5c[0x20];
     U32   field_7c;        // +0x7c [V] vf_98 result when sub_07ad750 returns 1
     U32   field_80;        // +0x80 [V] vf_98 result otherwise
-    U8    pad_84[5];
+    U32   field_84;        // +0x84 [V] permanent HUD icon (interactable.cpp 0x2d2a01; o55-gint-2)
+    U8    pad_88;
     U8    field_89;        // +0x89 [V]
     U8    pad_8a[0x16];
     float field_a0;        // +0xa0 [V] timeout in seconds (sub_07af280)
-    U8    pad_a4[0x30];    // size 0xd4 [V] (copied whole by Init)
+    U8    pad_a4[0x24];
+    float field_c8;        // +0xc8 [V] reveal time in seconds: ProcessPickup Init / SnapToGround / Reveal (0x2d7d11, 0x2d8e18; o55-gint-2)
+    U32   field_cc;        // +0xcc [V] player stat id counted on interaction (interactable.cpp 0x2d21c2; o55-gint-2)
+    U32   field_d0;        // +0xd0 [V] second stat id (0x2d224f); size 0xd4 [V] (copied whole by Init)
 };
 
 // Script lambda reference copied by interactable-set-override-interaction-lambda.  [V]
@@ -157,7 +161,7 @@ public:
     virtual __m128   vf_c8(const void* a, const void* b, U32 c);                              // 0x2d2b90
     virtual void     vf_e0(const void* a, Process* pWho);                                     // 0x2d20d0
     virtual bool     vf_e8();                                                                 // 0x2d1c50
-    virtual bool     vf_100(Process* pObj, Unk_ProcessHandleRec* pWhoRec, U32 whoId);        // 0x2d28b0 (arguments [V]: conversation-piece.cpp 0x2e09e8, 0x2e0f7f; abi rdi..ecx; o55-gint-1)
+    virtual void     vf_100(Process* pObj, Unk_ProcessHandleRec* pWhoRec, U32 whoId);        // 0x2d28b0 ActivatePermanentIcon [N] (arguments [V]: conversation-piece.cpp 0x2e09e8, 0x2e0f7f; abi rdi..ecx; o55-gint-1; void: rax not set on the early returns, o55-gint-2)
 };
 
 // nd-interactable.cpp (TU 786) free functions; same prototypes as the definitions.  Declared by
