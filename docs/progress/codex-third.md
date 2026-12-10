@@ -156,3 +156,4 @@
 
 - Reconstructed `sub_0016820`: when enabled, look up the callback key in each imported module's hash table, then stamp matching records with the game frame and timing frame at the observed offsets.
 - ABI check found no contradiction. TU 10 compiles; build comparison is `MISMATCH`. No behavioral verification was run. TU 10 now has 48 reconstructed functions: 14 `MATCH`, 3 `MATCH*`, 31 `MISMATCH`.
+- Implementation commit: `f64e419` (`Reconstruct TU 10 vox update callback`).
