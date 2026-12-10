@@ -1198,4 +1198,29 @@ void sub_0b4c540(Unk_GfxContext* pCtx, void* pVs);                              
 void sub_0b4c580(Unk_GfxContext* pCtx, void* pPs);                                             // set pixel shader [I]
 void SetPsSamplers(Unk_GfxContext* pCtx, uint32_t slot, uint32_t count, void* const* ppSamplers);   // 0xb4bf30
 
+// ---- render/interface/texture-map.cpp (TU 1291): texture wrapper, for the TUs that embed it
+// (icon-manager.cpp, TU 1023; appended by o55-ndnet-6).  texture-map.cpp defines the methods
+// against an identical file-local class of the same name; proposal: have it include this.
+// The inline constructor is [V] at 0x994e70 (icon-manager.cpp clears +0x00, +0x08 and the
+// byte +0x10 of every embedded wrapper).  Release (0xafa960) is called as the free function
+// below because every caller passes esi = 1 that the body never reads (see unk/ndlib-fx.h,
+// which holds the same prototype).
+class Unk_TextureMap
+{
+public:
+    Unk_TextureMap() : m_pTexture(NULL), m_pView(NULL), m_valid(false) {}   // INFERRED (inline)
+    void Create(const void* pSrc);                                          // 0xafa800
+    void CreateFromRGBA8(uint32_t width, uint32_t height, uint32_t depth, uint32_t format,
+                         const void* pPixels);                              // 0xafa870
+    bool CreateFromPreset(uint32_t index);                                  // 0xafa930
+
+    void*    m_pTexture;   // +0x00 [V]
+    void*    m_pView;      // +0x08 [V]
+    bool     m_valid;      // +0x10 [V]
+    uint32_t m_width;      // +0x14 [V]
+    uint32_t m_height;     // +0x18 [V]
+    uint32_t m_format;     // +0x1c [V]
+};
+void sub_0afa960(void* pTex, uint32_t a);   // 0xafa960 Unk_TextureMap::Release (same as ndlib-fx.h)
+
 #endif // UNK_RENDER_H
