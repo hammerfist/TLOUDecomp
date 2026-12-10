@@ -82,4 +82,50 @@ Unk_CoverApRef sub_043d560(const Unk_CoverApRef* a, const Unk_CoverApRef* b, con
 // tested for zero by cover-environment.cpp 0x6086ee [V].  Appended by o55-gply-2.
 uint32_t sub_04ff5c0(uint32_t a, uint32_t b);   // 0x4ff5c0
 
+// ---------------------------------------------------------------------------
+// Appended by o55-gply-3 for player/flashlight.cpp (TU 518).
+// ---------------------------------------------------------------------------
+// Flashlight slots, 13 x 0x70 bytes at 0x15f3600, constructed by the TU 518 static
+// initialiser (0x4fc050: handle {NULL, 0}, +0x64 = 1.0).  Read by 0x575250, 0x695c30, ...
+// Slot 0 is the one 0x4fa0a0 updates from the final camera; slot 2 is the hand-held torch
+// (0x4faad0 sets its +0x53).  Roles [I].
+struct Unk_FlashlightSlot
+{
+    Unk_Vec4          field_00;      // +0x00 [V 0x4fa0e4]
+    Unk_Vec4          field_10;      // +0x10 [V 0x4fa0d7] camera vector of the last update
+    uint8_t           pad_20[0x20];
+    Unk_ProcessHandle m_hFlashlight; // +0x40 [V 0x4fae12] Flashlight process holding the slot
+    uint8_t           field_50;      // +0x50 [V 0x4fae42]
+    uint8_t           field_51;      // +0x51 [V 0x4fae04] slot in use
+    uint8_t           field_52;      // +0x52 [V 0x4fa7c8] light switched on [I]
+    uint8_t           field_53;      // +0x53 [V 0x4fab5d]
+    uint8_t           field_54;      // +0x54 [V 0x4fa0b4]
+    uint8_t           pad_55[0xf];
+    float             field_64;      // +0x64 [V 0x4fc093] 1.0
+    uint8_t           pad_68[8];
+
+    Unk_FlashlightSlot() { m_hFlashlight.m_pRec = 0; m_hFlashlight.m_id = 0; field_64 = 1.0f; }
+};
+extern Unk_FlashlightSlot g_15f3600[13];
+
+class Process;
+class NdGameObject;
+// flashlight.cpp functions called from other TUs (argument roles [I]).
+void      sub_04fa0a0();                                                    // per-frame camera update of slot 0
+void      sub_04fa0f0(Process* pOwner, Unk_Vec4 pos, uint32_t slot, bool b38, bool b39, bool b40,
+                      float f, const char* pEffect, Unk_Vec4 color);       // spawn a Flashlight
+Process*  sub_04fa250(void* pAttachData, Unk_Vec4 pos, uint32_t slot, bool b38, bool b40);
+void      sub_04fa340(Process* pOwner, float fov);                          // light fov of the owner's flashlight
+void      sub_04fa4a0(Process* pOwner, bool on, NdGameObject* pSoundObj);   // switch on / off
+void      sub_04fa7e0(Process* pOwner);                                     // kill the owner's flashlight
+void      FlashlightFaceForward(Process* pProc, bool faceForward);          // 0x4fa950
+void      sub_04fa9b0(Process* pOwner, Unk_Vec4 pos);                       // spawn the hand-held torch light
+Process*  sub_04faad0(void* pAttachData, Unk_Vec4 pos);
+
+// process-melee-action.cpp (TU 588, not reconstructed): slot +0x60 of the objects at +0x230 /
+// +0x238 of a melee action (NULL without one); compared with GetPlayer(0) by character-util.cpp
+// [V 0x5d51c0, 0x5d51e0].  Appended by o55-gply-3.
+Character* sub_05d51c0(void* pMeleeAction);   // 0x5d51c0
+Character* sub_05d51e0(void* pMeleeAction);   // 0x5d51e0
+
 #endif // UNK_GAME_PLAYER_H

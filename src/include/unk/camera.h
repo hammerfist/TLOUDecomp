@@ -905,4 +905,9 @@ void sub_07413f0(U32 index, const Unk_LightUpdate* pUpdate);                 // 
 // file-locally by nd-script-funcs.cpp.  Stops the rumble settingsId on pad [I].
 void sub_084b350(I32 pad, StringId32 settingsId);   // 0x84b350
 
+// camera-interface.cpp (TU 337, not reconstructed): a process by index (argument forwarded to
+// 0x748060; 0 passed by character-util.cpp).  Result used as a Process (handle +0x78 / id +0x8c)
+// [V 0x37b92].  Appended by o55-gply-3.
+Process* sub_028c6b0(U32 index);   // 0x28c6b0
+
 #endif // UNK_CAMERA_H

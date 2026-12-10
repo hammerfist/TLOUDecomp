@@ -2890,3 +2890,7 @@ void sub_09c6e90(AnimLayer* pLayer, uint8_t mode, float time);   // 0x9c6e90
 void sub_09c6ed0(AnimLayer* pLayer);                             // 0x9c6ed0
 // TU 1111: m_fade = m_2c = clamp(f, 0, 1); m_30 = m_34 = 0.  [V 0x9f5190]
 void sub_09f5190(AnimLayer* pLayer, float f);                    // 0x9f5190
+
+// joint-chain.cpp (TU 1133, not reconstructed) 0xa180d0: chain update after the solve; the
+// bool is tested once (0xa18242).  Roles [I].  Appended by o55-gply-3 (character-hand-ik.cpp).
+void sub_0a180d0(Unk_JointChain* pChain, bool flag);

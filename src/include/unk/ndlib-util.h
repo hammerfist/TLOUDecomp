@@ -707,3 +707,7 @@ void sub_0c02f40(Unk_0c02ef0_Rect *r, Unk_WindowContext *pWin, Unk_FloatRing *ri
 // in particle-spawner.cpp, tu_0805.cpp, tu_0815.cpp); declared here by o55-gint-1.
 void sub_0bebcd0(Unk_TypeAlias* a, uint32_t id, uint32_t field14, uint64_t field18);
 void sub_0bebdf0(Unk_TypeAlias* a);
+
+// boxedvalue.cpp (TU 1386): value as bool, `def` for non-scalar types (same prototype as the
+// definition 0xbecf20).  Declared by o55-gnet-2.
+bool sub_0becf20(const BoxedValue *v, bool def);

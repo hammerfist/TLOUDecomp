@@ -37,4 +37,8 @@ Unk_Vec3 sub_0c6f4d0(const Unk_Mat34 &m, const Unk_Vec3 &v);   // rotate v (no t
 Unk_Vec3 sub_0c6f540(const Unk_Mat34 &m, const Unk_Vec3 &v);   // transform point v
 Unk_Vec3 sub_0c6f5c0(const Unk_Mat34 &m, const Unk_Vec3 &v);   // transform point v (second copy)
 
+// TU 1497 (tu_1497.cpp): Euler angles (lanes 0..2) to quaternion; order 0 used by
+// character-util.cpp.  Appended by o55-gply-3.
+Unk_Vec4 sub_0c73ab0(const Unk_Vec4 &angles, uint32_t order);
+
 #endif // UNK_MAT33_H

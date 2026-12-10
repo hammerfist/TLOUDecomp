@@ -1840,4 +1840,8 @@ Unk_Mat33 sub_0a6c8e0(RigidBody* pBody);     // 3x3 matrix (sret, 0x24 bytes): w
 // Sphere job (TU 958): contact point and normal of hit j of probe i [V 0x2d6f13].
 void      sub_0937910(Unk_CastJob* job, int32_t i, int32_t j, Unk_Vec4* pPoint, Unk_Vec4* pNormal);
 
+// Ray job (TU 948): probe i from *pStart along *pDir for `length` (1.5 in character-hand-ik.cpp
+// 0x672f5).  Roles [I] [V abi 0x936090].  Appended by o55-gply-3.
+void sub_0936090(Unk_CastJob* job, int32_t i, const Unk_Vec4* pStart, const Unk_Vec4* pDir, float length);
+
 #endif // UNK_NDPHYS_H

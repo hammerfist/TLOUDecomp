@@ -1840,4 +1840,32 @@ void sub_07ddf80(NdGameObject* pObj, float intensity);      // shimmer intensity
 void sub_07e0100(NdGameObject* pObj, bool b);   // enable the nav blocker [I]
 void sub_07e8f60(NdGameObject* p);              // called after the Active update [I]
 
+// draw-control.cpp (TU 1266) 0xad0930: applies a flag word to every mesh entry of a draw control
+// (+0x18 entries of 0x210 bytes, +0x20 count); role [I].  Appended by o55-gply-3 (flashlight.cpp).
+void sub_0ad0930(void* pDrawControl, U32 flags);
+
+// character-util.cpp (TU 30), appended by o55-gply-3.  Custom attach point specs: array
+// {specs, count}, 0x20-byte entries [V 0x37949, 0x37a99..0x37b30].
+struct Unk_CustomAttachSpec
+{
+    StringId32 m_id;          // +0x00 [V] attach point id
+    StringId32 m_jointId;     // +0x04 [V] joint name id; 0xa7cd2ff2 = no joint (index -1)
+    float      m_pos[3];      // +0x08 [V] offset position
+    float      m_angles[3];   // +0x14 [V] Euler angles in degrees (scaled by pi/180)
+};
+struct Unk_CustomAttachSpecArray
+{
+    const Unk_CustomAttachSpec* m_pSpecs;   // +0x00 [V]
+    U32                         m_count;    // +0x08 [V]
+};
+void sub_0037890(...);   // 0x37890 empty (27 callers pass arguments; compiled-out debug output [I])
+U32  CountCustomAttachPoints(Process* pObj, const Unk_CustomAttachSpecArray* pSpecArray);   // 0x378a0
+void AddCustomAttachPoints(Process* pObj, const Unk_CustomAttachSpecArray* pSpecArray);     // 0x379a0
+bool sub_0037b70(Process* pObj);   // 0x37b70
+
+// character-hand-ik.cpp (TU 71): allocate and construct the hand IK object (0x270 bytes, vtable
+// 0x147b9b8; layout file-local in that file).  Caller 0x49d6b0.  Appended by o55-gply-3.
+class Unk_147b9b8;
+Unk_147b9b8* sub_0066cb0();
+
 #endif // UNK_GAME_OBJECT_H
