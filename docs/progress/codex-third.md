@@ -220,3 +220,8 @@
 - Reconstructed `sub_0017420`: allocates a 0x40-byte request with allocator context 0x41, initializes it through TU 16's `sub_0024350`, preserves the null-assert ordering, and conditionally acquires/releases the recursive lock at `g_1567820`.
 - The assert contains the function string `AllocRequest`, but that name is already recorded for another TU 10 function; kept the address placeholder rather than duplicate it. Added the shared `sub_0024350(void*)` declaration to `unk/common-audio.h`. ABI check found no contradiction. TU 10 compiles with `MISMATCH`; no behavioral verification was run. TU 10 now has 58 reconstructed functions: 15 `MATCH`, 3 `MATCH*`, 40 `MISMATCH`.
 - Implementation commit: `f0f0d41` (`Reconstruct TU 10 vox request allocator`).
+
+### TU 10 next-speaker facts at 0x17570 — dependency proposal
+
+- Analysis found the `GetNextSpeakerContext` name in its assert strings and decoded the 4x4 key remap table at `0x108b5c0`. The function depends on TU 767's `sub_077c050` to allocate a `FactDictionary`; `unk/facts.h` has no declaration for it.
+- The facts header is owned by another agent, and the repository rules prohibit modifying another agent's header area. Released the claim without adding source. Proposal and the ABI-based declaration are recorded in `docs/subsystems/common-audio.md`.

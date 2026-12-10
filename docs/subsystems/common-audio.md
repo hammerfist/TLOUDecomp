@@ -86,6 +86,17 @@ behavioral verification was run.
 The declaration `sub_0024350(void*)` was appended to `unk/common-audio.h` for the cross-TU
 initializer call.
 
+## Reconstruction proposal: 0x17570
+
+The assert strings identify this function as `GetNextSpeakerContext`. Its disassembly remaps
+speaker fact keys in a copy of the original dictionary when the requested speaker key matches
+one of entries 1 through 3 in `g_001565d50`; the 4x4 remap table at `0x108b5c0` contains rows
+`{0,1,2,3}`, `{1,0,2,3}`, `{2,1,0,3}`, and `{3,1,2,0}`. The copy is allocated by TU 767's
+`sub_077c050` (0x77c050), whose declaration is currently absent from `unk/facts.h`. That header
+is owned by another agent, and repository instructions say to propose cross-agent header changes
+instead of making them. Proposed declaration, based on the callee ABI and its existing
+`FactDictionary` definition: `FactDictionary* sub_077c050(void* pMgr, U32 capacity);`.
+
 The TU's reconstructed functions and build counts are tracked in
 [`docs/progress/codex-third.md`](../progress/codex-third.md). `MATCH`/`MISMATCH` report object
 comparison only; this callback has not had behavioral verification.
