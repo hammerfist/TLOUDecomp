@@ -77,10 +77,15 @@ struct Unk_TaskNodeInfo        // [V 0x837100, 0x837300]
 {
     U32        field_00;
     StringId32 m_kind;     // +0x04 [V] 0x195341cf (switch level), 0xf114b39d (no completion process); else process type id
-    U8         pad_08[8];
+    U32        field_08;   // +0x08 [V 0x648d90] bit 1: skipped by the chapter collector (task.cpp, TU 626)
+    U32        pad_0c;
     U32        field_10;   // +0x10 [V] non-zero: second level name (0x837100)
 };
 struct Unk_ScriptLambda;
+struct Unk_TaskIds             // per-task ids, selected by kind in 0x648fa0 (task.cpp, TU 626) [V]
+{
+    StringId32 m_ids[10];
+};
 
 // TU 849 (o55-gtask-1) adds the offsets task-subnode.cpp touches; the pads that were here are
 // split, no offset moved.  Names: m_kind / m_id were given from TU 848/850; in TU 849 +0x08 is
@@ -117,7 +122,7 @@ struct Unk_TaskNode
     U8               pad_90[8];
     Unk_TaskNodeLink*      m_pDefault;     // +0x98 [V]
     Unk_TaskContinueTable* m_pContinues;   // +0xa0 [V]
-    U8               pad_a8[8];
+    const Unk_TaskIds* field_a8;   // +0xa8 [V 0x648fa0] NULL: none
     StringId32       m_scriptId;   // +0xb0 [V] script module loaded / unloaded (sub_0bbf0b0 / sub_0bbf160)
     U32              pad_b4;
     const Unk_ScriptLambda* field_b8;   // +0xb8 [V] EvalEx(1 arg) when played (0x8368f0)
@@ -164,7 +169,7 @@ Unk_TaskNode* sub_0832af0(Unk_TaskGraph* pGraph, StringId32 id);                
 Unk_TaskNode* sub_0832b60(Unk_TaskGraph* pGraph, StringId32 id1, StringId32 id2); // 0x832b60 node by two ids [I]
 void          sub_0833070(Unk_TaskGraph* pGraph, U32 mode);                      // 0x833070 [V args]
 bool          sub_0833130(Unk_TaskGraph* pGraph);                                // 0x833130 [V al tested]
-const char*   sub_0833d90(Unk_TaskNodeDef* pDef);                                // 0x833d90 second level name [I]
+// sub_0833d90 (0x833d90) is declared below with Unk_TaskLevelRef (TU 847 block).
 bool          sub_0836630(Unk_TaskNode* pNode);                                  // 0x836630 [V al tested]
 Unk_TaskNode* sub_08364f0(Unk_TaskNode* pNode, bool b);                          // 0x8364f0 [V tail call]
 void          sub_08368f0(Unk_TaskNode* pNode, U32 a, U32 b, const I32* pFrames, U32 c);   // 0x8368f0 (same as task.cpp)
@@ -406,7 +411,9 @@ void            sub_0835a80(void* pMgr, bool b, void* pOwner);
 // task-subnode.cpp (TU 849).  Appended by o55-gtask-1.  Argument roles [V] from the call sites;
 // return values are never read there, so they are declared void [I].
 // ---------------------------------------------------------------------------
-typedef bool (*Unk_TaskVisitFn)(void* a, void* b, void* pUser);         // (a, b) -> sub_0833650
+// o55-gtask-2: b is 32-bit: the walker calls the visitor with esi = a 32-bit id (0x833b80) and
+// 0x833650 / 0x832ba0 pass it on as the key of sub_0bc4820 (esi). [V]
+typedef bool (*Unk_TaskVisitFn)(void* a, U32 b, void* pUser);           // (a, b) -> sub_0833650
 typedef bool (*Unk_TaskNodeVisitFn)(Unk_TaskNode* pNode, void* pUser);  // sub_0833780
 typedef bool (*Unk_TaskDefVisitFn)(Unk_TaskNodeDef* pDef, void* pUser); // sub_0833660
 // {name, id} pair returned in rax:rdx by 0x833d90 (+0x10/+0x18/+0x1c of the found task) and
@@ -417,13 +424,19 @@ struct Unk_TaskLevelRef
     StringId32  m_id;       // +0x08
     U32         field_0c;   // +0x0c
 };
-// 0x833d90 really returns the pair (rdx is read by 0x835f70); the declaration above returns
-// only the pointer, so this alias names the same symbol with the full return type.
-Unk_TaskLevelRef sub_0833d90_ref(Unk_TaskNodeDef* pDef) __asm__("_Z11sub_0833d90P15Unk_TaskNodeDef");
+// 0x833d90 returns the pair in rax:rdx (rdx is read by 0x835f70; o55-gtask-2 merged the former
+// const char* declaration and its sub_0833d90_ref alias into this one).
+Unk_TaskLevelRef sub_0833d90(Unk_TaskNodeDef* pDef);
 Unk_TaskLevelRef sub_0833ec0(Unk_TaskNodeDef* pDef);                       // 0x833ec0 [V rax:rdx]
 void          sub_0832fb0(Unk_TaskGraph* pGraph, StringId32 defId, StringId32 nodeId,
                           Unk_TaskVisitFn fn, void* pUser, bool b);        // 0x832fb0 (TU 846)
-Unk_TaskNode* sub_0833650(void* a, void* b);                               // 0x833650 visitor args -> subnode
+Unk_TaskNode* sub_0833650(void* a, U32 b);                                // 0x833650 visitor args -> subnode
+// TU 846, appended by o55-gtask-2 for task-subnode-collection.cpp (TU 850). [V 0x832c30, 0x832ba0]
+// 0x832c30 walks from the graph's DC symbol (+0x08, then +0x08) like 0x832fb0; 0x832ba0 looks
+// the visitor's (a, b) up in a->+0x08->+0x00 and yields the task (its +0x08 id is compared in
+// 0x838040; 0x833d90 calls it with (graph, id) and reads +0x10/+0x18/+0x1c).
+void             sub_0832c30(Unk_TaskGraph* pGraph, StringId32 nodeId, Unk_TaskVisitFn fn, void* pUser, bool b);
+Unk_TaskNodeDef* sub_0832ba0(void* a, U32 b);
 void          sub_0833660(Unk_TaskNodeDef* pDef, StringId32 id, Unk_TaskDefVisitFn fn, void* pUser, bool b);
 void          sub_0833780(Unk_TaskNodeDef* pDef, StringId32 nodeId, Unk_TaskNodeVisitFn fn, void* pUser, bool b);
 void          sub_0833a30(Unk_TaskNodeDef* pDef, StringId32 nodeId, Unk_TaskVisitFn fn, void* pUser, bool b);

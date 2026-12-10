@@ -23,6 +23,7 @@
 #include <string.h>
 #include "unk/game-object.h"   // Unk_EffInfo (section TU 794)
 #include "unk/gamelib-script.h"
+#include "unk/gamelib-tasks.h"  // sub_0835960, sub_0836450, sub_0836be0 (task graph, TUs 848/849)
 #include "unk/msg.h"           // ScopedTempAllocator
 
 static const char s_file[] =
@@ -48,11 +49,7 @@ bool sub_0a0c440(Unk_EffTagTable* pDst, const Unk_EffTagTable* pSrc, U32 frame,
 I32        sub_09d4620(const Unk_EffTag* pTag);   // int value
 float      sub_09d4630(const Unk_EffTag* pTag);   // float value
 StringId32 sub_09d4640(const Unk_EffTag* pTag);   // symbol value
-// task graph (TU 848/849) and render (TU ~1150) poked after an unload
-struct Unk_TaskNode;
-Unk_TaskNode* sub_0835960(void* pGraph, U32 a);
-U32           sub_0836450(const Unk_TaskNode* pNode);
-void          sub_0836be0(Unk_TaskNode* pNode, U32 a);
+// render (TU ~1150) poked after an unload (the task graph calls are in unk/gamelib-tasks.h)
 struct Unk_1524a70_20;
 void          sub_0a307a0(Unk_1524a70_20* p, U64 a);
 void          sub_0a30870(Unk_1524a70_20* p, U64 a);

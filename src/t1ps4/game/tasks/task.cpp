@@ -16,44 +16,14 @@
 #include "unk/assert.h"
 #include "unk/startup.h"     // g_1524a70
 #include "unk/process.h"     // Unk_ProcessFromHandle, Unk_ProcessHandle
+#include "unk/gamelib-tasks.h"   // Unk_TaskNode and the task graph functions (TUs 846-849)
 
 #define TASK_FILE "c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/tasks/task.cpp"
 
-// Task graph node.  Only the fields used here [V].
-struct Unk_TaskNodeInfo
-{
-    U32 field_00;
-    U32 m_kind;        // +0x04 0x195341cf: groups never extend over it
-    U32 m_flags;       // +0x08 bit 1: skipped by the chapter collector
-};
-struct Unk_TaskNodeOwner
-{
-    U8  pad_00[8];
-    U32 m_id;          // +0x08
-};
-struct Unk_TaskIds    // per-task ids, selected by kind in sub_0648fa0
-{
-    StringId32 m_ids[10];
-};
-struct Unk_TaskNode
-{
-    U8                 pad_00[8];
-    U32                m_id;          // +0x08
-    U8                 pad_0c[0x20];
-    StringId32         m_type;        // +0x2c
-    U8                 pad_30[0x34];
-    U32                field_64;      // +0x64
-    U8                 pad_68[2];
-    I16                m_chapter;     // +0x6a -1: none
-    U8                 pad_6c[0x2c];
-    void*              field_98;      // +0x98
-    U8                 pad_a0[8];
-    const Unk_TaskIds* m_pIds;        // +0xa8
-    U8                 pad_b0[0x20];
-    Unk_TaskNodeInfo*  m_pInfo;       // +0xd0
-    U8                 pad_d8[0x10];
-    Unk_TaskNodeOwner* m_pOwner;      // +0xe8
-};
+// Task graph node: Unk_TaskNode (unk/gamelib-tasks.h).  Used here [V]: +0x08 m_kind (the
+// node's id in the walks), +0x2c m_id, +0x64 field_64/field_66 (one dword store), +0x6a
+// field_6a (chapter, -1 none), +0x98 m_pDefault (tested only), +0xa8 field_a8 (Unk_TaskIds),
+// +0xd0 m_pInfo (+0x04 m_kind, +0x08 field_08 bit 1), +0xe8 m_pDef (+0x08 m_id).
 
 // Story id passed by value; its copy constructor is not trivial (callers copy it into a
 // temporary and pass the address) [V].
@@ -63,29 +33,9 @@ struct Unk_StoryId
     StringId32 m_id;
 };
 
-typedef bool (*Unk_TaskVisitFn)(void* a, U32 b, uintptr_t user);
-
-// ---- task graph manager (task-graph-mgr.cpp, TUs 848/849) ----
+// ---- task graph manager (task-graph-mgr.cpp, TUs 848/849): functions in unk/gamelib-tasks.h ----
 extern U8  g_164a780[];
 extern U32 g_1647ac4;     // current story id (INFERRED)
-void          sub_0834530(void* pMgr);                        // init
-void          sub_0834ab0(void* pMgr);                        // post-render update
-void          sub_0834390(void* pMgr, U32 a);
-Unk_TaskNode* sub_0834370(void* pMgr);                        // first node
-Unk_TaskNode* sub_0835930(void* pMgr, Unk_TaskNode* pNode);   // next node
-Unk_TaskNode* sub_0834f10(void* pMgr);                        // root
-Unk_TaskNode* sub_0834ea0(void* pMgr, U32 nameHash);          // node by name hash
-Unk_TaskNode* sub_0834db0(void* pMgr, StringId32 a, StringId32 b);
-Unk_TaskNode* sub_0835960(void* pMgr, U32 a);
-bool          sub_08359e0(void* pMgr, StringId32 id);
-void          sub_0832fb0(Unk_TaskNode* pNode, StringId32 a, StringId32 b, Unk_TaskVisitFn fn,
-                          uintptr_t user, U32 a5);            // walk with a visitor
-Unk_TaskNode* sub_0833650(void* a, U32 b);                    // visitor argument -> node
-void          sub_0836410(Unk_TaskNode* pNode, U32 a, U32 b, U32 c, U32 d);
-U32           sub_0836450(Unk_TaskNode* pNode);
-void          sub_08368f0(Unk_TaskNode* pNode, U32 a, U32 b, const I32* pFrames, U32 c);
-void          sub_0836bb0(Unk_TaskNode* pNode, U32 a, const I32* pFrames);
-bool          sub_0837ae0(const Unk_TaskNode* pNode);         // starts a chapter group [I]
 // ---- other game code ----
 Unk_TaskNode* sub_0646f90();                                  // menu task node
 Unk_TaskNode* sub_0646f50(Unk_StoryId story);                 // first node of a story
@@ -120,7 +70,7 @@ struct Unk_ChapterGroup
     I32           m_minChapter;      // +0x10
     I32           m_minValidChapter; // +0x14 5 when the first node has none
     bool          m_unlocked;        // +0x18
-    bool          m_hasData;         // +0x19 a node with a chapter and field_98
+    bool          m_hasData;         // +0x19 a node with a chapter and a default target (+0x98)
     U8            pad_1a[6];
 };
 
@@ -167,27 +117,27 @@ void sub_0648930()
     TaskPlayStartMenu(0.0f);
 }
 
-static bool sub_0648970(void* a, U32 b, uintptr_t user);
+static bool sub_0648970(void* a, U32 b, void* pUser);
 
 // @func 0x00648940
 void sub_0648940()
 {
-    sub_0832fb0(sub_0834f10(g_164a780), 0x9cab8bc3, 0x9cab8bc3, sub_0648970, 0, 0);
+    sub_0832fb0(sub_0834f10(g_164a780), 0x9cab8bc3, 0x9cab8bc3, sub_0648970, NULL, false);
 }
 
-// @func 0x00648970 sym=_ZL11sub_0648970Pvjm
+// @func 0x00648970 sym=_ZL11sub_0648970PvjS_
 // Visitor: copies a game value into every node's chapter.
-static bool sub_0648970(void* a, U32 b, uintptr_t user)
+static bool sub_0648970(void* a, U32 b, void* pUser)
 {
-    (void)user;
+    (void)pUser;
     Unk_TaskNode* pNode = sub_0833650(a, b);
     if (pNode)
-        pNode->m_chapter = *(I16*)((U8*)Unk_GameField(0) + 0x2f30);
+        pNode->field_6a = *(I16*)((U8*)Unk_GameField(0) + 0x2f30);
     return true;
 }
 
-static bool sub_0648d70(void* a, U32 b, uintptr_t user);
-static bool sub_0648bf0(void* a, U32 b, uintptr_t user);
+static bool sub_0648d70(void* a, U32 b, void* pUser);
+static bool sub_0648bf0(void* a, U32 b, void* pUser);
 
 // @func 0x006489a0
 // INFERRED: restart: mode 0 new game, 1 continue, 2 chapter `index` of the story.
@@ -209,7 +159,8 @@ void sub_06489a0(int mode, Unk_StoryId story, int index)
         sub_06517a0();
     }
     if (pNode)
-        sub_0832fb0(sub_0834f10(g_164a780), pNode->m_pOwner->m_id, pNode->m_id, sub_0648bf0, mode, 0);
+        sub_0832fb0(sub_0834f10(g_164a780), pNode->m_pDef->m_id, pNode->m_kind, sub_0648bf0,
+                    (void*)(intptr_t)mode, false);
 }
 
 // @func 0x00648b50
@@ -220,20 +171,21 @@ Unk_ChapterCollector::Unk_ChapterCollector(const Unk_StoryId& story)
     m_stopChapter = -1;
     m_storyId = story.m_id;
     if (story.m_id == g_1647ac4)
-        sub_0832fb0(sub_0834ea0(g_164a780, 0xd45f3154), 0x194ee0d9, 0x25f35019, sub_0648d70, (uintptr_t)this, 0);
+        sub_0832fb0(sub_0834ea0(g_164a780, 0xd45f3154), 0x194ee0d9, 0x25f35019, sub_0648d70, this, false);
     else
-        sub_0832fb0(sub_0834f10(g_164a780), 0xa4576adb, 0x8bd6e756, sub_0648d70, (uintptr_t)this, 0);
+        sub_0832fb0(sub_0834f10(g_164a780), 0xa4576adb, 0x8bd6e756, sub_0648d70, this, false);
 }
 
-// @func 0x00648bf0 sym=_ZL11sub_0648bf0Pvjm
-// Visitor: clears field_64, and the chapter unless mode 2.
-static bool sub_0648bf0(void* a, U32 b, uintptr_t user)
+// @func 0x00648bf0 sym=_ZL11sub_0648bf0PvjS_
+// Visitor: clears field_64/field_66 (one dword store), and the chapter unless mode 2.
+static bool sub_0648bf0(void* a, U32 b, void* pUser)
 {
     Unk_TaskNode* pNode = sub_0833650(a, b);
     if (pNode) {
         pNode->field_64 = 0;
-        if ((int)user != 2)
-            pNode->m_chapter = -1;
+        pNode->field_66 = 0;
+        if ((int)(intptr_t)pUser != 2)
+            pNode->field_6a = -1;
     }
     return true;
 }
@@ -243,10 +195,10 @@ static bool sub_0648bf0(void* a, U32 b, uintptr_t user)
 bool sub_0648c20(bool immediate)
 {
     sub_06512e0();
-    Unk_TaskNode* pNode = sub_0835960(g_164a780, 1);
+    Unk_TaskNode* pNode = sub_0835960(g_164a780, true);
     if (!pNode)
         return false;
-    sub_0836410(pNode, 0, 1, 0, 0);
+    sub_0836410(pNode, 0, true, false, false);
     Process* p = Unk_ProcessFromHandle(g_164a9c8.m_pRec, g_164a9c8.m_id);
     I32 frames;
     U32 a;
@@ -264,10 +216,10 @@ bool sub_0648c20(bool immediate)
     return true;
 }
 
-// @func 0x00648d70 sym=_ZL11sub_0648d70Pvjm
-static bool sub_0648d70(void* a, U32 b, uintptr_t user)
+// @func 0x00648d70 sym=_ZL11sub_0648d70PvjS_
+static bool sub_0648d70(void* a, U32 b, void* pUser)
 {
-    return ((Unk_ChapterCollector*)user)->Visit(a, b);
+    return ((Unk_ChapterCollector*)pUser)->Visit(a, b);
 }
 
 // @func 0x00648d90
@@ -279,12 +231,12 @@ bool Unk_ChapterCollector::Visit(void* a, U32 b)
     if (m_count > 31)
         return false;
     const StringId32 stopType = m_storyId == g_1647ac4 ? 0xec40ba0c : 0x083281e2;
-    if (pNode->m_type == stopType) {
-        m_stopChapter = pNode->m_chapter;
+    if (pNode->m_id == stopType) {
+        m_stopChapter = pNode->field_6a;
         return false;
     }
-    const I32 chapter = pNode->m_chapter;
-    if (pNode->m_pInfo && (pNode->m_pInfo->m_flags & 2))
+    const I32 chapter = pNode->field_6a;
+    if (pNode->m_pInfo && (pNode->m_pInfo->field_08 & 2))
         return true;
 
     if (sub_0837ae0(pNode)) {
@@ -294,13 +246,13 @@ bool Unk_ChapterCollector::Visit(void* a, U32 b)
         g.m_pLast = pNode;
         g.m_minChapter = chapter;
         g.m_minValidChapter = chapter >= 0 ? chapter : 5;
-        if (chapter >= 0 && pNode->field_98)
+        if (chapter >= 0 && pNode->m_pDefault)
             g.m_hasData = true;
         if (m_count < 2) {
             Unk_TaskNode* pFirst = m_storyId == g_1647ac4
                 ? sub_0834db0(g_164a780, 0x194ee0d9, 0x643be9cb)
                 : sub_0834db0(g_164a780, 0x43108892, 0x28b1d227);
-            g.m_unlocked |= pFirst ? pFirst->m_chapter >= 0 : false;
+            g.m_unlocked |= pFirst ? pFirst->field_6a >= 0 : false;
         } else {
             g.m_unlocked |= !(m_groups[i - 1].m_minChapter < 0);
         }
@@ -311,9 +263,9 @@ bool Unk_ChapterCollector::Visit(void* a, U32 b)
         return true;
     Unk_ChapterGroup& g = m_groups[m_count - 1];
     g.m_pLast = pNode;
-    if (chapter >= 0 && pNode->field_98)
+    if (chapter >= 0 && pNode->m_pDefault)
         g.m_hasData = true;
-    if (pNode->m_pInfo->m_kind == 0x195341cf || !pNode->field_98)
+    if (pNode->m_pInfo->m_kind == 0x195341cf || !pNode->m_pDefault)
         return true;
     g.m_minChapter = g.m_minChapter > chapter ? chapter : g.m_minChapter;
     if (chapter >= 0)
@@ -335,14 +287,14 @@ StringId32 sub_0648fa0(int kind, Unk_TaskNode* pNode)
     }
     const Unk_TaskIds* pIds;
     if (pNode) {
-        pIds = pNode->m_pIds;
+        pIds = pNode->field_a8;
         if (!pIds)
             return 0;
     } else {
         pNode = sub_0834370(g_164a780);
         if (!pNode)
             return 0;
-        while (!(pIds = pNode->m_pIds)) {
+        while (!(pIds = pNode->field_a8)) {
             pNode = sub_0835930(g_164a780, pNode);
             if (!pNode)
                 return 0;

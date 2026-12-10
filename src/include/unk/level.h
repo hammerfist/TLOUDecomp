@@ -478,7 +478,7 @@ Unk_Binding    sub_07e5540(Unk_AttachObj* pObj, StringId32 attachId);
 Locator        sub_07e5850(Unk_AttachObj* pObj, StringId32 attachId);
 extern U8      g_164a780[];   // task graph
 Unk_TaskNode*  sub_0834db0(void* pGraph, StringId32 a, StringId32 b);
-bool           sub_0837a60(const Unk_TaskNode* pNode);   // node active [I]
+bool           sub_0837a60(Unk_TaskNode* pNode);   // node active [I] (non-const as defined in task-subnode.cpp)
 extern U8      g_181a770[];
 bool           sub_0aebb90(void* p);
 bool           sub_0aebba0(void* p);
@@ -564,7 +564,6 @@ bool sub_07a0450(const Unk_LevelMgr* p, StringId32 id);                // level-
 // feature-db.cpp (o55-gfeat-1); same prototypes as the definitions.
 void sub_0799530(Level* pLevel, void* pFeatureDb);   // add ('Out of featuredb slots')
 void sub_0799580(Level* pLevel, void* pFeatureDb);   // remove (swap with the last)
-
 
 // ---- used by cutscene/nd-cutscene-loader.cpp (TU 976; o55-gcut-1); definitions in load-registry.cpp,
 // level.cpp and level-mgr.cpp (same signatures as there) ----

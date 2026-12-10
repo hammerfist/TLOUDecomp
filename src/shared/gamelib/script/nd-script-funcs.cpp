@@ -34,6 +34,7 @@
 #include "unk/gamelib-script.h"
 #include "unk/nav.h"            // nav-mesh manager (g_1520860), Unk_FindNavMeshParams
 #include "unk/feature.h"        // sub_06ed3b0 (feature-db-ref.cpp)
+#include "unk/gamelib-tasks.h"  // task graph / task subnode functions (TUs 848/849)
 
 // ---------------------------------------------------------------------------
 // Declarations first needed by part 1 of the natives.
@@ -828,21 +829,10 @@ static inline bool Unk_IsDeadVcall(void* pObj)                               // 
     return (*(Fn**)pObj)[0x6c0 / 8](pObj);
 }
 
-// Task graph (task-graph-mgr.cpp, TU 848/849).  Declarations shared with unk/level.h.
-struct Unk_TaskNode;
-extern U8      g_164a780[];   // task graph
-Unk_TaskNode*  sub_0834db0(void* pGraph, StringId32 a, StringId32 b);
-bool           sub_0837a60(const Unk_TaskNode* pNode);   // node active [I]
-// Others (roles [I]).
-Unk_TaskNode*  sub_0835960(void* pGraph, int a);                         // current node
-bool           sub_08359e0(void* pGraph, StringId32 id);                 // node active
-void           sub_08349d0(void* pGraph, Unk_TaskNode* pNode, const I32* pTicks, int mode, int a5);  // play subnode
-U32            sub_0836450(Unk_TaskNode* pNode);                         // active continue id (0 = none)
-void*          sub_0836460(Unk_TaskNode* pNode, StringId32 continueId);  // continue record
-void           sub_0836410(Unk_TaskNode* pNode, StringId32 continueId, int a3, bool b, int a5);
-const char*    sub_0836190(Unk_TaskNode* pNode);                         // node name (result unused here)
-void           sub_08378e0(Unk_TaskNode* pNode, int a);                  // complete
-void           sub_0837920(Unk_TaskNode* pNode);                         // disable
+// Task graph (task-graph-mgr.cpp, TU 848/849): the functions are declared in unk/gamelib-tasks.h
+// (sub_0834db0, sub_0837a60, sub_0835960, sub_08359e0, sub_08349d0, sub_0836450, sub_0836460,
+// sub_0836410, sub_0836190, sub_08378e0, sub_0837920).
+extern U8      g_164a780[];   // task graph (same declaration as unk/level.h)
 // Task node fields read here (raw): +0x30/+0x38 handle of the node's process,
 // +0x50/+0x58 handle of a second process (encounter [I]), +0x66 I16 attempt count,
 // +0x6c I32 start time (1/300 s ticks).  [V] offsets.

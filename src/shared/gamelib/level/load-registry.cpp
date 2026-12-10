@@ -17,6 +17,7 @@
 // table 0x16fe960): loadlevel, unloadlevel, wantload, loadactor, unloadactor,
 // loadlevelset, clearwantloads.
 #include "unk/level.h"
+#include "unk/gamelib-tasks.h"   // sub_0836820, sub_0836190, sub_08356f0 (task graph, TUs 848/849)
 #include "unk/msg.h"
 #include "unk/memory.h"
 #include "unk/ndlib-io.h"   // sub_09ada40, Unk_CmdHandler
@@ -77,7 +78,7 @@ struct Unk_NameSet
 struct Unk_LoadRegionQuery
 {
     const Unk_Vec4* m_pPos;     // +0x00 world position
-    const void*     m_pTask;    // +0x08 task (sub_0836820: its level id; sub_0836190: its name)
+    Unk_TaskNode*   m_pTask;    // +0x08 task subnode (sub_0836820: its level id; sub_0836190: its id)
     U32             field_10;   // +0x10 non-zero: only regions whose object +8 equals field_14
     U32             field_14;   // +0x14
     U8              field_18;
@@ -104,9 +105,6 @@ bool                  sub_079a090(const Level* pLevel);                 // level
 void                  sub_0798fb0(Level* pLevel);                        // level.cpp: request unload
 const void*           sub_0799dd0(const Level* pLevel, const Unk_Vec4* pPosWs, U32 id);   // level.cpp
 Level*                sub_079f6c0(const Unk_LevelMgr* pMgr, StringId32 id);   // level-mgr.cpp: actor pack by id
-StringId32            sub_0836820(const void* pTask);                    // task -> level id [I]
-const char*           sub_0836190(const void* pTask);                    // task name [I]
-void                  sub_08356f0(void* pGraph, Unk_NameSet* pOut, bool b);   // task graph want-loads [I]
 const void*           sub_0806410(const Unk_Region* p);
 bool                  sub_0807b90(void* a, const Unk_Region* p, const Unk_Vec4* pPos, I32 b, I32 c, bool d, I32 e);   // inside [I]
 void                  sub_0806ed0(const Unk_Region* p);                  // debug draw [I]

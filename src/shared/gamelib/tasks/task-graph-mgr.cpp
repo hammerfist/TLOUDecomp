@@ -480,7 +480,7 @@ void sub_08356f0(void* pMgr, Unk_NameSet* pOut, bool b)
             sub_07935f0(pOut, name, true);
             m->field_b0 = name;
             if (b) {
-                const char* name2 = sub_0833d90(Unk_TaskList::NodeOf(l)->m_pInfo->m_pDef);
+                const char* name2 = sub_0833d90(Unk_TaskList::NodeOf(l)->m_pInfo->m_pDef).m_string;
                 if (name2) {
                     sub_07935f0(pOut, name2, true);
                     m->field_b8 = name2;

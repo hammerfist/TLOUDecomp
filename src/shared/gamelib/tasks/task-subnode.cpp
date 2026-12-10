@@ -202,7 +202,7 @@ bool sub_0835f70(Unk_TaskNode* pNode)
 {
     Unk_TaskNodeDef* pDef = pNode->m_pDef;
     StringId32 id = pDef->field_18;
-    Unk_TaskLevelRef ref = sub_0833d90_ref(pDef);
+    Unk_TaskLevelRef ref = sub_0833d90(pDef);
     return (id == 0 || sub_07a0450(Unk_GetLevelMgr(), id)) &&
            (ref.m_id == 0 || sub_07a0450(Unk_GetLevelMgr(), ref.m_id));
 }
@@ -231,9 +231,9 @@ Unk_TaskNodeLink* sub_08360e0(Unk_TaskNode* pNode)
     return p ? p : pNode->m_pDefault;
 }
 
-// @func 0x008361a0 sym=_ZL11sub_08361a0PvS_S_
+// @func 0x008361a0 sym=_ZL11sub_08361a0PvjS_
 // Visitor: count the subnodes with flag 0x10.
-static bool sub_08361a0(void* a, void* b, void* pUser)
+static bool sub_08361a0(void* a, U32 b, void* pUser)
 {
     Unk_TaskNode* p = sub_0833650(a, b);
     if (p->m_flags88 & 0x10)
@@ -259,9 +259,9 @@ StringId32 sub_0836190(Unk_TaskNode* pNode)
     return pNode->m_kind;
 }
 
-// @func 0x00836220 sym=_ZL11sub_0836220PvS_S_
+// @func 0x00836220 sym=_ZL11sub_0836220PvjS_
 // Visitor: remember the first subnode with flag 0x10 and stop.
-static bool sub_0836220(void* a, void* b, void* pUser)
+static bool sub_0836220(void* a, U32 b, void* pUser)
 {
     Unk_TaskNode* p = sub_0833650(a, b);
     Unk_TaskNode** ppOut = (Unk_TaskNode**)pUser;
@@ -634,7 +634,7 @@ bool sub_0836e50(Unk_TaskNode* pNode)
     Unk_TaskNodeDef* pDef = pNode->m_pDef;
     U16 flags64 = pNode->field_64;
     bool taskLevelMissing = pDef->field_18 ? !sub_07a0370(Unk_GetLevelMgr(), pDef->field_18) : false;
-    sub_0833d90_ref(pDef);   // result unused (call kept as compiled)
+    sub_0833d90(pDef);   // result unused (call kept as compiled)
     bool levelMissing = pNode->field_20 ? !sub_07a0370(Unk_GetLevelMgr(), pNode->field_20) : false;
     U64 flag4 = pNode->m_flags88 & 4;
     bool scriptMissing = pNode->m_scriptId ? !sub_0bbf1b0(pNode->m_scriptId) : false;
@@ -691,7 +691,7 @@ void sub_0837100(Unk_TaskNode* pNode)
             sub_08353a0(pGraph->m_pMgr, pNode);
             if (pNode->m_pInfo->m_kind == 0x195341cf) {
                 U32 second = pNode->m_pInfo->field_10;
-                Unk_TaskLevelRef ref = sub_0833d90_ref(pNode->m_pDef);
+                Unk_TaskLevelRef ref = sub_0833d90(pNode->m_pDef);
                 if (second != 0) {
                     Unk_TaskLevelRef ref2 = sub_0833ec0(pNode->m_pDef);
                     if (ref.m_string)
@@ -780,7 +780,7 @@ void sub_0837650(Unk_TaskNode* pNode, U32 mode)
     }
 }
 
-static bool sub_0837840(void* a, void* b, void* pUser);
+static bool sub_0837840(void* a, U32 b, void* pUser);
 static bool sub_0837870(Unk_TaskNodeDef* pDef, void* pUser);
 
 // @func 0x00837680
@@ -827,8 +827,8 @@ bool sub_0837680(Unk_TaskNode* pNode, U32 mode, bool walk)
     return true;
 }
 
-// @func 0x00837840 sym=_ZL11sub_0837840PvS_S_
-static bool sub_0837840(void* a, void* b, void* pUser)
+// @func 0x00837840 sym=_ZL11sub_0837840PvjS_
+static bool sub_0837840(void* a, U32 b, void* pUser)
 {
     Unk_TaskNode* p = sub_0833650(a, b);
     if (p)
