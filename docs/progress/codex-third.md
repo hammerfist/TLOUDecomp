@@ -207,3 +207,4 @@
 
 - Reconstructed `sub_0017340`: reads four speaker ids at object +0xa8 into a local four-element array and forwards it to `RequestDialog` with count 4, retaining the manager and remaining arguments.
 - No function-name evidence was found, so the address placeholder remains. ABI check found no contradiction. TU 10 compiles with `MISMATCH`; no behavioral verification was run. TU 10 now has 56 reconstructed functions: 15 `MATCH`, 3 `MATCH*`, 38 `MISMATCH`.
+- Implementation commit: `c8b38be` (`Reconstruct TU 10 four-speaker dialog adapter`).
