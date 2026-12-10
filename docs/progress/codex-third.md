@@ -255,3 +255,9 @@
 - Reconstructed the three one-instruction `ret` entries as no-op methods with unused receiver parameters; all three are referenced by vtable slots. No names or further behavior are evidenced.
 - ABI checks found no contradiction, and the TU compiles with `MATCH` for all three. No behavioral verification was run. TU 10 now has 65 reconstructed functions represented in source: 19 `MATCH`, 3 `MATCH*`, 43 `MISMATCH`.
 - Implementation commit: `af16f42` (`Reconstruct TU 10 bare-return slots`).
+
+### TU 10 cross-TU dependency review at 0x17b10, 0x179e0, 0x17c80
+
+- Reviewed each candidate's disassembly and released its claim without adding source because the required callees lack shared declarations: TU 16 `sub_0021a90`, `sub_0023ae0`, and `sub_00282f0`, plus effect-tag helpers `sub_0a0c330` and `sub_09d4640` declared locally in other TUs.
+- Recorded the observed behavior and dependency proposals in `docs/subsystems/common-audio.md`. The relevant shared header areas are owned by other agents, so no header was edited. These addresses remain open pending shared declarations.
+- Documentation commit: pending.

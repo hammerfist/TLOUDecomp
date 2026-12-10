@@ -126,3 +126,25 @@ receiver argument; no function name or additional behavior is evidenced. It comp
 The vtable entries at `0x17f00`, `0x17f10`, and `0x17f20` are also bare returns. Each is
 represented as a no-op with an unused receiver. Their bodies compile with `MATCH`; names and
 more specific prototypes are not evidenced.
+
+## Reconstruction proposals with cross-TU dependencies
+
+`sub_0017b10` (0x17b10) looks up the incoming id in the dialog manager's audio-prefetch table,
+then passes each id from the returned record list to TU 16's `sub_0021a90(id, 0, 3)`. The latter
+has no shared declaration in the common-audio header, whose owner is another agent. Proposed
+ABI-level declaration: `void sub_0021a90(U32 id, U32 mode, U32 type);`. The function's first
+argument appears unused; its second argument is the id.
+
+`sub_00179e0` (0x179e0) has the assert function string `HandleTriggeredEffect`. It reads two
+effect parameters through `sub_0a0c330` and `sub_09d4640`, and may resolve the resulting symbol
+with `sub_07eaa10` before forwarding a speaker id to `RequestDialog`. The first two helpers lack
+shared declarations; they are currently declared locally in other TUs. Those declarations need
+to be placed in the appropriate defining-area header before this function can be reconstructed
+without adding prohibited file-local cross-TU declarations.
+
+`sub_0017c80` (0x17c80) validates the supplied boxed value, binary-searches a sorted list for four
+speaker keys, reads a boxed id from a matching entry, resolves that id to a process, and uses
+TU 16's `sub_0023ae0` and `sub_00282f0` to notify its vox controller. The TU 16 helpers have no
+shared declarations in the common-audio header. These dependencies should be declared by that
+header's owner before implementing the caller. All three functions remain unclaimed and
+unreconstructed pending those shared declarations.
