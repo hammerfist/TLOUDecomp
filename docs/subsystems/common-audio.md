@@ -119,3 +119,6 @@ remap pointer and considers its `+0x20` signed value only when the adjacent `+0x
 the game-interface frame at `+0x2eac`. It retains the largest signed candidate and writes only
 the low 32 bits to the boxed value, matching the observed store width. The ABI check found no
 contradiction; the function compiles with `MISMATCH`, and no behavioral verification was run.
+
+`sub_0017ee0` is a bare `ret` at a vtable slot. It is reconstructed as a no-op with an unused
+receiver argument; no function name or additional behavior is evidenced. It compiles with `MATCH`.

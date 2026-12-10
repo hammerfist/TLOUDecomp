@@ -244,3 +244,8 @@
 - Reconstructed `sub_0017b70`: scans remap records for the game-interface frame, retains the largest signed `+0x20` value from matches (starting at `0xc0000000`), then writes the 32-bit value and boxed type `2`. The unused first argument and four-argument ABI match the existing declaration.
 - ABI check found no contradiction. The TU compiles with `MISMATCH`; no behavioral verification was run. Claim released after recording status. TU 10 now has 61 reconstructed functions represented in the source, with 15 `MATCH`, 3 `MATCH*`, and 43 `MISMATCH`.
 - Implementation commit: `90c8bb2` (`Reconstruct TU 10 remap frame value`).
+
+### TU 10 empty vtable slot at 0x17ee0
+
+- Reconstructed the bare return as a no-op with an unused receiver, supported by its vtable slot and one-instruction disassembly. ABI check found no contradiction; the TU compiles with `MATCH`. No behavioral verification was run.
+- Implementation commit: pending.
