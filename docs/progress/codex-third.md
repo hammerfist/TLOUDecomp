@@ -269,6 +269,12 @@
 - ABI check found no contradiction. The TU compiles with `MISMATCH`; no behavioral verification was run. No shared header was modified. Claim released.
 - Implementation commit: `845b6f3` (`Reconstruct TU 1153 camera initializer`).
 
+### TU 1153 final-camera `Set` review at 0xa25050
+
+- Inspected the function and its callers. The ABI indicates `this`, a `Unk_CameraLocation` pointer, and four float arguments. Its render-camera update requires TU 1240's `sub_0aaafd0`; no shared prototype exists in `unk/render.h`.
+- Released the claim without source changes. Proposed `bool sub_0aaafd0(const Unk_RenderCamera* pCamera);` for the render header owned by another agent. Behavior and the unresolved caller-specific float roles are documented in `docs/subsystems/ndlib-camera.md`.
+- Documentation commit: pending.
+
 ### TU 10 remap-frame boxed value at 0x17b70
 
 - Reconstructed `sub_0017b70`: scans remap records for the game-interface frame, retains the largest signed `+0x20` value from matches (starting at `0xc0000000`), then writes the 32-bit value and boxed type `2`. The unused first argument and four-argument ABI match the existing declaration.
