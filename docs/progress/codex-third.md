@@ -249,7 +249,7 @@
 
 - Reconstructed `sub_0017bf0`: walks the imported-module list, looks up the supplied key in each module's table, and writes the timing frame at record `+0x20` and game-interface frame at `+0x24` for matches.
 - ABI check found no contradiction. The TU compiles with `MISMATCH`; no behavioral verification was run. Reused `sub_0bbdbf0` from `unk/script.h`; claim released.
-- Implementation commit: pending.
+- Implementation commit: `ef7f124` (`Reconstruct TU 10 module record updater`).
 
 ### TU 10 remap-frame boxed value at 0x17b70
 
