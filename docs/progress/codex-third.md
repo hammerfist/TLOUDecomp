@@ -183,3 +183,4 @@
 
 - Reconstructed `sub_0016fc0`: under a scoped temporary allocator, requires the first key in `g_001565d50`; on a miss it logs the original message and releases the callback chain. When the first key exists it checks the next two keys in sequence, conditionally looks up the fourth, then enqueues the request regardless of those optional lookup results.
 - Kept the address placeholder because no function name evidence is present. ABI check found no contradiction; TU 10 compiles with `MISMATCH`; no behavioral verification was run. TU 10 now has 52 reconstructed functions: 14 `MATCH`, 3 `MATCH*`, 35 `MISMATCH`.
+- Implementation commit: `0031872` (`Reconstruct TU 10 dialog fact gate`).
