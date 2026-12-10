@@ -231,3 +231,4 @@
 
 - Reconstructed `sub_0017920`: reads the two integer region tags `0xcc2cd4bc` and `0xb03dbac2` and appends nonzero values with their region pointers to separate eight-entry arrays; always returns true.
 - No function-name evidence was found, so the address placeholder remains. Added the `unk/region.h` include to use the existing `Unk_Region` and `sub_0805ff0` declarations. ABI check found no contradiction. TU 10 compiles with `MISMATCH`; no behavioral verification was run. TU 10 now has 59 reconstructed functions: 15 `MATCH`, 3 `MATCH*`, 41 `MISMATCH`.
+- Implementation commit: `aab7b30` (`Reconstruct TU 10 region tag callback`).
