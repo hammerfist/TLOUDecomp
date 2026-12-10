@@ -56,6 +56,12 @@ at +0xa8, writes it to a local one-element list, then forwards it to `RequestDia
 speaker count 1, along with the flags, facts, conversation, and callback context. No name
 evidence is present.
 
+`sub_00172b0` (0x172b0) is the two-speaker adapter. It reads the ids at +0xa8 from the
+third and fourth arguments into a local two-element list, then forwards that list with count 2
+to `RequestDialog`, preserving the manager, flags, facts, conversation, and callback context.
+No name evidence is present. The reconstruction compiles and reports `MATCH`; this is an
+object comparison, not behavioral verification.
+
 The TU's reconstructed functions and build counts are tracked in
 [`docs/progress/codex-third.md`](../progress/codex-third.md). `MATCH`/`MISMATCH` report object
 comparison only; this callback has not had behavioral verification.

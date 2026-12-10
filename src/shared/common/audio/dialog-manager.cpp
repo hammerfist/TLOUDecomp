@@ -832,6 +832,17 @@ void sub_0017270(void *, uint32_t flags, const uint8_t *speaker,
                   conversation, context);
 }
 
+// @func 0x000172b0
+void sub_00172b0(void *manager, uint32_t flags, const Process *firstSpeaker,
+                 const Process *secondSpeaker, const FactDictionary *facts,
+                 const ConversationHandle *conversation, void *context) {
+    const uint32_t speakerIds[2] = {
+        *reinterpret_cast<const uint32_t *>(reinterpret_cast<const uint8_t *>(firstSpeaker) + 0xa8),
+        *reinterpret_cast<const uint32_t *>(reinterpret_cast<const uint8_t *>(secondSpeaker) + 0xa8),
+    };
+    RequestDialog(manager, flags, 2, speakerIds, facts, conversation, context);
+}
+
 // @func 0x00018200
 Unk_Vec4 sub_0018200(const uint8_t *self, StringId32 key, const Unk_Vec4 *def) {
     const uint8_t *owner = *reinterpret_cast<const uint8_t *const *>(self + 0x58);
