@@ -25,7 +25,7 @@
 
 - Added the one-byte `ret` as an unnamed zero-argument `void` function. No callers or table references provide a role.
 - ABI check reports no contradiction. The TU compiles with `MATCH`; `tlou.py check` exits 0. No behavioral verification was run.
-- Implementation commit: pending.
+- Implementation commit: `f458c5c` (`Reconstruct TU 2 second unreferenced return`).
 
 ### TU 2 caller-supplied bare return at 0x9a00
 
