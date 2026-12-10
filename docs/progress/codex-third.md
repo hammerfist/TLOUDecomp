@@ -52,6 +52,12 @@
 - ABI check found no contradiction. The TU compiles with `MATCH`; `tlou.py check` exits 0. No behavioral verification was run.
 - Implementation commit: `ba1d38e` (`Reconstruct allocator 64-bit zero slot`).
 
+### TU 2 allocator vtable no-op at 0xa760
+
+- Reconstructed the bare `ret` as a no-op with an unused receiver, matching slot `+0xc0` and nine allocator vtable references.
+- ABI check found no contradiction. The TU compiles with `MATCH`; `tlou.py check` exits 0. No behavioral verification was run.
+- Implementation commit: pending.
+
 ### TU 2 caller-supplied bare return at 0x9a00
 
 - Reconstructed the one-byte `ret` with one unused 32-bit argument because its caller passes the low 32 bits from `sub_0c7d010` (a memory-map size lookup). The function's purpose and argument signedness remain unresolved.

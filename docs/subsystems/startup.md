@@ -95,6 +95,9 @@ Its `(receiver, pointer, subtag)` signature follows the allocator declaration.
 `sub_000a750` returns a 64-bit zero from slot `+0xb0`; nine vtable slots
 reference it, and the existing allocator declaration specifies `U64`.
 
+`sub_000a760` is the no-op at slot `+0xc0`, referenced by nine allocator
+vtable slots; the local declaration specifies `void`.
+
 ### Unresolved bare return called by GameSystemInitInternal (0x9a00) — verified
 
 `sub_0009a00` is a one-byte `ret`. `GameSystemInitInternal` passes it the

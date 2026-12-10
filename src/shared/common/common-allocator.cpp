@@ -70,6 +70,13 @@ uint64_t sub_000a750(void *self)
     return 0;
 }
 
+// @func 0x0000a760
+// Shared allocator vtable slot +0xc0: no-op.
+void sub_000a760(void *self)
+{
+    (void)self;
+}
+
 // @func 0x00009a00
 // Bare return. The sole observed caller passes a 32-bit value from sub_0c7d010;
 // its role and signedness are unresolved.
