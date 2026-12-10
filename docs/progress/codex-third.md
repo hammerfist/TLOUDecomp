@@ -32,7 +32,7 @@
 - Reconstructed `sub_000a5c0` to return integer zero with an unused receiver, matching `xor eax,eax; ret` and eight vtable references.
 - The shared allocator header currently declares the corresponding `vf_50` as `void`; recorded a signature correction proposal in `docs/subsystems/startup.md` and left the separately owned header untouched.
 - ABI check found no contradiction for the observed receiver and integer return. The TU compiles with `MATCH`; `tlou.py check` exits 0. No behavioral verification was run.
-- Implementation commit: pending.
+- Implementation commit: `69ed922` (`Reconstruct allocator vtable zero return`).
 
 ### TU 2 caller-supplied bare return at 0x9a00
 
