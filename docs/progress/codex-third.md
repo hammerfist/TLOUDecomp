@@ -189,3 +189,4 @@
 
 - Reconstructed `sub_0017270`: reads the speaker id at object +0xa8, packages it into a local one-element list, and forwards the facts, conversation, flags, and callback context to `RequestDialog` with count 1.
 - No function-name evidence was found, so the address placeholder remains. ABI check found no contradiction; TU 10 compiles with `MISMATCH`; no behavioral verification was run. TU 10 now has 53 reconstructed functions: 14 `MATCH`, 3 `MATCH*`, 36 `MISMATCH`.
+- Implementation commit: `a8a9ae7` (`Reconstruct TU 10 speaker request adapter`).
