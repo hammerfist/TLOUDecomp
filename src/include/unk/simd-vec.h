@@ -155,4 +155,9 @@ float sub_0c73a30(float x);
 // (appended by o55-gbeh-3).
 bool sub_06e0110(const Unk_Vec4 &a, const Unk_Vec4 &b, const Unk_Vec4 &eps);
 
+// TU 1491 (tu_1491.cpp): rotate v about axis by angleRad.  Same prototype as the definition;
+// declared for buddy-look-aim.cpp (o55-gaic-2), whose callers pass the address of a splatted
+// angle vector.
+Unk_Vec4 sub_0c6ff60(const Unk_Vec4 &v, const Unk_Vec4 &axis, const float &angleRad);
+
 #endif // UNK_SIMD_VEC_H

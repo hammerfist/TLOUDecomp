@@ -927,4 +927,178 @@ float sub_0104b10();                      // 0x104b10 thunk to sub_0c6f700 (rand
 float sub_0104ae0(float lo, float hi);   // lo + sub_0c6f700() * (hi - lo)
 float sub_0104b10();                     // thunk: jmp sub_0c6f700 (random [0, 1))
 
+// ---------------------------------------------------------------------------
+// Appended by o55-gaic-2 for ai/component/buddy-look-aim.cpp (TU 231).  [V abi]; roles [I].
+// ---------------------------------------------------------------------------
+// Look/aim answer of the buddy look-aim component (0x40 bytes).  [V 0x1d2f30, 0x1d3550]
+struct Unk_BuddyLookAimResult
+{
+    bool     m_valid;     // +0x00 [V] tested by every caller
+    Unk_Vec4 field_10;    // +0x10 [V] first point (look [I])
+    Unk_Vec4 field_20;    // +0x20 [V] second point (aim [I])
+    bool     field_30;    // +0x30 [V] true in both constructors
+    float    field_34;    // +0x34 [V] 1.0; 1.5 in the stored answer (0x1d31b5)
+
+    Unk_BuddyLookAimResult()
+        : m_valid(false), field_10(_mm_setzero_ps()), field_20(_mm_setzero_ps()), field_30(true), field_34(1.0f) {}
+    Unk_BuddyLookAimResult(const Unk_Vec4& a, const Unk_Vec4& b)
+        : m_valid(true), field_10(a), field_20(b), field_30(true), field_34(1.0f) {}
+};
+
+// The buddy look-aim component (0xa0 bytes: operator new(0xa0) at 0x1ac187).  A request
+// (mode, priority, expiry time in clock ticks) is set by the four sub_01d34xx/sub_01d3510
+// functions; Update answers it or falls back to automatic looks.  Times are Clock::m_frame
+// values (1/300 s); 0xc0000000 means "never".
+struct Unk_BuddyLookAim
+{
+    I32                    field_00;   // +0x00 [V] request mode: 0 none, 1 player, 2 position, 3 process
+    I32                    field_04;   // +0x04 [V] request priority
+    I32                    field_08;   // +0x08 [V] request expiry time
+    I32                    field_0c;   // +0x0c [V] time of the last player look
+    I32                    field_10;   // +0x10 [V] time of the last look at a nearby character
+    I32                    field_14;   // +0x14 [V] time field_20 was last chosen
+    I32                    field_18;   // +0x18 [V] time of the last look along the movement
+    U32                    pad_1c;
+    Unk_Vec4               field_20;   // +0x20 [V] direction (random idle direction / last look direction)
+    Unk_Vec4               field_30;   // +0x30 [V] field_20 rotated by a slow oscillation (0x1d4710)
+    Unk_BuddyLookAimResult field_40;   // +0x40 [V] last answer
+    Unk_Vec4               field_80;   // +0x80 [V] requested position (mode 2)
+    Unk_ProcessHandle      field_90;   // +0x90 [V] requested process (mode 3)
+
+    Unk_BuddyLookAim();                                                       // 0x1d3240
+    Unk_BuddyLookAimResult sub_01d2f30() const;                               // 0x1d2f30 returns field_40
+    void sub_01d2fe0(Character* pNpc);                                        // 0x1d2fe0 update
+    void sub_01d3450(Character* pNpc, const Unk_Vec4& pos, Unk_AiFrame duration, I32 priority);            // 0x1d3450 mode 2
+    void sub_01d3480(Character* pNpc, const Unk_AiEntity* pEntity, Unk_AiFrame duration, I32 priority);    // 0x1d3480 mode 3, entity +0x38
+    void sub_01d34e0(Character* pNpc, Unk_ProcessHandle hProcess, Unk_AiFrame duration, I32 priority);     // 0x1d34e0 mode 3
+    void sub_01d3510(Character* pNpc, Unk_AiFrame duration, I32 priority);                                 // 0x1d3510 mode 1 (at most every 10 s)
+    Unk_BuddyLookAimResult sub_01d3550();                                     // 0x1d3550 answer of the request
+    Unk_BuddyLookAimResult sub_01d3720(Character* pNpc);                      // 0x1d3720
+    Unk_BuddyLookAimResult sub_01d3ad0(Character* pNpc);                      // 0x1d3ad0
+    Unk_BuddyLookAimResult sub_01d3da0(Character* pNpc);                      // 0x1d3da0
+    Unk_BuddyLookAimResult sub_01d40a0(Character* pNpc);                      // 0x1d40a0
+    void sub_01d4390(Character* pNpc);                                        // 0x1d4390 new random field_20
+    void sub_01d4710(Character* pNpc);                                        // 0x1d4710 field_30 from field_20
+};
+
+// The NPC's look/aim holder (+0xf78; allocated by 0x1ac160) keeps the buddy component at +0x08.
+// [V 0x1d2e21, 0x1b95ba]
+static inline Unk_BuddyLookAim* Unk_NpcBuddyLookAim(const Character* pNpc)
+{
+    void* pHolder = *(void* const*)((const U8*)pNpc + 0xf78);
+    return pHolder ? *(Unk_BuddyLookAim**)((U8*)pHolder + 8) : NULL;
+}
+
+// buddy-look-aim.cpp: look/aim mode vt_1495298 (8 bytes, 7 slots).  The slots after the
+// destructor are declared here as new virtuals; in the original they override slots of
+// Unk_LookAimMode (vt_1494c28) [I].
+class Unk_BuddyLookAimMode : public Unk_LookAimMode
+{
+public:
+    Unk_BuddyLookAimMode();                                          // 0x1d2d90
+    virtual ~Unk_BuddyLookAimMode();                                 // slot 0 0x1d4a00, slot 1 0x1d4a10
+    virtual void Update(Process* p);                                 // slot 2 0x1d2f60 [N assert function]
+    virtual Unk_BuddyLookAimResult Evaluate(Process* p);             // slot 3 0x1d2dd0 [N assert function]
+    virtual Unk_LookAimMode* vf_20(void* pMem) const;                // slot 4 0x1d4a30 copy into pMem
+    virtual StringId32 vf_28() const;                                // slot 5 0x1d2dc0 type id 0x7de3791b
+    virtual void vf_30();                                            // slot 6 0x1d3230 empty
+};
+bool sub_01d3290(Character* pNpc, const Unk_Vec4& target, float maxDist, float minAngle, float maxAngle);   // 0x1d3290
+
+// ---------------------------------------------------------------------------
+// Appended by o55-gaic-2 for ai/component/shooter.cpp (TU 217).  [V abi]; roles [I].
+// ---------------------------------------------------------------------------
+// A shooter is either an NPC or a phantom shooter (ProcessPhantomShooter, TU 96 [N: type
+// factory name]): two process handles, of which one is set.  Every query resolves the NPC
+// handle first and falls back to the phantom shooter.  0x20 bytes. [V 0x1b0f10, 0x1b15a0]
+class ProcessPhantomShooter;   // TU 96 (no path), not reconstructed
+struct Unk_AiWeaponSkill;      // DC weapon skill record (file-local in npc-spawn-info.cpp)
+struct Unk_Ray;                // ray of a ray caster (file-local in ray-caster.cpp)
+struct Unk_PointCurve;         // unk/game-object.h
+
+// Firing pattern record of a weapon skill (weapon skill +0x30). [V 0x1b11af, 0x1b147d]
+struct Unk_AiFiringPattern
+{
+    U8                    pad_00[0x38];
+    const Unk_PointCurve* field_38;   // +0x38 [V] curve evaluated at the XZ distance to the target
+    float                 field_40;   // +0x40 [V]
+};
+static inline const Unk_AiFiringPattern* Unk_WeaponSkillFiringPattern(const Unk_AiWeaponSkill* pSkill)
+{
+    return *(const Unk_AiFiringPattern* const*)((const U8*)pSkill + 0x30);
+}
+
+struct Unk_Shooter
+{
+    Unk_ProcessHandle m_hNpc;              // +0x00 [V] (name [I])
+    Unk_ProcessHandle m_hPhantomShooter;   // +0x10 [V][N assert 'm_hPhantomShooter.HandleValid()']
+
+    Unk_Shooter(Character* pNpc);                                        // 0x1b0f10
+    Unk_Shooter(ProcessPhantomShooter* pPhantom);                        // 0x1b0f40
+    bool                       sub_01b0f70() const;                      // 0x1b0f70 either handle valid
+    const Unk_NpcCombatParams* sub_01b0fc0() const;                      // 0x1b0fc0
+    float                      sub_01b10a0() const;                      // 0x1b10a0
+    Unk_AiEntity*              sub_01b11e0() const;                      // 0x1b11e0 target entity (NPC only)
+    const Unk_AiWeaponSkill*   sub_01b12e0() const;                      // 0x1b12e0 weapon skill
+    float                      sub_01b13e0() const;                      // 0x1b13e0
+    void                       sub_01b15a0();                            // 0x1b15a0 clear
+    Process*                   sub_01b15c0() const;                      // 0x1b15c0 the shooter's process
+    Unk_AiFrame                sub_01b16b0() const;                      // 0x1b16b0
+    bool                       sub_01b17b0() const;                      // 0x1b17b0
+    void*                      GetVoxController() const;                 // 0x1b1840 [N]
+    void*                      sub_01b19a0() const;                      // 0x1b19a0
+    Unk_Vec4                   sub_01b1a30() const;                      // 0x1b1a30
+    Unk_Vec4                   sub_01b1b50() const;                      // 0x1b1b50
+    void                       sub_01b1c70(const Unk_Vec4* pPos) const;  // 0x1b1c70
+    bool                       sub_01b1d80() const;                      // 0x1b1d80
+    Unk_Vec4                   GetDefaultLookAtPosWs() const;            // 0x1b1e10 [N]
+    Process*                   sub_01b1f80() const;                      // 0x1b1f80 target process [I]
+    Unk_Vec4                   sub_01b2080() const;                      // 0x1b2080
+    void                       sub_01b21a0(void* p) const;               // 0x1b21a0
+    void                       sub_01b22b0(Process* pTarget, const void* a2, void* a3) const;   // 0x1b22b0
+    U32                        sub_01b2400(Process* pTarget, bool b, float f) const;          // 0x1b2400
+    bool                       sub_01b2550() const;                      // 0x1b2550
+    void                       sub_01b25d0(U32 a1, bool a2) const;       // 0x1b25d0
+    Unk_Vec4                   sub_01b2700() const;                      // 0x1b2700
+    bool                       sub_01b2820(bool a1, bool a2) const;      // 0x1b2820
+    const void*                GetConfiguration() const;                 // 0x1b28c0 [N]
+    void*                      sub_01b2a60() const;                      // 0x1b2a60
+    Unk_Ray*                   GetRay(U32 index) const;                  // 0x1b2af0 [N]
+    bool                       sub_01b2cb0() const;                      // 0x1b2cb0
+    U64                        sub_01b2d60() const;                      // 0x1b2d60
+};
+
+// phantom-shooter TU 96 (no path), as called by shooter.cpp.  [V abi of the callees]
+void*                    sub_008d8f0(ProcessPhantomShooter* p);   // 0x8d8f0 returns p + 0x510
+const Unk_AiWeaponSkill* sub_008d8e0(ProcessPhantomShooter* p);   // 0x8d8e0 sub_01a8ea0(p +0x3b8)
+void                     sub_008d360(ProcessPhantomShooter* p, const Unk_Vec4* pPos);   // 0x8d360
+Unk_Vec4                 sub_008d3f0(ProcessPhantomShooter* p);   // 0x8d3f0
+Process*                 sub_008d670(ProcessPhantomShooter* p);   // 0x8d670 process of the +0x3c0 handle
+Unk_Vec4                 sub_008d710(ProcessPhantomShooter* p);   // 0x8d710
+Unk_Vec4                 sub_008d850(ProcessPhantomShooter* p);   // 0x8d850
+Unk_Vec4                 sub_008d900(ProcessPhantomShooter* p);   // 0x8d900
+void                     sub_008d9c0(ProcessPhantomShooter* p, void* a1);   // 0x8d9c0
+void                     sub_008dcc0(ProcessPhantomShooter* p, U32 a1, bool a2);   // 0x8dcc0
+U32                      sub_008dfb0(ProcessPhantomShooter* p, Process* pTarget, bool b, float f);   // 0x8dfb0 (b, f unused)
+const void*              sub_008e010(ProcessPhantomShooter* p);   // 0x8e010 returns p + 0x400 (configuration)
+Unk_Vec4                 sub_008e020(ProcessPhantomShooter* p);   // 0x8e020
+Unk_Ray*                 sub_008e0b0(ProcessPhantomShooter* p, U32 index);   // 0x8e0b0
+
+// npc.cpp (TU 105) and nav-character.cpp (gamelib TU 874), as called by shooter.cpp.  [V abi]
+Unk_Vec4 sub_00adf60(Character* pNpc);                                   // 0xadf60
+bool     sub_00ada10(Character* pNpc, bool a1, bool a2);                 // 0xada10
+Unk_Vec4 sub_00ae460(Character* pNpc, Process* pTarget, I32 a2, bool a3);   // 0xae460
+void     sub_00ba300(Character* pNpc, Process* pTarget, const Unk_Vec4* pPos, const void* a3, void* a4);   // 0xba300 tail-calls slot +0xc78
+bool     sub_00ba380(Character* pNpc);                                   // 0xba380
+Unk_Vec4 sub_086afb0(Character* pNpc);                                   // 0x86afb0
+Unk_Vec4 sub_086b5d0(Character* pNpc);                                   // 0x86b5d0
+
+// ray-caster.cpp (TU 247) keeps its class file-local; only the member called from other TUs is
+// declared here (same mangled name).  Proposal: move the class into this header.
+class Unk_RayCaster
+{
+public:
+    Unk_Ray* GetRay(U32 index);   // 0x20a010 [string-evidence]
+};
+
 #endif // UNK_GAME_AI_H
