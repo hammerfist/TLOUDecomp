@@ -28,12 +28,18 @@
 - Reconstructed `DelayedDialogRequest::$TypeFactory` at `0x14cd0` and its static initializer at `0x18370`.
 - Added offset-based fields for the `DelayedDialogRequest` derived object and static data touched in `g_001565d98`, plus address-based declarations for fixed data blocks. The type and method names are supported by registration text; the function name at `0x18370` remains an address placeholder.
 - Both compile and report `MISMATCH`; neither has been behaviorally tested. All six shared-audio header dependents compiled, as did `src/t1ps4/game/ai/behavior/behavior-throw-grenade.cpp`.
-- TU 10 now has 22 reconstructed functions: 13 `MATCH`, 9 `MISMATCH`.
+- TU 10 now has 26 reconstructed functions: 13 `MATCH`, 1 `MATCH*`, 12 `MISMATCH`.
 
+### TU 10 request relocation and queueing
+
+- Reconstructed pointer relocation `0x14b10`, clock-limit tree kill `0x14b60`, base kill callback `0x14b80`, and `RequestNextDialog` `0x14bd0`.
+- `RequestNextDialog` uses its own assert function-name string as naming evidence; ABI checks for `0x14b80` and `0x14bd0` found no contradictions.
+- Added TU16 queue helper/global declarations to `unk/common-audio.h` for the two cross-TU calls. All five `src/shared/common/audio` translation units compile.
+- Build results across TU10: 13 `MATCH`, 1 `MATCH*` (`0x14b80`), 12 `MISMATCH`; the new functions compile. `tlou.py check`: 0 errors, 417 warnings in the shared tree.
 ### Checks and next work
 
 - `python tools/tlou.py check`: 0 errors; warnings remain elsewhere in the shared working tree.
-- Next: inspect the remaining TU 10 request, relocation, and dialog initialization methods.
+- Next: inspect the remaining TU 10 initialization, relocation, and manager callbacks.
 - Initial implementation commit: `294d37f528e305f3ff3fcfa2b8af40043c64c165` (`Reconstruct dialog manager callbacks and TU 9 accessors`).
 - Dialogue entity database accessor commit: `975c75786afc8971485648abe0da0d7248b2a3ae` (`Reconstruct dialogue entity database accessors`).
 - Type factory and initializer commit: `dad2de47d82c25efb46dd7b6fef8458a0ac19573` (`Reconstruct dialog manager type registration`).

@@ -5,10 +5,13 @@
 #include "unk/common-audio.h"
 #include "unk/level.h"
 #include "unk/simd-vec.h"
+#include "unk/sfx-process.h"
 #include <string.h>
 
 void *operator new(size_t size);
 inline void *operator new(size_t, void *p) noexcept { return p; }
+void *sub_0017420(void);
+void RequestNextDialog(void *, const ConversationHandle *, void *, const void *, uint32_t, void *);
 
 namespace Unk_0014750 {
 // @func 0x00014750
@@ -68,6 +71,67 @@ void sub_0014880(uint64_t, uint64_t, uint64_t, intptr_t delta,
     }
 }
 
+// @func 0x00014b10
+void sub_0014b10(Process *self, intptr_t delta, uintptr_t lo, uintptr_t hi) {
+    char **member = reinterpret_cast<char **>(reinterpret_cast<uint8_t *>(self) + 0xf8);
+    char *low = reinterpret_cast<char *>(lo);
+    char *high = reinterpret_cast<char *>(hi);
+    if (*member != nullptr) {
+        char **nested = reinterpret_cast<char **>(*member);
+        char *p = *nested;
+        if (p < high && p >= low && p)
+            *nested = p + delta;
+    }
+
+    char *p = *member;
+    if (p < high && p >= low && p)
+        *member = p + delta;
+
+    self->Process::vf_10(delta, lo, hi);
+}
+
+// @func 0x00014b60
+void sub_0014b60(const uint8_t *self) {
+    const uint8_t *clock = *reinterpret_cast<const uint8_t *const *>(self + 0xb0);
+    const int32_t frame = *reinterpret_cast<const int32_t *>(clock + 0x10);
+    const int32_t limit = *reinterpret_cast<const int32_t *>(self + 0x100);
+    if (frame >= limit)
+        sub_0a7f5b0(reinterpret_cast<Process *>(const_cast<uint8_t *>(self)));
+}
+// @func 0x00014b80
+void sub_0014b80(Process *self) {
+    self->Process::vf_158();
+    uint8_t *bytes = reinterpret_cast<uint8_t *>(self);
+    if ((bytes[0x40] & 0x80) == 0)
+        return;
+    RequestNextDialog(nullptr,
+                      reinterpret_cast<const ConversationHandle *>(bytes + 0xc8),
+                      bytes + 0xd8,
+                      *reinterpret_cast<const void *const *>(bytes + 0xf8), 0,
+                      *reinterpret_cast<void **>(bytes + 0x108));
+}
+
+// @func 0x00014bd0
+void RequestNextDialog(void *, const ConversationHandle *conversation, void *arg2,
+                       const void *facts, uint32_t flags, void *context) {
+    if (*reinterpret_cast<const uint8_t *>(g_001566e08 + 0xa0c) != 0) {
+        RECON_ASSERTF(false, "false",
+                      "c:/perforce/discbot02/t1ps4final-1.11/shared/src/common/audio/dialog-manager.cpp",
+                      "RequestNextDialog", 0x5d3, "ah ha! reentrant requests!");
+        return;
+    }
+
+    uint8_t *request = reinterpret_cast<uint8_t *>(sub_0017420());
+    *reinterpret_cast<uint32_t *>(request) = 4;
+    *reinterpret_cast<void **>(request + 8) =
+        *reinterpret_cast<void **>(g_001622008 + 0x38);
+    *reinterpret_cast<ConversationHandle *>(request + 0x10) = *conversation;
+    *reinterpret_cast<void **>(request + 0x20) = arg2;
+    *reinterpret_cast<void **>(request + 0x30) = context;
+    *reinterpret_cast<uint8_t *>(request + 0x38) = static_cast<uint8_t>(flags);
+    sub_0024380(request, facts);
+    sub_0024560(g_001566e08, request);
+}
 // @func 0x00014d30
 int32_t sub_0014d30(void) {
     return 0x30;
