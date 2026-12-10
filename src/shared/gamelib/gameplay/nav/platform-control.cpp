@@ -418,10 +418,10 @@ void RegisterActionPackAt(Unk_PlatformControl* self, Unk_ActionPack* pAp, const 
         params.m_pos = sub_0899d50(pAp);
         params.m_bindSpawnerId = bindSpawnerId;
         sub_08859a0(&self->m_navMeshes, &params);
-        if (!params.m_pMesh) {
+        if (!params.m_pPoly) {
             params.m_bindSpawnerId = 0;
             sub_089a6e0(g_1520860, &params);
-            if (!params.m_pMesh) {
+            if (!params.m_pPoly) {
                 if (pAp->m_type != kQuietApType && !quiet) {
                     const Level* pLevel = pApSpawner->m_pLevel;
                     sub_08738d0(pApSpawner, "Action Pack \"%s\" can not register with a nav mesh in level %s\n",
@@ -435,9 +435,9 @@ void RegisterActionPackAt(Unk_PlatformControl* self, Unk_ActionPack* pAp, const 
         params.m_pos = sub_0899d50(pAp);
         params.m_bindSpawnerId = 0;
         sub_0799390(pLevel, &params);
-        if (!params.m_pMesh) {
+        if (!params.m_pPoly) {
             sub_089a6e0(g_1520860, &params);
-            if (!params.m_pMesh) {
+            if (!params.m_pPoly) {
                 if (pAp->m_type != kQuietApType && !quiet)
                     sub_08738d0(pApSpawner, "Action Pack \"%s\" can not register with a nav mesh in level %s\n",
                                 pApSpawner->m_name, pLevel ? pLevel->m_name : "null");

@@ -72,7 +72,8 @@ public:
     virtual uint32_t vf_28() const;               // +0x28 0x8779b0 string id of m_type
     virtual const char* vf_30() const;            // +0x30 0x8779d0 "<type name>@0x<this>" [V] printed with %s (0x89556a) (o55-nav-4)
     virtual const char* vf_38() const;            // +0x38 0x877a60 status text
-    virtual void vf_40(); virtual void vf_48();   // TU 99
+    virtual void* vf_40() const;                  // +0x40 TU 99 0x8f5f0 (returns 0); o55-nav-7: was void vf_40(),
+    virtual void vf_48(void* p);                  // +0x48 TU 99 0x8f600 (empty)   the traversal override 0x894ab0 returns +0x1b8 and 0x894ac0 stores rsi there
     virtual void vf_50();                         // +0x50 0x877b30 unregister from its poly
     virtual bool TryRegisterSelf(const Unk_ApRegisterParams& params);   // +0x58 0x8781f0 [string-evidence]
     virtual bool RegisterSelfToNavPoly(Unk_NavPoly* pPoly);             // +0x60 0x877b80 [string-evidence]
@@ -939,3 +940,179 @@ float    sub_088e430(const void* pCtx, const Unk_Vec4& a, const Unk_Vec4& b);   
 // Debug options block (bss; ss-menu.cpp declares the same symbol): +0xbc selects the open list
 // of the path searches (0 linear list, 1 binary heap).  [V 0x888db1]
 extern uint8_t g_15207a0[];
+
+// ---------------------------------------------------------------------------
+// traversal-action-pack.cpp (TU 891).  Appended by o55-nav-7.  Class name TraversalActionPack
+// from the destructor's assert function name '~TraversalActionPack' and the messages
+// 'TraversalActionPack::UpdateNavDest: ...' [string-evidence].  Type kTraversalActionPack;
+// vtable vt_14e5e70 (31 slots, the base layout; 20 overridden).  A traversal links the pack's
+// registered poly (base +0x90) to a destination poly (+0x188) through two path nodes
+// (m_pathNodeIds [N]).  Offsets [V], roles [I] unless noted.
+// ---------------------------------------------------------------------------
+#include "unk/feature.h"   // Unk_FeatureEdgeRef
+
+// Spawn description of a traversal pack (0x80 bytes; constructor 0x88fd50).  Read by the
+// constructor 0x88fee0 and refilled by the spawn hook g_167b4c8 in vf_e8 (0x8940d0).
+struct Unk_TapSpawnInfo
+{
+    Locator  m_loc;            // +0x00 [V] -> TraversalActionPack::m_locSpawnerLs; rotation (0,0,0,1)
+    Unk_Vec4 m_offset;         // +0x20 [V] -> Unk_ActionPack::m_offset
+    Unk_Vec4 field_30;         // +0x30 [V] -> +0x150
+    Unk_Vec4 field_40;         // +0x40 [V] -> +0x160
+    uint32_t field_50;         // +0x50 [V] -> +0x190
+    uint32_t m_mutexNameId;    // +0x54 [V] -> +0xbc
+    uint32_t m_spawnerId;      // +0x58 [V] -> Unk_ActionPack::field_b0
+    uint32_t field_5c;         // +0x5c [V] -> +0x198
+    uint32_t field_60;         // +0x60 [V] -> +0x19c
+    uint8_t  field_64;         // +0x64 [V] -> +0x1a0
+    uint8_t  field_65;         // +0x65 [V] -> +0x1a1
+    uint8_t  pad_66[2];
+    float    field_68;         // +0x68 [V] -> +0x178
+    float    field_6c;         // +0x6c [V] -> +0x170
+    float    field_70;         // +0x70 [V] -> +0x174
+    float    m_usageTime;      // +0x74 [V] -> +0xb8
+    uint32_t pad_78;           //       never written by the constructor
+    uint16_t m_flag0 : 1;      // +0x7c bits 0..13 [V] -> the +0x1a4 bits 0, 2..11, 13, 14, 17
+    uint16_t m_flag1 : 1;
+    uint16_t m_flag2 : 1;
+    uint16_t m_flag3 : 1;
+    uint16_t m_flag4 : 1;
+    uint16_t m_flag5 : 1;
+    uint16_t m_flag6 : 1;
+    uint16_t m_flag7 : 1;
+    uint16_t m_flag8 : 1;
+    uint16_t m_flag9 : 1;
+    uint16_t m_flag10 : 1;
+    uint16_t m_flag11 : 1;
+    uint16_t m_flag12 : 1;
+    uint16_t m_flag13 : 1;
+    uint16_t pad_7c_14 : 2;
+
+    Unk_TapSpawnInfo();        // 0x88fd50
+};
+
+// Spawn hook (bss pointer, called by vf_e8 when set): fills the info for a spawner; argument
+// roles [I] from the registers at 0x89416a (rdi info, rsi spawner, edx mutex name id or 0,
+// ecx +0x19c), bool result [V].
+typedef bool (*Unk_TapSpawnInfoFn)(Unk_TapSpawnInfo* pInfo, EntitySpawner* pSpawner, uint32_t mutexNameId,
+                                   uint32_t value19c);
+extern Unk_TapSpawnInfoFn g_167b4c8;
+
+class TraversalActionPack : public Unk_ActionPack
+{
+public:
+    TraversalActionPack();                                                    // 0x88fd90
+    TraversalActionPack(const BoundFrame& frame, class Level* pLevel, const Unk_TapSpawnInfo& info);   // 0x88fee0
+
+    virtual ~TraversalActionPack();                       // +0x00 0x8903d0 [N], +0x08 deleting 0x890630
+    virtual void vf_20();                                 // +0x20 0x8926b0 empty
+    virtual uint32_t vf_28() const;                       // +0x28 0x891d80 string id of the traversal kind
+    virtual const char* vf_38() const;                    // +0x38 0x8922d0 status text
+    virtual void* vf_40() const;                          // +0x40 0x894ab0 field_1b8
+    virtual void vf_48(void* p);                          // +0x48 0x894ac0
+    virtual void vf_50();                                 // +0x50 0x8937d0 unregister (under the nav-mesh lock)
+    virtual bool TryRegisterSelf(const Unk_ApRegisterParams& params);   // +0x58 0x893770
+    virtual bool RegisterSelfToNavPoly(Unk_NavPoly* pPoly);             // +0x60 0x8936a0
+    virtual Locator vf_68();                              // +0x68 0x894ad0 m_locSpawnerLs
+    virtual bool vf_98(bool checkBlocked);                // +0x98 0x8944a0
+    virtual bool vf_a0(Process* pProcess);                // +0xa0 0x8946a0
+    virtual bool vf_b8(Process* pProcess);                // +0xb8 0x8948b0
+    virtual void vf_c0();                                 // +0xc0 0x894a00
+    virtual void vf_c8(bool enable);                      // +0xc8 0x893dc0
+    virtual void vf_d0();                                 // +0xd0 0x894080
+    virtual void vf_d8();                                 // +0xd8 0x8940a0
+    virtual void vf_e0(const uint32_t* p);                // +0xe0 0x8940c0 AdjustGameTime: m_lastUseTick += *p
+    virtual void vf_e8(EntitySpawner* pSpawner);          // +0xe8 0x8940d0
+
+    void       RemovePathNodes();                                     // 0x8904c0 [string-evidence]
+    void       AddPathNodes(const Unk_Vec4& p0, const Unk_Vec4& p1);  // 0x893100 [string-evidence]
+    bool       sub_0890650() const;
+    Unk_Vec4   sub_0891040();
+    BoundFrame sub_0891390();
+    void       sub_08918a0(const Locator& locWs, const Unk_Vec4& p);
+    const char* sub_0891a60() const;
+    Unk_NavPoly* sub_0891ae0() const;
+    Unk_Vec4   sub_0891c20();
+    bool       sub_0891df0() const;
+    bool       sub_0891e00() const;
+    bool       sub_0891e90();                                         // not reconstructed
+    bool       sub_0892400() const;
+    bool       sub_0892470() const;
+    bool       sub_0892680() const;
+    int32_t    sub_08926c0() const;
+    void       sub_0892700(Process* pProcess);
+    void       sub_0892720(Process* pProcess);
+    bool       sub_0892a30() const;
+    bool       GetEdgeVerts(Unk_Vec4* pOut0, Unk_Vec4* pOut1, Unk_Vec4* pEdge0, Unk_Vec4* pEdge1, float offset); // 0x893880 [string-evidence]
+    void       sub_0893bf0(bool blocked);
+    void       sub_0893c70();
+    void       sub_0893fe0(float cost);
+    bool       sub_0894610(Process* pProcess) const;
+    bool       sub_08947d0(Process* pProcess);
+    bool       sub_0894940() const;
+    void       sub_08949c0(Process* pProcess);
+    bool       sub_08949e0();
+    void       sub_0894a90();
+
+    float                m_usageTime;      // +0xb8 [V] seconds (x300 ticks) before the pack is free again
+    uint32_t             m_mutexNameId;    // +0xbc [V] key of the action-pack mutex (0x896290)
+    Unk_ActionPackMutex* m_pMutex;         // +0xc0 [V]
+    uint64_t             pad_c8;
+    BoundFrame           m_destFrame;      // +0xd0 [V] frame of the destination (rebound to a platform by UpdateNavDest)
+    Locator              m_locSpawnerLs;   // +0x130 [V] pack locator relative to its spawner (0x8918a0, 0x8940d0)
+    Unk_Vec4             m_destOffset;     // +0x150 [V] destination point, m_destFrame space
+    Unk_Vec4             field_160;        // +0x160 [V] subtracted from m_destOffset (0x891390, 0x893880)
+    float                m_cost;           // +0x170 [V] path-node cost (0x893c70)
+    float                m_extraCost;      // +0x174 [V] added when 0x891e90 holds
+    float                field_178;        // +0x178 [V]
+    uint32_t             pad_17c;
+    Unk_NavMeshHandle    m_hDestMesh;      // +0x180 [V]
+    NavPolyHandle        m_hDestPoly;      // +0x188 [V]
+    uint32_t             field_190;        // +0x190 [V]
+    uint32_t             field_194;        // +0x194 [V] spawner property 0xc66656d8 (string id)
+    uint32_t             field_198;        // +0x198 [V] path-node argument
+    uint32_t             field_19c;        // +0x19c [V] passed to the spawn hook
+    uint8_t              field_1a0;        // +0x1a0 [V] path-node argument; bit index into a nav-character mask (0x89257c)
+    uint8_t              field_1a1;        // +0x1a1 [V] path-node argument
+    uint8_t              pad_1a2[2];
+    uint32_t             m_bit0 : 1;       // +0x1a4 bit 0 [V] UpdateNavDest computes m_height
+    uint32_t             m_bit1 : 1;       //        bit 1 [V] set by the spawn constructor; tested by 0x8969e0
+    uint32_t             m_bit2 : 1;
+    uint32_t             m_bit3 : 1;       //        bits 3..5 [V] kind (vf_28)
+    uint32_t             m_bit4 : 1;
+    uint32_t             m_bit5 : 1;
+    uint32_t             m_bit6 : 1;       //        bits 6, 7 [V] spawner property 0xcb7c8b47 kept in field_258
+    uint32_t             m_bit7 : 1;
+    uint32_t             m_bit8 : 1;
+    uint32_t             m_bit9 : 1;
+    uint32_t             m_bit10 : 1;
+    uint32_t             m_bit11 : 1;
+    uint32_t             m_briefReserved : 1;   // bit 12 [V] 'brief-reserved' (0x89236f)
+    uint32_t             m_bit13 : 1;
+    uint32_t             m_bit14 : 1;
+    uint32_t             m_bit15 : 1;
+    uint32_t             m_bit16 : 1;      //        bit 16 [V] spawner property 0x78ad909e; character check (0x894669)
+    uint32_t             m_bit17 : 1;      //        bit 17 [V] pass m_mutexNameId to the spawn hook
+    uint32_t             pad_1a4_18 : 6;
+    float                m_height;         // +0x1a8 [V] height of the destination above m_destOffset (UpdateNavDest)
+    uint16_t             m_pathNodeIds[2]; // +0x1ac [N 'm_pathNodeIds[0] == NavPathNodeMgr::kInvalidNodeId']
+    int32_t              m_lastUseTick;    // +0x1b0 [V] frame tick (g_1524a70.field_18 +0x58)
+    uint32_t             pad_1b4;
+    void*                field_1b8;        // +0x1b8 [V] vf_40 / vf_48
+    Unk_ProcessHandle    m_hUser;          // +0x1c0 [V] process handle (0x894940)
+    BoundFrame           field_1d0;        // +0x1d0 [V] copy of m_frame (0x8902ab)
+    Unk_Vec4             field_230;        // +0x230 [V] copy of m_destOffset
+    Unk_FeatureEdgeRef   m_edge;           // +0x240 [V] edge of the traversal (GetEdgeVerts)
+    uint64_t             field_258;        // +0x258 [V] sub_08eb3d0 of a spawner property (0x89034d)
+};
+
+// Free functions of the TU (sub_0891af0, sub_0892740, sub_0892aa0 = UpdateNavDest [string-evidence]
+// and sub_0893550 are declared above with the prototypes their callers use).
+Unk_Vec4     sub_0891b00(BoundFrame* pFrame, const Unk_Vec4& p, float height);
+void         sub_0893040(BoundFrame* pFrame, const Unk_Vec4& offset, Unk_FindNavMeshParams* pParams);
+bool         sub_08935a0(const Unk_ApRegisterParams& params, BoundFrame* pFrame, Unk_NavPoly** ppPoly);
+
+// nav-character.cpp (TU 874), not reconstructed: checked downcast to NavCharacter (bit
+// g_167af58 +0x14 of the type record), NULL otherwise.  [V 0x866f70]
+class NdGameObject;
+NdGameObject* sub_0866f70(Process* pProcess);
