@@ -760,8 +760,29 @@ struct Unk_AnimOverlay
     Unk_AnimOverlay();                                              // 0x9eecc0
     uint8_t sub_09edde0(uint32_t a, bool b);                        // 0x9edde0
     void    Relocate(int64_t delta, uintptr_t lo, uintptr_t hi);    // 0x9eee30
+    // Remaining members and the field layout: o55-ndanim-6 (anim-overlay.cpp); see the
+    // anim-overlay section at the end of this header.  Bitfield packing of +0x19/+0x1a INFERRED.
+    void    ClearLayer(int32_t layerIndex);                                        // 0x9ee0b0 [N]
+    void    sub_09ee4d0(uint32_t layerIndex, const struct Unk_DcAnimOverlaySet* pSet); // 0x9ee4d0 set a layer
+    uint8_t sub_09ee8c0(uint32_t id) const;                                        // 0x9ee8c0 variant of id or 0
+    void    sub_09ee910(uint32_t id, uint32_t count, bool random);                 // 0x9ee910 advance variant of id
+    struct Unk_AnimRemapCache sub_09eeb30(const struct Unk_AnimRemapCache& cache); // 0x9eeb30 cached remap
+    void    sub_09eece0();                                                         // 0x9eece0 update m_hash
+    void    sub_09eed50();                                                         // 0x9eed50 random seed
+    void    sub_09eed80(uint32_t seed);                                            // 0x9eed80 set seed
+    uint32_t sub_09eeda0() const;                                                  // 0x9eeda0 get seed
+    void    sub_09eedc0(const Unk_AnimOverlay* pOther);                            // 0x9eedc0 copy layers + variants
+    void    sub_09eee10(const Unk_AnimOverlay* pOther);                            // 0x9eee10 copy variants
+    void    sub_09ef3a0();                                                         // 0x9ef3a0 clear variant ids
 
-    uint8_t pad_00[0x20];
+    uint32_t                            m_hash;              // +0x00 [V] recomputed after every change
+    uint32_t                            pad_04;
+    const struct Unk_DcAnimOverlaySet** m_ppLayers;          // +0x08 [V] one set per layer (or NULL)
+    struct Unk_AnimOverlayVariant*      m_pVariants;         // +0x10 [V] 4 entries (0x20 bytes, align 16)
+    uint8_t                             m_numOverlayLayers;  // +0x18 [N] assert in ClearLayer
+    uint8_t                             m_seedLo;            // +0x19 [V] bits 0..7 of the 23-bit seed
+    uint16_t                            m_1a;                // +0x1a [V] bit 0: flag (Init arg); bits 1..15: seed bits 8..22
+    uint32_t                            pad_1c;
 };
 
 // 16-byte value constructed by 0xa0cbe0 (TU 1126; zeroes it).  Contents UNRESOLVED;
@@ -1634,7 +1655,18 @@ const uint32_t* sub_09b6cd0(Unk_AnimStateInstance* pInst, uint32_t destStateId, 
 // o55-gik-1 for human-center-of-mass.cpp.  GetLocator: same prototype as the file-local
 // declarations in nd-attachable-object.cpp / nd-particle-tracker.cpp.
 Unk_AnimSkelInfo* sub_09d13b0(uint32_t skelId);              // 0x9d13b0 skeleton by id (+0x50), or NULL [I]
-Locator           GetLocator(void* pAttachSystem, uint8_t index);   // 0xa05520 [N] attach point locator
+// Attach point index (attach-system.cpp): a one-byte class passed by value, hence the callee's
+// movzx of sil [V 0xa0528d, 0xa05531]; 'attachPointIndex.GetValue()' [N] in the asserts.  The
+// implicit constructor keeps callers passing a uint8_t working.  Type name UNRESOLVED.
+// (o55-ndanim-6: GetLocator's index parameter changed from uint8_t to this, same ABI.)
+struct Unk_AttachIndex
+{
+    uint8_t m_value;
+
+    Unk_AttachIndex(uint8_t v) : m_value(v) {}
+    uint8_t GetValue() const { return m_value; }
+};
+Locator           GetLocator(void* pAttachSystem, Unk_AttachIndex index);   // 0xa05520 [N] attach point locator
 
 // ---------------------------------------------------------------------------
 // anim-commands.cpp (TU 1125), appended by o55-ndanim-5.
@@ -1712,3 +1744,162 @@ public:
     bool     sub_09d64b0(const void* pAnim, uint32_t channelId, float phase);   // 0x9d64b0 phase cached
     void     sub_09d66e0();                                                 // 0x9d66e0 evict all (locked)
 };
+
+// ---------------------------------------------------------------------------
+// attach-system.cpp (TU 1118), appended by o55-ndanim-6.  An attach system: a fixed array of
+// attach points (0x30-byte specs) allocated once, each a locator offset relative to a joint
+// of the owner's Unk_AnimData (or relative to the object when the joint is invalid).  Points
+// are added one by one (sub_0a05200) or from a DC set looked up by id in the map 0x2a05a814.
+// Field names [N] from the asserts of SetPointOffset / GetLocator / GetDebugName
+// ('attachPointIndex.GetValue() < m_allocCount', '... < m_pointCount', 'm_pAnimData',
+// 'spec.m_jointIndex == kInvalidJointIndex || (m_pAnimData && (spec.m_jointIndex <
+// m_pAnimData->m_jointCache.GetNumTotalJoints()))').  Class names UNRESOLVED.  The functions are
+// free functions because GetLocator (0xa05520) and sub_0a053b0 were already declared that way
+// (here and in unk/gamelib-script.h); the first parameter is the attach system.
+// ---------------------------------------------------------------------------
+enum { kInvalidJointIndex = -1 };   // [N] name from the assert text, value [V 0xa05550]
+
+// 0x30 bytes [V 0xa04e30: new[] stride 0x30].
+struct Unk_AttachPointSpec
+{
+    Locator  m_offset;       // +0x00 [V] locator relative to the joint (SetPointOffset)
+    uint32_t m_id;           // +0x20 [V] attach point id (searched by FindPointIndexById)
+    int32_t  m_jointIndex;   // +0x24 [N] joint index or kInvalidJointIndex
+    uint32_t m_28;           // +0x28 [V] 0 on construction; sub_0a05da0 / sub_0a05dc0
+
+    Unk_AttachPointSpec();                                                         // 0xa04d50
+    Unk_AttachPointSpec(uint32_t id, int32_t jointIndex);                          // 0xa04d60
+    Unk_AttachPointSpec(uint32_t id, int32_t jointIndex, const Locator& offset);   // 0xa04d90
+    explicit Unk_AttachPointSpec(uint32_t id);                                     // 0xa04db0
+    Unk_AttachPointSpec(uint32_t id, const Locator& offset);                       // 0xa04de0
+};
+
+// 0x18 bytes [V 0xa04e10 clears 0x18].
+struct Unk_AttachSystem
+{
+    uint32_t             m_allocCount;   // +0x00 [N]
+    uint32_t             m_pointCount;   // +0x04 [N]
+    Unk_AttachPointSpec* m_pPoints;      // +0x08 [V] new[] m_allocCount specs
+    Unk_AnimData*        m_pAnimData;    // +0x10 [N]
+};
+
+// Entry of the DC attach point set (count at +0, entries at +8).  [V 0xa04f60..0xa04fc3]
+struct Unk_DcAttachPointDef
+{
+    uint32_t m_id;        // +0x00
+    uint32_t m_jointId;   // +0x04 0 = no joint (joint index 0)
+    uint8_t  pad_08[8];
+    Locator  m_offset;    // +0x10
+};
+struct Unk_DcAttachPointSet
+{
+    int32_t                     m_count;      // +0x00
+    uint32_t                    pad_04;
+    const Unk_DcAttachPointDef* m_pPoints;    // +0x08
+};
+
+void        sub_0a04e10(Unk_AttachSystem* pSys);                                      // 0xa04e10 construct (all zero)
+void        sub_0a04e30(Unk_AttachSystem* pSys, uint32_t count);                      // 0xa04e30 allocate count specs
+bool        sub_0a04ea0(Unk_AttachSystem* pSys, uint32_t setId, uint32_t extra);      // 0xa04ea0 allocate set + extra, add the set
+bool        sub_0a05000(Unk_AttachSystem* pSys, uint32_t setId);                      // 0xa05000 add a set into free slots
+void        sub_0a05120(Unk_AttachSystem* pSys, const Unk_AttachSystem* pOther);      // 0xa05120 copy (no anim data)
+void        sub_0a051c0(Unk_AttachSystem* pSys, Unk_AnimData* pAnimData);             // 0xa051c0
+void        sub_0a051d0(Unk_AttachSystem* pSys);                                      // 0xa051d0 m_pointCount = 0
+void        sub_0a051e0(Unk_AttachSystem* pSys, intptr_t delta, uintptr_t lo, uintptr_t hi); // 0xa051e0 relocate
+void        sub_0a05200(Unk_AttachSystem* pSys, const Unk_AttachPointSpec* pSpec);   // 0xa05200 add a point
+void        SetPointOffset(Unk_AttachSystem* pSys, Unk_AttachIndex index, const Locator& offset); // 0xa05280 [N]
+void        SetJoint(Unk_AttachSystem* pSys, Unk_AttachIndex index, int32_t jointIndex);     // 0xa05300 [N]
+bool        sub_0a05370(const Unk_AttachSystem* pSys, uint8_t* pOut, int32_t jointIndex); // 0xa05370 first point on a joint
+// sub_0a053b0 (find point by id) is declared in unk/gamelib-script.h.
+uint8_t     FindPointIndexById(const Unk_AttachSystem* pSys, uint32_t id);            // 0xa053f0 [N] 0xff + assert if absent
+const Unk_AttachPointSpec* GetPointSpec(const Unk_AttachSystem* pSys, Unk_AttachIndex index); // 0xa05490 [N]
+bool        sub_0a054f0(const Unk_AttachSystem* pSys, Unk_AttachIndex index);                 // 0xa054f0 index < m_pointCount
+int32_t     sub_0a05500(const Unk_AttachSystem* pSys, Unk_AttachIndex index);                 // 0xa05500 joint index or 0
+// GetLocator (0xa05520) is declared above (void* first parameter).
+Unk_Vec4    GetAttachPosition(const Unk_AttachSystem* pSys, Unk_AttachIndex index);           // 0xa05770 [N]
+Locator     sub_0a058f0(const Unk_AttachSystem* pSys, uint32_t id);                   // 0xa058f0 GetLocator by id
+Unk_Vec4    sub_0a059b0(const Unk_AttachSystem* pSys, uint32_t id);                   // 0xa059b0 GetAttachPosition by id
+void        sub_0a05a70(Unk_AttachSystem* pSys, Unk_AttachIndex index, const Locator& locWs); // 0xa05a70 set offset from a world locator
+void        sub_0a05bc0(Unk_AttachSystem* pSys, uint32_t id, const Locator& locWs);   // 0xa05bc0 same, by id
+uint32_t    sub_0a05da0(const Unk_AttachSystem* pSys, Unk_AttachIndex index);                 // 0xa05da0 spec m_28 or 0
+void        sub_0a05dc0(Unk_AttachSystem* pSys, Unk_AttachIndex index, uint32_t value);       // 0xa05dc0 set spec m_28
+const char* GetDebugName(const Unk_AttachSystem* pSys, Unk_AttachIndex index);                // 0xa05de0 [N] "" in this build
+
+// ---------------------------------------------------------------------------
+// anim-overlay.cpp (TU 1104), appended by o55-ndanim-6.  Animation overlays: per layer
+// (layers named by a DC priorities map) one DC overlay set remapping anim names.  The owner
+// (Unk_AnimOverlays, 0x20 bytes) keeps the set ids and the priorities; the snapshot
+// (Unk_AnimOverlay, above) holds the set pointers, a 4-entry variant table and a hash.  Names
+// [N] from the asserts ('m_pOverlaySnapshot', 'm_pPriorities', 'pOverlaySet', function names
+// Init, GetLayerIndex, GetLayerName, ClearLayer, SetOverlaySet, IsOverlaySet,
+// GetCurrentOverlaySet, NotifyDcUpdated).  Class names UNRESOLVED.
+// ---------------------------------------------------------------------------
+// DC overlay set.  [V 0x9eeec9..0x9eeef0, 0x9ef2dc..0x9ef311, 0x9ee264, 0x9ee381]
+struct Unk_DcAnimOverlaySet
+{
+    const Unk_AnimOverlayEntry* m_pEntries;    // +0x00 0x28-byte entries
+    uint32_t                    m_count;       // +0x08
+    uint32_t                    m_layerName;   // +0x0c layer id looked up in the priorities map
+    uint32_t                    m_id;          // +0x10 [I] set id (kept per layer; hashed)
+    uint8_t                     pad_14[0xc];
+    const uint32_t*             m_pNames;      // +0x20 anim name of each entry
+};
+
+struct Unk_DcMap;   // unk/script.h
+// DC priorities record: layer name -> int32 layer index.  [V 0x9edf3d, 0x9edfac]
+struct Unk_DcAnimOverlayPriorities
+{
+    uint64_t         m_00;
+    const Unk_DcMap* m_pMap;   // +0x08 (unk/script.h)
+};
+
+// Variant table entry (8 bytes, 4 entries): most recently advanced id first.  [V 0x9ee910]
+struct Unk_AnimOverlayVariant
+{
+    uint32_t m_id;
+    uint8_t  m_value;
+    uint8_t  pad_05[3];
+};
+
+// Cached remap result, returned in rax:rdx.  [V 0x9eeae0]
+struct Unk_AnimRemapCache
+{
+    uint32_t m_name;       // +0x00
+    uint32_t m_remapped;   // +0x04
+    uint32_t m_hash;       // +0x08 snapshot hash the result is valid for
+};
+
+struct Unk_AnimOverlays
+{
+    Unk_AnimOverlay*                   m_pOverlaySnapshot;   // +0x00 [N]
+    uint32_t                           m_prioritiesId;       // +0x08 [V]
+    uint32_t                           pad_0c;
+    uint32_t*                          m_pSetIds;            // +0x10 [V] set id per layer
+    const Unk_DcAnimOverlayPriorities* m_pPriorities;        // +0x18 [N]
+
+    void        sub_09edd10();                                              // 0x9edd10 construct
+    void        Init(uint32_t prioritiesId, bool flag);                     // 0x9edd20 [N]
+    int32_t     GetLayerIndex(uint32_t layerName) const;                    // 0x9edef0 [N]
+    uint32_t    GetLayerName(int32_t layerIndex) const;                     // 0x9edf60 [N]
+    void        ClearLayer(uint32_t layerName);                             // 0x9edfe0 [N]
+    uint32_t    sub_09ee0a0() const;                                        // 0x9ee0a0 number of layers
+    bool        sub_09ee180(uint32_t setId, bool allowMissing);             // 0x9ee180 SetOverlaySet by id
+    bool        SetOverlaySet(const Unk_DcAnimOverlaySet* pOverlaySet, bool allowMissing); // 0x9ee1c0 [N]
+    bool        IsOverlaySet(uint32_t setId) const;                         // 0x9ee3b0 [N]
+    uint32_t    sub_09ee550(uint32_t layerName) const;                      // 0x9ee550 current set id or 0
+    const Unk_DcAnimOverlaySet* GetCurrentOverlaySet(uint32_t layerName) const; // 0x9ee570 [N]
+    void        NotifyDcUpdated();                                          // 0x9ee670 [N]
+    uint8_t     sub_09ee880(uint32_t id) const;                             // 0x9ee880 variant of id
+    void        sub_09ee900(uint32_t id, uint32_t count, bool random);      // 0x9ee900
+    uint32_t    sub_09eea90(uint32_t name) const;                           // 0x9eea90 remapped name
+    Unk_AnimRemapCache sub_09eeae0(const Unk_AnimRemapCache& cache) const;  // 0x9eeae0 cached remap
+    void        sub_09eeb80(intptr_t delta, uintptr_t lo, uintptr_t hi);    // 0x9eeb80 relocate
+    void        sub_09eec20() const;                                        // 0x9eec20 print the layers
+};
+
+void sub_09eec00();                   // 0x9eec00 register the DC-reload observer once
+void sub_09ef7b0(Unk_AnimData* pAnim);    // 0x9ef7b0 per anim slot: re-resolve its overlays (observer callback)
+
+// anim-control.cpp (TU 1114, not reconstructed).  [I roles]
+void sub_09fb830(void* pAnimControl, Unk_AnimOverlay* pSnapshot);   // 0x9fb830
+void sub_09fb710(void* pAnimControl);                               // 0x9fb710
