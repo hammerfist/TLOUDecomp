@@ -239,6 +239,12 @@
 - The ABI check found no contradiction and the TU compiled with `MISMATCH`; no behavioral verification was run. Claim released after recording status.
 - Implementation commit: `7512c72` (`Reconstruct TU 10 global getter`).
 
+### TU 10 adjacent global getter at 0x17be0
+
+- Reconstructed `sub_0017be0` as a no-argument 32-bit getter of `0x1565ea8` (`g_001565d98 + 0x110`) using raw address access because this offset remains padding in the shared layout.
+- ABI check found no contradiction. The TU compiles with `MISMATCH`; no behavioral verification was run. Claim released.
+- Implementation commit: pending.
+
 ### TU 10 remap-frame boxed value at 0x17b70
 
 - Reconstructed `sub_0017b70`: scans remap records for the game-interface frame, retains the largest signed `+0x20` value from matches (starting at `0xc0000000`), then writes the 32-bit value and boxed type `2`. The unused first argument and four-argument ABI match the existing declaration.

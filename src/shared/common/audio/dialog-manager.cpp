@@ -226,6 +226,12 @@ uint32_t sub_0017bd0(void) {
         reinterpret_cast<const uint8_t *>(&g_001565d98) + 0x10c);
 }
 
+// @func 0x00017be0
+uint32_t sub_0017be0(void) {
+    return *reinterpret_cast<const uint32_t *>(
+        reinterpret_cast<const uint8_t *>(&g_001565d98) + 0x110);
+}
+
 // @func 0x00017b70
 void sub_0017b70(void *, Unk_BoxedValue *out, Unk_VoxRemap *const *remaps, int32_t count) {
     int32_t result = static_cast<int32_t>(0xc0000000u);

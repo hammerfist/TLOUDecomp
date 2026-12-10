@@ -114,6 +114,10 @@ comparison only; this callback has not had behavioral verification.
 function accesses the observed address through a byte pointer rather than extending the global
 structure layout. It compiles with `MISMATCH`; no behavioral verification was run.
 
+`sub_0017be0` is the adjacent 32-bit getter for `0x1565ea8` (`g_001565d98 + 0x110`). This
+offset also remains unnamed in the shared global layout. It compiles with `MISMATCH`; no
+behavioral verification was run.
+
 `sub_0017b70` writes a boxed value with type `2`. Starting from `0xc0000000`, it examines each
 remap pointer and considers its `+0x20` signed value only when the adjacent `+0x24` frame equals
 the game-interface frame at `+0x2eac`. It retains the largest signed candidate and writes only
