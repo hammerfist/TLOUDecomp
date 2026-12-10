@@ -159,4 +159,24 @@ Unk_VoxRemap* sub_002efd0(U32 characterId, U32 remapId);             // 0x2efd0 
 U32           sub_002f080(U32 a, U32 characterId, U32 remapId, void* pContext, Unk_VoxRemap** ppRemap); // 0x2f080
 U32           sub_002f120(U32 a, U32 characterId, U32 remapId, void* pContext, Unk_VoxRemap** ppRemap); // 0x2f120
 
+// ---------------------------------------------------------------------------
+// vox-process.cpp (TU 11), declared by o55-caudio-2.  The VoxProcess class itself is file-local
+// in vox-process.cpp (no other reconstructed TU touches its members yet).
+// ---------------------------------------------------------------------------
+struct Unk_TypeRecord;
+class  StringIdSelection;   // unk/text.h
+extern Unk_TypeRecord g_1566048;   // type record "VoxProcess" [N]
+extern Unk_TypeRecord g_15660f8;   // type record "VoxProcessSnapshot" [N]
+Unk_TypeRecord* sub_001bbb0();     // 0x1bbb0 &g_15660f8 (11 callers in TUs 16/17)
+// 0x1b080: true when pSel is empty, when the handle does not resolve, or when the process has
+// a valid snapshot whose user id (+0x20) is in pSel; false otherwise.  Same prototype as the
+// private copies in nd-interactable.cpp and ss-animate.cpp.  Role [I].
+bool sub_001b080(StringIdSelection* pSel, Unk_ProcessHandleRec* pRec, U32 id);
+extern Unk_ProcessHandle g_1567f90;  // [V 0x1b9e1] parent process of the vox spawn info; role UNRESOLVED
+extern uint8_t g_1629fa8[];        // UNRESOLVED owner/role; +0x50 dword pushed by VoxProcess (0x1988c)
+
+// dialog-manager.cpp (TU 10) and vox.cpp (TU 16), called by vox-process.cpp.  Roles [I].
+void sub_0017e10(void* pDialogMgr, void* p);   // 0x17e10 reads *(U64*)p
+U64  sub_001f350(U32 id);                      // 0x1f350
+
 #endif // UNK_COMMON_AUDIO_H

@@ -7,14 +7,115 @@
 #define UNK_SFX_PROCESS_H
 
 #include "unk/process.h"   // Process, ProcessSnapshot, Unk_TypeRecordIsA
+#include "unk/simd-vec.h"  // Unk_Vec4 (AudioSplineManager::Entry)
 
+// Slots +0x198..+0x1e8, the constructor and the data members were added by o55-caudio-2 for
+// vox-process.cpp (TU 11; VoxProcess derives from it, parent "SfxProcess" in its type
+// registration [N]).  Vtable vt_14d81b8 (slots from 0x14d81c8, last +0x1e8); data size 0x320
+// (VoxProcess members start there).  Slot implementations are the SfxProcess vtable's [V];
+// signatures [I] from the VoxProcess overrides.  vf_190 returned void here before; its
+// implementation 0x1bc00 returns this+0x158 [V], so it now returns char*.
 class Unk_SfxProcess : public Process
 {
 public:
-    virtual void vf_180();
-    virtual void vf_188();
-    virtual void vf_190();   // +0x190 called by subtitle-header.cpp after reading the stream key
+    // Inline in VoxProcess's factory 0x184d0 [V]: only the handle at +0x138 is written.
+    Unk_SfxProcess() : field_138(NULL), field_140(0) {}
+    virtual ~Unk_SfxProcess();                                     // 0x701780 [N curated] / D0 0x7017e0
+    virtual void vf_10(I64 delta, uintptr_t lo, uintptr_t hi);     // 0x700940
+    virtual void vf_58();                                          // 0x7002d0
+    virtual I32  vf_60(Unk_ProcessSpawnInfo* pInfo);               // 0x700370 Init
+    virtual I32  vf_68(Unk_ProcessSpawnInfo* pInfo);               // 0x7004a0
+    virtual void vf_78(struct Unk_Event* pEvent);                  // 0x7009a0 event handler
+    virtual U32  vf_80();                                          // 0x701540
+    virtual void vf_130(char* buf, int size);                      // 0x701550
+    virtual void vf_158();                                         // 0x7008f0
+    virtual class ProcessSnapshot* vf_170();                       // 0x7000b0
+    virtual void RefreshSnapshot(class ProcessSnapshot* pSnapshot);   // 0x700140 [N assert 'RefreshSnapshot']
+
+    virtual void        vf_180();          // +0x180 0x700360
+    virtual void        vf_188();          // +0x188 0x700310
+    virtual char*       vf_190();          // +0x190 0x1bc00 returns field_158 (emitted in TU 11); called by
+                                           //        subtitle-header.cpp after reading the stream key
+    virtual const char* vf_198();          // +0x198 0x701690
+    virtual void        vf_1a0(float f);   // +0x1a0 0x7016b0
+    virtual void        vf_1a8();          // +0x1a8 0x701720
+    virtual float       vf_1b0();          // +0x1b0 0x701910 (VoxProcessSnapshot +0x138) [V 0x19621]
+    virtual void        vf_1b8();          // +0x1b8 0x701970 UNRESOLVED signature
+    virtual void        vf_1c0();          // +0x1c0 0x702520 UNRESOLVED signature
+    virtual void        vf_1c8();          // +0x1c8 0x7028f0 UNRESOLVED signature
+    virtual bool        vf_1d0();          // +0x1d0 0x701850
+    virtual Process*    vf_1d8(Process** pOut);                     // +0x1d8 0x701870
+    virtual void        vf_1e0(Process* pObj, Process* p, bool b);  // +0x1e0 0x701900
+    virtual void        vf_1e8();          // +0x1e8 0x702d90
+
+    // +0x000 .. +0x0cf Process
+    Unk_Vec4              field_d0;        // +0xd0 [V 0x19ca7] position (FLT_MAX xyz: none)
+    U8                    pad_e0[0x50];
+    U8                    field_130;       // +0x130 [V 0x19bc6] bit 3 tested by the name search
+    U8                    pad_131[7];
+    Unk_ProcessHandleRec* field_138;       // +0x138 [V] handle (record, id) zeroed by the constructor
+    U32                   field_140;       // +0x140 [V]
+    U32                   pad_144[3];
+    U32                   field_150;       // +0x150 [V] stream key looked up in g_1622210 (sub_0701930)
+    U32                   pad_154;
+    char                  field_158[0x80]; // +0x158 [V 0x19bf6] name (strcasecmp); INFERRED length
+    U8                    pad_1d8[8];
+    U32*                  field_1e0;       // +0x1e0 [V 0x19cc4] flags dword at +0, byte +0x1b (0x19be2)
+    U8                    pad_1e8[0xb0];
+    U32                   field_298;       // +0x298 [V 0x19cd4] flags (bit 0 tested with field_1e0[0])
+    U8                    pad_29c[0x84];
 };
+
+// gamelib/audio/conversation.cpp (TU 723).  16 bytes; zeroed when constructed.  Same class as
+// the file-local copies in nd-vox-controller-base.cpp and npc-speech-controller.cpp (declared
+// here by o55-caudio-2 for vox-process.cpp).
+class ConversationHandle
+{
+public:
+    ConversationHandle() : field_00(0), field_08(0) {}
+    ConversationHandle(const ConversationHandle& other);             // 0x6fc900 [I] (copy)
+    ~ConversationHandle();                                           // 0x6fcbc0 [N]
+    ConversationHandle& operator=(const ConversationHandle& other);  // 0x6fc9b0 [I]
+
+    U64 field_00;   // +0x00 [V]
+    U32 field_08;   // +0x08 [V]
+};
+// Conversation record resolved from a handle (0x6fdd60, conversation.cpp) [I role].
+struct Unk_Conversation
+{
+    U8    pad_00[0x10];
+    float field_10;   // +0x10 [V 0x1bc5a] seconds before VoxProcess::Done ends the process [I]
+};
+Unk_Conversation* sub_06fdd60(const ConversationHandle* pHandle);
+extern ConversationHandle g_16207d0;   // [V] empty handle used to reset handles (TU 723)
+
+// Snapshot class of the sound process.  [N: type registration "SfxProcessSnapshot", parent
+// "ProcessSnapshot"]  Factory 0x6fffa0 (0xe8 bytes), vtable vt_14d8410 (slot +0x00 0x7000d0).
+class Unk_SfxProcessSnapshot : public ProcessSnapshot
+{
+public:
+    Unk_SfxProcessSnapshot(Process* pOwner, StringId32 typeId) : ProcessSnapshot(pOwner, typeId) {}
+    virtual U32 vf_00(Process* pOwner);   // 0x7000d0
+    U8 pad_58[0x90];                      // +0x58 .. +0xe7 (stream key +0x54/time +0x58: Unk_GetSfxSnapshot)
+};
+
+// Spawn info of the sound process (sfx-process.cpp): the constructor 0x704760 runs the
+// vt_14ed1f0 base (0xa77a40 + 0xa6ec60) and installs vt_14d83b8 (no overrides); 0x220 bytes.
+// Arguments [V 0x704760]: +0x208 a, +0x210 b, +0x200 c, +0x218 d, +0x21c e.  Roles [I].
+struct Unk_SfxSpawnInfo : public Unk_SpawnInfo_14ed1f0
+{
+    Unk_SfxSpawnInfo(U64 a, U32 b, StringId32 type, Process* pParent, U32 c, U32 d, U32 e);   // 0x704760
+    U8  pad_90[0x170];
+    U32 field_200;   // +0x200 [V]
+    U32 pad_204;
+    U64 field_208;   // +0x208 [V]
+    U32 field_210;   // +0x210 [V]
+    U32 pad_214;
+    U32 field_218;   // +0x218 [V]
+    U32 field_21c;   // +0x21c [V]
+};
+void sub_0703050(Unk_SfxSpawnInfo* pInfo);   // 0x703050 derive the spawn flags (+0x48 bit 0/1)
+
 
 extern uint8_t  g_1622050[];                        // type record of the sound-effect process
 void*           sub_0700020();                      // 0x700020 type record of its snapshot (&g_16220f0)
@@ -46,13 +147,56 @@ static inline float Unk_SfxSnapshotTime(const ProcessSnapshot* p)
     return *(const float*)((const U8*)p + 0x58);
 }
 
-// audiospline.cpp (TU 727), declared for catmull-rom-manager.cpp (o55-gspl-1).  Roles INFERRED:
-// the audio-spline registry g_162a420 adds a spline with its bounding sphere / removes it.
+// audiospline.cpp (TU 727, o55-caudio-2; first declared by o55-gspl-1 for catmull-rom-manager.cpp).
+// Class name [N]: __FUNCTION__ 'AudioSplineManager' of the constructor's assert 'Error; attempt
+// to construct multiple AudioSplineManager singletons!'.  Singleton g_162a420 (0x1818 bytes [I]:
+// last member touched +0x1810; the singleton flag g_162bc40 follows at +0x1820).  It keeps up to
+// 64 audio splines; while the listener is near one, a sound process (sfx-process.cpp) plays at
+// the closest point.  Roles [I]; offsets [V].
 struct Unk_CatmullRom;
-struct Unk_Vec4;
-extern U8 g_162a420[];
-void sub_072bfa0(void* pRegistry, Unk_CatmullRom* pSpline, const Unk_Vec4* pSphere);
-void sub_072c3d0(void* pRegistry, Unk_CatmullRom* pSpline);
+class AudioSplineManager
+{
+public:
+    enum { kMaxEntries = 64 };   // [V] one 64-bit word of used bits
+
+    struct Entry                 // 0x60 bytes [V stride, 0x72bfa0 clear]
+    {
+        Unk_Vec4              m_sphere;      // +0x00 [V] bounding sphere (centre xyz, radius w)
+        Unk_Vec4              m_radius;      // +0x10 [V] radius splatted
+        Unk_Vec4              m_rangeSq;     // +0x20 [V] (clamped sound range + radius + 2)^2, splatted
+        Unk_CatmullRom*       m_pSpline;     // +0x30 [V]
+        StringId32            m_soundId;     // +0x38 [V] spline tag 0x89e96364
+        U32                   pad_3c;
+        Unk_ProcessHandleRec* m_hProcess;    // +0x40 [V] playing sound process (handle record + id)
+        U32                   m_processId;   // +0x48 [V]
+        U32                   pad_4c;
+        StringId32            m_taskNodeId;  // +0x50 [V] spline tag 0xe1a8c886, task graph node (0 = none)
+        U32                   pad_54[3];
+
+        // The constructor (0x72b950) zeroes only the handle of each entry.  INFERRED: a
+        // process-handle member type with a constructor, written out here.
+        Entry() : m_hProcess(NULL), m_processId(0) {}
+    };
+
+    U64   m_usedBits[1];             // +0x0000 [V] bit i: m_entries[i] in use
+    U64   pad_08;
+    Entry m_entries[kMaxEntries];    // +0x0010 [V]
+    bool  m_initialized;             // +0x1810 [V]
+
+    AudioSplineManager();                                                  // 0x72b950 [N]
+    ~AudioSplineManager();                                                 // 0x72bf10
+    U32  sub_072bf30();                                                    // 0x72bf30 init: 0, or 0xcf10000 when already done
+    U32  sub_072bf80();                                                    // 0x72bf80 shut down: 0, or 0xcf10000 when not initialised
+    void sub_072bfa0(Unk_CatmullRom* pSpline, const Unk_Vec4* pSphere);    // 0x72bfa0 add (or re-add) an audio spline
+    I32  sub_072c340(const Unk_CatmullRom* pSpline) const;                 // 0x72c340 entry index or -1
+    void sub_072c3d0(Unk_CatmullRom* pSpline);                             // 0x72c3d0 remove, killing its process
+    void sub_072c560(const Unk_Vec4* pPosA, const Unk_Vec4* pPosB);        // 0x72c560 per-frame update
+    bool sub_072d050(const Entry* pEntry) const;                           // 0x72d050 task-node condition
+    void sub_072d100();                                                    // 0x72d100 recompute m_rangeSq
+    void sub_072d250();                                                    // 0x72d250 kill all, clear
+};
+extern AudioSplineManager g_162a420;
+extern bool               g_162bc40;   // [V] set by the constructor, cleared by the destructor
 
 // sfx-process.cpp (TU 724), declared by o55-greg-1 for region.cpp (0x805390): build the spawn
 // info of a sound process for a region in place (caller storage, at most 0x228 bytes) [V];
@@ -60,5 +204,10 @@ void sub_072c3d0(void* pRegistry, Unk_CatmullRom* pSpline);
 struct Unk_Region;
 void sub_0704380(void* pInfo, uint32_t id, Unk_Region* pRegion, uint32_t flags);
 void sub_0704540(void* pInfo, uint32_t id, int32_t voxLine, Unk_Region* pRegion, uint32_t flags);
+
+// sfx-process.cpp (TU 724), declared by o55-caudio-2 for audiospline.cpp (0x72cf9a): build the
+// spawn info of a sound process at a position in place (caller storage, 0x220 bytes [I]); the
+// position is passed by value (hidden reference to a caller copy) [V]; roles [I].
+void sub_0703250(void* pInfo, StringId32 soundId, Unk_Vec4 pos, uint32_t flags);
 
 #endif // UNK_SFX_PROCESS_H

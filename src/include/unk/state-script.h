@@ -1182,4 +1182,8 @@ const char* sub_095b790(const SsSourceFile* p);           // same for m_pPath
 // the callee never reads.
 void sub_0775d40(Unk_SsManager* pMgr);   // 0x775d40
 
+// ss-instance.cpp (TU 757), declared here by o55-caudio-2 for vox-process.cpp (0x1970c): relocate
+// an SsInstance (same prototype as its definition).
+void sub_0764080(SsInstance* self, I64 delta, uintptr_t lo, uintptr_t hi);
+
 #endif // UNK_STATE_SCRIPT_H

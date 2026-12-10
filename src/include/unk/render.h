@@ -358,3 +358,10 @@ void     sub_0ab14c0();
 void     sub_0ab14d0();
 
 #endif // UNK_RENDER_H
+
+// listen-mode.cpp (TU 1235), declared by o55-caudio-2 for vox-process.cpp (0x1b93d): spawn an
+// effect on a process; returns a particle reference (rax:edx).  Arguments by pointer [V]; roles [I].
+struct Unk_ParticleRef;   // unk/game-object.h
+class Process;            // unk/process.h
+extern uint8_t g_178c858[];
+Unk_ParticleRef sub_0a9d7d0(void* pListenMode, Process* p, const uint32_t* pA, const uint32_t* pB);

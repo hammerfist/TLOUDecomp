@@ -401,7 +401,7 @@ void CatmullRomManager::RemoveSpline(const Unk_CatmullRomData* pSplineData)
         if (m_pfnOnRemove)
             m_pfnOnRemove(&m_aSplineRecord[i].m_spline, m_pCallbackData);
         if (isAudio)
-            sub_072c3d0(g_162a420, &m_aSplineRecord[i].m_spline);
+            g_162a420.sub_072c3d0(&m_aSplineRecord[i].m_spline);
         RECON_ASSERT(m_numSplines != 0, "m_numSplines != 0", s_file, "RemoveSpline", 0x1ba);
         --m_numSplines;
         m_aSplineRecord[i].m_pSplineData    = NULL;
@@ -504,7 +504,7 @@ void CatmullRomManager::sub_07804c0()
             pFd[j].m_steps = steps;
         }
         Unk_Vec4 sphere = sub_0785470(pSpline);
-        sub_072bfa0(g_162a420, pSpline, &sphere);
+        g_162a420.sub_072bfa0(pSpline, &sphere);
         sub_0986fb0(scope);
     }
 

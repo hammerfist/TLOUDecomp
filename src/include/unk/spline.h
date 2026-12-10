@@ -224,4 +224,58 @@ extern bool  g_1520600;   // 'Draw Splines On Top' (1)
 extern I32   g_15205fc;   // 'Only Draw Spline' (-1)
 extern float g_15205f4;   // 'Distance of Minimum Draw Accuracy (m)' (400.0)
 extern float g_15205f8;   // 'Spline Draw Radius (m)' (250.0)
+
+// ---------------------------------------------------------------------------
+// Forward-difference iterator over the points of a spline (catmull-rom.cpp / catmull-rom.h),
+// declared by o55-caudio-2 for audiospline.cpp (0x72c560 inlines GetNextPoint).  Name [N]:
+// __FUNCTION__ 'FdIterator' of the constructor's assert (0x78b167) and 'GetNextPoint' with
+// file '.\gamelib/spline/catmull-rom.h' (0x72cb3b); 'm_uNumSteps' [N] from both asserts.
+// 0x88 bytes; offsets [V 0x78b090 stores, 0x72ca00 loop].  Enclosing class UNRESOLVED.
+// ---------------------------------------------------------------------------
+struct Locator;
+struct FdIterator
+{
+    Unk_Vec4                    m_locPos;       // +0x00 [V] spline locator (as sub_0784dd0)
+    Unk_Vec4                    m_locRot;       // +0x10 [V]
+    Unk_CatmullRomFdStep        m_cur;          // +0x20 [V] current point and differences
+    U32                         m_step;         // +0x70 [V]
+    U32                         m_uNumSteps;    // +0x74 [N]
+    U32                         m_segment;      // +0x78 [V]
+    U32                         m_numSegments;  // +0x7c [V]
+    const Unk_CatmullRomFdStep* m_pFd;          // +0x80 [V] m_pFdData of the spline, NULL: empty
+
+    explicit FdIterator(const Unk_CatmullRom* pSpline);   // 0x78b090 [N]
+
+    // INFERRED inline (catmull-rom.h): loop condition of 0x72ca00.
+    bool HasNext() const
+    {
+        return m_pFd != NULL && (m_segment < m_numSegments || m_step < m_uNumSteps);
+    }
+    // catmull-rom.h, inlined at 0x72ca22: returns the current point, steps the differences and
+    // loads the next segment after the last step (assert line 0x2eb).
+    Unk_Vec4 GetNextPoint()
+    {
+        Unk_Vec4 p = m_cur.m_point;
+        m_cur.m_point = _mm_add_ps(p.m, m_cur.m_d1.m);
+        m_cur.m_d1    = _mm_add_ps(m_cur.m_d1.m, m_cur.m_d2.m);
+        m_cur.m_d2    = _mm_add_ps(m_cur.m_d2.m, m_cur.m_d3.m);
+        ++m_step;
+        if (m_step >= m_uNumSteps) {
+            ++m_segment;
+            if (m_segment < m_numSegments) {
+                m_cur       = m_pFd[m_segment];
+                m_step      = 0;
+                m_uNumSteps = (U32)_mm_cvtss_f32(m_cur.m_steps.m);
+                RECON_ASSERT(m_uNumSteps < 10000, "m_uNumSteps < 10000",
+                             ".\\gamelib/spline/catmull-rom.h", "GetNextPoint", 0x2eb);
+            }
+        }
+        return p;
+    }
+};
+
+// catmull-rom.cpp (TU 769): world locator of the spline (BoundFrame parent space, plus a
+// rotation when m_flags & 0x10) [V 0x784dd0]; returned through sret.
+Locator sub_0784dd0(const Unk_CatmullRom* p);
+
 #endif // UNK_SPLINE_H

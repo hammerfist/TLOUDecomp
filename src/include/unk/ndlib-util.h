@@ -102,6 +102,11 @@ struct BoxedValue {                      // 0x10 bytes
     Unk_SMathVec4 GetAsPoint() const;    // 0xbed120 [N]
     Unk_SMathVec4 GetAsVector() const;   // 0xbed190 [N]
 };
+// 0xbecb40 (4 bytes): store one pointer (*p = v); used to box a pointer value.  Same prototype as
+// the local copies in character-lip-sync.cpp and others (declared here by o55-caudio-2).
+void sub_0becb40(void **p, void *v);
+// 0xbecb20 (boxedvalue.cpp): box a process handle (declared here by o55-caudio-2).
+void sub_0becb20(BoxedValue *v, Unk_ProcessHandle h);
 
 extern Unk_BoxableType  g_153bb58[13];   // .data, built-in descriptors
 extern Unk_BoxableType *g_1a8ad10[32];   // g_apBoxableTypes [N], kMaxBoxableTypes 32 [V]
