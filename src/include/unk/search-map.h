@@ -49,7 +49,15 @@ struct Unk_SearchMapAabb
 // Size UNRESOLVED (at most 0x60: the next known grid field is +0x128).
 struct Unk_SearchMapProbs
 {
-    uint8_t m_data[0x60];
+    // pad_00/field_18/field_40/field_58 split by o55-gai-3 (search-map-shared.cpp TU 871).
+    uint8_t   pad_00[0x18];
+    __m128*   field_18;   // +0x18 (grid +0xe0) [V] probability vectors normalised by 0x862050 and summed
+                          //       by 0x860da0; filled by CopyPropagation1ToNormalization [I role]
+    uint8_t   pad_20[0x20];
+    int8_t*   field_40;   // +0x40 (grid +0x108) [V] 'cellLastVisibleTime' [N local name, 0x865e40]
+    uint8_t   pad_48[0x10];
+    uint64_t* field_58;   // +0x58 (grid +0x120) [V] 'dstBitBlock' [N local name]: bit blocks of
+                          //       grid->field_180 words each (blocks 0-5 used by 0x864700)
 };
 float sub_0854390(const Unk_SearchMapProbs* p, uint32_t iCell);          // probability of a cell [I]
 void  sub_0854440(Unk_SearchMapProbs* p, uint32_t iCell, float prob);    // set a cell [I]
@@ -61,7 +69,7 @@ struct Unk_SearchMapRegionBasicInfo
     Unk_NavId m_polyId;           // +0x00 [V] compared with a NavPolyHandle as one qword (0x84ced0)
     int16_t   m_regionId;         // +0x08 [N 'regionInfo.m_regionId >= 0']
     int16_t   m_centerCell;       // +0x0a [V] cell index or < 0 [I role]
-    uint8_t   pad_0c[4];
+    float     field_0c;           // +0x0c [V] compared with 3.0f by sub_0860d50 (o55-gai-3)
 };
 
 struct Unk_SearchMapRegionSpuInfo
@@ -87,7 +95,8 @@ struct Unk_SearchMapGrid
     uint64_t*          m_pBlockedBits;   // +0x000 [V] cell bit set tested before adding a cell [I role]
     uint8_t            pad_008[0x18];
     uint64_t*          m_pBits20;        // +0x020 [V] cell bit set cleared for every added cell [I role]
-    uint8_t            pad_028[0x98];
+    uint32_t           field_28;         // +0x028 [V] word count of m_pBits20 (0x863570, o55-gai-3)
+    uint8_t            pad_02c[0x94];
     uint32_t           m_checksum0;      // +0x0c0 [N] 0x12345678
     uint8_t            pad_0c4[4];
     Unk_SearchMapProbs m_probs;          // +0x0c8 [V]
@@ -107,15 +116,6 @@ struct Unk_SearchMapGrid
     uint8_t            pad_1a4[4];
     Unk_NavMeshHandle  m_hMesh;          // +0x1a8 [V] owning nav mesh
     Unk_SearchMapRegionResult m_regionResult;   // +0x1b0 [N]
-
-    // search-map.h inlines [N function names in the assert texts].
-    void SetLevelId(int32_t levelId)
-    {
-        RECON_ASSERT(levelId >= 0 && levelId < kMaxNumSearchMapLevels,
-                     "levelId >= 0 && levelId < kMaxNumSearchMapLevels",
-                     SEARCH_MAP_H_FILE, "SetLevelId", 0x340);
-        m_levelId = levelId;
-    }
     void*              field_1c8;        // +0x1c8 [V] freed by sub_0853dd0 (o55-nav-5); size 0x1d0 [V new 0x88fac3]
 
     // Constructor, inlined by NavMesh login (0x88fac3, o55-nav-5).  The stores are [V]; the
@@ -141,6 +141,15 @@ struct Unk_SearchMapGrid
         m_hMesh.m_id.m_index = 0;
         m_hMesh.m_id.m_unique = 0;
         m_hMesh.m_id.m_iPoly = 0;
+    }
+
+    // search-map.h inlines [N function names in the assert texts].
+    void SetLevelId(int32_t levelId)
+    {
+        RECON_ASSERT(levelId >= 0 && levelId < kMaxNumSearchMapLevels,
+                     "levelId >= 0 && levelId < kMaxNumSearchMapLevels",
+                     SEARCH_MAP_H_FILE, "SetLevelId", 0x340);
+        m_levelId = levelId;
     }
     void ValidateChecksum() const
     {
@@ -177,6 +186,10 @@ void     sub_0858930(Unk_SearchMapGrid* pGrid, float scale);        // scale pro
 void     sub_0858950(Unk_SearchMapGrid* pGrid);                     // clear probabilities
 void     HandleSpuJobExposureMapResult(Unk_SearchMapGrid* pGrid);   // 0x858c70 [N, DB]
 bool     sub_085aaa0(Unk_SearchMapGrid* pGrid, int32_t iCell, int32_t dirMask);   // neighbour in direction (1/2/4/8)
+// Declared by o55-nav-5 for nav-mesh-login.cpp.  sub_0852a50: 'Init' ('pNavMesh != NULL' [N]);
+// sub_0853dd0: frees the grid buffers (the out-of-line destructor body; the caller then deletes).
+void     sub_0852a50(Unk_SearchMapGrid* pGrid, Unk_NavMesh* pNavMesh, uint32_t a, uint32_t b);   // Init; a, b UNRESOLVED (0, 0 at login)
+void     sub_0853dd0(Unk_SearchMapGrid* pGrid);
 
 // ---------------------------------------------------------------------------
 // Search map portals (search-map-portal.cpp TU 996, search-map-kick-job.cpp TU 997).
@@ -186,10 +199,6 @@ static const int32_t kMaxNumPortalPolys = 4;                       // [N]; 'cmp 
 static const int32_t kMaxNumSearchMapNavLinkPortalsPerLevel = 32;  // [N]; 'cmp 0x21; jb' (0x972a07) [V]
 static const int32_t kMaxNumSearchMapTapPortalsPerLevel = 32;      // [N]; 'cmp 0x21; jb' (0x972b23) [V]
 static const int32_t kMaxNumSearchMapAllPortals = 64;              // [N]; 'cmp 0x41; jb' (0x972c98) [V]
-// Declared by o55-nav-5 for nav-mesh-login.cpp.  sub_0852a50: 'Init' ('pNavMesh != NULL' [N]);
-// sub_0853dd0: frees the grid buffers (the out-of-line destructor body; the caller then deletes).
-void     sub_0852a50(Unk_SearchMapGrid* pGrid, Unk_NavMesh* pNavMesh, uint32_t a, uint32_t b);   // Init; a, b UNRESOLVED (0, 0 at login)
-void     sub_0853dd0(Unk_SearchMapGrid* pGrid);
 static const int32_t kMaxNumSearchMapNavMeshs = 16;                // [N]; 'cmp 0x11; jb' (0x972c5e) [V]
 static const int32_t kMaxNumSearchGridsNormalizationJob = 32;      // [N]; 'cmp 0x21; jl' (0x97338e) [V]
 
@@ -308,6 +317,21 @@ struct Unk_SearchMapNavMeshInfo
     alignas(16) int32_t  m_levelId;    // +0x10 [V] [I name]
     Unk_Vec4             m_20;         // +0x20 [V] UNRESOLVED role
     Unk_Vec4             m_30;         // +0x30 [V] UNRESOLVED role
+
+    // Constructor, inlined by the search map constructor (0x85ad90, o55-gai-3): the fields are
+    // set, then set again after the handle is rebuilt from a NULL mesh. [V]
+    Unk_SearchMapNavMeshInfo() : m_levelId(-1), m_20(_mm_setzero_ps()), m_30(_mm_setzero_ps())
+    {
+        m_hMesh.m_id.m_index = 0;
+        m_hMesh.m_id.m_iPoly = 0;
+        m_hMesh.m_id.m_unique = 0;
+        Unk_NavMeshHandle hNull;
+        sub_08990b0(&hNull, NULL);
+        m_hMesh = hNull;
+        m_levelId = -1;
+        m_20 = _mm_setzero_ps();
+        m_30 = _mm_setzero_ps();
+    }
 };
 
 struct Unk_SearchMapLevel
@@ -323,6 +347,9 @@ struct Unk_SearchMapLevel
     int32_t                  m_numTapPortals;         // +0x1820 [N]
     int32_t                  m_levelId;               // +0x1824 [V] [I name, from 'newLevelId']
     // sizeof 0x1830 [V]: stride of the levels in the search map (0x9717c3).
+
+    // Constructor, inlined by the search map constructor (0x85ad20, o55-gai-3). [V]
+    Unk_SearchMapLevel() : m_numLinkedNavMeshs(0), m_numNavLinkPortals(0), m_numTapPortals(0), m_levelId(-1) {}
 
     int32_t GetNumLinkedNavMeshs() const
     {
@@ -387,8 +414,11 @@ struct Unk_SearchMapLevel
 // ---------------------------------------------------------------------------
 struct Unk_SearchMap
 {
-    uint8_t        pad_00[4];
+    uint32_t       m_checkSumStart;   // +0x00 [N] 'm_checkSumStart == 0x12345678' (Valid, 0x85b410) (o55-gai-3)
     uint16_t       field_04;      // +0x04 [V] 1 after a point influence, 0 after a normalisation
+                                  //       o55-gai-3: in fact two bools, +0x04 and +0x05 (byte stores in
+                                  //       0x85ad20 / 0x85b62b; byte reads 0x85c610 / 0x85c640); kept as one
+                                  //       uint16 because search-map-influence.cpp stores both at once
     uint8_t        pad_06[2];
     int32_t        field_08;      // +0x08 [V] reset to 0 by the influences
     uint8_t        pad_0c[4];
@@ -404,13 +434,20 @@ struct Unk_SearchMap
     // pad_4c[0x489c] split by o55-gai-2: levels inline at +0x50, stride 0x1830 (0x9717c3) [V].
     uint8_t        pad_4c[4];
     Unk_SearchMapLevel m_levels[kMaxNumSearchMapLevels];   // +0x50 [V]
-    uint8_t        pad_48e0[8];
+    float          field_48e0;    // +0x48e0 [V] read as a float by 0x85c1b0, zeroed by 0x85b2d0 (o55-gai-3)
+    uint8_t        pad_48e4[4];
     Unk_JobHandle* field_48e8;    // +0x48e8 [V] job counters waited on and cleared [I]
     Unk_JobHandle* field_48f0;    // +0x48f0 [V]
     // Appended by o55-gai-2 (search-map-kick-job.cpp):
     Unk_JobHandle* field_48f8;    // +0x48f8 [V] counter of the exposure jobs (0x973a24)
     bool           field_4900[kMaxNumSearchMapLevels];   // +0x4900 [V] exposure job kicked for the level (0x973a02)
+    // Appended by o55-gai-3 (search-map.cpp TU 868):
+    uint8_t        pad_4903;
+    uint32_t       m_checkSumEnd; // +0x4904 [N] 'm_checkSumEnd == 0x12345678'
+
+    Unk_SearchMap();              // 0x85ad20
 };
+static_assert(offsetof(Unk_SearchMap, m_checkSumEnd) == 0x4904, "Unk_SearchMap layout");
 static_assert(sizeof(Unk_SearchMapLevel) == 0x1830, "Unk_SearchMapLevel size");
 static_assert(offsetof(Unk_SearchMap, field_48e8) == 0x48e8, "Unk_SearchMap layout");
 
@@ -422,7 +459,7 @@ int32_t             sub_085c7d0(Unk_SearchMap* pMap, const Unk_Vec4& posWs);   /
 void                sub_085bf10(Unk_SearchMap* pMap);              // UNRESOLVED (debug / validation)
 
 // search-map-shared.cpp (TU 871).
-int32_t InternalLevelFindBestSearchGridWs(const Unk_Vec4& posWs, int32_t numGrids,
+int32_t InternalLevelFindBestSearchGridWs(const Unk_Vec4& posWs, uint32_t numGrids,
                                           Unk_SearchMapGrid* const* ppGrids, const Locator* pLocs,
                                           const Unk_SearchMapAabb* pBoxesLs);   // 0x865bb0 [N]
 bool    sub_0865f50(const Unk_Vec4& posWs, const Locator& loc, const Unk_SearchMapAabb& boxLs,
@@ -477,8 +514,25 @@ struct Unk_SearchMapExposureParams
 {
     int32_t m_iLevel;            // +0x00 [V] level index passed to sub_085c5b0 [I name]
     int32_t m_numSearchGrids;    // +0x04 [N] 'params.m_numSearchGrids'
-    uint8_t pad_08[0x1058];
+    // pad_08[0x1058] split by o55-gai-3 from the constructor 0x860cd0 (TU 871). [V]
+    bool    field_08;            // +0x08 [V] false when constructed
+    uint8_t pad_09[3];
+    float   field_0c;            // +0x0c [V] -1.0f when constructed
+    bool    field_10;            // +0x10 [V] false when constructed
+    uint8_t pad_11[0x100f];
+    bool    field_1020;          // +0x1020 [V] false when constructed
+    uint8_t pad_1021[3];
+    uint32_t m_checkSum;         // +0x1024 [N] 'params->m_checkSum == 0x12345678' (0x85cd58); set by the constructor
+    bool    field_1028;          // +0x1028 [V] false when constructed
+    uint8_t pad_1029[7];
+    Unk_Vec4 field_1030;         // +0x1030 [V] zero when constructed
+    Unk_Vec4 field_1040;         // +0x1040 [V] (0, 0, 0, 1) when constructed
+    Unk_NavMeshHandle field_1050;   // +0x1050 [V] from a NULL mesh when constructed
+    uint8_t pad_1058[8];
+
+    Unk_SearchMapExposureParams();   // 0x860cd0 (TU 871)
 };
+static_assert(sizeof(Unk_SearchMapExposureParams) == 0x1060, "Unk_SearchMapExposureParams size");
 void sub_0973470(Unk_SearchMap* pMap, const bool* pKick, Unk_SearchMapExposureParams* const* ppParams,
                  void* const* ppOut);   // kicks the exposure job of each flagged level
 
@@ -514,5 +568,231 @@ void NormalizeVisibleProbability(Unk_SearchMap* pMap, int32_t iTotalCells, float
 // search-map-level.cpp (TU 865): members of Unk_SearchMapLevel (above), and
 float  sub_084d7a0(int8_t height);   // stored height byte -> height (h / 127 * 4)
 int32_t sub_084d7c0(float height);   // height -> stored height byte (clamped to +-4, rounded up)
+
+// ---------------------------------------------------------------------------
+// search-map-shared.cpp (TU 871), appended by o55-gai-3.  Names [N]: each function's own
+// assert function name.  Cell arrays are __m128 vectors of four cell probabilities.
+// ---------------------------------------------------------------------------
+static const uint32_t kAlign4 = 4;     // [N] assert text; mask 0x1fffffffc [V]
+static const uint32_t kAlign16 = 16;   // [N] assert text; mask 0x1fffffff0 [V]
+static const int32_t  kMaxNumCellsEachDimension = 64;   // [N]; 'cmp 0x1000' on cellCount - 1 [V]
+
+// search-map.h inlines [N function names and lines in the assert texts].
+static inline size_t SearchMapAlignSize(size_t size, size_t align)   // 'AlignSize' [N]; INFERRED body
+{
+    return (size + align - 1) & ~(align - 1);
+}
+static inline uint32_t CellCountToVectorCount(uint32_t cellCount)
+{
+    RECON_ASSERT(cellCount > 0, "cellCount > 0", SEARCH_MAP_H_FILE, "CellCountToVectorCount", 0x250);
+    RECON_ASSERT(SearchMapAlignSize(cellCount, kAlign4) == cellCount,
+                 "AlignSize(cellCount, kAlign4) == cellCount", SEARCH_MAP_H_FILE,
+                 "CellCountToVectorCount", 0x251);
+    return cellCount / 4;
+}
+static inline float InternalGetProbability(const __m128* grid, uint32_t cellIndex, uint32_t cellCount)
+{
+    RECON_ASSERT(cellIndex < cellCount, "cellIndex < cellCount", SEARCH_MAP_H_FILE,
+                 "InternalGetProbability", 0x27d);
+    float v[4];
+    _mm_storeu_ps(v, grid[cellIndex >> 2]);
+    return v[cellIndex & 3];
+}
+static inline void InternalSetProbability(__m128* grid, uint32_t cellIndex, uint32_t cellCount, float prob)
+{
+    RECON_ASSERT(cellIndex < cellCount, "cellIndex < cellCount", SEARCH_MAP_H_FILE,
+                 "InternalSetProbability", 0x285);
+    __m128* pVec = &grid[cellIndex >> 2];
+    static const __m128i s_lanes = _mm_setr_epi32(0, 1, 2, 3);   // guarded static [V] (0x863949)
+    __m128 mask = _mm_castsi128_ps(_mm_cmpeq_epi32(_mm_set1_epi32((int)(cellIndex & 3)), s_lanes));
+    *pVec = _mm_or_ps(_mm_and_ps(mask, _mm_set1_ps(prob)), _mm_andnot_ps(mask, *pVec));
+}
+
+// Bit array as built on the stack by ManageVisible (0x864700); 0x20 bytes.  The grid's +0x00
+// and +0x20 members have the same shape [I].
+struct Unk_SearchMapBitArray
+{
+    uint64_t* m_pWords;      // +0x00 [V]
+    uint32_t  m_numWords;    // +0x08 [V] read by sub_085aba0
+    uint8_t   pad_0c[4];
+    uint64_t  m_numBits;     // +0x10 [V]
+    uint64_t  m_numBitsAligned;   // +0x18 [V] m_numWords * 64
+
+    Unk_SearchMapBitArray() : m_pWords(NULL), m_numWords(0), m_numBits(0) {}
+};
+
+int32_t sub_0860c80();                                       // returns 4 (UNRESOLVED role)
+int32_t sub_0860c90(int32_t iDir, int32_t iAxis);            // neighbour offset table lookup
+bool    sub_0860cb0(float f);                                // f > 0.05
+bool    sub_0860cc0(uint32_t i);                             // i > 10 (unsigned compare)
+bool    sub_0860d50(const Unk_SearchMapRegionBasicInfo* pBasic, bool bCheckSpu,
+                    const Unk_SearchMapRegionSpuInfo* pSpu);
+float   InternalSumProbabilityGrid(const __m128* grid, uint32_t cellCount);           // 0x860da0
+int32_t GetCellCountShared(int32_t dimX, int32_t dimZ);                               // 0x860f50
+void    XzFromCellIndexShared(int32_t* pX, int32_t* pZ, uint32_t cellIndex, int32_t dimX,
+                              int32_t dimZ);                                          // 0x861020
+int32_t CellIndexFromXzShared(int32_t iX, int32_t iZ, int32_t dimX, int32_t dimZ);    // 0x861150
+void    InternalNormalizeGrid(__m128* grid, uint32_t cellCount, float fNormFactor);   // 0x862050
+int32_t FindSearchGridInfoFromNavMeshHandle(Unk_NavMeshHandle hMesh, Unk_SearchMapGrid* const* arrSearchGrids,
+                                            uint32_t numSearchGrids);                 // 0x8621f0
+void    InternalLevelNormalizeGrid(uint32_t levelIndex, uint32_t numSearchGrids,
+                                   Unk_SearchMapGrid* const* ppGrids, float a, float b,
+                                   float fNewSum);                                    // 0x862280
+void    InternalClearSingleCellAndAccumulate(float* pAccum, int32_t cellIndex, uint32_t cellCount,
+                                             __m128* grid);                           // 0x863810
+void    ClearCurrentFrameVisible(Unk_SearchMapGrid* pGrid);                           // 0x8639c0
+void    InternalSetCellLastVisibleTime(int8_t* cellLastVisibleTime, uint32_t cellIndex, int8_t time,
+                                       int32_t dimX, int32_t dimZ);                   // 0x8645e0
+void    ManageVisible(Unk_SearchMapGrid* pGrid);                                      // 0x864700
+bool    InternalIsInLevelBoundingBoxWs(const Unk_Vec4& posWs, uint32_t numNavMeshs,
+                                       const Locator* arrNavmeshsParentSpace,
+                                       const Unk_SearchMapAabb* arrNavmeshBoundingBoxPs);   // 0x865a20
+void    IncreaseVisibleCellTime(Unk_SearchMapGrid* pGrid);                            // 0x865e40
+
+// search-map-grid.cpp (TU 867), not reconstructed; arguments [V] from the TU 871 callers.
+void CopyPropagation1ToNormalization(Unk_SearchMapProbs* pProbs);   // 0x8549f0 [N, DB]
+void sub_0854ba0(__m128* grid, uint32_t cellCount);                 // 'InternalClearProbabilityGrid' inline copy [N]
+bool sub_0858030(Unk_SearchMapGrid* pGrid, const Unk_Vec4& posLs);  // UNRESOLVED (point on the grid)
+void sub_0858f60(Unk_SearchMapGrid* pGrid, int32_t iCell, int32_t* pAdjCells, int32_t* pNumAdjCells,
+                 int32_t maxAdjCells, int32_t flag);                // adjacent cells; return UNRESOLVED
+void sub_085aba0(Unk_SearchMapBitArray* pDst, const Unk_SearchMapBitArray* pA,
+                 const Unk_SearchMapBitArray* pB);                  // dst = a | b over the shorter length
+
+// ---------------------------------------------------------------------------
+// search-map.cpp (TU 868), appended by o55-gai-3.  Free functions taking the map first, as the
+// earlier declarations of this TU (sub_085c550 / sub_085c5b0 'GetLevelInfo' [N], sub_085c7d0,
+// sub_085bf10 'ValidateSum' [N]).
+// ---------------------------------------------------------------------------
+bool     sub_085b2d0(Unk_SearchMap* pMap);                        // reset the influence state; returns true
+void     sub_085b300(Unk_SearchMap* pMap);                        // empty; arguments UNRESOLVED
+void     sub_085b310(Unk_SearchMap* pMap);                        // wait for and clear the three job counters
+void     sub_085b380(const Unk_SearchMap* pMap);                  // 'Valid' [N] (second copy, no callers)
+void     sub_085b410(const Unk_SearchMap* pMap);                  // 'Valid' [N]
+bool     IsNavMeshInList(const Unk_SearchMap* pMap, const Unk_NavMesh* pNavMesh);   // 0x85b4a0 [N]
+void     sub_085b500(Unk_SearchMap* pMap);                        // per-frame update
+void     sub_085bcc0(Unk_SearchMap* pMap);                        // sub_084dac0 on every level
+bool     sub_085bd60(Unk_SearchMap* pMap);                        // collect the field_48f0 jobs
+bool     sub_085c000(Unk_SearchMap* pMap);                        // collect the field_48e8 jobs
+void     sub_085c1b0(Unk_SearchMap* pMap);                        // kick the propagation jobs
+void     sub_085c3f0(Unk_SearchMap* pMap);                        // sub_0854cd0(grid, level index) on every grid
+int32_t  sub_085c4f0(Unk_SearchMap* pMap);                        // sum of sub_084d730 over the levels
+bool     sub_085c610(const Unk_SearchMap* pMap);                  // byte +0x04
+bool     sub_085c620(const Unk_SearchMap* pMap);                  // !byte +0x04 && byte +0x05
+bool     sub_085c640(const Unk_SearchMap* pMap);                  // byte +0x05
+float    sub_085c650(Unk_SearchMap* pMap, const Unk_Vec4& posWs, int32_t a, int32_t b);   // 'GetAreaEnergySum' [N]
+void     sub_085c880(Unk_SearchMap* pMap);                        // collect the exposure jobs
+void     sub_085ca40(Unk_SearchMap* pMap, int32_t iLevelIndex);   // 'ClearLevelEnergy' [N]
+Unk_Vec4 sub_085caf0(const Unk_SearchMap* pMap, const Unk_SearchMapRegionBasicInfo& regionInfo);
+Unk_Vec4 sub_085cb40(const Unk_SearchMap* pMap, const Unk_SearchMapRegionBasicInfo& regionInfo,
+                     const Unk_SearchMapRegionSpuInfo& spuInfo);
+int32_t  FindNavMeshLevelId(const Unk_SearchMap* pMap, const Unk_NavMesh* pNavMesh);   // 0x85cb90 [N]
+float    sub_085cc40(Unk_SearchMap* pMap);                        // sum of sub_084e290 over the levels
+void     sub_085ccb0(Unk_SearchMap* pMap, const bool* pKick, Unk_SearchMapExposureParams* const* ppParams,
+                     void* const* ppOut);                         // 'ProcessExposureMapPpu' [N]
+void     sub_085d110(Unk_SearchMap* pMap, const bool* pKick, Unk_SearchMapExposureParams* const* ppParams,
+                     void* const* ppOut);                         // forwards to sub_0973470
+
+// search-map-region.cpp (TU 864): definitions there; declared here by o55-gai-3.
+Unk_Vec4 GetRegionCenterWs(Unk_SearchMapGrid* pGrid, const Unk_NavMesh* pMesh,
+                           const Unk_SearchMapRegionBasicInfo& regionInfo);           // 0x84c9b0 [N]
+Unk_Vec4 GetRegionProbabilityCenterWs(Unk_SearchMapGrid* pGrid, const Unk_NavMesh* pMesh,
+                                      const Unk_SearchMapRegionBasicInfo& regionInfo,
+                                      const Unk_SearchMapRegionSpuInfo& spuInfo);     // 0x84cb10 [N]
+
+// search-map-grid.cpp (TU 867), not reconstructed.  The callers pass the level id; the callees
+// do not read it ([V] abi: only rdi).  Names in their own asserts: CopyPropagation0ToPropagation1
+// (0x858a80), CopyNormalizationToOriginal (0x858b40).
+void sub_0858a80(Unk_SearchMapGrid* pGrid, int32_t levelId);
+void sub_0858b40(Unk_SearchMapGrid* pGrid, int32_t levelId);
+
+// search-map-build.cpp (TU 869), not reconstructed.  'FindLinkedNavMesh' [N] in both.
+bool sub_085db70(const Unk_SearchMap* pMap, const Unk_NavMesh* pNavMesh);
+bool sub_085e510(const Unk_SearchMapLevel* pLevel, const Unk_NavMesh* pNavMesh);
+
+// ---------------------------------------------------------------------------
+// exposure-map.cpp (TU 866), appended by o55-gai-3.  The exposure map manager: the global
+// g_1678cb0 (.bss, constructed by the TU's static initialiser 0x852a20) holds 16 request
+// entries keyed by a non-zero id (counter +0x2038); player-base.cpp (TU 465) takes ids with
+// sub_0851f80 and gives them back with sub_0852540.  Layout only at the offsets the TU's small
+// functions touch; the large functions (job kick, observers, height maps) are not reconstructed.
+// ---------------------------------------------------------------------------
+class Process;
+struct Unk_ProcessHandleRec;
+
+// 8-byte id cleared by every constructor of the manager as word +0, dword +4, word +2.
+// INFERRED: a nav id (same shape as Unk_NavId).
+struct Unk_ExposureMapId8 {
+    uint16_t field_0;
+    uint16_t field_2;
+    uint32_t field_4;
+
+    Unk_ExposureMapId8() { field_0 = 0; field_4 = 0; field_2 = 0; }
+};
+
+// 0x30-byte element whose constructor only clears its leading id. [V stride]
+struct Unk_ExposureMapSlot {
+    Unk_ExposureMapId8 m_id;      // +0x00
+    uint8_t            pad_08[0x28];
+};
+
+// Request entry, 0x1e0 bytes (stride of every unrolled loop of the TU). [V]
+struct Unk_ExposureMapEntry {
+    uint8_t               pad_000[0x20];
+    Unk_ExposureMapSlot   m_slots[8];    // +0x020
+    uint32_t              field_1a0;     // +0x1a0
+    uint8_t               pad_1a4[4];
+    Unk_ExposureMapId8    field_1a8;     // +0x1a8
+    uint8_t               pad_1b0[0x10];
+    uint32_t              m_id;          // +0x1c0 request id, 0 = free [V]
+    uint8_t               pad_1c4[4];
+    Unk_ProcessHandleRec* m_pOwnerRec;   // +0x1c8 requesting process's handle record [V]
+    uint32_t              m_ownerId;     // +0x1d0 its unique id (+0x8c) [V]
+    uint8_t               pad_1d4[4];
+    bool                  field_1d8;     // +0x1d8
+    uint8_t               pad_1d9[7];
+
+    Unk_ExposureMapEntry()
+        : field_1a0(0), m_id(0), m_pOwnerRec(NULL), m_ownerId(0), field_1d8(false) {}
+};
+
+enum { kMaxExposureMapEntries = 16 };   // [V] 16-step unrolled loops
+
+// INFERRED overlay; the size is not known (last offset touched +0x2084).
+struct Unk_ExposureMapMgr {
+    uint8_t              pad_0000[0x20];
+    Unk_ExposureMapEntry m_entries[kMaxExposureMapEntries];   // +0x0020
+    Unk_ExposureMapId8   field_1e20[8];                       // +0x1e20
+    uint8_t              pad_1e60[0x20];
+    Unk_ExposureMapSlot  field_1e80[8];                       // +0x1e80
+    uint32_t             field_2000;                          // +0x2000
+    uint8_t              pad_2004[4];
+    Unk_ExposureMapId8   field_2008;                          // +0x2008
+    uint8_t              pad_2010[0x10];
+    uint32_t             field_2020;                          // +0x2020
+    uint32_t             field_2024;                          // +0x2024
+    uint8_t              pad_2028[0x10];
+    uint32_t             m_lastId;                            // +0x2038 request id counter [V]
+    uint32_t             field_203c;                          // +0x203c
+    uint32_t             field_2040;                          // +0x2040
+    uint8_t              pad_2044[4];
+    void*                field_2048;                          // +0x2048 0x800 bytes, align 0x80, context 0x39
+    void*                field_2050;                          // +0x2050 0x2000 bytes, align 0x80, context 0x39
+    uint8_t              pad_2058[0x2c];
+    int32_t              field_2084;                          // +0x2084 -1 after init
+
+    Unk_ExposureMapMgr();                                     // 0x8526e0
+};
+
+extern Unk_ExposureMapMgr g_1678cb0;   // the manager (.bss)
+
+int32_t               sub_084e320(const void* a, const void* b);   // qsort comparator of the argument addresses
+void                  ExposureMapJob(uint64_t arg);                // 0x84e340 [N DB], not reconstructed
+void                  sub_084f190(Unk_ExposureMapMgr* pMgr);       // init (GameInitInternal)
+Unk_ExposureMapEntry* sub_084f6d0(Unk_ExposureMapMgr* pMgr, uint32_t id);
+Unk_Vec4              sub_0851b50(const Unk_Vec4& v);              // v + (-32, -0, -32, -0)
+int32_t               sub_0851f50(const void* a, const void* b);   // qsort comparator of float +8
+uint32_t              sub_0851f80(Unk_ExposureMapMgr* pMgr, const Process* pOwner);   // take an entry; 0 if full
+bool                  sub_0852540(Unk_ExposureMapMgr* pMgr, uint32_t id);             // free an entry
+void                  sub_0852a20(void);                           // static initialiser
 
 #endif // UNK_SEARCH_MAP_H

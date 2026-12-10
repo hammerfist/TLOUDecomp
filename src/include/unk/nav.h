@@ -847,3 +847,6 @@ bool           sub_0877980(const Unk_ActionPack* pAp);   // action-pack.cpp: the
 EntitySpawner* sub_08789d0(const Unk_ActionPack* pAp);   // action-pack.cpp: spawner field_b0 of m_pLevel (NULL without level)
 void           sub_08841e0(Unk_NavMesh* pMesh);          // nav-mesh.cpp (signature from the DB)
 void           sub_08738d0(const EntitySpawner* pSpawner, const char* fmt, ...);   // TU 875 (no path): spawner message
+
+// nav-mesh-handle.cpp (TU 897), declared by o55-gai-3 for search-map.cpp: poly handle -> owning mesh.
+Unk_NavMesh* sub_08991b0(const NavPolyHandle* self);
