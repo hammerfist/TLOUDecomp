@@ -210,8 +210,37 @@ void sub_0704540(void* pInfo, uint32_t id, int32_t voxLine, Unk_Region* pRegion,
 // position is passed by value (hidden reference to a caller copy) [V]; roles [I].
 void sub_0703250(void* pInfo, StringId32 soundId, Unk_Vec4 pos, uint32_t flags);
 
+// arm.cpp (TU 725), declared by o55-gmov-1 for movie-player-shared.cpp (StartSound 0x83c6a0,
+// 0x83c910).  The ARM object g_1622210 (type UNRESOLVED) is passed in rdi.  Roles [I].
 struct Unk_1622210;
 extern Unk_1622210 g_1622210;
+// Sound parameter block filled by sub_0706c10 (its assert names it 'CreateSoundParams').
+// Size: at most 0x140 bytes (StartSound's frame) [I]; only the members StartSound writes.
+struct Unk_SoundParams
+{
+    char     m_name[0x80];   // +0x00 [V 0x83c7c1] sound / stream name
+    uint32_t m_80;           // +0x80 [V 0x83c764] 0
+    uint8_t  pad_84[0x2f];
+    uint8_t  m_b3;           // +0xb3 [V 0x83c83d] 5 for named sfx streams
+    uint8_t  pad_b4[0x8c];
+};
+// Play arguments passed by pointer to sub_0719040 (0x718fb0 builds the same shape) [V]; size [I].
+struct Unk_SoundPlayArgs
+{
+    uint16_t m_00;           // +0x00
+    uint8_t  m_02;           // +0x02
+    uint8_t  m_03;           // +0x03
+    uint32_t m_04;           // +0x04
+    uint32_t m_08;           // +0x08 (0x718fb0)
+    uint32_t pad_0c;
+    uint32_t m_10;           // +0x10 (0x718fb0)
+    uint32_t pad_14;
+};
+bool     sub_0706c10(Unk_SoundParams* pParams, uint32_t infoId);   // 0x706c10 fill from the sfx-info DC entry
+uint32_t sub_0719040(Unk_1622210* self, Unk_SoundParams* pParams, uint32_t a2, const Unk_SoundPlayArgs* pArgs,
+                     bool flag, Unk_ProcessHandle h1, Unk_ProcessHandle h2);   // 0x719040 start, returns sound handle
+void     sub_0718fb0(Unk_1622210* self, uint32_t hSound, uint8_t a2, int32_t a3, int32_t a4);   // 0x718fb0 stop
+void     sub_0723b60(Unk_1622210* self, uint32_t sid);   // 0x723b60 (movie-player.cpp mixer cues) [I]
 
 // arm.cpp (TU 725) and TU 733 (gamelib/audio, path-less), called by task-subnode.cpp (o55-gtask-1).
 // sub_070bad0: when flag bit 0 of +0x40 is set and mode is 2..5 or 8 (mask 0x13c), set bit 0x4000

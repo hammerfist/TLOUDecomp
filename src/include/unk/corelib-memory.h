@@ -185,6 +185,7 @@ void      FreeAllocStack(Unk_AllocStack *pAllocStack);
 void      sub_0c7db30(Unk_AllocStack *dst, const Unk_AllocStack *src);
 void      sub_0c7db60(Unk_AllocStack *stack);
 void      FreeThreadAllocStack(void);
+void      sub_0c81070(void *p);   // 0xc81070 operator delete[] (same prototype as corelib-pilot-externs.h; o55-gmov-1)
 // PushAllocator (both overloads) is declared in unk/startup.h.
 void     *sub_0c7df70(void *p);
 int32_t   sub_0c7e070(void *p);

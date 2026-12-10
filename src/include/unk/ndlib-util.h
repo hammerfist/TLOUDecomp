@@ -359,6 +359,7 @@ void sub_0c02f30(Unk_0c02ef0_Rect *r, const char *label);
 // ndlib/frame-params.cpp: per-job frame parameters (returned block +0x18 holds a u32
 // frame number) [V 0xbf75c8].
 uint8_t *sub_09b1f00(void);
+void    *sub_09b1e60(int64_t frameNumber);   // 0x9b1e60 frame-params.cpp: per-frame block (0xa20 bytes) or NULL; +0x9e0 read by movie-player.cpp (o55-gmov-1)
 
 // ---- TU 1397 ----
 // State of the sub-stepped spring sub_0bf7870 (caller 0x48c4af stores k = 25.0 at
