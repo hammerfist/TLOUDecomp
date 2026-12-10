@@ -170,4 +170,16 @@ static inline Locator UnkLoc_Transform(const Locator& parent, const Locator& l)
     return Locator(pos, rot);
 }
 
+
+// Appended by o55-gagt-1 for t1ps4 ai/agent/npc-snapshot.cpp (TU 107).  The modifier set class is
+// defined file-locally in src/shared/ndlib/anim/joint-modifiers/joint-modifiers.cpp (full layout
+// there; that file does not include this header).  Only the member npc-snapshot.cpp calls is
+// declared here.  Proposal: move that class here and include this header there.
+class Unk_JointModifier;
+class Unk_JointModifiers
+{
+public:
+    const Unk_JointModifier* GetModifier(int type) const;   // 0xa0d1b0 [N assert function name]
+};
+
 #endif // UNK_JOINT_MODIFIERS_H

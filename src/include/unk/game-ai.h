@@ -243,13 +243,6 @@ const void*         sub_01b0e10(Unk_AiDcModuleRef* pRef, StringId32 id);    // 0
 void sub_08737d0(const char* fmt, ...);                                     // 0x8737d0
 
 // ---------------------------------------------------------------------------
-// Appended by o55-gaic-1 for ai/component/patrol.cpp (TU 225).
-// ---------------------------------------------------------------------------
-void sub_00aca60(Character* pNpc, bool b);   // 0xaca60 npc.cpp: bit 27 of the flags +0xcd0 [V]
-void sub_00c0bf0(Character* pNpc, U32 mode); // 0xc0bf0 npc.cpp: mode asserted < 3 [V]
-extern const char* const g_1495180[5];       // patrol state names (relro) [V 0x1c9709]
-
-// ---------------------------------------------------------------------------
 // Appended by o55-gaico-1 for ai/coordinator/threat-group.cpp (TU 239).
 // ---------------------------------------------------------------------------
 
@@ -293,17 +286,12 @@ bool        sub_020ec50(Unk_AiEntity* pEntity);                    // 0x20ec50
 Unk_AiEntity* sub_021ce40(void* pKnowledge);   // 0x21ce40 entity of the guid at +0xd4, or NULL (tail-calls GetEntityByGuid)
 bool          sub_021efd0(void* pKnowledge);   // 0x21efd0
 
-// Appended by o55-caudio-5 for the music manager of TU 12 (src/unsorted/tu_0012.cpp).
-// faction.cpp (TU 68): faction index (+0x100 of sub_04aac60(index)), 2 without one. [V 0x62b50]
-U8   sub_0062b50(I32 index);                                            // 0x62b50
-// npc-manager.cpp (TU 109): copy the manager's NPC handles (count +0x40, array +0x48) to
-// pOut and return the count. [V 0xd2060]  The caller in TU 12 passes 8 handles.
-U32  sub_00d2060(Unk_NpcManager* pMgr, Unk_ProcessHandle* pOut);       // 0xd2060
-// npc-snapshot.cpp: NpcSnapshot type record (same declaration as demeanor-helper.cpp's).
-const void* sub_00c6a30();                                              // 0xc6a30
-// t1ps4 tasks/task.cpp (TU 626): id of kind `kind` for a task node (same prototype as the definition).
-struct Unk_TaskNode;
-StringId32 sub_0648fa0(int kind, Unk_TaskNode* pNode);                  // 0x648fa0
+// ---------------------------------------------------------------------------
+// Appended by o55-gaic-1 for ai/component/patrol.cpp (TU 225).
+// ---------------------------------------------------------------------------
+void sub_00aca60(Character* pNpc, bool b);   // 0xaca60 npc.cpp: bit 27 of the flags +0xcd0 [V]
+void sub_00c0bf0(Character* pNpc, U32 mode); // 0xc0bf0 npc.cpp: mode asserted < 3 [V]
+extern const char* const g_1495180[5];       // patrol state names (relro) [V 0x1c9709]
 
 // ---------------------------------------------------------------------------
 // Appended by o55-gbeh-1 for ai/behavior/behavior-throw.cpp (TU 141) and neighbours.
@@ -403,6 +391,60 @@ struct Unk_NpcManagerAccessB
 };
 extern U8 g_1586a80;   // .bss debug switch: target-appraiser.cpp re-counts with the NPC manager (owner UNRESOLVED) [V 0x2157e4]
 
+// Appended by o55-caudio-5 for the music manager of TU 12 (src/unsorted/tu_0012.cpp).
+// faction.cpp (TU 68): faction index (+0x100 of sub_04aac60(index)), 2 without one. [V 0x62b50]
+U8   sub_0062b50(I32 index);                                            // 0x62b50
+// npc-manager.cpp (TU 109): copy the manager's NPC handles (count +0x40, array +0x48) to
+// pOut and return the count. [V 0xd2060]  The caller in TU 12 passes 8 handles.
+U32  sub_00d2060(Unk_NpcManager* pMgr, Unk_ProcessHandle* pOut);       // 0xd2060
+// npc-snapshot.cpp: NpcSnapshot type record (same declaration as demeanor-helper.cpp's).
+const void* sub_00c6a30();                                              // 0xc6a30
+// t1ps4 tasks/task.cpp (TU 626): id of kind `kind` for a task node (same prototype as the definition).
+struct Unk_TaskNode;
+StringId32 sub_0648fa0(int kind, Unk_TaskNode* pNode);                  // 0x648fa0
+
+// Appended by o55-gctl-1 for ai/controller/traversal-controller-jump-vault.cpp (TU 194).
+// ai/base/ai-game-util.cpp (TU 119): stores (a1, a2, a3, b) at +0x80..+0x8c of the object's
+// sub_09f9630(anim control) block when both exist. [V 0x107320]
+void sub_0107320(Process* pObj, U32 a1, U32 a2, U32 a3, bool b);
+
+
+// ---------------------------------------------------------------------------
+// Appended by o55-gagt-1 for ai/agent/npc-snapshot.cpp (TU 107).  Argument registers [V abi];
+// roles [I] from the call sites in Npc::RefreshSnapshot (0xc5e20) unless noted.
+// ---------------------------------------------------------------------------
+class ProcessSnapshot;
+// game-character.cpp (TU 104): GameCharacter's RefreshSnapshot (slot +0x178 of vtable 0x147eac0),
+// called non-virtually first by Npc::RefreshSnapshot. [V 0xc5e43]
+void sub_0093180(Character* pChar, ProcessSnapshot* pSnapshot);
+// common/ai/npc-snapshot-common.cpp (TU 7, one function): the NPC snapshot fill shared with
+// another build [I]; called second by Npc::RefreshSnapshot. [V 0xc5e4e]
+void sub_0011170(Character* pNpc, ProcessSnapshot* pSnapshot);
+// npc.cpp (TU 105): current weapon id (same prototype as demeanor-helper.cpp's local one).
+U32  sub_00bf460(Process* pNpc);
+// ai/base/ai-game-util.cpp (TU 119): 0, 2 or 3 from the weapon (NULL: 0). [V 0x106270]
+U32  sub_0106270(void* pWeapon);
+// weapon/process-weapon-base.cpp (TU 684).  The weapon is npc slot +0x718's result.
+U32  sub_06c0f30(const void* pWeapon);   // 0x6c0f30 returns +0x6e4 [V]
+U32  sub_06c11b0(void* pWeapon);         // 0x6c11b0
+// player/player.cpp (TU 482): handle in slot `index` (0 or 1) of g_15e19a0, else {NULL, 0}. [V]
+Unk_ProcessHandle sub_04aac00(I32 index);
+// combat-coordinator.cpp (TU 236).  The object is the one at npc +0xec0 (type UNRESOLVED).
+Unk_AiFrame sub_01dec30(void* pObj);                              // 0x1dec30 sret [V]
+Unk_AiFrame sub_01ded80(void* pObj, Unk_ProcessHandle hTarget);   // 0x1ded80 sret, handle in (rdx, ecx) [V]
+// TU 206 (no path): a vector of the NPC (sret), second argument a bool (dl). [V abi]
+Unk_Vec4 sub_01a5a10(Character* pNpc, bool b);
+// TU 586 (no path): out-of-line constructor of an 8-byte value that stores 0 (also called by
+// Npc::Npc 0x95c20).  Type name UNRESOLVED. [V 0x5d2090]
+struct Unk_05d2090
+{
+    U64 m_value;
+    Unk_05d2090();   // 0x5d2090
+};
+// Type record tested on an NPC's own record (Process +0x38) at 0xc6328; owner UNRESOLVED
+// (also read by TUs 16, 53, 105, 109, 119, 165, 176, 183). [V]
+extern Unk_TypeRecord g_15790d0;
+
 // ---------------------------------------------------------------------------
 // Appended by o55-gaip-1 for ai/ai-process.cpp (TU 93).  Argument registers [V abi]; roles
 // UNRESOLVED unless noted (all are called once per frame or per DC (re)load by ai-process.cpp).
@@ -450,5 +492,16 @@ extern U8 g_15d5d40[];
 void sub_008aa50();   // 0x8aa50 register the AI script observer (GameInitInternal)
 void sub_008aaa0();   // 0x8aaa0 spawn the AiProcess if it is not alive (GameLoopUpdate)
 void sub_008ab50();   // 0x8ab50 per-frame AI manager updates (called by 0x6490e0)
+
+
+// Appended by o55-gagt-1 for ai/agent/body-manager.cpp (TU 110).
+// faction.cpp (TU 68): returns 0 (`xor eax, eax`); stored as a byte flag.  Same prototype as
+// process-platform.cpp's local one.  Role UNRESOLVED. [V 0x62a30]
+bool sub_0062a30();
+
+// ai-game-util.cpp (TU 119), declared by o55-gctl-1 for pick-up-controller.cpp (TU 188).
+// PickupItemImmediate [string-evidence: DB name]; result unused by the caller [I: pointer]. [V abi]
+void* PickupItemImmediate(Character* pNpc, Process* pItem);   // 0x1059c0
+U32   sub_0105710(Process* pItem);                            // 0x105710 key of the item's overlay set [I]
 
 #endif // UNK_GAME_AI_H

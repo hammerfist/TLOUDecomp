@@ -654,3 +654,7 @@ float    sub_0c6f780(Unk_RandomMother *state);                  // 0xc6f780 unif
 uint32_t sub_0c6f870(Unk_RandomMother *state);                  // 0xc6f870 32-bit step
 void     sub_0c6f940(Unk_RandomMother *state, uint32_t seed);   // 0xc6f940 seed
 void     sub_0c6fbd0(Unk_RandomMother *state);                  // 0xc6fbd0 seed 0 (default constructor [I])
+
+// bitmap-2d.cpp (TU 1395): bit of the cell at grid point p (x, z in cells); same prototype as the
+// definition.  Declared by o55-gctl-1 for the traversal controller (TU 194).
+bool sub_0bf3250(const Unk_Bitmap2d* bm, const float* p);   // 0xbf3250

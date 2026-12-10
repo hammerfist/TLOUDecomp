@@ -1,0 +1,467 @@
+// AI animation-action controllers (t1ps4/src/game/ai/controller, TUs 181-202, and their gamelib
+// base shared/src/gamelib/gameplay/ai/controller/animaction-controller.cpp TU 881).
+// NOT an original header.  Owner: o55-gctl-1 (first author, for
+// traversal-controller-jump-vault.cpp TU 194).  Others may append; do not reorder existing
+// declarations.
+// Evidence tags: [V] read/written as described, [N] name from image text, [I] inferred.
+#ifndef UNK_AI_CONTROLLER_H
+#define UNK_AI_CONTROLLER_H
+
+#include <stddef.h>
+#include <stdint.h>
+
+#include "unk/process.h"       // Process, U8..I64, StringId32
+#include "unk/bound-frame.h"   // BoundFrame, Locator
+#include "unk/anim-layer.h"    // AnimAction, Unk_AnimActionEx, Unk_9f99e0_Entry
+#include "unk/game-object.h"   // NdLocatableObject
+#include "unk/process-handle.h"   // Unk_ProcessHandle
+
+class TraversalActionPack;     // unk/nav.h
+struct Unk_NavMesh;            // unk/nav.h
+struct Unk_NavControl;         // unk/nav.h
+
+// ---------------------------------------------------------------------------
+// animaction-controller.cpp (TU 881).  The same declaration as the file-local one in
+// src/shared/gamelib/gameplay/ai/controller/animaction-controller.cpp (vt_14e54a8, 8 slots);
+// proposal: that file should include this header instead of its own copy.
+// ---------------------------------------------------------------------------
+struct Unk_NavCharacter;   // the owning NavCharacter (nav-character.cpp TU 874); a Process [V]
+
+class Unk_AnimActionController
+{
+public:
+    // Inlined in the derived factories (two pointers zeroed with one 16-byte store,
+    // 0x1971d2); not in TU 881's copy.
+    Unk_AnimActionController() : m_pNavCharacter(NULL), m_pNavControl(NULL) {}
+    virtual ~Unk_AnimActionController() {}   // slot 0/1 (0x877670 in TU 881; inlined into the derived destructors, 0x1971f0)
+    virtual void Init(Unk_NavCharacter* pNavChar, Unk_NavControl* pNavControl);   // slot 2
+    virtual void vf_18();                                                 // slot 3
+    virtual void vf_20();                                                 // slot 4
+    virtual void vf_28();                                                 // slot 5
+    virtual void Relocate(I64 delta, uintptr_t lo, uintptr_t hi);          // slot 6 INFERRED name
+    virtual void vf_38();                                                 // slot 7
+
+    Unk_NavCharacter* GetCharacter() const;    // 0x8775d0 [N]
+    Unk_NavControl*   GetNavControl() const;   // 0x877620 [N]
+
+    Unk_NavCharacter* m_pNavCharacter;   // +0x08 [N]
+    Unk_NavControl*   m_pNavControl;     // +0x10 [N]
+};
+
+// NavCharacter as seen from the controllers.  The object is a Process (NdGameObject /
+// Character); its own members are reached through these accessors.  [V offsets]
+static inline Process* Unk_NavCharProcess(Unk_NavCharacter* p) { return (Process*)(void*)p; }
+static inline NdLocatableObject* Unk_NavCharLocatable(Unk_NavCharacter* p) { return (NdLocatableObject*)(void*)p; }
+// Slot +0x2c0 (NdGameObject::vf_2c0, 0x7e1a60: GetSkeletonId of the look) called with a NULL
+// out-pointer; its value is used although game-object.h declares the slot void. [V 0x18ef59]
+static inline U32 Unk_NavCharSkeletonId(Unk_NavCharacter* p)
+{
+    typedef U32 (*Fn)(Unk_NavCharacter*, U32*);
+    return ((Fn)(*(void***)p)[0x2c0 / 8])(p, NULL);
+}
+// +0x110 = NdLocatableObject::m_boundFrame.m_loc.m_pos (parent-space position), read unaligned. [V 0x190528]
+static inline __m128 Unk_NavCharPos110(const Unk_NavCharacter* p)
+{
+    return _mm_loadu_ps((const float*)((const U8*)p + 0x110));
+}
+
+// nav-character.cpp (TU 874), not reconstructed.  Roles [I].
+Unk_NavControl* sub_08693c0(const Unk_NavCharacter* pChar);   // 0x8693c0 returns +0x5f8 (nav control)
+
+// ---------------------------------------------------------------------------
+// traversal-controller.cpp (TU 182, not reconstructed) and traversal-controller-jump-vault.cpp
+// (TU 194): one class, vtable vt_1492680 (slot 37, +0x128, is 0x18f320 of TU 194).  Slots 2, 3,
+// 5, 6 are the TU 881 base's; slots 8.. mix TU 182 and an intermediate base in TU 177 (no
+// path, UNRESOLVED).  Class name INFERRED from the file names.  Only members touched by TU 194
+// are declared.
+// ---------------------------------------------------------------------------
+
+// One exit animation of the variable traversal anims (0x48 bytes: index * 9 * 8). [V]
+struct Unk_TapExitAnim
+{
+    U32                        m_animId;   // +0x00 [V] sub_09f99e0 key
+    U32                        field_04;   // +0x04 [V] != 0 tested (0x190361, 0x1902b9)
+    U64                        pad_08;
+    const Unk_AnimActionBlend* m_pBlend;   // +0x10 [V] passed to Unk_AnimActionEx::sub_09c9150
+    U8                         pad_18[0xc];
+    float                      field_24;   // +0x24 [V] phase rate override when >= 0 [I]
+    float                      field_28;   // +0x28 [V] phase rate override when >= 0 [I]
+    U8                         pad_2c[0x1c];
+};
+
+// [N 'm_pVarTapAnims->m_exitList', 'm_pVarTapAnims->m_exitList->m_count > 0']
+struct Unk_TapExitList
+{
+    Unk_TapExitAnim* m_pData;   // +0x00 [V]
+    I32              m_count;   // +0x08 [N]
+};
+
+struct Unk_VarTapAnims
+{
+    U64              pad_00;
+    U32              field_08;     // +0x08 [V] animation id (jump / vault anim [I])
+    U32              pad_0c;
+    Unk_TapExitList* m_exitList;   // +0x10 [N]
+};
+
+// Animation set of a controller (traversal +0x1f8, corner +0xc0; a DC record [I]). [V]
+struct Unk_CtrlAnimSet
+{
+    U32                        m_animId;   // +0x00 [V] entry animation id [I]
+    U8                         pad_04[0xc];
+    float                      field_10;   // +0x10 [V] phase compared (0x18f51f)
+    U8                         pad_14[0x24];
+    const Unk_AnimActionBlend* m_pBlend;   // +0x38 [V] blend for Unk_AnimActionEx::sub_09c9150 (0x1967f8)
+    float*                     field_40;   // +0x40 [V] phase threshold, &field_10 when NULL
+};
+
+// View of the object returned by sub_09f9630 (anim control +0x40, anim-control.cpp TU 1114).
+struct Unk_AnimCtrl40
+{
+    U8    pad_00[0xd0];
+    float field_d0;   // +0xd0 [V] playback speed [I]; 1.0 on entering a state
+    U8    pad_d4[0x28];
+    U32   field_fc;   // +0xfc [V] string id (0x1903db)
+};
+
+class Unk_TraversalController : public Unk_AnimActionController
+{
+public:
+    virtual void vf_40();  virtual void vf_48();  virtual void vf_50();  virtual void vf_58();
+    virtual void vf_60();  virtual void vf_68();  virtual void vf_70();  virtual void vf_78();
+    virtual void vf_80();  virtual void vf_88();  virtual void vf_90();  virtual void vf_98();
+    virtual void vf_a0();  virtual void vf_a8();  virtual void vf_b0();  virtual void vf_b8();
+    virtual void vf_c0();  virtual void vf_c8();  virtual void vf_d0();  virtual void vf_d8();
+    virtual void vf_e0();  virtual void vf_e8();  virtual void vf_f0();  virtual void vf_f8();
+    virtual void vf_100(); virtual void vf_108(); virtual void vf_110(); virtual void vf_118();
+    virtual void vf_120();
+    virtual bool vf_128() const;   // +0x128 0x18f320 (TU 194) [V]
+
+    // traversal-controller.cpp (TU 182).  Prototypes from the TU 194 call sites [V abi].
+    BoundFrame sub_01600a0(TraversalActionPack* pAp);                        // sret; frame of the pack [I]
+    BoundFrame sub_0160160(TraversalActionPack* pAp, U32 animId);            // sret; ap reference of an anim [I]
+    void       sub_01622c0(TraversalActionPack* pAp, bool b);                // 0x1622c0 empty
+    Unk_NavMesh* sub_01622d0();                                              // mesh of the handle at +0x220
+    void       sub_01622e0(TraversalActionPack* pAp, U32 animId, const BoundFrame* pApRef,
+                           U32 name, U32 finishCondition, U32* pOut, const Unk_AnimActionBlend* pBlend,
+                           bool useAction20);
+    void       sub_01629b0();
+    void       sub_015f570(StringId32 msg, Unk_NavCharacter* pChar, TraversalActionPack* pAp);   // rdi unused [V abi]
+    void       sub_0162670(TraversalActionPack* pAp, Unk_AnimStateInstance* pInst);
+
+    // traversal-controller-jump-vault.cpp (TU 194).
+    void  sub_018eed0(TraversalActionPack* pAp);
+    void  sub_018f340(TraversalActionPack* pAp);
+    float sub_018f210(const Unk_AnimStateInstance* pInst);
+    float sub_018f290(const Unk_AnimStateInstance* pInst);
+    void  sub_018fca0(TraversalActionPack* pAp);
+    void  sub_018fd50(TraversalActionPack* pAp);
+    void  sub_01900c0();
+    void  RefreshExitAnimSelection(TraversalActionPack* pAp);   // 0x190110 [N]
+    bool  sub_01904e0();
+    void  sub_0190580(TraversalActionPack* pAp);
+
+    // Inlined bounds-checked lookup of the current exit anim [V 0x18f210].
+    bool HasCurExitAnim() const
+    {
+        return m_pVarTapAnims && m_exitIndex < (U32)m_pVarTapAnims->m_exitList->m_count;
+    }
+    const Unk_TapExitAnim& CurExitAnimRef() const { return m_pVarTapAnims->m_exitList->m_pData[m_exitIndex]; }
+
+    U8                pad_18[8];
+    Unk_AnimActionEx  m_action20;        // +0x20 [V] (+0x3c m_1c, +0xb1 m_91; sub_01622e0 picks it by flag)
+    Unk_AnimActionEx  m_actionC0;        // +0xc0 [V] (+0xcc m_instanceId, +0xdc m_1c)
+    U8                pad_160[0x98];
+    Unk_CtrlAnimSet*   m_pAnimSet;        // +0x1f8 [V]
+    U8                pad_200[0x2c];
+    float             field_22c;         // +0x22c [V]
+    float             field_230;         // +0x230 [V]
+    float             field_234;         // +0x234 [V]
+    U8                field_238;         // +0x238 [V] 1 or 3
+    U8                pad_239[7];
+    Unk_Vec4          field_240;         // +0x240 [V] exit offset in pack space [I]
+    I32               m_state;           // +0x250 [V] 1..4 (switch of 0x18f340), 3..10 tested by vf_128
+    float             field_254;         // +0x254 [V] -1 on entering state 2
+    float             field_258;         // +0x258 [V] -1 on entering state 2
+    U32               field_25c;         // +0x25c [V] out-value of sub_01622e0
+    U32               pad_260;
+    float             field_264;         // +0x264 [V] scaled duration of the anim [I]
+    U64               pad_268;
+    Unk_Vec4          field_270;         // +0x270 [V] offset in pack space [I]
+    U32               m_exitIndex;       // +0x280 [V] index into m_exitList, -1 none
+    U32               pad_284;
+    Unk_VarTapAnims*  m_pVarTapAnims;    // +0x288 [N]
+    U16               m_flags0 : 1;      // +0x290 bit 0 [V] exit anim has field_04 == 0
+    U16               m_flags1 : 1;      //        bit 1 [V]
+    U16               m_flags2 : 9;
+    U16               m_flags11 : 1;     //        bit 11 [V] (byte +0x291 bit 3)
+    U16               m_flags12 : 4;
+    U8                pad_292[0xe];
+    Locator           m_apLoc;           // +0x2a0 [V] world locator of the pack
+    I32               field_2c0;         // +0x2c0 [V] frame counter at the exit start
+    I32               field_2c4;         // +0x2c4 [V] frame counter at the exit anim request
+};
+
+// nav-character.cpp (TU 874), not reconstructed (cont.).  [V]
+struct Unk_NavCharAnimNotify;
+struct Unk_AiFrame;   // unk/game-ai.h
+Unk_AiFrame sub_0872ad0(const Unk_NavCharacter* pChar);   // 0x872ad0 (+0x600 ? +0x600->+0x3f4 : 0xc0000000), sret [V]
+void* sub_086b860(const Unk_NavCharacter* pChar);   // 0x86b860 returns (+0x600) + 0x440
+// Forwards (p, s1, a, s2) to slot +0x1b8 of the object returned by slot +0x30 of +0x610. [V 0x872a20]
+void  sub_0872a20(Unk_NavCharacter* pChar, const Unk_NavCharAnimNotify* p, const char* s1, U32 a, const char* s2);
+static inline U32 Unk_NavCharField668(const Unk_NavCharacter* p)   // +0x668 [V 0x1902bf]
+{
+    return *(const U32*)((const U8*)p + 0x668);
+}
+
+// TU 879 (no path; next to animaction-controller.cpp).  Request description handed to sub_0872a20
+// (0x18 bytes on the stack). [V 0x190268..0x1902d7, 0x195788..0x1957a9]
+struct Unk_NavCharAnimNotify
+{
+    U32   m_mode;        // +0x00 [V] 3, or NavCharacter +0x668
+    float field_04;      // +0x04 [V] -1.0
+    float field_08;      // +0x08 [V] 0, or the exit anim's field_24
+    U32   field_0c;      // +0x0c [V] 0; string id 0xe5dfb0f0 in RefreshExitAnimSelection
+    U32   m_instanceId;  // +0x10 [V] g_1156a40 (no instance)
+    U32   field_14;      // +0x14 [V] -1; reset when m_instanceId changes
+
+    Unk_NavCharAnimNotify()
+        : m_mode(3), field_04(-1.0f), field_08(0.0f), field_0c(0), m_instanceId(g_1156a40),
+          field_14(0xffffffff) {}
+};
+void sub_0874e10(Unk_NavCharAnimNotify* p, U32 instanceId);   // 0x874e10 set m_instanceId (field_14 = -1 on change)
+
+// TU 880 (no path).  Picks the exit animation of pList that fits best [I]; returns the entry or
+// NULL, *pOut gets its frame [I].  (7685 bytes, not reconstructed.) [V abi]
+const Unk_TapExitAnim* sub_08751d0(Unk_AnimActionController* pCtrl, void* p1, const BoundFrame* pApRef,
+                                   const Unk_TapExitList* pList, BoundFrame* pOut, U32 channelId, bool b);
+
+// Anim clip of an Unk_9f99e0_Entry (field_28): two floats past the members anim-layer.h
+// declares. [V 0x18f163]
+static inline float Unk_ClipField28(const Unk_9f99e0_Clip* p) { return *(const float*)((const U8*)p + 0x28); }
+static inline float Unk_ClipField2c(const Unk_9f99e0_Clip* p) { return *(const float*)((const U8*)p + 0x2c); }
+
+// ---------------------------------------------------------------------------
+// corner-controller.cpp (TU 201).  Appended by o55-gctl-1.  vtable vt_1494850 (22 slots: 0/1
+// destructors 0x1971f0 / 0x197200; slots 3, 5, 6, 7 from TU 881; 9..11, 14..17 from TU 177,
+// UNRESOLVED), 0xd0 bytes (factory 0x1971b0).  Class name INFERRED from the file name.
+// ---------------------------------------------------------------------------
+class Unk_ActionPack;   // unk/nav.h
+
+// NavCharacter slot +0xa78: a record with two floats at +0x14 / +0x18 and the id of a DC map
+// at +0x3c (looked up with LookupPointerOrDefault). [V 0x1958fb, 0x1959e4] Role UNRESOLVED.
+struct Unk_NavCharA78
+{
+    U8    pad_00[0x14];
+    float field_14;   // +0x14 [V]
+    float field_18;   // +0x18 [V]
+    U8    pad_1c[0x20];
+    U32   field_3c;   // +0x3c [V] DC map id
+};
+static inline const Unk_NavCharA78* Unk_NavCharVfA78(Unk_NavCharacter* p)
+{
+    typedef const Unk_NavCharA78* (*Fn)(Unk_NavCharacter*);
+    return ((Fn)(*(void***)p)[0xa78 / 8])(p);
+}
+// NavCharacter slot +0x660: a vector returned through sret. [V 0x195a44] Role UNRESOLVED.
+static inline Unk_Vec4 Unk_NavCharVf660(Unk_NavCharacter* p)
+{
+    typedef Unk_Vec4 (*Fn)(Unk_NavCharacter*);
+    return ((Fn)(*(void***)p)[0x660 / 8])(p);
+}
+// nav-character.cpp (TU 874): assert on the character, then a virtual call (+0x130 for
+// 0x867170).  Roles UNRESOLVED. [V abi]
+bool sub_0867170(Unk_NavCharacter* pChar);
+U32  sub_08671d0(Unk_NavCharacter* pChar);
+
+// Movement description of a NavCharacter (0xf0 bytes [I: last member +0xe0]).  The constructor
+// 0x7d3810 is defined in src/unsorted/tu_0812.cpp as `void sub_07d3810(U8*)` (raw offsets);
+// these members are the offsets it writes and corner-controller.cpp 0x195970 fills. [V]
+struct Unk_NavCharMoveRecord
+{
+    Unk_NavCharMoveRecord();   // 0x7d3810
+
+    BoundFrame m_frame;      // +0x00 [V] character's m_boundFrame
+    U32        field_60;     // +0x60 [V] 0
+    Unk_Vec4   field_70;     // +0x70 [V] 0
+    U32        field_80;     // +0x80 [V] 3; sub_08671d0 of the character
+    U32        field_84;     // +0x84 [V] 0
+    float      field_88[6];  // +0x88 [V] g_1120560 / 0 / 0.25 by default; 3, A78 +0x14, +0x18, 75, 45 (0x1959ea)
+    void*      field_a0;     // +0xa0 [V] anim control
+    Unk_NavControl* field_a8;   // +0xa8 [V] nav control
+    U32        field_b0;     // +0xb0 [V] skeleton id
+    Unk_Vec4   field_c0;     // +0xc0 [V] slot +0x660 of the character
+    Unk_Vec4   field_d0;     // +0xd0 [V] 0
+    bool       field_e0;     // +0xe0 [V] sub_0867170 of the character (dword 0 in the constructor)
+};
+
+// Entry definition handed to the corner controller's slots +0x90 / +0x98 (copied out by 0x196d60;
+// strings 'pOutDef' / 'outDef' in 0x195b40 / 0x196120). [V offsets]
+struct Unk_CornerEntryDef
+{
+    BoundFrame             m_apRef;      // +0x00 [V] ap reference of the request
+    Unk_Vec4               field_60;     // +0x60 [V]
+    Unk_Vec4               field_70;     // +0x70 [V]
+    Unk_Vec4               field_80;     // +0x80 [V]
+    U32                    m_animId;     // +0x90 [V]
+    U32                    pad_94;
+    const Unk_CtrlAnimSet* m_pAnimSet;   // +0x98 [V] -> controller +0xc0
+    U64                    field_a0;     // +0xa0 [V]
+    U32                    field_a8;     // +0xa8 [V]
+    U32                    field_ac;     // +0xac [V]
+    float                  field_b0;     // +0xb0 [V] blend time of the request [I]
+    U8                     field_b4;     // +0xb4 [V]
+};
+
+class Unk_CornerController : public Unk_AnimActionController
+{
+public:
+    virtual ~Unk_CornerController();                                      // 0x1971f0, D0 0x197200
+    virtual void Init(Unk_NavCharacter* pNavChar, Unk_NavControl* pNavControl);   // +0x10 0x1956b0
+    virtual void vf_20();                                                 // +0x20 0x1956d0
+    virtual void vf_40();                                                 // +0x40 0x195700
+    virtual void vf_48(); virtual void vf_50(); virtual void vf_58();     // TU 177
+    virtual bool vf_60() const;                                           // +0x60 0x195800
+    virtual bool vf_68() const;                                           // +0x68 0x195810
+    virtual void vf_70(); virtual void vf_78(); virtual void vf_80(); virtual void vf_88();   // TU 177
+    virtual void vf_90(const Unk_ActionPack* pAp, const Unk_CornerEntryDef* pDef);   // +0x90 0x196700
+    virtual void vf_98(const Unk_ActionPack* pAp, const Unk_CornerEntryDef* pDef);   // +0x98 0x196830
+    virtual bool vf_a0(const Unk_ActionPack* pAp, Unk_CornerEntryDef* pOut);   // +0xa0 0x196d60 (not reconstructed)
+    virtual BoundFrame vf_a8(const Unk_ActionPack* pAp) const;            // +0xa8 0x195af0
+
+    void  sub_0195820();
+    const void* sub_01958e0(U32 kind, bool b);   // value of the DC map, a pointer (no tail call: int-to-pointer) [V]
+    void  sub_0195970(Unk_NavCharMoveRecord* pOut);
+
+    U8                     pad_18[8];
+    Unk_AnimActionEx       m_action20;   // +0x20 [V] constructor 0x9c8f90 in the factory
+    const Unk_CtrlAnimSet* m_pAnimSet;   // +0xc0 [V] from the entry def (0x1967f1)
+    U64                    pad_c8;
+};
+Unk_CornerController* sub_01971b0();   // 0x1971b0 factory: new (0xd0)
+
+
+// Appended by o55-gagt-1 for ai/agent/npc-snapshot.cpp (TU 107).  nav-character.cpp (TU 874),
+// not reconstructed.  [V]
+U32   sub_08682a0(const Unk_NavCharacter* pChar);   // 0x8682a0 returns +0x940
+// 0x867170: asserts 'pLocomotionController' (slot +0x38 of +0x610) in 'IsMoving' [string-evidence
+// of the assert function name] and tail-calls that controller's slot +0x130.
+bool  sub_0867170(Unk_NavCharacter* pChar);
+// 0x869260: the (+0x600)+0x2dc handle has a target and (+0x600)->+0x10->+0x10 == g_1512b60.
+bool  sub_0869260(const Unk_NavCharacter* pChar);
+void* sub_0868880(const Unk_NavCharacter* pChar);   // 0x868880 sub_0898540(&(+0x600)->+0x2dc)
+
+// ---------------------------------------------------------------------------
+// pick-up-controller.cpp (TU 188).  Appended by o55-gctl-1.  vtable vt_1492bd8 (31 slots: 0/1
+// destructors 0x16c2c0 / 0x16c2d0; slots 2..6 from TU 881; 9..11, 13..17 from TU 177,
+// UNRESOLVED), 0x230 bytes (factory 0x16c1b0).  Class name INFERRED from the file name;
+// 'UpdateStatus' and 'HandTransitionSection' are assert function names in the TU.
+// ---------------------------------------------------------------------------
+
+// Pick-up request (0xf0 bytes; constructor 0x16c170, also used by BehaviorThrow's constructor
+// 0x112230).  Copied into the controller at +0x130. [V]
+// The two frames are kept as raw storage: the constructor builds +0x10 with the second BoundFrame
+// constructor (sub_0a7b8e0, called with a zero second argument the callee never reads) and
+// +0x70 with BoundFrame(), in that order; the assignment copies both with BoundFrame::operator=.
+struct Unk_PickUpParams
+{
+    Unk_PickUpParams();        // 0x16c170
+    Unk_PickUpParams& operator=(const Unk_PickUpParams& o)   // member-wise (inlined, 0x16d9c2)
+    {
+        field_00 = o.field_00;
+        Frame10() = o.Frame10();
+        Frame70() = o.Frame70();
+        field_d0 = o.field_d0;
+        field_e0 = o.field_e0;
+        return *this;
+    }
+    BoundFrame&       Frame10()       { return *(BoundFrame*)m_frame10; }
+    const BoundFrame& Frame10() const { return *(const BoundFrame*)m_frame10; }
+    BoundFrame&       Frame70()       { return *(BoundFrame*)m_frame70; }
+    const BoundFrame& Frame70() const { return *(const BoundFrame*)m_frame70; }
+
+    U32        field_00;       // +0x00 [V] 0; -> controller +0x130 (tested non-zero, 0x16c6ec)
+    U32        pad_04[3];
+    alignas(16) U8 m_frame10[0x60];   // +0x10 [V] BoundFrame
+    alignas(16) U8 m_frame70[0x60];   // +0x70 [V] BoundFrame
+    float      field_d0;       // +0xd0 [V] 1.0; phase that ends the pick-up anim [I]
+    U32        pad_d4[3];
+    Unk_Vec4   field_e0;       // +0xe0 [V] not set by the constructor
+};
+
+// A 4-byte argument passed by value through a hidden reference (callers copy it to the stack
+// first, 0x16cca1), so not trivially copyable.  Role UNRESOLVED. [V]
+struct Unk_PickUpArg
+{
+    U32 m_value;
+    Unk_PickUpArg(const Unk_PickUpArg& o) : m_value(o.m_value) {}
+};
+
+class Unk_PickUpController : public Unk_AnimActionController
+{
+public:
+    Unk_PickUpController();
+    virtual ~Unk_PickUpController();                                   // 0x16c2c0, D0 0x16c2d0
+    virtual void vf_38();                                              // +0x38 0x16c2e0
+    virtual void UpdateStatus();                                       // +0x40 0x16c330 [N assert function]
+    virtual void vf_48(); virtual void vf_50(); virtual void vf_58();  // TU 177
+    virtual bool vf_60() const;                                        // +0x60 0x16c770
+    virtual void vf_68(); virtual void vf_70(); virtual void vf_78(); virtual void vf_80();
+    virtual void vf_88();                                              // TU 177
+    virtual void vf_90(Process* pItem);                                // +0x90 0x16c780
+    virtual void vf_98();                                              // +0x98 0x16c7e0 (not reconstructed)
+    virtual void vf_a0();                                              // +0xa0 0x16caf0
+    virtual void vf_a8(Process* pItem, U32 a2, Unk_PickUpArg a3);       // +0xa8 0x16cb00
+    virtual void vf_b0(Process* pItem, Unk_Vec4 pos, U32 a2, Unk_PickUpArg a3);   // +0xb0 0x16cc90
+    virtual void vf_b8();                                              // +0xb8 0x16cce0 (not reconstructed)
+    virtual void vf_c0(const Unk_PickUpParams* pParams, Process* pItem, U32 a2, Unk_PickUpArg a3);   // +0xc0 0x16d990
+    virtual void vf_c8();                                              // +0xc8 0x16da10 (not reconstructed)
+    virtual void vf_d0();                                              // +0xd0 0x16db90
+    virtual void vf_d8();                                              // +0xd8 0x16dba0
+    virtual void vf_e0();                                              // +0xe0 0x16dbb0 (not reconstructed)
+    virtual Process* vf_e8() const;                                    // +0xe8 0x16dd60
+    virtual Process* vf_f0() const;                                    // +0xf0 0x16ddf0
+
+    const void* sub_016c0e0(U32 key, U32 mapId) const;   // DC record of entry key in DC map mapId, or NULL
+    void sub_016de80();
+    void sub_016df70();   // not reconstructed
+    void sub_016e910();   // not reconstructed
+    void sub_016ef90();   // not reconstructed
+    void sub_016f070();
+    void sub_016f1f0();   // not reconstructed
+
+    U8                pad_18[8];
+    Unk_AnimActionEx  m_action20;   // +0x20 [V] (+0x3c m_1c)
+    Unk_ProcessHandle m_hC0;        // +0xc0 [V] process handle (item [I]); killed in state 5
+    Unk_ProcessHandle m_hD0;        // +0xd0 [V] item to pick up [I] (PickupItemImmediate)
+    Unk_ProcessHandle m_hE0;        // +0xe0 [V]
+    Unk_ProcessHandle m_hF0;        // +0xf0 [V]
+    Unk_Vec4          field_100;    // +0x100 [V]
+    U32               field_110;    // +0x110 [V]
+    U32               field_114;    // +0x114 [V]
+    U32               m_hAp;        // +0x118 [V] action pack handle (sub_0898540), -1 none
+    U8                field_11c;    // +0x11c [V]
+    U8                pad_11d[3];
+    U32               field_120;    // +0x120 [V]
+    U8                field_124;    // +0x124 [V] set by slot +0xd0
+    U8                field_125;    // +0x125 [V] set by slot +0xd8
+    U8                field_126;    // +0x126 [V] set by slot +0xa0
+    U8                pad_127[9];
+    Unk_PickUpParams  m_params;     // +0x130 [V]
+    U32               m_state;      // +0x220 [V] 0..5 (UpdateStatus)
+    U32               pad_224[3];
+};
+Unk_PickUpController* sub_016c1b0();   // 0x16c1b0 factory: new (0x230)
+// 0x16c130 sub_016c130 is declared in unk/game-ai.h (const float* result).
+
+// NavCharacter slot +0xa80: a name string (formatted into '-%s-hands-high'). [V 0x16f152]
+// (sub_0869260 is declared above by o55-gagt-1.)
+static inline const char* Unk_NavCharVfA80(Unk_NavCharacter* p)
+{
+    typedef const char* (*Fn)(Unk_NavCharacter*);
+    return ((Fn)(*(void***)p)[0xa80 / 8])(p);
+}
+// devmenu.cpp (TU 74), no header: vsnprintf into a 0x100-byte buffer. [V 0x6dc00]
+void sub_006dc00(char* pBuf, const char* fmt, ...);
+
+#endif // UNK_AI_CONTROLLER_H

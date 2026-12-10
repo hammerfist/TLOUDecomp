@@ -1255,3 +1255,88 @@ extern int32_t g_1520898;
 // nav-mesh-util.cpp (TU 886), not reconstructed: action packs of the polys reachable from
 // params.m_pos (0x885ef0 reads +0x00..+0x48 and calls sub_088dd00).
 uint32_t sub_0885ef0(Unk_ActionPack** pOut, uint32_t maxOut, const Unk_ApSearchParams* pParams);
+
+// ---------------------------------------------------------------------------
+// Appended by o55-gagt-1 for t1ps4 ai/agent/npc-snapshot.cpp (TU 107).
+// Value built by nav-control.cpp 0x89faf0 from a nav control and a nav character, and kept in
+// the NpcSnapshot at +0xc30 (0x2b0 bytes).  Name UNRESOLVED (placeholder by the builder's
+// address).  Offsets [V 0x89faf0 writes; 0xc5e20 / 0xc67e0 member-wise copies], roles [I].
+// The copies move the Unk_Vec4 members one by one and the plain runs as blocks, skipping the
+// alignment holes (+0x04, +0x1b4, +0x1f8, +0x264, +0x28c), which this layout reproduces.
+// ---------------------------------------------------------------------------
+struct Unk_089faf0Sub                   // +0x200 block: 0x64 bytes of data, 0x70 with padding
+{
+    Unk_Vec4 field_00;                  // +0x00 [V] (nav character slot +0x9c8 output)
+    Unk_Vec4 field_10;                  // +0x10 [V]
+    uint8_t  field_20[0x44];            // +0x20 [V] copied as one block
+};
+
+struct Unk_089faf0
+{
+    uint32_t       m_magic;             // +0x000 [V] 0xdeadbea7
+    Locator        m_parentSpace;       // +0x010 [V] *pParentSpace
+    Unk_Vec4       m_pos;               // +0x030 [V] first position argument
+    Unk_NavId      m_hPoly;             // +0x040 [V] first NavPolyHandle argument
+    Unk_NavId      m_hMesh;             // +0x048 [V] null, then the nav control's m_hMesh
+    Unk_Vec4       field_50;            // +0x050 [V] nav character slot +0x9d8 result
+    Unk_Vec4       field_60;            // +0x060 .. +0x0ef: nine vectors (copied one by one)
+    Unk_Vec4       field_70;
+    Unk_Vec4       field_80;
+    Unk_Vec4       field_90;
+    Unk_Vec4       field_a0;
+    Unk_Vec4       field_b0;
+    Unk_Vec4       field_c0;
+    Unk_Vec4       field_d0;
+    Unk_Vec4       field_e0;
+    uint8_t        field_f0[0xc0];      // +0x0f0 copied as one block
+    uint32_t       field_1b0;           // +0x1b0 [V] 0
+    Unk_Vec4       field_1c0;           // +0x1c0
+    uint64_t       field_1d0;           // +0x1d0
+    void*          field_1d8;           // +0x1d8 [V] nav character slot +0x9d0(1)
+    float          field_1e0;           // +0x1e0 [V] nav character slot +0x9e0(1)
+    uint32_t       field_1e4;           // +0x1e4 [V] nav control field_58
+    uint32_t       field_1e8;           // +0x1e8 [V] nav control +0x18
+    uint32_t       field_1ec;           // +0x1ec [V] nav control +0x1c
+    uint32_t       field_1f0;           // +0x1f0 [V] nav control +0x24
+    int32_t        field_1f4;           // +0x1f4 [V] -1
+    Unk_089faf0Sub field_200;           // +0x200 [V]
+    uint32_t       field_270;           // +0x270 [V] nav control +0x28
+    uint32_t       field_274;           // +0x274 [V] nav control +0x2c
+    uint32_t       field_278;           // +0x278 [V] nav control +0x30
+    uint32_t       field_27c;           // +0x27c [V] 1 << nav control +0x34
+    uint8_t        field_280;           // +0x280 [V] 1
+    uint8_t        field_281;           // +0x281 [V] 1
+    uint8_t        field_282;           // +0x282 [V] flag bits
+    uint8_t        field_283;           // +0x283 [V] g_15207a0 +0x5c
+    int32_t        field_284;           // +0x284 [V] 0, 1 or 2
+    float          field_288;           // +0x288 [V] FLT_MAX
+    Unk_Vec4       field_290;           // +0x290 [V] second position argument
+    Unk_NavId      field_2a0;           // +0x2a0 [V] second NavPolyHandle argument
+    Unk_NavId      field_2a8;           // +0x2a8 [V] null
+
+    // Default construction as inlined in NpcSnapshot::NpcSnapshot (0xc6ca9..0xc6d1a): the four
+    // ids null (index, poly, unique in that store order) and +0x1f4 = -1. [V]
+    Unk_089faf0()
+    {
+        m_hPoly.m_index = 0;
+        m_hPoly.m_iPoly = 0;
+        m_hPoly.m_unique = 0;
+        m_hMesh.m_index = 0;
+        m_hMesh.m_iPoly = 0;
+        m_hMesh.m_unique = 0;
+        field_1f4 = -1;
+        field_2a0.m_index = 0;
+        field_2a0.m_iPoly = 0;
+        field_2a0.m_unique = 0;
+        field_2a8.m_index = 0;
+        field_2a8.m_iPoly = 0;
+        field_2a8.m_unique = 0;
+    }
+};
+
+// nav-control.cpp (TU 902), not reconstructed.  rsi is the nav control (it reads its +0x00,
+// +0x18..+0x34, +0x38, +0x58), so this is probably a const member of Unk_NavControl [I]; the
+// two handles arrive on the stack. [V abi 0x89faf0]
+class Process;
+Unk_089faf0 sub_089faf0(const Unk_NavControl* pCtrl, const Locator& parentSpace, Process* pNavChar,
+                        const Unk_Vec4& pos, const Unk_Vec4& pos2, NavPolyHandle hPoly, NavPolyHandle hPoly2);

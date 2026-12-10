@@ -2621,3 +2621,11 @@ void  sub_09d84e0(void* pAnimTable);     // 0x9d84e0
 // TU 1065 (no path): log in an anim actor (DC symbol of type 0x1c0746f3); false on failure.
 // [V 0x8b835; N 'actorLoggedin' / 'Anim actor failed to login' in ai-process.cpp]
 bool  sub_09b49e0(void* pActor);         // 0x9b49e0
+
+// nd-anim-util.cpp (TU 1095), not reconstructed.  Appended by o55-gctl-1 (traversal controller).
+// Locator of an animation's channel (channelId, e.g. 0xeb87513f / 0xcb6a9241) at a phase, placed
+// relative to apRef [I].  Return value unused by the callers (bool [I]).  [V abi]
+bool sub_09dc800(uint32_t skelId, const Unk_9f99e0_Entry* pAnim, const Locator* pApRef, uint32_t channelId,
+                 Locator* pOut, bool b, float phase);   // 0x9dc800
+bool sub_09dcbd0(void* pAnimControl, uint32_t animId, const Locator* pApRef, Locator* pOut, bool b,
+                 float phase);                          // 0x9dcbd0 (channel 0xeb87513f, skeleton of the anim control)

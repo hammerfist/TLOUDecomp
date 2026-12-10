@@ -1648,4 +1648,31 @@ bool InitFixed(RigidBody* pBody, void* a1, void* a2, void* a3);
 // Ray job (TU 948): the probe has a hit (same prototype as nd-phys-script-funcs.cpp's local one).
 bool sub_0937810(Unk_CastJob* job, int32_t i, int32_t j);
 
+// Appended by o55-gctl-1: single-probe ray cast (TU 958 addresses; called on a job built by
+// sub_0935bc0).  Filter block 0x28 bytes on the stack [V 0x18ff24]; roles [I].
+struct Unk_ProbeFilter28
+{
+    uint64_t m_layers;    // +0x00 [V] 0x10001a
+    uint64_t field_08;    // +0x08 [V] 0
+    void*    field_10;    // +0x10 [V] 0; process handle record to ignore [I] (0x936d47)
+    uint32_t field_18;    // +0x18 [V] 0; its id [I]
+    uint32_t pad_1c;
+    uint64_t field_20;    // +0x20 [V] 0
+};
+void     sub_0936c50(Unk_CastJob* job, const Unk_Vec4* pFrom, const Unk_Vec4* pTo, const Unk_ProbeFilter28* pFilter,
+                     int32_t a4);                       // open with one probe and kick [I]
+Unk_Vec4 sub_0936e10(Unk_CastJob* job);                 // wait; hit fraction of the first hit (splat) [I]
+
+// Appended by o55-gagt-1 (npc-snapshot.cpp TU 107).  rigid-body.cpp (TU 935), not reconstructed:
+// reads p+0x40 (->+0x10, ->+0x20) and returns a pointer filled by sub_0928c60 (NULL without
+// p+0x40).  Called on a character's composite body (+0x210)->+0x48. [V 0x909750, 0xc6403]
+void* sub_0909750(void* p);
+
+
+// Appended by o55-gagt-1 (body-manager.cpp TU 110).  jointed-body.cpp (TU 915), not reconstructed.
+// The body is a character's first ragdoll ((+0x210)->+0x78[0], kind +0x7c == 3). [V 0xd9be0]
+uint32_t sub_08d26c0(const void* pBody);                   // 0x8d26c0 joint count [I]
+Locator  sub_08d2e90(const void* pBody, uint32_t index);   // 0x8d2e90 joint locator (sret) [I]
+
+
 #endif // UNK_NDPHYS_H
