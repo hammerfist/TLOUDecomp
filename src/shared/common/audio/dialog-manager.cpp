@@ -18,6 +18,7 @@
 #include "unk/ndlib-io.h"
 #include "unk/ndlib-util.h"
 #include "unk/msg.h"
+#include "unk/region.h"
 #include <string.h>
 
 void *operator new(size_t size);
@@ -939,6 +940,38 @@ void *sub_0017420(void) {
         }
     }
     return request;
+}
+
+// INFERRED: local callback accumulator passed only from TU 10's region-tag traversal.
+struct Unk_0017920_Context {
+    Unk_Region *field_00[8];
+    uint32_t field_40[8];
+    Unk_Region *field_60[8];
+    uint32_t field_a0[8];
+    uint32_t field_c0;
+    uint32_t field_c4;
+};
+
+// @func 0x00017920
+bool sub_0017920(Unk_Region *region, void *, Unk_0017920_Context *context) {
+    if (region != nullptr && context != nullptr) {
+        uint32_t value = 0;
+        if (sub_0805ff0(region, 0xcc2cd4bc, &value) && value != 0 &&
+            context->field_c4 <= 7) {
+            context->field_60[context->field_c4] = region;
+            context->field_a0[context->field_c4] = value;
+            ++context->field_c4;
+        }
+
+        value = 0;
+        if (sub_0805ff0(region, 0xb03dbac2, &value) && value != 0 &&
+            context->field_c0 <= 7) {
+            context->field_00[context->field_c0] = region;
+            context->field_40[context->field_c0] = value;
+            ++context->field_c0;
+        }
+    }
+    return true;
 }
 
 // @func 0x00018200

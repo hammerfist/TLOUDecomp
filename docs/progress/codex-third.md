@@ -226,3 +226,8 @@
 - Analysis found the `GetNextSpeakerContext` name in its assert strings and decoded the 4x4 key remap table at `0x108b5c0`. The function depends on TU 767's `sub_077c050` to allocate a `FactDictionary`; `unk/facts.h` has no declaration for it.
 - The facts header is owned by another agent, and the repository rules prohibit modifying another agent's header area. Released the claim without adding source. Proposal and the ABI-based declaration are recorded in `docs/subsystems/common-audio.md`.
 - Documentation commit: `8b1a2af` (`Document TU 10 speaker-context dependency`).
+
+### TU 10 region-tag callback at 0x17920
+
+- Reconstructed `sub_0017920`: reads the two integer region tags `0xcc2cd4bc` and `0xb03dbac2` and appends nonzero values with their region pointers to separate eight-entry arrays; always returns true.
+- No function-name evidence was found, so the address placeholder remains. Added the `unk/region.h` include to use the existing `Unk_Region` and `sub_0805ff0` declarations. ABI check found no contradiction. TU 10 compiles with `MISMATCH`; no behavioral verification was run. TU 10 now has 59 reconstructed functions: 15 `MATCH`, 3 `MATCH*`, 41 `MISMATCH`.

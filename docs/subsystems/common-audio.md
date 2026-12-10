@@ -86,6 +86,12 @@ behavioral verification was run.
 The declaration `sub_0024350(void*)` was appended to `unk/common-audio.h` for the cross-TU
 initializer call.
 
+`sub_0017920` (0x17920) is the callback used during region-tag traversal. It reads tags
+`0xcc2cd4bc` and `0xb03dbac2` from each nonnull region; for each nonzero integer value it stores
+the region pointer and value in the corresponding local accumulator arrays while that array's
+count is at most 7. It always returns true. The local accumulator layout is confined to this TU
+and marked inferred. The function compiles with `MISMATCH`; no behavioral verification was run.
+
 ## Reconstruction proposal: 0x17570
 
 The assert strings identify this function as `GetNextSpeakerContext`. Its disassembly remaps
