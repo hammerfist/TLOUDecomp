@@ -104,7 +104,7 @@
 
 - Added the one-byte `ret` as a no-op with unused receiver, supported by 27 vtable references; exact slot roles remain unresolved.
 - ABI check found no contradiction. `vox.cpp` compiles with `MATCH`; `tlou.py check` exits 0. No behavioral verification was run.
-- Implementation commit: pending.
+- Implementation commit: `d946e88` (`Reconstruct TU 16 shared vtable return`).
 
 ### TU 2 caller-supplied bare return at 0x9a00
 
