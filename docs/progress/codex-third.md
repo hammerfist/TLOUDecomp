@@ -254,4 +254,4 @@
 
 - Reconstructed the three one-instruction `ret` entries as no-op methods with unused receiver parameters; all three are referenced by vtable slots. No names or further behavior are evidenced.
 - ABI checks found no contradiction, and the TU compiles with `MATCH` for all three. No behavioral verification was run. TU 10 now has 65 reconstructed functions represented in source: 19 `MATCH`, 3 `MATCH*`, 43 `MISMATCH`.
-- Implementation commit: pending.
+- Implementation commit: `af16f42` (`Reconstruct TU 10 bare-return slots`).
