@@ -44,7 +44,7 @@
 
 - Reconstructed `sub_000a740` as `false` with unused receiver, pointer, and subtag arguments, matching `xor eax,eax; ret` and nine vtable references.
 - ABI check found no contradiction. The TU compiles with `MATCH`; `tlou.py check` exits 0. No behavioral verification was run.
-- Implementation commit: pending.
+- Implementation commit: `52b12eb` (`Reconstruct allocator vtable false return`).
 
 ### TU 2 caller-supplied bare return at 0x9a00
 
