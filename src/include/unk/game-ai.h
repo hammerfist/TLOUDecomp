@@ -292,4 +292,16 @@ bool        sub_020ec50(Unk_AiEntity* pEntity);                    // 0x20ec50
 Unk_AiEntity* sub_021ce40(void* pKnowledge);   // 0x21ce40 entity of the guid at +0xd4, or NULL (tail-calls GetEntityByGuid)
 bool          sub_021efd0(void* pKnowledge);   // 0x21efd0
 
+// Appended by o55-caudio-5 for the music manager of TU 12 (src/unsorted/tu_0012.cpp).
+// faction.cpp (TU 68): faction index (+0x100 of sub_04aac60(index)), 2 without one. [V 0x62b50]
+U8   sub_0062b50(I32 index);                                            // 0x62b50
+// npc-manager.cpp (TU 109): copy the manager's NPC handles (count +0x40, array +0x48) to
+// pOut and return the count. [V 0xd2060]  The caller in TU 12 passes 8 handles.
+U32  sub_00d2060(Unk_NpcManager* pMgr, Unk_ProcessHandle* pOut);       // 0xd2060
+// npc-snapshot.cpp: NpcSnapshot type record (same declaration as demeanor-helper.cpp's).
+const void* sub_00c6a30();                                              // 0xc6a30
+// t1ps4 tasks/task.cpp (TU 626): id of kind `kind` for a task node (same prototype as the definition).
+struct Unk_TaskNode;
+StringId32 sub_0648fa0(int kind, Unk_TaskNode* pNode);                  // 0x648fa0
+
 #endif // UNK_GAME_AI_H

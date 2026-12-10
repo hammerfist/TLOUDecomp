@@ -364,4 +364,242 @@ uint32_t sub_0721c00(Unk_1622210* self, uint32_t hSound, const Unk_SoundParams* 
 int      sub_0707190(Unk_1622210* self, char* pOut, uint32_t size, const char* name, uint32_t a4,
                      void* a5, uint64_t a6);   // 0x707190 stream file path of a sound name [I]
 
+// ---------------------------------------------------------------------------
+// music.cpp (TU 726, o55-caudio-4): NdMusicManager and its track / record types, moved here from
+// music.cpp by o55-caudio-5 for the derived class of TU 12 (src/unsorted/tu_0012.cpp).  The
+// script observer types stay file-local in music.cpp.  Field roles INFERRED unless noted.
+// ---------------------------------------------------------------------------
+struct Unk_ScriptObserverArg;   // music.cpp / conversation.cpp (file-local)
+class Unk_MusicObserver;        // music.cpp (file-local)
+
+// Mix of a playlist entry (12 bytes, copied as 8 + 4 bytes) [V].
+struct Unk_MusicMix
+{
+    I16 m_volumeDb;   // +0x00 [V 0x727870] half: dB, -120 or less is silence
+    U8  m_02;         // +0x02 [V 0x7278e5] -> sound params +0xb2
+    int8_t  m_03;         // +0x03 [V 0x72a9ca] category mode 0..3 (selects the level targets)
+    U8  pad_04[6];
+    U8  m_0a;         // +0x0a [V 0x727379] 4 by default
+    U8  pad_0b;
+};
+
+// Entry of a playlist record (0x18 bytes) [V 0x727730].
+struct Unk_MusicEntry
+{
+    const char*  m_name;   // +0x00 stream name, compared without case
+    Unk_MusicMix m_mix;    // +0x08
+    U32          pad_14;
+};
+
+// {id, value} list (DC) [V 0x727b82, 0x72b63b].
+struct Unk_MusicValue
+{
+    U32   m_id;
+    float m_value;
+};
+struct Unk_MusicValueList
+{
+    I32                   m_count;      // +0x00
+    U32                   pad_04;
+    const Unk_MusicValue* m_pValues;    // +0x08
+};
+
+// First 0x34 bytes of a playlist record, copied into each track [V].
+struct Unk_MusicHeader
+{
+    U8  m_00;
+    U8  m_01;          // +0x01 1 by default
+    U8  m_02;          // +0x02 [V 0x727862] -> sound params +0xb1; 2 by default
+    U8  m_flags;       // +0x03 [V] bit 1: not over a stinger-blocking track, bit 3: vf_18 keeps
+                       //       playing, bit 4: track 0 not faded out by sub_07296d0
+    U8  m_04;          // +0x04 [V 0x72a7e7] fixed state when nonzero (sub_072af60)
+    U8  m_05;
+    U8  pad_06[2];
+    U32 m_08;          // +0x08 [V 0x727965] -> sound params +0xa4
+    I16 m_0c;          // +0x0c [V 0x727914] half -> sound params +0xc4
+    I16 m_0e;          // +0x0e half 1.0 by default
+    I16 m_10;          // +0x10 half -1.0 by default
+    I16 pad_12[2];
+    I16 m_16;
+    I16 m_18;          // +0x18 [V 0x72a2ac] half 3.0 by default
+    I16 m_1a;          // +0x1a half 1.0 by default
+    I16 m_1c;          // +0x1c half 2.0 by default
+    I16 pad_1e;
+    I16 m_levelLo;     // +0x20 [V 0x72a7f5] half: level of state 2
+    I16 m_levelHi;     // +0x22 [V] half: level of state 3
+    I16 m_levelMax;    // +0x24 [V 0x72a718] half
+    I16 m_rateUp;      // +0x26 [V 0x72aacb] half: seconds per unit when rising
+    I16 m_rateDown;    // +0x28 [V 0x72aac2] half: seconds per unit when falling
+    I16 m_holdLo;      // +0x2a [V 0x72a8b6] half: seconds state 2 is held
+    I16 m_holdHi;      // +0x2c [V 0x72a937] half: seconds state 3 is held
+    I16 m_2e;
+    U8  pad_30[4];
+};
+
+// Playlist record (DC, 0x60 bytes: the manager keeps a default one at +0x60) [V].
+struct Unk_MusicRecord
+{
+    Unk_MusicHeader           m_hdr;        // +0x00
+    U8                        pad_34[4];
+    const Unk_MusicValueList* m_pValues;    // +0x38 [V 0x72b62e] values of table B
+    U32                       m_40[4];      // +0x40 [V] (0x72a270)
+    I32                       m_count;      // +0x50 [V] entries
+    U32                       pad_54;
+    const Unk_MusicEntry*     m_pEntries;   // +0x58 [V]
+};
+
+struct Unk_MusicLevels
+{
+    float m_v[3];
+};
+
+// A music track (0xf0 bytes) [V].
+class Unk_MusicTrack
+{
+public:
+    Unk_MusicTrack() { Reset(); }
+    void Reset();                 // 0x726a60
+    bool sub_0726b50();           // 0x726b50 prefetch the stream
+
+    U32             m_hSound;          // +0x00 ARM sound handle
+    U32             m_playlistId;      // +0x04
+    U32             m_time;            // +0x08 last level update
+    Unk_MusicHeader m_hdr;             // +0x0c
+    Unk_MusicMix    m_mix;             // +0x40
+    char            m_name[0x80];      // +0x4c entry (stream) name
+    Unk_MusicLevels m_levels;          // +0xcc current category levels
+    U32             m_d8;              // +0xd8
+    float           m_dc;              // +0xdc -1
+    I32             m_prefetchIndex;   // +0xe0 -1: none
+    bool            m_e4;              // +0xe4 [V 0x72adfd] stinger
+    bool            m_e5;              // +0xe5
+    bool            m_e6;              // +0xe6
+    bool            m_e7;              // +0xe7 true by default
+    bool            m_e8;              // +0xe8
+    U32             m_ec;              // +0xec [V 0x72a28c] 4 / 5 tested
+};
+
+// id -> value table; zeroed by the constructor like Unk_SsScriptTable (ss-manager.cpp).
+struct Unk_MusicValueTable : public Unk_HashTable<U32, float>
+{
+    Unk_MusicValueTable()
+    {
+        m_numBuckets = 0;
+        m_initialized = false;
+        m_buckets = NULL;
+        m_pDeadList = NULL;
+    }
+};
+
+// vtable vt_14d8708 (13 slots; +0x58 and +0x60 are __cxa_pure_virtual).
+class NdMusicManager
+{
+public:
+    NdMusicManager();                                           // 0x726c60 [N]
+    virtual ~NdMusicManager();                                  // +0x00 0x726f20, +0x08 0x726f40
+    virtual void  vf_10(U32 id);                                // +0x10 0x72af70
+    virtual void  vf_18(U32 mode);                              // +0x18 0x72b090
+    virtual void  vf_20();                                      // +0x20 0x72b3b0
+    virtual void  vf_28(I32 delta);                             // +0x28 0x727ce0 shift the times
+    virtual void  vf_30(bool useOtherClock);                    // +0x30 0x727db0
+    virtual void  vf_38(Unk_ScriptObserverArg arg);             // +0x38 0x72b460
+    virtual void  vf_40(Unk_ScriptObserverArg arg, I64 delta, uintptr_t lo, uintptr_t hi);   // +0x40 0x72b470
+    virtual void  vf_48(Unk_ScriptObserverArg arg);             // +0x48 0x72b4b0
+    virtual void  vf_50();                                      // +0x50 0x72ad00
+    virtual U32   vf_58(bool* pOut4c, bool* pOut4d) = 0;        // +0x58 playlist to play, 0: none
+    virtual float vf_60() = 0;                                  // +0x60 level
+
+    U32  sub_07267b0();                                         // shut down, returns 0
+    U32  Initialize(U32 numValues);                             // 0x726f70 [N]
+    U32  sub_07274c0();                                         // current time
+    void sub_0727620();                                         // reload the records
+    U32  sub_0727c60();
+    bool sub_0727c80();
+    void sub_0727c90(I32 value);
+    void sub_0727ed0();                                         // LEFT OUT
+    U32  sub_0729640();
+    void sub_07296d0(U32 index, float fadeSeconds, bool reset);
+    const Unk_MusicRecord* sub_07299a0(U32 id, bool useDefault);
+    void sub_07299e0(U32 id, U32 mode, bool a, bool b);         // LEFT OUT
+    void sub_072a270();                                         // LEFT OUT
+    void sub_072a700();
+    void sub_072aa60(U32 index);
+    void sub_072ad10();
+    void sub_072adc0(U32 id);
+    void sub_072ae40(U32 id);
+    void sub_072af60(bool b);
+    float sub_072afa0(U32 id);
+    bool sub_072b3f0();
+    U32  sub_072b440();
+    const Unk_MusicHeader* sub_072b450();
+    void sub_072b4f0();
+
+    // vptr                                    // +0x000
+    bool                m_initialized;         // +0x008 [V] 0xcf10000 returned when wrong
+    int8_t                  m_state;               // +0x009 [V] 1..3
+    U8                  pad_0a[2];
+    U32                 m_time0c;              // +0x00c
+    U32                 m_time10;              // +0x010 [V 0x729982] end of a fade-out
+    U32                 m_time14;              // +0x014
+    U32                 m_time18;              // +0x018 [V] now (per-frame update)
+    U32                 m_time1c;              // +0x01c [V] state 2 entered
+    U32                 m_time20;              // +0x020 [V] state 3 entered
+    bool                m_24;                  // +0x024 [V] state held
+    U8                  pad_25[3];
+    float               m_28;                  // +0x028 [V] base level (vf_60, capped)
+    float               m_2c;                  // +0x02c
+    float               m_30;                  // +0x030 [V] level
+    float               m_34;                  // +0x034 [V] added level (vf_10)
+    Unk_MusicLevels     m_levels;              // +0x038 [V] category level targets
+    bool                m_44;                  // +0x044 [V] refresh m_28
+    U8                  pad_45[3];
+    U32                 m_hFading;             // +0x048 [V] sound handle fading out
+    bool                m_4c;                  // +0x04c [V] vf_58 out
+    bool                m_4d;                  // +0x04d [V] vf_58 out
+    U8                  pad_4e[2];
+    I32                 m_mixMode;             // +0x050 [V] track 0 m_mix.m_03 of the last levels
+    U32                 m_54;                  // +0x054
+    float               m_58;                  // +0x058
+    U32                 m_5c;                  // +0x05c
+    Unk_MusicRecord     m_defRecord;           // +0x060 [V] default record
+    const Unk_MusicRecord* m_pDef;             // +0x0c0 [V]
+    bool                m_c8;                  // +0x0c8
+    U8                  pad_c9[7];
+    Unk_SoundParams     m_params;              // +0x0d0 [V] 'sfx-music' (0xe3a5a434) parameters
+    Unk_MusicMix        m_defMix;              // +0x210 [V]
+    I32                 m_suppress;            // +0x21c [V] setting 0x92abcccc (suppress-music)
+    Unk_MusicTrack      m_tracks[2];           // +0x220 [V]
+    Unk_MusicObserver*  m_pObserver;           // +0x400 [V]
+    U32                 m_numValues;           // +0x408 [V]
+    U32                 pad_40c;
+    Unk_MusicValueTable m_tableA;              // +0x410 [V] values of DC list 0x727fed0c
+    Unk_MusicValueTable m_tableB;              // +0x458 [V] values of the current record
+    bool                m_useOtherClock;       // +0x4a0 [V]
+    bool                m_4a1;                 // +0x4a1 [V]
+};
+
+// The game's music manager (TU 12, path-less, common/audio by neighbours; o55-caudio-5).
+// Vtable 0x1474648 (14 slots from 0x1474658): it overrides +0x10, +0x18, +0x50 and the two pure
+// virtuals +0x58 / +0x60 of NdMusicManager and adds +0x68.  Its members start in the base's tail
+// padding (+0x4a4) [V 0x1bec0]: one level per faction (index g_1645f10, at most 32) [I].
+class Unk_1566198 : public NdMusicManager
+{
+public:
+    Unk_1566198();                                     // 0x1be60
+    virtual ~Unk_1566198();                            // 0x1be90, D0 0x1bea0
+    virtual void  vf_10(U32 id);                       // +0x10 0x1c340
+    virtual void  vf_18(U32 mode);                     // +0x18 0x1c350
+    virtual void  vf_50();                             // +0x50 0x1bf20 per-frame faction counts
+    virtual U32   vf_58(bool* pOut4c, bool* pOut4d);   // +0x58 0x1c380
+    virtual float vf_60();                             // +0x60 0x1c480
+    virtual U32   vf_68();                             // +0x68 0x1c510 vf_58 with dummy outputs
+
+    I32  sub_001bec0(U32 numValues, I32 numFactions);  // 0x1bec0 Initialize + faction levels
+    void sub_001c300(I32 faction, float value);        // 0x1c300 set one faction level
+
+    I32   m_numFactions;          // +0x4a4 [V 0x1bee7] min(count, 32)
+    float m_factionLevels[32];    // +0x4a8 [V] cleared by sub_001bec0 / vf_18
+};
+extern Unk_1566198 g_1566198;   // [V] defined in TU 12
+
 #endif // UNK_SFX_PROCESS_H
