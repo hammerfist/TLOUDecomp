@@ -2082,32 +2082,167 @@ const Unk_Vec4*           sub_09f6a80(const Unk_AnimDataSub28* self, uint32_t in
 // Joint chain (ik/joint-chain.cpp, TU 1133) and arm IK (armik.cpp, TU 1124); appended by o55-gjm-1
 // for weapon-grip-modifier.cpp, which embeds an Unk_ArmIk at +0x28 and inlines its destructor.
 // [V 0xa09890 ctor, 0xa166d0 base chain dtor, 0x209b00 inlined dtors]
-class Unk_JointChain                       // vtable 0x14eb668 [V 0xa166d0]
+#include "unk/assert.h"   // RECON_ASSERTF in the armik.h inline Init overrides
+// Corrected by o55-ndanim-8 (armik.cpp): joint-chain.cpp has two levels.  The base (vtable
+// 0x14eb668, 13 slots: slot 0 Init(Process*) 0xa167d0, slots 1/2 destructor 0xa166d0/0xa167b0,
+// slot 3 relocate 0xa167f0, slots 4, 6, 8..12 pure) and the chain proper (vtable 0x14eb6e0,
+// constructor 0xa19b50 sets type +0x18 = 2; slot 0 0xa19ba0; slot 13 Init(Process*, start, end)
+// 0xa19c00).  The chain's own destructor is empty and inline: ~ArmIkChain (0xa0a9f0) jumps
+// straight to the base destructor.  Data starts at +0x08 (fields set by 0xa19b50/0xa167d0).
+class Process;
+class Unk_JointChainBase                   // vtable 0x14eb668 [V 0xa166d0]
+{
+public:
+    virtual bool Init(Process* pObj);                                   // 0  0xa167d0
+    virtual ~Unk_JointChainBase();                                      // 1, 2  0xa166d0, 0xa167b0
+    virtual void vf_18(intptr_t delta, uintptr_t lo, uintptr_t hi);    // 3  relocate 0xa167f0 [V 0xa0994f]
+    virtual void vf_20() = 0;                                           // 4
+    virtual void vf_28();                                               // 5  0xa184e0
+    virtual void vf_30() = 0;                                           // 6
+    virtual void vf_38();                                               // 7  0xa19a60
+    virtual void vf_40() = 0;                                           // 8
+    virtual void vf_48() = 0;                                           // 9
+    virtual void vf_50() = 0;                                           // 10
+    virtual void vf_58() = 0;                                           // 11
+    virtual void vf_60() = 0;                                           // 12
+
+    void*    m_08;     // +0x08 [V 0xa167dc] owner +0x78
+    uint32_t m_10;     // +0x10 [V 0xa167e0] owner +0x8c
+    uint32_t pad_14;
+    uint16_t m_type;   // +0x18 [V 0xa19b84] 2 = Unk_JointChain, 3 = Unk_ArmIkChain [V 0xa08bcd]
+    uint16_t m_1a;     // +0x1a [V 0xa19b5b]
+    uint32_t pad_1c;
+    uint64_t m_20;     // +0x20 [V 0xa19b70] cleared by one 16-byte store with +0x28
+    void*    m_28;     // +0x28 [V 0x9efb35] joint data block (+0x30, +0x40 written by 0x9efb00)
+    uint64_t m_30;     // +0x30 [V 0xa19b75]
+    int32_t  m_38;     // +0x38 [V 0xa19b8a] -1
+};
+class Unk_JointChain : public Unk_JointChainBase   // vtable 0x14eb6e0, 14 slots [V 0xa19b50]
 {
 public:
     Unk_JointChain();                                                   // 0xa19b50
-    virtual ~Unk_JointChain();                                          // 0xa166d0
-    virtual void vf_10();
-    virtual void vf_18(intptr_t delta, uintptr_t lo, uintptr_t hi);    // relocate [V 0xa0994f]
-
-    uint8_t pad_08[0x48];
+    virtual bool Init(Process* pObj);                                   // 0  0xa19ba0
+    virtual void vf_20();                                               // 4  0xa19d30
+    virtual void vf_30();                                               // 6  0xa19d40
+    virtual void vf_40();                                               // 8  0xa19e60
+    virtual void vf_48();                                               // 9  0xa19fb0
+    virtual void vf_50();                                               // 10 0xa19fd0
+    virtual void vf_58();                                               // 11 0xa19fe0
+    virtual void vf_60();                                               // 12 0xa19fc0
+    virtual bool Init(Process* pObj, uint32_t startJoint, uint32_t endJoint);   // 13 0xa19c00 (joint name ids)
 };
+// Joint index (in the chain) of a joint name id, < 0 when absent.  [V 0xa08c3f; INFERRED role]
+int32_t sub_0a17200(Unk_JointChain* pChain, uint32_t jointName);
+// Joint `joint` as two vectors: [0] position, [1] rotation (same declaration as unk/leg-ik.h).
+const Unk_Vec4* sub_0a17480(Unk_JointChain* pChain, int joint);
+// Called for (shoulder, elbow) and (elbow, wrist) before the arm IK solve; result unused.  [V 0xa08d16]
+float sub_0a17830(Unk_JointChain* pChain, int joint, int childJoint);
+// Rotates `joint` by `rot` (same declaration as unk/leg-ik.h).  INFERRED role.
+Unk_Vec4 sub_0a186c0(Unk_JointChain* pChain, int joint, const Unk_Vec4& rot, bool flag);
+// Owner process of the chain [I] (footik.cpp 0x9efb12), skeleton joint of chain joint `joint` [I]
+// (0x9efb2a), and a chain update run before reading joints [I] (0x9efb0a, 0xa0a63b).
+Process* sub_0a17130(Unk_JointChain* pChain);
+int32_t  sub_0a171b0(Unk_JointChain* pChain, int joint);
+void     sub_0a17d80(Unk_JointChain* pChain);
+
+// ArmIkChain [N assert message 'this variant of Init() it not intended to be used for
+// ArmIkChain', '.\ndlib/anim/armik.h'].  0x50 bytes.  [V 0xa08a60, 0xa08a90, 0xa08b70]
 class Unk_ArmIkChain : public Unk_JointChain   // vtable 0x14eb4a0 [V 0xa098b1]; inline destructor
 {
 public:
-    virtual ~Unk_ArmIkChain() {}
+    Unk_ArmIkChain();                                                   // 0xa08a60
+    virtual ~Unk_ArmIkChain() {}                                        // 0xa0a9f0 / 0xa0aa00 (armik.h)
+    virtual bool Init(Process* pObj)                                    // 0  0xa0a970 (armik.h:0x32)
+    {
+        RECON_ASSERTF(false, "false", ".\\ndlib/anim/armik.h", "Init", 0x32,
+                      "this variant of Init() it not intended to be used for ArmIkChain");
+        return Unk_JointChain::Init(pObj);
+    }
+    virtual bool Init(Process* pObj, uint32_t startJoint, uint32_t endJoint)   // 13 0xa0aa20 (armik.h:0x33)
+    {
+        RECON_ASSERTF(false, "false", ".\\ndlib/anim/armik.h", "Init", 0x33,
+                      "this variant of Init() it not intended to be used for ArmIkChain");
+        return Unk_JointChain::Init(pObj, startJoint, endJoint);
+    }
+    bool Init(Process* pObj, int8_t armIndex, bool fromRoot, bool toProp);   // 0xa08a90
+    void sub_0a08b70(float a, float b);                                 // 0xa08b70
+
+    int8_t m_armIndex;     // +0x3c [V 0xa08aab] 0 or 1 (kLeftArm, kRightArm)
+    int8_t m_joints[5];    // +0x3d [V 0xa08af5] chain indices of the five arm joint names
+    bool   m_42;           // +0x42 [V 0xa08a7c, 0xa08b70]
+    uint8_t pad_43;
+    float  m_44;           // +0x44 [V 0xa08b74]
+    float  m_48;           // +0x48 [V 0xa08b79]
+};
+// LegIkChain [N assert message 'this variant of Init() it not intended to be used for
+// LegIkChain', '.\ndlib/anim/footik.h'] (footik.cpp, TU 1105).  0x48 bytes (leg-ik.h: the right
+// chain is the left + 0x48).  Adds virtual slot 14 (0x9efb00).  [V 0x9ef9e0, 0x9efa10]
+class Unk_LegIkChain : public Unk_JointChain   // vtable 0x14eb320, 15 slots
+{
+public:
+    Unk_LegIkChain();                                                   // 0x9ef9e0
+    virtual ~Unk_LegIkChain() {}                                        // 0x9f0b20 / 0x9f0b30 (footik.h)
+    virtual bool Init(Process* pObj)                                    // 0  0x9f0aa0 (footik.h:0x2a)
+    {
+        RECON_ASSERTF(false, "false", ".\\ndlib/anim/footik.h", "Init", 0x2a,
+                      "this variant of Init() it not intended to be used for LegIkChain");
+        return Unk_JointChain::Init(pObj);
+    }
+    virtual bool Init(Process* pObj, uint32_t startJoint, uint32_t endJoint)   // 13 0x9f0b50 (footik.h:0x2b)
+    {
+        RECON_ASSERTF(false, "false", ".\\ndlib/anim/footik.h", "Init", 0x2b,
+                      "this variant of Init() it not intended to be used for LegIkChain");
+        return Unk_JointChain::Init(pObj, startJoint, endJoint);
+    }
+    virtual void vf_70();                                               // 14 0x9efb00
+    bool Init(Process* pObj, int8_t legIndex, bool fromRoot);           // 0x9efa10
+
+    int8_t m_legIndex;     // +0x3c [V 0x9efa2b]
+    int8_t m_joints[6];    // +0x3d [V 0x9efa69] chain indices of the six leg joint names
 };
 class Unk_ArmIk                             // vtable 0x14eb520, 0xb0 bytes [V 0xa09890; 0x209550: the next member is at +0xb0]
 {
 public:
     Unk_ArmIk();                                                        // 0xa09890
-    virtual ~Unk_ArmIk() {}                                             // inline (0x209b00)
+    virtual ~Unk_ArmIk() {}                                             // inline (0x209b00; 0xa0a890 / 0xa0a8c0)
     void sub_0a098f0(void* pOwner);                                     // 0xa098f0 set up both chains for the owner
-    void sub_0a09930(intptr_t delta, uintptr_t lo, uintptr_t hi);       // 0xa09930 relocate both chains
+    virtual void sub_0a09930(intptr_t delta, uintptr_t lo, uintptr_t hi);   // slot 2 0xa09930 relocate both chains
 
     Unk_ArmIkChain m_chain[2];   // +0x08, +0x58 [V]
     uint8_t        pad_a8[8];    // +0xa8 UNRESOLVED (not touched by the constructor)
 };
+// Arm IK subclass with one extra pointer (vtable 0x14eb548; constructor 0xa0a490, no caller in
+// the image).  The pointee is a 0x48-byte joint chain (vtable 0x14eb760, ctor 0xa1a010) followed
+// by a jacobian IK object (jacobian-ik.cpp); its setup 0xa0a320 is not reconstructed.
+struct Unk_ArmIkRig;
+class Unk_ArmIk_14eb548 : public Unk_ArmIk
+{
+public:
+    explicit Unk_ArmIk_14eb548(Unk_ArmIkRig* pRig);                     // 0xa0a490
+    virtual ~Unk_ArmIk_14eb548() {}                                     // 0xa0a900 / 0xa0a930
+    virtual void sub_0a09930(intptr_t delta, uintptr_t lo, uintptr_t hi);   // slot 2 0xa0a510
+
+    Unk_ArmIkRig* m_pRig;        // +0xb0 [V 0xa0a4f8]
+};
+
+// Arm IK solve request, 0x40 bytes.  The constructor 0xa08b80 zeroes it and sets
+// m_armIndex = -1.  Field names [N] from the SolveArmIk asserts ('ik->m_armIndex').
+// Same layout as globe-hand-ik.cpp's file-local view.
+enum { kLeftArm = 0, kRightArm = 1 };   // [N assert text]
+struct Unk_ArmIkRequest
+{
+    Unk_ArmIkRequest();                 // 0xa08b80
+
+    Unk_JointChain* m_pChain;    // +0x00 [V 0xa08bca]
+    int32_t         m_armIndex;  // +0x08 [N]
+    uint32_t        pad_0c;
+    Unk_Vec4        m_target;    // +0x10 [V 0xa08e01] goal position
+    Unk_Vec4        m_result;    // +0x20 [V 0xa0986d] written on success [I role]
+    float           m_blend;     // +0x30 [V 0xa08e4b, 0xa092b6] slerp weight of both rotations
+    bool            m_34;        // +0x34 [V 0xa08e8c] fail when out of reach [I]
+    uint8_t         pad_35[0xb];
+};
+bool SolveArmIk(Unk_ArmIkRequest* ik);  // 0xa08ba0 [N assert function name]
 
 // ---------------------------------------------------------------------------
 // anim-table.cpp (TU 1091), appended by o55-ndanim-7.  The art-group table: up to 512 entries
