@@ -267,4 +267,8 @@ void sub_0024350(void* request);
 // TU 16 vox.cpp: opaque state returned at 0x22040; callers read byte +0x11. [V]
 extern uint8_t g_001566d4c[];
 uint8_t* sub_0022040(void); // returns &g_001566d4c [V 0x22040]
+
+// TU 16 vox.cpp: state passed to sub_0c6f940 by sub_0020290; raw type remains opaque here.
+extern uint8_t g_001566c18[];
+void sub_0020290(void); // seeds g_001566c18 with zero [V 0x20290]
 #endif // UNK_COMMON_AUDIO_H

@@ -196,6 +196,10 @@ represented as an unnamed zero-argument `void` function.
 `sub_0022040` returns the address of opaque global block `g_001566d4c`. Its
 three callers read byte `+0x11`; no evidence identifies the field's role.
 
+`sub_0020290` tail-calls `sub_0c6f940` with the opaque state at
+`g_001566c18` and seed zero. The RNG state type and function declaration come
+from `unk/ndlib-util.h`; the state global remains opaque in `unk/common-audio.h`.
+
 `sub_002d550` is a one-byte `ret` referenced by vtable slot `0x1474a90`. The
 exact slot role is unresolved; the receiver is unused.
 

@@ -4,6 +4,7 @@
 #include "unk/corelib-memory.h"
 #define UNK_HASHTABLE_H_FILE "../../shared/src\\corelib/containers/hashtable.h"
 #include "unk/common-audio.h"
+#include "unk/ndlib-util.h" // Unk_RandomMother, sub_0c6f940
 
 // @func 0x001f620
 // Bare return; the sole observed caller supplies no explicit arguments.
@@ -22,6 +23,13 @@ void sub_0020b90(void)
 uint8_t *sub_0022040(void)
 {
     return g_001566d4c;
+}
+
+// @func 0x0020290
+// Tail thunk that seeds the state block with seed 0.
+void sub_0020290(void)
+{
+    sub_0c6f940((Unk_RandomMother *)g_001566c18, 0);
 }
 
 // @func 0x002d550

@@ -112,6 +112,12 @@
 - Added the cross-TU declaration in `unk/common-audio.h`; the block's semantic role remains unresolved. ABI reports no contradiction, `vox.cpp` compiles with `MATCH`, and `tlou.py check` exits 0. No behavioral verification was run.
 - Implementation commit: `8a02d36` (`Reconstruct vox state getter`).
 
+### TU 16 RNG state wrapper at 0x20290
+
+- Reconstructed the 14-byte tail thunk to seed opaque state at `g_001566c18` with zero via existing `sub_0c6f940`.
+- Added the opaque global declaration to `unk/common-audio.h`; reused `Unk_RandomMother` and the callee prototype from `unk/ndlib-util.h`. ABI reports no contradiction, `vox.cpp` compiles with `MATCH*`, and `tlou.py check` exits 0. No behavioral verification was run.
+- Implementation commit: pending.
+
 ### TU 2 caller-supplied bare return at 0x9a00
 
 - Reconstructed the one-byte `ret` with one unused 32-bit argument because its caller passes the low 32 bits from `sub_0c7d010` (a memory-map size lookup). The function's purpose and argument signedness remain unresolved.
