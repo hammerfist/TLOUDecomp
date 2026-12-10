@@ -279,6 +279,9 @@ bool sub_0014f90(void) {
     return g_001565d98.field_106;
 }
 
+// @func 0x00014fa0
+void sub_0014fa0(void) {}
+
 // @func 0x00015160
 bool sub_0015160(Process *process, void *) {
     Character *character = sub_0095ba0(process);

@@ -60,3 +60,9 @@
 - ABI check reported no contradiction. The TU compiles; function reports `MISMATCH`, and has not been behaviorally tested.
 - TU 10 now has 32 reconstructed functions: 13 `MATCH`, 2 `MATCH*`, 17 `MISMATCH`.
 - Implementation commit: `ebf0485` (`Reconstruct delayed dialog request initialization`).
+
+### TU 10 no-op callback
+
+- Added `sub_0014fa0` as the observed single-instruction `ret`, retaining an address placeholder because the body provides no name or parameter evidence.
+- ABI check found no contradiction for the chosen void/no-argument declaration. It compiles as `MATCH`; the no-op has no callers or references in the database.
+- TU 10 now has 33 reconstructed functions: 14 `MATCH`, 2 `MATCH*`, 17 `MISMATCH`.
