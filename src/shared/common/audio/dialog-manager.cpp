@@ -870,6 +870,19 @@ void sub_0017340(void *manager, uint32_t flags, const Process *firstSpeaker,
     RequestDialog(manager, flags, 4, speakerIds, facts, conversation, context);
 }
 
+// @func 0x000173a0
+void sub_00173a0(void *manager, uint32_t flags, Unk_SpeakerSelector *selector,
+                 const FactDictionary *facts, void *context) {
+    const uint32_t count = selector->m_numSpeakers;
+    if (count != 0) {
+        selector->vf_08();
+        RequestDialog(manager, flags, count, selector->m_speakers, facts,
+                      &g_16207d0, context);
+    } else if (context != nullptr) {
+        sub_0735fb0(context, flags, false);
+    }
+}
+
 // @func 0x00018200
 Unk_Vec4 sub_0018200(const uint8_t *self, StringId32 key, const Unk_Vec4 *def) {
     const uint8_t *owner = *reinterpret_cast<const uint8_t *const *>(self + 0x58);

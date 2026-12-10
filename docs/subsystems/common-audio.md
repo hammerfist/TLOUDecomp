@@ -71,6 +71,11 @@ behavioral verification was run.
 calling `RequestDialog` with count 4. No name evidence is present. It compiles but reports
 `MISMATCH`; no behavioral verification was run.
 
+`sub_00173a0` (0x173a0) adapts a `Unk_SpeakerSelector`. For a nonzero count at +0x18 it calls
+the selector's vtable slot +8, then submits the ids at +8 with the empty conversation handle
+`g_16207d0`. For a zero count it destroys the callback context only when that pointer is
+non-null. The function compiles and reports `MISMATCH`; no behavioral verification was run.
+
 The TU's reconstructed functions and build counts are tracked in
 [`docs/progress/codex-third.md`](../progress/codex-third.md). `MATCH`/`MISMATCH` report object
 comparison only; this callback has not had behavioral verification.
