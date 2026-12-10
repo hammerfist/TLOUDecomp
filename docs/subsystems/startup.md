@@ -85,6 +85,10 @@ zero return suggests both declarations need an integer return type. This is a
 header correction proposal for the allocator-header owner; the header was not
 changed here.
 
+`sub_000a730` is another shared allocator vtable zero return, referenced by
+seven slots. The local allocator header already identifies it as slot `+0xa0`
+with a `U32` result.
+
 ### Unresolved bare return called by GameSystemInitInternal (0x9a00) — verified
 
 `sub_0009a00` is a one-byte `ret`. `GameSystemInitInternal` passes it the

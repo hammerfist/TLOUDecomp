@@ -34,6 +34,12 @@
 - ABI check found no contradiction for the observed receiver and integer return. The TU compiles with `MATCH`; `tlou.py check` exits 0. No behavioral verification was run.
 - Implementation commit: `69ed922` (`Reconstruct allocator vtable zero return`).
 
+### TU 2 allocator vtable slot +0xa0 at 0xa730
+
+- Reconstructed `sub_000a730` as an integer zero return with an unused receiver, matching the instructions and seven vtable references. The existing allocator header already declares slot `+0xa0` with a `U32` result.
+- ABI check found no contradiction. The TU compiles with `MATCH`; `tlou.py check` exits 0. No behavioral verification was run.
+- Implementation commit: pending.
+
 ### TU 2 caller-supplied bare return at 0x9a00
 
 - Reconstructed the one-byte `ret` with one unused 32-bit argument because its caller passes the low 32 bits from `sub_0c7d010` (a memory-map size lookup). The function's purpose and argument signedness remain unresolved.

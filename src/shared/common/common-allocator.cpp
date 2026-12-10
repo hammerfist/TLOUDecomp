@@ -44,6 +44,14 @@ uint32_t sub_000a5c0(void *self)
     return 0;
 }
 
+// @func 0x0000a730
+// Shared allocator vtable slot +0xa0: integer zero, receiver unused.
+uint32_t sub_000a730(void *self)
+{
+    (void)self;
+    return 0;
+}
+
 // @func 0x00009a00
 // Bare return. The sole observed caller passes a 32-bit value from sub_0c7d010;
 // its role and signedness are unresolved.
