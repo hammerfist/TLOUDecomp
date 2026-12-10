@@ -779,4 +779,8 @@ public:
 // net-game-manager.cpp (TU 424): handle of the object with id `id` [I].
 const Unk_ProcessHandle* sub_03f5870(void* pMgr, U32 id);   // 0x3f5870
 
+// Appended by o55-gply-4 for player/player-event-handler.cpp (TU 560).  [V abi]
+bool sub_0384e30(Unk_NetPlayerTracker* t);                            // 0x384e30 (net-player-tracker.cpp)
+I32  sub_03f0470(void* pMgr);                                         // 0x3f0470 (net-game-manager.cpp), called on g_15d5d40
+
 #endif // UNK_GAME_NET_H

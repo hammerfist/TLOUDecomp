@@ -141,4 +141,9 @@ class Unk_PlayerJoypad;
 bool sub_07be4e0(Unk_PlayerJoypad* self, uint32_t cmdId, bool ignoreDisable);   // 0x7be4e0
 void sub_07be5c0(Unk_PlayerJoypad* self, uint32_t cmdId);                       // 0x7be5c0
 
+// Appended by o55-gply-4: nd-player-collision.cpp (TU 830) object embedded at player +0x1e30;
+// 0x7f9950 returns its byte +0x43c.  [V]
+struct Unk_NdPlayerCollision;
+bool sub_07f9950(const Unk_NdPlayerCollision* self);   // 0x7f9950
+
 #endif // UNK_GAMELIB_PLAYER_H

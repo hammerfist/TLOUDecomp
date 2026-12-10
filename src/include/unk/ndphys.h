@@ -1844,4 +1844,8 @@ void      sub_0937910(Unk_CastJob* job, int32_t i, int32_t j, Unk_Vec4* pPoint, 
 // 0x672f5).  Roles [I] [V abi 0x936090].  Appended by o55-gply-3.
 void sub_0936090(Unk_CastJob* job, int32_t i, const Unk_Vec4* pStart, const Unk_Vec4* pDir, float length);
 
+// Waits for / releases a kicked job, copying results into pProbes when non-NULL [I]; called with
+// NULL before the job's destructor by player-move-stick.cpp 0x535670.  Appended by o55-gply-4.
+void     sub_092a3a0(Unk_CastJob* job, Unk_CastProbe90* pProbes);
+
 #endif // UNK_NDPHYS_H

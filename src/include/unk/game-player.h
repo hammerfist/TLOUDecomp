@@ -128,4 +128,38 @@ Process*  sub_04faad0(void* pAttachData, Unk_Vec4 pos);
 Character* sub_05d51c0(void* pMeleeAction);   // 0x5d51c0
 Character* sub_05d51e0(void* pMeleeAction);   // 0x5d51e0
 
+// ---------------------------------------------------------------------------
+// Appended by o55-gply-4 for player/player-event-handler.cpp (TU 560).
+// ---------------------------------------------------------------------------
+class Character;
+class Process;
+
+struct Unk_NetAttack;   // unk/game-net.h: the attack record (also handed to the player's handlers)
+
+// TU 592 (no path, not reconstructed): player predicates.  [V abi]
+bool sub_05eda70(Character* pPlayer, Unk_NetAttack* pAttack);        // 0x5eda70
+// (0x5ed970 is declared in unk/game-net.h.)
+bool sub_05edc10(Character* pPlayer);                                 // 0x5edc10
+// TU 442 (no path): LookupPointer of the id at p +0x44, NULL when the id is 0.  [V 0x4147f0]
+const void* sub_04147f0(const void* p);
+// player.cpp (TU 482).  [V abi]
+bool sub_04ad670(Character* pPlayer);                  // 0x4ad670
+void sub_04b2ac0(Character* pPlayer, const int32_t* p);   // 0x4b2ac0 (tail-calls 0xa75080)
+// melee/process-melee-action.cpp (TU 588).  [V abi]
+const uint8_t* sub_05d4110(Process* pMelee);              // 0x5d4110 record; byte +0x18 bit 0x20 read
+void*          sub_05d5290(Process* pMelee, Character* pPlayer);   // 0x5d5290 object with vtable slot 0x38
+// player-stat-manager.cpp (TU 516): called on g_0015eed78 with an amount, a stat id and 0.
+// Result not used by TU 560.  [V abi: rdi, esi, edx read]
+int32_t sub_04f4bd0(void* pStats, int32_t amount, uint32_t statId, int32_t c);   // 0x4f4bd0
+// Byte flag of unknown owner tested by ApplyAttackDamage.  [V 0x57b124]
+extern uint8_t g_15f7720[];
+
+// Appended by o55-gply-4 for player/player-pickup.cpp (TU 460).  [V abi]
+bool  sub_04e6af0(Process* p);                         // 0x4e6af0 (nearby-object-searcher.cpp, TU 510)
+float sub_04b3490(Process* pPickup, Character* pPlayer);   // 0x4b3490 (player.cpp, TU 482)
+
+// Appended by o55-gply-4 for player/player-move-stick.cpp (TU 540): player.cpp (TU 482) settings
+// record LookupPointer(0xacb550ac); floats +0x10 and +0x14 read by 0x537a40.  [V 0x4b0530]
+const void* sub_04b0530();
+
 #endif // UNK_GAME_PLAYER_H
