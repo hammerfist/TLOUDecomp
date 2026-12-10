@@ -12,3 +12,10 @@ void sub_001f620(void)
 void sub_0020b90(void)
 {
 }
+
+// @func 0x002d550
+// Bare return referenced by vtable slot 0x1474a90; role unresolved.
+void sub_002d550(void *self)
+{
+    (void)self;
+}

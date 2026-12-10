@@ -192,3 +192,6 @@ unresolved.
 
 `sub_0020b90` is an unreferenced one-byte `ret`. Its role is unresolved; it is
 represented as an unnamed zero-argument `void` function.
+
+`sub_002d550` is a one-byte `ret` referenced by vtable slot `0x1474a90`. The
+exact slot role is unresolved; the receiver is unused.
