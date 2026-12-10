@@ -118,3 +118,4 @@
 - Reconstructed `sub_00151d0`: invalid handles return 1; valid handles resolve the conversation parameter block and delegate with the observed constant table and a zeroed 16-dword buffer seeded from record +8.
 - Added the constant-table declaration and a same-TU prototype for the still-unreconstructed worker `0x15240`. ABI check found no contradiction; `dialog-manager.cpp` compiles and reports `MISMATCH`. The receiver role is unresolved.
 - TU 10 now has 41 reconstructed functions: 14 `MATCH`, 2 `MATCH*`, 25 `MISMATCH`.
+- Implementation commit: `79bf0b7` (`Reconstruct TU 10 conversation handle dispatcher`).
