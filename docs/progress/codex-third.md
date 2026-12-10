@@ -2,6 +2,13 @@
 
 ## 2026-12-10
 
+### TU 2 allocator destructor thunk at 0x80f0
+
+- Reconstructed `sub_00080f0` as a forwarding wrapper to allocator base destructor `sub_0c7e2e0`, matching the tail-call disassembly and vtable reference at `0x14f43f8`.
+- Added the missing shared prototype in `unk/corelib-memory.h`. ABI check reports no contradiction; `common-allocator.cpp` compiles with `MATCH*`.
+- No behavioral verification was run. Claim released after status recording.
+- Implementation commit: pending.
+
 ### TU 9
 
 - Added ten offset-based accessors at `0x14610`, `0x14620`, and `0x14680`–`0x146f0` in `src/unsorted/tu_0009.cpp`.

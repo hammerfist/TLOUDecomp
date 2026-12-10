@@ -43,6 +43,8 @@ void     sub_0c8a130(const char *func);        // set source function
 // memory.cpp (TU 1509)
 // ---------------------------------------------------------------------------
 
+void sub_0c7e2e0(void *self); // allocator base destructor; thunk target at 0xc7e2e0
+
 // Fixed pool of 256 AllocStack objects (g_1b5e380).  Layout from
 // sub_0c7d750 / sub_0c7da50 / the static initialiser sub_0c7e6d0.
 struct Unk_1b5e380 {

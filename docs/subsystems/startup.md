@@ -58,6 +58,12 @@ matching message at each call site in main (confidence medium).
 
 ## 3. Stage details
 
+### Allocator vtable thunk (0x80f0) — verified
+
+`sub_00080f0` tail-calls the allocator base destructor at `0xc7e2e0`. It is
+referenced by the vtable slot at `0x14f43f8`; its sole argument is the receiver.
+The source wrapper compiles as `MATCH*`.
+
 ### 3.1 InitExceptionHandler (0x83a430) — verified
 
 `sceCoredumpRegisterCoredumpHandler(&sub_08399f0, 0x200000, 0)`, result
