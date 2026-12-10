@@ -559,3 +559,8 @@ void sub_0793b20(Unk_LoadRegistry* r, const Unk_LoadRegionQuery* q, Unk_WantLoad
                  const Unk_Region** pOut);                             // load-registry.cpp
 void sub_0794cd0(Unk_LoadRegistry* r);                                 // load-registry.cpp
 bool sub_07a0450(const Unk_LevelMgr* p, StringId32 id);                // level-mgr.cpp
+
+// level.cpp (TU 773): feature-database registry of a level (at most 8).  Declared for
+// feature-db.cpp (o55-gfeat-1); same prototypes as the definitions.
+void sub_0799530(Level* pLevel, void* pFeatureDb);   // add ('Out of featuredb slots')
+void sub_0799580(Level* pLevel, void* pFeatureDb);   // remove (swap with the last)

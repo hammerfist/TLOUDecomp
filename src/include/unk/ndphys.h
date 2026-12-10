@@ -1640,4 +1640,13 @@ extern Unk_ProcessHandle     g_16e1a90[64];      // g_clothOwners [N] (kMaxCloth
 extern volatile int64_t      g_16e1e90;          // spin lock of g_clothOwners [V 0x93919e]
 extern Unk_ClothReleaseInfo  g_16d9040[64];      // release infos (kMaxClothReleaseInfos [N]) [V 0x93ac09]
 
+// ---- cedgedb.cpp (TU 709) users; appended by o55-gfeat-1 ----
+// rigid-body.cpp (TU 935, not reconstructed).  GetGameLocatorWs [N]: this in rdi, the locator
+// written through rsi, a 32-bit third argument [V 0x6e2ec0 passes 0]; no return value read [I].
+void GetGameLocatorWs(RigidBody* pBody, Locator* pOut, int32_t a2);
+// InitFixed [N]: four 64-bit arguments, rsi and rcx tested as pointers [V 0x9052fe]; roles [I].
+bool InitFixed(RigidBody* pBody, void* a1, void* a2, void* a3);
+// Ray job (TU 948): the probe has a hit (same prototype as nd-phys-script-funcs.cpp's local one).
+bool sub_0937810(Unk_CastJob* job, int32_t i, int32_t j);
+
 #endif // UNK_NDPHYS_H

@@ -207,4 +207,8 @@ bool      sub_0808250(Unk_Region* pRegion, uint32_t key, int32_t* pOut);       /
 void      sub_0808290(Unk_LevelHandle* h, Level* pLevel);          // level handle set (inline copy)
 Level*    sub_08082b0(const Unk_LevelHandle* h);                   // level handle get (inline copy)
 
+// region.cpp (TU 834, not reconstructed): segment a-b crosses the region [N 'DoesSegmentIntersect'];
+// bool fourth argument (ecx tested as a byte) role [I].  Appended by o55-gfeat-1.
+bool      DoesSegmentIntersect(Unk_Region* pRegion, const Unk_Vec4* pA, const Unk_Vec4* pB, bool a3);
+
 #endif // UNK_REGION_H

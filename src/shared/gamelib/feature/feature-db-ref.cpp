@@ -433,9 +433,9 @@ void sub_06ed440()
             pDb->m_pEdges[j].field_3c &= ~0x200;
         }
         pDb = (Unk_FeatureDb*)g_1620260[i];
-        const uint32_t numCorners = pDb->m_numCorners;
-        for (uint64_t j = 0; j < numCorners; ++j)
-            pDb->m_pCorners[j].field_24 &= 0x7f;
+        const uint32_t numCovers = pDb->m_numCovers;
+        for (uint64_t j = 0; j < numCovers; ++j)
+            pDb->m_pCovers[j].field_24 &= 0x7f;
     }
     g_1620580 = 0;
 }
