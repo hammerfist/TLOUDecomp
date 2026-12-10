@@ -66,3 +66,4 @@
 - Added `sub_0014fa0` as the observed single-instruction `ret`, retaining an address placeholder because the body provides no name or parameter evidence.
 - ABI check found no contradiction for the chosen void/no-argument declaration. It compiles as `MATCH`; the no-op has no callers or references in the database.
 - TU 10 now has 33 reconstructed functions: 14 `MATCH`, 2 `MATCH*`, 17 `MISMATCH`.
+- Implementation commit: `5ee052c` (`Reconstruct TU 10 no-op callback`). Curation line-ending cleanup: `de2560c` (`Normalize TU 10 curation row ending`).
