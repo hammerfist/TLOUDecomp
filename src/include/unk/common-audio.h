@@ -217,6 +217,7 @@ extern const uint8_t g_00108af00[16];
 extern const uint8_t g_00108af10[16];
 extern const uint8_t g_00108aee0[16];
 extern const uint8_t g_00108aef0[16];
+extern const float g_00108aed0;
 extern const char g_00108afa0[];
 extern void *vt_01474148[]; // base address 0x1474148.
 extern void *vt_01474198[]; // vtable table base address 0x1474198.
@@ -225,10 +226,14 @@ extern Unk_TypeRecord g_001565ed0;
 class DelayedDialogRequest : public Process {
 public:
     static void *$TypeFactory(void *a, void *existing);
-    uint64_t field_c8;
-    uint32_t field_d0;
-    uint8_t pad_d4[0x2c];
-    uint32_t field_100;
-    uint8_t pad_104[0x1c];
+    uint64_t field_c8;       // +0xc8 [V] conversation-record pointer.
+    uint32_t field_d0;       // +0xd0 [V] conversation id.
+    uint8_t pad_d4[4];
+    uint8_t field_d8[0x20];  // +0xd8 [V] copied conversation parameter block.
+    void *field_f8;           // +0xf8 [V] copied fact map.
+    uint32_t field_100;      // +0x100 [V] frame limit.
+    uint8_t pad_104[4];
+    void *field_108;          // +0x108 [V] pointer from spawn info.
+    uint8_t pad_110[0x10];
 };
 #endif // UNK_COMMON_AUDIO_H

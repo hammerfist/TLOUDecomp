@@ -53,3 +53,9 @@
 - Initial implementation commit: `294d37f528e305f3ff3fcfa2b8af40043c64c165` (`Reconstruct dialog manager callbacks and TU 9 accessors`).
 - Dialogue entity database accessor commit: `975c75786afc8971485648abe0da0d7248b2a3ae` (`Reconstruct dialogue entity database accessors`).
 - Type factory and initializer commit: `dad2de47d82c25efb46dd7b6fef8458a0ac19573` (`Reconstruct dialog manager type registration`).
+
+### TU 10 delayed request initialization
+
+- Reconstructed `sub_00148e0`: base process initialization, frame limit and clock setup, conversation handle and parameter copy, and allocation/deep-copy of the optional fact map. The map header is offset-derived and marked inferred; the function name remains an address placeholder.
+- ABI check reported no contradiction. The TU compiles; function reports `MISMATCH`, and has not been behaviorally tested.
+- TU 10 now has 32 reconstructed functions: 13 `MATCH`, 2 `MATCH*`, 17 `MISMATCH`.

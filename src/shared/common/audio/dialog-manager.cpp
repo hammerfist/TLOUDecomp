@@ -76,6 +76,70 @@ void sub_0014880(uint64_t, uint64_t, uint64_t, intptr_t delta,
     }
 }
 
+// INFERRED: 0x18-byte fact-map header and field widths from accesses at 0x148e0.
+struct Unk_00148e0 {
+    void *field_00;
+    uint32_t field_08;
+    uint32_t pad_0c;
+    uint64_t field_10;
+};
+// @func 0x000148e0
+int32_t sub_00148e0(DelayedDialogRequest *self, Unk_ProcessSpawnInfo *spawnInfo) {
+    self->field_108 = nullptr;
+    auto *info = reinterpret_cast<uint8_t *>(spawnInfo);
+    auto *object = reinterpret_cast<uint8_t *>(self);
+    if (*reinterpret_cast<void **>(info + 0xa0) == nullptr)
+        return 0xcf10002;
+
+    const int32_t baseResult = self->Process::vf_60(spawnInfo);
+    if (baseResult > 0)
+        return baseResult;
+
+    self->m_flags = (self->m_flags & 0xff4fffff) | 0x100000;
+    auto *frameInfo = reinterpret_cast<uint8_t *>(g_1524a70.field_18);
+    self->field_b0 = reinterpret_cast<Clock *>(frameInfo + 0x90);
+    const uint8_t *conversationData = *reinterpret_cast<const uint8_t *const *>(info + 0xa0);
+    const float seconds = *reinterpret_cast<const float *>(conversationData + 0x10);
+    self->field_100 = static_cast<int32_t>(seconds * g_00108aed0) +
+                       *reinterpret_cast<int32_t *>(frameInfo + 0xa0);
+
+    auto *conversation = reinterpret_cast<const ConversationHandle *>(info + 0x90);
+    *reinterpret_cast<ConversationHandle *>(object + 0xc8) = *conversation;
+    memcpy(object + 0xd8, conversationData, 0x20);
+    self->field_f8 = nullptr;
+
+    const auto *source = *reinterpret_cast<const Unk_00148e0 *const *>(info + 0xa8);
+    if (source != nullptr && source->field_10 != 0) {
+        const uint32_t capacity = static_cast<uint32_t>(source->field_08);
+        auto *copy = reinterpret_cast<Unk_00148e0 *>(::operator new(0x18));
+        memset(copy, 0, 0x18);
+        self->field_f8 = copy;
+
+        void *data = ::operator new[](static_cast<size_t>(capacity) * 0x18);
+        for (uint32_t i = 0; i < capacity; ++i) {
+            uint8_t *entry = reinterpret_cast<uint8_t *>(data) + 8 + static_cast<size_t>(i) * 0x18;
+            *reinterpret_cast<uint64_t *>(entry) = 0;
+            *reinterpret_cast<uint32_t *>(entry + 0xc) = 0;
+        }
+        copy->field_00 = data;
+        copy->field_08 = capacity;
+        copy->field_10 = 0;
+
+        if (copy != source) {
+            if (copy->field_08 < source->field_10)
+                RECON_ASSERT_FAIL("m_capacity >= other.m_count",
+                                  "../../shared/src\\corelib/containers/map-array.h",
+                                  "Copy", "", 0xaa);
+            const uint64_t count = copy->field_08 < source->field_10
+                                      ? copy->field_08 : source->field_10;
+            copy->field_10 = count;
+            memcpy(copy->field_00, source->field_00, static_cast<size_t>(count) * 0x18);
+        }
+    }
+
+    self->field_108 = *reinterpret_cast<void **>(info + 0xb0);
+    return 0;
+}
 // @func 0x00014710
 void sub_0014710(uint8_t *self) {
     memset(self + 8, 0, 0x10);
