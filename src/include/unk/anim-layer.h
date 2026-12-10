@@ -2846,3 +2846,47 @@ public:
     bool             m_41;          // +0x41 [V] weight f2 when set, else f1
     bool             m_42;          // +0x42 [V] blend towards m_sqt when b is empty
 };
+
+// ---------------------------------------------------------------------------
+// Appended by o55-gply-1 for t1ps4/game/player/calc-start-phase.cpp (TU 499).
+// Channel data returned by sub_09f2960 (declared below by o55-gagt-2 as const void*; NULL
+// also when the entry itself is NULL [V 0x9f2962]).  First member only.
+struct Unk_AnimChannel
+{
+    uint16_t m_numSamples;   // +0x00 [N 'pChanLeft->m_numSamples == pChanRight->m_numSamples'] [V 0x4d0a57]
+};
+// TU 1093 (not reconstructed): the node if it is-a the type record g_1725500 (same shape as
+// sub_09c9b40), else NULL.  Same prototype as the declaration in nd-game-object.cpp.  [V 0x9d96f0]
+void* sub_09d96f0(void* p);   // 0x9d96f0
+// Members of the node returned by sub_09d96f0 that calc-start-phase.cpp reads.  Type UNRESOLVED.
+struct Unk_9d96f0_Node
+{
+    uint8_t           pad_00[0x38];
+    Unk_9f99e0_Entry* m_pAnim;   // +0x38 [V 0x4d1757] animation of the node, may be NULL
+};
+
+// Appended by o55-gagt-2 for t1ps4 ai/agent/npc-action-pack-util.cpp (TU 108).
+// TU 1107 (ndlib/anim, unsorted): data of channel `channelId` of an animation, NULL when the
+// animation has no such channel (linear search of m_pChannels; data array at +0x10 of the list).
+// [V 0x9f2960]
+const void* sub_09f2960(const Unk_9f99e0_Entry* pAnim, uint32_t channelId);
+
+// Appended by o55-gply-1 for t1ps4/game/player/bow-aim-control.cpp (TU 527).
+// anim-control.cpp (TU 1114): (+0x40)->+0x10 of the anim control, or NULL.  Only the members
+// bow-aim-control.cpp reads.  [V 0x9fa7b0]
+struct Unk_9fa7b0_Data
+{
+    uint8_t pad_00[0xdc];
+    float   m_dc;   // +0xdc [V 0x51cec4] (1 - m_dc) scales the bow charge
+    uint8_t pad_e0[4];
+    float   m_e4;   // +0xe4 [V 0x51c984] bow charge 0..1 [I]
+};
+Unk_9fa7b0_Data* sub_09fa7b0(void* pAnimControl);   // 0x9fa7b0
+// anim-control.cpp (TU 1114): creates layer layerId (kind 2 [I]) with priority 0xf [I].  [V 0x51cce6]
+AnimLayer* sub_09f9460(void* pAnimControl, uint32_t layerId, uint32_t kind, uint32_t a4);   // 0x9f9460
+// TU 1078 (AnimLayer): fade out over `time` (sub_09f5120(layer, mode, 0, time)) and set m_3d;
+// clear m_3d.  [V 0x9c6e90, 0x9c6ed0]
+void sub_09c6e90(AnimLayer* pLayer, uint8_t mode, float time);   // 0x9c6e90
+void sub_09c6ed0(AnimLayer* pLayer);                             // 0x9c6ed0
+// TU 1111: m_fade = m_2c = clamp(f, 0, 1); m_30 = m_34 = 0.  [V 0x9f5190]
+void sub_09f5190(AnimLayer* pLayer, float f);                    // 0x9f5190

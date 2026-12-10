@@ -1824,4 +1824,10 @@ U8 sub_0062a50();   // 0x62a50 returns 2
 U8 sub_0062b40();   // 0x62b40 returns 0xff (no faction, as NdGameObject +0x178 after construction)
 U8 sub_0062a70();   // 0x62a70 returns 4 (declared by o55-gkn-1 for target-appraiser.cpp)
 
+// Appended by o55-gply-1 (bow-aim-control.cpp): gameplay/ai/point-curve.cpp (TU 872); the type
+// is file-local there (also declared file-locally by npc-accuracy.cpp).
+struct Unk_PointCurve;
+float sub_0866810(const Unk_PointCurve* pCurve, float x);   // 0x866810 value at x
+float sub_0866d50(const Unk_PointCurve* pCurve);            // 0x866d50 x of the last point
+
 #endif // UNK_GAME_OBJECT_H

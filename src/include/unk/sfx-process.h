@@ -606,4 +606,13 @@ extern Unk_1566198 g_1566198;   // [V] defined in TU 12
 void sub_0735fb0(void *context, uint32_t a, bool b)
     __asm__("_ZN18VoxCallbackContext19FireAndDestroyChainEjb");
 
+// Appended by o55-gply-1 (bow-aim-control.cpp): a second out-of-line constructor of
+// Unk_SfxSpawnInfo (above), 0x702e10 (53 callers): runs the vt_14ed1f0 base, installs
+// vt_14d83b8 and stores +0x200 a5, +0x208/+0x210 the parent handle (passed by value in rdx,
+// ecx), +0x218 a6, +0x21c a7 [V 0x702ea6..0x702ec4]; soundId (esi) goes to 0x706c10.  Declared
+// as a free function because the struct is another agent's declaration; callers pass
+// uninitialised storage.  Roles of a5..a7 UNRESOLVED (0x20, a sound id, 2 in bow-aim-control.cpp).
+void sub_0702e10(Unk_SfxSpawnInfo* pInfo, StringId32 soundId, Unk_ProcessHandle hParent, U32 a5,
+                 StringId32 a6, U32 a7);   // 0x702e10
+
 #endif // UNK_SFX_PROCESS_H

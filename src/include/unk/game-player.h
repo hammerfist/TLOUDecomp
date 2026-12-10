@@ -11,4 +11,51 @@
 extern uint8_t g_0015eed78[];
 void sub_04f9690(void *pState); // 0x4f9690
 
+// ---------------------------------------------------------------------------
+// Appended by o55-gply-1 for player/bow-aim-control.cpp (TU 527).
+// ---------------------------------------------------------------------------
+#include "unk/process-handle.h"   // Unk_ProcessHandle
+
+// throw-arc.cpp (TU 521, not reconstructed): the throw arc object embedded at +0x10 of the bow
+// aim control (0x270 bytes: the control's next member is at +0x280).  Members [V] from
+// bow-aim-control.cpp only; offsets relative to the arc.
+struct Unk_ThrowArcResult   // 0x58 bytes, copied as a whole [V 0x51dbbf..0x51dbf0]
+{
+    uint8_t           pad_00[0x28];
+    float             m_28;   // +0x28 [V 0x51dbfa] < 0: no valid arc [I]
+    uint8_t           pad_2c[0x14];
+    Unk_ProcessHandle m_40;   // +0x40 [V 0x51dbb2] refreshed from Unk_ThrowArc::m_230 before the copy
+    uint8_t           pad_50[8];
+};
+struct Unk_ThrowArc
+{
+    Unk_ThrowArc();       // 0x50d560
+    void sub_050d6f0();   // 0x50d6f0 reset [I]
+
+    uint8_t            pad_000[0x1d0];
+    Unk_ThrowArcResult m_1d0;   // +0x1d0 [V]
+    uint8_t            pad_228[8];
+    Unk_ProcessHandle  m_230;   // +0x230 [V 0x51db1b]
+    uint8_t            pad_240[0x30];
+};
+
+// weapon.cpp area (TU 684, not reconstructed): upgrade multiplier 'draw-speed-mult' of a
+// weapon (string in the function), 1.0 when not upgraded [I].  [V 0x6c5a20]
+float sub_06c5a20(void* pWeapon);   // 0x6c5a20
+// TU 394: in network games, byte +0x34cc of *g_156a488, else false.  [V 0x37cd90]
+bool  sub_037cd90();                // 0x37cd90
+
+// Player-game globals of unknown owner.  g_15f5110: byte +0x39 [V 0x51d1bc], byte +0x154
+// [V 0x51c9b3] (selects the joypad command path), handle +0x218 / attach id +0x228 [V 0x51d4fb].
+extern uint8_t g_15f5110[];
+// g_160f960: +0x10 and +0x30 vectors written by 0x51d470 and summed by 0x51d0fc.  [V]
+struct Unk_160f960
+{
+    Unk_Vec4 m_00;
+    Unk_Vec4 m_10;   // +0x10 [V]
+    Unk_Vec4 m_20;
+    Unk_Vec4 m_30;   // +0x30 [V]
+};
+extern Unk_160f960 g_160f960;
+
 #endif // UNK_GAME_PLAYER_H

@@ -1345,3 +1345,61 @@ struct Unk_089faf0
 class Process;
 Unk_089faf0 sub_089faf0(const Unk_NavControl* pCtrl, const Locator& parentSpace, Process* pNavChar,
                         const Unk_Vec4& pos, const Unk_Vec4& pos2, NavPolyHandle hPoly, NavPolyHandle hPoly2);
+
+// ---------------------------------------------------------------------------
+// Cover action packs (TU 905, no path; type Unk_ActionPack::kCoverActionPack).  Appended by
+// o55-gagt-2 for t1ps4 ai/agent/npc-action-pack-util.cpp (TU 108).  Class name placeholder (the
+// type name "CoverActionPack" is only the name of the type value).  vtable vt_14e5f68; 0x180 bytes
+// [V: the stack copy in 0xc8470 spans 0x180 bytes].  Offsets [V 0x8a3420], roles [I].
+// ---------------------------------------------------------------------------
+// Constructor argument (0x10 bytes, copied field by field by 0x8a3420).
+struct Unk_CoverApInfo
+{
+    uint32_t field_00;   // +0x00 [V] -> +0xb8
+    uint32_t field_04;   // +0x04 [V] -> +0xbc
+    float    field_08;   // +0x08 [V] -> +0xc0 (1.0 at 0xc8494)
+    uint32_t m_kind;     // +0x0c [V] -> +0xc4
+};
+
+class Unk_CoverActionPack : public Unk_ActionPack
+{
+public:
+    Unk_CoverActionPack(const BoundFrame& frame, class Level* pLevel, const Unk_CoverApInfo& info,
+                        uint32_t id);                       // 0x8a3420 (base ctor 0x877740, offset 0x1135e90)
+    Unk_CoverActionPack(const BoundFrame& frame, class Level* pLevel, const Unk_CoverApInfo& info,
+                        uint32_t id, float f);              // 0x8a34d0 (float position in the list [I])
+
+    uint32_t field_b8;      // +0xb8 [V] info.field_00
+    uint32_t field_bc;      // +0xbc [V] info.field_04
+    float    field_c0;      // +0xc0 [V] info.field_08
+    uint32_t m_kind;        // +0xc4 [V] info.m_kind: 0..3 pick a corner point (0xc7e40); 2..4 / 0..1 test
+                            //           configuration bits 0x08 / 0x10 (0xc7560)
+    uint64_t field_c8;      // +0xc8 [V] -1
+    uint32_t field_d0;      // +0xd0 [V] id argument
+    uint8_t  pad_d4[0xc];
+    Unk_Vec4 field_e0;      // +0xe0 [V] set by sub_08a4530
+    Unk_Vec4 field_f0;      // +0xf0 [V] set by sub_08a4530
+    uint8_t  field_100;     // +0x100 [V] 0 in the constructor, 1 in sub_08a4530
+    uint8_t  pad_101[0x5f];
+    uint64_t field_160;     // +0x160 [V] 0
+    uint32_t field_168;     // +0x168 [V] 0
+    uint32_t pad_16c;
+    uint32_t field_170;     // +0x170 [V] 0
+    uint8_t  pad_174[0xc];
+};
+
+// Five vectors written by sub_08a6f10: four planes tested with dot products > 0 and a weight
+// vector (0xc7560).  [V offsets]
+struct Unk_CoverPlanes
+{
+    Unk_Vec4 m_planes[4];   // +0x00 [V]
+    Unk_Vec4 field_40;      // +0x40 [V]
+};
+// pDef: the NPC's +0x3bc block (type UNRESOLVED).  Tail-calls 0x8a68f0(pOut, pDef, m_kind). [V]
+void         sub_08a6f10(const Unk_CoverActionPack* pAp, Unk_CoverPlanes* pOut, const void* pDef);
+// Finds the poly under the pack (params as for TryRegisterSelf); returns it (NULL when none), stores the
+// pack position, the mesh and the poly through the optional pointers. [V 0x8a38eb]
+Unk_NavPoly* sub_08a3650(const Unk_ActionPack* pAp, const Unk_ApRegisterParams& params, Unk_Vec4* pPos,
+                         Unk_NavMesh** ppMesh, Unk_NavPoly** ppPoly);
+// Stores a, b at +0xe0 / +0xf0, sets +0x100, tail-calls 0x8a4560. [V]
+void         sub_08a4530(Unk_CoverActionPack* pAp, const Unk_Vec4& a, const Unk_Vec4& b);

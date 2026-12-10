@@ -135,4 +135,10 @@ public:
     int32_t                    m_actionSize;      // +0x128 [V] element size of m_actionHeap
 };
 
+// Appended by o55-gply-1 (bow-aim-control.cpp): nd-player-joypad.cpp (TU 800) functions on the
+// player's joypad object (player +0x1cb0); the class is file-local to that file.
+class Unk_PlayerJoypad;
+bool sub_07be4e0(Unk_PlayerJoypad* self, uint32_t cmdId, bool ignoreDisable);   // 0x7be4e0
+void sub_07be5c0(Unk_PlayerJoypad* self, uint32_t cmdId);                       // 0x7be5c0
+
 #endif // UNK_GAMELIB_PLAYER_H

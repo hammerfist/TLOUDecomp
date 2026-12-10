@@ -618,4 +618,161 @@ struct Unk_ItemPickupList
 };
 const Unk_ItemPickupList* sub_02c07f0();
 
+// ---------------------------------------------------------------------------
+// Appended by o55-gagt-2 for ai/agent/npc-action-pack-util.cpp (TU 108).  Argument registers
+// [V abi]; roles [I] unless noted.  Action packs: unk/nav.h.
+// ---------------------------------------------------------------------------
+class Unk_ActionPack;   // unk/nav.h
+// TU 102 (no path): DC records looked up by string id in the AI DC module (sub_01b0e70(&g_151a138)
+// then sub_0bc4d50(id, module +0x00, 0)).  [V 0x90c20, 0x90c50]
+struct Unk_TapAnimName
+{
+    const char* m_name;   // +0x00 [V 0xc6f3f] returned as the name of a traversal pack
+};
+const Unk_TapAnimName* sub_0090c20(StringId32 id);   // 0x90c20
+// Table of 0x38-byte entries searched by 0xc6f50. [V]
+struct Unk_TapAnimSetEntry
+{
+    U32        m_id;        // +0x00 [V] compared with the character's +0xa78 record +0x2c
+    U32        pad_04;
+    const U32* m_pIdsA;     // +0x08 [V] compared with sub_08682a0 of the character
+    U32        m_numIdsA;   // +0x10 [V]
+    U32        pad_14;
+    const U32* m_pIdsB;     // +0x18 [V] compared with the movement mode
+    U32        m_numIdsB;   // +0x20 [V]
+    U8         pad_24[0x14];
+};
+struct Unk_TapAnimSet
+{
+    const Unk_TapAnimSetEntry* m_pEntries;   // +0x00 [V]
+    I32                        m_count;      // +0x08 [V] compared signed
+};
+const Unk_TapAnimSet* sub_0090c50(StringId32 id);   // 0x90c50
+// TU 103 (no path): a score of a perch-type pack for a world position (0xc7910 accepts <= 0.3).
+float sub_0092b00(const Unk_ActionPack* pAp, const Unk_Vec4& posWs);   // 0x92b00 [V xmm0 return]
+// TU 99 (no path): the process of the pack's handle (+0xb8 record, +0xc0 id), NULL when stale.
+Process* sub_008f480(const Unk_ActionPack* pAp);   // 0x8f480
+// cinematic-action-pack.cpp (TU 101): DC records of a cinematic pack for a character; both are
+// typed DC pointers (type word at -4: 0x4d16731a / 0x3288e05f, resp. 0x3abf9607). [V]
+struct Unk_CapAnimDef
+{
+    U8  pad_00[8];
+    U32 field_08;   // +0x08 [V] 0: the animations need an apReference channel (0xc71f2, message text)
+};
+struct Unk_CapAnimSimple
+{
+    U8  pad_00[8];
+    U32 m_animId;   // +0x08 [V] looked up with sub_09f99e0
+};
+const Unk_CapAnimDef*    sub_008fec0(const Unk_ActionPack* pAp, Character* pNpc);   // 0x8fec0
+const Unk_CapAnimSimple* sub_008ff90(const Unk_ActionPack* pAp, Character* pNpc);   // 0x8ff90
+// cinematic-controller.cpp (TU 192): list of 0x48-byte animation entries. [V 0xc71a1]
+struct Unk_CapAnimEntry
+{
+    U32 m_animId;   // +0x00 [V]
+    U8  pad_04[0x44];
+};
+struct Unk_CapAnimList
+{
+    const Unk_CapAnimEntry* m_pEntries;   // +0x00 [V]
+    U32                     m_count;      // +0x08 [V] compared unsigned
+};
+const Unk_CapAnimList* sub_018b6d0(const Unk_ActionPack* pAp, Character* pNpc);   // 0x18b6d0
+// npc.cpp (TU 105): world position of the current target entity (zero without one) [V sret]; and
+// the same entity's sub_02118a0 vector in the NPC's parent space (zero without one).
+Unk_Vec4 sub_00bad00(Character* pNpc);   // 0xbad00
+Unk_Vec4 sub_00baca0(Character* pNpc);   // 0xbaca0
+// weapon/turret.cpp (TU 679): bool test of a turret process against a world position.
+bool sub_06b1a00(Process* pTurret, const Unk_Vec4& posWs);   // 0x6b1a00
+
+
+// ---------------------------------------------------------------------------
+// Appended by o55-gagt-2 for ai/agent/npc-script-commands.cpp (TU 111).
+// ---------------------------------------------------------------------------
+#include "unk/bound-frame.h"   // BoundFrame (member of the script command block)
+#include "unk/process-handle.h"   // Unk_ProcessHandle
+struct Unk_SsGroupInstance;    // unk/state-script.h
+
+// The NPC's current script command (npc.h 'Npc::ScriptCommand', assert text
+// 'cmd.m_command.m_type != Npc::ScriptCommand::kCommandNone' [N]): the block at Npc +0x1120..+0x12c0
+// written by the command setters of TU 111.  Offsets below are Npc offsets [V TU 111]; roles [I]
+// unless noted; how the block splits into ScriptCommand / m_command is UNRESOLVED.
+struct Unk_NpcScriptCommand
+{
+    BoundFrame        m_frame;          // +0x1120 [V] target frame of move / face commands
+    Unk_ProcessHandle m_hTarget;        // +0x1180 [V] target process {rec, id}
+    U32               m_type;           // +0x1190 [N m_command.m_type] command kind; 0 = kCommandNone
+    U32               m_startTick;      // +0x1194 [V] clock (Process +0xb0) +0x10 at BeginScriptCommand
+    U32               field_1198;       // +0x1198 [V] 0 at begin; end tick (wait) or a copied value
+    U32               field_119c;       // +0x119c [V]
+    U32               pad_11a0;
+    float             field_11a4;       // +0x11a4 [V]
+    float             field_11a8;       // +0x11a8 [V]
+    U32               field_11ac;       // +0x11ac [V]
+    U32               field_11b0;       // +0x11b0 [V]
+    U32               field_11b4;       // +0x11b4 [V]
+    U32               field_11b8;       // +0x11b8 [V]
+    U32               field_11bc;       // +0x11bc [V] cleared together with +0x11c0 (one qword store)
+    float             field_11c0;       // +0x11c0 [V]
+    U32               field_11c4;       // +0x11c4 [V]
+    U8                pad_11c8[0x28];
+    U32               field_11f0;       // +0x11f0 [V]
+    U32               field_11f4;       // +0x11f4 [V]
+    U32               field_11f8;       // +0x11f8 [V]
+    U8                m_flag0 : 1;      // +0x11fc bit 0 [V]
+    U8                m_flag1 : 1;      //         bit 1 [V]
+    U8                m_flag2 : 1;      //         bit 2 [V]
+    U8                m_flag3 : 1;      //         bit 3 (never written in TU 111)
+    U8                m_hasFrame2 : 1;  //         bit 4 [V] set when field_1220 was given (0xdb090)
+    U8                m_flag5 : 1;      //         bit 5 [V]
+    U8                m_flag6 : 1;      //         bit 6 [V]
+    U8                pad_11fc_7 : 1;
+    U8                pad_11fd[3];
+    U32               field_1200;       // +0x1200 [V]
+    U32               pad_1204;
+    U64               field_1208;       // +0x1208 [V]
+    U32               field_1210;       // +0x1210 [V]
+    U8                pad_1214[0xc];
+    BoundFrame        field_1220;       // +0x1220 [V] second frame (0xdb090)
+    float             field_1280;       // +0x1280 [V]
+    I32               field_1284;       // +0x1284 [V] ticks (seconds * 300), 0xc0000000 when negative
+    U8                pad_1288[8];
+    U8                m_active : 1;     // +0x1290 bit 0 [V] set by BeginScriptCommand
+    U8                m_actionStarted : 1;  // bit 1 [V] m_action is cancelled at the next begin; set by the aim commands
+    U8                m_bit2 : 1;       //         bit 2 [V]
+    U8                m_bit3 : 1;       //         bit 3 [V]
+    U8                m_bit4 : 1;       //         bit 4 [V] cleared with bit 1
+    U8                pad_1290_5 : 3;
+    U8                pad_1291[7];
+    U64               m_action[5];      // +0x1298 [V] Unk_SsAction (unk/state-script.h; sub_076ea40 / sub_076ec60)
+};
+static inline Unk_NpcScriptCommand* Unk_NpcScriptCmd(Character* pNpc)
+{
+    return (Unk_NpcScriptCommand*)((U8*)pNpc + 0x1120);
+}
+
+// npc.cpp (TU 105).  [V abi]
+bool sub_00a0ca0(Character* pNpc);   // 0xa0ca0 +0xf58 record's +0x78 == 0xde65c4dd
+void sub_00bf0c0(Character* pNpc);   // 0xbf0c0 sets byte +0xce0
+// 0xa1b10: bool argument, then the ("", 0, "") file/line/function triple. [V]
+void sub_00a1b10(Character* pNpc, bool b, const char* file, U32 line, const char* func);
+// TU 306 (no path): entry `index` (<= 0x28, else NULL) of the table at +8 of the NPC's +0xf10
+// object (the NPC's skills [I]). [V 0x276670]
+class Unk_Skill;
+Unk_Skill* sub_0276670(const void* pSkills, U32 index);
+// skill/skill.cpp (TU 282).  The class is declared file-locally in skill.cpp (and copied in
+// close-in-skill.cpp / net-skill.cpp, which do not include this header); only the member other
+// TUs call is declared here (proposal: move skill.cpp's declaration into a header).
+class Unk_Skill
+{
+public:
+    void SetHighPriority(bool highPriority);   // 0x2538f0 [string-evidence]
+};
+// cover-controller.cpp (TU 202): the controller at npc +0x610 -> +8 -> +8. [V abi]
+void sub_019f9a0(void* pCoverCtrl, U32 value);   // 0x19f9a0
+// nav-character.cpp (gamelib TU 874): (file, line, function) triple ("", 0, ""), a position and an
+// int (2 at 0xdb8a5). [V abi]
+void sub_086b4c0(Character* pNpc, const char* file, U32 line, const char* func, const Unk_Vec4* pPos, I32 mode);
+
+
 #endif // UNK_GAME_AI_H
