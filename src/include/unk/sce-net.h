@@ -129,7 +129,9 @@ class Unk_1524840 {
 public:
     virtual void vf_00(); virtual void vf_08(); virtual void vf_10(); virtual void vf_18();
     virtual void vf_20(); virtual void vf_28(); virtual void vf_30(); virtual void vf_38();
-    virtual void vf_40(); virtual void vf_48(); virtual void vf_50(); virtual void vf_58();
+    virtual class Unk_NpConnIface *vf_40(int32_t index);   // +0x40 connection by index (TU 1038
+                                                           //  0x9a37c0, index 0..31; o55-ndnet-5)
+    virtual void vf_48(); virtual void vf_50(); virtual void vf_58();
     virtual void vf_60(); virtual void vf_68(); virtual void vf_70(); virtual void vf_78();
     virtual bool vf_80(const struct Unk_NpId *pNpId);   // +0x80 (np-connection-manager-orbis.cpp 0x9a50f1;
                                                         //  rsi = NP id, al tested; o55-ndnet-3)
@@ -659,6 +661,7 @@ int sceNpWebApiUtilityParseNpId(const char *pJsonNpId, Unk_NpId *pNpId);
 // The callers pass ("", 0, "", result, 0, 0, "%s", expression text) [V] 0x09a6e20.
 int sub_09a6e20(const char *file, int line, const char *func, int result, int a5, int a6,
                 const char *fmt, ...);
+int32_t sub_09a6dd0(void);   // TU 1040: the dword at g_1524850 + 8 (user id passed to sceVoiceCreatePort; o55-ndnet-5)
 int sub_098eec0(void);   // http.cpp (TU 1022): returns the dword at 0x16e62f4; the check text
                          // calls it GetHttpLibCtx() (string-evidence, not recorded as a name)
 
@@ -674,7 +677,8 @@ public:
     int64_t         m_requestId;   // +0x00 [V]
     bool            m_done;        // +0x08 [V] set by sub_09a6b50
     float           m_seconds;     // +0x0c [V]
-    uint64_t        m_thread[2];   // +0x10 [V] Unk_Thread returned by CreateThread
+    alignas(16) uint64_t m_thread[2];   // +0x10 [V] Unk_Thread (alignas(16)) returned by CreateThread;
+                                        // object size 0x30 [V] stack layout of 0x9a7650 (o55-ndnet-5)
     Unk_NpTimeoutFn m_fn;          // +0x20 [V]
 };
 
@@ -838,46 +842,219 @@ int32_t sceNpSignalingGetPeerNetInfoResult(uint32_t ctxId, uint32_t reqId, Unk_N
 const char *sceNetInetNtop(int32_t af, const void *src, char *dst, uint32_t size);
 }
 
-// TU 1038 (no source path): 0x58-byte member of each signaling connection (+0x200).
-// Name and role UNRESOLVED.  The constructor is inline (np-connection-manager-orbis.cpp
+// TU 1038 (no source path; o55-ndnet-5): voice chat over libSceVoice ('NpVoice' in the
+// texts of 0x9a3a00 / 0x9a3b30).  0x58-byte member of each signaling connection (+0x200).
+// Name UNRESOLVED.  The constructor is inline (np-connection-manager-orbis.cpp
 // static initialiser 0x9a6785: +0x18..+0x33 zero, the 8 bytes at +0x50 all ones).
+// +0x20..+0x30 is a byte ring buffer (data, capacity, read and write counters; the
+// position is counter % capacity) [V] 0x9a3830, 0x9a3ea1.
 struct Unk_9a3a00 {
     Unk_9a3a00()   // INFERRED form: one 0x1c-byte clear and one 8-byte all-ones store [V]
     {
-        __builtin_memset(field_18, 0, sizeof(field_18));
+        __builtin_memset(&field_18, 0, 0x1c);
         __builtin_memset(&field_50, 0xff, 8);
     }
-    int32_t sub_09a3a00(int32_t index);   // 0x9a3a00 (called with the connection index)
-    void    sub_09a3b30();                // 0x9a3b30 (connection reset)
-    void    sub_09a3b90(int32_t a1);      // 0x9a3b90 (connection reset, a1 = 1)
-    void    sub_09a3c30();                // 0x9a3c30 (manager shutdown)
+    int32_t sub_09a3a00(int32_t index);   // 0x9a3a00 init (called with the connection index)
+    int32_t sub_09a3b30();                // 0x9a3b30 reset (unmute, empty the ring), 0
+    void    sub_09a3b90(bool mute);       // 0x9a3b90 set field_4c (connection reset passes 1)
+    void    sub_09a3bb0(bool mute);       // 0x9a3bb0 set field_4d
+    bool    sub_09a3bd0();                // 0x9a3bd0 sceVoiceGetMuteFlag
+    bool    sub_09a3bf0();                // 0x9a3bf0 field_4d
+    void    sub_09a3c00(float volume);    // 0x9a3c00
+    float   sub_09a3c10();                // 0x9a3c10 sceVoiceGetVolume
+    int32_t sub_09a3c30();                // 0x9a3c30 shutdown (delete ports, free buffer), 0
+    void    sub_09a3cd0(struct Unk_BitStream *bs);   // 0x9a3cd0 receive voice data
+    bool    sub_09a3e20();                // 0x9a3e20 ring not empty
+    void    sub_09a3e30(struct Unk_BitStream *bs);   // 0x9a3e30 send voice data
 
-    uint8_t pad_00[0x18];
-    int32_t field_18[7];                  // +0x18 [V] zeroed (INFERRED split)
-    uint8_t pad_34[0x1c];
-    int32_t field_50;                     // +0x50 [V] -1
-    int32_t field_54;                     // +0x54 [V] -1 (0x9a3c39 compares it with -1)
+    float    field_00;    // +0x00 [V] volume (1.0 at init, sub_09a3c00); 0 sends no data
+    int32_t  field_04;    // +0x04 [V] connection index
+    uint8_t  pad_08[4];
+    float    field_0c;    // +0x0c [V] time of the last receive (clock frame / 300)
+    float    field_10;    // +0x10 [V] talk timer: 10 on receive, -1 per update while > 0
+    uint8_t  pad_14[4];
+    uint8_t *field_18;    // +0x18 [V] buffer (0x300 bytes, context 0x14, align 0x80)
+    uint8_t *field_20;    // +0x20 [V] ring data (= field_18)
+    uint32_t field_28;    // +0x28 [V] ring capacity (0x300)
+    uint32_t field_2c;    // +0x2c [V] ring read counter
+    uint32_t field_30;    // +0x30 [V] ring write counter
+    uint8_t  pad_34[0x18];
+    bool     field_4c;    // +0x4c [V] mute flag (sub_09a3b90)
+    bool     field_4d;    // +0x4d [V] mute flag (sub_09a3bb0)
+    uint8_t  pad_4e[2];
+    int32_t  field_50;    // +0x50 [V] port, -1; only deleted (0x9a3c62)
+    int32_t  field_54;    // +0x54 [V] voice in-port, -1 (0x9a3c39 compares it with -1)
 };
 
-// TU 1041 (no source path): 0x50-byte datagram endpoint at manager +0x6280 (INFERRED size:
-// the next .bss object is at manager + 0x62d0).  Role from use: broadcast HELLO messages.
+// Connection object returned by slot +0x40 of the object behind g_1524840 (the signaling
+// connection of np-connection-manager-orbis.cpp has this slot layout).  Only the slots TU
+// 1038 calls are typed.
+class Unk_NpConnIface {
+public:
+    virtual void vf_00(); virtual void vf_08(); virtual void vf_10();
+    virtual bool vf_18();                          // +0x18 in use
+    virtual void vf_20(); virtual void vf_28(); virtual void vf_30(); virtual void vf_38();
+    virtual void vf_40();
+    virtual struct Unk_NpId *vf_48();              // +0x48 peer NP id (printed with %s)
+    virtual void vf_50(); virtual void vf_58();
+    virtual Unk_9a3a00 *vf_60();                   // +0x60 voice member
+};
+
+// TU 1038 free functions (global voice state; 0x16f1320 is the initialised flag).
+int32_t sub_09a3180(bool loopback);   // 0x9a3180 init (threadNetInit)
+void    sub_09a3450(float volume);    // 0x9a3450 set the headset port volume
+bool    sub_09a3470();                // 0x9a3470 initialised
+float   sub_09a3480();                // 0x9a3480 headset port volume
+int32_t sub_09a34c0();                // 0x9a34c0 microphone port (0 when not initialised)
+bool    sub_09a34e0();                // 0x9a34e0 g_16f1310 when initialised
+void    sub_09a3500();                // 0x9a3500 shut down
+float   sub_09a3660();                // 0x9a3660 0
+float   sub_09a3670();                // 0x9a3670 0
+void    sub_09a3680();                // 0x9a3680 empty
+bool    sub_09a3690();                // 0x9a3690 update: microphone -> connections, loopback
+void    sub_09a39d0();                // 0x9a39d0 empty
+void    sub_09a39e0(bool mute);       // 0x9a39e0 sceVoiceSetMuteFlagAll when initialised
+
+extern int32_t  g_1524828;   // .data, -1: microphone port (lea access)
+extern bool     g_16f1310;   // .bss: loopback out-port state == 3 (lea access)
+extern uint8_t *g_16f1318;   // .bss: 0x40000-byte voice library memory (lea access)
+extern bool     g_16f1321;   // .bss: verbose voice logging (lea access; never written here)
+
+// libSceVoice imports (nid-hash names); parameter blocks are placeholders sized from the
+// callers' stack use in TU 1038.
+struct Unk_VoiceInitParam {      // 0x10 bytes
+    int32_t  field_00;           // 0x20000000
+    uint32_t pad_04;
+    uint64_t field_08;           // 0
+};
+// 0x18 bytes used; 32-byte aligned on every stack that holds one (0x9a3189, 0x9a3a09: the only
+// locals there; INFERRED attribute).
+struct __attribute__((aligned(32))) Unk_VoicePortParam {
+    int32_t  type;               // +0x00 0 microphone, 2 / 4 loopback, 5 headset
+    uint16_t field_04;           // +0x04
+    uint16_t field_06;           // +0x06
+    float    volume;             // +0x08
+    uint32_t field_0c;           // +0x0c user id (0, 5) or 0x122a
+    uint32_t field_10;           // +0x10
+    uint32_t field_14;           // +0x14
+};
+struct Unk_VoiceStartParam {     // 0x20 bytes, zeroed
+    void    *field_00;           // +0x00 memory (g_16f1318)
+    uint32_t field_08;           // +0x08 size 0x40000
+    uint8_t  pad_0c[0x14];
+};
+struct Unk_VoicePortInfo {       // 0x20 bytes
+    int32_t  field_00;
+    int32_t  state;              // +0x04 3 tested
+    uint8_t  pad_08[8];
+    uint32_t byteCount;          // +0x10 bytes available
+    uint8_t  pad_14[0xc];
+};
+extern "C" {
+int32_t sceVoiceInit(Unk_VoiceInitParam *param, uint32_t version);
+int32_t sceVoiceEnd(void);
+int32_t sceVoiceStart(Unk_VoiceStartParam *param);
+int32_t sceVoiceStop(void);
+int32_t sceVoiceCreatePort(int32_t *portId, const Unk_VoicePortParam *param);
+int32_t sceVoiceDeletePort(int32_t portId);
+int32_t sceVoiceConnectIPortToOPort(int32_t ips, int32_t ops);
+int32_t sceVoiceGetPortInfo(int32_t portId, Unk_VoicePortInfo *info);
+int32_t sceVoiceReadFromOPort(int32_t ops, void *data, uint32_t *size);
+int32_t sceVoiceWriteToIPort(int32_t ips, const void *data, uint32_t *size, int16_t frameGaps);
+int32_t sceVoiceSetVolume(int32_t portId, float volume);
+int32_t sceVoiceGetVolume(int32_t portId, float *volume);
+int32_t sceVoiceSetMuteFlag(int32_t portId, bool muted);
+int32_t sceVoiceGetMuteFlag(int32_t portId, bool *muted);
+int32_t sceVoiceSetMuteFlagAll(bool muted);
+}
+
+// TU 1041 (no source path, o55-ndnet-5): socket endpoint used as a UDP datagram socket
+// (manager +0x6280 in np-connection-manager-orbis.cpp: HELLO broadcasts) and as a TCP
+// stream (np-connection-manager-otg.cpp +0x6ff8).  The TU also has a listener (0x9a8140),
+// an accept (0x9a8360) and a framed, keyed stream protocol (0x9a8900..0x9a8fb0) whose
+// record is a 0x14-byte header {0x33, pad, big-endian length, 16-byte digest} followed by
+// the payload padded to 4 bytes, transformed by TU 1049 and keyed by TU 1048.
+// Class name UNRESOLVED.
+
+// 16-byte socket slot: TU 1041 copies it whole with one 16-byte move [V] 0x9a8007,
+// 0x9a8415 (Unk_SocketData itself is declared with 12 bytes).
+struct Unk_9a7fb0Socket {
+    Unk_SocketData data;     // +0x00
+    uint32_t       pad_0c;
+};
+
+// Buffer of 0x800 bytes from sub_098ee10, allocated on first use.  Both are cleared with
+// one 32-byte store [V] 0x9a7fcb.
+struct Unk_9a7fb0Buffer {
+    uint32_t capacity;   // +0x00 [V] 0x800
+    uint32_t size;       // +0x04 [V] bytes held
+    uint8_t *data;       // +0x08 [V]
+};
+
 class Unk_9a7fb0 {
 public:
     Unk_9a7fb0();                                                       // 0x9a7fb0
-    int32_t sub_09a8740(int32_t port, int32_t a2, int32_t a3);          // 0x9a8740 open (port, 1, 0)
-    void    sub_09a82f0();                                              // 0x9a82f0 close
+    Unk_9a7fb0(const Unk_9a7fb0Socket &sock, const Unk_NetAddress &addr);   // 0x9a7fe0
+    bool    sub_09a80a0() const;                                        // 0x9a80a0 socket valid
+    int32_t sub_09a80b0();                                              // 0x9a80b0 loopback/any -> own IP
+    int32_t sub_09a8140(int32_t port);                                  // 0x9a8140 TCP listen
+    int32_t sub_09a82f0();                                              // 0x9a82f0 close (returns 0)
+    int32_t sub_09a8340();                                              // 0x9a8340 Select(0, 5) & 5: readable
+    int32_t sub_09a8360(Unk_9a7fb0Socket *client, Unk_NetAddress *peer);   // 0x9a8360 accept
+    int32_t sub_09a8460(const char *host, uint16_t port, bool a3, bool a4); // 0x9a8460 connect (host, port, 1, 1)
+    int32_t sub_09a8640(const void *buf, uint32_t len, bool a3);        // 0x9a8640 send (a3 false)
+    int32_t sub_09a8680(void *buf, uint32_t len, bool a3);              // 0x9a8680 receive (a3 0)
+    int32_t sub_09a8740(int32_t port, bool a2, int32_t a3);             // 0x9a8740 UDP open (port, 1, 0)
     int32_t sub_09a88e0(const void *buf, uint32_t len, const Unk_NetAddress *to);   // 0x9a88e0 send
     int32_t sub_09a88f0(void *buf, uint32_t len, Unk_NetAddress *from);             // 0x9a88f0 receive
-    // Stream use by np-connection-manager-otg.cpp (TU 1408, o55-ndnet-4):
-    int32_t sub_09a8340();                                              // 0x9a8340 Select(0, 5) & 5: readable
-    int32_t sub_09a8460(const char *host, uint16_t port, int32_t a3, int32_t a4);   // 0x9a8460 connect (host, port, 1, 1)
-    int32_t sub_09a8640(const void *buf, int32_t len, bool a3);         // 0x9a8640 send (a3 false)
-    int32_t sub_09a8680(void *buf, int32_t len, int32_t a3);            // 0x9a8680 receive (a3 0)
+    int32_t sub_09a8900(const char *host, uint16_t port, const char *name);         // 0x9a8900 framed connect
+    int32_t sub_09a8a80();                                              // 0x9a8a80 pump receive / send buffers
+    int32_t sub_09a8c60(const void *data, int32_t len);                 // 0x9a8c60 queue a record
+    int32_t sub_09a8d80(void *out);                                     // 0x9a8d80 take a record
+    int32_t sub_09a8f60(const void *data, int32_t len);                 // 0x9a8f60 send a record (blocking)
+    int32_t sub_09a8fb0(void *out);                                     // 0x9a8fb0 receive a record (blocking)
 
     // 0x48 bytes [V]: the OTG manager (TU 1408) holds two of these at +0x6fb0 and +0x6ff8,
-    // followed by a pointer at +0x7040 (o55-ndnet-4; was 0x50, INFERRED, before).
-    uint8_t data[0x48];
+    // followed by a pointer at +0x7040 (o55-ndnet-4).
+    Unk_9a7fb0Socket m_sock;      // +0x00 [V] passed as the socket of every socket-ps4.cpp call
+    Unk_NetAddress   m_addr;      // +0x10 [V] bound / connected address
+    uint32_t         field_20;    // +0x20 [V] receive key sequence (rand() at 0x9a8957, ++ per record)
+    uint32_t         field_24;    // +0x24 [V] send key sequence (from the 0x22 reply, ++ per record)
+    Unk_9a7fb0Buffer field_28;    // +0x28 [V] receive buffer
+    Unk_9a7fb0Buffer field_38;    // +0x38 [V] send buffer
 };
+
+// TUs 1048 / 1049 (no source path; ndlib, not reconstructed): 16-byte keyed state used by
+// TU 1041.  Roles from use in TU 1041 only.
+void sub_09ac940(const uint32_t *key, uint32_t seq, uint32_t *state);  // TU 1048: state = key, mix seq
+void sub_09ac890(const uint32_t *state, void *digest);                  // TU 1048: 16-byte digest
+void sub_09acbb0(uint32_t *state, void *buf, int32_t len);             // TU 1049: transform (send)
+void sub_09acce0(uint32_t *state, void *buf, int32_t len);             // TU 1049: transform (receive)
+void sub_09ace20(uint32_t *state, const void *buf, int32_t len);       // TU 1049: absorb
+
+// http.cpp (TU 1022) buffer allocator / free used by TU 1041 (0x800-byte buffers).
+void *sub_098ee10(size_t size);   // 0x98ee10
+void  sub_098ee60(void *p);       // 0x98ee60
+
+// socket-ps4.cpp (TU 1520) functions used by TU 1041 (definitions in
+// src/shared/corelib/system/platform/socket-ps4.cpp; appended by o55-ndnet-5).
+int SetSocketOption(Unk_SocketData *sock, uint32_t option, int value);                     // 0x0c830a0
+int sub_0c833a0(void);                                                                     // 0x0c833a0 last error
+int sub_0c83560(Unk_SocketData *sock, const Unk_NetAddress *addr);                         // 0x0c83560 connect
+int sub_0c83620(Unk_SocketData *sock, int how);                                            // 0x0c83620 shutdown
+int sub_0c83760(Unk_SocketData *sock, const void *buf, size_t len, const Unk_NetAddress *to); // 0x0c83760 send to
+int ReceiveFrom(Unk_SocketData *sock, void *buf, size_t len, Unk_NetAddress *from);        // 0x0c83800
+
+// libSceNetCtl / libScePosix imports used by TU 1041.  0x100 bytes on the stack of every
+// caller (INFERRED size); only the IP address text (code 14) is read.
+union Unk_NetCtlInfo {
+    char    ip_address[16];
+    uint8_t raw[0x100];
+};
+extern "C" {
+int sceNetCtlGetInfo(int code, Unk_NetCtlInfo *info);
+int inet_pton(int af, const char *src, void *dst);
+}
 
 extern bool g_151f82c;   // .data; when set, ActivateConnection is deferred (np-connection-manager-orbis.cpp)
 
@@ -991,3 +1168,158 @@ extern "C" {
 uint64_t sceNetHtonll(uint64_t host64);   // libSceNet import (np-connection-manager-otg.cpp)
 uint64_t sceNetNtohll(uint64_t net64);    // libSceNet import (np-connection-manager-otg.cpp)
 }
+
+// ---------------------------------------------------------------------------
+// TU 1040 (no source path, o55-ndnet-5): NP platform object g_1524850 (vtable 0x14ea4c0,
+// 14 slots, no RTTI; statically initialised in .data, g_1524870 points to it) over
+// libSceNpManager / libSceNpAuth / libSceSystemService (SDK; declared only).
+// np-connection-manager-orbis/otg.cpp see the same object through Unk_1524870 above.
+// ---------------------------------------------------------------------------
+struct Unk_NpCountryCode {            // 4 bytes, filled by sceNpGetAccountCountry [I]
+    char data[4];
+};
+struct Unk_NpAuthCode;                // output of sceNpAuthGetAuthorizationCode (contents not used)
+struct __attribute__((aligned(32))) Unk_NpPlusParam {   // 0x38 bytes used; aligned(32) INFERRED
+                                      // (users realign rsp to 32; cleared with two ymm stores)
+    uint64_t size;                    // +0x00 [V] 0x38
+    int32_t  userId;                  // +0x08 [V] slot +0x18
+    uint8_t  pad_0c[4];
+    uint64_t features;                // +0x10 [V] 1
+    uint8_t  pad_18[0x20];
+};
+struct Unk_NpPlusResult {             // [V] byte +0x00 tested (0x9a759f)
+    bool    authorized;               // +0x00
+    uint8_t pad_01[0x27];             // INFERRED size (gap to the next local)
+};
+struct Unk_NpContentRestriction {     // 0x18 bytes [V] 0x9a6e68
+    uint64_t    size;                 // +0x00 0x18
+    int8_t      defaultAge;           // +0x08 0x11 or 0x12
+    uint8_t     pad_09[3];
+    int32_t     count;                // +0x0c 0
+    const void *pList;                // +0x10 (cleared only)
+};
+struct Unk_NpParentalControlInfo {    // [V] bytes +1 and +2 read (0x9a7792)
+    bool    field_00;
+    bool    field_01;
+    bool    field_02;
+};
+struct Unk_NpAuthParam {              // 0x20 bytes [V] 0x9a785d
+    uint64_t    size;                 // +0x00 0x20
+    const void *pOnlineId;            // +0x08 the local NP id
+    const char *pClientId;            // +0x10
+    const char *pScope;               // +0x18 'psn:s2s'
+};
+struct Unk_NpPeerAddress {            // 0x18 bytes [V] 0x9a7a14: 0x14-byte online id + 3
+    uint8_t onlineId[0x14];
+    int32_t field_14;
+};
+struct Unk_NpIgmData {                // 0x208 bytes [V] 0x9a7baa / 0x9a7da9
+    uint32_t id;                      // +0x000
+    uint8_t  data[0x1fc];             // +0x004
+    uint64_t size;                    // +0x200 bytes of id + data
+};
+struct Unk_SysServiceStatus {         // [V] 0x9a6f6c
+    int32_t eventNum;                 // +0x00
+    uint8_t field_04;                 // +0x04
+    uint8_t field_05;                 // +0x05
+    uint8_t pad_06[0x82];             // INFERRED size (frame gap)
+};
+struct Unk_SysServiceEvent {          // 0x2008 bytes [V] frame of 0x9a6f40
+    int32_t eventType;                // +0x00
+    uint8_t data[0x2004];             // +0x04
+};
+typedef void (*Unk_NpStateCallback)(int32_t userId, int32_t state, const Unk_NpId *pNpId, void *arg);
+typedef void (*Unk_NpIgmCallback)(int32_t libCtxId, const Unk_NpPeerAddress *pTo,
+                                  const Unk_NpPeerAddress *pFrom, const Unk_NpIgmData *pData,
+                                  void *arg);
+extern "C" {
+int sceNetCtlInit(void);
+int sceNpCheckCallback(void);
+int sceNpSetContentRestriction(const Unk_NpContentRestriction *pRestriction);
+int sceNpGetNpId(int32_t userId, Unk_NpId *pNpId);
+int sceNpGetAccountIdA(int32_t userId, uint64_t *pAccountId);
+int sceNpGetState(int32_t userId, int32_t *pState);
+int sceNpRegisterStateCallback(Unk_NpStateCallback callback, void *arg);
+int sceNpUnregisterStateCallback(void);
+int sceNpCreateRequest(void);
+int sceNpDeleteRequest(int reqId);
+int sceNpAbortRequest(int reqId);
+int sceNpCheckPlus(int reqId, const Unk_NpPlusParam *pParam, Unk_NpPlusResult *pResult);
+int sceNpNotifyPlusFeature(const Unk_NpPlusParam *pParam);
+int sceNpCheckNpAvailability(int reqId, const void *pOnlineId, void *pOption);
+int sceNpGetParentalControlInfo(int reqId, const void *pOnlineId, int8_t *pAge,
+                                Unk_NpParentalControlInfo *pInfo);
+int sceNpGetAccountCountry(const void *pOnlineId, Unk_NpCountryCode *pCountry);
+int sceNpAuthCreateRequest(void);
+int sceNpAuthDeleteRequest(int reqId);
+int sceNpAuthAbortRequest(int reqId);
+int sceNpAuthGetAuthorizationCode(int reqId, const Unk_NpAuthParam *pParam, Unk_NpAuthCode *pCode,
+                                  int32_t *pIssuerId);
+int sceNpInGameMessageInitialize(size_t poolSize, void *pOption);
+int sceNpInGameMessageTerminate(int libCtxId);
+int sceNpInGameMessageCreateHandle(int libCtxId);
+int sceNpInGameMessageAbortHandle(int libCtxId, int handleId);
+int sceNpInGameMessagePrepare(int libCtxId, int handleId, void *pReserved, Unk_NpIgmCallback callback,
+                              void *arg);
+int sceNpInGameMessageSendData(int libCtxId, const Unk_NpPeerAddress *pTo,
+                               const Unk_NpPeerAddress *pFrom, const Unk_NpIgmData *pData);
+int sceSystemServiceGetStatus(Unk_SysServiceStatus *pStatus);
+int sceSystemServiceReceiveEvent(Unk_SysServiceEvent *pEvent);
+}
+
+class Unk_1524850 {
+public:
+    constexpr Unk_1524850() : m_userId(0), m_online(false), m_igmCtx(0), pad_14() {}  // static init [V .data]
+    virtual bool    vf_00();                                   // 0x9a6e30 init
+    virtual void    vf_08();                                   // 0x9a6f40 update (system events)
+    virtual bool    vf_10();                                   // 0x9a7290 shut down
+    virtual int32_t vf_18();                                   // 0x9a6de0 user id
+    virtual void    vf_20();                                   // 0x9a72c0 in-game message init
+    virtual void    vf_28();                                   // 0x9a73f0 in-game message terminate
+    virtual void    vf_30(bool force);                         // 0x9a7400 refresh online state
+    virtual bool    vf_38();                                   // 0x9a7450 online
+    virtual bool    vf_40(int32_t *pError);                    // 0x9a7460 PlayStation Plus check
+    virtual void    vf_48();                                   // 0x9a7600 notify Plus feature
+    virtual int32_t vf_50();                                   // 0x9a7650 NP availability
+    virtual void    vf_58(bool *pOut1, bool *pOut2);           // 0x9a7750 parental control bytes 1, 2
+    virtual int32_t vf_60(Unk_NpAuthCode *pCode);              // 0x9a77e0 authorization code
+    virtual void    vf_68(const void *pTo, uint32_t id, const void *pData, int32_t size);  // 0x9a79c0 send
+    void sub_09a7c80(const void *pData, int32_t size);         // 0x9a7c80 invitation event (`this` unused)
+
+    int32_t m_userId;      // +0x08 [V] sceUserServiceGetInitialUser
+    bool    m_online;      // +0x0c [V] NP state == 2
+    int32_t m_igmCtx;      // +0x10 [V] sceNpInGameMessageInitialize result
+    uint8_t pad_14[0xc];   // INFERRED: g_1524870 follows at +0x20
+};
+extern Unk_1524850 g_1524850;
+
+// Other TU 1040 functions used elsewhere.
+int32_t  sub_09a6df0(int32_t value);   // 0x9a6df0 returns its argument (9 callers in game code)
+Unk_NpId sub_09a6e00();                // 0x9a6e00 copy of the local NP id (g_1524a70 +0x10 object +0x38)
+
+// Play-together / launch event data copied by 0x9a6f40 (.bss; also read by 0x37ae60..0x37b960).
+struct Unk_16f7634 {                   // 0x94 bytes
+    int32_t  field_00;
+    uint32_t m_count;                  // +0x04 [V] entries printed
+    char     m_onlineIds[7][0x14];     // +0x08 [V]
+};
+struct Unk_16f76d0 {                   // 0xe8 bytes
+    int32_t  field_00;
+    uint32_t m_count;                  // +0x04 [V]
+    struct {
+        int64_t accountId;             // +0x00 [V] '%lld'
+        char    onlineId[0x18];        // +0x08 [V] '%s'
+    } m_entries[7];                    // +0x08
+};
+extern bool        g_16f7630;          // set when g_16f7634 is filled
+extern Unk_16f7634 g_16f7634;
+extern bool        g_16f76c8;          // set when g_16f76d0 is filled
+extern Unk_16f76d0 g_16f76d0;
+
+// TU 1411 (invitation / common dialog; called with the dialog object g_1a926a8, `this` unused).
+void sub_0c0e1f0(void *dialog);        // 0xc0e1f0 tail sceCommonDialogInitialize
+void sub_0c0e200(void *dialog);        // 0xc0e200 sceInvitationDialogTerminate
+// TU 1047 (no source path; no arguments).
+void sub_09ac310();                    // 0x9ac310 called at the end of the platform init
+void sub_09ac650();                    // 0x9ac650 called first by the platform shutdown
+extern Unk_Entitlements g_16f7c68;     // .bss entitlements object (lea+load; definition not reconstructed)

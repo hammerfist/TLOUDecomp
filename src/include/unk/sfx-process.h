@@ -248,4 +248,6 @@ void     sub_0723b60(Unk_1622210* self, uint32_t sid);   // 0x723b60 (movie-play
 void     sub_070bad0(Unk_1622210* self, uint32_t mode, float seconds);   // 0x70bad0
 void     sub_0736d50();   // 0x736d50 kills the two process handles at 0x162cde0 / 0x162cdf0 and clears them [V]
 
+float    sub_070d4d0(Unk_1622210* self, int32_t category);   // 0x70d4d0 arm.cpp: volume of a category (0..30) or 0 [V]; used by TU 1038 (o55-ndnet-5)
+
 #endif // UNK_SFX_PROCESS_H
