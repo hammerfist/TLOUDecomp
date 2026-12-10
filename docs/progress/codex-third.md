@@ -202,3 +202,8 @@
 - Reconstructed `sub_00172f0`: reads three speaker ids at object +0xa8 into a local three-element array and forwards it to `RequestDialog` with count 3, retaining the manager and remaining arguments.
 - No function-name evidence was found, so the address placeholder remains. ABI check found no contradiction. TU 10 compiles; objdiff reports `MISMATCH` with differences in local array placement and register forwarding. No behavioral verification was run. TU 10 now has 55 reconstructed functions: 15 `MATCH`, 3 `MATCH*`, 37 `MISMATCH`.
 - Implementation commit: `9bd9968` (`Reconstruct TU 10 three-speaker dialog adapter`).
+
+### TU 10 four-speaker request adapter at 0x17340
+
+- Reconstructed `sub_0017340`: reads four speaker ids at object +0xa8 into a local four-element array and forwards it to `RequestDialog` with count 4, retaining the manager and remaining arguments.
+- No function-name evidence was found, so the address placeholder remains. ABI check found no contradiction. TU 10 compiles with `MISMATCH`; no behavioral verification was run. TU 10 now has 56 reconstructed functions: 15 `MATCH`, 3 `MATCH*`, 38 `MISMATCH`.

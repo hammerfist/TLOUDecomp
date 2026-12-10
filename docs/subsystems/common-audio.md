@@ -67,6 +67,10 @@ calling `RequestDialog` with count 3. No name evidence is present. It compiles b
 `MISMATCH`; objdiff shows differences in local array placement and register forwarding. No
 behavioral verification was run.
 
+`sub_0017340` (0x17340) does the same for four speakers, reading each id at +0xa8 and
+calling `RequestDialog` with count 4. No name evidence is present. It compiles but reports
+`MISMATCH`; no behavioral verification was run.
+
 The TU's reconstructed functions and build counts are tracked in
 [`docs/progress/codex-third.md`](../progress/codex-third.md). `MATCH`/`MISMATCH` report object
 comparison only; this callback has not had behavioral verification.
