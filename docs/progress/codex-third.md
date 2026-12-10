@@ -21,4 +21,4 @@
 
 - `python tools/tlou.py check`: 0 errors; warnings remain elsewhere in the shared working tree.
 - Next: continue TU 10 from the remaining unclaimed small vtable methods, then revisit larger process and initialization methods when their dependencies are clearer.
-- Initial implementation commit: to be recorded after commit creation.
+- Initial implementation commit: `294d37f528e305f3ff3fcfa2b8af40043c64c165` (`Reconstruct dialog manager callbacks and TU 9 accessors`).

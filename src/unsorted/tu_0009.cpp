@@ -70,4 +70,3 @@ void sub_00146e0(Unk_0013dc0 *self, float value) {
 float sub_00146f0(Unk_0013dc0 *self) {
     return self->m_58;
 }
-
