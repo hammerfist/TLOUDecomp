@@ -177,3 +177,4 @@
 - Reconstructed `RequestDialog`: asserts for nonpositive speaker counts, caps the inserted speakers at four, copies the initial fact dictionary with four spare entries, adds each speaker id under the corresponding key in `g_001565d50`, and submits the request.
 - The name is `string-evidence` from the assertion function string. Added declarations for the fact dictionary copy helper and the vox callback chain method. The callback declaration uses the exact compiled TU 731 method symbol. ABI check found no contradiction; TU 10 and all 43 affected shared-header consumers compile. The build comparison is `MISMATCH`; no behavioral verification was run.
 - Fixed `RequestDialogInternal` to call the now named `AllocRequest` symbol directly. TU 10 now has 51 reconstructed functions: 14 `MATCH`, 3 `MATCH*`, 34 `MISMATCH`.
+- Implementation commit: `30b0d1e` (`Reconstruct TU 10 public dialog requests`).
