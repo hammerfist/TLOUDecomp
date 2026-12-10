@@ -50,7 +50,7 @@
 
 - Reconstructed `sub_000a750` as a 64-bit zero return with an unused receiver, matching `xor eax,eax; ret` and nine vtable references. The existing declaration specifies `U64`.
 - ABI check found no contradiction. The TU compiles with `MATCH`; `tlou.py check` exits 0. No behavioral verification was run.
-- Implementation commit: pending.
+- Implementation commit: `ba1d38e` (`Reconstruct allocator 64-bit zero slot`).
 
 ### TU 2 caller-supplied bare return at 0x9a00
 
