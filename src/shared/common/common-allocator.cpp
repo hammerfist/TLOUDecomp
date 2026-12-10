@@ -84,6 +84,13 @@ void sub_000a770(void *self)
     (void)self;
 }
 
+// @func 0x0000a780
+// Bare return referenced by three allocator vtable slots; role unresolved.
+void sub_000a780(void *self)
+{
+    (void)self;
+}
+
 // @func 0x00009a00
 // Bare return. The sole observed caller passes a 32-bit value from sub_0c7d010;
 // its role and signedness are unresolved.

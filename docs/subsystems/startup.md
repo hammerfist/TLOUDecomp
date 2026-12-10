@@ -101,6 +101,9 @@ vtable slots; the local declaration specifies `void`.
 `sub_000a770` is another no-op, at slot `+0xc8`, also referenced by nine
 allocator vtable slots.
 
+`sub_000a780` is a bare-return vtable function referenced by three allocator
+tables. Its exact slot role is unresolved.
+
 ### Unresolved bare return called by GameSystemInitInternal (0x9a00) — verified
 
 `sub_0009a00` is a one-byte `ret`. `GameSystemInitInternal` passes it the
