@@ -56,7 +56,7 @@
 
 - Reconstructed the bare `ret` as a no-op with an unused receiver, matching slot `+0xc0` and nine allocator vtable references.
 - ABI check found no contradiction. The TU compiles with `MATCH`; `tlou.py check` exits 0. No behavioral verification was run.
-- Implementation commit: pending.
+- Implementation commit: `73b7c62` (`Reconstruct allocator vtable no-op`).
 
 ### TU 2 caller-supplied bare return at 0x9a00
 
