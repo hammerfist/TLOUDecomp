@@ -58,6 +58,12 @@
 - ABI check found no contradiction. The TU compiles with `MATCH`; `tlou.py check` exits 0. No behavioral verification was run.
 - Implementation commit: `73b7c62` (`Reconstruct allocator vtable no-op`).
 
+### TU 2 allocator vtable no-op at 0xa770
+
+- Added the bare return at `0xa770` as a no-op with unused receiver, matching slot `+0xc8` and nine allocator vtable references.
+- ABI check found no contradiction. The TU compiles with `MATCH`; `tlou.py check` exits 0. No behavioral verification was run.
+- Implementation commit: pending.
+
 ### TU 2 caller-supplied bare return at 0x9a00
 
 - Reconstructed the one-byte `ret` with one unused 32-bit argument because its caller passes the low 32 bits from `sub_0c7d010` (a memory-map size lookup). The function's purpose and argument signedness remain unresolved.
