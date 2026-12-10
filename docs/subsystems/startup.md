@@ -70,6 +70,13 @@ The source wrapper compiles as `MATCH*`.
 references. It is kept as an unnamed, zero-argument `void` function; the image
 does not establish a role.
 
+### Unresolved bare return called by GameSystemInitInternal (0x9a00) — verified
+
+`sub_0009a00` is a one-byte `ret`. `GameSystemInitInternal` passes it the
+low 32 bits returned by `sub_0c7d010`; that callee returns a memory-map size.
+The function ignores the value, and its role and argument signedness remain
+unresolved.
+
 ### 3.1 InitExceptionHandler (0x83a430) — verified
 
 `sceCoredumpRegisterCoredumpHandler(&sub_08399f0, 0x200000, 0)`, result

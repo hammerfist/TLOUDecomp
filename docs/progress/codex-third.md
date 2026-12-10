@@ -15,6 +15,12 @@
 - The ABI report provides no argument or return evidence. The TU compiles with `MATCH`; `tlou.py check` exits 0. No behavioral verification was run.
 - Implementation commit: `1ec9f98` (`Reconstruct TU 2 bare return`).
 
+### TU 2 caller-supplied bare return at 0x9a00
+
+- Reconstructed the one-byte `ret` with one unused 32-bit argument because its caller passes the low 32 bits from `sub_0c7d010` (a memory-map size lookup). The function's purpose and argument signedness remain unresolved.
+- ABI check reports no contradiction. The TU compiles with `MATCH`; `tlou.py check` exits 0. No behavioral verification was run.
+- Implementation commit: pending.
+
 ### TU 9
 
 - Added ten offset-based accessors at `0x14610`, `0x14620`, and `0x14680`–`0x146f0` in `src/unsorted/tu_0009.cpp`.

@@ -24,6 +24,14 @@ void sub_00099f0(void)
 {
 }
 
+// @func 0x00009a00
+// Bare return. The sole observed caller passes a 32-bit value from sub_0c7d010;
+// its role and signedness are unresolved.
+void sub_0009a00(uint32_t a1)
+{
+    (void)a1;
+}
+
 // @func 0x000098e0
 // Two instructions: 'lea rdi, [g_15650f0]; jmp sub_0c7e4c0'.  The callee's
 // assert text names it 'MakeThreadSafe'.
