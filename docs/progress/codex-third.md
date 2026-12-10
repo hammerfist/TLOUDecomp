@@ -14,11 +14,18 @@
 - Added imported-symbol callbacks at `0x14750`, `0x14820`, and `0x14880`, the constant-return method at `0x14d30`, the byte reset at `0x14f80`, and twelve tiny methods at `0x18000`–`0x180b0` in `src/shared/common/audio/dialog-manager.cpp`.
 - Added the offset-based global layout `Unk_001565d98` and its globals to `src/include/unk/common-audio.h`.
 - `OnSymbolImported` is supported by the function's own assert string. It is address-qualified in the recorded name because the same short name already exists at `0x8c4350`.
-- Build result: 13 `MATCH`, 4 `MISMATCH`; all 17 compile and are recorded as `reconstructed` / `compiles`.
-- The four mismatches are `0x14750`, `0x14820`, `0x14880`, and `0x14f80`. The dialog registration and relocation logic has not been behaviorally tested. Roles and exact prototypes of the tiny vtable methods remain unresolved; their current signatures use the vtable receiver evidence and observed return registers.
+- First build result: 13 `MATCH`, 4 `MISMATCH` across 17 methods; all compile and are recorded as `reconstructed` / `compiles`.
+- The first four mismatches are `0x14750`, `0x14820`, `0x14880`, and `0x14f80`. The dialog registration and relocation logic has not been behaviorally tested. Roles and exact prototypes of the tiny vtable methods remain unresolved; their current signatures use the vtable receiver evidence and observed return registers.
+
+### TU 10 entity database accessors
+
+- Added `0x18200`, `0x18250`, and `0x182c0`: a vector property lookup with default, a count of repeated-key records, and a bounded collection of non-default string IDs.
+- Reused the existing entity database declarations and helper prototypes from `unk/level.h`; ABI checks found no contradictions.
+- Build result for these three: all compile, all `MISMATCH`; the code has not been behaviorally tested. TU 10 now has 20 reconstructed functions: 13 `MATCH`, 7 `MISMATCH`.
 
 ### Checks and next work
 
 - `python tools/tlou.py check`: 0 errors; warnings remain elsewhere in the shared working tree.
-- Next: continue TU 10 from the remaining unclaimed small vtable methods, then revisit larger process and initialization methods when their dependencies are clearer.
+- Next: inspect the remaining TU 10 functions, starting with its type factory and static initializer.
 - Initial implementation commit: `294d37f528e305f3ff3fcfa2b8af40043c64c165` (`Reconstruct dialog manager callbacks and TU 9 accessors`).
+- This follow-up unit's implementation commit hash will be added after commit creation.

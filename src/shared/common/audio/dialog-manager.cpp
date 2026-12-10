@@ -3,6 +3,8 @@
 
 #include "unk/assert.h"
 #include "unk/common-audio.h"
+#include "unk/level.h"
+#include "unk/simd-vec.h"
 
 namespace Unk_0014750 {
 // @func 0x00014750
@@ -121,3 +123,56 @@ void sub_00180a0(void *) {}
 
 // @func 0x000180b0
 void sub_00180b0(void *) {}
+
+// @func 0x00018200
+Unk_Vec4 sub_0018200(const uint8_t *self, StringId32 key, const Unk_Vec4 *def) {
+    const uint8_t *owner = *reinterpret_cast<const uint8_t *const *>(self + 0x58);
+    if (owner != nullptr) {
+        const auto *table = *reinterpret_cast<const Unk_EntityDbTable *const *>(owner + 0x68);
+        const Unk_EntityDbValue *value = sub_079ea80(table, key);
+        if (value != nullptr)
+            return sub_079ec10(value, def);
+    }
+    return *def;
+}
+
+// @func 0x00018250
+uint32_t sub_0018250(const uint8_t *self, StringId32 key) {
+    const uint8_t *owner = *reinterpret_cast<const uint8_t *const *>(self + 0x58);
+    uint32_t count = 0;
+    if (owner != nullptr) {
+        const auto *table = *reinterpret_cast<const Unk_EntityDbTable *const *>(owner + 0x68);
+        Unk_EntityDbRecord *record = sub_079eae0(table, key);
+        while (record != sub_079eb30(table) && record->m_key == key) {
+            ++count;
+            record = reinterpret_cast<Unk_EntityDbRecord *>(
+                reinterpret_cast<uint8_t *>(record) + sizeof(Unk_EntityDbRecord));
+        }
+    }
+    return count;
+}
+
+// @func 0x000182c0
+int32_t sub_00182c0(const uint8_t *self, StringId32 key, StringId32 *out,
+                    int32_t maxCount, const StringId32 *def) {
+    const uint8_t *owner = *reinterpret_cast<const uint8_t *const *>(self + 0x58);
+    int32_t count = 0;
+    if (owner != nullptr) {
+        const auto *table = *reinterpret_cast<const Unk_EntityDbTable *const *>(owner + 0x68);
+        Unk_EntityDbRecord *record = sub_079eae0(table, key);
+        if (record != sub_079eb30(table)) {
+            do {
+                if (record->m_key != key)
+                    break;
+                if (record->m_pValue != nullptr) {
+                    const StringId32 value = sub_079eba0(record->m_pValue, def);
+                    if (count < maxCount && *def != value)
+                        out[count++] = value;
+                }
+                record = reinterpret_cast<Unk_EntityDbRecord *>(
+                    reinterpret_cast<uint8_t *>(record) + sizeof(Unk_EntityDbRecord));
+            } while (record != sub_079eb30(table));
+        }
+    }
+    return count;
+}
