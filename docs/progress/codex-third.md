@@ -284,4 +284,4 @@
 
 - Reconstructed the entity-table lookup/default path for float (`0x18140`), string id (`0x18180`), and C string (`0x181c0`) values, reusing `unk/level.h` declarations.
 - ABI checks found no contradictions. The TU compiles with `MATCH*` for all three; no behavioral verification was run. Claims released. TU 10 now has 75 reconstructed source functions: 24 `MATCH`, 7 `MATCH*`, 44 `MISMATCH`.
-- Implementation commit: pending.
+- Implementation commit: `87c4fd5` (`Reconstruct TU 10 typed property accessors`).
