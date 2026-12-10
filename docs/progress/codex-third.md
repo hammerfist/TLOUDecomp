@@ -70,6 +70,12 @@
 - ABI check found no contradiction. The TU compiles with `MATCH`; `tlou.py check` exits 0. No behavioral verification was run.
 - Implementation commit: `d081b76` (`Reconstruct allocator bare return at 0xa780`).
 
+### TU 16 bare return at 0x1f620
+
+- Added the one-byte `ret` to a new `vox.cpp` TU source file with an unnamed zero-argument `void` signature. The sole caller does not set explicit arguments; the function's role remains unresolved.
+- ABI check found no contradiction. The new TU compiles with `MATCH`; `tlou.py check` exits 0. No behavioral verification was run.
+- Implementation commit: pending.
+
 ### TU 2 caller-supplied bare return at 0x9a00
 
 - Reconstructed the one-byte `ret` with one unused 32-bit argument because its caller passes the low 32 bits from `sub_0c7d010` (a memory-map size lookup). The function's purpose and argument signedness remain unresolved.

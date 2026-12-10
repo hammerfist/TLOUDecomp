@@ -1,0 +1,8 @@
+// shared/src/common/audio/vox.cpp (TU 16, 0x1e990..0x2ec00, 220 functions).
+// Path evidence: unique source-path string in the image. Reconstructing agent: codex-third.
+
+// @func 0x001f620
+// Bare return; the sole observed caller supplies no explicit arguments.
+void sub_001f620(void)
+{
+}

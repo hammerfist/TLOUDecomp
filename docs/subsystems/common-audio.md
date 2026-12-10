@@ -182,3 +182,10 @@ TU 16's `sub_0023ae0` and `sub_00282f0` to notify its vox controller. The TU 16 
 shared declarations in the common-audio header. These dependencies should be declared by that
 header's owner before implementing the caller. All three functions remain unclaimed and
 unreconstructed pending those shared declarations.
+
+## codex-third: TU 16 `vox.cpp`
+
+`sub_001f620` is a one-byte `ret`. Its sole caller, `sub_006ded0`, makes no
+explicit argument setup before the call and continues with an allocation. It
+is reconstructed as an unnamed zero-argument `void` function; its role remains
+unresolved.
