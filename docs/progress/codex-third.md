@@ -164,3 +164,9 @@
 - The function name is recorded as `string-evidence` from the assertion's `__FUNCTION__` string. Added a shared TU 16 declaration for the request fact-copy helper. ABI check found no contradiction; TU 10 and all six `common-audio.h` consumers compile. Build result is `MISMATCH`; no behavioral verification was run.
 - TU 10 now has 49 reconstructed functions: 14 `MATCH`, 3 `MATCH*`, 32 `MISMATCH`.
 - Implementation commit: `15415f9` (`Reconstruct internal dialog request enqueue`).
+
+### TU 10 request allocator at 0x169b0
+
+- Reconstructed `AllocRequest`: conditionally tracks the active job/thread as a recursive lock owner, allocates a 0x38-byte record with allocator context 0x41, initializes it through TU 16, follows the null assert path, then decrements/releases the matching lock depth.
+- The function-name string `AllocRequest` in its assertion supplies `string-evidence`. ABI check is consistent. TU 10 compiles and 29 consumers of the changed `job.h` / `common-audio.h` headers compile. Build comparison is `MISMATCH`; no behavioral test was run.
+- TU 10 now has 50 reconstructed functions: 14 `MATCH`, 3 `MATCH*`, 33 `MISMATCH`.

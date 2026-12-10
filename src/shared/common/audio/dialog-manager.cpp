@@ -7,6 +7,7 @@
 #include "unk/game-faction.h"
 #include "unk/game-ai.h"
 #include "unk/game-player.h"
+#include "unk/job.h"
 #include "unk/facts.h"
 #include "unk/gamelib-script.h"
 #include "unk/level.h"
@@ -669,6 +670,63 @@ void sub_0016820(void *, bool enabled, const uint8_t *context) {
             *reinterpret_cast<uint32_t *>(entry + 0x20) = frame;
         }
     }
+}
+
+// @func 0x000169b0
+void *AllocRequest(void) {
+    const uint8_t *requestConfig = g_001622008;
+    const uint64_t threadOwnerTag = 0x4000000000000000ull;
+    auto *lock = reinterpret_cast<volatile uint8_t *>(g_001567820);
+
+    if (requestConfig[0x13] == 0) {
+        int64_t owner = GetActiveJobId();
+        if (owner < 0) {
+            Unk_Thread thread = GetCurrent();
+            owner = static_cast<int64_t>(reinterpret_cast<uintptr_t>(sub_0c823a0(&thread)) |
+                                         threadOwnerTag);
+        }
+
+        auto *ownerWord = reinterpret_cast<volatile uint64_t *>(lock);
+        for (;;) {
+            const uint64_t current = *ownerWord;
+            if (current == static_cast<uint64_t>(owner))
+                break;
+            uint64_t expected = 0;
+            if (!__atomic_compare_exchange_n(ownerWord, &expected, static_cast<uint64_t>(owner),
+                                             false, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST))
+                continue;
+            break;
+        }
+        ++*reinterpret_cast<volatile uint32_t *>(lock + 0x10);
+        __builtin_ia32_lfence();
+    }
+
+    Unk_AllocContext allocContext = {0x41};
+    auto *request = static_cast<uint8_t *>(sub_0c81190(0x38, &allocContext));
+    sub_0024170(request);
+    if (request == nullptr) {
+        RECON_ASSERTF(request != nullptr, "pRequest", "../../shared/src\\common/audio/vox.h",
+                      "AllocRequest", 0xfa,
+                      "Out of single-game-frame memory allocating a VoxRequestQueue::Request!");
+    }
+
+    if (*reinterpret_cast<volatile uint64_t *>(lock) != 0) {
+        __builtin_ia32_sfence();
+        int64_t owner = GetActiveJobId();
+        if (owner < 0) {
+            Unk_Thread thread = GetCurrent();
+            owner = static_cast<int64_t>(reinterpret_cast<uintptr_t>(sub_0c823a0(&thread)) |
+                                         threadOwnerTag);
+        }
+        if (*reinterpret_cast<volatile uint64_t *>(lock) == static_cast<uint64_t>(owner)) {
+            auto *depth = reinterpret_cast<volatile uint32_t *>(lock + 0x10);
+            --*depth;
+            if (*depth == 0)
+                __atomic_exchange_n(reinterpret_cast<volatile uint64_t *>(lock), 0,
+                                    __ATOMIC_SEQ_CST);
+        }
+    }
+    return request;
 }
 
 // @func 0x000168b0

@@ -26,6 +26,12 @@ stores the callback context and flags, and appends the request to the queue. If 
 processing byte is already set, it follows the assert path instead. Its descriptive name comes
 from the function-name string embedded in that assert path.
 
+`AllocRequest` (0x169b0) obtains 0x38 bytes with allocation context 0x41 and initializes the
+request through TU 16's `sub_0024170`. Unless config byte +0x13 disables locking, it tracks
+the active job id or tagged native-thread handle in the recursive lock at 0x1567820, incrementing
+and later releasing its depth. The function initializes the allocation before checking it for
+null, matching the observed call order. Its name is supported by the assert function string.
+
 The TU's reconstructed functions and build counts are tracked in
 [`docs/progress/codex-third.md`](../progress/codex-third.md). `MATCH`/`MISMATCH` report object
 comparison only; this callback has not had behavioral verification.

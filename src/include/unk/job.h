@@ -13,6 +13,14 @@
 struct Unk_JobHandle;      // unk/startup.h (job counter)
 struct Unk_JobArray;       // corelib/job/job-system.h
 struct Unk_Fiber;          // corelib/system/platform/thread-ps4.h
+struct Unk_Thread;         // corelib/system/platform/thread-ps4.h
+struct Unk_ScePthreadOpaque;
+typedef Unk_ScePthreadOpaque *ScePthread;
+
+// Job identity and native-thread lookup used by corelib spin locks [V].
+int64_t GetActiveJobId(void);                         // 0xc68c90
+Unk_Thread GetCurrent(void);                          // 0xc821e0
+ScePthread sub_0c823a0(const Unk_Thread *pThread);   // 0xc823a0
 
 // Job-name registry node (0x18 bytes).  sub_0002570 (TU 1) fills it and pushes
 // it on the list headed by g_1aa4758; sub_0c695a0 searches the list.
