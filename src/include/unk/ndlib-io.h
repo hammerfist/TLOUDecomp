@@ -1347,4 +1347,14 @@ void  sub_0bc8260(uint32_t a, Unk_ProcessHandle hProcess, uint32_t c, float f0, 
 // on the returned record); used by cutscene-capture.cpp (o55-gcut-1).  Roles [I].
 void  sub_0bcb9e0(int32_t *addr, const int32_t *value);
 
+// TU 1433 (no path): whole-file read into a heap buffer (operator new[] under the context-5
+// allocator check [V 0xc1ed74..0xc1ed90]) and its release.  Declared by o55-rnd-8 for
+// ngen/json-dom.cpp; roles [I].
+struct Unk_FileBuffer {           // 16 bytes, zeroed by the caller and by sub_0c1ecf0 [V 0xc1ed06]
+    char    *m_00;                // +0x00 data, freed with operator delete[] [V 0xc1ed01]
+    uint64_t m_08;                // +0x08 byte count [V 0xb5a50c]
+};
+bool sub_0c1ed20(Unk_FileBuffer *pBuf, const char *path);   // 0xc1ed20 true on success
+void sub_0c1ecf0(Unk_FileBuffer *pBuf);                     // 0xc1ecf0 free + zero
+
 #endif // UNK_NDLIB_IO_H
