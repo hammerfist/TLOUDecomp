@@ -122,7 +122,7 @@
 
 - Reconstructed the no-argument getter as a read of the dword at `0x1566d58`; its sole caller uses the value during update. The global's role remains unresolved.
 - Added the raw global and function declarations to `unk/common-audio.h`; ABI reports no contradiction, `vox.cpp` compiles with `MATCH`, and `tlou.py check` exits 0. No behavioral verification was run.
-- Implementation commit: pending.
+- Implementation commit: `bcec5a2` (`Reconstruct vox global dword getter`).
 
 ### TU 2 caller-supplied bare return at 0x9a00
 
