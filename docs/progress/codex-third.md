@@ -237,4 +237,4 @@
 
 - Reconstructed `sub_0017bd0` as a no-argument 32-bit getter reading `0x1565ea4` (`g_001565d98 + 0x10c`). The shared global layout leaves this offset unnamed, so the implementation uses its address directly without changing the shared header.
 - The ABI check found no contradiction and the TU compiled with `MISMATCH`; no behavioral verification was run. Claim released after recording status.
-- Implementation commit: pending.
+- Implementation commit: `7512c72` (`Reconstruct TU 10 global getter`).
