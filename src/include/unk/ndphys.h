@@ -618,15 +618,14 @@ struct Unk_ArtSkel
 // Retarget table entry, 0x28 bytes (table bss 0x1721480). [V 0x9d4130]
 struct Unk_RetargetEntry
 {
-    uint32_t    field_00;
-    uint32_t    pad_04;
+    const struct Unk_DcSkelRetarget* m_pRec;   // +0x00 [V 0x9d1c6f] DC record ('pSkelRetarget' [N]); unk/anim-layer.h (o55-ndanim-7)
     uint32_t    m_srcId;      // +0x08 [V]
     uint32_t    m_dstId;      // +0x0c [V]
     uint32_t    field_10;     // +0x10 [V 0xa0afc5] source skeleton hierarchy id (o55-ndanim-5)
     uint32_t    field_14;     // +0x14 [V 0xa0afcb] destination skeleton hierarchy id
     const void* m_pTable;     // +0x18 [V 0x977a91] retarget table handed to ApplyJointRetargets
     uint16_t    field_20;     // +0x20 [V 0x9779fd]
-    uint16_t    pad_22;
+    uint16_t    field_22;     // +0x22 [V 0x9d4246] set by sub_09d4180 (0) / sub_09d4260 (1); nonzero skipped by sub_09d4340 (o55-ndanim-7)
     float       field_24;     // +0x24 [V 0xa0b0f6] 1.0 when built by anim-commands.cpp 0xa0ac90
 };
 

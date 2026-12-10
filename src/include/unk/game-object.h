@@ -1790,6 +1790,8 @@ bool sub_07e6460(NdGameObject* pObj);    // 0x7e6460 nd-game-object.cpp: true wi
 void*    sub_07e0050(Process* pObj);              // 0x7e0050 nd-game-object.cpp: draw control (+0x148)
 void*    sub_0acf4e0(void* pDrawControl);         // 0xacf4e0 draw-control.cpp: (+0x08)->+0xf0 + 0x20 [V]
 float    sub_0870f40(Process* pNavChar, bool b);  // 0x870f40 nav-character.cpp (TU 874): a radius (+0x67c fallback) [V]
+bool     sub_0870fc0(Process* pNavChar);          // 0x870fc0 nav-character.cpp (TU 874): answer of the +0x728 object's slot 0 [V] (o55-gjm-1)
+bool     sub_086ae70(Process* pNavChar, U32 i);   // 0x86ae70 nav-character.cpp (TU 874): flag +0x58 of entry i of the +0x620 table (i >= 2: +0xc8 or +0x58 of entry 0) [V] (o55-gjm-1)
 Unk_Vec4 sub_08695f0(Process* pNavChar);          // 0x8695f0 nav-character.cpp: (+0x600)->+0x2a0 vector [V]
 
 // nd-game-object.cpp (TU 818), declared for ambient-shadows.cpp (o55-rnd-3).  The type is

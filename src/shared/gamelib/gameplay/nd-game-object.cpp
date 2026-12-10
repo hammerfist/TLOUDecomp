@@ -32,6 +32,7 @@
 #include "unk/msg.h"            // ScopedTempAllocator (wave 3, recon-obj-g)
 #include "unk/nav.h"            // NavPolyHandle, sub_089a6e0 (nav-mesh manager)
 #include "unk/spline.h"         // g_1643670, sub_0782a70 / sub_0782ba0 (catmull-rom-manager.cpp)
+#include "unk/anim-layer.h"     // Unk_AttachSystem, sub_0a05da0 / sub_0a05dc0, sub_09d14d0, sub_09cb420/4d0/5f0, sub_09fa9e0
 
 void* operator new(size_t size);
 void  operator delete(void* p) noexcept;
@@ -929,12 +930,9 @@ void  sub_09ff3b0(void* pPool, void* pAnimData, U32 a);       // anim-mgr.cpp [I
 void  sub_09ff4a0(void* pPool, void* pAnimData);              // anim-mgr.cpp [I]
 U32   sub_0920650(void* pBody, U32 a);                        // composite-body.cpp [I]
 void* sub_0bee120(U32 lookId);                                // look record (+4 skeleton name id) [I]
-void* sub_09d14d0(U32 id);                                    // skel-table.cpp (+0x50 skeleton id) [I]
-void* sub_09cb420(U32 id);                                    // (+0x28 skeleton id) [I]
 void  sub_08453c0(void* p);                                   // destructor of the +0x180 object [I]
 void  sub_0764790(SsInstance* p);                             // ss-instance.cpp: destroy [I]
 void  sub_0ad2480(void* pDrawControl);                        // draw-control.cpp [I]
-void* sub_09fa9e0(void* pAnimControl, StringId32 layer);      // anim control: layer [I]
 void* sub_09fab20(void* pAnimControl, StringId32 layer);      // anim control: layer [I]
 U32   sub_09cd890(void* pLayer);                              // [I]
 void* sub_09b5ee0(void* pLayer);                              // [I]
@@ -1547,9 +1545,9 @@ void  sub_07640e0(SsInstance* self, Unk_BitStream* pStream);   // ss-instance.cp
 void  Deserialize(SsInstance* self, Unk_BitStream* pStream);   // ss-instance.cpp [N]
 void  UpdateCloth(void* pBody);                              // 0x9207b0 [N: DB name]
 extern U8 g_1520548[];
-bool  sub_0a053b0(void* pAttachSystem, U8* pOut, StringId32 id);   // attach system lookup
-void  sub_0a05dc0(void* pAttachSystem, U8 index);            // [I]
-U64   sub_0a05da0(void* pAttachSystem, U8 index);            // [I]
+// Same prototype as unk/gamelib-script.h (attach-system.cpp, 0xa053b0); that header is not
+// included because its sub_07eaa10 declaration (Process*) conflicts with this file's definition.
+bool  sub_0a053b0(void* p, void* pOut, StringId32 id);
 
 // @func 0x007e2eb0
 // INFERRED: per-entry update of a list (count at +0xc): refresh the entry (+0x10 = +8),
@@ -1702,18 +1700,18 @@ U8 FindAttachPoint(NdGameObject* pObj, StringId32 id)
 }
 
 // @func 0x007e3e80
-void sub_07e3e80(NdGameObject* pObj, U8 index)
+void sub_07e3e80(NdGameObject* pObj, U8 index, U32 value)
 {
     if (pObj->field_168)
-        sub_0a05dc0(pObj->field_168, index);
+        sub_0a05dc0((Unk_AttachSystem*)pObj->field_168, index, value);
 }
 
 // @func 0x007e3ea0
-U64 sub_07e3ea0(NdGameObject* pObj, U8 index)
+U32 sub_07e3ea0(NdGameObject* pObj, U8 index)
 {
     if (!pObj->field_168)
         return 0;
-    return sub_0a05da0(pObj->field_168, index);
+    return sub_0a05da0((const Unk_AttachSystem*)pObj->field_168, index);
 }
 
 // ===========================================================================
@@ -1723,7 +1721,6 @@ float sub_0afc9c0(void* pInst, U32 a, U32 b);                         // instanc
 U64   sub_0afccf0(void* pInst, void* p, U32 a);                       // instance [I]
 void  AllocateShaderInstanceParams(void* pInst);                      // 0xafb640 [N: DB name]
 void  sub_0afc3d0(void* pInst, const Unk_Vec4* pA, const void* pB, const void* pC, U32 d); // instance [I]
-void* sub_09cb4d0(U32 id);                                            // [I]
 
 // Parameter request kept at NdGameObject +0x1a0 (and in other objects): three vectors,
 // a parameter id (-1: none) and a kind byte (0: one vector, 1: three) [V: 0x7e4650..0x7e4700].
@@ -3817,7 +3814,6 @@ void sub_0ad1a40(void* pDrawCtrl, NdGameObject* pObj, void* pOccluders);  // dra
 bool MeshesUseAmbientOccluders(void* pDrawCtrl, U32* pId);              // 0xad1260 [N: DB name]
 void InitMeshAmbientOccluders(void* pDrawCtrl);                         // 0xad18d0 [N: DB name]
 void sub_0ad11e0(void* pDrawCtrl, U32 id);                              // draw-control.cpp [I]
-void sub_09cb5f0(U32 id);                                               // print a string id [I]
 
 // @func 0x007ea270
 // Name: DB 'AddAmbientOccludersToDrawControl' [string-evidence: assert function name].

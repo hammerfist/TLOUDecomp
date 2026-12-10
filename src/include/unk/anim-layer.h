@@ -807,6 +807,7 @@ public:
     void              sub_09e2d70();                               // 0x9e2d70
     float             sub_09e2e50() const;                         // 0x9e2e50 m_158 (phase)
     void              sub_09e2e80(const Unk_Vec4& posWs);          // 0x9e2e80 m_frame.sub_0a7c000
+    void              sub_09e2e90(void* p);                        // 0x9e2e90 (o55-ndanim-7: called by 0x9fc200 with layer m_4f0 +0x10)
     void              sub_09e30a0(bool first, Unk_AnimStateUpdateArg* pArg, float f);   // 0x9e30a0
 
     Unk_AnimStateSnapshot* GetSnapshot() { return (Unk_AnimStateSnapshot*)m_snapshot; }
@@ -834,6 +835,11 @@ public:
     uint8_t    pad_178[0x18];      // size 0x190 [V array stride in 0x9cdf30] (o55-ndanim-4)
 };
 
+// Visitor called per instance by the track walks 0x9b77f0..0x9b7980 (rdi instance, rsi layer,
+// rdx context; false stops the walk).  Appended by o55-ndanim-7.  [V 0x9b7953]
+class Unk_AnimStateLayer;
+typedef bool (*Unk_AnimInstanceVisitor)(Unk_AnimStateInstance* pInst, Unk_AnimStateLayer* pLayer, void* pCtx);
+
 // Instance track (TU 1106).  [V]
 class Unk_AnimStateInstanceTrack
 {
@@ -854,6 +860,23 @@ public:
     Unk_AnimStateInstance* sub_09b7380(uint32_t index) const;   // 0x9b7380 (TU 1070) m_ppInstanceList[index] [V] (o55-gcam-3)
     float sub_09b7760() const;                                  // 0x9b7760 (TU 1070) value of the last instance (0 when none) (o55-gcam-3)
     float sub_09b77c0() const;                                  // 0x9b77c0 (TU 1070) same pattern (o55-gcam-3)
+    // TU 1070 members used by anim-state-layer-step.cpp (TU 1115), appended by o55-ndanim-7.  [V callers]
+    const Unk_AnimStateInstance* sub_09b7370() const;             // 0x9b7370 m_ppInstanceList[0]
+    Unk_AnimStateInstance*       sub_09b7390();                   // 0x9b7390 m_ppInstanceList[0]
+    Unk_AnimStateInstance*       sub_09b73a0(uint32_t index);     // 0x9b73a0 m_ppInstanceList[index]
+    void                         sub_09b72d0();                   // 0x9b72d0 empties the track (memset of the list)
+    Unk_AnimStateInstance*       sub_09b73f0();                   // 0x9b73f0 pops the last instance [I]
+    Unk_AnimStateInstance*       sub_09b7430(uint32_t id) const;  // 0x9b7430 newest instance whose sub_09e2b40() == id, or NULL
+    void                         sub_09b74c0(Unk_AnimStateLayer* pLayer);   // 0x9b74c0
+    void                         sub_09b75f0();                   // 0x9b75f0
+    uint8_t                      sub_09b7660(bool b, float f);    // 0x9b7660 chains sub_09e3d60 over the instances; returns its
+                                                                  // last result, tested as al != 0 (setne 0x9fe41d): 8-bit, not bool [I]
+    void                         sub_09b76c0(bool first, void* p, float f);   // 0x9b76c0 return UNRESOLVED (unused)
+    bool sub_09b77f0(Unk_AnimInstanceVisitor pFn, Unk_AnimStateLayer* pLayer, void* pCtx);   // 0x9b77f0 newest first
+    bool sub_09b7880(Unk_AnimInstanceVisitor pFn, Unk_AnimStateLayer* pLayer, void* pCtx);   // 0x9b7880 newest first
+    bool sub_09b7910(Unk_AnimInstanceVisitor pFn, Unk_AnimStateLayer* pLayer, void* pCtx);   // 0x9b7910 oldest first
+    bool sub_09b7980(Unk_AnimInstanceVisitor pFn, Unk_AnimStateLayer* pLayer, void* pCtx);   // 0x9b7980 oldest first
+    bool                         sub_09b79f0(const Unk_AnimStateInstance* pInst) const;   // 0x9b79f0 holds pInst
 
     Unk_AnimStateInstance** m_ppInstanceList;   // +0x00 [N]
     Unk_AnimOverlay*        m_pOverlay;         // +0x08
@@ -885,12 +908,16 @@ struct Unk_9f99e0_Clip {
 };
 struct Unk_9f99e0_Entry {
     const char*      field_00;   // +0x00 [V 0x9e15ca] name printed with %s (o55-ndanim-4)
-    uint8_t          pad_08[0x10];
+    const uint32_t*  m_pHeader;  // +0x08 [V 0x9d767f] first word 0x4d494e41 ('ANIM') for anims (o55-ndanim-7)
+    uint8_t          pad_10[8];
     uint32_t         field_18;   // +0x18 [V 0x9e14bb] id passed to the stream queries (o55-ndanim-4)
-    uint8_t          pad_1c[8];
+    uint8_t          pad_1c[4];
+    int32_t          m_versionNumber;   // +0x20 [N 'pAnim->m_versionNumber < 1000'] [V 0x9d734a] (o55-ndanim-7)
     uint8_t          field_24;   // +0x24 [V 0x9e1446] flags; bit 2: streamed (o55-ndanim-4), bit 0: loops
     uint8_t          pad_25[3];
     Unk_9f99e0_Clip *field_28;   // +0x28 [V]
+    uint8_t          pad_30[0x10];
+    uint32_t         m_skelId;   // +0x40 [V 0x9d7167] skeleton id the art item belongs to (o55-ndanim-7)
 };
 Unk_9f99e0_Entry* sub_09f99e0(void* pAnimControl, uint32_t id);   // 0x9f99e0
 
@@ -1222,7 +1249,7 @@ uint64_t sub_09cefc0(uint32_t flags);  // 0x9cefc0 snapshot flags from overlay e
 // anim-table.cpp (TU 1091).
 Unk_AnimStateSnapshot::Unk_AnimTableKey sub_09d81d0(const Unk_AnimTable* pTable, uint32_t name);   // 0x9d81d0
 uint32_t          sub_09d84c0(const Unk_AnimTable* pTable, uint32_t name);   // 0x9d84c0 remapped name or 0
-Unk_9f99e0_Entry* sub_09d7100(uint32_t a, uint32_t b, uint32_t name, uint32_t d);   // 0x9d7100 anim entry or NULL
+Unk_9f99e0_Entry* sub_09d7100(uint32_t a, uint32_t b, uint32_t name, bool d);   // 0x9d7100 anim entry or NULL (a skeleton id; d: bool, xor al,1 at 0x9d7187, o55-ndanim-7)
 
 // ---------------------------------------------------------------------------
 // Appended by o55-gcam-2 for gamelib/camera/camera-shake.cpp (TU 742).
@@ -1600,7 +1627,11 @@ public:
     Unk_AnimStateDoneRecord      m_done[4];      // +0x420 [V] (0x9cdde0 checks four)
     uint32_t                     m_490;
     uint32_t                     m_numRequests;  // +0x494 [V]
-    uint8_t                      pad_498[0x20];  // +0x4a0 track array, +0x4b0 its count (0x9cc200)
+    uint8_t                      pad_498[8];
+    Unk_AnimStateInstanceTrack*  m_pTrackPool;   // +0x4a0 [V 0x9fc063] track array (0x9cc200) (o55-ndanim-7)
+    uint64_t                     m_trackUsed[1]; // +0x4a8 [V 0x9fc131] bit per m_pTrackPool entry
+    uint32_t                     m_numTrackPool; // +0x4b0 [V 0x9fc054]
+    uint32_t                     pad_4b4;
     Unk_AnimStateInstanceTrack** m_ppTracks;     // +0x4b8 [V] first entry is the current track [I]
     uint32_t                     m_numTracks;    // +0x4c0 [V]
     uint32_t                     pad_4c4;
@@ -1903,3 +1934,242 @@ void sub_09ef7b0(Unk_AnimData* pAnim);    // 0x9ef7b0 per anim slot: re-resolve 
 // anim-control.cpp (TU 1114, not reconstructed).  [I roles]
 void sub_09fb830(void* pAnimControl, Unk_AnimOverlay* pSnapshot);   // 0x9fb830
 void sub_09fb710(void* pAnimControl);                               // 0x9fb710
+
+// Appended by o55-gjm-1 (joint modifiers, TU 242).  [V 0x9fad80, 0x9ce820]
+// 0x9fad80 (anim-control.cpp): the layer 0x7339d08c when it is active (+0x14) and a state layer
+// (m_type 2), else NULL.  (player-face.cpp / net-character-death.cpp still declare it locally
+// returning void*.)
+Unk_AnimStateLayer* sub_09fad80(void* pAnimControl);                                       // 0x9fad80
+// 0x9ce820 (anim-state-layer.cpp): locator of channel channelId, returned through sret;
+// *pValid (if given) receives the evaluation's valid byte; pDefault (if given) seeds the result
+// (identity otherwise).  Roles of pOther UNRESOLVED.
+Locator sub_09ce820(const Unk_AnimStateLayer* pLayer, uint32_t channelId, bool* pValid,
+                    bool* pOther, const Locator* pDefault);                                 // 0x9ce820
+
+// ---------------------------------------------------------------------------
+// skel-table.cpp (TU 1088), appended by o55-ndanim-7.  The skeleton table: up to 256 entries
+// (g_171fc00, count g_1721400; 'm_table[i].m_pSkel', 'm_numEntries < kMaxNumEntries' [N]) of
+// logged-in skeletons (Unk_ArtSkel, unk/ndphys.h; the same object as Unk_AnimSkelInfo above),
+// the retarget table (48 x Unk_RetargetEntry at g_1721480, count g_1721c00;
+// 'm_numRetargetEntries < kMaxNumRetargetEntries' [N]) and a listener list told about every
+// login / logout.
+// ---------------------------------------------------------------------------
+struct Unk_ArtSkel;          // unk/ndphys.h
+struct Unk_RetargetEntry;    // unk/ndphys.h
+
+// DC record of one skeleton retarget ('pSkelRetarget' [N] 0x9d1d99), 0x30 bytes (array stride
+// 0x9d1af6).  [V]
+struct Unk_DcSkelRetarget
+{
+    uint32_t m_00;          // +0x00 [V 0x9d7297] must be 0 for anim-table.cpp's retarget fallback
+    uint8_t  pad_04[8];
+    uint32_t m_srcNameId;   // +0x0c [V 0x9d1dd7] compared with the table entries' name id
+    uint32_t m_dstNameId;   // +0x10 [V 0x9d1e26]
+    uint8_t  pad_14[0xc];
+    uint16_t m_20;          // +0x20 [V 0x9d1c93] copied to Unk_RetargetEntry::field_20
+    uint16_t pad_22;
+    uint32_t m_24;          // +0x24 [V 0x9d1e56] nonzero: BuildRetargetEntries calls sub_09d7100
+    float    m_28;          // +0x28 [V 0x9d1c73] copied to Unk_RetargetEntry::field_24
+    uint32_t pad_2c;
+};
+
+// The DC list at LookupPointer(0xfe014fd2) read by sub_09d1aa0.  [V 0x9d1ac8]
+struct Unk_DcSkelRetargetList
+{
+    const Unk_DcSkelRetarget* m_pArray;   // +0x00
+    uint32_t                  m_count;    // +0x08
+};
+
+// Listener (vt_14eaeb0: 2 slots, both empty in the base: 0x9d43d0, 0x9d43e0).  Slot 0 is called
+// on logout (0x9d196c), slot 1 on login (0x9d183c).  [V]
+class Unk_SkelTableListener
+{
+public:
+    Unk_SkelTableListener() : m_pNext(NULL), m_pPrev(NULL) {}
+    virtual void vf_00(Unk_ArtSkel* pSkel, const char* pName);   // +0x00 logout [I role]
+    virtual void vf_08(Unk_ArtSkel* pSkel, const char* pName);   // +0x08 login [I role]
+
+    Unk_SkelTableListener* m_pNext;   // +0x08
+    Unk_SkelTableListener* m_pPrev;   // +0x10
+};
+
+// Skeleton table entry, 0x18 bytes.  [V]
+struct Unk_SkelTableEntry
+{
+    Unk_ArtSkel* m_pSkel;      // +0x00 [N 'm_table[i].m_pSkel']
+    const char*  m_pName;      // +0x08 [V 0x9d17e4] LoginSkeleton arg 1
+    uint32_t     m_nameId;     // +0x10 [V 0x9d17fc] StringToStringId(m_pName, true)
+    int32_t      m_refCount;   // +0x14 [V] sub_09d1600 / sub_09d1650; signed (jle 0x9d1946)
+};
+
+extern Unk_SkelTableEntry g_171fc00[256];   // m_table [N]
+extern uint32_t           g_1721400;        // m_numEntries [N]
+extern Unk_RetargetEntry  g_1721480[48];    // retarget entries
+extern uint32_t           g_1721c00;        // m_numRetargetEntries [N]
+extern uint32_t           g_1721c04;        // generation, bumped (never 0) on login / logout;
+                                            // read by 0x9baf70.. and 0xa07ba0 [V]
+extern uint64_t           g_1721c10[2];     // set to all ones by sub_09d1280; role UNRESOLVED
+extern uint64_t           g_1721c20[2];
+extern Unk_SkelTableListener g_1721c30;     // listener list head
+
+typedef void (*Unk_SkelRetargetFn)(uint32_t skelId, uint32_t arg, Unk_RetargetEntry* pEntry, void* pCtx);
+
+void                sub_09d1280();                                       // 0x9d1280 reset g_1721c10 / g_1721c20
+void                sub_09d12b0();                                       // 0x9d12b0 reset listener list
+void                sub_09d12d0(Unk_SkelTableListener* pListener);       // 0x9d12d0 add listener
+void                sub_09d1300(Unk_SkelTableListener* pListener);       // 0x9d1300 remove listener
+Unk_SkelTableEntry* sub_09d1320(uint32_t skelId);                        // 0x9d1320 entry by skeleton id
+Unk_SkelTableEntry* sub_09d1370(const Unk_ArtSkel* pSkel);               // 0x9d1370 entry by skeleton
+const char*         sub_09d1400(uint32_t skelId);                        // 0x9d1400 name by skeleton id
+uint32_t            sub_09d1470(uint32_t skelId);                        // 0x9d1470 name id by skeleton id
+Unk_ArtSkel*        sub_09d14d0(uint32_t nameId);                        // 0x9d14d0 skeleton by name id
+void                sub_09d1600(const Unk_ArtSkel* pSkel);               // 0x9d1600 add reference
+void                sub_09d1650(const Unk_ArtSkel* pSkel);               // 0x9d1650 release reference
+void                LoginSkeleton(Unk_ArtSkel* pSkel, const char* pName);   // 0x9d16a0 [N]
+void                sub_09d1890(Unk_ArtSkel* pSkel, const char* pName);  // 0x9d1890 logout
+void                sub_09d1a00(uint32_t skelId);                        // 0x9d1a00 clear retargets of a skeleton
+int32_t             sub_09d1a50(uint32_t nameId);                        // 0x9d1a50 total references of a name
+void                sub_09d1aa0();                                       // 0x9d1aa0 add the DC retarget list
+void                AddRetargetEntry(const Unk_DcSkelRetarget* pRec);    // 0x9d1be0 [N]
+void                sub_09d4120();                                       // 0x9d4120 empty
+bool                sub_09d4180(uint32_t srcNameId, uint32_t dstNameId); // 0x9d4180 enable retarget
+bool                sub_09d4260(uint32_t srcNameId, uint32_t dstNameId); // 0x9d4260 disable retarget
+void                sub_09d4340(uint32_t skelId, uint32_t arg, Unk_SkelRetargetFn fn, void* pCtx);   // 0x9d4340
+// Joint cache of an anim data (Unk_AnimData +0x28, TU 1113): 0x30-byte joint transforms.
+// [V 0x9f6c50 / 0x9f7160 index * 0x30; roles I from 0x208030, which reads +0x20 as a position
+// and +0x10 as a rotation]
+struct Unk_AnimJointXform
+{
+    Unk_Vec4 m_scale;   // +0x00 [I]
+    Unk_Vec4 m_rot;     // +0x10 [I]
+    Unk_Vec4 m_trans;   // +0x20 [I]
+};
+void*                     sub_09f88d0(void* pAnimControl);   // 0x9f88d0 GetJointCache [N assert function 'GetJointCache']: &m_pAnimData->m_28 (Unk_AnimDataSub28*)
+void*                     GetSkeleton(void* pAnimControl);   // 0x9f8870 [N] m_pAnimData->m_pSkelInfo->m_28
+Unk_AnimJointXform*       sub_09f6900(Unk_AnimDataSub28* self);                     // 0x9f6900 joint transform array (through m_00)
+Unk_AnimJointXform*       sub_09f6c50(Unk_AnimDataSub28* self, uint32_t index);     // 0x9f6c50 &m_08[index]
+void                      sub_09f7160(Unk_AnimDataSub28* self, uint32_t index, const Unk_AnimJointXform* pXform); // 0x9f7160 m_08[index] = *pXform
+
+// ---------------------------------------------------------------------------
+// anim-state-layer-step.cpp (TU 1115), appended by o55-ndanim-7.  Further members of the state
+// layer, as free functions (layer in rdi).  sub_09fbc70 / 0x9fbd30 / 0x9fbd50 / 0x9fbd70 /
+// 0x9fbdb0 / 0x9fc5b0 are declared above.
+// ---------------------------------------------------------------------------
+void RemoveChangeRequestByIndex(Unk_AnimStateLayer* pLayer, uint32_t index, uint32_t a, void* p);   // 0x9fc2b0 [N] not reconstructed; params [V 0x9fc2c1], return UNRESOLVED
+Unk_AnimStateInstance*       sub_09fbcb0(Unk_AnimStateLayer* pLayer, uint32_t id);          // 0x9fbcb0 instance by id, newest track first
+const Unk_AnimStateSnapshot* sub_09fbdf0(const Unk_AnimStateLayer* pLayer, uint32_t id);    // 0x9fbdf0 snapshot of that instance [I const]
+Unk_AnimStateSnapshot*       sub_09fbe80(Unk_AnimStateLayer* pLayer, uint32_t id);          // 0x9fbe80
+void     sub_09fbf10(Unk_AnimStateLayer* pLayer);                                         // 0x9fbf10
+void     sub_09fbfc0(Unk_AnimStateLayer* pLayer);                                         // 0x9fbfc0
+void     sub_09fc040(Unk_AnimStateLayer* pLayer, Unk_AnimStateInstanceTrack* pTrack);     // 0x9fc040 release a track
+void     sub_09fc150(Unk_AnimStateLayer* pLayer, Unk_AnimStateInstance* pInst);           // 0x9fc150 release an instance
+void     sub_09fc1c0(Unk_AnimStateLayer* pLayer);                                         // 0x9fc1c0
+void     sub_09fc200(Unk_AnimStateLayer* pLayer);                                         // 0x9fc200
+void     sub_09fc250(Unk_AnimStateLayer* pLayer);                                         // 0x9fc250
+void     sub_09fc280(Unk_AnimStateLayer* pLayer);                                         // 0x9fc280
+Unk_AnimStateInstance*       sub_09fda20(Unk_AnimStateLayer* pLayer);                     // 0x9fda20 allocate an instance
+Unk_AnimStateInstanceTrack*  sub_09fdbf0(Unk_AnimStateLayer* pLayer, const Unk_AnimStateInstance* pInst);   // 0x9fdbf0 track holding pInst
+bool     sub_09fdc60(Unk_AnimStateLayer* pLayer, const Unk_AnimStateInstance* pInst);     // 0x9fdc60 pInst heads a track
+void     sub_09fe3e0(Unk_AnimStateLayer* pLayer, float f);                                // 0x9fe3e0
+void     sub_09fe440(Unk_AnimStateLayer* pLayer, void* p, float f);                       // 0x9fe440
+void     sub_09fe4c0(Unk_AnimStateLayer* pLayer, Unk_AnimInstanceVisitor pFn, void* pCtx);   // 0x9fe4c0 oldest track first
+void     sub_09fe530(Unk_AnimStateLayer* pLayer, Unk_AnimInstanceVisitor pFn, void* pCtx);   // 0x9fe530 newest track first
+void     sub_09fe5b0(Unk_AnimStateLayer* pLayer, Unk_AnimInstanceVisitor pFn, void* pCtx);   // 0x9fe5b0 newest track first
+void     sub_09fe630(Unk_AnimStateLayer* pLayer, Unk_AnimInstanceVisitor pFn, void* pCtx);   // 0x9fe630 oldest track first
+const void*               sub_09f8930(const void* pAnimControl);                    // 0x9f8930 GetJointCache [N assert function] (second variant, line 0x9c): &m_pAnimData->m_28
+const Unk_Vec4*           sub_09f6a80(const Unk_AnimDataSub28* self, uint32_t index); // 0x9f6a80 &m_10[index] (0x20-byte entries; first vector a position [I])
+
+// Joint chain (ik/joint-chain.cpp, TU 1133) and arm IK (armik.cpp, TU 1124); appended by o55-gjm-1
+// for weapon-grip-modifier.cpp, which embeds an Unk_ArmIk at +0x28 and inlines its destructor.
+// [V 0xa09890 ctor, 0xa166d0 base chain dtor, 0x209b00 inlined dtors]
+class Unk_JointChain                       // vtable 0x14eb668 [V 0xa166d0]
+{
+public:
+    Unk_JointChain();                                                   // 0xa19b50
+    virtual ~Unk_JointChain();                                          // 0xa166d0
+    virtual void vf_10();
+    virtual void vf_18(intptr_t delta, uintptr_t lo, uintptr_t hi);    // relocate [V 0xa0994f]
+
+    uint8_t pad_08[0x48];
+};
+class Unk_ArmIkChain : public Unk_JointChain   // vtable 0x14eb4a0 [V 0xa098b1]; inline destructor
+{
+public:
+    virtual ~Unk_ArmIkChain() {}
+};
+class Unk_ArmIk                             // vtable 0x14eb520, 0xb0 bytes [V 0xa09890; 0x209550: the next member is at +0xb0]
+{
+public:
+    Unk_ArmIk();                                                        // 0xa09890
+    virtual ~Unk_ArmIk() {}                                             // inline (0x209b00)
+    void sub_0a098f0(void* pOwner);                                     // 0xa098f0 set up both chains for the owner
+    void sub_0a09930(intptr_t delta, uintptr_t lo, uintptr_t hi);       // 0xa09930 relocate both chains
+
+    Unk_ArmIkChain m_chain[2];   // +0x08, +0x58 [V]
+    uint8_t        pad_a8[8];    // +0xa8 UNRESOLVED (not touched by the constructor)
+};
+
+// ---------------------------------------------------------------------------
+// anim-table.cpp (TU 1091), appended by o55-ndanim-7.  The art-group table: up to 512 entries
+// (g_1721d00, count g_1724d00) pairing a skeleton id with a logged-in art group, a generation
+// counter g_1724d04, and a listener list (head g_1724d08, vt_14eaed0: 7 slots, all inline
+// virtuals emitted in other TUs: 0x483750, 0x483760, 0x483770, 0x483780, 0x277980, 0x483790,
+// 0x277990).  Art items are Unk_9f99e0_Entry (name +0x00, 'ANIM' header +0x08, skeleton id +0x40).
+// ---------------------------------------------------------------------------
+// One 16-byte entry of an art group's item list.  [V 0x9d765d]
+struct Unk_AnimArtGroupEntry
+{
+    uint64_t           m_00;
+    Unk_9f99e0_Entry** m_ppItem;   // +0x08 NULL or the item
+};
+// Art group (same object as cutscene-table.cpp's file-local Unk_ArtGroup).  [V 0x9d76c2]
+struct Unk_AnimArtGroup
+{
+    uint8_t                pad_00[0x1c];
+    int32_t                m_numEntries;   // +0x1c
+    Unk_AnimArtGroupEntry* m_pEntries;     // +0x20
+};
+// Table entry, 0x18 bytes.  [V 0x9d7700]
+struct Unk_AnimTableEntry
+{
+    uint32_t          m_skelId;   // +0x00
+    uint32_t          pad_04;
+    Unk_AnimArtGroup* m_pGroup;   // +0x08
+    int32_t           m_10;       // +0x10 summed per skeleton by sub_09d7600 [I count]
+    uint32_t          pad_14;
+};
+// Listener: only the slots called from anim-table.cpp are given argument lists; the others
+// (+0x00, +0x08, +0x10, +0x30) are called from LoginArtGroup (not reconstructed) and are
+// UNRESOLVED.
+class Unk_AnimTableListener
+{
+public:
+    virtual void vf_00();
+    virtual void vf_08();
+    virtual void vf_10();
+    virtual void vf_18(Unk_AnimArtGroup* pGroup);                                 // logout begins (0x9d7729)
+    virtual void vf_20(Unk_AnimArtGroup* pGroup);                                 // logout done (0x9d77c9)
+    virtual void vf_28(uint32_t skelId, Unk_AnimArtGroup* pGroup, void* pArg);   // 0x9d788f
+    virtual void vf_30();
+
+    Unk_AnimTableListener* m_pNext;   // +0x08
+    Unk_AnimTableListener* m_pPrev;   // +0x10
+};
+
+extern Unk_AnimTableEntry    g_1721d00[512];
+extern uint32_t              g_1724d00;      // entry count
+extern uint32_t              g_1724d04;      // generation, incremented on logout
+extern Unk_AnimTableListener g_1724d08;      // listener list head
+extern uint64_t              g_1524cd0;      // .data; copy of g_1524a70.field_18 +0x28 (frame counter [I]) taken on logout
+
+void              sub_09d7090();                                       // 0x9d7090 reset listener list
+void              sub_09d70b0(Unk_AnimTableListener* pListener);       // 0x9d70b0 add listener
+void              sub_09d70e0(Unk_AnimTableListener* pListener);       // 0x9d70e0 remove listener
+Unk_9f99e0_Entry* sub_09d72c0(uint32_t skelId, uint32_t index);        // 0x9d72c0 LookupAnimByIndex [N]
+void              sub_09d75e0();                                       // 0x9d75e0
+bool              sub_09d76e0();                                       // 0x9d76e0
+void              sub_09d7700(Unk_AnimArtGroup* pGroup);               // 0x9d7700 logout
+void              sub_09d77e0(uint32_t skelId, bool b);                // 0x9d77e0 empty
+uint32_t          sub_09d77f0(uint32_t skelId, void* pArg);            // 0x9d77f0 notify listeners per entry
+void              ValidateAnimTable();                                 // 0x9d78e0 [N]
+void*             sub_0a5c960(const void* pTable, uint32_t index);     // 0xa5c960 (TU 1188) item by index [I]
