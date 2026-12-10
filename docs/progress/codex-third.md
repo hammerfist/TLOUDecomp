@@ -278,4 +278,4 @@
 
 - Reconstructed `sub_0018100` to read the entity-tag table through receiver offsets `+0x58/+0x68`, look up the key, return an integer-converted value, or return the pointed-to default. Reused existing `unk/level.h` helper declarations.
 - ABI check found no contradiction. The TU compiles with `MATCH*`; no behavioral verification was run. Claim released.
-- Implementation commit: pending.
+- Implementation commit: `f377d2e` (`Reconstruct TU 10 integer property accessor`).
