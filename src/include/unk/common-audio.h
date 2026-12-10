@@ -216,6 +216,8 @@ extern const uint8_t g_00108af80[16];
 extern const uint8_t g_00108af90[16];
 extern const uint8_t g_00108af00[16];
 extern const uint8_t g_00108af10[16];
+extern const uint8_t g_00108af20[16];
+extern const uint8_t g_00108af30[16];
 extern const uint8_t g_00108aee0[16];
 extern const uint8_t g_00108aef0[16];
 extern const float g_00108aed0;

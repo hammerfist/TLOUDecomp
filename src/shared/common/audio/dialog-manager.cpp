@@ -6,6 +6,8 @@
 #include "unk/corelib-memory.h"
 #include "unk/game-faction.h"
 #include "unk/game-ai.h"
+#include "unk/game-player.h"
+#include "unk/facts.h"
 #include "unk/level.h"
 #include "unk/simd-vec.h"
 #include "unk/sfx-process.h"
@@ -306,6 +308,19 @@ void sub_0015040(void *, uint8_t slot, bool enabled) {
     if (slot <= 0xf)
         reinterpret_cast<uint8_t *>(&g_001565d98)[0x119 + static_cast<size_t>(slot) * 2] =
             static_cast<uint8_t>(enabled) ^ 1;
+}
+
+// @func 0x00015060
+void sub_0015060(void) {
+    FactDictionary *dictionary = GetDictionary(g_1643645, 0x27e5a0d9);
+    if (dictionary != nullptr)
+        *reinterpret_cast<uint64_t *>(reinterpret_cast<uint8_t *>(dictionary) + 0x10) = 0;
+
+    sub_0063360(0);
+    memcpy(g_001565d98.field_118, g_00108af20, 0x10);
+    memcpy(g_001565d98.field_118 + 0x10, g_00108af30, 0x10);
+    sub_0a7a750(&g_1769bb0, g_1769bb0.field_c8, sub_0015160, nullptr);
+    sub_04f9690(g_0015eed78);
 }
 
 // @func 0x00015160
