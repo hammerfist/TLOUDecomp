@@ -36,4 +36,4 @@
 - Next: inspect the remaining TU 10 request, relocation, and dialog initialization methods.
 - Initial implementation commit: `294d37f528e305f3ff3fcfa2b8af40043c64c165` (`Reconstruct dialog manager callbacks and TU 9 accessors`).
 - Dialogue entity database accessor commit: `975c75786afc8971485648abe0da0d7248b2a3ae` (`Reconstruct dialogue entity database accessors`).
-- Type factory and initializer commit hash will be added after commit creation.
+- Type factory and initializer commit: `dad2de47d82c25efb46dd7b6fef8458a0ac19573` (`Reconstruct dialog manager type registration`).
