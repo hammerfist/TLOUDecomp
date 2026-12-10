@@ -28,3 +28,24 @@ void sub_002d560(void *self)
 {
     sub_0c81050(self);
 }
+
+// @func 0x002de70
+// Bare return shared by multiple vtables; exact slot role unresolved.
+void sub_002de70(void *self)
+{
+    (void)self;
+}
+
+// @func 0x002de80
+// Bare return shared by multiple vtables; exact slot role unresolved.
+void sub_002de80(void *self)
+{
+    (void)self;
+}
+
+// @func 0x002de90
+// Tail thunk to the inferred scalar deallocator.
+void sub_002de90(void *self)
+{
+    sub_0c81050(self);
+}

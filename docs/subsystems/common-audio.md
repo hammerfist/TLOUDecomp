@@ -199,3 +199,7 @@ exact slot role is unresolved; the receiver is unused.
 `sub_002d560` is the adjacent tail thunk from vtable slot `0x1474a98` to
 `sub_0c81050`. The latter is the inferred scalar deallocator, now declared in
 `unk/corelib-memory.h` for this cross-TU call.
+
+`sub_002de70` and `sub_002de80` are bare returns referenced by multiple
+vtables; their exact slot roles are unresolved. `sub_002de90` is a tail thunk
+from vtable slot `0x1474ae8` to `sub_0c81050`.

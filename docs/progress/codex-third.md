@@ -94,6 +94,12 @@
 - Added the missing cross-TU declaration to `unk/corelib-memory.h`. ABI reports no contradiction, `vox.cpp` compiles with `MATCH*`, and `tlou.py check` exits 0. No behavioral verification was run.
 - Implementation commit: `a967dc0` (`Reconstruct TU 16 deallocation thunk`).
 
+### TU 16 vtable functions at 0x2de70..0x2de90
+
+- Reconstructed two bare-return vtable functions (`0x2de70`, `0x2de80`) with unused receivers and unresolved roles, plus the `0x2de90` tail thunk to `sub_0c81050` at vtable slot `0x1474ae8`.
+- ABI checks found no contradictions. `vox.cpp` compiles with `MATCH` for both returns and `MATCH*` for the deallocation thunk; `tlou.py check` exits 0. No behavioral verification was run.
+- Implementation commit: pending.
+
 ### TU 2 caller-supplied bare return at 0x9a00
 
 - Reconstructed the one-byte `ret` with one unused 32-bit argument because its caller passes the low 32 bits from `sub_0c7d010` (a memory-map size lookup). The function's purpose and argument signedness remain unresolved.
