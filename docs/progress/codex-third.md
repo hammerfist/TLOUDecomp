@@ -257,6 +257,12 @@
 - ABI check found no contradiction. The TU compiles with `MATCH*`; no behavioral verification was run. Claim released.
 - Implementation commit: `297f1b9` (`Reconstruct TU 10 deallocation thunk`).
 
+### TU 491 player-hands dependency review
+
+- Reviewed `0x4c7c30`, `0x4c7d70`, and `0x4c7ea0` (`Enable`). Each reads an animation id from `sub_04a0d90(owner)` before constructing/requesting the hand animation. `sub_04a0d90` is declared only locally in `player-face.cpp`, so these functions cannot use it without an ad-hoc cross-TU declaration.
+- Released all three claims without source edits. Proposed adding the existing ABI-level declaration `void* sub_04a0d90(Unk_Player* pPlayer);` to the shared player header owned by another agent (`unk/game-player.h`). No header was changed.
+- Documentation commit: pending.
+
 ### TU 10 remap-frame boxed value at 0x17b70
 
 - Reconstructed `sub_0017b70`: scans remap records for the game-interface frame, retains the largest signed `+0x20` value from matches (starting at `0xc0000000`), then writes the 32-bit value and boxed type `2`. The unused first argument and four-argument ABI match the existing declaration.
