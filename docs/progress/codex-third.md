@@ -279,3 +279,9 @@
 - Reconstructed `sub_0018100` to read the entity-tag table through receiver offsets `+0x58/+0x68`, look up the key, return an integer-converted value, or return the pointed-to default. Reused existing `unk/level.h` helper declarations.
 - ABI check found no contradiction. The TU compiles with `MATCH*`; no behavioral verification was run. Claim released.
 - Implementation commit: `f377d2e` (`Reconstruct TU 10 integer property accessor`).
+
+### TU 10 entity-tag typed accessors at 0x18140, 0x18180, 0x181c0
+
+- Reconstructed the entity-table lookup/default path for float (`0x18140`), string id (`0x18180`), and C string (`0x181c0`) values, reusing `unk/level.h` declarations.
+- ABI checks found no contradictions. The TU compiles with `MATCH*` for all three; no behavioral verification was run. Claims released. TU 10 now has 75 reconstructed source functions: 24 `MATCH`, 7 `MATCH*`, 44 `MISMATCH`.
+- Implementation commit: pending.

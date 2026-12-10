@@ -143,6 +143,11 @@ value when present and the caller's pointed-to default when the receiver object 
 absent. The existing `sub_079ea80`/`sub_079eb40` declarations in `unk/level.h` cover its calls.
 ABI check found no contradiction; object comparison reports `MATCH*`.
 
+The adjacent methods `sub_0018140`, `sub_0018180`, and `sub_00181c0` use the same entity-table
+lookup and fallback path for float, string-id, and C-string values respectively. They tail-call
+the matching conversions already declared in `unk/level.h` and compile with `MATCH*`; no
+behavioral verification was run.
+
 ## Reconstruction proposals with cross-TU dependencies
 
 `sub_0017b10` (0x17b10) looks up the incoming id in the dialog manager's audio-prefetch table,

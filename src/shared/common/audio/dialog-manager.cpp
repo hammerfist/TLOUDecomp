@@ -305,6 +305,42 @@ int32_t sub_0018100(const uint8_t *self, uint32_t key, const int32_t *defaultVal
     return *defaultValue;
 }
 
+// @func 0x00018140
+float sub_0018140(const uint8_t *self, uint32_t key, const float *defaultValue) {
+    const uint8_t *object = *reinterpret_cast<const uint8_t *const *>(self + 0x58);
+    if (object != nullptr) {
+        const auto *table = *reinterpret_cast<const Unk_EntityDbTable *const *>(object + 0x68);
+        const Unk_EntityDbValue *value = sub_079ea80(table, key);
+        if (value != nullptr)
+            return sub_079ebe0(value, defaultValue);
+    }
+    return *defaultValue;
+}
+
+// @func 0x00018180
+uint32_t sub_0018180(const uint8_t *self, uint32_t key, const uint32_t *defaultValue) {
+    const uint8_t *object = *reinterpret_cast<const uint8_t *const *>(self + 0x58);
+    if (object != nullptr) {
+        const auto *table = *reinterpret_cast<const Unk_EntityDbTable *const *>(object + 0x68);
+        const Unk_EntityDbValue *value = sub_079ea80(table, key);
+        if (value != nullptr)
+            return sub_079eba0(value, defaultValue);
+    }
+    return *defaultValue;
+}
+
+// @func 0x000181c0
+const char *sub_00181c0(const uint8_t *self, uint32_t key, const char *const *defaultValue) {
+    const uint8_t *object = *reinterpret_cast<const uint8_t *const *>(self + 0x58);
+    if (object != nullptr) {
+        const auto *table = *reinterpret_cast<const Unk_EntityDbTable *const *>(object + 0x68);
+        const Unk_EntityDbValue *value = sub_079ea80(table, key);
+        if (value != nullptr)
+            return sub_079ebd0(value, defaultValue);
+    }
+    return *defaultValue;
+}
+
 bool sub_0015160(Process *, void *);
 
 // @func 0x00014d40
