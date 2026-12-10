@@ -1802,4 +1802,32 @@ float _SimpleProbe(const Unk_Vec4* pStart, const Unk_Vec4* pDir, void* pResult, 
 // appended by o55-ndmisc-2).
 bool sub_09283d0(void);   // 0x9283d0
 
+// ---- TU 951 (no path; not reconstructed); appended by o55-ndfx-2 for wetfx.cpp (TU 1165) ----
+// Probe record of the batch cast helpers below: 0x90 bytes, stride 0x90.  sub_092a4f0 reads the
+// start (+0x00), the direction (+0x10) and the radius (+0x20) [V 0x92a540..0x92a56b]; the
+// initial values are from 0xa39a70.  Roles [I].
+struct Unk_CastProbe90
+{
+    Unk_Vec4 m_start;      // +0x00 [V]
+    Unk_Vec4 m_dir;        // +0x10 [V] passed with the fraction at 0x1145334
+    float    m_radius;     // +0x20 [V]
+    uint8_t  pad_24[0xc];
+    float    field_30;     // +0x30 [V] -1.0 initially
+    uint8_t  pad_34[0xc];
+    Unk_Vec4 field_40;     // +0x40 [V] 0 initially
+    Unk_Vec4 field_50;     // +0x50 [V]
+    Unk_Vec4 field_60;     // +0x60 [V]
+    Unk_Vec4 field_70;     // +0x70 [V]
+    uint32_t field_80;     // +0x80 [V] 0 initially
+    uint8_t  pad_84[0xc];
+};
+// Stores the source location used by the next kick (0x16d8f80 / 88 / 90) [V 0x929d40].
+void     sub_0929d40(const char* file, int32_t line, const char* func);
+// Opens the job with 'count' probes (vf_10(count, 1, flags, a4, 0, 0)), sets each probe and
+// the filter, and kicks [V 0x92a4f0].
+void     sub_092a4f0(Unk_CastJob* job, const Unk_CastProbe90* pProbes, uint32_t count,
+                     const Unk_ProbeFilter28* pFilter, uint32_t flags, int32_t a4);
+// Collects the results of a kicked job into the probes (rax written, 32-bit) [V 0x92a5c0].
+uint32_t sub_092a5c0(Unk_CastJob* job, Unk_CastProbe90* pProbes, uint32_t count);
+
 #endif // UNK_NDPHYS_H
