@@ -138,6 +138,11 @@ default pointer; when the receiver object or entry is absent, it returns the poi
 byte as a bool. Existing `unk/level.h` declarations cover the two helper calls. It compiles with
 `MISMATCH`; no behavioral verification was run.
 
+`sub_0018100` follows the same table path for an integer property. It returns the converted entry
+value when present and the caller's pointed-to default when the receiver object or entry is
+absent. The existing `sub_079ea80`/`sub_079eb40` declarations in `unk/level.h` cover its calls.
+ABI check found no contradiction; object comparison reports `MATCH*`.
+
 ## Reconstruction proposals with cross-TU dependencies
 
 `sub_0017b10` (0x17b10) looks up the incoming id in the dialog manager's audio-prefetch table,
