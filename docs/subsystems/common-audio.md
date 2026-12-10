@@ -62,6 +62,11 @@ to `RequestDialog`, preserving the manager, flags, facts, conversation, and call
 No name evidence is present. The reconstruction compiles and reports `MATCH`; this is an
 object comparison, not behavioral verification.
 
+`sub_00172f0` (0x172f0) does the same for three speakers, reading each id at +0xa8 and
+calling `RequestDialog` with count 3. No name evidence is present. It compiles but reports
+`MISMATCH`; objdiff shows differences in local array placement and register forwarding. No
+behavioral verification was run.
+
 The TU's reconstructed functions and build counts are tracked in
 [`docs/progress/codex-third.md`](../progress/codex-third.md). `MATCH`/`MISMATCH` report object
 comparison only; this callback has not had behavioral verification.
