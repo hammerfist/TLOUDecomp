@@ -126,3 +126,8 @@
 - Added local offset overlays for returned hash values, marked inferred, and typed the read-only 0x108b5c0 table as dwords. The original unmatched-override path reads `table[-1]`; that unguarded access is preserved and documented in source.
 - ABI check found no contradiction. The TU and all seven `common-audio.h` consumers compile; the function reports `MISMATCH` and has not been behaviorally tested. TU 10 now has 42 reconstructed functions: 14 `MATCH`, 2 `MATCH*`, 26 `MISMATCH`.
 - Implementation commit: `67e6469` (`Reconstruct TU 10 recursive speaker mask`).
+
+### TU 10 sorted entry removal
+
+- Reconstructed `sub_00158b0`: lower-bound search of sorted 0x18-byte records by key, removal of the matching record by shifting subsequent keys and 16-byte payloads, then decrement of the qword count.
+- ABI check found no contradiction. Its local offset views are inferred; it compiles and reports `MISMATCH`, with no behavioral test. TU 10 now has 43 reconstructed functions: 14 `MATCH`, 2 `MATCH*`, 27 `MISMATCH`.

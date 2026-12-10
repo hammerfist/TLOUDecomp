@@ -478,6 +478,49 @@ uint32_t sub_0015240(void *self, const Unk_Conversation *params, const uint32_t 
     }
     return bits;
 }
+
+// INFERRED: local views of the sorted 0x18-byte entries and the pointer/count container at 0x158b0.
+struct Unk_00158b0Entry {
+    uint32_t field_00;
+    uint32_t pad_04;
+    uint8_t field_08[0x10];
+};
+struct Unk_00158b0Array {
+    Unk_00158b0Entry *field_00;
+    uint8_t pad_08[8];
+    uint64_t field_10;
+};
+
+// @func 0x000158b0
+bool sub_00158b0(Unk_00158b0Array *array, const uint32_t *key) {
+    const uint32_t value = *key;
+    uint64_t remaining = array->field_10;
+    int32_t first = 0;
+
+    while (static_cast<int32_t>(remaining) > 0) {
+        const int32_t half = static_cast<int32_t>(remaining) / 2;
+        const int32_t middle = first + half;
+        if (array->field_00[middle].field_00 >= value) {
+            remaining = static_cast<uint32_t>(half);
+        } else {
+            first = middle + 1;
+            remaining = static_cast<uint32_t>(static_cast<int32_t>(remaining) - half - 1);
+        }
+    }
+
+    const uint64_t index = static_cast<uint64_t>(static_cast<int64_t>(first));
+    if (index >= array->field_10 || array->field_00[first].field_00 != value)
+        return false;
+
+    if (first < 0)
+        return true;
+    for (uint64_t source = index + 1; source < array->field_10; ++source) {
+        array->field_00[source - 1].field_00 = array->field_00[source].field_00;
+        memcpy(array->field_00[source - 1].field_08, array->field_00[source].field_08, 0x10);
+    }
+    --array->field_10;
+    return true;
+}
 // @func 0x00014d30
 int32_t sub_0014d30(void) {
     return 0x30;
