@@ -131,3 +131,4 @@
 
 - Reconstructed `sub_00158b0`: lower-bound search of sorted 0x18-byte records by key, removal of the matching record by shifting subsequent keys and 16-byte payloads, then decrement of the qword count.
 - ABI check found no contradiction. Its local offset views are inferred; it compiles and reports `MISMATCH`, with no behavioral test. TU 10 now has 43 reconstructed functions: 14 `MATCH`, 2 `MATCH*`, 27 `MISMATCH`.
+- Implementation commit: `1687cd3` (`Reconstruct TU 10 sorted entry removal`).
