@@ -1,6 +1,7 @@
 // shared/src/gamelib/gameplay/nav/nav-control.cpp (TU 902, 0x89df80..0x8a0071, 48 functions;
-// 38 reconstructed here).  Reconstruction by o55-nav-8.  Path from the assert file string
-// (SetPathYThreshold).
+// 43 reconstructed here).  Reconstruction by o55-nav-8 (0x89e040, 0x89f300, 0x89ff00 by
+// o55-nav-9).
+// Path from the assert file string (SetPathYThreshold).
 //
 // Unk_NavControl (unk/nav.h): the 0x90-byte navigation state NavCharacter allocates
 // (0x867c0b).  It holds the current nav mesh handle (the mesh's +0x10c use count is raised
@@ -15,12 +16,9 @@
 // Names with image evidence: SetPathYThreshold (assert function name).
 //
 // Not reconstructed (left out, claims released):
-//   0x89e040  relocation: calls NavMap's empty 0x886c90 with (map, delta, lo, hi), but
-//             nav-map.cpp defines that function without parameters (proposal in the report).
 //   0x89e6d0  1263 bytes, closest-poly search with links (sub_089a6e0, sub_089da70, ...).
 //   0x89ebd0  1329 bytes, path find setup on the NavMap job (BeginBuildAndPathFind).
-//   0x89f300  returns NavMap::sub_0886e10's bool, which nav-map.cpp declares void.
-//   0x89faf0, 0x89fd80, 0x89ff00, 0x89ffa0  static path-find parameter setup and result copy:
+//   0x89faf0, 0x89fd80, 0x89ffa0  static path-find parameter setup (0x89ffa0 inlines 0x89ff00):
 //             the Unk_StaticPathFindParams / Unk_PathFindResults layouts are not resolved
 //             far enough (bitfields at +0x282, the 0x410..0x464 result block).
 #include <stddef.h>
@@ -103,6 +101,18 @@ Unk_NavControl::Unk_NavControl()
     m_flags = kZero;
     m_flags.m_bits = 0x71;
     m_flags.field_2 = 0;
+}
+
+// @func 0x0089e040
+// INFERRED: relocation: lets the NavMap relocate itself (0x886c90, empty), then moves the
+// NavMap pointer when it lies in [lo, hi).
+void Unk_NavControl::sub_089e040(int64_t delta, uintptr_t lo, uintptr_t hi)
+{
+    if (m_pNavMap)
+        sub_0886c90(m_pNavMap, delta, lo, hi);
+    char* q = (char*)m_pNavMap;
+    if (q < (char*)hi && q >= (char*)lo && q)
+        m_pNavMap = (NavMap*)(q + delta);
 }
 
 // @func 0x0089e0a0
@@ -325,6 +335,15 @@ void Unk_NavControl::sub_089f2e0()
         m_pNavMap->sub_0886c60();
 }
 
+// @func 0x0089f300
+// INFERRED: waits for the NavMap job and copies its result path; false without a NavMap.
+bool Unk_NavControl::sub_089f300(Unk_NavMapPath* pOut)
+{
+    if (!m_pNavMap)
+        return false;
+    return m_pNavMap->sub_0886e10(pOut);
+}
+
 // @func 0x0089f320
 // INFERRED: the nearest point of the current mesh within 1.0 of pos (pos itself without a
 // mesh or poly).
@@ -541,4 +560,16 @@ void Unk_NavControl::sub_089fad0(Unk_Bitmap2dRay* pRay) const
 {
     if (m_pNavMap)
         m_pNavMap->ProbeReentrantPs(MapBits(m_pNavMap, 1), pRay);
+}
+
+// @func 0x0089ff00
+// INFERRED: waits for a static path search and copies its results out; returns the copied
+// +0x421 flag (false when there is no search).  `this` is not read.
+bool Unk_NavControl::sub_089ff00(Unk_PathFindResults* pResults, Unk_PathFindResults* pOut) const
+{
+    if (!pResults)
+        return false;
+    sub_0899850(pResults);
+    *pOut = *pResults;
+    return pOut->field_421 != 0;
 }

@@ -250,7 +250,7 @@ struct NavMap
     void sub_0886c30();                                         // same code as sub_0886c00
     void sub_0886c60();                                         // same code as sub_0886c00
     void BeginBuildAndPathFind(Unk_NavMapJob* pJob);            // 0x886d20
-    void sub_0886e10(struct Unk_NavMapPath* pOut);              // INFERRED: wait, then copy the result path
+    bool sub_0886e10(struct Unk_NavMapPath* pOut);              // INFERRED: wait, copy the result path; true if > 1 point
     void sub_0886ec0(Unk_Vec4& a, Unk_Vec4& b) const;           // INFERRED: clip a local-space segment to the grid
     void ClipPointLs(Unk_Vec4& p) const;                        // 0x887490 [string-evidence]
     void sub_08875c0(Unk_Vec4& a, Unk_Vec4& b) const;           // INFERRED: clip a world-space segment
@@ -320,6 +320,7 @@ struct Unk_NavMapPath
 extern void* g_167b450;
 
 void BuildAndPathfindJob(uint64_t arg);                         // 0x886ce0 job entry
+void sub_0886c90(NavMap* pMap, int64_t delta, uintptr_t lo, uintptr_t hi);  // empty; INFERRED: relocation (caller 0x89e040)
 
 // ---------------------------------------------------------------------------
 // Path-find job parameters and results (nav-path-find-job.cpp TU 898; the searches
@@ -372,7 +373,11 @@ void sub_06dd0e0(Unk_MultiPathFindParams* self);   // 0x6dd0e0 constructor (TU 7
 // One path result (0x470 bytes).
 struct Unk_PathFindResults
 {
-    uint8_t        pad_000[0x410];
+    // o55-nav-9: the former pad_000[0x410], split by the struct copy in nav-control.cpp
+    // 0x89ff00 (+0x000 as a dword, +0x010..+0x40f as 64 separate 16-byte assignments; the
+    // Unk_PathWaypoints layout [I]).  +0x004..+0x00f is not copied (alignment padding).
+    int32_t        m_count;        // +0x000 [V 0x89ff1e]
+    alignas(16) Unk_Vec4 m_points[64];  // +0x010 [V 0x89ff30]
     int32_t        field_410;      // +0x410 -1 when constructed
     uint8_t        pad_414[4];
     Unk_JobHandle* m_pCounter;     // +0x418 job counter
@@ -383,7 +388,11 @@ struct Unk_PathFindResults
     uint8_t        field_425;      // +0x425
     uint8_t        pad_426[0x1e];
     float          field_444;      // +0x444 FLT_MAX when constructed
-    uint8_t        pad_448[0x28];
+    // o55-nav-9: the former pad_448[0x28].  0x89ff00 copies +0x410..+0x447 as one block, then
+    // +0x450 as a 16-byte assignment and +0x460 as a dword; +0x448..+0x44f and +0x464..+0x46f
+    // are not copied (alignment padding).  Roles UNRESOLVED.
+    alignas(16) Unk_Vec4 field_450;  // +0x450 [V 0x89ff6b]
+    uint32_t       field_460;      // +0x460 [V 0x89ff7c]
 } __attribute__((packed, aligned(16)));
 
 // Results of BeginMultiplePathFind (0xd510 bytes).
@@ -440,6 +449,7 @@ Unk_PathFindResults* BeginStaticPathFind(const Unk_StaticPathFindParams& params,
 Unk_MultiPathFindResults* BeginMultiplePathFind(const Unk_MultiPathFindParams& params, const char* file,
                                                 uint32_t line, const char* func, uint32_t priority); // 0x8998a0
 void sub_0899cb0(Unk_MultiPathFindResults* pResults);   // 0x899cb0 wait for the searches, release the counter (o55-ailib-2)
+void sub_0899850(Unk_PathFindResults* pResults);        // 0x899850 wait for a static search, release the counter (o55-nav-9)
 
 // ---------------------------------------------------------------------------
 // Path waypoints (path-waypoints.cpp TU 894; inline accessors from path-waypoints.h).
@@ -1162,6 +1172,7 @@ struct Unk_NavControlFlags
 struct Unk_NavControl              // 0x90 bytes
 {
     Unk_NavControl();                                                          // 0x89df80
+    void     sub_089e040(int64_t delta, uintptr_t lo, uintptr_t hi);           // INFERRED: relocate (o55-nav-9)
 
     void     sub_089e0a0(Unk_NavMesh* pMesh);                                  // INFERRED: set the mesh (ref counts +0x10c)
     bool     sub_089e140(const Unk_Vec4& from, const Unk_Vec4& to) const;      // ray over map grid 3 clear
@@ -1185,6 +1196,7 @@ struct Unk_NavControl              // 0x90 bytes
     void     sub_089f1f0(void* p1);
     void     sub_089f280(void* p1);
     void     sub_089f2e0();
+    bool     sub_089f300(struct Unk_NavMapPath* pOut);                         // INFERRED: NavMap::sub_0886e10 or false (o55-nav-9)
     Unk_Vec4 sub_089f320(const Unk_Vec4& pos) const;                           // INFERRED: nearest point on the mesh
     uint32_t sub_089f3a0(const Unk_Vec4& pos, uint32_t typeMask, Unk_ActionPack** pOut, uint32_t maxOut, float radius) const;
     uint32_t sub_089f480(const Unk_Vec4& pos, Unk_ActionPack** pOut, uint32_t maxOut, float radius) const;
@@ -1200,6 +1212,7 @@ struct Unk_NavControl              // 0x90 bytes
     void     sub_089fa90(Unk_Bitmap2dRay* pRay) const;
     void     sub_089fab0(Unk_Bitmap2dRay* pRay) const;
     void     sub_089fad0(Unk_Bitmap2dRay* pRay) const;
+    bool     sub_089ff00(Unk_PathFindResults* pResults, Unk_PathFindResults* pOut) const;  // INFERRED: wait, copy out (o55-nav-9)
 
     Unk_NavMeshHandle m_hMesh;          // +0x00 [V]
     Unk_NavId         m_hPoly;          // +0x08 [V] NavPolyHandle id (NavPolyHandle has no default constructor)

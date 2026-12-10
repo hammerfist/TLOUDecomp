@@ -101,8 +101,9 @@ void NavMap::sub_0886c60()
 }
 
 // @func 0x00886c90
-// Empty.  UNRESOLVED: the only caller (0x89e040) passes a NavMap and three more arguments.
-void sub_0886c90()
+// Empty.  INFERRED: NavMap relocation (nothing to fix up); the only caller, the NavControl
+// relocation 0x89e040, passes (map, delta, lo, hi) in rdi/rsi/rdx/rcx.
+void sub_0886c90(NavMap* pMap, int64_t delta, uintptr_t lo, uintptr_t hi)
 {
 }
 
@@ -162,8 +163,9 @@ void NavMap::BeginBuildAndPathFind(Unk_NavMapJob* pJob)
 }
 
 // @func 0x00886e10
-// INFERRED: waits for the job, then copies the path (at most 64 points) out.
-void NavMap::sub_0886e10(Unk_NavMapPath* pOut)
+// INFERRED: waits for the job, then copies the path (at most 64 points) out.  Returns
+// whether the path has more than one point (setg al at 0x886e93, returned by 0x89f300).
+bool NavMap::sub_0886e10(Unk_NavMapPath* pOut)
 {
     WaitForJob(this);
     pOut->m_count = 0;
@@ -171,9 +173,11 @@ void NavMap::sub_0886e10(Unk_NavMapPath* pOut)
         if (pOut->m_count < 64)
             pOut->m_points[pOut->m_count++] = m_path[i];
     }
-    pOut->field_414 = m_numPath > 1;
+    const bool ok = m_numPath > 1;
+    pOut->field_414 = ok;
     pOut->field_410 = field_39e0;
     pOut->field_415 = field_39f1;
+    return ok;
 }
 
 // @func 0x00886ec0
