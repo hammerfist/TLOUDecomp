@@ -658,3 +658,15 @@ void     sub_0c6fbd0(Unk_RandomMother *state);                  // 0xc6fbd0 seed
 // bitmap-2d.cpp (TU 1395): bit of the cell at grid point p (x, z in cells); same prototype as the
 // definition.  Declared by o55-gctl-1 for the traversal controller (TU 194).
 bool sub_0bf3250(const Unk_Bitmap2d* bm, const float* p);   // 0xbf3250
+
+// ---- frame-params.cpp (TU 1059), the rest of the TU (appended by o55-ndmisc-2; same prototypes as
+// the definitions in src/shared/ndlib/frame-params.cpp).  sub_09b1f40 is declared in unk/startup.h,
+// sub_09b2060 in unk/render.h.
+extern uint8_t g_17151f0;                      // .bss right after the frame allocator; gate of the frame
+                                               // switches, tested with cmp byte,0 (read only here; owner TU UNRESOLVED) [V]
+void    sub_09b1900(void);                     // 0x9b1900 allocate the submit pools (GameSystemInitInternal)
+int64_t sub_09b2000(void);                     // 0x9b2000 s_lastPreparedFrameNumber [N]
+void    sub_09b2140(void);                     // 0x9b2140 initialise the frame allocator once
+void    DisableGameFrame(void);                // 0x9b21a0 [N]
+void    sub_09b23b0(void);                     // 0x9b23b0 undo DisableGameFrame [I]
+void    sub_09b2500(void);                     // 0x9b2500

@@ -1304,14 +1304,122 @@ void sub_0b43d00(void* const* ppTexture, void* p);
 // ---- render/ndgi/frame-submission.cpp (TU 1315; appended by o55-rnd-5) ----
 struct Unk_GnmQueue;   // unk/sce-gnm.h
 
-// Frame parameter block (0xa20 bytes, ring of 32 at 0x1700c30, frame-params.cpp 0x9b2060) [V];
-// only the fields the submission thread touches.
+// Frame parameter block (0xa20 bytes, ring of 32 at 0x1700c30, frame-params.cpp 0x9b2060) [V].
+// The fields between m_000 and m_9d0 were filled in by o55-ndmisc-2 from frame-params.cpp
+// (TU 1059): its inline constructor (static initialiser 0x9b2970) and the per-frame reset
+// inlined in PrepareNewRenderFrame (0x9b1a60).  Offsets [V]; roles [I] unless noted.
+struct Unk_SubmitEntry;
+
+// Glyph batch of render/util/glyph.cpp (TU 1356; 0x10 bytes [V]).  Same declaration as the
+// file-local one in glyph.cpp (appended by o55-ndmisc-2 for frame-params.cpp, which calls Init).
+class Unk_GlyphBatch
+{
+public:
+    void     Init(uint32_t maxGlyphs, uint32_t indexSlot);   // 0xba7f90
+    uint32_t m_maxGlyphs;   // +0x00 [V]
+    uint32_t m_count;       // +0x04 [V]
+    uint32_t m_drawn;       // +0x08 [V]
+    uint32_t m_indexSlot;   // +0x0c [V]
+};
+
+// Overlay of the two 0x48-byte members at +0x008 / +0x050: cleared by Clock::sub_0a74b60
+// (clock.cpp, process.h) and five words zeroed by the inline constructor [V 0x9b2989].
+// UNRESOLVED: the member type (Clock-sized and Clock-cleared, but Clock's constructors are
+// out of line and are not called here).
+struct Unk_FrameParamsClock
+{
+    uint8_t pad_00[0x10];
+    int32_t m_10;               // +0x10 [V ctor]
+    int32_t m_14;               // +0x14 [V ctor]
+    uint8_t pad_18[4];
+    int32_t m_1c;               // +0x1c [V ctor]
+    uint8_t pad_20[0xc];
+    int32_t m_2c;               // +0x2c [V ctor]
+    int32_t m_30;               // +0x30 [V ctor]
+    uint8_t pad_34[0x14];
+};
+
 struct Unk_FrameParams
 {
     int64_t  m_000;            // +0x000 [V 0xb4a15d] frame number [I]
-    uint8_t  pad_008[0x9c8];
+    Unk_FrameParams();         // inline in frame-params.cpp (static initialiser 0x9b2970)
+    void Reset();              // inline in frame-params.cpp (0x9b2970, 0x9b1a60) [I name]
+
+    Unk_FrameParamsClock m_008;   // +0x008 [V]
+    Unk_FrameParamsClock m_050;   // +0x050 [V]
+    uint8_t  pad_098[8];
+    Unk_GfxContext*  m_0a0;    // +0x0a0 [V 0x9b1d08] 'MainDraw' context
+    void*            m_0a8;    // +0x0a8 [V 0x9b1d15] sub_0b8fac0(&g_1a78788, frame)
+    Unk_GfxContext** m_0b0;    // +0x0b0 [V 0x9b1dbe] 3 contexts ('MenuDrawCallThread0' x2, '2dDrawCallThread0')
+    uint64_t m_0b8;            // +0x0b8 [V reset]
+    uint64_t m_0c0;            // +0x0c0 [V reset]
+    uint64_t m_0c8;            // +0x0c8 [V reset]
+    uint8_t  pad_0d0[8];
+    uint64_t m_0d8[4];         // +0x0d8 [V reset]
+    uint8_t  pad_0f8[0x20];
+    uint64_t m_118[3];         // +0x118 [V reset]
+    uint64_t m_130[2];         // +0x130 [V reset]
+    uint64_t m_140[3];         // +0x140 [V reset; ctor clears +0x148]
+    float    m_158;            // +0x158 [V reset] -1.0
+    uint8_t  pad_15c[4];
+    uint64_t m_160;            // +0x160 [V reset]
+    uint32_t m_168;            // +0x168 [V reset]
+    uint8_t  m_16c;            // +0x16c [V reset] 1
+    uint8_t  m_16d;            // +0x16d [V reset] 0
+    uint8_t  pad_16e[0xa];
+    uint64_t m_178;            // +0x178 [V reset]
+    uint64_t m_180;            // +0x180 [V reset]
+    uint64_t m_188;            // +0x188 [V reset]
+    int64_t  m_190;            // +0x190 [V reset] -1
+    uint32_t m_198;            // +0x198 [V reset]
+    uint8_t  pad_19c[4];
+    uint64_t m_1a0[2];         // +0x1a0 [V reset]
+    uint64_t m_1b0;            // +0x1b0 [V reset]
+    uint8_t  pad_1b8[0x188];
+    uint32_t m_340;            // +0x340 [V ctor]
+    uint8_t  pad_344[0xc];
+    uint64_t m_350;            // +0x350 [V ctor] stored with xchg (atomic)
+    uint8_t  pad_358[0x488];
+    uint32_t m_7e0;            // +0x7e0 [V ctor]
+    uint8_t  pad_7e4[0xc];
+    uint64_t m_7f0;            // +0x7f0 [V ctor] stored with xchg (atomic)
+    uint8_t  pad_7f8[8];
+    uint64_t m_800;            // +0x800 [V ctor]
+    uint8_t  pad_808[0x40];
+    uint64_t m_848;            // +0x848 [V 0x9b1cea] allocator (context 0x31) slot +0xb0 result
+    uint64_t m_850;            // +0x850 [V reset]
+    uint64_t m_858;            // +0x858 [V reset]
+    uint8_t  pad_860[0x14];
+    float    m_874;            // +0x874 [V reset] 960.0
+    float    m_878;            // +0x878 [V reset] 540.0
+    uint8_t  pad_87c[4];
+    uint8_t  m_880[0x19];      // +0x880 [V] 25 bytes cleared by ctor and reset
+    uint8_t  pad_899[7];
+    Unk_GlyphBatch m_8a0[4];   // +0x8a0 [V 0x9b1dc6..0x9b1e0b] Init(0x20000,0) (0x2000,1) (0x400,2) (0x1800,3)
+    uint8_t  m_8e0;            // +0x8e0 [V reset]
+    uint8_t  pad_8e1[7];
+    uint64_t m_8e8[2];         // +0x8e8 [V reset]
+    void*    m_8f8;            // +0x8f8 [V 0x9b1a31] sub_0b43f50 result, then sub_0b2d910(&m_8f8)
+    uint8_t  pad_900[0xd0];
     uint64_t m_9d0;            // +0x9d0 [V 0xb49fa3] TSC after the flip was submitted
+    uint64_t m_gfxEopTick;     // +0x9d8 [N] assert 'pNewFrameParams->m_gfxEopTick' (0x9b1ae9)
+    uint64_t m_9e0;            // +0x9e0 [V 0x9b2118]
+    uint64_t m_9e8;            // +0x9e8 [V reset]
+    Unk_SubmitEntry* m_9f0;    // +0x9f0 [V 0x9b1e33] quarter of the submit-entry pool (frame & 3)
+    uint64_t m_9f8;            // +0x9f8 [V reset]
+    uint8_t* m_a00;            // +0xa00 [V 0x9b1e3b] quarter of the 3 MB block (frame & 3)
+    uint64_t m_a08;            // +0xa08 [V reset]
+    uint64_t m_a10;            // +0xa10 [V reset]
+    uint8_t  pad_a18[8];
 };
+
+// ndgi callees of frame-params.cpp (TUs 1311 / 1313 / 1338, not reconstructed; appended by
+// o55-ndmisc-2).  Prototypes from the call sites [V abi].
+void* sub_0b43f50(void* pDevice);        // ndgi-orbis-device.cpp 'AllocateOrbisObject' (0x100 bytes, context 0x2e); the argument is not read
+void  sub_0b2d910(void* ppObject);       // ndgi-orbis.cpp: clears the object *ppObject points to [I]
+void  sub_0b3a820(void);                 // ndgi-orbis-device.cpp
+void* sub_0b8fac0(void* pObj, int64_t frame);   // TU 1338
+extern uint8_t g_1a78788[];              // object passed to sub_0b8fac0 [I]
 
 // One command buffer submit of a request (0x50 bytes, stride [V 0xb4a6e2]).
 struct Unk_SubmitEntry

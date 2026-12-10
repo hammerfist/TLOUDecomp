@@ -1797,4 +1797,9 @@ Locator  sub_08d2e90(const void* pBody, uint32_t index);   // 0x8d2e90 joint loc
 float _SimpleProbe(const Unk_Vec4* pStart, const Unk_Vec4* pDir, void* pResult, const void* pFilter,
                    float radius, bool a5, int32_t a6, float a7);
 
+// collision-cast.cpp (TU 948): true when no cast job is pending (g_16d8ba8 NULL or its +0x20 == 0)
+// [V 0x9283d0].  Asserted as 'ICollCastJob::IsAllComplete()' by DisableGameFrame (frame-params.cpp,
+// appended by o55-ndmisc-2).
+bool sub_09283d0(void);   // 0x9283d0
+
 #endif // UNK_NDPHYS_H

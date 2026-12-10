@@ -64,4 +64,8 @@ void sub_0c84c70(uint32_t channel, const char *fmt, ...);    // 0xc84c70  print 
 
 void sub_0c7dc10(void);                      // 0xc7dc10  memory.cpp, called at worker-thread exit
 
+// job-system.cpp (TU 1480), same prototype as the definition (also in corelib/job/job-system.h);
+// declared by o55-ndmisc-2 for frame-params.cpp (DisableGameFrame waits on it).
+bool sub_0c6b620(void);                      // 0xc6b620
+
 #endif // UNK_JOB_H

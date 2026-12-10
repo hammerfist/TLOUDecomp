@@ -59,4 +59,8 @@ uint32_t sub_095a2f0(Process* p);         // 0x95a2f0 sequence cutscene id
 // ---- cutscene-capture.cpp (TU 752) ----
 extern U8 g_1520560[];   // capture settings bytes: +4 enable gate (0x75a370), +5 double resolution (0x75a3a0) [V]
 
+// cutscene-util.cpp (TU 748), same prototype as the definition; declared by o55-ndmisc-2 for
+// frame-params.cpp (DisableGameFrame reads byte +0x13d of the result) [V 0x9b21cc].
+void* sub_0755580();   // 0x755580
+
 #endif // UNK_CUTSCENE_H
