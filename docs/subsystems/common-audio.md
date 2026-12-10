@@ -113,3 +113,9 @@ comparison only; this callback has not had behavioral verification.
 `g_001565d98`. The current shared declaration intentionally leaves that region as padding, so the
 function accesses the observed address through a byte pointer rather than extending the global
 structure layout. It compiles with `MISMATCH`; no behavioral verification was run.
+
+`sub_0017b70` writes a boxed value with type `2`. Starting from `0xc0000000`, it examines each
+remap pointer and considers its `+0x20` signed value only when the adjacent `+0x24` frame equals
+the game-interface frame at `+0x2eac`. It retains the largest signed candidate and writes only
+the low 32 bits to the boxed value, matching the observed store width. The ABI check found no
+contradiction; the function compiles with `MISMATCH`, and no behavioral verification was run.

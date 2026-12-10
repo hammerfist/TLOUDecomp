@@ -226,6 +226,26 @@ uint32_t sub_0017bd0(void) {
         reinterpret_cast<const uint8_t *>(&g_001565d98) + 0x10c);
 }
 
+// @func 0x00017b70
+void sub_0017b70(void *, Unk_BoxedValue *out, Unk_VoxRemap *const *remaps, int32_t count) {
+    int32_t result = static_cast<int32_t>(0xc0000000u);
+    if (count > 0) {
+        const uint32_t frame = *reinterpret_cast<const uint32_t *>(
+            reinterpret_cast<const uint8_t *>(g_1524a70.field_00) + 0x2eac);
+        for (int32_t i = 0; i < count; ++i) {
+            const uint64_t packed = *reinterpret_cast<const uint64_t *>(
+                reinterpret_cast<const uint8_t *>(remaps[i]) + 0x20);
+            if (static_cast<uint32_t>(packed >> 32) == frame) {
+                const int32_t candidate = static_cast<int32_t>(packed);
+                if (result < candidate)
+                    result = candidate;
+            }
+        }
+    }
+    *reinterpret_cast<uint32_t *>(&out->m_value) = static_cast<uint32_t>(result);
+    out->m_type = 2;
+}
+
 bool sub_0015160(Process *, void *);
 
 // @func 0x00014d40

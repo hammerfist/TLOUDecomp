@@ -238,3 +238,9 @@
 - Reconstructed `sub_0017bd0` as a no-argument 32-bit getter reading `0x1565ea4` (`g_001565d98 + 0x10c`). The shared global layout leaves this offset unnamed, so the implementation uses its address directly without changing the shared header.
 - The ABI check found no contradiction and the TU compiled with `MISMATCH`; no behavioral verification was run. Claim released after recording status.
 - Implementation commit: `7512c72` (`Reconstruct TU 10 global getter`).
+
+### TU 10 remap-frame boxed value at 0x17b70
+
+- Reconstructed `sub_0017b70`: scans remap records for the game-interface frame, retains the largest signed `+0x20` value from matches (starting at `0xc0000000`), then writes the 32-bit value and boxed type `2`. The unused first argument and four-argument ABI match the existing declaration.
+- ABI check found no contradiction. The TU compiles with `MISMATCH`; no behavioral verification was run. Claim released after recording status. TU 10 now has 61 reconstructed functions represented in the source, with 15 `MATCH`, 3 `MATCH*`, and 43 `MISMATCH`.
+- Implementation commit: pending.
