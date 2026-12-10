@@ -28,4 +28,4 @@
 - `python tools/tlou.py check`: 0 errors; warnings remain elsewhere in the shared working tree.
 - Next: inspect the remaining TU 10 functions, starting with its type factory and static initializer.
 - Initial implementation commit: `294d37f528e305f3ff3fcfa2b8af40043c64c165` (`Reconstruct dialog manager callbacks and TU 9 accessors`).
-- This follow-up unit's implementation commit hash will be added after commit creation.
+- Dialogue entity database accessor commit: `975c75786afc8971485648abe0da0d7248b2a3ae` (`Reconstruct dialogue entity database accessors`).
