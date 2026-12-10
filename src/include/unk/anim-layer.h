@@ -2173,3 +2173,9 @@ void              sub_09d77e0(uint32_t skelId, bool b);                // 0x9d77
 uint32_t          sub_09d77f0(uint32_t skelId, void* pArg);            // 0x9d77f0 notify listeners per entry
 void              ValidateAnimTable();                                 // 0x9d78e0 [N]
 void*             sub_0a5c960(const void* pTable, uint32_t index);     // 0xa5c960 (TU 1188) item by index [I]
+
+// anim-control.cpp (TU 1114) 0x9fade0: the anim control's layer of kind 2 (state layer) with id
+// 0x7339d08c, or NULL.  TU 1069 0x9b6a30: forwards the instance's +0x10c, +0x108, +0x110 to
+// sub_09d7100 (role UNRESOLVED).  Appended by o55-gbeh-1 for behavior-throw-grenade.cpp.
+void*               sub_09fade0(void* pAnimControl);              // 0x9fade0 (Unk_AnimStateLayer*; void* as the private copies in nd-game-object.cpp, nd-script-funcs.cpp)
+void*               sub_09b6a30(const Unk_AnimStateInstance* p);  // 0x9b6a30

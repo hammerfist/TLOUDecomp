@@ -25,7 +25,7 @@ public:
     virtual ~BehaviorTree();
     virtual void vf_10();
     virtual void vf_28(Unk_BehaviorRunner* pRunner, void* arg);
-    virtual void vf_30();
+    virtual void vf_30(Unk_BehaviorRunner* pNpc, void* pEvent);   // signature: Behavior (TU 131, o55-gbeh-1)
     virtual void vf_48();
     virtual void vf_60(Unk_Npc* pNpc);
     virtual const char* vf_68();
@@ -70,7 +70,7 @@ void BehaviorTree::vf_10()
 }
 
 // @func 0x00109120
-void BehaviorTree::vf_30()
+void BehaviorTree::vf_30(Unk_BehaviorRunner* pNpc, void* pEvent)
 {
 }
 

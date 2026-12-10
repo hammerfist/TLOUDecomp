@@ -74,7 +74,7 @@ void   sub_0776940(Unk_SsManager* pMgr, Process* pObj, StringId32 animId, float 
 void   sub_0778f80(const Unk_ProcessHandle* pWaiter, U32 a);
 void*  sub_0becb50(const Unk_BoxedValue* v);                     // BoxedValue::GetPointer
 void   sub_0bedd70(const char* fmt, ...);                        // error print
-void*  sub_0a73e90();
+// sub_0a73e90: unk/process.h (StringIdSelection*).
 bool   sub_001b080(void* p, Unk_ProcessHandleRec* pRec, U32 pid);
 void*  sub_0866f70(Process* p);
 Unk_BoxedValue* sub_0a71ca0(Unk_BoxedValue* ret, Unk_ProcessHandleRec* senderRec, U32 senderPid,

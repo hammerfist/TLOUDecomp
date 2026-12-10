@@ -16,7 +16,6 @@
 #include "unk/behavior.h"     // Behavior
 
 #define BEHAVIOR_PICK_UP_FILE "c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/ai/behavior/behavior-pick-up.cpp"
-#define BEHAVIOR_H ".\\game/ai/behavior/behavior.h"
 
 inline void* operator new(size_t, void* p) throw() { return p; }   // placement new (no <new> here)
 
@@ -48,15 +47,7 @@ struct Unk_Npc
     void*          m_pF40;         // +0xf40 [V]
 };
 
-// behavior.h: parameter blocks start with the behaviour's type id.
-template <typename T>
-static inline const T* BehaviorPunRequired(const void* pRawParams, U32 typeId)
-{
-    RECON_ASSERT(pRawParams, "pRawParams", BEHAVIOR_H, "BehaviorPunRequired", 0x32);
-    const T* pParams = (const T*)pRawParams;
-    RECON_ASSERT(pParams->m_typeId == typeId, "pParams->m_typeId == typeId", BEHAVIOR_H, "BehaviorPunRequired", 0x36);
-    return pParams;
-}
+// BehaviorPunRequired: unk/behavior.h.
 
 // Behavior base: unk/behavior.h.
 
@@ -76,7 +67,7 @@ public:
 
     BehaviorPickUp(const void* pRawParams);
     virtual ~BehaviorPickUp();
-    virtual bool vf_50(Unk_Npc* pNpc);
+    virtual void vf_50(Unk_Npc* pNpc);
     virtual void vf_60(Unk_Npc* pNpc);
 
     static void* TypeFactory(void* pParams, void* pMem);
@@ -113,10 +104,10 @@ BehaviorPickUp::BehaviorPickUp(const void* pRawParams) : Behavior(kBehaviorPickU
 }
 
 // @func 0x00118670
-bool BehaviorPickUp::vf_50(Unk_Npc* pNpc)
+void BehaviorPickUp::vf_50(Unk_Npc* pNpc)
 {
     Behavior::vf_50(pNpc);
-    return sub_01186a0(pNpc);
+    sub_01186a0(pNpc);   // Behavior::vf_50 returns void (o55-gbeh-1, TU 131)
 }
 
 // @func 0x001186a0

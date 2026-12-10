@@ -126,6 +126,9 @@ Unk_Vec4 sub_0c6e230(const Unk_Vec4 &a, const Unk_Vec4 &b, bool keepA);
 // TU 1485 (tu_1485.cpp): quaternion validity check (same prototype as the definition).  Declared
 // for leg-ik.cpp (o55-gik-1).
 bool sub_0c6e5d0(const Unk_Vec4 &q);
+// TU 1485 (tu_1485.cpp): yaw-only rotation quaternion facing the XZ projection of dir (same
+// prototype as the definition).  Declared for behavior-throw-grenade.cpp (o55-gbeh-1).
+Unk_Vec4 sub_0c6e0b0(const Unk_Vec4 &dir);
 
 // TU 1584 (not reconstructed).  INFERRED role: quaternion slerp (acosf, _FSin), t splatted.
 // Same declaration as nd-script-funcs.cpp's local one.

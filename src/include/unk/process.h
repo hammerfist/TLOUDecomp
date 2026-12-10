@@ -778,4 +778,10 @@ void sub_0a74940(Unk_PtrPair_1210* p, int64_t delta, uintptr_t lo, uintptr_t hi)
 // private copies in tu_0809.cpp and others.  Appended by o55-gcut-1.
 void sub_0a7f2f0(Process* p, const char* fmt, ...);
 
+// debug-selection.cpp (TU 1209) 0xa73e90: the debug process selection (StringIdSelection,
+// unk/text.h); same prototype as the private copies in process.cpp, ss-menu.cpp and others.
+// Appended by o55-gbeh-1.
+class StringIdSelection;
+StringIdSelection* sub_0a73e90();
+
 #endif // UNK_PROCESS_H

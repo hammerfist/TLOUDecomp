@@ -304,4 +304,66 @@ const void* sub_00c6a30();                                              // 0xc6a
 struct Unk_TaskNode;
 StringId32 sub_0648fa0(int kind, Unk_TaskNode* pNode);                  // 0x648fa0
 
+// ---------------------------------------------------------------------------
+// Appended by o55-gbeh-1 for ai/behavior/behavior-throw.cpp (TU 141) and neighbours.
+// Roles [I] from the call sites; argument registers [V abi].
+// ---------------------------------------------------------------------------
+class BoundFrame;
+// npc.cpp (TU 105).  0xac0f0 / 0xc0d00 assert 'priority >= 0 && priority < kLookAimPriorityCount'
+// with the message "Npc::SetLookAimMode(): Invalid priority %d" [N]; callers pass ("", 0, "")
+// for (file, line, function).
+// look-aim.cpp (TU 209): look/aim modes.  Base vt_1494c28 (constructor 0x1a9090 stores the
+// vptr, destructor 0x1a90a0 is empty); 7-slot vtables, slots not declared here.
+class Unk_LookAimMode
+{
+public:
+    Unk_LookAimMode();             // 0x1a9090
+    virtual ~Unk_LookAimMode();    // 0x1a90a0 (called directly on stack objects)
+};
+// vt_1494c70, 0x30 bytes: aim at a point (+0x10), +0x20 = 0, +0x24 = false, +0x25 = flag.
+class Unk_LookAimAtPoint : public Unk_LookAimMode
+{
+public:
+    Unk_LookAimAtPoint(const Unk_Vec4& pos, bool flag);   // 0x1aa290
+    Unk_Vec4 m_pos;    // +0x10 [V]
+    U32      m_20;     // +0x20 [V] 0
+    bool     m_24;     // +0x24 [V] false
+    bool     m_25;     // +0x25 [V] flag
+};
+// vt_1494eb0, 8 bytes: no data, implicit (inline) constructor [V behavior-throw-grenade.cpp].
+class Unk_LookAimMode_1494eb0 : public Unk_LookAimMode
+{
+};
+void sub_00ac0f0(Character* pNpc, const char* file, U32 line, const char* func, Unk_LookAimMode* pMode,
+                 U32 priority, float f);                                   // 0xac0f0 set look/aim mode
+void sub_00c0d00(Character* pNpc, const char* file, U32 line, const char* func, U32 priority);   // 0xc0d00 reset to the default mode
+bool sub_00b7a30(Character* pNpc, Unk_AiEntity* pEntity, BoundFrame* pOut);   // 0xb7a30 throw target frame of an entity [I]
+// throw-probe.cpp (TU 260): probe a throw at pEntity; fills pOut (+0x10 target position) and the
+// pick-up/throw controller parameters pCtrlParams.
+bool sub_0230d70(Character* pNpc, Unk_AiEntity* pEntity, const void* pTarget, void* pOut, void* pCtrlParams);   // 0x230d70
+// pick-up-controller.cpp (TU 188): constructor of a 0xe0-byte controller parameter block
+// (+0 = 0, +0x10 and +0x70 BoundFrames, +0xd0 = 1.0f).
+void sub_016c170(void* pParams);   // 0x16c170
+// ai-game-util.cpp (TU 119).
+bool sub_01067c0(Unk_AiEntity* pEntity);   // 0x1067c0
+// nav-character.cpp (gamelib TU 874).
+void sub_086a6b0(Character* pNpc, const Unk_Vec4* pPos);   // 0x86a6b0
+void sub_08691d0(Character* pNpc, const char* file, U32 line, const char* func);   // 0x8691d0 (callers pass "", 0, "")
+void sub_0869210(Character* pNpc, const char* file, U32 line, const char* func);   // 0x869210 counterpart of 0x8691d0
+// npc.cpp (TU 105).
+void sub_00a3fb0(Character* pNpc, const Unk_Vec4* pPos, bool b);   // 0xa3fb0
+bool sub_00a4510(Character* pNpc);                                 // 0xa4510
+// cover-controller.cpp (TU 202): the controller at npc +0x610 -> +8 -> +8.
+void sub_01978b0(void* pCoverCtrl);                                // 0x1978b0
+void sub_01979d0(void* pCoverCtrl, const BoundFrame* pFrame);      // 0x1979d0
+void sub_0197b60(void* pCoverCtrl);                                // 0x197b60
+// pick-up-controller.cpp (TU 188): float threshold looked up for an anim state (0xa24498ec table) [I].
+const float* sub_016c130(const void* p);                           // 0x16c130
+// dialog-manager.cpp (common/audio, TU 10; belongs with the dialog manager declarations in
+// unk/common-audio.h, which needs UNK_HASHTABLE_H_FILE: kept here).  Callers pass g_1565d90
+// and g_16207d0 (empty ConversationHandle, unk/sfx-process.h).
+class ConversationHandle;
+void sub_0017270(void* pMgr, StringId32 id, Character* pNpc, const void* a, const ConversationHandle* pHandle,
+                 const void* b);   // 0x17270 (reads pNpc +0xa8)
+
 #endif // UNK_GAME_AI_H
