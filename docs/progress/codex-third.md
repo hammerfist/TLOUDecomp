@@ -163,3 +163,4 @@
 - Reconstructed `RequestDialogInternal`: reject reentrant submissions through the existing assert path, allocate a type-3 request, copy its conversation handle and facts, store the callback context and flags, then append it to the vox request queue.
 - The function name is recorded as `string-evidence` from the assertion's `__FUNCTION__` string. Added a shared TU 16 declaration for the request fact-copy helper. ABI check found no contradiction; TU 10 and all six `common-audio.h` consumers compile. Build result is `MISMATCH`; no behavioral verification was run.
 - TU 10 now has 49 reconstructed functions: 14 `MATCH`, 3 `MATCH*`, 32 `MISMATCH`.
+- Implementation commit: `15415f9` (`Reconstruct internal dialog request enqueue`).
