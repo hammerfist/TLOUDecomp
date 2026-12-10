@@ -273,7 +273,7 @@
 
 - Inspected the function and its callers. The ABI indicates `this`, a `Unk_CameraLocation` pointer, and four float arguments. Its render-camera update requires TU 1240's `sub_0aaafd0`; no shared prototype exists in `unk/render.h`.
 - Released the claim without source changes. Proposed `bool sub_0aaafd0(const Unk_RenderCamera* pCamera);` for the render header owned by another agent. Behavior and the unresolved caller-specific float roles are documented in `docs/subsystems/ndlib-camera.md`.
-- Documentation commit: pending.
+- Documentation commit: `647b2ea` (`Document TU 1153 Set dependency`).
 
 ### TU 10 remap-frame boxed value at 0x17b70
 
