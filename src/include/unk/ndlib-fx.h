@@ -232,7 +232,8 @@ extern U8 g_1a75f30[];   // render globals: +0x550 / +0x568 constant allocators 
 extern U8 g_1a51360[];   // blend-state cache passed to RequestBlendState [V]
 extern U8 g_1a79368[];   // screen-quad helper of sub_0b90ea0 [V]
 extern U8 g_172e520[];   // frame state: +0x08 float time, +0x9a debug print, +0xa0 U32 [V]
-void  sub_0abd6e0(U8* pTargets, Unk_GfxContext* pCtx, uint32_t set, void* b, void* c, void* d);   // bind target set
+void  sub_0abd6e0(U8* pTargets, Unk_GfxContext* pCtx, uint32_t set, uint32_t slice, uint32_t mip,
+                  bool useDefaultDepth);   // bind target set (render-1: was void* b, c, d) [V 0xabd6f4]
 void  sub_0b309c0(Unk_GfxContext* pCtx, void* pSurface, U32 slot, U32 a);   // reads only dl of slot [V]                       // ndgi-orbis-device-context.cpp
 // The callee never reads r8; the callers pass the target index there [V 0xa38779].
 void  ClearRenderSurface(Unk_GfxContext* pCtx, void* pSurface, const void* pColor, U32 a, U32 index);

@@ -16,6 +16,7 @@
 #include "unk/assert.h"
 #include "unk/startup.h"                                // PushAllocator, PopAllocator, MakeThreadSafe, sub_0c7d010
 #include "../../corelib/memory/allocator-heap.h"        // AllocatorHeap, Unk_AllocatorPool_14f47b0
+#include "unk/foreground.h"                              // Unk_FgInstance, Unk_Foreground
 
 #define FOREGROUND_FILE "c:/perforce/discbot02/t1ps4final-1.11/shared/src/ndlib/render/foreground.cpp"
 
@@ -25,33 +26,12 @@ ND_TU_STATIC_HELPERS(sub_0ac59e0, sub_0ac5aa0)
 
 void* sub_0c814f0(size_t bytes, uint32_t id);   // operator new[] (memory-map id overload)
 
-// Render instance (fg-instance.cpp), 0x3f0 bytes, 16-byte aligned.
-struct __attribute__((aligned(16))) Unk_FgInstance
-{
-    U8 m_bytes[0x3f0];
-    Unk_FgInstance();       // 0xafb070
-    ~Unk_FgInstance();      // not called here; makes the array cookie appear [I]
-};
-void sub_0afb870(Unk_AllocatorPool_14f47b0* pPool);   // fg-instance.cpp: registers the instance pool [I]
+// Unk_FgInstance and sub_0afb870: unk/foreground.h (moved there by render-1 for fg-draw-mgr.cpp).
 
 static const U32 kMaxInstances = 0x2000;
 
-class Unk_Foreground
-{
-public:
-    Unk_Foreground();
-    void Init(U32 maxInstances);
-
-    struct Head
-    {
-        void*           m_table[0x80];  // +0x000
-        Unk_FgInstance* m_pInstances;   // +0x400
-    };
-    Head                      m_head;           // +0x000
-    U32                       m_maxInstances;   // +0x408
-    Unk_AllocatorPool_14f47b0 m_pool;           // +0x410 'FgInstanceData'
-    void*                     m_4e0 = NULL;     // +0x4e0
-};
+// class Unk_Foreground: unk/foreground.h (moved there unchanged by render-1; fg-draw-mgr.cpp
+// derives from it).
 
 // @func 0x00ac5bc0
 Unk_Foreground::Unk_Foreground()

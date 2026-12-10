@@ -275,6 +275,334 @@ Reconstructed upstream by o55-rnd-3 in parallel; that version is the one in the 
 version was dropped when this branch was rebased onto master, so there is one definition per
 function. Declarations are in the o55-rnd-3 section of `unk/render.h`.
 
+## ngen/geometry-desc.cpp (TU 1326, render-1)
+
+All 26 functions. This file loads geometry descriptions and upgrades their binary format.
+
+* **Loading.** `sub_0b60420` creates a description (`Unk_GeometryDesc`, 0x68 bytes), parses it
+  and then calls `ResolveReferences`. If either step fails, it deletes the description and
+  returns NULL.
+* **Linking references.** `ResolveReferences` links names to texture, material and part indexes.
+  It uses sorted string-id to index arrays, searched by binary search. The assert
+  `textureMapIndex >= 0` is at line 0x102.
+* **Format upgrades.** `PrepareBinary` upgrades a binary of version 12, 13, 14 or 15, one version
+  at a time, to version 16. Each step uses per-element converters.
+* **Bounding boxes.** They start at (+1e6, +1e6, +1e6) for the minimum and (-1e6, -1e6, -1e6) for
+  the maximum.
+
+## ngen/vertex-stream.cpp (TU 1322, render-1)
+
+All 19 functions.
+
+* **Streams.** A stream (`Unk_VertexStream`, 0x30 bytes) holds a GPU buffer, a header (attribute
+  count, owns-buffer flag, stride, vertex count) and up to four attribute definitions.
+* **Linking to a shader.** A stream set has 32 streams. `LinkToShader` matches each shader input
+  to the *last* stream that defines its semantic and fills the input-layout elements.
+* **Error stream.** Any input without a matching stream uses the error stream. This is one
+  shared stream of 0x1000 grey vertices (0.5, 0.5, 0.5, 1), built on first use under a spin lock.
+* **Byte matches.** The two semantic searches reproduce the original exactly (MATCH).
+
+## ngen/object-cache.cpp (TU 1323, render-1)
+
+All 15 functions. The cache is `Unk_ObjectCache` (0x2680 bytes, global `g_1a51360`). It reuses
+GPU state objects in five sections:
+
+| Section | Limit |
+|---|---|
+| Input layouts | 0x400 |
+| Blend states | 0x20 |
+| Depth-stencil states | 0x20 |
+| Rasterizer states | 0x10 |
+| Sampler states | 0x10 |
+
+* **Section layout.** Each section has a hash table, an object array, a count and a
+  reader/writer lock. In the lock word, bit 63 marks a writer and the low bits count readers.
+* **Requests.** A `Request*` function hashes a packed key with `sub_0c68740`. The rasterizer key
+  is 8 bits and is used directly as its hash. The function looks the key up under the read lock.
+  On a miss it takes the write lock and looks up again, but only if the count changed in between.
+  It then creates the object, stores it and inserts its index.
+* **Cache off.** If the render option byte `g_181a770[0x7b2]` is clear, every request creates a
+  new object.
+* **Hash table.** The table comes from the inlined header `ndlib/util/splash.h`; its class name is
+  unknown (`Unk_SplashTable<kBits>`).
+  * Buckets hold 4 keys and 4 values. Each key hashes to two buckets, using the multipliers
+    0x9e3779b1 and 0x811c9dc5.
+  * Lookup is SSE code inlined at every caller.
+  * `Insert` is compiled once per table size: 0xb582b0 (256 buckets), 0xb58960 (8), 0xb59460 (4).
+* **Original bugs, kept.**
+  * When `Insert` gives up after (buckets × 32 − 1) evictions, the last evicted entry is lost.
+  * `UpdateSamplers` asserts `count < 0x10`, so the assert fires when the sampler table is full.
+  * `UpdateSamplers` never frees the previous sampler descriptor array.
+* **Global type.** `g_1a51360` is still declared as a byte array in `unk/ndlib-fx.h`, so
+  `object-cache.cpp` defines it with its real type and does not include that header.
+* **Proposal.** Users of `g_1a51360` could switch to `Unk_ObjectCache` from `unk/render.h`.
+  `wetfx.cpp` reads `+0x2670`, which is `m_pSamplerSharps`.
+
+## ngen/const-buffer-mgr.cpp (TU 1328, render-1)
+
+29 of 41 functions: the constant-buffer pools, the statistics and the static initialiser.
+
+* **Pools.** A pool (`Unk_CBufferPool`, 0x40 bytes) holds reference-counted constant buffers,
+  keyed by the 64-bit id of their layout description (`Unk_CBufferInfo`). There are
+  76 + 2 static pools, at `g_1a74310`, `g_1a74350[0x4c]` and `g_1a75650`.
+* **Scopes.** Each pool has one of eight scopes: Global, View, Material, Instance,
+  InstanceFrame, SubInstance, LightEnv, VertexStream. `CBufferScope` maps a scope's name id to
+  its number. `RegisterCBufferInfo` uses the scope to name each new buffer, for example
+  "Material ConstantBuffer".
+* **Registering.** `RegisterCBufferInfo` adds a reference. On first use it creates the buffer
+  (memory type 0x2f) in the first free slot. `sub_0b62550` and `sub_0b62660` remove references.
+  At zero the buffer is released, and free slots are trimmed from the end.
+* **Counters.** `g_1a756c0` counts the bytes of all registered buffers and `g_1a756d0` counts
+  the buffers.
+* **Rebuilding.** `sub_0b62760` rebuilds a pool's dirty buffers. Each layout variable is copied
+  from the named parameter that has the same name and size, otherwise from its default data.
+  * Over 0x40 bytes it uses memcpy, otherwise a dword or qword loop.
+  * A pass is wrapped in `sub_0b308e0` and `sub_0b308f0` unless the context byte `+0xe888` is
+    set.
+* **Timing printout.** `sub_0b62e50` prints the per-frame timing counters in milliseconds when
+  render option `+0x35c` is set, then resets them. 'RingAlloc' is always printed as 0.0.
+* **Reference list.** `Unk_CBufferRefList` is a sorted (key, count) array of 0x400 entries.
+* **Original quirks, kept.**
+  * Releasing all buffers leaves each slot's key and reference count in place.
+  * `sub_0b622a0` is a loop over the used slots whose body is empty in this build.
+  * `sub_0b62760` clears the pool's dirty flag while holding only the read lock.
+* **Byte matches.** 6 functions are MATCH and 6 MATCH* with clang 3.8.1.
+* **Not reconstructed (released).**
+  * The large per-pass update `0xb63030` (34 callers).
+  * The registry `g_1a53ad0` functions `0xb63c70`, `0xb64580`, `0xb648a0` and `0xb64bd0`. The
+    registry uses its own 4096-bucket splash table, whose `Insert` (`0xb642b0`) is a second copy
+    of the one in `object-cache.cpp`.
+  * The job-side helpers `0xb65320`, `0xb653d0`, `0xb65660`, `0xb65710`, `0xb65a70`, `0xb65b60`.
+* **Proposal.** Move the `Unk_SplashTable::Insert` template body into a shared header so both TUs
+  can instantiate it.
+
+## texture-dictionary-manager.cpp (TU 1260, render-1)
+
+All 23 functions reconstructed; the layout is `Unk_TexDictMgr` in `unk/render.h`, global
+`g_17aaa40` (0x62040 bytes).
+
+* **Slots.** `Login` (0xac8500, tail-called by `PackageLoginResItem`) relocates the dictionary's
+  entries by the package's `field_010` and stamps them with `field_144`. It then takes one of
+  `kMaxDictionaries` (30) slots, opens the pak with `OpenAsync` (directory +0x1598 or +0x1998
+  of the game config, as `package-mgr.cpp` does) and calls `AddDictionary`. `Logout` closes the
+  file (CloseAsync, ReleaseOp ×2, wait), calls `RemoveDictionary` and moves the last slot into
+  the hole. Both run under `m_lock`.
+* **Double-buffered lookup.** Entries, entry counts and the id → index table exist twice,
+  selected by `m_dictionaryGeneration & 1`. Readers call `sub_0ac95a0`, which adds a reader to
+  the job counter `m_pReaders` and returns the generation. They pass that generation to the
+  `UnGuarded*` functions, which assert it is still current, and finish with `sub_0ac9630`.
+  Writers do the following:
+  1. Wait until they are the only reader (`sub_0ac9440`: counter +1, `sub_0c6b160(c, 1, 0)`,
+     counter −1).
+  2. Copy the current buffer into the other one (`sub_0ac9650`).
+  3. Edit the other buffer.
+  4. Bump the generation under `m_generationLock`.
+* **Table.** This is the corelib `Unk_HashTable<uint32_t, uint32_t>` (`unk/hashtable.h`), with
+  50000 nodes and allocator context 5. It is used as a multimap: the out-of-line `Insert`
+  (0xac9aa0) never looks up the key, and `RemoveDictionary` follows the chain to the node whose
+  key and value both match. After removal, later indices are shifted down, the entry array is
+  compacted with `memmove`, and the other slots' `m_firstEntry` values are adjusted.
+* **Timing.** Add and Remove each record two times from TSC ticks: the whole call, and the time
+  after the wait. They also keep maxima of both. Original quirk, kept as is: `AddDictionary`
+  stores the current time into its second maximum (+0x62004) instead of taking the max.
+* **clang 3.8.** MATCH 3 (the empty functions), MATCH* 4, MISMATCH 16.
+  * Most mismatches are scheduling or register allocation, with sizes within a few bytes.
+  * In the original, the table `Init` is inlined into `sub_0ac8280`, and the static
+    initializer's 30-slot clear loop is fully unrolled. clang 3.8 does neither for this source.
+
+## fg-draw-mgr.cpp (TU 1254, render-1)
+
+28 of 30 functions are reconstructed. The two that are not, `PrepareInstanceForRendering`
+(0xac2490, 3133 bytes) and its matrix-pass sibling 0xac3b80, do per-anim-data joint and matrix
+work on `Unk_AnimData` internals. Both are declared in `unk/foreground.h` and released.
+
+* **Shared-header change.** New header `unk/foreground.h`. `Unk_FgInstance`, `sub_0afb870` and
+  `class Unk_Foreground` were moved there unchanged from `foreground.cpp` (opus55-nav-1). The
+  move was needed because `Unk_FgDrawMgr` (g_17a8d00, 0x1988 bytes) derives from
+  `Unk_Foreground`. `foreground.cpp` now includes the header, and its function bodies are
+  untouched.
+* **Instance bitmaps** (8192 bits each):
+  * `m_head.m_table`: in use.
+  * `m_allocated`: allocated since the last `FrameBegin`.
+  * `m_freed[frame & 3]`: freed in that frame.
+
+  How the bitmaps are used:
+  * `AllocateInstance` takes the lowest index clear in all six maps and appends it to the anim
+    data's driven-instance list. The list is the u32 array at `Unk_AnimData +0xf8/+0xfc/+0x100`,
+    whose names come from asserts.
+  * `FreeInstance` moves the instance's bit to `m_freed` of the current frame.
+  * `FrameBegin` merges `m_allocated` into `m_table`. It then releases (`sub_0afb120`) the
+    instances freed three frames ago, after asserting that the render frame's
+    `m_gfxEopTick` (+0x9d8) is set.
+* **Prepare pass.** `sub_0ac1580(bucket, arg)` selects the anim slots of a bucket: allocated
+  (bitmap 0 clear), in bucket bitmap 8+b, and not in bitmap 4. It then either runs
+  `PrepareInstanceForRendering` through `sub_09ffcc0`, or, when `g_1525ff0` is set, splits the
+  list into six ranges (`floorf(count/6 * k)`) for `PrepareFgJob` jobs started through
+  `SpawnerJob`. The static initializer registers the job name "PrepareFgJob".
+* **clang 3.8.** MATCH 3, MATCH* 9, MISMATCH 16; most sizes are within a few percent.
+  `AllocateInstance` and `FrameBegin` are larger because clang 3.8 unrolls their bitmap OR loops
+  more than the original does.
+* **Original quirk.** The `m_1980` force flag reaches the job path via `Unk_FgPrepareCtx`. It is
+  cleared only by `sub_0ac3710`.
+
+## lighting/post-lut.cpp (TU 1306, render-1)
+
+All 37 functions are reconstructed. The TU holds two objects.
+
+* **LUT table manager** (`g_1961b70`, `Unk_LutTableMgr`, called "LutTableManager" in its log
+  messages). It loads colour-grading LUTs from `<data root>/lut0/<name>`.
+  * Eight reference-counted entries of 0x60 bytes.
+  * `RequestLoadLut` starts an async open. `Update` (`sub_0b212d0`, called from
+    `PreProcessUpdate`) moves each entry through opening → reading → closing → loaded/failed.
+    `ProcessClosing` builds the texture.
+  * `RequestUnloadLut` queues an unload. `sub_0b22340` (`GameFramePreRenderUpdate`) drops the
+    reference two frames later.
+  * `ForceLoadLutSync` does the same work with blocking reads.
+* **Name format.** `name.dds` or `name.png`, optionally followed by
+  `,minX,maxX,minY,maxY,minZ,maxZ` (`sub_0b21780`; the default bounds are ±FLT_MAX). Raw LUTs
+  are 32x32x32 RGBA8 (`kTotalLutSize` 0x20000).
+* **Staging memory.** Each LUT is staged in a 0x20000-byte slot (`AllocateLutMemory` /
+  `FreeLutMemory`): two loading-heap pages of four slots each. The slot is freed once the
+  texture exists.
+* **Swizzle.** With the game flag at game interface +0x2e9d, `sub_0b21d30` rewrites a raw LUT
+  stored in 3D Morton order into linear order and rotates each texel right by 8 bits.
+* **Post LUT state** (`Unk_PostLut`, owned by the post pipeline):
+  * `sub_0b1f970` creates the identity LUT (`CreateDefaultLut`), a blend target with view and
+    UAV, and a 16-byte constant buffer.
+  * `sub_0b1ff40` picks this frame's LUT from the render settings (+0xb44 / +0xb48 ids,
+    +0xb4c weight). Id 0 means the identity LUT.
+  * `sub_0b1fd00` runs the blend compute pass (shader at render globals +0x2f8, 4x4x4 groups).
+* **Original bugs kept:**
+  * `sub_0b20310` tests the pending unload request at the entry index instead of the loop index.
+  * `sub_0b1ff40` looks up LUT A's id after force-loading LUT B.
+  * `sub_0b21780` upper-cases ".png" before checking that it was found.
+* **Names added** (string-evidence, assert function names): `UpdateLutTextureHashTable`
+  (0xb1fe10) and `CreateDefaultLut` (0xb1fbe0).
+* **Shared header.** The new types and prototypes are appended to `unk/render.h`. It also gains
+  declarations for ndgi `sub_0b3fe40` / `sub_0b41010` / `sub_0b418c0` and for texture-mgr-base
+  `sub_0b01ff0`, `sub_0b020e0` and `CreateDdsTextureFromMemory`. All of these are unreconstructed.
+* **Proposal.** `Unk_DcHashTable` is defined in `script-manager.cpp`. `sub_0b1fed0` reads its
+  fields through a file-local view, `Plut_DcTableView`. Moving the struct into `unk/script.h`
+  would let both files share it.
+* **clang 3.8.** MATCH 6, MATCH* 10, MISMATCH 21. Most function sizes are within a few percent.
+  `Update` and `ForceLoadLutSync` are smaller than the original because clang 3.8 does not inline
+  the per-state helpers or the free-entry search.
+
+## render-target-mgr.cpp (TU 1253, render-1)
+
+39 of 46 functions reconstructed (`compiles`; default compiler MATCH 2, MATCH* 2; clang 3.8 MATCH 3,
+MATCH* 10). Released: the compute passes `sub_0abe250`, `sub_0abe480`, `sub_0abe6f0` and `sub_0abe910`,
+which build Gnm resource descriptors inline; the per-frame target creation `sub_0abf090` (1.5 KB) and
+`sub_0abf690` (3.8 KB); and `sub_0ac0590`.
+
+* **Manager** `g_17a1290` ('g_renderTargetMgr' in assert text), typed as `Unk_RenderTargetMgr` in
+  `unk/render.h`. It holds 182 colour targets (0x58 bytes each, from +0), 26 depth targets (0x60 bytes,
+  from +0x3e90) and 159 target sets (0x50 bytes, from +0x4850: a count, up to 8 colour-target pointers and
+  one depth-target pointer). At +0x7a00..+0x7a38 are eight back-buffer surface arrays, allocated by
+  `sub_0abe110` (three entries each, except +0x7a20, which has one default depth surface).
+* **Per slice/mip arrays.** Every target keeps views, surfaces and UAVs indexed
+  `(wholeArray ? 0 : slice * numMips) + mip`. A "whole array" target has one surface per mip that covers
+  every slice. Each array records its allocation context: 0x34 for texture kind 5, otherwise 0x2e.
+* **Binding.** `sub_0abd6e0` (BindRenderTarget), `sub_0abd920` (BindRenderTargetArray) and `sub_0abdad0`
+  (BindRenderTargetWithRwBuffers) each format a profiling name that is never used, set the surfaces with
+  `sub_0b2f840` / `sub_0b2fdf0`, and set a viewport the size of the depth target at that mip (or of the
+  first colour target when there is no depth target).
+* **Original behaviour kept:**
+  * `CreateTexture` clears the view slot before it validates `bufferUsage`.
+  * Shutdown (`sub_0abeed0`) releases only element 0 of the +0x7a00 and +0x7a08 arrays and frees them
+  with scalar delete.
+  * `sub_0abc8a0` calls `sub_0b3fa80` and ignores the result.
+* **Shared-header change:** `sub_0abd6e0` was declared in both `unk/ndlib-fx.h` and `unk/render.h` as
+  `(..., void* b, void* c, void* d)`. The machine code reads two 32-bit values and a byte (slice, mip,
+  useDefaultDepth) [V 0xabd6f4, 0xabd71a]. Both declarations are corrected. The seven existing callers
+  pass `NULL` / `0`, which still compiles and keeps their meaning (slice 0, mip 0, no default depth).
+* **Proposal:** `Unk_RtTarget` / `Unk_RtTargetSet` in `unk/ndlib-fx.h` (o55-rnd-4) are partial views of
+  `Unk_RtColorTarget` / `Unk_RtSet`. Merging them needs `render.h` and `ndlib-fx.h` to be includable
+  together everywhere; that change is left to the owner.
+
+## tu_1297.cpp (TU 1297, render-1)
+
+All 5 functions: the `Unk_LoadedTexture` slot constructor (`sub_0b04330`), its release (`sub_0b04370`:
+the view, the 2D texture and the volume texture) and `sub_0b04350`. That last one drops the reference
+to a texture that has neither a uid nor a hash-table entry. Clang 3.8: MATCH* 3. The source path is
+unknown (no path string); the TU sits between texture-mgr-base.cpp and texture-mgr.cpp.
+
+## interface/texture-mgr-base.cpp (TU 1295, render-1)
+
+33 of 34 functions reconstructed (`compiles`; default compiler MATCH 1; clang 3.8 MATCH 1, MATCH* 4, and
+most other sizes within a few percent). Released: DumpCsvStats (0xb02560), which writes a CSV report
+through the file system.
+
+* **The manager** (g_1820740; the DDS error text calls it 'TextureMgr') is the file-local `Unk_TexMgr`.
+  It is 0x1015b0 bytes and contains:
+  * a spin lock, `m_accessLock` [N]. It uses the same idiom as `unk/memory.h`, and the `Unguarded...`
+    functions assert that it is held;
+  * a uid → slot `Unk_HashTable<uint32_t, uint32_t>` with 0x2000 nodes. Its `Insert` is emitted at
+    0xb02d30 and marked through an explicit instantiation;
+  * five 8192-bit sets: used slots, slots with a 2D texture, slots with a volume texture, and two more;
+  * 0x2000 slots of `Unk_LoadedTexture` (0x68 bytes, in `unk/render.h`; `kMaxLoadedTextures` [N]);
+  * two ring queues, one for texture release and one for Map2D release. Each entry stores the frame
+    that queued it. The queue is drained only while `sub_09b2010(frame)` reports that frame finished;
+  * a 16-entry sorted table, filled by Init with twelve constant 32-bit keys, all with value 1.
+    FinalizeLoad copies a slot's value from this table into the slot's `m_38`. The strings behind the
+    keys are UNRESOLVED.
+* **Slot reference count:** `m_refCount` is a signed 31-bit field. Bit 31 of the same word says the
+  uid is registered in the hash table. Dropping the last reference (`UnguardedUnlink`) removes the uid
+  from the hash table and queues the slot. The slot is freed later, when the queue is drained.
+* **DDS loading:** `CreateDdsTextureFromMemory` accepts DXT1 and DXT5 only. It builds a 2D texture
+  (`CreateTextureMap2d`), or a volume texture (`sub_0b3fe40`) when the header has a depth, after
+  `CreateSubResDescription` lays out each slice and mip. Slices are 128-byte aligned, and formats
+  0x46–0x53 are treated as 4×4-block compressed.
+* **Release-build details:** the debug-name helpers `sub_0b3aa30` / `sub_0b3aa40` return NULL / do
+  nothing. As a result, `m_fileName` is always NULL, the by-name lookup (`sub_0b00650`) never finds
+  anything, and DumpStats is left with only its loops and asserts.
+* **Original behaviour kept:**
+  * `sub_0b00920` does not free anything when the file read fails.
+  * The fallback search in FindTextureById has an empty body.
+  * The shutdown (`sub_0b014f0`) leaves the slots' uids and both release queues as they are.
+* **Names added (string-evidence, the asserts' function names):** `UnguardedTryAddReference`,
+  `UnguardedUnlink`, `QueueTextureRelease`, `UnguardedQueueMap2DRelease`.
+* **Shared-header changes (`unk/render.h`, render-1's own post-lut section):**
+  * `sub_0b01ff0`'s sixth parameter is the width output (`uint32_t*`), not an allocation context.
+  * `CreateDdsTextureFromMemory`'s parameters now have their roles (format, width and height outputs,
+    2D and volume texture outputs, srgb).
+  * `Unk_TexMgrResult` is now a typedef of `Unk_LoadedTexture`.
+  * `post-lut.cpp` keeps the original's quirk of passing its allocator context's stack slot as the
+    width output [V 0xb21074].
+* **Proposal:** `texture-map.cpp` (another agent's file) declares `sub_0b01ff0` with its own `extern`
+  and different parameter types. It should use the `unk/render.h` declaration instead.
+
+## ingame-shaders.cpp (TU 1233, render-1)
+
+25 of 26 functions reconstructed (`compiles`). Default compiler: MATCH 1. Clang 3.8: MATCH 2, MATCH* 3; most
+other functions are within 10% of the original size. Released: `sub_0a985e0` (2.7 KB), which reads
+`%s/shaders/src/files.json` through json-dom.cpp to fill the library and sets `g_178c810`.
+
+* **The shader library** `g_178c798` (0x78 bytes; the layout `Igs_ShaderLib` is file-local) has four groups:
+  vertex (+0x10), pixel (+0x30), geometry (+0x48) and compute (+0x60). Each group has a count, an array of
+  0x30-byte entries (name at +0x10, name id at +0x18) and a table of 8-byte shader slots. The vertex group
+  has one more table, at +0x28, for the vertex-shader signatures. The group names come from the assert
+  functions `Get{Vs,Ps,Gs,Cs}ShaderByName[Id]`.
+* **Loading:** each group has a batch loader. It submits one `LoadShaderBinary` job per entry with
+  priority 3 and affinity 0x3f, and waits on a job counter.
+  * The job builds `<root>/shaders/bytecode/<name><suffix>`. The suffix is `.vxo`, `.pxo`, `.cxo` or
+    `.gxo` for job types 0 to 3 (a table at 0x14ef090).
+  * The root is a path in the game interface object, at +0x1dd8 or +0x21d8.
+  * The job reads the file. If that fails it may retry under the second root. It then asserts on the
+    result ("Could not load shader '%s' bytecode at %s!", reported under the inlined function name
+    `LoadFile`).
+  * Under a lock shared by the batch, it releases the old shader and creates the new one through ndgi
+    (memory type 0xf).
+* **Look-ups:** by name (an inline string compare) or by name id; both return the slot or NULL.
+  * Original behaviour kept: the by-id asserts format "No .. shader with name '%s'" with "" instead of
+    the id.
+  * Three more look-ups (`sub_0a9a730/780/7d0`) match a key made from two dwords of the shader object.
+    What those dwords hold is UNRESOLVED.
+* **Shutdown:** `sub_0a9a830` releases every slot and frees the tables, but keeps the entry arrays.
+* **Shared-header change (`unk/render.h`, appended):** declarations for this TU and for 10 ndgi shader
+  create and release calls. The return values of those ndgi calls are unused here, so they are declared
+  `void` (INFERRED).
+
 ## clang 3.8.1 verification (render-1)
 
 With stock clang 3.8.1 installed (`C:\LLVM-3.8.1`), today's files were diffed function by function.

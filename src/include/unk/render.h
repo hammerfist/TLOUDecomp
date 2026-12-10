@@ -72,7 +72,7 @@ void*    sub_0b43fe0(Unk_GfxDevice* pDevice, const Unk_VertexElemDesc* pDesc, ui
                      void* pCode, uint64_t codeSize);          // 0xb43fe0 vertex layout [I]
 
 // ingame-shaders.cpp (TU 1233): look-up by name [N assert function 'GetVsSignatureByName',
-// message "No VS shader with name '%s'"]; not reconstructed here.
+// message "No VS shader with name '%s'"].  The result is the signature slot.
 extern uint8_t g_178c798[];   // shader library passed to sub_0a99f00 [V 0xab98d9]
 Unk_VsSignature* sub_0a99f00(void* pLib, const char* name);  // 0xa99f00
 
@@ -804,7 +804,7 @@ void CreateForegroundLightEnvsList(uint32_t count, Unk_ForegroundLightEnvParams*
 // lighting/ssr.cpp (TU 1302), o55-rnd-3.  Type names are placeholders.
 // ===========================================================================
 
-// ingame-shaders.cpp (TU 1233), not reconstructed: look-up by name id in the shader library
+// ingame-shaders.cpp (TU 1233): look-up by name id in the shader library
 // g_178c798; the result points at an 8-byte slot of the library's table (+0x20).
 void** sub_0a9a3c0(void* pLib, uint32_t nameId);   // 0xa9a3c0 [N assert function 'GetVsShaderByNameId']
 void** sub_0a9a520(void* pLib, uint32_t nameId);   // 0xa9a520 [N assert function 'GetPsShaderByNameId']
@@ -918,7 +918,7 @@ bool     sub_0b1f3f0(Unk_AmbientProbeCacheMgr* pMgr, void* pUnused, const Unk_Ve
 // lighting/ambient-shadows.cpp (TU 1310), o55-rnd-3.  Type names are placeholders.
 // ===========================================================================
 
-// ingame-shaders.cpp (TU 1233), not reconstructed: look-up by name.
+// ingame-shaders.cpp (TU 1233): look-up by name.
 void** sub_0a99dd0(void* pLib, const char* name);   // 0xa99dd0 [N assert function 'GetVsShaderByName']
 void** sub_0a9a030(void* pLib, const char* name);   // 0xa9a030 [N assert function 'GetPsShaderByName']
 
@@ -1939,7 +1939,8 @@ void sub_0af0f70(void* pBatch, Unk_HudListNode* pFirst);
 // Same prototypes as unk/ndlib-fx.h, which cannot be included together with this header.
 // ===========================================================================
 extern uint8_t g_1a79368[];   // screen-quad helper of sub_0b90ea0 [V]
-void  sub_0abd6e0(uint8_t* pTargets, Unk_GfxContext* pCtx, uint32_t set, void* b, void* c, void* d);
+void  sub_0abd6e0(uint8_t* pTargets, Unk_GfxContext* pCtx, uint32_t set, uint32_t slice, uint32_t mip,
+                  bool useDefaultDepth);   // render-1: was (void* b, void* c, void* d) [V 0xabd6f4, 0xabd71a]
 // sub_0b90ea0: declared in the post-shape-win.cpp section (o55-rnd-6).
 // render-mgr.cpp (TU 1231), not reconstructed: binds samplers from g_179fb98 +0x18..+0x28.  [I]
 void  sub_0a869f0(Unk_GfxContext* pCtx);
@@ -2471,5 +2472,1033 @@ void sub_0aab3f0(Unk_RenderCamera* pCam, const Unk_Vec4f* pPos, const Unk_Vec4f*
                  bool flag, float nearDist, float farDist, float a, float b);
 // render-options.cpp (TU 1279): (*(U32*)p | 1) == 3 [V 0xaebb90].  Called with g_181a770.
 bool sub_0aebb90(const void* pOptions);
+
+// ===========================================================================
+// ngen/geometry-desc.cpp (TU 1326).  Appended by render-1.  The geometry description loaded
+// from a binary blob (PrepareBinary 0xb615b0, upgrading versions 12..15 to 16) or filled by
+// ParseGeometry (json-mesh.cpp, 0xc29750).  Each header slot is a count and an array; the
+// element layouts change between versions and are given per version below.  Field roles are
+// [I] unless noted; offsets [V] from the conversion functions 0xb60c30..0xb61460.
+struct Unk_GeoDescBlk32                 // 32 bytes copied as one unit (ymm) [V]
+{
+    void*    m_p00;                     // +0x00
+    void*    m_p08;                     // +0x08
+    uint64_t m_10;                      // +0x10
+    uint64_t m_18;                      // +0x18
+};
+
+struct Unk_GeometryDesc                 // 0x68 bytes [V operator new 0x68 at 0xb6042e]
+{
+    uint32_t m_version;                 // +0x00 12..16; 16 is current [V 0xb6162a]
+    uint32_t m_04;                      // +0x04
+    int32_t  m_count08;                 // +0x08
+    void*    m_p10;                     // +0x10 v16: Unk_GeoDescItem88[m_count08]
+    int32_t  m_count18;                 // +0x18
+    void*    m_p20;                     // +0x20 v13: Unk_GeoDescV13Item40[]; v14+: pointer array
+    int32_t  m_count28;                 // +0x28
+    void*    m_p30;                     // +0x30 pointer array (v12 parts, v13+ Unk_GeoDescPart*)
+    int32_t  m_count38;                 // +0x38
+    void*    m_p40;                     // +0x40 v16: Unk_GeoDescItem28[m_count38]
+    int32_t  m_count48;                 // +0x48
+    void*    m_p50;                     // +0x50 v16: Unk_GeoDescMaterial[m_count48]
+    int32_t  m_count58;                 // +0x58
+    void*    m_p60;                     // +0x60
+
+    // Every field but m_version is zeroed by both allocation sites [V 0xb60442, 0xb6163d].
+    Unk_GeometryDesc()
+        : m_04(0), m_count08(0), m_p10(0), m_count18(0), m_p20(0), m_count28(0), m_p30(0),
+          m_count38(0), m_p40(0), m_count48(0), m_p50(0), m_count58(0), m_p60(0) {}
+};
+
+// v16 +0x10 elements (0x88 bytes).
+struct Unk_GeoDescItem88
+{
+    uint8_t     m_00[8];
+    const char* m_pName;                // +0x08 indexed by name [V 0xb5fc70]
+    uint8_t     m_10[0x38];
+    const char* m_pRefName;             // +0x48 name of a +0x50 material [V 0xb60558]
+    int32_t     m_refIndex;             // +0x50 resolved index, -1 when absent [V 0xb605c5]
+    uint8_t     m_54[0x34];
+};
+
+// v16 +0x40 elements (0x28 bytes): only the name is read here.
+struct Unk_GeoDescItem28
+{
+    const char* m_pName;                // +0x00 [V 0xb602ed]
+    uint8_t     m_08[0x20];
+};
+
+// A texture reference of a material (0x28 bytes).
+struct Unk_GeoDescTextureRef
+{
+    uint8_t     m_00[0x10];
+    const char* m_pName;                // +0x10 texture name [V 0xb609a6, message text]
+    int32_t     m_textureMapIndex;      // +0x18 index into +0x40 [N assert 'textureMapIndex >= 0']
+    uint8_t     m_1c[0xc];
+};
+
+// v16 +0x50 elements (0x48 bytes), the material instances of the assert message.
+struct Unk_GeoDescMaterial
+{
+    const char*            m_pName;     // +0x00 [V 0xb6012d, message text 'material instance']
+    uint8_t                m_08[0x20];
+    Unk_GeoDescTextureRef* m_pTextures; // +0x28 [V 0xb609a3]
+    uint8_t                m_30[8];
+    uint32_t               m_numTextures; // +0x38 [V 0xb60951]
+    uint8_t                m_3c[0xc];
+};
+
+// A name and the index it resolves to (0x10 bytes; v16 +0x20 item entries).
+struct Unk_GeoDescNameRef
+{
+    const char* m_pName;                // +0x00
+    int32_t     m_index;                // +0x08 resolved into the +0x10 array
+    uint32_t    m_0c;
+};
+
+// +0x20 items: v13 inline (0x40 bytes), v14/v15 allocated one by one (0x50 bytes, tag 2),
+// v16 (0x78 bytes, tag 3).
+struct Unk_GeoDescV13Item40
+{
+    uint32_t         m_00;
+    uint32_t         m_04;
+    Unk_GeoDescBlk32 m_08;
+    uint32_t         m_28;
+    uint32_t         m_2c;
+    uint64_t         m_30;
+    uint32_t         m_38;
+};
+struct Unk_GeoDescV14Item50
+{
+    uint32_t         m_tag;             // +0x00 2
+    uint32_t         m_04;
+    uint32_t         m_08;
+    Unk_GeoDescBlk32 m_10;
+    uint32_t         m_30;
+    uint32_t         m_34;
+    uint64_t         m_38;
+    uint32_t         m_40;
+    uint64_t         m_48;
+};
+struct Unk_GeoDescItem78                // v16
+{
+    uint32_t         m_tag;             // +0x00 3
+    uint32_t         m_numRefs;         // +0x04 entries of m_10.m_p08 [V 0xb60646]
+    uint32_t         m_08;
+    Unk_GeoDescBlk32 m_10;              // +0x10 m_p00 = name [V 0xb5fedd], m_p08 = Unk_GeoDescNameRef*
+    uint32_t         m_30;
+    uint32_t         m_34;
+    uint64_t         m_38;
+    uint32_t         m_40;
+    uint64_t         m_48;
+    Unk_GeoDescBlk32 m_50;              // zeroed by the upgrade [V 0xb60e04]
+    uint64_t         m_70;
+};
+
+// +0x30 sub-entries: v12 (0x30 bytes), v13+ (0x50 bytes, with an empty bounding box).
+struct Unk_GeoDescV12Sub
+{
+    uint64_t m_00;
+    uint64_t m_08;
+    uint32_t m_10;
+    uint64_t m_18;
+    uint64_t m_20;
+    uint8_t  m_28;
+    uint8_t  m_29;
+    uint32_t m_2c;
+};
+struct Unk_GeoDescSub
+{
+    const char* m_pName;                // +0x00 [V 0xb60830]
+    int32_t     m_index;                // +0x08 resolved into the +0x10 array [V 0xb608b0]
+    uint32_t    m_0c;
+    uint32_t    m_10;
+    uint64_t    m_18;
+    uint64_t    m_20;
+    uint8_t     m_28;
+    uint8_t     m_29;
+    uint32_t    m_2c;
+    Unk_Vec4f   m_30;                   // +0x30 set to +1e6 by the upgrade
+    Unk_Vec4f   m_40;                   // +0x40 set to -1e6
+};
+
+// +0x30 parts: v12 (0x90 bytes), v13/v14 (0xb0), v15/v16 (0xc0, tag 3).
+struct Unk_GeoDescV12Part
+{
+    uint64_t         m_00;
+    uint64_t         m_08;
+    uint32_t         m_10;
+    uint32_t         m_14;
+    uint16_t         m_18;
+    uint8_t          m_1a;
+    uint32_t         m_numSubs;         // +0x1c
+    uint32_t         m_20;
+    Unk_GeoDescBlk32 m_28;              // m_p00 = Unk_GeoDescV12Sub*
+    uint64_t         m_48;              // not copied by the upgrade
+    Unk_Vec4f        m_50;
+    Unk_Vec4f        m_60;
+    Unk_Vec4f        m_70;
+    Unk_Vec4f        m_80;
+};
+struct Unk_GeoDescV13Part
+{
+    uint64_t         m_00;
+    uint64_t         m_08;
+    uint32_t         m_10;
+    uint32_t         m_14;
+    uint16_t         m_18;
+    uint8_t          m_1a;
+    uint32_t         m_numSubs;         // +0x1c
+    uint16_t         m_20;
+    uint16_t         m_22;
+    Unk_GeoDescBlk32 m_28;              // m_p00 = Unk_GeoDescSub*
+    uint64_t         m_48;              // not written by the upgrade
+    Unk_Vec4f        m_50;              // +1e6 after the v12 upgrade
+    Unk_Vec4f        m_60;              // -1e6 after the v12 upgrade
+    Unk_Vec4f        m_70;
+    Unk_Vec4f        m_80;
+    Unk_Vec4f        m_90;
+    Unk_Vec4f        m_a0;
+};
+struct Unk_GeoDescPart
+{
+    uint32_t         m_tag;             // +0x00 3
+    uint32_t         m_04;
+    const char*      m_pName;           // +0x08 [V 0xb6079c]
+    int32_t          m_index;           // +0x10 resolved into the +0x20 items [V 0xb60807]
+    uint32_t         m_14;
+    uint32_t         m_18;
+    uint16_t         m_1c;
+    uint8_t          m_1e;
+    uint32_t         m_numSubs;         // +0x20 [V 0xb6080a]
+    uint16_t         m_24;
+    uint16_t         m_26;
+    uint32_t         m_28;
+    Unk_GeoDescBlk32 m_30;              // m_p00 = Unk_GeoDescSub* [V 0xb60814]
+    uint64_t         m_50;
+    uint64_t         m_58;              // not written by the upgrade
+    Unk_Vec4f        m_60;
+    Unk_Vec4f        m_70;
+    Unk_Vec4f        m_80;
+    Unk_Vec4f        m_90;
+    Unk_Vec4f        m_a0;
+    Unk_Vec4f        m_b0;
+};
+
+void ResolveReferences(Unk_GeometryDesc* pDesc);                 // 0xb604e0
+void PrepareBinary(Unk_GeometryDesc** ppDesc);                   // 0xb615b0
+Unk_GeometryDesc* sub_0b60420(const void* pSource);              // 0xb60420 parse + resolve
+int32_t sub_0b5fdb0(const Unk_GeometryDesc* pDesc, const char* name);   // +0x10 index by name
+int32_t sub_0b60010(const Unk_GeometryDesc* pDesc, const char* name);   // +0x20 index by name
+int32_t sub_0b60b00(const Unk_GeometryDesc* pDesc, const char* name);   // +0x20 index by name
+Unk_GeoDescItem78* sub_0b60b90(const Unk_GeometryDesc* pDesc, const char* name);   // +0x20 by name
+bool ParseGeometry(void* pContext, const void* pSource, Unk_GeometryDesc* pGeometryDesc);   // 0xc29750, json-mesh.cpp
+
+// ===========================================================================
+// ngen/vertex-stream.cpp (TU 1322).  Appended by render-1.  A vertex stream is a GPU buffer
+// (Unk_Buffer, ngen/buffers.cpp) plus a packed header and up to four attribute definitions;
+// a stream set holds 32 streams and builds the input-layout elements for a shader.
+// Constants from assert text: kMaxAttrDefs 4, kMaxStride 0x1000, kMaxVertexes 0x10000,
+// kMaxVertexStreams 32, kMaxVertexAttributes 16 [N].
+struct Unk_VertexStreamDesc            // read by Init / BoundVertexStream / Create [V]
+{
+    uint16_t        m_numAttributes;   // +0x00 [N desc.GetNumAttributes()]
+    uint16_t        m_stride;          // +0x02 [N desc.GetStride()]
+    uint32_t        m_size;            // +0x04 bytes; GetNumVertexes() = m_size / m_stride [V 0xb567e3]
+    const uint32_t* m_pAttrDefs;       // +0x08 packed attribute definitions [V 0xb568b0]
+    void*           m_pData;           // +0x10 copied to the stream's +0x08 [V 0xb56860]
+};
+
+// A packed attribute definition (u32): byte 0 semantic, byte 1 signed byte offset, byte 2
+// size in bytes, byte 3 format (0 = ndgi::kFormatUnknown) [V 0xb5755c, 0xb575ba, 0xb5666a].
+struct Unk_VertexStream                // 0x30 bytes [V stride 0x30 at 0xb56fb8]
+{
+    uint32_t   m_numAttrDefs : 3;      // bits 0-2 [N m_numAttrDefs]
+    uint32_t   m_ownsBuffer  : 1;      // bit 3: m_vtxBuf is released with the stream [I]
+    uint32_t   m_stride      : 12;     // bits 4-15 [V 0xb56841]
+    uint32_t   m_numVertexes : 16;     // bits 16-31 [V 0xb56856]
+    uint32_t   m_04;
+    void*      m_pData;                // +0x08 [V]
+    uint32_t   m_attrDefs[4];          // +0x10 [V]
+    Unk_Buffer m_vtxBuf;               // +0x20 [N m_vtxBuf]; IsValid(): both words non-zero
+
+    // Inlined into the array allocation at 0xb56fb0 and the static initialiser 0xb57740.
+    Unk_VertexStream() : m_numAttrDefs(0), m_ownsBuffer(0)
+    {
+        m_vtxBuf.m_pMemory = NULL;
+        m_vtxBuf.m_view.m_00 = 0;
+    }
+};
+
+// One input-layout element (0x28 bytes), built by LinkToShader and sub_0b57100.  Roles [I]:
+// the order (name, index, ..., format, slot, offset, class, step rate) follows a D3D11-style
+// element description, with one extra word at +0x0c taken from the shader attribute.
+struct Unk_InputElementDesc
+{
+    const char* m_pSemanticName;       // +0x00 always "ATTR" [V]
+    uint32_t    m_semanticIndex;       // +0x08 shader attribute +0x04
+    uint32_t    m_0c;                  // +0x0c shader attribute +0x08
+    uint32_t    m_format;              // +0x10 attribute-definition byte 3; 2 for the error stream
+    uint32_t    m_inputSlot;           // +0x14 stream index
+    uint32_t    m_byteOffset;          // +0x18 attribute-definition byte 1 (sign-extended)
+    uint32_t    m_1c;                  // +0x1c
+    uint32_t    m_20;                  // +0x20
+};
+
+// A shader input attribute (0x10 bytes) as LinkToShader reads it.
+struct Unk_ShaderInputAttrib
+{
+    uint32_t m_00;
+    uint32_t m_semantic;               // +0x04 compared with definition byte 0 [V 0xb5748f]
+    uint32_t m_08;                     // +0x08 copied to the element's +0x0c [V 0xb574f0]
+    uint32_t m_0c;
+};
+
+// Result of a semantic lookup (sub_0b572a0 / sub_0b57330) [V].
+struct Unk_VertexAttribLookup
+{
+    uint32_t m_streamIndex;            // +0x00
+    uint32_t m_attrDef;                // +0x04 [N found.m_attrDef]
+    void*    m_pData;                  // +0x08 the stream's +0x08
+    uint32_t m_stride;                 // +0x10
+};
+
+struct Unk_VertexStreamSet
+{
+    Unk_VertexStream     m_streams[32];      // +0x000
+    int32_t              m_streamCount;      // +0x600 [N m_streamCount]
+    int32_t              m_errorStreamIdx;   // +0x604 [N m_errorStreamIdx]
+    Unk_InputElementDesc m_elements[16];     // +0x608
+};
+
+uint32_t sub_0b28580(uint32_t format);   // 0xb28580 GetFormatBitSize [N assert function name], ndgi-orbis.cpp
+void sub_0b2dc30(void* pObj, const char* name);   // 0xb2dc30 debug-name setter, a lone `ret` (ndgi-orbis.cpp)
+Unk_VertexStream* sub_0b56530(void);              // 0xb56530 the shared error stream (built once)
+void BoundVertexStream(Unk_VertexStream* pStream, const Unk_Buffer* pBuffer,
+                       const Unk_VertexStreamDesc* pDesc, bool ownsBuffer);              // 0xb56730
+void sub_0b56dd0(Unk_VertexStream* pStream);      // 0xb56dd0 release
+void CreateErrorStream(Unk_VertexStreamSet* pSet, void* pUnused, uint32_t numVertexes);   // 0xb56e00
+bool sub_0b572a0(const Unk_VertexStreamSet* pSet, uint32_t semantic, Unk_VertexAttribLookup* pOut);
+void LinkToShader(Unk_VertexStreamSet* pSet, const Unk_ShaderInputAttrib* pAttribs,
+                  uint32_t numShaderAttribs, uint32_t unused);                         // 0xb573c0
+// ngen/object-cache.cpp (TU 1323): the input-layout cache (pCache is g_1a51360).
+void* RequestInputLayout(void* pCache, const Unk_InputElementDesc* pElements, uint32_t numElements,
+                         void* a, void* b);                                            // 0xb57ef0
+
+// ===========================================================================
+// ngen/object-cache.cpp (TU 1323).  Appended by render-1.
+// The GPU state-object cache (one instance, g_1a51360, declared as a byte array in
+// unk/ndlib-fx.h; defined with this type in object-cache.cpp).  Five sections: input layouts,
+// blend, depth-stencil, rasterizer and sampler states.  Each keeps a cuckoo hash table from the
+// key hash to an index into its object array ("splash" table, inlined from ndlib/util/splash.h
+// [N assert file '.\ndlib/util/splash.h', function 'Insert']), the array, the count and a
+// reader/writer lock.  Limits from the asserts: 0x400 input layouts, 0x20 blend, 0x20
+// depth-stencil, 0x10 rasterizer, 0x10 sampler states [V].  Layout [V: constructor 0xb57950].
+// ===========================================================================
+// Hash table with 1 << kBits buckets of four keys and four values.  A value equal to m_empty
+// marks a free slot; keys start 0, values 0xffffffff [V 0xb57950].  Class name UNRESOLVED.
+template <int kBits>
+struct Unk_SplashTable
+{
+    struct Bucket
+    {
+        uint32_t m_keys[4];     // +0x00
+        uint32_t m_values[4];   // +0x10
+    };
+    Bucket   m_buckets[1 << kBits];
+    uint32_t m_count;           // +N*0x20 entries inserted
+    uint32_t m_mul0;            // 0x9e3779b1
+    uint32_t m_mul1;            // 0x811c9dc5
+    uint32_t m_empty;           // 0xffffffff
+
+    bool Insert(uint32_t key, uint32_t payload);   // 0xb582b0 / 0xb58960 / 0xb59460
+};
+
+// Reader/writer lock: bit 63 = writer, low bits = reader count.  0x90 bytes, of which only the
+// first word is touched [V]; the rest is INFERRED padding.
+struct Unk_ObjectCacheLock
+{
+    volatile int64_t m_word;    // +0x00
+    uint8_t          m_pad[0x88];
+};
+
+template <int kBits>
+struct Unk_ObjectCacheSection
+{
+    Unk_SplashTable<kBits> m_table;
+    void**                 m_ppObjects;    // created objects, indexed by the table values
+    uint32_t               m_numObjects;
+    uint32_t               m_pad;
+    Unk_ObjectCacheLock    m_lock;
+};
+
+// A sampler descriptor as returned by GetSSharp (four words, returned in rax:rdx) [V 0xb2a1f7].
+struct Unk_SSharp
+{
+    uint32_t m_regs[4];
+};
+
+struct Unk_ObjectCache
+{
+    Unk_ObjectCache();                                      // 0xb57950
+
+    Unk_ObjectCacheSection<8> m_inputLayouts;           // +0x0000 256 buckets
+    Unk_ObjectCacheSection<3> m_blendStates;            // +0x20b0
+    Unk_ObjectCacheSection<3> m_depthStencilStates;     // +0x2260
+    Unk_ObjectCacheSection<2> m_rasterizerStates;       // +0x2410
+    Unk_ObjectCacheSection<2> m_samplerStates;          // +0x2540
+    Unk_SSharp*               m_pSamplerSharps;         // +0x2670 built by UpdateSamplers
+    Unk_GfxDevice*            m_pDevice;                // +0x2678
+};
+
+void  sub_0b57c00(Unk_ObjectCache* pCache, Unk_GfxDevice* pDevice);   // 0xb57c00 allocate arrays
+void  sub_0b57d50(Unk_ObjectCache* pCache);                           // 0xb57d50 release all
+void* RequestDepthStencilState(void* pCache, bool a, bool b, uint32_t c, bool d, bool e, bool f,
+                               uint32_t g, uint32_t h, uint32_t i, uint32_t j, uint32_t k,
+                               uint32_t l, uint32_t m, uint32_t n);         // 0xb58c30
+void* RequestRasterizerState(void* pCache, bool a, uint32_t b, bool c, bool d, bool e, bool f,
+                             bool g);                                       // 0xb590b0
+void* RequestSamplerState(void* pCache, uint32_t a, uint32_t b, uint32_t c, uint32_t d,
+                          uint32_t e, float f0, float f1, float f2, uint32_t f,
+                          const void* pBorderColor);                        // 0xb59720
+void  UpdateSamplers(void* pCache, uint32_t b, float a);                    // 0xb59af0
+
+// ndgi/ndgi-orbis.cpp (TU 1311) sampler helpers used by UpdateSamplers.
+void       sub_0b2a0c0(void** ppSampler, float value);      // 0xb2a0c0 word 2 bits 0..13 = value * k [V]
+void       sub_0b2a0f0(void** ppSampler, uint32_t value);   // 0xb2a0f0 [I]
+Unk_SSharp GetSSharp(void** ppSampler);                     // 0xb2a1b0 [N assert function 'GetSSharp']
+
+// ===========================================================================
+// ngen/const-buffer-mgr.cpp (TU 1328).  Appended by render-1.
+// Constant-buffer pools: each pool (scope Global, View, Material, Instance, InstanceFrame,
+// SubInstance, LightEnv, VertexStream [N buffer names in RegisterCBufferInfo]) holds reference-
+// counted constant buffers keyed by the 64-bit id of their layout description.
+// ===========================================================================
+// One variable of a constant-buffer layout (0x30 bytes) [V 0xb62ae0].
+struct Unk_CBufferVar
+{
+    const char* m_pName;        // +0x00 matched against Unk_CBufferParam::m_pName
+    uint8_t     m_08[8];
+    const void* m_pDefault;     // +0x10 copied when no parameter matches
+    uint8_t     m_18[4];
+    int32_t     m_offset;       // +0x1c byte offset in the buffer
+    int32_t     m_size;         // +0x20 bytes
+    uint8_t     m_24[0xc];
+};
+
+// A constant-buffer layout description [V 0xb622f0, 0xb62760].
+struct Unk_CBufferInfo
+{
+    uint32_t        m_keyLo;    // +0x00 the key (one qword)
+    uint32_t        m_keyHi;    // +0x04 never 0 for a registered buffer
+    uint8_t         m_08[4];
+    uint32_t        m_size;     // +0x0c buffer bytes
+    uint32_t        m_numVars;  // +0x10
+    uint8_t         m_14[0xc];
+    Unk_CBufferVar* m_pVars;    // +0x20
+};
+
+// Parameter value passed to sub_0b62760 (0x18 bytes) [V 0xb62b30].
+struct Unk_CBufferParam
+{
+    const char* m_pName;        // +0x00
+    const void* m_pData;        // +0x08
+    int32_t     m_numDwords;    // +0x10 compared with the variable size / 4
+    uint8_t     m_14[4];
+};
+
+// One pool slot (0x38 bytes).  m_keyHi == 0 marks a free slot [V].
+struct Unk_CBufferEntry
+{
+    Unk_CBufferEntry() : m_pBuffer(NULL), m_08(NULL) {}   // [V 0xb620a0: 16 bytes cleared]
+
+    void*                  m_pBuffer;    // +0x00 ndgi constant buffer (sub_0b49490)
+    void*                  m_08;         // +0x08 GPU address from sub_0b436b0
+    const Unk_CBufferInfo* m_pInfo;      // +0x10
+    void*                  m_18;         // +0x18 RegisterCBufferInfo argument 5
+    uint32_t               m_keyLo;      // +0x20
+    uint32_t               m_keyHi;      // +0x24
+    uint32_t               m_refCount;   // +0x28
+    bool                   m_dirty;      // +0x2c contents must be rebuilt
+    uint8_t                m_2d[3];
+    uint32_t               m_30;         // +0x30 RegisterCBufferInfo argument 4
+    uint8_t                m_34[4];
+};
+
+// A pool (0x40 bytes; arrays of them at g_1a74350 [V static initialiser 0xb65cb0]).
+struct Unk_CBufferPool
+{
+    Unk_CBufferPool();                    // 0xb62020
+
+    uint32_t          m_count;            // +0x00 slots in use (highest used + 1)
+    uint32_t          m_capacity;         // +0x04
+    Unk_CBufferEntry* m_pEntries;         // +0x08
+    uint32_t          m_scope;            // +0x10 0..7
+    uint8_t           m_14[0xc];
+    volatile int64_t  m_lock;             // +0x20 reader/writer lock (bit 63 writer)
+    uint8_t           m_28[8];
+    bool              m_dirty;            // +0x30 some entry is dirty
+    uint8_t           m_31[0xf];
+};
+
+// Sorted (key, count) array of 0x400 entries [V 0xb65840].
+struct Unk_CBufferRefEntry
+{
+    uint64_t m_key;                       // +0x00 Unk_CBufferInfo key (lo | hi << 32)
+    int32_t  m_count;                     // +0x08
+    uint8_t  m_0c[4];
+};
+struct Unk_CBufferRefList
+{
+    Unk_CBufferRefEntry* m_pEntries;      // +0x00
+    uint64_t             m_capacity;      // +0x08
+    uint64_t             m_count;         // +0x10
+};
+
+// A list of pools [V 0xb65c60].
+struct Unk_CBufferPoolList
+{
+    Unk_CBufferPool** m_ppPools;          // +0x00
+    uint32_t          m_count;            // +0x08
+};
+
+// 16-byte aligned 64-bit counters reset with xchg [V 0xb62fcc].
+struct Unk_CBufferCounter
+{
+    Unk_CBufferCounter() { __sync_lock_test_and_set(&m_value, (int64_t)0); }
+
+    volatile int64_t m_value;
+    int64_t          m_pad;
+};
+extern Unk_CBufferCounter g_1a756c0;   // registered constant-buffer bytes
+extern Unk_CBufferCounter g_1a756d0;   // registered constant buffers
+extern Unk_CBufferCounter g_1a756e0;   // 'Update' time (ticks)
+extern Unk_CBufferCounter g_1a756f0;   // 'Prep4Draw'
+extern Unk_CBufferCounter g_1a75710;   // 'Shader'
+extern Unk_CBufferCounter g_1a75720;   // 'State'
+extern Unk_CBufferCounter g_1a75a20;   // 'Render'
+extern Unk_CBufferCounter g_1a75a30;   // 'DrawCall'
+extern Unk_CBufferCounter g_1a75a40;   // 'ApplyTech'
+extern Unk_CBufferCounter g_1a75a50;   // 'VBf'
+
+bool  sub_0b61f00(uint32_t v);                                                 // 0xb61f00
+void  CBufferScope(uint32_t* pScope, uint32_t nameId);                          // 0xb61f20
+void  sub_0b62040(Unk_CBufferPool* pPool, uint32_t scope, uint32_t capacity);   // 0xb62040
+void  sub_0b62100(Unk_CBufferPool* pPool);                                      // 0xb62100
+void  sub_0b621b0(Unk_CBufferPool* pPool, intptr_t delta, char* pLo, char* pHi);   // 0xb621b0
+void  sub_0b621d0(Unk_CBufferPool* pPool);                                      // 0xb621d0
+void  sub_0b622a0(Unk_CBufferPool* pPool);                                      // 0xb622a0
+void  RegisterCBufferInfo(Unk_CBufferPool* pPool, void* pDevice, const Unk_CBufferInfo* pInfo,
+                          uint32_t a, void* b);                                 // 0xb622f0
+void  sub_0b62550(Unk_CBufferPool* pPool, const Unk_CBufferInfo* pInfo);        // 0xb62550
+void  sub_0b62660(Unk_CBufferPool* pPool, uint32_t keyHi, uint32_t keyLo, int32_t delta);   // 0xb62660
+void  sub_0b62760(Unk_CBufferPool* pPool, Unk_GfxContext* pCtx, const Unk_CBufferParam* pParams,
+                  uint32_t numParams, bool onlyDirty);                          // 0xb62760
+void  sub_0b62e50(void);                                                        // 0xb62e50
+void  sub_0b63aa0(Unk_CBufferPool* pPool, uint32_t keyHi);                      // 0xb63aa0
+void  sub_0b63ae0(Unk_CBufferPool* pPool);                                      // 0xb63ae0
+void  sub_0b65820(Unk_CBufferRefList* pList);                                   // 0xb65820
+void  sub_0b65840(Unk_CBufferRefList* pList);                                   // 0xb65840
+void  sub_0b658a0(Unk_CBufferRefList* pList, const Unk_CBufferInfo* pInfo);     // 0xb658a0
+void  sub_0b659c0(Unk_CBufferRefList* pList, Unk_CBufferPool* pPool);           // 0xb659c0
+void  sub_0b65c60(Unk_CBufferPoolList* pList);                                  // 0xb65c60
+
+// ---------------------------------------------------------------------------------------------
+// texture-dictionary-manager.cpp (TU 1260; render-1)
+// Global g_17aaa40 (0x62040 bytes, built by the TU's static initializer 0xac9b90).  Every
+// logged-in package with a texture dictionary owns one busy slot; texture entries are kept in
+// two lookup buffers (m_numTextureEntries / m_entries / m_tables indexed by generation & 1):
+// writers rebuild the other buffer, then bump m_dictionaryGeneration under m_generationLock.
+// Member names in quotes come from assert text; the rest are by offset.
+// ---------------------------------------------------------------------------------------------
+#include "unk/hashtable.h"   // Unk_HashTable (multimap use, node value = texture index)
+
+struct Unk_Package;          // unk/ndlib-io.h
+struct Unk_JobHandle;        // unk/startup.h (job counter)
+
+struct Unk_TexDictEntry                 // one texture of a dictionary (owned by the package data)
+{
+    uint32_t field_00;                  // +0x00 not accessed here
+    uint32_t m_packageId;               // +0x04 [V] set by Login to Unk_Package::field_144
+    uint64_t m_data;                    // +0x08 [V] Login adds Unk_Package::field_010 (relocation)
+};
+
+struct Unk_TexDict                      // dictionary header inside the package (Login arg 3)
+{
+    uint32_t           m_numEntries;    // +0x00 [V]
+    uint32_t           pad_04;
+    const uint32_t    *m_pIds;          // +0x08 [V] texture ids (hash keys)
+    uint64_t           field_10;        // +0x10 not accessed here
+    Unk_TexDictEntry **m_ppEntries;     // +0x18 [V]
+};
+
+struct Unk_TexDictSlot                  // 0x28 bytes, 'kMaxDictionaries' (30) of them
+{
+    Unk_TexDict  *m_pDict;              // +0x00 [V]
+    Unk_Package  *m_pPackage;           // +0x08 [V]
+    int32_t       m_fh;                 // +0x10 [V] OpenAsync file handle
+    int32_t       m_openOp;             // +0x14 [V] OpenAsync op
+    int32_t       m_closeOp;            // +0x18 [V] CloseAsync op
+    uint32_t      m_firstEntry;         // +0x1c [V] first index in the lookup buffers
+    uint32_t      m_numEntries;         // +0x20 [V]
+    uint32_t      pad_24;
+};
+
+struct Unk_TexDictFindResult            // out argument of sub_0ac92a0
+{
+    Unk_Package      *m_pPackage;       // +0x00 [V]
+    Unk_TexDictEntry *m_pEntry;         // +0x08 [V]
+    int32_t           m_fh;             // +0x10 [V]
+};
+
+typedef Unk_HashTable<uint32_t, uint32_t> Unk_TexDictTable;
+
+struct Unk_TexDictMgr
+{
+    Unk_SpinLock      m_lock;                     // +0x00000 [V] guards the slots
+    Unk_TexDictSlot   m_slots[30];                // +0x00020 [V] 'kMaxDictionaries'
+    uint32_t          m_numBusySlots;             // +0x004d0 [V] 'm_numBusySlots'
+    uint32_t          m_dictionaryGeneration;     // +0x004d4 [V] 'm_dictionaryGeneration'
+    uint32_t          field_4d8;                  // +0x004d8 zeroed by the constructor only
+    uint32_t          m_numTextureEntries[2];     // +0x004dc [V] 'm_numTextureEntries'
+    uint32_t          pad_4e4;
+    Unk_TexDictEntry *m_entries[2][25000];        // +0x004e8 [V] 'kMaxTextureEntries' = 0x61a8
+    Unk_TexDictTable  m_tables[2];                // +0x61f68 [V] texture id -> index (50000 nodes)
+    float             m_addMs;                    // +0x61ff8 [V] AddDictionary time, whole call
+    float             m_addWorkMs;                // +0x61ffc [V] AddDictionary time after the wait
+    float             m_addMaxMs;                 // +0x62000 [V]
+    float             m_addMaxWorkMs;             // +0x62004 [V] (see AddDictionary)
+    float             m_removeMs;                 // +0x62008 [V]
+    float             m_removeWorkMs;             // +0x6200c [V]
+    float             m_removeMaxMs;              // +0x62010 [V]
+    float             m_removeMaxWorkMs;          // +0x62014 [V]
+    Unk_JobHandle    *m_pReaders;                 // +0x62018 [V] job counter of active lookups
+    Unk_SpinLock      m_generationLock;           // +0x62020 [V]
+
+    Unk_TexDictMgr();                             // static initializer 0xac9b90
+};
+
+extern Unk_TexDictMgr g_17aaa40;
+
+void     sub_0ac8280(Unk_TexDictMgr *self);                                  // init (GameInitInternal)
+void     Login(Unk_TexDictMgr *self, Unk_Package *pkg, Unk_TexDict *dict);   // 0xac8500
+void     AddDictionary(Unk_TexDictMgr *self, Unk_TexDictSlot *slot);        // 0xac8730
+void     Logout(Unk_TexDictMgr *self, Unk_TexDict *dict);                    // 0xac8ad0
+void     RemoveDictionary(Unk_TexDictMgr *self, Unk_TexDictSlot *slot);     // 0xac8c60
+bool     sub_0ac92a0(Unk_TexDictMgr *self, Unk_TexDictFindResult *out, uint32_t id);
+bool     sub_0ac93a0(Unk_TexDictMgr *self, uint32_t packageId);
+void     sub_0ac9440(Unk_TexDictMgr *self);                                  // wait for lookups
+uint32_t sub_0ac94a0(Unk_TexDictMgr *self);                                  // generation
+void     sub_0ac9520(Unk_TexDictMgr *self);                                  // generation++
+uint32_t sub_0ac95a0(Unk_TexDictMgr *self);                                  // begin lookup
+void     sub_0ac9630(Unk_TexDictMgr *self);                                  // end lookup
+void     sub_0ac9650(Unk_TexDictMgr *self);                                  // copy lookup buffer
+uint32_t UnGuardedGetNumEntries(Unk_TexDictMgr *self, uint32_t generation);
+uint32_t UnGuardedFindTextureIndex(Unk_TexDictMgr *self, uint32_t id, uint32_t generation);
+void     UnGuardedFindTextureIndexAndDictionary(Unk_TexDictMgr *self, uint32_t *pIndex,
+                                                uint32_t *pPackageId, uint64_t *pData,
+                                                uint32_t id, uint32_t generation);
+Unk_TexDictTable::Iter sub_0ac9aa0(Unk_TexDictTable *table, uint32_t key, const uint32_t &value,
+                                   int mode);                                // multimap Insert
+
+// ===========================================================================
+// lighting/post-lut.cpp (TU 1306), render-1.  Class name 'LutTableManager' [N] (its log messages);
+// the C++ type keeps a placeholder name.  Field names marked [N] come from assert text.
+// ===========================================================================
+struct Unk_DcHashTable;   // unk/script.h (layout in script-manager.cpp)
+
+// One loaded LUT: a 32x32x32 RGBA8 volume (kTotalLutSize = 0x20000 bytes [N]).
+struct Unk_LutData                          // 0x20 bytes [V 0xb20c30]
+{
+    uint8_t* m_pMemory;    // +0x00 [V] staging slot from AllocateLutMemory, freed once the texture exists
+    int64_t  m_size;       // +0x08 [V] bytes read (PreadAsync poll count)
+    void*    m_view;       // +0x10 [V] texture view (sub_0b41010 / CreateDdsTextureFromMemory; released with sub_0b41620)
+    void*    m_texture;    // +0x18 [V] texture (sub_0b3fe40; released with sub_0b40420)
+};
+
+struct Unk_LutEntry                         // 0x60 bytes [V stride, 8 entries at +0x100]
+{
+    int32_t     m_refCount;      // +0x00 [V] RequestLoadLut / RequestUnloadLut
+    uint32_t    m_nameId;        // +0x04 [V] StringToStringId("<base path>/<name>")
+    int32_t     m_status;        // +0x08 [N] 'currEntry.m_status == kFree'; values below
+    bool        m_isDds;         // +0x0c [V] name contains ".dds"
+    uint8_t     pad_0d[3];
+    int32_t     m_fh;            // +0x10 [V] file handle
+    int32_t     m_openOp;        // +0x14 [V] OpenAsync op
+    int32_t     m_readOp;        // +0x18 [V] PreadAsync op
+    int32_t     m_closeOp;       // +0x1c [V] CloseAsync op
+    Unk_LutData m_data;          // +0x20
+    float       m_boundsMin[4];  // +0x40 [V] parsed ",%f,..." values 0, 2, 4 (w = value 2)
+    float       m_boundsMax[4];  // +0x50 [V] parsed values 1, 3, 5 (w = value 3)
+};
+// m_status: kFree [N] = 0; the others are [I] from the state machine in sub_0b212d0.
+enum { kLutFree = 0, kLutOpening = 1, kLutReading = 2, kLutClosing = 3, kLutLoaded = 4, kLutFailed = 5 };
+
+struct Unk_LutUnloadRequest                 // 8 bytes [V 0xb22311]
+{
+    int32_t m_framesLeft;   // +0x00 [V] 2 on request, unloads when it reaches 0
+    int32_t m_entryIndex;   // +0x04 [V]
+};
+
+struct Unk_LutTableMgr                      // 0x4f8 bytes [I] (last field +0x4f0)
+{
+    char                 m_basePath[0x100];           // +0x000 [V] "%s/lut0" of the game data root
+    Unk_LutEntry         m_entries[8];                // +0x100
+    void*                m_defaultView;               // +0x400 [V] default-color-gray.dds (released with sub_0b41620)
+    void*                m_defaultTexture;            // +0x408 [V] (released with sub_0b3fbf0)
+    uint8_t*             m_allocatedPages[2];         // +0x410 [N] loading-heap pages, 4 LUT slots each
+    bool                 m_pageUsage[2][4];           // +0x420 [N]
+    Unk_LutUnloadRequest m_unloadRequests[0x18];      // +0x428 kMaxLutUnloadRequests [N] = 0x18 [V 0xb222d1]
+    int32_t              m_numLutUnloadRequests;      // +0x4e8 [N]
+    uint8_t              pad_4ec[4];
+    const Unk_DcHashTable* m_pDcHashTable;            // +0x4f0 [N] *render-settings-lut-texture-filename-table*
+};
+extern Unk_LutTableMgr* g_1961b70;   // the LUT table manager (owner and allocation UNRESOLVED)
+
+// The post-process LUT state used by the post pipeline (sub_0aae360 / sub_0aae4a0).  Type and
+// size UNRESOLVED; fields are the offsets this TU touches.
+struct Unk_PostLut
+{
+    void*    m_lutA;          // +0x00 [V] blend source A (view)
+    void*    m_lutB;          // +0x08 [V] blend source B (view)
+    float    m_blend;         // +0x10 [V] -1 = no blend; else the weight of B
+    uint32_t m_14;            // +0x14 [V] only cleared (sub_0b20a00)
+    void*    m_current;       // +0x18 [V] LUT view used this frame
+    void*    m_blendedView;   // +0x20 [V] view of the blend target
+    void*    m_blendedUav;    // +0x28 [V] UAV of the blend target
+    void*    m_defaultView;   // +0x30 [V] identity LUT made by sub_0b1f970
+    void*    m_cbAlloc;       // +0x38 [V] constant buffer allocator (sub_0b49490)
+};
+
+// ndgi-orbis-device.cpp (TU 1313), not reconstructed.  pDesc: two 64-bit words packed by the
+// caller (same convention as sub_0b3fae0); pInit: {data, row pitch, slice pitch} [I].
+void* sub_0b3fe40(Unk_GfxDevice* pDevice, const uint32_t* pMemType, const uint64_t* pDesc, const void* pInit);
+void* sub_0b41010(Unk_GfxDevice* pDevice, void* pTexture, uint32_t format);   // texture view [I]
+void* sub_0b418c0(Unk_GfxDevice* pDevice, void* pTexture, uint32_t format);   // texture UAV [I]
+// interface/texture-mgr-base.cpp (TU 1295), render-1.  The texture manager object (g_1820740;
+// 'TextureMgr' in the DDS error text [N]) is a file-local type there (Unk_TexMgr); other TUs pass it
+// as void*.  A loaded-texture slot, 0x68 bytes [V stride 0xb0016c]; 0x2000 slots
+// ('kMaxLoadedTextures' [N], 0xb0101c).
+struct Unk_LoadedTexture
+{
+    void*    m_texture;          // +0x00 [V] 2D texture
+    void*    m_volume;           // +0x08 [V] volume texture (CreateDdsTextureFromMemory's last output)
+    void*    m_view;             // +0x10 [V]
+    char*    m_fileName;         // +0x18 [N 'tt->m_fileName'] sub_0b3aa30: always NULL in this build
+    void*    m_20;               // +0x20 [V] released with sub_0b3aa40 / sub_0c81070
+    uint64_t m_28;               // +0x28 [V] zeroed by the loaders
+    uint32_t m_30;               // +0x30 [V] zeroed by the loaders
+    uint32_t m_34;               // +0x34 [V] printed by DumpCsvStats
+    uint32_t m_38;               // +0x38 [V] value of m_uid in the manager's sorted table (FinalizeLoad)
+    uint32_t m_uid;              // +0x3c [N 'pTexture->m_uid']; ~0 when the slot is released
+    int32_t  m_refCount : 31;    // +0x40 [N 'pLoadedTexture->m_refCount'] signed 31-bit field [V 0xb00b20]
+    uint32_t m_inTable : 1;      // +0x40 bit 31 [V]: m_uid is in the manager's uid hash table
+    uint8_t  pad_44[4];
+    bool     m_loaded;           // +0x48 [V] set by FinalizeLoad
+    uint8_t  pad_49[0xf];
+    uint32_t m_58;               // +0x58 [V] selects the m_volume bit set
+    uint32_t m_5c;               // +0x5c [V] incremented each time the slot is reused (AddTexture)
+    uint32_t m_60;               // +0x60 [V] copied by AddTexture
+    uint8_t  pad_64[4];          // not copied by AddTexture
+};
+typedef Unk_LoadedTexture Unk_TexMgrResult;   // earlier name (post-lut.cpp)
+
+// One mip of one slice, as filled by CreateSubResDescription [V 0xb01b1f].
+struct Unk_SubResDesc
+{
+    const void* m_data;          // +0x00
+    uint32_t    m_rowPitch;      // +0x08
+    uint32_t    m_slicePitch;    // +0x0c
+};
+
+// texture-mgr-base.cpp functions.  pTexMgr: the manager (g_1820740).
+void        sub_0aff510(void* pTexMgr);   // constructor
+void        sub_0aff700(void* pTexMgr);   // Init
+Unk_LoadedTexture* AddTexture(void* pTexMgr, const Unk_LoadedTexture* pTexture);
+uint32_t    sub_0b00320(const void* pTexMgr, uint32_t uid);
+void        FinalizeLoad(void* pTexMgr, Unk_LoadedTexture* pTexture);
+Unk_LoadedTexture* LoadDebugTexture(void* pTexMgr, Unk_GfxDevice* pDevice, const char* name, bool mips,
+                                    uint32_t format);
+Unk_LoadedTexture* sub_0b00650(void* pTexMgr, const char* name);
+Unk_LoadedTexture* sub_0b00810(void* pTexMgr, Unk_GfxDevice* pDevice, const char* name, bool mips, uint32_t format);
+Unk_LoadedTexture* sub_0b00920(void* pTexMgr, Unk_GfxDevice* pDevice, const uint32_t* pMemType, const char* name,
+                               bool srgb);
+void        sub_0b00ad0(void* pTexMgr, Unk_LoadedTexture* pTexture);
+void        sub_0b00b50(void* pTexMgr, Unk_LoadedTexture* pTexture);
+void        UnguardedTryAddReference(void* pTexMgr, Unk_LoadedTexture* pTexture);
+int32_t     sub_0b00c80(void* pTexMgr, Unk_LoadedTexture* pTexture);
+int32_t     UnguardedUnlink(void* pTexMgr, Unk_LoadedTexture* pTexture);
+void        QueueTextureRelease(void* pTexMgr, Unk_LoadedTexture* pTexture, uint32_t frame);
+Unk_LoadedTexture* GetTexture(void* pTexMgr, uint32_t textureIndex);
+void        sub_0b01070(void* pTexMgr, void* pTexture, uint32_t frame);
+void        UnguardedQueueMap2DRelease(void* pTexMgr, void* pTexture, uint32_t frame);
+void        sub_0b011f0(void* pTexMgr);
+void        UnguardedProcessTextureReleaseQueue(void* pTexMgr);
+void        sub_0b01410(void* pTexMgr);
+void        sub_0b014f0(void* pTexMgr);
+Unk_LoadedTexture* FindTextureById(void* pTexMgr, uint32_t uid, bool addReference);
+uint32_t    sub_0b01920(Unk_GfxDevice* pDevice, void** ppView, const uint32_t* pMemType, const void* pData,
+                        uint32_t height, uint32_t width, uint32_t numMips, uint32_t format);
+uint32_t    CreateSubResDescription(Unk_SubResDesc* pOut, uint32_t numSlices, uint32_t numMips, uint32_t width,
+                                    uint32_t height, uint32_t format, const void* pData, uint32_t dataSize);
+// pData: a whole DDS file.  Returns the view creation's result.  The out pointers may be NULL.
+bool  CreateDdsTextureFromMemory(Unk_GfxDevice* pDevice, void** ppView, const uint32_t* pMemType,
+                                 const void* pData, int64_t size, uint32_t viewFormat, uint32_t* pOutFormat,
+                                 uint32_t* pOutWidth, uint32_t* pOutHeight, void** ppTexture, void** ppVolume,
+                                 bool srgb);   // [N]
+// Load a DDS file (allocation context 0x2e).  render-1: parameter 6 was declared const Unk_AllocContext*.
+bool  sub_0b01ff0(Unk_GfxDevice* pDevice, void** ppView, const uint32_t* pMemType, const char* path,
+                  uint32_t* pOutFormat, uint32_t* pOutWidth, uint32_t* pOutHeight, void** ppTexture,
+                  void** ppVolume);
+Unk_LoadedTexture* sub_0b020e0(void* pTexMgr, Unk_GfxDevice* pDevice, const uint32_t* pMemType,
+                               const void* pData, int64_t size, const char* name, void* p6, bool srgb);
+void        DumpStats(void* pTexMgr);
+Unk_LoadedTexture* sub_0b02b30(void* pTexMgr, Unk_GfxDevice* pDevice, const void* pData, uint32_t dataSize,
+                               uint32_t width, uint32_t height, uint32_t numMips, uint32_t numSlices,
+                               uint32_t format, uint32_t a9, uint32_t a10, bool srgb);
+// TU 1297 (path unknown, src/unsorted/tu_1297.cpp): slot constructor and release [V 0xb04330, 0xb04370].
+void        sub_0b04330(Unk_LoadedTexture* pTexture);
+void        sub_0b04370(Unk_LoadedTexture* pTexture);
+void        sub_0b04350(Unk_LoadedTexture* pTexture);   // drop the reference of an unregistered texture
+// ndgi-orbis-device.cpp (TU 1313): debug-name copy (returns NULL) and free (empty) in this build.
+char*       sub_0b3aa30(const char* name, const Unk_AllocContext* pCtx);
+void        sub_0b3aa40(void* p);
+void        sub_0b43d20(void** ppView, int32_t index);   // ndgi, not reconstructed [I]
+
+// post-lut.cpp prototypes.
+void        sub_0b1f970(Unk_PostLut* self);
+void        CreateDefaultLut(Unk_PostLut* self, uint8_t* pLut);
+void        sub_0b1fcf0(void);
+void        sub_0b1fd00(Unk_PostLut* self, Unk_GfxContext* pCtx, void* pLutA, void* pLutB, float blend);
+void        UpdateLutTextureHashTable(Unk_LutTableMgr* self);
+const Unk_DcHashTable* sub_0b1fe90(const Unk_LutTableMgr* self);
+const char* sub_0b1fea0(const Unk_LutTableMgr* self, const Unk_DcHashTable* pTable, uint32_t id);
+uint32_t    sub_0b1fed0(const Unk_LutTableMgr* self, const Unk_DcHashTable* pTable, const char* name);
+void        sub_0b1ff40(Unk_PostLut* self, const void* pSettings);
+Unk_LutData* sub_0b20310(Unk_LutTableMgr* self, uint32_t nameId);
+void        ForceLoadLutSync(Unk_LutTableMgr* self, const char* name);
+void        sub_0b209c0(Unk_PostLut* self, const void* pSettings);
+void        sub_0b20a00(Unk_PostLut* self);
+void        sub_0b20a20(Unk_LutData* self);
+uint8_t*    AllocateLutMemory(Unk_LutTableMgr* self);
+void        sub_0b20c30(Unk_LutData* self);
+void        FreeLutMemory(Unk_LutTableMgr* self, uint8_t* address);
+void        sub_0b20e40(Unk_LutTableMgr* self);
+void        sub_0b20ea0(void);
+void        sub_0b20eb0(Unk_LutTableMgr* self);
+void        sub_0b210e0(Unk_LutTableMgr* self, Unk_LutEntry* pEntry);
+void        sub_0b21150(Unk_LutTableMgr* self);
+void        sub_0b21230(Unk_LutTableMgr* self, Unk_LutEntry* pEntry);
+void        sub_0b212d0(Unk_LutTableMgr* self);
+void        sub_0b214d0(Unk_LutTableMgr* self, Unk_LutEntry* pEntry);
+void        sub_0b21570(Unk_LutTableMgr* self, Unk_LutEntry* pEntry);
+void        ProcessClosing(Unk_LutTableMgr* self, Unk_LutEntry* pEntry);
+bool        sub_0b21780(const char* name, char* pOutName, float* pBoundsMin, float* pBoundsMax);
+void        RequestLoadLut(Unk_LutTableMgr* self, const char* name);
+int32_t     sub_0b21cb0(const Unk_LutTableMgr* self);
+void        sub_0b21d30(uint8_t* pLut);
+void        RequestUnloadLut(Unk_LutTableMgr* self, const char* name);
+void        sub_0b22340(Unk_LutTableMgr* self);
+bool        sub_0b22480(Unk_LutTableMgr* self, const char* name);
+bool        sub_0b225d0(Unk_LutTableMgr* self, const char* name);
+
+// ===========================================================================
+// render-target-mgr.cpp (TU 1253), render-1.  The manager is g_17a1290, 'g_renderTargetMgr' [N]
+// (assert text quoted in unk/ndlib-fx.h); its full layout is below.  Unk_RtTarget /
+// Unk_RtTargetSet in unk/ndlib-fx.h are partial views of Unk_RtColorTarget / Unk_RtSet.
+// ===========================================================================
+// ndgi-orbis-device.cpp (TU 1313): descriptor of a texture handle [V 0xabc17f, 0xabd4f1].
+struct Unk_NdgiTexDesc
+{
+    uint16_t m_width;    // +0x00 [V]
+    uint16_t m_height;   // +0x02 [V]
+    uint8_t  pad_04[4];
+    uint64_t m_08;       // +0x08 [V] byte 0 / byte 1 copied by sub_0abd350; bits 16..31 == 5 selects
+                         //       allocation context 0x34; bit 63 tested by sub_0abeb80
+};
+
+struct Unk_RtColorTarget                    // 0x58 bytes [V stride 0xabcc6e, clear 0xabc66e]
+{
+    void*            m_texture;      // +0x00 [V] (sub_0b3fae0; released with sub_0b3fbf0)
+    void*            m_view;         // +0x08 [V] (sub_0b40af0; released with sub_0b41620)
+    void**           m_views;        // +0x10 [V] per slice/mip views (sub_0b40c20)
+    Unk_AllocContext m_viewsCtx;     // +0x18 [V]
+    uint8_t          pad_1c[4];
+    void**           m_surfaces;     // +0x20 [V] per slice/mip render surfaces (sub_0b42b60; released with sub_0b42bb0)
+    Unk_AllocContext m_surfacesCtx;  // +0x28 [V]
+    uint8_t          pad_2c[4];
+    void*            m_uav;          // +0x30 [V] (sub_0b419a0; released with sub_0b421e0)
+    void**           m_uavs;         // +0x38 [V] per slice/mip UAVs (sub_0b41a50)
+    Unk_AllocContext m_uavsCtx;      // +0x40 [V]
+    uint16_t         m_numSlices;    // +0x44 [V] at least 1
+    uint16_t         m_width;        // +0x46 [V]
+    uint16_t         m_height;       // +0x48 [V]
+    uint16_t         m_numMips;      // +0x4a [V] at least 1; index = slice * m_numMips + mip
+    uint16_t         m_4c;           // +0x4c [V] creation argument
+    uint16_t         m_4e;           // +0x4e [V] creation argument
+    bool             m_wholeArray;   // +0x50 [V] one surface per mip covering every slice
+    bool             m_created;      // +0x51 [V]
+    uint8_t          pad_52[6];
+};
+
+struct Unk_RtDepthTarget                    // 0x60 bytes [V stride 0xabcfd5, clear 0xabcc1e]
+{
+    void*            m_texture;      // +0x00 [V] depth (sub_0b3fae0)
+    void*            m_stencil;      // +0x08 [V] stencil (sub_0b3fae0 last argument); may equal m_texture
+    void**           m_surfaces;     // +0x10 [V] per slice/mip depth surfaces (sub_0b42c70; released with sub_0b43050)
+    Unk_AllocContext m_surfacesCtx;  // +0x18 [V]
+    uint8_t          pad_1c[4];
+    void*            m_views[2];     // +0x20 [V] per buffer usage: depth, stencil (kNumBufferTypes [N] = 2)
+    void**           m_depthViews;   // +0x30 [V] per slice/mip depth views
+    Unk_AllocContext m_depthViewsCtx;// +0x38 [V]
+    uint8_t          pad_3c[4];
+    void*            m_uav;          // +0x40 [V]
+    uint8_t          pad_48[4];
+    uint16_t         m_numSlices;    // +0x4c [V]
+    uint16_t         m_width;        // +0x4e [V]
+    uint16_t         m_height;       // +0x50 [V]
+    uint16_t         m_numMips;      // +0x52 [V]
+    uint16_t         m_54;           // +0x54 [V]
+    uint16_t         m_56;           // +0x56 [V]
+    bool             m_wholeArray;   // +0x58 [V]
+    bool             m_aliased;      // +0x59 [V] textures borrowed from another target (sub_0abd350): not released
+    bool             m_created;      // +0x5a [V]
+    uint8_t          pad_5b[5];
+};
+
+struct Unk_RtSet                            // 0x50 bytes [V stride 0xabd736]
+{
+    uint32_t           m_count;          // +0x00 [V] colour targets bound
+    uint8_t            pad_04[4];
+    Unk_RtColorTarget* m_targets[8];     // +0x08 [V]
+    Unk_RtDepthTarget* m_depth;          // +0x48 [V]
+};
+
+struct Unk_RenderTargetMgr                  // at least 0x7a60 bytes [I]
+{
+    Unk_RtColorTarget m_colors[182];     // +0x0000 [V 0xabeeed]
+    Unk_RtDepthTarget m_depths[26];      // +0x3e90 [V 0xabeef6..0xabf022]
+    Unk_RtSet         m_sets[159];       // +0x4850
+    void**            m_7a00;            // +0x7a00 [V] 3 back-buffer surfaces (sub_0abdcb0 indexes by frame % 3)
+    void**            m_7a08;            // +0x7a08 [V] 3 surfaces (alternative of m_7a00)
+    void**            m_7a10;            // +0x7a10 [V] 3
+    void**            m_7a18;            // +0x7a18 [V] 3
+    void**            m_7a20;            // +0x7a20 [V] 1: default depth surface of sub_0abd6e0
+    void**            m_7a28;            // +0x7a28 [V] 3
+    void**            m_7a30;            // +0x7a30 [V] 3
+    void**            m_7a38;            // +0x7a38 [V] 3
+    uint8_t           pad_7a40[0x1c];
+    uint32_t          m_7a5c;            // +0x7a5c [V] cleared by sub_0abe100
+};
+
+// g_179f820 (display size, +0x08 / +0x0c [V 0xabdcdd]): Unk_179f820 in unk/ndlib-io.h.
+
+// ndgi (TUs 1311-1316), not reconstructed.  Roles [I]; parameter widths from the callers.
+const Unk_NdgiTexDesc* sub_0b3fa80(void* const* ppTex);
+uint32_t sub_0b40c20(void** ppView, Unk_GfxDevice* pDevice, void* pTex, uint32_t a, uint32_t slice,
+                     uint32_t mip, uint32_t a6);
+uint32_t sub_0b41a50(void** ppUav, Unk_GfxDevice* pDevice, void* pTex, uint32_t a, uint32_t slice, uint32_t mip);
+uint32_t sub_0b42b60(void** ppSurface, Unk_GfxDevice* pDevice, const Unk_AllocContext* pCtx, void* pTex,
+                     uint32_t format, uint32_t mip, uint32_t firstSlice, uint32_t numSlices);
+uint32_t sub_0b42c70(void** ppSurface, Unk_GfxDevice* pDevice, const Unk_AllocContext* pCtx, void* pTex,
+                     void* const* ppStencil, uint32_t format, uint32_t a6, uint32_t mip, uint32_t firstSlice,
+                     uint32_t numSlices, void* const* ppSource);
+void     sub_0b42bb0(void** ppSurface);    // release a colour surface
+void     sub_0b43050(void** ppSurface);    // release a depth surface
+void     sub_0b2f840(Unk_GfxContext* pCtx, uint32_t count, void* const* ppSurfaces, void* const* ppDepth,
+                     int32_t slice);       // set render targets
+void     sub_0b2fdf0(Unk_GfxContext* pCtx, uint32_t count, void* const* ppSurfaces, void* const* ppDepth,
+                     uint32_t a, uint32_t b, void* p6, void* p7);   // set render targets and RW buffers
+void     sub_0b30060(Unk_GfxContext* pCtx, float x, float y, float w, float h, float zMin, float zMax);   // viewport
+void     sub_0b31230(Unk_GfxContext* pCtx, void* const* ppDepth);
+void     sub_0b312a0(Unk_GfxContext* pCtx, void* const* ppDepth);
+void     sub_0b313d0(Unk_GfxContext* pCtx);
+
+// render-target-mgr.cpp prototypes (sub_0abd6e0, sub_0abdd50, sub_0abeb80: unk/ndlib-fx.h; the
+// first two are also above in this header).
+void     sub_0abc160(Unk_RtColorTarget* t, Unk_GfxDevice* pDevice, uint32_t a);
+void     sub_0abc2a0(Unk_RtColorTarget* t, Unk_GfxDevice* pDevice, uint32_t a);
+void     sub_0abc3e0(Unk_RtColorTarget* t, const Unk_AllocContext* pCtx, uint32_t numSlices, uint32_t numMips);
+void     sub_0abc470(Unk_RtColorTarget* t);
+void     sub_0abc590(Unk_RtColorTarget* t);
+void     sub_0abc660(Unk_RtColorTarget* t);
+void     CreateTexture(Unk_RtDepthTarget* t, Unk_GfxDevice* pDevice, int32_t bufferUsage, uint32_t a);
+void     sub_0abc8a0(Unk_RtDepthTarget* t, Unk_GfxDevice* pDevice, uint32_t a);
+void     sub_0abc8e0(Unk_RtDepthTarget* t, const Unk_AllocContext* pCtx, uint32_t numSlices, uint32_t numMips);
+void     sub_0abc970(Unk_RtDepthTarget* t, bool releaseTextures);
+void     sub_0abca80(Unk_RtDepthTarget* t);
+void     sub_0abcb20(Unk_RtDepthTarget* t, Unk_GfxContext* pCtx, uint32_t slice, uint32_t mip);
+void     sub_0abcc10(Unk_RtDepthTarget* t);
+uint32_t sub_0abcc40(Unk_RenderTargetMgr* self, Unk_GfxDevice* pDevice, const Unk_AllocContext* pCtx, uint32_t index,
+                     uint32_t width, uint32_t height, uint32_t numMips, uint32_t numSlices, uint32_t a20,
+                     uint32_t format, uint32_t a30, uint32_t a38, uint32_t a40, uint32_t type, uint32_t a50,
+                     bool wholeArray);
+uint32_t sub_0abcfa0(Unk_RenderTargetMgr* self, Unk_GfxDevice* pDevice, const Unk_AllocContext* pCtx, uint32_t index,
+                     uint32_t width, uint32_t height, uint32_t numMips, uint32_t numSlices, uint32_t a20,
+                     uint32_t format, uint32_t a30, uint32_t a38, uint32_t a40, uint32_t type, uint32_t a50,
+                     bool wholeArray);
+void     sub_0abd350(Unk_RenderTargetMgr* self, Unk_GfxDevice* pDevice, const Unk_AllocContext* pCtx,
+                     uint32_t dstIndex, uint32_t srcIndex, uint32_t format, uint32_t a6);
+void     sub_0abd6a0(Unk_RenderTargetMgr* self, Unk_GfxContext* pCtx, uint32_t count);
+const char* sub_0abd910(const Unk_RenderTargetMgr* self);
+void     sub_0abd920(Unk_RenderTargetMgr* self, Unk_GfxContext* pCtx, uint32_t set, uint32_t mip);
+void     sub_0abdad0(Unk_RenderTargetMgr* self, Unk_GfxContext* pCtx, uint32_t set, uint32_t a, uint32_t b,
+                     void* p6, void* p7, uint32_t slice, uint32_t mip);
+void     sub_0abdcb0(Unk_RenderTargetMgr* self, Unk_GfxContext* pCtx, uint32_t unused, bool alternate);
+void     sub_0abdef0(Unk_RenderTargetMgr* self, Unk_GfxContext* pCtx, uint32_t depthIndex, uint32_t bufferUsage);
+void     sub_0abe000(Unk_RenderTargetMgr* self, Unk_GfxContext* pCtx, uint32_t colorIndex);
+void     sub_0abe100(Unk_RenderTargetMgr* self);
+void     sub_0abe110(Unk_RenderTargetMgr* self);
+void     sub_0abe240(Unk_RenderTargetMgr* self, Unk_GfxContext* pCtx, uint32_t a, uint32_t b);
+void     sub_0abe250(Unk_GfxContext* pCtx, uint32_t a, uint32_t b);                // not reconstructed
+void     sub_0abe470(Unk_RenderTargetMgr* self, Unk_GfxContext* pCtx, uint32_t a, uint32_t b);
+void     sub_0abe480(Unk_GfxContext* pCtx, uint32_t a, uint32_t b);                // not reconstructed
+void     sub_0abe6b0(Unk_RenderTargetMgr* self, Unk_GfxContext* pCtx, uint32_t a, uint32_t b);
+void     sub_0abe6f0(Unk_GfxContext* pCtx, uint32_t a, uint32_t b, uint32_t c);    // not reconstructed
+void     sub_0abe8f0(Unk_RenderTargetMgr* self, Unk_GfxContext* pCtx, uint32_t a, uint32_t b);
+void     sub_0abe910(Unk_GfxContext* pCtx, uint32_t a, uint32_t b, uint32_t c);    // not reconstructed
+void     sub_0abeb20(Unk_RenderTargetMgr* self, Unk_GfxContext* pCtx, uint32_t a, uint32_t b);
+void     sub_0abeb60(Unk_RenderTargetMgr* self, Unk_GfxContext* pCtx, uint32_t a, uint32_t b);
+void     sub_0abed80(Unk_RenderTargetMgr* self, Unk_GfxContext* pCtx, uint32_t colorIndex, uint32_t slice, uint32_t mip);
+void     sub_0abeed0(Unk_RenderTargetMgr* self);
+uint32_t sub_0ac0580(const Unk_RenderTargetMgr* self);
+
+// ---- ingame-shaders.cpp (TU 1233, render-1) ----
+// The shader library g_178c798 (layout file-local in ingame-shaders.cpp): vertex, pixel, geometry
+// and compute groups; the look-ups return a pointer to the 8-byte shader slot, or NULL.
+void   sub_0a98550(void);                                   // load all groups with sub_0b3a610()'s device
+void   sub_0a985a0(void* pLib, Unk_GfxDevice* pDevice);     // load all groups
+void   LoadShaderBinary(uint64_t job);                      // 0xa99090 job entry [N job-name record]
+void   sub_0a99400(void* pLib, Unk_GfxDevice* pDevice);     // load the vertex shaders
+void   sub_0a99680(void* pLib, Unk_GfxDevice* pDevice);     // load the pixel shaders
+void   sub_0a998f0(void* pLib, Unk_GfxDevice* pDevice);     // load the compute shaders
+void   sub_0a99b60(void* pLib, Unk_GfxDevice* pDevice);     // load the geometry shaders
+void** sub_0a9a160(void* pLib, const char* name);   // [N assert function 'GetGsShaderByName']
+void** sub_0a9a290(void* pLib, const char* name);   // [N assert function 'GetCsShaderByName']
+void** sub_0a9a470(void* pLib, uint32_t nameId);    // [N assert function 'GetVsSignatureByNameId']
+void** sub_0a9a5d0(void* pLib, uint32_t nameId);    // [N assert function 'GetGsShaderByNameId']
+void** sub_0a9a680(void* pLib, uint32_t nameId);    // [N assert function 'GetCsShaderByNameId']
+void** sub_0a9a730(void* pLib, uint64_t key);       // vertex-shader slot by shader key
+void** sub_0a9a780(void* pLib, uint64_t key);       // pixel-shader slot by shader key
+void** sub_0a9a7d0(void* pLib, uint64_t key);       // compute-shader slot by shader key
+void   sub_0a9a830(void* pLib);                     // release every shader and table
+void   sub_0a9a980(void);                           // static initialiser
+// ndgi shader objects (not reconstructed): release a slot, and create one from bytecode
+// (device, memory type, slot, data, size, debug name) [V 0xa99275..0xa993c6].  INFERRED: the
+// results are not read by ingame-shaders.cpp, so they are declared void.
+void   sub_0b2a9b0(void** ppShader);   // vertex
+void   sub_0b2aee0(void** ppShader);   // pixel
+void   sub_0b2b220(void** ppShader);   // geometry
+void   sub_0b2b630(void** ppShader);   // compute
+void   sub_0b2d880(void** ppSignature);
+void   sub_0b2d850(void** ppSignature, const void* pData, uint64_t size);
+void   sub_0b3d9e0(Unk_GfxDevice* pDevice, const uint32_t* pMemType, void** ppShader, const void* pData,
+                   uint64_t size, const char* name);   // vertex
+void   sub_0b3d9b0(Unk_GfxDevice* pDevice, const uint32_t* pMemType, void** ppShader, const void* pData,
+                   uint64_t size, const char* name);   // pixel
+void   sub_0b3da10(Unk_GfxDevice* pDevice, const uint32_t* pMemType, void** ppShader, const void* pData,
+                   uint64_t size, const char* name);   // compute
+void   sub_0b3da40(Unk_GfxDevice* pDevice, const uint32_t* pMemType, void** ppShader, const void* pData,
+                   uint64_t size, const char* name);   // geometry
 
 #endif // UNK_RENDER_H
