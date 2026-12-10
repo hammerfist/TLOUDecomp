@@ -1501,3 +1501,10 @@ void     sub_09fc5b0(Unk_AnimStateLayer* pLayer, int32_t index);              //
 const void*     sub_09e39c0(const Unk_AnimStateInstance* pInst, uint32_t id, void* p);   // 0x9e39c0 (TU 1099)
 const uint32_t* sub_09e3c20(const Unk_AnimStateInstance* pInst, uint32_t id, void* p);   // 0x9e3c20 (TU 1099)
 const uint32_t* sub_09b6cd0(Unk_AnimStateInstance* pInst, uint32_t destStateId, void* p, void* pArg);   // 0x9b6cd0 (TU 1069)
+
+
+// skel-table.cpp (TU 1088) and attach-system.cpp (TU 1118), not reconstructed.  Appended by
+// o55-gik-1 for human-center-of-mass.cpp.  GetLocator: same prototype as the file-local
+// declarations in nd-attachable-object.cpp / nd-particle-tracker.cpp.
+Unk_AnimSkelInfo* sub_09d13b0(uint32_t skelId);              // 0x9d13b0 skeleton by id (+0x50), or NULL [I]
+Locator           GetLocator(void* pAttachSystem, uint8_t index);   // 0xa05520 [N] attach point locator

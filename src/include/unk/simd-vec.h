@@ -123,6 +123,9 @@ Unk_Vec4 sub_0cd1ad0(const Unk_Vec4 &from, const Unk_Vec4 &to);
 // TU 1485 (tu_1485.cpp, recon-f): rotation quaternion from a direction and an up vector
 // (basis sub_0c6de10, then sub_0cd1060).  Declared here for camera-location.cpp (o55-ndmisc-1).
 Unk_Vec4 sub_0c6e230(const Unk_Vec4 &a, const Unk_Vec4 &b, bool keepA);
+// TU 1485 (tu_1485.cpp): quaternion validity check (same prototype as the definition).  Declared
+// for leg-ik.cpp (o55-gik-1).
+bool sub_0c6e5d0(const Unk_Vec4 &q);
 
 // TU 1584 (not reconstructed).  INFERRED role: quaternion slerp (acosf, _FSin), t splatted.
 // Same declaration as nd-script-funcs.cpp's local one.
