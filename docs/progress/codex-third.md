@@ -15,6 +15,12 @@
 - The ABI report provides no argument or return evidence. The TU compiles with `MATCH`; `tlou.py check` exits 0. No behavioral verification was run.
 - Implementation commit: `1ec9f98` (`Reconstruct TU 2 bare return`).
 
+### TU 2 unreferenced bare return at 0x9a10
+
+- Added the one-byte `ret` as an unnamed zero-argument `void` function. There are no discovered callers or table references; no role is inferred.
+- ABI check reports no contradiction. The TU compiles with `MATCH`; `tlou.py check` exits 0. No behavioral verification was run.
+- Implementation commit: pending.
+
 ### TU 2 caller-supplied bare return at 0x9a00
 
 - Reconstructed the one-byte `ret` with one unused 32-bit argument because its caller passes the low 32 bits from `sub_0c7d010` (a memory-map size lookup). The function's purpose and argument signedness remain unresolved.

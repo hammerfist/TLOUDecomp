@@ -70,6 +70,9 @@ The source wrapper compiles as `MATCH*`.
 references. It is kept as an unnamed, zero-argument `void` function; the image
 does not establish a role.
 
+`sub_0009a10` is another one-byte `ret` with no discovered callers or table
+references; its role also remains unresolved.
+
 ### Unresolved bare return called by GameSystemInitInternal (0x9a00) — verified
 
 `sub_0009a00` is a one-byte `ret`. `GameSystemInitInternal` passes it the

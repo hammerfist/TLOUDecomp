@@ -24,6 +24,12 @@ void sub_00099f0(void)
 {
 }
 
+// @func 0x00009a10
+// Bare return; no callers or table references identify a role.
+void sub_0009a10(void)
+{
+}
+
 // @func 0x00009a00
 // Bare return. The sole observed caller passes a 32-bit value from sub_0c7d010;
 // its role and signedness are unresolved.
