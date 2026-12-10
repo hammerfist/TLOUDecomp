@@ -200,6 +200,9 @@ three callers read byte `+0x11`; no evidence identifies the field's role.
 `g_001566c18` and seed zero. The RNG state type and function declaration come
 from `unk/ndlib-util.h`; the state global remains opaque in `unk/common-audio.h`.
 
+`sub_0023130` returns the 32-bit global at `0x1566d58`; its caller uses the
+value during an audio update. The global's role remains unresolved.
+
 `sub_002d550` is a one-byte `ret` referenced by vtable slot `0x1474a90`. The
 exact slot role is unresolved; the receiver is unused.
 

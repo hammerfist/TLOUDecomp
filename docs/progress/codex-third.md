@@ -118,6 +118,12 @@
 - Added the opaque global declaration to `unk/common-audio.h`; reused `Unk_RandomMother` and the callee prototype from `unk/ndlib-util.h`. ABI reports no contradiction, `vox.cpp` compiles with `MATCH*`, and `tlou.py check` exits 0. No behavioral verification was run.
 - Implementation commit: `2117de2` (`Reconstruct vox RNG state wrapper`).
 
+### TU 16 global dword getter at 0x23130
+
+- Reconstructed the no-argument getter as a read of the dword at `0x1566d58`; its sole caller uses the value during update. The global's role remains unresolved.
+- Added the raw global and function declarations to `unk/common-audio.h`; ABI reports no contradiction, `vox.cpp` compiles with `MATCH`, and `tlou.py check` exits 0. No behavioral verification was run.
+- Implementation commit: pending.
+
 ### TU 2 caller-supplied bare return at 0x9a00
 
 - Reconstructed the one-byte `ret` with one unused 32-bit argument because its caller passes the low 32 bits from `sub_0c7d010` (a memory-map size lookup). The function's purpose and argument signedness remain unresolved.

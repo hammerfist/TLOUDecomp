@@ -32,6 +32,13 @@ void sub_0020290(void)
     sub_0c6f940((Unk_RandomMother *)g_001566c18, 0);
 }
 
+// @func 0x0023130
+// Returns the dword at 0x1566d58; its role is unresolved.
+uint32_t sub_0023130(void)
+{
+    return g_001566d58;
+}
+
 // @func 0x002d550
 // Bare return referenced by vtable slot 0x1474a90; role unresolved.
 void sub_002d550(void *self)
