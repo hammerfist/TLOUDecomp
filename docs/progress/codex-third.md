@@ -245,6 +245,12 @@
 - ABI check found no contradiction. The TU compiles with `MISMATCH`; no behavioral verification was run. Claim released.
 - Implementation commit: `c7ecc8e` (`Reconstruct TU 10 adjacent global getter`).
 
+### TU 10 imported-module record updater at 0x17bf0
+
+- Reconstructed `sub_0017bf0`: walks the imported-module list, looks up the supplied key in each module's table, and writes the timing frame at record `+0x20` and game-interface frame at `+0x24` for matches.
+- ABI check found no contradiction. The TU compiles with `MISMATCH`; no behavioral verification was run. Reused `sub_0bbdbf0` from `unk/script.h`; claim released.
+- Implementation commit: pending.
+
 ### TU 10 remap-frame boxed value at 0x17b70
 
 - Reconstructed `sub_0017b70`: scans remap records for the game-interface frame, retains the largest signed `+0x20` value from matches (starting at `0xc0000000`), then writes the 32-bit value and boxed type `2`. The unused first argument and four-argument ABI match the existing declaration.

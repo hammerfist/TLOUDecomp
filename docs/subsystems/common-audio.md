@@ -118,6 +118,11 @@ structure layout. It compiles with `MISMATCH`; no behavioral verification was ru
 offset also remains unnamed in the shared global layout. It compiles with `MISMATCH`; no
 behavioral verification was run.
 
+`sub_0017bf0` takes a key and walks the imported-module registry. For each module it searches
+the table at module `+8`; if the key is present, it writes the timing frame to entry `+0x20` and
+the game-interface frame to entry `+0x24`. It uses the existing `sub_0bbdbf0` declaration and
+compiles with `MISMATCH`; no behavioral verification was run.
+
 `sub_0017b70` writes a boxed value with type `2`. Starting from `0xc0000000`, it examines each
 remap pointer and considers its `+0x20` signed value only when the adjacent `+0x24` frame equals
 the game-interface frame at `+0x2eac`. It retains the largest signed candidate and writes only
