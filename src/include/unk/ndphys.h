@@ -1981,4 +1981,8 @@ public:
 // character-ragdoll.cpp (TU 349): play the impact effect *ppFx at pos and clear it [V 0x2b8e30].
 void sub_02b8e30(const Unk_RagdollJointFx** ppFx, Unk_Vec4 pos, Unk_Vec4 up, Unk_Vec4 vel);
 
+// Sphere job (TU 958): filter of probe i (layer mask, second mask, process to ignore).  Same
+// layout as nd-phys-script-funcs.cpp's local declaration (Unk_CastIgnore there).  Appended by o55-gmel-1. [V 0x9373f0]
+void sub_09373f0(Unk_CastJob* job, int32_t i, uint64_t mask, uint32_t layers, const Unk_ProcessHandle* pIgnore);
+
 #endif // UNK_NDPHYS_H

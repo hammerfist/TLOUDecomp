@@ -185,4 +185,10 @@ public:
 // definition).  Appended by o55-gply-5 (player-flame.cpp).
 float sub_07be490(Unk_PlayerJoypad* self, uint32_t i);   // 0x7be490
 
+
+// nd-player-collision.cpp (gamelib TU, not reconstructed), appended by o55-gmel-1 for
+// melee-probes.cpp: vector (sret) of the player collision object at player +0x1e30. [V abi 0x7f9960] Role [I]: up axis.
+struct Unk_Vec4;   // unk/simd-vec.h
+Unk_Vec4 sub_07f9960(const void* pCollision);
+
 #endif // UNK_GAMELIB_PLAYER_H

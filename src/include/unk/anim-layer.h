@@ -2906,3 +2906,9 @@ bool sub_09fb640(void* pAnimControl, uint32_t layerId, uint8_t mode, float time)
 // it could not.  Same prototype as the definition (local declaration there).  Appended by
 // o55-gply-5 (character-wall-touch-hand-ik.cpp).
 bool sub_09e10a0(Unk_AnimSimpleLayer* self, Unk_9f99e0_Entry* pAnim, const Unk_AnimSimplePlayParams* pParams);   // 0x9e10a0
+
+// Appended by o55-gmel-1 for net-character-melee-control.cpp (TU 596).  [V abi]
+// anim-control.cpp (TU 1114): record of the anim control; +0x04 U32 read (non-zero test) [V 0x5fb583].
+void* sub_09fa7a0(void* pAnimControl);                     // 0x9fa7a0
+// TU 1099: second float of an anim state instance, compared with sub_09e2e50's phase [V 0x5fb729].
+float sub_09e2e70(const Unk_AnimStateInstance* pInst);     // 0x9e2e70

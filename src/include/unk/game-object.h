@@ -1888,4 +1888,7 @@ void sub_09f6ee0(void* pJoints, Unk_Mat44* pOut, U32 index);   // TU 1113: joint
 void sub_0a1f8d0(void* p, const Locator* pLoc, const Locator* pJointLocs, U32 count, void* p70,
                  void* p140);                          // TU 1144 (7 arguments: [rsp] at 0x2d7fb3)
 
+// character.cpp (TU 801), same prototype as the definition.  Appended by o55-gmel-1.
+bool sub_07c0330(Character* self);   // 0x7c0330
+
 #endif // UNK_GAME_OBJECT_H

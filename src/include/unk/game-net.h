@@ -830,4 +830,12 @@ void sub_06115d0(void* pHud, const Unk_HudInteractRecord* pRec);   // 0x6115d0 p
 // processweapon.cpp (TU 662): type record of the processed weapons (sub_067b840).
 extern Unk_TypeRecord g_160e650;
 
+// net-game-manager.cpp (TU 424), appended by o55-gmel-1 for melee-probes.cpp.  [V abi]
+Unk_NetPlayerTracker* sub_03f42e0(void* pMgr, Process* p);   // 0x3f42e0 tracker of a process (calls sub_049c990) [I]
+bool sub_03eb190();                                          // 0x3eb190 no arguments, 8-bit result
+
+// net-character.cpp (TU 408), appended by o55-gmel-1 for net-character-melee-control.cpp.  [V abi]
+void sub_03aa4f0(Process* pChar);                    // 0x3aa4f0
+void sub_03adbb0(Process* pChar, Process* pAction);  // 0x3adbb0 (tail-calls through a vtable)
+
 #endif // UNK_GAME_NET_H

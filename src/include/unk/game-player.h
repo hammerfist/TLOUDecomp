@@ -227,4 +227,229 @@ void    sub_04f5690(void* pStats, StringId32 eventId, const void* pObj, U32 id, 
 void    sub_04f4990(void* pStats, int32_t* pOut, StringId32 statId);                               // 0x4f4990 read a stat
 void    sub_04f49d0(void* pStats, int32_t value, StringId32 statId, bool c);                       // 0x4f49d0 set a stat
 
+// ---------------------------------------------------------------------------
+// Appended by o55-gmel-1 for player/melee/melee-probes.cpp (TU 575).
+// ---------------------------------------------------------------------------
+class NdGameObject;
+class Process;
+
+// player-edge.cpp (TU 461): the BoundFrame at +0x140 of the object at p +0x10a0. [V 0x44cfb0]
+BoundFrame* sub_044cfb0(Process* p);
+
+// Tunables in .data read by sub_05aab50 (initial values not decoded here). [V 0x5aabeb, 0x5aac86]
+extern float g_15202f8;
+extern float g_15202fc;
+
+// Element of the target array handed to the probe set (stride 0xa0). [V 0x5ab850..0x5ababc]
+struct Unk_MeleeProbeTarget
+{
+    BoundFrame     m_frame;       // +0x00 [V] GetLocatorWs(element)
+    uint8_t        pad_60[0x38];
+    const uint8_t* field_98;      // +0x98 [V] record; byte +0x18 <= 1 selects the element [I]
+};
+
+// Process handle member of the probe records: {NULL, 0} on construction, copied field by field
+// (12 bytes, id first) [V 0x5aa192..0x5aa1c1].
+struct Unk_MeleeHandle
+{
+    Unk_ProcessHandleRec* m_pRec;   // +0x00
+    uint32_t              m_id;     // +0x08
+    uint32_t              pad_0c;
+    Unk_MeleeHandle() : m_pRec(NULL), m_id(0) {}
+    Unk_MeleeHandle& operator=(const Unk_MeleeHandle& o) { m_id = o.m_id; m_pRec = o.m_pRec; return *this; }
+};
+
+// Melee probe result (0x3a0 bytes).  Constructor 0x11bf20 is emitted in
+// behavior-melee-approach.cpp (TU 148, 29 callers); copied member-wise by sub_05aa060. [V]
+struct Unk_MeleeProbeResult
+{
+    Unk_Vec4          field_00;        // +0x000 [V] copied, not initialised by the constructor
+    Unk_MeleeHandle   field_10;        // +0x010 [V] {NULL, 0}
+    BoundFrame        field_20;        // +0x020 [V]
+    BoundFrame        field_80;        // +0x080 [V]
+    BoundFrame        field_e0;        // +0x0e0 [V]
+    BoundFrame        field_140;       // +0x140 [V]
+    Unk_Vec4          field_1a0[4];    // +0x1a0 [V] copied as four vectors, not initialised
+    uint8_t           field_1e0[0x1b4];   // +0x1e0 [V] trivially copied block (memcpy 0x1b4); the
+                                          //        constructor zeroes +0x200..+0x390 field by field
+    Unk_MeleeProbeResult();            // 0x11bf20
+};
+
+// Sphere cast job member (TU 958): constructed by sub_0936f00, destroyed by sub_0927c10. [V]
+struct Unk_MeleeCastJob
+{
+    alignas(16) uint8_t m_job[0xd0];
+    Unk_MeleeCastJob();
+    ~Unk_MeleeCastJob();
+};
+
+// Probe set of melee-probes.cpp: vtable 0x14c4400 (6 slots, header 0x14c43f0), 0x2ca0 bytes
+// (operator new in sub_05a97b0).  Class name UNRESOLVED; member names m_numProbes /
+// kMaxMeleeProbes from the assert text in AddProbe [N].
+class Unk_14c43f0
+{
+public:
+    enum { kMaxMeleeProbes = 8 };   // [N assert text] value [V 0x5aa5c0]
+
+    // One cast job per probe pair (0x100 bytes). [V 0x5aa670]
+    struct Probe
+    {
+        Unk_MeleeHandle   m_hTarget;   // +0x00 [V] process the probe points at [I]
+        Unk_MeleeHandle   m_hSource;   // +0x10 [V] process the probe starts from [I]
+        Unk_Vec4          m_pos;       // +0x20 [V] source position
+        Unk_MeleeCastJob  m_job;       // +0x30 [V] 14 sphere probes
+
+        void Init(NdGameObject* pSource, NdGameObject* pTarget, const Unk_Vec4* pPos,
+                  Unk_MeleeProbeTarget* pTargets, uint32_t numTargets);            // 0x5aa670
+        void sub_05aa910(NdGameObject* pSource, NdGameObject* pTarget);             // 0x5aa910
+        void sub_05aab50(NdGameObject* pSource, NdGameObject* pTarget, Unk_Vec4 dir);   // 0x5aab50
+        void sub_05aad60(const Unk_Vec4& pos, Unk_Vec4 targetPos, Unk_MeleeProbeTarget* pTargets,
+                         uint32_t numTargets);                                      // 0x5aad60
+        void sub_05ab380(Unk_Vec4 targetPos, Unk_Vec4 sourcePos, NdGameObject* pSource);   // 0x5ab380
+        void sub_05ab530(int32_t i, const Unk_Vec4& from, const Unk_Vec4& to, bool targetValid);   // 0x5ab530
+        void sub_05ab770(const Unk_Vec4& pos, Unk_Vec4 dir, int32_t i0, int32_t i1,
+                         Unk_MeleeProbeTarget* pTargets, uint32_t numTargets);      // 0x5ab770
+        Unk_MeleeProbeResult sub_05ac130(uint32_t a, uint32_t b);                   // 0x5ac130
+    };
+
+    // Result of one probe pair (0x490 bytes). [V 0x5aa060]
+    struct Result
+    {
+        Unk_MeleeHandle      m_hTarget;   // +0x000 [V] copied from Probe::m_hTarget
+        Unk_MeleeHandle      m_hSource;   // +0x010 [V] copied from Probe::m_hSource
+        Unk_MeleeProbeResult m_result;    // +0x020 [V]
+        Unk_MeleeCastJob     m_job;       // +0x3c0 [V]
+
+        void sub_05abbd0();                                        // 0x5abbd0
+        void sub_05ad690(Unk_MeleeProbeResult* pOut, bool flag);   // 0x5ad690
+    };
+
+    Unk_14c43f0();                                                 // 0x5a97e0
+    virtual ~Unk_14c43f0();                                        // D2 0x5aa480, D1 0x5a9bc0, D0 0x5a9bd0
+    virtual void vf_10(NdGameObject* pSelf, Unk_MeleeProbeTarget* pTargets, uint32_t numTargets,
+                       float maxDist);                             // 0x5a9bf0
+    virtual void vf_18();                                          // 0x5aa060
+    virtual int32_t vf_20(Unk_MeleeProbeResult* pOut, int32_t max);   // 0x5aa220
+    virtual Unk_MeleeProbeResult vf_28(NdGameObject* pSource, NdGameObject* pTarget, uint64_t unused,
+                                       bool flag);                 // 0x5aa2b0
+    void AddProbe(NdGameObject* pSelf, NdGameObject* pTarget, const Unk_Vec4* pPos,
+                  Unk_MeleeProbeTarget* pTargets, uint32_t numTargets);   // 0x5aa560 [N string]
+
+    uint64_t pad_08;
+    Probe    m_probes[kMaxMeleeProbes];    // +0x010 [V]
+    Result   m_results[kMaxMeleeProbes];   // +0x810 [V]
+    uint32_t m_numProbes;                  // +0x2c90 [N assert text]
+};
+Unk_14c43f0* sub_05a97b0();   // 0x5a97b0 new Unk_14c43f0 (caller sub_05fc8d0, TU 598)
+
+
+// ---------------------------------------------------------------------------
+// Appended by o55-gmel-1 for player/melee/net-character-melee-control.cpp (TU 596).
+// ---------------------------------------------------------------------------
+// process-melee-action.cpp (TU 588, not reconstructed).  [V abi]
+float sub_05d2320(float f);          // 0x5d2320 float in, float out
+bool  sub_05d57b0(Process* pAction); // 0x5d57b0 8-bit result
+
+// TU 583 (no path, not reconstructed): object at +0x20 of the melee control base (holds a cast
+// job: 0x5c6da0 ends in sub_0927c10, 0x5c76d0 tail-calls sub_0937230).  Size INFERRED: the
+// base's next touched field is +0x104.
+struct Unk_5c6da0
+{
+    uint8_t m_data[0xe0];
+    ~Unk_5c6da0();          // 0x5c6da0 [I destructor: called from the inlined base destructor]
+    void sub_05c76d0();     // 0x5c76d0
+};
+
+// Melee control base (TU 577, no path, not reconstructed): vtable 0x14c4440 (31 slots, header
+// 0x14c4430; 20 slots __cxa_pure_virtual), constructor 0x5b2ff0.  Its destructor is inlined into
+// the derived destructors (0x5faa80: base vtable, then 0x5c6da0 on +0x20).  Slot roles [I]; the
+// arguments of the base-defined slots are UNRESOLVED (not called from TU 596).
+class Unk_14c4430
+{
+public:
+    Unk_14c4430();                                  // 0x5b2ff0
+    virtual ~Unk_14c4430() {}                       // D1 0x5b3ac0, D0 0x5b3ae0
+    virtual void  Init(uint32_t animId, bool flag, Process* pChar, Process* pAction) = 0;   // slot 0x10 [N from the derived assert]
+    virtual void  vf_18();                          // 0x5b3b10
+    virtual void  Start(void* a, uint8_t b, void* c, uint32_t d, float f) = 0;   // slot 0x20 [N from the derived assert]
+    virtual void  UpdateMovement() = 0;
+    virtual void  vf_30();                          // 0x5b3b20
+    virtual void  vf_38() = 0;
+    virtual void  vf_40();                          // 0x5b3b30
+    virtual float vf_48() = 0;
+    virtual float vf_50() = 0;
+    virtual Unk_ProcessHandle vf_58() = 0;
+    virtual Process* vf_60() = 0;
+    virtual void  vf_68();                          // 0x5b3b40
+    virtual void  vf_70(const BoundFrame& apRef) = 0;
+    virtual void  vf_78() = 0;
+    virtual void  vf_80(float f) = 0;
+    virtual float vf_88() = 0;
+    virtual bool  vf_90() = 0;
+    virtual void  vf_98();                          // 0x5b3140
+    virtual void  vf_a0() = 0;
+    virtual bool  vf_a8() = 0;
+    virtual void  vf_b0();                          // 0x5b32d0
+    virtual void  vf_b8();                          // 0x5b3b50
+    virtual void  vf_c0();                          // 0x5b3b60
+    virtual void  vf_c8();                          // 0x5b3b70
+    virtual void  vf_d0() = 0;
+    virtual void  vf_d8() = 0;
+    virtual void  vf_e0() = 0;
+    virtual void  vf_e8() = 0;
+    virtual float vf_f0() = 0;
+
+    uint8_t sub_05b3650();   // 0x5b3650 melee move mode (0..3) [N assert 'Unimplemented melee move mode']
+    void    sub_05b3860();   // 0x5b3860
+
+    Process*    m_pAction;       // +0x008 [V] melee action process (sub_05d4110, sub_05d57b0, SetAp)
+    uint8_t     pad_10[0x10];
+    Unk_5c6da0  field_20;        // +0x020 [V]
+    uint8_t     pad_100[4];
+    uint8_t     field_104;       // +0x104 [V] selects the +0x20 / +0x28 record of sub_05d4110 [I]
+    uint8_t     pad_105[0x23];
+};
+
+// Derived melee control of net-character-melee-control.cpp (TU 596): vtable 0x14c7460 (32 slots,
+// header 0x14c7450), 0x150 bytes (operator new in sub_05faa20).  Class name UNRESOLVED.
+class Unk_14c7450 : public Unk_14c4430
+{
+public:
+    Unk_14c7450();                                  // inlined into sub_05faa20
+    virtual ~Unk_14c7450();                         // D1 0x5faa80, D0 0x5faaa0
+    virtual void  Init(uint32_t animId, bool flag, Process* pChar, Process* pAction);   // 0x5faad0 [N]
+    virtual void  Start(void* a, uint8_t b, void* c, uint32_t d, float f);   // 0x5fabd0 [N] (not reconstructed)
+    virtual void  UpdateMovement();                 // 0x5fb040 [N]
+    virtual void  vf_38();                          // 0x5fb140
+    virtual float vf_48();                          // 0x5fb150
+    virtual float vf_50();                          // 0x5fb250
+    virtual Unk_ProcessHandle vf_58();              // 0x5fb260
+    virtual Process* vf_60();                       // 0x5fb270
+    virtual void  vf_70(const BoundFrame& apRef);   // 0x5fb300
+    virtual void  vf_78();                          // 0x5fb3b0
+    virtual void  vf_80(float f);                   // 0x5fb3c0
+    virtual float vf_88();                          // 0x5fb460
+    virtual bool  vf_90();                          // 0x5fb500
+    virtual void  vf_a0();                          // 0x5fb5b0
+    virtual bool  vf_a8();                          // 0x5fb5c0
+    virtual void  vf_d0();                          // 0x5fb5d0
+    virtual void  vf_d8();                          // 0x5fb5e0
+    virtual void  vf_e0();                          // 0x5fb600
+    virtual void  vf_e8();                          // 0x5fb630
+    virtual float vf_f0();                          // 0x5fb650
+    virtual void  vf_f8(bool flag);                 // 0x5fb780 (flag not read)
+
+    void sub_05fb790();   // 0x5fb790 (not reconstructed)
+    void sub_05fbae0();   // 0x5fbae0
+    bool sub_05fbcb0();   // 0x5fbcb0
+
+    Unk_MeleeHandle m_hChar;   // +0x128 [V] handle of the net character (Init 'pChar')
+    uint32_t        field_138; // +0x138 [V] anim state instance id (sub_09cdde0); g_1156a40 initially
+    uint32_t        field_13c; // +0x13c [V] animation id (Init's first argument)
+    float           field_140; // +0x140 [V] animation duration * 30 [I]
+    uint8_t         pad_144[0xc];
+};
+// g_1156a40 (.rodata 0x00ffffff, initial field_138) is declared in unk/anim-layer.h.
+Unk_14c7450* sub_05faa20();        // 0x5faa20 factory
+
 #endif // UNK_GAME_PLAYER_H
