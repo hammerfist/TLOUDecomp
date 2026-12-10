@@ -527,4 +527,11 @@ class Unk_ScriptObserver;
 void sub_0bba720(Unk_ScriptObserver *obs);   // 0xbba720 RegisterObserver [N assert function name]
 void sub_0bba850(Unk_ScriptObserver *obs);   // 0xbba850 UnregisterObserver [I]
 
+// script-manager.cpp (TU 1372) module requests by symbol id; declared by o55-gtask-1 for
+// task-subnode.cpp (same prototypes as the definitions).
+struct Unk_AllocContext;   // unk/startup.h
+bool sub_0bbf0b0(uint32_t nameId, const Unk_AllocContext *pCtx);   // 0xbbf0b0 request the module
+void sub_0bbf160(uint32_t nameId);                                  // 0xbbf160 release it [I]
+bool sub_0bbf1b0(uint32_t nameId);                                  // 0xbbf1b0 module loaded [I]
+
 #endif // UNK_SCRIPT_H

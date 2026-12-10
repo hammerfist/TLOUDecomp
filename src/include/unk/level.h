@@ -545,3 +545,17 @@ bool sub_07935f0(Unk_NameSet* s, const char* name, bool display);
 // level.cpp, declared by o55-nav-6 (action-pack.cpp destructor returns cover packs to the level's
 // cover pool); same prototype as the definition (the pointer travels as a 32-bit value).
 void sub_0799b60(Level* pLevel, I32 p);
+
+// game-loading.cpp, load-registry.cpp and level-mgr.cpp functions called by task-subnode.cpp
+// (TU 849); declared by o55-gtask-1 with the same prototypes as the definitions.
+struct Unk_LoadRegistry;
+struct Unk_LoadRegionQuery;   // load-registry.cpp (file-local layout)
+struct Unk_Region;
+bool sub_078dba0(const char* name);                                    // game-loading.cpp
+bool sub_078dcf0(const char* suffix);                                  // game-loading.cpp
+void SwitchToSPLevel(const char* pWorldLevel, const char* pNext);      // game-loading.cpp [N]
+bool sub_07917a0(const char* name);                                    // game-loading.cpp
+void sub_0793b20(Unk_LoadRegistry* r, const Unk_LoadRegionQuery* q, Unk_WantLoadList* pList, I32 maxOut,
+                 const Unk_Region** pOut);                             // load-registry.cpp
+void sub_0794cd0(Unk_LoadRegistry* r);                                 // load-registry.cpp
+bool sub_07a0450(const Unk_LevelMgr* p, StringId32 id);                // level-mgr.cpp

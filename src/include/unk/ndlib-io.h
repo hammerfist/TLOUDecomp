@@ -1332,4 +1332,11 @@ void  sub_0bc9f30(uint8_t *addr, const uint8_t *value, uint32_t priority, void *
                   float blend);                                          // 0x0bc9f30 set (owner-keyed)
 void  sub_0bca9e0(uint8_t *addr, void *pOwner);                          // 0x0bca9e0 remove the owner's value
 
+// TU 1375 (ndlib settings, path-less), called by task-subnode.cpp (o55-gtask-1).  Roles [I]:
+// sub_0bc8aa0 forwards to sub_0bc8410(0, b, &frames, c, f) or to sub_0bc8880 (rdi 0) depending
+// on two bss floats; sub_0bc8260 takes a process handle by value (rsi, edx) and two floats.
+struct Unk_ProcessHandle;   // unk/process-handle.h
+void  sub_0bc8aa0(uint32_t b, const int32_t *pFrames, bool c, float f);              // 0x0bc8aa0
+void  sub_0bc8260(uint32_t a, Unk_ProcessHandle hProcess, uint32_t c, float f0, float f1);   // 0x0bc8260
+
 #endif // UNK_NDLIB_IO_H

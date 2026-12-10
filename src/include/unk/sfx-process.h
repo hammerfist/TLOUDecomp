@@ -210,4 +210,13 @@ void sub_0704540(void* pInfo, uint32_t id, int32_t voxLine, Unk_Region* pRegion,
 // position is passed by value (hidden reference to a caller copy) [V]; roles [I].
 void sub_0703250(void* pInfo, StringId32 soundId, Unk_Vec4 pos, uint32_t flags);
 
+struct Unk_1622210;
+extern Unk_1622210 g_1622210;
+
+// arm.cpp (TU 725) and TU 733 (gamelib/audio, path-less), called by task-subnode.cpp (o55-gtask-1).
+// sub_070bad0: when flag bit 0 of +0x40 is set and mode is 2..5 or 8 (mask 0x13c), set bit 0x4000
+// and tail-call 0x70b910 (which receives the float) [V]; roles [I].
+void     sub_070bad0(Unk_1622210* self, uint32_t mode, float seconds);   // 0x70bad0
+void     sub_0736d50();   // 0x736d50 kills the two process handles at 0x162cde0 / 0x162cdf0 and clears them [V]
+
 #endif // UNK_SFX_PROCESS_H
