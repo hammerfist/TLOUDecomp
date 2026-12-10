@@ -191,7 +191,8 @@ struct Unk_001565d98 {
     uint8_t field_104;     // [V] set by imported-symbol callbacks.
     uint8_t field_105;     // [V] reset by initialization at 0x14d40.
     bool field_106;        // [V] set at initialization, cleared at 0x14f80, and returned by 0x14f90.
-    uint8_t pad_107[0x11];
+    uint8_t pad_107[0x0d];
+    int32_t field_114;     // [V] timed exclusive-dialog setting value at 0x14fb0.
     uint8_t field_118[0x20]; // [V] every even byte through +0x136 initialized to 0xff.
 };
 extern Unk_001565d98 g_001565d98; // address 0x1565d98
@@ -218,6 +219,7 @@ extern const uint8_t g_00108af10[16];
 extern const uint8_t g_00108aee0[16];
 extern const uint8_t g_00108aef0[16];
 extern const float g_00108aed0;
+extern const float g_00108aed4;
 extern const char g_00108afa0[];
 extern void *vt_01474148[]; // base address 0x1474148.
 extern void *vt_01474198[]; // vtable table base address 0x1474198.

@@ -282,6 +282,18 @@ bool sub_0014f90(void) {
 // @func 0x00014fa0
 void sub_0014fa0(void) {}
 
+// @func 0x00014fb0
+bool sub_0014fb0(void *, uint32_t settingId) {
+    if (g_001565d98.field_114 != 0 && g_001565d98.field_114 != static_cast<int32_t>(settingId))
+        return false;
+
+    const int32_t value = static_cast<int32_t>(settingId);
+    const int32_t duration = 0x1e;
+    g_001565d98.field_114 = value;
+    sub_0bca5c0(0xf2bc9716, &g_001565d98.field_114, &value, 0x64, &duration, g_00108aed4);
+    return true;
+}
+
 // @func 0x00015160
 bool sub_0015160(Process *process, void *) {
     Character *character = sub_0095ba0(process);
