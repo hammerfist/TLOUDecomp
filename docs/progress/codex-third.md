@@ -9,6 +9,12 @@
 - No behavioral verification was run. Claim released after status recording.
 - Implementation commit: `d6a6af3` (`Reconstruct allocator destructor thunk`).
 
+### TU 2 bare return at 0x99f0
+
+- Reconstructed the one-byte `ret` as an unnamed zero-argument `void` function; no callers or table references were found, so its role remains unresolved.
+- The ABI report provides no argument or return evidence. The TU compiles with `MATCH`; `tlou.py check` exits 0. No behavioral verification was run.
+- Implementation commit: pending.
+
 ### TU 9
 
 - Added ten offset-based accessors at `0x14610`, `0x14620`, and `0x14680`–`0x146f0` in `src/unsorted/tu_0009.cpp`.

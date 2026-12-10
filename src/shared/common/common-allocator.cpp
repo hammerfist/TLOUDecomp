@@ -1,9 +1,9 @@
 // Partial reconstruction of TU 2 (0x7e90..0xb6f4, 41 functions).
 // Original path (string in the image):
 //   c:/perforce/discbot02/t1ps4final-1.11/shared/src/common/common-allocator.cpp
-// Reconstructed functions include a vtable destructor thunk and the small
-// function called directly by SystemInit. The large initialiser at 0x8420
-// (3712 bytes) is not reconstructed.
+// Reconstructed functions include a vtable destructor thunk, an unreferenced
+// bare return, and the small function called directly by SystemInit. The large
+// initialiser at 0x8420 (3712 bytes) is not reconstructed.
 //
 // Build: 0x80f0 and 0x98e0 compile as MATCH*; no behavioral verification.
 
@@ -16,6 +16,12 @@
 void sub_00080f0(void *self)
 {
     sub_0c7e2e0(self);
+}
+
+// @func 0x000099f0
+// Bare return; no callers or table references identify a role.
+void sub_00099f0(void)
+{
 }
 
 // @func 0x000098e0

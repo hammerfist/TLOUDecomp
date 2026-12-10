@@ -64,6 +64,12 @@ matching message at each call site in main (confidence medium).
 referenced by the vtable slot at `0x14f43f8`; its sole argument is the receiver.
 The source wrapper compiles as `MATCH*`.
 
+### Unreferenced bare return (0x99f0) — verified
+
+`sub_00099f0` is a one-byte `ret` with no discovered callers or table
+references. It is kept as an unnamed, zero-argument `void` function; the image
+does not establish a role.
+
 ### 3.1 InitExceptionHandler (0x83a430) — verified
 
 `sceCoredumpRegisterCoredumpHandler(&sub_08399f0, 0x200000, 0)`, result
