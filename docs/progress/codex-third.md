@@ -144,3 +144,9 @@
 - Reconstructed `sub_0015b20`: for a non-end entry, reads a boxed integer ID and resolves it with `sub_07eaa10`; returns null for the end or ID zero. It builds as `MATCH*`.
 - Reconstructed `sub_0015b60`: binary-searches the sorted 0x18-byte array by key, resolves the matched boxed integer ID, and returns null on misses/zero. It builds as `MISMATCH`.
 - Both ABI checks found no contradiction. TU 10 now has 46 reconstructed functions: 14 `MATCH`, 3 `MATCH*`, 29 `MISMATCH`; no behavioral tests were run.
+- Implementation commit: `34b3a2d` (`Reconstruct TU 10 process array lookups`).
+
+### TU 10 dialog callback at 0x16480
+
+- Reconstructed `sub_0016480`: if the callback's enable byte is nonzero, load the lambda pointer from context +0x30 and invoke it synchronously with zero arguments; null/disabled paths return directly.
+- Added the existing script runtime function `sub_0bbd9e0` to the shared `unk/script.h` declarations. ABI check found no contradiction; TU 10 compiles. Build comparison is `MISMATCH` and no behavioral verification was run.

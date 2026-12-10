@@ -636,6 +636,16 @@ void sub_00180a0(void *) {}
 // @func 0x000180b0
 void sub_00180b0(void *) {}
 
+// @func 0x00016480
+void sub_0016480(void *, bool enabled, const uint8_t *context) {
+    if (!enabled)
+        return;
+
+    const auto *lambda = *reinterpret_cast<const Unk_ScriptLambda *const *>(context + 0x30);
+    if (lambda != nullptr)
+        (void)sub_0bbd9e0(lambda, 0, nullptr);
+}
+
 // @func 0x00018200
 Unk_Vec4 sub_0018200(const uint8_t *self, StringId32 key, const Unk_Vec4 *def) {
     const uint8_t *owner = *reinterpret_cast<const uint8_t *const *>(self + 0x58);

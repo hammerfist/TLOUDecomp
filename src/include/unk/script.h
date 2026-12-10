@@ -118,6 +118,7 @@ struct ScriptModule;
 // Interpreter for compiled lambdas (own assert name).  argc is clamped to 40
 // (unsigned compare); the arguments land in registers 24.. of a 40-register file.
 Unk_ScriptValue EvalEx(const Unk_ScriptLambda *lambda, uint32_t argc, const Unk_ScriptValue *argv); // 0xbc3f10 [N]
+Unk_ScriptValue sub_0bbd9e0(const Unk_ScriptLambda *lambda, int argc, const Unk_ScriptValue *argv); // 0xbbd9e0
 Unk_ScriptValue sub_0bc3b40(int argc, Unk_ScriptValue *argv, const void *self);  // $script::null-function
 const uint64_t *sub_0bc46b0(uint32_t sid);                       // symbol -> &value or NULL (locked)
 const void *LookupPointer(uint32_t sid);                         // 0xbc4c30 [N] asserts when missing
