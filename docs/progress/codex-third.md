@@ -59,3 +59,4 @@
 - Reconstructed `sub_00148e0`: base process initialization, frame limit and clock setup, conversation handle and parameter copy, and allocation/deep-copy of the optional fact map. The map header is offset-derived and marked inferred; the function name remains an address placeholder.
 - ABI check reported no contradiction. The TU compiles; function reports `MISMATCH`, and has not been behaviorally tested.
 - TU 10 now has 32 reconstructed functions: 13 `MATCH`, 2 `MATCH*`, 17 `MISMATCH`.
+- Implementation commit: `ebf0485` (`Reconstruct delayed dialog request initialization`).
