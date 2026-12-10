@@ -13,6 +13,7 @@
 #include "unk/sfx-process.h"
 #include "unk/script.h"
 #include "unk/ndlib-io.h"
+#include "unk/ndlib-util.h"
 #include <string.h>
 
 void *operator new(size_t size);
@@ -520,6 +521,16 @@ bool sub_00158b0(Unk_00158b0Array *array, const uint32_t *key) {
     }
     --array->field_10;
     return true;
+}
+
+// @func 0x00015af0
+int32_t sub_0015af0(const uint8_t *entry, const uint8_t *array) {
+    const uint64_t count = *reinterpret_cast<const uint64_t *>(array + 0x10);
+    const auto *entries = *reinterpret_cast<const uint8_t *const *>(array);
+    const uintptr_t end = reinterpret_cast<uintptr_t>(entries) + count * 0x18;
+    if (reinterpret_cast<uintptr_t>(entry) == end)
+        return 0;
+    return sub_0bed100(reinterpret_cast<const BoxedValue *>(entry + 8), 0);
 }
 // @func 0x00014d30
 int32_t sub_0014d30(void) {

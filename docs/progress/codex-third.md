@@ -132,3 +132,8 @@
 - Reconstructed `sub_00158b0`: lower-bound search of sorted 0x18-byte records by key, removal of the matching record by shifting subsequent keys and 16-byte payloads, then decrement of the qword count.
 - ABI check found no contradiction. Its local offset views are inferred; it compiles and reports `MISMATCH`, with no behavioral test. TU 10 now has 43 reconstructed functions: 14 `MATCH`, 2 `MATCH*`, 27 `MISMATCH`.
 - Implementation commit: `1687cd3` (`Reconstruct TU 10 sorted entry removal`).
+
+### TU 10 boxed-value array accessor
+
+- Reconstructed `sub_0015af0`: compares an entry pointer with the array end (`data + count * 0x18`), returns 0 at end, otherwise reads the integer value at entry +8 with default 0.
+- Reused `sub_0bed100` from `unk/ndlib-util.h`. ABI check found no contradiction; it compiles and reports `MISMATCH`, with no behavioral test. TU 10 now has 44 reconstructed functions: 14 `MATCH`, 2 `MATCH*`, 28 `MISMATCH`.
