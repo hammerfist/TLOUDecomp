@@ -248,4 +248,4 @@
 ### TU 10 empty vtable slot at 0x17ee0
 
 - Reconstructed the bare return as a no-op with an unused receiver, supported by its vtable slot and one-instruction disassembly. ABI check found no contradiction; the TU compiles with `MATCH`. No behavioral verification was run.
-- Implementation commit: pending.
+- Implementation commit: `0a54a2a` (`Reconstruct TU 10 empty vtable slot`).
