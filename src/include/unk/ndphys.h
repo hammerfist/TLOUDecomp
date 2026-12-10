@@ -466,7 +466,7 @@ class Unk_ContactListener
 {
 public:
     virtual void vf_00(); virtual void vf_08(); virtual void vf_10(); virtual void vf_18();
-    virtual void vf_20(); virtual void vf_28(); virtual void vf_30(); virtual void vf_38();
+    virtual void vf_20(); virtual void* vf_28(); virtual void vf_30(); virtual void vf_38();   // vf_28: pointer tested for NULL [V 0xa6b53f] (o55-gphys-5)
     virtual void vf_40(); virtual void vf_48(); virtual void vf_50();
     virtual void vf_58(Unk_HkRigidBody* pSelf, Unk_HkRigidBody* pOther, const Unk_ContactCallbackInfo& info);  // contact point [V 0x8e8af6]
     virtual void vf_60(Unk_HkRigidBody* pSelf, Unk_HkRigidBody* pOther, const Unk_ContactCallbackInfo& info);  // collision added [V 0x8e8c69]
@@ -1341,5 +1341,298 @@ static_assert(sizeof(Unk_PhysFx) == 0x110, "Unk_PhysFx size");
 static_assert(offsetof(Unk_PhysFx, m_processes) == 0xa8, "Unk_PhysFx processes");
 extern float  g_1520994;   // data 0.5: smoothing factor [V 0x931222]
 extern __m128 g_1aa4940;   // (1, 1, 1, 1), set by tu_1490.cpp's static initialiser
+
+// ---- sphere wind (ndlib/ndphys/wind.cpp, TU 1196; o55-gphys-5) -------------------------------
+
+void sub_08e3df0();   // havok-base.cpp (TU 919): world write lock [I]
+void sub_08e40f0();   // havok-base.cpp (TU 919): world write unlock [I]
+
+// Axis-aligned box (min, max). [V 0xa6abe6]
+struct Unk_HkAabb
+{
+    __m128 m_min;   // +0x00
+    __m128 m_max;   // +0x10
+};
+
+// Library wind field: a referenced object with one slot, the wind vector at a point. [V vt 0x14ecef0]
+class Unk_HkWind : public Unk_HkReferencedObject
+{
+public:
+    virtual void vf_20(const __m128& pos, __m128& windOut) const = 0;   // slot +0x20 [V 0x14ecf20]
+};
+
+// Library AABB phantom (vt 0x150a450, data size 0x130: the wind phantom adds nothing [V 0xa6aa52]).
+// Slot targets from the vtable: 0x20 0xf7b530, 0x28 0xf7b540, 0x30 0xa6b4d0 (inline, emitted in
+// wind.cpp), 0x38 0xf6ef90, 0x40 0xf6f2f0, 0x48 0xf6f810, 0x50 0xf6f7e0, 0x58 0xf6f910,
+// 0x60 0xf6fa80, 0x68 0xf6efa0, 0x70 0xa6b560 (inline, emitted in wind.cpp), 0x78 0xf6fa20.
+class Unk_HkAabbPhantom : public Unk_HkReferencedObject
+{
+public:
+    Unk_HkAabbPhantom(const Unk_HkAabb& aabb, uint32_t filterInfo);   // 0xf6edd0 [V 0xa6aa79]
+    virtual ~Unk_HkAabbPhantom();                                      // 0xf6ef20 [V 0xa6b480]
+    virtual void vf_20();
+    virtual void vf_28();
+    virtual uint32_t vf_30() const;
+    virtual void vf_38();
+    virtual void vf_40();
+    virtual void vf_48(Unk_HkCollidable* pCollidable);   // 0xf6f810 [V 0xa6b4fc]: overlap added [I]
+    virtual void vf_50();
+    virtual void vf_58();
+    virtual void vf_60();
+    virtual void vf_68();
+    virtual void vf_70();
+    virtual void vf_78();
+
+    void sub_0f6f310(const Unk_HkAabb& aabb);   // 0xf6f310 set the box [I]
+
+    Unk_HkWorld* m_pWorld;   // +0x10 [V 0xa6a60d] NULL while not in a world
+    uint8_t      pad_18[0x130 - 0x18];
+};
+
+// Listener interface of the wind region at +0x10 (a vptr only). [V 0xa6a837]
+class Unk_HkWindRegionListener
+{
+public:
+    virtual void vf_00();
+};
+
+// Library wind region (0x30 bytes [V 0xa6aa85]) applying a wind to the bodies in a phantom.
+class Unk_HkWindRegion : public Unk_HkReferencedObject, public Unk_HkWindRegionListener
+{
+public:
+    Unk_HkWindRegion(Unk_HkAabbPhantom* pPhantom, const Unk_HkWind* pWind, float f0, float f1);   // 0xfdaad0
+    uint8_t pad_18[0x30 - 0x18];
+};
+
+void sub_0f75c90(Unk_HkWorld* pWorld, Unk_HkAabbPhantom* pPhantom);           // hkpWorld.cpp: add phantom [I]
+void sub_0f76370(Unk_HkWorld* pWorld, Unk_HkAabbPhantom* pPhantom);           // hkpWorld.cpp: remove phantom [I]
+void sub_0f76bf0(Unk_HkWorld* pWorld, Unk_HkWindRegionListener* pListener);   // hkpWorld.cpp: add listener [I]
+void sub_0f76c60(Unk_HkWorld* pWorld, Unk_HkWindRegionListener* pListener);   // hkpWorld.cpp: remove listener [I]
+
+// Spherical wind field (vt 0x14ecef0, 0x30 bytes [V 0xa6a94b]): strength falls off linearly to 0
+// at the radius.  Class name UNRESOLVED.
+class Unk_SphereWindField : public Unk_HkWind
+{
+public:
+    Unk_SphereWindField(const __m128& center, float radius, float intensity)
+        : m_center(center), m_radius(radius), m_intensity(intensity)
+    {
+        m_refCount = 1;   // INFERRED: the library base constructor, inline [V 0xa6a974]
+    }
+    virtual ~Unk_SphereWindField();                                       // 0xa6b380 / D0 0xa6b390
+    virtual void vf_20(const __m128& pos, __m128& windOut) const;        // 0xa6b3d0
+
+    __m128 m_center;      // +0x10 [V]
+    float  m_radius;      // +0x20 [V][N 'GetRadius']
+    float  m_intensity;   // +0x24 [V][N 'GetIntensity']
+    uint64_t pad_28;
+};
+
+// Phantom of a sphere wind (vt 0x14ecf28); filters the bodies it reports (slot +0x48).
+class Unk_WindPhantom : public Unk_HkAabbPhantom
+{
+public:
+    Unk_WindPhantom(const Unk_HkAabb& aabb) : Unk_HkAabbPhantom(aabb, 0) {}
+    virtual ~Unk_WindPhantom();                                   // 0xa6b480 / D0 0xa6b490
+    virtual void vf_48(Unk_HkCollidable* pCollidable);            // 0xa6b4e0
+};
+
+// Owner-side handle of one sphere wind (0x28 bytes [V 0xa6a850]); member names from assert text.
+// Embedded in WindTest (TU 352).  Class name UNRESOLVED ('g_numSphereWindsMoved').
+struct Unk_SphereWind
+{
+    Unk_SphereWindField* m_wind;          // +0x00 [N 'm_wind']
+    Unk_HkWindRegion*    m_windRegion;    // +0x08 [N 'm_windRegion']
+    Unk_WindPhantom*     m_windPhantom;   // +0x10 [N 'm_windPhantom']
+    float                field_18;        // +0x18 [V] base intensity
+    float                field_1c;        // +0x1c [V] oscillation amplitude
+    float                field_20;        // +0x20 [V] oscillation rate (1.0 by default)
+    float                field_24;        // +0x24 [V] oscillation phase, wrapped at 2 pi
+
+    Unk_SphereWind();                                                             // 0xa6a850
+    void  AddToMovedList();                                                       // 0xa6a440
+    void  sub_0a6a640();                                                          // update the phantom box
+    bool  IsAddedToWorld() const;                                                 // 0xa6a710
+    void  AddToWorldInternal();                                                   // 0xa6a720
+    void  Init(const __m128& pos, float radius, float intensity);                 // 0xa6a870
+    void  sub_0a6ab30(Unk_HkAabb* pAabb) const;                                   // box of the sphere
+    void  sub_0a6ac00(float amplitude, float rate);                               // start oscillating
+    void  UpdateOscillation(float dt);                                            // 0xa6acd0
+    void  SetPosition(const __m128& pos);                                         // 0xa6ad80
+    void  SetRadius(float radius);                                                // 0xa6ae80
+    void  SetIntensity(float intensity);                                          // 0xa6af80
+    Unk_Vec4 GetPosition() const;                                                 // 0xa6b080
+    float GetRadius() const;                                                      // 0xa6b0e0
+    float GetIntensity() const;                                                   // 0xa6b140
+    void  sub_0a6b1a0();                                                          // destroy
+    void  RemoveFromWorldInternal();                                              // 0xa6b1f0
+    void  sub_0a6b320();                                                          // destroy if created
+};
+void UpdateHavokWind();   // 0xa6a4b0: once per frame, re-boxes the winds moved since the last call
+
+extern Unk_SphereWind* g_1759200[16];   // moved list (kMaxMovingSphereWinds [N]) [V 0xa6a48f]
+extern uint32_t        g_1759280;       // g_numSphereWindsMoved [N assert text] [V 0xa6a447]
+
+// ---- cloth collider (gamelib/ndphys/cloth-collide.cpp, TU 920; o55-gphys-5) -----------------
+
+class Process;
+
+// Prototype vertex (0x30 bytes). [V 0x8e4c20, 0x8e5100]
+struct Unk_ClothColliderProtoVert
+{
+    float    m_pos[3];     // +0x00 scaled by the prototype scale
+    float    field_0c;     // +0x0c edge radius, at least 0.001 [V 0x8e511a]
+    uint32_t field_10;     // +0x10 joint id; 0: use field_14
+    uint32_t field_14;     // +0x14 vertex name (edges refer to it) and default joint id
+    uint32_t field_18;     // +0x18 copied to the sphere record +0x04
+    uint32_t field_1c;     // +0x1c copied to +0x10
+    uint32_t field_20;     // +0x20 copied to +0x14
+    uint32_t field_24;     // +0x24 copied to +0x18
+    uint32_t field_28;     // +0x28 copied to +0x08
+    float    field_2c;     // +0x2c >= 0: the vertex also gets a sphere record (radius) [I]
+};
+
+// Prototype edge (0x10 bytes): the names of its two vertices. [V 0x8e50c1, 0x8e4e80]
+struct Unk_ClothColliderProtoEdge
+{
+    uint32_t field_00;    // +0x00 vertex A name
+    uint32_t field_04;    // +0x04 vertex B name
+    uint8_t  field_08;    // +0x08 non-zero: edge disabled at Init
+    uint8_t  pad_09[7];
+};
+
+// Collider prototype ('pProto', 'pExternalColliderProto'). [V 0x8e4ae8..0x8e4b00]
+struct Unk_ClothColliderProto
+{
+    uint32_t                          pad_00;
+    float                             field_04;   // +0x04 scale
+    const Unk_ClothColliderProtoVert* field_08;   // +0x08 vertices
+    const Unk_ClothColliderProtoEdge* field_10;   // +0x10 edges
+    uint32_t                          field_18;   // +0x18 number of vertices
+    uint32_t                          field_1c;   // +0x1c number of edges
+    uint32_t                          field_20;   // +0x20 maxExternalVerts [N]
+    uint32_t                          field_24;   // +0x24 maxExternalEdges [N]
+    uint8_t                           field_28;   // +0x28 reserve external slots
+};
+
+// Collider vertex (Vert [N], 0x10 bytes): position in joint space and joint index (m_joint [N]).
+struct Unk_ClothColliderVert
+{
+    float   m_pos[3];   // +0x00
+    int32_t m_joint;    // +0x0c [N 'm_pVerts[ii].m_joint >= 0']; read as 16 bits by 0x8e6060
+};
+
+// Collider edge (0x10 bytes): radius and vertex index of both ends. [V 0x8e5080]
+struct Unk_ClothColliderEdge
+{
+    float   field_00;   // +0x00 radius at A
+    float   field_04;   // +0x04 radius at B
+    int32_t field_08;   // +0x08 vertex A
+    int32_t field_0c;   // +0x0c vertex B
+};
+
+// Sphere record (0x20 bytes), one per vertex with field_2c >= 0, terminated by vertex 9999.
+struct Unk_ClothColliderSphere
+{
+    uint32_t field_00;   // +0x00 vertex index
+    uint32_t field_04;
+    uint32_t field_08;
+    float    field_0c;   // +0x0c 1 / field_2c, 0 at or below 1e-5
+    uint32_t field_10;
+    uint32_t field_14;
+    uint32_t field_18;
+    uint32_t pad_1c;
+};
+
+// Cloth collider (sizeof 0xc0: the vertices follow the object, assert at 0x8e4bd9).  The data
+// before +0x40 is not touched by this TU.  Class name UNRESOLVED.
+struct Unk_ClothCollider
+{
+    uint8_t                       pad_00[0x40];
+    Unk_ClothColliderVert*        m_pVerts;              // +0x40 [N]
+    Unk_ClothColliderEdge*        field_48;              // +0x48 edges
+    Unk_ClothColliderSphere*      field_50;              // +0x50
+    uint32_t                      field_58;              // +0x58 maximum number of vertices
+    uint32_t                      m_maxNumEdges;         // +0x5c [N]
+    uint32_t                      field_60;              // +0x60 number of own vertices
+    uint32_t                      field_64;              // +0x64 number of enabled edges
+    uint32_t                      field_68;              // +0x68 number of sphere records
+    uint32_t                      field_6c;              // +0x6c number of external vertices
+    uint32_t                      field_70;              // +0x70 number of external edges
+    uint32_t                      pad_74;
+    __m128*                       field_78;              // +0x78 vertices in a parent space [I]
+    __m128*                       field_80;              // +0x80 vertices transformed by 0x8e6130
+    __m128*                       field_88;              // +0x88
+    float*                        field_90;              // +0x90 largest edge radius per vertex
+    const Unk_ClothColliderProto* m_pProto;              // +0x98 [N]
+    const Unk_ClothColliderProto* field_a0;              // +0xa0 external prototype
+    uint8_t                       pad_a8[8];
+    uint64_t                      m_edgeEnabledBits[1];  // +0xb0 [N] kMaxColliderEdges = 64
+    uint32_t                      field_b8;              // +0xb8 user id of the external object
+    uint32_t                      field_bc;              // +0xbc size of the object and its arrays
+
+    void Init(const Unk_ClothColliderProto* pProto, Process* pObj);                            // 0x8e4a80
+    void sub_08e4f10(const uint64_t* pEnabledBits);                                            // build the edges
+    void InitEdge(const Unk_ClothColliderProto* pProto, uint32_t iEdge, uint32_t iOut, uint32_t vertBase);   // 0x8e5080
+    void InitExternalBindings(Process* pObj, const Unk_ClothColliderProto* pExternalColliderProto);   // 0x8e5ce0
+    void sub_08e6000();                                                                        // drop external bindings
+    void sub_08e6020(const Locator& parent, const Locator* pJoints);                           // external vertices
+    void sub_08e6130(const Unk_Mat44& m);                                                      // transform field_80
+    void sub_08e6400(const uint64_t* pEnabledBits);                                            // set enabled edges
+    void sub_08e64e0(ptrdiff_t delta, char* lo, char* hi);                                     // relocate
+};
+
+// ---- cloth (gamelib/ndphys/cloth.cpp, TU 960; o55-gphys-5) ------------------------------------
+
+// Composite body (composite-body.cpp, TU 939) as read by cloth.cpp: number of bodies and the body
+// array (0xac0-byte stride) [V 0x91a360].  Class name UNRESOLVED.
+struct Unk_CompositeBody
+{
+    uint8_t  pad_00[0x38];
+    uint32_t field_38;   // +0x38 [V 0x939444] number of bodies
+    uint8_t  pad_3c[0x80 - 0x3c];
+    void*    field_80;   // +0x80 [V 0x91a360] bodies
+};
+void* sub_091a360(const Unk_CompositeBody* pBody, uint32_t index);   // composite-body.cpp: body `index`, NULL past the end [V]
+
+// Cloth body fields read by ClothRelease (cloth-body.cpp, TU 929).  Class name UNRESOLVED.
+struct Unk_ClothBuffer
+{
+    void*   field_00;   // +0x00 [V 0x93ac58] buffer released later
+    uint8_t pad_08[0x18];
+};
+struct Unk_ClothBody
+{
+    uint8_t         pad_000[0x1d8];
+    uint32_t        field_1d8;        // +0x1d8 [V 0x93ac7d] non-zero: field_4b0 is released too
+    uint8_t         pad_1dc[0x4b0 - 0x1dc];
+    void*           field_4b0;        // +0x4b0 [V]
+    uint8_t         pad_4b8[0x528 - 0x4b8];
+    uint64_t        field_528;        // +0x528 [V]
+    uint8_t         pad_530[0x10];
+    void*           field_540;        // +0x540 [V]
+    uint8_t         pad_548[0x18];
+    Unk_ClothBuffer field_560[25];    // +0x560 [V 0x93ac64: 0x320 bytes]
+};
+
+// Deferred release of a cloth's GPU buffers (0x220 bytes; member names from assert text).
+struct Unk_ClothReleaseInfo
+{
+    void*    m_buffers[64];     // +0x000 [V]
+    uint64_t field_200;         // +0x200 [V] passed to UnmapComputeQueue
+    uint64_t m_frameNumber;     // +0x208 [N]
+    int32_t  m_bufferCount;     // +0x210 [N]
+    uint32_t pad_214;
+    void*    field_218;         // +0x218 [V] freed by sub_0c81070 when set
+};
+
+void   AddClothOwner(Process* pOwner);           // 0x939190 [N]
+void** sub_09393a0();                            // bodies of every cloth owner, NULL-terminated
+void   sub_093a840();                            // flags every cloth-owner body (+0x4f3)
+void   ClothRelease(const Unk_ClothBody* pCloth);   // 0x93aba0 [N]
+
+extern Unk_ProcessHandle     g_16e1a90[64];      // g_clothOwners [N] (kMaxClothOwners) [V 0x9391eb]
+extern volatile int64_t      g_16e1e90;          // spin lock of g_clothOwners [V 0x93919e]
+extern Unk_ClothReleaseInfo  g_16d9040[64];      // release infos (kMaxClothReleaseInfos [N]) [V 0x93ac09]
 
 #endif // UNK_NDPHYS_H
