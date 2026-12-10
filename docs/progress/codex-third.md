@@ -100,3 +100,8 @@
 - Added declarations for the two constant blocks. ABI check found no contradiction; the TU and all seven `common-audio.h` consumers compile. The function reports `MISMATCH`, has not been behaviorally tested, and keeps its address placeholder.
 - TU 10 now has 38 reconstructed functions: 14 `MATCH`, 2 `MATCH*`, 22 `MISMATCH`.
 - Implementation commit: `ad6ba56` (`Reconstruct TU 10 state mode handler`).
+
+### TU 10 four-value membership query
+
+- Reconstructed `sub_0015180` as an equality check against the four dwords at `g_001565d50`; all four comparisons are represented. Its name and caller-independent role remain unresolved.
+- ABI check found no contradiction. The TU compiles; the function reports `MISMATCH` and has not been behaviorally tested. TU 10 now has 39 reconstructed functions: 14 `MATCH`, 2 `MATCH*`, 23 `MISMATCH`.

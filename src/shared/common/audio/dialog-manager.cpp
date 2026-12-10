@@ -347,6 +347,12 @@ bool sub_0015160(Process *process, void *) {
         sub_009c830(character);
     return true;
 }
+
+// @func 0x00015180
+bool sub_0015180(void *, uint32_t id) {
+    const auto *ids = reinterpret_cast<const uint32_t *>(g_001565d50);
+    return (ids[0] == id) | (ids[1] == id) | (ids[2] == id) | (ids[3] == id);
+}
 // @func 0x00014d30
 int32_t sub_0014d30(void) {
     return 0x30;
