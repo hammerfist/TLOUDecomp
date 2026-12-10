@@ -19,10 +19,7 @@
 // encountered', marker name "HudDrawQueue"].  Items are allocated from an arena and kept in a
 // circular doubly linked list whose sentinel is the queue's +0x70 node.
 
-struct Unk_HudListNode {
-    Unk_HudListNode* m_next;   // +0x00 [V 0xaf0b89]
-    Unk_HudListNode* m_prev;   // +0x08 [V 0xaf0b8c]
-};
+// Unk_HudListNode {m_next +0x00, m_prev +0x08} [V 0xaf0b89, 0xaf0b8c]: declared in unk/render.h.
 
 // HudDrawQueue::Item [N 'HudDrawQueue::Item'] header; the type (0x3039..0x3046) selects the
 // payload that follows at +0x14 (switch in Draw, 0xaf0fb4) [V].

@@ -333,6 +333,19 @@ Locator sub_074a020(I32 screen);   // 0x74a020 camera-manager.cpp: locator of a 
                                    //   (also declared in nd-interactable.cpp)
 extern U8 g_181a770[];             // settings block: +0x6ac / +0x6b0 defaults copied by Fixed start [V]
 
+// camera-manager.cpp (TU 741), called by screen-shot.cpp (render-1).  Class name UNRESOLVED;
+// only the byte the caller touches is declared.
+struct Unk_CameraManager
+{
+    U8 pad_00[0xe8];
+    U8 field_e8;                   // +0xe8 [V 0xba44a6] bit 3 set before a screen-shot camera request
+};
+Unk_CameraManager* sub_0748060(I32 screen);   // 0x748060 manager of a screen [I]
+// 0x749c20: request a camera configuration.  Roles [I]: rsi points at the config pointer,
+// rdx at an 8-byte {ticks, curve} pair (0, 2 from 0xba4490), rcx a start info (NULL there).
+void sub_0749c20(Unk_CameraManager* self, const Unk_CameraConfig* const* ppConfig,
+                 const Unk_CameraBlend* pBlend, const Unk_CameraStartInfo* pInfo);
+
 // Start request of CameraControlFixed ("kCameraFixed" g_162d140, "kCameraFixedOverride" g_162d1d0).
 struct Unk_CameraFixedStartInfo : public Unk_CameraStartInfo
 {

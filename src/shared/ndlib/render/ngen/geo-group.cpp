@@ -173,7 +173,7 @@ void sub_0b54ec0(Unk_GeoMaterialGroup* g)
         sub_0b6c070(&g->m_10[i], cb);
     for (int32_t i = 0; i < g->m_00; i++)
         sub_0b6bfb0(&g->m_10[i]);
-    sub_0b65a70(g_1a75690, cb);
+    sub_0b65a70(&g_1a75690, cb);
     for (int k = 0; k < 8; k++)
         sub_0b65a10(&cb[k]);
 

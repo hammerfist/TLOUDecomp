@@ -282,7 +282,7 @@ void Unk_TextureStreamer::sub_0b0b9f0(uint64_t frame, int64_t* pBytesInFlight,
             desc.m_14 = -1;
             bool pending = false;
             bool start = false;
-            if (pTex->m_5c == pReq->m_generation && sub_0ac92a0(g_17aaa40, &desc, pTex->m_3c)) {
+            if (pTex->m_5c == pReq->m_generation && sub_0ac92a0(&g_17aaa40, (Unk_TexDictFindResult*)&desc, pTex->m_3c)) {
                 uint64_t index = pTex - (Unk_LoadedTexture*)(g_1820740 + 0x14c0);
                 // UNRESOLVED: the machine code reads a u32 at +0x109c14 plus the texture index
                 // itself (no scaling) [V 0xb0be2c]; kept as is.
@@ -420,7 +420,7 @@ void Unk_TextureStreamer::AddRequests(uint32_t numTextures)
     Unk_StreamRequest* pNewEnd = pNew + numTextures;
     while (pOld != pOldEnd && pNew != pNewEnd && sub_0b0d020(pOld, pNew) > 0 && pNew->m_flag) {
         GetTexture(g_1820740, pNew->m_index)->m_44 = 0;
-        sub_0b00cf0(g_1820740, GetTexture(g_1820740, pNew->m_index));
+        UnguardedUnlink(g_1820740, GetTexture(g_1820740, pNew->m_index));
         ++pNew;
     }
     Unk_StreamRequest* pOut = pNewEnd;
@@ -455,7 +455,7 @@ void Unk_TextureStreamer::sub_0b0d100()
     for (; p != pEnd; ++p) {
         Unk_LoadedTexture* pTex = GetTexture(g_1820740, p->m_index);
         pTex->m_44 = 0;
-        sub_0b00cf0(g_1820740, pTex);
+        UnguardedUnlink(g_1820740, pTex);
     }
     m_end = 0;
     m_begin = 0;

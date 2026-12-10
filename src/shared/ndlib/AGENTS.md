@@ -15,7 +15,7 @@ utilities, animation, camera, rendering, physics wrappers, networking and debug 
 | `util/` | bitstream, boxed values, FSM, type factory, string cache, ... | `ndlib-util.md` | `unk/ndlib-util.h`, `unk/hash.h` |
 | `memory/` | `smalloc`, level memory, relocatable heap | `ndlib-memory.md` | `unk/ndlib-memory.h` |
 | `anim/` | anim layers, snapshots, IK, joint modifiers, plugins | (none yet) | `unk/anim-layer.h` |
-| `render/` | `ndgi` device layer, `ngen`, lighting, particle, interface | (none yet) | file-local so far |
+| `render/` | `ndgi` device layer, `ngen`, lighting, particle, interface | `ndlib-render.md` | `unk/render.h` |
 | `net/`, `netbridge/` | NP/session/HTTP wrappers; mail and SQL proxy (dev tooling, inferred from names) | (none yet) | `unk/sce-net.h` (netbridge) |
 | `ndphys/` | Havok glue: cast filter, rigid-body handles, wind, group filter | `ndlib-ndphys.md` | `unk/ndphys.h`, `unk/bound-frame.h` |
 | `camera/`, `debug/`, `profiling/` | small areas | (none yet) | |
