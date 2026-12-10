@@ -4,8 +4,7 @@
 // Evidence tags: [V] offset/role read from the machine code (address given), [N] name from image
 // text, [I] inferred.
 //
-// Note: globe-hand-ik.cpp and scripted-move-leg-ik.cpp (TUs 987/988, opus55-nav-1) still carry
-// file-local views of the ILegIk base (Unk_LegIkBase); they predate this header.
+// globe-hand-ik.cpp and scripted-move-leg-ik.cpp (TUs 987/988) derive from ILegIk below.
 #ifndef UNK_LEG_IK_H
 #define UNK_LEG_IK_H
 
@@ -14,6 +13,7 @@
 
 #include "unk/process.h"    // U8, U32
 #include "unk/simd-vec.h"   // Unk_Vec4, Unk_Mat44
+#include "unk/anim-layer.h" // Unk_JointChain, Unk_LegIkChain, Unk_ArmIkChain, Unk_LegIkRequest
 
 // ---- 2D convex hull (TU 998, not reconstructed) -----------------------------------------------
 
@@ -62,39 +62,12 @@ void            sub_0967820(Unk_IkGroundModel* pModel);                         
 void            sub_0967860(Unk_IkGroundModel* pModel, const Unk_Vec4& pos);          // 0x967860
 Unk_Vec4        sub_0967b60(const Unk_IkGroundModel* pModel, const Unk_Vec4& pos);    // 0x967b60
 
-// ---- joint chain (ndlib/anim/ik/joint-chain.cpp, TU 1133, not reconstructed) ------------------
-
-// Joint chain: vtable at +0; the joint array is reached through +0x28 (+0x08 of that, 0x20-byte
-// joints {pos, rot}) [V 0xa17480].  Bytes +0x3d / +0x40 are joint indices [V 0x9609e4, 0x9609f5].
-// Same view as globe-hand-ik.cpp's file-local one.
-struct Unk_JointChain
-{
-    U8     pad_00[0x3d];
-    int8_t m_3d;            // +0x3d [V 0x9609e4] joint index (root side) [I role]
-    U8     pad_3e[2];
-    int8_t m_endJoint;      // +0x40 [V 0x960cbf] end (ankle) joint index
-};
-// Joint `joint` as two vectors: [0] position, [1] rotation (world space) [V 0x960cc8 reads +0x10].
-const Unk_Vec4* sub_0a17480(Unk_JointChain* pChain, int joint);
-// Sets the rotation of `joint` (normalised product with `rot`) and refreshes; returns through sret
-// (16 bytes).  INFERRED role.
-Unk_Vec4 sub_0a186c0(Unk_JointChain* pChain, int joint, const Unk_Vec4& rot, bool flag);
-// Moves the chain by `offset`.  INFERRED role.
-void sub_0a195a0(Unk_JointChain* pChain, const Unk_Vec4& offset, bool flag);
-
-// ---- foot IK solve request (ndlib/anim/footik.cpp, TU 1105, not reconstructed) ---------------
-
-// 0x60 bytes; sub_09efc60 zeroes it and sets +0x50 to (0, pi, -pi, pi). [V 0x9efc60]
-struct Unk_LegIkRequest
-{
-    Unk_JointChain* m_pChain;   // +0x00 [V 0x960ca1]
-    U8              pad_08[8];
-    Unk_Vec4        m_target;   // +0x10 [V 0x960cad] goal position
-    U8              pad_20[0x30];
-    Unk_Vec4        m_50;       // +0x50 [V 0x9600c8, 0x9efc7a] (0, pi, -pi, pi) [I angle limits]
-};
-void sub_09efc60(Unk_LegIkRequest* pReq);   // constructor
-void SolveLegIk(Unk_LegIkRequest* pReq);    // 0x9efc80 [N]; return value unused here
+// ---- joint chain and foot IK request -------------------------------------------------------
+// The joint-chain classes (Unk_JointChain, Unk_LegIkChain, Unk_ArmIkChain; ndlib/anim/ik/
+// joint-chain.cpp, TU 1133), the chain accessors sub_0a17480 / sub_0a186c0 / sub_0a195a0 and the
+// foot IK request Unk_LegIkRequest / SolveLegIk (footik.cpp, TU 1105) are declared in
+// unk/anim-layer.h (included above).  The former POD view of the chain here is gone: its +0x3d
+// and +0x40 bytes are Unk_LegIkChain::m_joints[0] and m_joints[3].
 
 // ---- leg-ik.cpp (TU 984): ILegIk base -------------------------------------------------------
 
@@ -139,11 +112,15 @@ struct Unk_LegIkState
 class ILegIk
 {
 public:
-    virtual ~ILegIk();                                                    // 0, 1 0x960fe0 / 0x960ff0
-    virtual void InitLegIk(void* a, Unk_JointChain* pChains);             // 2  0x95ff60
+    // Inline (empty): the derived destructors 0x9668d0 / 0x966570 are a bare ret.  Emitted with
+    // the vtable in leg-ik.cpp.
+    virtual ~ILegIk() {}                                                  // 0, 1 0x960fe0 / 0x960ff0
+    virtual void InitLegIk(void* a, Unk_LegIkChain* pChains);             // 2  0x95ff60
     virtual void Relocate(ptrdiff_t delta, uintptr_t lo, uintptr_t hi);   // 3  0x95ff70
     virtual void vf_20();                                                 // 4  0x95ffb0
-    virtual void vf_28() = 0;                                             // 5  pure
+    // Slot 5, pure.  Arguments from the overrides: GlobeHandIk 0x9666c0 reads rsi (character),
+    // ScriptedMoveLegIk 0x965ff0 reads rsi, rdx and ecx.  Types of the last two UNRESOLVED.
+    virtual void vf_28(U8* pCharacter, void* pArg, bool flag) = 0;        // 5  pure
     virtual void vf_30();                                                 // 6  0x7f17c0 (empty)
     virtual void vf_38();                                                 // 7  0x7f17d0 (empty)
     virtual float vf_40();                                                // 8  0x7f19d0 (constant)
@@ -166,8 +143,8 @@ public:
     void sub_095ffd0(float rate);       // 0x95ffd0 m_blend toward 1
     void sub_0960030(float rate);       // 0x960030 m_blend toward 0
 
-    Unk_JointChain* m_pLeft;    // +0x08 [V 0x95ff60, 0x960c97]
-    Unk_JointChain* m_pRight;   // +0x10 [V 0x95ff68, 0x960e14] = m_pLeft + 0x48 bytes
+    Unk_LegIkChain* m_pLeft;    // +0x08 [V 0x95ff60, 0x960c97]
+    Unk_LegIkChain* m_pRight;   // +0x10 [V 0x95ff68, 0x960e14] = m_pLeft + 1 (0x48 bytes)
     float           m_blend;    // +0x18 [V 0x95ffb0, 0x95ffd0] [I role]
 };
 

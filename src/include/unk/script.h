@@ -118,6 +118,7 @@ struct ScriptModule;
 // Interpreter for compiled lambdas (own assert name).  argc is clamped to 40
 // (unsigned compare); the arguments land in registers 24.. of a 40-register file.
 Unk_ScriptValue EvalEx(const Unk_ScriptLambda *lambda, uint32_t argc, const Unk_ScriptValue *argv); // 0xbc3f10 [N]
+Unk_ScriptValue sub_0bbd9e0(const Unk_ScriptLambda *lambda, int argc, const Unk_ScriptValue *argv); // 0xbbd9e0
 Unk_ScriptValue sub_0bc3b40(int argc, Unk_ScriptValue *argv, const void *self);  // $script::null-function
 const uint64_t *sub_0bc46b0(uint32_t sid);                       // symbol -> &value or NULL (locked)
 const void *LookupPointer(uint32_t sid);                         // 0xbc4c30 [N] asserts when missing
@@ -533,5 +534,11 @@ struct Unk_AllocContext;   // unk/startup.h
 bool sub_0bbf0b0(uint32_t nameId, const Unk_AllocContext *pCtx);   // 0xbbf0b0 request the module
 void sub_0bbf160(uint32_t nameId);                                  // 0xbbf160 release it [I]
 bool sub_0bbf1b0(uint32_t nameId);                                  // 0xbbf1b0 module loaded [I]
+
+// script-manager.cpp (TU 1372): walk the symbols of a module (same prototype as the definition
+// and as the private copies in demeanor-helper.cpp and gesture-menu.cpp).  Appended by
+// o55-gaip-1 for ai/ai-process.cpp.
+typedef void (*Unk_ScriptSymbolFn)(void *ctx, uint32_t nameId, uint32_t typeId, uint64_t value);
+void sub_0bbf910(Unk_ScriptSymbolFn fn, uint32_t moduleId, void *ctx);   // 0xbbf910
 
 #endif // UNK_SCRIPT_H

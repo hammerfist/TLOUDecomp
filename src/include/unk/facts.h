@@ -109,6 +109,8 @@ struct FactDictionary
     }
 };
 
+FactDictionary* sub_077c0f0(void* pMgr, const FactDictionary* pOther, U32 extra); // 0x77c0f0 [V]
+
 // map-array.h Set instance emitted in TU 1 (assert file '../../shared/src\corelib/containers/
 // map-array.h', function 'Set', 'exceeded MapArray capacity of %u'): insert or overwrite; returns
 // (node, inserted) in rax:dl [V 0x7480].
@@ -193,5 +195,9 @@ Unk_BoxedValue* sub_077c6c0(void* pMgr, StringId32 factId, const FactDictionary*
 void            sub_077c530(void* pMgr, StringId32 factId, FactDictionary* pDict, float delta);  // 'AddToFactValue'
 Unk_BoxedValue* sub_077d3a0(void* pMgr, const Unk_FactKey* pKey, const FactDictionary* pLocal,
                             const Unk_FactQuery* pQuery, bool bDefault);          // 'ResolveFact'
+
+// Dictionary of a process (same prototype as the definition in fact-manager.cpp).  Appended by
+// o55-gagt-3 for faction.cpp.
+FactDictionary* sub_077c210(void* pMgr, Process* p);
 
 #endif // UNK_FACTS_H

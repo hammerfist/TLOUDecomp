@@ -43,10 +43,10 @@ static inline __m128 NormalizeQuat(__m128 q)
 // @func 0x0095ff60
 // Name: InitLegIk [string-evidence: derived classes' assert 'This variant of ILegIk::InitLegIk()'].
 // The right chain follows the left one 0x48 bytes later.
-void ILegIk::InitLegIk(void* a, Unk_JointChain* pChains)
+void ILegIk::InitLegIk(void* a, Unk_LegIkChain* pChains)
 {
     m_pLeft = pChains;
-    m_pRight = (Unk_JointChain*)((U8*)pChains + 0x48);
+    m_pRight = pChains + 1;
 }
 
 // @func 0x0095ff70
@@ -54,10 +54,10 @@ void ILegIk::Relocate(ptrdiff_t delta, uintptr_t lo, uintptr_t hi)
 {
     char* q = (char*)m_pLeft;
     if (q < (char*)hi && q >= (char*)lo && q)
-        m_pLeft = (Unk_JointChain*)(q + delta);
+        m_pLeft = (Unk_LegIkChain*)(q + delta);
     q = (char*)m_pRight;
     if (q < (char*)hi && q >= (char*)lo && q)
-        m_pRight = (Unk_JointChain*)(q + delta);
+        m_pRight = (Unk_LegIkChain*)(q + delta);
 }
 
 // @func 0x0095ffb0
@@ -136,11 +136,11 @@ void ILegIk::AdjustRootPositionFromLegs_Simple(void* pObject, Unk_LegIkState* pS
     RECON_ASSERT(IsFinite3(leftLeg.m), "IsFinite(leftLeg)", LEG_IK_FILE, "AdjustRootPositionFromLegs_Simple", 0xf3);
     RECON_ASSERT(IsFinite3(rightLeg.m), "IsFinite(rightLeg)", LEG_IK_FILE, "AdjustRootPositionFromLegs_Simple", 0xf4);
 
-    const Unk_Vec4 root = sub_0a17480(m_pLeft, m_pLeft->m_3d)[0];
-    const Unk_Vec4* pLeftAnkle = sub_0a17480(m_pLeft, m_pLeft->m_endJoint);
+    const Unk_Vec4 root = sub_0a17480(m_pLeft, m_pLeft->m_joints[0])[0];
+    const Unk_Vec4* pLeftAnkle = sub_0a17480(m_pLeft, m_pLeft->m_joints[3]);
     const float leftY = leftLeg.m[1];
     const float leftAnkleY = pLeftAnkle->m[1];
-    const Unk_Vec4* pRightAnkle = sub_0a17480(m_pRight, m_pRight->m_endJoint);
+    const Unk_Vec4* pRightAnkle = sub_0a17480(m_pRight, m_pRight->m_joints[3]);
     const float a = leftY - leftAnkleY;
     const float b = rightLeg.m[1] - pRightAnkle->m[1];
     const float target = a < b ? a : b;
@@ -190,24 +190,24 @@ void ILegIk::DoLegIk(void* pObject, Unk_LegIkState* pState, const Unk_Vec4& left
     left.m_target = leftLeg;
     vf_50(&left);
     {
-        const Unk_Vec4 before = sub_0a17480(m_pLeft, m_pLeft->m_endJoint)[1];
+        const Unk_Vec4 before = sub_0a17480(m_pLeft, m_pLeft->m_joints[3])[1];
         SolveLegIk(&left);
-        const __m128 after = sub_0a17480(m_pLeft, m_pLeft->m_endJoint)[1].m;
+        const __m128 after = sub_0a17480(m_pLeft, m_pLeft->m_joints[3])[1].m;
         const Unk_Vec4 qLeftAnkleDeltaRot(NormalizeQuat(UnkQ_Mul(before.m, UnkQ_Conj(after))));
         RECON_ASSERT(sub_0c6e5d0(qLeftAnkleDeltaRot), "IsNormal(qLeftAnkleDeltaRot)", LEG_IK_FILE, "DoLegIk", 0x139);
-        sub_0a186c0(m_pLeft, m_pLeft->m_endJoint, qLeftAnkleDeltaRot, true);
+        sub_0a186c0(m_pLeft, m_pLeft->m_joints[3], qLeftAnkleDeltaRot, true);
     }
 
     right.m_pChain = m_pRight;
     right.m_target = rightLeg;
     vf_50(&right);
     {
-        const Unk_Vec4 before = sub_0a17480(m_pRight, m_pRight->m_endJoint)[1];
+        const Unk_Vec4 before = sub_0a17480(m_pRight, m_pRight->m_joints[3])[1];
         SolveLegIk(&right);
-        const __m128 after = sub_0a17480(m_pRight, m_pRight->m_endJoint)[1].m;
+        const __m128 after = sub_0a17480(m_pRight, m_pRight->m_joints[3])[1].m;
         const Unk_Vec4 qRightAnkleDeltaRot(NormalizeQuat(UnkQ_Mul(before.m, UnkQ_Conj(after))));
         RECON_ASSERT(sub_0c6e5d0(qRightAnkleDeltaRot), "IsNormal(qRightAnkleDeltaRot)", LEG_IK_FILE, "DoLegIk", 0x14d);
-        sub_0a186c0(m_pRight, m_pRight->m_endJoint, qRightAnkleDeltaRot, true);
+        sub_0a186c0(m_pRight, m_pRight->m_joints[3], qRightAnkleDeltaRot, true);
     }
 }
 
@@ -228,9 +228,7 @@ void ILegIk::vf_98(Unk_IkGroundHit* pHits)
     pHits[0].m_hit = false;
 }
 
+// The destructor is inline in unk/leg-ik.h (empty); both variants are emitted here with the
+// vtable.
 // @func 0x00960fe0 sym=_ZN6ILegIkD2Ev
-ILegIk::~ILegIk()
-{
-}
-
 // @func 0x00960ff0 sym=_ZN6ILegIkD0Ev

@@ -13,6 +13,14 @@
 struct Unk_JobHandle;      // unk/startup.h (job counter)
 struct Unk_JobArray;       // corelib/job/job-system.h
 struct Unk_Fiber;          // corelib/system/platform/thread-ps4.h
+struct Unk_Thread;         // corelib/system/platform/thread-ps4.h
+struct Unk_ScePthreadOpaque;
+typedef Unk_ScePthreadOpaque *ScePthread;
+
+// Job identity and native-thread lookup used by corelib spin locks [V].
+int64_t GetActiveJobId(void);                         // 0xc68c90
+Unk_Thread GetCurrent(void);                          // 0xc821e0
+ScePthread sub_0c823a0(const Unk_Thread *pThread);   // 0xc823a0
 
 // Job-name registry node (0x18 bytes).  sub_0002570 (TU 1) fills it and pushes
 // it on the list headed by g_1aa4758; sub_0c695a0 searches the list.
@@ -55,5 +63,9 @@ void sub_0c84640(const char *fmt, ...);                      // 0xc84640  print 
 void sub_0c84c70(uint32_t channel, const char *fmt, ...);    // 0xc84c70  print on a channel
 
 void sub_0c7dc10(void);                      // 0xc7dc10  memory.cpp, called at worker-thread exit
+
+// job-system.cpp (TU 1480), same prototype as the definition (also in corelib/job/job-system.h);
+// declared by o55-ndmisc-2 for frame-params.cpp (DisableGameFrame waits on it).
+bool sub_0c6b620(void);                      // 0xc6b620
 
 #endif // UNK_JOB_H

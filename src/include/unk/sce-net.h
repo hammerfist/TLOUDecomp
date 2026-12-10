@@ -1778,6 +1778,8 @@ public:
     virtual void vf_60(); virtual void vf_68(); virtual void vf_70(); virtual void vf_78();
     virtual void vf_80(); virtual void vf_88();
     virtual const uint32_t* vf_90();         // +0x90 [V 0x99decd] pointer to flag bits
+    virtual void vf_98();
+    virtual const char* vf_a0();             // +0xa0 [V 0x98b22e] Facebook app id text (_Stoull base 10; facebook.cpp, o55-ndnet-8)
 
     uint8_t  pad_008[0x8];
     class Unk_NdNetPlayers* field_10;   // +0x10 [V 0x9a0e43] (net-session.cpp; o55-ndnet-7)
@@ -1787,7 +1789,8 @@ public:
     Unk_NpId field_38;           // +0x38 [V] local NP id; online id text first ('%s.%lld')
     uint8_t  pad_05c[0x94];
     uint32_t field_f0;           // +0xf0 [V 0x99be18]
-    uint8_t  pad_0f4[8];
+    uint8_t  pad_0f4[4];
+    int32_t  field_f8;           // +0xf8 [V 0x98ab79] 1 while signed in to Facebook (facebook.cpp, o55-ndnet-8)
     float    field_fc;           // +0xfc [V 0x997050]
     float    field_100;          // +0x100 [V 0x997058]
     int32_t  field_104;          // +0x104 [V 0x99e25c]
@@ -1859,3 +1862,190 @@ extern Unk_ScriptPointer g_15247e8;
 // socket-ps4.cpp (TU 1520) byte swaps used by TU 1033 (definitions there).
 uint16_t sub_0c84050(uint16_t v);   // 0xc84050 16-bit byte swap
 uint32_t sub_0c84060(uint32_t v);   // 0xc84060 32-bit byte swap
+
+// ---------------------------------------------------------------------------
+// ndlib/net/facebook.cpp (TU 1019, o55-ndnet-8): Facebook sign-in (libSceNpSns /
+// libSceNpSnsFacebookDialog), Graph API requests through http.cpp, NP id lookup of the
+// friends through a 'facebook-server' TCP connection, and multipart uploads.  Class
+// names UNRESOLVED; 'nameA && nameB' / 'CompareFacebookFriends' are the only assert texts.
+// ---------------------------------------------------------------------------
+// libSceNpSns / libSceNpSnsFacebookDialog / libSceNpUtility (lookup) imports: SDK, declared
+// only.  Names NID-verified; prototypes from the call sites in TU 1019; struct names are
+// placeholders, sizes from the memset / size fields written before each call.
+struct Unk_NpSnsFacebookAccessTokenParam {     // 0x438 bytes [V 0x98b20f]
+    uint64_t size;            // +0x00 [V] 0x438
+    int32_t  userId;          // +0x08 [V] sub_09a6dd0()
+    uint32_t pad_0c;
+    uint64_t fbAppId;         // +0x10 [V] _Stoull(net info vf_a0(), 10)
+    char     permissions[0x420];   // +0x18 [V] "" or the publish permissions
+};
+struct Unk_NpSnsFacebookAccessTokenResult {    // 0x1030 bytes [V 0x98b258]
+    uint64_t expiration;      // +0x00 [V] seconds, added to the current time
+    char     accessToken[0x1028];  // +0x08 [V] copied with strncpy(.., 0x100)
+};
+struct Unk_NpSnsFacebookDialogParam {          // 0x498 bytes [V 0x98b3f8]
+    uint64_t baseSize;        // +0x00 [V] 0x30 (common dialog base parameter)
+    uint8_t  pad_08[0x24];
+    uint32_t magic;           // +0x2c [V] (uint32)&param + 0xc0d1a109
+    uint64_t size;            // +0x30 [V] 0x498
+    int32_t  field_38;        // +0x38 [V] 0
+    uint32_t pad_3c;
+    Unk_NpSnsFacebookAccessTokenParam fbParam;   // +0x40 [V] size 0x438 at +0x40
+    uint8_t  pad_478[0x20];
+};
+struct Unk_NpSnsFacebookDialogResult {         // 0x1058 bytes [V 0x98b4dd]
+    Unk_NpSnsFacebookAccessTokenResult token;  // +0x0000 [V]
+    int32_t  result;          // +0x1030 [V] 0 = signed in
+    uint8_t  pad_1034[0x24];
+};
+extern "C" {
+int32_t sceNpSnsFacebookCreateRequest(void);
+int32_t sceNpSnsFacebookDeleteRequest(int32_t reqId);
+int32_t sceNpSnsFacebookAbortRequest(int32_t reqId);
+int32_t sceNpSnsFacebookGetAccessToken(int32_t reqId, const Unk_NpSnsFacebookAccessTokenParam *param,
+                                       Unk_NpSnsFacebookAccessTokenResult *result);
+int32_t sceNpSnsFacebookDialogInitialize(void);
+int32_t sceNpSnsFacebookDialogTerminate(void);
+int32_t sceNpSnsFacebookDialogOpen(const Unk_NpSnsFacebookDialogParam *param);
+int32_t sceNpSnsFacebookDialogUpdateStatus(void);      // 3 = finished [V 0x98b4cf]
+int32_t sceNpSnsFacebookDialogGetResult(Unk_NpSnsFacebookDialogResult *result);
+int32_t sceNpLookupCreateTitleCtx(const Unk_NpId *selfNpId);   // only rdi set [V 0x98ad2d]
+int32_t sceNpLookupDeleteTitleCtx(int32_t titleCtxId);
+int32_t sceNpLookupCreateRequest(int32_t titleCtxId);
+int32_t sceNpLookupDeleteRequest(int32_t reqId);
+int32_t sceNpLookupNpId(int32_t reqId, const char *onlineId, Unk_NpId *npId, void *option);
+// libc imports used by TU 1019 that unk/../compat does not declare (strtoull's
+// implementation and the reentrant strtok).  PROPOSAL: move to compat/ (out of scope here).
+unsigned long long _Stoull(const char *s, char **end, int base);
+char *strtok_r(char *s, const char *delim, char **save);
+}
+
+// http.cpp (TU 1022, not reconstructed).  Data callback: (ctx, data, len) for each
+// received chunk, then (ctx, NULL, 0) once [V 0x990b02]; facebook.cpp's return the length.
+typedef int32_t (*Unk_HttpDataFn)(void *ctx, const char *data, int32_t len);
+// INFERRED: a2 is stored as a qword by sub_0990870 (+0x13c0); every caller passes NULL.
+int32_t sub_0990a90(const char *url, const void *a2, Unk_HttpDataFn fn, void *ctx);   // 0x990a90 GET
+// Upload body source handed to sub_0991d50 (vtables 0x14e98d0 / 0x14e9900 in TU 1019,
+// four slots each; slot +0x18 is shared, 0x98dda0).  Member names UNRESOLVED.
+class Unk_HttpUploadSource {
+public:
+    virtual const char *vf_00(uint64_t offset, uint64_t *pSize) = 0;   // next body chunk
+    virtual int32_t vf_08(const char *data, int32_t len) = 0;          // response text
+    virtual int32_t vf_10() = 0;
+    virtual int32_t vf_18();                                           // 0x98dda0 returns 0 (TU 1019)
+    int32_t m_size;     // +0x08 [V 0x98d431] total body size
+};
+int32_t sub_0991d50(Unk_HttpUploadSource *pSource, const char *url);   // 0x991d50 POST
+// TU 1020 (no source path, not reconstructed): up to 16 (name, value) form fields.
+struct Unk_HttpFormField {
+    const char *name;     // +0x00 [V 0x98e01d]
+    const char *value;    // +0x08 [V 0x98e022]
+};
+struct Unk_HttpForm {
+    int32_t           count;      // +0x00 [V] at most 16
+    uint32_t          pad_04;
+    Unk_HttpFormField fields[16]; // +0x08 [V]
+};
+void sub_098e000(Unk_HttpForm *pForm);                                         // 0x98e000 clear
+void sub_098e010(Unk_HttpForm *pForm, const char *name, const char *value);    // 0x98e010 add
+// Game flow.cpp (TU 409, not reconstructed): the flow object's +0x1df8 is non-zero [V 0x3b9ef3].
+bool sub_03b9ee0();
+// TU 1410 (no source path, not reconstructed): >= 0 when the NP id's online id is in
+// the table at 0x1a92210 (0x250-byte records) [V 0xc0d9b0].
+int32_t sub_0c0d9b0(const Unk_NpId *pNpId);
+
+// One friend (0x30 bytes, new[] with a constructor that clears all but +0x20) [V 0x98aaf0].
+struct Unk_FacebookFriend {
+    Unk_FacebookFriend() : m_id(0), m_name(NULL), field_10(0), field_14(0), field_18(0), m_pNpId(NULL) {}
+    Unk_NpId *GetNpId() const;                             // 0x98a960
+    uint64_t  m_id;        // +0x00 [V] Facebook user id ('id', _Stoull)
+    char     *m_name;      // +0x08 [V] 'nameA' / 'nameB' of the comparator; in the name pool
+    int32_t   field_10;    // +0x10 [V] first sort key (descending); 0 when added
+    uint32_t  field_14;    // +0x14 cleared by the constructor
+    uint64_t  field_18;    // +0x18 cleared by the constructor
+    bool      field_20;    // +0x20 [V] sub_0c0d9b0(npid) >= 0
+    Unk_NpId *m_pNpId;     // +0x28 [V] new(0x24) on a successful lookup
+};
+struct Unk_FacebookServer {    // 16 bytes [V 0x98ac46]
+    const char *host;      // +0x00 [V] sub_09a8900 host
+    int32_t     port;      // +0x08 [V]
+    uint32_t    pad_0c;
+};
+typedef int32_t (*Unk_FacebookFriendCmp)(const Unk_FacebookFriend *a, const Unk_FacebookFriend *b);
+// QuickSort instance (corelib/util/bigsort.h) for friends [V 0x98c3a0].
+void sub_098c3a0(Unk_FacebookFriend *arr, int32_t n, Unk_FacebookFriendCmp cmp, int32_t *istack,
+                 uint32_t bufferSize);
+int32_t CompareFacebookFriends(const Unk_FacebookFriend *a, const Unk_FacebookFriend *b);  // 0x98c950 [N]
+
+// The Facebook object, g_16e45e0 (0x1f0 bytes; ends at g_16e47d0).
+class alignas(16) Unk_Facebook {
+public:
+    Unk_Facebook();                                                     // 0x98a970
+    int32_t sub_098aa10();                                              // 0x98aa10 abort
+    int32_t sub_098aa90(int32_t maxFriends);                            // 0x98aa90 init
+    int32_t sub_098abb0();                                              // 0x98abb0 shut down
+    int32_t sub_098ac30(const char *host, int32_t port);                // 0x98ac30 add server
+    int32_t sub_098ac60();                                              // 0x98ac60 look up NP ids
+    Unk_FacebookFriend *sub_098b030(int32_t i);                         // 0x98b030 friend i
+    int32_t sub_098b060(Unk_FacebookFriend *pFriend, const Unk_NpId *pNpId);   // 0x98b060 set NP id
+    int32_t sub_098b0a0(void *p);                                       // 0x98b0a0 (GameInitInternal)
+    int32_t sub_098b1d0(bool silent);                                   // 0x98b1d0 sign in
+    int32_t sub_098b630();                                              // 0x98b630 fetch 'me'
+    int32_t sub_098b8b0();                                              // 0x98b8b0 fetch friends
+    int32_t sub_098bc20(int32_t mode);                                  // 0x98bc20 start sign-in thread
+    int32_t sub_098bcb0();                                              // 0x98bcb0 silent sign-in
+    const char *sub_098bcf0();                                          // 0x98bcf0 access token or NULL
+    int32_t sub_098c090(uint64_t id, const char *name);                 // 0x98c090 add friend
+    bool    sub_098c130(uint64_t id);                                   // 0x98c130 has friend
+    Unk_FacebookFriend *sub_098c170(uint64_t id);                       // 0x98c170 friend by id
+    Unk_FacebookFriend *sub_098c1b0(uint32_t sid);                      // 0x98c1b0 friend by online-id sid
+    int32_t sub_098c240();                                              // 0x98c240 leading friends with NP id
+    int32_t sub_098c280();                                              // 0x98c280 ... and not field_20
+    int32_t sub_098c2d0();                                              // 0x98c2d0 refresh and sort
+    int32_t sub_098ca10();                                              // 0x98ca10 shuffle
+    void    sub_098cbd0();                                              // 0x98cbd0 clear own id
+    int32_t sub_098ccd0(int64_t userId, int32_t offset, char *pOutUrl); // 0x98ccd0 photo url
+    int32_t sub_098d070(const char *path, const char *title, const char *description);  // 0x98d070 video upload
+    int32_t sub_098d490(const struct Unk_FacebookPost *pPost);         // 0x98d490 feed / photo post
+    int32_t sub_098d8f0(const struct Unk_FacebookPost *pPost);         // 0x98d8f0 photo upload
+
+    void               *field_00;      // +0x000 [V 0x98b0cd] set by sub_098b0a0
+    int32_t             m_numServers;  // +0x008 [V] at most 16
+    uint32_t            pad_00c;
+    Unk_FacebookServer *m_servers;     // +0x010 [V] new[0x100]
+    char                m_token[0x100];   // +0x018 [V] access token
+    float               m_tokenExpiry; // +0x118 [V] seconds since start
+    int32_t             m_numFriends;  // +0x11c [V]
+    int32_t             m_maxFriends;  // +0x120 [V]
+    uint32_t            pad_124;
+    Unk_FacebookFriend *m_friends;     // +0x128 [V]
+    int32_t             m_namesUsed;   // +0x130 [V]
+    int32_t             m_namesSize;   // +0x134 [V] maxFriends * 32
+    char               *m_names;       // +0x138 [V]
+    bool                field_140;     // +0x140 [V] set when sign-in is unavailable / aborted
+    uint8_t             pad_141[7];
+    uint64_t            m_myId;        // +0x148 [V] 'me' id
+    char                m_myName[0x80];   // +0x150 [V] 'me' name
+    alignas(16) uint64_t m_thread[2];  // +0x1d0 [V] Unk_Thread (thread-ps4.h) 'Facebook SignIn'
+    bool                field_1e0;     // +0x1e0 [V] silent flag of the thread's sign-in
+    uint8_t             pad_1e1[3];
+    int32_t             field_1e4;     // +0x1e4 [V] mode (1: ask for publish permissions)
+    bool                field_1e8;     // +0x1e8 [V] abort requested
+};
+// Graph API post (pointers; NULL = not sent) [V 0x98d4e2..0x98d5d7].
+struct Unk_FacebookPost {
+    const char *message;   // +0x00 'message'
+    const char *link;      // +0x08 'link'
+    const char *name;      // +0x10 'name'
+    const char *caption;   // +0x18 'caption' (sent as 'name' by sub_098d8f0)
+    const char *picture;   // +0x20 'picture'
+    const char *actions;   // +0x28 'actions'
+    const char *source;    // +0x30 'source' (a file path for sub_098d8f0)
+};
+extern Unk_Facebook g_16e45e0;     // lea + load [V 0x98ad32]
+extern int32_t      g_16e47d0;     // sceNpSnsFacebook request id [V 0x98b1ff]
+extern bool         g_1520b50;     // .data; posting enabled [V 0x98d867]
+const char *sub_098aa50();         // 0x98aa50 net info vf_a0 (app id text)
+const char *sub_098aa70();         // 0x98aa70 32-hex-digit literal
+const char *sub_098aa80();         // 0x98aa80 32-hex-digit literal
+void       *sub_098b0f0(void *arg);   // 0x98b0f0 sign-in thread entry

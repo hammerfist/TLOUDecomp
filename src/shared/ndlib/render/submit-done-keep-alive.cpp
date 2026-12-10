@@ -13,13 +13,12 @@
 
 #include "unk/nd-tu-statics.h"
 #include "unk/assert.h"    // RECON_ASSERT
+#include "unk/sce-gnm.h"   // sub_0e08ff0 (sceGnmSubmitDone thunk)
 #include "unk/startup.h"   // g_1b76778 (TSC at start), g_153d958 (TSC frequency)
 #include "../../corelib/system/platform/thread-ps4.h"
 
 static const char s_file[] =
     "c:/perforce/discbot02/t1ps4final-1.11/shared/src/ndlib/render/submit-done-keep-alive.cpp";
-
-int sub_0e08ff0();   // thunk to libSceGnmDriver::sceGnmSubmitDone
 
 static Unk_Thread    s_submitDoneThread;        // 0x179fde0 [N]
 static volatile bool s_exit;                    // 0x179fdf0

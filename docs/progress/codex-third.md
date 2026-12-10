@@ -14,11 +14,179 @@
 - Added imported-symbol callbacks at `0x14750`, `0x14820`, and `0x14880`, the constant-return method at `0x14d30`, the byte reset at `0x14f80`, and twelve tiny methods at `0x18000`–`0x180b0` in `src/shared/common/audio/dialog-manager.cpp`.
 - Added the offset-based global layout `Unk_001565d98` and its globals to `src/include/unk/common-audio.h`.
 - `OnSymbolImported` is supported by the function's own assert string. It is address-qualified in the recorded name because the same short name already exists at `0x8c4350`.
-- Build result: 13 `MATCH`, 4 `MISMATCH`; all 17 compile and are recorded as `reconstructed` / `compiles`.
-- The four mismatches are `0x14750`, `0x14820`, `0x14880`, and `0x14f80`. The dialog registration and relocation logic has not been behaviorally tested. Roles and exact prototypes of the tiny vtable methods remain unresolved; their current signatures use the vtable receiver evidence and observed return registers.
+- First build result: 13 `MATCH`, 4 `MISMATCH` across 17 methods; all compile and are recorded as `reconstructed` / `compiles`.
+- The first four mismatches are `0x14750`, `0x14820`, `0x14880`, and `0x14f80`. The dialog registration and relocation logic has not been behaviorally tested. Roles and exact prototypes of the tiny vtable methods remain unresolved; their current signatures use the vtable receiver evidence and observed return registers.
+
+### TU 10 entity database accessors
+
+- Added `0x18200`, `0x18250`, and `0x182c0`: a vector property lookup with default, a count of repeated-key records, and a bounded collection of non-default string IDs.
+- Reused the existing entity database declarations and helper prototypes from `unk/level.h`; ABI checks found no contradictions.
+- Build result for these three: all compile, all `MISMATCH`; the code has not been behaviorally tested.
+
+### TU 10 type factory and initializer
+
+- Reconstructed `DelayedDialogRequest::$TypeFactory` at `0x14cd0` and its static initializer at `0x18370`.
+- Added offset-based fields for the `DelayedDialogRequest` derived object and static data touched in `g_001565d98`, plus address-based declarations for fixed data blocks. The type and method names are supported by registration text; the function name at `0x18370` remains an address placeholder.
+- Both compile and report `MISMATCH`; neither has been behaviorally tested. All six shared-audio header dependents compiled, as did `src/t1ps4/game/ai/behavior/behavior-throw-grenade.cpp`.
+- TU 10 now has 31 reconstructed functions: 13 `MATCH`, 2 `MATCH*`, 16 `MISMATCH`.
+
+### TU 10 request relocation and queueing
+
+- Reconstructed pointer relocation `0x14b10`, clock-limit tree kill `0x14b60`, base kill callback `0x14b80`, and `RequestNextDialog` `0x14bd0`.
+- `RequestNextDialog` uses its own assert function-name string as naming evidence; ABI checks for `0x14b80` and `0x14bd0` found no contradictions.
+- Added TU16 queue helper/global declarations to `unk/common-audio.h` for the two cross-TU calls. All five `src/shared/common/audio` translation units compile.
+- Build results across TU10: 13 `MATCH`, 1 `MATCH*` (`0x14b80`), 12 `MISMATCH`; the new functions compile. `tlou.py check`: 0 errors, 417 warnings in the shared tree.
+
+### TU 10 prefetch initialization and observer callbacks
+
+- Added the observer initializer `0x14710`, full audio manager initializer `0x14d40`, CharacterTree walk `0x14f30`, boolean getter `0x14f90`, and callback `0x15160`.
+- The observer initializer writes the same vtable and fields as the inline setup in `0x14d40`. The process-walk callback uses the already declared NPC type check and clears the bit touched by `0x9c830`.
+- Added declarations for allocator helpers (`unk/corelib-memory.h`), the faction initialization interface (`unk/game-faction.h`), and the NPC flag helper (`unk/game-ai.h`). The local allocator storage extent in `0x14d40` is inferred from its stack region; behavior has not been emulation-tested.
+- Build results across TU10: 13 `MATCH`, 2 `MATCH*` (`0x14b80`, `0x15160`), 16 `MISMATCH`. All five audio translation units compile. `tlou.py check`: 0 errors, 417 warnings in the shared tree.
 
 ### Checks and next work
 
 - `python tools/tlou.py check`: 0 errors; warnings remain elsewhere in the shared working tree.
-- Next: continue TU 10 from the remaining unclaimed small vtable methods, then revisit larger process and initialization methods when their dependencies are clearer.
+- Request relocation and queueing commit: `dd8e6c33813227144ad489d988311bfab62c2669` (`Reconstruct dialogue request queue callbacks`).
+- Observer and initialization commit: `f94c4b2ca71d7f050ecca55b44ff8581ca3865a9` (`Reconstruct dialogue manager initialization`).
+- Next: inspect the remaining TU 10 request processing and manager callbacks.
 - Initial implementation commit: `294d37f528e305f3ff3fcfa2b8af40043c64c165` (`Reconstruct dialog manager callbacks and TU 9 accessors`).
+- Dialogue entity database accessor commit: `975c75786afc8971485648abe0da0d7248b2a3ae` (`Reconstruct dialogue entity database accessors`).
+- Type factory and initializer commit: `dad2de47d82c25efb46dd7b6fef8458a0ac19573` (`Reconstruct dialog manager type registration`).
+
+### TU 10 delayed request initialization
+
+- Reconstructed `sub_00148e0`: base process initialization, frame limit and clock setup, conversation handle and parameter copy, and allocation/deep-copy of the optional fact map. The map header is offset-derived and marked inferred; the function name remains an address placeholder.
+- ABI check reported no contradiction. The TU compiles; function reports `MISMATCH`, and has not been behaviorally tested.
+- TU 10 now has 32 reconstructed functions: 13 `MATCH`, 2 `MATCH*`, 17 `MISMATCH`.
+- Implementation commit: `ebf0485` (`Reconstruct delayed dialog request initialization`).
+
+### TU 10 no-op callback
+
+- Added `sub_0014fa0` as the observed single-instruction `ret`, retaining an address placeholder because the body provides no name or parameter evidence.
+- ABI check found no contradiction for the chosen void/no-argument declaration. It compiles as `MATCH`; the no-op has no callers or references in the database.
+- TU 10 now has 33 reconstructed functions: 14 `MATCH`, 2 `MATCH*`, 17 `MISMATCH`.
+- Implementation commit: `5ee052c` (`Reconstruct TU 10 no-op callback`). Curation line-ending cleanup: `de2560c` (`Normalize TU 10 curation row ending`).
+
+### TU 10 exclusive dialog setting gate
+
+- Reconstructed `sub_0014fb0`, called by the `dialog-acquire-exclusive-lock` native and the VOX process. It rejects a differing active ID; otherwise it writes the ID and schedules the observed timed setting (priority 100, duration 30, image constant blend).
+- Added the observed `g_001565d98+0x114` field and the `0x108aed4` constant declaration. The role as an exclusive-lock gate is inferred from the caller; the function keeps its address placeholder.
+- ABI check found no contradiction. The TU compiles; `0x14fb0` reports `MISMATCH` and has not been behaviorally tested. TU 10 now has 34 reconstructed functions: 14 `MATCH`, 2 `MATCH*`, 18 `MISMATCH`.
+- Implementation commit: `c380c3b` (`Reconstruct exclusive dialog setting gate`).
+
+### TU 10 indexed state query
+
+- Reconstructed `sub_0015020`: indices above 15 return true; other indices test the byte at `g_001565d98 + 0x119 + 2 * index` for zero. The function name and higher-level role remain unresolved; its two callers include a character check at `0x9c840`.
+- ABI check found no contradiction. The TU compiles; `0x15020` reports `MISMATCH` and has not been behaviorally tested. TU 10 now has 35 reconstructed functions: 14 `MATCH`, 2 `MATCH*`, 19 `MISMATCH`.
+- Implementation commit: `0ce72af` (`Reconstruct TU 10 indexed state query`).
+
+### TU 10 indexed state update
+
+- Reconstructed `sub_0015040`: for indices 0–15, stores the supplied boolean inverted into the odd byte at `g_001565d98 + 0x119 + 2 * index`; larger indices leave the table unchanged. Its caller is the `npc-faction-allow-combat-remarks` native.
+- ABI check found no contradiction. The TU compiles; `0x15040` reports `MISMATCH` and has not been behaviorally tested. TU 10 now has 36 reconstructed functions: 14 `MATCH`, 2 `MATCH*`, 20 `MISMATCH`.
+- Implementation commit: `cd8784b` (`Reconstruct TU 10 indexed state update`).
+
+### TU 10 shared state initialization
+
+- Reconstructed `sub_0015060`: clears the matching dictionary field, initializes faction state, copies the two observed 16-byte blocks, walks the CharacterTree with callback `0x15160`, and tail-calls the player stat-manager routine with its state object.
+- Added `unk/game-player.h` for the cross-subsystem function/global declaration, and the observed constant declarations to `unk/common-audio.h`. The function name remains a placeholder.
+- ABI check found no contradiction. The TU compiles; `0x15060` reports `MISMATCH` and has not been behaviorally tested. All seven `common-audio.h` consumers compiled. TU 10 now has 37 reconstructed functions: 14 `MATCH`, 2 `MATCH*`, 21 `MISMATCH`.
+- Implementation commit: `b0d65ca` (`Reconstruct TU 10 shared state initialization`).
+
+### TU 10 state-mode handler
+
+- Reconstructed `sub_00150e0`: modes 0–2 set faction mode 1, copy two observed blocks, and run the CharacterTree callback; mode 3 sets faction mode 3; mode 4 sets faction mode 2; other values return without action.
+- Added declarations for the two constant blocks. ABI check found no contradiction; the TU and all seven `common-audio.h` consumers compile. The function reports `MISMATCH`, has not been behaviorally tested, and keeps its address placeholder.
+- TU 10 now has 38 reconstructed functions: 14 `MATCH`, 2 `MATCH*`, 22 `MISMATCH`.
+- Implementation commit: `ad6ba56` (`Reconstruct TU 10 state mode handler`).
+
+### TU 10 four-value membership query
+
+- Reconstructed `sub_0015180` as an equality check against the four dwords at `g_001565d50`; all four comparisons are represented. Its name and caller-independent role remain unresolved.
+- ABI check found no contradiction. The TU compiles; the function reports `MISMATCH` and has not been behaviorally tested. TU 10 now has 39 reconstructed functions: 14 `MATCH`, 2 `MATCH*`, 23 `MISMATCH`.
+- Implementation commit: `02cdc20` (`Reconstruct TU 10 four-value membership query`).
+
+### TU 10 three-value membership query
+
+- Reconstructed `sub_00151b0` as an equality check against entries 1–3 of the four-dword table at `g_001565d50`. No name or caller evidence was found.
+- ABI check found no contradiction. It compiles; the function reports `MISMATCH` and has not been behaviorally tested. TU 10 now has 40 reconstructed functions: 14 `MATCH`, 2 `MATCH*`, 24 `MISMATCH`.
+- Implementation commit: `89c15d3` (`Reconstruct TU 10 three-value membership query`).
+
+### TU 10 conversation-handle dispatcher
+
+- Reconstructed `sub_00151d0`: invalid handles return 1; valid handles resolve the conversation parameter block and delegate with the observed constant table and a zeroed 16-dword buffer seeded from record +8.
+- Added the constant-table declaration and a same-TU prototype for the still-unreconstructed worker `0x15240`. ABI check found no contradiction; `dialog-manager.cpp` compiles and reports `MISMATCH`. The receiver role is unresolved.
+- TU 10 now has 41 reconstructed functions: 14 `MATCH`, 2 `MATCH*`, 25 `MISMATCH`.
+- Implementation commit: `79bf0b7` (`Reconstruct TU 10 conversation handle dispatcher`).
+
+### TU 10 recursive speaker-mask worker
+
+- Reconstructed `sub_0015240` as a recursive 32-bit mask builder across imported dialogue-module hash tables. It constructs child lookup tables, tracks up to 16 path entries, and handles an optional override list.
+- Added local offset overlays for returned hash values, marked inferred, and typed the read-only 0x108b5c0 table as dwords. The original unmatched-override path reads `table[-1]`; that unguarded access is preserved and documented in source.
+- ABI check found no contradiction. The TU and all seven `common-audio.h` consumers compile; the function reports `MISMATCH` and has not been behaviorally tested. TU 10 now has 42 reconstructed functions: 14 `MATCH`, 2 `MATCH*`, 26 `MISMATCH`.
+- Implementation commit: `67e6469` (`Reconstruct TU 10 recursive speaker mask`).
+
+### TU 10 sorted entry removal
+
+- Reconstructed `sub_00158b0`: lower-bound search of sorted 0x18-byte records by key, removal of the matching record by shifting subsequent keys and 16-byte payloads, then decrement of the qword count.
+- ABI check found no contradiction. Its local offset views are inferred; it compiles and reports `MISMATCH`, with no behavioral test. TU 10 now has 43 reconstructed functions: 14 `MATCH`, 2 `MATCH*`, 27 `MISMATCH`.
+- Implementation commit: `1687cd3` (`Reconstruct TU 10 sorted entry removal`).
+
+### TU 10 boxed-value array accessor
+
+- Reconstructed `sub_0015af0`: compares an entry pointer with the array end (`data + count * 0x18`), returns 0 at end, otherwise reads the integer value at entry +8 with default 0.
+- Reused `sub_0bed100` from `unk/ndlib-util.h`. ABI check found no contradiction; it compiles and reports `MISMATCH`, with no behavioral test. TU 10 now has 44 reconstructed functions: 14 `MATCH`, 2 `MATCH*`, 28 `MISMATCH`.
+- Implementation commit: `dbd781c` (`Reconstruct TU 10 boxed-value array accessor`).
+
+### TU 10 process lookups from array entries
+
+- Reconstructed `sub_0015b20`: for a non-end entry, reads a boxed integer ID and resolves it with `sub_07eaa10`; returns null for the end or ID zero. It builds as `MATCH*`.
+- Reconstructed `sub_0015b60`: binary-searches the sorted 0x18-byte array by key, resolves the matched boxed integer ID, and returns null on misses/zero. It builds as `MISMATCH`.
+- Both ABI checks found no contradiction. TU 10 now has 46 reconstructed functions: 14 `MATCH`, 3 `MATCH*`, 29 `MISMATCH`; no behavioral tests were run.
+- Implementation commit: `34b3a2d` (`Reconstruct TU 10 process array lookups`).
+
+### TU 10 dialog callback at 0x16480
+
+- Reconstructed `sub_0016480`: if the callback's enable byte is nonzero, load the lambda pointer from context +0x30 and invoke it synchronously with zero arguments; null/disabled paths return directly.
+- Added the existing script runtime function `sub_0bbd9e0` to the shared `unk/script.h` declarations. ABI check found no contradiction; TU 10 compiles. Build comparison is `MISMATCH` and no behavioral verification was run.
+- TU 10 now has 47 reconstructed functions: 14 `MATCH`, 3 `MATCH*`, 30 `MISMATCH`. Implementation commit: `62e1485` (`Reconstruct TU 10 dialog callback`).
+
+### TU 10 imported vox record callback at 0x16820
+
+- Reconstructed `sub_0016820`: when enabled, look up the callback key in each imported module's hash table, then stamp matching records with the game frame and timing frame at the observed offsets.
+- ABI check found no contradiction. TU 10 compiles; build comparison is `MISMATCH`. No behavioral verification was run. TU 10 now has 48 reconstructed functions: 14 `MATCH`, 3 `MATCH*`, 31 `MISMATCH`.
+- Implementation commit: `f64e419` (`Reconstruct TU 10 vox update callback`).
+
+### TU 10 internal dialog request enqueue at 0x168b0
+
+- Reconstructed `RequestDialogInternal`: reject reentrant submissions through the existing assert path, allocate a type-3 request, copy its conversation handle and facts, store the callback context and flags, then append it to the vox request queue.
+- The function name is recorded as `string-evidence` from the assertion's `__FUNCTION__` string. Added a shared TU 16 declaration for the request fact-copy helper. ABI check found no contradiction; TU 10 and all six `common-audio.h` consumers compile. Build result is `MISMATCH`; no behavioral verification was run.
+- TU 10 now has 49 reconstructed functions: 14 `MATCH`, 3 `MATCH*`, 32 `MISMATCH`.
+- Implementation commit: `15415f9` (`Reconstruct internal dialog request enqueue`).
+
+### TU 10 request allocator at 0x169b0
+
+- Reconstructed `AllocRequest`: conditionally tracks the active job/thread as a recursive lock owner, allocates a 0x38-byte record with allocator context 0x41, initializes it through TU 16, follows the null assert path, then decrements/releases the matching lock depth.
+- The function-name string `AllocRequest` in its assertion supplies `string-evidence`. ABI check is consistent. TU 10 compiles and 29 consumers of the changed `job.h` / `common-audio.h` headers compile. Build comparison is `MISMATCH`; no behavioral test was run.
+- TU 10 now has 50 reconstructed functions: 14 `MATCH`, 3 `MATCH*`, 33 `MISMATCH`.
+- Implementation commit: `a5bc6cf` (`Reconstruct TU 10 request allocator`).
+
+### TU 10 public dialog request at 0x170b0
+
+- Reconstructed `RequestDialog`: asserts for nonpositive speaker counts, caps the inserted speakers at four, copies the initial fact dictionary with four spare entries, adds each speaker id under the corresponding key in `g_001565d50`, and submits the request.
+- The name is `string-evidence` from the assertion function string. Added declarations for the fact dictionary copy helper and the vox callback chain method. The callback declaration uses the exact compiled TU 731 method symbol. ABI check found no contradiction; TU 10 and all 43 affected shared-header consumers compile. The build comparison is `MISMATCH`; no behavioral verification was run.
+- Fixed `RequestDialogInternal` to call the now named `AllocRequest` symbol directly. TU 10 now has 51 reconstructed functions: 14 `MATCH`, 3 `MATCH*`, 34 `MISMATCH`.
+- Implementation commit: `30b0d1e` (`Reconstruct TU 10 public dialog requests`).
+
+### TU 10 context-fact request gate at 0x16fc0
+
+- Reconstructed `sub_0016fc0`: under a scoped temporary allocator, requires the first key in `g_001565d50`; on a miss it logs the original message and releases the callback chain. When the first key exists it checks the next two keys in sequence, conditionally looks up the fourth, then enqueues the request regardless of those optional lookup results.
+- Kept the address placeholder because no function name evidence is present. ABI check found no contradiction; TU 10 compiles with `MISMATCH`; no behavioral verification was run. TU 10 now has 52 reconstructed functions: 14 `MATCH`, 3 `MATCH*`, 35 `MISMATCH`.
+- Implementation commit: `0031872` (`Reconstruct TU 10 dialog fact gate`).
+
+### TU 10 single-speaker request adapter at 0x17270
+
+- Reconstructed `sub_0017270`: reads the speaker id at object +0xa8, packages it into a local one-element list, and forwards the facts, conversation, flags, and callback context to `RequestDialog` with count 1.
+- No function-name evidence was found, so the address placeholder remains. ABI check found no contradiction; TU 10 compiles with `MISMATCH`; no behavioral verification was run. TU 10 now has 53 reconstructed functions: 14 `MATCH`, 3 `MATCH*`, 36 `MISMATCH`.
+- Implementation commit: `a8a9ae7` (`Reconstruct TU 10 speaker request adapter`).

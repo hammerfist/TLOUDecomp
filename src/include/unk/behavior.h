@@ -163,3 +163,145 @@ static inline Fn Unk_VirtualSlot(const void* p, size_t offset)
 // The NPC as the Character that unk/game-ai.h declares the npc.cpp functions on.
 class Character;
 static inline Character* Unk_NpcAsCharacter(Unk_Npc* pNpc) { return (Character*)(void*)pNpc; }
+
+// ---------------------------------------------------------------------------
+// Appended by o55-gbeh-2 for behavior-interact-env-utils.cpp (TU 151), behavior-check-dead.cpp
+// (TU 156) and behavior-give.cpp (TU 145).
+//
+// BehaviorFsm (type-system.md: not registered in this image; its subclasses register with the
+// parent "Behavior").  Vtable 0x1481290 (18 slots); every slot it adds is an inline virtual
+// emitted in TU 123 (0x109780..0x109910), so the class lives in a header [I].  Layout from the
+// constructors inlined into BehaviorGive (0x117140) and BehaviorInteractWithEnvMove (0x126a30).
+// ---------------------------------------------------------------------------
+#include "unk/ndlib-util.h"   // Unk_Fsm_14f2948, Unk_FsmStateDesc
+#include "unk/simd-vec.h"     // Unk_Vec4
+
+// The state machine member (vtable 0x1481330: inline destructor 0x109900 / 0x109910 in TU 123,
+// slot +0x10 the base relocate 0xc028a0).  No members of its own [V].
+class Unk_BehaviorFsmMachine : public Unk_Fsm_14f2948
+{
+public:
+    Unk_BehaviorFsmMachine() {}
+    virtual ~Unk_BehaviorFsmMachine() {}
+};
+
+class BehaviorFsm : public Behavior
+{
+public:
+    BehaviorFsm(U32 typeId) : Behavior(typeId), m_pNpc(NULL) {}
+    virtual ~BehaviorFsm() {}                                // 0x109890 / 0x1098c0 (TU 123)
+    virtual void vf_10();                                   // +0x10 0x109780 m_fsm.InitRaw(this, max(vf_80(), 0x20), 0)
+    virtual void vf_18(I64 delta, char* lo, char* hi);      // +0x18 0x1097c0 relocate m_fsm and m_pNpc
+    virtual void vf_40();                                   // +0x40 0x109820 empty
+    virtual void vf_70(Unk_Npc* pNpc);                      // +0x70 0x109830 m_pNpc = pNpc, then vf_50
+    virtual void vf_78(Unk_Npc* pNpc);                      // +0x78 0x109840 vf_58, then destroy the state
+    virtual U32  vf_80();                                   // +0x80 0x109870 returns 0x20 (state size) [I]
+    virtual void vf_88();                                   // +0x88 0x109880 empty
+
+    Unk_BehaviorFsmMachine m_fsm;   // +0x38 [V] (0x60 bytes)
+    Unk_Npc*               m_pNpc;  // +0x98 [V] set by vf_70
+};   // 0xa0 [V] (subclass parameters start at +0xa0, BehaviorCornerCheck 0x1263fa)
+
+// State base of the behaviour machines (finite-state-machine.h: assert file
+// '../../shared/src\\ndlib/util/finite-state-machine.h', function 'LatchStartTime', 'pSelf',
+// 'pClock').  Vtable 7 slots: dtor, D0, +0x10 relocate (0xea2d0, TU 114), +0x18 enter,
+// +0x20 exit, +0x28 LatchStartTime (0x109a60, TU 123), +0x30 update.  Created by a
+// "$StateFactory" with operator new (the machine pushes its buffer allocator).
+class Unk_BehaviorFsmState
+{
+public:
+    Unk_BehaviorFsmState(const Unk_FsmStateDesc* pDesc) : m_pDesc(pDesc), m_startTime(0) {}
+    virtual ~Unk_BehaviorFsmState() {}
+    virtual void vf_10(intptr_t delta, uintptr_t lo, uintptr_t hi);   // 0xea2d0 relocate m_pSelf
+    virtual void OnEnter() = 0;                                       // +0x18 [I name]
+    virtual void OnExit();                                            // +0x20 [I name]; default 0x10a7f0 (TU 124, empty)
+    virtual void LatchStartTime();                                    // +0x28 0x109a60 [N]
+    virtual bool vf_30() = 0;                                         // +0x30 update [I]
+
+    BehaviorFsm*            m_pSelf;      // +0x08 [V][N 'pSelf'] set by the machine
+    const Unk_FsmStateDesc* m_pDesc;      // +0x10 [V]
+    I32                     m_startTime;  // +0x18 [V] npc clock frame (LatchStartTime)
+};
+
+// FSM state record constructor (TU 114): {factory, name, SID(name), priority}.  Same body
+// as close-in-skill.cpp's local Unk_SkillStateDesc constructor.
+typedef Unk_BehaviorFsmState* (*Unk_BehaviorStateFactoryFn)(const Unk_FsmStateDesc* pDesc, void* pMem);
+void sub_00e9700(Unk_FsmStateDesc* pDesc, Unk_BehaviorStateFactoryFn factory, const char* name, I32 priority);
+
+// BehaviorCornerCheck (behavior-interact-env-move.cpp, TU 154; type id 0x42d0857, vtable
+// 0x1483298, 0x1d0 bytes).
+class BehaviorCornerCheck;
+bool sub_0126600(const BehaviorCornerCheck* pBehavior);   // 0x126600 running and in state g_1512c08 [V]
+
+// BehaviorInteractWithEnvMove (TU 154 constructor 0x126a30; type id 0xab5d9505, vtable
+// 0x1483338, 0x180 bytes).  Slots +0x30 (0x11e730) and +0x48 (0x121fe0) and several helpers
+// are defined in behavior-interact-env-utils.cpp (TU 151).  Only members touched in TU 151
+// and by the constructor are declared.
+struct Unk_PathWaypoints;   // unk/nav.h
+class Unk_ActionPack;       // unk/nav.h
+// TU 151 0x11f3c0: position and facing of an action pack (pOut[0], pOut[1]); caller 0x1275a0.
+void sub_011f3c0(const Unk_ActionPack* pAp, Unk_Vec4* pOut);
+class BehaviorInteractWithEnvMove : public BehaviorFsm
+{
+public:
+    virtual ~BehaviorInteractWithEnvMove();                          // 0x126fe0 / 0x127030
+    virtual void vf_30(Unk_BehaviorRunner* pNpc, void* pEvent);      // +0x30 0x11e730
+    virtual void vf_48();                                            // +0x48 0x121fe0 empty
+    virtual void vf_50(Unk_Npc* pNpc);                               // +0x50 0x126cb0
+    virtual void vf_58(Unk_Npc* pNpc);                               // +0x58 0x126dd0
+    virtual void vf_60(Unk_Npc* pNpc);                               // +0x60 0x126bf0
+
+    bool sub_011e170();                                              // child is a running corner check
+    bool sub_011e2c0(Unk_Vec4* pOutDir);                             // player is approaching
+    void sub_011e840(const Unk_PathWaypoints* pPath);                // take a new path
+    void sub_011f330(Unk_Npc* pNpc, const Unk_ActionPack* pAp);   // rdi unused
+    void sub_011f410(Unk_Npc* pNpc, const Unk_Vec4* pPosDir);       // rdi unused; no callers [I class]
+    void sub_011f460();
+    bool sub_011f670(const Unk_Vec4* pA, const Unk_Vec4* pB) const;  // rdi unused
+
+    U32      m_paramsTypeId;   // +0xa0 [V]
+    U8       pad_a4[0x0c];
+    Unk_Vec4 field_b0;         // +0xb0 [V] params
+    U32      field_c0;         // +0xc0 [V] params
+    U8       pad_c4[0x0c];
+    U8       field_d0[0x40];   // +0xd0 [V] constructed by sub_01ab570
+    U8       field_110;        // +0x110 [V]
+    U8       field_111;        // +0x111 [V] bit 1 tested by vf_60
+    U8       pad_112[0x0e];
+    U8*      field_120;        // +0x120 [V] object whose +0x180 sub_011f460 clears [I]
+    U8       pad_128[8];
+    U32      field_130;        // +0x130 [V] action pack handle (sub_0898520)
+    U8       pad_134[0x0c];
+    Unk_Vec4 field_140;        // +0x140 [V] position from event 0xb1afc8fc
+    Unk_Vec4 field_150;        // +0x150 [V] rotation from event 0xb1afc8fc
+    U32      field_160;        // +0x160 [V] npc clock frame of that event
+    U32      pad_164;
+    U16      field_168_0 : 6;  // +0x168 [V] cleared by the constructor (9 bits)
+    U16      field_168_6 : 1;  //   bit 6: accept new paths (sub_011e840)
+    U16      field_168_7 : 1;  //   bit 7: a locator arrived, check the next path against it
+    U16      field_168_8 : 1;  //   bit 8: path reversed (set with field_174 = 1)
+    U16      pad_168_9 : 7;
+    U8       pad_16a[2];
+    float    field_170;        // +0x170 [V] vf_60 timer
+    float    field_174;        // +0x174 [V] -1 constructed; 1 when the path turns back
+    U8       pad_178[8];
+};   // 0x180 [V]
+
+// BehaviorFollow (TU 159, no path; type id 0x51a93e62, vtable 0x1483b20, 0x70 bytes).  Created by
+// BehaviorGive::Follow (behavior-give.cpp).  Only the constructors are declared. [V]
+class BehaviorFollow : public Behavior
+{
+public:
+    struct Params
+    {
+        U32 m_typeId;          // +0x00 [V] 0x51a93e62
+        U8  field_04 : 3;      // +0x04 bits 0..2 cleared [V]
+        U8  pad_04 : 5;
+        U8  pad_05[0xb];
+        Params();              // 0x12c1d0
+    };
+    BehaviorFollow(const void* pRawParams);   // 0x12c1e0
+    virtual ~BehaviorFollow();
+
+    U8 field_38[0x38];   // +0x38 UNRESOLVED (members of TU 159); size 0x70 [V new 0x70 at 0x118312]
+};

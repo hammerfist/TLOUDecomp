@@ -855,6 +855,9 @@ struct Unk_1a88070
     uint8_t pad_2dc[0x2ec - 0x2dc];
     float   m_2ec;
     float   m_2f0;
+    // (appended by o55-rnd-6)
+    uint8_t pad_2f4[0x4a8 - 0x2f4];
+    float   m_4a8;              // +0x4a8 [V 0xb8a3ec] pass 0xb8a3d0 runs when > 1e-4
 };
 extern Unk_1a88070 g_1a88070;
 
@@ -1222,100 +1225,6 @@ public:
     uint32_t m_format;     // +0x1c [V]
 };
 void sub_0afa960(void* pTex, uint32_t a);   // 0xafa960 Unk_TextureMap::Release (same as ndlib-fx.h)
-// ndgi/frame-submission.cpp (TU 1315) and its callees.  Appended by render-1.
-// ===========================================================================
-
-// GPU ring buffer embedded at +0x18 of Unk_GpuQueue.  Same offsets read by the
-// frame-submission writer (0xb4a780) and the SDK submit at 0xdd0420 [V].
-struct Unk_GpuRing
-{
-    uint32_t* m_pBase;          // +0x00 [V 0xb4a7d0]
-    uint32_t* m_pEnd;           // +0x08 [V] reset to m_pBase + m_sizeInDwords on wrap
-    uint32_t* m_pCur;           // +0x10 [V] write pointer
-    uint8_t   pad_18[0x20];
-    uint32_t  m_sizeInDwords;   // +0x38 [V 0xb4a83c]
-};
-
-// The queue a submit entry may target instead of the graphics ring.  Opaque in
-// ngen/compute-queue-mgr.cpp (Unk_ComputeQueue); identity of the two not proven.
-struct Unk_GpuQueue
-{
-    uint8_t                  pad_00[8];
-    uint32_t                 m_vqueueId;     // +0x08 [V 0xb4a5d2] passed to the DingDong thunk
-    uint8_t                  pad_0c[4];
-    const volatile uint32_t* m_pReadOffset;  // +0x10 [V 0xb4a5d5] GPU read offset in dwords [I]
-    Unk_GpuRing              m_ring;         // +0x18 [V]
-};
-
-// One command buffer submit, 0x50 bytes (stride at 0xb4a256 / 0xb4a6e2) [V].
-struct Unk_FrameSubmitEntry
-{
-    Unk_GpuQueue*            m_pQueue;       // +0x00 NULL = graphics ring [V 0xb4a26f]
-    void*                    m_dcbAddr;      // +0x08 [V]
-    void*                    m_ccbAddr;      // +0x10 [V]
-    uint32_t                 m_dcbSize;      // +0x18 bytes [V]
-    uint32_t                 m_ccbSize;      // +0x1c bytes [V]
-    const volatile uint64_t* m_pLabel;       // +0x20 completion label, compared with the frame number [V 0xb4a2eb]
-    uint64_t                 m_submitTsc;    // +0x28 rdtsc at submit [V 0xb4a26a]
-    const char*              m_pName;        // +0x30 context name ("Context '%s' ...") [V 0xb4a41c]
-    uint8_t                  pad_38[0x18];
-};
-
-// Frame record a request points to [V].
-struct Unk_FrameSubmitFrame
-{
-    int64_t  m_frameNumber;     // +0x000 [I] compared with labels, waited on minus 3
-    uint8_t  pad_008[0x9c8];
-    uint64_t m_flipTsc;         // +0x9d0 rdtsc after a flip submit [V 0xb49fa3]
-};
-
-// A request queued to the submission thread by sub_0b49e50 [V].
-struct Unk_FrameSubmitRequest
-{
-    bool                  m_flip;             // +0x00 [V 0xb4a18b] submit-and-flip
-    bool                  m_batch;            // +0x01 [V 0xb4a22d] batch entries per queue
-    uint8_t               pad_02[6];
-    Unk_FrameSubmitFrame* m_pFrame;           // +0x08 [V]
-    int64_t               m_numEntries;       // +0x10 [V]
-    Unk_FrameSubmitEntry* m_pEntries;         // +0x18 [V]
-    uint8_t               pad_20[8];
-    void*                 m_dcbAddr;          // +0x28 flip arguments [V 0xb4a1a7]
-    void*                 m_ccbAddr;          // +0x30
-    uint32_t              m_dcbSize;          // +0x38
-    uint32_t              m_ccbSize;          // +0x3c
-    uint32_t              m_flipMode;         // +0x40
-    uint8_t               pad_44[4];
-    uint32_t              m_videoOutHandle;   // +0x48
-    uint8_t               pad_4c[4];
-    uint32_t              m_displayBufferIndex; // +0x50
-    uint8_t               pad_54[4];
-    int64_t               m_flipArg;          // +0x58
-};
-
-// frame-submission.cpp (TU 1315)
-void sub_0b49e50(Unk_FrameSubmitRequest* pRequest);   // 0xb49e50 queue a request (callers 0xb28810, 0xb28a30)
-void sub_0b49eb0();                                   // 0xb49eb0 create the queue and the thread [I]
-void sub_0b4a740();                                   // 0xb4a740 join the thread, destroy the queue [I]
-
-// Callees in other Naughty Dog TUs (no header of their own yet).
-bool sub_09b2060(int64_t frameNumber);                // 0x9b2060 frame-params.cpp (TU 1059) [I]
-bool sub_09b33b0();                                   // 0x9b33b0 TU 1062 [I]
-void sub_0abb870();                                   // 0xabb870 submit-done-keep-alive.cpp (TU 1251)
-void sub_0b4f020(void* pCmd, uint32_t sizeInBytes);   // 0xb4f020 TU 1317, called on submit failure / timeout [I]
-
-// Gnm (SDK, not reconstructed).  Thunks in TU 1850 tail-call the libSceGnmDriver
-// imports named in the comments; argument order as the import [nid-hash import names].
-int sub_0e08e30(uint32_t count, void** dcbAddrs, uint32_t* dcbSizes, void** ccbAddrs,
-                uint32_t* ccbSizes);                                // 0xe08e30 -> sceGnmSubmitCommandBuffers
-int sub_0e08e50(uint32_t count, void** dcbAddrs, uint32_t* dcbSizes, void** ccbAddrs,
-                uint32_t* ccbSizes, uint32_t videoOutHandle, uint32_t displayBufferIndex,
-                uint32_t flipMode, int64_t flipArg);               // 0xe08e50 -> sceGnmSubmitAndFlipCommandBuffers
-int sub_0e08f50(uint32_t vqueueId, uint32_t nextOffsetInDwords);   // 0xe08f50 -> sceGnmDingDong
-// TU 1823 / 1853 (Gnm).  Roles [I] from use.
-int  sub_0dd0420(Unk_GpuQueue* pQueue, uint32_t count, void** addrs, uint32_t* sizes);   // 0xdd0420 queue submit: 0 or 0x80000001
-void sub_0e0cab0(Unk_GpuRing* pRing, void* addr, uint32_t sizeInDwords);   // 0xe0cab0 write an indirect-buffer call [I]
-void sub_0e0ce20(Unk_GpuRing* pRing, uint32_t numDwords);                   // 0xe0ce20 pad to the ring end [I]
-
 // ===========================================================================
 // ngen/shader-pool.cpp (TU 1443).  Appended by render-1.
 // ===========================================================================
@@ -1698,42 +1607,6 @@ bool     sub_0bb0800(Unk_ExrImage* p, const char* name, uint32_t x0, uint32_t y0
 bool     sub_0bb0f30(Unk_ExrImage* p, const char* name, const void* data, int32_t type,
                      uint64_t xStride, uint64_t yStride);                 // 0xbb0f30 whole-image channel
 
-// ndgi/cached-device-context.cpp (TU 1316).  Appended by render-1.  Redundant-state filters in
-// front of the ndgi-orbis-device-context.cpp setters (TU 1312): each remembers the last value in
-// the context and skips the device call when g_181a770 +0x7b3 is set and nothing changed.
-// SetVsConstantBuffers is declared above.
-void     SetPsConstantBuffers(Unk_GfxContext* pCtx, uint32_t slot, uint32_t count, void* const* ppBuffers);   // 0xb4bb90
-void     SetVsSamplers(Unk_GfxContext* pCtx, uint32_t slot, uint32_t count, void* const* ppSamplers);          // 0xb4bd60
-void     SetPsSamplers(Unk_GfxContext* pCtx, uint32_t slot, uint32_t count, void* const* ppSamplers);          // 0xb4bf30
-void     SetVsTextures(Unk_GfxContext* pCtx, uint32_t slot, uint32_t count, void* const* ppTextures);          // 0xb4c100
-void     SetPsTextures(Unk_GfxContext* pCtx, uint32_t slot, uint32_t count, void* const* ppTextures);          // 0xb4c320
-// Blend state: pBlendFactor NULL means (1, 1, 1, 1); the cache is bypassed unless
-// targetMask == 0xff and pMask == NULL.  targetMask: render targets 0..7 that take the state's
-// control word; pMask (NULL = all bits) is ANDed with the state's second word (0xb2f730).
-void     sub_0b4b840(Unk_GfxContext* pCtx, void* pBlendState, const float* pBlendFactor, const uint32_t* pMask,
-                     uint8_t targetMask);                                                   // 0xb4b840
-void     sub_0b4b920(Unk_GfxContext* pCtx, void* pDepthState, uint32_t stencilRef);   // 0xb4b920 [I]
-void     sub_0b4b980(Unk_GfxContext* pCtx, void* pRasterState);                       // 0xb4b980 [I]
-void     sub_0b4c540(Unk_GfxContext* pCtx, void* p);                                  // 0xb4c540
-void     sub_0b4c580(Unk_GfxContext* pCtx, void* p);                                  // 0xb4c580
-bool     sub_0b4c5c0(Unk_GfxContext* pCtx, void* p);   // 0xb4c5c0 stores p; true if unchanged and caching on
-
-// ndgi-orbis-device-context.cpp (TU 1312) and ndgi-orbis-device.cpp (TU 1313), not
-// reconstructed.  Argument types from the cached wrappers above; roles UNRESOLVED.
-void     sub_0b2f730(Unk_GfxContext* pCtx, void* pBlendState, const float* pBlendFactor, const uint32_t* pMask,
-                     uint8_t targetMask);
-void     sub_0b2f7f0(Unk_GfxContext* pCtx, void* pDepthState, uint32_t stencilRef);
-void     sub_0b2ff00(Unk_GfxContext* pCtx, void* pRasterState);
-void     sub_0b31bb0(Unk_GfxContext* pCtx, uint32_t slot, uint32_t count, void* const* pp);   // VS constant buffers
-void     sub_0b31c70(Unk_GfxContext* pCtx, uint32_t slot, uint32_t count, void* const* pp);   // PS constant buffers
-void     sub_0b31f10(Unk_GfxContext* pCtx, uint32_t slot, uint32_t count, void* const* pp);   // VS samplers
-void     sub_0b31f70(Unk_GfxContext* pCtx, uint32_t slot, uint32_t count, void* const* pp);   // PS samplers
-void     sub_0b321b0(Unk_GfxContext* pCtx, uint32_t slot, uint32_t count, void* const* pp);   // VS textures
-void     sub_0b321d0(Unk_GfxContext* pCtx, uint32_t slot, uint32_t count, void* const* pp);   // PS textures
-void     sub_0b32430(Unk_GfxContext* pCtx, void* p);
-void     sub_0b325c0(Unk_GfxContext* pCtx, void* p);
-void     sub_0b43d00(void* const* ppTexture, void* p);   // TU 1313: sub_0b2de20(*ppTexture, p)
-
 // ndgi device context layout (TUs 1312 and 1316).  Appended by render-1.  Unk_GfxContext is kept
 // incomplete in the shared headers; these files cast it to this view.  Only offsets the two TUs
 // touch are declared.  +0x000 is the Gnmx graphics context (unk/gnmx.h), +0x2e8 the TU 1824 member.
@@ -1925,65 +1798,6 @@ void   sub_0b41620(void* pp);
 void   sub_0b43570(void* pp);
 
 // ===========================================================================
-// post/post-shape-win.cpp (TU 1339).  Appended by render-1.
-// ===========================================================================
-
-// Post-shape geometry: vertex / index buffers created by sub_0b90410 [V 0xb904b6..0xb90767,
-// 0xb90875, 0xb908ad] and released by sub_0b916d0.  Per-buffer roles from the vertex data
-// (unit quad, full-screen triangle, quad at z = 1, cube, 10 x 10 sphere) [I].
-struct Unk_PostShapes
-{
-    void*    m_quadVb;           // +0x00 4 vertices, stride 0x14 (x y z u v)
-    void*    m_quadIb;           // +0x08 6 indices
-    void*    m_triangleVb;       // +0x10 3 vertices, stride 0x14
-    void*    m_quad2Ib;          // +0x18 3 indices {0, 1, 2}
-    void*    m_quad2Vb;          // +0x20 4 vertices, stride 0x14, z = 1
-    void*    m_stripIb;          // +0x28 4 indices {0, 1, 3, 2}
-    void*    m_cubeVb;           // +0x30 8 vertices, stride 0xc
-    void*    m_cubeIb;           // +0x38 36 indices
-    void*    m_sphereVb;         // +0x40 stride 0x10
-    void*    m_sphereIb;         // +0x48
-    uint32_t m_sphereNumIndices; // +0x50
-};
-
-// TU 1314 (no source path; strings "VertexBuffer" / "IndexBuffer").  Argument roles from the
-// packing into the descriptor words [V 0xb49231..0xb4927a, 0xb49369..0xb493af]; UNRESOLVED
-// beyond that.
-void* sub_0b49220(Unk_GfxDevice* pDev, const uint32_t* pUsage, const void* pData, uint32_t count,
-                  uint32_t stride, uint16_t a, int32_t b, uint32_t c);         // vertex buffer
-void* sub_0b49360(Unk_GfxDevice* pDev, const uint32_t* pUsage, const void* pData, uint32_t size,
-                  uint16_t a, int32_t b, uint32_t c);                          // index buffer
-
-// TU 1261 (no source path): sphere vertex / index counts and generation [I from the caller].
-void sub_0ac9ff0(uint32_t a, uint32_t b, uint32_t* pNumVerts, uint32_t* pNumIndices);
-void sub_0aca010(uint32_t a, uint32_t b, __m128* pVerts, uint16_t* pIndices);
-
-// ndgi-orbis-device-context.cpp (TU 1312), not reconstructed.
-void sub_0b2f670(Unk_GfxContext* pCtx, void* pIndexBuffer, uint32_t a, uint32_t b);   // bind index buffer [I]
-void sub_0b301c0(Unk_GfxContext* pCtx, uint32_t count, uint32_t a, uint32_t b);       // indexed draw [I]
-void sub_0b32740(Unk_GfxContext* pCtx, void* pShader);   // GS shader: asserts when non-NULL [N]
-
-// TU 1351 (no source path): constant buffers holding a 4x4 matrix / one vector [V size 0x40 / 0x10].
-// By value: the callers build a copy and pass its address (non-trivial Unk_Vec4 copies) [V 0xb915f5].
-void* sub_0ba4cf0(Unk_GfxContext* pCtx, Unk_Mat44 mat);
-void* sub_0ba4eb0(Unk_GfxContext* pCtx, Unk_Vec4 vec);
-
-// Post-shading technique, 0x18-byte entries of the array at g_1a75f30+0x7d0 [V 0xb90d77].
-struct Unk_PostTechnique
-{
-    void* m_vs;     // +0x00 bound with sub_0b4c540
-    void* m_ps;     // +0x08 bound with sub_0b4c580
-    void* m_10;     // +0x10 non-NULL selects sub_0b32920(ctx, 1) [V 0xb91670]
-};
-
-// Render globals.  Same declarations as unk/ndlib-fx.h, which cannot be included together with
-// this header.  Offsets used by TU 1339: +0x508 / +0x518 constant allocators, +0x7d0 the
-// post-shading technique array (0x18-byte entries) [V 0xb908f7, 0xb90ad5, 0xb90d7b].
-extern uint8_t g_1a75f30[];
-void* sub_0b436b0(void** pAlloc, uint32_t size, void** ppGpu);
-void  sub_0b437d0(void** pAlloc, Unk_GfxContext* pCtx, void* p, uint32_t size);
-
-// ===========================================================================
 // gui/hud-quad.cpp (TU 1290).  Appended by render-1.
 // ===========================================================================
 
@@ -2125,12 +1939,460 @@ void sub_0af0f70(void* pBatch, Unk_HudListNode* pFirst);
 // ===========================================================================
 extern uint8_t g_1a79368[];   // screen-quad helper of sub_0b90ea0 [V]
 void  sub_0abd6e0(uint8_t* pTargets, Unk_GfxContext* pCtx, uint32_t set, void* b, void* c, void* d);
-void  sub_0b90ea0(void* pQuad, Unk_GfxContext* pCtx, uint32_t a, uint32_t b, uint32_t c,
-                  float x0, float y0, float x1, float y1);   // post-shape-win.cpp
+// sub_0b90ea0: declared in the post-shape-win.cpp section (o55-rnd-6).
 // render-mgr.cpp (TU 1231), not reconstructed: binds samplers from g_179fb98 +0x18..+0x28.  [I]
 void  sub_0a869f0(Unk_GfxContext* pCtx);
 // render-camera.cpp (TU 1240), not reconstructed: &g_179daa0[index], 0x290-byte records
 // [V 0xaa82a0]; light-rendering reads floats at +0x240 and +0x244.
 const uint8_t* sub_0aa82a0(uint32_t index);
+
+// ---- render/ndgi/cached-device-context.cpp (TU 1316; appended by o55-rnd-5) ----
+// The device context that render code passes around is the cached one: it keeps the last state
+// set through it and skips redundant device calls while g_181a770[0x7b3] is set.  Class name
+// UNRESOLVED (the file name suggests a cached device context); the device part below +0xe890
+// belongs to ndgi-orbis-device-context.cpp (TU 1312) and is not laid out here.
+// Size 0xf330, allocated with alignment 0x80 [V 0xb4ab21].  Member names [N] from the asserts.
+struct Unk_AllocContext;   // unk/startup.h
+enum
+{
+    kMaxConstantBuffers = 16,    // [N] 'startSlot + numBuffers <= kMaxConstantBuffers', value [V 0xb4b9e0]
+    kMaxSamplerStates   = 16,    // [N] value [V 0xb4bd80]
+    kMaxTextures        = 128,   // [N] value [V 0xb4c122]
+};
+struct Unk_GfxContext
+{
+    uint8_t  pad_0000[0xe890];
+    void*    m_e890;                                         // +0xe890 [V 0xb4b348] Init argument
+    uint8_t  pad_e898[0x28];
+    void*    m_e8c0;                                         // +0xe8c0 [V 0xb4b341] passed to sub_0b43d00 per texture
+    uint8_t  pad_e8c8[8];
+    uint64_t m_e8d0;                                         // +0xe8d0 [V] only cleared
+    void*    m_e8d8;                                         // +0xe8d8 [V] blend state (sub_0b4b840)
+    float    m_e8e0[4];                                      // +0xe8e0 [V] blend factor
+    void*    m_e8f0;                                         // +0xe8f0 [V] sub_0b4b920 state
+    uint32_t m_e8f8;                                         // +0xe8f8 [V] sub_0b4b920 argument
+    uint32_t m_e8fc;                                         // +0xe8fc [V] only cleared
+    void*    m_e900;                                         // +0xe900 [V] sub_0b4b980 state
+    void*    m_ahCurrentVsConstantBuffers[kMaxConstantBuffers];   // +0xe908 [N]
+    void*    m_ahCurrentPsConstantBuffers[kMaxConstantBuffers];   // +0xe988 [N]
+    void*    m_ahCurrentVsSamplerStates[kMaxSamplerStates];       // +0xea08 [N]
+    void*    m_ahCurrentPsSamplerStates[kMaxSamplerStates];       // +0xea88 [N]
+    void*    m_ahCurrentVsTextures[kMaxTextures];                 // +0xeb08 [N]
+    void*    m_ahCurrentPsTextures[kMaxTextures];                 // +0xef08 [N]
+    void*    m_f308;                                         // +0xf308 [V] vertex shader (sub_0b4c540)
+    void*    m_f310;                                         // +0xf310 [V] pixel shader (sub_0b4c580)
+    void*    m_f318;                                         // +0xf318 [V] sub_0b4c5c0
+    uint64_t m_f320;                                         // +0xf320 [V] only cleared
+    uint32_t m_f328;                                         // +0xf328 [V] Init argument
+    uint32_t pad_f32c;
+};
+
+Unk_GfxContext* sub_0b4ab00(uint32_t a, void* b, uint32_t c, void* d, const Unk_AllocContext* pCtx);   // create [I]
+void sub_0b4ae10(Unk_GfxContext* pCtx);                                                   // reset [I]
+void sub_0b4b060(Unk_GfxContext* pCtx);                                                   // clear the cache [I]
+void sub_0b4b2c0(Unk_GfxContext* pCtx, uint32_t a, void* b, uint32_t c, void* d, const Unk_AllocContext* pAllocCtx); // construct [I]
+void sub_0b4b5b0(Unk_GfxContext* pCtx, uint32_t a, void* b, uint32_t c, void* d, const Unk_AllocContext* pAllocCtx); // init [I]
+// pFactor: a pointer to four floats; ssr.cpp passes (1, 1, 1, 1) [V 0xb11f4e], NULL selects
+// (1, 1, 1, 1).  p4 is tested as a 64-bit value and mask as a byte [V 0xb4b8b8, 0xb4b8ad]
+// (o55-rnd-5: were uint32_t; callers pass 0 and 0xff).
+void sub_0b4b840(Unk_GfxContext* pCtx, void* p, const float* pFactor, const void* p4, uint8_t mask);
+void sub_0b4b920(Unk_GfxContext* pCtx, void* p, uint32_t a);
+void sub_0b4b980(Unk_GfxContext* pCtx, void* p);
+void SetPsConstantBuffers(Unk_GfxContext* pCtx, uint32_t slot, uint32_t count, void* const* ppBuffers);
+void SetVsSamplers(Unk_GfxContext* pCtx, uint32_t slot, uint32_t count, void* const* ppSamplers);
+void SetVsTextures(Unk_GfxContext* pCtx, uint32_t slot, uint32_t count, void* const* ppTextures);
+void SetPsTextures(Unk_GfxContext* pCtx, uint32_t slot, uint32_t count, void* const* ppTextures);
+bool sub_0b4c5c0(Unk_GfxContext* pCtx, void* p);   // true when p was already set and the cache is on
+
+// The uncached device calls (ndgi-orbis-device-context.cpp TU 1312, ndgi-orbis.cpp TU 1311,
+// ndgi-orbis-device.cpp TU 1313; not reconstructed).  Types from the cached wrappers.
+void sub_0b2f150(Unk_GfxContext* pCtx, void* p);
+void sub_0b2b790(Unk_GfxContext* pCtx, uint32_t a, uint32_t b, void* c, uint32_t d, const Unk_AllocContext* pAllocCtx);
+void sub_0b2f730(Unk_GfxContext* pCtx, void* p, const float* pFactor, const void* p4, uint8_t mask);
+void sub_0b2f7f0(Unk_GfxContext* pCtx, void* p, uint32_t a);
+void sub_0b2ff00(Unk_GfxContext* pCtx, void* p);
+void sub_0b31bb0(Unk_GfxContext* pCtx, uint32_t slot, uint32_t count, void* const* ppBuffers);    // Vs constant buffers
+void sub_0b31c70(Unk_GfxContext* pCtx, uint32_t slot, uint32_t count, void* const* ppBuffers);    // Ps constant buffers
+void sub_0b31f10(Unk_GfxContext* pCtx, uint32_t slot, uint32_t count, void* const* ppSamplers);   // Vs samplers
+void sub_0b31f70(Unk_GfxContext* pCtx, uint32_t slot, uint32_t count, void* const* ppSamplers);   // Ps samplers
+void sub_0b321b0(Unk_GfxContext* pCtx, uint32_t slot, uint32_t count, void* const* ppTextures);   // Vs textures
+void sub_0b321d0(Unk_GfxContext* pCtx, uint32_t slot, uint32_t count, void* const* ppTextures);   // Ps textures
+void sub_0b32430(Unk_GfxContext* pCtx, void* pVs);
+void sub_0b325c0(Unk_GfxContext* pCtx, void* pPs);
+void sub_0b43d00(void* const* ppTexture, void* p);
+
+// ---- render/ndgi/frame-submission.cpp (TU 1315; appended by o55-rnd-5) ----
+struct Unk_GnmQueue;   // unk/sce-gnm.h
+
+// Frame parameter block (0xa20 bytes, ring of 32 at 0x1700c30, frame-params.cpp 0x9b2060) [V].
+// The fields between m_000 and m_9d0 were filled in by o55-ndmisc-2 from frame-params.cpp
+// (TU 1059): its inline constructor (static initialiser 0x9b2970) and the per-frame reset
+// inlined in PrepareNewRenderFrame (0x9b1a60).  Offsets [V]; roles [I] unless noted.
+struct Unk_SubmitEntry;
+
+// Glyph batch of render/util/glyph.cpp (TU 1356; 0x10 bytes [V]).  Same declaration as the
+// file-local one in glyph.cpp (appended by o55-ndmisc-2 for frame-params.cpp, which calls Init).
+class Unk_GlyphBatch
+{
+public:
+    void     Init(uint32_t maxGlyphs, uint32_t indexSlot);   // 0xba7f90
+    uint32_t m_maxGlyphs;   // +0x00 [V]
+    uint32_t m_count;       // +0x04 [V]
+    uint32_t m_drawn;       // +0x08 [V]
+    uint32_t m_indexSlot;   // +0x0c [V]
+};
+
+// Overlay of the two 0x48-byte members at +0x008 / +0x050: cleared by Clock::sub_0a74b60
+// (clock.cpp, process.h) and five words zeroed by the inline constructor [V 0x9b2989].
+// UNRESOLVED: the member type (Clock-sized and Clock-cleared, but Clock's constructors are
+// out of line and are not called here).
+struct Unk_FrameParamsClock
+{
+    uint8_t pad_00[0x10];
+    int32_t m_10;               // +0x10 [V ctor]
+    int32_t m_14;               // +0x14 [V ctor]
+    uint8_t pad_18[4];
+    int32_t m_1c;               // +0x1c [V ctor]
+    uint8_t pad_20[0xc];
+    int32_t m_2c;               // +0x2c [V ctor]
+    int32_t m_30;               // +0x30 [V ctor]
+    uint8_t pad_34[0x14];
+};
+
+struct Unk_FrameParams
+{
+    int64_t  m_000;            // +0x000 [V 0xb4a15d] frame number [I]
+    Unk_FrameParams();         // inline in frame-params.cpp (static initialiser 0x9b2970)
+    void Reset();              // inline in frame-params.cpp (0x9b2970, 0x9b1a60) [I name]
+
+    Unk_FrameParamsClock m_008;   // +0x008 [V]
+    Unk_FrameParamsClock m_050;   // +0x050 [V]
+    uint8_t  pad_098[8];
+    Unk_GfxContext*  m_0a0;    // +0x0a0 [V 0x9b1d08] 'MainDraw' context
+    void*            m_0a8;    // +0x0a8 [V 0x9b1d15] sub_0b8fac0(&g_1a78788, frame)
+    Unk_GfxContext** m_0b0;    // +0x0b0 [V 0x9b1dbe] 3 contexts ('MenuDrawCallThread0' x2, '2dDrawCallThread0')
+    uint64_t m_0b8;            // +0x0b8 [V reset]
+    uint64_t m_0c0;            // +0x0c0 [V reset]
+    uint64_t m_0c8;            // +0x0c8 [V reset]
+    uint8_t  pad_0d0[8];
+    uint64_t m_0d8[4];         // +0x0d8 [V reset]
+    uint8_t  pad_0f8[0x20];
+    uint64_t m_118[3];         // +0x118 [V reset]
+    uint64_t m_130[2];         // +0x130 [V reset]
+    uint64_t m_140[3];         // +0x140 [V reset; ctor clears +0x148]
+    float    m_158;            // +0x158 [V reset] -1.0
+    uint8_t  pad_15c[4];
+    uint64_t m_160;            // +0x160 [V reset]
+    uint32_t m_168;            // +0x168 [V reset]
+    uint8_t  m_16c;            // +0x16c [V reset] 1
+    uint8_t  m_16d;            // +0x16d [V reset] 0
+    uint8_t  pad_16e[0xa];
+    uint64_t m_178;            // +0x178 [V reset]
+    uint64_t m_180;            // +0x180 [V reset]
+    uint64_t m_188;            // +0x188 [V reset]
+    int64_t  m_190;            // +0x190 [V reset] -1
+    uint32_t m_198;            // +0x198 [V reset]
+    uint8_t  pad_19c[4];
+    uint64_t m_1a0[2];         // +0x1a0 [V reset]
+    uint64_t m_1b0;            // +0x1b0 [V reset]
+    uint8_t  pad_1b8[0x188];
+    uint32_t m_340;            // +0x340 [V ctor]
+    uint8_t  pad_344[0xc];
+    uint64_t m_350;            // +0x350 [V ctor] stored with xchg (atomic)
+    uint8_t  pad_358[0x488];
+    uint32_t m_7e0;            // +0x7e0 [V ctor]
+    uint8_t  pad_7e4[0xc];
+    uint64_t m_7f0;            // +0x7f0 [V ctor] stored with xchg (atomic)
+    uint8_t  pad_7f8[8];
+    uint64_t m_800;            // +0x800 [V ctor]
+    uint8_t  pad_808[0x40];
+    uint64_t m_848;            // +0x848 [V 0x9b1cea] allocator (context 0x31) slot +0xb0 result
+    uint64_t m_850;            // +0x850 [V reset]
+    uint64_t m_858;            // +0x858 [V reset]
+    uint8_t  pad_860[0x14];
+    float    m_874;            // +0x874 [V reset] 960.0
+    float    m_878;            // +0x878 [V reset] 540.0
+    uint8_t  pad_87c[4];
+    uint8_t  m_880[0x19];      // +0x880 [V] 25 bytes cleared by ctor and reset
+    uint8_t  pad_899[7];
+    Unk_GlyphBatch m_8a0[4];   // +0x8a0 [V 0x9b1dc6..0x9b1e0b] Init(0x20000,0) (0x2000,1) (0x400,2) (0x1800,3)
+    uint8_t  m_8e0;            // +0x8e0 [V reset]
+    uint8_t  pad_8e1[7];
+    uint64_t m_8e8[2];         // +0x8e8 [V reset]
+    void*    m_8f8;            // +0x8f8 [V 0x9b1a31] sub_0b43f50 result, then sub_0b2d910(&m_8f8)
+    uint8_t  pad_900[0xd0];
+    uint64_t m_9d0;            // +0x9d0 [V 0xb49fa3] TSC after the flip was submitted
+    uint64_t m_gfxEopTick;     // +0x9d8 [N] assert 'pNewFrameParams->m_gfxEopTick' (0x9b1ae9)
+    uint64_t m_9e0;            // +0x9e0 [V 0x9b2118]
+    uint64_t m_9e8;            // +0x9e8 [V reset]
+    Unk_SubmitEntry* m_9f0;    // +0x9f0 [V 0x9b1e33] quarter of the submit-entry pool (frame & 3)
+    uint64_t m_9f8;            // +0x9f8 [V reset]
+    uint8_t* m_a00;            // +0xa00 [V 0x9b1e3b] quarter of the 3 MB block (frame & 3)
+    uint64_t m_a08;            // +0xa08 [V reset]
+    uint64_t m_a10;            // +0xa10 [V reset]
+    uint8_t  pad_a18[8];
+};
+
+// ndgi callees of frame-params.cpp (TUs 1311 / 1313 / 1338, not reconstructed; appended by
+// o55-ndmisc-2).  Prototypes from the call sites [V abi].
+void* sub_0b43f50(void* pDevice);        // ndgi-orbis-device.cpp 'AllocateOrbisObject' (0x100 bytes, context 0x2e); the argument is not read
+void  sub_0b2d910(void* ppObject);       // ndgi-orbis.cpp: clears the object *ppObject points to [I]
+void  sub_0b3a820(void);                 // ndgi-orbis-device.cpp
+void* sub_0b8fac0(void* pObj, int64_t frame);   // TU 1338
+extern uint8_t g_1a78788[];              // object passed to sub_0b8fac0 [I]
+
+// One command buffer submit of a request (0x50 bytes, stride [V 0xb4a6e2]).
+struct Unk_SubmitEntry
+{
+    Unk_GnmQueue*    m_00;     // +0x00 [V] queue, or NULL for a graphics submit
+    void*            m_08;     // +0x08 [V] draw command buffer
+    void*            m_10;     // +0x10 [V] constant command buffer
+    uint32_t         m_18;     // +0x18 [V] draw command buffer size (bytes)
+    uint32_t         m_1c;     // +0x1c [V] constant command buffer size (bytes)
+    int64_t*         m_20;     // +0x20 [V 0xb4a2f4] label compared with the frame number
+    uint64_t         m_28;     // +0x28 [V] TSC at submit
+    const char*      m_30;     // +0x30 [V 0xb4a41c] context name ('%s' of the timeout message)
+    uint8_t          pad_38[0x18];
+};
+
+// A request queued for the submission thread (sub_0b49e50) [V PerformSubmissionThread].
+struct Unk_SubmitRequest
+{
+    bool             m_00;     // +0x00 [V] submit and flip
+    bool             m_01;     // +0x01 [V] submit the entries in batches
+    uint8_t          pad_02[6];
+    Unk_FrameParams* m_08;     // +0x08 [V]
+    int64_t          m_10;     // +0x10 [V] entry count
+    Unk_SubmitEntry* m_18;     // +0x18 [V] entries
+    uint8_t          pad_20[8];
+    void*            m_28;     // +0x28 [V] flip: draw command buffer
+    void*            m_30;     // +0x30 [V] flip: constant command buffer
+    uint32_t         m_38;     // +0x38 [V] flip: draw size
+    uint32_t         m_3c;     // +0x3c [V] flip: constant size
+    uint32_t         m_40;     // +0x40 [V] flip mode
+    uint32_t         pad_44;
+    uint32_t         m_48;     // +0x48 [V] video out handle
+    uint32_t         pad_4c;
+    uint32_t         m_50;     // +0x50 [V] display buffer index
+    uint32_t         pad_54;
+    int64_t          m_58;     // +0x58 [V] flip argument
+};
+
+void sub_0b49e50(Unk_SubmitRequest* pRequest);   // 0xb49e50 queue a request, wake the thread
+void sub_0b49eb0();                              // 0xb49eb0 create mutex, condition, thread
+void sub_0b4a740();                              // 0xb4a740 join the thread, destroy both
+// Callees of frame-submission.cpp defined elsewhere:
+bool sub_09b2060(int64_t frame);                 // frame-params.cpp (TU 1059) [I] frame done
+bool sub_09b33b0();                              // TU 1062: waits while 0x17152a2 is set; true if it waited [V]
+void sub_0abb870();                              // submit-done-keep-alive.cpp (TU 1251)
+void sub_0b4f020(void* pDcb, uint32_t size);     // TU 1317 [I] failed-submit report
+
+// ---- render/post/post-geometry.cpp (TU 1340; appended by o55-rnd-5) ----
+// Edge of a post geometry mesh: two 11-bit vertex indices [V 0xb91933 bextr 11:11].
+struct Unk_PostEdge
+{
+    uint32_t m_v0 : 11;
+    uint32_t m_v1 : 11;
+};
+// Polygon: 3 or 4 edge references (12 bits: edge index | reversed << 11) and the side count,
+// packed in 7 bytes [V 0xb919f8]; stride 8 [V 0xb92082].  The byte +7 is not touched here
+// (its presence is what makes the bitfield run 7 bytes wide).
+struct Unk_PostPolygon
+{
+    uint64_t m_e0 : 12;
+    uint64_t m_e1 : 12;
+    uint64_t m_numSides : 8;
+    uint64_t m_e2 : 12;
+    uint64_t m_e3 : 12;
+    uint8_t  m_07;               // INFERRED
+};
+// A mesh (0x28 bytes, three at +0x00 / +0x28 / +0x50 of Unk_PostGeometry, stride [V 0xb93630]).
+struct Unk_PostGeoMesh
+{
+    uint32_t m_numVertex;        // +0x00 [N 'm_numVertex' assert in CreateSphere]
+    uint32_t m_numEdges;         // +0x04 [N 'm_numEdges']
+    uint32_t m_numPolygons;      // +0x08 [N 'm_numPolygons']
+    float    m_0c;               // +0x0c [V 0xb92033] 1.0 for the box
+    void*    m_10;               // +0x10 [V] vertex buffer object (12 bytes per vertex)
+    void*    m_18;               // +0x18 [V] edge buffer object (4 bytes per edge)
+    void*    m_20;               // +0x20 [V] polygon buffer object (8 bytes per polygon)
+};
+struct Unk_PostGeoParams { float m[32]; };   // 0x80 bytes copied per item [V 0xb935d7] (contents UNRESOLVED)
+// One queued geometry (0x70 bytes, operator new [V 0xb9353e]).
+struct Unk_PostGeoItem
+{
+    Unk_PostGeoItem*   m_00;     // +0x00 [V] next (list head Unk_PostGeometry::m_e0)
+    uint32_t           m_08;     // +0x08 [V] mesh index
+    uint32_t           pad_0c;
+    Unk_Mat44          m_10;     // +0x10 [V] transform (copied)
+    uint32_t           m_50;     // +0x50 [V] vertex offset at add time
+    uint32_t           m_54;     // +0x54 [V] index offset at add time
+    uint32_t           m_58;     // +0x58 [V] item number
+    float              m_5c;     // +0x5c [V]
+    Unk_PostGeoParams* m_60;     // +0x60 [V] copy of the optional parameters, or NULL
+    void*              m_68;     // +0x68 [V] NULL; passed to sub_0b30710 by 0xb93b70, written through by 0xb93730
+};
+// The post geometry set [I]: three meshes, three raw buffers, the item list and counters.
+struct Unk_PostGeometry
+{
+    Unk_PostGeoMesh  m_meshes[3];   // +0x00 [V]
+    uint8_t          pad_78[8];
+    void*            m_80;          // +0x80 [V 0xb93c5b] first word of the vertex output buffer object
+    uint8_t          pad_88[0x18];
+    void*            m_a0;          // +0xa0 [V 0xb93c9b] first word of the index output buffer object
+    uint8_t          pad_a8[0x18];
+    void*            m_c0;          // +0xc0 [V 0xb93ccd] first word of the indirect-args buffer object
+    uint8_t          pad_c8[0x18];
+    Unk_PostGeoItem* m_e0;          // +0xe0 [V] item list
+    uint32_t         m_numItems;    // +0xe8 [N 'm_numItems']
+    uint32_t         m_vertexOffset;// +0xec [N 'm_vertexOffset']
+    uint32_t         m_indiceOffset;// +0xf0 [N 'm_indiceOffset']
+};
+enum
+{
+    kMaxNumVertexOutput   = 0x10000,   // [N] value [V 0xb93642]
+    kMaxNumTriangleOutput = 0x10000,   // [N] 'm_indiceOffset <= kMaxNumTriangleOutput * 3', 0x30000 [V 0xb93696]
+    kMaxNumGeometryOutput = 0x400,     // [N] value [V 0xb936d0]
+};
+uint32_t FindEdge(uint32_t v0, uint32_t v1, const Unk_PostEdge* pEdges, uint32_t numEdges);   // 0xb91910
+void sub_0b919d0(Unk_PostPolygon* pPoly, uint32_t numSides, uint32_t a, uint32_t b, uint32_t c, uint32_t d,
+                 const Unk_PostEdge* pEdges, uint32_t numEdges);
+void sub_0b91e30(Unk_PostGeoMesh* pMesh, void* pDesc, const float* pVertices, const Unk_PostEdge* pEdges,
+                 const Unk_PostPolygon* pPolygons);   // 0xb91e30 create the three buffers; pDesc is the
+                                                      // device passed on to sub_0b85680 [V] (o55-rnd-6)
+void sub_0b91fa0(Unk_PostGeoMesh* pMesh, void* pDesc);   // 0xb91fa0 unit box
+Unk_PostGeoItem* AddGeometry(Unk_PostGeometry* pGeo, uint32_t meshIndex, const Unk_Mat44* pMat,
+                             const Unk_PostGeoParams* pParams, float f);   // 0xb93500
+void sub_0b93b70(Unk_PostGeometry* pGeo, Unk_GfxContext* pCtx, const Unk_PostGeoItem* pItem);   // 0xb93b70 draw one item
+// ndgi device calls used by 0xb93b70 (ndgi-orbis-device-context.cpp TU 1312; not reconstructed).
+void sub_0b30710(Unk_GfxContext* pCtx, void* p);   // same prototype as movie-rendering.cpp's
+void sub_0b32920(Unk_GfxContext* pCtx, uint32_t a);
+void sub_0b302b0(Unk_GfxContext* pCtx, void* pArgsBuffer, uint32_t offset);   // indirect draw [I]
+
+// ---- render/post/post-shape-win.cpp (TU 1339; appended by o55-rnd-6) ----
+// Post-processing technique: vertex / pixel shader and a third word that 0xb91560 tests
+// [V 0xb91670]; 0x18 bytes [V stride 0xb90d77].  Array at g_1a75f30 +0x7d0 [V 0xb90d7b].
+struct Unk_PostTechnique
+{
+    void* m_vs;                 // +0x00 [V] sub_0b4c540
+    void* m_ps;                 // +0x08 [V] sub_0b4c580
+    void* m_10;                 // +0x10 [V 0xb91670] non-NULL selects sub_0b32920(ctx, 1)
+};
+// The shape set at g_1a79368 (declared U8[] in unk/ndlib-fx.h) [V 0xb90410]: vertex and
+// index buffers of a few fixed shapes.  Vertices are 20 bytes (position, uv) unless noted.
+struct Unk_PostShape
+{
+    void*    m_00;              // +0x00 [V] quad vertices, z = 0 (4)
+    void*    m_08;              // +0x08 [V] quad triangle-list indices (6)
+    void*    m_10;              // +0x10 [V] triangle vertices (3, covering [0, 2])
+    void*    m_18;              // +0x18 [V] triangle indices (3)
+    void*    m_20;              // +0x20 [V] quad vertices, z = 1 (4)
+    void*    m_28;              // +0x28 [V] quad indices for primitive type 8 (4)
+    void*    m_30;              // +0x30 [V] box vertices, 12 bytes (8)
+    void*    m_38;              // +0x38 [V] box indices (36)
+    void*    m_40;              // +0x40 [V] sphere vertices, 16 bytes
+    void*    m_48;              // +0x48 [V] sphere indices
+    uint32_t m_50;              // +0x50 [V] sphere index count
+};
+void      sub_0b90400(Unk_PostShape* p, Unk_GfxDevice* pDevice);   // 0xb90400 jumps to 0xb90410
+void      sub_0b90410(Unk_PostShape* p, Unk_GfxDevice* pDevice);   // create the buffers
+uint16_t* sub_0b90780(uint16_t* p, uint16_t a, uint16_t b, uint16_t c, uint16_t d);   // quad as two triangles
+void      sub_0b907a0(Unk_PostShape* p, Unk_GfxDevice* pDevice, uint32_t* pNumVertices, uint32_t* pNumIndices);
+void      sub_0b908c0(Unk_GfxContext* pCtx, uint8_t flipX, uint8_t flipY, float sx, float sy, float ox, float oy);
+void      sub_0b90ab0(Unk_GfxContext* pCtx, const void* pView);
+void      sub_0b90c10(Unk_PostShape* p, Unk_GfxContext* pCtx);
+void      DrawQuadCore(void* pShape, Unk_GfxContext* pCtx, uint32_t technique, uint8_t unused, uint8_t alt);   // 0xb90d50
+// sub_0b90ea0 and sub_0b90ca0: declared in unk/ndlib-fx.h.
+void      sub_0b91110(void* pShape, Unk_GfxContext* pCtx, uint32_t technique, uint8_t flipX, uint8_t flipY,
+                      float sx, float sy, float ox, float oy);
+void      sub_0b91380(Unk_PostShape* p, Unk_GfxContext* pCtx, const Unk_PostTechnique* pTech);   // sphere
+void      sub_0b91430(Unk_PostShape* p, Unk_GfxContext* pCtx, const Unk_PostTechnique* pTech,
+                      const Unk_Mat44* pMat, void* pPsConstants);                                 // sphere
+void      sub_0b91560(Unk_PostShape* p, Unk_GfxContext* pCtx, const Unk_PostTechnique* pTech,
+                      const Unk_Mat44* pMat, const Unk_Vec4f* pPsData);                           // box
+void      sub_0b916d0(Unk_PostShape* p);                                 // release m_00..m_38
+// Callees in TUs without a known path (not reconstructed).  Prototypes from this TU's calls.
+// TU 1314 (ndgi): create a vertex buffer (count * stride bytes; name 'VertexBuffer') and an
+// index buffer (size in bytes; name 'IndexBuffer') [V 0xb49220, 0xb49360].
+void* sub_0b49220(Unk_GfxDevice* pDevice, const Unk_AllocContext* pCtx, const void* pData, uint32_t count,
+                  uint32_t stride, uint16_t a, uint32_t usage, uint32_t b);
+void* sub_0b49360(Unk_GfxDevice* pDevice, const Unk_AllocContext* pCtx, const void* pData, uint32_t size,
+                  uint16_t a, uint32_t usage, uint32_t format);
+// TU 1261: sphere sizes ((rings - 1) * segments + 2 vertices, (rings - 1) * segments * 6
+// indices) [V 0xac9ff0] and the sphere itself (calls _FSin).
+void  sub_0ac9ff0(uint32_t rings, uint32_t segments, uint32_t* pNumVertices, uint32_t* pNumIndices);
+void  sub_0aca010(uint32_t rings, uint32_t segments, Unk_Vec4f* pVertices, uint16_t* pIndices);
+// TU 1351: constant buffer from a 4x4 matrix / one vector [I].
+void* sub_0ba4cf0(Unk_GfxContext* pCtx, const Unk_Mat44* pMat);
+void* sub_0ba4eb0(Unk_GfxContext* pCtx, const Unk_Vec4f* pData);
+
+// ---- render/post/post-shading-win.cpp (TU 1336; appended by o55-rnd-6) ----
+// GPU resource wrapper (0x30 bytes, operator new [V 0xb91e44]): texture, raw object, buffer,
+// view and UAV handles and an optional heap slot.  movie-rendering.cpp keeps the same object
+// file-local as Unk_GfxTexture (view at +0x18) [I same type].
+struct Unk_PostBuffer
+{
+    // Inline (0xb91e5f clears +0x00..+0x27 before calling Init; +0x28 is left to Init).
+    Unk_PostBuffer() : m_00(NULL), m_08(NULL), m_10(NULL), m_18(NULL), m_20(NULL) {}
+
+    void*  m_00;                // +0x00 [V] texture (sub_0b3fae0; released by sub_0b3fbf0)
+    void*  m_08;                // +0x08 [V] texture-like object (sub_0b402d0; released by sub_0b40420)
+    void*  m_10;                // +0x10 [V] buffer (sub_0b497f0 / sub_0b496e0; released by sub_0b43570)
+    void*  m_18;                // +0x18 [V] shader view (released by sub_0b41620)
+    void*  m_20;                // +0x20 [V] UAV (released by sub_0b421e0)
+    void** m_28;                // +0x28 [V] optional 8-byte heap slot (sub_0b49900)
+};
+void     sub_0b852b0(Unk_PostBuffer* p, uint32_t unused, bool withSlot);   // Init
+uint32_t sub_0b85300(Unk_PostBuffer* p);                                   // size of the first resource present
+void     sub_0b85340(Unk_PostBuffer* p, void* pData);
+uint32_t sub_0b85350(Unk_PostBuffer* p, Unk_GfxDevice* pDevice, const Unk_AllocContext* pCtx, uint32_t width,
+                     uint32_t height, uint32_t mips, uint32_t type, uint8_t uav, uint8_t flag);
+void     sub_0b854f0(Unk_PostBuffer* p);                                   // release everything
+uint32_t sub_0b85550(Unk_PostBuffer* p, Unk_GfxDevice* pDevice, const Unk_AllocContext* pCtx, uint16_t a,
+                     uint32_t b, uint32_t c, uint32_t d, uint32_t type);
+uint32_t sub_0b85680(Unk_PostBuffer* p, Unk_GfxDevice* pDevice, const Unk_AllocContext* pCtx, uint32_t size,
+                     uint32_t a, uint32_t flags, uint8_t b, const void* pData);
+uint32_t sub_0b85760(Unk_PostBuffer* p, Unk_GfxDevice* pDevice, const Unk_AllocContext* pCtx, uint32_t a,
+                     uint32_t b, uint8_t uavArg, const void* pData);
+void     sub_0b85830(Unk_PostBuffer* p);                                   // release, keep the heap slot
+void**   sub_0b85890(Unk_PostBuffer* p, Unk_GfxContext* pCtx);
+// The post-shading functions below take g_1a75f30 (render globals, U8[] in unk/ndlib-fx.h) as
+// their first argument [V callers 0xa86c90, 0xa871d8, 0xa93acc, 0xa93df1]; offsets touched:
+// +0x6e8 constant buffer of texel offsets, +0x7f8 texture.
+bool  sub_0b858e0(uint8_t* pRender, Unk_GfxDevice* pDevice, uint32_t width, uint32_t height);   // not reconstructed
+bool  sub_0b86e90(uint8_t* pRender, Unk_GfxDevice* pDevice, uint32_t width, uint32_t height);
+void  sub_0b86fa0(uint8_t* pRender, Unk_GfxDevice* pDevice, uint32_t width, uint32_t height);
+void  sub_0b87220(uint8_t* pRender, Unk_GfxContext* pCtx, const void* pView);   // floats +0x248/+0x24c read
+void* sub_0b89680(uint8_t* pRender, Unk_GfxContext* pCtx, const Unk_RenderViewCtx* pView);   // not reconstructed
+void  sub_0b8a3d0(uint8_t* pRender, Unk_GfxContext* pCtx, const Unk_RenderViewCtx* pView);
+// ndgi resource calls (ndgi-orbis-device.cpp TU 1313, TU 1314, TU 1312; not reconstructed).
+// Parameter lists from this TU's calls; roles [I].
+uint32_t        sub_0b3df60(void** ppTex);
+uint32_t        sub_0b3fe30(void** ppObj);
+const uint32_t* sub_0b43550(void** ppBuf);
+void            sub_0b3f960(void** ppTex, void* pData);
+void            sub_0b3fbf0(void** ppTex);
+void            sub_0b40420(void** ppObj);
+void            sub_0b41620(void** ppView);
+void            sub_0b421e0(void** ppUav);
+// pDesc: two 64-bit words packed by the caller [V 0xb853f5..0xb85453].
+uint32_t sub_0b3fae0(void** ppTex, Unk_GfxDevice* pDevice, const Unk_AllocContext* pCtx, const uint64_t* pDesc,
+                     void* a, void* b);
+uint32_t sub_0b402d0(void** ppObj, Unk_GfxDevice* pDevice, const Unk_AllocContext* pCtx, const uint64_t* pDesc,
+                     void* a);
+uint32_t sub_0b40af0(void** ppView, Unk_GfxDevice* pDevice, void* pTex, uint32_t mips, uint32_t a);
+uint32_t sub_0b419a0(void** ppUav, Unk_GfxDevice* pDevice, void* pTex, uint32_t mips);
+uint32_t sub_0b410f0(void** ppView, Unk_GfxDevice* pDevice, void* pObj, uint32_t a, uint32_t b);
+uint32_t sub_0b41e70(void** ppUav, Unk_GfxDevice* pDevice, void* pObj, uint32_t a);
+uint32_t sub_0b497f0(void** ppBuf, Unk_GfxDevice* pDevice, const Unk_AllocContext* pCtx, uint32_t size,
+                     uint32_t a, uint32_t flags, uint8_t b, const void* pData);
+uint32_t sub_0b496e0(void** ppBuf, Unk_GfxDevice* pDevice, const Unk_AllocContext* pCtx, uint32_t a,
+                     uint32_t b, uint16_t c, const void* pData);
+uint32_t sub_0b43a10(void** ppView, Unk_GfxDevice* pDevice, void* pBuf, uint32_t a);
+uint32_t sub_0b423c0(void** ppUav, Unk_GfxDevice* pDevice, void* pBuf, uint32_t a);
+uint32_t sub_0b49900(void** ppSlot, Unk_GfxDevice* pDevice, const Unk_AllocContext* pCtx, void* pBuf);
+void     sub_0b2ffa0(Unk_GfxContext* pCtx, void* pSlot, void* pBuf);
+// ingame-shaders.cpp (TU 1233): an empty function [V 0xa9a820 is a lone `ret`].
+void     sub_0a9a820(void* pLib);
 
 #endif // UNK_RENDER_H

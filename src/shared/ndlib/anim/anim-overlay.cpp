@@ -15,10 +15,8 @@
 // Left out (claims released):
 //   0x9eee70  remap of an anim name through the overlay chain (1046 bytes: chained entries of
 //             types 0/2/3, variant selection, 100-step circular-chain guard); not reconstructed.
-//   0x9ef3f0  observer slot +0x28: builds the anim-slot mask of g_172ad80 and calls
-//             sub_09ffcc0(g_172ad80, &mask, sub_09ef7b0, 0).  The mask type and sub_09ffcc0 are
-//             still file-local in gamelib/gameplay/nd-game-object-collector.cpp; they need to
-//             move to a shared header first.  Declared below (vf_28), not defined.
+// 0x9ef3f0 (observer slot +0x28) was added later by o55-ndanim-11 once Unk_AnimSlotMask and
+// sub_09ffcc0 moved to unk/anim-layer.h.
 // 0x9edb30 / 0x9edbf0 are the TU's copies of the static helpers.
 #include <stddef.h>
 #include <stdint.h>
@@ -402,7 +400,7 @@ public:
     virtual ~Unk_AnimOverlayObserver();
     virtual void vf_10(uint32_t a, uint32_t b, uint32_t key, uint64_t d, uint64_t e,
                        Unk_ScriptObserverArg arg);
-    virtual void vf_28(uint32_t a, Unk_ScriptObserverArg arg);   // 0x9ef3f0, UNRESOLVED (left out)
+    virtual void vf_28(uint32_t a, Unk_ScriptObserverArg arg);   // 0x9ef3f0
 
     bool m_dirty;   // +0x2c [V 0x9ef3e0]
 };
@@ -569,6 +567,21 @@ void Unk_AnimOverlayObserver::vf_10(uint32_t a, uint32_t b, uint32_t key, uint64
 {
     if (key == 0x65fa07c0 || key == 0x2bd7dc2a)
         m_dirty = true;
+}
+
+// When dirty, re-resolves the overlays of every live anim slot of the manager g_172ad80
+// (slots in bits1 & ~bits0 & ~bits2, as the game-object shape queries select them).
+// g_172ad80 is declared uint8_t[] in unk/anim-layer.h (as its other users declare it).
+// @func 0x009ef3f0
+void Unk_AnimOverlayObserver::vf_28(uint32_t a, Unk_ScriptObserverArg arg)
+{
+    if (!m_dirty)
+        return;
+    m_dirty = false;
+    Unk_AnimSlotMask mask;
+    mask.SetQuerySlots((const Unk_AnimMgrBits*)g_172ad80);
+    // sub_09ef7b0 ignores the data argument (0 is passed in rcx).  [V 0x9ef423]
+    sub_09ffcc0((Unk_AnimMgr*)g_172ad80, &mask, (Unk_AnimDataFn)sub_09ef7b0, NULL);
 }
 
 // Callback per anim slot: its control (+0x10) owns the overlays at +0x48.  [V]

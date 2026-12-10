@@ -192,6 +192,9 @@ int32_t   sub_0c7e070(void *p);
 uint32_t  GetAllocatorStackDepth(void);
 void      sub_0c7e290(const Unk_AllocContext *context);
 void      sub_0c7e6b0(Unk_1b5e3d0 *self);
+void      sub_0c7e9d0(Unk_Allocator *self, void *arg);           // allocator-stack constructor path, 0xc7e9d0
+void  sub_0c7ec20(Unk_Allocator *self, void *memory, uint64_t size); // bind memory, then base allocator init, 0xc7ec20
+void  sub_0c7ea10(Unk_Allocator *self);                     // allocator-stack destructor thunk, 0xc7ea10
 
 // ---------------------------------------------------------------------------
 // memory-ps4.cpp (TU 1512)
@@ -242,5 +245,8 @@ void *sub_0c814f0(size_t bytes, uint32_t id);   // operator new[] (memory-map id
 void *operator new(size_t size, const Unk_AllocContext *context);                    // 0xc81190
 void *operator new[](size_t size, const Unk_AllocContext *context);                  // 0xc811e0
 void *operator new[](size_t size, const Unk_AllocContext *context, uint32_t align);  // 0xc812c0
+// sub_0c810b0 (size, align) as an operator new[] for new-expressions (o55-rnd-5: frame-submission.cpp
+// 0xb4a492, overflow-checked `mul; cmovo` size).  The align parameter type is INFERRED.
+void *operator new[](size_t size, uint32_t align);                                    // 0xc810b0
 
 #endif // UNK_CORELIB_MEMORY_H

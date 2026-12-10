@@ -795,4 +795,95 @@ uint32_t              sub_0851f80(Unk_ExposureMapMgr* pMgr, const Process* pOwne
 bool                  sub_0852540(Unk_ExposureMapMgr* pMgr, uint32_t id);             // free an entry
 void                  sub_0852a20(void);                           // static initialiser
 
+// ---------------------------------------------------------------------------
+// search-map-build.cpp (TU 869), appended by o55-gmix-1.  Names [N] from the assert texts.
+// ---------------------------------------------------------------------------
+static const int32_t kMaxNumTaps = 16;      // [N] 'm_numActionPackLinks <= kMaxNumTaps'; 'cmp 0x11' [V 0x85d1e2]
+static const int32_t kMaxNumNavLink = 8;    // [N] 'm_numNavLinks <= kMaxNumNavLink'; 'cmp 9' [V 0x85d2f6]
+
+// Links of one nav mesh to other meshes (0x120 bytes, at +0x40 of the build info). [V]
+struct Unk_SearchMapLinkInfo
+{
+    int32_t           m_numActionPackLinks;               // +0x000 [N]
+    uint32_t          m_hAps[kMaxNumTaps];                // +0x004 action pack handles (sub_0898520), -1 constructed
+    uint32_t          pad_44;
+    Unk_NavMeshHandle m_apDestMeshes[kMaxNumTaps];        // +0x048 mesh on the other side of each pack
+    int32_t           m_numNavLinks;                      // +0x0c8 [N]
+    int16_t           m_navLinkIndices[kMaxNumNavLink];   // +0x0cc link index in the own mesh
+    uint8_t           pad_dc[4];
+    Unk_NavMeshHandle m_navLinkDestMeshes[kMaxNumNavLink];   // +0x0e0
+
+    // Constructor (inlined by BuildSearchMap 0x85d658..0x85d940). [V]
+    Unk_SearchMapLinkInfo() : m_numActionPackLinks(0), m_numNavLinks(0)
+    {
+        for (int32_t i = 0; i < kMaxNumTaps; ++i)
+            m_hAps[i] = 0xffffffff;
+        for (int32_t i = 0; i < kMaxNumTaps; ++i) {
+            m_apDestMeshes[i].m_id.m_index = 0;
+            m_apDestMeshes[i].m_id.m_iPoly = 0;
+            m_apDestMeshes[i].m_id.m_unique = 0;
+        }
+        for (int32_t i = 0; i < kMaxNumNavLink; ++i) {
+            m_navLinkDestMeshes[i].m_id.m_index = 0;
+            m_navLinkDestMeshes[i].m_id.m_iPoly = 0;
+            m_navLinkDestMeshes[i].m_id.m_unique = 0;
+        }
+    }
+
+    // search-map.h inlines [N function names and lines in the assert texts].
+    Unk_NavMesh* GetActionPackDestMesh(int32_t index) const
+    {
+        RECON_ASSERT(index >= 0 && index < m_numActionPackLinks, "index >= 0 && index < m_numActionPackLinks",
+                     SEARCH_MAP_H_FILE, "GetActionPackDestMesh", 0xc5);
+        return sub_08990d0(&m_apDestMeshes[index]);
+    }
+    const Unk_ActionPack* GetActionPackLink(int32_t index) const;   // defined in search-map-build.cpp (TU 869)
+    Unk_NavMesh* GetNavLinkDestMesh(int32_t index) const
+    {
+        RECON_ASSERT(index >= 0 && index < m_numNavLinks, "index >= 0 && index < m_numNavLinks",
+                     SEARCH_MAP_H_FILE, "GetNavLinkDestMesh", 0xd3);
+        return sub_08990d0(&m_navLinkDestMeshes[index]);
+    }
+
+    void AddActionPackLinkInfo(const Unk_NavMesh* pMesh, const Unk_ActionPack* pAp);   // 0x85d130 [N]
+    void AddNavLinkInfo(const Unk_NavMesh* pMesh, int32_t iLink);                       // 0x85d230 [N]
+};
+
+// One nav mesh while the search map is built (0x160 bytes: stride of 'arrNavMeshInfos' [N]).
+// m_basicInfo [N 'arrNavMeshInfos[0].m_basicInfo.m_hNavMesh.ToNavMesh() == pNavMesh'].
+struct Unk_SearchMapBuildInfo
+{
+    Unk_SearchMapNavMeshInfo m_basicInfo;   // +0x000 [N] mesh handle, level id, world box (m_20 min, m_30 max)
+    Unk_SearchMapLinkInfo    m_linkInfo;    // +0x040 [I name]
+
+    // Constructor body (BuildSearchMap 0x85d949..0x85d96c): the fields are set again. [V]
+    Unk_SearchMapBuildInfo()
+    {
+        Unk_NavMeshHandle hNull;
+        sub_08990b0(&hNull, NULL);
+        m_basicInfo.m_hMesh = hNull;
+        m_basicInfo.m_levelId = -1;
+        m_basicInfo.m_20 = _mm_setzero_ps();
+        m_basicInfo.m_30 = _mm_setzero_ps();
+        m_linkInfo.m_numActionPackLinks = 0;
+        m_linkInfo.m_numNavLinks = 0;
+    }
+};
+static_assert(sizeof(Unk_SearchMapBuildInfo) == 0x160, "Unk_SearchMapBuildInfo size");
+static_assert(sizeof(Unk_SearchMapLinkInfo) == 0x120, "Unk_SearchMapLinkInfo size");
+static_assert(offsetof(Unk_SearchMapLinkInfo, m_apDestMeshes) == 0x48, "Unk_SearchMapLinkInfo layout");
+static_assert(offsetof(Unk_SearchMapLinkInfo, m_numNavLinks) == 0xc8, "Unk_SearchMapLinkInfo layout");
+static_assert(offsetof(Unk_SearchMapLinkInfo, m_navLinkDestMeshes) == 0xe0, "Unk_SearchMapLinkInfo layout");
+
+bool    BuildSearchMap(Unk_SearchMap* pMap, const Unk_NavMesh* pNavMesh, bool bForce);   // 0x85d560 [N]
+void    CalculateNavMeshsLevelInfo2(Unk_SearchMap* pMap, Unk_SearchMapBuildInfo* arrNavMeshInfos,
+                                    int32_t iNumNavMeshs);                                  // 0x85dd40 [N]
+void    TryMergeNavMeshToLevels(Unk_SearchMap* pMap, Unk_SearchMapMergeInfo* pMergeInfo,
+                                Unk_SearchMapBuildInfo* const* arrInfos, int32_t numInfos,
+                                int32_t* pUsedInfoIndex);                                   // 0x85f1f0 [N]
+bool    NavMeshInfoGoodMergedInSameLevel(Unk_SearchMap* pMap, const Unk_SearchMapBuildInfo* pInfo0,
+                                         const Unk_SearchMapBuildInfo* pInfo1);             // 0x85f670 [N]
+bool    NavMeshInfoNoMergedInSameLevel(Unk_SearchMap* pMap, const Unk_SearchMapBuildInfo* pInfo0,
+                                       const Unk_SearchMapBuildInfo* pInfo1);               // 0x85f900 [N]
+
 #endif // UNK_SEARCH_MAP_H

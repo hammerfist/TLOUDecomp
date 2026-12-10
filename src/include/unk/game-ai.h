@@ -37,6 +37,7 @@ extern U8 g_156feb0[];
 extern U8 g_15dfea8[];
 
 Character* sub_0095ba0(Process* p);          // 0x95ba0 checked downcast (NULL-safe) to the NPC [V]
+void sub_009c830(Character* p);              // 0x9c830 clears bit 1 of byte +0xcd9 [V]
 Character* sub_0095be0(Process* p);          // 0x95be0 same body as 0x95ba0 [V]
 
 struct Unk_AiEntity;
@@ -242,13 +243,6 @@ const void*         sub_01b0e10(Unk_AiDcModuleRef* pRef, StringId32 id);    // 0
 void sub_08737d0(const char* fmt, ...);                                     // 0x8737d0
 
 // ---------------------------------------------------------------------------
-// Appended by o55-gaic-1 for ai/component/patrol.cpp (TU 225).
-// ---------------------------------------------------------------------------
-void sub_00aca60(Character* pNpc, bool b);   // 0xaca60 npc.cpp: bit 27 of the flags +0xcd0 [V]
-void sub_00c0bf0(Character* pNpc, U32 mode); // 0xc0bf0 npc.cpp: mode asserted < 3 [V]
-extern const char* const g_1495180[5];       // patrol state names (relro) [V 0x1c9709]
-
-// ---------------------------------------------------------------------------
 // Appended by o55-gaico-1 for ai/coordinator/threat-group.cpp (TU 239).
 // ---------------------------------------------------------------------------
 
@@ -292,17 +286,12 @@ bool        sub_020ec50(Unk_AiEntity* pEntity);                    // 0x20ec50
 Unk_AiEntity* sub_021ce40(void* pKnowledge);   // 0x21ce40 entity of the guid at +0xd4, or NULL (tail-calls GetEntityByGuid)
 bool          sub_021efd0(void* pKnowledge);   // 0x21efd0
 
-// Appended by o55-caudio-5 for the music manager of TU 12 (src/unsorted/tu_0012.cpp).
-// faction.cpp (TU 68): faction index (+0x100 of sub_04aac60(index)), 2 without one. [V 0x62b50]
-U8   sub_0062b50(I32 index);                                            // 0x62b50
-// npc-manager.cpp (TU 109): copy the manager's NPC handles (count +0x40, array +0x48) to
-// pOut and return the count. [V 0xd2060]  The caller in TU 12 passes 8 handles.
-U32  sub_00d2060(Unk_NpcManager* pMgr, Unk_ProcessHandle* pOut);       // 0xd2060
-// npc-snapshot.cpp: NpcSnapshot type record (same declaration as demeanor-helper.cpp's).
-const void* sub_00c6a30();                                              // 0xc6a30
-// t1ps4 tasks/task.cpp (TU 626): id of kind `kind` for a task node (same prototype as the definition).
-struct Unk_TaskNode;
-StringId32 sub_0648fa0(int kind, Unk_TaskNode* pNode);                  // 0x648fa0
+// ---------------------------------------------------------------------------
+// Appended by o55-gaic-1 for ai/component/patrol.cpp (TU 225).
+// ---------------------------------------------------------------------------
+void sub_00aca60(Character* pNpc, bool b);   // 0xaca60 npc.cpp: bit 27 of the flags +0xcd0 [V]
+void sub_00c0bf0(Character* pNpc, U32 mode); // 0xc0bf0 npc.cpp: mode asserted < 3 [V]
+extern const char* const g_1495180[5];       // patrol state names (relro) [V 0x1c9709]
 
 // ---------------------------------------------------------------------------
 // Appended by o55-gbeh-1 for ai/behavior/behavior-throw.cpp (TU 141) and neighbours.
@@ -401,5 +390,489 @@ struct Unk_NpcManagerAccessB
     }
 };
 extern U8 g_1586a80;   // .bss debug switch: target-appraiser.cpp re-counts with the NPC manager (owner UNRESOLVED) [V 0x2157e4]
+
+// Appended by o55-caudio-5 for the music manager of TU 12 (src/unsorted/tu_0012.cpp).
+// faction.cpp (TU 68): faction index (+0x100 of sub_04aac60(index)), 2 without one. [V 0x62b50]
+U8   sub_0062b50(I32 index);                                            // 0x62b50
+// npc-manager.cpp (TU 109): copy the manager's NPC handles (count +0x40, array +0x48) to
+// pOut and return the count. [V 0xd2060]  The caller in TU 12 passes 8 handles.
+U32  sub_00d2060(Unk_NpcManager* pMgr, Unk_ProcessHandle* pOut);       // 0xd2060
+// npc-snapshot.cpp: NpcSnapshot type record (same declaration as demeanor-helper.cpp's).
+const void* sub_00c6a30();                                              // 0xc6a30
+// t1ps4 tasks/task.cpp (TU 626): id of kind `kind` for a task node (same prototype as the definition).
+struct Unk_TaskNode;
+StringId32 sub_0648fa0(int kind, Unk_TaskNode* pNode);                  // 0x648fa0
+
+// Appended by o55-gctl-1 for ai/controller/traversal-controller-jump-vault.cpp (TU 194).
+// ai/base/ai-game-util.cpp (TU 119): stores (a1, a2, a3, b) at +0x80..+0x8c of the object's
+// sub_09f9630(anim control) block when both exist. [V 0x107320]
+void sub_0107320(Process* pObj, U32 a1, U32 a2, U32 a3, bool b);
+
+
+// ---------------------------------------------------------------------------
+// Appended by o55-gagt-1 for ai/agent/npc-snapshot.cpp (TU 107).  Argument registers [V abi];
+// roles [I] from the call sites in Npc::RefreshSnapshot (0xc5e20) unless noted.
+// ---------------------------------------------------------------------------
+class ProcessSnapshot;
+// game-character.cpp (TU 104): GameCharacter's RefreshSnapshot (slot +0x178 of vtable 0x147eac0),
+// called non-virtually first by Npc::RefreshSnapshot. [V 0xc5e43]
+void sub_0093180(Character* pChar, ProcessSnapshot* pSnapshot);
+// common/ai/npc-snapshot-common.cpp (TU 7, one function): the NPC snapshot fill shared with
+// another build [I]; called second by Npc::RefreshSnapshot. [V 0xc5e4e]
+void sub_0011170(Character* pNpc, ProcessSnapshot* pSnapshot);
+// npc.cpp (TU 105): current weapon id (same prototype as demeanor-helper.cpp's local one).
+U32  sub_00bf460(Process* pNpc);
+// ai/base/ai-game-util.cpp (TU 119): 0, 2 or 3 from the weapon (NULL: 0). [V 0x106270]
+U32  sub_0106270(void* pWeapon);
+// weapon/process-weapon-base.cpp (TU 684).  The weapon is npc slot +0x718's result.
+U32  sub_06c0f30(const void* pWeapon);   // 0x6c0f30 returns +0x6e4 [V]
+U32  sub_06c11b0(void* pWeapon);         // 0x6c11b0
+// player/player.cpp (TU 482): handle in slot `index` (0 or 1) of g_15e19a0, else {NULL, 0}. [V]
+Unk_ProcessHandle sub_04aac00(I32 index);
+// combat-coordinator.cpp (TU 236).  The object is the one at npc +0xec0 (type UNRESOLVED).
+Unk_AiFrame sub_01dec30(void* pObj);                              // 0x1dec30 sret [V]
+Unk_AiFrame sub_01ded80(void* pObj, Unk_ProcessHandle hTarget);   // 0x1ded80 sret, handle in (rdx, ecx) [V]
+// TU 206 (no path): a vector of the NPC (sret), second argument a bool (dl). [V abi]
+Unk_Vec4 sub_01a5a10(Character* pNpc, bool b);
+// TU 586 (no path): out-of-line constructor of an 8-byte value that stores 0 (also called by
+// Npc::Npc 0x95c20).  Type name UNRESOLVED. [V 0x5d2090]
+struct Unk_05d2090
+{
+    U64 m_value;
+    Unk_05d2090();   // 0x5d2090
+};
+// Type record tested on an NPC's own record (Process +0x38) at 0xc6328; owner UNRESOLVED
+// (also read by TUs 16, 53, 105, 109, 119, 165, 176, 183). [V]
+extern Unk_TypeRecord g_15790d0;
+
+// ---------------------------------------------------------------------------
+// Appended by o55-gaip-1 for ai/ai-process.cpp (TU 93).  Argument registers [V abi]; roles
+// UNRESOLVED unless noted (all are called once per frame or per DC (re)load by ai-process.cpp).
+// ---------------------------------------------------------------------------
+// npc-manager.cpp (TU 109): a third out-of-line constructor with the body of 0xd5af0 (same lock,
+// same "" strings); destructor inlined. [V 0x8ab69]
+struct Unk_NpcManagerAccessC
+{
+    Unk_NpcMgrLock* m_pLock;     // +0x00 [V] &g_1575510
+    const char*     field_08;    // +0x08 [V] ""
+    const char*     field_10;    // +0x10 [V] ""
+    U32             field_18;    // +0x18 [V] 0
+    U32             pad_1c;
+    Unk_NpcManager* m_pMgr;      // +0x20 [V] &g_15700c0
+
+    Unk_NpcManagerAccessC();     // 0xd5b90
+    ~Unk_NpcManagerAccessC()
+    {
+        Unk_NpcMgrLock* pLock = m_pLock;
+        __builtin_ia32_sfence();
+        I64 id = Unk_NpcMgrLockOwnerId();
+        if (pLock->m_owner == id && --pLock->m_count == 0)
+            __sync_lock_test_and_set(&pLock->m_owner, (I64)0);
+    }
+};
+void sub_00c8c70(Unk_NpcManager* pMgr);   // 0xc8c70 (npc-manager.cpp)
+void sub_00cd310(Unk_NpcManager* pMgr);   // 0xcd310 (npc-manager.cpp)
+void sub_00d15f0(Unk_NpcManager* pMgr);   // 0xd15f0 (npc-manager.cpp)
+void sub_009a1d0(Process* pNpc);          // 0x9a1d0 (npc.cpp)
+void sub_00b8ad0(Process* pNpc);          // 0xb8ad0 (npc.cpp)
+// TU 216 (no path): called with &g_151a138 (the AI DC module ref).
+void sub_01b0db0(Unk_AiDcModuleRef* pRef);   // 0x1b0db0
+// simple/simple-npc-manager.cpp (TU 117): called on g_1575e50 (layout UNRESOLVED).
+void sub_00fd100(void* pMgr);             // 0xfd100
+extern U8 g_1575e50[];
+// TU 907 (no path): empty function, called on g_1693b80 (layout UNRESOLVED).
+void sub_08a8e90(void* p);                // 0x8a8e90
+extern U8 g_1693b80[];
+// net/net-game-manager.cpp (TU 424): called on g_15d5d40 in network games (same U8[] view as
+// tu_0395.cpp's).
+void sub_03fce40(void* pMgr);             // 0x3fce40
+extern U8 g_15d5d40[];
+// action-pack-mgr (unk/nav.h sub_0896670 on g_167b580) is also called by sub_008ab50.
+// ai-process.cpp (TU 93) functions called from other TUs.
+void sub_008aa50();   // 0x8aa50 register the AI script observer (GameInitInternal)
+void sub_008aaa0();   // 0x8aaa0 spawn the AiProcess if it is not alive (GameLoopUpdate)
+void sub_008ab50();   // 0x8ab50 per-frame AI manager updates (called by 0x6490e0)
+
+
+// Appended by o55-gagt-1 for ai/agent/body-manager.cpp (TU 110).
+// faction.cpp (TU 68): returns 0 (`xor eax, eax`); stored as a byte flag.  Same prototype as
+// process-platform.cpp's local one.  Role UNRESOLVED. [V 0x62a30]
+bool sub_0062a30();
+
+// ---------------------------------------------------------------------------
+// Appended by o55-gbeh-2 for ai/behavior/behavior-interact-env-utils.cpp (TU 151).
+// ---------------------------------------------------------------------------
+// The NPC's search knowledge: knowledge (+0xf40) -> +0x118 [V 0x11f37b] (search-knowledge.cpp, TU 256).
+struct Unk_SearchKnowledge;
+static inline Unk_SearchKnowledge* Unk_NpcSearchKnowledge(const Character* pNpc)
+{
+    return *(Unk_SearchKnowledge* const*)((const U8*)Unk_NpcKnowledge(pNpc) + 0x118);
+}
+// search-knowledge.cpp (TU 256): pPosDir = {position, direction} [V 0x11f3ad]; roles UNRESOLVED.
+void sub_0229a60(Unk_SearchKnowledge* pSk, const Unk_Vec4* pPosDir, const Unk_Vec4* pPos);
+// nav-character.cpp (gamelib TU 874).  Identical to the declaration in unk/ai-controller.h
+// (work in progress by another agent; that header currently clashes with this one on
+// sub_016c130), repeated here so TU 151 need not include it.  Drop when the clash is fixed.
+struct Unk_NavCharacter;
+bool sub_0869260(const Unk_NavCharacter* pChar);
+// player.cpp (TU 482): checked downcast (type bit g_15e19e0+0x14), NULL-safe [V]; the player [I].
+Process* sub_049c950(Process* p);
+
+// ai-game-util.cpp (TU 119), declared by o55-gctl-1 for pick-up-controller.cpp (TU 188).
+// PickupItemImmediate [string-evidence: DB name]; result unused by the caller [I: pointer]. [V abi]
+void* PickupItemImmediate(Character* pNpc, Process* pItem);   // 0x1059c0
+U32   sub_0105710(Process* pItem);                            // 0x105710 key of the item's overlay set [I]
+
+// ---------------------------------------------------------------------------
+// Appended by o55-gbeh-2 for ai/behavior/behavior-check-dead.cpp (TU 156) and
+// behavior-give.cpp (TU 145).  [V abi] unless noted; roles [I].
+// ---------------------------------------------------------------------------
+// look-aim.cpp (TU 209): in-place storage for one look/aim mode (0x40 bytes).  The constructor
+// installs a default mode (vt 0x1494dd8); assignment destroys the held mode (slot 0) and has the
+// source clone itself into the storage (slot +0x20).
+class Unk_LookAimStorage
+{
+public:
+    Unk_LookAimStorage();                                            // 0x1ab570
+    ~Unk_LookAimStorage();                                           // 0x1ab580
+    Unk_LookAimStorage& operator=(const Unk_LookAimMode& mode);      // 0x1ab5d0
+    Unk_LookAimStorage& operator=(const Unk_LookAimStorage& other);  // 0x1ab600
+    Unk_LookAimMode* Get();                                          // 0x1ab5b0 returns this
+    void* m_data[8];
+};
+// search-look-aim.cpp (TU 222): a look/aim mode with no data (vt 0x14950c0); destroyed through
+// the base destructor 0x1a90a0 [V 0x129606].
+class Unk_SearchLookAimMode : public Unk_LookAimMode
+{
+public:
+    Unk_SearchLookAimMode();   // 0x1bf200
+};
+
+// npc.cpp (TU 105): find a point near pPos (out *pOut); radius 2.0 and 0 passed by
+// behavior-check-dead.cpp.  Roles of a3..a5 UNRESOLVED.
+bool sub_00c1a40(Character* pNpc, Unk_Vec4* pOut, const Unk_Vec4* pPos, U32 a3, float a4, float a5);
+
+// nav-character.cpp (gamelib TU 874).
+struct Unk_NavControl;   // unk/nav.h
+struct Unk_NavMoveParams   // 0x20 bytes on the stack [V 0x129cdb]
+{
+    float m_00;            // +0x00 0.1
+    U32   m_04;            // +0x04
+    U32   m_08;            // +0x08 0
+    U32   m_0c;            // +0x0c 1
+    U64   m_10;            // +0x10 0
+    U8    m_18[5];         // +0x18 0 (one store with +0x10..)
+    U8    pad_1d[3];
+};
+void            sub_0869710(Character* pNpc, const Unk_Vec4* pPosPs, const Unk_NavMoveParams* pParams);   // move to (parent space)
+void            sub_08721b0(Character* pNpc, U32 a1, U32 a2);
+U32             sub_086b7c0(const Character* pNpc);            // (+0x600)->+0x208 move state
+Unk_ProcessFrames sub_086b8b0(const Character* pNpc);         // frames of the current move (sret)
+Unk_NavControl* sub_08681a0(const Character* pNpc);            // +0x5f8
+void            sub_08693d0(Character* pNpc, const Unk_Vec4* pPosPs);   // return value UNRESOLVED (unused)
+void            sub_0869fc0(Character* pNpc, float f);
+bool            sub_0869230(const Character* pNpc);            // (+0x600)->+0x10->+0x10 == g_1512f70
+
+// npc-follow.cpp (TU 112): follow settings filled by a behaviour's vf_38 and evaluated by
+// EvaluateFollowPosition [N] (result 6 = keep following [I]).  Members from BehaviorGive's
+// stack copy (0x117332); names m_pDcSettings / m_hLeader from asserts [N].
+struct Unk_FollowSettings
+{
+    U32               field_00;       // +0x00 0
+    U32               pad_04;
+    const void*       m_pDcSettings;  // +0x08 [N]
+    Unk_ProcessHandle m_hLeader;      // +0x10 [N]
+    U8                field_20;       // +0x20 false
+    U8                pad_21[3];
+    float             field_24;       // +0x24 3.0
+    U8                field_28;       // +0x28 false; bit 0: near threats found (CalculateThreats) [V 0xdc279]
+    U8                pad_29[7];
+    // o55-gagt-3 (npc-follow.cpp): +0x30..+0x5f from GetDirectionWs 0xdb950, 0xdbbe0, 0xdc2c0 and
+    // CalculateThreats 0xdbd80.  field_20 bit 2: m_dir is valid [V 0xdba4f, 0xdc4e5].  The former
+    // field_50 (one 16-byte zero store) is the two bit arrays below (the stores merge). [V]
+    Unk_Vec4          m_leaderPos;    // +0x30 [V] leader position (0xdbbe0) [I role]
+    Unk_Vec4          m_dir;          // +0x40 [V] direction used when field_20 bit 2 is set [I role]
+    U64               m_threats[1];   // +0x50 [V] one bit per threat index (AiThreatGroup) [I role]
+    U64               m_nearThreats[1]; // +0x58 [N 'm_nearThreats.CountSetBits()>0']
+
+    Unk_FollowSettings() : field_00(0), m_pDcSettings(NULL), field_20(0), field_24(3.0f), field_28(0)
+    {
+        m_hLeader.m_pRec = NULL;
+        m_hLeader.m_id = 0;
+        m_threats[0] = 0;
+        m_nearThreats[0] = 0;
+    }
+
+    // npc-follow.cpp (TU 112), o55-gagt-3.
+    Unk_Vec4 GetDirectionWs(Character* pNpc, bool bFromLeader) const;   // 0xdb950 [N]
+    void     sub_00dbbe0(Character* pNpc);                              // 0xdbbe0 refresh m_leaderPos
+    void     CalculateThreats(Character* pNpc);                         // 0xdbd80 [N]
+    void     sub_00dc2c0(Character* pNpc);                              // 0xdc2c0 m_dir away from the near threats
+};
+struct Unk_FollowEval { I32 m_result; U32 pad_04[3]; };
+void EvaluateFollowPosition(Character* pNpc, const Unk_FollowSettings* pSettings, void* pNpc2bb0,
+                            Unk_FollowEval* pOut);   // 0xdc500 [N]; return value UNRESOLVED (unused)
+
+// item-pickup.cpp (TU 355): the DC list of item pickups (LookupPointer of 0x95dc9038 or
+// 0x8700224c by a g_15dee08 flag).  Entries 0x2c bytes, keyed by +0x00. [V 0x117a40]
+struct Unk_ItemPickupEntry
+{
+    U32 m_id;          // +0x00 [V]
+    U32 field_04;      // +0x04 [V] -> ItemPickup +0x420 (o55-gint-1, 0x2c0b7a)
+    U32 field_08;      // +0x08 [V] matched against the spawn-info name id when m_id is not found (0x2c0b00)
+    U32 field_0c;      // +0x0c [V] kind: 1 sets interact definition 0x506a841a; <= 1 scaled amounts (0x2c0b63)
+    U32 field_10;      // +0x10 [V]
+    I32 field_14;      // +0x14 [V] minimum amount (signed compare 0x2c0b96)
+    I32 field_18;      // +0x18 [V] maximum amount
+    U32 field_1c;
+    U32 field_20;
+    U32 field_24;      // +0x24 [V] (0x2c107d)
+    U32 field_28;      // +0x28 [V] shimmer setting id (0x2c0c23)
+};
+struct Unk_ItemPickupList
+{
+    U32                  m_count;     // +0x00 [V]
+    U32                  pad_04;
+    Unk_ItemPickupEntry* m_entries;   // +0x08 [V]
+};
+const Unk_ItemPickupList* sub_02c07f0();
+
+// ---------------------------------------------------------------------------
+// Appended by o55-gagt-2 for ai/agent/npc-action-pack-util.cpp (TU 108).  Argument registers
+// [V abi]; roles [I] unless noted.  Action packs: unk/nav.h.
+// ---------------------------------------------------------------------------
+class Unk_ActionPack;   // unk/nav.h
+// TU 102 (no path): DC records looked up by string id in the AI DC module (sub_01b0e70(&g_151a138)
+// then sub_0bc4d50(id, module +0x00, 0)).  [V 0x90c20, 0x90c50]
+struct Unk_TapAnimName
+{
+    const char* m_name;   // +0x00 [V 0xc6f3f] returned as the name of a traversal pack
+};
+const Unk_TapAnimName* sub_0090c20(StringId32 id);   // 0x90c20
+// Table of 0x38-byte entries searched by 0xc6f50. [V]
+struct Unk_TapAnimSetEntry
+{
+    U32        m_id;        // +0x00 [V] compared with the character's +0xa78 record +0x2c
+    U32        pad_04;
+    const U32* m_pIdsA;     // +0x08 [V] compared with sub_08682a0 of the character
+    U32        m_numIdsA;   // +0x10 [V]
+    U32        pad_14;
+    const U32* m_pIdsB;     // +0x18 [V] compared with the movement mode
+    U32        m_numIdsB;   // +0x20 [V]
+    U8         pad_24[0x14];
+};
+struct Unk_TapAnimSet
+{
+    const Unk_TapAnimSetEntry* m_pEntries;   // +0x00 [V]
+    I32                        m_count;      // +0x08 [V] compared signed
+};
+const Unk_TapAnimSet* sub_0090c50(StringId32 id);   // 0x90c50
+// TU 103 (no path): a score of a perch-type pack for a world position (0xc7910 accepts <= 0.3).
+float sub_0092b00(const Unk_ActionPack* pAp, const Unk_Vec4& posWs);   // 0x92b00 [V xmm0 return]
+// TU 99 (no path): the process of the pack's handle (+0xb8 record, +0xc0 id), NULL when stale.
+Process* sub_008f480(const Unk_ActionPack* pAp);   // 0x8f480
+// cinematic-action-pack.cpp (TU 101): DC records of a cinematic pack for a character; both are
+// typed DC pointers (type word at -4: 0x4d16731a / 0x3288e05f, resp. 0x3abf9607). [V]
+struct Unk_CapAnimDef
+{
+    U8  pad_00[8];
+    U32 field_08;   // +0x08 [V] 0: the animations need an apReference channel (0xc71f2, message text)
+};
+struct Unk_CapAnimSimple
+{
+    U8  pad_00[8];
+    U32 m_animId;   // +0x08 [V] looked up with sub_09f99e0
+};
+const Unk_CapAnimDef*    sub_008fec0(const Unk_ActionPack* pAp, Character* pNpc);   // 0x8fec0
+const Unk_CapAnimSimple* sub_008ff90(const Unk_ActionPack* pAp, Character* pNpc);   // 0x8ff90
+// cinematic-controller.cpp (TU 192): list of 0x48-byte animation entries. [V 0xc71a1]
+struct Unk_CapAnimEntry
+{
+    U32 m_animId;   // +0x00 [V]
+    U8  pad_04[0x44];
+};
+struct Unk_CapAnimList
+{
+    const Unk_CapAnimEntry* m_pEntries;   // +0x00 [V]
+    U32                     m_count;      // +0x08 [V] compared unsigned
+};
+const Unk_CapAnimList* sub_018b6d0(const Unk_ActionPack* pAp, Character* pNpc);   // 0x18b6d0
+// npc.cpp (TU 105): world position of the current target entity (zero without one) [V sret]; and
+// the same entity's sub_02118a0 vector in the NPC's parent space (zero without one).
+Unk_Vec4 sub_00bad00(Character* pNpc);   // 0xbad00
+Unk_Vec4 sub_00baca0(Character* pNpc);   // 0xbaca0
+// weapon/turret.cpp (TU 679): bool test of a turret process against a world position.
+bool sub_06b1a00(Process* pTurret, const Unk_Vec4& posWs);   // 0x6b1a00
+
+// ---------------------------------------------------------------------------
+// Appended by o55-gagt-3 for ai/agent/npc-follow.cpp (TU 112).  Argument registers [V abi];
+// roles [I] unless noted.  The follow settings are Unk_FollowSettings above.
+// ---------------------------------------------------------------------------
+class Unk_CoverActionPack;      // unk/nav.h
+struct Locator;                 // unk/bound-frame.h
+struct Unk_FeatureCoverRef;     // unk/feature.h
+struct Unk_CoverApRef;          // unk/game-player.h
+struct Unk_Zone;                // unk/region.h
+class AiThreatGroup;            // unk/ai-coordinator.h
+class NpcSnapshot;              // npc-snapshot.cpp (TU 107; layout file-local there)
+// The NPC's follow evaluation, 0xa0 bytes, twice in the Npc: the current one at +0x2c50
+// ('m_bHasFollowEval', Npc +0xcd8 bit 6) and the next one at +0x2bb0 ('m_bHasNextFollowEval',
+// bit 7) [N asserts in UpdateCurrentFollowEval / UseNextFollowEval].  The next one is the third
+// argument of EvaluateFollowPosition.  UseNextFollowEval copies it member by member: byte +0,
+// seven vectors, 12 bytes at +0x80, 8 bytes at +0x90 [V 0xe3caf..0xe3d4c].
+struct Unk_NpcFollowEval
+{
+    U8       m_flags;     // +0x00 [V] bit 1 tested by 0x12c7ce (create a cover pack), bit 3 [V 0xe3c1c]
+    Unk_Vec4 field_10;    // +0x10
+    Unk_Vec4 m_pos;       // +0x20 [V] with m_rot: world locator of the follow position (CreateFollowCoverAp)
+    Unk_Vec4 m_rot;       // +0x30 [V]
+    Unk_Vec4 field_40;    // +0x40
+    Unk_Vec4 field_50;    // +0x50
+    Unk_Vec4 field_60;    // +0x60
+    Unk_Vec4 field_70;    // +0x70
+    struct { U64 m_lo; U32 m_hi; } field_80;   // +0x80 [V] (copied as 8 + 4 bytes)
+    struct { U32 m_a; U32 m_b; } field_90;     // +0x90 [V]
+};
+// Request record returned by sub_02387d0 (requests.cpp TU 265): the slot's request when its
+// type word is 0x32b6f90c, else NULL. [V 0x2387d0]
+struct Unk_02387d0
+{
+    U8                    pad_00[8];
+    StringId32            field_08;   // +0x08 [V] DC settings id (LookupPointer)
+    U8                    pad_0c[0x34];
+    Unk_ProcessHandleRec* field_40;   // +0x40 [V] leader handle record
+    U32                   field_48;   // +0x48 [V] leader process id
+};
+const Unk_02387d0* sub_02387d0(const void* pSlot);   // 0x2387d0 (requests.cpp); slot = Npc +0xf88
+// knowledge.cpp (TU 252): the threat group of an NPC's knowledge (+0x130). [V 0x21de90]
+AiThreatGroup* sub_021de90(void* pKnowledge);
+// npc.cpp (TU 105).
+void*     sub_00a07b0(Character* pNpc);   // 0xa07b0 returns +0xf58 (object with a vf_68(npc, settings*) slot)
+Unk_Zone* sub_00b8630(Character* pNpc);   // 0xb8630 returns +0x42d0 (the NPC's AI zone [I])
+// npc-snapshot.cpp (TU 107): checked downcast to NpcSnapshot (same prototype as the definition).
+const NpcSnapshot* sub_00c6a40(const ProcessSnapshot* p);
+// npc-action-pack-util.cpp (TU 108, o55-gagt-2): same prototypes as the definitions.
+struct Locator;   // unk/bound-frame.h (forward declaration added by o55-gagt-2: sub_00c8470 needs it)
+Unk_CoverActionPack*       sub_00c81a0(Unk_ActionPack* pAp);
+const Unk_CoverActionPack* sub_00c81c0(const Unk_ActionPack* pAp);
+Unk_CoverActionPack*       sub_00c8470(Unk_CoverActionPack* pAp, U32 kind, const BoundFrame& frame, const Locator& locWs,
+                                       const Unk_Vec4& a, const Unk_Vec4& b, float f);
+// npc-follow.cpp (TU 112) functions.
+bool     sub_00de9f0(Character* pNpc, Unk_FollowSettings* pOut);   // follow settings: behaviour, +0xf58, request
+void     ProcessCoverTracker(Character* pNpc);                     // 0xde800 [N]
+Unk_Vec4 sub_00e2590(const Unk_FeatureCoverRef* pRef);              // world normal of a cover record (13 callers)
+bool     sub_00e38c0(Character* pNpc, Unk_FollowSettings* pOut);   // follow settings from the request slot
+Unk_CoverActionPack* CreateFollowCoverAp(Character* pNpc, const Unk_FollowSettings* pSettings);   // 0xe3950 [N]
+void     UpdateCurrentFollowEval(Character* pNpc);                 // 0xe3b80 [N]
+void     UseNextFollowEval(Character* pNpc);                       // 0xe3c40 [N]
+
+// ---------------------------------------------------------------------------
+// Appended by o55-gagt-2 for ai/agent/npc-script-commands.cpp (TU 111).
+// ---------------------------------------------------------------------------
+#include "unk/bound-frame.h"   // BoundFrame (member of the script command block)
+#include "unk/process-handle.h"   // Unk_ProcessHandle
+struct Unk_SsGroupInstance;    // unk/state-script.h
+
+// The NPC's current script command (npc.h 'Npc::ScriptCommand', assert text
+// 'cmd.m_command.m_type != Npc::ScriptCommand::kCommandNone' [N]): the block at Npc +0x1120..+0x12c0
+// written by the command setters of TU 111.  Offsets below are Npc offsets [V TU 111]; roles [I]
+// unless noted; how the block splits into ScriptCommand / m_command is UNRESOLVED.
+struct Unk_NpcScriptCommand
+{
+    BoundFrame        m_frame;          // +0x1120 [V] target frame of move / face commands
+    Unk_ProcessHandle m_hTarget;        // +0x1180 [V] target process {rec, id}
+    U32               m_type;           // +0x1190 [N m_command.m_type] command kind; 0 = kCommandNone
+    U32               m_startTick;      // +0x1194 [V] clock (Process +0xb0) +0x10 at BeginScriptCommand
+    U32               field_1198;       // +0x1198 [V] 0 at begin; end tick (wait) or a copied value
+    U32               field_119c;       // +0x119c [V]
+    U32               pad_11a0;
+    float             field_11a4;       // +0x11a4 [V]
+    float             field_11a8;       // +0x11a8 [V]
+    U32               field_11ac;       // +0x11ac [V]
+    U32               field_11b0;       // +0x11b0 [V]
+    U32               field_11b4;       // +0x11b4 [V]
+    U32               field_11b8;       // +0x11b8 [V]
+    U32               field_11bc;       // +0x11bc [V] cleared together with +0x11c0 (one qword store)
+    float             field_11c0;       // +0x11c0 [V]
+    U32               field_11c4;       // +0x11c4 [V]
+    U8                pad_11c8[0x28];
+    U32               field_11f0;       // +0x11f0 [V]
+    U32               field_11f4;       // +0x11f4 [V]
+    U32               field_11f8;       // +0x11f8 [V]
+    U8                m_flag0 : 1;      // +0x11fc bit 0 [V]
+    U8                m_flag1 : 1;      //         bit 1 [V]
+    U8                m_flag2 : 1;      //         bit 2 [V]
+    U8                m_flag3 : 1;      //         bit 3 (never written in TU 111)
+    U8                m_hasFrame2 : 1;  //         bit 4 [V] set when field_1220 was given (0xdb090)
+    U8                m_flag5 : 1;      //         bit 5 [V]
+    U8                m_flag6 : 1;      //         bit 6 [V]
+    U8                pad_11fc_7 : 1;
+    U8                pad_11fd[3];
+    U32               field_1200;       // +0x1200 [V]
+    U32               pad_1204;
+    U64               field_1208;       // +0x1208 [V]
+    U32               field_1210;       // +0x1210 [V]
+    U8                pad_1214[0xc];
+    BoundFrame        field_1220;       // +0x1220 [V] second frame (0xdb090)
+    float             field_1280;       // +0x1280 [V]
+    I32               field_1284;       // +0x1284 [V] ticks (seconds * 300), 0xc0000000 when negative
+    U8                pad_1288[8];
+    U8                m_active : 1;     // +0x1290 bit 0 [V] set by BeginScriptCommand
+    U8                m_actionStarted : 1;  // bit 1 [V] m_action is cancelled at the next begin; set by the aim commands
+    U8                m_bit2 : 1;       //         bit 2 [V]
+    U8                m_bit3 : 1;       //         bit 3 [V]
+    U8                m_bit4 : 1;       //         bit 4 [V] cleared with bit 1
+    U8                pad_1290_5 : 3;
+    U8                pad_1291[7];
+    U64               m_action[5];      // +0x1298 [V] Unk_SsAction (unk/state-script.h; sub_076ea40 / sub_076ec60)
+};
+static inline Unk_NpcScriptCommand* Unk_NpcScriptCmd(Character* pNpc)
+{
+    return (Unk_NpcScriptCommand*)((U8*)pNpc + 0x1120);
+}
+
+// npc.cpp (TU 105).  [V abi]
+bool sub_00a0ca0(Character* pNpc);   // 0xa0ca0 +0xf58 record's +0x78 == 0xde65c4dd
+void sub_00bf0c0(Character* pNpc);   // 0xbf0c0 sets byte +0xce0
+// 0xa1b10: bool argument, then the ("", 0, "") file/line/function triple. [V]
+void sub_00a1b10(Character* pNpc, bool b, const char* file, U32 line, const char* func);
+// TU 306 (no path): entry `index` (<= 0x28, else NULL) of the table at +8 of the NPC's +0xf10
+// object (the NPC's skills [I]). [V 0x276670]
+class Unk_Skill;
+Unk_Skill* sub_0276670(const void* pSkills, U32 index);
+// skill/skill.cpp (TU 282).  The class is declared file-locally in skill.cpp (and copied in
+// close-in-skill.cpp / net-skill.cpp, which do not include this header); only the member other
+// TUs call is declared here (proposal: move skill.cpp's declaration into a header).
+class Unk_Skill
+{
+public:
+    void SetHighPriority(bool highPriority);   // 0x2538f0 [string-evidence]
+};
+// cover-controller.cpp (TU 202): the controller at npc +0x610 -> +8 -> +8. [V abi]
+void sub_019f9a0(void* pCoverCtrl, U32 value);   // 0x19f9a0
+// nav-character.cpp (gamelib TU 874): (file, line, function) triple ("", 0, ""), a position and an
+// int (2 at 0xdb8a5). [V abi]
+void sub_086b4c0(Character* pNpc, const char* file, U32 line, const char* func, const Unk_Vec4* pPos, I32 mode);
+
+// Appended by o55-gagt-3 for faction.cpp (TU 68).
+class NdGameObjectSnapshot;     // unk/game-object.h
+// player.cpp (TU 482): snapshot of player `index` (0 or 1; slot handle in g_15e19a0) when it is a
+// valid NdGameObjectSnapshot, else NULL. [V 0x4aac60]
+const NdGameObjectSnapshot* sub_04aac60(I32 index);
+// npc-manager.cpp (TU 109): record `index` of the limbo state (0x270 bytes each at +0x550; count
+// +0x5350 'm_limboState.m_numRecords' [N assert]).  Faction byte +0x0c, flag byte +0x44 bit 0
+// (read by UpdateFactionFacts). [V 0xd3d00]
+struct Unk_NpcLimboRecord
+{
+    U8 pad_00[0xc];
+    U8 m_faction;      // +0x0c [V]
+    U8 pad_0d[0x37];
+    U8 field_44;       // +0x44 [V] bit 0: not counted as alive [I]
+};
+Unk_NpcLimboRecord* GetLimboRecord(Unk_NpcManager* pMgr, I32 index);   // 0xd3d00 [N]
+static inline U32 Unk_NpcLimboCount(const Unk_NpcManager* pMgr)          // +0x5350 [V]
+{
+    return *(const U32*)((const U8*)pMgr + 0x5350);
+}
 
 #endif // UNK_GAME_AI_H

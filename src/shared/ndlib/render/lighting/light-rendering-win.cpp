@@ -18,6 +18,7 @@
 #include "unk/nd-tu-statics.h"
 #include "unk/simd-vec.h"
 #include "unk/render.h"
+#include "unk/ndlib-fx.h"   // g_1a75f30, sub_0b436b0, sub_0b437d0, sub_0b90ea0
 
 // @func 0x00b12420 sym=_ZL11sub_0b12420PcmPKcz
 // @func 0x00b124e0 sym=_ZL11sub_0b124e0PKcibS0_z

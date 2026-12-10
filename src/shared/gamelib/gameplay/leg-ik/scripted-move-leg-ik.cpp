@@ -14,34 +14,26 @@
 
 #include "unk/assert.h"
 #include "unk/process.h"       // U8, U32
+#include "unk/leg-ik.h"        // ILegIk
+#include "unk/anim-layer.h"    // Unk_ArmIkChain
 
 #define SCRIPTED_MOVE_LEG_IK_FILE "c:/perforce/discbot02/t1ps4final-1.11/shared/src/gamelib/gameplay/leg-ik/scripted-move-leg-ik.cpp"
 
-struct Unk_JointChain;
-
-// Base class (leg-ik.cpp, TU 984).
-struct Unk_LegIkBase;
-void sub_095ff60(Unk_LegIkBase* self, void* a, void* b);
-void sub_095ff70(Unk_LegIkBase* self, ptrdiff_t delta, uintptr_t lo, uintptr_t hi);
-void sub_095ffb0(Unk_LegIkBase* self);   // base slot 4
-
-class ScriptedMoveLegIk
+// Derived from ILegIk (unk/leg-ik.h).  Adds two arm IK chains (consecutive Unk_ArmIkChain
+// records, 0x50 bytes each, unk/anim-layer.h) at +0x40 / +0x48 and a second InitLegIk (slot 20).
+class ScriptedMoveLegIk : public ILegIk
 {
 public:
-    virtual ~ScriptedMoveLegIk();                                        // 0, 1
-    virtual void InitLegIk(void* a, void* b);                            // 2
-    virtual void Relocate(ptrdiff_t delta, uintptr_t lo, uintptr_t hi);  // 3
-    virtual void vf_20();                                                // 4
-    virtual void vf_28(U8* pCharacter, void* pArg, bool flag);           // 5 (0x965ff0, not reconstructed)
-    virtual void vf_30(); virtual void vf_38(); virtual void vf_40(); virtual void vf_48();
-    virtual void vf_50(); virtual void vf_58(); virtual void vf_60(); virtual void vf_68();
-    virtual void vf_70(); virtual void vf_78(); virtual void vf_80(); virtual void vf_88();
-    virtual void vf_90(); virtual void vf_98();
-    virtual void InitLegIk(void* a, void* b, Unk_JointChain* pChains);   // 20
+    virtual ~ScriptedMoveLegIk();                                              // 0, 1
+    virtual void InitLegIk(void* a, Unk_LegIkChain* pLegs);                    // 2
+    virtual void Relocate(ptrdiff_t delta, uintptr_t lo, uintptr_t hi);        // 3
+    virtual void vf_20();                                                      // 4
+    virtual void vf_28(U8* pCharacter, void* pArg, bool flag);                 // 5 (0x965ff0, not reconstructed)
+    virtual void InitLegIk(void* a, Unk_LegIkChain* pLegs, Unk_ArmIkChain* pArms);   // 20
 
-    U8              pad_08[0x38];   // base fields (sub_095ff60)
-    Unk_JointChain* m_pLeft;        // +0x40
-    Unk_JointChain* m_pRight;       // +0x48
+    U8              pad_20[0x20];   // UNRESOLVED (not touched by the functions here)
+    Unk_ArmIkChain* m_40;           // +0x40 [V 0x965f62] first arm chain
+    Unk_ArmIkChain* m_48;           // +0x48 [V 0x965f6a] second arm chain (= m_40 + 1)
 };
 
 // @func 0x00966570 sym=_ZN17ScriptedMoveLegIkD2Ev
@@ -51,40 +43,40 @@ ScriptedMoveLegIk::~ScriptedMoveLegIk()
 
 // @func 0x00966580 sym=_ZN17ScriptedMoveLegIkD0Ev
 
-// @func 0x00965ec0 sym=_ZN17ScriptedMoveLegIk9InitLegIkEPvS0_
+// @func 0x00965ec0 sym=_ZN17ScriptedMoveLegIk9InitLegIkEPvP14Unk_LegIkChain
 // Name: InitLegIk [string-evidence: assert function name and message].
-void ScriptedMoveLegIk::InitLegIk(void* a, void* b)
+void ScriptedMoveLegIk::InitLegIk(void* a, Unk_LegIkChain* b)
 {
     RECON_ASSERTF(false, "false", SCRIPTED_MOVE_LEG_IK_FILE, "InitLegIk", 0x14,
                   "This variant of ILegIk::InitLegIk() is not intended to be used on ScriptedMoveLegIk");
     InitLegIk(a, b, NULL);
 }
 
-// @func 0x00965f50 sym=_ZN17ScriptedMoveLegIk9InitLegIkEPvS0_P14Unk_JointChain
+// @func 0x00965f50 sym=_ZN17ScriptedMoveLegIk9InitLegIkEPvP14Unk_LegIkChainP14Unk_ArmIkChain
 // The two chains are consecutive 0x50-byte records.  Caller sub_07ef1c0.
-void ScriptedMoveLegIk::InitLegIk(void* a, void* b, Unk_JointChain* pChains)
+void ScriptedMoveLegIk::InitLegIk(void* a, Unk_LegIkChain* pLegs, Unk_ArmIkChain* pArms)
 {
-    sub_095ff60((Unk_LegIkBase*)this, a, b);
-    m_pLeft = pChains;
-    m_pRight = (Unk_JointChain*)((U8*)pChains + 0x50);
+    ILegIk::InitLegIk(a, pLegs);
+    m_40 = pArms;
+    m_48 = pArms + 1;
 }
 
 // @func 0x00965f80
 // Caller sub_07ef3a0.
 void ScriptedMoveLegIk::Relocate(ptrdiff_t delta, uintptr_t lo, uintptr_t hi)
 {
-    sub_095ff70((Unk_LegIkBase*)this, delta, lo, hi);
-    char* q = (char*)m_pLeft;
+    ILegIk::Relocate(delta, lo, hi);
+    char* q = (char*)m_40;
     if (q < (char*)hi && q >= (char*)lo && q)
-        m_pLeft = (Unk_JointChain*)(q + delta);
-    q = (char*)m_pRight;
+        m_40 = (Unk_ArmIkChain*)(q + delta);
+    q = (char*)m_48;
     if (q < (char*)hi && q >= (char*)lo && q)
-        m_pRight = (Unk_JointChain*)(q + delta);
+        m_48 = (Unk_ArmIkChain*)(q + delta);
 }
 
 // @func 0x00965fe0
 // Forwards to the base implementation.
 void ScriptedMoveLegIk::vf_20()
 {
-    sub_095ffb0((Unk_LegIkBase*)this);
+    ILegIk::vf_20();
 }

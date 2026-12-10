@@ -914,4 +914,8 @@ struct Unk_LightUpdate
 };
 void sub_07413f0(U32 index, const Unk_LightUpdate* pUpdate);                 // 0x7413f0
 
+// Appended by o55-gply-1 (bow-aim-control.cpp): TU 860, same TU as sub_084b110; also declared
+// file-locally by nd-script-funcs.cpp.  Stops the rumble settingsId on pad [I].
+void sub_084b350(I32 pad, StringId32 settingsId);   // 0x84b350
+
 #endif // UNK_CAMERA_H

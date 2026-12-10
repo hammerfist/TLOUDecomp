@@ -1,0 +1,61 @@
+# Common audio and dialogue
+
+Owner: codex-third. Original source path is `shared/src/common/audio/dialog-manager.cpp` (TU 10,
+0x14710..0x184ce). Its subsystem code is in `src/shared/common/audio/dialog-manager.cpp`.
+
+## Reconstructed behavior
+
+`sub_0016480` (0x16480) is installed as a vox callback by `PlayDialogRecursive` (0x15be0).
+The callback checks its second argument's low byte. If set, it reads a lambda pointer at
+the third argument's +0x30 and invokes `sub_0bbd9e0(lambda, 0, nullptr)`; if the flag is clear
+or the pointer is null, it returns. This follows the branch and data flow in the function's
+disassembly; the function retains its address-based name.
+
+`sub_0bbd9e0` is declared in `unk/script.h` with the prototype from its definition in
+`ndlib/script/script-manager.cpp`. This is the shared cross-TU declaration used by the callback.
+
+`sub_0016820` (0x16820) is the companion callback installed by `PlayDialogRecursive`. When
+enabled, it reads a key at callback context +0x30, checks that key in each imported module's
+hash table, and for every match writes the game-interface frame to record +0x24 and the timing
+frame (`g_1524a70.field_18` +0x58) to record +0x20. The key, lookup path, loop bound, and writes
+are directly visible in the disassembly; the record roles are descriptive interpretations.
+
+`RequestDialogInternal` (0x168b0) allocates and enqueues a type-3 vox request. It copies the
+passed conversation handle, deep-copies the fact dictionary through TU 16's `sub_00241a0`,
+stores the callback context and flags, and appends the request to the queue. If the queue's
+processing byte is already set, it follows the assert path instead. Its descriptive name comes
+from the function-name string embedded in that assert path.
+
+`AllocRequest` (0x169b0) obtains 0x38 bytes with allocation context 0x41 and initializes the
+request through TU 16's `sub_0024170`. Unless config byte +0x13 disables locking, it tracks
+the active job id or tagged native-thread handle in the recursive lock at 0x1567820, incrementing
+and later releasing its depth. The function initializes the allocation before checking it for
+null, matching the observed call order. Its name is supported by the assert function string.
+
+`RequestDialog` (0x170b0) uses a scoped temporary allocator while it copies the caller's
+fact dictionary with four spare slots. It inserts up to four speaker ids under the four
+keys in `g_001565d50`, boxing each as type 3, then submits the new dictionary through
+`RequestDialogInternal`. It asserts on a nonpositive input count but continues through the
+assert path in the reconstructed control flow. If dictionary creation fails, the original
+cleanup path passes the initial facts pointer to `sub_0735fb0` after the scoped allocator
+destructor; that sequence is preserved. Its name comes from the assertion function string.
+
+The fact dictionary copy helper `sub_077c0f0` is declared in `unk/facts.h`. The callback-chain
+declaration in `unk/sfx-process.h` aliases the compiled `VoxCallbackContext::FireAndDestroyChain`
+symbol from TU 731, allowing the TU 10 call to resolve to the existing implementation.
+
+`sub_0016fc0` (0x16fc0) gates a request on the presence of the first key in
+`g_001565d50`. A miss prints the supplied dialog-request message and destroys the callback
+chain after the scoped allocator is released. When the first key exists, it performs the next
+two lookups in order and only performs the fourth lookup if both succeed; all of those paths
+then submit the request and transfer the callback chain. No role name is evidenced, so the
+function keeps its address-based identifier.
+
+`sub_0017270` (0x17270) is a one-speaker adapter. It reads a speaker id from argument 3
+at +0xa8, writes it to a local one-element list, then forwards it to `RequestDialog` with
+speaker count 1, along with the flags, facts, conversation, and callback context. No name
+evidence is present.
+
+The TU's reconstructed functions and build counts are tracked in
+[`docs/progress/codex-third.md`](../progress/codex-third.md). `MATCH`/`MISMATCH` report object
+comparison only; this callback has not had behavioral verification.

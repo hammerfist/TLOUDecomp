@@ -306,4 +306,14 @@ extern uint8_t g_161f5d0;                                // created flag [V]
 class Unk_CastJob;   // unk/ndphys.h
 float    sub_06e5960(Unk_CastJob* job, int32_t i, float f);   // (hit ? fraction * 10 : 10) * f + 0.15
 
+// Reference to one cover record (Unk_FeatureCover) with the handle of the body it moves with, as
+// read by npc-follow.cpp 0xe2590 (world normal of the cover; 13 callers, most in player/).
+// Appended by o55-gagt-3.  Layout of +0x10..+0x1f UNRESOLVED.  Class name UNRESOLVED.
+struct Unk_FeatureCoverRef
+{
+    RigidBodyHandle         m_hBody;    // +0x00 [V] ToBody 0xe25a4
+    uint8_t                 pad_10[0x10];
+    const Unk_FeatureCover* m_pCover;   // +0x20 [V]
+};
+
 #endif // UNK_FEATURE_H

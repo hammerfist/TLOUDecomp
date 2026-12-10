@@ -15,7 +15,8 @@
 #include "unk/nd-tu-statics.h"
 #include "unk/assert.h"
 #include "unk/ndlib-io.h"   // g_1520720, g_179f820
-#include "unk/render.h"     // g_179fb98
+#include "unk/render.h"     // g_179fb98, sub_0b4b840
+#include "unk/ndlib-fx.h"   // g_1a75f30 (U8[])
 
 #define MOVIE_RENDERING_FILE "c:/perforce/discbot02/t1ps4final-1.11/shared/src/ndlib/render/movie-rendering.cpp"
 
@@ -53,7 +54,7 @@ struct Unk_1a75f30
     Unk_GfxTexture* m_7c0;    // small-movie luma / chroma textures [I]
     Unk_GfxTexture* m_7c8;
 };
-// g_1a75f30 is declared in unk/render.h (uint8_t[]); this overlay is read through MR_1a75f30()
+// g_1a75f30 is declared in unk/ndlib-fx.h (U8[]); this overlay is read through MR_1a75f30()
 // (render-1, when merging with the shared declaration).
 static inline Unk_1a75f30& MR_1a75f30() { return *(Unk_1a75f30*)g_1a75f30; }
 
@@ -62,7 +63,7 @@ struct Unk_17a1290
     uint8_t pad_000[0x978];
     void*   m_978;            // output UAV [I]
 };
-// g_17a1290: as g_1a75f30 above.
+// g_17a1290 is declared in unk/render.h (uint8_t[]); read the same way.
 static inline Unk_17a1290& MR_17a1290() { return *(Unk_17a1290*)g_17a1290; }
 extern uint8_t g_1a79368[];   // full-screen quad helper [I]
 
@@ -79,10 +80,7 @@ void  sub_0b30340(Unk_GfxContext* pCtx, uint32_t x, uint32_t y, uint32_t z, void
 void  sub_0b30710(Unk_GfxContext* pCtx, void* p);
 void* sub_0b436b0(void** pAlloc, uint32_t size, void** ppGpu);
 void  sub_0b437d0(void** pAlloc, Unk_GfxContext* pCtx, void* p, uint32_t size);
-void  SetPsConstantBuffers(Unk_GfxContext* pCtx, uint32_t slot, uint32_t count, void* const* ppBuffers);
-void  sub_0b4b920(Unk_GfxContext* pCtx, void* p, uint32_t a);
-void  sub_0b4b980(Unk_GfxContext* pCtx, void* p);
-void  sub_0b90ea0(void* pQuad, Unk_GfxContext* pCtx, uint32_t a, uint32_t b, uint32_t c,
+void  sub_0b90ea0(void* pQuad, Unk_GfxContext* pCtx, uint32_t a, uint8_t b, uint8_t c,
                   float x0, float y0, float x1, float y1);
 
 // Owner of Render (this is unused; placeholder class).

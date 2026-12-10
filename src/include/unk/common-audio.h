@@ -96,6 +96,7 @@ void sub_0017b70(void* pDialogMgr, Unk_BoxedValue* pOut, Unk_VoxRemap* const* pL
 // ---------------------------------------------------------------------------
 
 struct Unk_SsTrackGroupDef;   // unk/state-script.h
+struct FactDictionary;        // unk/facts.h
 
 struct Unk_VoxActionEntry     // 0x10 bytes [V]
 {
@@ -182,13 +183,68 @@ U64  sub_001f350(U32 id);                      // 0x1f350
 // TU 10 imported-symbol registry, recovered from accesses at 0x14750, 0x14820,
 // 0x14880, 0x14d40 and 0x14f80. Offset-only global layout [V].
 struct Unk_001565d98 {
-    uint8_t pad_00[0x80];
+    uint8_t pad_00[0x3c];
+    uint32_t field_3c;     // [V] initialized to zero at 0x183d6.
+    uint8_t field_40;      // [V] initialized to zero at 0x183dd.
+    uint8_t pad_41[0x3f];
     uint64_t field_80[16]; // [V] slot range begins at 0x1565e18.
     int32_t field_100;     // [V] slot count at 0x1565e98.
     uint8_t field_104;     // [V] set by imported-symbol callbacks.
     uint8_t field_105;     // [V] reset by initialization at 0x14d40.
-    uint8_t field_106;     // [V] set at initialization and cleared at 0x14f80.
+    bool field_106;        // [V] set at initialization, cleared at 0x14f80, and returned by 0x14f90.
+    uint8_t pad_107[0x0d];
+    int32_t field_114;     // [V] timed exclusive-dialog setting value at 0x14fb0.
+    uint8_t field_118[0x20]; // [V] every even byte through +0x136 initialized to 0xff.
 };
 extern Unk_001565d98 g_001565d98; // address 0x1565d98
 extern uint8_t *g_001512a40;      // [V] base pointer used for slot storage
+
+// TU 16 vox request queue operations used by TU 10; argument roles follow call-site dataflow [V].
+void sub_0024170(void *request); // 0x24170 initializes a request record.
+void sub_0024380(void *request, const void *facts); // 0x24380 deep-copies request facts.
+void sub_00241a0(void *request, const FactDictionary *facts); // 0x241a0 copies requested-dialog facts.
+void sub_0024560(void *queue, void *request);        // 0x24560 appends the request.
+extern uint8_t g_001566e08[];                        // TU 10 request queue object.
+extern uint8_t g_001622008[];                        // TU 16 request configuration object.
+extern uint8_t g_001567820[];                        // [V] request allocator lock owner/depth at +0/+0x10.
+
+// TU 10 static initialization and type registration [V].
+extern int32_t g_001565d40;
+extern uint8_t g_001565d50[16];
+extern uint8_t g_001565d60[16];
+extern uint8_t g_001565d70[16];
+extern uint8_t g_001565d80[16];
+extern const uint8_t g_00108af60[16];
+extern const uint8_t g_00108af70[16];
+extern const uint8_t g_00108af80[16];
+extern const uint8_t g_00108af90[16];
+extern const uint8_t g_00108af00[16];
+extern const uint8_t g_00108af10[16];
+extern const uint8_t g_00108af20[16];
+extern const uint8_t g_00108af30[16];
+extern const uint8_t g_00108af40[16];
+extern const uint8_t g_00108af50[16];
+extern const uint8_t g_00108aee0[16];
+extern const uint8_t g_00108aef0[16];
+extern const float g_00108aed0;
+extern const float g_00108aed4;
+extern const uint32_t g_00108b5c0[];
+extern const char g_00108afa0[];
+extern void *vt_01474148[]; // base address 0x1474148.
+extern void *vt_01474198[]; // vtable table base address 0x1474198.
+extern Unk_TypeRecord g_001565ed0;
+
+class DelayedDialogRequest : public Process {
+public:
+    static void *$TypeFactory(void *a, void *existing);
+    uint64_t field_c8;       // +0xc8 [V] conversation-record pointer.
+    uint32_t field_d0;       // +0xd0 [V] conversation id.
+    uint8_t pad_d4[4];
+    uint8_t field_d8[0x20];  // +0xd8 [V] copied conversation parameter block.
+    void *field_f8;           // +0xf8 [V] copied fact map.
+    uint32_t field_100;      // +0x100 [V] frame limit.
+    uint8_t pad_104[4];
+    void *field_108;          // +0x108 [V] pointer from spawn info.
+    uint8_t pad_110[0x10];
+};
 #endif // UNK_COMMON_AUDIO_H

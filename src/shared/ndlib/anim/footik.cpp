@@ -10,10 +10,8 @@
 // Names with image evidence: LegIkChain and Init (assert message and function), SolveLegIk
 // (curated).  Everything else is a placeholder; roles are INFERRED.
 //
-// Header note: unk/leg-ik.h declares Unk_LegIkRequest over its own POD view of Unk_JointChain,
-// which cannot be included together with unk/anim-layer.h (the class hierarchy used here).  The
-// request constructor below therefore writes the request through byte offsets (0x60 bytes;
-// +0x50 the four-float vector of leg-ik.h's Unk_LegIkRequest::m_50).
+// The request type Unk_LegIkRequest is declared in unk/anim-layer.h (moved there from
+// unk/leg-ik.h by o55-ndanim-10).
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
@@ -37,7 +35,6 @@ uint32_t g_1524e90[2][6] = {
     { 0x19d64d2a, 0x0d9c305d, 0xaf33bec5, 0xc00a46f7, 0xe1216d15, 0xfbe2ed54 },
 };
 
-struct Unk_LegIkRequest;
 void sub_09efbd0(const void* pJoints, int joint, Unk_Vec4* pDir, Unk_Vec4* pDir2);   // below
 
 // @func 0x009ef9e0
@@ -66,14 +63,14 @@ bool Unk_LegIkChain::Init(Process* pObj, int8_t legIndex, bool fromRoot)
 
 // @func 0x009efb00
 // Slot 14: refreshes the chain, then stores the two directions of the skeleton joint of chain
-// joint m_joints[1] into the chain's joint data block (+0x30, +0x40).
+// joint m_joints[1] into the chain's joint data block (m_jointData +0x30, +0x40).
 void Unk_LegIkChain::vf_70()
 {
     sub_0a17d80(this);
     void* pAnim = sub_07dea90(sub_0a17130(this));
     const void* pJoints = *(void* const*)((uint8_t*)pAnim + 0x18);
     int joint = sub_0a171b0(this, m_joints[1]);
-    sub_09efbd0(pJoints, joint, (Unk_Vec4*)((uint8_t*)m_28 + 0x30), (Unk_Vec4*)((uint8_t*)m_28 + 0x40));
+    sub_09efbd0(pJoints, joint, &m_jointData->m_30, &m_jointData->m_40);
 }
 
 // @func 0x009efbd0
@@ -103,12 +100,11 @@ void sub_09efbd0(const void* pJoints, int joint, Unk_Vec4* pDir, Unk_Vec4* pDir2
 }
 
 // @func 0x009efc60
-// Unk_LegIkRequest constructor (unk/leg-ik.h): zero 0x60 bytes, +0x50 = (0, pi, -pi, pi).
+// Unk_LegIkRequest constructor: zero the 0x60 bytes, m_50 = (0, pi, -pi, pi).
 void sub_09efc60(Unk_LegIkRequest* pReq)
 {
-    memset(pReq, 0, 0x60);
-    _mm_storeu_ps((float*)((uint8_t*)pReq + 0x50),
-                  _mm_setr_ps(0.0f, 3.14159274f, -3.14159274f, 3.14159274f));
+    __builtin_memset(pReq, 0, sizeof(*pReq));   // -ffreestanding: the builtin gives the inline clear
+    pReq->m_50.m = _mm_setr_ps(0.0f, 3.14159274f, -3.14159274f, 3.14159274f);
 }
 
 // The functions below are emitted here from the inline definitions in unk/anim-layer.h

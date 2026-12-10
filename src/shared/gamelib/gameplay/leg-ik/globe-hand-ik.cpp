@@ -16,62 +16,26 @@
 #include "unk/bound-frame.h"   // BoundFrame::GetLocatorWs
 #include "unk/simd-vec.h"
 #include "unk/process.h"       // U8, U32, I32
+#include "unk/leg-ik.h"        // ILegIk
+#include "unk/anim-layer.h"    // Unk_ArmIkChain, Unk_ArmIkRequest, SolveArmIk
 
 #define GLOBE_HAND_IK_FILE "c:/perforce/discbot02/t1ps4final-1.11/shared/src/gamelib/gameplay/leg-ik/globe-hand-ik.cpp"
 
-// Joint chain (joint-chain.cpp, TU 1133).  Byte +0x40 is the end joint index. [V]
-struct Unk_JointChain
-{
-    U8 pad_00[0x40];
-    int8_t m_endJoint;          // +0x40
-};
-const Unk_Vec4* sub_0a17480(Unk_JointChain* pChain, int joint);   // joint position, world space [I]
-
-// Arm IK solve request (armik.cpp, TU 1124), 0x40 bytes.  The constructor 0xa08b80 zeroes
-// it and sets +0x08 to -1. [V]
-struct Unk_ArmIkRequest
-{
-    Unk_JointChain* m_pChain;   // +0x00
-    I32             m_08;       // +0x08 -1
-    U32             pad_0c;
-    __m128          m_target;   // +0x10 goal position
-    U8              pad_20[0x10];
-    float           m_blend;    // +0x30 [I role]
-    U8              pad_34[0xc];
-};
-void sub_0a08b80(Unk_ArmIkRequest* pReq);   // constructor
-void sub_0a08ba0(Unk_ArmIkRequest* pReq);   // solve
-
-// Base class (leg-ik.cpp, TU 984): +0x08 / +0x10 are set by sub_095ff60 (second pointer =
-// first + 0x48) and relocated by sub_095ff70.
-struct Unk_LegIkBase
-{
-    void* vptr;
-    void* m_08;
-    void* m_10;
-};
-void sub_095ff60(Unk_LegIkBase* self, void* a, void* b);
-void sub_095ff70(Unk_LegIkBase* self, ptrdiff_t delta, uintptr_t lo, uintptr_t hi);
-
-class GlobeHandIk
+// Derived from ILegIk (unk/leg-ik.h).  The base init / relocate (0x95ff60 / 0x95ff70) take the
+// two leg chains; this class adds two arm IK chains (consecutive Unk_ArmIkChain records,
+// 0x50 bytes each, unk/anim-layer.h) at +0x20 / +0x28 and a second InitLegIk (slot 20).
+class GlobeHandIk : public ILegIk
 {
 public:
-    virtual ~GlobeHandIk();                                          // 0, 1
-    virtual void InitLegIk(void* a, void* b);                        // 2
-    virtual void Relocate(ptrdiff_t delta, uintptr_t lo, uintptr_t hi); // 3
-    virtual void vf_20();                                            // 4
-    virtual void vf_28(U8* pCharacter);                              // 5
-    virtual void vf_30(); virtual void vf_38(); virtual void vf_40(); virtual void vf_48();
-    virtual void vf_50(); virtual void vf_58(); virtual void vf_60(); virtual void vf_68();
-    virtual void vf_70(); virtual void vf_78(); virtual void vf_80(); virtual void vf_88();
-    virtual void vf_90(); virtual void vf_98();
-    virtual void InitLegIk(void* a, void* b, Unk_JointChain* pChains);   // 20
+    virtual ~GlobeHandIk();                                                    // 0, 1
+    virtual void InitLegIk(void* a, Unk_LegIkChain* pLegs);                    // 2
+    virtual void Relocate(ptrdiff_t delta, uintptr_t lo, uintptr_t hi);        // 3
+    virtual void vf_20();                                                      // 4
+    virtual void vf_28(U8* pCharacter, void* pArg, bool flag);                 // 5
+    virtual void InitLegIk(void* a, Unk_LegIkChain* pLegs, Unk_ArmIkChain* pArms);   // 20
 
-    void*           m_08;       // +0x08 base fields (sub_095ff60)
-    void*           m_10;       // +0x10
-    U8              pad_18[8];
-    Unk_JointChain* m_pLeft;    // +0x20
-    Unk_JointChain* m_pRight;   // +0x28
+    Unk_ArmIkChain* m_20;       // +0x20 [V 0x966632] first arm chain
+    Unk_ArmIkChain* m_28;       // +0x28 [V 0x96663a] second arm chain (= m_20 + 1)
 };
 
 extern float g_1520ac0;          // globe radius (2.505)
@@ -83,34 +47,34 @@ GlobeHandIk::~GlobeHandIk()
 
 // @func 0x009668e0 sym=_ZN11GlobeHandIkD0Ev
 
-// @func 0x00966590 sym=_ZN11GlobeHandIk9InitLegIkEPvS0_
+// @func 0x00966590 sym=_ZN11GlobeHandIk9InitLegIkEPvP14Unk_LegIkChain
 // Name: InitLegIk [string-evidence: assert function name and message].
-void GlobeHandIk::InitLegIk(void* a, void* b)
+void GlobeHandIk::InitLegIk(void* a, Unk_LegIkChain* b)
 {
     RECON_ASSERTF(false, "false", GLOBE_HAND_IK_FILE, "InitLegIk", 0x13,
                   "This variant of ILegIk::InitLegIk() is not intended to be used on GlobeHandIk");
     InitLegIk(a, b, NULL);
 }
 
-// @func 0x00966620 sym=_ZN11GlobeHandIk9InitLegIkEPvS0_P14Unk_JointChain
-// The two chains are consecutive 0x50-byte records.
-void GlobeHandIk::InitLegIk(void* a, void* b, Unk_JointChain* pChains)
+// @func 0x00966620 sym=_ZN11GlobeHandIk9InitLegIkEPvP14Unk_LegIkChainP14Unk_ArmIkChain
+// The two arm chains are consecutive 0x50-byte records.
+void GlobeHandIk::InitLegIk(void* a, Unk_LegIkChain* pLegs, Unk_ArmIkChain* pArms)
 {
-    sub_095ff60((Unk_LegIkBase*)this, a, b);
-    m_pLeft = pChains;
-    m_pRight = (Unk_JointChain*)((U8*)pChains + 0x50);
+    ILegIk::InitLegIk(a, pLegs);
+    m_20 = pArms;
+    m_28 = pArms + 1;
 }
 
 // @func 0x00966650
 void GlobeHandIk::Relocate(ptrdiff_t delta, uintptr_t lo, uintptr_t hi)
 {
-    sub_095ff70((Unk_LegIkBase*)this, delta, lo, hi);
-    char* q = (char*)m_pLeft;
+    ILegIk::Relocate(delta, lo, hi);
+    char* q = (char*)m_20;
     if (q < (char*)hi && q >= (char*)lo && q)
-        m_pLeft = (Unk_JointChain*)(q + delta);
-    q = (char*)m_pRight;
+        m_20 = (Unk_ArmIkChain*)(q + delta);
+    q = (char*)m_28;
     if (q < (char*)hi && q >= (char*)lo && q)
-        m_pRight = (Unk_JointChain*)(q + delta);
+        m_28 = (Unk_ArmIkChain*)(q + delta);
 }
 
 // @func 0x009666b0
@@ -121,15 +85,15 @@ void GlobeHandIk::vf_20()
 // Pushes the end joint of a chain out of the globe with an arm IK solve.
 #define UNK_PUSH_OUT_OF_GLOBE(member, req)                                                      \
     {                                                                                           \
-        __m128 d = _mm_sub_ps(sub_0a17480(member, member->m_endJoint)->m, sphere);              \
+        __m128 d = _mm_sub_ps(sub_0a17480(member, member->m_joints[3])->m, sphere);              \
         __m128 lenSq = UnkV_Dot3(d, d);                                                         \
         __m128 r = UnkV_RsqrtNR(lenSq);                                                         \
         __m128 len = UnkV_SafeSqrt(lenSq);                                                      \
         if (_mm_cvtss_f32(radius) > _mm_cvtss_f32(len)) {                                       \
             req.m_pChain = member;                                                              \
-            req.m_target = _mm_add_ps(_mm_mul_ps(_mm_mul_ps(d, r), radiusSplat), sphere);       \
+            req.m_target.m = _mm_add_ps(_mm_mul_ps(_mm_mul_ps(d, r), radiusSplat), sphere);       \
             req.m_blend = 1.0f;                                                                 \
-            sub_0a08ba0(&req);                                                                  \
+            SolveArmIk(&req);                                                                   \
         }                                                                                       \
     }
 
@@ -137,16 +101,14 @@ void GlobeHandIk::vf_20()
 // INFERRED: per-frame update: pushes both hands out of the globe.  MISMATCH: vmovups vs
 // vmovaps and one commuted vaddps (compiler differences).  The character's bound
 // frame (+0xd0) locator is fetched but unused.
-void GlobeHandIk::vf_28(U8* pCharacter)
+void GlobeHandIk::vf_28(U8* pCharacter, void* pArg, bool flag)
 {
     __m128 radius = _mm_set_ss(g_1520ac0);
     Locator loc = ((BoundFrame*)(pCharacter + 0xd0))->GetLocatorWs();
     (void)loc;
-    Unk_ArmIkRequest right, left;   // declaration order gives the original stack layout
-    sub_0a08b80(&left);
-    sub_0a08b80(&right);
+    Unk_ArmIkRequest req[2];        // constructor 0xa08b80; [0] (lower address) built first
     __m128 sphere = _mm_insert_ps(_mm_setr_ps(9.0f, -12.0f, -132.5f, 0.0f), radius, 0x30);
     __m128 radiusSplat = _mm_shuffle_ps(radius, radius, 0);
-    UNK_PUSH_OUT_OF_GLOBE(m_pLeft, left)
-    UNK_PUSH_OUT_OF_GLOBE(m_pRight, right)
+    UNK_PUSH_OUT_OF_GLOBE(m_20, req[0])
+    UNK_PUSH_OUT_OF_GLOBE(m_28, req[1])
 }

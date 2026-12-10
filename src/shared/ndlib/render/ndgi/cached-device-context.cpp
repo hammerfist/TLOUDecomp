@@ -1,140 +1,207 @@
-// Reconstruction of shared/src/ndlib/render/ndgi/cached-device-context.cpp (TU 1316,
-// 0xb4a920..0xb4c5e5, 19 functions; 14 reconstructed here) by render-1.  Path from the
-// __FILE__ string of its asserts.
+// shared/src/ndlib/render/ndgi/cached-device-context.cpp (TU 1316, 0xb4a920..0xb4c5e5, 19 functions).
+// Reconstruction by o55-rnd-5.  Path from the assert file string (0xb4b9f6).
 //
-// Redundant-state filters over the device context (Unk_GfxContext): each setter remembers the
-// last value it passed to the ndgi-orbis-device-context.cpp setter (TU 1312) and skips the call
-// when caching is on (g_181a770 +0x7b3) and the value is unchanged.  Array setters (constant
-// buffers, samplers, textures) assert that neither the cache nor the source array lives in
-// Garlic memory (the two areas of sub_0c7d240 / sub_0c7d270), compare with memcmp only when
-// caching is on, and always copy the new values into the cache after the device call.
+// The cached device context (Unk_GfxContext, layout in unk/render.h): a wrapper over the ndgi
+// device context (TU 1312) that remembers the blend state, shaders, constant buffers, samplers
+// and textures last set, and skips a device call when the same state is set again while the
+// cache switch g_181a770[0x7b3] is on.
 //
-// Not reconstructed (claims released): 0xb4ab00, 0xb4ae10, 0xb4b060, 0xb4b2c0 and 0xb4b5b0,
-// the reset/init routines (memset plus long runs of stores over the cached state).
+// Names with image evidence: SetVs/PsConstantBuffers, SetVs/PsSamplers, SetVs/PsTextures
+// (function strings of their asserts), the m_ahCurrent* members and kMax* constants (assert
+// text), IsGarlicPtr (assert text; inlined, so the helper here is a reconstruction of that
+// inline).  Everything else is a placeholder.
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
 
 #include "unk/nd-tu-statics.h"
 #include "unk/assert.h"
-#include "unk/corelib-memory.h"   // sub_0c7d240, sub_0c7d270, Unk_MemoryArea_8018
+#include "unk/startup.h"          // Unk_AllocContext
+#include "unk/corelib-memory.h"   // sub_0c7d240, sub_0c7d270 (memory areas)
 #include "unk/memory.h"           // sub_0c7ba60, sub_0c7bfc0
-#include "unk/camera.h"        // g_181a770
-#include "unk/render.h"
+#include "unk/level.h"            // g_181a770, sub_0c81270
+#include "unk/render.h"           // Unk_GfxContext, the ndgi device calls
 
-static const char s_file[] = "c:/perforce/discbot02/t1ps4final-1.11/shared/src/ndlib/render/ndgi/cached-device-context.cpp";
+#define CACHED_DEVICE_CONTEXT_FILE \
+    "c:/perforce/discbot02/t1ps4final-1.11/shared/src/ndlib/render/ndgi/cached-device-context.cpp"
 
-// Names from assert text; values [V].
-static const uint32_t kMaxConstantBuffers = 16;
-static const uint32_t kMaxSamplerStates = 16;
-static const uint32_t kMaxTextures = 128;
-
-// The cached state lives in Unk_NdgiDeviceContext (unk/render.h), the shared view of the
-// incomplete Unk_GfxContext.
-static inline Unk_NdgiDeviceContext* Cached(Unk_GfxContext* pCtx)
+// The cache switch.  INFERRED role from its use in every setter.
+static inline bool Unk_StateCacheEnabled()
 {
-    return (Unk_NdgiDeviceContext*)pCtx;
+    return *(const bool*)&g_181a770[0x7b3];   // INFERRED: a bool flag
 }
 
-static inline bool CachingEnabled()
+// Pointer inside a memory area (start, size in MiB).
+static inline bool Unk_IsInArea(const Unk_MemoryArea_8018* pArea, const void* p)
 {
-    return ((const Unk_RenderOptions*)g_181a770)->field_7b3;
+    const uint8_t* const start = sub_0c7ba60(pArea);
+    const uint32_t sizeMB = sub_0c7bfc0(pArea);
+    return (const uint8_t*)p >= start && (const uint8_t*)p < start + ((uint64_t)sizeMB << 20);
 }
 
-static inline bool InArea(const Unk_MemoryArea_8018* area, const void* p)
-{
-    const uint8_t* start = sub_0c7ba60(area);
-    uint32_t sizeMB = sub_0c7bfc0(area);
-    return start <= (const uint8_t*)p && (const uint8_t*)p < start + ((uint64_t)sizeMB << 20);
-}
-
-// Both areas are fetched before either is tested.
+// IsGarlicPtr [N assert text]: inside one of the two memory areas sub_0c7d240 / sub_0c7d270.
 static inline bool IsGarlicPtr(const void* p)
 {
-    Unk_MemoryArea_8018* a = sub_0c7d240();
-    Unk_MemoryArea_8018* b = sub_0c7d270();
-    return InArea(a, p) || InArea(b, p);
+    Unk_MemoryArea_8018* const pA = sub_0c7d240();
+    Unk_MemoryArea_8018* const pB = sub_0c7d270();
+    return Unk_IsInArea(pA, p) || Unk_IsInArea(pB, p);
 }
 
-static const float s_defaultBlendFactor[4] = { 1.0f, 1.0f, 1.0f, 1.0f };
+static const float s_defaultBlendFactor[4] = { 1.0f, 1.0f, 1.0f, 1.0f };   // 0x1178e50
 
 // @func 0x00b4a920 sym=_ZL11sub_0b4a920PcmPKcz
 // @func 0x00b4a9e0 sym=_ZL11sub_0b4a9e0PKcibS0_z
 ND_TU_STATIC_HELPERS(sub_0b4a920, sub_0b4a9e0)
 
-// @func 0x00b4b840
-// The masks are not cached: a targetMask other than 0xff or a non-NULL pMask always reaches the
-// device.
-void sub_0b4b840(Unk_GfxContext* pCtx, void* pBlendState, const float* pBlendFactor, const uint32_t* pMask,
-                 uint8_t targetMask)
+// @func 0x00b4ab00
+Unk_GfxContext* sub_0b4ab00(uint32_t a, void* b, uint32_t c, void* d, const Unk_AllocContext* pAllocCtx)
 {
-    Unk_NdgiDeviceContext* c = Cached(pCtx);
-    const float* factor = pBlendFactor ? pBlendFactor : s_defaultBlendFactor;
-    if (c->field_e8d8 == pBlendState && CachingEnabled() &&
-        factor[0] == c->field_e8e0[0] && factor[1] == c->field_e8e0[1] && factor[2] == c->field_e8e0[2] &&
-        targetMask == 0xff && !pMask && factor[3] == c->field_e8e0[3])
+    Unk_AllocContext ctx;
+    ctx.field_00 = pAllocCtx->field_00;
+    Unk_GfxContext* const pCtx = (Unk_GfxContext*)sub_0c81270(sizeof(Unk_GfxContext), &ctx, 0x80);
+    sub_0b4b2c0(pCtx, a, b, c, d, pAllocCtx);
+    return pCtx;
+}
+
+// @func 0x00b4ae10
+void sub_0b4ae10(Unk_GfxContext* pCtx)
+{
+    sub_0b2f150(pCtx, NULL);
+    sub_0b4b060(pCtx);
+    pCtx->m_f320 = 0;
+    pCtx->m_f328 = 0;
+}
+
+// @func 0x00b4b060
+// Forget every cached state.
+void sub_0b4b060(Unk_GfxContext* pCtx)
+{
+    pCtx->m_e8d0 = 0;
+    pCtx->m_e8d8 = NULL;
+    pCtx->m_e8e0[0] = 0.0f;
+    pCtx->m_e8e0[1] = 0.0f;
+    pCtx->m_e8e0[2] = 0.0f;
+    pCtx->m_e8e0[3] = 0.0f;
+    pCtx->m_e8f0 = NULL;
+    pCtx->m_e8f8 = 0;
+    pCtx->m_e8fc = 0;
+    pCtx->m_e900 = NULL;
+    for (uint32_t i = 0; i < kMaxConstantBuffers; ++i) {
+        pCtx->m_ahCurrentVsConstantBuffers[i] = NULL;
+        pCtx->m_ahCurrentPsConstantBuffers[i] = NULL;
+    }
+    for (uint32_t i = 0; i < kMaxSamplerStates; ++i) {
+        pCtx->m_ahCurrentVsSamplerStates[i] = NULL;
+        pCtx->m_ahCurrentPsSamplerStates[i] = NULL;
+    }
+    pCtx->m_f308 = NULL;
+    pCtx->m_f310 = NULL;
+    pCtx->m_f318 = NULL;
+    for (uint32_t i = 0; i < kMaxTextures; ++i) {
+        pCtx->m_ahCurrentVsTextures[i] = NULL;
+        pCtx->m_ahCurrentPsTextures[i] = NULL;
+    }
+}
+
+// @func 0x00b4b2c0
+// Construct in place: device part, then the cache members, then Init.
+void sub_0b4b2c0(Unk_GfxContext* pCtx, uint32_t a, void* b, uint32_t c, void* d,
+                 const Unk_AllocContext* pAllocCtx)
+{
+    sub_0b2f150(pCtx, b);
+    pCtx->m_e8d8 = NULL;
+    pCtx->m_e8f0 = NULL;
+    pCtx->m_f320 = 0;
+    pCtx->m_e900 = NULL;
+    memset(pCtx->m_ahCurrentVsConstantBuffers, 0,
+           (uint8_t*)&pCtx->m_f308 - (uint8_t*)pCtx->m_ahCurrentVsConstantBuffers);   // INFERRED: member initializers
+    sub_0b4b5b0(pCtx, a, b, c, d, pAllocCtx);
+}
+
+// @func 0x00b4b5b0
+void sub_0b4b5b0(Unk_GfxContext* pCtx, uint32_t a, void* b, uint32_t c, void* d,
+                 const Unk_AllocContext* pAllocCtx)
+{
+    pCtx->m_f328 = a;
+    pCtx->m_e8c0 = d;
+    pCtx->m_e890 = b;
+    Unk_AllocContext ctx;
+    ctx.field_00 = pAllocCtx->field_00;
+    sub_0b2b790(pCtx, a >> 1, a >> 1, d, c, &ctx);
+    sub_0b4b060(pCtx);
+}
+
+// @func 0x00b4b840
+// Blend state and factor (NULL factor = 1, 1, 1, 1).  The comparison order (factor x, y, z,
+// mask, p4, factor w) is the original's.
+void sub_0b4b840(Unk_GfxContext* pCtx, void* p, const float* pFactor, const void* p4, uint8_t mask)
+{
+    const float* const f = pFactor ? pFactor : s_defaultBlendFactor;
+    if (pCtx->m_e8d8 == p && Unk_StateCacheEnabled() && f[0] == pCtx->m_e8e0[0] &&
+        f[1] == pCtx->m_e8e0[1] && f[2] == pCtx->m_e8e0[2] && mask == 0xff && p4 == NULL &&
+        f[3] == pCtx->m_e8e0[3])
         return;
-    sub_0b2f730(pCtx, pBlendState, factor, pMask, targetMask);
-    c->field_e8d8 = pBlendState;
-    c->field_e8e0[0] = factor[0];
-    c->field_e8e0[1] = factor[1];
-    c->field_e8e0[2] = factor[2];
-    c->field_e8e0[3] = factor[3];
+    sub_0b2f730(pCtx, p, f, p4, mask);
+    pCtx->m_e8d8 = p;
+    pCtx->m_e8e0[0] = f[0];
+    pCtx->m_e8e0[1] = f[1];
+    pCtx->m_e8e0[2] = f[2];
+    pCtx->m_e8e0[3] = f[3];
 }
 
 // @func 0x00b4b920
-void sub_0b4b920(Unk_GfxContext* pCtx, void* pDepthState, uint32_t stencilRef)
+void sub_0b4b920(Unk_GfxContext* pCtx, void* p, uint32_t a)
 {
-    Unk_NdgiDeviceContext* c = Cached(pCtx);
-    if (c->field_e8f0 == pDepthState && c->field_e8f8 == stencilRef && CachingEnabled())
+    if (pCtx->m_e8f0 == p && pCtx->m_e8f8 == a && Unk_StateCacheEnabled())
         return;
-    sub_0b2f7f0(pCtx, pDepthState, stencilRef);
-    c->field_e8f0 = pDepthState;
-    c->field_e8f8 = stencilRef;
+    sub_0b2f7f0(pCtx, p, a);
+    pCtx->m_e8f0 = p;
+    pCtx->m_e8f8 = a;
 }
 
 // @func 0x00b4b980
-void sub_0b4b980(Unk_GfxContext* pCtx, void* pRasterState)
+void sub_0b4b980(Unk_GfxContext* pCtx, void* p)
 {
-    Unk_NdgiDeviceContext* c = Cached(pCtx);
-    if (c->field_e900 == pRasterState && CachingEnabled())
+    if (pCtx->m_e900 == p && Unk_StateCacheEnabled())
         return;
-    sub_0b2ff00(pCtx, pRasterState);
-    c->field_e900 = pRasterState;
+    sub_0b2ff00(pCtx, p);
+    pCtx->m_e900 = p;
 }
 
 // @func 0x00b4b9c0
 void SetVsConstantBuffers(Unk_GfxContext* pCtx, uint32_t startSlot, uint32_t numBuffers,
                           void* const* phConstantBuffers)
 {
-    RECON_ASSERT(startSlot + numBuffers <= kMaxConstantBuffers, "startSlot + numBuffers <= kMaxConstantBuffers",
-                 s_file, "SetVsConstantBuffers", 0x92);
-    void** cache = &Cached(pCtx)->m_ahCurrentVsConstantBuffers[startSlot];
-    RECON_ASSERT(!IsGarlicPtr(cache) && !IsGarlicPtr(phConstantBuffers),
+    RECON_ASSERT(startSlot + numBuffers <= kMaxConstantBuffers,
+                 "startSlot + numBuffers <= kMaxConstantBuffers", CACHED_DEVICE_CONTEXT_FILE,
+                 "SetVsConstantBuffers", 0x92);
+    void** const pCached = &pCtx->m_ahCurrentVsConstantBuffers[startSlot];
+    RECON_ASSERT(!IsGarlicPtr(pCached) && !IsGarlicPtr(phConstantBuffers),
                  "!IsGarlicPtr(&m_ahCurrentVsConstantBuffers[startSlot]) && !IsGarlicPtr(phConstantBuffers)",
-                 s_file, "SetVsConstantBuffers", 0x94);
-    size_t bytes = (size_t)numBuffers * sizeof(void*);
-    if (CachingEnabled() && memcmp(cache, phConstantBuffers, bytes) == 0)
+                 CACHED_DEVICE_CONTEXT_FILE, "SetVsConstantBuffers", 0x94);
+    const size_t size = numBuffers * sizeof(void*);
+    if (Unk_StateCacheEnabled() && memcmp(pCached, phConstantBuffers, size) == 0)
         return;
     sub_0b31bb0(pCtx, startSlot, numBuffers, phConstantBuffers);
-    memcpy(cache, phConstantBuffers, bytes);
+    memcpy(pCached, phConstantBuffers, size);
 }
 
 // @func 0x00b4bb90
 void SetPsConstantBuffers(Unk_GfxContext* pCtx, uint32_t startSlot, uint32_t numBuffers,
                           void* const* phConstantBuffers)
 {
-    RECON_ASSERT(startSlot + numBuffers <= kMaxConstantBuffers, "startSlot + numBuffers <= kMaxConstantBuffers",
-                 s_file, "SetPsConstantBuffers", 0xa0);
-    void** cache = &Cached(pCtx)->m_ahCurrentPsConstantBuffers[startSlot];
-    RECON_ASSERT(!IsGarlicPtr(cache) && !IsGarlicPtr(phConstantBuffers),
+    RECON_ASSERT(startSlot + numBuffers <= kMaxConstantBuffers,
+                 "startSlot + numBuffers <= kMaxConstantBuffers", CACHED_DEVICE_CONTEXT_FILE,
+                 "SetPsConstantBuffers", 0xa0);
+    void** const pCached = &pCtx->m_ahCurrentPsConstantBuffers[startSlot];
+    RECON_ASSERT(!IsGarlicPtr(pCached) && !IsGarlicPtr(phConstantBuffers),
                  "!IsGarlicPtr(&m_ahCurrentPsConstantBuffers[startSlot]) && !IsGarlicPtr(phConstantBuffers)",
-                 s_file, "SetPsConstantBuffers", 0xa2);
-    size_t bytes = (size_t)numBuffers * sizeof(void*);
-    if (CachingEnabled() && memcmp(cache, phConstantBuffers, bytes) == 0)
+                 CACHED_DEVICE_CONTEXT_FILE, "SetPsConstantBuffers", 0xa2);
+    const size_t size = numBuffers * sizeof(void*);
+    if (Unk_StateCacheEnabled() && memcmp(pCached, phConstantBuffers, size) == 0)
         return;
     sub_0b31c70(pCtx, startSlot, numBuffers, phConstantBuffers);
-    memcpy(cache, phConstantBuffers, bytes);
+    memcpy(pCached, phConstantBuffers, size);
 }
 
 // @func 0x00b4bd60
@@ -142,16 +209,17 @@ void SetVsSamplers(Unk_GfxContext* pCtx, uint32_t startSlot, uint32_t numSampler
                    void* const* phSamplerState)
 {
     RECON_ASSERT(startSlot + numSamplerStates <= kMaxSamplerStates,
-                 "startSlot + numSamplerStates <= kMaxSamplerStates", s_file, "SetVsSamplers", 0xad);
-    void** cache = &Cached(pCtx)->m_ahCurrentVsSamplerStates[startSlot];
-    RECON_ASSERT(!IsGarlicPtr(cache) && !IsGarlicPtr(phSamplerState),
+                 "startSlot + numSamplerStates <= kMaxSamplerStates", CACHED_DEVICE_CONTEXT_FILE,
+                 "SetVsSamplers", 0xad);
+    void** const pCached = &pCtx->m_ahCurrentVsSamplerStates[startSlot];
+    RECON_ASSERT(!IsGarlicPtr(pCached) && !IsGarlicPtr(phSamplerState),
                  "!IsGarlicPtr(&m_ahCurrentVsSamplerStates[startSlot]) && !IsGarlicPtr(phSamplerState)",
-                 s_file, "SetVsSamplers", 0xaf);
-    size_t bytes = (size_t)numSamplerStates * sizeof(void*);
-    if (CachingEnabled() && memcmp(cache, phSamplerState, bytes) == 0)
+                 CACHED_DEVICE_CONTEXT_FILE, "SetVsSamplers", 0xaf);
+    const size_t size = numSamplerStates * sizeof(void*);
+    if (Unk_StateCacheEnabled() && memcmp(pCached, phSamplerState, size) == 0)
         return;
     sub_0b31f10(pCtx, startSlot, numSamplerStates, phSamplerState);
-    memcpy(cache, phSamplerState, bytes);
+    memcpy(pCached, phSamplerState, size);
 }
 
 // @func 0x00b4bf30
@@ -159,92 +227,87 @@ void SetPsSamplers(Unk_GfxContext* pCtx, uint32_t startSlot, uint32_t numSampler
                    void* const* phSamplerState)
 {
     RECON_ASSERT(startSlot + numSamplerStates <= kMaxSamplerStates,
-                 "startSlot + numSamplerStates <= kMaxSamplerStates", s_file, "SetPsSamplers", 0xbb);
-    void** cache = &Cached(pCtx)->m_ahCurrentPsSamplerStates[startSlot];
-    RECON_ASSERT(!IsGarlicPtr(cache) && !IsGarlicPtr(phSamplerState),
+                 "startSlot + numSamplerStates <= kMaxSamplerStates", CACHED_DEVICE_CONTEXT_FILE,
+                 "SetPsSamplers", 0xbb);
+    void** const pCached = &pCtx->m_ahCurrentPsSamplerStates[startSlot];
+    RECON_ASSERT(!IsGarlicPtr(pCached) && !IsGarlicPtr(phSamplerState),
                  "!IsGarlicPtr(&m_ahCurrentPsSamplerStates[startSlot]) && !IsGarlicPtr(phSamplerState)",
-                 s_file, "SetPsSamplers", 0xbd);
-    size_t bytes = (size_t)numSamplerStates * sizeof(void*);
-    if (CachingEnabled() && memcmp(cache, phSamplerState, bytes) == 0)
+                 CACHED_DEVICE_CONTEXT_FILE, "SetPsSamplers", 0xbd);
+    const size_t size = numSamplerStates * sizeof(void*);
+    if (Unk_StateCacheEnabled() && memcmp(pCached, phSamplerState, size) == 0)
         return;
     sub_0b31f70(pCtx, startSlot, numSamplerStates, phSamplerState);
-    memcpy(cache, phSamplerState, bytes);
+    memcpy(pCached, phSamplerState, size);
 }
 
 // @func 0x00b4c100
-// After the device call each non-NULL texture is passed to sub_0b43d00 with +0xe8c0.
-void SetVsTextures(Unk_GfxContext* pCtx, uint32_t startSlot, uint32_t numTextures, void* const* phTexture)
+void SetVsTextures(Unk_GfxContext* pCtx, uint32_t startSlot, uint32_t numTextures,
+                   void* const* phTexture)
 {
-    RECON_ASSERT(startSlot + numTextures <= kMaxTextures, "startSlot + numTextures <= kMaxTextures", s_file,
+    RECON_ASSERT(startSlot + numTextures <= kMaxTextures,
+                 "startSlot + numTextures <= kMaxTextures", CACHED_DEVICE_CONTEXT_FILE,
                  "SetVsTextures", 0xd7);
-    void** cache = &Cached(pCtx)->m_ahCurrentVsTextures[startSlot];
-    RECON_ASSERT(!IsGarlicPtr(cache) && !IsGarlicPtr(phTexture),
-                 "!IsGarlicPtr(&m_ahCurrentVsTextures[startSlot]) && !IsGarlicPtr(phTexture)", s_file,
-                 "SetVsTextures", 0xd9);
-    if (CachingEnabled() && memcmp(cache, phTexture, (size_t)numTextures * sizeof(void*)) == 0)
+    void** const pCached = &pCtx->m_ahCurrentVsTextures[startSlot];
+    RECON_ASSERT(!IsGarlicPtr(pCached) && !IsGarlicPtr(phTexture),
+                 "!IsGarlicPtr(&m_ahCurrentVsTextures[startSlot]) && !IsGarlicPtr(phTexture)",
+                 CACHED_DEVICE_CONTEXT_FILE, "SetVsTextures", 0xd9);
+    if (Unk_StateCacheEnabled() && memcmp(pCached, phTexture, numTextures * sizeof(void*)) == 0)
         return;
     sub_0b321b0(pCtx, startSlot, numTextures, phTexture);
-    if (numTextures) {
-        void* p = Cached(pCtx)->field_e8c0;
-        void* const* pTex = phTexture;
-        for (uint32_t i = numTextures; i != 0; i--, pTex++) {
-            if (*pTex)
-                sub_0b43d00(pTex, p);
-        }
+    void* const p = pCtx->m_e8c0;
+    for (uint32_t i = 0; i < numTextures; ++i) {
+        if (phTexture[i])
+            sub_0b43d00(&phTexture[i], p);
     }
-    memcpy(cache, phTexture, (size_t)numTextures * sizeof(void*));
+    memcpy(pCached, phTexture, numTextures * sizeof(void*));
 }
 
 // @func 0x00b4c320
-void SetPsTextures(Unk_GfxContext* pCtx, uint32_t startSlot, uint32_t numTextures, void* const* phTexture)
+void SetPsTextures(Unk_GfxContext* pCtx, uint32_t startSlot, uint32_t numTextures,
+                   void* const* phTexture)
 {
-    RECON_ASSERT(startSlot + numTextures <= kMaxTextures, "startSlot + numTextures <= kMaxTextures", s_file,
+    RECON_ASSERT(startSlot + numTextures <= kMaxTextures,
+                 "startSlot + numTextures <= kMaxTextures", CACHED_DEVICE_CONTEXT_FILE,
                  "SetPsTextures", 0xe6);
-    void** cache = &Cached(pCtx)->m_ahCurrentPsTextures[startSlot];
-    RECON_ASSERT(!IsGarlicPtr(cache) && !IsGarlicPtr(phTexture),
-                 "!IsGarlicPtr(&m_ahCurrentPsTextures[startSlot]) && !IsGarlicPtr(phTexture)", s_file,
-                 "SetPsTextures", 0xe8);
-    if (CachingEnabled() && memcmp(cache, phTexture, (size_t)numTextures * sizeof(void*)) == 0)
+    void** const pCached = &pCtx->m_ahCurrentPsTextures[startSlot];
+    RECON_ASSERT(!IsGarlicPtr(pCached) && !IsGarlicPtr(phTexture),
+                 "!IsGarlicPtr(&m_ahCurrentPsTextures[startSlot]) && !IsGarlicPtr(phTexture)",
+                 CACHED_DEVICE_CONTEXT_FILE, "SetPsTextures", 0xe8);
+    if (Unk_StateCacheEnabled() && memcmp(pCached, phTexture, numTextures * sizeof(void*)) == 0)
         return;
     sub_0b321d0(pCtx, startSlot, numTextures, phTexture);
-    if (numTextures) {
-        void* p = Cached(pCtx)->field_e8c0;
-        void* const* pTex = phTexture;
-        for (uint32_t i = numTextures; i != 0; i--, pTex++) {
-            if (*pTex)
-                sub_0b43d00(pTex, p);
-        }
+    void* const p = pCtx->m_e8c0;
+    for (uint32_t i = 0; i < numTextures; ++i) {
+        if (phTexture[i])
+            sub_0b43d00(&phTexture[i], p);
     }
-    memcpy(cache, phTexture, (size_t)numTextures * sizeof(void*));
+    memcpy(pCached, phTexture, numTextures * sizeof(void*));
 }
 
 // @func 0x00b4c540
-void sub_0b4c540(Unk_GfxContext* pCtx, void* p)
+void sub_0b4c540(Unk_GfxContext* pCtx, void* pVs)
 {
-    Unk_NdgiDeviceContext* c = Cached(pCtx);
-    if (c->field_f308 == p && CachingEnabled())
+    if (pCtx->m_f308 == pVs && Unk_StateCacheEnabled())
         return;
-    sub_0b32430(pCtx, p);
-    c->field_f308 = p;
+    sub_0b32430(pCtx, pVs);
+    pCtx->m_f308 = pVs;
 }
 
 // @func 0x00b4c580
-void sub_0b4c580(Unk_GfxContext* pCtx, void* p)
+void sub_0b4c580(Unk_GfxContext* pCtx, void* pPs)
 {
-    Unk_NdgiDeviceContext* c = Cached(pCtx);
-    if (c->field_f310 == p && CachingEnabled())
+    if (pCtx->m_f310 == pPs && Unk_StateCacheEnabled())
         return;
-    sub_0b325c0(pCtx, p);
-    c->field_f310 = p;
+    sub_0b325c0(pCtx, pPs);
+    pCtx->m_f310 = pPs;
 }
 
 // @func 0x00b4c5c0
-// No device call: the caller does the work when this returns false.
+// Record p; true when it was already the recorded value and the cache is on.
 bool sub_0b4c5c0(Unk_GfxContext* pCtx, void* p)
 {
-    Unk_NdgiDeviceContext* c = Cached(pCtx);
-    bool same = c->field_f318 == p;
-    bool enabled = CachingEnabled();
-    c->field_f318 = p;
-    return enabled && same;
+    const bool same = pCtx->m_f318 == p;
+    const bool enabled = Unk_StateCacheEnabled();
+    pCtx->m_f318 = p;
+    return same & enabled;
 }

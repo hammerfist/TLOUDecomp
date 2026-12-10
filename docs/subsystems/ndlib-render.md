@@ -3,40 +3,11 @@
 Original `shared/src/ndlib/render/` (TUs 1233-1471 with gaps). Shared declarations: `src/include/unk/render.h`.
 This page starts with the `ndgi` submission path; add sections as TUs land.
 
-## ndgi/frame-submission.cpp (TU 1315, render-1)
+## ndgi/frame-submission.cpp (TU 1315)
 
-7 functions, 0xb49c70..0xb4a91d, all `reconstructed` / `compiles` (modern clang: 1 MATCH*, 6 MISMATCH;
-the differences seen are compiler-only: lea+load of the extern globals, `strcpy` not folded).
-
-**Request queue.** `sub_0b49e50` appends an `Unk_FrameSubmitRequest*` to a 4-slot FIFO (`g_1a39250`,
-count `g_1a39270`) under `g_1a39290` and signals `g_1a392b0`. There is no capacity check. Callers:
-0xb28810, 0xb28a30 (not reconstructed). `sub_0b49eb0` creates the mutex, condition variable and the
-"Frame Submission" thread (stack 0x10000, priority 699, all CPUs, joinable); `sub_0b4a740` joins and
-destroys them, but nothing tells the thread to stop.
-
-**PerformSubmissionThread** (0xb49f60) pops one request at a time and first waits for frame
-`m_frameNumber - 3` (`sub_09b2060`, 1 ms sleeps). Then one of three paths:
-
-| Request | What it does |
-|---|---|
-| `m_flip` (+0x00) | `sceGnmSubmitAndFlipCommandBuffers` with the request's own buffer/flip fields, assert `status == SCE_GNM_OK` (line 0x21e), then `sub_0abb870` (submit-done keep-alive) and an rdtsc into the frame record +0x9d0 |
-| `m_batch` (+0x01) | Groups consecutive entries with the same target into scratch arrays (ScopedTempAllocator); the graphics ring goes through `sceGnmSubmitCommandBuffers`, a queue through the local ring writer `sub_0b4a780`, except the final group, which uses the SDK queue submit 0xdd0420 |
-| neither | One submit per entry. With the debug byte `g_181a770[+0x34]` set, spins until the entry's label equals the frame number; more than 2 s (time inside `sub_09b33b0` excluded) prints "Context '%s' did not complete in %.2f sec." on channel 6, dumps the buffer (`sub_0b4f020`) and breaks with `int 0x41` |
-
-**Ring writer** `sub_0b4a780`: writes indirect-buffer calls (`sub_0e0cab0`) into `Unk_GpuQueue::m_ring`,
-padding and wrapping when fewer than 4 dwords remain, waiting while full (read offset == write + 1), and
-ringing `sceGnmDingDong` for each new write offset. Its "last kicked" offset starts at `(write - end)`, so
-the first comparison always differs.
-
-**Layouts** (`unk/render.h`): `Unk_FrameSubmitRequest` (0x60 used), `Unk_FrameSubmitEntry` (0x50),
-`Unk_FrameSubmitFrame` (+0x00, +0x9d0), `Unk_GpuQueue` (+0x08, +0x10, ring at +0x18), `Unk_GpuRing`.
-
-### Open questions
-
-* Who fills requests (0xb28810 / 0xb28a30, probably ndgi-orbis) and what sets `m_batch`.
-* `sub_09b2060` (frame-params.cpp) and `sub_09b33b0` (TU 1062): roles inferred only.
-* Whether `Unk_GpuQueue` is the `Unk_ComputeQueue` of `ngen/compute-queue-mgr.cpp`.
-* The `ppNames` array in the batch path is filled and never read.
+Reconstructed on master by o55-rnd-5 in parallel; that version is the one in the tree. render-1's
+version was dropped when master was merged into this branch, so there is one definition per
+function.
 
 ## ngen/shader-pool.cpp (TU 1443, render-1)
 
@@ -145,17 +116,11 @@ it on failure. Not reconstructed: `InitializeExrImage` 0xbaf7c0, the channel add
 the writer 0xbb0f80. The capture path in gamelib (`CutsceneCaptureRenderSaveScreenshotBufferToDisk`)
 is the only user.
 
-## ndgi/cached-device-context.cpp (TU 1316, render-1)
+## ndgi/cached-device-context.cpp (TU 1316)
 
-Redundant-state filters over the device context: blend (state, factor; mask not cached), depth
-and stencil reference, raster, three single-pointer states (+0xf308/+0xf310/+0xf318), and the
-array setters `Set{Vs,Ps}{ConstantBuffers,Samplers,Textures}` (16 / 16 / 128 slots,
-`m_ahCurrent*` arrays from +0xe908, names from assert text). The filter is on when
-`g_181a770 +0x7b3` (`Unk_RenderOptions::field_7b3`) is set. Array setters assert that neither
-array is in Garlic memory (an inline `IsGarlicPtr` over the areas of `sub_0c7d240` / `sub_0c7d270`).
-Texture setters also pass every non-NULL texture to `sub_0b43d00` with +0xe8c0. The cached layout
-is a file-local overlay (`Unk_CachedDeviceContext`) of the incomplete `Unk_GfxContext`. The five
-reset/init routines (0xb4ab00..0xb4b5b0) are not reconstructed.
+Reconstructed on master by o55-rnd-5 in parallel; that version is the one in the tree. render-1's
+version was dropped when master was merged into this branch, so there is one definition per
+function.
 
 ## ndgi/ndgi-orbis-device-context.cpp (TU 1312, render-1)
 
@@ -206,28 +171,11 @@ Reconstructed upstream by o55-rnd-3 in parallel; that version is the one in the 
 version was dropped when this branch was rebased onto master, so there is one definition per
 function. Declarations are in the o55-rnd-3 section of `unk/render.h`.
 
-## post/post-shape-win.cpp (TU 1339, render-1)
+## post/post-shape-win.cpp (TU 1339)
 
-All 17 functions. `Unk_PostShapes` (`unk/render.h`) holds the shared post-processing geometry:
-* a unit quad, a full-screen triangle, a quad at z = 1 and a ±1 cube, copied from stack arrays;
-* a 10 x 10 sphere built at run time in 16-aligned `alloca` arrays (TU 1261 callees).
-
-Buffers are created through TU 1314 (`sub_0b49220` vertex, `sub_0b49360` index). The draw
-functions bind a vertex layout from `g_179fb98.m_1d0[]` (0, 6 or 11), then the index buffer, then
-a primitive type (8 for strip, 5 for list), then the technique's shaders, and draw.
-`DrawQuadCore` (string evidence) looks the technique up in the post-shading array at
-`g_1a75f30+0x7d0` and asserts "pTech".
-
-The quad constant buffer (0x60 bytes) is the product of diag(±1, ±1, 1, 1) and a scale/offset
-matrix, followed by (2, -2, -1, 1) and (0.5, -0.5, 1, 1). It is reconstructed by value; the
-original shuffle sequences are not reproduced.
-
-Original behaviour kept: the release function `sub_0b916d0` frees eight buffers but not the
-sphere's (+0x40 / +0x48).
-
-Open:
-* the roles of the buffer-creation arguments;
-* the parameter block of `sub_0b90ab0` (only +0x00..+0x3f, +0x80 and +0x94 are read).
+Reconstructed on master by o55-rnd-6 in parallel; that version is the one in the tree. render-1's
+version was dropped when master was merged into this branch, so there is one definition per
+function.
 
 ## cubemap-set.cpp (TU 1259)
 
@@ -274,18 +222,11 @@ and mesh.h), and the selection update 0xae2e60.
 
 **Open question.** The 0xae3d10 local sits in an 8-byte slot.
 
-## post/post-geometry.cpp (TU 1340, render-1)
+## post/post-geometry.cpp (TU 1340)
 
-4 of 12 functions: the helper pair, `FindEdge` (string-evidence) and an unreferenced
-plane-distance helper.
-
-* **Shapes.** Convex shapes for post effects are vertex, edge and polygon lists of at most 1024
-  each, built for a hard-coded cube (0xb91fa0) and for spheres (`CreateSphere`).
-* **Edge packing.** An edge packs vertex 0 in bits 0-10 and vertex 1 in bits 11-21. `FindEdge`
-  returns the edge index, with bit 11 set when the edge is stored reversed.
-* **Not reconstructed.** Buffer creation (0xb91e30, 0xb933c0) uses the buffer classes that
-  `ngen/buffers.cpp` keeps file-local. **Proposal:** move `Unk_Buffer` / `Unk_RwBuffer` into
-  `unk/render.h` so other TUs can call `CreateRawBuffer`.
+The file on master (o55-rnd-5 / o55-rnd-6) is the one in the tree. render-1 added the
+unreferenced plane-distance helper `sub_0b921b0` to it when merging; master's version did not
+have it.
 
 ## gui/hud-draw-queue.cpp (TU 1286, render-1)
 
