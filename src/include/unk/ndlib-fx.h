@@ -286,4 +286,311 @@ void sub_0b90ca0(void* pQuad, Unk_GfxContext* pCtx, void* pPass, U32 unused, U8 
 extern U8 g_1961b80[];   // object whose +0x08 is bound as a texture by ssr.cpp [V 0xb12340]
 extern U8 g_181db24[];   // byte +0x0f gates sub_0abdd50 in ssr.cpp [V 0xb123f0]
 
+// ===========================================================================
+// ndlib/fx/wetfx.cpp (TU 1165).  Appended by o55-ndfx-2.  The object is owned by the fx manager
+// (fxmgr.cpp, TU 1162, not reconstructed; constructor called from 0xa33bb0).  Class name is a
+// placeholder named after its initialiser; the TU's only image names are UpdateWetness and
+// 'm_numWaterDetectors < kMaxWaterDetectors' / 'testPoints' (assert text in UpdateWetness).
+// ===========================================================================
+
+#include "unk/ndphys.h"   // Unk_CastJob, Unk_CastProbe90, Unk_WaterDetector (complete types needed)
+
+// Output block of sub_0c0f680 (unk/render.h), 0x288 bytes on the caller's stack (0xa3a030).
+// Only the members the caller initialises or reads are declared.  Roles [I].
+struct Unk_0c0f680Out
+{
+    U8       pad_000[0xc0];
+    Unk_Vec4 field_c0[4];      // +0x0c0 [V] 4x4 matrix rows read by 0xa3a123
+    U8       pad_100[0x150];
+    float    field_250;        // +0x250 [V] FLT_MAX
+    U32      field_254;        // +0x254 [V] 0
+    U8       pad_258[8];
+    float    field_260[4];     // +0x260 [V] (1, 1, 0, 0)
+    U8       field_270;        // +0x270 [V] 0
+    U8       field_271;        // +0x271 [V] 0
+    U8       pad_272;
+    U8       field_273;        // +0x273 [V] 0
+    U8       field_274;        // +0x274 [V] 0
+    U8       field_275;        // +0x275 [V] 1
+    U8       field_276;        // +0x276 [V] 0
+    U8       pad_277;
+    float    field_278[4];     // +0x278 [V] (-1, -1, 1, 1)
+
+    // INFERRED: an inline constructor (the caller stores these before the call, 0xa3a08e..0xa3a0bc).
+    Unk_0c0f680Out()
+        : field_250(3.4028235e38f), field_254(0), field_270(0), field_271(0), field_273(0),
+          field_274(0), field_275(1), field_276(0)
+    {
+        field_260[0] = 1.0f;  field_260[1] = 1.0f;  field_260[2] = 0.0f; field_260[3] = 0.0f;
+        field_278[0] = -1.0f; field_278[1] = -1.0f; field_278[2] = 1.0f; field_278[3] = 1.0f;
+    }
+};
+
+// Read-back buffer slot: an Unk_RwBuffer (0x18 bytes) at a 0x20 stride [V 0xa39c97..0xa39ed0].
+struct Unk_WetFxBuffer
+{
+    Unk_RwBuffer m_buf;        // +0x00
+    U8           pad_18[8];
+};
+
+class Unk_0a39a40
+{
+public:
+    enum { kNumProbes = 80, kNumSlots = 5, kNumPoints = 300 };   // [V loop bounds]
+
+    void  sub_0a39a40();                                   // initial values (from the fx manager)
+    void  sub_0a39b50();                                   // reset, then create the GPU buffers
+    void  sub_0a39bd0();                                   // reset the detectors and the job
+    void  sub_0a39c40();                                   // create the GPU buffers once
+    void  sub_0a39ed0(Unk_RwBuffer* pBuf, Unk_GpuFormat fmt, U32 a, U32 b, const char* bufName,
+                      const char* viewName);               // create one read-back buffer (this unread)
+    void  sub_0a39f60();                                   // kick the probes
+    void  sub_0a3a030(Unk_GfxContext* pCtx);               // dispatch the wetness compute shader
+    void  sub_0a3a340();                                   // collect the probes, next slot
+    void  sub_0a3a3f0(const U8* pFrame);                   // copy a slot's read-back values
+    Unk_CastJob* Job() { return (Unk_CastJob*)m_job; }
+
+    alignas(16) U8    m_job[0xd0];                        // +0x0000 [V] sphere cast job (TU 958, ctor sub_0936f00)
+    U8                field_d0;                           // +0x00d0 [V] probes kicked (tested != 0, 0xa3a366)
+    U8                pad_d1[0xf];
+    Unk_CastProbe90   field_e0[kNumProbes];               // +0x00e0 [V]
+    Unk_WaterDetector field_2de0[kNumProbes];             // +0x2de0 [V] (unk/ndphys.h)
+    Unk_Vec4          field_5ae0[kNumSlots][kNumPoints];  // +0x5ae0 [V] copied into the constant buffer
+    float             field_b8a0[kNumSlots][kNumPoints];  // +0xb8a0 [V] read-back values; -1.2345 = pending
+    I32               field_d010;                         // +0xd010 [V] probes queued
+    I32               field_d014;                         // +0xd014 [V] probes of the kicked job
+    I32               field_d018;                         // +0xd018 [V]
+    U8                pad_d01c[0xc];
+    I32               field_d028;                         // +0xd028 [V]
+    bool              field_d02c;                         // +0xd02c [V] probe results collected
+    U8                pad_d02d[3];
+    U64               field_d030;                         // +0xd030 [V]
+    U32               field_d038;                         // +0xd038 [V] 0..2
+    bool              field_d03c;                         // +0xd03c [V] GPU buffers created
+    U8                pad_d03d[3];
+    void*             field_d040;                         // +0xd040 [V] constant buffer (sub_0b49500)
+    U8                pad_d048[8];
+    Unk_WetFxBuffer   field_d050[kNumSlots];              // +0xd050 [V]
+    void*             field_d0f0[kNumSlots];              // +0xd0f0 [V] dispatch labels
+};
+bool sub_0a3a6d0(float v);   // v > 0.5
+extern U16 g_173f531;        // [V 0xa39b79] cleared by sub_0a39b50; role UNRESOLVED
+
+// ===========================================================================
+// ndlib/lights/runtime-lights.cpp (TU 1193).  Appended by o55-ndfx-2.  Names are placeholders
+// except ApplyForLightIndex and farDistIndex [N assert text in 0xa65c20].
+// ===========================================================================
+
+// Runtime light, 0x260 bytes [V: allocated with sub_0c81270(0x260, {0x34}, 16) in 0xa65c20].
+// Roles [I].
+struct Unk_RuntimeLight
+{
+    Unk_Vec4f m_pos;          // +0x00 [V 0xa62c71]
+    U8        pad_10[0x10];
+    Unk_Vec4f m_dir;          // +0x20 [V] w: near distance (0xa62c84)
+    Unk_Vec4f m_up;           // +0x30 [V] w: far distance (0xa62c94)
+    U8        pad_40[0x18];
+    float     m_58;           // +0x58 [V] cone angle (tanf(m_58 * 0.5)) [I]
+    float     m_5c;           // +0x5c [V]
+    U16       m_flags;        // +0x60 [V] bits 0-3 type (1, 2 [I] point / spot), bits 4-6 shadow
+                              //       slot kind (ApplyForLightIndex), bit 10 [V 0xa62d74]
+    U8        pad_62[0x12];
+    float     m_74;           // +0x74 [V]
+    U8        pad_78[4];
+    float     m_7c;           // +0x7c [V] distance compared by ApplyForLightIndex
+    U8        pad_80[0x60];   // (Unk_Vec4f members: every access is vmovups)
+    Unk_Vec4f m_e0;           // +0xe0 [V] copied by sub_0a63190 (vmovups)
+    U8        pad_f0[0x170];
+};
+
+// Light list: count, 64 vectors, light pointers [V 0xa63190, 0xa65c3a].  At most 0x1fa0 lights
+// are added [V 0xa65ce3].
+struct Unk_RuntimeLightList
+{
+    U32                m_count;       // +0x000 [V]
+    U8                 pad_004[0x1c];
+    Unk_Vec4f          m_vecs[64];    // +0x020 [V] m_e0 of each light (sub_0a63190)
+    Unk_RuntimeLight** m_lights;      // +0x420 [V]
+};
+
+// Fade ranges: four (start, end) pairs, 0x20 bytes, returned through sret [V 0xa629e0].
+struct Unk_LightFadeRange { float m_start; float m_end; };
+struct Unk_LightFade      { Unk_LightFadeRange m_r[4]; };
+
+// Culling frustum holder of sub_0a63100: plane count +0x530, planes +0x540 [V].
+struct Unk_LightCullFrustum
+{
+    U8        pad_000[0x530];
+    U32       m_numPlanes;    // +0x530 [V]
+    U8        pad_534[0xc];
+    Unk_Vec4f m_planes[8];    // +0x540 [V] (capacity UNRESOLVED)
+};
+
+// Object tested by sub_0a65ea0 (10 render-pass callers): I32 at +0x780 [V].  Type UNRESOLVED.
+struct Unk_0a65ea0Obj
+{
+    U8  pad_000[0x780];
+    I32 m_780;                // +0x780 [V] -1: none
+};
+
+struct Unk_LocalShadowInfo;   // unk/render.h
+U32           ApplyForLightIndex(Unk_RuntimeLightList* pList, const Unk_Vec4f* pDist, U32 kind);   // 0xa65c20 [N]
+Unk_LightFade sub_0a629e0(float* pFade0, float* pFade1, const float* pDist, const Unk_LightFade* pA,
+                          const Unk_LightFade* pB);
+void          sub_0a62c60(const Unk_RuntimeLight* pLight, const Unk_LocalShadowInfo* pInfo,
+                          Unk_RenderCamera* pCam);
+void          sub_0a63100(Unk_LightCullFrustum* pFrustum, Unk_RenderCamera* pCam, float farDist);
+void          sub_0a63190(Unk_RuntimeLightList* pList);
+void          sub_0a631d0(const Unk_RuntimeLightList* pList, U32* pIndex, Unk_Vec4f* pDist, U8 kind);
+bool          sub_0a65ea0(const Unk_0a65ea0Obj* p);
+void          sub_0a66580(Unk_Vec4f* pOut, const Unk_Vec4f* pA, const Unk_Vec4f* pB);
+
+// ===========================================================================
+// ndlib/lights/process-light.cpp (TU 1189).  Appended by o55-ndfx-2.
+// ===========================================================================
+
+// Static light table record written back by ~ProcessDynLight (stride 0x3c / 0x44 / 0x48 / 0xa8 by
+// light type; m_3c only in the 0x48-byte kind) [V 0xa5e7e6..0xa5e862].  Roles [I].
+struct Unk_StaticLightRec
+{
+    Unk_Float3 m_00;   // +0x00 [V]
+    Unk_Float3 m_0c;   // +0x0c [V]
+    Unk_Float3 m_18;   // +0x18 [V]
+    Unk_Float3 m_24;   // +0x24 [V] same value as m_0c
+    float      m_30;   // +0x30 [V]
+    float      m_34;   // +0x34 [V]
+    float      m_38;   // +0x38 [V]
+    float      m_3c;   // +0x3c [V] (type 0xd3ff3c40 only)
+};
+// Static light table of a level: per-type record counts (low 24 bits) and arrays [V 0xa5e743..].
+struct Unk_StaticLightTable
+{
+    U8                  pad_00[0x10];
+    U32                 m_count10;   // +0x10 [V] type 0xe7070802
+    U32                 m_count14;   // +0x14 [V] type 0xea2e0d72
+    U32                 m_count18;   // +0x18 [V] type 0xd3ff3c40
+    U32                 m_count1c;   // +0x1c [V] type 0x74068ba2
+    U32                 m_count20;   // +0x20 [V] type 0x77ae3d26
+    U8                  pad_24[0xc];
+    U8*                 m_recs30;    // +0x30 [V] 0x3c-byte records
+    U8*                 m_recs38;    // +0x38 [V] 0x44-byte records
+    U8*                 m_recs40;    // +0x40 [V] 0x48-byte records
+    U8*                 m_recs48;    // +0x48 [V] 0x3c-byte records
+    U8*                 m_recs50;    // +0x50 [V] 0xa8-byte records
+};
+// Background levels (0x38-byte entries, table pointer at +0x670) [V 0xa5e6f9]; also declared with
+// other types in level.cpp and nd-bg-anim-object.cpp (file-local).
+extern U8 g_179fe00[];
+
+// ProcessDynLight [N: type record "ProcessDynLight", parent "NdGameObject", heap 0x10000,
+// static initialiser 0xa60430].  vtable 0x14ec580 (203 slots: NdGameObject's 201 plus +0x648,
+// +0x650); sizeof 0x5a0 [V factory 0xa60130].  Members start at NdGameObject's data size 0x3b8.
+// Subclass ProcessMeleeCameraLight (game, 0x5e0).  Field roles [I].
+class ProcessDynLight : public NdGameObject
+{
+public:
+    ProcessDynLight();                                           // 0xa5e630
+    virtual ~ProcessDynLight();                                  // +0x000 D1 0xa5e6d0, +0x008 D0 0xa5e870
+    virtual void vf_10(I64 delta, uintptr_t lo, uintptr_t hi);   // +0x010 0xa5e950
+    virtual I32  vf_60(Unk_ProcessSpawnInfo* pInfo);             // +0x060 0xa5cd50 Init [N assert function name] (not reconstructed)
+    virtual void vf_70();                                        // +0x070 0xa5cd30 initial state
+    virtual void vf_78(Unk_Event* pEvent);                       // +0x078 0xa5fd10
+    virtual void vf_128();                                       // +0x128 0xa5fe50 empty
+    virtual void vf_1a8(U64 a1);                                 // +0x1a8 0xa5e890
+    // --- slots introduced by ProcessDynLight ---
+    virtual void vf_648();                                       // +0x648 0xa60210 request state "On"
+    virtual void vf_650();                                       // +0x650 0xa60250 request state "Off"
+
+    void sub_0a5e2b0(const void* pScript);                       // 0xa5e2b0 (not reconstructed)
+    void sub_0a5e9a0();                                          // 0xa5e9a0 per-frame light update (not reconstructed)
+
+    Unk_ParticleRef       field_3b8;    // +0x3b8 [V] particle spawned by On::Update
+    Unk_ProcessHandleRec* field_3c8;    // +0x3c8 [V] sound process spawned by On::Enter
+    U32                   field_3d0;    // +0x3d0 [V] its id
+    U8                    pad_3d4[0xc];
+    Locator               field_3e0;    // +0x3e0 [V] applied by event 0x9bf51f1b
+    float                 field_400;    // +0x400 [V] fade 0..1 (On raises, Off lowers)
+    U8                    pad_404[0xc];
+    U8                    field_410;    // +0x410 [V] events 0xc6daffde (1) / 0xa198cb5c (0)
+    U8                    pad_411[0x1f];
+    float                 field_430;    // +0x430 [V] fade rate (per second)
+    U8                    pad_434[8];
+    float                 field_43c;    // +0x43c [V] timer (mode 0xe8b3d8ff)
+    StringId32            field_440;    // +0x440 [V] mode; 0xe8b3d8ff: timed on / off
+    U8                    pad_444;
+    U8                    field_445;    // +0x445 [V] initial state "Off" when set (vf_70)
+    U8                    pad_446[6];
+    StringId32            field_44c;    // +0x44c [V] light type (selects the static table array)
+    I32                   field_450;    // +0x450 [V] index in the static table; -1 none
+    U32                   field_454;    // +0x454 [V] background level index (g_179fe00)
+    U8                    pad_458[8];
+    Unk_Float3            field_460;    // +0x460 [V] written back to the table record
+    float                 field_46c;    // +0x46c [V]
+    float                 field_470;    // +0x470 [V]
+    Unk_Float3            field_474;    // +0x474 [V]
+    Unk_Float3            field_480;    // +0x480 [V]
+    float                 field_48c;    // +0x48c [V]
+    float                 field_490;    // +0x490 [V]
+    U8                    field_494;    // +0x494 [V] event 0x6242c309
+    U8                    pad_495[3];
+    float                 field_498;    // +0x498 [V] on time (mode 0xe8b3d8ff)
+    StringId32            field_49c;    // +0x49c [V] sound started by On::Enter
+    StringId32            field_4a0;    // +0x4a0 [V] sound started (and kept) by On::Enter
+    StringId32            field_4a4;    // +0x4a4 [V] particle effect of On::Update
+    StringId32            field_4a8;    // +0x4a8 [V] sound started by Off::Enter
+    float                 field_4ac;    // +0x4ac [V] off time (mode 0xe8b3d8ff)
+    Locator               field_4b0;    // +0x4b0 [V] parent-space locator of the particle
+    Unk_ProcessHandleRec* field_4d0;    // +0x4d0 [V] process of the body set by vf_1a8
+    U32                   field_4d8;    // +0x4d8 [V]
+    U8                    pad_4dc[4];
+    bool                  field_4e0;    // +0x4e0 [V] that handle was valid
+    U8                    pad_4e1[0x2f];
+    U64                   field_510;    // +0x510 [V] 0
+    I32                   field_518;    // +0x518 [V] -1
+    U32                   field_51c;    // +0x51c [V] 0
+    U64                   field_520;    // +0x520 [V] 0
+    U8                    pad_528[0x30];
+    void*                 field_558;    // +0x558 [V] relocated by vf_10
+    U8                    pad_560[0x28];
+    void*                 field_588;    // +0x588 [V] relocated by vf_10
+    U8                    pad_590[0x10];
+
+    class On;                // [N state record "On",  g_1757c90, priority 6] vtable 0x14ecbe8, 0x20 bytes
+    class Off;               // [N state record "Off", g_1757cb0, priority 6] vtable 0x14ecc30, 0x18 bytes
+};
+
+class ProcessDynLight::On : public Unk_ProcessStateObj
+{
+public:
+    virtual ~On();                                       // 0xa60260 / 0xa60270
+    virtual void OnEvent(Unk_Event* pEvent);             // +0x10 0xa600f0
+    virtual void Enter();                                // +0x18 0xa5fe60
+    virtual void Exit();                                 // +0x20 0xa5ff50
+    virtual void Update();                               // +0x28 0xa5ffb0
+    static Unk_ProcessStateObj* StateFactory(const Unk_StateRecord* pRecord, void* pMem);   // 0xa601e0
+
+    bool m_particleStarted;  // +0x18 [V] cleared by Enter, set by the first Update
+};
+
+class ProcessDynLight::Off : public Unk_ProcessStateObj
+{
+public:
+    virtual ~Off();                                      // 0xa60290 / 0xa602a0
+    virtual void OnEvent(Unk_Event* pEvent);             // +0x10 0xa602c0
+    virtual void Enter();                                // +0x18 0xa60300
+    virtual void Update();                               // +0x28 0xa60390 (Exit inherited, 0x1bca0)
+    static Unk_ProcessStateObj* StateFactory(const Unk_StateRecord* pRecord, void* pMem);   // 0xa60220
+};
+
+extern Unk_TypeRecord  g_1757c00;   // type record "ProcessDynLight"
+extern Unk_StateRecord g_1757c90;   // ProcessDynLight "On"
+extern Unk_StateRecord g_1757cb0;   // ProcessDynLight "Off"
+
+// Deferred kill list: up to 8 process handles, filled by sub_0a5cc70, killed and emptied by
+// sub_0a5ccc0 (called by ExecuteProcesses) [V].
+extern Unk_ProcessHandle g_1757b70[8];
+extern I32               g_1757bf0;   // entries requested (may exceed 8) [V lock xadd]
+void sub_0a5cc70(Process* p);
+void sub_0a5ccc0();
+
 #endif // UNK_NDLIB_FX_H

@@ -175,6 +175,7 @@ struct Unk_RenderCamera
     uint8_t m_270;              // +0x270 selects m_220 (directional) over m_230 [I] [V 0xb98142] (o55-rnd-2)
     uint8_t pad_271[3];
     uint8_t m_274;              // +0x274 extra clip planes enabled [I] [V 0xad3464]
+    uint8_t m_275;              // +0x275 [V 0xa62df9] cleared after sub_0aab3f0 (o55-ndfx-2)
 };
 
 // Object holding the sun direction (float[3] at +0x20) [V 0xad2790].  Type UNRESOLVED.
@@ -1674,5 +1675,81 @@ uint32_t sub_0b49900(void** ppSlot, Unk_GfxDevice* pDevice, const Unk_AllocConte
 void     sub_0b2ffa0(Unk_GfxContext* pCtx, void* pSlot, void* pBuf);
 // ingame-shaders.cpp (TU 1233): an empty function [V 0xa9a820 is a lone `ret`].
 void     sub_0a9a820(void* pLib);
+
+// ---- appended by o55-ndfx-2 (ndlib/fx/wetfx.cpp, TU 1165) ----
+// GPU buffer classes of render/ngen/buffers.cpp (TU 1321), which keeps an identical file-local
+// copy (move it here when that file is next edited).  The 4-byte format has a user copy
+// constructor, so it is passed through a temporary [V 0xa39f17]; the uint32_t constructor is
+// INFERRED (the callers store the constant into the temporary, 0xa39cc4).
+struct Unk_GpuFormat
+{
+    uint32_t m_value;
+    explicit Unk_GpuFormat(uint32_t v) : m_value(v) {}
+    Unk_GpuFormat(const Unk_GpuFormat& o) : m_value(o.m_value) {}
+};
+struct Unk_BufferView   { uint64_t m_00; };   // +0x08 read view (UNRESOLVED contents)
+struct Unk_BufferRwView { uint64_t m_00; };   // +0x10 RW view
+class Unk_Buffer
+{
+public:
+    uint32_t Create(void* pDesc, Unk_GpuFormat fmt, uint64_t a, uint64_t b, uint64_t c, uint64_t d);
+    uint32_t CreateRawBuffer(void* pDesc, Unk_GpuFormat fmt, uint32_t a, uint32_t b, uint32_t bindFlag,
+                             uint8_t c, uint64_t d);
+    uint32_t Create2(void* pDesc, Unk_GpuFormat fmt, uint64_t a, uint64_t b, uint64_t c,
+                     uint32_t d, uint32_t viewFlags);
+    uint32_t Create3(void* pDesc, Unk_GpuFormat fmt, uint64_t a, uint64_t b, uint64_t c,
+                     uint32_t d, uint32_t e, uint32_t viewFlags);
+    void     Destroy();
+
+    void*          m_pMemory;   // +0x00
+    Unk_BufferView m_view;      // +0x08
+};
+class Unk_RwBuffer : public Unk_Buffer
+{
+public:
+    uint32_t Create(void* pDesc, Unk_GpuFormat fmt, uint64_t a, uint64_t b, uint64_t c,
+                    uint8_t rwFlag, uint64_t d);   // 0xb561e0
+    uint32_t CreateRawBuffer(void* pDesc, Unk_GpuFormat fmt, uint32_t a, uint32_t b, uint32_t bindFlag,
+                             uint8_t c, uint64_t d);
+    void     Destroy();
+
+    Unk_BufferRwView m_rwView;  // +0x10
+};
+// ndgi-orbis.cpp (TU 1311): debug-name setters, both a lone `ret` in this build [V 0xb2db90,
+// 0xb2ddd0]; called with a buffer (+0x00) and with its views (+0x08, +0x10).  Roles [I].
+void sub_0b2db90(void* pObj, const char* name);
+void sub_0b2ddd0(void* pView, const char* name);
+// ndgi-orbis-device.cpp (TU 1313 / 1314).  The resource handles are passed through a local copy
+// of the 8-byte view word [V 0xa3a410, 0xa3a28e].  Roles [I].
+struct Unk_VSharp   { uint64_t m_00; uint64_t m_08; };   // returned in rax:rdx [V 0xa3a29d]
+struct Unk_TSharp32 { uint32_t m[8]; };                  // returned through sret [V 0xb43c0b..0xb43c34]
+Unk_VSharp   GetVSharp(const uint64_t* pView);           // 0xb41fe0 [N assert function name]
+Unk_TSharp32 sub_0b43be0(const uint64_t* pTex);          // descriptor of a texture
+uint64_t     sub_0b43830(void* const* ppGpu);            // GPU address of a constant-buffer block
+void*        sub_0b43d40(const uint64_t* pView);         // CPU address of a buffer's memory
+// Constant buffer of 'size' bytes (rounded to 16) named 'ConstantBuffer'; rsi is never read
+// [V 0xb49500].  Returns the creation result byte.
+bool         sub_0b49500(void* pBuf, void* pDevice, const uint32_t* pMemType, uint32_t size, uint16_t a,
+                         const void* pInit);
+// ndgi-orbis-device-context.cpp (TU 1312).  Roles [I].
+void sub_0b31ad0(Unk_GfxContext* pCtx, const void* pData, uint32_t size);   // user data for the dispatch
+void sub_0b30340(Unk_GfxContext* pCtx, uint32_t x, uint32_t y, uint32_t z, void** ppLabel);   // dispatch; *ppLabel = new label when non-NULL [V 0xb303cb]
+void sub_0b2ecb0(Unk_GfxContext* pCtx, void* pLabel, uint32_t a);
+// render-mgr.cpp (TU 1231): true when g_1a94480 says so (sub_0c144b0), else p != NULL and
+// p+0x8b0 != 0.0f [V 0xa87b20].
+bool sub_0a87b20(const void* p);
+// TU 1412 (no path): fills a 0x290-byte block (see Unk_0c0f680Out in unk/ndlib-fx.h); rdi is
+// passed on to sub_0c144b0 [V 0xc0f6d8].
+void sub_0c0f680(void* pRain, void* pOut, void* a, const void* b);
+
+// ---- appended by o55-ndfx-2 (ndlib/lights/runtime-lights.cpp, TU 1193) ----
+// render-camera.cpp (TU 1240), not reconstructed.  Roles [I].
+void sub_0aa8850(Unk_RenderCamera* pCam);   // update (also 'update' in camera-final.cpp's notes)
+// Set up a light camera from position / direction / up vectors (read through pointers) and
+// four scalars; flag in r8b [V abi 0xaab3f0].
+void sub_0aab3f0(Unk_RenderCamera* pCam, const Unk_Vec4f* pPos, const Unk_Vec4f* pDir, const Unk_Vec4f* pUp,
+                 bool flag, float nearDist, float farDist, float a, float b);
+// render-options.cpp (TU 1279): (*(U32*)p | 1) == 3 [V 0xaebb90].  Called with g_181a770.
+bool sub_0aebb90(const void* pOptions);
 
 #endif // UNK_RENDER_H
