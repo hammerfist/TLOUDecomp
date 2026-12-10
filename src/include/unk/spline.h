@@ -278,4 +278,20 @@ struct FdIterator
 // rotation when m_flags & 0x10) [V 0x784dd0]; returned through sret.
 Locator sub_0784dd0(const Unk_CatmullRom* p);
 
+// ---------------------------------------------------------------------------
+// Weak reference to a managed spline (catmull-rom.cpp, TU 769): record index + the
+// spline data it was taken from (0x10 bytes; same layout as spline-tracker.cpp's
+// file-local Unk_SplineHandle).  Appended by o55-gaic-1 for ai/component/patrol.cpp.
+// ---------------------------------------------------------------------------
+struct Unk_CatmullRomHandle
+{
+    U32                       m_index;   // +0x00 [V 0x78aff0] 0xffffffff = none
+    U32                       pad_04;
+    const Unk_CatmullRomData* m_pData;   // +0x08 [V] must equal the record's spline data
+};
+void sub_078aff0(Unk_CatmullRomHandle* pHandle);   // 0x78aff0 constructor: none
+// Point-data value of a spline: tag `key` of point `index` (an entry whose kind bit is in
+// mask 9), else `def`.  [V 0x78b590]
+U32  sub_078b590(const Unk_CatmullRomData* pData, StringId32 key, U32 index, U32 def);
+
 #endif // UNK_SPLINE_H

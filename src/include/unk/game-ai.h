@@ -156,4 +156,96 @@ Unk_AiEntity* GetEntityAssociatedWithGameObject(void* pKnowledge, Unk_ProcessHan
 // player-face.cpp declares it privately without the argument.
 Character* GetPlayer(I32 index);   // 0x49c630
 
+// ---------------------------------------------------------------------------
+// Appended by o55-gaic-1 for ai/component/noise.cpp (TU 227).
+// ---------------------------------------------------------------------------
+
+// npc.cpp (TU 105): combat parameters of an NPC (DC record). [DB name GetCombatParams]
+struct Unk_NpcCombatParams
+{
+    U8   pad_00[0x17];
+    bool field_17;               // +0x17 [V 0x1d067d] selects 10 (set) or 5 as the noise range [I]
+};
+const Unk_NpcCombatParams* GetCombatParams(Character* pNpc);   // 0x9e150
+
+// npc-manager.cpp (TU 109): &g_15700c0, and its queue of noises (+0x510 lock, +0x534/+0x538
+// counters, +0x540 array of 0x60-byte records, at most 0x80). [V 0xd5780]
+Unk_NpcManager* sub_00d5900();                                      // 0xd5900
+void sub_00d5780(Unk_NpcManager* pMgr, U32 noiseId, const Unk_Vec4* pPos, Process* pSource,
+                 Process* pOwner, bool flag, float scale);          // 0xd5780 queue a noise [I]
+
+// knowledge.cpp (TU 252): list ends of the knowledge's entity list (+0xc0 first node,
+// +0xb8 sentinel).  Two pairs with identical bodies. [V]
+struct Unk_AiEntityNode;
+Unk_AiEntityNode* sub_021db50(void* pKnowledge);   // 0x21db50 *(+0xc0)
+Unk_AiEntityNode* sub_021db60(void* pKnowledge);   // 0x21db60 +0xb8
+Unk_AiEntityNode* sub_021b810(void* pKnowledge);   // 0x21b810 *(+0xc0)
+Unk_AiEntityNode* sub_021b820(void* pKnowledge);   // 0x21b820 +0xb8
+
+// Stimulus record handed to the knowledge (TU 255, no path; constructor 0x228b30, vtable
+// 0x14964a8 derived from 0x14963a0).  0x70 bytes. [V 0x228b30, 0x1d0851..0x1d0b79]
+struct Unk_AiNoiseEvent
+{
+    void*             m_vtbl;       // +0x00 [V]
+    U32               field_08;     // +0x08 [V] serial (g_1586aa0, never 0)
+    U32               field_0c;     // +0x0c [V] from GetContextProcess()->+0xb0->+0x10
+    Unk_Vec4          field_10;     // +0x10 [V] position in the NPC's parent space
+    Unk_Vec4          field_20;     // +0x20 [V] direction in the NPC's parent space
+    Unk_ProcessHandle field_30;     // +0x30 [V] (12 bytes copied)
+    Unk_ProcessHandle field_40;     // +0x40 [V]
+    float             field_50;     // +0x50 [V] 1.0 by default; intensity
+    float             field_54;     // +0x54 [V] 1.0 by default
+    U32               field_58;     // +0x58 [V] 0; noise settings id
+    U32               field_5c[4];  // +0x5c [V] first word -1 by default; copied from settings +0x10
+    U8                field_6c;     // +0x6c [V] 0
+    U8                field_6d;     // +0x6d [V] 0
+    U8                pad_6e[2];
+
+    Unk_AiNoiseEvent();             // 0x228b30
+};
+void sub_021d810(void* pKnowledge, const Unk_AiNoiseEvent* pEvent);   // 0x21d810 (knowledge.cpp)
+
+// tension.cpp (TU 628).  Compared with 3. [V]
+I32  sub_0649970();                                                     // 0x649970
+// net-event-npc.cpp (TU 452). [V abi at 0x1d04e7]
+void sub_0428eb0(U32 noiseId, const Unk_Vec4* pPos, Process* p1, Process* p2, float f);   // 0x428eb0
+// net-info.cpp (TU 445): called on g_15dee08 (rdi set, then replaced by the callee). [V]
+bool sub_0418770(void* p);                                              // 0x418770
+extern U8 g_15dee08[];        // net game state; byte +0x32 set in network games (same as tu_0395.cpp)
+// projectile-process.cpp (TU 661): the process a projectile reports as its source [I].
+Process* sub_06778e0(Process* pProjectile);                             // 0x6778e0
+extern U8 g_160e510[];        // type record tested before sub_06778e0 (owner TU UNRESOLVED) [V]
+extern U8 g_158b818[];        // type record whose +0x610 {rec, id} names an owner (owner TU UNRESOLVED) [V]
+extern const char* g_1519620[0x49];   // names of the noise types 0..0x48 ('invalid-data' above) [V]
+extern U8 g_15761d0[];        // byte +2: AI noise processing disabled [I] (owner TU UNRESOLVED)
+
+// ---------------------------------------------------------------------------
+// Appended by o55-gaic-1 for ai/component/npc-spawn-info.cpp (TU 207).
+// ---------------------------------------------------------------------------
+
+// TU 216 (no path): the DC module of the AI archetypes and weapon skills (g_151a138, .data).
+// sub_01b0e70 refreshes the module when its generation changed and returns its data;
+// sub_01b0e10 returns the archetype record of an id (DC lookup in that module). [V]
+struct Unk_AiDcData
+{
+    U32              field_00;
+    StringId32       m_skillModule;   // +0x04 [V] module id of weapon-skill lookups (sub_0bc4d50)
+    U8               pad_08[0x20];
+    const struct Unk_DcMap* m_sniperMap;   // +0x28 [V] map read by npc-spawn-info.cpp 0x1a8fa0
+};
+struct Unk_AiDcModuleRef;
+extern Unk_AiDcModuleRef g_151a138;
+const Unk_AiDcData* sub_01b0e70(Unk_AiDcModuleRef* pRef);                    // 0x1b0e70
+const void*         sub_01b0e10(Unk_AiDcModuleRef* pRef, StringId32 id);    // 0x1b0e10 archetype record [I]
+
+// TU 875 (no path): AI debug message (printf-style, prefix 'AI: '). [V]
+void sub_08737d0(const char* fmt, ...);                                     // 0x8737d0
+
+// ---------------------------------------------------------------------------
+// Appended by o55-gaic-1 for ai/component/patrol.cpp (TU 225).
+// ---------------------------------------------------------------------------
+void sub_00aca60(Character* pNpc, bool b);   // 0xaca60 npc.cpp: bit 27 of the flags +0xcd0 [V]
+void sub_00c0bf0(Character* pNpc, U32 mode); // 0xc0bf0 npc.cpp: mode asserted < 3 [V]
+extern const char* const g_1495180[5];       // patrol state names (relro) [V 0x1c9709]
+
 #endif // UNK_GAME_AI_H

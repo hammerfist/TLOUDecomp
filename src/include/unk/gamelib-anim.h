@@ -63,4 +63,8 @@ struct Unk_DoubleApBlend
 // ss-animate.cpp's file-local declaration.
 void* sub_09fa7c0(void* pAnimControl);
 
+// anim-control.cpp (TU 1114): *(+0x40) or NULL; a float at +0xa0 of the result is set to 1 by
+// ai/component/patrol.cpp (o55-gaic-1). [V 0x9f9630]
+void* sub_09f9630(void* pAnimControl);
+
 #endif // UNK_GAMELIB_ANIM_H

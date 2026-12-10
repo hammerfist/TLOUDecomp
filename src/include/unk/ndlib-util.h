@@ -209,6 +209,7 @@ struct ResolvedLook {                    // [N] class name; size >= 0x6d7 [I]
 
     void ResolveRecursive(const Unk_LookMesh *lookMesh, Unk_LookResolveCtx *ctx);  // 0xbee6b0 [N]
 };
+void sub_0bee2c0(ResolvedLook *r);   // 0xbee2c0 look-utils.cpp: initialise (declared for npc-spawn-info.cpp, o55-gaic-1)
 
 // ---- TU 1390 ----
 // A set of level objects (gamelib/level/level.cpp, TU 773): one "primary" level plus a

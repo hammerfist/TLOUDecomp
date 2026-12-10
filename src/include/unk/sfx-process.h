@@ -310,4 +310,9 @@ void     sub_070bad0(Unk_1622210* self, uint32_t mode, float seconds);   // 0x70
 void     sub_0736d50();   // 0x736d50 kills the two process handles at 0x162cde0 / 0x162cdf0 and clears them [V]
 float    sub_070d4d0(Unk_1622210* self, int32_t category);   // 0x70d4d0 arm.cpp: volume of a category (0..30) or 0 [V]; used by TU 1038 (o55-ndnet-5)
 
+// 0x7232f0 arm.cpp (TU 725): two out values from a source and a listener position; role UNRESOLVED.
+// The first position is passed by value (copied by the caller), the second by reference. [V 0x1d1857]
+// Declared for ai/component/noise.cpp (o55-gaic-1).
+float    sub_07232f0(Unk_1622210* self, float* pA, float* pB, Unk_Vec4 posA, const Unk_Vec4& posB);
+
 #endif // UNK_SFX_PROCESS_H
