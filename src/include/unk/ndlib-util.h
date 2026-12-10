@@ -647,3 +647,10 @@ int32_t  sub_0bed100(const BoxedValue *v, int32_t def);    // 0xbed100 (string-i
 // ---- frame-params.cpp (TU 1059), declared for ambient-shadows.cpp (o55-rnd-3) ----
 int64_t GetCurrentFrameNumber(void);        // 0x9b1f80 [N]
 bool    sub_09b2010(int64_t frame);         // 0x9b2010 frame within the last 0x1e and its two slots set [V]
+
+// ---- tu_1490.cpp: RNG with an explicit state (Unk_RandomMother, declared above), declared for
+// music.cpp (o55-caudio-4); same prototypes as the definitions ----
+float    sub_0c6f780(Unk_RandomMother *state);                  // 0xc6f780 uniform [0, 1)
+uint32_t sub_0c6f870(Unk_RandomMother *state);                  // 0xc6f870 32-bit step
+void     sub_0c6f940(Unk_RandomMother *state, uint32_t seed);   // 0xc6f940 seed
+void     sub_0c6fbd0(Unk_RandomMother *state);                  // 0xc6fbd0 seed 0 (default constructor [I])

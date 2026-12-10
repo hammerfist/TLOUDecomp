@@ -315,4 +315,53 @@ float    sub_070d4d0(Unk_1622210* self, int32_t category);   // 0x70d4d0 arm.cpp
 // Declared for ai/component/noise.cpp (o55-gaic-1).
 float    sub_07232f0(Unk_1622210* self, float* pA, float* pB, Unk_Vec4 posA, const Unk_Vec4& posB);
 
+// ---------------------------------------------------------------------------
+// audio-prefetch.cpp (TU 721, o55-caudio-4): the state-script audio prefetch list
+// (ss-manager.cpp's g_163f640, read from "ss-audio-precache.txt").  Lines "<region>:<id>,<id>,..."
+// map a region name id to a run of sound ids in one shared array; an id written "@<name>"
+// sets its bit in the bit array.  NOTE: ss-manager.cpp (recon-ss) still carries a file-local
+// copy of these two types (with Unk_HashTable<U32, U64>, whose node size is wrong); proposal:
+// include this header there instead.
+// ---------------------------------------------------------------------------
+#include "unk/hashtable.h"   // Unk_HashTable
+
+// Hash-table value (16 bytes, copied with one vmovups by Insert 0x6fc360) [V].
+struct Unk_SsAudioRegion
+{
+    const U32* m_pIds;    // +0x00 [V 0x6fbe79] first id of this region in Unk_SsAudioPrefetch::m_pIds
+    U32        m_count;   // +0x08 [V 0x6fbfd6] number of ids
+    U32        pad_0c;
+};
+
+// Size 0x78 (last member touched +0x70; the global is 0x80 apart from the next one) [V].
+struct Unk_SsAudioPrefetch
+{
+    Unk_HashTable<U32, Unk_SsAudioRegion> m_table;   // +0x00 region id -> region [V]
+    U32* m_pIds;           // +0x48 [V] id array, 'capacity' entries [N message 'capacity']
+    U32  m_numIds;         // +0x50 [V] ids used
+    U32  pad_54;
+    U64* m_pBits;          // +0x58 [V] one bit per id slot ("@" prefix) [I bit array: 'baAligned']
+    U32  m_numBitWords;    // +0x60 [V]
+    U32  pad_64;
+    U64  m_numBits;        // +0x68 [V] = capacity
+    U64  m_numBitsAligned; // +0x70 [V] = m_numBitWords * 64 (computed in 32 bits)
+};
+
+void               sub_06fb9e0(Unk_SsAudioPrefetch* p);                         // 0x6fb9e0 reset the id array
+bool               sub_06fb9f0(Unk_SsAudioPrefetch* p, const char* file, int maxEntries,
+                               char* errOut);                                   // 0x6fb9f0 'Load' [N assert]
+Unk_SsAudioRegion* sub_06fc2a0(Unk_SsAudioPrefetch* p, U32 id);                 // 0x6fc2a0 region of an id or NULL
+bool               sub_06fc320(Unk_SsAudioPrefetch* p, const U32* pId);         // 0x6fc320 bit of an id slot
+
+// arm.cpp (TU 725), declared by o55-caudio-4 for music.cpp (TU 726).  Arguments from the call
+// sites in music.cpp [V]; roles [I].
+bool     sub_0718ff0(Unk_1622210* self, uint32_t hSound);   // 0x718ff0 sound still valid / playing
+uint32_t sub_070d3d0(Unk_1622210* self);   // 0x70d3d0 a clock (ticks of 1/300 s) [I]
+uint32_t sub_070d3f0(Unk_1622210* self);   // 0x70d3f0 the other clock (NdMusicManager +0x4a0 picks it) [I]
+void     sub_0721dd0(Unk_1622210* self, uint32_t hSound, uint8_t mode, float a, float b);   // 0x721dd0 fade/stop [I]
+uint32_t sub_0721e10(Unk_1622210* self, uint32_t hSound, uint32_t a2, const float* pValues);   // 0x721e10 (3 floats)
+uint32_t sub_0721c00(Unk_1622210* self, uint32_t hSound, const Unk_SoundParams* pParams);   // 0x721c00 update params
+int      sub_0707190(Unk_1622210* self, char* pOut, uint32_t size, const char* name, uint32_t a4,
+                     void* a5, uint64_t a6);   // 0x707190 stream file path of a sound name [I]
+
 #endif // UNK_SFX_PROCESS_H
