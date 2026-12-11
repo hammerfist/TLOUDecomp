@@ -208,6 +208,10 @@ value during an audio update. The global's role remains unresolved.
 `sub_001b9a0`; the wrapper returns the state-request result. It compiles with
 `MATCH*` because the wrapper is a tail call.
 
+`sub_0027290` returns true and is referenced by five vtables at the same slot
+offset. The receiver is unused and the slot's role remains unresolved. It
+compiles with `MATCH`.
+
 `sub_002d550` is a one-byte `ret` referenced by vtable slot `0x1474a90`. The
 exact slot role is unresolved; the receiver is unused.
 

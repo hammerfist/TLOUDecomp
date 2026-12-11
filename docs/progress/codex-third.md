@@ -458,3 +458,12 @@
   contradiction; the TU compiles with `MATCH*`. Global `tlou.py check` exits 0
   with pre-existing warnings. No behavioral verification was run.
 - Implementation commit: `269baf5` (`Reconstruct VoxManager Active state wrapper`).
+
+### TU 16 shared vtable true return at 0x27290
+
+- Reconstructed `sub_0027290` as a constant true return with an unused receiver.
+  Five vtables reference the function at the same slot offset; the slot role is
+  unresolved.
+- ABI check found no contradiction. The TU compiles with `MATCH`; global
+  `tlou.py check` exits 0. No behavioral verification was run.
+- Implementation commit: pending.

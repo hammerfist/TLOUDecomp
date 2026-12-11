@@ -47,6 +47,14 @@ bool sub_00231b0(Process *p)
     return sub_0a802a0(p, &g_001567f70);
 }
 
+// @func 0x0027290
+// Returns true from a shared vtable slot; the slot's role is unresolved.
+bool sub_0027290(void *self)
+{
+    (void)self;
+    return true;
+}
+
 // @func 0x002d550
 // Bare return referenced by vtable slot 0x1474a90; role unresolved.
 void sub_002d550(void *self)
