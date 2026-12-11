@@ -457,4 +457,4 @@
 - Added the shared declaration in `unk/common-audio.h`. ABI check found no
   contradiction; the TU compiles with `MATCH*`. Global `tlou.py check` exits 0
   with pre-existing warnings. No behavioral verification was run.
-- Implementation commit: pending.
+- Implementation commit: `269baf5` (`Reconstruct VoxManager Active state wrapper`).
