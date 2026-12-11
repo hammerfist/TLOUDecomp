@@ -503,3 +503,12 @@
 - ABI check found no contradiction. The TU compiles with `MATCH`; global
   `tlou.py check` exits 0. No behavioral verification was run.
 - Implementation commit: `b67cb39` (`Reconstruct TU16 field getter at 0x29590`).
+
+### TU 16 shared dword setter at 0x2cf80
+
+- Reconstructed `sub_002cf80` to store the supplied 32-bit value at receiver
+  offset `+0x2ac`. Five vtables share the slot; the field and slot roles remain
+  unresolved.
+- ABI check found no contradiction. The TU compiles with `MATCH`; global
+  `tlou.py check` exits 0. No behavioral verification was run.
+- Implementation commit: pending.

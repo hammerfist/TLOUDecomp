@@ -228,6 +228,10 @@ It compiles with `MATCH`.
 referenced at a shared vtable slot; the field and slot roles remain unresolved.
 It compiles with `MATCH`.
 
+`sub_002cf80` stores the supplied 32-bit value at receiver offset `+0x2ac`.
+It is referenced at a shared vtable slot; the field and slot roles remain
+unresolved. It compiles with `MATCH`.
+
 `sub_002d550` is a one-byte `ret` referenced by vtable slot `0x1474a90`. The
 exact slot role is unresolved; the receiver is unused.
 
