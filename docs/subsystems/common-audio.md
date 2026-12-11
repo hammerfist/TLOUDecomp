@@ -275,6 +275,14 @@ function name remains address-based, and the table globals' owner and
 initialization are unresolved. It compiles with `MISMATCH` (115 bytes both;
 73 differing bytes).
 
+`sub_001fa50` performs the same optional hash lookup for an id and returns 0
+when no value is found. For a value at the table node's `+0x18`, it returns 2
+when that value's byte at `+0x20` is nonzero and 1 otherwise. The existing
+callers in TU119 consume these values separately. This reconstruction reuses
+`sub_001f350` for the lookup; the original has the hash search inline. Its name
+remains address-based. It compiles with a size-only `MISMATCH` (132 bytes
+versus 152).
+
 `sub_001f600` is registered by `SyncVoxVoice` as a `sub_0a7a750` process-walk
 callback. It calls the process vtable slot at `+0x1f0` only when the process
 pointer is nonnull and its dword at `+0x30` equals `0x06981cdd`, then returns

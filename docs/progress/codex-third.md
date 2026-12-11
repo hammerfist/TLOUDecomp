@@ -722,3 +722,14 @@
   a size-only `MISMATCH` (object 857 bytes, original 1041). No behavioral
   verification was run.
 - Implementation commit: `9f1bc62` (`Reconstruct TU16 character variation picker`).
+
+### TU 16 optional hash value state at 0x1fa50
+
+- Reconstructed the lookup result as 0 for missing/null values, 1 when the
+  matched value's byte at `+0x20` is zero, and 2 when nonzero. Reused
+  `sub_001f350` for the shared hash search; the original inlines that work.
+  Added the cross-subsystem declaration used by TU119 callers. Name remains
+  address-based.
+- ABI check found no contradiction. `vox.cpp` compiles; this function reports
+  a size-only `MISMATCH` (object 132 bytes, original 152). No behavioral
+  verification was run.

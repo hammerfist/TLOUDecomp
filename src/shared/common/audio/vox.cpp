@@ -422,6 +422,17 @@ U64 sub_001f350(U32 id)
     return (U64)(uintptr_t)node->value;
 }
 
+// @func 0x001fa50
+// Returns the presence and flag state of the matching optional table value.
+U32 sub_001fa50(U32 id)
+{
+    const U64 value = sub_001f350(id);
+    if (value == 0) {
+        return 0;
+    }
+    return *(const uint8_t *)((uintptr_t)value + 0x20) != 0 ? 2 : 1;
+}
+
 // @func 0x001f600
 // Runs the selected Process vtable callback when the object type matches.
 bool sub_001f600(Process *process, void *pData)
