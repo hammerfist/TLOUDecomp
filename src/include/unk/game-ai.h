@@ -166,6 +166,7 @@ struct Unk_NpcCombatParams
 {
     U8   pad_00[0x17];
     bool field_17;               // +0x17 [V 0x1d067d] selects 10 (set) or 5 as the noise range [I]
+    bool field_18;               // +0x18 [V 0x263627] (o55-gai-4, charge-skill.cpp)
 };
 const Unk_NpcCombatParams* GetCombatParams(Character* pNpc);   // 0x9e150
 
@@ -1165,5 +1166,21 @@ void sub_06b2c90(Process* pTurret);                   // 0x6b2c90
 // TU 85 (no path, one function, 1058 bytes): updates the float state *pState of a character on
 // a turret from the turret's forward direction [I]; return value unused by TU 177.
 void sub_0075980(float* pState, Process* pChar, const Unk_Vec4& dir, bool b);   // 0x75980
+
+// Appended by o55-gai-4 (ai/skill/charge-skill.cpp, TU 291).  [V abi and bodies]
+// npc.cpp (TU 105).
+void sub_00c0e20(Character* pNpc);   // 0xc0e20 sets bit 2 of byte +0xcd5
+void sub_00c0e30(Character* pNpc);   // 0xc0e30 clears bit 2 of byte +0xcd5
+bool sub_00b74e0(Character* pNpc);   // 0xb74e0 (+0x610)->+8->+0xb0 slot +0xb8(0xb2a7bceb) > 0; false without the object
+// nav-character.cpp (gamelib TU 874): false when index >= +0x990 (unsigned) or slot +0x998[index] is
+// NULL; else the controllers' (+0x610 slot +0x30) object switches to index (slot +0x118 with a2)
+// unless slot +0x120 already returns it.  close-in-skill.cpp declares it privately as void.
+bool sub_086a1d0(Character* pNpc, I32 index, I32 a2);   // 0x86a1d0
+// entity.cpp (TU 248): 0xc0000000 unless byte +0x1e4 is negative; then stamp +0x1b0[index], or
+// max(+0x1b8, +0x1b4, 0xc0000000) for -1 (the same shape as sub_020b3c0).
+Unk_AiFrame sub_020ca10(const Unk_AiEntity* pEntity, I32 index);   // 0x20ca10
+// entity.cpp (TU 248): bit 3 of byte +0x1fd.  Called in the assert 'pEntity->IsValid()'
+// (avoid-skill.cpp 0x270e20), so it is the entity's IsValid [I: the callee is not curated].
+bool sub_020aed0(const Unk_AiEntity* pEntity);   // 0x20aed0
 
 #endif // UNK_GAME_AI_H
