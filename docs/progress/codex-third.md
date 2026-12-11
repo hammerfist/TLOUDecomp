@@ -627,4 +627,5 @@
   fixed. ABI check found no contradiction. All six common-audio TUs compile;
   the current compiler reports `MISMATCH` (object size 121 bytes vs original
   133). No behavioral verification was run.
+- Implementation commit: `2633bf2` (`Reconstruct TU16 local character lookup`).
 - Implementation commit: `17fba89` (`Reconstruct TU16 case-insensitive search`).
