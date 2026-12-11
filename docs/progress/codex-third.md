@@ -721,3 +721,4 @@
 - ABI check found no contradiction. `vox.cpp` compiles; this function reports
   a size-only `MISMATCH` (object 857 bytes, original 1041). No behavioral
   verification was run.
+- Implementation commit: `9f1bc62` (`Reconstruct TU16 character variation picker`).
