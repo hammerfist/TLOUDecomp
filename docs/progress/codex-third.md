@@ -831,3 +831,14 @@
   size-only `MISMATCH` (object 181 bytes, original 164). No behavioral
   verification was run.
 - Implementation commit: `aed5df8` (`Reconstruct TU16 vox cache queue insertion`).
+
+### TU 16 vox cache queue removal at 0x20220
+
+- Reconstructed the search for the first matching id/type pair, count
+  decrement, left shift, and no-write exits for empty/missing entries. The
+  function has no name evidence or discovered callers, so it remains
+  address-named.
+- ABI check found no contradiction. `vox.cpp` compiles; objdiff reports a
+  size-only `MISMATCH` (object 344 bytes, original 94). No behavioral
+  verification was run.
+- Implementation commit: `9c9acab` (`Reconstruct TU16 vox cache queue removal`).
