@@ -764,3 +764,13 @@
   `MATCH*` (12 bytes) with the target relocation unresolved. No behavioral
   verification was run.
 - Implementation commit: `02cfdef` (`Reconstruct TU16 vox metadata wrapper`).
+
+### TU 16 VoxTree process walk at 0x1fbe0
+
+- Reconstructed the tail call to `sub_0a7a750` with `g_1769bb0`, the process
+  manager's VoxTree at `+0x120`, callback `sub_0023a10`, and null callback data.
+  Added the shared declaration because TU629 calls this wrapper. The callback
+  itself remains unreconstructed.
+- ABI check found no contradiction. `vox.cpp` compiles; this function reports
+  `MISMATCH` (28 bytes both, 7 differing bytes). No behavioral verification
+  was run.

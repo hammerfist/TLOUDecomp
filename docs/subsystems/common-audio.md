@@ -301,6 +301,11 @@ populated the cache. The lookup and cache fields are shared with
 12-byte wrapper and builds as `MATCH*`; the relocation to the separately
 reconstructed target is unresolved.
 
+`sub_001fbe0` tail-dispatches `sub_0a7a750` with `g_1769bb0`, its VoxTree at
+`+0x120`, callback `sub_0023a10`, and null callback data. The callback function
+is still unreconstructed. The cross-TU declaration is in `unk/common-audio.h`.
+It compiles, with `MISMATCH` (28 bytes both, 7 differing bytes).
+
 `sub_001f600` is registered by `SyncVoxVoice` as a `sub_0a7a750` process-walk
 callback. It calls the process vtable slot at `+0x1f0` only when the process
 pointer is nonnull and its dword at `+0x30` equals `0x06981cdd`, then returns

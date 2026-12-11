@@ -472,6 +472,15 @@ void sub_001fbd0(void)
     sub_0022500(g_001567a00);
 }
 
+bool sub_0023a10(Process *process, void *pData);
+
+// @func 0x001fbe0
+// Walks the VoxTree with the vox-process flag callback.
+void sub_001fbe0(void)
+{
+    sub_0a7a750(&g_1769bb0, g_1769bb0.field_120, sub_0023a10, 0);
+}
+
 // @func 0x001f600
 // Runs the selected Process vtable callback when the object type matches.
 bool sub_001f600(Process *process, void *pData)
