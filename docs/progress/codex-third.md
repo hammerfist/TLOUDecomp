@@ -754,3 +754,4 @@
 - ABI check found no contradiction. `vox.cpp` compiles; this function reports
   a size-only `MISMATCH` (object 82 bytes, original 79). No behavioral
   verification was run.
+- Implementation commit: `481872f` (`Reconstruct TU16 startup cache warmup`).
