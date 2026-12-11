@@ -763,3 +763,4 @@
 - ABI check found no contradiction. `vox.cpp` compiles; objdiff reports
   `MATCH*` (12 bytes) with the target relocation unresolved. No behavioral
   verification was run.
+- Implementation commit: `02cfdef` (`Reconstruct TU16 vox metadata wrapper`).
