@@ -1,6 +1,8 @@
 // shared/src/common/audio/vox.cpp (TU 16, 0x1e990..0x2ec00, 220 functions).
 // Path evidence: unique source-path string in the image. Reconstructing agent: codex-third.
 
+#include <string.h>
+
 #include "unk/corelib-memory.h"
 #define UNK_HASHTABLE_H_FILE "../../shared/src\\corelib/containers/hashtable.h"
 #include "compat/ctype.h"
@@ -33,6 +35,45 @@ int sub_001e990(const char *a, const char *b, size_t count)
         return -1;
     }
     return difference == 0 ? 0 : 1;
+}
+
+// @func 0x001ea20
+// Returns the first address in a whose following bytes match b case-insensitively.
+const char *sub_001ea20(const char *a, const char *b)
+{
+    const size_t b_length = strlen(b);
+    const size_t a_length = strlen(a);
+    uint32_t remaining = (uint32_t)a_length - (uint32_t)b_length;
+    if ((int32_t)remaining < 0) {
+        return 0;
+    }
+    if (b_length == 0) {
+        return a;
+    }
+
+    for (;;) {
+        int16_t lower_a = 0;
+        uint16_t lower_b = 0;
+        size_t i = 0;
+        for (; i < b_length; ++i) {
+            const uint8_t byte_a = (uint8_t)a[i];
+            const uint8_t byte_b = (uint8_t)b[i];
+            lower_a = _Getptolower()[byte_a];
+            lower_b = (uint16_t)_Getptolower()[byte_b];
+            if (byte_b == 0 || (uint16_t)lower_a != lower_b) {
+                break;
+            }
+        }
+
+        if (i == b_length || (uint16_t)lower_a == lower_b) {
+            return a;
+        }
+        if (remaining == 0) {
+            return 0;
+        }
+        ++a;
+        --remaining;
+    }
 }
 
 // @func 0x001f620

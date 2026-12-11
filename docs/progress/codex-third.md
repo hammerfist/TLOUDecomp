@@ -555,3 +555,13 @@
   differing bytes in the overlapping region). No behavioral verification was
   run.
 - Implementation commit: `6dbbabb` (`Reconstruct TU16 bounded case-fold compare`).
+
+### TU 16 case-insensitive search at 0x1ea20
+
+- Reconstructed `sub_001ea20` to scan the first string for the second using
+  `strlen` and `_Getptolower`, returning the first matching address or null.
+  No caller or name evidence was found, so the address-based name remains.
+- ABI check found no contradiction. The TU compiles; the current compiler
+  reports `MISMATCH` for this function (object size 180 bytes vs original 215,
+  with no differing bytes in the overlapping region). No behavioral
+  verification was run.

@@ -191,6 +191,11 @@ zero second byte or a differing folded value, and returns the sign of the final
 signed 16-bit table-value difference. A zero count returns zero. It has no
 known callers or name evidence, so the address-based name is retained.
 
+`sub_001ea20` scans the first string for a case-insensitive match of the second,
+using `strlen` and `_Getptolower`; it returns the matching address or null, and
+returns the first string for an empty second string. No caller or name evidence
+is present, so it retains its address-based name.
+
 `sub_001f620` is a one-byte `ret`. Its sole caller, `sub_006ded0`, makes no
 explicit argument setup before the call and continues with an allocation. It
 is reconstructed as an unnamed zero-argument `void` function; its role remains
