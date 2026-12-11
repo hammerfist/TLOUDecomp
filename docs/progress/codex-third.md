@@ -652,3 +652,4 @@
 - ABI check found no contradiction. All six common-audio TUs compile; the
   current compiler reports `MISMATCH` (object size 127 bytes vs original 118).
   No behavioral verification was run.
+- Implementation commit: `ba1574a` (`Reconstruct TU16 module id membership check`).
