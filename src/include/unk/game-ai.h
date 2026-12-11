@@ -659,7 +659,9 @@ struct Unk_TapAnimSetEntry
     U32        pad_14;
     const U32* m_pIdsB;     // +0x18 [V] compared with the movement mode
     U32        m_numIdsB;   // +0x20 [V]
-    U8         pad_24[0x14];
+    U8         pad_24[0xc];
+    I32        field_30;    // +0x30 [V] summed over the matching entries by 0x162240 (o55-gctl-5)
+    U32        pad_34;
 };
 struct Unk_TapAnimSet
 {
@@ -667,6 +669,10 @@ struct Unk_TapAnimSet
     I32                        m_count;      // +0x08 [V] compared signed
 };
 const Unk_TapAnimSet* sub_0090c50(StringId32 id);   // 0x90c50
+// npc-action-pack-util.cpp (TU 108) 0xc6f50: next matching entry from *pIndex on (declaration added by
+// o55-gctl-5 for traversal-controller.cpp TU 182; definition in TU 108).
+class TraversalActionPack;   // unk/nav.h
+const Unk_TapAnimSetEntry* sub_00c6f50(const TraversalActionPack* pTap, Unk_NavCharacter* pChar, I32* pIndex);
 // TU 103 (no path): a score of a perch-type pack for a world position (0xc7910 accepts <= 0.3).
 float sub_0092b00(const Unk_ActionPack* pAp, const Unk_Vec4& posWs);   // 0x92b00 [V xmm0 return]
 // TU 99 (no path): the process of the pack's handle (+0xb8 record, +0xc0 id), NULL when stale.

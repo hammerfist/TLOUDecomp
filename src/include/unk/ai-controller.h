@@ -15,6 +15,7 @@
 #include "unk/anim-layer.h"    // AnimAction, Unk_AnimActionEx, Unk_9f99e0_Entry
 #include "unk/game-object.h"   // NdLocatableObject
 #include "unk/process-handle.h"   // Unk_ProcessHandle
+#include "unk/nav.h"              // Unk_NavMeshHandle (traversal controller +0x220; o55-gctl-5)
 
 class TraversalActionPack;     // unk/nav.h
 struct Unk_NavMesh;            // unk/nav.h
@@ -30,8 +31,8 @@ struct Unk_NavControl;         // unk/nav.h
 // The placeholder slots are named CtrlVfXX (not vf_XX) because the script controllers derive
 // from both this class and SsAnimate, whose placeholder slots are also vf_20, vf_38, vf_58...
 // (o55-gctl-4 merged the former second declaration Unk_AiControllerIf into this one.)
-// TU 881's file keeps a file-local copy of slots 0..7 with the old names vf_18/vf_20/vf_28/
-// vf_38; proposal: that file should include this header instead.
+// TU 881's file includes this header (o55-gctl-5; it formerly kept a file-local copy with the
+// names vf_18/vf_20/vf_28/vf_38).
 // Return types of the inline slots: +0x68 bool (overriders 0x16f560 setne, 0x195810 tail-calls
 // +0x60); +0x80 a flag mask (overriders return 0x80000 / 0x40000000 / 1 / 8: 0x664120,
 // 0x16f590, 0x15dfc0); +0x70 / +0x88 return 0 and are never overridden: width INFERRED.
@@ -186,6 +187,12 @@ struct Unk_AnimCtrl40
 class Unk_TraversalController : public Unk_ApController
 {
 public:
+    // o55-gctl-5: the destructor, vf_b0 and vf_118 are the last functions of TU 182
+    // (0x163170..0x1631a0, vtable order): vf_b0 and vf_118 inline bodies [I]; the destructor is
+    // out of line (TU 182 defines it last) so that a separate D2 is emitted, as in the image.
+    virtual ~Unk_TraversalController();   // +0x00 0x163170, +0x08 deleting 0x163180
+    virtual void CtrlVf20();       // +0x20 0x15cf50 reset of the state [I] (o55-gctl-5)
+    virtual void CtrlVf38();       // +0x38 0x15d010 (not reconstructed)
     virtual void UpdateStatus();   // +0x40 0x15d340
     virtual void CtrlVf50();       // +0x50 0x15d8f0
     virtual bool CtrlVf60() const; // +0x60 0x15d2c0
@@ -194,12 +201,19 @@ public:
     virtual bool vf_98(const void* pUnused, Unk_ActionPack* pAp, Unk_CinematicParams* pOut);   // +0x98 0x15e4d0
     virtual bool vf_a0(const void* pUnused, Unk_ActionPack* pAp, Unk_CinematicParams* pOut);   // +0xa0 0x15eab0
     virtual void Enter(Unk_ActionPack* pAp, const Unk_CinematicParams* pParams);               // +0xa8 0x15eca0
-    virtual void vf_b0();                                      // +0xb0 0x163190
+    virtual void vf_b0() {}                                    // +0xb0 0x163190 (inline, o55-gctl-5)
     virtual bool vf_d0(Unk_ActionPack* pAp, bool b);           // +0xd0 0x15fe40
     virtual void vf_d8();                                      // +0xd8 0x15ff80 (empty)
-    virtual void vf_f8();  virtual void vf_100(); virtual void vf_108(); virtual void vf_110();
-    virtual void vf_118(); virtual void vf_120();
+    // o55-gctl-5: return types of +0xf8..+0x118 [V 0x15ff90, 0x160090, 0x162950, 0x162990,
+    // 0x1631a0]; const INFERRED (+0xf8 is called by the const CtrlVf60).
+    virtual bool  vf_f8() const;               // +0xf8 0x15ff90 !m_flags6
+    virtual bool  vf_100(U32 kind) const;      // +0x100 0x160090 kind 1 or 2 (pack +0x1a0, 0x15e000)
+    virtual float vf_108() const;              // +0x108 0x162950 blend curve of field_22c
+    virtual float vf_110() const;              // +0x110 0x162990 m_flags1 ? 1 : 0
+    virtual bool  vf_118() const { return true; }   // +0x118 0x1631a0 (inline)
+    virtual Unk_Vec4 vf_120();                 // +0x120 0x15ffa0 sret [V]: per-frame offset in states 3 / 9 [I]
     virtual bool vf_128() const;   // +0x128 0x18f320 (TU 194) [V]
+    virtual void vf_130();         // +0x130 0x15dcc0 (last slot, 39 slots; not reconstructed) (o55-gctl-5)
 
     // traversal-controller.cpp (TU 182).  Prototypes from the TU 194 call sites [V abi].
     BoundFrame sub_01600a0(TraversalActionPack* pAp);                        // sret; frame of the pack [I]
@@ -212,6 +226,16 @@ public:
     void       sub_01629b0();
     void       sub_015f570(StringId32 msg, Unk_NavCharacter* pChar, TraversalActionPack* pAp);   // rdi unused [V abi]
     void       sub_0162670(TraversalActionPack* pAp, Unk_AnimStateInstance* pInst);
+    // o55-gctl-5: functions of TU 182 without callers or table references [V: no xrefs].
+    bool       sub_015d250() const;                                          // 0x15d250
+    void       sub_015d260();                                                // 0x15d260
+    bool       sub_015d330() const;                                          // 0x15d330
+    void       sub_015d8e0();                                                // 0x15d8e0 empty
+    void       sub_015f3a0();                                                // 0x15f3a0
+    bool       sub_0161db0(const TraversalActionPack* pAp, U32 animId);      // 0x161db0 (one caller)
+    void       sub_0162230();                                                // 0x162230 empty
+    I32        sub_0162240(const TraversalActionPack* pAp);                  // 0x162240
+    void       sub_01622b0();                                                // 0x1622b0 empty
 
     // traversal-controller-jump-vault.cpp (TU 194).
     void  sub_018eed0(TraversalActionPack* pAp);
@@ -237,7 +261,9 @@ public:
     Unk_AnimActionEx  m_actionC0;        // +0xc0 [V] (+0xcc m_instanceId, +0xdc m_1c)
     U8                pad_160[0x98];
     Unk_CtrlAnimSet*   m_pAnimSet;        // +0x1f8 [V]
-    U8                pad_200[0x2c];
+    U8                pad_200[0x20];
+    Unk_NavMeshHandle m_hMesh220;        // +0x220 [V] (sub_01622d0; cleared by 0x15d260) (o55-gctl-5)
+    float             field_228;         // +0x228 [V] 0.5 on reset (0x15cf50) (o55-gctl-5)
     float             field_22c;         // +0x22c [V]
     float             field_230;         // +0x230 [V]
     float             field_234;         // +0x234 [V]
@@ -257,13 +283,23 @@ public:
     Unk_VarTapAnims*  m_pVarTapAnims;    // +0x288 [N]
     U16               m_flags0 : 1;      // +0x290 bit 0 [V] exit anim has field_04 == 0
     U16               m_flags1 : 1;      //        bit 1 [V]
-    U16               m_flags2 : 9;
+    // o55-gctl-5: bits 2..10 split [V 0x15cf50 mask 0xf883, 0x15d250 0x3c, 0x161db0 0x24].
+    U16               m_flags2 : 1;      //        bit 2 [V] the anim of sub_0161db0 is missing
+    U16               m_flags3 : 1;      //        bit 3
+    U16               m_flags4 : 1;      //        bit 4
+    U16               m_flags5 : 1;      //        bit 5 [V] the anim lacks a needed channel (sub_0161db0)
+    U16               m_flags6 : 1;      //        bit 6 [V] set on reset; vf_f8 returns !bit 6
+    U16               m_flags7 : 1;      //        bit 7
+    U16               m_flags8 : 1;      //        bit 8 [V] cleared on reset
+    U16               m_flags9 : 1;      //        bit 9 [V] cleared on reset
+    U16               m_flags10 : 1;     //        bit 10 [V] cleared on reset and by 0x15d260 (byte +0x291 bit 2)
     U16               m_flags11 : 1;     //        bit 11 [V] (byte +0x291 bit 3)
     U16               m_flags12 : 4;
     U8                pad_292[0xe];
     Locator           m_apLoc;           // +0x2a0 [V] world locator of the pack
     I32               field_2c0;         // +0x2c0 [V] frame counter at the exit start
     I32               field_2c4;         // +0x2c4 [V] frame counter at the exit anim request
+    I32               field_2c8;         // +0x2c8 [V] -1 on reset (0x15cfe6) (o55-gctl-5)
 };
 
 // nav-character.cpp (TU 874), not reconstructed (cont.).  [V]
