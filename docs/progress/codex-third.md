@@ -808,3 +808,15 @@
   size-only `MISMATCH` (object 658 bytes, original 501). No behavioral
   verification was run.
 - Implementation commit: `5ee0be2` (`Reconstruct TU16 queued vox SFX work`).
+
+### TU 16 SFX prefetch scan at 0x1ffa0
+
+- Reconstructed the gated vox module lookup, character-type cursor scan,
+  per-table signed tick throttle, bank membership check, hexadecimal file name
+  formatting, path helper call, and conditional prefetch. The helper's output
+  dword role and this function's name remain unresolved. Added the byte gate
+  declaration in `unk/common-audio.h`.
+- ABI check found no contradiction. `vox.cpp` compiles; objdiff reports a
+  size-only `MISMATCH` (object 606 bytes, original 452). No behavioral
+  verification was run.
+- Implementation commit: `3c85dc1` (`Reconstruct TU16 vox SFX prefetch scan`).
