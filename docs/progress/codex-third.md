@@ -852,3 +852,13 @@
   13 bytes versus the 5-byte original (`MISMATCH`). No behavioral verification
   was run.
 - Implementation commit: `043d7bc` (`Reconstruct TU16 frame vox queue thunk`).
+
+### TU 16 vox lookup-state refresh at 0x202a0
+
+- Reconstructed module validation, cache pointer clearing, local-list matching,
+  retained-index pointer selection, and the fallback character/script table
+  lookup. The state-block layout and function name remain unresolved.
+- ABI check found no contradiction. `vox.cpp` compiles; objdiff reports a
+  size-only `MISMATCH` (object 224 bytes, original 216). No behavioral
+  verification was run.
+- Implementation commit: `a46e781` (`Reconstruct TU16 vox lookup state refresh`).
