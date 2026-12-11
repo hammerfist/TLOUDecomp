@@ -432,3 +432,8 @@ public:
 // Type record read by interactable.cpp (vf_c0 0x2d230f), owned by process-ragdoll.cpp (TU 53,
 // not reconstructed) [N type record name 'ProcessRagdoll'] (o55-gint-3).
 extern Unk_TypeRecord g_1569448;
+
+// item-pickup.cpp (TU 355, function not reconstructed): restore an item pickup from its
+// serial-save record (asserts pData).  Prototype from the call site in serial-save-data.cpp
+// [V 0x6d0b18]; role [I] (o55-gmisc-3).
+void sub_02c1090(StringId32 levelId, const U8* pData);

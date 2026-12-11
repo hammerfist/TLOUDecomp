@@ -58,4 +58,18 @@ void     sub_06c2310(Process* pWeapon, U8 v);         // 0x6c2310 byte +0x712 = 
 // processweapon.cpp (TU 662)
 void     sub_067d220(Process* pWeapon);               // 0x67d220 UNRESOLVED (reads +0x712, LookupPointerOrDefault)
 
+// process-mine.cpp (TU 675) and melee-weapon.cpp (TU 686), not reconstructed; appended by
+// o55-gmisc-3 for serial-save-data.cpp (TU 688).  Class names [N type records: ProcessMine
+// vt 0x14d0560 size 0xf60, MeleeWeapon vt 0x14d5db8 size 0x880]; free-function form until the
+// classes are declared.  Prototypes from the TU 688 call sites [V 0x6d07bf..0x6d07f4,
+// 0x6d0b0a..0x6d0b2d]; roles [I].
+class ProcessMine;
+class MeleeWeapon;
+ProcessMine* sub_06a1fb0(Process* p);                         // checked downcast (type record g_160fad0)
+bool         sub_06a2550(ProcessMine* p, bool b);              // write the serial-save record (TU 688 passes false)
+void         sub_06a29d0(StringId32 levelId, const U8* pData);   // restore from a record (asserts pData)
+MeleeWeapon* sub_06c93e0(Process* p);                         // checked downcast (type record g_16106d0)
+bool         sub_06ca1c0(MeleeWeapon* p, bool b);              // write the serial-save record
+void         sub_06cb7a0(StringId32 levelId, const U8* pData);   // restore from a record (asserts pData)
+
 #endif // UNK_GAME_WEAPON_H
