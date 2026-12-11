@@ -258,6 +258,12 @@ public:
     void sub_011f410(Unk_Npc* pNpc, const Unk_Vec4* pPosDir);       // rdi unused; no callers [I class]
     void sub_011f460();
     bool sub_011f670(const Unk_Vec4* pA, const Unk_Vec4* pB) const;  // rdi unused
+    // Added by o55-gbeh-6 for behavior-search.cpp (TU 144): the parameter block (defined in
+    // unk/behavior-params.h, it holds a Unk_LookAimStorage), the constructor, and 0x11f6d0 (TU 151,
+    // not reconstructed; tests field_168 bits, role UNRESOLVED). [V abi]
+    struct Params;
+    BehaviorInteractWithEnvMove(const void* pRawParams);            // 0x126a30
+    bool sub_011f6d0(Unk_Npc* pNpc, float f);                        // 0x11f6d0
 
     U32      m_paramsTypeId;   // +0xa0 [V]
     U8       pad_a4[0x0c];

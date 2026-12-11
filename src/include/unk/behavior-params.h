@@ -92,34 +92,110 @@ public:
 
 
 // BehaviorSearch (behavior-search.cpp TU 144; type id 0xb64f0905, vtable 0x14824b8, 0x1b0 bytes,
-// type-system.md).  Only what behavior-search-clear-graph.cpp uses.
-class BehaviorSearch : public Behavior
+// type-system.md; registered with the parent "BehaviorFsm").  First declared by o55-gbeh-3 for
+// behavior-search-clear-graph.cpp; completed by o55-gbeh-6 from TU 144 (base BehaviorFsm: the
+// constructor installs the machine vtable 0x1481330 at +0x38; full parameter and member layout).
+class BehaviorSearch : public BehaviorFsm
 {
 public:
-    struct Params   // <= 0xc0 bytes [I: stack slot in 0x12bd90]
+    // 0xc0 bytes [V: members up to +0xb0, the behaviour's next member at +0x160].  No explicit
+    // padding members: the constructor's assignment copies only the fields.
+    struct Params
     {
         Params();                        // 0x115500
         U32                m_typeId;     // +0x00 [V] 0xb64f0905
-        U8                 field_04_0 : 1;   // +0x04 bit 0 [V]
-        U8                 field_04_1 : 1;
-        U8                 field_04_2 : 1;   //       bit 2 [V]
-        U8                 field_04_3 : 4;   //       (0x50 by default sets bits 4 and 6)
-        U8                 field_04_7 : 1;   //       bit 7 [V]
-        U8                 pad_05[3];
-        I32                field_08;     // +0x08 [V] 0
-        U32                pad_0c;
-        Unk_LookAimStorage m_lookAim;    // +0x10 [V] search look/aim mode by default
-        float              field_50;     // +0x50 [V] 0.04565 (0x3d3afcac) by default
+        U8                 field_04_0 : 1;   // +0x04 bit 0 [V] generate the search graph even when sub_0225d30 declines
+        U8                 field_04_1 : 1;   //       bit 1 [V] passed to sub_0226070
+        U8                 field_04_2 : 1;   //       bit 2 [V] copied to the target parameters (bit 1)
+        U8                 field_04_3 : 1;   //       bit 3 [V] regroup target (field_60 / field_70)
+        U8                 field_04_4 : 1;   //       bit 4 [V] move with BehaviorInteractWithEnvMove (default 1)
+        U8                 field_04_5 : 1;   //       bit 5 [V] skip sub_0225d30; always the plain move
+        U8                 field_04_6 : 1;   //       bit 6 [V] traffic-jam check while moving (default 1)
+        U8                 field_04_7 : 1;   //       bit 7 [V] no wait/turn in PrepareMove
+        I32                field_08;     // +0x08 [V] 0; copied to BehaviorInteractWithEnvMove params +0x20
+        Unk_LookAimStorage m_lookAim;    // +0x10 [V] look/aim mode (0x1494ef8 mode by default)
+        float              field_50;     // +0x50 [V] 0.04565 (0x3d3afcac) by default; target params +0x0c
         StringId32         field_54;     // +0x54 [V] search region name id
         U32                field_58;     // +0x58 [V] search graph id (0xffffffff by default)
-        U32                pad_5c;
-        U8                 field_60[0x60];   // +0x60 UNRESOLVED (+0x60 vec 0, +0x70 -1.0f, +0x80 sub_0220480)
+        Unk_Vec4           field_60;     // +0x60 [V] regroup centre (target params m_regroupCenter)
+        float              field_70;     // +0x70 [V] regroup radius, -1 by default (m_regroupRadius)
+        Unk_SearchPointsRequest field_80;   // +0x80 [V] passed to RequestLockedSearchPoints
     };
-    BehaviorSearch(const void* pRawParams);                 // 0x1155e0 [N]
-    virtual ~BehaviorSearch();
-    bool sub_0115c50(Unk_Npc* pNpc, float f);               // 0x115c50 (via sub_011f6d0) role UNRESOLVED
+    class WaitForToken;      // states, defined in behavior-search.cpp
+    class GenerateGraph;
+    class PathPlanning;
+    class PrepareMove;
+    class SearchMove;
+    class SolveTrafficJam;
 
-    U8 data_38[0x178];   // +0x38 UNRESOLVED; size 0x1b0 [V new 0x1b0 at 0x12be7f]
+    BehaviorSearch(const void* pRawParams);                 // 0x1155e0 [N]
+    virtual ~BehaviorSearch();                              // 0x115ea0 / 0x115ef0
+    virtual void vf_50(Unk_Npc* pNpc);                      // +0x50 0x115840 start
+    virtual void vf_58(Unk_Npc* pNpc);                      // +0x58 0x115970 stop
+    virtual void vf_60(Unk_Npc* pNpc);                      // +0x60 0x115b70 update
+
+    static void* TypeFactory(void* pParams, void* pMem);    // 0x1155a0
+    bool GoWaitForToken();                                  // 0x115950
+    void sub_0115a50(Unk_Npc* pNpc);                        // 0x115a50 rdi unused
+    void sub_0115bb0(Unk_Npc* pNpc);                        // 0x115bb0 rdi unused
+    bool sub_0115c50(Unk_Npc* pNpc, float f);               // 0x115c50 (via sub_011f6d0) role UNRESOLVED
+    bool GoGenerateGraph();                                 // 0x115d00
+    bool GoPathPlanning();                                  // 0x115d60
+    bool GoPrepareMove();                                   // 0x115dc0
+    bool GoSearchMove();                                    // 0x115e20
+    bool GoSolveTrafficJam();                               // 0x115e80
+
+    Params            m_params;           // +0x0a0 [V]
+    U8                m_inWaitForToken : 1;    // +0x160 bit 0 [V] set by the state's enter, cleared by its exit [I name]
+    U8                m_inPathPlanning : 1;    //        bit 1 [V] [I name]
+    U8                m_inPrepareMove : 1;     //        bit 2 [V] [I name]
+    U8                m_inSearchMove : 1;      //        bit 3 [V] [I name]
+    U8                m_inSolveTrafficJam : 1; //        bit 4 [V] [I name]
+    U8                field_160_5 : 1;         //        bit 5 never touched here
+    U8                field_160_6 : 1;         //        bit 6 [V] search graph generated (sub_0226070)
+    U8                field_160_7 : 1;         //        bit 7 never touched here
+    float             field_164;          // +0x164 [V] traffic-jam timer (seconds)
+    U32               field_168;          // +0x168 [V] cleared with field_164 on start (one qword store)
+    I32               field_16c;          // +0x16c [V] context frame WaitForToken was entered
+    I32               field_170;          // +0x170 [V] context frame PrepareMove waits for (0xc0000000: none)
+    Unk_ProcessHandle m_hJam;             // +0x178 [V] blocking process for SolveTrafficJam (sub_01db9a0)
+    Unk_Vec4          field_190;          // +0x190 [V] NPC position on start (restored to the search knowledge)
+    I32               field_1a0;          // +0x1a0 [V] context frame on start
+};   // 0x1b0 [V new 0x1b0 at 0x12be7f]
+
+// BehaviorInteractWithEnvMove parameters (behavior-interact-env-move.cpp TU 154; constructor
+// 0x126970, inlined into nothing else seen).  0x80 bytes [I: the behaviour copies +0x00..+0x71].
+// Appended by o55-gbeh-6 (behavior-search.cpp builds one).
+struct BehaviorInteractWithEnvMove::Params
+{
+    Params();                        // 0x126970
+    U32                m_typeId;     // +0x00 [V] 0xab5d9505
+    Unk_Vec4           field_10;     // +0x10 [V] 0; target position (parent space)
+    I32                field_20;     // +0x20 [V] 0
+    alignas(16) Unk_LookAimStorage m_lookAim;   // +0x30 [V] 0x1494ef8 mode by default (alignas [I], as BehaviorAvoid)
+    U8                 field_70;     // +0x70 [V] 1
+    U8                 field_71_0 : 1;   // +0x71 bit 0 [V] cleared
+    U8                 field_71_1 : 1;   //       bit 1 [V] cleared; set by BehaviorSearch::SearchMove
+    U8                 pad_71 : 6;
+};
+
+// BehaviorSolveTrafficJam (TU 133, no path; type id 0xaaf21323, vtable 0x1481b98, 0x150 bytes;
+// a BehaviorFsm by its constructor 0x10f2d0).  Appended by o55-gbeh-6: only the parameters and
+// the constructor.
+class BehaviorSolveTrafficJam : public BehaviorFsm
+{
+public:
+    struct Params   // 0x60 bytes [I]
+    {
+        Params();                        // 0x10f220
+        U32                m_typeId;     // +0x00 [V] 0xaaf21323
+        alignas(16) Unk_LookAimStorage m_lookAim;   // +0x10 [V] 0x1494ef8 mode by default (alignas [I])
+        Unk_ProcessHandle  m_hObj;       // +0x50 [V] {NULL, 0} by default; the blocking process [I]
+    };
+    BehaviorSolveTrafficJam(const void* pRawParams);   // 0x10f2d0
+    virtual ~BehaviorSolveTrafficJam();
+
+    U8 data_a0[0xb0];   // +0xa0 UNRESOLVED (members of TU 133); size 0x150 [V new 0x150 at 0x116ee4]
 };
 
 

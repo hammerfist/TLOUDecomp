@@ -1213,4 +1213,113 @@ Unk_ActionPack* sub_00909e0(Character* pNpc, const Unk_Vec4* pPos, float radius)
 // cinematic-action-pack.cpp (TU 101): sub_00900f0's record +0x30. [V 0x90319]
 U32             sub_0090310(const Unk_ActionPack* pAp, Character* pNpc);           // 0x90310
 
+// ---------------------------------------------------------------------------
+// Appended by o55-gbeh-6 for ai/behavior/behavior-search.cpp (TU 144).  [V abi]; roles [I].
+// ---------------------------------------------------------------------------
+// Search knowledge (search-knowledge.cpp TU 256, forward-declared above): the members written by
+// BehaviorSearch start/stop.  The flags are a 24-bit run (read and written as word + byte at +4,
+// so +7 belongs to another member) [V 0x1158cb].  Size UNRESOLVED.
+struct Unk_SearchKnowledge
+{
+    U32      pad_00;
+    U32      field_04_0 : 1;
+    U32      field_04_1 : 1;    // +0x04 bit 1 [V] set while a BehaviorSearch runs
+    U32      field_04_2 : 9;
+    U32      field_04_11 : 1;   //       bit 11 [V] sub_0869260 of the last update (0x800, Unk_SearchKnowledgeFlags)
+    U32      field_04_12 : 12;
+    U8       field_07;          // +0x07 UNRESOLVED
+    U8       pad_08[8];
+    Unk_Vec4 field_10;          // +0x10 [V] position restored on BehaviorSearch stop
+    I32      field_20;          // +0x20 [V] its frame
+    U8       pad_24[0xc];
+    Unk_Vec4 field_30;          // +0x30 [V] NPC position on BehaviorSearch stop
+    I32      field_40;          // +0x40 [V] its frame
+};
+// search-knowledge.cpp (TU 256): pAp from the NPC's nav handle (+0x600)+0x2dc.
+void sub_022a6a0(Unk_SearchKnowledge* pSk, Character* pNpc, Unk_ActionPack* pAp);   // 0x22a6a0
+
+// search-path-planner.cpp (TU 254, not reconstructed).  The planner is knowledge (+0xf40) +0x120
+// [V 0x115a5f].  Offsets used by behavior-search.cpp: +0x1324 a state (2 tested), +0x1740 a byte
+// cleared on PathPlanning exit, +0x17b0 a NavPolyHandle.  Type name placeholder.
+struct Unk_NavPoly;         // unk/nav.h
+struct Unk_PathWaypoints;   // unk/nav.h
+struct Unk_SearchPathPlanner;
+static inline Unk_SearchPathPlanner* Unk_NpcSearchPathPlanner(const Character* pNpc)
+{
+    return *(Unk_SearchPathPlanner* const*)((const U8*)Unk_NpcKnowledge(pNpc) + 0x120);
+}
+// Region key at search post +0x44 (sub_01f5110 reads +0 as 'regionNameId' [N assert] and +8 as
+// the graph id). [V 0x1f5151]
+struct Unk_SearchSubGraphKey
+{
+    StringId32 m_regionNameId;  // +0x00 [V][N]
+    U32        field_04;
+    U32        m_graphId;       // +0x08 [V] compared with g_151a1c8
+};
+// The best search post (GetBestSearchPost returns planner +0x8f0).  Only touched offsets.
+struct Unk_SearchPost
+{
+    U8                    pad_00[0x10];
+    Unk_Vec4              m_pos;      // +0x10 [V] world position
+    U8                    pad_20[8];
+    U64                   m_hPoly;    // +0x28 [V] NavPolyHandle (unk/nav.h)
+    U8                    pad_30[0xc];
+    bool                  field_3c;   // +0x3c [V] radius test enabled
+    U8                    pad_3d[3];
+    float                 field_40;   // +0x40 [V] radius: the search completes inside it
+    Unk_SearchSubGraphKey field_44;   // +0x44 [V]
+};
+// Constructed by 0x220480 (bit 0 of +0 cleared, +4 = 0, +0x30 = 0) inside BehaviorSearch params;
+// copied field by field (qword +0, vectors +0x10 / +0x20, dword +0x30) [V 0x1157b5].
+struct Unk_SearchPointsRequest
+{
+    U8       field_00_0 : 1;    // +0x00 bit 0 [V]
+    U8       pad_00 : 7;
+    U32      field_04;          // +0x04 [V]
+    Unk_Vec4 field_10;          // +0x10 [V]
+    Unk_Vec4 field_20;          // +0x20 [V]
+    I32      field_30;          // +0x30 [V] tested > 0 / == 0 by BehaviorSearch (a count [I])
+    Unk_SearchPointsRequest();  // 0x220480
+};
+// Target parameters filled by BehaviorSearch's GenerateTargetParams (assert text names
+// 'params.m_regroupCenter', 'params.m_regroupRadius' [N]); 0x50 bytes on the stack [V 0x116110].
+// Inline constructor: the default values are written by the caller [V 0x11614c].
+struct Unk_SearchTargetParams
+{
+    U8       m_b0 : 1;          // +0x00 bit 0 [V] the graph was generated
+    U8       m_b1 : 1;          //       bit 1 [V] BehaviorSearch params bit 2
+    U8       m_mode : 2;        //       bits 2-3 [V] 1: radius, 2: regroup, 0 otherwise [I]
+    U8       pad_00 : 4;
+    StringId32 field_04;        // +0x04 [V] region name id (0 by default)
+    U32      field_08;          // +0x08 [V] graph id (0xffffffff by default)
+    float    field_0c;          // +0x0c [V] BehaviorSearch params field_50
+    Unk_Vec4 field_10;          // +0x10 [V] NPC locator: position
+    Unk_Vec4 field_20;          // +0x20 [V] NPC locator: rotation ((0,0,0,1) by default)
+    Unk_Vec4 m_regroupCenter;   // +0x30 [V][N]
+    float    m_regroupRadius;   // +0x40 [V][N] -1 by default
+
+    Unk_SearchTargetParams()
+        : m_b0(0), m_b1(0), m_mode(0), pad_00(0), field_04(0), field_08(0xffffffff), field_0c(0.0f),
+          field_10(_mm_setzero_ps()), field_20(_mm_setr_ps(0.0f, 0.0f, 0.0f, 1.0f)),
+          m_regroupCenter(_mm_setzero_ps()), m_regroupRadius(-1.0f)
+    {
+    }
+};
+bool  sub_0220ad0(const Unk_SearchPathPlanner* p);   // 0x220ad0 +0x8e0 > 0 && +0x1741 (the
+                                                     // 'HasBestSearchPost()' test of GetBestSearchPost [N])
+Unk_SearchPost*    GetBestSearchPost(Unk_SearchPathPlanner* p);               // 0x220af0 [N]
+Unk_PathWaypoints* GetBestSearchPostWaypointPath(Unk_SearchPathPlanner* p);   // 0x220b50 [N]
+void  sub_0223970(Unk_SearchPathPlanner* p);                                  // 0x223970
+void  RequestLockedSearchPoints(Unk_SearchPathPlanner* p, const Unk_SearchPointsRequest* pReq,
+                                const Unk_SearchTargetParams* pTarget);       // 0x223bb0 [N]; result unused
+bool  ProcessPossibleSpots(Unk_SearchPathPlanner* p);                         // 0x224660 [N]
+bool  sub_0225bb0();                                                          // 0x225bb0 a planner token is free
+void  RegisterSearchPathPlannerToken(Unk_ProcessHandle hNpc);                 // 0x225c30 [N]; result unused
+void  sub_0225d10(Unk_ProcessHandle hNpc);   // 0x225d10 clears the token g_1586a90 when it is hNpc
+bool  sub_0225d30(Unk_SearchPathPlanner* p, StringId32 regionNameId, const U32* pGraphId);   // 0x225d30
+bool  sub_0226070(Unk_SearchPathPlanner* p, bool b);                          // 0x226070 generate the graph
+void  sub_0226ab0(Unk_SearchPathPlanner* p, const Unk_NavPoly* pPoly, Unk_AiFrame frame);   // 0x226ab0
+// npc.cpp (TU 105): bit 63 of +0xcd0. [V 0x9f880]
+bool  sub_009f880(const Character* pNpc);    // 0x9f880
+
 #endif // UNK_GAME_AI_H

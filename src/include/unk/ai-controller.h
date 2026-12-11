@@ -985,4 +985,10 @@ public:
 };
 Unk_14ca540* sub_06640b0();   // 0x6640b0 factory: new (0x20); callers 0x9f2b0, 0x12fb20
 
+// Appended by o55-gbeh-6 (behavior-search.cpp, TU 144).  Objects compared (through their GOT
+// entries 0x1512bd8 / 0x1512b60) with (+0x600)->+0x10->+0x10, like g_1512f88 in sub_08729f0:
+// records of the nav character's state machine [I]; owner TU UNRESOLVED.
+extern U8 g_167b288[];
+extern U8 g_167b300[];
+
 #endif // UNK_AI_CONTROLLER_H

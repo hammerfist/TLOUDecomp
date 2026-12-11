@@ -256,4 +256,16 @@ static inline Unk_SearchCoordGroup* Unk_NpcSearchCoordGroup(const void* pNpc)
     return *(Unk_SearchCoordGroup* const*)((const U8*)pNpc + 0xeb8);
 }
 
+// Appended by o55-gbeh-6 for behavior-search.cpp (TU 144).  [V abi]; roles [I].  The frame is
+// passed by value (hidden reference).
+struct Unk_NavPoly;              // unk/nav.h
+struct Unk_SearchSubGraphKey;    // unk/game-ai.h
+// search-coordinator-group-util.cpp (TU 238): pKey's region on the group's graph ('regionNameId !=
+// INVALID_STRING_ID' in the inlined GetSearchSubGraph [N]).
+void sub_01f5110(Unk_SearchCoordGroup* pGroup, const Unk_SearchSubGraphKey* pKey, Unk_AiFrame frame);   // 0x1f5110
+void sub_01f5050(Unk_SearchCoordGroup* pGroup, const Unk_NavPoly* pPoly, Unk_AiFrame frame);            // 0x1f5050
+// search-coordinator.cpp (TU 235): another member of the group blocking pNpc, or NULL (traffic
+// jam) [I].
+Process* sub_01db9a0(Unk_SearchCoordGroup* pGroup, Character* pNpc);   // 0x1db9a0
+
 #endif // UNK_AI_COORDINATOR_H
