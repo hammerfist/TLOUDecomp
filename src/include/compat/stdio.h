@@ -19,6 +19,7 @@ int putchar(int c);
 int fflush(FILE *f);
 FILE *fopen(const char *path, const char *mode);
 int fclose(FILE *f);
+size_t fwrite(const void *p, size_t size, size_t n, FILE *f);
 int remove(const char *path);
 #ifdef __cplusplus
 }

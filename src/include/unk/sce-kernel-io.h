@@ -42,3 +42,16 @@ int     sceKernelStat(const char *path, Unk_KernelStat *st);
 int     sceKernelUtimes(const char *path, const Unk_KernelTimeval *times);
 int    *__error(void);
 }
+
+// libkernel module queries used by ndgi-orbis.cpp (TU 1311, IsGpuDebuggerPrxLoaded), appended by
+// render-1.  Names from the import stubs; prototypes INFERRED from the call site [V 0xb286c6,
+// 0xb28764].  Only m_size (set to 0x160 before the call) and m_name (+0x08) are used.
+struct Unk_KernelModuleInfo {
+    size_t  m_size;          // +0x000
+    char    m_name[256];     // +0x008
+    uint8_t pad_108[0x58];
+};
+extern "C" {
+int     sceKernelGetModuleList(int32_t *handles, size_t num, size_t *count);
+int     sceKernelGetModuleInfo(int32_t handle, Unk_KernelModuleInfo *info);
+}

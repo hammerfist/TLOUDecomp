@@ -184,7 +184,8 @@ struct Unk_1524a70 {
     Unk_1524a70_18 *field_18; // +0x18  frame-timing block (clock.cpp, TU 1211; recon-proc)
     Unk_1524a70_20 *field_20; // +0x20  byte +0x17 read by clock.cpp
     Unk_FileSystem *field_28; // +0x28  engine file system (g_1743038; unk/ndlib-io.h; recon-io)
-    uint8_t pad_30[0x10];
+    struct Unk_Prefetcher *field_30; // +0x30  prefetcher (PrefetchFile self; render-3 [V 0xb6e442])
+    uint8_t pad_38[8];
     struct Unk_LoadRegistry *field_40; // +0x40  want-load registry (common-drawscript-init.cpp, sub_0794650)
     Unk_LevelMgr    *field_48; // +0x48  level manager (level-mgr.cpp, TU 776; recon-level)
     Unk_StringCache *field_50; // +0x50  string cache used for level names (want-load.cpp; recon-level)
@@ -410,7 +411,7 @@ void sub_09af050(void);                   // 0x09af050 - mail.cpp
 void *sub_09b1a60(uint64_t a0);           // 0x09b1a60
 void sub_09b1f40(void *a0);               // 0x09b1f40
 void sub_0a30870(Unk_1568970 *a0, uint32_t a1); // 0x0a30870
-void sub_0a86c60(Unk_177f750 *a0);        // 0x0a86c60
+bool sub_0a86c60(Unk_177f750 *a0);        // 0x0a86c60 (render-6: was void; returns true [V 0xa86e6c])
 void *sub_0b3a610(void);                  // 0x0b3a610
 void sub_0bedad0(Unk_671be0_bufs *a0);    // 0x0bedad0
 int  sub_0c695e0(Unk_c695e0_params *a0);  // 0x0c695e0 - job-system.cpp (always returns 0; callers ignore it)
