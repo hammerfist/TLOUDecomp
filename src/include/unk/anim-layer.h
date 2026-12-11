@@ -2948,6 +2948,153 @@ uint64_t sub_09fa790(void* pAnimControl);   // 0x9fa790
 // 0xa19730, [I]).  0x7f1ce0 reads row 3 y.  [V 0xa197e0]
 void sub_0a197e0(Unk_JointChainBase* pChain, int joint, Unk_Mat44* pOut);   // 0xa197e0
 
+// ---------------------------------------------------------------------------
+// debug-anim-channels.cpp (TU 1077), appended by o55-ndanim-12.
+// ---------------------------------------------------------------------------
+// nd-anim-util.cpp (TU 1095, not reconstructed): evaluates anim pAnim at `phase` for skeleton
+// pSkel under the root transform *pXform, writing one 4x4 joint matrix per joint to pOutMats and
+// one scale/rotation/translation record per joint to pOutXforms.  Returns false on failure
+// (callers assert 'valid').  Argument roles [I]; p6 / p7 / b8 always NULL / NULL / false in
+// TU 1077 (p7 read at 0x9dd913, b8 tested at 0x9dd9a9).  [V 0x9c66b7, 0x9c68aa]
+bool sub_09dd7e0(const Unk_Mat44* pXform, const Unk_AnimSkelInfo* pSkel,
+                 const Unk_9f99e0_Entry* pAnim, Unk_Mat44* pOutMats,
+                 Unk_AnimJointXform* pOutXforms, void* p6, void* p7, bool b8,
+                 float phase);   // 0x9dd7e0
+
+// ---------------------------------------------------------------------------
+// nd-anim-plugins.cpp (TU 1094), appended by o55-ndanim-12.  ND custom commands of the anim
+// command pipeline (NdCustomAnimPlugin_ProcessCommand) and the plugin callbacks they reach.
+// Placeholder names; [N] only where an assert names a member.
+// ---------------------------------------------------------------------------
+struct Unk_RsxSkel;         // unk/ndphys.h
+struct Unk_ArtSkel;         // unk/ndphys.h
+struct Unk_RetargetEntry;   // unk/ndphys.h
+struct Unk_JointParams;     // unk/ndphys.h
+
+// Result of the plugin callbacks: one status word (0 = ok, 0xc00a0003 when a setup is missing
+// [V 0x9db2bf]).  Returned through a hidden pointer although it fits a register, and the slot is
+// at most 8 bytes [V 0x9db0e8: result at rbp-0x98, parameters at rbp-0x90], so the type is not
+// trivially copyable: the user copy constructor reproduces that.  INFERRED layout.
+struct Unk_AnimPluginStatus
+{
+    uint32_t m_status;   // +0x00 [V]
+
+    Unk_AnimPluginStatus() {}
+    Unk_AnimPluginStatus(const Unk_AnimPluginStatus& o) : m_status(o.m_status) {}
+};
+
+// 128-bit joint mask (bit 63 - (j & 63) of word j >> 6 is joint j).  [V 0x9db180..0x9db19e]
+struct Unk_JointValidBits
+{
+    uint64_t m_w[2];
+};
+
+// Shared parameter block of the retarget plugins (0x10 bytes, sub_0c81090(0x10, 0x10)).
+// [V 0x9daffa..0x9db036, 0x9db834..0x9db870]
+struct Unk_RetargetPluginBlock
+{
+    float    m_scale;    // +0x00 destination / source root-joint distance (1 when degenerate)
+    uint16_t m_04;       // +0x04 Unk_RetargetEntry::field_20
+    uint16_t m_06;       // +0x06 source Unk_RsxSkel::field_18
+    uint16_t m_08;       // +0x08 destination Unk_RsxSkel::field_18
+    uint16_t m_0a;       // +0x0a
+    uint16_t m_0c;       // +0x0c
+    uint8_t  m_0e;       // +0x0e
+    uint8_t  pad_0f;
+};
+
+// Anim-pipeline object reached through the command context (+0x00); the same pointer is the
+// fourth argument of the plugin registration calls below.  Only the members TU 1094 reads.
+struct Unk_AnimPluginRootSub20 { uint8_t pad_00[0xc]; uint16_t m_0c; };              // [V 0x9db9ee]
+struct Unk_AnimPluginRootSub30 { uint16_t m_00; uint8_t pad_02[0xe]; uint16_t m_10; };   // [V 0x9db06a, 0x9db077]
+struct Unk_AnimPluginRoot
+{
+    uint8_t                  pad_00[0x20];
+    Unk_AnimPluginRootSub20* m_20;   // +0x20 [V 0x9db9e6]
+    uint8_t                  pad_28[8];
+    Unk_AnimPluginRootSub30* m_30;   // +0x30 [V 0x9db066, 0x9db5c9]
+    uint8_t                  pad_38[8];
+    uint8_t                  m_40;   // +0x40 [V 0x9db2f3] nonzero: the batch commands are skipped
+    uint8_t                  pad_41[7];
+    void*                    m_48;   // +0x48 [V 0x9db8d5, 0x9dba41]
+    uint8_t*                 m_50;   // +0x50 [V 0x9db9fa] (+0x40 passed on)
+};
+
+// Command group context ('pGroupContext' [N assert 0x9dbbf1]).  The location and mask arrays
+// hold m_20->m_02 entries per instance.
+struct Unk_AnimPluginGroupSub20 { uint8_t pad_00[2]; uint8_t m_02; };   // [V 0x9db30c]
+struct Unk_AnimPluginGroupContext
+{
+    Unk_AnimPluginRoot*       m_00;            // +0x00 [V]
+    void**                    m_pLocs;         // +0x08 [V] channel group locations [I]
+    Unk_JointValidBits*       m_pValidBits;    // +0x10 [V]
+    uint8_t                   pad_18[8];
+    Unk_AnimPluginGroupSub20* m_20;            // +0x20 [V]
+    uint16_t                  m_28;            // +0x28 [V] nonzero: the batch commands are skipped
+    uint8_t                   m_numInstances;  // +0x2a [N]
+};
+
+// Parameters of RetargetAnimPluginCallback (retarget.plugin.cpp, TU 1141), 0x60 bytes, built by
+// AddRetargetPlugin [V 0x9db039..0x9db0fa].  retarget.plugin.cpp has its own file-local view of
+// the same block (same size, other field grouping); field names there are placeholders too.
+struct Unk_RetargetPluginParams
+{
+    struct Counts   // value-initialised as one 16-byte block [V 0x9db039]
+    {
+        uint32_t m_00;
+        uint32_t m_04;
+        uint32_t m_08;
+        uint32_t m_0c;
+    };
+
+    Unk_RetargetPluginBlock* m_pBlock;                // +0x00
+    const void*              m_pJointRetargetTable;   // +0x08 [N 'data.m_pJointRetargetTable']
+    void*                    m_10;                    // +0x10 Unk_AnimPluginRoot::m_48
+    Counts                   m_18;                    // +0x18
+    Unk_JointValidBits*      m_pSrcValidBits;         // +0x28 [N 'pSrcValidBits']
+    const void*              m_30;                    // +0x30 sub_09bb100(source skeleton)
+    const void*              m_38;                    // +0x38 sub_09bb100(destination skeleton)
+    const Unk_JointParams*   m_40;                    // +0x40 destination default joints
+    float                    m_48;                    // +0x48 Unk_RetargetEntry::field_24
+    uint32_t                 pad_4c;
+    void*                    m_50;                    // +0x50
+    void*                    m_58;                    // +0x58
+};
+Unk_AnimPluginStatus RetargetAnimPluginCallback(const Unk_RetargetPluginParams* pParams);   // 0xa1e990
+
+// Setup data of AddPostRetargetPlugin ('pSetupData' [N]).  [V 0x9db603..0x9db62c]
+struct Unk_PostRetargetSetup
+{
+    const Unk_RetargetEntry* m_00;   // +0x00 [V] m_pTable / field_20 read
+    const Unk_ArtSkel*       m_08;   // +0x08 [V] source
+    const Unk_ArtSkel*       m_10;   // +0x10 [V] destination
+    void*                    m_18;   // +0x18 [V]
+};
+void AddPostRetargetPlugin(void* pPipeline, Unk_AnimPluginRoot* pRoot,
+                           const Unk_PostRetargetSetup* pSetupData);   // 0x9db5e0 [N] (anim-commands.cpp caller)
+
+// skeleton accessors, TU 1072 (no path).  [V 0x9bb0d0..0x9bb1c0]
+uint32_t                  sub_09bb0d0(const Unk_RsxSkel* pSkel, uint32_t index);   // 0x9bb0d0 byte +0xc of the 32-byte record index (< byte +0x12), else 0
+uint32_t                  sub_09bb110(const Unk_RsxSkel* pSkel);                   // 0x9bb110 field_18
+uint32_t                  sub_09bb120(const Unk_RsxSkel* pSkel, uint32_t index);   // 0x9bb120 byte +2 of the 8-byte record index (< field_16), else 0
+const Unk_JointValidBits* sub_09bb1c0(const void* pClip, uint32_t index);          // 0x9bb1c0 tail call to 0xc8e430
+
+// Plugin registration / batch functions in TUs 1132..1148 (no paths, not reconstructed); the
+// first two arguments after the status are the pipeline and its first word.  Roles UNRESOLVED.
+Unk_AnimPluginStatus sub_0a16350(const void* pCmd, void* pRoot48, const Unk_AnimPluginRootSub30* pRoot30);   // 0xa16350
+Unk_AnimPluginStatus sub_0a1c010(const void* pParams);                       // 0xa1c010 (0x30-byte block)
+Unk_AnimPluginStatus sub_0a1de50(const void* pParams);                       // 0xa1de50 (0x18-byte block)
+Unk_AnimPluginStatus sub_0a1e290(void* pPipeline, void* pPipeline0, Unk_AnimPluginRoot* pRoot, const void* pParams);   // 0xa1e290
+Unk_AnimPluginStatus sub_0a1e730(void* a, void* c, void* d, uint16_t b, void* e);                                    // 0xa1e730
+Unk_AnimPluginStatus sub_0a1ecd0(void* pPipeline, void* pPipeline0, Unk_AnimPluginRoot* pRoot, const void* pParams);   // 0xa1ecd0
+Unk_AnimPluginStatus sub_0a205d0(void* pPipeline, void* pPipeline0, Unk_AnimPluginRoot* pRoot, const void* pParams);   // 0xa205d0
+Unk_AnimPluginStatus sub_0a22320(void* pPipeline, void* pPipeline0, Unk_AnimPluginRoot* pRoot, const void* pParams);   // 0xa22320
+void*                sub_0a1b580();                                      // 0xa1b580 leg-fix setup owner [I]
+const void*          sub_0a1b5f0(void* pOwner, uint32_t id);             // 0xa1b5f0 leg-fix setup by id, or NULL
+struct Unk_HandFixIkArg;
+bool                 sub_0a04600(const Unk_HandFixIkArg* pArg);          // 0xa04600 CheckMagic [N assert text]
+Unk_AnimPluginStatus sub_0a04790(const void* pCmd, void* pOutputLoc, void* pRightLoc);   // 0xa04790
+
 // Appended by o55-gply-16 (player-weapon-anim-control.cpp): TU 1078 (AnimLayer), returns m_2c
 // [V 0x9c6e50].  nd-simple-object.cpp declares it locally as (void*).
 float sub_09c6e50(const AnimLayer* pLayer);   // 0x9c6e50

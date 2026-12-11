@@ -1931,4 +1931,10 @@ U8 FindAttachPoint(NdGameObject* pObj, StringId32 id);
 // (sret); same prototype as the definition.  Appended by o55-gply-15 (nd-player-collision.cpp).
 Unk_Vec4 sub_095d030(void* pAttachSystem);
 
+// human-center-of-mass.cpp (TU 980, not reconstructed) 0x95d3d0: centre of mass of skeleton
+// skelId from its joint matrices (sret).  The third argument is NULL in TU 1077 and selects an
+// alternative table walk when set (type UNRESOLVED).  Appended by o55-ndanim-12
+// (debug-anim-channels.cpp).  [V 0x95d3d0, 0x9c68c4]
+Unk_Vec4 sub_095d3d0(U32 skelId, const Unk_Mat44* pJointMats, void* p);
+
 #endif // UNK_GAME_OBJECT_H
