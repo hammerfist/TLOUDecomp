@@ -842,3 +842,13 @@
   size-only `MISMATCH` (object 344 bytes, original 94). No behavioral
   verification was run.
 - Implementation commit: `9c9acab` (`Reconstruct TU16 vox cache queue removal`).
+
+### TU 16 frame vox queue thunk at 0x20280
+
+- Reconstructed the no-argument wrapper returning `sub_001fda0`'s result and
+  declared it for the TU1 frame caller. The original is a five-byte tail thunk;
+  no name evidence was found.
+- ABI check found no contradiction. `vox.cpp` compiles; the source wrapper is
+  13 bytes versus the 5-byte original (`MISMATCH`). No behavioral verification
+  was run.
+- Implementation commit: `043d7bc` (`Reconstruct TU16 frame vox queue thunk`).
