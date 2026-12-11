@@ -743,3 +743,4 @@
 - ABI check found no contradiction. `vox.cpp` compiles; this function reports
   a size-only `MISMATCH` (object 132 bytes, original 140). No behavioral
   verification was run.
+- Implementation commit: `c7aa4df` (`Reconstruct TU16 saved process dispatch`).
