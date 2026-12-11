@@ -843,4 +843,32 @@ void sub_0520490(Character* pPlayer, const BoundFrame& frame, bool b);          
 // arguments (0, 0) [V abi 0x473160]; return value unused.  Role UNRESOLVED.
 void sub_0473160(void* pMoveMode, bool a, bool b);
 
+// Appended by o55-gunk-1 for TU 539 (src/unsorted/tu_0539.cpp, no path).  Progress (0..1) of the
+// current state's phase between its settings' start and end phases (sub_0534fe0, 8 callers),
+// and the same for a given instance (sub_05350d0, inlined there).  [V 0x534fe0, 0x5350d0]
+float    sub_0534fe0(Character* pPlayer);                       // 0x534fe0
+float    sub_05350d0(const class Unk_AnimStateInstance* pInst);  // 0x5350d0
+
+// Appended by o55-gunk-1 for TU 531 (src/unsorted/tu_0531.cpp, no path).  [V abi]
+// player-move-mode.cpp (TU 468, not reconstructed), called on player +0x2528: an index for an
+// overlay set id (sub_0472b10 passes it to 0x472930), and a float for (index, state id) read from
+// a table of 12-byte entries (+0x148), a default when none matches.  Roles [I].
+uint32_t sub_0472a20(void* pMoveMode, uint32_t setId);                    // 0x472a20
+float    sub_0473fb0(void* pMoveMode, uint32_t index, uint32_t stateId);  // 0x473fb0
+// t1-player-strafe-state.cpp (TU 520, not reconstructed): factory of the player's move action
+// controller (operator new(0x1630); stored at player +0x1190 by 0x49db40).  Class UNRESOLVED.
+void*    sub_0500180();                                                   // 0x500180
+// TU 531 functions with callers outside the TU.  Roles [I]; the empty sub_051fb40 / sub_051fb50
+// get rdi from their callers (0x518110, 0x4a74dd), never read: parameters UNRESOLVED.
+void     sub_051ecf0();                                       // 0x51ecf0
+bool     sub_051ed10(Character* pPlayer);                     // 0x51ed10 settings +0x20 == 1
+bool     sub_051ed30(Character* pPlayer);                     // 0x51ed30 settings +0x24 == 1
+void     sub_051ed60(Character* pPlayer, bool b);             // 0x51ed60 anim data +0x74
+void     sub_051ed80(Character* pPlayer, float f);            // 0x51ed80 anim data +0x34c
+float    sub_051edb0(Character* pPlayer);                     // 0x51edb0 anim data +0x34c
+void     sub_051edd0(Character* pPlayer);                     // 0x51edd0
+void*    sub_051fb30();                                       // 0x51fb30 -> sub_0500180
+void     sub_051fb40();                                       // 0x51fb40 empty
+void     sub_051fb50();                                       // 0x51fb50 empty
+
 #endif // UNK_GAME_PLAYER_H

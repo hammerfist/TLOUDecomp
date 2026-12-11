@@ -2937,3 +2937,8 @@ void sub_09f8ad0(void* pAnimControl, uint32_t n);                             //
 // instance->m_168->+0x08 (a record whose +0x18 U32 is read by TU 543).  [V 0x9e2cf0, 0x9e2d10]
 Unk_AnimStateSnapshot* sub_09e2cf0(const Unk_AnimStateInstance* pInst);   // 0x9e2cf0
 const void*            sub_09e2d10(const Unk_AnimStateInstance* pInst);   // 0x9e2d10
+
+// anim-control.cpp (TU 1114, not reconstructed), appended by o55-gunk-1 (TU 531): the anim
+// control's +0x40 (passed as the third argument of sub_09e39c0).  [V 0x9fa790]  Returned as an
+// integer to agree with the local declaration in ss-animate.cpp (stores it as a script U64).
+uint64_t sub_09fa790(void* pAnimControl);   // 0x9fa790
