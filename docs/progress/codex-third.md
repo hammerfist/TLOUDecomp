@@ -575,4 +575,5 @@
 - ABI check found no contradiction. All four `vox*` TUs compile; this function
   reports `MISMATCH` (object size 38 bytes vs original 76). No behavioral
   verification was run.
+- Implementation commit: `eee1d00` (`Reconstruct TU16 message buffer reset`).
 - Implementation commit: `17fba89` (`Reconstruct TU16 case-insensitive search`).
