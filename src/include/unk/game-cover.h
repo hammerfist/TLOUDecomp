@@ -347,4 +347,77 @@ void sub_043a600(Unk_CastJob* pJob, const Locator* pLoc, float arc);
 void                   sub_043bff0(Unk_CastJob* pJob, const Locator* pLoc, bool b, float f0, float f1);
 Unk_CoverApSphereFlags sub_043c5e0(Unk_CastJob* pJob);
 
+// ---------------------------------------------------------------------------
+// procedural-cover-spline.cpp (TU 509).  Appended by o55-gply-11.  The same design as
+// cover-edge-spline.cpp above (several functions are byte-identical to it), but the chain is
+// built from Unk_CoverApRef records (0x50 bytes, unk/game-player.h) instead of cover edges.
+// Class names are placeholders; m_coverWrapperList, splineLocator and linkedCovers are [N]
+// (assert text).
+// ---------------------------------------------------------------------------
+
+// Callbacks passed by the callers of the queries (vtable slot 0 only [V]).  Placeholders.
+class Unk_ProcCoverPairFilter     // 0x4e2a00: called with the wrapper's two records
+{
+public:
+    virtual bool vf_00(const Unk_CoverApRef* p0, const Unk_CoverApRef* p1) = 0;
+};
+class Unk_ProcCoverFilter         // 0x4e2ed0: called with one record
+{
+public:
+    virtual bool vf_00(const Unk_CoverApRef* p) = 0;
+};
+
+// Four control points built for a pair of neighbouring records (0x40 bytes, sret) [V 0x4e11d0].
+struct Unk_ProcCoverJoint
+{
+    Unk_Vec4 m_p[4];
+};
+
+// One spline over one record or between two neighbouring records: the layout of
+// Unk_CoverWrapper with record pointers (0x40 bytes [V stride 0x4e2a00]).
+struct Unk_ProcCoverWrapper
+{
+    Unk_CatmullRom*       m_pSpline;   // +0x00 [V]
+    uint8_t               pad_08[8];
+    Unk_Vec4              field_10;    // +0x10 [V] normal at the start [I]
+    Unk_Vec4              field_20;    // +0x20 [V] normal at the end [I]
+    const Unk_CoverApRef* m_pEdge0;    // +0x30 [V]
+    const Unk_CoverApRef* m_pEdge1;    // +0x38 [V]
+
+    Unk_SplineLocator sub_04e2c40(const Unk_Vec4& p) const;              // GetLocatorClosestToPoint [N]
+    Unk_SplineLocator sub_04e3120(const Unk_SplineLocator& loc, float dist, float* pRemaining) const;
+    void              sub_04e35d0(int64_t delta, uintptr_t lo, uintptr_t hi);   // relocate
+    float             sub_04e3630(float arc) const;                      // arc length -> tt [I]
+    Unk_Vec4          GetRotation(float tt) const;                       // 0x4e36a0 [N assert]
+    float             sub_04e3800(float tt) const;                       // tt -> arc length [I]
+};
+
+// The spline chain (class name UNRESOLVED).  Same layout as Unk_CoverEdgeSpline [V 0x4e1580].
+struct Unk_ProcCoverSpline
+{
+    FixedSizeHeap                       m_heap;               // +0x00 [V] 0x10 blocks of 0x378
+    Unk_CoverList<Unk_ProcCoverWrapper> m_coverWrapperList;   // +0x50 [N] capacity 0x10
+    Unk_CoverList<Unk_CoverApRef>       m_covers;             // +0x60 [V] capacity 8 [I name]
+    int32_t                             field_70;             // +0x70 [V] index of the start record [I]
+    bool                                field_74;             // +0x74 [V] the chain closes on itself [I]
+
+    Unk_ProcCoverSpline();                                                         // 0x4e1580
+    void  sub_04e1600(NdLocatableObject* pObj, const Unk_CoverList<Unk_CoverApRef>* pCovers);   // build [I]
+    void  sub_04e1680();                                                           // clear
+    void  sub_04e16a0(const Unk_CoverList<Unk_CoverApRef>* pCovers, const Unk_Vec4& pos);   // gather [I]
+    void  sub_04e1b30();                                     // CreateSplinesFromCovers [N] (not reconstructed)
+    float sub_04e2930() const;                                                     // summed lengths
+    void  sub_04e29e0();                                                           // empty
+    bool  sub_04e29f0();                                                           // false
+    Unk_SplineLocator sub_04e2a00(const Unk_Vec4& p, Unk_ProcCoverPairFilter* pFilter) const;
+    Unk_SplineLocator MoveLocatorOnSpline(const Unk_SplineLocator& splineLocator, float dist,
+                                          Unk_ProcCoverFilter* pFilter) const;    // 0x4e2ed0 [N]
+    void  sub_04e34a0(const Unk_SplineLocator& loc, const Unk_CoverApRef** pp0,
+                      const Unk_CoverApRef** pp1) const;
+    void  sub_04e34e0(int64_t delta, uintptr_t lo, uintptr_t hi);                  // relocate
+    static bool GatherLinkedCovers(Unk_CoverList<const Unk_CoverApRef*>* pLinked,
+                                   const Unk_CoverList<Unk_CoverApRef>* pCovers, bool forward);   // 0x4e3860 [N]
+};
+Unk_ProcCoverJoint sub_04e11d0(const Unk_CoverApRef* pA, const Unk_CoverApRef* pB, bool flip);   // no callers
+
 #endif // UNK_GAME_COVER_H

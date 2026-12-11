@@ -794,4 +794,53 @@ void    sub_04e04b0(Character* pPlayer);                          // 0x4e04b0
 void    sub_04e04f0(Character* pPlayer, uint32_t v);              // 0x4e04f0
 uint32_t sub_04e0520(Character* pPlayer);                         // 0x4e0520
 
+// ---------------------------------------------------------------------------
+// Appended by o55-gply-11 for player/player-move-scripted.cpp (TU 533).
+// ---------------------------------------------------------------------------
+#include "../../shared/corelib/memory/allocator-heap.h"   // AllocatorHeap
+
+// Scripted move object ('pScriptedMove' [N assert in SetMove]; class name UNRESOLVED).  Built in
+// the player's scripted-move buffer (Unk_ScriptedMoveSlot).  Slots +0x28..+0x38 are inline
+// bodies emitted in player-carry-strafe.cpp (TU 458: 0x441550, 0x4416a0, 0x4416b0), so the base
+// is declared in a header there [I].  Signatures from the call sites in TU 533 [V]; roles [I].
+class Unk_ScriptedMoveBase
+{
+public:
+    virtual ~Unk_ScriptedMoveBase() {}                              // +0x00/+0x08 (D1 is a bare ret [V 0x521460])
+    virtual void    Relocate(int64_t delta, uintptr_t lo, uintptr_t hi);   // +0x10 [V 0x520430]
+    virtual Locator vf_18();                                        // +0x18 sret [V 0x5208b2]
+    virtual bool    vf_20(Character* pPlayer);                      // +0x20 [V 0x520caa] true: finished [I]
+    virtual bool    vf_28();                                        // +0x28 0x441550 [V 0x5208bb]
+    virtual float   vf_30();                                        // +0x30 0x4416a0 [V 0x5208c7]
+    virtual void    vf_38();                                        // +0x38 0x4416b0 (signature UNRESOLVED)
+    virtual void    vf_40(Character* pPlayer);                      // +0x40 [V 0x5208a5]
+    virtual void    vf_48(Character* pPlayer);                      // +0x48 [V 0x52097b]
+    virtual bool    vf_50(Character* pPlayer);                      // +0x50 [V 0x520e8f]
+};
+
+// The player's scripted-move storage at player +0x28d0 [V 0x520490]: the move is built in
+// m_buffer through m_heap.  Name UNRESOLVED; 'm_buffer' and 'SetMove' [N assert].
+struct Unk_ScriptedMoveSlot
+{
+    uint8_t               m_buffer[0x100];   // +0x000 [N]
+    AllocatorHeap         m_heap;            // +0x100 [V] bound to m_buffer
+    uint8_t               pad_1f8[8];
+    Unk_ScriptedMoveBase* m_pMove;           // +0x200 [V]
+
+    void sub_0520330();                                            // destroy the move, rebind and push m_heap
+    void sub_0520390();                                            // destroy the move
+    void sub_05203c0();                                            // PopAllocator
+    void SetMove(Unk_ScriptedMoveBase* pScriptedMove);             // 0x5203d0 [N assert]
+    void sub_0520430(int64_t delta, uintptr_t lo, uintptr_t hi);   // relocate
+};
+
+// player-move-scripted.cpp (TU 533).
+extern Unk_StateRecord g_15f5460;   // state record 'Player' / 'ScriptMove' [N registration 0x5214f0]
+bool sub_0520320(Process* p);                                                  // request the ScriptMove state
+void sub_0520490(Character* pPlayer, const BoundFrame& frame, bool b);          // start a scripted move at frame [I]
+
+// player-move-mode.cpp (TU 468, not reconstructed): called on player +0x2528 with two byte
+// arguments (0, 0) [V abi 0x473160]; return value unused.  Role UNRESOLVED.
+void sub_0473160(void* pMoveMode, bool a, bool b);
+
 #endif // UNK_GAME_PLAYER_H
