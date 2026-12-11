@@ -744,3 +744,13 @@
   a size-only `MISMATCH` (object 132 bytes, original 140). No behavioral
   verification was run.
 - Implementation commit: `c7aa4df` (`Reconstruct TU16 saved process dispatch`).
+
+### TU 16 startup module-cache warmup at 0x1fb80
+
+- Reconstructed the lazy table lookup and positive-count cache initialization,
+  followed by the tail call to `sub_0022500(g_001567a00)`. This lookup shares
+  cache globals with `sub_001efa0`; name remains address-based. Added the
+  cross-TU declaration for GameInitInternal in TU1.
+- ABI check found no contradiction. `vox.cpp` compiles; this function reports
+  a size-only `MISMATCH` (object 82 bytes, original 79). No behavioral
+  verification was run.

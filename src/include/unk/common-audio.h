@@ -85,6 +85,8 @@ extern Unk_HashTable<U32, void*>::Node** g_001566778; // [V 0x1f38a] bucket poin
 extern int32_t g_0015667b4; // [V 0x1f37f] divisor and end-sentinel bucket index.
 U32 sub_001fa50(U32 id); // [V] hash lookup used by t1ps4/game/ai/base/ai-game-util.cpp.
 void sub_001faf0(void); // [V] called from PostRenderCameraFinalized in TU1.
+void sub_001fb80(void); // [V] called by GameInitInternal in TU1.
+extern uint8_t g_001567a00[]; // [V 0x1fbca] block passed to SyncVoxSfxMetadata; owner unresolved.
 extern U32* g_0015678b8; // [V 0x1efa7] lazily cached module id array.
 extern int32_t g_0015678c0; // [V 0x1efcc] signed array count.
 

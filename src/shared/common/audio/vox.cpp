@@ -446,6 +446,25 @@ void sub_001faf0(void)
     ((void (*)(Process *))vtable[0x180 / sizeof(void *)])(process);
 }
 
+void sub_0022500(void *pMetadata);
+
+// @func 0x001fb80
+// Initializes the cached vox module ids, then synchronizes the SFX metadata block.
+void sub_001fb80(void)
+{
+    if (g_0015678b8 == 0) {
+        const uint8_t *info = (const uint8_t *)LookupPointerInModule(0x4c77ba03, 0x64bc6080);
+        if (info != 0) {
+            const int32_t count = *(const int32_t *)info;
+            if (count > 0) {
+                g_0015678c0 = count;
+                g_0015678b8 = *(U32 *const *)(info + 8);
+            }
+        }
+    }
+    sub_0022500(g_001567a00);
+}
+
 // @func 0x001f600
 // Runs the selected Process vtable callback when the object type matches.
 bool sub_001f600(Process *process, void *pData)

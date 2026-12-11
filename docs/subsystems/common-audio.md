@@ -289,6 +289,14 @@ shared helper. If the handle resolves, it tail-dispatches process vtable slot
 `+0x180`; otherwise it returns. Its name remains address-based. It compiles
 with a size-only `MISMATCH` (132 bytes versus 140).
 
+`sub_001fb80` lazily queries `LookupPointerInModule(0x4c77ba03, 0x64bc6080)`
+when `g_0015678b8` is null. For a nonnull record with positive signed count,
+it caches the count and the pointer at record `+8`; then it tail-dispatches
+`sub_0022500` with global block `g_001567a00`, whether or not the lookup
+populated the cache. The lookup and cache fields are shared with
+`sub_001efa0`. Its name remains address-based. It compiles with a size-only
+`MISMATCH` (82 bytes versus 79).
+
 `sub_001f600` is registered by `SyncVoxVoice` as a `sub_0a7a750` process-walk
 callback. It calls the process vtable slot at `+0x1f0` only when the process
 pointer is nonnull and its dword at `+0x30` equals `0x06981cdd`, then returns
