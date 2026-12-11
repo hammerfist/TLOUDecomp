@@ -195,3 +195,26 @@ public:
     U8     pad_151[3];
     I32    field_154;    // +0x154 [V] npc clock frame when the NPC last stood still in front of the segment
 };   // 0x160 [V]
+
+// BehaviorInfectedListen (TU 123, no path; type id 0x21aed58, vtable 0x14811f0, 0x100 bytes,
+// type-system.md).  Appended by o55-gai-6 for infected-follow-skill.cpp (TU 287): only the
+// parameter block and the constructor, as the caller 0x2581c0 and the constructor 0x109240 show.
+class BehaviorInfectedListen : public Behavior
+{
+public:
+    // 0x2a bytes: the constructor copies typeId, +0x10, +0x20 (qword) and +0x28 (word). [V 0x109313]
+    struct Params
+    {
+        Params();                        // 0x1091e0 typeId 0x21aed58, +0x10..+0x29 zeroed
+        U32           m_typeId;          // +0x00 [V]
+        U32           pad_04[3];
+        Unk_SMathVec4 m_pos;             // +0x10 [V] point to listen at (from the skill's event) [I]
+        U32           field_20;          // +0x20 [V copied]
+        I32           field_24;          // +0x24 [V] 1 from InfectedFollowSkill
+        U8            field_28;          // +0x28 [V copied]
+        bool          field_29;          // +0x29 [V] the skill's "point received" bit
+    };
+    BehaviorInfectedListen(const void* pRawParams);   // 0x109240 [N type record]
+
+    U8 pad_38[0x100 - 0x38];   // UNRESOLVED: +0x38 a second vtable pointer (0x1481330), +0xb0 the params
+};   // 0x100 [V operator new 0x258211]

@@ -1190,4 +1190,20 @@ bool sub_064c120();   // 0x64c120
 bool sub_064c1b0();   // 0x64c1b0
 bool sub_064c2b0();   // 0x64c2b0
 
+// Appended by o55-gai-6 (ai/skill/infected-follow-skill.cpp, TU 287).  ai/characters/infected.cpp
+// (TU 165, not reconstructed); prototypes from the callers and [V abi].
+struct Unk_InfectedParams                     // the NPC's infected params (LookupPointerOrDefault(+0x1060)) [V 0x133650]
+{
+    U8    pad_00[0xac];
+    float field_ac;                           // +0xac [V 0x2578a1] squared distance limit for a leader [I]
+};
+// Asserts 'NPC %s has no infected params!' (the 'GetParams' assert of infected.cpp) [V].
+const Unk_InfectedParams* sub_0133640(Character* pNpc);   // 0x133640
+float sub_0135d10(Character* pNpc, U32 a1);               // 0x135d10 role UNRESOLVED (xmm0 result)
+// Moves *pPosWs (world) to a point found through the NPC's +0x44b8 object; false when none [I].
+bool  sub_0137bf0(Character* pNpc, const Unk_Vec4* pPosWs, Unk_Vec4* pOut, float a, float b);   // 0x137bf0
+// Builds a fact dictionary (0xb01c028e = the NPC's +0xa8, 0xf70f8f06 = a2) and requests id a1
+// through sub_0016fc0 (g_1565d90) [V]; a dialogue request [I].
+void  sub_0132e00(StringId32 a1, Character* pNpc, StringId32 a2);   // 0x132e00
+
 #endif // UNK_GAME_AI_H

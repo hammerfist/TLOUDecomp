@@ -14,6 +14,7 @@
 #include "unk/ndlib-util.h"   // Unk_Fsm_14f2948, Unk_FsmState, Unk_FsmStateDesc
 
 struct Unk_Npc;   // the NPC that owns the skill (unk/behavior.h; layout with npc.cpp, TU 105)
+struct Unk_Event; // ndlib event (unk/process.h)
 
 // ---------------------------------------------------------------------------
 // Archetype info (archetype.h, inlined): the owner's m_pInfo at +0x1040 [N 'm_pInfo', assert
@@ -84,7 +85,10 @@ public:
     virtual void OnEnter(Unk_Npc* pNpc) = 0;                           // +0x38 [N net-skill assert]
     virtual void OnExit(Unk_Npc* pNpc) = 0;                            // +0x40 [I]
     virtual void vf_48(Unk_Npc* pNpc) = 0;                             // +0x48
-    virtual void vf_50() {}                                            // +0x50 0x2426b0
+    // +0x50 0x2426b0: an event for the skill.  Parameters (npc, event) [V rdx = Unk_Event* in
+    // InfectedFollowSkill's override 0x257b50 (message +0, params +0x28, count +0x428) and
+    // ChargeSkill's 0x263350]; changed from () by o55-gai-6 (no override or caller used them).
+    virtual void vf_50(Unk_Npc* pNpc, Unk_Event* pEvent) {}
     virtual bool vf_58() { return true; }                              // +0x58 0x2426c0
     virtual bool vf_60() { return true; }                              // +0x60 0x241270
     virtual uint32_t vf_68() { return 0; }                             // +0x68 0x241280 (xor eax; type [I])
