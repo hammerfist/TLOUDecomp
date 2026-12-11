@@ -338,13 +338,13 @@ static inline uint32_t Unk_MovieDcModule()       // +0x2f94 module id of movies.
 // Callees in TUs without a header area (provisional, not reconstructed).
 struct Unk_181dc20;                       // subtitle display object (TU 1287; languagemanager.cpp has a local view)
 extern Unk_181dc20 g_181dc20;
-void sub_0af1550(Unk_181dc20 *self, uint32_t lineSid, uint32_t a2, uint32_t a3, float f);   // 0xaf1550 [I] show subtitle line (0 = none)
+void sub_0af1550(Unk_181dc20 *self, uint32_t lineSid, bool a2, bool a3, float f);   // 0xaf1550 [I] show subtitle line (0 = none); a2/a3 bool [V movzx r15b/cl, render-55]
 void sub_0af1e30(Unk_181dc20 *self);      // 0xaf1e30
 
 void sub_0badd90(Unk_WindowContext *ctx, float x, float y, uint32_t color, const char *fmt, ...);   // 0xbadd90 (TU 1361) [I] debug text
 
 struct Unk_NdMessageManager;              // gamelib/render/gui/nd-message-manager.cpp (TU 856)
-void sub_0841560(Unk_NdMessageManager *self, uint32_t sid);   // 0x841560
+bool sub_0841560(Unk_NdMessageManager *self, uint32_t sid);   // 0x841560 (bool: render-43, al from sub_0841650 [V])
 void sub_0842020(Unk_NdMessageManager *self, bool flag);     // 0x842020
 
 void sub_0735e00(int32_t channel, float value);   // 0x735e00 (TU 730, no path) [I] audio mix value
@@ -362,5 +362,37 @@ public:
 // .bss object of another TU (type UNRESOLVED); +0x5484 float and +0x548c byte are written
 // by 0x840b19 (rain intensity override) and +0x548c by 0x83e44a.
 extern uint8_t g_1a94480[];
+
+// ---- render-42: movie-player.cpp (TU 855) additions ----
+void sub_0af1c30(Unk_181dc20 *self, bool flag);   // 0xaf1c30 (TU 1287) [V abi: rdi, sil]; called with false when the movie stops
+// Callees of Update (vf_28, 0x83fc90) without a declaration elsewhere.  Roles [I].
+struct Unk_1622210;
+void    sub_0711380(Unk_1622210 *self);                  // 0x711380 (TU 725) [V abi: rdi]; every update of states 0..5 and 7
+bool    sub_0bc0080(void);                               // 0xbc0080 script-manager.cpp: load or unload pending
+int32_t sub_0722db0(Unk_1622210 *self, uint32_t hSound); // 0x722db0 (TU 725) 0 = sound not ready [I]
+float   sub_07229d0(Unk_1622210 *self, uint32_t hSound); // 0x7229d0 (TU 725) sound time in seconds [I]
+float   sub_0722aa0(Unk_1622210 *self, uint32_t hSound); // 0x722aa0 (TU 725) stored in m_2a790
+void    sub_0af32a0(void *self, const char *text, int32_t mode);   // 0xaf32a0 (TU 1287) [V abi: rdi, rdx; rsi passed on]; self = g_181dc20 +0x144
+void    sub_079e6f0(void *p);                            // 0x79e6f0 (TU of the level manager) on a level / actor found by sub_079f680 / sub_079f6c0
+// .bss byte tested by Decode (0x83d4d9): when set, every decode is followed by a flush.
+// Writer and owning TU UNRESOLVED (the neighbour g_164b760 is written by TU 853).
+extern uint8_t g_164b764;
+// ---- end render-42 ----
+
+// ---- render-43 (nd-message-manager.cpp, TU 856): callees without a header area ----
+// TU 1361: text width in pixels of 'text' at 'scale' (truncated result of sub_0bacde0) [V 0xbacdb0].
+int32_t sub_0bacdb0(uint32_t a, const char *text, float scale);   // 0xbacdb0
+// TU 1392 (tu_1392.cpp declares element 0 locally as a single pointer): font objects indexed
+// by the text-run font index (0x843d88), each created on first use; u32 at +0x1c holds two
+// 16-bit metrics [V 0x844cb4].
+extern void *g_1a7bc10[];
+void sub_0ba5500(void *self);   // 0xba5500 constructor of g_1a7bc10's object
+// TU 1352: glyph record (0x16 bytes, u16 key at +0) of 'code' by binary search, NULL if absent [V 0xba5520].
+const void *sub_0ba5520(const void *font, uint32_t code);   // 0xba5520
+// TU 1361: draw one glyph run; returns a float [V xmm0 use at 0x843c90] (role [I]).
+struct Unk_NdTextRun;
+float sub_0bac160(void *ctx, const Unk_NdTextRun *run);   // 0xbac160
+// TU 1375: g_1a7f6f8[i] + g_1a7f700[i] > 0 [V 0xbc8af0] (role UNRESOLVED).
+bool sub_0bc8af0(int32_t i);   // 0xbc8af0
 
 #endif // UNK_MOVIE_H

@@ -240,7 +240,7 @@ public:
     virtual I32  vf_1d8() { return 0; }                                // +0x1d8 0x2869c0 return type UNRESOLVED
     virtual void vf_1e0(Process* pTarget);                             // +0x1e0 0x7439c0
     virtual bool vf_1e8() { return true; }                             // +0x1e8 0x2869d0
-    virtual I32  vf_1f0() { return 0; }                                // +0x1f0 0x2869e0 return type UNRESOLVED
+    virtual bool vf_1f0() { return false; }                            // +0x1f0 0x2869e0; bool: only al is tested (Flicker 0x609fd7; render-50, was I32)
     virtual float vf_1f8() { return field_134; }                       // +0x1f8 0x2869f0
     virtual I32  vf_200() { return 0; }                                // +0x200 0x2871c0 return type UNRESOLVED
     virtual I32  vf_208() { return 0; }                                // +0x208 0x286a10 return type UNRESOLVED
@@ -343,7 +343,10 @@ struct Unk_CameraManager
 Unk_CameraManager* sub_0748060(I32 screen);   // 0x748060 manager of a screen [I]
 // 0x749c20: request a camera configuration.  Roles [I]: rsi points at the config pointer,
 // rdx at an 8-byte {ticks, curve} pair (0, 2 from 0xba4490), rcx a start info (NULL there).
-void sub_0749c20(Unk_CameraManager* self, const Unk_CameraConfig* const* ppConfig,
+// Returns the camera (rax of ReapPersistentCameraRequests, which returns r12 [V 0x74e767]); was
+// declared void, fixed by render-44: 0xba4490 passes it on and screen-shot-ctrl.cpp stores it
+// and calls CameraControl slots +0x1c8 / +0x1c0 on it [V 0x60e9f5, 0x60eca6].
+CameraControl* sub_0749c20(Unk_CameraManager* self, const Unk_CameraConfig* const* ppConfig,
                  const Unk_CameraBlend* pBlend, const Unk_CameraStartInfo* pInfo);
 
 // Start request of CameraControlFixed ("kCameraFixed" g_162d140, "kCameraFixedOverride" g_162d1d0).

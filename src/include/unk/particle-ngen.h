@@ -720,11 +720,11 @@ public:
 
     // particle-make-ribbon.cpp (TU 1467).  Member functions INFERRED (this is the job).
     uint32_t BuildTrails(Unk_PartBlock* pBlock, uint32_t count);                        // 0xc5cbe0
-    bool     sub_0c5cd80(uint16_t key, Unk_Particle* pPart);                            // 0xc5cd80 (not reconstructed)
+    bool     sub_0c5cd80(uint16_t key, Unk_Particle* pPart);                            // 0xc5cd80 (render-50)
     bool     BuildOneRibbonLink(Unk_Particle* pPart, Unk_PartInstTemp* pTemp, bool addEntry);   // 0xc5d500
     uint32_t sub_0c5d780(Unk_PartBlock* pBlock);                                         // 0xc5d780
     Unk_Vec4 sub_0c5d900(Unk_Particle* pParts, uint32_t numSlots, uint32_t* pEnd);       // 0xc5d900
-    uint32_t sub_0c5d9d0(uint16_t key, Unk_Particle* pParts, uint32_t count);            // 0xc5d9d0 (not reconstructed)
+    uint32_t sub_0c5d9d0(uint16_t key, Unk_Particle* pParts, uint32_t count);            // 0xc5d9d0 (render-50)
     void     sub_0c5e0c0(Unk_Particle* pPart, Unk_PartInstTemp* pTemp, char* pVert);     // 0xc5e0c0 (not reconstructed)
     void     sub_0c5e5d0(Unk_PartInstTemp* pTemp, char* pVert);                          // 0xc5e5d0
     void     sub_0c5e6d0(Unk_Particle* pPart, Unk_PartInstTemp* pTemp, char* pVert);     // 0xc5e6d0 (not reconstructed)
@@ -734,7 +734,7 @@ public:
     uint32_t      sub_0c5ee80(Unk_PartBlock* pBlock, uint32_t count);                     // 0xc5ee80 quads of a block
     bool          BuildOneQuad(Unk_Particle* pPart);                                      // 0xc5f140
     uint32_t      BuildStateless(const Unk_PartXform* pParent, Unk_Particle* pPart, Unk_Particle* pTrail,
-                                 uint32_t key);                                           // 0xc5f4e0 (not reconstructed)
+                                 uint32_t key);                                           // 0xc5f4e0 (render-50)
     uint32_t      sub_0c5ff80(Unk_PartBlock* pBlock);                                     // 0xc5ff80 child emitters
     Unk_PartXform sub_0c60280(const Unk_PartDef* pDef, Unk_Particle* pPart);              // 0xc60280
     void          sub_0c603c0(Unk_Particle* pPart, Unk_PartQuadTemp* pTemp, char* pVert); // 0xc603c0 corner positions
@@ -853,8 +853,9 @@ public:
     UpdateJob(GlobalParams* pGParams, void* pArg, Unk_SetupBlock* pBlocks, uint64_t count);   // 0xc4e870
     void sub_0c4e8d0();                          // 0xc4e8d0 start
     void sub_0c4e900();                          // 0xc4e900 update every block
-    void sub_0c4e950(Unk_PartBlock* pBlock);     // 0xc4e950 update one block (not reconstructed)
+    void sub_0c4e950(Unk_PartBlock* pBlock);     // 0xc4e950 update one block (render-50)
     void sub_0c4fbf0();                          // 0xc4fbf0 finish: stats
+    void sub_0c4fee0(Unk_Particle* pPart);       // 0xc4fee0 trail update (render-50)
     void sub_0c504b0(Unk_Particle* pPart);       // 0xc504b0
     void sub_0c50590(Unk_Particle* pPart);       // 0xc50590
     void sub_0c50600(Unk_PartBlock* pBlock);     // 0xc50600
@@ -870,7 +871,13 @@ public:
     Unk_PartDef*          m_pDef;         // +0x0038 [V] Unk_PartBlock::field_00 of the current block
     Unk_PartUpdateArrays  m_arrays;       // +0x0040 [V]
     uint64_t              field_50;       // +0x0050 [V] 8 bytes at GlobalParams +0x310
-    uint8_t               pad_0058[0x10c8];
+    uint64_t              pad_0058;
+    uint8_t               field_0060[0x1000]; // +0x0060 [V 0xc4ec06] 16 Unk_PartFieldState (0x100 each) filled by
+                                            // sub_0c57c60 in sub_0c4e950 (render-50)
+    float                 field_1060[4][4]; // +0x1060 [V 0xc4eb7f] locator rows of the block (sub_0c4e950, render-50)
+    float                 field_10a0[4][4]; // +0x10a0 [V 0xc4eeb2] inverse of field_1060 (render-50)
+    float                 field_10e0[4][4]; // +0x10e0 [V 0xc4ff54] rows applied to the particle position
+                                            // (x, y, z rows, then the translation) by sub_0c4fee0 (render-50)
     uint64_t              m_startTicks;   // +0x1120 [V]
     uint64_t              m_blockTicks;   // +0x1128 [V] start of the current block
     uint32_t              m_flags;        // +0x1130 [V] or-ed into the job stats
@@ -894,7 +901,9 @@ struct Unk_PartKeyFlags
 {
     uint8_t m_flags;   // +0x00 bit 3: alpha mask ('alphaMask' in the assert text)
     uint8_t field_01;  // +0x01 bit 4: sets CullJob::m_flags bit 12 (BuildTrails) [V]
-    uint8_t pad_02[0x1e];
+    uint8_t pad_02[6];
+    const void* field_08; // +0x08 object whose +0x18 is the name printed by the build stage ("Sprite %s", "Mesh %s") [V 0xc463ef, 0xc46942] (render-50)
+    uint8_t pad_10[0x10];
     uint32_t field_20; // +0x20 vertices per quad item, 4 or 8 (particle-make-quad.cpp) [V]
     uint32_t field_24; // +0x24 divisor of CullJob::field_2200 (0xc5eec9) [V]
     uint32_t pad_28;
@@ -912,6 +921,13 @@ struct Unk_PartKeyFlags
     uint8_t field_3a;  // +0x3a offset of the position, 0xff = none [V]
     uint8_t pad_3b[0xd];
     uint64_t field_48; // +0x48 0: CullJob::BuildInstances does nothing (particle-make-instance.cpp) [V]
+                       //       mesh items: the Unk_NgenMesh drawn by Unk_BuildJob::sub_0c46900 [V 0xc46946] (render-50)
+    // render-50 (particle-build.cpp DrawParticleBatch 0xc463b0) [V]:
+    struct Unk_NgenMaterial* field_50;  // +0x50 material; its pool +0x20 becomes constant-buffer view 2
+    struct Unk_NgenMatParam* field_58;  // +0x58 pass drawn (passes other than 0xb / 0xd)
+    struct Unk_NgenMatParam* field_60;  // +0x60 pass drawn in passes 0xb and 0xd
+    void*    field_68; // +0x68 vertex-stream layout (with field_58)
+    void*    field_70; // +0x70 vertex-stream layout (with field_60)
 };
 struct Unk_PartBatchKey
 {
@@ -994,8 +1010,8 @@ public:
     void                Finish();
     Unk_PartSortedItem* NextBatch(Unk_PartSortedItem* pItem);
     void                DrawParticleBatch(Unk_PartSortedItem* pItems, uint32_t count, Unk_PartBatchKey* pKey, bool flag0e,
-                                          bool alphaMask);   // 0xc463b0 (not reconstructed)
-    void                sub_0c46900(Unk_PartBatchKey* pKey, bool alphaMask);   // 0xc46900 mesh items (not reconstructed)
+                                          bool alphaMask);   // 0xc463b0 (render-50)
+    void                sub_0c46900(Unk_PartBatchKey* pKey, bool alphaMask);   // 0xc46900 mesh items (render-50)
 
     GlobalParams*        m_gparams;     // +0x00 [N]
     void*                field_08;      // +0x08
@@ -1247,5 +1263,622 @@ void     UpdateFieldState(Unk_PartFieldState* pState, const Unk_PartFieldNode* p
                           Unk_PartEvalCtx* pCtx);                        // 0xc57cc0 (not reconstructed)
 uint32_t sub_0c57c60(Unk_PartFieldState* pStates, void* pArg, Unk_PartEvalCtx* pCtx);   // 0xc57c60
 void     sub_0c58b20(Unk_PartFieldState* pState, Unk_PartEvalCtx* pCtx);               // 0xc58b20
+
+// ---------------------------------------------------------------------------
+// render-27: curve tables of particle-eval.cpp (TU 1332).  [V] offsets from 0xb7b110,
+// 0xb7b480, 0xb7b4e0, 0xb7b840, 0xb7ba70, 0xb7bd50; roles INFERRED.
+// ---------------------------------------------------------------------------
+// Key of a keyed curve (16 bytes): value from m_v0 to m_v1 over [m_t0, m_t1).
+struct Unk_PartCurveKey
+{
+    float m_v0;   // +0x00
+    float m_v1;   // +0x04 (the last key's m_v1 is the value past the end)
+    float m_t0;   // +0x08
+    float m_t1;   // +0x0c
+};
+// Keyed-curve entry (4 bytes): m_hdr bits 0..12 first key, bits 13..15 interpolation
+// (0 step, 2 square, 3 inverse square, 4 cosine, others linear).
+struct Unk_PartCurveEntry
+{
+    uint8_t  m_param;   // +0x00 parameter that replaces t (0xff: none)
+    uint8_t  m_count;   // +0x01 keys
+    uint16_t m_hdr;     // +0x02
+};
+// Spline record (0x60 bytes): four cubic segments, one per lane.
+struct Unk_PartSplineRec
+{
+    float m_start[4];   // +0x00
+    float m_end[4];     // +0x10
+    float m_c3[4];      // +0x20
+    float m_c2[4];      // +0x30
+    float m_c1[4];      // +0x40
+    float m_c0[4];      // +0x50
+};
+struct Unk_PartSplineEntry
+{
+    uint16_t m_count;   // +0x00 records
+    uint16_t m_first;   // +0x02 first record
+};
+// The four table pointers at Unk_PartSystemDef +0xa8..+0xc7 (inside that declaration's
+// pad_a0; proposal: move them there).
+struct Unk_PartCurveTables
+{
+    const Unk_PartSplineEntry* m_pSplines;      // +0xa8
+    const Unk_PartSplineRec*   m_pSplineRecs;   // +0xb0
+    const Unk_PartCurveEntry*  m_pCurves;       // +0xb8
+    const Unk_PartCurveKey*    m_pKeys;         // +0xc0
+};
+static inline const Unk_PartCurveTables* UnkP_CurveTables(const Unk_PartSystemDef* pDef)
+{
+    return (const Unk_PartCurveTables*)((const char*)pDef + 0xa8);
+}
+// Operand of sub_0b7bd50: kind (low byte of the word at +4) and a base index.
+struct Unk_PartEvalOperand
+{
+    float   m_value;   // +0x00 constant, or index
+    uint8_t m_kind;    // +0x04 1..7
+    uint8_t m_base;    // +0x05 added to the curve index (kind 3)
+};
+
+float  sub_0b7b110(const Unk_PartSplineEntry* pEntry, const Unk_PartSplineRec* pRecs, float t);   // 0xb7b110
+__m128 sub_0b7b480(const Unk_PartSystemDef* pDef, float v);                                   // 0xb7b480 splatted
+float  sub_0b7b840(const Unk_PartCurveEntry* pEntry, const Unk_PartCurveKey* pKeys, const float* pParams,
+                   float t);                                                                  // 0xb7b840
+float  sub_0b7ba70(const Unk_PartCurveEntry* pEntry, const Unk_PartCurveKey* pKeys, const float* pParams,
+                   float t);                                                                  // 0xb7ba70
+float  sub_0b7bd50(const Unk_PartSystemDef* pDef, const Unk_PartEvalOperand* pOp, const float* pParams,
+                   float t0, float t1);                                                       // 0xb7bd50
+
+// render-27: particle-cull.cpp (TU 1454).  Free functions with the job as first argument
+// (the CullJob class declares no such members).  [V] register use.
+Unk_Vec4 sub_0c4ced0(CullJob* pJob, Unk_Particle* pPart);       // 0xc4ced0 culling sphere (xyz, radius w) [I] (not reconstructed)
+uint32_t sub_0c4ac30(CullJob* pJob, Unk_PartBlock* pBlock);     // 0xc4ac30 sphere cull of a block's particles
+
+// ---------------------------------------------------------------------------
+// render-24: particle-engine.cpp (TU 1334).  Offsets [V] from that TU's code; roles [I]
+// unless stated.  The engine object is reached only through these functions (its
+// owner in gamelib, 0x8c5200 .. 0x8cffe0, is not reconstructed).
+// ---------------------------------------------------------------------------
+struct Unk_JobArray;
+
+// Settings record of the engine (Unk_PartEngine::m_pSettings); each flag becomes a
+// bit of the GlobalParams word at +0x04 (sub_0b83be0).  [V] offsets.
+struct Unk_PartEngineSettings
+{
+    uint8_t  pad_00[0x12];
+    bool     field_12;    // +0x12 flag 0x4
+    bool     field_13;    // +0x13 flag 0x8 (read with +0x12 as one word)
+    bool     field_14;    // +0x14 flag 0x1000
+    uint8_t  pad_15[0xf];
+    bool     field_24;    // +0x24 enables the field_30 test
+    uint8_t  pad_25[0xb];
+    uint32_t field_30;    // +0x30 1: flag 0x100, 2: flag 0x200
+    uint8_t  pad_34[0x1c];
+    uint32_t field_50;    // +0x50 copied to GlobalParams+0x320
+    bool     field_54;    // +0x54 flag 0x10
+    uint8_t  pad_55;
+    bool     field_56;    // +0x56 flag 0x2
+    uint8_t  pad_57;
+    bool     field_58;    // +0x58 flag 0x20
+    uint8_t  pad_59[0x3];
+    bool     field_5c;    // +0x5c flag 0x800
+};
+
+// Per-frame input of sub_0b84500 / sub_0b83be0; the +0x198 .. +0x1b8 fields are
+// written back.  [V] offsets.
+struct Unk_PartFrameParams
+{
+    int64_t               m_frame;        // +0x00 copied to GlobalParams+0x08; compared signed (sub_0b846d0)
+    bool                  field_08;       // +0x08 swap the block buffers and kick the game update job
+    bool                  field_09;       // +0x09 Unk_CopyForRenderParams::m_copyBlocks
+    uint8_t               pad_0a[0x18e];
+    Unk_PartRootData**    m_ppRootData;   // +0x198 out: 0x2000-byte root-data slot table
+    uint32_t              m_numFields;    // +0x1a0 out
+    uint32_t              pad_1a4;
+    Unk_PartGlobalField*  m_pDstFields;   // +0x1a8 out
+    GlobalParams*         m_gparams;      // +0x1b0 out
+    Unk_PartBlockBuffer*  m_pDstBlocks;   // +0x1b8 out
+    Unk_ParticleJobStats* m_pStats;       // +0x1c0 in: GlobalParams::m_pStats
+};
+
+// GlobalParams::field_60 is Unk_PartUpdateParams (above, 0x50 bytes allocated by
+// sub_0b83be0), whose padding holds: +0x00 one 16-byte vector per view (+0x230 of the
+// view object), +0x20 Unk_PartEngine::m_pBlocks, +0x28 m_pBuffer60, +0x30
+// &Unk_PartEngine::field_40; m_arrays = {m_p30, LookupPointer(0x11d136f7)}.  [V]
+
+// The engine (size 0x2898 or more: +0x2890 is the last field touched).  [V] offsets.
+struct Unk_PartEngine
+{
+    Unk_JobHandle*         m_pCounter;      // +0x00 sub_0c6a5e0(.., 1); job-table argument 14
+    bool                   m_running;       // +0x08 set by sub_0b84500, cleared after sub_0b84760
+    uint8_t                pad_09[7];
+    Unk_PartBlockBuffer*   m_pPrevBlocks;   // +0x10 last frame's blocks (setup job 0 input)
+    Unk_PartBlockBuffer*   m_pBlocks;       // +0x18 this frame's blocks (SpawnEffect)
+    char*                  m_pBlockData[2]; // +0x20 two 1 MB buffers, swapped by sub_0b84500
+    void*                  m_p30;           // +0x30 0x80 bytes (Unk_PartUpdateArrays::m_pA)
+    uint64_t               field_38;        // not set by the constructor
+    int64_t                field_40;        // +0x40 stored with xchg
+    uint64_t               field_48;
+    uint64_t               field_50;        // +0x50
+    uint64_t               field_58;
+    Unk_PartBlockBuffer*   m_pBuffer60;     // +0x60 over m_p68
+    char*                  m_p68;           // +0x68 0x8000 bytes
+    GlobalParams*          m_gparams;       // +0x70 built by sub_0b83be0 every frame
+    uint64_t               field_78;
+    uint8_t                m_80[0x800];     // +0x80 passed to sub_0c3f700 / sub_0c3f950
+    uint8_t                m_880[0x2000];   // +0x880 idem
+    uint32_t               m_numFields;     // +0x2880 Unk_CopyForRenderParams::m_numFields
+    uint32_t               m_count2884;     // +0x2884 GlobalParams+0x308; 0x100 bytes each
+    Unk_PartGlobalField*   m_pFields;       // +0x2888 Unk_CopyForRenderParams::m_pSrcFields
+    Unk_PartEngineSettings* m_pSettings;    // +0x2890 constructor argument
+};
+
+// Iterator state of sub_0b84a40 (0x18 bytes).  [V]
+struct Unk_PartBlockRange
+{
+    char* m_pBegin;   // +0x00
+    char* m_pCur;     // +0x08
+    char* m_pEnd;     // +0x10 data + used
+};
+
+// Particle iterator of a block (sub_0b84a60, 0x20 bytes).  [V]
+struct Unk_PartSlotIter
+{
+    uint64_t m_stride;   // +0x00 particle size in 16-byte units
+    char*    m_pCur;     // +0x08 first particle
+    char*    m_pFirst;   // +0x10 first particle
+    char*    m_pEnd;     // +0x18 after Unk_PartBlock::field_0e slots
+};
+
+void           sub_0b830e0(Unk_PartEngine* pEngine, Unk_PartEngineSettings* pSettings);   // 0xb830e0 construct
+void           sub_0b83150(Unk_PartEngine* pEngine);   // 0xb83150 allocate the buffers
+void           sub_0b83350(Unk_PartEngine* pEngine);   // 0xb83350 free them
+void           sub_0b83500(Unk_PartEngine* pEngine);   // 0xb83500 empty the block buffers
+Unk_PartBlock* SpawnEffect(Unk_PartEngine* pEngine, const Unk_PartDef* pDef, uint16_t slot,
+                           Unk_ParticleInst* pInst, uint16_t* pSeed);   // 0xb83520 [N]
+GlobalParams*  sub_0b83be0(Unk_PartEngine* pEngine, uint64_t numViews, void* const* ppViews,
+                           Unk_PartFrameParams* pFrame, Unk_PartRootCopyList* pRootCopies);   // 0xb83be0
+void           KickGameUpdateJob(Unk_PartEngine* pEngine);   // 0xb842d0 [N]
+void           sub_0b84460(Unk_PartEngine* pEngine);   // 0xb84460 run copy-for-render without the game update
+void           sub_0b84500(Unk_PartEngine* pEngine, Unk_PartFrameParams* pFrame, Unk_PartRootCopyList* pRootCopies,
+                           uint64_t numViews, void* const* ppViews);   // 0xb84500 frame start
+void           sub_0b846d0(Unk_PartEngine* pEngine, int64_t frame);   // 0xb846d0 wait for a frame
+bool           sub_0b84730(Unk_PartEngine* pEngine, int64_t frame);   // 0xb84730
+void           sub_0b84760(Unk_PartEngine* pEngine);   // 0xb84760 'AssertJobsNotRunning' [N] (__FUNCTION__)
+void           sub_0b849a0(Unk_PartEngine* pEngine, uint32_t numFields, uint32_t count2884,
+                           Unk_PartGlobalField* pFields);   // 0xb849a0
+void           sub_0b84a40(Unk_PartBlockRange* pOut, const Unk_PartBlockBuffer* pBuffer);   // 0xb84a40
+void           sub_0b84a60(Unk_PartSlotIter* pOut, Unk_PartBlock* pBlock);   // 0xb84a60
+
+// TU 1448 (no path), not reconstructed.
+void sub_0c3f700(void* p80, void* p880);   // 0xc3f700
+void sub_0c3f950(void* p80, void* p880);   // 0xc3f950 stores both pointers in .bss (0x1aa06e0 / 0x1aa06e8)
+
+// ---------------------------------------------------------------------------
+// render-32: particle-node-state.cpp (TU 1464) additions.  [V] offsets from 0xc58e00 and
+// 0xc59390; roles INFERRED.
+// ---------------------------------------------------------------------------
+// Complete view of the evaluation context (Unk_PartEvalCtx declares only +0x18).
+// Both builders in TU 1464 write +0x00..+0x20.  [V]
+struct Unk_PartEvalCtxView
+{
+    float              m_t0;      // +0x00 (frame - start frame) / 300
+    float              m_t1;      // +0x04 bits 36..47 of the instance word +0x18, / 300
+    float              m_t2;      // +0x08 written 0
+    uint32_t           pad_0c;
+    Unk_ParticleInst*  m_pInst;   // +0x10
+    Unk_PartSystemDef* m_pDef;    // +0x18
+    uint16_t           m_seed;    // +0x20
+};
+// Instance and definition fields read by TU 1464 that the shared declarations pad.  [V]
+static inline uint32_t UnkP_InstStartFrame(const Unk_ParticleInst* p)   // +0x14 (0xc593a5)
+{
+    return *(const uint32_t*)((const char*)p + 0x14);
+}
+static inline uint64_t UnkP_InstFrameWord(const Unk_ParticleInst* p)    // +0x18 low 32 bits: frame (0xc5939e)
+{
+    return *(const uint64_t*)((const char*)p + 0x18);
+}
+static inline const float* UnkP_InstScale(const Unk_ParticleInst* p)    // +0x70..+0x78, used with m_flags & 8 (0xc590c3)
+{
+    return (const float*)((const char*)p + 0x70);
+}
+static inline const Locator* UnkP_InstParentLoc(const Unk_ParticleInst* p)   // +0x110, used with m_flags & 0x800 (0xc58f29)
+{
+    return (const Locator*)((const char*)p + 0x110);
+}
+static inline uint8_t UnkP_DefSpaceMode(const Unk_PartSystemDef* p)    // +0x4d 1 parent space, 2 world (0xc58e8e)
+{
+    return *((const uint8_t*)p + 0x4d);
+}
+// Record passed to sub_0c58e00 (type UNRESOLVED; no caller found).  [V] 0xc58e41..0xc58f5b
+struct Unk_PartNodeRec
+{
+    uint32_t m_startFrame;   // +0x00
+    uint8_t  pad_04[0xc];
+    float    m_offset[4];    // +0x10 rotated by the space rotation, added to its position
+    uint8_t  pad_20[0x18];
+    uint16_t m_seed;         // +0x38
+    uint8_t  pad_3a[0x6];
+    float    m_rot[4];       // +0x40 quaternion multiplied onto the space rotation
+};
+// render-32: the field node as UpdateFieldState (0xc57cc0) reads it.  Its layout differs
+// from Unk_PartFieldNode (the sub_0c58b20 view of the definition's own node +0xe8);
+// whether both are one type is UNRESOLVED.  [V] 0xc57d20..0xc57fdf, 0xc58359, 0xc5876f
+struct Unk_PartFieldNodeU
+{
+    uint32_t m_type;      // +0x00 2..8 (two jump tables)
+    uint8_t  field_04;    // +0x04 -> state +0x94
+    uint8_t  field_05;    // +0x05 -> state +0x90
+    uint8_t  field_06;    // +0x06 -> state +0x9e
+    uint8_t  m_dirSpace;  // +0x07 1 parent rotation, 2 world rotation, 3 local x world, else identity
+    float    field_08;    // +0x08
+    float    field_0c;    // +0x0c
+    float    field_10;    // +0x10
+    uint16_t field_14;    // +0x14 first entry in Unk_PartSystemDef::field_c8
+    uint16_t field_16;    // +0x16 entries (sub_0b7e9f0)
+    uint8_t  pad_18[0x8];
+    float    field_20[4]; // +0x20 position
+    float    field_30[4]; // +0x30 Euler angles
+    float    field_40[4]; // +0x40 scale
+    float    field_50[4]; // +0x50 vector, or a float (types 5 and 8)
+    float    field_60[6]; // +0x60 vector (type 8), floats (types 4, 7) or a byte (type 7)
+};
+
+struct Unk_Mat44;
+void sub_0c58e00(Unk_Mat44* pOut, Unk_Vec4* pVec20, Unk_Vec4* pDir, Unk_PartSystemDef* pDef,
+                 const Unk_PartNodeRec* pRec, Unk_ParticleInst* pInst);           // 0xc58e00
+void sub_0c59390(Unk_Mat44* pOut, Unk_PartSystemDef* pDef, const Unk_PartFieldNode* pNode,
+                 Unk_ParticleInst* pInst, uint16_t seed);                        // 0xc59390
+
+// render-43: TU 1469 (no path, not reconstructed) 0xc62260, called by the block cull of
+// particle-cull.cpp (0xc4a687) for definition flag 8; returns the built count.  [V] rdi job,
+// rsi block, eax.
+uint32_t sub_0c62260(CullJob* pJob, Unk_PartBlock* pBlock);
+
+// ---- render-50 ----
+// Trail history of a particle with trail data (Unk_PartDef::m_flags bit 3): a ring of
+// m_capacity positions at the particle's slot + (((m_flags >> 14) & 0x40) +
+// (field_198 == 5 ? 0x40 : 0)) / 16 + field_48 units.  Written by UpdateJob::sub_0c4fee0;
+// CullJob::BuildTrails reads field_10 (as Unk_Particle::m_data[0]).  [V 0xc4fee0..0xc504a4]
+struct Unk_PartTrail
+{
+    uint32_t m_capacity;      // +0x00 positions in the ring (>= 3 for the direction test)
+    float    field_04;        // +0x04 length limit (shrinks with Unk_PartDef::field_140); 0: field_10
+    float    field_08;        // +0x08 minimum distance between stored positions
+    float    field_0c;        // +0x0c > -1: cosine limit of the direction change for a new position
+    float    field_10;        // +0x10 trail length after the last cut
+    uint32_t m_head;          // +0x14 newest position
+    uint32_t m_tail;          // +0x18 oldest position kept
+    uint32_t field_1c;        // +0x1c last position visited by the length cut
+    float    field_20[4];     // +0x20 direction of the last stored segment
+    float    m_points[1][4];  // +0x30 m_capacity positions
+};
+// TU 1465 (no path, not reconstructed); its only caller is UpdateJob::sub_0c4e950.  [V] rdi, rsi;
+// the return value is unused.
+void sub_0c59710(UpdateJob* pJob, Unk_PartBlock* pBlock);   // 0xc59710
+// ---- end render-50 ----
+
+
+// ---------------------------------------------------------------------------
+// render-45: particle-eval.cpp (TU 1332), the last four functions.  [V] register use;
+// types INFERRED.  sub_0b7be10 / sub_0b7c580 keep the void* declarations above (their
+// arguments are: particle, field node, field state, Unk_PartEvalCtxView, Locator, row
+// matrix).
+// ---------------------------------------------------------------------------
+// [N] __FUNCTION__ of the 'lifespanOffset >= 0' assert.  Callers: BuildStateless 0xc5f902,
+// particle-update.cpp sub_0c4e950 0xc4f168.  The position of writeMask (xmm0) among the
+// integer arguments is UNRESOLVED.
+void RunParticleScript(Unk_Particle* const* ppParts, const uint32_t* pCode, uint32_t count,
+                       const Unk_PartDef* pDef, Unk_ParticleInst* pInst, uint32_t frame,
+                       __m128i writeMask, uint32_t arg7);                       // 0xb7d9b0
+// Child locator (caller gamelib particle.cpp sub_08c8630); the three vectors by value.
+Locator  sub_0b7eec0(const Unk_PartDef* pDef, Unk_ParticleInst* pInst, const Unk_Particle* pPart,
+                     Unk_Vec4 pos, Unk_Vec4 v, Unk_Vec4 w);                     // 0xb7eec0
+
+// ---- render-41: gamelib particle.cpp (TU 914) ----
+// The particle manager g_16970f0 (other headers declare it as a byte array: unk/game-object.h,
+// unk/render.h).  Offsets [V] from TU 914's code and its static initialiser 0x8d06e0; roles
+// [I] unless marked.  Only the fields the reconstructed functions use are named.
+struct Unk_PartRenderInput;   // unk/render.h (input block of UpdateRender)
+struct Unk_ParticleRef;       // unk/game-object.h
+// Field record of the manager (0x20 bytes), filled by SpawnFields.  The same record as
+// Unk_PartGlobalField of particle-copy-for-render.cpp (file-local there; m_slot +0x02 and
+// m_pRootData +0x10 agree).  Names m_pRootData and m_size [N assert
+// 'field.m_pRootData->m_size <= ParticleRootData::kMaxSize'].
+// Ray-cast request (0x60 bytes) of the manager's double buffer +0xe20 (KickRaycasts).  [V]
+struct Unk_PartRayCast
+{
+    __m128   m_pos;      // +0x00 'ct.pos' [N assert text]
+    __m128   m_vel;      // +0x10 'ct.vel' [N assert text]
+    uint8_t  pad_20[0x18];
+    uint32_t m_mask;     // +0x38 sub_0936310 filter arguments
+    uint32_t m_layers;   // +0x3c
+    uint8_t  pad_40[0x20];
+};
+
+struct Unk_PartRootDataHdr
+{
+    uint32_t field_00;
+    uint8_t  field_04;       // +0x04 bits 0-1: the field ends (sub_08c7000)
+    uint8_t  pad_05;
+    uint16_t m_size;         // +0x06 [N] at most kMaxSize (0x400)
+    uint8_t  pad_08[0xc];
+    uint32_t field_14;       // +0x14 clock ticks (1/300 s): start
+    uint32_t field_18;       // +0x18 clock ticks: now (age = field_18 - field_14)
+    uint8_t  pad_1c[0x2c];
+    int64_t  field_48;       // +0x48 frame number (sub_08c78f0)
+};
+struct Unk_PartFieldRec
+{
+    uint16_t             field_00;     // +0x00 0
+    uint16_t             m_slot;       // +0x02 root-data slot
+    uint32_t             field_04;     // +0x04 Unk_PartDef::field_20
+    Unk_PartDef*         m_pDef;       // +0x08
+    Unk_PartRootDataHdr* m_pRootData;  // +0x10 [N]
+    uint16_t             m_seed;       // +0x18 the definition's seed (+0x4a), else the manager's
+    uint8_t              pad_1a[6];
+};
+struct Unk_ParticleMgr
+{
+    Unk_PartEngine*        m_pEngine;      // +0x000 sub_0b846d0 / sub_0b84730 / SpawnEffect
+    Unk_ParticleRenderer*  m_pRenderer;    // +0x008 UpdateRender / DrawSetup / DrawPass
+    volatile int64_t       m_lock;         // +0x010 reader count, bit 63 writer (cleared with xchg)
+    uint8_t                pad_018[8];
+    Unk_JobHandle*         m_pGameJob;     // +0x020 waited on before the engine frame wait
+    uint64_t               field_28;       // +0x028 returned by sub_08cd070
+    Unk_JobHandle*         m_pCounter30;   // +0x030 decremented by sub_08cd550; sub_08c35a0 arg 4
+    void*                  field_38;       // +0x038 its int +0x1c > 0 gates the tracker sweep (sub_08ca820)
+    uint8_t                pad_040[8];
+    uint8_t                m_modules[0x960];   // +0x048 constructed by sub_08c1dd0; sub_08c35a0, sub_08c2f90, sub_08c4120
+    uint8_t                m_rootData[0x10];   // +0x9a8 Unk_ParticleRootData (particle-root-data.cpp, class local
+                                               //        there): GetRootData, GetIndex (sub_0b7adb0), GetRecord (sub_0b7ad50)
+    uint8_t                m_levels[0x90];     // +0x9b8 Unk_LevelSet (unk/ndlib-util.h; sub_0bef070 / sub_0bef090)
+    Unk_PartFieldRec*      m_pFields;      // +0xa48 64 records (SpawnFields)
+    uint32_t               m_numFields;    // +0xa50
+    uint8_t                pad_a54[0xc];
+    volatile int64_t       m_spawnLock;    // +0xa60 spin lock of SpawnGroup (0 free, -1 held)
+    uint8_t                pad_a68[8];
+    uint64_t               field_a70;      // +0xa70 0 at setup (sub_08c5050)
+    uint8_t                pad_a78[8];
+    uint64_t               m_maskA80[16];  // +0xa80 bit per root-data slot, set by sub_08cd700
+    uint64_t               m_slotMask[16]; // +0xb00 one bit per root-data slot in use (SpawnFields)
+    uint64_t               m_maskB80[16];  // +0xb80 set by sub_08c78f0
+    uint64_t               m_maskC00[16];  // +0xc00 set by sub_08c78f0
+    uint64_t               m_maskC80[16];  // +0xc80 slots whose root data is freed by sub_08c7e90
+    uint16_t*              m_pSlotUse;     // +0xd00 one U16 per root-data slot (1 after SpawnFields)
+    uint8_t*               m_pPools;       // +0xd08 0x400 records of 0x120 bytes, a pool at +0xe0 (sub_0b621d0)
+    void*                  m_pGameViews[2];   // +0xd10 views of the game update (sub_08ccf40), 0x10 bytes apart
+    Unk_EnvSource*         m_pSources[2];  // +0xd20 the views 0 and 1 of sub_08cd2e0 (NULL when absent)
+    uint32_t               m_numGameViews; // +0xd30
+    uint32_t               m_numViews;     // +0xd34
+    // Three corelib hash tables (0x48 bytes each; Unk_HashTable in unk/hashtable.h, typed in
+    // particle.cpp): <U32, 0x30-byte value> (Insert 0x8d0380), <U64, process ref> (Insert
+    // 0x8d0530) and <U32, tracker> (Insert 0x8d01e0).  [V] layouts of the Inserts.
+    uint8_t                m_tableD38[0x48];   // +0xd38
+    uint8_t                m_tableD80[0x48];   // +0xd80
+    uint8_t                m_trackers[0x48];   // +0xdc8
+    uint32_t               m_trackerStamp;     // +0xe10 entries with another stamp are swept by sub_08ca820
+    uint32_t               field_e14;          // +0xe14 sizes the ray-cast time (KickRaycasts)
+    uint32_t               m_numRayCasts;      // +0xe18
+    uint32_t               m_rayCastBuf;       // +0xe1c which of the two buffers is filled
+    Unk_PartRayCast*       m_pRayCasts[2];     // +0xe20
+    uint8_t                m_castJob[0xd0];    // +0xe30 Unk_CastJob (sub_0935bc0 / sub_0927c10); size UNRESOLVED
+    uint8_t                pad_f00[0xc];
+    uint16_t               m_levelStamp;   // +0xf0c (unk/game-object.h)
+    uint16_t               pad_f0e;
+    uint16_t               field_f10;
+    uint16_t               m_seed;         // +0xf12 SpawnEffect seed; reset to 0x3619
+    bool                   m_initialized;  // +0xf14 engine and renderer set up
+    bool                   m_enabled;      // +0xf15 particle references are honoured
+    uint8_t                pad_f16[2];
+    bool                   field_f18;      // set when sub_08c35a0 succeeds (sub_08cfe30)
+    uint8_t                pad_f19[2];
+    bool                   field_f1b;
+    bool                   field_f1c;
+    uint8_t                pad_f1d;
+    bool                   field_f1e;      // set by sub_08c78f0 / sub_08cd700
+    uint8_t                pad_f1f[0x59];
+    bool                   field_f78;      // +0xf78 tested by the particle trackers; 1 at start
+    bool                   field_f79;
+    bool                   field_f7a;      // set by cutscene-capture.cpp
+    uint8_t                pad_f7b[0x16];
+    bool                   field_f91;      // 1 at start
+    uint8_t                pad_f92[3];
+    uint8_t                field_f95[2];   // +0xf95 cleared as one word by sub_08cd550
+    uint8_t                pad_f97[0x36];
+    bool                   field_fcd;      // sub_08c35a0 arg 5
+    uint8_t                pad_fce[0x1a];
+    Unk_ParticleJobStats*  m_pStats;       // +0xfe8 (+0xa4: render update time, microseconds)
+    uint8_t                pad_ff0[0x10];
+};
+#if __cplusplus >= 201103L
+static_assert(offsetof(Unk_ParticleMgr, m_pSlotUse) == 0xd00, "Unk_ParticleMgr +0xd00");
+static_assert(offsetof(Unk_ParticleMgr, m_slotMask) == 0xb00, "Unk_ParticleMgr +0xb00");
+static_assert(offsetof(Unk_ParticleMgr, m_castJob) == 0xe30, "Unk_ParticleMgr +0xe30");
+static_assert(offsetof(Unk_ParticleMgr, m_levelStamp) == 0xf0c, "Unk_ParticleMgr +0xf0c");
+static_assert(offsetof(Unk_ParticleMgr, field_f78) == 0xf78, "Unk_ParticleMgr +0xf78");
+static_assert(offsetof(Unk_ParticleMgr, field_f91) == 0xf91, "Unk_ParticleMgr +0xf91");
+static_assert(offsetof(Unk_ParticleMgr, field_f95) == 0xf95, "Unk_ParticleMgr +0xf95");
+static_assert(offsetof(Unk_ParticleMgr, field_fcd) == 0xfcd, "Unk_ParticleMgr +0xfcd");
+static_assert(offsetof(Unk_ParticleMgr, m_pStats) == 0xfe8, "Unk_ParticleMgr +0xfe8");
+static_assert(sizeof(Unk_ParticleMgr) == 0x1000, "Unk_ParticleMgr size");
+#endif
+
+// Up to 32 world locators attached to an instance (0x410 bytes, allocated with context 0x31
+// and cleared by sub_08cfa30).  [V]
+struct Unk_PartLocList
+{
+    uint64_t m_count;          // +0x00
+    uint64_t pad_08;
+    Locator  m_locs[32];       // +0x10
+};
+
+// Fields of Unk_ParticleInst (above) that its declaration leaves as padding, as the
+// particle-reference setters of TU 914 write them.  [V] offsets; roles [I].
+struct Unk_ParticleInstCtl
+{
+    uint32_t m_gen;          // +0x00 generation, compared with Unk_ParticleRef::m_gen
+    uint16_t m_flags;        // +0x04 Unk_ParticleInst::m_flags: 1/2 kill (sub_08ce0a0), 8 colour or
+                             //       alpha changed, 0x1000 m_pLocList valid,
+                             //       alpha changed, 0x200 / 0x400 (sub_08cee40)
+    uint8_t  pad_06[0xa];
+    uint32_t field_10;       // +0x10 string id of spawner property 0xfe1e116f (sub_08cda60)
+    uint8_t  pad_14[0xc];
+    uint16_t m_timeScale;    // +0x20 8.8 fixed point
+    uint8_t  field_22;       // +0x22 (sub_08ced70)
+    uint8_t  pad_23[0x2d];
+    float    m_color[3];     // +0x50
+    float    m_alpha;        // +0x5c
+    uint8_t  pad_60[0x10];
+    float    field_70[3];    // +0x70 spawner property 0x5c11f709 (sub_08cda60)
+    float    field_7c[3];    // +0x7c (sub_08cf360 / sub_08cf3f0)
+    Unk_PartLocList* m_pLocList;   // +0x88 valid while m_flags & 0x1000 (sub_08cfa30)
+    uint8_t  pad_90[0x60];   // +0x90 (m_frame)
+    float    m_prevPos[4];   // +0xf0 position / rotation stored when the frame is moved
+    float    m_prevRot[4];   // +0x100
+    float    m_parentPos[4]; // +0x110 copy of m_frame.GetParentSpace()
+    float    m_parentRot[4]; // +0x120
+};
+
+// Callees of TU 914 in the neighbouring gamelib TUs (not reconstructed).  Roles [I].
+bool  sub_08c35a0(void* pModules, void* a, uint32_t b, Unk_JobHandle* pCounter, bool flag);   // module-pool.cpp (TU 913); rdx and r8 32-bit [V abi]
+void* sub_08c4120(void* pModules, uint32_t id);   // module-pool.cpp (TU 913): module by id, or NULL [I]
+// Unk_ParticleRootData::GetIndex / GetRootData (particle-root-data.cpp; the class is local to that
+// file, so the calls are declared as free functions taking the object first, as nd-script-funcs.cpp
+// does for sub_0b7adb0).  Proposal: move the class declaration into this header.
+uint32_t sub_0b7adb0(void* pTable, void* p);      // record -> index ((p - base) / 0x28)
+void*    sub_0b7ae00(void* pRootData, uint32_t index);   // GetRootData [N]: the record's data
+size_t   sub_0b7add0(void* pRootData, uint32_t index);   // GetSize
+int32_t  sub_0b7acc0(void* pRootData, size_t count);     // Alloc: index of a 0x150 + 4 * count byte record, -1 when full
+void**   sub_0b7ad50(void* pRootData, uint32_t index);   // GetRecord: its relocatable record (*record = the data)
+// ModulePool::ModulePool() (module-pool.cpp, 0x8c1dd0); called on m_modules by sub_08c5050.
+void     sub_08c1dd0(void* pModulePool);
+void     sub_0b7ad20(void* pRootData, uint32_t index);   // Free
+
+// Light records read by the two SetRuntimeLight functions [N assert] of TU 914 (sub_08cfbb0,
+// sub_08cfc70).  [V] offsets; roles [I].
+struct Unk_RtPointLight
+{
+    float m_pos[4];        // +0x00
+    float m_color[4];      // +0x10
+    uint8_t pad_20[0x10];
+    float m_radius;        // +0x30
+    float m_intensity;     // +0x34 scales m_color
+};
+struct Unk_RtSpotLight
+{
+    float m_pos[4];        // +0x00
+    float m_color[4];      // +0x10
+    float m_dir[4];        // +0x20
+    uint8_t pad_30[0x10];
+    float m_radius;        // +0x40
+    float m_intensity;     // +0x44 scales m_color
+    float pad_48;
+    float m_angle0;        // +0x4c full cone angle, radians; cos(m_angle0 / 2) is stored
+    float m_angle1;        // +0x50 second cone angle (cosine difference, at least 1e-4)
+};
+
+// Effect parameter record read by sub_08ce360 (0x20 bytes).  [V] offsets.
+struct Unk_PartEffectParam
+{
+    uint32_t m_type;     // +0x00 0 end of list, 1 vector, 2 float; others stop with failure
+    uint32_t m_id;       // +0x04 parameter id (sub_08ce270 / sub_08ce1a0)
+    float    m_value;    // +0x08 type 2
+    uint32_t pad_0c;
+    Unk_Vec4 m_vec;      // +0x10 type 1
+};
+
+// TU 914 functions called from other TUs without a declaration in a header.  Roles [I].
+bool  sub_08ce360(void* pMgr, const Unk_ParticleRef* pRef, const Unk_PartEffectParam* pParams, int32_t count);
+void  sub_08cfd80(void* pMgr, void* pLevel, bool primary);   // add a level (Unk_LevelSet) when non-NULL
+void  sub_08cfe30(void* pMgr);                               // level-mgr.cpp
+void  sub_08cd610(void* pMgr, bool b);                       // "kill-all-particles" native and others
+void  sub_08cfda0(void* pMgr);                               // reset the spawn seed
+void  sub_08cfdf0(void* pMgr, bool b);
+bool  sub_08cfe20(const void* pMgr);
+void  sub_08cd630(void* pMgr);                               // GameCloseInternal: free the engine and renderer data
+bool  sub_08cdff0(void* pMgr, const Unk_ParticleRef* pRef);
+bool  sub_08ced70(void* pMgr, const Unk_ParticleRef* pRef, uint8_t value);
+bool  sub_08cf360(void* pMgr, const Unk_ParticleRef* pRef, const float* pValue);
+bool  sub_08cf3f0(void* pMgr, const Unk_ParticleRef* pRef, const Unk_Vec4* pValue);
+uint8_t* sub_08d01a0(void);                                  // &g_16970f0[0xf78] (module-pool.cpp)
+void  sub_08d01c0(uint8_t* pMgr, void* a, void* b);          // empty [V]
+void  sub_08cfc70(void* pMgr, const int32_t* pKind, const Unk_RtSpotLight* pLight);   // SetRuntimeLight [N]
+// Named float list (TU 1126 / TU 1089, names UNRESOLVED): count +0x08, 8-byte entries from
+// +0x10 {id via sub_09d4600, float +0x04}.  Read by sub_08cf620 (caller FireEffect).  [V]
+const void* sub_0a0c330(const void* pList, uint32_t id);   // entry with that id, or NULL
+float       sub_09d4630(const void* pEntry);               // the entry's float (+0x04)
+// Cast-job query (TU 958, not declared elsewhere): the hit triangle of probe i, hit j, as three
+// points; false when the hit has no triangle.  [V] 0x936af0 (rcx = output); name UNRESOLVED.
+struct Unk_CastJob;
+struct Unk_Vec4;
+bool sub_0936af0(Unk_CastJob* job, int32_t i, int32_t j, Unk_Vec4* pTri);
+void sub_0b7acb0(void* pRootData);   // Unk_ParticleRootData::Step (particle-root-data.cpp; caller sub_08c7180)
+// Attach the world locator of a bound frame to an instance (particle.cpp; caller tu_0912.cpp).
+bool sub_08cfa30(void* pMgr, const Unk_ParticleRef* pRef, BoundFrame* pFrame);
+// ---- end render-41 ----
+
+// ---- render-60: TU 1465 (tu_1465.cpp), the particle field functions ----
+// View of Unk_PartFieldState (0x100 bytes) as the field functions of TU 1465 read it; the
+// offsets below +0x7c fall in Unk_PartFieldState::pad_7c.  Whether the job's states
+// (UpdateJob::field_0060) and the global records (UpdateJob::field_50, 0x100 apart) are both
+// this type is INFERRED from the shared offsets (+0x90, +0x9c, +0x9e, +0xe0).  Roles [I] from
+// the arithmetic of 0xc5a590..0xc5b0e0 unless marked.
+struct Unk_PartFieldStateF
+{
+    uint8_t  pad_00[0x30];
+    float    m_dir[4];      // +0x30 direction (types 2, 3, 4), added term (type 7) [V]
+    float    m_axis[4];     // +0x40 axis (types 6, 7) [V]
+    float    m_offset[4];   // +0x50 noise offset (type 8) [V]
+    float    m_strength;    // +0x60 [V] every type
+    float    m_falloff;     // +0x64 exponent of the distance falloff, 0: none [V 0xc5b30d]
+    float    m_radius;      // +0x68 -1: unbounded [V 0xc5b277]
+    float    field_6c;      // +0x6c type 4 [V]
+    float    field_70;      // +0x70 type 4: cosine limit, -1: none [V]
+    float    field_74;      // +0x74 type 5: weight floor [V]
+    float    field_78;      // +0x78 type 7 weights [V]
+    float    field_7c;      // +0x7c
+    float    field_80;      // +0x80
+    float    field_84;      // +0x84
+    float    field_88;      // +0x88
+    float    field_8c;      // +0x8c type 8: noise frequency [V]
+    uint32_t m_shape;       // +0x90 1 box, 2 sphere, 3 y cylinder (unit size), else unbounded [V]
+    uint32_t m_invert;      // +0x94 bit 0: invert the shape test [V]
+    uint32_t field_98;      // +0x98 type 7: non-zero inverts the falloff weight [V]
+    uint16_t m_type;        // +0x9c index into g_14f4310 [V 0xc59f80]
+    uint16_t field_9e;      // +0x9e index into the definition's floats at +0x1cc [V 0xc5a040]
+    float    m_xform[4][4]; // +0xa0 rows: world to the shape's unit space [V]
+    float    m_centre[4];   // +0xe0 [V]
+    float    field_f0;      // +0xf0 global records: radius of the block test [V 0xc599b0]
+    uint8_t  pad_f4[0xc];
+};
+// Four particles in SoA form (x, y, z lanes), as sub_0c59710 builds them on its stack.  [V]
+struct Unk_PartSoa3
+{
+    __m128 m_x;
+    __m128 m_y;
+    __m128 m_z;
+};
+// TU 1448 (tu_1448.cpp, render-1): vector fractal noise.  Same prototype as the definition;
+// Unk_T1448Vec3x4 is defined there file-locally with the same members as Unk_PartSoa3, so the
+// declaration here uses an identical layout.  Caller sub_0c5af60.
+struct Unk_T1448Vec3x4
+{
+    __m128 m_x;
+    __m128 m_y;
+    __m128 m_z;
+};
+Unk_T1448Vec3x4 sub_0c3fca0(int32_t octaves, __m128 px, __m128 py, __m128 pz);   // 0xc3fca0
+// ---- end render-60 ----
+
+// ---- render-58 (particle.cpp, TU 914) ----
+// Callees of the manager setup sub_08c5200 (particle.cpp), same prototypes as the definitions.
+struct ModulePool;
+void sub_08c1f70(ModulePool* p);   // module-pool.cpp (TU 913) initialisation [I]
+// Unk_ParticleRootData::Init (particle-root-data.cpp 0xb7ac20; the class is local to that file,
+// so declared as a free function taking the object first, like sub_0b7ae00 above).
+void sub_0b7ac20(void* pRootData, uint32_t maxRecords, uint32_t size);
+// ---- end render-58 ----
 
 #endif // UNK_PARTICLE_NGEN_H

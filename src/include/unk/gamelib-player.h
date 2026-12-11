@@ -223,4 +223,8 @@ public:
 // melee-probes.cpp: vector (sret) of the player collision object at player +0x1e30. [V abi 0x7f9960] Role [I]: up axis.
 Unk_Vec4 sub_07f9960(const void* pCollision);
 
+// ---- render-43 (gamelib/render/gui/nd-message-manager.cpp, TU 856) ----
+// nd-player-joypad.cpp (TU 800): bind to engine joypad padIndex (same prototype as the definition).
+void sub_07be240(float deadZone, float maxValue, Unk_PlayerJoypad* self, I32 padIndex, U32 screenIndex);   // 0x7be240
+
 #endif // UNK_GAMELIB_PLAYER_H

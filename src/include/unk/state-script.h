@@ -1200,4 +1200,11 @@ void sub_0761030(Unk_Event* pEvent, Unk_SsAnimateController* pCtrl);
 void sub_0761320(Unk_Event* pEvent, Unk_SsAnimateController* pCtrl);
 void sub_07613d0(Unk_Event* pEvent, Unk_SsAnimateController* pCtrl);
 
+// ---- render-61: callees of TU 607 (src/unsorted/tu_0607.cpp) ----
+// Same prototypes as the definitions in ss-manager.cpp / ss-instance.cpp.  Called by the game's
+// message manager (0x614052, 0x61406f, 0x614214).
+SsInstance* sub_0777300(Unk_SsManager* pMgr);   // 0x777300 instance of the remembered sender [I]
+StringId32  sub_0769800(const SsInstance* self); // 0x769800 context id when the context kind is 2
+// ---- end render-61 ----
+
 #endif // UNK_STATE_SCRIPT_H

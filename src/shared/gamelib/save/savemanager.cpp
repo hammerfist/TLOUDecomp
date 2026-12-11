@@ -355,9 +355,9 @@ bool SaveManager::sub_080ad00()
 }
 
 // @func 0x0080b120
-void SaveManager::sub_080b120()
+void SaveManager::sub_080b120(Unk_WindowContext* pWin)
 {
-    m_fade.sub_0ab02f0();
+    m_fade.sub_0ab02f0(pWin);   // pWin passed through in rsi [V 0x80b127]
 }
 
 // @func 0x0080b130

@@ -13,11 +13,9 @@
 // message that sub_0b0e4b0 broadcasts.  A playback request for a texture that is already playing
 // stops the old stream and is buffered until the next update.
 //
-// 23 of the 24 functions are reconstructed.  Not reconstructed (claim released): the static
-// initialiser 0xb0f560 (_GLOBAL__sub_I), which is the constructor 0xb0d6e0 inlined on g_1959840:
-// g_1959840 is declared 'extern uint8_t g_1959840[]' in the texture-mgr.cpp section of
-// unk/render.h, so the object cannot be defined here with its class type (proposal in
-// docs/subsystems/ndlib-render.md).
+// All 24 functions are reconstructed; the static initialiser 0xb0f560 (render-1) defines the object
+// g_1959840 here as bytes (it is declared 'extern uint8_t g_1959840[]' in unk/render.h) and
+// constructs the streamer in it.
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
@@ -732,3 +730,21 @@ void sub_0b0f4b0(uint32_t materialId, int32_t slot)
     pStreamer->StopPlaybackNoLock(pTexture);
     Unk_SpinLockRelease(&pStreamer->m_lock.m_word);
 }
+
+// ---- static initialiser (render-1) -------------------------------------------------------------
+inline void* operator new(size_t, void* p) noexcept { return p; }
+
+// The streamer object.  Bytes, to match the declaration in unk/render.h [I: size 0x3d8 from the
+// class; the original object is the class itself].
+uint8_t g_1959840[sizeof(Unk_AnimTexStreamer)] __attribute__((aligned(16)));
+
+// @func 0x00b0f560 sym=_GLOBAL__sub_I_animated_texture_streamer.cpp
+// Static initialiser (no callers): the constructor 0xb0d6e0 inlined on g_1959840 [V: the same
+// stores, +0x60 .. +0x3d4].
+static struct Unk_InitAnimTexStreamer
+{
+    Unk_InitAnimTexStreamer()
+    {
+        new (g_1959840) Unk_AnimTexStreamer();
+    }
+} s_initAnimTexStreamer;

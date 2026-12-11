@@ -1,5 +1,6 @@
 // shared/src/ndlib/render/util/screen-shot-bmp.cpp (TU 1367, 0xbb7880..0xbb872c, 5 functions;
-// 4 reconstructed here).  Reconstruction by render-1.  Path from the assert file string.
+// all reconstructed here).  Reconstruction by render-1 and render-34.  Path from the assert
+// file string.
 //
 // BMP output of ScreenShotAct (unk/render.h): BITMAPFILEHEADER + BITMAPINFOHEADER (32 bits,
 // 10000 pixels per metre), then the image bottom-up in bands of 30 rows.  Each band is
@@ -10,14 +11,16 @@
 // Kept as compiled: the last band always holds 30 rows, so when outSize.m_h is not a multiple
 // of 30 the rows above srcY are read and the file is longer than its header says.
 //
-// Not reconstructed (claim released): 0xbb80b0 (1625 bytes), the hi-res stitch
-// ('StitchHiResScreenShot() - ...' messages) that joins the hirezN.raw tiles.
+// 0xbb80b0, the hi-res stitch ('StitchHiResScreenShot() - ...' message) that joins the
+// hirezN.raw tiles, was added by render-34.
 //
 // Names with image evidence: DumpFrameBmp (function-name string); sourceBuffer, outSize
 // (assert text); StitchStereo3dScreenShotBmp (message text, comment only).
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
+#include <stdio.h>
+#include <math.h>
 
 #include "unk/nd-tu-statics.h"
 #include "unk/assert.h"
@@ -161,6 +164,116 @@ void ScreenShotAct::DumpFrameBmp(const char* dir, const char* name, const Unk_Sc
     if (pOut != NULL)
         sub_0c81070(pOut);
     g_1524a70.field_28->sub_0a48ab0(fh);
+}
+
+// @func 0x00bb80b0
+// Hi-res stitch ('StitchHiResScreenShot()' [N message]): count tiles of half the display size
+// (g_179f820 +0x08 / +0x0c, halved), side = (uint32_t)sqrtf(count) per row and column, read from
+// "<base>hirez<N>.raw" and written as one 32-bit BMP of side * halfW by side * halfH pixels.
+// For each row of tiles the side tile files are opened, then 30-row bands are read from every
+// tile, converted to BGRA with opaque alpha into one band of the output and written.
+// Kept as compiled: open and read results are never checked; only the band allocation is
+// tested, and its failure returns without freeing the tile buffer; the BMP height is positive
+// (bottom-up) while the tiles are written top row first; every band holds 30 rows even when
+// halfH is not a multiple of 30.
+void ScreenShotAct::sub_0bb80b0(int32_t count, bool flag)
+{
+    int32_t handles[count];   // one per tile of a row (VLA) [V 0xbb80cd]
+    char path[256];
+    if (flag) {
+        sprintf(path, "%s/%s.bmp", m_pSnapshotPathName, m_20);
+    } else {
+        char stamp[256];
+        sub_0ba1cd0(stamp);
+        sprintf(m_pSnapshotPathName, "%s/screenshot", sub_0ba24e0());
+        sprintf(m_20, "shot_%s.bmp", stamp);
+        sprintf(path, "%s/%s", m_pSnapshotPathName, m_20);
+    }
+
+    const uint32_t side  = (uint32_t)sqrtf((float)count);
+    const uint32_t halfW = g_179f820.field_08 >> 1;
+    const uint32_t halfH = g_179f820.field_0c >> 1;
+    const uint32_t outW  = side * halfW;
+    Unk_AllocContext context;
+    context.field_00 = 8;
+    uint32_t* const pTile = (uint32_t*)sub_0c811e0((uint64_t)(uint32_t)(halfW * kBandRows) * 4, &context);
+    Unk_AllocContext bandContext;
+    bandContext.field_00 = 8;
+    uint32_t* const pBand = (uint32_t*)sub_0c812c0((uint64_t)(uint32_t)(outW * kBandRows) * 4, &bandContext, 0x10);
+    if (!pBand) {
+        sub_0c84610(6);
+        sub_0c84a70("StitchHiResScreenShot() - Failed to allocate temporary buffers\n");
+        return;
+    }
+
+    if (g_181a770[0x470])
+        sprintf(path, "%s.bmp", m_40);
+    const uint32_t outH = side * halfH;
+    int32_t fh;
+    g_1524a70.field_28->sub_0a489b0(path, &fh, 0x241, 0);
+    char tileBase[256];
+    if (g_181a770[0x470])
+        sprintf(tileBase, "%s/tmp/%s/hirez", m_58, m_60);
+    else
+        sprintf(tileBase, "%s/screenshot/tmp/hirez", sub_0ba24e0());
+
+    Unk_BmpFileHeader fileHeader;
+    fileHeader.m_type      = 0x4d42;
+    fileHeader.m_size      = outH * outW * 4 + 0x36;
+    fileHeader.m_reserved1 = 0;
+    fileHeader.m_reserved2 = 0;
+    fileHeader.m_offBits   = 0x36;
+    g_1524a70.field_28->sub_0a48d30(fh, &fileHeader, sizeof(fileHeader), 0);
+
+    Unk_BmpInfoHeader infoHeader;
+    infoHeader.m_size          = 0x28;
+    infoHeader.m_width         = outW;
+    infoHeader.m_height        = outH;
+    infoHeader.m_planes        = 1;
+    infoHeader.m_bitCount      = 0x20;
+    infoHeader.m_compression   = 0;
+    infoHeader.m_sizeImage     = 0;
+    infoHeader.m_xPelsPerMeter = 10000;
+    infoHeader.m_yPelsPerMeter = 10000;
+    infoHeader.m_clrUsed       = 0;
+    infoHeader.m_clrImportant  = 0;
+    g_1524a70.field_28->sub_0a48d30(fh, &infoHeader, sizeof(infoHeader), 0);
+
+    for (uint32_t tileY = 0, first = 0; tileY < side; tileY++, first += side) {
+        for (uint32_t k = 0; k < side; k++) {
+            sprintf(path, "%s%d.raw", tileBase, first + k);
+            g_1524a70.field_28->sub_0a489b0(path, &handles[k], 0, 0);
+        }
+        for (uint32_t y = 0; y < halfH; y += kBandRows) {
+            for (uint32_t k = 0, col = 0; k < side; k++, col += halfW) {
+                g_1524a70.field_28->sub_0a48c00(handles[k], pTile, (uint64_t)(uint32_t)(halfW * kBandRows) * 4,
+                                                NULL, 0, 0);
+                uint32_t* pDst = pBand + col;
+                for (uint32_t row = 0, src = 0; row < kBandRows; row++, src += halfW) {
+                    for (uint32_t x = 0; x < halfW; x++)
+                        pDst[x] = ToBgra(pTile[src + x]);
+                    pDst += outW;
+                }
+            }
+            g_1524a70.field_28->sub_0a48d30(fh, pBand, (uint64_t)(uint32_t)(outW * kBandRows) * 4, 0);
+        }
+        for (uint32_t k = 0; k < side; k++)
+            g_1524a70.field_28->sub_0a48ab0(handles[k]);
+    }
+    g_1524a70.field_28->sub_0a48ab0(fh);
+
+    sub_0c7cfe0("", 0, "");
+    Unk_AllocContext freeContext;
+    freeContext.field_00 = 8;
+    sub_0c7e290(&freeContext);
+    if (pTile != NULL)
+        sub_0c81070(pTile);
+    sub_0c7cfe0("", 0, "");
+    Unk_AllocContext freeContext2;
+    freeContext2.field_00 = 8;
+    sub_0c7e290(&freeContext2);
+    if (pBand != NULL)
+        sub_0c81070(pBand);
 }
 
 // @func 0x00bb8710

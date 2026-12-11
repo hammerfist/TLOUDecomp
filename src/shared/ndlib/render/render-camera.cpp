@@ -1,4 +1,4 @@
-// shared/src/ndlib/render/render-camera.cpp (TU 1240, 0xaa80c0..0xaae10e, 41 functions; 38 here).
+// shared/src/ndlib/render/render-camera.cpp (TU 1240, 0xaa80c0..0xaae10e, 41 functions; all 41 here).
 // Reconstruction by render-11.  Path from the assert strings of SetupCamera (unique-cpp-path-string).
 //
 // The render camera (Unk_RenderCamera, unk/render.h, 0x290 bytes): basis vectors right / up /
@@ -6,16 +6,22 @@
 // orthographic camera (+0x270), 1 / half width (+0x244), near / far (+0x248 / +0x24c), a plane
 // offset (+0x254) that every clip plane builder adds to the plane w, and a sub-rectangle
 // (+0x278..+0x284, -1 / -1 / 1 / 1 by default) that adds up to four extra clip planes.  The
-// update (sub_0aa8850, not reconstructed) derives the matrices at +0x000 (camera to world),
+// update (sub_0aa8850) derives the matrices at +0x000 (camera to world),
 // +0x040 (world to camera), +0x080 (projection) and +0x0c0 (world to clip) from them.
 //
 // Globals: g_179daa0[2] (current cameras, accessors sub_0aa82a0 / sub_0aa82c0), g_179dfc0[2]
 // (the previous frame's, sub_0aa82e0; sub_0aa8300 shifts current to previous), g_179e560 (one
 // more camera, used by sub_0aac1a0).  Their constructor is the static initialiser 0xaadf70.
 //
-// Not reconstructed (released): sub_0aa8850 (3980 bytes, update: matrices, projection with the
-// inlined render-camera.h helpers CreatePerspectiveProjectionZoom[InfiniteFar], g_181a770 and
-// g_179f820 settings), sub_0aab570 (2965 bytes), sub_0aac1a0 (4149 bytes).
+// sub_0aa8850 (update: matrices, projections with the inlined render-camera.h helpers
+// CreatePerspectiveProjectionZoom[InfiniteFar], jitter from g_181a770 / g_179f820) added by
+// render-27.  sub_0aab570 (mirrored camera: basis reflected about a plane, off-axis projection
+// fitted to four points) added by render-49.
+// sub_0aac1a0 (orthographic camera fitted around a light direction: basis from the direction,
+// frustum corners of one or two cameras boxed in light space, optional depth smoothing through
+// the statics s_179e4e0 / s_179e4e4, projection z column and its inverse returned) added by
+// render-48; all lane shuffles were checked against the asm [V 0xaad02f..0xaad1b2].
+// All 41 functions of the TU are reconstructed here; nothing is left open.
 //
 // Names with image evidence: SetupCamera (assert function name, already in the database),
 // Unk_RenderCamera::IsValid (assert 'm_finalCamera.IsValid()' in camera-final.cpp's Set
@@ -29,6 +35,7 @@
 #include "unk/assert.h"
 #include "unk/ndlib-io.h"   // g_179f820 (display width / height at +0x08 / +0x0c)
 #include "unk/render.h"
+#include "unk/ndlib-util.h"   // sub_09b1f00
 
 #define RENDER_CAMERA_FILE "c:/perforce/discbot02/t1ps4final-1.11/shared/src/ndlib/render/render-camera.cpp"
 
@@ -137,7 +144,7 @@ static inline void RC_ViewPlanes(const Unk_RenderCamera* pCam, Unk_Vec4f* pPlane
 // (static initialiser: the Unk_RenderCamera constructor on the five objects below.)
 Unk_RenderCamera g_179daa0[2];   // current cameras [V 0xaa82a9]
 Unk_RenderCamera g_179dfc0[2];   // previous frame's cameras [V 0xaa82e9]
-Unk_RenderCamera g_179e560;      // used by sub_0aac1a0 (not reconstructed) [V 0xaac1e0]
+Unk_RenderCamera g_179e560;      // saved source camera of sub_0aac1a0 [V 0xaac1e0]
 
 // @func 0x00aa82a0
 void* sub_0aa82a0(uint32_t index)
@@ -165,6 +172,176 @@ void sub_0aa8300(uint32_t index, const Unk_RenderCamera* pCam)
 {
     g_179dfc0[index] = g_179daa0[index];
     g_179daa0[index] = *pCam;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Update (render-27).
+// ---------------------------------------------------------------------------------------------
+
+// Matrices in pad_100 (+0x100..+0x1ff) written by sub_0aa8850 [V 0xaa9617..0xaa97ca]
+// (proposal: declare them in Unk_RenderCamera as m_100 / m_140 / m_180 / m_1c0).
+static inline Unk_Mat44* RC_Mat(Unk_RenderCamera* pCam, uint32_t offset)
+{
+    return (Unk_Mat44*)((uint8_t*)pCam + offset);
+}
+
+// v * M (row vector times the four rows).
+static inline __m128 RC_MulRow(__m128 v, __m128 m0, __m128 m1, __m128 m2, __m128 m3)
+{
+    __m128 r = _mm_add_ps(_mm_mul_ps(UnkV_Splat0(v), m0), _mm_mul_ps(UnkV_Splat1(v), m1));
+    r = _mm_add_ps(_mm_mul_ps(UnkV_Splat2(v), m2), r);
+    return _mm_add_ps(_mm_mul_ps(UnkV_Splat3(v), m3), r);
+}
+
+static inline void RC_MulMat(Unk_Mat44* pOut, const __m128* a, const __m128* b)
+{
+    for (int i = 0; i < 4; ++i)
+        pOut->row[i] = Unk_Vec4(RC_MulRow(a[i], b[0], b[1], b[2], b[3]));
+}
+
+// render-camera.h CreatePerspectiveProjectionZoomInfiniteFar (inlined) [N assert function name]:
+// m_260 = (x scale, y scale, x offset, y offset).
+static inline void RC_PerspectiveInfinite(__m128* m, float zoom, float aspect, float n, __m128 s)
+{
+    RECON_ASSERT(zoom > 0.0f, "zoom > 0.0f", ".\\ndlib/render/render-camera.h",
+                 "CreatePerspectiveProjectionZoomInfiniteFar", 0x19e);
+    const float* sv = (const float*)&s;
+    m[0] = _mm_setr_ps(-(zoom * sv[0]), 0.0f, 0.0f, 0.0f);
+    m[1] = _mm_setr_ps(0.0f, zoom / aspect * sv[1], 0.0f, 0.0f);
+    m[2] = _mm_setr_ps(-sv[2], sv[3], 1.0f, 1.0f);
+    m[3] = _mm_setr_ps(0.0f, 0.0f, -n, 0.0f);
+}
+
+// render-camera.h CreatePerspectiveProjectionZoom (inlined) [N assert function name].
+static inline void RC_Perspective(__m128* m, float zoom, float aspect, float n, float f, __m128 s)
+{
+    RECON_ASSERT(f > n && zoom > 0.0f, "f > n && zoom > 0.0f", ".\\ndlib/render/render-camera.h",
+                 "CreatePerspectiveProjectionZoom", 0x18b);
+    const float* sv = (const float*)&s;
+    const float depth = f - n;
+    m[0] = _mm_setr_ps(-(zoom * sv[0]), 0.0f, 0.0f, 0.0f);
+    m[1] = _mm_setr_ps(0.0f, zoom / aspect * sv[1], 0.0f, 0.0f);
+    m[2] = _mm_setr_ps(-sv[2], sv[3], f / depth, 1.0f);
+    m[3] = _mm_setr_ps(0.0f, 0.0f, -(f * n) / depth, 0.0f);
+}
+
+// @func 0x00aa8850
+// Update (render-camera.cpp): unless the camera is frozen (m_274), derive from the basis and
+// position (+0x200..+0x230) and the projection parameters:
+//   m_000 camera to world, m_040 world to camera (affine inverse),
+//   m_080 projection (orthographic, perspective or, without far distance, infinite perspective;
+//         jittered when m_271 is set), m_0c0 = m_040 * m_080,
+//   +0x100 = m_040 * the infinite-far projection, +0x140 that projection,
+//   +0x180 camera to world relative to the frame's render camera position (sub_09b1f00() +0xd8,
+//         a camera, position +0x230), +0x1c0 = inverse of +0x180 * m_080.
+// The jitter (TAA sub-pixel offset [I]) comes from g_181a770 +0x6ac / +0x6b0 and the display
+// values of g_179f820 (+0x58 refresh-like scale over 30, +0x04 flips it); m_272 negates it.
+void sub_0aa8850(Unk_RenderCamera* pCam)
+{
+    if (pCam->m_274)
+        return;
+    __m128 origin = _mm_setzero_ps();
+    if (sub_09b1f00() != NULL && *(void**)(sub_09b1f00() + 0xd8) != NULL)
+        origin = UnkR_Load((*(Unk_RenderCamera**)(sub_09b1f00() + 0xd8))->m_230);
+    const __m128 w1 = _mm_setr_ps(0.0f, 0.0f, 0.0f, 1.0f);
+    const __m128 a = RC_Vector(UnkR_Load(pCam->m_200));
+    const __m128 b = RC_Vector(UnkR_Load(pCam->m_210));
+    const __m128 c = RC_Vector(UnkR_Load(pCam->m_220));
+    const __m128 t = _mm_blend_ps(w1, UnkR_Load(pCam->m_230), 7);
+    origin = _mm_blend_ps(origin, w1, 8);
+    pCam->m_000.row[0] = Unk_Vec4(a);
+    pCam->m_000.row[1] = Unk_Vec4(b);
+    pCam->m_000.row[2] = Unk_Vec4(c);
+    pCam->m_000.row[3] = Unk_Vec4(t);
+    const __m128 rel = _mm_blend_ps(_mm_sub_ps(t, origin), w1, 8);
+    Unk_Mat44* pRelToWorld = RC_Mat(pCam, 0x180);
+    pRelToWorld->row[0] = Unk_Vec4(a);
+    pRelToWorld->row[1] = Unk_Vec4(b);
+    pRelToWorld->row[2] = Unk_Vec4(c);
+    pRelToWorld->row[3] = Unk_Vec4(rel);
+    RC_AffineInverse(&pCam->m_040, a, b, c, t);
+    Unk_Mat44 relInv;
+    RC_AffineInverse(&relInv, a, b, c, rel);
+
+    __m128 proj[4];
+    __m128 inf[4];
+    if (pCam->m_270) {
+        const float zoom = pCam->m_244;
+        const float n = pCam->m_248;
+        const float f = pCam->m_24c;
+        const float y = zoom / pCam->m_240;
+        float scale;
+        float bias;
+        if (f > n) {
+            scale = 1.0f / (f - n);
+            bias = 0.5f - (f * scale + n * scale) * 0.5f;
+        } else {
+            scale = 1.0f;
+            bias = 0.0f;
+        }
+        proj[0] = _mm_setr_ps(-zoom, 0.0f, 0.0f, 0.0f);
+        proj[1] = _mm_setr_ps(0.0f, y, 0.0f, 0.0f);
+        proj[2] = _mm_setr_ps(0.0f, 0.0f, scale, 0.0f);
+        proj[3] = _mm_setr_ps(0.0f, 0.0f, bias, 1.0f);
+        for (int i = 0; i < 4; ++i)
+            inf[i] = proj[i];
+    } else {
+        RC_PerspectiveInfinite(inf, pCam->m_244, pCam->m_240, pCam->m_248, UnkR_Load(pCam->m_260));
+        if (pCam->m_24c > 0.0f)
+            RC_Perspective(proj, pCam->m_244, pCam->m_240, pCam->m_248, pCam->m_24c, UnkR_Load(pCam->m_260));
+        else
+            for (int i = 0; i < 4; ++i)
+                proj[i] = inf[i];
+        if (pCam->m_271) {
+            const float* pDisplay = (const float*)((const uint8_t*)&g_179f820 + 0x58);   // [V 0xaa9118]
+            const float scale = *pDisplay == 0.0f ? 0.76f : *pDisplay / 30.0f * 0.76f;
+            const float sign = ((const uint8_t*)&g_179f820)[4] ? -1.0f : 1.0f;            // [V 0xaa913f]
+            const float jx = *(const float*)(g_181a770 + 0x6ac) * 0.065f / scale;
+            const float jy = *(const float*)(g_181a770 + 0x6b0) * jx / pCam->m_244;
+            float dx = jx * sign;
+            float dz = jy * sign;
+            if (pCam->m_272) {
+                dx = -dx;
+                dz = -dz;
+            }
+            // proj = T * proj * U: T adds dz * row 0 to row 3, U adds w * dx to x.
+            const __m128 pre[4] = {
+                _mm_setr_ps(1.0f, 0.0f, 0.0f, 0.0f), _mm_setr_ps(0.0f, 1.0f, 0.0f, 0.0f),
+                _mm_setr_ps(0.0f, 0.0f, 1.0f, 0.0f), _mm_setr_ps(dz, 0.0f, 0.0f, 1.0f),
+            };
+            const __m128 post[4] = {
+                _mm_setr_ps(1.0f, 0.0f, 0.0f, 0.0f), _mm_setr_ps(0.0f, 1.0f, 0.0f, 0.0f),
+                _mm_setr_ps(0.0f, 0.0f, 1.0f, 0.0f), _mm_setr_ps(dx, 0.0f, 0.0f, 1.0f),
+            };
+            __m128 q[4];
+            for (int i = 0; i < 4; ++i)
+                q[i] = RC_MulRow(pre[i], proj[0], proj[1], proj[2], proj[3]);
+            for (int i = 0; i < 4; ++i)
+                proj[i] = RC_MulRow(q[i], post[0], post[1], post[2], post[3]);
+            for (int i = 0; i < 4; ++i)
+                q[i] = RC_MulRow(pre[i], inf[0], inf[1], inf[2], inf[3]);
+            for (int i = 0; i < 4; ++i)
+                inf[i] = RC_MulRow(q[i], post[0], post[1], post[2], post[3]);
+        }
+    }
+    for (int i = 0; i < 4; ++i)
+        pCam->m_080.row[i] = Unk_Vec4(proj[i]);
+
+    __m128 view[4];
+    for (int i = 0; i < 4; ++i)
+        view[i] = pCam->m_040.row[i].m;
+    RC_MulMat(&pCam->m_0c0, view, proj);
+    RC_MulMat(RC_Mat(pCam, 0x100), view, inf);
+    Unk_Mat44* pInf = RC_Mat(pCam, 0x140);
+    for (int i = 0; i < 4; ++i)
+        pInf->row[i] = Unk_Vec4(inf[i]);
+    __m128 relView[4];
+    for (int i = 0; i < 4; ++i)
+        relView[i] = relInv.row[i].m;
+    __m128 stored[4];
+    for (int i = 0; i < 4; ++i)
+        stored[i] = pCam->m_080.row[i].m;
+    RC_MulMat(RC_Mat(pCam, 0x1c0), relView, stored);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -617,6 +794,160 @@ void sub_0aab3f0(Unk_RenderCamera* pCam, const Unk_Vec4f* pPos, const Unk_Vec4f*
 }
 
 // ---------------------------------------------------------------------------------------------
+// Mirrored camera (render-49).
+// ---------------------------------------------------------------------------------------------
+
+// p - plane * 2 dot(plane, p): reflection about a plane (dot over four lanes for a point, three for a
+// vector) [V 0xaab59f, 0xaab5db].
+static inline __m128 RC_ReflectPoint(__m128 plane, __m128 p)
+{
+    __m128 d = UnkV_Dot4(plane, p);
+    return _mm_sub_ps(p, _mm_mul_ps(plane, _mm_add_ps(d, d)));
+}
+static inline __m128 RC_ReflectVector(__m128 plane, __m128 v)
+{
+    __m128 d = UnkV_Dot3(plane, v);
+    return _mm_sub_ps(v, _mm_mul_ps(plane, _mm_add_ps(d, d)));
+}
+
+// @func 0x00aab570
+// Sets pCam up as the mirror image of a camera (position, direction, right, up) about pPlane: near
+// 0.2, far farDist, m_244 zoom, aspect 1, perspective.  Without fit the camera is left for the
+// update (m_274 cleared).  With fit it is frozen (m_274 set) and its matrices are built here:
+//   m_000 / m_040 as sub_0aa8850 does, m_080 the perspective (infinite when farDist <= 0) projection
+//   whose z terms are scaled by 0.998046875 (infinite: 0.998046458) when m_275 is set,
+//   m_0c0 = m_040 * m_080; then the four points pCorners are projected, their x / y bounds
+//   (clamped to [-1, 1], x negated) become the sub-rectangle m_278..m_284 and the projection is
+//   replaced by the off-axis one fitted to that rectangle (rows 0..2; row 3 kept), m_0c0 is
+//   recomputed, +0x100 = m_040 * the infinite projection, +0x140 that projection, and
+//   +0x1c0 = (identity rows, the frame's render camera position) * m_0c0.  The caller passes
+//   fit = (mode | 4) == 0xc (0xa8ee13).
+void sub_0aab570(Unk_RenderCamera* pCam, const Unk_Vec4f* pPos, const Unk_Vec4f* pDir, const Unk_Vec4f* pRight,
+                 const Unk_Vec4f* pUp, const Unk_Vec4f* pPlane, float farDist, float zoom, bool fit,
+                 const Unk_Vec4f* pCorners)
+{
+    const __m128 w1 = _mm_setr_ps(0.0f, 0.0f, 0.0f, 1.0f);
+    const __m128 plane = UnkR_Load(*pPlane);
+    UnkR_Store(pCam->m_230, RC_ReflectPoint(plane, _mm_blend_ps(UnkR_Load(*pPos), w1, 8)));
+    UnkR_Store(pCam->m_220, RC_ReflectVector(plane, RC_Vector(UnkR_Load(*pDir))));
+    UnkR_Store(pCam->m_200, RC_ReflectVector(plane, RC_Vector(UnkR_Load(*pRight))));
+    UnkR_Store(pCam->m_210, RC_ReflectVector(plane, RC_Vector(UnkR_Load(*pUp))));
+    pCam->m_248 = 0.2f;
+    pCam->m_24c = farDist;
+    pCam->m_244 = zoom;
+    pCam->m_240 = 1.0f;
+    pCam->m_270 = 0;
+    if (!fit) {
+        pCam->m_274 = 0;
+        return;
+    }
+    pCam->m_274 = 1;
+
+    // Camera to world and its inverse.
+    const __m128 a = RC_Vector(UnkR_Load(pCam->m_200));
+    const __m128 b = RC_Vector(UnkR_Load(pCam->m_210));
+    const __m128 c = RC_Vector(UnkR_Load(pCam->m_220));
+    const __m128 t = _mm_blend_ps(UnkR_Load(pCam->m_230), w1, 8);
+    pCam->m_000.row[0] = Unk_Vec4(a);
+    pCam->m_000.row[1] = Unk_Vec4(b);
+    pCam->m_000.row[2] = Unk_Vec4(c);
+    pCam->m_000.row[3] = Unk_Vec4(t);
+    RC_AffineInverse(&pCam->m_040, a, b, c, t);
+
+    // Projections (render-camera.h helpers, inlined; here with the m_275 z scale).
+    const float kInf = pCam->m_275 ? 0.998046458f : 1.0f;
+    RECON_ASSERT(zoom > 0.0f, "zoom > 0.0f", ".\\ndlib/render/render-camera.h",
+                 "CreatePerspectiveProjectionZoomInfiniteFar", 0x19e);
+    __m128 s = UnkR_Load(pCam->m_260);
+    const float* sv = (const float*)&s;
+    __m128 inf[4];
+    inf[0] = _mm_setr_ps(-(sv[0] * zoom), 0.0f, 0.0f, 0.0f);
+    inf[1] = _mm_setr_ps(0.0f, sv[1] * zoom, 0.0f, 0.0f);   // zoom / aspect with aspect 1.0
+    inf[2] = _mm_setr_ps(-sv[2], sv[3], kInf, 1.0f);
+    inf[3] = _mm_setr_ps(0.0f, 0.0f, kInf * -0.2f, 0.0f);   // -near * k
+    __m128 proj[4];
+    if (pCam->m_24c > 0.0f) {
+        const float n = pCam->m_248;
+        const float aspect = pCam->m_240;
+        const float z = pCam->m_244;
+        const float f = pCam->m_24c;
+        const float k = pCam->m_275 ? 0.998046875f : 1.0f;
+        RECON_ASSERT(f > n && z > 0.0f, "f > n && zoom > 0.0f", ".\\ndlib/render/render-camera.h",
+                     "CreatePerspectiveProjectionZoom", 0x18b);
+        s = UnkR_Load(pCam->m_260);
+        const float depth = f - n;
+        proj[0] = _mm_setr_ps(-(z * sv[0]), 0.0f, 0.0f, 0.0f);
+        proj[1] = _mm_setr_ps(0.0f, z / aspect * sv[1], 0.0f, 0.0f);
+        proj[2] = _mm_setr_ps(-sv[2], sv[3], f / depth * k, 1.0f);
+        proj[3] = _mm_setr_ps(0.0f, 0.0f, -(f * n) / depth * k, 0.0f);
+    } else {
+        for (int i = 0; i < 4; ++i)
+            proj[i] = inf[i];
+    }
+    for (int i = 0; i < 4; ++i)
+        pCam->m_080.row[i] = Unk_Vec4(proj[i]);
+
+    __m128 view[4];
+    for (int i = 0; i < 4; ++i)
+        view[i] = pCam->m_040.row[i].m;
+    RC_MulMat(&pCam->m_0c0, view, proj);
+
+    // Screen bounds of the four points (x / y over |w|).
+    float minX = 1.0f, maxX = -1.0f, minY = 1.0f, maxY = -1.0f;
+    for (int i = 0; i < 4; ++i) {
+        __m128 p = UnkR_Load(pCorners[i]);
+        __m128 h = RC_ToClip(pCam, UnkV_Splat0(p), UnkV_Splat1(p), UnkV_Splat2(p));
+        __m128 rw = UnkV_RecipNR(UnkV_Splat0(UnkV_Abs(_mm_permute_ps(h, 0xe7))));
+        const float x = _mm_cvtss_f32(_mm_mul_ps(UnkV_Splat0(h), rw));
+        const float y = _mm_cvtss_f32(_mm_mul_ps(UnkV_Splat1(h), rw));
+        minX = minX < x ? minX : x;
+        maxX = maxX > x ? maxX : x;
+        minY = minY < y ? minY : y;
+        maxY = maxY > y ? maxY : y;
+    }
+    pCam->m_278 = -1.0f > -maxX ? -1.0f : -maxX;
+    pCam->m_280 = 1.0f < -minX ? 1.0f : -minX;
+    pCam->m_27c = -1.0f > minY ? -1.0f : minY;
+    pCam->m_284 = 1.0f < maxY ? 1.0f : maxY;
+
+    // Off-axis projection fitted to the rectangle.
+    const float top = pCam->m_284 / pCam->m_244;
+    const float bottom = pCam->m_27c / pCam->m_244;
+    const float right = pCam->m_280 / pCam->m_244;
+    const float left = pCam->m_278 / pCam->m_244;
+    const float sx = 2.0f / (left - right);
+    const float sy = 2.0f / (top - bottom);
+    const float ox = (right + left) / (right - left);
+    const float oy = (top + bottom) / (bottom - top);
+    const float* p0 = (const float*)&proj[0];
+    const float* p1 = (const float*)&proj[1];
+    const float* p2 = (const float*)&proj[2];
+    proj[0] = _mm_setr_ps(sx, p0[1], p0[2], p0[3]);
+    proj[1] = _mm_setr_ps(p1[0], sy, p1[2], p1[3]);
+    proj[2] = _mm_setr_ps(ox, oy, p2[2], p2[3]);
+    for (int i = 0; i < 3; ++i)
+        pCam->m_080.row[i] = Unk_Vec4(proj[i]);
+    RC_MulMat(&pCam->m_0c0, view, proj);
+    RC_MulMat(RC_Mat(pCam, 0x100), view, inf);
+    Unk_Mat44* pInf = RC_Mat(pCam, 0x140);
+    for (int i = 0; i < 4; ++i)
+        pInf->row[i] = Unk_Vec4(inf[i]);
+
+    // +0x1c0: the clip matrix translated by the frame's render camera position.
+    __m128 origin = w1;
+    if (sub_09b1f00() != NULL && *(void**)(sub_09b1f00() + 0xd8) != NULL)
+        origin = _mm_blend_ps(UnkR_Load((*(Unk_RenderCamera**)(sub_09b1f00() + 0xd8))->m_230), w1, 8);
+    const __m128 rows[4] = {
+        _mm_setr_ps(1.0f, 0.0f, 0.0f, 0.0f), _mm_setr_ps(0.0f, 1.0f, 0.0f, 0.0f),
+        _mm_setr_ps(0.0f, 0.0f, 1.0f, 0.0f), origin,
+    };
+    __m128 clip[4];
+    for (int i = 0; i < 4; ++i)
+        clip[i] = pCam->m_0c0.row[i].m;
+    RC_MulMat(RC_Mat(pCam, 0x1c0), rows, clip);
+}
+
+// ---------------------------------------------------------------------------------------------
 // Projection to the screen.
 // ---------------------------------------------------------------------------------------------
 
@@ -639,6 +970,218 @@ static inline bool RC_ClipToPixels(__m128 h, float* pX, float* pY)
     __m128 rw = UnkV_RecipNR(UnkV_Splat3(h));
     *pX = (float)g_179f820.field_08 * 0.5f * (_mm_cvtss_f32(h) * _mm_cvtss_f32(rw) + 1.0f);
     *pY = (float)g_179f820.field_0c * 0.5f * (1.0f - _mm_cvtss_f32(_mm_movehdup_ps(h)) * _mm_cvtss_f32(_mm_movehdup_ps(rw)));
+    return true;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Orthographic camera fitted around a light direction (render-48).
+// ---------------------------------------------------------------------------------------------
+
+// p.x r0 + p.y r1, then + p.z r2, then + r3 [V 0xaac912..0xaac955].
+static inline __m128 RC_XformPoint(__m128 p, const Unk_Mat44* pM)
+{
+    __m128 t = _mm_add_ps(_mm_mul_ps(pM->row[0].m, UnkV_Splat0(p)), _mm_mul_ps(pM->row[1].m, UnkV_Splat1(p)));
+    t = _mm_add_ps(_mm_mul_ps(pM->row[2].m, UnkV_Splat2(p)), t);
+    return _mm_add_ps(pM->row[3].m, t);
+}
+
+// Row v times the matrix: ((x m0 + y m1) + z m2) + w m3 [V 0xaace89..0xaacec0, 0xaad060..0xaad0a9].
+static inline __m128 RC_RowTimes(__m128 v, __m128 m0, __m128 m1, __m128 m2, __m128 m3)
+{
+    __m128 t = _mm_add_ps(_mm_mul_ps(UnkV_Splat0(v), m0), _mm_mul_ps(UnkV_Splat1(v), m1));
+    t = _mm_add_ps(t, _mm_mul_ps(UnkV_Splat2(v), m2));
+    return _mm_add_ps(_mm_mul_ps(UnkV_Splat3(v), m3), t);
+}
+
+// v / |v| with the Newton-refined reciprocal square root [V 0xaac4cd..0xaac513].
+static inline __m128 RC_NormalizeNR(__m128 v)
+{
+    return _mm_mul_ps(v, UnkV_RsqrtNR(UnkV_Dot3(v, v)));
+}
+
+// Smoothed light-space depth range (centre z, half depth without the 2.0 pad) kept across calls
+// by sub_0aac1a0 when asked to; zero-initialised .bss between g_179dfc0 and g_179e560
+// [V 0xaacd81, 0xaace0f].  File scope or function-local: UNRESOLVED.
+static float s_179e4e0;
+static float s_179e4e4;
+
+// @func 0x00aac1a0
+// Orthographic camera looking along *pDir that encloses the frustum of pSrcCam (and of pCam2 when
+// given) between nearDist and farDist.  Callers 0xb9b630 / 0xc0f680 (not reconstructed; the same
+// pair calls shadow-frustum.cpp's sub_0b99860, which takes this function's outputs) [V].
+//   - g_1526120[0x6b] set: pSrcCam is replaced by the saved g_179e560, else pSrcCam is saved there
+//     (INFERRED: a debug "freeze camera" flag).
+//   - near = nearDist, or 0.01 when 0; far = farDist unless it is not beyond near (then near + 0.1);
+//     both are stored in pOut.
+//   - With pCam2 the up / direction axes of the two cameras are averaged.  *pPrevUp (optional)
+//     takes the up axis, or the direction axis when !useUp or when up is within ~2.6 degrees of
+//     *pDir, whenever it moved by more than acos(0.996) [V 0xaac56c..0xaac5f3].
+//   - Basis: direction *pDir; up = the x axis (or *pPrevUp when given and g_181a770 +0x3a4 is set)
+//     made orthogonal to it; right = up x dir.  pLight gets the basis as rows (light to world),
+//     pInvLight its inverse.
+//   - The 8 corners (world space, copied to pCorners when given) are taken to light space; their
+//     box gives the centre and the half extents (times `scale`).  With smoothZ the depth range is
+//     kept from the previous call while it still covers the new one (ratio in (0.8, 1.2)), else
+//     re-fitted with 1.2 x the half depth; the half depth gets 2.0 of padding either way.
+//   - Returns false (pOut partly written) when a half extent is below 0.001.  Otherwise pOut
+//     becomes an orthographic camera (m_270 = 1, m_240 = 1, basis m_200..m_220, position the box
+//     centre) whose m_0c0 = view x projection, with x mirrored, x / y scaled by 1 / max(half x,
+//     half y) and z mapped by the column *pDepthCol = (0, 0, sz, oz); *pDepthInv = (1 / sz, -oz / sz,
+//     0, 0) undoes it and *pHalfDepth = the half depth.  Returns true.
+// Roles of the outputs [I]; the computation is as in the image [V].  Parameter order within the
+// float arguments and between them and the integer ones is not visible in the ABI (UNRESOLVED);
+// the integer order is: rdi, rsi, rdx, ecx, r8, r9, then stack +0x10..+0x40.
+bool sub_0aac1a0(Unk_RenderCamera* pOut, const Unk_Vec4f* pDir, const Unk_RenderCamera* pSrcCam,
+                 bool smoothZ, float* pHalfDepth, Unk_Mat44* pLight, float nearDist, float farDist,
+                 float scale, Unk_Mat44* pInvLight, Unk_Vec4f* pDepthCol, Unk_Vec4f* pDepthInv,
+                 Unk_Vec4f* pCorners, const Unk_RenderCamera* pCam2, Unk_Vec4f* pPrevUp, bool useUp)
+{
+    if (g_1526120[0x6b])
+        pSrcCam = &g_179e560;
+    else
+        g_179e560 = *pSrcCam;
+
+    const float nearD = (nearDist == 0.0f) ? 0.01f : nearDist;
+    const float farD = !(farDist <= nearD) ? farDist : nearD + 0.1f;
+    pOut->m_248 = nearD;
+    pOut->m_24c = farD;
+
+    Unk_Vec4f up = pSrcCam->m_210;
+    Unk_Vec4f fwd = pSrcCam->m_220;
+    if (pCam2) {
+        UnkR_Store(up, RC_NormalizeNR(_mm_add_ps(UnkR_Load(up), UnkR_Load(pCam2->m_210))));
+        UnkR_Store(fwd, RC_NormalizeNR(_mm_add_ps(UnkR_Load(fwd), UnkR_Load(pCam2->m_220))));
+    }
+    __m128 dir = UnkR_Load(*pDir);
+    const Unk_Vec4f* pRef = useUp ? &up : &fwd;
+    if (fabsf(_mm_cvtss_f32(UnkV_HSum3(_mm_mul_ps(UnkR_Load(up), dir)))) > 0.999f)
+        pRef = &fwd;
+    if (pPrevUp) {
+        const __m128 zero = _mm_setzero_ps();
+        const __m128 ref = UnkR_Load(*pRef);
+        const __m128 d = UnkV_HSum3(_mm_mul_ps(_mm_blend_ps(ref, zero, 8), _mm_blend_ps(zero, UnkR_Load(*pPrevUp), 7)));
+        if (0.996f > _mm_cvtss_f32(d)) {
+            UnkR_Store(*pPrevUp, ref);
+            dir = UnkR_Load(*pDir);
+        }
+    }
+
+    // Basis around the direction.
+    __m128 hint = _mm_setr_ps(1.0f, 0.0f, 0.0f, 0.0f);
+    UnkR_Store(pOut->m_220, dir);
+    if (pPrevUp && *(const int32_t*)(g_181a770 + 0x3a4) != 0)
+        hint = UnkR_Load(*pPrevUp);
+    const __m128 upAxis = RC_NormalizeNR(_mm_sub_ps(hint, _mm_mul_ps(dir, UnkV_Dot3(hint, dir))));
+    UnkR_Store(pOut->m_210, upAxis);
+    const __m128 right = RC_NormalizeNR(RC_Cross(upAxis, dir));
+    UnkR_Store(pOut->m_200, right);
+    const __m128 zero = _mm_setzero_ps();
+    const __m128 r3 = _mm_blend_ps(right, zero, 8);
+    const __m128 u3 = _mm_blend_ps(upAxis, zero, 8);
+    const __m128 f3 = _mm_blend_ps(dir, zero, 8);
+    pLight->row[0] = Unk_Vec4(r3);
+    pLight->row[1] = Unk_Vec4(u3);
+    pLight->row[2] = Unk_Vec4(f3);
+    pLight->row[3] = Unk_Vec4(_mm_setr_ps(0.0f, 0.0f, 0.0f, 1.0f));
+    RC_AffineInverse(pInvLight, r3, u3, f3, zero);
+
+    // Light-space box of the frustum corners.
+    Unk_Vec4f corners[8];
+    sub_0addb40(corners, pSrcCam, nearD, farD);
+    if (pCorners) {
+        for (uint32_t i = 0; i < 8; ++i)
+            pCorners[i] = corners[i];
+    }
+    for (uint32_t i = 0; i < 8; ++i)
+        UnkR_Store(corners[i], RC_XformPoint(UnkR_Load(corners[i]), pInvLight));
+    __m128 mn = _mm_min_ps(UnkR_Load(corners[0]), UnkR_Load(corners[1]));
+    __m128 mx = _mm_max_ps(UnkR_Load(corners[0]), UnkR_Load(corners[1]));
+    for (uint32_t i = 2; i < 8; ++i) {
+        mn = _mm_min_ps(mn, UnkR_Load(corners[i]));
+        mx = _mm_max_ps(mx, UnkR_Load(corners[i]));
+    }
+    if (pCam2) {
+        Unk_Vec4f other[8];
+        sub_0addb40(other, pCam2, nearD, farD);
+        for (uint32_t i = 0; i < 8; ++i)
+            UnkR_Store(other[i], RC_XformPoint(UnkR_Load(other[i]), pInvLight));
+        __m128 mx2 = _mm_max_ps(UnkR_Load(other[0]), UnkR_Load(other[1]));
+        __m128 mn2 = _mm_min_ps(UnkR_Load(other[0]), UnkR_Load(other[1]));
+        for (uint32_t i = 2; i < 8; ++i) {
+            mx2 = _mm_max_ps(mx2, UnkR_Load(other[i]));
+            mn2 = _mm_min_ps(mn2, UnkR_Load(other[i]));
+        }
+        mx = _mm_max_ps(mx, mx2);
+        mn = _mm_min_ps(mn, mn2);
+    }
+    const __m128 half = _mm_set1_ps(0.5f);
+    __m128 center = _mm_mul_ps(_mm_add_ps(mx, mn), half);
+    __m128 ext = _mm_mul_ps(_mm_set1_ps(scale), _mm_mul_ps(_mm_sub_ps(mx, mn), half));
+
+    if (smoothZ) {
+        float c[4], e[4];
+        _mm_storeu_ps(c, center);
+        _mm_storeu_ps(e, ext);
+        const float cz = c[2];
+        const float hz = e[2];
+        const float keptZ = s_179e4e0;
+        const float keptH = s_179e4e4;
+        bool keep = false;
+        if (cz - hz > keptZ - keptH) {
+            const float ratio = hz / ((0.0f < keptH) ? keptH : 1.0f);
+            keep = 1.2f > ratio && keptZ + keptH > cz + hz && ratio > 0.8f;
+        }
+        float newHz;
+        if (keep) {
+            c[2] = keptZ;
+            newHz = keptH + 2.0f;
+        } else {
+            const float h = hz * 1.2f;
+            s_179e4e0 = cz;
+            newHz = h + 2.0f;
+            s_179e4e4 = h;
+        }
+        e[2] = newHz;
+        center = _mm_loadu_ps(c);
+        ext = _mm_loadu_ps(e);
+    }
+
+    float e[4];
+    _mm_storeu_ps(e, ext);
+    const float hx = e[0], hy = e[1], hz = e[2];
+    if (0.001f > hz || 0.001f > hx || 0.001f > hy)
+        return false;
+
+    pOut->m_270 = 1;
+    pOut->m_240 = 1.0f;
+    const __m128 pos = RC_RowTimes(_mm_blend_ps(center, zero, 8), pLight->row[0].m, pLight->row[1].m,
+                                   pLight->row[2].m, pLight->row[3].m);
+    const __m128 posW = _mm_blend_ps(pos, _mm_setr_ps(0.0f, 0.0f, 0.0f, 1.0f), 8);
+    UnkR_Store(pOut->m_230, pos);
+    Unk_Mat44 view;
+    RC_AffineInverse(&view, _mm_blend_ps(zero, UnkR_Load(pOut->m_200), 7),
+                     _mm_blend_ps(zero, UnkR_Load(pOut->m_210), 7),
+                     _mm_blend_ps(zero, UnkR_Load(pOut->m_220), 7), posW);
+
+    // Orthographic projection (x mirrored).
+    const float sxy = 1.0f / ((hy > hx) ? hy : hx);
+    float sz = 1.0f;
+    float oz = 0.0f;
+    if (hz > -hz) {
+        sz = 1.0f / (hz + hz);
+        oz = 0.5f - (hz * sz + sz * -hz) * 0.5f;
+    }
+    const __m128 p0 = _mm_setr_ps(-sxy, 0.0f, 0.0f, 0.0f);
+    const __m128 p1 = _mm_setr_ps(0.0f, sxy, 0.0f, 0.0f);
+    const __m128 p2 = _mm_setr_ps(0.0f, 0.0f, sz, 0.0f);
+    const __m128 p3 = _mm_setr_ps(0.0f, 0.0f, oz, 1.0f);
+    for (uint32_t i = 0; i < 4; ++i)
+        pOut->m_0c0.row[i] = Unk_Vec4(RC_RowTimes(view.row[i].m, p0, p1, p2, p3));
+    UnkR_Store(*pDepthCol, _mm_setr_ps(0.0f, 0.0f, sz, oz));
+    const __m128 rz = UnkV_RecipNR(_mm_set1_ps(sz));
+    const float invSz = _mm_cvtss_f32(rz);
+    UnkR_Store(*pDepthInv, _mm_setr_ps(invSz, _mm_cvtss_f32(_mm_mul_ps(_mm_sub_ps(zero, _mm_set1_ps(oz)), rz)), 0.0f, 0.0f));
+    *pHalfDepth = hz;
     return true;
 }
 

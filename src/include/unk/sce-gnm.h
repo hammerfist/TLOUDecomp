@@ -57,4 +57,10 @@ void    sub_0e0cab0(Unk_GnmRing* pRing, void* pAddr, uint32_t sizeDw);
 // 0xe0ce20: write `count` dwords of padding (NOP packet) [V].
 void    sub_0e0ce20(Unk_GnmRing* pRing, uint32_t count);
 
+// ---- render-33: TU 1850 functions called by ndgi-orbis-device.cpp 0xb3d750 ----
+// -> sceGnmDebugHardwareStatus (thunk; caller passes 0 in edi)
+void     sub_0e08f80(uint32_t flag);
+// GPU clock in Hz: 0x364cc1c0 (911 MHz) when sceKernelIsNeoMode, otherwise 0x2faf0800 (800 MHz) [V 0xe09265]
+uint64_t sub_0e09220(void);
+
 #endif // UNK_SCE_GNM_H

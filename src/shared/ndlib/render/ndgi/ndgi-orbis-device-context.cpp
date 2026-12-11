@@ -1149,7 +1149,7 @@ void sub_0b32e20(Unk_GfxContext* pCtx, uint32_t a, uint32_t b)
 // Initialise the ndgi part of a device context after the Gnmx part (sub_0dd9a50).
 void sub_0b2f150(Unk_GfxContext* pCtx, void* p)
 {
-    sub_0dd9a50(Gnmx(pCtx), p);
+    sub_0dd9a50(Gnmx(pCtx));   // p stays in rsi only because it is this function's own argument [V 0xb2f157]
     Unk_NdgiDeviceContext* v = View(pCtx);
     v->field_e88c = 0;
     v->field_e88d = 0;

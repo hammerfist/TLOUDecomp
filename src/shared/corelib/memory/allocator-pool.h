@@ -71,7 +71,10 @@ public:
     virtual void  vf_38(bool a1, U64 a2);             // +0x38 (pool vtable: sub_09b2770, a bare `ret`); args from sub_0c7d0e0
     virtual void  vf_40();                            // +0x40
     virtual void* vf_48(U32 size, U32 align, const char* file, int line, const char* func);  // +0x48
-    virtual void  vf_50();                            // +0x50 sub_000a5c0
+    // +0x50: AllocateImp with the try flag in the page allocators (0xb440a0 / 0xb466b0 pass 1 as
+    // the 7th argument); the base sub_000a5c0 returns 0.  render-1: was `void vf_50()`, contradicted
+    // by those overrides; no caller or other override of this slot exists in src.
+    virtual void* vf_50(U32 size, U32 align, const char* file, int line, const char* func);
     virtual void  vf_58(void* p, const char* file, int line, const char* func);              // +0x58
     virtual bool  vf_60();                            // +0x60
     virtual bool  vf_68(void* p);                     // +0x68

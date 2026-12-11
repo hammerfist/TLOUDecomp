@@ -11,8 +11,8 @@
 // the fade (settings.cpp 'AddProcessSetting'), writes the fade back to the listen mode and kills
 // itself when it has faded out; its OnKillProcess clears the enable flag (DisableInternal).
 //
-// Not reconstructed (claims released): the render passes 0xa9db50 (3288 bytes), 0xa9e830,
-// 0xa9ea60 and 0xa9ed50.
+// Render passes 0xa9db50, 0xa9e830, 0xa9ea60, 0xa9ed50 reconstructed by render-31 (all MISMATCH
+// with clang 3.8.1; the cb-block arrays passed to sub_0b63030 carry one UNRESOLVED unwritten word).
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
@@ -28,6 +28,9 @@
 #include "unk/foreground.h"       // Unk_FgInstance
 #include "unk/sfx-process.h"      // g_1622210
 #include "unk/render.h"
+#include "unk/ndlib-fx.h"         // ClearRenderSurface, sub_0b309c0, sub_0abeb80, sub_0b90ea0 (render-31)
+#include "unk/ndlib-gui.h"        // sub_0b63030 (render-31)
+#include "unk/level.h"            // g_181a770 (render-31)
 
 // Placement new (no <new> on the include path; same form as vox-process.cpp).
 inline void* operator new(size_t, void* p) noexcept { return p; }
@@ -445,6 +448,278 @@ void Unk_ListenMode::sub_0a9dac0(Unk_GfxContext* pCtx, void* a2, void* a3, const
         // UNRESOLVED: rdi and rcx are not set up for this call (the callee does not read them,
         // 0xa9db2e); `this` and a3 are placeholders.
         sub_0a9e830(this, pCtx, a5, a3, s1, s5);
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Render passes (render-31).  File-local overlays, used only by the passes below:
+// ---------------------------------------------------------------------------------------------
+// Constant-buffer view of the eight-view list built by sub_0b63b20 (0x18 bytes; the layout
+// scene-rendering.cpp's Unk_CbViewSrc also uses) [V 0xa9e925..0xa9e979].
+struct Unk_LmCbView
+{
+    uint32_t m_00;
+    uint8_t  pad_04[4];
+    uint64_t m_08;
+    uint32_t m_10;
+    uint8_t  pad_14[4];
+};
+// Job buffers of the caller (render-mgr.cpp's file-local Rm_JobBuffers: +0x08 stack word 9,
+// +0x28 camera, +0x30, +0x48 of sub_0ab33a0) [V 0xa9ec8d..0xa9ec9d].
+struct Unk_LmJobBuffers
+{
+    uint8_t                 pad_00[8];
+    void*                   m_08;
+    uint8_t                 pad_10[0x18];
+    const Unk_RenderCamera* m_28;
+    void*                   m_30;
+    uint8_t                 pad_38[0x10];
+    void*                   m_48;
+};
+// Draw list constructed by sub_0abbea0 (TU 1252) and passed to sub_0ab33a0; fields written by
+// the constructor end at +0x148c [V 0xabbee6..0xabbef1].  Size from the stack frame [I].
+struct __attribute__((aligned(32))) Unk_LmDrawList
+{
+    uint8_t m_bytes[0x1490];
+};
+
+// Resolves the colour targets of a render-target set (sub_0b309c0 for each non-NULL target).
+static inline void LmResolveSet(Unk_GfxContext* pCtx, const Unk_RtSet& set)
+{
+    for (uint32_t i = 0; i < set.m_count; i++) {
+        if (set.m_targets[i])
+            sub_0b309c0(pCtx, set.m_targets[i]->m_surfaces, i, 0);
+    }
+}
+
+// Binds target set `setId`, puts the view of colour target `srcColor` in texture slot 0 and draws
+// a full-screen quad with shader `shader` [V 0xa9e043..0xa9e0ac].
+static inline void LmQuadPass(Unk_GfxContext* pCtx, uint32_t setId, uint32_t srcColor, uint32_t shader,
+                              void** ppTex)
+{
+    Unk_RenderTargetMgr* pMgr = (Unk_RenderTargetMgr*)g_17a1290;
+    sub_0abd6e0(g_17a1290, pCtx, setId, 0, 0, false);
+    *ppTex = pMgr->m_colors[srcColor].m_view;
+    SetPsTextures(pCtx, 0, 1, ppTex);
+    sub_0b90ea0(g_1a79368, pCtx, shader, 0, 0, 1.0f, 1.0f, 0.0f, 0.0f);
+}
+
+// Vertex constant buffer 1: (1 / width, 1 / height) of a colour target (1 when the size is 0)
+// [V 0xa9df45..0xa9e03e].
+static inline void LmSetTexelSize(Unk_GfxContext* pCtx, const Unk_RtColorTarget& t, void** ppGpu, void** ppCb)
+{
+    void* alloc = *(void**)(g_1a75f30 + 0x540);
+    float* p = (float*)sub_0b436b0(&alloc, 0x10, ppGpu);
+    p[0] = t.m_width ? 1.0f / (float)t.m_width : 1.0f;
+    p[1] = t.m_height ? 1.0f / (float)t.m_height : 1.0f;
+    void* alloc2 = *(void**)(g_1a75f30 + 0x538);
+    sub_0b437d0(&alloc2, pCtx, p, 0x10);
+    *ppCb = *ppGpu;
+    SetVsConstantBuffers(pCtx, 1, 1, ppCb);
+}
+
+// @func 0x00a9db50
+// First listen-mode pass of a screen (caller sub_0a9dac0): binds set 0x7f, clears its colour
+// targets (black) and its depth (sub_0b30fa0, 1.0), refreshes the constant buffers like
+// sub_0a9ed50 (parameters of screen 0 with the first range), draws m_lists[screen] with
+// sub_0ab33a0 (pass 0x11, mode 3) and resolves set 0x7f.  Then a chain of full-screen passes:
+// sets 0x80, 0x81, 0x8a from colour targets 128..130 (shaders 0xab, 0xac, 0xad) with the
+// texel size of target 129, and sets 0x82..0x89 from targets 128 and 131..137 (shaders 0xaa,
+// 0xaa, then 0xae / 0xaf alternating) with the texel size of target 132; every set but 0x8a and
+// 0x89 is resolved after its pass.  Argument roles [I].
+void sub_0a9db50(Unk_ListenMode* pThis, Unk_GfxContext* pCtx, void* a2, void* a3, const uint8_t* pFrame,
+                 void* a5, void* s0, void* s1, void* s2, void* s3, void* s4, void* s5, uint32_t screen)
+{
+    Unk_GfxContext* pCtx2 = (Unk_GfxContext*)a2;
+    void* b = a5;
+    Unk_RenderTargetMgr* pMgr = (Unk_RenderTargetMgr*)g_17a1290;
+    sub_0abd6e0(g_17a1290, pCtx, 0x7f, 0, 0, false);
+    Unk_Vec4f black;
+    UnkR_Store(black, _mm_setzero_ps());
+    for (uint32_t i = 0; i < pMgr->m_sets[0x7f].m_count; i++)
+        ClearRenderSurface(pCtx, pMgr->m_sets[0x7f].m_targets[i]->m_surfaces, &black, g_181a770[0x74c], i);
+    sub_0b30fa0(pCtx, pMgr->m_sets[0x7f].m_depth->m_surfaces, 3, 0, 1, 1.0f);
+
+    const Unk_LmJobBuffers* pBuf = (const Unk_LmJobBuffers*)a3;
+    {
+        uint8_t unwritten[0x20];   // UNRESOLVED: block 4 points at a local the image never writes
+        const void* blocks[6] = { pBuf->m_30, s2, s3, s4, unwritten, NULL };
+        sub_0b63030((uint8_t*)s0, pCtx, blocks, NULL, true);
+    }
+    sub_0b63aa0((Unk_CBufferPool*)b, 0x67503478);
+    const Unk_ListenMode* pLm = (const Unk_ListenMode*)g_178c858;
+    Unk_Vec4 params[2] = { pLm->sub_0a9f0f0(), pLm->sub_0a9f130(0, false) };
+    {
+        const void* blocks[6] = { NULL, NULL, NULL, NULL, params, NULL };
+        sub_0b63030((uint8_t*)b, pCtx, blocks, NULL, true);
+    }
+    Unk_LmDrawList drawList;
+    sub_0abbea0(&drawList);
+    sub_0ab33a0(g_179faf8, pCtx, pCtx2, 0x11, 3, pBuf->m_28, pBuf->m_30, pBuf->m_48, &pThis->m_lists[screen],
+                &drawList, (void*)pFrame, b, s0, s1, s5, pBuf->m_08, 0, NULL, NULL, NULL, 0);
+    sub_0abeb80(g_17a1290, pCtx, 0x7f, 0, 0, 1);
+    LmResolveSet(pCtx, pMgr->m_sets[0x7f]);
+
+    sub_0a869f0(pCtx);
+    sub_0b4b840(pCtx, g_179fb98.m_130[7], NULL, NULL, 0xff);
+    sub_0b4b920(pCtx, g_179fb98.m_1a0[0], 0);
+    sub_0b4b980(pCtx, g_179fb98.m_108[0]);
+    void* pTex = NULL;
+    void* pCb = NULL;
+    void* pGpu = NULL;
+    LmSetTexelSize(pCtx, pMgr->m_colors[129], &pGpu, &pCb);
+    LmQuadPass(pCtx, 0x80, 128, 0xab, &pTex);
+    LmResolveSet(pCtx, pMgr->m_sets[0x80]);
+    LmQuadPass(pCtx, 0x81, 129, 0xac, &pTex);
+    LmResolveSet(pCtx, pMgr->m_sets[0x81]);
+    LmQuadPass(pCtx, 0x8a, 130, 0xad, &pTex);
+
+    LmSetTexelSize(pCtx, pMgr->m_colors[132], &pGpu, &pCb);
+    LmQuadPass(pCtx, 0x82, 128, 0xaa, &pTex);
+    LmResolveSet(pCtx, pMgr->m_sets[0x82]);
+    LmQuadPass(pCtx, 0x83, 131, 0xaa, &pTex);
+    LmResolveSet(pCtx, pMgr->m_sets[0x83]);
+    LmQuadPass(pCtx, 0x84, 132, 0xae, &pTex);
+    LmResolveSet(pCtx, pMgr->m_sets[0x84]);
+    LmQuadPass(pCtx, 0x85, 133, 0xaf, &pTex);
+    LmResolveSet(pCtx, pMgr->m_sets[0x85]);
+    LmQuadPass(pCtx, 0x86, 134, 0xae, &pTex);
+    LmResolveSet(pCtx, pMgr->m_sets[0x86]);
+    LmQuadPass(pCtx, 0x87, 135, 0xaf, &pTex);
+    LmResolveSet(pCtx, pMgr->m_sets[0x87]);
+    LmQuadPass(pCtx, 0x88, 136, 0xae, &pTex);
+    LmResolveSet(pCtx, pMgr->m_sets[0x88]);
+    LmQuadPass(pCtx, 0x89, 137, 0xaf, &pTex);
+}
+
+// @func 0x00a9e830
+// Particle pass into render-target set 0x7f (g_renderTargetMgr, Unk_RenderTargetMgr::m_sets):
+// binds the set, clears its depth target and its colour targets (black), lets the particle
+// manager draw pass 0xa with constant-buffer views 0 and 6 taken from pView0 / pView6 and the
+// depth view of depth target 15 swapped into pParams +0x140 for the draw, resolves the colour
+// targets (sub_0abeb80 / sub_0b309c0), binds set 0x8b and draws a full-screen quad (shader 0xa9)
+// with the view of colour target 128 in texture slot 0.  Argument roles [I]; rdi and rcx are
+// never read [V abi], which is why the caller does not set them up.
+void sub_0a9e830(Unk_ListenMode* pUnused, Unk_GfxContext* pCtx, void* pView0, void* pUnused3, void* pView6,
+                 void* pParams)
+{
+    (void)pUnused;
+    (void)pUnused3;
+    Unk_RenderTargetMgr* pMgr = (Unk_RenderTargetMgr*)g_17a1290;
+    sub_0abd6e0(g_17a1290, pCtx, 0x7f, 0, 0, false);
+    sub_0abcb20(pMgr->m_sets[0x7f].m_depth, pCtx, 0, 0);
+    sub_0b30580(pCtx);
+    Unk_Vec4f black;
+    UnkR_Store(black, _mm_setzero_ps());
+    for (uint32_t i = 0; i < pMgr->m_sets[0x7f].m_count; i++)
+        ClearRenderSurface(pCtx, pMgr->m_sets[0x7f].m_targets[i]->m_surfaces, &black, g_181a770[0x74c], i);
+
+    uint8_t* pP = (uint8_t*)pParams;
+    void* saved = *(void**)(pP + 0x140);
+    *(void**)(pP + 0x140) = pMgr->m_depths[15].m_views[0];
+    Unk_LmCbView views[8];
+    sub_0b63b20((Unk_CBufferBindList*)views);
+    const Unk_LmCbView* pSrc0 = (const Unk_LmCbView*)pView0;
+    uint32_t c = 0;
+    if (pSrc0) {
+        views[0].m_10 = pSrc0->m_10;
+        views[0].m_08 = pSrc0->m_08;
+        c = pSrc0->m_00;
+    }
+    views[0].m_00 = c;
+    const Unk_LmCbView* pSrc6 = (const Unk_LmCbView*)pView6;
+    c = 0;
+    if (pSrc6) {
+        views[6].m_10 = pSrc6->m_10;
+        views[6].m_08 = pSrc6->m_08;
+        c = pSrc6->m_00;
+    }
+    views[6].m_00 = c;
+    sub_08cd470(g_16970f0, pCtx, 0, views, pParams, 0xa, 0);
+
+    sub_0abeb80(g_17a1290, pCtx, 0x7f, 0, 0, 1);
+    for (uint32_t i = 0; i < pMgr->m_sets[0x7f].m_count; i++) {
+        if (pMgr->m_sets[0x7f].m_targets[i])
+            sub_0b309c0(pCtx, pMgr->m_sets[0x7f].m_targets[i]->m_surfaces, i, 0);
+    }
+    *(void**)(pP + 0x140) = saved;
+    sub_0abd6e0(g_17a1290, pCtx, 0x8b, 0, 0, false);
+    void* pTex = pMgr->m_colors[128].m_view;
+    SetPsTextures(pCtx, 0, 1, &pTex);
+    sub_0b90ea0(g_1a79368, pCtx, 0xa9, 0, 0, 1.0f, 1.0f, 0.0f, 0.0f);
+}
+
+// @func 0x00a9ea60
+// No callers in the image.  Same scene pass as sub_0a9ed50 without the target set handling:
+// refreshes the constant buffers of pool c (blocks: the job buffers' +0x30, e, f, g and an
+// unwritten local) and of pool b (block 4: the two listen-mode parameter vectors of screen 0,
+// sub_0a9f0f0 and sub_0a9f130(0, second), read from g_178c858 rather than `this`), then draws
+// the instance list m_lists[screen] (m_lists2 when `second`) with sub_0ab33a0 (pass 0x11, mode 3).
+// Argument roles [I]; the order follows sub_0a9ed50 and its caller.
+void sub_0a9ea60(Unk_ListenMode* pThis, Unk_GfxContext* pCtx, Unk_GfxContext* pCtx2, void* pBuffers,
+                 const void* pFrame, void* b, void* c, void* d, void* e, void* f, void* g, void* h,
+                 uint32_t screen, bool second)
+{
+    const Unk_LmJobBuffers* pBuf = (const Unk_LmJobBuffers*)pBuffers;
+    {
+        uint8_t unwritten[0x20];   // UNRESOLVED: block 4 points at a local the image never writes
+        const void* blocks[6] = { pBuf->m_30, e, f, g, unwritten, NULL };
+        sub_0b63030((uint8_t*)c, pCtx, blocks, NULL, true);
+    }
+    sub_0b63aa0((Unk_CBufferPool*)b, 0x67503478);
+    const Unk_ListenMode* pLm = (const Unk_ListenMode*)g_178c858;
+    Unk_Vec4 params[2] = { pLm->sub_0a9f0f0(), pLm->sub_0a9f130(0, second) };
+    Unk_FgInstanceList* pList = second ? pThis->m_lists2 : pThis->m_lists;
+    {
+        const void* blocks[6] = { NULL, NULL, NULL, NULL, params, NULL };
+        sub_0b63030((uint8_t*)b, pCtx, blocks, NULL, true);
+    }
+    Unk_LmDrawList drawList;
+    sub_0abbea0(&drawList);
+    sub_0ab33a0(g_179faf8, pCtx, pCtx2, 0x11, 3, pBuf->m_28, pBuf->m_30, pBuf->m_48, &pList[screen], &drawList,
+                (void*)pFrame, b, c, d, h, pBuf->m_08, 0, NULL, NULL, NULL, 0);
+}
+
+// @func 0x00a9ed50
+// Caller: RenderDofMaskPass (0xa8da80).  Binds render-target set 0x8c, clears its colour targets
+// (black), refreshes the constant buffers like sub_0a9ea60 (listen-mode parameters of screen 0
+// with the second range), draws m_lists2[screen] with sub_0ab33a0 (pass 0x11, mode 3) and
+// resolves the targets of set 0x8c.  Argument roles [I].
+void sub_0a9ed50(uint8_t* pListenMode, Unk_GfxContext* pCtx, Unk_GfxContext* pCtx2, void* pBuffers,
+                 const void* pFrame, void* b, void* c, void* d, void* e, void* f, void* g, void* h,
+                 uint32_t screen)
+{
+    Unk_ListenMode* pThis = (Unk_ListenMode*)pListenMode;
+    Unk_RenderTargetMgr* pMgr = (Unk_RenderTargetMgr*)g_17a1290;
+    sub_0abd6e0(g_17a1290, pCtx, 0x8c, 0, 0, false);
+    sub_0b30580(pCtx);
+    Unk_Vec4f black;
+    UnkR_Store(black, _mm_setzero_ps());
+    for (uint32_t i = 0; i < pMgr->m_sets[0x8c].m_count; i++)
+        ClearRenderSurface(pCtx, pMgr->m_sets[0x8c].m_targets[i]->m_surfaces, &black, g_181a770[0x74c], i);
+
+    const Unk_LmJobBuffers* pBuf = (const Unk_LmJobBuffers*)pBuffers;
+    {
+        uint8_t unwritten[0x20];   // UNRESOLVED: block 4 points at a local the image never writes
+        const void* blocks[6] = { pBuf->m_30, e, f, g, unwritten, NULL };
+        sub_0b63030((uint8_t*)c, pCtx, blocks, NULL, true);
+    }
+    sub_0b63aa0((Unk_CBufferPool*)b, 0x67503478);
+    const Unk_ListenMode* pLm = (const Unk_ListenMode*)g_178c858;
+    Unk_Vec4 params[2] = { pLm->sub_0a9f0f0(), pLm->sub_0a9f130(0, true) };
+    {
+        const void* blocks[6] = { NULL, NULL, NULL, NULL, params, NULL };
+        sub_0b63030((uint8_t*)b, pCtx, blocks, NULL, true);
+    }
+    Unk_LmDrawList drawList;
+    sub_0abbea0(&drawList);
+    sub_0ab33a0(g_179faf8, pCtx, pCtx2, 0x11, 3, pBuf->m_28, pBuf->m_30, pBuf->m_48, &pThis->m_lists2[screen],
+                &drawList, (void*)pFrame, b, c, d, h, pBuf->m_08, 0, NULL, NULL, NULL, 0);
+
+    sub_0abeb80(g_17a1290, pCtx, 0x8c, 0, 0, 1);
+    for (uint32_t i = 0; i < pMgr->m_sets[0x8c].m_count; i++) {
+        if (pMgr->m_sets[0x8c].m_targets[i])
+            sub_0b309c0(pCtx, pMgr->m_sets[0x8c].m_targets[i]->m_surfaces, i, 0);
     }
 }
 

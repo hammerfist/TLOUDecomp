@@ -128,4 +128,60 @@ void sub_0b63030(uint8_t* pObj, Unk_GfxContext* pCtx, const void* p, void* q, bo
 void sub_0b32ad0(Unk_GfxContext* pCtx, const char* name);
 void sub_0b32ae0(Unk_GfxContext* pCtx);
 
+// ---- render-55: TU 1287 (src/unsorted/tu_1287.cpp), the subtitle display ----
+// g_181dc20 (extern in unk/movie.h).  Type name UNRESOLVED; roles [I] from the code.  The TU 1288
+// message object follows at +0x144 (unk/movie.h sub_0af32a0); its size is not proven here.
+// languagemanager.cpp still has a file-local view (+0x140 only); it may switch to this one.
+struct Unk_SubtitleSlot {          // 0x1c bytes, queued line [V 0xaf186d stride]
+    uint32_t m_sid;                // +0x00 [V] text id (subtitles db, then common db); 0 = free
+    bool     m_04;                 // +0x04 [V] text has a "|!" tag (slots without it are purged by sub_0af1ca0)
+    uint8_t  pad_05[3];
+    float    m_08;                 // +0x08 [V] delay in seconds ("|@" value / 29.97); counts down
+    float    m_0c;                 // +0x0c [V] duration argument of sub_0af1550
+    int32_t  m_10;                 // +0x10 [V] character offset of the next part
+    int32_t  m_14;                 // +0x14 [V] argument 3 of sub_0af1550 (0: text is flattened and split)
+    int32_t  m_18;                 // +0x18 [V] argument 4 of sub_0af1550
+};
+struct Unk_SubtitleLine {          // 0x20 bytes, line on screen [V 0xaf23bf ymm copy]
+    uint32_t m_sid;                // +0x00 [V]
+    float    m_04;                 // +0x04 [V] time left (seconds)
+    float    m_08;                 // +0x08 [V] counts down
+    float    m_0c;                 // +0x0c [V] counts down
+    float    m_10;                 // +0x10 [V] y offset, eased towards (count - 1 - i) * 35
+    int32_t  m_14;                 // +0x14 [V] character offset into the text
+    int32_t  m_18;                 // +0x18 [V] characters shown (0: to the end)
+    bool     m_1c;                 // +0x1c [V] slot m_18 != 0; text params m_34 = !m_1c
+    bool     m_1d;                 // +0x1d [V] text flattened (slot m_14 == 0)
+    bool     m_1e;                 // +0x1e [V] slot m_04
+    uint8_t  pad_1f;
+};
+struct Unk_181dc20 {
+    Unk_SubtitleSlot m_slots[8];   // +0x000 [V] sorted by m_08
+    Unk_SubtitleLine m_lines[2];   // +0x0e0 [V]
+    int32_t  m_lineCount;          // +0x120 [V]
+    int32_t  m_124;                // +0x124 [V] clock tick (sub_0af1e10); unflagged slots purged for 600 ticks
+    bool     m_128;                // +0x128 [V] draws even when m_140 == 0
+    uint8_t  pad_129[3];
+    float    m_12c;                // +0x12c [V] x (300)
+    float    m_130;                // +0x130 [V] base y (620)
+    float    m_134;                // +0x134 [V] maximum width (680)
+    float    m_138;                // +0x138 [V] text scale (1.0; 0.9 or 0.85 while drawing)
+    int32_t  m_13c;                // +0x13c [V] registered setting (sub_0bcba40, sub_0bca5c0 id 0xe8ac10f8)
+    int32_t  m_140;                // +0x140 [V] subtitles enabled (languagemanager.cpp sets 1)
+};
+// Draw callback: sub_0bae030 (sub_0af1e80) or the caller's.
+typedef void (*Unk_SubtitleDrawFn)(const Unk_HudTextParams* pParams, const char* text);
+void     sub_0af14b0(Unk_181dc20* self);                                    // 0xaf14b0 clear (no callers)
+void     sub_0af1510(Unk_181dc20* self);                                    // 0xaf1510 init (GameInitInternal)
+char*    sub_0af1940(Unk_181dc20* self, uint32_t sid, bool flatten);        // 0xaf1940 copy of the text (new[])
+int32_t  sub_0af1a40(Unk_181dc20* self, const char* text, char tag, bool firstOnly, int32_t* pTagLen);   // 0xaf1a40 "|<tag>[-]n|" value
+void     sub_0af1ca0(Unk_181dc20* self);                                    // 0xaf1ca0 purge unflagged
+void     sub_0af1e10(Unk_181dc20* self);                                    // 0xaf1e10 stamp m_124
+void     sub_0af1e80(Unk_181dc20* self);                                    // 0xaf1e80 draw with sub_0bae030
+void     sub_0af1e90(Unk_181dc20* self, Unk_SubtitleDrawFn fn);             // 0xaf1e90 update and draw
+int32_t  sub_0af2e20(Unk_181dc20* self, const char* text);                  // 0xaf2e20 characters that fit m_134 (0: all)
+int32_t  sub_0af3030(Unk_181dc20* self, const char* text);                  // 0xaf3030 word count (8 for NULL)
+// sub_0af1550, sub_0af1c30 and sub_0af1e30 are declared in unk/movie.h.
+// ---- end render-55 ----
+
 #endif // UNK_NDLIB_GUI_H

@@ -248,7 +248,10 @@ struct Unk_SaveFade
 {
     Unk_SaveFade();                 // 0x0ab0290 (sub_0ab0290)
     void sub_0ab02a0(float target); // 0x0ab02a0
-    void sub_0ab02f0();             // 0x0ab02f0
+    // Draws the fade as a full-screen rectangle.  The window context is the second argument:
+    // 0xab02f0 reads it from rsi and sub_080b120 passes rsi through [V 0xab02fb, 0x80b127]
+    // (signature fixed by render-45; it was declared without arguments).
+    void sub_0ab02f0(Unk_WindowContext* pWin);   // 0x0ab02f0
 
     float m_value;                  // +0x00 [V]
 };
@@ -368,7 +371,7 @@ public:
     void sub_080ac10();                                // 0x080ac10
     bool sub_080ace0();                                // 0x080ace0
     bool sub_080ad00();                                // 0x080ad00
-    void sub_080b120();                                // 0x080b120
+    void sub_080b120(Unk_WindowContext* pWin);         // 0x080b120 (pWin: see Unk_SaveFade::sub_0ab02f0)
     int  sub_080b130(uint32_t slot);                   // 0x080b130
     void sub_080b170(bool a1);                         // 0x080b170
     int  sub_080b180();                                // 0x080b180

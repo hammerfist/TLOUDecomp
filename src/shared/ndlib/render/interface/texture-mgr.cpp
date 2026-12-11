@@ -2,7 +2,7 @@
 // Original path: shared/src/ndlib/render/interface/texture-mgr.cpp (TU 1298)
 // Evidence: __FILE__ string 'c:/perforce/discbot02/t1ps4final-1.11/shared/src/ndlib/render/interface/
 //   texture-mgr.cpp' in the asserts (unique-cpp-path-string).
-// Address range 0x0b043b0 - 0x0b0aef8, 50 functions; 47 reconstructed here.
+// Address range 0x0b043b0 - 0x0b0aef8, 50 functions; all 50 reconstructed here.
 // Reconstructed by render-9.
 //
 // The derived part of the texture manager g_1820740 (Unk_TextureMgr in unk/render.h; the base part is
@@ -18,8 +18,9 @@
 //     updates (sub_0b0a120, sub_0b0a8e0) that swap the high-mip textures in and out of the views;
 //   * statistics and debug helpers.
 //
-// Not reconstructed (released): the three update variants sub_0b07090 (Update0, 2.5 KB),
-// sub_0b07a90 ('Update1', 2.9 KB) and Update2 (0xb08610, 5 KB).
+// The three update variants sub_0b07090 (Update0), sub_0b07a90 ('Update1') and Update2 (0xb08610)
+// were added by render-27: they share the start (loading commands, slot order, memory check)
+// and differ in how high-mip requests are chosen (slot order, dictionary order, recent first).
 
 #include <stddef.h>
 #include <stdint.h>
@@ -1071,6 +1072,465 @@ void sub_0b07070(void* pTexMgr, const Unk_StreamingState* pState)
         Update2(pTexMgr, pState);
         break;
     }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Update variants (render-27).
+
+// INFERRED fields inside the padding of Unk_TextureMgr (proposal: declare them there).
+static inline bool Tm_RequestsEnabled(const Unk_TextureMgr* self)   // +0x101510 [V 0xb070aa]
+{
+    return *((const uint8_t*)self + 0x101510) != 0;
+}
+// m_109bf8[2] (+0x109c08): the slot after which the request scan resumes, +1 [V 0xb0773e].
+
+// UnguardedTryAddReference returns the old reference count in eax (sign-extended 31-bit field,
+// read before the increment) and Update0 / Update1 test it [V 0xb00c52, 0xb07884].  The shared
+// declaration is void (proposal: int32_t), so the value is read here before the call.
+static inline int32_t Tm_TryAddReference(Unk_TextureMgr* self, Unk_LoadedTexture* tex)
+{
+    const int32_t old = tex->m_refCount;
+    UnguardedTryAddReference(self, tex);
+    return old;
+}
+
+// Free bytes of the texture memory allocator (0xe), slot +0x98.
+static inline uint64_t Tm_FreeTextureMemory()
+{
+    Unk_AllocContext ctx;
+    ctx.field_00 = 0xe;
+    Unk_Allocator* pAlloc = sub_0c7d170(&ctx);
+    return pAlloc->vtbl->slot_98(pAlloc);
+}
+
+// Common start of the update variants: run the loading commands, refresh the slot order and count
+// the recent slots with a requested high mip; returns the frame (NULL frame data: no update).
+static inline uint64_t Tm_CountRecentRequests(Unk_TextureMgr* self, uint64_t* pBits)
+{
+    for (int w = 0; w < 0x80; ++w)
+        pBits[w] = self->m_recent[w] & self->m_hasVolume[w];
+    uint64_t count = 0;
+    for (uint64_t w = 0; w < 0x80; ++w)
+        count += __builtin_popcountll(pBits[w]);
+    return count;
+}
+
+// @func 0x00b07090
+// Update0 [I] (m_updateMode 0): per-frame texture streaming update.  Runs the loading commands,
+// updates the animated textures and the slot order, counts the recent requested high mips, drops
+// high mips when the texture memory is short (and keeps doing so for 5 frames), updates the
+// streamer and, when requests are enabled and no loading command is pending, queues up to
+// min(streamer limit, 128) high-mip requests from the requested slots, resuming the scan where
+// the last call stopped.  Otherwise the queued requests are dropped.
+void sub_0b07090(void* pTexMgr, const Unk_StreamingState* pState)
+{
+    Unk_TextureMgr* self = Tm(pTexMgr);
+    bool requests = Tm_RequestsEnabled(self);
+    if (pState != NULL && pState->sub_0a5a750().m_value == 0)
+        requests = false;
+    const uint64_t* pFrame = (const uint64_t*)sub_09b1f00();
+    sub_0b067e0(self);
+    if (pFrame == NULL)
+        return;
+    const uint64_t frame = *pFrame;
+    ((Unk_AnimTexStreamer*)g_1959840)->sub_0b0efc0();
+    sub_0b06a90(self, (uint32_t)frame);
+
+    uint64_t bits[0x80];
+    memset(bits, 0, sizeof(bits));
+    self->m_d14c0 = (uint32_t)Tm_CountRecentRequests(self, bits);
+    if (g_181a770[0x7cc]) {
+        Unk_SpinLockAcquire(&self->m_accessLock.m_word);
+        g_181a770[0x7cc] = 0;
+        Unk_SpinLockRelease(&self->m_accessLock.m_word);
+    }
+
+    const uint64_t freeBytes = Tm_FreeTextureMemory();
+    if (freeBytes < self->m_1015b8 ||
+        self->m_failedSize + g_1937528.m_failedBytes > freeBytes - self->m_1015b8) {
+        sub_0b06970(self, frame);
+        self->m_116028 = 5;
+    }
+    int32_t countdown = self->m_116028 - 1;
+    self->m_116028 = countdown < 0 ? 0 : countdown;
+    self->m_failedSize = 0;
+
+    Unk_SpinLockAcquire(&self->m_cmdLock.m_word);
+    const int32_t pending = self->m_cmdCount;
+    Unk_SpinLockRelease(&self->m_cmdLock.m_word);
+    if (!g_181a770[0x7c7] && Tm_StreamingEnabled())
+        g_1937528.UpdateStreamingState();
+
+    if (!requests || pending != 0) {
+        Unk_SpinLockAcquire(&self->m_accessLock.m_word);
+        g_1937528.sub_0b0d100();
+        Unk_SpinLockRelease(&self->m_accessLock.m_word);
+        return;
+    }
+
+    Unk_StreamRequest* pRequests = NULL;
+    uint32_t maxRequests = 0;
+    uint32_t c = 0;
+    uint64_t d = 0;
+    g_1937528.sub_0b0cc00(&pRequests, &maxRequests, &c, &d);
+    maxRequests = maxRequests < 0x80 ? maxRequests : 0x80;
+    Unk_SpinLockAcquire(&self->m_accessLock.m_word);
+    const uint64_t resume = self->m_109bf8[2] - 1;
+    int64_t i = resume <= 0x1fff ? Tm_NextSet(self->m_hasVolume, (int64_t)resume) : Tm_FirstSet(self->m_hasVolume);
+    if (i != -1 && maxRequests != 0) {
+        const uint64_t window = frame <= 0x78 ? frame : 0x78;
+        uint32_t n = 0;
+        do {
+            Unk_LoadedTexture* tex = &self->m_textures[i];
+            if (Tm_TryAddReference(self, tex) != 0) {
+                if (tex->m_44 == 0 && tex->m_58 != 0) {
+                    tex->m_44 = 1;
+                    Unk_StreamRequest* pReq = &pRequests[n];
+                    pReq->m_key = (int64_t)tex->m_50;
+                    pReq->m_index = (uint32_t)i;
+                    pReq->m_08 = tex->m_58;
+                    pReq->m_generation = tex->m_5c;
+                    pReq->m_flag = !(frame < self->m_lastFrame[i] + window);
+                    ++n;
+                } else {
+                    UnguardedUnlink(self, tex);
+                }
+            }
+            i = Tm_NextSet(self->m_hasVolume, i);
+        } while (i != -1 && n < maxRequests);
+        self->m_109bf8[2] = (uint64_t)i;
+        if (n != 0)
+            g_1937528.AddRequests(n);
+    } else {
+        self->m_109bf8[2] = (uint64_t)i;
+    }
+    Unk_SpinLockRelease(&self->m_accessLock.m_word);
+}
+
+// Bit set of 0x4000 bits (Update1's unified-index set): the same inlined iteration as
+// Tm_FirstSet / Tm_NextSet over 0x100 words.
+static inline int64_t Tm_FirstSet4000(const uint64_t* bits)
+{
+    for (uint32_t w = 0; w <= 0xff; ++w)
+        if (bits[w])
+            return Tm_LowestIndex(bits[w], (uint64_t)w << 6);
+    return -1;
+}
+
+static inline int64_t Tm_NextSet4000(const uint64_t* bits, int64_t index)
+{
+    uint64_t w = (uint64_t)index >> 6;
+    const uint64_t bit = 1ull << (index & 63);
+    const uint64_t rest = bits[w] & ~((bit - 1) | bit);
+    if (rest)
+        return Tm_LowestIndex(rest, (uint64_t)index);
+    for (++w; w <= 0xff; ++w)
+        if (bits[w])
+            return Tm_LowestIndex(bits[w], w << 6);
+    return -1;
+}
+
+// @func 0x00b07a90
+// Update1 [N assert function name] (m_updateMode 1): as Update0, but the recent requested high
+// mips are counted under the lock, the texture memory test uses m_freeMemory, the dictionary
+// indices are refreshed when the dictionary generation changed, and the requests are made in
+// dictionary order: every requested slot with a dictionary index (m_60) is placed at that index
+// ('unifiedIndex', < 2 * kMaxLoadedTextures), and up to min(streamer limit, 32) slots are
+// visited from where the last call stopped; the requests go to AddPresortedRequests.
+void sub_0b07a90(void* pTexMgr, const Unk_StreamingState* pState)
+{
+    Unk_TextureMgr* self = Tm(pTexMgr);
+    bool requests = Tm_RequestsEnabled(self);
+    if (pState != NULL && pState->sub_0a5a750().m_value == 0)
+        requests = false;
+    const uint64_t* pFrame = (const uint64_t*)sub_09b1f00();
+    sub_0b067e0(self);
+    if (pFrame == NULL)
+        return;
+    const uint64_t frame = *pFrame;
+    ((Unk_AnimTexStreamer*)g_1959840)->sub_0b0efc0();
+    sub_0b06a90(self, (uint32_t)frame);
+
+    uint16_t order[0x4000];
+    uint64_t bits[0x80];
+    memset(bits, 0, sizeof(bits));
+    Unk_SpinLockAcquire(&self->m_accessLock.m_word);
+    for (int w = 0; w < 0x80; ++w)
+        bits[w] = self->m_recent[w] & self->m_hasVolume[w];
+    Unk_SpinLockRelease(&self->m_accessLock.m_word);
+    uint64_t count = 0;
+    for (uint64_t w = 0; w < 0x80; ++w)
+        count += __builtin_popcountll(bits[w]);
+    self->m_d14c0 = (uint32_t)count;
+    if (g_181a770[0x7cc]) {
+        Unk_SpinLockAcquire(&self->m_accessLock.m_word);
+        g_181a770[0x7cc] = 0;
+        Unk_SpinLockRelease(&self->m_accessLock.m_word);
+    }
+
+    Unk_AllocContext ctx;
+    ctx.field_00 = 0xe;
+    sub_0c7d170(&ctx);   // result unused [V 0xb07f7a]
+    const uint64_t freeBytes = (uint32_t)self->m_freeMemory;
+    if (freeBytes < self->m_1015b8 ||
+        self->m_failedSize + g_1937528.m_failedBytes > freeBytes - self->m_1015b8) {
+        sub_0b06970(self, frame);
+        self->m_116028 = 5;
+    }
+    int32_t countdown = self->m_116028 - 1;
+    self->m_116028 = countdown < 0 ? 0 : countdown;
+    self->m_failedSize = 0;
+
+    Unk_SpinLockAcquire(&self->m_cmdLock.m_word);
+    const int32_t pending = self->m_cmdCount;
+    Unk_SpinLockRelease(&self->m_cmdLock.m_word);
+    const bool streaming = !g_181a770[0x7c7] && Tm_StreamingEnabled();
+    const uint32_t generation = sub_0ac95a0(&g_17aaa40);
+    if (generation != (uint32_t)self->m_11602c) {
+        sub_0b099d0(self, generation);
+        self->m_11602c = (int32_t)generation;
+    }
+    if (streaming)
+        g_1937528.UpdateStreamingState();
+
+    uint64_t unified[0x100];
+    memset(unified, 0, sizeof(unified));
+    Unk_SpinLockAcquire(&self->m_accessLock.m_word);
+    memset(order, 0xff, sizeof(order));
+    memset(unified, 0, sizeof(unified));
+    for (int64_t i = Tm_FirstSet(self->m_hasVolume); i != -1; i = Tm_NextSet(self->m_hasVolume, i)) {
+        const uint64_t unifiedIndex = self->m_textures[i].m_60;
+        if (unifiedIndex == 0xffffffffu)
+            continue;
+        RECON_ASSERT(unifiedIndex < kMaxLoadedTextures * 2, "unifiedIndex< kMaxLoadedTextures*2", TM_FILE,
+                     "Update1", 0x68c);
+        unified[unifiedIndex >> 6] |= 1ull << (unifiedIndex & 63);
+        order[unifiedIndex] = (uint16_t)i;
+    }
+
+    if (!requests || pending != 0) {
+        g_1937528.sub_0b0d100();
+    } else {
+        Unk_StreamRequest* pRequests = NULL;
+        uint32_t maxRequests = 0;
+        uint32_t c = 0;
+        uint64_t d = 0;
+        g_1937528.sub_0b0cc00(&pRequests, &maxRequests, &c, &d);
+        maxRequests = maxRequests < 0x20 ? maxRequests : 0x20;
+        const uint64_t resume = self->m_109bf8[2] - 1;
+        int64_t i = resume <= 0x3fff ? Tm_NextSet4000(unified, (int64_t)resume) : Tm_FirstSet4000(unified);
+        if (i == -1) {
+            self->m_109bf8[2] = (uint64_t)-1;
+        } else {
+            uint32_t n = 0;
+            for (uint32_t visited = 0; visited < maxRequests; ++visited) {
+                const uint32_t idx = order[i];
+                if (idx != 0xffff) {
+                    Unk_LoadedTexture* tex = &self->m_textures[idx];
+                    if (Tm_TryAddReference(self, tex) != 0) {
+                        if (tex->m_44 == 0 && tex->m_58 != 0) {
+                            tex->m_44 = 1;
+                            Unk_StreamRequest* pReq = &pRequests[n++];
+                            pReq->m_key = (int64_t)tex->m_50;
+                            pReq->m_index = idx;
+                            pReq->m_08 = tex->m_58;
+                            pReq->m_generation = tex->m_5c;
+                        } else {
+                            UnguardedUnlink(self, tex);
+                        }
+                    }
+                }
+                i = Tm_NextSet4000(unified, i);
+                if (i == -1 || n >= maxRequests)
+                    break;
+            }
+            self->m_109bf8[2] = (uint64_t)i;
+            if (n != 0)
+                g_1937528.AddPresortedRequests(n);
+        }
+    }
+    sub_0ac9630(&g_17aaa40);
+    Unk_SpinLockRelease(&self->m_accessLock.m_word);
+}
+
+// Start of a request scan over a 0x4000-bit set: after the cursor - 1, wrapping to the first set
+// bit when nothing follows and the cursor is not 0 [V 0xb09357..0xb09453].
+static inline int64_t Tm_ScanStart4000(const uint64_t* bits, uint64_t cursor)
+{
+    const uint64_t resume = cursor - 1;
+    int64_t i = resume <= 0x3fff ? Tm_NextSet4000(bits, (int64_t)resume) : Tm_FirstSet4000(bits);
+    if (i == -1 && cursor != 0)
+        i = Tm_FirstSet4000(bits);
+    return i;
+}
+
+static inline void Tm_PushRequest(Unk_StreamRequest* pRequests, uint32_t* pN, Unk_LoadedTexture* tex,
+                                  uint32_t idx, uint32_t flag)
+{
+    tex->m_44 = 1;
+    Unk_StreamRequest* pReq = &pRequests[(*pN)++];
+    pReq->m_key = (int64_t)tex->m_50;
+    pReq->m_index = idx;
+    pReq->m_08 = tex->m_58;
+    pReq->m_generation = tex->m_5c;
+    pReq->m_flag = flag;
+}
+
+// @func 0x00b08610
+// Update2 [N] (m_updateMode >= 2): as Update1, but nothing is refreshed or requested unless
+// requests are enabled and no loading command is pending, a dictionary generation with 0x4000 or
+// more entries is not used, and the requested slots are split by dictionary index into the recent
+// ones (requested first, flag 0) and all of them (flag 1).  The number of requests is limited by
+// the free space of the streamer's queue (kMaxRequestsPerFrame 32).
+void Update2(void* pTexMgr, const Unk_StreamingState* pState)
+{
+    Unk_TextureMgr* self = Tm(pTexMgr);
+    bool requests = Tm_RequestsEnabled(self);
+    if (pState != NULL && pState->sub_0a5a750().m_value == 0)
+        requests = false;
+    const uint64_t* pFrame = (const uint64_t*)sub_09b1f00();
+    sub_0b067e0(self);
+    if (pFrame == NULL)
+        return;
+    const uint64_t frame = *pFrame;
+    ((Unk_AnimTexStreamer*)g_1959840)->sub_0b0efc0();
+    sub_0b06a90(self, (uint32_t)frame);
+
+    uint16_t order[0x4000];
+    uint64_t bits[0x80];
+    memset(bits, 0, sizeof(bits));
+    Unk_SpinLockAcquire(&self->m_accessLock.m_word);
+    for (int w = 0; w < 0x80; ++w)
+        bits[w] = self->m_recent[w] & self->m_hasVolume[w];
+    Unk_SpinLockRelease(&self->m_accessLock.m_word);
+    uint64_t count = 0;
+    for (uint64_t w = 0; w < 0x80; ++w)
+        count += __builtin_popcountll(bits[w]);
+    self->m_d14c0 = (uint32_t)count;
+    if (g_181a770[0x7cc]) {
+        Unk_SpinLockAcquire(&self->m_accessLock.m_word);
+        g_181a770[0x7cc] = 0;
+        Unk_SpinLockRelease(&self->m_accessLock.m_word);
+    }
+
+    Unk_AllocContext ctx;
+    ctx.field_00 = 0xe;
+    sub_0c7d170(&ctx);   // result unused [V 0xb08abb]
+    const uint64_t freeBytes = (uint32_t)self->m_freeMemory;
+    if (freeBytes < self->m_1015b8 ||
+        self->m_failedSize + g_1937528.m_failedBytes > freeBytes - self->m_1015b8) {
+        sub_0b06970(self, frame);
+        self->m_116028 = 5;
+    }
+    int32_t countdown = self->m_116028 - 1;
+    self->m_116028 = countdown < 0 ? 0 : countdown;
+    self->m_failedSize = 0;
+
+    Unk_SpinLockAcquire(&self->m_cmdLock.m_word);
+    const int32_t pending = self->m_cmdCount;
+    Unk_SpinLockRelease(&self->m_cmdLock.m_word);
+    if (!g_181a770[0x7c7] && Tm_StreamingEnabled())
+        g_1937528.UpdateStreamingState();
+
+    if (!requests || pending != 0) {
+        Unk_SpinLockAcquire(&self->m_accessLock.m_word);
+        g_1937528.sub_0b0d100();
+        Unk_SpinLockRelease(&self->m_accessLock.m_word);
+        return;
+    }
+
+    const uint32_t generation = sub_0ac95a0(&g_17aaa40);
+    if (generation != (uint32_t)self->m_11602c) {
+        if (UnGuardedGetNumEntries(&g_17aaa40, generation) >= 0x4000) {
+            sub_0ac9630(&g_17aaa40);
+            return;
+        }
+        sub_0b099d0(self, generation);
+        self->m_11602c = (int32_t)generation;
+    }
+    uint64_t recent[0x100];
+    memset(recent, 0, sizeof(recent));
+    uint64_t all[0x100];
+    memset(all, 0, sizeof(all));
+    Unk_SpinLockAcquire(&self->m_accessLock.m_word);
+    uint64_t requested[0x80];
+    memset(requested, 0, sizeof(requested));
+    for (int w = 0; w < 0x80; ++w)
+        requested[w] = self->m_recent[w] & self->m_hasVolume[w];
+    memset(order, 0xff, sizeof(order));
+    for (int64_t i = Tm_FirstSet(requested); i != -1; i = Tm_NextSet(requested, i)) {
+        const uint64_t unifiedIndex = self->m_textures[i].m_60;
+        if (unifiedIndex == 0xffffffffu)
+            continue;
+        RECON_ASSERT(unifiedIndex < 0x4000, "unifiedIndex< kmaxTotalOrderIndex", TM_FILE, "Update2", 0x7a0);
+        recent[unifiedIndex >> 6] |= 1ull << (unifiedIndex & 63);
+        order[unifiedIndex] = (uint16_t)i;
+    }
+    for (int64_t i = Tm_FirstSet(self->m_hasVolume); i != -1; i = Tm_NextSet(self->m_hasVolume, i)) {
+        const uint64_t unifiedIndex = self->m_textures[i].m_60;
+        if (unifiedIndex == 0xffffffffu)
+            continue;
+        RECON_ASSERT(unifiedIndex < 0x4000, "unifiedIndex< kmaxTotalOrderIndex", TM_FILE, "Update2", 0x7ae);
+        all[unifiedIndex >> 6] |= 1ull << (unifiedIndex & 63);
+        order[unifiedIndex] = (uint16_t)i;
+    }
+
+    Unk_StreamRequest* pRequests = NULL;
+    uint32_t maxRequests = 0;
+    uint32_t c = 0;
+    uint64_t d = 0;
+    g_1937528.sub_0b0cc00(&pRequests, &maxRequests, &c, &d);
+    const uint32_t space = 0x20 - (uint32_t)g_1937528.m_end + (uint32_t)g_1937528.m_begin;
+    maxRequests = maxRequests < space ? maxRequests : space;
+    RECON_ASSERT(maxRequests <= 0x20, "maxRequests <= kMaxRequestsPerFrame", TM_FILE, "Update2", 0x7be);
+    if (maxRequests != 0) {
+        uint32_t n = 0;
+        // Recent slots first.
+        const int64_t start = Tm_ScanStart4000(recent, self->m_109bf8[2]);
+        int64_t i = start;
+        while (i != -1 && maxRequests != 0) {
+            const uint32_t idx = order[(uint32_t)i];
+            if (idx != 0xffff) {
+                Unk_LoadedTexture* tex = &self->m_textures[idx];
+                if (Tm_TryAddReference(self, tex) != 0) {
+                    if (tex->m_44 == 0 && tex->m_58 != 0)
+                        Tm_PushRequest(pRequests, &n, tex, idx, 0);
+                    else
+                        UnguardedUnlink(self, tex);
+                }
+            }
+            i = Tm_NextSet4000(recent, i);
+            if (i == start)
+                break;
+            self->m_109bf8[2] = (uint64_t)i;
+            if (n >= maxRequests)
+                break;
+        }
+        if (i == -1) {
+            // Then all requested slots.  NOTE: the loop stops at the start of the first scan, not
+            // its own (original behaviour) [V 0xb09930].
+            int64_t j = Tm_ScanStart4000(all, self->m_109bf8[2]);
+            while (n < maxRequests && j != -1) {
+                const uint32_t idx = order[(uint32_t)j];
+                if (idx != 0xffff) {
+                    Unk_LoadedTexture* tex = &self->m_textures[idx];
+                    if (Tm_TryAddReference(self, tex) != 0) {
+                        if (tex->m_44 == 0 && tex->m_58 != 0)
+                            Tm_PushRequest(pRequests, &n, tex, idx, 1);
+                        else
+                            UnguardedUnlink(self, tex);
+                    }
+                }
+                j = Tm_NextSet4000(all, j);
+                if (j == start)
+                    break;
+                self->m_109bf8[2] = (uint64_t)j;
+            }
+        }
+        g_1937528.AddPresortedRequests(n);
+    }
+    Unk_SpinLockRelease(&self->m_accessLock.m_word);
+    sub_0ac9630(&g_17aaa40);
 }
 
 // @func 0x00b099c0

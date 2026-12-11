@@ -167,12 +167,15 @@ public:
     bool  sub_0a38cc0();                                       // periodic fade; has rectangles
     void  sub_0a38d60(bool sub, bool type1, float x0, float y0, float x1, float y1, float v, float a);
     bool  sub_0a38de0();                                       // true
-    void  sub_0a38df0();                                       // empty
-    void  sub_0a38e00();                                       // empty
+    void  sub_0a38df0(bool a);                                 // empty; fxmgr passes a bool [V 0xa358a4] (render-42)
+    void  sub_0a38e00(float a, float b, float c);              // empty; fxmgr passes xmm0-2 [V 0xa35992..0xa359b0] (render-42)
     void  sub_0a38e10(Unk_GfxContext* pCtx);                   // render both lists, reset
     void  sub_0a38fa0(Unk_GfxContext* pCtx, const Unk_FxRect* pRects, I32 count, bool unused);
     void  sub_0a39230(Unk_GfxContext* pCtx);                   // bind each target of the set
-    void  sub_0a392b0(float x0, float y0, float x1, float y1, float a);
+    // fxmgr.cpp passes two bools (esi, edx) and six floats like sub_0a38d60 [V 0xa35aab..0xa35ad0];
+    // the callee reads only xmm0-4 (render-42, signature widened, codegen unchanged).
+    void  sub_0a392b0(bool sub, bool type1, float x0, float y0, float x1, float y1, float a,
+                      float unused);
     void  sub_0a39300(float v);                                // full-screen type-1 rectangle (v, v)
     void  sub_0a39340(float a);                                // full-screen rectangle (0, a)
     void  sub_0a39380(float v);                                // rate-limited sub_0a39300
@@ -744,5 +747,100 @@ void              sub_0a69db0(I32 id, const BoundFrame* pFrame, const Unk_Vec4f*
 bool              sub_0a69e80(I32 id, const Unk_Vec4f* pColor, float e8);
 Unk_DynLightList* sub_0a69ed0(U64 key, bool clearAll);
 extern U8 g_1a85e50[];   // +0x3dc float: inner cone fraction [V 0xa69aa2]; owner UNRESOLVED
+
+// ---- render-42 (lensflare.cpp, TU 1167) ----
+// Data object with a vtable (0x14e4460) at .data 0x1520728; lensflare.cpp's debug menu edits the
+// ints +0x10 (sun-flare sample type) and +0x14 (sun-flare location) [V 0xa423a8]; also passed to
+// sub_0849c30 by the main loop (0x3c31).  Owner UNRESOLVED.
+extern U8 g_1520728[];
+// TU 1010 (not reconstructed): text of count floats for debug output (lensflare.cpp prints it with
+// %s; count 4 for a colour, 0 for a position [V 0xa41304, 0xa3fb79]); abi: rdi, esi, rax returned.
+const char* sub_0985790(const float* pValues, int32_t count);
+// ---- end render-42 ----
+
+// ---- render-42 (tu_1163.cpp, TU 1163) ----
+// 4D-noise wrappers of corelib/math TU 1492 (defined in src/unsorted/tu_1492.cpp, no header there);
+// they scale *pos in place by posScale.  Prototypes copied from the definitions.
+struct Unk_Vec4;
+Unk_Vec4 sub_0c720e0(Unk_Vec4 &pos, const Unk_Vec4 &a, const Unk_Vec4 &b,
+                     const Unk_Vec4 &posScale, const Unk_Vec4 &outScale);
+Unk_Vec4 sub_0c721f0(Unk_Vec4 &pos, const Unk_Vec4 &a, const Unk_Vec4 &b,
+                     const Unk_Vec4 &posScale, const Unk_Vec4 &outScale);
+// TU 1163 (src/unsorted/tu_1163.cpp): noise-driven factor / offset, called by fxmgr.cpp
+// (sub_0a37710 -> sub_0a37f50; sub_0a37520, sub_0a378e0 -> sub_0a38190).  Layout of the
+// parameter block is in tu_1163.cpp.
+struct Unk_1163Params;
+Unk_Vec4 sub_0a37f50(const Unk_Vec4* pPos, const Unk_1163Params* pParams, float t);
+Unk_Vec4 sub_0a38190(const Unk_Vec4* pPos, const Unk_Vec4* pDir, const Unk_1163Params* pParams,
+                     float t);
+// ---- end render-42 (TU 1163) ----
+// ---- render-42 (tu_1166.cpp, TU 1166) ----
+// Callees used by the fx debug menu of TU 1166.  Not reconstructed; prototypes from the abi
+// register dataflow and the TU 1166 call sites.  Argument roles [I]; return values unused there.
+// fxmgr.cpp (TU 1162); pFx is always g_172e520.
+void GetMaterials(U8* pFx, I32 a);   // 0xa340c0 [N]; esi = 1 at every call here, abi sees only rdi read
+void sub_0a35a10(U8* pFx, U32 charId, bool sub, bool type1, float u0, float v0, float u1, float v1,
+                 float value);       // 0xa35a10 (bools: test of r15b / r14b [V 0xa35acc])
+void sub_0a35b40(U8* pFx, U32 charId, bool all, float value); // 0xa35b40 (all: every mask) [V 0xa35bc5]
+void sub_0a35cc0(U8* pFx, I32 index, float delta);           // 0xa35cc0 (index 0 / 1, +-0.1)
+I32  sub_0a35f40(U8* pFx, I32 id);                           // 0xa35f40 returns an id (-1 none)
+void sub_0a360b0(U8* pFx, I32 id);                           // 0xa360b0 release id
+I32  sub_0a361a0(U8* pFx, I32 id);                           // 0xa361a0 lookup, -1 when absent
+void sub_0a36380(U8* pFx);                                   // 0xa36380
+void sub_0a36400(U8* pFx, U32 charId, float value);          // 0xa36400
+void sub_0a365d0(U8* pFx, U32 charId, float u0, float v0, float u1, float v1, float value); // 0xa365d0
+// script-material-param.cpp (TU 1371): prototypes copied from the definitions.
+union Unk_ScriptValue;
+Unk_ScriptValue sub_0bb9f90(int argc, Unk_ScriptValue* argv, const void* self);
+Unk_ScriptValue sub_0bba260(int argc, Unk_ScriptValue* argv, const void* self);
+// gamelib/fx/splashers.cpp (TU 857), not reconstructed.
+struct Unk_DMenu;
+struct Unk_DMenuItem;
+void SplasherUpdateDebugObjectMenu(Unk_DMenu* pMenu);        // 0x8452f0 [N]
+bool sub_08452d0(Unk_DMenuItem* pItem, I32 msg);             // 0x8452d0 submenu-item callback
+// lensflare.cpp (TU 1167): the 'Lens Flare' debug menu.
+Unk_DMenu* sub_0a421e0();
+// bss byte written by TU 1165 (0xa3bfba) and shown by the TU 1166 menu ('Reset Char Rain
+// Particles'); owner probably wetfx.cpp (it sits before g_173f531) [I].
+extern bool g_173f530;
+// TU 1166 (src/unsorted/tu_1166.cpp)
+void sub_0a3c200(Unk_DMenu* pMenu);   // fills the 'Fx' debug menu [I: no caller found]
+void sub_0a3d870(U8* pFx);            // 'Animate Material Param' tick (called by sub_0a34ac0)
+void sub_0a3d940();                   // reload materials when g_172e520[0] is set
+// ---- end render-42 (TU 1166) ----
+// ---- render-42 (fxmgr.cpp, TU 1162) ----
+// TU 1432 (not reconstructed): called on g_172e520 + 0xf980 by sub_0a34e10 with the caller's
+// rdx..r9 and xmm0 passed through and 1 on the stack [abi: six integer args, xmm0].  Roles [I].
+void sub_0c1e940(void* pObj, U32 index, const void* a, const void* b, const void* c, const void* d,
+                 float f, I32 e);
+// ---- end render-42 (TU 1162) ----
+
+// ---- render-57 (fxmgr.cpp, TU 1162) ----
+// fxmgr.cpp entry points (pFx is the manager g_172e520 at every known call site).  Signatures
+// from the abi register dataflow; roles [I].
+void  sub_0a33bb0(U8* pFx);                     // 0xa33bb0 constructor of g_172e520 (static init 0xa37d30)
+void  sub_0a33dc0(U8* pFx);                     // 0xa33dc0 destructor (registered with __cxa_atexit)
+void  sub_0a33ed0(U8* pFx, const U8* pRef);     // 0xa33ed0 init; pRef = {U32 script id, pointer} (caller 0x404c0)
+void  sub_0a345e0(U8* pFx);                     // 0xa345e0 reset all masks (caller 0x6490e0)
+void  sub_0a34730(U8* pFx, U32 index, bool value, bool all);   // 0xa34730 mask byte +0x01 [V 0xa347a9 ja, 0xa347b2 test r12b]
+void  sub_0a348e0(U8* pFx);                     // 0xa348e0 per-frame update (GameLoopUpdate)
+void  sub_0a34ac0(U8* pFx, bool skip);          // 0xa34ac0 (PreRenderFxWork)
+void  sub_0a350c0(U8* pFx);                     // 0xa350c0 'FxWork' render pass (RenderFrameJob)
+struct Unk_RenderCamera;
+void* ComputeLaserVertexStream(U8* pFx, U32* pNumVerts, const Unk_RenderCamera* pCam);   // 0xa368d0 [N]
+float sub_0a378e0(U8* pFx, Unk_Float3 pos);    // 0xa378e0 (caller 0x711420)
+// wetfx.cpp (TU 1165), not reconstructed: called by fxmgr.cpp 0xa35dd0 on g_172e520 + 0x2830 with
+// the caller's arguments passed through [V 0xa35e67..0xa35ee0]: six register and twelve stack
+// arguments (dword, qword, dword, qword, qword, dword, qword, then five bytes).  Declared as a
+// free function: whether it is a member of Unk_0a39a40 is UNRESOLVED.  Roles [I].
+void  UpdateWetness(Unk_0a39a40* pWet, const void* a, U32 b, const void* c, U32 d, const void* e,
+                    U32 f, const void* g, U32 h, const void* i, const void* j, U32 k, const void* l,
+                    bool m, bool n, bool o, bool p, bool q);   // 0xa3a6e0 [N assert function name]
+// tu_1166.cpp: the constructor of the file-local observer class Unk_14ec310 (0xa3d960), called
+// by sub_0a33bb0 on g_172e520 + 0x10fe0.  The class (and its file-local Unk_ScriptObserver base,
+// also copied in lensflare.cpp and others) is not in a header, so the constructor is reached by its
+// symbol.  UNRESOLVED: move Unk_14ec310 to a header and call it as a constructor.
+void  sub_0a3d960(void* pThis) __asm__("_ZN11Unk_14ec310C2Ev");
+// ---- end render-57 (TU 1162) ----
 
 #endif // UNK_NDLIB_FX_H

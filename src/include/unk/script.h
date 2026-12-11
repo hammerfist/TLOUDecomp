@@ -541,4 +541,18 @@ bool sub_0bbf1b0(uint32_t nameId);                                  // 0xbbf1b0 
 typedef void (*Unk_ScriptSymbolFn)(void *ctx, uint32_t nameId, uint32_t typeId, uint64_t value);
 void sub_0bbf910(Unk_ScriptSymbolFn fn, uint32_t moduleId, void *ctx);   // 0xbbf910
 
+// ---- render-29 (for render/interface/material-table.cpp, TU 1294) ----
+// script-manager.cpp (TU 1372): module by id (same prototype as the local one in
+// ss-track-group.cpp), and the lock taken around sub_0bc7150 by material-table.cpp
+// 0xafe410 (also used by 0xbbf200, 0xbc1b60, 0xbc3730, 0xbc7270).
+ScriptModule* sub_0bbb8e0(uint32_t moduleId);   // 0xbbb8e0
+extern Unk_SpinLock g_1a7ee60;                  // 0x1a7ee60
+
+// ---- render-48 (for gamelib/render/particle/module-pool.cpp, TU 913) ----
+// script-manager.cpp (TU 1372): same prototypes as the definitions (script-module.cpp keeps a
+// private copy of the first).
+Unk_ScriptModuleInfo* sub_0bbb760(uint32_t moduleId);                          // 0xbbb760 module info, NULL when unknown
+bool sub_0bbdc50(uint32_t moduleId, const Unk_AllocContext *pCtx);            // 0xbbdc50 request and wait
+void sub_0bc1770(void);                                                        // 0xbc1770 unload unrequested modules
+
 #endif // UNK_SCRIPT_H

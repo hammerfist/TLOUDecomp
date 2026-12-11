@@ -336,7 +336,8 @@ struct Unk_VisProbe
     uint32_t  m_0c_1     : 1;   // +0x0c bit 1 [V 0xadc7d2]
     uint32_t  m_numWords : 30;  // +0x0c bits 2.. [V 0xadc8a5]
     uint8_t   m_10[0x10];       // +0x10 passed to sub_0ae1c10 [V 0xadc6c3]
-    uint32_t* m_20;             // +0x20 visibility bits [V]
+    uint32_t* m_20;             // +0x20 visibility bits ('m_visBits' [N assert 0xadcfa8]) [V]
+    uint8_t   pad_28[8];        // size 0x30 (array stride in CreateVisBits [V 0xadcff8]) (render-30)
 };
 
 // TU 1275 / TU 1402 (paths unknown), not reconstructed.  Roles [I].
@@ -349,7 +350,8 @@ void          sub_0add2c0();
 // 0x20-byte parameter block filled by sub_0adc2b0 for CreateVisBits [V 0xab10f3].
 struct Unk_VisProbeParams
 {
-    uint8_t m_00[0x20];
+    uint8_t m_00[0x20];         // +0x00 camera position, +0x10 alternative ('Camera Pos ... Alt'
+                                // debug print 0xadd036) [V 0xadc368] (render-30)
 };
 // vis-probe.cpp, not reconstructed: sub_0adc2b0 (0xadc2b0), CreateVisBits (0xadcce0)
 // [N assert function name 'CreateVisBits'; members m_paVisProbe, m_paFrozenProbe].
@@ -357,6 +359,9 @@ void sub_0adc2b0(Unk_VisProbeParams* pOut, void* pA, void* pB, const void* pC);
 struct Unk_VisBitsSet
 {
     void CreateVisBits(uint32_t mode, const Unk_VisProbeParams* pParams, bool flag);   // 0xadcce0
+
+    Unk_VisProbe* m_paVisProbe;      // +0x00 [N assert] one probe per background [V 0xadcdf8] (render-30)
+    Unk_VisProbe* m_paFrozenProbe;   // +0x08 [N assert] [V 0xadcea5] (render-30)
 };
 
 // ===========================================================================
@@ -381,13 +386,15 @@ struct Unk_SceneView
     void CopyReflectionInfo(const Unk_SceneView* pOther);           // 0xab0fe0 [N]
     void sub_0ab10c0(const uint8_t* pCtx, int unused, const void* pExtra);   // 0xab10c0
 
-    uint8_t             pad_00[8];
-    Unk_VisBitsSet      m_08;                // +0x08 [V 0xab111e]
-    uint8_t             pad_09[0x20 - 0x09];
+    uint8_t             m_00;                // +0x00 frustum built (Make*ViewFrustum result) [V 0xab1201] (render-30)
+    uint8_t             pad_01[7];
+    Unk_VisBitsSet      m_08;                // +0x08 [V 0xab111e] (0x10 bytes, render-30)
+    uint32_t*           m_18;                // +0x18 8-byte block from g_181a770 +0x384 [V 0xab1492] (render-30)
     Unk_SceneView*      m_20;                // +0x20 source view, or NULL for this one [V]
     void*               m_28;                // +0x28 [V]
     Unk_ViewportConsts* m_pViewportConsts;   // +0x30 [N]
-    uint8_t             pad_38[0x18];
+    uint8_t             pad_38[0x10];
+    Unk_ViewFrustum*    m_pFrustum;          // +0x48 [N assert 'm_pFrustum' 0xab11a4] (render-30)
     uint32_t            m_50;                // +0x50 view kind (1, 3, 4 tested) [V]
 };
 
@@ -613,7 +620,7 @@ struct Unk_1a7c208
 extern Unk_1a7c208 g_1a7c208;
 void* sub_0bb8ef0(Unk_1a7c208* pLib, uint32_t index);                // 0xbb8ef0 entry or NULL [V]
 
-// TU 1351 (path unknown) window-context drawing helpers, not reconstructed.  Roles [I].
+// TU 1351 (path unknown) window-context drawing helpers, defined in src/unsorted/tu_1351.cpp.  Roles [I].
 void     sub_0ba4920(Unk_WindowContext* pWin, uint32_t mode);               // render states
 void     sub_0ba4980(Unk_WindowContext* pWin, void* pShaders);              // bind shaders
 void     sub_0ba49b0(Unk_WindowContext* pWin, uint32_t prim, uint32_t count, uint32_t firstIndex,
@@ -663,22 +670,40 @@ struct Unk_SpotLightRec
 {
     Unk_Vec4f m_color;          // +0x00 [V]
     Unk_Vec4f m_pos;            // +0x10 [V]
-    uint8_t   pad_20[8];
-    float     m_28;             // +0x28 [V 0xc26b1d] role UNRESOLVED
+    float     m_20;             // +0x20 1 / (cos(a) - cos(b)) [V 0xb23a63] (render-48)
+    float     m_24;             // +0x24 -cos(b) * m_20 [V 0xb23a76] (render-48)
+    float     m_28;             // +0x28 [V 0xc26b1d] role UNRESOLVED; 0 or 1 / (1 - cos(b)) [V 0xb23a42]
     uint32_t  m_flags;          // +0x2c [V 0xc26d8e]
     Unk_Vec4f m_30;             // +0x30 [V 0xc26b2f] direction [I]
 };
 
-// Light lists scanned by sub_0c26b40 [V].
+// Directional light record, 0x20 bytes [V stride 0xb23af8] (render-48).
+struct Unk_DirLightRec
+{
+    Unk_Vec4f m_00;             // +0x00 source +0x00..+0x08, w source +0x38 [V 0xb23b11]
+    Unk_Vec4f m_10;             // +0x10 source +0x18..+0x20, w 0 [V 0xb23b2b]
+};
+
+// Light lists scanned by sub_0c26b40 [V].  0x70 bytes, built by
+// CreateLightListBasingOnLightTable (0xb22f20) [V alloc 0xb22f61] (render-48 filled the pads).
 struct Unk_LightLists
 {
-    uint8_t            pad_00[0x30];
+    Unk_Vec4f          m_00;        // +0x00 (0,0,0,1), or light env color * intensity [V 0xb23262, 0xb232a1]
+    Unk_Vec4f          m_10;        // +0x10 (1,0,0,0), or normalised light env direction [V 0xb2331e]
+    uint32_t           m_20;        // +0x20 byte size of the light record block [V 0xb231c5]
+    uint32_t           m_24;        // +0x24 sum of the dir light counts of slots 0..31 [V 0xb2307d]
+    uint32_t           m_28;        // +0x28 set to 1 by any valid slot [V 0xb23080]
+    uint32_t           m_2c;        // +0x2c bit 0: !g_181a770[0x3ee], bit 1: g_181a770[0x6d5] [V 0xb23231]
     uint32_t           m_numPoint;  // +0x30
     uint8_t            pad_34[4];
     Unk_PointLightRec* m_point;     // +0x38
     uint32_t           m_numSpot;   // +0x40
     uint8_t            pad_44[4];
     Unk_SpotLightRec*  m_spot;      // +0x48
+    uint32_t           m_numDir;    // +0x50 [V 0xb23218]
+    uint8_t            pad_54[4];
+    Unk_DirLightRec*   m_dir;       // +0x58 [V 0xb2321b]
+    uint8_t            pad_60[0x10];
 };
 
 // Packed dominant light written by the functions below: three vectors [V 0xc26ac0].
@@ -748,23 +773,41 @@ struct Unk_LightEnvRec
     uint8_t            pad_3c[4];
 };
 
+// One probe tree of a background, 0x60 bytes [V stride 0xb253c4] (render-30).  Filled by
+// CollectLightTreeNodeInfoStructure from the background and its light tree.
+struct Unk_ProbeTree
+{
+    Unk_Vec4f m_loc[2];         // +0x00 background locator (game or render frame) [V 0xb253dc]
+    uint32_t  m_20;             // +0x20 ceil(m_44 / m_48) * 16 [V 0xb2544b]
+    uint8_t   pad_24[4];
+    void*     m_28;             // +0x28 light tree +0x70 [V 0xb2541d]
+    void*     m_30;             // +0x30 light tree +0x78
+    void*     m_38;             // +0x38 light tree +0x80 [V 0xb2540e]
+    uint32_t  m_40;             // +0x40 running offset (manager +0x4018 before the add) [V 0xb2545a]
+    uint32_t  m_44;             // +0x44 light tree +0x24 & 0xffffff [V 0xb2542f]
+    uint32_t  m_48;             // +0x48 light tree +0x28 [V 0xb2543f]
+    uint32_t  m_4c;             // +0x4c background +0x100 [V 0xb253ff]
+    uint8_t   pad_50[0x10];
+};
+
 // Light-env manager [I one object: all offsets come from functions of this TU].
 struct Unk_LightEnvMgr
 {
     void AddHeadInfoToList(const Unk_HeadDirectionInfo* pInfo);   // 0xb24cb0 [N]
 
-    uint64_t              m_00;                     // +0x0000 [V 0xb22eb0]
+    Unk_LightLists*       m_00;                     // +0x0000 [V 0xb22eb0]; light lists [V 0xb22f6c] (render-48)
     uint8_t               pad_08[8];
     Unk_HeadDirectionInfo m_headInfo[0x200];        // +0x0010 [N kNumHeadDirectionInfo = 0x200]
-    uint8_t               pad_4010[4];
+    uint32_t              m_numProbeTree;           // +0x4010 [N assert 0xb2536b] (render-30)
     uint32_t              m_numHeadDirectionInfo;   // +0x4014 [N]
-    uint8_t               pad_4018[4];
+    uint32_t              m_4018;                   // +0x4018 sum of the probe trees' sizes [V 0xb25461] (render-30)
     uint32_t              m_401c[2];                // +0x401c record counts [V]
     uint8_t               pad_4024[4];
     Unk_LightEnvRec*      m_4028[2];                // +0x4028 record arrays [V]
-    uint8_t               pad_4038[0x4c40 - 0x4038];
+    uint8_t               pad_4038[8];
+    Unk_ProbeTree         m_probeTrees[32];         // +0x4040 [N kNumProbeTrees] [V 0xb253dc] (render-30)
     float                 m_4c40;                   // +0x4c40 [V] -1 after reset
-    uint32_t              m_4c44;                   // +0x4c44 [V]
+    uint32_t              m_4c44;                   // +0x4c44 [V]; used as 4 flag bytes by sub_0b23530 [V 0xb23a96] (render-48)
 };
 
 // Light probe query, 0x18 bytes [V 0xb25750]; 4 slots [N kMaxLightProbeQueries].
@@ -817,8 +860,28 @@ struct Unk_ForegroundLightEnvParams
     uint8_t          pad_1c[4];
     void*            m_20;      // +0x20 [V 0xc25d46] (mgr +0x4040 [V 0xb24d81])
     Unk_Vec4f*       m_28;      // +0x28 16-byte elements indexed by Unk_LightEnvRec::m_28 [V 0xc25d5d]
-    uint8_t          pad_30[0x70 - 0x30];
+    // +0x30..+0x68 and +0x74..+0xbf: written by sub_0b24d30 [V 0xb24da6..0xb24ec0] (render-30).
+    float            m_30;      // +0x30 2 * env +0x104
+    float            m_34;      // +0x34 min(1, 2 * (1 - env +0x104))
+    float            m_38;      // +0x38 2 * env +0x110
+    float            m_3c;      // +0x3c min(1, 2 * (1 - env +0x110))
+    uint32_t         m_40;      // +0x40 env +0x108
+    uint32_t         m_44;      // +0x44 env +0x114
+    uint32_t         m_48[2];   // +0x48 env +0x118
+    uint32_t         m_50[2];   // +0x50 env +0x120
+    uint32_t         m_58;      // +0x58 env +0x100
+    uint32_t         m_5c;      // +0x5c env +0x10a8
+    uint32_t         m_60;      // +0x60 g_181a770[0x3f0]
+    uint32_t         m_64;      // +0x64 caller's third argument
+    Unk_HeadDirectionInfo* m_68;   // +0x68 manager head-direction list
     float            m_70;      // +0x70 [V 0xc25d4b]
+    uint8_t          m_74;      // +0x74 g_181a770[0x6e7]
+    uint8_t          pad_75[3];
+    uint32_t         m_78;      // +0x78 g_181a770 +0x740
+    uint8_t          pad_7c[0x14];
+    Unk_Vec4f        m_90;      // +0x90 env +0x128
+    Unk_Vec4f        m_a0;      // +0xa0 (env +0x13c, +0x138, +0x140, 1)
+    Unk_Vec4f        m_b0;      // +0xb0 (env +0x144, +0x148, 0, 0)
 };
 
 // Job argument, 0x20 bytes per job [V 0xc25eed..0xc25f1f].
@@ -1142,9 +1205,11 @@ struct Unk_CubemapSet
     void*            m_6010;                  // +0x6010 buffer (sub_0b43570) [V 0xac6839]
     void*            m_6018;                  // +0x6018 buffer (sub_0b43570) [V 0xac6845]
     // (appended by o55-rnd-4)
-    uint8_t          pad_6020[0x30];
+    Unk_SsrPass      m_6020;                  // +0x6020 'SpecularProbeVS' / 'SpecularProbePS' [V 0xac677d] (render-30)
+    Unk_SsrPass      m_6038;                  // +0x6038 'SpecularProbeUnbounded{VS,PS}' [V 0xac67c1] (render-30)
     Unk_CubemapDraw  m_6050;                  // +0x6050 passed to sub_0ac62f0 [V 0xac7efe]
     Unk_ShaderPair   m_6098;                  // +0x6098 passed to sub_0ac62f0 [V 0xac7f0a]
+    void*            m_60a8;                  // +0x60a8 0 [V 0xac6751] (render-30)
 };
 
 // Element of the page table filled by sub_0ac7de0, 0x18 bytes [V 0xac7e9e].
@@ -1227,7 +1292,9 @@ void sub_0ac7f80(Unk_CubemapSet* pSet, Unk_GfxContext* pCtx, const Unk_RenderVie
 // same fields in the same order) [I same type].
 struct Unk_RenderViewCtx
 {
-    uint8_t      pad_00[0x10];
+    int32_t      m_00;          // +0x00 tested against 0 [V 0xab0d6f] (render-30)
+    uint8_t      pad_04[4];
+    uint8_t*     m_08;          // +0x08 block; +0x310 passed to sub_0b95580 [V 0xab1464] (render-30)
     Unk_1a88070* m_10;          // +0x10 [V 0xac7d0a, 0xb117cb]
 };
 const Unk_RenderCamera* sub_0abb180(const Unk_RenderViewCtx* pView);
@@ -1419,13 +1486,17 @@ void     sub_0ba1cd0(char* pOut);             // 0xba1cd0 "YYYYMMDD_hhmmss" (UTC
 void     sub_0ba3ce0();                       // 0xba3ce0
 const char* sub_0ba3cf0(int32_t face);        // 0xba3cf0 cube face name (PosX ... NegZ)
 const char* sub_0ba44e0(int32_t type);        // 0xba44e0 output type extension, '???' when > 6
-void     sub_0ba4490();                       // 0xba4490 request the screen-shot camera
+class CameraControl;                          // unk/camera.h
+CameraControl* sub_0ba4490();                 // 0xba4490 request the screen-shot camera; returns sub_0749c20's camera
+                                              // (was void; fixed by render-44, the caller stores rax [V 0x60e9f5])
 
 // Out-of-line helpers of the writers (0xba66e0 / 0xba6a30 in TU 1354, 0xba6df0 in TU 1355),
 // called by sub_0ba31f0.  Roles [I].
-void     sub_0ba6df0(const char* dir, const char* name, const Unk_ScreenShotBuffer* pBuffer,
+int32_t  sub_0ba6df0(const char* dir, const char* name, const Unk_ScreenShotBuffer* pBuffer,
                      uint32_t srcX, uint32_t srcY, Unk_ScreenShotSize outputSize,
                      int32_t type);           // 0xba6df0 hand-off of a frame (type 3 jpg, 4 server, 5 exr)
+                                              // (was void; fixed by render-49, callers test eax
+                                              // [V 0x75b7ef, 0x75c3cf])
 uint32_t sub_0ba66e0(int32_t compression, uint32_t width, uint32_t height, uint8_t* pOut);   // 0xba66e0 EXR header, returns bytes
 uint32_t sub_0ba6a30(int32_t compression, uint32_t y, uint32_t width, uint8_t* pOut,
                      const uint8_t* pRow, uint64_t rowOffset);   // 0xba6a30 EXR scan line, returns bytes
@@ -2015,10 +2086,15 @@ struct Unk_SubmitEntry;
 
 // Glyph batch of render/util/glyph.cpp (TU 1356; 0x10 bytes [V]).  Same declaration as the
 // file-local one in glyph.cpp (appended by o55-ndmisc-2 for frame-params.cpp, which calls Init).
+struct Unk_GlyphRenderCtx;   // glyph.cpp file-local layout (a window context: streams at +0x20 / +0x28)
+struct Unk_GlyphQuad;        // glyph.cpp file-local layout (4 vertices of 0x24 bytes)
 class Unk_GlyphBatch
 {
 public:
     void     Init(uint32_t maxGlyphs, uint32_t indexSlot);   // 0xba7f90
+    // render-52 (TU 1361 calls them): the glyph.cpp members, same prototypes as there.
+    void     FillVerts(Unk_GlyphRenderCtx* pCtx, const Unk_GlyphQuad* pQuad);   // 0xba7fd0 [N]
+    void     Draw(Unk_GlyphRenderCtx* pCtx, void** pCmdList);                   // 0xba83a0 [N]
     uint32_t m_maxGlyphs;   // +0x00 [V]
     uint32_t m_count;       // +0x04 [V]
     uint32_t m_drawn;       // +0x08 [V]
@@ -2367,13 +2443,27 @@ uint32_t sub_0b40af0(void** ppView, Unk_GfxDevice* pDevice, void* pTex, uint32_t
 uint32_t sub_0b419a0(void** ppUav, Unk_GfxDevice* pDevice, void* pTex, uint32_t mips);
 uint32_t sub_0b410f0(void** ppView, Unk_GfxDevice* pDevice, void* pObj, uint32_t a, uint32_t b);
 uint32_t sub_0b41e70(void** ppUav, Unk_GfxDevice* pDevice, void* pObj, uint32_t a);
-uint32_t sub_0b497f0(void** ppBuf, Unk_GfxDevice* pDevice, const Unk_AllocContext* pCtx, uint32_t size,
-                     uint32_t a, uint32_t flags, uint8_t b, const void* pData);
-uint32_t sub_0b496e0(void** ppBuf, Unk_GfxDevice* pDevice, const Unk_AllocContext* pCtx, uint32_t a,
-                     uint32_t b, uint16_t c, const void* pData);
+// TU 1314 (src/unsorted/tu_1314.cpp) buffer wrappers into *ppBuf.  The single declaration of
+// sub_0b492c0, sub_0b493f0, sub_0b495f0, sub_0b496e0, sub_0b497f0 and sub_0b49900 (render-64
+// declaration fix; identical to the definitions).  Evidence [V abi + disasm]: the result is the
+// sub_0b43500 byte (`mov al, bl`); rdi is only forwarded to sub_0b43500 / sub_0b2db90 (a handle
+// slot: callers pass bare void* slots, and buffers.cpp passes its +0x00 m_pMemory, so void** and
+// not Unk_Buffer*); rsi is never read, only forwarded to sub_0b43500 (Unk_GfxDevice*); rdx is
+// dereferenced for one dword copied into a local context (buffers.cpp's by-value Unk_GpuFormat
+// reaches it through the same hidden pointer).
+bool sub_0b492c0(void** ppBuf, Unk_GfxDevice* pDevice, const Unk_AllocContext* pCtx, const void* pData,
+                 uint32_t count, uint32_t stride, uint16_t a, uint32_t usage, uint32_t b);   // 'VertexBuffer'
+bool sub_0b493f0(void** ppBuf, Unk_GfxDevice* pDevice, const Unk_AllocContext* pCtx, const void* pData,
+                 uint32_t size, uint16_t format, uint32_t flag, uint32_t a);                 // 'IndexBuffer'
+bool sub_0b495f0(void** ppBuf, Unk_GfxDevice* pDevice, const Unk_AllocContext* pCtx, uint32_t stride,
+                 uint32_t count, uint16_t a, const void* pInit);                             // 'StructuredBuffer'
+bool sub_0b496e0(void** ppBuf, Unk_GfxDevice* pDevice, const Unk_AllocContext* pCtx, uint32_t stride,
+                 uint32_t count, uint16_t a, const void* pInit);                             // 'RwStructuredBuffer'
+bool sub_0b497f0(void** ppBuf, Unk_GfxDevice* pDevice, const Unk_AllocContext* pCtx, uint32_t size,
+                 uint16_t a, uint32_t b, uint8_t rw, const void* pInit);                     // 'RawBuffer'
+bool sub_0b49900(void** ppBuf, Unk_GfxDevice* pDevice, const Unk_AllocContext* pCtx, void* pBuf);   // 'FeedbackBuffer'
 uint32_t sub_0b43a10(void** ppView, Unk_GfxDevice* pDevice, void* pBuf, uint32_t a);
 uint32_t sub_0b423c0(void** ppUav, Unk_GfxDevice* pDevice, void* pBuf, uint32_t a);
-uint32_t sub_0b49900(void** ppSlot, Unk_GfxDevice* pDevice, const Unk_AllocContext* pCtx, void* pBuf);
 void     sub_0b2ffa0(Unk_GfxContext* pCtx, void* pSlot, void* pBuf);
 // ingame-shaders.cpp (TU 1233): an empty function [V 0xa9a820 is a lone `ret`].
 void     sub_0a9a820(void* pLib);
@@ -3215,8 +3305,15 @@ struct Unk_RenderTargetMgr                  // at least 0x7a60 bytes [I]
     void**            m_7a28;            // +0x7a28 [V] 3
     void**            m_7a30;            // +0x7a30 [V] 3
     void**            m_7a38;            // +0x7a38 [V] 3
-    uint8_t           pad_7a40[0x1c];
+    uint8_t           pad_7a40[4];
+    uint32_t          m_7a44;            // +0x7a44 [V 0xabf0f8] 0xc00 / 0x1000 by option (render-30)
+    uint32_t          m_7a48;            // +0x7a48 [V 0xabf0f1] 0x700 / 0x800 by option (render-30)
+    uint32_t          m_7a4c;            // +0x7a4c [V 0xabf10d] 0x400 / 0x800 (render-30)
+    uint32_t          m_7a50;            // +0x7a50 [V] 0x10 (render-30)
+    uint32_t          m_7a54;            // +0x7a54 [V] 8 (render-30)
+    uint32_t          m_7a58;            // +0x7a58 [V 0xabf1f3] sum of the sub_0abcc40 results (render-30)
     uint32_t          m_7a5c;            // +0x7a5c [V] cleared by sub_0abe100
+    uint64_t          m_7a60;            // +0x7a60 [V] cleared by the initialiser 0xac0590 (render-30)
 };
 
 // g_179f820 (display size, +0x08 / +0x0c [V 0xabdcdd]): Unk_179f820 in unk/ndlib-io.h.
@@ -3576,15 +3673,17 @@ struct Unk_NgenMeshE8 {
     bool       m_5d;
     uint8_t    pad_5e[2];
 };
+// render-1: vf_10 takes (context, draw view, onlyDirty) [V 0xb78e50 reads rsi / rdx / cl; thunk 0xb79830
+// zero-extends cl]; it was declared with no arguments.  No other override or call site in src.
 class Unk_NgenMeshSecondary {
 public:
     virtual ~Unk_NgenMeshSecondary();
-    virtual void vf_10();
+    virtual void vf_10(Unk_GfxContext* pCtx, const void* pView, bool onlyDirty);
 };
 class Unk_NgenMesh : public Unk_NgenMeshPrimary, public Unk_NgenMeshSecondary {
 public:
     virtual ~Unk_NgenMesh();
-    virtual void vf_10();
+    virtual void vf_10(Unk_GfxContext* pCtx, const void* pView, bool onlyDirty);   // 0xb78e50 (mesh.cpp)
     uint8_t           pad_148[8];
     int32_t           m_150;     // +0x150 sub-mesh count [V 0xb76615]
     uint8_t           pad_154[4];
@@ -4351,10 +4450,11 @@ void        PrepareConstants(Unk_NgenBindings* b, Unk_GfxContext* pCtx, const Un
                              void** out);                                     // 0xb695c0
 void        sub_0b69bf0(void);                                                // 0xb69bf0 creates g_1a75700
 void*       sub_0b666d0(const Unk_NgenShaderInfo* info, uint32_t index);      // 0xb666d0
-// Not reconstructed yet (material.cpp).
-bool        sub_0b66700(Unk_NgenShaderInfo* info, const Unk_NgenStringTable* table,
+// 0xb66700 'Initialize' [N] (render-43).  void and 'bool a6': the image never sets rax and reads
+// a6 as one byte (movzx, passed on to sub_0b63c70 as its bool); the caller ignored the result.
+void        sub_0b66700(Unk_NgenShaderInfo* info, const Unk_NgenStringTable* table,
                         Unk_NgenShaderDesc* desc, Unk_GeoMatSrc* rec, Unk_GeoMatSource* src, bool flag,
-                        int32_t a6, const char* name);   // 0xb66700 'Initialize' [N]; return unused
+                        bool a6, const char* name);
 void**      sub_0b6c4e0(Unk_NgenShaderCacheSide* cache, void* pDevice, const void* binary, uint32_t size,
                         void* a4, void* a5);             // 0xb6c4e0 pixel shader (side 0)
 void        sub_0b6c9c0(Unk_NgenShaderCacheSide* cache, void** shader);   // 0xb6c9c0 release (side 0)
@@ -4473,7 +4573,9 @@ void  sub_0b28810(void);
 void  sub_0c823c0(void* p);
 extern void*   g_1a39198;      // first argument of sub_0b28a30 [V 0xb3d6a4]
 extern uint8_t g_19734e0[];    // argument of sub_0b28f30 [V 0xb3d6ba]
-extern uint64_t g_1a391f0[4];
+extern uint64_t g_1a391f0[8];   // GPU memory statistics: [0] textures, [1] buffers, [2] render targets,
+                                // [3] depth; [4..7] their high-water marks [V 0xb3f7cc..0xb3f815, 0xb432c9]
+                                // (was [4]; widened by render-1)
 // Same prototypes as the definitions in ndgi-orbis-device-context.cpp (TU 1312) and ndgi-orbis.cpp
 // (TU 1311); called from TU 1313 (sub_0b437d0 / sub_0b437f0).
 void sub_0b305d0(Unk_GfxContext* pCtx, void* pBuffer, uint64_t dst, uint32_t size);
@@ -4517,10 +4619,10 @@ public:
     virtual void sub_0af3d10();                           // +0x20
     virtual void sub_0af3f90(void* p);                    // +0x28
     virtual void sub_0af3e20();                           // +0x30
-    virtual void vf_38() = 0;                             // +0x38
-    virtual void vf_40() = 0;                             // +0x40
+    virtual void vf_38(uint32_t id, float value) = 0;     // +0x38 (arguments: render-50, 0x612ca0)
+    virtual bool vf_40(uint32_t id) = 0;                  // +0x40 (arguments: render-50, 0x612ce0)
     virtual void sub_0af7d40();                           // +0x48 empty
-    virtual void vf_50();                                 // +0x50 0x612f40 (empty, outside this TU)
+    virtual void vf_50();                                 // +0x50 0x612f40 (empty; defined in hud.cpp, TU 606)
     virtual void sub_0af3ef0();                           // +0x58
     virtual void sub_0af3fb0(void* p);                    // +0x60
     virtual void sub_0af4250(void* p, uint32_t b);        // +0x68 (b not read here)
@@ -5401,15 +5503,27 @@ struct Unk_IbgBillboard
     int32_t         m_0c0;      // +0xc0
 };
 // Element of the prototype arrays of a level (0x110 bytes) [V 0xaa4746..0xaa474f].
+// render-48 filled +0x10..+0x100 from LoginLevel [V 0xaa39eb..0xaa3e43]; the (FLT_MAX, -FLT_MAX)
+// pair at +0x30 / +0x40 is written for every element before use (inlined constructor [I]).
 struct Unk_IbgPrototype
 {
-    uint8_t  pad_00[0x08];
-    void*    m_pMesh;           // +0x08 ngen mesh (sub_0b764f0 reads +0xe8) [I]
-    uint8_t  pad_10[0x08];
-    void*    m_018;             // +0x18 passed to sub_0b764f0
-    uint8_t  pad_20[0x94 - 0x20];
-    uint32_t m_094;             // +0x94 passed to sub_0b764f0 (unused by it)
-    uint8_t  pad_98[0x110 - 0x98];
+    uint8_t    pad_00[0x08];
+    void*      m_pMesh;         // +0x08 ngen mesh (Unk_NgenMesh; sub_0b764f0 reads +0xe8) [I]
+    void*      m_010;           // +0x10 element set of the geometry description (0x30-byte record) [V 0xaa3c94]
+    void*      m_018;           // +0x18 passed to sub_0b764f0; mesh +0xe8 -> +0x30 [V 0xaa3c76]
+    Unk_Vec4f  m_020;           // +0x20 bounding sphere (interactive): centre, w radius [V 0xaa3c6c]
+    Unk_Vec4f  m_030;           // +0x30 bounding box min (FLT_MAX before use) [V 0xaa3b68]
+    Unk_Vec4f  m_040;           // +0x40 bounding box max (-FLT_MAX before use) [V 0xaa3b72]
+    Unk_Vec4f  m_050[4];        // +0x50 mesh rows (interactive) [V 0xaa3b7c..0xaa3b9a]
+    int32_t    m_090;           // +0x90 unique prototype index (billboard) [V 0xaa3e0d]
+    uint32_t   m_094;           // +0x94 element count; passed to sub_0b764f0 (unused by it)
+    uint8_t    pad_98[0x08];
+    Unk_Vec4f  m_0a0[4];        // +0xa0 mesh rows, w 0 / 1 (billboard) [V 0xaa3de0..0xaa3dfb]
+    Unk_Vec4f* m_0e0;           // +0xe0 4 rows per element (operator new[], align 16) [V 0xaa3cbc]
+    uint8_t    pad_e8[0x08];
+    Unk_Vec4f  m_0f0;           // +0xf0 mesh row 3 (billboard) [V 0xaa3e04]
+    uint32_t   m_100;           // +0x100 hit count, 0 at login [V 0xaa3c9c]
+    uint8_t    pad_104[0x110 - 0x104];
 };
 // Per-level data registered by LoginLevel (slot table at +0xabe0) [V 0xaa440b, 0xaa4740..].
 struct Unk_IbgLevelData
@@ -5419,6 +5533,13 @@ struct Unk_IbgLevelData
     Unk_IbgPrototype* m_pPrototypesB;   // +0x10 count m_numB
     uint32_t          m_numA;           // +0x18
     uint32_t          m_numB;           // +0x1c
+    // render-48: the rest of the 0x40-byte block allocated by LoginLevel [V 0xaa408c..0xaa41e1].
+    uint32_t          m_numUniquePrototypes;   // +0x20 [N assert text]
+    uint32_t          m_numPivots;      // +0x24 numUniquePrototypeSpheres [N assert text]
+    uint32_t          m_numInstances;   // +0x28 elements of all billboard prototypes
+    uint8_t           pad_2c[4];
+    Unk_Vec4f*        m_pPivots;        // +0x30 params 4..6 of each element, w 1 [V 0xaa427e]
+    int32_t*          m_pFirstPivot;    // +0x38 first pivot of each unique prototype [V 0xaa420d]
 };
 // Queued script event (sub_0aa04c0 queues, sub_0aa0570 broadcasts) [V].
 struct Unk_IbgEventRequest
@@ -5478,7 +5599,7 @@ void            sub_0aa04c0(Unk_InteractiveBg* p, int32_t type, const Unk_Vec4f*
 void            sub_0aa0570(Unk_InteractiveBg* p);                              // broadcast queued events
 void            sub_0aa0800(Unk_InteractiveBg* p);                              // not reconstructed
 void            sub_0aa0ff0(Unk_InteractiveBg* p);                              // not reconstructed
-void            sub_0aa24e0(Unk_InteractiveBg* p, const Unk_RenderCamera* pCam);   // not reconstructed
+void            sub_0aa24e0(Unk_InteractiveBg* p, const Unk_RenderCamera* pCam);   // billboards (render-48)
 void            sub_0aa22e0(Unk_Mat44* pOut, const Unk_Vec4f* pDir, const Unk_Vec4f* pUp, bool keepDir);
 void            InteractiveBackgroundJob(uint64_t arg);                         // 0xaa2ea0 [N job name]
 void            InteractiveBackgroundBillboardsJob(uint64_t arg);               // 0xaa2f00 [N job name]
@@ -5486,7 +5607,7 @@ void            sub_0aa2f20(Unk_InteractiveBg* p, const Unk_RenderCamera* pCam);
 void            sub_0aa32a0(Unk_InteractiveBg* p);                              // wait for them
 Unk_DMenu*      sub_0aa3360(Unk_InteractiveBg* p);                              // debug menu
 bool            sub_0aa3300(Unk_DMenuItem* pItem, int32_t msg);                 // menu callback
-void            LoginLevel(Unk_InteractiveBg* p, Unk_Background* pBg);          // 0xaa3710 [N], not reconstructed
+void            LoginLevel(Unk_InteractiveBg* p, Unk_Background* pBg);          // 0xaa3710 [N]
 void            sub_0aa43b0(Unk_InteractiveBg* p, Unk_Background* pBg);         // logout level
 void            sub_0aa47f0(Unk_Background* pBg);    // g_179ca28 wrappers (level.cpp calls 0xaa47f0 / 0xaa4810)
 void            sub_0aa4810(Unk_Background* pBg);
@@ -5525,7 +5646,7 @@ void      sub_0b7fec0(Unk_ParticleRenderer* pThis, void* pDevice, Unk_MaterialTa
 void      sub_0b7ff60(Unk_ParticleRenderer* pThis, void* pMaterial);                   // unbind the 8 pools
 void      sub_0b80030(Unk_ParticleRenderer* pThis, Unk_MaterialTable* pTable);
 void      UpdateStaticJobData(Unk_ParticleRenderer* pThis, uint64_t numViews, Unk_EnvSource** ppSources,
-                              Unk_PartRenderInput* pInput);                             // 0xb801a0, not reconstructed
+                              Unk_PartRenderInput* pInput);                             // 0xb801a0 (render-50)
 bool      sub_0b80eb0(Unk_ParticleRenderer* pThis, bool skip);
 void      UpdateRender(Unk_ParticleRenderer* pThis, Unk_PartRenderInput* pInput, uint64_t numViews,
                        Unk_EnvSource** ppSources);                                      // 0xb80ef0
@@ -5811,7 +5932,7 @@ struct Unk_MeshInstEntry { bool m_visible; uint8_t pad_01[3]; int32_t m_index; }
 void sub_0b53160(Unk_InstancedSubMeshDrawable* pDrawable, Unk_GfxContext* pCtx, void* a2,
                  const Unk_MeshInstEntry* pEntries, int32_t count, const uint32_t* pMask);
 // Not reconstructed (DB names [N assert function strings]); parameter lists from the calls [V], types [I].
-bool UpdateInstanceStructuredBuffers(Unk_InstancedSubMesh* self, Unk_GfxContext* pCtx, uint32_t techId,
+void UpdateInstanceStructuredBuffers(Unk_InstancedSubMesh* self, Unk_GfxContext* pCtx, uint32_t techId,
                                      void* a2, const int32_t* pIndexes, int32_t count);   // 0xb527f0
 void UpdateConstants(Unk_MeshInstGroup* pGroup, void* a, void* b, void* a5, void* a8,
                      Unk_DrawItemTable* pItems, int32_t start, int32_t end);               // 0xb538d0
@@ -5951,5 +6072,2356 @@ extern uint8_t g_1629fa8[];   // same declaration as unk/common-audio.h; floats 
 // nd-effect-control.cpp (TU 794): builds the 0x1b0-byte effect request (same prototype as the
 // local one in nd-drawable-object.cpp).
 void sub_07b8050(void* p);
+
+// ---- render-30: scene-view.cpp (TU 1246), frustum-corners.cpp (TU 1273), lightenv-mgr.cpp
+// (TU 1309), render-target-mgr.cpp (TU 1253), cubemap-set.cpp (TU 1259), util/screen-shot.cpp
+// (TU 1350), vis-probe.cpp (TU 1271).  Roles [I] unless stated.
+// 'SetReflectionInfo' [N assert function name 0xab0cbc]; rsi is the caller's view context
+// (the r8 of sub_0ab1140) [V 0xa8ee9f].
+void SetReflectionInfo(Unk_SceneView* p, const Unk_RenderViewCtx* pView, const Unk_Vec4f* pPlane,
+                       const Unk_RenderCamera* pCam);
+// Frozen copy of the main view frustum and its valid flag; only sub_0ab1140 touches them
+// (lea form [V 0xab120f, 0xab121f]).
+extern Unk_ViewFrustum g_179f8a0;
+extern uint8_t         g_179faf0;
+
+// lightenv-mgr.cpp: the light environment the light-env update reads ('pLightEnv' [N assert
+// text 0x1175f2d]).  Only the offsets touched by sub_0b24d30 / BatchLightProbeQueries.
+struct Unk_LightEnv
+{
+    float     m_000[4];         // +0x000 x,y,z scaled by m_000[3] [V 0xb2327b] (render-48)
+    uint8_t   pad_010[0x10];
+    float     m_020[3];         // +0x020 direction, normalised [V 0xb232a5] (render-48)
+    uint8_t   pad_02c[0x14];
+    float     m_040;            // +0x040 [V 0xb2329a] (render-48)
+    float     m_044;            // +0x044 max(m_044, 1) [V 0xb232af] (render-48)
+    uint8_t   pad_048[0x100 - 0x48];
+    uint32_t  m_100;            // +0x100 [V 0xb24e1d]
+    float     m_104;            // +0x104 [V 0xb24d99]
+    uint32_t  m_108;            // +0x108
+    uint8_t   pad_10c[4];
+    float     m_110;            // +0x110 [V 0xb24dc4]
+    uint32_t  m_114;            // +0x114
+    uint32_t  m_118[2];         // +0x118
+    uint32_t  m_120[2];         // +0x120
+    Unk_Vec4f m_128;            // +0x128 [V 0xb24e6c]
+    float     m_138;            // +0x138
+    float     m_13c;            // +0x13c
+    float     m_140;            // +0x140
+    float     m_144;            // +0x144
+    float     m_148;            // +0x148
+    uint8_t   pad_14c[0x8c4 - 0x14c];
+    float     m_8c4[9];         // +0x8c4 3x3 rows for the probe query [V 0xb24f67]
+    uint8_t   pad_8e8[0x10a8 - 0x8e8];
+    uint32_t  m_10a8;           // +0x10a8 [V 0xb24e27]
+    float     m_10ac;           // +0x10ac spot light intensity scale [V 0xb238c2] (render-48)
+    uint8_t   pad_10b0[0x10d4 - 0x10b0];
+    float     m_10d4;           // +0x10d4 [V 0xb24e50, 0xb250f1]
+};
+// TU 1438 (path unknown; src/unsorted/tu_1438.cpp, render-44): evaluates the probe queries [I].  rcx is loaded
+// 32-bit by both callers [V 0xb24edd, 0xb250fa].
+void sub_0c23080(uint64_t numQueries, Unk_LightProbeQuery* pQueries, Unk_LightProbeResult* pResults,
+                 uint32_t numProbeTrees, Unk_ProbeTree* pProbeTrees, const Unk_Vec4f* pRow0,
+                 const Unk_Vec4f* pRow1, const Unk_Vec4f* pRow2, float scale);
+// 'BatchLightProbeQueries' [N]; same prototype as the local declaration in
+// particle/ngen/particle-light-probes.cpp (pArg0 = the manager, pLightEnv = Unk_LightEnv).
+struct Unk_JobHandle;
+void BatchLightProbeQueries(void* pArg0, Unk_LightProbeQuery* pQueries, uint64_t numQueries, void* pLightEnv,
+                            Unk_JobHandle* pCounter, float f);   // 0xb24f50
+// Light source records of a background light table (render-48): 0x3c bytes for point and
+// directional lights [V strides 0xb23022, 0xb23b20], 0x48 bytes for spot lights [V 0xb23055].
+struct Unk_LightSrc
+{
+    float    m_00[3];           // +0x00 [V 0xb236c4]
+    float    m_0c[3];           // +0x0c [V 0xb236fb]
+    float    m_18[3];           // +0x18 [V 0xb23b16]
+    uint8_t  pad_24[0xc];
+    uint32_t m_30;              // +0x30 flags: bits 0-1 copied, 0-2 falloff mode, 0x200 enabled [V 0xb235ca]
+    uint8_t  pad_34[4];
+    float    m_38;              // +0x38 [V 0xb2360f]
+};
+struct Unk_SpotLightSrc
+{
+    float    m_00[3];           // +0x00
+    float    m_0c[3];           // +0x0c
+    float    m_18[3];           // +0x18
+    uint8_t  pad_24[0xc];
+    uint32_t m_30;              // +0x30 flags: as Unk_LightSrc, plus 0x100, 0x400, 0x600, bits 11-12 [V 0xb2394e..0xb23a7d]
+    uint8_t  pad_34[4];
+    float    m_38;              // +0x38 [V 0xb237fa]
+    float    m_3c;              // +0x3c angle (cosines of 0.5 * m_3c taken) [I] [V 0xb23995]
+    float    m_40;              // +0x40 [V 0xb2398e]
+    float    m_44;              // +0x44 [V 0xb23930]
+};
+// Light tree of a background as read by CollectLightTreeNodeInfoStructure [V 0xb25312..0xb25436].
+// CreateLightListBasingOnLightTable / sub_0b23530 read the light table fields of the same
+// slot pointer (+0x10..+0x48, render-48).
+struct Unk_LightTreeData
+{
+    uint8_t  pad_00[0x10];
+    uint32_t m_10;              // +0x10 low 24 bits: point light count [V 0xb22fdc] (render-48)
+    uint8_t  pad_14[4];
+    uint32_t m_18;              // +0x18 low 24 bits: spot light count [V 0xb2302b] (render-48)
+    uint32_t m_1c;              // +0x1c low 24 bits: dir light count [V 0xb23032] (render-48)
+    uint8_t  pad_20[4];
+    uint32_t m_24;              // +0x24 low 24 bits: node count [I]
+    uint32_t m_28;              // +0x28 divisor of m_24 [V 0xb25436]
+    uint8_t  pad_2c[4];
+    Unk_LightSrc*     m_30;     // +0x30 point lights [V 0xb22ff6] (render-48)
+    uint8_t  pad_38[8];
+    Unk_SpotLightSrc* m_40;     // +0x40 spot lights [V 0xb2303e] (render-48)
+    Unk_LightSrc*     m_48;     // +0x48 dir lights [V 0xb23ad2] (render-48)
+    uint8_t  pad_50[0x70 - 0x50];
+    void*    m_70;              // +0x70
+    void*    m_78;              // +0x78
+    void*    m_80;              // +0x80
+};
+// 0x38-byte slot of the array passed to CollectLightTreeNodeInfoStructure; 32 slots
+// [V loop 0x20..0x720 step 0x38].
+struct Unk_LightTreeSlot
+{
+    uint8_t            pad_00[0x18];
+    Unk_Background*    m_bg;    // +0x18 [V 0xb2525d]
+    Unk_LightTreeData* m_tree;  // +0x20 [V 0xb25250]
+    uint8_t            pad_28[0x10];
+};
+// cubemap-set.cpp.  'CubemapSetData' [N assert message 0x116d349]: the record array is
+// converted in place from version 0 (0xc0-byte Unk_0ac5f60Src) to version 1 (0xd0-byte
+// Unk_0ac5f60Dst) by Login [V 0xac68de..0xac69f1].
+struct Unk_CubemapSetData
+{
+    Unk_0ac5f60Dst* m_00;       // +0x00 records
+    uint32_t        m_08;       // +0x08 record count
+    uint8_t         m_0c;       // +0x0c flag passed to sub_0ac6b90
+    uint8_t         m_0d;       // +0x0d version (0 or 1)
+};
+// 0x160-byte constant block of a cubemap built by sub_0ac6b90 [V 0xac6b4e size].
+struct Unk_CubemapConsts { Unk_Vec4f m[0x16]; };
+void sub_0ac6010(Unk_CubemapDraw* pDraw, Unk_GfxDevice* pDevice);
+void sub_0ac66f0(Unk_CubemapSet* pSet, Unk_GfxDevice* pDevice);
+void sub_0ac6890(Unk_CubemapSet* pSet, Unk_GfxDevice* pDevice, Unk_CubemapSetData* pData);   // 'Login' [N]
+// rdi is never read [V abi]; also called from TU 1297 (0xb03860).
+void sub_0ac6b90(void* unused, Unk_CubemapConsts* pOut, const Unk_0ac5f60Dst* pRec, bool flag);
+void sub_0ac6fc0(Unk_CubemapSet* pSet, Unk_GfxDevice* pDevice);
+// TU 1261 (path unknown), not reconstructed: sphere sizes and geometry [I] (see sub_0b49220 note).
+void sub_0aca400(uint32_t numLods, uint32_t* pIndexCounts, uint32_t* pNumVerts);
+void sub_0aca440(uint32_t numLods, uint16_t* const* ppIndices, float* pVerts);
+// render-target-mgr.cpp callees defined in ndgi (prototypes as defined there; no header held them).
+void sub_0b310b0(Unk_GfxContext* pCtx, const uint32_t* pTarget);                          // ndgi-orbis-device-context.cpp
+void sub_0b2cb30(void** ppCompute, uint64_t dst, uint64_t src, uint32_t dwords, bool b);   // ndgi-orbis.cpp
+void sub_0b2cca0(void** ppCompute, const void* pTarget);                                   // ndgi-orbis.cpp
+void sub_0ac0590();   // render-target-mgr.cpp: initialiser of g_17a1290 (init-table slot 0x15553f0)
+void sub_0abf690(Unk_RenderTargetMgr* self, int32_t a, int32_t b, int32_t c);   // render-target-mgr.cpp, set table
+// TU 1270 (path unknown), 29 KB, not reconstructed; dl is the only byte of rdx read [V abi].
+void sub_0ad4210(Unk_RenderTargetMgr* self, Unk_GfxDevice* pDevice, bool a);
+// screen-shot.cpp callees defined in ndgi-orbis-device.cpp (prototypes as defined there).
+bool CreateFeedbackTexture(void** ppTex, Unk_GfxDevice* pDevice, void* pSrcTex, uint16_t format);   // 0xb40550 [N]
+void sub_0b3d700(volatile int64_t* pValue);   // 0xb3d700 wait until *pValue == 1
+// frustum-corners.cpp (TU 1273).  pA / pB: 8 frustum corners each (as sub_0addb40 writes them).
+void sub_0aded00(Unk_Vec4f* pA, const Unk_Vec4f* pB);       // 0xaded00, caller sub_0b99860
+void sub_0ade2c0(Unk_Vec4f* pCorners, const Unk_Vec4* pPlanes);   // 0xade2c0 (2.6 KB, not reconstructed)
+// rcx is never read [V abi]; caller sub_0b23b50.
+void sub_0b24d30(Unk_LightEnvMgr* pMgr, uint32_t count, uint32_t c, void* unused, Unk_Vec4f* p28,
+                 Unk_LightEnvRec* pRecs, const uint8_t* p08, const Unk_LightEnv* pEnv);
+// render-48: pSlots is 64 Unk_LightTreeSlot (two halves of 32) [V 0xb22fb0, 0xb230b0].
+void CreateLightListBasingOnLightTable(Unk_LightEnvMgr* pMgr, uint32_t count, Unk_LightEnvRec* pRecs,
+                                       uint32_t index, const Unk_LightTreeSlot* pSlots,
+                                       const Unk_LightEnv* pEnv, int32_t mode);   // 0xb22f20 [N]
+void sub_0b23530(Unk_LightLists* pLists, uint32_t* pPoint, uint32_t* pSpot, uint32_t* pDir,
+                 const Unk_LightTreeData* pTable, uint8_t* pFlags, const Unk_LightEnv* pEnv);
+
+// ---- render-28: ngen/const-buffer-mgr.cpp (TU 1328), second pass ----
+// Constant-buffer description of a shader (0x30 bytes; arrays indexed in 0xb66700, which compares
+// m_type with 1 and 3 and reads m_20) [V 0xb63c70, 0xb67930].  Field roles [I].
+struct Unk_CBufferDesc
+{
+    const Unk_NgenParamDesc* m_pParams;      // +0x00 0x20-byte parameter records
+    int32_t                  m_numParams;    // +0x08
+    uint32_t                 m_size;         // +0x0c buffer bytes
+    uint32_t                 m_keyLo;        // +0x10 registry key
+    uint32_t                 m_scopeNameId;  // +0x14 converted by CBufferScope
+    uint32_t                 m_keyHi;        // +0x18
+    uint32_t                 m_type;         // +0x1c
+    uint32_t                 m_20;           // +0x20 read by 0xb66700
+    uint8_t                  pad_24[0xc];
+};
+// Registry g_1a53ad0: adds a reference to the layout of a description, building it on first use
+// (args 4, 6 and 7 are passed by 0xb66700 but never read) [V].
+Unk_CBufferInfo* sub_0b63c70(Unk_CBufferRegistry* pRegistry, const Unk_NgenStringTable* pTable,
+                             const Unk_CBufferDesc* pDesc, bool unused3, bool binary,
+                             void* unused5, void* unused6);                        // 0xb63c70
+void sub_0b648a0(Unk_CBufferRegistry* pRegistry, uint32_t key, int32_t delta);    // 0xb648a0
+// g_1a75690 (the list of all pools; Unk_1a75690 is defined in const-buffer-mgr.cpp).
+void sub_0b65320(Unk_1a75690* pList, Unk_CBufferPool* pPool);                     // 0xb65320 add
+void sub_0b653d0(Unk_1a75690* pList);                                             // 0xb653d0
+void sub_0b65660(Unk_1a75690* pList, Unk_CBufferPool* pPool);                     // 0xb65660 remove
+void sub_0b65710(Unk_1a75690* pList, void* pDevice, Unk_MaterialTable* pTable);   // 0xb65710
+void sub_0b65b60(Unk_1a75690* pList, Unk_MaterialTable* pTable);                 // 0xb65b60
+// ndgi-orbis-device.cpp (TU 1313): string pool add / remove (defined there; no header had them).
+const char* sub_0b3a9e0(const char* pString, const Unk_AllocContext* pCtx);       // 0xb3a9e0
+void        sub_0b3aa10(const char* pString);                                     // 0xb3aa10
+// ngen/material.cpp (TU 1329) parameter-name helpers used by sub_0b63c70 (same as their definitions).
+uint32_t sub_0b66080(const Unk_NgenParamName* p);                                 // 0xb66080
+uint32_t sub_0b66130(const Unk_NgenParamName* p);                                 // 0xb66130
+void     sub_0b66220(Unk_NgenParamName* out, const Unk_NgenStringTable* table,
+                     const Unk_NgenParamDesc* d);                                 // 0xb66220
+bool     sub_0b66270(const Unk_NgenParamName* p);                                 // 0xb66270
+void     CreateDefaultValue(const Unk_NgenParamName* pName, const Unk_NgenStringTable* table,
+                            void* dst, uint64_t sizeDefaultValue, bool binary,
+                            const Unk_NgenParamDesc* d, const Unk_CBufferParam* params,
+                            uint32_t numParams);                                  // 0xb66290
+// ngen/material.cpp vertex 'Apply' (0xb6a460 / 0xb6a7b0) callees in ndgi (TUs 1311-1313), declared
+// exactly as their definitions.  Unk_NdgiQword2 is the 16-byte V# returned in rax:rdx; its
+// definition is file-local in ndgi-orbis-device.cpp (material.cpp repeats it).
+struct Unk_NdgiQword2;
+uint32_t       sub_0b2a750(void** ppLayout);                                       // 0xb2a750 element count
+void           PrepareVertexStreams(void** ppOut, const void* hLayoutArg, void*, void* const* ppBuf,
+                                    const uint32_t* pStrides, void*, const uint32_t* pOffsets,
+                                    uint32_t count);                               // 0xb2f1b0 [N]
+bool           sub_0b438f0(void* const* ph);                                       // 0xb438f0 handle set
+Unk_NdgiQword2 sub_0b43960(void* const* ph);                                       // 0xb43960 V# of a buffer
+bool           sub_0b43eb0(const uint32_t* p);                                     // 0xb43eb0 V# base != 0
+// Pass-slot table searched by sub_0b6c0e0 (0x22 entries of 0x20 bytes, .data.rel.ro) [V 0xb6c145,
+// 0xb6c1fe, 0xb6c245, 0xb6c4a4]: technique name (m_00) or its instanced variant (m_08), pass name
+// (m_10), and the pass slot (0..31).  Defined in the image only.
+struct Unk_NgenPassSlotEntry
+{
+    const char* m_00;
+    const char* m_08;
+    const char* m_10;
+    int32_t     m_slot;
+    uint32_t    pad_1c;
+};
+extern const Unk_NgenPassSlotEntry g_14f1a10[0x22];
+// ngen/meshraycaster.cpp (TU 1325, render-28): buffer creation of ndgi-orbis-device.cpp, declared
+// as its definition.
+bool sub_0b43500(void** ppBuf, Unk_GfxDevice* pDevice, const Unk_AllocContext* pCtx, const uint64_t* pDesc,
+                 const void* pInit, uint32_t a, uint8_t b);                       // 0xb43500
+
+// ---- render-26: post/post-shading-win.cpp (TU 1336), post/post-geometry.cpp (TU 1340),
+// shadowing/shadow-frustum.cpp (TU 1344) ----
+// Post-shading functions (first argument g_1a75f30 as in the o55-rnd-6 block above).  Settings
+// pointers are read at raw offsets: their type is UNRESOLVED (the +0x4a8 float is the same field
+// as Unk_1a88070::m_4a8 [I]).
+void  sub_0b86770(uint8_t* pRender);                                    // 0xb86770 allocate 12 Unk_PostBuffer slots
+// Shader name tables read by 0xb86960 (.bss next to g_1a75f30, filled elsewhere [I]):
+// 0xa1 compute shaders {pointer slot of g_1a75f30, name id} and 0xb8 shader triples
+// {record index, vs, gs, ps name ids} [V 0xb869ce, 0xb86a03..0xb86a36].
+struct Unk_PostCsName      { uint32_t m_slot; uint32_t m_nameId; };
+struct Unk_PostShaderName  { uint32_t m_slot; uint32_t m_vs; uint32_t m_gs; uint32_t m_ps; };
+// Record of the table at g_1a75f30 +0x7d0 (0x1158 bytes = 185 records) [V 0xb86a6e].
+struct Unk_PostShaderRecord { void** m_vs; void** m_ps; void** m_gs; };
+extern Unk_PostCsName     g_1a767c0[0xa1];
+extern Unk_PostShaderName g_1a76ce0[0xb8];
+bool  sub_0b86960(uint8_t* pRender, Unk_GfxDevice* pDevice);             // 0xb86960 (caller PostShaderLoading)
+void  sub_0b870b0(float* pScale, float* pBias, const uint8_t* pParams);  // 0xb870b0 (caller 0xb93f40)
+void* sub_0b88330(uint8_t* pRender, Unk_GfxContext* pCtx, const uint8_t* pSettings,
+                  const Unk_RenderCamera* pCam);                        // 0xb88330 no callers
+void* UpdatePostProcessingCsConst(uint8_t* pRender, Unk_GfxContext* pCtx, const uint8_t* pSettings,
+                                  const Unk_RenderCamera* pCam);        // 0xb88550 [N assert function]
+void* sub_0b88800(uint8_t* pRender, Unk_GfxContext* pCtx);             // 0xb88800
+void* sub_0b89a50(uint8_t* pRender, Unk_GfxContext* pCtx, const uint8_t* pSettings,
+                  const Unk_RenderCamera* pCam);                        // 0xb89a50
+void  sub_0b8a140(uint8_t* pRender, Unk_GfxContext* pCtx, const uint8_t* pSettings,
+                  const Unk_RenderCamera* pCam);                        // 0xb8a140 (caller 0xa8ecb0)
+void* sub_0b8a4f0(uint8_t* pRender, Unk_GfxContext* pCtx, const Unk_RenderViewCtx* pView,
+                  const Unk_RenderCamera* pCam);                        // 0xb8a4f0
+// TU 1250 (path unknown): view data + 0x54a0 [V 0xabb430]; floats +0x00..+0x14 read by 0xb89680.
+const float* sub_0abb430(const Unk_RenderViewCtx* pView);
+// TU 1335 (path unknown, src/unsorted/tu_1335.cpp): fills part of the constant block of
+// UpdatePostProcessingCsConst from the settings; result unused [V 0xb885e3].  Roles [I].
+// render-1: the last argument is a bool (only its low byte is tested [V 0xb84f0b]).
+extern uint8_t g_1a75af0[];
+void  sub_0b84df0(uint8_t* pObj, void* pConst, const uint8_t* pSettings, bool a);
+// Settings block read by the post-shading constants (+0x120..+0x128, +0x171..+0x184,
+// +0x348, +0x710..+0x720).  Same declaration as unk/camera.h and unk/level.h.
+extern uint8_t g_181a770[];
+// post-geometry.cpp: CreateSphere [N assert function] (not reconstructed); 0xb933c0 passes
+// (10, 20, 180.0) and (10, 20, 45.0) [V 0xb934a1..0xb934d7].  Parameter roles UNRESOLVED.
+void  CreateSphere(Unk_PostGeoMesh* pMesh, void* pDesc, uint32_t a, uint32_t b, float f);   // 0xb922e0
+// sub_0b933c0 (uint8_t*, Unk_GfxDevice*): declared above with the render-mgr.cpp callees.
+void  sub_0b93730(Unk_PostGeometry* pGeo, Unk_GfxContext* pCtx, const Unk_RenderViewCtx* pView);   // 0xb93730 compute pass
+void  sub_0b87310(const void* pUnused, float* pOut0, float* pOut1, float* pOut2, float* pOut3, float* pScale,
+                  const uint8_t* pSettings);                            // 0xb87310 (TU 1337/1338 callers)
+// shadow-frustum.cpp: work area passed to sub_0b98b60 by view-frustum.cpp (it writes the eight
+// box corners first, 0xad3383).  Offsets [V 0xb98b81..0xb98ba8]; capacities INFERRED.
+struct Unk_ShadowWork
+{
+    Unk_Vec4f         m_verts[0x100];   // +0x0000 clip vertices (8 corners, then created ones)
+    Unk_ShadowFace    m_faces[12];      // +0x1000 face pool (Unk_ShadowHull::m_68)
+    Unk_ShadowClipCtx m_ctx;            // +0x1180 clip context; reused as Unk_ShadowEdgeList by 0xb98590
+};
+void  sub_0b98590(const Unk_ShadowHull* pHull, Unk_ViewFrustum* pVF, const Unk_RenderCamera* pCam,
+                  const Unk_Vec4f* pVerts, Unk_ShadowEdgeList* pList);   // 0xb98590 planes from a hull
+// Debug line vertex written by 0xb98fb0 (12 bytes; 0x180 bytes = 32 vertices) [V].
+struct Unk_DebugLineVertex { float m_x; float m_y; uint32_t m_color; };
+extern float g_153d9f0[4];   // .data colours read by 0xb98fb0 (+0x00..+0x0c) [V]; roles [I]
+extern float g_153d9d0[4];
+Unk_DebugLineVertex* sub_0b98fb0(const Unk_RenderCamera* pCam, const Unk_Mat44* pM, const Unk_Mat44* pM2,
+                                 const Unk_Vec4f* pCorners);   // 0xb98fb0 no callers
+
+// ---- render-29: interface/material-table.cpp (TU 1294), second batch ----
+struct Unk_SpinLock;              // unk/memory.h
+struct Unk_MaterialTable;         // unk/ndlib-util.h
+struct Unk_GeoBuildArgs;
+struct Unk_GeoMaterialGroup;
+struct Unk_1a75690;
+struct Unk_NgenMaterial;
+struct Unk_NgenMatParam;
+// Lock around the material-parameter patch lists; owned by this TU (cleared by its static
+// initialiser 0xaff2f0) [V].  Same object as the extern in script-material-param.cpp.
+extern Unk_SpinLock g_181e670;
+// One parameter description produced by sub_0aef4f0 (TU 1283), 0x40 bytes [V 0xafe6b6 stride].
+struct Unk_MaterialParamInfo
+{
+    char      m_name[0x30];       // +0x00 compared case-insensitively with the parameter name [V]
+    uint32_t* m_dest;             // +0x30 destination word(s) [V 0xafe7b0]
+    uint32_t  m_numValues;        // +0x38 (assert text 'paramTable[iFound].m_numValues')
+    uint32_t  pad_3c;
+};
+struct Unk_MaterialParamInfoList  // filled by sub_0aef4f0; 256 entries, count after them [V frame]
+{
+    Unk_MaterialParamInfo m_items[0x100];
+    int32_t               m_count;    // +0x4000 (signed: movsxd; jle) [V]
+};
+void sub_0aef4f0(Unk_MaterialParamInfoList* out, Unk_NgenMaterial* mat, Unk_NgenMatParam* pass);   // TU 1283 thunk
+void sub_0b65710(Unk_1a75690* pMgr, void* pDevice, Unk_GeoBuildArgs* pTable);   // const-buffer-mgr.cpp (TU 1328)
+void     sub_0afda60(Unk_TextureCollectionSet* p);                                       // 0xafda60 build collections
+void     sub_0afdd60(Unk_MaterialTable* t);                                              // 0xafdd60 release
+void     LogoutMaterialParamTable(Unk_MaterialTable* t);                                 // 0xafde50 [N]
+uint32_t sub_0afe000(Unk_MaterialTable* t, const char* name);                            // 0xafe000 index or -1
+void     MaterialParamTableCb(void* ctx, uint32_t nameId, uint32_t typeId, uint64_t value);   // 0xafe4f0 [N]
+// 0xafeee0: three arguments [V abi; caller 0xb6b9c6 passes rdx]; the two-argument declaration
+// above (ngen/material.cpp section) lacks the key.
+Unk_NgenEffect* sub_0afeee0(Unk_GeoBuildArgs* args, const char* name, uint64_t key);
+void     LoginMaterialTable(Unk_MaterialTable* t, uint32_t key);                          // 0xafefd0 [N]
+void     sub_0aff100(void* pTable);                                                       // 0xaff100 logout
+
+// ---- render-21: ndgi/ndgi-orbis-device.cpp (TU 1313), third pass ----
+// Same prototypes as the definitions in ndgi-orbis.cpp (TU 1311); called by 0xb43d00..0xb43d20.
+void     sub_0b2de20(const void* p, uint32_t value);
+uint32_t sub_0b2de60(const void* p);
+void     sub_0b2dea0(const void* p, int16_t slot);
+
+// ---- ngen/mesh.cpp (TU 1330, render-25) ----
+extern uint8_t g_15383c6;     // .data 1; wind shader constant +0x8c (mesh.cpp 0xb6fb20; also sub_08b4ac0)
+// material.cpp (TU 1329), same prototype as the definition (caller mesh.cpp 0xb752a0).
+bool sub_0b6b000(Unk_NgenMatParam* pass, Unk_GfxContext* pCtx, const Unk_NgenCbView* views, void* const* texA,
+                 void* const* texB, Unk_NgenRuntimeTex* const* pRuntime, const Unk_NgenDrawState* state,
+                 void* vertexBuffers, void* a8, void** textures, const void* p4, uint8_t mask);
+// Planes tested by sub_0b79850 (mesh.cpp): count, then 16-byte planes from +0x10 [V 0xb79850].
+struct Unk_NgenPlaneSet
+{
+    uint32_t  m_00;
+    uint8_t   pad_04[0xc];
+    Unk_Vec4f m_10[1];
+};
+// mesh.cpp 0xb79850: false when the transformed box is behind one of the planes (caller
+// UpdateConstants, mesh-gpu-inst.cpp).
+bool sub_0b79850(const Unk_Vec4f* pMin, const Unk_Vec4f* pMax, const Unk_NgenPlaneSet* pPlanes,
+                 const Unk_Vec4f* pXform);
+// mesh-gpu-inst.cpp: render-25 changed UpdateInstanceStructuredBuffers (above) from bool to void
+// (0xb527f0 sets no return value).  Semantic names indexed 0..0x81 (.data.rel.ro 0x14f0dd0, read by
+// 0xb527f0; owner TU UNRESOLVED, not defined in src/).
+extern const char* const g_14f0dd0[0x82];
+
+// ===========================================================================
+// interface/fg-instance.cpp (TU 1293, render-24).  Instance layout: file-local overlay
+// Unk_FgInstView in fg-instance.cpp (see docs/subsystems/ndlib-render.md).  Declarations of the
+// TU already above (sub_0afb770, sub_0afb700, sub_0afb220, sub_0afc910,
+// AllocateShaderInstanceParams, sub_0afca80, sub_0afb7f0, sub_0afc2e0) and in unk/foreground.h
+// (constructor, sub_0afb120, sub_0afb870) are not repeated.  Roles [I] unless noted.
+// ===========================================================================
+class  Unk_AllocatorPool_14f47b0;    // corelib/memory/allocator-pool.h
+struct Unk_FgMeshInstData;           // 0x170-byte 'MeshInstanceData' [N]; layout in fg-instance.cpp
+struct Unk_MaterialTableEntry;       // unk/ndlib-util.h
+struct Unk_NgenSubMesh;              // file-local to mesh.cpp
+struct Unk_NgenMatBind;              // file-local to mesh.cpp
+struct Unk_NgenBlendWeights;         // file-local to mesh.cpp
+struct Unk_NgenMeshArrays;           // file-local to mesh.cpp
+extern Unk_AllocatorPool_14f47b0* g_181e660;   // pool of the material-swap arrays [V 0xafb870]
+void   sub_0afb610(void* p);                                                         // pool free (slot +0x58)
+void*  sub_0afb880(uint32_t size);                                                   // pool alloc (slot +0x48, align 8)
+Unk_MaterialTableEntry* sub_0afb8b0(Unk_FgInstance* pInst, void* pUnused, int32_t iSubMesh);   // rsi not read [V abi]
+void   sub_0afb9e0(Unk_FgInstance* pInst, const char* from, const char* to);        // ChangeMaterialByName [N]
+void   sub_0afbb40(Unk_FgInstance* pInst, uint32_t from, uint32_t to);              // ChangeMaterialByName (ids) [N]
+void   sub_0afbcb0(Unk_FgInstance* pInst, bool enable, void* pSource, void* pAnim);  // fill morph/blend weights
+void   sub_0afbf50(Unk_FgInstance* pInst, void* p);                                  // data +0xe8
+void*  sub_0afbfe0(Unk_FgInstance* pInst);                                           // data +0xe8
+void   sub_0afc070(Unk_FgInstance* pInst, float value);                              // data +0xe0, flag 8
+float  sub_0afc110(Unk_FgInstance* pInst);                                           // data +0xe0 or -1
+void   sub_0afc1b0(Unk_FgInstance* pInst, const Unk_Vec4f* pParams);                 // SetListenModeParams [N]
+void   sub_0afc3d0(Unk_FgInstance* pInst, const Unk_Vec4f* pA, const Unk_Vec4f* pB, const Unk_Vec4f* pC,
+                   uint32_t d);                                                      // SetHighlight [N]
+bool   sub_0afc500(Unk_FgInstance* pInst, float a, float b, float c, float d);       // add a slot
+float  sub_0afc6d0(Unk_FgInstance* pInst, float x, float y);                         // distance to the slots
+void*  sub_0afc920(Unk_FgInstance* pInst);                                           // shader params +0x90
+float  sub_0afc9c0(Unk_FgInstance* pInst, uint32_t row, uint32_t col);
+bool   sub_0afcba0(Unk_FgInstance* pInst, uint32_t row, uint32_t col, float value);
+bool   sub_0afccf0(Unk_FgInstance* pInst, Unk_Vec4f* pOut, uint32_t row);
+bool   sub_0afcdb0(Unk_FgInstance* pInst, uint32_t row, const Unk_Vec4f* pValue);
+void   sub_0afcee0(Unk_FgInstance* pInst, Unk_FgMeshInstData* pDst);                 // per-frame snapshot
+void   sub_0afd010(Unk_FgInstance* pInst, const Unk_FgMeshInstData* pData);          // apply to the mesh
+// Callees of fg-instance.cpp in other TUs (prototypes from `abi` and the call sites).
+void*  sub_0afae20(void* pMeshData, const char* prototypeName);   // TU 1292: prototype lookup ("Prototype '%s' does not exist")
+float  sub_09f6b30(void* pAnim, int32_t index);                   // TU 1113 [V abi: rdi deref, esi, xmm0 return]
+void   sub_0b720a0(Unk_NgenMeshArrays* p, uint32_t count, const float* pWeights, void* pParams90,
+                   bool flag);                                    // mesh.cpp (not reconstructed)
+// mesh.cpp (TU 1330) definitions, same prototypes as there.
+void   sub_0b78c80(Unk_NgenMesh* mesh, void* pDevice, Unk_CBufferPool* pPool, uint32_t scope, uint32_t a);
+void   sub_0b78d20(Unk_NgenMesh* mesh, Unk_CBufferPool* pPool, uint32_t scope);
+void   sub_0b77e70(Unk_NgenMesh* mesh, const Unk_Vec4f* pRows);
+void   sub_0b76500(Unk_NgenMesh* mesh, void* p);
+void   sub_0b76510(Unk_NgenMesh* mesh, void* p);
+void   sub_0b779f0(Unk_NgenMesh* mesh, const Unk_Vec4f* pBox);
+void   sub_0b77b60(Unk_NgenMesh* mesh);
+void   sub_0b77ba0(Unk_NgenMesh* mesh);
+void   sub_0b77bc0(Unk_NgenMesh* mesh);
+void   sub_0b77be0(Unk_NgenMesh* mesh);
+void   sub_0b77c00(Unk_NgenMesh* mesh);
+void   sub_0b711b0(Unk_NgenBlendWeights* pWeights, uint32_t count, const float* pValues);
+void   sub_0b75980(Unk_NgenSubMesh* pSub, Unk_NgenMaterial* pMat, const Unk_NgenMatBind* pBind);
+// material.cpp (TU 1329), same prototype as the definition.
+void*  sub_0b6bdd0(const Unk_NgenMaterial* m);
+
+// ---- scene-rendering.cpp (TU 1248, render-23) ----
+// Callees in other TUs, same prototypes as their definitions.
+// compute-queue-mgr.cpp (TU 1327) defines Unk_ComputeQueueMgr and its instance g_1a53a70
+// file-locally; member declarations only here (the Itanium names do not depend on the layout).
+// Proposal: move the class definition here and drop the file-local copy.
+struct Unk_ComputeQueue;
+class Unk_ComputeQueueMgr {
+public:
+    bool MapComputeQueue(Unk_ComputeQueue* pQueue, int32_t pipeId, int32_t queueId, uint32_t arg);   // 0xb619c0 [N]
+    bool UnmapComputeQueue(Unk_ComputeQueue* pQueue);                                                 // 0xb61c00 [N]
+};
+extern Unk_ComputeQueueMgr g_1a53a70;
+// ndgi-orbis.cpp (TU 1311):
+bool sub_0b2d280(void** ppOut, uint32_t size);                // compute queue with a size-byte ring
+void sub_0b2d450(void** ppQueue);                             // Release [N assert function]
+void sub_0b2bc30(void* pOut, const char* name);
+bool sub_0b2bc50(void** ppOut, uint32_t type, uint32_t size);
+void sub_0b2bdf0(void** ppCompute, bool flag);
+// mesh.cpp (TU 1330): Unk_NgenSubMesh is file-local there.
+struct Unk_NgenSubMesh;
+void sub_0b77ae0(Unk_NgenMesh* mesh);
+void sub_0b77d30(Unk_NgenMesh* mesh);
+void sub_0b77f40(Unk_NgenMesh* mesh);
+void sub_0b77ff0(Unk_NgenMesh* mesh);   // the callers in TU 1248 pass a second argument it never reads [V 0xab2003]
+void sub_0b74520(Unk_NgenSubMesh* pSub);
+// const-buffer-mgr.cpp (TU 1328): Unk_CBufferBindList is file-local there (8 lists of 0x18 bytes;
+// same layout as 8 Unk_NgenCbView).
+struct Unk_CBufferBindList;
+void sub_0b63b20(Unk_CBufferBindList* pLists);
+// scene-rendering.cpp itself (callers in other TUs).  Roles [I].
+struct Unk_FgSceneView;      // scene-rendering.cpp
+struct Unk_SceneRenderFrame; // scene-rendering.cpp
+// Kicks the per-frame update jobs (backgrounds, foreground instances, deformers, vertex streams)
+// and waits for them [V 0xab2170]; callers 0xa8ecb0, 0xad3d60.
+void sub_0ab2170(Unk_179faf8* p, Unk_FgSceneView* pFgSceneView, Unk_BackgroundMgr* pMgr,
+                 const Unk_Vec4f* pPos, Unk_SceneRenderFrame* pFrame, void* pJobOwner);
+// LUT scale / bias of a LUT name id (callers UpdateConstants 0xb538d0, 0xb78e50, 0xb79a20).
+struct Unk_LutScaleBias {
+    Unk_Vec4f m_scale;      // +0x00 1 / (max - min), w 0
+    Unk_Vec4f m_bias;       // +0x10 -min / (max - min), w 0
+    void*     m_view;       // +0x20 LUT view, or the manager's default view
+};
+void sub_0ab2f00(Unk_LutScaleBias* pOut, uint32_t nameId);
+
+// ---- render-29: gui/hud-quad.cpp (TU 1290), second batch ----
+// HUD clip rectangle (x, y, w, h in 1280x720 pixels) and its enable flag, set by sub_0af95a0 /
+// sub_0afa3f0 and read by sub_0af9ab0 and by game TUs 382..620 [V xrefs].  Defined in hud-quad.cpp.
+extern uint32_t g_181e630[4];
+extern bool     g_181e640;
+// Rectangle with nine-slice border and colour, 0x40 bytes [V 0xafa380].
+struct Unk_HudSliceRect
+{
+    Unk_HudRect m_rect;          // +0x00 size, position, texcoord corners
+    Unk_HudVec2 m_border;        // +0x20 border size in pixels
+    Unk_HudVec2 m_uvBorder;      // +0x28 border size in texcoords
+    Unk_Vec4f   m_color;         // +0x30 multiplied into the colour argument
+};
+// Rectangle with a colour, 0x20 bytes [V 0xaf8320].
+struct Unk_HudColorRect
+{
+    float     m_w, m_h;          // +0x00
+    float     m_x, m_y;          // +0x08
+    Unk_Vec4f m_color;           // +0x10
+};
+struct Unk_HudQuad;
+struct Unk_HudVertex;
+struct Unk_HudQuadState;
+void sub_0af8210(Unk_HudQuad* pQuad, const Unk_HudRect* pRect, const Unk_HudVec2* offset, const Unk_Vec4f* color0,
+                 const Unk_HudVec2* uv0, const Unk_HudVec2* uv1, const Unk_Vec4f* color1);        // 0xaf8210
+void sub_0af8320(Unk_HudQuad* pQuad, const Unk_HudColorRect* pRect, const Unk_HudVec2* offset,
+                 const Unk_Vec4f* color0, const Unk_HudVec2* uv0, const Unk_HudVec2* uv1,
+                 const Unk_Vec4f* color1);                                                        // 0xaf8320
+void sub_0af8420(Unk_HudQuad* pQuad, const Unk_HudVec2* center, float angle);                     // 0xaf8420 rotate
+void sub_0af8570(const Unk_HudQuad* pQuad, Unk_HudVertex* v);                                     // 0xaf8570
+void sub_0af86a0(const Unk_HudQuad* pQuad, Unk_HudQuad* pOut);                                    // 0xaf86a0
+void sub_0af95a0(uint32_t x, uint32_t y, uint32_t w, uint32_t h);                                 // 0xaf95a0 set clip
+void sub_0af9970(Unk_HudQuadState* pState, const Unk_HudQuad* pQuad, float a);                    // 0xaf9970
+void sub_0af9f30(Unk_HudQuadState* pState, const Unk_HudVec2* pos, const Unk_HudVec2* end,
+                 const Unk_HudVec2* border, const Unk_HudVec2* uv0, const Unk_HudVec2* uv1,
+                 const Unk_HudVec2* uvBorder, const Unk_Vec4f* color);                            // 0xaf9f30 nine-slice
+void sub_0afa380(Unk_HudQuadState* pState, const Unk_HudSliceRect* pRect, const Unk_HudVec2* offset,
+                 const Unk_Vec4f* color);                                                         // 0xafa380
+void sub_0afa3f0(void* pUnused, uint32_t x, uint32_t y, uint32_t w, uint32_t h);                  // 0xafa3f0 set clip
+// End_Actual [N] (0xaf90f0, not reconstructed): the fourth argument is a pointer (tested, NULL
+// replaced by the relro value at 0x1512df0) [V 0xaf910e]; unk/ndlib-gui.h declares it uint32_t.
+void sub_0af90f0(void* pBatch, const Unk_HudTextures* pTextures, const uint32_t* pClip, void* p);
+
+// ---- render-29: gui/nd-hud.cpp (TU 1289), second batch ----
+// Textured HUD sprite record drawn by sub_0af69d0, 0x54 bytes used [V 0xaf69ea..0xaf6bda].  The
+// material reference is cached like Unk_NdHudMatCache but with other offsets.
+struct Unk_NdHudSprite
+{
+    uint32_t    m_fallbackId;   // +0x00 id used when m_id is 0 (then stored in m_id)
+    uint32_t    pad_04;
+    uint32_t    m_level;        // +0x08 0x4240ef2e selects the global table (kind 1)
+    uint32_t    m_id;           // +0x0c
+    int32_t     m_index;        // +0x10 cached index; negative = not resolved yet
+    Unk_HudVec2 m_size;         // +0x14
+    Unk_HudVec2 m_pos;          // +0x1c added to the offset argument
+    bool        m_rotate;       // +0x24 rotate to face m_dir
+    uint8_t     pad_25[3];
+    Unk_HudVec2 m_dir;          // +0x28
+    float       m_color[3];     // +0x30 r, g, b
+    float       m_alpha;        // +0x3c multiplied by the alpha argument
+    bool        m_flipU;        // +0x40 swaps u0 / u1
+    bool        m_flipV;        // +0x41 swaps v0 / v1
+    uint8_t     pad_42[2];
+    float       m_uv[4];        // +0x44 u0, v0, u1, v1
+};
+struct Unk_HudQuadState;
+void sub_0af69d0(void* pBatch, Unk_NdHudSprite* pSprite, const Unk_HudVec2* pOffset, float alpha);   // 0xaf69d0
+void sub_0af6c00(void* pBatch, Unk_HudTexRef ref, const Unk_Vec4f* pColor, bool rotate, bool scaleAlpha,
+                 Unk_HudVec2 pos, Unk_HudVec2 size, Unk_HudVec2 dir, Unk_HudVec2 uv0, Unk_HudVec2 uv1);   // 0xaf6c00
+void sub_0af6de0(void* pBatch, Unk_HudTexRef ref, Unk_Vec4f* pColor, bool rotate, float f, Unk_HudVec2 pos,
+                 Unk_HudVec2 size, Unk_HudVec2 dir, Unk_HudVec2 uv0, Unk_HudVec2 uv1);                    // 0xaf6de0
+void sub_0af6fc0(void* pBatch, const Unk_HudTextures* pTextures, Unk_Vec4f* pColor, bool rotate, float f,
+                 Unk_HudVec2 pos, Unk_HudVec2 size, Unk_HudVec2 dir, Unk_HudVec2 uv0, Unk_HudVec2 uv1);   // 0xaf6fc0
+Unk_HudVec2 sub_0af5a10(const Unk_NdHudTextBox* pBox, const char* fmt, float scale, ...);           // 0xaf5a10 measure
+void sub_0af78c0(const Unk_NdHudTextBox* pBox, const Unk_HudVec2* pOffset, const Unk_Vec4f* pTint, const char* text,
+                 float scale);                                                                    // 0xaf78c0
+// hud-quad.cpp (TU 1290) functions defined by render-1, declared here for nd-hud.cpp (render-29).
+void sub_0af8000(Unk_HudQuad* pQuad, const Unk_HudVec2* p0, const Unk_HudVec2* p1, const Unk_Vec4f* top,
+                 const Unk_Vec4f* bottom, const Unk_HudVec2* uv0, const Unk_HudVec2* uv1, const Unk_Vec4f* color1);
+void sub_0af8800(Unk_HudTextures* t, void* tex0, void* tex1, void* tex2, void* tex3);
+void sub_0af9630(Unk_HudQuadState* pState, Unk_HudTexRef ref, const Unk_HudQuad* pQuad);
+void sub_0af96b0(Unk_HudQuadState* pState, const Unk_HudTextures* pTextures, const Unk_HudQuad* pQuad);
+
+// ---- render-29: dev/menu-selectgeo.cpp (TU 1277) ----
+struct Unk_BgGeometry;
+void sub_0ae4a10(Unk_BgGeometry* pGeo, int32_t iCollection, uint8_t clearMask, uint8_t setMask);   // 0xae4a10
+
+// ---- render-34: lighting/ambient-shadows.cpp (TU 1310) ----
+// Second view of the frame block that sub_0b26220 reads as Unk_AmbientOccluderLists: sub_0b26550
+// walks a pointer array at +0x110 with its count at +0x840 [V 0xb26630, 0xb26640].  Proposal:
+// merge into Unk_AmbientOccluderLists.  Roles [I].
+struct Unk_AmbientShadowVolume
+{
+    Unk_Vec4f m_00;             // +0x00 origin; w replaced by 1 [V 0xb26b8f]
+    Unk_Vec4f m_axes[3];        // +0x10 three axes; w cleared [V 0xb26b63]
+    uint8_t   pad_40[0x20];
+    Unk_Vec4f m_60;             // +0x60 per-axis scale (x, y, z read) [V 0xb26b71]
+    uint8_t   pad_70[0x18];
+    void*     m_88;             // +0x88 texture bound in slot 3 [V 0xb26e28]
+};                              // 0x90 bytes [V stride 0xb2666c]
+struct Unk_AmbientShadowVolumeList
+{
+    const Unk_AmbientShadowVolume* m_data;   // +0x00
+    uint32_t                       m_count;  // +0x08
+};
+struct Unk_AmbientShadowVolumeLists
+{
+    uint8_t                             pad_000[0x110];
+    const Unk_AmbientShadowVolumeList** m_lists;   // +0x110
+    uint8_t                             pad_118[0x840 - 0x118];
+    uint64_t                            m_count;   // +0x840
+};
+void sub_0b26b00(Unk_AmbientShadows* p, Unk_GfxContext* pCtx, const Unk_RenderCamera* pCam,
+                 const Unk_AmbientShadowVolume* pVolume);
+// ---- render-34: util/exr-image.cpp (TU 1362) ----
+bool sub_0bb0f80(Unk_ExrImage* p, const char* path);   // 0xbb0f80 write the image (scan-line EXR)
+// Channel description passed to InitializeExrImage as an array (0x18 bytes each [V 0x75b4f3,
+// 0xbaf92a]) and copied as the first 0x18 bytes of each channel [V 0xbaf9d1..0xbaf9eb].
+struct Unk_ExrChannelDesc
+{
+    const char* m_name;         // +0x00
+    uint32_t    m_type;         // +0x08 EXR pixel type: 0 uint, 1 half, 2 float [I]
+    uint8_t     pad_0c[4];
+    uint32_t    m_flags;        // +0x10 bit 0 fill with m_fill, bit 1 clear, bit 2 not pLinear [V 0xbafa12, 0xbb012c]
+    uint32_t    m_fill;         // +0x14 fill value (16 bits read for half) [V 0xbaf950, 0xbafa60]
+};
+// 0xbaf7c0 [N assert function name 'InitializeExrImage'].
+bool InitializeExrImage(Unk_ExrImage* p, const Unk_ExrChannelDesc* pDescs, uint64_t numChannels, uint64_t width,
+                        uint64_t height);
+// ---- render-34: lighting/lightenv-funcs.cpp (TU 1440) ----
+void sub_0c26360(const Unk_LightLists* pLists, const Unk_Vec4f* pSphere, Unk_LightBlend* pBlend);   // 0xc26360
+
+// ---- render-33: ndgi/ndgi-orbis-device.cpp (TU 1313), fourth pass ----
+// Defined in gamelib/util/kernel-exception-handling-ps4.cpp (TU 2439; no gamelib header declares
+// it).  Unk_DrawContext is that file's view of the frame block (Unk_FrameParams: +0x000 frame,
+// +0x9f0 batches); WaitOnContextDone (0xb3d750) passes the sub_09b1e60 result.
+struct Unk_DrawContext;
+void sub_103aac0(Unk_DrawContext* pCtx);
+// Same prototypes as the definitions in ndgi-orbis.cpp (TU 1311); called by 0xb3ae90.
+void     sub_0b2d5e0(void* p);
+void     sub_0b2d720(void);
+void     sub_0b2d7a0(void);
+// libSceVideoOut import (NID-resolved name), caller 0xb3ae90 [V 0xb3b1ad: eq, handle, NULL].
+int32_t  sceVideoOutAddFlipEvent(SceKernelEqueue eq, int32_t handle, void* pUserData);
+extern SceKernelEqueue g_1a39188;   // 'FLIP QUEUE' event queue, created by 0xb3ae90
+// The 256-byte GPU page allocator (vtable 0x14f08e0) next to g_19b3a00; same uint8_t[] form.
+extern uint8_t  g_19b8770[];
+
+// ---- render-35: renderer leftovers (TUs 1254, 1279, 1233, 1295, 1296, 1299, 1290, 1289, 1277) ----
+// dev/render-options.cpp (TU 1279): the constructor (0x801 bytes of defaults) [V 0xaeaf10].
+void sub_0aeaf10(Unk_RenderOptions* p);
+// interface/bg-geometry.cpp (TU 1296) sub_0b03860: qword read as the default cubemap texture
+// when a mesh has no probe [V 0xb03db0]; role [I].
+extern void* g_1a39240;
+// gui/hud-quad.cpp (TU 1290) batch code: callees without a declaration.  Roles [I].
+// TU 1348 (no path): colour adjust of a HUD corner colour with a float; result through sret [V 0xba1334].
+Unk_Vec4 sub_0ba1290(const Unk_Vec4* pColor, bool flag, float a);
+// ndgi: called with the address of a texture slot before the material pass [V 0xaf92a3].
+void     sub_0b43ca0(void** ppTex);
+// relro slot read as the default viewport of End_Actual when its last argument is NULL [V 0xaf9126].
+extern void* g_1512df0;
+// vertex-stream.cpp (TU 1322) sub_0b57100: Begin_Actual passes a seventh argument on the stack
+// (the effect's name table) [V 0xaf8b38]; the definition there takes six.  Overload until the
+// owner merges them (see the render-35 doc section).
+struct Unk_ShaderInputAttrib;
+void* sub_0b57100(const uint32_t* pAttrDefs, uint32_t numAttrDefs, const Unk_ShaderInputAttrib* pAttribs,
+                  uint32_t numShaderAttribs, void* a, void* b, const void* pNames);
+// nd-hud.cpp 0xaf7260 output (0x40 bytes, written in full) [V 0xaf77b2..0xaf78ac].  Field roles
+// INFERRED from the computation; the w lanes of the three vectors repeat y (3-vector fill).
+struct Unk_NdHudScreenMarker
+{
+    Unk_Vec4f m_00;     // +0x00 position in the 1280x720 virtual screen (x mirrored by game +0x2ece)
+    Unk_Vec4f m_10;     // +0x10 unit direction from the screen centre (0, 1 when at the centre)
+    Unk_Vec4f m_20;     // +0x20 position in display pixels (g_179f820 +0x08 / +0x0c)
+    float     m_30;     // +0x30 atan2f(-dir.y, dir.x)
+    float     m_34;     // +0x34 distance from camera sub_0aa82e0(index) position
+    float     m_38;     // +0x38 clamp(camera m_244 * 5 / distance, 0.4, 0.7)
+    uint32_t  m_3c;     // +0x3c 1 when the point projected outside the margins
+};
+void sub_0af7260(Unk_NdHudScreenMarker* pOut, uint32_t camIndex, const Unk_Vec4f* pPoint, bool clampToEdge,
+                 float marginX, float marginY);
+// ---- end render-35 ----
+
+// ---- render-31: draw-control.cpp (TU 1266), second pass ----
+// Capsule occluder set of a game object (DC data found by AddAmbientOccludersToDrawControl,
+// 0x7ea270): count at +0, 0x30-byte definitions at +8 [V 0xad1a59, 0xad1aeb..0xad1b54].
+struct Unk_CapsuleOccluderDef
+{
+    Unk_Vec4f m_pos;        // +0x00 offset, rotated by m_rot before it is stored [V 0xad1c55]
+    Unk_Vec4f m_rot;        // +0x10 rotation quaternion [V]
+    float     m_w0;         // +0x20 w lane of occluder row 0 [V 0xad1c77]
+    float     m_invScale;   // +0x24 row 3 w lane = 1 / m_invScale [V 0xad1cad]
+    float     m_w1;         // +0x28 w lane of rows 1 and 2 [V 0xad1c89]
+    uint32_t  m_id;         // +0x2c attach point / joint id [V 0xad1af3]
+};
+struct Unk_CapsuleOccluderSet
+{
+    uint32_t                      m_count;   // +0x00
+    uint32_t                      pad_04;
+    const Unk_CapsuleOccluderDef* m_pDefs;   // +0x08
+};
+class Process;
+struct Locator;
+struct Unk_AttachSystem;
+int32_t AddMesh(IDrawControl* pDc, Unk_MeshRes* pGeo, bool colourEnabled, uint32_t colour);   // 0xacda60 [N]
+int32_t sub_0acda50(IDrawControl* pDc, Unk_MeshRes* pGeo);                        // 0xacda50 AddMesh, colour off
+void    sub_0ad1a40(IDrawControl* pDc, Process* pObj, const Unk_CapsuleOccluderSet* pSet,
+                    Unk_AttachSystem* pAttach);                                    // 0xad1a40 attach capsule occluders
+void    sub_0ad1d30(IDrawControl* pDc, const Locator* pLoc, void* pJoints);        // 0xad1d30 move occluders to joints
+// listen-mode.cpp (TU 1235): 0xa9ea60 (no callers) and its callee in TU 1252 (no source path).
+void sub_0a9ea60(Unk_ListenMode* pThis, Unk_GfxContext* pCtx, Unk_GfxContext* pCtx2, void* pBuffers,
+                 const void* pFrame, void* b, void* c, void* d, void* e, void* f, void* g, void* h,
+                 uint32_t screen, bool second);                                   // 0xa9ea60 [I roles]
+void sub_0abbea0(void* pDrawList);   // 0xabbea0 constructor of a 0x1490-byte draw list [I] (TU 1252)
+// 0xff "no attach point" byte [V 0xad1afd] (nd-attachable-object.cpp declares it locally too).
+extern const uint8_t g_115ae20;
+// material.cpp (TU 1329, render-4), called from particle-renderer.cpp sub_0b82830: true when the
+// technique description string m_04 contains needle.
+struct Unk_NgenStringTable;
+bool sub_0b68260(const Unk_NgenTechnique* t, const Unk_NgenStringTable* table, const char* needle);   // 0xb68260
+
+// ---- render-36: render-mgr.cpp (TU 1231), second pass ----
+// g_173f590 is declared with this type in common-drawscript-init.cpp, which defines the class
+// with slot 0 only (OnLogin, the 'misc-fx' package callback).  render-mgr.cpp needs slots 4..6
+// [V 0xa879ee, 0xa87a06, 0xa87a2d] and reads them through Unk_173f590Obj below.  Proposal: one
+// shared class with all slots.
+class Unk_PackageListener;
+extern Unk_PackageListener* g_173f590;
+class Unk_173f590Obj          // view of *g_173f590 for render-mgr.cpp; slots 1..3 not seen [I]
+{
+public:
+    virtual void vf_00(void* pPackage);
+    virtual void vf_08();
+    virtual void vf_10();
+    virtual void vf_18();
+    virtual void vf_20(Unk_GfxContext* pCtx, Unk_RenderViewCtx* pView, void* a, void* b);   // +0x20
+    virtual void vf_28(Unk_GfxContext* pCtx, Unk_RenderViewCtx* pView, void* pState, uint32_t pass,
+                       uint32_t b);                                                       // +0x28
+    virtual void vf_30(Unk_GfxContext* pCtx);                                             // +0x30
+};
+// TU 1351 (path unknown, src/unsorted/tu_1351.cpp): constants of a debug sphere from a 0x20-byte record
+// (sub_0ba4f20) or an object's +0x40 block (sub_0ba5000).  Roles [I].  sub_0ba5000 never reads
+// xmm0, which its caller loads [V abi].
+void*    sub_0ba4f20(Unk_GfxContext* pCtx, const void* pRec, float f);
+void*    sub_0ba5000(Unk_GfxContext* pCtx, const void* p, float unused);
+// ndgi-orbis.cpp (TU 1311): same prototypes as the definitions there.
+void     sub_0b2c500(void** ppCompute, void* pDst, uint32_t value);
+void     sub_0b2cb40(void** ppCompute, void** ppA, void** ppB);
+// Async compute passes of AppendAsyncComputeJobs (TUs 1301, 1304, 1337; not reconstructed); roles [I].
+void     sub_0b10750(uint8_t* p, void** ppCompute, const Unk_RenderCamera* pCam);   // p = g_1959c20, rdi unread [V]
+void     sub_0b1e4e0(uint8_t* p, void** ppCompute, Unk_RenderViewCtx* pView, const void* pFrame);   // p = g_1959d60
+void     sub_0b8bbd0(void** ppCompute, const void* pFrame);
+// TU 1415 (path unknown): returns sub_0c52ba0(p + 0x30) (tail call) [V 0xc12370]; p = g_1a93220.
+extern uint8_t g_1a93220[];
+void*    sub_0c12370(uint8_t* p);
+// runtime-lights.cpp (TU 1193): empty, same prototype as the definition (the caller passes two
+// arguments it never reads [V 0xa8c66c]).
+void     sub_0a672e0();
+// lighting/light-rendering-win.cpp (TU 1303; reconstructed there by render-1): shadow-map
+// preparation of DoLightCullingAndLocalShadowResolve; roles [I].
+void     sub_0b12f10(Unk_GfxContext* pCtx, Unk_RenderViewCtx* pView, const void* pFrame);
+// BeginFrame's callees (not reconstructed unless noted); roles [I], widths from abi.
+void     sub_0ad3780(void** pp);                             // TU 1268; called with &g_180cb98
+uint8_t* sub_0aae490(void);                                  // TU 1241: returns g_179e7f0 [V]
+// TU 1250: stores its arguments into the view context (+0x00, +0x08, +0x04, +0x10, +0x20) and
+// 'c' into the block's +0x450 [V 0xabb110].
+void     sub_0abb110(Unk_RenderViewCtx* pView, int32_t a, uint8_t* pBlock, uint32_t c, uint32_t b,
+                     Unk_1a88070* pSettings, void* d);
+float    sub_0b9aa90(uint8_t* p, const Unk_1a88070* pSettings);   // TU 1345: pSettings +0xf0; rdi unread [V]
+void     sub_0b9ded0(uint8_t* p, Unk_1a88070* pSettings);         // TU 1345; p = &g_1a7b050
+void     sub_0acd440(Unk_FgInstanceList* pOut, void* pSrc);       // TU 1265
+void     sub_0b0f940(uint8_t* p);                                 // TU 1301; p = g_1959c20
+void     sub_0b12610(int32_t* p);                                 // light-rendering-win.cpp: *p = 0
+extern int32_t g_1959d48;
+void     sub_0b3a600(void);                                       // ndgi-orbis-device.cpp
+// TU 1342: viewport constants +0x360 from a depth range (1 / (b - a) and a scaled) [V 0xb95bf0].
+void     sub_0b95bf0(Unk_ViewportConsts* p, float a, float b);
+extern uint8_t g_19b39a8;     // copy of g_1525e08 +0xad, made by BeginFrame [V 0xa87495]
+extern uint8_t g_1525e08[];   // same type as tu_1392.cpp's local declaration
+// TU 1342 (path unknown): constructor of a 0x290-byte pass-constants block: +0xd0 from a
+// 32-byte constant, +0x100..+0x15f cleared [V 0xb95520].
+void     sub_0b95520(void* pConsts);
+extern Unk_Vec4f g_1525ef0;   // .data colour, clear colour of set 0x79 [V 0xa8d172]
+// ---- end render-36 ----
+// ---- render-46: post/post-shading-win.cpp (TU 1336) ----
+// TU 1274 (path unknown, not reconstructed): bool test on g_180cbc0 (flags +0xd840 / +0xd890,
+// two vector pairs compared) [V 0xae08a0].  Role UNRESOLVED.
+bool  sub_0ae08a0(const uint8_t* pObj);
+// 0xb87790: constant block 0x180 of the post pass (caller 0xb8c520); pCam not read [V abi].
+void* sub_0b87790(uint8_t* pRender, Unk_GfxContext* pCtx, const uint8_t* pSettings,
+                  const Unk_RenderCamera* pCam, uint32_t flags);
+// Callees of ProcessRayCasts (meshraycaster.cpp, render-46).  ndgi-orbis-device-context.cpp
+// (TU 1312) defines the first three with these prototypes but no header declared them.
+void  sub_0b31050(Unk_GfxContext* pCtx, void* pBuffer, void* p);                    // 0xb31050
+void  sub_0b30690(Unk_GfxContext* pCtx, void* pBuffer, uint64_t src, uint32_t size); // 0xb30690 GPU copy
+void  sub_0b30960(Unk_GfxContext* pCtx, void* a, uint32_t b, int32_t index);         // 0xb30960
+// Debug text of a point / a vector (formats '% 6.3f' .. '% 16.8f'; TU unknown, not reconstructed).
+// Argument roles from the call in ProcessRayCasts [V abi: rdi, esi]; result printed with %s.
+const char* sub_0983ad0(const Unk_Vec4* p, int32_t mode);
+const char* sub_09837f0(const Unk_Vec4* p, int32_t mode);
+// shadow-frustum.cpp 0xb99860: per-cascade cache of the orthographic shadow box (0x70 bytes,
+// stride 0x70 at +0xe0 of the caller 0xb9b630's object) [V 0xb9bdaa].  Roles [I].
+struct Unk_ShadowSnapCache
+{
+    Unk_Vec4f m_00;      // +0x00 centre used last frame
+    Unk_Vec4f m_10;      // +0x10 texel-snapped centre
+    Unk_Vec4f m_20;      // +0x20 box minimum (g_181a770 +0x151 mode)
+    Unk_Vec4f m_30;      // +0x30 box maximum
+    float     m_40;      // +0x40 half width
+    float     m_44;      // +0x44 half height
+    float     m_48;      // +0x48 half depth
+    float     m_4c;      // +0x4c texel width
+    float     m_50;      // +0x50 texel height
+    float     m_54;      // +0x54 kept half width (negative: reset)
+    float     m_58;      // +0x58 kept half height
+    uint32_t  m_5c;      // +0x5c target width
+    uint32_t  m_60;      // +0x60 target height
+    uint8_t   pad_64[0xc];
+};
+bool sub_0b99860(Unk_RenderCamera* pOut, const Unk_RenderCamera* pSrcCam, uint32_t width, uint32_t height,
+                 bool snap, bool cornersReady, float nearDist, float farDist, float unused2, float zPad,
+                 const Unk_Mat44* pLight, const Unk_Mat44* pView, const Unk_Vec4f* pDepth, Unk_Vec4f* pCorners,
+                 void* pUnused11, Unk_ShadowSnapCache* pCache, const Unk_RenderCamera* pCam2);   // 0xb99860
+void CutTriangleListByClipPlane(Unk_Vec4f* pVerts, uint32_t* pNumVerts, uint16_t* pOutIdx, uint32_t* pNumOutIdx,
+                                const uint16_t* pInIdx, uint32_t numInIdx, uint32_t numVertsBefore,
+                                uint32_t maxVertexNumber, uint32_t maxIndiceNumber,
+                                const Unk_Vec4f* pPlane);   // 0xb96830, shadow-frustum.cpp
+// t1ps4 hud-misc.cpp (TU 622, render-46): callees and globals of other TUs.  Roles [I].
+class Character;
+void  sub_0612960(void* pHud, const int32_t* pHold, const int32_t* pFade);   // hud.cpp 0x612960 (starts a damage sprite)
+extern uint8_t g_162d0a9;      // .bss byte: set while the 0x14c8258 HUD element is shown [V 0x63bfaa]
+// g_15ffd00 (current hud) is declared by render-50 below as Unk_GameHud*; the void* declaration
+// that stood here was removed (conflicting type).
+const uint8_t* sub_04b2af0(Character* pPlayer);   // 0x4b2af0 settings record (+0x90 / +0x94 floats); argument not read [V abi]
+const uint8_t* sub_04b2b10(Character* pPlayer, const uint8_t* pSettings, uint32_t a, uint32_t state);   // 0x4b2b10; rdi not read [V abi]
+void           sub_04b2bc0(Character* pPlayer, uint32_t state, uint32_t a);   // 0x4b2bc0
+// hud-misc.cpp draw functions.  Defined in hud-quad.cpp; returns sub_0af9830's result [V 0xaf9d52,
+// tested at 0x63cf9c].
+bool sub_0af9d10(Unk_HudQuadState* pState, void* p, const Unk_Vec4f* pColor);   // 0xaf9d10
+void sub_0af8100(Unk_HudQuad* pQuad, const Unk_HudRect* pRect, const Unk_HudVec2* offset, const Unk_Vec4f* color0,
+                 const Unk_Vec4f* color1);   // 0xaf8100, defined in hud-quad.cpp
+bool sub_04b2da0(Character* pPlayer);   // 0x4b2da0; tested as a bool at 0x63b027 [V], role unknown
+// TU 1338 (src/unsorted/tu_1338.cpp): dynamic streams.  sub_0b436b0 / sub_0b437d0 are the same
+// prototypes as unk/ndlib-fx.h (map / unmap a buffer).
+void* sub_0b436b0(void** pAlloc, uint32_t size, void** ppGpu);
+void  sub_0b437d0(void** pAlloc, Unk_GfxContext* pCtx, void* p, uint32_t size);
+void  sub_0b8f4e0(Unk_DynamicStream* pStream);          // 0xb8f4e0 release (no callers)
+void  sub_0b8fc70(void* pObj, int64_t frame);            // 0xb8fc70 unmap frame & 3 (RenderFrameJob)
+// TU 1359 immediate-mode calls used by TU 1363 (each is a single `ret` in this build; roles and
+// parameter types INFERRED from the call sites: begin primitive, end, colour, vertex).
+void sub_0ba9c10(uint32_t primType);
+void sub_0ba9c20(void);
+void sub_0ba9c30(const Unk_Vec4f* pColor);
+void sub_0ba9c90(const Unk_HudVec2* pVertex);
+// TU 1353 (src/unsorted/tu_1353.cpp) and its callee in TU 1369 (shader library, not reconstructed).
+void* sub_0bb9620(uint32_t index);                        // 0xbb9620 shader-library entry [I]
+void  sub_0ba6300(void* pSet, void* a, void* b, void* c);  // 0xba6300 store a set of three pointers
+// TU 1366 (src/unsorted/tu_1366.cpp): noise image used by TU 1364 (sub_0bb65a0).  Layout [V 0xbb76b0];
+// +0x00 is also the wrap period read by sub_0c72650 (TU 1493 Unk_ValueNoise2D).
+struct Unk_T1366NoiseImage
+{
+    uint32_t  m_size;     // +0x00 width = height = noise period
+    uint32_t  pad_04;
+    uint32_t* m_pData;    // +0x08 operator new[](size * size * 4, 0x80)
+};
+void      sub_0bb7670(Unk_T1366NoiseImage* pImage);   // 0xbb7670 free m_pData
+uint32_t* sub_0bb76a0(Unk_T1366NoiseImage* pImage);   // 0xbb76a0 m_pData
+void      sub_0bb76b0(Unk_T1366NoiseImage* pImage, uint32_t size, uint32_t octaves,
+                      float persistence);             // 0xbb76b0 fill with value noise
+// ---- end render-46 ----
+
+// ---- render-50 ----
+// mesh.cpp (TU 1330) definitions called by particle-build.cpp (sub_0c46900); same prototypes as
+// the definitions.  Unk_NgenSubMesh is file-local to mesh.cpp.
+void sub_0b77c20(Unk_NgenMesh* mesh);
+void sub_0b781e0(Unk_NgenMesh* mesh);
+void sub_0b752a0(Unk_NgenSubMesh* pSub, Unk_GfxContext* pCtx, uint32_t pass, uint32_t techId,
+                 Unk_NgenCbView* views, void* const* texA, void* const* texB, const Unk_NgenDrawState* pState,
+                 const void* p4);
+// Three consecutive draw-state overrides in .data (0x38 bytes apart), read only by
+// DrawParticleBatch (particle-build.cpp); owning TU UNRESOLVED.  [V 0xc4640f, 0xc46422, 0xc46434]
+extern Unk_NgenDrawState g_153d5e0;
+extern Unk_NgenDrawState g_153d618;
+extern Unk_NgenDrawState g_153d650;
+// particle-renderer.cpp (TU 1333): adds the particle draw items (tail-called by sub_08cd4e0,
+// particle.cpp); vtable of its callback contexts: 0x14f1f30, two zero header words, slot 0 is
+// sub_0b81f30.  [V 0xb81b76]
+struct Unk_DrawItemTable;
+struct Unk_PartBuildBuffer;
+void sub_0b81a60(Unk_ParticleRenderer* pThis, Unk_DrawItemTable* pList, uint32_t type, uint32_t list,
+                 Unk_PartBuildBuffer* pBuffer);   // 0xb81a60
+extern void* vt_14f1f30[];
+// ---- end render-50 ----
+
+// ---- render-44: render-mgr.cpp (TU 1231), third pass ----
+// Callees of sub_0a96dc0 (the main draw) without another declaration.  Roles [I].
+struct Unk_RuntimeLightList;   // unk/ndlib-fx.h
+extern uint8_t* g_1512e98;     // .data.rel.ro pointer; +0x650 passed to sub_0b25490 [V 0xa96f57, 0xabb4fe]
+void sub_08cd2e0(uint8_t* pParticleMgr, uint32_t numViews, Unk_RenderViewCtx* pViews);   // particle.cpp; p = g_16970f0
+void sub_08cd3f0(uint8_t* pParticleMgr, int32_t view0);                                  // particle.cpp; p = g_16970f0
+void sub_0a63240(Unk_RuntimeLightList* pList, uint8_t* pObj, uint8_t flag, Unk_RenderViewCtx* pView);   // runtime-lights.cpp
+// TU 1250: resets the view's light list, culls, calls pfn(list, flag, view) when given, then
+// sub_0a63190 (tail).  The caller passes a fourth argument that is never read [V 0xabb480].
+void sub_0abb470(Unk_RenderViewCtx* pView, void (*pfn)(Unk_RuntimeLightList*, uint8_t, Unk_RenderViewCtx*),
+                 uint8_t flag, void* unread);
+void sub_0abb570(Unk_RenderViewCtx* pView);   // TU 1250: counts the list's spot (0x10) / omni (0x20) lights [V]
+void sub_0c14450(uint8_t* pRainMgr);           // rain-mgr.cpp; p = g_1a94480
+// Callees of RenderStandardPass (0xa8dbb0).
+// TU 1272 (no path): rdi (g_180cba8) is never read [V abi].
+void sub_0add4c0(uint8_t* p, Unk_GfxContext* pCtx, const uint8_t* pFrame, const Unk_RenderViewCtx* pView,
+                 void* a, void* b, void* c);
+void sub_0a34ea0(uint8_t* p, Unk_GfxContext* pCtx);   // p = g_172e520 (U8[] in unk/ndlib-fx.h)
+// ndgi-orbis-device-context.cpp defines it with this prototype; rdx and rcx unread [V abi].
+void sub_0b30b20(Unk_GfxContext* pCtx, void* const* ppTarget, uint32_t, uint32_t, bool flag);
+extern uint8_t g_172e520[];   // also in unk/ndlib-fx.h (U8[])
+// Callees of sub_0a95470 (the post draw).  Roles [I].
+void* sub_0abb3b0(const Unk_RenderViewCtx* pView);   // TU 1250: view data + 0x54c0 [V 0xabb3b0]
+void  sub_0b93f40(void* p, const Unk_RenderViewCtx* pView, const Unk_RenderCamera* pCam, void* pFogColor);   // sky fog
+void  sub_0b8c520(Unk_WindowContext* pWin, Unk_GfxContext* pCtx, Unk_RenderViewCtx* pView,
+                  const uint8_t* pFrame);              // rdi never read [V abi]
+void  sub_0b9f540(uint8_t* p, Unk_GfxContext* pCtx); // empty; p = &g_1a7b050 [V]
+void  sub_08d01b0(uint8_t* pParticleMgr, Unk_WindowContext* pWin);   // particle.cpp; empty [V]
+extern uint8_t g_17aa720[];   // 'this' of Unk_MovieRenderer::Render (not read)
+extern uint8_t g_1525f88[];   // .data: +0x00 object (its +0x10 a texture), +0x10 U8 valid [V 0xa95609]
+extern uint8_t g_1a79ad0[];   // .bss; +0xd0 a vector [V 0xa958e4] (also declared in particle-draw-env.cpp)
+struct Unk_CBufferPool;
+extern Unk_CBufferPool g_1a74310;   // const-buffer-mgr.cpp: static pool, scope 0
+extern Unk_CBufferPool g_1a75650;   // const-buffer-mgr.cpp: static pool, scope 6
+// ---- end render-44 ----
+
+// ---- render-49: fg-draw-mgr.cpp (TU 1254) PrepareInstanceForRendering callees ----
+// TU 375 (menutreasurescene.cpp, not reconstructed): instance joint matrices (count 0x30-byte
+// matrices); the fourth argument is 0 at both call sites [V 0xac2ca0, abi rdi rsi edx ecx].
+void    sub_0301260(Unk_FgInstance* pInst, const void* pBones, uint32_t count, uint32_t flags);
+// TU 1113 (not reconstructed): float channel id of index; the caller ignores the result [V abi].
+int32_t sub_09f6ba0(void* pJoints, int32_t index);
+// game/render/fullscreen-effects.cpp (TU 604) globals of unknown owner (no other declaration).
+// Defined (and constructed by the static initialiser 0x60dcd0) in that TU; also read by TUs 76 and
+// 482 [V xrefs].  Seven flags, 1 1 1 1 1 1 0 at start-up [V 0x60dd44..0x60dd50]; m_00[1] gates the
+// effect update sub_060a0e0 [V 0x60a0f7].  INFERRED: a struct with a constructor (dynamic init).
+struct Unk_15f90b8
+{
+    bool m_00[7];
+    Unk_15f90b8()
+    {
+        m_00[0] = true; m_00[1] = true; m_00[2] = true; m_00[3] = true;
+        m_00[4] = true; m_00[5] = true; m_00[6] = false;
+    }
+};
+extern Unk_15f90b8 g_15f90b8;
+// TU 614 (no path, not reconstructed): guarded singleton at 0x1600118 (vtable 0x14c7ce0, count +0x08,
+// list pointers +0x10) to which every fullscreen-effects list registers from its constructor.
+class Unk_14c7948;
+class Unk_14c7ce0
+{
+public:
+    virtual void vf_00(Unk_14c7948* pList);   // 0x61cc80 append [V]
+    virtual void vf_08(int32_t i);            // 0x61cc90 vf_00(i) of every list [V]
+    // Slots +0x10 / +0x18 declared by render-50 for hud.cpp 0x610670 [V register use]; roles [I].
+    virtual void vf_10(int32_t i);            // 0x61cce0
+    virtual void vf_18(int32_t i);            // 0x61cd40 list slot +0x10 (i) unless g_1524a70 +0x08 vetoes
+    // Members and constructor added by render-50 (TU 614 reconstructed in src/unsorted/tu_0614.cpp).
+    Unk_14c7ce0() : m_count(0) {}             // inlined in sub_061cda0 [V 0x61cdd7]
+    uint32_t     m_count;                     // +0x08 [V]
+    Unk_14c7948* m_lists[32];                 // +0x10 [V]; capacity INFERRED from the guard at 0x1600228 (no bound check)
+};
+Unk_14c7ce0* sub_061cda0();   // 0x61cda0 [V] returns the singleton, built on first use
+extern float g_1600278;   // owner unknown (written by 0x6327d0); added to the low-health alpha by 0x60c760 [V]
+// gui/hud-quad.cpp (TU 1290) definition, same prototype; used by fullscreen-effects.cpp.
+void sub_0af7f30(Unk_HudQuad* pQuad, const Unk_HudVertex* v0, const Unk_HudVertex* v1,
+                 const Unk_HudVertex* v2, const Unk_HudVertex* v3);   // 0xaf7f30 quad from four vertices
+// settings/render-settings.cpp (TU 1378) 0xbcffd0, called from 0x577271: sets, through sub_0bca190
+// (priority / owner / blend), every float of the settings groups of block g_1a85e50 [index] that
+// differs from the same float of pNew; with skipFirst, floats in the block's first 0x50 bytes are
+// left alone.  Roles INFERRED.
+void sub_0bcffd0(int32_t index, const void* pNew, uint32_t priority, void* pOwner, bool skipFirst,
+                 float blend);   // 0xbcffd0
+// TU 1345 (claimed by render-48), tail-called by render-settings.cpp 0xbe2550 with p = &g_1a7b050
+// (never read) and the blended block / its two sources / the factor.  Roles INFERRED.
+void sub_0b9ac70(uint8_t* p, void* pOut, const void* pA, const void* pB, float t);   // 0xb9ac70
+// libScePosix import usleep, called by TU 1355 0xba6df0.
+extern "C" int usleep(uint32_t usec);
+// ---- end render-49 ----
+
+// ---- render-43 ----
+// ndgi-orbis-device.cpp (TU 1313) 0xb43c70: sets the T# dword 1 bits 26..29 of a 2D texture view to 9
+// (same prototype as the definition); called by material.cpp Initialize for g_tLightMap.
+void sub_0b43c70(void* const* ppView);
+// Callees of mesh-gpu-inst.cpp Create (0xb50600), render-43.
+// ngen buffers (TU 1314) 0xb493f0: index buffer, *ppBuf from sub_0b43500 with the descriptor
+// {size | (flag == 1 ? 0xa : 0x2) << 32 | (flag == 1) << 53, format}; debug name 'IndexBuffer' when
+// made [V 0xb493f0].  Declared with the other TU 1314 wrappers (render-64 declaration fix).
+// vertex-stream.cpp (TU 1322), same prototypes as the definitions.
+struct Unk_ShaderWithInputs;   // file-local in vertex-stream.cpp
+Unk_VertexStream* sub_0b56f50(const Unk_VertexStreamSet* pSet, int32_t* pCount);
+void sub_0b57680(Unk_VertexStreamSet* pSet, void** ppLayouts, Unk_ShaderWithInputs* const* ppShaders);
+
+// ---- render-1: libSceVideoOut imports used by InitSwapChain (ndgi-orbis-device.cpp, TU 1313) ----
+// libSceVideoOut imports used by InitSwapChain (nid-hash names; argument roles from the SDK
+// signatures where the calls agree [V 0xb3ceb8..0xb3d297]).  The mode and attribute records
+// share one 0x30-byte stack slot; layouts beyond the bytes written here are UNRESOLVED.
+struct SceVideoOutMode { uint8_t m_data[0x20]; };              // byte +6 written (0xc for HDR)
+struct SceVideoOutBufferAttribute { uint8_t m_data[0x40]; };
+void    sceVideoOutModeSetAny_(SceVideoOutMode* pMode, uint32_t size);
+int32_t sceVideoOutConfigureOutputMode_(int32_t handle, uint32_t reserved, const SceVideoOutMode* pMode,
+                                        const void* pOptions, uint32_t modeSize, uint32_t optionsSize);
+void    sceVideoOutSetBufferAttribute(SceVideoOutBufferAttribute* pAttr, uint32_t pixelFormat, uint32_t tilingMode,
+                                      uint32_t aspectRatio, uint32_t width, uint32_t height, uint32_t pitchInPixel);
+int32_t sceVideoOutSubmitFlip(int32_t handle, int32_t bufferIndex, uint32_t flipMode, int64_t flipArg);
+int32_t sceVideoOutIsFlipPending(int32_t handle);
+int32_t sceVideoOutUnregisterBuffers(int32_t handle, int32_t attributeIndex);
+int32_t sceVideoOutRegisterBuffers(int32_t handle, int32_t startIndex, void* const* addresses, int32_t bufferNum,
+                                   const SceVideoOutBufferAttribute* pAttr);
+extern int32_t g_1538320;   // registered attribute index (.data; < 0 before the first registration)
+// sub_0b495f0 (TU 1314 structured buffer, used by mesh.cpp 0xb72ab0 for the
+// 'DynamicBoundingBoxBuffer') is declared with the other TU 1314 wrappers (render-64 fix).
+// TU 1347 (src/unsorted/tu_1347.cpp): glyph batch indexed draw (glyph.cpp declares the same
+// prototype locally; Unk_GlyphRenderCtx is laid out there, +0x08 is read here as the gfx
+// context [V 0xba0d9b]) and an empty per-frame hook.
+struct Unk_GlyphRenderCtx;
+void sub_0ba0d80(void* pThis, Unk_GlyphRenderCtx* pCtx, void** pCmdList, uint64_t vertexAddr,
+                 uint64_t indexAddr, uint32_t stride, uint32_t firstIndex, uint32_t baseVertex,
+                 uint32_t indexCount);
+void sub_0ba0f10(void);                                   // empty [V]; GameFramePostRenderUpdate
+// TU 1349 (src/unsorted/tu_1349.cpp): the letterbox state g_1a7b940 (13 bytes [V]) and its
+// functions; g_1a7b950 is the registered setting byte that keeps it allowed.  Roles [I].
+struct Unk_Letterbox
+{
+    Unk_Letterbox() : m_start(0) {}
+
+    int32_t m_start;        // +0x00 clock tick (1/300 s) of the start
+    float   m_duration;     // +0x04 seconds; 0 = never shown
+    float   m_amount;       // +0x08 bar amount 0..1
+    bool    m_on;           // +0x0c
+};
+extern Unk_Letterbox g_1a7b940;
+extern uint8_t       g_1a7b950;
+void sub_0ba1730(Unk_Letterbox* p);                                 // init (GameInitInternal)
+void sub_0ba1770(Unk_Letterbox* p, float duration);                // on
+void sub_0ba17b0(Unk_Letterbox* p);                                 // off
+void sub_0ba1800(Unk_Letterbox* p, Unk_WindowContext* pWin);       // update and draw
+// TU 1278 (src/unsorted/tu_1278.cpp) calls the display-gamma setter of ndgi-orbis-device.cpp.
+void sub_0b3a670(float value);   // 0xb3a670 display gamma from a 0..100 brightness [I]
+// Bool-item callback passed by sub_0ae5380 for the LUT items [V 0xae8661, 0xae8695]; prototype
+// as the other Unk_DMenuCallback callbacks (INFERRED).
+bool sub_0a317c0(Unk_DMenuItem* it, int32_t msg);
+// TU 1284 (src/unsorted/tu_1284.cpp): a small polymorphic object, vtable vt_14f05d0 (3 slots), whose
+// constructor is called by sub_03082c0 and sub_031a6d0.  Size at least 0xc [V].  Name UNRESOLVED.
+class Unk_14f05d0
+{
+public:
+    Unk_14f05d0();                 // 0xaef6f0: m_08 = -1
+    virtual bool    vf_00();       // 0xaef710: m_08 != 0
+    virtual int32_t vf_08();       // 0xaef720: 0
+    virtual int32_t vf_10();       // 0xaef730: 0
+    int32_t m_08;                  // +0x08
+};
+// ---- end render-1 ----
+
+// ---- render-45 ----
+// Callees of sub_0ab33a0 (scene-rendering.cpp).  Parameter lists from that call [V 0xab4073,
+// 0xab408f]; roles [I].  sub_0c145c0 (rain-mgr.cpp, p = g_1a94480) reads only rdi, rsi, rcx and
+// the fifth stack word itself; sub_08cd4e0 (particle.cpp, p = g_16970f0) tail-calls sub_0b81a60.
+struct Unk_MeshInstJobTable;
+void sub_0c145c0(uint8_t* p, Unk_GfxContext* pCtx, Unk_GfxContext* pCtx2, Unk_DrawItemTable* pItems,
+                 Unk_MeshInstJobTable* pJobs, void* a5, void* a6, void* a7, void* a8, uint32_t view,
+                 uint32_t pass, void* a11, Unk_NgenDrawState* pState);
+void sub_08cd4e0(uint8_t* pParticleMgr, Unk_DrawItemTable* pItems, uint32_t view, uint32_t pass, void* a4);
+// TU 162 0x1316e0: snprintf into a 0x80-byte buffer (vsnprintf(buf, 0x80, fmt, ap)) [V]; same
+// prototype as the private copy in dmenu-render.cpp.  Used by render-settings.cpp.
+int sub_01316e0(char* buf, const char* fmt, ...);
+// TU 1280 (src/unsorted/tu_1280.cpp): the material "surfer" probe ('surferCmd' console command;
+// "Lock Surfer Probe (for debugging)" menu item [N 0x8b6e55]).
+// The probe object g_181af80 (type defined in tu_1280.cpp).  Callers: PostRenderCameraFinalized
+// calls sub_0aec220(&g_181af80) [V 0x3c93]; RenderFrameJob calls sub_0aed220 without loading rdi
+// [V 0xe6cd] (the first argument is never read).
+struct Unk_SurferProbe;
+extern Unk_SurferProbe g_181af80;
+void sub_0aec220(Unk_SurferProbe* pThis);   // per-frame probe ray and selection
+void sub_0aed220(Unk_SurferProbe* pThis);   // apply and clear the queued parameter patches
+// Menu bool at 0x181db20, label "Lock Surfer Probe (for debugging)" [N 0x8b6e55, TU 910]; read by
+// sub_0aec220 [V 0xaec246].  Owning TU UNRESOLVED.
+extern bool g_181db20;
+// Material parameter set filled by TU 1283 (no path, not reconstructed).  0x4010 bytes [V stack
+// frames 0xaece60, 0xaed290]: 256 records of 0x40 bytes, the record count at +0x4000 and the
+// material at +0x4008 (stored by sub_0aeeee0, read by sub_0aef500) [V 0xaeeee0, 0xaef500].
+struct Unk_MatParam                     // 0x40 bytes
+{
+    char     m_name[0x30];              // +0x00 compared with strcasecmp [V 0xaed446]
+    float*   m_pValues;                 // +0x30 [V 0xaed08b]
+    int32_t  m_numValues;               // +0x38 [V 0xaed066]
+    uint8_t  pad_3c[4];
+};
+struct Unk_MatParamSet                  // 0x4010 bytes
+{
+    Unk_MatParam m_params[256];         // +0x0000 (capacity from the frame size [I])
+    int32_t      m_numParams;           // +0x4000 [V]
+    uint8_t      pad_4004[4];
+    void*        m_pMaterial;           // +0x4008 [V 0xaeeee0]
+};
+// TU 1283: m_pMaterial = pMaterial, then fill (tail call 0xaeeef0); p is the material's
+// parameter j (or NULL) [V 0xaed000..0xaed020].
+void sub_0aeeee0(Unk_MatParamSet* pSet, void* pMaterial, void* p);
+// TU 1283: sub_0b63ae0(m_pMaterial + 0x20) [V 0xaef500] (commit the values [I]).
+void sub_0aef500(Unk_MatParamSet* pSet);
+// TU 1283 (1144 bytes, not analysed); called without arguments [V 0xaec454, 0xaed1f7].
+void sub_0aee030();
+// Same prototype as the definition in ngen/material.cpp (TU 1329).
+void* sub_0b6be80(const Unk_NgenMaterial* m);
+// ngen/mesh.cpp (TU 1330): the argument type is a file-local view there; forward-declared here.
+struct Unk_NgenMeshView108;
+void* sub_0b75b80(const Unk_NgenMeshView108* p);
+// TU 1630 (wws scream api.cpp): string to double through _Stod [V 0xd0c340]; same prototype as the
+// private copy in light-update.cpp.
+double sub_0d0c320(const char* str);
+// TU 1055 0x9b01a0: a bare `ret` in this build [V]; called with (0, text) [V 0xaec3ef].
+void sub_09b01a0(uint32_t a, const char* text);
+// corelib/util/msg.cpp 0xc84610; same prototype as the private copies in nd-particle-tracker.cpp.
+void MsgSetThreadChannel(int32_t channel);
+// camera-manager.cpp (TU 741) 0x74a570, not reconstructed: called with the manager of screen 0 and
+// a position followed by a rotation [V 0xaec8ba]; ss-menu.cpp passes the same pair through its
+// private struct.  Role INFERRED (place the manual camera).
+void sub_074a570(void* pCamMgr, const Unk_Vec4* pPosAndRot);
+// TU 1283 (src/unsorted/tu_1283.cpp): material debug menu.  Fill of an Unk_MatParamSet from a
+// material pass [V 0xaeeef0]; sub_0aef4f0 (declared above with Unk_MaterialParamInfoList, the same
+// 0x40-byte records) is a thunk to it.
+void sub_0aeeef0(Unk_MatParamSet* pSet, void* pMaterial, void* p);
+// Builds the "Material Debug" menu and appends "Material Debug..." to pParent; called by
+// dmenu-render.cpp [V 0x8b6e9f].
+void sub_0aeea60(Unk_DMenu* pParent);
+// nd-dmenu.cpp (not reconstructed), as used by TU 1283 [V 0xaee0f6, 0xaee100, 0xaee3eb]; sub_0a2d410
+// has the same prototype as ss-menu.cpp's private copy.
+Unk_DMenuItem* sub_0a2d410(Unk_DMenu* m, int32_t index);             // item by index (NULL past the end)
+void           sub_0a2dd70(Unk_DMenu* m, Unk_DMenuItem* it);     // remove an item [I]
+const char*    sub_0a28cd0(const Unk_DMenuItem* it);             // item name (sorted with strcasecmp) [I]
+// TU 1281 (src/unsorted/tu_1281.cpp): the type of the render debug options block g_1526120 (still
+// declared above as a byte array).  0xc0 bytes: the constructor clears all of it and sets the
+// bytes +0x94 and +0x95 [V 0xaeda30]; common-drawscript.cpp (0xf85e) allocates 0xc0 bytes
+// (context 0x31, align 0x10), constructs it and copies the first 0xb4 bytes of g_1526120 into it.
+// Field use seen elsewhere: +0x00 bool, +0x04 / +0x08 / +0x0c ints (tu_1283.cpp menu labels).
+struct Unk_1526120
+{
+    uint8_t m_00[0x94];
+    uint8_t m_94;          // +0x94 [V] 1 after construction
+    uint8_t m_95;          // +0x95 [V] 1 after construction
+    uint8_t pad_96[0xc0 - 0x96];
+
+    Unk_1526120();         // C1 0xaeda30 / C2 0xaeda70 (two identical bodies)
+};
+// TU 1282 (src/unsorted/tu_1282.cpp): empty function called by sub_09b2e10 (TU 1060) [V 0x9b2e28].
+void sub_0aeddd0();
+// TUs 1241 / 1245 / 1250 (src/unsorted/tu_NNNN.cpp): functions called from other TUs and callees
+// with no declaration yet.  Prototypes from the call sites [V]; roles [I].
+void sub_0aae310(void* p);                                       // TU 1241, empty (common-drawscript.cpp)
+void sub_0aae4a0(uint8_t* pBlock, const void* pSettings);       // TU 1241: LUT update of a post block
+struct Unk_179f820;
+void sub_0ab0680(Unk_179f820* p);                                // TU 1245 (GameSystemInitInternal)
+// lighting (TU of 0xc1f080 / 0xa6a190 not reconstructed): called by sub_0abb470 [V 0xabb50f, 0xabb530].
+void sub_0c1f080(uint8_t* pList, Unk_RenderViewCtx* pView, uint8_t* p, uint8_t flag);
+void sub_0a6a190(uint8_t* pGodRays, Unk_RenderViewCtx* pView, uint32_t a, void* b);
+// TU 1252 (tu_1252.cpp): initialises the sub-object at draw list +0x650 [V 0xabbee1]; TU not reconstructed.
+void sub_0a607a0(uint8_t* p);
+// TU 1243 (path unknown): slot for the level's RLE voxel occupancy grid, logged in / out by
+// gamelib/level/data-loading.cpp (resource item type 0x36, item data +0x20) [V 0x7a5adb].
+struct Unk_179f608
+{
+    const uint8_t* m_pData;   // +0x00 grid data (layout: src/unsorted/tu_1243.cpp header)
+};
+extern Unk_179f608 g_179f608;
+void     sub_0aaf240(Unk_179f608* pSlot);                          // clear
+void     sub_0aaf250(Unk_179f608* pSlot, const void* pData);       // login (only into an empty slot)
+void     sub_0aaf260(Unk_179f608* pSlot, const void* pData);       // logout (only if it holds pData)
+uint32_t sub_0aaf270(const Unk_179f608* pSlot, float x, float y, float z);   // 0/1, 2 = no data
+// TU 1238 (path unknown): reflection plane manager g_179ca70 (layout file-local in
+// src/unsorted/tu_1238.cpp; callers pass it as void*, as nd-script-funcs.cpp does).  Scripted
+// records are indexed from 0 (stored at record idx + 2).
+struct Unk_Vec4;
+void     sub_0aa5680(void* pMgr);                      // GameInitInternal: drop scripted records
+void     sub_0aa56b0(void* pMgr);                      // GameFramePostRenderUpdate: same
+void     sub_0aa56e0(void* pMgr);                      // GameFramePreRenderUpdate: record 0
+void*    sub_0aa64f0(void* pMgr);                      // record array (+0x10)
+uint32_t sub_0aa6500(void* pRefl);                     // open next scripted record, returns its index
+void     sub_0aa6550(void* pRefl, const void* pSrc);   // append a copy of a 0x130-byte record
+void     sub_0aa66c0(void* pRefl, uint32_t idx, const Unk_Vec4* pPlane);
+void     sub_0aa6700(void* pRefl, int a, int mode);    // view a: mode
+void     sub_0aa6710(void* pRefl, uint32_t view, uint32_t count, const uint32_t* pIds);
+void     sub_0aa6830(void* pRefl, uint32_t view, float f);
+void     sub_0aa6840(void* pRefl, uint32_t view);
+void     sub_0aa6850(void* pRefl, uint32_t idx, uint32_t value);
+void     sub_0aa6880(void* pRefl, uint32_t idx, uint32_t value);
+void     sub_0aa68a0(void* pRefl, uint32_t idx);
+void     sub_0aa68c0(void* pRefl, uint32_t idx);
+void     sub_0aa68e0(void* pRefl, uint32_t idx, uint32_t count, const uint32_t* pIds);
+void     sub_0aa6a00(void* pRefl, uint32_t idx, uint32_t slot, const Unk_Vec4* pV);
+void     sub_0aa6a30(void* pRefl, uint32_t idx, uint32_t slot, const Unk_Vec4* pV, float f);
+void     sub_0aa6a70(void* pRefl, uint32_t idx, const Unk_Vec4* pV);
+void     sub_0aa6a90(void* pRefl, uint32_t idx, const Unk_Vec4* pMin, const Unk_Vec4* pMax);
+void     sub_0aa6ac0(void* pRefl, uint32_t idx, const Unk_Vec4* pCorners);
+void     sub_0aa6b10(void* pRefl, uint32_t idx, float f0, float f1);
+void     sub_0aa6b40(void* pRefl, uint32_t idx, uint32_t a, uint32_t b);
+bool     sub_0aa6db0(const void* pRefl, Unk_Vec4* pPlane, Unk_Vec4* pMin, Unk_Vec4* pMax, Unk_Vec4* pCorners,
+                     uint32_t* pId, uint32_t unused7, uint32_t idx);
+// ---- end render-45 ----
+
+// ---- render-44: screen-shot-ctrl.cpp (TU 605) ----
+// Globals and callees of the game-side screen-shot controller (t1ps4/src/game/render/).
+// Cube-map set whose probes the controller captures one by one (stage 20/21 loop): count at
+// +0, 0x18-byte entries from +8, entry +0x10 the probe position [V 0x60f2b7, 0x60f042].  Only
+// read in TU 605; also passed to sub_0ac6fc0 [V 0x60ece6].  Writer not found (no other xref).
+extern Unk_CubemapSet* g_17aaa28;
+// Cube-face capture camera, 0x2b0 bytes; defined in src/unsorted/tu_1256.cpp, whose static
+// initialiser 0xac4940 runs the inline Unk_RenderCamera constructor on m_cam and sets m_face = -1
+// [V].  (render-44: was declared here as a byte array; layout from TU 1256.)
+struct Unk_CubeFaceCapture
+{
+    int32_t          m_face;    // +0x000 cube face being captured, -1 none [V 0x60ed67]
+    uint8_t          pad_04[0xc];
+    Unk_RenderCamera m_cam;     // +0x010 face camera built by sub_0ac48f0 [V 0xac4910]
+    Unk_Vec4f        m_pos;     // +0x2a0 capture position [V 0x60f316]
+
+    Unk_CubeFaceCapture() : m_face(-1) {}
+};
+extern Unk_CubeFaceCapture g_17aa770;
+// TU 1256: while a face is captured (m_face <= 5) builds m_cam for it from pCam's near / far
+// distances and returns &m_cam; otherwise returns pCam.  Called by PostProcessUpdate [V].
+const Unk_RenderCamera* sub_0ac48f0(Unk_CubeFaceCapture* p, const Unk_RenderCamera* pCam);
+// Debug menu manager [I] (gesture-menu.cpp declares it the same way); +0xa9 byte cleared while
+// a screen shot runs and set again at the end [V 0x60e9b7, 0x60ed4b].
+extern void* g_156abf0;
+// View of *g_173f590 with the slot screen-shot-ctrl.cpp calls (+0x40, bool in esi
+// [V 0x60f0d3, 0x60f421]); slots 0x00..0x30 as Unk_173f590Obj (render-36).  Proposal: merge
+// into one class.
+class Unk_173f590Ssc
+{
+public:
+    virtual void vf_00(void* pPackage);
+    virtual void vf_08();
+    virtual void vf_10();
+    virtual void vf_18();
+    virtual void vf_20();
+    virtual void vf_28();
+    virtual void vf_30();
+    virtual void vf_38();
+    virtual void vf_40(bool b);   // +0x40 false before the tile matrix, true after the stitch [I]
+};
+// TU 1360 (path unknown, not reconstructed): stitches the six faces of a cube-map probe
+// (calls StitchCubemapJob).  rdi = &g_1a7b960, rsi = the g_17aaa28 entry [V 0x60f1d9]; roles [I].
+void sub_0bab820(ScreenShotAct* pAct, const Unk_CubemapEntry* pEntry);
+// ---- end render-44 (screen-shot-ctrl.cpp) ----
+
+// ---- render-48: gamelib/render/particle/module-pool.cpp (TU 913) ----
+// The particle module pool lives at g_16970f0 + 0x48 (level.cpp and nd-script-funcs.cpp pass
+// that address).  Its layout and the four script observers it embeds are defined in
+// module-pool.cpp (the observer base class is still a per-file copy, see unk/script.h); move
+// them here when particle.cpp (TU 914) is reconstructed.  Name from the debug text
+// "ModulePool size" and the file name [N]; the rest INFERRED.
+struct ModulePool;
+struct Unk_PartSystemDef;     // unk/particle-ngen.h
+struct Unk_MpGroupDef;        // module-pool.cpp (DC symbol type 0x77589471)
+void  sub_08c2dc0(ModulePool* p);                                   // reset the reference table
+void  sub_08c2ed0(const ModulePool* p, bool print);                 // print the module slots
+bool  sub_08c2f90(const ModulePool* p, uint32_t moduleId);          // module occupies a slot [V]
+void  sub_08c2fd0(ModulePool* p, uint32_t moduleId);                // add a reference
+void  sub_08c3070(ModulePool* p, uint32_t moduleId);                // drop a reference
+bool  sub_08c3120(const ModulePool* p, uint32_t moduleId);          // module referenced [V]
+// sub_08c35a0 (per-frame update) and sub_08c4120 (def by name) are declared by render-41 in
+// unk/particle-ngen.h with void* pool arguments; module-pool.cpp defines them with those
+// prototypes.
+Unk_MpGroupDef*    sub_08c4200(const ModulePool* p, uint32_t nameId);   // group by name (not unloading)
+void*              sub_08c42e0(const ModulePool* p, uint32_t nameId);   // symbol 0x5010ab11 by name
+// particle.cpp (TU 914), called from module-pool.cpp (sub_08cd610 is in unk/particle-ngen.h).
+uint8_t* sub_08d01a0(void);                         // returns (qword at 0x1512ad8) + 0xf78; byte +0x5d tested [V]
+// ---- end render-48 (module-pool.cpp) ----
+
+// ---- render-44: gui/hud-super-soaker.cpp (TU 609) ----
+// HUD element of the "super soaker" / versus displays (class name INFERRED from the file name).
+// vtable vt_14c7b28 (9 slots: dtor 0x616ce0, D0 0x616cf0, +0x10 0x615d40, +0x18 0x615d50 'Draw'
+// [N assert function], +0x20 / +0x28 / +0x38 the base's empties, +0x30 0x6169e0, +0x40 0xaf46e0).
+// hud.cpp (TU 606) allocates it (operator new(0x70)), constructs it and stores it at
+// g_15ff120 +0x5b8 [V 0x612327..0x61234c].  m_1c sits in the base's tail padding.
+class Unk_HudSuperSoaker : public Unk_NdHudElement
+{
+public:
+    Unk_HudSuperSoaker();                     // 0x6169f0
+    virtual ~Unk_HudSuperSoaker();            // 0x616ce0 (empty); D0 0x616cf0
+    virtual void vf_10();                     // +0x10 0x615d40 empty
+    virtual void vf_18(void* pBatch);         // +0x18 0x615d50 'Draw' [N]
+    virtual void vf_30(void* p);              // +0x30 0x6169e0 empty
+    void sub_0616a60(float a, float b);       // mode 0: two soak levels (previous kept in m_4c / m_54)
+    void sub_0616a80(const int32_t* pIcons);  // mode 1: three versus icon indices, >= 3 -> 0
+    void sub_0616ab0(float level);            // mode 2: howl level
+
+    int32_t   m_1c;        // +0x1c 0
+    uint8_t   pad_20[0x10];
+    Unk_Vec4f m_30;        // +0x30 1, 1, 1, 1 (not read in this TU)
+    int32_t   m_40;        // +0x40 mode: -1 none, 0 soak levels, 1 versus score, 2 howl
+    float     m_44;        // +0x44 howl level
+    float     m_48;        // +0x48 soak level A
+    float     m_4c;        // +0x4c previous soak level A
+    float     m_50;        // +0x50 soak level B
+    float     m_54;        // +0x54 previous soak level B
+    int32_t   m_58;        // +0x58 frame meter A crossed / changed; 0xc0000000 = none
+    int32_t   m_5c;        // +0x5c the same for meter B
+    int32_t   m_60[3];     // +0x60 versus icon index per round (0..2)
+};
+// ---- end render-44 (hud-super-soaker.cpp) ----
+
+// ---- render-47: gui/hud-inventory.cpp (TU 620) ----
+// Two HUD element classes of hud-inventory.cpp.  Names are placeholders by vtable address point.
+// Unk_14c8050: vtable 0x14c8050 (dtor 0x639a90 empty, D0 0x639aa0, +0x10 0x639ab0 empty, +0x18
+// 0x6282e0, +0x20 / +0x28 / +0x38 the base's empties, +0x30 0x6275b0, +0x40 0xaf46e0); 0x50 bytes,
+// constructed by 0x626de0 from hud.cpp (operator new(0x50) [V 0x612006..0x612019]).
+class Unk_14c8050 : public Unk_NdHudElement
+{
+public:
+    explicit Unk_14c8050(const void* pHud);   // 0x626de0
+    virtual ~Unk_14c8050();                   // 0x639a90 (empty); D0 0x639aa0
+    virtual void vf_10();                     // +0x10 0x639ab0 empty
+    virtual void vf_18(void* pBatch);         // +0x18 0x6282e0
+    virtual void vf_30(void* p);              // +0x30 0x6275b0
+
+    int32_t   m_1c;        // +0x1c 0
+    void*     m_20;        // +0x20 *(hud +0x28)
+    uint8_t   pad_28[8];
+    Unk_Vec4f m_30;        // +0x30 1, 1, 1, 1
+    float     m_40;        // +0x40 1.0
+    uint8_t   pad_44[0xc];
+};
+// Unk_14c80a8: vtable 0x14c80a8 (dtor 0x639a60 empty, D0 0x639a70, +0x10 0x639a80 empty, +0x18
+// 0x637a90, the other slots the base's); 0x40 bytes, constructed inline in hud.cpp
+// [V 0x612022..0x612070: +0x1c = 0, +0x08 and +0x30 from rodata 0x10fbda0 / 0x10fbd90].
+class Unk_14c80a8 : public Unk_NdHudElement
+{
+public:
+    virtual ~Unk_14c80a8();                   // 0x639a60 (empty); D0 0x639a70
+    virtual void vf_10();                     // +0x10 0x639a80 empty
+    virtual void vf_18(void* pBatch);         // +0x18 0x637a90 (not reconstructed)
+
+    int32_t   m_1c;        // +0x1c 0
+    uint8_t   pad_20[0x10];
+    Unk_Vec4f m_30;        // +0x30
+};
+// Sprite sheet read by sub_06274b0: m_cols x m_rows cells and a colour multiplied into the tint
+// [V 0x6274d6, 0x6274d9, 0x6274fb].  sub_0626e30 reads +0x2c / +0x30 (size scales) and the colours
+// +0x34 / +0x44 / +0x54 [V 0x626e92, 0x626fcd, 0x626f74, 0x627042, 0x627012]; INFERRED that both
+// functions take the same type (callers 0x618f30 and 0x622790 call both).  Other fields unknown.
+struct Unk_6274b0Sheet
+{
+    uint8_t   pad_00[0x10];
+    uint32_t  m_cols;      // +0x10
+    uint32_t  m_rows;      // +0x14
+    uint8_t   pad_18[0x14];
+    float     m_2c;        // +0x2c scale of the first two quads (sub_0626e30)
+    float     m_30;        // +0x30 scale of the remaining quads (sub_0626e30)
+    Unk_Vec4f m_34;        // +0x34
+    Unk_Vec4f m_44;        // +0x44 (sub_0626e30)
+    Unk_Vec4f m_54;        // +0x54 (sub_0626e30)
+};
+// Called from many game TUs (19 call sites): the low byte of g_15f5110 +0x2fc is set and its high
+// byte is clear [V 0x626d10].
+bool  sub_0626d10();
+// Draws cell `index` of the sheet (row-major, m_cols per row) as a quad from *pPos to *pPos + *pSize
+// in *pColor * sheet->m_34.  a3, a4 (bools) and f (xmm0) are passed by the callers but not read
+// [abi 0x6274b0; callers 0x619082, 0x623153].
+void  sub_06274b0(Unk_HudQuadState* pState, const Unk_6274b0Sheet* pSheet, uint32_t index, bool a3, bool a4,
+                  const Unk_HudVec2* pSize, const Unk_HudVec2* pPos, const Unk_Vec4f* pColor, float f);
+// 0x626e30, called from TUs 606 / 611 / 617 and 0x6298f0: at size m_2c draws u 0.5..1 of the sheet
+// in *pColor and u 0..0.5 in *pColor * m_34; then at size m_30 either u 0..0.5 in *pColor * m_54
+// (both masks 0) or its four quarters, quarter bit (1, 2, 4, 8) of mask1 choosing m_44, else of
+// mask2 m_44 + t (m_54 - m_44), else m_54, each times *pColor.  The masks are passed
+// zero-extended from bytes [V 0x618ff0, 0x622bbc].
+void  sub_0626e30(Unk_HudQuadState* pState, const Unk_6274b0Sheet* pSheet, uint8_t mask1, uint8_t mask2,
+                  const Unk_HudVec2* pSize, const Unk_HudVec2* pPos, const Unk_Vec4f* pColor, float t);
+// net-menu.cpp (TU 435): returns an object whose texture is at +0 or, when +0 is NULL, at +8 [V 0x626d63].
+void* sub_0409f40(void* p);   // 0x409f40
+// net-player-tracker.cpp (TU 397), unanalysed: Unk_14c8050::vf_18 tests al after the call
+// [V 0x6284c0..0x6284c7].
+struct Unk_NetPlayerTracker;
+bool  sub_0385fc0(Unk_NetPlayerTracker* t);   // 0x385fc0
+// Note for hud-quad.cpp's owner: 0xaf9ce0 is defined there as void, but its tail is sub_0af9830
+// like 0xaf9d10 (bool above) and Unk_14c8050::vf_18 tests al after the call [V 0x6286b0..0x6286b7].
+// hud-inventory.cpp declares it file-locally as bool; not declared here to avoid the conflict.
+// Accessors called by 0x627730 and 0x628a40 on the menu host g_158d680 +0x10.  Each reads the
+// object at p +0x60 (Q below) and nothing else; widths checked with tlou.py abi and the bodies.
+// Roles are not known (placeholders).  The rodata constants are not quoted here.
+bool  sub_031bed0(void* p);   // 0x31bed0  Q +0x1e4 != 0.0f
+bool  sub_031bef0(void* p);   // 0x31bef0  Q +0x1f0 == (Q +0x16b8)->+0x510
+bool  sub_031bf20(void* p);   // 0x31bf20  Q +0x1f0 == rodata float 0x10cb0f0
+bool  sub_031bf40(void* p);   // 0x31bf40  Q +0x1fc != Q +0x200
+bool  sub_031bf60(void* p);   // 0x31bf60  Q +0x208 != Q +0x20c
+bool  sub_031bf80(void* p);   // 0x31bf80  Q +0x208 == 0.0f
+bool  sub_031bfa0(void* p);   // 0x31bfa0  Q +0x208 == rodata float 0x10cb0f4
+float sub_031c040(void* p);   // 0x31c040  returns Q +0x1680
+float sub_031c050(void* p);   // 0x31c050  (k + Q +0x1f0) / (k + (Q +0x16b8)->+0x510), k = rodata 0x10cb0f8
+// treasuremanager.cpp: resolves the process handle at p +0x16528 / +0x16530, then sub_0077100 and two
+// virtual calls (+0x370, then +0xd8 on the result); returns that bool [V 0x68e51..0x68e7d].
+bool  sub_0068dd0(void* p);   // 0x68dd0
+// Player slot records read by hud-inventory.cpp: base + obj +0x1744 * 0x21c0 + obj +0x1748 * 0x48,
+// with a second copy 0xa8c0 further on chosen by the g_15f5110 +0x2fc test [V 0x6277cd..0x627810].
+extern uint8_t* g_156abe0;
+// ---- end render-47 (hud-inventory.cpp) ----
+
+// ---- render-48: gamelib/render/dev/dmenu-render.cpp (TU 910), fog menu sub_08bf970 ----
+// TU 1276 (ndlib/render, path UNRESOLVED; not reconstructed): debug-menu item handlers used by
+// the fog menu.  Both read the item's +0x50 data and handle messages 4 / 6 / 7 [V].
+struct Unk_DMenuItem;   // unk/level.h
+bool  sub_0ae1fe0(Unk_DMenuItem* it, int32_t msg);                // bool item: msg 4 toggles the byte when *(int*)(item+0xa0) == 1
+float sub_0ae2050(Unk_DMenuItem* it, int32_t msg, float value);   // float item: msg 4 stores value unless vslot +0x78 says no
+// Vtables (symbol start; address point +0x10) of the item classes whose constructors are
+// inlined into sub_08bf970.  0x14e6c40 / 0x14e6ce0 / 0x14e6d80 are dmenu-render.cpp's own
+// classes (slots 0x8c0d70.., UNRESOLVED C++ classes); 0x14f03c8 is TU 1276's (slots 0xae2b70,
+// 0xae2b80, 0xa290f0, ...).
+extern const uint8_t vt_14e6c40[];
+extern const uint8_t vt_14e6ce0[];
+extern const uint8_t vt_14e6d80[];
+extern const uint8_t vt_14f03c8[];
+// ---- end render-48 (dmenu-render.cpp) ----
+
+// ---- render-50: gui/hud.cpp (TU 606) ----
+// The game HUD (class name INFERRED; ReadConfigFile, m_gameState, HudGameState, m_numElements,
+// m_numButtons are assert text [N]).  Two instances at g_15ff120 / g_15ff120 + 0x5f0 (one per
+// screen), vtable vt_14c79c0.  Unk_NdHud's slots +0x38 / +0x40 were declared without arguments;
+// they are (id, value) / (id) -> bool here [V 0x612ca0, 0x612ce0], so render-50 changed the two pure
+// declarations above (nd-hud.cpp neither defines nor calls them).  Slot +0x48 is
+// SetHudButtonWorldSpace (id, frame) [N] but the base's empty 0xaf7d40 is declared without arguments
+// in nd-hud.cpp, so the override is modelled as a non-virtual member.  Slot +0x78 (0x610600) passes
+// rdx on to the base's sub_0af4360, declared with one parameter (UNRESOLVED).
+struct HudGameState;          // hud.cpp (file-local layout, 0x26d0 bytes)
+class BoundFrame;             // unk/bound-frame.h
+
+// Views of the element pointers hud.cpp keeps.  The classes are defined in their own TUs (numbers
+// from the callees); only what hud.cpp touches is declared [V].
+// Grenade indicator (TU 617, src/unsorted/tu_0617.cpp; vtable 0x14c7d78, element bit 0x800).
+class Unk_HudGrenadeIndicator : public Unk_NdHudElement   // TU 617; +0x518[8]
+{
+public:
+    explicit Unk_HudGrenadeIndicator(const void* pDef);   // 0x621c30; size from *(pDef +0x38)
+    virtual ~Unk_HudGrenadeIndicator();  // 0x6258e0 (empty); D0 0x6258f0
+    virtual void vf_10();          // +0x10 0x625900 empty
+    virtual void vf_18(void* pBatch);   // +0x18 0x621db0 draw (the batch is not used)
+    virtual void vf_48();          // +0x48 0x621c80 [V 0x610938] marks in use, stamps the frame
+
+    float       m_1c;              // +0x1c screen-marker angle (marker +0x30)
+    Unk_HudVec2 m_20;              // +0x20 position (marker position - 80 * direction)
+    Unk_HudVec2 m_28;              // +0x28 size (layout +0x38 -> +0x00)
+    Unk_Vec4f   m_30;              // +0x30 colour
+    Unk_HudVec2 m_40;              // +0x40 negated marker direction
+    float       m_48;              // +0x48 marker distance (marker +0x34)
+    int32_t     m_4c;              // +0x4c frame stamp of vf_48
+    float       m_50;              // +0x50
+    uint8_t     m_54;              // +0x54 alpha from the layout
+    bool        m_55;              // +0x55 in use [I] (FreeGrenadeIndicator clears it)
+    uint8_t     m_56;              // +0x56 use m_30 for the first quad (else white)
+    uint8_t     m_57;              // +0x57
+};
+extern Unk_HudTexRef g_1600260;    // TU 617 grenade indicator materials (set by hud.cpp 0x611f10)
+extern Unk_HudTexRef g_160026c;
+void sub_0621ca0(Unk_HudGrenadeIndicator* p, uint32_t a, void* b, uint32_t c, uint32_t d, void* e, float f,
+                 uint32_t g);      // TU 617 0x621ca0 update [V register use]; b, e are Unk_Vec4f*, c/d/g bytes
+bool sub_0621d70(Unk_HudGrenadeIndicator* p);   // TU 617 0x621d70 [V]
+class Unk_HudElem558 : public Unk_NdHudElement   // +0x558
+{
+public:
+    virtual void vf_48(uint32_t id);   // +0x48 [V 0x610cba]
+    uint8_t pad_1c[0x29];
+    uint8_t m_45;                      // +0x45 [V 0x610cac]
+};
+class Unk_HudElem560 : public Unk_NdHudElement   // +0x560 (hud-misc.cpp, TU 622)
+{
+public:
+    virtual void vf_48(void* a, void* b, bool c);   // +0x48 [V 0x610dbd]
+};
+void sub_063bfd0(Unk_HudElem560* p);              // hud-misc.cpp 0x63bfd0
+class Unk_HudElem5a8 : public Unk_NdHudElement   // +0x5a8
+{
+public:
+    virtual void vf_48(bool b);        // +0x48 [V 0x610dee]
+};
+struct Unk_HudElem578 { uint8_t pad_00[0x40]; int32_t m_40; };              // +0x578 [V 0x6128a2]
+struct Unk_HudElem590 { uint8_t pad_00[0x40]; int32_t m_40; int32_t m_44; }; // +0x590 [V 0x6128d7]
+// +0x588 is TU 615's Unk_Hud14c7d10 and sub_061d130 its add (declared below; render-50 replaced the
+// earlier view Unk_HudElem588 { pad[0x1f8]; int32_t* m_1f8; } with the class).
+// sub_0626390 (TU 619): declared with Unk_Hud14c7fe8 below (render-50 changed its types).
+void sub_063a3a0(void* pElem5a0, const int32_t* a, const int32_t* b);   // hud-misc.cpp 0x63a3a0
+// Element +0x580 (TU 623) fields written by hud.cpp [V 0x6126bc..0x612959].
+struct Unk_HudElem580
+{
+    uint8_t pad_000[0x720];
+    int32_t m_720;
+    uint8_t pad_724[0xfc0 - 0x724];
+    int32_t m_fc0;
+    uint8_t m_fc4;
+    uint8_t pad_fc5[3];
+    int32_t m_fc8;
+    int32_t m_fcc;
+    int32_t m_fd0;
+    int32_t m_fd4;
+    int32_t m_fd8;
+    float   m_fdc;
+};
+void     sub_063d620(Unk_HudElem580* p);                                          // TU 623
+void     sub_0644bf0(void* p, void* a, uint32_t b);                               // TU 623 (on +0xa64); a not read [V abi]
+void     sub_061c100(void* p, int32_t a, int32_t b, void* c, void* d, void* e, float f);   // TU 613 (on +0x7d0)
+void     sub_0646db0(Unk_HudElem580* p, void* a, void* b, float f);               // TU 623
+void     sub_0646b70(void* p, int32_t a);                                         // TU 623 (on +0xaf4)
+void     sub_0646c70(void* p, int32_t a);                                         // TU 623 (on +0xaf4)
+bool     sub_0646e90(Unk_HudElem580* p, int32_t a, void* b, void* c, int32_t d, const int32_t* e);   // TU 623 [V 0x646f17]
+// Elements of Unk_NdHud::m_108 searched by id (slots +0x38 / +0x40) [V 0x612cbd].
+class Unk_HudIdElement : public Unk_NdHudElement
+{
+public:
+    uint8_t pad_1c[0x24];
+    uint32_t m_40;                     // +0x40 id
+    uint8_t pad_44[0x48];
+    float    m_8c;                     // +0x8c
+};
+
+class Unk_GameHud : public Unk_NdHud
+{
+public:
+    explicit Unk_GameHud(uint32_t screen);                 // 0x60f630
+    virtual ~Unk_GameHud();                                // 0x60fa40 (D2, = base), D0 0x60fa50
+    virtual void sub_0af3c80(Unk_MaterialTable* pTable);   // +0x10 0x60fa70
+    virtual void ReadConfigFile();                         // +0x18 0x611f10 [N]
+    virtual void sub_0af3d10();                            // +0x20 0x60faf0
+    virtual void sub_0af3f90(void* p);                     // +0x28 0x60fd20
+    virtual void sub_0af3e20();                            // +0x30 0x60fc40
+    virtual void vf_38(uint32_t id, float value);          // +0x38 0x612ca0
+    virtual bool vf_40(uint32_t id);                       // +0x40 0x612ce0
+    virtual void sub_0af3ef0();                            // +0x58 0x60fd30
+    virtual void sub_0af4250(void* p, uint32_t b);         // +0x68 0x6102f0
+    virtual void sub_0af4360(void* p);                     // +0x78 0x610600
+    virtual void sub_0af4350();                            // +0x80 0x6105e0
+    void SetHudButtonWorldSpace(uint32_t id, const BoundFrame* pFrame);   // vtable +0x48, 0x612e20 [N]
+
+    uint32_t                 m_50c;          // +0x50c [V] 0 (base tail padding)
+    uint32_t                 m_510;          // +0x510 [V] 0
+    uint32_t                 m_514;          // +0x514 [V] 0
+    Unk_HudGrenadeIndicator* m_518[8];       // +0x518 grenade indicators (kMaxGrenadeIndicators [N])
+    Unk_HudElem558*          m_558;          // +0x558
+    Unk_HudElem560*          m_560;          // +0x560
+    HudGameState*            m_gameState;    // +0x568 [N]
+    class Unk_Hud14c7fe8*    m_570;          // +0x570 (TU 619 element)
+    Unk_HudElem578*          m_578;          // +0x578
+    Unk_HudElem580*          m_580;          // +0x580
+    class Unk_Hud14c7d10*    m_588;          // +0x588 (TU 615 element)
+    Unk_HudElem590*          m_590;          // +0x590
+    void*                    m_598;          // +0x598
+    void*                    m_5a0;          // +0x5a0
+    Unk_HudElem5a8*          m_5a8;          // +0x5a8
+    void*                    m_5b0;          // +0x5b0
+    Unk_HudSuperSoaker*      m_5b8;          // +0x5b8 (render-44)
+    uint64_t                 m_5c0;          // +0x5c0 [V] 0
+    float                    m_5c8;          // +0x5c8 [V] 20 below 720 lines, else 0
+    float                    m_5cc;          // +0x5cc [V] 0
+    bool                     m_5d0;          // +0x5d0 [V] set by slot +0x10 once
+    uint8_t                  pad_5d1[3];
+    int32_t                  m_5d4[4];       // +0x5d4 [V 0x6126d7]
+    int32_t                  m_5e4[3];       // +0x5e4 [V 0x6126de] (the reset clears two)
+};
+// The global g_15ff120 (two Unk_GameHud) stays declared as raw bytes (unk/game-net.h).
+void sub_060f610(Unk_GameHud* pHud);   // 0x60f610 make the hud current (g_15ffd00, g_1524a70 +0x70) [I]
+extern Unk_GameHud* g_15ffd00;         // current hud
+// HUD layout object, LookupPointer(0x9353ed16) (also read by hud-misc.cpp and
+// hud-super-soaker.cpp through byte offsets).  Only what hud.cpp reads [V 0x610a0f, 0x612a6b].
+struct Unk_HudTutorialMsg               // 0x60 bytes
+{
+    uint32_t m_id;                      // +0x00 [V] matched against the message id
+    uint8_t  pad_04[0x14];
+    uint32_t m_task;                    // +0x18 [V] task node id; 0 = none
+    uint8_t  pad_1c[0x44];
+};
+struct Unk_HudLayout
+{
+    uint8_t             pad_000[0x40];
+    int32_t             m_numMessages;  // +0x40 [V] (messageArray.m_count [N]) < 128
+    uint8_t             pad_044[4];
+    Unk_HudTutorialMsg* m_messages;     // +0x48 [V]
+    uint8_t             pad_050[0x5c8 - 0x50];
+    const float*        m_5c8;          // +0x5c8 [V 0x612a75] minimum seconds between messages [I]
+};
+// photo-mode-manager.cpp (TU 370) object and two of its functions [V register use].
+extern uint8_t g_158bf10[];             // photo-mode manager [I]; byte +0xd8 read by hud.cpp
+bool     sub_02f0ba0(void* pMgr);       // 0x2f0ba0 +0x74 != 0 || byte +0x68
+uint32_t sub_02f4070(void* pMgr);       // 0x2f4070 mask; argument not read [V abi]
+// player-stat-manager.cpp (TU 516) [N names]; stats object g_15eed78 (task.cpp declares it locally).
+extern uint8_t g_15eed78[];   // uint8_t, not U8: render.h does not include the U8 typedef
+bool GetStatBit(void* pStats, uint8_t bit, uint32_t statId);   // 0x4f6650
+void SetStatBit(void* pStats, uint8_t bit, uint32_t statId);   // 0x4f6550
+void sub_007cad0();                     // script-funcs.cpp (TU 89) 0x7cad0, no arguments [V abi]
+// TU 614 (src/unsorted/tu_0614.cpp): HUD element of vtable 0x14c7c88, 0x40 bytes; hud.cpp's
+// ReadConfigFile allocates it (operator new(0x40)) [V 0x611fbe].  Its draw slot draws the second
+// pass (Unk_14c7ce0::vf_10(0)) of every fullscreen-effects list.
+class Unk_Hud14c7c88 : public Unk_NdHudElement
+{
+public:
+    Unk_Hud14c7c88();                   // 0x61ce50
+    virtual ~Unk_Hud14c7c88();          // 0x61ce80 (empty); D0 0x61ce90
+    virtual void vf_10();               // +0x10 0x61cea0 marks for update (m_0c = 1)
+    virtual void vf_18(void* p);        // +0x18 0x61cdf0 (p not read)
+
+    uint32_t  m_1c;                     // +0x1c [V] 0 (base tail padding)
+    uint8_t   pad_20[0x10];
+    Unk_Vec4f m_30;                     // +0x30 [V] 1, 1, 1, 1
+};
+// TU 612 (src/unsorted/tu_0612.cpp): HUD element of vtable 0x14c7c30 (element bit 0x800000) that
+// draws a marker at each point appended by hud.cpp's sub_0612c20 (HudGameState +0x11e0 / +0x1220).
+class Unk_Hud14c7c30 : public Unk_NdHudElement
+{
+public:
+    Unk_Hud14c7c30();                   // 0x61bc10
+    virtual ~Unk_Hud14c7c30();          // 0x61bc40 (empty); D0 0x61bc50
+    virtual void vf_10();               // +0x10 0x61b850 empty
+    virtual void vf_18(void* pBatch);   // +0x18 0x61b860 draw
+
+    uint32_t  m_1c;                     // +0x1c [V] 0
+    uint8_t   pad_20[0x10];
+    Unk_Vec4f m_30;                     // +0x30 [V] 1, 1, 1, 1
+};
+// TU 619 (src/unsorted/tu_0619.cpp): HUD element of vtable 0x14c7fe8 (element bit 0x2000000), at
+// Unk_GameHud +0x570.  Eight 0x1c-byte message records and a display queue of up to eight of them;
+// hud.cpp's sub_0612850 adds one through sub_0626390.  Roles INFERRED.
+struct Unk_HudQueueRec                  // 0x1c bytes [V 0x6261fd..]
+{
+    int32_t m_key;                      // +0x00 -1 = free (16 bytes copied in by sub_0626390)
+    int32_t m_04;
+    int32_t m_08;
+    int32_t m_0c;                       // -1 by default
+    int32_t m_10;                       // +0x10 cleared when added or shown
+    int32_t m_14;
+    int32_t m_18;
+
+    Unk_HudQueueRec() : m_key(-1), m_04(0), m_08(0), m_0c(-1), m_10(0), m_14(0), m_18(0) {}
+    void sub_0626570();                 // 0x626570 clears m_10, m_14, m_18
+};
+class Unk_Hud14c7fe8 : public Unk_NdHudElement
+{
+public:
+    explicit Unk_Hud14c7fe8(const void* pDef);   // 0x6261b0; pDef +0x18 is the material id
+    virtual ~Unk_Hud14c7fe8();          // 0x626cf0 (empty); D0 0x626d00
+    virtual void vf_10();               // +0x10 0x6266c0 update
+    virtual void vf_18(void* pBatch);   // +0x18 0x6267b0 draw
+    virtual void vf_38();               // +0x38 0x626580 reset
+
+    uint32_t         m_1c;              // +0x1c [V] 0
+    uint8_t          pad_20[0x10];
+    Unk_Vec4f        m_30;              // +0x30 [V] 1, 1, 1, 1
+    Unk_HudTexRef    m_40;              // +0x40 [V] material of pDef +0x18
+    Unk_HudQueueRec  m_recs[8];         // +0x4c
+    uint8_t          pad_12c[4];
+    Unk_HudQueueRec* m_queue[8];        // +0x130 shown first to last; NULL = empty
+    bool             m_170;             // +0x170 hud 0's HudGameState +0x1180 was non-zero last update
+};
+void sub_0626390(Unk_Hud14c7fe8* p, const Unk_HudQueueRec* pRec);   // 0x626390 add (first 16 bytes)
+// TU 618 (src/unsorted/tu_0618.cpp): HUD element of vtable 0x14c7f90 (element bit 0x100).  Its
+// draw (0x625ad0, not reconstructed) reads HudGameState +0x118c..+0x11c4 and calls hud.cpp's
+// sub_0610870.  Roles INFERRED.
+class Unk_Hud14c7f90 : public Unk_NdHudElement
+{
+public:
+    Unk_Hud14c7f90();                   // 0x625a90
+    virtual ~Unk_Hud14c7f90();          // 0x626180 (empty); D0 0x626190
+    virtual void vf_10();               // +0x10 0x6261a0 empty
+    virtual void vf_18(void* pWin);     // +0x18 0x625ad0 draw (not reconstructed)
+
+    uint32_t  m_1c;                     // +0x1c [V] 0
+    uint8_t   pad_20[0x10];
+    Unk_Vec4f m_30;                     // +0x30 [V] 1, 1, 1, 1
+    float     m_40;                     // +0x40 [V] 1.0; written by the draw
+};
+// TU 615 (src/unsorted/tu_0615.cpp): HUD element of vtable 0x14c7d10 (element bit 0x100000), at
+// Unk_GameHud +0x588.  Eight 0x34-byte message records and a display queue ordered by priority;
+// hud.cpp's sub_06106a0 adds one through sub_061d130.  Roles INFERRED.
+struct Unk_HudPrioRec                   // 0x34 bytes [V 0x61cf0d.., 0x61d1e7]
+{
+    int32_t m_key;                      // +0x00 0 = free
+    int32_t m_04;
+    uint8_t m_08[8];
+    int32_t m_10;                       // -1 at construction
+    int32_t m_14;
+    int32_t m_18;
+    float   m_1c;                       // -1.0 at construction
+    int8_t  m_prio;                     // +0x20 signed priority (queue order)
+    uint8_t m_21;                       // 0xff at construction
+    uint8_t pad_22[2];
+    int32_t m_24;                       // +0x24..+0x30 not set by the constructor
+    int32_t m_28;
+    int32_t m_2c;
+    int32_t m_30;
+
+    Unk_HudPrioRec()
+    {
+        m_key = 0;
+        m_04 = 0;
+        for (int i = 0; i < 8; ++i)
+            m_08[i] = 0;
+        m_10 = -1;
+        m_14 = 0;
+        m_18 = 0;
+        m_1c = -1.0f;
+        m_prio = 0;
+        m_21 = 0xff;
+    }
+    void sub_061d3b0();                 // 0x61d3b0 clears +0x24..+0x2c, m_30 = -1
+};
+class Unk_Hud14c7d10 : public Unk_NdHudElement
+{
+public:
+    explicit Unk_Hud14c7d10(const void* pDef);   // 0x61ceb0; pDef +0x18 / +0x40 are material names
+    virtual ~Unk_Hud14c7d10();          // 0x61dff0 (empty); D0 0x61e000
+    virtual void vf_10();               // +0x10 0x61d450 update
+    virtual void vf_18(void* pBatch);   // +0x18 0x61d4e0 draw
+    virtual void vf_38();               // +0x38 0x61d3d0 reset
+
+    uint32_t        m_1c;               // +0x1c [V] 0
+    uint8_t         pad_20[0x10];
+    Unk_Vec4f       m_30;               // +0x30 [V] 1, 1, 1, 1
+    Unk_HudTexRef   m_40;               // +0x40
+    Unk_HudTexRef   m_4c;               // +0x4c
+    Unk_HudPrioRec  m_recs[8];          // +0x58
+    Unk_HudPrioRec* m_queue[8];         // +0x1f8 head first; NULL = empty (hud.cpp tests the head key)
+};
+void sub_061d130(Unk_Hud14c7d10* p, const Unk_HudPrioRec* pRec);   // 0x61d130 add (first 0x24 bytes)
+// TU 610 (src/unsorted/tu_0610.cpp): HUD element of vtable 0x14c7b80, built by hud.cpp's
+// ReadConfigFile (0x611f10).  Roles INFERRED.
+class Unk_Hud14c7b80 : public Unk_NdHudElement
+{
+public:
+    Unk_Hud14c7b80();                   // 0x6189b0
+    virtual ~Unk_Hud14c7b80();          // 0x6189e0 (empty); D0 0x6189f0
+    virtual void vf_10();               // +0x10 0x616da0 empty
+    virtual void vf_18(void* pBatch);   // +0x18 0x6172a0 draw (not reconstructed)
+    virtual void vf_30(void* p);        // +0x30 0x6189a0 empty override
+
+    uint32_t  m_1c;                     // +0x1c [V] 0
+    uint8_t   pad_20[0x10];
+    Unk_Vec4f m_30;                     // +0x30 [V] 1, 1, 1, 1
+};
+// TU 611 (src/unsorted/tu_0611.cpp): HUD element of vtable 0x14c7bd8 (element bit 0x200), the
+// interaction-icon element: its update animates HudGameState::m_records.  Roles INFERRED.
+class Unk_Hud14c7bd8 : public Unk_NdHudElement
+{
+public:
+    explicit Unk_Hud14c7bd8(const void* pDef);   // 0x618a00; material from *(pDef +0x58) +8
+    virtual ~Unk_Hud14c7bd8();          // 0x61b830 (empty); D0 0x61b840
+    virtual void vf_10();               // +0x10 0x618a70 update
+    virtual void vf_18(void* pBatch);   // +0x18 0x61b440 draw (not reconstructed)
+
+    uint32_t      m_1c;                 // +0x1c [V] 0
+    uint8_t       pad_20[0x10];
+    Unk_Vec4f     m_30;                 // +0x30 [V] 1, 1, 1, 1
+    Unk_HudTexRef m_40;                 // +0x40
+};
+extern uint8_t g_1600110;               // byte flag read by TU 611 0x618ece (owner TU UNRESOLVED)
+// TU 616 (src/unsorted/tu_0616.cpp): draws the entries of the Unk_14c8490 (TU 623) sub-object at
+// +0x40, flagged entries last [V 0x61fc20].  The sub-object layout is file-local to tu_0616.cpp.
+void sub_061fc20(void* p, void* pBatch);
+// TU 617: element base of vtable 0x14c7ed0 and its two subclasses (0x14c7e68: bit 0x10;
+// 0x14c7f38: bit 0x20).  Roles INFERRED.
+class Unk_Hud14c7ed0 : public Unk_NdHudElement
+{
+public:
+    explicit Unk_Hud14c7ed0(const void* pDef);   // 0x624850; materials from *(pDef +0x30) [0], [1]
+    virtual ~Unk_Hud14c7ed0();          // 0x625930 (empty); D0 0x625940
+    virtual void  vf_10();              // +0x10 0x6248f0 (not reconstructed)
+    virtual void  vf_18(void* pBatch);  // +0x18 0x624ce0 (not reconstructed)
+    virtual void* vf_48(uint32_t id);   // +0x48 0x624b60 layout list lookup (this unused)
+    virtual void* vf_50();              // +0x50 0x624cc0
+
+    uint32_t      m_1c;                 // +0x1c [V] 0
+    uint8_t       pad_20[0x10];
+    Unk_Vec4f     m_30;                 // +0x30 [V] 1, 1, 1, 1
+    Unk_HudTexRef m_40;                 // +0x40
+    Unk_HudTexRef m_4c;                 // +0x4c
+    uint32_t      m_58;                 // +0x58 [V] 0
+    int32_t       m_5c;                 // +0x5c *(pDef +0x30) +0x28
+};
+class Unk_Hud14c7e68 : public Unk_Hud14c7ed0
+{
+public:
+    explicit Unk_Hud14c7e68(const void* pDef);   // 0x6247a0
+    virtual ~Unk_Hud14c7e68();          // 0x625970 (empty); D0 0x625980
+};
+class Unk_Hud14c7f38 : public Unk_Hud14c7ed0
+{
+public:
+    explicit Unk_Hud14c7f38(const void* pDef);   // 0x625460
+    virtual ~Unk_Hud14c7f38();          // 0x625950 (empty); D0 0x625960
+    virtual void  vf_18(void* pBatch);  // +0x18 0x625530 (not reconstructed)
+    virtual void  vf_28(void* p);       // +0x28 0x625710 (not reconstructed)
+    virtual void* vf_50();              // +0x50 0x625510
+};
+// Called by hud.cpp's sub_0611be0 on the menu host g_158d680 (abi: rdi, esi; no result used).
+void sub_03101f0(void* pMenuHost, int32_t id);   // 0x3101f0 type-6 pickup event
+void sub_03102a0(void* pMenuHost, int32_t id);   // 0x3102a0 type-4 pickup event
+// Called by Flicker (fullscreen-effects.cpp 0x609d00) on the player's Character slot +0x718 object;
+// both tail-call and return a float in xmm0 [V abi].  Owner TU UNRESOLVED.
+float sub_06c5070(void* p);   // 0x6c5070 (camera slot +0x1f0 false)
+float sub_06c5170(void* p);   // 0x6c5170 (camera slot +0x1f0 true)
+// ---- end render-50 (hud.cpp) ----
+
+// ---- render-44: lighting/lightenv-mgr.cpp (TU 1309) sub_0b23b50 ----
+// TU 1437 (8 functions 0xc22b40..0xc22e91, path unknown; src/unsorted/tu_1437.cpp, render-44).
+// Object with a dword counter at +0x00 and a vector at +0x10 [V 0xc22d3c, 0xc22d9e]; its only
+// instance in use is g_1aa0110, passed by sub_0b23b50 [V 0xb24018, 0xb24791, 0xb24c45].
+// INFERRED: the counter values become record bits 9-16 and the third argument of sub_0b24d30.
+// (render-44 first declared g_1aa0110 as uint32_t and the three counter functions with uint32_t*;
+// changed here once TU 1437 showed the object; the call sites pass &g_1aa0110 unchanged.)
+struct Unk_Obj1aa0110
+{
+    uint32_t  m_00;             // +0x00 counter [V]
+    uint8_t   pad_04[0xc];
+    Unk_Vec4f m_10;             // +0x10 (1/a, 1/b, -c/a, -d/b) of sub_0c22dc0's four floats [V]
+};
+extern Unk_Obj1aa0110 g_1aa0110;        // .bss, referenced only by sub_0b23b50 [V lea_bss]; owner TU UNRESOLVED
+void     sub_0c22d20(Unk_Obj1aa0110* p);                    // counter = 0, m_10 from (2, -2, -1, 1) [I]
+void     sub_0c22db0(Unk_Obj1aa0110* p);                    // counter = 0 [V 0xc22db0]
+void     sub_0c22dc0(Unk_Obj1aa0110* p, const float* pIn);  // m_10 from four floats [V]
+void     sub_0c22e70(Unk_Obj1aa0110* p);                    // ++counter [V 0xc22e70]
+uint32_t sub_0c22e80(const Unk_Obj1aa0110* p);              // return counter [V 0xc22e80]
+void     sub_0c22e90(void);                                 // empty [V ret]
+// ngen/mesh.cpp (TU 1330, render-3): defined there, used by sub_0b23b50 with the mesh embedded at
+// Unk_FgInstance +0x1a0 and pass 0 [V 0xb2427d, 0xb246d9, 0xb246e6].  Same prototypes as mesh.cpp.
+uint32_t sub_0b78db0(const Unk_NgenMesh* mesh, uint32_t pass);   // OR of sub-mesh pass word +0x00
+uint32_t sub_0b78e00(const Unk_NgenMesh* mesh, uint32_t pass);   // OR of sub-mesh pass word +0x04
+// 0xb23b50: only caller sub_0a8ecb0.  Argument roles from the code (see lightenv-mgr.cpp).
+void sub_0b23b50(Unk_LightEnvMgr* pMgr, const Unk_FgInstanceList* pList, const Unk_LightTreeSlot* pSlots,
+                 const Unk_LightEnv* pEnv, const Unk_RenderCamera* pCam, uint32_t index, int32_t mode,
+                 uint32_t arg7, bool flag);
+// ---- end render-44 (lightenv-mgr.cpp) ----
+// ---- render-44: TU 1458 (src/unsorted/tu_1458.cpp, path unknown) ----
+// Fifteen floats at +0x0c..+0x47 of an object blended component-wise [V 0xc50c40, 0xc50d10];
+// the only caller is water-mgr.cpp sub_0c193e0 [V].  Size and the first 0xc bytes UNRESOLVED.
+struct Unk_FloatBlock15
+{
+    uint8_t pad_00[0xc];
+    float   m_0c[15];           // +0x0c
+};
+void sub_0c50c40(Unk_FloatBlock15* pOut, const Unk_FloatBlock15* pA, const Unk_FloatBlock15* pB, float t);  // lerp
+void sub_0c50d00(Unk_FloatBlock15* pOut, const Unk_FloatBlock15* pA, const Unk_FloatBlock15* pB);           // lerp at 0.5
+void sub_0c50d10(Unk_FloatBlock15* pOut, const Unk_FloatBlock15* pA, const Unk_FloatBlock15* pB,
+                 const Unk_FloatBlock15* pC, float wa, float wb, float wc);                                // weighted sum of three
+// ---- end render-44 (TU 1458) ----
+// ---- render-44: TU 1460 (src/unsorted/tu_1460.cpp, path unknown) ----
+// Object g_1aa2560, constructed by TU 1460's static initialiser [V 0xc52f10], used by
+// water-mgr.cpp (0xc17860, 0xc17ba0, 0xc180c0 call the functions below).  Fields [V 0xc52e20].
+struct Unk_Obj1aa2560
+{
+    Unk_Obj1aa2560();           // 0xc52e20: also clears g_1aa07a8[0]
+    uint32_t m_00;              // +0x00
+    bool     m_04;              // +0x04 copy disabled when set [V 0xc52e40]
+    uint8_t  pad_05[0xf];
+    uint32_t m_14;              // +0x14
+};
+extern Unk_Obj1aa2560 g_1aa2560;
+extern uint8_t        g_1aa07a8[0x1da8];   // copy of the block at *(g_1a999a0 + 0x630) [V 0xc52e59]
+void sub_0c52e40(Unk_Obj1aa2560* p);       // copy g_1a999a0's block unless m_04
+void sub_0c52e70(void);                    // empty; arguments UNRESOLVED
+void sub_0c52e80(Unk_Obj1aa2560* p);       // m_04 = false
+void sub_0c52e90(Unk_Obj1aa2560* p);       // m_04 = false
+void sub_0c52ea0(void);                    // empty
+void sub_0c52eb0(void);                    // empty
+void sub_0c52ec0(void);                    // empty
+void sub_0c52ed0(void);                    // empty
+void sub_0c52ee0(void);                    // g_1aa2578 = (g_1aa2578 + 1) % 5
+// ---- end render-44 (TU 1460) ----
+// ---- render-44: TU 1462 (src/unsorted/tu_1462.cpp, path unknown) ----
+// Object initialised by sub_0c53980; caller water-mgr.cpp sub_0c17510 [V].  Fields [V 0xc53982..0xc539d8].
+struct Unk_Obj53980
+{
+    uint64_t  m_00;             // +0x00 id (zero-extended)
+    float     m_08;             // +0x08
+    uint8_t   pad_0c[0x74];
+    Unk_Vec4f m_80;             // +0x80 (1, 1, 1, 1)
+    float     m_90;             // +0x90 1
+    float     m_94;             // +0x94 1
+    uint8_t   pad_98[8];
+    Unk_Vec4f m_a0;             // +0xa0 0
+    bool      m_b0;             // +0xb0 false
+    uint8_t   pad_b1[3];
+    float     m_b4;             // +0xb4 1
+    uint32_t  m_b8;             // +0xb8 0
+    uint32_t  m_bc;             // +0xbc 0
+};
+void sub_0c53980(Unk_Obj53980* p, uint32_t id, float f);
+// ---- end render-44 (TU 1462) ----
+
+// ---- render-48: ndlib/render/render-camera.cpp (TU 1240) ----
+// Orthographic camera fitted around a light direction (callers 0xb9b630 / 0xc0f680).  The order
+// of the float arguments relative to the integer ones is UNRESOLVED (not visible in the ABI).
+bool sub_0aac1a0(Unk_RenderCamera* pOut, const Unk_Vec4f* pDir, const Unk_RenderCamera* pSrcCam,
+                 bool smoothZ, float* pHalfDepth, Unk_Mat44* pLight, float nearDist, float farDist,
+                 float scale, Unk_Mat44* pInvLight, Unk_Vec4f* pDepthCol, Unk_Vec4f* pDepthInv,
+                 Unk_Vec4f* pCorners, const Unk_RenderCamera* pCam2, Unk_Vec4f* pPrevUp, bool useUp);
+// ---- end render-48 (render-camera.cpp) ----
+
+// ---- render-42: lensflare.cpp (TU 1167) ----
+// Dynamic streams of ndlib/render/post (TU 1338, not reconstructed), on an Unk_DynamicStream.
+// sub_0b8f3f0 stores size at +0x20 and a at +0x24, then allocates the buffer (+0x00) through
+// sub_0b49360 when kind != 0, else sub_0b49220 [V 0xb8f3f0].  sub_0b8f480 maps the buffer
+// (start = current, +0x10 / +0x18); sub_0b8f4b0 unmaps it and clears +0x10..+0x1f.  Both callers
+// load the device context into rsi (lensflare.cpp 0xa3f682); sub_0b8f480 itself does not read it.
+void sub_0b8f3f0(Unk_DynamicStream* pStream, void* pDevice, uint32_t size, uint32_t kind, uint32_t a);
+void sub_0b8f480(Unk_DynamicStream* pStream, Unk_GfxContext* pCtx);
+void sub_0b8f4b0(Unk_DynamicStream* pStream, Unk_GfxContext* pCtx);
+// ---- end render-42 ----
+
+// ---- render-48: shadow-side callers of sub_0aac1a0 (TU 1412 / TU 1345) ----
+// rain-mgr.cpp (TU 1417, not reconstructed): true when byte +0xe88 or +0x2108 is set [V 0xc144b0].
+bool sub_0c144b0(const uint8_t* pRainMgr);
+// TU 1412 (src/unsorted/tu_1412.cpp): rain occlusion camera [I]; uses the existing 4-argument
+// prototype of sub_0c0f680 declared above with the render-mgr.cpp callees (render-48 had added a
+// second overload with an __m128 argument here; removed: xmm0 is an uninitialised local).
+// TU 1345 (src/unsorted/tu_1345.cpp): sun shadow cascades of p = &g_1a7b050; pConsts is the
+// caller's constant buffer (layout Unk_SunShadowConsts in that file); pFrame = sub_09b1f00().
+void sub_0b9b630(uint8_t* pShadow, uint8_t* pConsts, const Unk_Vec4f* pDir, const Unk_RenderViewCtx* pView,
+                 uint8_t* pFrame);
+// TU 1276 (src/unsorted/tu_1276.cpp): debug-menu item classes (fog items, LUT file chooser).
+// Vtables of the TU (symbol start; address point +0x10) besides vt_14f03c8 declared above:
+// 0x14f0328 LUT chooser submenu item (0x4b0 bytes), 0x14f0468 float item drawn by sub_0ae2160
+// (base of dmenu-render.cpp's three classes [I]), 0x14f0508 LUT file entry (0xb0 bytes).
+extern const uint8_t vt_14f0328[];
+extern const uint8_t vt_14f0468[];
+extern const uint8_t vt_14f0508[];
+// LUT chooser constructor (out of line; inlined in sub_0ae2370).  Called by 0xae5380 with
+// ("Choose Lut File...", a new "Choose Lut File" menu, target, "", 1, 1) [V 0xae8788].  pTarget
+// +4 receives the chosen LUT id [V 0xae2c12].
+void sub_0ae2740(Unk_DMenuItem* it, const char* name, Unk_DMenu* pMenu, void* pTarget, const char* subDir,
+                 bool showValue, bool withDefault);
+// TU 1345 (src/unsorted/tu_1345.cpp), render-48 assignment 5.
+// sub_0b492c0 (TU 1314, called by sub_0b9a8a0) is declared with the other TU 1314 wrappers
+// (render-64 declaration fix).
+void sub_0b9a8a0(uint8_t* pShadow);   // caller GameInitInternal, pShadow = &g_1a7b050
+// Tail call of sub_0be2550 (render-settings.cpp); pShadow = &g_1a7b050, never read [V 0xbe3b10].
+void sub_0b9ac70(uint8_t* pShadow, Unk_1a88070* pOut, const Unk_1a88070* pA, const Unk_1a88070* pB, float t);
+// TU 1412 (src/unsorted/tu_1412.cpp), render-48 assignment 5.
+uint8_t* sub_0c140b0(uint8_t* pRainMgr);           // TU 1417: rain state block of sub_0c0ef80 [V 0xc0efa9]
+float    sub_0c19650(const uint8_t* p);            // TU 1420: fmodf(p +0x5e8, const); p = g_1a999a0 [V]
+Unk_Vec4 sub_0c0ee40(float t);                     // looping B-spline curve (callers AddGameRuntimeLights)
+float    sub_0c0ee20(float x);                     // fractional part (callers TU 1428 / 1429)
+void     sub_0c0ef80(uint8_t* pRain, const Unk_RenderViewCtx* pView, uint8_t* pOut);   // callers TU 1417
+void     sub_0c0f910(uint8_t* pRain, const Unk_Vec4f* pVec, float a, float b, float c, float d, float e,
+                     float f, float g);            // caller $script::use-rain-intensity-values
+float    sub_0c0fbf0(const uint8_t* pRain, uint32_t screen, bool alt);   // caller 0x711420
+// ---- end render-48 (TU 1412 / TU 1345) ----
+
+// ---- render-43: render-mgr.cpp sub_0a8ecb0 callees (prototypes from the call sites [V]) ----
+// render-camera.cpp (TU 1240), defined there by render-27.
+void sub_0aab570(Unk_RenderCamera* pCam, const Unk_Vec4f* pPos, const Unk_Vec4f* pDir, const Unk_Vec4f* pRight,
+                 const Unk_Vec4f* pUp, const Unk_Vec4f* pPlane, float farDist, float zoom, bool fit,
+                 const Unk_Vec4f* pCorners);
+// gamelib/ndphys/cloth.cpp (TU 960): empty; the one caller loads edi = frame +0x00 [V 0xa8f02a].
+void sub_09395e0();
+// TU 1415 (not reconstructed): writes a vector from p = g_1a93220 [V 0xa8eecc].
+void sub_0c12330(Unk_Vec4f* pOut, uint8_t* p);
+// TU 1274 (src/unsorted/tu_1274.cpp); p = g_180cbc0.  Also: the entry index of an instance
+// (0xffffffff when absent) and the clear called by GameLoopUpdate.
+uint32_t sub_0ae0670(const uint8_t* p, const Unk_FgInstance* pInst);
+void sub_0ae0970(uint8_t* p);
+void sub_0ae0d60(uint8_t* p, Unk_FgInstanceList* pList, Unk_RenderViewCtx* pView);
+void sub_0ae0ef0(uint8_t* p, Unk_GfxContext* pCtx, Unk_GfxContext* pCtx2, Unk_SceneView* pSceneView,
+                 uint8_t* pFrame, Unk_CBufferPool* pPool0, uint8_t* pPools, Unk_CBufferPool* pPool6, void* s2,
+                 void* s3, void* s4, void* s5, Unk_RenderViewCtx* s6);
+// TU 1250 (not reconstructed): second scene view of the view context; sun shadow output.
+void* sub_0abb400(const Unk_RenderViewCtx* pView);
+void  sub_0abb3e0(const Unk_RenderViewCtx* pView, void* pData);
+// lighting/light-rendering-win.cpp (TU 1303); p = &g_1959d48.
+void sub_0b12620(int32_t* pDone, Unk_GfxContext* pCtx);
+void sub_0b17810(Unk_GfxContext* pCtx, const Unk_RenderViewCtx* pView, const Unk_Vec4f* pDir, const Unk_Vec4f* pColor,
+                 void* a, uint8_t* pShadow, uint8_t* pFrame);   // pShadow = &g_1a7b050
+// TU 1345 (not reconstructed).
+void sub_0b9da00(Unk_GfxContext* pCtx, const Unk_RenderViewCtx* pView);
+// TU 1010 (not reconstructed): text of float values for debug output (the caller passes 4).
+const char* sub_09854f0(const float* pValues, int32_t count);
+// TU 1239 (src/unsorted/tu_1239.cpp): seven stack words [V 0xa93d21..0xa93d69].  s4 the instance
+// list, s5 the draw list and s6 the frame block of sub_0ab33a0 [V 0xaa74d8..0xaa7515].
+// Byte flag read by sub_0aa7290: picks render globals +0x7a8 instead of +0x7a0 [V 0xaa73a1].
+extern uint8_t g_179da98[];
+void sub_0aa7290(Unk_GfxContext* pCtx, Unk_GfxContext* pCtx2, Unk_SceneView* pSceneView, Unk_CBufferPool* pPool0,
+                 uint8_t* pPools, Unk_CBufferPool* pPool6, void* s0, void* s1, void* s2, void* s3, void* s4,
+                 void* s5, uint8_t* s6);
+// Cube-map set next to g_17aaa28 (TU 1259); tested for NULL before sub_0ac7f80 [V 0xa9390d].
+extern Unk_CubemapSet* g_17aaa30;
+// ---- end render-43 (render-mgr.cpp) ----
+
+// ---- render-43: TU 1301 (src/unsorted/tu_1301.cpp); p = g_1959c20 ----
+// Recreates the object's two small buffers with UAV and view; caller sub_0ad4210 [V 0xad7649].
+void  sub_0b0fa00(uint8_t* p);
+// Constant-buffer writers with no direct callers (copies inlined in the passes); return the GPU address.
+void* sub_0b0fb00(uint8_t* p, Unk_GfxContext* pCtx, float a);
+void* sub_0b0fb80(uint8_t* p, Unk_GfxContext* pCtx, const Unk_RenderCamera* pCam, const uint8_t* pB);
+void* sub_0b0fc20(uint8_t* p, Unk_GfxContext* pCtx, const Unk_RenderCamera* pCam);
+void* sub_0b0fd70(uint8_t* p, Unk_GfxContext* pCtx, const Unk_RenderCamera* pCam);
+void* sub_0b0fed0(uint8_t* p, Unk_GfxContext* pCtx);
+// Callees of sub_0b10480 / sub_0b10750 (graphics and async-compute versions of one pass).
+void  sub_0b104b0(Unk_GfxContext* pCtx, const Unk_RenderCamera* pCam);
+void  sub_0b10760(void** ppCompute, const Unk_RenderCamera* pCam);
+// ---- end render-43 (TU 1301) ----
+
+// ---- render-43: TU 1304 (src/unsorted/tu_1304.cpp); p = g_1959d60 ----
+// Constants (8 vectors) and the 0xd0-byte resource table of the pass; pNoise = g_1959d60 +0x08.
+void sub_0b1d960(uint8_t* pTable, float* pCb, Unk_RenderViewCtx* pView, const uint8_t* pFrame, void* pNoise);
+void sub_0b1e1e0(Unk_GfxContext* pCtx, uint8_t* pTable, float* pCb, const uint8_t* pFrame);
+void sub_0b1e590(void** ppCompute, uint8_t* pTable, float* pCb, const uint8_t* pFrame);
+// ndgi-orbis-device.cpp (defined there, not yet declared in a header; same prototypes).
+Unk_TSharp32 sub_0b43e10(const uint64_t* pTex);
+void         sub_0b437f0(void** ph, void** ppCompute, uint64_t src, uint32_t size);
+// ---- end render-43 (TU 1304) ----
+
+// ---- render-43: TU 1308 (src/unsorted/tu_1308.cpp); p = g_1961b80 ----
+void sub_0b22c20(uint8_t* p);   // constructor; no direct callers
+// Initial texel data of g_1961b80's 32 x 32 texture (0x100-byte rows) [V 0xb22c3b]; original data, not reproduced.
+extern uint8_t g_15262d0[];
+// ---- end render-43 (TU 1308) ----
+
+// ---- render-44 (TU 1262, src/unsorted/tu_1262.cpp) ----
+// Up to five timed point entries (position, parameters, start tick, duration ticks) kept in the
+// global g_180ca80.  Added by process-explosion.cpp (0x50cb0 -> sub_0acaed0), aged and copied into
+// a draw-script output record by common-drawscript.cpp (0xef90 -> sub_0acaf60), reset by 0x6474d0
+// (stores count = 0 inline).  0xd8 bytes [V].  Times are Clock::m_frame ticks (1/300 s).
+// Whether these are lights is INFERRED only (they sit in ndlib/render and go to the draw script).
+struct Unk_Obj180ca80
+{
+    Unk_Obj180ca80();           // 0xacaea0: count = 0, start/duration arrays zeroed
+    uint32_t  m_count;          // +0x00 [V] entries in use, at most 5
+    uint32_t  pad_04[3];
+    Unk_Vec4f m_pos[5];         // +0x10 [V] xyz from the caller, w = 0 on add, 3 * age/duration after aging
+    Unk_Vec4f m_param[5];       // +0x60 [V] (1/(a*a), b, b, a) from the two float arguments of sub_0acaed0
+    int32_t   m_start[5];       // +0xb0 [V] Clock::m_frame when added
+    int32_t   m_duration[5];    // +0xc4 [V] lifetime in ticks
+};
+extern Unk_Obj180ca80 g_180ca80;
+void sub_0acaed0(Unk_Obj180ca80* p, float a, float b, const Unk_Vec4f* pos, const int32_t* durationTicks);
+void sub_0acaf60(Unk_Obj180ca80* p, uint8_t* out);   // out: draw-script record, fields +0xd8/+0x860/+0x930/+0x980
+void sub_0acaec0(void);         // empty; arguments UNRESOLVED
+// ---- end render-44 (TU 1262) ----
+
+// ---- render-44 (TU 1263, src/unsorted/tu_1263.cpp) ----
+// Debug render mode table at relro 0x14ef350: 0x18-byte entries whose first member points to the
+// mode name ("Disabled", "DebugLighting", "DebugLightingFlatNormals", ... "DebugLodFactor" [N]).
+// Indexed by the int at g_1526120 + 0x54 (the selected mode); g_1526120 + 0x98 != 0 makes the two
+// bool queries return false [V 0xacb340, 0xacb380].  Only the four functions of TU 1263 read it.
+// Entry 0 ("Disabled") holds m_08 = 1, m_0c = 0xf0, m_10 = 0 [V data].  Field roles UNRESOLVED.
+struct Unk_DebugRenderModeDesc
+{
+    const char* m_name;     // +0x00 [N] mode name string
+    uint8_t     m_08;       // +0x08 [V] tested by sub_0acb340
+    uint8_t     pad_09[3];
+    uint32_t    m_0c;       // +0x0c [V] returned by sub_0acb3b0 (0xf0 for "Disabled"), tested by sub_0acb380
+    int32_t     m_10;       // +0x10 [V] returned by sub_0acb3d0 (technique offset of pass 8, see mesh.cpp)
+    uint32_t    pad_14;
+};
+extern const Unk_DebugRenderModeDesc g_14ef350[];   // entry count UNRESOLVED; table not reproduced
+bool sub_0acb340(void);     // false if +0x98 set; true for mode 0; else entry.m_08 != 0
+bool sub_0acb380(void);     // false if +0x98 set; else entry.m_0c != 0 (called by sub_0a86f60)
+// sub_0acb3b0 / sub_0acb3d0 are declared above (render-mgr.cpp and mesh.cpp sections).
+// ---- end render-44 (TU 1263) ----
+
+// ---- render-51 (hud-inventory.cpp, TU 620) ----
+// TU 381 / TU 382 (no source path, not reconstructed), called from 0x631170 with the menu host
+// g_158d680 +0x10.  sub_031a9b0 fills 0x28 bytes (0x20 from rodata 0x10cb020, then a zero qword)
+// [V 0x31a9b0].  sub_031cd10: (mh, batch, that block, a parameter block whose first word is tested,
+// four words passed through, two integers) [V 0x31cd10, 0x6324e4..0x63255a]; roles UNRESOLVED.
+void sub_031a9b0(void* pOut);
+void sub_031cd10(void* pMh, void* pBatch, const void* pStyle, const void* pParams, const void* pRect, int32_t a,
+                 int32_t b);
+// TU 623 (src/unsorted/tu_0623.cpp): the hud element at Unk_GameHud +0x580.  Its constructor
+// 0x63d250 (called by ReadConfigFile 0x611f10) stores vtable 0x14c8490: D2 0x646f30 (empty), D0
+// 0x646f40, +0x10 0x63d650, +0x18 0x63f580, +0x20 0x63db00 (empty), +0x28 0x644170 (empty), +0x30
+// the base's 0x615d20, +0x38 0x63d490, +0x40 the base's.  Unk_HudElem580 (render-50) is a field
+// view of the same object; this class only carries the virtual slots.
+class Unk_14c8490 : public Unk_NdHudElement
+{
+public:
+    Unk_14c8490();                            // 0x63d250
+    virtual ~Unk_14c8490();                   // 0x646f30 (empty); D0 0x646f40
+    virtual void vf_10();                     // +0x10 0x63d650
+    virtual void vf_18(void* pBatch);         // +0x18 0x63f580 (not reconstructed)
+    virtual void vf_20(void* p);              // +0x20 0x63db00 empty
+    virtual void vf_28(void* p);              // +0x28 0x644170 empty
+    virtual void vf_38();                     // +0x38 0x63d490
+};
+// TU 616 (no source path, not reconstructed): called on Unk_14c8490 +0x40 by its constructor
+// (0x61e010) and by its slot +0x10 (0x61e200) [V 0x63d28c, 0x63d67d]; roles UNRESOLVED.
+void sub_061e010(void* p);
+void sub_061e200(void* p);
+bool sub_0612930(Unk_GameHud* pHud);   // hud.cpp 0x612930 (defined there by render-50)
+// hud-quad.cpp 0xaf9830 (defined there; same prototype), called by tu_0623.cpp 0x644a10.
+bool sub_0af9830(Unk_HudQuadState* pState, const Unk_HudTextures* pTextures, const Unk_Vec4f* pColor);
+// tu_1459.cpp / tu_1461.cpp (water code, see their headers): water-mgr.cpp (TU 1420) and its data.
+void sub_0c18790(void* pWaterMgr);   // 0xc18790, called with g_1a999a0 by the material observer; role UNRESOLVED
+extern const char* g_153d6f0[2];     // 0x153d6f0 {"No ", "Yes"} [V], indexed by a bool
+extern uint8_t g_1aa2e10[];          // 0x1aa2e10 shape-wave state (+0x1680 bool, +0x1690 / +0x16c0 vectors) [V 0xc534f6]
+// TU 1470 0xc63920: unpacks a 16:16 packed pair (scaled by a rodata constant) into *pX, *pZ and
+// *pY = sqrt(c - x*x - z*z) [V].
+void sub_0c63920(uint32_t packed, float* pX, float* pY, float* pZ);
+// ---- end render-51 ----
+
+// ---- render-44 (TU 1265, src/unsorted/tu_1265.cpp) ----
+// Foreground instance list helpers and the two jobs 'UpdateFgJob' / 'PrepareForRenderFgJob' [N job
+// name strings].  sub_0acd190 and sub_0acd440 are declared above (render-mgr.cpp sections).
+struct Unk_FgInstance;
+struct Unk_FgMeshInstData;
+// One prepared instance: the instance and its 'MeshInstanceData' snapshot [V 0xacd1f0].
+struct Unk_FgPreparedPair
+{
+    Unk_FgInstance*     m_pInst;    // +0x00
+    Unk_FgMeshInstData* m_pData;    // +0x08
+};
+// Returned by sub_0acd210 (0x10 bytes, context 0x31); passed as the void* of sub_0acd440 [V].
+struct Unk_FgPreparedSet
+{
+    uint32_t            m_count;    // +0x00 count of the source list
+    uint32_t            pad_04;
+    Unk_FgPreparedPair* m_pairs;    // +0x08 m_count pairs (context 0x31)
+};
+// common-drawscript.cpp (0xef90): collects the used anim slots' visible instances into pOut.
+void               sub_0accd20(Unk_FgInstanceList* pOut);
+// common-drawscript.cpp (0xef90) and 0xad39f0: snapshots every instance of pList in 12 jobs.
+Unk_FgPreparedSet* sub_0acd210(Unk_FgInstanceList* pList);
+void               UpdateFgJob(uint64_t arg);             // 0xacd1b0 [N]
+void               PrepareForRenderFgJob(uint64_t arg);   // 0xacd3e0 [N]
+// ---- end render-44 (TU 1265) ----
+
+// ---- render-44 (TU 1264, src/unsorted/tu_1264.cpp) ----
+// Motion-blur parameter block at Unk_RenderViewCtx::m_10 + 0xbe0 (sub_0acb840 / sub_0acc220 read
+// the same fields at +0xd38..+0xdc8 of m_10 [V]).  Only the fields the TU reads; names [I].
+struct Unk_MotionBlurParams
+{
+    uint8_t  pad_000[0x158];
+    float    m_158;     // +0x158 [V] camera-move distance where the blur starts
+    float    m_15c;     // +0x15c [V] distance of full blur
+    float    m_160;     // +0x160 [V] turn angle (degrees) where the blur starts
+    float    m_164;     // +0x164 [V] turn angle (degrees) of full blur
+    float    m_168;     // +0x168 [V] range start (sub_0acb780 first vector)
+    float    m_16c;     // +0x16c [V] range end
+    float    m_170;     // +0x170 [V] second vector, pair 1
+    float    m_174;     // +0x174 [V]
+    float    m_178;     // +0x178 [V] second vector, pair 2
+    float    m_17c;     // +0x17c [V]
+    float    m_180;     // +0x180 [V] scale of the blur amount
+    uint8_t  pad_184[0x1e8 - 0x184];
+    uint32_t m_1e8;     // +0x1e8 [V] != 0: ignore camera translation
+};
+// Blur amount in [0, 1] * m_180 from the camera's move (pCam->m_230 vs pPrev +0x350) and turn
+// (pCam->m_220 vs pPrev +0x360).  pPrev is Unk_RenderViewCtx::m_08 [V].  Inlined in both draws.
+float sub_0acb5d0(const Unk_MotionBlurParams* p, const Unk_RenderCamera* pCam, const uint8_t* pPrev);
+// Two constant vectors from the parameter block [V].  Inlined in both draws.
+void  sub_0acb780(Unk_Vec4f* pOut0, Unk_Vec4f* pOut1, float amount, const Unk_MotionBlurParams* p);
+// Compute-shader version, called by 0xb8c520 (post-shading-win.cpp area) [V].
+void  sub_0acc220(Unk_GfxContext* pCtx, Unk_RenderViewCtx* pView, const uint8_t* pFrame);
+extern float g_1526048;   // .data float; 1 / g_1526048 goes to the constant buffer [V 0xacc6eb]
+// sub_0acb840 is declared above (render-6 section).
+// ---- end render-44 (TU 1264) ----
+
+// ---- render-44 (TU 1232, src/unsorted/tu_1232.cpp) ----
+// Full-screen pass 0x64 into target set 0x7b while g_181a770[0x1fc] is set; p (g_178c78c at the
+// one call, common-drawscript.cpp 0xe397) is not read [V].  sub_0a98360 is declared above.
+void sub_0a98230(uint8_t* p, Unk_GfxContext* pCtx);
+// ---- end render-44 (TU 1232) ----
+
+// ---- render-44 (TU 1237, src/unsorted/tu_1237.cpp) ----
+// Debug bar of a BigMalloc heap (sub_0aa4b90): one strip, one rectangle per node, zoom / scroll
+// by mouse wheel, drag and pad buttons.  The caller (0x918c20) keeps the state in g_16cea20.
+// Field roles [I] from the uses in 0xaa4b90 / 0xaa5000.
+struct Unk_HeapBarMarker
+{
+    uint32_t m_addr;        // +0x00 [V] address (low 32 bits compared with the heap start)
+    uint32_t pad_04;
+    uint32_t m_color;       // +0x08 [V]
+    uint32_t pad_0c;
+};
+struct Unk_HeapBarState
+{
+    int32_t            m_left;          // +0x00 [V] margin from the safe-area left
+    int32_t            m_right;         // +0x04 [V] margin from the safe-area right
+    int32_t            m_top;           // +0x08 [V] offset from the safe-area top
+    uint32_t           m_bgColor;       // +0x0c [V]
+    uint32_t           m_freeColor[2];  // +0x10 [V] free nodes, alternating
+    uint32_t           m_usedColor[2];  // +0x18 [V] allocated nodes, alternating
+    uint32_t           m_hlFreeColor;   // +0x20 [V] free node under the cursor
+    uint32_t           m_hlUsedColor;   // +0x24 [V] allocated node under the cursor
+    uint32_t           m_numMarkers;    // +0x28 [V]
+    uint32_t           pad_2c;
+    Unk_HeapBarMarker* m_markers;       // +0x30 [V]
+    float              m_scroll;        // +0x38 [V] first visible fraction, 0..1 - m_zoom
+    float              m_zoom;          // +0x3c [V] visible fraction, 1e-5..1
+    float              m_cursor;        // +0x40 [V] fraction under the mouse, -1 when none
+    bool               m_dragging;      // +0x44 [V]
+    float              m_dragAnchor;    // +0x48 [V]
+};
+struct Unk_BigMallocHeap;
+void sub_0aa4b90(Unk_WindowContext* pWin, Unk_BigMallocHeap* pHeap, Unk_HeapBarState* pState);
+// ---- end render-44 (TU 1237) ----
+
+// ---- render-44 (TU 1242, src/unsorted/tu_1242.cpp) ----
+// The object g_179f5d0 (declared above as a byte array; sub_0aae6e0 is its device init, called by
+// sub_0a86c60).  Layout [V] from 0xaae6e0..0xaaef10; roles [I].
+struct Unk_Obj179f5d0
+{
+    void*   m_00;       // +0x00 view of the 32x32 radial-falloff texture
+    void*   pad_08;
+    void*   m_10;       // +0x10 constant buffer (0x10 bytes), used by sub_0aae8c0
+    void*   m_18;       // +0x18 constant buffer (0x20 bytes), used by sub_0aaeb00
+    void*   m_20;       // +0x20 constant buffer (0x10 bytes), used by sub_0aaeb00
+    int64_t m_28;       // +0x28 last value read back by sub_0aaef10, -1 until read
+    int64_t m_30;       // +0x30 frame number of that value
+};
+// Called by common-drawscript.cpp 0x105e0 [V].
+void    sub_0aae8c0(uint8_t* p, Unk_GfxContext* pCtx, uint32_t a, uint32_t b);
+void    sub_0aaeb00(uint8_t* p, Unk_GfxContext* pCtx, uint32_t a, uint32_t b, uint32_t c, uint32_t d,
+                    const uint8_t* pFrame);
+// Value read back from the newest of the last 30 frames that has one; cached [V].  Callers include
+// GatherBulletProbe (0x672930).
+int32_t sub_0aaef10(uint8_t* p, int64_t* pFrameOut);
+float   sub_0aaf000(void);   // a float of g_17a1290 +0x3de0 (via sub_0b3df40); 10000 if < 0 or inf [V]
+// ndgi callees (TUs 1311 / 1312 / 1313), not reconstructed; widths from abi, roles [I].
+bool    sub_0b2da50(void* ppObject);                     // result ready [I]
+int64_t sub_0b2daa0(void* ppObject);                     // result value [I]
+void    sub_0b32a50(Unk_GfxContext* pCtx, void* p);      // begin (paired with sub_0b32a80) [I]
+void    sub_0b32a80(Unk_GfxContext* pCtx, void* p);
+const float* sub_0b3df40(void* p);                       // ndgi-orbis-device.cpp; p = g_17a1290 + 0x3de0
+extern "C" int __isinff(float x);                        // libc 0x1087030
+// ---- end render-44 (TU 1242) ----
+
+// ---- render-44 (TU 1268, src/unsorted/tu_1268.cpp) ----
+// Element of the 13-entry array sub_0ad3780 allocates into *pp (g_180cb98) [V 0xad3780].
+struct Unk_180cb98Entry
+{
+    uint32_t m_00;      // +0x00 [V] 1 after construction
+    uint32_t m_04;      // +0x04 not initialised
+    Unk_180cb98Entry() : m_00(1) {}
+};
+// sub_0ad3780 is declared above (BeginFrame callees); its argument is &g_180cb98.
+// ---- end render-44 (TU 1268) ----
+
+// ---- render-54: TU 1463 (src/unsorted/tu_1463.cpp, path unknown) ----
+// 0xc53cb0: *pScale = 1 / (b - a), *pBias = -(a * *pScale) (maps a..b to 0..1).  Caller
+// sub_0c1b3f0 (water-mgr.cpp); also inlined into TU 1463's sub_0c53dd0.  Roles [I].
+void sub_0c53cb0(float* pScale, float* pBias, float a, float b);
+// TU 1470 (not reconstructed), called by TU 1463 [V 0xc53c4b, 0xc53c55]:
+void    sub_0c63ac0(const Unk_Vec4f* pV, uint16_t* pOut);   // x, y, z to three halves (no denormals)
+uint8_t sub_0c63970(float x);                               // (uint8)min(x * 255, 255)
+// Globals of TU 1463 owned elsewhere (owner TU UNRESOLVED):
+extern const uint32_t g_118f330;   // .rodata, 0x21: segment count of the curve table g_1aa2580
+extern uint32_t       g_153d888;   // .data, 0x41a7 (16807) [V 0xc54042]
+extern uint32_t       g_153d88c;   // .data, 0x7ffffffe [V 0xc5404f]
+// ---- end render-54 (TU 1463) ----
+// ---- render-53 (TU 1441, src/unsorted/tu_1441.cpp) ----
+// Shader handles by shader key (dword +0x0c << 40 | dword +0x08 << 8 of the handle's object);
+// callers in TU 1317 (ndgi, 0xb4f020 / 0xb4f4d0).  NULL when not found.  Roles [I].
+void* sub_0c27d50(uint64_t key);   // pixel: cache g_1a75700 side 0, then g_178c798 +0x30
+void* sub_0c27e30(uint64_t key);   // vertex: cache side 1, then g_178c798 +0x10
+void* sub_0c27f10(uint64_t key);   // compute: g_178c798 +0x60
+void  sub_0c27f80(void* pMaterial, void* pQuery);   // pass of a material matching two shader keys
+void  sub_0c280b0(void* pQuery);                    // the same over every material table
+void  sub_0c281a0(void* p);                         // three library slots from three keys
+// ---- end render-53 ----
+
+// ---- render-44 (TU 1269, src/unsorted/tu_1269.cpp) ----
+// Snapshot of a foreground view returned by sub_0ad39f0 (0x20 bytes, by hidden pointer) and drawn
+// by sub_0ad3d60 [V].  Roles [I].
+struct Unk_FgViewSnapshot
+{
+    Unk_FgPreparedSet* m_set;   // +0x00 instances prepared by sub_0acd210
+    Unk_RenderCamera*  m_cam;   // +0x08 heap copy of the camera (context 0x31)
+    uint8_t*           m_10;    // +0x10 constant-buffer object handed to sub_0b63030 / sub_0ab33a0
+    float              m_18;    // +0x18 stored into the viewport constants +0x370
+    uint32_t           pad_1c;
+};
+// Filter of sub_0ad39f0 (vtable 0x14f02f8, one slot 0xad3ff0): keeps the given instances whose
+// byte +0x199 has bit 4 set [V].
+class Unk_FgListFilter : public Unk_FgInstanceFilter
+{
+public:
+    Unk_FgListFilter(Unk_FgInstance** ppItems, uint32_t count) : m_items(ppItems), m_count(count) {}
+    virtual void Filter(Unk_FgInstanceList* pOut, uint32_t a, uint32_t b, const Unk_Vec4f* pPos);   // 0xad3ff0
+
+    Unk_FgInstance** m_items;   // +0x08
+    uint32_t         m_count;   // +0x10
+};
+// Caller 0x300f60 (game code); rsi and rcx are never read [V abi].
+Unk_FgViewSnapshot sub_0ad39f0(void* a, Unk_RenderCamera* pCam, void* b, Unk_FgInstance** ppItems,
+                               uint32_t count, float f, uint8_t* p10);
+// Caller common-drawscript.cpp 0xe060 [V].
+void sub_0ad3d60(Unk_WindowContext* pWin, const Unk_FgViewSnapshot* pSnap);
+// ---- end render-44 (TU 1269) ----
+
+// ---- render-52 (TU 1361, src/unsorted/tu_1361.cpp) ----
+// glyph.cpp (TU 1356) screen-scale fillers; both types are file-local there (and in tu_1361.cpp).
+struct Unk_GlyphScreenScale;
+struct Unk_GlyphTexture;
+void sub_0ba7ef0(Unk_GlyphScreenScale* pOut, const Unk_GlyphTexture* pTex, float w, float h,
+                 float aspect);                                        // 0xba7ef0
+void sub_0ba7f60(Unk_GlyphScreenScale* pOut, float w, float h, float aspect);   // 0xba7f60
+// TU 1352 (tu_1352.cpp, file-local Unk_Font): kerning amount of a character pair.
+struct Unk_Font;
+float sub_0ba5590(const Unk_Font* pFont, uint32_t first, uint32_t second);    // 0xba5590
+// TU 1348 (tu_1348.cpp): packed-colour adjust; the bool is never read [V].
+uint32_t sub_0ba13d0(uint32_t color, bool brightFade, float a);              // 0xba13d0
+// TU 1361 entry points with callers in other TUs (no source path; debug / HUD text).  The
+// va_list printers sub_0bad000 / sub_0bade40 are declared above, sub_0bada70 / sub_0bac140 /
+// sub_0bae030 / sub_0badec0 in unk/ndlib-gui.h, sub_0bacdb0 / sub_0badd90 / sub_0bac160 in
+// unk/movie.h, sub_0baeca0 in the nd-hud.cpp block above.  Roles [I].
+struct Unk_HudTextParams;    // unk/ndlib-gui.h
+void sub_0bac080(bool b);                                              // 0xbac080 font-set override flag
+void sub_0bac100(float w, float h, float aspect);                     // 0xbac100 glyph screen scales (GameInitInternal)
+void sub_0badc90(Unk_WindowContext* pWin, uint32_t color, uint32_t font, const char* fmt, va_list args,
+                 float x, float y);                                    // 0xbadc90 scale 1
+void sub_0badcd0(Unk_WindowContext* pWin, uint32_t color, uint32_t font, const char* fmt, float x,
+                 float y, ...);                                        // 0xbadcd0 scale 1
+void sub_0badd50(Unk_WindowContext* pWin, uint32_t color, const char* fmt, va_list args, float x,
+                 float y);                                             // 0xbadd50 font 0, scale 1
+void sub_0bade20(Unk_WindowContext* pWin, uint32_t color, const char* fmt, va_list args, float x,
+                 float y, float scaleX, float scaleY);                 // 0xbade20 font 0
+void sub_0baecd0(Unk_HudTextParams* pParams, const char* text);       // 0xbaecd0 queue once, then draw
+void sub_0baed20(const void* p, Unk_HudTextParams* pParams, const char* text);   // 0xbaed20 p only NULL-tested
+// ---- end render-52 (TU 1361) ----
+
+// ---- render-56: TU 1314 (src/unsorted/tu_1314.cpp, path unknown) ----
+// ndgi-orbis-device.cpp (TU 1313) 0xb430f0: buffer creation from a two-qword description with a
+// copy of the context; the first argument is not read (same prototype as the definition).
+void* sub_0b430f0(void* pMgr, const Unk_AllocContext* pCtx, const uint64_t* pDesc, const void* pInit, uint32_t a,
+                  uint8_t b);
+// White (0xff texels) 16x16 texture view made with g_1a39230 by sub_0b49990 [V 0xb49aa0]; role [I].
+extern void* g_1a39238;
+// ---- end render-56 (TU 1314) ----
+// ---- render-44 (TU 1275, src/unsorted/tu_1275.cpp) ----
+// No callers; binary search of the sorted {u32 key, value} array at +0x30 (count +0x38) [V].
+void* sub_0ae1d00(const uint8_t* p, uint32_t key);
+// ---- end render-44 (TU 1275) ----
+
+// ---- render-58 (particle.cpp, TU 914) ----
+// View of *g_173f590 with slot 1 (+0x08) as particle.cpp UpdateRenderEvents calls it [V 0x8ca754]:
+// a world position, a colour (w > 0), an id (the effect def's +0x50), the constants 3 and 0 and
+// a size in pixels clamped to [1, 32].  Roles [I]; slot 0 as Unk_173f590Obj.  Proposal: merge
+// with Unk_173f590Obj / Unk_173f590Ssc into one class.
+class Unk_173f590Flare
+{
+public:
+    virtual void vf_00(void* pPackage);
+    virtual void vf_08(const Unk_Vec4* pPos, const Unk_Vec4* pColor, uint32_t id, uint32_t a, uint32_t b,
+                       float size);   // +0x08
+};
+// ---- end render-58 ----
+
+// ---- render-56: TU 1317 (src/unsorted/tu_1317.cpp, path unknown) ----
+// PM4 opcode names for opcodes 0x10..0x88 (.data.rel.ro, 0x79 pointers) read by 0xb4c7d0 [V].
+extern const char* const g_14f09c0[];
+// ---- end render-56 (TU 1317) ----
+// ---- render-59: TU 1337 (src/unsorted/tu_1337.cpp, path unknown) ----
+// ndgi-orbis-device.cpp 0xb43ed0 (defined there): forwards to sub_0e08d30(pBuffer, a).
+void sub_0b43ed0(void* pBuffer, uint32_t a);
+// ---- end render-59 (TU 1337) ----
+
+// ---- render-55 (TU 1341 sub_0b93f40) ----
+// TU 1250 (tu_1250.cpp defines it): view data + 0x5d90 [V 0xabb160]; sub_0b93f40 copies the 16 bytes at +0x10.
+void* sub_0abb160(const Unk_RenderViewCtx* pView);
+// ---- end render-55 ----
+
+// ---- render-62 (meshraycaster.cpp TU 1325, sub_0b5ce60 CastRequestedRays) ----
+// mesh.cpp 0xb78460 (defined there): ray-cast pass of one mesh.  The owner type is file-local
+// to mesh.cpp (it reads only +0xe8); meshraycaster.cpp passes the frame parameters.
+struct Unk_NgenRayCastOwner;
+int32_t sub_0b78460(Unk_NgenMesh* mesh, Unk_GfxContext* pCtx, Unk_GfxContext* pUploadCtx,
+                    const Unk_NgenRayCastOwner* pOwner, void* pView, void* pUav, int32_t a7, int32_t a8,
+                    int32_t a9, int32_t a10, int32_t a11, uint32_t a12, int32_t numSubs, const int32_t* pSubs);
+// bss (0, 0, 0, 0) set by tu_1490.cpp's static initialiser (g_1aa4940 = (1, 1, 1, 1): unk/ndphys.h).
+extern __m128 g_1aa4930;
+// corelib/tree/kd-tree.cpp (TU 1525): running KD statistics g_1b768c4.  Its struct is file-local
+// there (Unk_KdStats, 0x14 bytes); this is the same layout under a shared name [V 0xb5f4e9].
+struct Unk_KdStatsTotals
+{
+    float   m_timeMs;   // +0x00
+    int32_t m_nodes;    // +0x04 nodes visited
+    int32_t m_tests;    // +0x08 element tests ('prims visited')
+    int32_t m_hits;     // +0x0c ('callbacks')
+    bool    m_reset;    // +0x10
+};
+extern Unk_KdStatsTotals g_1b768c4;
+// ---- end render-62 ----
+
+// ---- render-58 (post-shading-win.cpp, TU 1336) ----
+// Rodata templates the static initialiser 0xb8aa00 copies into g_1a767c0 (first 0xa0 entries,
+// 0x500 bytes) and g_1a76ce0 (all 0xb8 entries, 0xb80 bytes) [V 0xb8aa0f.., 0xb8ad98..].  The
+// contents are game data and are not reproduced; the symbols stand for the image's bytes.
+extern const Unk_PostCsName     g_1181440[0xa0];
+extern const Unk_PostShaderName g_1181940[0xb8];
+// ---- end render-58 ----
+
+// ---- render-63: TU 1359 calls used by TU 1363 (sub_0bb3850) ----
+// Both are a single `ret` in this build (src/unsorted/tu_1359.cpp); parameter types as defined there.
+void sub_0ba9d30(uint32_t a);   // 0xba9d30; sub_0bb3850 passes 0xa74, then 0x183c [V 0xbb3870, 0xbb389e]
+void sub_0ba9df0(void* p);      // 0xba9df0; sub_0bb3850 passes pWin [V 0xbb580c]
+// ---- end render-63 ----
 
 #endif // UNK_RENDER_H

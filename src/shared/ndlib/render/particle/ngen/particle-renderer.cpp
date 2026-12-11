@@ -15,10 +15,16 @@
 // UNRESOLVED: Unk_PartJobTable (particle-ngen.h) declares m_counters[13] then m_arrayArgs[15] at
 // +0x68, but this TU waits on and frees +0x90..+0xc8 / +0x68..+0xd0 as job counters too.
 //
-// Not reconstructed (released): UpdateStaticJobData 0xb801a0 (3.3 KB), sub_0b81a60 (1.2 KB),
-// sub_0b82550 (0.7 KB, declared in particle-draw-reg.cpp), sub_0b82830 (1 KB).
+// sub_0b82550 (draw-record fill) and sub_0b82830 (record input layouts) reconstructed by render-31,
+// which also typed Unk_PartRenderRecord +0x04..+0x3f and +0x58..+0x77.
+// sub_0b81a60 (draw-item registration of the pass callbacks) reconstructed by render-50.
+// UpdateStaticJobData (0xb801a0: per-window culling records, viewport constants and the job
+// parameter blocks of the frame) reconstructed by render-50, with the file-local views
+// Unk_PartViewRec / Unk_PartWindowSlot / Unk_PartWindowRecA / B.
+// Not reconstructed: none.
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 #include <x86intrin.h>
 
 #include "unk/nd-tu-statics.h"
@@ -27,7 +33,9 @@
 #include "unk/corelib-memory.h"  // operator new / new[] (size, context[, align]), sub_0c7cfe0, sub_0c7e290
 #include "unk/level.h"           // g_181a770, sub_0c81270 (size, context, align)
 #include "unk/ndlib-util.h"      // Unk_MaterialTable(Entry), GetCurrentFrameNumber
+#include "unk/ndlib-io.h"        // g_179f820 (UpdateStaticJobData)
 #include "unk/particle-ngen.h"   // GlobalParams, Unk_ParticleRenderer, Unk_EnvXform, Unk_PartBuildBuffer
+#include "unk/ndlib-fx.h"        // g_1a51360 (render-31)
 #include "unk/render.h"          // Unk_CBufferPool, Unk_NgenMesh, sub_0b6bf30, sub_0b6c010, sub_0afedd0, ...
 #include "../../../../corelib/job/job-system.h"   // sub_0c6a740, sub_0c6a820, sub_0c6b160
 
@@ -180,12 +188,26 @@ static inline void* EntryMaterial(Unk_MaterialTableEntry* e) { return *(void**)e
 struct Unk_PartRenderRecord
 {
     uint8_t            m_flags;       // +0x00 0x40: material table, else single material
-    uint8_t            pad_01[0x3f];
+    uint8_t            pad_01[3];     // (render-31: +0x00 is written as a 32-bit word, RecordWord)
+    uint32_t           m_frameId;     // +0x04 [V 0xb825d8] (render-31)
+    Unk_PartDrawItem*  m_pItem;       // +0x08 [V 0xb825b2] (render-31)
+    Unk_Vec4f          m_sphere;      // +0x10 mesh items: bounding sphere [V 0xb827de] (render-31)
+    uint32_t           m_20;          // +0x20 [V 0xb82819] (render-31)
+    uint32_t           m_24;          // +0x24 (render-31)
+    uint32_t           m_28;          // +0x28 5 for material items [V 0xb825f0] (render-31)
+    uint32_t           m_stride;      // +0x2c vertex stride [V 0xb82ba7] (render-31)
+    uint8_t            m_attribOffsets[16];   // +0x30 by attribute type, 0xff absent [V 0xb82a7f] (render-31)
     Unk_MaterialTable* m_pTable;      // +0x40
     Unk_NgenMesh*      m_pMesh;       // +0x48 mesh.cpp object (Unk_ParticleMesh in draw-reg)
     void*              m_pMaterial;   // +0x50
-    uint8_t            pad_58[0x28];
+    Unk_NgenMatParam*  m_pPass;       // +0x58 pass 0 of the material [V 0xb8286f] (render-31)
+    Unk_NgenMatParam*  m_pPass13;     // +0x60 pass 13 [V 0xb82bcc] (render-31)
+    void*              m_pLayout;     // +0x68 input layout of m_pPass [V 0xb82bbd] (render-31)
+    void*              m_pLayout13;   // +0x70 input layout of m_pPass13 [V 0xb82bf8] (render-31)
+    uint8_t            pad_78[8];
 };
+// The flag word at +0x00 (render-31) [V 0xb825b0, 0xb828a4].
+static inline uint32_t& RecordWord(Unk_PartRenderRecord* p) { return *(uint32_t*)p; }
 
 // Callback context of sub_0b81f30 and its 0xc0-byte output record.  [V 0xb81f44..0xb81fc3]
 struct Unk_PartPassCtx
@@ -212,6 +234,11 @@ struct Unk_PartPassOut
 // Called from particle-draw-reg.cpp, which declares them with these types.
 struct Unk_PartRenderState;
 void sub_0b82c40(uint64_t* pData);
+// render-31: sub_0b82550 is declared in particle-draw-reg.cpp with these types.
+class Unk_ParticleMesh;   // particle-draw-reg.cpp (file-local there)
+void sub_0b82550(uint64_t* pData, Unk_PartDrawItem* pItem, Unk_MaterialTable* pMaterials,
+                 Unk_MaterialTableEntry* pEntry, Unk_ParticleMesh* pMesh, uint16_t frameId);
+bool sub_0b82830(uint64_t* pData, Unk_NgenStringTable* pStrings);
 void sub_0b82c80(Unk_PartRenderState* pState, void* pDevice, void* pArg, uint64_t* pData);
 void sub_0b82db0(Unk_PartRenderState* pState, void* pArg, uint64_t* pData);
 
@@ -377,6 +404,229 @@ void sub_0b80030(Unk_ParticleRenderer* pThis, Unk_MaterialTable* pTable)
     uint16_t n = pTable->count;
     for (uint32_t i = 0; i != n; i++)
         sub_0b7ff60(pThis, EntryMaterial(TableMaterial(pTable, i)));
+}
+
+// ---- UpdateStaticJobData (render-50) ----
+// Per-view culling record (0x130 bytes, four per window), the record CullJob reaches through
+// m_pCamPos (Unk_PartView in particle-ngen.h declares +0x00..+0x117 of it, with other pointer
+// types at +0xf8 / +0x100).  [V 0xb806ce..0xb807d8]; roles INFERRED.
+struct Unk_PartViewRec
+{
+    Unk_Vec4f            m_pos;          // +0x000 camera position (Unk_RenderCamera::m_230)
+    Unk_Vec4f            m_planes[5];    // +0x010 side planes (sub_0aa9e70), [4] near plane (sub_0aa9900, 0)
+    uint8_t              pad_060[0x10];
+    Unk_Mat44            m_000;          // +0x070 Unk_RenderCamera::m_000
+    Unk_Mat44            m_0c0;          // +0x0b0 Unk_RenderCamera::m_0c0
+    uint32_t             m_window;       // +0x0f0
+    float                m_f4;           // +0x0f4 -(Unk_RenderCamera +0x80)
+    Unk_PartStageBlock*  m_pBlock;       // +0x0f8 the window's staging block
+    Unk_PartStageBlock*  m_pShared;      // +0x100 the shared block (renderer +0x118)
+    Unk_DynamicBuffer*   m_pBuf0;        // +0x108 renderer +0x70
+    Unk_DynamicBuffer*   m_pBuf1;        // +0x110 renderer +0xb0
+    volatile uint64_t*   m_p130;         // +0x118 &renderer +0x130
+    void**               m_pStatic;      // +0x120 &renderer +0x150 (1024-bit mask)
+    uint64_t             pad_128;
+};
+
+// Two 0x20-byte records per window (GlobalParams +0xc8 / +0xd0 + window * 0x128; see the
+// UNRESOLVED note of GlobalParams).  [V 0xb80b6a..0xb80ba1]; roles INFERRED.
+struct Unk_PartWindowRecA
+{
+    uint32_t            m_window;   // +0x00
+    uint32_t            pad_04;
+    Unk_PartStageBlock* m_pBlock;   // +0x08
+    uint8_t*            m_p78;      // +0x10 &slot +0x78
+    uint8_t*            m_pD0;      // +0x18 &slot +0xd0
+};
+struct Unk_PartWindowRecB
+{
+    Unk_PartStageBlock* m_pBlock;   // +0x00
+    uint8_t*            m_p78;      // +0x08
+    uint8_t*            m_pD0;      // +0x10
+    uint64_t            pad_18;     // not written
+};
+
+// One window of GlobalParams as written here: 0x128 bytes from GlobalParams +0xa8 (so its
+// +0x30 is Unk_EnvEntry; the entries of particle-ngen.h start at +0xd8).  [V]
+struct Unk_PartWindowSlot
+{
+    Unk_PartViewRec*    m_pViews[4];    // +0x00 the window's camera, then the three fixed cameras
+    Unk_PartWindowRecA* m_pRecA;        // +0x20
+    Unk_PartWindowRecB* m_pRecB;        // +0x28
+    Unk_ViewportConsts* m_pConsts[4];   // +0x30 Unk_EnvEntry::m_pData
+    Unk_CBufferPool*    m_pPools[4];    // +0x50 Unk_EnvEntry::m_pBuffers
+    Unk_EnvSource*      m_pSource;      // +0x70 Unk_EnvEntry::m_pSource
+    uint8_t             m_78[0x58];     // +0x78
+    uint8_t             m_d0[0x58];     // +0xd0
+};
+static inline Unk_PartWindowSlot* WindowSlot(GlobalParams* gp, uint64_t i)
+{
+    return (Unk_PartWindowSlot*)((uint8_t*)gp + 0xa8 + i * 0x128);
+}
+
+// Pass table entry (Unk_PartPassInfo) as written here: two words.  [V 0xb80d75, 0xb80dc9]
+struct Unk_PartPassInfoWords
+{
+    uint16_t m_pass;    // +0x00
+    uint16_t m_flags;   // +0x02 (Unk_PartPassInfo::m_flags is its low byte)
+    uint8_t  pad_04[0xc];
+};
+
+// Fields of the opaque window source (TU 1250).  [V 0xb80593, 0xb80e7c]
+static inline Unk_RenderCamera* SourceCamera(Unk_EnvSource* p)
+{
+    return *(Unk_RenderCamera**)(*(uint8_t**)((uint8_t*)p + 8) + 0x300);
+}
+static inline Unk_EnvSettings* SourceSettings(Unk_EnvSource* p)
+{
+    return *(Unk_EnvSettings**)((uint8_t*)p + 0x10);
+}
+// Input bytes +0x0a..+0x0f (inside Unk_PartRenderInput::pad_00).  [V 0xb80dfe, 0xb80e41]
+static inline uint8_t InputByte(const Unk_PartRenderInput* p, uint32_t off) { return ((const uint8_t*)p)[off]; }
+static inline uint16_t InputWord(const Unk_PartRenderInput* p, uint32_t off)
+{
+    return *(const uint16_t*)((const uint8_t*)p + off);
+}
+// 0 gives 1.0.  [V 0xb80bb0..0xb80c00]
+static inline float SizeOr1(uint16_t v) { return v == 0 ? 1.0f : (float)v; }
+
+static void FillViewRec(Unk_PartViewRec* v, const Unk_RenderCamera* pCam, uint32_t window, Unk_PartRendererView* r)
+{
+    v->m_pos = pCam->m_230;
+    sub_0aa9e70(pCam, &v->m_planes[0], NULL);
+    sub_0aa9900(pCam, &v->m_planes[4], 0.0f);
+    v->m_window = window;
+    v->m_000 = pCam->m_000;
+    v->m_0c0 = pCam->m_0c0;
+    v->m_f4 = 0.0f - ((const float*)pCam)[0x80 / 4];
+    v->m_pBlock = r->m_pBlocks[window];
+    v->m_pShared = r->m_pBlocks[2];
+    v->m_pBuf0 = &r->m_buf0;
+    v->m_pBuf1 = &r->m_buf1;
+    v->m_p130 = &r->m_130;
+    v->m_pStatic = r->m_static;
+}
+
+// @func 0x00b801a0
+// Fills the static job data of the frame under allocator context 0x32: creates the
+// 'ParticleUpdateContext' graphics context (sub_0b4ab00), allocates the light-probe,
+// draw-reg and draw-env parameter blocks and the 15-entry pass table into GlobalParams
+// (+0x70 / +0x78 / +0x80 / +0x90), sets up three fixed cameras at the origin looking
+// down +z (near 0.1, far 100: perspective with a 90 degree fov, orthographic, and the
+// sub_0aab3f0 one with up -y), and for each window allocates its four culling records
+// (window camera + the three fixed cameras), its two 0x20-byte records and four
+// viewport-constant blocks (sized by the render targets of g_17a1290; the fourth by
+// another pair), and binds the window's four constant-buffer pools and source.
+// Pass entry i: pass min(i, 14), flags 8 (none for pass 10, 6 for pass 14), plus 5 on
+// pass 0 when sub_0b80eb0(pThis, false) would hold (inlined).  Caller UpdateRender.
+// Kept as in the image: ppSources[0] is read for the draw-env settings even with no
+// window.
+void UpdateStaticJobData(Unk_ParticleRenderer* pThis, uint64_t numViews, Unk_EnvSource** ppSources,
+                         Unk_PartRenderInput* pInput)
+{
+    Unk_PartRendererView* r = View(pThis);
+    Unk_AllocContext pushCtx = { 0x32 };
+    PushAllocator(&pushCtx, "", 0, "");
+    GlobalParams* gp = r->m_gparams;
+    Unk_LightProbesParams* pProbe = (Unk_LightProbesParams*)sub_0c81090(0x30, 0x10);
+    Unk_DrawRegParams* pReg = (Unk_DrawRegParams*)sub_0c81090(0x30, 0x10);
+    Unk_DrawEnvParams* pEnv = (Unk_DrawEnvParams*)sub_0c81090(0x40, 0x10);
+    Unk_PartPassInfoWords* pPasses = (Unk_PartPassInfoWords*)sub_0c810b0(0xf0, 0x10);
+    Unk_AllocContext gfxCtx = { 0x32 };
+    Unk_GfxContext* pGfx = sub_0b4ab00(0, (void*)"ParticleUpdateContext", 0xffffffff,
+                                       (void*)GetCurrentFrameNumber(), &gfxCtx);
+    gp->m_pProbeParams = pProbe;
+    gp->m_pRegParams = pReg;
+    gp->m_pEnvParams = pEnv;
+    gp->m_pPassInfo = (Unk_PartPassInfo*)pPasses;
+
+    const float aspect = 1.0f / *(const float*)((const uint8_t*)&g_179f820 + 0x18);   // [V 0xb803d4]
+    Unk_RenderCamera camPersp, camOrtho, camLight;
+    Unk_Vec4f pos, dir, up;
+    memset(&pos, 0, sizeof(pos));
+    dir.m[0] = 0.0f; dir.m[1] = 0.0f; dir.m[2] = 1.0f; dir.m[3] = 0.0f;
+    SetupCamera(&camPersp, &pos, &dir, false, 0.1f, 100.0f, 1.57079637f, aspect);
+    sub_0aa8850(&camPersp);
+    SetupCamera(&camOrtho, &pos, &dir, true, 0.1f, 100.0f, 1.57079637f, aspect);
+    sub_0aa8850(&camOrtho);
+    up.m[0] = 0.0f; up.m[1] = -1.0f; up.m[2] = 0.0f; up.m[3] = 0.0f;
+    sub_0aab3f0(&camLight, &pos, &dir, &up, true, 0.1f, 100.0f, 1.0f, 1.0f);
+    sub_0aa8850(&camLight);
+
+    RECON_ASSERT(gp->m_numEntries == numViews, "gparams->numWindows == numWindows", PARTICLE_RENDERER_FILE,
+                 "UpdateStaticJobData", 0xd9);
+    for (uint64_t i = 0; i < numViews; i++) {
+        Unk_PartWindowSlot* s = WindowSlot(gp, i);
+        Unk_EnvSource* pSource = ppSources[i];
+        Unk_RenderCamera* pCam = SourceCamera(pSource);
+        s->m_pRecA = (Unk_PartWindowRecA*)sub_0c81090(0x20, 0x10);
+        s->m_pRecB = (Unk_PartWindowRecB*)sub_0c81090(0x20, 0x10);
+        for (int k = 0; k < 4; k++)
+            s->m_pViews[k] = (Unk_PartViewRec*)sub_0c81090(0x130, 0x10);
+        for (int k = 0; k < 4; k++)
+            s->m_pConsts[k] = (Unk_ViewportConsts*)sub_0c81090(0x380, 0x80);
+        for (int k = 0; k < 4; k++)
+            s->m_pPools[k] = &r->m_pPools[i][k];
+        FillViewRec(s->m_pViews[0], pCam, (uint32_t)i, r);
+        FillViewRec(s->m_pViews[1], &camPersp, (uint32_t)i, r);
+        FillViewRec(s->m_pViews[2], &camOrtho, (uint32_t)i, r);
+        FillViewRec(s->m_pViews[3], &camLight, (uint32_t)i, r);
+        s->m_pRecA->m_window = (uint32_t)i;
+        s->m_pRecA->m_pBlock = r->m_pBlocks[i];
+        s->m_pRecA->m_p78 = s->m_78;
+        s->m_pRecA->m_pD0 = s->m_d0;
+        s->m_pRecB->m_pBlock = r->m_pBlocks[i];
+        s->m_pRecB->m_p78 = s->m_78;
+        s->m_pRecB->m_pD0 = s->m_d0;
+        s->m_pSource = pSource;
+        float size[2];
+        size[0] = SizeOr1(*(const uint16_t*)(g_17a1290 + 0x1a6));
+        size[1] = SizeOr1(*(const uint16_t*)(g_17a1290 + 0x1a8));
+        sub_0b95580(s->m_pConsts[0], pCam, NULL, NULL);
+        sub_0b95580(s->m_pConsts[1], &camPersp, NULL, NULL);
+        sub_0b95580(s->m_pConsts[2], &camOrtho, NULL, NULL);
+        sub_0b95580(s->m_pConsts[3], &camLight, NULL, NULL);
+        sub_0b95b50(s->m_pConsts[0], size);
+        sub_0b95b50(s->m_pConsts[1], size);
+        sub_0b95b50(s->m_pConsts[2], size);
+        float size3[2];
+        size3[0] = SizeOr1(*(const uint16_t*)(g_17a1290 + 0x1e2e));
+        size3[1] = SizeOr1(*(const uint16_t*)(g_17a1290 + 0x1e30));
+        sub_0b95b50(s->m_pConsts[3], size3);
+    }
+
+    for (uint32_t i = 0; i < 15; i++) {
+        uint32_t pass = i < 0xe ? i : 0xe;
+        pPasses[i].m_pass = (uint16_t)pass;
+        uint16_t flags = 0;
+        if (i == 0 && OptByte(r, 0) && OptByte(r, 0x42) && g_181a770[0x3ed] == 0)
+            flags = 5;
+        pPasses[i].m_flags = flags | (pass == 0xe ? 6 : (pass != 0xa ? 8 : 0));
+    }
+
+    pProbe->m_pMask = (Unk_BitArray1024*)r->m_pIn18;
+    pProbe->m_ppInsts = (Unk_ParticleInst**)r->m_38;
+    pProbe->m_all = InputByte(pInput, 0xa) != 0;
+    pProbe->m_pProbeArg0 = NULL;
+    pProbe->m_pLightEnv = NULL;
+    pProbe->m_pProbes = (Unk_LightProbe*)r->m_pScratch1;
+    pReg->m_pMask = (Unk_BitArray1024*)r->m_pIn18;
+    pReg->m_pMarkMask = (Unk_BitArray1024*)r->m_pIn118;
+    pReg->m_ppInsts = (Unk_PartInst**)r->m_38;
+    pReg->m_pLevels = *(Unk_LevelSet* const*)((const uint8_t*)pInput + 0x10);
+    pReg->m_pArg = pThis;
+    pReg->m_force = InputByte(pInput, 0xb) != 0;
+    pReg->m_useList2 = InputByte(pInput, 0xc) != 0;
+    pReg->m_frameId = InputWord(pInput, 0xe);
+    pEnv->m_pMask = (Unk_BitArray1024*)r->m_static;
+    pEnv->m_ppInsts = (Unk_ParticleInst**)r->m_38;
+    pEnv->field_10 = (uint64_t)r->m_pScratch1;
+    pEnv->m_pSettings = SourceSettings(ppSources[0]);
+    pEnv->m_pXform = NULL;
+    pEnv->m_pCmd = pGfx;
+    pEnv->m_pBuffer0 = &r->m_buf0;
+    pEnv->m_pBuffer1 = &r->m_buf1;
+    PopAllocator();
 }
 
 // @func 0x00b80eb0
@@ -571,6 +821,80 @@ void AssertRenderJobsNotRunning(Unk_ParticleRenderer* pThis)
                   "AssertRenderJobsNotRunning", 0x29a, "%d DrawEnv jobs still running!", jobCounterDrawEnv);
 }
 
+// Next item of a draw-item page table (corelib/containers/page-table.h 'Allocate', inlined:
+// 16 pages of 0x400 16-byte items, each page allocated on first use).  [V 0xb81ac1..0xb81b66]
+static inline Unk_DrawItem* Unk_PartAllocDrawItem(Unk_DrawItemTable* pList)
+{
+    uint64_t currPage = pList->m_count >> 10;
+    RECON_ASSERT(currPage < 16, "currPage < kNumPages", ".\\corelib/containers/page-table.h", "Allocate", 0x2d);
+    if (pList->m_pages[currPage] == NULL) {
+        Unk_AllocContext ctx = { pList->m_allocCtx };
+        pList->m_pages[currPage] = (Unk_DrawItem*)sub_0c812c0(0x4000, &ctx, 0x10);
+        pList->m_pageCount[currPage] = 0;
+    }
+    ++pList->m_count;
+    return &pList->m_pages[currPage][pList->m_pageCount[currPage]++];
+}
+
+// New callback context (vtable 0x14f1f30, slot sub_0b81f30) for one pass of the renderer.
+static inline Unk_PartPassCtx* Unk_PartNewPassCtx(Unk_ParticleRenderer* pThis, uint8_t pass,
+                                                  Unk_PartBuildBuffer* pBuffer)
+{
+    Unk_AllocContext ctx = { 0x34 };
+    Unk_PartPassCtx* pCtx = new (&ctx) Unk_PartPassCtx;
+    *(void**)pCtx->pad_00 = &vt_14f1f30[2];
+    pCtx->m_pRenderer = pThis;
+    pCtx->m_view = 0;
+    pCtx->m_pass = pass;
+    pCtx->m_base = 0;
+    pCtx->m_pBuffer = pBuffer;
+    return pCtx;
+}
+
+// @func 0x00b81a60
+// Adds the particle draw items to a draw-item table (tail-called by sub_08cd4e0,
+// particle.cpp).  'list' 0 needs 'type' 0xc, the others type 3: list 0 adds pass 0xb,
+// 1 pass 5, 0x18 pass 0xd (all with key 0x3000000fff), 3 passes 1 and 3 (keys
+// 0x5000000fff and 0x7000000fff).  Other combinations add nothing.
+// UNRESOLVED: the meaning of 'type' and 'list' (compared only for equality).
+void sub_0b81a60(Unk_ParticleRenderer* pThis, Unk_DrawItemTable* pList, uint32_t type, uint32_t list,
+                 Unk_PartBuildBuffer* pBuffer)
+{
+    if (type != 0xc && list == 0)
+        return;
+    if (type != 3 && list != 0)
+        return;
+    const uint64_t key = 0x3000000fffull;
+    Unk_DrawItem* pItem;
+    switch (list) {
+    case 0x18:
+        pItem = Unk_PartAllocDrawItem(pList);
+        pItem->m_key = key;
+        pItem->m_pDrawable = Unk_PartNewPassCtx(pThis, 0xd, pBuffer);
+        break;
+    case 0:
+        pItem = Unk_PartAllocDrawItem(pList);
+        pItem->m_key = key;
+        pItem->m_pDrawable = Unk_PartNewPassCtx(pThis, 0xb, pBuffer);
+        break;
+    case 1:
+        pItem = Unk_PartAllocDrawItem(pList);
+        pItem->m_key = key;
+        pItem->m_pDrawable = Unk_PartNewPassCtx(pThis, 5, pBuffer);
+        break;
+    case 3:
+        pItem = Unk_PartAllocDrawItem(pList);
+        pItem->m_key = 0x5000000fffull;
+        pItem->m_pDrawable = Unk_PartNewPassCtx(pThis, 1, pBuffer);
+        pItem = Unk_PartAllocDrawItem(pList);
+        pItem->m_key = 0x7000000fffull;
+        pItem->m_pDrawable = Unk_PartNewPassCtx(pThis, 3, pBuffer);
+        break;
+    default:
+        break;
+    }
+}
+
 // @func 0x00b81f30
 // Callback (pointer at 0x14f1f40, no direct callers): copies the output record, takes the buffer
 // fields from the context and runs DrawPass (inlined).  UNRESOLVED: arguments 2 and 3 are unused.
@@ -699,6 +1023,172 @@ void sub_0b824f0(uint64_t* pData)
     PushAllocator(&ctx, "", 0, "");
     ReleaseRecordMesh((Unk_PartRenderRecord*)pData);
     PopAllocator();
+}
+
+// x cross y through two yzx shuffles [V 0xb8263c..0xb8266a].
+static inline __m128 PrCross(__m128 x, __m128 y)
+{
+    return _mm_permute_ps(_mm_sub_ps(_mm_mul_ps(x, _mm_permute_ps(y, 9)), _mm_mul_ps(_mm_permute_ps(x, 9), y)), 9);
+}
+
+// @func 0x00b82550
+// Fills a draw record for a draw item (callers in particle-draw-reg.cpp).  The record word +0x00
+// gets bit 0 (valid), 0x02 (item bit 14), 0x04 (item flags & 0x48 == 0x40), 0x10 (item bit 28),
+// 0x40 (item bit 5: material table / mesh item) and 0x80 (item bit 29).  Items with any of bits
+// 8..10 stop there.  A material item without a material clears bits 0, 3 and 5; otherwise the
+// vertex format is chosen (+0x20 / +0x24: 8 / 0x12 for flags & 0x48 == 0x40, 8 / 0x24 with item
+// bit 7, else 4 / 6) and sub_0b82830 builds the input layouts.  A mesh item without a mesh sets
+// 0x2000; with one, +0x10 is the mesh's bounding sphere (centre of the box +0x90..+0xa0 taken
+// through the inverse of the mesh transform rows +0x10..+0x40, radius half the box diagonal).
+// UNRESOLVED: roles of the flag bits and of +0x20 / +0x24 / +0x28.
+void sub_0b82550(uint64_t* pData, Unk_PartDrawItem* pItem, Unk_MaterialTable* pMaterials,
+                 Unk_MaterialTableEntry* pEntry, Unk_ParticleMesh* pMesh, uint16_t frameId)
+{
+    Unk_PartRenderRecord* p = (Unk_PartRenderRecord*)pData;
+    uint64_t itemFlags = *(const uint64_t*)((const uint8_t*)pItem + 0x40);
+    uint32_t flags = 1 | (uint32_t)(itemFlags & 0x20) * 2 | (uint32_t)((itemFlags & 0x48) == 0x40) * 4 |
+                     ((uint32_t)(itemFlags >> 13) & 2) | ((uint32_t)(itemFlags >> 24) & 0x10) |
+                     ((uint32_t)(itemFlags >> 22) & 0x80);
+    RecordWord(p) = flags;
+    p->m_pItem = pItem;
+    p->m_pTable = pMaterials;
+    p->m_pMaterial = pEntry ? EntryMaterial(pEntry) : NULL;
+    p->m_pMesh = (Unk_NgenMesh*)pMesh;
+    p->m_pPass = NULL;
+    p->m_pPass13 = NULL;
+    p->m_pLayout = NULL;
+    p->m_pLayout13 = NULL;
+    p->m_frameId = frameId;
+    if (itemFlags & 0x700)
+        return;
+    if (!(itemFlags & 0x20)) {
+        if (!p->m_pMaterial) {
+            RecordWord(p) = flags & 0xd6;
+            return;
+        }
+        p->m_28 = 5;
+        if ((itemFlags & 0x48) == 0x40) {
+            p->m_20 = 8;
+            p->m_24 = 0x12;
+        } else if ((int8_t)itemFlags < 0) {
+            p->m_20 = 8;
+            p->m_24 = 0x24;
+        } else {
+            p->m_20 = 4;
+            p->m_24 = 6;
+        }
+        // INFERRED: +0x28 of the level material object is the string table of the material names.
+        sub_0b82830(pData, *(Unk_NgenStringTable**)((uint8_t*)pMaterials + 0x28));
+        return;
+    }
+    if (!pMesh) {
+        RecordWord(p) = flags | 0x2000;
+        return;
+    }
+    const Unk_Vec4f* pRows = (const Unk_Vec4f*)((const uint8_t*)pMesh + 0x10);   // [V 0xb82619]
+    __m128 a = UnkR_Load(pRows[0]);
+    __m128 b = UnkR_Load(pRows[1]);
+    __m128 c = UnkR_Load(pRows[2]);
+    const __m128 zero = _mm_setzero_ps();
+    __m128 ab = PrCross(a, b);
+    __m128 bc = PrCross(b, c);
+    __m128 ca = PrCross(c, a);
+    __m128 nt = _mm_sub_ps(zero, UnkR_Load(pRows[3]));
+    __m128 invDet = UnkV_RecipNR(UnkV_Dot3(c, ab));
+    __m128 lo = _mm_unpacklo_ps(bc, ca);
+    __m128 hi = _mm_unpackhi_ps(bc, ca);
+    __m128 r0 = _mm_shuffle_ps(lo, ab, 0x04);
+    __m128 r1 = _mm_shuffle_ps(lo, ab, 0x1e);
+    __m128 r2 = _mm_shuffle_ps(hi, ab, 0x24);
+    invDet = _mm_blend_ps(invDet, zero, 8);
+    __m128 r3 = _mm_add_ps(_mm_mul_ps(UnkV_Splat2(nt), r2),
+                           _mm_add_ps(_mm_mul_ps(UnkV_Splat0(nt), r0), _mm_mul_ps(UnkV_Splat1(nt), r1)));
+    const __m128 unitW = _mm_setr_ps(0.0f, 0.0f, 0.0f, 1.0f);
+    r3 = _mm_blend_ps(_mm_add_ps(_mm_mul_ps(r3, invDet), unitW), unitW, 8);
+    r0 = _mm_mul_ps(r0, invDet);
+    r1 = _mm_mul_ps(r1, invDet);
+    r2 = _mm_mul_ps(r2, invDet);
+    __m128 boxMin = UnkR_Load(*(const Unk_Vec4f*)((const uint8_t*)pMesh + 0x90));
+    __m128 boxMax = UnkR_Load(*(const Unk_Vec4f*)((const uint8_t*)pMesh + 0xa0));
+    __m128 half = _mm_mul_ps(_mm_sub_ps(boxMax, boxMin), _mm_set1_ps(0.5f));
+    __m128 centre = _mm_add_ps(boxMin, half);
+    __m128 radius = UnkV_SafeSqrt(UnkV_Dot3(half, half));
+    __m128 s = _mm_add_ps(_mm_mul_ps(UnkV_Splat2(centre), _mm_blend_ps(r2, zero, 8)),
+                          _mm_add_ps(_mm_mul_ps(UnkV_Splat0(centre), _mm_blend_ps(r0, zero, 8)),
+                                     _mm_mul_ps(UnkV_Splat1(centre), _mm_blend_ps(r1, zero, 8))));
+    s = _mm_add_ps(r3, s);
+    UnkR_Store(p->m_sphere, _mm_insert_ps(s, radius, 0x30));
+}
+
+// @func 0x00b82830
+// Builds the input layouts of a material draw record: pass 0 and pass 13 of its material
+// (sub_0b6c0e0 with the material-name string table), flag 0x08 when pass 0's technique
+// description contains "AlphaDepthWrite", one "ATTR" element per technique attribute with its
+// format, size and alignment by attribute type (offsets recorded at +0x30 + type, 0xff when
+// absent; +0x2c the stride rounded to the largest alignment), then the layouts of pass 0 (+0x68)
+// and pass 13 (+0x70).  True when every layout that is needed exists.
+bool sub_0b82830(uint64_t* pData, Unk_NgenStringTable* pStrings)
+{
+    Unk_PartRenderRecord* p = (Unk_PartRenderRecord*)pData;
+    Unk_NgenMatParam* passes[32];
+    sub_0b6c0e0(passes, 0, (Unk_NgenMaterial*)p->m_pMaterial, pStrings);
+    p->m_pPass = passes[0];
+    if (!passes[0])
+        return false;
+    RecordWord(p) |= (uint32_t)sub_0b68260((const Unk_NgenTechnique*)p->m_pPass->m_20, pStrings,
+                                           "AlphaDepthWrite") << 3;
+    memset(p->m_attribOffsets, 0xff, sizeof(p->m_attribOffsets));
+    const Unk_NgenTechnique* t = (const Unk_NgenTechnique*)p->m_pPass->m_20;
+    uint32_t count = t->m_10;
+    Unk_InputElementDesc elems[16] = {};
+    uint32_t maxAlign = 0;
+    uint32_t offset = 0;
+    const Unk_ShaderInputAttrib* pAttribs = (const Unk_ShaderInputAttrib*)t->m_18;
+    for (uint32_t i = 0; i < count; i++) {
+        uint32_t type = pAttribs[i].m_semantic;
+        uint32_t format = 0;
+        uint32_t size = 0;
+        uint32_t align;
+        switch (type) {
+        case 0:
+        case 10: format = 6;    size = 0xc;  align = 4; break;
+        case 1:  format = 0x22; size = 4;    align = 2; break;
+        case 2: case 3: case 4: case 5: case 9:
+                 format = 0xa;  size = 8;    align = 2; break;
+        case 6:
+        case 7:  format = 2;    size = 0x10; align = 4; break;
+        default: align = 0; break;
+        }
+        if (align) {
+            offset = (uint32_t)(((uint64_t)offset + (align - 1)) & ~(uint64_t)(align - 1));
+            if (maxAlign < align)
+                maxAlign = align;
+            p->m_attribOffsets[type] = (uint8_t)offset;
+        }
+        elems[i].m_pSemanticName = "ATTR";
+        elems[i].m_semanticIndex = type;
+        elems[i].m_0c = pAttribs[i].m_08;
+        elems[i].m_format = format;
+        elems[i].m_inputSlot = 0;
+        elems[i].m_byteOffset = offset;
+        elems[i].m_1c = 0;
+        elems[i].m_20 = 0;
+        offset += size;
+    }
+    p->m_stride = (maxAlign + offset - 1) & -maxAlign;
+    p->m_pLayout = RequestInputLayout(g_1a51360, elems, count, t->m_28, (void*)t->m_30);
+    p->m_pPass13 = passes[13];
+    if (!p->m_pLayout)
+        return false;
+    if (p->m_pPass13) {
+        const Unk_NgenTechnique* t13 = (const Unk_NgenTechnique*)p->m_pPass13->m_20;
+        p->m_pLayout13 = RequestInputLayout(g_1a51360, elems, count, t13->m_28, (void*)t13->m_30);
+        if (!p->m_pLayout)
+            return false;
+    }
+    if (!p->m_pPass13)
+        return true;
+    return p->m_pLayout13 != NULL;
 }
 
 // @func 0x00b82c40

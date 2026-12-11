@@ -11,9 +11,12 @@
 //
 // Names with image evidence: RegisterCBufferInfo, CBufferScope (assert function names).
 //
-// Not reconstructed yet (released): 0xb63030 (34 callers), 0xb63c70, 0xb642b0 (the splash.h
-// Insert for the 4096-bucket table), 0xb64580, 0xb648a0, 0xb64bd0, 0xb65320, 0xb653d0, 0xb65660,
-// 0xb65710, 0xb65a70, 0xb65b60.
+// Second pass (render-28): the remaining 12 functions, so all 41 are here.  sub_0b63030 is the
+// per-pass pool update whose variables are filled from linked data blocks (s_meshShaderLink
+// records); the registry g_1a53ad0 (sub_0b63c70 add / build, sub_0b64580 and sub_0b648a0 release)
+// keeps one reference-counted Unk_CBufferInfo per layout key in a 0x4000-slot array with a used
+// bitmap and a 4096-bucket splash table (Insert 0xb642b0); g_1a75690 lists every pool
+// (sub_0b64bd0 creates the 78 static pools and lists them, sub_0b653d0 frees them).
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
@@ -21,6 +24,8 @@
 
 #include "unk/nd-tu-statics.h"
 #include "unk/assert.h"
+#include "unk/memory.h"           // Unk_SpinLockAcquire / Release (Thread::SleepMs spin lock)
+#include "unk/ndlib-util.h"       // Unk_MaterialTable
 #include "unk/corelib-memory.h"   // operator new[] overloads, sub_0c81070, Unk_AllocContext
 #include "unk/startup.h"          // PushAllocator, PopAllocator, sub_0c7d170, sub_0c84610, g_153d958
 #include "unk/msg.h"              // sub_0c84640 (PrintToActiveMsgOutput)
@@ -43,9 +48,17 @@ static_assert(offsetof(Unk_CBufferInfo, m_pVars) == 0x20, "Unk_CBufferInfo");
 // UNRESOLVED.
 struct Unk_CBufferRegistryData
 {
-    uint8_t m_000[0x800];
-    void*   m_pBuffer;                    // +0x800 (registry +0x20830)
+    uint64_t m_used[0x100];               // +0x000 used-slot bitmap, one bit per entry [V 0xb63dc0]
+    void*    m_pBuffer;                   // +0x800 (registry +0x20830) Unk_CBufferRegistryEntry[0x4000]
 };
+// One registry slot (0x30 bytes): the layout and its reference count [V 0xb63e3c, 0xb64699].
+struct Unk_CBufferRegistryEntry
+{
+    Unk_CBufferInfo m_info;               // +0x00
+    uint32_t        m_refCount;           // +0x28
+    uint8_t         m_2c[4];
+};
+static_assert(sizeof(Unk_CBufferRegistryEntry) == 0x30, "Unk_CBufferRegistryEntry");
 struct Unk_CBufferRegistry
 {
     Unk_CBufferRegistry();                // 0xb63b60
@@ -59,13 +72,14 @@ struct Unk_CBufferRegistry
 };
 static_assert(offsetof(Unk_CBufferRegistry, m_data.m_pBuffer) == 0x20830, "Unk_CBufferRegistry");
 
-// g_1a75690 (constructor 0xb64bb0): a pointer, a word, a lock and a pointer.  File-local overlay.
+// g_1a75690 (constructor 0xb64bb0): the list of all pools (0x50 pointers allocated by
+// sub_0b64bd0), its count, a spin lock and a pointer.  File-local overlay.
 struct Unk_1a75690
 {
     Unk_1a75690();                        // 0xb64bb0
 
-    void*            m_00;
-    uint32_t         m_08;
+    Unk_CBufferPool** m_00;               // +0x00 pools [V 0xb65390]
+    uint32_t          m_08;               // +0x08 pool count
     uint32_t         m_0c;
     volatile int64_t m_lock;              // +0x10
     uint64_t         m_18;
@@ -88,8 +102,7 @@ Unk_CBufferCounter  g_1a756c0;
 Unk_CBufferCounter  g_1a756d0;
 Unk_CBufferCounter  g_1a756e0;
 
-// Registry function, not reconstructed yet.
-void sub_0b648a0(Unk_CBufferRegistry* pRegistry, uint32_t key, int32_t count);   // 0xb648a0
+static const char s_splashFile[] = ".\\ndlib/util/splash.h";
 
 // ---------------------------------------------------------------------------
 // Inlined helpers
@@ -203,6 +216,145 @@ static inline void Unk_CopyVar(uint8_t* pDst, const void* pSrc, int32_t size)
         for (int32_t i = 0; i < n; ++i)
             ((uint64_t*)pDst)[i] = ((const uint64_t*)pSrc)[i];
     }
+}
+
+// Fields of Unk_CBufferInfo and Unk_CBufferVar that the shared structs leave as padding
+// (render-1's declarations; the offsets are the ones material.cpp reads too).
+static inline uint32_t& InfoScope(Unk_CBufferInfo* p) { return *(uint32_t*)((uint8_t*)p + 0x08); }
+static inline uint32_t& InfoFlags(Unk_CBufferInfo* p) { return *(uint32_t*)((uint8_t*)p + 0x14); }
+static inline uint32_t& InfoType(Unk_CBufferInfo* p) { return *(uint32_t*)((uint8_t*)p + 0x18); }
+// +0x08 pooled debug name, +0x18 / +0x24 words, +0x28 linked s_meshShaderLink record [V 0xb64118].
+static inline char*& VarDebugName(Unk_CBufferVar* v) { return *(char**)((uint8_t*)v + 0x08); }
+static inline uint32_t& VarWord18(Unk_CBufferVar* v) { return *(uint32_t*)((uint8_t*)v + 0x18); }
+static inline uint32_t& VarId(Unk_CBufferVar* v) { return *(uint32_t*)((uint8_t*)v + 0x24); }
+static inline const Unk_MeshShaderLink*& VarLink(Unk_CBufferVar* v)
+{
+    return *(const Unk_MeshShaderLink**)((uint8_t*)v + 0x28);
+}
+// Unk_MeshShaderLink +0x14 (bytes of the linked value, inside pad_14) and +0x18 (flags OR-ed into
+// the layout) [V 0xb631e8, 0xb640e8].
+static inline uint32_t LinkSize(const Unk_MeshShaderLink* l)
+{
+    return *(const uint32_t*)((const uint8_t*)l + 0x14);
+}
+static inline uint32_t LinkFlags(const Unk_MeshShaderLink* l)
+{
+    return *(const uint32_t*)((const uint8_t*)l + 0x18);
+}
+// Unk_NgenParamDesc +0x10 / +0x14 (inside pad_10) [V 0xb64106].
+static inline uint32_t ParamWord(const Unk_NgenParamDesc* d, uint32_t off)
+{
+    return *(const uint32_t*)((const uint8_t*)d + off);
+}
+
+static inline Unk_CBufferRegistryEntry* RegistryEntries(Unk_CBufferRegistry* pRegistry)
+{
+    return (Unk_CBufferRegistryEntry*)pRegistry->m_data.m_pBuffer;
+}
+
+// The splash.h lookup (same body as in object-cache.cpp): the value stored with a key, or m_empty.
+template <int kBits>
+static inline uint32_t Unk_SplashLookup(const Unk_SplashTable<kBits>* pTable, uint32_t key)
+{
+    const typename Unk_SplashTable<kBits>::Bucket& b0 =
+        pTable->m_buckets[(pTable->m_mul0 * key) >> (32 - kBits)];
+    const typename Unk_SplashTable<kBits>::Bucket& b1 =
+        pTable->m_buckets[(pTable->m_mul1 * key) >> (32 - kBits)];
+    const __m128i k   = _mm_set1_epi32((int)key);
+    const __m128i eq0 = _mm_cmpeq_epi32(k, _mm_loadu_si128((const __m128i*)b0.m_keys));
+    const __m128i eq1 = _mm_cmpeq_epi32(k, _mm_loadu_si128((const __m128i*)b1.m_keys));
+    const __m128i miss = _mm_xor_si128(_mm_or_si128(eq1, eq0), _mm_set1_epi32(-1));
+    const __m128i hit  = _mm_or_si128(
+        _mm_and_si128(eq1, _mm_loadu_si128((const __m128i*)b1.m_values)),
+        _mm_and_si128(eq0, _mm_loadu_si128((const __m128i*)b0.m_values)));
+    const uint32_t notFound = pTable->m_empty & (uint32_t)_mm_cvtsi128_si32(miss) &
+                              (uint32_t)_mm_extract_epi32(miss, 1) &
+                              (uint32_t)_mm_extract_epi32(miss, 2) &
+                              (uint32_t)_mm_extract_epi32(miss, 3);
+    return (uint32_t)_mm_cvtsi128_si32(hit) | (uint32_t)_mm_extract_epi32(hit, 1) |
+           (uint32_t)_mm_extract_epi32(hit, 2) | (uint32_t)_mm_extract_epi32(hit, 3) | notFound;
+}
+
+// The splash.h remove, inlined in sub_0b64580 / sub_0b648a0: the first slot holding the key in
+// the first bucket, else in the second, gets m_empty and key 0 [V 0xb64795..0xb6488a].
+template <int kBits>
+static inline void Unk_SplashRemove(Unk_SplashTable<kBits>* pTable, uint32_t key)
+{
+    typename Unk_SplashTable<kBits>::Bucket& b0 =
+        pTable->m_buckets[(pTable->m_mul0 * key) >> (32 - kBits)];
+    for (int s = 0; s < 4; ++s) {
+        if (b0.m_keys[s] == key) {
+            b0.m_values[s] = pTable->m_empty;
+            b0.m_keys[s] = 0;
+            pTable->m_count--;
+            return;
+        }
+    }
+    typename Unk_SplashTable<kBits>::Bucket& b1 =
+        pTable->m_buckets[(pTable->m_mul1 * key) >> (32 - kBits)];
+    for (int s = 0; s < 4; ++s) {
+        if (b1.m_keys[s] == key) {
+            b1.m_values[s] = pTable->m_empty;
+            b1.m_keys[s] = 0;
+            pTable->m_count--;
+            return;
+        }
+    }
+}
+
+// Frees a registry slot's variables (pooled names, default values) and the variable array
+// [V 0xb646a3..0xb6478c].  Default values are freed but their pointers are left in place.
+static inline __attribute__((always_inline)) void Unk_RegistryFreeEntry(Unk_CBufferRegistryEntry* pEntry)
+{
+    for (uint32_t i = 0; i < pEntry->m_info.m_numVars; ++i) {
+        sub_0b3aa10(pEntry->m_info.m_pVars[i].m_pName);
+        pEntry->m_info.m_pVars[i].m_pName = NULL;
+        sub_0b3aa40(VarDebugName(&pEntry->m_info.m_pVars[i]));
+        VarDebugName(&pEntry->m_info.m_pVars[i]) = NULL;
+        if (pEntry->m_info.m_pVars[i].m_pDefault != NULL) {
+            sub_0c7cfe0("", 0, "");
+            Unk_AllocContext ctx;
+            ctx.field_00 = 0x2e;
+            sub_0c7e290(&ctx);
+            if (pEntry->m_info.m_pVars[i].m_pDefault != NULL)
+                sub_0c81070((void*)pEntry->m_info.m_pVars[i].m_pDefault);
+        }
+    }
+    sub_0c7cfe0("", 0, "");
+    Unk_AllocContext ctx;
+    ctx.field_00 = 0x2e;
+    sub_0c7e290(&ctx);
+    if (pEntry->m_info.m_pVars != NULL)
+        sub_0c81070(pEntry->m_info.m_pVars);
+    pEntry->m_info.m_pVars = NULL;
+}
+
+// The tail shared by the two registry releases: free the slot, drop the key, clear the used bit.
+static inline __attribute__((always_inline)) void Unk_RegistryRelease(Unk_CBufferRegistry* pRegistry, uint32_t index,
+                                       Unk_CBufferRegistryEntry* pEntry, uint32_t key)
+{
+    Unk_RegistryFreeEntry(pEntry);
+    Unk_SplashRemove(&pRegistry->m_table, key);
+    pRegistry->m_data.m_used[index >> 6] &= ~(1ull << (index & 63));
+}
+
+// Adds a pool to the list unless it is already there (the body of sub_0b65320).
+static inline void Unk_PoolListAdd(Unk_1a75690* pList, Unk_CBufferPool* pPool)
+{
+    Unk_SpinLockAcquire(&pList->m_lock);
+    const uint32_t count = pList->m_08;
+    bool found = false;
+    for (uint32_t i = 0; i < count; ++i) {
+        if (pList->m_00[i] == pPool) {
+            found = true;
+            break;
+        }
+    }
+    if (!found) {
+        pList->m_00[count] = pPool;
+        pList->m_08 = count + 1;
+    }
+    Unk_SpinLockRelease(&pList->m_lock);
 }
 
 // ---------------------------------------------------------------------------
@@ -508,6 +660,71 @@ void sub_0b62e50(void)
     __sync_lock_test_and_set(&g_1a75710.m_value, (int64_t)0);
 }
 
+// @func 0x00b63030
+// Rebuilds the buffers of a pool (only the dirty ones when onlyDirty, and nothing when the pool
+// is clean), like sub_0b62760, but each variable is filled from its linked record
+// (s_meshShaderLink, Unk_CBufferVar +0x28): a record with source 0 reads data block
+// m_blockType of pBlocksA, source 1 of pBlocksB, at m_offset, at most min(variable, record)
+// bytes; otherwise the default data is copied.  The buffer handle is copied to a local before
+// mapping.  The declaration (unk/ndlib-gui.h) types the pool as a byte pointer.
+void sub_0b63030(uint8_t* pObj, Unk_GfxContext* pCtx, const void* p, void* q, bool onlyDirty)
+{
+    Unk_CBufferPool* pPool = (Unk_CBufferPool*)pObj;
+    const void* const* pBlocksA = (const void* const*)p;
+    const void* const* pBlocksB = (const void* const*)q;
+    if (onlyDirty && !pPool->m_dirty)
+        return;
+
+    Unk_PoolAcquireRead(pPool);
+    bool noBracket = true;
+    if (pCtx != NULL)
+        noBracket = ((const uint8_t*)pCtx)[0xe888] != 0;
+    bool began = false;
+    for (uint32_t i = 0; i < pPool->m_count; ++i) {
+        if (pPool->m_pEntries[i].m_keyHi == 0)
+            continue;
+        if (onlyDirty && !pPool->m_pEntries[i].m_dirty)
+            continue;
+        if (!(began | noBracket)) {
+            sub_0b308e0(pCtx);
+            began = true;
+        }
+        void* pBuffer = pPool->m_pEntries[i].m_pBuffer;
+        const Unk_CBufferInfo* pInfo = pPool->m_pEntries[i].m_pInfo;
+        uint8_t* pData = (uint8_t*)sub_0b436b0(&pBuffer, pInfo->m_size, &pPool->m_pEntries[i].m_08);
+        pPool->m_pEntries[i].m_dirty = false;
+        for (uint32_t v = 0; v < pInfo->m_numVars; ++v) {
+            Unk_CBufferVar* pVar = &pInfo->m_pVars[v];
+            uint8_t* pDst = pData + pVar->m_offset;
+            const Unk_MeshShaderLink* pLink = VarLink(pVar);
+            const void* const* pBlocks = NULL;
+            if (pLink != NULL) {
+                if (pLink->m_1c == 0)
+                    pBlocks = pBlocksA;
+                else if (pLink->m_1c == 1)
+                    pBlocks = pBlocksB;
+            }
+            if (pBlocks != NULL) {
+                const uint8_t* pBlock = (const uint8_t*)pBlocks[pLink->m_blockType];
+                if (pBlock != NULL) {
+                    uint32_t n = LinkSize(pLink);
+                    if ((uint32_t)pVar->m_size < n)
+                        n = (uint32_t)pVar->m_size;
+                    Unk_CopyVar(pDst, pBlock + pLink->m_offset, (int32_t)n);
+                    continue;
+                }
+            }
+            if (pVar->m_pDefault != NULL)
+                Unk_CopyVar(pDst, pVar->m_pDefault, pVar->m_size);
+        }
+        sub_0b437d0(&pBuffer, pCtx, pData, pInfo->m_size);
+    }
+    if (began && !noBracket)
+        sub_0b308f0(pCtx);
+    pPool->m_dirty = false;
+    Unk_PoolReleaseRead(pPool);
+}
+
 // @func 0x00b63aa0
 // Marks the slots whose key high word matches (and the pool) dirty.
 void sub_0b63aa0(Unk_CBufferPool* pPool, uint32_t keyHi)
@@ -581,6 +798,196 @@ void sub_0b63c40(Unk_CBufferRegistry* pRegistry)
     pRegistry->m_data.m_pBuffer = NULL;
 }
 
+// @func 0x00b63c70
+// Adds a reference to the registry's layout for a constant-buffer description and returns it
+// (NULL for no description).  On first use the layout is built in the first free slot: key,
+// scope (CBufferScope, inlined), size and type from the description, and one variable per
+// parameter.  A parameter with names is linked to its s_meshShaderLink record (a parameter whose
+// record is missing gets a cleared variable); a parameter without names gets a default value
+// (CreateDefaultValue).  When no slot is free, the index is -1 and the used-bit store goes out of
+// range (original behaviour).
+Unk_CBufferInfo* sub_0b63c70(Unk_CBufferRegistry* pRegistry, const Unk_NgenStringTable* pTable,
+                             const Unk_CBufferDesc* pDesc, bool unused3, bool binary,
+                             void* unused5, void* unused6)
+{
+    (void)unused3;
+    (void)unused5;
+    (void)unused6;
+    Unk_CBufferInfo* pResult = NULL;
+    Unk_SpinLockAcquire(&pRegistry->m_lock);
+    if (pDesc == NULL)
+        goto unlock;
+    {
+        const uint32_t found = Unk_SplashLookup(&pRegistry->m_table, pDesc->m_keyLo);
+        if (found != 0xffffffffu) {
+            Unk_CBufferRegistryEntry* pEntry = &RegistryEntries(pRegistry)[found];
+            pEntry->m_refCount++;
+            pResult = &pEntry->m_info;
+            goto unlock;
+        }
+
+        uint64_t index = ~0ull;
+        for (uint64_t w = 0; w < 0x100; ++w) {
+            const uint64_t bits = pRegistry->m_data.m_used[w];
+            const uint64_t lowestFree = ~bits & (bits + 1);
+            if (lowestFree != 0) {
+                index = (w << 6 | 0x3f) - (uint64_t)__builtin_clzll(lowestFree);
+                break;
+            }
+        }
+        pRegistry->m_data.m_used[index >> 6] |= 1ull << (index & 63);
+        Unk_1a7a090* pLinks = sub_0b965d0();
+
+        Unk_CBufferRegistryEntry* pEntries = RegistryEntries(pRegistry);
+        Unk_CBufferInfo* pInfo = &pEntries[index].m_info;
+        pEntries[index].m_refCount = 1;
+        pInfo->m_keyLo = pDesc->m_keyLo;
+        pInfo->m_keyHi = pDesc->m_keyHi;
+        uint32_t scope;   // left unset by an unknown scope (original behaviour)
+        CBufferScope(&scope, pDesc->m_scopeNameId);
+        InfoScope(pInfo) = scope;
+        pInfo->m_size = pDesc->m_size;
+        pInfo->m_numVars = pDesc->m_numParams;
+        InfoFlags(pInfo) = 0;
+        InfoType(pInfo) = pDesc->m_type;
+
+        Unk_AllocContext varCtx;
+        varCtx.field_00 = 0x2e;
+        Unk_CBufferVar* pVars = new (&varCtx, 16u) Unk_CBufferVar[pDesc->m_numParams];
+        pInfo->m_pVars = pVars;
+        for (uint32_t i = 0; i < (uint32_t)pDesc->m_numParams; ++i) {
+            const Unk_NgenParamDesc* d = &pDesc->m_pParams[i];
+            Unk_CBufferVar* pVar = &pInfo->m_pVars[i];
+            Unk_NgenParamName name;
+            name.m_00 = NULL;
+            name.m_08 = NULL;
+            sub_0b66220(&name, pTable, d);
+            const Unk_MeshShaderLink* pLink = NULL;
+            if (name.m_00 != NULL || name.m_08 != NULL) {
+                pLink = pLinks->Find(sub_0b66130(&name));
+                if (pLink == NULL) {
+                    memset(pVar, 0, sizeof(*pVar));
+                    continue;
+                }
+                InfoFlags(pInfo) |= LinkFlags(pLink);
+            }
+            VarWord18(pVar) = ParamWord(d, 0x10);
+            pVar->m_offset = (int32_t)ParamWord(d, 0x14);
+            pVar->m_size = (int32_t)d->m_18;
+            VarId(pVar) = sub_0b66080(&name);
+            VarLink(pVar) = pLink;
+            Unk_AllocContext nameCtx;
+            nameCtx.field_00 = 0x2e;
+            pVar->m_pName = sub_0b3a9e0(d->m_00 < pTable->m_00 ? pTable->m_08[d->m_00]
+                                                               : "#OUT_OF_RANGE_INDEX_FOR_STRING_TABLE#",
+                                        &nameCtx);
+            Unk_AllocContext debugCtx;
+            debugCtx.field_00 = 8;
+            VarDebugName(pVar) = sub_0b3aa30(name.m_08, &debugCtx);
+            if (sub_0b66270(&name) && (int32_t)d->m_18 > 0) {
+                Unk_AllocContext defCtx;
+                defCtx.field_00 = 0x2e;
+                uint8_t* pDefault = new (&defCtx, 16u) uint8_t[(int32_t)d->m_18];
+                CreateDefaultValue(&name, pTable, pDefault, (uint64_t)(int64_t)(int32_t)d->m_18,
+                                   binary, d, NULL, 0);
+                pVar->m_pDefault = pDefault;
+            } else {
+                pVar->m_pDefault = NULL;
+            }
+        }
+        pRegistry->m_table.Insert(pDesc->m_keyLo, (uint32_t)index);
+        pResult = pInfo;
+    }
+unlock:
+    Unk_SpinLockRelease(&pRegistry->m_lock);
+    return pResult;
+}
+
+// @func 0x00b642b0 sym=_ZN15Unk_SplashTableILi12EE6InsertEjj
+// The splash.h Insert for the registry's 4096-bucket table: the same template body as in
+// object-cache.cpp (emitted there for 256, 8 and 4 buckets), repeated here because the template
+// is defined in that .cpp.  Cuckoo insert; an existing key must carry the same payload.
+template <int kBits>
+bool Unk_SplashTable<kBits>::Insert(uint32_t key, uint32_t payload)
+{
+    const uint32_t lookup = Unk_SplashLookup(this, key);
+    if (lookup != m_empty) {
+        RECON_ASSERT(payload == lookup, "payload == lookup", s_splashFile, "Insert", 0x97);
+        return true;
+    }
+    for (uint32_t tries = 1;; ++tries) {
+        const uint32_t i0 = (m_mul0 * key) >> (32 - kBits);
+        const uint32_t i1 = (m_mul1 * key) >> (32 - kBits);
+        Bucket& b0 = m_buckets[i0];
+        for (int s = 0; s < 4; ++s) {
+            if (b0.m_values[s] == lookup) {
+                b0.m_values[s] = payload;
+                b0.m_keys[s] = key;
+                m_count++;
+                return true;
+            }
+        }
+        Bucket& b1 = m_buckets[i1];
+        for (int s = 0; s < 4; ++s) {
+            if (b1.m_values[s] == lookup) {
+                b1.m_values[s] = payload;
+                b1.m_keys[s] = key;
+                m_count++;
+                return true;
+            }
+        }
+        Bucket& victim = ((tries - 1) & 1) ? b0 : b1;
+        const uint32_t evictedKey = victim.m_keys[0];
+        const uint32_t evictedValue = victim.m_values[0];
+        victim.m_values[0] = victim.m_values[1];
+        victim.m_keys[0] = victim.m_keys[1];
+        victim.m_values[1] = victim.m_values[2];
+        victim.m_values[2] = victim.m_values[3];
+        victim.m_keys[1] = victim.m_keys[2];
+        victim.m_keys[2] = victim.m_keys[3];
+        victim.m_values[3] = payload;
+        victim.m_keys[3] = key;
+        if (tries > (1u << kBits) * 32 - 1)
+            return false;
+        key = evictedKey;
+        payload = evictedValue;
+    }
+}
+
+template bool Unk_SplashTable<12>::Insert(uint32_t, uint32_t);
+
+// @func 0x00b64580
+// Drops one reference to the layout with the info's key; at zero the slot is freed (variables,
+// names, defaults), the key removed from the table and the used bit cleared.  Caller
+// sub_0b67ce0.  The shared declaration returns void*; the image returns nothing (rax holds the
+// lock word swapped out by the release): INFERRED NULL here, no caller reads it.
+void* sub_0b64580(Unk_CBufferRegistry* pRegistry, const Unk_CBufferInfo* pInfo)
+{
+    Unk_SpinLockAcquire(&pRegistry->m_lock);
+    if (pInfo != NULL) {
+        const uint32_t index = Unk_SplashLookup(&pRegistry->m_table, pInfo->m_keyLo);
+        Unk_CBufferRegistryEntry* pEntry = &RegistryEntries(pRegistry)[index];
+        if (--pEntry->m_refCount == 0)
+            Unk_RegistryRelease(pRegistry, index, pEntry, pInfo->m_keyLo);
+    }
+    Unk_SpinLockRelease(&pRegistry->m_lock);
+    return NULL;
+}
+
+// @func 0x00b648a0
+// Adds delta to the reference count of the layout with this key; at zero it is released as in
+// sub_0b64580.  Caller sub_0b65a10.
+void sub_0b648a0(Unk_CBufferRegistry* pRegistry, uint32_t key, int32_t delta)
+{
+    Unk_SpinLockAcquire(&pRegistry->m_lock);
+    const uint32_t index = Unk_SplashLookup(&pRegistry->m_table, key);
+    Unk_CBufferRegistryEntry* pEntry = &RegistryEntries(pRegistry)[index];
+    pEntry->m_refCount += delta;
+    if (pEntry->m_refCount == 0)
+        Unk_RegistryRelease(pRegistry, index, pEntry, key);
+    Unk_SpinLockRelease(&pRegistry->m_lock);
+}
+
 // @func 0x00b64bb0 sym=_ZN11Unk_1a75690C2Ev
 Unk_1a75690::Unk_1a75690()
 {
@@ -588,6 +995,81 @@ Unk_1a75690::Unk_1a75690()
     m_08 = 0;
     __sync_lock_test_and_set(&m_lock, (int64_t)0);
     m_20 = NULL;
+}
+
+// @func 0x00b64bd0
+// Allocates the pool list (0x50 entries, context 0x37), sets up the static pools (g_1a74310:
+// scope 0, 0x30 slots; g_1a75650: scope 6, 0x20 slots; g_1a74350[0x4c]: scope 1, 0x30 slots each;
+// sub_0b62040 inlined) and adds them all to the list.  Caller: InitPlatform (render-mgr.cpp).
+void sub_0b64bd0(Unk_1a75690* p)
+{
+    Unk_AllocContext context;
+    context.field_00 = 0x37;
+    p->m_00 = (Unk_CBufferPool**)sub_0c812c0(0x280, &context, 0x10);
+    p->m_08 = 0;
+    sub_0b62040(&g_1a74310, 0, 0x30);
+    sub_0b62040(&g_1a75650, 6, 0x20);
+    for (int i = 0; i < 0x4c; ++i)
+        sub_0b62040(&g_1a74350[i], 1, 0x30);
+    Unk_PoolListAdd(p, &g_1a74310);
+    Unk_PoolListAdd(p, &g_1a75650);
+    for (int i = 0; i < 0x4c; ++i)
+        Unk_PoolListAdd(p, &g_1a74350[i]);
+}
+
+// @func 0x00b65320
+// Adds a pool to the list unless it is already in it (spin lock).  No direct callers.
+void sub_0b65320(Unk_1a75690* pList, Unk_CBufferPool* pPool)
+{
+    Unk_PoolListAdd(pList, pPool);
+}
+
+// @func 0x00b653d0
+// Frees the pool list and releases the static pools (sub_0b621d0 inlined); the list count is
+// cleared last.  No direct callers.
+void sub_0b653d0(Unk_1a75690* pList)
+{
+    if (pList->m_00 != NULL)
+        sub_0c81070(pList->m_00);
+    pList->m_00 = NULL;
+    sub_0b621d0(&g_1a74310);
+    sub_0b621d0(&g_1a75650);
+    for (int i = 0; i < 0x4c; ++i)
+        sub_0b621d0(&g_1a74350[i]);
+    pList->m_08 = 0;
+}
+
+// @func 0x00b65660
+// Removes a pool from the list, moving the last entry into its place.  No direct callers.
+void sub_0b65660(Unk_1a75690* pList, Unk_CBufferPool* pPool)
+{
+    Unk_SpinLockAcquire(&pList->m_lock);
+    uint32_t count = pList->m_08;
+    for (uint32_t i = 0; i < count; ++i) {
+        if (pList->m_00[i] == pPool) {
+            --count;
+            if (i != count)
+                pList->m_00[i] = pList->m_00[count];
+            pList->m_08 = count;
+            break;
+        }
+    }
+    Unk_SpinLockRelease(&pList->m_lock);
+}
+
+// @func 0x00b65710
+// Binds every listed pool to every material of a table (sub_0afedd0 of material-table.cpp
+// inlined: sub_0b6bf30(material, pDevice, pool, pool scope, 7)).  Caller sub_0afe130.
+void sub_0b65710(Unk_1a75690* pList, void* pDevice, Unk_MaterialTable* pTable)
+{
+    Unk_SpinLockAcquire(&pList->m_lock);
+    for (uint32_t i = 0; i < pList->m_08; ++i) {
+        Unk_CBufferPool* pPool = pList->m_00[i];
+        for (uint32_t j = 0; j < pTable->count; ++j)
+            sub_0b6bf30(*(void**)((uint8_t*)pTable->entries + (uint64_t)j * 0x28), pDevice, pPool,
+                        pPool->m_scope, 7);
+    }
+    Unk_SpinLockRelease(&pList->m_lock);
 }
 
 // @func 0x00b65820
@@ -674,6 +1156,39 @@ void sub_0b65a10(Unk_CBufferRefList* pList)
 {
     for (Unk_CBufferRefEntry* p = pList->m_pEntries; p != pList->m_pEntries + pList->m_count; ++p)
         sub_0b648a0(&g_1a53ad0, (uint32_t)p->m_key, p->m_count);
+}
+
+// @func 0x00b65a70
+// Applies one reference list per scope (pLists[pool scope], sub_0b659c0 inlined) to every listed
+// pool.  The declaration types the eight lists as Unk_NgenCbSet (the same 0x18-byte object as
+// Unk_CBufferRefList).  Caller sub_0b54ec0.
+void sub_0b65a70(void* pMgr, Unk_NgenCbSet* p)
+{
+    Unk_1a75690* pList = (Unk_1a75690*)pMgr;
+    Unk_CBufferRefList* pLists = (Unk_CBufferRefList*)p;
+    Unk_SpinLockAcquire(&pList->m_lock);
+    for (uint32_t i = 0; i < pList->m_08; ++i) {
+        Unk_CBufferPool* pPool = pList->m_00[i];
+        Unk_CBufferRefList* pRefs = &pLists[pPool->m_scope];
+        for (Unk_CBufferRefEntry* e = pRefs->m_pEntries; e != pRefs->m_pEntries + pRefs->m_count; ++e)
+            sub_0b62660(pPool, (uint32_t)(e->m_key >> 32), (uint32_t)e->m_key, e->m_count);
+    }
+    Unk_SpinLockRelease(&pList->m_lock);
+}
+
+// @func 0x00b65b60
+// Unbinds every listed pool from every material of a table (sub_0afee40 inlined:
+// sub_0b6c010(material, pool, pool scope)).  No direct callers.
+void sub_0b65b60(Unk_1a75690* pList, Unk_MaterialTable* pTable)
+{
+    Unk_SpinLockAcquire(&pList->m_lock);
+    for (uint32_t i = 0; i < pList->m_08; ++i) {
+        Unk_CBufferPool* pPool = pList->m_00[i];
+        for (uint32_t j = 0; j < pTable->count; ++j)
+            sub_0b6c010(*(void**)((uint8_t*)pTable->entries + (uint64_t)j * 0x28), pPool,
+                        pPool->m_scope);
+    }
+    Unk_SpinLockRelease(&pList->m_lock);
 }
 
 // @func 0x00b65c60

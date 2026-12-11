@@ -12,12 +12,12 @@
 // texture-mgr.h, asserts with that file string) and the statistics display that draws two plots
 // with TU 1404 code.
 //
-// Not reconstructed: UpdateStreamingState (0xb0bee0, 2994 bytes: per-slot state machine with a
-// jump table, inlined texture-descriptor bit packing for sub_0b04590 / sub_0b3f920 and the
-// throughput bookkeeping); its claim was released.
+// render-47 added UpdateStreamingState (0xb0bee0: per-slot state machine, texture creation with
+// sub_0b3f920 and the throughput bookkeeping).  All 15 functions are reconstructed here.
 #include "unk/nd-tu-statics.h"
 #include "unk/assert.h"      // RECON_ASSERT
 #include "unk/memory.h"      // Unk_SpinLockAcquire / Release
+#include "unk/corelib-memory.h"   // sub_0c7cfe0, sub_0c7e290, sub_0c81070 (render-47)
 #include "unk/startup.h"     // g_1524a70, g_153d958, Unk_AllocContext, sub_0c7d170
 #include "unk/ndlib-io.h"    // g_1820740, Unk_FileSystem::PreadAsync
 #include "unk/ndlib-util.h"  // Unk_0c02ef0_Rect, sub_0c02ef0, Unk_FloatRing, sub_0c02f40
@@ -338,6 +338,221 @@ void Unk_TextureStreamer::sub_0b0b9f0(uint64_t frame, int64_t* pBytesInFlight,
     }
     m_begin = i;
     m_failedBytes = failedBytes;
+}
+
+// InitializeHighMip, defined below (render-47 forward declaration).
+void sub_0b0caa0(uint8_t* pMgr, Unk_LoadedTexture* pLoadedTexture, uint64_t highMip);
+
+// (render-47) Fields of the texture file record read by UpdateStreamingState beyond
+// Unk_TexFileInfo's declared ones [V 0xb0c492..0xb0c573].  Roles UNRESOLVED.
+static inline uint32_t Ts_InfoU32(const Unk_TexFileInfo* pInfo, uint32_t offset)
+{
+    return *(const uint32_t*)((const uint8_t*)pInfo + offset);
+}
+static inline uint32_t Ts_InfoU16(const Unk_TexFileInfo* pInfo, uint32_t offset)
+{
+    return *(const uint16_t*)((const uint8_t*)pInfo + offset);
+}
+static inline uint32_t Ts_InfoU8(const Unk_TexFileInfo* pInfo, uint32_t offset)
+{
+    return *((const uint8_t*)pInfo + offset);
+}
+
+// (render-47) Returns a slot to the free state [V 0xb0c3aa..0xb0c3e9, 0xb0c67d..0xb0c6bb].
+static inline void Ts_ClearSlot(Unk_StreamTexture* pStream)
+{
+    pStream->m_58 = 0;
+    pStream->m_bytesIssued = 0;
+    pStream->m_70 = 0;
+    pStream->m_78 = 0;
+    pStream->m_loadedTexture = NULL;
+    pStream->m_pInfo = NULL;
+    pStream->m_state = 0;
+    pStream->m_issued = 0;
+    pStream->m_completed = 0;
+    pStream->m_7c = 0;
+    pStream->m_fh = 0;
+}
+
+// @func 0x00b0bee0
+// (render-47) One update of the 64 streaming slots (state m_state):
+//   0 free: the slot index is collected for sub_0b0b9f0.
+//   1 reading: completed reads are polled and released (bytes added to the frame's total); a
+//     read reporting an error (> 0) sets state 5.  Once all issued reads are done the slot
+//     moves to 2 (bytes left) or 4 (all read).
+//   2 issue: further reads as in sub_0b0b8b0, then state 1.
+//   4 create: the texture is created from the buffer by sub_0b3f920 (allocation context 0xe);
+//     on success state 3.
+//   3 done: InitializeHighMip (sub_0b0caa0), the texture's bit is set in a local 0x2000-bit
+//     set, the texture is unlinked (sub_0b00c80) and the slot is freed.
+//   5 abort (also entered when the slot's package, m_7c != 0, is no longer known to the texture
+//     dictionary, sub_0ac93a0): outstanding reads are drained; when none are left the buffer
+//     is freed (allocator context 0xe), the texture unlinked and the slot freed.
+// Afterwards the local bit set is ORed into the texture manager's set at +0x1098 under its
+// lock (+0x14a0), the frame's byte total and rdtsc are stored for the statistics display and,
+// unless any slot still has bytes to request, queued requests are started (sub_0b0b9f0) and
+// the bytes in flight stored.
+void Unk_TextureStreamer::UpdateStreamingState()
+{
+    void* pDevice = sub_0b3a610();
+    const int64_t frame = *(const int64_t*)sub_09b1f00();
+    uint64_t doneBits[0x80];
+    int64_t bytesInFlight = 0;
+    memset(doneBits, 0, sizeof(doneBits));
+    Unk_LoadedTexture* const pTextures = (Unk_LoadedTexture*)(g_1820740 + 0x14c0);
+    int32_t freeSlots[64];
+    uint32_t numFree = 0;
+    uint64_t bytesRead = 0;
+    bool pending = false;
+
+    for (uint64_t i = 0; i < 64; ++i) {
+        Unk_StreamTexture* pStream = &m_streams[i];
+        if (pStream->m_state == 0) {
+            freeSlots[numFree++] = (int32_t)i;
+            continue;
+        }
+        RECON_ASSERT(pStream->m_loadedTexture != NULL, "streamTexture->m_loadedTexture != NULL", s_file,
+                     "UpdateStreamingState", 0x1a2);
+        Unk_LoadedTexture* pTex = pStream->m_loadedTexture;
+        Unk_TexFileInfo* pInfo = pStream->m_pInfo;
+        if (pStream->m_7c != 0 && !sub_0ac93a0(&g_17aaa40, pStream->m_7c))
+            pStream->m_state = 5;
+
+        uint32_t completed;
+        uint32_t issued;
+        switch (pStream->m_state) {
+        case 1:
+            completed = pStream->m_completed;
+            while (completed != pStream->m_issued) {
+                int32_t op = pStream->m_ops[completed & 7];
+                int status = 0;
+                int64_t bytes = 0;
+                if (!g_1524a70.field_28->sub_0a495b0(op, &status, &bytes))
+                    break;
+                if (status > 0) {
+                    pStream->m_state = 5;
+                    break;
+                }
+                g_1524a70.field_28->ReleaseOp(pStream->m_ops[completed & 7]);
+                bytesRead += bytes;
+                ++completed;   // not wrapped; compared with the 8-bit m_issued [V 0xb0c178]
+            }
+            pStream->m_completed = (uint8_t)completed;
+            pending |= pStream->m_bytesIssued != pInfo->m_size;
+            // An error (state 5 above) is overwritten here once nothing is outstanding, as in
+            // the machine code [V 0xb0c44f..0xb0c48c].
+            if (pStream->m_completed != pStream->m_issued)
+                break;
+            if (pStream->m_bytesIssued != pInfo->m_size) {
+                pStream->m_state = 2;
+                goto issue;
+            }
+            pStream->m_state = 4;
+            goto create;
+
+        case 2:
+        issue:
+            // The loop of sub_0b0b8b0, inlined; the state is set to 1 even when nothing is
+            // issued [V 0xb0c945].
+            issued = pStream->m_issued;
+            while (pStream->m_bytesIssued != pInfo->m_size && bytesInFlight <= 0x3fffff &&
+                   issued != (uint32_t)pStream->m_completed + 8) {
+                uint32_t size = pInfo->m_size - pStream->m_bytesIssued;
+                if (size >= 0x80000)
+                    size = 0x80000;
+                uint32_t slot = issued & 7;
+                g_1524a70.field_28->PreadAsync(pStream->m_fh, pStream->m_pBuffer + pStream->m_bytesIssued,
+                                               pStream->m_bytesIssued + pInfo->m_offset, size,
+                                               &pStream->m_ops[slot], 0, 0);
+                pStream->m_bytesIssued += size;
+                bytesInFlight += size;
+                pStream->m_sizes[slot] = size;
+                pStream->m_state = 1;
+                pending |= pStream->m_bytesIssued != pInfo->m_size;
+                ++issued;
+            }
+            pStream->m_issued = (uint8_t)issued;
+            pStream->m_state = 1;
+            break;
+
+        case 4:
+        create: {
+            // Texture description, two 64-bit words.  The field layout is that of a GNM-style
+            // descriptor; which bits mean what is UNRESOLVED [V 0xb0c492..0xb0c5c8].
+            uint64_t desc[2];
+            desc[0] = (uint64_t)Ts_InfoU16(pInfo, 0x28) | ((uint64_t)(Ts_InfoU32(pInfo, 0x2c) & 0xffff) << 16) |
+                      ((uint64_t)(Ts_InfoU32(pInfo, 0x24) & 0xff) << 32) | ((uint64_t)Ts_InfoU8(pInfo, 0x23) << 40);
+            uint64_t format = (uint64_t)sub_0b04590((int32_t)Ts_InfoU32(pInfo, 0x1c), (uint8_t)Ts_InfoU8(pInfo, 0x22));
+            desc[0] |= format << 48;
+            desc[1] = 0x800010001ull;
+            if (Ts_InfoU32(pInfo, 0x18) == 2)
+                desc[1] |= 0x4000000000000ull;
+            Unk_AllocContext ctx = { 0xe };
+            if (!sub_0b3f920((void**)&pStream->m_70, (Unk_GfxDevice*)pDevice, &ctx, pStream->m_pBuffer,
+                             pInfo->m_size, desc))
+                break;
+            pStream->m_state = 3;
+        }
+            // fall through
+        case 3: {
+            uint64_t index = pTex - pTextures;
+            sub_0b0caa0(g_1820740, pTex, pStream->m_70);
+            doneBits[index >> 6] |= 1ull << (index & 63);
+            pTex->m_44 = 0;
+            sub_0b00c80(g_1820740, pTex);
+            Ts_ClearSlot(pStream);
+            freeSlots[numFree++] = (int32_t)i;
+            break;
+        }
+
+        case 5:
+            // Drain: the op is indexed with the raw counter, without the '& 7' of state 1
+            // [V 0xb0c20c]; kept as is.
+            completed = pStream->m_completed;
+            while (completed != pStream->m_issued) {
+                int status = 0;
+                int64_t bytes = 0;
+                if (!g_1524a70.field_28->sub_0a495b0(pStream->m_ops[completed], &status, &bytes))
+                    break;
+                g_1524a70.field_28->ReleaseOp(pStream->m_ops[completed]);
+                ++completed;
+                pStream->m_completed = (uint8_t)completed;
+            }
+            if (pStream->m_completed != pStream->m_issued)
+                break;
+            {
+                sub_0c7cfe0("", 0, "");
+                Unk_AllocContext ctx = { 0xe };
+                sub_0c7e290(&ctx);
+                if (pStream->m_pBuffer != NULL)
+                    sub_0c81070(pStream->m_pBuffer);
+                pTex->m_44 = 0;
+                sub_0b00c80(g_1820740, pTex);
+                Ts_ClearSlot(pStream);
+                freeSlots[numFree++] = (int32_t)i;
+            }
+            break;
+
+        default:
+            RECON_ASSERT(false, "false", s_file, "UpdateStreamingState", 0x23c);
+            break;
+        }
+    }
+
+    volatile int64_t* pLock = (volatile int64_t*)(g_1820740 + 0x14a0);
+    Unk_SpinLockAcquire(pLock);
+    uint64_t* pBits = (uint64_t*)(g_1820740 + 0x1098);
+    for (int w = 0; w < 0x80; ++w)
+        pBits[w] |= doneBits[w];
+    Unk_SpinLockRelease(pLock);
+
+    int64_t slot = frame % 10;
+    s_readBytes[slot] = bytesRead;
+    s_readTsc[slot] = __builtin_ia32_rdtsc();
+    if (!pending) {
+        sub_0b0b9f0(frame, &bytesInFlight, freeSlots, numFree);
+        m_bytesInFlight = bytesInFlight;
+    }
 }
 
 // @func 0x00b0caa0

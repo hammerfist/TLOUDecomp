@@ -470,4 +470,13 @@ extern uint8_t g_1524a48[];               // .data flags; byte +0 gates the pad 
 int32_t sub_0022ec0(uint32_t id);          // vox line of an id (> 0 when known)
 bool    IsVoxLineInBank(int32_t line);     // 0x22f90 [curated string-evidence name]
 
+// Appended by render-47 (gamelib/render/dev/dmenu-render.cpp).  TU 1388 (src/unsorted/tu_1388.cpp):
+// clears the output of message channel 3, 4 or 5.
+void sub_0bedd20(uint32_t channel);   // 0xbedd20
+// TU 1384 (no path): called on the object at Unk_Background +0x150 with a 32-bit argument; the first
+// checks the object's type id (virtual +0x10, 0x45a928c6) [V 0xbeb0c0], the second starts with
+// MsgSetThreadChannel(arg) [V 0xbeb3bc].  Roles UNRESOLVED.
+void sub_0beb0b0(void* pObj, uint32_t a);   // 0xbeb0b0
+void sub_0beb3b0(void* pObj, uint32_t a);   // 0xbeb3b0
+
 #endif // UNK_STARTUP_H

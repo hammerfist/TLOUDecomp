@@ -1997,4 +1997,11 @@ void     GetJointsFromBreakableHierarchy(const Unk_HkBreakableShape* pShape, uin
                                          uint8_t* pCount);  // 0x2bb590 [string-evidence]
 uint32_t GetBrokenJoints(const NdGameObject* pObj, uint8_t* pJoints, uint32_t bufferSize);   // 0x2bb660 [string-evidence]
 
+// ---- render-58 (particle.cpp, TU 914) ----
+// havok-collision-cast.cpp (TU 958) 0x935c40: bytes needed by a cast job of 'count' casts
+// (count * 0x50 * (a2 + 1) + count * 0x20 + round_up(count, 16) + 0x30).  Reads only esi, edx:
+// rdi (the job) and ecx are passed by particle.cpp 0x8c60ba but not read [V].  Roles [I].
+uint32_t sub_0935c40(Unk_CastJob* job, uint32_t count, uint32_t a2, uint32_t a3);
+// ---- end render-58 ----
+
 #endif // UNK_NDPHYS_H

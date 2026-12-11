@@ -3,7 +3,7 @@
 // Evidence: __FILE__ string 'c:/perforce/discbot02/t1ps4final-1.11/shared/src/ndlib/render/
 //   interface/texture-mgr-base.cpp' in the asserts; 'TextureMgr::CreateDdsTextureFromMemory()'
 //   in the DDS error messages.
-// Address range 0x0aff330 - 0x0b02ead, 34 functions; 33 reconstructed here.
+// Address range 0x0aff330 - 0x0b02ead, 34 functions; all reconstructed here.
 // Reconstructed by render-1.
 //
 // The texture manager (one instance, g_1820740): 0x2000 loaded-texture slots
@@ -12,8 +12,8 @@
 // the frame that queued it is finished (sub_09b2010).  Functions named 'Unguarded...' expect the
 // lock to be held; the others take it.
 //
-// Not reconstructed (released): DumpCsvStats (0xb02560), which writes the CSV report through the
-// file system.
+// DumpCsvStats (0xb02560), which writes the CSV report through the file system, was added by
+// render-35; the TU is complete.
 
 #include <stddef.h>
 #include <stdint.h>
@@ -27,6 +27,7 @@
 #include "unk/corelib-memory.h"   // sub_0c7d370, sub_0c81070
 #include "unk/ndlib-util.h"       // sub_09b1f00, GetCurrentFrameNumber, sub_09b2010
 #include "unk/render.h"
+#include "unk/ndlib-io.h"         // Unk_FileSystem, sub_037d320 (render-35)
 #include "../../../corelib/job/job-system.h"   // sub_0c6a5e0
 
 #define TMB_FILE "c:/perforce/discbot02/t1ps4final-1.11/shared/src/ndlib/render/interface/texture-mgr-base.cpp"
@@ -955,6 +956,62 @@ void DumpStats(void* pTexMgr)
         sub_0b3df60(tt->m_texture ? &tt->m_texture : &tt->m_volume);
     }
     Tmb_Unlock(self);
+}
+
+// @func 0x00b02560
+// DumpCsvStats [N assert function] (render-35): writes '<dir>/memory_<time>.csv' (dir: the
+// game interface string at +0x918) with one line per loaded texture (file, format, size, disk
+// size, both in MB) and a total line.  The buffer (allocation context 8) is sized from the file
+// name lengths and is not freed here; the lock is released before the file is written.
+void DumpCsvStats(void* pTexMgr)
+{
+    Unk_TexMgr* self = Tmb(pTexMgr);
+    char timeStr[0x100];   // [V rbp-0x130]
+    sub_0ba1cd0(timeStr);
+    char path[0x400];      // [V rbp-0x530]
+    sub_037d320(path, "%s/memory_%s.csv", (const char*)g_1524a70.field_00 + 0x918, timeStr);
+    int32_t fh;
+    if (g_1524a70.field_28->sub_0a489b0(path, &fh, 0x41, 0) > 0)
+        return;
+
+    Tmb_Lock(self);
+    uint32_t size = 0;
+    for (int32_t i = Tmb_FirstSet(self->m_used); i >= 0; i = Tmb_NextSet(self->m_used, i)) {
+        Unk_LoadedTexture* tt = &self->m_textures[i];
+        RECON_ASSERT(tt->m_fileName, "tt->m_fileName", TMB_FILE, "DumpCsvStats", 0x34d);
+        RECON_ASSERT(tt->m_refCount > 0, "tt->m_refCount > 0", TMB_FILE, "DumpCsvStats", 0x34e);
+        size += (uint32_t)strlen(tt->m_fileName) + 0x28;
+    }
+    size += 0x80;
+    Unk_AllocContext ctx;
+    ctx.field_00 = 8;
+    char* buffer = (char*)sub_0c811e0(size, &ctx);
+    RECON_ASSERT(buffer, "buffer", TMB_FILE, "DumpCsvStats", 0x355);
+    char* end = buffer + size;
+    char* cur = buffer + snprintf(buffer, size, "File,Format,Size,Disk,\"Size(MB)\",\"Disk(MB)\"\n");
+
+    const float kToMb = 1.0f / 1024.0f;
+    uint64_t totalSize = 0;
+    uint64_t totalDisk = 0;
+    for (int32_t i = Tmb_FirstSet(self->m_used); i >= 0; i = Tmb_NextSet(self->m_used, i)) {
+        Unk_LoadedTexture* tt = &self->m_textures[i];
+        int32_t texSize = (int32_t)sub_0b3df60(tt->m_texture ? &tt->m_texture : &tt->m_volume);
+        size_t remain = end > cur ? (size_t)(int32_t)(end - cur) : 0;
+        uint32_t disk = tt->m_34;
+        const Unk_NdgiTexDesc* desc = sub_0b3fa80(tt->m_texture ? &tt->m_texture : &tt->m_volume);
+        cur += snprintf(cur, remain, "\"%s\",%s,%d,%d,%.3f,%.3f\n", tt->m_fileName,
+                        GetFormatString(desc->m_format), texSize, disk,
+                        (double)((float)texSize * kToMb * kToMb), (double)((float)disk * kToMb * kToMb));
+        totalDisk += disk;
+        totalSize += (int64_t)texSize;
+    }
+    size_t remain = end > cur ? (size_t)(int32_t)(end - cur) : 0;
+    // Original: the 64-bit totals are passed for %d.
+    int n = snprintf(cur, remain, "\nTotal,,%d,%d,%.3f,%.3f\n", totalSize, totalDisk,
+                     (double)((float)totalSize * kToMb * kToMb), (double)((float)totalDisk * kToMb * kToMb));
+    Tmb_Unlock(self);
+    g_1524a70.field_28->sub_0a48d30(fh, buffer, (cur + n) - buffer, 0);
+    g_1524a70.field_28->sub_0a48ab0(fh);
 }
 
 // @func 0x00b02b30

@@ -9,4 +9,12 @@
 
 extern "C" int32_t sceVideodecDeleteDecoder(void *pHandle);   // import
 
+// ---- render-42: imports called by movie-player.cpp 0x83ec90 (same placeholder style) ----
+extern "C" int32_t sceVideodecQueryResourceInfo(const void *pConfig, void *pRsrcInfo);                 // import
+extern "C" int32_t sceVideodecCreateDecoder(const void *pConfig, const void *pRsrcInfo, void *pCtrl);   // import
+extern "C" int32_t sceVideodecReset(void *pCtrl);                                                       // import
+extern "C" int32_t sceVideodecDecode(void *pCtrl, const void *pInput, void *pFrameBuffer, void *pPicture);   // import (0x83d499)
+extern "C" int32_t sceVideodecFlush(void *pCtrl, void *pFrameBuffer, void *pPicture);                   // import (0x83d4fe)
+// ---- end render-42 ----
+
 #endif // UNK_SCE_VIDEODEC_H

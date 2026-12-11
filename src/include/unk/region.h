@@ -231,4 +231,10 @@ BoundFrame sub_0860320(const Unk_Zone* pZone);   // GetBoundFrame [N] (zone-info
 float      sub_0860410(const Unk_Zone* pZone);   // height
 float      sub_0860940(const Unk_Zone* pZone);   // radius
 
+// ---- render-58 (particle.cpp, TU 914) ----
+// TU 832 (no path) 0x7ffa00: tags `tagKey` of all regions into out[] (at most max); returns the
+// count [V abi; caller particle.cpp 0x8cb53f passes g_1647396, max 0x400, key 0x1cf04f9e].
+int sub_07ffa00(void* self, const Unk_ParamEntry** out, int max, uint32_t tagKey);
+// ---- end render-58 ----
+
 #endif // UNK_REGION_H

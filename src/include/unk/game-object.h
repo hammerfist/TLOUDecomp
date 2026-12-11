@@ -898,7 +898,7 @@ public:
     virtual float vf_700();                                      // +0x700 0x0049600
     virtual U32 vf_708();                                        // +0x708 0x07c2640
     virtual U64 vf_710(U64 a1);                                  // +0x710 0x07bf8c0
-    virtual U32 vf_718();                                        // +0x718 0x0049610
+    virtual void* vf_718();                                      // +0x718 0x0049610 (returns 0); pointer result: tested and passed as rdi at 0x609fab / 0x624c92 (render-50; was U32)
     virtual U32 vf_720();                                        // +0x720 0x0049620
     virtual void vf_728();                                       // +0x728 0x0049630
     virtual U32 vf_730();                                        // +0x730 0x0049640

@@ -329,12 +329,12 @@ bool Unk_0a38bc0::sub_0a38de0()
 }
 
 // @func 0x00a38df0
-void Unk_0a38bc0::sub_0a38df0()
+void Unk_0a38bc0::sub_0a38df0(bool)
 {
 }
 
 // @func 0x00a38e00
-void Unk_0a38bc0::sub_0a38e00()
+void Unk_0a38bc0::sub_0a38e00(float, float, float)
 {
 }
 
@@ -430,7 +430,9 @@ void Unk_0a38bc0::sub_0a39230(Unk_GfxContext* pCtx)
 }
 
 // @func 0x00a392b0
-void Unk_0a38bc0::sub_0a392b0(float x0, float y0, float x1, float y1, float a)
+// Signature widened by render-42 to the caller's (fxmgr.cpp 0xa35ae3): the bools and the last
+// float are not read.
+void Unk_0a38bc0::sub_0a392b0(bool, bool, float x0, float y0, float x1, float y1, float a, float)
 {
     if (m_numAdd > 19)
         return;

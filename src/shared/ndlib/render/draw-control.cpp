@@ -11,8 +11,10 @@
 // "Main view" disabling sets instance flag 0x40; hiding the whole control also clears the
 // instances' listen-mode visibility (SetInstanceVisibility).
 //
-// Not reconstructed (released): AddMesh 0xacda60 (2.9 KB) and its wrapper 0xacda50 (argument
-// list depends on AddMesh), AttachMeshAmbientOccluders 0xad1360, 0xad1a40, 0xad1d30.
+// Second pass by render-31: AddMesh 0xacda60 and its wrapper 0xacda50 (colour argument left
+// uninitialised, UNRESOLVED), AttachMeshAmbientOccluders 0xad1360, the capsule-occluder attach
+// 0xad1a40 and the occluder-row update 0xad1d30.  The AO list items are file-local overlays
+// (Unk_AoCubemapItem 0xa0, Unk_AoVolumeItem 0x90 = render-34's Unk_AmbientShadowVolume).
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -26,6 +28,8 @@
 #include "unk/foreground.h"   // Unk_FgInstance, Unk_FgDrawMgr, g_17a8d00
 #include "unk/level.h"        // g_181a770
 #include "unk/render.h"
+#include "unk/bound-frame.h"  // Locator, UnkQ_Rotate, UnkQ_Mul
+#include "unk/gamelib-script.h" // sub_0a053b0, sub_07e00e0, sub_09f6a80
 
 #define DRAW_CONTROL_FILE "c:/perforce/discbot02/t1ps4final-1.11/shared/src/ndlib/render/draw-control.cpp"
 
@@ -78,6 +82,91 @@ static inline Unk_AmbientOccluderGpu*& AoOccluders(Unk_GoAmbientOccluders* ao) {
 static inline uint32_t& AoCount(Unk_GoAmbientOccluders* ao)    { return *(uint32_t*)((uint8_t*)ao + 0x8); }
 static inline uint32_t& AoCapacity(Unk_GoAmbientOccluders* ao) { return *(uint32_t*)((uint8_t*)ao + 0xc); }
 static inline Unk_CapsuleOccluderAux* AoAux(Unk_GoAmbientOccluders* ao) { return *(Unk_CapsuleOccluderAux**)((uint8_t*)ao + 0x20); }
+
+// ---------------------------------------------------------------------------
+// render-31 additions (AddMesh, AttachMeshAmbientOccluders, sub_0ad1a40, sub_0ad1d30).
+// ---------------------------------------------------------------------------
+static inline uint32_t GeoSkelId(const Unk_MeshRes* g)     { return *(const uint32_t*)((const uint8_t*)g + 0x28); }  // [V 0xacdaa0]
+static inline uint32_t GeoJointCount(const Unk_MeshRes* g) { return *(const uint32_t*)((const uint8_t*)g + 0x2c); }  // [V 0xacdb76] [I role]
+static inline uint32_t SkelId50(const Unk_AnimSkelInfo* s) { return *(const uint32_t*)((const uint8_t*)s + 0x50); }  // [V 0xacdaa3]
+static inline uint32_t SkelJointCount(const Unk_AnimSkelInfo* s) { return *(const uint32_t*)((const uint8_t*)s->m_28 + 4); }  // [V 0xacdb6f] [I role]
+// LOD distances in the instance parameter block [V 0xacdf37, 0xacdf51].
+static inline float& ParamsLodStart(Unk_FgInstanceParams* p) { return *(float*)((uint8_t*)p + 0xc4); }
+static inline float& ParamsLodEnd(Unk_FgInstanceParams* p)   { return *(float*)((uint8_t*)p + 0xc8); }
+
+// Cubemap and volume occluder lists of Unk_GoAmbientOccluders (nd-game-object.cpp layout:
+// items +0x30/+0x60, counts +0x38/+0x68, capacities +0x3c/+0x6c, aux records +0x50/+0x80)
+// [N 'm_cubemapAmbientOccludersList.m_numOccluders', 'm_maxNumOccluders'].
+// File-local overlays of the GPU records (only this TU writes them; lighting/ambient-shadows.cpp
+// reads the volume record as Unk_AmbientShadowVolume).
+struct Unk_AoCubemapItem             // 0xa0 bytes [V stride 0xad1482]
+{
+    Unk_Vec4f m_rows[4];             // +0x00
+    Unk_Vec4f m_mat[4];              // +0x40 copied from the info's cubemap source
+    void*     m_key;                 // +0x80 key removed by sub_07eadf0
+    uint8_t   pad_88[0x18];
+};
+struct Unk_AoVolumeItem              // 0x90 bytes [V stride 0xad1659]
+{
+    Unk_Vec4f m_rows[4];             // +0x00
+    uint8_t   pad_40[0x20];
+    Unk_Vec4f m_60;                  // +0x60
+    void*     m_key;                 // +0x70 key removed by sub_07eaf30
+    uint32_t  m_78;                  // +0x78
+    uint32_t  m_7c;                  // +0x7c
+    uint32_t  m_80;                  // +0x80
+    uint32_t  pad_84;
+    void*     m_88;                  // +0x88 from the record's key table
+};
+// Sources in the mesh occluder info (Unk_MeshAoInfo m_18 / m_20) [V 0xad148e..0xad151f, 0xad1678..0xad16e0].
+struct Unk_AoCubemapSrc              // 0x60 bytes
+{
+    Unk_Vec4f m_mat[4];              // +0x00
+    float     m_40;                  // +0x40 written to the w lanes of rows 1 and 2
+    uint32_t  pad_44;
+    void*     m_key;                 // +0x48
+    uint8_t   pad_50[0x10];
+};
+struct Unk_AoVolumeSrc               // 0x30 bytes
+{
+    Unk_Vec4f m_00;                  // +0x00 its length goes to the w lane of row 1
+    void*     m_key;                 // +0x10
+    uint32_t  m_18;                  // +0x18
+    uint32_t  m_1c;                  // +0x1c
+    uint32_t  m_20;                  // +0x20
+    uint8_t   pad_24[0xc];
+};
+struct Unk_AoRecordKey               // 0x10 bytes, Unk_MeshAoRecord +0x08 table [V 0xad160f..0xad162a]
+{
+    uint64_t m_0;
+    void*    m_8;
+};
+static inline Unk_AoCubemapItem*& AoCubemapItems(Unk_GoAmbientOccluders* ao) { return *(Unk_AoCubemapItem**)((uint8_t*)ao + 0x30); }
+static inline uint32_t& AoNumCubemap(Unk_GoAmbientOccluders* ao) { return *(uint32_t*)((uint8_t*)ao + 0x38); }
+static inline uint32_t& AoMaxCubemap(Unk_GoAmbientOccluders* ao) { return *(uint32_t*)((uint8_t*)ao + 0x3c); }
+static inline Unk_CapsuleOccluderAux* AoCubemapAux(Unk_GoAmbientOccluders* ao) { return *(Unk_CapsuleOccluderAux**)((uint8_t*)ao + 0x50); }
+static inline Unk_AoVolumeItem*& AoVolumeItems(Unk_GoAmbientOccluders* ao) { return *(Unk_AoVolumeItem**)((uint8_t*)ao + 0x60); }
+static inline uint32_t& AoNumVolume(Unk_GoAmbientOccluders* ao) { return *(uint32_t*)((uint8_t*)ao + 0x68); }
+static inline uint32_t& AoMaxVolume(Unk_GoAmbientOccluders* ao) { return *(uint32_t*)((uint8_t*)ao + 0x6c); }
+static inline Unk_CapsuleOccluderAux* AoVolumeAux(Unk_GoAmbientOccluders* ao) { return *(Unk_CapsuleOccluderAux**)((uint8_t*)ao + 0x80); }
+// Aux records of the info (same 0x30-byte shape: offset, rotation, joint id) [V 0xad1460, 0xad162f].
+static inline const Unk_CapsuleOccluderAux* InfoCubemapAux(const Unk_MeshAoInfo* p) { return *(const Unk_CapsuleOccluderAux* const*)((const uint8_t*)p + 0x8); }
+static inline const Unk_CapsuleOccluderAux* InfoVolumeAux(const Unk_MeshAoInfo* p)  { return *(const Unk_CapsuleOccluderAux* const*)((const uint8_t*)p + 0x10); }
+static inline const Unk_AoRecordKey* RecordVolumeKeys(const Unk_MeshAoRecord* p) { return *(const Unk_AoRecordKey* const*)((const uint8_t*)p + 0x8); }
+
+// Member copy of an aux record (0x24 bytes copied: the padding is not) [V 0xad148e..0xad14aa].
+static inline void CopyAux(Unk_CapsuleOccluderAux* pDst, const Unk_CapsuleOccluderAux* pSrc)
+{
+    pDst->m_a = pSrc->m_a;
+    pDst->m_b = pSrc->m_b;
+    pDst->m_id = pSrc->m_id;
+}
+
+// (v.xyz, old.w): two shuffles in the image [V 0xad1f29..0xad1f2e].
+static inline __m128 SetXyz(__m128 old, __m128 v)
+{
+    return _mm_shuffle_ps(v, _mm_shuffle_ps(old, v, 0xe7), 0x24);
+}
 
 // ---------------------------------------------------------------------------
 // Small inline helpers of this file.
@@ -160,6 +249,160 @@ void sub_0acd990(void* pDrawControl)
         pDc->m_pAmbientOccluders = NULL;
     }
 }
+
+// @func 0x00acda50
+// AddMesh with the colour disabled (`xor edx, edx; jmp AddMesh`).  The callers set only rdi and
+// rsi and the wrapper does not touch ecx, so the colour reaches AddMesh unset.  Written as an
+// uninitialised local [I]: clang then leaves ecx alone, as in the image.
+int32_t sub_0acda50(IDrawControl* pDc, Unk_MeshRes* pGeo)
+{
+    uint32_t colour;   // UNRESOLVED: no value is passed (ecx unset in the image)
+    return AddMesh(pDc, pGeo, false, colour);
+}
+
+// @func 0x00acda60
+// Name [N]: assert function name 'AddMesh'.  Adds the mesh pGeo (a base mesh: a name ending in
+// "-lodN" is accepted only for N = 0, and the suffix is cut) and every "<name>-lod<k>" (k = 1..15)
+// the mesh table knows whose skeleton matches, as the LODs of one new mesh entry.  Each LOD gets an
+// instance whose view bits are the control's (+0x24 & +0x25).  The LOD switch distances (+0x38 of
+// each geometry) are written into the instances' parameter block (+0xc4 start, +0xc8 end).
+// Returns 0 (also after the "skeleton does not match", "no geometry" and "non-base LOD" messages),
+// or the codes 0xcf10002 (no room), 0xcf10000 (bad mesh data) and 0xcf10004 (no instance).
+// Original behaviour kept: the "no room" message reads pGeo's name before pGeo is tested for NULL.
+int32_t AddMesh(IDrawControl* pDc, Unk_MeshRes* pGeo, bool colourEnabled, uint32_t colour)
+{
+    if (pDc->m_numMeshes >= pDc->m_maxMeshes) {
+        sub_0c84610(6);   // MsgSetThreadChannel
+        sub_0c84a70("Attempting to add another mesh (part) but we currently only support %d meshes! [%s]\n",
+                    pDc->m_maxMeshes, GeoName(pGeo));
+        return 0xcf10002;
+    }
+    if (!pGeo)
+        return 0;
+
+    const Unk_AnimSkelInfo* pSkel = pDc->m_pAnimData->m_pSkelInfo;
+    if (GeoSkelId(pGeo) != SkelId50(pSkel)) {
+        sub_0c84610(6);
+        sub_0c84a70("DrawControl: Mesh [%s] skeleton does not match\n", GeoName(pGeo));
+        return 0;
+    }
+
+    char baseName[0x100];
+    strncpy(baseName, GeoName(pGeo), 0x100);
+    uint32_t len = strlen(GeoName(pGeo));
+    if (len >= 7 && baseName[len - 5] == '-' && baseName[len - 4] == 'l' && baseName[len - 3] == 'o' &&
+        baseName[len - 2] == 'd') {
+        if (baseName[len - 1] != '0') {
+            sub_0c84610(6);
+            sub_0c84a70("A non-base LOD can not be the base mesh! [%s]\n", baseName);
+            return 0;
+        }
+        baseName[len - 5] = 0;
+    }
+
+    void* pMeshData = sub_09cb590(pGeo);
+    if (!pMeshData) {
+        sub_0c84610(6);
+        sub_0c84a70("Could not find any geometry for '%s'\n", GeoName(pGeo));
+        return 0;
+    }
+    // INFERRED: m_prototypeId is the prototype name (sub_0afae20 looks a prototype up by name).
+    uint8_t* pProto = (uint8_t*)sub_0afae20(pMeshData, (const char*)GeoPrototypeId(pGeo));
+    if (pProto && *(uint32_t*)(pProto + 4) == 0) {
+        sub_0c84610(6);
+        sub_0c84a70("Something is wrong for '%s'\n", GeoName(pGeo));
+        return 0xcf10000;
+    }
+    if (SkelJointCount(pSkel) != GeoJointCount(pGeo)) {
+        sub_0c84610(6);
+        sub_0c84a70("Mesh and skeleton are incompatible - '%s'\n", GeoName(pGeo));
+        return 0xcf10000;
+    }
+
+    Unk_DrawControlMesh mesh;
+    mesh.m_lods[0].m_pGeo = pGeo;
+    mesh.m_lods[0].m_meshId = GeoAoId(pGeo);
+    mesh.m_204 = colourEnabled;
+    mesh.m_200 = colour;
+    mesh.m_visMask = 0xff;
+    if (mesh.m_lods[0].m_meshId == 0xd51c7ea7 || mesh.m_lods[0].m_meshId == 0x8947cc6a)
+        mesh.m_flags = 1;
+
+    uint32_t vis = pDc->m_visMask & pDc->m_parentVisMask;
+    mesh.m_lods[0].m_pInstance = g_17a8d00.AllocateInstance(pDc->m_pAnimData);
+    if (!mesh.m_lods[0].m_pInstance)
+        return 0xcf10004;
+    RECON_ASSERT(GeoPrototypeId(pGeo), "pGeoLod0->m_prototypeId", DRAW_CONTROL_FILE, "AddMesh", 0xb4);
+    sub_0afb220(mesh.m_lods[0].m_pInstance, pDc->m_pAnimData, pMeshData, GeoPrototypeId(pGeo));
+    sub_0afb770(mesh.m_lods[0].m_pInstance)->m_visMask = vis;
+    InstQword3d0(mesh.m_lods[0].m_pInstance) = 0;
+    sub_09cb760(pGeo);
+    mesh.m_availableLods++;
+
+    for (uint64_t lod = 1; lod < 16; lod++) {
+        // "<baseName>-lod<lod>"; the digits are produced in reverse and copied back [V 0xace060..0xace18b].
+        char lodName[0x80];
+        uint32_t n = strlen(baseName);
+        strcpy(lodName, baseName);
+        lodName[n + 4] = 0;
+        memcpy(&lodName[n], "-lod", 4);
+        // UNRESOLVED: three more zero bytes are stored after "-lod" before the digits [V 0xace0a9..0xace0c4].
+        lodName[n + 4] = 0;
+        lodName[n + 5] = 0;
+        lodName[n + 6] = 0;
+        char digits[32];
+        int32_t last = -1;
+        uint32_t v = (uint32_t)lod;
+        do {
+            digits[++last] = (char)((v % 10) | '0');
+        } while ((v /= 10) != 0);
+        char* pOut = &lodName[n + 4];
+        for (int32_t k = last; k >= 0; k--)
+            *pOut++ = digits[k];
+        lodName[n + 4 + last + 1] = 0;
+
+        Unk_MeshRes* pGeoLod = sub_09cb420(StringToStringId(lodName, true));
+        if (!pGeoLod)
+            break;
+        if (GeoSkelId(pGeoLod) != SkelId50(pSkel))
+            continue;
+        Unk_DrawControlLod& curr = mesh.m_lods[lod];
+        curr.m_pGeo = pGeoLod;
+        curr.m_meshId = GeoAoId(pGeoLod);
+        void* pLodMeshData = sub_09cb590(pGeoLod);
+        curr.m_pInstance = g_17a8d00.AllocateInstance(pDc->m_pAnimData);
+        if (!curr.m_pInstance)
+            return 0xcf10004;
+        RECON_ASSERT(GeoPrototypeId(pGeoLod), "pGeoLod->m_prototypeId", DRAW_CONTROL_FILE, "AddMesh", 0xdf);
+        sub_0afb220(curr.m_pInstance, pDc->m_pAnimData, pLodMeshData, GeoPrototypeId(pGeoLod));
+        sub_0afb770(curr.m_pInstance)->m_visMask = vis;
+        InstQword3d0(curr.m_pInstance) = 0;
+        Unk_DrawControlLod& prev = mesh.m_lods[lod - 1];
+        float prevStart = GeoLodDist(prev.m_pGeo);
+        float prevEnd = GeoLodDist(curr.m_pGeo);
+        ParamsLodStart(sub_0afb770(prev.m_pInstance)) = prevStart;
+        ParamsLodEnd(sub_0afb770(prev.m_pInstance)) = prevEnd;
+        sub_09cb760(pGeoLod);
+        mesh.m_availableLods++;
+    }
+
+    // LOD 0 starts at 0; the last LOD starts at its own distance (0 when it is LOD 0) and ends at
+    // the disappear distance held by LOD 0's geometry.
+    ParamsLodStart(sub_0afb770(mesh.m_lods[0].m_pInstance)) = 0.0f;
+    uint32_t lastLod = 0;
+    float lastStart = 0.0f;
+    if (mesh.m_availableLods != 1) {
+        lastLod = mesh.m_availableLods - 1;
+        lastStart = GeoLodDist(mesh.m_lods[lastLod].m_pGeo);
+    }
+    float disappear = GeoLodDist(mesh.m_lods[0].m_pGeo);
+    ParamsLodStart(sub_0afb770(mesh.m_lods[lastLod].m_pInstance)) = lastStart;
+    ParamsLodEnd(sub_0afb770(mesh.m_lods[mesh.m_availableLods - 1].m_pInstance)) = disappear;
+
+    pDc->m_pMeshes[pDc->m_numMeshes++] = mesh;
+    return 0;
+}
+
 
 // @func 0x00ace5e0
 // Removes the mesh whose first LOD uses pGeo: releases every LOD's geometry and instances and
@@ -962,6 +1205,79 @@ bool MeshesUseAmbientOccluders(const IDrawControl* pDc, uint32_t* pMeshId)
     return (numA | numB) != 0;
 }
 
+// @func 0x00ad1360
+// Name [N]: assert function name.  Attaches the mesh occluder info of pRecord (once): appends its
+// cubemap occluders and its volume occluders to the control's lists, at the indices following
+// the counts found on entry.  Each GPU record starts with four rows (cubemap: 0, (0,1,0,r),
+// (1,0,0,r), (0,0,1,0); volume: 0, (0,1,0,|v|), (1,0,0,0), (0,0,1,0)) whose xyz parts
+// sub_0ad1d30 later replaces with the joint transform [V 0xad14b7..0xad14e5, 0xad165d..0xad1707].
+void AttachMeshAmbientOccluders(IDrawControl* pDc, Unk_MeshAoRecord* pRecord)
+{
+    Unk_MeshAoInfo* pInfo = pRecord->m_pInfo;
+    for (uint32_t i = 0; i < pDc->m_numAmbientOccluderInfosAttached; i++) {
+        if (pDc->m_ambientOccluderInfos[i] == pInfo)
+            return;
+    }
+    uint32_t cubemapBase = AoNumCubemap(pDc->m_pAmbientOccluders);
+    uint32_t volumeBase = AoNumVolume(pDc->m_pAmbientOccluders);
+    RECON_ASSERT(pDc->m_numAmbientOccluderInfosAttached < 8,
+                 "m_numAmbientOccluderInfosAttached < kMaxAmbientOccludersAttached", DRAW_CONTROL_FILE,
+                 "AttachMeshAmbientOccluders", 0x5f5);
+    pDc->m_ambientOccluderInfos[pDc->m_numAmbientOccluderInfosAttached] = pInfo;
+    pDc->m_numAmbientOccluderInfosAttached++;
+
+    for (uint32_t i = 0; i < pInfo->m_numCubemap; i++) {
+        Unk_GoAmbientOccluders* ao = pDc->m_pAmbientOccluders;
+        uint32_t k = cubemapBase + i;
+        CopyAux(&AoCubemapAux(ao)[k], &InfoCubemapAux(pInfo)[i]);
+        Unk_AoCubemapItem& item = AoCubemapItems(ao)[k];
+        const Unk_AoCubemapSrc& src = ((const Unk_AoCubemapSrc*)pInfo->m_18)[i];
+        __m128 zero = _mm_setzero_ps();
+        UnkR_Store(item.m_rows[0], zero);
+        __m128 r = _mm_set1_ps(src.m_40);
+        UnkR_Store(item.m_rows[1], _mm_unpackhi_ps(zero, _mm_unpackhi_ps(_mm_setr_ps(0.0f, 0.0f, 0.0f, 1.0f), r)));
+        UnkR_Store(item.m_rows[2], _mm_unpackhi_ps(_mm_setr_ps(0.0f, 0.0f, 1.0f, 0.0f), _mm_blend_ps(zero, r, 8)));
+        UnkR_Store(item.m_rows[3], _mm_setr_ps(0.0f, 0.0f, 1.0f, 0.0f));
+        item.m_mat[0] = src.m_mat[0];
+        item.m_mat[1] = src.m_mat[1];
+        item.m_mat[2] = src.m_mat[2];
+        item.m_mat[3] = src.m_mat[3];
+        item.m_key = src.m_key;
+        RECON_ASSERT(AoNumCubemap(pDc->m_pAmbientOccluders) < AoMaxCubemap(pDc->m_pAmbientOccluders),
+                     "m_pAmbientOccluders->m_cubemapAmbientOccludersList.m_numOccluders < "
+                     "m_pAmbientOccluders->m_cubemapAmbientOccludersList.m_maxNumOccluders",
+                     DRAW_CONTROL_FILE, "AttachMeshAmbientOccluders", 0x60d);
+        AoNumCubemap(pDc->m_pAmbientOccluders)++;
+    }
+
+    for (uint32_t i = 0; i < pInfo->m_numVolume; i++) {
+        Unk_GoAmbientOccluders* ao = pDc->m_pAmbientOccluders;
+        uint32_t k = volumeBase + i;
+        CopyAux(&AoVolumeAux(ao)[k], &InfoVolumeAux(pInfo)[i]);
+        Unk_AoVolumeItem& item = AoVolumeItems(ao)[k];
+        const Unk_AoVolumeSrc& src = ((const Unk_AoVolumeSrc*)pInfo->m_20)[i];
+        UnkR_Store(item.m_rows[2], _mm_setr_ps(1.0f, 0.0f, 0.0f, 0.0f));
+        UnkR_Store(item.m_rows[1], _mm_setr_ps(0.0f, 1.0f, 0.0f, 0.0f));
+        UnkR_Store(item.m_rows[3], _mm_setr_ps(0.0f, 0.0f, 1.0f, 0.0f));
+        UnkR_Store(item.m_rows[0], _mm_setzero_ps());
+        __m128 v = UnkR_Load(src.m_00);
+        item.m_60 = src.m_00;
+        item.m_key = src.m_key;
+        item.m_78 = src.m_18;
+        item.m_7c = src.m_1c;
+        item.m_80 = src.m_20;
+        item.m_88 = RecordVolumeKeys(pRecord)[i].m_8;
+        __m128 len = UnkV_SafeSqrt(UnkV_Dot3(v, v));
+        UnkR_Store(item.m_rows[1], _mm_shuffle_ps(_mm_setr_ps(0.0f, 1.0f, 0.0f, 0.0f),
+                                                  _mm_insert_ps(len, len, 0xce), 0x24));   // (0, 1, 0, |v|)
+        RECON_ASSERT(AoNumVolume(pDc->m_pAmbientOccluders) < AoMaxVolume(pDc->m_pAmbientOccluders),
+                     "m_pAmbientOccluders->m_volumeAmbientOccludersList.m_numOccluders < "
+                     "m_pAmbientOccluders->m_volumeAmbientOccludersList.m_maxNumOccluders",
+                     DRAW_CONTROL_FILE, "AttachMeshAmbientOccluders", 0x62b);
+        AoNumVolume(pDc->m_pAmbientOccluders)++;
+    }
+}
+
 // @func 0x00ad17d0
 // Detaches a mesh ambient-occluder info: removes its records from the occluder lists and
 // swaps the last attached info into its slot.
@@ -1015,6 +1331,100 @@ void InitMeshAmbientOccluders(IDrawControl* pDc)
             AttachMeshAmbientOccluders(pDc, pRecord);
         }
     }
+}
+
+// @func 0x00ad1a40
+// Caller: AddAmbientOccludersToDrawControl (0x7ea270), with the object's attach system (+0x168).
+// Creates the occluder lists on first use, sizes them for the set's capsules (sub_07eb060) and
+// attaches each capsule to the joint found through the attach point with the capsule's id (or,
+// when there is no such point, through the object's joint with that id); capsules without a
+// joint are skipped.  The capsule offset is rotated by its own rotation before it is stored.
+// AttachCapsuleAmbientOccluder is inlined in the image.
+void sub_0ad1a40(IDrawControl* pDc, Process* pObj, const Unk_CapsuleOccluderSet* pSet,
+                 Unk_AttachSystem* pAttach)
+{
+    uint32_t n = pSet->m_count;
+    if (!pDc->m_pAmbientOccluders) {
+        pDc->m_pAmbientOccluders = NewAmbientOccluders();
+        PopAllocator();
+    }
+    sub_07eb060(pDc->m_pAmbientOccluders, n, 0, 0);
+    for (uint32_t i = 0; i < n; i++) {
+        const Unk_CapsuleOccluderDef& def = pSet->m_pDefs[i];
+        uint8_t index = 0xff;
+        sub_0a053b0(pAttach, &index, def.m_id);
+        int32_t joint;
+        if (index == g_115ae20)
+            joint = sub_07e00e0(pObj, def.m_id);
+        else
+            joint = sub_0a05500(pAttach, index);
+        if (joint == -1)
+            continue;
+        Unk_Vec4f a;
+        UnkR_Store(a, UnkQ_Rotate(UnkR_Load(def.m_rot), UnkR_Load(def.m_pos)));
+        AttachCapsuleAmbientOccluder(pDc, joint, &a, &def.m_rot, def.m_w0, def.m_invScale, def.m_w1);
+    }
+}
+
+// Rewrites the xyz parts of the four rows of `count` occluder GPU records (stride bytes apart),
+// keeping their w lanes: row 0 = joint locator applied to the aux offset (aux.m_a), rows 1..3 =
+// rotation matrix of the joint rotation times the aux rotation (aux.m_b).  The joint locator is
+// pJoints' joint aux.m_id (sub_09f6a80) or *pLoc when there are no joints or the id is -1.
+// Inlined three times in sub_0ad1d30 [V 0xad1d90..0xad1f72].
+static inline void UpdateOccluderRows(uint8_t* pItems, uint32_t stride, const Unk_CapsuleOccluderAux* pAux,
+                                      uint32_t count, const Locator* pLoc, void* pJoints)
+{
+    for (uint32_t i = 0; i < count; i++) {
+        const Unk_CapsuleOccluderAux& aux = pAux[i];
+        const Locator* pJointLoc = pLoc;
+        if (pJoints && aux.m_id != (uint32_t)-1)
+            pJointLoc = sub_09f6a80(pJoints, (int32_t)aux.m_id);
+        __m128 q = pJointLoc->m_rot.m;
+        __m128 pos = _mm_add_ps(UnkQ_Rotate(q, UnkR_Load(aux.m_a)), pJointLoc->m_pos.m);
+        __m128 r = UnkQ_Mul(q, UnkR_Load(aux.m_b));
+
+        // Quaternion -> rotation rows (same sequence as background.cpp UpdateTransform).
+        const __m128 zero = _mm_setzero_ps();
+        __m128 r2 = _mm_add_ps(r, r);
+        __m128 ryzx = _mm_permute_ps(r, 9);
+        __m128 rzxy = _mm_permute_ps(r, 0x12);
+        __m128 sq = _mm_mul_ps(r, r2);
+        __m128 w2 = UnkV_Splat3(r2);
+        __m128 d = _mm_sub_ps(_mm_sub_ps(_mm_set1_ps(1.0f), _mm_permute_ps(sq, 9)), _mm_permute_ps(sq, 0x12));
+        __m128 a = _mm_add_ps(_mm_mul_ps(rzxy, r2), _mm_mul_ps(ryzx, w2));
+        __m128 b = _mm_sub_ps(_mm_mul_ps(ryzx, r2), _mm_mul_ps(rzxy, w2));
+        d = _mm_blend_ps(d, zero, 8);
+        a = _mm_blend_ps(a, zero, 8);
+        b = _mm_blend_ps(b, zero, 8);
+        __m128 row1 = _mm_blend_ps(_mm_blend_ps(a, d, 1), b, 4);
+        __m128 row2 = _mm_blend_ps(_mm_blend_ps(d, b, 1), a, 4);
+        __m128 row3 = _mm_blend_ps(_mm_blend_ps(b, a, 1), d, 4);
+        __m128 row0 = _mm_blend_ps(pos, _mm_setr_ps(0.0f, 0.0f, 0.0f, 1.0f), 8);
+
+        Unk_Vec4f* pRows = (Unk_Vec4f*)(pItems + i * stride);
+        UnkR_Store(pRows[0], SetXyz(UnkR_Load(pRows[0]), row0));
+        UnkR_Store(pRows[1], SetXyz(UnkR_Load(pRows[1]), row1));
+        UnkR_Store(pRows[2], SetXyz(UnkR_Load(pRows[2]), row2));
+        UnkR_Store(pRows[3], SetXyz(UnkR_Load(pRows[3]), row3));
+    }
+}
+
+// @func 0x00ad1d30
+// Callers: three nd-game-object.cpp functions (the object's locator, its joint cache or NULL).
+// Moves every occluder of the control (capsule, cubemap and volume lists) to its joint.
+void sub_0ad1d30(IDrawControl* pDc, const Locator* pLoc, void* pJoints)
+{
+    Unk_GoAmbientOccluders* ao = pDc->m_pAmbientOccluders;
+    if (!ao)
+        return;
+    UpdateOccluderRows((uint8_t*)AoOccluders(ao), sizeof(Unk_AmbientOccluderGpu), AoAux(ao), AoCount(ao),
+                       pLoc, pJoints);
+    ao = pDc->m_pAmbientOccluders;
+    UpdateOccluderRows((uint8_t*)AoCubemapItems(ao), sizeof(Unk_AoCubemapItem), AoCubemapAux(ao),
+                       AoNumCubemap(ao), pLoc, pJoints);
+    ao = pDc->m_pAmbientOccluders;
+    UpdateOccluderRows((uint8_t*)AoVolumeItems(ao), sizeof(Unk_AoVolumeItem), AoVolumeAux(ao),
+                       AoNumVolume(ao), pLoc, pJoints);
 }
 
 // @func 0x00ad23f0

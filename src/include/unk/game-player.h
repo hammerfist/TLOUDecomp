@@ -523,4 +523,37 @@ public:
 Unk_AimRecoilBase* sub_0522450();
 extern bool g_15f5480;   // [V] only read, in player-aim-recoil.cpp (no writer found)
 
+// ---- render-61: callees of TU 607 (src/unsorted/tu_0607.cpp, the game's message manager) ----
+class Unk_PlayerJoypad;   // unk/gamelib-player.h
+// player.cpp (TU 482, not reconstructed).  Output record of sub_04a4fb0 (0x30 bytes): cleared
+// with one 32-byte store, then +0x20 = 0, +0x28 = -1, +0x2c = 0 [V 0x4a4fc4..0x4a4fdd].  Roles
+// UNRESOLVED; +0x00 / +0x08 / +0x10 / +0x18 / +0x20 receive lookup results.
+struct Unk_04a4fb0Out
+{
+    void*   m_00;   // +0x00 [V 0x4a503c]
+    void*   m_08;   // +0x08 [V 0x4a5002]
+    void*   m_10;   // +0x10 [V 0x4a505e]
+    void*   m_18;   // +0x18 [V 0x4a507c]
+    void*   m_20;   // +0x20 [V 0x4a509c]
+    int32_t m_28;   // +0x28 [V] -1
+    uint8_t m_2c;   // +0x2c [V]
+    uint8_t pad_2d[3];
+};
+// Fills *pOut; bool result.  The caller passes the player's position as a second pointer
+// [V 0x6140b7] that sub_04a4fb0 does not read [V abi: only rdi].
+bool sub_04a4fb0(Unk_04a4fb0Out* pOut, const Unk_Vec4* pPos);   // 0x4a4fb0
+// sub_07be4e0(player +0x1cb0, 0xa399fa92, false) [V 0x4a4f90].
+bool sub_04a4f90(Character* pPlayer);   // 0x4a4f90
+// The same joypad test, else the answer of the process g_15f5110 +0x198 to event 0x6a5be17f, ...
+// [V 0x4a4e70] (not reconstructed).
+bool sub_04a4e70(Character* pPlayer);   // 0x4a4e70
+// player-inventory.cpp (TU 464, not reconstructed): false when the inventory (+0x11c0) slot
+// +0x218, sub_04a5810, the +0x1138 object's slot +0x118 or a g_15f5110 +0x2e4 lookup says so
+// [V 0x459b30].
+bool sub_0459b30(Character* pPlayer);   // 0x459b30
+// t1-player-strafe-state.cpp (TU 520, not reconstructed); called with the message manager's
+// joypad (+0xd0) [V 0x61438c].
+bool sub_04fdc60(Unk_PlayerJoypad* pPad);   // 0x4fdc60
+// ---- end render-61 ----
+
 #endif // UNK_GAME_PLAYER_H

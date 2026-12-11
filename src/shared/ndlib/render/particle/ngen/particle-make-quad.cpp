@@ -1,5 +1,5 @@
 // shared/src/ndlib/render/particle/ngen/particle-make-quad.cpp (TU 1468, 0xc5eca0..0xc62080, 14 functions).
-// Reconstruction by o55-rpart-4.  Path from the assert strings.
+// Reconstruction by o55-rpart-4; sub_0c60b90 by render-32.  Path from the assert strings.
 //
 // Quad (sprite) building of the particle cull job: every live particle of a block that
 // passes the distance cull gets 4 (or 8: octagon / box) vertices in the job's vertex
@@ -13,10 +13,11 @@
 // The functions use the CullJob object (particle-cull.cpp, TU 1454) as 'this'; that
 // they are CullJob members is INFERRED.
 //
-// Not reconstructed (left out, claims released): BuildStateless (0xc5f4e0, 2719 bytes:
-// spawns the stateless child particles through RunParticleScript) and sub_0c60b90
-// (0xc60b90, 1911 bytes: flipbook uv of 4 / 8 vertices, half-float packing of ~16
-// values): not reviewed to the standard required.
+// BuildStateless (0xc5f4e0: spawns the stateless child particles through
+// RunParticleScript and builds the visible ones as quads) added by render-50.  All 14
+// functions of the TU are reconstructed.
+//
+// Not reconstructed: none.
 //
 // Names with image evidence: BuildOneQuad, BuildStateless (assert __FUNCTION__),
 // 'kPartIndexInstance' (assert text).  Everything else is a placeholder.
@@ -29,6 +30,8 @@
 #include "unk/assert.h"
 #include "unk/simd-vec.h"      // Unk_Vec4, Unk_Mat44, UnkV_*, sub_0c6e230
 #include "unk/bound-frame.h"   // UnkQ_Rotate
+#include "unk/msg.h"           // ScopedTempAllocator (BuildStateless)
+#include "unk/ndlib-util.h"     // sub_0c810b0 (size, align)
 #include "unk/particle-ngen.h" // CullJob, particle / key-flag / quad views
 
 #define PARTICLE_MAKE_QUAD_FILE \
@@ -199,6 +202,223 @@ bool CullJob::BuildOneQuad(Unk_Particle* pPart)
     }
     ++m_numEntries;
     return true;
+}
+
+// Spawn record of a stateless child (BuildStateless's third argument: the parent slot +
+// Unk_PartDef::field_48 units).  File-local view; roles INFERRED.  [V 0xc5f527..0xc5f72f]
+struct Unk_PartSpawnRec
+{
+    uint32_t field_00;
+    uint32_t field_04;   // +0x04 spawn time, 16.16 frames
+    uint16_t field_08;   // +0x08 seed of the evaluation context
+    uint16_t field_0a;   // +0x0a seed of the spawned particles (advanced by 0x6255 / 0x3619)
+};
+
+// Definition fields read through the Unk_PartSystemDef view (pads of both views).  [V]
+static inline const Unk_PartSystemDef* UnkP_SysDef(const Unk_PartDef* p) { return (const Unk_PartSystemDef*)p; }
+static inline uint16_t UnkP_DefScriptStart(const Unk_PartDef* p) { return *(const uint16_t*)((const char*)p + 0xa2); }
+static inline uint16_t UnkP_DefScriptLength(const Unk_PartDef* p) { return *(const uint16_t*)((const char*)p + 0xa6); }
+static inline uint8_t UnkP_DefByte131(const Unk_PartDef* p) { return *((const uint8_t*)p + 0x131); }
+
+// Four particle slots for the script, in one temp allocation.  The slot size (16-byte
+// units) follows the definition's optional data.  Kept as in the image: the buffer is
+// (units * 4) bytes (32-bit product), smaller than the four slots addressed in it.
+// [V 0xc5f73a..0xc5f807]
+static inline void UnkP_StatelessSlots(const Unk_PartDef* pDef, Unk_Particle** ppParts)
+{
+    uint64_t bytes = ((pDef->m_flags >> 14) & 0x40) + (uint64_t)(pDef->field_198 == 5) * 0x40;
+    uint64_t extra = (pDef->m_flags & 8) ? (((uint32_t)UnkP_DefByte131(pDef) << 4) + 0x3f) & 0x1ff0 : 0;
+    bytes |= (uint16_t)(pDef->field_198 - 3) < 2 ? 0x10 : 0;
+    uint64_t units = ((bytes + extra) >> 4) + pDef->field_48;
+    char* p = (char*)sub_0c810b0((uint64_t)(uint32_t)(units * 4), 0x10);
+    ppParts[0] = (Unk_Particle*)p;
+    ppParts[1] = (Unk_Particle*)(p + ((uint64_t)(uint32_t)units << 4));
+    ppParts[2] = (Unk_Particle*)(p + ((units & 0x7fffffff) << 5));
+    ppParts[3] = (Unk_Particle*)(p + ((uint64_t)(uint32_t)(units * 3) << 4));
+}
+
+// New particle header: birth frame, flag word 0x2801, seed (+0x06).
+static inline void UnkP_StatelessInit(Unk_Particle* pPart, uint32_t birth, uint32_t seed)
+{
+    pPart->m_birth = birth;
+    pPart->m_flags = 0x2801;
+    *(uint16_t*)((char*)pPart + 6) = (uint16_t)seed;
+}
+
+// Position (+0x10) += dt x velocity (+0x20).
+static inline void UnkP_StatelessAdvance(Unk_Particle* pPart, float dt)
+{
+    float* pPos = (float*)((char*)pPart + 0x10);
+    const float* pVel = (const float*)((char*)pPart + 0x20);
+    _mm_storeu_ps(pPos, _mm_add_ps(_mm_mul_ps(_mm_set1_ps(dt), _mm_loadu_ps(pVel)), _mm_loadu_ps(pPos)));
+}
+
+// CullJob +0x34 (pad_0034): the time word of the evaluation context and the script's
+// last argument.  [V 0xc5f6ec, 0xc5f8f8]
+static inline uint32_t UnkP_Job34(const CullJob* p) { return p->pad_0034; }
+
+// @func 0x00c5f4e0
+// Stateless child particles of one parent: from the spawn time (record +0x04, 16.16
+// frames) up to now, one particle every 19660800 / rate (definition +0x60) units is
+// created in temp memory (birth frame, flag word 0x2801, the record's seed advanced by
+// 0x6255 / 0x3619), its field node evaluated (sub_0c58b20, then sub_0b7c580 or
+// sub_0b7be10 with the parent transform and the job rows at +0x20f0), moved by its age,
+// run through the definition's script (RunParticleScript) and, when its culling sphere
+// is in view, built as a quad.  With GlobalParams flag 0x08 (m_flags05) four particles
+// share one script run (lane mask).  A batch stops at the item limit (vertex and index
+// space) or when the flag-15 state of a built particle differs from the batch's (only
+// with definition flag bit 7; otherwise any built particle after the first ends it); the
+// entries are then sorted and appended (key, state) and written out, until the time is
+// used up.  Returns the number of quads built.
+// Kept as in the image: the spawn record is not NULL-tested; in the four-lane mode the
+// lane seeds are advanced locally and the record seed again per visited lane.
+// UNRESOLVED: the stack frame holds 0x80 bytes for the field state (Unk_PartFieldState
+// is declared 0x100).
+uint32_t CullJob::BuildStateless(const Unk_PartXform* pParent, Unk_Particle* pPart, Unk_Particle* pTrail,
+                                 uint32_t key)
+{
+    if (m_pKeyFlags->field_01 & 0x10)
+        m_flags |= 0x1000;
+    const Unk_PartSpawnRec* pRec = (const Unk_PartSpawnRec*)pTrail;
+    uint32_t seed = pRec->field_0a;
+    const Unk_PartFieldNode* pNode = UnkP_SysDef(m_pDef)->field_e8;
+    uint32_t frame = m_frame;
+    int32_t remaining = (int32_t)((frame << 16) - pRec->field_04);
+    uint64_t byVerts = m_vertLimit / (uint32_t)(m_pKeyFlags->field_2c * m_pKeyFlags->field_20);
+    uint64_t byIndices = field_2200 / m_pKeyFlags->field_24;
+    uint8_t defFlags = (uint8_t)m_pDef->m_flags;
+    uint64_t maxItems = byVerts >= byIndices ? (uint32_t)byIndices : byVerts;
+    const __m128i lane0 = _mm_cvtsi64_si128(0xffffffff);
+    void* pRows = (char*)this + 0x20f0;   // UNRESOLVED: rows inside CullJob::pad_20f0
+    uint32_t total = 0;
+
+    do {
+        sub_0c4c4d0();
+        float rate = UnkP_SysDef(m_pDef)->field_60;
+        RECON_ASSERT(9.2233720368547758e18f > rate, "spawnRate < rampIdx", PARTICLE_MAKE_QUAD_FILE,
+                     "BuildStateless", 0x84);
+        int64_t step = (int64_t)(19660800.0f / rate);
+        uint32_t built = 0;
+        bool state = false;
+        Unk_PartEvalCtxView ctx;
+        Unk_PartFieldState fieldState;
+        Unk_Particle* parts[4];
+        if (!(m_gparams->m_flags05 & 8)) {
+            // One particle per script run.
+            ScopedTempAllocator scope("", 0, "");
+            uint32_t left = (uint32_t)maxItems;
+            while (left != 0 && remaining > 0) {
+                int32_t whole = remaining >> 16;
+                uint32_t birth = frame - whole;
+                ctx.m_t0 = (float)(uint64_t)(uint32_t)(birth - pPart->m_birth) / 300.0f;
+                ctx.m_t1 = (float)(uint64_t)UnkP_Job34(this) / 300.0f;
+                ctx.m_t2 = 0.0f;
+                ctx.m_pDef = (Unk_PartSystemDef*)m_pDef;
+                ctx.m_pInst = (Unk_ParticleInst*)m_pEmitter;
+                ctx.m_seed = pRec->field_08;
+                UnkP_StatelessSlots(m_pDef, parts);
+                UnkP_StatelessInit(parts[0], birth, seed);
+                sub_0c58b20(&fieldState, (Unk_PartEvalCtx*)&ctx);
+                if (pNode->m_mode != 0)
+                    sub_0b7c580(parts[0], (void*)pNode, &fieldState, &ctx, (void*)pParent, pRows);
+                else
+                    sub_0b7be10(parts[0], (void*)pNode, &fieldState, &ctx, (void*)pParent, pRows);
+                UnkP_StatelessAdvance(parts[0], (float)whole / 300.0f);
+                RunParticleScript(parts, UnkP_SysDef(m_pDef)->field_c8 + UnkP_DefScriptStart(m_pDef),
+                                  UnkP_DefScriptLength(m_pDef), m_pDef, (Unk_ParticleInst*)m_pEmitter, m_frame,
+                                  lane0, UnkP_Job34(this));
+                Unk_Vec4 sphere = sub_0c4ced0(this, parts[0]);
+                float sph[4];
+                _mm_storeu_ps(sph, sphere.m);
+                bool visible = sub_0c49560(View()->m_planes, sph);
+                bool flag = (int8_t)defFlags < 0 ? (parts[0]->m_flags >> 15) != 0 : false;
+                if (built == 0)
+                    state = flag;
+                if (visible) {
+                    if (flag != state)
+                        break;
+                    BuildOneQuad(parts[0]);
+                    left--;
+                    built++;
+                }
+                remaining -= (int32_t)step;
+                seed = seed * 0x6255 + 0x3619;
+            }
+        } else {
+            // Four particles per script run.
+            ScopedTempAllocator scope("", 0, "");
+            int32_t negStep = -(int32_t)step;
+            uint32_t left = (uint32_t)maxItems;
+            bool go = true;
+            while (go && left != 0 && remaining > 0) {
+                ctx.m_t1 = (float)(uint64_t)UnkP_Job34(this) / 300.0f;
+                ctx.m_t2 = 0.0f;
+                ctx.m_pDef = (Unk_PartSystemDef*)m_pDef;
+                ctx.m_pInst = (Unk_ParticleInst*)m_pEmitter;
+                ctx.m_seed = pRec->field_08;
+                UnkP_StatelessSlots(m_pDef, parts);
+                union { __m128i v; uint32_t u[4]; } mask;
+                mask.v = _mm_setzero_si128();
+                int32_t r = remaining;
+                uint32_t s = seed;
+                for (uint32_t n = 1;; n++) {
+                    mask.u[n - 1] = 0xffffffff;
+                    int32_t whole = r >> 16;
+                    float dt = (float)whole / 300.0f;
+                    uint32_t birth = frame - whole;
+                    ctx.m_t0 = (float)(uint64_t)(uint32_t)(birth - pPart->m_birth) / 300.0f;
+                    UnkP_StatelessInit(parts[n - 1], birth, s);
+                    sub_0c58b20(&fieldState, (Unk_PartEvalCtx*)&ctx);
+                    if (pNode->m_mode != 0)
+                        sub_0b7c580(parts[n - 1], (void*)pNode, &fieldState, &ctx, (void*)pParent, pRows);
+                    else
+                        sub_0b7be10(parts[n - 1], (void*)pNode, &fieldState, &ctx, (void*)pParent, pRows);
+                    UnkP_StatelessAdvance(parts[n - 1], dt);
+                    if (n > 3 || (int32_t)(r + negStep) <= 0)
+                        break;
+                    s = s * 0x6255 + 0x3619;
+                    r -= (int32_t)step;
+                }
+                RunParticleScript(parts, UnkP_SysDef(m_pDef)->field_c8 + UnkP_DefScriptStart(m_pDef),
+                                  UnkP_DefScriptLength(m_pDef), m_pDef, (Unk_ParticleInst*)m_pEmitter, m_frame,
+                                  mask.v, UnkP_Job34(this));
+                bool byFlag = (int8_t)defFlags < 0;
+                for (uint32_t k = 1;; k++) {
+                    if (mask.u[k - 1] != 0) {
+                        Unk_Vec4 sphere = sub_0c4ced0(this, parts[k - 1]);
+                        float sph[4];
+                        _mm_storeu_ps(sph, sphere.m);
+                        bool visible = sub_0c49560(View()->m_planes, sph);
+                        bool flag = false;
+                        if (byFlag) {
+                            flag = (parts[k - 1]->m_flags >> 15) != 0;
+                            if (built == 0)
+                                state = flag;
+                        } else if (built == 0) {
+                            state = false;
+                        }
+                        if (visible) {
+                            if (flag != state) {
+                                go = false;
+                                break;
+                            }
+                            BuildOneQuad(parts[k - 1]);
+                            left--;
+                            built++;
+                        }
+                        remaining -= (int32_t)step;
+                        seed = seed * 0x6255 + 0x3619;
+                    }
+                    if (k > 3 || left == 0 || remaining <= 0)
+                        break;
+                }
+            }
+        }
+        total += built;
+        sub_0c4af40(key, state, false);
+        WriteOutput();
+    } while (remaining > 0);
+    return total;
 }
 
 // @func 0x00c5ff80
@@ -399,6 +619,71 @@ void CullJob::sub_0c603c0(Unk_Particle* pPart, Unk_PartQuadTemp* pTemp, char* pV
         }
     }
     sub_0c61d10(pVert, axisX, normal);
+}
+
+// Two halves (lo, hi) as one 32-bit word.
+static inline uint32_t UnkP_Half2(float lo, float hi)
+{
+    return UnkP_FloatToHalf(lo) | (UnkP_FloatToHalf(hi) << 16);
+}
+
+// @func 0x00c60b90
+// Flipbook uv (halves) of the quad: frame floor(field_50) of a grid of field_182 columns
+// (low byte) by rows (high byte), counted along the rows from the top (v = 1).  The row
+// is floor((frame + 0.5) / columns).  4 vertices: the cell corners in the order of
+// sub_0c603c0; 8 vertices: the octagon corners at 0.5 -+ 0.414 / 2 of the cell.
+// Note: the vertex count alone selects the layout, so the 8-vertex box of sub_0c603c0
+// (definition flag bit 7) gets the octagon uvs too.
+void CullJob::sub_0c60b90(Unk_PartQuadTemp* pTemp, char* pVert)
+{
+    const Unk_PartKeyFlags* pKey = m_pKeyFlags;
+    uint64_t ofs = pKey->field_31;
+    if (ofs == 0xff)
+        return;
+    uint32_t vertSize = pKey->field_2c;
+    uint16_t grid = m_pDef->field_182;
+    char* v0 = pVert;
+    char* v1 = v0 + vertSize;
+    char* v2 = v1 + vertSize;
+    char* v3 = v2 + vertSize;
+    float cols = (float)(uint8_t)grid;
+    float frame = floorf(pTemp->field_50);
+    float rows = (float)(grid >> 8);
+    float du = 1.0f / cols;
+    float dv = 1.0f / rows;
+    float row = floorf((frame + 0.5f) / cols);
+    float col = frame - cols * row;
+    float v = 1.0f - dv * row;
+    float u = du * col;
+    if (pKey->field_20 == 4) {
+        *(uint32_t*)(v0 + ofs) = UnkP_Half2(u, v);
+        *(uint32_t*)(v1 + ofs) = UnkP_Half2(u, v - dv);
+        *(uint32_t*)(v2 + ofs) = UnkP_Half2(u + du, v - dv);
+        *(uint32_t*)(v3 + ofs) = UnkP_Half2(u + du, v);
+        return;
+    }
+    char* v4 = v3 + vertSize;
+    char* v5 = v4 + vertSize;
+    char* v6 = v5 + vertSize;
+    char* v7 = v6 + vertSize;
+    float vMid = v - dv * 0.5f;
+    float dvk = dv * 0.41421354f * 0.5f;
+    float vHi = dvk + vMid;
+    float vLo = vMid - dvk;
+    float uMid = du * 0.5f + u;
+    float duk = du * 0.41421354f * 0.5f;
+    float uLo = uMid - duk;
+    float vBot = v - dv;
+    float uHi = duk + uMid;
+    float uRight = du + u;
+    *(uint32_t*)(v0 + ofs) = UnkP_Half2(u, vHi);
+    *(uint32_t*)(v1 + ofs) = UnkP_Half2(u, vLo);
+    *(uint32_t*)(v2 + ofs) = UnkP_Half2(uLo, vBot);
+    *(uint32_t*)(v3 + ofs) = UnkP_Half2(uHi, vBot);
+    *(uint32_t*)(v4 + ofs) = UnkP_Half2(uRight, vLo);
+    *(uint32_t*)(v5 + ofs) = UnkP_Half2(uRight, vHi);
+    *(uint32_t*)(v6 + ofs) = UnkP_Half2(uHi, v);
+    *(uint32_t*)(v7 + ofs) = UnkP_Half2(uLo, v);
 }
 
 // @func 0x00c61310

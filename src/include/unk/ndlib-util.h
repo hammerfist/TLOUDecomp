@@ -719,3 +719,14 @@ bool sub_0becf20(const BoxedValue *v, bool def);
 // tu_1381.cpp (TU 1381): id of "<base><index>" (prototype as declared locally by id-group.cpp and
 // nd-drawable-object.cpp).  Appended by o55-gint-2 for interactable.cpp.
 uint32_t sub_0be8750(uint32_t base, int32_t index, bool flag);   // 0xbe8750 [I role]
+
+// ---- render-41 ----
+// tu_1390.cpp (TU 1390): the Unk_LevelSet functions, as defined there; called by gamelib
+// particle.cpp (TU 914) on the particle manager's set at +0x9b8.
+void sub_0bef070(Unk_LevelSet *set);                            // 0xbef070 clear
+void sub_0bef090(Unk_LevelSet *set, void *level, bool primary); // 0xbef090 add
+// ---- end render-41 ----
+// ---- render-42 (lensflare.cpp, TU 1167) ----
+// Defined in src/unsorted/tu_1390.cpp; lensflare.cpp 0xa3f6a3 calls it once per frame.
+bool sub_0bef0f0(Unk_LevelSet *set);
+// ---- end render-42 ----

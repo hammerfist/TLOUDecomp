@@ -1,5 +1,6 @@
 // shared/src/ndlib/render/util/screen-shot.cpp (TU 1350, 0xba1af0..0xba469b, 51 functions;
-// 47 reconstructed here).  Reconstruction by render-1.  Path from the assert file string.
+// all reconstructed here).  Reconstruction by render-1; 0xba1d30, 0xba2080, 0xba2290 and
+// 0xba2d00 by render-30.  Path from the assert file string.
 //
 // The screen-shot controller ScreenShotAct (one instance, g_1a7b960) and its pixel buffer.
 // Requests set a directory / file name and a "pending" flag:
@@ -22,11 +23,10 @@
 // field names (assert text); ScreenShotAct (writer messages); CameraControlScreenShot,
 // kCameraScreenShot (registration strings).
 //
-// Not reconstructed (claims released):
-//   0xba1d30 (vf_188, 843 bytes), 0xba2080 (524 bytes, its helper) and 0xba2290 (vf_1b8):
-//     camera maths of CameraControlScreenShot (sin/asin/atan2/acos on the settings block);
-//   0xba2d00 (879 bytes): GPU read-back through the ndgi command-context API, whose types
-//     are not declared yet.
+// render-30: CameraControlScreenShot's Start (vf_188, with its out-of-line tail 0xba2080) aims
+// at a point in front of the render camera and stores distance and angles; vf_1b8 places the
+// camera for hi-res tile g_1a7b960.m_0c on a sphere around that point.  sub_0ba2d00 is the
+// GPU read-back (copy-texture-to-buffer-ctxt).
 // Types: unk/render.h (ScreenShotAct, Unk_ScreenShotBuffer), unk/camera.h.
 #include <stddef.h>
 #include <stdint.h>
@@ -111,23 +111,143 @@ void sub_0ba1cd0(char* pOut)
 // ---------------------------------------------------------------------------
 // CameraControlScreenShot.  File-local: no other TU touches the class (its vtable 0x14f1f80
 // and factory are referenced only from here).  Slots +0x188 (0xba1d30) and +0x1b8
-// (0xba2290) override the parent; they are not reconstructed.
+// (0xba2290) override the parent (render-30).  The members start in the tail padding of
+// CameraControl (+0x1cc) [V 0xba1dbf]; angles in radians.
 // ---------------------------------------------------------------------------
 class CameraControlScreenShot : public CameraControl
 {
 public:
     CameraControlScreenShot() {}                                        // inlined into the factory
     virtual ~CameraControlScreenShot();                                 // 0xba2400 / 0xba2410
-    virtual Unk_CameraBlend vf_188(const Unk_CameraStartInfo& info);    // 0xba1d30 (not reconstructed)
-    virtual Unk_CameraLocation vf_1b8(const Unk_CameraLocation& loc);   // 0xba2290 (not reconstructed)
+    virtual Unk_CameraBlend vf_188(const Unk_CameraStartInfo& info);    // 0xba1d30
+    virtual Unk_CameraLocation vf_1b8(const Unk_CameraLocation& loc);   // 0xba2290
 
-    U8 pad_1d0[0x240 - 0x1d0];   // members touched by the two slots above
+    void sub_0ba2080();   // 0xba2080 (no callers; inlined into vf_188)
+
+    float    m_1cc;   // +0x1cc [V] camera height (y of the render camera position)
+    float    m_1d0;   // +0x1d0 [V] 2 pi / setting +0x12c
+    float    m_1d4;   // +0x1d4 [V] asin angle, + pi when the z test fails
+    float    m_1d8;   // +0x1d8 [V] horizontal distance to the target
+    float    m_1dc;   // +0x1dc [V] yaw step per tile (setting +0x138 / +0x13c, degrees)
+    float    m_1e0;   // +0x1e0 [V] pitch step per tile (setting +0x130 / +0x134, degrees)
+    float    m_1e4;   // +0x1e4 [V] distance to the target
+    U8       pad_1e8[8];
+    Unk_Vec4 m_1f0;   // +0x1f0 [V] start angles (yaw, pitch - half the vertical range, 0, 0)
+    Unk_Vec4 m_200;   // +0x200 [V] (yaw, pitch, 0, 0)
+    Unk_Vec4 m_210;   // +0x210 [V] target
+    float    m_220;   // +0x220 [V] target x, y, z again
+    float    m_224;
+    float    m_228;
+    U8       pad_22c[0x240 - 0x22c];
 };
+static_assert(sizeof(CameraControlScreenShot) == 0x240, "CameraControlScreenShot size");
+
+// Target of the render camera at setting +0x118 along its direction; distance and angles of
+// the camera seen from it; the tile steps (shared tail of vf_188 and sub_0ba2080).  The five
+// sin / cos results that are discarded are kept as calls (as compiled).
+static inline void ScreenShotCam_Aim(CameraControlScreenShot* self)
+{
+    const Unk_RenderCamera* pCam = (const Unk_RenderCamera*)sub_0aa82a0(0);
+    const __m128 pos = UnkR_Load(pCam->m_230);
+    const __m128 target = _mm_add_ps(pos, _mm_mul_ps(_mm_set1_ps(*(const float*)(g_181a770 + 0x118)),
+                                                     UnkR_Load(pCam->m_220)));
+    const __m128 d = _mm_sub_ps(pos, target);
+    self->m_210 = target;
+    self->m_220 = _mm_cvtss_f32(target);
+    self->m_224 = _mm_cvtss_f32(_mm_shuffle_ps(target, target, 0x55));
+    self->m_228 = _mm_cvtss_f32(_mm_shuffle_ps(target, target, 0xaa));
+    const __m128 sq = _mm_mul_ps(d, d);
+    const __m128 pairs = _mm_add_ps(sq, _mm_permute_ps(sq, 0x39));
+    const __m128 lenSq = UnkV_Splat0(_mm_add_ps(_mm_castpd_ps(_mm_permute_pd(_mm_castps_pd(sq), 1)), pairs));
+    const __m128 r = UnkV_RsqrtNR(lenSq);
+    self->m_1e4 = _mm_cvtss_f32(_mm_and_ps(_mm_mul_ps(lenSq, r), _mm_cmple_ps(_mm_set1_ps(1.17549435e-38f), lenSq)));
+    const __m128 n = _mm_mul_ps(d, r);
+    const float ny = _mm_cvtss_f32(_mm_movehdup_ps(n));
+    const float yaw = atan2f(_mm_cvtss_f32(_mm_castpd_ps(_mm_permute_pd(_mm_castps_pd(n), 1))), _mm_cvtss_f32(n));
+    const float pitch = acosf(_mm_cvtss_f32(_mm_min_ss(_mm_max_ss(_mm_set_ss(ny), _mm_set_ss(-1.0f)), _mm_set_ss(1.0f))));
+    self->m_200 = _mm_setr_ps(yaw, pitch, 0.0f, 0.0f);
+    (void)cosf(yaw);
+    (void)sinf(_mm_cvtss_f32(_mm_shuffle_ps(self->m_200.m, self->m_200.m, 0x55)));
+    (void)cosf(_mm_cvtss_f32(_mm_shuffle_ps(self->m_200.m, self->m_200.m, 0x55)));
+    (void)sinf(_mm_cvtss_f32(self->m_200.m));
+    (void)sinf(_mm_cvtss_f32(_mm_shuffle_ps(self->m_200.m, self->m_200.m, 0x55)));
+    const float range = *(const float*)(g_181a770 + 0x130);
+    const float kDegToRad = 0.0174532924f;
+    const __m128 a = self->m_200.m;
+    const __m128 lowered = _mm_sub_ps(_mm_permute_ps(a, 0x55), _mm_set1_ps(range * 0.5f * kDegToRad));
+    self->m_1f0 = _mm_blend_ps(a, lowered, 2);
+    self->m_1dc = *(const float*)(g_181a770 + 0x138) / (float)SettingI32(0x13c) * kDegToRad;
+    self->m_1e0 = range / (float)SettingI32(0x134) * kDegToRad;
+    sub_0748060(self->m_screenIndex)->field_e8 |= 8;
+    self->m_flags &= ~0x20000u;   // byte +0x42 &= ~2 [V 0xba206c]
+}
 
 // @func 0x00ba2400
 // @func 0x00ba2410 sym=_ZN23CameraControlScreenShotD0Ev
 CameraControlScreenShot::~CameraControlScreenShot()
 {
+}
+
+// @func 0x00ba1d30
+// Start: the base part, then the horizontal set-up (target at max(0.01, setting +0x118)),
+// then ScreenShotCam_Aim.
+Unk_CameraBlend CameraControlScreenShot::vf_188(const Unk_CameraStartInfo& info)
+{
+    Unk_CameraBlend blend = sub_0742b10(info);
+    const float dist = _mm_cvtss_f32(_mm_max_ss(_mm_set_ss(0.01f), _mm_set_ss(*(const float*)(g_181a770 + 0x118))));
+    const Unk_RenderCamera* pCam = (const Unk_RenderCamera*)sub_0aa82a0(0);
+    const __m128 pos = UnkR_Load(pCam->m_230);
+    const __m128 target = _mm_add_ps(pos, _mm_mul_ps(_mm_set1_ps(dist), UnkR_Load(pCam->m_220)));
+    const __m128 d = _mm_sub_ps(target, pos);
+    const float dz = _mm_cvtss_f32(_mm_castpd_ps(_mm_permute_pd(_mm_castps_pd(d), 1)));
+    const float dx = _mm_cvtss_f32(d);
+    const float hDist = sqrtf(dx * dx + dz * dz);
+    m_1d8 = hDist;
+    m_1cc = _mm_cvtss_f32(_mm_shuffle_ps(pos, pos, 0x55));
+    m_1d0 = 6.28318548f / (float)SettingI32(0x12c);
+    const __m128 back = _mm_sub_ps(pos, target);
+    m_1d4 = asinf(_mm_cvtss_f32(_mm_mul_ps(back, UnkV_RecipNR(_mm_set1_ps(hDist)))));
+    const float tz = _mm_cvtss_f32(_mm_castpd_ps(_mm_permute_pd(_mm_castps_pd(target), 1)));
+    const float pz = _mm_cvtss_f32(_mm_castpd_ps(_mm_permute_pd(_mm_castps_pd(pos), 1)));
+    if (fabsf(cosf(m_1d4) * hDist + tz - pz) > 0.001f) {
+        m_1d4 += 3.14159274f;
+        (void)cosf(m_1d4);   // result unused (as compiled)
+    }
+    ScreenShotCam_Aim(this);
+    return blend;
+}
+
+// @func 0x00ba2080
+// Out-of-line copy of the tail of vf_188 (ScreenShotCam_Aim).
+void CameraControlScreenShot::sub_0ba2080()
+{
+    ScreenShotCam_Aim(this);
+}
+
+// @func 0x00ba2290
+// Location of tile g_1a7b960.m_0c (column = index % setting +0x13c, row = index / it): the
+// yaw wrapped below 2 pi, a point on the sphere of radius m_1e4 around the target, looking
+// at the target.  The `loc` argument is not read; the target's w lane repeats its y
+// [V 0xba23d7].
+Unk_CameraLocation CameraControlScreenShot::vf_1b8(const Unk_CameraLocation& loc)
+{
+    (void)loc;
+    const uint32_t perRow = (uint32_t)SettingI32(0x13c);
+    const uint32_t index = (uint32_t)g_1a7b960.m_0c;
+    const __m128 start = m_1f0.m;
+    float yaw = _mm_cvtss_f32(start) + (float)(int32_t)(index % perRow) * m_1dc;
+    const float pitch = _mm_cvtss_f32(_mm_movehdup_ps(start)) + (float)(int32_t)(index / perRow) * m_1e0;
+    while (yaw >= 6.28318548f)
+        yaw += -6.28318548f;
+    const float cy = cosf(yaw);
+    const float a = sinf(pitch) * cy;
+    const float cp = cosf(pitch);
+    const float sy = sinf(yaw);
+    const float b = sinf(pitch) * sy;
+    const __m128 dir = _mm_setr_ps(a, cp, b, 0.0f);
+    const Unk_Vec4 pos = _mm_add_ps(_mm_mul_ps(dir, _mm_set1_ps(m_1e4)), m_210.m);
+    const Unk_CamPoint target = _mm_setr_ps(m_220, m_224, m_228, m_224);
+    return Unk_CameraLocation(pos, target);
 }
 
 // @func 0x00ba2430 sym=_ZL35CameraControlScreenShot_TypeFactoryPvS_
@@ -377,6 +497,108 @@ void ScreenShotAct::sub_0ba2cb0()
 // ---------------------------------------------------------------------------
 // Per-frame processing (RenderFrameJob)
 // ---------------------------------------------------------------------------
+
+// @func 0x00ba2d00
+// Read colour target `renderTarget` back into *pOut on a private context
+// 'copy-texture-to-buffer-ctxt': a multi-sampled source (byte +0x08 of its descriptor != 1)
+// is first copied to a single-sampled texture; formats 2 / 6 / 0xa / 0x1c, 0x1d, 0x1e give
+// pixel formats 4 / 5 / 3 / 2; a staging texture is copied, the context submitted and waited
+// for (label), and the data finalised into a 16-aligned buffer of height * stride bytes.
+// sub_0b32ac0 and sub_0b30850 are empty functions (their arguments are set up but not part of
+// the declared prototypes, UNRESOLVED); sub_0b30560 likewise.
+bool sub_0ba2d00(Unk_ScreenShotBuffer* pOut, uint32_t renderTarget)
+{
+    void* pSrcTex = ((Unk_RenderTargetMgr*)g_17a1290)->m_colors[renderTarget].m_texture;
+    volatile int64_t label;
+    __atomic_exchange_n(&label, 0, __ATOMIC_SEQ_CST);
+    void* pStaging = NULL;
+    Unk_AllocContext ctxCtx = { 0x32 };
+    Unk_GfxContext* pCtx = sub_0b4ab00(0, (void*)"copy-texture-to-buffer-ctxt", 0xffffffff,
+                                       (void*)*(uint64_t*)sub_09b1f00(), &ctxCtx);
+    sub_0b2b930(pCtx, 0);
+    Unk_GfxDevice* pDevice = (Unk_GfxDevice*)sub_0b3a610();
+    sub_0b30560();   // (pCtx)
+    bool ownsSrc = false;
+    bool ok = false;
+    if ((uint8_t)sub_0b3fa80(&pSrcTex)->m_08 != 1) {
+        void* pSingle = NULL;
+        uint64_t desc[2];
+        memcpy(desc, sub_0b3fa80(&pSrcTex), sizeof(desc));
+        Unk_AllocContext texCtx = { 0xd };
+        desc[1] = (desc[1] & 0xffff000000000000ull) | 1;
+        ((uint8_t*)desc)[5] = 1;
+        if (!sub_0b3fae0(&pSingle, pDevice, &texCtx, desc, NULL, NULL)) {
+            sub_0c84610(6);
+            sub_0c84a70("Could not create single-sampled source texture\n");
+            goto fail_ownsNone;
+        }
+        sub_0b32ac0();   // (pCtx, pSingle, pSrcTex, format word of desc)
+        pSrcTex = pSingle;
+        ownsSrc = true;
+    }
+    {
+        uint32_t stride = (sub_0b3fa80(&pSrcTex)->m_width + 3) & 0x1fffc;
+        const uint32_t height = sub_0b3fa80(&pSrcTex)->m_height;
+        const uint32_t srcFormat = sub_0b3fa80(&pSrcTex)->m_format;
+        int32_t format;
+        if (srcFormat == 2) {
+            stride <<= 4;
+            format = 4;
+        } else if (srcFormat == 6) {
+            stride *= 12;
+            format = 5;
+        } else if (srcFormat == 0xa) {
+            stride <<= 3;
+            format = 3;
+        } else if (srcFormat - 0x1c < 2 || srcFormat == 0x1e) {
+            stride <<= 2;
+            format = 2;
+        } else {
+            sub_0c84610(6);
+            sub_0c84a70("Unknown source texture format %d!\n", sub_0b3fa80(&pSrcTex)->m_format);
+            goto fail;
+        }
+        if (!CreateFeedbackTexture(&pStaging, pDevice, pSrcTex, sub_0b3fa80(&pSrcTex)->m_format)) {
+            sub_0c84610(6);
+            sub_0c84a70("Could not create staging texture\n");
+            goto fail;
+        }
+        const uint32_t size = height * stride;
+        Unk_AllocContext bufCtx = { 0xb };
+        uint8_t* pData = (uint8_t*)sub_0c812c0(size, &bufCtx, 0x10);
+        sub_0b2ff30(pCtx, pStaging, pSrcTex);
+        sub_0b30850();   // (pCtx, pStaging, pData, size)
+        sub_0b2bba0(pCtx, (void*)&label);
+        sub_0b2ba90(pCtx, 0);
+        sub_0b2bba0(pCtx, NULL);
+        sub_0b3ac80(pCtx);
+        sub_0b3d700(&label);
+        FinalizeReadBack(&pStaging, pData, size);
+        const uint32_t width = sub_0b3fa80(&pStaging)->m_width;
+        const uint32_t outHeight = sub_0b3fa80(&pStaging)->m_height;
+        if (stride == 0)
+            stride = PixelByteSizeOf(format) * width;
+        pOut->m_pBuffer = pData;
+        pOut->m_format = format;
+        pOut->m_width = width;
+        pOut->m_height = outHeight;
+        pOut->m_stride = stride;
+        pOut->m_owned = false;
+        pOut->AllocBuffer();
+        ok = true;
+        goto done;
+    }
+fail_ownsNone:
+    ownsSrc = false;
+fail:
+    sub_0b2ba90(pCtx, 0);
+    sub_0b2bba0(pCtx, NULL);
+done:
+    sub_0b3fbf0(&pStaging);
+    if (ownsSrc)
+        sub_0b3fbf0(&pSrcTex);
+    return ok;
+}
 
 static inline uint64_t ReadTsc()
 {
@@ -867,7 +1089,8 @@ void ScreenShotAct::sub_0ba4310(int32_t index, bool pending)
 extern Unk_CameraConfig g_1a7bb00;   // "kCameraScreenShot", defined below
 
 // @func 0x00ba4490
-void sub_0ba4490()
+// Returns the camera (render-44: the caller in screen-shot-ctrl.cpp stores rax [V 0x60e9f5]).
+CameraControl* sub_0ba4490()
 {
     Unk_CameraManager* const pMgr = sub_0748060(0);
     pMgr->field_e8 |= 8;
@@ -875,7 +1098,7 @@ void sub_0ba4490()
     Unk_CameraBlend blend;
     blend.m_time.m_value = 0;
     blend.m_curve = 2;
-    sub_0749c20(pMgr, &pConfig, &blend, NULL);
+    return sub_0749c20(pMgr, &pConfig, &blend, NULL);
 }
 
 // @func 0x00ba44e0

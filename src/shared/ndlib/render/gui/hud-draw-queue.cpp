@@ -1,6 +1,7 @@
 // hud-draw-queue.cpp
 //
-// TU 1286 (0xaf0780..0xaf12ce, 17 functions).  Reconstruction by o55-rnd-7.
+// TU 1286 (0xaf0780..0xaf12ce, 17 functions).  Reconstruction by o55-rnd-7; 0xaf09b0, 0xaf0bb0,
+// 0xaf0f70 and 0xaf11a0 reviewed against the asm and recorded by render-46 (marker items end Draw).
 // Original path (assert file string at 0xaf0a2b):
 //   c:/perforce/discbot02/t1ps4final-1.11/shared/src/ndlib/render/gui/hud-draw-queue.cpp
 //
@@ -122,6 +123,7 @@ void Unk_HudDrawQueue::sub_0af0e90()
 // @func 0x00af0f70
 // Draw [N function string]: walks the NULL-terminated item list.  An item of type 0x3039 that
 // sub_0af8810 rejects suppresses the following 0x303a..0x303c items until the next 0x3039.
+// A marker item (0x3043 / 0x3044) stops the walk.
 void sub_0af0f70(Unk_WindowContext* pWin, Unk_HudListNode* pFirst)
 {
     bool skip = false;
@@ -164,7 +166,9 @@ void sub_0af0f70(Unk_WindowContext* pWin, Unk_HudListNode* pFirst)
             break;
         case 0x3043:
         case 0x3044:
-            break;
+            // [V jump table 0x1171b48: both entries go to the epilogue 0xaf117c] a marker item
+            // ends the walk (fixed by render-46; it was 'break').
+            return;
         case 0x3045:
             sub_0bac140(pWin);
             break;

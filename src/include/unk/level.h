@@ -587,3 +587,59 @@ void sub_0a29830(Unk_DMenuItem* it, const char* name, bool* pValue);   // 0xa298
 void sub_0a2bce0(Unk_DMenuItem* it, float step, float fineStep);      // 0xa2bce0 float steps [I]
 // Appended by o55-gmisc-1 (nav-game-util.cpp): same prototype as the local copies in ss-menu.cpp.
 void sub_0a29510(Unk_DMenuItem* it);   // 0xa29510 separator item (0x90 bytes)
+// Appended by render-29 (render/dev/menu-selectgeo.cpp): the int-item handler reads a third
+// argument, the new value, and returns the value [V abi 0xa29e90: rdi, esi, edx; callers
+// 0xae3aba / 0xae3e4b return its eax].  The two-argument declaration above is kept for its users.
+// a3: ecx, which 0xae3d50 preserves across an assert call and passes on; not read by the
+// handler itself [abi].  UNRESOLVED role.
+I32 sub_0a29e90(Unk_DMenuItem* it, I32 msg, I32 value, I32 a3);   // 0xa29e90
+// Appended by render-47 (render/dev/menu-selectgeo.cpp): enum item constructor (0xc0 bytes).
+// pEntries: {name, value} pairs ending with a NULL name [V 0xae34e4..0xae3511], stored at +0xb8;
+// cb at +0x90; data at +0x50 (m_data, the value's address); a at +0x48; b (stack) at +0x98
+// [V 0xa29d86..0xa29db1].  Roles of a / b UNRESOLVED (menu-selectgeo passes 0, 0).
+void sub_0a29d30(Unk_DMenuItem* it, const char* name, const void* pEntries, Unk_DMenuCallback cb,
+                 U64 data, U32 a, U64 b);   // 0xa29d30
+// Appended by render-47 (gamelib/render/dev/dmenu-render.cpp).
+// Base destructor of the menu item classes (nd-dmenu.cpp); the item classes of dmenu-render.cpp
+// tail-call it from their D1 and call it before operator delete in their D0 [V 0x8c0d70, 0x8c0d80].
+void sub_0a28c60(Unk_DMenuItem* it);   // 0xa28c60
+// The float-item handler also takes the new value in xmm0 and returns a float in xmm0 [V 0xa2bbee
+// stores xmm0 for msg 4; 0xa2bc59 converts its result to float; caller 0x8b4740 forwards xmm0 and
+// returns the handler's xmm0].  The two-argument declaration above is kept for its users.
+float sub_0a2bbd0(Unk_DMenuItem* it, I32 msg, float value);   // 0xa2bbd0
+
+// ---- render-48 (gamelib/render/dev/dmenu-render.cpp) ----
+// nd-dmenu.cpp (TU 1158): bool-item handler for an int flag (fog menu items) [abi: rdi, esi].
+bool sub_0a317e0(Unk_DMenuItem* it, I32 msg);   // 0xa317e0
+// render-48, TU 1276 (src/unsorted/tu_1276.cpp): nd-dmenu.cpp (TU 1158) helpers it calls.
+// Draw text at (x, y) scaled by the menu scale (0x1525108) [V 0xa28780]; rdi / rsi not read.
+void     sub_0a28780(void* pCtx, uint32_t color, const char* text, float x, float y);
+// The same with a style flag (rdx, read by the callee 0xbada70 [I]); rdi / rsi / rdx not read
+// directly [V 0xa287b0].
+void     sub_0a287b0(void* pCtx, uint32_t color, uint32_t style, const char* text, float x, float y);
+// The view of an item: its cached +0x78, else the first parent (+0x30) that has one (then
+// cached); +0xb0 of the result is the selected item [V 0xa28d60].  Type UNRESOLVED.
+uint8_t* sub_0a28d60(Unk_DMenuItem* it);
+struct Unk_172e1b0;   // unk/dmenu.h
+void     sub_0a28840(Unk_172e1b0* pOut, double value);   // writes '"<path>" = %f' [V 0xa28840]
+void     sub_0a2ce30(Unk_DMenuItem* it);   // destructor of the submenu item class [I] (0xa2ce30)
+extern const char* g_15250f0;   // nd-dmenu.cpp .data: separator text drawn after item names [V]
+
+// ---- render-45 ----
+// level.cpp (TU 773) 0x799dd0, same prototype as the definition: the value stored under `id` in
+// the region grid cell of a world position (render-settings.cpp passes 0x89335b6e and reads a
+// {Unk_Region**, I32 count} list from it).
+const void* sub_0799dd0(const Level* pLevel, const Unk_Vec4* pPosWs, U32 id);
+// ---- end render-45 ----
+// ---- render-42 (lensflare.cpp, TU 1167) ----
+// level.cpp 0x798fb0 (request unload); also declared locally in load-registry.cpp / level-mgr.cpp.
+void sub_0798fb0(Level* pLevel);
+// nd-dmenu.cpp (TU 1158) text item (0x98 bytes): pTextFn at +0x90, color at +0x58, text at +0x50
+// (m_data) [V 0xa29600]; lensflare.cpp 0xa42532 passes a function returning m_data.
+void sub_0a29600(Unk_DMenuItem* it, const char* (*pTextFn)(const Unk_DMenuItem*), U32 color, const char* text);
+// ---- end render-42 ----
+// ---- render-58 (particle.cpp, TU 914) ----
+// level-mgr.cpp 0x7a2e10, same prototype as the definition; particle.cpp 0x8ccbb5 calls it on
+// g_1524a70.field_48 while the manager's field_f10 countdown runs.
+void sub_07a2e10(Unk_LevelMgr* p);
+// ---- end render-58 ----

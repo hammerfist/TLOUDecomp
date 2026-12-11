@@ -176,7 +176,8 @@ void     sub_0dfc5a0(Unk_GnmxGfxContext* p, uint32_t a, uint32_t b);
 void     sub_0dfb320(Unk_GnmxGfxContext* p, uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e,
                      uint32_t f);
 void     sub_0dfc2d0(Unk_GnmxGfxContext* p, uint32_t a);
-void     sub_0dd9a50(Unk_GnmxGfxContext* p, void* q);
+void     sub_0dd9a50(Unk_GnmxGfxContext* p);   // render-1: was (p, void* q); only rdi is read [V abi 0xdd9a50; its callees
+                                              // 0xdcef10 (ret) and 0xdd5af0 read no argument], and 0xb385a0 / 0xb3ca90 pass one
 void     sub_0dfc0c0(Unk_GnmxGfxContext* p, uint16_t a, uint32_t b, uint16_t c, uint32_t d);
 void     sub_0dfcd70(Unk_GnmxGfxContext* p, const char* name);
 void     sub_0dfce20(Unk_GnmxGfxContext* p);
@@ -223,6 +224,135 @@ uint32_t sub_0dd5a20(uint32_t a);
 // TU 1849 (no path string), tail-called by ndgi-orbis-device.cpp 0xb43c50 with a texture
 // descriptor and the forwarded mip range [V abi: rdi deref, esi, edx].
 void     sub_0e071d0(void* pTexture, uint32_t a, uint32_t b);
+// ---- render-21: Gnm calls from ndgi-orbis-device.cpp (TU 1313); interface only, roles [I] ----
+uint32_t sub_0e073b0(const void* pTexture);   // data format of a T#; the u32 is passed on to sub_0ddf5d0 [V 0xb43db4]
+uint32_t sub_0e08db0(const void* pTexture);   // resource memory type of a T# (0x10 = kResourceMemoryTypeRO [N 0xb41851])
+void     sub_0e081a0(void* pTexture, uint32_t addr256);   // T# base address >> 8 (tail call from 0xb3fa70)
+// ---- render-33: Gnm calls from ndgi-orbis-device.cpp (TU 1313); interface only ----
+// TU 1848, called by 0xb3aa70 with the device context; tail of sceGnmDrawInitDefaultHardwareState350.
+// The eax result is not read by the caller.
+void     sub_0df9910(Unk_GnmxGfxContext* p);
+// TU 1836, called by 0xb3ae90 as (g_1a38dd0 / g_1a38de0, memory, byte size) [V 0xb3b2a1].
+void     sub_0dde960(void* p, void* pMemory, uint32_t size);
+// TU 1853, called by 0xb3aa70 with device context +0x40 when its first qword is set; wraps
+// sceGnmDispatchInitDefaultHardwareState.  The eax result is not read by the caller.
+void     sub_0e0b970(void* p);
+// ---- render-1: prebuilt Gnm / GpuAddress interfaces used by ndgi-orbis-device.cpp (TU 1313) ----
+// Moved from that file (cross-TU declarations belong in headers).  Interface only.
+struct Unk_GpuTilingParams;   // defined below with the GpuAddress declarations
+// Prebuilt Gnm code used by ComputeAlignemt (TU 1849 / 1585).  Roles INFERRED from the call
+// pattern (texture description, texture init, size / alignment query, tile mode).
+struct Unk_GnmTexSpec       // 0x2c bytes, field order from the stores at 0xb3e1db..0xb3e230 [V]
+{
+    uint32_t field_00;      // texture type: 0xb cube, 0xd array, 0xf multisampled array
+    uint32_t field_04;      // width
+    uint32_t field_08;      // height
+    uint32_t field_0c;      // 1
+    uint32_t field_10;      // 0
+    uint32_t field_14;      // mip count
+    uint32_t field_18;      // slice count (cubes: / 6)
+    uint32_t field_1c;      // Gnm data format (GetFormat)
+    uint32_t field_20;      // tile mode
+    uint32_t field_24;      // sub_0e091d0()
+    uint32_t field_28;      // log2 of the sample count
+};
+void     sub_0e06c80(Unk_GnmTexSpec* pSpec);                       // initialises the description
+int32_t  sub_0e06ca0(void* pTexture, const Unk_GnmTexSpec* pSpec); // 0 on success
+uint64_t sub_0e07220(const void* pTexture);                        // low dword size, high dword alignment
+int32_t  sub_0cd2410(uint32_t mode, uint32_t* pTileMode, uint32_t kind, uint32_t format, uint32_t samples);
+
+// Prebuilt Gnm (TU 1838): stencil data format for a stencil format and number type [V 0xddf440].
+uint32_t sub_0ddf440(uint32_t stencilFormat, uint32_t numberType);
+
+// Command-buffer cursor of the prebuilt Gnm code (TU 1840) [V 0xde8310]: +0x00 begin, +0x08
+// end, +0x10 write pointer, +0x18 out-of-space callback (dwords, +0x20 user data).
+struct Unk_GnmCmdCursor
+{
+    uint32_t* m_pBegin;
+    uint32_t* m_pEnd;
+    uint32_t* m_pCmd;
+    bool    (*m_pfnReserve)(Unk_GnmCmdCursor* p, uint32_t dwords, void* pUser);
+    void*     m_pUser;
+};
+// Writes a NOP packet of 'dwords' dwords at m_pCmd (one dword: 0x80000000) and advances it;
+// asks m_pfnReserve first when there is not enough room.  [V 0xde8310]
+void sub_0de8310(Unk_GnmCmdCursor* p, uint32_t dwords);
+
+// GpuAddress library (TU 1585, prebuilt): tile one untiled surface into pDst.  INFERRED from the
+// use below (the counterpart of the untiling call in FinalizeReadBack).
+int32_t sub_0cdd1b0(void* pDst, const void* pSrc, const Unk_GpuTilingParams* pTp);
+
+// Gnm DataFormat helpers (TU 1838).  INFERRED: 0xddb920 tests whether the format needs its own
+// T# (taken as 'reinterpret'); 0xddf8b0 returns channel i's destination select.
+bool     sub_0ddb920(const uint32_t* pDataFormat);
+uint32_t sub_0ddf8b0(const uint32_t* pDataFormat, uint32_t channel);
+
+// GPU-address helper (TU 1585, prebuilt): byte offset and size of one mip / slice of a T#.
+// INFERRED from the use below (the offset is added to the base address).
+int32_t sub_0cdc9f0(uint64_t* pOffset, uint64_t* pSize, const void* pTexture, uint32_t mip, uint32_t slice);
+
+// Prebuilt Gnm render-target code (TU 1839) used by 0xb425f0.  Roles INFERRED from the calls.
+struct Unk_GnmRtSpec        // render-target description, field order from 0xb42839..0xb4288f [V]
+{
+    uint32_t field_00;      // width
+    uint32_t field_04;      // height
+    uint32_t field_08;      // 0
+    uint32_t field_0c;      // slice count
+    uint32_t field_10;      // Gnm data format
+    uint32_t field_14;      // tile mode
+    uint32_t field_18;      // sub_0e091d0()
+    uint32_t field_1c;      // log2 of the sample count
+    uint32_t field_20;      // log2 of the fragment count (at most 3)
+    uint32_t field_24;      // bit 0: desc +0x28 bit 63, bit 1: desc +0x28 bit 56; other bits kept
+    uint8_t  pad_28[4];
+};
+void     sub_0df6750(Unk_GnmRtSpec* pSpec);                     // initialises the description
+int32_t  sub_0df67a0(void* pTarget, const Unk_GnmRtSpec* pSpec); // 0 on success
+// UNRESOLVED: 0xdf72d0 also reads r9, which the caller never sets (left from earlier calls).
+int32_t  sub_0df72d0(void* pTarget, const void* pTexture, uint32_t mip, uint32_t fragments, uint64_t a4);
+uint32_t sub_0df6b90(void* pTarget, uint32_t format);
+uint64_t sub_0df7000(const void* pTarget);                       // low dword size, high dword alignment
+uint64_t sub_0df70a0(const void* pTarget);                       // same for the second surface
+uint32_t sub_0df7930(void* pTarget, uint32_t addr256);
+void     sub_0df7ca0(void* pTarget, uint32_t addr256);
+
+// Prebuilt Gnm depth-target code (TU 1838) used by 0xb42c70.  Roles INFERRED from the calls.
+struct Unk_GnmDepthSpec     // depth-target description, field order from 0xb42ec6..0xb42efa [V]
+{
+    uint32_t field_00;      // width
+    uint32_t field_04;      // height
+    uint32_t field_08;      // 0
+    uint32_t field_0c;      // slice count
+    uint32_t field_10;      // sub_0ddf630(data format)
+    uint32_t field_14;      // 1 with a stencil plane
+    uint32_t field_18;      // tile mode
+    uint32_t field_1c;      // sub_0e091d0()
+    uint32_t field_20;      // log2 of the sample count
+    uint32_t field_24;      // bit 0 set by the caller
+};
+void     sub_0ddf9f0(Unk_GnmDepthSpec* pSpec);
+uint32_t sub_0ddf630(const uint32_t* pDataFormat);
+int32_t  sub_0ddfa40(void* pTarget, const Unk_GnmDepthSpec* pSpec);   // 0 on success
+uint64_t sub_0de02c0(const void* pTarget);                            // result unused here
+uint64_t sub_0de0380(const void* pTarget);                            // low dword size, high dword alignment
+void     sub_0de10b0(void* pTarget, uint32_t addr256);
+void     sub_0de1370(void* pTarget, uint32_t addr256);
+void     sub_0de1630(void* pTarget, uint32_t addr256);
+void     sub_0de1930(void* pTarget, uint32_t addr256);
+
+// Gnm V# initialisers (TU 1838) used by 0xb43120.  Roles INFERRED from the arguments.
+void sub_0dde840(void* pVSharp, const void* pBase, uint32_t size);                    // bytes
+void sub_0dde770(void* pVSharp, const void* pBase, uint32_t stride, uint32_t count);  // structured
+void sub_0dde870(void* pVSharp, const void* pBase, uint32_t size);                    // no format
+// ---- end render-1 ----
+
+// ---- render-56: Gnmx calls from TU 1317 (src/unsorted/tu_1317.cpp); interface only ----
+// TU 1829 (gnmx/gfxcontext.cpp): counterpart of sub_0dd9a50 on a stack context, called last
+// [V 0xb4fba0, 0xb4fcae, 0xb4fd19]; role (destructor) [I].
+void     sub_0dd9a80(Unk_GnmxGfxContext* p);
+// TU 1848: one command with argument 1 into the context's command buffer [V 0xb4fd11]; role [I].
+void     sub_0dfd0a0(Unk_GnmxGfxContext* p, uint32_t a);
+// ---- end render-56 ----
 #endif // UNK_GNMX_H
 
 // GpuAddress (SDK) used by FinalizeReadBack (0xb40620, TU 1313); interface only.

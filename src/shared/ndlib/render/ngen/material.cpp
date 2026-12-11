@@ -13,18 +13,24 @@
 // SetupTechniques, AllocateBuffers, PrepareConstants; HexToVal is an inlined helper.
 // Layouts are in unk/render.h, section "ngen/material.cpp (TU 1329, render-4)".
 //
-// 65 of 79 functions are here.  Not reconstructed (released): 0xb66700 (Initialize, 5595 bytes),
-// 0xb68830, 0xb6a460 / 0xb6a7b0 (vertex 'Apply': need ndgi vertex-stream helpers of TU 1313 that
-// have no declarations yet), 0xb6b770 (material setup, 1458 bytes), 0xb6bd30 (NameToNameId: the
-// strtok delimiter at 0x117eb3a is not decoded), 0xb6c0e0, the shader-pool code inlined from
+// 78 of 79 functions after render-28.  Second pass by render-28: 0xb68830, the vertex 'Apply' pair
+// 0xb6a460 / 0xb6a7b0, 0xb6b770 (material setup), NameToNameId 0xb6bd30 (delimiter "," at
+// 0x117eb3a), 0xb6c0e0 (pass slots from g_14f1a10), the shader-pool code inlined from
 // '.\ndlib/render/ngen/shader-pool.h' (0xb6c4e0 / 0xb6cc30 get, 0xb6c9c0 / 0xb6d110 release,
-// 0xb6c840 / 0xb6cf90 two Unk_HashTable::Insert instantiations), and the static initialiser 0xb6d380.
+// 0xb6c840 / 0xb6cf90 two Unk_HashTable::Insert instantiations) and the static initialiser 0xb6d380.
+// render-43 added Initialize 0xb66700 (shader info from its description): 79 of 79.  Its
+// signature is now void / bool a6 (see unk/render.h).  Offsets it reads in padding of the shared
+// structs go through the file-local InitField accessor.
+// Not reconstructed: none.
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
 
 #include "unk/nd-tu-statics.h"
 #include "unk/assert.h"
+#include "unk/memory.h"           // Unk_SpinLockAcquire / Release
+#include "unk/ndlib-util.h"       // StringToStringId
+#include "unk/hash.h"             // sub_0c68580 (FNV-1)
 #include "unk/corelib-memory.h"   // sub_0c81070 (operator delete[]), sub_0c7d290
 #include "unk/startup.h"          // PushAllocator, PopAllocator, g_1524a70
 #include "unk/level.h"            // g_181a770
@@ -267,6 +273,361 @@ Unk_NgenShaderInfo::Unk_NgenShaderInfo()
     memset(this, 0, sizeof(*this));
 }
 
+// ---- render-43: Initialize (0xb66700) ----
+// Offsets read by Initialize that are padding in the shared declarations (INFERRED overlays,
+// [V 0xb66746..0xb67cab]): shader description +0x00 sampler count / +0x10 samplers (0x3c),
+// +0x04 texture count / +0x18 textures (8 bytes: name index, semantic index, slot), +0x08
+// constant-buffer count / +0x20 Unk_CBufferDesc; shader info +0x10 type-3 slot count, +0x24
+// link flags, +0x28 byte; material record +0x00 name, texture slot +0x00 name; source +0x18
+// count / +0x20 (hint record, +0x10 name); link / registry info +0x18 / +0x14 flags.
+struct Init_TexDesc
+{
+    uint16_t m_name;   // +0x00 string-table index
+    uint16_t m_sem;    // +0x02 string-table index (link name)
+    uint32_t m_slot;   // +0x04
+};
+template <typename T>
+static inline T& InitField(const void* p, size_t offset)
+{
+    return *(T*)((char*)p + offset);
+}
+static inline const Unk_NgenSamplerDesc* InitSamplers(const Unk_NgenShaderDesc* d)
+{
+    return InitField<const Unk_NgenSamplerDesc*>(d, 0x10);
+}
+static inline const Init_TexDesc* InitTextures(const Unk_NgenShaderDesc* d)
+{
+    return InitField<const Init_TexDesc*>(d, 0x18);
+}
+static inline const Unk_CBufferDesc* InitCBuffers(const Unk_NgenShaderDesc* d)
+{
+    return InitField<const Unk_CBufferDesc*>(d, 0x20);
+}
+
+// Texture binding of parameter-binding.h ('BaseTextureBinding' [N] assert function): texIndex in
+// bits 0..7, hwIndex in bits 8..14, type in bits 15..16.  The default constructor only sets the
+// type to 3, leaving the other bits as they were (the image ORs 0x18000 into uninitialised
+// stack and new[] memory).
+struct BaseTextureBinding
+{
+    uint32_t m_bits;
+    BaseTextureBinding() { m_bits |= 0x18000; }
+    BaseTextureBinding(uint64_t hwIndex, uint32_t texIndex, uint32_t type)
+    {
+        RECON_ASSERT(hwIndex < (1 << 7), "hwIndex < (1<<7)", ".\\ndlib/render/shading/parameter-binding.h",
+                     "BaseTextureBinding", 0x26);
+        RECON_ASSERT(texIndex < (1 << 8), "texIndex < (1<<8)", ".\\ndlib/render/shading/parameter-binding.h",
+                     "BaseTextureBinding", 0x27);
+        m_bits = (uint8_t)texIndex + (((uint32_t)hwIndex << 8) & 0x7f00) + (type << 15);
+    }
+};
+static const uint32_t kNumBindingSlots = 32;   // [N] name; value from the frame (0x20 entries)
+
+// strncmp(a, b, n) == 0 as inlined in Initialize [V 0xb672f8].
+static inline bool StrNEqual(const char* a, const char* b, uint32_t n)
+{
+    for (; n != 0; --n, ++a, ++b) {
+        if (*b == 0 || *a != *b)
+            return *a == *b;
+        if (*a == 0)
+            return true;
+    }
+    return true;
+}
+
+// @func 0x00b66700
+// 'Initialize' [N assert function]: a shader info from its description.  Slot ranges (min..max)
+// of the textures, samplers and constant buffers of types 1 and 3; the sampler and texture
+// arrays; a report when type-1 buffers and slots disagree; a copy of 'name'.  Textures bind a
+// mesh-shader link (semantic name) or a texture of the material record with the same name
+// (g_tLightMap patched with sub_0b43c70 under render option +0x21c); samplers named '...CSamp'
+// take two flags from the matching material texture.  Link textures become runtime (type 1)
+// or instance (type 2) bindings; the constant buffers of types 1 and 3 are registered in
+// g_1a53ad0 and the link flags of their parameters ORed into +0x24.
+// Original behaviour kept: a sampler name shorter than 5 characters is compared from before
+// its start; the bindings' uninitialised bits are kept.
+void sub_0b66700(Unk_NgenShaderInfo* info, const Unk_NgenStringTable* table, Unk_NgenShaderDesc* desc,
+                 Unk_GeoMatSrc* rec, Unk_GeoMatSource* src, bool flag, bool a6, const char* name)
+{
+    const Unk_GeoTexSlot* slots = rec->m_28;
+    const uint64_t numSlots = rec->m_38;
+    InitField<uint8_t>(info, 0x28) = (uint8_t)a6;
+    info->m_00 = desc->m_28;
+    info->m_08 = desc->m_30;
+    RECON_ASSERTF(info->m_08 != 0, "m_shaderBinarySize > 0", s_file, "Initialize", 0x1c1, "Shader: %s",
+                  InitField<const char*>(rec, 0));
+    Unk_1a7a090* links = sub_0b965d0();
+    info->m_3c = 0;
+    info->m_50 = 0;
+
+    // Slot ranges.
+    const uint32_t numTex = InitField<uint32_t>(desc, 0x04);
+    uint32_t texMin = 0xffffffff, texMax = 0;
+    for (uint64_t i = 0; i < numTex; ++i) {
+        const uint32_t v = InitTextures(desc)[i].m_slot;
+        if (texMin > v)
+            texMin = v;
+        if (texMax < v)
+            texMax = v;
+    }
+    const uint32_t numSamp = InitField<uint32_t>(desc, 0x00);
+    uint32_t sampMin = 0xffffffff, sampMax = 0;
+    for (uint64_t i = 0; i < numSamp; ++i) {
+        const uint32_t v = (uint32_t)InitSamplers(desc)[i].m_04;
+        if (sampMin > v)
+            sampMin = v;
+        if (sampMax < v)
+            sampMax = v;
+    }
+    const uint64_t numCb = InitField<uint32_t>(desc, 0x08);
+    uint32_t cbMin = 0xffffffff, cbMax = 0, cb3Min = 0xffffffff, cb3Max = 0;
+    uint32_t numCb1 = 0, numCb3 = 0;
+    for (uint64_t i = 0; i < numCb; ++i) {
+        const Unk_CBufferDesc* cb = &InitCBuffers(desc)[i];
+        if (cb->m_type == 3) {
+            if (cb3Min > cb->m_20)
+                cb3Min = cb->m_20;
+            if (cb3Max < cb->m_20)
+                cb3Max = cb->m_20;
+            info->m_50 = ++numCb3;
+        } else if (cb->m_type == 1) {
+            if (cbMin > cb->m_20)
+                cbMin = cb->m_20;
+            if (cbMax < cb->m_20)
+                cbMax = cb->m_20;
+            info->m_3c = ++numCb1;
+        }
+    }
+    uint32_t cbSlots = cbMax + 1 - cbMin;
+    if (cbMin > cbMax) {
+        cbMin = 0;
+        cbSlots = 0;
+    }
+    uint32_t cb3Slots = cb3Max + 1 - cb3Min;
+    if (cb3Min > cb3Max) {
+        cb3Min = 0;
+        cb3Slots = 0;
+    }
+    info->m_2c = cbMin;
+    info->m_0c = cbSlots;
+    info->m_30 = cb3Min;
+    InitField<uint32_t>(info, 0x10) = cb3Slots;
+    uint32_t sampSlots = sampMax + 1 - sampMin;
+    if (sampMin > sampMax) {
+        sampMin = 0;
+        sampSlots = 0;
+    }
+    uint32_t texSlots = 1 - texMin + texMax;
+    if (texMin > texMax) {
+        texMin = 0;
+        texSlots = 0;
+    }
+    info->m_34 = sampMin;
+    info->m_14 = sampSlots;
+    info->m_38 = texMin;
+    info->m_18 = texSlots;
+    info->m_68 = sampSlots ? (Unk_NgenSamplerDesc*)operator new[]((uint64_t)sampSlots * 0x3c) : NULL;
+    info->m_70 = texSlots ? (Unk_NgenTexEntry*)operator new[]((uint64_t)texSlots << 4) : NULL;
+
+    if ((numCb1 != 0) != (cbSlots != 0)) {
+        const char* matName = "???";
+        const char* hint = "???";
+        if (rec)
+            matName = InitField<const char*>(rec, 0);
+        if (src && InitField<int32_t>(src, 0x18) > 0) {
+            const void* h = *InitField<const void* const*>(src, 0x20);
+            if (h)
+                hint = InitField<const char*>(h, 0x10);
+        }
+        char msg[0x400];
+        sub_037d320(msg,
+                    "Mismatch between const buffer infos and slots: Run 'bl forceshader' on your level...\n"
+                    "  Material name: %s\n  Geometry hint: %s",
+                    matName, hint);
+        sub_0c84610(6);
+        sub_0c84a70("%s\n", msg);
+        RECON_ASSERTF(false, (const char*)NULL, s_file, "Initialize", 0x200, "%s", msg);
+    }
+
+    char* copy = (char*)operator new[](strlen(name) + 1);
+    info->m_88 = copy;
+    strcpy(copy, name);
+    for (uint64_t i = 0; i < info->m_18; ++i)
+        info->m_70[i].m_type = 0;
+    for (uint64_t i = 0; i < info->m_14; ++i)
+        info->m_68[i].m_04 = -1;
+    InitField<uint32_t>(info, 0x24) = 0;
+
+    // Textures.
+    for (uint32_t i = 0; i < InitField<uint32_t>(desc, 0x04); ++i) {
+        const Init_TexDesc* t = &InitTextures(desc)[i];
+        const char* texName = StrTableGet(table, t->m_name);
+        Unk_NgenTexEntry* e = &info->m_70[t->m_slot - info->m_38];
+        e->m_type = 0;
+        const char* sem = StrTableGet(table, t->m_sem);
+        const char* linkName = *sem ? sem : NULL;
+        const bool isLightMap = g_181a770[0x21c] ? strcmp(texName, "g_tLightMap") == 0 : false;
+        if (linkName) {
+            const Unk_MeshShaderLink* link = links->Find(sub_0b95fa0(0xffffff, linkName));
+            if (link) {
+                e->m_type = 2;
+                e->m_08 = (Unk_NgenTexObj*)link;
+                InitField<uint32_t>(info, 0x24) |= InitField<uint32_t>(link, 0x18);
+            }
+        } else {
+            for (uint64_t k = 0; k < numSlots; ++k) {
+                if (!StrEqual(texName, InitField<const char*>(&slots[k], 0)))
+                    continue;
+                Unk_LoadedTexture* tex = FindTextureById(g_1820740, slots[k].m_20, false);
+                if (!tex)
+                    continue;
+                e->m_type = 1;
+                e->m_08 = (Unk_NgenTexObj*)tex;
+                if (g_181a770[0x21c] && isLightMap)
+                    sub_0b43c70((void* const*)((char*)tex + 0x10));
+                break;
+            }
+        }
+    }
+
+    // Samplers.
+    for (uint32_t i = 0; i < InitField<uint32_t>(desc, 0x00); ++i) {
+        const Unk_NgenSamplerDesc* s = &InitSamplers(desc)[i];
+        Unk_NgenSamplerDesc* dst = &info->m_68[(uint32_t)(s->m_04 - info->m_34)];
+        *dst = *s;
+        const char* sn = StrTableGet(table, *(const uint16_t*)dst);
+        const uint64_t len = strlen(sn);
+        const uint32_t stem = (uint32_t)len - 5;
+        if (!StrEqual(sn + stem, "CSamp"))
+            continue;
+        const uint32_t numRecSlots = rec->m_38;
+        for (uint32_t k = 0; k < numRecSlots; ++k) {
+            const char* slotName = InitField<const char*>(&rec->m_28[k], 0);
+            if ((uint32_t)strlen(slotName) != (uint32_t)len - 2 || stem == 0)
+                continue;
+            if (!StrNEqual(slotName, sn, stem))
+                continue;
+            const Unk_GeoTexture* g = &src->m_40[rec->m_28[k].m_18];
+            dst->m_0c = InitField<uint8_t>(g, 0x10) ? 0 : 2;
+            dst->m_10 = InitField<uint8_t>(g, 0x11) ? 0 : 2;
+            break;
+        }
+    }
+
+    // Link texture bindings.
+    info->m_1c = 0;
+    info->m_20 = 0;
+    BaseTextureBinding runtime[kNumBindingSlots];
+    BaseTextureBinding instance[kNumBindingSlots];
+    for (uint64_t i = 0; i < info->m_18; ++i) {
+        const Unk_NgenTexEntry* e = &info->m_70[i];
+        if (e->m_type != 2)
+            continue;
+        const Unk_MeshShaderLink* link = (const Unk_MeshShaderLink*)e->m_08;
+        if (link->m_1c == 1 && link->m_blockType == 6) {
+            const uint32_t n = info->m_20++;
+            instance[n] = BaseTextureBinding(i, link->m_offset, 2);
+        } else if (link->m_1c == 0 && link->m_blockType == 6) {
+            const uint32_t n = info->m_1c++;
+            runtime[n] = BaseTextureBinding(i, link->m_offset, 1);
+        } else {
+            RECON_ASSERT(false, "0", s_file, "Initialize", 0x28d);
+        }
+    }
+    RECON_ASSERT(info->m_1c < kNumBindingSlots, "m_numRuntimeTextureBindings < kNumBindingSlots", s_file,
+                 "Initialize", 0x292);
+    if (info->m_1c) {
+        BaseTextureBinding* b = (BaseTextureBinding*)operator new[]((uint64_t)info->m_1c << 2);
+        for (uint64_t k = 0; k < info->m_1c; ++k)
+            b[k].m_bits |= 0x18000;   // the default constructor
+        info->m_78 = (uint32_t*)b;
+        for (uint32_t k = 0; k < info->m_1c; ++k)
+            info->m_78[k] = runtime[k].m_bits;
+    }
+    RECON_ASSERT(info->m_20 < kNumBindingSlots, "m_numInstanceTextureBindings < kNumBindingSlots", s_file,
+                 "Initialize", 0x29b);
+    if (info->m_20) {
+        BaseTextureBinding* b = (BaseTextureBinding*)operator new[]((uint64_t)info->m_20 << 2);
+        for (uint64_t k = 0; k < info->m_20; ++k)
+            b[k].m_bits |= 0x18000;   // the default constructor
+        info->m_80 = (uint32_t*)b;
+        for (uint32_t k = 0; k < info->m_20; ++k)
+            info->m_80[k] = instance[k].m_bits;
+    }
+
+    // Constant buffers of type 1.
+    const char* recName = InitField<const char*>(rec, 0);
+    if (info->m_0c != 0) {
+        const uint32_t n = info->m_3c;
+        info->m_48 = (uint32_t*)operator new[]((uint64_t)n * 4);
+        info->m_40 = (const Unk_CBufferInfo**)operator new[]((uint64_t)n * 8);
+        int32_t iConstantBuffer = 0;
+        for (uint32_t i = 0; i < InitField<uint32_t>(desc, 0x08); ++i) {
+            const Unk_CBufferDesc* cb = &InitCBuffers(desc)[i];
+            if (cb->m_type != 1)
+                continue;
+            info->m_48[iConstantBuffer] = cb->m_20;
+            info->m_40[iConstantBuffer] = sub_0b63c70(&g_1a53ad0, table, cb, flag, a6,
+                                                      info->m_88, (void*)recName);
+            ++iConstantBuffer;
+        }
+        RECON_ASSERT((uint32_t)iConstantBuffer == info->m_3c, "iConstantBuffer == m_numConstantBufferInfos",
+                     s_file, "Initialize", 0x2b7);
+    } else {
+        info->m_40 = NULL;
+        info->m_48 = NULL;
+    }
+
+    // Link flags of the constant-buffer parameters (semantic name, else the parameter name).
+    for (uint32_t i = 0; i < InitField<uint32_t>(desc, 0x08); ++i) {
+        const Unk_CBufferDesc* cb = &InitCBuffers(desc)[i];
+        for (int64_t j = 0; j < cb->m_numParams; ++j) {
+            const Unk_NgenParamDesc* p = (const Unk_NgenParamDesc*)((const char*)cb->m_pParams + j * 0x20);
+            if (p->pad_06[0] == 0)
+                continue;
+            const char* pname = StrTableGet(table, p->m_02);
+            const char* psem = StrTableGet(table, p->m_04);
+            uint32_t key;
+            if (*psem) {
+                uint32_t id = 0xffffff;
+                for (uint64_t k = 0; k < 0x83; ++k)
+                    if (StrEqualNoCase(g_14f11e0[k].m_pName, psem)) {
+                        id = g_14f11e0[k].m_id;
+                        break;
+                    }
+                key = sub_0b95fa0(id, NULL);
+            } else {
+                if (*pname == 0)
+                    continue;
+                key = sub_0b95fa0(0xffffff, pname);
+            }
+            const Unk_MeshShaderLink* link = links->Find(key);
+            if (link)
+                InitField<uint32_t>(info, 0x24) |= InitField<uint32_t>(link, 0x18);
+        }
+    }
+
+    // Constant buffers of type 3.
+    if (InitField<uint32_t>(info, 0x10) != 0) {
+        const uint32_t n = info->m_50;
+        info->m_60 = (uint32_t*)operator new[]((uint64_t)n * 4);
+        info->m_58 = (const Unk_CBufferInfo**)operator new[]((uint64_t)n * 8);
+        int32_t k = 0;
+        for (uint32_t i = 0; i < InitField<uint32_t>(desc, 0x08); ++i) {
+            const Unk_CBufferDesc* cb = &InitCBuffers(desc)[i];
+            if (cb->m_type != 3)
+                continue;
+            info->m_60[k] = cb->m_20;
+            info->m_58[k] = sub_0b63c70(&g_1a53ad0, table, cb, flag, a6, info->m_88, (void*)recName);
+            InitField<uint32_t>(info, 0x24) |= InitField<uint32_t>(info->m_58[k], 0x14);
+            ++k;
+        }
+    } else {
+        info->m_58 = NULL;
+        info->m_60 = NULL;
+    }
+}
+
 // @func 0x00b67ce0
 // Releases a shader info's arrays; each constant-buffer info is first removed from the
 // registry g_1a53ad0.  The arrays are freed only when 'free' is set.  Caller sub_0b687a0.
@@ -503,6 +864,19 @@ bool sub_0b682f0(Unk_NgenTechnique* t, const Unk_NgenStringTable* table, bool fl
     t->m_70 = d->m_1c ? 2 : 0;
     t->m_74 = true;
     return true;
+}
+
+// @func 0x00b68830
+// Number of type-1 texture slots of both shaders (the count sub_0b68d80 fills).  Callers
+// sub_0afda60, FindTextureFromMaterial.
+int32_t sub_0b68830(const Unk_NgenTechnique* t)
+{
+    int32_t n = 0;
+    for (uint64_t i = 0; i < t->m_00->m_18; ++i)
+        n += t->m_00->m_70[i].m_type == 1;
+    for (uint64_t i = 0; i < t->m_08->m_18; ++i)
+        n += t->m_08->m_70[i].m_type == 1;
+    return n;
 }
 
 // @func 0x00b68d80
@@ -923,6 +1297,99 @@ void sub_0b6a3e0(Unk_NgenBindings* b, bool free)
     b->m_30 = NULL;
 }
 
+// The 16-byte V# (same definition as the file-local one of ndgi-orbis-device.cpp).
+struct Unk_NdgiQword2 { uint64_t m_00; uint64_t m_08; };
+
+// Vertex-stream arguments of the vertex 'Apply' 0xb6a460 (passed through to PrepareVertexStreams;
+// the two 32-bit words are arguments that function does not read) [V 0xb6a620].  File-local.
+struct Unk_NgenVertexStreamArgs
+{
+    void*           m_layout;    // +0x00 input layout (sub_0b2a750 reads its element count)
+    uint32_t        m_08;
+    uint8_t         pad_0c[4];
+    void* const*    m_ppBuf;     // +0x10
+    const uint32_t* m_pStrides;  // +0x18
+    uint32_t        m_20;
+    uint8_t         pad_24[4];
+    const uint32_t* m_pOffsets;  // +0x28
+    uint32_t        m_count;     // +0x30
+};
+
+// Sets constant buffers, samplers, textures and vertex buffers of a vertex shader, then the
+// shader: through sub_0b31930 when the bindings use the fused path (m_38), else separately.
+static inline void ApplyVertexBindings(Unk_NgenBindings* b, Unk_GfxContext* pCtx, void* const* cbs,
+                                       void* const* tex, Unk_NdgiQword2* vsharps, uint32_t numVsharps)
+{
+    if (b->m_38) {
+        sub_0b31930(pCtx, cbs, b->m_numConstantBuffers, tex, b->m_numTextures, (void* const*)vsharps,
+                    numVsharps, SamplerSharps(), b->m_3c);
+    } else {
+        SetVsConstantBuffers(pCtx, b->m_00, b->m_numConstantBuffers, cbs);
+        SetVsSamplers(pCtx, b->m_10, b->m_numSamplers, b->m_phSamplers);
+        SetVsTextures(pCtx, b->m_20, b->m_numTextures, tex);
+        sub_0b2f3b0(pCtx, vsharps, numVsharps);
+    }
+    sub_0b4c540(pCtx, b->m_30);
+}
+
+// @func 0x00b6a460
+// Vertex 'Apply' [N assert function] with vertex streams: the streams are prepared into buffer
+// objects (PrepareVertexStreams), each must be valid ('vertexBuffers[i].HasValidData()'), and
+// their V#s are bound with the bindings.  Caller sub_0b6af60.
+void sub_0b6a460(Unk_NgenBindings* b, Unk_GfxContext* pCtx, const Unk_NgenCbView* views,
+                 void* const* texA, void* const* texB, Unk_NgenRuntimeTex* const* pRuntime,
+                 void* streams)
+{
+    const Unk_NgenVertexStreamArgs* s = (const Unk_NgenVertexStreamArgs*)streams;
+    void* cbs[64] = {};
+    void* tex[64] = {};
+    if ((views && b->m_numConstantBuffers) || b->m_numTextures)
+        sub_0b69730(b, pCtx, views, texA, texB, pRuntime, cbs, tex);
+    Unk_NdgiQword2 vsharps[16];
+    uint32_t n = 0;
+    if (s != NULL) {
+        n = sub_0b2a750((void**)&s->m_layout);
+        void* vertexBuffers[16] = {};
+        PrepareVertexStreams(vertexBuffers, s->m_layout, (void*)(uintptr_t)s->m_08, s->m_ppBuf,
+                             s->m_pStrides, (void*)(uintptr_t)s->m_20, s->m_pOffsets, s->m_count);
+        for (uint32_t i = 0; i < n; ++i) {
+            RECON_ASSERT(sub_0b438f0(&vertexBuffers[i]), "vertexBuffers[i].HasValidData()", s_file,
+                         "Apply", 0x634);
+            vsharps[i] = sub_0b43960(&vertexBuffers[i]);
+        }
+    }
+    ApplyVertexBindings(b, pCtx, cbs, tex, vsharps, n);
+}
+
+// @func 0x00b6a7b0
+// Vertex 'Apply' [N] with V#s: for each attribute of the technique's input signature, the V#
+// of its semantic slot, or the shared error stream's when that slot has no base address.
+// Caller sub_0b6b000.
+void sub_0b6a7b0(Unk_NgenBindings* b, Unk_GfxContext* pCtx, const Unk_NgenCbView* views,
+                 void* const* texA, void* const* texB, Unk_NgenRuntimeTex* const* pRuntime,
+                 void* vertexBuffers, const Unk_NgenTechnique* pTechInfo)
+{
+    const Unk_NdgiQword2* pBuffers = (const Unk_NdgiQword2*)vertexBuffers;
+    void* cbs[64] = {};
+    void* tex[64] = {};
+    if ((views && b->m_numConstantBuffers) || b->m_numTextures)
+        sub_0b69730(b, pCtx, views, texA, texB, pRuntime, cbs, tex);
+    // +0x10 attribute count (signed compares), +0x18 0x10-byte attributes with the semantic index
+    // at +4 ('pTechInfo->m_pAttribs[i].m_semanticIndex') [V 0xb6a92d, 0xb6a954].
+    Unk_NdgiQword2 vsharps[16];
+    for (int64_t i = 0; i < (int32_t)pTechInfo->m_10; ++i) {
+        const int32_t* pAttribs = (const int32_t*)pTechInfo->m_18;
+        RECON_ASSERT(pAttribs[i * 4 + 1] < 16, "pTechInfo->m_pAttribs[i].m_semanticIndex < 16", s_file,
+                     "Apply", 0x65f);
+        const Unk_NdgiQword2* pBuffer = &pBuffers[((const int32_t*)pTechInfo->m_18)[i * 4 + 1]];
+        if (sub_0b43eb0((const uint32_t*)pBuffer))
+            vsharps[i] = *pBuffer;
+        else
+            vsharps[i] = sub_0b43960((void* const*)&sub_0b56530()->m_vtxBuf);
+    }
+    ApplyVertexBindings(b, pCtx, cbs, tex, vsharps, (uint32_t)(int32_t)pTechInfo->m_10);
+}
+
 // @func 0x00b6aad0
 // Vertex constant buffers only.
 void sub_0b6aad0(Unk_NgenBindings* b, Unk_GfxContext* pCtx, const Unk_NgenCbView* views)
@@ -1111,6 +1578,127 @@ Unk_NgenMaterial::Unk_NgenMaterial()
     m_10 = NULL;
 }
 
+uint32_t NameToNameId(void* pUnused, const char* rawName);   // 0xb6bd30, below (inlined here)
+
+// Unk_GeoMatSrc fields inside its padding, read by sub_0b6b770 [V 0xb6b7c2, 0xb6b876, 0xb6bcab,
+// 0xb6bcce, 0xb6bcd7].  File-local accessors.
+static inline const char* GeoMatSrcName(const Unk_GeoMatSrc* r)          // +0x00 'rawName'
+{
+    return *(const char* const*)r;
+}
+static inline const char* const* GeoMatSrcDefines(const Unk_GeoMatSrc* r)   // +0x10
+{
+    return *(const char* const* const*)((const uint8_t*)r + 0x10);
+}
+static inline int32_t GeoMatSrcNumDefines(const Unk_GeoMatSrc* r)        // +0x30
+{
+    return *(const int32_t*)((const uint8_t*)r + 0x30);
+}
+static inline int32_t GeoMatSrc3c(const Unk_GeoMatSrc* r)                // +0x3c
+{
+    return *(const int32_t*)((const uint8_t*)r + 0x3c);
+}
+static inline uint32_t GeoMatSrc40(const Unk_GeoMatSrc* r)               // +0x40
+{
+    return *(const uint32_t*)((const uint8_t*)r + 0x40);
+}
+
+// The pass as allocated by sub_0b6b770: 0x38 bytes, +0x28 the owning material [V 0xb6bb30,
+// 0xb6bb8a].  The shared Unk_NgenMatParam declares the first 0x28 bytes.  File-local.
+struct Unk_NgenMatPass
+{
+    Unk_NgenMatParam  m_param;
+    Unk_NgenMaterial* m_28;
+    uint64_t          m_30;
+};
+
+// @func 0x00b6b770
+// Builds a material from a compiled instance: name id (NameToNameId inlined), one pass per
+// technique (sub_0b6abc0 with the preprocessed vertex/pixel blob paths when the effect is in the
+// binary), the scope-2 constant-buffer pool, and m_61 = some define starts with "ND_WATER".
+// Caller CompileMaterialJob.
+void sub_0b6b770(Unk_NgenMaterial* m, void* pDevice, int32_t a, Unk_NgenMatInst* inst, bool flag,
+                 Unk_GeoBuildArgs* args, Unk_GeoMatSrc* rec)
+{
+    m->m_10 = (Unk_NgenMatParamSet**)inst;   // the instance (its first word is the source record)
+    m->m_00 = inst->m_10;
+    m->m_64 = NameToNameId(NULL, inst && inst->m_00 ? GeoMatSrcName(inst->m_00) : NULL);
+    m->m_68 = GeoMatSrc40(rec);
+
+    char dir[0x400];
+    const char* root = (const char*)g_1524a70.field_00;
+    sub_037d320(dir, "%s/shader12/%s/%s", flag ? root + 0x1598 : root + 0x1998, rec->m_08,
+                (const char*)rec->m_18);
+    uint64_t key = 0;
+    if (const char* hex = (const char*)rec->m_18)
+        for (; *hex; ++hex)
+            key = (key << 4) | HexToVal(*hex);
+    Unk_NgenEffect* effect = NULL;
+    if (args)
+        effect = sub_0afeee0(args, rec->m_08, key);
+
+    if (m->m_00 == 0) {
+        m->m_08 = NULL;
+    } else {
+        m->m_08 = new Unk_NgenMatParam*[m->m_00];
+        for (uint32_t i = 0; i < m->m_00; ++i) {
+            m->m_08[i] = NULL;
+            Unk_NgenTechnique* t = inst->m_18[i];
+            if (t == NULL)
+                continue;
+            // The two path buffers are block-scoped and the pointers outlive them: the image
+            // places the vertex path in the same stack slot as 'pass' below, which is cleared
+            // before sub_0b6abc0 reads the path [V 0xb6ba9b, 0xb6bb12].  Original bug, kept.
+            const char* vsPath = NULL;
+            const char* psPath = NULL;
+            if (effect) {
+                const Unk_NgenTechniqueDesc* d = &effect->m_00[i];
+                const char* name2 = StrTableGet(args->m_28, d->m_02);
+                const char* name0 = StrTableGet(args->m_28, d->m_00);
+                if (name2 && name0) {
+                    char vs[0x400];
+                    char ps[0x400];
+                    sub_037d320(vs, "%s/.preproc%s.%s.vertex.blob", dir, name2, name0);
+                    sub_037d320(ps, "%s/.preproc%s.%s.pixel.blob", dir, name2, name0);
+                    vsPath = vs;
+                    psPath = ps;
+                }
+            }
+            Unk_NgenMatPass pass = {};
+            if (sub_0b6abc0(&pass.m_param, pDevice, t, (void*)vsPath, (void*)psPath)) {
+                m->m_08[i] = (Unk_NgenMatParam*)new Unk_NgenMatPass();
+                *(Unk_NgenMatPass*)m->m_08[i] = pass;
+                ((Unk_NgenMatPass*)m->m_08[i])->m_28 = m;
+            }
+        }
+        const int32_t n = GeoMatSrc3c(inst->m_00);
+        sub_0b62040(&m->m_20, 2, n > 9 ? n : 10);
+    }
+
+    // UNRESOLVED: the low byte of 'a' is stored as is (a bool in the original); the shared
+    // declaration keeps int32_t.
+    *(uint8_t*)&m->m_60 = (uint8_t)a;
+    m->m_61 = 0;
+    const int32_t numDefines = GeoMatSrcNumDefines(rec);
+    for (int64_t i = 0; i < numDefines; ++i)
+        if (strncmp(GeoMatSrcDefines(rec)[i], "ND_WATER", 8) == 0)
+            m->m_61 = 1;
+}
+
+// @func 0x00b6bd30
+// String id of the first ','-separated token of a name (delimiter string ",", 0x117eb3a), 0 for
+// NULL or "".  The first argument is not read (UNRESOLVED: probably 'this').  No direct callers.
+uint32_t NameToNameId(void* pUnused, const char* rawName)
+{
+    (void)pUnused;
+    if (rawName == NULL || *rawName == 0)
+        return 0;
+    RECON_ASSERT(strlen(rawName) < 256, "strlen(rawName) < 256", s_file, "NameToNameId", 0x809);
+    char name[256];
+    strcpy(name, rawName);
+    return StringToStringId(strtok(name, ","), true);
+}
+
 // @func 0x00b6bdd0
 void* sub_0b6bdd0(const Unk_NgenMaterial* m)
 {
@@ -1216,3 +1804,259 @@ bool sub_0b6c0d0(void)
 {
     return true;
 }
+
+// ---------------------------------------------------------------------------
+// The shader pool inlined from '.\ndlib/render/ngen/shader-pool.h' (render-28).
+// Both cache sides run the same template; the pool is instantiated once for pixel shaders
+// (side 0: 0xb6c4e0 get, 0xb6c9c0 release, 0xb6c840 Insert) and once for vertex shaders
+// (side 1: 0xb6cc30, 0xb6d110, 0xb6cf90).  The two out-of-line Unk_HashTable::Insert copies are
+// reproduced by viewing each side's table with its own (layout-identical) entry type.
+// ---------------------------------------------------------------------------
+static const char s_shaderPoolFile[] = ".\\ndlib/render/ngen/shader-pool.h";
+static const uint64_t kMaxShaders = 0x2000;   // [N 'kMaxShaders'] value [V 0xb6c750]
+
+struct Unk_NgenPsCacheEntry : Unk_NgenShaderCacheEntry {};   // INFERRED distinct instantiation types
+struct Unk_NgenVsCacheEntry : Unk_NgenShaderCacheEntry {};
+
+template <bool kVertex> struct Unk_ShaderPoolTraits;
+template <> struct Unk_ShaderPoolTraits<false>
+{
+    typedef Unk_NgenPsCacheEntry Entry;
+    static bool Create(void** ppShader, void* pDevice, const Unk_AllocContext* pCtx,
+                       const void* binary, uint32_t size, void* name)
+    {
+        return patchShaderEnableInterpolationAtSample(ppShader, (Unk_GfxDevice*)pDevice, pCtx, binary,
+                                                      size, (const char*)name, true);
+    }
+    static void Bind(void** ppShader, void* p) { sub_0b2dc70(ppShader, p); }
+    static void Release(void** ppShader) { sub_0b2aee0(ppShader); }
+};
+template <> struct Unk_ShaderPoolTraits<true>
+{
+    typedef Unk_NgenVsCacheEntry Entry;
+    // UNRESOLVED: the image also stores a seventh argument 1 on the stack; the shared declaration
+    // of sub_0b2a760 has six parameters and its body reads none beyond them.
+    static bool Create(void** ppShader, void* pDevice, const Unk_AllocContext* pCtx,
+                       const void* binary, uint32_t size, void* name)
+    {
+        return sub_0b2a760(ppShader, (Unk_GfxDevice*)pDevice, pCtx, binary, size, (const char*)name);
+    }
+    static void Bind(void** ppShader, void* p) { sub_0b2dc50(ppShader, p); }
+    static void Release(void** ppShader) { sub_0b2a9b0(ppShader); }
+};
+
+template <bool kVertex>
+static inline Unk_HashTable<uint32_t, typename Unk_ShaderPoolTraits<kVertex>::Entry*>&
+ShaderPoolLookup(Unk_NgenShaderCacheSide* side)
+{
+    return *(Unk_HashTable<uint32_t, typename Unk_ShaderPoolTraits<kVertex>::Entry*>*)&side->m_table;
+}
+
+// 'CreateShader' [N assert function]: the cached shader for a binary (keyed by its FNV-1 hash),
+// created on a miss outside the lock; a shader created twice by racing threads is released.
+// Returns &entry->m_08, or NULL when creation fails.
+template <bool kVertex>
+static inline void** Unk_ShaderPoolGet(Unk_NgenShaderCacheSide* side, void* pDevice,
+                                       const void* binary, uint32_t size, void* a4, void* a5)
+{
+    typedef Unk_ShaderPoolTraits<kVertex> Traits;
+    typedef typename Traits::Entry Entry;
+    typedef Unk_HashTable<uint32_t, Entry*> Table;
+    Table& lookup = ShaderPoolLookup<kVertex>(side);
+
+    Unk_SpinLockAcquire(&side->m_lock);
+    const uint32_t key = sub_0c68580(binary, size, 0);
+    typename Table::Iter it = lookup.Find(key);
+    if (it.node != lookup.EndNode()) {
+        it.node->value->m_04++;
+        Unk_SpinLockRelease(&side->m_lock);
+        return &it.node->value->m_08;
+    }
+    Unk_SpinLockRelease(&side->m_lock);
+
+    PatchGradientAdjust((void*)binary);
+    void* shader = NULL;
+    Unk_AllocContext ctx;
+    ctx.field_00 = 0x10;
+    const bool ok = Traits::Create(&shader, pDevice, &ctx, binary, size, a5);
+    Traits::Bind(&shader, a4);
+    if (!ok)
+        return NULL;
+
+    Unk_SpinLockAcquire(&side->m_lock);
+    it = lookup.Find(key);
+    if (it.node != lookup.EndNode()) {
+        Traits::Release(&shader);
+        it.node->value->m_04++;
+        Unk_SpinLockRelease(&side->m_lock);
+        return &it.node->value->m_08;
+    }
+    uint64_t clearIndex = ~0ull;
+    for (uint64_t w = 0; w < kMaxShaders / 64; ++w) {
+        const uint64_t bits = side->m_20[w];
+        const uint64_t lowestFree = ~bits & (bits + 1);
+        if (lowestFree != 0) {
+            clearIndex = (w << 6 | 0x3f) - (uint64_t)__builtin_clzll(lowestFree);
+            break;
+        }
+    }
+    RECON_ASSERTF(clearIndex < kMaxShaders, "clearIndex < kMaxShaders", s_shaderPoolFile,
+                  "CreateShader", 0x5d, "Run out of shader pool storage");
+    side->m_20[clearIndex >> 6] |= 1ull << (clearIndex & 63);
+    side->m_468[clearIndex].m_00 = key;
+    side->m_468[clearIndex].m_04 = 1;
+    side->m_468[clearIndex].m_08 = shader;
+    Entry* pEntry = (Entry*)&side->m_468[clearIndex];
+    lookup.Insert(key, pEntry, 1);
+    Unk_SpinLockRelease(&side->m_lock);
+    return &side->m_468[clearIndex].m_08;
+}
+
+// 'ReleaseShader' [N assert function]: drops one reference; at zero the key is erased, the
+// shader released and the slot freed.  A count already at zero is left alone.
+template <bool kVertex>
+static inline void Unk_ShaderPoolRelease(Unk_NgenShaderCacheSide* side, void** pShader)
+{
+    typedef Unk_ShaderPoolTraits<kVertex> Traits;
+    typedef typename Traits::Entry Entry;
+    typedef Unk_HashTable<uint32_t, Entry*> Table;
+    Table& lookup = ShaderPoolLookup<kVertex>(side);
+
+    RECON_ASSERT(pShader, "pShader", s_shaderPoolFile, "ReleaseShader", 0x96);
+    const uint64_t byteOffset = (uint64_t)((char*)pShader - (char*)side->m_468);
+    RECON_ASSERT(byteOffset < kMaxShaders * sizeof(Unk_NgenShaderCacheEntry),
+                 "byteOffset >= 0 && byteOffset < kMaxShaders * sizeof(Data)", s_shaderPoolFile,
+                 "ReleaseShader", 0x98);
+    Unk_SpinLockAcquire(&side->m_lock);
+    const int32_t index = (int32_t)(byteOffset >> 4);
+    typename Table::Iter it = lookup.Find(side->m_468[index].m_00);
+    RECON_ASSERT(it.node != lookup.EndNode(), "it != m_lookup.End()", s_shaderPoolFile,
+                 "ReleaseShader", 0x9e);
+    RECON_ASSERT(&it.node->value->m_08 == pShader, "&it->m_data->m_shader == pShader",
+                 s_shaderPoolFile, "ReleaseShader", 0x9f);
+    Entry* pEntry = it.node->value;
+    if (pEntry->m_04 != 0 && --pEntry->m_04 == 0) {
+        lookup.Erase(it);
+        Traits::Release(&it.node->value->m_08);
+        side->m_20[(uint64_t)(int64_t)index >> 6] &= ~(1ull << (index & 63));
+    }
+    Unk_SpinLockRelease(&side->m_lock);
+}
+
+// Case-sensitive equality in the form of StrEqualNoCase, inlined in sub_0b6c0e0 [V 0xb6c206].
+static inline bool StrEqualCase(const char* a, const char* b)
+{
+    for (;; ++a, ++b) {
+        const bool end = *a == 0 || *b == 0;
+        if (end || *a != *b)
+            return end && *a == *b;
+    }
+}
+
+// @func 0x00b6c0e0
+// Fills the 32 pass slots of a sub-mesh from a material: each parameter's two names (string-table
+// indices m_98->m_00 / m_02) are looked up in g_14f1a10 (pass name against m_10, technique name
+// against m_08 when 'instanced', else m_00); the first parameter found for a slot wins.  Callers
+// sub_0b6fe30, sub_0b75980, sub_0b82830.
+void sub_0b6c0e0(Unk_NgenMatParam** pPasses, uint32_t a, Unk_NgenMaterial* pMat, void* p)
+{
+    // UNRESOLVED: only the low byte of 'a' is tested (test al) [V 0xb6c1c8]; the shared
+    // declaration keeps uint32_t.
+    const bool instanced = (uint8_t)a != 0;
+    const Unk_NgenStringTable* table = (const Unk_NgenStringTable*)p;
+    memset(pPasses, 0, 32 * sizeof(Unk_NgenMatParam*));
+    const uint32_t count = pMat->m_00;
+    for (uint32_t i = 0; i != count; ++i) {
+        if (pMat->m_08 == NULL)
+            continue;
+        Unk_NgenMatParam* param = pMat->m_08[(int32_t)i];
+        if (param == NULL)
+            continue;
+        const Unk_NgenStrPair pair = *param->m_20->m_98;
+        const char* passName = StrTableGet(table, pair.m_00);
+        const char* techName = StrTableGet(table, pair.m_02);
+        for (uint64_t j = 0; j < 0x22; ++j) {
+            const Unk_NgenPassSlotEntry* e = &g_14f1a10[j];
+            if (StrEqualCase(passName, e->m_10) && StrEqualCase(techName, instanced ? e->m_08 : e->m_00)) {
+                if (pPasses[e->m_slot] == NULL)
+                    pPasses[e->m_slot] = param;
+                break;
+            }
+        }
+    }
+}
+
+// @func 0x00b6c4e0
+// Pixel shader of a binary from cache side 0 (shader-pool get).  Callers sub_0b69fb0, sub_0b6abc0.
+void** sub_0b6c4e0(Unk_NgenShaderCacheSide* cache, void* pDevice, const void* binary, uint32_t size,
+                   void* a4, void* a5)
+{
+    return Unk_ShaderPoolGet<false>(cache, pDevice, binary, size, a4, a5);
+}
+
+// @func 0x00b6c840 sym=_ZN13Unk_HashTableIjP20Unk_NgenPsCacheEntryE6InsertEjRKS1_i
+// Unk_HashTable::Insert (unk/hashtable.h) for the pixel side; emitted out of line here.
+
+// @func 0x00b6c9c0
+// Returns a pixel shader to cache side 0 (shader-pool release).  Callers sub_0b6a020, sub_0b6b0a0.
+void sub_0b6c9c0(Unk_NgenShaderCacheSide* cache, void** shader)
+{
+    Unk_ShaderPoolRelease<false>(cache, shader);
+}
+
+// @func 0x00b6cc30
+// Vertex shader of a binary from cache side 1 (shader-pool get).
+void** sub_0b6cc30(Unk_NgenShaderCacheSide* cache, void* pDevice, const void* binary, uint32_t size,
+                   void* a4, void* a5)
+{
+    return Unk_ShaderPoolGet<true>(cache, pDevice, binary, size, a4, a5);
+}
+
+// @func 0x00b6cf90 sym=_ZN13Unk_HashTableIjP20Unk_NgenVsCacheEntryE6InsertEjRKS1_i
+// Unk_HashTable::Insert (unk/hashtable.h) for the vertex side; emitted out of line here.
+
+// @func 0x00b6d110
+// Returns a vertex shader to cache side 1 (shader-pool release).
+void sub_0b6d110(Unk_NgenShaderCacheSide* cache, void** shader)
+{
+    Unk_ShaderPoolRelease<true>(cache, shader);
+}
+
+// Counters and the default draw state owned by this TU (constructed by its static initialiser).
+Unk_CBufferCounter g_1a756f0;   // 'Prep4Draw'
+Unk_CBufferCounter g_1a75710;   // 'Shader'
+Unk_CBufferCounter g_1a75720;   // 'State'
+Unk_NgenDrawState  g_1a75730;
+
+// The g_1a75730 part of the static initialiser (Unk_NgenDrawState has no constructor in the
+// shared header; INFERRED file-local initialiser object).  The 32-byte constant at 0x117e700 is
+// the words 1, 1, 1, 7, 1, 1, 1, 7.
+struct Unk_NgenDrawStateInit
+{
+    Unk_NgenDrawStateInit()
+    {
+        g_1a75730.m_00 = 0;
+        *(uint8_t*)&g_1a75730.m_01 = 0xff;
+        *(uint8_t*)&g_1a75730.m_02 = 0xff;
+        g_1a75730.m_03 = 0xff;
+        g_1a75730.m_04[0] = 1;
+        g_1a75730.m_04[1] = 1;
+        g_1a75730.m_04[2] = 1;
+        g_1a75730.m_04[3] = 7;
+        g_1a75730.m_04[4] = 1;
+        g_1a75730.m_04[5] = 1;
+        g_1a75730.m_04[6] = 1;
+        g_1a75730.m_04[7] = 7;
+        g_1a75730.m_24 = 1;
+        g_1a75730.m_25 = 1;
+        g_1a75730.m_26 = 1;
+        g_1a75730.m_27 = 0;
+        g_1a75730.m_2c = false;
+        g_1a75730.m_34 = 0;
+        g_1a75730.m_36 = 0;
+    }
+};
+static Unk_NgenDrawStateInit s_drawStateInit;
+
+// @func 0x00b6d380 sym=_GLOBAL__sub_I_material.cpp
+// Static initialiser: the counters g_1a756f0 / g_1a75710 / g_1a75720 and g_1a75730 (above).

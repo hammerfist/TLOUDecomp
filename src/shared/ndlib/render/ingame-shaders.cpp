@@ -2,7 +2,7 @@
 // Original path: shared/src/ndlib/render/ingame-shaders.cpp (TU 1233)
 // Evidence: __FILE__ string 'c:/perforce/discbot02/t1ps4final-1.11/shared/src/ndlib/render/
 //   ingame-shaders.cpp' in the asserts.
-// Address range 0x0a98370 - 0x0a9a9d5, 26 functions; 25 reconstructed here.
+// Address range 0x0a98370 - 0x0a9a9d5, 26 functions; all reconstructed here.
 // Reconstructed by render-1.
 //
 // The in-game shader library (one instance, g_178c798): four groups of shaders (vertex, pixel,
@@ -11,8 +11,8 @@
 // The loaders read '<root>/shaders/bytecode/<name><.vxo|.pxo|.cxo|.gxo>' for every entry,
 // one job (LoadShaderBinary) per shader, and wait for all of them.
 //
-// Not reconstructed (released): sub_0a985e0 (2735 bytes), which reads
-// '%s/shaders/src/files.json' (json-dom.cpp) to fill the entries and sets g_178c810.
+// render-47 added sub_0a985e0 (Init: reads '%s/shaders/src/files.json' through json-dom.cpp,
+// counts and fills the entries and sets g_178c810).  The file is complete.
 
 #include <stddef.h>
 #include <stdint.h>
@@ -27,6 +27,9 @@
 #include "unk/ndlib-io.h"   // Unk_FileData, sub_0c1ed20, sub_0c1ecf0, sub_037d320
 #include "unk/corelib-memory.h"   // sub_0c81070
 #include "unk/render.h"
+#include "unk/script.h"          // StringToStringId (render-47)
+#include "unk/ndlib-util.h"       // sub_0bfdd60 (render-47)
+#include "unk/ai-controller.h"    // sub_006dc00 (render-47)
 #include "../../corelib/job/job-system.h"   // sub_0c6a5e0, sub_0c6aa30, sub_0c6abd0, sub_0c6ab40
 
 #define IGS_FILE "c:/perforce/discbot02/t1ps4final-1.11/shared/src/ndlib/render/ingame-shaders.cpp"
@@ -34,10 +37,15 @@
 // File-local layouts: other TUs only pass g_178c798 to the functions below.
 struct Igs_Entry                 // 0x30 bytes [V 0xa99e10: index * 0x30]
 {
-    uint8_t     pad_00[0x10];
+    uint16_t    m_file;          // +0x00 index into Igs_ShaderLib::m_files [V 0xa98eaf] (render-47)
+    uint16_t    m_index;         // +0x02 index in its group [V 0xa98eb3] (render-47)
+    uint8_t     pad_04[4];
+    const char* m_fileName;      // +0x08 [V 0xa98eb8] (render-47)
     const char* m_name;          // +0x10 [V 0xa99e18]
     uint32_t    m_nameId;        // +0x18 [V 0xa9a3e0]
-    uint8_t     pad_1c[0x14];
+    uint32_t    m_profileId;     // +0x1c [V 0xa98ec7] (render-47)
+    const char* m_20;            // +0x20 element 3[0] of the json entry [V 0xa98ecf] (render-47)
+    const char* m_28;            // +0x28 element 3[1] [V 0xa98ed4] (render-47)
 };
 
 struct Igs_Group                 // 0x18 bytes (pixel, geometry, compute)
@@ -50,7 +58,9 @@ struct Igs_Group                 // 0x18 bytes (pixel, geometry, compute)
 
 struct Igs_ShaderLib             // g_178c798
 {
-    uint8_t    pad_00[0x10];     // UNRESOLVED: not touched in this file's reconstructed functions
+    uint32_t     m_numFiles;     // +0x00 files in files.json [V 0xa98bfe] (render-47)
+    uint8_t      pad_04[4];
+    const char** m_files;        // +0x08 their "File" names [V 0xa98c0b] (render-47)
     uint32_t   m_vsCount;        // +0x10 [V]
     uint8_t    pad_14[4];
     Igs_Entry* m_vsEntries;      // +0x18 [V]
@@ -92,7 +102,7 @@ struct Igs_LoadJob
 
 static const char* const kIgsSuffix[4] = { ".vxo", ".pxo", ".cxo", ".gxo" };   // 0x14ef090
 
-static bool g_178c810;   // set by sub_0a985e0 (not reconstructed) [V 0xa9864b]
+static bool g_178c810;   // set by sub_0a985e0 [V 0xa9864b]
 static Unk_JobNameRecord g_178c818;
 
 static inline Igs_ShaderLib* Igs(void* p)
@@ -156,6 +166,175 @@ void sub_0a985a0(void* pLib, Unk_GfxDevice* pDevice)
     sub_0a99680(pLib, pDevice);
     sub_0a99b60(pLib, pDevice);
     sub_0a998f0(pLib, pDevice);
+}
+
+// (render-47) New entries: file and index 0xffff (one 32-bit store), the rest cleared
+// [V 0xa98a00..0xa98a0b].  INFERRED: an inlined constructor.
+static inline Igs_Entry* Igs_NewEntries(uint32_t count)
+{
+    Igs_Entry* entries = (Igs_Entry*)::operator new[]((uint64_t)count * sizeof(Igs_Entry));
+    for (Igs_Entry* e = entries; e != entries + count; ++e) {
+        e->m_file = 0xffff;
+        e->m_index = 0xffff;
+        e->m_fileName = NULL;
+        e->m_name = NULL;
+        e->m_nameId = 0;
+        e->m_profileId = 0;
+        e->m_20 = NULL;
+        e->m_28 = NULL;
+    }
+    return entries;
+}
+static inline void** Igs_NewSlots(uint32_t count)
+{
+    void** slots = (void**)::operator new[]((uint64_t)count * 8);
+    if (count)
+        memset(slots, 0, (uint64_t)count * 8);
+    return slots;
+}
+static inline void Igs_SetEntry(Igs_Entry* e, uint64_t file, int32_t index, const char* fileName, const char* name,
+                                uint32_t nameId, uint32_t profileId, const char* s20, const char* s28)
+{
+    e->m_file = (uint16_t)file;
+    e->m_index = (uint16_t)index;
+    e->m_fileName = fileName;
+    e->m_name = name;
+    e->m_nameId = nameId;
+    e->m_profileId = profileId;
+    e->m_20 = s20;
+    e->m_28 = s28;
+}
+
+// @func 0x00a985e0
+// (render-47) Init of the shader library (assert function 'Init'; caller PostShaderLoading).
+// Sets g_178c810 when '<root>/shaders' exists, parses '<root>/shaders/src/files.json' (falling
+// back to the second data root like LoadShaderBinary; assert 'root'), counts the entries of
+// every file's "Entries" list by profile (element 1: vs_5_0, ps_5_0, cs_5_0, gs_5_0; anything
+// else asserts "Unknown shader profile"), allocates the four groups and the file-name table
+// under allocation context 0x36, and fills each entry: file index, index in its group, the
+// file name, the name (element 0, with element 2 appended when present) and its id, the
+// profile id and the two strings of element 3 when there are four elements.
+void sub_0a985e0(void* pLib)
+{
+    Igs_ShaderLib* lib = Igs(pLib);
+    const char* root = Igs_IfaceMode() >= 2 ? (const char*)(Igs_Iface() + 0x21d8)
+                                            : (const char*)(Igs_Iface() + 0x1dd8);
+    char path[0x400];
+    sub_037d320(path, "%s/shaders", root);
+    g_178c810 = g_1743038.sub_0a48690(path);
+    char jsonPath[0x400];
+    sub_037d320(jsonPath, "%s/shaders/src/files.json", root);
+    Unk_JsonDomValue* pRoot = sub_0b5a4a0(jsonPath);
+    if (pRoot == NULL && Igs_IfaceMode() <= 1 && !g_178c810) {
+        char altPath[0x400];
+        sub_037d320(altPath, "%s/shaders/src/files.json", (const char*)(Igs_Iface() + 0x21d8));
+        pRoot = sub_0b5a4a0(altPath);
+    }
+    RECON_ASSERT(pRoot, "root", IGS_FILE, "Init", 0x42);
+
+    // Count the entries of each profile.
+    if (pRoot->m_type == kJsonDomList) {
+        for (Unk_JsonDomListElem* f = pRoot->u_list->m_10; f != NULL; f = f->m_08) {
+            const Unk_JsonDomValue* pEntries = sub_0b5a8a0(f->m_value, "Entries");
+            if (pEntries->m_type != kJsonDomList)
+                continue;
+            for (Unk_JsonDomListElem* e = pEntries->u_list->m_10; e != NULL; e = e->m_08) {
+                const char* profile = Elem(e->m_value, 1)->m_string;
+                if (Igs_StrEqual(profile, "vs_5_0"))
+                    lib->m_vsCount++;
+                else if (Igs_StrEqual(profile, "ps_5_0"))
+                    lib->m_ps.m_count++;
+                else if (Igs_StrEqual(profile, "cs_5_0"))
+                    lib->m_cs.m_count++;
+                else if (Igs_StrEqual(profile, "gs_5_0"))
+                    lib->m_gs.m_count++;
+                else
+                    RECON_ASSERTF(false, NULL, IGS_FILE, "Init", 0x4f, "Unknown shader profile '%s'!", profile);
+            }
+        }
+    }
+
+    Unk_AllocContext ctx = { 0x36 };
+    PushAllocator(&ctx, "", 0, "");
+    if (lib->m_vsCount) {
+        lib->m_vsEntries = Igs_NewEntries(lib->m_vsCount);
+        lib->m_vsShaders = Igs_NewSlots(lib->m_vsCount);
+        lib->m_vsSignatures = Igs_NewSlots(lib->m_vsCount);
+    }
+    if (lib->m_gs.m_count) {
+        lib->m_gs.m_entries = Igs_NewEntries(lib->m_gs.m_count);
+        lib->m_gs.m_shaders = Igs_NewSlots(lib->m_gs.m_count);
+    }
+    if (lib->m_ps.m_count) {
+        lib->m_ps.m_entries = Igs_NewEntries(lib->m_ps.m_count);
+        lib->m_ps.m_shaders = Igs_NewSlots(lib->m_ps.m_count);
+    }
+    if (lib->m_cs.m_count) {
+        lib->m_cs.m_entries = Igs_NewEntries(lib->m_cs.m_count);
+        lib->m_cs.m_shaders = Igs_NewSlots(lib->m_cs.m_count);
+    }
+    lib->m_numFiles = (uint32_t)sub_0b5a880(pRoot);
+    lib->m_files = (const char**)::operator new[]((uint64_t)lib->m_numFiles * 8);
+
+    // Fill the entries.
+    if (pRoot->m_type == kJsonDomList) {
+        int32_t numVs = 0, numPs = 0, numCs = 0, numGs = 0;
+        uint64_t file = 0;
+        for (Unk_JsonDomListElem* f = pRoot->u_list->m_10; f != NULL; f = f->m_08, ++file) {
+            const char* fileName = sub_0bfdd60(sub_0b5a8a0(f->m_value, "File")->m_string, "", 0, "");
+            const Unk_JsonDomValue* pEntries = sub_0b5a8a0(f->m_value, "Entries");
+            lib->m_files[file] = fileName;
+            if (pEntries->m_type != kJsonDomList)
+                continue;
+            for (Unk_JsonDomListElem* e = pEntries->u_list->m_10; e != NULL; e = e->m_08) {
+                const char* name = Elem(e->m_value, 0)->m_string;
+                const char* profile = Elem(e->m_value, 1)->m_string;
+                char fullName[0x400];   // INFERRED size
+                if (sub_0b5a880(e->m_value) >= 3) {
+                    const char* suffix = Elem(e->m_value, 2)->m_string;
+                    if (suffix != NULL) {
+                        sub_006dc00(fullName, "%s%s", name, suffix);
+                        name = fullName;
+                    }
+                }
+                const char* nameCopy = sub_0bfdd60(name, "", 0, "");
+                const uint32_t nameId = StringToStringId(nameCopy, true);
+                const uint32_t profileId = StringToStringId(profile, true);
+                const char* s20 = NULL;
+                if (sub_0b5a880(e->m_value) >= 4)
+                    s20 = sub_0bfdd60(Elem(Elem(e->m_value, 3), 0)->m_string, "", 0, "");
+                const char* s28 = NULL;
+                if (sub_0b5a880(e->m_value) >= 4)
+                    s28 = sub_0bfdd60(Elem(Elem(e->m_value, 3), 1)->m_string, "", 0, "");
+                switch (profileId) {
+                case 0xd2f4e15d:   // vertex group
+                    Igs_SetEntry(&lib->m_vsEntries[numVs], file, numVs, fileName, nameCopy, nameId, profileId, s20, s28);
+                    numVs++;
+                    break;
+                case 0x8804ce4d:   // pixel group
+                    Igs_SetEntry(&lib->m_ps.m_entries[numPs], file, numPs, fileName, nameCopy, nameId, profileId, s20,
+                                 s28);
+                    numPs++;
+                    break;
+                case 0x133d13f2:   // compute group
+                    Igs_SetEntry(&lib->m_cs.m_entries[numCs], file, numCs, fileName, nameCopy, nameId, profileId, s20,
+                                 s28);
+                    numCs++;
+                    break;
+                case 0x7f9d2612:   // geometry group
+                    Igs_SetEntry(&lib->m_gs.m_entries[numGs], file, numGs, fileName, nameCopy, nameId, profileId, s20,
+                                 s28);
+                    numGs++;
+                    break;
+                default:
+                    RECON_ASSERTF(false, NULL, IGS_FILE, "Init", 0xa2, "Unknown shader profile '%s'!", profile);
+                    break;
+                }
+            }
+        }
+    }
+    sub_0b5a680(pRoot);
+    PopAllocator();
 }
 
 // @func 0x00a99090

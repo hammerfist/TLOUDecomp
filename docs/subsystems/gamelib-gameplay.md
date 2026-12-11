@@ -385,3 +385,21 @@ override together, then keep the MATCH set.
   - TU 788 duplicate check 0x7b1140 reads the wrong index.
   - The probe-tree weight-control list keeps a freed node.
   - GetAttachLocator leaves its output uninitialised when both ids are 0.
+
+## fx/splashers.cpp (TU 857): NdGameObject +0x180 / +0x188 helpers (render-51)
+
+`src/shared/gamelib/fx/splashers.cpp`, 32 of 51 functions reconstructed (compiles; clang 3.8.1: 13 MATCH, 4 MATCH*).
+- `NdGameObject::vf_3c0` (0x7eb190) creates two helpers. Both are file-local views with placeholder names, because no other TU reads their fields:
+  - **Unk_SplasherJoints** (0x110 bytes, at +0x180):
+    - +0x08: script definition (Unk_ScriptPointer). The definition's +0x08 is an array of 0x70-byte joint records with ids at +0x00 and +0x08.
+    - +0x20 / +0x28: 0xf0-byte entries and their count.
+    - +0x30: ray-cast job.
+    - +0x108: set when the definition has both joints 0x1a3967e3 and 0x6aa61c99.
+  - **Unk_Splashers** (0x14a0 bytes, at +0x188):
+    - +0x00 / +0x08: the owner and its joint set.
+    - +0x10: script definition, whose first word is a count.
+    - +0x30: 64 states of 0x50 bytes; the extra state at +0x1430 is used for a negative index.
+- The native `spawn-splasher-effect` (effect id, object, joint id) and 0x849730 call 0x848520 (not reconstructed) with the joint index and `LookupPointer(effect id)`.
+- `SplasherUpdateDebugObjectMenu` only clears the menu and adds a separator in this build. Its debug-memory assert fires whenever a menu is given.
+- Still open: InitJointInfo 0x845580, the water-detector update 0x845b80 and the spawn/update chain 0x846f20 / 0x847cf0 / 0x848260 / 0x848520 / 0x848f20, plus 0x8477a0, 0x848170 and 0x8481f0. They need the 0xf0-byte joint entry and the definition record layouts. The full list is in the file header.
+- Proposal for nd-game-object.cpp's owner: its local `extern`-style declarations of 0x845390 / 0x845450 / 0x8478e0 / 0x847970 / 0x847a80 / 0x8477a0 / 0x8479c0 / 0x8453c0 could move to a header. The prototypes here keep their `void*` / `NdGameObject*` parameters.

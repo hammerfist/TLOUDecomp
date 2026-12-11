@@ -249,4 +249,9 @@ void *operator new[](size_t size, const Unk_AllocContext *context, uint32_t alig
 // 0xb4a492, overflow-checked `mul; cmovo` size).  The align parameter type is INFERRED.
 void *operator new[](size_t size, uint32_t align);                                    // 0xc810b0
 
+// ---- render-25 ----
+// sub_0c81270 (size, context, align) as an operator new for new-expressions (no NULL test after
+// the call): mesh.cpp 0xb770e7, 0xb772e0, 0xb77475, 0xb775c9.  Same address as sub_0c81270 (unk/level.h).
+void *operator new(size_t size, const Unk_AllocContext *context, uint32_t align);   // 0xc81270
+
 #endif // UNK_CORELIB_MEMORY_H

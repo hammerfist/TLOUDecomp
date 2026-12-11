@@ -1000,7 +1000,11 @@ extern Unk_179f820 g_179f820;
 class Unk_Rect_14d7f10
 {
 public:
-    virtual void vf_00();       // UNRESOLVED: the vtable's slots are not analysed
+    // render-55: constructor and the two slots of vt_14d7f10 [V vtable words 0x14d7f20..0x14d7f2f;
+    // 0x14d7f30 starts the next vtable].  They are the rect get / set slots of Unk_Widget_717.
+    Unk_Rect_14d7f10();                                   // 0xaef940 (TU 1285): edges = g_179f820 +0x40/+0x48/+0x3c/+0x44
+    virtual Unk_Rect_14d7f10 vf_00() const;               // +0x00 0x6f6680 (was `void vf_00()`, slots unanalysed)
+    virtual void vf_08(const Unk_Rect_14d7f10 &rect);     // +0x08 0x6f66a0
     uint32_t field_08;          // +0x08 [V] top    [I]
     uint32_t field_0c;          // +0x0c [V] bottom [I]
     uint32_t field_10;          // +0x10 [V] left   [I]
@@ -1030,6 +1034,34 @@ public:
     uint32_t field_08, field_0c, field_10, field_14;      // +0x08 [V] rect edges
 };
 void sub_0aefef0(Unk_Widget_717 *self, Unk_WindowContext *ctx, int32_t a, uint32_t b, uint32_t c);
+// ---- render-55: the other TU 1285 rect helpers (src/unsorted/tu_1285.cpp).  Coordinates are relative
+// to the rect: x plus its +0x10 edge, y plus its +0x08 edge (sub_0aefbe0 / sub_0aefc20 / sub_0aefc60
+// use the other corners).  The callees are the window-context draw functions in unk/render.h. ----
+void sub_0aefab0(const Unk_Rect_14d7f10* pRect, Unk_WindowContext* ctx, uint32_t x0, uint32_t y0,
+                 uint32_t x1, uint32_t y1, uint32_t color);                // -> sub_0ac55d0
+void sub_0aefaf0(const Unk_Rect_14d7f10* pRect, Unk_WindowContext* ctx, uint32_t color, float x0,
+                 float y0, float x1, float y1, float yTip);                // -> sub_0ac5250
+void sub_0aefb20(const Unk_Rect_14d7f10* pRect, Unk_WindowContext* ctx, uint32_t x0, uint32_t y0,
+                 uint32_t x1, uint32_t y1, uint32_t yTip, uint32_t color); // -> sub_0ac57c0
+void sub_0aefb60(const Unk_Rect_14d7f10* pRect, Unk_WindowContext* ctx, uint32_t x0, uint32_t y0,
+                 uint32_t x1, uint32_t y1, uint32_t color);                // -> sub_0ac4e40
+void sub_0aefba0(const Unk_Rect_14d7f10* pRect, Unk_WindowContext* ctx, uint32_t unused, uint32_t x0,
+                 uint32_t y0, uint32_t x1, uint32_t y1, uint32_t color);   // top-left;     -> sub_0ac4e40
+void sub_0aefbe0(const Unk_Rect_14d7f10* pRect, Unk_WindowContext* ctx, uint32_t unused, uint32_t x0,
+                 uint32_t y0, uint32_t x1, uint32_t y1, uint32_t color);   // top-right
+void sub_0aefc20(const Unk_Rect_14d7f10* pRect, Unk_WindowContext* ctx, uint32_t unused, uint32_t x0,
+                 uint32_t y0, uint32_t x1, uint32_t y1, uint32_t color);   // bottom-left
+void sub_0aefc60(const Unk_Rect_14d7f10* pRect, Unk_WindowContext* ctx, uint32_t unused, uint32_t x0,
+                 uint32_t y0, uint32_t x1, uint32_t y1, uint32_t color);   // bottom-right
+void sub_0aefca0(const Unk_Rect_14d7f10* pRect, Unk_WindowContext* ctx, uint32_t color,
+                 const char* fmt, float x, float y, ...);                  // -> sub_0badd50
+void sub_0aefd40(const Unk_Rect_14d7f10* pRect, Unk_WindowContext* ctx, uint32_t color, uint32_t font,
+                 const char* fmt, float x, float y, ...);                  // -> sub_0badc90
+void sub_0aefdd0(const Unk_Rect_14d7f10* pRect, Unk_WindowContext* ctx, uint32_t color,
+                 const char* fmt, float x, float y, float scaleX, float scaleY, ...);   // -> sub_0bade20
+void sub_0aefe60(const Unk_Rect_14d7f10* pRect, Unk_WindowContext* ctx, uint32_t a, uint32_t b,
+                 const char* fmt, float x, float y, float c, float d, ...); // -> sub_0bad000
+// ---- end render-55 ----
 
 // Bar of the memory used by the loaded packages (vtable 0x14ec488).  The
 // package manager callback sub_07a5170 feeds it through sub_0a50990.
@@ -1362,5 +1394,52 @@ struct Unk_FileBuffer {           // 16 bytes, zeroed by the caller and by sub_0
 };
 bool sub_0c1ed20(Unk_FileBuffer *pBuf, const char *path);   // 0xc1ed20 true on success
 void sub_0c1ecf0(Unk_FileBuffer *pBuf);                     // 0xc1ecf0 free + zero
+
+// Appended by render-47 (gamelib/render/dev/dmenu-render.cpp).  netbridge/simple_sql_proxy_client.cpp:
+// sends a query to the SQL proxy; the result object (0x818 bytes) is file-local there.
+struct Unk_SqlProxyResult;
+int sub_09af9b0(const char* query, Unk_SqlProxyResult* pResult);   // 0x9af9b0
+
+// ---- render-49: settings.cpp (TU 1377) callee of PrepareFastFloatRenderSettings ----
+// One entry of the table passed to sub_0bcd310: a DC definition and the field it applies to
+// (third word always 0 at the call site) [V 0xbe3bdd..0xbe40bf].  Roles INFERRED.
+struct Unk_FastFloatEntry
+{
+    const void* m_def;
+    void*       m_dst;
+    uint64_t    m_10;
+};
+// Builds the fast-float list of 'count' entries into pBuf; the entry count goes to *pCount.
+// rax is set; the caller does not read it [abi].  Roles INFERRED.
+uint32_t sub_0bcd310(const Unk_FastFloatEntry* pTable, uint32_t count, void* pOwner, void* pBuf,
+                     uint32_t* pCount);   // 0xbcd310
+// Owner-keyed removals of a setting value (as sub_0bca9e0 above, for other setting kinds; the kinds
+// are not known, so the address is untyped).  Called by render-settings.cpp 0xbdec70 with the
+// RenderSettingProcess as owner.  sub_0bcac50 is used for the fields of the DC float groups.
+void  sub_0bcaab0(void* addr, void* pOwner);   // 0xbcaab0
+void  sub_0bcab80(void* addr, void* pOwner);   // 0xbcab80
+void  sub_0bcac50(void* addr, void* pOwner);   // 0xbcac50
+void  sub_0bcb060(void* addr, void* pOwner);   // 0xbcb060
+// Copies of one setting value from `src` (the same field of another block); kinds as in the
+// removal list of render-settings.cpp 0xbdec70 (0xbcbe60 for the DC float groups).  Roles INFERRED
+// from render-settings.cpp 0xbce930.
+void  sub_0bcbd40(void* dst, const void* src);   // 0xbcbd40
+void  sub_0bcbda0(void* dst, const void* src);   // 0xbcbda0
+void  sub_0bcbe00(void* dst, const void* src);   // 0xbcbe00
+void  sub_0bcbe60(void* dst, const void* src);   // 0xbcbe60
+void  sub_0bcbec0(void* dst, const void* src);   // 0xbcbec0
+// settings.cpp (TU 1377), called by render-settings.cpp 0xbd1af0 with a table of 36 groups whose
+// m_10 is the source pointer of each group; false when it could not apply them (the caller then sets
+// each float itself).  Roles INFERRED.
+bool  FastApplyFloatRenderSettings(const Unk_FastFloatEntry* pTable, int32_t count, void* pBuf, uint32_t n,
+                                   uint32_t priority, void* pOwner, float blend);   // 0xbcd8b0
+// Owner-keyed sets of one setting value (same argument shape as sub_0bc9f30); kinds not known.
+void  sub_0bc9ff0(void* addr, const void* value, uint32_t priority, void* pOwner, float blend);   // 0xbc9ff0
+void  sub_0bca260(void* addr, const void* value, uint32_t priority, void* pOwner, float blend);   // 0xbca260
+// settings.cpp (TU 1377): as FastApplyFloatRenderSettings without a cache; called by
+// render-settings.cpp 0xbd2f10.  Roles INFERRED.
+bool  sub_0bcd5f0(const Unk_FastFloatEntry* pTable, int32_t count, uint32_t priority, void* pOwner,
+                  float blend);   // 0xbcd5f0
+// ---- end render-49 ----
 
 #endif // UNK_NDLIB_IO_H
