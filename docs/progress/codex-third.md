@@ -699,4 +699,5 @@
 - ABI check found no contradiction. `vox.cpp` compiles; this function reports
   `MISMATCH` (115 bytes both, 73 differing bytes). No behavioral verification
   was run.
+- Implementation commit: `bce7a4c` (`Reconstruct TU16 vox hash lookup`).
 - Implementation commit: `d80c610` (`Reconstruct TU16 vox lookup cursor`).
