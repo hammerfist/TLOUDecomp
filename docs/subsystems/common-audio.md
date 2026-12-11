@@ -325,6 +325,13 @@ variation using the random value modulo the match count. The function name is
 supported by its assert text. It compiles with a size-only `MISMATCH` (857
 bytes versus 1041).
 
+`IsVoxCharacterOrGroup` (0x1fc20) obtains the same array and scans its 0x30-byte
+records. Its first flag enables comparison of the dword at record `+8`; its
+second enables comparison of the dword at `+0x18`. It returns true on the first
+selected-field match and false when no selected field matches. Both flags clear
+also returns false. The function name is supported by its assert string. It
+compiles with a size-only `MISMATCH` (220 bytes versus 369).
+
 `sub_001efa0` lazily queries `LookupPointerInModule(0x4c77ba03, 0x64bc6080)`
 when `g_0015678b8` is null. For a returned record with positive count, it caches
 the dword count at `0x15678c0` and the pointer at `0x15678b8`, then tests whether

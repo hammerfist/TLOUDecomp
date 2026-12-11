@@ -488,6 +488,38 @@ void sub_001fc00(void)
     sub_0a7a750(&g_1769bb0, g_1769bb0.field_120, sub_0023a10, 0);
 }
 
+// @func 0x001fc20
+// Tests the selected character-array fields for the requested id.
+bool IsVoxCharacterOrGroup(U32 id, bool testField08, bool testField18)
+{
+    const uint8_t *characters = (const uint8_t *)sub_0bc4d50(0x9441df14, g_sidVox, 0);
+    if (characters == 0) {
+        RECON_ASSERT(false, "allowNull || pVoxCharacters",
+                     "c:/perforce/discbot02/t1ps4final-1.11/shared/src/common/audio/vox.cpp",
+                     "GetVoxCharactersVoiceArray", 0x178);
+        RECON_ASSERT(false, "pVoxCharacters",
+                     "c:/perforce/discbot02/t1ps4final-1.11/shared/src/common/audio/vox.cpp",
+                     "IsVoxCharacterOrGroup", 0x4c3);
+    }
+
+    const U32 count = *(const U32 *)characters;
+    if (count == 0) {
+        return false;
+    }
+
+    const uint8_t *entries = *(const uint8_t *const *)(characters + 8);
+    for (U32 i = 0; i < count; ++i) {
+        const uint8_t *entry = entries + (size_t)i * 0x30;
+        if (testField08 && *(const U32 *)(entry + 8) == id) {
+            return true;
+        }
+        if (testField18 && *(const U32 *)(entry + 0x18) == id) {
+            return true;
+        }
+    }
+    return false;
+}
+
 // @func 0x001f600
 // Runs the selected Process vtable callback when the object type matches.
 bool sub_001f600(Process *process, void *pData)

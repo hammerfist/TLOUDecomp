@@ -785,3 +785,13 @@
   `MISMATCH` (28 bytes both, 7 differing bytes). No behavioral verification
   was run.
 - Implementation commit: `8c4e6f7` (`Reconstruct TU16 duplicate VoxTree walk`).
+
+### TU 16 character/group array predicate at 0x1fc20
+
+- Reconstructed the array lookup, assert paths, and record scan gated by two
+  byte flags. The first flag checks the dword at `+8`, the second the dword at
+  `+0x18`; either matching selected field returns true. The function name is
+  supported by its assert string.
+- ABI check found no contradiction. `vox.cpp` compiles; this function reports
+  a size-only `MISMATCH` (object 220 bytes, original 369). No behavioral
+  verification was run.
