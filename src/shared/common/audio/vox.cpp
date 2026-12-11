@@ -640,6 +640,28 @@ void sub_001ffa0(U32 entryId, U32 characterType, U32 mode)
     }
 }
 
+// @func 0x0020170
+// Adds the id/type pair to the vox cache queue unless it is already present.
+void VoxCacheQueueAddCharacterNoLock(U32 id, U32 characterType)
+{
+    if (g_001566d44 >= 0x80) {
+        RECON_ASSERT(false, "s_voxCacheQueueSize < CHARACTER_CACHE_QUEUE_SIZE",
+                     "c:/perforce/discbot02/t1ps4final-1.11/shared/src/common/audio/vox.cpp",
+                     "VoxCacheQueueAddCharacterNoLock", 0x502);
+    }
+
+    U32 count = g_001566d44;
+    for (U32 i = 0; i < count; ++i) {
+        const uint64_t queued = g_0015667d0[i];
+        if ((U32)queued == id && (U32)(queued >> 32) == characterType) {
+            return;
+        }
+    }
+
+    g_0015667d0[count] = ((uint64_t)characterType << 32) | id;
+    g_001566d44 = count + 1;
+}
+
 // @func 0x001f600
 // Runs the selected Process vtable callback when the object type matches.
 bool sub_001f600(Process *process, void *pData)

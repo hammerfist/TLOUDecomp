@@ -364,6 +364,15 @@ is nonzero. The exact output field role and function name remain unresolved.
 It compiles with a size-only `MISMATCH` (606 bytes versus 452); no behavioral
 verification was run.
 
+`VoxCacheQueueAddCharacterNoLock` (0x20170) checks the queue for a matching
+`id`/`characterType` pair and returns without changing the count if found.
+Otherwise it appends the pair as low/high dwords in a qword and increments the
+pending count. When the count is at least `0x80`, it executes the assert with
+the function's string evidence, then continues into the search/append path if
+the assert handler returns. The queue and count globals are the same ones read
+by `sub_001fda0`. It compiles with a size-only `MISMATCH` (181 bytes versus
+164); no behavioral verification was run.
+
 `sub_001efa0` lazily queries `LookupPointerInModule(0x4c77ba03, 0x64bc6080)`
 when `g_0015678b8` is null. For a returned record with positive count, it caches
 the dword count at `0x15678c0` and the pointer at `0x15678b8`, then tests whether
