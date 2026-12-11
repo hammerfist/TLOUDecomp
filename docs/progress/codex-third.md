@@ -689,3 +689,4 @@
 - ABI check found no contradiction. The `vox.cpp` object compiles; this
   function reports a size-only `MISMATCH` (object 209 bytes, original 230; zero
   differing bytes in the common portion). No behavioral verification was run.
+- Implementation commit: `d80c610` (`Reconstruct TU16 vox lookup cursor`).
