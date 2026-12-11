@@ -5,15 +5,17 @@
 // Slots 2..4 are inherited (0x241250, 0x241260, 0x253a30).
 //
 // Names with image evidence: NetSkill (name passed to the base constructor), OnEnter and
-// pNpc->IsDead() (assert in slot 7).  The base class name is a placeholder.
+// pNpc->IsDead() (assert in slot 7).  The base class name is a placeholder; its declaration is
+// shared in unk/game-skill.h (o55-gskill-1).
 #include <stddef.h>
 #include <stdint.h>
 
 #include "unk/assert.h"
+#include "unk/game-skill.h"   // Unk_Skill (skill.cpp, TU 282)
 
 #define NET_SKILL_FILE "c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/ai/skill/net-skill.cpp"
 
-class Unk_Npc;   // NPC process (other TUs); virtual calls by slot offset
+struct Unk_Npc;   // NPC process (other TUs); virtual calls by slot offset
 
 static inline void* Unk_NpcVfn(const Unk_Npc* pNpc, size_t offset)
 {
@@ -33,37 +35,12 @@ class Unk_NetSkillTarget;   // returned by sub_0391f40
 Unk_NetSkillTarget* sub_0391f40(void* pObj, float* pA, float* pB);
 void                sub_06b0740(Unk_NetSkillTarget* pTarget, Unk_Npc* pNpc);
 
-// Base member at +0x08 (destructor 0xc026a0).
-struct Unk_SkillMember
-{
-    ~Unk_SkillMember();
-    uint8_t data[8];
-};
-
-// Skill base class (other TU; constructor 0x253780, vtable 0x14981e0).
-class Unk_Skill
-{
-public:
-    Unk_Skill(const char* name);
-    virtual ~Unk_Skill() {}
-    virtual void vf_10();
-    virtual void vf_18();
-    virtual void vf_20();
-    virtual bool vf_28(Unk_Npc* pNpc);
-    virtual bool vf_30(Unk_Npc* pNpc);
-    virtual void OnEnter(Unk_Npc* pNpc);
-    virtual void OnExit(Unk_Npc* pNpc);
-    virtual void vf_48(Unk_Npc* pNpc);
-
-    Unk_SkillMember m_08;
-};
-
 class NetSkill : public Unk_Skill
 {
 public:
     NetSkill();
     virtual ~NetSkill();
-    virtual bool vf_28(Unk_Npc* pNpc);
+    virtual bool Think(Unk_Npc* pNpc);
     virtual bool vf_30(Unk_Npc* pNpc);
     virtual void OnEnter(Unk_Npc* pNpc);
     virtual void OnExit(Unk_Npc* pNpc);
@@ -116,7 +93,7 @@ bool NetSkill::vf_30(Unk_Npc* pNpc)
 }
 
 // @func 0x0026ef70
-bool NetSkill::vf_28(Unk_Npc* pNpc)
+bool NetSkill::Think(Unk_Npc* pNpc)
 {
     return vf_30(pNpc);
 }

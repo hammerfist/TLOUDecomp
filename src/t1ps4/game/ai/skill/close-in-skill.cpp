@@ -10,7 +10,8 @@
 //   Zone    (vtable 0x149aca8, desc g_1588408): shoot while moving to a point of the
 //           NPC's zone.
 // The state base class (simple-locomotion.cpp, TU 114) is declared below as
-// Unk_SkillState.  Class names other than CloseInSkill are INFERRED.
+// Unk_SkillState.  Class names other than CloseInSkill are INFERRED.  The skill base and the
+// state base are declared in unk/game-skill.h (shared; moved there by o55-gskill-1).
 #include <stddef.h>
 #include <stdint.h>
 
@@ -19,6 +20,7 @@
 #include "unk/simd-vec.h"
 #include "unk/bound-frame.h"
 #include "unk/ndlib-util.h"   // Unk_Fsm_14f2948, Unk_FsmStateDesc
+#include "unk/game-skill.h"    // Unk_Skill, Unk_SkillState(Desc), Unk_ArchetypeInfo (shared)
 
 #define CLOSE_IN_SKILL_FILE "c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/ai/skill/close-in-skill.cpp"
 #define ARCHETYPE_H ".\\game/ai/skill/archetype.h"
@@ -32,11 +34,6 @@ static inline Fn Unk_Slot(const void* p, size_t offset)
 // ---------------------------------------------------------------------------
 // The NPC (npc.cpp, TU 105) as far as it is used here [V offsets].
 // ---------------------------------------------------------------------------
-struct Unk_ArchetypeInfo
-{
-    U8    pad_00[0xc0];
-    float field_c0;   // +0xc0 [V] scaled by 300 into a time threshold
-};
 struct Unk_BehaviorNode
 {
     U8  pad_00[8];
@@ -177,91 +174,17 @@ public:
 };
 
 // ---------------------------------------------------------------------------
-// Skill base (skill.cpp, TU 282).
-// ---------------------------------------------------------------------------
-class Unk_Skill
-{
-public:
-    Unk_Skill(const char* name);   // 0x253780
-    virtual ~Unk_Skill() {}
-    virtual void vf_10(void* pOwner);
-    virtual void vf_18();
-    virtual void vf_20(intptr_t delta, uintptr_t lo, uintptr_t hi);
-    virtual bool vf_28(Unk_Npc* pNpc);
-    virtual bool vf_30(Unk_Npc* pNpc);
-    virtual void OnEnter(Unk_Npc* pNpc);
-    virtual void OnExit(Unk_Npc* pNpc);
-    virtual void vf_48();
-    virtual void vf_50();
-    virtual void vf_58();
-    virtual void vf_60();
-    virtual void vf_68();
-    virtual U32  vf_70();
-    virtual const char* GetStateName();
-    virtual void  vf_80();
-    virtual void  vf_88();
-    virtual float vf_90();
-
-    bool sub_0253a80();
-
-    Unk_Fsm_14f2948 m_fsm;              // +0x08 [V]
-    Unk_Npc*        m_pOwner;           // +0x68 [V]
-    const char*     m_pName;            // +0x70 [V]
-    U32             m_nameId;           // +0x78 [V]
-    I32             m_skillNum : 16;    // +0x7c
-    U32             m_highPriority : 1;
-    U32             m_wantHighPriority : 1;
-    U32             m_flag18 : 1;
-    U32             m_bits19 : 5;
-    U32             m_closeInFlag : 1;  // bit 24 (byte +0x7f bit 0) [V] set by vf_48 [I]
-};
-
-// State descriptor registered by sub_00e9700 (simple-locomotion.cpp): create function,
-// name at +8, priority.
-class Unk_SkillState;
-struct Unk_SkillStateDesc
-{
-    typedef Unk_SkillState* (*CreateFn)(const Unk_SkillStateDesc* pDesc, void* pBuf);
-    Unk_SkillStateDesc(CreateFn create, const char* name, I32 priority);   // 0xe9700
-    CreateFn    m_create;
-    const char* m_name;     // +0x08 [V]
-    I32         field_10;
-    I32         m_priority;
-};
-
-// State base (simple-locomotion.cpp, TU 114): owner +8, descriptor +0x10, +0x18 cleared.
-class Unk_SkillState
-{
-public:
-    Unk_SkillState(const Unk_SkillStateDesc* pDesc) : m_pDesc(pDesc), field_18(0) {}
-    virtual ~Unk_SkillState() {}
-    virtual void vf_10(intptr_t delta, uintptr_t lo, uintptr_t hi);   // 0xea2d0
-    virtual void OnEnter() = 0;
-    virtual void OnExit() = 0;
-    virtual void vf_28();                                             // 0x2414d0
-    virtual bool vf_30() = 0;
-    virtual void vf_38();
-    virtual void vf_40();
-
-    Unk_Skill*                m_pOwner;   // +0x08 [V]
-    const Unk_SkillStateDesc* m_pDesc;    // +0x10 [V]
-    I32                       field_18;   // +0x18 [V]
-
-    Unk_Npc* GetNpc() const { return m_pOwner->m_pOwner; }
-};
-
-// ---------------------------------------------------------------------------
 
 class CloseInSkill : public Unk_Skill
 {
 public:
     CloseInSkill();
     virtual ~CloseInSkill();
-    virtual bool vf_28(Unk_Npc* pNpc);
+    virtual bool Think(Unk_Npc* pNpc);
     virtual bool vf_30(Unk_Npc* pNpc);
     virtual void OnEnter(Unk_Npc* pNpc);
     virtual void OnExit(Unk_Npc* pNpc);
-    virtual void vf_48();
+    virtual void vf_48(Unk_Npc* pNpc);
     virtual U32  vf_70();
     virtual const char* GetStateName();
     virtual void  vf_80();
@@ -270,6 +193,8 @@ public:
     bool sub_02725c0(Unk_Npc* pNpc);
     void GoCloseIn();
     void GoZone();
+
+    U8 m_closeInFlag : 1;   // +0x7f bit 0 (the base's tail padding) [V] set by vf_48 [I]
 };
 
 class Unk_CloseInState : public Unk_SkillState
@@ -279,7 +204,7 @@ public:
     virtual ~Unk_CloseInState();
     virtual void OnEnter();
     virtual void OnExit();
-    virtual bool vf_30();
+    virtual bool Eval();
     virtual void DoMove();
 };
 
@@ -290,7 +215,7 @@ public:
     virtual ~Unk_ZoneState();
     virtual void OnEnter();
     virtual void OnExit();
-    virtual bool vf_30();
+    virtual bool Eval();
 };
 
 extern Unk_SkillStateDesc g_15883f0;   // CloseIn
@@ -313,7 +238,7 @@ const char* CloseInSkill::GetStateName()
 // @func 0x00272420
 // Can enter: the NPC has a visible target (flags 0x100 without 0x4000) inside its zone,
 // farther than 1.1 times the combat range; when sub_009f880 fails, sub_02725c0 decides.
-bool CloseInSkill::vf_28(Unk_Npc* pNpc)
+bool CloseInSkill::Think(Unk_Npc* pNpc)
 {
     if (sub_00a07a0(pNpc) == 0x13)
         return false;
@@ -375,7 +300,7 @@ void CloseInSkill::GoZone()
 }
 
 // @func 0x00272740
-void CloseInSkill::vf_48()
+void CloseInSkill::vf_48(Unk_Npc* pNpc)
 {
     m_closeInFlag = 1;
 }
@@ -456,7 +381,7 @@ void Unk_CloseInState::OnExit()
 
 // @func 0x00272910
 // While the visible target is out of combat range, move again; true when moving.
-bool Unk_CloseInState::vf_30()
+bool Unk_CloseInState::Eval()
 {
     Unk_Npc* pNpc = GetNpc();
     Unk_TargetEntity* pTarget = sub_009c740(pNpc);
@@ -547,7 +472,7 @@ void Unk_ZoneState::OnExit()
 // @func 0x00272df0
 // Keep zoning while sub_009f880 fails, the target is stale (sub_02725c0) and the child
 // behaviour has not finished (flag 2).
-bool Unk_ZoneState::vf_30()
+bool Unk_ZoneState::Eval()
 {
     Unk_Npc* pNpc = GetNpc();
     CloseInSkill* pSkill;   // INFERRED: the callee ignores `this`; the original passes no value

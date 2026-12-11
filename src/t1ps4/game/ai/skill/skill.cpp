@@ -15,89 +15,21 @@
 //
 // Names with image evidence: Init, SetHighPriority (assert function names), m_skillNum,
 // DC::kAiArchetypeSkillCount (assert expression), GetInfo / m_pInfo (archetype.h assert).
-// Class names are placeholders.
+// Class names are placeholders.  The class declarations are shared in unk/game-skill.h
+// (moved there by o55-gskill-1).
 #include <stddef.h>
 #include <stdint.h>
 
 #include "unk/assert.h"
 #include "unk/ndlib-util.h"
+#include "unk/game-skill.h"   // Unk_Skill, Unk_SkillFsm, archetype info (shared declaration)
 
 #define SKILL_FILE "c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/ai/skill/skill.cpp"
-#define ARCHETYPE_H ".\\game/ai/skill/archetype.h"
 
 void operator delete(void* p);
 uint32_t StringToStringId(const char* str, bool flag);   // 0xbe85e0
 
 static const int kAiArchetypeSkillCount = 0x29;   // DC::kAiArchetypeSkillCount [N]
-
-// One skill entry of the archetype info's list (0x18 bytes). [V offsets]
-struct Unk_ArchetypeSkillDef
-{
-    int32_t  m_skillNum;    // +0x00
-    uint8_t  pad_04[0x0c];
-    int32_t  m_priority;    // +0x10 1 = high priority [I]
-    uint32_t pad_14;
-};
-struct Unk_ArchetypeSkillList
-{
-    Unk_ArchetypeSkillDef* m_pDefs;   // +0x00
-    uint32_t               m_count;   // +0x08
-};
-struct Unk_ArchetypeInfo
-{
-    uint8_t                 pad_00[0x20];
-    Unk_ArchetypeSkillList* m_pSkills;   // +0x20
-};
-
-// Owner of a skill (archetype.h; only m_pInfo is read here).
-struct Unk_Archetype
-{
-    uint8_t            pad_0000[0x1040];
-    Unk_ArchetypeInfo* m_pInfo;   // +0x1040 [N]
-
-    // archetype.h GetInfo (assert line 0x24).
-    Unk_ArchetypeInfo* GetInfo() const
-    {
-        RECON_ASSERT(m_pInfo, "m_pInfo", ARCHETYPE_H, "GetInfo", 0x24);
-        return m_pInfo;
-    }
-};
-
-// The skill's state machine (vtable 0x14982b0).  The base constructor (inlined into the
-// skill constructor) zeroes every member.
-class Unk_SkillFsm : public Unk_Fsm_14f2948
-{
-public:
-    virtual ~Unk_SkillFsm();
-};
-
-class Unk_Skill
-{
-public:
-    Unk_Skill(const char* name);
-    virtual ~Unk_Skill();
-    virtual void     vf_10(Unk_Archetype* pOwner);                     // 0x241250 (Init's tail call)
-    virtual void     vf_18();                                          // 0x241260
-    virtual void     vf_20(intptr_t delta, uintptr_t lo, uintptr_t hi);   // relocate
-    virtual void     vf_28();  virtual void vf_30();  virtual void vf_38();
-    virtual void     vf_40();  virtual void vf_48();  virtual void vf_50();
-    virtual void     vf_58();  virtual void vf_60();  virtual void vf_68();
-    virtual uint32_t vf_70();                                          // 0x241290 state size for the FSM
-
-    void Init(Unk_Archetype* pOwner, int32_t skillNum);
-    void SetHighPriority(bool highPriority);
-    void sub_0253a00();
-    bool sub_0253a80();
-
-    Unk_SkillFsm   m_fsm;            // +0x08 [V]
-    Unk_Archetype* m_pOwner;         // +0x68 [V]
-    const char*    m_pName;          // +0x70 [V]
-    uint32_t       m_nameId;         // +0x78 [V]
-    int32_t        m_skillNum : 16;  // +0x7c [N]
-    uint32_t       m_highPriority : 1;         // bit 16 [I]
-    uint32_t       m_wantHighPriority : 1;     // bit 17 [I]
-    uint32_t       m_flag18 : 1;               // bit 18
-};
 
 // ===========================================================================
 
@@ -118,7 +50,7 @@ Unk_Skill::Unk_Skill(const char* name)
 // Name: Init [string-evidence: assert function name; expression
 // 'm_skillNum == DC::kAiArchetypeSkillCount', message 'Attempt to reinitialize skill %s
 // (skill num %d)', line 0x17].  Callers sub_0275ab0, sub_0276500.
-void Unk_Skill::Init(Unk_Archetype* pOwner, int32_t skillNum)
+void Unk_Skill::Init(Unk_Npc* pOwner, int32_t skillNum)
 {
     RECON_ASSERTF(m_skillNum == kAiArchetypeSkillCount, "m_skillNum == DC::kAiArchetypeSkillCount",
                   SKILL_FILE, "Init", 0x17, "Attempt to reinitialize skill %s (skill num %d)",
@@ -142,7 +74,7 @@ void Unk_Skill::SetHighPriority(bool highPriority)
         m_highPriority = 0;
         return;
     }
-    const Unk_ArchetypeSkillList* pList = m_pOwner->GetInfo()->m_pSkills;
+    const Unk_ArchetypeSkillList* pList = Unk_ArchetypeGetInfo(m_pOwner)->m_pSkills;
     if (pList->m_count == 0)
         return;
     bool found = false;
@@ -177,7 +109,7 @@ void Unk_Skill::vf_20(intptr_t delta, uintptr_t lo, uintptr_t hi)
     m_fsm.sub_0c028a0(delta, (const void*)lo, (const void*)hi);
     char* p = (char*)m_pOwner;
     if (p < (char*)hi && p >= (char*)lo && p)
-        m_pOwner = (Unk_Archetype*)(p + delta);
+        m_pOwner = (Unk_Npc*)(p + delta);
 }
 
 // @func 0x00253a80
@@ -194,9 +126,7 @@ bool Unk_Skill::sub_0253a80()
 }
 
 // @func 0x00253d00 sym=_ZN9Unk_SkillD2Ev
-Unk_Skill::~Unk_Skill()
-{
-}
+// Inline in unk/game-skill.h (emitted here with the vtable).
 
 // @func 0x00253d20 sym=_ZN9Unk_SkillD0Ev
 

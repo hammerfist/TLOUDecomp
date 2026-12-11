@@ -742,6 +742,8 @@ struct Unk_02387d0
     U8                    pad_0c[0x34];
     Unk_ProcessHandleRec* field_40;   // +0x40 [V] leader handle record
     U32                   field_48;   // +0x48 [V] leader process id
+    U32                   pad_4c;
+    U8                    field_50;   // +0x50 [V 0x265e85] bit 0: leader valid [I] (appended by o55-gskill-1)
 };
 const Unk_02387d0* sub_02387d0(const void* pSlot);   // 0x2387d0 (requests.cpp); slot = Npc +0xf88
 // knowledge.cpp (TU 252): the threat group of an NPC's knowledge (+0x130). [V 0x21de90]
@@ -840,14 +842,9 @@ void sub_00a1b10(Character* pNpc, bool b, const char* file, U32 line, const char
 // object (the NPC's skills [I]). [V 0x276670]
 class Unk_Skill;
 Unk_Skill* sub_0276670(const void* pSkills, U32 index);
-// skill/skill.cpp (TU 282).  The class is declared file-locally in skill.cpp (and copied in
-// close-in-skill.cpp / net-skill.cpp, which do not include this header); only the member other
-// TUs call is declared here (proposal: move skill.cpp's declaration into a header).
-class Unk_Skill
-{
-public:
-    void SetHighPriority(bool highPriority);   // 0x2538f0 [string-evidence]
-};
+// skill/skill.cpp (TU 282): the skill base class is declared once in unk/game-skill.h
+// (SetHighPriority 0x2538f0 [string-evidence] among its members; o55-gskill-1).
+#include "unk/game-skill.h"
 // cover-controller.cpp (TU 202): the controller at npc +0x610 -> +8 -> +8. [V abi]
 void sub_019f9a0(void* pCoverCtrl, U32 value);   // 0x19f9a0
 // nav-character.cpp (gamelib TU 874): (file, line, function) triple ("", 0, ""), a position and an
@@ -1140,5 +1137,15 @@ void                       sub_0090330(Unk_ActionPack* pAp);
 // Appended by o55-gctl-3 (script-controller.cpp).  npc.cpp (TU 105): slot +0xa0 of the npc's
 // +0xad0 object with a pointer to the 64-bit id 0x759ba391b6b9ee80. [V 0xac290]
 void sub_00ac290(Character* pNpc);
+
+// Appended by o55-gskill-1 (ai/skill/lead-skill.cpp).  look-aim.cpp (TU 209): two more look/aim
+// modes with no data and an implicit (inline) constructor: value-initialised temporaries zero the
+// vptr, call 0x1a9090, then store the vtable; destroyed with 0x1a90a0. [V 0x266206, 0x266530]
+class Unk_LookAimMode_1494f88 : public Unk_LookAimMode
+{
+};
+class Unk_LookAimMode_1494ef8 : public Unk_LookAimMode
+{
+};
 
 #endif // UNK_GAME_AI_H
