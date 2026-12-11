@@ -1177,11 +1177,10 @@ U32 GetSkeletonId(U32 lookId, U32* pErr)
 }
 
 // @func 0x007e1a60
-// Skeleton id of the object's own look (slot +0x260).  UNRESOLVED: returns
-// GetSkeletonId's value although the slot is declared void.
-void NdGameObject::vf_2c0(U64 a1)
+// Skeleton id of the object's own look (slot +0x260); tail call to GetSkeletonId.
+U32 NdGameObject::vf_2c0(U32* pErr)
 {
-    GetSkeletonId(vf_260(), (U32*)a1);
+    return GetSkeletonId(vf_260(), pErr);
 }
 
 // @func 0x007e1a90
@@ -1578,13 +1577,10 @@ void sub_07e2eb0(NdGameObject* pObj, void* pList)
 
 // @func 0x007e3910
 // INFERRED: hand the object's slot +0x618 locator and the anim data (+0x28) to the draw
-// control.  Slot +0x618 returns its locator through a hidden pointer (UNRESOLVED: frozen
-// signature U64 vf_618(U64); called with the observed shape).
+// control.
 void sub_07e3910(NdGameObject* pObj)
 {
-    Locator loc;
-    typedef void (*Fn)(Locator*, NdGameObject*);
-    ((Fn)(*(void***)pObj)[0x618 / 8])(&loc, pObj);
+    Locator loc = pObj->vf_618();
     U8* pAnim = (U8*)pObj->field_158;
     sub_0ad1d30(pObj->field_148, &loc, pAnim ? pAnim + 0x28 : NULL);
 }
@@ -2987,12 +2983,10 @@ void* sub_07ea240(Unk_GoBodyIter* it)
 }
 
 // @func 0x007ea3a0
-// UNRESOLVED: slot +0x618 returns the world locator through a hidden pointer (as slot
-// +0x258).  Proposed: Locator vf_618() const.
-U64 NdGameObject::vf_618(U64 a1)
+// World locator of the object, returned by value (sret).
+Locator NdGameObject::vf_618()
 {
-    *(Locator*)this = ((NdGameObject*)a1)->m_boundFrame.GetLocatorWs();
-    return (U64)this;
+    return m_boundFrame.GetLocatorWs();
 }
 
 // Probe-tree weight control entry (list at +0x2f8, linked through +0x10) [V].

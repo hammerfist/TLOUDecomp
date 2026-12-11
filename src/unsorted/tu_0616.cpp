@@ -42,8 +42,8 @@ void sub_061e010(void* p)
     Unk_Tu616Owner* o = (Unk_Tu616Owner*)p;
     for (int i = 0; i < 14; ++i)
     {
-        o->m_tex[i].m_id = 0;
-        o->m_tex[i].m_kind = 0;
+        o->m_tex[i].m_words[0] = 0;
+        o->m_tex[i].m_words[1] = 0;
         o->m_tex[i].m_index = 0xffffffffu;
     }
     o->m_count = 0;

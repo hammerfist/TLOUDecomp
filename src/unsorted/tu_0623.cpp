@@ -73,8 +73,8 @@ Unk_14c8490::Unk_14c8490()
     *(int32_t*)(p + 0xae4) = 0;
     for (int k = 0; k < 5; ++k) {   // the five Unk_HudTexRef at +0xaf4
         Unk_HudTexRef* r = (Unk_HudTexRef*)(p + 0xaf4 + k * 0xc);
-        r->m_id = 0;
-        r->m_kind = 0;
+        r->m_words[0] = 0;
+        r->m_words[1] = 0;
         r->m_index = 0xffffffff;
     }
     memset(p + 0xb30, 0, 0x20);

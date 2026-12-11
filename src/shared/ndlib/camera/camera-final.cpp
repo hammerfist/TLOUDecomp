@@ -1,12 +1,12 @@
 // shared/src/ndlib/camera/camera-final.cpp (TU 1153, 0xa24dc0..0xa25484, 8 functions).
-// Reconstruction by opus55-nav-1.  Path from the assert strings.
+// Reconstructions by opus55-nav-1 and codex-third.  Path from the assert strings.
 //
 // The final camera of a screen: a locator, a velocity [I], a field of view in degrees and
 // the render camera it drives (m_finalCamera, +0x40).  Two of them live in g_172db10
 // (0x2e0 bytes each, one per screen [I]; nd-player-joypad.cpp indexes them).
 //
 // Not reconstructed yet: Set (0xa25050, quaternion -> matrix, projection and
-// GetCameraScaleOffset) and the static initialiser 0xa253d0 of g_172db10.
+// GetCameraScaleOffset).
 //
 // Names with image evidence: Set, m_finalCamera, IsValid (assert 'm_finalCamera.IsValid()'
 // in function 'Set').  The class name is a placeholder.
@@ -14,6 +14,7 @@
 #include <stdint.h>
 
 #include "unk/nd-tu-statics.h"
+#include "unk/camera.h"
 #include "unk/simd-vec.h"
 
 // @func 0x00a24dc0 sym=_ZL11sub_0a24dc0PcmPKcz
@@ -35,14 +36,6 @@ struct Unk_RenderCamera
     uint8_t pad_248[0x48];
 };
 void sub_0aad5b0(Unk_RenderCamera* pCamera);   // init
-
-// Camera settings block (.data, nd-script-funcs.cpp). [V +0x40]
-struct Unk_1525030
-{
-    uint8_t pad_00[0x40];
-    float   m_defaultFov;     // +0x40 70.0
-};
-extern Unk_1525030 g_1525030;
 
 class Unk_CameraFinal
 {
@@ -97,6 +90,38 @@ void Unk_CameraFinal::SetForceFlag(bool b)
 void Unk_CameraFinal::SetVelocity(const __m128* pVelocity)
 {
     m_velocity = _mm_loadu_ps((const float*)pVelocity);
+}
+
+// @func 0x00a253d0
+void sub_0a253d0(void)
+{
+    uint8_t* cameras = reinterpret_cast<uint8_t*>(g_172db10);
+    const __m128 range = _mm_setr_ps(-1.0f, -1.0f, 1.0f, 1.0f);
+    const __m128 direction = _mm_setr_ps(1.0f, 1.0f, 0.0f, 0.0f);
+
+    uint8_t* camera = cameras;
+    *reinterpret_cast<uint32_t*>(camera + 0x290) = 0x7f7fffff;
+    *reinterpret_cast<uint32_t*>(camera + 0x294) = 0;
+    camera[0x2b0] = 0;
+    camera[0x2b1] = 0;
+    camera[0x2b3] = 0;
+    camera[0x2b4] = 0;
+    camera[0x2b5] = 1;
+    camera[0x2b6] = 0;
+    _mm_storeu_ps(reinterpret_cast<float*>(camera + 0x2a0), range);
+    _mm_storeu_ps(reinterpret_cast<float*>(camera + 0x2b8), direction);
+
+    camera = cameras + 0x2e0;
+    *reinterpret_cast<uint32_t*>(camera + 0x290) = 0x7f7fffff;
+    *reinterpret_cast<uint32_t*>(camera + 0x294) = 0;
+    camera[0x2b0] = 0;
+    camera[0x2b1] = 0;
+    camera[0x2b3] = 0;
+    camera[0x2b4] = 0;
+    camera[0x2b5] = 1;
+    camera[0x2b6] = 0;
+    _mm_storeu_ps(reinterpret_cast<float*>(camera + 0x2a0), range);
+    _mm_storeu_ps(reinterpret_cast<float*>(camera + 0x2b8), direction);
 }
 
 // @func 0x00a25330

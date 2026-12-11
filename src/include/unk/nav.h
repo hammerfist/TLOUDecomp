@@ -1433,3 +1433,51 @@ extern uint8_t g_167b120[];
 // its parent space and +0x740/+0x750) [V 0x86bdf0].  Appended by o55-ganim-1 for
 // t1ps4/game/anim/gesture-util.cpp, which reads only its position.  Role UNRESOLVED.
 Locator sub_086bdf0(NdGameObject* pChar);   // 0x86bdf0
+
+// Appended by o55-gply-7 for player/cover-ap-tracker.cpp (TU 457).  Not reconstructed.
+// TU 905: the two end points of a cover pack: +0xe0 / +0xf0 when +0x100 is set (true), else the
+// world position of the pack's frame (+0x20) twice (false). [V 0x8a8880]
+bool     sub_08a8880(const Unk_CoverActionPack* pAp, Unk_Vec4* pA, Unk_Vec4* pB);
+// TU 896: local +Z axis of the pack's frame (+0x20) in world space, sret. [V 0x898be0]
+Unk_Vec4 sub_0898be0(const Unk_ActionPack* pAp);
+
+// Appended by o55-gunk-2 for src/unsorted/tu_0099.cpp (TU 99, no path).  The action pack whose
+// constructor passes Unk_ActionPack::kTurretActionPack (0x8f360); class name INFERRED from that
+// type.  Vtable 0x147e3f8 (31 slots, base layout); overrides: destructor 0x8f5c0 / D0 0x8f5d0,
+// vf_20 0x8f510, vf_70 0x8f630, vf_c0 0x8f520, vf_e0 0x8f660.  The base inline virtuals vf_40,
+// vf_48, vf_68, vf_90, vf_f0 (0x8f5f0..0x8f670) are defined in tu_0099.cpp.  Size UNRESOLVED
+// (no allocation seen; the factory is TU 102 0x92630).
+class Unk_TurretActionPack : public Unk_ActionPack
+{
+public:
+    Unk_TurretActionPack(const BoundFrame& frame, class Level* pLevel);   // 0x8f360 [V abi]
+
+    virtual ~Unk_TurretActionPack();              // +0x00 0x8f5c0, +0x08 deleting 0x8f5d0
+    virtual void vf_20();                         // +0x20 0x8f510 empty
+    virtual Unk_Vec4 vf_70() const;               // +0x70 0x8f630 frame position + (0, 2, 0, 2)
+    virtual void vf_c0();                         // +0xc0 0x8f520 release the turret, then the base vf_c0
+    virtual void vf_e0(const uint32_t* p);        // +0xe0 0x8f660 empty (the base asserts)
+
+    Unk_ProcessHandle m_hTurret;                  // +0xb8 [V] in the base's tail padding; the turret
+                                                  //   process (set by turret.cpp 0x6af5d0 through 0x8f3c0) [I role]
+};
+// TU 99: store the handle of pTurret (NULL: cleared) in pAp->m_hTurret.  [V 0x8f3c0]
+void sub_008f3c0(Unk_TurretActionPack* pAp, Process* pTurret);
+
+// action-pack-mgr-shared.cpp (TU 903) keeps this class file-local (same name, with its members);
+// the member declaration is repeated here so other TUs can call it on g_167b580.  Appended by
+// o55-gbeh-5 for behavior-scavenge.cpp (TU 152).  The callers pass the full 32-bit pack type
+// (0xac710202 in ecx, 0x1221a8) and the callee zero-extends cl itself (0x8a01b3): the original
+// parameter is probably 32-bit (proposal for TU 903's owner) [V]; kept identical to the definition.
+class Unk_ActionPackMgrShared
+{
+public:
+    uint32_t FindInRadius(Unk_ActionPack** pOut, uint32_t maxOut, uint8_t type, const Unk_Vec4& pos,
+                          float radius);   // 0x8a0130
+};
+
+// nav-mesh.cpp (TU 884) 0x8841c0: empty in the image; simple-nav-probe.cpp (TU 116) 0xfc7eb and
+// 0xfcc3b call it with (poly, &colour, &colour, 0.0f) [V abi].  INFERRED: a stripped poly debug
+// draw.  nav-mesh.cpp defines it without parameters (`void sub_08841c0()`); proposal for its owner:
+// give the definition these parameters.  Appended by o55-gai-7.
+void sub_08841c0(const Unk_NavPoly* pPoly, const Unk_Vec4& colour0, const Unk_Vec4& colour1, float duration);

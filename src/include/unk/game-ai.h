@@ -166,6 +166,7 @@ struct Unk_NpcCombatParams
 {
     U8   pad_00[0x17];
     bool field_17;               // +0x17 [V 0x1d067d] selects 10 (set) or 5 as the noise range [I]
+    bool field_18;               // +0x18 [V 0x263627] (o55-gai-4, charge-skill.cpp)
 };
 const Unk_NpcCombatParams* GetCombatParams(Character* pNpc);   // 0x9e150
 
@@ -659,7 +660,9 @@ struct Unk_TapAnimSetEntry
     U32        pad_14;
     const U32* m_pIdsB;     // +0x18 [V] compared with the movement mode
     U32        m_numIdsB;   // +0x20 [V]
-    U8         pad_24[0x14];
+    U8         pad_24[0xc];
+    I32        field_30;    // +0x30 [V] summed over the matching entries by 0x162240 (o55-gctl-5)
+    U32        pad_34;
 };
 struct Unk_TapAnimSet
 {
@@ -667,6 +670,10 @@ struct Unk_TapAnimSet
     I32                        m_count;      // +0x08 [V] compared signed
 };
 const Unk_TapAnimSet* sub_0090c50(StringId32 id);   // 0x90c50
+// npc-action-pack-util.cpp (TU 108) 0xc6f50: next matching entry from *pIndex on (declaration added by
+// o55-gctl-5 for traversal-controller.cpp TU 182; definition in TU 108).
+class TraversalActionPack;   // unk/nav.h
+const Unk_TapAnimSetEntry* sub_00c6f50(const TraversalActionPack* pTap, Unk_NavCharacter* pChar, I32* pIndex);
 // TU 103 (no path): a score of a perch-type pack for a world position (0xc7910 accepts <= 0.3).
 float sub_0092b00(const Unk_ActionPack* pAp, const Unk_Vec4& posWs);   // 0x92b00 [V xmm0 return]
 // TU 99 (no path): the process of the pack's handle (+0xb8 record, +0xc0 id), NULL when stale.
@@ -742,6 +749,8 @@ struct Unk_02387d0
     U8                    pad_0c[0x34];
     Unk_ProcessHandleRec* field_40;   // +0x40 [V] leader handle record
     U32                   field_48;   // +0x48 [V] leader process id
+    U32                   pad_4c;
+    U8                    field_50;   // +0x50 [V 0x265e85] bit 0: leader valid [I] (appended by o55-gskill-1)
 };
 const Unk_02387d0* sub_02387d0(const void* pSlot);   // 0x2387d0 (requests.cpp); slot = Npc +0xf88
 // knowledge.cpp (TU 252): the threat group of an NPC's knowledge (+0x130). [V 0x21de90]
@@ -840,14 +849,9 @@ void sub_00a1b10(Character* pNpc, bool b, const char* file, U32 line, const char
 // object (the NPC's skills [I]). [V 0x276670]
 class Unk_Skill;
 Unk_Skill* sub_0276670(const void* pSkills, U32 index);
-// skill/skill.cpp (TU 282).  The class is declared file-locally in skill.cpp (and copied in
-// close-in-skill.cpp / net-skill.cpp, which do not include this header); only the member other
-// TUs call is declared here (proposal: move skill.cpp's declaration into a header).
-class Unk_Skill
-{
-public:
-    void SetHighPriority(bool highPriority);   // 0x2538f0 [string-evidence]
-};
+// skill/skill.cpp (TU 282): the skill base class is declared once in unk/game-skill.h
+// (SetHighPriority 0x2538f0 [string-evidence] among its members; o55-gskill-1).
+#include "unk/game-skill.h"
 // cover-controller.cpp (TU 202): the controller at npc +0x610 -> +8 -> +8. [V abi]
 void sub_019f9a0(void* pCoverCtrl, U32 value);   // 0x19f9a0
 // nav-character.cpp (gamelib TU 874): (file, line, function) triple ("", 0, ""), a position and an
@@ -1100,5 +1104,645 @@ class Unk_RayCaster
 public:
     Unk_Ray* GetRay(U32 index);   // 0x20a010 [string-evidence]
 };
+
+// Appended by o55-gply-7 for player/cover-ap-tracker.cpp (TU 457).  Not reconstructed.
+// cover-controller.cpp (TU 202): reference frame of a cover pack for a kind (sret BoundFrame).
+// [V abi 0x197230]  Name [curated, string-evidence].
+BoundFrame GetApReferenceForCover(const Unk_CoverActionPack* pAp, U32 kind, float f);
+// npc.cpp (TU 105): predicate on the NPC (bool in al) [V 0xc42f0].  Role UNRESOLVED.
+bool       sub_00c42f0(Character* pNpc);
+
+// Appended by o55-gctl-2 (evade-controller.cpp): buddy-combat-logic.cpp (TU 218, not
+// reconstructed): `mov al, 1; ret`, called with the object at (Npc +0xf78)->+0x00 and the NPC
+// [V 0x15a7b4].  Role UNRESOLVED.
+bool       sub_01b6660(void* pObj, Character* pNpc);
+
+// Appended by o55-gctl-2 (cinematic-controller.cpp): cinematic-action-pack.cpp (TU 101), not
+// reconstructed.  [V abi]
+// Record returned by 0x900f0 (DC data of a cinematic pack for a character): +0x08 the animation
+// list (read by 0x18b6d0), +0x10 / +0x18 the weighted entries picked by 0x901d0. [V]
+struct Unk_CapWeightedAnim   // 0x14 bytes [V 0x901fa stride]
+{
+    U32   m_animId;   // +0x00 [V] passed to sub_0107320 (0x18d33f)
+    float m_weight;   // +0x04 [V] summed by 0x901d0
+    U8    pad_08[0xc];
+};
+struct Unk_CapAnimRecord
+{
+    U64                        pad_00;
+    const Unk_CapAnimList*     m_pList;      // +0x08 [V 0x18b6e3]
+    I32                        m_numAnims;   // +0x10 [V 0x901e5] signed
+    U32                        pad_14;
+    const Unk_CapWeightedAnim* m_pAnims;     // +0x18 [V 0x901f2]
+};
+const Unk_CapAnimRecord*   sub_00900f0(const Unk_ActionPack* pAp, Character* pNpc);   // 0x900f0
+// 0x901d0: a weighted random entry of sub_00900f0's record (sub_0c6f700 random) [I], or NULL.
+const Unk_CapWeightedAnim* sub_00901d0(const Unk_ActionPack* pAp, Character* pNpc);
+// 0x90330: sets pack +0x178 to a frame deadline from pack +0xc0 (or -300 when bit 1 of +0xc8). [V]
+void                       sub_0090330(Unk_ActionPack* pAp);
+
+// Appended by o55-gctl-3 (script-controller.cpp).  npc.cpp (TU 105): slot +0xa0 of the npc's
+// +0xad0 object with a pointer to the 64-bit id 0x759ba391b6b9ee80. [V 0xac290]
+void sub_00ac290(Character* pNpc);
+
+// Appended by o55-gskill-1 (ai/skill/lead-skill.cpp).  look-aim.cpp (TU 209): two more look/aim
+// modes with no data and an implicit (inline) constructor: value-initialised temporaries zero the
+// vptr, call 0x1a9090, then store the vtable; destroyed with 0x1a90a0. [V 0x266206, 0x266530]
+class Unk_LookAimMode_1494f88 : public Unk_LookAimMode
+{
+};
+class Unk_LookAimMode_1494ef8 : public Unk_LookAimMode
+{
+};
+
+// Appended by o55-gctl-4 (src/unsorted/tu_0177.cpp, the turret controller).  [V abi]
+// TU 99 (no path): non-const variant of sub_008f480 (the process of the pack's +0xb8 handle,
+// NULL when stale; marks the access, +0x46 = 1).
+Process* sub_008f3f0(Unk_ActionPack* pAp);   // 0x8f3f0
+// weapon/turret.cpp (TU 679): the turret takes pUser as its operator (NULL: released) [I role];
+// 0x6b2c90 copies its +0xaa8 qword to +0xa40 / +0xa44.
+void sub_06b0740(Process* pTurret, Process* pUser);   // 0x6b0740
+void sub_06b2c90(Process* pTurret);                   // 0x6b2c90
+// TU 85 (no path, one function, 1058 bytes): updates the float state *pState of a character on
+// a turret from the turret's forward direction [I]; return value unused by TU 177.
+// o55-gunk-2: returns float (xmm0 loaded from the result at 0x75d88), was void.
+float sub_0075980(float* pState, Process* pChar, const Unk_Vec4& dir, bool b);   // 0x75980
+
+// Appended by o55-gai-4 (ai/skill/charge-skill.cpp, TU 291).  [V abi and bodies]
+// npc.cpp (TU 105).
+void sub_00c0e20(Character* pNpc);   // 0xc0e20 sets bit 2 of byte +0xcd5
+void sub_00c0e30(Character* pNpc);   // 0xc0e30 clears bit 2 of byte +0xcd5
+bool sub_00b74e0(Character* pNpc);   // 0xb74e0 (+0x610)->+8->+0xb0 slot +0xb8(0xb2a7bceb) > 0; false without the object
+// nav-character.cpp (gamelib TU 874): false when index >= +0x990 (unsigned) or slot +0x998[index] is
+// NULL; else the controllers' (+0x610 slot +0x30) object switches to index (slot +0x118 with a2)
+// unless slot +0x120 already returns it.  close-in-skill.cpp declares it privately as void.
+bool sub_086a1d0(Character* pNpc, I32 index, I32 a2);   // 0x86a1d0
+// entity.cpp (TU 248): 0xc0000000 unless byte +0x1e4 is negative; then stamp +0x1b0[index], or
+// max(+0x1b8, +0x1b4, 0xc0000000) for -1 (the same shape as sub_020b3c0).
+Unk_AiFrame sub_020ca10(const Unk_AiEntity* pEntity, I32 index);   // 0x20ca10
+// entity.cpp (TU 248): bit 3 of byte +0x1fd.  Called in the assert 'pEntity->IsValid()'
+// (avoid-skill.cpp 0x270e20), so it is the entity's IsValid [I: the callee is not curated].
+bool sub_020aed0(const Unk_AiEntity* pEntity);   // 0x20aed0
+
+// Appended by o55-gply-12 (player/player-move-mode.cpp, TU 468).  tasks/tension.cpp (TU 628, not
+// reconstructed): no arguments, 8-bit results [V abi 0x64c120, 0x64c1b0, 0x64c2b0].  Roles UNRESOLVED.
+bool sub_064c120();   // 0x64c120
+bool sub_064c1b0();   // 0x64c1b0
+bool sub_064c2b0();   // 0x64c2b0
+
+// Appended by o55-gai-6 (ai/skill/infected-follow-skill.cpp, TU 287).  ai/characters/infected.cpp
+// (TU 165, not reconstructed); prototypes from the callers and [V abi].
+struct Unk_InfectedParams                     // the NPC's infected params (LookupPointerOrDefault(+0x1060)) [V 0x133650]
+{
+    U8    pad_00[0xac];
+    float field_ac;                           // +0xac [V 0x2578a1] squared distance limit for a leader [I]
+};
+// Asserts 'NPC %s has no infected params!' (the 'GetParams' assert of infected.cpp) [V].
+const Unk_InfectedParams* sub_0133640(Character* pNpc);   // 0x133640
+float sub_0135d10(Character* pNpc, U32 a1);               // 0x135d10 role UNRESOLVED (xmm0 result)
+// Moves *pPosWs (world) to a point found through the NPC's +0x44b8 object; false when none [I].
+bool  sub_0137bf0(Character* pNpc, const Unk_Vec4* pPosWs, Unk_Vec4* pOut, float a, float b);   // 0x137bf0
+// Builds a fact dictionary (0xb01c028e = the NPC's +0xa8, 0xf70f8f06 = a2) and requests id a1
+// through sub_0016fc0 (g_1565d90) [V]; a dialogue request [I].
+void  sub_0132e00(StringId32 a1, Character* pNpc, StringId32 a2);   // 0x132e00
+
+// Appended by o55-gbeh-5 for ai/behavior/behavior-use-cap.cpp (TU 155).  [V abi]; roles [I].
+// TU 102 (no path): a cinematic pack (type 0xac710202 is passed on, 0x90a51) for the NPC near *pPos
+// within radius, or NULL (radius < 0: NULL).
+Unk_ActionPack* sub_00909e0(Character* pNpc, const Unk_Vec4* pPos, float radius);   // 0x909e0
+// cinematic-action-pack.cpp (TU 101): sub_00900f0's record +0x30. [V 0x90319]
+U32             sub_0090310(const Unk_ActionPack* pAp, Character* pNpc);           // 0x90310
+
+// ---------------------------------------------------------------------------
+// Appended by o55-gbeh-6 for ai/behavior/behavior-search.cpp (TU 144).  [V abi]; roles [I].
+// ---------------------------------------------------------------------------
+// Search knowledge (search-knowledge.cpp TU 256, forward-declared above): the members written by
+// BehaviorSearch start/stop.  The flags are a 24-bit run (read and written as word + byte at +4,
+// so +7 belongs to another member) [V 0x1158cb].  Size UNRESOLVED.
+struct Unk_SearchKnowledge
+{
+    U32      pad_00;
+    U32      field_04_0 : 1;
+    U32      field_04_1 : 1;    // +0x04 bit 1 [V] set while a BehaviorSearch runs
+    U32      field_04_2 : 9;
+    U32      field_04_11 : 1;   //       bit 11 [V] sub_0869260 of the last update (0x800, Unk_SearchKnowledgeFlags)
+    U32      field_04_12 : 12;
+    U8       field_07;          // +0x07 UNRESOLVED
+    U8       pad_08[8];
+    Unk_Vec4 field_10;          // +0x10 [V] position restored on BehaviorSearch stop
+    I32      field_20;          // +0x20 [V] its frame
+    U8       pad_24[0xc];
+    Unk_Vec4 field_30;          // +0x30 [V] NPC position on BehaviorSearch stop
+    I32      field_40;          // +0x40 [V] its frame
+};
+// search-knowledge.cpp (TU 256): pAp from the NPC's nav handle (+0x600)+0x2dc.
+void sub_022a6a0(Unk_SearchKnowledge* pSk, Character* pNpc, Unk_ActionPack* pAp);   // 0x22a6a0
+
+// search-path-planner.cpp (TU 254, not reconstructed).  The planner is knowledge (+0xf40) +0x120
+// [V 0x115a5f].  Offsets used by behavior-search.cpp: +0x1324 a state (2 tested), +0x1740 a byte
+// cleared on PathPlanning exit, +0x17b0 a NavPolyHandle.  Type name placeholder.
+struct Unk_NavPoly;         // unk/nav.h
+struct Unk_PathWaypoints;   // unk/nav.h
+struct Unk_SearchPathPlanner;
+static inline Unk_SearchPathPlanner* Unk_NpcSearchPathPlanner(const Character* pNpc)
+{
+    return *(Unk_SearchPathPlanner* const*)((const U8*)Unk_NpcKnowledge(pNpc) + 0x120);
+}
+// Region key at search post +0x44 (sub_01f5110 reads +0 as 'regionNameId' [N assert] and +8 as
+// the graph id). [V 0x1f5151]
+struct Unk_SearchSubGraphKey
+{
+    StringId32 m_regionNameId;  // +0x00 [V][N]
+    U32        field_04;
+    U32        m_graphId;       // +0x08 [V] compared with g_151a1c8
+};
+// The best search post (GetBestSearchPost returns planner +0x8f0).  Only touched offsets.
+struct Unk_SearchPost
+{
+    U8                    pad_00[0x10];
+    Unk_Vec4              m_pos;      // +0x10 [V] world position
+    U8                    pad_20[8];
+    U64                   m_hPoly;    // +0x28 [V] NavPolyHandle (unk/nav.h)
+    U8                    pad_30[0xc];
+    bool                  field_3c;   // +0x3c [V] radius test enabled
+    U8                    pad_3d[3];
+    float                 field_40;   // +0x40 [V] radius: the search completes inside it
+    Unk_SearchSubGraphKey field_44;   // +0x44 [V]
+};
+// Constructed by 0x220480 (bit 0 of +0 cleared, +4 = 0, +0x30 = 0) inside BehaviorSearch params;
+// copied field by field (qword +0, vectors +0x10 / +0x20, dword +0x30) [V 0x1157b5].
+struct Unk_SearchPointsRequest
+{
+    U8       field_00_0 : 1;    // +0x00 bit 0 [V]
+    U8       pad_00 : 7;
+    U32      field_04;          // +0x04 [V]
+    Unk_Vec4 field_10;          // +0x10 [V]
+    Unk_Vec4 field_20;          // +0x20 [V]
+    I32      field_30;          // +0x30 [V] tested > 0 / == 0 by BehaviorSearch (a count [I])
+    Unk_SearchPointsRequest();  // 0x220480
+};
+// Target parameters filled by BehaviorSearch's GenerateTargetParams (assert text names
+// 'params.m_regroupCenter', 'params.m_regroupRadius' [N]); 0x50 bytes on the stack [V 0x116110].
+// Inline constructor: the default values are written by the caller [V 0x11614c].
+struct Unk_SearchTargetParams
+{
+    U8       m_b0 : 1;          // +0x00 bit 0 [V] the graph was generated
+    U8       m_b1 : 1;          //       bit 1 [V] BehaviorSearch params bit 2
+    U8       m_mode : 2;        //       bits 2-3 [V] 1: radius, 2: regroup, 0 otherwise [I]
+    U8       pad_00 : 4;
+    StringId32 field_04;        // +0x04 [V] region name id (0 by default)
+    U32      field_08;          // +0x08 [V] graph id (0xffffffff by default)
+    float    field_0c;          // +0x0c [V] BehaviorSearch params field_50
+    Unk_Vec4 field_10;          // +0x10 [V] NPC locator: position
+    Unk_Vec4 field_20;          // +0x20 [V] NPC locator: rotation ((0,0,0,1) by default)
+    Unk_Vec4 m_regroupCenter;   // +0x30 [V][N]
+    float    m_regroupRadius;   // +0x40 [V][N] -1 by default
+
+    Unk_SearchTargetParams()
+        : m_b0(0), m_b1(0), m_mode(0), pad_00(0), field_04(0), field_08(0xffffffff), field_0c(0.0f),
+          field_10(_mm_setzero_ps()), field_20(_mm_setr_ps(0.0f, 0.0f, 0.0f, 1.0f)),
+          m_regroupCenter(_mm_setzero_ps()), m_regroupRadius(-1.0f)
+    {
+    }
+};
+bool  sub_0220ad0(const Unk_SearchPathPlanner* p);   // 0x220ad0 +0x8e0 > 0 && +0x1741 (the
+                                                     // 'HasBestSearchPost()' test of GetBestSearchPost [N])
+Unk_SearchPost*    GetBestSearchPost(Unk_SearchPathPlanner* p);               // 0x220af0 [N]
+Unk_PathWaypoints* GetBestSearchPostWaypointPath(Unk_SearchPathPlanner* p);   // 0x220b50 [N]
+void  sub_0223970(Unk_SearchPathPlanner* p);                                  // 0x223970
+void  RequestLockedSearchPoints(Unk_SearchPathPlanner* p, const Unk_SearchPointsRequest* pReq,
+                                const Unk_SearchTargetParams* pTarget);       // 0x223bb0 [N]; result unused
+bool  ProcessPossibleSpots(Unk_SearchPathPlanner* p);                         // 0x224660 [N]
+bool  sub_0225bb0();                                                          // 0x225bb0 a planner token is free
+void  RegisterSearchPathPlannerToken(Unk_ProcessHandle hNpc);                 // 0x225c30 [N]; result unused
+void  sub_0225d10(Unk_ProcessHandle hNpc);   // 0x225d10 clears the token g_1586a90 when it is hNpc
+bool  sub_0225d30(Unk_SearchPathPlanner* p, StringId32 regionNameId, const U32* pGraphId);   // 0x225d30
+bool  sub_0226070(Unk_SearchPathPlanner* p, bool b);                          // 0x226070 generate the graph
+void  sub_0226ab0(Unk_SearchPathPlanner* p, const Unk_NavPoly* pPoly, Unk_AiFrame frame);   // 0x226ab0
+// npc.cpp (TU 105): bit 63 of +0xcd0. [V 0x9f880]
+bool  sub_009f880(const Character* pNpc);    // 0x9f880
+
+// Appended by o55-gbeh-7 (behavior-interact-env-move.cpp, TU 154).  [V abi]; roles [I].
+// search-knowledge.cpp (TU 256): +0xd00 = 0 and +0xd10 = 0 (0x22ada0); +0xd00 += f and
+// +0xd10 = *pDir (0x22add0).
+void  sub_022ada0(Unk_SearchKnowledge* pSk);                                // 0x22ada0
+void  sub_022add0(Unk_SearchKnowledge* pSk, const Unk_Vec4* pDir, float f);   // 0x22add0
+// nav-character.cpp (TU 874): sub_087f420 on +0x600 (return value unused by TU 154).
+void  sub_0872af0(Character* pNpc);                                         // 0x872af0
+// npc.cpp (TU 105): knowledge (+0xf40) -> search knowledge (+0x118) -> +0xd28, NULL along the way.
+// The object is the one search-look-aim.cpp (TU 222) 0x1c19f0 / 0x1c1a00 work on [V].
+void* sub_00c2b20(Character* pNpc);                                         // 0xc2b20
+void  sub_01c19f0(void* p, Character* pNpc);   // 0x1c19f0 +0x345 = 1 (pNpc unused)
+void  sub_01c1a00(void* p, Character* pNpc);   // 0x1c1a00 +0x345 = 0, then pNpc's slot +0x7f0
+
+// Appended by o55-gbeh-8 (behavior-melee-approach.cpp, TU 148).  [V abi]; roles [I].
+// npc.cpp (TU 105): the NPC's melee magnet (tail call sub_05b1b60, NULL without one), and two
+// wrappers that call melee-magnet.cpp 0x5b2bb0 / 0x5b2c00 on it with (id, pNpc); false without it.
+void* sub_00a0930(Character* pNpc);           // 0xa0930
+bool  sub_00a0900(Character* pNpc, U32 id);   // 0xa0900
+bool  sub_00a0a00(Character* pNpc, U32 id);   // 0xa0a00
+// nav-character.cpp (TU 874).
+void* sub_0869610(Character* pNpc);                        // 0x869610 returns pNpc + 0x770 (float +0xac read/written)
+void  sub_0869620(Character* pNpc, const Unk_Vec4* pPos);   // 0x869620
+void  sub_08699c0(Character* pNpc, const Unk_Vec4* pPos, const Unk_NavMoveParams* pParams);   // 0x8699c0 (cf. sub_0869710)
+// look-aim.cpp (TU 209): look at a process (vt_1494d00, 0x20 bytes; the constructor 0x1aa500 stores
+// the process's handle {+0x78, +0x8c} at +0x08/+0x10 and 0 at +0x18, without a NULL test). [V]
+class Unk_LookAimMode_1494d00 : public Unk_LookAimMode
+{
+public:
+    Unk_LookAimMode_1494d00(Process* pProcess);   // 0x1aa500
+    Unk_ProcessHandle m_hObj;      // +0x08 [V]
+    U32               field_18;    // +0x18 [V] 0
+};
+
+// ---------------------------------------------------------------------------
+// Appended by o55-gai-7 for ai/simple/simple-nav-probe.cpp (TU 116).  Simple NPCs (SNPC,
+// 'Too many SNPC nav group splines!' in simple-npc-manager.cpp) probe the nav mesh and a global
+// list of blocking XZ segments ("nav group splines"), each tagged with a nav group mask.
+// Type names are placeholders; offsets [V], roles [I].
+// ---------------------------------------------------------------------------
+struct Unk_NavMesh;
+struct Unk_NavMeshMoveEx;      // unk/nav.h
+
+// One blocking segment.  0x30 bytes. [V 0xfbbb0]
+struct Unk_SnpcNavSegment
+{
+    Unk_Vec4 m_p0;       // +0x00 [V]
+    Unk_Vec4 m_p1;       // +0x10 [V]
+    Unk_Vec4 m_normal;   // +0x20 [V] normalize(cross((p1 - p0).xz, (0,1,0))), 0 if degenerate
+};
+
+// The global segment list g_1575a50 (defined in simple-nav-probe.cpp; filled by
+// simple-npc-manager.cpp 0xfcea0 'OnAddSpline', emptied by 0xfd000).  0x3f0 bytes. [V 0xfcc80]
+struct Unk_SnpcNavSegments
+{
+    static const U32 kMaxSegments = 20;           // [V] 'cmp r8, 0x13; ja' in 0xfbbb0
+
+    U32                m_count;                   // +0x000 [V]
+    U8                 pad_004[0xc];
+    Unk_SnpcNavSegment m_segs[kMaxSegments];      // +0x010 [V]
+    U8                 m_masks[kMaxSegments];     // +0x3d0 [V] nav group mask of each segment
+
+    Unk_SnpcNavSegments();                                                          // inlined in 0xfcc80
+    bool sub_00fbbb0(const Unk_Vec4& p0, const Unk_Vec4& p1, U8 mask);             // 0xfbbb0 add; false when full
+    bool sub_00fbc90(const Unk_Vec4& p0, const Unk_Vec4& p1, U8 mask);             // 0xfbc90 remove (ends within 0.1)
+    void sub_00fbf30(Unk_NavMeshMoveEx* pMove, U32 mask) const;                    // 0xfbf30 XZ move against the segments
+    void sub_00fc1a0() const;                                                       // 0xfc1a0 empty (debug draw [I])
+};
+extern Unk_SnpcNavSegments g_1575a50;
+
+// Result of one probe ray of sub_00fc5b0 (seven per call).  0x70 bytes, world space. [V 0xfc5b0]
+struct Unk_SnpcProbeResult
+{
+    Unk_Vec4           m_start;    // +0x00 [V]
+    Unk_Vec4           m_move;     // +0x10 [V]
+    Unk_Vec4           m_end;      // +0x20 [V] valid when m_hit
+    Unk_Vec4           m_normal;   // +0x30 [V]
+    Unk_Vec4           m_edge0;    // +0x40 [V]
+    Unk_Vec4           m_edge1;    // +0x50 [V]
+    const Unk_NavPoly* m_pPoly;    // +0x60 [V]
+    I32                m_iEdge;    // +0x68 [V]
+    bool               m_hit;      // +0x6c [V]
+    U8                 pad_6d[3];
+};
+
+U32  GetNavGroupMaskFromSid(StringId32 sid);                                         // 0xfba90 [N assert function name]
+U32  sub_00fbb50(U8 factionId);                                                      // 0xfbb50 nav group mask of a faction [I]
+bool sub_00fbd80(const Unk_SnpcNavSegment* pSeg, const Unk_Vec4& pos, const Unk_Vec4& move,
+                 Unk_Vec4* pOutMove);                                                // 0xfbd80 XZ move crosses the segment
+void sub_00fc1b0(Unk_NavMeshMoveEx* pMove, const Unk_NavMesh* pMesh);                // 0xfc1b0 tail call of sub_00fc1c0
+void sub_00fc1c0(Unk_NavMeshMoveEx* pMove, const Unk_NavMesh* pMesh);                // 0xfc1c0 nav move, through link polys
+void sub_00fc2f0(Unk_NavMeshMoveEx* pMove, const Unk_NavMesh* pMesh, U32 mask);      // 0xfc2f0 nav move, then the segments
+bool sub_00fc5b0(Process* pSnpc, Unk_SnpcProbeResult* pOut, bool debugDraw);         // 0xfc5b0 seven probe rays
+// simple-npc.cpp (TU 115) / simple-locomotion.cpp (TU 114), not reconstructed. [V abi]
+void*    sub_00eda50(Process* pSnpc);                 // 0xeda50 returns +0x6f0 (locomotion object [I])
+Unk_Vec4 sub_00e5180(const float* pAngle);            // 0xe5180 rotation from an angle (_FSin sin/cos) [I]
+
+// ---------------------------------------------------------------------------
+// Appended by o55-gai-7 for ai/knowledge/influence.cpp (TU 253).
+// ---------------------------------------------------------------------------
+
+// Stimuli (TU 255, no path, not reconstructed).  Base vtable 0x14963a0 (constructor 0x228300:
+// +0x0c = GetContextProcess()->+0xb0->+0x10); slot +0x00 returns the type id tested by the
+// downcasts below, slot +0x08 the source process [V 0x21f50f].  Viewed as plain structs like
+// Unk_AiNoiseEvent above (the vtable is a member).
+struct Unk_AiStimulus;          // any stimulus (only passed through)
+
+// Vision stimulus: type 0xdf63802c, vtable 0x14963f8, constructor 0x2283c0.  0x60 bytes. [V]
+struct Unk_AiVisionStimulus
+{
+    void*             m_vtbl;      // +0x00
+    U32               field_08;    // +0x08 [V] serial (g_1586aa0, never 0)
+    U32               field_0c;    // +0x0c [V]
+    Unk_Vec4          field_10;    // +0x10 [V] position seen (parent space of the NPC [I])
+    Unk_Vec4          field_20;    // +0x20 [V] copied only
+    Unk_ProcessHandle field_30;    // +0x30 [V] {rec, id} of the seen object
+    U32               field_40;    // +0x40 [V] 0
+    U32               pad_44;
+    U32               field_48;    // +0x48 [V] 0
+    U8                field_4c;    // +0x4c [V] 0
+    U8                field_4d;    // +0x4d [V] 0; enables the player test of 0x21f150
+    U8                field_4e;    // +0x4e [V] 0; enables the age reset of 0x21f980
+    U8                pad_4f;
+    float             field_50;    // +0x50 [V] -FLT_MAX; compared with 1.0 and 0.0 (0x21f18b)
+    I32               field_54;    // +0x54 [V] -1; 0, 1 or 2 select the vision tests (0x21f0c0)
+    U32               field_58;    // +0x58 [V] -1; influence state 0..2 (AiInfluenceVision)
+    U32               pad_5c;
+
+    Unk_AiVisionStimulus();        // 0x2283c0
+};
+// Inferred stimulus: type 0xba58764, vtable 0x1496450, constructor 0x228890.  0x90 bytes. [V]
+struct Unk_AiInferredStimulus
+{
+    void*             m_vtbl;      // +0x00
+    U32               field_08;    // +0x08 [V] serial
+    U32               field_0c;    // +0x0c [V]
+    Unk_ProcessHandle field_10;    // +0x10 [V] seen object (printed as 'SeenObj' by 0x21fd90)
+    I32               field_20;    // +0x20 [V] kind 0..9 (sub_01062e0); 7 tested by 0x21fc20
+    U32               field_24;    // +0x24 [V]
+    U32               field_28;    // +0x28 [V]
+    U32               field_2c;    // +0x2c [V] 0xc0000000
+    Unk_Vec4          field_30;    // +0x30 [V]
+    Unk_Vec4          field_40;    // +0x40 [V]
+    U32               field_50;    // +0x50 [V] 0xc0000000
+    U32               field_54;    // +0x54 [V] 0xc0000000
+    U32               field_58;    // +0x58 [V] 0xc0000000
+    U32               field_5c;    // +0x5c [V]
+    U32               field_60;    // +0x60 [V] 0 (low byte cleared again)
+    U8                pad_64[0xc];
+    Unk_ProcessHandle field_70;    // +0x70 [V]
+    U32               field_80;    // +0x80 [V]
+    U8                pad_84[0xc];
+
+    Unk_AiInferredStimulus();      // 0x228890
+};
+Unk_AiVisionStimulus*   sub_0228390(const Unk_AiStimulus* p);   // 0x228390 downcast (type 0xdf63802c) or NULL
+Unk_AiInferredStimulus* sub_0228860(const Unk_AiStimulus* p);   // 0x228860 downcast (type 0xba58764) or NULL
+Unk_AiNoiseEvent*       sub_0228b00(const Unk_AiStimulus* p);   // 0x228b00 downcast (type 0x438e9ef3) or NULL
+void                    sub_0228800(Unk_AiVisionStimulus* p);   // 0x228800 empty
+
+// Influences (influence.cpp, TU 253): one per stimulus kind, embedded in the NPC knowledge and
+// constructed there (knowledge.cpp 0x219f20 stores the vtables).  The stimulus copy is at +0x20.
+// Base vtable 0x14961d0 (13 slots; +0x18, +0x20, +0x38, +0x48 are __cxa_pure_virtual).  Class
+// name AiInfluenceVision from the assert text 'AiInfluenceVision::Update(): ...' [string-evidence];
+// the others keep placeholders.  Slot roles [I].
+class Unk_AiInfluence
+{
+public:
+    virtual void vf_00();                                         // +0x00 0x21f000 reset
+    virtual void vf_08();                                         // +0x08 0x21f010 (no override)
+    virtual void Update(Character* pNpc);                         // +0x10 0x21f020 [string-evidence: the override 0x21f610]
+    virtual void* vf_18() = 0;                                    // +0x18 the stimulus copy (+0x20)
+    virtual const void* vf_20() const = 0;                        // +0x20 same, const
+    virtual bool vf_28(const Unk_AiStimulus* pStim) const;        // +0x28 0x220290 same source as pStim
+    virtual void vf_30(const Unk_AiStimulus* pStim);              // +0x30 0x2202a0 copy pStim
+    virtual void vf_38(void* pKnowledge) = 0;                     // +0x38 hand this to knowledge.cpp
+    virtual bool vf_40(Unk_ProcessHandle hObj, bool flag);        // +0x40 0x21f970 true
+    virtual bool vf_48() const = 0;                               // +0x48 expired [I]
+    virtual void vf_50(const Unk_AiEntity* pEntity);              // +0x50 0x2202b0
+    virtual void vf_58();                                         // +0x58 0x2202c0
+    virtual void vf_60(void* p, U32 channel, I32 index);          // +0x60 0x2202d0 debug print
+
+    U8 pad_08[0x18];
+};
+
+// Vtable 0x1496248.  0x90 bytes. [V]
+class AiInfluenceVision : public Unk_AiInfluence
+{
+public:
+    virtual void vf_00();                                         // 0x21f030
+    virtual void Update(Character* pNpc);                          // 0x21f610 [string-evidence]
+    virtual void* vf_18();                                        // 0x2202e0
+    virtual const void* vf_20() const;                            // 0x2202f0
+    virtual bool vf_28(const Unk_AiStimulus* pStim) const;        // 0x21fa60
+    virtual void vf_30(const Unk_AiStimulus* pStim);              // 0x21fab0
+    virtual void vf_38(void* pKnowledge);                         // 0x21faa0
+    virtual bool vf_40(Unk_ProcessHandle hObj, bool flag);        // 0x21f8e0
+    virtual bool vf_48() const;                                   // 0x21f9f0
+    virtual void vf_50(const Unk_AiEntity* pEntity);              // 0x21f980
+    virtual void vf_58();                                         // 0x21fb10
+    virtual void vf_60(void* p, U32 channel, I32 index);          // 0x21fb20
+
+    Unk_AiVisionStimulus m_stim;   // +0x20 [V]
+    float                field_80; // +0x80 [V]
+    float                field_84; // +0x84 [V] acquisition of the first vision test, 0..1
+    float                field_88; // +0x88 [V] acquisition of the second vision test, 0..1
+    U32                  pad_8c;
+};
+
+// Vtable 0x14962c0.  0xc0 bytes. [V]  Prints 'Inferred' (0x21fd90).
+class Unk_AiInfluenceInferred : public Unk_AiInfluence
+{
+public:
+    virtual void vf_00();                                         // 0x21fb30
+    virtual void Update(Character* pNpc);                          // 0x21fbf0
+    virtual void* vf_18();                                        // 0x220300
+    virtual const void* vf_20() const;                            // 0x220310
+    virtual bool vf_28(const Unk_AiStimulus* pStim) const;        // 0x21fc60
+    virtual void vf_30(const Unk_AiStimulus* pStim);              // 0x21fcd0
+    virtual void vf_38(void* pKnowledge);                         // 0x21fcc0
+    virtual bool vf_48() const;                                   // 0x21fc20
+    virtual void vf_58();                                         // 0x21fd80
+    virtual void vf_60(void* p, U32 channel, I32 index);          // 0x21fd90
+
+    Unk_AiInferredStimulus m_stim;   // +0x20 [V]
+    float                  field_b0; // +0xb0 [V] 'Acq' (printed)
+    U8                     pad_b4[0xc];
+};
+
+// Vtable 0x1496338.  0xb0 bytes. [V]
+class Unk_AiInfluenceNoise : public Unk_AiInfluence
+{
+public:
+    virtual void vf_00();                                         // 0x21fe70
+    virtual void Update(Character* pNpc);                          // 0x220040
+    virtual void* vf_18();                                        // 0x220320
+    virtual const void* vf_20() const;                            // 0x220330
+    virtual bool vf_28(const Unk_AiStimulus* pStim) const;        // 0x21feb0
+    virtual void vf_30(const Unk_AiStimulus* pStim);              // 0x21ff70
+    virtual void vf_38(void* pKnowledge);                         // 0x21ff60
+    virtual bool vf_40(Unk_ProcessHandle hObj, bool flag);        // 0x21ff00
+    virtual bool vf_48() const;                                   // 0x21ff20
+    virtual void vf_58();                                         // 0x220270
+    virtual void vf_60(void* p, U32 channel, I32 index);          // 0x220280
+
+    Unk_AiNoiseEvent m_stim;       // +0x20 [V]
+    U32              pad_90;
+    Unk_AiFrame      field_94;     // +0x94 [V] frame of the last copy (sub_020ae90)
+    I32              field_98;     // +0x98 [V] frame of the last acquisition step
+    I32              field_9c;     // +0x9c [V]
+    float            field_a0;     // +0xa0 [V] acquisition 0..1
+    I32              field_a4;     // +0xa4 [V] -1
+    I32              field_a8;     // +0xa8 [V] -1
+    U32              field_ac;     // +0xac [V]
+};
+
+// Results of the two vision tests of 0x21f0a0: {kind (1 / -1), value}. [V]
+struct Unk_AiVisionTest
+{
+    I32   m_kind;
+    float m_value;
+};
+struct Unk_AiVisionTests
+{
+    U8               pad_00[8];
+    Unk_AiVisionTest m_tests[2];   // +0x08 [V]
+};
+void sub_021f0a0(Character* pNpc, const Unk_AiVisionStimulus* pStim, Unk_AiVisionTests* pOut);   // 0x21f0a0
+
+// Vision settings returned by sub_01a43a0 (TU 206) for the object at NPC +0xf18. [V 0x21f150]
+struct Unk_PointCurve;
+struct Unk_AiVisionCurve
+{
+    const Unk_PointCurve* m_pCurve;    // +0x00 [V] NULL: m_value
+    float                 m_value;     // +0x08 [V]
+    U32                   pad_0c;
+};
+struct Unk_AiVisionSettings
+{
+    U8                pad_00[0x38];
+    Unk_AiVisionCurve field_38;   // +0x38 [V] used when the stimulus +0x50 is 1.0
+    Unk_AiVisionCurve field_48;   // +0x48 [V] otherwise
+    U8                pad_58[8];
+    float             field_60;   // +0x60 [V] floor for a player source [I]
+    float             field_64;   // +0x64 [V] factor when source +0x494 bit 1 is set
+};
+const Unk_AiVisionSettings* sub_01a43a0(void* p);       // 0x1a43a0 (TU 206)
+// ai-game-util.cpp (TU 119): string id of a kind 0..9 (table 0x109e470), 0 above. [V]
+StringId32  sub_01062e0(I32 kind);                      // 0x1062e0
+// entity.cpp (TU 248): the current AI frame (g_156a480->+0x58). [V]
+Unk_AiFrame sub_020ae90();                              // 0x20ae90
+// knowledge.cpp (TU 252): an influence handed to the knowledge (tail calls with the arguments
+// swapped). [V abi]  Roles UNRESOLVED.
+void sub_021db70(void* pKnowledge, AiInfluenceVision* pInfluence);         // 0x21db70
+void sub_021dca0(void* pKnowledge, Unk_AiInfluenceInferred* pInfluence);   // 0x21dca0
+void sub_021dc00(void* pKnowledge, Unk_AiInfluenceNoise* pInfluence);      // 0x21dc00
+
+// ---------------------------------------------------------------------------
+// Appended by o55-gai-8 for the stimuli (TU 255, src/unsorted/tu_0255.cpp).
+// ---------------------------------------------------------------------------
+
+// The part every stimulus constructor writes first (out-of-line base constructor 0x228300,
+// inlined into the three others): vtable 0x14963a0, +0x0c = clock frame of the context process.
+// 9 slots [V vtables]: +0x00 type id (pure), +0x08 source process (NULL), +0x10 slot +0x08,
+// +0x18 source gone (pure), +0x20 matches an entity (pure), +0x28 true, +0x30 false,
+// +0x38 hand to an entity (pure), +0x40 frame (sret).  The noise vtable has a 10th slot.
+struct Unk_AiStimulusHead
+{
+    void* m_vtbl;     // +0x00
+    U32   field_08;   // +0x08 serial, written by the derived constructors
+    U32   field_0c;   // +0x0c [V] GetContextProcess()->field_b0->m_frame
+    Unk_AiStimulusHead();   // 0x228300
+};
+extern void* vt_014963a0[];   // base stimulus (9 slots)
+extern void* vt_014963f8[];   // Unk_AiVisionStimulus (9 slots)
+extern void* vt_01496450[];   // Unk_AiInferredStimulus (9 slots)
+extern void* vt_014964a8[];   // Unk_AiNoiseEvent (10 slots)
+
+// Float in .data (0.9 at load), read by 0x2284c0 and entity.cpp 0x20cd15. [V]  Role UNRESOLVED.
+extern float g_151a1c4;
+
+// entity.cpp (TU 248, not reconstructed): a stimulus handed to an entity (slot +0x38 of each
+// stimulus tail-calls these with the arguments swapped). [V abi]  Return values unused.
+void ApplyStimulus(Unk_AiEntity* pEntity, const Unk_AiVisionStimulus* pStim);   // 0x20fd10 [DB name]
+void sub_0210450(Unk_AiEntity* pEntity, const Unk_AiInferredStimulus* pStim);   // 0x210450
+void sub_0210e30(Unk_AiEntity* pEntity, const Unk_AiNoiseEvent* pStim);         // 0x210e30
+
+// TU 255, called from knowledge.cpp. [V abi]
+void sub_02284c0(Unk_AiVisionStimulus* pStim, Character* pNpc);    // 0x2284c0 (0x21d527)
+void sub_0228960(Unk_AiInferredStimulus* pStim, Character* pNpc);  // 0x228960 empty (0x21af54)
+void sub_0228be0(Unk_AiNoiseEvent* pStim);                         // 0x228be0 +0x6d = source alive (0x21d810)
+
+// ---------------------------------------------------------------------------
+// Appended by o55-gai-8 for ai/knowledge/knowledge.cpp (TU 252).
+// ---------------------------------------------------------------------------
+
+// Fixed pool of influences: a bit per used element, the first free one is found in the first
+// word only (0x21d670). [V 0x21d670, 0x21db70]  Element size 0x90 / 0xc0 / 0xb0.
+template <class T>
+struct Unk_AiInfluencePool
+{
+    U32 m_count;     // +0x00 [V] number of elements
+    U32 pad_04;
+    T*  m_pBase;     // +0x08 [V]
+    U64 m_bits[1];   // +0x10 [V] (indexed by i >> 6)
+};
+
+// Links of an influence in the knowledge's influence list (Unk_AiInfluence +0x08 / +0x10).
+// The list sentinel is the knowledge +0xb8 seen as an influence. [V 0x21d6fe, 0x21db81]
+struct Unk_AiInfluenceLinks
+{
+    Unk_AiInfluence* m_08;   // +0x08 (inserted before m_10; iteration starts at sentinel m_08)
+    Unk_AiInfluence* m_10;   // +0x10
+};
+static inline Unk_AiInfluenceLinks* Unk_InfluenceLinks(Unk_AiInfluence* p)
+{
+    return (Unk_AiInfluenceLinks*)((U8*)p + 8);
+}
+
+// An NPC's knowledge (Npc +0xf40, 0x180 bytes from operator new at 0x970b0; constructor
+// 0x219e30, initialisation 0x219f20).  Class name UNRESOLVED (the knowledge.cpp assert texts give
+// only method names).  Fields at offsets the reconstructed functions touch. [V]
+struct Unk_AiKnowledge
+{
+    volatile I64   m_lock;          // +0x000 [V] spin lock: 0 -> 1 << 63 (pools)
+    U64            pad_008;
+    Unk_NpcMgrLock m_jobLock;       // +0x010 [V] recursive job lock (owner, count at +0x20): entity list
+    U64            pad_028;
+    volatile I64   field_030;       // +0x030 [V] cleared with xchg by the constructor
+    U64            pad_038;
+    Unk_ProcessHandle m_hOwner;     // +0x040 [V] the NPC
+    U64            pad_050[2];
+    U64            field_060;       // +0x060 [V] 0
+    Unk_AiInfluencePool<AiInfluenceVision>       m_visionPool;     // +0x068 [V]
+    Unk_AiInfluencePool<Unk_AiInfluenceInferred> m_inferredPool;   // +0x080 [V]
+    Unk_AiInfluencePool<Unk_AiInfluenceNoise>    m_noisePool;      // +0x098 [V]
+    Unk_AiEntity*  m_pEntityFirst;  // +0x0b0 [V] entity list (next at entity +0); sentinel = &this
+    Unk_AiEntity*  m_pEntityLast;   // +0x0b8 [V] [I] (set to the sentinel by the constructor)
+    Unk_AiInfluenceLinks m_influences;   // +0x0c0 [V] links of the sentinel influence at +0xb8
+    U32            field_0d0;       // +0x0d0 [V] counter (0x21d200)
+    U32            field_0d4;       // +0x0d4 [V] guid of the current target entity (0x21ce40)
+    bool           field_0d8;       // +0x0d8 [V] request flag set by 0x21ef50, cleared by 0x21efe0 / 0x21c1d0
+    U8             pad_0d9[3];
+    I32            field_0dc;       // +0x0dc [V] owner clock frame of the request
+    U8             field_0e0;       // +0x0e0 [V] 0xff
+    U8             pad_0e1[3];
+    U32            field_0e4;       // +0x0e4 [V] 0
+    U32            field_0e8;       // +0x0e8 [V] 0
+    U32            field_0ec;       // +0x0ec [V] 0
+    U64            pad_0f0[2];
+    Unk_ProcessHandle field_100;    // +0x100 [V] {0, 0}
+    U64            field_110;       // +0x110 [V] 0
+    void*          field_118;       // +0x118 [V] search knowledge (Unk_SearchKnowledge)
+    Unk_SearchPathPlanner* field_120;   // +0x120 [V] released by 0x21a4c0
+    U64            pad_128;
+    U8             m_threatGroup[0x48];   // +0x130 [V] AiThreatGroup (unk/ai-coordinator.h), sub_021de90
+    U8             field_178;       // +0x178 [V] 0
+    U8             field_179;       // +0x179 [V] 0; tested at 0x21af3c / 0x21d50f
+    U8             pad_17a[6];
+
+    Unk_AiKnowledge();              // 0x219e30
+};
+
+// Pool sizes handed to the knowledge initialisation (0x219f20): four words, all 16 by default
+// (0x219e20, one vector store).  Roles of the words [I]. [V]
+struct Unk_AiKnowledgeParams
+{
+    U32 m_counts[4];
+    Unk_AiKnowledgeParams();        // 0x219e20
+};
+
+// search-path-planner.cpp (TU 254, not reconstructed): frees +0x1748 / +0x1750 and tail-calls
+// sub_023e780(+0x1268); called before the knowledge drops the planner. [V]
+void sub_02209e0(Unk_SearchPathPlanner* p);   // 0x2209e0
+// entity.cpp (TU 248, not reconstructed): fills the stimulus body from +0x10 (0x21ac80). [V abi]
+void sub_020b400(const Unk_AiEntity* pEntity, void* pOut);   // 0x20b400; pOut layout UNRESOLVED
+
+// knowledge.cpp (TU 252).  Functions reconstructed in src/t1ps4/game/ai/knowledge/knowledge.cpp
+// keep the void* knowledge argument of the declarations above.
+void sub_021b5b0(void* pKnowledge, Unk_AiEntity* pEntity);   // 0x21b5b0 not reconstructed; removes the entity [I]
+void sub_021aeb0(void* pKnowledge, Unk_AiInferredStimulus* pStim);   // 0x21aeb0 not reconstructed
+class AiThreatGroup;
+void GetCurrentEntityGroup(void* pKnowledge, AiThreatGroup* pGroup, I32 kind);   // 0x21e370 [DB name]
 
 #endif // UNK_GAME_AI_H

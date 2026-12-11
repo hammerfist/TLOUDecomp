@@ -139,10 +139,10 @@ void HudT1DamageSprites::vf_10()
     }
 }
 
-// @func 0x0063a2c0 sym=_ZN18HudT1DamageSprites5vf_18EPv
+// @func 0x0063a2c0 sym=_ZN18HudT1DamageSprites4DrawEPv
 // Slot +0x18: draws sprite i of the layout list for every set bit: alpha 1 during the hold time,
 // then 1 - elapsed / fade (0 when the fade time is not positive).  p is not read.
-void HudT1DamageSprites::vf_18(void* p)
+void HudT1DamageSprites::Draw(void* p)
 {
     (void)p;
     const uint8_t* pList = *(const uint8_t* const*)(HudMisc_Layout() + 0x5e0);
@@ -221,12 +221,12 @@ void Unk_Hud14c8148::vf_10()
 {
 }
 
-// @func 0x0063a470 sym=_ZN14Unk_Hud14c81485vf_18EPv
+// @func 0x0063a470 sym=_ZN14Unk_Hud14c81484DrawEPv
 // Slot +0x18 (render-44): the icon named by the current hud's HudGameState +0x12d8 (icon manager
 // g_16e6300) in the frame 128,104 .. 1152,616 under texture 0xf518a1aa, colour (1, 1, 1, a) with
 // a = HudGameState +0x11d4; then, when texture 0x63b52787 binds, four black bars of alpha a cover
 // the rest of a 1280 x 720 screen.  Nothing without the icon.  p is the batch.  [V]
-void Unk_Hud14c8148::vf_18(void* p)
+void Unk_Hud14c8148::Draw(void* p)
 {
     Unk_HudQuadState state;
     state.m_batch = p;
@@ -388,12 +388,12 @@ void sub_063ac30(const void* pUnused, const Unk_HudMiscPlayerRec* pRec, const Un
     sub_0af9ab0(&state, false);
 }
 
-// @func 0x0063adb0 sym=_ZN14Unk_Hud14c81a05vf_18EPv
+// @func 0x0063adb0 sym=_ZN14Unk_Hud14c81a04DrawEPv
 // Slot +0x18: while the player's flag 0x400 (+0x1400) is set and its state (+0x1404) is not 0:
 // background, the marker at the clamped value +0x1414 (red in state 0x13c16119), the fill
 // (states 0x66bbea7a and 0xa03a6362, fractions from 0x4b2b10's record +4 / +8), and an overlay
 // when sub_04b2da0 is true and the state is not 0x13c16119.  Roles INFERRED.
-void Unk_Hud14c81a0::vf_18(void* p)
+void Unk_Hud14c81a0::Draw(void* p)
 {
     Unk_HudQuadState state;
     state.m_batch = p;
@@ -645,7 +645,7 @@ static inline float HudMisc_FadeIn(float v, const Clock* pClock)
     return v + s;
 }
 
-// @func 0x0063b3e0 sym=_ZN14Unk_Hud14c81f85vf_18EPv
+// @func 0x0063b3e0 sym=_ZN14Unk_Hud14c81f84DrawEPv
 // Slot +0x18 (render-44): draws layout entry m_40 with the HUD alpha scale g_1526220 forced to 1.
 // m_4c fades in at 3 per second on clock m_54.  Unless m_45: timed settings (id 0xbbb52e48, priority
 // 0x96, 5 frames, blend m_4c) on the render settings block of this screen (g_1a85e50 + screen *
@@ -655,7 +655,7 @@ static inline float HudMisc_FadeIn(float v, const Clock* pClock)
 // The first draw spawns sound 0xace51615 unless g_156a488's slot +0x50 is true and m_45 is set.
 // After 750 ticks command 0x471acd7a on pad block +0x830 hides the element and resumes the clocks.
 // Every frame: sub_0a46110 on block +0xe50 with id 0x90e7b79c for 0.1 s.  p is the batch.  [V]
-void Unk_Hud14c81f8::vf_18(void* p)
+void Unk_Hud14c81f8::Draw(void* p)
 {
     Unk_HudQuadState state;
     state.m_batch = p;
@@ -906,8 +906,8 @@ Unk_Hud14c82b8::Unk_Hud14c82b8(const uint8_t* pLayout)
 {
     m_08 = 0x4000000;
     m_0c = 0;
-    m_40.m_id = 0;
-    m_40.m_kind = 0;
+    m_40.m_words[0] = 0;
+    m_40.m_words[1] = 0;
     m_40.m_index = 0xffffffffu;
     m_50 = 0.0f;
     m_54 = 0;
@@ -984,10 +984,10 @@ static_assert(offsetof(Unk_HudMiscRec730, m_28) == 0x28, "m_28");
 static_assert(offsetof(Unk_HudMiscRec730, m_b8) == 0xb8, "m_b8");
 static_assert(offsetof(Unk_HudMiscRec730, m_128) == 0x128, "m_128");
 
-// @func 0x0063c8a0 sym=_ZN14Unk_Hud14c82b85vf_18EPv
+// @func 0x0063c8a0 sym=_ZN14Unk_Hud14c82b84DrawEPv
 // Slot +0x18: a bar (texture m_40) whose length grows with m_50 / duration, two sprites (the
 // second only while m_54 is clear) and two texts.
-void Unk_Hud14c82b8::vf_18(void* p)
+void Unk_Hud14c82b8::Draw(void* p)
 {
     const Unk_HudMiscRec730* pRec = *(const Unk_HudMiscRec730* const*)(HudMisc_Layout() + 0x730);
     Unk_HudVec2 pos = pRec->m_00;
@@ -1056,12 +1056,12 @@ struct Unk_HudMiscIconEntry
 };
 static_assert(offsetof(Unk_HudMiscIconEntry, m_f0) == 0xf0, "m_f0");
 
-// @func 0x0063ca90 sym=_ZN14Unk_Hud14c83205vf_18EPv
+// @func 0x0063ca90 sym=_ZN14Unk_Hud14c83204DrawEPv
 // Slot +0x18: collects the previous visibility ray cast (camera 0 to the object at
 // (g_15ffd00 +0x568) +0x2650; alpha 0.5 when it hit something), draws the icon of the list
 // entry whose id is the object's +0x26b0 at the object's screen position (fading in from
 // distance 3 to 5), then kicks the next ray cast.  Roles INFERRED.
-void Unk_Hud14c8320::vf_18(void* p)
+void Unk_Hud14c8320::Draw(void* p)
 {
     Unk_CastJob* pJob = (Unk_CastJob*)m_job;
     Unk_HudQuadState state;
@@ -1158,13 +1158,13 @@ void Unk_Hud14c8378::vf_10()
 {
 }
 
-// @func 0x0063ce10 sym=_ZN14Unk_Hud14c837811sub_0af46e0Ev
+// @func 0x0063ce10 sym=_ZN14Unk_Hud14c83785vf_40Ev
 // Slot +0x40: listen mode (g_178c858) enabled for screen 0 and the base test.
-bool Unk_Hud14c8378::sub_0af46e0()
+bool Unk_Hud14c8378::vf_40()
 {
     bool active = false;
     if (((const Unk_ListenMode*)g_178c858)->sub_0a9d5e0(0))
-        active = Unk_NdHudElement::sub_0af46e0();
+        active = Unk_NdHudElement::vf_40();
     return active;
 }
 
@@ -1186,11 +1186,11 @@ struct Unk_HudMiscRec738
     uint8_t     m_18[1];         // +0x18 [V] texture source passed to sub_0af9d10
 };
 
-// @func 0x0063ce40 sym=_ZN14Unk_Hud14c83785vf_18EPv
+// @func 0x0063ce40 sym=_ZN14Unk_Hud14c83784DrawEPv
 // Slot +0x18: one textured quad per point of the list, projected with sub_0af7260 (camera 0),
 // skipped when the point is off screen; alpha = listen fade * g_1526220 * (1 - clamp(distance -
 // listen range end, 0, 1)).
-void Unk_Hud14c8378::vf_18(void* p)
+void Unk_Hud14c8378::Draw(void* p)
 {
     Unk_HudQuadState state;
     state.m_batch = p;
@@ -1255,10 +1255,10 @@ void Unk_Hud14c83d0::vf_10()
 {
 }
 
-// @func 0x00639f50 sym=_ZN14Unk_Hud14c83d05vf_18EPv
+// @func 0x00639f50 sym=_ZN14Unk_Hud14c83d04DrawEPv
 // Slot +0x18: the sprite, then "%02i:%02i" (minutes, seconds) and "%03i" (hundredths) of m_40
 // ticks.  p is not read.
-void Unk_Hud14c83d0::vf_18(void* p)
+void Unk_Hud14c83d0::Draw(void* p)
 {
     (void)p;
     const uint8_t* pLayout = HudMisc_Layout();
@@ -1292,10 +1292,10 @@ void Unk_Hud14c8428::vf_10()
 {
 }
 
-// @func 0x0063a010 sym=_ZN14Unk_Hud14c84285vf_18EPv
+// @func 0x0063a010 sym=_ZN14Unk_Hud14c84284DrawEPv
 // Slot +0x18: the sprite, the common-text string m_40 ("%s") and the number m_44 ("%i").  p is
 // not read.
-void Unk_Hud14c8428::vf_18(void* p)
+void Unk_Hud14c8428::Draw(void* p)
 {
     (void)p;
     const uint8_t* pLayout = HudMisc_Layout();

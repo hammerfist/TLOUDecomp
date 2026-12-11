@@ -730,3 +730,6 @@ void sub_0bef090(Unk_LevelSet *set, void *level, bool primary); // 0xbef090 add
 // Defined in src/unsorted/tu_1390.cpp; lensflare.cpp 0xa3f6a3 calls it once per frame.
 bool sub_0bef0f0(Unk_LevelSet *set);
 // ---- end render-42 ----
+// tu_1397.cpp (TU 1397): SmoothCD on an angle in degrees (same prototype as the definition).
+// Appended by o55-gply-8 for ground-move-update-for-strafe-move.cpp.
+float sub_0bf7a70(float *vel, int mode, float from, float to, float dt, float omega);   // 0xbf7a70

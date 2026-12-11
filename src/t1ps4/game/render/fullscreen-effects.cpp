@@ -587,14 +587,13 @@ static inline float Fse_Alpha(const Unk_FseHudRec* pRec, float own)
     return (pRec->m_38 ? 1.0f : own) * (pRec->m_3c * g_1526220);
 }
 
-class Unk_14c7948
+// Unk_14c7948 itself is declared in unk/render.h (TU 614 section, o55-gunk-5).  The list
+// constructors inline its registration with the TU 614 singleton [V 0x6093e1]; this file-local
+// helper base keeps that (merge: replaces render-50's file-local copy of the interface).
+class Unk_14c7948Reg : public Unk_14c7948
 {
 public:
-    // Inlined in the list constructors: registers the list with the TU 614 singleton [V 0x6093e1].
-    Unk_14c7948() { sub_061cda0()->vf_00(this); }
-    virtual void vf_00(I32 i) = 0;   // resolve textures
-    virtual void vf_08(I32 i) = 0;   // draw
-    virtual void vf_10(I32 i) = 0;   // draw (second pass)
+    Unk_14c7948Reg() { sub_061cda0()->vf_00(this); }
 };
 
 // 0x1c-byte item: colour-blended full-screen quad.
@@ -609,7 +608,7 @@ struct Unk_14c7920Item
     void sub_060cd50();
 };
 
-class Unk_14c7920 : public Unk_14c7948
+class Unk_14c7920 : public Unk_14c7948Reg
 {
 public:
     Unk_14c7920(Unk_14c7920Item* const* ppItems, const U32* pCounts);
@@ -700,7 +699,7 @@ struct Unk_14c7970Item
     void sub_060da80();
 };
 
-class Unk_14c7970 : public Unk_14c7948
+class Unk_14c7970 : public Unk_14c7948Reg
 {
 public:
     Unk_14c7970(Unk_14c7970Item* const* ppItems, const U32* pCounts);
@@ -792,7 +791,7 @@ struct Unk_14c7998Item
     void sub_060dc10();
 };
 
-class Unk_14c7998 : public Unk_14c7948
+class Unk_14c7998 : public Unk_14c7948Reg
 {
 public:
     Unk_14c7998(Unk_14c7998Item* const* ppItems, const U32* pCounts);
@@ -849,8 +848,8 @@ void Unk_14c7998Item::sub_060dc10()
 // Texture reference before resolution: id 0, kind 0, index -1 [V 0x60dcd0 stores].
 static inline void Fse_ClearTex(Unk_HudTexRef* pRef)
 {
-    pRef->m_id = 0;
-    pRef->m_kind = 0;
+    pRef->m_words[0] = 0;
+    pRef->m_words[1] = 0;
     pRef->m_index = 0xffffffff;
 }
 

@@ -153,11 +153,9 @@ I32 NdDrawableObject::vf_60(Unk_ProcessSpawnInfo* pInfo)
     if (rc > 0)
         return rc;
 
-    // UNRESOLVED: vf_2c0 is declared void(U64) in game-object.h; here it returns an int
-    // and writes an error code through its argument.
-    I32 err;
-    typedef I32 (*Fn2c0)(NdDrawableObject*, I32*);
-    if (((Fn2c0)(*(void***)this)[0x2c0 / 8])(this, &err) == 0)
+    // vf_2c0 returns the skeleton id and writes an error code through its argument.
+    U32 err;
+    if (vf_2c0(&err) == 0)
         return err;
 
     field_3c8 = 1;

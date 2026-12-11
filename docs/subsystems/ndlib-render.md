@@ -1207,6 +1207,61 @@ These functions are recorded reconstructed/compiles:
   but `unk/render.h` declares g_19b3a00 as `uint8_t[]`, and many files use it that way.
 * **Same passes, other files:** particle-preupdate 0xc42f60 / 0xc44e50, particle-cull WriteOutput 0xc4c260,
   cubemap-set 0xac6b90, animated-texture-streamer 0xb0f560.
+### ndgi-orbis-device.cpp: o55-ndgi-1 additions (75 functions)
+
+TU 1312 (`ndgi-orbis-device-context.cpp`) already has all 148 functions; nothing was added there.
+TU 1313 now has 241 of 282 functions. With clang 3.8.1, the 75 new functions give MATCH 20, MATCH* 23 and
+MISMATCH 32; none of the existing functions changed result (base 33/40/93, apart from 0xb41740 going from
+MATCH* to MATCH). Emulation: 24 pass; 13 fail, all on the allocation-failure path (described below); 4 agree-partial;
+12 unsupported (`operator delete`/`new`, 256-bit AVX, or calls into unreconstructed allocators).
+
+* **Page allocator** (inlined header `ndlib/render/ndgi/ndgi-orbis-mem-allocator.h`): a template over the
+  page size. The two instances are g_19b3a00 (vt_14f07f0, 0x4000) and g_19b8770 (vt_14f08e0, 0x100), and
+  the static initialiser is 0xb48ed0. Slots +0x40 (0xb44070) and +0x70 (0xb44470) are shared by both
+  vtables, so they belong to a non-template base, written as `Unk_NdgiMemAllocatorBase`. The fields are at
+  +0x50 (start), +0x58 (page count), +0x60 and +0x68. The written slots are the destructors, +0x38, +0x48,
+  +0x50, +0x60, +0x68, +0x88, +0x90, +0x98, +0xa0 and +0xd0. Allocate (0xb444e0/0xb46a30) and Free
+  (0xb440c0/0xb466d0) are not reconstructed.
+* **Resource views** (16 bytes). +0 holds the type:
+  * 1: buffer (`kOsrBufferRef`);
+  * 2: RW 2D texture;
+  * 3: texture view;
+  * 6, 7 and 0xa: own a texture, which is released together with the view.
+  
+  +4 holds the counter index (`m_counterIndex`, otherwise -1) and +8 the viewed object. The views come
+  from AllocateShaderResource (0xb389f0), which is inlined everywhere.
+* **Named by assert strings:**
+  * GetVSharp (0xb41fe0) applies Gnm memory type 0x6d.
+  * GetVSharpAsReadOnly (0xb420e0) applies 0x10, which is `kResourceMemoryTypeRO` according to the assert text at 0xb41851.
+  * The function names `NdgiCreateRwBuffer` (0xb41750 for 2D textures, 0xb422b0 for buffers) and
+    `CreateDepthSurface` (0xb42c00, not implemented on Orbis) appear only as assert-function strings. They
+    are kept as `sub_` names because CreateDepthSurface is a duplicate short name.
+* **RW buffer counters:** they come from file-static g_1a38d90, capped at 0x100 and incremented with an
+  atomic add. The static initialiser 0xb48ed0 zeroes it.
+* **Buffer release (0xb43570):** it subtracts stride*count/1 MiB from the float g_1a391f0[1].
+  * 0xb436b0 makes a heap 'Unique Copy' buffer object (context 0x45) for types 4, 7 and 8.
+* **Emulation failures (13):**
+  * 11 of them are on the allocation-failure path of the inlined AllocateShaderResource. The original
+    stores through NULL and then ends in `ud2`; the rebuild faults on the NULL store instead.
+  * 0xb43ee0 and 0xb43f50 are MATCH*/byte-identical. Their "assert path differs" result appears to be an
+    emulator symbol issue: the rebuild calls `sub_0c86ae0`, which the database names GetAssertHandler.
+* **Shared-header changes** (`unk/render.h`, `unk/gnmx.h`):
+  * 0xb43d20 takes `int16_t` [V movsx at its caller 0xb00494]. This changes the code of FinalizeLoad in texture-mgr-base.cpp, which is MISMATCH both before and after.
+  * 0xb43d30 takes a `uint64_t` count.
+  * 0xb423c0 takes a `uint8_t` flag [V 0xb857b9].
+  * The six handle Create functions 0xb410f0, 0xb419a0, 0xb41e70, 0xb423c0, 0xb43a10 and 0xb42b60 return `bool` [V emulation, al].
+  * New declarations: sub_0b2de20, sub_0b2de60 and sub_0b2dea0 (TU 1311 side table), and sub_0e073b0 and sub_0e08db0 (Gnm, interface only).
+* **Proposals:**
+  * `buffers.cpp` declares 0xb43a10 and 0xb423c0 locally with other parameter types. It should use the `unk/render.h` declarations.
+  * `dynamic-buffer.cpp` declares 0xb430f0 and 0xb436b0 locally.
+  * `allocator-pool.h` declares base slot +0x50 as `void vf_50()`, but here it is an allocate with an argument list. The vtable view of `Unk_NdgiMemAllocator` is therefore not the original's (UNRESOLVED).
+* **Not reconstructed (41):**
+  * 0xb385a0 and 0xb3ca90: the Gnmx constructor arity conflict.
+  * 0xb3d630: Unk_SubmitQueue is file-local.
+  * 0xb43120 (1 KB buffer creation) and 0xb425f0 (colour surface creation). Both are declared, and their small wrappers are written.
+  * The allocator Allocate/Free/static-init functions.
+  * The splash hash functions (0xb38dd0, 0xb391b0, 0xb39480).
+  * The other functions of 0.5 to 1.4 KB.
 
 ## render-mgr.cpp (TU 1231, render-6)
 
@@ -3543,3 +3598,9 @@ sub_0b43570 and sub_0b43550), so they remain overloads. Not part of this fix.
 
 Shared header: the `render-63` section of `unk/render.h` declares sub_0ba9d30 and sub_0ba9df0 (TU 1359;
 both are empty). Build: MISMATCH (default clang).
+## PR #4 merge integration notes
+
+* The ND HUD element and game HUD element had the same inferred class name but distinct vtables and layouts. The ND HUD type is now called `Unk_NdHudManagedElement`; its C++ symbol markers were updated to match. The game HUD `Unk_NdHudElement` remains separate.
+* `Unk_HudTexRef` is a 12-byte `{id, kind, index}` value. Its first eight bytes also expose `m_table` as a packed 64-bit view for existing menu and trophy callers; ND HUD code accesses the same bits as `m_words[0..1]`.
+* `Unk_RenderCamera` exposes the two bytes at `+0x271/+0x272` as `pad_271[2]`, which existing menu code writes.
+* The menu treasure scene includes `unk/foreground.h` for the typed `g_17a8d00` declaration, and kernel event-queue imports share C linkage across `render.h` and `sce-kernel-io.h`.

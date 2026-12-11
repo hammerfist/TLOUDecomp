@@ -256,4 +256,28 @@ static inline Unk_SearchCoordGroup* Unk_NpcSearchCoordGroup(const void* pNpc)
     return *(Unk_SearchCoordGroup* const*)((const U8*)pNpc + 0xeb8);
 }
 
+// Appended by o55-gbeh-6 for behavior-search.cpp (TU 144).  [V abi]; roles [I].  The frame is
+// passed by value (hidden reference).
+struct Unk_NavPoly;              // unk/nav.h
+struct Unk_SearchSubGraphKey;    // unk/game-ai.h
+// search-coordinator-group-util.cpp (TU 238): pKey's region on the group's graph ('regionNameId !=
+// INVALID_STRING_ID' in the inlined GetSearchSubGraph [N]).
+void sub_01f5110(Unk_SearchCoordGroup* pGroup, const Unk_SearchSubGraphKey* pKey, Unk_AiFrame frame);   // 0x1f5110
+void sub_01f5050(Unk_SearchCoordGroup* pGroup, const Unk_NavPoly* pPoly, Unk_AiFrame frame);            // 0x1f5050
+// search-coordinator.cpp (TU 235): another member of the group blocking pNpc, or NULL (traffic
+// jam) [I].
+Process* sub_01db9a0(Unk_SearchCoordGroup* pGroup, Character* pNpc);   // 0x1db9a0
+
+// Appended by o55-gbeh-7 (behavior-interact-env-move.cpp, TU 154).  search-coordinator.cpp (TU 235),
+// not reconstructed.  [V abi]; roles [I].  Frames are passed by value (hidden reference).
+struct Unk_AiFrame;   // unk/game-ai.h
+// pPosDir = {position, facing} of an action pack (sub_011f3c0); true: the NPC may not go there [I].
+bool sub_01dcf80(Unk_SearchCoordGroup* pGroup, Character* pNpc, const Unk_Vec4* pPosDir);   // 0x1dcf80
+void sub_01d8270(Unk_SearchCoordGroup* pGroup, Character* pNpc);   // 0x1d8270 empty
+void sub_01d8280(Unk_SearchCoordGroup* pGroup, Character* pNpc);   // 0x1d8280 sub_01e75b0 when sub_00a4b70(pNpc)
+bool sub_01dd360(Unk_SearchCoordGroup* pGroup, Character* pNpc, Unk_AiFrame frame, float f);   // 0x1dd360
+// +0x100 = pNpc's handle, +0x110 = frame (0x1dd320); frame > +0x110 (0x1dd350, pNpc unused).
+void sub_01dd320(Unk_SearchCoordGroup* pGroup, Character* pNpc, Unk_AiFrame frame);   // 0x1dd320
+bool sub_01dd350(Unk_SearchCoordGroup* pGroup, Character* pNpc, Unk_AiFrame frame);   // 0x1dd350
+
 #endif // UNK_AI_COORDINATOR_H

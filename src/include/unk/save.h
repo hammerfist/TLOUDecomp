@@ -426,3 +426,58 @@ bool sub_06d1bf0(Unk_SerialSaveData* pData, uint32_t userId, uint32_t typeId, ui
 class EntitySpawner;
 const uint8_t* sub_06d0ec0(Unk_SerialSaveData* pData, EntitySpawner* pSpawner, uint32_t* pSize);
 void           sub_06d1020(Unk_SerialSaveData* pData, EntitySpawner* pSpawner, const uint8_t* p, uint32_t size);
+
+// serial-save-data.cpp (TU 688), reconstructed by o55-gmisc-3: layout of the object above.
+// Member names m_numRecords, m_numBytesData, m_dataOffset and the constants kMaxRecords,
+// kBufferSize are [N] (assert texts); other names [I].  Size 0x4808 [V memset 0x6d06a0].
+struct Unk_SerialSaveRecordInfo   // 12 bytes [V stride]; 'pInfo' in the asserts
+{
+    uint32_t m_userId;      // +0x00 [V] process user id / spawner name id
+    uint32_t m_typeId;      // +0x04 [V] 0 (spawner data), 0xc7730e56 ProcessMine, 0x5904944a ItemPickup,
+                            //           0x7b10e2e3 MeleeWeapon [V 0x6d0760 dispatch]
+    uint16_t m_levelIndex;  // +0x08 [V] index into m_levelIds
+    uint16_t m_dataOffset;  // +0x0a [N] offset into m_data, kInvalidOffset (0x1000) = no data
+};
+struct Unk_SerialSaveData
+{
+    enum : uint32_t
+    {
+        kMaxRecords   = 0x400,    // [N 'm_numRecords <= kMaxRecords']
+        kMaxLevels    = 0x200,    // [V 0x6d125b] INFERRED name
+        kBufferSize   = 0x1000,   // [N 'm_numBytesData <= kBufferSize']
+    };
+    enum : uint16_t { kInvalidOffset = 0x1000 };   // [V] INFERRED name
+
+    Unk_SerialSaveData();   // 0x6d06a0: memset 0
+
+    // Names from the assert function names [N]; sub_ names [I] roles in serial-save-data.cpp.
+    uint32_t       sub_06d0c70(uint32_t levelId) const;            // index in m_levelIds, or m_numLevels
+    const uint8_t* GetRawInternal(uint32_t i, uint32_t* pSize) const;
+    void           DeleteInternal(uint32_t i);
+    void           sub_06d0980(const class Level* pLevel);         // restore and drop one level's records
+    bool           sub_06d0ea0(class EntitySpawner* pSpawner);     // has data
+    void           sub_06d0fc0(class EntitySpawner* pSpawner);     // clear data (locked)
+    const uint8_t* sub_06d1080(uint32_t userId, uint32_t typeId, uint32_t levelId, uint32_t* pSize);   // get (locked)
+    uint16_t       GetRecordBytesAvail(uint32_t i) const;
+    void           WriteRecordData(Unk_SerialSaveRecordInfo* pInfo, const void* pData, uint32_t numBytes);
+    void           DeleteRecordData(Unk_SerialSaveRecordInfo* pInfo);
+    bool           DeleteOldestRecordsToMakeRoom(uint32_t numBytes);
+    bool           sub_06d1c70(uint32_t userId, uint32_t typeId, uint32_t levelId);   // delete (no lock)
+
+    Unk_SerialSaveRecordInfo m_records[kMaxRecords];   // +0x0000 oldest first
+    uint32_t   m_levelIds[kMaxLevels];                 // +0x3000 level name ids
+    uint8_t    m_data[kBufferSize];                    // +0x3800 records: uint16_t size + bytes
+    uint32_t   m_numRecords;                           // +0x4800 [N] (unsigned compares [V]; some loops index it as int)
+    uint16_t   m_numBytesData;                         // +0x4804 [N]
+    uint16_t   m_numLevels;                            // +0x4806 [I name]
+};
+
+// Further TU 688 functions called from other TUs (checkpoint code of TU 630/631, TU 7).
+void     sub_06d06b0(Unk_SerialSaveData* pData);       // clear the record counts (locked)
+void     sub_06d06f0(Unk_SerialSaveData* pData);       // clear the record counts
+void     sub_06d0710(Unk_SerialSaveData* pDst, const Unk_SerialSaveData* pSrc);   // copy (memmove)
+void     sub_06d0760(Unk_SerialSaveData* pData);       // refresh the records of live processes
+void     sub_06d0860(Unk_SerialSaveData* pData);       // restore all loaded levels
+class Level;
+void     sub_06d0c30(Unk_SerialSaveData* pData, const Level* pLevel);   // restore one level (locked)
+void     sub_06d1db0(Unk_SerialSaveData* pData, int32_t a, const char* text);   // empty [V 0x653f4c passes 1, "Checkpoint"]

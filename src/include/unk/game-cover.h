@@ -230,4 +230,194 @@ void sub_06078b0(Unk_CoverEnvOwner* self, Unk_ProcessHandle h, void* p);
 bool sub_06078f0(Unk_ProcessHandle h, NdGameObject* pObj, const void* pC);
 bool sub_0608640(Unk_ProcessHandle h, NdGameObject* pObj);
 
+// ---------------------------------------------------------------------------
+// cover-ap-tracker.cpp (TU 457).  Appended by o55-gply-7.  The cover record Unk_CoverApRef and
+// sub_043bc60 / sub_043d560 are declared in unk/game-player.h.  Class names are placeholders;
+// 'AddCover' and 'm_coverList' come from the assert in cover-ap-tracker.h [N].
+// ---------------------------------------------------------------------------
+#include "unk/game-player.h"   // Unk_CoverApRef
+
+class Character;
+struct Locator;               // unk/bound-frame.h
+class BoundFrame;             // unk/bound-frame.h
+struct Unk_CastJob;           // unk/ndphys.h
+class Unk_CoverActionPack;    // unk/nav.h
+
+// One ray result of the tracker's 40-probe ring (0x30 bytes, a stack array in 0x43a8a0 [V]).
+struct Unk_CoverApProbeHit
+{
+    Unk_Vec4 m_point;     // +0x00 [V] hit point
+    Unk_Vec4 m_normal;    // +0x10 [V] hit normal, XZ only, normalised
+    uint64_t m_surface;   // +0x20 [V] sub_0936970; bit 28 discards the hit
+    bool     m_valid;     // +0x28 [V]
+};
+
+// Receiver of the covers the tracker finds (vtable vt_14b4b18, 4 slots).  The first two slots
+// are shared with the vtable at 0x14c7810 (cover-environment.cpp).  Roles [I].
+class Unk_CoverApCollector
+{
+public:
+    explicit Unk_CoverApCollector(Unk_CoverList<Unk_CoverApRef>* pList) : m_coverList(pList) {}
+
+    virtual bool  vf_00(const Unk_CoverApProbeHit* pHit);          // 0x43d7a0 accept the hit (true)
+    virtual float vf_08();                                         // 0x43d7b0 0.05 (no caller seen)
+    virtual void  AddCover(const Unk_CoverApRef& cover);           // 0x43d7c0 [N]
+    virtual void  vf_18(const Unk_CoverList<Unk_CoverApProbeHit>* pHits, const Unk_Vec4* pOrigin);   // 0x43d8e0 empty
+
+    Unk_CoverList<Unk_CoverApRef>* m_coverList;   // +0x08 [N '!m_coverList.IsFull()']
+};
+
+// Result of the tracker's cover searches (sret, 0x60 bytes) [V 0x43b3c0, 0x43ba60].
+struct Unk_CoverApSearchResult
+{
+    Unk_CoverApRef m_cover;   // +0x00 [V]
+    bool           m_found;   // +0x50 [V]
+
+    Unk_CoverApSearchResult() : m_found(false) {}
+};
+
+// Four flags of the 7-probe sphere test (returned in eax) [V 0x43c5e0].  Roles UNRESOLVED.
+struct Unk_CoverApSphereFlags
+{
+    bool m_b0;   // probes 0 and 1 hit
+    bool m_b1;   // probes 4 and 5 both missed
+    bool m_b2;   // probes 2 and 3 both missed
+    bool m_b3;   // probe 6 hit
+};
+
+struct Unk_CoverApBits;   // cover-ap-tracker.cpp (file-local)
+
+// The tracker's ray job (0xd0 bytes, constructed by 0x935bc0 before the other members [V]).
+struct Unk_CoverApRayJob
+{
+    uint8_t m_job[0xd0];
+
+    Unk_CoverApRayJob();   // inline in cover-ap-tracker.cpp
+    Unk_CastJob* Get() { return (Unk_CastJob*)m_job; }
+};
+
+// The tracker (constructor 0x43a340; embedded in the Npc and in the player's cover code, callers
+// 0x95c20 and 0x500180).  Size >= 0x931 [V].
+struct Unk_CoverApTracker
+{
+    Unk_CoverApRayJob             m_rayJob;         // +0x000 [V][N 'm_rayJob' assert] ray job (Unk_CastJob)
+    bool                          field_d0;         // +0x0d0 [V] cleared by the constructor only
+    uint8_t                       pad_d1[0xf];
+    Unk_CoverApRef                m_buf900[16];     // +0x0e0 [V] storage of m_list900
+    Unk_CoverApRef                m_buf910[8];      // +0x5e0 [V] storage of m_list910
+    Unk_CoverApRef                m_buf920[2];      // +0x860 [V] storage of m_list920
+    Unk_CoverList<Unk_CoverApRef> m_list900;        // +0x900 [V] covers along the probed ring
+    Unk_CoverList<Unk_CoverApRef> m_list910;        // +0x910 [V] covers near the update position
+    Unk_CoverList<Unk_CoverApRef> m_list920;        // +0x920 [V] covers of nearby NPCs' action packs
+    bool                          field_930;        // +0x930 [V] the ray job was valid at the last update
+
+    Unk_CoverApTracker();                                                            // 0x43a340
+    void sub_043a5f0(const Locator* pLoc, float arc);                                // 0x43a5f0 kick the ray ring
+    void sub_043a7e0(const Unk_Vec4* pPos, float f);                                 // 0x43a7e0 collect from the rays
+    void sub_043a8a0(const Unk_CoverList<Unk_CoverApCollector*>* pCollectors, float f);   // 0x43a8a0
+    void sub_043ac80(const Unk_CoverActionPack* pAp, Character* pNpc, Unk_ProcessHandle hPlayer, bool b);
+    void sub_043af70(Unk_ProcessHandle hPlayer, bool b);                             // 0x43af70 NPC covers
+    uint32_t sub_043b280(Unk_ProcessHandle* pOut, uint32_t max);                     // 0x43b280 m_list920 handles
+    Unk_CoverApSearchResult sub_043b3c0(Character* pPlayer, const Unk_Vec4* pPos, BoundFrame* pFrame,
+                                        const void* pUnused, const Unk_Vec4* pDir, float f);   // 0x43b3c0 in m_list900
+    Unk_CoverApSearchResult sub_043b470(Character* pPlayer, const Unk_Vec4* pPos, const Unk_Vec4* pTarget,
+                                        BoundFrame* pFrame, float f, const void* pUnused,
+                                        const Unk_Vec4* pDir);                       // 0x43b470 (no callers)
+    Unk_CoverApSearchResult sub_043b980(Character* pPlayer, const Unk_Vec4* pPos, BoundFrame* pFrame,
+                                        const void* pUnused, const Unk_Vec4* pDir, float f);   // 0x43b980 in m_list920
+    Unk_CoverApSearchResult sub_043ba60(const Unk_CoverApRef* pRef);                 // 0x43ba60 in m_list910
+    void sub_043bf80(int64_t delta, uintptr_t lo, uintptr_t hi);                     // 0x43bf80 relocate
+
+    // Helpers that do not read the tracker (callers leave rdi undefined [V]).
+    bool sub_0439ff0(const Unk_CoverList<Unk_CoverApRef>* pList, Character* pPlayer, const Unk_Vec4* pPos,
+                     const Unk_Vec4* pDir, const float* pMaxPlaneDist, float f, BoundFrame* pFrame,
+                     const Unk_CoverApRef** ppFound);
+    void sub_043c7b0(Unk_CoverList<const Unk_CoverApProbeHit*>* pChain, Unk_CoverApBits* pVisited, int start,
+                     const Unk_CoverList<Unk_CoverApProbeHit>* pHits, int step, Unk_CoverApCollector* pCollector);
+    bool sub_043cb00(const Unk_CoverList<const Unk_CoverApProbeHit*>* pPoints, const Unk_Vec4* pOrigin,
+                     Unk_CoverApRef* pOut, float f);
+    void sub_043cfb0(const Unk_CoverList<Unk_CoverApProbeHit>* pHits, Unk_CoverApCollector* pCollector,
+                     const Unk_Vec4* pOrigin, float f);
+};
+
+// Ray ring around pLoc (40 rays of length 3 over the arc `arc`, centred on the locator's +Z),
+// kicked on pJob.  Also called by cover-environment.cpp 0x606dd0. [V 0x43a600]
+void sub_043a600(Unk_CastJob* pJob, const Locator* pLoc, float arc);
+// 7 sphere probes around pLoc on a sphere job (0x43bff0) and their result flags (0x43c5e0).
+void                   sub_043bff0(Unk_CastJob* pJob, const Locator* pLoc, bool b, float f0, float f1);
+Unk_CoverApSphereFlags sub_043c5e0(Unk_CastJob* pJob);
+
+// ---------------------------------------------------------------------------
+// procedural-cover-spline.cpp (TU 509).  Appended by o55-gply-11.  The same design as
+// cover-edge-spline.cpp above (several functions are byte-identical to it), but the chain is
+// built from Unk_CoverApRef records (0x50 bytes, unk/game-player.h) instead of cover edges.
+// Class names are placeholders; m_coverWrapperList, splineLocator and linkedCovers are [N]
+// (assert text).
+// ---------------------------------------------------------------------------
+
+// Callbacks passed by the callers of the queries (vtable slot 0 only [V]).  Placeholders.
+class Unk_ProcCoverPairFilter     // 0x4e2a00: called with the wrapper's two records
+{
+public:
+    virtual bool vf_00(const Unk_CoverApRef* p0, const Unk_CoverApRef* p1) = 0;
+};
+class Unk_ProcCoverFilter         // 0x4e2ed0: called with one record
+{
+public:
+    virtual bool vf_00(const Unk_CoverApRef* p) = 0;
+};
+
+// Four control points built for a pair of neighbouring records (0x40 bytes, sret) [V 0x4e11d0].
+struct Unk_ProcCoverJoint
+{
+    Unk_Vec4 m_p[4];
+};
+
+// One spline over one record or between two neighbouring records: the layout of
+// Unk_CoverWrapper with record pointers (0x40 bytes [V stride 0x4e2a00]).
+struct Unk_ProcCoverWrapper
+{
+    Unk_CatmullRom*       m_pSpline;   // +0x00 [V]
+    uint8_t               pad_08[8];
+    Unk_Vec4              field_10;    // +0x10 [V] normal at the start [I]
+    Unk_Vec4              field_20;    // +0x20 [V] normal at the end [I]
+    const Unk_CoverApRef* m_pEdge0;    // +0x30 [V]
+    const Unk_CoverApRef* m_pEdge1;    // +0x38 [V]
+
+    Unk_SplineLocator sub_04e2c40(const Unk_Vec4& p) const;              // GetLocatorClosestToPoint [N]
+    Unk_SplineLocator sub_04e3120(const Unk_SplineLocator& loc, float dist, float* pRemaining) const;
+    void              sub_04e35d0(int64_t delta, uintptr_t lo, uintptr_t hi);   // relocate
+    float             sub_04e3630(float arc) const;                      // arc length -> tt [I]
+    Unk_Vec4          GetRotation(float tt) const;                       // 0x4e36a0 [N assert]
+    float             sub_04e3800(float tt) const;                       // tt -> arc length [I]
+};
+
+// The spline chain (class name UNRESOLVED).  Same layout as Unk_CoverEdgeSpline [V 0x4e1580].
+struct Unk_ProcCoverSpline
+{
+    FixedSizeHeap                       m_heap;               // +0x00 [V] 0x10 blocks of 0x378
+    Unk_CoverList<Unk_ProcCoverWrapper> m_coverWrapperList;   // +0x50 [N] capacity 0x10
+    Unk_CoverList<Unk_CoverApRef>       m_covers;             // +0x60 [V] capacity 8 [I name]
+    int32_t                             field_70;             // +0x70 [V] index of the start record [I]
+    bool                                field_74;             // +0x74 [V] the chain closes on itself [I]
+
+    Unk_ProcCoverSpline();                                                         // 0x4e1580
+    void  sub_04e1600(NdLocatableObject* pObj, const Unk_CoverList<Unk_CoverApRef>* pCovers);   // build [I]
+    void  sub_04e1680();                                                           // clear
+    void  sub_04e16a0(const Unk_CoverList<Unk_CoverApRef>* pCovers, const Unk_Vec4& pos);   // gather [I]
+    void  sub_04e1b30();                                     // CreateSplinesFromCovers [N] (not reconstructed)
+    float sub_04e2930() const;                                                     // summed lengths
+    void  sub_04e29e0();                                                           // empty
+    bool  sub_04e29f0();                                                           // false
+    Unk_SplineLocator sub_04e2a00(const Unk_Vec4& p, Unk_ProcCoverPairFilter* pFilter) const;
+    Unk_SplineLocator MoveLocatorOnSpline(const Unk_SplineLocator& splineLocator, float dist,
+                                          Unk_ProcCoverFilter* pFilter) const;    // 0x4e2ed0 [N]
+    void  sub_04e34a0(const Unk_SplineLocator& loc, const Unk_CoverApRef** pp0,
+                      const Unk_CoverApRef** pp1) const;
+    void  sub_04e34e0(int64_t delta, uintptr_t lo, uintptr_t hi);                  // relocate
+    static bool GatherLinkedCovers(Unk_CoverList<const Unk_CoverApRef*>* pLinked,
+                                   const Unk_CoverList<Unk_CoverApRef>* pCovers, bool forward);   // 0x4e3860 [N]
+};
+Unk_ProcCoverJoint sub_04e11d0(const Unk_CoverApRef* pA, const Unk_CoverApRef* pB, bool flip);   // no callers
+
 #endif // UNK_GAME_COVER_H

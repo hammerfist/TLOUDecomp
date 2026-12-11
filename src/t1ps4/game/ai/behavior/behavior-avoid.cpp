@@ -15,8 +15,7 @@
 //   0x124240 ComputeAvoidPointCapsule (2954 bytes): candidate point searches around the circle /
 //   capsule with an inlined corelib/util/bigsort.h QuickSort, nav-control probes and debug text.
 //
-// The class is a file-local overlay: the other users (the Params constructor callers 0x25c350,
-// 0x26c8b0, 0x271150..0x271460) are not reconstructed; move it to unk/behavior.h when they are.
+// The class declaration lives in unk/behavior-params.h (shared with avoid-skill.cpp, TU 300).
 #include <stddef.h>
 #include <stdint.h>
 #include <stdarg.h>
@@ -33,7 +32,7 @@
 #include "unk/ai-controller.h"    // Unk_NavCharacter, sub_0867170, sub_0869260, sub_086a680, sub_086a760
 #include "unk/game-ai.h"
 #include "unk/behavior.h"
-#include "unk/behavior-params.h"   // BehaviorMoveTo
+#include "unk/behavior-params.h"   // BehaviorMoveTo, BehaviorAvoid
 
 #define BEHAVIOR_AVOID_FILE "c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/ai/behavior/behavior-avoid.cpp"
 
@@ -140,76 +139,7 @@ static inline __m128 CrossUp(__m128 a)
     return _mm_permute_ps(t, 9);
 }
 
-class BehaviorAvoid : public BehaviorFsm
-{
-public:
-    struct Params   // 0xb0 bytes [V: members up to +0xa0, 16-byte aligned]
-    {
-        U32                   m_typeId;      // +0x00 [V][N]
-        U32                   pad_04;
-        Unk_ProcessHandleRec* m_hObjRec;     // +0x08 [V] object to avoid (handle record)
-        U32                   m_hObjId;      // +0x10 [V] its process id
-        U32                   pad_14[3];
-        Unk_Vec4              field_20;      // +0x20 [V] point to avoid when there is no object
-        Unk_Vec4              field_30;      // +0x30 [V] avoid direction (used when non-zero)
-        float                 field_40;      // +0x40 [V] radius (6.0)
-        float                 field_44;      // +0x44 [V] margin (1.0): blocked when farther than radius - margin
-        U8                    field_48_0 : 1;   // +0x48 bit 0 [V] never hurry
-        U8                    field_48_1 : 1;   //        bit 1 [V] always hurry (cleared by Reset)
-        U8                    field_48_2 : 1;   //        bit 2 [V] no direction: zero-length segment
-        U8                    pad_48 : 5;
-        U8                    pad_49[3];
-        float                 field_4c;      // +0x4c [V] copied to the move's +0x44 (1.5)
-        float                 field_50;      // +0x50 [V] copied to the move's +0x48 (0)
-        U32                   pad_54[3];
-        Unk_LookAimStorage    m_lookAim;     // +0x60 [V] copied to the move
-        I32                   field_a0;      // +0xa0 [V] copied to the move's +0x94 (-1); 2: no turn when blocked
-
-        Params();
-        void Reset();
-    };
-
-    class Idle : public Unk_BehaviorFsmState
-    {
-    public:
-        Idle(const Unk_FsmStateDesc* pDesc) : Unk_BehaviorFsmState(pDesc) {}
-        virtual ~Idle();
-        virtual void OnEnter();
-        virtual bool vf_30();
-        static Unk_BehaviorFsmState* StateFactory(const Unk_FsmStateDesc* pDesc, void* pMem);
-        BehaviorAvoid* Self() const { return (BehaviorAvoid*)m_pSelf; }
-    };
-
-    class Move : public Unk_BehaviorFsmState
-    {
-    public:
-        Move(const Unk_FsmStateDesc* pDesc) : Unk_BehaviorFsmState(pDesc) {}
-        virtual ~Move();
-        virtual void OnEnter();
-        virtual void OnExit();
-        virtual bool vf_30();
-        static Unk_BehaviorFsmState* StateFactory(const Unk_FsmStateDesc* pDesc, void* pMem);
-        BehaviorAvoid* Self() const { return (BehaviorAvoid*)m_pSelf; }
-    };
-
-    BehaviorAvoid(const void* pRawParams);
-    virtual ~BehaviorAvoid();
-    virtual void vf_30(Unk_BehaviorRunner* pNpc, void* pEvent);
-    virtual void vf_48();
-    virtual void vf_50(Unk_Npc* pNpc);
-    virtual void vf_58(Unk_Npc* pNpc);
-    virtual void vf_60(Unk_Npc* pNpc);
-
-    static void* TypeFactory(void* pParams, void* pMem);
-    bool GoIdle();
-    bool GoMove();
-    bool sub_0125ce0(Unk_Npc* pNpc);
-
-    Params m_params;     // +0x0a0 [V]
-    bool   field_150;    // +0x150 [V] set by event 0x693a259d: complete on the next update
-    U8     pad_151[3];
-    I32    field_154;    // +0x154 [V] npc clock frame when the NPC last stood still in front of the segment
-};   // 0x160 [V]
+// BehaviorAvoid and its Params, Idle and Move: unk/behavior-params.h.
 
 extern Unk_TypeRecord   g_1577dc0;   // BehaviorAvoid type record
 extern Unk_FsmStateDesc g_1577e50;   // "Idle"

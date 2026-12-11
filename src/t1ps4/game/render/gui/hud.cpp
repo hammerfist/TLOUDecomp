@@ -263,16 +263,16 @@ void Unk_GameHud::sub_0af4250(void* p, uint32_t b)
         {
             Unk_HudGrenadeIndicator* g = m_518[i];
             if (g != NULL && g->m_55)
-                g->vf_18(p);
+                g->Draw(p);
         }
     }
     Unk_NdHud::sub_0af4250(p, b);
     if (m_5d0)
     {
-        if (m_558->sub_0af46e0())
-            m_558->vf_18(p);
-        if (m_5d0 && m_560->sub_0af46e0())
-            m_560->vf_18(p);
+        if (m_558->vf_40())
+            m_558->Draw(p);
+        if (m_5d0 && m_560->vf_40())
+            m_560->Draw(p);
     }
     sub_007cad0();
     HudGameState* gs = m_gameState;
@@ -555,7 +555,7 @@ void sub_0610cd0(Unk_GameHud* pHud)
 // @func 0x00610ce0
 void sub_0610ce0(Unk_GameHud* pHud)
 {
-    if (pHud->m_560->sub_0af46e0())
+    if (pHud->m_560->vf_40())
         sub_063bfd0(pHud->m_560);
 }
 
@@ -568,10 +568,10 @@ void sub_0610d20(Unk_GameHud* pHud)
 // @func 0x00610d30
 bool sub_0610d30(Unk_GameHud* pHud)
 {
-    if (pHud->m_560 != NULL && pHud->m_560->sub_0af46e0())
+    if (pHud->m_560 != NULL && pHud->m_560->vf_40())
         return true;
     if (pHud->m_558 != NULL)
-        return pHud->m_558->sub_0af46e0();
+        return pHud->m_558->vf_40();
     return false;
 }
 
@@ -579,7 +579,7 @@ bool sub_0610d30(Unk_GameHud* pHud)
 bool sub_0610d70(Unk_GameHud* pHud)
 {
     if (pHud->m_560 != NULL)
-        return pHud->m_560->sub_0af46e0();
+        return pHud->m_560->vf_40();
     return false;
 }
 
@@ -881,7 +881,7 @@ void sub_0611be0(Unk_GameHud* pHud, int32_t a, int32_t b, int32_t c, int32_t d, 
 // Appends an element to Unk_NdHud::m_48 (the bound is asserted once, after the last one) [V].
 static inline void Hud_AddElement(Unk_GameHud* pHud, Unk_NdHudElement* pElem)
 {
-    pHud->m_48[pHud->m_40++] = pElem;
+    pHud->m_48[pHud->m_40++] = (Unk_NdHudManagedElement*)pElem;   // merge: same object, nd-hud.cpp's view (unk/render.h)
 }
 
 // @func 0x00611f10 sym=_ZN11Unk_GameHud14ReadConfigFileEv
@@ -990,7 +990,7 @@ void Unk_GameHud::ReadConfigFile()
             delete pButton;
             pButton = NULL;
         }
-        m_108[m_104++] = pButton;
+        m_108[m_104++] = (Unk_NdHudManagedElement*)pButton;   // merge: nd-hud.cpp's view
     }
     PopAllocator();
 }
@@ -1281,7 +1281,7 @@ bool Unk_GameHud::vf_40(uint32_t id)
     {
         Unk_HudIdElement* e = (Unk_HudIdElement*)m_108[i];
         if (e != NULL && e->m_40 == id)
-            return e->sub_0af46e0();
+            return e->vf_40();
     }
     return false;
 }

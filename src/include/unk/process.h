@@ -560,6 +560,10 @@ void     sub_0a7f5a0(Process* pProcess);                                     // 
 void     sub_0a7f5b0(Process* pProcess);                                     // 0xa7f5b0 KillTree when non-NULL
 void     sub_0a7f5c0(Unk_ProcessHandleRec* pRec, U32 id);                     // 0xa7f5c0 kill the process of a handle {rec, id}
 U32      sub_0a7f240(const Process* pProcess);                               // 0xa7f240 id (+0x18) of the current state's record
+bool     sub_0a7f180(const Process* p, StringId32 stateId);                  // 0xa7f180 current state id == stateId (process.cpp; appended by o55-gply-4)
+bool     sub_0a7f1b0(const Process* p, StringId32 stateId);                  // 0xa7f1b0 (process.cpp, same prototype as the definition; appended by o55-gply-6)
+U32      sub_0a7f2c0(const Process* p);                                      // 0xa7f2c0 id of the pending state's record, 0 without (process.cpp; appended by o55-gply-11)
+Process* sub_0a6f4d0(Process* p);                                           // 0xa6f4d0 p when m_flags bit 0 is set, else NULL (process-tree.cpp; appended by o55-gply-4)
 void     sub_0a7f3f0(Process* pProcess, void* pLevel);                       // 0xa7f3f0 attach to / detach from a level
 void     sub_0a802f0(Process* pProcess, StringId32 userId);                  // 0xa802f0 set user id (+0xa8)
 void*    sub_0a7dd80(const Process* pProcess);                              // 0xa7dd80 current state object (+0x90)->+0, NULL without a state block
@@ -650,6 +654,9 @@ struct Unk_SpawnInfo_14ed1f0 : public Unk_ProcessSpawnInfo
     explicit Unk_SpawnInfo_14ed1f0(StringId32 type) : Unk_ProcessSpawnInfo(type) { sub_0a6ec60(this, NULL); }
     Unk_SpawnInfo_14ed1f0(StringId32 type, Process* pParent, void* a20, void* a28)
         : Unk_ProcessSpawnInfo(type, pParent, a20, a28) { sub_0a6ec60(this, NULL); }
+    // o55-gunk-6 (tu_0733.cpp 0x736c9d): the same inline form over the 3-argument base (0xa77a80).
+    Unk_SpawnInfo_14ed1f0(StringId32 type, Process* pParent, void* a20)
+        : Unk_ProcessSpawnInfo(type, pParent, a20) { sub_0a6ec60(this, NULL); }
     // Non-virtual readers of the spawner at +0x58 (TU 1202, recon-proc):
     StringId32 sub_0a6ecc0(StringId32 def) const;    // SID(spawner+0x48 name), else field_60, else def
     StringId32 sub_0a6ecf0() const;                  // SID(spawner+0x48 name), else field_60
@@ -812,8 +819,32 @@ static inline Process* Unk_ProcessFromHandleNoMark(Unk_ProcessHandleRec* pRec, U
 // definition 0xa7f180).  Declared by o55-gnet-2.
 bool sub_0a7f180(const Process* p, StringId32 stateId);
 
-Process* sub_0a6f4d0(Process* p);                                           // 0xa6f4d0 p when m_flags bit 0 is set, else NULL (process-tree.cpp; appended by o55-gply-4)
+// process.cpp (TU 1220) 0xa7e280: leave the context process's critical section (pairs with
+// sub_0a7e220); same prototype as the definition.  Appended by o55-gply-10.
+void sub_0a7e280(const char* file, int line, const char* func);
+// process.cpp 0xa7de20: at least *pFrames clock frames since *pStart (same prototype as the
+// definition).  Appended by o55-gply-10.
+bool sub_0a7de20(const Process* p, const I32* pFrames, const I32* pStart);
 
-bool     sub_0a7f1b0(const Process* p, StringId32 stateId);                  // 0xa7f1b0 (process.cpp, same prototype as the definition; appended by o55-gply-6)
+// Default event parameter of the 'param i or default' reads (a pointer variable in .data.rel.ro;
+// loaded with mov, not lea).  Same declaration as nd-buoyant-object.cpp.  Appended by o55-gmisc-2
+// for simple-explosive.cpp (0x4cb45).
+extern const Unk_BoxedValue* g_1512a38;
+
+// process.cpp (same prototype as the definition): a state change is pending (+0x90 block's
+// pending state).  Appended by o55-gmac-1 for player-move-scripted.cpp.
+bool sub_0a7de90(const Process* p);   // 0xa7de90
+// process.cpp (same prototype as the definition): the pending state is stateId.  Appended by
+// o55-gunk-3 for tu_0591.cpp.
+bool sub_0a7f1e0(const Process* p, StringId32 stateId);   // 0xa7f1e0
+
+// TU 1205 (same prototype as the definition in tu_1205.cpp): post an event (queued when the queue
+// is idle, else sent now).  The "bucket" queue is defined in process-mgr.cpp.  Appended by
+// o55-gply-15 for nd-player-collision.cpp (0x7fd5e0).
+void sub_0a72150(Unk_ProcessHandleRec* senderRec, U32 senderPid, Unk_EventQueue* queue, StringId32 msg,
+                 Unk_ProcessHandleRec* targetRec, U32 targetPid,
+                 const Unk_BoxedValue* p0, const Unk_BoxedValue* p1,
+                 const Unk_BoxedValue* p2, const Unk_BoxedValue* p3);   // 0xa72150
+extern Unk_EventQueue g_176fe00;   // "bucket" event queue
 
 #endif // UNK_PROCESS_H

@@ -67,6 +67,402 @@ calling `RequestDialog` with count 3. No name evidence is present. It compiles b
 `MISMATCH`; objdiff shows differences in local array placement and register forwarding. No
 behavioral verification was run.
 
+`sub_0017340` (0x17340) does the same for four speakers, reading each id at +0xa8 and
+calling `RequestDialog` with count 4. No name evidence is present. It compiles but reports
+`MISMATCH`; no behavioral verification was run.
+
+`sub_00173a0` (0x173a0) adapts a `Unk_SpeakerSelector`. For a nonzero count at +0x18 it calls
+the selector's vtable slot +8, then submits the ids at +8 with the empty conversation handle
+`g_16207d0`. For a zero count it destroys the callback context only when that pointer is
+non-null. The function compiles and reports `MISMATCH`; no behavioral verification was run.
+
+`sub_0017420` (0x17420) allocates a 0x40-byte vox request with allocator context 0x41,
+initializes it through TU 16's `sub_0024350`, and conditionally enters/releases the recursive
+owner lock at `g_1567820`. The initializer call precedes the null assertion in the image and is
+kept in that order. The assert's function string is `AllocRequest`, already used by another
+function in this TU, so this address keeps its placeholder. It compiles with `MISMATCH`; no
+behavioral verification was run.
+
+The declaration `sub_0024350(void*)` was appended to `unk/common-audio.h` for the cross-TU
+initializer call.
+
+`sub_0017920` (0x17920) is the callback used during region-tag traversal. It reads tags
+`0xcc2cd4bc` and `0xb03dbac2` from each nonnull region; for each nonzero integer value it stores
+the region pointer and value in the corresponding local accumulator arrays while that array's
+count is at most 7. It always returns true. The local accumulator layout is confined to this TU
+and marked inferred. The function compiles with `MISMATCH`; no behavioral verification was run.
+
+## Reconstruction proposal: 0x17570
+
+The assert strings identify this function as `GetNextSpeakerContext`. Its disassembly remaps
+speaker fact keys in a copy of the original dictionary when the requested speaker key matches
+one of entries 1 through 3 in `g_001565d50`; the 4x4 remap table at `0x108b5c0` contains rows
+`{0,1,2,3}`, `{1,0,2,3}`, `{2,1,0,3}`, and `{3,1,2,0}`. The copy is allocated by TU 767's
+`sub_077c050` (0x77c050), whose declaration is currently absent from `unk/facts.h`. That header
+is owned by another agent, and repository instructions say to propose cross-agent header changes
+instead of making them. Proposed declaration, based on the callee ABI and its existing
+`FactDictionary` definition: `FactDictionary* sub_077c050(void* pMgr, U32 capacity);`.
+
 The TU's reconstructed functions and build counts are tracked in
 [`docs/progress/codex-third.md`](../progress/codex-third.md). `MATCH`/`MISMATCH` report object
 comparison only; this callback has not had behavioral verification.
+
+## Reconstructed getter: 0x17bd0
+
+`sub_0017bd0` returns the 32-bit value at `0x1565ea4`, which is offset `+0x10c` from
+`g_001565d98`. The current shared declaration intentionally leaves that region as padding, so the
+function accesses the observed address through a byte pointer rather than extending the global
+structure layout. It compiles with `MISMATCH`; no behavioral verification was run.
+
+`sub_0017be0` is the adjacent 32-bit getter for `0x1565ea8` (`g_001565d98 + 0x110`). This
+offset also remains unnamed in the shared global layout. It compiles with `MISMATCH`; no
+behavioral verification was run.
+
+`sub_0017bf0` takes a key and walks the imported-module registry. For each module it searches
+the table at module `+8`; if the key is present, it writes the timing frame to entry `+0x20` and
+the game-interface frame to entry `+0x24`. It uses the existing `sub_0bbdbf0` declaration and
+compiles with `MISMATCH`; no behavioral verification was run.
+
+`sub_0017ef0` is a vtable thunk that tail-calls global `operator delete(void*)` with its incoming
+pointer. Its type name is not evidenced. The thunk compiles with `MATCH*`; no behavioral
+verification was run.
+
+`sub_0017b70` writes a boxed value with type `2`. Starting from `0xc0000000`, it examines each
+remap pointer and considers its `+0x20` signed value only when the adjacent `+0x24` frame equals
+the game-interface frame at `+0x2eac`. It retains the largest signed candidate and writes only
+the low 32 bits to the boxed value, matching the observed store width. The ABI check found no
+contradiction; the function compiles with `MISMATCH`, and no behavioral verification was run.
+
+`sub_0017ee0` is a bare `ret` at a vtable slot. It is reconstructed as a no-op with an unused
+receiver argument; no function name or additional behavior is evidenced. It compiles with `MATCH`.
+
+The vtable entries at `0x17f00`, `0x17f10`, and `0x17f20` are also bare returns. Each is
+represented as a no-op with an unused receiver. Their bodies compile with `MATCH`; names and
+more specific prototypes are not evidenced.
+
+Additional TU 10 vtable entries: `sub_0017fb0` is a bare-return no-op; `sub_0017fc0` returns
+whether receiver byte `+0x42` has bit 3 clear; `sub_0017fd0` and `sub_0017ff0` return zero;
+`sub_0017fe0` returns the qword at receiver offset `+0x78`. All five compile with `MATCH`. Their
+address placeholders remain because no function-name evidence is present.
+
+`sub_00180c0` looks up the requested key in the entity table reached through receiver `+0x58`
+and nested object `+0x68`. If the entry exists, it converts that value to bool using the supplied
+default pointer; when the receiver object or entry is absent, it returns the pointed-to default
+byte as a bool. Existing `unk/level.h` declarations cover the two helper calls. It compiles with
+`MISMATCH`; no behavioral verification was run.
+
+`sub_0018100` follows the same table path for an integer property. It returns the converted entry
+value when present and the caller's pointed-to default when the receiver object or entry is
+absent. The existing `sub_079ea80`/`sub_079eb40` declarations in `unk/level.h` cover its calls.
+ABI check found no contradiction; object comparison reports `MATCH*`.
+
+The adjacent methods `sub_0018140`, `sub_0018180`, and `sub_00181c0` use the same entity-table
+lookup and fallback path for float, string-id, and C-string values respectively. They tail-call
+the matching conversions already declared in `unk/level.h` and compile with `MATCH*`; no
+behavioral verification was run.
+
+## Reconstruction proposals with cross-TU dependencies
+
+`sub_0017b10` (0x17b10) looks up the incoming id in the dialog manager's audio-prefetch table,
+then passes each id from the returned record list to TU 16's `sub_0021a90(id, 0, 3)`. The latter
+has no shared declaration in the common-audio header, whose owner is another agent. Proposed
+ABI-level declaration: `void sub_0021a90(U32 id, U32 mode, U32 type);`. The function's first
+argument appears unused; its second argument is the id.
+
+`sub_00179e0` (0x179e0) has the assert function string `HandleTriggeredEffect`. It reads two
+effect parameters through `sub_0a0c330` and `sub_09d4640`, and may resolve the resulting symbol
+with `sub_07eaa10` before forwarding a speaker id to `RequestDialog`. The first two helpers lack
+shared declarations; they are currently declared locally in other TUs. Those declarations need
+to be placed in the appropriate defining-area header before this function can be reconstructed
+without adding prohibited file-local cross-TU declarations.
+
+`sub_0017c80` (0x17c80) validates the supplied boxed value, binary-searches a sorted list for four
+speaker keys, reads a boxed id from a matching entry, resolves that id to a process, and uses
+TU 16's `sub_0023ae0` and `sub_00282f0` to notify its vox controller. The TU 16 helpers have no
+shared declarations in the common-audio header. These dependencies should be declared by that
+header's owner before implementing the caller. All three functions remain unclaimed and
+unreconstructed pending those shared declarations.
+
+## codex-third: TU 16 `vox.cpp`
+
+`sub_001e990` compares at most the requested number of bytes using the platform
+`_Getptolower` table. It indexes the table with unsigned byte values, stops on a
+zero second byte or a differing folded value, and returns the sign of the final
+signed 16-bit table-value difference. A zero count returns zero. It has no
+known callers or name evidence, so the address-based name is retained.
+
+`sub_001ea20` scans the first string for a case-insensitive match of the second,
+using `strlen` and `_Getptolower`; it returns the matching address or null, and
+returns the first string for an empty second string. No caller or name evidence
+is present, so it retains its address-based name.
+
+`sub_001eb00` clears 0x100 bytes beginning at `0x1566c30` and returns that
+address. Its caller passes the dword at receiver offset `+0x23c`, which the
+function does not read, then formats the returned buffer as `%s`. The buffer's
+role beyond that use is unresolved.
+
+`sub_001eb50` acquires `g_1567840`, checks the invariant
+`s_voxNumCharacters == 0 || s_voxCharacterTable != NULL`, scans the table in
+0x20-byte entries with `VoxTypesMatch`, releases the lock, and returns the
+matching entry or null. The names of the count and table come from that assert
+text. The assert's `FindCharacterVoxTableNoLock` function string is shared with
+the separate no-lock scan at `0x1ec60` and is retained as evidence for that
+helper; `0x1eb50` keeps its address-based name.
+
+`VoxTypesMatch` (0x1ed20) returns true when either input is `0x80e056d1` or the
+inputs are equal. Otherwise it obtains `pVoxCharacters` through
+`sub_0bc4d50(0x9441df14, g_sidVox, NULL)` and checks whether either ordered
+pair occurs in the 0x30-byte records beginning at the array pointer plus 0x18.
+The function name is supported by its assert function string. The owner and
+initialization of `g_sidVox` remain unresolved. Its name is also confirmed by
+assert text in `LookupVoxInfo`.
+
+`sub_001ec60` performs the same character-table scan without taking
+`g_1567840`. It asserts the table invariant, calls `VoxTypesMatch` for each
+entry, and returns the first matching entry or null. Its assert contains the
+string `FindCharacterVoxTableNoLock`; the existing shared declaration and
+vox-action/vox-remap call sites continue to use the address-based symbol.
+
+`sub_001ee60` checks a local list when its signed count at receiver `+0x17` is
+positive and its pointer at `+0x20` is nonnull. It compares each 0x18-byte
+record's dword at `+0` through `VoxTypesMatch` and returns that record. A zero
+count or null list falls back to `sub_001eb50`, then searches the returned
+character's `field_08` DC table with the dword at receiver `+8` as key. A
+negative count with a nonnull list returns null. The shared
+`Unk_VoxCharacter` layout now exposes `field_00` and `field_08`; its 0x20-byte
+size and existing `field_10` / `field_18` offsets are unchanged.
+
+`LookupVoxIgcInfo` (0x1eef0) asserts `g_sidVoxIgc[0] != INVALID_STRING_ID`,
+then uses the signed count at `0x15678b0` to query each module id with
+`sub_0bc4d50(id, moduleId, NULL)`. It returns the first nonnull result or null.
+The function name and `g_sidVoxIgc` name come from assert text; the count's
+meaning and the global storage's owner / initialization are unresolved.
+
+`LookupVoxInfo` (0x1f020) asserts that `g_sidVox` and `g_sidVoxMp` are valid,
+then queries the base vox module, each IGC module in order, and finally the
+multiplayer module using `sub_0bc4d50(id, moduleId, NULL)`. The global and
+function names are evidenced by assert text. The original inlines the IGC scan;
+the reconstruction reuses `LookupVoxIgcInfo` for the same ordered search. The
+global owners and initialization remain unresolved.
+
+`sub_001f170` (0x1f170) keeps its current cache when a nonzero requested type
+matches the cached id at `+0x24`. Otherwise it clears the first 0x1c bytes,
+looks up the module id at `+0x1c`, checks the preceding dword for
+`0xe3825e8d`, and walks lookup candidates using `sub_001f260`. For each
+candidate it searches the 8-byte records from `+0x10` for the key at receiver
+`+0x20`; on a match it stores the module, record, table result, and record
+index in the cache. The name remains address-based. Its declaration is shared
+because TU19 also calls it. It compiles, with a size-only `MISMATCH` (249 bytes
+versus 232; zero differing bytes in the common portion).
+
+`sub_001f260` advances the 0x18-byte lookup cursor used by `sub_001f170` and
+`sub_001ffa0`. With a local list, it scans 0x18-byte records from the cursor
+index and returns the next record whose first dword matches through
+`VoxTypesMatch`, advancing the index. Otherwise it scans the shared character
+table from the cursor index and looks up the module's `+8` key in each matching
+character's `field_08` table, returning the first nonnull result. Both loops
+use unsigned bounds checks; the local-list bound is a sign-extended byte, so a
+negative value follows the original unsigned comparison behavior. The function
+name remains address-based. It compiles with a size-only `MISMATCH` (209 bytes
+versus 230; zero differing bytes in the common portion).
+
+`sub_001f350` returns zero unless bit 0 of `g_001566d40` is set. It hashes the
+32-bit input with FNV-1a seed `0x811c9dc5`, selects a bucket using the divisor
+at `0x15667b4`, and follows nodes comparing the dword key at `+0x10`. It returns
+the value at `+0x18` for a match other than the end sentinel stored at
+`buckets[numBuckets]`; a missing key or sentinel match returns zero. The
+function name remains address-based, and the table globals' owner and
+initialization are unresolved. It compiles with `MISMATCH` (115 bytes both;
+73 differing bytes).
+
+`sub_001fa50` performs the same optional hash lookup for an id and returns 0
+when no value is found. For a value at the table node's `+0x18`, it returns 2
+when that value's byte at `+0x20` is nonzero and 1 otherwise. The existing
+callers in TU119 consume these values separately. This reconstruction reuses
+`sub_001f350` for the lookup; the original has the hash search inline. Its name
+remains address-based. It compiles with a size-only `MISMATCH` (132 bytes
+versus 152).
+
+`sub_001faf0` resolves `g_1567f90` through `Unk_ProcessFromHandle`, preserving
+the handle checks, process-access hooks, fences, and byte `+0x46` store in that
+shared helper. If the handle resolves, it tail-dispatches process vtable slot
+`+0x180`; otherwise it returns. Its name remains address-based. It compiles
+with a size-only `MISMATCH` (132 bytes versus 140).
+
+`sub_001fb80` lazily queries `LookupPointerInModule(0x4c77ba03, 0x64bc6080)`
+when `g_0015678b8` is null. For a nonnull record with positive signed count,
+it caches the count and the pointer at record `+8`; then it tail-dispatches
+`sub_0022500` with global block `g_001567a00`, whether or not the lookup
+populated the cache. The lookup and cache fields are shared with
+`sub_001efa0`. Its name remains address-based. It compiles with a size-only
+`MISMATCH` (82 bytes versus 79).
+
+`sub_001fbd0` tail-dispatches `sub_0022500` with `g_001567a00`. It is a
+12-byte wrapper and builds as `MATCH*`; the relocation to the separately
+reconstructed target is unresolved.
+
+`sub_001fbe0` tail-dispatches `sub_0a7a750` with `g_1769bb0`, its VoxTree at
+`+0x120`, callback `sub_0023a10`, and null callback data. The callback function
+is still unreconstructed. The cross-TU declaration is in `unk/common-audio.h`.
+It compiles, with `MISMATCH` (28 bytes both, 7 differing bytes).
+
+`sub_001fc00` makes the same VoxTree walk with the same callback and null data.
+It has no discovered callers and no function-name evidence; the placeholder
+is retained. It compiles with `MISMATCH` (28 bytes both, 7 differing bytes).
+
+`sub_001f600` is registered by `SyncVoxVoice` as a `sub_0a7a750` process-walk
+callback. It calls the process vtable slot at `+0x1f0` only when the process
+pointer is nonnull and its dword at `+0x30` equals `0x06981cdd`, then returns
+true in every case. Its name remains address-based. The reconstruction matches
+all 31 bytes.
+
+`VoxPickCharacterVariation` (0x1f630) obtains the characters voice array using
+`g_sidVox`. If the array is present, it counts records whose dword at `+0x18`
+equals the requested nonzero id. With no matches, it returns the input id.
+Otherwise it allocates a temporary array, copies each matching record's dword
+at `+8`, advances the random state `g_001566c18`, and returns the selected
+variation using the random value modulo the match count. The function name is
+supported by its assert text. It compiles with a size-only `MISMATCH` (857
+bytes versus 1041).
+
+`IsVoxCharacterOrGroup` (0x1fc20) obtains the same array and scans its 0x30-byte
+records. Its first flag enables comparison of the dword at record `+8`; its
+second enables comparison of the dword at `+0x18`. It returns true on the first
+selected-field match and false when no selected field matches. Both flags clear
+also returns false. The function name is supported by its assert string. It
+compiles with a size-only `MISMATCH` (220 bytes versus 369).
+
+`sub_001fda0` (0x1fda0) takes the shared vox lock and returns zero. With queued
+work, it computes a cycle cutoff by adding 2 ms (the TSC frequency times two,
+divided by 1000) to the current TSC converted to `float`. It looks up the module
+id in the high dword of the first queued qword, then scans its 0x10-byte entries
+from the shared cursor. It dispatches entries whose dword at `+4` is
+`0xe3825e8d`, whose pointer at `+8` is nonnull, and whose pointed byte at `+0xd`
+has bit zero set. The dispatch receives the entry dword at `+0`, the low dword
+of the queued qword, and `3`; after each dispatch it checks the TSC cutoff and
+returns if exceeded. At the end of a module scan or on a missing module, it
+clears the cursor, decrements the pending-work count, and shifts that many
+queued qwords left before continuing. The function name and queue ownership
+remain unresolved. It compiles with a size-only `MISMATCH` (658 bytes versus
+501); no behavioral verification was run.
+
+Shared declarations added for this function: its two TU16 entry points and
+three queue state globals in `unk/common-audio.h`, plus the loaded module
+lookup declaration in `unk/script.h`.
+
+`sub_001ffa0` (0x1ffa0) returns immediately for entry id zero or when byte
+`g_0015184fc` is nonzero. It clamps the SFX clock from `g_1622210` to at least
+one, then looks up the vox module and validates the dword cookie immediately
+before it. A `sub_001f260` cursor walks matching tables for the requested
+character type, defaulting to `0x80e056d1`. Each table result is rate-limited by
+its dword at `+4` (nonzero timestamps within `0x15f8f` signed ticks are
+skipped), then the timestamp is updated. For each nonzero id in its list, ids already reported by
+`IsVoxLineInBank` are skipped. The others are formatted as uppercase hex, passed
+to `sub_0707190` to form a path and populate a zeroed output dword, then queued
+with `PrefetchFile` when the helper result is nonpositive and the output dword
+is nonzero. The exact output field role and function name remain unresolved.
+It compiles with a size-only `MISMATCH` (606 bytes versus 452); no behavioral
+verification was run.
+
+`VoxCacheQueueAddCharacterNoLock` (0x20170) checks the queue for a matching
+`id`/`characterType` pair and returns without changing the count if found.
+Otherwise it appends the pair as low/high dwords in a qword and increments the
+pending count. When the count is at least `0x80`, it executes the assert with
+the function's string evidence, then continues into the search/append path if
+the assert handler returns. The queue and count globals are the same ones read
+by `sub_001fda0`. It compiles with a size-only `MISMATCH` (181 bytes versus
+164); no behavioral verification was run.
+
+`sub_0020220` (0x20220) scans the pending vox queue for the first matching
+id/type pair. If found, it decrements the count, shifts subsequent qwords left
+through the new last index, and stores the new count. An empty queue or a
+missing pair returns without writes. It has no name evidence or discovered
+callers, so it remains address-named. It compiles with a size-only `MISMATCH`
+(344 bytes versus 94); no behavioral verification was run.
+
+`sub_0020280` (0x20280) forwards the return value of `sub_001fda0`; the
+original is a five-byte tail thunk called by `GameFramePostRenderUpdate`. It
+has no name evidence, so it remains address-named. The source compiles as a
+13-byte call/return wrapper (`MISMATCH`); no behavioral verification was run.
+
+`sub_00202a0` (0x202a0) refreshes the state block passed from TU11. It clears
+the cached item and result pointers at `+8` and `+0x10` while retaining the
+index at `+0x18`, looks up the module id at `+0x1c`, and uses the character type
+at `+0x24`. With a positive local table count and nonnull local list, it selects
+the first matching 0x18-byte record using `VoxTypesMatch` and sets the item
+pointer to that record's list at `+0x10` plus the retained index. Otherwise,
+when the local list is absent, it queries the character table and script table
+fallback. A valid module remains in the state at `+0`; failed lookup clears the
+module and result pointers. Its name and state-block type remain unresolved. It
+compiles with a size-only `MISMATCH`; no behavioral verification was run.
+
+`sub_001efa0` lazily queries `LookupPointerInModule(0x4c77ba03, 0x64bc6080)`
+when `g_0015678b8` is null. For a returned record with positive count, it caches
+the dword count at `0x15678c0` and the pointer at `0x15678b8`, then tests whether
+the input id appears in that array. The array and count globals' owner and
+initialization remain unresolved.
+
+`sub_001f620` is a one-byte `ret`. Its sole caller, `sub_006ded0`, makes no
+explicit argument setup before the call and continues with an allocation. It
+is reconstructed as an unnamed zero-argument `void` function; its role remains
+unresolved.
+
+`sub_0020b90` is an unreferenced one-byte `ret`. Its role is unresolved; it is
+represented as an unnamed zero-argument `void` function.
+
+`sub_0022040` returns the address of opaque global block `g_001566d4c`. Its
+three callers read byte `+0x11`; no evidence identifies the field's role.
+
+`sub_0020290` tail-calls `sub_0c6f940` with the opaque state at
+`g_001566c18` and seed zero. The RNG state type and function declaration come
+from `unk/ndlib-util.h`; the state global remains opaque in `unk/common-audio.h`.
+
+`sub_0023130` returns the 32-bit global at `0x1566d58`; its caller uses the
+value during an audio update. The global's role remains unresolved.
+
+`sub_00231b0` tail-calls `sub_0a802a0` with the receiver and state record
+`g_001567f70`. The record is initialized as `VoxManager::Active` by
+`sub_001b9a0`; the wrapper returns the state-request result. It compiles with
+`MATCH*` because the wrapper is a tail call.
+
+`sub_0027290` returns true and is referenced by five vtables at the same slot
+offset. The receiver is unused and the slot's role remains unresolved. It
+compiles with `MATCH`.
+
+`sub_00231f0` is the `VoxManager` relocation slot at vtable offset `+0x10`.
+It tail-calls the base `Process::vf_10` with the receiver and all three
+relocation arguments. It compiles with `MATCH*`.
+
+`sub_00280d0` returns the 32-bit field at receiver offset `+0x280`. It is
+referenced at a shared vtable slot; the field and slot roles remain unresolved.
+It compiles with `MATCH`.
+
+`sub_00282e0` returns the receiver address plus `0x88`. Its caller reads the
+returned block at offsets `0`, `8`, and `0xc`; the block's type and role remain
+unresolved. It compiles with `MATCH`.
+
+`sub_00294b0` returns the 32-bit field at receiver offset `+0x29c`. It is
+referenced at a shared vtable slot; the field and slot roles remain unresolved.
+It compiles with `MATCH`.
+
+`sub_0029590` returns the 32-bit field at receiver offset `+0x2a0`. It is
+referenced at a shared vtable slot; the field and slot roles remain unresolved.
+It compiles with `MATCH`.
+
+`sub_002cf80` stores the supplied 32-bit value at receiver offset `+0x2ac`.
+It is referenced at a shared vtable slot; the field and slot roles remain
+unresolved. It compiles with `MATCH`.
+
+`sub_002d550` is a one-byte `ret` referenced by vtable slot `0x1474a90`. The
+exact slot role is unresolved; the receiver is unused.
+
+`sub_002d560` is the adjacent tail thunk from vtable slot `0x1474a98` to
+`sub_0c81050`. The latter is the inferred scalar deallocator, now declared in
+`unk/corelib-memory.h` for this cross-TU call.
+
+`sub_002de70` and `sub_002de80` are bare returns referenced by multiple
+vtables; their exact slot roles are unresolved. `sub_002de90` is a tail thunk
+from vtable slot `0x1474ae8` to `sub_0c81050`.
+
+`sub_002e490` is a bare return shared by 27 vtable slots. Its exact role is
+unresolved; its receiver is unused.

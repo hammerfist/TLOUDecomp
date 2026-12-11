@@ -2,6 +2,134 @@
 
 ## 2026-12-10
 
+### TU 2 allocator destructor thunk at 0x80f0
+
+- Reconstructed `sub_00080f0` as a forwarding wrapper to allocator base destructor `sub_0c7e2e0`, matching the tail-call disassembly and vtable reference at `0x14f43f8`.
+- Added the missing shared prototype in `unk/corelib-memory.h`. ABI check reports no contradiction; `common-allocator.cpp` compiles with `MATCH*`.
+- No behavioral verification was run. Claim released after status recording.
+- Implementation commit: `d6a6af3` (`Reconstruct allocator destructor thunk`).
+
+### TU 2 bare return at 0x99f0
+
+- Reconstructed the one-byte `ret` as an unnamed zero-argument `void` function; no callers or table references were found, so its role remains unresolved.
+- The ABI report provides no argument or return evidence. The TU compiles with `MATCH`; `tlou.py check` exits 0. No behavioral verification was run.
+- Implementation commit: `1ec9f98` (`Reconstruct TU 2 bare return`).
+
+### TU 2 unreferenced bare return at 0x9a10
+
+- Added the one-byte `ret` as an unnamed zero-argument `void` function. There are no discovered callers or table references; no role is inferred.
+- ABI check reports no contradiction. The TU compiles with `MATCH`; `tlou.py check` exits 0. No behavioral verification was run.
+- Implementation commit: `353fd22` (`Reconstruct TU 2 unreferenced bare return`).
+
+### TU 2 unreferenced bare return at 0x9ae0
+
+- Added the one-byte `ret` as an unnamed zero-argument `void` function. No callers or table references provide a role.
+- ABI check reports no contradiction. The TU compiles with `MATCH`; `tlou.py check` exits 0. No behavioral verification was run.
+- Implementation commit: `f458c5c` (`Reconstruct TU 2 second unreferenced return`).
+
+### TU 2 allocator vtable zero return at 0xa5c0
+
+- Reconstructed `sub_000a5c0` to return integer zero with an unused receiver, matching `xor eax,eax; ret` and eight vtable references.
+- The shared allocator header currently declares the corresponding `vf_50` as `void`; recorded a signature correction proposal in `docs/subsystems/startup.md` and left the separately owned header untouched.
+- ABI check found no contradiction for the observed receiver and integer return. The TU compiles with `MATCH`; `tlou.py check` exits 0. No behavioral verification was run.
+- Implementation commit: `69ed922` (`Reconstruct allocator vtable zero return`).
+
+### TU 2 allocator vtable slot +0xa0 at 0xa730
+
+- Reconstructed `sub_000a730` as an integer zero return with an unused receiver, matching the instructions and seven vtable references. The existing allocator header already declares slot `+0xa0` with a `U32` result.
+- ABI check found no contradiction. The TU compiles with `MATCH`; `tlou.py check` exits 0. No behavioral verification was run.
+- Implementation commit: `3b3b3b9` (`Reconstruct allocator vtable slot zero return`).
+
+### TU 2 allocator vtable slot +0xa8 at 0xa740
+
+- Reconstructed `sub_000a740` as `false` with unused receiver, pointer, and subtag arguments, matching `xor eax,eax; ret` and nine vtable references.
+- ABI check found no contradiction. The TU compiles with `MATCH`; `tlou.py check` exits 0. No behavioral verification was run.
+- Implementation commit: `52b12eb` (`Reconstruct allocator vtable false return`).
+
+### TU 2 allocator vtable slot +0xb0 at 0xa750
+
+- Reconstructed `sub_000a750` as a 64-bit zero return with an unused receiver, matching `xor eax,eax; ret` and nine vtable references. The existing declaration specifies `U64`.
+- ABI check found no contradiction. The TU compiles with `MATCH`; `tlou.py check` exits 0. No behavioral verification was run.
+- Implementation commit: `ba1d38e` (`Reconstruct allocator 64-bit zero slot`).
+
+### TU 2 allocator vtable no-op at 0xa760
+
+- Reconstructed the bare `ret` as a no-op with an unused receiver, matching slot `+0xc0` and nine allocator vtable references.
+- ABI check found no contradiction. The TU compiles with `MATCH`; `tlou.py check` exits 0. No behavioral verification was run.
+- Implementation commit: `73b7c62` (`Reconstruct allocator vtable no-op`).
+
+### TU 2 allocator vtable no-op at 0xa770
+
+- Added the bare return at `0xa770` as a no-op with unused receiver, matching slot `+0xc8` and nine allocator vtable references.
+- ABI check found no contradiction. The TU compiles with `MATCH`; `tlou.py check` exits 0. No behavioral verification was run.
+- Implementation commit: `84e4eec` (`Reconstruct allocator vtable no-op at 0xa770`).
+
+### TU 2 allocator bare return at 0xa780
+
+- Added the bare return as a no-op with unused receiver, matching three allocator vtable references. Its exact slot role remains unresolved.
+- ABI check found no contradiction. The TU compiles with `MATCH`; `tlou.py check` exits 0. No behavioral verification was run.
+- Implementation commit: `d081b76` (`Reconstruct allocator bare return at 0xa780`).
+
+### TU 16 bare return at 0x1f620
+
+- Added the one-byte `ret` to a new `vox.cpp` TU source file with an unnamed zero-argument `void` signature. The sole caller does not set explicit arguments; the function's role remains unresolved.
+- ABI check found no contradiction. The new TU compiles with `MATCH`; `tlou.py check` exits 0. No behavioral verification was run.
+- Implementation commit: `cf4ad30` (`Reconstruct TU 16 bare return`).
+
+### TU 16 unreferenced bare return at 0x20b90
+
+- Added the one-byte `ret` as an unnamed zero-argument `void` function. No callers or table references were discovered; its role remains unresolved.
+- ABI check found no contradiction. The TU compiles with `MATCH`; `tlou.py check` exits 0. No behavioral verification was run.
+- Implementation commit: `639722c` (`Reconstruct TU 16 unreferenced return`).
+
+### TU 16 vtable bare return at 0x2d550
+
+- Added the one-byte `ret` with an unused receiver. It is referenced by vtable slot `0x1474a90`; the exact role remains unresolved.
+- ABI check found no contradiction. The TU compiles with `MATCH`; `tlou.py check` exits 0. No behavioral verification was run.
+- Implementation commit: `8feb14c` (`Reconstruct TU 16 vtable bare return`).
+
+### TU 16 allocator deleting-destructor thunk at 0x2d560
+
+- Reconstructed the tail jump at `0x2d560` to `sub_0c81050`, with receiver forwarded to the scalar deallocator.
+- Added the missing cross-TU declaration to `unk/corelib-memory.h`. ABI reports no contradiction, `vox.cpp` compiles with `MATCH*`, and `tlou.py check` exits 0. No behavioral verification was run.
+- Implementation commit: `a967dc0` (`Reconstruct TU 16 deallocation thunk`).
+
+### TU 16 vtable functions at 0x2de70..0x2de90
+
+- Reconstructed two bare-return vtable functions (`0x2de70`, `0x2de80`) with unused receivers and unresolved roles, plus the `0x2de90` tail thunk to `sub_0c81050` at vtable slot `0x1474ae8`.
+- ABI checks found no contradictions. `vox.cpp` compiles with `MATCH` for both returns and `MATCH*` for the deallocation thunk; `tlou.py check` exits 0. No behavioral verification was run.
+- Implementation commit: `04e7691` (`Reconstruct TU 16 allocator vtable functions`).
+
+### TU 16 shared vtable bare return at 0x2e490
+
+- Added the one-byte `ret` as a no-op with unused receiver, supported by 27 vtable references; exact slot roles remain unresolved.
+- ABI check found no contradiction. `vox.cpp` compiles with `MATCH`; `tlou.py check` exits 0. No behavioral verification was run.
+- Implementation commit: `d946e88` (`Reconstruct TU 16 shared vtable return`).
+
+### TU 16 state-block getter at 0x22040
+
+- Reconstructed the getter to return the address of opaque global `g_001566d4c`; three callers read byte `+0x11` from the returned pointer.
+- Added the cross-TU declaration in `unk/common-audio.h`; the block's semantic role remains unresolved. ABI reports no contradiction, `vox.cpp` compiles with `MATCH`, and `tlou.py check` exits 0. No behavioral verification was run.
+- Implementation commit: `8a02d36` (`Reconstruct vox state getter`).
+
+### TU 16 RNG state wrapper at 0x20290
+
+- Reconstructed the 14-byte tail thunk to seed opaque state at `g_001566c18` with zero via existing `sub_0c6f940`.
+- Added the opaque global declaration to `unk/common-audio.h`; reused `Unk_RandomMother` and the callee prototype from `unk/ndlib-util.h`. ABI reports no contradiction, `vox.cpp` compiles with `MATCH*`, and `tlou.py check` exits 0. No behavioral verification was run.
+- Implementation commit: `2117de2` (`Reconstruct vox RNG state wrapper`).
+
+### TU 16 global dword getter at 0x23130
+
+- Reconstructed the no-argument getter as a read of the dword at `0x1566d58`; its sole caller uses the value during update. The global's role remains unresolved.
+- Added the raw global and function declarations to `unk/common-audio.h`; ABI reports no contradiction, `vox.cpp` compiles with `MATCH`, and `tlou.py check` exits 0. No behavioral verification was run.
+- Implementation commit: `bcec5a2` (`Reconstruct vox global dword getter`).
+
+### TU 2 caller-supplied bare return at 0x9a00
+
+- Reconstructed the one-byte `ret` with one unused 32-bit argument because its caller passes the low 32 bits from `sub_0c7d010` (a memory-map size lookup). The function's purpose and argument signedness remain unresolved.
+- ABI check reports no contradiction. The TU compiles with `MATCH`; `tlou.py check` exits 0. No behavioral verification was run.
+- Implementation commit: `1b90248` (`Reconstruct TU 2 caller-supplied bare return`).
+
 ### TU 9
 
 - Added ten offset-based accessors at `0x14610`, `0x14620`, and `0x14680`–`0x146f0` in `src/unsorted/tu_0009.cpp`.
@@ -195,8 +323,542 @@
 
 - Reconstructed `sub_00172b0`: reads both speaker ids at object +0xa8 into a local two-element array and forwards it to `RequestDialog` with count 2, retaining the manager and remaining arguments.
 - No function-name evidence was found, so the address placeholder remains. ABI check found no contradiction. TU 10 compiles and the function reports `MATCH`; no behavioral verification was run. TU 10 now has 54 reconstructed functions: 15 `MATCH`, 3 `MATCH*`, 36 `MISMATCH`.
+- Implementation commit: `52fe8ea` (`Reconstruct TU 10 two-speaker dialog adapter`).
 
 ### TU 10 three-speaker request adapter at 0x172f0
 
 - Reconstructed `sub_00172f0`: reads three speaker ids at object +0xa8 into a local three-element array and forwards it to `RequestDialog` with count 3, retaining the manager and remaining arguments.
 - No function-name evidence was found, so the address placeholder remains. ABI check found no contradiction. TU 10 compiles; objdiff reports `MISMATCH` with differences in local array placement and register forwarding. No behavioral verification was run. TU 10 now has 55 reconstructed functions: 15 `MATCH`, 3 `MATCH*`, 37 `MISMATCH`.
+- Implementation commit: `9bd9968` (`Reconstruct TU 10 three-speaker dialog adapter`).
+
+### TU 10 four-speaker request adapter at 0x17340
+
+- Reconstructed `sub_0017340`: reads four speaker ids at object +0xa8 into a local four-element array and forwards it to `RequestDialog` with count 4, retaining the manager and remaining arguments.
+- No function-name evidence was found, so the address placeholder remains. ABI check found no contradiction. TU 10 compiles with `MISMATCH`; no behavioral verification was run. TU 10 now has 56 reconstructed functions: 15 `MATCH`, 3 `MATCH*`, 38 `MISMATCH`.
+- Implementation commit: `c8b38be` (`Reconstruct TU 10 four-speaker dialog adapter`).
+
+### TU 10 speaker-selector request adapter at 0x173a0
+
+- Reconstructed `sub_00173a0`: if selector count +0x18 is nonzero, calls virtual slot +8 and submits the speaker ids at +8 using `g_16207d0`; otherwise destroys a nonnull callback context.
+- No function-name evidence was found, so the address placeholder remains. ABI check found no contradiction. TU 10 compiles with `MISMATCH`; no behavioral verification was run. TU 10 now has 57 reconstructed functions: 15 `MATCH`, 3 `MATCH*`, 39 `MISMATCH`.
+- Implementation commit: `f8d3c9a` (`Reconstruct TU 10 selector dialog adapter`).
+
+### TU 10 vox request allocator at 0x17420
+
+- Reconstructed `sub_0017420`: allocates a 0x40-byte request with allocator context 0x41, initializes it through TU 16's `sub_0024350`, preserves the null-assert ordering, and conditionally acquires/releases the recursive lock at `g_1567820`.
+- The assert contains the function string `AllocRequest`, but that name is already recorded for another TU 10 function; kept the address placeholder rather than duplicate it. Added the shared `sub_0024350(void*)` declaration to `unk/common-audio.h`. ABI check found no contradiction. TU 10 compiles with `MISMATCH`; no behavioral verification was run. TU 10 now has 58 reconstructed functions: 15 `MATCH`, 3 `MATCH*`, 40 `MISMATCH`.
+- Implementation commit: `f0f0d41` (`Reconstruct TU 10 vox request allocator`).
+
+### TU 10 next-speaker facts at 0x17570 — dependency proposal
+
+- Analysis found the `GetNextSpeakerContext` name in its assert strings and decoded the 4x4 key remap table at `0x108b5c0`. The function depends on TU 767's `sub_077c050` to allocate a `FactDictionary`; `unk/facts.h` has no declaration for it.
+- The facts header is owned by another agent, and the repository rules prohibit modifying another agent's header area. Released the claim without adding source. Proposal and the ABI-based declaration are recorded in `docs/subsystems/common-audio.md`.
+- Documentation commit: `8b1a2af` (`Document TU 10 speaker-context dependency`).
+
+### TU 10 region-tag callback at 0x17920
+
+- Reconstructed `sub_0017920`: reads the two integer region tags `0xcc2cd4bc` and `0xb03dbac2` and appends nonzero values with their region pointers to separate eight-entry arrays; always returns true.
+- No function-name evidence was found, so the address placeholder remains. Added the `unk/region.h` include to use the existing `Unk_Region` and `sub_0805ff0` declarations. ABI check found no contradiction. TU 10 compiles with `MISMATCH`; no behavioral verification was run. TU 10 now has 59 reconstructed functions: 15 `MATCH`, 3 `MATCH*`, 41 `MISMATCH`.
+- Implementation commit: `aab7b30` (`Reconstruct TU 10 region tag callback`).
+
+### TU 10 global getter at 0x17bd0
+
+- Reconstructed `sub_0017bd0` as a no-argument 32-bit getter reading `0x1565ea4` (`g_001565d98 + 0x10c`). The shared global layout leaves this offset unnamed, so the implementation uses its address directly without changing the shared header.
+- The ABI check found no contradiction and the TU compiled with `MISMATCH`; no behavioral verification was run. Claim released after recording status.
+- Implementation commit: `7512c72` (`Reconstruct TU 10 global getter`).
+
+### TU 10 adjacent global getter at 0x17be0
+
+- Reconstructed `sub_0017be0` as a no-argument 32-bit getter of `0x1565ea8` (`g_001565d98 + 0x110`) using raw address access because this offset remains padding in the shared layout.
+- ABI check found no contradiction. The TU compiles with `MISMATCH`; no behavioral verification was run. Claim released.
+- Implementation commit: `c7ecc8e` (`Reconstruct TU 10 adjacent global getter`).
+
+### TU 10 imported-module record updater at 0x17bf0
+
+- Reconstructed `sub_0017bf0`: walks the imported-module list, looks up the supplied key in each module's table, and writes the timing frame at record `+0x20` and game-interface frame at `+0x24` for matches.
+- ABI check found no contradiction. The TU compiles with `MISMATCH`; no behavioral verification was run. Reused `sub_0bbdbf0` from `unk/script.h`; claim released.
+- Implementation commit: `ef7f124` (`Reconstruct TU 10 module record updater`).
+
+### TU 10 deallocation thunk at 0x17ef0
+
+- Reconstructed `sub_0017ef0` as a vtable thunk that forwards its incoming pointer to global `operator delete(void*)`. No type name is evidenced.
+- ABI check found no contradiction. The TU compiles with `MATCH*`; no behavioral verification was run. Claim released.
+- Implementation commit: `297f1b9` (`Reconstruct TU 10 deallocation thunk`).
+
+### TU 491 player-hands dependency review
+
+- Reviewed `0x4c7c30`, `0x4c7d70`, and `0x4c7ea0` (`Enable`). Each reads an animation id from `sub_04a0d90(owner)` before constructing/requesting the hand animation. `sub_04a0d90` is declared only locally in `player-face.cpp`, so these functions cannot use it without an ad-hoc cross-TU declaration.
+- Released all three claims without source edits. Proposed adding the existing ABI-level declaration `void* sub_04a0d90(Unk_Player* pPlayer);` to the shared player header owned by another agent (`unk/game-player.h`). No header was changed.
+- Documentation commit: `15db4b9` (`Document TU 491 player-hands dependency`).
+
+### TU 1153 final-camera initializer at 0xa253d0
+
+- Reconstructed `sub_0a253d0`: initializes two `g_172db10` records at stride `0x2e0`, writing the observed scalar, byte, and vector defaults. Reused the global declaration from `unk/camera.h` and removed the duplicate local camera-settings declaration that conflicted with that header.
+- ABI check found no contradiction. The TU compiles with `MISMATCH`; no behavioral verification was run. No shared header was modified. Claim released.
+- Implementation commit: `845b6f3` (`Reconstruct TU 1153 camera initializer`).
+
+### TU 1153 final-camera `Set` review at 0xa25050
+
+- Inspected the function and its callers. The ABI indicates `this`, a `Unk_CameraLocation` pointer, and four float arguments. Its render-camera update requires TU 1240's `sub_0aaafd0`; no shared prototype exists in `unk/render.h`.
+- Released the claim without source changes. Proposed `bool sub_0aaafd0(const Unk_RenderCamera* pCamera);` for the render header owned by another agent. Behavior and the unresolved caller-specific float roles are documented in `docs/subsystems/ndlib-camera.md`.
+- Documentation commit: `647b2ea` (`Document TU 1153 Set dependency`).
+
+### TU 10 remap-frame boxed value at 0x17b70
+
+- Reconstructed `sub_0017b70`: scans remap records for the game-interface frame, retains the largest signed `+0x20` value from matches (starting at `0xc0000000`), then writes the 32-bit value and boxed type `2`. The unused first argument and four-argument ABI match the existing declaration.
+- ABI check found no contradiction. The TU compiles with `MISMATCH`; no behavioral verification was run. Claim released after recording status. TU 10 now has 61 reconstructed functions represented in the source, with 15 `MATCH`, 3 `MATCH*`, and 43 `MISMATCH`.
+- Implementation commit: `90c8bb2` (`Reconstruct TU 10 remap frame value`).
+
+### TU 10 empty vtable slot at 0x17ee0
+
+- Reconstructed the bare return as a no-op with an unused receiver, supported by its vtable slot and one-instruction disassembly. ABI check found no contradiction; the TU compiles with `MATCH`. No behavioral verification was run.
+- Implementation commit: `0a54a2a` (`Reconstruct TU 10 empty vtable slot`).
+
+### TU 10 bare-return vtable slots at 0x17f00, 0x17f10, 0x17f20
+
+- Reconstructed the three one-instruction `ret` entries as no-op methods with unused receiver parameters; all three are referenced by vtable slots. No names or further behavior are evidenced.
+- ABI checks found no contradiction, and the TU compiles with `MATCH` for all three. No behavioral verification was run. TU 10 now has 65 reconstructed functions represented in source: 19 `MATCH`, 3 `MATCH*`, 43 `MISMATCH`.
+- Implementation commit: `af16f42` (`Reconstruct TU 10 bare-return slots`).
+
+### TU 10 cross-TU dependency review at 0x17b10, 0x179e0, 0x17c80
+
+- Reviewed each candidate's disassembly and released its claim without adding source because the required callees lack shared declarations: TU 16 `sub_0021a90`, `sub_0023ae0`, and `sub_00282f0`, plus effect-tag helpers `sub_0a0c330` and `sub_09d4640` declared locally in other TUs.
+- Recorded the observed behavior and dependency proposals in `docs/subsystems/common-audio.md`. The relevant shared header areas are owned by other agents, so no header was edited. These addresses remain open pending shared declarations.
+- Documentation commit: `7c9504b` (`Document TU 10 cross-TU dependencies`).
+
+### TU 10 vtable accessors at 0x17fb0..0x17ff0
+
+- Reconstructed five vtable methods: no-op at `0x17fb0`, bit-3 test of receiver byte `+0x42` at `0x17fc0`, constant-zero returns at `0x17fd0` and `0x17ff0`, and qword getter at `+0x78` at `0x17fe0`.
+- ABI checks found no contradictions. The TU compiles with `MATCH` for all five; no behavioral verification was run. TU 10 now has 70 reconstructed functions represented in source: 24 `MATCH`, 3 `MATCH*`, 43 `MISMATCH`.
+- Implementation commit: `6e8fde4` (`Reconstruct TU 10 vtable accessors`).
+
+### TU 10 entity-tag bool accessor at 0x180c0
+
+- Reconstructed `sub_00180c0`: reads the entity-tag table through receiver offsets `+0x58/+0x68`, looks up the supplied key, converts a found entry to bool, or returns the supplied default byte. Reused the declarations in `unk/level.h`; no shared header change.
+- ABI check found no contradiction. The TU compiles with `MISMATCH`; no behavioral verification was run. Claim released.
+- Implementation commit: `1f7f32e` (`Reconstruct TU 10 entity tag bool lookup`).
+
+### TU 10 entity-tag integer accessor at 0x18100
+
+- Reconstructed `sub_0018100` to read the entity-tag table through receiver offsets `+0x58/+0x68`, look up the key, return an integer-converted value, or return the pointed-to default. Reused existing `unk/level.h` helper declarations.
+- ABI check found no contradiction. The TU compiles with `MATCH*`; no behavioral verification was run. Claim released.
+- Implementation commit: `f377d2e` (`Reconstruct TU 10 integer property accessor`).
+
+### TU 10 entity-tag typed accessors at 0x18140, 0x18180, 0x181c0
+
+- Reconstructed the entity-table lookup/default path for float (`0x18140`), string id (`0x18180`), and C string (`0x181c0`) values, reusing `unk/level.h` declarations.
+- ABI checks found no contradictions. The TU compiles with `MATCH*` for all three; no behavioral verification was run. Claims released. TU 10 now has 75 reconstructed source functions: 24 `MATCH`, 7 `MATCH*`, 44 `MISMATCH`.
+- Implementation commit: `87c4fd5` (`Reconstruct TU 10 typed property accessors`).
+
+### TU 16 VoxManager Active state wrapper at 0x231b0
+
+- Reconstructed `sub_00231b0` as a tail call to `sub_0a802a0` with the receiver
+  and `g_001567f70`, the state record initialized as `VoxManager::Active`.
+- Added the shared declaration in `unk/common-audio.h`. ABI check found no
+  contradiction; the TU compiles with `MATCH*`. Global `tlou.py check` exits 0
+  with pre-existing warnings. No behavioral verification was run.
+- Implementation commit: `269baf5` (`Reconstruct VoxManager Active state wrapper`).
+
+### TU 16 shared vtable true return at 0x27290
+
+- Reconstructed `sub_0027290` as a constant true return with an unused receiver.
+  Five vtables reference the function at the same slot offset; the slot role is
+  unresolved.
+- ABI check found no contradiction. The TU compiles with `MATCH`; global
+  `tlou.py check` exits 0. No behavioral verification was run.
+- Implementation commit: `687d1ab` (`Reconstruct TU16 shared true-return method`).
+
+### TU 16 VoxManager relocation override at 0x231f0
+
+- Reconstructed `sub_00231f0` as a tail call to the qualified base
+  `Process::vf_10` implementation, forwarding the receiver and all three
+  relocation arguments. The vtable slot is at `VoxManager` offset `+0x10`.
+- ABI check found no contradiction. The TU compiles with `MATCH*`; global
+  `tlou.py check` exits 0. No behavioral verification was run.
+- Implementation commit: `ad13eb3` (`Reconstruct VoxManager relocation override`).
+
+### TU 16 shared dword getter at 0x280d0
+
+- Reconstructed `sub_00280d0` to return the 32-bit value at receiver offset
+  `+0x280`. Five vtables share the slot; the field and slot roles remain
+  unresolved.
+- ABI check found no contradiction. The TU compiles with `MATCH`; global
+  `tlou.py check` exits 0. No behavioral verification was run.
+- Implementation commit: `a2ca629` (`Reconstruct TU16 shared dword getter`).
+
+### TU 16 shared dword getter at 0x294b0
+
+- Reconstructed `sub_00294b0` to return the 32-bit value at receiver offset
+  `+0x29c`. Five vtables share the slot; the field and slot roles remain
+  unresolved.
+- ABI check found no contradiction. The TU compiles with `MATCH`; global
+  `tlou.py check` exits 0. No behavioral verification was run.
+- Implementation commit: `8dd3a36` (`Reconstruct TU16 shared field getter`).
+
+### TU 16 shared dword getter at 0x29590
+
+- Reconstructed `sub_0029590` to return the 32-bit value at receiver offset
+  `+0x2a0`. Five vtables share the slot; the field and slot roles remain
+  unresolved.
+- ABI check found no contradiction. The TU compiles with `MATCH`; global
+  `tlou.py check` exits 0. No behavioral verification was run.
+- Implementation commit: `b67cb39` (`Reconstruct TU16 field getter at 0x29590`).
+
+### TU 16 shared dword setter at 0x2cf80
+
+- Reconstructed `sub_002cf80` to store the supplied 32-bit value at receiver
+  offset `+0x2ac`. Five vtables share the slot; the field and slot roles remain
+  unresolved.
+- ABI check found no contradiction. The TU compiles with `MATCH`; global
+  `tlou.py check` exits 0. No behavioral verification was run.
+- Implementation commit: `3d734b5` (`Reconstruct TU16 shared dword setter`).
+
+### PR #4 local integration
+
+- Fetched PR head `929b093` and merged it locally on `codex/pr4-integration`.
+  Integration commit: `fd958e5` (`Merge pull request #4 render reconstruction`).
+- Resolved the duplicate inferred HUD element name, retained the packed texture
+  reference ABI and menu field view, retained camera bytes `+0x271/+0x272`, and
+  reconciled kernel event queue linkage. Details are in
+  `docs/subsystems/ndlib-render.md`.
+- Full `tlou.py build`: 666/666 files compiled (MATCH 2145, MATCH* 944,
+  MISMATCH 10602). The object-comparison statuses are reported as generated;
+  compilation passed for every file.
+- `tlou.py check` reports 160 source/marker errors because the local database
+  references source files preserved in the workspace stash, not present in the
+  clean checkout. The errors point to `player-move-mode.cpp`,
+  `common-drawscript.cpp`, `tu_0895.cpp`, `projectile-rendering.cpp`, and two
+  markers in `cutscene-util.cpp`.
+- The integration branch was fast-forward-pushed to `master` at `fc5bf2b`;
+  GitHub's PR page still reports the pull request as open.
+
+### TU 16 receiver offset getter at 0x282e0
+
+- Reconstructed `sub_00282e0` as returning receiver address plus `0x88`. The
+  caller reads the returned block at offsets `0`, `8`, and `0xc`; its type and
+  role remain unresolved.
+- ABI check found no contradiction. TU 16 compiles with `MATCH`; global
+  `tlou.py check` reports 160 missing-source errors because reconstruction
+  files are preserved in the workspace stash while this checkout is on clean
+  `master`; it also reports 2292 existing marker warnings. No behavioral
+  verification was run.
+- Implementation commit: `bcc3da0` (`Reconstruct TU16 receiver offset getter`).
+
+### TU 16 bounded case-folding comparison at 0x1e990
+
+- Reconstructed `sub_001e990` to compare up to the requested byte count through
+  `_Getptolower`, stopping at a zero second byte or differing folded values;
+  the return is normalized to the sign of the signed 16-bit difference. No
+  caller or name evidence was found, so the address-based name remains.
+- ABI check found no contradiction. The TU compiles; the current compiler reports
+  `MISMATCH` for this function (object size 156 bytes vs original 131, with no
+  differing bytes in the overlapping region). No behavioral verification was
+  run.
+- Implementation commit: `6dbbabb` (`Reconstruct TU16 bounded case-fold compare`).
+
+### TU 16 case-insensitive search at 0x1ea20
+
+- Reconstructed `sub_001ea20` to scan the first string for the second using
+  `strlen` and `_Getptolower`, returning the first matching address or null.
+  No caller or name evidence was found, so the address-based name remains.
+- ABI check found no contradiction. The TU compiles; the current compiler
+  reports `MISMATCH` for this function (object size 180 bytes vs original 215,
+  with no differing bytes in the overlapping region). No behavioral
+  verification was run.
+- Implementation commit: `17fba89` (`Reconstruct TU16 case-insensitive search`).
+
+### TU 16 cleared message buffer at 0x1eb00
+
+- Reconstructed `sub_001eb00` to clear the 0x100-byte buffer at `0x1566c30`
+  and return its address. Caller `0x186e0` supplies the dword from receiver
+  offset `+0x23c`; the function ignores it. The caller formats the returned
+  address as `%s`.
+- ABI check found no contradiction. All four `vox*` TUs compile; this function
+  reports `MISMATCH` (object size 38 bytes vs original 76). No behavioral
+  verification was run.
+- Implementation commit: `eee1d00` (`Reconstruct TU16 message buffer reset`).
+
+### TU 16 locked character-table search at 0x1eb50
+
+- Reconstructed `sub_001eb50` to acquire `g_1567840`, check the table invariant,
+  scan 0x20-byte entries through `sub_001ed20`, release the lock, and return the
+  matching entry or null. `s_voxNumCharacters` and `s_voxCharacterTable` names
+  are backed by assert text. The `FindCharacterVoxTableNoLock` assertion string
+  is shared with the no-lock helper at `0x1ec60`, so this function keeps its
+  address-based name.
+- Added its common-audio declaration. ABI check found no contradiction; all
+  four `vox*` TUs compile. The current compiler reports `MISMATCH` for this
+  function (object size 267 bytes vs original 272). Its lookup dependency was
+  subsequently reconstructed as `VoxTypesMatch` at `0x1ed20`; no behavioral
+  verification was run.
+- Implementation commit: `da5f645` (`Reconstruct locked TU16 character table search`).
+
+### TU 16 `VoxTypesMatch` at 0x1ed20
+
+- Reconstructed the special-id checks and unordered pair lookup over the script
+  character table. The name is backed by the function string passed to the
+  assertion at `0x1edbc`.
+- Added common-audio declarations for `VoxTypesMatch` and the observed dword
+  global, now named `g_sidVox` from assert text in `LookupVoxInfo`. Its owning
+  TU and initialization are unresolved.
+  The existing locked search at `0x1eb50` now calls this reconstruction.
+- ABI check found no contradiction. All four `vox*` TUs compile; this function
+  reports `MISMATCH` (object size 293 bytes vs original 315). No behavioral
+  verification was run.
+- Implementation commit: `63c2b51` (`Reconstruct VoxTypesMatch lookup`).
+
+### TU 16 no-lock character-table scan at 0x1ec60
+
+- Reconstructed `sub_001ec60` to assert the table invariant, scan entries with
+  `VoxTypesMatch`, and return the first matching entry or null without taking
+  the spin lock. Its assert contains `FindCharacterVoxTableNoLock`; the shared
+  declaration and action/remap call sites retain the address-based symbol.
+- ABI check found no contradiction. All four `vox*` TUs compile; the current
+  compiler reports `MISMATCH` (object size 185 bytes vs original 177). No
+  behavioral verification was run.
+- Implementation commit: `fb203ed` (`Reconstruct TU16 no-lock character search`).
+
+### TU 16 local character lookup at 0x1ee60
+
+- Reconstructed `sub_001ee60` to scan a positive-length local list with
+  `VoxTypesMatch`, then fall back through `sub_001eb50` and `sub_0bbdbf0` when
+  the count is zero or the local pointer is null. A negative count with a
+  nonnull list returns null.
+- Added `Unk_VoxCharacter::field_00` and `field_08` from the table key and DC
+  table accesses; the 0x20-byte size and existing fields at `+0x10/+0x18` stay
+  fixed. ABI check found no contradiction. All six common-audio TUs compile;
+  the current compiler reports `MISMATCH` (object size 121 bytes vs original
+  133). No behavioral verification was run.
+- Implementation commit: `2633bf2` (`Reconstruct TU16 local character lookup`).
+
+### TU 16 `LookupVoxIgcInfo` at 0x1eef0
+
+- Reconstructed the named lookup to assert the first `g_sidVoxIgc` entry is
+  nonzero, then query each signed-count module id through `sub_0bc4d50`,
+  returning the first nonnull result or null. The function and table names are
+  evidenced by the assert text; the count global's role and global storage
+  owner / initialization remain unresolved.
+- Added common-audio declarations for the observed globals and function. ABI
+  check found no contradiction. All six common-audio TUs compile; the current
+  compiler reports `MISMATCH` with 105 differing bytes (object and original
+  are both 166 bytes). No behavioral verification was run.
+- Implementation commit: `2098c81` (`Reconstruct TU16 IGC info lookup`).
+
+### TU 16 lazy module-id membership check at 0x1efa0
+
+- Reconstructed `sub_001efa0` to look up the module table when its cached pointer
+  is null, cache the positive count and pointer, then test the input id against
+  the array. The storage owner and initialization of both globals remain
+  unresolved.
+- ABI check found no contradiction. All six common-audio TUs compile; the
+  current compiler reports `MISMATCH` (object size 127 bytes vs original 118).
+  No behavioral verification was run.
+- Implementation commit: `ba1574a` (`Reconstruct TU16 module id membership check`).
+
+### TU 16 `LookupVoxInfo` at 0x1f020
+
+- Reconstructed the base vox lookup, IGC-module search, and multiplayer fallback
+  in that order. Both global names and the function name are supported by
+  assert text; their owning TU and initialization remain unresolved. The IGC
+  scan reuses `LookupVoxIgcInfo` for the same ordered search.
+- ABI check found no contradiction. All six common-audio TUs compile; this
+  function reports `MISMATCH` due only to size (object 333 bytes, original 329;
+  no differing bytes in the shared portion). `tlou.py check` still reports 160
+  unrelated missing-source errors; no behavioral verification was run.
+- Implementation commit: `11c2aa4` (`Reconstruct TU16 LookupVoxInfo`).
+
+### TU 16 cache refresh at 0x1f170
+
+- Reconstructed the cache-preservation check, cleared-state path, module lookup
+  and magic validation, candidate iteration through `sub_001f260`, and the
+  matching 8-byte record scan. The name remains address-based. Added its shared
+  declaration because TU19 also calls it.
+- ABI check found no contradiction. All six common-audio TUs compile; this
+  function reports a size-only `MISMATCH` (object 249 bytes, original 232; zero
+  differing bytes in the common portion). `tlou.py check` still has 160
+  unrelated missing-source errors. No behavioral verification was run.
+- Implementation commit: `c33d192` (`Reconstruct TU16 vox cache refresh`).
+
+### TU 16 vox lookup cursor at 0x1f260
+
+- Reconstructed cursor advancement for local records and the shared character
+  table fallback. The local records and global character entries are compared
+  through `VoxTypesMatch`; matching shared characters query `field_08` with the
+  module key at `+8`. Preserved the unsigned comparisons against sign-extended
+  local count bytes. Name remains address-based.
+- ABI check found no contradiction. The `vox.cpp` object compiles; this
+  function reports a size-only `MISMATCH` (object 209 bytes, original 230; zero
+  differing bytes in the common portion). No behavioral verification was run.
+- Implementation commit: `d80c610` (`Reconstruct TU16 vox lookup cursor`).
+
+### TU 16 optional vox hash lookup at 0x1f350
+
+- Reconstructed the bit-0 gate, FNV-1a bucket selection, linked-node key scan,
+  end-sentinel check, and value return. Kept the address-based name and reused
+  the existing `Unk_HashTable<U32, void*>::Node` layout. The shared declaration
+  already specified a `U64` return used by vox-process.cpp.
+- ABI check found no contradiction. `vox.cpp` compiles; this function reports
+  `MISMATCH` (115 bytes both, 73 differing bytes). No behavioral verification
+  was run.
+- Implementation commit: `bce7a4c` (`Reconstruct TU16 vox hash lookup`).
+
+### TU 16 process-walk callback at 0x1f600
+
+- Reconstructed the optional vtable call for a nonnull process whose type dword
+  at `+0x30` equals `0x06981cdd`, forwarding the process and callback data, and
+  the unconditional true return. `SyncVoxVoice` registers it with
+  `sub_0a7a750`; the name remains address-based.
+- ABI check found no contradiction. `vox.cpp` compiles and the function is an
+  exact `MATCH` (31 bytes). No behavioral verification was run.
+- Implementation commit: `0722d6f` (`Reconstruct TU16 process walk callback`).
+
+### TU 16 `VoxPickCharacterVariation` at 0x1f630
+
+- Reconstructed the characters voice-array lookup and assert paths, count of
+  nonzero records matching the requested id, collection of each matching
+  record's variation id, and random selection using `g_001566c18`. The function
+  name is backed by its assert string.
+- ABI check found no contradiction. `vox.cpp` compiles; this function reports
+  a size-only `MISMATCH` (object 857 bytes, original 1041). No behavioral
+  verification was run.
+- Implementation commit: `9f1bc62` (`Reconstruct TU16 character variation picker`).
+
+### TU 16 optional hash value state at 0x1fa50
+
+- Reconstructed the lookup result as 0 for missing/null values, 1 when the
+  matched value's byte at `+0x20` is zero, and 2 when nonzero. Reused
+  `sub_001f350` for the shared hash search; the original inlines that work.
+  Added the cross-subsystem declaration used by TU119 callers. Name remains
+  address-based.
+- ABI check found no contradiction. `vox.cpp` compiles; this function reports
+  a size-only `MISMATCH` (object 132 bytes, original 152). No behavioral
+  verification was run.
+- Implementation commit: `a3aa342` (`Reconstruct TU16 optional hash value state`).
+
+### TU 16 saved-process dispatch at 0x1faf0
+
+- Reconstructed resolution of `g_1567f90` through the shared process-handle
+  helper, followed by the vtable `+0x180` dispatch on success. Added the shared
+  declaration for the caller in TU1. Name remains address-based.
+- ABI check found no contradiction. `vox.cpp` compiles; this function reports
+  a size-only `MISMATCH` (object 132 bytes, original 140). No behavioral
+  verification was run.
+- Implementation commit: `c7aa4df` (`Reconstruct TU16 saved process dispatch`).
+
+### TU 16 startup module-cache warmup at 0x1fb80
+
+- Reconstructed the lazy table lookup and positive-count cache initialization,
+  followed by the tail call to `sub_0022500(g_001567a00)`. This lookup shares
+  cache globals with `sub_001efa0`; name remains address-based. Added the
+  cross-TU declaration for GameInitInternal in TU1.
+- ABI check found no contradiction. `vox.cpp` compiles; this function reports
+  a size-only `MISMATCH` (object 82 bytes, original 79). No behavioral
+  verification was run.
+- Implementation commit: `481872f` (`Reconstruct TU16 startup cache warmup`).
+
+### TU 16 vox metadata wrapper at 0x1fbd0
+
+- Reconstructed the tail call to `sub_0022500(g_001567a00)`; no function name
+  evidence or direct callers were found, so the placeholder remains.
+- ABI check found no contradiction. `vox.cpp` compiles; objdiff reports
+  `MATCH*` (12 bytes) with the target relocation unresolved. No behavioral
+  verification was run.
+- Implementation commit: `02cfdef` (`Reconstruct TU16 vox metadata wrapper`).
+
+### TU 16 VoxTree process walk at 0x1fbe0
+
+- Reconstructed the tail call to `sub_0a7a750` with `g_1769bb0`, the process
+  manager's VoxTree at `+0x120`, callback `sub_0023a10`, and null callback data.
+  Added the shared declaration because TU629 calls this wrapper. The callback
+  itself remains unreconstructed.
+- ABI check found no contradiction. `vox.cpp` compiles; this function reports
+  `MISMATCH` (28 bytes both, 7 differing bytes). No behavioral verification
+  was run.
+- Implementation commit: `1116fce` (`Reconstruct TU16 VoxTree process walk`).
+
+### TU 16 duplicate VoxTree walk at 0x1fc00
+
+- Reconstructed the second wrapper with the same `g_1769bb0` VoxTree root,
+  `sub_0023a10` callback, and null callback data. It has no discovered callers;
+  the placeholder name remains.
+- ABI check found no contradiction. `vox.cpp` compiles; this function reports
+  `MISMATCH` (28 bytes both, 7 differing bytes). No behavioral verification
+  was run.
+- Implementation commit: `8c4e6f7` (`Reconstruct TU16 duplicate VoxTree walk`).
+
+### TU 16 character/group array predicate at 0x1fc20
+
+- Reconstructed the array lookup, assert paths, and record scan gated by two
+  byte flags. The first flag checks the dword at `+8`, the second the dword at
+  `+0x18`; either matching selected field returns true. The function name is
+  supported by its assert string.
+- ABI check found no contradiction. `vox.cpp` compiles; this function reports
+  a size-only `MISMATCH` (object 220 bytes, original 369). No behavioral
+  verification was run.
+- Implementation commit: `c586838` (`Reconstruct TU16 character group predicate`).
+
+### TU 16 queued vox SFX work at 0x1fda0
+
+- Reconstructed the spin-locked queue walk, 2 ms TSC budget, loaded-module
+  lookup, entry filters, dispatch, cursor advancement, and queue rotation. The
+  function returns zero on both exits. Its name and queue ownership remain
+  unresolved. Added shared declarations to `unk/common-audio.h` and the loaded
+  module lookup declaration to `unk/script.h`.
+- ABI check found no contradiction. `vox.cpp` compiles; objdiff reports a
+  size-only `MISMATCH` (object 658 bytes, original 501). No behavioral
+  verification was run.
+- Implementation commit: `5ee0be2` (`Reconstruct TU16 queued vox SFX work`).
+
+### TU 16 SFX prefetch scan at 0x1ffa0
+
+- Reconstructed the gated vox module lookup, character-type cursor scan,
+  per-table signed tick throttle, bank membership check, hexadecimal file name
+  formatting, path helper call, and conditional prefetch. The helper's output
+  dword role and this function's name remain unresolved. Added the byte gate
+  declaration in `unk/common-audio.h`.
+- ABI check found no contradiction. `vox.cpp` compiles; objdiff reports a
+  size-only `MISMATCH` (object 606 bytes, original 452). No behavioral
+  verification was run.
+- Implementation commit: `3c85dc1` (`Reconstruct TU16 vox SFX prefetch scan`).
+
+### TU 16 vox cache queue insertion at 0x20170
+
+- Reconstructed duplicate detection for the id/type qword pairs, the `0x80`
+  capacity assertion, append, and pending-count increment. The assertion is
+  live; after its handler returns, the original continues. The name is backed
+  by the assert function string.
+- ABI check found no contradiction. `vox.cpp` compiles; objdiff reports a
+  size-only `MISMATCH` (object 181 bytes, original 164). No behavioral
+  verification was run.
+- Implementation commit: `aed5df8` (`Reconstruct TU16 vox cache queue insertion`).
+
+### TU 16 vox cache queue removal at 0x20220
+
+- Reconstructed the search for the first matching id/type pair, count
+  decrement, left shift, and no-write exits for empty/missing entries. The
+  function has no name evidence or discovered callers, so it remains
+  address-named.
+- ABI check found no contradiction. `vox.cpp` compiles; objdiff reports a
+  size-only `MISMATCH` (object 344 bytes, original 94). No behavioral
+  verification was run.
+- Implementation commit: `9c9acab` (`Reconstruct TU16 vox cache queue removal`).
+
+### TU 16 frame vox queue thunk at 0x20280
+
+- Reconstructed the no-argument wrapper returning `sub_001fda0`'s result and
+  declared it for the TU1 frame caller. The original is a five-byte tail thunk;
+  no name evidence was found.
+- ABI check found no contradiction. `vox.cpp` compiles; the source wrapper is
+  13 bytes versus the 5-byte original (`MISMATCH`). No behavioral verification
+  was run.
+- Implementation commit: `043d7bc` (`Reconstruct TU16 frame vox queue thunk`).
+
+### TU 16 vox lookup-state refresh at 0x202a0
+
+- Reconstructed module validation, cache pointer clearing, local-list matching,
+  retained-index pointer selection, and the fallback character/script table
+  lookup. The state-block layout and function name remain unresolved.
+- ABI check found no contradiction. `vox.cpp` compiles; objdiff reports a
+  size-only `MISMATCH` (object 224 bytes, original 216). No behavioral
+  verification was run.
+- Implementation commit: `a46e781` (`Reconstruct TU16 vox lookup state refresh`).

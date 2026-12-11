@@ -4,8 +4,8 @@
 // The player's prone mode: a move action controller (placeholder Unk_14bde30, named after its
 // vtable; 0x130 bytes, factory 0x5424b0) derived from the move action controller of
 // gamelib/player/moveactioncontroller.cpp (TU 829; constructor 0x7f4ad0, vtable 0x14e3a80,
-// AllocatorHeap at +0x10, owner at +0x118), whose class is file-local there: this file keeps its
-// own view of it (as player-flame.cpp, player-pickup.cpp and player-hands.cpp do).  And the
+// AllocatorHeap at +0x10, owner at +0x118), whose class is declared in
+// unk/gamelib-player.h (MoveActionController; moved there by o55-gmac-1).  And the
 // Player state "Prone" (record g_15f7638 registered as 'Player' / 'Prone', priority 4; state
 // object Unk_PlayerProne, 0xf0 bytes, vtable 0x14bdeb0) on the Player state base of
 // unk/game-player.h.  Both read the prone settings record looked up by the player's settings id
@@ -41,7 +41,7 @@
 #include "unk/script.h"           // LookupPointerOrDefault
 #include "unk/ndlib-util.h"       // StringToStringId
 #include "unk/game-player.h"      // Unk_PlayerStateBase, sub_05421e0, g_15f7638, sub_0510ec0
-#include "../../../shared/corelib/memory/allocator-heap.h"   // AllocatorHeap
+#include "unk/gamelib-player.h"   // MoveActionController (moveactioncontroller.cpp, TU 829)
 
 void* operator new(size_t size);
 
@@ -99,29 +99,7 @@ static inline const Unk_ProneSettings* Unk_GetProneSettings(const void* pPlayer)
     return (const Unk_ProneSettings*)LookupPointerOrDefault(UNK_AT(U32, pPlayer, 0x1bb0), NULL);
 }
 
-// View of MoveActionController (moveactioncontroller.cpp, TU 829): only what this TU uses.  The
-// destructor is inline: the derived destructors store the base vtable and destroy the heap
-// [V 0x542550].
-class Unk_ProneCtrlBase
-{
-public:
-    Unk_ProneCtrlBase();                                                  // 0x7f4ad0
-    virtual ~Unk_ProneCtrlBase() {}
-    virtual void vf_10(void* a1, void* pSequencer);                       // +0x10 0x7f4b10
-    virtual void vf_18(intptr_t delta, uintptr_t lo, uintptr_t hi);       // +0x18 0x7f4f90 relocate
-    virtual void vf_20();                                                 // +0x20 0x7f4b30
-    virtual void vf_28();                                                 // +0x28 0x439ac0
-
-    U64           field_08;
-    AllocatorHeap m_heap;      // +0x010
-    U64           pad_108;
-    I32           field_110;
-    U32           pad_114;
-    NdGameObject* m_pOwner;    // +0x118 [V] the player
-    void*         field_120;
-};
-
-class Unk_14bde30 : public Unk_ProneCtrlBase
+class Unk_14bde30 : public MoveActionController
 {
 public:
     virtual ~Unk_14bde30();
@@ -218,7 +196,7 @@ Unk_14bde30::~Unk_14bde30()
 // @func 0x005425a0
 void Unk_14bde30::vf_18(intptr_t delta, uintptr_t lo, uintptr_t hi)
 {
-    Unk_ProneCtrlBase::vf_18(delta, lo, hi);
+    MoveActionController::vf_18(delta, lo, hi);
 }
 
 // @func 0x005427f0

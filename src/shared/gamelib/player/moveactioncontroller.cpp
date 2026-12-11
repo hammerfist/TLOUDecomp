@@ -15,59 +15,31 @@
 
 #include "unk/startup.h"     // PushAllocator, PopAllocator
 #include "unk/assert.h"
-#include "../../corelib/memory/allocator-heap.h"
-#include "unk/gamelib-player.h"   // PlayerMoveSequencer, Unk_MoveAction (movesequencer.cpp, TU 828)
+#include "unk/gamelib-player.h"   // MoveActionController, PlayerMoveSequencer, Unk_MoveAction (TU 828)
 
 #define MOVEACTIONCONTROLLER_FILE \
     "c:/perforce/discbot02/t1ps4final-1.11/shared/src/gamelib/player/moveactioncontroller.cpp"
 
-class MoveActionController
-{
-public:
-    MoveActionController();
-    virtual ~MoveActionController();                                            // +0x00 / +0x08
-    virtual void sub_07f4b10(void* a1, PlayerMoveSequencer* pSequencer);          // +0x10
-    virtual void sub_07f4f90(intptr_t delta, uintptr_t lo, uintptr_t hi);       // +0x18 relocate
-    virtual void sub_07f4b30();                                                 // +0x20
-    virtual void vf_28();   // +0x28 0x439ac0, a bare `ret` outside this TU (UNRESOLVED owner)
-
-    void            CreateAction(int id);
-    void            sub_07f4be0();
-    void            sub_07f4c10(int channel, Unk_MoveAction* pAction);
-    void            sub_07f4cd0(int channel, Unk_MoveAction* pAction);
-    Unk_MoveAction* sub_07f4d20(int channel, int id, bool anyOwner);
-    void            sub_07f4dd0(int channel, bool anyOwner);
-    void            sub_07f4e80(int channel, bool anyOwner);
-    Unk_MoveAction* sub_07f4f20(int channel, bool anyOwner);
-    int             sub_07f4f50(int channel, bool anyOwner);
-
-    uint64_t           field_08;
-    AllocatorHeap      m_heap;          // +0x010 (0xf8 bytes as reconstructed)
-    uint64_t           pad_108;         // UNRESOLVED: tail of the heap or a field of this class
-    int32_t            m_pendingId;     // +0x110 -2: no allocator pushed
-    uint32_t           pad_114;
-    void*              field_118;       // +0x118
-    PlayerMoveSequencer* m_pSequencer;    // +0x120
-};
+// MoveActionController is declared in unk/gamelib-player.h (moved there by o55-gmac-1).
 
 static const int kNoPendingAction = -2;
 
 // @func 0x007f4ad0
 MoveActionController::MoveActionController()
-    : m_heap("Player Move Action Controller"), field_118(NULL), m_pSequencer(NULL)
+    : m_heap("Player Move Action Controller"), m_pOwner(NULL), m_pSequencer(NULL)
 {
 }
 
 // @func 0x007f4b10
-void MoveActionController::sub_07f4b10(void* a1, PlayerMoveSequencer* pSequencer)
+void MoveActionController::vf_10(Character* pOwner, PlayerMoveSequencer* pSequencer)
 {
-    field_118 = a1;
+    m_pOwner = pOwner;
     m_pendingId = kNoPendingAction;
     m_pSequencer = pSequencer;
 }
 
 // @func 0x007f4b30
-void MoveActionController::sub_07f4b30()
+void MoveActionController::vf_20()
 {
 }
 
@@ -186,19 +158,17 @@ int MoveActionController::sub_07f4f50(int channel, bool anyOwner)
 }
 
 // @func 0x007f4f90
-void MoveActionController::sub_07f4f90(intptr_t delta, uintptr_t lo, uintptr_t hi)
+void MoveActionController::vf_18(intptr_t delta, uintptr_t lo, uintptr_t hi)
 {
-    char* p = (char*)field_118;
+    char* p = (char*)m_pOwner;
     if (p < (char*)hi && p >= (char*)lo && p)
-        field_118 = p + delta;
+        m_pOwner = (Character*)(p + delta);
     p = (char*)m_pSequencer;
     if (p < (char*)hi && p >= (char*)lo && p)
         m_pSequencer = (PlayerMoveSequencer*)(p + delta);
 }
 
+// Destructor: inline in unk/gamelib-player.h (empty body; the heap member is destroyed), emitted
+// here with the vtable, whose key function is vf_10.
 // @func 0x007f5000 sym=_ZN20MoveActionControllerD0Ev
-
 // @func 0x007f4fe0 sym=_ZN20MoveActionControllerD2Ev
-MoveActionController::~MoveActionController()
-{
-}

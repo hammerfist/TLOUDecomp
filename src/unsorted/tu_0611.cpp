@@ -47,8 +47,8 @@ Unk_Hud14c7bd8::Unk_Hud14c7bd8(const void* pDef)
     m_30.m[1] = 1.0f;
     m_30.m[2] = 1.0f;
     m_30.m[3] = 1.0f;
-    m_40.m_id = 0;
-    m_40.m_kind = 0;
+    m_40.m_words[0] = 0;
+    m_40.m_words[1] = 0;
     m_40.m_index = 0xffffffffu;
     m_08 = 0x200u;
     m_0c = 0;

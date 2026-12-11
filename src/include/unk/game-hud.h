@@ -172,11 +172,11 @@ struct Unk_HudFrameTex                  // 0x20 bytes, one per DC frame [V 0x614
 
     Unk_HudFrameTex()
     {
-        m_a.m_id = 0;
-        m_a.m_kind = 0;
+        m_a.m_words[0] = 0;
+        m_a.m_words[1] = 0;
         m_a.m_index = 0xffffffffu;
-        m_b.m_id = 0;
-        m_b.m_kind = 0;
+        m_b.m_words[0] = 0;
+        m_b.m_words[1] = 0;
         m_b.m_index = 0xffffffffu;
     }
 };
@@ -186,14 +186,13 @@ public:
     explicit Unk_Hud14c7ac8(uint32_t symbolId);   // 0x614850
     virtual ~Unk_Hud14c7ac8();          // 0x615ce0 (empty); D0 0x615cf0
     virtual void vf_10();               // +0x10 0x614b40 (not reconstructed)
-    virtual void vf_18(void* pBatch);   // +0x18 0x614f30 (not reconstructed)
-    virtual bool sub_0af46e0();         // +0x40 0x614f10 active while m_88 > 0
+    virtual void Draw(void* pBatch);   // +0x18 0x614f30 (not reconstructed)
+    virtual bool vf_40();         // +0x40 0x614f10 active while m_88 > 0
     virtual void vf_48();               // +0x48 0x614a50 resolves the frame materials
 
-    uint32_t          m_1c;             // +0x1c [V] 0
-    void*             m_20;             // +0x20 [V] DC record +0x00
-    void*             m_28;             // +0x28 [V] DC record +0x08
-    Unk_Vec4f         m_30;             // +0x30 [V] 1, 1, 1, 1
+    // +0x20 / +0x28 DC record +0x00 / +0x08 [V], in the base's +0x20 padding (merge: accessors keep offsets).
+    void*& Field20() { return *(void**)&pad_20[0]; }
+    void*& Field28() { return *(void**)&pad_20[8]; }
     uint32_t          m_40;             // +0x40 [V] the symbol id
     uint8_t           pad_44[4];
     Unk_ScriptPointer m_48;             // +0x48 the DC record
@@ -218,7 +217,7 @@ public:
     Unk_Hud14c7dd8();                   // 0x621f40
     virtual ~Unk_Hud14c7dd8();          // 0x625910 (empty); D0 0x625920
     virtual void vf_10();               // +0x10 0x621f80 (not reconstructed)
-    virtual void vf_18(void* pWin);     // +0x18 0x622330
+    virtual void Draw(void* pWin);     // +0x18 0x622330
     virtual void vf_30(void* pWin);     // +0x30 0x6222a0
     virtual void vf_38();               // +0x38 0x621f70 empty
     virtual void vf_48(HudEventRec* pEv);              // +0x48 0x623820 type 5 (not reconstructed)
@@ -229,9 +228,6 @@ public:
     virtual void vf_70(HudEventRec* pEv);              // +0x70 0x622420 type 3 (not reconstructed)
     virtual void vf_78(HudEventRec* pEv);              // +0x78 0x623670 type 2 (not reconstructed)
 
-    uint32_t  m_1c;                     // +0x1c [V] 0
-    uint8_t   pad_20[0x10];
-    Unk_Vec4f m_30;                     // +0x30 [V] 1, 1, 1, 1
 };
 
 // ---------------------------------------------------------------------------
@@ -257,15 +253,12 @@ public:
         m_10 = 0;
         m_14 = 0;
         m_1c = 0;
-        m_30[0] = 1.0f;
-        m_30[1] = 1.0f;
-        m_30[2] = 1.0f;
-        m_30[3] = 1.0f;
+        m_30.m[0] = 1.0f;
+        m_30.m[1] = 1.0f;
+        m_30.m[2] = 1.0f;
+        m_30.m[3] = 1.0f;
     }
 
-    uint32_t m_1c;        // +0x1c [V] 0
-    uint8_t  pad_20[0x10];
-    float    m_30[4];     // +0x30 [V] 1, 1, 1, 1 (INFERRED: a colour)
 };
 static_assert(sizeof(Unk_HudMiscElement) == 0x40, "Unk_HudMiscElement size");
 
@@ -283,7 +276,7 @@ public:
     explicit HudT1DamageSprites(const uint8_t* pLayout);
     virtual ~HudT1DamageSprites();
     virtual void vf_10();
-    virtual void vf_18(void* p);
+    virtual void Draw(void* p);
     void sub_063a3a0(const int32_t* pHold, const int32_t* pFade);
 
     // Bit i lives in word 1 - i / 64 [V 0x63a27d].
@@ -302,7 +295,7 @@ public:
     Unk_Hud14c8148();
     virtual ~Unk_Hud14c8148();
     virtual void vf_10();
-    virtual void vf_18(void* p);   // 0x63a470, not reconstructed
+    virtual void Draw(void* p);   // 0x63a470, not reconstructed
 };
 
 class Unk_Hud14c81a0 : public Unk_HudMiscElement
@@ -311,7 +304,7 @@ public:
     Unk_Hud14c81a0();
     virtual ~Unk_Hud14c81a0();
     virtual void vf_10();
-    virtual void vf_18(void* p);   // 0x63adb0
+    virtual void Draw(void* p);   // 0x63adb0
 
     uint32_t m_40;   // +0x40 [V] 0x12345678
 };
@@ -322,7 +315,7 @@ public:
     Unk_Hud14c81f8();
     virtual ~Unk_Hud14c81f8();
     virtual void vf_10();
-    virtual void vf_18(void* p);   // 0x63b3e0, not reconstructed
+    virtual void Draw(void* p);   // 0x63b3e0, not reconstructed
     virtual void vf_38();
     virtual void vf_48(uint32_t id);
 
@@ -343,7 +336,7 @@ public:
     Unk_Hud14c8258();
     virtual ~Unk_Hud14c8258();
     virtual void vf_10();
-    virtual void vf_18(void* p);   // 0x63c0d0, not reconstructed
+    virtual void Draw(void* p);   // 0x63c0d0, not reconstructed
     virtual void vf_38();
     virtual void vf_48(uint32_t a, uint32_t b, bool alt);
     void sub_063bef0();
@@ -366,7 +359,7 @@ public:
     explicit Unk_Hud14c82b8(const uint8_t* pLayout);
     virtual ~Unk_Hud14c82b8();
     virtual void vf_10();
-    virtual void vf_18(void* p);   // 0x63c8a0
+    virtual void Draw(void* p);   // 0x63c8a0
     virtual void vf_48(bool b);
     virtual void vf_50();
 
@@ -382,7 +375,7 @@ public:
     Unk_Hud14c8320();
     virtual ~Unk_Hud14c8320();
     virtual void vf_10();
-    virtual void vf_18(void* p);   // 0x63ca90
+    virtual void Draw(void* p);   // 0x63ca90
 
     uint8_t m_job[0xd0];   // +0x40 [V] cast job (ctor sub_0935bc0, dtor sub_0927c10); size from game-object.h
 };
@@ -393,8 +386,8 @@ public:
     Unk_Hud14c8378();
     virtual ~Unk_Hud14c8378();
     virtual void vf_10();
-    virtual void vf_18(void* p);   // 0x63ce40
-    virtual bool sub_0af46e0();
+    virtual void Draw(void* p);   // 0x63ce40
+    virtual bool vf_40();
 };
 
 class Unk_Hud14c83d0 : public Unk_HudMiscElement
@@ -402,7 +395,7 @@ class Unk_Hud14c83d0 : public Unk_HudMiscElement
 public:
     virtual ~Unk_Hud14c83d0();
     virtual void vf_10();
-    virtual void vf_18(void* p);
+    virtual void Draw(void* p);
 
     int32_t m_40;   // +0x40 [V] time in 1/300 s ticks
 };
@@ -412,7 +405,7 @@ class Unk_Hud14c8428 : public Unk_HudMiscElement
 public:
     virtual ~Unk_Hud14c8428();
     virtual void vf_10();
-    virtual void vf_18(void* p);
+    virtual void Draw(void* p);
 
     uint32_t m_40;   // +0x40 [V] string id in the common text db
     int32_t  m_44;   // +0x44 [V] number printed with %i

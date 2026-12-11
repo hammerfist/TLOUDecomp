@@ -24,8 +24,8 @@
 
 // Vertex buffer of the arc (sub_069f840; cleared by the static initialiser).
 void* g_160fa00;
-// .data word copied to g_160f960 +0x88 (it holds 0x110618c, a rodata address).  UNRESOLVED role.
-extern void* g_1520400;
+// g_1520400 (.data word copied to g_160f960 +0x88; it holds 0x110618c, a rodata address) is
+// declared in unk/game-player.h as the default effect name (merge).
 
 // @func 0x0069f840
 // Creates the arc vertex buffer: 0xc4 vertices of 0x24 bytes, no initial data, context 0xf
@@ -44,7 +44,7 @@ static void InitProjectileRenderingGlobals()
 {
     g_160fa00 = NULL;
     uint8_t* const p = (uint8_t*)&g_160f960;
-    void* const v = g_1520400;
+    void* const v = (void*)g_1520400;
     *(uint64_t*)(p + 0x60) = 0;
     *(uint64_t*)(p + 0x68) = 0;
     p[0x80] = 0;

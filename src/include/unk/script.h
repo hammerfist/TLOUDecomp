@@ -386,6 +386,8 @@ struct ScriptModule
     int32_t                m_relocLock;   // +0x64 count, only with m_allowRelocation  [V][I]
 };
 
+ScriptModule *sub_0bbb8e0(uint32_t moduleId); // [V 0xbbb8e0] locked lookup in the loaded-module table.
+
 // Thread and mutex are kept opaque here (Unk_Thread / Unk_Mutex of
 // corelib/system/platform/{thread,mutex}-ps4.h) to keep this header light.
 struct Unk_ScriptModuleRequest;
@@ -554,5 +556,13 @@ extern Unk_SpinLock g_1a7ee60;                  // 0x1a7ee60
 Unk_ScriptModuleInfo* sub_0bbb760(uint32_t moduleId);                          // 0xbbb760 module info, NULL when unknown
 bool sub_0bbdc50(uint32_t moduleId, const Unk_AllocContext *pCtx);            // 0xbbdc50 request and wait
 void sub_0bc1770(void);                                                        // 0xbc1770 unload unrequested modules
+// Appended by o55-gbeh-8 (behavior-melee-approach.cpp): script-manager.cpp message channel
+// g_153bad8: set to 0x11 (0xbbbb70) / to `channel` (0xbbbb80); defined there.
+void sub_0bbbb70(void);                     // 0xbbbb70
+void sub_0bbbb80(uint32_t channel);         // 0xbbbb80
+
+// Appended by o55-glib-1 (gamelib/render/particle/module-pool.cpp): module info for a module id,
+// NULL when unknown (same prototype as the definition in script-manager.cpp).
+Unk_ScriptModuleInfo *sub_0bbb760(uint32_t moduleId);   // 0xbbb760
 
 #endif // UNK_SCRIPT_H

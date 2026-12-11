@@ -845,5 +845,39 @@ U32 GetRespawnPool(void* pMgr, U32 index);   // 0x3f04d0 [N string-evidence] (rd
 extern U8 g_1598b28[];
 void* sub_03ee260(void* pMgr);           // 0x3ee260 (TU 424); result tested by 0x63f664 [V abi]                   // per-player bytes indexed by the player index [V 0x63f562]
 // ---- end render-51 ----
+// Menu host (menuhost.cpp TU 380 / TU 382), appended by o55-gmenu-1 for menutreasurescene.cpp.  [V]
+// sub_03145e0: (u32 at +0x08 != 0) && (u32 at +0x0c == 1) of the host [V 0x3145e0]; role [I].
+bool  sub_03145e0(const void* pHost);                // 0x3145e0
+// sub_031bfe0: stores p at +0x16b8 of the host's +0x60 object (the treasure scene) [V 0x31bfe0].
+void  sub_031bfe0(void* pHost, void* p);             // 0x31bfe0 (TU 382)
+
+// net-event-weapon.cpp (TU 453) 0x4315b0, not reconstructed: called by simple-explosive.cpp in
+// network games with (object, source process) before it explodes [V 0x4c780].  Role [I].
+// Appended by o55-gmisc-2.
+void  sub_04315b0(Process* pObj, Process* pSrc);     // 0x4315b0
+
+// hud.cpp (TU 606) 0x612850, not reconstructed: called by trophymanager.cpp with the HUD of a
+// screen (g_15ff120 + screen * 0x5f0) and a 16-byte trophy record (index, texture reference
+// from sub_0af54e0 stored unaligned at +4) [V 0x31253..0x31269, 0x312e3..0x312ff].  Roles [I].
+// Appended by o55-gmisc-2.
+struct __attribute__((packed)) Unk_HudTrophyMsg
+{
+    I32 m_index;      // +0x00 [V] trophy table index
+    U64 m_texId;      // +0x04 [V] Unk_HudTexRef::m_table (packed id)
+    U32 m_texIndex;   // +0x0c [V] Unk_HudTexRef::m_index
+};
+void sub_0612850(void* pHud, const Unk_HudTrophyMsg* pMsg);   // 0x612850
+
+// Appended by o55-gunk-3 for tu_0591.cpp.  [V abi]  Roles UNRESOLVED.
+// TU 592 (no path, not reconstructed): a test on a player process like sub_05ed970 (NULL: false;
+// looks at its melee action, slot +0x7f8) [V 0x5ed9f0].
+bool sub_05ed9f0(Process* p);                                      // 0x5ed9f0
+// TU 447 (no path, not reconstructed): called on a tracker whose +0x6c0 is non-zero with a
+// pointer to a 32-bit value (reads *p) [V 0x41c3a3].
+void sub_041c2f0(Unk_NetPlayerTracker* t, const int32_t* p);        // 0x41c2f0
+
+// Appended by o55-gunk-4 for tu_0592.cpp: net-game-manager.cpp (TU 424), called on g_15d5d40
+// (same declaration as the file-local one in net-character-reaction.cpp).  [V abi]
+bool sub_03eb200(void* pMgr);                                       // 0x3eb200
 
 #endif // UNK_GAME_NET_H

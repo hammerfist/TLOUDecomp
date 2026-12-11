@@ -2,7 +2,7 @@
 // 58 functions) by render-8.  Path from the TU's unique __FILE__ string (asserts in
 // SetDisplayWindowAspect, SetBlankWindowAspect and ReadConfigFile).
 //
-// The HUD base class Unk_NdHud (vt_14f06e0) keeps two lists of elements (Unk_NdHudElement,
+// The HUD base class Unk_NdHud (vt_14f06e0) keeps two lists of elements (Unk_NdHudManagedElement,
 // vt_14f0778): 23 fixed slots at +0x48 and up to 128 optional ones at +0x108.  Its virtual update
 // functions forward to the elements that are visible (element id & m_08, or id -1) and active
 // (element slot +0x40).  The class and element layouts are in unk/render.h (nd-hud.cpp section).
@@ -218,10 +218,10 @@ void Unk_NdHud::sub_0af3f90(void* p)
         sub_0af3fb0(p);
 }
 
-// @func 0x00af4030 sym=_ZN9Unk_NdHud11sub_0af4030EP16Unk_NdHudElement
+// @func 0x00af4030 sym=_ZN9Unk_NdHud11sub_0af4030EP23Unk_NdHudManagedElement
 // Element visible in this frame's mask (id -1 = always) and active (element slot +0x40).  The
 // mask test is evaluated before the virtual call [V].
-bool Unk_NdHud::sub_0af4030(Unk_NdHudElement* pElem)
+bool Unk_NdHud::sub_0af4030(Unk_NdHudManagedElement* pElem)
 {
     const uint32_t id = pElem->m_08;
     const bool always = id == 0xffffffffu;
@@ -234,7 +234,7 @@ bool Unk_NdHud::sub_0af4030(Unk_NdHudElement* pElem)
 void Unk_NdHud::sub_0af3fb0(void* p)
 {
     for (uint32_t i = 0; i < m_40; i++) {
-        Unk_NdHudElement* pElem = m_48[i];
+        Unk_NdHudManagedElement* pElem = m_48[i];
         if (sub_0af4030(pElem))
             pElem->vf_28(p);
     }
@@ -254,7 +254,7 @@ void Unk_NdHud::sub_0af4060(void* p, uint32_t b, uint32_t c)
     sub_0af4250(p, 0);
     const uint32_t n = m_40;   // INFERRED: loaded once [V 0xaf4080]
     for (uint32_t i = 0; i < n; i++) {
-        Unk_NdHudElement* pElem = m_48[i];
+        Unk_NdHudManagedElement* pElem = m_48[i];
         if (pElem) {
             if (pElem->m_08 & m_100)
                 pElem->m_0c = 0;
@@ -269,13 +269,13 @@ void Unk_NdHud::sub_0af4060(void* p, uint32_t b, uint32_t c)
 void Unk_NdHud::sub_0af40e0(void* p, uint32_t b)
 {
     for (uint32_t i = 0; i < m_40; i++) {
-        Unk_NdHudElement* pElem = m_48[i];
+        Unk_NdHudManagedElement* pElem = m_48[i];
         if (sub_0af4030(pElem))
             pElem->vf_30(p);
         pElem->m_10 = pElem->m_0c;
     }
     for (uint32_t i = 0; i < m_104; i++) {
-        Unk_NdHudElement* pElem = m_108[i];
+        Unk_NdHudManagedElement* pElem = m_108[i];
         if (pElem && pElem->sub_0af46e0() && sub_0af4030(pElem))
             pElem->vf_30(p);
     }
@@ -290,7 +290,7 @@ void Unk_NdHud::sub_0af41e0(void* p, uint32_t b, uint32_t c)
         sub_0af40e0(p, 0);
         const uint32_t n = m_40;   // INFERRED: loaded once [V 0xaf4200]
         for (uint32_t i = 0; i < n; i++) {
-            Unk_NdHudElement* pElem = m_48[i];
+            Unk_NdHudManagedElement* pElem = m_48[i];
             if (pElem) {
                 if (pElem->m_08 & m_100)
                     pElem->m_0c = 0;
@@ -307,13 +307,13 @@ void Unk_NdHud::sub_0af41e0(void* p, uint32_t b, uint32_t c)
 void Unk_NdHud::sub_0af4250(void* p, uint32_t b)
 {
     for (uint32_t i = 0; i < m_40; i++) {
-        Unk_NdHudElement* pElem = m_48[i];
+        Unk_NdHudManagedElement* pElem = m_48[i];
         if (sub_0af4030(pElem))
             pElem->vf_18(p);
         pElem->m_10 = pElem->m_0c;
     }
     for (uint32_t i = 0; i < m_104; i++) {
-        Unk_NdHudElement* pElem = m_108[i];
+        Unk_NdHudManagedElement* pElem = m_108[i];
         if (pElem && pElem->sub_0af46e0() && sub_0af4030(pElem))
             pElem->vf_18(p);
     }
@@ -330,7 +330,7 @@ void Unk_NdHud::sub_0af4350()
 void Unk_NdHud::sub_0af4360(void* p)
 {
     for (uint32_t i = 0; i < m_40; i++) {
-        Unk_NdHudElement* pElem = m_48[i];
+        Unk_NdHudManagedElement* pElem = m_48[i];
         if (sub_0af4030(pElem))
             pElem->vf_20(p);
         pElem->m_10 = pElem->m_0c;
@@ -383,17 +383,17 @@ bool Unk_NdHud::sub_0af4690(uint32_t id)
 {
     const uint32_t n = m_40;
     for (uint32_t i = 0; i < n; i++) {
-        Unk_NdHudElement* pElem = m_48[i];
+        Unk_NdHudManagedElement* pElem = m_48[i];
         if (pElem->m_08 == id)
             return sub_0af4030(pElem);
     }
     return false;
 }
 
-// @func 0x00af46e0 sym=_ZN16Unk_NdHudElement11sub_0af46e0Ev
+// @func 0x00af46e0 sym=_ZN23Unk_NdHudManagedElement11sub_0af46e0Ev
 // Element slot +0x40: inactive while the game mode object hides this id; otherwise
 // m_0c != 0 and m_14 == 0.
-bool Unk_NdHudElement::sub_0af46e0()
+bool Unk_NdHudManagedElement::sub_0af46e0()
 {
     if (m_08 != 0xffffffffu && NdHud_GameMode()->vf_00() && (m_08 & NdHud_GameMode()->vf_20()))
         return false;
@@ -408,7 +408,7 @@ void Unk_NdHud::sub_0af4740(uint32_t id)
     m_08 |= id;
     const uint32_t n = m_40;   // INFERRED: loaded once [V 0xaf4743]
     for (uint32_t i = 0; i < n; i++) {
-        Unk_NdHudElement* pElem = m_48[i];
+        Unk_NdHudManagedElement* pElem = m_48[i];
         if (pElem && pElem->m_08 == id) {
             pElem->m_0c = 1;
             if (pElem->m_10 != 1)
@@ -804,15 +804,15 @@ Unk_HudTexRef sub_0af54e0(uint32_t id, uint32_t kind)
         if (pLevel) {
             const uint32_t index = sub_0afe0f0(pLevel, id);
             if (index != 0xffffffffu) {
-                ref.m_id = id;
-                ref.m_kind = kind;
+                ref.m_words[0] = id;
+                ref.m_words[1] = kind;
                 ref.m_index = index;
                 return ref;
             }
         }
     }
-    ref.m_id = id;
-    ref.m_kind = 1;
+    ref.m_words[0] = id;
+    ref.m_words[1] = 1;
     ref.m_index = 0xffffffffu;
     Unk_MaterialTable* pGlobal = NdHud_MaterialTables()->m_30;
     if (pGlobal)
@@ -1020,8 +1020,8 @@ Unk_HudTexRef sub_0af6800(void* p)
     const uint32_t kind = pCache->m_04 == 0x4240ef2e;
     Unk_HudTexRef ref;
     if (pCache->m_0c >= 0) {
-        ref.m_id = pCache->m_08;
-        ref.m_kind = kind;
+        ref.m_words[0] = pCache->m_08;
+        ref.m_words[1] = kind;
         ref.m_index = (uint32_t)pCache->m_0c;
         return ref;
     }
@@ -1029,7 +1029,7 @@ Unk_HudTexRef sub_0af6800(void* p)
         ref = sub_0af54e0(pCache->m_08, kind);
     } else {
         ref = sub_0af54e0(pCache->m_00, kind);
-        pCache->m_08 = ref.m_id;
+        pCache->m_08 = ref.m_words[0];
     }
     pCache->m_0c = (int32_t)ref.m_index;
     return ref;
@@ -1043,12 +1043,12 @@ void* sub_0af6920(Unk_HudTexRef ref)
 {
     Unk_MaterialTable* pTable;
     uint32_t index = ref.m_index;
-    if (ref.m_kind == 1 || ref.m_kind == 2) {
-        pTable = ref.m_kind == 1 ? NdHud_MaterialTables()->m_30 : NdHud_MaterialTables()->m_38;
+    if (ref.m_words[1] == 1 || ref.m_words[1] == 2) {
+        pTable = ref.m_words[1] == 1 ? NdHud_MaterialTables()->m_30 : NdHud_MaterialTables()->m_38;
         if (!pTable)
             return NULL;
         if ((int32_t)index < 0)
-            index = sub_0afe0f0(pTable, ref.m_id);
+            index = sub_0afe0f0(pTable, ref.m_words[0]);
     } else {
         pTable = NdHud_MaterialTables()->m_28;
     }
@@ -1176,9 +1176,9 @@ Unk_NdHudLerp20 sub_0af7cb0(const Unk_NdHudLerp20* a, const Unk_NdHudLerp20* b, 
     return r;
 }
 
-// @func 0x00af7d30 sym=_ZN16Unk_NdHudElementD0Ev
-// @func 0x00af7d20 sym=_ZN16Unk_NdHudElementD2Ev
-Unk_NdHudElement::~Unk_NdHudElement()
+// @func 0x00af7d30 sym=_ZN23Unk_NdHudManagedElementD0Ev
+// @func 0x00af7d20 sym=_ZN23Unk_NdHudManagedElementD2Ev
+Unk_NdHudManagedElement::~Unk_NdHudManagedElement()
 {
 }
 
@@ -1278,15 +1278,15 @@ void sub_0af69d0(void* pBatch, Unk_NdHudSprite* pSprite, const Unk_HudVec2* pOff
     const uint32_t kind = pSprite->m_level == 0x4240ef2e;
     Unk_HudTexRef ref;
     if (pSprite->m_index >= 0) {
-        ref.m_id = pSprite->m_id;
-        ref.m_kind = kind;
+        ref.m_words[0] = pSprite->m_id;
+        ref.m_words[1] = kind;
         ref.m_index = (uint32_t)pSprite->m_index;
     } else {
         if (pSprite->m_id) {
             ref = sub_0af54e0(pSprite->m_id, kind);
         } else {
             ref = sub_0af54e0(pSprite->m_fallbackId, kind);
-            pSprite->m_id = ref.m_id;
+            pSprite->m_id = ref.m_words[0];
         }
         pSprite->m_index = (int32_t)ref.m_index;
     }

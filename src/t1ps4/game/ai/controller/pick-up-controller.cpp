@@ -123,7 +123,7 @@ Unk_PickUpController::~Unk_PickUpController()
 
 // @func 0x0016c2e0
 // Slot +0x38: with a character, a process from slot +0xe8 and sub_0869260, run slot +0x98.
-void Unk_PickUpController::vf_38()
+void Unk_PickUpController::CtrlVf38()
 {
     Unk_NavCharacter* pChar = GetCharacter();
     Process* p = vf_e8();
@@ -195,7 +195,7 @@ void Unk_PickUpController::UpdateStatus()
 
 // @func 0x0016c770
 // Slot +0x60: busy (m_state != 0).
-bool Unk_PickUpController::vf_60() const
+bool Unk_PickUpController::CtrlVf60() const
 {
     return m_state != 0;
 }
@@ -205,7 +205,7 @@ bool Unk_PickUpController::vf_60() const
 // (sub_016f1f0).
 void Unk_PickUpController::vf_90(Process* pItem)
 {
-    const bool busy = vf_60();
+    const bool busy = CtrlVf60();
     if (pItem && !busy) {
         vf_98();
         m_hD0.m_pRec = pItem->m_pHandle;

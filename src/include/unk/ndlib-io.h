@@ -1441,5 +1441,15 @@ void  sub_0bca260(void* addr, const void* value, uint32_t priority, void* pOwner
 bool  sub_0bcd5f0(const Unk_FastFloatEntry* pTable, int32_t count, uint32_t priority, void* pOwner,
                   float blend);   // 0xbcd5f0
 // ---- end render-49 ----
+// Appended by o55-gply-12 (player/player-move-mode.cpp, TU 468): three more copies of the
+// settings.cpp (TU 1377) templates, used on 4-byte string-id settings.  [V call sites 0x471dca,
+// 0x472351, 0x474220]  Value type [I].
+void  sub_0bcb8c0(uint32_t nameId, uint32_t *addr);                       // 0x0bcb8c0 (pattern of sub_0bcb200)
+void  sub_0bcbce0(uint32_t *addr, const uint32_t *defaultValue);          // 0x0bcbce0 register default
+void  sub_0bca830(uint32_t nameId, uint32_t *addr, const uint32_t *value, uint32_t priority,
+                  const int32_t *duration, float blend);                   // 0x0bca830 timed setting
+
+// Appended by o55-gbeh-8: clock.cpp (TU 1215 area), defined in src/shared/ndlib/process/clock.cpp.
+float sub_0a75130(const int32_t *pStamp);                                  // 0x0a75130 seconds left until the stamp
 
 #endif // UNK_NDLIB_IO_H

@@ -42,7 +42,7 @@ static Unk_Vec4f g_1600240[2];
 // Element bit 0x800; m_28 = the size vector at *(pDef +0x38).  [V]
 Unk_HudGrenadeIndicator::Unk_HudGrenadeIndicator(const void* pDef)
 {
-    m_1c = 0.0f;
+    Angle1c() = 0.0f;
     m_30.m[0] = 1.0f;
     m_30.m[1] = 1.0f;
     m_30.m[2] = 1.0f;
@@ -54,7 +54,7 @@ Unk_HudGrenadeIndicator::Unk_HudGrenadeIndicator(const void* pDef)
     m_0c = 1;
     m_10 = 0;
     m_14 = 0;
-    m_28 = **(const Unk_HudVec2* const*)((const uint8_t*)pDef + 0x38);
+    Size28() = **(const Unk_HudVec2* const*)((const uint8_t*)pDef + 0x38);
 }
 
 // @func 0x00621c80
@@ -75,8 +75,8 @@ void sub_0621ca0(Unk_HudGrenadeIndicator* p, uint32_t a, void* b, uint32_t c, ui
     const __m128 dir = UnkR_Load(marker.m_10);
     const __m128 pos = _mm_sub_ps(UnkR_Load(marker.m_00), _mm_mul_ps(dir, _mm_setr_ps(80.0f, 80.0f, 0.0f, 0.0f)));
     const __m128 neg = _mm_xor_ps(dir, _mm_set1_ps(-0.0f));
-    _mm_storel_pi((__m64*)&p->m_20, pos);
-    p->m_1c = marker.m_30;
+    _mm_storel_pi((__m64*)&p->Pos20(), pos);
+    p->Angle1c() = marker.m_30;
     p->m_30 = *(const Unk_Vec4f*)e;
     p->m_56 = (uint8_t)c;
     _mm_storel_pi((__m64*)&p->m_40, neg);
@@ -106,14 +106,14 @@ bool sub_0621d70(Unk_HudGrenadeIndicator* p)
 // direction (0, 1), white unless m_56, then g_160026c rotated along m_40, 50 pixels back along it,
 // in m_30.  With m_54 both alphas come from the layout (+0x38 -> +0x10).  The x of the position and
 // direction is mirrored when the game's +0x2ece flag is set.  [V]
-void Unk_HudGrenadeIndicator::vf_18(void* pBatch)
+void Unk_HudGrenadeIndicator::Draw(void* pBatch)
 {
     if (m_0c == 0)
         return;
     const uint8_t* pLayout = (const uint8_t*)LookupPointer(0x9353ed16);
     const Unk_HudVec2 size = **(const Unk_HudVec2* const*)(pLayout + 0x38);
-    m_28 = size;
-    Unk_HudVec2 pos = m_20;
+    Size28() = size;
+    Unk_HudVec2 pos = Pos20();
     Unk_HudVec2 dir = m_40;
     const uint8_t* game = (const uint8_t*)g_1524a70.field_00;
     if (game[0x2ece] != 0)
@@ -146,7 +146,7 @@ void Unk_HudGrenadeIndicator::vf_18(void* pBatch)
     if (m_54 != 0)
         color2.m[3] = alpha;
     const Unk_HudVec2 pos2 = {pos.x - dir.x * 50.0f, pos.y - dir.y * 50.0f};
-    sub_0af6de0(NULL, g_160026c, &color2, true, m_48, pos2, m_28, dir, uv0, uv1);
+    sub_0af6de0(NULL, g_160026c, &color2, true, m_48, pos2, Size28(), dir, uv0, uv1);
 }
 
 // @func 0x00621f40
@@ -189,7 +189,7 @@ void Unk_Hud14c7dd8::vf_30(void* pWin)
 
 // @func 0x00622330
 // Slot +0x18: dispatches the current event by type (1..6; type 6 only without m_2c).  [V]
-void Unk_Hud14c7dd8::vf_18(void* pWin)
+void Unk_Hud14c7dd8::Draw(void* pWin)
 {
     g_15ffd00->SetDisplayWindowAspect((Unk_WindowContext*)pWin, true, 0, 1, 400.0f);
     HudGameState* gs = g_15ffd00->m_gameState;
@@ -228,11 +228,11 @@ Unk_Hud14c7ed0::Unk_Hud14c7ed0(const void* pDef)
     m_30.m[1] = 1.0f;
     m_30.m[2] = 1.0f;
     m_30.m[3] = 1.0f;
-    m_40.m_id = 0;
-    m_40.m_kind = 0;
+    m_40.m_words[0] = 0;
+    m_40.m_words[1] = 0;
     m_40.m_index = 0xffffffffu;
-    m_4c.m_id = 0;
-    m_4c.m_kind = 0;
+    m_4c.m_words[0] = 0;
+    m_4c.m_words[1] = 0;
     m_4c.m_index = 0xffffffffu;
     m_58 = 0;
     m_08 = 8u;
@@ -320,8 +320,8 @@ Unk_Hud14c7e68::~Unk_Hud14c7e68()
 static void Tu617_InitStatics()
 {
     g_1600230 = 0;
-    g_1600260.m_id = 0;
-    g_1600260.m_kind = 0;
+    g_1600260.m_words[0] = 0;
+    g_1600260.m_words[1] = 0;
     g_1600260.m_index = 0xffffffffu;
     g_1600240[0].m[0] = 1.0f;
     g_1600240[0].m[1] = 1.0f;
@@ -331,8 +331,8 @@ static void Tu617_InitStatics()
     g_1600240[1].m[1] = 0.0f;
     g_1600240[1].m[2] = 0.0f;
     g_1600240[1].m[3] = 1.0f;
-    g_160026c.m_id = 0;
-    g_160026c.m_kind = 0;
+    g_160026c.m_words[0] = 0;
+    g_160026c.m_words[1] = 0;
     g_160026c.m_index = 0xffffffffu;
 }
 static struct Unk_Init617 { Unk_Init617() { Tu617_InitStatics(); } } s_init617;

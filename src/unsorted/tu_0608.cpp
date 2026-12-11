@@ -81,8 +81,8 @@ Unk_Hud14c7ac8::Unk_Hud14c7ac8(uint32_t symbolId)
 
     if (Unk_ScriptPointerGet(&m_48) != NULL)
     {
-        m_20 = ((Unk_Tu608Def*)sub_00fad40(&m_48))->m_00;
-        m_28 = ((Unk_Tu608Def*)sub_00fad40(&m_48))->m_08;
+        Field20() = ((Unk_Tu608Def*)sub_00fad40(&m_48))->m_00;
+        Field28() = ((Unk_Tu608Def*)sub_00fad40(&m_48))->m_08;
         float rate = 0.0f;
         if (((Unk_Tu608Def*)sub_00fad40(&m_48))->m_14 > 0.001f)
             rate = 1.0f / ((Unk_Tu608Def*)sub_00fad40(&m_48))->m_14;
@@ -112,7 +112,7 @@ void Unk_Hud14c7ac8::vf_48()
 }
 
 // @func 0x00614f10
-bool Unk_Hud14c7ac8::sub_0af46e0()
+bool Unk_Hud14c7ac8::vf_40()
 {
     return m_88 > 0.0f;
 }

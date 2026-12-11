@@ -1,69 +1,58 @@
-// module-pool.cpp
+// shared/src/gamelib/render/particle/module-pool.cpp (TU 913, 0x8c1cd0..0x8c504e, 36 functions;
+// 33 reconstructed here).
+// Path: the assert file string 'c:/perforce/discbot02/t1ps4final-1.11/shared/src/gamelib/render/
+// particle/module-pool.cpp' (OnSymbolImported 0x8c43b9, OnModuleImported 0x8c4872).
+// Reconstruction by o55-glib-1.
 //
-// TU 913 (0x8c1cd0..0x8c504e, 36 functions).  Reconstruction by render-48.
-// Original path (assert file string of OnSymbolImported / OnModuleImported):
-//   c:/perforce/discbot02/t1ps4final-1.11/shared/src/gamelib/render/particle/module-pool.cpp
+// The particle module pool: a block of the particle heap (allocator context 0x23) split into up to
+// 32 module slots ('mp.m_numModules <= kMaxNumModules' [N]).  Script modules of particle data are
+// loaded into a free slot; four script observers then index the imported symbols:
+//   A (key 0x4fec6221, 'OnSymbolImported' [N]): effect descriptors (magic 0xde5c, version 0x14),
+//     chained per slot and inserted into the multi-table m_effects (+0x98);
+//   B (key 0x77589471): a second symbol kind, chained per slot, multi-table +0xe0; it stamps the
+//     effects it lists with its own name;
+//   C (key 0x5010ab11): table +0x128;
+//   D (key 0, 'OnModuleImported' [N], slot +0x28): closes the slot when a module finishes loading.
+// The pool object is a member of the particle manager (particle.cpp, TU 914; its constructor
+// 0x8c1dd0 is called from 0x8c5050 and 0x8d06e0).
 //
-// The particle module pool (g_16970f0 + 0x48; class name from the debug text "ModulePool size"
-// [N]).  Particle DC modules are loaded into slots of one heap (allocation context 0x23): the
-// slot table m_modules (kMaxNumModules = 32 [N assert text], plus one) splits the heap into
-// loaded and free ranges.  Four script observers register what a loaded module defines:
-//   key 0x4fec6221  particle defs        -> m_defs   (multimap by name, OnSymbolImported [N])
-//   key 0x77589471  def groups [I]       -> m_groups (multimap by name)
-//   key 0x5010ab11  other symbols        -> m_symbols
-//   key 0           module loaded        -> closes the slot (OnModuleImported [N])
-// Each frame sub_08c35a0 collects the wanted modules (references + region tags near the
-// focus objects), schedules unwanted ones for unload, unloads the expired ones, compacts the
-// free slots and requests at most one missing module.
-// Names from strings: ModulePool, OnSymbolImported, OnModuleImported, m_numModules,
-// kMaxNumModules, desc->m_version, desc->m_magic, DC::kParticleDefVersion (20),
-// DC::kEffectDescMagic (0xde5c).  Everything else INFERRED; symbol-type keys are string ids
-// whose strings are UNRESOLVED.
-// The hash tables are unk/hashtable.h; their Insert is emitted out of line here five times
-// (0x8c49f0, 0x8c4b70, 0x8c4ed0, and the multimap form 0x8c4cf0, 0x8c4de0).
-// Not reconstructed: none.
+// Layout: FILE-LOCAL overlay.  Only this TU and particle.cpp (TU 914, not reconstructed) touch
+// it; move it to a unk/ header when TU 914 is reconstructed.  The script observer base is the
+// same per-file copy as in gesture-util.cpp / ai-process.cpp (see unk/script.h).
+//
+// Out-of-line header code in this TU: Unk_HashTable::Insert for three value types (0x8c49f0,
+// 0x8c4b70, 0x8c4ed0) and the multi-table Insert for two (0x8c4cf0, 0x8c4de0).
+//
+// Not reconstructed (claims released): 0x8c1f70 (pool Init, 3663 bytes: seven inlined
+// hash-table Inits and observer registration), 0x8c3280 (unload of a slot's symbols, 790
+// bytes), 0x8c35a0 (load / update, 2597 bytes).  All names other than the [N] ones are
+// placeholders; roles INFERRED.
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
 
 #include "unk/assert.h"
 #include "unk/hashtable.h"
-#include "unk/level.h"          // sub_0bbdd90, sub_0bbe3d0 (RemoveModule)
-#include "unk/msg.h"            // sub_0c84640, ScopedTempAllocator
-#include "unk/ndlib-util.h"     // GetCurrentFrameNumber
-#include "unk/particle-ngen.h"  // Unk_PartSystemDef, sub_0b7b480
-#include "unk/region.h"         // g_1647396, sub_07ff760, Unk_ParamEntry
-#include "unk/render.h"         // module-pool declarations, g_16970f0, sub_0b82420 / sub_0b82460
-#include "unk/script.h"         // sub_0bba720, sub_0bbb760, sub_0bbdc50, sub_0bc1770
-#include "unk/startup.h"        // sub_0c84610, sub_0c7d170, Unk_AllocContext
-#include "../../../corelib/memory/allocator-heap.h"   // AllocatorHeap, HeapArena
+#include "unk/script.h"          // Unk_ScriptModuleInfo, sub_0bbb760
+#include "unk/level.h"           // sub_0bbdd90, sub_0bbe3d0 (ScriptManager::RemoveModule)
+#include "unk/startup.h"         // Unk_AllocContext, sub_0c7d170, sub_0c84610
+#include "unk/corelib-memory.h"  // sub_0c7ec20
+#include "unk/msg.h"             // sub_0c84640 (PrintToActiveMsgOutput)
+#include "unk/memory.h"          // HeapArena
+#include "unk/render.h"          // sub_0b82420
+#include "unk/particle-ngen.h"   // sub_0b7b480
+#include "unk/game-object.h"     // g_16970f0, sub_08cd610
+#include "../../../corelib/memory/allocator-heap.h"   // AllocatorHeap
 
-static const char kFile[] =
-    "c:/perforce/discbot02/t1ps4final-1.11/shared/src/gamelib/render/particle/module-pool.cpp";
+#define MODULE_POOL_FILE \
+    "c:/perforce/discbot02/t1ps4final-1.11/shared/src/gamelib/render/particle/module-pool.cpp"
 
-enum
-{
-    kMaxNumModules      = 32,           // [N assert text] (slot array has one more entry)
-    kParticleDefVersion = 0x14,         // DC::kParticleDefVersion [N]
-    kEffectDescMagic    = 0xde5c,       // DC::kEffectDescMagic [N]
-    kMpAllocContext     = 0x23,         // allocation context of the particle module heap [V]
-    kMpNumDefs          = 0xb00,        // m_defs nodes [V 0x8c2697]
-    kMpNumGroups        = 900,          // m_groups nodes, printed as the "ModulePool size" limit [V]
-};
-static const uint32_t kMpFreeSlot    = 0xffffffffu;   // m_id of a free slot [V]
-static const uint32_t kMpBaseModule  = 0x25795a01u;   // module referenced at reset [V]; string UNRESOLVED
-static const uint32_t kMpRegionKind  = 0x89335b6eu;   // sub_07ff760 region kind [V]; string UNRESOLVED
-static const uint32_t kMpRegionTag   = 0xedcb503eu;   // sub_07ff760 tag key [V]; string UNRESOLVED
-
-// ---------------------------------------------------------------------------------------------
-// Types
-// ---------------------------------------------------------------------------------------------
-
-// Script observer base (script-manager.cpp, TU 1372).  Per-file copy as in vox-action.cpp and
-// the other observer users (unk/script.h).
+// ---------------------------------------------------------------------------
+// Script observer base (script-manager.cpp, TU 1372); the same copy as gesture-util.cpp's.
+// ---------------------------------------------------------------------------
 struct Unk_ScriptObserverArg
 {
-    uint32_t m_value;
+    uint32_t m_value;   // allocator context of the module (0x23 = particle heap) [V 0x8c4486]
     Unk_ScriptObserverArg() {}
     Unk_ScriptObserverArg(const Unk_ScriptObserverArg& o) : m_value(o.m_value) {}
 };
@@ -73,13 +62,13 @@ public:
     Unk_ScriptObserver(const char* file, uint32_t line, const char*, uint32_t key)
         : m_next(NULL), m_prev(NULL), m_key(key), m_file(file), m_line(line) {}
     virtual ~Unk_ScriptObserver() {}
-    virtual void vf_10(uint32_t a, uint32_t b, uint32_t key, void* pSymbol, uint64_t e,
+    virtual void vf_10(uint32_t a, uint32_t b, uint32_t key, uint64_t d, uint64_t e,
                        Unk_ScriptObserverArg arg);
     virtual void vf_18(uint32_t a, uint32_t b, uint32_t key, uint64_t d, uint64_t e, uint64_t f,
                        uint64_t g, Unk_ScriptObserverArg arg);
-    virtual void vf_20(uint32_t a, uint32_t b, uint32_t key, void* pSymbol, Unk_ScriptObserverArg arg);
+    virtual void vf_20(uint32_t a, uint32_t b, uint32_t key, uint64_t d, Unk_ScriptObserverArg arg);
     virtual void vf_28(uint32_t a, Unk_ScriptObserverArg arg);
-    virtual void vf_30(uint32_t a, Unk_ScriptObserverArg arg, int64_t delta, uintptr_t lo, uintptr_t hi);
+    virtual void vf_30(uint32_t a, Unk_ScriptObserverArg arg, I64 delta, uintptr_t lo, uintptr_t hi);
     virtual void vf_38(uint32_t a, Unk_ScriptObserverArg arg);
 
     Unk_ScriptObserver* m_next;    // +0x08
@@ -89,796 +78,614 @@ public:
     uint32_t            m_line;    // +0x28
 };
 
-// Fields of a particle def (DC symbol type 0x4fec6221) that this TU touches.  Same object as
-// Unk_PartSystemDef (unk/particle-ngen.h: +0x60 is its field_60); file-local view because
-// that struct belongs to another area (proposal: merge these fields into it).
-struct Unk_MpPartDef
-{
-    uint8_t            pad_00[0x08];
-    uint64_t*          m_pDrawRec;      // +0x08 sub_0b82420 record, freed at unload [V]
-    uint16_t           m_magic;         // +0x10 'desc->m_magic' [N]
-    uint16_t           m_version;       // +0x12 'desc->m_version' [N]
-    uint8_t            pad_14[0x0c];
-    uint32_t           m_nameId;        // +0x20 key in m_defs [V 0x8c32b0]
-    uint32_t           pad_24;
-    Unk_PartSystemDef* m_pNext;         // +0x28 next def of the same module [V]
-    uint64_t           m_30;            // +0x30 cleared on import [V]
-    uint32_t           m_groupId;       // +0x38 name of the group listing it [V 0x8c465e]
-    uint32_t           m_moduleId;      // +0x3c [V]
-    uint8_t            pad_40[0x20];
-    float              m_60;            // +0x60 (Unk_PartSystemDef::field_60)
-    uint8_t            pad_64[0x12c];
-    float              m_190;           // +0x190 [V]; role UNRESOLVED
-    uint32_t           pad_194;
-    uint16_t           m_198;           // +0x198 [V]; 5 clears m_1b0
-    uint8_t            pad_19a[0x16];
-    uint64_t           m_1b0;           // +0x1b0 [V]
-};
-static inline Unk_MpPartDef* MpDef(Unk_PartSystemDef* p) { return (Unk_MpPartDef*)p; }
-
-// DC symbol of type 0x77589471: a list of particle def names [I].  Name UNRESOLVED.
-struct Unk_MpGroupDef
-{
-    uint8_t          pad_00[0x08];
-    uint32_t         m_nameId;          // +0x08 key in m_groups [V 0x8c3460]
-    uint32_t         m_moduleId;        // +0x0c [V]
-    uint32_t         m_numIds;          // +0x10 [V]
-    uint8_t          pad_14[0x1c];
-    Unk_MpGroupDef*  m_pNext;           // +0x30 next group of the same module [V]
-    const uint32_t*  m_pIds;            // +0x38 def names [V]
-};
-
-// Arguments of the per-frame update (types INFERRED from the accesses).
-struct Unk_MpFocus
-{
-    uint8_t        pad_00[0x08];
-    const uint8_t* m_pObject;           // +0x08; position Unk_Vec4 at +0x230 [V 0x8c3a75]
-};
-
-// Reference count of a module (value of m_refs; key = the same id).
-struct Unk_MpModuleRef
-{
-    uint32_t m_id;                      // node +0x14 [V]
-    int32_t  m_refCount;                // node +0x18 [V]
-};
-
-// One slot of the module heap (0x30 bytes [V stride]).
-struct Unk_MpModule
-{
-    uint32_t           m_id;            // +0x00 module id, kMpFreeSlot when free [V]
-    uint32_t           pad_04;
-    Unk_PartSystemDef* m_pFirstDef;     // +0x08 [V]
-    Unk_MpGroupDef*    m_pFirstGroup;   // +0x10 [V]
-    uint32_t           m_numDefs;       // +0x18 [V]
-    uint32_t           m_numGroups;     // +0x1c [V]
-    uint8_t*           m_pStart;        // +0x20 [V]
-    uint8_t*           m_pEnd;          // +0x28 [V]
-};
-
-struct Unk_MpSymbol;   // value of m_symbols (type 0x5010ab11), opaque here
-
-// Hash table with the constructor this TU inlines (buckets, dead list, bucket count and the
-// initialized flag zeroed [V 0x8c1dd0]).  INFERRED: unk/hashtable.h has no constructor.
+// ---------------------------------------------------------------------------
+// Hash tables of the pool.  The pool constructor clears buckets, dead list, bucket count and
+// the initialized flag of each table [V 0x8c1df0..0x8c1e8b]; Unk_HashTable has no constructor,
+// so the pool's tables use this wrapper (INFERRED).
+// ---------------------------------------------------------------------------
 template <typename Key, typename Value>
-struct Unk_MpTable : public Unk_HashTable<Key, Value>
+struct Unk_PoolTable : public Unk_HashTable<Key, Value>
 {
-    Unk_MpTable()
+    typedef Unk_HashTable<Key, Value> Base;
+    typedef typename Base::Node Node;
+    typedef typename Base::Iter Iter;
+
+    Unk_PoolTable()
     {
         this->m_buckets = NULL;
         this->m_pDeadList = NULL;
         this->m_numBuckets = 0;
         this->m_initialized = false;
     }
-};
-
-class Unk_MpDefObserver;
-class Unk_MpGroupObserver;
-class Unk_MpSymbolObserver;
-class Unk_MpModuleObserver;
-
-// The four observers (0x38 bytes; +0x30 is the owning pool).  vtables 0x14e71b0, 0x14e7200,
-// 0x14e7250, 0x14e72a0 (8 slots each; the slots they do not override are the defaults
-// 0x2de60 / 0x2de70 (vox.cpp) and 0x17f00 / 0x17f10 / 0x17f20 / 0x56680).
-class Unk_MpDefObserver : public Unk_ScriptObserver
-{
-public:
-    explicit Unk_MpDefObserver(ModulePool* pPool);
-    virtual ~Unk_MpDefObserver();
-    virtual void vf_10(uint32_t a, uint32_t b, uint32_t key, void* pSymbol, uint64_t e,
-                       Unk_ScriptObserverArg arg);
-    ModulePool* m_pPool;   // +0x30
-};
-class Unk_MpGroupObserver : public Unk_ScriptObserver
-{
-public:
-    explicit Unk_MpGroupObserver(ModulePool* pPool);
-    virtual ~Unk_MpGroupObserver();
-    virtual void vf_10(uint32_t a, uint32_t b, uint32_t key, void* pSymbol, uint64_t e,
-                       Unk_ScriptObserverArg arg);
-    ModulePool* m_pPool;   // +0x30
-};
-class Unk_MpSymbolObserver : public Unk_ScriptObserver
-{
-public:
-    explicit Unk_MpSymbolObserver(ModulePool* pPool);
-    virtual ~Unk_MpSymbolObserver();
-    virtual void vf_10(uint32_t a, uint32_t b, uint32_t key, void* pSymbol, uint64_t e,
-                       Unk_ScriptObserverArg arg);
-    ModulePool* m_pPool;   // +0x30
-};
-class Unk_MpModuleObserver : public Unk_ScriptObserver
-{
-public:
-    explicit Unk_MpModuleObserver(ModulePool* pPool);
-    virtual ~Unk_MpModuleObserver();
-    virtual void vf_28(uint32_t a, Unk_ScriptObserverArg arg);
-    ModulePool* m_pPool;   // +0x30
-};
-
-typedef Unk_MpTable<uint32_t, Unk_MpModuleRef>    Unk_MpRefTable;
-typedef Unk_MpTable<uint32_t, int64_t>            Unk_MpUnloadTable;
-typedef Unk_MpTable<uint32_t, Unk_PartSystemDef*> Unk_MpDefTable;
-typedef Unk_MpTable<uint32_t, Unk_MpGroupDef*>    Unk_MpGroupTable;
-typedef Unk_MpTable<uint32_t, Unk_MpSymbol*>      Unk_MpSymbolTable;
-
-// The pool (at least 0x960 bytes).  File-local layout: see unk/render.h.
-struct ModulePool
-{
-    ModulePool();
-
-    int32_t               m_loadPending;   // +0x000 1 after a load request, 0 when it arrived [V]
-    uint32_t              pad_004;
-    Unk_MpRefTable        m_refs;          // +0x008 module id -> references (0x20 nodes) [V]
-    Unk_MpUnloadTable     m_unload;        // +0x050 module id -> frame it became unwanted (0x20) [V]
-    Unk_MpDefTable        m_defs;          // +0x098 def name -> def, multimap (0xb00) [V]
-    Unk_MpGroupTable      m_groups;        // +0x0e0 group name -> group, multimap (900) [V]
-    Unk_MpSymbolTable     m_symbols;       // +0x128 name -> symbol 0x5010ab11 (0x20) [V]
-    Unk_MpTable<uint32_t, void*> m_170;    // +0x170 constructed only; UNRESOLVED
-    Unk_MpTable<uint32_t, void*> m_1b8;    // +0x1b8 constructed only; UNRESOLVED
-    uint32_t              m_200;           // +0x200 cleared by sub_08c2dc0 [V]
-    uint32_t              pad_204;
-    Unk_MpModule          m_modules[kMaxNumModules + 1];   // +0x208 [V]
-    uint32_t              m_numModules;    // +0x838 'm_numModules' [N]; slots 0..m_numModules in use
-    uint32_t              pad_83c;
-    uint8_t*              m_pHeapStart;    // +0x840 [V]
-    uint8_t*              m_pHeapEnd;      // +0x848 [V]
-    Unk_PartSystemDef*    m_pLastDef;      // +0x850 last def of the loading module [V]
-    Unk_MpGroupDef*       m_pLastGroup;    // +0x858 [V]
-    uint64_t              m_860[3];        // +0x860 cleared by sub_08c35a0 only; UNRESOLVED
-    int32_t               m_curSlot;       // +0x878 slot of the loading module, -1 none [V]
-    uint32_t              pad_87c;
-    Unk_MpDefObserver     m_defObserver;     // +0x880
-    Unk_MpGroupObserver   m_groupObserver;   // +0x8b8
-    Unk_MpSymbolObserver  m_symbolObserver;  // +0x8f0
-    Unk_MpModuleObserver  m_moduleObserver;  // +0x928
-};
-
-void sub_08c1f70(ModulePool* p);
-void sub_08c3280(ModulePool* p, Unk_MpModule* pModule);
-bool sub_08c3190(ModulePool* p, uint32_t moduleId);
-bool sub_08c3fd0(ModulePool* p);
-
-// ---------------------------------------------------------------------------------------------
-// Helpers (INFERRED)
-// ---------------------------------------------------------------------------------------------
-
-// Multimap insert: the out-of-line Insert of the def and group tables does not look for an
-// existing key (same as texture-dictionary-manager.cpp 0xac9aa0); 'mode' is not read.
-template <typename Value>
-typename Unk_HashTable<uint32_t, Value>::Iter
-Unk_MpInsertMulti(Unk_HashTable<uint32_t, Value>* t, uint32_t key, const Value& value, int mode)
-{
-    typedef typename Unk_HashTable<uint32_t, Value>::Node Node;
-    (void)mode;
-    Node** b = t->BucketFor(key);
-    RECON_ASSERTF(t->m_pDeadList != NULL, "m_pDeadList != NULL", UNK_HASHTABLE_H_FILE,
-                  "Insert", 0x1b4, "Hash table overflow");
-    Node* node = t->m_pDeadList;
-    t->m_pDeadList = node->next;
-    node->key = key;
-    node->value = value;
-    node->prev = NULL;
-    if (*b) {
-        node->next = *b;
-        (*b)->prev = node;
-        *b = node;
-    } else {
-        *b = node;
-        node->next = NULL;
+    // Clear (inlined in 0x8c2dc0): an element walk with an empty body (trivial destructors),
+    // relink the node pool, empty the buckets.  INFERRED helper.
+    void Clear()
+    {
+        for (Iter it = this->Begin(); it.node != this->EndNode(); Base::Advance(it)) {
+        }
+        this->RelinkPool();
+        memset(this->m_buckets, 0, (size_t)(int64_t)(int32_t)this->m_numBuckets * 8);
     }
-    typename Unk_HashTable<uint32_t, Value>::Iter r = { b, node };
-    return r;
-}
+};
 
-// Next node with the same key in the bucket chain, else the end sentinel (multimap walk).
+// Multi-table: Insert never looks the key up, every insertion adds a node at the head of its
+// bucket (0x8c4cf0, 0x8c4de0: same assert text as Unk_HashTable::Insert, line 0x1b4; the mode
+// argument is passed (0) but not read).  INFERRED: a duplicate-key variant of the hash table.
 template <typename Key, typename Value>
-static inline typename Unk_HashTable<Key, Value>::Node*
-Unk_MpNextSameKey(const Unk_HashTable<Key, Value>& t, typename Unk_HashTable<Key, Value>::Node* n, Key key)
+struct Unk_PoolMultiTable : public Unk_PoolTable<Key, Value>
 {
-    for (n = n->next; n; n = n->next)
-        if (n->key == key)
-            return n;
-    return t.EndNode();
+    typedef typename Unk_PoolTable<Key, Value>::Node Node;
+    typedef typename Unk_PoolTable<Key, Value>::Iter Iter;
+
+    Iter Insert(Key key, const Value& value, int mode)
+    {
+        (void)mode;
+        Node** b = this->BucketFor(key);
+        RECON_ASSERTF(this->m_pDeadList != NULL, "m_pDeadList != NULL", UNK_HASHTABLE_H_FILE,
+                      "Insert", 0x1b4, "Hash table overflow");
+        Node* node = this->m_pDeadList;
+        this->m_pDeadList = node->next;
+        node->key = key;
+        node->value = value;
+        node->prev = NULL;
+        if (*b) {
+            node->next = *b;
+            (*b)->prev = node;
+            *b = node;
+        } else {
+            *b = node;
+            node->next = NULL;
+        }
+        Iter r = { b, node };
+        return r;
+    }
+};
+
+// ---------------------------------------------------------------------------
+// Imported symbol data (DC structures; names from the asserts where given)
+// ---------------------------------------------------------------------------
+// Effect descriptor (observer A).  'desc->m_magic == DC::kEffectDescMagic',
+// 'desc->m_version == DC::kParticleDefVersion' [N].
+struct Unk_ParticleEffectDesc
+{
+    uint8_t                 pad_00[0x08];
+    uint64_t*               m_08;          // +0x08 [V 0x8c445f] draw record (sub_0b82420)
+    uint16_t                m_magic;       // +0x10 [V][N] 0xde5c
+    uint16_t                m_version;     // +0x12 [V][N] 0x14
+    uint8_t                 pad_14[0x14];
+    Unk_ParticleEffectDesc* m_pNext;       // +0x28 [V 0x8c44a6] next descriptor of the slot
+    uint64_t                m_30;          // +0x30 [V 0x8c4463] cleared
+    uint32_t                m_38;          // +0x38 [V 0x8c465e] name of the B symbol listing it
+    uint32_t                m_moduleId;    // +0x3c [V 0x8c4456, 0x8c419e]
+    uint8_t                 pad_40[0x20];
+    float                   m_60;          // +0x60 [V 0x8c4425]
+    uint8_t                 pad_64[0x12c];
+    float                   m_190;         // +0x190 [V 0x8c441b]
+    uint8_t                 pad_194[4];
+    uint16_t                m_198;         // +0x198 [V 0x8c446f]
+    uint8_t                 pad_19a[0x16];
+    uint64_t                m_1b0;         // +0x1b0 [V 0x8c447b] cleared when m_198 == 5
+};
+
+// Symbol of observer B (type 0x77589471).
+struct Unk_ParticleSymbolB
+{
+    uint8_t              pad_00[0x0c];
+    uint32_t             m_moduleId;   // +0x0c [V 0x8c4690, 0x8c427e]
+    uint32_t             m_count;      // +0x10 [V 0x8c45bb] entries of m_pIds
+    uint8_t              pad_14[0x1c];
+    Unk_ParticleSymbolB* m_pNext;      // +0x30 [V 0x8c4566] next symbol of the slot
+    const uint32_t*      m_pIds;       // +0x38 [V 0x8c45d0] effect names
+};
+
+// Symbol of observer C (type 0x5010ab11): only stored.  [V 0x8c46c4]
+struct Unk_ParticleSymbolC;
+
+// Module slot (0x30 bytes, 33 of them at pool+0x208).  [V 0x8c3fd0, 0x8c46e0]
+struct Unk_ModulePoolSlot
+{
+    uint32_t                m_moduleId;     // +0x00 -1 = free
+    uint32_t                pad_04;
+    Unk_ParticleEffectDesc* m_pEffects;     // +0x08 first effect descriptor
+    Unk_ParticleSymbolB*    m_pSymbolsB;    // +0x10 first B symbol
+    int32_t                 m_numEffects;   // +0x18
+    int32_t                 m_numSymbolsB;  // +0x1c
+    uint8_t*                m_pStart;       // +0x20 memory range of the slot
+    uint8_t*                m_pEnd;         // +0x28
+};
+
+// Reference-counted module (value of table +0x08).  [V 0x8c2fd0, 0x8c3070, 0x8c4b0f]
+struct Unk_ModuleRef
+{
+    uint32_t m_moduleId;   // +0x00
+    int32_t  m_refCount;   // +0x04
+};
+
+class ModulePool;
+
+class Unk_ModulePoolObserverA : public Unk_ScriptObserver
+{
+public:
+    Unk_ModulePoolObserverA(ModulePool* pPool);
+    virtual ~Unk_ModulePoolObserverA();
+    virtual void vf_10(uint32_t a, uint32_t b, uint32_t key, uint64_t d, uint64_t e,
+                       Unk_ScriptObserverArg arg);   // 'OnSymbolImported' [N]
+    ModulePool* m_pPool;   // +0x30
+};
+class Unk_ModulePoolObserverB : public Unk_ScriptObserver
+{
+public:
+    Unk_ModulePoolObserverB(ModulePool* pPool);
+    virtual ~Unk_ModulePoolObserverB();
+    virtual void vf_10(uint32_t a, uint32_t b, uint32_t key, uint64_t d, uint64_t e,
+                       Unk_ScriptObserverArg arg);
+    ModulePool* m_pPool;   // +0x30
+};
+class Unk_ModulePoolObserverC : public Unk_ScriptObserver
+{
+public:
+    Unk_ModulePoolObserverC(ModulePool* pPool);
+    virtual ~Unk_ModulePoolObserverC();
+    virtual void vf_10(uint32_t a, uint32_t b, uint32_t key, uint64_t d, uint64_t e,
+                       Unk_ScriptObserverArg arg);
+    ModulePool* m_pPool;   // +0x30
+};
+class Unk_ModulePoolObserverD : public Unk_ScriptObserver
+{
+public:
+    Unk_ModulePoolObserverD(ModulePool* pPool);
+    virtual ~Unk_ModulePoolObserverD();
+    virtual void vf_28(uint32_t a, Unk_ScriptObserverArg arg);   // 'OnModuleImported' [N]
+    ModulePool* m_pPool;   // +0x30
+};
+
+// The pool (0x960 bytes).  Class name from the message 'ModulePool size = %u / %d' (0x8c35a0)
+// and the file name [N]; members [V] by offset, roles INFERRED.
+class ModulePool
+{
+public:
+    ModulePool();
+    void sub_08c2dc0();
+    void sub_08c2ed0(bool print);
+    bool sub_08c2f90(uint32_t moduleId) const;
+    void sub_08c2fd0(uint32_t moduleId);
+    void sub_08c3070(uint32_t moduleId);
+    bool sub_08c3120(uint32_t moduleId) const;
+    bool sub_08c3190(uint32_t moduleId);
+    bool sub_08c3fd0();
+    Unk_ParticleEffectDesc* sub_08c4120(uint32_t name) const;
+    Unk_ParticleSymbolB*    sub_08c4200(uint32_t name) const;
+    Unk_ParticleSymbolC*    sub_08c42e0(uint32_t name) const;
+
+    uint32_t                                          m_000;         // +0x000 [V 0x8c493e] cleared
+    Unk_PoolTable<uint32_t, Unk_ModuleRef>            m_moduleRefs;  // +0x008
+    Unk_PoolTable<uint32_t, void*>                    m_050;         // +0x050 keyed by module id; only
+                                                                     //   looked up here (value type UNRESOLVED)
+    Unk_PoolMultiTable<uint32_t, Unk_ParticleEffectDesc*> m_effects; // +0x098
+    Unk_PoolMultiTable<uint32_t, Unk_ParticleSymbolB*> m_symbolsB;   // +0x0e0
+    Unk_PoolTable<uint32_t, Unk_ParticleSymbolC*>     m_symbolsC;    // +0x128
+    Unk_PoolTable<uint32_t, int64_t>                  m_170;         // +0x170 one of +0x170 / +0x1b8 holds
+    Unk_PoolTable<uint32_t, int64_t>                  m_1b8;         // +0x1b8   frame numbers (0x8c3d70); types INFERRED
+    uint32_t                                          m_200;         // +0x200 [V 0x8c2eab]
+    uint32_t                                          pad_204;
+    Unk_ModulePoolSlot                                m_slots[33];   // +0x208
+    uint32_t                                          m_numModules;  // +0x838 [N 'mp.m_numModules']
+    uint8_t                                           pad_83c[0x14];
+    Unk_ParticleEffectDesc*                           m_pLastEffect;   // +0x850 [V 0x8c448d]
+    Unk_ParticleSymbolB*                              m_pLastSymbolB;  // +0x858 [V 0x8c454f]
+    uint8_t                                           pad_860[0x18];
+    int32_t                                           m_curSlot;     // +0x878 slot being loaded, -1 none
+    uint32_t                                          pad_87c;
+    Unk_ModulePoolObserverA                           m_observerA;   // +0x880
+    Unk_ModulePoolObserverB                           m_observerB;   // +0x8b8
+    Unk_ModulePoolObserverC                           m_observerC;   // +0x8f0
+    Unk_ModulePoolObserverD                           m_observerD;   // +0x928
+};
+
+// ---------------------------------------------------------------------------
+
+// @func 0x008c1cd0 sym=_ZN23Unk_ModulePoolObserverAC2EP10ModulePool
+Unk_ModulePoolObserverA::Unk_ModulePoolObserverA(ModulePool* pPool)
+    : Unk_ScriptObserver("", 0, "", 0x4fec6221), m_pPool(pPool)
+{
 }
 
-// Clear: walk every element (nothing to destroy), relink the node pool, empty the buckets.
-template <typename Key, typename Value>
-static inline void Unk_MpClear(Unk_HashTable<Key, Value>& t)
+// @func 0x008c1d10 sym=_ZN23Unk_ModulePoolObserverBC2EP10ModulePool
+Unk_ModulePoolObserverB::Unk_ModulePoolObserverB(ModulePool* pPool)
+    : Unk_ScriptObserver("", 0, "", 0x77589471), m_pPool(pPool)
 {
-    typename Unk_HashTable<Key, Value>::Iter it = t.Begin();
-    while (it.node != t.EndNode())
-        Unk_HashTable<Key, Value>::Advance(it);
-    const int64_t numBuckets = (int32_t)t.m_numBuckets;
-    t.RelinkPool();
-    memset(t.m_buckets, 0, (size_t)numBuckets * 8);
 }
 
-// HeapArena::SetHeapCurrent (heaparena.h lines 0xab / 0xac), inlined; same text as the copy
-// in allocator-heap.cpp.
-static inline void Unk_MpSetHeapCurrent(HeapArena* a, uint8_t* newCurrent)
+// @func 0x008c1d50 sym=_ZN23Unk_ModulePoolObserverCC2EP10ModulePool
+Unk_ModulePoolObserverC::Unk_ModulePoolObserverC(ModulePool* pPool)
+    : Unk_ScriptObserver("", 0, "", 0x5010ab11), m_pPool(pPool)
 {
-    RECON_ASSERTF((a->field_18 & 2) != 0, "IsExternalModificationAllowed()",
-                  ".\\corelib/memory/heaparena.h", "SetHeapCurrent", 0xab,
-                  "You may not call SetHeapCurrent() on a HeapArena that has not been flagged "
-                  "to allow external modification!");
-    RECON_ASSERT(a->field_10 <= newCurrent && newCurrent <= a->field_08 &&
-                     a->field_08 <= a->field_10 + a->field_18_size,
-                 "m_pMemory <= newCurrent && newCurrent <= m_pStack && m_pStack <= m_pMemory + m_info.m_size",
-                 ".\\corelib/memory/heaparena.h", "SetHeapCurrent", 0xac);
-    a->m_pTop = newCurrent;
 }
 
-static inline AllocatorHeap* Unk_MpHeap()
+// @func 0x008c1d90 sym=_ZN23Unk_ModulePoolObserverDC2EP10ModulePool
+Unk_ModulePoolObserverD::Unk_ModulePoolObserverD(ModulePool* pPool)
+    : Unk_ScriptObserver("", 0, "", 0), m_pPool(pPool)
 {
-    Unk_AllocContext ctx = { kMpAllocContext };
-    return (AllocatorHeap*)sub_0c7d170(&ctx);
 }
-
-// Slot index of a loaded module, m_numModules when none.
-static inline uint32_t Unk_MpFindSlot(const ModulePool* p, uint32_t moduleId)
-{
-    uint32_t i;
-    for (i = 0; i < p->m_numModules; i++)
-        if (p->m_modules[i].m_id == moduleId)
-            break;
-    return i;
-}
-
-// ---------------------------------------------------------------------------------------------
-// Functions
-// ---------------------------------------------------------------------------------------------
-
-// @func 0x008c1cd0
-// Observer constructors (out of line; the pool constructor inlines them).
-Unk_MpDefObserver::Unk_MpDefObserver(ModulePool* pPool)
-    : Unk_ScriptObserver("", 0, "", 0x4fec6221), m_pPool(pPool) {}
-
-// @func 0x008c1d10
-Unk_MpGroupObserver::Unk_MpGroupObserver(ModulePool* pPool)
-    : Unk_ScriptObserver("", 0, "", 0x77589471), m_pPool(pPool) {}
-
-// @func 0x008c1d50
-Unk_MpSymbolObserver::Unk_MpSymbolObserver(ModulePool* pPool)
-    : Unk_ScriptObserver("", 0, "", 0x5010ab11), m_pPool(pPool) {}
-
-// @func 0x008c1d90
-// Key 0: notified for every module.
-Unk_MpModuleObserver::Unk_MpModuleObserver(ModulePool* pPool)
-    : Unk_ScriptObserver("", 0, "", 0), m_pPool(pPool) {}
 
 // @func 0x008c1dd0
-// Constructor (callers 0x8c5050, 0x8d06e0 in particle.cpp): empty tables, observers bound to
-// the pool.  Nothing else is written.
 ModulePool::ModulePool()
-    : m_defObserver(this), m_groupObserver(this), m_symbolObserver(this), m_moduleObserver(this)
+    : m_observerA(this), m_observerB(this), m_observerC(this), m_observerD(this)
 {
-}
-
-// @func 0x008c1f70
-// INFERRED: initialisation.  Allocates the tables, opens the whole heap of context 0x23 as one
-// free slot (and allows SetHeapCurrent on it), registers the observers, loads and releases
-// the base module once, then resets the references.
-void sub_08c1f70(ModulePool* p)
-{
-    p->m_refs.Init(0x20, "", 0, "");
-    p->m_unload.Init(0x20, "", 0, "");
-    p->m_defs.Init(kMpNumDefs, "", 0, "");
-    p->m_groups.Init(kMpNumGroups, "", 0, "");
-    p->m_symbols.Init(0x20, "", 0, "");
-    p->m_loadPending = 0;
-
-    HeapArena* arena = Unk_MpHeap()->sub_0c7ebb0();
-    arena->field_18 |= 2;   // IsExternalModificationAllowed
-    p->m_pHeapStart = arena->field_10;
-    p->m_pHeapEnd = arena->field_10 + arena->field_18_size;
-    p->m_numModules = 0;
-    p->m_modules[0].m_id = kMpFreeSlot;
-    p->m_modules[0].m_pFirstDef = NULL;
-    p->m_modules[0].m_pFirstGroup = NULL;
-    p->m_modules[0].m_pStart = p->m_pHeapStart;
-    p->m_modules[0].m_pEnd = p->m_pHeapEnd;
-    p->m_pLastDef = NULL;
-
-    sub_0bba720(&p->m_defObserver);
-    sub_0bba720(&p->m_groupObserver);
-    sub_0bba720(&p->m_symbolObserver);
-    sub_0bba720(&p->m_moduleObserver);
-    p->m_curSlot = (int32_t)p->m_numModules;
-
-    Unk_AllocContext ctx = { kMpAllocContext };
-    sub_0bbdc50(kMpBaseModule, &ctx);
-    sub_0bbe3d0(kMpBaseModule, false);
-    sub_0bc1770();
-    sub_08c2dc0(p);
 }
 
 // @func 0x008c2dc0
-// INFERRED: reset the references to the base module only.
-void sub_08c2dc0(ModulePool* p)
+// Reset the module reference table to the single entry 0x25795a01 (count 1).
+void ModulePool::sub_08c2dc0()
 {
-    Unk_MpClear(p->m_refs);
-    Unk_MpModuleRef ref = { kMpBaseModule, 1 };
-    p->m_refs.Insert(kMpBaseModule, ref, 0);
-    p->m_200 = 0;
+    m_moduleRefs.Clear();
+    Unk_ModuleRef ref;
+    ref.m_moduleId = 0x25795a01;
+    ref.m_refCount = 1;
+    m_moduleRefs.Insert(0x25795a01, ref, 0);
+    m_200 = 0;
 }
 
 // @func 0x008c2ed0
-// Debug print of the slots (slot m_numModules, the last free range, included).  The name
-// column is the empty literal in this build (UNRESOLVED: probably a string-id lookup compiled
-// out); the indent argument is the same literal.
-void sub_08c2ed0(const ModulePool* p, bool print)
+// Debug listing of the slots.  The name argument is the literal "" for a used slot (the image
+// passes the empty string; a name lookup is not compiled in).
+void ModulePool::sub_08c2ed0(bool print)
 {
     if (!print)
         return;
     sub_0c84610(2);
     sub_0c84640("%sModules loaded:\n", "");
-    for (uint32_t i = 0; i < p->m_numModules + 1; i++) {
-        const Unk_MpModule& m = p->m_modules[i];
+    for (uint32_t i = 0; i < m_numModules + 1; ++i) {
+        const Unk_ModulePoolSlot& slot = m_slots[i];
         sub_0c84640("%sName: %40s Start: %010llX End: %010llX Size: %8X\n", "",
-                    m.m_id == kMpFreeSlot ? "<<< Empty >>>" : "", m.m_pStart, m.m_pEnd,
-                    m.m_pEnd - m.m_pStart);
+                    slot.m_moduleId != 0xffffffffu ? "" : "<<< Empty >>>", slot.m_pStart,
+                    slot.m_pEnd, slot.m_pEnd - slot.m_pStart);
     }
 }
 
 // @func 0x008c2f90
-// Module occupies a slot (callers: script 'part-module-loaded?', level.cpp InternalUpdate).
-bool sub_08c2f90(const ModulePool* p, uint32_t moduleId)
+// A slot holds the module.
+bool ModulePool::sub_08c2f90(uint32_t moduleId) const
 {
-    return Unk_MpFindSlot(p, moduleId) != p->m_numModules;
+    uint32_t i;
+    for (i = 0; i < m_numModules; ++i)
+        if (m_slots[i].m_moduleId == moduleId)
+            break;
+    return i != m_numModules;
 }
 
 // @func 0x008c2fd0
-// Add a reference to a module; a new entry only for a module the script manager knows.
-void sub_08c2fd0(ModulePool* p, uint32_t moduleId)
+// Add a reference to a module: count up when known, otherwise insert it with count 1 if the
+// script manager knows the module.
+void ModulePool::sub_08c2fd0(uint32_t moduleId)
 {
-    Unk_MpRefTable::Iter it = p->m_refs.Find(moduleId);
-    if (it.node != p->m_refs.EndNode()) {
-        it.node->value.m_refCount++;
-        return;
-    }
-    if (sub_0bbb760(moduleId) != NULL) {
-        Unk_MpModuleRef ref = { moduleId, 1 };
-        p->m_refs.Insert(moduleId, ref, 0);
+    Unk_PoolTable<uint32_t, Unk_ModuleRef>::Iter it = m_moduleRefs.Find(moduleId);
+    if (it.node != m_moduleRefs.EndNode()) {
+        ++it.node->value.m_refCount;
+    } else if (sub_0bbb760(moduleId)) {
+        Unk_ModuleRef ref;
+        ref.m_moduleId = moduleId;
+        ref.m_refCount = 1;
+        m_moduleRefs.Insert(moduleId, ref, 0);
     }
 }
 
 // @func 0x008c3070
-// Drop a reference; the entry goes away at zero.
-void sub_08c3070(ModulePool* p, uint32_t moduleId)
+// Drop a reference; the entry is erased when the count reaches zero.
+void ModulePool::sub_08c3070(uint32_t moduleId)
 {
-    Unk_MpRefTable::Iter it = p->m_refs.Find(moduleId);
-    if (it.node != p->m_refs.EndNode() && --it.node->value.m_refCount == 0)
-        p->m_refs.Erase(it);
+    Unk_PoolTable<uint32_t, Unk_ModuleRef>::Iter it = m_moduleRefs.Find(moduleId);
+    if (it.node != m_moduleRefs.EndNode()) {
+        if (--it.node->value.m_refCount == 0)
+            m_moduleRefs.Erase(it);
+    }
 }
 
 // @func 0x008c3120
-// Module has a reference entry.  No caller or table reference.
-bool sub_08c3120(const ModulePool* p, uint32_t moduleId)
+// The module is referenced.
+bool ModulePool::sub_08c3120(uint32_t moduleId) const
 {
-    return p->m_refs.Find(moduleId).node != p->m_refs.EndNode();
+    return m_moduleRefs.Find(moduleId).node != m_moduleRefs.EndNode();
 }
 
 // @func 0x008c3190
-// INFERRED: start loading a module: the first free slot with room for the file plus 0x80
-// bytes becomes the current slot, the heap allocator is bound to that range and the module is
-// requested.
-bool sub_08c3190(ModulePool* p, uint32_t moduleId)
+// Pick the first free slot that holds the module file plus 0x80 bytes, bind the particle heap
+// (context 0x23) to the slot's memory and request the module into it.
+bool ModulePool::sub_08c3190(uint32_t moduleId)
 {
-    Unk_ScriptModuleInfo* info = sub_0bbb760(moduleId);
-    if (info == NULL)
+    Unk_ScriptModuleInfo* pInfo = sub_0bbb760(moduleId);
+    if (!pInfo)
         return false;
-    const uint64_t need = info->m_fileSize + 0x80;
-    p->m_curSlot = -1;
-    for (uint32_t i = 0; i < p->m_numModules + 1; i++) {
-        const Unk_MpModule& m = p->m_modules[i];
-        if (m.m_id == kMpFreeSlot && need <= (uint64_t)(m.m_pEnd - m.m_pStart)) {
-            p->m_curSlot = (int32_t)i;
+    uint64_t size = pInfo->m_fileSize;
+    m_curSlot = -1;
+    for (uint32_t i = 0; i < m_numModules + 1; ++i) {
+        if (m_slots[i].m_moduleId == 0xffffffffu &&
+            size + 0x80 <= (uint64_t)(m_slots[i].m_pEnd - m_slots[i].m_pStart)) {
+            m_curSlot = i;
             break;
         }
     }
-    if (p->m_curSlot < 0)
+    if (m_curSlot < 0)
         return false;
-    Unk_MpModule& m = p->m_modules[p->m_curSlot];
-    const uint64_t size = (uint64_t)(m.m_pEnd - m.m_pStart);
-    Unk_MpHeap()->sub_0c7ec20(m.m_pStart, size);
-    Unk_AllocContext ctx = { kMpAllocContext };
-    sub_0bbdd90(moduleId, &ctx);
+    Unk_ModulePoolSlot& slot = m_slots[m_curSlot];
+    uint64_t slotSize = slot.m_pEnd - slot.m_pStart;
+    Unk_AllocContext ctx = { 0x23 };
+    sub_0c7ec20(sub_0c7d170(&ctx), slot.m_pStart, slotSize);
+    Unk_AllocContext loadCtx = { 0x23 };
+    sub_0bbdd90(moduleId, &loadCtx);
     return true;
 }
 
-// @func 0x008c3280
-// INFERRED: unload the defs and groups of a slot and free it.  Each def leaves m_defs (the
-// entry of this module among those with its name); the remaining def of that name takes over
-// its group id.  The draw record of each def is freed.
-void sub_08c3280(ModulePool* p, Unk_MpModule* pModule)
-{
-    for (Unk_PartSystemDef* d = pModule->m_pFirstDef; d; d = MpDef(d)->m_pNext) {
-        Unk_MpPartDef* def = MpDef(d);
-        const uint32_t name = def->m_nameId;
-        Unk_MpDefTable::Iter it = p->m_defs.Find(name);
-        while (it.node != p->m_defs.EndNode()) {
-            if (MpDef(it.node->value)->m_moduleId == pModule->m_id) {
-                p->m_defs.Erase(it);
-                Unk_MpDefTable::Iter other = p->m_defs.Find(def->m_nameId);
-                if (other.node != p->m_defs.EndNode())
-                    MpDef(other.node->value)->m_groupId = def->m_groupId;
-                break;
-            }
-            it.node = Unk_MpNextSameKey<uint32_t, Unk_PartSystemDef*>(p->m_defs, it.node, name);
-        }
-        sub_0b82460(def->m_pDrawRec);
-        def->m_pDrawRec = NULL;
-    }
-    for (Unk_MpGroupDef* g = pModule->m_pFirstGroup; g; g = g->m_pNext) {
-        const uint32_t name = g->m_nameId;
-        Unk_MpGroupTable::Iter it = p->m_groups.Find(name);
-        while (it.node != p->m_groups.EndNode()) {
-            if (it.node->value->m_moduleId == pModule->m_id) {
-                p->m_groups.Erase(it);
-                break;
-            }
-            it.node = Unk_MpNextSameKey<uint32_t, Unk_MpGroupDef*>(p->m_groups, it.node, name);
-        }
-    }
-    pModule->m_id = kMpFreeSlot;
-    pModule->m_pFirstDef = NULL;
-    pModule->m_pFirstGroup = NULL;
-    pModule->m_numDefs = 0;
-    pModule->m_numGroups = 0;
-}
-
-// @func 0x008c35a0
-// INFERRED: per-frame update (callers 0x8cc530, 0x8cfe30; prototype as declared by render-41 in
-// unk/particle-ngen.h: a = focus objects, b = their count, pCounter = a job counter).  Wanted modules = referenced ones
-// plus the region tags (kind kMpRegionKind, tag kMpRegionTag, radius 0.1) at each focus
-// object.  Wanted modules leave the unload table; loaded unwanted ones enter it with the
-// current frame number; entries whose stamp passes the test against the counter are unloaded.
-// Unless a load is pending or noLoad is set, free slots are merged and the first wanted
-// module that is not loaded is requested.  Returns whether a module entered the unload table.
-bool sub_08c35a0(void* pModules, void* a, uint32_t b, Unk_JobHandle* pCounter, bool noLoad)
-{
-    ModulePool* p = (ModulePool*)pModules;
-    Unk_MpFocus* const* ppFocus = (Unk_MpFocus* const*)a;
-    const uint8_t* pDebug = sub_08d01a0();
-    ScopedTempAllocator tempAlloc("", 0, "");
-    if (pDebug[0x5d]) {
-        uint32_t numFree = 0;
-        for (Unk_MpGroupTable::Node* n = p->m_groups.m_pDeadList; n; n = n->next)
-            numFree++;
-        sub_0c84610(2);
-        sub_0c84640("ModulePool size = %u / %d\n", p->m_groups.m_numNodes - numFree, kMpNumGroups);
-    }
-
-    Unk_MpTable<uint32_t, uint32_t> wanted;
-    wanted.Init(0x20, "", 0, "");
-    for (Unk_MpRefTable::Iter it = p->m_refs.Begin(); it.node != p->m_refs.EndNode();
-         Unk_MpRefTable::Advance(it))
-        wanted.Insert(it.node->value.m_id, it.node->value.m_id, 0);
-
-    for (uint32_t i = 0; i < b; i++) {
-        const Unk_ParamEntry* tags[0x20];
-        const Unk_Vec4* pPos = (const Unk_Vec4*)(ppFocus[i]->m_pObject + 0x230);
-        int n = sub_07ff760(g_1647396, tags, 0x20, pPos, kMpRegionKind, kMpRegionTag, 0.1f);
-        for (int j = 0; j < n; j++) {
-            uint32_t id = tags[j]->m_value.sid;
-            wanted.Insert(id, id, 0);
-        }
-    }
-
-    // Wanted modules are no longer scheduled for unload.
-    for (Unk_MpUnloadTable::Iter it = p->m_unload.Begin(); it.node != p->m_unload.EndNode();) {
-        Unk_MpUnloadTable::Iter next = it;
-        Unk_MpUnloadTable::Advance(next);
-        if (wanted.Find(it.node->key).node != wanted.EndNode())
-            p->m_unload.Erase(it);
-        it = next;
-    }
-
-    bool changed = false;
-    for (uint32_t i = 0; i < p->m_numModules; i++) {
-        const uint32_t id = p->m_modules[i].m_id;
-        if (id == kMpFreeSlot)
-            continue;
-        if (wanted.Find(id).node != wanted.EndNode())
-            continue;
-        if (p->m_unload.Find(id).node != p->m_unload.EndNode())
-            continue;
-        p->m_unload.Insert(id, GetCurrentFrameNumber(), 0);
-        changed = true;
-    }
-
-    for (Unk_MpUnloadTable::Iter it = p->m_unload.Begin(); it.node != p->m_unload.EndNode();) {
-        // UNRESOLVED: the test is (signed) counter value <= -stamp [V 0x8c3e27..0x8c3e34]; the
-        // stamp is a frame number, so the meaning of this comparison is unclear.
-        if ((int64_t)pCounter->field_20 > -it.node->value) {
-            Unk_MpUnloadTable::Advance(it);
-            continue;
-        }
-        const uint32_t slot = Unk_MpFindSlot(p, it.node->key);
-        if (slot != p->m_numModules)
-            sub_08c3280(p, &p->m_modules[slot]);
-        Unk_MpUnloadTable::Iter next = it;
-        Unk_MpUnloadTable::Advance(next);
-        p->m_unload.Erase(it);
-        it = next;
-    }
-
-    p->m_860[0] = 0;
-    p->m_860[1] = 0;
-    p->m_860[2] = 0;
-
-    if (p->m_loadPending != 1 && !noLoad) {
-        sub_08c3fd0(p);
-        for (Unk_MpTable<uint32_t, uint32_t>::Iter it = wanted.Begin(); it.node != wanted.EndNode();
-             Unk_MpTable<uint32_t, uint32_t>::Advance(it)) {
-            const uint32_t id = it.node->value;
-            if (Unk_MpFindSlot(p, id) == p->m_numModules && sub_08c3190(p, id)) {
-                p->m_loadPending = 1;
-                break;
-            }
-        }
-    }
-    return changed;
-}
-
 // @func 0x008c3fd0
-// INFERRED: merge the first run of adjacent free slots into one and close the gap in the slot
-// array.  Always returns true.
-bool sub_08c3fd0(ModulePool* p)
+// Merge the first run of adjacent free slots into one and close the gap.  Always true.
+bool ModulePool::sub_08c3fd0()
 {
-    const uint32_t n = p->m_numModules;
     uint32_t i;
-    for (i = 0; i < n; i++)
-        if (p->m_modules[i].m_id == kMpFreeSlot && p->m_modules[i + 1].m_id == kMpFreeSlot)
+    for (i = 0; i < m_numModules; ++i)
+        if (m_slots[i].m_moduleId == 0xffffffffu && m_slots[i + 1].m_moduleId == 0xffffffffu)
             break;
-    if (i == n || p->m_modules[i + 1].m_id != kMpFreeSlot)
+    if (i == m_numModules)
         return true;
-    uint32_t j = i + 2;
-    while (j < n + 1 && p->m_modules[j].m_id == kMpFreeSlot)
-        j++;
-    const uint32_t removed = j - i - 1;
-    Unk_MpModule& m = p->m_modules[i];
-    m.m_pFirstDef = NULL;
-    m.m_pFirstGroup = NULL;
-    m.m_numDefs = 0;
-    m.m_numGroups = 0;
-    m.m_pEnd = p->m_modules[j - 1].m_pEnd;
-    for (uint32_t dst = i + 1, src = j; dst <= p->m_numModules - removed; dst++, src++)
-        p->m_modules[dst] = p->m_modules[src];
-    p->m_numModules -= removed;
+    uint32_t dst = i + 1;
+    if (m_slots[dst].m_moduleId != 0xffffffffu)
+        return true;
+    uint32_t src = i + 2;
+    while (src < m_numModules + 1 && m_slots[src].m_moduleId == 0xffffffffu)
+        ++src;
+    Unk_ModulePoolSlot& slot = m_slots[i];
+    slot.m_pEffects = NULL;
+    slot.m_pSymbolsB = NULL;
+    slot.m_numEffects = 0;
+    slot.m_numSymbolsB = 0;
+    slot.m_pEnd = m_slots[src - 1].m_pEnd;
+    uint32_t removed = src - i - 1;
+    for (; dst <= m_numModules - removed; ++dst, ++src)
+        m_slots[dst] = m_slots[src];
+    m_numModules -= removed;
     return true;
 }
 
 // @func 0x008c4120
-// Def by name (first entry of that name), NULL when absent or when its module is scheduled
-// for unload.
-void* sub_08c4120(void* pModules, uint32_t nameId)
+// Effect descriptor by name, NULL when unknown or when its module is in table +0x50.
+Unk_ParticleEffectDesc* ModulePool::sub_08c4120(uint32_t name) const
 {
-    const ModulePool* p = (const ModulePool*)pModules;
-    Unk_MpDefTable::Iter it = p->m_defs.Find(nameId);
-    if (it.node == p->m_defs.EndNode())
+    Unk_PoolMultiTable<uint32_t, Unk_ParticleEffectDesc*>::Iter it = m_effects.Find(name);
+    if (it.node == m_effects.EndNode())
         return NULL;
-    Unk_PartSystemDef* d = it.node->value;
-    if (d == NULL)
+    Unk_ParticleEffectDesc* pDesc = it.node->value;
+    if (!pDesc)
         return NULL;
-    if (p->m_unload.Find(MpDef(d)->m_moduleId).node != p->m_unload.EndNode())
+    if (m_050.Find(pDesc->m_moduleId).node != m_050.EndNode())
         return NULL;
-    return d;
+    return pDesc;
 }
 
 // @func 0x008c4200
-// Same for the groups.
-Unk_MpGroupDef* sub_08c4200(const ModulePool* p, uint32_t nameId)
+// Same for the B symbols.
+Unk_ParticleSymbolB* ModulePool::sub_08c4200(uint32_t name) const
 {
-    Unk_MpGroupTable::Iter it = p->m_groups.Find(nameId);
-    if (it.node == p->m_groups.EndNode())
+    Unk_PoolMultiTable<uint32_t, Unk_ParticleSymbolB*>::Iter it = m_symbolsB.Find(name);
+    if (it.node == m_symbolsB.EndNode())
         return NULL;
-    Unk_MpGroupDef* g = it.node->value;
-    if (g == NULL)
+    Unk_ParticleSymbolB* pSym = it.node->value;
+    if (!pSym)
         return NULL;
-    if (p->m_unload.Find(g->m_moduleId).node != p->m_unload.EndNode())
+    if (m_050.Find(pSym->m_moduleId).node != m_050.EndNode())
         return NULL;
-    return g;
+    return pSym;
 }
 
 // @func 0x008c42e0
-// Symbol of type 0x5010ab11 by name, NULL when absent.  No caller found.
-void* sub_08c42e0(const ModulePool* p, uint32_t nameId)
+// C symbol by name, NULL when unknown.
+Unk_ParticleSymbolC* ModulePool::sub_08c42e0(uint32_t name) const
 {
-    Unk_MpSymbolTable::Iter it = p->m_symbols.Find(nameId);
-    return it.node != p->m_symbols.EndNode() ? (void*)it.node->value : NULL;
+    Unk_PoolTable<uint32_t, Unk_ParticleSymbolC*>::Iter it = m_symbolsC.Find(name);
+    if (it.node == m_symbolsC.EndNode())
+        return NULL;
+    return it.node->value;
 }
 
-// @func 0x008c4350 sym=_ZN17Unk_MpDefObserver5vf_10EjjjPvm21Unk_ScriptObserverArg
-// OnSymbolImported [N assert function name]: a particle def (pSymbol) of module a, named b,
-// was imported.  Checks the data version and magic, fixes m_190 when it is not positive,
-// stamps the module id and a new draw record, then (heap context 0x23 only) chains the def
-// into the current slot and adds it to m_defs.  From another context the particle manager is
-// flagged (sub_08cd610) and the def is not registered.
-void Unk_MpDefObserver::vf_10(uint32_t a, uint32_t b, uint32_t key, void* pSymbol, uint64_t e,
-                              Unk_ScriptObserverArg arg)
+// @func 0x008c4350
+// OnSymbolImported [N]: check and prepare an imported effect descriptor (d), chain it into the
+// slot being loaded and index it by name (b).  Symbols not imported into the particle heap
+// only set the particle manager's flag.
+void Unk_ModulePoolObserverA::vf_10(uint32_t a, uint32_t b, uint32_t key, uint64_t d, uint64_t e,
+                                    Unk_ScriptObserverArg arg)
 {
-    (void)key; (void)e;
-    ModulePool* p = m_pPool;
-    Unk_PartSystemDef* d = (Unk_PartSystemDef*)pSymbol;
-    Unk_MpPartDef* desc = MpDef(d);
-    RECON_ASSERTF(desc->m_version == kParticleDefVersion, "desc->m_version == DC::kParticleDefVersion",
-                  kFile, "OnSymbolImported", 0x32b,
+    ModulePool* pPool = m_pPool;
+    Unk_ParticleEffectDesc* desc = (Unk_ParticleEffectDesc*)d;
+    RECON_ASSERTF(desc->m_version == 0x14, "desc->m_version == DC::kParticleDefVersion",
+                  MODULE_POOL_FILE, "OnSymbolImported", 0x32b,
                   "You are running with the wrong particle data. Executable Version %d, Data Version %d",
-                  kParticleDefVersion, desc->m_version);
-    RECON_ASSERT(desc->m_magic == kEffectDescMagic, "desc->m_magic == DC::kEffectDescMagic", kFile,
+                  0x14, desc->m_version);
+    RECON_ASSERT(desc->m_magic == 0xde5c, "desc->m_magic == DC::kEffectDescMagic", MODULE_POOL_FILE,
                  "OnSymbolImported", 0x32c);
     if (desc->m_190 <= 0.0f) {
-        float v = _mm_cvtss_f32(sub_0b7b480(d, desc->m_60));
-        if (v != 0.0f)
-            desc->m_190 = v < 0.0033333334f ? 0.0033333334f : v;   // vmaxss (k, v)
+        float t = sub_0b7b480(desc, desc->m_60);
+        if (t != 0.0f) {
+            const float kMin = 0.0033333334f;   // [V mem_ro 0x113cc04]
+            desc->m_190 = kMin > t ? kMin : t;
+        }
     }
     desc->m_moduleId = a;
-    desc->m_pDrawRec = sub_0b82420();
+    desc->m_08 = sub_0b82420();
     desc->m_30 = 0;
     if (desc->m_198 == 5)
         desc->m_1b0 = 0;
-    if (arg.m_value != kMpAllocContext) {
-        sub_08cd610(g_16970f0, false);
-        return;
-    }
-    Unk_MpModule& m = p->m_modules[p->m_curSlot];
-    if (p->m_pLastDef) {
-        MpDef(p->m_pLastDef)->m_pNext = d;
-        m.m_numDefs++;
-    } else {
-        m.m_id = a;
-        m.m_pFirstDef = d;
-        m.m_numDefs = 1;
-    }
-    p->m_pLastDef = d;
-    Unk_MpInsertMulti<Unk_PartSystemDef*>(&p->m_defs, b, d, 0);
-}
-
-// @func 0x008c4520 sym=_ZN19Unk_MpGroupObserver5vf_10EjjjPvm21Unk_ScriptObserverArg
-// INFERRED: a group (pSymbol) of module a, named b, was imported: chained into the current
-// slot and added to m_groups (heap context 0x23 only); every def it lists gets group id b.
-// The module id is stored in either case.
-void Unk_MpGroupObserver::vf_10(uint32_t a, uint32_t b, uint32_t key, void* pSymbol, uint64_t e,
-                                Unk_ScriptObserverArg arg)
-{
-    (void)key; (void)e;
-    Unk_MpGroupDef* g = (Unk_MpGroupDef*)pSymbol;
-    if (arg.m_value == kMpAllocContext) {
-        ModulePool* p = m_pPool;
-        Unk_MpModule& m = p->m_modules[p->m_curSlot];
-        if (p->m_pLastGroup) {
-            p->m_pLastGroup->m_pNext = g;
-            m.m_numGroups++;
+    if (arg.m_value == 0x23) {
+        Unk_ParticleEffectDesc* pLast = pPool->m_pLastEffect;
+        if (pLast) {
+            pLast->m_pNext = desc;
+            ++pPool->m_slots[pPool->m_curSlot].m_numEffects;
         } else {
-            m.m_id = a;
-            m.m_pFirstGroup = g;
-            m.m_numGroups = 1;
+            Unk_ModulePoolSlot& slot = pPool->m_slots[pPool->m_curSlot];
+            slot.m_moduleId = a;
+            slot.m_pEffects = desc;
+            slot.m_numEffects = 1;
         }
-        p->m_pLastGroup = g;
-        Unk_MpInsertMulti<Unk_MpGroupDef*>(&p->m_groups, b, g, 0);
-        for (uint32_t i = 0; i < g->m_numIds; i++) {
-            const uint32_t id = g->m_pIds[i];
-            for (Unk_MpDefTable::Node* n = p->m_defs.Find(id).node; n != p->m_defs.EndNode();
-                 n = Unk_MpNextSameKey<uint32_t, Unk_PartSystemDef*>(p->m_defs, n, id))
-                MpDef(n->value)->m_groupId = b;
+        pPool->m_pLastEffect = desc;
+        pPool->m_effects.Insert(b, desc, 0);
+    } else {
+        sub_08cd610(g_16970f0, false);
+    }
+}
+
+// Next node with the same key in a multi-table, or the end node.  INFERRED helper (inlined in
+// 0x8c4520).
+template <typename Table>
+static inline typename Table::Node* Unk_NextSameKey(const Table& table, typename Table::Node* n,
+                                                     uint32_t key)
+{
+    if (n) {
+        for (n = n->next; n; n = n->next)
+            if (n->key == key)
+                return n;
+    }
+    return table.EndNode();
+}
+
+// @func 0x008c4520
+// B symbol (d) imported: chain it into the slot being loaded, index it by name (b) and stamp
+// every effect it lists with that name; always record the module (a) in the symbol.
+void Unk_ModulePoolObserverB::vf_10(uint32_t a, uint32_t b, uint32_t key, uint64_t d, uint64_t e,
+                                    Unk_ScriptObserverArg arg)
+{
+    Unk_ParticleSymbolB* sym = (Unk_ParticleSymbolB*)d;
+    if (arg.m_value == 0x23) {
+        ModulePool* pPool = m_pPool;
+        Unk_ParticleSymbolB* pLast = pPool->m_pLastSymbolB;
+        if (pLast) {
+            pLast->m_pNext = sym;
+            ++pPool->m_slots[pPool->m_curSlot].m_numSymbolsB;
+        } else {
+            Unk_ModulePoolSlot& slot = pPool->m_slots[pPool->m_curSlot];
+            slot.m_moduleId = a;
+            slot.m_pSymbolsB = sym;
+            slot.m_numSymbolsB = 1;
+        }
+        pPool->m_pLastSymbolB = sym;
+        pPool->m_symbolsB.Insert(b, sym, 0);
+        for (uint32_t i = 0; i < sym->m_count; ++i) {
+            uint32_t id = sym->m_pIds[i];
+            typedef Unk_PoolMultiTable<uint32_t, Unk_ParticleEffectDesc*> EffectTable;
+            EffectTable::Node* n = pPool->m_effects.Find(id).node;
+            while (n != pPool->m_effects.EndNode()) {
+                n->value->m_38 = b;
+                n = Unk_NextSameKey(pPool->m_effects, n, id);
+            }
         }
     }
-    g->m_moduleId = a;
+    sym->m_moduleId = a;
 }
 
-// @func 0x008c46b0 sym=_ZN20Unk_MpSymbolObserver5vf_10EjjjPvm21Unk_ScriptObserverArg
-// INFERRED: a symbol of type 0x5010ab11 named b was imported: stored in m_symbols.
-void Unk_MpSymbolObserver::vf_10(uint32_t a, uint32_t b, uint32_t key, void* pSymbol, uint64_t e,
-                                 Unk_ScriptObserverArg arg)
+// @func 0x008c46b0
+// C symbol (d) imported: index it by name (b).
+void Unk_ModulePoolObserverC::vf_10(uint32_t a, uint32_t b, uint32_t key, uint64_t d, uint64_t e,
+                                    Unk_ScriptObserverArg arg)
 {
-    (void)a; (void)key; (void)e; (void)arg;
-    Unk_MpSymbol* s = (Unk_MpSymbol*)pSymbol;
-    m_pPool->m_symbols.Insert(b, s, 0);
+    Unk_ParticleSymbolC* sym = (Unk_ParticleSymbolC*)d;
+    m_pPool->m_symbolsC.Insert(b, sym, 0);
 }
 
-// @func 0x008c46e0 sym=_ZN20Unk_MpModuleObserver5vf_28Ej21Unk_ScriptObserverArg
-// OnModuleImported [N assert function name]: module a finished loading in heap context 0x23.
-// The heap top (aligned to 16) ends the current slot; the rest of its range becomes a new free
-// slot after it unless the next slot already starts there.  Then the pool accepts the next
-// load and the script manager's request for the module is dropped (RemoveModule).
-void Unk_MpModuleObserver::vf_28(uint32_t a, Unk_ScriptObserverArg arg)
+// @func 0x008c46e0
+// OnModuleImported [N]: a module finished loading into the slot.  The particle heap's current
+// pointer (16-aligned) becomes the slot's end; the rest of the old range becomes a new free
+// slot unless the next slot already starts there.  Then the script manager drops its copy of
+// the module (RemoveModule).
+void Unk_ModulePoolObserverD::vf_28(uint32_t a, Unk_ScriptObserverArg arg)
 {
-    if (arg.m_value != kMpAllocContext)
+    if (arg.m_value != 0x23)
         return;
-    ModulePool* p = m_pPool;
-    p->m_pLastDef = NULL;
-    p->m_pLastGroup = NULL;
-    HeapArena* arena = Unk_MpHeap()->sub_0c7ebb0();
-    uint8_t* top = (uint8_t*)(((uintptr_t)arena->m_pTop + 15) & ~(uintptr_t)15);
-    Unk_MpSetHeapCurrent(arena, top);
+    ModulePool* pPool = m_pPool;
+    pPool->m_pLastEffect = NULL;
+    pPool->m_pLastSymbolB = NULL;
+    Unk_AllocContext ctx = { 0x23 };
+    HeapArena* pArena = ((AllocatorHeap*)sub_0c7d170(&ctx))->sub_0c7ebb0();
+    U8* const newCurrent = (U8*)(((uintptr_t)pArena->m_pTop + 15) & ~(uintptr_t)15);
+    // Inlined HeapArena::SetHeapCurrent (heaparena.h lines 0xab, 0xac).
+    RECON_ASSERTF((pArena->field_18 & 2) != 0, "IsExternalModificationAllowed()",
+                  ".\\corelib/memory/heaparena.h", "SetHeapCurrent", 0xab,
+                  "You may not call SetHeapCurrent() on a HeapArena that has not been flagged to "
+                  "allow external modification!");
+    RECON_ASSERT(pArena->field_10 <= newCurrent && newCurrent <= pArena->field_08 &&
+                     pArena->field_08 <= pArena->field_10 + pArena->field_18_size,
+                 "m_pMemory <= newCurrent && newCurrent <= m_pStack && m_pStack <= m_pMemory + m_info.m_size",
+                 ".\\corelib/memory/heaparena.h", "SetHeapCurrent", 0xac);
+    pArena->m_pTop = newCurrent;
 
-    uint8_t* oldEnd = p->m_modules[p->m_curSlot].m_pEnd;
-    p->m_modules[p->m_curSlot].m_id = a;
-    p->m_modules[p->m_curSlot].m_pEnd = top;
-    const int32_t cur = p->m_curSlot;
-    if ((uint32_t)cur == p->m_numModules || p->m_modules[cur].m_pEnd != p->m_modules[cur + 1].m_pStart) {
-        ++p->m_numModules;
-        RECON_ASSERT(p->m_numModules <= kMaxNumModules, "mp.m_numModules <= kMaxNumModules", kFile,
+    Unk_ModulePoolSlot& cur = pPool->m_slots[pPool->m_curSlot];
+    uint8_t* oldEnd = cur.m_pEnd;
+    cur.m_moduleId = a;
+    cur.m_pEnd = newCurrent;
+    int32_t idx = pPool->m_curSlot;
+    if (idx == (int32_t)pPool->m_numModules ||
+        pPool->m_slots[idx].m_pEnd != pPool->m_slots[idx + 1].m_pStart) {
+        ++pPool->m_numModules;
+        RECON_ASSERT(pPool->m_numModules <= 32, "mp.m_numModules <= kMaxNumModules", MODULE_POOL_FILE,
                      "OnModuleImported", 0x3cf);
-        for (uint32_t k = p->m_numModules; k > (uint32_t)(p->m_curSlot + 1); --k)
-            p->m_modules[k] = p->m_modules[k - 1];
-        Unk_MpModule& f = p->m_modules[cur + 1];
-        f.m_id = kMpFreeSlot;
-        f.m_pFirstDef = NULL;
-        f.m_pFirstGroup = NULL;
-        f.m_numDefs = 0;
-        f.m_numGroups = 0;
-        f.m_pStart = p->m_modules[cur].m_pEnd;
-        f.m_pEnd = oldEnd;
+        for (uint32_t i = pPool->m_numModules; i > (uint32_t)(pPool->m_curSlot + 1); --i)
+            pPool->m_slots[i] = pPool->m_slots[i - 1];
+        Unk_ModulePoolSlot& gap = pPool->m_slots[idx + 1];
+        gap.m_moduleId = 0xffffffffu;
+        gap.m_pEffects = NULL;
+        gap.m_pSymbolsB = NULL;
+        gap.m_numEffects = 0;
+        gap.m_numSymbolsB = 0;
+        gap.m_pStart = pPool->m_slots[idx].m_pEnd;
+        gap.m_pEnd = oldEnd;
     }
-    p->m_loadPending = 0;
-    p->m_curSlot = -1;
+    pPool->m_000 = 0;
+    pPool->m_curSlot = -1;
     sub_0bbe3d0(a, false);
 }
 
-// @func 0x008c4970 sym=_ZN17Unk_MpDefObserverD2Ev
-// @func 0x008c4980 sym=_ZN17Unk_MpDefObserverD0Ev
-Unk_MpDefObserver::~Unk_MpDefObserver()
+// @func 0x008c4970 sym=_ZN23Unk_ModulePoolObserverAD2Ev
+// @func 0x008c4980 sym=_ZN23Unk_ModulePoolObserverAD0Ev
+Unk_ModulePoolObserverA::~Unk_ModulePoolObserverA()
 {
 }
 
-// @func 0x008c4990 sym=_ZN19Unk_MpGroupObserverD2Ev
-// @func 0x008c49a0 sym=_ZN19Unk_MpGroupObserverD0Ev
-Unk_MpGroupObserver::~Unk_MpGroupObserver()
+// @func 0x008c4990 sym=_ZN23Unk_ModulePoolObserverBD2Ev
+// @func 0x008c49a0 sym=_ZN23Unk_ModulePoolObserverBD0Ev
+Unk_ModulePoolObserverB::~Unk_ModulePoolObserverB()
 {
 }
 
-// @func 0x008c49b0 sym=_ZN20Unk_MpSymbolObserverD2Ev
-// @func 0x008c49c0 sym=_ZN20Unk_MpSymbolObserverD0Ev
-Unk_MpSymbolObserver::~Unk_MpSymbolObserver()
+// @func 0x008c49b0 sym=_ZN23Unk_ModulePoolObserverCD2Ev
+// @func 0x008c49c0 sym=_ZN23Unk_ModulePoolObserverCD0Ev
+Unk_ModulePoolObserverC::~Unk_ModulePoolObserverC()
 {
 }
 
-// @func 0x008c49d0 sym=_ZN20Unk_MpModuleObserverD2Ev
-// @func 0x008c49e0 sym=_ZN20Unk_MpModuleObserverD0Ev
-Unk_MpModuleObserver::~Unk_MpModuleObserver()
+// @func 0x008c49d0 sym=_ZN23Unk_ModulePoolObserverDD2Ev
+// @func 0x008c49e0 sym=_ZN23Unk_ModulePoolObserverDD0Ev
+Unk_ModulePoolObserverD::~Unk_ModulePoolObserverD()
 {
 }
 
-// @func 0x008c49f0 sym=_ZN13Unk_HashTableIj15Unk_MpModuleRefE6InsertEjRKS0_i
-template Unk_HashTable<uint32_t, Unk_MpModuleRef>::Iter
-Unk_HashTable<uint32_t, Unk_MpModuleRef>::Insert(uint32_t key, const Unk_MpModuleRef& value, int mode);
+// Out-of-line hash-table code (corelib/containers/hashtable.h, see unk/hashtable.h).
+
+// @func 0x008c49f0 sym=_ZN13Unk_HashTableIj13Unk_ModuleRefE6InsertEjRKS0_i
+template Unk_HashTable<uint32_t, Unk_ModuleRef>::Iter
+Unk_HashTable<uint32_t, Unk_ModuleRef>::Insert(uint32_t key, const Unk_ModuleRef& value, int mode);
 
 // @func 0x008c4b70 sym=_ZN13Unk_HashTableIjlE6InsertEjRKli
 template Unk_HashTable<uint32_t, int64_t>::Iter
 Unk_HashTable<uint32_t, int64_t>::Insert(uint32_t key, const int64_t& value, int mode);
 
-// @func 0x008c4cf0 sym=_Z17Unk_MpInsertMultiIP17Unk_PartSystemDefEN13Unk_HashTableIjT_E4IterEPS4_jRKS3_i
-template Unk_HashTable<uint32_t, Unk_PartSystemDef*>::Iter
-Unk_MpInsertMulti<Unk_PartSystemDef*>(Unk_HashTable<uint32_t, Unk_PartSystemDef*>* t, uint32_t key,
-                                      Unk_PartSystemDef* const& value, int mode);
+// @func 0x008c4cf0 sym=_ZN18Unk_PoolMultiTableIjP22Unk_ParticleEffectDescE6InsertEjRKS1_i
+template Unk_PoolMultiTable<uint32_t, Unk_ParticleEffectDesc*>::Iter
+Unk_PoolMultiTable<uint32_t, Unk_ParticleEffectDesc*>::Insert(uint32_t key,
+                                                              Unk_ParticleEffectDesc* const& value,
+                                                              int mode);
 
-// @func 0x008c4de0 sym=_Z17Unk_MpInsertMultiIP14Unk_MpGroupDefEN13Unk_HashTableIjT_E4IterEPS4_jRKS3_i
-template Unk_HashTable<uint32_t, Unk_MpGroupDef*>::Iter
-Unk_MpInsertMulti<Unk_MpGroupDef*>(Unk_HashTable<uint32_t, Unk_MpGroupDef*>* t, uint32_t key,
-                                   Unk_MpGroupDef* const& value, int mode);
+// @func 0x008c4de0 sym=_ZN18Unk_PoolMultiTableIjP19Unk_ParticleSymbolBE6InsertEjRKS1_i
+template Unk_PoolMultiTable<uint32_t, Unk_ParticleSymbolB*>::Iter
+Unk_PoolMultiTable<uint32_t, Unk_ParticleSymbolB*>::Insert(uint32_t key,
+                                                           Unk_ParticleSymbolB* const& value,
+                                                           int mode);
 
-// @func 0x008c4ed0 sym=_ZN13Unk_HashTableIjP12Unk_MpSymbolE6InsertEjRKS1_i
-template Unk_HashTable<uint32_t, Unk_MpSymbol*>::Iter
-Unk_HashTable<uint32_t, Unk_MpSymbol*>::Insert(uint32_t key, Unk_MpSymbol* const& value, int mode);
+// @func 0x008c4ed0 sym=_ZN13Unk_HashTableIjP19Unk_ParticleSymbolCE6InsertEjRKS1_i
+template Unk_HashTable<uint32_t, Unk_ParticleSymbolC*>::Iter
+Unk_HashTable<uint32_t, Unk_ParticleSymbolC*>::Insert(uint32_t key, Unk_ParticleSymbolC* const& value,
+                                                       int mode);

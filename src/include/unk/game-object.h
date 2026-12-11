@@ -99,7 +99,7 @@ public:
     virtual void RefreshSnapshot(ProcessSnapshot* pSnapshot);    // +0x178 0x07cd7e0
     // --- slots introduced by NdLocatableObject (signatures: abi lower bounds over all overrides [I]) ---
     virtual void vf_180(U64 a1);                                 // +0x180 0x07cdcf0
-    virtual U32 vf_188();                                        // +0x188 0x0036620
+    virtual void vf_188();                                       // +0x188 0x0036620 bare ret [V]
     virtual U32 vf_190();                                        // +0x190 0x07cdff0
     virtual void vf_198(float f1);                               // +0x198 0x0036630
     virtual float vf_1a0();                                      // +0x1a0 0x0036640
@@ -241,7 +241,9 @@ public:
     virtual void vf_1d8();                                       // +0x1d8 0x07e0540 GoToInitialScriptState
     virtual void vf_1e0(U64 a1);                                 // +0x1e0 0x07deb60
     virtual U64 vf_1e8();                                        // +0x1e8 0x0038450
-    virtual U64 vf_1f0(U64 a1, U64 a2, U64 a3);                  // +0x1f0 0x0038460
+    // +0x1f0 locator for an interactor {pWho, whoId}, returned by value (sret rdi; overrides 0x2d0df0,
+    // 0x2de950, 0x66a170 read rdx / ecx; caller 0x2d329c..0x2d32b2) [V]; argument roles [I].
+    virtual Locator vf_1f0(Unk_ProcessHandleRec* pWho, U32 whoId);   // +0x1f0 0x0038460
     virtual void vf_1f8();                                       // +0x1f8 0x0038480
     virtual void vf_200();                                       // +0x200 0x0038490
     virtual U64 vf_208();                                        // +0x208 0x00384a0
@@ -267,7 +269,7 @@ public:
     virtual void vf_2a8(float f1);                               // +0x2a8 0x0038520
     virtual void vf_2b0(U64 a1);                                 // +0x2b0 0x0038530
     virtual void vf_2b8(U64 a1);                                 // +0x2b8 0x0038540
-    virtual void vf_2c0(U64 a1);                                 // +0x2c0 0x07e1a60
+    virtual U32 vf_2c0(U32* pErr);                               // +0x2c0 0x07e1a60 skeleton id (tail GetSkeletonId) [V]
     virtual U32 vf_2c8(U64 a1, U64 a2, U64 a3, U64 a4);          // +0x2c8 0x07e2990
     virtual U64 vf_2d0();                                        // +0x2d0 0x0038550
     virtual U32 vf_2d8();                                        // +0x2d8 0x0038560
@@ -374,7 +376,7 @@ public:
     virtual void vf_600(U64 a1, U64 a2, U64 a3);                 // +0x600 0x07e6a60
     virtual void vf_608(U64 a1);                                 // +0x608 0x07e7130
     virtual void vf_610(U64 a1);                                 // +0x610 0x07ea270 AddAmbientOccludersToDrawControl
-    virtual U64 vf_618(U64 a1);                                  // +0x618 0x07ea3a0
+    virtual Locator vf_618();                                    // +0x618 0x07ea3a0 sret Locator (also 0x2ddc00) [V]
     virtual U32 vf_620();                                        // +0x620 0x00388e0
     virtual U64 vf_628();                                        // +0x628 0x00388f0
     virtual bool vf_630();                                       // +0x630 0x0038900
@@ -1835,14 +1837,17 @@ float sub_0866d50(const Unk_PointCurve* pCurve);            // 0x866d50 x of the
 void sub_07dde20(NdGameObject* pObj, U32 id, bool apply);   // select the shimmer setting [I]
 void sub_07ddf80(NdGameObject* pObj, float intensity);      // shimmer intensity [I]
 
+// draw-control.cpp (TU 1266) 0xad0930: applies a flag word to every mesh entry of a draw control
+// (+0x18 entries of 0x210 bytes, +0x20 count); role [I].  Appended by o55-gply-3 (flashlight.cpp).
+void sub_0ad0930(void* pDrawControl, U32 flags);
 // nd-game-object.cpp (TU 818); same prototypes as the definitions / nd-drawable-object.cpp's
 // declaration.  Declared by o55-gint-1 for conversation-piece.cpp.
 void sub_07e0100(NdGameObject* pObj, bool b);   // enable the nav blocker [I]
 void sub_07e8f60(NdGameObject* p);              // called after the Active update [I]
 
-// draw-control.cpp (TU 1266) 0xad0930: applies a flag word to every mesh entry of a draw control
-// (+0x18 entries of 0x210 bytes, +0x20 count); role [I].  Appended by o55-gply-3 (flashlight.cpp).
-void sub_0ad0930(void* pDrawControl, U32 flags);
+// character.cpp (TU 801); same prototypes as the definitions.  Declared by o55-gnet-2.
+void sub_07c2580(float yaw, float pitch, Character* self);   // angle limits +0x57c / +0x580 [I]
+void sub_07c25a0(Character* self, const Unk_Vec4* pDir);     // facing direction +0x590 [I]
 
 // character-util.cpp (TU 30), appended by o55-gply-3.  Custom attach point specs: array
 // {specs, count}, 0x20-byte entries [V 0x37949, 0x37a99..0x37b30].
@@ -1868,10 +1873,6 @@ bool sub_0037b70(Process* pObj);   // 0x37b70
 class Unk_147b9b8;
 Unk_147b9b8* sub_0066cb0();
 
-// character.cpp (TU 801); same prototypes as the definitions.  Declared by o55-gnet-2.
-void sub_07c2580(float yaw, float pitch, Character* self);   // angle limits +0x57c / +0x580 [I]
-void sub_07c25a0(Character* self, const Unk_Vec4* pDir);     // facing direction +0x590 [I]
-
 // Callees of process-pickup.cpp (TU 362), appended by o55-gint-2.  Prototypes as declared
 // locally by nd-game-object.cpp / nd-attachable-object.cpp / character.cpp; roles [I].
 void sub_0ad2480(void* pDrawControl);                 // draw-control.cpp
@@ -1888,11 +1889,57 @@ void sub_09f6ee0(void* pJoints, Unk_Mat44* pOut, U32 index);   // TU 1113: joint
 void sub_0a1f8d0(void* p, const Locator* pLoc, const Locator* pJointLocs, U32 count, void* p70,
                  void* p140);                          // TU 1144 (7 arguments: [rsp] at 0x2d7fb3)
 
-// character.cpp (TU 801), same prototype as the definition.  Appended by o55-gmel-1.
-bool sub_07c0330(Character* self);   // 0x7c0330
-
 // nd-game-object.cpp (TU 818): attach system of the object (+0x168), same prototype as the
 // definition.  Appended by o55-ganim-1 for t1ps4/game/anim/gesture-util.cpp.
 void* sub_07e3df0(NdGameObject* pObj);   // 0x7e3df0
+
+// character.cpp (TU 801), same prototype as the definition.  Appended by o55-gmel-1.
+bool sub_07c0330(Character* self);   // 0x7c0330
+
+// nd-game-object.cpp (TU 818) 0x7e99a0: NdGameObject::Active's Update body, same prototype as
+// the definition.  Appended by o55-gply-10 (process-character-sync.cpp calls it first).
+void sub_07e99a0(U8* pState);
+
+// nd-game-object.cpp (TU 818): same prototypes as the definition (0x7e29c0) and as that file's
+// local declaration (0x7fe830, TU 831, not reconstructed; roles [I]).  Appended by o55-gint-5
+// for push-object.cpp.
+void* sub_07e29c0(NdGameObject* pObj);   // returns +0x2c8
+void  sub_07fe830(void* p, const void* pBox, const Unk_Vec4* pPos, NdGameObject* pObj, U32 a, float f0, float f1);
+
+// nd-game-object.cpp (TU 818), same prototypes as the definitions.  Appended by o55-gmisc-2
+// (simple-explosive.cpp).
+bool sub_07e64f0(NdGameObject* pObj);                 // 0x7e64f0 spawner tag 0xa88f1ca6 not set [I]
+void SetNavBlocker(NdGameObject* pObj, void* pBlocker);   // 0x7e6540 [N]
+// nav-blocker-mgr.cpp (TU 888) NavBlockerMgr::Allocate 0x8879e0 [N], called on g_167b450; the
+// class is file-local there, so this is the free-function view nd-game-object.cpp uses.
+void* sub_08879e0(void* pMgr, NdGameObject* pObj, U32 a, U32 b);
+
+// .rodata byte 0xff at 0x115ae20: "no attach slot" (NdGameObject +0x544) [V]; read, not folded, so it
+// is an extern const of another TU.  Declared here for tu_0377.cpp (o55-ghud-2); identical to the
+// local declarations in nd-attachable-object.cpp / nd-particle-tracker.cpp.
+extern const U8 g_115ae20;
+
+// nd-game-object.cpp (TU 818) 0x7e2eb0: same prototype as the definition.  Appended by o55-gunk-2
+// for tu_0577.cpp (0x5b3820 passes its +0x108 object).
+void sub_07e2eb0(NdGameObject* pObj, void* pList);
+
+// nd-game-object.cpp (TU 818) 0x7e3e00: index of the attach point `id` (asserts 'found'); same
+// prototype as the definition.  Appended by o55-gply-13 (player-door.cpp).
+U8 FindAttachPoint(NdGameObject* pObj, StringId32 id);
+
+// human-center-of-mass.cpp (TU 980) 0x95d030: centre of mass from the object's attach system
+// (sret); same prototype as the definition.  Appended by o55-gply-15 (nd-player-collision.cpp).
+Unk_Vec4 sub_095d030(void* pAttachSystem);
+
+// human-center-of-mass.cpp (TU 980, not reconstructed) 0x95d3d0: centre of mass of skeleton
+// skelId from its joint matrices (sret).  The third argument is NULL in TU 1077 and selects an
+// alternative table walk when set (type UNRESOLVED).  Appended by o55-ndanim-12
+// (debug-anim-channels.cpp).  [V 0x95d3d0, 0x9c68c4]
+Unk_Vec4 sub_095d3d0(U32 skelId, const Unk_Mat44* pJointMats, void* p);
+
+// Appended by o55-glib-1 (render/particle/module-pool.cpp): particle manager g_16970f0
+// (particle.cpp, TU 914, not reconstructed): sets byte +0xf1b, and +0xf1c when b.  [V 0x8cd610]
+void sub_08cd610(void* pMgr, bool b);
+
 
 #endif // UNK_GAME_OBJECT_H

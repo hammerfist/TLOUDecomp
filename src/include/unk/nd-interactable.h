@@ -30,16 +30,25 @@ struct Unk_InteractDef
     float field_30;        // +0x30 [V] region offset y (also copied to w)
     float field_34;        // +0x34 [V] region offset z
     U8    field_38;        // +0x38 [V] region centred on the object's locator
-    U8    pad_39[0x1b];
+    U8    pad_39[0xb];
+    U8    field_44;        // +0x44 [V] position from the object's locator rather than the draw control (interactable.cpp vf_78 0x2d31de; o55-gint-4)
+    U8    pad_45[3];
+    float field_48;        // +0x48 [V] interaction offset x, rotated by the chosen locator (0x2d2f47; o55-gint-4)
+    float field_4c;        // +0x4c [V] offset y (also copied to w)
+    float field_50;        // +0x50 [V] offset z
     U8    field_54;        // +0x54 [V]
     U8    field_55;        // +0x55 [V]
     U8    pad_56[2];
     float field_58;        // +0x58 [V]
-    U8    pad_5c[0x20];
+    U8    pad_5c[0xc];
+    float field_68;        // +0x68 [V] base cost of interactable.cpp vf_c8 (sub_0649970() <= 2) (0x2d2c8f; o55-gint-4)
+    float field_6c;        // +0x6c [V] base cost when sub_0649970() > 2 (unsigned)
+    float field_70;        // +0x70 [V] second lane of the vf_c8 result (0x2d2e09)
+    U8    pad_74[8];
     U32   field_7c;        // +0x7c [V] vf_98 result when sub_07ad750 returns 1
     U32   field_80;        // +0x80 [V] vf_98 result otherwise
     U32   field_84;        // +0x84 [V] permanent HUD icon (interactable.cpp 0x2d2a01; o55-gint-2)
-    U8    pad_88;
+    U8    field_88;        // +0x88 [V] vf_c8 skips the camera visibility test when set (0x2d2e1c; o55-gint-4)
     U8    field_89;        // +0x89 [V]
     U8    pad_8a[0x16];
     float field_a0;        // +0xa0 [V] timeout in seconds (sub_07af280)
@@ -47,7 +56,8 @@ struct Unk_InteractDef
     U8    pad_a5[3];
     I32   field_a8;        // +0xa8 [V] box axis of that segment (0/1/2, else lane 3) (0x2d247e, 0x2d2729)
     float field_ac;        // +0xac [V] limit of the extents written to vf_c0's outputs (0x2d27b8)
-    U8    pad_b0[0x18];
+    U8    pad_b0[0x14];
+    I32   field_c4;        // +0xc4 [V] vf_c8 player condition: 2 fails when the player's +0x1138 slot +0x230 is true, 1 when it is false (0x2d2e46; o55-gint-4)
     float field_c8;        // +0xc8 [V] reveal time in seconds: ProcessPickup Init / SnapToGround / Reveal (0x2d7d11, 0x2d8e18; o55-gint-2)
     U32   field_cc;        // +0xcc [V] player stat id counted on interaction (interactable.cpp 0x2d21c2; o55-gint-2)
     U32   field_d0;        // +0xd0 [V] second stat id (0x2d224f); size 0xd4 [V] (copied whole by Init)
@@ -102,7 +112,7 @@ public:
     virtual void     vf_b8(const void* a, const void* b, bool c, I32 d, bool e) = 0;    // +0xb8 no relocation in the image [I]; args from npc-interactable vf_60 [V]; d: I32 (conversation-piece 0x2e0bb6 passes the vf_08 result in r8d; 0x2d1c70 stores it as a dword; o55-gint-1)
     virtual BoundFrame vf_c0(const Unk_InteractDef* pDef, const void* a, const void* b,
                              Unk_Vec4* pOut0, Unk_Vec4* pOut1) = 0;   // +0xc0 no relocation in the image [I]; sret BoundFrame, args from interactable.cpp 0x2d1ce7 and 0x2d22f0 [V] (o55-gint-3)
-    virtual __m128   vf_c8(const void* a, const void* b, U32 c);     // +0xc8 0x7ae8c0 (not reconstructed); npc-interactable tail-calls it from vf_58 [V]
+    virtual __m128   vf_c8(const void* a, const void* b, bool c);    // +0xc8 0x7ae8c0 (not reconstructed); npc-interactable tail-calls it from vf_58 [V]; c: bool (only al tested in the override, 0x2d2e18; callers pass 1; o55-gint-4)
     virtual Unk_InteractDef* vf_d0();                                // +0xd0 0x3a6b0 (shared stub); Init stores its result as the custom definition
     virtual void     vf_d8();                                        // +0xd8 0x3a6c0 (shared stub)
     virtual void     vf_e0(const void* a, Process* pWho);            // +0xe0 0x7ae660
@@ -161,12 +171,12 @@ public:
 class Unk_GameInteractControl : public NdInteractControl
 {
 public:
-    virtual ~Unk_GameInteractControl() {}
+    virtual ~Unk_GameInteractControl() {}   // inline [V: the subclasses' D1 tail-call NdInteractControl D1 0x7adae0]; emitted with the vtable in interactable.cpp: D1 0x2d3340, D0 0x2d3350
     virtual Unk_Vec4 vf_78(Process* pObj, Unk_ProcessHandleRec* pWhoRec, U32 whoId, U32 c);   // 0x2d2ef0
     virtual void     vf_b8(const void* a, const void* b, bool c, I32 d, bool e);               // 0x2d1c70
     virtual BoundFrame vf_c0(const Unk_InteractDef* pDef, const void* a, const void* b,
                              Unk_Vec4* pOut0, Unk_Vec4* pOut1);                           // 0x2d22f0
-    virtual __m128   vf_c8(const void* a, const void* b, U32 c);                              // 0x2d2b90
+    virtual __m128   vf_c8(const void* a, const void* b, bool c);                             // 0x2d2b90
     virtual void     vf_e0(const void* a, Process* pWho);                                     // 0x2d20d0
     virtual bool     vf_e8();                                                                 // 0x2d1c50
     virtual void     vf_100(Process* pObj, Unk_ProcessHandleRec* pWhoRec, U32 whoId);        // 0x2d28b0 ActivatePermanentIcon [N] (arguments [V]: conversation-piece.cpp 0x2e09e8, 0x2e0f7f; abi rdi..ecx; o55-gint-1; void: rax not set on the early returns, o55-gint-2)
@@ -176,3 +186,9 @@ public:
 // o55-gint-1 for conversation-piece.cpp.  Roles [I]: focus enter / leave of a screen's player.
 void sub_07ace70(Process* pObj, I32 screenIndex);
 void sub_07ad060(Process* pObj, I32 screenIndex);
+// Appended by o55-gply-16 for player-interact.cpp (TU 492).  0x7ad600 as its callers use it
+// [V 0x4c8450, 0x4c8e89: rdi the interact control, rsi the object, rdx the player, ecx 0]: it
+// calls slot +0x10 (vf_10(pObj, pWho, a), which receives the three arguments untouched) and then
+// sends 0x34c6c9de to pObj.  nd-interactable.cpp defines it as sub_07ad600(Unk_InteractNotifier*,
+// Process*) without the last two parameters; proposal: align that definition with this one.
+void sub_07ad600(NdInteractControl* pIc, Process* pObj, Process* pWho, bool a);   // 0x7ad600

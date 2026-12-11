@@ -13,8 +13,8 @@
 // are INFERRED.  The class is only used by this TU (file-local declaration).
 //
 // The TU also holds six inline NdLocatableObject virtuals (0x36600..0x36650) that the linker kept
-// from this, the first TU using them (unk/game-object.h).  0x36620 (vf_188, a bare ret) is left
-// out: the shared declaration returns U32, the code returns nothing (see report).
+// from this, the first TU using them (unk/game-object.h), and 0x36620 (vf_188, a bare ret; its
+// declaration was corrected to void by o55-gdecl-2).
 #include <stddef.h>
 #include <stdint.h>
 #include <x86intrin.h>
@@ -198,6 +198,12 @@ U64 NdLocatableObject::vf_138()
 void NdLocatableObject::vf_140(EntitySpawner* pSpawner)
 {
     m_pSpawner = pSpawner;
+}
+
+// @func 0x00036620
+// Inline NdLocatableObject virtual: empty.
+void NdLocatableObject::vf_188()
+{
 }
 
 // @func 0x00036630

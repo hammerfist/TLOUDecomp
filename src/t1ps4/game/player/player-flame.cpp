@@ -6,8 +6,7 @@
 // allocated by the factory 0x57be70, called from player.cpp 0x49d6b0).  It derives from the
 // move action controller of gamelib/player/moveactioncontroller.cpp (TU 829; constructor
 // 0x7f4ad0, vtable 0x14e3a80, AllocatorHeap at +0x10, owner at +0x118), whose class is
-// file-local there: this file keeps its own view of it, like player-pickup.cpp, player-face.cpp
-// and player-hands.cpp (proposal: move MoveActionController into unk/gamelib-player.h).
+// declared in unk/gamelib-player.h (MoveActionController; moved there by o55-gmac-1).
 // Members: a sphere cast job at +0x130 (TU 958, constructor 0x936f00, destructor 0x927c10) and
 // the frame stamp of the last CatchOnFire at +0x200.
 //
@@ -44,41 +43,14 @@
 #include "unk/common-audio.h"     // g_1565d90
 #include "unk/sfx-process.h"      // g_16207d0
 #include "unk/game-ai.h"          // sub_0017270
-#include "unk/gamelib-player.h"   // Unk_14b9260, Unk_14b93d0, sub_07be490
+#include "unk/gamelib-player.h"   // MoveActionController, Unk_14b9260, Unk_14b93d0, sub_07be490
 #include "unk/game-player.h"      // g_15f5110, sub_04b0050, TU 54 list, sub_06c1510
-#include "../../../shared/corelib/memory/allocator-heap.h"   // AllocatorHeap
 
 #define PLAYER_FLAME_FILE "c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/player/player-flame.cpp"
 
 #define UNK_VCALL(R, obj, off, ...) \
     ((R(*)(void*, ##__VA_ARGS__))((*(void***)(obj))[(off) / 8]))
 #define UNK_AT(T, p, off) (*(T*)((U8*)(p) + (off)))
-
-// View of MoveActionController (moveactioncontroller.cpp, TU 829): only what this TU uses.  The
-// destructor is inline: the derived destructors store the base vtable and destroy the heap
-// [V 0x57bee3].
-class Unk_FlameCtrlBase
-{
-public:
-    Unk_FlameCtrlBase();                                                  // 0x7f4ad0
-    virtual ~Unk_FlameCtrlBase() {}
-    virtual void vf_10(void* a1, void* pSequencer);                       // +0x10 0x7f4b10
-    virtual void vf_18(intptr_t delta, uintptr_t lo, uintptr_t hi);       // +0x18 0x7f4f90 relocate
-    virtual void vf_20();                                                 // +0x20 0x7f4b30
-    virtual void vf_28();                                                 // +0x28 0x439ac0
-
-    void CreateAction(int id);                                            // 0x7f4b40 [N]
-    void sub_07f4cd0(int channel, Unk_MoveAction* pAction);               // 0x7f4cd0
-    void sub_07f4e80(int channel, bool anyOwner);                         // 0x7f4e80
-
-    U64           field_08;
-    AllocatorHeap m_heap;      // +0x010
-    U64           pad_108;
-    I32           field_110;
-    U32           pad_114;
-    Character*    m_pOwner;    // +0x118 [V] the player
-    void*         field_120;
-};
 
 // Overlay record of a hazard type (two guarded statics in 0x57bdb0).  Roles of the bytes [I]
 // from their use in 0x57bf70.
@@ -109,7 +81,7 @@ struct Unk_FlameFade
     U8    m_mode;
 };
 
-class Unk_14bf1c8 : public Unk_FlameCtrlBase
+class Unk_14bf1c8 : public MoveActionController
 {
 public:
     Unk_14bf1c8();
@@ -238,7 +210,7 @@ Unk_14bf1c8::~Unk_14bf1c8()
 // @func 0x0057bf60
 void Unk_14bf1c8::vf_18(intptr_t delta, uintptr_t lo, uintptr_t hi)
 {
-    Unk_FlameCtrlBase::vf_18(delta, lo, hi);
+    MoveActionController::vf_18(delta, lo, hi);
 }
 
 // @func 0x0057bf70

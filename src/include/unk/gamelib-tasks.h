@@ -493,4 +493,8 @@ float             sub_0837b50();
 void              sub_0837b80(bool b);
 U32               sub_0837b90(Unk_TaskNode* pNode);
 
+// Appended by o55-gunk-4 (tu_0592.cpp): the task graph's process handle (same declaration as
+// task.cpp; nd-script-funcs.cpp reaches it as g_164a780 + 0x248).  [V 0x5edd20]
+extern Unk_ProcessHandle g_164a9c8;
+
 #endif // UNK_GAMELIB_TASKS_H

@@ -64,15 +64,44 @@ struct Unk_DcHashTable;    // unk/script.h (script-manager.cpp)
 // vox.cpp (TU 16): per-character vox table entry, 0x20 bytes (index << 5 at 0x1ecdd). [V]
 struct Unk_VoxCharacter
 {
-    U8               pad_00[0x10];
+    U32               field_00;   // +0x00 [V] character id compared by VoxTypesMatch.
+    Unk_DcHashTable*  field_08;   // +0x08 [V 0x1eebf] lookup table used by the fallback.
     Unk_DcHashTable* field_10;   // +0x10 [V] vox actions loaded with the character (vox-action.cpp)
     Unk_DcHashTable* field_18;   // +0x18 [V] vox remaps loaded with the character (vox-remap.cpp)
 };
 // [function name 'FindCharacterVoxTableNoLock' in its own assert; not recorded here]
 Unk_VoxCharacter* sub_001ec60(U32 characterId);   // 0x1ec60
+Unk_VoxCharacter* sub_001eb50(U32 characterId);   // locked search; the assertion name belongs to the inlined no-lock scan
+bool VoxTypesMatch(U32 a, U32 b); // [N] assert function string at 0x1edbc
+extern U32 g_sidVoxIgc[]; // [N] assert text at 0x1ef18.
+extern int32_t g_0015678b0; // [V 0x1ef4b] signed loop bound for g_sidVoxIgc.
+const void* LookupVoxIgcInfo(U32 id); // [N] assert function string at 0x1ef26.
+extern U32 g_sidVox; // [N] assert text in LookupVoxInfo at 0x1f048.
+extern U32 g_sidVoxMp; // [N] assert text in LookupVoxInfo at 0x1f088.
+const void* LookupVoxInfo(U32 id); // [N] assert function string at 0x1f056.
+void sub_001f170(void *self, U32 characterType); // [V] called from TU 16 and TU 19; second arg compared by VoxTypesMatch.
+extern uint8_t g_001566d40; // [V 0x1f358] bit 0 gates sub_001f350.
+extern Unk_HashTable<U32, void*>::Node** g_001566778; // [V 0x1f38a] bucket pointer array.
+extern int32_t g_0015667b4; // [V 0x1f37f] divisor and end-sentinel bucket index.
+U32 sub_001fa50(U32 id); // [V] hash lookup used by t1ps4/game/ai/base/ai-game-util.cpp.
+void sub_001faf0(void); // [V] called from PostRenderCameraFinalized in TU1.
+void sub_001fb80(void); // [V] called by GameInitInternal in TU1.
+void sub_001fbe0(void); // [V] called from TU629; walks the VoxTree.
+U32 sub_001fda0(void); // [V] TU16 thunk 0x20280 drains queued vox SFX work, returning zero.
+U32 sub_0020280(void); // [V] tail-calls sub_001fda0 from GameFramePostRenderUpdate.
+void sub_00202a0(void *state); // [V] refreshes a vox lookup block used by TU11.
+void sub_001ffa0(U32 entryId, U32 characterType, U32 mode); // [V] type is compared by VoxTypesMatch.
+extern uint8_t g_001567a00[]; // [V 0x1fbca] block passed to SyncVoxSfxMetadata; owner unresolved.
+extern U32 g_001566d44; // [V 0x1fdfc] pending-work count; owner unresolved.
+extern U32 g_001566d48; // [V 0x1fef2] queue/module-entry cursor; owner unresolved.
+extern uint64_t g_0015667d0[]; // [V 0x1fed7] queued module/entry pairs; owner unresolved.
+extern uint8_t g_0015184fc; // [V 0x1ffcb] byte gate for sub_001ffa0; owner unresolved.
+extern U32* g_0015678b8; // [V 0x1efa7] lazily cached module id array.
+extern int32_t g_0015678c0; // [V 0x1efcc] signed array count.
 
 // Spin lock taken by every locked vox-action / vox-remap entry point (unk/memory.h idiom). [V]
 extern volatile int64_t g_1567840;
+// g_sidVox is also read by VoxTypesMatch; its initialization/owner remains unresolved.
 
 // Dialogue statistics block (owner: dialog-manager.cpp / vox.cpp, UNRESOLVED).  Same type
 // as nd-vox-controller-base.cpp's private declaration.  U32 counters [V]:
@@ -261,4 +290,23 @@ void sub_00172b0(void* pMgr, U32 id, const Process* a, const Process* b, const F
 // Appended by o55-gply-4 (player-pickup.cpp, TU 460).  [V 0x448fb1]
 void sub_0016fc0(void* pMgr, U32 id, const FactDictionary* pFacts, const ConversationHandle* pHandle,
                  void* pContext);
+// TU 16 vox.cpp: initializes request fields at offsets 0x00..0x38 [V, 0x24350].
+void sub_0024350(void* request);
+
+// TU 16 vox.cpp: opaque state returned at 0x22040; callers read byte +0x11. [V]
+extern uint8_t g_001566d4c[];
+uint8_t* sub_0022040(void); // returns &g_001566d4c [V 0x22040]
+
+// TU 16 vox.cpp: state passed to sub_0c6f940 by sub_0020290; raw type remains opaque here.
+extern uint8_t g_001566c18[];
+void sub_0020290(void); // seeds g_001566c18 with zero [V 0x20290]
+extern uint32_t g_001566d58; // [V 0x23130] dword returned to sub_064a4b0
+uint32_t sub_0023130(void); // returns g_001566d58 [V]
+
+// TU 16 VoxManager::Active state record, initialized by sub_001b9a0 [N/V]
+struct Unk_StateRecord;
+extern Unk_StateRecord g_001567f70;
+bool sub_00231b0(Process* p); // requests the Active state [V 0x231b0]
+void* sub_00282e0(void* self); // returns the block at receiver offset +0x88 [V]
+char* sub_001eb00(uint32_t unused); // clears and returns the message buffer; caller passes +0x23c [V 0x186e0]
 #endif // UNK_COMMON_AUDIO_H

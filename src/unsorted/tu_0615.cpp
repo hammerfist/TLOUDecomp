@@ -36,11 +36,11 @@ Unk_Hud14c7d10::Unk_Hud14c7d10(const void* pDef)
     m_30.m[1] = 1.0f;
     m_30.m[2] = 1.0f;
     m_30.m[3] = 1.0f;
-    m_40.m_id = 0;
-    m_40.m_kind = 0;
+    m_40.m_words[0] = 0;
+    m_40.m_words[1] = 0;
     m_40.m_index = 0xffffffffu;
-    m_4c.m_id = 0;
-    m_4c.m_kind = 0;
+    m_4c.m_words[0] = 0;
+    m_4c.m_words[1] = 0;
     m_4c.m_index = 0xffffffffu;
     m_08 = 0x100000u;
     m_40 = sub_0af6720(*(const char* const*)((const uint8_t*)pDef + 0x18), 0);
@@ -146,7 +146,7 @@ void Unk_Hud14c7d10::vf_10()
 
 // @func 0x0061d4e0
 // Slot +0x18: draws the head record; the last flag is set when nothing follows it.
-void Unk_Hud14c7d10::vf_18(void* pBatch)
+void Unk_Hud14c7d10::Draw(void* pBatch)
 {
     if (!Unk_NetIsNetGame())
         return;

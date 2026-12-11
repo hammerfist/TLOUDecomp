@@ -15,23 +15,17 @@
 #include "unk/simd-vec.h"
 #include "unk/bound-frame.h"   // BoundFrame, Locator
 #include "unk/feature.h"       // Unk_FeatureEdgeRef
+#include "unk/gamelib-player.h" // MoveActionController
 
 class Character;
 class Unk_MoveAction;
 
 // The controller the jump virtuals receive (rsi).  A move action controller (CreateAction
 // 0x7f4b40 and 0x7f4cd0 are called on it [V 0x5801ad, 0x580264]) owned by the player (+0x118)
-// with at least one more virtual at +0xb0 [V 0x57faba].  Class UNRESOLVED; this is a view of the
-// part the jump TUs touch (same approach as the MoveActionController views of player-flame.cpp
-// and player-pickup.cpp).
-class Unk_JumpController
+// with at least one more virtual at +0xb0 [V 0x57faba].  Derived class UNRESOLVED; the base is
+// MoveActionController (unk/gamelib-player.h; switched from a local view by o55-gmac-1).
+class Unk_JumpController : public MoveActionController
 {
-public:
-    void CreateAction(int id);                                 // 0x7f4b40 [N] (MoveActionController)
-    void sub_07f4cd0(int channel, Unk_MoveAction* pAction);    // 0x7f4cd0 (MoveActionController)
-
-    uint8_t    pad_00[0x118];
-    Character* m_pOwner;   // +0x118 [V] the player
 };
 
 // Jump description interface.  43 virtual slots [V vtables 0x14bf908 (TU 564) and 0x14bfa98
@@ -129,5 +123,17 @@ bool    sub_0496b10(void* pEdges, const Locator& loc, BoundFrame* pFrame, Unk_Fe
 // Locator adjusted to an edge (sret; the locator is passed by value, the caller copies it
 // [V 0x58033b]).  [V abi 0x495670]
 Locator sub_0495670(Locator loc, const Unk_FeatureEdgeRef* pEdge);
+
+// Appended by o55-gply-7 (cover-ap-tracker.cpp 0x43b470): player-jump.cpp (TU 572), not
+// reconstructed.  The four vectors and the up vector arrive by value (hidden copies), the result
+// point through pOut, the angle (45.0 at the caller) in xmm0; bool in al.  Roles [I]. [V abi]
+bool sub_059bc50(Unk_Vec4 a, Unk_Vec4 b, Unk_Vec4 c, Unk_Vec4 d, Unk_Vec4* pOut, Unk_Vec4 up, float angle);
+
+// player-climb-jumps-new.cpp (TU 568, not reconstructed); appended by o55-gply-9 for throw-arc.cpp.
+// Anim track of animId (sret, 0x20 bytes); *ppCache holds the anim entry looked up last (reused
+// when its +8 equals animId) [V 0x588de1..0x588e18].  Roles [I].
+struct Unk_AnimTrack;   // unk/anim-layer.h
+class Character;
+Unk_AnimTrack sub_0588dc0(Character* pChar, uint32_t animId, Unk_AnimTrack* pTrack, void** ppCache);   // 0x588dc0
 
 #endif // UNK_PLAYER_JUMPS_H

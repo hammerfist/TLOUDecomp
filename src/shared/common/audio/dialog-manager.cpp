@@ -18,6 +18,7 @@
 #include "unk/ndlib-io.h"
 #include "unk/ndlib-util.h"
 #include "unk/msg.h"
+#include "unk/region.h"
 #include <string.h>
 
 void *operator new(size_t size);
@@ -218,6 +219,159 @@ void RequestNextDialog(void *, const ConversationHandle *conversation, void *arg
     sub_0024380(request, facts);
     sub_0024560(g_001566e08, request);
 }
+
+// @func 0x00017bd0
+uint32_t sub_0017bd0(void) {
+    return *reinterpret_cast<const uint32_t *>(
+        reinterpret_cast<const uint8_t *>(&g_001565d98) + 0x10c);
+}
+
+// @func 0x00017be0
+uint32_t sub_0017be0(void) {
+    return *reinterpret_cast<const uint32_t *>(
+        reinterpret_cast<const uint8_t *>(&g_001565d98) + 0x110);
+}
+
+// @func 0x00017bf0
+void sub_0017bf0(void *, uint32_t key) {
+    const int32_t count = g_001565d98.field_100;
+    if (count <= 0)
+        return;
+
+    const uint32_t frame = *reinterpret_cast<const uint32_t *>(
+        reinterpret_cast<const uint8_t *>(g_1524a70.field_18) + 0x58);
+    for (int32_t i = 0; i < count; ++i) {
+        const uintptr_t tableAddress = static_cast<uintptr_t>(g_001565d98.field_80[i]) + 8;
+        auto *entry = static_cast<uint8_t *>(sub_0bbdbf0(
+            reinterpret_cast<const Unk_DcHashTable *>(tableAddress), key));
+        if (entry != nullptr) {
+            *reinterpret_cast<uint32_t *>(entry + 0x24) = *reinterpret_cast<const uint32_t *>(
+                reinterpret_cast<const uint8_t *>(g_1524a70.field_00) + 0x2eac);
+            *reinterpret_cast<uint32_t *>(entry + 0x20) = frame;
+        }
+    }
+}
+
+// @func 0x00017b70
+void sub_0017b70(void *, Unk_BoxedValue *out, Unk_VoxRemap *const *remaps, int32_t count) {
+    int32_t result = static_cast<int32_t>(0xc0000000u);
+    if (count > 0) {
+        const uint32_t frame = *reinterpret_cast<const uint32_t *>(
+            reinterpret_cast<const uint8_t *>(g_1524a70.field_00) + 0x2eac);
+        for (int32_t i = 0; i < count; ++i) {
+            const uint64_t packed = *reinterpret_cast<const uint64_t *>(
+                reinterpret_cast<const uint8_t *>(remaps[i]) + 0x20);
+            if (static_cast<uint32_t>(packed >> 32) == frame) {
+                const int32_t candidate = static_cast<int32_t>(packed);
+                if (result < candidate)
+                    result = candidate;
+            }
+        }
+    }
+    *reinterpret_cast<uint32_t *>(&out->m_value) = static_cast<uint32_t>(result);
+    out->m_type = 2;
+}
+
+// @func 0x00017ee0
+void sub_0017ee0(void *) {}
+
+// @func 0x00017ef0
+void sub_0017ef0(void *self) {
+    ::operator delete(self);
+}
+
+// @func 0x00017f00
+void sub_0017f00(void *) {}
+
+// @func 0x00017f10
+void sub_0017f10(void *) {}
+
+// @func 0x00017f20
+void sub_0017f20(void *) {}
+
+// @func 0x00017fb0
+void sub_0017fb0(void *) {}
+
+// @func 0x00017fc0
+bool sub_0017fc0(const uint8_t *self) {
+    return (self[0x42] & 8) == 0;
+}
+
+// @func 0x00017fd0
+uint32_t sub_0017fd0(void *) {
+    return 0;
+}
+
+// @func 0x00017fe0
+void *sub_0017fe0(const uint8_t *self) {
+    return *reinterpret_cast<void *const *>(self + 0x78);
+}
+
+// @func 0x00017ff0
+uint32_t sub_0017ff0(void *) {
+    return 0;
+}
+
+// @func 0x000180c0
+bool sub_00180c0(const uint8_t *self, uint32_t key, const bool *defaultValue) {
+    const uint8_t *object = *reinterpret_cast<const uint8_t *const *>(self + 0x58);
+    if (object != nullptr) {
+        const auto *table = *reinterpret_cast<const Unk_EntityDbTable *const *>(object + 0x68);
+        const Unk_EntityDbValue *value = sub_079ea80(table, key);
+        if (value != nullptr)
+            return sub_079eb50(value, defaultValue);
+    }
+    return *defaultValue != false;
+}
+
+// @func 0x00018100
+int32_t sub_0018100(const uint8_t *self, uint32_t key, const int32_t *defaultValue) {
+    const uint8_t *object = *reinterpret_cast<const uint8_t *const *>(self + 0x58);
+    if (object != nullptr) {
+        const auto *table = *reinterpret_cast<const Unk_EntityDbTable *const *>(object + 0x68);
+        const Unk_EntityDbValue *value = sub_079ea80(table, key);
+        if (value != nullptr)
+            return sub_079eb40(value, defaultValue);
+    }
+    return *defaultValue;
+}
+
+// @func 0x00018140
+float sub_0018140(const uint8_t *self, uint32_t key, const float *defaultValue) {
+    const uint8_t *object = *reinterpret_cast<const uint8_t *const *>(self + 0x58);
+    if (object != nullptr) {
+        const auto *table = *reinterpret_cast<const Unk_EntityDbTable *const *>(object + 0x68);
+        const Unk_EntityDbValue *value = sub_079ea80(table, key);
+        if (value != nullptr)
+            return sub_079ebe0(value, defaultValue);
+    }
+    return *defaultValue;
+}
+
+// @func 0x00018180
+uint32_t sub_0018180(const uint8_t *self, uint32_t key, const uint32_t *defaultValue) {
+    const uint8_t *object = *reinterpret_cast<const uint8_t *const *>(self + 0x58);
+    if (object != nullptr) {
+        const auto *table = *reinterpret_cast<const Unk_EntityDbTable *const *>(object + 0x68);
+        const Unk_EntityDbValue *value = sub_079ea80(table, key);
+        if (value != nullptr)
+            return sub_079eba0(value, defaultValue);
+    }
+    return *defaultValue;
+}
+
+// @func 0x000181c0
+const char *sub_00181c0(const uint8_t *self, uint32_t key, const char *const *defaultValue) {
+    const uint8_t *object = *reinterpret_cast<const uint8_t *const *>(self + 0x58);
+    if (object != nullptr) {
+        const auto *table = *reinterpret_cast<const Unk_EntityDbTable *const *>(object + 0x68);
+        const Unk_EntityDbValue *value = sub_079ea80(table, key);
+        if (value != nullptr)
+            return sub_079ebd0(value, defaultValue);
+    }
+    return *defaultValue;
+}
+
 bool sub_0015160(Process *, void *);
 
 // @func 0x00014d40
@@ -854,6 +1008,123 @@ void sub_00172f0(void *manager, uint32_t flags, const Process *firstSpeaker,
         *reinterpret_cast<const uint32_t *>(reinterpret_cast<const uint8_t *>(thirdSpeaker) + 0xa8),
     };
     RequestDialog(manager, flags, 3, speakerIds, facts, conversation, context);
+}
+
+// @func 0x00017340
+void sub_0017340(void *manager, uint32_t flags, const Process *firstSpeaker,
+                 const Process *secondSpeaker, const Process *thirdSpeaker,
+                 const Process *fourthSpeaker, const FactDictionary *facts,
+                 const ConversationHandle *conversation, void *context) {
+    const uint32_t speakerIds[4] = {
+        *reinterpret_cast<const uint32_t *>(reinterpret_cast<const uint8_t *>(firstSpeaker) + 0xa8),
+        *reinterpret_cast<const uint32_t *>(reinterpret_cast<const uint8_t *>(secondSpeaker) + 0xa8),
+        *reinterpret_cast<const uint32_t *>(reinterpret_cast<const uint8_t *>(thirdSpeaker) + 0xa8),
+        *reinterpret_cast<const uint32_t *>(reinterpret_cast<const uint8_t *>(fourthSpeaker) + 0xa8),
+    };
+    RequestDialog(manager, flags, 4, speakerIds, facts, conversation, context);
+}
+
+// @func 0x000173a0
+void sub_00173a0(void *manager, uint32_t flags, Unk_SpeakerSelector *selector,
+                 const FactDictionary *facts, void *context) {
+    const uint32_t count = selector->m_numSpeakers;
+    if (count != 0) {
+        selector->vf_08();
+        RequestDialog(manager, flags, count, selector->m_speakers, facts,
+                      &g_16207d0, context);
+    } else if (context != nullptr) {
+        sub_0735fb0(context, flags, false);
+    }
+}
+
+// @func 0x00017420
+void *sub_0017420(void) {
+    const uint8_t *requestConfig = g_001622008;
+    const uint64_t threadOwnerTag = 0x4000000000000000ull;
+    auto *lock = reinterpret_cast<volatile uint8_t *>(g_001567820);
+
+    if (requestConfig[0x13] == 0) {
+        int64_t owner = GetActiveJobId();
+        if (owner < 0) {
+            Unk_Thread thread = GetCurrent();
+            owner = static_cast<int64_t>(reinterpret_cast<uintptr_t>(sub_0c823a0(&thread)) |
+                                         threadOwnerTag);
+        }
+
+        auto *ownerWord = reinterpret_cast<volatile uint64_t *>(lock);
+        for (;;) {
+            const uint64_t current = *ownerWord;
+            if (current == static_cast<uint64_t>(owner))
+                break;
+            uint64_t expected = 0;
+            if (!__atomic_compare_exchange_n(ownerWord, &expected, static_cast<uint64_t>(owner),
+                                             false, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST))
+                continue;
+            break;
+        }
+        ++*reinterpret_cast<volatile uint32_t *>(lock + 0x10);
+        __builtin_ia32_lfence();
+    }
+
+    Unk_AllocContext allocContext = {0x41};
+    auto *request = sub_0c81190(0x40, &allocContext);
+    // Preserve the observed call order: the request initializer runs before the null assert.
+    sub_0024350(request);
+    if (request == nullptr) {
+        RECON_ASSERTF(request != nullptr, "pRequest", "../../shared/src\\common/audio/vox.h",
+                      "AllocRequest", 0xfa,
+                      "Out of single-game-frame memory allocating a VoxRequestQueue::Request!");
+    }
+
+    if (*reinterpret_cast<volatile uint64_t *>(lock) != 0) {
+        __builtin_ia32_sfence();
+        int64_t owner = GetActiveJobId();
+        if (owner < 0) {
+            Unk_Thread thread = GetCurrent();
+            owner = static_cast<int64_t>(reinterpret_cast<uintptr_t>(sub_0c823a0(&thread)) |
+                                         threadOwnerTag);
+        }
+        if (*reinterpret_cast<volatile uint64_t *>(lock) == static_cast<uint64_t>(owner)) {
+            auto *depth = reinterpret_cast<volatile uint32_t *>(lock + 0x10);
+            --*depth;
+            if (*depth == 0)
+                __atomic_exchange_n(reinterpret_cast<volatile uint64_t *>(lock), 0,
+                                    __ATOMIC_SEQ_CST);
+        }
+    }
+    return request;
+}
+
+// INFERRED: local callback accumulator passed only from TU 10's region-tag traversal.
+struct Unk_0017920_Context {
+    Unk_Region *field_00[8];
+    uint32_t field_40[8];
+    Unk_Region *field_60[8];
+    uint32_t field_a0[8];
+    uint32_t field_c0;
+    uint32_t field_c4;
+};
+
+// @func 0x00017920
+bool sub_0017920(Unk_Region *region, void *, Unk_0017920_Context *context) {
+    if (region != nullptr && context != nullptr) {
+        uint32_t value = 0;
+        if (sub_0805ff0(region, 0xcc2cd4bc, &value) && value != 0 &&
+            context->field_c4 <= 7) {
+            context->field_60[context->field_c4] = region;
+            context->field_a0[context->field_c4] = value;
+            ++context->field_c4;
+        }
+
+        value = 0;
+        if (sub_0805ff0(region, 0xb03dbac2, &value) && value != 0 &&
+            context->field_c0 <= 7) {
+            context->field_00[context->field_c0] = region;
+            context->field_40[context->field_c0] = value;
+            ++context->field_c0;
+        }
+    }
+    return true;
 }
 
 // @func 0x00018200

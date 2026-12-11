@@ -948,4 +948,22 @@ struct Unk_02b5a40
     Unk_Vec4 sub_02b5d80(float dt, float omega);     // advance m_pos along the path, return it
 };
 
+// camera-manager.cpp (TU 741) GetPtr 0x747420 [N string-evidence, lead]: asserts
+// 'index >= 0 && index < kNumScreens', returns the screen's manager process (access hooks) or NULL.
+// Appended by o55-ghud-2 (tu_0377.cpp only tests the result).
+Unk_CameraManager* GetPtr(I32 index);
+
+// camera-interface.cpp (TU 337, not reconstructed); appended by o55-gmac-1 for
+// player-move-scripted.cpp.  Forwards to camera-manager.cpp's Get(index) (0x748060) and then to
+// 0x749c20 with (*pCamera, the 8 bytes at pParams, p).  rdx is never read [V abi 0x28c780].
+// Roles UNRESOLVED.
+void sub_028c780(U32 index, void* const* pCamera, U32 unused, const uint64_t* pParams, void* p);   // 0x28c780
+// Object (.bss) whose address player-move-scripted.cpp passes as *pCamera [V 0x520a0d].
+extern uint8_t g_158ad80[];
+
+// camera-manager.cpp (TU 741).  Appended by o55-gbeh-5 (behavior-scavenge.cpp): a sphere (pPos,
+// radius) tested against a screen's camera (sub_0748060) [V abi 0x748160]; role [I] on screen.
+// nd-script-funcs.cpp keeps a private two-argument declaration (proposal: use this one).
+bool sub_0748160(I32 screen, const Unk_Vec4* pPos, float radius);
+
 #endif // UNK_CAMERA_H

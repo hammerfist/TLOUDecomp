@@ -22,8 +22,9 @@
 
 #include <stdint.h>
 
-// 0x40 bytes [V: clear in sub_0afab80 reaches +0x38].  Offsets [V], roles from the uses.
-struct Unk_FgGeometry {
+// File-local (merge: renamed from Unk_FgGeometry, which unk/render.h now uses for another
+// record).  0x40 bytes [V: clear in sub_0afab80 reaches +0x38].  Offsets [V], roles from the uses.
+struct Unk_T1292Geometry {
     Unk_GeometryDesc*     m_00;   // +0x00 source (PrepareBinary(&m_00); passed as material / mesh source)
     Unk_GeoMeshGroup*     m_08;   // +0x08 new(0x10), sub_0b55140
     Unk_GeoMaterialGroup* m_10;   // +0x10 new(0x28), sub_0b54a50
@@ -36,7 +37,7 @@ struct Unk_FgGeometry {
 };
 
 void CreateForegroundJob(uint64_t pGeometry);
-void sub_0afac50(Unk_FgGeometry* self);
+void sub_0afac50(Unk_T1292Geometry* self);
 
 // @func 0x00afa9a0 sym=_ZL11sub_0afa9a0PcmPKcz
 // @func 0x00afaa60 sym=_ZL11sub_0afaa60PKcibS0_z
@@ -45,7 +46,7 @@ ND_TU_STATIC_HELPERS(sub_0afa9a0, sub_0afaa60)
 // @func 0x00afab80
 // INFERRED: initialiser (caller LoginResItem): clears +0x08..+0x30 and the job counter;
 // m_00 is left as is.
-void sub_0afab80(Unk_FgGeometry* self)
+void sub_0afab80(Unk_T1292Geometry* self)
 {
     self->m_08 = NULL;
     self->m_10 = NULL;
@@ -57,16 +58,16 @@ void sub_0afab80(Unk_FgGeometry* self)
 }
 
 // @func 0x00afaba0
-// Job entry point [N job name]: the argument is the Unk_FgGeometry.
+// Job entry point [N job name]: the argument is the Unk_T1292Geometry.
 void CreateForegroundJob(uint64_t pGeometry)
 {
-    sub_0afac50((Unk_FgGeometry*)pGeometry);
+    sub_0afac50((Unk_T1292Geometry*)pGeometry);
 }
 
 // @func 0x00afabb0
 // INFERRED: starts CreateForegroundJob for this geometry (caller LoginResItem).  Unlike
 // sub_0b030d0 in bg-geometry.cpp it never waits for the job here.
-void sub_0afabb0(Unk_FgGeometry* self, Unk_GeometryDesc* pSource, Unk_GeoBuildArgs* pArgs,
+void sub_0afabb0(Unk_T1292Geometry* self, Unk_GeometryDesc* pSource, Unk_GeoBuildArgs* pArgs,
                  const char* name, uint8_t* pPackage)
 {
     self->m_28 = name;
@@ -86,7 +87,7 @@ void sub_0afabb0(Unk_FgGeometry* self, Unk_GeometryDesc* pSource, Unk_GeoBuildAr
 // @func 0x00afac50
 // Job body: builds the mesh and material groups inside a level-memory scope of the package,
 // then runs the build-argument pass when there are arguments.
-void sub_0afac50(Unk_FgGeometry* self)
+void sub_0afac50(Unk_T1292Geometry* self)
 {
     uint64_t levelMem[0x70 / 8];   // scoped level allocator [V frame 0xafac57]
     sub_0986f20(levelMem, self->m_20, "", 0, "");
@@ -119,7 +120,7 @@ void sub_0afac50(Unk_FgGeometry* self)
 // Callers LoginStep / Login (level.cpp, declared there with a void* argument).
 bool sub_0afad40(void* p)
 {
-    Unk_FgGeometry* self = (Unk_FgGeometry*)p;
+    Unk_T1292Geometry* self = (Unk_T1292Geometry*)p;
     bool done = true;
     if (self->m_38 != NULL) {
         if (self->m_38->field_20 != 0) {
@@ -137,7 +138,7 @@ bool sub_0afad40(void* p)
 // Caller sub_079bd80 (level.cpp, declared there with a void* argument).
 void sub_0afad80(void* p)
 {
-    Unk_FgGeometry* self = (Unk_FgGeometry*)p;
+    Unk_T1292Geometry* self = (Unk_T1292Geometry*)p;
     uint64_t levelMem[0x70 / 8];   // [V frame 0xafad85]
     sub_0986f20(levelMem, self->m_20, "", 0, "");
     if (self->m_38 != NULL) {
@@ -163,7 +164,7 @@ void sub_0afad80(void* p)
 // with void* types; the result is sub_0b60b90's Unk_GeoDescGeom*.
 void* sub_0afae20(void* pMeshData, const char* prototypeName)
 {
-    Unk_FgGeometry* self = (Unk_FgGeometry*)pMeshData;
+    Unk_T1292Geometry* self = (Unk_T1292Geometry*)pMeshData;
     if (self->m_08 != NULL)
         return sub_0b60b90(self->m_00, prototypeName);
     MsgSetThreadChannel(6);

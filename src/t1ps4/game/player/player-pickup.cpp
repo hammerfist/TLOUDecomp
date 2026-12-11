@@ -6,8 +6,7 @@
 // allocated by the factory 0x4486e0, called from player.cpp 0x49d6b0).  It derives from the
 // move action controller of gamelib/player/moveactioncontroller.cpp (TU 829; constructor
 // 0x7f4ad0, vtable 0x14e3a80, AllocatorHeap at +0x10, owner at +0x118), whose class is
-// file-local there: this file keeps its own view of it, like player-face.cpp and
-// player-hands.cpp (proposal: move MoveActionController into unk/gamelib-player.h).
+// declared in unk/gamelib-player.h (MoveActionController; moved there by o55-gmac-1).
 //
 // The controller queues up to 16 pickup processes (handles at +0x130, count at +0x230), picks
 // an animation id (+0x234) for the first one from the pickup's height (sub_04b3490: below 0.6,
@@ -37,33 +36,11 @@
 #include "unk/game-net.h"         // g_151dbf8 (sub_038d380)
 #include "unk/game-interactable.h"   // ItemPickup, sub_02c0810
 #include "unk/game-player.h"      // sub_04e6af0, sub_04b3490
-#include "../../../shared/corelib/memory/allocator-heap.h"   // AllocatorHeap
+#include "unk/gamelib-player.h"   // MoveActionController (moveactioncontroller.cpp, TU 829)
 
 #define UNK_VCALL(R, obj, off, ...) \
     ((R(*)(void*, ##__VA_ARGS__))((*(void***)(obj))[(off) / 8]))
 #define UNK_AT(T, p, off) (*(T*)((U8*)(p) + (off)))
-
-// View of MoveActionController (moveactioncontroller.cpp, TU 829): only what this TU uses.  The
-// destructor is inline: the derived destructors store the base vtable and destroy the heap
-// [V 0x4488d0].
-class Unk_PickupCtrlBase
-{
-public:
-    Unk_PickupCtrlBase();                                                 // 0x7f4ad0
-    virtual ~Unk_PickupCtrlBase() {}
-    virtual void vf_10(void* a1, void* pSequencer);                       // +0x10 0x7f4b10
-    virtual void vf_18(intptr_t delta, uintptr_t lo, uintptr_t hi);       // +0x18 0x7f4f90 relocate
-    virtual void vf_20();                                                 // +0x20 0x7f4b30
-    virtual void vf_28();                                                 // +0x28 0x439ac0
-
-    U64           field_08;
-    AllocatorHeap m_heap;      // +0x010
-    U64           pad_108;
-    I32           field_110;
-    U32           pad_114;
-    Character*    m_pOwner;    // +0x118 [V] the player
-    void*         field_120;
-};
 
 // Process handle with a clearing constructor (each of the 16 is stored as {NULL, 0} by the
 // factory [V 0x448753..0x448899]).
@@ -77,7 +54,7 @@ struct Unk_PickupHandle
     Process* ToProcess() const { return Unk_ProcessFromHandle(m_pRec, m_id); }
 };
 
-class Unk_14b54b0 : public Unk_PickupCtrlBase
+class Unk_14b54b0 : public MoveActionController
 {
 public:
     // The factory zero-fills the base part (0x128 bytes) before the base constructor runs
@@ -137,7 +114,7 @@ Unk_14b54b0::~Unk_14b54b0()
 // @func 0x00448920
 void Unk_14b54b0::vf_18(intptr_t delta, uintptr_t lo, uintptr_t hi)
 {
-    Unk_PickupCtrlBase::vf_18(delta, lo, hi);
+    MoveActionController::vf_18(delta, lo, hi);
 }
 
 // @func 0x00448930

@@ -1,0 +1,940 @@
+// shared/src/common/audio/vox.cpp (TU 16, 0x1e990..0x2ec00, 220 functions).
+// Path evidence: unique source-path string in the image. Reconstructing agent: codex-third.
+
+#include <string.h>
+
+#include "compat/stdio.h"
+#include "unk/corelib-memory.h"
+#include "unk/hash.h" // sub_0c685e0 (FNV-1a 32)
+#define UNK_HASHTABLE_H_FILE "../../shared/src\\corelib/containers/hashtable.h"
+#include "unk/assert.h"
+#include "compat/ctype.h"
+#include "unk/common-audio.h"
+#include "unk/game-object.h" // Unk_StateRecord, sub_0a802a0
+#include "unk/memory.h" // Unk_SpinLockAcquire / Release
+#include "unk/msg.h" // ScopedTempAllocator
+#include "unk/ndlib-util.h" // Unk_RandomMother, sub_0c6f940
+#include "unk/script.h" // sub_0bc4d50
+#include "unk/sfx-process.h" // Unk_1622210, sub_0707190, sub_070d3d0
+#include "unk/ndlib-io.h" // PrefetchFile, g_1525260
+#include "unk/startup.h" // IsVoxLineInBank
+
+static char g_001566c30[0x100];
+U32 s_voxNumCharacters; // [N] assertion text at 0x1ebb8
+Unk_VoxCharacter *s_voxCharacterTable; // [N] assertion text at 0x1ebb8
+
+// @func 0x001e990
+// Compares at most count bytes through the platform's lowercase table and
+// returns only the sign of the first difference.
+int sub_001e990(const char *a, const char *b, size_t count)
+{
+    int16_t lower_a = 0;
+    int16_t lower_b = 0;
+    if (count != 0) {
+        do {
+            const uint8_t byte_a = (uint8_t)*a++;
+            const uint8_t byte_b = (uint8_t)*b++;
+            lower_a = _Getptolower()[byte_a];
+            lower_b = _Getptolower()[byte_b];
+            if (byte_b == 0 || (uint16_t)lower_a != (uint16_t)lower_b) {
+                break;
+            }
+            --count;
+        } while (count != 0);
+    }
+
+    const int difference = (int)lower_a - (int)lower_b;
+    if (difference < 0) {
+        return -1;
+    }
+    return difference == 0 ? 0 : 1;
+}
+
+// @func 0x001ea20
+// Returns the first address in a whose following bytes match b case-insensitively.
+const char *sub_001ea20(const char *a, const char *b)
+{
+    const size_t b_length = strlen(b);
+    const size_t a_length = strlen(a);
+    uint32_t remaining = (uint32_t)a_length - (uint32_t)b_length;
+    if ((int32_t)remaining < 0) {
+        return 0;
+    }
+    if (b_length == 0) {
+        return a;
+    }
+
+    for (;;) {
+        int16_t lower_a = 0;
+        uint16_t lower_b = 0;
+        size_t i = 0;
+        for (; i < b_length; ++i) {
+            const uint8_t byte_a = (uint8_t)a[i];
+            const uint8_t byte_b = (uint8_t)b[i];
+            lower_a = _Getptolower()[byte_a];
+            lower_b = (uint16_t)_Getptolower()[byte_b];
+            if (byte_b == 0 || (uint16_t)lower_a != lower_b) {
+                break;
+            }
+        }
+
+        if (i == b_length || (uint16_t)lower_a == lower_b) {
+            return a;
+        }
+        if (remaining == 0) {
+            return 0;
+        }
+        ++a;
+        --remaining;
+    }
+}
+
+// @func 0x001eb00
+// Clears and returns the 256-byte buffer passed as a string to the caller.
+char *sub_001eb00(uint32_t unused)
+{
+    (void)unused;
+    memset(g_001566c30, 0, sizeof(g_001566c30));
+    return g_001566c30;
+}
+
+// @func 0x001eb50
+// Searches the shared table while holding its spin lock.
+Unk_VoxCharacter *sub_001eb50(U32 characterId)
+{
+    Unk_SpinLockAcquire(&g_1567840);
+    RECON_ASSERT(s_voxNumCharacters == 0 || s_voxCharacterTable != 0,
+                 "s_voxNumCharacters == 0 || s_voxCharacterTable != NULL",
+                 "c:/perforce/discbot02/t1ps4final-1.11/shared/src/common/audio/vox.cpp",
+                 "FindCharacterVoxTableNoLock", 0x26a);
+
+    Unk_VoxCharacter *result = 0;
+    const U32 count = s_voxNumCharacters;
+    for (U32 i = 0; i < count; ++i) {
+        Unk_VoxCharacter *entry = (Unk_VoxCharacter *)((uint8_t *)s_voxCharacterTable + ((size_t)i << 5));
+        const U32 entryId = *(const U32 *)entry;
+        if (VoxTypesMatch(characterId, entryId)) {
+            result = entry;
+            break;
+        }
+    }
+
+    Unk_SpinLockRelease(&g_1567840);
+    return result;
+}
+
+// @func 0x001ec60
+// Searches the character table without acquiring its spin lock.
+Unk_VoxCharacter *sub_001ec60(U32 characterId)
+{
+    RECON_ASSERT(s_voxNumCharacters == 0 || s_voxCharacterTable != 0,
+                 "s_voxNumCharacters == 0 || s_voxCharacterTable != NULL",
+                 "c:/perforce/discbot02/t1ps4final-1.11/shared/src/common/audio/vox.cpp",
+                 "FindCharacterVoxTableNoLock", 0x26a);
+
+    Unk_VoxCharacter *result = 0;
+    if (s_voxNumCharacters != 0) {
+        U32 i = 0;
+        do {
+            const uint8_t *entry = (const uint8_t *)s_voxCharacterTable + ((size_t)i << 5);
+            const U32 entryId = *(const U32 *)entry;
+            if (VoxTypesMatch(characterId, entryId)) {
+                result = (Unk_VoxCharacter *)((uint8_t *)s_voxCharacterTable + ((size_t)i << 5));
+                break;
+            }
+            ++i;
+        } while (i < s_voxNumCharacters);
+    }
+    return result;
+}
+
+// @func 0x001ed20
+// Tests the special ids and the unordered pairs in the vox-character table.
+bool VoxTypesMatch(U32 a, U32 b)
+{
+    const U32 allTypes = 0x80e056d1;
+    if (b == allTypes || a == allTypes || a == b) {
+        return true;
+    }
+
+    const void *pVoxCharacters = sub_0bc4d50(0x9441df14, g_sidVox, 0);
+    if (pVoxCharacters == 0) {
+        RECON_ASSERT(false, "allowNull || pVoxCharacters",
+                     "c:/perforce/discbot02/t1ps4final-1.11/shared/src/common/audio/vox.cpp",
+                     "GetVoxCharactersVoiceArray", 0x178);
+        RECON_ASSERT(false, "pVoxCharacters",
+                     "c:/perforce/discbot02/t1ps4final-1.11/shared/src/common/audio/vox.cpp",
+                     "VoxTypesMatch", 0x496);
+    }
+
+    const U32 count = *(const U32 *)pVoxCharacters;
+    const uint8_t *entries = *(const uint8_t *const *)((const uint8_t *)pVoxCharacters + 8) + 0x18;
+    U32 first = 0;
+    U32 second = 0;
+    bool found = false;
+    for (U32 i = 0; i < count; ++i) {
+        const uint8_t *entry = entries + (size_t)i * 0x30;
+        const U32 entryId = *(const U32 *)entry;
+        if (entryId == b) {
+            first = b;
+            second = a;
+            found = true;
+            break;
+        }
+        if (entryId == a) {
+            first = a;
+            second = b;
+            found = true;
+            break;
+        }
+    }
+    if (!found) {
+        return false;
+    }
+
+    for (U32 i = 0; i < count; ++i) {
+        const uint8_t *entry = entries + (size_t)i * 0x30;
+        if (*(const U32 *)entry == first && *(const U32 *)(entry + 8) == second) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// @func 0x001ee60
+// Searches a local record list and falls back to the character's table.
+void *sub_001ee60(void *self, U32 id)
+{
+    const int8_t count = *(const int8_t *)((const uint8_t *)self + 0x17);
+    if (count != 0) {
+        const uint8_t *entries = *(const uint8_t *const *)((const uint8_t *)self + 0x20);
+        if (entries != 0) {
+            if (count <= 0) {
+                return 0;
+            }
+            const uint8_t *entry = entries;
+            for (int8_t i = 0; i < count; ++i, entry += 0x18) {
+                if (VoxTypesMatch(*(const U32 *)entry, id)) {
+                    return (void *)entry;
+                }
+            }
+            return 0;
+        }
+    }
+
+    Unk_VoxCharacter *character = sub_001eb50(id);
+    if (character == 0) {
+        return 0;
+    }
+    const U32 key = *(const U32 *)((const uint8_t *)self + 8);
+    const Unk_DcHashTable *table = character->field_08;
+    return (void *)sub_0bbdbf0(table, key);
+}
+
+// @func 0x001eef0
+// Searches the registered IGC modules and returns the first matching value.
+const void *LookupVoxIgcInfo(U32 id)
+{
+    RECON_ASSERT(g_sidVoxIgc[0] != 0, "g_sidVoxIgc[0] != INVALID_STRING_ID",
+                 "c:/perforce/discbot02/t1ps4final-1.11/shared/src/common/audio/vox.cpp",
+                 "LookupVoxIgcInfo", 0x2cc);
+
+    const void *result = 0;
+    for (int64_t i = 0; i < g_0015678b0; ++i) {
+        result = sub_0bc4d50(id, g_sidVoxIgc[i], 0);
+        if (result != 0) {
+            break;
+        }
+    }
+    return result;
+}
+
+// @func 0x001f020
+// Searches the base vox module, each IGC module, then the multiplayer module.
+const void *LookupVoxInfo(U32 id)
+{
+    RECON_ASSERT(g_sidVox != 0, "g_sidVox != INVALID_STRING_ID",
+                 "c:/perforce/discbot02/t1ps4final-1.11/shared/src/common/audio/vox.cpp",
+                 "LookupVoxInfo", 0x2f2);
+    RECON_ASSERT(g_sidVoxMp != 0, "g_sidVoxMp != INVALID_STRING_ID",
+                 "c:/perforce/discbot02/t1ps4final-1.11/shared/src/common/audio/vox.cpp",
+                 "LookupVoxInfo", 0x2f3);
+
+    const void *result = sub_0bc4d50(id, g_sidVox, 0);
+    if (result != 0) {
+        return result;
+    }
+
+    result = LookupVoxIgcInfo(id);
+    if (result != 0) {
+        return result;
+    }
+    return sub_0bc4d50(id, g_sidVoxMp, 0);
+}
+
+// @func 0x001efa0
+// Lazily caches and searches the module's identifier array.
+bool sub_001efa0(U32 id)
+{
+    if (g_0015678b8 == 0) {
+        const uint8_t *info = (const uint8_t *)LookupPointerInModule(0x4c77ba03, 0x64bc6080);
+        if (info != 0) {
+            const int32_t count = *(const int32_t *)info;
+            if (count > 0) {
+                g_0015678c0 = count;
+                g_0015678b8 = *(U32 *const *)(info + 8);
+            }
+        }
+    }
+
+    const int32_t count = g_0015678c0;
+    if (count <= 0) {
+        return false;
+    }
+    for (int64_t i = 0; i < count; ++i) {
+        if (g_0015678b8[i] == id) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// INFERRED: cursor fields follow the stack offsets initialized by sub_001f170.
+struct Unk_VoxLookupCursor
+{
+    const uint8_t *module; // +0x00
+    U32 characterId;       // +0x08
+    uint8_t hasLocalList;  // +0x0c
+    uint8_t pad_0d[3];
+    U32 index;             // +0x10
+};
+
+void *sub_001f260(Unk_VoxLookupCursor *cursor);
+
+// @func 0x001f170
+// Refreshes the cached vox entry for the requested character type.
+void sub_001f170(void *self, U32 characterType)
+{
+    uint8_t *state = (uint8_t *)self;
+    if (characterType != 0 && VoxTypesMatch(characterType, *(const U32 *)(state + 0x24))) {
+        return;
+    }
+
+    memset(state, 0, 0x1c);
+    const U32 lookupId = *(const U32 *)(state + 0x1c);
+    void *module = (void *)LookupVoxInfo(lookupId);
+    if (module == 0 || *(const U32 *)((const uint8_t *)module - 4) != 0xe3825e8d) {
+        return;
+    }
+
+    const uint8_t *moduleBytes = (const uint8_t *)module;
+    Unk_VoxLookupCursor cursor;
+    cursor.module = moduleBytes;
+    cursor.characterId = *(const U32 *)(state + 0x24);
+    cursor.hasLocalList = moduleBytes[0x17] != 0 &&
+                          *(const uint64_t *)(moduleBytes + 0x20) != 0;
+    cursor.index = 0;
+
+    void *tableResult;
+    while ((tableResult = sub_001f260(&cursor)) != 0) {
+        const uint8_t *resultBytes = (const uint8_t *)tableResult;
+        const int32_t count = *(const int32_t *)(resultBytes + 0x0c);
+        const uint8_t *entries = *(const uint8_t *const *)(resultBytes + 0x10);
+        if (entries == 0 || count <= 0) {
+            continue;
+        }
+
+        for (int32_t i = 0; i < count; ++i, entries += 8) {
+            if (*(const U32 *)entries == *(const U32 *)(state + 0x20)) {
+                *(void **)(state + 0x00) = module;
+                *(const uint8_t **)(state + 0x08) = entries;
+                *(void **)(state + 0x10) = tableResult;
+                *(int32_t *)(state + 0x18) = i;
+                return;
+            }
+        }
+    }
+}
+
+// @func 0x001f260
+// Advances the lookup cursor and returns the next matching entry result.
+void *sub_001f260(Unk_VoxLookupCursor *cursor)
+{
+    if (cursor->hasLocalList != 0) {
+        const U32 count = (U32)(int32_t)(int8_t)cursor->module[0x17];
+        if (cursor->index >= count) {
+            return 0;
+        }
+
+        const uint8_t *entries = *(const uint8_t *const *)(cursor->module + 0x20);
+        while (cursor->index < count) {
+            const U32 index = cursor->index;
+            const uint8_t *entry = entries + (size_t)index * 0x18;
+            if (VoxTypesMatch(*(const U32 *)entry, cursor->characterId)) {
+                cursor->index = index + 1;
+                return (void *)entry;
+            }
+            cursor->index = index + 1;
+        }
+        return 0;
+    }
+
+    const U32 count = s_voxNumCharacters;
+    if (cursor->index >= count) {
+        return 0;
+    }
+
+    while (cursor->index < count) {
+        const U32 index = cursor->index;
+        const uint8_t *entry = (const uint8_t *)s_voxCharacterTable + (size_t)index * 0x20;
+        cursor->index = index + 1;
+        if (VoxTypesMatch(cursor->characterId, *(const U32 *)entry)) {
+            const Unk_VoxCharacter *character = (const Unk_VoxCharacter *)entry;
+            const U32 moduleKey = *(const U32 *)(cursor->module + 8);
+            return (void *)sub_0bbdbf0(character->field_08, moduleKey);
+        }
+    }
+    return 0;
+}
+
+// @func 0x001f350
+// Looks up an id in the optional vox hash table.
+U64 sub_001f350(U32 id)
+{
+    if ((g_001566d40 & 1) != 1) {
+        return 0;
+    }
+
+    const U32 hash = sub_0c685e0(&id, 4, 0x811c9dc5);
+    const U32 bucketIndex = hash % (U32)g_0015667b4;
+    Unk_HashTable<U32, void*>::Node **buckets = g_001566778;
+    Unk_HashTable<U32, void*>::Node *node = buckets[bucketIndex];
+    if (node == 0) {
+        return 0;
+    }
+
+    while (node->key != id) {
+        node = node->next;
+        if (node == 0) {
+            return 0;
+        }
+    }
+
+    if (node == buckets[(U32)g_0015667b4]) {
+        return 0;
+    }
+    return (U64)(uintptr_t)node->value;
+}
+
+// @func 0x001fa50
+// Returns the presence and flag state of the matching optional table value.
+U32 sub_001fa50(U32 id)
+{
+    const U64 value = sub_001f350(id);
+    if (value == 0) {
+        return 0;
+    }
+    return *(const uint8_t *)((uintptr_t)value + 0x20) != 0 ? 2 : 1;
+}
+
+// @func 0x001faf0
+// Resolves the saved process handle, then dispatches vtable slot +0x180.
+void sub_001faf0(void)
+{
+    Process *process = Unk_ProcessFromHandle(g_1567f90.m_pRec, g_1567f90.m_id);
+    if (process == 0) {
+        return;
+    }
+
+    void **vtable = *(void ***)process;
+    ((void (*)(Process *))vtable[0x180 / sizeof(void *)])(process);
+}
+
+void sub_0022500(void *pMetadata);
+
+// @func 0x001fb80
+// Initializes the cached vox module ids, then synchronizes the SFX metadata block.
+void sub_001fb80(void)
+{
+    if (g_0015678b8 == 0) {
+        const uint8_t *info = (const uint8_t *)LookupPointerInModule(0x4c77ba03, 0x64bc6080);
+        if (info != 0) {
+            const int32_t count = *(const int32_t *)info;
+            if (count > 0) {
+                g_0015678c0 = count;
+                g_0015678b8 = *(U32 *const *)(info + 8);
+            }
+        }
+    }
+    sub_0022500(g_001567a00);
+}
+
+// @func 0x001fbd0
+// Tail-dispatches the vox metadata sync with the shared metadata block.
+void sub_001fbd0(void)
+{
+    sub_0022500(g_001567a00);
+}
+
+bool sub_0023a10(Process *process, void *pData);
+
+// @func 0x001fbe0
+// Walks the VoxTree with the vox-process flag callback.
+void sub_001fbe0(void)
+{
+    sub_0a7a750(&g_1769bb0, g_1769bb0.field_120, sub_0023a10, 0);
+}
+
+// @func 0x001fc00
+// Tail-dispatches another VoxTree walk with the same process callback.
+void sub_001fc00(void)
+{
+    sub_0a7a750(&g_1769bb0, g_1769bb0.field_120, sub_0023a10, 0);
+}
+
+// @func 0x001fc20
+// Tests the selected character-array fields for the requested id.
+bool IsVoxCharacterOrGroup(U32 id, bool testField08, bool testField18)
+{
+    const uint8_t *characters = (const uint8_t *)sub_0bc4d50(0x9441df14, g_sidVox, 0);
+    if (characters == 0) {
+        RECON_ASSERT(false, "allowNull || pVoxCharacters",
+                     "c:/perforce/discbot02/t1ps4final-1.11/shared/src/common/audio/vox.cpp",
+                     "GetVoxCharactersVoiceArray", 0x178);
+        RECON_ASSERT(false, "pVoxCharacters",
+                     "c:/perforce/discbot02/t1ps4final-1.11/shared/src/common/audio/vox.cpp",
+                     "IsVoxCharacterOrGroup", 0x4c3);
+    }
+
+    const U32 count = *(const U32 *)characters;
+    if (count == 0) {
+        return false;
+    }
+
+    const uint8_t *entries = *(const uint8_t *const *)(characters + 8);
+    for (U32 i = 0; i < count; ++i) {
+        const uint8_t *entry = entries + (size_t)i * 0x30;
+        if (testField08 && *(const U32 *)(entry + 8) == id) {
+            return true;
+        }
+        if (testField18 && *(const U32 *)(entry + 0x18) == id) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// @func 0x001fda0
+// Processes queued vox entries for at most the frame's two-millisecond budget.
+U32 sub_001fda0(void)
+{
+    Unk_SpinLockAcquire(&g_1567840);
+    if (g_001566d44 == 0) {
+        Unk_SpinLockRelease(&g_1567840);
+        return 0;
+    }
+
+    const float start = (float)__rdtsc();
+    const float budget = ((float)g_153d958 * 2.0f) / 1000.0f;
+    const float cutoff = start + budget;
+    const uint64_t tickLimit = cutoff >= 0x1p63f
+                                   ? (uint64_t)((int64_t)(cutoff - 0x1p63f) ^ INT64_MIN)
+                                   : (uint64_t)(int64_t)cutoff;
+
+    for (;;) {
+        const uint64_t queued = g_0015667d0[0];
+        const U32 moduleId = (U32)(queued >> 32);
+        ScriptModule *module = sub_0bbb8e0(moduleId);
+        if (module != 0) {
+            U32 index = g_001566d48;
+            const U32 count = (U32)module->m_numEntries;
+            while (index < count) {
+                const U32 entryIndex = index++;
+                g_001566d48 = index;
+                const uint8_t *entry = (const uint8_t *)module->m_entries + (size_t)entryIndex * 0x10;
+                if (*(const U32 *)(entry + 4) == 0xe3825e8d) {
+                    const void *object = *(const void *const *)(entry + 8);
+                    if (object != 0 && (((const uint8_t *)object)[0xd] & 1) != 0) {
+                        sub_001ffa0(*(const U32 *)entry, (U32)queued, 3);
+                        g_001566d48 += 1;
+                        if (__rdtsc() > tickLimit) {
+                            Unk_SpinLockRelease(&g_1567840);
+                            return 0;
+                        }
+                    }
+                }
+                index = g_001566d48;
+            }
+        }
+
+        const U32 previous = g_001566d44;
+        const U32 remaining = previous - 1;
+        g_001566d48 = 0;
+        g_001566d44 = remaining;
+        if (remaining == 0) {
+            Unk_SpinLockRelease(&g_1567840);
+            return 0;
+        }
+        for (U32 i = 0; i < previous; ++i) {
+            g_0015667d0[i] = g_0015667d0[i + 1];
+        }
+    }
+}
+
+// @func 0x001ffa0
+// Prefetches missing SFX files discovered in the requested vox tables.
+void sub_001ffa0(U32 entryId, U32 characterType, U32 mode)
+{
+    if (entryId == 0 || g_0015184fc != 0) {
+        return;
+    }
+
+    const U32 requestedType = characterType != 0 ? characterType : 0x80e056d1;
+    U32 time = sub_070d3d0(&g_1622210);
+    if (time < 1) {
+        time = 1;
+    }
+
+    const uint8_t *module = (const uint8_t *)LookupVoxInfo(entryId);
+    if (module == 0 || *(const U32 *)(module - 4) != 0xe3825e8d) {
+        return;
+    }
+
+    Unk_VoxLookupCursor cursor;
+    cursor.module = module;
+    cursor.characterId = requestedType;
+    cursor.hasLocalList = module[0x17] != 0 && *(const uint64_t *)(module + 0x20) != 0;
+    cursor.index = 0;
+
+    void *tableResult;
+    while ((tableResult = sub_001f260(&cursor)) != 0) {
+        uint8_t *result = (uint8_t *)tableResult;
+        const U32 previousTime = *(const U32 *)(result + 4);
+        if (previousTime != 0 && (int32_t)(time - previousTime) <= 0x15f8f) {
+            continue;
+        }
+        *(U32 *)(result + 4) = time;
+
+        const U32 count = *(const U32 *)(result + 0xc);
+        const U32 *ids = *(const U32 *const *)(result + 0x10);
+        if (ids == 0 || (int32_t)count <= 0) {
+            continue;
+        }
+
+        for (U32 i = 0; i < count; ++i) {
+            const U32 id = ids[i];
+            if (id == 0 || IsVoxLineInBank((int32_t)id)) {
+                continue;
+            }
+
+            char name[9];
+            snprintf(name, sizeof(name), "%X", id);
+            char path[0x400];
+            U32 outputState = 0;
+            const int resultCode = sub_0707190(&g_1622210, path, sizeof(path), name, 4, 0,
+                                               (uint64_t)(uintptr_t)&outputState);
+            if (resultCode <= 0 && outputState != 0) {
+                PrefetchFile(&g_1525260, path, (int)mode, 0, true);
+            }
+        }
+    }
+}
+
+// @func 0x0020170
+// Adds the id/type pair to the vox cache queue unless it is already present.
+void VoxCacheQueueAddCharacterNoLock(U32 id, U32 characterType)
+{
+    if (g_001566d44 >= 0x80) {
+        RECON_ASSERT(false, "s_voxCacheQueueSize < CHARACTER_CACHE_QUEUE_SIZE",
+                     "c:/perforce/discbot02/t1ps4final-1.11/shared/src/common/audio/vox.cpp",
+                     "VoxCacheQueueAddCharacterNoLock", 0x502);
+    }
+
+    U32 count = g_001566d44;
+    for (U32 i = 0; i < count; ++i) {
+        const uint64_t queued = g_0015667d0[i];
+        if ((U32)queued == id && (U32)(queued >> 32) == characterType) {
+            return;
+        }
+    }
+
+    g_0015667d0[count] = ((uint64_t)characterType << 32) | id;
+    g_001566d44 = count + 1;
+}
+
+// @func 0x0020220
+// Removes the first matching id/type pair from the vox cache queue.
+void sub_0020220(U32 id, U32 characterType)
+{
+    U32 count = g_001566d44;
+    if (count == 0) {
+        return;
+    }
+
+    U32 index = 0;
+    while (index < count) {
+        const uint64_t queued = g_0015667d0[index];
+        if ((U32)queued == id && (U32)(queued >> 32) == characterType) {
+            break;
+        }
+        ++index;
+    }
+    if (index == count) {
+        return;
+    }
+
+    --count;
+    for (; index < count; ++index) {
+        g_0015667d0[index] = g_0015667d0[index + 1];
+    }
+    g_001566d44 = count;
+}
+
+// @func 0x0020280
+// Forwards the vox cache queue update from the frame post-render hook.
+U32 sub_0020280(void)
+{
+    return sub_001fda0();
+}
+
+// @func 0x00202a0
+// Refreshes the selected vox entry list in the supplied lookup state.
+void sub_00202a0(void *pState)
+{
+    uint8_t *state = (uint8_t *)pState;
+    memset(state + 8, 0, 0x10);
+
+    const U32 moduleId = *(const U32 *)(state + 0x1c);
+    const uint8_t *module = (const uint8_t *)LookupVoxInfo(moduleId);
+    if (module == 0 || *(const U32 *)(module - 4) != 0xe3825e8d) {
+        *(void **)state = 0;
+        *(void **)(state + 0x10) = 0;
+        return;
+    }
+    *(const uint8_t **)state = module;
+
+    const U32 characterType = *(const U32 *)(state + 0x24);
+    const int8_t localCount = (int8_t)module[0x17];
+    const uint8_t *localEntries = *(const uint8_t *const *)(module + 0x20);
+    if (localCount != 0 && localEntries != 0) {
+        if (localCount > 0) {
+            for (int32_t i = 0; i < localCount; ++i) {
+                const uint8_t *entry = localEntries + (size_t)i * 0x18;
+                if (VoxTypesMatch(*(const U32 *)entry, characterType)) {
+                    *(const uint8_t **)(state + 0x10) = entry;
+                    const int32_t index = *(const int32_t *)(state + 0x18);
+                    const uint8_t *items = *(const uint8_t *const *)(entry + 0x10);
+                    *(const uint8_t **)(state + 8) =
+                        (const uint8_t *)((uintptr_t)items + (intptr_t)index * 8);
+                    return;
+                }
+            }
+        }
+    } else {
+        Unk_VoxCharacter *character = sub_001eb50(characterType);
+        if (character != 0) {
+            const U32 key = *(const U32 *)(module + 8);
+            void *table = sub_0bbdbf0(character->field_08, key);
+            if (table != 0) {
+                const uint8_t *tableBytes = (const uint8_t *)table;
+                *(void **)(state + 0x10) = table;
+                const uint8_t *items = *(const uint8_t *const *)(tableBytes + 0x10);
+                const int32_t index = *(const int32_t *)(state + 0x18);
+                *(const uint8_t **)(state + 8) =
+                    (const uint8_t *)((uintptr_t)items + (intptr_t)index * 8);
+                return;
+            }
+        }
+    }
+
+    *(void **)(state + 0x10) = 0;
+}
+
+// @func 0x001f600
+// Runs the selected Process vtable callback when the object type matches.
+bool sub_001f600(Process *process, void *pData)
+{
+    if (process != 0 && *(const U32 *)((const uint8_t *)process + 0x30) == 0x06981cdd) {
+        void **vtable = *(void ***)process;
+        ((void (*)(Process *, void *))vtable[0x1f0 / sizeof(void *)])(process, pData);
+    }
+    return true;
+}
+
+// @func 0x001f620
+// Bare return; the sole observed caller supplies no explicit arguments.
+void sub_001f620(void)
+{
+}
+
+// @func 0x001f630
+// Selects a random variation whose character id matches the requested id.
+U32 VoxPickCharacterVariation(U32 id)
+{
+    const uint8_t *characters = (const uint8_t *)sub_0bc4d50(0x9441df14, g_sidVox, 0);
+    if (characters == 0) {
+        RECON_ASSERT(false, "allowNull || pVoxCharacters",
+                     "c:/perforce/discbot02/t1ps4final-1.11/shared/src/common/audio/vox.cpp",
+                     "GetVoxCharactersVoiceArray", 0x178);
+        RECON_ASSERT(false, "pVoxCharacters",
+                     "c:/perforce/discbot02/t1ps4final-1.11/shared/src/common/audio/vox.cpp",
+                     "VoxPickCharacterVariation", 0x3cf);
+    }
+
+    const U32 count = *(const U32 *)characters;
+    if (count == 0) {
+        return id;
+    }
+
+    const uint8_t *entries = *(const uint8_t *const *)(characters + 8) + 0x18;
+    U32 matchCount = 0;
+    for (U32 i = 0; i < count; ++i) {
+        const U32 characterId = *(const U32 *)(entries + (size_t)i * 0x30 + 0x18);
+        if (characterId != 0 && characterId == id) {
+            ++matchCount;
+        }
+    }
+    if (matchCount == 0) {
+        return id;
+    }
+
+    ScopedTempAllocator temp("", 0, "");
+    U32 *variations = new U32[matchCount];
+    U32 nextVariation = 0;
+    for (U32 i = 0; i < count; ++i) {
+        const uint8_t *entry = entries + (size_t)i * 0x30;
+        const U32 characterId = *(const U32 *)(entry + 0x18);
+        if (characterId != 0 && characterId == id) {
+            variations[nextVariation++] = *(const U32 *)(entry + 8);
+        }
+    }
+
+    const U32 randomIndex = sub_0c6f870((Unk_RandomMother *)g_001566c18) % matchCount;
+    return variations[randomIndex];
+}
+
+// @func 0x0020b90
+// Bare return; no callers or table references identify a role.
+void sub_0020b90(void)
+{
+}
+
+// @func 0x0022040
+// Returns the address of the opaque state block; callers read its byte +0x11.
+uint8_t *sub_0022040(void)
+{
+    return g_001566d4c;
+}
+
+// @func 0x0020290
+// Tail thunk that seeds the state block with seed 0.
+void sub_0020290(void)
+{
+    sub_0c6f940((Unk_RandomMother *)g_001566c18, 0);
+}
+
+// @func 0x0023130
+// Returns the dword at 0x1566d58; its role is unresolved.
+uint32_t sub_0023130(void)
+{
+    return g_001566d58;
+}
+
+// @func 0x00231b0
+// Requests the VoxManager Active state using its state record.
+bool sub_00231b0(Process *p)
+{
+    return sub_0a802a0(p, &g_001567f70);
+}
+
+// @func 0x0027290
+// Returns true from a shared vtable slot; the slot's role is unresolved.
+bool sub_0027290(void *self)
+{
+    (void)self;
+    return true;
+}
+
+// @func 0x00231f0
+// Forwards the Process relocation virtual to the base implementation.
+void sub_00231f0(Process *self, I64 delta, uintptr_t lo, uintptr_t hi)
+{
+    self->Process::vf_10(delta, lo, hi);
+}
+
+// @func 0x00280d0
+// Returns the dword stored at receiver offset +0x280.
+uint32_t sub_00280d0(const void *self)
+{
+    return *(const uint32_t *)((const uint8_t *)self + 0x280);
+}
+
+// @func 0x00282e0
+// Returns the address at receiver offset +0x88.
+void *sub_00282e0(void *self)
+{
+    return (uint8_t *)self + 0x88;
+}
+
+// @func 0x00294b0
+// Returns the dword stored at receiver offset +0x29c.
+uint32_t sub_00294b0(const void *self)
+{
+    return *(const uint32_t *)((const uint8_t *)self + 0x29c);
+}
+
+// @func 0x0029590
+// Returns the dword stored at receiver offset +0x2a0.
+uint32_t sub_0029590(const void *self)
+{
+    return *(const uint32_t *)((const uint8_t *)self + 0x2a0);
+}
+
+// @func 0x002cf80
+// Stores the supplied dword at receiver offset +0x2ac.
+void sub_002cf80(void *self, uint32_t value)
+{
+    *(uint32_t *)((uint8_t *)self + 0x2ac) = value;
+}
+
+// @func 0x002d550
+// Bare return referenced by vtable slot 0x1474a90; role unresolved.
+void sub_002d550(void *self)
+{
+    (void)self;
+}
+
+// @func 0x002d560
+// Tail thunk to the inferred scalar deallocator; vtable slot 0x1474a98.
+void sub_002d560(void *self)
+{
+    sub_0c81050(self);
+}
+
+// @func 0x002de70
+// Bare return shared by multiple vtables; exact slot role unresolved.
+void sub_002de70(void *self)
+{
+    (void)self;
+}
+
+// @func 0x002de80
+// Bare return shared by multiple vtables; exact slot role unresolved.
+void sub_002de80(void *self)
+{
+    (void)self;
+}
+
+// @func 0x002de90
+// Tail thunk to the inferred scalar deallocator.
+void sub_002de90(void *self)
+{
+    sub_0c81050(self);
+}
+
+// @func 0x002e490
+// Bare return shared by many vtables; exact slot role unresolved.
+void sub_002e490(void *self)
+{
+    (void)self;
+}

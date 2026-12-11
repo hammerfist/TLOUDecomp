@@ -35,7 +35,7 @@ void Unk_Hud14c7c30::vf_10()
 //   * layout +0x6d0 with the parameter vector (2 pi * value - pi, seconds, 0, 0): a rectangle
 //     (layout +0x6e0, w, h, x, y scaled the same way) at the same place, colour (1, 1, 1, g_1526220).
 // Only the first 16 bytes of the second rectangle are set; its uv corners are not written.  [V]
-void Unk_Hud14c7c30::vf_18(void* pBatch)
+void Unk_Hud14c7c30::Draw(void* pBatch)
 {
     HudGameState* gs = g_15ffd00->m_gameState;
     const uint8_t* pLayout = Tu612_Layout();

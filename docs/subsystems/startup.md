@@ -58,6 +58,59 @@ matching message at each call site in main (confidence medium).
 
 ## 3. Stage details
 
+### Allocator vtable thunk (0x80f0) — verified
+
+`sub_00080f0` tail-calls the allocator base destructor at `0xc7e2e0`. It is
+referenced by the vtable slot at `0x14f43f8`; its sole argument is the receiver.
+The source wrapper compiles as `MATCH*`.
+
+### Unreferenced bare return (0x99f0) — verified
+
+`sub_00099f0` is a one-byte `ret` with no discovered callers or table
+references. It is kept as an unnamed, zero-argument `void` function; the image
+does not establish a role.
+
+`sub_0009a10` is another one-byte `ret` with no discovered callers or table
+references; its role also remains unresolved.
+
+`sub_0009ae0` has the same one-byte bare-return form and no discovered callers
+or table references. Its role is unresolved.
+
+### Shared allocator vtable zero return (0xa5c0) — verified
+
+`sub_000a5c0` writes zero to `EAX` and returns. Eight allocator-related vtable
+slots reference it. The receiver is unused. The local allocator declarations
+currently type `vf_50` as `void` (and leave the tracker slot unresolved); the
+zero return suggests both declarations need an integer return type. This is a
+header correction proposal for the allocator-header owner; the header was not
+changed here.
+
+`sub_000a730` is another shared allocator vtable zero return, referenced by
+seven slots. The local allocator header already identifies it as slot `+0xa0`
+with a `U32` result.
+
+`sub_000a740` returns false from slot `+0xa8`; nine vtable slots reference it.
+Its `(receiver, pointer, subtag)` signature follows the allocator declaration.
+
+`sub_000a750` returns a 64-bit zero from slot `+0xb0`; nine vtable slots
+reference it, and the existing allocator declaration specifies `U64`.
+
+`sub_000a760` is the no-op at slot `+0xc0`, referenced by nine allocator
+vtable slots; the local declaration specifies `void`.
+
+`sub_000a770` is another no-op, at slot `+0xc8`, also referenced by nine
+allocator vtable slots.
+
+`sub_000a780` is a bare-return vtable function referenced by three allocator
+tables. Its exact slot role is unresolved.
+
+### Unresolved bare return called by GameSystemInitInternal (0x9a00) — verified
+
+`sub_0009a00` is a one-byte `ret`. `GameSystemInitInternal` passes it the
+low 32 bits returned by `sub_0c7d010`; that callee returns a memory-map size.
+The function ignores the value, and its role and argument signedness remain
+unresolved.
+
 ### 3.1 InitExceptionHandler (0x83a430) — verified
 
 `sceCoredumpRegisterCoredumpHandler(&sub_08399f0, 0x200000, 0)`, result

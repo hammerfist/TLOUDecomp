@@ -184,7 +184,7 @@ Unk_14c8050::Unk_14c8050(const void* pHud)
     m_10 = 0;
     m_14 = 0;
     m_40 = 1.0f;
-    m_20 = **(void* const* const*)((const uint8_t*)pHud + 0x28);
+    Field20() = **(void* const* const*)((const uint8_t*)pHud + 0x28);
 }
 
 // @func 0x00626e30
@@ -488,7 +488,7 @@ void sub_0627730(float alpha)
 // g_15ffd00 +0x514 is set and sub_0af9ce0 accepts the "" texture, four black bars (alpha 1) are
 // drawn over a 1280 x 720 screen and sub_0af9ab0 flushes.  Finally obj +0x5c1 is cleared.  The quad
 // state's batch is left NULL; pBatch is only passed on.
-void Unk_14c8050::vf_18(void* pBatch)
+void Unk_14c8050::Draw(void* pBatch)
 {
     Unk_HudQuadState state;
     state.m_batch = NULL;
