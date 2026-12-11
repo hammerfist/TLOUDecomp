@@ -690,6 +690,13 @@ void sub_0020220(U32 id, U32 characterType)
     g_001566d44 = count;
 }
 
+// @func 0x0020280
+// Forwards the vox cache queue update from the frame post-render hook.
+U32 sub_0020280(void)
+{
+    return sub_001fda0();
+}
+
 // @func 0x001f600
 // Runs the selected Process vtable callback when the object type matches.
 bool sub_001f600(Process *process, void *pData)

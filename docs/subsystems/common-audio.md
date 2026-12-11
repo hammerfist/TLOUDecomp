@@ -380,6 +380,11 @@ missing pair returns without writes. It has no name evidence or discovered
 callers, so it remains address-named. It compiles with a size-only `MISMATCH`
 (344 bytes versus 94); no behavioral verification was run.
 
+`sub_0020280` (0x20280) forwards the return value of `sub_001fda0`; the
+original is a five-byte tail thunk called by `GameFramePostRenderUpdate`. It
+has no name evidence, so it remains address-named. The source compiles as a
+13-byte call/return wrapper (`MISMATCH`); no behavioral verification was run.
+
 `sub_001efa0` lazily queries `LookupPointerInModule(0x4c77ba03, 0x64bc6080)`
 when `g_0015678b8` is null. For a returned record with positive count, it caches
 the dword count at `0x15678c0` and the pointer at `0x15678b8`, then tests whether
