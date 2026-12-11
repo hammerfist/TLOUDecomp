@@ -243,6 +243,33 @@ const void *LookupVoxIgcInfo(U32 id)
     return result;
 }
 
+// @func 0x001efa0
+// Lazily caches and searches the module's identifier array.
+bool sub_001efa0(U32 id)
+{
+    if (g_0015678b8 == 0) {
+        const uint8_t *info = (const uint8_t *)LookupPointerInModule(0x4c77ba03, 0x64bc6080);
+        if (info != 0) {
+            const int32_t count = *(const int32_t *)info;
+            if (count > 0) {
+                g_0015678c0 = count;
+                g_0015678b8 = *(U32 *const *)(info + 8);
+            }
+        }
+    }
+
+    const int32_t count = g_0015678c0;
+    if (count <= 0) {
+        return false;
+    }
+    for (int64_t i = 0; i < count; ++i) {
+        if (g_0015678b8[i] == id) {
+            return true;
+        }
+    }
+    return false;
+}
+
 // @func 0x001f620
 // Bare return; the sole observed caller supplies no explicit arguments.
 void sub_001f620(void)

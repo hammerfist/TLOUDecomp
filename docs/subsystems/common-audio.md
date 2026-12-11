@@ -237,6 +237,12 @@ then uses the signed count at `0x15678b0` to query each module id with
 The function name and `g_sidVoxIgc` name come from assert text; the count's
 meaning and the global storage's owner / initialization are unresolved.
 
+`sub_001efa0` lazily queries `LookupPointerInModule(0x4c77ba03, 0x64bc6080)`
+when `g_0015678b8` is null. For a returned record with positive count, it caches
+the dword count at `0x15678c0` and the pointer at `0x15678b8`, then tests whether
+the input id appears in that array. The array and count globals' owner and
+initialization remain unresolved.
+
 `sub_001f620` is a one-byte `ret`. Its sole caller, `sub_006ded0`, makes no
 explicit argument setup before the call and continues with an allocation. It
 is reconstructed as an unnamed zero-argument `void` function; its role remains

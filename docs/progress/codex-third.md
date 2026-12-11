@@ -642,3 +642,13 @@
   compiler reports `MISMATCH` with 105 differing bytes (object and original
   are both 166 bytes). No behavioral verification was run.
 - Implementation commit: `2098c81` (`Reconstruct TU16 IGC info lookup`).
+
+### TU 16 lazy module-id membership check at 0x1efa0
+
+- Reconstructed `sub_001efa0` to look up the module table when its cached pointer
+  is null, cache the positive count and pointer, then test the input id against
+  the array. The storage owner and initialization of both globals remain
+  unresolved.
+- ABI check found no contradiction. All six common-audio TUs compile; the
+  current compiler reports `MISMATCH` (object size 127 bytes vs original 118).
+  No behavioral verification was run.
