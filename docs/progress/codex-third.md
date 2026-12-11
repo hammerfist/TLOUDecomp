@@ -604,4 +604,14 @@
   reports `MISMATCH` (object size 293 bytes vs original 315). No behavioral
   verification was run.
 - Implementation commit: `63c2b51` (`Reconstruct VoxTypesMatch lookup`).
+
+### TU 16 no-lock character-table scan at 0x1ec60
+
+- Reconstructed `sub_001ec60` to assert the table invariant, scan entries with
+  `VoxTypesMatch`, and return the first matching entry or null without taking
+  the spin lock. Its assert contains `FindCharacterVoxTableNoLock`; the shared
+  declaration and action/remap call sites retain the address-based symbol.
+- ABI check found no contradiction. All four `vox*` TUs compile; the current
+  compiler reports `MISMATCH` (object size 185 bytes vs original 177). No
+  behavioral verification was run.
 - Implementation commit: `17fba89` (`Reconstruct TU16 case-insensitive search`).

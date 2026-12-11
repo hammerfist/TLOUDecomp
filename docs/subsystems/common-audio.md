@@ -216,6 +216,12 @@ pair occurs in the 0x30-byte records beginning at the array pointer plus 0x18.
 The function name is supported by its assert function string. The owner and
 initialization of `g_001567860` remain unresolved.
 
+`sub_001ec60` performs the same character-table scan without taking
+`g_1567840`. It asserts the table invariant, calls `VoxTypesMatch` for each
+entry, and returns the first matching entry or null. Its assert contains the
+string `FindCharacterVoxTableNoLock`; the existing shared declaration and
+vox-action/vox-remap call sites continue to use the address-based symbol.
+
 `sub_001f620` is a one-byte `ret`. Its sole caller, `sub_006ded0`, makes no
 explicit argument setup before the call and continues with an allocation. It
 is reconstructed as an unnamed zero-argument `void` function; its role remains

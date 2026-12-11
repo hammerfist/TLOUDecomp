@@ -117,6 +117,31 @@ Unk_VoxCharacter *sub_001eb50(U32 characterId)
     return result;
 }
 
+// @func 0x001ec60
+// Searches the character table without acquiring its spin lock.
+Unk_VoxCharacter *sub_001ec60(U32 characterId)
+{
+    RECON_ASSERT(s_voxNumCharacters == 0 || s_voxCharacterTable != 0,
+                 "s_voxNumCharacters == 0 || s_voxCharacterTable != NULL",
+                 "c:/perforce/discbot02/t1ps4final-1.11/shared/src/common/audio/vox.cpp",
+                 "FindCharacterVoxTableNoLock", 0x26a);
+
+    Unk_VoxCharacter *result = 0;
+    if (s_voxNumCharacters != 0) {
+        U32 i = 0;
+        do {
+            const uint8_t *entry = (const uint8_t *)s_voxCharacterTable + ((size_t)i << 5);
+            const U32 entryId = *(const U32 *)entry;
+            if (VoxTypesMatch(characterId, entryId)) {
+                result = (Unk_VoxCharacter *)((uint8_t *)s_voxCharacterTable + ((size_t)i << 5));
+                break;
+            }
+            ++i;
+        } while (i < s_voxNumCharacters);
+    }
+    return result;
+}
+
 // @func 0x001ed20
 // Tests the special ids and the unordered pairs in the vox-character table.
 bool VoxTypesMatch(U32 a, U32 b)
