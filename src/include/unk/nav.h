@@ -1463,3 +1463,15 @@ public:
 };
 // TU 99: store the handle of pTurret (NULL: cleared) in pAp->m_hTurret.  [V 0x8f3c0]
 void sub_008f3c0(Unk_TurretActionPack* pAp, Process* pTurret);
+
+// action-pack-mgr-shared.cpp (TU 903) keeps this class file-local (same name, with its members);
+// the member declaration is repeated here so other TUs can call it on g_167b580.  Appended by
+// o55-gbeh-5 for behavior-scavenge.cpp (TU 152).  The callers pass the full 32-bit pack type
+// (0xac710202 in ecx, 0x1221a8) and the callee zero-extends cl itself (0x8a01b3): the original
+// parameter is probably 32-bit (proposal for TU 903's owner) [V]; kept identical to the definition.
+class Unk_ActionPackMgrShared
+{
+public:
+    uint32_t FindInRadius(Unk_ActionPack** pOut, uint32_t maxOut, uint8_t type, const Unk_Vec4& pos,
+                          float radius);   // 0x8a0130
+};

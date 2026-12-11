@@ -958,4 +958,9 @@ void sub_028c780(U32 index, void* const* pCamera, U32 unused, const uint64_t* pP
 // Object (.bss) whose address player-move-scripted.cpp passes as *pCamera [V 0x520a0d].
 extern uint8_t g_158ad80[];
 
+// camera-manager.cpp (TU 741).  Appended by o55-gbeh-5 (behavior-scavenge.cpp): a sphere (pPos,
+// radius) tested against a screen's camera (sub_0748060) [V abi 0x748160]; role [I] on screen.
+// nd-script-funcs.cpp keeps a private two-argument declaration (proposal: use this one).
+bool sub_0748160(I32 screen, const Unk_Vec4* pPos, float radius);
+
 #endif // UNK_CAMERA_H

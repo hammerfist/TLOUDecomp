@@ -218,3 +218,213 @@ public:
 
     U8 pad_38[0x100 - 0x38];   // UNRESOLVED: +0x38 a second vtable pointer (0x1481330), +0xb0 the params
 };   // 0x100 [V operator new 0x258211]
+
+// ---------------------------------------------------------------------------
+// Appended by o55-gbeh-5 for behavior-scavenge.cpp (TU 152); sub_0261960 (an AI skill) also builds
+// the parameters (0x122080) and the behaviour (0x122300).
+// BehaviorScavenge: type id 0xfcd4efb1, vtable 0x1482fa8 (18 slots), 0x120 bytes, type record
+// "BehaviorScavenge" with the parent "BehaviorFsm"; states "MovingTo", "Using", "ExitCap", "Exit".
+// ---------------------------------------------------------------------------
+class Unk_ActionPack;   // unk/nav.h
+
+// [N] class name: __FUNCTION__ 'BehaviorScavengeParams' of the assert in the constructor 0x122080.
+// 0x60 bytes [V: the behaviour's next member is at +0x100]; alignas(16) [I] gives that size.
+struct alignas(16) BehaviorScavengeParams
+{
+    BehaviorScavengeParams(const Unk_ActionPack* pAp, U32 arg);                         // 0x121ff0
+    BehaviorScavengeParams(Unk_Npc* pNpc, const Unk_Vec4& pos, U32 arg, float radius);  // 0x122080 [N]
+
+    U32                m_typeId;    // +0x00 [V] 0xfcd4efb1
+    Unk_ApHandle       m_hAp;       // +0x04 [V] the cinematic action pack to use
+    StringId32         field_08;    // +0x08 [V] the pack spawner's property 0x3b5e6df3: user id of a
+                                    //       process (sub_0a7a3d0) killed by ExitCap; not set without a pack
+    U32                field_0c;    // +0x0c [V] constructor argument; Unk_NavMoveParams::m_04 of the move
+    Unk_LookAimStorage m_lookAim;   // +0x10 [V] look/aim mode while scavenging
+    I32                field_50;    // +0x50 [V] use time in frames; <= 0: the pack's +0xbc (seconds) * 300
+};
+
+class BehaviorScavenge : public BehaviorFsm
+{
+public:
+    class MovingTo : public Unk_BehaviorFsmState
+    {
+    public:
+        MovingTo(const Unk_FsmStateDesc* pDesc) : Unk_BehaviorFsmState(pDesc) {}
+        virtual ~MovingTo();
+        virtual void OnEnter();     // 0x122a50
+        virtual bool vf_30();       // 0x122ab0
+        static Unk_BehaviorFsmState* StateFactory(const Unk_FsmStateDesc* pDesc, void* pMem);
+        BehaviorScavenge* Self() const { return (BehaviorScavenge*)m_pSelf; }
+    };
+    class Using : public Unk_BehaviorFsmState
+    {
+    public:
+        Using(const Unk_FsmStateDesc* pDesc) : Unk_BehaviorFsmState(pDesc) {}
+        virtual ~Using();
+        virtual void OnEnter();     // 0x122ba0
+        virtual void OnExit();      // 0x122c40
+        virtual bool vf_30();       // 0x122cb0
+        static Unk_BehaviorFsmState* StateFactory(const Unk_FsmStateDesc* pDesc, void* pMem);
+        BehaviorScavenge* Self() const { return (BehaviorScavenge*)m_pSelf; }
+    };
+    class ExitCap : public Unk_BehaviorFsmState
+    {
+    public:
+        ExitCap(const Unk_FsmStateDesc* pDesc) : Unk_BehaviorFsmState(pDesc) {}
+        virtual ~ExitCap();
+        virtual void OnEnter();     // 0x122e30
+        virtual bool vf_30();       // 0x122ed0
+        static Unk_BehaviorFsmState* StateFactory(const Unk_FsmStateDesc* pDesc, void* pMem);
+        BehaviorScavenge* Self() const { return (BehaviorScavenge*)m_pSelf; }
+    };
+    class Exit : public Unk_BehaviorFsmState
+    {
+    public:
+        Exit(const Unk_FsmStateDesc* pDesc) : Unk_BehaviorFsmState(pDesc) {}
+        virtual ~Exit();
+        virtual void OnEnter();     // 0x122f30 empty
+        virtual bool vf_30();       // 0x122f40
+        static Unk_BehaviorFsmState* StateFactory(const Unk_FsmStateDesc* pDesc, void* pMem);
+        BehaviorScavenge* Self() const { return (BehaviorScavenge*)m_pSelf; }
+    };
+
+    BehaviorScavenge(const void* pRawParams);                       // 0x122300
+    virtual ~BehaviorScavenge();                                    // 0x122980 / 0x1229d0
+    virtual void vf_30(Unk_BehaviorRunner* pNpc, void* pEvent);     // +0x30 0x122810
+    virtual void vf_48();                                           // +0x48 0x122830 empty
+    virtual void vf_50(Unk_Npc* pNpc);                              // +0x50 0x122510 start
+    virtual void vf_58(Unk_Npc* pNpc);                              // +0x58 0x122740 stop
+    virtual void vf_60(Unk_Npc* pNpc);                              // +0x60 0x1227e0 update
+    virtual U32  vf_80();                                           // +0x80 0x122a20 0xa0
+
+    static void* TypeFactory(void* pParams, void* pMem);            // 0x1222c0
+    Unk_ActionPack* sub_01226f0();                                  // the parameter pack
+    bool sub_0122700();                                             // go to Using
+    bool sub_0122720();                                             // go to MovingTo
+    bool sub_0122900();                                             // go to ExitCap
+    bool sub_0122960();                                             // go to Exit
+
+    BehaviorScavengeParams m_params;     // +0x0a0 [V]
+    I32               field_100;         // +0x100 [V] use time in frames (from m_params.field_50 on start)
+    U32               pad_104;
+    Unk_ProcessHandle m_hObj;            // +0x108 [V] process found by user id field_08 on start
+    bool              field_118;         // +0x118 [V] event 0x693a259d: stop (go to ExitCap)
+    bool              field_119;         // +0x119 [V] event 0xd6da24a7: stop using
+    U8                pad_11a[2];
+    U32               field_11c;         // +0x11c [V] npc (+0xf18)->+0x840 saved on start, restored on stop
+};   // 0x120 [V]
+
+// ---------------------------------------------------------------------------
+// Appended by o55-gbeh-5 for behavior-use-cap.cpp (TU 155); the AI skills sub_0246680, sub_02616b0,
+// sub_0269b80 and sub_026e3b0 build the parameters (0x128380) and the behaviour (0x128460).
+// BehaviorUseCap: type id 0x4cda7455, vtable 0x1483540 (18 slots), 0x100 bytes, type record
+// "BehaviorUseCap" with the parent "BehaviorFsm"; states "WaitingForNotBusy", "WaitingToPlayInPlace",
+// "MovingTo", "WaitingForMultiCapSynchronousPlay", "Using", "Exit".
+// ---------------------------------------------------------------------------
+class BehaviorUseCap : public BehaviorFsm
+{
+public:
+    // 0x50 bytes (the behaviour's next member is at +0xf0) [V].  Class name [I] (no image text).
+    struct Params
+    {
+        Params(const Unk_ActionPack* pAp, U32 arg);                                   // 0x128380
+        Params(Unk_Npc* pNpc, const Unk_Vec4* pPos, U32 arg, float radius);           // 0x1283b0
+
+        U32                m_typeId;    // +0x00 [V] 0x4cda7455
+        Unk_ApHandle       m_hAp;       // +0x04 [V] the cinematic action pack to use
+        U32                field_08;    // +0x08 [V] constructor argument; Unk_NavMoveParams::m_04 of the move
+        U32                pad_0c;
+        Unk_LookAimStorage m_lookAim;   // +0x10 [V] look/aim mode while using the pack
+    };
+
+    class WaitingForNotBusy : public Unk_BehaviorFsmState
+    {
+    public:
+        WaitingForNotBusy(const Unk_FsmStateDesc* pDesc) : Unk_BehaviorFsmState(pDesc) {}
+        virtual ~WaitingForNotBusy();
+        virtual void OnEnter();     // 0x128e00 empty
+        virtual bool vf_30();       // 0x128e10
+        static Unk_BehaviorFsmState* StateFactory(const Unk_FsmStateDesc* pDesc, void* pMem);
+        BehaviorUseCap* Self() const { return (BehaviorUseCap*)m_pSelf; }
+    };
+    class WaitingToPlayInPlace : public Unk_BehaviorFsmState
+    {
+    public:
+        WaitingToPlayInPlace(const Unk_FsmStateDesc* pDesc) : Unk_BehaviorFsmState(pDesc) {}
+        virtual ~WaitingToPlayInPlace();
+        virtual void OnEnter();     // 0x128e90 empty
+        virtual bool vf_30();       // 0x128ea0
+        static Unk_BehaviorFsmState* StateFactory(const Unk_FsmStateDesc* pDesc, void* pMem);
+        BehaviorUseCap* Self() const { return (BehaviorUseCap*)m_pSelf; }
+    };
+    class MovingTo : public Unk_BehaviorFsmState
+    {
+    public:
+        MovingTo(const Unk_FsmStateDesc* pDesc) : Unk_BehaviorFsmState(pDesc), field_1c(0) {}
+        virtual ~MovingTo();
+        virtual void OnEnter();     // 0x128f70
+        virtual bool vf_30();       // 0x128f90
+        static Unk_BehaviorFsmState* StateFactory(const Unk_FsmStateDesc* pDesc, void* pMem);
+        BehaviorUseCap* Self() const { return (BehaviorUseCap*)m_pSelf; }
+
+        I32 field_1c;               // +0x1c [V] npc clock frame on enter (not read in TU 155)
+    };
+    class WaitingForMultiCapSynchronousPlay : public Unk_BehaviorFsmState
+    {
+    public:
+        WaitingForMultiCapSynchronousPlay(const Unk_FsmStateDesc* pDesc) : Unk_BehaviorFsmState(pDesc) {}
+        virtual ~WaitingForMultiCapSynchronousPlay();
+        virtual void OnEnter();     // 0x1290a0
+        virtual void OnExit();      // 0x129100
+        virtual bool vf_30();       // 0x129120
+        static Unk_BehaviorFsmState* StateFactory(const Unk_FsmStateDesc* pDesc, void* pMem);
+        BehaviorUseCap* Self() const { return (BehaviorUseCap*)m_pSelf; }
+    };
+    class Using : public Unk_BehaviorFsmState
+    {
+    public:
+        Using(const Unk_FsmStateDesc* pDesc) : Unk_BehaviorFsmState(pDesc) {}
+        virtual ~Using();
+        virtual void OnEnter();     // 0x1291e0 empty
+        virtual void OnExit();      // 0x1291f0
+        virtual bool vf_30();       // 0x129260 [N assert function 'Eval']
+        static Unk_BehaviorFsmState* StateFactory(const Unk_FsmStateDesc* pDesc, void* pMem);
+        BehaviorUseCap* Self() const { return (BehaviorUseCap*)m_pSelf; }
+    };
+    class Exit : public Unk_BehaviorFsmState
+    {
+    public:
+        Exit(const Unk_FsmStateDesc* pDesc) : Unk_BehaviorFsmState(pDesc) {}
+        virtual ~Exit();
+        virtual void OnEnter();     // 0x129420 empty
+        virtual bool vf_30();       // 0x129430
+        static Unk_BehaviorFsmState* StateFactory(const Unk_FsmStateDesc* pDesc, void* pMem);
+        BehaviorUseCap* Self() const { return (BehaviorUseCap*)m_pSelf; }
+    };
+
+    BehaviorUseCap(const void* pRawParams);                         // 0x128460
+    virtual ~BehaviorUseCap();                                      // 0x128d30 / 0x128d80
+    virtual void vf_30(Unk_BehaviorRunner* pNpc, void* pEvent);     // +0x30 0x128b30
+    virtual void vf_48();                                           // +0x48 0x128b60 empty
+    virtual void vf_50(Unk_Npc* pNpc);                              // +0x50 0x128680 start
+    virtual void vf_58(Unk_Npc* pNpc);                              // +0x58 0x128a10 stop
+    virtual void vf_60(Unk_Npc* pNpc);                              // +0x60 0x128ad0 update
+    virtual U32  vf_80();                                           // +0x80 0x128dd0 0xa0
+
+    static void* TypeFactory(void* pParams, void* pMem);            // 0x128420
+    Unk_ActionPack* sub_01288d0();                                  // the parameter pack
+    bool sub_01288e0();                                             // go to WaitingForNotBusy
+    void sub_0128900(Unk_Npc* pNpc);                                // start playing (Using)
+    bool sub_01289d0();                                             // go to MovingTo
+    bool sub_01289f0();                                             // go to WaitingToPlayInPlace
+    bool sub_0128b40();                                             // go to Using
+    bool sub_0128c70();                                             // go to WaitingForMultiCapSynchronousPlay
+    bool sub_0128d10();                                             // go to Exit
+
+    Params m_params;    // +0x0a0 [V]
+    I32    field_f0;    // +0x0f0 [V] use time in frames: the pack's +0xbc (seconds) * 300
+    U8     field_f4;    // +0x0f4 [V] event 0x693a259d: stop (tested with != 0, so not a bool [I])
+    U8     pad_f5[3];
+    U32    field_f8;    // +0x0f8 [V] npc (+0xf18)->+0x840 saved on start, restored on stop
+    U32    pad_fc;
+};   // 0x100 [V]

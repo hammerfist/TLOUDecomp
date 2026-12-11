@@ -1206,4 +1206,11 @@ bool  sub_0137bf0(Character* pNpc, const Unk_Vec4* pPosWs, Unk_Vec4* pOut, float
 // through sub_0016fc0 (g_1565d90) [V]; a dialogue request [I].
 void  sub_0132e00(StringId32 a1, Character* pNpc, StringId32 a2);   // 0x132e00
 
+// Appended by o55-gbeh-5 for ai/behavior/behavior-use-cap.cpp (TU 155).  [V abi]; roles [I].
+// TU 102 (no path): a cinematic pack (type 0xac710202 is passed on, 0x90a51) for the NPC near *pPos
+// within radius, or NULL (radius < 0: NULL).
+Unk_ActionPack* sub_00909e0(Character* pNpc, const Unk_Vec4* pPos, float radius);   // 0x909e0
+// cinematic-action-pack.cpp (TU 101): sub_00900f0's record +0x30. [V 0x90319]
+U32             sub_0090310(const Unk_ActionPack* pAp, Character* pNpc);           // 0x90310
+
 #endif // UNK_GAME_AI_H
