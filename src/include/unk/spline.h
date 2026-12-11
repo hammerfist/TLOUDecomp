@@ -37,6 +37,10 @@ struct Unk_CatmullRomData
     U32                   pad_1c;
     const Unk_ParamEntry* m_tags;      // +0x20 [V 0x7800e0] 16-byte tag entries (TU 777 lookups)
     U32                   field_28;    // +0x28 [V 0x780960] tested by initTributaries
+    // Appended by o55-gspl-3 (spline-tracker.cpp): field_28 is also the control-point count
+    // bounding the index of get/set-spline-point [V 0x7c8a30, 0x7c8b60].
+    U32                   pad_2c;
+    Unk_Vec4*             m_points;    // +0x30 [V 0x7c8a30 read, 0x7c8b60 written] control points
 };
 
 // Forward-difference data of one segment (0x50 bytes) [V 0x7804c0 stride, stores].
@@ -324,5 +328,122 @@ void                sub_078b9e0(Unk_CatmullRom** ppSpline, I64 delta, uintptr_t 
 // o55-gply-5 (player-flame.cpp).
 void EvaluateLocal(const Unk_CatmullRom* p, I32 segment, float t, Unk_Vec4* pPos, Unk_Vec4* pOut2,
                    Unk_Vec4* pTangent);   // 0x786aa0 [DB name]
+
+// ---------------------------------------------------------------------------
+// Spline tracker (shared/src/gamelib/gameplay/spline-tracker.cpp, TU 806).  Moved here from
+// spline-tracker.cpp by o55-gspl-3 so that the vehicle tracker (TU 646, which embeds two of
+// them) shares one declaration; spline-tracker.cpp now uses this header's spline types.
+// Class name UNRESOLVED (Unk_SplineTracker INFERRED from the file name).
+// ---------------------------------------------------------------------------
+
+// catmull-rom.cpp (TU 769) functions called by the tracker.  Roles [I] from the call sites.
+void        sub_078b000(Unk_CatmullRomHandle* pHandle, const Unk_CatmullRom* p);   // handle of p (NULL: none)
+float       sub_0788d20(const Unk_CatmullRom* p, const void* pPos, I32* pHint);   // arc distance of the closest point
+const char* sub_0784d80(const Unk_CatmullRom* p);                               // spline name (for messages)
+void        sub_07835c0(Unk_CatmullRom* p);                                     // rebuild after a control point changed
+Unk_Vec4    sub_0786720(const Unk_CatmullRom* p, I32 segment, float t);         // tangent
+bool        sub_0785810(const Unk_CatmullRom* p);                               // looped
+// 0x789590: distance of a spawner along a spline; false when the spawner is not found.
+bool        sub_0789590(float* pOut, StringId32 spawnerId, StringId32 splineId, const char* who);
+
+// Queued transfer (0x28 bytes).
+struct Unk_SplineTransfer
+{
+    Unk_CatmullRomHandle m_spline;    // +0x00 target spline
+    union {
+        U64          m_value;         // +0x10
+        struct {
+            I32      m_mode;          // +0x10 0 none, 1 split (leave at m_point), 2 join (end of the current spline)
+            float    m_point;         // +0x14 transfer distance
+        };
+    };
+    Unk_CatmullRomHandle m_from;      // +0x18 spline the transfer leaves
+    Unk_SplineTransfer() : m_value(0)
+    {
+        sub_078b000(&m_spline, NULL);
+        sub_078b000(&m_from, NULL);
+    }
+};
+
+// Blend between the spline being left and the current one (0x38 bytes).  Member names
+// m_pSplineA / m_pSplineB from the asserts in GetCurrentPoint [N].
+struct Unk_SplineBlend
+{
+    const Unk_CatmullRom* m_pSplineA;  // +0x00
+    float                 m_distA;     // +0x08
+    I32*                  m_pHintA;    // +0x10 (relocated by sub_07c4dd0)
+    const Unk_CatmullRom* m_pSplineB;  // +0x18
+    float                 m_distB;     // +0x20
+    I32*                  m_pHintB;    // +0x28 (relocated by sub_07c4dd0)
+    float                 m_t;         // +0x30 0: A only, 1: B only
+};
+
+// Vtable 0x14dffb8: two slots, no destructor.  0x17c bytes (derived AutoSplineTracker data
+// starts at +0x17c).
+class Unk_SplineTracker
+{
+public:
+    Unk_SplineTracker();                                                 // 0x7c4a90
+    Unk_SplineTracker(const Unk_CatmullRom* pSpline, float distance);    // 0x7c4c00
+    virtual StringId32 vf_00() const;                                    // type id
+    virtual void       vf_08(const Unk_CatmullRom* pSpline, bool b);     // set the spline (b: used by the follower) [V]
+
+    static I32 sub_07c4a70(I32 mode);
+    void  sub_07c4da0(float distance);
+    void  sub_07c4dd0(I64 delta, uintptr_t lo, uintptr_t hi);
+    float sub_07c4e30() const;
+    bool  sub_07c4f50();
+    bool  SetupTransferRequest(const Unk_CatmullRom* pInitialSpline, const Unk_CatmullRom* pNewSpline,
+                               I32 mode, Unk_SplineTransfer* transfer);
+    bool  sub_07c5510(Unk_SplineTransfer* pOut, const Unk_CatmullRom* pNew, I32 mode,
+                      const Unk_CatmullRom* pCur);
+    bool  sub_07c5660(const Unk_CatmullRom* pSpline, I32 mode);
+    void  sub_07c50a0(const Unk_CatmullRom* pSpline, float offset);
+    bool  CheckForTransfer();
+    bool  sub_07c5bb0();
+    const Unk_SplineBlend* sub_07c5be0();
+    const Unk_CatmullRom* sub_07c5f60(I32 n) const;
+    bool  sub_07c6070(const Unk_CatmullRom* pSpline, float distance);
+    float DetermineDistancePastTransferPoint_m(const Unk_SplineTransfer* t) const;
+    bool  sub_07c6380(const Unk_SplineTransfer* t, float* pOut);
+    Unk_Vec4 GetCurrentPoint();
+    Unk_Vec4 GetCurrentTangent();
+    void  sub_07c6e70(const Unk_SplineTransfer* t) const;
+    const Unk_CatmullRom* GetLastTransferSpline() const;
+    bool  sub_07c5ba0() const;
+    StringId32 sub_07c6050() const;
+    void  sub_07c6180();
+    float sub_07c61c0() const;
+    void  sub_07c61d0(float v);
+    float sub_07c6370(bool b);
+    Unk_CatmullRom*       sub_07c6500();
+    const Unk_CatmullRom* sub_07c6560() const;
+    StringId32 sub_07c65c0() const;
+    void  sub_07c6630(const void* pPos);
+    float sub_07c66d0(float d) const;
+    float sub_07c66e0(float d, bool clamp) const;
+
+    U64                  pad_08;
+    Unk_Vec4             m_point;           // +0x10 cached GetCurrentPoint (field_50 bit 1)
+    Unk_Vec4             m_tangent;         // +0x20 cached GetCurrentTangent (field_50 bit 2)
+    Unk_CatmullRomHandle m_spline;          // +0x30
+    float                m_distance;        // +0x40 virtual distance
+    float                m_offset;          // +0x44 subtracted from spline distances
+    I32                  m_hint;            // +0x48 closest-point search hint, -1
+    I32                  field_4c;          // +0x4c -1; search hint on the spline being left
+    U32                  field_50;          // +0x50 cache bits (1 blend, 2 point, 4 tangent); 8 allows a big gap
+    U32                  pad_54;
+    I32                  field_58;          // +0x58 transfer ring: oldest slot
+    U32                  field_5c;          // +0x5c transfer ring: next slot
+    I32                  field_60;          // +0x60 queued transfers
+    U32                  pad_64;
+    Unk_SplineTransfer*  m_pTransfers;      // +0x68 ring storage (m_transfers)
+    I32                  m_maxTransfers;    // +0x70 4
+    U32                  pad_74;
+    Unk_SplineTransfer   m_transfers[4];    // +0x78
+    Unk_SplineTransfer   m_pending;         // +0x118
+    Unk_SplineBlend      m_blend;           // +0x140 (sub_07c5be0)
+    float                field_178;         // +0x178 >= 0
+};
 
 #endif // UNK_SPLINE_H

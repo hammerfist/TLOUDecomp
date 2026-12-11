@@ -29,74 +29,12 @@
 #include "unk/gamelib-script.h"
 #include "unk/game-object.h"
 #include "unk/msg.h"        // sub_0c84640 (PrintToActiveMsgOutput)   // NdGameObject slots +0x30 / +0x248 / +0x440 / +0x458
+#include "unk/spline.h"      // CatmullRom types, Unk_SplineTracker (moved there by o55-gspl-3)
 
-// ---- spline manager (TUs 768-769 catmull-rom.cpp, outside the batch; roles INFERRED) ----
-struct Unk_SplineTag              // 0x10 bytes [V stride]
-{
-    StringId32 m_key;             // +0x00
-    U32        pad_04;
-    U32        m_value;           // +0x08
-    U32        pad_0c;
-};
-struct Unk_SplineData             // DC spline data [V offsets]
-{
-    StringId32     m_nameId;      // +0x00 name id
-    U8             pad_04[0x0c];
-    U32            m_type;        // +0x10 set by set-spline-type
-    U32            pad_14;
-    U32            m_numTags;     // +0x18
-    U32            pad_1c;
-    Unk_SplineTag* m_tags;        // +0x20
-    U32            m_numPoints;   // +0x28 vertex count
-    U32            pad_2c;
-    Unk_Vec4*      m_points;      // +0x30 control points (16 bytes each)
-};
-struct Unk_Spline                 // object of a spline slot, 0x110 bytes
-{
-    U8              m_flags;      // +0x00 bit 2: deactivated (spline-activate) [V]
-    U8              pad_01[0x0f];
-    Unk_SplineData* m_pData;      // +0x10 spline data [V]
-    U8              pad_18[0x110 - 0x18];
-};
-struct Unk_SplineSlot             // 0x120 bytes [V stride]
-{
-    void*      m_pUsed;           // +0x00 non-NULL when the slot is in use
-    U64        pad_08;
-    Unk_Spline m_spline;          // +0x10
-};
-// Weak reference to a spline: slot index + data pointer (0x10 bytes).
-struct Unk_SplineHandle
-{
-    U32                   m_index;   // +0x00 0xffffffff = none
-    U32                   pad_04;
-    const Unk_SplineData* m_pData;   // +0x08 must equal the slot's spline data
-};
-// Position on a spline: segment index + parameter (returned packed in rax). [V]
-struct Unk_SplineParam
-{
-    I32   m_segment;
-    float m_t;
-};
-Unk_SplineSlot* sub_0782cd0(void* pLock);                                   // slot array
-void            sub_078b000(Unk_SplineHandle* pHandle, const Unk_Spline* pSpline);   // handle constructor
-float           sub_0785ea0(const Unk_Spline* pSpline);                  // length
-float           sub_0788d20(const Unk_Spline* pSpline, const void* pPos, I32* pHint);   // distance of the closest point
-const char*     sub_0784d80(const Unk_Spline* pSpline);                  // spline name (for messages)
-void            sub_07835c0(Unk_Spline* pSpline);                        // rebuild after a control point changed [I]
-Unk_SplineParam sub_0787200(const Unk_Spline* pSpline, float distance, I32* pHint);  // segment + t of a distance
-Unk_Vec4        sub_07855e0(const Unk_Spline* pSpline, I32 index);       // control point [I]
-Unk_Vec4        sub_0786340(const Unk_Spline* pSpline, I32 segment, float t);   // position [I]
-Unk_Vec4        sub_0786720(const Unk_Spline* pSpline, I32 segment, float t);   // tangent [I]
-U32             sub_0785870(const Unk_Spline* pSpline);                  // point count [I]
-bool            sub_0785810(const Unk_Spline* pSpline);                  // looped [I]
 // TU 777 parameter-list lookup (spline tags have the same 16-byte key/value layout):
 const Unk_ParamEntry* sub_07a3700(StringId32 key, I32 count, const Unk_ParamEntry* pEntries);
 const StringId32*     sub_07a3830(const Unk_ParamEntry* e, const StringId32* pDef);
 void            sub_0bedd70(const char* fmt, ...);                       // script error print [I]
-void            EvaluateLocal(const Unk_Spline* pSpline, I32 segment, float t, Unk_Vec4* pPos,
-                              Unk_Vec4* pOut2, Unk_Vec4* pTangent);     // 0x786aa0 [DB name]
-// 0x789590: distance of a spawner along a spline; false when the spawner is not found. [I]
-bool            sub_0789590(float* pOut, StringId32 spawnerId, StringId32 splineId, const char* who);
 
 // Callees outside gamelib/spline (signatures from the call sites):
 inline void* operator new(size_t, void* p) noexcept { return p; }
@@ -112,7 +50,7 @@ float sub_0bed080(const Unk_BoxedValue* v, float def);    // boxedvalue.cpp: as 
 void  sub_0bbd5a0(Unk_ScriptValue* argv);                 // script-manager.cpp: suspend the calling script [I]
 void  sub_0c6f650(Locator* pOut, const Unk_Mat44& m);     // TU 1489: locator from a 4x4 matrix
 
-static inline const Unk_Spline* Unk_ResolveSpline(const Unk_SplineHandle& h)
+static inline const Unk_CatmullRom* Unk_ResolveSpline(const Unk_CatmullRomHandle& h)
 {
     if (h.m_index == 0xffffffffu)
         return NULL;
@@ -121,106 +59,6 @@ static inline const Unk_Spline* Unk_ResolveSpline(const Unk_SplineHandle& h)
     return &sub_0782cd0(&g_1643670)[h.m_index].m_spline;
 }
 
-// Queued transfer (0x28 bytes).
-struct Unk_SplineTransfer
-{
-    Unk_SplineHandle m_spline;    // +0x00 target spline
-    union {
-        U64          m_value;     // +0x10
-        struct {
-            I32      m_mode;      // +0x10 0 none, 1 split (leave at m_point), 2 join (end of the current spline)
-            float    m_point;     // +0x14 transfer distance
-        };
-    };
-    Unk_SplineHandle m_from;      // +0x18 spline the transfer leaves
-    Unk_SplineTransfer() : m_value(0)
-    {
-        sub_078b000(&m_spline, NULL);
-        sub_078b000(&m_from, NULL);
-    }
-};
-
-// Blend between the spline being left and the current one (0x38 bytes).  Member names
-// m_pSplineA / m_pSplineB from the asserts in GetCurrentPoint [string-evidence].
-struct Unk_SplineBlend
-{
-    const Unk_Spline* m_pSplineA;  // +0x00
-    float             m_distA;     // +0x08
-    I32*              m_pHintA;    // +0x10 (relocated by sub_07c4dd0)
-    const Unk_Spline* m_pSplineB;  // +0x18
-    float             m_distB;     // +0x20
-    I32*              m_pHintB;    // +0x28 (relocated by sub_07c4dd0)
-    float             m_t;         // +0x30 0: A only, 1: B only
-};
-
-// ---------------------------------------------------------------------------
-// Spline tracker (vtable 0x14dffb8: two slots, no destructor).
-// ---------------------------------------------------------------------------
-class Unk_SplineTracker
-{
-public:
-    Unk_SplineTracker();
-    Unk_SplineTracker(const Unk_Spline* pSpline, float distance);
-    virtual StringId32 vf_00() const;                          // type id
-    virtual void       vf_08(const Unk_Spline* pSpline, bool b);   // set the spline (b: used by the follower; follow-spline passes it only to followers) [V]
-
-    static I32 sub_07c4a70(I32 mode);
-    void  sub_07c4da0(float distance);
-    void  sub_07c4dd0(I64 delta, uintptr_t lo, uintptr_t hi);
-    float sub_07c4e30() const;
-    bool  sub_07c4f50();
-    bool  SetupTransferRequest(const Unk_Spline* pInitialSpline, const Unk_Spline* pNewSpline, I32 mode,
-                               Unk_SplineTransfer* transfer);
-    bool  sub_07c5510(Unk_SplineTransfer* pOut, const Unk_Spline* pNew, I32 mode, const Unk_Spline* pCur);
-    bool  sub_07c5660(const Unk_Spline* pSpline, I32 mode);
-    void  sub_07c50a0(const Unk_Spline* pSpline, float offset);
-    bool  CheckForTransfer();
-    bool  sub_07c5bb0();
-    const struct Unk_SplineBlend* sub_07c5be0();
-    const Unk_Spline* sub_07c5f60(I32 n) const;
-    bool  sub_07c6070(const Unk_Spline* pSpline, float distance);
-    float DetermineDistancePastTransferPoint_m(const Unk_SplineTransfer* t) const;
-    bool  sub_07c6380(const Unk_SplineTransfer* t, float* pOut);
-    Unk_Vec4 GetCurrentPoint();
-    Unk_Vec4 GetCurrentTangent();
-    void  sub_07c6e70(const Unk_SplineTransfer* t) const;
-    const Unk_Spline* GetLastTransferSpline() const;
-    bool  sub_07c5ba0() const;
-    StringId32 sub_07c6050() const;
-    void  sub_07c6180();
-    float sub_07c61c0() const;
-    void  sub_07c61d0(float v);
-    float sub_07c6370(bool b);
-    Unk_Spline*       sub_07c6500();
-    const Unk_Spline* sub_07c6560() const;
-    StringId32 sub_07c65c0() const;
-    void  sub_07c6630(const void* pPos);
-    float sub_07c66d0(float d) const;
-    float sub_07c66e0(float d, bool clamp) const;
-
-    U64              pad_08;
-    Unk_Vec4         m_point;           // +0x10 cached GetCurrentPoint (field_50 bit 1)
-    Unk_Vec4         m_tangent;         // +0x20 cached GetCurrentTangent (field_50 bit 2)
-    Unk_SplineHandle m_spline;          // +0x30
-    float            m_distance;        // +0x40 virtual distance
-    float            m_offset;          // +0x44 subtracted from spline distances
-    I32              m_hint;            // +0x48 closest-point search hint, -1
-    I32              field_4c;          // +0x4c -1; search hint on the spline being left
-    U32              field_50;          // +0x50 cache bits (1 blend, 2 point, 4 tangent); 8 allows a big gap
-    U32              pad_54;
-    I32              field_58;          // +0x58 transfer ring: oldest slot
-    U32              field_5c;          // +0x5c transfer ring: next slot
-    I32              field_60;          // +0x60 queued transfers
-    U32              pad_64;
-    Unk_SplineTransfer* m_pTransfers;   // +0x68 ring storage (m_transfers)
-    I32              m_maxTransfers;    // +0x70 4
-    U32              pad_74;
-    Unk_SplineTransfer m_transfers[4];  // +0x78
-    Unk_SplineTransfer m_pending;       // +0x118
-    Unk_SplineBlend  m_blend;           // +0x140 (sub_07c5be0)
-    float            field_178;         // +0x178 >= 0
-};
-
 // Follower (vtable 0x14dffd8).  Class name [string-evidence, medium]: the spline natives
 // test vf_00() == 0x518743f0 and otherwise print "... has a spline tracker, but it is not an
 // AutoSplineTracker"; the base class name is UNRESOLVED (INFERRED: SplineTracker).
@@ -228,9 +66,9 @@ class AutoSplineTracker : public Unk_SplineTracker
 {
 public:
     AutoSplineTracker();
-    AutoSplineTracker(const Unk_Spline* pSpline, float speed, float targetSpeed, float distance);
+    AutoSplineTracker(const Unk_CatmullRom* pSpline, float speed, float targetSpeed, float distance);
     virtual StringId32 vf_00() const;
-    virtual void       vf_08(const Unk_Spline* pSpline, bool b);   // 0x7c7040
+    virtual void       vf_08(const Unk_CatmullRom* pSpline, bool b);   // 0x7c7040
 
     void sub_07c6f70();
     void sub_07c7160(bool* pReachedEnd);
@@ -278,8 +116,8 @@ Unk_SplineTracker::Unk_SplineTracker()
     m_pending.m_value = 0;
 }
 
-// @func 0x007c4c00 sym=_ZN17Unk_SplineTrackerC2EPK10Unk_Splinef
-Unk_SplineTracker::Unk_SplineTracker(const Unk_Spline* pSpline, float distance)
+// @func 0x007c4c00 sym=_ZN17Unk_SplineTrackerC2EPK14Unk_CatmullRomf
+Unk_SplineTracker::Unk_SplineTracker(const Unk_CatmullRom* pSpline, float distance)
 {
     sub_078b000(&m_spline, NULL);
     m_distance = 0.0f;
@@ -336,7 +174,7 @@ void Unk_SplineTracker::sub_07c4dd0(I64 delta, uintptr_t lo, uintptr_t hi)
 // Length of the current spline (0 without one).
 float Unk_SplineTracker::sub_07c4e30() const
 {
-    const Unk_Spline* s = Unk_ResolveSpline(m_spline);
+    const Unk_CatmullRom* s = Unk_ResolveSpline(m_spline);
     if (!s)
         return 0.0f;
     return sub_0785ea0(s);
@@ -344,12 +182,12 @@ float Unk_SplineTracker::sub_07c4e30() const
 
 // @func 0x007c4ea0
 // Slot +0x08: switch to pSpline (the search hint is dropped when it changes).
-void Unk_SplineTracker::vf_08(const Unk_Spline* pSpline, bool b)
+void Unk_SplineTracker::vf_08(const Unk_CatmullRom* pSpline, bool b)
 {
     (void)b;
     if (Unk_ResolveSpline(m_spline) != pSpline)
         m_hint = -1;
-    Unk_SplineHandle h;
+    Unk_CatmullRomHandle h;
     sub_078b000(&h, pSpline);
     m_spline = h;
     m_offset = 0.0f;
@@ -359,11 +197,11 @@ void Unk_SplineTracker::vf_08(const Unk_Spline* pSpline, bool b)
 
 // @func 0x007c50a0
 // Same as vf_08 with a distance offset.
-void Unk_SplineTracker::sub_07c50a0(const Unk_Spline* pSpline, float offset)
+void Unk_SplineTracker::sub_07c50a0(const Unk_CatmullRom* pSpline, float offset)
 {
     if (Unk_ResolveSpline(m_spline) != pSpline)
         m_hint = -1;
-    Unk_SplineHandle h;
+    Unk_CatmullRomHandle h;
     sub_078b000(&h, pSpline);
     m_spline = h;
     m_offset = offset;
@@ -374,7 +212,7 @@ void Unk_SplineTracker::sub_07c50a0(const Unk_Spline* pSpline, float offset)
 // @func 0x007c5740
 // Name: assert function name 'GetLastTransferSpline' [string-evidence].
 // Target spline of the newest queued transfer (NULL when none is queued).
-const Unk_Spline* Unk_SplineTracker::GetLastTransferSpline() const
+const Unk_CatmullRom* Unk_SplineTracker::GetLastTransferSpline() const
 {
     (void)Unk_ResolveSpline(m_spline);
     if (field_60 == 0)
@@ -398,7 +236,7 @@ bool Unk_SplineTracker::sub_07c5ba0() const
 // Name id of the newest transfer target (0 when none).
 StringId32 Unk_SplineTracker::sub_07c6050() const
 {
-    const Unk_Spline* s = GetLastTransferSpline();
+    const Unk_CatmullRom* s = GetLastTransferSpline();
     if (s && s->m_pData)
         return s->m_pData->m_nameId;
     return 0;
@@ -431,13 +269,13 @@ float Unk_SplineTracker::sub_07c6370(bool b)
 }
 
 // @func 0x007c6500
-Unk_Spline* Unk_SplineTracker::sub_07c6500()
+Unk_CatmullRom* Unk_SplineTracker::sub_07c6500()
 {
-    return (Unk_Spline*)Unk_ResolveSpline(m_spline);
+    return (Unk_CatmullRom*)Unk_ResolveSpline(m_spline);
 }
 
 // @func 0x007c6560
-const Unk_Spline* Unk_SplineTracker::sub_07c6560() const
+const Unk_CatmullRom* Unk_SplineTracker::sub_07c6560() const
 {
     return Unk_ResolveSpline(m_spline);
 }
@@ -446,7 +284,7 @@ const Unk_Spline* Unk_SplineTracker::sub_07c6560() const
 // Name id of the current spline (0 without one).
 StringId32 Unk_SplineTracker::sub_07c65c0() const
 {
-    const Unk_Spline* s = Unk_ResolveSpline(m_spline);
+    const Unk_CatmullRom* s = Unk_ResolveSpline(m_spline);
     if (s && s->m_pData)
         return s->m_pData->m_nameId;
     return 0;
@@ -456,7 +294,7 @@ StringId32 Unk_SplineTracker::sub_07c65c0() const
 // Snap the distance to the point of the spline closest to pPos.
 void Unk_SplineTracker::sub_07c6630(const void* pPos)
 {
-    const Unk_Spline* s = Unk_ResolveSpline(m_spline);
+    const Unk_CatmullRom* s = Unk_ResolveSpline(m_spline);
     if (!s || !s->m_pData)
         return;
     m_distance = sub_0788d20(s, pPos, &m_hint) - m_offset;
@@ -473,22 +311,22 @@ float Unk_SplineTracker::sub_07c66d0(float d) const
 // ---- transfer requests and blending ----------------------------------------
 #define SPLINE_TRACKER_FILE "c:/perforce/discbot02/t1ps4final-1.11/shared/src/gamelib/gameplay/spline-tracker.cpp"
 
-static inline Unk_SplineHandle Unk_MakeSplineHandle(const Unk_Spline* pSpline)
+static inline Unk_CatmullRomHandle Unk_MakeSplineHandle(const Unk_CatmullRom* pSpline)
 {
-    Unk_SplineHandle h;
+    Unk_CatmullRomHandle h;
     sub_078b000(&h, pSpline);
     return h;
 }
 
 // Position / tangent of a spline at a distance.
-static inline Unk_Vec4 Unk_SplinePointAt(const Unk_Spline* s, float distance, I32* pHint)
+static inline Unk_Vec4 Unk_SplinePointAt(const Unk_CatmullRom* s, float distance, I32* pHint)
 {
-    const Unk_SplineParam p = sub_0787200(s, distance, pHint);
+    const Unk_CatmullRomParam p = sub_0787200(s, pHint, distance);
     return sub_0786340(s, p.m_segment, p.m_t);
 }
-static inline __m128 Unk_SplineDirAt(const Unk_Spline* s, float distance, I32* pHint)
+static inline __m128 Unk_SplineDirAt(const Unk_CatmullRom* s, float distance, I32* pHint)
 {
-    const Unk_SplineParam p = sub_0787200(s, distance, pHint);
+    const Unk_CatmullRomParam p = sub_0787200(s, pHint, distance);
     const __m128 v = sub_0786720(s, p.m_segment, p.m_t).m;
     return UnkV_NormalizeOr(v, UnkV_Dot3(v, v), _mm_set_ss(1.0f));
 }
@@ -514,11 +352,11 @@ bool Unk_SplineTracker::sub_07c4f50()
 {
     if (m_spline.m_index != 0xffffffffu
         && sub_0782cd0(&g_1643670)[m_spline.m_index].m_spline.m_pData == m_spline.m_pData) {
-        const Unk_Spline* s = &sub_0782cd0(&g_1643670)[m_spline.m_index].m_spline;
+        const Unk_CatmullRom* s = &sub_0782cd0(&g_1643670)[m_spline.m_index].m_spline;
         StringId32 noTarget = 0;
         if (s->m_pData) {
             const Unk_ParamEntry* e = sub_07a3700(0xf515bd98, s->m_pData->m_numTags,
-                                                  (const Unk_ParamEntry*)s->m_pData->m_tags);
+                                                  s->m_pData->m_tags);
             if (e) {
                 const StringId32 targetId = *sub_07a3830(e, &noTarget);
                 if (targetId) {
@@ -526,11 +364,11 @@ bool Unk_SplineTracker::sub_07c4f50()
                     StringId32 mode = 0x91654a83;
                     if (s->m_pData) {
                         e = sub_07a3700(0x579f53b1, s->m_pData->m_numTags,
-                                        (const Unk_ParamEntry*)s->m_pData->m_tags);
+                                        s->m_pData->m_tags);
                         if (e)
                             mode = *sub_07a3830(e, &defMode);
                     }
-                    const Unk_Spline* pTarget = (const Unk_Spline*)sub_07824a0(&g_1643670, targetId, 0);
+                    const Unk_CatmullRom* pTarget = sub_07824a0(&g_1643670, targetId, 0);
                     if (pTarget) {
                         SetupTransferRequest(s, pTarget,
                                              mode == 0x91654a83 ? 2 : (mode == 0x1f198bb6),
@@ -549,7 +387,7 @@ bool Unk_SplineTracker::sub_07c4f50()
 // Mode 1 (split): leave pInitialSpline where it is closest to the first point of
 // pNewSpline.  Other modes (join): enter pNewSpline where it is closest to the last point
 // of pInitialSpline.  Fails when the gap is too big unless field_50 bit 8 is set.
-bool Unk_SplineTracker::SetupTransferRequest(const Unk_Spline* pInitialSpline, const Unk_Spline* pNewSpline,
+bool Unk_SplineTracker::SetupTransferRequest(const Unk_CatmullRom* pInitialSpline, const Unk_CatmullRom* pNewSpline,
                                              I32 mode, Unk_SplineTransfer* transfer)
 {
     RECON_ASSERT(pInitialSpline != NULL, "pInitialSpline != NULL", SPLINE_TRACKER_FILE,
@@ -602,8 +440,8 @@ bool Unk_SplineTracker::SetupTransferRequest(const Unk_Spline* pInitialSpline, c
 // @func 0x007c5510
 // Validate a transfer-to-spline request (messages from the image); mode 0 or no current
 // spline gives an immediate switch (m_mode 0).
-bool Unk_SplineTracker::sub_07c5510(Unk_SplineTransfer* pOut, const Unk_Spline* pNew, I32 mode,
-                                    const Unk_Spline* pCur)
+bool Unk_SplineTracker::sub_07c5510(Unk_SplineTransfer* pOut, const Unk_CatmullRom* pNew, I32 mode,
+                                    const Unk_CatmullRom* pCur)
 {
     if (mode == 0 || pCur == NULL) {
         pOut->m_from = Unk_MakeSplineHandle(NULL);
@@ -636,7 +474,7 @@ bool Unk_SplineTracker::sub_07c5510(Unk_SplineTransfer* pOut, const Unk_Spline* 
 
 // @func 0x007c5660
 // Queue a transfer to pSpline after the newest queued one (mode 0: switch now).
-bool Unk_SplineTracker::sub_07c5660(const Unk_Spline* pSpline, I32 mode)
+bool Unk_SplineTracker::sub_07c5660(const Unk_CatmullRom* pSpline, I32 mode)
 {
     Unk_SplineTransfer t;
     if (!sub_07c5510(&t, pSpline, mode, GetLastTransferSpline()))
@@ -677,7 +515,7 @@ bool Unk_SplineTracker::CheckForTransfer()
         if (!fromQueue)
             return false;
     } else {
-        const Unk_Spline* pTarget = Unk_ResolveSpline(t->m_spline);
+        const Unk_CatmullRom* pTarget = Unk_ResolveSpline(t->m_spline);
         if (pTarget != Unk_ResolveSpline(m_spline)) {
             float past = DetermineDistancePastTransferPoint_m(t);
             if (!(past >= 0.0f))
@@ -690,7 +528,7 @@ bool Unk_SplineTracker::CheckForTransfer()
                 past = 0.0f;
             }
             const float offset = past - m_distance;
-            const Unk_Spline* pNew = Unk_ResolveSpline(t->m_spline);
+            const Unk_CatmullRom* pNew = Unk_ResolveSpline(t->m_spline);
             if (Unk_ResolveSpline(m_spline) != pNew)
                 m_hint = -1;
             m_spline = Unk_MakeSplineHandle(pNew);
@@ -730,7 +568,7 @@ const Unk_SplineBlend* Unk_SplineTracker::sub_07c5be0()
     if (!(field_50 & 1)) {
         field_50 |= 1;
         const float d = sub_07c66e0(m_distance, true);
-        const Unk_Spline* pCur = Unk_ResolveSpline(m_spline);
+        const Unk_CatmullRom* pCur = Unk_ResolveSpline(m_spline);
         m_blend.m_pSplineA = pCur;
         m_blend.m_distA = d;
         m_blend.m_pHintA = &m_hint;
@@ -777,13 +615,13 @@ const Unk_SplineBlend* Unk_SplineTracker::sub_07c5be0()
 
 // @func 0x007c5f60
 // Target spline of the n-th queued transfer (the newest one when fewer are queued).
-const Unk_Spline* Unk_SplineTracker::sub_07c5f60(I32 n) const
+const Unk_CatmullRom* Unk_SplineTracker::sub_07c5f60(I32 n) const
 {
     const I32 count = field_60;
     U64 first = 0xffffffffu;
     if (count > 0)
         first = (U32)field_58;
-    const Unk_Spline* r = NULL;
+    const Unk_CatmullRom* r = NULL;
     if (count != 0 && n > 0) {
         for (I32 i = 1;; i++) {
             r = Unk_ResolveSpline(m_pTransfers[(I32)(first + i - 1) % m_maxTransfers].m_spline);
@@ -796,7 +634,7 @@ const Unk_Spline* Unk_SplineTracker::sub_07c5f60(I32 n) const
 
 // @func 0x007c6070
 // Switch to pSpline at a distance (a negative distance keeps the current one).
-bool Unk_SplineTracker::sub_07c6070(const Unk_Spline* pSpline, float distance)
+bool Unk_SplineTracker::sub_07c6070(const Unk_CatmullRom* pSpline, float distance)
 {
     if (Unk_ResolveSpline(m_spline) != pSpline)
         m_hint = -1;
@@ -821,7 +659,7 @@ float Unk_SplineTracker::DetermineDistancePastTransferPoint_m(const Unk_SplineTr
     if (m_spline.m_index == 0xffffffffu)
         return -1.0f;
     const float d = m_distance + m_offset;
-    const Unk_Spline* s = Unk_ResolveSpline(m_spline);
+    const Unk_CatmullRom* s = Unk_ResolveSpline(m_spline);
     if (!s)
         return -1.0f;
     if (t->m_mode == 2)
@@ -875,16 +713,16 @@ float Unk_SplineTracker::sub_07c66e0(float d, bool clamp) const
     const float x = d + m_offset;
     if (!clamp)
         return x;
-    const Unk_Spline* s = Unk_ResolveSpline(m_spline);
+    const Unk_CatmullRom* s = Unk_ResolveSpline(m_spline);
     if (s && sub_0785810(s)) {
-        const Unk_Spline* s2 = Unk_ResolveSpline(m_spline);
+        const Unk_CatmullRom* s2 = Unk_ResolveSpline(m_spline);
         const float len = s2 ? sub_0785ea0(s2) : 0.0f;
         const float r = fmodf(x, len);
         return r < 0.0f ? r + len : r;
     }
     if (0.0f > x)
         return 0.0f;
-    const Unk_Spline* s2 = Unk_ResolveSpline(m_spline);
+    const Unk_CatmullRom* s2 = Unk_ResolveSpline(m_spline);
     const float len = s2 ? sub_0785ea0(s2) : 0.0f;
     return len < x ? len : x;
 }
@@ -953,7 +791,7 @@ Unk_Vec4 Unk_SplineTracker::GetCurrentTangent()
 // (UNRESOLVED: the debug draw that used them is compiled out).
 void Unk_SplineTracker::sub_07c6e70(const Unk_SplineTransfer* t) const
 {
-    const Unk_Spline* s = Unk_ResolveSpline(t->m_from);
+    const Unk_CatmullRom* s = Unk_ResolveSpline(t->m_from);
     if (!s)
         return;
     const Unk_Vec4 pos = Unk_SplinePointAt(s, t->m_point, NULL);
@@ -983,8 +821,8 @@ StringId32 AutoSplineTracker::vf_00() const
     return 0x518743f0;
 }
 
-// @func 0x007c6fe0 sym=_ZN17AutoSplineTrackerC2EPK10Unk_Splinefff
-AutoSplineTracker::AutoSplineTracker(const Unk_Spline* pSpline, float targetSpeed, float speed,
+// @func 0x007c6fe0 sym=_ZN17AutoSplineTrackerC2EPK14Unk_CatmullRomfff
+AutoSplineTracker::AutoSplineTracker(const Unk_CatmullRom* pSpline, float targetSpeed, float speed,
                                        float distance)
     : Unk_SplineTracker(pSpline, distance)
 {
@@ -1016,7 +854,7 @@ void AutoSplineTracker::sub_07c7150(float scale)
 
 // @func 0x007c7040
 // Slot +0x08: the base switch, then the speeds restart from zero; b enables wrapping.
-void AutoSplineTracker::vf_08(const Unk_Spline* pSpline, bool b)
+void AutoSplineTracker::vf_08(const Unk_CatmullRom* pSpline, bool b)
 {
     if (Unk_ResolveSpline(m_spline) != pSpline)
         m_hint = -1;
@@ -1050,7 +888,7 @@ void AutoSplineTracker::sub_07c7160(bool* pReachedEnd)
     const float oldDistance = m_distance;
     const float newDistance = GetProcessDeltaTime() * speed + oldDistance;
     float len = 0.0f;
-    if (const Unk_Spline* s = Unk_ResolveSpline(m_spline))
+    if (const Unk_CatmullRom* s = Unk_ResolveSpline(m_spline))
         len = sub_0785ea0(s);
     m_distance = newDistance;
     field_50 = 0;
@@ -1102,7 +940,7 @@ static inline Unk_SplineTracker* Unk_GoTracker(Process* p)
 static Unk_ScriptValue sub_07c73c0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
-    Unk_Spline* pSpline = (Unk_Spline*)it.sub_0812d60(1, g_1520710, g_1520714);
+    Unk_CatmullRom* pSpline = (Unk_CatmullRom*)it.sub_0812d60(1, g_1520710, g_1520714);
     const bool active = it.sub_08119d0(true, g_1520714);
     U64 r = 0;
     if (pSpline) {
@@ -1142,7 +980,7 @@ static Unk_ScriptValue sub_07c74a0(int argc, Unk_ScriptValue* argv, const void* 
 static Unk_ScriptValue sub_07c7590(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
-    const Unk_Spline* pSpline = (const Unk_Spline*)it.sub_0812d60(0, g_1520710, g_1520714);
+    const Unk_CatmullRom* pSpline = (const Unk_CatmullRom*)it.sub_0812d60(0, g_1520710, g_1520714);
     BoundFrame* pFrame = (BoundFrame*)it.sub_0811b90(g_1520710, g_1520714);
     float d = 0.0f;
     Unk_ScriptValue r;
@@ -1164,11 +1002,11 @@ static Unk_ScriptValue sub_07c7590(int argc, Unk_ScriptValue* argv, const void* 
 static Unk_ScriptValue DcSplineLocatorAtDistance(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator args(argc, argv, self, 2);
-    const Unk_Spline* pSpline = (const Unk_Spline*)args.sub_0812d60(0, g_1520710, g_1520714);
+    const Unk_CatmullRom* pSpline = (const Unk_CatmullRom*)args.sub_0812d60(0, g_1520710, g_1520714);
     const float dist = args.NextFloat(FLT_MAX, g_1520714);
     BoundFrame* pFrame = NULL;
     if (pSpline && dist != FLT_MAX) {
-        const Unk_SplineParam p = sub_0787200(pSpline, dist, 0);
+        const Unk_CatmullRomParam p = sub_0787200(pSpline, 0, dist);
         Unk_Vec4 pos, v1, tangent;
         EvaluateLocal(pSpline, p.m_segment, p.m_t, &pos, &v1, &tangent);
         const __m128 t = tangent.m;
@@ -1210,9 +1048,9 @@ static Unk_ScriptValue sub_07c7920(int argc, Unk_ScriptValue* argv, const void* 
     ScriptArgIterator it(argc, argv, self, 3);
     Process* pObj = it.sub_0812890(g_1520710, g_1520714);
     const StringId32 splineId = it.NextStringId(g_1647b94, g_1647b98);
-    const Unk_Spline* pSpline = NULL;
+    const Unk_CatmullRom* pSpline = NULL;
     if (splineId)
-        pSpline = (const Unk_Spline*)it.sub_0812d60(0, g_1520710, g_1520714);
+        pSpline = (const Unk_CatmullRom*)it.sub_0812d60(0, g_1520710, g_1520714);
     const bool flag = it.sub_08119d0(false, g_1520714);
     U64 r = 0;
     if (pObj) {
@@ -1485,7 +1323,7 @@ static Unk_ScriptValue sub_07c8720(int argc, Unk_ScriptValue* argv, const void* 
 static Unk_ScriptValue sub_07c8840(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
-    const Unk_Spline* pSpline = (const Unk_Spline*)it.sub_0812d60(0, g_1520710, g_1520714);
+    const Unk_CatmullRom* pSpline = (const Unk_CatmullRom*)it.sub_0812d60(0, g_1520710, g_1520714);
     Unk_ScriptValue r;
     r.m_u64 = 0;
     if (pSpline)
@@ -1498,11 +1336,11 @@ static Unk_ScriptValue sub_07c8840(int argc, Unk_ScriptValue* argv, const void* 
 static Unk_ScriptValue sub_07c88c0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
-    const Unk_Spline* pSpline = (const Unk_Spline*)it.sub_0812d60(0, g_1520710, g_1520714);
+    const Unk_CatmullRom* pSpline = (const Unk_CatmullRom*)it.sub_0812d60(0, g_1520710, g_1520714);
     U64 r = 0;
     if (pSpline) {
         if (pSpline->m_pData)
-            r = pSpline->m_pData->m_numPoints;
+            r = pSpline->m_pData->field_28;
         else
             it.sub_08118f0("get-spline-index-count: Invalid spline data for spline '%s'\n", sub_0784d80(pSpline));
     }
@@ -1532,22 +1370,22 @@ static Unk_ScriptValue sub_07c8960(int argc, Unk_ScriptValue* argv, const void* 
 static Unk_ScriptValue sub_07c8a30(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
-    const Unk_Spline* pSpline = (const Unk_Spline*)it.sub_0812d60(0, g_1520710, g_1520714);
+    const Unk_CatmullRom* pSpline = (const Unk_CatmullRom*)it.sub_0812d60(0, g_1520710, g_1520714);
     const I32 index = it.sub_08119f0(-1, g_1520714);
     Unk_AllocContext ctx;
     ctx.field_00 = 0xb;   // single-frame memory [I]
     Unk_Vec4* pOut = (Unk_Vec4*)sub_0c81270(0x10, &ctx, 0x10);
     pOut->m = _mm_setzero_ps();
     if (pSpline && pOut) {
-        const Unk_SplineData* pData = pSpline->m_pData;
+        const Unk_CatmullRomData* pData = pSpline->m_pData;
         if (!pData) {
             it.sub_08118f0("get-spline-point: Invalid spline data for spline '%s'\n", sub_0784d80(pSpline));
             pOut = NULL;
-        } else if (index >= 0 && (U32)index < pData->m_numPoints) {
+        } else if (index >= 0 && (U32)index < pData->field_28) {
             *pOut = pData->m_points[index];
         } else {
             it.sub_08118f0("get-spline-point: Invalid index (%d) for spline '%s' with %d verts\n", index,
-                           sub_0784d80(pSpline), pData->m_numPoints);
+                           sub_0784d80(pSpline), pData->field_28);
             pOut = NULL;
         }
     }
@@ -1559,19 +1397,19 @@ static Unk_ScriptValue sub_07c8a30(int argc, Unk_ScriptValue* argv, const void* 
 static Unk_ScriptValue sub_07c8b60(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 3);
-    Unk_Spline* pSpline = (Unk_Spline*)it.sub_0812d60(0, g_1520710, g_1520714);
+    Unk_CatmullRom* pSpline = (Unk_CatmullRom*)it.sub_0812d60(0, g_1520710, g_1520714);
     const I32 index = it.sub_08119f0(-1, g_1520714);
     const Unk_Vec4* pPoint = (const Unk_Vec4*)it.sub_0811b90(g_1520710, g_1520714);
     if (pSpline && pPoint) {
-        Unk_SplineData* pData = pSpline->m_pData;
+        const Unk_CatmullRomData* pData = pSpline->m_pData;
         if (!pData) {
             it.sub_08118f0("set-spline-point: Invalid spline data for spline '%s'\n", sub_0784d80(pSpline));
-        } else if (index >= 0 && (U32)index < pData->m_numPoints) {
+        } else if (index >= 0 && (U32)index < pData->field_28) {
             pData->m_points[index] = *pPoint;
             sub_07835c0(pSpline);
         } else {
             it.sub_08118f0("set-spline-point: Invalid index (%d) for spline '%s' with %d verts\n", index,
-                           sub_0784d80(pSpline), pData->m_numPoints);
+                           sub_0784d80(pSpline), pData->field_28);
         }
     }
     return Unk_SV(0);
@@ -1583,18 +1421,19 @@ static Unk_ScriptValue sub_07c8b60(int argc, Unk_ScriptValue* argv, const void* 
 static Unk_ScriptValue sub_07c8c70(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
-    const Unk_Spline* pSpline = (const Unk_Spline*)it.sub_0812d60(0, g_1520710, g_1520714);
+    const Unk_CatmullRom* pSpline = (const Unk_CatmullRom*)it.sub_0812d60(0, g_1520710, g_1520714);
     const StringId32 type = it.NextStringId(g_1520710, g_1520714);
     if (pSpline) {
-        Unk_SplineData* pData = pSpline->m_pData;
+        // The spline data is written in place (CatmullRom::m_pData is declared const in unk/spline.h).
+        Unk_CatmullRomData* pData = const_cast<Unk_CatmullRomData*>(pSpline->m_pData);
         if (!pData) {
             it.sub_08118f0("set-spline-type (%s): Invalid spline data\n", sub_0784d80(pSpline));
         } else {
             bool found = false;
-            for (U64 i = 0; i < pData->m_numTags; i++) {
+            for (U64 i = 0; i < (U32)pData->m_numTags; i++) {   // count zero-extended [V 0x7c8d31]
                 const StringId32 key = pData->m_tags[i].m_key;
                 if (key == 0xcf8f2c99 || key == 0x4c1a3cbf || key == 0x25666a68) {
-                    pData->m_tags[i].m_value = type;
+                    const_cast<Unk_ParamEntry*>(pData->m_tags)[i].m_value.sid = type;
                     found = true;
                 }
             }
@@ -1615,19 +1454,19 @@ static Unk_ScriptValue sub_07c8c70(int argc, Unk_ScriptValue* argv, const void* 
 static Unk_ScriptValue sub_07c8d90(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
-    const Unk_Spline* pSpline = (const Unk_Spline*)it.sub_0812d60(0, g_1520710, g_1520714);
+    const Unk_CatmullRom* pSpline = (const Unk_CatmullRom*)it.sub_0812d60(0, g_1520710, g_1520714);
     BoundFrame* pFrame = (BoundFrame*)it.sub_0811b90(g_1520710, g_1520714);
     I64 best = 0;
     if (pSpline && pFrame) {
-        const Unk_SplineData* pData = pSpline->m_pData;
+        const Unk_CatmullRomData* pData = pSpline->m_pData;
         if (!pData) {
             it.sub_08118f0("get-spline-point: Invalid spline data for spline '%s'\n", sub_0784d80(pSpline));
             best = 0;
         } else {
             I32 idx = 0;
-            if (pData->m_numPoints != 0) {
+            if (pData->field_28 != 0) {
                 float minD = FLT_MAX;
-                for (U64 i = 0; i < pData->m_numPoints; i++) {
+                for (U64 i = 0; i < pData->field_28; i++) {
                     Locator loc = pFrame->GetLocatorWs();
                     const __m128 d = _mm_sub_ps(loc.m_pos.m, pData->m_points[i].m);
                     const float d2 = _mm_cvtss_f32(UnkV_HSum3(_mm_mul_ps(d, d)));
