@@ -281,6 +281,15 @@ pointer is nonnull and its dword at `+0x30` equals `0x06981cdd`, then returns
 true in every case. Its name remains address-based. The reconstruction matches
 all 31 bytes.
 
+`VoxPickCharacterVariation` (0x1f630) obtains the characters voice array using
+`g_sidVox`. If the array is present, it counts records whose dword at `+0x18`
+equals the requested nonzero id. With no matches, it returns the input id.
+Otherwise it allocates a temporary array, copies each matching record's dword
+at `+8`, advances the random state `g_001566c18`, and returns the selected
+variation using the random value modulo the match count. The function name is
+supported by its assert text. It compiles with a size-only `MISMATCH` (857
+bytes versus 1041).
+
 `sub_001efa0` lazily queries `LookupPointerInModule(0x4c77ba03, 0x64bc6080)`
 when `g_0015678b8` is null. For a returned record with positive count, it caches
 the dword count at `0x15678c0` and the pointer at `0x15678b8`, then tests whether

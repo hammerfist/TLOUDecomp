@@ -711,3 +711,13 @@
 - ABI check found no contradiction. `vox.cpp` compiles and the function is an
   exact `MATCH` (31 bytes). No behavioral verification was run.
 - Implementation commit: `0722d6f` (`Reconstruct TU16 process walk callback`).
+
+### TU 16 `VoxPickCharacterVariation` at 0x1f630
+
+- Reconstructed the characters voice-array lookup and assert paths, count of
+  nonzero records matching the requested id, collection of each matching
+  record's variation id, and random selection using `g_001566c18`. The function
+  name is backed by its assert string.
+- ABI check found no contradiction. `vox.cpp` compiles; this function reports
+  a size-only `MISMATCH` (object 857 bytes, original 1041). No behavioral
+  verification was run.

@@ -11,6 +11,7 @@
 #include "unk/common-audio.h"
 #include "unk/game-object.h" // Unk_StateRecord, sub_0a802a0
 #include "unk/memory.h" // Unk_SpinLockAcquire / Release
+#include "unk/msg.h" // ScopedTempAllocator
 #include "unk/ndlib-util.h" // Unk_RandomMother, sub_0c6f940
 #include "unk/script.h" // sub_0bc4d50
 
@@ -436,6 +437,52 @@ bool sub_001f600(Process *process, void *pData)
 // Bare return; the sole observed caller supplies no explicit arguments.
 void sub_001f620(void)
 {
+}
+
+// @func 0x001f630
+// Selects a random variation whose character id matches the requested id.
+U32 VoxPickCharacterVariation(U32 id)
+{
+    const uint8_t *characters = (const uint8_t *)sub_0bc4d50(0x9441df14, g_sidVox, 0);
+    if (characters == 0) {
+        RECON_ASSERT(false, "allowNull || pVoxCharacters",
+                     "c:/perforce/discbot02/t1ps4final-1.11/shared/src/common/audio/vox.cpp",
+                     "GetVoxCharactersVoiceArray", 0x178);
+        RECON_ASSERT(false, "pVoxCharacters",
+                     "c:/perforce/discbot02/t1ps4final-1.11/shared/src/common/audio/vox.cpp",
+                     "VoxPickCharacterVariation", 0x3cf);
+    }
+
+    const U32 count = *(const U32 *)characters;
+    if (count == 0) {
+        return id;
+    }
+
+    const uint8_t *entries = *(const uint8_t *const *)(characters + 8) + 0x18;
+    U32 matchCount = 0;
+    for (U32 i = 0; i < count; ++i) {
+        const U32 characterId = *(const U32 *)(entries + (size_t)i * 0x30 + 0x18);
+        if (characterId != 0 && characterId == id) {
+            ++matchCount;
+        }
+    }
+    if (matchCount == 0) {
+        return id;
+    }
+
+    ScopedTempAllocator temp("", 0, "");
+    U32 *variations = new U32[matchCount];
+    U32 nextVariation = 0;
+    for (U32 i = 0; i < count; ++i) {
+        const uint8_t *entry = entries + (size_t)i * 0x30;
+        const U32 characterId = *(const U32 *)(entry + 0x18);
+        if (characterId != 0 && characterId == id) {
+            variations[nextVariation++] = *(const U32 *)(entry + 8);
+        }
+    }
+
+    const U32 randomIndex = sub_0c6f870((Unk_RandomMother *)g_001566c18) % matchCount;
+    return variations[randomIndex];
 }
 
 // @func 0x0020b90
