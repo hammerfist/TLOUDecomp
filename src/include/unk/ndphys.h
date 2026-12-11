@@ -2042,4 +2042,89 @@ Unk_Vec4 sub_09376d0(Unk_CastJob* job, int32_t i);
 // the three vertices of hit (i, j) into pVerts[3]; false when not available.  [V abi, 0x7fcd28]
 bool sub_0937d70(Unk_CastJob* job, int32_t i, int32_t j, Unk_Vec4* pVerts);
 
+// ---- collision-cast.cpp (TU 948): the cast-job base class --------------------------------------
+// Appended by o55-gphys-6.  Base of the ray job (vtable 0x14e8650, TU 958) and the sphere job
+// (vtable 0x14e86b0, TU 958); vtable 0x14e8388 (10 slots, no RTTI).  Class name [N] 'ICollCastJob'
+// from the TU's own message 'ICollCastJob: Waiting for all jobs' and the assert text
+// 'ICollCastJob::IsAllComplete()' (frame-params.cpp); that it is the class of vtable 0x14e8388 is
+// [I] (the only polymorphic class this TU defines).  Unk_CastJob above (and the private copy in
+// nd-phys-script-funcs.cpp) is the same class seen from callers; the free-function declarations
+// sub_0927c10 / sub_0927f80 / sub_09283d0 name members of this class (proposal: retype callers).
+// Slots 0x14e8398 (+0x00), 0x14e83a0 (+0x08) and 0x14e83b0 (+0x18) hold no internal pointer and
+// are overridden by both derived jobs: pure virtual [I].  Layout [V] from 0x927b10 / 0x928030.
+#include "unk/memory.h"   // Unk_SpinLock
+struct Unk_JobHandle;     // unk/startup.h
+struct Unk_Allocator;     // unk/startup.h
+
+class ICollCastJob
+{
+public:
+    ICollCastJob();                                                        // 0x927b10
+    virtual void     vf_00() = 0;                                           // +0x00 reset; base body 0x927ba0 (tail-called by 0x935c00)
+    virtual uint32_t vf_08(uint32_t count, uint32_t a2) = 0;                // +0x08 bytes needed [V 0x9280bb, 0x935c40]
+    virtual void     Open(uint32_t count, uint32_t a2, uint32_t flags, uint32_t a4, void* pResultBuffer,
+                          int32_t a6);                                      // +0x10 0x928030 [N assert function 'Open']
+    virtual void     vf_18(const char* file, int32_t line, const char* func, int32_t count) = 0;   // +0x18 kick [V 0x935e50]
+    virtual void     vf_20();                                               // +0x20 0x9281f0 close [I]
+    virtual uint32_t vf_28();                                               // +0x28 0x9284a0 returns 0 (type UNRESOLVED)
+    virtual void     vf_30(uint32_t a1, int32_t a2, int32_t a3, const Unk_Vec4* pA, const Unk_Vec4* pB);   // +0x30 0x9284b0 empty (debug draw [I])
+    virtual ~ICollCastJob();                                                // +0x38 0x927c10, +0x40 D0 0x927c90
+    virtual void     vf_48();                                               // +0x48 0x9284c0 empty, called once complete [V 0x928016]
+
+    const char* sub_0927ab0() const;               // two-letter kind tag in a static buffer
+    bool        sub_0927cf0(uint32_t size, uint32_t align) const;   // memory available [I]
+    void*       sub_0927d60(uint32_t size, uint32_t align, int32_t a3, int32_t a4, int32_t a5, bool* pOutOfMemory);
+    uint32_t    sub_0927ed0() const;               // current frame number of the job's clock [I]
+    bool        sub_0927ef0() const;               // results still valid [I] (IsValid of both jobs calls it)
+    void        sub_0927f80();                     // wait for completion [I]
+    void        sub_0928250(uint32_t value);       // field_70 = value
+    bool        sub_09283f0(uint32_t id) const;    // magic set and field_94 == id
+    void        sub_0928430();                     // empty, called by the jobs' completion slots
+
+    static int32_t sub_0927f40(uint32_t flags);
+    static void    sub_0928260();
+    static void    sub_09282b0();                  // wait for all jobs [I]
+    static void    sub_0928300();                  // create the job counter (HavokInit)
+    static void    sub_0928340();                  // wait and free the job counter (HavokClose)
+    static bool    IsAllComplete();                // 0x9283d0 [N assert text]
+
+    uint8_t          pad_08[0x18];
+    Unk_SpinLock     field_20;           // +0x20 [V] xchg 0 / +0x30 = 0 in the constructor; held by 0x927f80
+    uint32_t         field_40;           // +0x40 [V] 0xdeadf00d after reset
+    uint32_t         field_44;           // +0x44 [V] bits 0..15 Open flags; 16..18 kind (1 ray, 2 sphere);
+                                         //   19 open; 20 completion run; 21 kicked; 23 caller memory;
+                                         //   24 frame of the second counter
+    uint32_t         field_48;           // +0x48 [V] Open a4
+    uint32_t         field_4c;           // +0x4c [V] frame number at Open
+    uint32_t         field_50;           // +0x50 [V] probe count
+    uint32_t         pad_54;
+    void*            m_pTempCastMemory;  // +0x58 [V][N assert text]
+    void*            field_60;           // +0x60 [V] cleared with +0x58
+    void*            field_68;           // +0x68 [V] end of the memory
+    volatile int64_t field_70;           // +0x70 [V] 1 at Open; close runs once (xadd)
+    uint64_t         pad_78;
+    Unk_JobHandle*   field_80;           // +0x80 [V] job counter waited for by close / 0x927f80
+    uint8_t          pad_88[0xc];
+    uint32_t         field_94;           // +0x94 [V] job id (compared with the selected id, 0x935ef6)
+    const char*      field_98;           // +0x98 [V] kick a1 (file [I])
+    const char*      field_a0;           // +0xa0 [V] kick a3 (printed with %s)
+    int32_t          field_a8;           // +0xa8 [V] kick a2 (printed with %u)
+    uint32_t         pad_ac;
+};
+
+extern void*          g_16d8b58;   // cleared by reset (role UNRESOLVED)
+extern Unk_JobHandle* g_16d8ba8;   // counter of all cast jobs (sub_0c6a5e0 at HavokInit)
+extern float          g_1520980;   // time (s) of the last out-of-memory event; -FLT_MAX initially
+
+// havok-base.cpp (TU 919), not reconstructed.  [V]
+int32_t* sub_08e4190(int32_t* pOut);   // *pOut = frame clock (g_1524a70.field_18 +0xa0); returns pOut (sret form)
+bool     sub_08e4210();                // g_havok +0x4e0 set and g_1524a70.field_18 +0x60 != 0.0
+void     sub_08e4470();                // empty
+// havok-alloc-base.cpp (TU 937), not reconstructed.  [V] allocator for the contexts 0x20, 0x21,
+// 0xb (flags & 3) or 0xc; g_havok +0x3c0 set.
+Unk_Allocator* sub_0915c20();
+Unk_Allocator* sub_0915c40();
+Unk_Allocator* sub_0917750(uint16_t flags);
+bool           sub_0917790();
+
 #endif // UNK_NDPHYS_H
