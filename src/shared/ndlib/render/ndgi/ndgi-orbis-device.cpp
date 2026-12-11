@@ -37,6 +37,7 @@
 #include "unk/render.h"
 #include "unk/ndlib-io.h"          // sub_037d320
 #include "unk/ndlib-util.h"        // sub_09b1f00
+#include "../../../corelib/memory/allocator-pool.h"   // Unk_Allocator_14f44d8 lock helpers
 #include <stdio.h>
 
 #define NDGI_DEVICE_FILE "c:/perforce/discbot02/t1ps4final-1.11/shared/src/ndlib/render/ndgi/ndgi-orbis-device.cpp"
@@ -786,6 +787,19 @@ struct Unk_NdgiDevicePools
     uint32_t                              m_10528;          // +0x10528 0x811c9dc5 (FNV-1a offset basis)
     uint32_t                              m_1052c;          // +0x1052c
 };
+
+// @func 0x00b346a0
+// Free texture memory in bytes (callers in texture-mgr.cpp): the 16 KB page count at +0x60 of the
+// allocator g_19b3a00, masked to 18 bits, read under its lock.
+// INFERRED: g_19b3a00 is (derived from) Unk_Allocator_14f44d8; the lock helpers are its members.
+int64_t sub_0b346a0(void)
+{
+    Unk_Allocator_14f44d8* alloc = (Unk_Allocator_14f44d8*)(void*)g_19b3a00;
+    alloc->sub_0c7e520();
+    const uint64_t pages = *(const uint64_t*)(g_19b3a00 + 0x60);
+    alloc->sub_0c7e5e0();
+    return (int64_t)((pages & 0x3ffff) << 14);
+}
 
 // @func 0x00b34710
 // Constructor, called by the static initialiser 0xb2dee0 (TU 1311).  m_pTracker is not cleared.
@@ -1700,6 +1714,53 @@ uint64_t sub_0b3df60(void** ppTex)
     return *(uint32_t*)(p + 0x34);
 }
 
+// ---- pre-tiled texture creation (0xb3f430, 1.2 KB, not reconstructed) -----------------------
+// Parameter list from the two calls below [V 0xb3f40d, 0xb3f932]; role UNRESOLVED.
+void* sub_0b3f430(const Unk_AllocContext* pCtx, const void* pData, uint32_t size, const uint64_t* pDesc);
+
+// 0xb3e360 (texture creation) is declared again further down, next to its other callers.
+void* sub_0b3e360(const Unk_AllocContext* pCtx, const uint64_t* pDesc, const void* pInit, void** ppSecond);
+
+// @func 0x00b3e2d0
+// Allocation context from *pMemType, then 0xb3e360.  When it also returns a second texture,
+// ppSecond must be given ('pSecondTexture', line 0xb98) and receives it.  pDevice is not read.
+void* CreateTextureMap2d(void* pDevice, const uint32_t* pMemType, const Unk_TextureDesc2d* pDesc,
+                         const Unk_TextureInitData* pInit, void** ppSecond)
+{
+    (void)pDevice;
+    void* second = NULL;
+    Unk_AllocContext ctx = { *pMemType };
+    void* ret = sub_0b3e360(&ctx, (const uint64_t*)pDesc, pInit, &second);
+    if (ret && second) {
+        RECON_ASSERT(ppSecond, "pSecondTexture", NDGI_DEVICE_FILE, "CreateTextureMap2d", 0xb98);
+        *ppSecond = second;
+    }
+    return ret;
+}
+
+// @func 0x00b3f400
+// No direct callers.  The first argument is not read.
+void* sub_0b3f400(void* p, const Unk_AllocContext* pCtx, const void* pData, uint32_t size, const uint64_t* pDesc)
+{
+    (void)p;
+    Unk_AllocContext ctx = { pCtx->field_00 };
+    return sub_0b3f430(&ctx, pData, size, pDesc);
+}
+
+// @func 0x00b3f920
+// Pre-tiled texture (CreatePreTiledTexture, UpdateStreamingState): *ppTex = the new object;
+// non-zero when it is not NULL.  pDevice is not read.
+// UNRESOLVED: the original returns a bool in al [V 0xb3f946]; unk/render.h declares uint32_t.
+uint32_t sub_0b3f920(void** ppTex, Unk_GfxDevice* pDevice, const Unk_AllocContext* pCtx, const void* pData,
+                     uint32_t size, const uint64_t* pDesc)
+{
+    (void)pDevice;
+    Unk_AllocContext ctx = { pCtx->field_00 };
+    void* tex = sub_0b3f430(&ctx, pData, size, pDesc);
+    *ppTex = tex;
+    return tex != NULL;
+}
+
 // @func 0x00b3fa80
 // [N assert function 'GetDesc', line 0xbf8]
 const Unk_NdgiTexDesc* sub_0b3fa80(void* const* ppTex)
@@ -1805,6 +1866,50 @@ void sub_0b3d700(volatile int64_t* pValue)
 }
 
 // ---- per-frame render-target entries of g_17a1290 (index = frame % 3) --------------------------
+
+// ---- shader creation thunks (callers in ingame-shaders.cpp) --------------------------------
+// Each one copies the memory type into an allocation context and calls the creator in TU 1311
+// with the arguments reordered: (ppShader, pDevice, &ctx, pData, size, name), plus a zero stack
+// argument.
+// UNRESOLVED: the declarations of 0xb2a760, 0xb2b3d0 and 0xb2b050 do not take that seventh
+// argument (0xb2a760 never reads it; 0xb2b050 is declared with four), so it is passed only to
+// 0xb2ab40, where it is bPatchDepth.  The callee's bool result passes through in rax in the
+// original; these thunks are declared void (unk/render.h).
+
+// @func 0x00b3d9b0
+void sub_0b3d9b0(Unk_GfxDevice* pDevice, const uint32_t* pMemType, void** ppShader, const void* pData,
+                 uint64_t size, const char* name)
+{
+    Unk_AllocContext ctx = { *pMemType };
+    patchShaderEnableInterpolationAtSample(ppShader, pDevice, &ctx, pData, size, name, false);
+}
+
+// @func 0x00b3d9e0
+void sub_0b3d9e0(Unk_GfxDevice* pDevice, const uint32_t* pMemType, void** ppShader, const void* pData,
+                 uint64_t size, const char* name)
+{
+    Unk_AllocContext ctx = { *pMemType };
+    sub_0b2a760(ppShader, pDevice, &ctx, pData, size, name);
+}
+
+// @func 0x00b3da10
+void sub_0b3da10(Unk_GfxDevice* pDevice, const uint32_t* pMemType, void** ppShader, const void* pData,
+                 uint64_t size, const char* name)
+{
+    Unk_AllocContext ctx = { *pMemType };
+    sub_0b2b3d0(ppShader, pDevice, &ctx, pData, size, name);
+}
+
+// @func 0x00b3da40
+// UNRESOLVED: size and name are also passed in r8 / r9 [V 0xb3da40]; 0xb2b050 is declared with four.
+void sub_0b3da40(Unk_GfxDevice* pDevice, const uint32_t* pMemType, void** ppShader, const void* pData,
+                 uint64_t size, const char* name)
+{
+    (void)size;
+    (void)name;
+    Unk_AllocContext ctx = { *pMemType };
+    sub_0b2b050(ppShader, pDevice, &ctx, pData);
+}
 
 // @func 0x00b3da70
 void* sub_0b3da70(void)
@@ -1992,11 +2097,67 @@ bool CreateFeedbackTexture(void** ppTex, Unk_GfxDevice* pDevice, void* pSrcTex, 
 void* sub_0b406d0(void* pTexture, uint32_t format);
 void* sub_0b41750(void* p);
 
+// @func 0x00b40620
+// Read-back of a texture (caller 0xba2d00): untile mip 0 / slice 0 of the Gnm texture in *ppTex
+// into pDst with the GpuAddress library, after checking the buffer is large enough.
+void FinalizeReadBack(void** ppTex, void* pDst, uint32_t bufferSize)
+{
+    Unk_GpuTilingParams tp;
+    sub_0cdbb10(&tp, *ppTex, 0, 0);
+    uint64_t untiledSize;
+    uint32_t align;
+    sub_0cdc3e0(&untiledSize, &align, &tp);
+    RECON_ASSERT((uint64_t)bufferSize >= untiledSize, "bufferSize >= untiledSize", NDGI_DEVICE_FILE,
+                 "FinalizeReadBack", 0xd05);
+    sub_0cdd540(pDst, (uint64_t)sub_0e08a60(*ppTex) << 8, &tp);
+}
+
 // @func 0x00b406c0
 // pDevice unread; tail call.
 void* sub_0b406c0(void* pDevice, void* pTexture, uint32_t format)
 {
     return sub_0b406d0(pTexture, format);
+}
+
+// The ndgi format of a texture object (+0x26) ('textureMap.GetDesc().m_format' [N]).
+static inline uint32_t Ndgi_TextureFormat(const void* pTex)
+{
+    return *(const uint16_t*)((const uint8_t*)pTex + 0x26);
+}
+
+// 0xb406d0 (1 KB, view creation) is not reconstructed; parameter list from the call [V 0xb40b8e].
+void* sub_0b406d0(void* pTex, uint32_t mips);
+
+// @func 0x00b40af0
+// View Create (assert function 'Create', lines 0xd5e / 0xd5f): only when the handle is still
+// empty.  pDevice and the last argument are not read.
+// UNRESOLVED: the original returns a bool in al [V 0xb40b96]; unk/render.h declares uint32_t.
+uint32_t sub_0b40af0(void** ppView, Unk_GfxDevice* pDevice, void* pTex, uint32_t mips, uint32_t a)
+{
+    (void)pDevice;
+    (void)a;
+    RECON_ASSERT(pTex && Ndgi_TextureFormat(pTex) < 0x67,
+                 "textureMap.Get() != NULL && textureMap.GetDesc().m_format < kNumFormats", NDGI_DEVICE_FILE,
+                 "Create", 0xd5e);
+    RECON_ASSERT(*ppView == NULL, "m_pNdgiObject == NULL", NDGI_DEVICE_FILE, "Create", 0xd5f);
+    if (*ppView)
+        return false;
+    *ppView = sub_0b406d0(pTex, mips);
+    return true;
+}
+
+// @func 0x00b40bb0
+// Point an existing view (+0x08) at another texture; false when the handle is empty.
+bool UpdateMap(void** ppView, void* pTexture)
+{
+    RECON_ASSERT(pTexture && Ndgi_TextureFormat(pTexture) < 0x67,
+                 "textureMap.Get() != NULL && textureMap.GetDesc().m_format < kNumFormats", NDGI_DEVICE_FILE,
+                 "UpdateMap", 0xd6e);
+    void* view = *ppView;
+    if (!view)
+        return false;
+    *(void**)((uint8_t*)view + 8) = pTexture;
+    return true;
 }
 
 // @func 0x00b41740

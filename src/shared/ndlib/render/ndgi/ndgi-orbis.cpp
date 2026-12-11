@@ -2,9 +2,9 @@
 // Original path: shared/src/ndlib/render/ndgi/ndgi-orbis.cpp (TU 1311)
 // Evidence: __FILE__ string 'c:/perforce/discbot02/t1ps4final-1.11/shared/src/ndlib/render/ndgi/
 //   ndgi-orbis.cpp' in the asserts.
-// Address range 0x0b27270 - 0x0b2e2b5, 201 functions.  Reconstructed by render-1, in batches:
+// Address range 0x0b27270 - 0x0b2e4ce, 202 functions, all reconstructed by render-1 in batches:
 // batch 1 covers 0xb27270 - 0xb2b040, batch 2 0xb2b040 - 0xb2ded0, and batch 4 the remaining
-// mid-size functions: 195 of 202 in all.
+// mid-size functions and the static initialiser 0xb2dee0.
 //
 // The PS4 back end of ndgi: the pixel-format table (format, flags, bits per pixel, name),
 // translation tables between ndgi enums and Gnm register values, the state-object creators
@@ -12,12 +12,10 @@
 // setters (unk/gnmx.h), shader-object release and small queries on Gnm shader headers, the
 // frame submission (Flip 0xb28810, the pending-submission flush 0xb28a30), the end-of-pipe
 // callback slots (Add 0xb28dd0 / 0xb28f30), the GPU event thread (0xb29420) and its queue
-// teardown (0xb29690), and the compute context's Close (0xb2cfa0).
-//
-// Not reconstructed (no claims held): 0xb29070 (event-queue set-up), ProcessGpuEvent (0xb29920),
-// AllocJobSignalEntry (0xb29cd0), 0xb2a760, patchShaderEnableInterpolationAtSample (0xb2ab40),
-// the compute copy 0xb2c6d0 and the static initialiser 0xb2dee0.  The bare jump thunks are given
-// the argument counts their callers pass.
+// teardown (0xb29690), the event-queue set-up (0xb29070) and handler (ProcessGpuEvent), the
+// job-signal entries (AllocJobSignalEntry), the vertex / pixel shader creators (0xb2a760,
+// 0xb2ab40), the compute copy (0xb2c6d0) and the compute context's Close (0xb2cfa0).  The bare
+// jump thunks are given the argument counts their callers pass.
 
 #include <stddef.h>
 #include <stdint.h>
@@ -34,6 +32,8 @@
 #include "unk/sce-gnm.h"         // sub_0e0ce20
 #include "unk/render.h"
 #include "../../../corelib/system/platform/condition-variable-ps4.h"   // Lock, Unlock, Broadcast
+#include "../../../corelib/system/platform/thread-ps4.h"               // CreateThread
+#include <stdio.h>
 #include "unk/camera.h"            // g_181a770
 #include "unk/level.h"             // sub_0c81270
 
@@ -748,9 +748,83 @@ void sub_0b29030(void* p)
 struct Ndgi_EventThreadArg
 {
     Ndgi_Obj200* m_00;     // +0x00 object holding the event queues (+0x218 + 8 * index)
-    uint8_t      pad_08[4];
+    uint32_t     m_08;     // +0x08 queue kind; 0x40 = frame events [V 0xb2996e]
     int32_t      m_0c;     // +0x0c queue index
 };
+
+// @func 0x00b29070
+// Set up the GPU job-signal object: 32 empty signal entries and their labels (allocation context
+// 0x2e), eight event queues (+0x218; Gnm event 0x40 on the first, events 0..6 on the others,
+// only the last result checked) and one handler thread per queue (0xb29420), each with the
+// argument block at +0x258 + 16*i: {this, event kind, index}.
+// Original bug, kept: the queue name is formatted into a buffer that is never used; every queue is
+// created as "GPU NdJob Sync Queue" [V 0xb2913d].
+void sub_0b29070(void* p)
+{
+    Ndgi_Obj200* self = (Ndgi_Obj200*)p;
+    Unk_AllocContext ctx = { 0x2e };
+    self->m_200[0] = (uint64_t)sub_0c812c0(0x100, &ctx, 0x10);
+    for (uint32_t i = 0; i < 0x20; ++i) {
+        *(uint64_t*)(self->pad_000 + i * 16) = 0;
+        *(uint32_t*)(self->pad_000 + i * 16 + 8) = 0;
+        ((uint64_t*)self->m_200[0])[i] = 0;
+    }
+    SceKernelEqueue* queues = (SceKernelEqueue*)self->m_218;   // m_218[4] and m_238[4]
+    char name[0x20];
+    for (int64_t i = 0; i < 8; ++i) {
+        if (i != 0)
+            snprintf(name, sizeof(name), "GPU NdJob Sync Compute%d Queue", (int32_t)(i - 1));
+        else
+            snprintf(name, sizeof(name), "GPU NdJob Sync GfxEop Queue");
+        const int32_t ret = sceKernelCreateEqueue(&queues[i], "GPU NdJob Sync Queue");
+        if (ret != 0) {
+            sub_0c84610(6);
+            sub_0c84a70("sceKernelCreateEqueue failed! 0x%08X\n", ret);
+            return;
+        }
+    }
+    Ndgi_EventThreadArg* args = (Ndgi_EventThreadArg*)((uint8_t*)p + 0x258);
+    for (int32_t i = 0; i < 8; ++i) {
+        args[i].m_00 = self;
+        args[i].m_0c = i;
+    }
+    args[0].m_08 = 0x40;
+    for (uint32_t i = 1; i < 8; ++i)
+        args[i].m_08 = i - 1;
+    sub_0e08e70(queues[0], 0x40, NULL);
+    sub_0e08e70(queues[1], 0, NULL);
+    sub_0e08e70(queues[2], 1, NULL);
+    sub_0e08e70(queues[3], 2, NULL);
+    sub_0e08e70(queues[4], 3, NULL);
+    sub_0e08e70(queues[5], 4, NULL);
+    sub_0e08e70(queues[6], 5, NULL);
+    const int32_t ret = sub_0e08e70(queues[7], 6, NULL);
+    if (ret != 0) {
+        sub_0c84610(6);
+        sub_0c84a70("sce::Gnm::addEqEvent failed! 0x%08X\n", ret);
+        return;
+    }
+    for (int64_t i = 0; i < 8; ++i) {
+        char threadName[0x20];
+        if (i != 0)
+            snprintf(threadName, sizeof(threadName), "GPU Interrupts Handler Compute%d", (int32_t)(i - 1));
+        else
+            snprintf(threadName, sizeof(threadName), "GPU Interrupts Handler GfxEop");
+        Unk_ThreadAttr attr;
+        attr.field_00 = 0x4000;
+        attr.field_08 = 0x2bb;
+        attr.m_cpuAffinity = 0xffffffff;
+        attr.field_10 = 0;
+        int64_t len = (int32_t)strlen(threadName);
+        if ((int32_t)len > 0x1f)
+            len = 0x1f;
+        strncpy(attr.field_14, threadName, len);
+        attr.field_14[len] = 0;
+        Unk_Thread thread = CreateThread(&attr, sub_0b29420, &args[i]);
+        sub_0c82720(&thread);
+    }
+    sub_103af00();
+}
 
 // @func 0x00b29420
 // GPU event thread: wait on the queue (1 ms timeout unless g_181a770[+0x7ce] is set) for up to 8
@@ -826,6 +900,114 @@ void sub_0b29690(void* p)
     for (int i = 0; i < 8; ++i)
         Ndgi_DeleteEqueue(&q[i]);
     sub_103af10();
+}
+
+// @func 0x00b29920
+// ProcessGpuEvent (assert text).  For the frame event (thread kind 0x40, event data 0x40), walk up
+// to five frames past the last finished one (+0x210): each frame whose end-of-pipe slot
+// (g_1972cd0[frame & 31].m_18) reads 1 is finished — check its markers (first one only for the
+// frame-params links), stamp the time into the record (+0x30) and the frame params' end-of-pipe
+// tick, clear the slot and advance +0x210; stop at the first unfinished frame.  Then, under the
+// lock at +0x2e0, every job-signal entry whose label was written updates its job counter
+// (mode 0: set 0, 1: +1, 2: -1) and is freed.
+void ProcessGpuEvent(void* pArg, SceKernelEvent* pEvent)
+{
+    Ndgi_EventThreadArg* arg = (Ndgi_EventThreadArg*)pArg;
+    Ndgi_Obj200* obj = arg->m_00;
+    const uint32_t kind = arg->m_08;
+    const uint64_t data = sceKernelGetEventData(pEvent);
+    (void)sceKernelGetEventData(pEvent);
+    (void)sceKernelGetEventUserData(pEvent);
+    (void)sceKernelGetEventId(pEvent);
+    (void)sceKernelGetEventFilter(pEvent);
+    if (kind == 0x40 && (uint16_t)data == 0x40) {
+        (void)__builtin_ia32_rdtsc();
+        const uint64_t end = (uint64_t)obj->m_210 + 6;
+        bool first = true;
+        for (uint64_t frame = (uint64_t)obj->m_210 + 1; frame < end; ++frame) {
+            Unk_1972cd0* frameMarkers = &g_1972cd0[frame & 0x1f];
+            const int64_t state = *(const int64_t*)frameMarkers->m_18;
+            if (first && state == 1) {
+                Unk_FrameParams* pRenderFrameParams = (Unk_FrameParams*)sub_09b1e60((int64_t)frame);
+                RECON_ASSERT(*(Unk_1972cd0* const*)((const uint8_t*)pRenderFrameParams + 0x9e8) == frameMarkers,
+                             "pRenderFrameParams->m_pGpuFrameMarkers == &frameMarkers", "", "ProcessGpuEvent", 0x63d);
+                RECON_ASSERT(*(const uint64_t*)pRenderFrameParams == frame,
+                             "pRenderFrameParams->m_frameNumber == expectedFrameNumber", "", "ProcessGpuEvent", 0x63e);
+                RECON_ASSERT(*(const uint64_t*)frameMarkers->m_20 == frame,
+                             "*frameMarkers.m_frameWriteBack == expectedFrameNumber", "", "ProcessGpuEvent", 0x643);
+                first = false;
+            }
+            if (state != 1)
+                break;
+            RECON_ASSERT(*(const uint64_t*)frameMarkers->m_20 == frame,
+                         "*frameMarkers.m_frameWriteBack == expectedFrameNumber", "", "ProcessGpuEvent", 0x64a);
+            uint64_t* stamp = (uint64_t*)frameMarkers->pad_30;   // +0x30
+            *stamp = __builtin_ia32_rdtsc();
+            Unk_FrameParams* fp = (Unk_FrameParams*)sub_09b1e60((int64_t)frame);
+            fp->m_gfxEopTick = *stamp;
+            *(uint64_t*)frameMarkers->m_18 = 0;
+            obj->m_210 = (int64_t)frame;
+        }
+    }
+    Unk_SpinLockAcquire(&obj->m_lock.m_word);
+    uint64_t bits = obj->m_200[1];
+    uint64_t index = bits ? (uint64_t)__builtin_ctzll(bits) : ~0ULL;
+    while (index != ~0ULL) {
+        uint64_t* word = &obj->m_200[1] + (index >> 6);
+        const uint64_t bit = (uint64_t)1 << (index & 63);
+        if (((const uint64_t*)obj->m_200[0])[index] != 0) {
+            uint8_t* slot = obj->pad_000 + index * 16;
+            Unk_JobHandle* counter = *(Unk_JobHandle**)slot;
+            uint32_t* mode = (uint32_t*)(slot + 8);
+            volatile int64_t* value = (volatile int64_t*)&counter->field_20;
+            switch (*mode) {
+            case 0:
+                __sync_lock_test_and_set(value, 0);
+                sub_0c6a820(counter, 0);
+                break;
+            case 1:
+                sub_0c6a820(counter, __sync_fetch_and_add(value, 1) + 1);
+                break;
+            case 2:
+                sub_0c6a820(counter, __sync_fetch_and_add(value, -1) - 1);
+                break;
+            default:
+                break;
+            }
+            *(Unk_JobHandle**)slot = NULL;
+            *mode = 0;
+            *word &= ~bit;
+        }
+        const uint64_t rest = *word & ~(bit | (bit - 1));   // entries above this one
+        index = rest ? (index & ~63ull) + (uint64_t)__builtin_ctzll(rest) : ~0ULL;
+    }
+    Unk_SpinLockRelease(&obj->m_lock.m_word);
+}
+
+// @func 0x00b29cd0
+// AllocJobSignalEntry (assert text): under the lock at +0x2e0, take the lowest free entry of the
+// bitmap at +0x208 (GpuJobSystemCounterSync), store {pCounter, value} in its 16-byte slot at
+// +0x00 + 16*index, clear its label in the array at +0x200 and return the label's address.
+void* AllocJobSignalEntry(void* pPool, void* pCounter, uint32_t value)
+{
+    Ndgi_Obj200* self = (Ndgi_Obj200*)pPool;
+    Unk_SpinLockAcquire(&self->m_lock.m_word);
+    RECON_ASSERT(pCounter, "pCounter", "", "AllocJobSignalEntry", 0x6e5);
+    const uint64_t bits = self->m_200[1];
+    const uint64_t freeBit = ~bits & (bits + 1);   // lowest clear bit
+    uint64_t index = ~0ULL;
+    if (freeBit)
+        index = 63 - __builtin_clzll(freeBit);
+    RECON_ASSERTF(index != ~0ULL, "index != ~0ULL", "", "AllocJobSignalEntry", 0x6e8,
+                  "Increase GpuJobSystemCounterSync::kMaxEntries!");
+    uint8_t* slot = self->pad_000 + index * 16;
+    *(void**)slot = pCounter;
+    *(uint32_t*)(slot + 8) = value;
+    uint64_t* label = (uint64_t*)self->m_200[0] + index;
+    *label = 0;
+    (&self->m_200[1])[index >> 6] |= (uint64_t)1 << (index & 63);
+    Unk_SpinLockRelease(&self->m_lock.m_word);
+    return label;
 }
 
 // @func 0x00b29e50
@@ -1161,6 +1343,95 @@ uint32_t sub_0b2a750(void** ppLayout)
     return ((const Ndgi_InputLayout*)*ppLayout)->m_count;
 }
 
+// Shader description filled by sub_0ddce60 (SDK) [V 0xb2b40b].
+struct Ndgi_ShaderInfo
+{
+    const uint8_t* m_header;
+    const void*    m_code;
+    uint32_t       m_codeSize;
+    uint32_t       pad_14;
+};
+
+static inline void Ndgi_SetCodeAddress(Ndgi_GnmShader* h, uint64_t code)
+{
+    h->m_08 = (uint32_t)(code >> 8);
+    h->m_0c = (uint32_t)(code >> 40);
+}
+
+// Size of a Gnm vertex-type shader header [V 0xb2b0c7].
+static inline uint32_t Ndgi_VsHeaderSize(const uint8_t* h)
+{
+    return ((h[3] + h[0x24]) * 4 + h[0x25] * 2 + 0x2b) & 0xffc;
+}
+
+static const uint32_t kGraphicsScratchNum1KByteChunksPerWave = 1280;   // [N] value [V 0xb2a8e9: 0x140000]
+
+// @func 0x00b2a760
+// Vertex shader Create: the object comes from the vertex-shader pool (0xb381a0).  pData is either
+// a raw block (magic 0x6000: header size +4, code size +8, header at +0x10, code after it) or an
+// SDK shader file parsed by sub_0ddce60 (rejected unless header +0x0c is -1).  The code goes to
+// the caller's allocation context, the header into pool memory, the name (its last 0x67
+// characters) to +0x18; then the scratch size per wave is checked and the fetch shader is built
+// in allocation context 0x2f (+0x08, modifier at +0x10).  `a` (r8) is not read.
+bool sub_0b2a760(void** ppOut, Unk_GfxDevice* pDevice, const Unk_AllocContext* pAllocCtx, const void* pData,
+                 uint64_t a, const char* name)
+{
+    (void)pDevice;
+    (void)a;
+    Ndgi_VertexShader* vs = (Ndgi_VertexShader*)sub_0b381a0(&g_1961d20, 1);
+    *ppOut = vs;
+    if (!vs)
+        return false;
+    const uint32_t* raw = (const uint32_t*)pData;
+    uint32_t headerSize;
+    const void* header;
+    const void* code;
+    uint32_t codeSize;
+    if (raw[0] == 0x6000) {
+        headerSize = raw[1];
+        header = raw + 4;
+        codeSize = raw[2];
+        code = (const uint8_t*)pData + 0x10 + headerSize;
+    } else {
+        Ndgi_ShaderInfo info;
+        sub_0ddce60(&info, pData);
+        if (*(const int32_t*)(info.m_header + 0xc) != -1)
+            return false;
+        header = info.m_header;
+        code = info.m_code;
+        codeSize = info.m_codeSize;
+        headerSize = Ndgi_VsHeaderSize(info.m_header);
+        vs = (Ndgi_VertexShader*)*ppOut;
+    }
+    vs->m_allocContext = pAllocCtx->field_00;
+    const int64_t n = (int32_t)codeSize;
+    Unk_AllocContext ctx = { pAllocCtx->field_00 };
+    void* pCode = sub_0c813a0(n > -2 ? (uint64_t)n : ~0ull, &ctx, 0x100);
+    Ndgi_GnmShader* hdr = (Ndgi_GnmShader*)AllocateOrbisMemoryBuffer(&g_1961d20, headerSize, 0x100, 1);
+    memcpy(pCode, code, n);
+    memcpy(hdr, header, (int32_t)headerSize);
+    vs = (Ndgi_VertexShader*)*ppOut;
+    vs->m_shader = hdr;
+    Ndgi_SetCodeAddress(hdr, (uint64_t)pCode);
+    const size_t len = strlen(name);
+    const size_t count = len > 0x66 ? 0x67 : len;
+    memcpy(vs->m_18, name + (len > 0x66 ? len - 0x67 : 0), count);
+    ((Ndgi_VertexShader*)*ppOut)->m_18[count] = 0;
+    const uint32_t scratchSizePerWave = (uint32_t)*(const uint16_t*)((const uint8_t*)((Ndgi_VertexShader*)*ppOut)->m_shader + 6) << 8;
+    RECON_ASSERTF(scratchSizePerWave <= kGraphicsScratchNum1KByteChunksPerWave * 1024,
+                  "scratchSizePerWave <= orbis::kGraphicsScratchNum1KByteChunksPerWave * 1024", "",
+                  "Create", 0x8af,
+                  "Graphics scratch buffer size must be increased. Set kGraphicsScratchNum1KByteChunksPerWave to %d",
+                  ((uint64_t)scratchSizePerWave + 0x3ff) >> 10);
+    const uint32_t fetchSize = sub_0dd7d00(((Ndgi_VertexShader*)*ppOut)->m_shader);
+    Unk_AllocContext ctx2 = { 0x2f };
+    void* fetch = sub_0c813a0(fetchSize, &ctx2, 4);
+    vs = (Ndgi_VertexShader*)*ppOut;
+    vs->m_08 = fetch;
+    sub_0dd7d80(fetch, vs->m_shader, vs->pad_10);
+    return true;
+}
+
 // @func 0x00b2a9b0
 // Release a vertex shader: its code (with the context it was allocated in), the 0x2f
 // allocation at +0x08, the Gnm shader and the object.
@@ -1210,6 +1481,100 @@ bool sub_0b2aab0(void** ppShader)
 uint8_t sub_0b2ab00(void** ppShader)
 {
     return Ndgi_FindUsage10(((Ndgi_VertexShader*)*ppShader)->m_shader, 0x28);
+}
+
+// @func 0x00b2ab40
+// Pixel shader Create (its own assert names 'Create', line 0x9c9).  The database name is the
+// function inlined into it, whose asserts carry the name patchShaderEnableInterpolationAtSample:
+// that part runs on every shader in this build.  The object comes from the pixel-shader pool
+// (0xb38270); pData is a raw block (magic 0x6000) or an SDK shader file (rejected unless header
+// +0x0c is -1).  Code and header are copied as for the vertex shader.  The patch then switches
+// SPI_PS_INPUT_ENA / _ADDR (+0x20 / +0x24) from centre to sample interpolation, sets the field
+// at +0x2c to 2 (bits 16..17) and bits 2..3 of the byte at +0x12.  With bPatchDepth, the control
+// word at +0x30 is changed too: shaders with bits 0x140 get (w & ~0x30) | 0x20; otherwise, for
+// names containing ".DepthOnly." or ".Shadow.", bits 0x1030 are cleared, else bit 0x1000 is set.
+// +0x0c records "shadow shader without bit 0x40"; the last 0x72 characters of the name go to +0x0d.
+// `a` (r8) is not read.
+bool patchShaderEnableInterpolationAtSample(void** ppOut, Unk_GfxDevice* pDevice, const Unk_AllocContext* pAllocCtx,
+                                            const void* pData, uint64_t a, const char* name, bool bPatchDepth)
+{
+    (void)pDevice;
+    (void)a;
+    Ndgi_PixelShader* ps = (Ndgi_PixelShader*)sub_0b38270(&g_1961d20, 1);
+    *ppOut = ps;
+    if (!ps)
+        return false;
+    const uint32_t* raw = (const uint32_t*)pData;
+    uint32_t headerSize;
+    const void* header;
+    const void* code;
+    uint32_t codeSize;
+    if (raw[0] == 0x6000) {
+        headerSize = raw[1];
+        codeSize = raw[2];
+        header = raw + 4;
+        code = (const uint8_t*)pData + 0x10 + headerSize;
+    } else {
+        Ndgi_ShaderInfo info;
+        sub_0ddce60(&info, pData);
+        if (*(const int32_t*)(info.m_header + 0xc) != -1)
+            return false;
+        code = info.m_code;
+        codeSize = info.m_codeSize;
+        header = info.m_header;
+        headerSize = (info.m_header[0x38] * 2 + (*(const uint32_t*)info.m_header >> 24) * 4 + 0x3f) & 0xffc;
+        ps = (Ndgi_PixelShader*)*ppOut;
+    }
+    ps->m_allocContext = pAllocCtx->field_00;
+    const int64_t n = (int32_t)codeSize;
+    Unk_AllocContext ctx = { pAllocCtx->field_00 };
+    void* pCode = sub_0c813a0(n > -2 ? (uint64_t)n : ~0ull, &ctx, 0x100);
+    uint8_t* hdr = (uint8_t*)AllocateOrbisMemoryBuffer(&g_1961d20, headerSize, 0x100, 1);
+    memcpy(pCode, code, n);
+    memcpy(hdr, header, (int32_t)headerSize);
+    const bool bShadow = strstr(name, ".DepthOnly.") != NULL || strstr(name, ".Shadow.") != NULL;
+    ((Ndgi_PixelShader*)*ppOut)->m_shader = (Ndgi_GnmShader*)hdr;
+    uint32_t* spiPsInputEna = (uint32_t*)(hdr + 0x20);
+    uint32_t* spiPsInputAddr = (uint32_t*)(hdr + 0x24);
+    RECON_ASSERT(*spiPsInputEna == *spiPsInputAddr,
+                 "pPsShader->m_psStageRegisters.m_spiPsInputEna == pPsShader->m_psStageRegisters.m_spiPsInputAddr",
+                 "", "patchShaderEnableInterpolationAtSample", 0x958);
+    RECON_ASSERT(!(*spiPsInputEna & 1), "spiPsInput.ps_persp_sample_en == 0", "",
+                 "patchShaderEnableInterpolationAtSample", 0x95b);
+    RECON_ASSERT(*spiPsInputEna & 2, "spiPsInput.ps_persp_center_en == 1", "",
+                 "patchShaderEnableInterpolationAtSample", 0x95c);
+    RECON_ASSERT(!(*spiPsInputEna & 4), "spiPsInput.ps_persp_centroid_en == 0", "",
+                 "patchShaderEnableInterpolationAtSample", 0x95d);
+    const uint32_t input = (*spiPsInputEna & 0xfffffffc) | 1;
+    *spiPsInputEna = input;
+    *spiPsInputAddr = input;
+    *(uint32_t*)(hdr + 0x2c) = (*(const uint32_t*)(hdr + 0x2c) & 0xfffcffff) | 0x20000;
+    hdr[0x12] |= 0xc;
+    if (bPatchDepth) {
+        uint32_t* w = (uint32_t*)((uint8_t*)((Ndgi_PixelShader*)*ppOut)->m_shader + 0x30);
+        uint32_t v = *w;
+        if (v & 0x140)
+            v = (v & 0xffffffcf) | 0x20;
+        else if (bShadow)
+            v &= 0xffffefcf;
+        else
+            v |= 0x1000;
+        *w = v;
+    }
+    ps = (Ndgi_PixelShader*)*ppOut;
+    Ndgi_SetCodeAddress(ps->m_shader, (uint64_t)pCode);
+    ps->pad_0c[0] = bShadow ? !(((const uint8_t*)ps->m_shader)[0x30] & 0x40) : false;
+    const size_t len = strlen(name);
+    const size_t count = len > 0x71 ? 0x72 : len;
+    memcpy(ps->m_0d, name + (len > 0x71 ? len - 0x72 : 0), count);
+    ((Ndgi_PixelShader*)*ppOut)->m_0d[count] = 0;
+    const uint32_t scratchSizePerWave = (uint32_t)*(const uint16_t*)((const uint8_t*)((Ndgi_PixelShader*)*ppOut)->m_shader + 6) << 8;
+    RECON_ASSERTF(scratchSizePerWave <= kGraphicsScratchNum1KByteChunksPerWave * 1024,
+                  "scratchSizePerWave <= orbis::kGraphicsScratchNum1KByteChunksPerWave * 1024", "",
+                  "Create", 0x9c9,
+                  "Graphics scratch buffer size must be increased. Set kGraphicsScratchNum1KByteChunksPerWave to %d",
+                  ((uint64_t)scratchSizePerWave + 0x3ff) >> 10);
+    return true;
 }
 
 // @func 0x00b2aee0
@@ -1275,14 +1640,6 @@ struct Ndgi_ComputeShader
 };
 
 // What sub_0ddce60 / sub_0ddce90 fill in: header, code and code size [V 0xb2b087].
-struct Ndgi_ShaderInfo
-{
-    const uint8_t* m_header;
-    const void*    m_code;
-    uint32_t       m_codeSize;
-    uint32_t       pad_14;
-};
-
 // The ndgi compute context (0x1b38 bytes, allocation context 0x2e / 0x31 / 0x32).  File-local
 // view: no other TU reads its members.  Names from the asserts where tagged [N].
 struct Ndgi_ComputeContext
@@ -1347,18 +1704,6 @@ static inline Ndgi_ComputeQueue* Ndgi_Queue(void** ppQueue)
 static inline Unk_NdgiDeviceContext* Ndgi_View(Unk_GfxContext* pCtx)
 {
     return (Unk_NdgiDeviceContext*)pCtx;
-}
-
-static inline void Ndgi_SetCodeAddress(Ndgi_GnmShader* h, uint64_t code)
-{
-    h->m_08 = (uint32_t)(code >> 8);
-    h->m_0c = (uint32_t)(code >> 40);
-}
-
-// Size of a Gnm vertex-type shader header [V 0xb2b0c7].
-static inline uint32_t Ndgi_VsHeaderSize(const uint8_t* h)
-{
-    return ((h[3] + h[0x24]) * 4 + h[0x25] * 2 + 0x2b) & 0xffc;
 }
 
 // @func 0x00b2b040
@@ -1964,6 +2309,70 @@ void sub_0b2c680(void** ppCompute, int32_t index)
 void sub_0b2c6b0(void** ppCompute, uint32_t a)
 {
     sub_0e0ceb0(Ndgi_Dcb(Ndgi_Cmp(ppCompute)), a, 1);
+}
+
+// An 8-byte label {0, 0xdeadbeef} in the compute command buffer, waited on after a copy pass.
+static inline uint32_t* Ndgi_NewCopyLabel(void** ppCompute)
+{
+    uint32_t* label = (uint32_t*)sub_0e0c320(Ndgi_Dcb(Ndgi_Cmp(ppCompute)), 8, 3);
+    label[0] = 0;
+    label[1] = 0xdeadbeef;
+    return label;
+}
+
+// One pass of the compute copy: SRT = {source buffer, destination buffer} (8 dwords), dispatch
+// `groups` x 1 x 1, then (with pLabel) a new label written at end of pipe replaces *pLabel.
+static inline void Ndgi_CopyPass(void** ppCompute, void* shader, uint64_t dst, uint64_t src, uint32_t count,
+                                 uint32_t groups, uint32_t** pLabel)
+{
+    SetCsShader(ppCompute, (void**)shader);
+    struct { uint8_t m_data[16]; } buffer;
+    sub_0dde680(&buffer, src, 0x4404, count);
+    sub_0dde5d0(&buffer, 0x10);
+    uint8_t srt[0x20];
+    memcpy(srt, &buffer, 0x10);
+    sub_0dde680(&buffer, dst, 0x4404, count);
+    sub_0dde5d0(&buffer, 0x6d);
+    memcpy(srt + 0x10, &buffer, 0x10);
+    SetCsSrt(ppCompute, srt, sizeof(srt));   // inlined in the original [V 0xb2c7d9]
+    Ndgi_Dispatch(Ndgi_Cmp(ppCompute), groups, 1, 1);
+    if (pLabel) {
+        uint32_t* label = Ndgi_NewCopyLabel(ppCompute);
+        *pLabel = label;
+        sub_0e0c760(Ndgi_Dcb(Ndgi_Cmp(ppCompute)), 0x2f, 0, label, 1, 1, 0, 2);
+    }
+}
+
+// @func 0x00b2c6d0
+// Copy `dwords` dwords from src to dst with compute shaders: the multiple of 64 with 0xb2e710's
+// shader (one group per 64 dwords), the rest with 0xb2e720's (one group per dword).  With bWait
+// each pass gets a completion label and both are waited on at the end.
+// Original quirk, kept: each pass allocates a label before the dispatch that is replaced by the one
+// written after it, so the first allocation is never used [V 0xb2c73a / 0xb2c88f].
+void sub_0b2c6d0(void** ppCompute, uint64_t dst, uint64_t src, uint32_t dwords, bool bWait)
+{
+    uint32_t* label0 = NULL;
+    uint32_t* label1 = NULL;
+    const uint32_t groups = dwords >> 6;
+    const uint32_t bulk = groups << 6;
+    if (groups != 0) {
+        if (bWait)
+            label0 = Ndgi_NewCopyLabel(ppCompute);
+        Ndgi_CopyPass(ppCompute, sub_0b2e710(), dst, src, bulk, groups, bWait ? &label0 : NULL);
+    }
+    if (bulk != dwords) {
+        const uint32_t rest = dwords - bulk;
+        if (bWait)
+            label1 = Ndgi_NewCopyLabel(ppCompute);
+        Ndgi_CopyPass(ppCompute, sub_0b2e720(), dst + (uint64_t)bulk * 4, src + (uint64_t)bulk * 4, rest, rest,
+                      bWait ? &label1 : NULL);
+    }
+    if (label0 || label1) {
+        if (label0)
+            sub_0e0cb10(Ndgi_Dcb(Ndgi_Cmp(ppCompute)), label0, 0xffffffff, 3, 1);
+        if (label1)
+            sub_0e0cb10(Ndgi_Dcb(Ndgi_Cmp(ppCompute)), label1, 0xffffffff, 3, 1);
+    }
 }
 
 // @func 0x00b2cb30
@@ -2749,3 +3158,41 @@ void sub_0b2ded0(uint32_t* pData, uint64_t count)
     g_1973990.m_data = pData;
     *(uint64_t*)g_1973990.pad_08 = count;   // INFERRED: +0x08 holds the count
 }
+
+// ---- TU globals still to define, in .bss order ------------------------------------------------
+// 0x1972cc0: filled by sub_0a854b0 (TU 1227) with the name "ComputeContext" [V 0xb2e499].
+// File-local layout: no other TU touches it.
+struct Unk_1972cc0
+{
+    uint64_t    m_00;     // +0x00 result of sub_0a82870(sub_0a81b60(), 1) [V 0xa854d1]
+    const char* m_08;     // +0x08 name [V 0xa854bd]
+};
+Unk_1972cc0 g_1972cc0;
+Unk_1972cd0 g_1972cd0[32];
+uint8_t     g_1973690[sizeof(Ndgi_Obj200)] __attribute__((aligned(8)));   // [V 0xb2e443..0xb2e491]
+Unk_1973990 g_1973990;
+
+// @func 0x00b2dee0 sym=_GLOBAL__sub_I_ndgi_orbis.cpp
+// Static initialiser (no callers; its address is in the init table at 0x1555498).  In order: the
+// device pools' constructor (0xb34710), byte +5 of every format entry cleared, the first 0x18
+// bytes of the 32 frame records cleared, the two inlined constructors 0xb28d40 / 0xb29030, the
+// "ComputeContext" record, and the side table (slots set to 0xffff, header cleared).
+// INFERRED: written as one constructor; in the original these are the constructors of the
+// separate globals, inlined into the TU's initialiser.
+static struct Unk_InitNdgiOrbis
+{
+    Unk_InitNdgiOrbis()
+    {
+        sub_0b34710((Unk_NdgiDevicePools*)(void*)&g_1961d20);
+        for (uint32_t i = 0; i < kNumFormats; ++i)
+            g_1972250[i].m_bitSize = 0;
+        for (uint32_t i = 0; i < 32; ++i)
+            memset(g_1972cd0[i].pad_00, 0, sizeof(g_1972cd0[i].pad_00));
+        sub_0b28d40(g_19734e0);   // inlined in the original [V 0xb2e431..0xb2e44e]
+        sub_0b29030(g_1973690);   // inlined in the original [V 0xb2e460..0xb2e491]
+        sub_0a854b0(&g_1972cc0, 1, "ComputeContext");
+        memset(g_1973990.m_10, 0xff, sizeof(g_1973990.m_10));
+        g_1973990.m_data = NULL;
+        memset(g_1973990.pad_08, 0, sizeof(g_1973990.pad_08));
+    }
+} s_initNdgiOrbis;

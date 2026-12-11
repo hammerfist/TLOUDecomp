@@ -110,6 +110,8 @@ void     sub_0e0c6e0(Unk_GnmxDcb* p, uint32_t a, uint32_t b, volatile uint64_t* 
                      uint64_t data, uint32_t c, uint32_t d);   // end-of-pipe label write [I]
 void     sub_0dfd020(Unk_GnmxGfxContext* p);
 bool     sub_0e09000(void);   // returns sceGnmAreSubmitsAllowed()
+uint32_t sub_0dd7d00(const void* pVsShader);                       // fetch-shader size [I]
+void     sub_0dd7d80(void* pFetch, const void* pVsShader, void* pModifier);   // build the fetch shader [I]
 void     sub_0e0beb0(Unk_GnmxDcb* p, uint32_t x, uint32_t y, uint32_t z, uint8_t a);
 void     sub_0dd0380(Unk_GnmxComputeQueue* p);
 bool     sub_0dd03a0(Unk_GnmxComputeQueue* p, void* ring, uint32_t dwords, uint32_t* pReadPtr);
@@ -222,3 +224,9 @@ uint32_t sub_0dd5a20(uint32_t a);
 // descriptor and the forwarded mip range [V abi: rdi deref, esi, edx].
 void     sub_0e071d0(void* pTexture, uint32_t a, uint32_t b);
 #endif // UNK_GNMX_H
+
+// GpuAddress (SDK) used by FinalizeReadBack (0xb40620, TU 1313); interface only.
+struct Unk_GpuTilingParams { uint8_t m_data[0x40]; };   // [V 0xb40635: 0x40-byte stack block]
+void     sub_0cdbb10(Unk_GpuTilingParams* pOut, const void* pTexture, uint32_t mip, uint32_t slice);
+void     sub_0cdc3e0(uint64_t* pSize, uint32_t* pAlign, const Unk_GpuTilingParams* pParams);
+void     sub_0cdd540(void* pDst, uint64_t srcAddr, const Unk_GpuTilingParams* pParams);

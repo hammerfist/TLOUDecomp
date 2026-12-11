@@ -4009,7 +4009,8 @@ struct Unk_1973990
 {
     uint32_t* m_data;      // +0x00
     uint8_t   pad_08[8];
-    int16_t   m_10[1];     // +0x10 slot per entry, [0] for objects outside the pool; count UNRESOLVED
+    int16_t   m_10[0x20001];   // +0x10 slot per entry, [0] for objects outside the pool;
+                               // 0x40002 bytes set to 0xff by the static initialiser [V 0xb2e4b1]
 };
 extern Unk_1973990 g_1973990;
 struct Unk_1a392d0         // [V 0xb2d826]; owner and layout UNRESOLVED
@@ -4090,10 +4091,30 @@ struct SceKernelEvent { uint8_t m_data[0x20]; };
 int32_t  sceKernelWaitEqueue(SceKernelEqueue eq, SceKernelEvent* ev, int32_t num, int32_t* out, uint32_t* timeoutUs);
 int32_t  sceKernelGetEventFilter(const SceKernelEvent* ev);
 int32_t  sceKernelDeleteEqueue(SceKernelEqueue eq);
+uint64_t sceKernelGetEventData(const SceKernelEvent* ev);
+void*    sceKernelGetEventUserData(const SceKernelEvent* ev);
+uint64_t sceKernelGetEventId(const SceKernelEvent* ev);
+void     sub_0c6a820(Unk_JobHandle* counter, int64_t newValue);   // job-system.cpp: counter changed
+int32_t  sceKernelCreateEqueue(SceKernelEqueue* pEq, const char* name);
+int32_t  sub_0e08e70(SceKernelEqueue eq, uint32_t eventId, void* pUserData);   // tail of sceGnmAddEqEvent (Gnm)
+void     sub_103af00(void);                                      // kernel-exception-handling-ps4.cpp
 int32_t  sub_0e08e80(SceKernelEqueue eq, uint32_t eventId);     // tail of sceGnmDeleteEqEvent (Gnm)
 void     sub_0b29690(void* p);                                   // delete the event queues
 void     sub_103af10(void);                                      // empty (kernel-exception-handling-ps4.cpp)
-void     ProcessGpuEvent(void* pArg, SceKernelEvent* pEvent);   // 0xb29920 (TU 1311, not reconstructed) [I]
+bool     sub_0b2a760(void** ppOut, Unk_GfxDevice* pDevice, const Unk_AllocContext* pAllocCtx, const void* pData,
+                     uint64_t a, const char* name);   // vertex shader Create (TU 1311)
+void*    sub_0b381a0(void* pPool, uint32_t a);       // vertex-shader object (TU 1313)
+bool     patchShaderEnableInterpolationAtSample(void** ppOut, Unk_GfxDevice* pDevice, const Unk_AllocContext* pAllocCtx,
+                                                const void* pData, uint64_t a, const char* name,
+                                                bool bPatchDepth);   // 0xb2ab40 pixel shader Create (TU 1311)
+void*    sub_0b38270(void* pPool, uint32_t a);       // pixel-shader object (TU 1313)
+void     FinalizeReadBack(void** ppTex, void* pDst, uint32_t bufferSize);   // 0xb40620 [N] (TU 1313)
+struct Unk_NdgiDevicePools;
+void     sub_0b34710(Unk_NdgiDevicePools* pPools);   // Unk_NdgiDevicePools constructor (TU 1313), called
+                                                     // from TU 1311's static initialiser
+void     sub_0a854b0(void* p, uint32_t a, const char* name);   // TU 1227: p+8 = name,
+                                                     // p+0 = sub_0a82870(sub_0a81b60(), a)
+void     ProcessGpuEvent(void* pArg, SceKernelEvent* pEvent);   // 0xb29920 (TU 1311) [N]
 void*    sub_0b29420(void* pArg);                                // GPU event thread entry
 struct Unk_Mutex;
 struct Unk_ConditionVariable;
@@ -4954,7 +4975,7 @@ uint32_t sub_0b43cc0(void* const* ppView);                               // ndgi
 void     sub_0b43c50(void* const* ppView, uint32_t firstMip, uint32_t numMips);   // ndgi: mip range
 uint64_t sub_0b43d10(void* const* ppView);                               // ndgi: last frame used
 void     sub_0b43d30(void* pArray, uint32_t count);                      // ndgi (tail of sub_0b2ded0)
-void     UpdateMap(void** ppView, void* pTexture);                       // 0xb40bb0 [N]
+bool     UpdateMap(void** ppView, void* pTexture);                       // 0xb40bb0 [N]; bool in al [V 0xb40c0b] (was void, render-1)
 // animated-texture-streamer.cpp (object g_1959840).
 extern uint8_t g_1959840[];
 void     sub_0b0e260(void* pStreamer);

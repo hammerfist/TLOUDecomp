@@ -710,6 +710,32 @@ element type (`__m128`) or `alloca`.
 * **Released:** 0xb2c6d0, 0xb2cfa0, 0xb2d600, 0xb2ded0, and six jump thunks with unknown argument
   counts. 0xb2dee0 was never claimed.
 
+### ndgi-orbis.cpp batch 4 (the last 23 functions, 202 of 202)
+
+All of them are recorded reconstructed / compiles. The functions:
+
+* the marker push, pop and set (0xb2c630 / 640 / 650) and the thunks 0xb2d1e0, 0xb2de00, 0xb2de10 and 0xb2ded0;
+* the end-of-pipe callback slots (Add 0xb28dd0, run 0xb28f30);
+* Flip (0xb28810) and the pending-submission flush (0xb28a30);
+* the command-buffer pair allocator (0xb2d600) and Close (0xb2cfa0);
+* the GPU event subsystem: queue set-up 0xb29070, the handler thread 0xb29420, ProcessGpuEvent, the teardown 0xb29690 and AllocJobSignalEntry;
+* the sampler builder (0xb29e50; jump table 0x1176430 decoded);
+* the vertex and pixel shader creators (0xb2a760, 0xb2ab40);
+* the compute copy (0xb2c6d0);
+* the static initialiser (0xb2dee0).
+
+* **Layouts found:**
+  * The event-thread argument has the queue kind at +0x08 (0x40 = frame events) [V 0xb2996e].
+  * The side table g_1973990 has 0x20001 slots (0x40002 bytes set to 0xff) [V 0xb2e4b1].
+  * g_1973690 (0x300 bytes) and g_19734e0 (0x1b0) are built by the constructors 0xb29030 and 0xb28d40, which are inlined into the initialiser.
+* **Names (string-evidence):**
+  * ProcessGpuEvent.
+  * The database name patchShaderEnableInterpolationAtSample belongs to code inlined into the pixel-shader Create at 0xb2ab40 (its own assert names `Create`, line 0x9c9). That inlined patch runs on every pixel shader.
+* **Original bugs and quirks kept:**
+  * 0xb29070 formats each queue's name, then creates every queue as "GPU NdJob Sync Queue".
+  * 0xb2c6d0 allocates a label before each pass that is never used.
+* **Totals:** MATCH 61, MATCH* 24, MISMATCH 117.
+
 ## background.cpp (TU 1234, render-10)
 
 All 45 functions (0xa9a9e0 - 0xa9cdc5) in `src/shared/ndlib/render/background.cpp`. They compile.
@@ -1113,6 +1139,28 @@ the `gui/nd-hud.cpp (TU 1289, render-8)` section at the end of `unk/render.h`.
 * **Header inconsistency (not changed):** `sub_0b3fbf0` and `sub_0b43550` are each declared twice in
   `unk/render.h` with different parameter types (overloads). Only `(void**)` / `(void* const*)` are
   defined; the other declarations should be removed by their owners.
+
+### ndgi-orbis-device.cpp: render-1 additions (11 functions)
+
+These functions are recorded reconstructed/compiles:
+
+* the free-texture-memory query (0xb346a0);
+* the four shader-creation thunks (0xb3d9b0, 0xb3d9e0, 0xb3da10, 0xb3da40);
+* 0xb3f400 and the pre-tiled texture creator 0xb3f920;
+* CreateTextureMap2d;
+* FinalizeReadBack;
+* the view Create (0xb40af0);
+* UpdateMap.
+
+* **Signature fixed:** UpdateMap returns bool [V 0xb40c0b]. It was declared `void`, and every caller ignores the result.
+* **Proposals:**
+  * The texture-streamer section of `unk/render.h` declares `uint32_t` for 0xb3f920 and 0xb40af0, which both return a bool in al.
+  * In the same header, the TU 1311 lines at 4003 still say "not reconstructed".
+  * 0xb3d630 (EnqueueContext) tail-calls `Unk_SubmitQueue::Add`, and g_1a392d0 is that queue. The class is file-local in `submit-queue.cpp`; it needs to move to a header before 0xb3d630 can be written.
+* **Released:**
+  * 0xb3d630, for the reason above.
+  * 0xb385a0 and 0xb3ca90: they call the Gnmx constructor 0xdd9a50 with one argument, but `unk/gnmx.h` declares it with two.
+  * 0xb346e0: slot +0x98 of the allocator vtable 0x14f07f0, whose class (0xb440a0...) is not reconstructed.
 
 ## render-mgr.cpp (TU 1231, render-6)
 
