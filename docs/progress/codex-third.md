@@ -512,3 +512,21 @@
 - ABI check found no contradiction. The TU compiles with `MATCH`; global
   `tlou.py check` exits 0. No behavioral verification was run.
 - Implementation commit: `3d734b5` (`Reconstruct TU16 shared dword setter`).
+
+### PR #4 local integration
+
+- Fetched PR head `929b093` and merged it locally on `codex/pr4-integration`.
+  Integration commit: `fd958e5` (`Merge pull request #4 render reconstruction`).
+- Resolved the duplicate inferred HUD element name, retained the packed texture
+  reference ABI and menu field view, retained camera bytes `+0x271/+0x272`, and
+  reconciled kernel event queue linkage. Details are in
+  `docs/subsystems/ndlib-render.md`.
+- Full `tlou.py build`: 666/666 files compiled (MATCH 2145, MATCH* 944,
+  MISMATCH 10602). The object-comparison statuses are reported as generated;
+  compilation passed for every file.
+- `tlou.py check` in the isolated worktree reports 160 source/marker errors
+  because the copied local database references uncommitted source files from
+  the main checkout that are absent from this clean worktree. The errors point
+  to `player-move-mode.cpp`, `common-drawscript.cpp`, `tu_0895.cpp`,
+  `projectile-rendering.cpp`, and two markers in `cutscene-util.cpp`.
+- The GitHub PR remains open; this commit is local and was not pushed.
