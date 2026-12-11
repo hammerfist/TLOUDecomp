@@ -615,4 +615,16 @@
   compiler reports `MISMATCH` (object size 185 bytes vs original 177). No
   behavioral verification was run.
 - Implementation commit: `fb203ed` (`Reconstruct TU16 no-lock character search`).
+
+### TU 16 local character lookup at 0x1ee60
+
+- Reconstructed `sub_001ee60` to scan a positive-length local list with
+  `VoxTypesMatch`, then fall back through `sub_001eb50` and `sub_0bbdbf0` when
+  the count is zero or the local pointer is null. A negative count with a
+  nonnull list returns null.
+- Added `Unk_VoxCharacter::field_00` and `field_08` from the table key and DC
+  table accesses; the 0x20-byte size and existing fields at `+0x10/+0x18` stay
+  fixed. ABI check found no contradiction. All six common-audio TUs compile;
+  the current compiler reports `MISMATCH` (object size 121 bytes vs original
+  133). No behavioral verification was run.
 - Implementation commit: `17fba89` (`Reconstruct TU16 case-insensitive search`).

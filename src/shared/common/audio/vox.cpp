@@ -195,6 +195,36 @@ bool VoxTypesMatch(U32 a, U32 b)
     return false;
 }
 
+// @func 0x001ee60
+// Searches a local record list and falls back to the character's table.
+void *sub_001ee60(void *self, U32 id)
+{
+    const int8_t count = *(const int8_t *)((const uint8_t *)self + 0x17);
+    if (count != 0) {
+        const uint8_t *entries = *(const uint8_t *const *)((const uint8_t *)self + 0x20);
+        if (entries != 0) {
+            if (count <= 0) {
+                return 0;
+            }
+            const uint8_t *entry = entries;
+            for (int8_t i = 0; i < count; ++i, entry += 0x18) {
+                if (VoxTypesMatch(*(const U32 *)entry, id)) {
+                    return (void *)entry;
+                }
+            }
+            return 0;
+        }
+    }
+
+    Unk_VoxCharacter *character = sub_001eb50(id);
+    if (character == 0) {
+        return 0;
+    }
+    const U32 key = *(const U32 *)((const uint8_t *)self + 8);
+    const Unk_DcHashTable *table = character->field_08;
+    return (void *)sub_0bbdbf0(table, key);
+}
+
 // @func 0x001f620
 // Bare return; the sole observed caller supplies no explicit arguments.
 void sub_001f620(void)

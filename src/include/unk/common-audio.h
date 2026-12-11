@@ -64,7 +64,8 @@ struct Unk_DcHashTable;    // unk/script.h (script-manager.cpp)
 // vox.cpp (TU 16): per-character vox table entry, 0x20 bytes (index << 5 at 0x1ecdd). [V]
 struct Unk_VoxCharacter
 {
-    U8               pad_00[0x10];
+    U32               field_00;   // +0x00 [V] character id compared by VoxTypesMatch.
+    Unk_DcHashTable*  field_08;   // +0x08 [V 0x1eebf] lookup table used by the fallback.
     Unk_DcHashTable* field_10;   // +0x10 [V] vox actions loaded with the character (vox-action.cpp)
     Unk_DcHashTable* field_18;   // +0x18 [V] vox remaps loaded with the character (vox-remap.cpp)
 };

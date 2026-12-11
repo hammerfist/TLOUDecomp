@@ -222,6 +222,15 @@ entry, and returns the first matching entry or null. Its assert contains the
 string `FindCharacterVoxTableNoLock`; the existing shared declaration and
 vox-action/vox-remap call sites continue to use the address-based symbol.
 
+`sub_001ee60` checks a local list when its signed count at receiver `+0x17` is
+positive and its pointer at `+0x20` is nonnull. It compares each 0x18-byte
+record's dword at `+0` through `VoxTypesMatch` and returns that record. A zero
+count or null list falls back to `sub_001eb50`, then searches the returned
+character's `field_08` DC table with the dword at receiver `+8` as key. A
+negative count with a nonnull list returns null. The shared
+`Unk_VoxCharacter` layout now exposes `field_00` and `field_08`; its 0x20-byte
+size and existing `field_10` / `field_18` offsets are unchanged.
+
 `sub_001f620` is a one-byte `ret`. Its sole caller, `sub_006ded0`, makes no
 explicit argument setup before the call and continues with an allocation. It
 is reconstructed as an unnamed zero-argument `void` function; its role remains
