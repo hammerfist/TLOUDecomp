@@ -6093,4 +6093,46 @@ void sub_0ac6fc0(Unk_CubemapSet* pSet, void* pDevice);   // 0xac6fc0
 void sub_0a9d180(void* pListenMode, uint32_t a);   // 0xa9d180
 void Disable(void* pListenMode, uint32_t a);       // 0xa9d430 [N DB name]
 
+// ===========================================================================
+// TU 614 (path-less, src/unsorted/tu_0614.cpp, 0x61cc80..0x61cea8).  Appended by o55-gunk-5.
+// ===========================================================================
+// Listener interface of Unk_14c7ce0: abstract base, vtable 0x14c7948 (three slots, no
+// destructor slot) [V relptrs 0x14c7930..0x14c7940 of the derived vtable 0x14c7920].  Its inlined
+// constructor in fullscreen-effects.cpp registers the object with sub_061cda0()->vf_00(this)
+// [V 0x6093e1].  The int argument is sign-extended by the listener [V 0x60cc81].  Roles INFERRED.
+class Unk_14c7948
+{
+public:
+    virtual void vf_00(int32_t a) = 0;   // +0x00 called by Unk_14c7ce0::vf_08
+    virtual void vf_08(int32_t a) = 0;   // +0x08 called by Unk_14c7ce0::vf_10
+    virtual void vf_10(int32_t a) = 0;   // +0x10 called by Unk_14c7ce0::vf_18
+};
+// Fixed list of up to 32 listeners, vtable 0x14c7ce0 (four slots, no destructor) [V 0x61cdbe].
+// The single instance is the function-local static of sub_061cda0 at 0x1600118 (0x110 bytes:
+// its guard follows at 0x1600228).  Add does not check the bound [V 0x61cc80].
+class Unk_14c7ce0
+{
+public:
+    Unk_14c7ce0() : m_count(0) {}             // [V 0x61cdd7: only +0x08 stored]
+    virtual void vf_00(Unk_14c7948* p);       // +0x00 0x61cc80 append
+    virtual void vf_08(int32_t a);            // +0x08 0x61cc90 every listener's vf_00(a)
+    virtual void vf_10(int32_t a);            // +0x10 0x61cce0 vf_08(a), unless g_1524a70 +0x08 says so
+    virtual void vf_18(int32_t a);            // +0x18 0x61cd40 vf_10(a), same test
+
+    uint32_t     m_count;                     // +0x08 [V]
+    Unk_14c7948* m_items[32];                 // +0x10 [V] (bound from the guard address)
+};
+Unk_14c7ce0* sub_061cda0();                   // 0x61cda0 instance getter (hud.cpp, fullscreen-effects.cpp)
+// HUD element created by hud.cpp [V 0x611fc9: new(0x40) then the constructor], vtable 0x14c7c88
+// (nine slots; +0x20..+0x40 are the base's 0x615d00..0x615d30 / 0xaf46e0).  Draw only calls
+// sub_061cda0()->vf_10(0).  Role INFERRED.
+class Unk_14c7c88 : public Unk_NdHudElement
+{
+public:
+    Unk_14c7c88();                            // 0x61ce50
+    virtual ~Unk_14c7c88();                   // 0x61ce80; D0 0x61ce90
+    virtual void vf_10();                     // 0x61cea0
+    virtual void Draw(void* pBatch);          // 0x61cdf0
+};
+
 #endif // UNK_RENDER_H

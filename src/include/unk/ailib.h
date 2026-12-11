@@ -536,4 +536,11 @@ extern U8 g_1520460[];                    // .data debug switches; byte +0xb ena
 // the result as a nav character (sub_0870f40 / sub_08695f0, slot +0xb90).  [V] [I role]
 Process* sub_06d1ed0(Process* p);
 
+// TU 691 (src/unsorted/tu_0691.cpp; appended by o55-gunk-5): the AiCharacter type record
+// (name "AiCharacter", parent "NavCharacter", built by the TU's static initialiser 0x6d2160) and
+// the first of the two identical checked casts through it (caller 0x469eb0).  [V]
+struct Unk_TypeRecord;                  // unk/ndlib-util.h
+extern Unk_TypeRecord g_1614ff0;        // AiCharacter type record
+Process* sub_06d1e90(Process* p);
+
 #endif // UNK_AILIB_H

@@ -961,4 +961,28 @@ Unk_TurretController* sub_0157600();   // 0x157600 factory: new (0x1a0); callers
 // [I role]; lea + load. [V]
 extern float g_151a114;
 
+// ---------------------------------------------------------------------------
+// TU 642 (no path; src/unsorted/tu_0642.cpp).  Appended by o55-gunk-5.  An NPC controller,
+// vtable vt_14ca540 (22 slots: 0/1 destructors 0x6640e0 / 0x6640f0; slots 2..7 from TU 881,
+// 9..11, 13..15, 17 from TU 177), 0x20 bytes (factory 0x6640b0, registered next to the turret
+// controller by 0x9f2b0 / 0x12fb20).  Slot +0x90 plays state 0x4f2b2893 on the base state layer
+// with the given object's frame as the ap reference.  Class name and roles INFERRED.
+// ---------------------------------------------------------------------------
+class Unk_14ca540 : public Unk_AnimActionController
+{
+public:
+    Unk_14ca540() : m_active(false) {}                 // inlined in the factory 0x6640b0
+    virtual ~Unk_14ca540();                            // 0x6640e0, D0 0x6640f0
+    virtual void UpdateStatus();                       // +0x40 0x664100 (empty)
+    virtual bool CtrlVf60() const;                     // +0x60 0x664110 m_active
+    virtual U32  CtrlVf80();                           // +0x80 0x664120 0x80000
+    virtual void vf_90(NdGameObject* pObj);            // +0x90 0x664130
+    virtual void vf_98();                              // +0x98 0x664280 clears m_active
+    virtual void vf_a0();                              // +0xa0 0x664290 (empty)
+    virtual void vf_a8();                              // +0xa8 0x6642a0 (empty)
+
+    bool m_active;   // +0x18 [V] set by vf_90, cleared by vf_98 [I name]
+};
+Unk_14ca540* sub_06640b0();   // 0x6640b0 factory: new (0x20); callers 0x9f2b0, 0x12fb20
+
 #endif // UNK_AI_CONTROLLER_H
