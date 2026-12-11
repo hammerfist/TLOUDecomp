@@ -2947,3 +2947,11 @@ uint64_t sub_09fa790(void* pAnimControl);   // 0x9fa790
 // matrix for chain joint `joint` to *pOut (the inverse of an affine joint matrix computed by
 // 0xa19730, [I]).  0x7f1ce0 reads row 3 y.  [V 0xa197e0]
 void sub_0a197e0(Unk_JointChainBase* pChain, int joint, Unk_Mat44* pOut);   // 0xa197e0
+
+// Appended by o55-gply-16 (player-weapon-anim-control.cpp): TU 1078 (AnimLayer), returns m_2c
+// [V 0x9c6e50].  nd-simple-object.cpp declares it locally as (void*).
+float sub_09c6e50(const AnimLayer* pLayer);   // 0x9c6e50
+// anim-control.cpp (TU 1114): creates layer layerId (sub_09f9540(ac, layerId, blendMode,
+// priority)) and starts state `state` on it; the new layer or NULL [V 0x9f9fe0].
+AnimLayer* sub_09f9fe0(void* pAnimControl, uint32_t layerId, uint32_t state, uint32_t blendMode,
+                       uint32_t priority);   // 0x9f9fe0

@@ -959,7 +959,7 @@ bool sub_05eb200(Process* p);       // 0x5eb200 request the Player::Melee state
 // above; the definitions take Unk_PlayerMoveMode*).
 bool sub_0473060(void* pMoveMode);   // 0x473060
 bool sub_0474040(void* pMoveMode);   // 0x474040
-// player-interact.cpp (TU 492, not reconstructed): scripted move towards an object (0x50 bytes,
+// player-interact.cpp (TU 492): scripted move towards an object (0x50 bytes,
 // vtable 0x14bae70, 11 slots: D1 0x4c8930, D0 0x4c8940, Relocate 0x4c81f0 (empty, out of line),
 // 0x4c8200, 0x4c8230, 0x4c8950, 0x4416a0, 0x4416b0, 0x4c8220, 0x4c8360, 0x441690).  Constructor
 // 0x4c8010 [V]: handle of pObj at +0x08 (NULL pObj: empty handle), the target locator copied to
@@ -970,6 +970,12 @@ class Unk_14bae70 : public Unk_ScriptedMoveBase
 public:
     Unk_14bae70(Character* pPlayer, const Locator& target, Process* pObj);   // 0x4c8010
     virtual void Relocate(int64_t delta, uintptr_t lo, uintptr_t hi);       // +0x10 0x4c81f0
+    // Slots defined in player-interact.cpp (o55-gply-16) [V vtable 0x14bae70]:
+    virtual Locator vf_18();                       // +0x18 0x4c8200 the target locator
+    virtual bool    vf_20(Character* pPlayer);     // +0x20 0x4c8230 within 0.25 m (XZ) [I]
+    virtual bool    vf_28();                       // +0x28 0x4c8950 true
+    virtual void    vf_40(Character* pPlayer);     // +0x40 0x4c8220 clears m_40 / m_41
+    virtual void    vf_48(Character* pPlayer);     // +0x48 0x4c8360 'End' [N assert function name]
 
     Unk_ProcessHandle m_hObj;     // +0x08 [V 0x4c803b]
     U64               pad_18;
@@ -980,7 +986,8 @@ public:
 };
 static_assert(sizeof(Unk_14bae70) == 0x50, "Unk_14bae70 size");
 #include "unk/gamelib-player.h"   // Unk_MoveAction
-// player-interact.cpp (TU 492, not reconstructed): a move action of 0x110 bytes (vtable
+#include "unk/anim-layer.h"       // Unk_ArmIkChain, Unk_ArmIkRequest (o55-gply-16)
+// player-interact.cpp (TU 492): a move action of 0x110 bytes (vtable
 // 0x14baed8), constructor 0x4c8490 [V abi: rdi, rsi, rdx, ecx, r8d, r9].  Argument roles from
 // player-door.cpp 0x54656c [I]: the player, the door, an animation id and a DC id of the door
 // settings, and a pointer to a vector.  Fields used by player-door.cpp only.  Name UNRESOLVED.
@@ -989,12 +996,37 @@ class Unk_14baed8 : public Unk_MoveAction
 public:
     Unk_14baed8(Character* pPlayer, Process* pObj, U32 a, U32 b, const Unk_Vec4* pVec);   // 0x4c8490
 
-    U8    pad_30[0x50];
-    float m_80;          // +0x80 [V player-door.cpp 0x5464ec] ramps from 0 to 1
-    U8    pad_84[0x7c];
-    bool  m_100;         // +0x100 [V player-door.cpp 0x544abf] set to stop it [I]
+    // Layout and slots completed by o55-gply-16 from player-interact.cpp [V 0x4c8490, 0x4c8640]:
+    // an arm IK chain on the player (arm index from b: 1 when b == 0x5a329348), solved each update
+    // towards joint `a` of pObj moved by *pVec in the joint's frame.  vtable 0x14baed8, 12 slots:
+    // D1 0x4c8960, D0 0x4c8980, 0x4c85a0, 0x4c85b0, 0x442160, 0x48f260, 0x48f270, 0x48f280,
+    // 0x4c8640, 0x442340, 0x4c8600, 0x442350 (the last slot is new in this class; owner of the
+    // empty 0x442350 in TU 458 UNRESOLVED).
+    virtual ~Unk_14baed8();                                                // 0x4c8960 / 0x4c8980
+    virtual void vf_10(void* pOwner);                                      // +0x10 0x4c85a0 (empty)
+    virtual void vf_18(void* pOwner);                                      // +0x18 0x4c85b0 (empty)
+    virtual void vf_40(void* pOwner);                                      // +0x40 0x4c8640 update
+    virtual void sub_07f4930(intptr_t delta, uintptr_t lo, uintptr_t hi);  // +0x50 0x4c8600 relocate
+    virtual void vf_58();                                                  // +0x58 0x442350 (TU 458)
+    void sub_04c85c0();   // 0x4c85c0 first user: chain update (sub_0a17d80)
+    void sub_04c85e0();   // 0x4c85e0 last user: chain write-back (sub_0a180d0)
+
+    Unk_ArmIkChain    m_chain;       // +0x30 [V 0x4c84ef]
+    float m_80;          // +0x80 [V player-door.cpp 0x5464ec] ramps from 0 to 1 (IK blend [V 0x4c8829])
+    U8    pad_84[0xc];
+    Unk_ArmIkRequest  m_ik;          // +0x90 [V 0x4c84fb]
+    I32               m_d0;          // +0xd0 [V 0x4c85c0] user count of m_chain [I]
+    U32               pad_d4;
+    Unk_ProcessHandle m_hObj;        // +0xd8 [V 0x4c8522]
+    U32               m_animId;      // +0xe8 [V 0x4c8542] joint name id of pObj (sub_07e00e0) [V 0x4c8757]
+    U32               pad_ec;
+    Unk_Vec4          m_offset;      // +0xf0 [V 0x4c856b]
+    bool  m_100;         // +0x100 [V player-door.cpp 0x544abf] set to stop it [I]; ctor: a == 0
     U8    pad_101[3];
-    U32   m_104;         // +0x104 [V player-door.cpp 0x54658d]
+    union {
+        U32   m_104;     // +0x104 [V player-door.cpp 0x54658d]
+        float m_104f;    // +0x104 the same word as a float [V 0x4c8573 5.0f; 0x4c865f fade-out rate]
+    };
     U8    pad_108[8];
 };
 static_assert(sizeof(Unk_14baed8) == 0x110, "Unk_14baed8 size");
@@ -1137,5 +1169,87 @@ static_assert(sizeof(Unk_14b8110) == 0x4a0, "Unk_14b8110 size");
 struct Process;
 void* sub_05b1b60(Process* pProcess);                          // 0x5b1b60
 void  sub_05b2d60(void* pMagnet, uint32_t id, Process* pNpc);   // 0x5b2d60
+
+// Appended by o55-gply-16 for player/player-interact.cpp (TU 492).  Bss byte read (lea form [V
+// 0x4c8dac]) only by 0x4c8a10, never written by code: when set, the interact controller walks the
+// player to the object with a scripted move instead of interacting at once.  Defined in TU 492.
+extern bool g_15ea968;
+
+// Appended by o55-gply-16 for player/player-weapon-anim-control.cpp (TU 481).  The player's weapon
+// anim control (player +0x10d0 [V 0x4a2ecd]): player.cpp 0x4a2350 builds the full one (factory
+// 0x49aef0) or the empty one (0x49af60) on a flag, then calls slot 0 with the anim control, the
+// player and a bool [V 0x4a2f12].  Unk_14b94e0 (8 bytes) has empty slots returning 0 / true
+// (0x49c3b0..0x49c520); Unk_14b9410 (0x50 bytes) overrides all 24.  Making the empty class the
+// base is INFERRED (no third vtable exists).  Names: FadeToState, SetHolstered from assert
+// function strings [N]; Init, Relocate [I]; the rest placeholders by slot offset.
+class Unk_14b94e0
+{
+public:
+    virtual void     Init(void* pAnimControl, Process* pOwner, bool b);        // +0x00
+    virtual void     FadeToState(uint32_t state, float blend, float addBlend); // +0x08
+    virtual void     vf_10(uint32_t state, float blend, float addBlend);
+    virtual bool     vf_18();
+    virtual void     vf_20(float target, float time);
+    virtual float    vf_28(bool b);
+    virtual float    vf_30();
+    virtual float    vf_38();
+    virtual float    vf_40();
+    virtual void     vf_48(float time);
+    virtual void     vf_50(float time);
+    virtual void     vf_58();
+    virtual void     vf_60(bool b);
+    virtual void     vf_68(uint32_t a, uint32_t b, bool c);
+    virtual uint32_t vf_70();
+    virtual uint32_t vf_78();
+    virtual bool     vf_80();
+    virtual void     Relocate(int64_t delta, uintptr_t lo, uintptr_t hi);    // +0x88
+    virtual uint32_t vf_90();
+    virtual void     vf_98(float time);
+    virtual void     vf_a0();
+    virtual void     SetHolstered(uint32_t a);                                // +0xa8
+    virtual void     vf_b0(uint32_t a);
+    virtual void     vf_b8(bool b);
+};
+
+class Unk_14b9410 : public Unk_14b94e0
+{
+public:
+    virtual void     Init(void* pAnimControl, Process* pOwner, bool b);
+    virtual void     FadeToState(uint32_t state, float blend, float addBlend);
+    virtual void     vf_10(uint32_t state, float blend, float addBlend);
+    virtual bool     vf_18();
+    virtual void     vf_20(float target, float time);
+    virtual float    vf_28(bool b);
+    virtual float    vf_30();
+    virtual float    vf_38();
+    virtual float    vf_40();
+    virtual void     vf_48(float time);
+    virtual void     vf_50(float time);
+    virtual void     vf_58();
+    virtual void     vf_60(bool b);
+    virtual void     vf_68(uint32_t a, uint32_t b, bool c);
+    virtual uint32_t vf_70();
+    virtual uint32_t vf_78();
+    virtual bool     vf_80();
+    virtual void     Relocate(int64_t delta, uintptr_t lo, uintptr_t hi);
+    virtual uint32_t vf_90();
+    virtual void     vf_98(float time);
+    virtual void     vf_a0();
+    virtual void     SetHolstered(uint32_t a);
+    virtual void     vf_b0(uint32_t a);
+    virtual void     vf_b8(bool b);
+
+    void*         m_pAnimControl;              // +0x08 [V 0x49af8a]
+    Process*      m_pOwner;                    // +0x10 [V 0x49af8e] the player
+    uint32_t      m_state;                     // +0x18 [V 0x49afd8] last FadeToState state
+    uint32_t      m_layerId;                   // +0x1c [V 0x49b378] layer of the current state
+    uint32_t      m_instanceId = g_1156a40;    // +0x20 [V 0x49af30, 0x49b0de]
+    Unk_AnimTrack m_track;                     // +0x28 [V 0x49b5d6]
+    bool          m_48;                        // +0x48 [V 0x49af92] Init argument
+    bool          m_49;                        // +0x49 [V 0x49afb9] blocks FadeToState
+};
+static_assert(sizeof(Unk_14b9410) == 0x50, "Unk_14b9410 size");
+Unk_14b94e0* sub_049aef0();   // 0x49aef0 new Unk_14b9410
+Unk_14b94e0* sub_049af60();   // 0x49af60 new Unk_14b94e0
 
 #endif // UNK_GAME_PLAYER_H

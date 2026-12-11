@@ -457,4 +457,19 @@ static_assert(offsetof(Unk_NdPlayerCollision, m_hOwner) == 0x100, "Unk_NdPlayerC
 static_assert(offsetof(Unk_NdPlayerCollision, m_job1c0) == 0x1c0, "Unk_NdPlayerCollision layout");
 static_assert(sizeof(Unk_NdPlayerCollision) == 0x450, "Unk_NdPlayerCollision size");
 
+// Appended by o55-gply-16 (player-interact.cpp): commonactions.cpp (TU 480, not reconstructed)
+// finish-condition component of 0x18 bytes (vtable 0x14b8cd8), constructor 0x497a30 [V]: +0x08 = 0,
+// +0x0c = the state id, +0x10 = 0x7339d08c, +0x14 word cleared.  vtable 0x14b8cd8, 3 slots [V
+// relptrs]: 0x455520, 0x497a90, 0x4423c0; signatures UNRESOLVED.  Roles [I].
+class Unk_14b8cd8
+{
+public:
+    explicit Unk_14b8cd8(uint32_t stateId);   // 0x497a30
+    virtual void vf_00();
+    virtual void vf_08();
+    virtual void vf_10();
+
+    uint8_t m_data[0x10];   // +0x08 (vtable at +0x00) [V operator new(0x18) 0x4c90cd]
+};
+
 #endif // UNK_GAMELIB_PLAYER_H

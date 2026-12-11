@@ -186,3 +186,9 @@ public:
 // o55-gint-1 for conversation-piece.cpp.  Roles [I]: focus enter / leave of a screen's player.
 void sub_07ace70(Process* pObj, I32 screenIndex);
 void sub_07ad060(Process* pObj, I32 screenIndex);
+// Appended by o55-gply-16 for player-interact.cpp (TU 492).  0x7ad600 as its callers use it
+// [V 0x4c8450, 0x4c8e89: rdi the interact control, rsi the object, rdx the player, ecx 0]: it
+// calls slot +0x10 (vf_10(pObj, pWho, a), which receives the three arguments untouched) and then
+// sends 0x34c6c9de to pObj.  nd-interactable.cpp defines it as sub_07ad600(Unk_InteractNotifier*,
+// Process*) without the last two parameters; proposal: align that definition with this one.
+void sub_07ad600(NdInteractControl* pIc, Process* pObj, Process* pWho, bool a);   // 0x7ad600
