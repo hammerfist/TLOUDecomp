@@ -373,6 +373,13 @@ the assert handler returns. The queue and count globals are the same ones read
 by `sub_001fda0`. It compiles with a size-only `MISMATCH` (181 bytes versus
 164); no behavioral verification was run.
 
+`sub_0020220` (0x20220) scans the pending vox queue for the first matching
+id/type pair. If found, it decrements the count, shifts subsequent qwords left
+through the new last index, and stores the new count. An empty queue or a
+missing pair returns without writes. It has no name evidence or discovered
+callers, so it remains address-named. It compiles with a size-only `MISMATCH`
+(344 bytes versus 94); no behavioral verification was run.
+
 `sub_001efa0` lazily queries `LookupPointerInModule(0x4c77ba03, 0x64bc6080)`
 when `g_0015678b8` is null. For a returned record with positive count, it caches
 the dword count at `0x15678c0` and the pointer at `0x15678b8`, then tests whether

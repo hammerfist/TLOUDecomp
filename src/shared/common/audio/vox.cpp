@@ -662,6 +662,34 @@ void VoxCacheQueueAddCharacterNoLock(U32 id, U32 characterType)
     g_001566d44 = count + 1;
 }
 
+// @func 0x0020220
+// Removes the first matching id/type pair from the vox cache queue.
+void sub_0020220(U32 id, U32 characterType)
+{
+    U32 count = g_001566d44;
+    if (count == 0) {
+        return;
+    }
+
+    U32 index = 0;
+    while (index < count) {
+        const uint64_t queued = g_0015667d0[index];
+        if ((U32)queued == id && (U32)(queued >> 32) == characterType) {
+            break;
+        }
+        ++index;
+    }
+    if (index == count) {
+        return;
+    }
+
+    --count;
+    for (; index < count; ++index) {
+        g_0015667d0[index] = g_0015667d0[index + 1];
+    }
+    g_001566d44 = count;
+}
+
 // @func 0x001f600
 // Runs the selected Process vtable callback when the object type matches.
 bool sub_001f600(Process *process, void *pData)
