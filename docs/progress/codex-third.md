@@ -710,3 +710,4 @@
   `sub_0a7a750`; the name remains address-based.
 - ABI check found no contradiction. `vox.cpp` compiles and the function is an
   exact `MATCH` (31 bytes). No behavioral verification was run.
+- Implementation commit: `0722d6f` (`Reconstruct TU16 process walk callback`).
