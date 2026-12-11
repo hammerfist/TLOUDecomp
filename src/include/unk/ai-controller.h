@@ -53,11 +53,10 @@ public:
 static inline Process* Unk_NavCharProcess(Unk_NavCharacter* p) { return (Process*)(void*)p; }
 static inline NdLocatableObject* Unk_NavCharLocatable(Unk_NavCharacter* p) { return (NdLocatableObject*)(void*)p; }
 // Slot +0x2c0 (NdGameObject::vf_2c0, 0x7e1a60: GetSkeletonId of the look) called with a NULL
-// out-pointer; its value is used although game-object.h declares the slot void. [V 0x18ef59]
+// out-pointer. [V 0x18ef59]
 static inline U32 Unk_NavCharSkeletonId(Unk_NavCharacter* p)
 {
-    typedef U32 (*Fn)(Unk_NavCharacter*, U32*);
-    return ((Fn)(*(void***)p)[0x2c0 / 8])(p, NULL);
+    return ((NdGameObject*)(void*)p)->vf_2c0(NULL);
 }
 // +0x110 = NdLocatableObject::m_boundFrame.m_loc.m_pos (parent-space position), read unaligned. [V 0x190528]
 static inline __m128 Unk_NavCharPos110(const Unk_NavCharacter* p)
@@ -734,5 +733,110 @@ public:
     U8                  pad_1a3[0xd];
 };
 Unk_CinematicController* sub_018d850();   // 0x18d850 factory: new (0x1b0)
+
+// ---------------------------------------------------------------------------
+// script-controller.cpp (TU 199).  Appended by o55-gctl-3.
+// ---------------------------------------------------------------------------
+#include "unk/state-script.h"   // SsAnimate, Unk_SsAnimateSimple, Unk_SsAnimateRequest
+
+// The controller interface that every NPC controller derives from: Unk_AnimActionController
+// (TU 881, slots 0..7) plus the slots 8..17 whose default bodies are inline functions emitted
+// in TU 177 (0x1577e0..0x157860).  18-slot secondary vtables of the script controllers
+// (vt_1494468, vt_14945b8, vt_1494708) [V].
+// INFERRED: this is the same class as Unk_AnimActionController + the TU 177 slots, declared
+// separately with distinct slot names because the placeholder names of Unk_AnimActionController
+// (vf_20, vf_38) and SsAnimate (vf_20, vf_38) collide in classes that derive from both: an
+// override of SsAnimate::vf_20 would also override the controller's slot.  Proposal: give the
+// two bases non-colliding names and make the script controllers derive from the real base.
+class Unk_AiControllerIf
+{
+public:
+    Unk_AiControllerIf() : m_pNavCharacter(NULL), m_pNavControl(NULL) {}   // one 16-byte store in the original [V 0x194730]
+    virtual ~Unk_AiControllerIf() {}
+    virtual void CtrlInit(Unk_NavCharacter* pNavChar, Unk_NavControl* pNavControl);   // +0x10 0x877540
+    virtual void CtrlVf18();                                   // +0x18 0x877550
+    virtual void CtrlVf20();                                   // +0x20 0x877560
+    virtual void CtrlVf28();                                   // +0x28 0x877570
+    virtual void CtrlRelocate(I64 delta, uintptr_t lo, uintptr_t hi);   // +0x30 0x877580
+    virtual void CtrlVf38();                                   // +0x38 0x8775c0
+    virtual void UpdateStatus();                               // +0x40 [N assert function name in TUs 188, 192]
+    virtual void CtrlVf48();                                   // +0x48 0x1577e0 (TU 177)
+    virtual void CtrlVf50();                                   // +0x50 0x1577f0 (TU 177)
+    virtual void CtrlVf58();                                   // +0x58 0x157800 (TU 177)
+    virtual bool CtrlVf60() const;                             // +0x60 bool [V 0x194cf5]
+    virtual void CtrlVf68();                                   // +0x68 0x157820 (TU 177)
+    virtual void CtrlVf70();                                   // +0x70 0x157830 (TU 177)
+    virtual void CtrlVf78();                                   // +0x78 0x157840 (TU 177)
+    virtual void CtrlVf80();                                   // +0x80 0x157850 (TU 177)
+    virtual void CtrlVf88();                                   // +0x88 0x157860 (TU 177)
+
+    Unk_NavCharacter* m_pNavCharacter;   // +0x08 [N] (as Unk_AnimActionController)
+    Unk_NavControl*   m_pNavControl;     // +0x10 [N]
+};
+
+// Script controller on a simple (layer-only) animate: vtable vt_1494428 (primary 4 slots,
+// secondary at +0xb0), 0xd0 bytes (new 0xd0 in 0x12fd00).  Name INFERRED from the file name.
+class Unk_ScriptLayerController : public Unk_SsAnimateSimple, public Unk_AiControllerIf
+{
+public:
+    Unk_ScriptLayerController(Process* pOwner, StringId32 layer, bool additive);   // 0x194700
+    virtual ~Unk_ScriptLayerController();    // D1 0x195040, D0 0x195050 (empty)
+    virtual void UpdateStatus();             // 0x194770 (thunk 0x194780)
+    virtual bool CtrlVf60() const;           // 0x194790 (thunk 0x1947b0)
+
+    bool m_started;   // +0xc8 [V] the action's m_bStarted, sampled by UpdateStatus
+};
+
+// Script controller on the "base" layer (0x7339d08c): vtable vt_1494508 (primary 20 slots,
+// +0x80 pure; secondary at +0x168), 0x190 bytes.  Name INFERRED from the file name;
+// GetNpcScriptInfo and HookGetPluggableStateId are assert function names [N].
+class Unk_ScriptControllerBase : public SsAnimate, public Unk_AiControllerIf
+{
+public:
+    Unk_ScriptControllerBase(Process* pOwner, StringId32 layer);   // 0x1947d0
+    virtual ~Unk_ScriptControllerBase();                            // D1 0x1950b0, D0 0x1950c0 (empty)
+    virtual Unk_SsAnimatePlayback* vf_38();                         // +0x38 0x194920
+    virtual const void* vf_40(bool b);                              // +0x40 0x194a50 (NULL)
+    virtual StringId32 HookGetPluggableStateId(const Unk_SsAnimateRequest& req, bool looping);   // +0x48 0x194930
+    virtual void UpdateStatus();                                    // +0x88 0x194a60 (thunk 0x194a80)
+    virtual bool vf_90() const { return !m_180; }                   // +0x90 0x1950e0
+    virtual bool CtrlVf60() const;                                  // +0x98 0x194ab0 (thunk 0x194ac0)
+
+    // Reference returns [I]: the callers do not tail-call them (return attributes differ).
+    Process& sub_0194820();                     // *GetOwner() (no callers)
+    Unk_SsAnimatePlayback& GetNpcScriptInfo();  // 0x194830 [N]
+
+    bool m_180;   // +0x180 [V] params flag bit 6 of the last request (subclass slot +0x18)
+    bool m_181;   // +0x181 [V] slot +0x10 sampled by UpdateStatus
+};
+
+// The concrete NPC script controller: vtable vt_1494658, 0x190 bytes (new 0x190 in 0x12fc18).
+// Name INFERRED.
+class Unk_ScriptController : public Unk_ScriptControllerBase
+{
+public:
+    explicit Unk_ScriptController(Process* pOwner);                 // 0x194ad0
+    virtual ~Unk_ScriptController();                                // D1 0x195130, D0 0x195140 (empty)
+    virtual bool vf_10();                                           // +0x10 0x195010
+    virtual I32  RequestStartAnimation(const Unk_SsAnimateParams& params,
+                                       Unk_ProcessHandleRec* pWaitRec, U32 waitPid);   // +0x18 0x194b20
+    virtual void vf_20();                                           // +0x20 0x194fc0
+    virtual void vf_58();                                           // +0x58 0x194b80
+    virtual void vf_60();                                           // +0x60 0x194c80
+    virtual bool HookFadeToState(const Unk_SsAnimateRequest& req, StringId32 stateId, bool additive,
+                                 const BoundFrame* pApRef, U32* pFadeHandle);   // +0x68 0x194ba0
+    virtual bool vf_70();                                           // +0x70 0x194cc0
+    virtual U32  vf_78() { return 1; }                              // +0x78 0x195160
+    virtual bool vf_80();                                           // +0x80 0x194ff0
+};
+
+// TU 879 (no path): m_instanceId = g_1156a40, field_14 = value. [V 0x874e20]
+void sub_0874e20(Unk_NavCharAnimNotify* p, U32 value);
+// nav-character.cpp (TU 874), not reconstructed.  [V abi]
+U32  sub_086a2e0(Unk_NavCharacter* pChar);   // slot +0x120 of (+0x610 slot +0x38)
+void sub_086a250(Unk_NavCharacter* pChar, U32 index, U32 a2);   // sets +0x940 when index < +0x990 and slot non-NULL
+void sub_0869130(Unk_NavCharacter* pChar);   // nav control (+0x5f8) refresh from +0x110 [I]
+void sub_08726f0(Unk_NavCharacter* pChar);   // +0x728 object: slot 0, else slot 1
+void sub_0872780(Unk_NavCharacter* pChar);   // +0x728 object: slot 0, then slot 3
 
 #endif // UNK_AI_CONTROLLER_H

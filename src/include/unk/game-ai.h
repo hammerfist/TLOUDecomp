@@ -1137,4 +1137,8 @@ const Unk_CapWeightedAnim* sub_00901d0(const Unk_ActionPack* pAp, Character* pNp
 // 0x90330: sets pack +0x178 to a frame deadline from pack +0xc0 (or -300 when bit 1 of +0xc8). [V]
 void                       sub_0090330(Unk_ActionPack* pAp);
 
+// Appended by o55-gctl-3 (script-controller.cpp).  npc.cpp (TU 105): slot +0xa0 of the npc's
+// +0xad0 object with a pointer to the 64-bit id 0x759ba391b6b9ee80. [V 0xac290]
+void sub_00ac290(Character* pNpc);
+
 #endif // UNK_GAME_AI_H
