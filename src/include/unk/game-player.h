@@ -423,7 +423,12 @@ struct Unk_5c6da0
     uint8_t m_data[0xe0];
     ~Unk_5c6da0();          // 0x5c6da0 [I destructor: called from the inlined base destructor]
     void sub_05c76d0();     // 0x5c76d0
+    void sub_05c73f0(Locator loc);   // 0x5c73f0 (by value: the caller 0x5b3b70 copies it) [V abi] (o55-gunk-2)
 };
+
+// o55-gunk-2 (TU 577): 0x5b3510 returns three floats in xmm0 (x, y) and xmm1 (z).  [V]
+struct Unk_Float3;         // unk/game-object.h
+struct Unk_9f99e0_Entry;   // unk/anim-layer.h
 
 // Melee control base (TU 577, no path, not reconstructed): vtable 0x14c4440 (31 slots, header
 // 0x14c4430; 20 slots __cxa_pure_virtual), constructor 0x5b2ff0.  Its destructor is inlined into
@@ -440,24 +445,24 @@ public:
     virtual void  UpdateMovement() = 0;
     virtual void  vf_30();                          // 0x5b3b20
     virtual void  vf_38() = 0;
-    virtual void  vf_40();                          // 0x5b3b30
+    virtual bool  vf_40();                          // 0x5b3b30 (o55-gunk-2: bool, the TU 579 override 0x5b8b40 returns setne)
     virtual float vf_48() = 0;
     virtual float vf_50() = 0;
     virtual Unk_ProcessHandle vf_58() = 0;
     virtual Process* vf_60() = 0;
-    virtual void  vf_68();                          // 0x5b3b40
+    virtual bool  vf_68();                          // 0x5b3b40 (o55-gunk-2: bool, the TU 582 override 0x5c4000 returns a byte)
     virtual void  vf_70(const BoundFrame& apRef) = 0;
     virtual void  vf_78() = 0;
     virtual void  vf_80(float f) = 0;
     virtual float vf_88() = 0;
     virtual bool  vf_90() = 0;
-    virtual void  vf_98();                          // 0x5b3140
+    virtual void  vf_98(int64_t delta, uintptr_t lo, uintptr_t hi);   // 0x5b3140 relocate m_pAction (o55-gunk-2)
     virtual void  vf_a0() = 0;
     virtual bool  vf_a8() = 0;
-    virtual void  vf_b0();                          // 0x5b32d0
+    virtual bool  vf_b0();                          // 0x5b32d0 (o55-gunk-2: setb result)
     virtual void  vf_b8();                          // 0x5b3b50
-    virtual void  vf_c0();                          // 0x5b3b60
-    virtual void  vf_c8();                          // 0x5b3b70
+    virtual uint32_t vf_c0();                       // 0x5b3b60 g_1156a40 (o55-gunk-2; TU 579 0x5b9780 returns +0x140)
+    virtual void  vf_c8(const Locator& loc);        // 0x5b3b70 field_20.sub_05c73f0(loc) (o55-gunk-2)
     virtual void  vf_d0() = 0;
     virtual void  vf_d8() = 0;
     virtual void  vf_e0() = 0;
@@ -466,13 +471,32 @@ public:
 
     uint8_t sub_05b3650();   // 0x5b3650 melee move mode (0..3) [N assert 'Unimplemented melee move mode']
     void    sub_05b3860();   // 0x5b3860
+    // o55-gunk-2 (src/unsorted/tu_0577.cpp).  [V abi]
+    const uint8_t* sub_05b3160();                  // 0x5b3160 the +0x20 / +0x28 object of the action record
+    void    sub_05b3190(Process* p);               // 0x5b3190 field_10 = handle of p
+    void    sub_05b31b0();                         // 0x5b31b0 event 0xdd6fcd47 to field_10
+    void    sub_05b3240();                         // 0x5b3240 event 0x98d727ce to field_10
+    bool    sub_05b33e0(float dt);                 // 0x5b33e0
+    float   sub_05b3490();                         // 0x5b3490 vf_50 clamped by the record object
+    Unk_Float3 sub_05b3510();                      // 0x5b3510 (xmm0 = x, y; xmm1 = z)
+    void    sub_05b3690(const Unk_9f99e0_Entry* pEntry, bool flag, float f0, float f1);   // 0x5b3690
+    void    sub_05b36e0(Process* pChar, uint32_t animId, bool flag, bool b, float f);     // 0x5b36e0
+    void    sub_05b3820();                         // 0x5b3820
+    void    sub_05b3870();                         // 0x5b3870
 
     Process*    m_pAction;       // +0x008 [V] melee action process (sub_05d4110, sub_05d57b0, SetAp)
-    uint8_t     pad_10[0x10];
+    Unk_MeleeHandle field_10;    // +0x010 [V] process handle: set by 0x5b3190, event target of 0x5b31b0 (o55-gunk-2)
     Unk_5c6da0  field_20;        // +0x020 [V]
     uint8_t     pad_100[4];
     uint8_t     field_104;       // +0x104 [V] selects the +0x20 / +0x28 record of sub_05d4110 [I]
-    uint8_t     pad_105[0x23];
+    uint8_t     field_105;       // +0x105 [V] 0 in the ctor; set: move mode 3 (0x5b3650) (o55-gunk-2)
+    uint8_t     pad_106[2];
+    uint8_t     field_108[0xc];  // +0x108 [V] TU 1126 object (ctor 0xa0cbe0, init 0xa0cbf0(this, 0x10)); passed
+                                 //        to sub_0a0cac0 and sub_07e2eb0 (o55-gunk-2)
+    uint32_t    field_114;       // +0x114 [V] its count [I] (+0x0c), cleared by 0x5b3820
+    uint8_t     pad_118[8];
+    uint8_t     field_120;       // +0x120 [V] 0 in the ctor, 1 by 0x5b3860
+    uint8_t     pad_121[7];
 };
 
 // Derived melee control of net-character-melee-control.cpp (TU 596): vtable 0x14c7460 (32 slots,
@@ -515,6 +539,18 @@ public:
     uint8_t         pad_144[0xc];
 };
 // g_1156a40 (.rodata 0x00ffffff, initial field_138) is declared in unk/anim-layer.h.
+// o55-gunk-2 (src/unsorted/tu_0577.cpp, TU 577): the melee control for a character (by its type)
+// and its Init.  Factories of the derived controls (TUs 579 player-melee-control.cpp and 582
+// npc-melee-control.cpp, not reconstructed; 0x5faa20 above).  [V abi]
+Unk_14c4430* sub_05b3050(uint32_t animId, bool flag, Process* pChar, Process* pAction);   // 0x5b3050
+Unk_14c4430* sub_05b30f0(Process* pChar);   // 0x5b30f0
+Unk_14c4430* sub_05b6470();                 // 0x5b6470 (TU 579)
+Unk_14c4430* sub_05c1ef0();                 // 0x5c1ef0 (TU 582)
+// process-melee-action.cpp (TU 588, not reconstructed): float of the record object +0x10 for f.
+float sub_05d23c0(void* p, float f);        // 0x5d23c0 [V abi: rdi, xmm0 in, xmm0 out]
+// TU 1126 (no path, not reconstructed): called with an anim entry's +0x48 and the melee control's
+// +0x108 object; argument roles UNRESOLVED.  [V abi: 6 integer, 3 float]
+void sub_0a0cac0(void* p, bool a, bool b, bool c, bool d, void* pList, float f0, float f1, float f2);   // 0xa0cac0
 Unk_14c7450* sub_05faa20();        // 0x5faa20 factory
 
 // ---------------------------------------------------------------------------

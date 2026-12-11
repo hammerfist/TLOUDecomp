@@ -1165,7 +1165,8 @@ void sub_06b0740(Process* pTurret, Process* pUser);   // 0x6b0740
 void sub_06b2c90(Process* pTurret);                   // 0x6b2c90
 // TU 85 (no path, one function, 1058 bytes): updates the float state *pState of a character on
 // a turret from the turret's forward direction [I]; return value unused by TU 177.
-void sub_0075980(float* pState, Process* pChar, const Unk_Vec4& dir, bool b);   // 0x75980
+// o55-gunk-2: returns float (xmm0 loaded from the result at 0x75d88), was void.
+float sub_0075980(float* pState, Process* pChar, const Unk_Vec4& dir, bool b);   // 0x75980
 
 // Appended by o55-gai-4 (ai/skill/charge-skill.cpp, TU 291).  [V abi and bodies]
 // npc.cpp (TU 105).
