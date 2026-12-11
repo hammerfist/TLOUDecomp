@@ -220,6 +220,10 @@ relocation arguments. It compiles with `MATCH*`.
 referenced at a shared vtable slot; the field and slot roles remain unresolved.
 It compiles with `MATCH`.
 
+`sub_00282e0` returns the receiver address plus `0x88`. Its caller reads the
+returned block at offsets `0`, `8`, and `0xc`; the block's type and role remain
+unresolved. It compiles with `MATCH`.
+
 `sub_00294b0` returns the 32-bit field at receiver offset `+0x29c`. It is
 referenced at a shared vtable slot; the field and slot roles remain unresolved.
 It compiles with `MATCH`.

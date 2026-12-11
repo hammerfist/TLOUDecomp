@@ -524,9 +524,20 @@
 - Full `tlou.py build`: 666/666 files compiled (MATCH 2145, MATCH* 944,
   MISMATCH 10602). The object-comparison statuses are reported as generated;
   compilation passed for every file.
-- `tlou.py check` in the isolated worktree reports 160 source/marker errors
-  because the copied local database references uncommitted source files from
-  the main checkout that are absent from this clean worktree. The errors point
-  to `player-move-mode.cpp`, `common-drawscript.cpp`, `tu_0895.cpp`,
-  `projectile-rendering.cpp`, and two markers in `cutscene-util.cpp`.
-- The GitHub PR remains open; this commit is local and was not pushed.
+- `tlou.py check` reports 160 source/marker errors because the local database
+  references source files preserved in the workspace stash, not present in the
+  clean checkout. The errors point to `player-move-mode.cpp`,
+  `common-drawscript.cpp`, `tu_0895.cpp`, `projectile-rendering.cpp`, and two
+  markers in `cutscene-util.cpp`.
+- The integration branch was fast-forward-pushed to `master` at `fc5bf2b`;
+  GitHub's PR page still reports the pull request as open.
+
+### TU 16 receiver offset getter at 0x282e0
+
+- Reconstructed `sub_00282e0` as returning receiver address plus `0x88`. The
+  caller reads the returned block at offsets `0`, `8`, and `0xc`; its type and
+  role remain unresolved.
+- ABI check found no contradiction. TU 16 compiles with `MATCH`; global
+  `tlou.py check` reports 160 unrelated missing-source errors from the isolated
+  worktree's database and 2292 existing marker warnings. No behavioral
+  verification was run.

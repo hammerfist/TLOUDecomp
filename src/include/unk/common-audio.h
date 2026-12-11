@@ -278,4 +278,5 @@ uint32_t sub_0023130(void); // returns g_001566d58 [V]
 struct Unk_StateRecord;
 extern Unk_StateRecord g_001567f70;
 bool sub_00231b0(Process* p); // requests the Active state [V 0x231b0]
+void* sub_00282e0(void* self); // returns the block at receiver offset +0x88 [V]
 #endif // UNK_COMMON_AUDIO_H

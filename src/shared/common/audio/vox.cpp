@@ -69,6 +69,13 @@ uint32_t sub_00280d0(const void *self)
     return *(const uint32_t *)((const uint8_t *)self + 0x280);
 }
 
+// @func 0x00282e0
+// Returns the address at receiver offset +0x88.
+void *sub_00282e0(void *self)
+{
+    return (uint8_t *)self + 0x88;
+}
+
 // @func 0x00294b0
 // Returns the dword stored at receiver offset +0x29c.
 uint32_t sub_00294b0(const void *self)
