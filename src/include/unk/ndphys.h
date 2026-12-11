@@ -397,6 +397,10 @@ struct Unk_Havok
     float              field_5a0;            // +0x5a0 [V 0x925a75] step time [I]; 0: keyframe control off (o55-gphys-3)
     uint8_t            pad_5a4[0x601 - 0x5a4];
     bool               field_601;            // +0x601 [V 0x8ea6a2] compare with the world space body (o55-gphys-3)
+    // Appended by o55-gphys-7 (havok-data.cpp, TU 931):
+    uint8_t            pad_602[0x698 - 0x602];
+    struct Unk_HavokBackgroundData* m_backgrounds[64];   // +0x698 [V 0x8f6f59] Havok::MAX_BACKGROUNDS [N]
+    uint32_t           m_numBackgrounds;     // +0x898 [N 'g_havok.m_numBackgrounds < Havok::MAX_BACKGROUNDS']
 };
 extern Unk_Havok g_16982c0;
 
@@ -2126,5 +2130,241 @@ Unk_Allocator* sub_0915c20();
 Unk_Allocator* sub_0915c40();
 Unk_Allocator* sub_0917750(uint16_t flags);
 bool           sub_0917790();
+
+// ---- havok-data.cpp (TU 931); appended by o55-gphys-7 ------------------------------------------
+// Proto data loaded from actor and level packages, logged into the physics world.  Names [N] come
+// from the assert texts of havok-data.cpp; roles [I].
+class Level;
+struct Unk_AnimSkelInfo;
+
+// Level background collision [N 'pBackgroundData'].  [V 0x8f6ec0, 0x8f7580, 0x8f9a40]
+struct Unk_HavokBackgroundData
+{
+    uint32_t   m_version;   // +0x00 [N 'pBackgroundData->m_version >= 7'] (unsigned compares)
+    uint8_t    pad_04[0x1c];
+    Level*     m_pLevel;    // +0x20 [V 0x8f6f61]
+    RigidBody* m_pBody;     // +0x28 [V 0x8f6f83, 0x8f7318] background body (InitFixed) [I]
+};
+
+// Body proto [N 'pProto', 'pProtoBody'].  [V 0x8f7970, 0x8f80b0, 0x8f8740, 0x8f84b0]
+struct Unk_HavokProtoBody
+{
+    uint32_t                m_size;          // +0x00 [N 'pProto->m_size < 512 * 1024']
+    uint32_t                m_version;       // +0x04 [N 'pProto->m_version >= 2']
+    Unk_HkRigidBody*        m_pRoot;         // +0x08 [V] loaded packfile root (rigid body [I])
+    Unk_HkReferencedObject* field_10;        // +0x10 [V] cleared before the load, released by logout
+    void*                   field_18;        // +0x18 [V 0x8f80c4] passed to sub_06e73d0
+    uint8_t                 field_20;        // +0x20 [V 0x8f87e7] flags
+    uint8_t                 pad_21[0x27];
+    const uint64_t*         m_pPatPalette;   // +0x48 [N 'pProtoBody->m_pPatPalette']
+    uint8_t                 m_data[0x10];    // +0x50 [N 'pProto->m_data'] packfile, m_size bytes [I]
+};
+
+struct Unk_HavokBreakableShape;
+
+// Root object of a breakable proto's packfile.  [V 0x8f7d0c, 0x8f7d10, 0x8f7dfe]
+struct Unk_HavokBreakableRoot
+{
+    uint8_t                  pad_00[0x18];
+    Unk_HavokBreakableShape* field_18;   // +0x18 [V] root of the breakable shape hierarchy
+    uint8_t                  pad_20[0x10];
+    Unk_HkRigidBody*         field_30;   // +0x30 [V] rigid body
+};
+
+struct Unk_HavokBreakableEntry   // 0x28 bytes [V 0x8f8a34 stride, 0x8f8227]
+{
+    uint8_t pad_00[0x28];
+};
+
+// Breakable body proto [N 'pProto'].  [V 0x8f7b00, 0x8f8180, 0x8f89c0, 0x8f90f0]
+struct Unk_HavokProtoBreakable
+{
+    uint32_t                 m_size;      // +0x00 [N]
+    uint32_t                 m_version;   // +0x04 [N 'pProto->m_version >= 4']
+    Unk_HavokBreakableRoot*  m_pRoot;     // +0x08 [V]
+    uint64_t                 field_10;    // +0x10 [V 0x8f7ccf] cleared before the load
+    Unk_HavokBreakableEntry* field_18;    // +0x18 [V 0x8f8a3c] entries, field_38 of them
+    uint8_t                  field_20;    // +0x20 [V 0x8f9142] flags
+    uint8_t                  pad_21[0x17];
+    uint32_t                 field_38;    // +0x38 [V 0x8f81fc]
+    uint32_t                 field_3c;    // +0x3c [V 0x8f7e68] address passed to sub_08f8aa0
+    uint8_t                  m_data[0x10];   // +0x40 [N 'pProto->m_data']
+};
+
+struct Unk_HavokBreakableChild   // 0x40 bytes [V 0x8f8a70]
+{
+    uint8_t                  pad_00[0x20];
+    Unk_HavokBreakableShape* field_20;   // +0x20 [V]
+    uint8_t                  pad_28[0x18];
+};
+
+// Node of the breakable shape hierarchy [N 'pBShape'].  [V 0x8f89c0]
+struct Unk_HavokBreakableShape
+{
+    uint8_t                  pad_00[0x10];
+    Unk_HkShape*             field_10;   // +0x10 [V] physics shape
+    uint8_t                  pad_18[0x48];
+    Unk_HavokBreakableChild* field_60;   // +0x60 [V] children
+    uint32_t                 field_68;   // +0x68 [V] child count (0: 'pBShape->isLeaf()' [N])
+    uint32_t                 pad_6c;
+    void*                    field_70;   // +0x70 [V] 'pBShape->getGraphicsShape()' [N]
+    uint8_t                  pad_78[0x10];
+    uintptr_t                field_88;   // +0x88 [V] index into the proto's field_18, relocated in place
+};
+
+// Constraint proto [N 'pProto'].  [V 0x8f7ef0]
+struct Unk_HavokProtoConstraint
+{
+    uint32_t m_size;        // +0x00 [N]
+    uint32_t pad_04;
+    void*    m_pRoot;       // +0x08 [V]
+    uint8_t  pad_10[0x10];
+    uint8_t  m_data[0x10];  // +0x20 [N 'pProto->m_data']
+};
+
+struct Unk_HavokPieceEntry
+{
+    uint8_t             pad_00[0x30];
+    Unk_HavokProtoBody* field_30;   // +0x30 [V 0x8f785a]
+};
+
+// Proto collection of an actor [N 'pColl'] (the mesh table's collision resource).  [V 0x8f7820]
+struct Unk_HavokProtoCollection
+{
+    uint8_t                    pad_00[0x24];
+    uint32_t                   m_numPieces;            // +0x24 [N 'pColl->m_numPieces']
+    Unk_HavokPieceEntry**      field_28;               // +0x28 [V] m_numPieces entries
+    uint32_t                   m_numBreakableBodies;   // +0x30 [N 'pColl->m_numBreakableBodies']
+    uint32_t                   pad_34;
+    Unk_HavokProtoBreakable**  field_38;               // +0x38 [V]
+    uint32_t                   pad_40;
+    uint32_t                   field_44;               // +0x44 [V] constraint count
+    Unk_HavokProtoConstraint** field_48;               // +0x48 [V]
+};
+
+// Library array of 16-byte (object, class) pairs read by CheckObjectRegistry.  [V 0x8f83d0]
+struct Unk_HkVariant
+{
+    void*       m_object;   // +0x00
+    const void* m_class;    // +0x08 [V] passed to sub_0e27610
+};
+struct Unk_HkVariantArray
+{
+    Unk_HkVariant* m_data;   // +0x00
+    int32_t        m_size;   // +0x08 (signed compares)
+};
+
+// Library class-name registry ['hkBuiltinTypeRegistry::getInstance().getClassNameRegistry()->
+// getClassByName(className)' N].  Slots +0x28 [V 0x8f8416, 0x8f8422].
+class Unk_HkClassNameRegistry
+{
+public:
+    virtual void vf_00(); virtual void vf_08(); virtual void vf_10(); virtual void vf_18();
+    virtual void vf_20();
+    virtual const void* vf_28(const char* className) const;   // getClassByName [N]
+};
+class Unk_HkBuiltinTypeRegistry
+{
+public:
+    virtual void vf_00(); virtual void vf_08(); virtual void vf_10(); virtual void vf_18();
+    virtual void vf_20();
+    virtual Unk_HkClassNameRegistry* vf_28();                 // getClassNameRegistry [N]
+};
+extern Unk_HkBuiltinTypeRegistry* g_1c1f6d0;   // the registry singleton (getInstance [N]) [V 0x8f840d]
+
+// Physics world fields read by havok-data.cpp (library layout).  [V 0x8f6860, 0x8f877a]
+struct Unk_HkSimIsland
+{
+    uint8_t pad_00[0x60];
+    void**  field_60;   // +0x60 entities [I]
+    int32_t field_68;   // +0x68 count (signed compares)
+};
+struct Unk_HkWorldView
+{
+    uint8_t           pad_00[0x30];
+    Unk_HkSimIsland*  field_30;   // +0x30 [V] (fixed island [I])
+    uint8_t           pad_38[8];
+    Unk_HkSimIsland** field_40;   // +0x40 [V] islands, field_48 of them
+    int32_t           field_48;
+    uint32_t          pad_4c;
+    Unk_HkSimIsland** field_50;   // +0x50 [V] islands, field_58 of them
+    int32_t           field_58;
+    uint8_t           pad_5c[0xc8 - 0x5c];
+    const uint8_t*    field_c8;   // +0xc8 [V] per-shape-type table (4-byte entries from +0x220) [I]
+};
+
+extern void (*g_15208e8)(const char* name);   // out-of-date data report, = sub_08f6840 [V data]
+void sub_08f6840(const char* name);
+void sub_08f6860(Unk_HkWorldView* pWorld);
+void HavokLoginLevel(Level* pLevel, Unk_HavokBackgroundData* pData);           // 0x8f6ec0 [N]
+void HavokLoginLevelInternal(Level* pLevel, Unk_HavokBackgroundData* pData);   // 0x8f6fa0 [N] not reconstructed
+void sub_08f7580(Level* pLevel, Unk_HavokBackgroundData* pData);   // logout of a level background [I]
+void sub_08f7600(Level* pLevel, Unk_HavokBackgroundData* pData);   // not reconstructed
+bool sub_08f7820(Unk_HavokProtoCollection* pColl, uint32_t skelId, const char* name);
+bool HavokLoginProtoBody(Unk_HavokProtoBody* pProto, const char* name);                    // 0x8f7970 [N]
+bool HavokLoginProtoBreakableBody(Unk_HavokProtoBreakable* pProto, const char* name);      // 0x8f7b00 [N] not reconstructed
+void sub_08f7d70(Unk_HavokProtoBreakable* pProto, const char* name, Unk_AnimSkelInfo* pSkel);
+bool HavokLoginProtoConstraint(Unk_HavokProtoConstraint* pProto, const char* name,
+                               Unk_HavokProtoCollection* pColl);                            // 0x8f7ef0 [N]
+void sub_08f8030(Unk_HavokProtoCollection* pColl);
+void HavokLogoutProtoBody(Unk_HavokProtoBody* pProto);                                      // 0x8f80b0 [N]
+void sub_08f8180(Unk_HavokProtoBreakable* pProto);                                          // not reconstructed
+void CheckObjectRegistry(const Unk_HkVariantArray* pObjects);                               // 0x8f83d0 [N]
+void HavokLoginShape(Unk_HkShape* pShape, const char* name, Unk_HavokProtoBody* pProtoBody);   // 0x8f84b0 [N]
+void sub_08f8740(Unk_HavokProtoBody* pProto, const char* name);
+void* sub_08f8860(uint32_t nameId);   // LookupPointerOrDefault(nameId + "-destruction", NULL)
+void* sub_08f8880(uint32_t nameId);   // LookupPointerOrDefault(nameId + "-destruction-fx", NULL)
+void HavokLoginBreakableShapeHierarchy(Unk_HavokBreakableShape* pBShape, Unk_HavokProtoBreakable* pProto,
+                                       const char* name, bool flag);                       // 0x8f89c0 [N]
+void sub_08f90f0(Unk_HavokProtoBreakable* pProto, const char* name, bool flag);
+void sub_08f9170(Unk_HavokProtoCollection* pColl, Unk_AnimSkelInfo* pSkel, const char* name);
+void sub_08f91c0(Unk_AnimSkelInfo* pSkel);
+bool sub_08f9a40(const Level* pLevel);
+
+// Destruction settings passed by value (0x68 bytes, on the stack) to sub_08f8aa0.  Values from
+// 0x8f7e21..0x8f7ea4 [V]; roles UNRESOLVED.
+struct Unk_HavokDestructionParams
+{
+    void*    field_00;   // +0x00 LookupPointerOrDefault(name + "-destruction")
+    uint64_t field_08;
+    uint32_t field_10;
+    float    field_14;
+    int32_t  field_18;
+    int32_t  field_1c;
+    float    field_20;
+    float    field_24;
+    float    field_28;
+    int32_t  field_2c;
+    int32_t  field_30;
+    int32_t  field_34;
+    int32_t  field_38;
+    int32_t  field_3c;
+    int32_t  field_40;
+    int32_t  field_44;
+    void*    field_48;   // +0x48 LookupPointerOrDefault(name + "-destruction-fx")
+    uint64_t field_50;
+    uint64_t field_58;
+    uint64_t field_60;
+};
+// havok-data.cpp, not reconstructed.  Five register arguments and the by-value block [V abi].
+void sub_08f8aa0(Unk_HavokBreakableShape* pBShape, Unk_HavokProtoBreakable* pProto, const char* name,
+                 Unk_AnimSkelInfo* pSkel, uint32_t* p, Unk_HavokDestructionParams params);
+// havok-data.cpp, not reconstructed.  rsi is never read [V abi 0x8f9290] ('AssignConstraintEntity' [N]
+// assert function name, possibly inlined).
+void sub_08f9290(Unk_HavokProtoConstraint* pProto, const char* name, Unk_HavokProtoCollection* pColl);
+
+// Callees of havok-data.cpp in other TUs (not reconstructed).  Roles [I].
+void        sub_0917680(int32_t a);   // havok-alloc-base.cpp (TU 937): empty
+void        sub_0917690();            // havok-alloc-base.cpp (TU 937): empty
+void        sub_0929bc0(Unk_HkRigidBody* pBody);   // TU 950: reads the body's shape (+0x20), sets +0x88
+void        sub_08e30d0(Unk_HkShape* pShape);      // havok-base.cpp (TU 919)
+extern uint8_t g_161f5d8[];                         // (also declared in level.cpp)
+void        sub_06e73d0(void* pDb, void* p);        // TU 710 (also declared in level.cpp)
+// Library (Havok), not reconstructed.
+int32_t     sub_0ff9b70(const void* pData, int32_t a);   // packfile check: non-zero = invalid
+void*       sub_0ffa010(void* pData, uint32_t size, int32_t a, int32_t b);   // load in place: root object
+void        sub_0f68980(void* pEntity);
+void        sub_0f3d790(Unk_HkShape* pShape, uint32_t key, uint32_t material);
+const char* sub_0e27610(const void* pClass);   // class name
 
 #endif // UNK_NDPHYS_H
