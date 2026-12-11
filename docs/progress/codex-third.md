@@ -466,4 +466,4 @@
   unresolved.
 - ABI check found no contradiction. The TU compiles with `MATCH`; global
   `tlou.py check` exits 0. No behavioral verification was run.
-- Implementation commit: pending.
+- Implementation commit: `687d1ab` (`Reconstruct TU16 shared true-return method`).
