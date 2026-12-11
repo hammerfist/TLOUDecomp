@@ -433,6 +433,19 @@ U32 sub_001fa50(U32 id)
     return *(const uint8_t *)((uintptr_t)value + 0x20) != 0 ? 2 : 1;
 }
 
+// @func 0x001faf0
+// Resolves the saved process handle, then dispatches vtable slot +0x180.
+void sub_001faf0(void)
+{
+    Process *process = Unk_ProcessFromHandle(g_1567f90.m_pRec, g_1567f90.m_id);
+    if (process == 0) {
+        return;
+    }
+
+    void **vtable = *(void ***)process;
+    ((void (*)(Process *))vtable[0x180 / sizeof(void *)])(process);
+}
+
 // @func 0x001f600
 // Runs the selected Process vtable callback when the object type matches.
 bool sub_001f600(Process *process, void *pData)

@@ -283,6 +283,12 @@ callers in TU119 consume these values separately. This reconstruction reuses
 remains address-based. It compiles with a size-only `MISMATCH` (132 bytes
 versus 152).
 
+`sub_001faf0` resolves `g_1567f90` through `Unk_ProcessFromHandle`, preserving
+the handle checks, process-access hooks, fences, and byte `+0x46` store in that
+shared helper. If the handle resolves, it tail-dispatches process vtable slot
+`+0x180`; otherwise it returns. Its name remains address-based. It compiles
+with a size-only `MISMATCH` (132 bytes versus 140).
+
 `sub_001f600` is registered by `SyncVoxVoice` as a `sub_0a7a750` process-walk
 callback. It calls the process vtable slot at `+0x1f0` only when the process
 pointer is nonnull and its dword at `+0x30` equals `0x06981cdd`, then returns

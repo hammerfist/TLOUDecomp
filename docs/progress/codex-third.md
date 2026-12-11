@@ -734,3 +734,12 @@
   a size-only `MISMATCH` (object 132 bytes, original 152). No behavioral
   verification was run.
 - Implementation commit: `a3aa342` (`Reconstruct TU16 optional hash value state`).
+
+### TU 16 saved-process dispatch at 0x1faf0
+
+- Reconstructed resolution of `g_1567f90` through the shared process-handle
+  helper, followed by the vtable `+0x180` dispatch on success. Added the shared
+  declaration for the caller in TU1. Name remains address-based.
+- ABI check found no contradiction. `vox.cpp` compiles; this function reports
+  a size-only `MISMATCH` (object 132 bytes, original 140). No behavioral
+  verification was run.
