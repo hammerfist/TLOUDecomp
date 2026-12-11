@@ -437,3 +437,14 @@ extern Unk_TypeRecord g_1569448;
 // serial-save record (asserts pData).  Prototype from the call site in serial-save-data.cpp
 // [V 0x6d0b18]; role [I] (o55-gmisc-3).
 void sub_02c1090(StringId32 levelId, const U8* pData);
+
+// door.cpp (TU 366, not reconstructed); appended by o55-gply-13 for player/player-door.cpp.
+// Door [N type record: vtable 0x14a4140, size 0x440, parent OpenableObject].  Its layout is not
+// declared: player-door.cpp reads bytes +0x430 / +0x431 by offset.
+class Door;
+// Checked downcast to Door (type record g_158bc70, bit test on the object's type mask), NULL
+// otherwise.  [V 0x2e9650]
+Door* sub_02e9650(Process* p);
+// Door type id for the player at pos (passed by pointer: the first 16 bytes of the player's
+// locator) [V abi rdi, rsi, rdx; eax used as a DC key by player-door.cpp 0x544d1e].  Role [I].
+U32   sub_02eab90(Door* pDoor, Character* pPlayer, const Unk_Vec4& pos);

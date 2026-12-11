@@ -954,6 +954,51 @@ extern uint8_t g_15f8988[];
 extern Unk_StateRecord g_15f8b48;   // state record 'Player' / 'Melee' [N registration 0x5eb9db]
 bool sub_05eb200(Process* p);       // 0x5eb200 request the Player::Melee state
 
+// Appended by o55-gply-13 for player/player-door.cpp (TU 547).  [V abi]
+// player-move-mode.cpp (TU 468), called on player +0x2528 (same convention as the void* declarations
+// above; the definitions take Unk_PlayerMoveMode*).
+bool sub_0473060(void* pMoveMode);   // 0x473060
+bool sub_0474040(void* pMoveMode);   // 0x474040
+// player-interact.cpp (TU 492, not reconstructed): scripted move towards an object (0x50 bytes,
+// vtable 0x14bae70, 11 slots: D1 0x4c8930, D0 0x4c8940, Relocate 0x4c81f0 (empty, out of line),
+// 0x4c8200, 0x4c8230, 0x4c8950, 0x4416a0, 0x4416b0, 0x4c8220, 0x4c8360, 0x441690).  Constructor
+// 0x4c8010 [V]: handle of pObj at +0x08 (NULL pObj: empty handle), the target locator copied to
+// +0x20 and its rotation then replaced (+0x30), +0x40 word cleared, +0x42 = 1.  Users 0x4c8a10,
+// 0x538700, 0x538be0 and player-door.cpp 0x544af0 (all `operator new(0x50)`).  Name UNRESOLVED.
+class Unk_14bae70 : public Unk_ScriptedMoveBase
+{
+public:
+    Unk_14bae70(Character* pPlayer, const Locator& target, Process* pObj);   // 0x4c8010
+    virtual void Relocate(int64_t delta, uintptr_t lo, uintptr_t hi);       // +0x10 0x4c81f0
+
+    Unk_ProcessHandle m_hObj;     // +0x08 [V 0x4c803b]
+    U64               pad_18;
+    Locator           m_target;   // +0x20 [V 0x4c8073]
+    bool              m_40;       // +0x40 [V 0x4c81d5; tested by player-door.cpp 0x545c55]
+    bool              m_41;       // +0x41 [V 0x4c81d5 word store]
+    bool              m_42;       // +0x42 [V 0x4c81db]
+};
+static_assert(sizeof(Unk_14bae70) == 0x50, "Unk_14bae70 size");
+#include "unk/gamelib-player.h"   // Unk_MoveAction
+// player-interact.cpp (TU 492, not reconstructed): a move action of 0x110 bytes (vtable
+// 0x14baed8), constructor 0x4c8490 [V abi: rdi, rsi, rdx, ecx, r8d, r9].  Argument roles from
+// player-door.cpp 0x54656c [I]: the player, the door, an animation id and a DC id of the door
+// settings, and a pointer to a vector.  Fields used by player-door.cpp only.  Name UNRESOLVED.
+class Unk_14baed8 : public Unk_MoveAction
+{
+public:
+    Unk_14baed8(Character* pPlayer, Process* pObj, U32 a, U32 b, const Unk_Vec4* pVec);   // 0x4c8490
+
+    U8    pad_30[0x50];
+    float m_80;          // +0x80 [V player-door.cpp 0x5464ec] ramps from 0 to 1
+    U8    pad_84[0x7c];
+    bool  m_100;         // +0x100 [V player-door.cpp 0x544abf] set to stop it [I]
+    U8    pad_101[3];
+    U32   m_104;         // +0x104 [V player-door.cpp 0x54658d]
+    U8    pad_108[8];
+};
+static_assert(sizeof(Unk_14baed8) == 0x110, "Unk_14baed8 size");
+
 // Appended by o55-gunk-4 for TU 592 (src/unsorted/tu_0592.cpp, melee utilities).  [V abi]
 // process-melee-action.cpp (TU 588, not reconstructed).
 float sub_05d2340(void* p, float f);                    // 0x5d2340 (the record object of sub_05d23c0)

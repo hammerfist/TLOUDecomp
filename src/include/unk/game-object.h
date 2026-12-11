@@ -1923,4 +1923,8 @@ extern const U8 g_115ae20;
 // for tu_0577.cpp (0x5b3820 passes its +0x108 object).
 void sub_07e2eb0(NdGameObject* pObj, void* pList);
 
+// nd-game-object.cpp (TU 818) 0x7e3e00: index of the attach point `id` (asserts 'found'); same
+// prototype as the definition.  Appended by o55-gply-13 (player-door.cpp).
+U8 FindAttachPoint(NdGameObject* pObj, StringId32 id);
+
 #endif // UNK_GAME_OBJECT_H
