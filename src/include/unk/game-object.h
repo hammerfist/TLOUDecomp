@@ -1937,4 +1937,9 @@ Unk_Vec4 sub_095d030(void* pAttachSystem);
 // (debug-anim-channels.cpp).  [V 0x95d3d0, 0x9c68c4]
 Unk_Vec4 sub_095d3d0(U32 skelId, const Unk_Mat44* pJointMats, void* p);
 
+// Appended by o55-glib-1 (render/particle/module-pool.cpp): particle manager g_16970f0
+// (particle.cpp, TU 914, not reconstructed): sets byte +0xf1b, and +0xf1c when b.  [V 0x8cd610]
+void sub_08cd610(void* pMgr, bool b);
+
+
 #endif // UNK_GAME_OBJECT_H

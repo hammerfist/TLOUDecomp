@@ -1248,4 +1248,8 @@ void     UpdateFieldState(Unk_PartFieldState* pState, const Unk_PartFieldNode* p
 uint32_t sub_0c57c60(Unk_PartFieldState* pStates, void* pArg, Unk_PartEvalCtx* pCtx);   // 0xc57c60
 void     sub_0c58b20(Unk_PartFieldState* pState, Unk_PartEvalCtx* pCtx);               // 0xc58b20
 
+// Appended by o55-glib-1 (gamelib module-pool.cpp): particle-eval.cpp (TU 1332, not
+// reconstructed).  [V 0xb7b480] rdi = particle definition (+0xa8/+0xb0 read), xmm0 in and out.
+float    sub_0b7b480(const void* pDef, float t);                         // 0xb7b480
+
 #endif // UNK_PARTICLE_NGEN_H

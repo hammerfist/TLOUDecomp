@@ -548,4 +548,8 @@ void sub_0bbf910(Unk_ScriptSymbolFn fn, uint32_t moduleId, void *ctx);   // 0xbb
 void sub_0bbbb70(void);                     // 0xbbbb70
 void sub_0bbbb80(uint32_t channel);         // 0xbbbb80
 
+// Appended by o55-glib-1 (gamelib/render/particle/module-pool.cpp): module info for a module id,
+// NULL when unknown (same prototype as the definition in script-manager.cpp).
+Unk_ScriptModuleInfo *sub_0bbb760(uint32_t moduleId);   // 0xbbb760
+
 #endif // UNK_SCRIPT_H
