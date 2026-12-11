@@ -774,3 +774,4 @@
 - ABI check found no contradiction. `vox.cpp` compiles; this function reports
   `MISMATCH` (28 bytes both, 7 differing bytes). No behavioral verification
   was run.
+- Implementation commit: `1116fce` (`Reconstruct TU16 VoxTree process walk`).
