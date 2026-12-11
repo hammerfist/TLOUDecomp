@@ -614,4 +614,5 @@
 - ABI check found no contradiction. All four `vox*` TUs compile; the current
   compiler reports `MISMATCH` (object size 185 bytes vs original 177). No
   behavioral verification was run.
+- Implementation commit: `fb203ed` (`Reconstruct TU16 no-lock character search`).
 - Implementation commit: `17fba89` (`Reconstruct TU16 case-insensitive search`).
