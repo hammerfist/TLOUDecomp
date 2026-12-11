@@ -385,6 +385,17 @@ original is a five-byte tail thunk called by `GameFramePostRenderUpdate`. It
 has no name evidence, so it remains address-named. The source compiles as a
 13-byte call/return wrapper (`MISMATCH`); no behavioral verification was run.
 
+`sub_00202a0` (0x202a0) refreshes the state block passed from TU11. It clears
+the cached item and result pointers at `+8` and `+0x10` while retaining the
+index at `+0x18`, looks up the module id at `+0x1c`, and uses the character type
+at `+0x24`. With a positive local table count and nonnull local list, it selects
+the first matching 0x18-byte record using `VoxTypesMatch` and sets the item
+pointer to that record's list at `+0x10` plus the retained index. Otherwise,
+when the local list is absent, it queries the character table and script table
+fallback. A valid module remains in the state at `+0`; failed lookup clears the
+module and result pointers. Its name and state-block type remain unresolved. It
+compiles with a size-only `MISMATCH`; no behavioral verification was run.
+
 `sub_001efa0` lazily queries `LookupPointerInModule(0x4c77ba03, 0x64bc6080)`
 when `g_0015678b8` is null. For a returned record with positive count, it caches
 the dword count at `0x15678c0` and the pointer at `0x15678b8`, then tests whether

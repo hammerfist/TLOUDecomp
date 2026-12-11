@@ -697,6 +697,59 @@ U32 sub_0020280(void)
     return sub_001fda0();
 }
 
+// @func 0x00202a0
+// Refreshes the selected vox entry list in the supplied lookup state.
+void sub_00202a0(void *pState)
+{
+    uint8_t *state = (uint8_t *)pState;
+    memset(state + 8, 0, 0x10);
+
+    const U32 moduleId = *(const U32 *)(state + 0x1c);
+    const uint8_t *module = (const uint8_t *)LookupVoxInfo(moduleId);
+    if (module == 0 || *(const U32 *)(module - 4) != 0xe3825e8d) {
+        *(void **)state = 0;
+        *(void **)(state + 0x10) = 0;
+        return;
+    }
+    *(const uint8_t **)state = module;
+
+    const U32 characterType = *(const U32 *)(state + 0x24);
+    const int8_t localCount = (int8_t)module[0x17];
+    const uint8_t *localEntries = *(const uint8_t *const *)(module + 0x20);
+    if (localCount != 0 && localEntries != 0) {
+        if (localCount > 0) {
+            for (int32_t i = 0; i < localCount; ++i) {
+                const uint8_t *entry = localEntries + (size_t)i * 0x18;
+                if (VoxTypesMatch(*(const U32 *)entry, characterType)) {
+                    *(const uint8_t **)(state + 0x10) = entry;
+                    const int32_t index = *(const int32_t *)(state + 0x18);
+                    const uint8_t *items = *(const uint8_t *const *)(entry + 0x10);
+                    *(const uint8_t **)(state + 8) =
+                        (const uint8_t *)((uintptr_t)items + (intptr_t)index * 8);
+                    return;
+                }
+            }
+        }
+    } else {
+        Unk_VoxCharacter *character = sub_001eb50(characterType);
+        if (character != 0) {
+            const U32 key = *(const U32 *)(module + 8);
+            void *table = sub_0bbdbf0(character->field_08, key);
+            if (table != 0) {
+                const uint8_t *tableBytes = (const uint8_t *)table;
+                *(void **)(state + 0x10) = table;
+                const uint8_t *items = *(const uint8_t *const *)(tableBytes + 0x10);
+                const int32_t index = *(const int32_t *)(state + 0x18);
+                *(const uint8_t **)(state + 8) =
+                    (const uint8_t *)((uintptr_t)items + (intptr_t)index * 8);
+                return;
+            }
+        }
+    }
+
+    *(void **)(state + 0x10) = 0;
+}
+
 // @func 0x001f600
 // Runs the selected Process vtable callback when the object type matches.
 bool sub_001f600(Process *process, void *pData)

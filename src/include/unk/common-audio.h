@@ -89,6 +89,7 @@ void sub_001fb80(void); // [V] called by GameInitInternal in TU1.
 void sub_001fbe0(void); // [V] called from TU629; walks the VoxTree.
 U32 sub_001fda0(void); // [V] TU16 thunk 0x20280 drains queued vox SFX work, returning zero.
 U32 sub_0020280(void); // [V] tail-calls sub_001fda0 from GameFramePostRenderUpdate.
+void sub_00202a0(void *state); // [V] refreshes a vox lookup block used by TU11.
 void sub_001ffa0(U32 entryId, U32 characterType, U32 mode); // [V] type is compared by VoxTypesMatch.
 extern uint8_t g_001567a00[]; // [V 0x1fbca] block passed to SyncVoxSfxMetadata; owner unresolved.
 extern U32 g_001566d44; // [V 0x1fdfc] pending-work count; owner unresolved.
