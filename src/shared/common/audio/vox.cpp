@@ -3,6 +3,7 @@
 
 #include <string.h>
 
+#include "compat/stdio.h"
 #include "unk/corelib-memory.h"
 #include "unk/hash.h" // sub_0c685e0 (FNV-1a 32)
 #define UNK_HASHTABLE_H_FILE "../../shared/src\\corelib/containers/hashtable.h"
@@ -14,6 +15,9 @@
 #include "unk/msg.h" // ScopedTempAllocator
 #include "unk/ndlib-util.h" // Unk_RandomMother, sub_0c6f940
 #include "unk/script.h" // sub_0bc4d50
+#include "unk/sfx-process.h" // Unk_1622210, sub_0707190, sub_070d3d0
+#include "unk/ndlib-io.h" // PrefetchFile, g_1525260
+#include "unk/startup.h" // IsVoxLineInBank
 
 static char g_001566c30[0x100];
 U32 s_voxNumCharacters; // [N] assertion text at 0x1ebb8
@@ -573,6 +577,65 @@ U32 sub_001fda0(void)
         }
         for (U32 i = 0; i < previous; ++i) {
             g_0015667d0[i] = g_0015667d0[i + 1];
+        }
+    }
+}
+
+// @func 0x001ffa0
+// Prefetches missing SFX files discovered in the requested vox tables.
+void sub_001ffa0(U32 entryId, U32 characterType, U32 mode)
+{
+    if (entryId == 0 || g_0015184fc != 0) {
+        return;
+    }
+
+    const U32 requestedType = characterType != 0 ? characterType : 0x80e056d1;
+    U32 time = sub_070d3d0(&g_1622210);
+    if (time < 1) {
+        time = 1;
+    }
+
+    const uint8_t *module = (const uint8_t *)LookupVoxInfo(entryId);
+    if (module == 0 || *(const U32 *)(module - 4) != 0xe3825e8d) {
+        return;
+    }
+
+    Unk_VoxLookupCursor cursor;
+    cursor.module = module;
+    cursor.characterId = requestedType;
+    cursor.hasLocalList = module[0x17] != 0 && *(const uint64_t *)(module + 0x20) != 0;
+    cursor.index = 0;
+
+    void *tableResult;
+    while ((tableResult = sub_001f260(&cursor)) != 0) {
+        uint8_t *result = (uint8_t *)tableResult;
+        const U32 previousTime = *(const U32 *)(result + 4);
+        if (previousTime != 0 && (int32_t)(time - previousTime) <= 0x15f8f) {
+            continue;
+        }
+        *(U32 *)(result + 4) = time;
+
+        const U32 count = *(const U32 *)(result + 0xc);
+        const U32 *ids = *(const U32 *const *)(result + 0x10);
+        if (ids == 0 || (int32_t)count <= 0) {
+            continue;
+        }
+
+        for (U32 i = 0; i < count; ++i) {
+            const U32 id = ids[i];
+            if (id == 0 || IsVoxLineInBank((int32_t)id)) {
+                continue;
+            }
+
+            char name[9];
+            snprintf(name, sizeof(name), "%X", id);
+            char path[0x400];
+            U32 outputState = 0;
+            const int resultCode = sub_0707190(&g_1622210, path, sizeof(path), name, 4, 0,
+                                               (uint64_t)(uintptr_t)&outputState);
+            if (resultCode <= 0 && outputState != 0) {
+                PrefetchFile(&g_1525260, path, (int)mode, 0, true);
+            }
         }
     }
 }

@@ -350,6 +350,20 @@ Shared declarations added for this function: its two TU16 entry points and
 three queue state globals in `unk/common-audio.h`, plus the loaded module
 lookup declaration in `unk/script.h`.
 
+`sub_001ffa0` (0x1ffa0) returns immediately for entry id zero or when byte
+`g_0015184fc` is nonzero. It clamps the SFX clock from `g_1622210` to at least
+one, then looks up the vox module and validates the dword cookie immediately
+before it. A `sub_001f260` cursor walks matching tables for the requested
+character type, defaulting to `0x80e056d1`. Each table result is rate-limited by
+its dword at `+4` (nonzero timestamps within `0x15f8f` signed ticks are
+skipped), then the timestamp is updated. For each nonzero id in its list, ids already reported by
+`IsVoxLineInBank` are skipped. The others are formatted as uppercase hex, passed
+to `sub_0707190` to form a path and populate a zeroed output dword, then queued
+with `PrefetchFile` when the helper result is nonpositive and the output dword
+is nonzero. The exact output field role and function name remain unresolved.
+It compiles with a size-only `MISMATCH` (606 bytes versus 452); no behavioral
+verification was run.
+
 `sub_001efa0` lazily queries `LookupPointerInModule(0x4c77ba03, 0x64bc6080)`
 when `g_0015678b8` is null. For a returned record with positive count, it caches
 the dword count at `0x15678c0` and the pointer at `0x15678b8`, then tests whether
