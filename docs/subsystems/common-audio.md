@@ -185,6 +185,12 @@ unreconstructed pending those shared declarations.
 
 ## codex-third: TU 16 `vox.cpp`
 
+`sub_001e990` compares at most the requested number of bytes using the platform
+`_Getptolower` table. It indexes the table with unsigned byte values, stops on a
+zero second byte or a differing folded value, and returns the sign of the final
+signed 16-bit table-value difference. A zero count returns zero. It has no
+known callers or name evidence, so the address-based name is retained.
+
 `sub_001f620` is a one-byte `ret`. Its sole caller, `sub_006ded0`, makes no
 explicit argument setup before the call and continues with an allocation. It
 is reconstructed as an unnamed zero-argument `void` function; its role remains

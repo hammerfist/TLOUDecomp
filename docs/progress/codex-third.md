@@ -543,3 +543,14 @@
   `master`; it also reports 2292 existing marker warnings. No behavioral
   verification was run.
 - Implementation commit: `bcc3da0` (`Reconstruct TU16 receiver offset getter`).
+
+### TU 16 bounded case-folding comparison at 0x1e990
+
+- Reconstructed `sub_001e990` to compare up to the requested byte count through
+  `_Getptolower`, stopping at a zero second byte or differing folded values;
+  the return is normalized to the sign of the signed 16-bit difference. No
+  caller or name evidence was found, so the address-based name remains.
+- ABI check found no contradiction. The TU compiles; the current compiler reports
+  `MISMATCH` for this function (object size 156 bytes vs original 131, with no
+  differing bytes in the overlapping region). No behavioral verification was
+  run.

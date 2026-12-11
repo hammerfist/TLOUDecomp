@@ -3,9 +3,37 @@
 
 #include "unk/corelib-memory.h"
 #define UNK_HASHTABLE_H_FILE "../../shared/src\\corelib/containers/hashtable.h"
+#include "compat/ctype.h"
 #include "unk/common-audio.h"
 #include "unk/game-object.h" // Unk_StateRecord, sub_0a802a0
 #include "unk/ndlib-util.h" // Unk_RandomMother, sub_0c6f940
+
+// @func 0x001e990
+// Compares at most count bytes through the platform's lowercase table and
+// returns only the sign of the first difference.
+int sub_001e990(const char *a, const char *b, size_t count)
+{
+    int16_t lower_a = 0;
+    int16_t lower_b = 0;
+    if (count != 0) {
+        do {
+            const uint8_t byte_a = (uint8_t)*a++;
+            const uint8_t byte_b = (uint8_t)*b++;
+            lower_a = _Getptolower()[byte_a];
+            lower_b = _Getptolower()[byte_b];
+            if (byte_b == 0 || (uint16_t)lower_a != (uint16_t)lower_b) {
+                break;
+            }
+            --count;
+        } while (count != 0);
+    }
+
+    const int difference = (int)lower_a - (int)lower_b;
+    if (difference < 0) {
+        return -1;
+    }
+    return difference == 0 ? 0 : 1;
+}
 
 // @func 0x001f620
 // Bare return; the sole observed caller supplies no explicit arguments.
