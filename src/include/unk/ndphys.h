@@ -2011,4 +2011,13 @@ RigidBody* sub_0a6c400(void* pCollidable);   // 0xa6c400
 void sub_0936ed0(Unk_CastJob* job, uint32_t a1, int32_t a2, int32_t a3, const Unk_Vec4* pA, const Unk_Vec4* pB);   // ray
 void sub_0938050(Unk_CastJob* job, uint32_t a1, int32_t a2, int32_t a3, const Unk_Vec4* pA, const Unk_Vec4* pB);   // sphere
 
+// rigid-body.cpp (TU 935) 0x90b000, not reconstructed: sret Locator of a body (rdi out, rsi body):
+// the body's +0x00 locator, adjusted by its +0x60/+0x70 data for motion types 0 (with +0xe8 set)
+// and 2 [V].  Role [I].  (nd-game-object.cpp and character.cpp still declare it locally.)
+// Appended by o55-gint-5 for push-object.cpp.
+Locator sub_090b000(const RigidBody* pBody);
+// rigid-body.cpp (TU 935) 0x909b90, not reconstructed: writes *pA to body +0xbc..+0xc4 and *pB to
+// +0xb0..+0xb8 (xyz), sets bit 4 of +0xac [V].  Roles [I].  Appended by o55-gint-5.
+void sub_0909b90(RigidBody* pBody, const Unk_Vec4* pA, const Unk_Vec4* pB);
+
 #endif // UNK_NDPHYS_H

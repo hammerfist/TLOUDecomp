@@ -40,7 +40,7 @@ struct Unk_MagnetProbes
 
 // Interact control embedded in PushObject at +0x4c8 (vtable 0x14a3108, address point 0x14a3118;
 // PushObject::vf_1e8 returns it) [V 0x2e9570].  Further overrides not yet declared: +0x08
-// 0x2df840, +0x28 0x2dfb40, +0x30 0x2dfcf0, +0x38 0x2dfe50, +0x60 0x2dfa20; its
+// 0x2df840, +0x28 0x2dfb40, +0x30 0x2dfcf0, +0x60 0x2dfa20; its
 // destructor is inline (PushObject's destructor calls NdInteractControl's D1 for it) [V 0x2e94f6].
 // Name UNRESOLVED.  push-object.cpp (TU 363; o55-gint-4).
 class Unk_PushInteractControl : public Unk_GameInteractControl
@@ -48,6 +48,7 @@ class Unk_PushInteractControl : public Unk_GameInteractControl
 public:
     virtual void vf_20(Process* pObj);                                        // +0x20 0x2df830 vf_00(pObj)
     virtual void vf_50(Unk_InteractRadii* pOut, const void* a, const void* b, bool alt);   // +0x50 0x2df9e0
+    virtual void vf_38(Process* pObj, U32 a, float b);   // +0x38 0x2dfe50 OnNetInteract [N assert] (o55-gint-5)
     virtual ~Unk_PushInteractControl() {}                                     // +0xf0 D1 0x2dfed0, +0xf8 D0 0x2dfee0
 };
 
@@ -78,6 +79,14 @@ public:
     virtual U64  vf_1e8() { return (U64)&m_interactCtrl; }        // +0x1e8 0x2e9570 the interact control
     virtual bool vf_3f0() { return (m_flags & 0x800) != 0; }      // +0x3f0 0x2e9580
     virtual U32  vf_460();             // +0x460 0x2de2d0 (TU 363)
+    virtual Locator vf_618();          // +0x618 0x2ddc00 root-body locator, else the bound frame's (TU 363) [V]
+    // TU 363 overrides reconstructed by o55-gint-5 (slot offsets from the address point) [V].
+    virtual void vf_10(I64 delta, uintptr_t lo, uintptr_t hi);    // +0x010 0x2dadf0 relocate
+    virtual void vf_158();                                         // +0x158 0x2dcf50
+    virtual void vf_340();                                         // +0x340 0x2dced0
+    virtual void vf_510(U64 a1);       // +0x510 0x2de130 a1: const Locator* (world) [V]
+    virtual void vf_518(U64 a1, float f1, float f2);   // +0x518 0x2de1a0 a1: const Locator* [V]
+    virtual void vf_520(U64 a1, U64 a2);   // +0x520 0x2de230 a1, a2: const Unk_Vec4* [V]
     virtual U32  vf_480(U64 a1) { return true; }                  // +0x480 0x2e9590 (al = 1; base declared U32)
     virtual U32  vf_548() { return true; }                        // +0x548 0x2e95a0 (al = 1)
     virtual U32  vf_550() { return (m_flags & 0x200) != 0; }      // +0x550 0x2e95b0 (al)
@@ -132,6 +141,11 @@ public:
     I32         sub_02de4b0();
     bool        sub_02df500();
     void        sub_02dd900();                                      // not reconstructed (void [V abi])
+    Unk_Vec4    sub_02de3a0();      // sret; conj(+0x430) * bound-frame rotation (o55-gint-5)
+    // push-object-physics-driven.cpp (TU 365), not reconstructed; called with this [V] (o55-gint-5).
+    void        sub_02e15b0();      // 0x2e15b0
+    void        sub_02e16d0();      // 0x2e16d0 composite body (+0x210) calls
+    void        sub_02e9220();      // 0x2e9220 empty (ret); member and void are [I]
     // push-object-physics-driven.cpp (TU 365), reconstructed by o55-gint-4.
     void*       sub_02e1300();
     float       sub_02e2270(float t, const float* p0, const float* p1, const float* p2, const float* p3);   // rdi unused: member [I]
@@ -144,7 +158,8 @@ public:
 
     U8  pad_410[0x420 - 0x410];
     Unk_Vec4 field_420;                 // +0x420 [V 0x2dc8b9] subtracted from the locator position by sub_02dc890 (o55-gint-4)
-    U8  pad_430[0x4a0 - 0x430];
+    Unk_Vec4 field_430;                 // +0x430 [V 0x2de3c1] rotation quaternion [I] (conjugated by sub_02de3a0) (o55-gint-5)
+    U8  pad_440[0x4a0 - 0x440];
     // +0x4a0 flag word [V]; bits read by TU 361: 0x200, 0x400, 0x800, 0x1000, 0x2000, 0x8000,
     // 0x10000, 0x800000.  Roles UNRESOLVED.  (Compiled as byte operations on +0x4a1: probably a
     // bit-field in the original [I].)
@@ -155,13 +170,22 @@ public:
     U8  pad_4ac[0x4c4 - 0x4ac];
     float field_4c4;                    // +0x4c4 [V 0x2e452d] random value from sub_02de460's range
     Unk_PushInteractControl m_interactCtrl;   // +0x4c8 [V 0x2e9570, 0x2e94ef] (0x68 bytes)
-    U8  pad_530[0x5a8 - 0x530];
+    // +0x530..+0x5a4 and +0x5c0 appended by o55-gint-5 [V 0x2de130, 0x2de1a0, 0x2dced0].
+    Locator field_530;                  // +0x530 locator copied by vf_510, then applied (SetLocatorWs)
+    U32 field_550;                      // +0x550 set to 3 by vf_510
+    U8  pad_554[0x560 - 0x554];
+    Locator field_560;                  // +0x560 locator copied by vf_518
+    Locator field_580;                  // +0x580 bound-frame world locator at vf_518
+    float field_5a0;                    // +0x5a0 vf_518 third argument (xmm1)
+    float field_5a4;                    // +0x5a4 vf_518 second argument (xmm0)
     StringId32 field_5a8;               // +0x5a8 [V] settings id (Unk_PushObjectDef)
     StringId32 field_5ac;               // +0x5ac [V] DC record ids, looked up by sub_02de450..490
     StringId32 field_5b0;               // +0x5b0 [V]
     StringId32 field_5b4;               // +0x5b4 [V] 0: none
     StringId32 field_5b8;               // +0x5b8 [V] 0: none
-    U8  pad_5bc[0x678 - 0x5bc];
+    U8  pad_5bc[0x5c0 - 0x5bc];
+    Unk_Vec4 field_5c0;                 // +0x5c0 [V 0x2dcf10] previous position for sub_07fe830, then the new one (vf_340)
+    U8  pad_5d0[0x678 - 0x5d0];
     U32 field_678;                      // +0x678 [V 0x2de386] returned by sub_02de360 (difficulty not 3 / 4)
     U32 field_67c;                      // +0x67c [V 0x2de37d] returned for difficulty 3 or 4
     U8  pad_680[0x6b0 - 0x680];

@@ -11,8 +11,9 @@
 // Not reconstructed (left out, see the report): the type factory 0x2d9ea0 and the static
 // initialiser 0x2e0310 (it registers the factory), the large update / movement functions
 // (0x2da090, 0x2da760, 0x2dae70, 0x2db0f0, 0x2db940, 0x2dd0f0.., 0x2dff30 Active::Update, ...),
-// the remaining control slots, and 0x2ddc00 (+0x618: sret Locator, which contradicts the
-// U64 vf_618(U64) declaration in unk/game-object.h).
+// and the remaining control slots.  o55-gint-5 added the PushObject slot overrides +0x10, +0x158,
+// +0x340, +0x510, +0x518, +0x520, +0x618 (0x2ddc00, Locator vf_618() in unk/game-object.h),
+// sub_02de3a0 and the control's OnNetInteract (+0x38).
 //
 // Names with image evidence: PushObject, PushObject::Active (type / state records).  Everything
 // else stays sub_ / vf_.
@@ -29,6 +30,12 @@
 #include "unk/nd-interactable.h"
 #include "unk/game-interactable.h"  // PushObject
 #include "unk/game-ai.h"            // sub_0649970
+#include "unk/ndphys.h"             // sub_090b000, sub_0909b90, Unk_FloatCtrl
+#include "unk/game-net.h"           // Unk_NetIsNetGame, g_15deb40
+#include "unk/simd-vec.h"           // UnkV_Dot3
+#include "unk/assert.h"
+
+#define PUSH_OBJECT_FILE "c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/interactable/push-object.cpp"
 
 void* operator new(size_t size);
 void  operator delete(void* p) noexcept;
@@ -95,11 +102,52 @@ Locator PushObject::sub_02dad80(StringId32 jointId)
     return loc;
 }
 
+// @func 0x002dadf0
+// Relocate: the interact control (a virtual call), then the +0x6e8 object (sub_08f3fe0 relocates a
+// float controller, so +0x6e8 is one [I]) and the pointer itself.
+void PushObject::vf_10(I64 delta, uintptr_t lo, uintptr_t hi)
+{
+    m_interactCtrl.vf_18(delta, lo, hi);
+    if (field_6e8)
+        sub_08f3fe0((Unk_FloatCtrl*)field_6e8, delta, lo, hi);
+    char* q = (char*)field_6e8;
+    if (q < (char*)hi && q >= (char*)lo && q)
+        field_6e8 = q + delta;
+    NdSimpleObject::vf_10(delta, lo, hi);
+}
+
 // @func 0x002dc890
 Unk_Vec4 PushObject::sub_02dc890()
 {
     const Locator loc = m_boundFrame.GetLocatorWs();
     return Unk_Vec4(_mm_sub_ps(loc.m_pos.m, field_420.m));
+}
+
+// @func 0x002dced0
+// Base slot, then (when the +0x2c8 object exists) sub_07fe830 with the previous position +0x5c0
+// and the current world position, which becomes the new +0x5c0.  Roles UNRESOLVED.
+void PushObject::vf_340()
+{
+    NdSimpleObject::vf_340();
+    void* p = sub_07e29c0(this);
+    if (p) {
+        Locator loc = m_boundFrame.GetLocatorWs();
+        Unk_Vec4 pos = loc.m_pos;
+        sub_07fe830(p, &field_5c0, &pos, this, 0, 0.0f, 0.01f);
+        field_5c0 = pos;
+    }
+}
+
+// @func 0x002dcf50
+// In network games the object is removed from the net interactable manager (no kill).
+void PushObject::vf_158()
+{
+    sub_02e9220();
+    sub_02e15b0();
+    if (Unk_NetIsNetGame())
+        g_15deb40.RemoveNetInteractable(field_a8, false);
+    NdSimpleObject::vf_158();
+    sub_02d6180();
 }
 
 // @func 0x002ddbc0
@@ -115,6 +163,51 @@ Unk_ProcessStateObj* PushObject::Active::StateFactory(const Unk_StateRecord* pRe
 void PushObject::vf_58()
 {
     sub_0a802a0(this, &g_158bb78);
+}
+
+// @func 0x002ddc00
+Locator PushObject::vf_618()
+{
+    Locator loc = m_boundFrame.GetLocatorWs();
+    if (RigidBody* pBody = sub_02e1220(false))
+        loc = sub_090b000(pBody);
+    return loc;
+}
+
+// @func 0x002de130
+// a1: the world locator to move to (copied into +0x530; +0x550 = 3).  Roles UNRESOLVED.
+void PushObject::vf_510(U64 a1)
+{
+    field_550 = 3;
+    field_530 = *(const Locator*)a1;
+    sub_02e16d0();
+    sub_07cdd90(field_530);
+    sub_02da730(false);
+    vf_248();
+}
+
+// @func 0x002de1a0
+// a1: a locator (copied into +0x560); the current world locator goes to +0x580.  Roles UNRESOLVED.
+void PushObject::vf_518(U64 a1, float f1, float f2)
+{
+    field_5a0 = f2;
+    field_5a4 = f1;
+    field_560 = *(const Locator*)a1;
+    field_580 = m_boundFrame.GetLocatorWs();
+    sub_02da730(false);
+    vf_248();
+}
+
+// @func 0x002de230
+// Both vectors longer than 0.1 (squared xyz length > 0.01): pass them to the root body.  The
+// body is fetched twice (as compiled).
+void PushObject::vf_520(U64 a1, U64 a2)
+{
+    const Unk_Vec4* pA = (const Unk_Vec4*)a1;
+    const Unk_Vec4* pB = (const Unk_Vec4*)a2;
+    if (_mm_cvtss_f32(UnkV_Dot3(pA->m, pA->m)) > 0.01f &&
+        _mm_cvtss_f32(UnkV_Dot3(pB->m, pB->m)) > 0.01f && sub_02e1220(false))
+        sub_0909b90(sub_02e1220(false), pA, pB);
 }
 
 // @func 0x002de2d0
@@ -154,6 +247,14 @@ U32 PushObject::sub_02de360()
     if (sub_0649970() == 3 || sub_0649970() == 4)
         return field_67c;
     return field_678;
+}
+
+// @func 0x002de3a0
+// No callers or table references in the image.  conj(+0x430) * (world rotation).
+Unk_Vec4 PushObject::sub_02de3a0()
+{
+    const Locator loc = m_boundFrame.GetLocatorWs();
+    return Unk_Vec4(UnkQ_Mul(UnkQ_Conj(field_430.m), loc.m_rot.m));
 }
 
 // @func 0x002de450
@@ -219,6 +320,16 @@ void Unk_PushInteractControl::vf_50(Unk_InteractRadii* pOut, const void* a, cons
     NdInteractControl::vf_50(pOut, a, b, alt);
     pOut->m_a = alt ? -1.5f : -1.0f;
     pOut->m_b = 1.5f;
+}
+
+// @func 0x002dfe50
+// Name: OnNetInteract [string-evidence: assert function name].  Remove (kill) the object from the
+// net interactable manager.  a, b are not read.
+void Unk_PushInteractControl::vf_38(Process* pObj, U32 a, float b)
+{
+    PushObject* pSelf = sub_02da010(pObj);
+    RECON_ASSERT(pSelf, "pSelf", PUSH_OBJECT_FILE, "OnNetInteract", 0x76f);
+    g_15deb40.RemoveNetInteractable(pSelf->field_a8, true);
 }
 
 // Destructors of the interact control: inline in unk/game-interactable.h, emitted here with its

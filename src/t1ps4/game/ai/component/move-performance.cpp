@@ -144,12 +144,10 @@ static inline U32 Unk_MpAnimSetId(NdGameObject* pObj)
     return p ? *p : 0;
 }
 
-// Slot +0x2c0 (NdGameObject::vf_2c0 = 0x7e1a60, GetSkeletonId) with a NULL argument; the
-// result is used although game-object.h declares the slot void (same as ai-controller.h).
+// Slot +0x2c0 (NdGameObject::vf_2c0 = 0x7e1a60, GetSkeletonId) with a NULL argument.
 static inline U32 Unk_MpSkeletonId(NdGameObject* pObj)
 {
-    typedef U32 (*Fn)(NdGameObject*, void*);
-    return ((Fn)(*(void***)pObj)[0x2c0 / 8])(pObj, NULL);
+    return pObj->vf_2c0(NULL);
 }
 
 // Not a constant expression, so the function-local static below is initialised under a guard

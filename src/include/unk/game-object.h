@@ -1897,4 +1897,10 @@ bool sub_07c0330(Character* self);   // 0x7c0330
 // definition.  Appended by o55-ganim-1 for t1ps4/game/anim/gesture-util.cpp.
 void* sub_07e3df0(NdGameObject* pObj);   // 0x7e3df0
 
+// nd-game-object.cpp (TU 818): same prototypes as the definition (0x7e29c0) and as that file's
+// local declaration (0x7fe830, TU 831, not reconstructed; roles [I]).  Appended by o55-gint-5
+// for push-object.cpp.
+void* sub_07e29c0(NdGameObject* pObj);   // returns +0x2c8
+void  sub_07fe830(void* p, const void* pBox, const Unk_Vec4* pPos, NdGameObject* pObj, U32 a, float f0, float f1);
+
 #endif // UNK_GAME_OBJECT_H
