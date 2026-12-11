@@ -421,6 +421,17 @@ U64 sub_001f350(U32 id)
     return (U64)(uintptr_t)node->value;
 }
 
+// @func 0x001f600
+// Runs the selected Process vtable callback when the object type matches.
+bool sub_001f600(Process *process, void *pData)
+{
+    if (process != 0 && *(const U32 *)((const uint8_t *)process + 0x30) == 0x06981cdd) {
+        void **vtable = *(void ***)process;
+        ((void (*)(Process *, void *))vtable[0x1f0 / sizeof(void *)])(process, pData);
+    }
+    return true;
+}
+
 // @func 0x001f620
 // Bare return; the sole observed caller supplies no explicit arguments.
 void sub_001f620(void)

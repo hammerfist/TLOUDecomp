@@ -275,6 +275,12 @@ function name remains address-based, and the table globals' owner and
 initialization are unresolved. It compiles with `MISMATCH` (115 bytes both;
 73 differing bytes).
 
+`sub_001f600` is registered by `SyncVoxVoice` as a `sub_0a7a750` process-walk
+callback. It calls the process vtable slot at `+0x1f0` only when the process
+pointer is nonnull and its dword at `+0x30` equals `0x06981cdd`, then returns
+true in every case. Its name remains address-based. The reconstruction matches
+all 31 bytes.
+
 `sub_001efa0` lazily queries `LookupPointerInModule(0x4c77ba03, 0x64bc6080)`
 when `g_0015678b8` is null. For a returned record with positive count, it caches
 the dword count at `0x15678c0` and the pointer at `0x15678b8`, then tests whether

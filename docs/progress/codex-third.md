@@ -689,6 +689,7 @@
 - ABI check found no contradiction. The `vox.cpp` object compiles; this
   function reports a size-only `MISMATCH` (object 209 bytes, original 230; zero
   differing bytes in the common portion). No behavioral verification was run.
+- Implementation commit: `d80c610` (`Reconstruct TU16 vox lookup cursor`).
 
 ### TU 16 optional vox hash lookup at 0x1f350
 
@@ -700,4 +701,12 @@
   `MISMATCH` (115 bytes both, 73 differing bytes). No behavioral verification
   was run.
 - Implementation commit: `bce7a4c` (`Reconstruct TU16 vox hash lookup`).
-- Implementation commit: `d80c610` (`Reconstruct TU16 vox lookup cursor`).
+
+### TU 16 process-walk callback at 0x1f600
+
+- Reconstructed the optional vtable call for a nonnull process whose type dword
+  at `+0x30` equals `0x06981cdd`, forwarding the process and callback data, and
+  the unconditional true return. `SyncVoxVoice` registers it with
+  `sub_0a7a750`; the name remains address-based.
+- ABI check found no contradiction. `vox.cpp` compiles and the function is an
+  exact `MATCH` (31 bytes). No behavioral verification was run.
