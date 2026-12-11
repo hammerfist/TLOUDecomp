@@ -861,4 +861,12 @@ struct __attribute__((packed)) Unk_HudTrophyMsg
 };
 void sub_0612850(void* pHud, const Unk_HudTrophyMsg* pMsg);   // 0x612850
 
+// Appended by o55-gunk-3 for tu_0591.cpp.  [V abi]  Roles UNRESOLVED.
+// TU 592 (no path, not reconstructed): a test on a player process like sub_05ed970 (NULL: false;
+// looks at its melee action, slot +0x7f8) [V 0x5ed9f0].
+bool sub_05ed9f0(Process* p);                                      // 0x5ed9f0
+// TU 447 (no path, not reconstructed): called on a tracker whose +0x6c0 is non-zero with a
+// pointer to a 32-bit value (reads *p) [V 0x41c3a3].
+void sub_041c2f0(Unk_NetPlayerTracker* t, const int32_t* p);        // 0x41c2f0
+
 #endif // UNK_GAME_NET_H

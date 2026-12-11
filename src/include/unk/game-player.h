@@ -418,13 +418,25 @@ bool  sub_05d57b0(Process* pAction); // 0x5d57b0 8-bit result
 // TU 583 (no path, not reconstructed): object at +0x20 of the melee control base (holds a cast
 // job: 0x5c6da0 ends in sub_0927c10, 0x5c76d0 tail-calls sub_0937230).  Size INFERRED: the
 // base's next touched field is +0x104.
+// o55-gunk-3 (src/unsorted/tu_0583.cpp): layout from TU 583 itself: +0x00 vector written by
+// 0x5c73f0 [V 0x5c7654], +0x10 the sphere cast job every member works on (constructed by
+// sub_0936f00 at base +0x30 [V 0x5b301b], destroyed by sub_0927c10 [V 0x5c6dbe]).  Size 0xe0 [I].
+struct Unk_CastJob;          // unk/ndphys.h
 struct Unk_5c6da0
 {
-    uint8_t m_data[0xe0];
+    Unk_Vec4 m_dir;          // +0x00 [V] half the local z axis of the last 0x5c73f0 locator
+    alignas(16) uint8_t m_job[0xd0];   // +0x10 [V] sphere cast job (4 probes)
     ~Unk_5c6da0();          // 0x5c6da0 [I destructor: called from the inlined base destructor]
     void sub_05c76d0();     // 0x5c76d0
     void sub_05c73f0(Locator loc);   // 0x5c73f0 (by value: the caller 0x5b3b70 copies it) [V abi] (o55-gunk-2)
+    // o55-gunk-3.  [V abi]
+    bool sub_05c6dd0(int32_t i, Locator* pLoc, Process** ppHit);   // 0x5c6dd0 result of probe i (caller 0x5d98ef)
+    void sub_05c7670(int32_t i, const Unk_Vec4* pStart, const Unk_Vec4* pDelta, const void* pFilter);   // 0x5c7670 (no callers)
+    Unk_CastJob* Job() { return (Unk_CastJob*)m_job; }   // INFERRED accessor
 };
+// TU 592 (no path, not reconstructed): test on a hit process (NULL gives true; vf_110 query
+// 0x3dd315c).  Role UNRESOLVED.  [V abi 0x5ec6e0: rdi in, al out]
+bool sub_05ec6e0(Process* p);   // 0x5ec6e0
 
 // o55-gunk-2 (TU 577): 0x5b3510 returns three floats in xmm0 (x, y) and xmm1 (z).  [V]
 struct Unk_Float3;         // unk/game-object.h
@@ -578,7 +590,8 @@ public:
     virtual void     vf_78();
     virtual void     vf_80();
     virtual void     vf_88();
-    virtual void     vf_90();                      // +0x90 last slot of 0x14bdeb0
+    virtual bool     vf_90();                      // +0x90 last slot of 0x14bdeb0; bool: base 0x439c90 is
+                                                   // `xor eax,eax; ret`, Player::Melee 0x5eb950 returns al (o55-gunk-3)
 };
 
 // player-prone.cpp (TU 546): frame of the player aligned to its animation's channel 0x306c3455
@@ -922,7 +935,6 @@ void sub_04a5c90(Character* pPlayer, bool b); // 0x4a5c90 (b tested with xor 1 [
 // (rdi = the state; reads its m_pOwner) [V 0x54ca84].
 void sub_054ca70(Unk_PlayerStateBase* pState);   // 0x54ca70
 
-#endif // UNK_GAME_PLAYER_H
 // Appended by o55-gply-12 for player/player-move-mode.cpp (TU 468).  [V abi]
 // player.cpp (TU 482, not reconstructed): true when the clock stamp at +0x2dc8 is unset (<= 0
 // after conversion) or reached (sub_0a750e0).  [V 0x4b2a90]
@@ -931,3 +943,15 @@ bool  sub_04b2a90(Character* pPlayer);                 // 0x4b2a90
 // first argument (player +0x1e20 at the call) is never read.  [V 0x566450]
 float sub_0566450(void* pUnused, Character* pPlayer);  // 0x566450
 
+// Appended by o55-gunk-3 for TU 591 (src/unsorted/tu_0591.cpp, the Player::Melee state).  [V abi]
+// player-move-mode.cpp (TU 468, not reconstructed here), called on player +0x2528: set the move
+// mode (id from sub_0472860) [V 0x4724d4], and a bool setter (tested with test r14b [V 0x4730c0]).
+void sub_04724c0(void* pMoveMode, uint32_t moveModeId);   // 0x4724c0
+void sub_04730b0(void* pMoveMode, bool b);                // 0x4730b0
+// Unidentified bss record (users in TUs 3, 73, 148, 408, 482, 513, 537, 548, 588, 589, 591):
+// TU 591 reads byte +0x2d [V 0x5eb793].  Owner and type UNRESOLVED.
+extern uint8_t g_15f8988[];
+extern Unk_StateRecord g_15f8b48;   // state record 'Player' / 'Melee' [N registration 0x5eb9db]
+bool sub_05eb200(Process* p);       // 0x5eb200 request the Player::Melee state
+
+#endif // UNK_GAME_PLAYER_H

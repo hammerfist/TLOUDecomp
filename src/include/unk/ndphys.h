@@ -2024,4 +2024,14 @@ void sub_0909b90(RigidBody* pBody, const Unk_Vec4* pA, const Unk_Vec4* pB);
 // o55-gmisc-2 (simple-explosive.cpp).
 void sub_0947cb0(Unk_RigidBodyData* pBody, const Unk_Vec4* pPoint, const Unk_Vec4* pV);
 
+// Appended by o55-gunk-3 for tu_0583.cpp.  Not reconstructed; roles [I].
+// havok-collision-cast.cpp (TU 958): sphere job probe i: normalised (end - start), zero when the
+// job's +0x44 bit 4 is set [V 0x937730]; and (hit record j +0x00) - (start + (end - start) *
+// max(0, t)) [V 0x937c30].  Both sret.
+Unk_Vec4 sub_0937730(Unk_CastJob* job, int32_t i);
+Unk_Vec4 sub_0937c30(Unk_CastJob* job, int32_t i, int32_t j);
+// rigid-body.cpp (TU 935) 0x90b170: sret Locator of a body from its +0x20 locator (adjusted by
+// motion type like sub_090b000) [V 0x90b170].
+Locator sub_090b170(const RigidBody* pBody);
+
 #endif // UNK_NDPHYS_H

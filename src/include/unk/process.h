@@ -831,5 +831,8 @@ extern const Unk_BoxedValue* g_1512a38;
 // process.cpp (same prototype as the definition): a state change is pending (+0x90 block's
 // pending state).  Appended by o55-gmac-1 for player-move-scripted.cpp.
 bool sub_0a7de90(const Process* p);   // 0xa7de90
+// process.cpp (same prototype as the definition): the pending state is stateId.  Appended by
+// o55-gunk-3 for tu_0591.cpp.
+bool sub_0a7f1e0(const Process* p, StringId32 stateId);   // 0xa7f1e0
 
 #endif // UNK_PROCESS_H
