@@ -297,6 +297,10 @@ populated the cache. The lookup and cache fields are shared with
 `sub_001efa0`. Its name remains address-based. It compiles with a size-only
 `MISMATCH` (82 bytes versus 79).
 
+`sub_001fbd0` tail-dispatches `sub_0022500` with `g_001567a00`. It is a
+12-byte wrapper and builds as `MATCH*`; the relocation to the separately
+reconstructed target is unresolved.
+
 `sub_001f600` is registered by `SyncVoxVoice` as a `sub_0a7a750` process-walk
 callback. It calls the process vtable slot at `+0x1f0` only when the process
 pointer is nonnull and its dword at `+0x30` equals `0x06981cdd`, then returns

@@ -755,3 +755,11 @@
   a size-only `MISMATCH` (object 82 bytes, original 79). No behavioral
   verification was run.
 - Implementation commit: `481872f` (`Reconstruct TU16 startup cache warmup`).
+
+### TU 16 vox metadata wrapper at 0x1fbd0
+
+- Reconstructed the tail call to `sub_0022500(g_001567a00)`; no function name
+  evidence or direct callers were found, so the placeholder remains.
+- ABI check found no contradiction. `vox.cpp` compiles; objdiff reports
+  `MATCH*` (12 bytes) with the target relocation unresolved. No behavioral
+  verification was run.

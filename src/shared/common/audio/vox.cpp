@@ -465,6 +465,13 @@ void sub_001fb80(void)
     sub_0022500(g_001567a00);
 }
 
+// @func 0x001fbd0
+// Tail-dispatches the vox metadata sync with the shared metadata block.
+void sub_001fbd0(void)
+{
+    sub_0022500(g_001567a00);
+}
+
 // @func 0x001f600
 // Runs the selected Process vtable callback when the object type matches.
 bool sub_001f600(Process *process, void *pData)
