@@ -796,3 +796,15 @@
   a size-only `MISMATCH` (object 220 bytes, original 369). No behavioral
   verification was run.
 - Implementation commit: `c586838` (`Reconstruct TU16 character group predicate`).
+
+### TU 16 queued vox SFX work at 0x1fda0
+
+- Reconstructed the spin-locked queue walk, 2 ms TSC budget, loaded-module
+  lookup, entry filters, dispatch, cursor advancement, and queue rotation. The
+  function returns zero on both exits. Its name and queue ownership remain
+  unresolved. Added shared declarations to `unk/common-audio.h` and the loaded
+  module lookup declaration to `unk/script.h`.
+- ABI check found no contradiction. `vox.cpp` compiles; objdiff reports a
+  size-only `MISMATCH` (object 658 bytes, original 501). No behavioral
+  verification was run.
+- Implementation commit: `5ee0be2` (`Reconstruct TU16 queued vox SFX work`).
