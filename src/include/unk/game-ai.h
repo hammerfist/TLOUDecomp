@@ -1355,4 +1355,267 @@ public:
     U32               field_18;    // +0x18 [V] 0
 };
 
+// ---------------------------------------------------------------------------
+// Appended by o55-gai-7 for ai/simple/simple-nav-probe.cpp (TU 116).  Simple NPCs (SNPC,
+// 'Too many SNPC nav group splines!' in simple-npc-manager.cpp) probe the nav mesh and a global
+// list of blocking XZ segments ("nav group splines"), each tagged with a nav group mask.
+// Type names are placeholders; offsets [V], roles [I].
+// ---------------------------------------------------------------------------
+struct Unk_NavMesh;
+struct Unk_NavMeshMoveEx;      // unk/nav.h
+
+// One blocking segment.  0x30 bytes. [V 0xfbbb0]
+struct Unk_SnpcNavSegment
+{
+    Unk_Vec4 m_p0;       // +0x00 [V]
+    Unk_Vec4 m_p1;       // +0x10 [V]
+    Unk_Vec4 m_normal;   // +0x20 [V] normalize(cross((p1 - p0).xz, (0,1,0))), 0 if degenerate
+};
+
+// The global segment list g_1575a50 (defined in simple-nav-probe.cpp; filled by
+// simple-npc-manager.cpp 0xfcea0 'OnAddSpline', emptied by 0xfd000).  0x3f0 bytes. [V 0xfcc80]
+struct Unk_SnpcNavSegments
+{
+    static const U32 kMaxSegments = 20;           // [V] 'cmp r8, 0x13; ja' in 0xfbbb0
+
+    U32                m_count;                   // +0x000 [V]
+    U8                 pad_004[0xc];
+    Unk_SnpcNavSegment m_segs[kMaxSegments];      // +0x010 [V]
+    U8                 m_masks[kMaxSegments];     // +0x3d0 [V] nav group mask of each segment
+
+    Unk_SnpcNavSegments();                                                          // inlined in 0xfcc80
+    bool sub_00fbbb0(const Unk_Vec4& p0, const Unk_Vec4& p1, U8 mask);             // 0xfbbb0 add; false when full
+    bool sub_00fbc90(const Unk_Vec4& p0, const Unk_Vec4& p1, U8 mask);             // 0xfbc90 remove (ends within 0.1)
+    void sub_00fbf30(Unk_NavMeshMoveEx* pMove, U32 mask) const;                    // 0xfbf30 XZ move against the segments
+    void sub_00fc1a0() const;                                                       // 0xfc1a0 empty (debug draw [I])
+};
+extern Unk_SnpcNavSegments g_1575a50;
+
+// Result of one probe ray of sub_00fc5b0 (seven per call).  0x70 bytes, world space. [V 0xfc5b0]
+struct Unk_SnpcProbeResult
+{
+    Unk_Vec4           m_start;    // +0x00 [V]
+    Unk_Vec4           m_move;     // +0x10 [V]
+    Unk_Vec4           m_end;      // +0x20 [V] valid when m_hit
+    Unk_Vec4           m_normal;   // +0x30 [V]
+    Unk_Vec4           m_edge0;    // +0x40 [V]
+    Unk_Vec4           m_edge1;    // +0x50 [V]
+    const Unk_NavPoly* m_pPoly;    // +0x60 [V]
+    I32                m_iEdge;    // +0x68 [V]
+    bool               m_hit;      // +0x6c [V]
+    U8                 pad_6d[3];
+};
+
+U32  GetNavGroupMaskFromSid(StringId32 sid);                                         // 0xfba90 [N assert function name]
+U32  sub_00fbb50(U8 factionId);                                                      // 0xfbb50 nav group mask of a faction [I]
+bool sub_00fbd80(const Unk_SnpcNavSegment* pSeg, const Unk_Vec4& pos, const Unk_Vec4& move,
+                 Unk_Vec4* pOutMove);                                                // 0xfbd80 XZ move crosses the segment
+void sub_00fc1b0(Unk_NavMeshMoveEx* pMove, const Unk_NavMesh* pMesh);                // 0xfc1b0 tail call of sub_00fc1c0
+void sub_00fc1c0(Unk_NavMeshMoveEx* pMove, const Unk_NavMesh* pMesh);                // 0xfc1c0 nav move, through link polys
+void sub_00fc2f0(Unk_NavMeshMoveEx* pMove, const Unk_NavMesh* pMesh, U32 mask);      // 0xfc2f0 nav move, then the segments
+bool sub_00fc5b0(Process* pSnpc, Unk_SnpcProbeResult* pOut, bool debugDraw);         // 0xfc5b0 seven probe rays
+// simple-npc.cpp (TU 115) / simple-locomotion.cpp (TU 114), not reconstructed. [V abi]
+void*    sub_00eda50(Process* pSnpc);                 // 0xeda50 returns +0x6f0 (locomotion object [I])
+Unk_Vec4 sub_00e5180(const float* pAngle);            // 0xe5180 rotation from an angle (_FSin sin/cos) [I]
+
+// ---------------------------------------------------------------------------
+// Appended by o55-gai-7 for ai/knowledge/influence.cpp (TU 253).
+// ---------------------------------------------------------------------------
+
+// Stimuli (TU 255, no path, not reconstructed).  Base vtable 0x14963a0 (constructor 0x228300:
+// +0x0c = GetContextProcess()->+0xb0->+0x10); slot +0x00 returns the type id tested by the
+// downcasts below, slot +0x08 the source process [V 0x21f50f].  Viewed as plain structs like
+// Unk_AiNoiseEvent above (the vtable is a member).
+struct Unk_AiStimulus;          // any stimulus (only passed through)
+
+// Vision stimulus: type 0xdf63802c, vtable 0x14963f8, constructor 0x2283c0.  0x60 bytes. [V]
+struct Unk_AiVisionStimulus
+{
+    void*             m_vtbl;      // +0x00
+    U32               field_08;    // +0x08 [V] serial (g_1586aa0, never 0)
+    U32               field_0c;    // +0x0c [V]
+    Unk_Vec4          field_10;    // +0x10 [V] position seen (parent space of the NPC [I])
+    Unk_Vec4          field_20;    // +0x20 [V] copied only
+    Unk_ProcessHandle field_30;    // +0x30 [V] {rec, id} of the seen object
+    U32               field_40;    // +0x40 [V] 0
+    U32               pad_44;
+    U32               field_48;    // +0x48 [V] 0
+    U8                field_4c;    // +0x4c [V] 0
+    U8                field_4d;    // +0x4d [V] 0; enables the player test of 0x21f150
+    U8                field_4e;    // +0x4e [V] 0; enables the age reset of 0x21f980
+    U8                pad_4f;
+    float             field_50;    // +0x50 [V] -FLT_MAX; compared with 1.0 and 0.0 (0x21f18b)
+    I32               field_54;    // +0x54 [V] -1; 0, 1 or 2 select the vision tests (0x21f0c0)
+    U32               field_58;    // +0x58 [V] -1; influence state 0..2 (AiInfluenceVision)
+    U32               pad_5c;
+
+    Unk_AiVisionStimulus();        // 0x2283c0
+};
+// Inferred stimulus: type 0xba58764, vtable 0x1496450, constructor 0x228890.  0x90 bytes. [V]
+struct Unk_AiInferredStimulus
+{
+    void*             m_vtbl;      // +0x00
+    U32               field_08;    // +0x08 [V] serial
+    U32               field_0c;    // +0x0c [V]
+    Unk_ProcessHandle field_10;    // +0x10 [V] seen object (printed as 'SeenObj' by 0x21fd90)
+    I32               field_20;    // +0x20 [V] kind 0..9 (sub_01062e0); 7 tested by 0x21fc20
+    U32               field_24;    // +0x24 [V]
+    U32               field_28;    // +0x28 [V]
+    U32               field_2c;    // +0x2c [V] 0xc0000000
+    Unk_Vec4          field_30;    // +0x30 [V]
+    Unk_Vec4          field_40;    // +0x40 [V]
+    U32               field_50;    // +0x50 [V] 0xc0000000
+    U32               field_54;    // +0x54 [V] 0xc0000000
+    U32               field_58;    // +0x58 [V] 0xc0000000
+    U32               field_5c;    // +0x5c [V]
+    U32               field_60;    // +0x60 [V] 0 (low byte cleared again)
+    U8                pad_64[0xc];
+    Unk_ProcessHandle field_70;    // +0x70 [V]
+    U32               field_80;    // +0x80 [V]
+    U8                pad_84[0xc];
+
+    Unk_AiInferredStimulus();      // 0x228890
+};
+Unk_AiVisionStimulus*   sub_0228390(const Unk_AiStimulus* p);   // 0x228390 downcast (type 0xdf63802c) or NULL
+Unk_AiInferredStimulus* sub_0228860(const Unk_AiStimulus* p);   // 0x228860 downcast (type 0xba58764) or NULL
+Unk_AiNoiseEvent*       sub_0228b00(const Unk_AiStimulus* p);   // 0x228b00 downcast (type 0x438e9ef3) or NULL
+void                    sub_0228800(Unk_AiVisionStimulus* p);   // 0x228800 empty
+
+// Influences (influence.cpp, TU 253): one per stimulus kind, embedded in the NPC knowledge and
+// constructed there (knowledge.cpp 0x219f20 stores the vtables).  The stimulus copy is at +0x20.
+// Base vtable 0x14961d0 (13 slots; +0x18, +0x20, +0x38, +0x48 are __cxa_pure_virtual).  Class
+// name AiInfluenceVision from the assert text 'AiInfluenceVision::Update(): ...' [string-evidence];
+// the others keep placeholders.  Slot roles [I].
+class Unk_AiInfluence
+{
+public:
+    virtual void vf_00();                                         // +0x00 0x21f000 reset
+    virtual void vf_08();                                         // +0x08 0x21f010 (no override)
+    virtual void Update(Character* pNpc);                         // +0x10 0x21f020 [string-evidence: the override 0x21f610]
+    virtual void* vf_18() = 0;                                    // +0x18 the stimulus copy (+0x20)
+    virtual const void* vf_20() const = 0;                        // +0x20 same, const
+    virtual bool vf_28(const Unk_AiStimulus* pStim) const;        // +0x28 0x220290 same source as pStim
+    virtual void vf_30(const Unk_AiStimulus* pStim);              // +0x30 0x2202a0 copy pStim
+    virtual void vf_38(void* pKnowledge) = 0;                     // +0x38 hand this to knowledge.cpp
+    virtual bool vf_40(Unk_ProcessHandle hObj, bool flag);        // +0x40 0x21f970 true
+    virtual bool vf_48() const = 0;                               // +0x48 expired [I]
+    virtual void vf_50(const Unk_AiEntity* pEntity);              // +0x50 0x2202b0
+    virtual void vf_58();                                         // +0x58 0x2202c0
+    virtual void vf_60(void* p, U32 channel, I32 index);          // +0x60 0x2202d0 debug print
+
+    U8 pad_08[0x18];
+};
+
+// Vtable 0x1496248.  0x90 bytes. [V]
+class AiInfluenceVision : public Unk_AiInfluence
+{
+public:
+    virtual void vf_00();                                         // 0x21f030
+    virtual void Update(Character* pNpc);                          // 0x21f610 [string-evidence]
+    virtual void* vf_18();                                        // 0x2202e0
+    virtual const void* vf_20() const;                            // 0x2202f0
+    virtual bool vf_28(const Unk_AiStimulus* pStim) const;        // 0x21fa60
+    virtual void vf_30(const Unk_AiStimulus* pStim);              // 0x21fab0
+    virtual void vf_38(void* pKnowledge);                         // 0x21faa0
+    virtual bool vf_40(Unk_ProcessHandle hObj, bool flag);        // 0x21f8e0
+    virtual bool vf_48() const;                                   // 0x21f9f0
+    virtual void vf_50(const Unk_AiEntity* pEntity);              // 0x21f980
+    virtual void vf_58();                                         // 0x21fb10
+    virtual void vf_60(void* p, U32 channel, I32 index);          // 0x21fb20
+
+    Unk_AiVisionStimulus m_stim;   // +0x20 [V]
+    float                field_80; // +0x80 [V]
+    float                field_84; // +0x84 [V] acquisition of the first vision test, 0..1
+    float                field_88; // +0x88 [V] acquisition of the second vision test, 0..1
+    U32                  pad_8c;
+};
+
+// Vtable 0x14962c0.  0xc0 bytes. [V]  Prints 'Inferred' (0x21fd90).
+class Unk_AiInfluenceInferred : public Unk_AiInfluence
+{
+public:
+    virtual void vf_00();                                         // 0x21fb30
+    virtual void Update(Character* pNpc);                          // 0x21fbf0
+    virtual void* vf_18();                                        // 0x220300
+    virtual const void* vf_20() const;                            // 0x220310
+    virtual bool vf_28(const Unk_AiStimulus* pStim) const;        // 0x21fc60
+    virtual void vf_30(const Unk_AiStimulus* pStim);              // 0x21fcd0
+    virtual void vf_38(void* pKnowledge);                         // 0x21fcc0
+    virtual bool vf_48() const;                                   // 0x21fc20
+    virtual void vf_58();                                         // 0x21fd80
+    virtual void vf_60(void* p, U32 channel, I32 index);          // 0x21fd90
+
+    Unk_AiInferredStimulus m_stim;   // +0x20 [V]
+    float                  field_b0; // +0xb0 [V] 'Acq' (printed)
+    U8                     pad_b4[0xc];
+};
+
+// Vtable 0x1496338.  0xb0 bytes. [V]
+class Unk_AiInfluenceNoise : public Unk_AiInfluence
+{
+public:
+    virtual void vf_00();                                         // 0x21fe70
+    virtual void Update(Character* pNpc);                          // 0x220040
+    virtual void* vf_18();                                        // 0x220320
+    virtual const void* vf_20() const;                            // 0x220330
+    virtual bool vf_28(const Unk_AiStimulus* pStim) const;        // 0x21feb0
+    virtual void vf_30(const Unk_AiStimulus* pStim);              // 0x21ff70
+    virtual void vf_38(void* pKnowledge);                         // 0x21ff60
+    virtual bool vf_40(Unk_ProcessHandle hObj, bool flag);        // 0x21ff00
+    virtual bool vf_48() const;                                   // 0x21ff20
+    virtual void vf_58();                                         // 0x220270
+    virtual void vf_60(void* p, U32 channel, I32 index);          // 0x220280
+
+    Unk_AiNoiseEvent m_stim;       // +0x20 [V]
+    U32              pad_90;
+    Unk_AiFrame      field_94;     // +0x94 [V] frame of the last copy (sub_020ae90)
+    I32              field_98;     // +0x98 [V] frame of the last acquisition step
+    I32              field_9c;     // +0x9c [V]
+    float            field_a0;     // +0xa0 [V] acquisition 0..1
+    I32              field_a4;     // +0xa4 [V] -1
+    I32              field_a8;     // +0xa8 [V] -1
+    U32              field_ac;     // +0xac [V]
+};
+
+// Results of the two vision tests of 0x21f0a0: {kind (1 / -1), value}. [V]
+struct Unk_AiVisionTest
+{
+    I32   m_kind;
+    float m_value;
+};
+struct Unk_AiVisionTests
+{
+    U8               pad_00[8];
+    Unk_AiVisionTest m_tests[2];   // +0x08 [V]
+};
+void sub_021f0a0(Character* pNpc, const Unk_AiVisionStimulus* pStim, Unk_AiVisionTests* pOut);   // 0x21f0a0
+
+// Vision settings returned by sub_01a43a0 (TU 206) for the object at NPC +0xf18. [V 0x21f150]
+struct Unk_PointCurve;
+struct Unk_AiVisionCurve
+{
+    const Unk_PointCurve* m_pCurve;    // +0x00 [V] NULL: m_value
+    float                 m_value;     // +0x08 [V]
+    U32                   pad_0c;
+};
+struct Unk_AiVisionSettings
+{
+    U8                pad_00[0x38];
+    Unk_AiVisionCurve field_38;   // +0x38 [V] used when the stimulus +0x50 is 1.0
+    Unk_AiVisionCurve field_48;   // +0x48 [V] otherwise
+    U8                pad_58[8];
+    float             field_60;   // +0x60 [V] floor for a player source [I]
+    float             field_64;   // +0x64 [V] factor when source +0x494 bit 1 is set
+};
+const Unk_AiVisionSettings* sub_01a43a0(void* p);       // 0x1a43a0 (TU 206)
+// ai-game-util.cpp (TU 119): string id of a kind 0..9 (table 0x109e470), 0 above. [V]
+StringId32  sub_01062e0(I32 kind);                      // 0x1062e0
+// entity.cpp (TU 248): the current AI frame (g_156a480->+0x58). [V]
+Unk_AiFrame sub_020ae90();                              // 0x20ae90
+// knowledge.cpp (TU 252): an influence handed to the knowledge (tail calls with the arguments
+// swapped). [V abi]  Roles UNRESOLVED.
+void sub_021db70(void* pKnowledge, AiInfluenceVision* pInfluence);         // 0x21db70
+void sub_021dca0(void* pKnowledge, Unk_AiInfluenceInferred* pInfluence);   // 0x21dca0
+void sub_021dc00(void* pKnowledge, Unk_AiInfluenceNoise* pInfluence);      // 0x21dc00
+
 #endif // UNK_GAME_AI_H

@@ -1475,3 +1475,9 @@ public:
     uint32_t FindInRadius(Unk_ActionPack** pOut, uint32_t maxOut, uint8_t type, const Unk_Vec4& pos,
                           float radius);   // 0x8a0130
 };
+
+// nav-mesh.cpp (TU 884) 0x8841c0: empty in the image; simple-nav-probe.cpp (TU 116) 0xfc7eb and
+// 0xfcc3b call it with (poly, &colour, &colour, 0.0f) [V abi].  INFERRED: a stripped poly debug
+// draw.  nav-mesh.cpp defines it without parameters (`void sub_08841c0()`); proposal for its owner:
+// give the definition these parameters.  Appended by o55-gai-7.
+void sub_08841c0(const Unk_NavPoly* pPoly, const Unk_Vec4& colour0, const Unk_Vec4& colour1, float duration);
