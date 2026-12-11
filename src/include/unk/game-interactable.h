@@ -38,10 +38,50 @@ struct Unk_MagnetProbes
     float    field_240;                // +0x240 [V] -1.0 when cleared
 };
 
+// Interact control embedded in PushObject at +0x4c8 (vtable 0x14a3108, address point 0x14a3118;
+// PushObject::vf_1e8 returns it) [V 0x2e9570].  Further overrides not yet declared: +0x08
+// 0x2df840, +0x28 0x2dfb40, +0x30 0x2dfcf0, +0x38 0x2dfe50, +0x60 0x2dfa20; its
+// destructor is inline (PushObject's destructor calls NdInteractControl's D1 for it) [V 0x2e94f6].
+// Name UNRESOLVED.  push-object.cpp (TU 363; o55-gint-4).
+class Unk_PushInteractControl : public Unk_GameInteractControl
+{
+public:
+    virtual void vf_20(Process* pObj);                                        // +0x20 0x2df830 vf_00(pObj)
+    virtual void vf_50(Unk_InteractRadii* pOut, const void* a, const void* b, bool alt);   // +0x50 0x2df9e0
+    virtual ~Unk_PushInteractControl() {}                                     // +0xf0 D1 0x2dfed0, +0xf8 D0 0x2dfee0
+};
+
+// Settings record of a push object: LookupPointer(PushObject +0x5a8) [V 0x2da720].  Name
+// UNRESOLVED; only the members read by the reconstructed functions (o55-gint-4).
+struct Unk_PushObjectDef
+{
+    U8          pad_00[0xa0];
+    float       field_a0;   // +0xa0 [V 0x2de34f] returned by sub_02de340
+    U32         field_a4;   // +0xa4 [V 0x2de2f8] first output of sub_02de2e0 (4 bytes, type UNRESOLVED)
+    U32         field_a8;   // +0xa8 [V] second output of sub_02de2e0
+    U32         field_ac;   // +0xac [V 0x2de328] first output of sub_02de310
+    U32         field_b0;   // +0xb0 [V] second output of sub_02de310
+    U32         pad_b4;
+    I32         field_b8;   // +0xb8 [V 0x2de4cc] returned by sub_02de4b0 (-1 without a record)
+    U32         pad_bc;
+    const I32*  field_c0;   // +0xc0 [V 0x2df514] count read by sub_02df500 (> 0, signed)
+    U8          field_c8;   // +0xc8 [V 0x2e85e3] tested by sub_02e85d0
+};
+
 class PushObject : public NdSimpleObject
 {
 public:
-    virtual ~PushObject();             // push-object.cpp (key function: keeps the vtable there)
+    // Destructor: D1 0x2e94c0 / D0 0x2e9510 in push-object-physics-driven.cpp (TU 365), with the
+    // inline virtuals below: the vtable is emitted in TU 365 [V] (o55-gint-4).
+    virtual ~PushObject();
+    virtual void vf_58();              // +0x058 0x2ddbf0 go to Active (TU 363)
+    virtual U64  vf_1e8() { return (U64)&m_interactCtrl; }        // +0x1e8 0x2e9570 the interact control
+    virtual bool vf_3f0() { return (m_flags & 0x800) != 0; }      // +0x3f0 0x2e9580
+    virtual U32  vf_460();             // +0x460 0x2de2d0 (TU 363)
+    virtual U32  vf_480(U64 a1) { return true; }                  // +0x480 0x2e9590 (al = 1; base declared U32)
+    virtual U32  vf_548() { return true; }                        // +0x548 0x2e95a0 (al = 1)
+    virtual U32  vf_550() { return (m_flags & 0x200) != 0; }      // +0x550 0x2e95b0 (al)
+    virtual U32  vf_588() { return (m_flags & 0x200) == 0; }      // +0x588 0x2e95c0 (al)
     // vtable slot overrides defined in TU 361 (slot offsets from the address point) [V].
     virtual bool vf_558();             // +0x558 0x2d6b60
     virtual bool vf_560(U64 a1);       // +0x560 0x2d6bd0 a1: a process (the player) [V]
@@ -74,12 +114,91 @@ public:
     void       sub_02e7010(Unk_Vec4* pA, Unk_Vec4* pB);
     void       sub_02e88e0();
 
-    U8  pad_410[0x4a0 - 0x410];
+    // push-object.cpp (TU 363), reconstructed by o55-gint-4.
+    class Active;
+    const Unk_PushObjectDef* sub_02da720() const;                   // LookupPointer(+0x5a8)
+    void        sub_02da730(bool a);
+    bool        sub_02dad40(StringId32 jointId);
+    Locator     sub_02dad80(StringId32 jointId);                    // sret; uninitialised without the joint
+    Unk_Vec4    sub_02dc890();
+    void        sub_02de2e0(U32* pA, U32* pB);
+    void        sub_02de310(U32* pA, U32* pB);
+    float       sub_02de340();
+    U32         sub_02de360();
+    const void* sub_02de450();                                      // LookupPointer(+0x5ac)
+    const float* sub_02de460();                                     // LookupPointer(+0x5b0)
+    const void* sub_02de470();                                      // LookupPointer(+0x5b4) or NULL
+    const void* sub_02de490();                                      // LookupPointer(+0x5b8) or NULL
+    I32         sub_02de4b0();
+    bool        sub_02df500();
+    void        sub_02dd900();                                      // not reconstructed (void [V abi])
+    // push-object-physics-driven.cpp (TU 365), reconstructed by o55-gint-4.
+    void*       sub_02e1300();
+    float       sub_02e2270(float t, const float* p0, const float* p1, const float* p2, const float* p3);   // rdi unused: member [I]
+    float       sub_02e22d0(float t, const float* p);                                                    // rdi unused: member [I]
+    void        sub_02e1be0();                                      // not reconstructed (void [V abi])
+    Unk_Vec4    sub_02e40f0(const Unk_Vec4* pA, const Unk_Vec4* pB, const Unk_Vec4* pC);
+    void        sub_02e4510();
+    void        sub_02e70b0();
+    void        sub_02e85d0();
+
+    U8  pad_410[0x420 - 0x410];
+    Unk_Vec4 field_420;                 // +0x420 [V 0x2dc8b9] subtracted from the locator position by sub_02dc890 (o55-gint-4)
+    U8  pad_430[0x4a0 - 0x430];
     // +0x4a0 flag word [V]; bits read by TU 361: 0x200, 0x400, 0x800, 0x1000, 0x2000, 0x8000,
     // 0x10000, 0x800000.  Roles UNRESOLVED.  (Compiled as byte operations on +0x4a1: probably a
     // bit-field in the original [I].)
     U32 m_flags;                        // +0x4a0
+    // Members below appended by o55-gint-4 (TUs 363 / 365) [V].
+    U32 pad_4a4;
+    I32 field_4a8;                      // +0x4a8 [V 0x2e70b6] state: 0, 2 (sub_02e70b0)
+    U8  pad_4ac[0x4c4 - 0x4ac];
+    float field_4c4;                    // +0x4c4 [V 0x2e452d] random value from sub_02de460's range
+    Unk_PushInteractControl m_interactCtrl;   // +0x4c8 [V 0x2e9570, 0x2e94ef] (0x68 bytes)
+    U8  pad_530[0x5a8 - 0x530];
+    StringId32 field_5a8;               // +0x5a8 [V] settings id (Unk_PushObjectDef)
+    StringId32 field_5ac;               // +0x5ac [V] DC record ids, looked up by sub_02de450..490
+    StringId32 field_5b0;               // +0x5b0 [V]
+    StringId32 field_5b4;               // +0x5b4 [V] 0: none
+    StringId32 field_5b8;               // +0x5b8 [V] 0: none
+    U8  pad_5bc[0x678 - 0x5bc];
+    U32 field_678;                      // +0x678 [V 0x2de386] returned by sub_02de360 (difficulty not 3 / 4)
+    U32 field_67c;                      // +0x67c [V 0x2de37d] returned for difficulty 3 or 4
+    U8  pad_680[0x6b0 - 0x680];
+    float field_6b0;                    // +0x6b0 [V 0x2e70ce] > 0 lets state 0 become 2
+    U8  pad_6b4[0x6e8 - 0x6b4];
+    void* field_6e8;                    // +0x6e8 [V 0x2e1300]
+    U8  pad_6f0[0x6fc - 0x6f0];
+    U32 field_6fc;                      // +0x6fc [V 0x2e670e] cleared by sub_02e66f0
+    __m128 field_700;                   // +0x700 [V 0x2e6706] cleared (one 32-byte store with +0x710)
+    __m128 field_710;                   // +0x710 [V]
+    U32 field_720;                      // +0x720 [V] cleared by sub_02e66f0
+    U32 field_724;                      // +0x724 [V] cleared by sub_02e66f0
+    U8  pad_728[0x7b0 - 0x728];
+    U8  m_job7b0[0xd0];                 // +0x7b0 [V 0x2e94e3] cast job (dtor sub_0927c10)
+    U8  pad_880[0xa00 - 0x880];
+    U8  m_jobA00[0xd0];                 // +0xa00 [V 0x2e94d0] cast job (dtor sub_0927c10)
+    U8  pad_ad0[0xce0 - 0xad0];
+    I32 field_ce0;                      // +0xce0 [V 0x2e8600] > 0 (signed) for sub_02e85d0
+    U8  pad_ce4[0xd08 - 0xce4];
+    float field_d08;                    // +0xd08 [V 0x2da73d] 2.0 / -1.0 (sub_02da730)
+    U8  pad_d0c[0xd20 - 0xd0c];         // size 0xd20 [V type record]
 };
+
+// PushObject::Active (state record g_158bb78 "Active", priority 6; vtable 0x14a3220, address
+// point 0x14a3230): overrides Update (+0x28 0x2dff30, not reconstructed).  Its D1 tail-calls
+// Unk_ProcessStateObj's D1 0xa7d4a0 [V 0x2dff00].  push-object.cpp (TU 363; o55-gint-4).
+class PushObject::Active : public NdSimpleObject::Active
+{
+public:
+    virtual ~Active();                                                 // 0x2dff00 / 0x2dff10
+    static Unk_ProcessStateObj* StateFactory(const Unk_StateRecord* pRecord, void* pMem);   // 0x2ddbc0
+};
+
+// push-object.cpp (TU 363): checked downcasts to PushObject (type record g_158bae8 "PushObject"),
+// NULL-safe [V 0x2da010, 0x2da050]; the first has 14 callers, the second none (const pair [I]).
+PushObject*       sub_02da010(Process* p);
+const PushObject* sub_02da050(const Process* p);
 
 // ---------------------------------------------------------------------------
 // ProcessPickup [N type record g_158b9c8]: vtable 0x14a2928 (address point 0x14a2938), size 0x500,

@@ -11,10 +11,10 @@
 //
 // 0x2d22f0 (+0xc0, interaction frame) reconstructed by o55-gint-3 after the slot's signature was
 // corrected in unk/nd-interactable.h.
-// Not reconstructed (left out, see the report): 0x2d2b90 (+0xc8,
-// camera-direction maths), 0x2d2ef0 (+0x78, interaction position: target spawner / joint /
-// object locator) and the destructors 0x2d3340 / 0x2d3350 (inline in the header; emitted with
-// the vtable, whose key function +0x78 is not reconstructed).
+// 0x2d2b90 (+0xc8, interaction cost from the camera direction), 0x2d2ef0 (+0x78, interaction
+// position: target spawner / interactor locator / joint / object locator) and the destructors
+// 0x2d3340 / 0x2d3350 reconstructed by o55-gint-4 (destructors: inline in the header, emitted
+// here with the vtable; vf_c8's third argument made bool: only al is tested).
 //
 // Names with image evidence: NotifyInteracted, ActivatePermanentIcon (assert function names).
 #include <stddef.h>
@@ -37,6 +37,10 @@
 #include "unk/ndlib-io.h"           // g_179f820
 #include "unk/render.h"             // sub_0aa82a0, sub_0aad640
 #include "unk/simd-vec.h"
+#include "unk/camera.h"            // sub_074a020
+#include "unk/state-script.h"      // g_1642b90, sub_0776d40
+#include "unk/anim-layer.h"        // sub_09f88d0
+#include <math.h>                  // acosf
 
 #define INTERACTABLE_FILE "c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/interactable/interactable.cpp"
 
@@ -359,3 +363,141 @@ void Unk_GameInteractControl::vf_100(Process* pObj, Unk_ProcessHandleRec* pWhoRe
     rec.field_b4 = 0;
     sub_06115d0(Unk_ScreenHud(screen), &rec);
 }
+
+// Slot +0x230 of the object at the player's +0x1138, tested as a bool (al) [V 0x2d2e5d, 0x2d2e92].
+// INFERRED helper: neither the player's layout at +0x1138 nor the slot is declared in a header.
+static inline bool Unk_PlayerVf230(const Process* pPlayer)
+{
+    void* p = *(void* const*)((const U8*)pPlayer + 0x1138);
+    typedef bool (*Fn)(void*);
+    return (*(Fn**)p)[0x230 / 8](p);
+}
+
+// @func 0x002d2b90
+// INFERRED role: interaction cost for the player b (lower is better [I]; melee-interactable.cpp
+// subtracts from it): lane 0 = 10 * angle (radians) between the camera's forward axis and the
+// direction from the camera to the interaction position (vf_78) + the definition's base cost
+// (+0x6c when sub_0649970() > 2, else +0x68); lane 1 = definition +0x70.  (FLT_MAX, 1, 0, 0) when
+// there is no definition / object / player, the control is unavailable (sub_07ae640), c is set
+// and the position is outside the camera (unless +0x88), or the +0xc4 player condition fails.
+__m128 Unk_GameInteractControl::vf_c8(const void* a, const void* b, bool c)
+{
+    const Unk_InteractDef* pDef = sub_07ac430();
+    Process* pWho = (Process*)b;
+    const Process* pPlayer = sub_049c950(pWho);
+    const __m128 kNone = _mm_setr_ps(3.40282347e+38f, 1.0f, 0.0f, 0.0f);   // 0x10c3bf0 [V]
+    if (!pDef || !a)
+        return kNone;
+    if (!pPlayer)
+        return kNone;
+    if (!sub_07ae640())
+        return kNone;
+    Unk_ProcessHandleRec* pRec = NULL;
+    U32 id = 0;
+    if (pWho) {
+        pRec = pWho->m_pHandle;
+        id = pWho->field_8c;
+    }
+    const U32 screen = Unk_ScreenOf(pRec, id);
+    const __m128 camPos = sub_074a020(screen).m_pos.m;
+    const __m128 q = sub_074a020(screen).m_rot.m;
+    const float base = *(sub_0649970() > 2u ? &pDef->field_6c : &pDef->field_68);   // cmova (unsigned) [V]
+    // Camera forward axis: third column of the rotation of q, w lane = 2(yz - wx) - 1 as compiled.
+    const __m128 x = UnkV_Splat0(q);
+    const __m128 y = UnkV_Splat1(q);
+    const __m128 z = UnkV_Splat2(q);
+    const __m128 w = UnkV_Splat3(q);
+    const __m128 xz_wy = _mm_add_ps(_mm_mul_ps(x, z), _mm_mul_ps(w, y));
+    const __m128 yz_wx = _mm_sub_ps(_mm_mul_ps(y, z), _mm_mul_ps(w, x));
+    const __m128 sq = _mm_mul_ps(q, q);
+    const __m128 xx_yy = _mm_sub_ps(_mm_setzero_ps(), _mm_add_ps(UnkV_Splat0(sq), UnkV_Splat1(sq)));
+    __m128 fwd = _mm_unpackhi_ps(_mm_unpackhi_ps(xz_wy, xx_yy), yz_wx);
+    fwd = _mm_add_ps(_mm_add_ps(fwd, fwd), _mm_setr_ps(0.0f, 0.0f, 1.0f, -1.0f));   // 0x10c3c00 [V]
+    pRec = NULL;
+    id = 0;
+    if (pWho) {
+        pRec = pWho->m_pHandle;
+        id = pWho->field_8c;
+    }
+    const Unk_Vec4 pos = vf_78((Process*)a, pRec, id, 0);
+    const __m128 back = _mm_sub_ps(_mm_setzero_ps(), fwd);
+    const __m128 d = _mm_sub_ps(pos.m, camPos);
+    const __m128 dir = UnkV_NormalizeOr(d, UnkV_Dot3(d, d), back);
+    // UNRESOLVED: the world locator of b is computed and not used (call kept, 0x2d2dcd).
+    ((NdLocatableObject*)pWho)->m_boundFrame.GetLocatorWs();
+    const float angle = acosf(_mm_cvtss_f32(UnkV_HSum3(_mm_mul_ps(dir, fwd))));
+    const float second = pDef->field_70;
+    if (c && !pDef->field_88) {
+        if (!sub_0aaae10(sub_0aa82a0(screen), &pos))
+            return kNone;
+    }
+    if (pDef->field_c4 == 2 && Unk_PlayerVf230(pPlayer))
+        return kNone;
+    if (pDef->field_c4 == 1 && !Unk_PlayerVf230(pPlayer))
+        return kNone;
+    return _mm_setr_ps(angle * 10.0f + base, second, 0.0f, 0.0f);
+}
+
+// Game-object slot +0x1f0: locator for the interactor {pWhoRec, whoId}, returned by value (sret
+// rdi, object rsi, rdx, ecx) [V 0x2d329c..0x2d32b2]; unk/game-object.h declares it
+// U64 vf_1f0(U64, U64, U64) (base 0x38460 writes a zero position and the identity-like constant
+// 0x108da40).  INFERRED helper until that declaration is corrected.
+static inline Locator Unk_ObjVf1f0(Process* pObj, Unk_ProcessHandleRec* pWhoRec, U32 whoId)
+{
+    typedef Locator (*Fn)(Process*, Unk_ProcessHandleRec*, U32);
+    return (*(Fn**)pObj)[0x1f0 / 8](pObj, pWhoRec, whoId);
+}
+
+// @func 0x002d2ef0
+// INFERRED role: interaction position.  The definition's offset (+0x48..+0x50) is rotated by, and
+// added to, a locator chosen in this order: the target spawner +0x1c (when not found, a script
+// error and the object's locator), the object's slot +0x1f0 for a live interactor when flag 0x100
+// is set, the object's joint +0x18 (when >= 0), the object's locator (definition +0x44, unless
+// the object is a ProcessRagdoll or an NPC whose +0x6c0 is set); otherwise the object's rotation
+// with the draw control's position.  Zero without object or definition.
+Unk_Vec4 Unk_GameInteractControl::vf_78(Process* pObj, Unk_ProcessHandleRec* pWhoRec, U32 whoId, U32 c)
+{
+    Unk_Vec4 result(_mm_setzero_ps());
+    const Unk_InteractDef* pDef = sub_07ac430();
+    if (!pObj || !pDef)
+        return result;
+    // w lane = y: the w of the three-float vector is undefined and compiled as +0x4c [V 0x2d2fd3].
+    const __m128 off = _mm_setr_ps(pDef->field_48, pDef->field_4c, pDef->field_50, pDef->field_4c);
+    bool useDraw;
+    if (Unk_TypeRecordIsA(pObj->field_38, g_156feb0))
+        useDraw = Unk_ObjVf6c0(pObj);
+    else
+        useDraw = Unk_TypeRecordIsA(pObj->field_38, &g_1569448);
+    if (field_1c) {
+        EntitySpawner* pSpawner = sub_07a0730(g_1524a70.field_48, field_1c);
+        if (pSpawner) {
+            const Locator loc = sub_0795d20(pSpawner);
+            result.m = _mm_add_ps(UnkQ_Rotate(loc.m_rot.m, _mm_add_ps(_mm_setzero_ps(), off)), loc.m_pos.m);
+        } else {
+            // Both names are the empty string at 0x10c3cd8 [V].
+            sub_0776d40(&g_1642b90, "Target spawner %s not found for interactable %s\n", "", "");
+            const Locator loc = ((NdLocatableObject*)pObj)->m_boundFrame.GetLocatorWs();
+            result.m = _mm_add_ps(UnkQ_Rotate(loc.m_rot.m, _mm_add_ps(_mm_setzero_ps(), off)), loc.m_pos.m);
+        }
+    } else if (pWhoRec && whoId && pWhoRec->m_pProcess && pWhoRec->m_pProcess->field_8c == whoId
+               && (m_flags & 0x100)) {
+        const Locator loc = Unk_ObjVf1f0(pObj, pWhoRec, whoId);
+        result.m = _mm_add_ps(UnkQ_Rotate(loc.m_rot.m, off), loc.m_pos.m);
+    } else if (field_18 >= 0) {
+        const Locator* pJoint = sub_09f6a80(sub_09f88d0(sub_07dcc00(pObj)), field_18);
+        result.m = _mm_add_ps(UnkQ_Rotate(pJoint->m_rot.m, off), pJoint->m_pos.m);
+    } else if (!useDraw && pDef->field_44) {
+        const Locator loc = ((NdLocatableObject*)pObj)->m_boundFrame.GetLocatorWs();
+        result.m = _mm_add_ps(UnkQ_Rotate(loc.m_rot.m, off), loc.m_pos.m);
+    } else {
+        const Locator loc = ((NdLocatableObject*)pObj)->m_boundFrame.GetLocatorWs();
+        const __m128 p = UnkQ_Rotate(loc.m_rot.m, off);
+        result.m = _mm_add_ps(p, *(const __m128*)sub_0acf4e0(sub_07e0050(pObj)));
+    }
+    return result;
+}
+
+// Destructors: inline in unk/nd-interactable.h (empty body; the subclasses' D1 tail-call
+// NdInteractControl's D1 directly), emitted here with the vtable, whose key function is vf_78.
+// @func 0x002d3350 sym=_ZN23Unk_GameInteractControlD0Ev
+// @func 0x002d3340 sym=_ZN23Unk_GameInteractControlD1Ev

@@ -3815,4 +3815,9 @@ Unk_FgDrawResult    sub_0ad39f0(void* a1, Unk_RenderCamera* pCam, void* a3, FgIn
 void                sub_0a60780(void* pList);                                          // 0xa60780
 void                sub_0a60830(void* pList, void* a, void* pObj, uint32_t kind, void* b, int32_t* pOut);   // 0xa60830
 
+// render-camera.cpp (TU 1240) 0xaaae10, not reconstructed: bool test of the world point *pPos against
+// the camera's planes (vmovmskps loop over plane entries) [V abi: rdi camera, rsi point, al result]; role
+// [I] point inside the view.  Called by interactable.cpp vf_c8 (appended by o55-gint-4).
+bool sub_0aaae10(const void* pCam, const Unk_Vec4* pPos);
+
 #endif // UNK_RENDER_H

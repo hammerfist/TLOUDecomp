@@ -1997,4 +1997,9 @@ void     GetJointsFromBreakableHierarchy(const Unk_HkBreakableShape* pShape, uin
                                          uint8_t* pCount);  // 0x2bb590 [string-evidence]
 uint32_t GetBrokenJoints(const NdGameObject* pObj, uint8_t* pJoints, uint32_t bufferSize);   // 0x2bb660 [string-evidence]
 
+// composite-body.cpp (TU 939) 0x91e340, not reconstructed: index of the body bound to a joint (by
+// id, through the owner +0x08 and sub_07e00e0 / sub_091c710), 0xffffffff for id 0 or no joint [V].
+// Appended by o55-gint-4 for push-object-physics-driven.cpp.
+uint32_t sub_091e340(const Unk_CompositeBodyData* pBody, uint32_t jointId);
+
 #endif // UNK_NDPHYS_H
