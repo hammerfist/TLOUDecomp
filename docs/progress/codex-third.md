@@ -565,6 +565,7 @@
   reports `MISMATCH` for this function (object size 180 bytes vs original 215,
   with no differing bytes in the overlapping region). No behavioral
   verification was run.
+- Implementation commit: `17fba89` (`Reconstruct TU16 case-insensitive search`).
 
 ### TU 16 cleared message buffer at 0x1eb00
 
@@ -640,4 +641,4 @@
   check found no contradiction. All six common-audio TUs compile; the current
   compiler reports `MISMATCH` with 105 differing bytes (object and original
   are both 166 bytes). No behavioral verification was run.
-- Implementation commit: `17fba89` (`Reconstruct TU16 case-insensitive search`).
+- Implementation commit: `2098c81` (`Reconstruct TU16 IGC info lookup`).
