@@ -1363,4 +1363,12 @@ struct Unk_FileBuffer {           // 16 bytes, zeroed by the caller and by sub_0
 bool sub_0c1ed20(Unk_FileBuffer *pBuf, const char *path);   // 0xc1ed20 true on success
 void sub_0c1ecf0(Unk_FileBuffer *pBuf);                     // 0xc1ecf0 free + zero
 
+// Appended by o55-gply-12 (player/player-move-mode.cpp, TU 468): three more copies of the
+// settings.cpp (TU 1377) templates, used on 4-byte string-id settings.  [V call sites 0x471dca,
+// 0x472351, 0x474220]  Value type [I].
+void  sub_0bcb8c0(uint32_t nameId, uint32_t *addr);                       // 0x0bcb8c0 (pattern of sub_0bcb200)
+void  sub_0bcbce0(uint32_t *addr, const uint32_t *defaultValue);          // 0x0bcbce0 register default
+void  sub_0bca830(uint32_t nameId, uint32_t *addr, const uint32_t *value, uint32_t priority,
+                  const int32_t *duration, float blend);                   // 0x0bca830 timed setting
+
 #endif // UNK_NDLIB_IO_H

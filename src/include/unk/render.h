@@ -6088,4 +6088,9 @@ extern uint8_t g_17aa770[];
 // cubemap capture ends [V 0x60ece6].  Role INFERRED.
 void sub_0ac6fc0(Unk_CubemapSet* pSet, void* pDevice);   // 0xac6fc0
 
+// Appended by o55-gply-12 (player/player-move-mode.cpp, TU 468): listen-mode.cpp (TU 1235), not
+// reconstructed; called on g_178c858 with 0 [V 0x476465, 0x4764ca].  Second argument 32-bit [V abi].
+void sub_0a9d180(void* pListenMode, uint32_t a);   // 0xa9d180
+void Disable(void* pListenMode, uint32_t a);       // 0xa9d430 [N DB name]
+
 #endif // UNK_RENDER_H

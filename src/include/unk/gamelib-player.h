@@ -280,4 +280,9 @@ public:
 static_assert(offsetof(MoveActionController, m_pOwner) == 0x118, "MoveActionController layout");
 static_assert(sizeof(MoveActionController) == 0x128, "MoveActionController size");
 
+// Appended by o55-gply-12: nd-player-joypad.cpp (TU 800) 0x7be600, declared as defined there
+// (self only).  Its callers in player-move-mode.cpp pass a command id in esi, which the callee
+// (a tail jump to sub_07be2c0) never reads.  [V 0x7be600, 0x473137]
+void sub_07be600(Unk_PlayerJoypad* self);   // 0x7be600
+
 #endif // UNK_GAMELIB_PLAYER_H

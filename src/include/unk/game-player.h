@@ -913,8 +913,8 @@ void     sub_051fb50();                                       // 0x51fb50 empty
 void sub_0520590(Character* pPlayer, BoundFrame& target);   // 0x520590
 // player-move-mode.cpp (TU 468, not reconstructed), called on player +0x2528:
 void sub_04740f0(void* pMoveMode, bool b);   // 0x4740f0 stores b at +0x167 (stamps +0x160 when it turns on)
-void sub_0472860(void* pMoveMode);           // 0x472860 (scripted move far from its target)
-void sub_0472ec0(void* pMoveMode);           // 0x472ec0 (scripted move within its radius)
+uint32_t sub_0472860(void* pMoveMode);       // 0x472860 (scripted move far from its target); o55-gply-12: returns a move mode id (tail call of slot +0x20 / sub_0472a20), was void
+uint32_t sub_0472ec0(void* pMoveMode);       // 0x472ec0 (scripted move within its radius); o55-gply-12: returns a move mode id (slot +0x28 / sub_0472a20), was void
 // player.cpp (TU 482, not reconstructed).
 void sub_04b1590(Character* pPlayer);         // 0x4b1590 tail-calls the player's slot +0xac0
 void sub_04a5c90(Character* pPlayer, bool b); // 0x4a5c90 (b tested with xor 1 [V 0x4a5eb5])
@@ -923,3 +923,11 @@ void sub_04a5c90(Character* pPlayer, bool b); // 0x4a5c90 (b tested with xor 1 [
 void sub_054ca70(Unk_PlayerStateBase* pState);   // 0x54ca70
 
 #endif // UNK_GAME_PLAYER_H
+// Appended by o55-gply-12 for player/player-move-mode.cpp (TU 468).  [V abi]
+// player.cpp (TU 482, not reconstructed): true when the clock stamp at +0x2dc8 is unset (<= 0
+// after conversion) or reached (sub_0a750e0).  [V 0x4b2a90]
+bool  sub_04b2a90(Character* pPlayer);                 // 0x4b2a90
+// TU 553 (no path, not reconstructed): float +4 of sub_09fa7b0(anim control of pPlayer); the
+// first argument (player +0x1e20 at the call) is never read.  [V 0x566450]
+float sub_0566450(void* pUnused, Character* pPlayer);  // 0x566450
+

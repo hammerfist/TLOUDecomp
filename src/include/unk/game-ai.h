@@ -1184,4 +1184,10 @@ Unk_AiFrame sub_020ca10(const Unk_AiEntity* pEntity, I32 index);   // 0x20ca10
 // (avoid-skill.cpp 0x270e20), so it is the entity's IsValid [I: the callee is not curated].
 bool sub_020aed0(const Unk_AiEntity* pEntity);   // 0x20aed0
 
+// Appended by o55-gply-12 (player/player-move-mode.cpp, TU 468).  tasks/tension.cpp (TU 628, not
+// reconstructed): no arguments, 8-bit results [V abi 0x64c120, 0x64c1b0, 0x64c2b0].  Roles UNRESOLVED.
+bool sub_064c120();   // 0x64c120
+bool sub_064c1b0();   // 0x64c1b0
+bool sub_064c2b0();   // 0x64c2b0
+
 #endif // UNK_GAME_AI_H
