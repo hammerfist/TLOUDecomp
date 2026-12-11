@@ -55,6 +55,13 @@ bool sub_0027290(void *self)
     return true;
 }
 
+// @func 0x00231f0
+// Forwards the Process relocation virtual to the base implementation.
+void sub_00231f0(Process *self, I64 delta, uintptr_t lo, uintptr_t hi)
+{
+    self->Process::vf_10(delta, lo, hi);
+}
+
 // @func 0x002d550
 // Bare return referenced by vtable slot 0x1474a90; role unresolved.
 void sub_002d550(void *self)

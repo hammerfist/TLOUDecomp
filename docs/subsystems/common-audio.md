@@ -212,6 +212,10 @@ value during an audio update. The global's role remains unresolved.
 offset. The receiver is unused and the slot's role remains unresolved. It
 compiles with `MATCH`.
 
+`sub_00231f0` is the `VoxManager` relocation slot at vtable offset `+0x10`.
+It tail-calls the base `Process::vf_10` with the receiver and all three
+relocation arguments. It compiles with `MATCH*`.
+
 `sub_002d550` is a one-byte `ret` referenced by vtable slot `0x1474a90`. The
 exact slot role is unresolved; the receiver is unused.
 

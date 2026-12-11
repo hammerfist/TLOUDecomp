@@ -467,3 +467,12 @@
 - ABI check found no contradiction. The TU compiles with `MATCH`; global
   `tlou.py check` exits 0. No behavioral verification was run.
 - Implementation commit: `687d1ab` (`Reconstruct TU16 shared true-return method`).
+
+### TU 16 VoxManager relocation override at 0x231f0
+
+- Reconstructed `sub_00231f0` as a tail call to the qualified base
+  `Process::vf_10` implementation, forwarding the receiver and all three
+  relocation arguments. The vtable slot is at `VoxManager` offset `+0x10`.
+- ABI check found no contradiction. The TU compiles with `MATCH*`; global
+  `tlou.py check` exits 0. No behavioral verification was run.
+- Implementation commit: pending.
