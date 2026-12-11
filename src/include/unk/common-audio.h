@@ -73,6 +73,9 @@ struct Unk_VoxCharacter
 Unk_VoxCharacter* sub_001ec60(U32 characterId);   // 0x1ec60
 Unk_VoxCharacter* sub_001eb50(U32 characterId);   // locked search; the assertion name belongs to the inlined no-lock scan
 bool VoxTypesMatch(U32 a, U32 b); // [N] assert function string at 0x1edbc
+extern U32 g_sidVoxIgc[]; // [N] assert text at 0x1ef18.
+extern int32_t g_0015678b0; // [V 0x1ef4b] signed loop bound for g_sidVoxIgc.
+const void* LookupVoxIgcInfo(U32 id); // [N] assert function string at 0x1ef26.
 
 // Spin lock taken by every locked vox-action / vox-remap entry point (unk/memory.h idiom). [V]
 extern volatile int64_t g_1567840;

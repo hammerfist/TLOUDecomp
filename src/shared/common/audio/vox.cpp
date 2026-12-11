@@ -225,6 +225,24 @@ void *sub_001ee60(void *self, U32 id)
     return (void *)sub_0bbdbf0(table, key);
 }
 
+// @func 0x001eef0
+// Searches the registered IGC modules and returns the first matching value.
+const void *LookupVoxIgcInfo(U32 id)
+{
+    RECON_ASSERT(g_sidVoxIgc[0] != 0, "g_sidVoxIgc[0] != INVALID_STRING_ID",
+                 "c:/perforce/discbot02/t1ps4final-1.11/shared/src/common/audio/vox.cpp",
+                 "LookupVoxIgcInfo", 0x2cc);
+
+    const void *result = 0;
+    for (int64_t i = 0; i < g_0015678b0; ++i) {
+        result = sub_0bc4d50(id, g_sidVoxIgc[i], 0);
+        if (result != 0) {
+            break;
+        }
+    }
+    return result;
+}
+
 // @func 0x001f620
 // Bare return; the sole observed caller supplies no explicit arguments.
 void sub_001f620(void)

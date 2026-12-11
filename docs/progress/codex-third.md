@@ -628,4 +628,16 @@
   the current compiler reports `MISMATCH` (object size 121 bytes vs original
   133). No behavioral verification was run.
 - Implementation commit: `2633bf2` (`Reconstruct TU16 local character lookup`).
+
+### TU 16 `LookupVoxIgcInfo` at 0x1eef0
+
+- Reconstructed the named lookup to assert the first `g_sidVoxIgc` entry is
+  nonzero, then query each signed-count module id through `sub_0bc4d50`,
+  returning the first nonnull result or null. The function and table names are
+  evidenced by the assert text; the count global's role and global storage
+  owner / initialization remain unresolved.
+- Added common-audio declarations for the observed globals and function. ABI
+  check found no contradiction. All six common-audio TUs compile; the current
+  compiler reports `MISMATCH` with 105 differing bytes (object and original
+  are both 166 bytes). No behavioral verification was run.
 - Implementation commit: `17fba89` (`Reconstruct TU16 case-insensitive search`).

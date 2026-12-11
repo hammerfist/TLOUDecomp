@@ -231,6 +231,12 @@ negative count with a nonnull list returns null. The shared
 `Unk_VoxCharacter` layout now exposes `field_00` and `field_08`; its 0x20-byte
 size and existing `field_10` / `field_18` offsets are unchanged.
 
+`LookupVoxIgcInfo` (0x1eef0) asserts `g_sidVoxIgc[0] != INVALID_STRING_ID`,
+then uses the signed count at `0x15678b0` to query each module id with
+`sub_0bc4d50(id, moduleId, NULL)`. It returns the first nonnull result or null.
+The function name and `g_sidVoxIgc` name come from assert text; the count's
+meaning and the global storage's owner / initialization are unresolved.
+
 `sub_001f620` is a one-byte `ret`. Its sole caller, `sub_006ded0`, makes no
 explicit argument setup before the call and continues with an allocation. It
 is reconstructed as an unnamed zero-argument `void` function; its role remains
