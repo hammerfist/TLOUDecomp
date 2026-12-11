@@ -300,7 +300,7 @@ struct Unk_VoxLookupCursor
     U32 characterId;       // +0x08
     uint8_t hasLocalList;  // +0x0c
     uint8_t pad_0d[3];
-    int32_t index;         // +0x10
+    U32 index;             // +0x10
 };
 
 void *sub_001f260(Unk_VoxLookupCursor *cursor);
@@ -348,6 +348,47 @@ void sub_001f170(void *self, U32 characterType)
             }
         }
     }
+}
+
+// @func 0x001f260
+// Advances the lookup cursor and returns the next matching entry result.
+void *sub_001f260(Unk_VoxLookupCursor *cursor)
+{
+    if (cursor->hasLocalList != 0) {
+        const U32 count = (U32)(int32_t)(int8_t)cursor->module[0x17];
+        if (cursor->index >= count) {
+            return 0;
+        }
+
+        const uint8_t *entries = *(const uint8_t *const *)(cursor->module + 0x20);
+        while (cursor->index < count) {
+            const U32 index = cursor->index;
+            const uint8_t *entry = entries + (size_t)index * 0x18;
+            if (VoxTypesMatch(*(const U32 *)entry, cursor->characterId)) {
+                cursor->index = index + 1;
+                return (void *)entry;
+            }
+            cursor->index = index + 1;
+        }
+        return 0;
+    }
+
+    const U32 count = s_voxNumCharacters;
+    if (cursor->index >= count) {
+        return 0;
+    }
+
+    while (cursor->index < count) {
+        const U32 index = cursor->index;
+        const uint8_t *entry = (const uint8_t *)s_voxCharacterTable + (size_t)index * 0x20;
+        cursor->index = index + 1;
+        if (VoxTypesMatch(cursor->characterId, *(const U32 *)entry)) {
+            const Unk_VoxCharacter *character = (const Unk_VoxCharacter *)entry;
+            const U32 moduleKey = *(const U32 *)(cursor->module + 8);
+            return (void *)sub_0bbdbf0(character->field_08, moduleKey);
+        }
+    }
+    return 0;
 }
 
 // @func 0x001f620

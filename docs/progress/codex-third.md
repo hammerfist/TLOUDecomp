@@ -678,3 +678,14 @@
   differing bytes in the common portion). `tlou.py check` still has 160
   unrelated missing-source errors. No behavioral verification was run.
 - Implementation commit: `c33d192` (`Reconstruct TU16 vox cache refresh`).
+
+### TU 16 vox lookup cursor at 0x1f260
+
+- Reconstructed cursor advancement for local records and the shared character
+  table fallback. The local records and global character entries are compared
+  through `VoxTypesMatch`; matching shared characters query `field_08` with the
+  module key at `+8`. Preserved the unsigned comparisons against sign-extended
+  local count bytes. Name remains address-based.
+- ABI check found no contradiction. The `vox.cpp` object compiles; this
+  function reports a size-only `MISMATCH` (object 209 bytes, original 230; zero
+  differing bytes in the common portion). No behavioral verification was run.

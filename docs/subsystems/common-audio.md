@@ -255,6 +255,17 @@ index in the cache. The name remains address-based. Its declaration is shared
 because TU19 also calls it. It compiles, with a size-only `MISMATCH` (249 bytes
 versus 232; zero differing bytes in the common portion).
 
+`sub_001f260` advances the 0x18-byte lookup cursor used by `sub_001f170` and
+`sub_001ffa0`. With a local list, it scans 0x18-byte records from the cursor
+index and returns the next record whose first dword matches through
+`VoxTypesMatch`, advancing the index. Otherwise it scans the shared character
+table from the cursor index and looks up the module's `+8` key in each matching
+character's `field_08` table, returning the first nonnull result. Both loops
+use unsigned bounds checks; the local-list bound is a sign-extended byte, so a
+negative value follows the original unsigned comparison behavior. The function
+name remains address-based. It compiles with a size-only `MISMATCH` (209 bytes
+versus 230; zero differing bytes in the common portion).
+
 `sub_001efa0` lazily queries `LookupPointerInModule(0x4c77ba03, 0x64bc6080)`
 when `g_0015678b8` is null. For a returned record with positive count, it caches
 the dword count at `0x15678c0` and the pointer at `0x15678b8`, then tests whether
