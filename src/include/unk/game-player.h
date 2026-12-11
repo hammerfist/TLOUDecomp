@@ -681,4 +681,117 @@ class PlayerMoveSequencer;   // unk/gamelib-player.h
 PlayerMoveSequencer* sub_049dc80(Character* pPlayer);   // 0x49dc80
 void*                sub_04a0f70(Character* pPlayer);   // 0x4a0f70
 
+// ---------------------------------------------------------------------------
+// Appended by o55-gply-10 for player/process-character-sync.cpp (TU 562).
+// ---------------------------------------------------------------------------
+// ProcessCharacterSync [N: type registration 0x57eac0, parent NdGameObject, 0x400 bytes];
+// vtable vt_14bf240 (206 slots: NdGameObject's 201 + 5 new).  It holds up to kMaxSyncChar (2)
+// characters [N assert 'm_numChars < kMaxSyncChar'] and runs their per-bucket updates (vf_340 /
+// vf_348 / vf_350) from its own (Process slot +0xa8, sub_057de20).  ProcessPlayerGrapple
+// (vt_14c6d50, 0x420 bytes) derives from it.
+class ProcessCharacterSync : public NdGameObject
+{
+public:
+    ProcessCharacterSync()   // factory 0x57e840 clears only the handles [V]
+    {
+        m_hChars[0].m_pRec = 0;
+        m_hChars[0].m_id = 0;
+        m_hChars[1].m_pRec = 0;
+        m_hChars[1].m_id = 0;
+    }
+    virtual ~ProcessCharacterSync();                             // +0x000 D1 0x57ea40, +0x008 D0 0x57ea50
+    virtual void vf_58();                                        // +0x058 0x57ea30 request "Active"
+    virtual I32  vf_60(Unk_ProcessSpawnInfo* pInfo);             // +0x060 0x57ddb0 Init
+    virtual void vf_158();                                       // +0x158 0x57e300
+    virtual void vf_340();                                       // +0x340 0x57ddf0 empty
+    virtual void vf_348();                                       // +0x348 0x57de00 empty
+    virtual void vf_350();                                       // +0x350 0x57de10 empty
+    // --- slots introduced by ProcessCharacterSync ---
+    virtual void vf_648();                                       // +0x648 0x57e470 characters' vf_340 + anim locator
+    virtual void vf_650();                                       // +0x650 0x57e5e0 characters' vf_348
+    virtual void vf_658();                                       // +0x658 0x57e710 characters' vf_350
+    virtual void vf_660(Process* pChar);                         // +0x660 0x57ea70 empty; after RemoveCharacter(notify)
+    virtual void vf_668(Process* pChar);                         // +0x668 0x57ea80 empty; after AddCharacter
+
+    void AddCharacter(NdGameObject* pChar);                      // 0x57de50 [N assert function name]
+    void RemoveCharacter(NdGameObject* pProcess, bool notify);   // 0x57dff0 [N assert function name]
+
+    class Active;                                                // state "Active" (record g_15f77d8, priority 4) [N]
+
+    enum { kMaxSyncChar = 2 };                                   // [N assert text; value V cmp 2]
+    Unk_ProcessHandle m_hChars[kMaxSyncChar];   // +0x3b8 [V] handle {record, id} of each character
+    U16               field_3d8[kMaxSyncChar];  // +0x3d8 [V] character's anim-data flag byte before AddCharacter
+    U16               field_3dc[kMaxSyncChar];  // +0x3dc [V] character's anim-data +0x178 (low 16 bits) before AddCharacter
+    U32               m_numChars;               // +0x3e0 [N assert text]
+    U8                pad_3e4[0x1c];            // to 0x400 (factory size) UNRESOLVED
+};
+class ProcessCharacterSync::Active : public Unk_ProcessStateObj   // vtable 0x14bf8d0; Enter 0x7e9990 (NdGameObject's)
+{
+public:
+    virtual ~Active();                                                // 0x57ea90 / 0x57eaa0
+    virtual void Update();                                            // 0x57e8b0
+    static Unk_ProcessStateObj* StateFactory(const Unk_StateRecord* pRecord, void* pMem);   // 0x57ea00
+};
+extern Unk_TypeRecord  g_15f7748;   // type record "ProcessCharacterSync"
+extern Unk_StateRecord g_15f77d8;   // ProcessCharacterSync "Active"
+void sub_057de20(ProcessCharacterSync* self, U64 a1, U32 bucket);   // 0x57de20 Process slot +0xa8 body
+void sub_057e290(ProcessCharacterSync* self, NdGameObject* pProcess); // 0x57e290 RemoveCharacter(p, true)
+// process-character-sync-new.cpp (TU 484, not reconstructed): registers / unregisters pProcess in
+// the anim manager's lists (pMgr: g_172ad80, unk/anim-layer.h); flags 0x1c here.  [V 0x4b9670 abi]
+void sub_04b9670(void* pMgr, Process* pProcess, U32 flags);
+// Previous/current pair copied before each process update (TU 1205's g_17697a0; same declaration
+// as the private one in process.cpp).  [V 0x57e546]
+extern U64 g_17697a0[2];
+
+// ---------------------------------------------------------------------------
+// Appended by o55-gply-10 for player/player-weapon-gets.cpp (TU 506).
+// ---------------------------------------------------------------------------
+class Unk_AnimStateLayer;   // unk/anim-layer.h
+// weapon/process-weapon-base.cpp (TU 684, not reconstructed): the weapon's definition record.
+// Only the members TU 506 reads.  [V 0x6bfbf0 abi; 0x4dfbea, 0x4dffbf]
+struct Unk_WeaponDef
+{
+    uint8_t  pad_00[0xc];
+    uint32_t m_kind;      // +0x0c [V] 0..14: selects the base / draw-holster overlays (names in TU 506)
+    uint32_t m_subType;   // +0x10 [V] key of the sub-type overlay map 0x15b04faa
+};
+const Unk_WeaponDef* sub_06bfbf0(void* pWeapon);   // 0x6bfbf0
+// player.cpp (TU 482, not reconstructed).  [V abi]
+void*          sub_04a0d90(Character* pPlayer);   // 0x4a0d90 +0x58 of the snapshot of layer 0x7339d08c, else LookupPointer(0x3534aa56)
+const uint8_t* sub_04a0f10(Character* pPlayer);   // 0x4a0f10 +0x58 of that record (fallback the same); floats +0x14 / +0x18 read in TU 506
+uint32_t       sub_04a12f0(Character* pPlayer);   // 0x4a12f0 sub_06c11b0 of the player's slot +0x718 result, 0 without one
+// .data float of unknown owner compared in 0x4df380.  [V 0x4df3d9]
+extern float   g_1520268;
+// player-weapon-gets.cpp (TU 506): byte switch read by 0x4df380 (defined there).  [V 0x4df3cd]
+extern uint8_t g_15eac20;
+bool    sub_04df030(Character* pPlayer);                          // 0x4df030
+bool    sub_04df090(Unk_AnimStateLayer* pLayer);                  // 0x4df090
+void    sub_04df120(Unk_AnimStateLayer* pLayer);                  // 0x4df120
+void    sub_04df150(Unk_AnimStateLayer* pLayer, uint8_t value);   // 0x4df150
+void    sub_04df180(Character* pPlayer, float f);                 // 0x4df180
+void    sub_04df1b0(Character* pPlayer, float f);                 // 0x4df1b0
+void    sub_04df1e0(Character* pPlayer, bool b);                  // 0x4df1e0
+bool    sub_04df210(Character* pPlayer);                          // 0x4df210
+void    sub_04df230(Character* pPlayer, bool b);                  // 0x4df230
+bool    sub_04df260(Character* pPlayer);                          // 0x4df260
+float   sub_04df280(Character* pPlayer);                          // 0x4df280
+void    sub_04df380(Character* pPlayer);                          // 0x4df380
+void    sub_04df420(Character* pPlayer);                          // 0x4df420
+void    sub_04df440(float f);                                     // 0x4df440
+float   sub_04df450();                                            // 0x4df450
+void    sub_04df460(float f);                                     // 0x4df460
+float   sub_04df470(Character* pPlayer);                          // 0x4df470
+void    sub_04df490(Character* pPlayer);                          // 0x4df490
+float   sub_04df6c0(Unk_ProcessHandleRec* pWeaponRec, uint32_t weaponId, Character* pPlayer);   // 0x4df6c0 handle {rec, id} [V esi 32-bit]
+float   sub_04df7f0();                                                             // 0x4df7f0
+uint32_t sub_04df800(Unk_ProcessHandleRec* pWeaponRec, uint32_t weaponId, Character* pPlayer, uint32_t a); // 0x4df800
+void    sub_04dfa60(Character* pPlayer, void* pWeapon, uint32_t holster);          // 0x4dfa60
+void    sub_04dfae0(Character* pPlayer, const Unk_WeaponDef* pDef);                // 0x4dfae0
+void    WeaponSetWeaponOverlayBase(Character* pPlayer, void* pWeapon);             // 0x4dfb70
+void    WeaponSetWeaponOverlayDrawHolster(Character* pPlayer, const Unk_WeaponDef* pDef, uint32_t holster); // 0x4e0320
+void    sub_04e0470(Character* pPlayer);                          // 0x4e0470
+void    sub_04e04b0(Character* pPlayer);                          // 0x4e04b0
+void    sub_04e04f0(Character* pPlayer, uint32_t v);              // 0x4e04f0
+uint32_t sub_04e0520(Character* pPlayer);                         // 0x4e0520
+
 #endif // UNK_GAME_PLAYER_H

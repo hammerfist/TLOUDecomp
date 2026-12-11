@@ -2880,6 +2880,16 @@ struct Unk_9fa7b0_Data
     float   m_dc;   // +0xdc [V 0x51cec4] (1 - m_dc) scales the bow charge
     uint8_t pad_e0[4];
     float   m_e4;   // +0xe4 [V 0x51c984] bow charge 0..1 [I]
+    // Members below appended by o55-gply-10 (player-weapon-gets.cpp, TU 506).
+    uint8_t pad_e8[0x18];
+    float   m_100;  // +0x100 [V 0x4df636] eased towards a target by 0x4df490
+    uint8_t pad_104[4];
+    bool    m_108;  // +0x108 [V 0x4df1f5]
+    bool    m_109;  // +0x109 [V 0x4df245] set by 0x4df380 (read with m_108 as one U16 there)
+    bool    m_10a;  // +0x10a [V 0x4e0507]
+    uint8_t pad_10b;
+    float   m_10c;  // +0x10c [V 0x4df19f]
+    float   m_110;  // +0x110 [V 0x4df1cf]
 };
 Unk_9fa7b0_Data* sub_09fa7b0(void* pAnimControl);   // 0x9fa7b0
 // anim-control.cpp (TU 1114): creates layer layerId (kind 2 [I]) with priority 0xf [I].  [V 0x51cce6]

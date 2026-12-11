@@ -560,6 +560,9 @@ void     sub_0a7f5a0(Process* pProcess);                                     // 
 void     sub_0a7f5b0(Process* pProcess);                                     // 0xa7f5b0 KillTree when non-NULL
 void     sub_0a7f5c0(Unk_ProcessHandleRec* pRec, U32 id);                     // 0xa7f5c0 kill the process of a handle {rec, id}
 U32      sub_0a7f240(const Process* pProcess);                               // 0xa7f240 id (+0x18) of the current state's record
+bool     sub_0a7f180(const Process* p, StringId32 stateId);                  // 0xa7f180 current state id == stateId (process.cpp; appended by o55-gply-4)
+bool     sub_0a7f1b0(const Process* p, StringId32 stateId);                  // 0xa7f1b0 (process.cpp, same prototype as the definition; appended by o55-gply-6)
+Process* sub_0a6f4d0(Process* p);                                           // 0xa6f4d0 p when m_flags bit 0 is set, else NULL (process-tree.cpp; appended by o55-gply-4)
 void     sub_0a7f3f0(Process* pProcess, void* pLevel);                       // 0xa7f3f0 attach to / detach from a level
 void     sub_0a802f0(Process* pProcess, StringId32 userId);                  // 0xa802f0 set user id (+0xa8)
 void*    sub_0a7dd80(const Process* pProcess);                              // 0xa7dd80 current state object (+0x90)->+0, NULL without a state block
@@ -812,8 +815,11 @@ static inline Process* Unk_ProcessFromHandleNoMark(Unk_ProcessHandleRec* pRec, U
 // definition 0xa7f180).  Declared by o55-gnet-2.
 bool sub_0a7f180(const Process* p, StringId32 stateId);
 
-Process* sub_0a6f4d0(Process* p);                                           // 0xa6f4d0 p when m_flags bit 0 is set, else NULL (process-tree.cpp; appended by o55-gply-4)
-
-bool     sub_0a7f1b0(const Process* p, StringId32 stateId);                  // 0xa7f1b0 (process.cpp, same prototype as the definition; appended by o55-gply-6)
+// process.cpp (TU 1220) 0xa7e280: leave the context process's critical section (pairs with
+// sub_0a7e220); same prototype as the definition.  Appended by o55-gply-10.
+void sub_0a7e280(const char* file, int line, const char* func);
+// process.cpp 0xa7de20: at least *pFrames clock frames since *pStart (same prototype as the
+// definition).  Appended by o55-gply-10.
+bool sub_0a7de20(const Process* p, const I32* pFrames, const I32* pStart);
 
 #endif // UNK_PROCESS_H

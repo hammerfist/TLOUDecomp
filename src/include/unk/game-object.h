@@ -1837,14 +1837,17 @@ float sub_0866d50(const Unk_PointCurve* pCurve);            // 0x866d50 x of the
 void sub_07dde20(NdGameObject* pObj, U32 id, bool apply);   // select the shimmer setting [I]
 void sub_07ddf80(NdGameObject* pObj, float intensity);      // shimmer intensity [I]
 
+// draw-control.cpp (TU 1266) 0xad0930: applies a flag word to every mesh entry of a draw control
+// (+0x18 entries of 0x210 bytes, +0x20 count); role [I].  Appended by o55-gply-3 (flashlight.cpp).
+void sub_0ad0930(void* pDrawControl, U32 flags);
 // nd-game-object.cpp (TU 818); same prototypes as the definitions / nd-drawable-object.cpp's
 // declaration.  Declared by o55-gint-1 for conversation-piece.cpp.
 void sub_07e0100(NdGameObject* pObj, bool b);   // enable the nav blocker [I]
 void sub_07e8f60(NdGameObject* p);              // called after the Active update [I]
 
-// draw-control.cpp (TU 1266) 0xad0930: applies a flag word to every mesh entry of a draw control
-// (+0x18 entries of 0x210 bytes, +0x20 count); role [I].  Appended by o55-gply-3 (flashlight.cpp).
-void sub_0ad0930(void* pDrawControl, U32 flags);
+// character.cpp (TU 801); same prototypes as the definitions.  Declared by o55-gnet-2.
+void sub_07c2580(float yaw, float pitch, Character* self);   // angle limits +0x57c / +0x580 [I]
+void sub_07c25a0(Character* self, const Unk_Vec4* pDir);     // facing direction +0x590 [I]
 
 // character-util.cpp (TU 30), appended by o55-gply-3.  Custom attach point specs: array
 // {specs, count}, 0x20-byte entries [V 0x37949, 0x37a99..0x37b30].
@@ -1870,10 +1873,6 @@ bool sub_0037b70(Process* pObj);   // 0x37b70
 class Unk_147b9b8;
 Unk_147b9b8* sub_0066cb0();
 
-// character.cpp (TU 801); same prototypes as the definitions.  Declared by o55-gnet-2.
-void sub_07c2580(float yaw, float pitch, Character* self);   // angle limits +0x57c / +0x580 [I]
-void sub_07c25a0(Character* self, const Unk_Vec4* pDir);     // facing direction +0x590 [I]
-
 // Callees of process-pickup.cpp (TU 362), appended by o55-gint-2.  Prototypes as declared
 // locally by nd-game-object.cpp / nd-attachable-object.cpp / character.cpp; roles [I].
 void sub_0ad2480(void* pDrawControl);                 // draw-control.cpp
@@ -1890,12 +1889,16 @@ void sub_09f6ee0(void* pJoints, Unk_Mat44* pOut, U32 index);   // TU 1113: joint
 void sub_0a1f8d0(void* p, const Locator* pLoc, const Locator* pJointLocs, U32 count, void* p70,
                  void* p140);                          // TU 1144 (7 arguments: [rsp] at 0x2d7fb3)
 
-// character.cpp (TU 801), same prototype as the definition.  Appended by o55-gmel-1.
-bool sub_07c0330(Character* self);   // 0x7c0330
-
 // nd-game-object.cpp (TU 818): attach system of the object (+0x168), same prototype as the
 // definition.  Appended by o55-ganim-1 for t1ps4/game/anim/gesture-util.cpp.
 void* sub_07e3df0(NdGameObject* pObj);   // 0x7e3df0
+
+// character.cpp (TU 801), same prototype as the definition.  Appended by o55-gmel-1.
+bool sub_07c0330(Character* self);   // 0x7c0330
+
+// nd-game-object.cpp (TU 818) 0x7e99a0: NdGameObject::Active's Update body, same prototype as
+// the definition.  Appended by o55-gply-10 (process-character-sync.cpp calls it first).
+void sub_07e99a0(U8* pState);
 
 // nd-game-object.cpp (TU 818): same prototypes as the definition (0x7e29c0) and as that file's
 // local declaration (0x7fe830, TU 831, not reconstructed; roles [I]).  Appended by o55-gint-5
