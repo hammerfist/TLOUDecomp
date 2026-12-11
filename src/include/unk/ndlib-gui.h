@@ -31,19 +31,20 @@ struct Unk_HudDrawItem : Unk_HudListNode {
 // constructor's values are stored before the copy [V 0xaf0a4e..0xaf0ae3].  The copy skips
 // +0x44..+0x4f (padding before the 16-byte aligned rows), so the rows are a non-trivial type.
 struct Unk_HudTextParams {
-    uint8_t  m_00[8];          // +0x00 not set by the constructor
+    float    m_00[2];          // +0x00 not set by the constructor; position x, y [V nd-hud.cpp 0xaf4a3f] (render-8: was uint8_t[8])
     float    m_08[4];          // +0x08 [V] {0, 0, 0, -1}
-    uint32_t m_18;             // +0x18 [V] 0
+    float    m_18;             // +0x18 [V] 0; stored as float by nd-hud.cpp 0xaf4c23 (render-8: was uint32_t)
     float    m_1c;             // +0x1c [V] -1.0
-    uint8_t  m_20[0xc];        // +0x20 not set by the constructor
+    float    m_20[2];          // +0x20 not set by the constructor; scale x, y [V 0xaf4a67] (render-8: was part of uint8_t[0xc])
+    uint32_t m_28;             // +0x28 packed colour, -1 = white [V 0xaf49c4, 0xaf4dbc] (render-8)
     float    m_2c;             // +0x2c [V] 1.0
-    uint8_t  m_30[4];          // +0x30 not set by the constructor
+    uint32_t m_30;             // +0x30 not set by the constructor; 1 in nd-hud.cpp [V 0xaf4a5a] (render-8: was uint8_t[4])
     uint32_t m_34;             // +0x34 [V] 0
     uint64_t m_38;             // +0x38 [V] 0
     uint32_t m_40;             // +0x40 [V]
     Unk_Vec4 m_rows[4];        // +0x50 [V] identity rows (a 4x4 matrix [I])
     float    m_90;             // +0x90 [V] 1.0
-    uint32_t m_94[4];          // +0x94 [V] 0
+    float    m_94[4];          // +0x94 [V] 0; +0x94 / +0x98 box width / height, read back after drawing [V 0xaf4af0] (render-8: was uint32_t)
     uint32_t m_a4;             // +0xa4 [V] 0
 
     Unk_HudTextParams()

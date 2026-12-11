@@ -27,6 +27,7 @@
 #include "unk/corelib-memory.h"  // operator new[](size, const Unk_AllocContext*)
 #include "unk/game-cover.h"      // Unk_CoverList ('ListArray')
 #include "unk/game-net.h"        // g_158d680, sub_03145e0, sub_031bfe0
+#include "unk/foreground.h"      // g_17a8d00
 #include "unk/gamelib-script.h"  // sub_079f6c0
 #include "unk/level.h"           // Level, sub_079bb70
 #include "unk/ndlib-io.h"        // g_179f820, g_1520720
@@ -415,7 +416,7 @@ void Unk_14a7f10::RegisterToFgDrawMgr(const char* pMeshName)
     }
 
     Unk_FgGeometry* pGeo = (Unk_FgGeometry*)sub_09cb590((const Unk_MeshRes*)pMesh);
-    m_1698 = AllocateInstance(g_17a8d00, m_1690);
+    m_1698 = AllocateInstance(&g_17a8d00, m_1690);
     RECON_ASSERT(m_1698, "m_pInstance", MENU_TREASURE_SCENE_FILE, "RegisterToFgDrawMgr", 0xc8);
     RECON_ASSERT(pMesh->m_prototypeId, "pArtItemGeo->m_prototypeId", MENU_TREASURE_SCENE_FILE,
                  "RegisterToFgDrawMgr", 0xca);
@@ -440,7 +441,7 @@ void Unk_14a7f10::sub_02fd3f0()
         Unk_FgMaterialList* pList = m_1698->m_pGeo->m_pMaterials;
         for (uint32_t i = 0; i < pList->m_numEntries; i++)
             sub_0b6c010(pList->m_pEntries[i].m_pMaterial, &m_16c0, TreasureCbIndex(m_16c0));
-        sub_0ac0cb0(g_17a8d00, m_1698, m_1690, m_16a8);
+        sub_0ac0cb0(&g_17a8d00, m_1698, m_1690, m_16a8);
         m_1698 = NULL;
     }
     if (m_1690) {
@@ -479,7 +480,7 @@ Unk_Mat44 Unk_14a7f10::sub_02fd4c0() const
 void Unk_14a7f10::sub_02fd990()
 {
     if (m_1698) {
-        sub_0ac0e80(g_17a8d00, m_1698, m_1690);
+        sub_0ac0e80(&g_17a8d00, m_1698, m_1690);
         m_1698->m_flags |= 2;
     }
 }

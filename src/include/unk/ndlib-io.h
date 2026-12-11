@@ -1319,7 +1319,7 @@ uint32_t sub_0b048a0(void **pOut, uint32_t max);                         // 0x0b
 bool     sub_0b04980(Unk_Package *pPackage, void *pVramTable);           // 0x0b04980 begin VRAM part [I]
 void     sub_0b04a90(void *pPage, uint32_t size, uint32_t offset);       // 0x0b04a90 VRAM data page
 void     sub_0b04f60(void);                                              // 0x0b04f60 VRAM part complete [I]
-void     sub_0b07070(void* pTexMgr, int32_t a);                          // 0x0b07070
+void     sub_0b07070(void* pTexMgr, const Unk_StreamingState* pState);   // 0x0b07070 (render-9: rsi passed on as a pointer)
 // TU 1094 (no path): byte read by sub_0a593f0.
 extern uint8_t g_181a84d;
 // TU 725: snprintf into a 0x400-byte buffer (same as script-manager.cpp's local declaration).
