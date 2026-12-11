@@ -954,4 +954,49 @@ extern uint8_t g_15f8988[];
 extern Unk_StateRecord g_15f8b48;   // state record 'Player' / 'Melee' [N registration 0x5eb9db]
 bool sub_05eb200(Process* p);       // 0x5eb200 request the Player::Melee state
 
+// Appended by o55-gunk-4 for TU 592 (src/unsorted/tu_0592.cpp, melee utilities).  [V abi]
+// process-melee-action.cpp (TU 588, not reconstructed).
+float sub_05d2340(void* p, float f);                    // 0x5d2340 (the record object of sub_05d23c0)
+bool  sub_05e3010(const uint32_t* a, const uint32_t* b);   // 0x5e3010 a[0] != 0 && a[0] == b[0] && a[1] == b[1]
+const void* sub_05e3330();                              // 0x5e3330 &g_15f8aa8: type record class of the
+                                                        //   melee action's snapshot (index +0x14) [V 0x5ed7b6]
+Character*  sub_05d51a0(void* pMeleeAction);            // 0x5d51a0 slot +0x60 of the +0x240 object, NULL without
+Unk_14c4430* sub_05e17c0(void* pMeleeAction, Process* p);   // 0x5e17c0 the +0x230 / +0x238 / +0x240 control of p
+bool  sub_05e2ec0(void* pMeleeAction, Process* p);      // 0x5e2ec0
+// player.cpp (TU 482, not reconstructed): slots +0x80 / +0x88 of the player's +0x1180 object.
+bool  sub_04a0870(Process* pPlayer);                    // 0x4a0870 (false without the object)
+void* sub_04af130(Process* pPlayer);                    // 0x4af130
+// vehicle/horse.cpp (TU 648, not reconstructed): checked downcast (type test at 0x66835a). [V]
+Process* sub_06682d0(void* p, uint32_t b);              // 0x6682d0
+// TU 78 (no path, not reconstructed): an index (> 0, >= 2, >= 3 tested) of the difficulty
+// settings; rdi = &g_15198f8 is not read.  [V 0x72e80]
+struct Unk_15198f8;
+int32_t sub_0072e80(const Unk_15198f8* pDifficulty);    // 0x72e80
+// TU 592 functions not reconstructed, called from it: the melee status of p written to *pOut
+// (+0 .. +0xc zeroed / written [V 0x5ed1e4, 0x5ed299]).  Field roles UNRESOLVED.
+struct Unk_MeleeStatus
+{
+    uint32_t field_00;   // +0x00 [V] compared with Process::field_a8 by 0x5edbe0
+    uint32_t field_04;   // +0x04 [V]
+    uint32_t field_08;   // +0x08 [V]
+    uint32_t field_0c;   // +0x0c [V]
+};
+void sub_05ed1d0(Process* p, Unk_MeleeStatus* pOut);    // 0x5ed1d0
+// TU 592 (src/unsorted/tu_0592.cpp), called from other TUs.
+bool sub_05ebde0(NdGameObject* pObj);                   // 0x5ebde0
+bool sub_05ec140(bool def, const uint8_t* pRec, NdGameObject* pObj);   // 0x5ec140
+float sub_05ec300(const uint8_t* pRec, float a, float b);              // 0x5ec300
+float sub_05ec380(NdGameObject* pObj, uint32_t animId, float f);       // 0x5ec380
+const void* sub_05ec450(StringId32 id, Process* a, Process* b);        // 0x5ec450
+uint8_t sub_05ec7f0(Process* p);                         // 0x5ec7f0
+bool sub_05ec880(Character* p);                          // 0x5ec880
+void sub_05ecfe0(Character* p);                          // 0x5ecfe0
+int32_t sub_05ed060(Character* p, Process* pOther);      // 0x5ed060
+Character* sub_05ed0d0(Process* pExclude, Process* p);   // 0x5ed0d0
+Unk_ProcessHandle sub_05ed730(Process* p);               // 0x5ed730
+Unk_ProcessHandle sub_05ed840(Process* p);               // 0x5ed840
+bool sub_05edb80(Process* p);                            // 0x5edb80
+bool sub_05edbe0(Process* p);                            // 0x5edbe0
+int32_t sub_05edc80(Process* p, int32_t damage);         // 0x5edc80
+
 #endif // UNK_GAME_PLAYER_H

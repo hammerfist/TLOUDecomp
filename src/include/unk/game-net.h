@@ -869,4 +869,8 @@ bool sub_05ed9f0(Process* p);                                      // 0x5ed9f0
 // pointer to a 32-bit value (reads *p) [V 0x41c3a3].
 void sub_041c2f0(Unk_NetPlayerTracker* t, const int32_t* p);        // 0x41c2f0
 
+// Appended by o55-gunk-4 for tu_0592.cpp: net-game-manager.cpp (TU 424), called on g_15d5d40
+// (same declaration as the file-local one in net-character-reaction.cpp).  [V abi]
+bool sub_03eb200(void* pMgr);                                       // 0x3eb200
+
 #endif // UNK_GAME_NET_H
