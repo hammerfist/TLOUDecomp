@@ -1335,4 +1335,24 @@ void* sub_00c2b20(Character* pNpc);                                         // 0
 void  sub_01c19f0(void* p, Character* pNpc);   // 0x1c19f0 +0x345 = 1 (pNpc unused)
 void  sub_01c1a00(void* p, Character* pNpc);   // 0x1c1a00 +0x345 = 0, then pNpc's slot +0x7f0
 
+// Appended by o55-gbeh-8 (behavior-melee-approach.cpp, TU 148).  [V abi]; roles [I].
+// npc.cpp (TU 105): the NPC's melee magnet (tail call sub_05b1b60, NULL without one), and two
+// wrappers that call melee-magnet.cpp 0x5b2bb0 / 0x5b2c00 on it with (id, pNpc); false without it.
+void* sub_00a0930(Character* pNpc);           // 0xa0930
+bool  sub_00a0900(Character* pNpc, U32 id);   // 0xa0900
+bool  sub_00a0a00(Character* pNpc, U32 id);   // 0xa0a00
+// nav-character.cpp (TU 874).
+void* sub_0869610(Character* pNpc);                        // 0x869610 returns pNpc + 0x770 (float +0xac read/written)
+void  sub_0869620(Character* pNpc, const Unk_Vec4* pPos);   // 0x869620
+void  sub_08699c0(Character* pNpc, const Unk_Vec4* pPos, const Unk_NavMoveParams* pParams);   // 0x8699c0 (cf. sub_0869710)
+// look-aim.cpp (TU 209): look at a process (vt_1494d00, 0x20 bytes; the constructor 0x1aa500 stores
+// the process's handle {+0x78, +0x8c} at +0x08/+0x10 and 0 at +0x18, without a NULL test). [V]
+class Unk_LookAimMode_1494d00 : public Unk_LookAimMode
+{
+public:
+    Unk_LookAimMode_1494d00(Process* pProcess);   // 0x1aa500
+    Unk_ProcessHandle m_hObj;      // +0x08 [V]
+    U32               field_18;    // +0x18 [V] 0
+};
+
 #endif // UNK_GAME_AI_H

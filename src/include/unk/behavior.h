@@ -393,3 +393,25 @@ struct Unk_EnvMoveCandidates
 // TU 154 passes +0x128, 0, 0. [V abi: 6 register arguments, one stack eightbyte read]
 bool sub_011fbb0(Unk_Npc* pNpc, const Unk_PathWaypoints* pPath, Unk_EnvMoveCandidates* pOut, I32* pCount,
                  I32 maxCount, void* p5, I32 a6, I32 a7);
+
+// ---------------------------------------------------------------------------
+// Appended by o55-gbeh-8 for behavior-melee-approach.cpp (TU 148); the AI skills 0x2418c0, 0x25b900,
+// 0x26c050 and 0x2751c0 call CreateMeleeAdvanceBehavior.
+// ---------------------------------------------------------------------------
+struct Unk_MeleeAdvanceSettings;   // record at config +0x00 (fields in behavior-melee-approach.cpp)
+// The 'pConfig' of CreateMeleeAdvanceBehavior [N member names m_frenzy, m_bloaterCharge from its
+// assert]; type name [I].  The behaviours copy 0x1a bytes (the data size: the user-provided
+// constructor makes it non-POD) [V 0x119e84]; the constructor clears the fields [V 0x119ed9].
+struct Unk_MeleeAdvanceConfig
+{
+    Unk_MeleeAdvanceConfig() : m_pSettings(NULL), m_frenzy(false), m_bloaterCharge(false)
+    {
+        m_hTarget.m_pRec = NULL;
+        m_hTarget.m_id = 0;
+    }
+    const Unk_MeleeAdvanceSettings* m_pSettings;   // +0x00 [V]
+    Unk_ProcessHandle               m_hTarget;     // +0x08 [V] the process to attack
+    bool                            m_frenzy;      // +0x18 [V][N]
+    bool                            m_bloaterCharge;   // +0x19 [V][N]
+};
+Behavior* CreateMeleeAdvanceBehavior(const Unk_MeleeAdvanceConfig* pConfig);   // 0x11bd50 [N]

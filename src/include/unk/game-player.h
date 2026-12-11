@@ -1131,4 +1131,11 @@ public:
 static_assert(offsetof(Unk_14b8110, m_450) == 0x450, "Unk_14b8110 layout");
 static_assert(sizeof(Unk_14b8110) == 0x4a0, "Unk_14b8110 size");
 
+// Appended by o55-gbeh-8 for ai/behavior/behavior-melee-approach.cpp (TU 148).  [V abi]; roles [I].
+// player/melee/melee-magnet.cpp: the melee magnet of a process (NULL without one), and an update
+// of a magnet with a settings id and the NPC (rdx dereferenced).
+struct Process;
+void* sub_05b1b60(Process* pProcess);                          // 0x5b1b60
+void  sub_05b2d60(void* pMagnet, uint32_t id, Process* pNpc);   // 0x5b2d60
+
 #endif // UNK_GAME_PLAYER_H

@@ -543,4 +543,9 @@ bool sub_0bbf1b0(uint32_t nameId);                                  // 0xbbf1b0 
 typedef void (*Unk_ScriptSymbolFn)(void *ctx, uint32_t nameId, uint32_t typeId, uint64_t value);
 void sub_0bbf910(Unk_ScriptSymbolFn fn, uint32_t moduleId, void *ctx);   // 0xbbf910
 
+// Appended by o55-gbeh-8 (behavior-melee-approach.cpp): script-manager.cpp message channel
+// g_153bad8: set to 0x11 (0xbbbb70) / to `channel` (0xbbbb80); defined there.
+void sub_0bbbb70(void);                     // 0xbbbb70
+void sub_0bbbb80(uint32_t channel);         // 0xbbbb80
+
 #endif // UNK_SCRIPT_H

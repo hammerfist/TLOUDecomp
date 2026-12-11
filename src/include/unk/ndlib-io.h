@@ -1371,4 +1371,7 @@ void  sub_0bcbce0(uint32_t *addr, const uint32_t *defaultValue);          // 0x0
 void  sub_0bca830(uint32_t nameId, uint32_t *addr, const uint32_t *value, uint32_t priority,
                   const int32_t *duration, float blend);                   // 0x0bca830 timed setting
 
+// Appended by o55-gbeh-8: clock.cpp (TU 1215 area), defined in src/shared/ndlib/process/clock.cpp.
+float sub_0a75130(const int32_t *pStamp);                                  // 0x0a75130 seconds left until the stamp
+
 #endif // UNK_NDLIB_IO_H
