@@ -1433,3 +1433,10 @@ extern uint8_t g_167b120[];
 // its parent space and +0x740/+0x750) [V 0x86bdf0].  Appended by o55-ganim-1 for
 // t1ps4/game/anim/gesture-util.cpp, which reads only its position.  Role UNRESOLVED.
 Locator sub_086bdf0(NdGameObject* pChar);   // 0x86bdf0
+
+// Appended by o55-gply-7 for player/cover-ap-tracker.cpp (TU 457).  Not reconstructed.
+// TU 905: the two end points of a cover pack: +0xe0 / +0xf0 when +0x100 is set (true), else the
+// world position of the pack's frame (+0x20) twice (false). [V 0x8a8880]
+bool     sub_08a8880(const Unk_CoverActionPack* pAp, Unk_Vec4* pA, Unk_Vec4* pB);
+// TU 896: local +Z axis of the pack's frame (+0x20) in world space, sret. [V 0x898be0]
+Unk_Vec4 sub_0898be0(const Unk_ActionPack* pAp);

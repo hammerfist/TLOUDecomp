@@ -130,4 +130,9 @@ bool    sub_0496b10(void* pEdges, const Locator& loc, BoundFrame* pFrame, Unk_Fe
 // [V 0x58033b]).  [V abi 0x495670]
 Locator sub_0495670(Locator loc, const Unk_FeatureEdgeRef* pEdge);
 
+// Appended by o55-gply-7 (cover-ap-tracker.cpp 0x43b470): player-jump.cpp (TU 572), not
+// reconstructed.  The four vectors and the up vector arrive by value (hidden copies), the result
+// point through pOut, the angle (45.0 at the caller) in xmm0; bool in al.  Roles [I]. [V abi]
+bool sub_059bc50(Unk_Vec4 a, Unk_Vec4 b, Unk_Vec4 c, Unk_Vec4 d, Unk_Vec4* pOut, Unk_Vec4 up, float angle);
+
 #endif // UNK_PLAYER_JUMPS_H

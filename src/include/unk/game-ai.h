@@ -1101,4 +1101,11 @@ public:
     Unk_Ray* GetRay(U32 index);   // 0x20a010 [string-evidence]
 };
 
+// Appended by o55-gply-7 for player/cover-ap-tracker.cpp (TU 457).  Not reconstructed.
+// cover-controller.cpp (TU 202): reference frame of a cover pack for a kind (sret BoundFrame).
+// [V abi 0x197230]  Name [curated, string-evidence].
+BoundFrame GetApReferenceForCover(const Unk_CoverActionPack* pAp, U32 kind, float f);
+// npc.cpp (TU 105): predicate on the NPC (bool in al) [V 0xc42f0].  Role UNRESOLVED.
+bool       sub_00c42f0(Character* pNpc);
+
 #endif // UNK_GAME_AI_H

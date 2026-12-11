@@ -481,4 +481,8 @@ void sub_086a760(Unk_NavCharacter* pChar);   // 0x86a760 sets bit 7 of byte +0x5
 // 0x8729f0: (+0x600)->+0x10 non-NULL and its +0x10 == g_1512f88.  Role UNRESOLVED.
 bool sub_08729f0(const Unk_NavCharacter* pChar);
 
+// Appended by o55-gply-7 (cover-ap-tracker.cpp): nav-character.cpp (TU 874), tail-calls 0x87f260 on
+// (+0x600).  The result goes to sub_00c81a0 (an action pack).  [V 0x8688a0]
+Unk_ActionPack* sub_08688a0(Unk_NavCharacter* pChar);
+
 #endif // UNK_AI_CONTROLLER_H

@@ -73,6 +73,13 @@ struct Unk_CoverApRef
     Unk_Vec4              field_30;   // +0x30 [V] dotted with the other record's +0x30 by sub_043bc60
     Unk_ProcessHandleRec* field_40;   // +0x40 [V] handle record (resolved by sub_043bc60)
     uint32_t              field_48;   // +0x48 [V] process id
+
+    // Constructors (cover-ap-tracker.cpp, o55-gply-7): the default one only clears the handle
+    // [V 0x43a340, 0x43ba60]; the other orders the end points by the normal, stores the point of
+    // the segment closest to pPos in the XZ plane at +0x20 and the handle of pProcess. [V 0x43d420]
+    Unk_CoverApRef() : field_40(0), field_48(0) {}
+    Unk_CoverApRef(const Unk_Vec4& p0, const Unk_Vec4& p1, const Unk_Vec4& normal, const Unk_Vec4& pos,
+                   class Process* pProcess);   // 0x43d420
 };
 // Same record as b (dot of +0x30 above a, then more tests); third argument a bool. [V abi]
 bool           sub_043bc60(const Unk_CoverApRef* a, const Unk_CoverApRef* b, bool c, float f0, float f1);
@@ -522,5 +529,17 @@ public:
 // flag g_15f5480 picks which one answers).  Caller 0x56b390 stores it at +0x20.  [V 0x522450]
 Unk_AimRecoilBase* sub_0522450();
 extern bool g_15f5480;   // [V] only read, in player-aim-recoil.cpp (no writer found)
+
+// Appended by o55-gply-7 (cover-ap-tracker.cpp): player.cpp (TU 482), not reconstructed.  The
+// player's vf_1a0 value, adjusted by a DC record looked up by id (+0x27d0, default 0x234be76d);
+// float in xmm0.  Role [I]: a cover search scale. [V 0x4a4c20]
+float sub_04a4c20(Character* pPlayer);
+
+// Appended by o55-gply-7 (player-climb-action.cpp): player.cpp (TU 482), not reconstructed.
+// The player's move sequencer (+0x1e28) [V 0x49dc80]; the current state instance of the anim
+// layer 0x7339d08c (or NULL) whose +0x0c is its state id [V 0x4a0f70, 0x573942].
+class PlayerMoveSequencer;   // unk/gamelib-player.h
+PlayerMoveSequencer* sub_049dc80(Character* pPlayer);   // 0x49dc80
+void*                sub_04a0f70(Character* pPlayer);   // 0x4a0f70
 
 #endif // UNK_GAME_PLAYER_H
