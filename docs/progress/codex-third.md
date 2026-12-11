@@ -502,4 +502,4 @@
   unresolved.
 - ABI check found no contradiction. The TU compiles with `MATCH`; global
   `tlou.py check` exits 0. No behavioral verification was run.
-- Implementation commit: pending.
+- Implementation commit: `b67cb39` (`Reconstruct TU16 field getter at 0x29590`).
