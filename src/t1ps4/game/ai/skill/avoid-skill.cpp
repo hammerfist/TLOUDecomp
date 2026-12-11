@@ -1,4 +1,4 @@
-// t1ps4/src/game/ai/skill/avoid-skill.cpp (TU 300, 0x270cc0..0x271547, 24 functions; 20
+// t1ps4/src/game/ai/skill/avoid-skill.cpp (TU 300, 0x270cc0..0x271547, 24 functions; all
 // reconstructed here).  Reconstruction by o55-gai-4.  Path from the assert strings in
 // FindAvoidObject (0x270db7).
 //
@@ -13,12 +13,10 @@
 // (state name), FindAvoidObject (assert function name, expressions 'pEntity' and
 // 'pEntity->IsValid()').  The state class name is a placeholder.
 //
-// Left out (released): 0x271150, 0x2711d0 (no callers; same body as the state's Eval), 0x271250
-// (start or retarget the BehaviorAvoid child) and 0x271460 (the state's Eval).  They build and
-// copy a BehaviorAvoid::Params (constructor 0x1235d0, BehaviorAvoid constructor 0x125860, type id
-// 0x15a00e3f), whose layout is a file-local class of behavior-avoid.cpp; it must move to a
-// shared header first (that file's own note proposes unk/behavior.h).  Eval is declared below
-// so the state class is complete; it has no definition in this file.
+// 0x271150, 0x2711d0, 0x271250 and the state's Eval 0x271460 completed by o55-gai-5 (24 of 24)
+// once BehaviorAvoid moved to unk/behavior-params.h.  0x271250 and FindAvoidObject do not use
+// their `this`: the callers leave rdi undefined (dead argument), so which class owns 0x271150,
+// 0x2711d0 and 0x271250 is not visible in the code; they are AvoidSkill members here [I].
 #include <stddef.h>
 #include <stdint.h>
 
@@ -29,6 +27,7 @@
 #include "unk/game-object.h"      // Character, NdLocatableObject
 #include "unk/gamelib-script.h"   // sub_0bebb00
 #include "unk/behavior.h"         // Behavior, Unk_Npc, Unk_NpcAsCharacter
+#include "unk/behavior-params.h"  // BehaviorAvoid
 #include "unk/game-ai.h"          // knowledge entity list, sub_020aed0, sub_020c870, sub_0869fc0
 #include "unk/ai-coordinator.h"   // Unk_ProcessFromHandleNoCheck
 #include "unk/game-skill.h"       // Unk_Skill, Unk_SkillState, Unk_SkillStateDesc
@@ -71,6 +70,7 @@ static inline Fn Unk_Slot(const void* p, size_t offset)
 }
 
 static const U32 kCharacterTypeId = 0xa5a63e9b;   // type id tested on the entity's process [I name]
+static const U32 kBehaviorAvoidTypeId = 0x15a00e3f;   // BehaviorAvoid (behavior-avoid.cpp)
 
 // ---------------------------------------------------------------------------
 
@@ -89,6 +89,9 @@ public:
 
     NdLocatableObject* FindAvoidObject(Unk_Npc* pNpc);
     void sub_02710e0();
+    bool sub_0271150(Unk_Npc* pNpc);
+    bool sub_02711d0(Unk_Npc* pNpc);
+    void sub_0271250(Unk_Npc* pNpc, const BehaviorAvoid::Params* pParams);
 
     U8   m_active;   // +0x7f (the base's tail padding) [V] latched by Think, set by OnEnter, cleared by OnExit [I name]
     U8   field_80;   // +0x80 [V] set by vf_48, cleared by OnEnter (compared with 0: a byte, not a bool [I])
@@ -101,7 +104,8 @@ public:
     virtual ~Unk_AvoidState();
     virtual void OnEnter();
     virtual void OnExit();
-    virtual bool Eval();   // 0x271460, not reconstructed (see the file header)
+    virtual bool Eval();
+    AvoidSkill* Self() const { return (AvoidSkill*)m_pOwner; }
     virtual void vf_38();
     virtual void vf_40();
 };
@@ -206,6 +210,53 @@ void AvoidSkill::vf_80()
 {
 }
 
+// @func 0x00271150
+// No callers or table references; the same code as 0x2711d0 and the state's Eval.  With an
+// object to avoid: run a BehaviorAvoid away from it (radius 3), true.
+bool AvoidSkill::sub_0271150(Unk_Npc* pNpc)
+{
+    NdLocatableObject* pObj = FindAvoidObject(pNpc);
+    if (pObj == NULL)
+        return false;
+    BehaviorAvoid::Params params;
+    params.m_hObjRec = pObj->m_pHandle;
+    params.m_hObjId = pObj->field_8c;
+    params.field_40 = 3.0f;
+    sub_0271250(pNpc, &params);
+    return true;
+}
+
+// @func 0x002711d0
+// No callers or table references; the same code as 0x271150.
+bool AvoidSkill::sub_02711d0(Unk_Npc* pNpc)
+{
+    NdLocatableObject* pObj = FindAvoidObject(pNpc);
+    if (pObj == NULL)
+        return false;
+    BehaviorAvoid::Params params;
+    params.m_hObjRec = pObj->m_pHandle;
+    params.m_hObjId = pObj->field_8c;
+    params.field_40 = 3.0f;
+    sub_0271250(pNpc, &params);
+    return true;
+}
+
+// @func 0x00271250
+// Give a running BehaviorAvoid child of the NPC's root behaviour the new parameters; otherwise
+// replace the child with a new BehaviorAvoid.  `this` is unused.
+void AvoidSkill::sub_0271250(Unk_Npc* pNpc, const BehaviorAvoid::Params* pParams)
+{
+    Behavior* pChild = Unk_NpcBehavior(pNpc)->m_pChildBehavior;
+    if (!pChild || !sub_0bebb00(pChild->field_18, kBehaviorAvoidTypeId) ||
+        pChild->m_status == Behavior::kStatusFailed || pChild->m_status == Behavior::kStatusCompleted) {
+        Unk_NpcBehavior(pNpc)->sub_010df00(pNpc);
+        BehaviorAvoid* pNew = new BehaviorAvoid(pParams);
+        Unk_NpcBehavior(pNpc)->ChangeChildBehavior(pNpc, pNew);
+    } else {
+        ((BehaviorAvoid*)pChild)->m_params = *pParams;
+    }
+}
+
 // @func 0x00271350
 // The state's create function (registered with g_1588340).
 static Unk_SkillState* CreateAvoidState(const Unk_SkillStateDesc* pDesc, void* pBuf)
@@ -244,6 +295,22 @@ void Unk_AvoidState::OnExit()
     Unk_Npc* pNpc = GetNpc();
     Unk_NpcBehavior(pNpc)->DestroyChildBehavior(pNpc);
     sub_0869fc0(Unk_NpcAsCharacter(pNpc), 4.0f);
+}
+
+// @func 0x00271460
+// Update: keep avoiding the nearest object (radius 3); false once there is none.
+bool Unk_AvoidState::Eval()
+{
+    Unk_Npc* pNpc = GetNpc();
+    NdLocatableObject* pObj = Self()->FindAvoidObject(pNpc);
+    if (pObj == NULL)
+        return false;
+    BehaviorAvoid::Params params;
+    params.m_hObjRec = pObj->m_pHandle;
+    params.m_hObjId = pObj->field_8c;
+    params.field_40 = 3.0f;
+    Self()->sub_0271250(pNpc, &params);
+    return true;
 }
 
 // @func 0x002714e0

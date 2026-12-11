@@ -121,3 +121,77 @@ public:
 
     U8 data_38[0x178];   // +0x38 UNRESOLVED; size 0x1b0 [V new 0x1b0 at 0x12be7f]
 };
+
+
+// BehaviorAvoid (behavior-avoid.cpp TU 153; type id 0x15a00e3f, vtable 0x1483168, 0x160 bytes,
+// type-system.md).  Moved from behavior-avoid.cpp by o55-gai-5 so avoid-skill.cpp (TU 300) can build
+// and copy its parameters; layout and roles as reconstructed by o55-gbeh-3.  The parameter
+// constructor 0x1235d0 is also called by 0x25c350 and 0x26c8b0.
+class BehaviorAvoid : public BehaviorFsm
+{
+public:
+    // 0xb0 bytes [V: members up to +0xa0, 16-byte aligned].  No explicit padding members: the
+    // assignment in 0x271250 copies only the fields (typeId and handle as single words). [V]
+    struct Params
+    {
+        U32                   m_typeId;      // +0x00 [V][N]
+        Unk_ProcessHandleRec* m_hObjRec;     // +0x08 [V] object to avoid (handle record)
+        U32                   m_hObjId;      // +0x10 [V] its process id
+        Unk_Vec4              field_20;      // +0x20 [V] point to avoid when there is no object
+        Unk_Vec4              field_30;      // +0x30 [V] avoid direction (used when non-zero)
+        float                 field_40;      // +0x40 [V] radius (6.0)
+        float                 field_44;      // +0x44 [V] margin (1.0): blocked when farther than radius - margin
+        U8                    field_48_0 : 1;   // +0x48 bit 0 [V] never hurry
+        U8                    field_48_1 : 1;   //        bit 1 [V] always hurry (cleared by Reset)
+        U8                    field_48_2 : 1;   //        bit 2 [V] no direction: zero-length segment
+        U8                    pad_48 : 5;
+        float                 field_4c;      // +0x4c [V] copied to the move's +0x44 (1.5)
+        float                 field_50;      // +0x50 [V] copied to the move's +0x48 (0)
+        alignas(16) Unk_LookAimStorage m_lookAim;   // +0x60 [V] copied to the move (16-byte placement [V], alignas [I])
+        I32                   field_a0;      // +0xa0 [V] copied to the move's +0x94 (-1); 2: no turn when blocked
+
+        Params();                            // 0x1235d0
+        void Reset();                        // 0x123640 (inlined in its callers)
+    };
+
+    class Idle : public Unk_BehaviorFsmState
+    {
+    public:
+        Idle(const Unk_FsmStateDesc* pDesc) : Unk_BehaviorFsmState(pDesc) {}
+        virtual ~Idle();
+        virtual void OnEnter();
+        virtual bool vf_30();
+        static Unk_BehaviorFsmState* StateFactory(const Unk_FsmStateDesc* pDesc, void* pMem);
+        BehaviorAvoid* Self() const { return (BehaviorAvoid*)m_pSelf; }
+    };
+
+    class Move : public Unk_BehaviorFsmState
+    {
+    public:
+        Move(const Unk_FsmStateDesc* pDesc) : Unk_BehaviorFsmState(pDesc) {}
+        virtual ~Move();
+        virtual void OnEnter();
+        virtual void OnExit();
+        virtual bool vf_30();
+        static Unk_BehaviorFsmState* StateFactory(const Unk_FsmStateDesc* pDesc, void* pMem);
+        BehaviorAvoid* Self() const { return (BehaviorAvoid*)m_pSelf; }
+    };
+
+    BehaviorAvoid(const void* pRawParams);   // 0x125860
+    virtual ~BehaviorAvoid();
+    virtual void vf_30(Unk_BehaviorRunner* pNpc, void* pEvent);
+    virtual void vf_48();
+    virtual void vf_50(Unk_Npc* pNpc);
+    virtual void vf_58(Unk_Npc* pNpc);
+    virtual void vf_60(Unk_Npc* pNpc);
+
+    static void* TypeFactory(void* pParams, void* pMem);
+    bool GoIdle();
+    bool GoMove();
+    bool sub_0125ce0(Unk_Npc* pNpc);
+
+    Params m_params;     // +0x0a0 [V]
+    bool   field_150;    // +0x150 [V] set by event 0x693a259d: complete on the next update
+    U8     pad_151[3];
+    I32    field_154;    // +0x154 [V] npc clock frame when the NPC last stood still in front of the segment
+};   // 0x160 [V]
