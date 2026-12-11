@@ -1618,4 +1618,131 @@ void sub_021db70(void* pKnowledge, AiInfluenceVision* pInfluence);         // 0x
 void sub_021dca0(void* pKnowledge, Unk_AiInfluenceInferred* pInfluence);   // 0x21dca0
 void sub_021dc00(void* pKnowledge, Unk_AiInfluenceNoise* pInfluence);      // 0x21dc00
 
+// ---------------------------------------------------------------------------
+// Appended by o55-gai-8 for the stimuli (TU 255, src/unsorted/tu_0255.cpp).
+// ---------------------------------------------------------------------------
+
+// The part every stimulus constructor writes first (out-of-line base constructor 0x228300,
+// inlined into the three others): vtable 0x14963a0, +0x0c = clock frame of the context process.
+// 9 slots [V vtables]: +0x00 type id (pure), +0x08 source process (NULL), +0x10 slot +0x08,
+// +0x18 source gone (pure), +0x20 matches an entity (pure), +0x28 true, +0x30 false,
+// +0x38 hand to an entity (pure), +0x40 frame (sret).  The noise vtable has a 10th slot.
+struct Unk_AiStimulusHead
+{
+    void* m_vtbl;     // +0x00
+    U32   field_08;   // +0x08 serial, written by the derived constructors
+    U32   field_0c;   // +0x0c [V] GetContextProcess()->field_b0->m_frame
+    Unk_AiStimulusHead();   // 0x228300
+};
+extern void* vt_014963a0[];   // base stimulus (9 slots)
+extern void* vt_014963f8[];   // Unk_AiVisionStimulus (9 slots)
+extern void* vt_01496450[];   // Unk_AiInferredStimulus (9 slots)
+extern void* vt_014964a8[];   // Unk_AiNoiseEvent (10 slots)
+
+// Float in .data (0.9 at load), read by 0x2284c0 and entity.cpp 0x20cd15. [V]  Role UNRESOLVED.
+extern float g_151a1c4;
+
+// entity.cpp (TU 248, not reconstructed): a stimulus handed to an entity (slot +0x38 of each
+// stimulus tail-calls these with the arguments swapped). [V abi]  Return values unused.
+void ApplyStimulus(Unk_AiEntity* pEntity, const Unk_AiVisionStimulus* pStim);   // 0x20fd10 [DB name]
+void sub_0210450(Unk_AiEntity* pEntity, const Unk_AiInferredStimulus* pStim);   // 0x210450
+void sub_0210e30(Unk_AiEntity* pEntity, const Unk_AiNoiseEvent* pStim);         // 0x210e30
+
+// TU 255, called from knowledge.cpp. [V abi]
+void sub_02284c0(Unk_AiVisionStimulus* pStim, Character* pNpc);    // 0x2284c0 (0x21d527)
+void sub_0228960(Unk_AiInferredStimulus* pStim, Character* pNpc);  // 0x228960 empty (0x21af54)
+void sub_0228be0(Unk_AiNoiseEvent* pStim);                         // 0x228be0 +0x6d = source alive (0x21d810)
+
+// ---------------------------------------------------------------------------
+// Appended by o55-gai-8 for ai/knowledge/knowledge.cpp (TU 252).
+// ---------------------------------------------------------------------------
+
+// Fixed pool of influences: a bit per used element, the first free one is found in the first
+// word only (0x21d670). [V 0x21d670, 0x21db70]  Element size 0x90 / 0xc0 / 0xb0.
+template <class T>
+struct Unk_AiInfluencePool
+{
+    U32 m_count;     // +0x00 [V] number of elements
+    U32 pad_04;
+    T*  m_pBase;     // +0x08 [V]
+    U64 m_bits[1];   // +0x10 [V] (indexed by i >> 6)
+};
+
+// Links of an influence in the knowledge's influence list (Unk_AiInfluence +0x08 / +0x10).
+// The list sentinel is the knowledge +0xb8 seen as an influence. [V 0x21d6fe, 0x21db81]
+struct Unk_AiInfluenceLinks
+{
+    Unk_AiInfluence* m_08;   // +0x08 (inserted before m_10; iteration starts at sentinel m_08)
+    Unk_AiInfluence* m_10;   // +0x10
+};
+static inline Unk_AiInfluenceLinks* Unk_InfluenceLinks(Unk_AiInfluence* p)
+{
+    return (Unk_AiInfluenceLinks*)((U8*)p + 8);
+}
+
+// An NPC's knowledge (Npc +0xf40, 0x180 bytes from operator new at 0x970b0; constructor
+// 0x219e30, initialisation 0x219f20).  Class name UNRESOLVED (the knowledge.cpp assert texts give
+// only method names).  Fields at offsets the reconstructed functions touch. [V]
+struct Unk_AiKnowledge
+{
+    volatile I64   m_lock;          // +0x000 [V] spin lock: 0 -> 1 << 63 (pools)
+    U64            pad_008;
+    Unk_NpcMgrLock m_jobLock;       // +0x010 [V] recursive job lock (owner, count at +0x20): entity list
+    U64            pad_028;
+    volatile I64   field_030;       // +0x030 [V] cleared with xchg by the constructor
+    U64            pad_038;
+    Unk_ProcessHandle m_hOwner;     // +0x040 [V] the NPC
+    U64            pad_050[2];
+    U64            field_060;       // +0x060 [V] 0
+    Unk_AiInfluencePool<AiInfluenceVision>       m_visionPool;     // +0x068 [V]
+    Unk_AiInfluencePool<Unk_AiInfluenceInferred> m_inferredPool;   // +0x080 [V]
+    Unk_AiInfluencePool<Unk_AiInfluenceNoise>    m_noisePool;      // +0x098 [V]
+    Unk_AiEntity*  m_pEntityFirst;  // +0x0b0 [V] entity list (next at entity +0); sentinel = &this
+    Unk_AiEntity*  m_pEntityLast;   // +0x0b8 [V] [I] (set to the sentinel by the constructor)
+    Unk_AiInfluenceLinks m_influences;   // +0x0c0 [V] links of the sentinel influence at +0xb8
+    U32            field_0d0;       // +0x0d0 [V] counter (0x21d200)
+    U32            field_0d4;       // +0x0d4 [V] guid of the current target entity (0x21ce40)
+    bool           field_0d8;       // +0x0d8 [V] request flag set by 0x21ef50, cleared by 0x21efe0 / 0x21c1d0
+    U8             pad_0d9[3];
+    I32            field_0dc;       // +0x0dc [V] owner clock frame of the request
+    U8             field_0e0;       // +0x0e0 [V] 0xff
+    U8             pad_0e1[3];
+    U32            field_0e4;       // +0x0e4 [V] 0
+    U32            field_0e8;       // +0x0e8 [V] 0
+    U32            field_0ec;       // +0x0ec [V] 0
+    U64            pad_0f0[2];
+    Unk_ProcessHandle field_100;    // +0x100 [V] {0, 0}
+    U64            field_110;       // +0x110 [V] 0
+    void*          field_118;       // +0x118 [V] search knowledge (Unk_SearchKnowledge)
+    Unk_SearchPathPlanner* field_120;   // +0x120 [V] released by 0x21a4c0
+    U64            pad_128;
+    U8             m_threatGroup[0x48];   // +0x130 [V] AiThreatGroup (unk/ai-coordinator.h), sub_021de90
+    U8             field_178;       // +0x178 [V] 0
+    U8             field_179;       // +0x179 [V] 0; tested at 0x21af3c / 0x21d50f
+    U8             pad_17a[6];
+
+    Unk_AiKnowledge();              // 0x219e30
+};
+
+// Pool sizes handed to the knowledge initialisation (0x219f20): four words, all 16 by default
+// (0x219e20, one vector store).  Roles of the words [I]. [V]
+struct Unk_AiKnowledgeParams
+{
+    U32 m_counts[4];
+    Unk_AiKnowledgeParams();        // 0x219e20
+};
+
+// search-path-planner.cpp (TU 254, not reconstructed): frees +0x1748 / +0x1750 and tail-calls
+// sub_023e780(+0x1268); called before the knowledge drops the planner. [V]
+void sub_02209e0(Unk_SearchPathPlanner* p);   // 0x2209e0
+// entity.cpp (TU 248, not reconstructed): fills the stimulus body from +0x10 (0x21ac80). [V abi]
+void sub_020b400(const Unk_AiEntity* pEntity, void* pOut);   // 0x20b400; pOut layout UNRESOLVED
+
+// knowledge.cpp (TU 252).  Functions reconstructed in src/t1ps4/game/ai/knowledge/knowledge.cpp
+// keep the void* knowledge argument of the declarations above.
+void sub_021b5b0(void* pKnowledge, Unk_AiEntity* pEntity);   // 0x21b5b0 not reconstructed; removes the entity [I]
+void sub_021aeb0(void* pKnowledge, Unk_AiInferredStimulus* pStim);   // 0x21aeb0 not reconstructed
+class AiThreatGroup;
+void GetCurrentEntityGroup(void* pKnowledge, AiThreatGroup* pGroup, I32 kind);   // 0x21e370 [DB name]
+
 #endif // UNK_GAME_AI_H
