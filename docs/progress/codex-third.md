@@ -775,3 +775,12 @@
   `MISMATCH` (28 bytes both, 7 differing bytes). No behavioral verification
   was run.
 - Implementation commit: `1116fce` (`Reconstruct TU16 VoxTree process walk`).
+
+### TU 16 duplicate VoxTree walk at 0x1fc00
+
+- Reconstructed the second wrapper with the same `g_1769bb0` VoxTree root,
+  `sub_0023a10` callback, and null callback data. It has no discovered callers;
+  the placeholder name remains.
+- ABI check found no contradiction. `vox.cpp` compiles; this function reports
+  `MISMATCH` (28 bytes both, 7 differing bytes). No behavioral verification
+  was run.

@@ -481,6 +481,13 @@ void sub_001fbe0(void)
     sub_0a7a750(&g_1769bb0, g_1769bb0.field_120, sub_0023a10, 0);
 }
 
+// @func 0x001fc00
+// Tail-dispatches another VoxTree walk with the same process callback.
+void sub_001fc00(void)
+{
+    sub_0a7a750(&g_1769bb0, g_1769bb0.field_120, sub_0023a10, 0);
+}
+
 // @func 0x001f600
 // Runs the selected Process vtable callback when the object type matches.
 bool sub_001f600(Process *process, void *pData)
