@@ -264,6 +264,15 @@ public:
     struct Params;
     BehaviorInteractWithEnvMove(const void* pRawParams);            // 0x126a30
     bool sub_011f6d0(Unk_Npc* pNpc, float f);                        // 0x11f6d0
+    // Added by o55-gbeh-7 (behavior-interact-env-move.cpp, TU 154): the type factory, the
+    // states (defined in that file; names from the state records) and their switches.
+    class CornerCheckMove;
+    class IdlePerformance;
+    class FindNextInteractable;
+    static void* TypeFactory(void* pParams, void* pMem);            // 0x1269f0
+    bool GoFindNextInteractable();                                   // 0x126db0
+    bool GoCornerCheckMove();                                        // 0x126e80
+    bool GoIdlePerformance();                                        // 0x126ee0
 
     U32      m_paramsTypeId;   // +0xa0 [V]
     U8       pad_a4[0x0c];
@@ -275,19 +284,29 @@ public:
     U8       field_111;        // +0x111 [V] bit 1 tested by vf_60
     U8       pad_112[0x0e];
     U8*      field_120;        // +0x120 [V] object whose +0x180 sub_011f460 clears [I]
-    U8       pad_128[8];
+                               //   (Unk_EnvMoveCandidates, freed by vf_58 0x126dd0 [V])
+    void*    field_128;        // +0x128 [V] freed by vf_58; passed to sub_011fbb0 (o55-gbeh-7)
     U32      field_130;        // +0x130 [V] action pack handle (sub_0898520)
     U8       pad_134[0x0c];
     Unk_Vec4 field_140;        // +0x140 [V] position from event 0xb1afc8fc
     Unk_Vec4 field_150;        // +0x150 [V] rotation from event 0xb1afc8fc
     U32      field_160;        // +0x160 [V] npc clock frame of that event
-    U32      pad_164;
-    U16      field_168_0 : 6;  // +0x168 [V] cleared by the constructor (9 bits)
-    U16      field_168_6 : 1;  //   bit 6: accept new paths (sub_011e840)
+    I32      field_164;        // +0x164 [V] IdlePerformance end frame (0x127ad0) (o55-gbeh-7; was pad_164)
+    // o55-gbeh-7: bits 0..5 split from one 6-bit field (TU 154 sets them one by one).
+    U16      field_168_0 : 1;  // +0x168 [V] cleared by the constructor (9 bits); bit 0 set by vf_50,
+                               //   cleared by CornerCheckMove's enter
+    U16      field_168_1 : 1;  //   bit 1 [V] result of sub_011fbb0 (0x128030)
+    U16      field_168_2 : 1;  //   bit 2 [V] cleared by vf_50 only
+    U16      field_168_3 : 1;  //   bit 3 [V] in IdlePerformance
+    U16      field_168_4 : 1;  //   bit 4 [V] params bit 0 (+0x111) latched for the corner check
+    U16      field_168_5 : 1;  //   bit 5 [V] in CornerCheckMove
+    U16      field_168_6 : 1;  //   bit 6: accept new paths (sub_011e840); in FindNextInteractable
     U16      field_168_7 : 1;  //   bit 7: a locator arrived, check the next path against it
     U16      field_168_8 : 1;  //   bit 8: path reversed (set with field_174 = 1)
     U16      pad_168_9 : 7;
     U8       pad_16a[2];
+    float    field_16c;        // +0x16c [V] FindNextInteractable timer (0.4 s) (o55-gbeh-7: added; without it
+                               //   field_170 / field_174 sat at +0x16c / +0x170)
     float    field_170;        // +0x170 [V] vf_60 timer
     float    field_174;        // +0x174 [V] -1 constructed; 1 when the path turns back
     U8       pad_178[8];
@@ -348,3 +367,29 @@ public:
 
     U8 data_38[0x38];    // +0x38 (+0x40 copy of the parameters [V]); size 0x70
 };
+
+// ---------------------------------------------------------------------------
+// Appended by o55-gbeh-7 for behavior-interact-env-move.cpp (TU 154).
+// ---------------------------------------------------------------------------
+// Interactable candidates of BehaviorInteractWithEnvMove (0x184 bytes [I]): a local in 0x128030
+// or the object at +0x120.  An entry's constructor stores -1 (no action pack) at +0x00 and zero at
+// +0x10; +0x20 is not written [V 0x12805f..0x1280e6].  Filled by sub_011fbb0 (TU 151).
+struct Unk_EnvMoveCandidate
+{
+    U32      m_hAp;      // +0x00 [V] action pack handle (sub_0898540 of entry 0 in 0x128170)
+    U32      pad_04[3];
+    Unk_Vec4 field_10;   // +0x10 [V] zero
+    Unk_Vec4 field_20;   // +0x20 never written here
+    Unk_EnvMoveCandidate() : m_hAp(0xffffffff), field_10(_mm_setzero_ps()) {}
+};
+struct Unk_EnvMoveCandidates
+{
+    Unk_EnvMoveCandidate m_entries[8];   // +0x000 [V] (maximum 8 passed to sub_011fbb0)
+    I32                  m_count;        // +0x180 [V] 0; > 0 tested (signed); cleared by sub_011f460 [V]
+    Unk_EnvMoveCandidates() : m_count(0) {}
+};
+// behavior-interact-env-utils.cpp (TU 151), 0x11fbb0 (7148 bytes, not reconstructed): searches the
+// path for interactables into pOut (count *pCount, at most maxCount).  Roles of p5..a7 UNRESOLVED;
+// TU 154 passes +0x128, 0, 0. [V abi: 6 register arguments, one stack eightbyte read]
+bool sub_011fbb0(Unk_Npc* pNpc, const Unk_PathWaypoints* pPath, Unk_EnvMoveCandidates* pOut, I32* pCount,
+                 I32 maxCount, void* p5, I32 a6, I32 a7);

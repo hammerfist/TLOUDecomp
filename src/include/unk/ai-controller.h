@@ -991,4 +991,16 @@ Unk_14ca540* sub_06640b0();   // 0x6640b0 factory: new (0x20); callers 0x9f2b0, 
 extern U8 g_167b288[];
 extern U8 g_167b300[];
 
+// Appended by o55-gbeh-7 (behavior-interact-env-move.cpp, TU 154).  corner-controller.cpp (TU 201),
+// not reconstructed; declared as free functions on the controller (member form UNRESOLVED).
+// [V abi; roles from the strings 'pOutDef' (0x195b40) / 'outDef' (0x196120) and TU 154's use]
+struct Unk_MoveCandidate;   // tu_0812.cpp (file-local layout there); 0x100 bytes on TU 154's stack
+void sub_07d37c0(Unk_MoveCandidate* p);   // 0x7d37c0 (tu_0812.cpp): BoundFrame, then zeroed
+bool sub_0195b40(Unk_CornerController* pCtrl, const Unk_NavCharMoveRecord* pRec, const Unk_ActionPack* pAp,
+                 bool checkBothSides, Unk_MoveCandidate* pCand, Unk_CornerEntryDef* pOutDef);   // 0x195b40
+bool sub_0196010(Unk_CornerController* pCtrl, const Unk_NavCharMoveRecord* pRec, const Unk_ActionPack* pAp,
+                 Unk_MoveCandidate* pCand);                                                     // 0x196010
+bool sub_0196120(Unk_CornerController* pCtrl, const Unk_ActionPack* pAp, bool checkBothSides,
+                 Unk_CornerEntryDef* pOutDef);                                                  // 0x196120
+
 #endif // UNK_AI_CONTROLLER_H

@@ -1322,4 +1322,17 @@ void  sub_0226ab0(Unk_SearchPathPlanner* p, const Unk_NavPoly* pPoly, Unk_AiFram
 // npc.cpp (TU 105): bit 63 of +0xcd0. [V 0x9f880]
 bool  sub_009f880(const Character* pNpc);    // 0x9f880
 
+// Appended by o55-gbeh-7 (behavior-interact-env-move.cpp, TU 154).  [V abi]; roles [I].
+// search-knowledge.cpp (TU 256): +0xd00 = 0 and +0xd10 = 0 (0x22ada0); +0xd00 += f and
+// +0xd10 = *pDir (0x22add0).
+void  sub_022ada0(Unk_SearchKnowledge* pSk);                                // 0x22ada0
+void  sub_022add0(Unk_SearchKnowledge* pSk, const Unk_Vec4* pDir, float f);   // 0x22add0
+// nav-character.cpp (TU 874): sub_087f420 on +0x600 (return value unused by TU 154).
+void  sub_0872af0(Character* pNpc);                                         // 0x872af0
+// npc.cpp (TU 105): knowledge (+0xf40) -> search knowledge (+0x118) -> +0xd28, NULL along the way.
+// The object is the one search-look-aim.cpp (TU 222) 0x1c19f0 / 0x1c1a00 work on [V].
+void* sub_00c2b20(Character* pNpc);                                         // 0xc2b20
+void  sub_01c19f0(void* p, Character* pNpc);   // 0x1c19f0 +0x345 = 1 (pNpc unused)
+void  sub_01c1a00(void* p, Character* pNpc);   // 0x1c1a00 +0x345 = 0, then pNpc's slot +0x7f0
+
 #endif // UNK_GAME_AI_H
