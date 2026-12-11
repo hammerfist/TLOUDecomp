@@ -2002,4 +2002,13 @@ uint32_t GetBrokenJoints(const NdGameObject* pObj, uint8_t* pJoints, uint32_t bu
 // Appended by o55-gint-4 for push-object-physics-driven.cpp.
 uint32_t sub_091e340(const Unk_CompositeBodyData* pBody, uint32_t jointId);
 
+// ---- throw-arc.cpp (TU 521); appended by o55-gply-9 ----------------------------------------------
+// TU 1198 (no path): RigidBody of a collision object (tag in the low 2 bits of +0x18).  [V 0xa6c400]
+RigidBody* sub_0a6c400(void* pCollidable);   // 0xa6c400
+// TU 958: empty functions (ret) also held in the job vtables (0x14e8690 ray, 0x14e86f0 sphere),
+// called directly with two constant colours [I] by reference.  Second argument UNRESOLVED (callers
+// pass 1, 0x12c0001 or leave esi unset).  [V 0x7c0ae8, 0x5ade30, 0x50e278]
+void sub_0936ed0(Unk_CastJob* job, uint32_t a1, int32_t a2, int32_t a3, const Unk_Vec4* pA, const Unk_Vec4* pB);   // ray
+void sub_0938050(Unk_CastJob* job, uint32_t a1, int32_t a2, int32_t a3, const Unk_Vec4* pA, const Unk_Vec4* pB);   // sphere
+
 #endif // UNK_NDPHYS_H

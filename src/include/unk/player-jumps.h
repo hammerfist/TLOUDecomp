@@ -135,4 +135,11 @@ Locator sub_0495670(Locator loc, const Unk_FeatureEdgeRef* pEdge);
 // point through pOut, the angle (45.0 at the caller) in xmm0; bool in al.  Roles [I]. [V abi]
 bool sub_059bc50(Unk_Vec4 a, Unk_Vec4 b, Unk_Vec4 c, Unk_Vec4 d, Unk_Vec4* pOut, Unk_Vec4 up, float angle);
 
+// player-climb-jumps-new.cpp (TU 568, not reconstructed); appended by o55-gply-9 for throw-arc.cpp.
+// Anim track of animId (sret, 0x20 bytes); *ppCache holds the anim entry looked up last (reused
+// when its +8 equals animId) [V 0x588de1..0x588e18].  Roles [I].
+struct Unk_AnimTrack;   // unk/anim-layer.h
+class Character;
+Unk_AnimTrack sub_0588dc0(Character* pChar, uint32_t animId, Unk_AnimTrack* pTrack, void** ppCache);   // 0x588dc0
+
 #endif // UNK_PLAYER_JUMPS_H

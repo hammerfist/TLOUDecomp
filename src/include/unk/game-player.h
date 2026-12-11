@@ -11,55 +11,6 @@
 extern uint8_t g_0015eed78[];
 void sub_04f9690(void *pState); // 0x4f9690
 
-// ---------------------------------------------------------------------------
-// Appended by o55-gply-1 for player/bow-aim-control.cpp (TU 527).
-// ---------------------------------------------------------------------------
-#include "unk/process-handle.h"   // Unk_ProcessHandle
-#include "unk/simd-vec.h"          // Unk_Vec4 (used by the structs below)
-class Character;                   // unk/game-object.h
-
-// throw-arc.cpp (TU 521, not reconstructed): the throw arc object embedded at +0x10 of the bow
-// aim control (0x270 bytes: the control's next member is at +0x280).  Members [V] from
-// bow-aim-control.cpp only; offsets relative to the arc.
-struct Unk_ThrowArcResult   // 0x58 bytes, copied as a whole [V 0x51dbbf..0x51dbf0]
-{
-    uint8_t           pad_00[0x28];
-    float             m_28;   // +0x28 [V 0x51dbfa] < 0: no valid arc [I]
-    uint8_t           pad_2c[0x14];
-    Unk_ProcessHandle m_40;   // +0x40 [V 0x51dbb2] refreshed from Unk_ThrowArc::m_230 before the copy
-    uint8_t           pad_50[8];
-};
-struct Unk_ThrowArc
-{
-    Unk_ThrowArc();       // 0x50d560
-    void sub_050d6f0();   // 0x50d6f0 reset [I]
-
-    uint8_t            pad_000[0x1d0];
-    Unk_ThrowArcResult m_1d0;   // +0x1d0 [V]
-    uint8_t            pad_228[8];
-    Unk_ProcessHandle  m_230;   // +0x230 [V 0x51db1b]
-    uint8_t            pad_240[0x30];
-};
-
-// weapon.cpp area (TU 684, not reconstructed): upgrade multiplier 'draw-speed-mult' of a
-// weapon (string in the function), 1.0 when not upgraded [I].  [V 0x6c5a20]
-float sub_06c5a20(void* pWeapon);   // 0x6c5a20
-// TU 394: in network games, byte +0x34cc of *g_156a488, else false.  [V 0x37cd90]
-bool  sub_037cd90();                // 0x37cd90
-
-// Player-game globals of unknown owner.  g_15f5110: byte +0x39 [V 0x51d1bc], byte +0x154
-// [V 0x51c9b3] (selects the joypad command path), handle +0x218 / attach id +0x228 [V 0x51d4fb].
-extern uint8_t g_15f5110[];
-// g_160f960: +0x10 and +0x30 vectors written by 0x51d470 and summed by 0x51d0fc.  [V]
-struct Unk_160f960
-{
-    Unk_Vec4 m_00;
-    Unk_Vec4 m_10;   // +0x10 [V]
-    Unk_Vec4 m_20;
-    Unk_Vec4 m_30;   // +0x30 [V]
-};
-extern Unk_160f960 g_160f960;
-
 // TU 457 cover-ap-tracker.cpp (not reconstructed).  Appended by o55-gagt-3 for npc-follow.cpp
 // (TU 112).  A tracked cover record, 0x50 bytes (stride of the NPC's cover list, Npc +0x3e18 [V
 // 0xde984]).  Copies move the four vectors, then 12 bytes at +0x40 [V 0xde793..0xde7d8].
@@ -86,6 +37,105 @@ bool           sub_043bc60(const Unk_CoverApRef* a, const Unk_CoverApRef* b, boo
 // Merge of b into a towards pPos (sret). [V abi]
 Unk_CoverApRef sub_043d560(const Unk_CoverApRef* a, const Unk_CoverApRef* b, const Unk_Vec4* pPos, bool c,
                            float f0, float f1);
+
+
+// ---------------------------------------------------------------------------
+// Appended by o55-gply-1 for player/bow-aim-control.cpp (TU 527).
+// ---------------------------------------------------------------------------
+#include "unk/process-handle.h"   // Unk_ProcessHandle
+
+// throw-arc.cpp (TU 521, not reconstructed): the throw arc object embedded at +0x10 of the bow
+// aim control (0x270 bytes: the control's next member is at +0x280).  Members [V] from
+// bow-aim-control.cpp only; offsets relative to the arc.
+// Fields +0x00..+0x38 and +0x50 added by o55-gply-9 from throw-arc.cpp (TU 521); plain types
+// keep the struct trivially copyable with alignment 8 as before.
+struct Unk_ThrowArcResult   // 0x58 bytes, copied as a whole [V 0x51dbbf..0x51dbf0]
+{
+    float             m_00[4];   // +0x00 [V 0x50e57c] hit normal (cast job)
+    float             m_10[4];   // +0x10 [V 0x50e55f] hit point
+    uint64_t          m_20;      // +0x20 [V 0x50e5a9] hit surface bits
+    float             m_28;   // +0x28 [V 0x51dbfa] < 0: no valid arc [I]; hit fraction [V 0x50e58d]
+    uint32_t          pad_2c;
+    uint64_t          m_30;      // +0x30 [V 0x50e5d3] hit object +0x10 (16-byte copy with m_38)
+    void*             m_38;      // +0x38 [V 0x50e879] read as a pointer for sub_0a6c400
+    Unk_ProcessHandle m_40;   // +0x40 [V 0x51dbb2] refreshed from Unk_ThrowArc::m_230 before the copy
+    uint32_t          m_50;      // +0x50 [V 0x50d5c8] 0
+    uint8_t           pad_54[4];
+};
+struct Unk_ThrowArcFx;   // throw-arc.cpp: effect parameters passed by the callers (fields [V] there)
+class Character;
+class NdGameObject;
+class BoundFrame;
+struct Unk_AnimTrack;    // unk/anim-layer.h
+struct Unk_ThrowArc
+{
+    Unk_ThrowArc();       // 0x50d560
+    void sub_050d630();   // 0x50d630 reset + release of both cast jobs (called by state destructors)
+    void sub_050d6f0();   // 0x50d6f0 reset [I]
+    bool sub_050d7a0(Character* pChar, uint32_t animId, uint32_t settingsId, const Unk_Vec4* pDir,
+                     Unk_Vec4* pOut, Unk_AnimTrack* pTrack, float phase);   // 0x50d7a0 (this unused)
+    bool sub_050d990(Character* pChar, uint32_t animId, uint32_t settingsId, Unk_Vec4* pOut,
+                     Unk_AnimTrack* pTrack, float phase);                   // 0x50d990 (this unused)
+    void sub_050dac0(Character* pChar, bool b, uint32_t settingsId, const Unk_ThrowArcFx* pFx, bool b2,
+                     BoundFrame* pFrame);                                   // 0x50dac0
+    void sub_050e0d0(NdGameObject* pObj, bool b, const Unk_ThrowArcFx* pFx, bool b2,
+                     BoundFrame* pFrame);                                   // 0x50e0d0
+    void sub_050e9c0(uint64_t layers, uint64_t a2, float radius, float step, float maxDist);   // 0x50e9c0
+    void sub_050ed20(NdGameObject* pObj, const Unk_Vec4* pVel, const Unk_Vec4* pPos, const float* pNormal,
+                     uint32_t effectId);                                    // 0x50ed20
+    bool sub_050ef70() const;   // 0x50ef70 m_1c4 != 0
+    void sub_050ef80();         // 0x50ef80 m_1c4 = frame counter
+
+    void*              m_000;      // +0x000 [V] particle {pointer,
+    uint32_t           m_008;      // +0x008 [V]  generation} (Unk_ParticleRef layout, unk/game-object.h)
+    uint32_t           pad_00c;
+    uint32_t           m_010;      // +0x010 [V 0x50ef51] effect id of the particle
+    uint8_t            pad_014[0xc];
+    uint8_t            m_020[0xd0];   // +0x020 [V] sphere cast job (ctor sub_0936f00, dtor sub_0927c10)
+    uint8_t            m_0f0[0xd0];   // +0x0f0 [V] ray cast job (ctor sub_0935bc0, dtor sub_0927c10)
+    float              m_1c0;      // +0x1c0 [V] 1.0
+    uint32_t           m_1c4;      // +0x1c4 [V 0x50ef8d] frame counter stamp, 0: none
+    float              m_1c8;      // +0x1c8 [V 0x50e9e9] time step of the probes
+    uint32_t           pad_1cc;
+    Unk_ThrowArcResult m_1d0;   // +0x1d0 [V]
+    uint8_t            pad_228[8];
+    Unk_ProcessHandle  m_230;   // +0x230 [V 0x51db1b]
+    uint8_t            m_240[0x20];   // +0x240 [V 0x50d5f7] Unk_AnimTrack (unk/anim-layer.h)
+    void*              m_260;      // +0x260 [V 0x50d611] anim lookup cache of sub_0588dc0
+    uint8_t            pad_268[8];
+};
+
+// weapon.cpp area (TU 684, not reconstructed): upgrade multiplier 'draw-speed-mult' of a
+// weapon (string in the function), 1.0 when not upgraded [I].  [V 0x6c5a20]
+float sub_06c5a20(void* pWeapon);   // 0x6c5a20
+// TU 394: in network games, byte +0x34cc of *g_156a488, else false.  [V 0x37cd90]
+bool  sub_037cd90();                // 0x37cd90
+
+// Player-game globals of unknown owner.  g_15f5110: byte +0x39 [V 0x51d1bc], byte +0x154
+// [V 0x51c9b3] (selects the joypad command path), handle +0x218 / attach id +0x228 [V 0x51d4fb].
+extern uint8_t g_15f5110[];
+// g_160f960: +0x10 and +0x30 vectors written by 0x51d470 and summed by 0x51d0fc.  [V]
+struct Unk_160f960
+{
+    Unk_Vec4 m_00;
+    Unk_Vec4 m_10;   // +0x10 [V]
+    Unk_Vec4 m_20;
+    Unk_Vec4 m_30;   // +0x30 [V]
+    // +0x40.. added by o55-gply-9 from throw-arc.cpp (TU 521): +0x00/+0x20/+0x40/+0x60 keep the
+    // previous +0x10/+0x30/+0x50/+0x70 [V 0x50e1cd]; +0x50 time of the hit, splatted [V 0x50e7b9].
+    Unk_Vec4    m_40;
+    Unk_Vec4    m_50;
+    Unk_Vec4    m_60;
+    Unk_Vec4    m_70;
+    uint8_t     m_80;    // +0x80 [V 0x50e7e4]
+    uint8_t     pad_81[7];
+    const char* m_88;    // +0x88 [V 0x50e7f6] effect name, g_1520400 when NULL or empty
+    float       m_90;    // +0x90 [V 0x50e81c]
+    float       m_94;    // +0x94 [V 0x50e826]
+    float       m_98;    // +0x98 [V 0x50e85e]
+    uint8_t     m_9c;    // +0x9c [V 0x50e7ea] selects the gravity 10.0 / 9.8
+};
+extern Unk_160f960 g_160f960;
 
 // t1-player-strafe-state.cpp (TU 520, not reconstructed): two 32-bit ids in, 32-bit result
 // tested for zero by cover-environment.cpp 0x6086ee [V].  Appended by o55-gply-2.
@@ -131,12 +181,6 @@ void      FlashlightFaceForward(Process* pProc, bool faceForward);          // 0
 void      sub_04fa9b0(Process* pOwner, Unk_Vec4 pos);                       // spawn the hand-held torch light
 Process*  sub_04faad0(void* pAttachData, Unk_Vec4 pos);
 
-// process-melee-action.cpp (TU 588, not reconstructed): slot +0x60 of the objects at +0x230 /
-// +0x238 of a melee action (NULL without one); compared with GetPlayer(0) by character-util.cpp
-// [V 0x5d51c0, 0x5d51e0].  Appended by o55-gply-3.
-Character* sub_05d51c0(void* pMeleeAction);   // 0x5d51c0
-Character* sub_05d51e0(void* pMeleeAction);   // 0x5d51e0
-
 // ---------------------------------------------------------------------------
 // Appended by o55-gply-4 for player/player-event-handler.cpp (TU 560).
 // ---------------------------------------------------------------------------
@@ -162,6 +206,12 @@ void*          sub_05d5290(Process* pMelee, Character* pPlayer);   // 0x5d5290 o
 int32_t sub_04f4bd0(void* pStats, int32_t amount, uint32_t statId, int32_t c);   // 0x4f4bd0
 // Byte flag of unknown owner tested by ApplyAttackDamage.  [V 0x57b124]
 extern uint8_t g_15f7720[];
+
+// process-melee-action.cpp (TU 588, not reconstructed): slot +0x60 of the objects at +0x230 /
+// +0x238 of a melee action (NULL without one); compared with GetPlayer(0) by character-util.cpp
+// [V 0x5d51c0, 0x5d51e0].  Appended by o55-gply-3.
+Character* sub_05d51c0(void* pMeleeAction);   // 0x5d51c0
+Character* sub_05d51e0(void* pMeleeAction);   // 0x5d51e0
 
 // Appended by o55-gply-4 for player/player-pickup.cpp (TU 460).  [V abi]
 bool  sub_04e6af0(Process* p);                         // 0x4e6af0 (nearby-object-searcher.cpp, TU 510)
@@ -235,6 +285,12 @@ extern Unk_GrenadeHintMgr g_15df3f0;   // [V 0x4d53f4]
 void    sub_04f5690(void* pStats, StringId32 eventId, const void* pObj, U32 id, U64 a4, U64 a5);   // 0x4f5690
 void    sub_04f4990(void* pStats, int32_t* pOut, StringId32 statId);                               // 0x4f4990 read a stat
 void    sub_04f49d0(void* pStats, int32_t value, StringId32 statId, bool c);                       // 0x4f49d0 set a stat
+
+// player.cpp (TU 482, not reconstructed); appended by o55-gply-6.  One of four floats of the
+// record LookupPointer(0x8b0111c2): +0x00 / +0x08 when a is false, +0x04 / +0x0c when a is true,
+// the second of each pair when b is true.  [V 0x4a5ad0]  Roles [I].
+float   sub_04a5ad0(bool a, bool b);   // 0x4a5ad0
+
 
 // ---------------------------------------------------------------------------
 // Appended by o55-gmel-1 for player/melee/melee-probes.cpp (TU 575).
@@ -461,11 +517,6 @@ public:
 // g_1156a40 (.rodata 0x00ffffff, initial field_138) is declared in unk/anim-layer.h.
 Unk_14c7450* sub_05faa20();        // 0x5faa20 factory
 
-// player.cpp (TU 482, not reconstructed); appended by o55-gply-6.  One of four floats of the
-// record LookupPointer(0x8b0111c2): +0x00 / +0x08 when a is false, +0x04 / +0x0c when a is true,
-// the second of each pair when b is true.  [V 0x4a5ad0]  Roles [I].
-float   sub_04a5ad0(bool a, bool b);   // 0x4a5ad0
-
 // ---------------------------------------------------------------------------
 // Appended by o55-gply-6 for player/player-prone.cpp (TU 546).
 // ---------------------------------------------------------------------------
@@ -534,6 +585,24 @@ extern bool g_15f5480;   // [V] only read, in player-aim-recoil.cpp (no writer f
 // player's vf_1a0 value, adjusted by a DC record looked up by id (+0x27d0, default 0x234be76d);
 // float in xmm0.  Role [I]: a cover search scale. [V 0x4a4c20]
 float sub_04a4c20(Character* pPlayer);
+
+// ---------------------------------------------------------------------------
+// Appended by o55-gply-9 for player/throw-arc.cpp (TU 521).
+// ---------------------------------------------------------------------------
+// Debug switch of unknown owner (byte): draws the throw-arc cast jobs.  [V 0x50e241]
+extern uint8_t g_15f3d20;
+// photo-mode-manager.cpp (TU 370, not reconstructed): +0x74 != 0 or byte +0x68 [V 0x2f0ba0];
+// g_158bf10 is the object throw-arc.cpp passes, its byte +0xd8 read there [V 0x50e7c3].
+extern uint8_t g_158bf10[];
+bool sub_02f0ba0(const void* pMgr);        // 0x2f0ba0
+// Default effect name (a pointer in .data) used when the caller's name is NULL or "". [V 0x50e807]
+extern const char* g_1520400;
+// weapon/process-weapon-base.cpp (TU 684): +0x10 of the lookup of the weapon's id (+0x6e4) in
+// the weapon's table, NULL when either is missing; float +0x18 read by 0x50dcd2.  [V 0x6c10f0]
+const uint8_t* sub_06c10f0(void* pWeapon);   // 0x6c10f0
+// player-move-mode.cpp (TU 468): record of the player's move mode (player +0x2528); byte +0x88
+// read by 0x50ddf3.  [V 0x472b10]
+const uint8_t* sub_0472b10(void* pMoveMode); // 0x472b10
 
 // Appended by o55-gply-7 (player-climb-action.cpp): player.cpp (TU 482), not reconstructed.
 // The player's move sequencer (+0x1e28) [V 0x49dc80]; the current state instance of the anim
