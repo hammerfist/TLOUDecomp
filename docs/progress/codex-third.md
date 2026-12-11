@@ -538,6 +538,8 @@
   caller reads the returned block at offsets `0`, `8`, and `0xc`; its type and
   role remain unresolved.
 - ABI check found no contradiction. TU 16 compiles with `MATCH`; global
-  `tlou.py check` reports 160 unrelated missing-source errors from the isolated
-  worktree's database and 2292 existing marker warnings. No behavioral
+  `tlou.py check` reports 160 missing-source errors because reconstruction
+  files are preserved in the workspace stash while this checkout is on clean
+  `master`; it also reports 2292 existing marker warnings. No behavioral
   verification was run.
+- Implementation commit: `bcc3da0` (`Reconstruct TU16 receiver offset getter`).
