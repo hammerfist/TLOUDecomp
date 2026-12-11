@@ -2034,4 +2034,8 @@ Unk_Vec4 sub_0937c30(Unk_CastJob* job, int32_t i, int32_t j);
 // motion type like sub_090b000) [V 0x90b170].
 Locator sub_090b170(const RigidBody* pBody);
 
+// Appended by o55-gply-14 (player-collision.cpp): sphere job (TU 958), the 16-byte vector at
+// +0x00 of probe i's 0x50-byte record (+0xb0 array), sret [V 0x9376d0].  Role [I]: probe start.
+Unk_Vec4 sub_09376d0(Unk_CastJob* job, int32_t i);
+
 #endif // UNK_NDPHYS_H

@@ -1044,4 +1044,91 @@ bool sub_05edb80(Process* p);                            // 0x5edb80
 bool sub_05edbe0(Process* p);                            // 0x5edbe0
 int32_t sub_05edc80(Process* p, int32_t damage);         // 0x5edc80
 
+// Appended by o55-gply-14 (player-collision.cpp, TU 473).
+// player.cpp (TU 482, not reconstructed): the polymorphic object at player +0x1180 (vtable
+// UNRESOLVED).  sub_04a0870 / sub_04af130 call its slots +0x80 / +0x88; player-collision.cpp
+// calls slot +0x98 (bool) [V 0x4839a1, 0x485e17].  Other slots UNRESOLVED.
+class Unk_Player1180
+{
+public:
+    virtual void vf_00();
+    virtual void vf_08();
+    virtual void vf_10();
+    virtual void vf_18();
+    virtual void vf_20();
+    virtual void vf_28();
+    virtual void vf_30();
+    virtual void vf_38();
+    virtual void vf_40();
+    virtual void vf_48();
+    virtual void vf_50();
+    virtual void vf_58();
+    virtual void vf_60();
+    virtual void vf_68();
+    virtual void vf_70();
+    virtual void vf_78();
+    virtual void vf_80();
+    virtual void vf_88();
+    virtual void vf_90();
+    virtual bool vf_98();
+};
+static inline Unk_Player1180* Unk_PlayerObj1180(Process* pPlayer)   // INFERRED accessor
+{
+    return *(Unk_Player1180**)((uint8_t*)pPlayer + 0x1180);
+}
+
+// player-collision.cpp (TU 473): the player's collision object (player +0x1e30, built by
+// Player::Player 0x49ce70 through the constructor 0x4864d0), derived from the nd-player-collision
+// base (unk/gamelib-player.h).  Placeholder named after its vtable 0x14b8110 (33 slots: the 32
+// base slots, then +0x100 0x483800).  sizeof 0x4a0 [V: the next player member is at +0x22d0].
+// Overrides of base slots keep the base slot names.  Roles [I].
+class Unk_CastJob;   // unk/ndphys.h
+class Unk_14b8110 : public Unk_NdPlayerCollision
+{
+public:
+    Unk_14b8110();                                                     // 0x4864d0
+    virtual ~Unk_14b8110();                                            // +0x00 / +0x08 0x486660 / 0x486670
+    virtual bool  vf_18();                                             // 0x4838e0
+    virtual void  vf_20(NdLocatableObject* pObj);                      // 0x4858b0
+    virtual void  vf_30(Unk_ProbeFilter28* pFilter, const Unk_Vec4& pos); // 0x486610
+    virtual void  vf_58();                                             // 0x485c50
+    virtual void  vf_60();                                             // 0x485c80
+    virtual void  vf_68();                                             // 0x485c60
+    virtual float vf_70() const;                                       // 0x483a40
+    virtual float vf_78(int a) const;                                  // 0x483ab0
+    virtual float vf_80() const;                                       // 0x483a20
+    virtual float vf_88() const;                                       // 0x483a30
+    virtual void  vf_98();                                             // 0x4862d0
+    virtual float vf_b8() const;                                       // 0x4864c0
+    virtual float vf_c0() const;                                       // 0x486640
+    virtual float vf_c8() const;                                       // 0x486650
+    virtual bool  vf_d8(Unk_ProcessHandle hTarget);                    // 0x485b70
+    virtual Unk_ProcessHandle vf_e0(const Unk_Vec4& pos) const;        // 0x485c40
+    virtual void  vf_e8();                                             // 0x483b10 (not reconstructed; signature UNRESOLVED)
+    virtual void  vf_f0(Unk_ProbeFilter28* pFilter);                   // 0x4858c0
+    virtual void  vf_100(Process* pOwner);                             // +0x100 0x483800 init
+
+    Process* sub_0483850() const;                                      // 0x483850 the owner process (no callers)
+    void     sub_04838f0();                                            // 0x4838f0
+    bool     sub_0485800(Unk_CastJob* job, int32_t i, int32_t j);      // 0x485800 (no callers)
+    void     sub_04858f0(Unk_ProbeFilter28* pFilter);                  // 0x4858f0
+    void     sub_0485b80(Process* p);                                  // 0x485b80
+
+    uint64_t pad_448;      // INFERRED: the base's tail (the first member of this class is at +0x450)
+    uint64_t m_450;        // +0x450 [V ctor]
+    Unk_Vec4 m_460;        // +0x460 [V 0x483835]
+    float    m_470;        // +0x470 [V 0x48383d]
+    float    m_474;        // +0x474 [V ctor]
+    float    m_478;        // +0x478 [V 0x483828]
+    bool     m_47c;        // +0x47c [V 0x48382e]
+    uint8_t  pad_47d[0xb];
+    float    m_488;        // +0x488 [V ctor] 0.5
+    float    m_48c;        // +0x48c [V ctor] 0.5
+    float    m_490;        // +0x490 [V ctor] 1.8
+    float    m_494;        // +0x494 [V ctor] 1.05
+    float    m_498;        // +0x498 [V ctor] 0
+};
+static_assert(offsetof(Unk_14b8110, m_450) == 0x450, "Unk_14b8110 layout");
+static_assert(sizeof(Unk_14b8110) == 0x4a0, "Unk_14b8110 size");
+
 #endif // UNK_GAME_PLAYER_H

@@ -285,4 +285,96 @@ static_assert(sizeof(MoveActionController) == 0x128, "MoveActionController size"
 // (a tail jump to sub_07be2c0) never reads.  [V 0x7be600, 0x473137]
 void sub_07be600(Unk_PlayerJoypad* self);   // 0x7be600
 
+// ---------------------------------------------------------------------------
+// Appended by o55-gply-14 (t1ps4 player/player-collision.cpp, TU 473): the interface of the
+// player collision base of nd-player-collision.cpp (TU 830, not reconstructed), as far as TU 473
+// uses it.  Class name INFERRED from the file name (no type record); the object is embedded in
+// the player at +0x1e30 as the TU 473 subclass (unk/game-player.h, Unk_14b8110).
+//   vtable 0x14e3ac0, 32 slots [V relptrs]; slots +0x58, +0x60, +0x68 and +0xe8 are
+//   __cxa_pure_virtual.  Slots +0x28, +0x50, +0x90, +0xa8 and +0xd0 point into TU 473 (inline
+//   virtuals of the base emitted there; both vtables use them).
+//   Constructor inline (inlined into 0x4864d0): handles cleared, three sphere-cast jobs built
+//   (sub_0936f00 at +0x1c0, +0x290, +0x360), +0x440 cleared with xchg.
+//   Data 0x448 bytes, sizeof 0x450 (the subclass's first member is at +0x450) [V 0x4865d7].
+//   Slot signatures: abi lower bounds and the callers in TU 473 [V]; roles [I].
+// ---------------------------------------------------------------------------
+#include "unk/process-handle.h"   // Unk_ProcessHandle
+#include "unk/bound-frame.h"      // RigidBodyHandle, Locator
+
+class Process;
+class NdLocatableObject;
+struct Unk_ProbeFilter28;   // unk/ndphys.h
+
+struct Unk_NdPlayerCollision
+{
+    Unk_NdPlayerCollision();                                           // inline (in 0x4864d0)
+    virtual ~Unk_NdPlayerCollision();                                  // +0x00 / +0x08 0x7f51d0 / 0x7f5230
+    virtual void  vf_10(Process* pOwner, float f, bool b);             // +0x10 0x7f5030 init: owner handle +0x100, +0x160 = b
+    virtual bool  vf_18();                                             // +0x18 0x7fddb0 UNRESOLVED return type (32-bit write)
+    virtual void  vf_20(NdLocatableObject* pObj);                      // +0x20 0x7fb500 passes the binding of +0x180 to pObj's slot +0x1b0
+    virtual bool  vf_28() const;                                       // +0x28 0x486690 (TU 473) returns +0x169
+    virtual void  vf_30(Unk_ProbeFilter28* pFilter, const Unk_Vec4& pos); // +0x30 0x7fccc0 probe filter: layers 0x10001a, ignore vf_e0(pos)
+    virtual void  vf_38();                                             // +0x38 0x7fb550 UNRESOLVED signature
+    virtual void  vf_40();                                             // +0x40 0x7fb580 (only `this` read)
+    virtual void  vf_48();                                             // +0x48 0x7fb910 UNRESOLVED signature
+    virtual bool  vf_50() const;                                       // +0x50 0x4866a0 (TU 473) returns true
+    virtual void  vf_58() = 0;                                         // +0x58 pure
+    virtual void  vf_60() = 0;                                         // +0x60 pure
+    virtual void  vf_68() = 0;                                         // +0x68 pure
+    virtual float vf_70() const;                                       // +0x70 0x7fddc0 constant
+    virtual float vf_78(int a) const;                                  // +0x78 0x7fddd0 constant; a never read (TU 473 passes 0) [type I]
+    virtual float vf_80() const;                                       // +0x80 0x7fdde0 0.0
+    virtual float vf_88() const;                                       // +0x88 0x7fddf0 0.0
+    virtual void  vf_90();                                             // +0x90 0x4866b0 (TU 473) empty; arguments UNRESOLVED
+    virtual void  vf_98();                                             // +0x98 0x7fd780 per-frame update [I]
+    virtual void  vf_a0();                                             // +0xa0 0x7fda00
+    virtual Unk_Vec4 vf_a8() const;                                    // +0xa8 0x4866c0 (TU 473) (0, 1, 0, 0)
+    virtual void  vf_b0(float* pA, float* pB) const;                   // +0xb0 0x7fdb70 *pA = 0.3, *pB = 0.7
+    virtual float vf_b8() const;                                       // +0xb8 0x7fdb80 constant
+    virtual float vf_c0() const;                                       // +0xc0 0x7fdb90 0.0
+    virtual float vf_c8() const;                                       // +0xc8 0x7f9ef0 constant
+    virtual float vf_d0() const;                                       // +0xd0 0x4866d0 (TU 473) 1.0
+    virtual bool  vf_d8(Unk_ProcessHandle hTarget);                    // +0xd8 0x7fd560 sends event 0x4dca7d1c to hTarget; true
+    virtual Unk_ProcessHandle vf_e0(const Unk_Vec4& pos) const;        // +0xe0 0x7fd490 returns +0x120 (pos not read)
+    virtual void  vf_e8() = 0;                                         // +0xe8 pure (TU 473: 0x483b10); signature UNRESOLVED
+    virtual void  vf_f0(Unk_ProbeFilter28* pFilter);                   // +0xf0 0x7fd4a0
+    virtual void  vf_f8();                                             // +0xf8 0x7faa10 UNRESOLVED signature
+
+    Locator sub_07faff0() const;   // 0x7faff0 (sret 0x20 bytes) locator from the owner's bound frame [I]
+
+    uint8_t                pad_08[0xa8];
+    Unk_Vec4          m_b0;        // +0xb0 [V 0x4839d9, 0x485db0]
+    Unk_Vec4          m_c0;        // +0xc0 [V 0x485dbe]
+    Unk_Vec4          m_d0;        // +0xd0 [V 0x485dc7]
+    uint8_t                pad_e0[0x20];
+    Unk_ProcessHandle m_hOwner;    // +0x100 [V 0x7f507b] the player process
+    RigidBodyHandle   m_110;       // +0x110 [V 0x4839c9]
+    Unk_ProcessHandle m_h120;      // +0x120 [V 0x485c19] returned by vf_e0
+    Unk_ProcessHandle m_h130;      // +0x130 [V ctor] kind UNRESOLVED
+    Unk_ProcessHandle m_h140;      // +0x140 [V ctor] kind UNRESOLVED
+    float             m_150;       // +0x150 [V 0x4839e2] type [I]
+    float             m_154;       // +0x154 [V 0x4839e9]
+    float             m_158;       // +0x158 [V 0x4839fa]
+    float             m_15c;       // +0x15c [V 0x4862f6]
+    bool              m_160;       // +0x160 [V 0x4862ed]
+    uint8_t                pad_161[8];
+    bool              m_169;       // +0x169 [V 0x486690]
+    uint8_t                pad_16a[0x12];
+    uint32_t               m_17c;       // +0x17c [V ctor]
+    RigidBodyHandle   m_180;       // +0x180 [V 0x7fb510]
+    Unk_ProcessHandle m_h190;      // +0x190 [V ctor] kind UNRESOLVED
+    Unk_ProcessHandle m_h1a0;      // +0x1a0 [V ctor]
+    Unk_ProcessHandle m_h1b0;      // +0x1b0 [V ctor]
+    alignas(16) uint8_t    m_job1c0[0xd0];   // +0x1c0 [V] sphere cast job (ctor sub_0936f00)
+    alignas(16) uint8_t    m_job290[0xd0];   // +0x290 [V]
+    alignas(16) uint8_t    m_job360[0xd0];   // +0x360 [V]
+    uint8_t                pad_430[0xc];
+    bool              m_43c;       // +0x43c [V 0x7f5090, sub_07f9950]
+    uint8_t                pad_43d[3];
+    uint64_t               m_440;       // +0x440 [V 0x4865c9] cleared with xchg; type UNRESOLVED
+};
+static_assert(offsetof(Unk_NdPlayerCollision, m_hOwner) == 0x100, "Unk_NdPlayerCollision layout");
+static_assert(offsetof(Unk_NdPlayerCollision, m_job1c0) == 0x1c0, "Unk_NdPlayerCollision layout");
+static_assert(sizeof(Unk_NdPlayerCollision) == 0x450, "Unk_NdPlayerCollision size");
+
 #endif // UNK_GAMELIB_PLAYER_H
