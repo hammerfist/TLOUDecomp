@@ -245,6 +245,16 @@ function names are evidenced by assert text. The original inlines the IGC scan;
 the reconstruction reuses `LookupVoxIgcInfo` for the same ordered search. The
 global owners and initialization remain unresolved.
 
+`sub_001f170` (0x1f170) keeps its current cache when a nonzero requested type
+matches the cached id at `+0x24`. Otherwise it clears the first 0x1c bytes,
+looks up the module id at `+0x1c`, checks the preceding dword for
+`0xe3825e8d`, and walks lookup candidates using `sub_001f260`. For each
+candidate it searches the 8-byte records from `+0x10` for the key at receiver
+`+0x20`; on a match it stores the module, record, table result, and record
+index in the cache. The name remains address-based. Its declaration is shared
+because TU19 also calls it. It compiles, with a size-only `MISMATCH` (249 bytes
+versus 232; zero differing bytes in the common portion).
+
 `sub_001efa0` lazily queries `LookupPointerInModule(0x4c77ba03, 0x64bc6080)`
 when `g_0015678b8` is null. For a returned record with positive count, it caches
 the dword count at `0x15678c0` and the pointer at `0x15678b8`, then tests whether

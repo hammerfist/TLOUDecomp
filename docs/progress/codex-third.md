@@ -666,3 +666,14 @@
   no differing bytes in the shared portion). `tlou.py check` still reports 160
   unrelated missing-source errors; no behavioral verification was run.
 - Implementation commit: `11c2aa4` (`Reconstruct TU16 LookupVoxInfo`).
+
+### TU 16 cache refresh at 0x1f170
+
+- Reconstructed the cache-preservation check, cleared-state path, module lookup
+  and magic validation, candidate iteration through `sub_001f260`, and the
+  matching 8-byte record scan. The name remains address-based. Added its shared
+  declaration because TU19 also calls it.
+- ABI check found no contradiction. All six common-audio TUs compile; this
+  function reports a size-only `MISMATCH` (object 249 bytes, original 232; zero
+  differing bytes in the common portion). `tlou.py check` still has 160
+  unrelated missing-source errors. No behavioral verification was run.

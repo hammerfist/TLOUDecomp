@@ -293,6 +293,63 @@ bool sub_001efa0(U32 id)
     return false;
 }
 
+// INFERRED: cursor fields follow the stack offsets initialized by sub_001f170.
+struct Unk_VoxLookupCursor
+{
+    const uint8_t *module; // +0x00
+    U32 characterId;       // +0x08
+    uint8_t hasLocalList;  // +0x0c
+    uint8_t pad_0d[3];
+    int32_t index;         // +0x10
+};
+
+void *sub_001f260(Unk_VoxLookupCursor *cursor);
+
+// @func 0x001f170
+// Refreshes the cached vox entry for the requested character type.
+void sub_001f170(void *self, U32 characterType)
+{
+    uint8_t *state = (uint8_t *)self;
+    if (characterType != 0 && VoxTypesMatch(characterType, *(const U32 *)(state + 0x24))) {
+        return;
+    }
+
+    memset(state, 0, 0x1c);
+    const U32 lookupId = *(const U32 *)(state + 0x1c);
+    void *module = (void *)LookupVoxInfo(lookupId);
+    if (module == 0 || *(const U32 *)((const uint8_t *)module - 4) != 0xe3825e8d) {
+        return;
+    }
+
+    const uint8_t *moduleBytes = (const uint8_t *)module;
+    Unk_VoxLookupCursor cursor;
+    cursor.module = moduleBytes;
+    cursor.characterId = *(const U32 *)(state + 0x24);
+    cursor.hasLocalList = moduleBytes[0x17] != 0 &&
+                          *(const uint64_t *)(moduleBytes + 0x20) != 0;
+    cursor.index = 0;
+
+    void *tableResult;
+    while ((tableResult = sub_001f260(&cursor)) != 0) {
+        const uint8_t *resultBytes = (const uint8_t *)tableResult;
+        const int32_t count = *(const int32_t *)(resultBytes + 0x0c);
+        const uint8_t *entries = *(const uint8_t *const *)(resultBytes + 0x10);
+        if (entries == 0 || count <= 0) {
+            continue;
+        }
+
+        for (int32_t i = 0; i < count; ++i, entries += 8) {
+            if (*(const U32 *)entries == *(const U32 *)(state + 0x20)) {
+                *(void **)(state + 0x00) = module;
+                *(const uint8_t **)(state + 0x08) = entries;
+                *(void **)(state + 0x10) = tableResult;
+                *(int32_t *)(state + 0x18) = i;
+                return;
+            }
+        }
+    }
+}
+
 // @func 0x001f620
 // Bare return; the sole observed caller supplies no explicit arguments.
 void sub_001f620(void)
