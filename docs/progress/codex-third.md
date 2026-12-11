@@ -589,4 +589,5 @@
   four `vox*` TUs compile. The current compiler reports `MISMATCH` for this
   function (object size 267 bytes vs original 272). Its dependency
   `sub_001ed20` is still unreconstructed; no behavioral verification was run.
+- Implementation commit: `da5f645` (`Reconstruct locked TU16 character table search`).
 - Implementation commit: `17fba89` (`Reconstruct TU16 case-insensitive search`).
