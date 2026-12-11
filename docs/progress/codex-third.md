@@ -603,4 +603,5 @@
 - ABI check found no contradiction. All four `vox*` TUs compile; this function
   reports `MISMATCH` (object size 293 bytes vs original 315). No behavioral
   verification was run.
+- Implementation commit: `63c2b51` (`Reconstruct VoxTypesMatch lookup`).
 - Implementation commit: `17fba89` (`Reconstruct TU16 case-insensitive search`).
