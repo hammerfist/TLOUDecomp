@@ -223,4 +223,13 @@ public:
 // melee-probes.cpp: vector (sret) of the player collision object at player +0x1e30. [V abi 0x7f9960] Role [I]: up axis.
 Unk_Vec4 sub_07f9960(const void* pCollision);
 
+// nd-player-collision.cpp (TU 830, not reconstructed); appended by o55-gply-8 for
+// ground-move-update-for-strafe-move.cpp.  [V abi]  Roles [I] (names of 0x7f52a0 / 0x7f5430 are DB names).
+void SetVelocityFromDelta(Unk_NdPlayerCollision* self, const Unk_Vec4& delta);   // 0x7f52a0
+void SetVelocity(Unk_NdPlayerCollision* self, const Unk_Vec4& vel);              // 0x7f5430
+void sub_07f8210(Unk_NdPlayerCollision* self);                                  // 0x7f8210 move (ground)
+void sub_07f8990(Unk_NdPlayerCollision* self);                                  // 0x7f8990 move (air)
+void sub_07f7130(Unk_NdPlayerCollision* self);                                  // 0x7f7130 move (blend in)
+void sub_07f75e0(Unk_NdPlayerCollision* self, const Unk_Vec4& delta, const Unk_Vec4& rot);   // 0x7f75e0
+
 #endif // UNK_GAMELIB_PLAYER_H

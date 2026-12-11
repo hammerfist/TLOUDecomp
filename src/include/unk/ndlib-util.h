@@ -719,3 +719,7 @@ bool sub_0becf20(const BoxedValue *v, bool def);
 // tu_1381.cpp (TU 1381): id of "<base><index>" (prototype as declared locally by id-group.cpp and
 // nd-drawable-object.cpp).  Appended by o55-gint-2 for interactable.cpp.
 uint32_t sub_0be8750(uint32_t base, int32_t index, bool flag);   // 0xbe8750 [I role]
+
+// tu_1397.cpp (TU 1397): SmoothCD on an angle in degrees (same prototype as the definition).
+// Appended by o55-gply-8 for ground-move-update-for-strafe-move.cpp.
+float sub_0bf7a70(float *vel, int mode, float from, float to, float dt, float omega);   // 0xbf7a70

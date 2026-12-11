@@ -2922,3 +2922,8 @@ void sub_09f85d0(void* pAnimControl);                                         //
 void sub_09f8630(void* pAnimControl, Unk_AnimData* pAnim, const Unk_AnimSkelInfo* pSkel,
                  uint32_t a, uint32_t b);                                     // 0x9f8630 init (result unused here)
 void sub_09f8ad0(void* pAnimControl, uint32_t n);                             // 0x9f8ad0
+
+// TU 1099 (not reconstructed), appended by o55-gply-8: &instance->m_snapshot (+0x90) and
+// instance->m_168->+0x08 (a record whose +0x18 U32 is read by TU 543).  [V 0x9e2cf0, 0x9e2d10]
+Unk_AnimStateSnapshot* sub_09e2cf0(const Unk_AnimStateInstance* pInst);   // 0x9e2cf0
+const void*            sub_09e2d10(const Unk_AnimStateInstance* pInst);   // 0x9e2d10

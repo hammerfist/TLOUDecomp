@@ -587,6 +587,76 @@ extern bool g_15f5480;   // [V] only read, in player-aim-recoil.cpp (no writer f
 float sub_04a4c20(Character* pPlayer);
 
 // ---------------------------------------------------------------------------
+// Appended by o55-gply-8 for player/ground-move-update-for-strafe-move.cpp (TU 543).
+// ---------------------------------------------------------------------------
+// Player move settings record (DC; class name UNRESOLVED): +0x68 of the player state info of the
+// current anim state (snapshot m_58), or of LookupPointer(0x3534aa56) when that is NULL.  Only
+// the members TU 543 reads; roles [I].
+struct Unk_PlayerMoveSettings
+{
+    uint8_t  pad_00[8];
+    int32_t  m_08;            // +0x08 [V 0x539733] non-zero: always the ground move
+    uint8_t  pad_0c[8];
+    float    m_14;            // +0x14 [V 0x53cf82] phase passed to sub_09dc800
+    uint8_t  pad_18[0x10];
+    int32_t  m_alignMode;     // +0x28 [V 0x53aceb] 1-based align mode
+    int32_t  m_alignModeAlt;  // +0x2c [V 0x53acf5] used instead when non-zero and the state's flag is set
+    uint8_t  pad_30;
+    uint8_t  m_31;            // +0x31 [V 0x53d912] keep the instance's horizontal position
+    uint8_t  m_32;            // +0x32 [V 0x53d027] take the height from sub_09ce590
+    uint8_t  pad_33;
+    uint8_t  m_34;            // +0x34 [V 0x53cb2e] run the ground probe
+};
+// Holder of the settings pointer (snapshot m_58 / LookupPointer(0x3534aa56)).  [V 0x5395f0]
+struct Unk_PlayerStateInfo
+{
+    uint8_t                       pad_00[0x68];
+    const Unk_PlayerMoveSettings* m_68;   // +0x68 [V]
+};
+// player.cpp (TU 482), not reconstructed.  [V abi]
+const Unk_PlayerStateInfo*    sub_04a0d80();                    // 0x4a0d80 LookupPointer(0x3534aa56)
+const Unk_PlayerMoveSettings* sub_04a0890(Character* pPlayer);   // 0x4a0890 settings of the current state
+void                          sub_04a4940(Character* pPlayer);   // 0x4a4940 copies the world locator to +0x2e10
+// Ground probe of player.cpp (vtable 0x14ba1a0, slot 0 = 0x4b25e0; 0xf0 bytes), built and
+// destroyed inline by its users [V 0x53cb27..0x53cb6e, 0x53ce60..0x53ce6e].  Roles [I].
+class Unk_14ba1a0   // sub_0935bc0 / sub_0927c10: unk/game-object.h (included above)
+{
+public:
+    Unk_14ba1a0()   // the fields are stored after the job constructor [V 0x53cb49..0x53cb6e]
+    {
+        sub_0935bc0((Unk_CastJob*)m_job);
+        m_count = 0x10;
+        m_e4 = 0.5f;
+        m_e8 = 1.0f;
+        m_ec = 0.6f;
+    }
+    ~Unk_14ba1a0() { sub_0927c10((Unk_CastJob*)m_job); }
+    virtual bool sub_04b25e0(bool a);                 // +0x00 0x4b25e0 (result tested) [V abi]
+    void         sub_04b2380(const Unk_Vec4& pos);    // 0x4b2380 start the probes around pos [I]
+
+    uint8_t  pad_08[8];
+    alignas(16) uint8_t m_job[0xd0];   // +0x10 [V] cast job (ctor sub_0935bc0, dtor sub_0927c10)
+    int32_t  m_count;                  // +0xe0 [V] 0x10 probes [I]
+    float    m_e4;                     // +0xe4 [V] 0.5
+    float    m_e8;                     // +0xe8 [V] 1.0
+    float    m_ec;                     // +0xec [V] 0.6
+};
+// player-collision.cpp (TU 473), not reconstructed; called on the player's collision (+0x1e30).
+struct Unk_NdPlayerCollision;
+NdGameObject* sub_0485ee0(Unk_NdPlayerCollision* pColl, Unk_Vec4 pos, float radius);   // 0x485ee0 [V abi] object near pos (BoundFrame +0xd0 read) [I]
+float    sub_0483a20(Unk_NdPlayerCollision* pColl);   // 0x483a20 float +0x470
+float    sub_0483a30(Unk_NdPlayerCollision* pColl);   // 0x483a30 float +0x474
+// player-script.cpp (TU 478): true for a fixed set of state ids (switch).  [V 0x492bb0]
+bool     sub_0492bb0(uint32_t id);
+// TU 531 (thunk to TU 539 0x534fe0) and TU 539 (no path): player floats from the current anim
+// state; sub_051ed50 below 1 selects the blend-in move.  [V 0x539720]
+float    sub_051ed50(Character* pPlayer);   // 0x51ed50
+float    sub_0534f90(Character* pPlayer);   // 0x534f90
+// Debug switches of unknown owner (bytes; prints of TU 543).  [V 0x539dcf, 0x53cf0f]
+extern uint8_t g_15f70f8;
+extern uint8_t g_15f70f9;
+
+// ---------------------------------------------------------------------------
 // Appended by o55-gply-9 for player/throw-arc.cpp (TU 521).
 // ---------------------------------------------------------------------------
 // Debug switch of unknown owner (byte): draws the throw-arc cast jobs.  [V 0x50e241]
