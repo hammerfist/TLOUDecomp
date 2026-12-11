@@ -234,5 +234,9 @@ void*      sub_07e05f0(Process* pObj);
 bool       sub_0a053b0(void* p, void* pOut, StringId32 id);
 void*      sub_07dcc00(Process* pObj);
 bool       sub_09dc710(void* p, StringId32 id, U32 arg, void* pOut, U64 a5, U64 a6, U64 a7, float f);
+// Appended by o55-glp-1 (TU 1113, path-less, not reconstructed): called with sub_07dea90(obj) +
+// 0x28 and the object's world locator [V 0x7ef6b3].  Same prototype as nd-attachable-object.cpp's
+// local declaration.  Role UNRESOLVED.
+void       sub_09f75e0(void* p, const Locator* pLoc);
 
 #endif // UNK_GAMELIB_SCRIPT_H

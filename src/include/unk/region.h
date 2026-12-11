@@ -239,10 +239,35 @@ float      sub_0860940(const Unk_Zone* pZone);   // radius
 // level calls locally with void* / NdGameObject* parameters).  Class name UNRESOLVED.  [V]
 // ===========================================================================
 class NdGameObject;
+// Appended by o55-glp-1 (tu_0831.cpp): the data of Unk_07fde00.  A pool of 0x28-byte nodes
+// (allocated with new[] in the constructor, count = game info +0x2fa4) kept on two intrusive
+// doubly linked lists with sentinel heads: the regions the owner is in, and the free nodes.
+// The node layout (Unk_RegionNode: link, region, level handle) is file-local to tu_0831.cpp.
+struct Unk_RegionLink
+{
+    Unk_RegionLink* m_pNext;   // +0x00 [V 0x7fe00a]
+    Unk_RegionLink* m_pPrev;   // +0x08 [V]
+};
+struct Unk_RegionNode;
+struct Unk_RegionNodeList                  // at Unk_07fde00 +0x10; relocated by 0x7ff100
+{
+    Unk_RegionLink  m_active;     // +0x00 [V 0x7fdf24] regions the owner is in [I role]
+    Unk_RegionNode* m_pNodes;     // +0x10 [V 0x7fdeaf] node array
+    uint32_t        m_numNodes;   // +0x18 [V 0x7fde6c]
+    uint32_t        pad_1c;
+    Unk_RegionLink  m_free;       // +0x20 [V 0x7fe029] free nodes
+
+    void sub_07ff100(int64_t delta, uintptr_t lo, uintptr_t hi);   // 0x7ff100 relocate
+};
 class Unk_07fde00
 {
 public:
     virtual void vf_00(int64_t delta, uintptr_t lo, uintptr_t hi);   // +0x00 [V 0x736abf] relocate
+
+    // Appended by o55-glp-1.  0x40 bytes (operator new 0x40 at 0x7368e2).
+    uint32_t           m_id;          // +0x08 [V 0x7fde38] constructor argument; event / script argument when no owner
+    uint8_t            m_bNotify : 1; // +0x0c [V 0x7fde53] constructor argument; enter / exit notifications [I role]
+    Unk_RegionNodeList m_list;        // +0x10 [V]
 };
 void sub_07fde00(Unk_07fde00* p, uint32_t id, bool b);                // 0x7fde00 constructor [I]
 void sub_07fe060(Unk_07fde00* p, NdGameObject* pOwner);              // 0x7fe060 release (Listener passes NULL)
@@ -253,5 +278,23 @@ void sub_07fe1f0(Unk_07fde00* p, const float* pPos, void* a2, uint32_t a3, float
 void sub_07fe1b0(Unk_07fde00* p, uint32_t a, uint32_t b);
 // TU 832 0x804600: empty ('ret' only); called with g_1647396 and a position (0x736a6d). [V]
 void sub_0804600(void* self, const float* pPos);
+
+// TU 831, appended by o55-glp-1 (tu_0831.cpp).  Roles [I].
+// Same body as sub_07fe060; the one caller (camera-manager.cpp 0x74daa6) passes NULL, so the
+// owner type is UNRESOLVED (+0xa8 is read: Process::field_a8).
+void sub_07fdf10(Unk_07fde00* p, Process* pOwner);
+// Node of region pRegion, or NULL (no caller in the image).
+Unk_RegionNode* sub_07fe1c0(Unk_07fde00* p, Unk_Region* pRegion);
+// Fill node pNode with pRegion and send the enter notifications (callers 0x7fe1f0, 0x7fe830).
+void sub_07fe750(Unk_RegionNode* pNode, Unk_07fde00* p, Unk_Region* pRegion, NdGameObject* pOwner);
+// Post event msg with one string-id parameter (id) to the process of the region's control.
+void sub_07fed80(uint32_t msg, Unk_Region* pRegion, uint32_t id);
+// First tag `key` found in the regions the object is in, or NULL.
+const Unk_ParamEntry* sub_07fee70(Unk_07fde00* p, uint32_t key);
+// The object is in the region named nameId.
+bool sub_07feed0(Unk_07fde00* p, uint32_t nameId);
+// Calls fn(region, p, pUser) for each region the object is in until it returns false.
+typedef bool (*Unk_RegionVisitFn)(Unk_Region* pRegion, Unk_07fde00* p, void* pUser);
+void sub_07fef30(Unk_07fde00* p, Unk_RegionVisitFn fn, void* pUser);
 
 #endif // UNK_REGION_H
