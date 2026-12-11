@@ -11,12 +11,11 @@
 #include "unk/game-object.h" // Unk_StateRecord, sub_0a802a0
 #include "unk/memory.h" // Unk_SpinLockAcquire / Release
 #include "unk/ndlib-util.h" // Unk_RandomMother, sub_0c6f940
+#include "unk/script.h" // sub_0bc4d50
 
 static char g_001566c30[0x100];
 U32 s_voxNumCharacters; // [N] assertion text at 0x1ebb8
 Unk_VoxCharacter *s_voxCharacterTable; // [N] assertion text at 0x1ebb8
-
-bool sub_001ed20(U32 characterId, U32 entryId);
 
 // @func 0x001e990
 // Compares at most count bytes through the platform's lowercase table and
@@ -108,7 +107,7 @@ Unk_VoxCharacter *sub_001eb50(U32 characterId)
     for (U32 i = 0; i < count; ++i) {
         Unk_VoxCharacter *entry = (Unk_VoxCharacter *)((uint8_t *)s_voxCharacterTable + ((size_t)i << 5));
         const U32 entryId = *(const U32 *)entry;
-        if (sub_001ed20(characterId, entryId)) {
+        if (VoxTypesMatch(characterId, entryId)) {
             result = entry;
             break;
         }
@@ -116,6 +115,59 @@ Unk_VoxCharacter *sub_001eb50(U32 characterId)
 
     Unk_SpinLockRelease(&g_1567840);
     return result;
+}
+
+// @func 0x001ed20
+// Tests the special ids and the unordered pairs in the vox-character table.
+bool VoxTypesMatch(U32 a, U32 b)
+{
+    const U32 allTypes = 0x80e056d1;
+    if (b == allTypes || a == allTypes || a == b) {
+        return true;
+    }
+
+    const void *pVoxCharacters = sub_0bc4d50(0x9441df14, g_001567860, 0);
+    if (pVoxCharacters == 0) {
+        RECON_ASSERT(false, "allowNull || pVoxCharacters",
+                     "c:/perforce/discbot02/t1ps4final-1.11/shared/src/common/audio/vox.cpp",
+                     "GetVoxCharactersVoiceArray", 0x178);
+        RECON_ASSERT(false, "pVoxCharacters",
+                     "c:/perforce/discbot02/t1ps4final-1.11/shared/src/common/audio/vox.cpp",
+                     "VoxTypesMatch", 0x496);
+    }
+
+    const U32 count = *(const U32 *)pVoxCharacters;
+    const uint8_t *entries = *(const uint8_t *const *)((const uint8_t *)pVoxCharacters + 8) + 0x18;
+    U32 first = 0;
+    U32 second = 0;
+    bool found = false;
+    for (U32 i = 0; i < count; ++i) {
+        const uint8_t *entry = entries + (size_t)i * 0x30;
+        const U32 entryId = *(const U32 *)entry;
+        if (entryId == b) {
+            first = b;
+            second = a;
+            found = true;
+            break;
+        }
+        if (entryId == a) {
+            first = a;
+            second = b;
+            found = true;
+            break;
+        }
+    }
+    if (!found) {
+        return false;
+    }
+
+    for (U32 i = 0; i < count; ++i) {
+        const uint8_t *entry = entries + (size_t)i * 0x30;
+        if (*(const U32 *)entry == first && *(const U32 *)(entry + 8) == second) {
+            return true;
+        }
+    }
+    return false;
 }
 
 // @func 0x001f620

@@ -71,9 +71,11 @@ struct Unk_VoxCharacter
 // [function name 'FindCharacterVoxTableNoLock' in its own assert; not recorded here]
 Unk_VoxCharacter* sub_001ec60(U32 characterId);   // 0x1ec60
 Unk_VoxCharacter* sub_001eb50(U32 characterId);   // locked search; the assertion name belongs to the inlined no-lock scan
+bool VoxTypesMatch(U32 a, U32 b); // [N] assert function string at 0x1edbc
 
 // Spin lock taken by every locked vox-action / vox-remap entry point (unk/memory.h idiom). [V]
 extern volatile int64_t g_1567840;
+extern U32 g_001567860; // [V 0x1ed62] module id passed to LookupPointerInModule; global role unresolved.
 
 // Dialogue statistics block (owner: dialog-manager.cpp / vox.cpp, UNRESOLVED).  Same type
 // as nd-vox-controller-base.cpp's private declaration.  U32 counters [V]:

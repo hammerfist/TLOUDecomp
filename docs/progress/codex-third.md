@@ -587,7 +587,20 @@
   address-based name.
 - Added its common-audio declaration. ABI check found no contradiction; all
   four `vox*` TUs compile. The current compiler reports `MISMATCH` for this
-  function (object size 267 bytes vs original 272). Its dependency
-  `sub_001ed20` is still unreconstructed; no behavioral verification was run.
+  function (object size 267 bytes vs original 272). Its lookup dependency was
+  subsequently reconstructed as `VoxTypesMatch` at `0x1ed20`; no behavioral
+  verification was run.
 - Implementation commit: `da5f645` (`Reconstruct locked TU16 character table search`).
+
+### TU 16 `VoxTypesMatch` at 0x1ed20
+
+- Reconstructed the special-id checks and unordered pair lookup over the script
+  character table. The name is backed by the function string passed to the
+  assertion at `0x1edbc`.
+- Added common-audio declarations for `VoxTypesMatch` and the observed dword
+  global `g_001567860`. The global's owning TU and initialization are unresolved.
+  The existing locked search at `0x1eb50` now calls this reconstruction.
+- ABI check found no contradiction. All four `vox*` TUs compile; this function
+  reports `MISMATCH` (object size 293 bytes vs original 315). No behavioral
+  verification was run.
 - Implementation commit: `17fba89` (`Reconstruct TU16 case-insensitive search`).

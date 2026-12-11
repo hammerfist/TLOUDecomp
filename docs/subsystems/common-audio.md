@@ -203,11 +203,18 @@ role beyond that use is unresolved.
 
 `sub_001eb50` acquires `g_1567840`, checks the invariant
 `s_voxNumCharacters == 0 || s_voxCharacterTable != NULL`, scans the table in
-0x20-byte entries with `sub_001ed20`, releases the lock, and returns the matching
-entry or null. The names of the count and table come from that assert text. The
-assert's `FindCharacterVoxTableNoLock` function string is shared with the
-separate no-lock scan at `0x1ec60` and is retained as evidence for that helper;
-`0x1eb50` keeps its address-based name. `sub_001ed20` remains unreconstructed.
+0x20-byte entries with `VoxTypesMatch`, releases the lock, and returns the
+matching entry or null. The names of the count and table come from that assert
+text. The assert's `FindCharacterVoxTableNoLock` function string is shared with
+the separate no-lock scan at `0x1ec60` and is retained as evidence for that
+helper; `0x1eb50` keeps its address-based name.
+
+`VoxTypesMatch` (0x1ed20) returns true when either input is `0x80e056d1` or the
+inputs are equal. Otherwise it obtains `pVoxCharacters` through
+`sub_0bc4d50(0x9441df14, g_001567860, NULL)` and checks whether either ordered
+pair occurs in the 0x30-byte records beginning at the array pointer plus 0x18.
+The function name is supported by its assert function string. The owner and
+initialization of `g_001567860` remain unresolved.
 
 `sub_001f620` is a one-byte `ret`. Its sole caller, `sub_006ded0`, makes no
 explicit argument setup before the call and continues with an allocation. It
