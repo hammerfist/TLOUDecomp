@@ -76,6 +76,13 @@ uint32_t sub_00294b0(const void *self)
     return *(const uint32_t *)((const uint8_t *)self + 0x29c);
 }
 
+// @func 0x0029590
+// Returns the dword stored at receiver offset +0x2a0.
+uint32_t sub_0029590(const void *self)
+{
+    return *(const uint32_t *)((const uint8_t *)self + 0x2a0);
+}
+
 // @func 0x002d550
 // Bare return referenced by vtable slot 0x1474a90; role unresolved.
 void sub_002d550(void *self)
