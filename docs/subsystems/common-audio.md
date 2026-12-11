@@ -216,6 +216,10 @@ compiles with `MATCH`.
 It tail-calls the base `Process::vf_10` with the receiver and all three
 relocation arguments. It compiles with `MATCH*`.
 
+`sub_00280d0` returns the 32-bit field at receiver offset `+0x280`. It is
+referenced at a shared vtable slot; the field and slot roles remain unresolved.
+It compiles with `MATCH`.
+
 `sub_002d550` is a one-byte `ret` referenced by vtable slot `0x1474a90`. The
 exact slot role is unresolved; the receiver is unused.
 

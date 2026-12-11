@@ -476,3 +476,12 @@
 - ABI check found no contradiction. The TU compiles with `MATCH*`; global
   `tlou.py check` exits 0. No behavioral verification was run.
 - Implementation commit: `ad13eb3` (`Reconstruct VoxManager relocation override`).
+
+### TU 16 shared dword getter at 0x280d0
+
+- Reconstructed `sub_00280d0` to return the 32-bit value at receiver offset
+  `+0x280`. Five vtables share the slot; the field and slot roles remain
+  unresolved.
+- ABI check found no contradiction. The TU compiles with `MATCH`; global
+  `tlou.py check` exits 0. No behavioral verification was run.
+- Implementation commit: pending.

@@ -62,6 +62,13 @@ void sub_00231f0(Process *self, I64 delta, uintptr_t lo, uintptr_t hi)
     self->Process::vf_10(delta, lo, hi);
 }
 
+// @func 0x00280d0
+// Returns the dword stored at receiver offset +0x280.
+uint32_t sub_00280d0(const void *self)
+{
+    return *(const uint32_t *)((const uint8_t *)self + 0x280);
+}
+
 // @func 0x002d550
 // Bare return referenced by vtable slot 0x1474a90; role unresolved.
 void sub_002d550(void *self)
