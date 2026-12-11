@@ -554,3 +554,4 @@
   `MISMATCH` for this function (object size 156 bytes vs original 131, with no
   differing bytes in the overlapping region). No behavioral verification was
   run.
+- Implementation commit: `6dbbabb` (`Reconstruct TU16 bounded case-fold compare`).
