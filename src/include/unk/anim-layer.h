@@ -2912,3 +2912,13 @@ bool sub_09e10a0(Unk_AnimSimpleLayer* self, Unk_9f99e0_Entry* pAnim, const Unk_A
 void* sub_09fa7a0(void* pAnimControl);                     // 0x9fa7a0
 // TU 1099: second float of an anim state instance, compared with sub_09e2e50's phase [V 0x5fb729].
 float sub_09e2e70(const Unk_AnimStateInstance* pInst);     // 0x9e2e70
+
+// Appended by o55-gmenu-1 for t1ps4 menu/menutreasurescene.cpp (TU 375).  [V abi]
+// anim-mgr.cpp (TU 1116): AllocateAnimData [N curated] (called with (g_172ad80, 1, NULL) there).
+Unk_AnimData* AllocateAnimData(Unk_AnimMgr* pMgr, uint32_t a, void* p);   // 0x9fec10
+// anim-control.cpp (TU 1114), not reconstructed: the 0x290-byte anim control kept at
+// Unk_AnimData +0x10 (operator new(0x290) then sub_09f85d0 [V 0x2fd205]).  Roles [I].
+void sub_09f85d0(void* pAnimControl);                                         // 0x9f85d0 constructor
+void sub_09f8630(void* pAnimControl, Unk_AnimData* pAnim, const Unk_AnimSkelInfo* pSkel,
+                 uint32_t a, uint32_t b);                                     // 0x9f8630 init (result unused here)
+void sub_09f8ad0(void* pAnimControl, uint32_t n);                             // 0x9f8ad0

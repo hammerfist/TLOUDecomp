@@ -3753,4 +3753,66 @@ void* sub_0aa82a0(uint32_t index);
 struct Unk_Vec4;
 bool sub_0aad640(const void* pCam, float* pX, float* pY, const Unk_Vec4* pPos);
 
+// ---- appended by o55-gmenu-1 (t1ps4 menu/menutreasurescene.cpp, TU 375) ----
+// fg-draw-mgr.cpp (TU 1254), fg-instance.cpp (TU 1293), material.cpp (TU 1329),
+// const-buffer-mgr.cpp (TU 1328), render-camera.cpp (TU 1240) and 0xad39f0 (TU 1269):
+// not reconstructed.  Prototypes [V abi]; roles [I].
+struct Unk_AnimData;   // unk/anim-layer.h
+extern uint8_t g_17a8d00[];   // foreground draw manager (lea; passed to AllocateInstance) [V 0x2fd295]
+// Material list of a geometry: u16 count at +0x02, 0x28-byte entries whose first word is the
+// material [V 0x2fd419..0x2fd445].
+struct Unk_FgMaterialEntry { void* m_pMaterial; uint8_t pad_08[0x20]; };
+struct Unk_FgMaterialList  { uint16_t m_00; uint16_t m_numEntries; uint32_t pad_04; Unk_FgMaterialEntry* m_pEntries; };
+// Geometry record: anim-layer.h's sub_09cb590 result, and FgInstance +0x190 [V 0x2fd35f, 0x2fd40e].
+struct Unk_FgGeometry { uint8_t pad_00[0x18]; Unk_FgMaterialList* m_pMaterials; };
+// Object at FgInstance +0x288 ('m_meshInstance.GetNumBones()' [N], u32 at +0x50 [V 0x3012af]).
+struct Unk_FgMeshInstance { uint8_t pad_00[0x50]; uint32_t m_numBones; };
+// Per-instance data returned by sub_0afb770 [V 0x30127f..0x30129a, 0x2fd357, 0x301122].
+struct Unk_FgInstanceData
+{
+    uint8_t   pad_00[0x10];
+    Unk_Mat44 m_xform;       // +0x10 [V 0x301122] [I role]
+    uint8_t   pad_50[0x60];
+    Unk_Vec4  m_b0;          // +0xb0 [V 0x2fd357]
+    uint8_t   pad_c0[0x10];
+    uint32_t  m_numBones;    // +0xd0 [V 0x30128e] (SetBones)
+    uint8_t   pad_d4[0xa];
+    bool      m_de;          // +0xde [V 0x30129a] (SetBones)
+    uint8_t   pad_df[0x31];
+    void*     m_pBones;      // +0x110 [V 0x30127f] (SetBones)
+};
+// FgInstance [N: class name in assert text 'FgInstance::kHasPmInstanceParameters'; inline
+// SetBones from '../../shared/src\ndlib/render/interface/fg-instance.h'].
+struct FgInstance
+{
+    void SetBones(void* pBones, uint32_t numBones, bool b);   // 0x301260 (copy emitted in TU 375)
+
+    uint8_t             pad_000[0x190];
+    Unk_FgGeometry*     m_pGeo;          // +0x190 [V 0x2fd40e]
+    uint32_t            m_flags;         // +0x198 [V] |= 2 (0x2fd9bf), |= 0x1000 (0x2fd340)
+    uint8_t             pad_19c[0xec];
+    Unk_FgMeshInstance* m_288;           // +0x288 [V 0x3012a3] 'm_meshInstance' [N]; NULL => 0 bones
+};
+// 0x1c-byte result of sub_0ad39f0 (sret), copied whole [V 0x30121d].
+struct Unk_FgDrawResult { uint32_t m[7]; };
+
+FgInstance*         AllocateInstance(void* pMgr, Unk_AnimData* pAnim);                  // 0xac0940 [N curated]
+void                sub_0ac0cb0(void* pMgr, FgInstance* pInst, Unk_AnimData* pAnim, bool b);   // 0xac0cb0 [I] release
+void                sub_0ac0e80(void* pMgr, FgInstance* pInst, Unk_AnimData* pAnim);    // 0xac0e80
+void                sub_0afb220(FgInstance* pInst, Unk_AnimData* pAnim, Unk_FgGeometry* pGeo, uint64_t prototypeId);   // 0xafb220
+Unk_FgInstanceData* sub_0afb770(FgInstance* pInst);                                     // 0xafb770
+void                sub_0b62040(Unk_ConstBuffer40* pCb, uint32_t a, uint32_t b);        // 0xb62040
+void                sub_0b6c010(void* pMaterial, Unk_ConstBuffer40* pCb, uint32_t c);   // 0xb6c010
+void                sub_0b6bf30(void* pMaterial, void* p, Unk_ConstBuffer40* pCb, uint32_t c, uint32_t d);   // 0xb6bf30
+void                SetupCamera(Unk_RenderCamera* pCam, const Unk_Vec4f* pPos, const Unk_Vec4f* pDir, bool b,
+                                float nearDist, float farDist, float fov, float aspect);   // 0xaab190 [N curated]
+// rsi and rcx are never read by the callee [V abi]; ppInstances points to `count` instances.
+Unk_FgDrawResult    sub_0ad39f0(void* a1, Unk_RenderCamera* pCam, void* a3, FgInstance* const* ppInstances,
+                                uint32_t count, float f, Unk_ConstBuffer40* pCb);           // 0xad39f0
+// TU 1190 (no path; callers include UpdateBackgroundsForRendering), not reconstructed.
+// sub_0a60780 clears a 0xe18-byte list (16 bytes at +0, 0xe00 bytes at +0x18) [V 0xa60780];
+// sub_0a60830 links pObj (+0x88 / +0x90 links) into head 0 or 1 (kind) of the list [V 0xa60830].
+void                sub_0a60780(void* pList);                                          // 0xa60780
+void                sub_0a60830(void* pList, void* a, void* pObj, uint32_t kind, void* b, int32_t* pOut);   // 0xa60830
+
 #endif // UNK_RENDER_H

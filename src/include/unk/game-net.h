@@ -838,4 +838,10 @@ bool sub_03eb190();                                          // 0x3eb190 no argu
 void sub_03aa4f0(Process* pChar);                    // 0x3aa4f0
 void sub_03adbb0(Process* pChar, Process* pAction);  // 0x3adbb0 (tail-calls through a vtable)
 
+// Menu host (menuhost.cpp TU 380 / TU 382), appended by o55-gmenu-1 for menutreasurescene.cpp.  [V]
+// sub_03145e0: (u32 at +0x08 != 0) && (u32 at +0x0c == 1) of the host [V 0x3145e0]; role [I].
+bool  sub_03145e0(const void* pHost);                // 0x3145e0
+// sub_031bfe0: stores p at +0x16b8 of the host's +0x60 object (the treasure scene) [V 0x31bfe0].
+void  sub_031bfe0(void* pHost, void* p);             // 0x31bfe0 (TU 382)
+
 #endif // UNK_GAME_NET_H
