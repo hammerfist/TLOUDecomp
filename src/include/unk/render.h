@@ -2365,15 +2365,15 @@ uint32_t sub_0b3fae0(void** ppTex, Unk_GfxDevice* pDevice, const Unk_AllocContex
 uint32_t sub_0b402d0(void** ppObj, Unk_GfxDevice* pDevice, const Unk_AllocContext* pCtx, const uint64_t* pDesc,
                      void* a);
 uint32_t sub_0b40af0(void** ppView, Unk_GfxDevice* pDevice, void* pTex, uint32_t mips, uint32_t a);
-uint32_t sub_0b419a0(void** ppUav, Unk_GfxDevice* pDevice, void* pTex, uint32_t mips);
-uint32_t sub_0b410f0(void** ppView, Unk_GfxDevice* pDevice, void* pObj, uint32_t a, uint32_t b);
-uint32_t sub_0b41e70(void** ppUav, Unk_GfxDevice* pDevice, void* pObj, uint32_t a);
+bool sub_0b419a0(void** ppUav, Unk_GfxDevice* pDevice, void* pTex, uint32_t mips);   // o55-ndgi-1: the six ndgi Create functions here return a bool in al [V 0xb41a3d, emu] (were uint32_t)
+bool sub_0b410f0(void** ppView, Unk_GfxDevice* pDevice, void* pObj, uint32_t a, uint32_t b);
+bool sub_0b41e70(void** ppUav, Unk_GfxDevice* pDevice, void* pObj, uint32_t a);
 uint32_t sub_0b497f0(void** ppBuf, Unk_GfxDevice* pDevice, const Unk_AllocContext* pCtx, uint32_t size,
                      uint32_t a, uint32_t flags, uint8_t b, const void* pData);
 uint32_t sub_0b496e0(void** ppBuf, Unk_GfxDevice* pDevice, const Unk_AllocContext* pCtx, uint32_t a,
                      uint32_t b, uint16_t c, const void* pData);
-uint32_t sub_0b43a10(void** ppView, Unk_GfxDevice* pDevice, void* pBuf, uint32_t a);
-uint32_t sub_0b423c0(void** ppUav, Unk_GfxDevice* pDevice, void* pBuf, uint32_t a);
+bool sub_0b43a10(void** ppView, Unk_GfxDevice* pDevice, void* pBuf, uint32_t a);
+bool sub_0b423c0(void** ppUav, Unk_GfxDevice* pDevice, void* pBuf, uint8_t bCounter);   // byte flag: tested as r14b [V 0xb4246d], callers movzx a byte [V 0xb857b9] (was uint32_t a)
 uint32_t sub_0b49900(void** ppSlot, Unk_GfxDevice* pDevice, const Unk_AllocContext* pCtx, void* pBuf);
 void     sub_0b2ffa0(Unk_GfxContext* pCtx, void* pSlot, void* pBuf);
 // ingame-shaders.cpp (TU 1233): an empty function [V 0xa9a820 is a lone `ret`].
@@ -3091,7 +3091,7 @@ void        sub_0b04350(Unk_LoadedTexture* pTexture);   // drop the reference of
 // ndgi-orbis-device.cpp (TU 1313): debug-name copy (returns NULL) and free (empty) in this build.
 char*       sub_0b3aa30(const char* name, const Unk_AllocContext* pCtx);
 void        sub_0b3aa40(void* p);
-void        sub_0b43d20(void** ppView, int32_t index);   // ndgi, not reconstructed [I]
+void        sub_0b43d20(void** ppView, int16_t index);   // ndgi-orbis-device.cpp; int16_t: tail call into sub_0b2dea0(int16_t) without extension [V 0xb43d23] (was int32_t)
 
 // post-lut.cpp prototypes.
 void        sub_0b1f970(Unk_PostLut* self);
@@ -3227,7 +3227,7 @@ const Unk_NdgiTexDesc* sub_0b3fa80(void* const* ppTex);
 uint32_t sub_0b40c20(void** ppView, Unk_GfxDevice* pDevice, void* pTex, uint32_t a, uint32_t slice,
                      uint32_t mip, uint32_t a6);
 uint32_t sub_0b41a50(void** ppUav, Unk_GfxDevice* pDevice, void* pTex, uint32_t a, uint32_t slice, uint32_t mip);
-uint32_t sub_0b42b60(void** ppSurface, Unk_GfxDevice* pDevice, const Unk_AllocContext* pCtx, void* pTex,
+bool sub_0b42b60(void** ppSurface, Unk_GfxDevice* pDevice, const Unk_AllocContext* pCtx, void* pTex,
                      uint32_t format, uint32_t mip, uint32_t firstSlice, uint32_t numSlices);
 uint32_t sub_0b42c70(void** ppSurface, Unk_GfxDevice* pDevice, const Unk_AllocContext* pCtx, void* pTex,
                      void* const* ppStencil, uint32_t format, uint32_t a6, uint32_t mip, uint32_t firstSlice,
@@ -4979,7 +4979,7 @@ int64_t  sub_0b346a0(void);                                              // ndgi
 uint32_t sub_0b43cc0(void* const* ppView);                               // ndgi: number of mips
 void     sub_0b43c50(void* const* ppView, uint32_t firstMip, uint32_t numMips);   // ndgi: mip range
 uint64_t sub_0b43d10(void* const* ppView);                               // ndgi: last frame used
-void     sub_0b43d30(void* pArray, uint32_t count);                      // ndgi (tail of sub_0b2ded0)
+void     sub_0b43d30(void* pArray, uint64_t count);                      // ndgi (tail of sub_0b2ded0); uint64_t: passed on unextended [V 0xb43d30] (was uint32_t)
 bool     UpdateMap(void** ppView, void* pTexture);                       // 0xb40bb0 [N]; bool in al [V 0xb40c0b] (was void, render-1)
 // animated-texture-streamer.cpp (object g_1959840).
 extern uint8_t g_1959840[];
@@ -6134,5 +6134,11 @@ public:
     virtual void vf_10();                     // 0x61cea0
     virtual void Draw(void* pBatch);          // 0x61cdf0
 };
+
+// ---- ndgi-orbis-device.cpp (TU 1313, o55-ndgi-1) ----
+// Side table of g_1973990 (definitions in ndgi-orbis.cpp, TU 1311), called through handles.
+void     sub_0b2de20(const void* p, uint32_t value);
+uint32_t sub_0b2de60(const void* p);
+void     sub_0b2dea0(const void* p, int16_t slot);
 
 #endif // UNK_RENDER_H

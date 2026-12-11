@@ -788,6 +788,143 @@ struct Unk_NdgiDevicePools
     uint32_t                              m_1052c;          // +0x1052c
 };
 
+// ===========================================================================================
+// ndgi-orbis-mem-allocator.h (inlined header; FILE-LOCAL view, o55-ndgi-1)
+// ===========================================================================================
+// Evidence: the asserts of the Free slot 0xb440c0 name '.\ndlib/render/ndgi/ndgi-orbis-mem-allocator.h',
+// function 'Free', with the expressions 'ptr >= m_start && ptr < m_start + m_numPages * kPageSize'
+// (line 0x1ca) and 'm_pageUsed.IsBitRangeAllSet(index, last)' (line 0x1d2).
+// A page allocator derived from the corelib allocator base (vt_14f44d8), instantiated twice:
+//   * g_19b3a00, vtable vt_14f07f0 (slots at 0x14f07f0), kPageSize 0x4000 [V shl 0xe];
+//   * g_19b8770, vtable vt_14f08e0 (slots at 0x14f08e0), kPageSize 0x100 [V shl 8].
+// Both are constructed by the static initialiser 0xb48ed0 (base constructor with a NULL name,
+// +0x50 and +0x74 cleared, then a page bit set at +0x520 of 0x4850 / 0x80080 bytes cleared).
+// Slots +0x40 (0xb44070) and +0x70 (0xb44470) are the same function in both vtables, so they are
+// INFERRED to be inline virtuals of a non-template base class; every other slot is per instance.
+// The template parameter stands for kPageSize [N]; the other template arguments of the original
+// (the page counts behind the different bit-set sizes) are UNRESOLVED.
+
+class Unk_NdgiMemAllocatorBase : public Unk_Allocator_14f44d8
+{
+public:
+    // @func 0x00b44070 sym=_ZN24Unk_NdgiMemAllocatorBase5vf_40Ev
+    // vtable +0x40 of both instances: empty.
+    virtual void vf_40() {}
+
+    // @func 0x00b44470 sym=_ZN24Unk_NdgiMemAllocatorBase5vf_70EPv
+    // vtable +0x70 of both instances: forwards to vf_68 (virtual call).
+    virtual bool vf_70(void* p) { return vf_68(p); }
+};
+
+template <uint32_t kPageSize>
+class Unk_NdgiMemAllocator : public Unk_NdgiMemAllocatorBase
+{
+public:
+    // @func 0x00b34670 sym=_ZN20Unk_NdgiMemAllocatorILj16384EED2Ev
+    // @func 0x00b34680 sym=_ZN20Unk_NdgiMemAllocatorILj256EED2Ev
+    // @func 0x00b44040 sym=_ZN20Unk_NdgiMemAllocatorILj16384EED0Ev
+    // @func 0x00b46660 sym=_ZN20Unk_NdgiMemAllocatorILj256EED0Ev
+    // Destructor: only the base destructor (tail call sub_0c7e2e0); the 0xb3467x copies are the
+    // ones registered with __cxa_atexit by 0xb48ed0.  Deleting destructors (D0): base destructor,
+    // then operator delete.
+    virtual ~Unk_NdgiMemAllocator() {}
+
+    // @func 0x00b44060 sym=_ZN20Unk_NdgiMemAllocatorILj16384EE5vf_38Ebm
+    // @func 0x00b46680 sym=_ZN20Unk_NdgiMemAllocatorILj256EE5vf_38Ebm
+    // vtable +0x38: empty.
+    virtual void vf_38(bool a1, U64 a2) {}
+
+    // @func 0x00b44080 sym=_ZN20Unk_NdgiMemAllocatorILj16384EE5vf_48EjjPKciS2_
+    // @func 0x00b46690 sym=_ZN20Unk_NdgiMemAllocatorILj256EE5vf_48EjjPKciS2_
+    // vtable +0x48 (allocate): Allocate with the last argument false.
+    virtual void* vf_48(U32 size, U32 align, const char* file, int line, const char* func)
+    {
+        return Allocate(size, align, file, line, func, false);
+    }
+
+    // @func 0x00b440a0 sym=_ZN20Unk_NdgiMemAllocatorILj16384EE5vf_50EjjPKciS2_
+    // @func 0x00b466b0 sym=_ZN20Unk_NdgiMemAllocatorILj256EE5vf_50EjjPKciS2_
+    // vtable +0x50: Allocate with the last argument true.
+    // UNRESOLVED: allocator-pool.h declares the base slot as `void vf_50()` (the base body
+    // 0xa5c0 returns 0); with that declaration this cannot be an override, so here it is a new
+    // virtual with the allocate parameters (the vtable layout of this view is therefore not the
+    // original's).
+    virtual void* vf_50(U32 size, U32 align, const char* file, int line, const char* func)
+    {
+        return Allocate(size, align, file, line, func, true);
+    }
+
+    // vtable +0x58 (free): 0xb440c0 / 0xb466d0, not reconstructed.
+    virtual void vf_58(void* p, const char* file, int line, const char* func);
+
+    // @func 0x00b44460 sym=_ZN20Unk_NdgiMemAllocatorILj16384EE5vf_60Ev
+    // @func 0x00b46970 sym=_ZN20Unk_NdgiMemAllocatorILj256EE5vf_60Ev
+    // vtable +0x60: initialised (has pages).
+    virtual bool vf_60() { return m_numPages != 0; }
+
+    // @func 0x00b44020 sym=_ZN20Unk_NdgiMemAllocatorILj16384EE5vf_68EPv
+    // @func 0x00b46980 sym=_ZN20Unk_NdgiMemAllocatorILj256EE5vf_68EPv
+    // vtable +0x68: p is inside [m_start, m_start + m_numPages * kPageSize).
+    virtual bool vf_68(void* p)
+    {
+        if ((char*)p < m_start)
+            return false;
+        return (char*)p < m_start + m_numPages * kPageSize;
+    }
+
+    // @func 0x00b44480 sym=_ZN20Unk_NdgiMemAllocatorILj16384EE5vf_88Ev
+    // @func 0x00b469a0 sym=_ZN20Unk_NdgiMemAllocatorILj256EE5vf_88Ev
+    virtual void* vf_88() { return m_start; }
+
+    // @func 0x00b44490 sym=_ZN20Unk_NdgiMemAllocatorILj16384EE5vf_90Ev
+    // @func 0x00b469b0 sym=_ZN20Unk_NdgiMemAllocatorILj256EE5vf_90Ev
+    // vtable +0x90: total bytes (32-bit).
+    virtual U32 vf_90() { return (U32)m_numPages * kPageSize; }
+
+    // @func 0x00b346e0 sym=_ZN20Unk_NdgiMemAllocatorILj16384EE5vf_98Ev
+    // @func 0x00b469c0 sym=_ZN20Unk_NdgiMemAllocatorILj256EE5vf_98Ev
+    // vtable +0x98: m_60 pages in bytes, read under the allocator lock.  sub_0b346a0 reads the
+    // same value of g_19b3a00 as the free texture memory [I].
+    virtual U32 vf_98()
+    {
+        sub_0c7e520();
+        U32 bytes = (U32)m_60 * kPageSize;
+        sub_0c7e5e0();
+        return bytes;
+    }
+
+    // @func 0x00b444a0 sym=_ZN20Unk_NdgiMemAllocatorILj16384EE5vf_a0Ev
+    // @func 0x00b469f0 sym=_ZN20Unk_NdgiMemAllocatorILj256EE5vf_a0Ev
+    // vtable +0xa0: m_68 pages in bytes (no lock).
+    virtual U32 vf_a0() { return (U32)m_68 * kPageSize; }
+
+    // @func 0x00b444b0 sym=_ZN20Unk_NdgiMemAllocatorILj16384EE5vf_d0Ev
+    // @func 0x00b46a00 sym=_ZN20Unk_NdgiMemAllocatorILj256EE5vf_d0Ev
+    // vtable +0xd0: the same body as Unk_AllocatorPool_14f47b0::vf_d0.
+    virtual void vf_d0()
+    {
+        if (field_08 != 0) {
+            Unk_AllocatorField38* const p = field_38;
+            if (p != NULL)
+                p->vf_48();
+        }
+        field_08 = 0;
+    }
+
+    // Allocation over the page bit set (0xb444e0 / 0xb46a30), not reconstructed.  The last
+    // argument is a byte on the stack [V 0xb444f1].
+    void* Allocate(U32 size, U32 align, const char* file, int line, const char* func, bool b);
+
+    char* m_start;      // +0x50 [N 'm_start'] [V 0xb44480]
+    U64   m_numPages;   // +0x58 [N 'm_numPages'] [V 0xb44460]
+    U64   m_60;         // +0x60 pages, read under the lock [V 0xb346ef]
+    U64   m_68;         // +0x68 pages [V 0xb444a0]
+    // +0x74.. lists and the page bit sets (+0x520): UNRESOLVED, not declared.
+};
+
+template class Unk_NdgiMemAllocator<0x4000>;
+template class Unk_NdgiMemAllocator<0x100>;
+
 // @func 0x00b346a0
 // Free texture memory in bytes (callers in texture-mgr.cpp): the 16 KB page count at +0x60 of the
 // allocator g_19b3a00, masked to 18 bits, read under its lock.
@@ -2160,11 +2297,470 @@ bool UpdateMap(void** ppView, void* pTexture)
     return true;
 }
 
+// ---- view / texture handle accessors (o55-ndgi-1) -------------------------------------------
+// A view handle is one pointer to a 0x10-byte resource view (Unk_NdgiResourceViewObj): dword 0
+// holds the view type in bits 0..1 (1 buffer view [V 0xb439b5], 2 and 3 texture views), +0x08
+// the viewed object (a Gnm texture for types 2 / 3, a buffer descriptor otherwise).
+
+static inline uint32_t Ndgi_ViewType(const void* pView)
+{
+    return *(const uint32_t*)pView & 3;
+}
+
+// The Gnm texture of a texture view, NULL for other views [V 0xb43bee..0xb43bfd].
+static inline const Unk_TSharp32* Ndgi_ViewTexture(const void* pView)
+{
+    const Unk_TSharp32* pTex = NULL;
+    uint32_t type = Ndgi_ViewType(pView);
+    if (type == 3 || type == 2)
+        pTex = *(const Unk_TSharp32* const*)((const uint8_t*)pView + 8);
+    return pTex;
+}
+
+// AllocateShaderResource (0xb389f0) as inlined into its callers below: the NULL store after a
+// failed assert lets the compiler end that path with ud2 [V 0xb43a00].
+static NDGI_INLINE Unk_NdgiResourceViewObj* Ndgi_AllocateShaderResource(uint32_t bPooled, uint32_t value)
+{
+    Unk_NdgiDevicePools* pPools = (Unk_NdgiDevicePools*)&g_1961d20;
+    Unk_NdgiResourceViewObj* pResource;
+    if (bPooled) {
+        pResource = sub_0b38a80(&pPools->m_views);
+    } else {
+        Unk_AllocContext ctx;
+        ctx.field_00 = 0x44;
+        pResource = (Unk_NdgiResourceViewObj*)sub_0c81270(sizeof(Unk_NdgiResourceViewObj), &ctx, 0x10);
+    }
+    RECON_ASSERT(pResource, "pResource", NDGI_DEVICE_FILE, "AllocateShaderResource", 0x37e);
+    pResource->m_00 = value;
+    pResource->m_04 = 0xffffffff;
+    return pResource;
+}
+
+// Buffer type: the low 16 bits of the descriptor word at +0x18 (compared as 64 bits [V 0xb4397d]).
+static inline uint64_t Ndgi_BufferType(const void* pBuffer)
+{
+    return ((const Unk_NdgiBufferDesc*)((const uint8_t*)pBuffer + 0x10))->field_08 & 0xffff;
+}
+
+// ---- texture views and UAVs (o55-ndgi-1) ------------------------------------------------------
+// Resource view types (dword 0, Unk_NdgiResourceViewObj::m_00 'm_type' [N GetVSharp]): 1 buffer
+// ('kOsrBufferRef' [N]), 2 RW texture (NdgiCreateRwBuffer), 3 texture view; 6, 7 and 0xa are
+// released by sub_0b41620 / sub_0b421e0 with their texture.  m_04 is 'm_counterIndex' [N] for
+// RW buffers, else ~0; +0x08 the viewed object ('u_pBuffer' [N] for buffers).
+
+// Descriptor of the texture objects whose GetDesc asserts at line 0xcc3 (the 0xcbd / 0xcc3 handle
+// class, '3D' in this file): +0x08 low 16 bits the format ('m_format' [N], 64-bit compares
+// [V 0xb4110a]), bits 16..31 the usage ('m_usage' [N]; 5 = heap objects, context 0x44).
+// FILE-LOCAL.
+struct Unk_NdgiTex3dDesc
+{
+    uint8_t  pad_00[8];
+    uint64_t m_08;
+};
+
+static NDGI_INLINE const Unk_NdgiTex3dDesc& Ndgi_GetDesc3d(void* m_pNdgiObject)
+{
+    RECON_ASSERT(m_pNdgiObject, "m_pNdgiObject", NDGI_DEVICE_FILE, "GetDesc", 0xcc3);
+    return *(const Unk_NdgiTex3dDesc*)((uint8_t*)m_pNdgiObject + 0x20);
+}
+
+static inline uint64_t Ndgi_Tex3dFormat(const void* pTex)
+{
+    return ((const Unk_NdgiTex3dDesc*)((const uint8_t*)pTex + 0x20))->m_08 & 0xffff;
+}
+
+// The texture view (type 3) of a 0xcc3-class texture; heap view when its usage is 5.
+static NDGI_INLINE Unk_NdgiResourceViewObj* Ndgi_CreateTexture3dView(void* pTex)
+{
+    bool bPooled = (Ndgi_GetDesc3d(pTex).m_08 & 0xffff0000) != 0x50000;
+    Unk_NdgiResourceViewObj* pResource = Ndgi_AllocateShaderResource(bPooled, 3);
+    pResource->m_08 = (uint64_t)pTex;
+    return pResource;
+}
+
+// @func 0x00b41010
+// Texture view of pTexture (caller post-lut.cpp); pDevice and format are not read.
+void* sub_0b41010(Unk_GfxDevice* pDevice, void* pTexture, uint32_t format)
+{
+    (void)pDevice;
+    (void)format;
+    return Ndgi_CreateTexture3dView(pTexture);
+}
+
+// @func 0x00b410f0
+// [N assert function 'Create', lines 0xdcb / 0xdcc] The same view into an empty handle.
+bool sub_0b410f0(void** ppView, Unk_GfxDevice* pDevice, void* pObj, uint32_t a, uint32_t b)
+{
+    (void)pDevice;
+    (void)a;
+    (void)b;
+    RECON_ASSERT(pObj && Ndgi_Tex3dFormat(pObj) < 0x67,
+                 "textureMap.Get() != NULL && textureMap.GetDesc().m_format < kNumFormats", NDGI_DEVICE_FILE,
+                 "Create", 0xdcb);
+    RECON_ASSERT(*ppView == NULL, "m_pNdgiObject == NULL", NDGI_DEVICE_FILE, "Create", 0xdcc);
+    if (*ppView)
+        return false;
+    *ppView = Ndgi_CreateTexture3dView(pObj);
+    return true;
+}
+
+// @func 0x00b41620
+// Releases a view: debug side-table release (sub_0b2dde0, TU 1311), then for view types 6 / 0xa
+// the 2D texture and for type 7 the 0xcc3-class texture when they are pool objects, then the
+// view's own pool slot.
+void sub_0b41620(void** ppView)
+{
+    if (*ppView == NULL)
+        return;
+    sub_0b2dde0(ppView);
+    Unk_NdgiResourceViewObj* pView = (Unk_NdgiResourceViewObj*)*ppView;
+    Unk_NdgiDevicePools* pPools = (Unk_NdgiDevicePools*)&g_1961d20;
+    switch (pView->m_00) {
+    case 6:
+    case 0xa: {
+        Unk_NdgiTexture2dObj* pTex = (Unk_NdgiTexture2dObj*)pView->m_08;
+        if (pPools->m_textures2d.IsValid(pTex))
+            sub_0b36470(&pPools->m_textures2d, pTex, pTex->m_34, (uint64_t)sub_0e08a60(pTex) << 8);
+        break;
+    }
+    case 7: {
+        Unk_NdgiTexture3dObj* pTex = (Unk_NdgiTexture3dObj*)pView->m_08;
+        if (pPools->m_textures3d.IsValid(pTex))
+            sub_0b368c0(&pPools->m_textures3d, pTex);
+        break;
+    }
+    }
+    pView = (Unk_NdgiResourceViewObj*)*ppView;
+    if (pPools->m_views.IsValid(pView))
+        sub_0b38c70(&pPools->m_views, pView);
+    *ppView = NULL;
+}
+
 // @func 0x00b41740
 // First argument unread; tail call.  UNRESOLVED: the return type of sub_0b41750.
 void* sub_0b41740(void* pDevice, void* p)
 {
     return sub_0b41750(p);
+}
+
+// The 2D texture descriptor by reference ('GetDesc', line 0xbf8).
+static NDGI_INLINE const Unk_NdgiTexDesc& Ndgi_GetDesc2d(void* m_pNdgiObject)
+{
+    RECON_ASSERT(m_pNdgiObject, "m_pNdgiObject", NDGI_DEVICE_FILE, "GetDesc", 0xbf8);
+    return *(const Unk_NdgiTexDesc*)((uint8_t*)m_pNdgiObject + 0x20);
+}
+
+// @func 0x00b41750
+// [N assert function 'NdgiCreateRwBuffer', lines 0xe0d / 0xe11] RW view (type 2) of a 2D
+// texture.  The usage may not be kUsageImmutable (1) or kUsageImmutableResident (9) [V the
+// `(usage | 8) == 9` test at 0xb417ed], and the Gnm texture may not have the read-only memory
+// type 0x10 (sub_0e08db0, getResourceMemoryType [N]).
+void* sub_0b41750(void* pTex)
+{
+    bool bPooled = (Ndgi_GetDesc2d(pTex).m_08 & 0xffff0000) != 0x50000;
+    Unk_NdgiResourceViewObj* pShaderResource = Ndgi_AllocateShaderResource(bPooled, 2);
+    RECON_ASSERT((Ndgi_GetDesc2d(pTex).m_08 & 0xffff0000) != 0x10000 &&
+                     (Ndgi_GetDesc2d(pTex).m_08 & 0xffff0000) != 0x90000,
+                 "textureMap.GetDesc().m_usage != kUsageImmutable && textureMap.GetDesc().m_usage != "
+                 "kUsageImmutableResident",
+                 NDGI_DEVICE_FILE, "NdgiCreateRwBuffer", 0xe0d);
+    pShaderResource->m_08 = (uint64_t)pTex;
+    RECON_ASSERT(sub_0e08db0(pTex) != 0x10,
+                 "pShaderResource->u_pTexture2d->m_texture.getResourceMemoryType() != "
+                 "sce::Gnm::kResourceMemoryTypeRO",
+                 NDGI_DEVICE_FILE, "NdgiCreateRwBuffer", 0xe11);
+    return pShaderResource;
+}
+
+// @func 0x00b418c0
+// Same code as sub_0b41010 (caller post-lut.cpp, the "UAV" of the LUT).
+void* sub_0b418c0(Unk_GfxDevice* pDevice, void* pTexture, uint32_t format)
+{
+    (void)pDevice;
+    (void)format;
+    return Ndgi_CreateTexture3dView(pTexture);
+}
+
+// @func 0x00b419a0
+// [N assert function 'Create', lines 0xe57 / 0xe58] RW view of a 2D texture into an empty handle.
+bool sub_0b419a0(void** ppUav, Unk_GfxDevice* pDevice, void* pTex, uint32_t mips)
+{
+    (void)pDevice;
+    (void)mips;
+    RECON_ASSERT(pTex && Ndgi_TextureFormat(pTex) < 0x67,
+                 "textureMap.Get() != NULL && textureMap.GetDesc().m_format < kNumFormats", NDGI_DEVICE_FILE,
+                 "Create", 0xe57);
+    RECON_ASSERT(*ppUav == NULL, "m_pNdgiObject == NULL", NDGI_DEVICE_FILE, "Create", 0xe58);
+    if (*ppUav)
+        return false;
+    *ppUav = sub_0b41750(pTex);
+    return true;
+}
+
+// @func 0x00b41e70
+// [N assert function 'Create', lines 0xe77 / 0xe78] Texture view (type 3) of a 0xcc3-class
+// texture into an empty handle.
+bool sub_0b41e70(void** ppUav, Unk_GfxDevice* pDevice, void* pObj, uint32_t a)
+{
+    (void)pDevice;
+    (void)a;
+    RECON_ASSERT(pObj && Ndgi_Tex3dFormat(pObj) < 0x67,
+                 "textureMap3d.Get() != NULL && textureMap3d.GetDesc().m_format < kNumFormats", NDGI_DEVICE_FILE,
+                 "Create", 0xe77);
+    RECON_ASSERT(*ppUav == NULL, "m_pNdgiObject == NULL", NDGI_DEVICE_FILE, "Create", 0xe78);
+    if (*ppUav)
+        return false;
+    *ppUav = Ndgi_CreateTexture3dView(pObj);
+    return true;
+}
+
+// The 16-byte Gnm buffer descriptor (V#) a buffer view points to (+0x08).  FILE-LOCAL.
+struct Unk_NdgiBufferSharp { uint32_t m[4]; };
+
+// @func 0x00b41fe0
+// [N GetVSharp, lines 0xe87..0xe89] The V# of a buffer view (type 1, 'kOsrBufferRef'), with Gnm
+// memory type 0x6d (sub_0dde5d0).
+Unk_VSharp GetVSharp(const uint64_t* pView)
+{
+    Unk_NdgiResourceViewObj* const& m_pNdgiObject = *(Unk_NdgiResourceViewObj* const*)pView;
+    RECON_ASSERT(m_pNdgiObject, "m_pNdgiObject", NDGI_DEVICE_FILE, "GetVSharp", 0xe87);
+    RECON_ASSERT(m_pNdgiObject->m_00 == 1, "m_pNdgiObject->m_type == kOsrBufferRef", NDGI_DEVICE_FILE,
+                 "GetVSharp", 0xe88);
+    RECON_ASSERT(m_pNdgiObject->m_08, "m_pNdgiObject->u_pBuffer", NDGI_DEVICE_FILE, "GetVSharp", 0xe89);
+    const Unk_NdgiBufferSharp* pSrc = (const Unk_NdgiBufferSharp*)m_pNdgiObject->m_08;
+    Unk_NdgiBufferSharp v;
+    v.m[0] = pSrc->m[0];
+    v.m[1] = pSrc->m[1];
+    v.m[2] = pSrc->m[2];
+    v.m[3] = pSrc->m[3];
+    sub_0dde5d0(&v, 0x6d);
+    Unk_VSharp r;
+    memcpy(&r, &v, sizeof(r));
+    return r;
+}
+
+// @func 0x00b420e0
+// [N GetVSharpAsReadOnly, lines 0xe98..0xe9a] The same with memory type 0x10
+// ('kResourceMemoryTypeRO' [N, assert text at 0xb41851]).
+Unk_VSharp GetVSharpAsReadOnly(const uint64_t* pView)
+{
+    Unk_NdgiResourceViewObj* const& m_pNdgiObject = *(Unk_NdgiResourceViewObj* const*)pView;
+    RECON_ASSERT(m_pNdgiObject, "m_pNdgiObject", NDGI_DEVICE_FILE, "GetVSharpAsReadOnly", 0xe98);
+    RECON_ASSERT(m_pNdgiObject->m_00 == 1, "m_pNdgiObject->m_type == kOsrBufferRef", NDGI_DEVICE_FILE,
+                 "GetVSharpAsReadOnly", 0xe99);
+    RECON_ASSERT(m_pNdgiObject->m_08, "m_pNdgiObject->u_pBuffer", NDGI_DEVICE_FILE, "GetVSharpAsReadOnly",
+                 0xe9a);
+    Unk_NdgiBufferSharp v = *(const Unk_NdgiBufferSharp*)m_pNdgiObject->m_08;
+    sub_0dde5d0(&v, 0x10);
+    Unk_VSharp r;
+    r.m_00 = (uint64_t)v.m[0] | ((uint64_t)v.m[1] << 32);
+    r.m_08 = (uint64_t)v.m[2] | ((uint64_t)v.m[3] << 32);
+    return r;
+}
+
+// @func 0x00b421e0
+// Releases a RW view: for type 6 its 2D texture (pool objects only), then the view's pool slot.
+void sub_0b421e0(void** ppUav)
+{
+    Unk_NdgiResourceViewObj* pView = (Unk_NdgiResourceViewObj*)*ppUav;
+    if (pView == NULL)
+        return;
+    Unk_NdgiDevicePools* pPools = (Unk_NdgiDevicePools*)&g_1961d20;
+    if (pView->m_00 == 6) {
+        Unk_NdgiTexture2dObj* pTex = (Unk_NdgiTexture2dObj*)pView->m_08;
+        if (pPools->m_textures2d.IsValid(pTex))
+            sub_0b36470(&pPools->m_textures2d, pTex, pTex->m_34, (uint64_t)sub_0e08a60(pTex) << 8);
+        pView = (Unk_NdgiResourceViewObj*)*ppUav;
+    }
+    if (pPools->m_views.IsValid(pView))
+        sub_0b38c70(&pPools->m_views, pView);
+    *ppUav = NULL;
+}
+
+// Next counter index for RW buffers, capped at 0x100.  Zeroed (xchg) by the static initialiser
+// 0xb48ed0; accessed rip-relative [V 0xb4231a], hence file-static here.
+static uint64_t g_1a38d90;
+
+// NdgiCreateRwBuffer for buffers (line 0xec4), inlined into sub_0b423c0 and emitted as 0xb422b0.
+static NDGI_INLINE Unk_NdgiResourceViewObj* Ndgi_CreateRwBuffer(void* pBuffer, bool bCounter)
+{
+    Unk_NdgiResourceViewObj* pShaderResource = Ndgi_AllocateShaderResource(Ndgi_BufferType(pBuffer) != 5, 1);
+    pShaderResource->m_08 = (uint64_t)pBuffer;
+    if (bCounter) {
+        if (g_1a38d90 < 0x100)
+            pShaderResource->m_04 = (uint32_t)__sync_fetch_and_add(&g_1a38d90, 1);
+        else
+            pShaderResource->m_04 = 0xffffffff;
+        RECON_ASSERT((int32_t)pShaderResource->m_04 >= 0, "pShaderResource->m_counterIndex >= 0", NDGI_DEVICE_FILE,
+                     "NdgiCreateRwBuffer", 0xec4);
+    }
+    return pShaderResource;
+}
+
+// @func 0x00b422b0
+// [N assert function 'NdgiCreateRwBuffer', line 0xec4] (no caller); the first argument is not read.
+void* sub_0b422b0(void* pDevice, void* pBuffer, bool bCounter)
+{
+    (void)pDevice;
+    return Ndgi_CreateRwBuffer(pBuffer, bCounter);
+}
+
+// @func 0x00b423c0
+// [N assert function 'Create', line 0xed2] RW view of a buffer into an empty handle.
+bool sub_0b423c0(void** ppUav, Unk_GfxDevice* pDevice, void* pBuf, uint8_t bCounter)
+{
+    (void)pDevice;
+    RECON_ASSERT(*ppUav == NULL, "m_pNdgiObject == NULL", NDGI_DEVICE_FILE, "Create", 0xed2);
+    if (*ppUav)
+        return false;
+    *ppUav = Ndgi_CreateRwBuffer(pBuf, bCounter);
+    return true;
+}
+
+// ---- colour surfaces ------------------------------------------------------------------------
+// 0xb425f0 (1 KB, surface creation) is not reconstructed; parameter list from the calls
+// [V 0xb42596, 0xb42ad8, 0xb42b92].
+void* sub_0b425f0(const Unk_AllocContext* pCtx, void* pTex, uint32_t format, uint32_t mip, uint32_t firstSlice,
+                  uint32_t numSlices);
+
+// @func 0x00b42530
+// A heap handle (8 bytes, context 0x44 for usage 5, else 0x2e) holding the surface of mip 0 /
+// slice 0 of pTex in its own format; NULL when no surface was made.  (no caller)
+void** sub_0b42530(void* pDevice, const Unk_AllocContext* pCtx, void* pTex)
+{
+    (void)pDevice;
+    Unk_AllocContext ctx = *pCtx;
+    void* pSurface = sub_0b425f0(&ctx, pTex, Ndgi_GetDesc2d(pTex).m_format, 0, 0, 1);
+    void** ph = NULL;
+    if (pSurface) {
+        Unk_AllocContext hctx;
+        hctx.field_00 = (Ndgi_GetDesc2d(pTex).m_08 & 0xffff0000) == 0x50000 ? 0x44 : 0x2e;
+        ph = (void**)sub_0c81190(8, &hctx);
+        *ph = pSurface;
+    }
+    return ph;
+}
+
+// @func 0x00b42a20
+// The surface of mip 0 / slice 0 into an empty handle.  (no caller)
+bool sub_0b42a20(void** ppSurface, Unk_GfxDevice* pDevice, const Unk_AllocContext* pCtx, void* pTex)
+{
+    (void)pDevice;
+    if (*ppSurface)
+        return false;
+    Unk_AllocContext ctx = *pCtx;
+    *ppSurface = sub_0b425f0(&ctx, pTex, Ndgi_GetDesc2d(pTex).m_format, 0, 0, 1);
+    return true;
+}
+
+// @func 0x00b42ab0
+// A heap handle holding a surface with explicit format / mip / slices.  (no caller)
+void** sub_0b42ab0(void* pDevice, const Unk_AllocContext* pCtx, void* pTex, uint32_t format, uint32_t mip,
+                   uint32_t firstSlice, uint32_t numSlices)
+{
+    (void)pDevice;
+    Unk_AllocContext ctx = *pCtx;
+    void* pSurface = sub_0b425f0(&ctx, pTex, format, mip, firstSlice, numSlices);
+    if (pSurface == NULL)
+        return NULL;
+    Unk_AllocContext hctx;
+    hctx.field_00 = (Ndgi_GetDesc2d(pTex).m_08 & 0xffff0000) == 0x50000 ? 0x44 : 0x2e;
+    void** ph = (void**)sub_0c81190(8, &hctx);
+    *ph = pSurface;
+    return ph;
+}
+
+// @func 0x00b42b60
+// The same into an empty handle (callers render-target-mgr.cpp).
+bool sub_0b42b60(void** ppSurface, Unk_GfxDevice* pDevice, const Unk_AllocContext* pCtx, void* pTex,
+                     uint32_t format, uint32_t mip, uint32_t firstSlice, uint32_t numSlices)
+{
+    (void)pDevice;
+    if (*ppSurface)
+        return false;
+    Unk_AllocContext ctx = *pCtx;
+    *ppSurface = sub_0b425f0(&ctx, pTex, format, mip, firstSlice, numSlices);
+    return true;
+}
+
+// @func 0x00b42bb0
+// Releases a colour surface (heap object, context 0x2e).
+void sub_0b42bb0(void** ppSurface)
+{
+    void* pSurface = *ppSurface;
+    if (pSurface) {
+        sub_0c7cfe0("", 0, "");
+        Unk_AllocContext ctx;
+        ctx.field_00 = 0x2e;
+        sub_0c7e290(&ctx);
+        operator delete(pSurface);
+        *ppSurface = NULL;
+    }
+}
+
+// @func 0x00b42c00
+// [N assert function 'CreateDepthSurface', line 0x101e] Not implemented on Orbis: an assert with
+// a message and no expression text, then false.  Parameters UNRESOLVED (none read; no caller).
+bool sub_0b42c00(void)
+{
+    RECON_ASSERTF(false, NULL, NDGI_DEVICE_FILE, "CreateDepthSurface", 0x101e,
+                  "Orbis version of ndgi::Device::CreateDepthSurface() has not been implemented!");
+    return false;
+}
+
+// @func 0x00b43050
+// Releases a depth surface (heap object, context 0x2e).  When the byte at +0x38 is set and the
+// dword at +0x24 (GPU address >> 8) is non-zero, that memory is freed first with operator
+// delete[] under the context id at +0x34.
+void sub_0b43050(void** ppSurface)
+{
+    uint8_t* pObj = (uint8_t*)*ppSurface;
+    if (pObj == NULL)
+        return;
+    if (*(uint8_t*)(pObj + 0x38) && *(uint32_t*)(pObj + 0x24)) {
+        sub_0c7cfe0("", 0, "");
+        Unk_AllocContext ctx;
+        ctx.field_00 = *(uint32_t*)((uint8_t*)*ppSurface + 0x34);
+        sub_0c7e290(&ctx);
+        uint64_t addr = *(uint32_t*)((uint8_t*)*ppSurface + 0x24);
+        if (addr)
+            sub_0c81070((void*)(addr << 8));
+        pObj = (uint8_t*)*ppSurface;
+    }
+    sub_0c7cfe0("", 0, "");
+    Unk_AllocContext ctx;
+    ctx.field_00 = 0x2e;
+    sub_0c7e290(&ctx);
+    if (pObj)
+        operator delete(pObj);
+    *ppSurface = NULL;
+}
+
+// ---- buffers ---------------------------------------------------------------------------------
+// 0xb43120 (1 KB, buffer creation; asserts 'Could not allocate memory for single frame
+// buffer!') is not reconstructed; parameter list from the calls [V 0xb43111, 0xb43524].
+void* sub_0b43120(const Unk_AllocContext* pCtx, const void* pDesc, const void* pData, uint32_t a, bool b);
+
+// @func 0x00b430f0
+// Buffer creation with a copy of the context; the first argument is not read (callers
+// dynamic-buffer.cpp and others).
+void* sub_0b430f0(void* pDevice, const Unk_AllocContext* pCtx, const void* pDesc, const void* pData, uint32_t a,
+                  bool b)
+{
+    (void)pDevice;
+    Unk_AllocContext ctx = *pCtx;
+    return sub_0b43120(&ctx, pDesc, pData, a, b);
+}
+
+// @func 0x00b43500
+// The same into a handle (10 callers 0xb492c0..0xb49900); true when a buffer was made.
+bool sub_0b43500(void** ppBuf, void* pDevice, const Unk_AllocContext* pCtx, const void* pDesc, const void* pData,
+                 uint32_t a, bool b)
+{
+    (void)pDevice;
+    Unk_AllocContext ctx = *pCtx;
+    *ppBuf = sub_0b43120(&ctx, pDesc, pData, a, b);
+    return *ppBuf != NULL;
 }
 
 // @func 0x00b43540
@@ -2185,6 +2781,66 @@ Unk_NdgiBufferDesc* sub_0b43550(void* const* ph)
 void sub_0b43560(void* const* ph, const uint32_t* pValue)
 {
     *(uint32_t*)((uint8_t*)*ph + 0x20) = *pValue;
+}
+
+// @func 0x00b43570
+// Releases a buffer: debug side-table release (sub_0b2dba0, TU 1311), the statistic
+// g_1a391f0[1] decreases by stride * count / 1024 / 1024 (float arithmetic on the uint64_t),
+// then pool buffers free their memory and slot (sub_0b36ca0 inlined).
+void sub_0b43570(void** ppBuffer)
+{
+    if (*ppBuffer == NULL)
+        return;
+    sub_0b2dba0(ppBuffer);
+    Unk_NdgiBufferObj* pBuf = (Unk_NdgiBufferObj*)*ppBuffer;
+    uint32_t stride = (pBuf->m_04 >> 16) & 0x3fff;
+    uint32_t size = (stride ? stride : 1) * pBuf->m_08[0];
+    g_1a391f0[1] -= size / 1024.0f / 1024.0f;
+    Unk_NdgiDevicePools* pPools = (Unk_NdgiDevicePools*)&g_1961d20;
+    if (pPools->m_buffers.IsValid(pBuf)) {
+        uint64_t addr = pBuf->GetBaseAddress();
+        if (addr) {
+            sub_0c7cfe0("", 0, "");
+            Unk_AllocContext ctx;
+            ctx.field_00 = pBuf->m_20;
+            sub_0c7e290(&ctx);
+            sub_0c81070((void*)addr);
+        }
+        sub_0b36d20(&pPools->m_buffers, pBuf);
+    }
+    *ppBuffer = NULL;
+}
+
+// @func 0x00b436b0
+// New memory of `size` bytes for the buffer (context 0x33 for type 4, else 0x45, alignment 16),
+// returned.  For buffer types 4, 7 and 8 (u16 at +0x18, 32-bit compares [V 0xb436f6]) a heap
+// copy of the buffer object (context 0x45) named 'Unique Copy' is made over that memory, with
+// Gnm memory type 0x10 (read-only), descriptor type 1 and bit 63 set, and stored in
+// *ppUniqueCopy.
+void* sub_0b436b0(void** pAlloc, uint32_t size, void** ppUniqueCopy)
+{
+    Unk_NdgiBufferObj* pBuf = (Unk_NdgiBufferObj*)*pAlloc;
+    Unk_AllocContext ctx;
+    ctx.field_00 = Ndgi_BufferType(pBuf) == 4 ? 0x33 : 0x45;
+    uint64_t addr = (uint64_t)sub_0c812c0(size, &ctx, 0x10);
+    uint32_t type = *(uint16_t*)((uint8_t*)pBuf + 0x18);
+    if (type == 4 || type == 7 || type == 8) {
+        Unk_AllocContext copyCtx;
+        copyCtx.field_00 = 0x45;
+        Unk_NdgiBufferObj* pCopy = new (&copyCtx) Unk_NdgiBufferObj;
+        *pCopy = *pBuf;
+        pCopy->m_20 = 0x45;
+        pCopy->m_28 = (uint64_t)"Unique Copy";
+        pCopy->m_00 = (uint32_t)addr;
+        pCopy->m_04 = (pCopy->m_04 & 0xfffff000) | ((uint32_t)(addr >> 32) & 0xfff);
+        sub_0dde5d0(pCopy, 0x10);
+        Unk_NdgiBufferDesc* pDesc = (Unk_NdgiBufferDesc*)((uint8_t*)pCopy + 0x10);
+        Unk_NdgiBufferDesc desc = *pDesc;
+        desc.field_08 = (desc.field_08 & 0x7fffffffffff0000ULL) | 0x8000000000000001ULL;
+        *pDesc = desc;
+        *ppUniqueCopy = pCopy;
+    }
+    return (void*)addr;
 }
 
 // @func 0x00b437d0
@@ -2230,10 +2886,41 @@ void sub_0b43850(const uint64_t* pBuffer, const void* pGpuAddr, uint32_t size)
     p[1] = (p[1] & 0xfffff000) | ((uint32_t)(addr >> 32) & 0xfff);
 }
 
+// @func 0x00b43870
+// New memory for a buffer: size = dword +0x10 of the object, context 0x33 for buffer type 4
+// (u16 at +0x18), else 0x45, alignment 16.  The descriptor copy at +0x10 gets bit 63
+// (m_bUniqueDynamicSingleFrameCopy, see Unk_NdgiBufferDesc) and the base address is replaced.
+void sub_0b43870(void** ppBuffer)
+{
+    uint8_t* pObj = (uint8_t*)*ppBuffer;
+    Unk_AllocContext ctx;
+    ctx.field_00 = (((Unk_NdgiBufferDesc*)(pObj + 0x10))->field_08 & 0xffff) == 4 ? 0x33 : 0x45;
+    uint64_t addr = (uint64_t)sub_0c812c0(*(uint32_t*)(pObj + 0x10), &ctx, 0x10);
+    Unk_NdgiBufferDesc* pDesc = (Unk_NdgiBufferDesc*)((uint8_t*)*ppBuffer + 0x10);
+    Unk_NdgiBufferDesc desc = *pDesc;
+    desc.field_08 |= 0x8000000000000000ULL;
+    *pDesc = desc;
+    uint32_t* p = (uint32_t*)*ppBuffer;
+    p[0] = (uint32_t)addr;
+    p[1] = (p[1] & 0xfffff000) | ((uint32_t)(addr >> 32) & 0xfff);
+}
+
 // @func 0x00b438f0
 bool sub_0b438f0(void* const* ph)
 {
     return *ph != NULL;
+}
+
+// @func 0x00b43900
+// Typed V# (Gnm sub_0dde540) over the buffer memory at byte offset `offset`.
+Unk_VSharp sub_0b43900(const uint64_t* pBuffer, uint32_t offset, uint32_t stride, uint32_t format,
+                       uint32_t numElements)
+{
+    const uint32_t* p = (const uint32_t*)*pBuffer;
+    uint64_t addr = (uint64_t)offset + ((uint64_t)p[0] | ((uint64_t)(p[1] & 0xfff) << 32));
+    Unk_VSharp v;
+    sub_0dde540(&v, addr, GetFormat(format), stride, numElements);
+    return v;
 }
 
 // First 16 bytes of a buffer object (the descriptor words) [V 0xb43963]. FILE-LOCAL.
@@ -2245,6 +2932,83 @@ Unk_NdgiQword2 sub_0b43960(void* const* ph)
     return *(const Unk_NdgiQword2*)*ph;
 }
 
+// @func 0x00b43970
+// Buffer view (type 1) of pBuffer; buffers of type 5 (u16 at +0x18) get a heap view.  pDevice and
+// the last argument are not read.
+void* sub_0b43970(void* pDevice, void* pBuffer, uint32_t unused)
+{
+    (void)pDevice;
+    (void)unused;
+    Unk_NdgiResourceViewObj* pResource =
+        Ndgi_AllocateShaderResource(Ndgi_BufferType(pBuffer) != 5, 1);
+    pResource->m_08 = (uint64_t)pBuffer;
+    return pResource;
+}
+
+// @func 0x00b43a10
+// The same into a handle, only when it is still empty.  pDevice and a are not read.
+bool sub_0b43a10(void** ppView, Unk_GfxDevice* pDevice, void* pBuf, uint32_t a)
+{
+    (void)pDevice;
+    (void)a;
+    if (*ppView)
+        return false;
+    Unk_NdgiResourceViewObj* pResource =
+        Ndgi_AllocateShaderResource(Ndgi_BufferType(pBuf) != 5, 1);
+    pResource->m_08 = (uint64_t)pBuf;
+    *ppView = pResource;
+    return true;
+}
+
+// @func 0x00b43ac0
+// V# of a buffer view after Gnm sub_0dde5d0(&v, 0x10) (no caller).
+Unk_VSharp sub_0b43ac0(const uint64_t* pView)
+{
+    const Unk_NdgiBufferSharp* pSrc = *(const Unk_NdgiBufferSharp* const*)((const uint8_t*)*pView + 8);
+    Unk_NdgiBufferSharp v;
+    v.m[0] = pSrc->m[0];
+    v.m[1] = pSrc->m[1];
+    v.m[2] = pSrc->m[2];
+    v.m[3] = pSrc->m[3];
+    sub_0dde5d0(&v, 0x10);
+    Unk_VSharp r;
+    memcpy(&r, &v, sizeof(r));
+    return r;
+}
+
+// @func 0x00b43b10
+Unk_VSharp sub_0b43b10(const uint64_t* pView)
+{
+    Unk_NdgiBufferSharp v = **(const Unk_NdgiBufferSharp* const*)((const uint8_t*)*pView + 8);
+    sub_0dde5d0(&v, 0x10);
+    Unk_VSharp r;
+    r.m_00 = (uint64_t)v.m[0] | ((uint64_t)v.m[1] << 32);
+    r.m_08 = (uint64_t)v.m[2] | ((uint64_t)v.m[3] << 32);
+    return r;
+}
+
+// @func 0x00b43b60
+// Typed V# at an offset into the memory of a buffer view, then sub_0dde5d0(&v, 0x10).
+Unk_VSharp sub_0b43b60(const uint64_t* pView, uint32_t offset, uint32_t stride, uint32_t format,
+                       uint32_t numElements)
+{
+    const uint32_t* p = *(const uint32_t* const*)((const uint8_t*)*pView + 8);
+    uint64_t addr = (uint64_t)offset + ((uint64_t)p[0] | ((uint64_t)(p[1] & 0xfff) << 32));
+    Unk_VSharp v;
+    sub_0dde540(&v, addr, GetFormat(format), stride, numElements);
+    sub_0dde5d0(&v, 0x10);
+    return v;
+}
+
+// @func 0x00b43be0
+// A copy of the Gnm texture of a texture view after Gnm sub_0e08d30(&t, 0x10).
+Unk_TSharp32 sub_0b43be0(const uint64_t* pTex)
+{
+    Unk_TSharp32 t = *Ndgi_ViewTexture((const void*)*pTex);
+    sub_0e08d30(&t, 0x10);
+    return t;
+}
+
 // @func 0x00b43c50
 // Only for views whose dword 0 has type bits 2 or 3.
 void sub_0b43c50(void* const* ppView, uint32_t firstMip, uint32_t numMips)
@@ -2253,4 +3017,191 @@ void sub_0b43c50(void* const* ppView, uint32_t firstMip, uint32_t numMips)
     uint32_t type = *(uint32_t*)pObj & 3;
     if (type == 3 || type == 2)
         sub_0e071d0(*(void**)(pObj + 8), firstMip, numMips);
+}
+
+// @func 0x00b43c70
+// Texture views (type 2) only: sets bits 26..29 of texture dword 1 to 9.
+void sub_0b43c70(void* const* ppView)
+{
+    uint8_t* pObj = (uint8_t*)*ppView;
+    if ((*(uint32_t*)pObj & 3) == 2) {
+        uint32_t* pTex = *(uint32_t**)(pObj + 8);
+        pTex[1] = (pTex[1] & 0xc3ffffff) | 0x24000000;
+    }
+}
+
+// @func 0x00b43ca0
+// Texture views (type 2) only: clears bits 26..29 of texture dword 1.
+void sub_0b43ca0(void* const* ppView)
+{
+    uint8_t* pObj = (uint8_t*)*ppView;
+    if ((*(uint32_t*)pObj & 3) == 2) {
+        uint32_t* pTex = *(uint32_t**)(pObj + 8);
+        pTex[1] &= 0xc3ffffff;
+    }
+}
+
+// @func 0x00b43cc0
+// Texture views: bits 16..19 of texture dword 3, or 0 when bits 29..31 of that dword are all set
+// (value >= 0xe0000000); 0 for other views.
+uint32_t sub_0b43cc0(void* const* ppView)
+{
+    const uint8_t* pObj = (const uint8_t*)*ppView;
+    uint32_t type = *(const uint32_t*)pObj & 3;
+    if (type == 3 || type == 2) {
+        uint32_t w = (*(const uint32_t* const*)(pObj + 8))[3];
+        if (w <= 0xdfffffff)
+            return (w >> 16) & 0xf;
+        return 0;
+    }
+    return 0;
+}
+
+// @func 0x00b43d00
+// Stores a value in the side table of g_1973990 for the object (sub_0b2de20, TU 1311).
+// INFERRED: p is a 32-bit value; the callee reads esi only.
+void sub_0b43d00(void* const* ppTexture, void* p)
+{
+    sub_0b2de20(*ppTexture, (uint32_t)(uint64_t)p);
+}
+
+// @func 0x00b43d10
+// The side-table value of the object (sub_0b2de60), zero-extended [V 0xb43d1c].
+uint64_t sub_0b43d10(void* const* ppView)
+{
+    return sub_0b2de60(*ppView);
+}
+
+// @func 0x00b43d20
+void sub_0b43d20(void** ppView, int16_t index)
+{
+    sub_0b2dea0(*ppView, index);
+}
+
+// @func 0x00b43d30
+// Tail call with the arguments unchanged (rsi passed on without extension, hence uint64_t).
+void sub_0b43d30(void* pArray, uint64_t count)
+{
+    sub_0b2ded0((uint32_t*)pArray, count);
+}
+
+// @func 0x00b43d40
+// CPU address of the viewed memory: for texture views the Gnm base address (<< 8) when the
+// texture pointer is non-NULL, otherwise the 44-bit base address of the buffer descriptor.  A
+// texture view with a NULL texture reads the descriptor through NULL (original behaviour).
+void* sub_0b43d40(const uint64_t* pView)
+{
+    const uint8_t* pObj = (const uint8_t*)*pView;
+    uint32_t type = *(const uint32_t*)pObj & 3;
+    const uint32_t* pDesc;
+    if (type == 2 || type == 3) {
+        pDesc = *(const uint32_t* const*)(pObj + 8);
+        if (pDesc)
+            return (void*)((uint64_t)sub_0e08a60(pDesc) << 8);
+    } else {
+        pDesc = *(const uint32_t* const*)(pObj + 8);
+    }
+    return (void*)((uint64_t)pDesc[0] | ((uint64_t)(pDesc[1] & 0xfff) << 32));
+}
+
+// @func 0x00b43d90
+// Size in bytes of the viewed memory.  Texture views: (bits 13..26 of dword 4 + 1) * the element
+// size from sub_0ddf5d0 (of the sub_0e073b0 result) * (bits 14..27 of dword 2 + 1).  Buffer
+// views: stride (u16 at +6, low 14 bits; 0 counts as 1) * dword 2.
+uint32_t sub_0b43d90(const uint64_t* pView)
+{
+    const uint8_t* pObj = (const uint8_t*)*pView;
+    uint32_t type = *(const uint32_t*)pObj & 3;
+    const uint8_t* pDesc;
+    if (type == 2 || type == 3) {
+        pDesc = *(const uint8_t* const*)(pObj + 8);
+        if (pDesc) {
+            uint32_t fmt = sub_0e073b0(pDesc);
+            uint32_t elem = sub_0ddf5d0(&fmt);
+            return (((*(const uint32_t*)(pDesc + 0x10) >> 13) & 0x3fff) + 1) * elem *
+                   (((*(const uint32_t*)(pDesc + 8) >> 14) & 0x3fff) + 1);
+        }
+    } else {
+        pDesc = *(const uint8_t* const*)(pObj + 8);
+    }
+    uint32_t stride = *(const uint16_t*)(pDesc + 6) & 0x3fff;
+    return (stride ? stride : 1) * *(const uint32_t*)(pDesc + 8);
+}
+
+// @func 0x00b43e10
+// A copy of the Gnm texture of a texture view (NULL is read for other views).
+Unk_TSharp32 sub_0b43e10(const uint64_t* pView)
+{
+    return *Ndgi_ViewTexture((const void*)*pView);
+}
+
+// @func 0x00b43e40
+// Same code as sub_0b43be0 (no caller).
+Unk_TSharp32 sub_0b43e40(const uint64_t* pView)
+{
+    Unk_TSharp32 t = *Ndgi_ViewTexture((const void*)*pView);
+    sub_0e08d30(&t, 0x10);
+    return t;
+}
+
+// @func 0x00b43eb0
+// True when the 44-bit base address of a buffer descriptor is non-zero.
+bool sub_0b43eb0(const uint32_t* pDesc)
+{
+    return ((uint64_t)pDesc[0] | ((uint64_t)(pDesc[1] & 0xfff) << 32)) != 0;
+}
+
+// @func 0x00b43ed0
+// Tail call into Gnm with the arguments unchanged.
+void sub_0b43ed0(void* pBuffer, uint32_t a)
+{
+    sub_0e08d30(pBuffer, a);
+}
+
+// @func 0x00b43ee0
+// AllocateOrbisObject of an 8-byte object (context 0x2e), cleared after the assert; the
+// arguments are not read.
+void* sub_0b43ee0(Unk_GfxDevice* pDevice, uint32_t kind)
+{
+    (void)pDevice;
+    (void)kind;
+    Unk_NdgiObj8* p = Ndgi_AllocateOrbisObject<Unk_NdgiObj8>(1);
+    p->m_00 = 0;
+    return p;
+}
+
+// @func 0x00b43f50
+// AllocateOrbisObject of a 0x100-byte object (context 0x2e); the argument is not read.
+void* sub_0b43f50(void* pDevice)
+{
+    (void)pDevice;
+    return Ndgi_AllocateOrbisObject<Unk_NdgiObj100>(1);
+}
+
+// @func 0x00b43fc0
+void* sub_0b43fc0(Unk_VsSignature* pSig)
+{
+    (void)pSig;
+    return NULL;
+}
+
+// @func 0x00b43fd0
+uint64_t sub_0b43fd0(Unk_VsSignature* pSig)
+{
+    (void)pSig;
+    return 0;
+}
+
+// @func 0x00b43fe0
+// Input layout through sub_0b2a640 (TU 1311) into a local handle.
+// UNRESOLVED: pCode and codeSize are also passed (r8 / r9) [V 0xb43fe8..0xb44002]; sub_0b2a640
+// is defined with four parameters and does not read them.
+void* sub_0b43fe0(Unk_GfxDevice* pDevice, const Unk_VertexElemDesc* pDesc, uint32_t count, void* pCode,
+                  uint64_t codeSize)
+{
+    (void)pCode;
+    (void)codeSize;
+    void* pLayout = NULL;
+    sub_0b2a640(&pLayout, pDevice, pDesc, count);
+    return pLayout;
 }

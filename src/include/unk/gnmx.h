@@ -230,3 +230,10 @@ struct Unk_GpuTilingParams { uint8_t m_data[0x40]; };   // [V 0xb40635: 0x40-byt
 void     sub_0cdbb10(Unk_GpuTilingParams* pOut, const void* pTexture, uint32_t mip, uint32_t slice);
 void     sub_0cdc3e0(uint64_t* pSize, uint32_t* pAlign, const Unk_GpuTilingParams* pParams);
 void     sub_0cdd540(void* pDst, uint64_t srcAddr, const Unk_GpuTilingParams* pParams);
+
+// Gnm texture query used by 0xb43d90 (TU 1313, o55-ndgi-1); its result is passed by address to
+// sub_0ddf5d0 [V 0xb43db4..0xb43dc0].  Interface only.
+uint32_t sub_0e073b0(const void* pTexture);
+// Gnm Texture::getResourceMemoryType [N assert text at 0xb41851]; 0x10 = kResourceMemoryTypeRO
+// (TU 1313, o55-ndgi-1).  Interface only.
+uint32_t sub_0e08db0(const void* pTexture);
