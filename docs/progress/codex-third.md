@@ -485,3 +485,12 @@
 - ABI check found no contradiction. The TU compiles with `MATCH`; global
   `tlou.py check` exits 0. No behavioral verification was run.
 - Implementation commit: `a2ca629` (`Reconstruct TU16 shared dword getter`).
+
+### TU 16 shared dword getter at 0x294b0
+
+- Reconstructed `sub_00294b0` to return the 32-bit value at receiver offset
+  `+0x29c`. Five vtables share the slot; the field and slot roles remain
+  unresolved.
+- ABI check found no contradiction. The TU compiles with `MATCH`; global
+  `tlou.py check` exits 0. No behavioral verification was run.
+- Implementation commit: pending.

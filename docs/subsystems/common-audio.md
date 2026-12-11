@@ -220,6 +220,10 @@ relocation arguments. It compiles with `MATCH*`.
 referenced at a shared vtable slot; the field and slot roles remain unresolved.
 It compiles with `MATCH`.
 
+`sub_00294b0` returns the 32-bit field at receiver offset `+0x29c`. It is
+referenced at a shared vtable slot; the field and slot roles remain unresolved.
+It compiles with `MATCH`.
+
 `sub_002d550` is a one-byte `ret` referenced by vtable slot `0x1474a90`. The
 exact slot role is unresolved; the receiver is unused.
 
