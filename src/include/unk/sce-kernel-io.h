@@ -42,3 +42,15 @@ int     sceKernelStat(const char *path, Unk_KernelStat *st);
 int     sceKernelUtimes(const char *path, const Unk_KernelTimeval *times);
 int    *__error(void);
 }
+
+// libkernel event-queue imports used by trophymanager.cpp (TU 23).  Appended by o55-gmisc-2.
+// Names nid-hash verified (nid_names: sceKernelCreateEqueue D0OdFMjp46I, sceKernelDeleteEqueue
+// jpFjmgAC5AE, sceKernelAddUserEvent 4R6-OvI2cEA, sceKernelTriggerUserEvent F6e0kwo4cnk).
+// Prototypes INFERRED from the call sites (queue handle: a qword [V 0x30d12]).
+typedef void *Unk_KernelEqueue;
+extern "C" {
+int sceKernelCreateEqueue(Unk_KernelEqueue *eq, const char *name);
+int sceKernelDeleteEqueue(Unk_KernelEqueue eq);
+int sceKernelAddUserEvent(Unk_KernelEqueue eq, int id);
+int sceKernelTriggerUserEvent(Unk_KernelEqueue eq, int id, void *udata);
+}

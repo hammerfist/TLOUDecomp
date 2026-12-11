@@ -824,4 +824,9 @@ bool sub_0a7de20(const Process* p, const I32* pFrames, const I32* pStart);
 
 U32      sub_0a7f2c0(const Process* p);                                      // 0xa7f2c0 id of the pending state's record, 0 without (process.cpp; appended by o55-gply-11)
 
+// Default event parameter of the 'param i or default' reads (a pointer variable in .data.rel.ro;
+// loaded with mov, not lea).  Same declaration as nd-buoyant-object.cpp.  Appended by o55-gmisc-2
+// for simple-explosive.cpp (0x4cb45).
+extern const Unk_BoxedValue* g_1512a38;
+
 #endif // UNK_PROCESS_H

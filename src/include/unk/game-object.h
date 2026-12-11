@@ -1911,4 +1911,12 @@ void  sub_07fe830(void* p, const void* pBox, const Unk_Vec4* pPos, NdGameObject*
 // local declarations in nd-attachable-object.cpp / nd-particle-tracker.cpp.
 extern const U8 g_115ae20;
 
+// nd-game-object.cpp (TU 818), same prototypes as the definitions.  Appended by o55-gmisc-2
+// (simple-explosive.cpp).
+bool sub_07e64f0(NdGameObject* pObj);                 // 0x7e64f0 spawner tag 0xa88f1ca6 not set [I]
+void SetNavBlocker(NdGameObject* pObj, void* pBlocker);   // 0x7e6540 [N]
+// nav-blocker-mgr.cpp (TU 888) NavBlockerMgr::Allocate 0x8879e0 [N], called on g_167b450; the
+// class is file-local there, so this is the free-function view nd-game-object.cpp uses.
+void* sub_08879e0(void* pMgr, NdGameObject* pObj, U32 a, U32 b);
+
 #endif // UNK_GAME_OBJECT_H

@@ -2020,4 +2020,8 @@ Locator sub_090b000(const RigidBody* pBody);
 // +0xb0..+0xb8 (xyz), sets bit 4 of +0xac [V].  Roles [I].  Appended by o55-gint-5.
 void sub_0909b90(RigidBody* pBody, const Unk_Vec4* pA, const Unk_Vec4* pB);
 
+// rigid-body-destruction.cpp (TU 963) 0x947cb0, same prototype as the definition.  Appended by
+// o55-gmisc-2 (simple-explosive.cpp).
+void sub_0947cb0(Unk_RigidBodyData* pBody, const Unk_Vec4* pPoint, const Unk_Vec4* pV);
+
 #endif // UNK_NDPHYS_H

@@ -844,4 +844,21 @@ bool  sub_03145e0(const void* pHost);                // 0x3145e0
 // sub_031bfe0: stores p at +0x16b8 of the host's +0x60 object (the treasure scene) [V 0x31bfe0].
 void  sub_031bfe0(void* pHost, void* p);             // 0x31bfe0 (TU 382)
 
+// net-event-weapon.cpp (TU 453) 0x4315b0, not reconstructed: called by simple-explosive.cpp in
+// network games with (object, source process) before it explodes [V 0x4c780].  Role [I].
+// Appended by o55-gmisc-2.
+void  sub_04315b0(Process* pObj, Process* pSrc);     // 0x4315b0
+
+// hud.cpp (TU 606) 0x612850, not reconstructed: called by trophymanager.cpp with the HUD of a
+// screen (g_15ff120 + screen * 0x5f0) and a 16-byte trophy record (index, texture reference
+// from sub_0af54e0 stored unaligned at +4) [V 0x31253..0x31269, 0x312e3..0x312ff].  Roles [I].
+// Appended by o55-gmisc-2.
+struct __attribute__((packed)) Unk_HudTrophyMsg
+{
+    I32 m_index;      // +0x00 [V] trophy table index
+    U64 m_texId;      // +0x04 [V] Unk_HudTexRef::m_table (packed id)
+    U32 m_texIndex;   // +0x0c [V] Unk_HudTexRef::m_index
+};
+void sub_0612850(void* pHud, const Unk_HudTrophyMsg* pMsg);   // 0x612850
+
 #endif // UNK_GAME_NET_H
