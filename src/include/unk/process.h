@@ -838,4 +838,13 @@ bool sub_0a7de90(const Process* p);   // 0xa7de90
 // o55-gunk-3 for tu_0591.cpp.
 bool sub_0a7f1e0(const Process* p, StringId32 stateId);   // 0xa7f1e0
 
+// TU 1205 (same prototype as the definition in tu_1205.cpp): post an event (queued when the queue
+// is idle, else sent now).  The "bucket" queue is defined in process-mgr.cpp.  Appended by
+// o55-gply-15 for nd-player-collision.cpp (0x7fd5e0).
+void sub_0a72150(Unk_ProcessHandleRec* senderRec, U32 senderPid, Unk_EventQueue* queue, StringId32 msg,
+                 Unk_ProcessHandleRec* targetRec, U32 targetPid,
+                 const Unk_BoxedValue* p0, const Unk_BoxedValue* p1,
+                 const Unk_BoxedValue* p2, const Unk_BoxedValue* p3);   // 0xa72150
+extern Unk_EventQueue g_176fe00;   // "bucket" event queue
+
 #endif // UNK_PROCESS_H

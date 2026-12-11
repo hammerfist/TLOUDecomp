@@ -305,6 +305,31 @@ class Process;
 class NdLocatableObject;
 struct Unk_ProbeFilter28;   // unk/ndphys.h
 
+// Appended by o55-gply-15: record of the Unk_NdPlayerCollision +0x430 array (0x90 bytes, 16
+// entries; filled by 0x7fdba0 / 0x7fdc40).  Field roles UNRESOLVED.  [V]
+struct Unk_NdPlayerCollisionRec
+{
+    Unk_Vec4 m_00;   // +0x00
+    Unk_Vec4 m_10;   // +0x10
+    Unk_Vec4 m_20;   // +0x20
+    float    m_30;   // +0x30
+    float    m_34;   // +0x34
+    uint8_t  pad_38[8];
+    Unk_Vec4 m_40;   // +0x40
+    Unk_Vec4 m_50;   // +0x50
+    Unk_Vec4 m_60;   // +0x60
+    Unk_Vec4 m_70;   // +0x70
+    int32_t  m_80;   // +0x80
+    uint8_t  pad_84[0xc];
+};
+static_assert(sizeof(Unk_NdPlayerCollisionRec) == 0x90, "Unk_NdPlayerCollisionRec size");
+
+// Byte read only by 0x7fd740 / 0x7fd770 (TU 830); writer and owner UNRESOLVED.  [V lea_bss]
+extern bool g_1647394;
+// Byte read only by 0x7fda00 (TU 830): print the centre of mass.  Owner UNRESOLVED.  [V lea_bss]
+extern bool g_1647392;
+struct Unk_CastJob;   // unk/ndphys.h
+
 struct Unk_NdPlayerCollision
 {
     Unk_NdPlayerCollision();                                           // inline (in 0x4864d0)
@@ -342,11 +367,56 @@ struct Unk_NdPlayerCollision
 
     Locator sub_07faff0() const;   // 0x7faff0 (sret 0x20 bytes) locator from the owner's bound frame [I]
 
-    uint8_t                pad_08[0xa8];
+    // Appended by o55-gply-15 (nd-player-collision.cpp, TU 830): non-virtual members defined there.
+    // [V abi]; roles [I] unless a name string is quoted.
+    void     sub_07f5580(const Unk_Vec4& pos, const Unk_Vec4& rot);    // 0x7f5580 (not reconstructed)
+    void     sub_07f5a10(RigidBodyHandle h);                           // 0x7f5a10 m_180 = h
+    void     sub_07f5a20(const Unk_Vec4& pos, const Unk_Vec4& dir);    // 0x7f5a20 sub_07f5580 with a yaw rotation
+    Unk_Vec4 sub_07f5a90() const;                                      // 0x7f5a90 owner's world rotation
+    void     sub_07f57c0(const Unk_Vec4& pos);                         // 0x7f57c0 owner position from pos
+    void     sub_07f5900(const Unk_Vec4& rot);                         // 0x7f5900 owner rotation (normalised)
+    Unk_Vec4 sub_07f5b40() const;                                      // 0x7f5b40 owner position + offsets
+    void     sub_07f5e70(const Unk_Vec4& delta, const Unk_Vec4& rot);  // 0x7f5e70
+    Unk_Vec4 sub_07f8d60(const Unk_Vec4& delta);                       // 0x7f8d60 (not reconstructed)
+    Locator  sub_07fb320(bool b) const;                                // 0x7fb320
+    static Unk_Vec4 sub_07fcd00(Unk_CastJob* job, int32_t i, int32_t j);   // 0x7fcd00 hit triangle normal
+    void     sub_07f8200();                                            // 0x7f8200 empty
+    void     sub_07f8270(const Unk_Vec4& delta, const Unk_Vec4& rot);  // 0x7f8270 (not reconstructed)
+    void     sub_07f85d0();                                            // 0x7f85d0 move at m_60
+    void     sub_07f8630(const Unk_Vec4& delta, const Unk_Vec4& rot);  // 0x7f8630 (not reconstructed)
+    void     sub_07f89f0(const Unk_Vec4& delta, const Unk_Vec4& rot);  // 0x7f89f0 (not reconstructed)
+    Unk_Vec4 GetGroundPos(const Unk_Vec4& fallback) const;             // 0x7f98c0 [N]
+    Unk_Vec4 GetGroundNormalRaw() const;                               // 0x7f99f0 [N]
+    float    sub_07fb2e0() const;                                      // 0x7fb2e0 max(0, m_154 - dt / m_158)
+    float    sub_07fb470();                                            // 0x7fb470 m_178 while fresh (60 ticks)
+    Process* sub_07fbf60() const;                                      // 0x7fbf60 process of the owner's bound body
+    void     sub_07fce20(uint64_t v);                                  // 0x7fce20 m_170 = v
+    bool     sub_07fd740() const;                                      // 0x7fd740 m_168 && !g_1647394
+    void     sub_07fd760();                                            // 0x7fd760 m_168 = false
+    bool     sub_07fd770() const;                                      // 0x7fd770 g_1647394
+    void     sub_07fdba0(const Unk_Vec4& a, const Unk_Vec4& b, const Unk_Vec4& c, const Unk_Vec4& d,
+                         int i, float f0, float f1, const Unk_Vec4& e, const Unk_Vec4& f);   // 0x7fdba0
+    void     sub_07fdc40(const Unk_Vec4& v0, const Unk_Vec4& v1, const Unk_Vec4& v2, float f0, float f1,
+                         const Unk_Vec4& v3, const Unk_Vec4& v4, int i, const Unk_Vec4& v5,
+                         const Unk_Vec4& v6);                          // 0x7fdc40
+    void     sub_07fdd90();                                            // 0x7fdd90 empty
+    void     sub_07fdda0();                                            // 0x7fdda0 empty
+
+    uint8_t                pad_08[8];
+    Locator           m_10;        // +0x10 [V 0x7f517b] owner's world locator, set by vf_10
+    Unk_Vec4          m_groundPos;      // +0x30 [N 'IsFinite(m_groundPos)' 0x7f9904]
+    Unk_Vec4          m_groundNormal;   // +0x40 [N 'IsFinite(m_groundNormal)' 0x7f9a2c]
+    uint8_t                pad_50[0x10];
+    Unk_Vec4          m_velocity;  // +0x60 [N 'IsFinite(m_velocity)' 0x7f54e3]
+    Unk_Vec4          m_70;        // +0x70 [V 0x7f50c7] 0
+    Unk_Vec4          m_80;        // +0x80 [V 0x7f50d4] (0, 0, 0, 1)
+    Unk_Vec4          m_90;        // +0x90 [V 0x7f50cc, 0x7f5627] 0
+    Unk_Vec4          m_a0;        // +0xa0 [V 0x7f50cc, 0x7f5640] 0
     Unk_Vec4          m_b0;        // +0xb0 [V 0x4839d9, 0x485db0]
     Unk_Vec4          m_c0;        // +0xc0 [V 0x485dbe]
     Unk_Vec4          m_d0;        // +0xd0 [V 0x485dc7]
-    uint8_t                pad_e0[0x20];
+    Unk_Vec4          m_e0;        // +0xe0 [V 0x7f50b9, 0x7fdaea] centre of mass ('Player CoM position' [N] printf)
+    Unk_Vec4          m_f0;        // +0xf0 [V 0x7f50b9, 0x7fdae2] its velocity ('Player CoM velocity')
     Unk_ProcessHandle m_hOwner;    // +0x100 [V 0x7f507b] the player process
     RigidBodyHandle   m_110;       // +0x110 [V 0x4839c9]
     Unk_ProcessHandle m_h120;      // +0x120 [V 0x485c19] returned by vf_e0
@@ -354,13 +424,22 @@ struct Unk_NdPlayerCollision
     Unk_ProcessHandle m_h140;      // +0x140 [V ctor] kind UNRESOLVED
     float             m_150;       // +0x150 [V 0x4839e2] type [I]
     float             m_154;       // +0x154 [V 0x4839e9]
-    float             m_158;       // +0x158 [V 0x4839fa]
+    float             m_158;       // +0x158 [V 0x4839fa] [N 'IsFinite(m_blendFromFormerAttachedObjectSpeed)' 0x7f5138]
     float             m_15c;       // +0x15c [V 0x4862f6]
     bool              m_160;       // +0x160 [V 0x4862ed]
-    uint8_t                pad_161[8];
+    bool              m_161;       // +0x161 [V 0x7f5109]
+    bool              m_162;       // +0x162 [V 0x7f821c]
+    bool              m_163;       // +0x163 [V 0x7f50fb]
+    bool              m_164;       // +0x164 [V 0x7f5102]
+    uint8_t                pad_165[2];
+    bool              m_167;       // +0x167 [V 0x7f50e6]
+    bool              m_168;       // +0x168 [V 0x7fd74d]
     bool              m_169;       // +0x169 [V 0x486690]
-    uint8_t                pad_16a[0x12];
-    uint32_t               m_17c;       // +0x17c [V ctor]
+    bool              m_16a;       // +0x16a [V 0x7f50ed]
+    uint8_t                pad_16b[5];
+    uint64_t          m_170;       // +0x170 [V 0x7fce20]; low byte indexes the name table g_1519620 (0x7fdd0e) [I]
+    float             m_178;       // +0x178 [V 0x7fb4e5]
+    int32_t                m_17c;       // +0x17c [V ctor] frame stamp, signed compare (jle 0x7fb4dc)
     RigidBodyHandle   m_180;       // +0x180 [V 0x7fb510]
     Unk_ProcessHandle m_h190;      // +0x190 [V ctor] kind UNRESOLVED
     Unk_ProcessHandle m_h1a0;      // +0x1a0 [V ctor]
@@ -368,8 +447,9 @@ struct Unk_NdPlayerCollision
     alignas(16) uint8_t    m_job1c0[0xd0];   // +0x1c0 [V] sphere cast job (ctor sub_0936f00)
     alignas(16) uint8_t    m_job290[0xd0];   // +0x290 [V]
     alignas(16) uint8_t    m_job360[0xd0];   // +0x360 [V]
-    uint8_t                pad_430[0xc];
-    bool              m_43c;       // +0x43c [V 0x7f5090, sub_07f9950]
+    Unk_NdPlayerCollisionRec* m_430;   // +0x430 [V 0x7f51e7] 16 records, delete[] in the destructor
+    int32_t           m_438;       // +0x438 [V 0x7fdbb1] records used (signed)
+    bool              m_43c;       // +0x43c [V 0x7f5090, sub_07f9950] ground valid (GetGroundPos) [I]
     uint8_t                pad_43d[3];
     uint64_t               m_440;       // +0x440 [V 0x4865c9] cleared with xchg; type UNRESOLVED
 };

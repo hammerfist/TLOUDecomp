@@ -2038,4 +2038,8 @@ Locator sub_090b170(const RigidBody* pBody);
 // +0x00 of probe i's 0x50-byte record (+0xb0 array), sret [V 0x9376d0].  Role [I]: probe start.
 Unk_Vec4 sub_09376d0(Unk_CastJob* job, int32_t i);
 
+// Appended by o55-gply-15 (nd-player-collision.cpp): havok-collision-cast.cpp (TU 958) 0x937d70,
+// the three vertices of hit (i, j) into pVerts[3]; false when not available.  [V abi, 0x7fcd28]
+bool sub_0937d70(Unk_CastJob* job, int32_t i, int32_t j, Unk_Vec4* pVerts);
+
 #endif // UNK_NDPHYS_H

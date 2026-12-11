@@ -1927,4 +1927,8 @@ void sub_07e2eb0(NdGameObject* pObj, void* pList);
 // prototype as the definition.  Appended by o55-gply-13 (player-door.cpp).
 U8 FindAttachPoint(NdGameObject* pObj, StringId32 id);
 
+// human-center-of-mass.cpp (TU 980) 0x95d030: centre of mass from the object's attach system
+// (sret); same prototype as the definition.  Appended by o55-gply-15 (nd-player-collision.cpp).
+Unk_Vec4 sub_095d030(void* pAttachSystem);
+
 #endif // UNK_GAME_OBJECT_H
