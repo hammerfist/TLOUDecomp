@@ -543,4 +543,101 @@ struct Unk_TypeRecord;                  // unk/ndlib-util.h
 extern Unk_TypeRecord g_1614ff0;        // AiCharacter type record
 Process* sub_06d1e90(Process* p);
 
+// ---------------------------------------------------------------------------
+// Appended by o55-gunk-6 (TU 702, src/unsorted/tu_0702.cpp: AI post debug menu).
+// ---------------------------------------------------------------------------
+// Post set copied by 0x6ddf00 and read by sub_06dabf0 (TU 699): structure of arrays of 40 posts
+// (kMaxNumPosts, analyzed-post-set.h).  0x104c bytes at least.  Names placeholders. [V]
+struct Unk_AiPostSet
+{
+    struct Float4   // copied as one 16-byte block [V]
+    {
+        float m_v[4];
+    };
+    Float4 m_000[40];   // +0x000 [V] copied with vmovups
+    Float4 m_280[40];   // +0x280 [V]
+    Float4 m_500[40];   // +0x500 [V]
+    Float4 m_780[40];   // +0x780 [V]
+    U32    m_a00[40];   // +0xa00 [V]
+    float  m_aa0[40];   // +0xaa0 [V] float: see Unk_AiPostRef +0x18..+0x30 [I]
+    float  m_b40[40];   // +0xb40 [V]
+    float  m_be0[40];   // +0xbe0 [V]
+    float  m_c80[40];   // +0xc80 [V]
+    float  m_d20[40];   // +0xd20 [V]
+    float  m_dc0[40];   // +0xdc0 [V]
+    float  m_e60[40];   // +0xe60 [V]
+    U32    m_f00[40];   // +0xf00 [V]
+    U32    m_fa0[40];   // +0xfa0 [V]
+    U8     m_count;     // +0x1040 [V] number of posts (also read by Unk_PostScoreSet::sub_06e2530)
+    U32    m_1044;      // +0x1044 [V] copied as 32 bits; sub_06dabf0 reads the low 16 bits
+    U8     m_1048;      // +0x1048 [V]
+};
+
+// One post taken out of an Unk_AiPostSet by sub_06dabf0 (TU 699).  0x40 bytes. [V]
+// UNRESOLVED: 0x6ddf00 keeps its stack copy at a 16-byte aligned slot, yet every store to +0x00
+// (here and in g_15204a0) is vmovups; declared 4-byte aligned, which matches the stores.
+struct Unk_AiPostRef
+{
+    Unk_AiPostSet::Float4 m_00;   // +0x00 [V] from set +0x000[i]; compared by distance in sub_06dad20
+    U32   m_10;                   // +0x10 [V] from set +0xa00[i]; -1 when reset
+    float m_14;                   // +0x14 [V] float argument of sub_06dabf0 (vmovss)
+    float m_18;                   // +0x18 [V] set +0xaa0[i].  +0x14..+0x33 are float: the TU 702 reset
+    float m_1c;                   //   zeroes them in one 32-byte store apart from the integer +0x10 and
+    float m_20;                   //   +0x34 stores (clang merges stores of one type only).  [I] types
+    float m_24;                   // +0x24 [V] set +0xc80[i]
+    float m_28;                   // +0x28 [V] set +0xd20[i]
+    float m_2c;                   // +0x2c [V] set +0xdc0[i]
+    float m_30;                   // +0x30 [V] set +0xe60[i]
+    U32   m_34;                   // +0x34 [V] set +0xf00[i]
+    I16   m_38;                   // +0x38 [V] kind (set +0x1044): -1 none, 0 compare position, 1 compare m_10
+    I16   m_3a;                   // +0x3a [V] I16 argument of sub_06dabf0
+    U32   m_3c;                   // +0x3c [V] set +0xfa0[i]
+};
+// TU 699 (no path, unreconstructed).  Prototypes from abi and the TU 702 call sites. [V] [I roles]
+bool sub_06dab00(const Unk_AiPostRef* p);                    // valid (kind 1: sub_0898540 lookup of +0x10)
+void sub_06dabf0(Unk_AiPostRef* pOut, const Unk_AiPostSet* pSet, I16 a, I32 index, float f);
+bool sub_06dad20(const Unk_AiPostRef* a, const Unk_AiPostRef* b);   // same post
+
+// AI post debug options in .data (0x1520474; also read by 0xd3b00 TU 109 and 0x6e26a0 TU 708).
+// UNRESOLVED: owner and the other members.  [V]
+struct Unk_AiPostDebug
+{
+    U8  pad_00[0x10];
+    U32 m_selectorId;   // +0x10 [V] selector chosen in the TU 702 menu (AiPostAnalyzer::GetSelectorDef id)
+    U32 m_14;           // +0x14 [V] criterion id chosen in that menu, 0 = none
+};
+extern Unk_AiPostDebug g_1520474;
+extern Unk_AiPostRef   g_15204a0;   // [V] post selected for debugging (TU 702)
+
+// Selector definition as TU 702 reads it (0x20-byte records, see post-analyzer.cpp's local
+// Unk_PostDef, which leaves +0x10..+0x1f as padding).  [V 0x6ddcef]
+struct Unk_PostSelectorEntry
+{
+    U8  pad_00[8];
+    U32 m_id;           // +0x08 [V] stored as menu item data
+};
+struct Unk_PostSelectorList
+{
+    U32                     m_count;      // +0x00 [V]
+    U32                     pad_04;
+    Unk_PostSelectorEntry** m_ppEntries;  // +0x08 [V]
+};
+struct Unk_PostSelectorDef
+{
+    U32                   m_id;      // +0x00
+    U32                   pad_04;
+    const char*           m_name;    // +0x08
+    U8                    pad_10[8];
+    Unk_PostSelectorList* m_pList;   // +0x18 [V 0x6ddcef]
+};
+// post-analyzer.cpp (TU 700) declares this class locally with the same member; repeated here for
+// TU 702.  The returned record is read there as Unk_PostDef (opaque here) and as
+// Unk_PostSelectorDef by TU 702.
+struct Unk_PostDef;
+class AiPostAnalyzer
+{
+public:
+    static const Unk_PostDef* GetSelectorDef(uint32_t id, bool allowInvalid);   // 0x6dafa0 [N]
+};
+
 #endif // UNK_AILIB_H

@@ -231,4 +231,27 @@ BoundFrame sub_0860320(const Unk_Zone* pZone);   // GetBoundFrame [N] (zone-info
 float      sub_0860410(const Unk_Zone* pZone);   // height
 float      sub_0860940(const Unk_Zone* pZone);   // radius
 
+// ===========================================================================
+// TU 831 (gamelib/region, no path), appended by o55-gunk-6 for tu_0733.cpp (Listener).  An object
+// constructed with a string id (operator new 0x40 + 0x7fde00 at 0x7368e2) that is updated with a
+// position (0x7fe1f0) and tied to a level (0x7fefa0); polymorphic, slot 0 relocates (call at
+// 0x736abf).  NdGameObject keeps one at +0x2c8 (nd-game-object.cpp declares the release and
+// level calls locally with void* / NdGameObject* parameters).  Class name UNRESOLVED.  [V]
+// ===========================================================================
+class NdGameObject;
+class Unk_07fde00
+{
+public:
+    virtual void vf_00(int64_t delta, uintptr_t lo, uintptr_t hi);   // +0x00 [V 0x736abf] relocate
+};
+void sub_07fde00(Unk_07fde00* p, uint32_t id, bool b);                // 0x7fde00 constructor [I]
+void sub_07fe060(Unk_07fde00* p, NdGameObject* pOwner);              // 0x7fe060 release (Listener passes NULL)
+void sub_07fefa0(Unk_07fde00* p, void* pLevel, NdGameObject* pObj);  // 0x7fefa0 [I] level
+// 0x7fe1f0: update with a position; a2 / a3 / f roles UNRESOLVED (Listener passes NULL, 0, 3.0).
+void sub_07fe1f0(Unk_07fde00* p, const float* pPos, void* a2, uint32_t a3, float f);
+// 0x7fe1b0: empty ('ret' only); parameters from the one call site 0x736a51.  UNRESOLVED types.
+void sub_07fe1b0(Unk_07fde00* p, uint32_t a, uint32_t b);
+// TU 832 0x804600: empty ('ret' only); called with g_1647396 and a position (0x736a6d). [V]
+void sub_0804600(void* self, const float* pPos);
+
 #endif // UNK_REGION_H

@@ -588,3 +588,6 @@ void sub_0a29830(Unk_DMenuItem* it, const char* name, bool* pValue);   // 0xa298
 void sub_0a2bce0(Unk_DMenuItem* it, float step, float fineStep);      // 0xa2bce0 float steps [I]
 // Appended by o55-gmisc-1 (nav-game-util.cpp): same prototype as the local copies in ss-menu.cpp.
 void sub_0a29510(Unk_DMenuItem* it);   // 0xa29510 separator item (0x90 bytes)
+// Appended by o55-gunk-6 (tu_0702.cpp): nd-dmenu.cpp (TU 1158).  Same prototype as gesture-menu.cpp's
+// local copy; debug-selection.cpp calls it "insert first" [I].
+void sub_0a2dc80(Unk_DMenu* m, Unk_DMenuItem* it);   // 0xa2dc80 add item [I]

@@ -621,4 +621,14 @@ void sub_0702e10(Unk_SfxSpawnInfo* pInfo, StringId32 soundId, Unk_ProcessHandle 
 // +0x200) [V 0x703401..0x703475].  Roles [I].
 void sub_07033f0(void* pInfo, StringId32 soundId, uint32_t flags);   // 0x7033f0
 
+// Appended by o55-gunk-6 (tu_0733.cpp, TU 733 Listener).
+// arm.cpp (TU 725) 0x7077d0: bit 0 of the ARM's +0x40 word [V]; role UNRESOLVED.
+bool sub_07077d0(Unk_1622210* self);
+// TU 733: for listener index 0 or 1, send event 0xf4e74c83 (position) to its Listener process, or
+// spawn one (type 0x263b65f2 under the SfxTree) at the position [V].  Callers 0x4a2350, 0x70d540.
+void sub_0736b40(I32 index, const float* pPos);
+void sub_0736d10(I32 index);   // 0x736d10 kill listener `index` (0 or 1) and clear its handle [V]
+extern bool g_162ce00;   // [V] read by the Listener event handler (0x736a41); owner UNRESOLVED
+extern bool g_162ce01;   // [V] read by the Listener event handler (0x736a5d); owner UNRESOLVED
+
 #endif // UNK_SFX_PROCESS_H

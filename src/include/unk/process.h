@@ -654,6 +654,9 @@ struct Unk_SpawnInfo_14ed1f0 : public Unk_ProcessSpawnInfo
     explicit Unk_SpawnInfo_14ed1f0(StringId32 type) : Unk_ProcessSpawnInfo(type) { sub_0a6ec60(this, NULL); }
     Unk_SpawnInfo_14ed1f0(StringId32 type, Process* pParent, void* a20, void* a28)
         : Unk_ProcessSpawnInfo(type, pParent, a20, a28) { sub_0a6ec60(this, NULL); }
+    // o55-gunk-6 (tu_0733.cpp 0x736c9d): the same inline form over the 3-argument base (0xa77a80).
+    Unk_SpawnInfo_14ed1f0(StringId32 type, Process* pParent, void* a20)
+        : Unk_ProcessSpawnInfo(type, pParent, a20) { sub_0a6ec60(this, NULL); }
     // Non-virtual readers of the spawner at +0x58 (TU 1202, recon-proc):
     StringId32 sub_0a6ecc0(StringId32 def) const;    // SID(spawner+0x48 name), else field_60, else def
     StringId32 sub_0a6ecf0() const;                  // SID(spawner+0x48 name), else field_60
