@@ -1108,4 +1108,33 @@ BoundFrame GetApReferenceForCover(const Unk_CoverActionPack* pAp, U32 kind, floa
 // npc.cpp (TU 105): predicate on the NPC (bool in al) [V 0xc42f0].  Role UNRESOLVED.
 bool       sub_00c42f0(Character* pNpc);
 
+// Appended by o55-gctl-2 (evade-controller.cpp): buddy-combat-logic.cpp (TU 218, not
+// reconstructed): `mov al, 1; ret`, called with the object at (Npc +0xf78)->+0x00 and the NPC
+// [V 0x15a7b4].  Role UNRESOLVED.
+bool       sub_01b6660(void* pObj, Character* pNpc);
+
+// Appended by o55-gctl-2 (cinematic-controller.cpp): cinematic-action-pack.cpp (TU 101), not
+// reconstructed.  [V abi]
+// Record returned by 0x900f0 (DC data of a cinematic pack for a character): +0x08 the animation
+// list (read by 0x18b6d0), +0x10 / +0x18 the weighted entries picked by 0x901d0. [V]
+struct Unk_CapWeightedAnim   // 0x14 bytes [V 0x901fa stride]
+{
+    U32   m_animId;   // +0x00 [V] passed to sub_0107320 (0x18d33f)
+    float m_weight;   // +0x04 [V] summed by 0x901d0
+    U8    pad_08[0xc];
+};
+struct Unk_CapAnimRecord
+{
+    U64                        pad_00;
+    const Unk_CapAnimList*     m_pList;      // +0x08 [V 0x18b6e3]
+    I32                        m_numAnims;   // +0x10 [V 0x901e5] signed
+    U32                        pad_14;
+    const Unk_CapWeightedAnim* m_pAnims;     // +0x18 [V 0x901f2]
+};
+const Unk_CapAnimRecord*   sub_00900f0(const Unk_ActionPack* pAp, Character* pNpc);   // 0x900f0
+// 0x901d0: a weighted random entry of sub_00900f0's record (sub_0c6f700 random) [I], or NULL.
+const Unk_CapWeightedAnim* sub_00901d0(const Unk_ActionPack* pAp, Character* pNpc);
+// 0x90330: sets pack +0x178 to a frame deadline from pack +0xc0 (or -300 when bit 1 of +0xc8). [V]
+void                       sub_0090330(Unk_ActionPack* pAp);
+
 #endif // UNK_GAME_AI_H

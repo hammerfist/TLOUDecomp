@@ -485,4 +485,254 @@ bool sub_08729f0(const Unk_NavCharacter* pChar);
 // (+0x600).  The result goes to sub_00c81a0 (an action pack).  [V 0x8688a0]
 Unk_ActionPack* sub_08688a0(Unk_NavCharacter* pChar);
 
+// ---------------------------------------------------------------------------
+// evade-controller.cpp (TU 181).  Appended by o55-gctl-2.  vtable vt_1492578 (29 slots: 0/1
+// destructors 0x15cd60 / 0x15cd70; slots 3..6 from TU 881; 9, 10, 13..17 from TU 177,
+// UNRESOLVED), 0x80 bytes (factory 0x15a260).  Class name INFERRED from the file name;
+// 'GetCollideGesturePhase' is an assert function name in the TU.
+// ---------------------------------------------------------------------------
+class Character;   // unk/game-object.h
+
+// Gesture controller of a character: slot +0x2d0 of the character (assert 'pGestureController'
+// in GetCollideGesturePhase, 0x15c540).  Opaque; slots used by TU 181 [V]. Roles [I].
+struct Unk_GestureController;
+
+// Play request handed to gesture controller slot +0x38 (built on the stack, 0x15cb6a).  Only the
+// offsets the code writes are declared; +0x08, +0x10, +0x14, +0x34 are left unwritten. [V]
+struct Unk_GesturePlayParams
+{
+    U64      field_00;   // +0x00 [V] 0
+    U32      pad_08;
+    U32      field_0c;   // +0x0c [V] 0
+    U32      pad_10[2];
+    U32      field_18;   // +0x18 [V] 8
+    U8       field_1c;   // +0x1c [V] 0
+    U8       field_1d;   // +0x1d [V] 0
+    U8       pad_1e[2];
+    Unk_Vec4 field_20;   // +0x20 [V] (-1, 0, -1, -1)
+    float    field_30;   // +0x30 [V] -1
+    U32      pad_34;
+    U64      field_38;   // +0x38 [V] 0
+};
+
+static inline Unk_GestureController* Unk_ProcessGestureController(Process* p)   // slot +0x2d0 [V]
+{
+    typedef Unk_GestureController* (*Fn)(Process*);
+    return ((Fn)(*(void***)p)[0x2d0 / 8])(p);
+}
+// +0x38: play gesture `id` towards `dir` [I]. [V 0x15cbc3]
+static inline void Unk_GestureCtrlPlay(Unk_GestureController* p, U32 id, Unk_Vec4 dir,
+                                       const Unk_GesturePlayParams* pParams)
+{
+    typedef void (*Fn)(Unk_GestureController*, U32, Unk_Vec4, const Unk_GesturePlayParams*);
+    ((Fn)(*(void***)p)[0x38 / 8])(p, id, dir, pParams);
+}
+// +0x48: stop the gesture of slot `index` [I] (second argument 0). [V 0x15a430]
+static inline void Unk_GestureCtrlStop(Unk_GestureController* p, U32 index, U32 a2)
+{
+    typedef void (*Fn)(Unk_GestureController*, U32, U32);
+    ((Fn)(*(void***)p)[0x48 / 8])(p, index, a2);
+}
+// +0x78: slot index of gesture `id`, or -1 when it is not playing [I]. [V 0x15a41e]
+static inline U32 Unk_GestureCtrlFind(Unk_GestureController* p, U32 id)
+{
+    typedef U32 (*Fn)(Unk_GestureController*, U32);
+    return ((Fn)(*(void***)p)[0x78 / 8])(p, id);
+}
+// +0x90: phase of the gesture of slot `index` [N 'GetCollideGesturePhase']. [V 0x15c59f]
+static inline float Unk_GestureCtrlPhase(Unk_GestureController* p, U32 index)
+{
+    typedef float (*Fn)(Unk_GestureController*, U32);
+    return ((Fn)(*(void***)p)[0x90 / 8])(p, index);
+}
+// Character slot +0x7f0: a vector (sret). [V 0x15cb55] Role UNRESOLVED.
+static inline Unk_Vec4 Unk_ProcessVf7f0(Process* p)
+{
+    typedef Unk_Vec4 (*Fn)(Process*);
+    return ((Fn)(*(void***)p)[0x7f0 / 8])(p);
+}
+
+// Two sets of up to four capsules (segment p0..p1, radius splatted) and up to sixteen
+// overlapping (a, b) index pairs, filled and read by 0x15c620 / 0x15c7b0 (and the large
+// 0x15ba60, which keeps one on its stack). [V offsets] Roles [I].
+struct Unk_EvadeCapsule
+{
+    Unk_Vec4 m_p0;       // +0x00 [V]
+    Unk_Vec4 m_p1;       // +0x10 [V]
+    Unk_Vec4 m_radius;   // +0x20 [V] 0.35 splatted
+};
+struct Unk_EvadeCapsulePair
+{
+    U32 m_a;   // +0x00 [I] index into m_a
+    U32 m_b;   // +0x04 [I] index into m_b
+};
+struct Unk_EvadeCapsules
+{
+    Unk_EvadeCapsule     m_a[4];        // +0x000 [V]
+    Unk_EvadeCapsule     m_b[4];        // +0x0c0 [V]
+    Unk_EvadeCapsulePair m_pairs[16];   // +0x180 [V] (stored as one zero qword)
+    Unk_Vec4             m_margin;      // +0x200 [V] 0.1 splatted
+    U32                  m_numA;        // +0x210 [V]
+    U32                  m_numB;        // +0x214 [V]
+    U32                  m_numPairs;    // +0x218 [V]
+};
+
+class Unk_EvadeController : public Unk_AnimActionController
+{
+public:
+    Unk_EvadeController();                                                // 0x15a2c0
+    virtual ~Unk_EvadeController();                                       // 0x15cd60, D0 0x15cd70
+    virtual void Init(Unk_NavCharacter* pNavChar, Unk_NavControl* pNavControl);   // +0x10 0x15a310
+    virtual void vf_38();                                                 // +0x38 0x15a320
+    virtual void vf_40();                                                 // +0x40 0x15a720
+    virtual void vf_48(); virtual void vf_50();                           // TU 177
+    virtual void vf_58();                                                 // +0x58 0x15a8f0 (empty)
+    virtual bool vf_60() const;                                           // +0x60 0x15a810
+    virtual void vf_68(); virtual void vf_70(); virtual void vf_78(); virtual void vf_80();
+    virtual void vf_88();                                                 // TU 177
+    virtual void vf_90(bool b);                                           // +0x90 0x15cd80
+    virtual bool vf_98() const;                                           // +0x98 0x15cd90
+    virtual bool vf_a0(const Locator& loc);                               // +0xa0 0x15ba20
+    virtual Unk_Vec4 vf_a8(const Process* pPlayer, bool* pOut) const;     // +0xa8 0x15cd30
+    virtual bool vf_b0(U32* pIndex) const;                                // +0xb0 0x15a860
+    virtual void vf_b8(bool b);                                           // +0xb8 0x15cda0
+    virtual bool vf_c0() const;                                           // +0xc0 0x15cdb0
+    virtual bool vf_c8(const Unk_Vec4& a, const Unk_Vec4& b);             // +0xc8 0x15a900
+    virtual bool vf_d0() const;                                           // +0xd0 0x15a850
+    virtual U32  vf_d8() const;                                           // +0xd8 0x15cdc0
+    virtual Unk_Vec4 vf_e0() const;                                       // +0xe0 0x15cdd0
+
+    bool     sub_015a390() const;
+    void     sub_015a3f0();
+    void     sub_015a4b0();
+    Unk_Vec4 sub_015aa80(const Unk_Vec4& a, const Unk_Vec4& b);
+    bool     sub_015abe0(const Unk_Vec4& dir);                            // not reconstructed
+    U32      sub_015b910(const Unk_Vec4& rot, const Unk_Vec4& dir) const;
+    bool     sub_015ba60(const Locator& loc, Character* pPlayer);        // not reconstructed
+    bool     GetCollideGesturePhase(float* pPhase) const;                 // 0x15c540 [N]
+    bool     sub_015c620(NdGameObject* pObj, const Unk_Vec4& pos, Unk_EvadeCapsules* pCaps);
+    bool     sub_015c7b0(NdGameObject* pObj, const Unk_Vec4& target, const Unk_EvadeCapsules* pCaps,
+                         float* pOut) const;
+    bool     sub_015c9f0(const Locator* pLoc, NdGameObject* pObj, bool b);
+    U32      sub_015cbe0(Locator loc, Unk_Vec4 pos) const;
+    void     sub_015cca0(NdGameObject* pPlayer, bool a, bool b);
+
+    AnimAction m_action18;   // +0x18 [V] (+0x34 m_1c)
+    AnimAction m_action38;   // +0x38 [V] (+0x54 m_1c)
+    U64        pad_58;
+    Unk_Vec4   field_60;     // +0x60 [V] returned by slots +0xa8 / +0xe0
+    U32        field_70;     // +0x70 [V] user id (Process +0xa8) of the player field_60 belongs to [I]
+    float      field_74;     // +0x74 [V] anim phase of m_action18
+    bool       field_78;     // +0x78 [V]
+    bool       field_79;     // +0x79 [V] returned through slot +0xa8
+    bool       field_7a;     // +0x7a [V] 1; slots +0x90 / +0x98 (enabled [I])
+    bool       field_7b;     // +0x7b [V] slots +0xb8 / +0xc0
+    U32        pad_7c;
+};
+Unk_EvadeController* sub_015a260();   // 0x15a260 factory: new (0x80)
+
+// nav-character.cpp (TU 874), not reconstructed.  [V]
+// 0x8725d0: assert 'm_pAnimData' in 'GetEyeLocBindPoseLs' [string-evidence of the function name];
+// returns the y of the eye locator splatted (sret).
+Unk_Vec4 sub_08725d0(const Unk_NavCharacter* pChar);
+bool     sub_086b7d0(const Unk_NavCharacter* pChar);   // 0x86b7d0 (+0x600)->+0x208 is 1 or 2
+float    sub_086b870(const Unk_NavCharacter* pChar);   // 0x86b870 (+0x600)->+0x430
+
+// ---------------------------------------------------------------------------
+// cinematic-controller.cpp (TU 192).  Appended by o55-gctl-2.  vtable vt_1493c70 (38 slots: 0/1
+// destructors 0x18d970 / 0x18d980; slots 2, 3, 5, 6, 7 from TU 881; 9..11, 13..17, 23..25,
+// 28..30 from TU 177, UNRESOLVED), 0x1b0 bytes (factory 0x18d850).  Class name INFERRED from
+// the file name; 'UpdateStatus' and 'Enter' are assert function names in the TU.
+// ---------------------------------------------------------------------------
+
+// Entry request of the cinematic controller (0xc0 bytes): at controller +0xc0, and built on the
+// stack by slot +0xd0 (0x18c24b).  The frame is built by the second BoundFrame constructor
+// (sub_0a7b8e0, called with a zero second argument the callee never reads); kept as raw storage
+// as in Unk_PickUpParams.  Field widths of the zeroed words [I]. [V offsets]
+struct Unk_CinematicParams
+{
+    Unk_CinematicParams()
+    {
+        sub_0a7b8e0((BoundFrame*)m_frame);
+        field_60 = _mm_setzero_ps();
+        field_70 = _mm_setr_ps(0.0f, 0.0f, 0.0f, 1.0f);
+        field_98 = 0;
+        field_a0 = 0;
+        field_80 = _mm_setzero_ps();
+        field_90 = 0;
+        field_a4 = 1;
+        field_a8 = 0;
+        field_ac = 0;
+        field_b0 = 0;
+        m_b4 = 0;
+    }
+
+    alignas(16) U8 m_frame[0x60];   // +0x00 [V] BoundFrame
+    Unk_Vec4   field_60;   // +0x60 [V] 0
+    Unk_Vec4   field_70;   // +0x70 [V] (0, 0, 0, 1) (identity rotation [I])
+    Unk_Vec4   field_80;   // +0x80 [V] 0
+    U32        field_90;   // +0x90 [V] 0
+    U32        pad_94;
+    U64        field_98;   // +0x98 [V] 0
+    U32        field_a0;   // +0xa0 [V] 0
+    U32        field_a4;   // +0xa4 [V] 1
+    U32        field_a8;   // +0xa8 [V] 0
+    U32        field_ac;   // +0xac [V] 0 (one qword store with +0xb0)
+    U32        field_b0;   // +0xb0 [V] 0
+    U8         m_b4 : 7;   // +0xb4 bits 0..6 [V] cleared (and 0x80)
+    U8         m_b4_7 : 1; //        bit 7 [V] left as it is
+    U8         pad_b5[0xb];
+};
+
+struct Unk_CapAnimSimple;   // unk/game-ai.h
+
+class Unk_CinematicController : public Unk_AnimActionController
+{
+public:
+    Unk_CinematicController();                                            // 0x18ae30
+    virtual ~Unk_CinematicController();                                   // 0x18d970, D0 0x18d980
+    virtual void vf_20();                                                 // +0x20 0x18af50
+    virtual void UpdateStatus();                                          // +0x40 0x18d6e0 [N assert function]
+    virtual void vf_48(); virtual void vf_50(); virtual void vf_58();     // TU 177
+    virtual bool vf_60() const;                                           // +0x60 0x18d830
+    virtual void vf_68(); virtual void vf_70(); virtual void vf_78(); virtual void vf_80();
+    virtual void vf_88();                                                 // TU 177
+    virtual void vf_90();                                                 // +0x90 0x18b320 (not reconstructed)
+    virtual void vf_98();                                                 // +0x98 0x18b6f0 (not reconstructed)
+    virtual void vf_a0();                                                 // +0xa0 0x18c000 (not reconstructed)
+    virtual void vf_a8();                                                 // +0xa8 0x18c3b0 (not reconstructed; 'Enter')
+    virtual void vf_b0();                                                 // +0xb0 0x18cd30 (not reconstructed)
+    virtual void vf_b8(); virtual void vf_c0(); virtual void vf_c8();     // TU 177
+    virtual void vf_d0();                                                 // +0xd0 0x18c1f0 (not reconstructed)
+    virtual void vf_d8();                                                 // +0xd8 0x18d840 (empty)
+    virtual void vf_e0(); virtual void vf_e8(); virtual void vf_f0();     // TU 177
+    virtual void vf_f8();                                                 // +0xf8 0x18d440 (not reconstructed)
+    virtual void vf_100();                                                // +0x100 0x18d2f0
+    virtual bool vf_108();                                                // +0x108 0x18d680
+    virtual void vf_110(Unk_ActionPack* pAp, const Unk_CapAnimSimple* pAnim);   // +0x110 0x18cb70
+    virtual bool vf_118() const;                                          // +0x118 0x18cc60
+    virtual bool vf_120() const;                                          // +0x120 0x18cd10
+    virtual bool vf_128() const;                                          // +0x128 0x18cd20
+
+    void sub_018af90(U32 id, Process* pChar, U32 value) const;   // `this` not read
+    void sub_018b1a0(Unk_NavCharMoveRecord* pOut);
+    static void sub_018c320(BoundFrame* pFrame);
+    U32  sub_018d250();
+    U32  sub_018d2a0();
+    U32  sub_018d3f0();
+    U32  sub_018d630();
+
+    U8                  pad_18[8];
+    Unk_AnimActionEx    m_action20;   // +0x20 [V] (+0x2c m_instanceId, +0x3c m_1c)
+    Unk_CinematicParams m_params;     // +0xc0 [V]
+    Unk_NavCharAnimNotify m_notify;   // +0x180 [V]
+    U32                 field_198;    // +0x198 [V] 1
+    float               field_19c;    // +0x19c [V] -1; phase at which UpdateStatus ends the action [I]
+    bool                field_1a0;    // +0x1a0 [V] slot +0x120
+    bool                field_1a1;    // +0x1a1 [V] slot +0x128
+    bool                field_1a2;    // +0x1a2 [V] set by slot +0xd0
+    U8                  pad_1a3[0xd];
+};
+Unk_CinematicController* sub_018d850();   // 0x18d850 factory: new (0x1b0)
+
 #endif // UNK_AI_CONTROLLER_H
