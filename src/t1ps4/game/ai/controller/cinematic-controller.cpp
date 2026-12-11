@@ -80,7 +80,7 @@ Unk_CinematicController::Unk_CinematicController()
 
 // @func 0x0018af50
 // Slot +0x20: reset the action and the state fields.
-void Unk_CinematicController::vf_20()
+void Unk_CinematicController::CtrlVf20()
 {
     m_action20.Reset();
     field_1a0 = false;
@@ -318,7 +318,7 @@ void Unk_CinematicController::UpdateStatus()
 
 // @func 0x0018d830
 // Slot +0x60: the action runs (m_1c == 1).
-bool Unk_CinematicController::vf_60() const
+bool Unk_CinematicController::CtrlVf60() const
 {
     return m_action20.m_1c == 1;
 }

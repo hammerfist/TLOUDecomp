@@ -32,7 +32,7 @@ void Unk_CornerController::Init(Unk_NavCharacter* pNavChar, Unk_NavControl* pNav
 
 // @func 0x001956d0
 // Slot +0x20: reset the action and forget the anim set.
-void Unk_CornerController::vf_20()
+void Unk_CornerController::CtrlVf20()
 {
     m_action20.Reset();
     m_pAnimSet = NULL;
@@ -41,7 +41,7 @@ void Unk_CornerController::vf_20()
 // @func 0x00195700
 // Slot +0x40 (per-frame update [I]): update the action; while it runs past the anim set's
 // phase threshold (field_40), notify the character (mode 3) and reset the action.
-void Unk_CornerController::vf_40()
+void Unk_CornerController::UpdateStatus()
 {
     Unk_NavCharacter* pChar = GetCharacter();
     if (!pChar)
@@ -65,16 +65,16 @@ void Unk_CornerController::vf_40()
 
 // @func 0x00195800
 // Slot +0x60: the action is running (m_1c == 1).
-bool Unk_CornerController::vf_60() const
+bool Unk_CornerController::CtrlVf60() const
 {
     return m_action20.m_1c == 1;
 }
 
 // @func 0x00195810
 // Slot +0x68: slot +0x60.
-bool Unk_CornerController::vf_68() const
+bool Unk_CornerController::CtrlVf68() const
 {
-    return vf_60();
+    return CtrlVf60();
 }
 
 // @func 0x00195820
@@ -82,7 +82,7 @@ bool Unk_CornerController::vf_68() const
 // character (mode 3).
 void Unk_CornerController::sub_0195820()
 {
-    if (!vf_60())
+    if (!CtrlVf60())
         return;
     Unk_NavCharacter* pChar = GetCharacter();
     void* pAc = sub_07dcc00(Unk_NavCharProcess(pChar));

@@ -95,7 +95,7 @@ void Unk_EvadeController::Init(Unk_NavCharacter* pNavChar, Unk_NavControl* pNavC
 // @func 0x0015a320
 // Slot +0x38: while a collide gesture plays (slot +0xb0), stop the gestures unless sub_015a390
 // holds (inlined); then update the players' nav blockers.
-void Unk_EvadeController::vf_38()
+void Unk_EvadeController::CtrlVf38()
 {
     if (vf_b0(NULL) && !sub_015a390())
         sub_015a3f0();
@@ -104,7 +104,7 @@ void Unk_EvadeController::vf_38()
 
 // @func 0x0015a390
 // Enabled, and neither sub_0870fc0 nor sub_0869260 nor (unless field_78) sub_0869230 holds.
-// No callers (inlined into vf_38).
+// No callers (inlined into CtrlVf38).
 bool Unk_EvadeController::sub_015a390() const
 {
     if (!field_7a)
@@ -182,7 +182,7 @@ void Unk_EvadeController::sub_015a4b0()
 // Slot +0x40 (per-frame update [I]): update both actions, keep the phase of m_action18; while
 // field_78 is set and m_action38 does not run, clear it (unless the NPC's buddy logic object
 // says no) and call sub_0869210; reset finished actions (m_1c >= 2).
-void Unk_EvadeController::vf_40()
+void Unk_EvadeController::UpdateStatus()
 {
     void* pAc = sub_07dcc00(Unk_NavCharProcess(GetCharacter()));
     m_action18.Update(pAc);
@@ -210,7 +210,7 @@ void Unk_EvadeController::vf_40()
 
 // @func 0x0015a810
 // Slot +0x60: m_action18 runs (slot +0xd0) and its phase is below 1/3.
-bool Unk_EvadeController::vf_60() const
+bool Unk_EvadeController::CtrlVf60() const
 {
     return vf_d0() && field_74 < 0.333333f;
 }
@@ -245,7 +245,7 @@ bool Unk_EvadeController::vf_b0(U32* pIndex) const
 
 // @func 0x0015a8f0
 // Slot +0x58: empty.
-void Unk_EvadeController::vf_58()
+void Unk_EvadeController::CtrlVf58()
 {
 }
 

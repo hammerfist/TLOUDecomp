@@ -3,7 +3,7 @@
 // GetNpcScriptInfo (0x194830) and HookGetPluggableStateId (0x194930).
 //
 // The NPC script controllers: state-script animate objects (gamelib SsAnimate /
-// Unk_SsAnimateSimple) that are also NPC controllers (the Unk_AiControllerIf secondary base).
+// Unk_SsAnimateSimple) that are also NPC controllers (the Unk_AnimActionController secondary base).
 // Three classes, all names INFERRED from the file name (unk/ai-controller.h):
 //   Unk_ScriptLayerController  vt_1494428, 0xd0 bytes: Unk_SsAnimateSimple + controller at +0xb0;
 //   Unk_ScriptControllerBase   vt_1494508, abstract (+0x80 pure): SsAnimate + controller at +0x168;

@@ -1148,4 +1148,16 @@ class Unk_LookAimMode_1494ef8 : public Unk_LookAimMode
 {
 };
 
+// Appended by o55-gctl-4 (src/unsorted/tu_0177.cpp, the turret controller).  [V abi]
+// TU 99 (no path): non-const variant of sub_008f480 (the process of the pack's +0xb8 handle,
+// NULL when stale; marks the access, +0x46 = 1).
+Process* sub_008f3f0(Unk_ActionPack* pAp);   // 0x8f3f0
+// weapon/turret.cpp (TU 679): the turret takes pUser as its operator (NULL: released) [I role];
+// 0x6b2c90 copies its +0xaa8 qword to +0xa40 / +0xa44.
+void sub_06b0740(Process* pTurret, Process* pUser);   // 0x6b0740
+void sub_06b2c90(Process* pTurret);                   // 0x6b2c90
+// TU 85 (no path, one function, 1058 bytes): updates the float state *pState of a character on
+// a turret from the turret's forward direction [I]; return value unused by TU 177.
+void sub_0075980(float* pState, Process* pChar, const Unk_Vec4& dir, bool b);   // 0x75980
+
 #endif // UNK_GAME_AI_H
