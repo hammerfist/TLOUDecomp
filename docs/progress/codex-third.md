@@ -475,4 +475,4 @@
   relocation arguments. The vtable slot is at `VoxManager` offset `+0x10`.
 - ABI check found no contradiction. The TU compiles with `MATCH*`; global
   `tlou.py check` exits 0. No behavioral verification was run.
-- Implementation commit: pending.
+- Implementation commit: `ad13eb3` (`Reconstruct VoxManager relocation override`).
