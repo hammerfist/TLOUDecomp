@@ -665,3 +665,4 @@
   function reports `MISMATCH` due only to size (object 333 bytes, original 329;
   no differing bytes in the shared portion). `tlou.py check` still reports 160
   unrelated missing-source errors; no behavioral verification was run.
+- Implementation commit: `11c2aa4` (`Reconstruct TU16 LookupVoxInfo`).
