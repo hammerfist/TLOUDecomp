@@ -2942,3 +2942,8 @@ const void*            sub_09e2d10(const Unk_AnimStateInstance* pInst);   // 0x9
 // control's +0x40 (passed as the third argument of sub_09e39c0).  [V 0x9fa790]  Returned as an
 // integer to agree with the local declaration in ss-animate.cpp (stores it as a script U64).
 uint64_t sub_09fa790(void* pAnimControl);   // 0x9fa790
+
+// joint-chain.cpp (TU 1133, not reconstructed), appended by o55-glp-2 (TU 827): writes a 4x4
+// matrix for chain joint `joint` to *pOut (the inverse of an affine joint matrix computed by
+// 0xa19730, [I]).  0x7f1ce0 reads row 3 y.  [V 0xa197e0]
+void sub_0a197e0(Unk_JointChainBase* pChain, int joint, Unk_Mat44* pOut);   // 0xa197e0

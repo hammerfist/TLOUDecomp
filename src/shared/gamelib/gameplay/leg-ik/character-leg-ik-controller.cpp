@@ -18,8 +18,7 @@
 // * 0x7eef80 (constructor), 0x7f1080 / 0x7f1100 (destructors), 0x7ef3a0 (slot 3, relocate): they
 //   need the embedded solver and raycaster classes, which are file-local in their TUs or not
 //   reconstructed (TUs 825, 826, 827, 983, 985).
-// * 0x7f05e0, 0x7f05f0 (slots 29, 30): forward to 0x7f1850 / 0x7f18b0 (TU 826, not reconstructed;
-//   0x7f18b0 returns a structure of unknown size).
+// * (0x7f05e0, 0x7f05f0, slots 29 / 30, were added by o55-glp-2 with the TU 825-827 classes.)
 // * 0x7f0720 (slot 34, 1578 bytes): joint-locator blending over both arm chains; left for later.
 //
 // Names with image evidence: Update (assert function string of 0x7ef8f0), m_pCharacter (assert
@@ -275,6 +274,20 @@ void Unk_14e36d0::sub_07f0100()
 void Unk_14e36d0::sub_07f0110()
 {
     m_db8 = true;
+}
+
+// @func 0x007f05e0
+// Added by o55-glp-2: forwards to the TU 826 solver (its slot 15 override value).
+void Unk_14e36d0::sub_07f05e0(float value)
+{
+    m_ik0e0.sub_07f1850(value);
+}
+
+// @func 0x007f05f0
+// Added by o55-glp-2: the heights recorded by the TU 826 solver.
+Unk_LegIkHeightsResult Unk_14e36d0::sub_07f05f0()
+{
+    return m_ik0e0.sub_07f18b0(m_pCharacter);
 }
 
 // @func 0x007f0620
