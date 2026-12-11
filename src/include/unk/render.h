@@ -3820,4 +3820,68 @@ void                sub_0a60830(void* pList, void* a, void* pObj, uint32_t kind,
 // [I] point inside the view.  Called by interactable.cpp vf_c8 (appended by o55-gint-4).
 bool sub_0aaae10(const void* pCam, const Unk_Vec4* pPos);
 
+// ===========================================================================
+// gui/nd-hud.cpp (TU 1289) and gui/hud-quad.cpp (TU 1290) entry points used by the game HUD
+// elements (t1ps4/src/game/render/gui/).  Appended by o55-ghud-1.
+// ===========================================================================
+// hud-quad.cpp (reconstructed there; same prototypes).
+void sub_0af8000(Unk_HudQuad* pQuad, const Unk_HudVec2* p0, const Unk_HudVec2* p1,
+                 const Unk_Vec4f* top, const Unk_Vec4f* bottom, const Unk_HudVec2* uv0,
+                 const Unk_HudVec2* uv1, const Unk_Vec4f* color1);                    // 0xaf8000
+void sub_0af8800(Unk_HudTextures* t, void* tex0, void* tex1, void* tex2, void* tex3);   // 0xaf8800
+void sub_0af9630(Unk_HudQuadState* pState, Unk_HudTexRef ref, const Unk_HudQuad* pQuad);   // 0xaf9630
+// nd-hud.cpp, not reconstructed.  sub_0af54e0(id, flag) returns a texture reference in
+// (rax, edx): rax = id | flag << 32 (flag forced to 1 when the first lookup fails), edx = an
+// index from sub_0afe0f0 or -1 [V 0xaf54e0].  Unk_HudTexRef carries it (m_table holds the
+// packed id, not a pointer here).  Roles INFERRED.
+Unk_HudTexRef sub_0af54e0(uint32_t id, uint32_t flag);                                 // 0xaf54e0
+// Variadic text draw: (pBatch == NULL, text style (0x30 bytes, +0x08 float, +0x10 u32,
+// +0x2c byte read), position, format, alpha, ...) [V 0xaf48c0: xmm0 named, xmm1..7 and
+// r8/r9 spilled to the va area].  Roles INFERRED.
+struct Unk_HudTextStyle { uint8_t m[0x30]; };
+void sub_0af48c0(bool noBatch, const Unk_HudTextStyle* pStyle, const Unk_HudVec2* pPos,
+                 const char* fmt, float alpha, ...);                                   // 0xaf48c0
+// Marks the HUD elements whose +0x08 word equals `mask` as changed (+0x0c = 1, +0x18 = frame
+// unless +0x10 == 1) after or-ing the mask into pHud +0x08 [V 0xaf4740].  Roles INFERRED.
+void sub_0af4740(void* pHud, uint32_t mask);                                           // 0xaf4740
+// HUD element base: 0x40 bytes [V ctors 0x6169f0, 0x63cdd0 store +0x08..+0x1f and +0x30];
+// nine vtable slots [V vtable 0x14c7b28].  Slots 4, 5, 7 are empty bodies in TU 608 (0x615d00,
+// 0x615d10, 0x615d30), slot 8 is 0xaf46e0 (bool).  Name INFERRED from nd-hud.cpp.
+class Unk_NdHudElement
+{
+public:
+    Unk_NdHudElement() { m_1c = 0; }   // INFERRED: the shared part of the inlined ctors
+    virtual ~Unk_NdHudElement() {}
+    virtual void vf_10();
+    virtual void Draw(void* pBatch);   // slot 3 ('Draw' assert function name in 0x615d50)
+    virtual void vf_20();
+    virtual void vf_28();
+    virtual void vf_30();
+    virtual void vf_38();
+    virtual bool vf_40();              // 0xaf46e0
+
+    uint32_t  m_08;   // +0x08 [V] element mask compared by sub_0af4740 / -1 tested by 0xaf46e0
+    uint32_t  m_0c;   // +0x0c [V] set to 1 by sub_0af4740
+    uint32_t  m_10;   // +0x10 [V]
+    uint32_t  m_14;   // +0x14 [V]
+    int32_t   m_18;   // +0x18 [V] frame (sub_0af4740)
+    uint32_t  m_1c;   // +0x1c [V] 0
+    uint8_t   pad_20[0x10];
+    Unk_Vec4f m_30;   // +0x30 [V] {1, 1, 1, 1} in both ctors
+};
+// Display-wide HUD alpha [I] (.data float read by the HUD element draws, 0x615d84).
+extern float g_1526220;
+
+// ===========================================================================
+// Used by t1ps4/src/game/render/screen-shot-ctrl.cpp (TU 605).  Appended by o55-ghud-1.
+// ===========================================================================
+// The cubemap set being captured [V 0x60ecd3, 0x60f03f: count +0, entries +8 stride 0x18].
+extern Unk_CubemapSet* g_17aaa28;
+// Screen-shot state block in .bss: +0x00 i32 current cube face (-1 when none) [V 0x60edcd,
+// 0x60ed67]; +0x2a0 a 16-byte position [V 0x60f316].  Roles INFERRED.
+extern uint8_t g_17aa770[];
+// cubemap-set.cpp (TU 1259), not reconstructed: called with the set and sub_0b3a610() when a
+// cubemap capture ends [V 0x60ece6].  Role INFERRED.
+void sub_0ac6fc0(Unk_CubemapSet* pSet, void* pDevice);   // 0xac6fc0
+
 #endif // UNK_RENDER_H

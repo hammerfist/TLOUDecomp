@@ -152,4 +152,9 @@ void sub_006ec30();
 // ---- render-settings-menu.cpp (TU 1376) -------------------------------------------------------
 void sub_0bc98e0(Unk_DMenuNode* pMenu);   // 0xbc98e0 empty; called with a menu by dmenu-render.cpp
 
+// ---- devmenu root pointer (appended by o55-ghud-1) --------------------------------------------
+// The pointer at 0x156abf0 (see Unk_DMenuRoot above).  Same type as the earlier ad-hoc
+// declaration in gesture-menu.cpp.  screen-shot-ctrl.cpp writes byte +0xa9 [V 0x60ed4b].
+extern void* g_156abf0;
+
 #endif // UNK_DMENU_H
