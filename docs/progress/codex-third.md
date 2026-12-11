@@ -795,3 +795,4 @@
 - ABI check found no contradiction. `vox.cpp` compiles; this function reports
   a size-only `MISMATCH` (object 220 bytes, original 369). No behavioral
   verification was run.
+- Implementation commit: `c586838` (`Reconstruct TU16 character group predicate`).
