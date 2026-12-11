@@ -820,3 +820,14 @@
   size-only `MISMATCH` (object 606 bytes, original 452). No behavioral
   verification was run.
 - Implementation commit: `3c85dc1` (`Reconstruct TU16 vox SFX prefetch scan`).
+
+### TU 16 vox cache queue insertion at 0x20170
+
+- Reconstructed duplicate detection for the id/type qword pairs, the `0x80`
+  capacity assertion, append, and pending-count increment. The assertion is
+  live; after its handler returns, the original continues. The name is backed
+  by the assert function string.
+- ABI check found no contradiction. `vox.cpp` compiles; objdiff reports a
+  size-only `MISMATCH` (object 181 bytes, original 164). No behavioral
+  verification was run.
+- Implementation commit: `aed5df8` (`Reconstruct TU16 vox cache queue insertion`).
