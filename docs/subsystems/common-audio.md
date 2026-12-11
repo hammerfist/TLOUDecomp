@@ -196,6 +196,11 @@ using `strlen` and `_Getptolower`; it returns the matching address or null, and
 returns the first string for an empty second string. No caller or name evidence
 is present, so it retains its address-based name.
 
+`sub_001eb00` clears 0x100 bytes beginning at `0x1566c30` and returns that
+address. Its caller passes the dword at receiver offset `+0x23c`, which the
+function does not read, then formats the returned buffer as `%s`. The buffer's
+role beyond that use is unresolved.
+
 `sub_001f620` is a one-byte `ret`. Its sole caller, `sub_006ded0`, makes no
 explicit argument setup before the call and continues with an allocation. It
 is reconstructed as an unnamed zero-argument `void` function; its role remains

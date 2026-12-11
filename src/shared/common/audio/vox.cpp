@@ -10,6 +10,8 @@
 #include "unk/game-object.h" // Unk_StateRecord, sub_0a802a0
 #include "unk/ndlib-util.h" // Unk_RandomMother, sub_0c6f940
 
+static char g_001566c30[0x100];
+
 // @func 0x001e990
 // Compares at most count bytes through the platform's lowercase table and
 // returns only the sign of the first difference.
@@ -74,6 +76,15 @@ const char *sub_001ea20(const char *a, const char *b)
         ++a;
         --remaining;
     }
+}
+
+// @func 0x001eb00
+// Clears and returns the 256-byte buffer passed as a string to the caller.
+char *sub_001eb00(uint32_t unused)
+{
+    (void)unused;
+    memset(g_001566c30, 0, sizeof(g_001566c30));
+    return g_001566c30;
 }
 
 // @func 0x001f620

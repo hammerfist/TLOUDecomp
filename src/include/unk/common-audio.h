@@ -279,4 +279,5 @@ struct Unk_StateRecord;
 extern Unk_StateRecord g_001567f70;
 bool sub_00231b0(Process* p); // requests the Active state [V 0x231b0]
 void* sub_00282e0(void* self); // returns the block at receiver offset +0x88 [V]
+char* sub_001eb00(uint32_t unused); // clears and returns the message buffer; caller passes +0x23c [V 0x186e0]
 #endif // UNK_COMMON_AUDIO_H

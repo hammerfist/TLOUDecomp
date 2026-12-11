@@ -565,4 +565,14 @@
   reports `MISMATCH` for this function (object size 180 bytes vs original 215,
   with no differing bytes in the overlapping region). No behavioral
   verification was run.
+
+### TU 16 cleared message buffer at 0x1eb00
+
+- Reconstructed `sub_001eb00` to clear the 0x100-byte buffer at `0x1566c30`
+  and return its address. Caller `0x186e0` supplies the dword from receiver
+  offset `+0x23c`; the function ignores it. The caller formats the returned
+  address as `%s`.
+- ABI check found no contradiction. All four `vox*` TUs compile; this function
+  reports `MISMATCH` (object size 38 bytes vs original 76). No behavioral
+  verification was run.
 - Implementation commit: `17fba89` (`Reconstruct TU16 case-insensitive search`).
