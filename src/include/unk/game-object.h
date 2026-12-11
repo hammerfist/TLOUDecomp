@@ -1906,4 +1906,9 @@ void sub_07e99a0(U8* pState);
 void* sub_07e29c0(NdGameObject* pObj);   // returns +0x2c8
 void  sub_07fe830(void* p, const void* pBox, const Unk_Vec4* pPos, NdGameObject* pObj, U32 a, float f0, float f1);
 
+// .rodata byte 0xff at 0x115ae20: "no attach slot" (NdGameObject +0x544) [V]; read, not folded, so it
+// is an extern const of another TU.  Declared here for tu_0377.cpp (o55-ghud-2); identical to the
+// local declarations in nd-attachable-object.cpp / nd-particle-tracker.cpp.
+extern const U8 g_115ae20;
+
 #endif // UNK_GAME_OBJECT_H

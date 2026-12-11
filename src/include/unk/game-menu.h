@@ -368,4 +368,47 @@ Unk_MenuSize sub_032c5e0(const void* pTex);                    // TU 386: textur
 Unk_MenuSize sub_031ce40(void* pFont, const Unk_MenuColorXform* pXform, const char* text,
                          float wrap, bool a, bool b);          // TU 382: text size [I]
 
+// ---- TU 381 (src/unsorted/tu_0381.cpp, o55-ghud-2): colour transform helpers ------------------
+// Lanes m[1..4] hold a colour (packed / unpacked by 0x31aa10 / 0x31aa60) [V].
+
+// Four-float colour returned through sret (non-trivial) but only 4-byte aligned: the image copies
+// it with vmovups to the sret slot (0x31aab8) and from a stack temporary (0x31aaf5), where a
+// 16-byte-aligned Unk_Vec4 compiles to vmovaps [V].  Name UNRESOLVED.  sub_031aac0 above keeps its
+// Unk_Vec4 parameter (declared by o55-gmenu-2); its source is probably this type (UNRESOLVED).
+struct Unk_MenuColor
+{
+    float m[4];
+    Unk_MenuColor() {}
+    Unk_MenuColor(float r, float g, float b, float a) { m[0] = r; m[1] = g; m[2] = b; m[3] = a; }
+    Unk_MenuColor(const Unk_MenuColor& o) { m[0] = o.m[0]; m[1] = o.m[1]; m[2] = o.m[2]; m[3] = o.m[3]; }
+};
+
+Unk_MenuColorXform sub_031a9d0();                                                   // 0x31a9d0 default, by value [V sret]
+uint32_t sub_031aa10(const Unk_MenuColorXform* p);                                  // 0x31aa10 m[1..4] -> 8:8:8:8 [V]
+Unk_MenuColorXform* sub_031aa60(Unk_MenuColorXform* pDst, uint32_t c);              // 0x31aa60 8:8:8:8 -> m[1..4] [V]
+Unk_MenuColor sub_031aab0(const Unk_MenuColorXform* p);                                // 0x31aab0 m[1..4] [V sret]
+Unk_MenuColorXform* sub_031aae0(Unk_MenuColorXform* pDst, uint32_t id, float f);    // 0x31aae0 m[1..4] = sub_0374850(id, f) [V]
+Unk_MenuColorXform sub_031ab10(const Unk_MenuColorXform* a, const Unk_MenuColorXform* b,
+                               float t);                                            // 0x31ab10 blend [V sret]
+
+// Colour transform animated from m_from to m_to (TU 381).  Control embeds one at +0x20 (the
+// constructor 0x338150 calls sub_031ad50 on this + 0x20, 0x3383a0 calls sub_031ad30 on it) [V];
+// Control::m_20 / m_48 / m_70 above are its m_from / m_to / m_t.  Role [I].
+struct Unk_MenuColorAnim
+{
+    Unk_MenuColorXform m_from;   // +0x00 [V]
+    Unk_MenuColorXform m_to;     // +0x28 [V]
+    float              m_t;      // +0x50 [V] 0..1 progress [I]
+    float              m_rate;   // +0x54 [V] 1 / duration [V 0x31ae8b]
+    int32_t            m_curve;  // +0x58 [V] 0..5, selects the easing (switch 0x31adbe)
+
+    void sub_031ad30(float dt);                                                     // 0x31ad30 advance
+    void sub_031ad50(const Unk_MenuColorXform* pTarget, int curve, float duration);  // 0x31ad50 start
+    Unk_MenuColorXform sub_031aec0() const;                                         // 0x31aec0 current [V sret]
+    float sub_031af80(int curve) const;                                             // 0x31af80 eased m_t
+};
+
+float sub_0338110();                                    // TU 388: default animation duration [I] (InitControlSettings, then g_151b7f8 +0xc0) [V]
+Unk_MenuColor sub_0374850(uint32_t id, float scale);     // TU 390: colour looked up by id, lane 3 * scale [V sret]
+
 #endif // UNK_GAME_MENU_H

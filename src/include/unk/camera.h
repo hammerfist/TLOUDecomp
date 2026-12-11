@@ -945,4 +945,9 @@ struct Unk_02b5a40
     Unk_Vec4 sub_02b5d80(float dt, float omega);     // advance m_pos along the path, return it
 };
 
+// camera-manager.cpp (TU 741) GetPtr 0x747420 [N string-evidence, lead]: asserts
+// 'index >= 0 && index < kNumScreens', returns the screen's manager process (access hooks) or NULL.
+// Appended by o55-ghud-2 (tu_0377.cpp only tests the result).
+Unk_CameraManager* GetPtr(I32 index);
+
 #endif // UNK_CAMERA_H
