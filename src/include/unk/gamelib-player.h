@@ -232,4 +232,52 @@ void sub_07f8990(Unk_NdPlayerCollision* self);                                  
 void sub_07f7130(Unk_NdPlayerCollision* self);                                  // 0x7f7130 move (blend in)
 void sub_07f75e0(Unk_NdPlayerCollision* self, const Unk_Vec4& delta, const Unk_Vec4& rot);   // 0x7f75e0
 
+// ---------------------------------------------------------------------------
+// moveactioncontroller.cpp (TU 829); appended by o55-gmac-1, moved here from the .cpp so that the
+// player controllers deriving from it (player-flame, player-pickup, player-prone, player-hands,
+// player-face, player-move-scripted) share one declaration.  Class name INFERRED from the file
+// name and the heap name 'Player Move Action Controller'.
+//   vtable 0x14e3a80, 6 slots [V]: D1 0x7f4fe0, D0 0x7f5000, +0x10 0x7f4b10, +0x18 0x7f4f90,
+//   +0x20 0x7f4b30, +0x28 0x439ac0 (a bare `ret` outside this TU, owner UNRESOLVED).
+//   Constructor 0x7f4ad0 (out of line): vtable, heap at +0x10, 16-byte clear of +0x118/+0x120.
+//   Destructor inline: the vtable's key function is vf_10, so TU 829 emits it once (0x7f4fe0)
+//   and the derived destructors inline it (store this vtable, destroy the heap) [V 0x542550,
+//   0x4488d0, 0x57bee3].
+//   Data: 0x128 bytes [V derived members start at +0x128: 0x4c7b70, 0x521580].
+// ---------------------------------------------------------------------------
+#include "../../shared/corelib/memory/allocator-heap.h"   // AllocatorHeap
+
+class Character;
+
+class MoveActionController
+{
+public:
+    MoveActionController();                                                // 0x7f4ad0
+    virtual ~MoveActionController() {}                                     // +0x00 / +0x08 0x7f4fe0 / 0x7f5000
+    virtual void vf_10(Character* pOwner, PlayerMoveSequencer* pSequencer); // +0x10 0x7f4b10 initialise
+    virtual void vf_18(intptr_t delta, uintptr_t lo, uintptr_t hi);       // +0x18 0x7f4f90 relocate
+    virtual void vf_20();                                                  // +0x20 0x7f4b30 (empty)
+    virtual void vf_28();                                                  // +0x28 0x439ac0 (empty, other TU)
+
+    void            CreateAction(int id);                                  // 0x7f4b40 [N]
+    void            sub_07f4be0();                                         // pop the pending allocator
+    void            sub_07f4c10(int channel, Unk_MoveAction* pAction);     // replace the channel's actions
+    void            sub_07f4cd0(int channel, Unk_MoveAction* pAction);     // append
+    Unk_MoveAction* sub_07f4d20(int channel, int id, bool anyOwner);       // find by id
+    void            sub_07f4dd0(int channel, bool anyOwner);               // remove all but the first
+    void            sub_07f4e80(int channel, bool anyOwner);               // remove all
+    Unk_MoveAction* sub_07f4f20(int channel, bool anyOwner);               // first action
+    int             sub_07f4f50(int channel, bool anyOwner);               // id of the first action, or -1
+
+    uint64_t             field_08;      // +0x008 UNRESOLVED: not touched by TU 829
+    AllocatorHeap        m_heap;        // +0x010 [V 0x7f4ad0] (0xf8 bytes as reconstructed)
+    uint64_t             pad_108;       // UNRESOLVED: tail of the heap or a field of this class
+    int32_t              m_pendingId;   // +0x110 [V 0x7f4b40] -2: no allocator pushed [I name]
+    uint32_t             pad_114;
+    Character*           m_pOwner;      // +0x118 [V 0x7f4b10] the player (type [I] from the users)
+    PlayerMoveSequencer* m_pSequencer;  // +0x120 [V 0x7f4b10]
+};
+static_assert(offsetof(MoveActionController, m_pOwner) == 0x118, "MoveActionController layout");
+static_assert(sizeof(MoveActionController) == 0x128, "MoveActionController size");
+
 #endif // UNK_GAMELIB_PLAYER_H

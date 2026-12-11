@@ -562,6 +562,7 @@ void     sub_0a7f5c0(Unk_ProcessHandleRec* pRec, U32 id);                     //
 U32      sub_0a7f240(const Process* pProcess);                               // 0xa7f240 id (+0x18) of the current state's record
 bool     sub_0a7f180(const Process* p, StringId32 stateId);                  // 0xa7f180 current state id == stateId (process.cpp; appended by o55-gply-4)
 bool     sub_0a7f1b0(const Process* p, StringId32 stateId);                  // 0xa7f1b0 (process.cpp, same prototype as the definition; appended by o55-gply-6)
+U32      sub_0a7f2c0(const Process* p);                                      // 0xa7f2c0 id of the pending state's record, 0 without (process.cpp; appended by o55-gply-11)
 Process* sub_0a6f4d0(Process* p);                                           // 0xa6f4d0 p when m_flags bit 0 is set, else NULL (process-tree.cpp; appended by o55-gply-4)
 void     sub_0a7f3f0(Process* pProcess, void* pLevel);                       // 0xa7f3f0 attach to / detach from a level
 void     sub_0a802f0(Process* pProcess, StringId32 userId);                  // 0xa802f0 set user id (+0xa8)
@@ -822,11 +823,13 @@ void sub_0a7e280(const char* file, int line, const char* func);
 // definition).  Appended by o55-gply-10.
 bool sub_0a7de20(const Process* p, const I32* pFrames, const I32* pStart);
 
-U32      sub_0a7f2c0(const Process* p);                                      // 0xa7f2c0 id of the pending state's record, 0 without (process.cpp; appended by o55-gply-11)
-
 // Default event parameter of the 'param i or default' reads (a pointer variable in .data.rel.ro;
 // loaded with mov, not lea).  Same declaration as nd-buoyant-object.cpp.  Appended by o55-gmisc-2
 // for simple-explosive.cpp (0x4cb45).
 extern const Unk_BoxedValue* g_1512a38;
+
+// process.cpp (same prototype as the definition): a state change is pending (+0x90 block's
+// pending state).  Appended by o55-gmac-1 for player-move-scripted.cpp.
+bool sub_0a7de90(const Process* p);   // 0xa7de90
 
 #endif // UNK_PROCESS_H

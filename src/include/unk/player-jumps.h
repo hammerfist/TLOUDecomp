@@ -15,23 +15,17 @@
 #include "unk/simd-vec.h"
 #include "unk/bound-frame.h"   // BoundFrame, Locator
 #include "unk/feature.h"       // Unk_FeatureEdgeRef
+#include "unk/gamelib-player.h" // MoveActionController
 
 class Character;
 class Unk_MoveAction;
 
 // The controller the jump virtuals receive (rsi).  A move action controller (CreateAction
 // 0x7f4b40 and 0x7f4cd0 are called on it [V 0x5801ad, 0x580264]) owned by the player (+0x118)
-// with at least one more virtual at +0xb0 [V 0x57faba].  Class UNRESOLVED; this is a view of the
-// part the jump TUs touch (same approach as the MoveActionController views of player-flame.cpp
-// and player-pickup.cpp).
-class Unk_JumpController
+// with at least one more virtual at +0xb0 [V 0x57faba].  Derived class UNRESOLVED; the base is
+// MoveActionController (unk/gamelib-player.h; switched from a local view by o55-gmac-1).
+class Unk_JumpController : public MoveActionController
 {
-public:
-    void CreateAction(int id);                                 // 0x7f4b40 [N] (MoveActionController)
-    void sub_07f4cd0(int channel, Unk_MoveAction* pAction);    // 0x7f4cd0 (MoveActionController)
-
-    uint8_t    pad_00[0x118];
-    Character* m_pOwner;   // +0x118 [V] the player
 };
 
 // Jump description interface.  43 virtual slots [V vtables 0x14bf908 (TU 564) and 0x14bfa98

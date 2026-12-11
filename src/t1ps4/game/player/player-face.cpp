@@ -13,13 +13,14 @@
 // value is older than the current animation instance, a value from sub_04a0d90).
 //
 // Names with image evidence: Enable (assert function name, expression 'pLayer', line
-// 0x75), GetPlayer (DB).  Class names are placeholders; the base class is declared here
-// as in player-hands.cpp (UNRESOLVED: no shared header for it yet).
+// 0x75), GetPlayer (DB).  Class names are placeholders; the base class is MoveActionController
+// (unk/gamelib-player.h, moved there by o55-gmac-1).
 #include <stddef.h>
 #include <stdint.h>
 
 #include "unk/assert.h"
 #include "unk/bound-frame.h"
+#include "unk/gamelib-player.h"   // MoveActionController (moveactioncontroller.cpp, TU 829)
 
 typedef uint8_t  U8;
 typedef uint16_t U16;
@@ -40,10 +41,10 @@ void  operator delete(void* p);
 // ---------------------------------------------------------------------------
 // External functions (signatures from the call sites; roles [I]).
 // ---------------------------------------------------------------------------
-struct Unk_Player;                                   // player process (opaque here)
-Unk_Player* GetPlayer();                             // 0x49c630 [DB name]
+class Character;                                     // player process (opaque here)
+Character* GetPlayer();                             // 0x49c630 [DB name]
 const U8*   sub_0a74fc0();                           // clock; +0x10 frame counter
-void* sub_07dcc00(Unk_Player* pObj);                 // anim control
+void* sub_07dcc00(Character* pObj);                 // anim control
 void* sub_09fa7a0(void* pAnimControl);
 void* sub_09fa100(void* pAnimControl, StringId32 layer);   // find layer
 void* sub_09f9540(void* pAnimControl, StringId32 layer, I32 blendMode, U32 priority);   // create layer
@@ -54,8 +55,8 @@ U32   sub_09cd890(void* pLayer);                     // current state id [I]
 void* sub_09fbd50(void* pLayer);                     // current instance of a layer
 void* sub_09e2cf0(void* pInstance);
 void* sub_09e2d20(void* pInstance);
-void* sub_04a0d90(Unk_Player* pPlayer);
-Unk_Player* sub_05d51e0(void* p);
+void* sub_04a0d90(Character* pPlayer);
+Character* sub_05d51e0(void* p);
 
 // 0x20-byte record kept at +0x138 and refreshed by sub_09f9790 (anim system TU 1114,
 // which inlines the same constructor and Set).  Clear = sub_09bb010 (zeroes 32 bytes).
@@ -131,32 +132,7 @@ struct Unk_FaceFadeParams
 };
 U32 sub_09cd0d0(void* pLayer, StringId32 stateId, const Unk_FaceFadeParams* pParams);
 
-// Member of the base at +0x10 (constructor 0xc7e9d0, destructor 0xc7ea10).
-struct Unk_CtrlBaseMember
-{
-    ~Unk_CtrlBaseMember();
-    U8 data[8];
-};
-
-// Controller base (gamelib/player/moveactioncontroller.cpp, TU 829).
-class Unk_CtrlBase
-{
-public:
-    Unk_CtrlBase();                     // 0x7f4ad0
-    virtual ~Unk_CtrlBase() {}
-    virtual void vf_10(Unk_Player* pOwner, void* p);   // 0x7f4b10 sets +0x118, +0x120, +0x110 = -2
-    virtual void vf_18(long delta, uintptr_t lo, uintptr_t hi);   // 0x7f4f90 relocates +0x118, +0x120
-
-    U8                 pad_08[8];
-    Unk_CtrlBaseMember m_10;            // +0x10
-    U8                 pad_18[0xf8];
-    I32                field_110;       // +0x110
-    U32                pad_114;
-    Unk_Player*        m_pOwner;        // +0x118 [V]
-    void*              field_120;       // +0x120
-};
-
-class Unk_PlayerFace : public Unk_CtrlBase
+class Unk_PlayerFace : public MoveActionController
 {
 public:
     Unk_PlayerFace() : m_frame(0)
@@ -220,7 +196,7 @@ Unk_PlayerFace::~Unk_PlayerFace()
 // Slot 3: the base implementation.
 void Unk_PlayerFace::vf_18(long delta, uintptr_t lo, uintptr_t hi)
 {
-    Unk_CtrlBase::vf_18(delta, lo, hi);
+    MoveActionController::vf_18(delta, lo, hi);
 }
 
 // @func 0x00521660

@@ -871,4 +871,19 @@ void*    sub_051fb30();                                       // 0x51fb30 -> sub
 void     sub_051fb40();                                       // 0x51fb40 empty
 void     sub_051fb50();                                       // 0x51fb50 empty
 
+// Appended by o55-gmac-1 for player/player-move-scripted.cpp (TU 533).  [V abi]  Roles [I].
+// player-move-scripted.cpp: start a scripted move at target, placed at the player and turned to
+// face the target (callers: script natives player-turn-to, wait-player-turn-to).
+void sub_0520590(Character* pPlayer, BoundFrame& target);   // 0x520590
+// player-move-mode.cpp (TU 468, not reconstructed), called on player +0x2528:
+void sub_04740f0(void* pMoveMode, bool b);   // 0x4740f0 stores b at +0x167 (stamps +0x160 when it turns on)
+void sub_0472860(void* pMoveMode);           // 0x472860 (scripted move far from its target)
+void sub_0472ec0(void* pMoveMode);           // 0x472ec0 (scripted move within its radius)
+// player.cpp (TU 482, not reconstructed).
+void sub_04b1590(Character* pPlayer);         // 0x4b1590 tail-calls the player's slot +0xac0
+void sub_04a5c90(Character* pPlayer, bool b); // 0x4a5c90 (b tested with xor 1 [V 0x4a5eb5])
+// player-active.cpp (TU 548, not reconstructed): common per-frame update of a Player state
+// (rdi = the state; reads its m_pOwner) [V 0x54ca84].
+void sub_054ca70(Unk_PlayerStateBase* pState);   // 0x54ca70
+
 #endif // UNK_GAME_PLAYER_H

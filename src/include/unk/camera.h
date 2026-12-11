@@ -950,4 +950,12 @@ struct Unk_02b5a40
 // Appended by o55-ghud-2 (tu_0377.cpp only tests the result).
 Unk_CameraManager* GetPtr(I32 index);
 
+// camera-interface.cpp (TU 337, not reconstructed); appended by o55-gmac-1 for
+// player-move-scripted.cpp.  Forwards to camera-manager.cpp's Get(index) (0x748060) and then to
+// 0x749c20 with (*pCamera, the 8 bytes at pParams, p).  rdx is never read [V abi 0x28c780].
+// Roles UNRESOLVED.
+void sub_028c780(U32 index, void* const* pCamera, U32 unused, const uint64_t* pParams, void* p);   // 0x28c780
+// Object (.bss) whose address player-move-scripted.cpp passes as *pCamera [V 0x520a0d].
+extern uint8_t g_158ad80[];
+
 #endif // UNK_CAMERA_H
