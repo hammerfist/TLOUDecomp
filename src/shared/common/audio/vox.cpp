@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "unk/corelib-memory.h"
+#include "unk/hash.h" // sub_0c685e0 (FNV-1a 32)
 #define UNK_HASHTABLE_H_FILE "../../shared/src\\corelib/containers/hashtable.h"
 #include "unk/assert.h"
 #include "compat/ctype.h"
@@ -389,6 +390,35 @@ void *sub_001f260(Unk_VoxLookupCursor *cursor)
         }
     }
     return 0;
+}
+
+// @func 0x001f350
+// Looks up an id in the optional vox hash table.
+U64 sub_001f350(U32 id)
+{
+    if ((g_001566d40 & 1) != 1) {
+        return 0;
+    }
+
+    const U32 hash = sub_0c685e0(&id, 4, 0x811c9dc5);
+    const U32 bucketIndex = hash % (U32)g_0015667b4;
+    Unk_HashTable<U32, void*>::Node **buckets = g_001566778;
+    Unk_HashTable<U32, void*>::Node *node = buckets[bucketIndex];
+    if (node == 0) {
+        return 0;
+    }
+
+    while (node->key != id) {
+        node = node->next;
+        if (node == 0) {
+            return 0;
+        }
+    }
+
+    if (node == buckets[(U32)g_0015667b4]) {
+        return 0;
+    }
+    return (U64)(uintptr_t)node->value;
 }
 
 // @func 0x001f620

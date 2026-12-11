@@ -266,6 +266,15 @@ negative value follows the original unsigned comparison behavior. The function
 name remains address-based. It compiles with a size-only `MISMATCH` (209 bytes
 versus 230; zero differing bytes in the common portion).
 
+`sub_001f350` returns zero unless bit 0 of `g_001566d40` is set. It hashes the
+32-bit input with FNV-1a seed `0x811c9dc5`, selects a bucket using the divisor
+at `0x15667b4`, and follows nodes comparing the dword key at `+0x10`. It returns
+the value at `+0x18` for a match other than the end sentinel stored at
+`buckets[numBuckets]`; a missing key or sentinel match returns zero. The
+function name remains address-based, and the table globals' owner and
+initialization are unresolved. It compiles with `MISMATCH` (115 bytes both;
+73 differing bytes).
+
 `sub_001efa0` lazily queries `LookupPointerInModule(0x4c77ba03, 0x64bc6080)`
 when `g_0015678b8` is null. For a returned record with positive count, it caches
 the dword count at `0x15678c0` and the pointer at `0x15678b8`, then tests whether

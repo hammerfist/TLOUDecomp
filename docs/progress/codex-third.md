@@ -689,4 +689,14 @@
 - ABI check found no contradiction. The `vox.cpp` object compiles; this
   function reports a size-only `MISMATCH` (object 209 bytes, original 230; zero
   differing bytes in the common portion). No behavioral verification was run.
+
+### TU 16 optional vox hash lookup at 0x1f350
+
+- Reconstructed the bit-0 gate, FNV-1a bucket selection, linked-node key scan,
+  end-sentinel check, and value return. Kept the address-based name and reused
+  the existing `Unk_HashTable<U32, void*>::Node` layout. The shared declaration
+  already specified a `U64` return used by vox-process.cpp.
+- ABI check found no contradiction. `vox.cpp` compiles; this function reports
+  `MISMATCH` (115 bytes both, 73 differing bytes). No behavioral verification
+  was run.
 - Implementation commit: `d80c610` (`Reconstruct TU16 vox lookup cursor`).

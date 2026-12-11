@@ -80,6 +80,9 @@ extern U32 g_sidVox; // [N] assert text in LookupVoxInfo at 0x1f048.
 extern U32 g_sidVoxMp; // [N] assert text in LookupVoxInfo at 0x1f088.
 const void* LookupVoxInfo(U32 id); // [N] assert function string at 0x1f056.
 void sub_001f170(void *self, U32 characterType); // [V] called from TU 16 and TU 19; second arg compared by VoxTypesMatch.
+extern uint8_t g_001566d40; // [V 0x1f358] bit 0 gates sub_001f350.
+extern Unk_HashTable<U32, void*>::Node** g_001566778; // [V 0x1f38a] bucket pointer array.
+extern int32_t g_0015667b4; // [V 0x1f37f] divisor and end-sentinel bucket index.
 extern U32* g_0015678b8; // [V 0x1efa7] lazily cached module id array.
 extern int32_t g_0015678c0; // [V 0x1efcc] signed array count.
 
