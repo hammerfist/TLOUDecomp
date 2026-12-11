@@ -87,7 +87,12 @@ U32 sub_001fa50(U32 id); // [V] hash lookup used by t1ps4/game/ai/base/ai-game-u
 void sub_001faf0(void); // [V] called from PostRenderCameraFinalized in TU1.
 void sub_001fb80(void); // [V] called by GameInitInternal in TU1.
 void sub_001fbe0(void); // [V] called from TU629; walks the VoxTree.
+U32 sub_001fda0(void); // [V] TU16 thunk 0x20280 drains queued vox SFX work, returning zero.
+void sub_001ffa0(U32 entryId, U32 moduleId, U32 mode); // [V] invoked by 0x1fda0 and TU16 callers.
 extern uint8_t g_001567a00[]; // [V 0x1fbca] block passed to SyncVoxSfxMetadata; owner unresolved.
+extern U32 g_001566d44; // [V 0x1fdfc] pending-work count; owner unresolved.
+extern U32 g_001566d48; // [V 0x1fef2] queue/module-entry cursor; owner unresolved.
+extern uint64_t g_0015667d0[]; // [V 0x1fed7] queued module/entry pairs; owner unresolved.
 extern U32* g_0015678b8; // [V 0x1efa7] lazily cached module id array.
 extern int32_t g_0015678c0; // [V 0x1efcc] signed array count.
 

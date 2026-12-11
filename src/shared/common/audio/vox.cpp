@@ -520,6 +520,63 @@ bool IsVoxCharacterOrGroup(U32 id, bool testField08, bool testField18)
     return false;
 }
 
+// @func 0x001fda0
+// Processes queued vox entries for at most the frame's two-millisecond budget.
+U32 sub_001fda0(void)
+{
+    Unk_SpinLockAcquire(&g_1567840);
+    if (g_001566d44 == 0) {
+        Unk_SpinLockRelease(&g_1567840);
+        return 0;
+    }
+
+    const float start = (float)__rdtsc();
+    const float budget = ((float)g_153d958 * 2.0f) / 1000.0f;
+    const float cutoff = start + budget;
+    const uint64_t tickLimit = cutoff >= 0x1p63f
+                                   ? (uint64_t)((int64_t)(cutoff - 0x1p63f) ^ INT64_MIN)
+                                   : (uint64_t)(int64_t)cutoff;
+
+    for (;;) {
+        const uint64_t queued = g_0015667d0[0];
+        const U32 moduleId = (U32)(queued >> 32);
+        ScriptModule *module = sub_0bbb8e0(moduleId);
+        if (module != 0) {
+            U32 index = g_001566d48;
+            const U32 count = (U32)module->m_numEntries;
+            while (index < count) {
+                const U32 entryIndex = index++;
+                g_001566d48 = index;
+                const uint8_t *entry = (const uint8_t *)module->m_entries + (size_t)entryIndex * 0x10;
+                if (*(const U32 *)(entry + 4) == 0xe3825e8d) {
+                    const void *object = *(const void *const *)(entry + 8);
+                    if (object != 0 && (((const uint8_t *)object)[0xd] & 1) != 0) {
+                        sub_001ffa0(*(const U32 *)entry, (U32)queued, 3);
+                        g_001566d48 += 1;
+                        if (__rdtsc() > tickLimit) {
+                            Unk_SpinLockRelease(&g_1567840);
+                            return 0;
+                        }
+                    }
+                }
+                index = g_001566d48;
+            }
+        }
+
+        const U32 previous = g_001566d44;
+        const U32 remaining = previous - 1;
+        g_001566d48 = 0;
+        g_001566d44 = remaining;
+        if (remaining == 0) {
+            Unk_SpinLockRelease(&g_1567840);
+            return 0;
+        }
+        for (U32 i = 0; i < previous; ++i) {
+            g_0015667d0[i] = g_0015667d0[i + 1];
+        }
+    }
+}
+
 // @func 0x001f600
 // Runs the selected Process vtable callback when the object type matches.
 bool sub_001f600(Process *process, void *pData)

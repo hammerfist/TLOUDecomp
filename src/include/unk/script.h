@@ -386,6 +386,8 @@ struct ScriptModule
     int32_t                m_relocLock;   // +0x64 count, only with m_allowRelocation  [V][I]
 };
 
+ScriptModule *sub_0bbb8e0(uint32_t moduleId); // [V 0xbbb8e0] locked lookup in the loaded-module table.
+
 // Thread and mutex are kept opaque here (Unk_Thread / Unk_Mutex of
 // corelib/system/platform/{thread,mutex}-ps4.h) to keep this header light.
 struct Unk_ScriptModuleRequest;

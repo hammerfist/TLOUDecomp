@@ -332,6 +332,24 @@ selected-field match and false when no selected field matches. Both flags clear
 also returns false. The function name is supported by its assert string. It
 compiles with a size-only `MISMATCH` (220 bytes versus 369).
 
+`sub_001fda0` (0x1fda0) takes the shared vox lock and returns zero. With queued
+work, it computes a cycle cutoff by adding 2 ms (the TSC frequency times two,
+divided by 1000) to the current TSC converted to `float`. It looks up the module
+id in the high dword of the first queued qword, then scans its 0x10-byte entries
+from the shared cursor. It dispatches entries whose dword at `+4` is
+`0xe3825e8d`, whose pointer at `+8` is nonnull, and whose pointed byte at `+0xd`
+has bit zero set. The dispatch receives the entry dword at `+0`, the low dword
+of the queued qword, and `3`; after each dispatch it checks the TSC cutoff and
+returns if exceeded. At the end of a module scan or on a missing module, it
+clears the cursor, decrements the pending-work count, and shifts that many
+queued qwords left before continuing. The function name and queue ownership
+remain unresolved. It compiles with a size-only `MISMATCH` (658 bytes versus
+501); no behavioral verification was run.
+
+Shared declarations added for this function: its two TU16 entry points and
+three queue state globals in `unk/common-audio.h`, plus the loaded module
+lookup declaration in `unk/script.h`.
+
 `sub_001efa0` lazily queries `LookupPointerInModule(0x4c77ba03, 0x64bc6080)`
 when `g_0015678b8` is null. For a returned record with positive count, it caches
 the dword count at `0x15678c0` and the pointer at `0x15678b8`, then tests whether
