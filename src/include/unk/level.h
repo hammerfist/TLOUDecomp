@@ -34,7 +34,8 @@ public:
     virtual void vf_20();  virtual void vf_28();
     virtual bool vf_30();                         // +0x30 [V] bool result tested by SaveManager::Request (0x80a110)
     virtual bool vf_38();                         // +0x38 [V] read by EntitySpawner init (0x7970c0)
-    virtual void vf_40();  virtual void vf_48();  virtual void vf_50();  virtual void vf_58();
+    virtual bool vf_40();                         // +0x40 [V] bool result tested by sub_01ad4b0 (0x1ad4f8)
+    virtual void vf_48();  virtual void vf_50();  virtual void vf_58();
     virtual Process* vf_60(I32 screenIndex);      // +0x60 [V] player process of a screen (camera-control.cpp 0x743a04; nd-interactable.cpp)
     virtual struct Unk_ProcessHandle vf_68(I32 screenIndex);   // +0x68 [V] handle of the screen's player (rax:edx; conversation-piece.cpp 0x2e08c8; o55-gint-1)
     virtual void vf_70();  virtual void vf_78();

@@ -438,16 +438,6 @@ __m128 Unk_GameInteractControl::vf_c8(const void* a, const void* b, bool c)
     return _mm_setr_ps(angle * 10.0f + base, second, 0.0f, 0.0f);
 }
 
-// Game-object slot +0x1f0: locator for the interactor {pWhoRec, whoId}, returned by value (sret
-// rdi, object rsi, rdx, ecx) [V 0x2d329c..0x2d32b2]; unk/game-object.h declares it
-// U64 vf_1f0(U64, U64, U64) (base 0x38460 writes a zero position and the identity-like constant
-// 0x108da40).  INFERRED helper until that declaration is corrected.
-static inline Locator Unk_ObjVf1f0(Process* pObj, Unk_ProcessHandleRec* pWhoRec, U32 whoId)
-{
-    typedef Locator (*Fn)(Process*, Unk_ProcessHandleRec*, U32);
-    return (*(Fn**)pObj)[0x1f0 / 8](pObj, pWhoRec, whoId);
-}
-
 // @func 0x002d2ef0
 // INFERRED role: interaction position.  The definition's offset (+0x48..+0x50) is rotated by, and
 // added to, a locator chosen in this order: the target spawner +0x1c (when not found, a script
@@ -481,7 +471,7 @@ Unk_Vec4 Unk_GameInteractControl::vf_78(Process* pObj, Unk_ProcessHandleRec* pWh
         }
     } else if (pWhoRec && whoId && pWhoRec->m_pProcess && pWhoRec->m_pProcess->field_8c == whoId
                && (m_flags & 0x100)) {
-        const Locator loc = Unk_ObjVf1f0(pObj, pWhoRec, whoId);
+        const Locator loc = ((NdGameObject*)pObj)->vf_1f0(pWhoRec, whoId);
         result.m = _mm_add_ps(UnkQ_Rotate(loc.m_rot.m, off), loc.m_pos.m);
     } else if (field_18 >= 0) {
         const Locator* pJoint = sub_09f6a80(sub_09f88d0(sub_07dcc00(pObj)), field_18);

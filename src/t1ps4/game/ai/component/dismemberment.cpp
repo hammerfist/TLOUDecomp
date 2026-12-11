@@ -101,14 +101,6 @@ static inline Unk_DmSubMesh* Unk_DmSubMeshes(const FgInstance* p)   // FgInstanc
 static inline U8*  Unk_DmInstFlags(FgInstance* p) { return (U8*)sub_0afb770(p); }
 static inline U64* Unk_DmInstBits(FgInstance* p)  { return (U64*)((U8*)sub_0afb770(p) + 0xf0); }
 
-// Game interface slot +0x40 returns a bool here although unk/level.h declares it void. [V 0x1ad4f8]
-static inline bool Unk_DmGameIfaceVf40()
-{
-    typedef bool (*Fn)(Unk_GameIface*);
-    Unk_GameIface* p = Unk_GetGameIface();
-    return ((Fn)(*(void***)p)[0x40 / 8])(p);
-}
-
 class Dismemberment
 {
 public:
@@ -337,7 +329,7 @@ bool sub_01ad4b0(StringId32 id)
     if (g_15dee08[0x32] != 0) {
         if (g_15dee08[0x4d2] == 0)
             return false;
-        if (Unk_DmGameIfaceVf40())
+        if (Unk_GetGameIface()->vf_40())
             return false;
     }
     return *(const U32*)((const U8*)g_156a488 + 0x33e0) != 0;

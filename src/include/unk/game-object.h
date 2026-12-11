@@ -99,7 +99,7 @@ public:
     virtual void RefreshSnapshot(ProcessSnapshot* pSnapshot);    // +0x178 0x07cd7e0
     // --- slots introduced by NdLocatableObject (signatures: abi lower bounds over all overrides [I]) ---
     virtual void vf_180(U64 a1);                                 // +0x180 0x07cdcf0
-    virtual U32 vf_188();                                        // +0x188 0x0036620
+    virtual void vf_188();                                       // +0x188 0x0036620 bare ret [V]
     virtual U32 vf_190();                                        // +0x190 0x07cdff0
     virtual void vf_198(float f1);                               // +0x198 0x0036630
     virtual float vf_1a0();                                      // +0x1a0 0x0036640
@@ -241,7 +241,9 @@ public:
     virtual void vf_1d8();                                       // +0x1d8 0x07e0540 GoToInitialScriptState
     virtual void vf_1e0(U64 a1);                                 // +0x1e0 0x07deb60
     virtual U64 vf_1e8();                                        // +0x1e8 0x0038450
-    virtual U64 vf_1f0(U64 a1, U64 a2, U64 a3);                  // +0x1f0 0x0038460
+    // +0x1f0 locator for an interactor {pWho, whoId}, returned by value (sret rdi; overrides 0x2d0df0,
+    // 0x2de950, 0x66a170 read rdx / ecx; caller 0x2d329c..0x2d32b2) [V]; argument roles [I].
+    virtual Locator vf_1f0(Unk_ProcessHandleRec* pWho, U32 whoId);   // +0x1f0 0x0038460
     virtual void vf_1f8();                                       // +0x1f8 0x0038480
     virtual void vf_200();                                       // +0x200 0x0038490
     virtual U64 vf_208();                                        // +0x208 0x00384a0
@@ -267,7 +269,7 @@ public:
     virtual void vf_2a8(float f1);                               // +0x2a8 0x0038520
     virtual void vf_2b0(U64 a1);                                 // +0x2b0 0x0038530
     virtual void vf_2b8(U64 a1);                                 // +0x2b8 0x0038540
-    virtual void vf_2c0(U64 a1);                                 // +0x2c0 0x07e1a60
+    virtual U32 vf_2c0(U32* pErr);                               // +0x2c0 0x07e1a60 skeleton id (tail GetSkeletonId) [V]
     virtual U32 vf_2c8(U64 a1, U64 a2, U64 a3, U64 a4);          // +0x2c8 0x07e2990
     virtual U64 vf_2d0();                                        // +0x2d0 0x0038550
     virtual U32 vf_2d8();                                        // +0x2d8 0x0038560
@@ -374,7 +376,7 @@ public:
     virtual void vf_600(U64 a1, U64 a2, U64 a3);                 // +0x600 0x07e6a60
     virtual void vf_608(U64 a1);                                 // +0x608 0x07e7130
     virtual void vf_610(U64 a1);                                 // +0x610 0x07ea270 AddAmbientOccludersToDrawControl
-    virtual U64 vf_618(U64 a1);                                  // +0x618 0x07ea3a0
+    virtual Locator vf_618();                                    // +0x618 0x07ea3a0 sret Locator (also 0x2ddc00) [V]
     virtual U32 vf_620();                                        // +0x620 0x00388e0
     virtual U64 vf_628();                                        // +0x628 0x00388f0
     virtual bool vf_630();                                       // +0x630 0x0038900

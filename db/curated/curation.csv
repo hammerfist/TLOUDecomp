@@ -311,6 +311,7 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x00365f0,,,,t1ps4/game,src/t1ps4/game/particle-spawner-water.cpp,matched,byte-matched,,o55-gphy-1,role: ParticleSpawnerWater vf_80 returns 0; build: MATCH (both compilers),2026-12-10T15:36:09
 0x0036600,,,,t1ps4/game,src/t1ps4/game/particle-spawner-water.cpp,matched,byte-matched,,o55-gphy-1,"role: inline NdLocatableObject::vf_138 (shared header, emitted in TU 28): m_pSpawner; build: MATCH",2026-12-10T15:36:09
 0x0036610,,,,t1ps4/game,src/t1ps4/game/particle-spawner-water.cpp,matched,byte-matched,,o55-gphy-1,role: inline NdLocatableObject::vf_140: set m_pSpawner; build: MATCH,2026-12-10T15:36:09
+0x0036620,,,void NdLocatableObject::vf_188(),t1ps4/game,src/t1ps4/game/particle-spawner-water.cpp,matched,byte-matched,high,o55-gdecl-2,role: inline NdLocatableObject::vf_188: empty (bare ret); build: MATCH (3.8.1),2026-12-10T20:45:54
 0x0036630,,,,t1ps4/game,src/t1ps4/game/particle-spawner-water.cpp,matched,byte-matched,,o55-gphy-1,role: inline NdLocatableObject::vf_198: empty; build: MATCH,2026-12-10T15:36:09
 0x0036640,,,,t1ps4/game,src/t1ps4/game/particle-spawner-water.cpp,reconstructed,emulation-tested,,o55-gphy-1,role: inline NdLocatableObject::vf_1a0: returns 1.0f; build: MATCH* (constant-pool reloc),2026-12-10T15:36:11
 0x0036650,,,,t1ps4/game,src/t1ps4/game/particle-spawner-water.cpp,matched,byte-matched,,o55-gphy-1,role: inline NdLocatableObject::vf_1c8: empty; build: MATCH,2026-12-10T15:36:09
@@ -7915,7 +7916,7 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x07e1860,,,,,src/shared/gamelib/gameplay/nd-game-object.cpp,reconstructed,compiles,medium,recon-obj-a,,2026-12-09T01:29:00
 0x07e1920,,,,,src/shared/gamelib/gameplay/nd-game-object.cpp,matched,byte-matched,high,recon-obj-a,,2026-12-09T01:29:00
 0x07e1940,GetSkeletonId,string-evidence,,,src/shared/gamelib/gameplay/nd-game-object.cpp,reconstructed,compiles,medium,recon-obj-a,evidence: __FUNCTION__ string 'GetSkeletonId' passed with file 'nd-game-object.cpp' at 0x7e19a5; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-09T01:29:00
-0x07e1a60,,,,,src/shared/gamelib/gameplay/nd-game-object.cpp,matched,byte-matched,high,recon-obj-a,,2026-12-09T01:29:00
+0x07e1a60,,,U32 NdGameObject::vf_2c0(U32* pErr),,src/shared/gamelib/gameplay/nd-game-object.cpp,matched,byte-matched,high,o55-gdecl-2,"role: skeleton id of the object's look (slot +0x260), tail GetSkeletonId; build: MATCH (3.8.1)",2026-12-10T20:45:44
 0x07e1a90,,,,,src/shared/gamelib/gameplay/nd-game-object.cpp,reconstructed,compiles,medium,recon-obj-a,,2026-12-09T01:29:00
 0x07e1ad0,,,,,src/shared/gamelib/gameplay/nd-game-object.cpp,reconstructed,compiles,medium,recon-obj-a,,2026-12-09T01:29:00
 0x07e1b90,,,,,src/shared/gamelib/gameplay/nd-game-object.cpp,reconstructed,compiles,medium,recon-obj-a,,2026-12-09T01:29:00
@@ -7944,7 +7945,7 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x07e2eb0,,,,,src/shared/gamelib/gameplay/nd-game-object.cpp,reconstructed,compiles,medium,recon-obj-a,,2026-12-09T01:32:03
 0x07e2fb0,,,,,src/shared/gamelib/gameplay/nd-game-object.cpp,named,none,,recon-obj-a,NdGameObject nav blocker update from the composite body (801 bytes; called by 0x7e65a0). Not reconstructed.,2026-12-09T01:38:04
 0x07e32e0,,,,,src/shared/gamelib/gameplay/nd-game-object.cpp,named,none,,recon-obj-a,NdGameObject helper (1573 bytes). Not reconstructed.,2026-12-09T01:38:04
-0x07e3910,,,,,src/shared/gamelib/gameplay/nd-game-object.cpp,reconstructed,compiles,medium,recon-obj-a,,2026-12-09T01:32:03
+0x07e3910,,,,,src/shared/gamelib/gameplay/nd-game-object.cpp,reconstructed,compiles,medium,o55-gdecl-2,role: hand slot +0x618 locator and anim data to the draw control [I]; build: MATCH* (3.8.1),2026-12-10T20:45:45
 0x07e3960,UpdateProbeTreeWeightControls,string-evidence,,,src/shared/gamelib/gameplay/nd-game-object.cpp,reconstructed,compiles,medium,recon-obj-g,UpdateProbeTreeWeightControls (existing name; assert on g_pProbeTreeWeightControlManager). Not reconstructed (513 bytes).,2026-12-09T02:21:49
 0x07e3b70,,,,,src/shared/gamelib/gameplay/nd-game-object.cpp,reconstructed,compiles,medium,recon-obj-a,,2026-12-09T01:32:03
 0x07e3b90,,,,,src/shared/gamelib/gameplay/nd-game-object.cpp,reconstructed,compiles,medium,recon-obj-a,,2026-12-09T01:32:03
@@ -8082,7 +8083,7 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x07ea140,,,,,src/shared/gamelib/gameplay/nd-game-object.cpp,reconstructed,compiles,medium,recon-obj-a,,2026-12-09T01:36:51
 0x07ea240,,,,,src/shared/gamelib/gameplay/nd-game-object.cpp,reconstructed,compiles,medium,recon-obj-a,,2026-12-09T01:36:51
 0x07ea270,AddAmbientOccludersToDrawControl,string-evidence,,,src/shared/gamelib/gameplay/nd-game-object.cpp,reconstructed,compiles,medium,recon-obj-g,AddAmbientOccludersToDrawControl (existing name; slot +0x610). Not reconstructed (303 bytes).,2026-12-09T02:21:49
-0x07ea3a0,,,,,src/shared/gamelib/gameplay/nd-game-object.cpp,reconstructed,compiles,medium,recon-obj-a,,2026-12-09T01:36:51
+0x07ea3a0,,,Locator NdGameObject::vf_618(),,src/shared/gamelib/gameplay/nd-game-object.cpp,reconstructed,compiles,medium,o55-gdecl-2,role: world locator by value (sret); build: MATCH* (3.8.1),2026-12-10T20:45:45
 0x07ea3c0,,,,,src/shared/gamelib/gameplay/nd-game-object.cpp,reconstructed,compiles,medium,recon-obj-a,,2026-12-09T01:36:51
 0x07ea530,,,,,src/shared/gamelib/gameplay/nd-game-object.cpp,reconstructed,compiles,medium,recon-obj-a,,2026-12-09T01:36:51
 0x07ea5e0,,,,,src/shared/gamelib/gameplay/nd-game-object.cpp,reconstructed,compiles,,recon-obj-g,Apply a DC map of material parameters to every instance (assert from material-table.h GetMaterial). Not reconstructed (397 bytes).,2026-12-09T02:21:49
