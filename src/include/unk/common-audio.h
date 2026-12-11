@@ -70,6 +70,7 @@ struct Unk_VoxCharacter
 };
 // [function name 'FindCharacterVoxTableNoLock' in its own assert; not recorded here]
 Unk_VoxCharacter* sub_001ec60(U32 characterId);   // 0x1ec60
+Unk_VoxCharacter* sub_001eb50(U32 characterId);   // locked search; the assertion name belongs to the inlined no-lock scan
 
 // Spin lock taken by every locked vox-action / vox-remap entry point (unk/memory.h idiom). [V]
 extern volatile int64_t g_1567840;

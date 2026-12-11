@@ -5,12 +5,18 @@
 
 #include "unk/corelib-memory.h"
 #define UNK_HASHTABLE_H_FILE "../../shared/src\\corelib/containers/hashtable.h"
+#include "unk/assert.h"
 #include "compat/ctype.h"
 #include "unk/common-audio.h"
 #include "unk/game-object.h" // Unk_StateRecord, sub_0a802a0
+#include "unk/memory.h" // Unk_SpinLockAcquire / Release
 #include "unk/ndlib-util.h" // Unk_RandomMother, sub_0c6f940
 
 static char g_001566c30[0x100];
+U32 s_voxNumCharacters; // [N] assertion text at 0x1ebb8
+Unk_VoxCharacter *s_voxCharacterTable; // [N] assertion text at 0x1ebb8
+
+bool sub_001ed20(U32 characterId, U32 entryId);
 
 // @func 0x001e990
 // Compares at most count bytes through the platform's lowercase table and
@@ -85,6 +91,31 @@ char *sub_001eb00(uint32_t unused)
     (void)unused;
     memset(g_001566c30, 0, sizeof(g_001566c30));
     return g_001566c30;
+}
+
+// @func 0x001eb50
+// Searches the shared table while holding its spin lock.
+Unk_VoxCharacter *sub_001eb50(U32 characterId)
+{
+    Unk_SpinLockAcquire(&g_1567840);
+    RECON_ASSERT(s_voxNumCharacters == 0 || s_voxCharacterTable != 0,
+                 "s_voxNumCharacters == 0 || s_voxCharacterTable != NULL",
+                 "c:/perforce/discbot02/t1ps4final-1.11/shared/src/common/audio/vox.cpp",
+                 "FindCharacterVoxTableNoLock", 0x26a);
+
+    Unk_VoxCharacter *result = 0;
+    const U32 count = s_voxNumCharacters;
+    for (U32 i = 0; i < count; ++i) {
+        Unk_VoxCharacter *entry = (Unk_VoxCharacter *)((uint8_t *)s_voxCharacterTable + ((size_t)i << 5));
+        const U32 entryId = *(const U32 *)entry;
+        if (sub_001ed20(characterId, entryId)) {
+            result = entry;
+            break;
+        }
+    }
+
+    Unk_SpinLockRelease(&g_1567840);
+    return result;
 }
 
 // @func 0x001f620

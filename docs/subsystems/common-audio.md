@@ -201,6 +201,14 @@ address. Its caller passes the dword at receiver offset `+0x23c`, which the
 function does not read, then formats the returned buffer as `%s`. The buffer's
 role beyond that use is unresolved.
 
+`sub_001eb50` acquires `g_1567840`, checks the invariant
+`s_voxNumCharacters == 0 || s_voxCharacterTable != NULL`, scans the table in
+0x20-byte entries with `sub_001ed20`, releases the lock, and returns the matching
+entry or null. The names of the count and table come from that assert text. The
+assert's `FindCharacterVoxTableNoLock` function string is shared with the
+separate no-lock scan at `0x1ec60` and is retained as evidence for that helper;
+`0x1eb50` keeps its address-based name. `sub_001ed20` remains unreconstructed.
+
 `sub_001f620` is a one-byte `ret`. Its sole caller, `sub_006ded0`, makes no
 explicit argument setup before the call and continues with an allocation. It
 is reconstructed as an unnamed zero-argument `void` function; its role remains

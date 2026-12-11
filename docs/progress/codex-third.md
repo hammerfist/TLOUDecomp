@@ -576,4 +576,17 @@
   reports `MISMATCH` (object size 38 bytes vs original 76). No behavioral
   verification was run.
 - Implementation commit: `eee1d00` (`Reconstruct TU16 message buffer reset`).
+
+### TU 16 locked character-table search at 0x1eb50
+
+- Reconstructed `sub_001eb50` to acquire `g_1567840`, check the table invariant,
+  scan 0x20-byte entries through `sub_001ed20`, release the lock, and return the
+  matching entry or null. `s_voxNumCharacters` and `s_voxCharacterTable` names
+  are backed by assert text. The `FindCharacterVoxTableNoLock` assertion string
+  is shared with the no-lock helper at `0x1ec60`, so this function keeps its
+  address-based name.
+- Added its common-audio declaration. ABI check found no contradiction; all
+  four `vox*` TUs compile. The current compiler reports `MISMATCH` for this
+  function (object size 267 bytes vs original 272). Its dependency
+  `sub_001ed20` is still unreconstructed; no behavioral verification was run.
 - Implementation commit: `17fba89` (`Reconstruct TU16 case-insensitive search`).
