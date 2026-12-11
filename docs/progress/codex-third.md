@@ -677,3 +677,4 @@
   function reports a size-only `MISMATCH` (object 249 bytes, original 232; zero
   differing bytes in the common portion). `tlou.py check` still has 160
   unrelated missing-source errors. No behavioral verification was run.
+- Implementation commit: `c33d192` (`Reconstruct TU16 vox cache refresh`).
