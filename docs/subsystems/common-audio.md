@@ -211,10 +211,11 @@ helper; `0x1eb50` keeps its address-based name.
 
 `VoxTypesMatch` (0x1ed20) returns true when either input is `0x80e056d1` or the
 inputs are equal. Otherwise it obtains `pVoxCharacters` through
-`sub_0bc4d50(0x9441df14, g_001567860, NULL)` and checks whether either ordered
+`sub_0bc4d50(0x9441df14, g_sidVox, NULL)` and checks whether either ordered
 pair occurs in the 0x30-byte records beginning at the array pointer plus 0x18.
 The function name is supported by its assert function string. The owner and
-initialization of `g_001567860` remain unresolved.
+initialization of `g_sidVox` remain unresolved. Its name is also confirmed by
+assert text in `LookupVoxInfo`.
 
 `sub_001ec60` performs the same character-table scan without taking
 `g_1567840`. It asserts the table invariant, calls `VoxTypesMatch` for each
@@ -236,6 +237,13 @@ then uses the signed count at `0x15678b0` to query each module id with
 `sub_0bc4d50(id, moduleId, NULL)`. It returns the first nonnull result or null.
 The function name and `g_sidVoxIgc` name come from assert text; the count's
 meaning and the global storage's owner / initialization are unresolved.
+
+`LookupVoxInfo` (0x1f020) asserts that `g_sidVox` and `g_sidVoxMp` are valid,
+then queries the base vox module, each IGC module in order, and finally the
+multiplayer module using `sub_0bc4d50(id, moduleId, NULL)`. The global and
+function names are evidenced by assert text. The original inlines the IGC scan;
+the reconstruction reuses `LookupVoxIgcInfo` for the same ordered search. The
+global owners and initialization remain unresolved.
 
 `sub_001efa0` lazily queries `LookupPointerInModule(0x4c77ba03, 0x64bc6080)`
 when `g_0015678b8` is null. For a returned record with positive count, it caches

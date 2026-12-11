@@ -599,7 +599,8 @@
   character table. The name is backed by the function string passed to the
   assertion at `0x1edbc`.
 - Added common-audio declarations for `VoxTypesMatch` and the observed dword
-  global `g_001567860`. The global's owning TU and initialization are unresolved.
+  global, now named `g_sidVox` from assert text in `LookupVoxInfo`. Its owning
+  TU and initialization are unresolved.
   The existing locked search at `0x1eb50` now calls this reconstruction.
 - ABI check found no contradiction. All four `vox*` TUs compile; this function
   reports `MISMATCH` (object size 293 bytes vs original 315). No behavioral
@@ -653,3 +654,14 @@
   current compiler reports `MISMATCH` (object size 127 bytes vs original 118).
   No behavioral verification was run.
 - Implementation commit: `ba1574a` (`Reconstruct TU16 module id membership check`).
+
+### TU 16 `LookupVoxInfo` at 0x1f020
+
+- Reconstructed the base vox lookup, IGC-module search, and multiplayer fallback
+  in that order. Both global names and the function name are supported by
+  assert text; their owning TU and initialization remain unresolved. The IGC
+  scan reuses `LookupVoxIgcInfo` for the same ordered search.
+- ABI check found no contradiction. All six common-audio TUs compile; this
+  function reports `MISMATCH` due only to size (object 333 bytes, original 329;
+  no differing bytes in the shared portion). `tlou.py check` still reports 160
+  unrelated missing-source errors; no behavioral verification was run.

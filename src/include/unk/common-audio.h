@@ -76,12 +76,15 @@ bool VoxTypesMatch(U32 a, U32 b); // [N] assert function string at 0x1edbc
 extern U32 g_sidVoxIgc[]; // [N] assert text at 0x1ef18.
 extern int32_t g_0015678b0; // [V 0x1ef4b] signed loop bound for g_sidVoxIgc.
 const void* LookupVoxIgcInfo(U32 id); // [N] assert function string at 0x1ef26.
+extern U32 g_sidVox; // [N] assert text in LookupVoxInfo at 0x1f048.
+extern U32 g_sidVoxMp; // [N] assert text in LookupVoxInfo at 0x1f088.
+const void* LookupVoxInfo(U32 id); // [N] assert function string at 0x1f056.
 extern U32* g_0015678b8; // [V 0x1efa7] lazily cached module id array.
 extern int32_t g_0015678c0; // [V 0x1efcc] signed array count.
 
 // Spin lock taken by every locked vox-action / vox-remap entry point (unk/memory.h idiom). [V]
 extern volatile int64_t g_1567840;
-extern U32 g_001567860; // [V 0x1ed62] module id passed to LookupPointerInModule; global role unresolved.
+// g_sidVox is also read by VoxTypesMatch; its initialization/owner remains unresolved.
 
 // Dialogue statistics block (owner: dialog-manager.cpp / vox.cpp, UNRESOLVED).  Same type
 // as nd-vox-controller-base.cpp's private declaration.  U32 counters [V]:

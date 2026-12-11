@@ -151,7 +151,7 @@ bool VoxTypesMatch(U32 a, U32 b)
         return true;
     }
 
-    const void *pVoxCharacters = sub_0bc4d50(0x9441df14, g_001567860, 0);
+    const void *pVoxCharacters = sub_0bc4d50(0x9441df14, g_sidVox, 0);
     if (pVoxCharacters == 0) {
         RECON_ASSERT(false, "allowNull || pVoxCharacters",
                      "c:/perforce/discbot02/t1ps4final-1.11/shared/src/common/audio/vox.cpp",
@@ -241,6 +241,29 @@ const void *LookupVoxIgcInfo(U32 id)
         }
     }
     return result;
+}
+
+// @func 0x001f020
+// Searches the base vox module, each IGC module, then the multiplayer module.
+const void *LookupVoxInfo(U32 id)
+{
+    RECON_ASSERT(g_sidVox != 0, "g_sidVox != INVALID_STRING_ID",
+                 "c:/perforce/discbot02/t1ps4final-1.11/shared/src/common/audio/vox.cpp",
+                 "LookupVoxInfo", 0x2f2);
+    RECON_ASSERT(g_sidVoxMp != 0, "g_sidVoxMp != INVALID_STRING_ID",
+                 "c:/perforce/discbot02/t1ps4final-1.11/shared/src/common/audio/vox.cpp",
+                 "LookupVoxInfo", 0x2f3);
+
+    const void *result = sub_0bc4d50(id, g_sidVox, 0);
+    if (result != 0) {
+        return result;
+    }
+
+    result = LookupVoxIgcInfo(id);
+    if (result != 0) {
+        return result;
+    }
+    return sub_0bc4d50(id, g_sidVoxMp, 0);
 }
 
 // @func 0x001efa0
