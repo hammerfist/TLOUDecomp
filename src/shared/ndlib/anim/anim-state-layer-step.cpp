@@ -1,5 +1,5 @@
 // shared/src/ndlib/anim/anim-state-layer-step.cpp (TU 1115, 0x9fba90..0x9fe694, 39 functions;
-// 29 here).  Reconstruction by o55-ndanim-7.  Path from the assert strings
+// 31 here).  Reconstruction by o55-ndanim-7.  Path from the assert strings
 // ('index < m_changeRequestsPending' in RemoveChangeRequestByIndex passes this file name).
 //
 // The per-frame side of the state layer (Unk_AnimStateLayer, unk/anim-layer.h): queries over
@@ -8,11 +8,11 @@
 // instance pool +0x4c8 with used bits +0x4d0), instance allocation, and walks of every instance
 // with a visitor.  The track members called here live in TU 1070 (not reconstructed).
 //
+// 0x9fcb10 (tail jump to 0x9fd450) and the track allocation 0x9fdab0 added by o55-ndanim-23.
+//
 // Left out (not reconstructed): RemoveChangeRequestByIndex 0x9fc2b0 (756 bytes),
 // TakeTransitions 0x9fc5c0 (1346), 0x9fcb20 (1305), 0x9fd040 (452), 0x9fd210 (434), 0x9fd450
-// (1476), 0x9fdab0 (306), 0x9fdcd0 (601), BeginStep 0x9fdf30 (1198), and 0x9fcb10 (a tail
-// jump to 0x9fd450, whose arguments are not established).  Too large or too unclear for this
-// batch.
+// (1476), 0x9fdcd0 (601), BeginStep 0x9fdf30 (1198).  Too large for these batches.
 #include <stddef.h>
 #include <stdint.h>
 
@@ -231,6 +231,15 @@ struct Unk_9fd3d0_B
     uint8_t  m_c9;          // +0xc9 bit 5
 };
 
+// @func 0x009fcb10
+// Starts the state record pRec on the layer: a tail jump to sub_09fd450 with the same three
+// arguments (o55-ndanim-23).  UNRESOLVED: whether the pointer sub_09fd450 returns is passed on
+// (the jump leaves it in rax; the callers in anim-control.cpp ignore it).
+void sub_09fcb10(Unk_AnimStateLayer* pLayer, const Unk_AnimTreeKeyRecord* pRec, const Unk_AnimFadeParams* pParams)
+{
+    sub_09fd450(pLayer, pRec, pParams);
+}
+
 // @func 0x009fd3d0
 // No callers found; the first argument is not read.  Types of pA / pB UNRESOLVED.
 bool sub_09fd3d0(Unk_AnimStateLayer* pLayer, Unk_AnimStateInstance* pInst, const Unk_9fd3d0_A* pA,
@@ -270,6 +279,30 @@ Unk_AnimStateInstance* sub_09fda20(Unk_AnimStateLayer* pLayer)
             return pLayer->m_ppTracks[i]->sub_09b73f0();
     }
     return NULL;
+}
+
+// @func 0x009fdab0
+// A track for a new state (o55-ndanim-23): the lowest free pool track (its used bit is set), or
+// else the oldest active one, m_ppTracks[pool size - 1], whose instances go back to the pool;
+// the active count then becomes pool size - 1.
+Unk_AnimStateInstanceTrack* sub_09fdab0(Unk_AnimStateLayer* pLayer)
+{
+    uint64_t w = pLayer->m_trackUsed[0];
+    uint64_t freeBit = ~w & (w + 1);
+    uint64_t top = 63 - _lzcnt_u64(freeBit);   // lzcnt of 0 is 64: computed before the test [V 0x9fdad6]
+    uint64_t index = freeBit ? top : ~(uint64_t)0;
+    if (index < pLayer->m_numTrackPool) {
+        Unk_AnimStateInstanceTrack* pFree = &pLayer->m_pTrackPool[index];
+        pLayer->m_trackUsed[index >> 6] |= 1ull << (index & 63);
+        return pFree;
+    }
+
+    Unk_AnimStateInstanceTrack* pTrack = pLayer->m_ppTracks[pLayer->m_numTrackPool - 1];
+    uint32_t numInstances = pTrack->m_numInstances;
+    for (uint32_t i = 0; i < numInstances; i++)
+        StateLayer_ReleaseInstance(pLayer, pTrack->sub_09b73a0(i));
+    pLayer->m_numTracks = pLayer->m_numTrackPool - 1;
+    return pTrack;
 }
 
 // @func 0x009fdbf0

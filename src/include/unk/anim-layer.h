@@ -1798,6 +1798,8 @@ public:
     virtual bool vf_20() const;   // slot 4, 0x9ccf80: a current instance exists
     virtual void vf_38();         // slot 7, 0x9cd830: empty
     virtual void vf_40();         // slot 8, 0x9ce920: releases every used instance
+    virtual void Setup(uint32_t a, uint32_t b);   // slot 5, 0x9cce80: reset, then AnimLayer::Setup (o55-ndanim-23)
+    using AnimLayer::Setup;
     uint32_t sub_09cd850() const;                                   // slot 3 (returns a count; see above)
     bool     sub_09ccfa0() const;                                   // slot 9
     void     sub_09ccf60(uint32_t a, uint32_t b, const Unk_AnimTreeKeySource* pSource);   // slot 10
@@ -1808,7 +1810,8 @@ public:
     Unk_AnimStateDoneRecord      m_done[4];      // +0x420 [V] (0x9cdde0 checks four)
     uint32_t                     m_490;
     uint32_t                     m_numRequests;  // +0x494 [V]
-    uint8_t                      pad_498[8];
+    uint32_t                     m_498;          // +0x498 [V 0x9ccc47] 0 on reset (o55-ndanim-23)
+    uint32_t                     pad_49c;
     Unk_AnimStateInstanceTrack*  m_pTrackPool;   // +0x4a0 [V 0x9fc063] track array (0x9cc200) (o55-ndanim-7)
     uint64_t                     m_trackUsed[1]; // +0x4a8 [V 0x9fc131] bit per m_pTrackPool entry
     uint32_t                     m_numTrackPool; // +0x4b0 [V 0x9fc054]
@@ -1819,11 +1822,15 @@ public:
     Unk_AnimStateInstance*       m_pInstances;   // +0x4c8 [V] 0x190-byte instances
     uint64_t                     m_used[1];      // +0x4d0 [V] bit per instance
     uint32_t                     m_numInstances; // +0x4d8 [V]
-    uint32_t                     pad_4dc;
+    uint32_t                     m_4dc;          // +0x4dc [V 0x9ccc26] 0 on reset (o55-ndanim-23)
     uint32_t                     m_4e0;          // +0x4e0 [V] (0x9cd8d0)
-    uint8_t                      pad_4e4[0xc];
+    uint32_t                     pad_4e4;
+    uint8_t                      m_4e8;          // +0x4e8 [V 0x9ccc52] 1 on reset (o55-ndanim-23)
+    uint8_t                      pad_4e9[7];
     void*                        m_4f0;          // +0x4f0 [V] passed to the instance queries (0x9cd010)
-    uint8_t                      pad_4f8[0x58];  // up to +0x548 (constructor 0x9cc200); size INFERRED
+    uint8_t                      pad_4f8[0x10];
+    uint64_t                     m_508[8];       // +0x508..+0x548 [V 0x9ccc5a..0x9ccc7b] cleared on reset; element
+                                                 // types UNRESOLVED (o55-ndanim-23); size INFERRED
 };
 
 // TU 1083 functions not declared above.
@@ -2556,15 +2563,15 @@ struct Unk_AnimTableEntry
     int32_t           m_10;       // +0x10 summed per skeleton by sub_09d7600 [I count]
     uint32_t          pad_14;
 };
-// Listener: only the slots called from anim-table.cpp are given argument lists; the others
-// (+0x00, +0x08, +0x10, +0x30) are called from LoginArtGroup (not reconstructed) and are
-// UNRESOLVED.
+// Listener: only the slots called from anim-table.cpp are given argument lists; +0x30 is
+// UNRESOLVED.  +0x00 / +0x08 / +0x10 argument lists from LoginArtGroup 0x9d7539 / 0x9d748c /
+// 0x9d75bf (o55-ndanim-23).
 class Unk_AnimTableListener
 {
 public:
-    virtual void vf_00();
-    virtual void vf_08();
-    virtual void vf_10();
+    virtual void vf_00(Unk_9f99e0_Entry* pAnim);                                 // per anim of the skeleton logged in
+    virtual void vf_08(Unk_AnimArtGroup* pGroup, uint32_t skelId);               // login begins
+    virtual void vf_10(Unk_AnimArtGroup* pGroup, uint32_t skelId, int32_t numAnims);   // login done
     virtual void vf_18(Unk_AnimArtGroup* pGroup);                                 // logout begins (0x9d7729)
     virtual void vf_20(Unk_AnimArtGroup* pGroup);                                 // logout done (0x9d77c9)
     virtual void vf_28(uint32_t skelId, Unk_AnimArtGroup* pGroup, void* pArg);   // 0x9d788f
@@ -3649,3 +3656,89 @@ bool RetargetAnim(const Unk_9f99e0_Entry* pArtItemAnim, const Unk_ArtSkel* pTgtS
 // o55-ndanim-21 for anim-overlay-debugger.cpp (0x9c1aa3).  nd-game-object.cpp keeps a local
 // (void*, U32) copy.
 const AnimLayer* sub_09faab0(const void* pAnimControl, int32_t index);   // 0x9faab0 layer by index
+
+// ---------------------------------------------------------------------------
+// anim-table.cpp (TU 1091): the anim table object, 0x220 bytes (anim control +0x58).  Appended
+// by o55-ndanim-23.  Offsets [V] from 0x9d79c0..0x9d8630; names [N] from the PushRemap /
+// PushVariation assert texts, the rest placeholders; roles [I].
+// ---------------------------------------------------------------------------
+// Remap table record (LookupPointerOrDefault(id) [V 0x9d7af2]; also the items of a variation
+// group).  Its first two words are searched as an Unk_AnimSortedTable by sub_09dbfd0 [V 0x9d8166].
+struct Unk_AnimRemapTable
+{
+    const Unk_AnimSortedEntry* m_pEntries;   // +0x00 [V]
+    int32_t                    m_count;      // +0x08 [V]
+    uint32_t                   m_skelName;   // +0x0c [V 0x9d7b03] skeleton name id (sub_09d14d0), 0: the table's skeleton
+};
+struct Unk_AnimVariationGroup   // 0x10 [V 0x9d7c1d]
+{
+    Unk_AnimRemapTable* m_pItems;   // +0x00 [V]
+    int32_t             m_count;    // +0x08 [V] signed (jle 0x9d7c24)
+    int32_t             m_cur;      // +0x0c [V] -1: pick at random (0x9d7c34)
+};
+struct Unk_AnimVariationSet   // LookupPointerOrDefault(m_variationSet) [V 0x9d7bea]
+{
+    Unk_AnimVariationGroup* m_pGroups;     // +0x00 [V]
+    int32_t                 m_numGroups;   // +0x08 [V] signed (jge 0x9d8542)
+};
+struct Unk_AnimRemapEntry   // 0x20 [V 0x9d7b40]
+{
+    uint32_t                  m_type;          // +0x00 [V] 0 remap, 1 instance variation (0x9d8697)
+    uint32_t                  m_name;          // +0x04 [V] key (0x9d7e90); 0 = empty slot (0x9d7ed8)
+    const Unk_AnimRemapTable* m_pTable;        // +0x08 [V]
+    uint32_t                  m_id;            // +0x10 [V] remap record id (type 0)
+    uint32_t                  m_skelId;        // +0x14 [V] Unk_ArtSkel::field_50
+    uint32_t                  m_hierarchyId;   // +0x18 [V] Unk_RsxSkel::m_hierarchyId
+    uint16_t                  m_group;         // +0x1c [V] variation group (type 1)
+    uint16_t                  m_item;          // +0x1e [V] variation item (type 1)
+};
+struct Unk_AnimTable
+{
+    Unk_AnimRemapEntry    m_entries[16];            // +0x000 [V]; entry 15 is the slot of sub_09d8440 (0x9d8465)
+    uint32_t              m_variationSet;           // +0x200 [V 0x9d7be4] id of the variation set
+    uint32_t              pad_204;
+    Unk_AnimVariationSet* m_pInstanceVariations;    // +0x208 [N 'm_pInstanceVariations']
+    uint32_t              m_numUsedRemapEntries;    // +0x210 [N 'm_numUsedRemapEntries < kMaxNumRemapEntries'] (15)
+    uint32_t              m_skelId;                 // +0x214 [V 0x9d7a04]
+    uint32_t              m_hierarchyId;            // +0x218 [V 0x9d7a0a]
+    uint32_t              pad_21c;
+};
+
+void        LoginArtGroup(Unk_AnimArtGroup* pGroup, uint32_t skelId);                    // 0x9d73a0 [N]
+void        PushRemap(Unk_AnimTable* pTable, uint32_t name, uint32_t id);               // 0x9d7a90 [N]
+void        sub_09d7bc0(Unk_AnimTable* pTable, uint32_t variationSet);                  // 0x9d7bc0 push one item of every variation group
+void        PushVariation(Unk_AnimTable* pTable, uint32_t name, uint32_t group, uint32_t item);   // 0x9d7ce0 [N]
+void        sub_09d7e70(Unk_AnimTable* pTable, uint32_t name);                          // 0x9d7e70 remove entry
+void        sub_09d7f40(Unk_AnimTable* pTable);                                         // 0x9d7f40 clear entries
+bool        sub_09d7fd0(Unk_AnimTable* pTable, uint32_t name, uint32_t id);             // 0x9d7fd0 replace a remap
+const Unk_AnimRemapTable* sub_09d80c0(const Unk_AnimTable* pTable, uint32_t index);      // 0x9d80c0
+uint32_t    sub_09d80e0(const Unk_AnimTable* pTable, uint32_t name);                    // 0x9d80e0 remap id of an entry
+const char* sub_09d83e0(const Unk_AnimTable* pTable, uint32_t name);                    // 0x9d83e0 always ""
+bool        sub_09d8440(Unk_AnimTable* pTable, uint32_t id);                            // 0x9d8440 set entry 15
+void        sub_09d8630(const Unk_AnimTable* pTable);                                   // 0x9d8630 debug print
+
+// anim-state-layer.cpp (TU 1083), appended by o55-ndanim-23.
+// Visitor of sub_00e8b30 (emitted in TU 114, simple-locomotion.cpp; not reconstructed): walks the
+// state layer's tracks (+0x4b8 / +0x4c0) and their instances, asks the visitor for each
+// instance's locator (+0x18) and blends them (+0x20) starting from pInit.  Slots [V 0xe8c10,
+// 0xe8c57]; the second float of +0x20 is the one used (0x9cea81).  Base class INFERRED (only
+// the derived vtable vt_14ead70 is seen); nd-game-object.cpp keeps a different private
+// prototype of sub_00e8b30.
+class Unk_AnimLayerLocatorVisitor
+{
+public:
+    virtual ~Unk_AnimLayerLocatorVisitor() {}                                                 // +0x00 / +0x08
+    virtual Locator vf_10() = 0;                                                              // +0x10
+    virtual bool    vf_18(const Unk_AnimStateInstance* pInst, Locator* pOut) = 0;             // +0x18
+    virtual Locator vf_20(const Locator& a, const Locator& b, float t0, float t1) = 0;        // +0x20
+};
+Locator  sub_00e8b30(Unk_AnimLayerLocatorVisitor* pVisitor, const Unk_AnimStateLayer* pLayer,
+                     const Locator* pInit);                                                   // 0xe8b30 [V abi]
+Locator  sub_09ce820(const Unk_AnimStateLayer* pLayer, uint32_t channelId, bool* pFound, bool* pAllFound,
+                     const Locator* pDefault);                                                // 0x9ce820
+void     sub_09ccbc0(Unk_AnimStateLayer* pLayer);                                             // 0x9ccbc0 reset (no callers)
+// anim-state-layer-step.cpp (TU 1115), appended by o55-ndanim-23.
+// 0x9fd450 (not reconstructed): rdi layer, rsi record (+0x08, +0x68), rdx params (+0xa4..+0xc9);
+// returns a pointer (r15, 0x9fd9e0) whose type is UNRESOLVED.  [V abi]
+void* sub_09fd450(Unk_AnimStateLayer* pLayer, const Unk_AnimTreeKeyRecord* pRec, const Unk_AnimFadeParams* pParams);   // 0x9fd450
+Unk_AnimStateInstanceTrack* sub_09fdab0(Unk_AnimStateLayer* pLayer);   // 0x9fdab0 free or recycled track

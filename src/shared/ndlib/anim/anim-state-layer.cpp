@@ -1,5 +1,5 @@
 // shared/src/ndlib/anim/anim-state-layer.cpp (TU 1083, 0x9cc020..0x9ceadc, 53 functions).
-// Reconstruction by o55-ndanim-4 (partial: 38 of 53).  Path from the assert strings
+// Reconstruction by o55-ndanim-4 (partial: 38 of 53; 46 with o55-ndanim-23).  Path from the assert strings
 // ('destStateId != INVALID_STRING_ID' at 0x9ce0a9 passes this file name with function name
 // 'RequestTransitionByFinalState').
 //
@@ -12,14 +12,18 @@
 // Names with image evidence: RequestTransitionByFinalState, SetApRefOnCurrentState,
 // UpdateCurrentApReference (__FUNCTION__ of their asserts).  Everything else is a placeholder.
 //
-// Left out (not reconstructed): the constructor 0x9cc200 (2485 bytes), 0x9ccbc0, Relocate
-// 0x9ccc90, Setup 0x9cce80, sub_09cd0d0, sub_09cd450, sub_09cd8e0, sub_09cdb60, sub_09ce1a0,
-// and 0x9ce820 with the 5-slot helper object it builds on the stack (vt_14ead70: 0x9ce8c0,
-// 0x9ce9d0, 0x9ce9e0, 0x9cea00, 0x9cea70), whose interface belongs to sub_00e8b30 (TU 114).
+// Added by o55-ndanim-23: the reset 0x9ccbc0, Setup 0x9cce80 (slot 5), and 0x9ce820 with the
+// 5-slot visitor it builds on the stack for sub_00e8b30 (TU 114) (vt_14ead70: 0x9ce8c0,
+// 0x9ce9d0, 0x9ce9e0, 0x9cea00, 0x9cea70).
+//
+// Left out (not reconstructed): the constructor 0x9cc200 (2485 bytes), Relocate 0x9ccc90,
+// sub_09cd0d0, sub_09cd450, sub_09cd8e0, sub_09cdb60, sub_09ce1a0 (too large for the batches so
+// far; the layout from +0x4e8 to +0x548 is still mostly UNRESOLVED).
 #include "unk/nd-tu-statics.h"
 #include "unk/assert.h"
 #include "unk/anim-layer.h"
 #include "unk/bound-frame.h"
+#include "unk/simd-vec.h"     // sub_0cd19b0
 
 #define ANIM_STATE_LAYER_FILE "c:/perforce/discbot02/t1ps4final-1.11/shared/src/ndlib/anim/anim-state-layer.cpp"
 
@@ -54,6 +58,39 @@ static inline int32_t Unk_FindDone(const Unk_AnimStateLayer* self, uint32_t id)
         if (self->m_done[i].m_id == id)
             return i;
     return -1;
+}
+
+// Reset of the tracks, the instance bits and the request bookkeeping shared by 0x9ccbc0 and
+// Setup 0x9cce80 (o55-ndanim-23).
+static inline void StateLayer_Reset(Unk_AnimStateLayer* pLayer)
+{
+    for (uint32_t i = 0; i < pLayer->m_numTrackPool; i++)
+        pLayer->m_pTrackPool[i].sub_09b72d0();
+    pLayer->m_trackUsed[0] = 0;
+    pLayer->m_numTracks = 0;
+    pLayer->m_used[0] = 0;
+    pLayer->m_4dc = 0;
+    pLayer->m_4e0 = 0;
+    pLayer->m_numRequests = 0;
+    pLayer->m_498 = 0;
+    pLayer->m_4e8 = 1;
+    for (int32_t i = 0; i < 8; i++)
+        pLayer->m_508[i] = 0;
+}
+
+// @func 0x009ccbc0
+// The layer reset on its own (no callers in the image).
+void sub_09ccbc0(Unk_AnimStateLayer* pLayer)
+{
+    StateLayer_Reset(pLayer);
+}
+
+// @func 0x009cce80 sym=_ZN18Unk_AnimStateLayer5SetupEjj
+// Slot 5: reset, then the base layer's Setup (0x9c6df0, tail call).
+void Unk_AnimStateLayer::Setup(uint32_t a, uint32_t b)
+{
+    StateLayer_Reset(this);
+    AnimLayer::Setup(a, b);
 }
 
 // @func 0x009ccf60 sym=_ZN18Unk_AnimStateLayer11sub_09ccf60EjjPK21Unk_AnimTreeKeySource
@@ -406,6 +443,52 @@ void sub_09ce7a0(const Unk_AnimStateLayer* pLayer, BoundFrame* pOut)
     sub_09ce530(pLayer, pOut);
 }
 
+// Visitor of sub_00e8b30 built on the stack by 0x9ce820 (vt_14ead70, 5 slots; o55-ndanim-23):
+// the locator of channel m_channelId of each instance (sub_09b6a50), blended linearly
+// (position) and by sub_0cd19b0 (rotation).
+class Unk_StateLayerChannelVisitor : public Unk_AnimLayerLocatorVisitor
+{
+public:
+    Unk_StateLayerChannelVisitor(uint32_t channelId) : m_found(false), m_missing(false), m_channelId(channelId) {}
+    virtual ~Unk_StateLayerChannelVisitor();
+    virtual Locator vf_10();
+    virtual bool    vf_18(const Unk_AnimStateInstance* pInst, Locator* pOut);
+    virtual Locator vf_20(const Locator& a, const Locator& b, float t0, float t1);
+
+    bool     m_found;       // +0x08 [V 0x9cea51] an instance had the channel
+    bool     m_missing;     // +0x09 [V 0x9cea57] an instance lacked it
+    uint32_t m_channelId;   // +0x0c [V 0x9ce853]
+};
+
+// @func 0x009ce820
+// Locator of a channel blended over the layer's instances (from pDefault, or the identity);
+// *pFound: some instance had it, *pAllFound: every instance did.
+Locator sub_09ce820(const Unk_AnimStateLayer* pLayer, uint32_t channelId, bool* pFound, bool* pAllFound,
+                    const Locator* pDefault)
+{
+    Unk_StateLayerChannelVisitor visitor(channelId);
+    Locator init;
+    if (pDefault) {
+        init = *pDefault;
+    } else {
+        init.m_pos = _mm_setzero_ps();
+        init.m_rot = _mm_setr_ps(0.0f, 0.0f, 0.0f, 1.0f);
+    }
+    Locator result = sub_00e8b30(&visitor, pLayer, &init);
+    if (pFound)
+        *pFound = visitor.m_found;
+    if (pAllFound)
+        *pAllFound = visitor.m_found ? !visitor.m_missing : false;
+    return result;
+}
+
+// @func 0x009ce8c0 sym=_ZN28Unk_StateLayerChannelVisitorD1Ev
+// @func 0x009ce9d0 sym=_ZN28Unk_StateLayerChannelVisitorD0Ev
+// Slots 0 / 1: empty destructor; the deleting one tail-calls operator delete.
+Unk_StateLayerChannelVisitor::~Unk_StateLayerChannelVisitor()
+{
+}
+
 // @func 0x009ce8d0
 // `pInst` is a used instance of this layer.
 bool sub_09ce8d0(const Unk_AnimStateLayer* pLayer, const Unk_AnimStateInstance* pInst)
@@ -430,4 +513,38 @@ void Unk_AnimStateLayer::vf_40()
         m_used[i >> 6] = w & ~bit;
         i = Unk_LowestBit(w & ~(bit | (bit - 1)), i);
     }
+}
+
+// @func 0x009ce9e0 sym=_ZN28Unk_StateLayerChannelVisitor5vf_10Ev
+// Slot 2: the identity locator (position 0, rotation (0,0,0,1) at 0x1156a30).
+Locator Unk_StateLayerChannelVisitor::vf_10()
+{
+    return Locator(_mm_setzero_ps(), _mm_setr_ps(0.0f, 0.0f, 0.0f, 1.0f));
+}
+
+// @func 0x009cea00 sym=_ZN28Unk_StateLayerChannelVisitor5vf_18EPK21Unk_AnimStateInstanceP7Locator
+// Slot 3: the channel's locator on one instance (translation, rotation of the result).
+bool Unk_StateLayerChannelVisitor::vf_18(const Unk_AnimStateInstance* pInst, Locator* pOut)
+{
+    Unk_AnimJointSqt result;
+    if (sub_09b6a50(pInst, &m_channelId, 1, &result, false, NULL, false)) {
+        *pOut = Locator(result.m_trans.m, result.m_rot.m);
+        m_found = true;
+        return true;
+    }
+    m_missing = true;
+    return false;
+}
+
+// @func 0x009cea70 sym=_ZN28Unk_StateLayerChannelVisitor5vf_20ERK7LocatorS2_ff
+// Slot 4: blend by t1 (t0 unused): position a + t1 * (b - a), rotation sub_0cd19b0.
+Locator Unk_StateLayerChannelVisitor::vf_20(const Locator& a, const Locator& b, float t0, float t1)
+{
+    Locator out;
+    Unk_Vec4 t(_mm_set1_ps(t1));
+    out.m_pos = _mm_add_ps(a.m_pos.m, _mm_mul_ps(t.m, _mm_sub_ps(b.m_pos.m, a.m_pos.m)));
+    Unk_Vec4 rotA = a.m_rot;
+    Unk_Vec4 rotB = b.m_rot;
+    out.m_rot = sub_0cd19b0(rotA, rotB, t);
+    return out;
 }
