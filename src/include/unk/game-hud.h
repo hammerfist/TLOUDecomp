@@ -436,4 +436,20 @@ BoundFrame* sub_0612d80(Unk_GameHud* pHud, int32_t id);
 bool sub_063f510(int32_t index);
 // ---- end render-82 ----
 
+// ---- play-5 (carry-object.cpp): callees of TU 356 [V abi; roles I] ----
+// hud.cpp (TU 606): marker at a world position on the HUD of a screen (g_15ff120 + screen * 0x5f0).
+struct Unk_Vec4;
+void sub_06127b0(void* pHud, uint32_t objUserId, uint32_t icon, const Unk_Vec4* pPos, int32_t a4, int32_t a5, float t);   // 0x6127b0
+// ---- end play-5 ----
+
+// ---- play-8 (player-inventory.cpp, TU 464) ----
+// .data.rel.ro pointer to g_15ff120, the HUDs of the players (stride 0x5f0, player +0x27d4) [V].
+extern uint8_t* const g_1512a10;
+// hud.cpp (TU 606), prototypes as defined there.
+bool UnlockTutorialMessage(Unk_GameHud* pHud, uint32_t id);                          // 0x6109e0 [N]
+bool ShowTutorialMessage(Unk_GameHud* pHud, uint32_t id, bool force, uint8_t b);     // 0x610b20 [N]
+void sub_0611be0(Unk_GameHud* pHud, int32_t a, int32_t b, int32_t c, int32_t d, int32_t type, const void* pItem,
+                 int32_t e, int32_t f, bool g);                                      // 0x611be0 pickup message [I]
+// ---- end play-8 ----
+
 #endif // UNK_GAME_HUD_H

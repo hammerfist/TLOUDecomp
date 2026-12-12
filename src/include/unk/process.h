@@ -871,4 +871,9 @@ bool sub_0a72050(Unk_Event* ev, Process* target, bool flag);
 bool sub_0a72050(Unk_Event* ev, Process* target, bool flag);   // 0xa72050
 // ---- end render-84 ----
 
+// ---- play-8 (player-inventory.cpp, TU 464) ----
+// Callee of player-inventory.cpp (defined in process.cpp).
+void sub_0a7db10(Process* p);             // 0xa7db10
+// ---- end play-8 ----
+
 #endif // UNK_PROCESS_H

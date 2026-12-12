@@ -415,10 +415,10 @@ bool NdAttachableObject::sub_07d5010(U32 attachId)
 }
 
 // @func 0x007d5330
-void NdAttachableObject::sub_07d5330(Unk_AttachBodyRef* pOut) const
+// Linear velocity of the rigid body.
+Unk_Vec4 NdAttachableObject::sub_07d5330() const
 {
-    Unk_Vec4 velocity = sub_0909b20((RigidBody*)field_510);
-    memcpy(pOut, &velocity, sizeof velocity);
+    return sub_0909b20((const RigidBody*)field_510);
 }
 
 // @func 0x007d5d20

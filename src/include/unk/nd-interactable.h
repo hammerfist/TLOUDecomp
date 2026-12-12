@@ -219,3 +219,13 @@ public:
     U32 m_itemCount;   // +0x70 [V]
     U32 pad_74;
 };
+
+// ---- play-1: settings object of nd-interactable.cpp (class defined there); weapon/process-weapon-base.cpp
+// reads its byte +0x10 (debug switch [I]) [V 0x6c2f76]. ----
+struct Unk_InteractSettings;
+extern Unk_InteractSettings g_1644ad0;
+// ---- end play-1 ----
+// ---- play-6 (openable.cpp): the reference frame of an interaction, written to *pOut from pFrame
+// [V abi rdi..rcx, 0x2bfbac]; not reconstructed; role [I]. ----
+void sub_07ab9f0(BoundFrame* pOut, const BoundFrame* pFrame, Process* pObj, Process* pWho);
+// ---- end play-6 ----

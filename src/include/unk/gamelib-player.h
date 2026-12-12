@@ -493,4 +493,20 @@ void sub_0497e90(void* pComponent, void* pArg);   // 0x497e90
 void sub_07bd720(void* pThis) __asm__("_ZN16Unk_PlayerJoypadC1Ev");
 // ---- end render-84 ----
 
+// ---- play-10 (commonactions.cpp, TU 480): nd-player-collision.cpp (TU 830), not reconstructed ----
+// [V abi] argument counts; roles [I] except the DB name of 0x7f5c80.
+void     MoveAtCurrentVelocity(Unk_NdPlayerCollision* self);                             // 0x7f5c80
+// Collide the move from `from` to `to` and return the position reached (sret).
+class Process;
+Unk_Vec4 sub_07fce40(Unk_NdPlayerCollision* self, const Unk_Vec4* pFrom, const Unk_Vec4* pTo, bool a, bool b,
+                     Process* pIgnore, bool c);                                            // 0x7fce40
+Unk_Vec4 sub_07fd1a0(Unk_NdPlayerCollision* self, const Unk_Vec4* pFrom, const Unk_Vec4* pTo, bool a,
+                     Process* pIgnore);                                                    // 0x7fd1a0
+// ---- end play-10 ----
+
+// ---- play-8 (player-inventory.cpp, TU 464) ----
+// Callee of player-inventory.cpp (defined in nd-player-joypad.cpp).
+bool sub_07be550(Unk_PlayerJoypad* self, U32 cmdId);      // 0x7be550
+// ---- end play-8 ----
+
 #endif // UNK_GAMELIB_PLAYER_H

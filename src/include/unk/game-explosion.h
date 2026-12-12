@@ -103,3 +103,12 @@ struct Unk_SimpleExplosiveInfo
         }
     }
 };
+
+// ---- play-3: process-explosion.cpp (TU 59), called by weapon/projectile-base.cpp 0x6b6ec0 [V abi] ----
+Unk_Vec4 sub_004ea80(const Unk_Vec4* pPos, const Unk_Vec4* pDir, const BoundFrame* pUnused);   // 0x4ea80 position moved along the unit direction
+float    sub_0050410(const float* pRadii, float scale);                                         // 0x50410 outer radius [I]
+// Explosion caused by a net character: settings, weapon id, two frames, process hit, owner (twice),
+// 0, the process hit is a Character, owner +0x1024.
+void     sub_0050cb0(const void* pSettings, U32 weaponId, const BoundFrame* pA, const BoundFrame* pB,
+                     Process* pHit, Process* pOwner, Process* pOwner2, U32 a8, U32 hitCharacter, U32 a10);   // 0x50cb0
+// ---- end play-3 ----

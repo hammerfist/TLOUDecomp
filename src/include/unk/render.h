@@ -8808,4 +8808,31 @@ extern Unk_Vec4f g_181e620;
 extern double    g_178b808;      // GPU clock written by WaitOnContextDone, next to g_178b800 [V 0xef43]
 // ---- end render-104 ----
 
+// ---- play-7: draw-control.cpp (TU 1300) members used by player-base.cpp, as defined there ----
+void sub_0acec90(IDrawControl* pDc);                                        // 0xacec90
+void sub_0acfaa0(IDrawControl* pDc, uint32_t meshId);                       // 0xacfaa0 disable a mesh id in the main view
+void sub_0acff00(IDrawControl* pDc, uint32_t meshId);                       // 0xacff00 enable a mesh id in the main view
+void ShowMesh(IDrawControl* pDc, uint32_t meshIndex, int32_t view);         // 0xacff70 [N]
+void EnableMeshInMainView(IDrawControl* pDc, uint32_t meshIndex);           // 0xad0060 [N]
+bool sub_0ad00f0(IDrawControl* pDc, uint32_t meshId, int32_t view);         // 0xad00f0 the mesh exists and is hidden in view
+bool sub_0ad0560(const IDrawControl* pDc, int32_t view);                    // 0xad0560 the control is hidden in view
+// ---- end play-7 ----
+
+// ---- play-9 (player-fire.cpp, player-targeting.cpp, grenade-magnet.cpp, tu_0497/0498.cpp) ----
+// gui/hud.cpp (TU 606): reticle values +0x04 .. +0x10 of the HUD game state (same prototype as the definition).
+void sub_0610e20(Unk_GameHud* pHud, int32_t a, float f, float g, float h);   // 0x610e20
+// ---- end play-9 ----
+
+// ---- play-8 (player-inventory.cpp, TU 464) ----
+// Collectible viewer of player-inventory.cpp, on g_158d680 +0x10 (TU 382, tail calls into 0x2fd9d0..).
+// Prototypes from abi [V]; roles [I].
+void sub_031be40(void* p, const char* name, bool b, int32_t c, int32_t d, float x0, float x1, float x2, float x3);   // 0x31be40 show (name NULL: hide)
+void sub_031be80(void* p);            // 0x31be80
+void sub_031be90(void* p);            // 0x31be90
+void sub_031bea0(void* p);            // 0x31bea0 next
+void sub_031beb0(void* p);            // 0x31beb0 previous
+void sub_031bec0(void* p);            // 0x31bec0
+void sub_031c020(void* p, float f);   // 0x31c020
+// ---- end play-8 ----
+
 #endif // UNK_RENDER_H

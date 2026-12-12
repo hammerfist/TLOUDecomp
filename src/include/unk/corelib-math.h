@@ -14,4 +14,9 @@ float sub_0c6ee00(float x, float lo, float hi);
 // Cosine ramp: 0 below lo, 1 above hi, else (1 - cos(pi t)) / 2.  [V tu_1486.cpp]
 float sub_0c6ee60(float x, float lo, float hi);   // 0xc6ee60
 
+
+// TU 1499 (tu_1499): sphere at c with radius r (splatted) against the line p0 .. p1; *t0 / *t1 are the
+// two parameters (splatted).  Prototype from the function database.  (play-10)
+bool sub_0c75380(const Unk_Vec4& c, const Unk_Vec4& r, const Unk_Vec4& p0, const Unk_Vec4& p1, Unk_Vec4* t0, Unk_Vec4* t1);
+
 #endif // UNK_CORELIB_MATH_H

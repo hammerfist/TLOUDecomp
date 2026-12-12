@@ -583,7 +583,6 @@ public:
     ~Unk_AttachCtrl();    // 0x927c10 [I]
     U8 m_data[0xd0];
 };
-struct Unk_AttachBodyRef { U8 m_data[0x20]; };   // UNRESOLVED: size; returned through sret by 0x7d5330
 
 // Rigid-body callback object embedded in NdSimpleObject at +0x3e0 (vtable 0x14dd790, TU 795).
 // Slots +0x20/+0x28/+0x38 hold shared defaults (0x4bd50/0x4bd60/0x4bd80) of a base class
@@ -759,7 +758,7 @@ public:
     U8    sub_07d4ae0(U32 id);                                   // query through the parent (sub_0a053b0)
     void  sub_07d4ba0(I32 a, I32 b, float f0, float f1);         // start a timed blend (fields +0x524..+0x540)
     void  sub_07d4c70();                                         // as sub_07d3da0, passing the own user id
-    void  sub_07d5330(struct Unk_AttachBodyRef* pOut) const;     // sret: reference to field_510 (sub_0909b20)
+    Unk_Vec4 sub_07d5330() const;                                // linear velocity of field_510 (sub_0909b20) [V sret: rdi result, rsi this]
     StringId32 sub_07d5e60();                                    // 0x7d5e60 attach-point id (GetPointSpec +0x20) of the parent slot field_544
     Locator sub_07d5350(const Locator& parentLoc);               // 0x7d5350 (named, not reconstructed) locator to follow while held [I]
     StringId32 sub_07d5f30();                                    // the other hand of sub_07d5e60
@@ -776,7 +775,7 @@ public:
     Locator   field_410;               // +0x410 [V] locator from event 0x62a2de03 (vf_78), applied with sub_07cdd90
     BoundFrame field_430;              // +0x430 [V] default-constructed
     U8        pad_490[0x4a0 - 0x490];  // UNRESOLVED
-    U8        field_4a0[0x10];         // +0x4a0 [V] 16-byte body reference (sub_0909b20) refreshed by Dropped::Update while the body sleeps
+    U8        field_4a0[0x10];         // +0x4a0 [V] linear velocity of the body (sub_0909b20), refreshed by Dropped::Update while the body sleeps
     Unk_Vec4  field_4b0;               // +0x4b0 [V] detach vector 1 (sub_07d6dc0), passed to vf_680
     Unk_Vec4  field_4c0;               // +0x4c0 [V] detach vector 2
     U8        field_4d0;               // +0x4d0 [V] detach flag; 1 once vf_680 ran
@@ -1994,4 +1993,92 @@ void* sub_07e27b0(NdGameObject* pObj);   // targetable (+0x170)
 // ---- end render-79 ----
 
 U64 sub_07e51a0(NdGameObject* pObj); // TU 818, single body or vf_388
+
+// ---- play-4: callees of the projectile processes ----
+// particle.cpp (TU 914) 0x8ceed0: move a live effect to a parent-space position [I].
+bool  sub_08ceed0(void* pMgr, const Unk_ParticleRef* pRef, const Unk_Vec4* pPos);
+// ---- end play-4 ----
+
+
+// ---- play-1: callees of t1ps4 weapon/process-weapon-base.cpp ----
+// nd-attachable-object.cpp (TU 813) 0x7d7030: NdAttachableObject::Active::Update, not reconstructed (the
+// class above does not declare the override).
+void sub_07d7030(NdAttachableObject::Active* pState);
+// nd-game-object.cpp (TU 818), same prototypes as the definitions: act on every rigid body.
+void sub_07e0260(NdGameObject* pObj, float f0, void* p, float f1, bool a, bool b);
+void sub_07e0300(NdGameObject* pObj, float f, void* p);
+// nav-character.cpp area (TU 874), not reconstructed.  [V abi]
+Process* sub_0866f30(Process* p);   // 0x866f30 checked downcast (type record g_167af58)
+bool sub_0871150(Process* p, Unk_Vec4* pOut, const Unk_Vec4* pFrom, const Unk_Vec4* pTo, bool b);   // 0x871150 tail sub_0873d30 [I role: reach pTo from pFrom, hit in *pOut]
+bool sub_08711f0(Process* p, const Unk_Vec4* pPos, bool b);   // 0x8711f0 not(sub_089f960 / sub_089f900 of the +0x5f8 object), false without it
+// ---- end play-1 ----
+
+// ---- play-7: callees of player-base.cpp (TU 465) [V abi], roles [I] ----
+// nd-game-object.cpp (TU 818); same prototypes as the definitions / curated names.
+void InitTextureInstanceTable(NdGameObject* pObj);                                   // 0x7de6b0 [N assert function name]
+bool sub_07e42b0(NdGameObject* pObj, U32 entry, U32 param, const Unk_Vec4* pColor);  // 0x7e42b0 colour of one mesh entry
+void sub_07e6440(NdGameObject* pObj, U64 a);                                         // 0x7e6440
+// composite-body.cpp (TU 939).
+void DestroyCompositeBody(void* pBody);                                              // 0x91c7d0 [N: DB name]
+void sub_091c500(void* pBody, U32 a);                                                // 0x91c500
+I32  sub_091c710(void* pComposite, I32 jointIndex);                                  // 0x91c710 rigid-body index of a joint, -1 none
+void sub_091dcd0(Unk_ProcessHandleRec* pRec, U32 id);                                // 0x91dcd0 drop the process from the 0x100-entry table 0x16cea80
+// Members of the composite body (field_210) read by the player code [V 0x46d9e0, 0x46e530].
+struct Unk_CompositeBodyBodies
+{
+    U8   pad_00[0x10];
+    U32  m_numBodies;   // +0x10 [V]
+    U8   pad_14[0x34];
+    U8*  m_pBodies;     // +0x48 [V] rigid bodies, 0x120 bytes each
+};
+// ---- end play-7 ----
+
+// ---- play-5 (carry-object.cpp): callees of TU 356 [V abi; roles I] ----
+struct Unk_07fde00;                                           // unk/region.h
+void sub_07dea80(NdGameObject* pObj, Unk_07fde00* p);         // 0x7dea80 +0x2c8 = p
+extern float g_1520a00;   // .data tunable multiplied into the buoyancy controller's +0x174 [V]
+extern float g_151a4bc;   // .data tunables read by carry-object.cpp [V]
+extern float g_151a4c0;
+extern float g_151a4c4;
+// ---- end play-5 ----
+
+// ---- play-3: defined in gamelib, called by weapon/projectile-base.cpp (same prototypes as the definitions) ----
+I32  sub_07d9200(const Unk_Vec4* pSphere, NdGameObject** ppOut, I32 max);             // 0x7d9200 nd-game-object-collector.cpp
+bool sub_07ea830(NdGameObject* pObj, float a, float b, float c, float d);             // 0x7ea830 nd-game-object.cpp
+void sub_07ea930(NdGameObject* pObj, float a, float b);                               // 0x7ea930 nd-game-object.cpp
+struct Unk_DecalEmitterList;                                                          // src/unsorted/tu_0912.cpp
+void sub_08c1490(Unk_DecalEmitterList* list, StringId32 effect, StringId32 level, BoundFrame* pFrame);   // 0x8c1490
+extern Unk_DecalEmitterList g_1694c60;
+// ---- end play-3 ----
+
+// ---- play-8 (player-inventory.cpp, TU 464) ----
+// save position pair read by ProcessInventoryBackPack (player-inventory.cpp): +0x0c / +0x14 are
+// indices, negative when unset [V 0x45bc1d, 0x45bc4c].  Type UNRESOLVED.
+struct Unk_156aad0
+{
+    U8  pad_00[0xc];
+    I32 m_0c;
+    U8  pad_10[4];
+    I32 m_14;
+};
+extern Unk_156aad0 g_156aad0;
+// nd-prop-control.cpp (TU 784): members of Unk_PropControl there; free functions on the object for
+// callers that only hold the pointer (player +0xfe0).
+I32      sub_07a96d0(const void* pPropCtrl, U32 type);      // 0x7a96d0 index of the first prop of a type
+Process* sub_07a9990(void* pPropCtrl, I32 index);           // 0x7a9990
+void     sub_07aaa10(void* pPropCtrl, U32 type);            // 0x7aaa10
+void     sub_07aaaf0(void* pPropCtrl, U32 type);            // 0x7aaaf0
+// ---- end play-8 ----
+
+// ---- play-9 (player-fire.cpp, player-targeting.cpp, grenade-magnet.cpp, tu_0497/0498.cpp) ----
+// nd-game-object-collector.cpp (TU 814): live game objects, up to max; returns the count.
+I32 sub_07d8740(NdGameObject** ppOut, I32 max);   // 0x7d8740
+// ---- end play-9 ----
+
+// ---- play-2: callees of weapon/processweapon.cpp ----
+// nd-game-object.cpp (TU 818), same prototypes as the definitions there.
+Unk_Vec4 sub_07e5b40(NdGameObject* pObj, const Unk_Vec4* pVel, U32 mode);   // 0x7e5b40 world velocity -> platform space [I]
+Locator  sub_07e5f20(NdGameObject* pObj, const Locator* pIn);               // 0x7e5f20 world locator -> platform space [I]
+// ---- end play-2 ----
+
 #endif // UNK_GAME_OBJECT_H

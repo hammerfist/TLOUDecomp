@@ -2053,3 +2053,9 @@ const char *sub_098aa50();         // 0x98aa50 net info vf_a0 (app id text)
 const char *sub_098aa70();         // 0x98aa70 32-hex-digit literal
 const char *sub_098aa80();         // 0x98aa80 32-hex-digit literal
 void       *sub_098b0f0(void *arg);   // 0x98b0f0 sign-in thread entry
+
+// ---- play-4 ----
+// 0xc058c0 is the function in slot +0x20 above; its direct caller 0x679f9f passes the object to
+// update in rsi [V] (the slot's declaration has no second argument: proposal, retype vf_20).
+void sub_0c058c0(Unk_NetSimpleSnapshot *pSnapshot, NdGameObject *pObject);
+// ---- end play-4 ----

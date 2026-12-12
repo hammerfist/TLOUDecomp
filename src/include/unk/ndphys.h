@@ -3763,4 +3763,146 @@ struct Unk_RetargetJointRec
     uint8_t m_mode;       // +0x28 0..3, other values fail [V 0xa20e35]
     uint8_t pad_29;
 };
+
+// ---- play-6: callees of the Havok start-up thunk 0x2bb8e0 (tu_0351.cpp) and the step time ----
+// Library registration functions without arguments, not reconstructed (TUs of the physics library).
+void  sub_0f7caa0();
+void  sub_0f7f430();
+void  sub_0f86710();
+void  sub_0f336e0();
+void  sub_02bb8e0();     // TU 351: calls the four above; called by the library initialisation 0xe2bb00
+float sub_08e41b0();     // havok-base.cpp (TU 919): g_havok.field_5a0 (step time [I]) [V 0x8e41b7]
+// ---- end play-6 ----
+
+// ---- play-4: havok-collision-cast.cpp (TU 958) / TU 948 / havok-base.cpp callees of the projectiles ----
+// Sphere job probe i: +0x10 of its 0x50-byte record (probe end [I]); collidable of hit (i, j) (the
+// argument of sub_0a6c400 [V 0x678783]).  Neither reconstructed.
+Unk_Vec4 sub_09376f0(Unk_CastJob* job, int32_t i);             // 0x9376f0 sret
+Unk_HkRigidBody* sub_0937ae0(Unk_CastJob* job, int32_t i, int32_t j);  // 0x937ae0
+// TU 958 0x935670: two output vectors, false when there is no world [I]: lane y of *pA is used as the
+// lowest height a projectile may have [V 0x679814].
+bool     sub_0935670(Unk_Vec4* pA, Unk_Vec4* pB);              // 0x935670
+// havok-base.cpp 0x8e41b0: float at g_havok +0x5a0 (time step [I]) [V].
+float    sub_08e41b0();                                        // 0x8e41b0
+// ---- end play-4 ----
+
+
+// ---- play-1: callees of t1ps4 weapon/process-weapon-base.cpp ----
+bool sub_090b2e0(const RigidBody* pBody);             // 0x90b2e0 (TU 935) not(sub_0f69160(+0x40 object)), false without it [V]
+// rigid-body-destruction.cpp (TU 963), same prototype as the definition: the body can break.
+struct Unk_RigidBodyData;
+bool sub_0947730(const Unk_RigidBodyData* pBody);     // 0x947730
+// ---- end play-1 ----
+
+// ---- play-5 (carry-object.cpp): callees of TU 356 [V abi; roles I] ----
+// rigid-body.cpp (TU 935).
+void sub_0904800(RigidBody* pBody, bool b);          // 0x904800 bit 2 of the flags at +0x104
+uint32_t sub_0909740(const RigidBody* pBody);            // 0x909740 returns 0
+void SetRestitution(RigidBody* pBody, float value);  // 0x90bc40 [N]
+void sub_090c2c0(RigidBody* pBody, const Unk_Vec4* pPoint, const Unk_Vec4* pImpulse);   // 0x90c2c0 (as nd-phys-script-funcs.cpp)
+// ---- end play-5 ----
+
+// ---- play-3: callees of the bullet projectiles (weapon/projectile-*-instant.cpp) ----
+// One collected hit of a cast job, 0x60 bytes [V 0x6896a0, 0x688bf0, 0x8e8df0].
+struct Unk_CastHit
+{
+    Unk_Vec4               m_normal;     // +0x00 [V]
+    Unk_Vec4               m_point;      // +0x10 [V]
+    uint64_t               m_surface;    // +0x20 [V] surface bits (sub_0936970); low byte: surface type
+    float                  m_fraction;   // +0x28 [V] -1.0: no hit
+    uint32_t               pad_2c;
+    RigidBody*             m_pBody;      // +0x30 [V] (+0xa0 id, byte +0xf0 layer)
+    uint64_t               m_38;         // +0x38 [V] copied to the attack's point
+    struct Unk_ProcessHandleRec* m_rec;       // +0x40 [V] process hit
+    uint32_t               m_pid;        // +0x48 [V]
+    uint32_t               pad_4c;
+    uint32_t               m_50;         // +0x50 [V] bit 0: answer of Unk_CastHitFilter::vf_08
+    uint32_t               m_54;         // +0x54 [V]
+    uint64_t               pad_58;
+
+    Unk_CastHit()
+        : m_normal(_mm_setzero_ps()), m_point(_mm_setzero_ps()), m_surface(0), m_fraction(-1.0f),
+          m_pBody(NULL), m_38(0), m_rec(NULL), m_pid(0), m_50(0) {}
+};
+static_assert(sizeof(Unk_CastHit) == 0x60, "Unk_CastHit");
+
+// Filter of the hit iterator [V slots called by 0x8e8df0].  Class name UNRESOLVED.
+class Unk_CastHitFilter
+{
+public:
+    virtual bool CollideWith(const Unk_CastHit* pHit) = 0;   // +0x00 [N 'CollideWith', assert in projectile-base.cpp]
+    virtual bool vf_08(const Unk_CastHit* pHit) = 0;         // +0x08 -> bit 0 of m_50
+    virtual ~Unk_CastHitFilter() {}                          // +0x10 / +0x18 (empty: not called by the derived one)
+};
+
+// Walks the hits of one probe (TU 922, no path, not reconstructed).
+struct Unk_CastHitIterator
+{
+    Unk_CastJob*       m_pJob;      // +0x00 [V]
+    uint32_t           m_probe;     // +0x08 [V]
+    uint32_t           pad_0c;
+    Unk_CastHitFilter* m_pFilter;   // +0x10 [V]
+    uint32_t           m_iHit;      // +0x18 [V]
+    uint8_t            m_done;      // +0x1c [V] job not valid, or the last hit was returned
+    uint8_t            pad_1d[3];
+};
+void sub_08e8db0(Unk_CastHitIterator* it, Unk_CastJob* pJob, uint32_t probe, Unk_CastHitFilter* pFilter);   // 0x8e8db0 constructor; waits for the job
+bool sub_08e8df0(Unk_CastHitIterator* it, Unk_CastHit* pHit);   // 0x8e8df0 next hit the filter accepts
+uint32_t sub_0907650(void* pBody);         // 0x907650 rigid-body.cpp (TU 935): a string id of the body (compared with joint ids [I])
+// TU 943 (no path) 0x926860: effect for a surface in a {entries, count} table, or 0 [V abi].
+uint32_t sub_0926860(int32_t surface, const void* pTable, bool b);
+// havok-collision-cast.cpp (TU 958).
+void     sub_09363c0(Unk_CastJob* job, const Unk_ProbeFilter28* pFilter);      // 0x9363c0 filter of all probes [I]
+Unk_Vec4 sub_09366f0(Unk_CastJob* job, int32_t i);                             // 0x9366f0 probe i: unit direction [I]
+// ---- end play-3 ----
+
+// ---- play-9 (player-fire.cpp, player-targeting.cpp, grenade-magnet.cpp, tu_0497/0498.cpp) ----
+// havok-collision-cast.cpp (TU 958) 0x9368b0: distance from the probe's start to hit j, splatted
+// (minus the probe's length without a hit) [V].
+Unk_Vec4 sub_09368b0(Unk_CastJob* job, int32_t i, int32_t j);
+// rigid-body.cpp (TU 935) 0x907aa0: bounds of a body (min, then max); zero without a Havok body
+// (+0x40) [V 0x907ac0].
+struct Unk_BodyBounds { Unk_Vec4 m_min, m_max; };
+void sub_0907aa0(void* pBody, Unk_BodyBounds* pOut);
+// ---- end play-9 ----
+
+
+// cedgedb.cpp (TU 709) 0x6e4d30: edges near a sphere (no second vector, unlike sub_06e4890, which
+// calls it).  Roles UNRESOLVED.  (play-10)
+void sub_06e4d30(const Unk_Vec4* pSphere, uint32_t* pCount, void* a2, void* a3, const Unk_Vec4* pCosLimit, float a5);
+
+// ---- play-4: callees of weapon/projectile-throwable.cpp [V disassembly / abi; roles I] ----
+// rigid-body-tracker.cpp (TU 949), same prototypes and types as the definitions there.
+struct Unk_TrackerCastJob;
+extern Unk_TrackerCastJob g_16d8eb0;                                         // the trackers' shared cast job (a Unk_CastJob)
+Unk_RigidBodyTracker* FindTracker(const Unk_HkRigidBody* pBody);             // 0x9284f0 [N]
+Unk_RigidBodyTracker* AllocateTracker(Unk_HkRigidBody* pBody);               // 0x928650 [N]
+void sub_0928940(const Unk_HkRigidBody* pBody);                              // 0x928940 stop tracking
+void sub_0928b20();                                                          // 0x928b20 wait for the trackers' cast job
+// havok-collision-cast.cpp (TU 958) 0x936780: end - start of ray probe i.
+Unk_Vec4 sub_0936780(Unk_CastJob* job, int32_t i);
+// rigid-body.cpp (TU 935) 0x907f10: body locator (+0x60 / +0x70) applied to *pLoc for motion types
+// 0 (with +0xe8 set), 2 and 3; *pLoc itself when the body's owner is gone.
+Locator  sub_0907f10(const RigidBody* pBody, const Locator* pLoc);
+void     sub_0909190(RigidBody* pBody);                                      // 0x909190 after a change of the +0xac flags
+// composite-body.cpp (TU 939) 0x920f60: sub_090b2e0 holds for every body.
+bool     sub_0920f60(const void* pComposite);
+// phys-fx.cpp (TU 954): impact of a body (pFx = body +0x48) with its impulse; point under water.
+void     sub_0933300(void* pFx, const Unk_Vec4* pPos, const Unk_Vec4* pNormal, uint64_t surface, void* pOther,
+                     bool b, float impulse);                                 // 0x933300
+bool     sub_0930960(const Unk_Vec4* pPos);                                  // 0x930960
+// jointed-body.cpp (TU 915) 0x8d5100 'ApplyImpulse' [N assert function name]: method of the listener
+// object returned by sub_08da690.
+void     sub_08d5100(Unk_ContactListener* pJointed, Unk_HkRigidBody* pEntity, const Unk_Vec4* pPoint,
+                     const Unk_Vec4* pImpulse);
+// debugdraw/havok-debug-draw.cpp (TU 966) 0x949f00: empty function (ret); debug draw of a shape [I] from the call in 0x6bc380.
+void     sub_0949f00(const void* pShape, const Locator* pLoc, const Unk_Vec4* pColor, const void* pOptions,
+                     uint32_t a5, uint32_t a6);
+// ---- end play-4 ----
+
+// ---- play-2: callees of weapon/processweapon.cpp (not reconstructed) [V abi] ----
+void        sub_090bcc0(RigidBody* pBody);                                  // 0x90bcc0 rigid-body.cpp (TU 935)
+const char* sub_0926920(int32_t surface, const void* pTable, bool b);           // 0x926920 TU 943: name of a surface [I]
+// ---- end play-2 ----
+
 #endif // UNK_NDPHYS_H

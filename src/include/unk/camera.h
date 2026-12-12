@@ -1398,4 +1398,14 @@ public:
     virtual StringId32 vf_2b0();                                        // +0x2b0 0x2b5910
 };
 
+// ---- play-1: relro pointer to a camera configuration (see g_158a9b0 above), compared with
+// CameraControl +0x118 by weapon/process-weapon-base.cpp 0x6c1acf [V]. ----
+extern const Unk_CameraConfig* const g_1512d48;
+// ---- end play-1 ----
+
+// ---- play-8 (player-inventory.cpp, TU 464) ----
+// Animated camera of the inventory (player-inventory.cpp 0x460240), passed by address.
+extern Unk_CameraConfig g_158aeb0;
+// ---- end play-8 ----
+
 #endif // UNK_CAMERA_H

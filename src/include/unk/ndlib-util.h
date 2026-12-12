@@ -752,3 +752,11 @@ void  sub_0bb9a30(void);          // 0xbb9a30 (tu_1370.cpp)
 // for anim-control.cpp (0x9f8fec, 0x9f90c3).
 void   *sub_0bec020(TypeFactory *f, uint32_t id, void *a, void *b);   // 0xbec020 create an instance of type id; NULL when unknown
 int64_t sub_0bec0c0(TypeFactory *f, uint32_t id);                     // 0xbec0c0 field_60 (object size) of type id, -1 when unknown
+
+// ---- play-7: look-utils.cpp (TU 1389), as defined there ----
+struct Unk_NdGameObject;   // the game object (look-utils.cpp's placeholder)
+void sub_0bee180(Unk_NdGameObject *obj);                                                    // 0xbee180 apply the mesh tints
+void sub_0bee310(ResolvedLook *r, uint32_t seed, uint32_t b, uint32_t lookId, const Unk_Look *look);   // 0xbee310
+void sub_0bf8890(Unk_Bitmap2d128 *self);                                                    // 0xbf8890 clear
+void sub_0bfc960(Unk_Bitmap2d128 *out, const Unk_Bitmap2d128 *in, uint32_t n);              // 0xbfc960 filtered copy [I]
+// ---- end play-7 ----

@@ -1118,4 +1118,134 @@ bool     sub_03f82c0(void* pMgr, Unk_NetPlayerTracker* a, Unk_NetPlayerTracker* 
 const void* sub_03fce00(void* pMgr, I32 i);              // 0x3fce00 entry i (0x28 bytes) of LookupPointer(0x5a4731d2); pMgr not read
 // ---- end render-79 ----
 
+// ---- play-4: senders called by the projectile processes (net-event-weapon.cpp / net-event.cpp) ----
+void SendNetEventEmitGrenade(Process* pGrenade);             // 0x42bc40 [string-evidence] kills the tree on failure
+void sub_03d8f10(void* pObject);                             // 0x3d8f10 position update of an object [I] (same prototype as tu_0395.cpp's)
+// ---- end play-4 ----
+
+
+// ---- play-1: net-interactable area (TU 448) 0x41d5e0, not reconstructed, called by weapon/process-weapon-base.cpp:
+// net request of the process pWho for the object with user id `objUserId` [V abi: rdi, esi; I role]. ----
+void sub_041d5e0(Process* pWho, U32 objUserId);   // 0x41d5e0
+// ---- end play-1 ----
+
+// ---- play-7: callees of player-base.cpp (TU 465) in the net directory [V abi] ----
+// net-player-tracker.cpp (TU 397).
+void EquipAllNetArmor(Unk_NetPlayerTracker* t, Process* pPlayer, bool a3);   // 0x389ee0 [N assert function name]; the third argument is not read
+// custom-player-manager.cpp (TU 423).  Customisation slots are 0..0xc; the part choice of a slot is
+// stored per category: sub_03e72e0 maps slot 0..3 to 4, 1, 2, 3 and every other slot to 1.
+struct Unk_CustomPartMesh      // 0x10 bytes [V 0x468590]
+{
+    U64 field_00;       // +0x00
+    U32 m_meshId;       // +0x08
+    U32 field_0c;       // +0x0c
+};
+template <class T> struct Unk_DcList   // {count, pointer} list of the DC data [V]
+{
+    I32      m_count;   // +0x00
+    U32      pad_04;
+    const T* m_items;   // +0x08
+};
+struct Unk_NetArmorDef         // part +0x48 (armor parts only)
+{
+    U8         pad_00[0x10];
+    const U32* m_meshIds;      // +0x10 [V 0x46d0d0]
+    U32        m_numMeshes;    // +0x18 [V] signed and unsigned compares both occur
+    U8         pad_1c[8];
+    I32        m_maxHits;      // +0x24 [V 0x46d377]
+    float      m_meshScale;    // +0x28 [V] 0..1
+    U8         pad_2c[0x10];
+    U32        m_effect3c;     // +0x3c [V] effect while hits remain [I]
+    U32        m_effect40;     // +0x40 [V]
+    U32        m_effect44;     // +0x44 [V] used instead of +0x40 when sub_00a2a40 holds
+    const Unk_DcList<U32>* m_pDebrisLooks;    // +0x48 [V 0x46d650]
+    const Unk_DcList<U32>* m_pDebrisAttach;   // +0x50 [V] attach point ids
+};
+struct Unk_CustomPart
+{
+    U8                                     pad_00[8];
+    const Unk_DcList<Unk_CustomPartMesh>*  m_pMeshes;   // +0x08 [V]
+    const Unk_DcList<U32>*                 m_pList10;   // +0x10 [V] copied to look +0x28 (cubemap/ao id [I])
+    const Unk_DcList<U32>*                 m_pList18;   // +0x18 [V]
+    const Unk_DcList<U8>*                  m_pList20;   // +0x20 [V] per mesh: hidden in the main view [I]
+    U32                                    m_propSetId; // +0x28 [V]
+    U8                                     pad_2c[0x10];
+    U32                                    m_tintId;    // +0x3c [V] DC tint table (Unk_LookTint), 0 = none
+    U8                                     pad_40[8];
+    const Unk_NetArmorDef*                 m_pArmor;    // +0x48 [V]
+};
+I32 sub_03e72e0(I32 slot);                                                       // 0x3e72e0
+I32 sub_03e7cb0(void* pMgr, I32 team);                                           // 0x3e7cb0 [N 'FirstEntryIndex'] character entry of a team
+const Unk_CustomPart* GetPart(void* pMgr, I32 type, I32 b, I32 slot, I32 partIndex, bool flag);   // 0x3e88f0 [N assert function name]
+// TU 35 (no path).
+bool sub_003ba90(const Unk_NetArmorDef* pDef, U32 meshId);                       // 0x3ba90 meshId is one of m_meshIds
+I32  sub_003bc50(const Unk_NetArmorDef* pDef);                                   // 0x3bc50 (I32)ceil(m_maxHits * clamp(m_meshScale))
+// TU 395 (no path): tu_0395.cpp declares it locally with one argument; the code reads three [V abi].
+extern U8 g_1598730[];
+void sub_0380350(void* p, Process* pPlayer, I32 a3);                             // 0x380350
+// ---- end play-7 ----
+
+// ---- play-5 (carry-object.cpp): callees of TU 356 [V abi; roles I] ----
+class CarryObject;
+// TU 36 (event-attack.h, not reconstructed): attack info object, 0x9c0 bytes (Unk_NetAttack above
+// is the same record).  g_1476240: vtable of the derived class the callers install after 0x3c350.
+extern void* const g_1476240[];
+void sub_003c350(Unk_NetAttack* pAttack, I32 kind);   // 0x3c350 base constructor; kind -> +0xa4
+void sub_003c7e0(Unk_NetAttack* pAttack);             // 0x3c7e0 destructor (empty)
+void sub_003c800(Unk_NetAttack* pAttack, Unk_ProcessHandleRec* targetRec, U32 targetPid);   // 0x3c800 send to the target
+// net-event-carry-object.cpp (TU 449) and net-event.cpp (TU 418), not reconstructed.
+void sub_0421260(Process* pPlayer, CarryObject* pObj, U32 a);   // 0x421260 drop event
+void sub_0421570(CarryObject* pObj);                            // 0x421570 drop / destroy event
+// net-interactable-manager.cpp (TU 436); same prototype as carry-object-stand.cpp's local one.
+bool sub_0411a30(NetInteractableManager* pMgr, StringId32 objUserId, U32 trackerId, U32 a);   // 0x411a30
+// ---- end play-5 ----
+
+// ---- play-3: net-character.cpp (TU 408) 0x3aded0: checked downcast (type record g_15c2338), NULL-safe [V] ----
+Process* sub_03aded0(Process* p);
+// ---- end play-3 ----
+
+// ---- play-8 (player-inventory.cpp, TU 464) ----
+// Callees of player-inventory.cpp.  Prototypes from abi and the call sites [V]; roles [I].
+struct Unk_NetBoosterEffect      // 0xc bytes [V 0x45a940]
+{
+    U32   m_type;    // +0x00
+    float m_value;   // +0x04
+    U32   m_id;      // +0x08
+};
+struct Unk_NetBoosterLevel
+{
+    U8                          pad_00[8];
+    U32                         m_numEffects;   // +0x08 [V]
+    U32                         pad_0c;
+    const Unk_NetBoosterEffect* m_pEffects;     // +0x10 [V]
+};
+U8*  sub_0381140(U32 index);                                                  // 0x381140 save record of a local player
+const Unk_NetBoosterLevel* sub_03824a0(Unk_NetPlayerTracker* t, U32 slot);    // 0x3824a0 booster in a loadout slot
+I32  sub_0389f90(Unk_NetPlayerTracker* t, U32 weaponId);                      // 0x389f90 upgrade level (callers keep al)
+const Unk_ProcessHandle* sub_03fea40(void* pMgr, U32 playerIndex);            // 0x3fea40 record with a handle at +8
+const Unk_NetBoosterLevel* sub_0403800(void* pMgr, const void* pBooster, I32 level);   // 0x403800
+bool sub_0404220(void* pMgr, U32 a, U32 b);                                   // 0x404220 buy a booster
+I32  GetInGameStoreCurrencyAvailable(void* pMgr, U32 a);                      // 0x404b60 [N string-evidence]
+bool SpendInGameStoreCurrency(void* pMgr, U32 a, I32 cost);                   // 0x404d10 [N string-evidence]
+void IncrementAmmoPurchaseCountForWeaponSlot(void* pMgr, U32 a, U32 slot);    // 0x405690 [N string-evidence]
+void sub_04316c0(Unk_NetPlayerTracker* t, U32 weaponId, U32 level);           // 0x4316c0 send a weapon upgrade
+void sub_0438130(Unk_NetPlayerTracker* t, const void* a, U32 eventId, I32 count);   // 0x438130 score event
+I32  sub_0387820(U32 playerIndex, U32 weaponId);                              // 0x387820
+void sub_038a0e0(Unk_NetPlayerTracker* t);                                    // 0x38a0e0
+// ---- end play-8 ----
+
+// ---- play-4: callees of weapon/projectile-throwable.cpp [V abi; roles I] ----
+// net-event-weapon.cpp (TU 453).
+void SendNetEventKillProjectileThrowable(Process* pProjectile);                                   // 0x42b560 [N]
+void sub_0430e50(const BoundFrame* pFrame, U32 effectA, U32 effectB, Process* pOwner);            // 0x430e50 send the flash effect 0x6ba550
+// net-event-pickup.cpp (TU 448): register a dropped weapon with the net game.
+void sub_041ea00(NdGameObject* pObj);                                                             // 0x41ea00
+// ---- end play-4 ----
+
+// ---- play-2: callees of weapon/processweapon.cpp [V abi; roles I] ----
+extern void* const g_147a168[];   // TU 36: derived vtable installed after sub_003c350(p, 2), cf. g_1476240
+void sub_03fe1b0(void* pMgr, Process* pWeapon);   // 0x3fe1b0 net-game-manager.cpp (TU 424), not reconstructed
+void SendNetEventAttackExplosion(Unk_NetAttack* pAttack, Process* pSource, Process* pTarget);   // 0x430170 [N] net-event-weapon.cpp (TU 453), not reconstructed
+// ---- end play-2 ----
+
 #endif // UNK_GAME_NET_H
