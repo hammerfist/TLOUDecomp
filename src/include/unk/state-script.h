@@ -1211,4 +1211,10 @@ StringId32  sub_0769800(const SsInstance* self); // 0x769800 context id when the
 // as the definition (and as the local declaration in nd-drawable-object.cpp).
 bool TryHandleEvent(Unk_Event* pEvent, Unk_SsAnimateController* pCtrl);
 
+// ---- play-4 ----
+// ss-manager.cpp 0x777740, same prototype as the definition: broadcast after *pDelay frames.
+void sub_0777740(Unk_SsManager* pMgr, const I32* pDelay, StringId32 msg, const Unk_BoxedValue* p0,
+                 const Unk_BoxedValue* p1, const Unk_BoxedValue* p2, const Unk_BoxedValue* p3);
+// ---- end play-4 ----
+
 #endif // UNK_STATE_SCRIPT_H

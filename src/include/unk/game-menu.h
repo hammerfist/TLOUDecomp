@@ -435,4 +435,9 @@ struct Unk_031cd10Params
 };
 // ---- end render-82 ----
 
+
+// menuhost.cpp (TU 380) 0x314600, on g_158d680: *(u64*)(p + 8) has a non-zero low half and a zero
+// high half.  Role UNRESOLVED.  (play-10)
+bool sub_0314600(void* pMenuHost);
+
 #endif // UNK_GAME_MENU_H

@@ -2225,4 +2225,133 @@ void sub_00c2630(Character* pNpc, const Unk_AiPostRef* pPost);   // 0xc2630
 // from *pPos to the owner's position.
 bool sub_021c6b0(void* pKnowledge, const Unk_Vec4* pPos);   // 0x21c6b0
 
+// ---- play-9 (player-fire.cpp, player-targeting.cpp, grenade-magnet.cpp, tu_0497/0498.cpp) ----
+// npc-manager.cpp (TU 109), not reconstructed.
+bool sub_00d26e0(Unk_NpcManager* pMgr, Character* pPlayer);      // 0xd26e0 [V abi]
+void sub_00d2960(Unk_NpcManager* pMgr, I32 a, const void* p);    // 0xd2960 [V 3 args]; caller ignores rax
+// TU 92: item count of an inventory, 20 for item 0x5db3ac42, 0 when absent.  [V 0x89540]
+I32  sub_0089540(const void* pInventory, StringId32 itemId);     // 0x89540
+// npc.cpp (TU 105), not reconstructed.
+Unk_Vec4      sub_009f600(Character* pNpc);                          // 0x9f600 [V] sub_01a5a10(npc, 0) + (0, 1.5, 0)
+bool          sub_00a3d10(Character* pNpc);                          // 0xa3d10 [V] may throw a grenade [I]
+Unk_AiEntity* sub_00bab90(Character* pNpc, Unk_ProcessHandle hObject);   // 0xbab90 [V] entity of the object in the npc's knowledge (+0xf40), or NULL
+// ray-caster.cpp (TU 247) 0x20a070: the const overload of Unk_RayCaster::GetRay (defined there
+// on its own class).  Declared through its symbol because the class above has only 0x20a010.
+const Unk_Ray* Unk_RayCasterGetRayConst(const Unk_RayCaster* pRayCaster, U32 index)
+    __asm__("_ZNK13Unk_RayCaster6GetRayEj");
+// ---- end play-9 ----
+
+// ---- play-1: callees of weapon/process-weapon-base.cpp (TU 684), not reconstructed ----
+// npc-manager.cpp (TU 109) 0xd3680: index of the process with unique id `pid` in the manager's handle
+// list (+0xc8, 0x10 each), -1 without [V].
+I32 sub_00d3680(Unk_NpcManager* pMgr, U32 pid);
+// npc.cpp (TU 105) [N string-evidence]: gives the weapon `weaponId` with `count` rounds to the NPC;
+// *pOut a byte read by the caller [V 0x6c7564 abi]: rax tested against NULL.
+void* GiveWeapon(Character* pNpc, U32 weaponId, I32 count, bool* pOut);   // 0xbfa40
+// TU 92 0x8aa00: the dword p +0x08, or def when it is 0 [V].
+U32 sub_008aa00(const void* p, U32 def);
+// type record tested by 0x6bfcd0 (class UNRESOLVED) [V 0x6bfec3].
+extern U8 g_15c2338[];
+// ---- end play-1 ----
+
+// ---- play-7: callees of player-base.cpp (TU 465) in the AI directory [V abi], roles [I] ----
+// dismemberment.cpp (TU 150): the class is private there (Dismemberment, 0x640 bytes); the members
+// player-base.cpp calls, as the original calls them.  Proposal: move the class into this header.
+struct Unk_DismembermentHit   // 0x28 bytes, built on the stack [V 0x46ea03, 0x46e550]
+{
+    StringId32       m_limbId;    // +0x00 [V]
+    StringId32       m_kind;      // +0x04 [V] g_10ac890 (0xd1061f2d) or 0
+    U32              pad_08[2];
+    Unk_Vec4         m_impulse;   // +0x10 [V]
+    U8               field_20;    // +0x20 [V] 1
+    U8               field_21;    // +0x21 [V] 1
+    U8               field_22;    // +0x22 [V] 0
+};
+extern const StringId32 g_10ac890;                                        // .rodata 0xd1061f2d [V]
+class Process;
+// Unk_PlayerDismemberment: the same object seen from player-base.cpp.
+class Unk_PlayerDismemberment
+{
+public:
+    Unk_PlayerDismemberment(Process* pChar, const void* pSrc);            // 0x1ac420
+    ~Unk_PlayerDismemberment();                                          // 0x1acf40
+    void sub_01ac580(const void* pResolvedLook, bool force);              // 0x1ac580
+    void sub_01ac840();                                                   // 0x1ac840 per-frame update
+    bool sub_01ad0f0(U32 meshIndex);                                      // 0x1ad0f0
+    bool sub_01ad100(const Unk_DismembermentHit* pHit);                   // 0x1ad100
+    bool sub_01adc90(const Unk_DismembermentHit* pHit);                   // 0x1adc90
+    U8 m_data[0x640];
+};
+// noise.cpp (TU 185): queue a noise (same prototype as the definition).
+void sub_01d0bb0(StringId32 noiseId, const Unk_Vec4* pPos, Process* pSource, I32 type, float scale);   // 0x1d0bb0
+// npc-manager.cpp (TU 109): true when one of the NPCs passes the callee's tests (faction).
+bool sub_00c9da0(Unk_NpcManager* pMgr);                                   // 0xc9da0
+// TU 105: process the NPC follows through its knowledge (+0xf40) [I]; NULL when none.
+Process* sub_00ba600(Process* pNpc);                                      // 0xba600
+// TU 105: skill lookup (module 0x3167409d, 0x4121f9e2) applied to the object by sub_07ea5e0 [I].
+void sub_00a75b0(Process* pObj);                                          // 0xa75b0
+// TU 105: attack record +0xa4 is 5, or 2 with byte +0x18 of its DC record (+0x87c) set.
+bool sub_00a2a40(const void* pAttack);                                    // 0xa2a40
+// ai/base/ai-game-util.cpp (TU 119): weapon kind (sub_0106270) to a string id [I].
+U32  sub_0106300(U32 kind);                                               // 0x106300
+// TU 94 (no path): ring of 16 positions (x, z) of a character, 0x84 bytes.
+struct Unk_PositionHistory
+{
+    Unk_PositionHistory();                                                // 0x8baf0 count / index = 0, changed = true
+    void sub_008bb20(const Unk_Vec4* pPos);                               // 0x8bb20 append when moved far enough
+    void sub_008bc20(const Unk_Vec4* pPositions, U32 count);              // 0x8bc20 drop old points [I]
+    void sub_008bde0(void* pBitmap, const Locator* pGrid, const Unk_Vec4* pRadius);   // 0x8bde0 rasterise (Unk_Bitmap2d128)
+    void sub_008c110();                                                   // 0x8c110 clear
+    float m_points[16][2];   // +0x00 [V]
+    U8    m_first;           // +0x80 [V]
+    U8    m_count;           // +0x81 [V]
+    U8    m_changed;         // +0x82 [V]
+    U8    pad_83;
+};
+// dialog-manager.cpp (common/audio, TU 10): fills two facts (0xcc2cd4bc, 0xb03dbac2) for a character.
+struct FactDictionary;
+bool sub_00177f0(void* pMgr, Process* p, FactDictionary* pDict);          // 0x177f0 [V abi]
+// ---- end play-7 ----
+
+// ---- play-5 (carry-object.cpp): callees of TU 356 [V abi; roles I] ----
+// noise.cpp (TU 227): report a noise of the given type at a position.  material 0: none.
+void sub_01d0bb0(StringId32 type, const Unk_Vec4* pPos, Process* pSource, U32 material, float scale);   // 0x1d0bb0
+// npc-manager.cpp (TU 109): second copy of Unk_NpcManagerAccess's constructor (0xd5a50, same
+// body as 0xd5af0), and the lookup of an NPC handle by its user id.
+struct Unk_NpcManagerAccess2
+{
+    Unk_NpcMgrLock* m_pLock;
+    const char*     field_08;
+    const char*     field_10;
+    U32             field_18;
+    U32             pad_1c;
+    Unk_NpcManager* m_pMgr;      // +0x20 [V]
+
+    Unk_NpcManagerAccess2();     // 0xd5a50
+    ~Unk_NpcManagerAccess2()
+    {
+        Unk_NpcMgrLock* pLock = m_pLock;
+        __builtin_ia32_sfence();
+        I64 id = Unk_NpcMgrLockOwnerId();
+        if (pLock->m_owner == id && --pLock->m_count == 0)
+            __sync_lock_test_and_set(&pLock->m_owner, (I64)0);
+    }
+};
+struct Unk_ProcessHandle;
+Unk_ProcessHandle sub_00d2090(Unk_NpcManager* pMgr, StringId32 id);   // 0xd2090
+// ---- end play-5 ----
+
+// ---- play-3: callees of the bullet projectiles (weapon/projectile-base.cpp, projectile-bullet-instant.cpp) ----
+void       sub_00d5b90(Unk_NpcManagerAccess* pSelf);   // 0xd5b90 npc-manager.cpp: second constructor, same body as 0xd5af0 [V]
+bool       sub_00c4370(Process* pNpc, const void* p);  // 0xc4370 npc.cpp: [V abi] role UNRESOLVED
+Character* sub_00ed3e0(Process* p);                    // 0xed3e0 simple-npc.cpp: checked downcast (type record g_1575760 "SimpleNpc"), NULL-safe [V]
+extern U8  g_1575760[];                                // type record "SimpleNpc" [N]
+extern U8  g_15e19c4;                                  // [V 0x6ba289] when set, attack damage is 10000
+// ---- end play-3 ----
+
+// ---- play-8 (player-inventory.cpp, TU 464) ----
+// Callee of player-inventory.cpp.  Prototype from abi [V].
+bool sub_00c9e40(Unk_NpcManager* self);   // 0xc9e40
+// ---- end play-8 ----
+
 #endif // UNK_GAME_AI_H

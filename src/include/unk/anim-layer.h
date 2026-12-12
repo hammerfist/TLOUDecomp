@@ -3883,3 +3883,77 @@ void AnimateDisabledObjectJob(uint64_t arg);   // 0xa01bf0 [N] (anim-mgr.cpp; ar
 // (anim-mgr.cpp 0x9fe986, 0xa01b9b); same view as game-player.h and process.cpp.  Not in
 // unk/process.h because tu_1205.cpp defines it there with its own struct type.
 extern uint64_t g_17697a0[2];
+
+// ---- play-9 (player-fire.cpp, player-targeting.cpp, grenade-magnet.cpp, tu_0497/0498.cpp) ----
+// Align evaluation of a state layer.  sub_00e8b30 (simple-locomotion.cpp, TU 114, not
+// reconstructed) walks the tracks of a state layer (count +0x4c0, array +0x4b8) and their
+// instances, asks the evaluator for each instance's align locator (slot +0x18) and blends the
+// results (slot +0x20); it starts from `loc` and returns it unchanged for a NULL layer.
+// [V 0xe8b30]  Evaluator base vtable 0x14eb280 (TU 1102, not reconstructed); the class is named
+// after it.  Slot prototypes from the bodies; roles [I].
+class Character;
+class Unk_14eb280
+{
+public:
+    Unk_14eb280(float scale, const Locator& loc) : m_08(scale), m_10(loc) {}
+    virtual ~Unk_14eb280() {}                                             // +0x00 0x9e67a0, +0x08 0x9e7530
+    virtual Locator vf_10() { return m_10; }                              // +0x10 0xe9d10 (emitted in TU 114)
+    virtual bool    vf_18(Unk_AnimStateInstance* pInst, Locator* pOut);   // +0x18 0x9e6c80 new align of an instance
+    virtual Locator vf_20(const Locator& a, const Locator& b, float f0, float f1, float f2);   // +0x20 0x9e74c0 blend by f2
+    virtual Locator vf_28(Unk_AnimStateInstance* pInst);                  // +0x28 0x9e7480 locator of the instance's frame
+    virtual float   vf_30();                                              // +0x30 0x9e74b0 1.0
+    virtual Locator vf_38(const Locator& loc);                            // +0x38 0x9e7340 rotation kept level
+
+    float   m_08;   // +0x08 [V 0x9e6cab] scale of the align delta
+    Locator m_10;   // +0x10 [V 0xe9d10]
+};
+// The player's evaluator (TU 497, src/unsorted/tu_0497.cpp); also built on the stack by
+// PrePlayerAnimUpdate (TU 340, 0x29ef43).
+class Unk_14bb260 : public Unk_14eb280
+{
+public:
+    Unk_14bb260(Character* pPlayer, float scale, const Locator& loc) : Unk_14eb280(scale, loc), m_pPlayer(pPlayer) {}
+    virtual ~Unk_14bb260();                                               // +0x00 0x4d0000, +0x08 0x4d0120
+    virtual bool vf_18(Unk_AnimStateInstance* pInst, Locator* pOut);      // +0x18 0x4d0010
+
+    Character* m_pPlayer;   // +0x30 [V 0x29ef86] the player; not read in TU 497
+};
+static_assert(sizeof(Unk_14bb260) == 0x40, "Unk_14bb260 size");
+Locator sub_00e8b30(Unk_14eb280* pEval, const Unk_AnimStateLayer* pLayer, const Locator& loc);   // 0xe8b30
+Locator sub_09e6500(const Unk_AnimStateInstance* pInst);   // 0x9e6500 (TU 1102) align of the instance [I]
+// anim-control.cpp (TU 1114, not reconstructed): writes +0x10 of the layer slot with that id.
+void sub_09fb590(void* pAnimControl, uint32_t layerId, uint32_t v);   // 0x9fb590
+// ---- end play-9 ----
+
+// ---- play-10 (commonactions.cpp): TU 1078 AnimLayer: current fade value and target are both 0 ----
+bool sub_09c6e60(const AnimLayer* pLayer);   // 0x9c6e60 [V] +0x28 == 0 && +0x2c == 0
+// ---- end play-10 ----
+
+// ---- play-1 ----
+bool  sub_09e03a0(const Unk_AnimSimpleInstance* pInst);            // 0x9e03a0 (TU 1096) m_f1
+// ---- end play-1 ----
+
+// ---- play-7: callees of player-base.cpp (TU 465) [V abi], roles [I] ----
+// anim-control.cpp (TU 1114): create the layer `id` for object pObj (priority pair 1, 0xd at the call
+// 0x468233) / remove the layer `id`.
+class Unk_14eb448;
+AnimLayer* sub_09fa6b0(void* pAnimControl, uint32_t layerId, uint32_t a, uint32_t b, Unk_14eb448* pObj);   // 0x9fa6b0
+void       sub_09fa860(void* pAnimControl, uint32_t layerId);                                             // 0x9fa860
+// TU 1122 (no path): animation object of 0x2c8 bytes (vtable 0x14eb448) bound to a character.
+class Unk_14eb448
+{
+public:
+    explicit Unk_14eb448(Process* pOwner);                                   // 0xa07670
+    virtual void vf_00(); virtual void vf_08(); virtual void vf_10(); virtual void vf_18();
+    virtual void vf_20(); virtual void vf_28(); virtual void vf_30(); virtual void vf_38();
+    virtual void vf_40(int64_t delta, uintptr_t lo, uintptr_t hi);           // +0x40 0xa080f0 relocate
+    uint8_t m_data[0x2c0];   // +0x008
+};
+// TU 1089 / TU 1126 (no paths): value of an effect tag as integer / string id; type id of effect data.
+int32_t  sub_09d4610(const void* pTag);                                      // 0x9d4610
+uint32_t sub_09d4640(const void* pTag);                                      // 0x9d4640
+uint32_t sub_0a0c2a0(const void* pEffData);                                  // 0xa0c2a0
+// TU 1135 (no path): register a leg-fix setup for an object's anim data.
+void     sub_0a1b630(void* pOwner, void* pAnimData);                         // 0xa1b630
+// ---- end play-7 ----
+

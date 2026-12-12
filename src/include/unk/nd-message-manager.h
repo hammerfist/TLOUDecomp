@@ -213,4 +213,9 @@ int32_t sub_0844610(const Unk_NdMessageManager* self);   // 0x844610 slots in us
 extern uint8_t* const g_1512d60;
 // ---- end render-74 ----
 
+// ---- play-8 (player-inventory.cpp, TU 464) ----
+// Callee of player-inventory.cpp (defined in nd-message-manager.cpp).
+uint32_t sub_0842aa0(const Unk_NdMessageManager* self);   // 0x842aa0
+// ---- end play-8 ----
+
 #endif // UNK_ND_MESSAGE_MANAGER_H

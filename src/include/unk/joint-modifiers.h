@@ -182,4 +182,20 @@ public:
     const Unk_JointModifier* GetModifier(int type) const;   // 0xa0d1b0 [N assert function name]
 };
 
+// ---- play-1: joint-modifiers.cpp (TU 1127) members of Unk_JointModifiers used by process-weapon-base.cpp ----
+// The class above declares one member only, so the others are reached by the symbols of the definitions.
+void sub_0a0cec0(Unk_JointModifiers* p) __asm__("_ZN18Unk_JointModifiers4InitEv");
+void sub_0a0cf20(Unk_JointModifiers* p, Process* pOwner) __asm__("_ZN18Unk_JointModifiers5SetupEP7Process");
+void sub_0a0d040(Unk_JointModifiers* p) __asm__("_ZN18Unk_JointModifiers7DestroyEv");
+void sub_0a0d150(Unk_JointModifiers* p, int type, void* pModifier) __asm__("_ZN18Unk_JointModifiers11SetModifierEiP17Unk_JointModifier");
+Unk_JointModifierBase* sub_0a0d160(Unk_JointModifiers* p, int type) __asm__("_ZN18Unk_JointModifiers11GetModifierEi");
+void sub_0a0d200(Unk_JointModifiers* p, ptrdiff_t delta, uintptr_t lo, uintptr_t hi) __asm__("_ZN18Unk_JointModifiers8RelocateElmm");
+void sub_0a0d2c0(Unk_JointModifiers* p) __asm__("_ZN18Unk_JointModifiers8Update28Ev");
+void sub_0a0d350(Unk_JointModifiers* p) __asm__("_ZN18Unk_JointModifiers8Update30Ev");
+void sub_0a0d3e0(Unk_JointModifiers* p) __asm__("_ZN18Unk_JointModifiers8Update38Ev");
+// t1ps4 ai/joint-modifiers/weapon-modifier.cpp (TU 243): new weapon modifier (type 5), same prototype as the definition.
+class Unk_WeaponModifier;
+Unk_WeaponModifier* sub_0206c40(Process* pOwner, Unk_JointModRecord* pRecord);   // 0x206c40
+// ---- end play-1 ----
+
 #endif // UNK_JOINT_MODIFIERS_H

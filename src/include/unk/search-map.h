@@ -936,4 +936,37 @@ void  sub_085a520(Unk_SearchMapGrid* pGrid, Unk_SearchMapBitArray* pOut);  // fi
 void  sub_08612e0(Unk_SearchMapGrid* pGrid, const Unk_SearchMapBitArray* pMask, const __m128* pSrc,
                   __m128* pDst, float lambdaFactor);
 
+// ---- play-7: exposure-map.cpp (TU 866) 0x852190, called by player-base.cpp 0x469eb0 ----
+// One request, copied member by member into the entry (entry +0x20..+0x1b0 above) [V 0x852330..0x85250a].
+struct Unk_ExposureMapObserver   // 0x30 bytes
+{
+    Unk_Vec4          m_pos;     // +0x00 [V]
+    Unk_Vec4          m_rot;     // +0x10 [V 0x46a640] only set by the player's slot +0x980
+    Unk_NavMeshHandle m_hMesh;   // +0x20 [V]
+    float             field_28;  // +0x28 [V] 0
+    float             field_2c;  // +0x2c [V] 40 / 50 / 20
+
+    Unk_ExposureMapObserver() { m_hMesh.m_id.m_index = 0; m_hMesh.m_id.m_iPoly = 0; m_hMesh.m_id.m_unique = 0; }
+};
+struct Unk_ExposureMapRequest    // 0x1c0 bytes
+{
+    Unk_ExposureMapObserver m_observers[8];   // +0x000 [V]
+    uint32_t                m_numObservers;   // +0x180 [V]
+    float                   field_184;        // +0x184 [V]
+    uint8_t                 pad_188[8];
+    Unk_Vec4                m_center;         // +0x190 [V]
+    int32_t                 m_frame;          // +0x1a0 [V] frame stamp of the last result
+    uint32_t                pad_1a4;
+    Unk_NavMeshHandle       m_hMesh;          // +0x1a8 [V]
+    uint8_t                 field_1b0;        // +0x1b0 [V]
+    uint8_t                 pad_1b1[3];
+    int32_t                 field_1b4;        // +0x1b4 [V] 0x20
+    uint8_t                 pad_1b8[8];
+
+    Unk_ExposureMapRequest() : m_frame(0) { m_hMesh.m_id.m_index = 0; m_hMesh.m_id.m_iPoly = 0; m_hMesh.m_id.m_unique = 0; }
+};
+static_assert(sizeof(Unk_ExposureMapRequest) == 0x1c0, "Unk_ExposureMapRequest size");
+bool sub_0852190(Unk_ExposureMapMgr* pMgr, uint32_t id, const Unk_ExposureMapRequest* pRequest);   // 0x852190 store a request; false without the id
+// ---- end play-7 ----
+
 #endif // UNK_SEARCH_MAP_H
