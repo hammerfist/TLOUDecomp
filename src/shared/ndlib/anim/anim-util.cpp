@@ -1,4 +1,4 @@
-// shared/src/ndlib/anim/anim-util.cpp (TU 1100, 0x9e3ed0..0x9e5e1c, 29 functions; 23 here).
+// shared/src/ndlib/anim/anim-util.cpp (TU 1100, 0x9e3ed0..0x9e5e1c, 29 functions; 27 here).
 // Reconstruction by o55-ndanim-9.  Path from the assert strings of
 // ComputePhaseToTravelDistance ('distance < 1000.0f').
 //
@@ -7,9 +7,10 @@
 // horizontal travel between two phases of the align channel, rebinding instance frames to
 // world space, anim-track lookups, and a joint rotation update.  Types in unk/anim-layer.h.
 //
-// Not reconstructed (left out, claims released): ComputePhaseToTravelDistance 0x9e40b0,
-// ComputePhaseToMatchDistance 0x9e4600, sub_09e48f0, sub_09e4bd0, GetPhaseForAlignPosition
-// 0x9e50c0 (phase searches over the align channel), and Unk_14eb130::vf_18 0x9e5880 (1294 bytes).
+// o55-ndanim-25 added the phase searches ComputePhaseToTravelDistance 0x9e40b0,
+// ComputePhaseToMatchDistance 0x9e4600, sub_09e48f0 and GetPhaseForAlignPosition 0x9e50c0.
+// Still not reconstructed: sub_09e4bd0 (1259 bytes, rotated ap-ref BoundFrame; acosf / _FSin) and
+// Unk_14eb130::vf_18 0x9e5880 (1294 bytes).
 #include <stddef.h>
 #include <stdint.h>
 #include <immintrin.h>
@@ -20,6 +21,9 @@
 #include "unk/bound-frame.h"   // Locator, BoundFrame, Unk_Binding, UnkQ_Mul
 #include "unk/gamelib-anim.h"  // sub_09fa7c0
 #include "unk/anim-layer.h"
+#include <math.h>              // fabsf (o55-ndanim-25)
+
+#define ANIM_UTIL_FILE "c:/perforce/discbot02/t1ps4final-1.11/shared/src/ndlib/anim/anim-util.cpp"
 
 static_assert(sizeof(Unk_AnimLocatorSample) == 0x30, "layout");
 static_assert(sizeof(Unk_AnimTrack) == 0x20, "layout");
@@ -43,6 +47,58 @@ struct Unk_9e5280_Arg
 // @func 0x009e3ed0 sym=_ZL11sub_09e3ed0PcmPKcz
 // @func 0x009e3f90 sym=_ZL11sub_09e3f90PKcibS0_z
 ND_TU_STATIC_HELPERS(sub_09e3ed0, sub_09e3f90)
+
+// o55-ndanim-25.  Phase reached from `phase` after travelling `distance` along the align
+// channel 0x76655cc5, stepping with sub_09dc150 until the distance is used up (<= 1e-4) or stops
+// changing (< 1e-5).  Each step is limited to at most phase + clip+0x24 * clip+0x1c * endFrames
+// (only when clampToEnd; name INFERRED) and to at least phase + frameStep * clip+0x24 minus the
+// wraps so far; a result >= 1 wraps by -1 and counts a wrap.  Returns the phase plus the wraps.
+// @func 0x009e40b0
+float ComputePhaseToTravelDistance(const Unk_9f99e0_Entry* pAnim, bool clampToEnd, float phase, float distance,
+                                   float frameStep, float endFrames)
+{
+    RECON_ASSERT(distance < 1000.0f, "distance < 1000.0f", ANIM_UTIL_FILE, "ComputePhaseToTravelDistance", 0x1c);
+    float wraps = 0.0f;
+    float result = phase;
+    if (pAnim) {
+        const Unk_9f99e0_Clip* pClip = pAnim->field_28;
+        const float span = frameStep * pClip->field_24;
+        const void* pChannel = sub_09f2960(pAnim, 0x76655cc5);
+        const float limit = phase + span;
+        if (clampToEnd) {
+            while (distance > 1e-4f) {
+                const float prev = distance;
+                float p = sub_09dc150(pChannel, &distance, result);
+                const float end = pClip->field_24 * pClip->field_1c * endFrames + phase;
+                p = p < end ? p : end;
+                const float lo = limit - wraps;
+                p = p > lo ? p : lo;
+                result = p;
+                if (p >= 1.0f) {
+                    result = p - 1.0f;
+                    wraps += 1.0f;
+                }
+                if (fabsf(distance - prev) < 1e-5f)
+                    break;
+            }
+        } else {
+            while (distance > 1e-4f) {
+                const float prev = distance;
+                float p = sub_09dc150(pChannel, &distance, result);
+                const float lo = limit - wraps;
+                p = p > lo ? p : lo;
+                result = p;
+                if (p >= 1.0f) {
+                    result = p - 1.0f;
+                    wraps += 1.0f;
+                }
+                if (fabsf(distance - prev) < 1e-5f)
+                    break;
+            }
+        }
+    }
+    return result + wraps;
+}
 
 // Blended align locator of the state layer `layerId` (Unk_14eb130 over every instance).
 // @func 0x009e42e0
@@ -115,6 +171,106 @@ Unk_14eb130::~Unk_14eb130()
 {
 }
 
+// o55-ndanim-25.  Horizontal (x, z) length of channel channelId (0: the align channel
+// 0xeb87513f) at a phase, through sub_09f3640.
+static inline float AnimUtil_ChannelXZLength(uint32_t skelId, Unk_AnimChannelRequest* pReq,
+                                            Unk_AnimJointSqt* pSqt, float phase)
+{
+    pReq->m_phase = phase;
+    sub_09f3640(skelId, pReq, pSqt);
+    const __m128 d = _mm_mul_ps(pSqt->m_trans.m, pSqt->m_trans.m);
+    return _mm_cvtss_f32(UnkV_SafeSqrt(_mm_add_ps(UnkV_Splat0(d), UnkV_Splat2(d))));
+}
+
+// Phase in [minPhase, phase] at which the channel's horizontal distance is closest to
+// targetDistance: steps back from phase by frameStep * clip+0x24 and interpolates inside the step
+// that brackets the target.  Same algorithm as ComputePhaseToMatchDistanceCached (TU 1090), which
+// tail-calls this one when the range is not cached.
+// @func 0x009e4600
+float ComputePhaseToMatchDistance(const Unk_9f99e0_Entry* pAnim, uint32_t channelId, float targetDistance,
+                                  float frameStep, float minPhase, float phase)
+{
+    RECON_ASSERT(targetDistance < 1000.0f, "targetDistance < 1000.0f", ANIM_UTIL_FILE,
+                 "ComputePhaseToMatchDistance", 0x8a);
+    if (!pAnim)
+        return minPhase;
+
+    Unk_AnimChannelRequest req;
+    // UNRESOLVED: req.field_00 is not written (as in the other callers).
+    req.m_pAnim = (Unk_9f99e0_Entry*)pAnim;
+    req.m_channel = channelId ? channelId : 0xeb87513f;
+    req.field_18 = 0;
+    req.field_20 = 0;
+    req.field_21 = 0;
+    Unk_AnimJointSqt sqt;
+    const uint32_t skelId = pAnim->m_skelId;
+    float prevDist = AnimUtil_ChannelXZLength(skelId, &req, &sqt, phase);
+
+    const float phaseStep = frameStep * pAnim->field_28->field_24;
+    float curPhase = phase - phaseStep;
+    float bestPhase = minPhase;
+    if (curPhase >= minPhase) {
+        float bestDiff = 3.4028234663852886e+38f;
+        float prevPhase = phase;
+        do {
+            const float dist = AnimUtil_ChannelXZLength(skelId, &req, &sqt, curPhase);
+            const float lo = prevDist < dist ? prevDist : dist;
+            const float hi = prevDist > dist ? prevDist : dist;
+            float clamped = lo <= targetDistance ? targetDistance : lo;
+            clamped = targetDistance <= hi ? clamped : hi;
+            const float diff = fabsf(clamped - targetDistance);
+            if (bestDiff >= diff) {
+                float t = (clamped - prevDist) / (dist - prevDist);
+                t = t > 0.0f ? t : 0.0f;
+                t = t < 1.0f ? t : 1.0f;
+                bestPhase = curPhase * t + (1.0f - t) * prevPhase;
+                bestDiff = diff;
+            }
+            if (curPhase == minPhase)
+                break;
+            prevPhase = curPhase;
+            const float next = curPhase - phaseStep;
+            curPhase = minPhase > next ? minPhase : next;
+            prevDist = dist;
+        } while (curPhase >= minPhase);
+    }
+    return bestPhase;
+}
+
+// First phase from startPhase, stepping forward by frameStep * clip+0x24 (capped at endPhase),
+// at which the channel's horizontal distance equals (exact compare) the one at endPhase;
+// endPhase when none does or when endPhase <= startPhase; startPhase without an anim.  No callers.
+// @func 0x009e48f0
+float sub_09e48f0(const Unk_9f99e0_Entry* pAnim, uint32_t channelId, float frameStep, float startPhase,
+                  float endPhase)
+{
+    if (!pAnim)
+        return startPhase;
+
+    Unk_AnimChannelRequest req;
+    // UNRESOLVED: req.field_00 is not written (as in the other callers).
+    req.m_pAnim = (Unk_9f99e0_Entry*)pAnim;
+    req.m_channel = channelId ? channelId : 0xeb87513f;
+    req.field_18 = 0;
+    req.field_20 = 0;
+    req.field_21 = 0;
+    Unk_AnimJointSqt sqt;
+    const uint32_t skelId = pAnim->m_skelId;
+    const float endDist = AnimUtil_ChannelXZLength(skelId, &req, &sqt, endPhase);
+    if (!(endPhase > startPhase))
+        return endPhase;
+
+    const float phaseStep = frameStep * pAnim->field_28->field_24;
+    float curPhase = startPhase;
+    do {
+        if (AnimUtil_ChannelXZLength(skelId, &req, &sqt, curPhase) == endDist)
+            return curPhase;
+        const float next = curPhase + phaseStep;
+        curPhase = endPhase < next ? endPhase : next;
+    } while (endPhase > curPhase);
+    return endPhase;
+}
+
 // Horizontal (x, z) distance between the align channel (0xeb87513f) positions at two phases.
 // @func 0x009e4ad0
 float sub_09e4ad0(const Unk_9f99e0_Entry* pAnim, float phase0, float phase1)
@@ -141,6 +297,33 @@ float sub_09e4ad0(const Unk_9f99e0_Entry* pAnim, float phase0, float phase1)
     d = _mm_mul_ps(d, d);
     __m128 sq = _mm_add_ps(UnkV_Splat0(d), UnkV_Splat2(d));
     return _mm_cvtss_f32(UnkV_SafeSqrt(sq));
+}
+
+// o55-ndanim-25.  Phase in [0, maxPhase], stepping by frameStep * clip+0x24, at which the align
+// channel (0xeb87513f, sub_09dc800 relative to the frame's world locator) comes closest to *pPos
+// (3D distance); 0 when maxPhase < 0.  The first closest sample wins.
+// @func 0x009e50c0
+float GetPhaseForAlignPosition(uint32_t skelId, const Unk_9f99e0_Entry* pAnim, const Unk_Vec4* pPos,
+                               BoundFrame* pApRef, float maxPhase, float frameStep)
+{
+    RECON_ASSERT(pAnim != NULL, "pAnim != NULL", ANIM_UTIL_FILE, "GetPhaseForAlignPosition", 0x12d);
+    float bestPhase = 0.0f;
+    if (maxPhase >= 0.0f) {
+        float bestDist = 3.4028234663852886e+38f;
+        float phase = 0.0f;
+        do {
+            const Locator apRef = pApRef->GetLocatorWs();
+            Locator loc;
+            sub_09dc800(skelId, pAnim, &apRef, 0xeb87513f, &loc, false, phase);
+            const __m128 d = _mm_sub_ps(loc.m_pos.m, pPos->m);
+            const float dist = _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3(d, d)));
+            if (dist < bestDist)
+                bestPhase = phase;
+            bestDist = dist < bestDist ? dist : bestDist;
+            phase += frameStep * pAnim->field_28->field_24;
+        } while (maxPhase >= phase);
+    }
+    return bestPhase;
 }
 
 // (pCur->m_10 - *pStart) / 300 / duration, at most 1; 0 when the difference is not positive;

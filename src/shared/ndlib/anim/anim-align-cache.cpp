@@ -7,9 +7,9 @@
 // instance g_1721c50 (static initialiser 0x9d6e60).  Inline helpers from the header
 // '.\ndlib/anim/anim-align-cache.h' (FromLocator out of line, PhaseStart / PhaseEnd inlined).
 //
-// Not reconstructed (left out, claims released): 0x9d4a00 (2959 bytes, fills an entry by
-// sampling a channel), ReadCachedChannel 0x9d5c20, 0x9d6770 (cached channel read + locator
-// transform), ComputePhaseToMatchDistanceCached 0x9d6b10.
+// o55-ndanim-25 added the remaining four: TryCacheAnim 0x9d4a00 (name from its asserts),
+// ReadCachedChannel 0x9d5c20, sub_09d6770 (cached channel relative to an ap ref) and
+// ComputePhaseToMatchDistanceCached 0x9d6b10.
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
@@ -21,6 +21,8 @@
 #include "unk/simd-vec.h"      // sub_0c6e5d0 (IsNormal)
 #include "unk/bound-frame.h"   // Locator
 #include "unk/anim-layer.h"    // Unk_AnimAlignCache
+#include "unk/ndphys.h"        // sub_09d4130, Unk_RetargetEntry (o55-ndanim-25)
+#include <math.h>              // floorf, fabsf
 
 #define ANIM_ALIGN_CACHE_FILE   "c:/perforce/discbot02/t1ps4final-1.11/shared/src/ndlib/anim/anim-align-cache.cpp"
 #define ANIM_ALIGN_CACHE_H_FILE ".\\ndlib/anim/anim-align-cache.h"
@@ -59,6 +61,52 @@ static inline bool IsFinite(const Unk_Vec4& p)
     const __m128 exp = _mm_castsi128_ps(_mm_set1_epi32(0x7f800000));
     const __m128 xyz = _mm_permute_ps(p.m, 0xa4);
     return _mm_movemask_ps(_mm_cmpeq_ps(_mm_and_ps(xyz, exp), exp)) == 0;
+}
+
+// o55-ndanim-25.  The cache lock held for a scope: TryCacheAnim and ReadCachedChannel release it
+// on every return path (`xchg [this], 0` before each ret).  INFERRED form (a scoped guard).
+struct AACLockGuard
+{
+    Unk_SpinLock* m_pLock;
+    explicit AACLockGuard(Unk_SpinLock* pLock) : m_pLock(pLock) { Unk_SpinLockAcquire(&m_pLock->m_word); }
+    ~AACLockGuard() { Unk_SpinLockRelease(&m_pLock->m_word); }
+};
+
+// Clamp to [0, 1] as compiled in TryCacheAnim: the upper test is on x itself, so NaN gives 1.
+// [V 0x9d4ae9..0x9d4aff]
+static inline float AAC_Clamp01(float x)
+{
+    const float t = 0.0f <= x ? x : 0.0f;
+    return x <= 1.0f ? t : 1.0f;
+}
+
+// Half to float as ReadCachedChannel decodes it: no denormals, exponent 31 forced to infinity
+// with the mantissa kept.  [V 0x9d5d7d..0x9d6041]
+static inline float AAC_HalfToFloat(int16_t h16)
+{
+    const uint32_t h = (uint32_t)(int32_t)h16;
+    const uint32_t em = h & 0x7fff;
+    const uint32_t mag = em ? (em << 13) + 0x38000000u : 0;
+    const uint32_t inf = em > 0x7bff ? 0x7f800000u : 0;
+    const uint32_t u = ((h << 16) & 0x80000000u) | inf | mag;
+    float f;
+    memcpy(&f, &u, 4);
+    return f;
+}
+
+// Packed locator to locator (inverse of FromLocator); the position's w lane comes out as y, as
+// in the image (vinsertps of the y half into lane 3).  The rotation is normalised, falling back
+// to the identity (0x1157410 = (0, 0, 0, 1)) when its squared length is not above 1e-30.
+static inline Locator AAC_Unpack(const Unk_AACPackedLocator& p)
+{
+    const float px = AAC_HalfToFloat((int16_t)p.m_pos[0]);
+    const float py = AAC_HalfToFloat((int16_t)p.m_pos[1]);
+    const float pz = AAC_HalfToFloat((int16_t)p.m_pos[2]);
+    const __m128 pos = _mm_setr_ps(px, py, pz, py);
+    const __m128 q = _mm_setr_ps(AAC_HalfToFloat((int16_t)p.m_rot[0]), AAC_HalfToFloat((int16_t)p.m_rot[1]),
+                                 AAC_HalfToFloat((int16_t)p.m_rot[2]), AAC_HalfToFloat((int16_t)p.m_rot[3]));
+    const __m128 rot = UnkV_NormalizeOr(q, UnkV_Dot4(q, q), _mm_setr_ps(0.0f, 0.0f, 0.0f, 1.0f));
+    return Locator(pos, rot);
 }
 
 // Inline in anim-align-cache.h.  [V 0x9d6577..0x9d6630]
@@ -123,6 +171,114 @@ bool Unk_AnimAlignCache::sub_09d4920(uint16_t maxEntries, uint16_t maxLocators)
 // @func 0x009d49f0
 void Unk_AnimAlignCache::sub_09d49f0()
 {
+}
+
+// Samples channelId of pAnim over [phaseStart, phaseEnd] (clamped to [0, 1]) into a new entry; an
+// entry already covering the range makes it a no-op, one covering part of it is evicted and its
+// range merged in.  Old entries are evicted from the front until the entry and its locators fit.
+// The 'PhaseStart' message prints the clamped phaseStart, not phaseStartToUse (as the image does).
+// @func 0x009d4a00
+bool Unk_AnimAlignCache::TryCacheAnim(const Unk_9f99e0_Entry* pAnim, uint32_t channelId, float phaseStart,
+                                      float phaseEnd)
+{
+    RECON_ASSERT(*m_pSentinal == kAACSentinalVal, "*m_pSentinal == kAACSentinalVal", ANIM_ALIGN_CACHE_FILE,
+                 "TryCacheAnim", 0x56);
+    AACLockGuard lock(&m_lock);
+
+    if (!pAnim || !pAnim->field_28 || pAnim->field_28->field_22 == 0)
+        return false;
+    const void* pChannel = sub_09f2960(pAnim, channelId);
+    if (!pChannel)
+        return false;
+
+    phaseStart = AAC_Clamp01(phaseStart);
+    phaseEnd = AAC_Clamp01(phaseEnd);
+    if (phaseEnd - phaseStart < 0.0f)
+        return false;
+
+    const uint32_t key = sub_09d5590(pAnim, channelId);
+    float phaseStartToUse = phaseStart;
+    float phaseEndToUse = phaseEnd;
+    const int32_t index = sub_09d55a0(key);
+    if (index >= 0) {
+        const Unk_AACEntry& entry = m_pEntries[index];
+        const float ps = entry.PhaseStart();
+        const float pe = entry.PhaseEnd();
+        if (ps <= phaseStart && pe >= phaseEnd)
+            return true;
+        phaseStartToUse = phaseStart < ps ? phaseStart : ps;
+        phaseEndToUse = phaseEnd > pe ? phaseEnd : pe;
+        EvictEntry(index);
+    }
+
+    RECON_ASSERT(*m_pSentinal == kAACSentinalVal, "*m_pSentinal == kAACSentinalVal", ANIM_ALIGN_CACHE_FILE,
+                 "TryCacheAnim", 0x88);
+    if (m_numEntries >= m_maxEntries && !sub_09d5900())
+        return false;
+    RECON_ASSERT(*m_pSentinal == kAACSentinalVal, "*m_pSentinal == kAACSentinalVal", ANIM_ALIGN_CACHE_FILE,
+                 "TryCacheAnim", 0x90);
+
+    const uint16_t numSamples = pAnim->field_28->field_22;
+    const uint32_t lastSample = numSamples - 1;
+    phaseStartToUse = AAC_Clamp01(phaseStartToUse);
+    phaseEndToUse = AAC_Clamp01(phaseEndToUse);
+    uint32_t firstSample = (uint32_t)floorf(phaseStartToUse * (float)lastSample);
+    uint32_t endSample = (uint32_t)__builtin_ceilf(phaseEndToUse * (float)lastSample);
+    if ((float)firstSample / (float)lastSample > phaseStartToUse)
+        firstSample = 0;
+    if ((float)endSample / (float)lastSample < phaseEndToUse) {
+        endSample++;
+        if (endSample >= lastSample)
+            endSample = lastSample;
+    }
+
+    if (m_numLocators > m_maxLocators)
+        return false;
+    const uint32_t numLocators = endSample - firstSample + 1;
+    while (m_numLocators + numLocators > m_maxLocators) {
+        if (m_numEntries == 0)
+            return false;
+        sub_09d5900();   // spins forever when m_pEntries is NULL (original behaviour)
+    }
+
+    Unk_AACEntry& newEntry = m_pEntries[m_numEntries];
+    newEntry.m_key = key;
+    newEntry.m_locatorStart = m_numLocators;
+    newEntry.m_numLocators = (uint16_t)numLocators;
+    newEntry.m_firstSample = (uint16_t)firstSample;
+    newEntry.m_numSamples = numSamples;
+    RECON_ASSERTF(newEntry.PhaseStart() <= phaseStartToUse, "newEntry.PhaseStart() <= phaseStartToUse",
+                  ANIM_ALIGN_CACHE_FILE, "TryCacheAnim", 0xbe, "%f > %f (%s %d + %d / %d)",
+                  (double)newEntry.PhaseStart(), (double)phaseStart, pAnim->field_00, firstSample,
+                  numLocators, (uint32_t)numSamples);
+    RECON_ASSERTF(newEntry.PhaseEnd() >= phaseEndToUse, "newEntry.PhaseEnd() >= phaseEndToUse",
+                  ANIM_ALIGN_CACHE_FILE, "TryCacheAnim", 0xbf, "%f < %f (%s %d + %d / %d)",
+                  (double)newEntry.PhaseEnd(), (double)phaseEndToUse, pAnim->field_00, firstSample,
+                  numLocators, (uint32_t)numSamples);
+
+    Unk_AnimChannelRequest req;
+    req.m_pAnim = (Unk_9f99e0_Entry*)pAnim;
+    req.m_channel = channelId;
+    req.m_phase = 0.0f;
+    req.field_18 = 0;
+    req.field_20 = 0;
+    req.field_21 = 0;
+    for (uint32_t i = 0; i != numLocators; i++) {
+        const uint32_t outputIndex = m_numLocators + i;
+        RECON_ASSERTF(outputIndex < m_maxLocators, "outputIndex < m_maxLocators", ANIM_ALIGN_CACHE_FILE,
+                      "TryCacheAnim", 0xc6, "Loc bounds error %d + %d >= %d", (uint32_t)m_numLocators, i,
+                      (uint32_t)m_maxLocators);
+        req.m_phase = (float)(firstSample + i) * pAnim->field_28->field_24;
+        Unk_AnimJointSqt xform;
+        sub_09f2c40(&req, pChannel, &xform);
+        const Locator loc(xform.m_trans.m, xform.m_rot.m);
+        m_pLocators[outputIndex].FromLocator(loc);
+    }
+    m_numLocators += numLocators;
+    m_numEntries += 1;
+    RECON_ASSERT(*m_pSentinal == kAACSentinalVal, "*m_pSentinal == kAACSentinalVal", ANIM_ALIGN_CACHE_FILE,
+                 "TryCacheAnim", 0xd4);
+    return true;
 }
 
 // @func 0x009d5590
@@ -214,6 +370,55 @@ void Unk_AACPackedLocator::FromLocator(const Locator& loc)
     m_rot[3] = FloatToHalf(_mm_cvtss_f32(_mm_permute_ps(r.m, 0xff)));
 }
 
+// Locator of the cached channel at phase: the two cached samples around phase * (numSamples - 1),
+// position lerped and rotation blended through sub_0cd19b0.  When skelId names another skeleton
+// than the anim's and their retarget entry has field_22 == 0, the position is scaled by the
+// entry's field_24.  False (pOut untouched) when the channel is not cached or phase lies outside
+// the cached samples.  The first argument is the cache (free function as declared for
+// pose-matching.cpp; the image passes it in rdi like a this pointer).
+// @func 0x009d5c20
+bool ReadCachedChannel(Unk_AnimAlignCache* pCache, uint32_t skelId, const Unk_9f99e0_Entry* pAnim,
+                       uint32_t channelId, Locator* pOut, float phase)
+{
+    AACLockGuard lock(&pCache->m_lock);
+    if (!pAnim)
+        return false;
+    const int32_t index = pCache->sub_09d55a0(pCache->sub_09d5590(pAnim, channelId));
+    if ((uint32_t)index >= pCache->m_numEntries)
+        return false;
+
+    const Unk_AACEntry& entry = pCache->m_pEntries[index];
+    const float sample = (float)(uint32_t)(entry.m_numSamples - 1) * phase;
+    const float sampleLo = floorf(sample);
+    if ((float)entry.m_firstSample > sampleLo)
+        return false;
+    const float sampleHi = __builtin_ceilf(sample);
+    if (sampleHi > (float)(entry.m_firstSample + entry.m_numLocators - 1))
+        return false;
+
+    const Unk_AACPackedLocator* pLocators = pCache->m_pLocators;
+    const Locator hi = AAC_Unpack(
+        pLocators[entry.m_locatorStart + (uint16_t)((int32_t)sampleHi - entry.m_firstSample)]);
+    const Locator lo = AAC_Unpack(
+        pLocators[entry.m_locatorStart + (uint16_t)((int32_t)sampleLo - entry.m_firstSample)]);
+    const Unk_Vec4 t(_mm_set1_ps(sample - sampleLo));
+    __m128 pos = _mm_add_ps(lo.m_pos.m, _mm_mul_ps(t.m, _mm_sub_ps(hi.m_pos.m, lo.m_pos.m)));
+    const Unk_Vec4 rot = sub_0cd19b0(lo.m_rot, hi.m_rot, t);
+
+    if (skelId != 0 && pAnim->m_skelId != skelId) {
+        const Unk_RetargetEntry* pRetarget = sub_09d4130(pAnim->m_skelId, skelId);
+        if (pRetarget && pRetarget->field_22 == 0)   // INFERRED form: origin + (pos - origin) * scale
+            pos = _mm_add_ps(_mm_mul_ps(_mm_set1_ps(pRetarget->field_24), pos), _mm_setzero_ps());
+    }
+    if (pOut) {
+        pOut->m_pos = pos;
+        pOut->m_rot = rot;
+    }
+    RECON_ASSERT(*pCache->m_pSentinal == kAACSentinalVal, "*m_pSentinal == kAACSentinalVal",
+                 ANIM_ALIGN_CACHE_FILE, "ReadCachedChannel", 0x10b);
+    return true;
+}
+
 // True when the cache holds the channel of pAnim and phase lies in the cached phase range.
 // @func 0x009d64b0
 bool Unk_AnimAlignCache::sub_09d64b0(const void* pAnim, uint32_t channelId, float phase)
@@ -242,6 +447,106 @@ void Unk_AnimAlignCache::sub_09d66e0()
     while (m_numEntries != 0)
         sub_09d5900();
     Unk_SpinLockRelease(&m_lock.m_word);
+}
+
+// Locator of channelId at phase relative to *pApRef.  From the cache: apRef * inverse(channel)
+// (rotation renormalised), with x mirrored when `mirror` is set; failing that, for channels other
+// than 0x76655cc5, apRef * (channel 0x76655cc5) from the cache (no mirroring on that path); else
+// *pOut = *pApRef and the uncached sub_09dc800.  Roles [I]; 'mirror' name INFERRED from the
+// negated x (position x, rotation x and w).
+// @func 0x009d6770
+bool sub_09d6770(uint32_t skelId, const Unk_9f99e0_Entry* pAnim, const Locator* pApRef, uint32_t channelId,
+                 bool mirror, Locator* pOut, float phase)
+{
+    if (!pOut)
+        return false;
+
+    Locator chan;
+    if (ReadCachedChannel(&g_1721c50, skelId, pAnim, channelId, &chan, phase)) {
+        const __m128 invRot = UnkQ_Conj(chan.m_rot.m);
+        const __m128 invPos = UnkQ_Rotate(invRot, _mm_sub_ps(_mm_setzero_ps(), chan.m_pos.m));
+        const __m128 apRot = pApRef->m_rot.m;
+        __m128 pos = _mm_add_ps(UnkQ_Rotate(apRot, invPos), pApRef->m_pos.m);
+        __m128 rot = UnkQ_Mul(apRot, invRot);
+        rot = _mm_mul_ps(rot, UnkV_RsqrtNR(UnkV_Dot4(rot, rot)));
+        if (mirror) {
+            pos = _mm_blend_ps(pos, _mm_xor_ps(UnkV_Splat0(pos), _mm_set1_ps(-0.0f)), 1);
+            rot = _mm_blend_ps(rot, _mm_sub_ps(_mm_setzero_ps(), rot), 9);
+        }
+        pOut->m_pos = pos;
+        pOut->m_rot = rot;
+        return true;
+    }
+
+    if (channelId != 0x76655cc5) {
+        Locator align;
+        if (ReadCachedChannel(&g_1721c50, skelId, pAnim, 0x76655cc5, &align, phase)) {
+            const __m128 apRot = pApRef->m_rot.m;
+            pOut->m_pos = _mm_add_ps(pApRef->m_pos.m, UnkQ_Rotate(apRot, align.m_pos.m));
+            pOut->m_rot = UnkQ_Mul(apRot, align.m_rot.m);
+            return true;
+        }
+    }
+    *pOut = *pApRef;
+    return sub_09dc800(skelId, pAnim, pApRef, channelId, pOut, mirror, phase);
+}
+
+// Phase in [minPhase, phase] at which the horizontal (xz) distance of the cached channel is
+// closest to targetDistance, stepping back from phase by frameStep * clip +0x24 and
+// interpolating inside the step that brackets the target.  Falls back to the uncached
+// ComputePhaseToMatchDistance when either end is not cached; minPhase when a read fails.
+// @func 0x009d6b10
+float ComputePhaseToMatchDistanceCached(const Unk_9f99e0_Entry* pAnim, uint32_t channelId, float targetDistance,
+                                        float frameStep, float minPhase, float phase)
+{
+    RECON_ASSERT(targetDistance < 1000.0f, "targetDistance < 1000.0f", ANIM_ALIGN_CACHE_FILE,
+                 "ComputePhaseToMatchDistanceCached", 0x1d8);
+    if (!pAnim || !pAnim->field_28 || pAnim->field_28->field_22 < 2)
+        return minPhase;
+
+    const uint32_t channel = channelId ? channelId : 0xeb87513f;
+    if (!g_1721c50.sub_09d64b0(pAnim, channel, minPhase) || !g_1721c50.sub_09d64b0(pAnim, channel, phase))
+        return ComputePhaseToMatchDistance(pAnim, channel, targetDistance, frameStep, minPhase, phase);
+
+    const uint32_t skelId = pAnim->m_skelId;
+    Locator loc;
+    if (!ReadCachedChannel(&g_1721c50, skelId, pAnim, channel, &loc, phase))
+        return minPhase;
+
+    const float phaseStep = frameStep * pAnim->field_28->field_24;
+    float curPhase = phase - phaseStep;
+    float bestPhase = minPhase;
+    if (curPhase >= minPhase) {
+        const __m128 sq0 = _mm_mul_ps(loc.m_pos.m, loc.m_pos.m);
+        float prevDist = _mm_cvtss_f32(UnkV_SafeSqrt(_mm_add_ps(UnkV_Splat0(sq0), UnkV_Splat2(sq0))));
+        float bestDiff = 3.4028234663852886e+38f;
+        float prevPhase = phase;
+        do {
+            if (!ReadCachedChannel(&g_1721c50, skelId, pAnim, channel, &loc, curPhase))
+                return minPhase;
+            const __m128 sq = _mm_mul_ps(loc.m_pos.m, loc.m_pos.m);
+            const float dist = _mm_cvtss_f32(UnkV_SafeSqrt(_mm_add_ps(UnkV_Splat0(sq), UnkV_Splat2(sq))));
+            const float lo = prevDist < dist ? prevDist : dist;
+            const float hi = prevDist > dist ? prevDist : dist;
+            float clamped = lo <= targetDistance ? targetDistance : lo;
+            clamped = targetDistance <= hi ? clamped : hi;
+            const float diff = fabsf(clamped - targetDistance);
+            if (bestDiff >= diff) {
+                float t = (clamped - prevDist) / (dist - prevDist);
+                t = t > 0.0f ? t : 0.0f;
+                t = t < 1.0f ? t : 1.0f;
+                bestPhase = curPhase * t + (1.0f - t) * prevPhase;
+                bestDiff = diff;
+            }
+            if (curPhase == minPhase)
+                break;
+            prevPhase = curPhase;
+            const float next = curPhase - phaseStep;
+            curPhase = minPhase > next ? minPhase : next;
+            prevDist = dist;
+        } while (curPhase >= minPhase);
+    }
+    return bestPhase;
 }
 
 // The global cache (bss 0x1721c50).  Its static initialiser is the constructor, inlined.

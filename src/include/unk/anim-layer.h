@@ -1962,6 +1962,9 @@ public:
     bool     sub_09d5900();                                                 // 0x9d5900 evict entry 0
     bool     sub_09d64b0(const void* pAnim, uint32_t channelId, float phase);   // 0x9d64b0 phase cached
     void     sub_09d66e0();                                                 // 0x9d66e0 evict all (locked)
+    // o55-ndanim-25: samples channelId of pAnim over [phaseStart, phaseEnd] into a new entry.
+    bool     TryCacheAnim(const struct Unk_9f99e0_Entry* pAnim, uint32_t channelId, float phaseStart,
+                          float phaseEnd);                                  // 0x9d4a00 [N]
 };
 
 // ---------------------------------------------------------------------------
@@ -2405,11 +2408,11 @@ void     sub_0a199d0(Unk_JointChainBase* pChain, const Unk_JointChainLimitSel* p
 // Joint chain with an explicit parent table (vtable 0x14eb760, 15 slots; constructor 0xa1a010
 // sets type +0x18 = 1).  0x48 bytes.  Used by Unk_ArmIkRig (armik.cpp).  Slot signatures not
 // listed here are UNRESOLVED; the functions not marked are not reconstructed.  (o55-ndanim-10)
+// o55-ndanim-24: the original class is JointTree (assert message 'this variant of Init() it not
+// intended to be used for JointTree', '.\ndlib/anim/ik/joint-chain.h', 0xa1a8ba); placeholder kept.
 class Unk_JointChain_14eb760 : public Unk_JointChainBase
 {
 public:
-// o55-ndanim-24: the original class is JointTree (assert message 'this variant of Init() it not
-// intended to be used for JointTree', '.\ndlib/anim/ik/joint-chain.h', 0xa1a8ba); placeholder kept.
     Unk_JointChain_14eb760();                                           // 0xa1a010
     virtual bool Init(Process* pObj);                                   // 0  0xa1a890
     virtual ~Unk_JointChain_14eb760();                                  // 1, 2  0xa1a050, 0xa1a090
@@ -3798,3 +3801,85 @@ Locator  sub_0a196a0(Unk_JointChainBase* pChain, int joint);                    
 void     sub_0a19730(Unk_JointChainBase* pChain, int joint, Unk_Mat44* pOut);   // 0xa19730 joint matrix of the owner's joint cache
 void     sub_0a19d50(Unk_JointChainBase* pChain, int joint, const Locator& parentWs); // 0xa19d50 world locator from a given parent
 void     sub_0a1a000(Unk_JointChain* pChain);                                   // 0xa1a000 empty [V 0x6edd6a]
+
+// ---------------------------------------------------------------------------
+// anim-align-cache.cpp (TU 1090), appended by o55-ndanim-25.
+// ---------------------------------------------------------------------------
+// TU 1107 (not reconstructed): samples the channel data pChannel (sub_09f2960) of the request
+// (same Unk_AnimChannelRequest as sub_09f3640: reads +0x08, +0x10, +0x14, +0x18, +0x20, +0x21
+// [V 0x9f2c5a..0x9f35cb]) into *pOut (TryCacheAnim uses rotation and translation).  Return
+// UNRESOLVED (unused).
+void sub_09f2c40(const Unk_AnimChannelRequest* pReq, const void* pChannel, Unk_AnimJointSqt* pOut);
+// Locator of channelId at phase placed relative to *pApRef (from the cache when possible, else
+// sub_09d6770 falls back to sub_09dc800).  [V 0x9d6770]
+bool sub_09d6770(uint32_t skelId, const struct Unk_9f99e0_Entry* pAnim, const Locator* pApRef,
+                 uint32_t channelId, bool mirror, Locator* pOut, float phase);   // 0x9d6770
+float ComputePhaseToMatchDistanceCached(const struct Unk_9f99e0_Entry* pAnim, uint32_t channelId,
+                                        float targetDistance, float frameStep, float minPhase,
+                                        float phase);   // 0x9d6b10 [N]
+
+// anim-util.cpp (TU 1100), appended by o55-ndanim-25.
+// nd-anim-util.cpp (TU 1095, not reconstructed): the phase reached from `phase` after travelling
+// *pDistance along the channel data pChannel; *pDistance is updated with what is left [I].
+// Reads rdi, rsi, xmm0; float return [V abi 0x9dc150, use at 0x9e419e].
+float sub_09dc150(const void* pChannel, float* pDistance, float phase);   // 0x9dc150
+float ComputePhaseToTravelDistance(const struct Unk_9f99e0_Entry* pAnim, bool clampToEnd, float phase,
+                                   float distance, float frameStep, float endFrames);   // 0x9e40b0 [N]
+float sub_09e48f0(const struct Unk_9f99e0_Entry* pAnim, uint32_t channelId, float frameStep,
+                  float startPhase, float endPhase);   // 0x9e48f0
+float GetPhaseForAlignPosition(uint32_t skelId, const struct Unk_9f99e0_Entry* pAnim, const Unk_Vec4* pPos,
+                               BoundFrame* pApRef, float maxPhase, float frameStep);   // 0x9e50c0 [N]
+
+// anim-mgr.cpp (TU 1116), appended by o55-ndanim-25.
+// Parameter block of the three AsyncObjectUpdate_* jobs (job argument), 0x28 bytes: sub_0a01970
+// writes +0x00, +0x08, +0x20 [V 0xa019af..0xa019ce]; the jobs read the rest [V 0xa003dd..0xa00444].
+struct Unk_AnimMgrJobParams
+{
+    void*                 m_pAnimControl;   // +0x00 [V] pAnim->m_10
+    Unk_AnimData*         m_pAnim;          // +0x08 [V]
+    float                 m_dt;             // +0x10 [V] times pAnim->m_08 for the step [I name]
+    bool                  m_14;             // +0x14 [V] set: skip the step and the owner callbacks
+    uint8_t               pad_15[3];
+    void*                 m_18;             // +0x18 [V] handed to sub_0a032d0
+    struct Unk_JobHandle* m_pCounter;       // +0x20 [V] decremented when the job ends
+};
+// Cursor block handed to sub_0a01970 through sub_09ffcc0 (pData): three job-declaration cursors
+// and the parameter-block cursor [V 0xa0197d..0xa019be].
+struct Unk_AnimMgrJobCursor
+{
+    Unk_JobDesc*          m_pStep;     // +0x00 [V] AsyncObjectUpdate_AnimStep_Job declarations
+    Unk_JobDesc*          m_pBlend;    // +0x08 [V] AsyncObjectUpdate_AnimBlend_Job
+    Unk_JobDesc*          m_pJoint;    // +0x10 [V] AsyncObjectUpdate_JointBlend_Job
+    uint64_t              pad_18;
+    Unk_AnimMgrJobParams* m_pParams;   // +0x20 [V]
+};
+// Argument of sub_0a032d0 (anim-mgr.cpp, not reconstructed: 4128 bytes) as the blend jobs build
+// it [V 0xa0049f..0xa004bf, 0xa00597..0xa005b0].  +0x00 not written.  Roles UNRESOLVED.
+struct Unk_AnimMgrBlendArgs
+{
+    uint32_t      pad_00;
+    uint32_t      m_04;     // +0x04 [V] 0 (anim blend) / 1 (joint blend)
+    uint8_t       m_08;     // +0x08 [V] g_1524d10 byte +0x2d
+    uint8_t       m_09;     // +0x09 [V] job params m_14
+    uint8_t       m_0a;     // +0x0a [V] 0, then 1 for the second anim-blend pass (flag 0x800)
+    uint8_t       pad_0b[5];
+    void*         m_10;     // +0x10 [V] job params m_18
+    Unk_AnimData* m_pAnim;  // +0x18 [V]
+    uint8_t       pad_20[0x10];   // INFERRED: the jobs' frames hold 0x30 bytes for it [V 0xa00489]
+};
+void sub_0a032d0(Unk_AnimMgrBlendArgs* pArgs);   // 0xa032d0 (not reconstructed; return UNRESOLVED, unused)
+// anim-control.cpp (TU 1114, not reconstructed): begin the step (calls
+// Unk_AnimControl::BeginStepInternal); reads rdi, xmm0 [V abi 0x9fae40].
+void sub_09fae40(void* pAnimControl, float dt);   // 0x9fae40
+void sub_09fae60(void* pAnimControl, float dt);   // 0x9fae60 (anim-control.cpp, same prototype)
+void AsyncObjectUpdate_AnimStep_Job(uint64_t arg);     // 0xa003d0 [N]
+void AsyncObjectUpdate_AnimBlend_Job(uint64_t arg);    // 0xa00480 [N]
+void AsyncObjectUpdate_JointBlend_Job(uint64_t arg);   // 0xa00570 [N]
+void sub_0a01970(Unk_AnimData* pAnim, void* pData);    // 0xa01970 (Unk_AnimDataFn; pData: Unk_AnimMgrJobCursor)
+bool sub_0a03170(const Unk_AnimMgr* pMgr, const Unk_AnimData* pAnim);   // 0xa03170
+void sub_09ff600(Unk_AnimMgr* pMgr);   // 0x9ff600 clear bitmap 6
+void AnimateDisabledObjectJob(uint64_t arg);   // 0xa01bf0 [N] (anim-mgr.cpp; arg: Unk_AnimDisabledJob, file-local there)
+// TU 1205's g_17697a0 viewed as the U64 pair copied ([1] = [0]) before each owner callback
+// (anim-mgr.cpp 0x9fe986, 0xa01b9b); same view as game-player.h and process.cpp.  Not in
+// unk/process.h because tu_1205.cpp defines it there with its own struct type.
+extern uint64_t g_17697a0[2];
