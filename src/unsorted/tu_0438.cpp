@@ -5,6 +5,7 @@
 // instance g_1520050.  Its Init registers a menu control-clicked handler (control
 // 0x908b3894) that resets the object and, when it is active (network game and either the
 // flag g_151f734+0xb4 or state 3), calls sub_03e71a0.  Names are placeholders.
+#include "unk/menu-click.h"
 #include <stddef.h>
 #include <stdint.h>
 
@@ -13,8 +14,6 @@
 
 // menuhost.cpp (TU 380): the menu host and its control-clicked handlers.
 extern uint8_t g_158d680[];
-typedef void (*Unk_ControlClickedFn)();
-void AddControlClickedHandler(void* pHost, U32 controlId, Unk_ControlClickedFn fn, void* pUser);
 
 extern uint8_t g_15dee08[];   // net game state; byte +0x32 set in network games
 extern uint8_t g_151f734[];
@@ -47,7 +46,7 @@ extern Unk_NetHelper_14b2980 g_1520050;
 
 // @func 0x00411da0
 // Control-clicked handler (registered by Init).
-static void sub_0411da0()
+static void sub_0411da0(const int32_t*)
 {
     g_1520050.Reset();
 }

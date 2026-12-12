@@ -39,7 +39,7 @@
 // to the in-TU 0x645a20, inlined in the image), 0x6454e0 (tiered fill sprite; written with
 // calls to the in-TU 0x646a10, inlined in the image), 0x645a70 (team panel: count, player
 // slots with a pop-in overlay, respawn pips; file-local function static Tu623_TeamStamps).
-// Overlays Tu623_TexSrc / Tu623_TeamPanel are file-local (INFERRED beyond the touched offsets).
+// Overlays Tu623_TexSrc / Tu623_TeamPanel are in unk/menu-score.h (INFERRED beyond the touched offsets).
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>            // strncpy
@@ -56,6 +56,7 @@
 #include "unk/movie.h"         // sub_0bac160, Unk_NdTextRun
 #include "unk/corelib-math.h"  // sub_0c6ee60
 #include "unk/game-net.h"      // g_15d5d40, g_15c3b60, GetMeNetPlayerTracker, sub_0384e30, ...
+#include "unk/menu-score.h"
 #include "unk/game-hud.h"      // HudMsg32, sub_0612a30 (render-68)
 #include "unk/bound-frame.h"   // Locator, UnkQ_InvRotate (render-68)
 #include "unk/ndlib-gui.h"     // Unk_HudTextParams, sub_0bae030 (render-68)
@@ -109,7 +110,6 @@ struct Tu623_IconRec
 
 struct Tu623_TextRun;
 float sub_0644c50(void* ctx, const Tu623_TextRun* pRun);
-bool  sub_063de70(void* pBatch, bool draw, Unk_HudVec2 off);   // 0x63de70 (render-78) [V abi: rdi, esi, xmm0 (vec2); al]
 void  sub_0644e10(void* p, bool b);               // 0x644e10 (not reconstructed) [V abi: rdi not read, esi]
 void  sub_06454e0(uint8_t* p);                    // 0x6454e0 (not reconstructed) [V abi: rdi]
 void  sub_0644460(const Tu623_Marker* pM, float scale, float alpha, Tu623_IconRec rec);
@@ -1894,35 +1894,6 @@ float sub_0644c70(uint8_t* pMsg, void* ctx, const Tu623_TextRun* pRun)
     return sub_0bac160(ctx, (const Unk_NdTextRun*)&run);
 }
 
-// File-local overlays added by render-77.
-//
-// Tu623_TexSrc: a 16-byte texture source handed to sub_0af9d10 (as Tu623_IconRec m_00).
-struct Tu623_TexSrc
-{
-    uint8_t m[0x10];
-};
-
-// Tu623_TeamPanel: the 0xe0-byte block 0x644e10 passes by value to 0x645a70 from the layout
-// block +0xc4 (own team) and +0x1a4 (other team) [V 0x6451ce..0x64524c, 0x64538f..0x64540d].
-// INFERRED beyond the offsets 0x645a70 touches.
-struct Tu623_TeamPanel
-{
-    Unk_HudVec2  m_00;       // +0x00 offset added to the position
-    Unk_HudVec2  m_08;       // +0x08 slot size
-    Unk_HudVec2  m_10;       // +0x10 shift scaled by (scale - 1)
-    Unk_HudVec2  m_18;       // +0x18 step per slot
-    Tu623_TexSrc m_20[4];    // +0x20 slot textures, team 0
-    Tu623_TexSrc m_60[4];    // +0x60 slot textures, other teams
-    Tu623_TexSrc m_a0;       // +0xa0 slot frame
-    Tu623_TexSrc m_b0;       // +0xb0 drawn over slots whose tracker passes sub_0384e30
-    Tu623_TexSrc m_c0;       // +0xc0 drawn behind the count when scale > 1
-    Unk_HudVec2  m_d0;       // +0xd0 size of that quad
-    Unk_HudVec2  m_d8;       // +0xd8 its offset
-};
-
-void sub_0645a70(void* pBatch, int32_t side, int32_t team, int32_t count, float scale, Unk_HudVec2 pos, float alpha,
-                 Unk_NetTeamInfo info, Unk_NdHudTextBox box, Tu623_TeamPanel panel);
-U32  sub_0645a20(U32 index);
 void sub_0646a10(const uint8_t* pRefs, int32_t a, int32_t b, const Unk_HudVec2* pPos, const Unk_HudVec2* pSize,
                  int32_t c, int32_t d, int32_t e);
 

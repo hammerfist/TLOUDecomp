@@ -1,4 +1,4 @@
-// t1ps4/src/game/menu/menutreasurescene.cpp (TU 375, 0x2fcc20..0x301345, 26 functions; 23 here).
+// t1ps4/src/game/menu/menutreasurescene.cpp (TU 375, 0x2fcc20..0x301345, 26 functions).
 // Path: the assert file string 'c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/menu/
 // menutreasurescene.cpp' (RegisterToFgDrawMgr 0x2fd150, 0x2fd2c1, 0x2fd2fd).
 // Reconstruction by o55-gmenu-1.
@@ -13,9 +13,8 @@
 // name), FgInstance::SetBones (inline of fg-instance.h emitted here, assert text).  Every other role
 // is INFERRED.
 //
-// Left out (released, not reconstructed): sub_02fdc90 (1765 bytes), sub_02fe610 (8291 bytes, the
-// scene update: actor want-load, SpawnProcess, RegisterToFgDrawMgr), sub_03006b0 (1970 bytes):
-// too large to reconstruct faithfully in this batch.
+#include "unk/sfx-process.h"
+#include "unk/process.h"
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
@@ -80,7 +79,8 @@ public:
 // sub_031bfe0).  Only the floats read here [V 0x2fe380..0x2fe5b1]; roles UNRESOLVED.
 struct Unk_TreasureSceneSettings
 {
-    uint8_t pad_000[0x510];
+    uint8_t pad_000[0x504];
+    float m_504, m_508, m_50c;
     float   m_510;   // +0x510 [V 0x2fe38f]
     float   m_514;   // +0x514 [V 0x2fe3a7] divisor of the +0x1e4.. rates
     float   m_518;   // +0x518 [V 0x2fe5b1]
@@ -88,6 +88,7 @@ struct Unk_TreasureSceneSettings
     float   pad_520;
     float   m_524;   // +0x524 [V 0x2fe3c3]
     float   m_528;   // +0x528 [V 0x2fe3bb]
+    float m_52c, m_530, m_534, m_538, m_53c, m_540, m_544, m_548, m_54c;
 };
 
 // Queued request, 0x28 bytes (stride [V 0x2fdb07]); fields from sub_02fd9d0's arguments.
@@ -165,12 +166,14 @@ public:
                           float f0, float f1, float f2, float f3);
     void      sub_02fdb60(bool b);
     void      sub_02fdbb0();
+    void      sub_02fdc90();
     void      sub_02fe380();
     void      sub_02fe450();
     void      sub_02fe540();
     void      sub_02fe590();
     void      sub_02fe5d0();
     bool      sub_0300680() const;
+    void      sub_03006b0();
     void      sub_0300e70();
     bool      sub_0300f40() const;
     bool      sub_0300f50() const;
@@ -182,18 +185,22 @@ public:
     Unk_CoverList<Unk_TreasureSceneItem> m_list;     // +0x38 'ListArray' [N]
     const char*                          m_name;     // +0x48 [V] mesh / level name
     bool                                 m_50;       // +0x50 [V] selects camera m_13f0 over m_1160
-    uint8_t                              pad_51[0x0b];
+    uint8_t                              pad_51[3];
+    uint32_t                             m_54, m_58;
     float                                m_5c;       // +0x5c [V] degrees [I]
     float                                m_60;       // +0x60
     float                                m_64;       // +0x64
-    uint8_t                              pad_68[8];
+    float                                m_68;  // uniform scale [V 0x2fdf8a]
+    uint32_t                             pad_6c;
     Unk_Mat44                            m_70;       // +0x70 [V] rotation (sub_02fdbb0)
     Unk_Mat44                            m_b0;       // +0xb0 [V]
     Unk_Mat44                            m_f0;       // +0xf0 [V]
     Unk_Mat44                            m_130;      // +0x130 [V]
     Unk_Mat44                            m_170;      // +0x170 [V]
     float                                m_1b0[6];   // +0x1b0 [V] sub_02fe380 / sub_02fe450
-    uint8_t                              pad_1c8[0x18];
+    float                                m_1c8, m_1cc;
+    float                                m_1d0, m_1d4;
+    float                                m_1d8, m_1dc;
     float                                m_1e0;      // +0x1e0 [V]
     float                                m_1e4;
     float                                m_1e8;
@@ -699,4 +706,401 @@ void FgInstance::SetBones(void* pBones, uint32_t numBones, bool b)
 // @func 0x00301340 sym=_ZN11Unk_14a7f10D0Ev
 Unk_14a7f10::~Unk_14a7f10()
 {
+}
+
+
+static void TreasureFrame(Unk_Mat44& m_70)
+{
+    const __m128 ew = _mm_setr_ps(0,0,0,1);
+    const __m128 q = sub_0c6e230(_mm_setr_ps(0,-1,0,0),_mm_setr_ps(0,0,-1,0),true).m;
+    const __m128 twice = q+q, square = q*twice;
+    const __m128 yzx = _mm_permute_ps(q,9), zxy = _mm_permute_ps(q,0x12);
+    const __m128 diag = _mm_set1_ps(1)-_mm_permute_ps(square,9)-_mm_permute_ps(square,0x12);
+    const __m128 plus = zxy*twice + yzx*UnkV_Splat3(twice);
+    const __m128 minus = yzx*twice - zxy*UnkV_Splat3(twice);
+    const __m128 zero = _mm_setzero_ps();
+    m_70.row[0] = _mm_blend_ps(_mm_blend_ps(_mm_blend_ps(plus,diag,1),minus,4),zero,8);
+    m_70.row[1] = _mm_blend_ps(_mm_blend_ps(_mm_blend_ps(diag,minus,1),plus,4),zero,8);
+    m_70.row[2] = _mm_blend_ps(_mm_blend_ps(_mm_blend_ps(minus,plus,1),diag,4),zero,8);
+    m_70.row[3] = _mm_blend_ps(ew,m_70.row[3].m,7);
+
+}
+
+// @func 0x002fdc90
+// [V] The preview model is scaled and rotated X, Y, Z in that order,
+// then transformed by the frame built from the two negative axes.
+void Unk_14a7f10::sub_02fdc90()
+{
+    const __m128 ex = _mm_setr_ps(1,0,0,0), ey = _mm_setr_ps(0,1,0,0);
+    const __m128 ez = _mm_setr_ps(0,0,1,0), ew = _mm_setr_ps(0,0,0,1);
+    auto rotateY = [&](float angle) {
+        float c = _FSin(angle,1), s = _FSin(angle,0);
+        Unk_Mat44 ry;
+        ry.row[0] = _mm_setr_ps(c,0,-s,0);
+        ry.row[1] = ey;
+        ry.row[2] = _mm_setr_ps(s,0,c,0);
+        ry.row[3] = ew;
+        return ry;
+    };
+    m_70 = rotateY(3.14159274f);
+    TreasureFrame(m_70);
+    const float radians = 0.0174532924f;
+    float cx = _FSin(m_5c*radians,1), sx = _FSin(m_5c*radians,0);
+    Unk_Mat44 rx, rz, scale;
+    rx.row[0] = ex;
+    rx.row[1] = _mm_setr_ps(0,cx,sx,0);
+    rx.row[2] = _mm_setr_ps(0,-sx,cx,0);
+    rx.row[3] = ew;
+    Unk_Mat44 ry = rotateY(m_60*radians);
+    float cz = _FSin(m_64*radians,1), sz = _FSin(m_64*radians,0);
+    rz.row[0] = _mm_setr_ps(cz,sz,0,0);
+    rz.row[1] = _mm_setr_ps(-sz,cz,0,0);
+    rz.row[2] = ez;
+    rz.row[3] = ew;
+    scale.row[0] = _mm_setr_ps(m_68,0,0,0);
+    scale.row[1] = _mm_setr_ps(0,m_68,0,0);
+    scale.row[2] = _mm_setr_ps(0,0,m_68,0);
+    scale.row[3] = ew;
+    m_70 = TreasureMul(TreasureMul(TreasureMul(TreasureMul(scale,rx),ry),rz),m_70);
+}
+
+
+// @func 0x003006b0
+// Recycle a nonempty preview queue. The selected HUD entry is appended
+// at the back, then the new front becomes the current request.
+void Unk_14a7f10::sub_03006b0()
+{
+    sub_02fd3f0();
+    for (uint32_t i = 1; i < m_list.m_size; ++i)
+        m_list.m_pData[i-1] = m_list.m_pData[i];
+    --m_list.m_size;
+    sub_0794ab0(g_1524a70.field_40, m_name, false);
+
+    const uint8_t* hud = (const uint8_t*)g_15ffd00->m_gameState;
+    auto selected = [hud]() {
+        const uint8_t* p = g_156abe0 + (int64_t)*(const int32_t*)(hud+0x1744)*0x21c0
+                           + (int64_t)*(const int32_t*)(hud+0x1748)*0x48;
+        return p + (sub_0626d10() ? 0xbb90 : 0x12d0);
+    };
+    Unk_TreasureSceneItem req;
+    memcpy(req.m_14, selected()+0x10, 12);
+    memcpy(req.m_14+3, selected()+0x1c, 4);
+    memcpy(&req.m_name, selected(), sizeof(req.m_name));
+    req.m_08 = true;
+    req.m_0c = 0;
+    req.m_10 = ~0u;
+    m_list.PushBack(req);
+
+    const auto& item = m_list.m_pData[0];
+    m_name = item.m_name;
+    m_50 = item.m_08;
+    m_54 = item.m_0c;
+    m_58 = item.m_10;
+    m_5c = item.m_14[0];
+    m_60 = item.m_14[1];
+    m_64 = item.m_14[2];
+    m_68 = item.m_14[3];
+    m_f0.row[0] = _mm_setr_ps(m_68,0,0,0);
+    m_f0.row[1] = _mm_setr_ps(0,m_68,0,0);
+    m_f0.row[2] = _mm_setr_ps(0,0,m_68,0);
+    m_f0.row[3] = _mm_setr_ps(0,0,0,1);
+
+    auto rotateZ = [](float angle) {
+        float c = _FSin(angle,1), s = _FSin(angle,0);
+        Unk_Mat44 m;
+        m.row[0] = _mm_setr_ps(c,s,0,0);
+        m.row[1] = _mm_setr_ps(-s,c,0,0);
+        m.row[2] = _mm_setr_ps(0,0,1,0);
+        m.row[3] = _mm_setr_ps(0,0,0,1);
+        return m;
+    };
+    if (m_1f0 == 1.0f) {
+        const float k = 0.0174532924f;
+        float cx = _FSin(m_5c*k,1), sx = _FSin(m_5c*k,0);
+        float cy = _FSin(m_60*k,1), sy = _FSin(m_60*k,0);
+        Unk_Mat44 x, y;
+        x.row[0] = _mm_setr_ps(1,0,0,0);
+        x.row[1] = _mm_setr_ps(0,cx,sx,0);
+        x.row[2] = _mm_setr_ps(0,-sx,cx,0);
+        x.row[3] = m_f0.row[3];
+        y.row[0] = _mm_setr_ps(cy,0,-sy,0);
+        y.row[1] = _mm_setr_ps(0,1,0,0);
+        y.row[2] = _mm_setr_ps(sy,0,cy,0);
+        y.row[3] = m_f0.row[3];
+        m_170 = TreasureMul(TreasureMul(x,y), rotateZ(m_64*k));
+    } else {
+        m_170.row[0] = _mm_setr_ps(1,0,0,0);
+        m_170.row[1] = _mm_setr_ps(0,1,0,0);
+        m_170.row[2] = _mm_setr_ps(0,0,1,0);
+        m_170.row[3] = m_f0.row[3];
+    }
+    m_208 = m_20c = m_210 = 0;
+    m_130 = rotateZ(0);
+    if (m_1f0 == m_16b8->m_510) {
+        m_1d0 = m_1d4 = 0;
+        m_1f4 = m_16b8->m_528;
+        m_1f8 = 0;
+    }
+    m_16b0 = true;
+}
+
+
+static Unk_Mat44 TreasureScale(float f)
+{
+    Unk_Mat44 m;
+    m.row[0] = _mm_setr_ps(f,0,0,0);
+    m.row[1] = _mm_setr_ps(0,f,0,0);
+    m.row[2] = _mm_setr_ps(0,0,f,0);
+    m.row[3] = _mm_setr_ps(0,0,0,1);
+    return m;
+}
+
+static Unk_Mat44 TreasureAxis(int axis, float angle)
+{
+    float c = _FSin(angle,1), s = _FSin(angle,0);
+    Unk_Mat44 m = TreasureScale(1);
+    if (axis == 0) {
+        m.row[1] = _mm_setr_ps(0,c,s,0);
+        m.row[2] = _mm_setr_ps(0,-s,c,0);
+    } else if (axis == 1) {
+        m.row[0] = _mm_setr_ps(c,0,-s,0);
+        m.row[2] = _mm_setr_ps(s,0,c,0);
+    } else {
+        m.row[0] = _mm_setr_ps(c,s,0,0);
+        m.row[1] = _mm_setr_ps(-s,c,0,0);
+    }
+    return m;
+}
+
+static Unk_Mat44 TreasureAngles(float x, float y, float z)
+{
+    auto rx = TreasureAxis(0,x);
+    auto ry = TreasureAxis(1,y);
+    auto rz = TreasureAxis(2,z);
+    return TreasureMul(TreasureMul(rx,ry),rz);
+}
+
+static float TreasureClamp(float x, float lo, float hi)
+{
+    x = x > lo ? x : lo;
+    return x < hi ? x : hi;
+}
+
+static float TreasureStick(float x, float dead)
+{
+    if (x < -dead) return TreasureClamp((x+1)/(1-dead),0,1)-1;
+    if (x > dead) return TreasureClamp((x-dead)/(1-dead),0,1);
+    return 0;
+}
+
+static void TreasureDecay(float& v, float drag)
+{
+    if (v > 0) v = v-drag > 0 ? v-drag : 0;
+    else if (v < 0) v = v+drag < 0 ? v+drag : 0;
+}
+
+// @func 0x002fe610
+// [V] Five states from the jump table at 0x10c9bd8. The two early
+// exits for an outstanding frame also skip the actor load request.
+void sub_02fe610(void* scene)
+{
+    auto& p = *static_cast<Unk_14a7f10*>(scene);
+    auto readInput = [](const void* input, int offset) {
+        float value;
+        memcpy(&value,(const uint8_t*)input+offset,4);
+        return value;
+    };
+    float dt = readInput(g_156a480,0x138);
+    float ticks = (float)(int32_t)g_156a480->field_130;
+    const float rad = 0.0174532924f;
+    if (p.m_1730) {
+        if (p.sub_0300680()) return;
+        p.sub_03006b0();
+        p.m_1730 = false;
+    }
+    auto loaded = [&]() {
+        auto* mgr = g_1524a70.field_48;
+        return sub_07a0260(mgr,StringToStringId(p.m_name,true));
+    };
+    switch (p.m_state) {
+    case 0:
+        sub_0794ab0(g_1524a70.field_40,p.m_name,false);
+        if (!p.m_list.m_size) {
+            p.m_name = "lake-ellie-backpack-hud";
+        } else {
+            const auto& item = p.m_list.m_pData[0];
+            p.m_name = item.m_name;
+            p.m_50 = item.m_08;
+            p.m_54 = item.m_0c;
+            p.m_58 = item.m_10;
+            p.m_5c = item.m_14[0];
+            p.m_60 = item.m_14[1];
+            p.m_64 = item.m_14[2];
+            p.m_68 = item.m_14[3];
+            p.m_state = 1;
+        }
+        break;
+    case 1: {
+        if (!p.m_name || !loaded() || p.sub_0300680()) break;
+        p.m_state = 2;
+        p.m_70 = TreasureAxis(1,3.14159274f);
+        p.m_1c8 = p.m_50 ? 0.f : 3.f;
+        p.m_1cc = p.m_1d0 = p.m_1d4 = p.m_1d8 = p.m_1dc = 0;
+        p.m_1f0 = 1;
+        p.m_1f4 = p.m_16b8->m_524;
+        p.m_1e0 = 1;
+        p.m_1e4 = p.m_1e8 = p.m_1ec = 0;
+        p.m_1b0[3] = p.m_1b0[4] = p.m_1b0[5] = 0;
+        p.m_1f8 = p.m_1fc = p.m_200 = p.m_204 = p.m_208 = p.m_20c = p.m_210 = 0;
+        p.m_130 = p.m_b0 = TreasureScale(1);
+        p.m_1680 = 1;
+        p.m_16b0 = false;
+        TreasureFrame(p.m_70);
+        p.m_170 = TreasureAngles(rad*p.m_5c,rad*p.m_60,rad*p.m_64);
+        p.m_f0 = TreasureScale(p.m_68);
+        p.m_1688 = g_156a480->field_130;
+        p.m_16ac = p.m_58;
+        p.RegisterToFgDrawMgr(p.m_name);
+        alignas(16) uint8_t info[0x220];
+        sub_07033f0(info,0xecccd00c,0);
+        sub_0a80bb0((Unk_ProcessSpawnInfo*)info,nullptr);
+        break;
+    }
+    case 2: {
+        float time = ticks/300.f;
+        if (!p.m_50) {
+            TreasureFrame(p.m_70);
+            p.m_1700 = 1;
+            if (time > (float)(int32_t)((uint32_t)p.m_1688+1500)/300.f) p.m_state = 3;
+            break;
+        }
+        auto* s = p.m_16b8;
+        auto* input = g_156a480;
+        float x = TreasureStick(readInput(input,0x838),s->m_52c);
+        float y = TreasureStick(readInput(input,0x83c),s->m_52c);
+        float speed = s->m_504, horizontal = rad*s->m_508, vertical = rad*s->m_50c;
+        p.m_1c8 = TreasureClamp(p.m_1c8+x*speed,-speed,speed);
+        float dx = dt*p.m_1c8;
+        p.m_1d8 += dx;
+        if (p.m_1d8 > horizontal) {
+            dx -= p.m_1d8-horizontal;
+            p.m_1d8 = horizontal;
+        } else if (p.m_1d8 < -horizontal) {
+            dx -= horizontal+p.m_1d8;
+            p.m_1d8 = -horizontal;
+        }
+        float waveX = _FSin(time*.7f,1);
+        p.m_1cc = TreasureClamp(p.m_1cc-y*speed,-speed,speed);
+        float dy = dt*p.m_1cc;
+        p.m_1dc -= dy;
+        if (p.m_1dc > vertical) {
+            dy += p.m_1dc-vertical;
+            p.m_1dc = vertical;
+        } else if (p.m_1dc < -vertical) {
+            dy += vertical+p.m_1dc;
+            p.m_1dc = -vertical;
+        }
+        float waveY = _FSin(time*.3f,1);
+        if (p.m_210 > 0 && p.m_20c > p.m_208) {
+            p.m_208 += dt*p.m_210;
+            if (p.m_208 >= p.m_20c) {
+                p.m_208 = p.m_20c == 6.28318548f ? 0.f : p.m_20c;
+                p.m_210 = 0;
+            }
+            p.m_130 = TreasureAxis(2,-p.m_208);
+        }
+        s = p.m_16b8;
+        TreasureDecay(p.m_1c8,dt*s->m_53c);
+        TreasureDecay(p.m_1cc,dt*s->m_540);
+        p.m_1680 += dt * -2.f;
+        if (p.m_1680 < 0) p.m_1680 = 0;
+        const uint8_t* hud = (const uint8_t*)g_15ffd00->m_gameState;
+        p.m_1700 = hud[0x174d] ? s->m_54c : 1.f;
+        if (p.m_1f0 == s->m_510) {
+            const uint8_t* slot = g_156abe0 + (int64_t)*(const int32_t*)(hud+0x1744)*0x21c0
+                                + (int64_t)*(const int32_t*)(hud+0x1748)*0x48;
+            if (slot[sub_0626d10() ? 0xbbb8 : 0x12f8] && !hud[0x174d]) {
+                s = p.m_16b8;
+                float u = TreasureStick(readInput(input,0x830),s->m_52c);
+                float v = TreasureStick(readInput(input,0x834),s->m_52c);
+                float f = s->m_538;
+                p.m_1d0 = TreasureClamp(p.m_1d0+u*f,-f,f);
+                p.m_1f4 = TreasureClamp(p.m_1f4-p.m_1d0*dt,s->m_528-s->m_530,s->m_528+s->m_530);
+                p.m_1d4 = TreasureClamp(p.m_1d4+v*f,-f,f);
+                p.m_1f8 = TreasureClamp(p.m_1f8-p.m_1d4*dt,-s->m_534,s->m_534);
+                TreasureDecay(p.m_1d0,dt*s->m_544);
+                TreasureDecay(p.m_1d4,dt*s->m_548);
+            }
+        }
+        bool up = p.m_1e4 > 0 && p.m_1e0 > p.m_1f0;
+        if (up || (p.m_1e4 < 0 && p.m_1f0 > p.m_1e0)) {
+            p.m_1f0 += dt*p.m_1e4;
+            p.m_1f4 += dt*p.m_1e8;
+            if (!up) p.m_1f8 += dt*p.m_1ec;
+            for (int i=0;i<3;i++) p.m_1b0[i] += dt*p.m_1b0[i+3];
+            if (up ? p.m_1f0 >= p.m_1e0 : p.m_1f0 <= p.m_1e0) {
+                p.m_1f0 = p.m_1e0;
+                p.m_1f4 = up ? p.m_16b8->m_528 : p.m_16b8->m_524;
+                if (!up) p.m_1f8 = p.m_1ec = 0;
+                p.m_1e4 = p.m_1e8 = 0;
+                p.m_1b0[3] = p.m_1b0[4] = p.m_1b0[5] = 0;
+                p.m_1d8 = p.m_1dc = 0;
+            }
+            p.m_170 = TreasureAngles(p.m_1b0[0],p.m_1b0[1],p.m_1b0[2]);
+            p.m_b0 = TreasureScale(p.m_1f0);
+            TreasureFrame(p.m_70);
+        }
+        auto ry = TreasureAxis(1,dt*(waveX*.015f)+dx);
+        auto rx = TreasureAxis(0,dt*(waveY*.01f)+dy);
+        p.m_70 = TreasureMul(p.m_70,TreasureMul(rx,ry));
+        if (!p.m_16b0) {
+            bool next = p.m_204 > 0 && p.m_200 > p.m_1fc;
+            if (next || (p.m_204 < 0 && p.m_1fc > p.m_200)) {
+                p.m_1fc += p.m_204*dt;
+                if (next ? p.m_1fc >= p.m_200 : p.m_1fc <= p.m_200) {
+                    if (p.m_200 == (next ? .5f : -.5f)) {
+                        p.m_1fc = next ? -.5f : .5f;
+                        if (next) p.m_200 = 0;
+                        if (p.sub_0300680()) {
+                            p.m_1730 = true;
+                            return;
+                        }
+                        p.sub_03006b0();
+                        p.m_1730 = false;
+                    } else if (p.m_200 == 0) {
+                        p.m_1fc = p.m_200;
+                        p.m_204 = 0;
+                    }
+                }
+            }
+        }
+        if (p.m_16b0 && loaded()) {
+            p.RegisterToFgDrawMgr(p.m_name);
+            p.m_16b0 = false;
+        }
+        break;
+    }
+    case 3:
+        if (p.m_1684 >= 1.f) {
+            p.m_1684 = 1.f;
+            p.m_state = 4;
+        }
+        break;
+    case 4:
+        if (!p.sub_0300680()) {
+            p.sub_02fd3f0();
+            if (p.m_list.m_size) {
+                for (uint32_t i=1;i<p.m_list.m_size;i++)
+                    p.m_list.m_pData[i-1] = p.m_list.m_pData[i];
+                --p.m_list.m_size;
+            }
+            p.m_state = 0;
+        }
+        break;
+    }
+    if (p.m_name) {
+        auto* registry = g_1524a70.field_40;
+        WantLoadInfo request(p.m_name);
+        AddActorWantLoad(registry,&request);
+    }
 }

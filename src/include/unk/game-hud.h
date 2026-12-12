@@ -436,4 +436,7 @@ BoundFrame* sub_0612d80(Unk_GameHud* pHud, int32_t id);
 bool sub_063f510(int32_t index);
 // ---- end render-82 ----
 
+
+bool sub_0610d70(Unk_GameHud*);
+bool sub_06473d0(); // [V] 0x3121c7
 #endif // UNK_GAME_HUD_H

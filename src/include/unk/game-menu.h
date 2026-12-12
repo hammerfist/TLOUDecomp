@@ -39,7 +39,7 @@ struct Unk_MenuSize
 
 // 0x28-byte colour transform built by sub_031a9b0 from the constant {1,1,1,1, 1,0,0,1, 0,0}
 // (0x10cb020) [V].  sub_031ac90 multiplies lanes 0-4 and 7 and adds lanes 5, 6, 8, 9 [V].
-// INFERRED role (multiply / add colour terms).  TU 381 (no path), not reconstructed.
+// INFERRED role (multiply / add colour terms).  TU 381 (no path).
 struct Unk_MenuColorXform
 {
     float m[10];
@@ -74,7 +74,7 @@ struct Unk_MenuClip
     uint32_t  m_textId;      // +0x60 [V] text id (sub_0be50f0); also a data-source key
     float     m_64;          // +0x64 [V] -> text colour xform lane 0
     float     m_68;          // +0x68 [V] -> item +0xbc
-    float     m_6c;          // +0x6c [V] -> item +0xa0
+    int32_t   m_6c;          // +0x6c [V] -> item +0xa0, image fitting mode
     Unk_Vec4f m_70;          // +0x70 [V] -> item +0x90
     bool      m_80;          // +0x80 [V] -> item +0xc0
     uint8_t   m_81;          // +0x81 [V] selectable [I]
@@ -93,7 +93,7 @@ struct Unk_MenuClip
     float     m_altF0;       // +0xf0 [V] alt of m_64
     float     m_altF4;       // +0xf4 [V] alt of m_68
     uint32_t  m_f8;          // +0xf8 [V] data-source key; non-zero selects sub_03061e0 in Draw
-    uint8_t   pad_fc[4];
+    int32_t   m_fc;          // +0xfc [V 0x307247] fallback count for repeated clips
 };
 
 // Clip page: the record LookupPointerOrDefault(control id) returns [V 0x307e8e, 0x307fe0].
@@ -131,14 +131,14 @@ struct Unk_MenuDrawItem
     Unk_MenuColorXform m_textColor; // +0x60 [V]
     const char*        m_text;      // +0x88 [V]
     Unk_Vec4f          m_90;        // +0x90 [V]
-    float              m_a0;        // +0xa0 [V]
+    int32_t            m_a0;        // +0xa0 [V] image fitting mode
     uint32_t           m_a4;        // +0xa4 [V]
     Unk_MenuPair       m_a8;        // +0xa8 [V]
     Unk_MenuPair       m_b0;        // +0xb0 [V]
     int32_t            m_index;     // +0xb8 [V] data index
     float              m_bc;        // +0xbc [V]
     bool               m_c0;        // +0xc0 [V] passed to sub_031ce40 (r8, movzx: a bool)
-    bool               m_c1;        // +0xc1 [V] cleared by the constructor
+    int8_t             m_c1;        // +0xc1 [V] signed quarter turns
     uint8_t            pad_c2[6];
 
     // Inline constructor [V 0x305fad..0x306047].  UNRESOLVED: +0x20 and +0x24 are cleared as
@@ -155,14 +155,14 @@ struct Unk_MenuDrawItem
         m_30 = 0;
         m_text = NULL;
         m_90.m[0] = 0.0f; m_90.m[1] = 0.0f; m_90.m[2] = 0.0f; m_90.m[3] = 0.0f;
-        m_a0 = 0.0f;
+        m_a0 = 0;
         m_a4 = 0;
         m_a8.m[0] = 0; m_a8.m[1] = 0;
         m_b0.m[0] = 0; m_b0.m[1] = 0;
         m_index = 0;
         m_bc = 0.0f;
         m_c0 = false;
-        m_c1 = false;
+        m_c1 = 0;
     }
 };
 
@@ -184,71 +184,114 @@ struct Unk_MenuDrawCtx
 };
 
 // ---- data source (menudatasource.cpp, TU 383), slot offsets [V] ---------------------------
+// 0x31a540 clears 0x1c bytes, last float read by 0x349540. [V]
+struct Unk_031a540
+{
+    uint8_t m_00[0x14];
+    float m_14; // column width [V 0x355bb0]
+    float m_18;
+};
+struct Unk_031cd10Params;
 class Unk_MenuDataSource
 {
 public:
-    virtual void vf_000();
-    virtual void vf_008();
+    uint32_t m_08, m_0c; // [V] copied id and cleared word at 0x34ba90
+
+    virtual int vf_000();
+    virtual void vf_008(int value);
     virtual void vf_010();
     virtual void vf_018();   // [V 0x338253] called by ~Control
     virtual void vf_020();
     virtual void vf_028();
-    virtual void vf_030();
+    virtual void vf_030(float* fade);
     virtual void vf_038();
-    virtual void vf_040();
-    virtual void vf_048();
-    virtual void vf_050();
-    virtual void vf_058();
-    virtual void vf_060();
+    virtual const char* vf_040();
+    virtual int vf_048();
+    virtual int vf_050();
+    virtual const char* vf_058(int a, int b);
+    virtual uint32_t vf_060(int index, int column);
     virtual void vf_068();
-    virtual void vf_070();
-    virtual void vf_078();
+    virtual Unk_031cd10Params vf_070(int index, uint32_t key);
+    virtual uint32_t vf_078(int index, uint32_t key);
     virtual void vf_080();
-    virtual void vf_088();
-    virtual void vf_090();
-    virtual void vf_098();
-    virtual void vf_0a0();
+    virtual void vf_088(int index, uint32_t key, uint32_t value); // [V 0x34db97]
+    virtual void vf_090(int oldValue, int newValue);
+    virtual void vf_098(int value);
+    virtual void vf_0a0(bool active);
     virtual void vf_0a8();
-    virtual void vf_0b0();
-    virtual void vf_0b8();
-    virtual void vf_0c0();
-    virtual void vf_0c8();
-    virtual void vf_0d0();
-    virtual void vf_0d8();
-    virtual void vf_0e0();
-    virtual void vf_0e8();
-    virtual void vf_0f0();
-    virtual void vf_0f8();
-    virtual void vf_100();
-    virtual void vf_108();
-    virtual void vf_110();
-    virtual void vf_118();
-    virtual void vf_120();
-    virtual void vf_128();
-    virtual void vf_130();
-    virtual void vf_138();
-    virtual void vf_140();
-    virtual void vf_148();
-    virtual void vf_150();
-    virtual void vf_158();
+    virtual bool vf_0b0();
+    virtual bool vf_0b8(int index);  // [V 0x34b8b0]
+    virtual float vf_0c0();
+    virtual float vf_0c8();
+    virtual float vf_0d0();
+    virtual float vf_0d8();
+    virtual float vf_0e0();
+    virtual bool vf_0e8();
+    virtual bool vf_0f0();
+    virtual float vf_0f8(int row);
+    virtual Unk_031a540 vf_100(int row, int column);
+    virtual const char* vf_108(int row, int column);
+    virtual Unk_031cd10Params vf_110(int row, int column);
+    virtual uint32_t vf_118(int row);
+    virtual int vf_120(int row);
+    virtual uint32_t vf_128();
+    virtual int vf_130();  // [V 0x349540] column count [I]
+    virtual bool vf_138();
+    virtual uint32_t vf_140(); // [V 0x33a1bf] packed colour
+    virtual uint32_t vf_148(int index);
+    virtual bool vf_150();
+    virtual int32_t vf_158(uint32_t key);  // [V 0x307266] count, negative for fallback
     virtual int  vf_160(uint32_t id, int index);                 // [V 0x30596e] state [I]
     virtual bool vf_168(uint32_t id, int index);                 // [V 0x305a9e]
-    virtual void vf_170();
+    virtual bool vf_170(uint32_t key, int* index);  // [V 0x307a64]
     virtual bool vf_178(uint32_t id, int index, bool on);        // [V 0x305ec3]
-    virtual void vf_180();
+    virtual bool vf_180(uint32_t key, int index);  // [V 0x3072b3] selectable
     virtual void vf_188(uint32_t id, Unk_MenuDrawItem* pItem);   // [V 0x30576b]
-    virtual void vf_190();
+    virtual void vf_190(uint32_t key, int index);  // [V 0x307d26]
     virtual bool vf_198(uint32_t id, int index, int what);       // [V 0x307f2f]
+    virtual bool vf_1a0(uint32_t key, int index);  // [V 0x307c87]
 };
 
-// ---- menucontrol.cpp (TU 388), not reconstructed -------------------------------------------
+// Colour transform animated from m_from to m_to (TU 381).  Control embeds one at +0x20 (the
+// constructor 0x338150 calls sub_031ad50 on this + 0x20, 0x3383a0 calls sub_031ad30 on it) [V];
+// Control offsets +0x20, +0x48 and +0x70 are its m_from / m_to / m_t.  Role [I].
+struct Unk_MenuColorAnim
+{
+    Unk_MenuColorXform m_from;   // +0x00 [V]
+    Unk_MenuColorXform m_to;     // +0x28 [V]
+    float              m_t;      // +0x50 [V] 0..1 progress [I]
+    float              m_rate;   // +0x54 [V] 1 / duration [V 0x31ae8b]
+    int32_t            m_curve;  // +0x58 [V] 0..5, selects the easing (switch 0x31adbe)
+
+    void sub_031ad30(float dt);                                                     // 0x31ad30 advance
+    void sub_031ad50(const Unk_MenuColorXform* pTarget, int curve, float duration);  // 0x31ad50 start
+    Unk_MenuColorXform sub_031aec0() const;                                         // 0x31aec0 current [V sret]
+    float sub_031af80(int curve) const;                                             // 0x31af80 eased m_t
+};
+
+bool sub_031e3c0(Unk_MenuDataSource* p);  // TU 383 [V 0x33cd20]
+int sub_03203c0(Unk_MenuDataSource* p, int index); // TU 383 [V 0x34b4d0]
+int sub_031e3f0(Unk_MenuDataSource* p, int value);  // TU 383 [V 0x33cc70]
+bool sub_031e3a0(Unk_MenuDataSource* p);  // TU 383 [V 0x338686] nonempty text
+
+// ---- menucontrol.cpp (TU 388), partial -------------------------------------------
 
 // Object at Control +0x80 (returned by the non-inline getter sub_0338390) [V].
 struct Unk_MenuControlSettings
 {
-    uint8_t  pad_00[0x60];
+    uint8_t  pad_00[0x10];
+    uint32_t m_10;           // [V 0x33d6d0]
+    uint8_t  pad_14[4];
+    int32_t  m_18; // visible row limit [V 0x355f10]
+    uint8_t  pad_1c[0x14];
+    uint32_t m_30, m_34;     // [V 0x33d6d0]
+    uint8_t  pad_38[4];
+    uint32_t m_3c; // [V 0x34c23b] dropdown width
+    uint8_t  pad_40[0x20];
     uint16_t m_60;           // +0x60 [V 0x30823e] 0xffff / 0 tested
     int16_t  m_62;           // +0x62 [V 0x33869b]
+    int16_t  m_64;           // +0x64 [V 0x338f90]
+    int16_t  m_66;           // +0x66 [V 0x345e80]
 };
 
 // Control [N: __FUNCTION__ 'Control' of the constructor 0x338150, file menucontrol.cpp].
@@ -257,24 +300,24 @@ class Control
 {
 public:
     Control(uint32_t id, Unk_MenuDataSource* pDataSource, int a);   // 0x338150
-    virtual void vf_00();                                       // 0x338740
-    virtual void vf_08();                                       // 0x338800
-    virtual void vf_10();                                       // 0x3387a0
+    virtual Unk_MenuColorXform vf_00();                                       // 0x338740
+    virtual Unk_MenuColorXform vf_08();                                       // 0x338800
+    virtual Unk_MenuColorXform vf_10(const Unk_MenuColorXform* src);                                       // 0x3387a0
     virtual bool vf_18();                                       // 0x2fcb50
     virtual ~Control();                                         // 0x338230 / 0x338270
     virtual void vf_30(void* p);                                // 0x3383a0
     virtual void Draw(Unk_WindowContext* pWin, const Unk_MenuDrawCtx* pCtx);   // 0x3383e0 [N 'Draw' in the clip override]
-    virtual void vf_40();                                       // 0x2fcb60
+    virtual void vf_40(const float* rect);                                       // 0x2fcb60
     virtual Unk_MenuSize vf_48(const Unk_MenuDrawCtx* pCtx);   // 0x338630 [V sret]
     virtual void vf_50(bool b);                                 // 0x338a60
     virtual bool vf_58();                                       // 0x338320
     virtual int  vf_60();                                       // 0x36f030
     virtual int  vf_68();                                       // 0x3082b0 (inline, emitted in TU 379)
     virtual bool vf_70();                                       // 0x337640
-    virtual void vf_78();                                       // 0x3390a0
+    virtual bool vf_78();                                       // 0x3390a0
     virtual void vf_80();                                       // 0x2fcbc0
     virtual void vf_88();                                       // 0x2fcbd0
-    virtual void vf_90();                                       // 0x339100
+    virtual void vf_90(Unk_WindowContext*, const Unk_MenuDrawCtx*, const Unk_MenuColorXform*, const float*);                                       // 0x339100
 
     Unk_MenuControlSettings* sub_0338390() const;               // 0x338390 returns m_80
 
@@ -283,16 +326,16 @@ public:
     Unk_MenuDataSource* GetDataSource() const;
 
     bool                     m_08;       // +0x08 [V 0x307e44] active [I]
-    uint8_t                  pad_09[7];
+    uint8_t                  pad_09[3];
+    float                    m_0c;       // +0x0c [V 0x338710]
     uint32_t                 m_id;       // +0x10 [V] clip page id (LookupPointerOrDefault)
     uint8_t                  pad_14[4];
     Unk_MenuDataSource*      m_pDataSource;   // +0x18 [N assert 'm_pDataSource']
-    Unk_MenuColorXform       m_20;       // +0x20 [V]
-    Unk_MenuColorXform       m_48;       // +0x48 [V]
-    float                    m_70;       // +0x70 [V] 1.0
-    uint8_t                  pad_74[0xc];
+    Unk_MenuColorAnim        m_anim;     // +0x20 [V 0x338150]
+    uint8_t                  pad_7c[4];
     Unk_MenuControlSettings* m_80;       // +0x80 [V]
-    uint8_t                  pad_88[0x18];
+    void*                    m_88;       // +0x88 [V 0x338230, 0x36e790]
+    float                    m_90[4];    // +0x90 [V 0x3383e0]
     uint64_t                 m_a0;       // +0xa0 [V]
     int32_t                  m_a8;       // +0xa8 [V]
 };
@@ -363,7 +406,7 @@ extern Control*            g_158d360;   // control currently drawing [I]
 // the clip page 0x839c6fdb [V 0x30684f].  Owner TU UNRESOLVED.
 extern bool g_15d1a02;
 
-// ---- other menu helper TUs, not reconstructed ---------------------------------------------
+// ---- other menu helper TUs ---------------------------------------------
 Unk_MenuSize sub_032c5e0(const void* pTex);                    // TU 386: texture size [I] (sret [V])
 Unk_MenuSize sub_031ce40(void* pFont, const Unk_MenuColorXform* pXform, const char* text,
                          float wrap, bool a, bool b);          // TU 382: text size [I]
@@ -391,27 +434,11 @@ Unk_MenuColorXform* sub_031aae0(Unk_MenuColorXform* pDst, uint32_t id, float f);
 Unk_MenuColorXform sub_031ab10(const Unk_MenuColorXform* a, const Unk_MenuColorXform* b,
                                float t);                                            // 0x31ab10 blend [V sret]
 
-// Colour transform animated from m_from to m_to (TU 381).  Control embeds one at +0x20 (the
-// constructor 0x338150 calls sub_031ad50 on this + 0x20, 0x3383a0 calls sub_031ad30 on it) [V];
-// Control::m_20 / m_48 / m_70 above are its m_from / m_to / m_t.  Role [I].
-struct Unk_MenuColorAnim
-{
-    Unk_MenuColorXform m_from;   // +0x00 [V]
-    Unk_MenuColorXform m_to;     // +0x28 [V]
-    float              m_t;      // +0x50 [V] 0..1 progress [I]
-    float              m_rate;   // +0x54 [V] 1 / duration [V 0x31ae8b]
-    int32_t            m_curve;  // +0x58 [V] 0..5, selects the easing (switch 0x31adbe)
-
-    void sub_031ad30(float dt);                                                     // 0x31ad30 advance
-    void sub_031ad50(const Unk_MenuColorXform* pTarget, int curve, float duration);  // 0x31ad50 start
-    Unk_MenuColorXform sub_031aec0() const;                                         // 0x31aec0 current [V sret]
-    float sub_031af80(int curve) const;                                             // 0x31af80 eased m_t
-};
-
 float sub_0338110();                                    // TU 388: default animation duration [I] (InitControlSettings, then g_151b7f8 +0xc0) [V]
+uint32_t sub_0374930(uint32_t key, uint8_t alpha);
 Unk_MenuColor sub_0374850(uint32_t id, float scale);     // TU 390: colour looked up by id, lane 3 * scale [V sret]
 // ---- render-82 (callees of tu_0615.cpp 0x61d580) ----
-// TU 382 (no path, not reconstructed) 0x31c850: draws `text` through the menu host (g_158d680
+// TU 382 (no path) 0x31c850: draws `text` through the menu host (g_158d680
 // +0x10) with a colour transform into the 4-float rect; mode 1 / 2 add flag 2 / 8 to `flags`,
 // b / c / d add 4 / 0x20 / 0x40; pBox +0x08 is tested against 0 [V 0x31c850..0x31c8fe].  Roles
 // UNRESOLVED.
@@ -434,5 +461,108 @@ struct Unk_031cd10Params
     float    m_28;      // 1.0
 };
 // ---- end render-82 ----
+
+void sub_030f3a0(int action);   // TU 380, [V 0x307cc6]
+Unk_MenuSize sub_031cf30(void*, const Unk_MenuColorXform*, const Unk_031cd10Params*); // TU 382 [V] sret
+struct Unk_WindowContext;
+
+// Menu renderer (TU 382). TU 375 keeps the complete class local. Bind its nonvirtual
+// methods by their C++ linkage names until that declaration moves to this header.
+extern unsigned char vt_14a7f00[] __asm__("_ZTV11Unk_14a7f10"); // address point +0x10
+void sub_02fcc20(void*) __asm__("_ZN11Unk_14a7f1011sub_02fcc20Ev");
+void sub_02fd9d0(void*, const char*, bool, uint32_t, uint32_t, float, float, float, float) __asm__("_ZN11Unk_14a7f1011sub_02fd9d0EPKcbjjffff");
+void sub_02fdb60(void*, bool) __asm__("_ZN11Unk_14a7f1011sub_02fdb60Eb");
+void sub_02fe380(void*) __asm__("_ZN11Unk_14a7f1011sub_02fe380Ev");
+void sub_02fe450(void*) __asm__("_ZN11Unk_14a7f1011sub_02fe450Ev");
+void sub_02fe540(void*) __asm__("_ZN11Unk_14a7f1011sub_02fe540Ev");
+void sub_02fe590(void*) __asm__("_ZN11Unk_14a7f1011sub_02fe590Ev");
+void sub_02fe5d0(void*) __asm__("_ZN11Unk_14a7f1011sub_02fe5d0Ev");
+void sub_0300e70(void*) __asm__("_ZN11Unk_14a7f1011sub_0300e70Ev");
+bool sub_0300f40(const void*) __asm__("_ZNK11Unk_14a7f1011sub_0300f40Ev");
+bool sub_0300f50(const void*) __asm__("_ZNK11Unk_14a7f1011sub_0300f50Ev");
+void sub_0300f60(void*, void*) __asm__("_ZN11Unk_14a7f1011sub_0300f60EPv");
+
+void sub_02fdc90(void*) __asm__("_ZN11Unk_14a7f1011sub_02fdc90Ev");
+void sub_02fe610(void*);
+void sub_03729b0(void*);
+void sub_0373210(void*);
+bool sub_0373940(void*);
+bool sub_0373950(void*);
+void sub_03739a0(void*, uint32_t);
+void sub_0373960(void*);
+void sub_0371420(void*);
+void sub_03266f0(void*, void*);
+void sub_0326700(void*, float, float);
+void sub_031bb80(void*);
+void sub_031bc70(void*, Unk_WindowContext*);
+// Material names used by sub_031b2e0 [V]. Refer to original literals by address.
+extern const char g_10cb27b[];
+extern const char g_10cb29a[];
+extern const char g_10cb2b9[];
+extern const char g_10cb2da[];
+extern const char g_10cb2fe[];
+extern const char g_10cb326[];
+extern const char g_10cb353[];
+extern const char g_10cb381[];
+extern const char g_10cb3a8[];
+extern const char g_10cb3cc[];
+extern const char g_10cb3f3[];
+extern const char g_10cb40f[];
+extern const char g_10cb430[];
+extern const char g_10cb44c[];
+
+
+// TU 386 indexed quad geometry [V 0x334980, 0x334ce0]. Data remains in the image.
+extern const Unk_HudVec2 g_10cc260[8], g_10cc110[2], g_10cc2a0[8];
+extern const int32_t g_10cc3f0[48], g_10cc4b0[8];
+
+// TU 386 menu layout [V] +0x3c measured size, +0x6c written by TU 382 after layout.
+struct Unk_032c7a0
+{
+    Unk_031cd10Params params;
+    uint32_t pad_2c;
+    const char* text;
+    float scale;
+    Unk_MenuSize m_size;
+    uint32_t pad_44;
+    void* texture;
+    float fade;
+    Unk_MenuRect clip;
+    float overflow;
+    float m_68;
+    float m_6c;
+};
+static_assert(sizeof(Unk_032c7a0) == 0x70, "layout");
+const void* sub_03eb400(uint32_t id); // TU 424 lookup by key, dimensions at +0x1c, +0x20
+void sub_032c7a0(Unk_032c7a0*, const Unk_031cd10Params*, const char*, const Unk_MenuSize*,
+                 const Unk_MenuRect*, float);
+void sub_031c3c0(void*,void*,const Unk_HudVec2*,const Unk_HudVec2*,uint32_t,uint32_t);
+void sub_031c650(void*,void*,const Unk_HudVec2*,const Unk_HudVec2*,const Unk_HudVec2*,uint32_t);
+void sub_031d6a0(void*,void*,void*,const Unk_HudQuad*);
+void sub_031d740(void*,void*,void*,const Unk_HudQuad*);
+Unk_MenuColorXform sub_039ef00(const Unk_MenuColorXform*, float, float); // TU 406 [I] animated icon
+uint32_t sub_0337960(float alpha);
+void sub_039a0d0(void*,void*,uint32_t,const Unk_MenuRect*,float); // TU 405 [I] menu panel
+void sub_032d100(Unk_032c7a0*, void*, void*, const Unk_MenuSize*, uint32_t, float);
+void sub_031cb10(void*, void*, const Unk_MenuColorXform*, Unk_032c7a0*, const float*, int, int);
+void sub_0371380(void*, void*, bool);
+
+
+// TU 382 outline parameters [V 0x31d7d0].
+struct Unk_MenuBorder
+{
+    uint32_t m_index;
+    uint8_t pad_04[12];
+    Unk_Vec4f m_color;
+    float m_width, m_u, m_scale, m_2c;
+};
+struct Unk_HudQuad;
+struct Unk_031d7d0Point { float x, y, nx, ny; };
+void sub_031d7d0(void*, void*, const Unk_MenuBorder*, const Unk_031d7d0Point*, int);
+void sub_031daa0(void*, void*, const Unk_MenuBorder*, const Unk_MenuRect*, float);
+void sub_031c2b0(void*, void*, uint32_t, const Unk_HudQuad*);
+
+
+extern uint32_t g_15965b8; // [V] cleared at 0x373d4d
 
 #endif // UNK_GAME_MENU_H

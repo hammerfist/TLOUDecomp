@@ -727,4 +727,24 @@ float    sub_0722960(Unk_1622210* self, uint32_t hSound);   // 0x722960 (vf_1b0)
 uint32_t sub_0722b70(Unk_1622210* self, uint32_t hSound);   // 0x722b70 stream key of a sound
 int32_t  sub_070d410(Unk_1622210* self);                    // 0x70d410 ticks per second [I] (vf_1a0)
 
+
+// arm.cpp category settings used by the menu (TU 383, 0x31f300..0x31fb4b). [V] register usage.
+float sub_070d4b0(Unk_1622210* self, int category);
+void sub_070d480(Unk_1622210* self, int category, float value);
+void sub_070b1f0(Unk_1622210* self, int value);
+void sub_070b220(Unk_1622210* self, int value);
+void sub_070b290(Unk_1622210* self, int value);
+void sub_070b2b0(Unk_1622210* self, int value);
+void sub_070b2d0(Unk_1622210* self, int value);
+void sub_070b2f0(Unk_1622210* self, bool flag);
+
+// [V] Audio menu queries and adjustments, 0x31f540..0x31feab.
+bool sub_070c2b0(Unk_1622210* self, int value);
+int sub_070c310(Unk_1622210* self, int a, int b);
+void sub_070c3e0(Unk_1622210* self, int* lo, int* hi, int index);
+void sub_070c080(Unk_1622210* self, int* a, int* b, int* c, int mode);
+void sub_070be20(Unk_1622210* self, int mode, int a, int b, int c, int index);
+
+
+void sub_070b1c0(Unk_1622210* self); // TU 725
 #endif // UNK_SFX_PROCESS_H

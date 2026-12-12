@@ -5,6 +5,7 @@
 // A small message counter for the multiplayer mail menu.  Most functions have no
 // callers and no table references in the image; their roles are UNRESOLVED and the
 // class name Unk_NetEmail is INFERRED.
+#include "unk/menu-click.h"
 #include <stddef.h>
 #include <stdint.h>
 
@@ -20,8 +21,6 @@ I32 GetVersion(void* pMgr, I32 a, U32 b);
 
 // menuhost.cpp (TU 380): the menu host and its control-clicked handlers.
 extern uint8_t g_158d680[];
-typedef void (*Unk_ControlClickedFn)();
-void AddControlClickedHandler(void* pHost, U32 controlId, Unk_ControlClickedFn fn, void* pUser);
 
 struct Unk_NetEmailMsg
 {
@@ -74,7 +73,7 @@ void Unk_NetEmail::RemoveEmail()
 
 // @func 0x003c9010
 // Control-clicked handler registered below (empty).
-void sub_03c9010()
+void sub_03c9010(const int32_t*)
 {
 }
 

@@ -8,7 +8,7 @@
 // are pushed onto the HUD draw queue (g_181db90) as list items.
 //
 // Second batch by render-29: 0xaf8210..0xaf86a0, 0xaf95a0, 0xaf9970, 0xaf9ab0, 0xaf9d60,
-// 0xaf9f30 (nine-slice), 0xafa380, 0xafa3f0 and the static initialiser 0xafa480 (UNMAPPED, see
+// 0xaf9f30 (nine-slice), 0xafa380, 0xafa3f0 and the static initialiser 0xafa480 (see
 // there).  Batch code by render-35: Begin_Actual 0xaf8810, the quad append 0xaf8d40 and
 // End_Actual 0xaf90f0 (at the end of the file).  All 30 functions are now here.
 #include <stddef.h>
@@ -203,11 +203,11 @@ void sub_0af9680(Unk_HudQuadState* pState, void* tex0, const Unk_HudQuad* pQuad,
 
 // @func 0x00af9ce0
 // Sets two textures (32 callers).
-void sub_0af9ce0(Unk_HudQuadState* pState, void* tex0, void* tex1, const Unk_Vec4f* pColor)
+bool sub_0af9ce0(Unk_HudQuadState* pState, void* tex0, void* tex1, const Unk_Vec4f* pColor)
 {
     Unk_HudTextures textures;
     sub_0af8800(&textures, tex0, tex1, NULL, NULL);
-    sub_0af9830(pState, &textures, pColor);
+    return sub_0af9830(pState, &textures, pColor);
 }
 
 // @func 0x00af9d10
@@ -231,7 +231,7 @@ uint32_t g_181e630[4];
 bool     g_181e640;
 
 // File-static state built by the static initialiser 0xafa480 and used by the batch code
-// (0xaf8810 / 0xaf8d40, not reconstructed).  Roles UNRESOLVED; only the stored values are known.
+// (0xaf8810 / 0xaf8d40).  Roles UNRESOLVED; only the stored values are known.
 struct Hq_181e3f0 { uint64_t m_00; uint64_t m_08; };   // 0x10 bytes; +0x08 cleared [V]
 struct Hq_181e600 { uint32_t m_00[4]; uint8_t m_10[4]; };
 // INFERRED: external linkage; as statics with no reader in this build the compiler would drop
@@ -529,14 +529,15 @@ void sub_0afa3f0(void* pUnused, uint32_t x, uint32_t y, uint32_t w, uint32_t h)
     Hq_SetClip(x, y, w, h);
 }
 
-// @func 0x00afa480 sym=_GLOBAL__sub_I_hud_quad.cpp
-// Static initialiser: constructs the batch state.  INFERRED: written as the stores it makes;
-// the types are unknown.
-// UNRESOLVED: the project compiler folds these stores into static data (g_181e600 lands in
-// .data), so no _GLOBAL__sub_I_hud_quad.cpp is emitted and the marker stays UNMAPPED.  The
-// original ran them at start-up, which suggests non-trivial constructors in the real types.
-static void Hq_StaticInit()
+// @func 0x00afa480 sym=_ZL13Hq_StaticInitv
+// [V] Start-up clears the second qword of each record, installs the four input
+// descriptors and masks the current state. Preserve the dynamic initialization
+// even when the optimizer can fold the zero-initialized globals into .data.
+// [I] The original C++ types and constructor boundaries remain unknown.
+static void __attribute__((constructor, used)) Hq_StaticInit()
 {
+    // Force the observed load before the clears [V 0xafa480].
+    uint32_t previous = static_cast<volatile uint32_t&>(g_181e3e0);
     for (int i = 0; i < 32; i++)
         g_181e3f0[i].m_08 = 0;
     g_181e600.m_00[0] = 0x02100000;
@@ -547,10 +548,9 @@ static void Hq_StaticInit()
     g_181e600.m_10[1] = 0x30;
     g_181e600.m_10[2] = 0x10;
     g_181e600.m_10[3] = 2;
-    g_181e3e0 &= 0xffff8c;
+    g_181e3e0 = previous & 0xffff8c;
     g_181e3e4 = 0;
 }
-static struct Hq_StaticInitRunner { Hq_StaticInitRunner() { Hq_StaticInit(); } } s_hqStaticInit;
 
 // =============================================================================================
 // Batch code (render-35): Begin_Actual 0xaf8810, the quad append 0xaf8d40 and End_Actual

@@ -1398,4 +1398,7 @@ public:
     virtual StringId32 vf_2b0();                                        // +0x2b0 0x2b5910
 };
 
+// [I] Camera request from the multiplayer menu at 0x37214d.
+bool sub_074e7d0(Unk_CameraManager*, Unk_CameraConfigRef, U32, const Unk_CameraBlend*, const Unk_CameraStartInfo*);
+
 #endif // UNK_CAMERA_H
