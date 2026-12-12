@@ -8,8 +8,8 @@
 //
 // Names with image evidence: _SimpleProbeBatched, _SimpleProbe (assert function names).
 //
-// Left out (not reconstructed in this batch):
-//   0x924820 _SimpleProbe (797 bytes): ray or sphere single probe with a scoped temp job.
+// _SimpleProbe (phys7) uses the sphere job at or above g_152092c. The job must close
+// before the scoped allocation is released, but its destructor runs after that release.
 #include <stddef.h>
 #include <stdint.h>
 
@@ -251,6 +251,59 @@ float sub_09247e0(Unk_CastJob* pJob, Unk_Vec4 dir, Unk_ProbeResult* pResult)
 {
     float t = sub_0924610(pJob, dir, pResult);
     pJob->vf_20();
+    return t;
+}
+
+struct Unk_RayJobLocal
+{
+    __m128 m_data[0xd0 / 16];
+
+    Unk_RayJobLocal() { sub_0935bc0(Job()); }
+    ~Unk_RayJobLocal() { sub_0927c10(Job()); }
+    Unk_CastJob* Job() { return (Unk_CastJob*)m_data; }
+};
+
+// @func 0x00924820
+// UNRESOLVED: a6 and a7 are supplied by callers but unused here.
+float _SimpleProbe(const Unk_Vec4* pStart, const Unk_Vec4* pDir, void* pResult, const void* pFilter,
+                   float radius, bool a5, I32 a6, float a7)
+{
+    Unk_ProbeResult* result = static_cast<Unk_ProbeResult*>(pResult);
+    if (radius >= g_152092c) {
+        U16 flags = Unk_Dot3f(pDir->m, pDir->m) == 0.0f ? 0x12 : 2;
+        if (a5)
+            flags |= 0x20;
+        Unk_SphereJobLocal job;
+        U32 bytes = sub_0936f90(job.Job(), 1, 1, flags);
+        ScopedTempAllocator alloc("", 0, "");
+        void* pMemory = sub_0c810b0(bytes, 16);
+        RECON_ASSERT(pMemory,
+                     "pMemory && \"Out of scoped temp memory for SimpleProbe(sphere) - resorting to regular allocator\"",
+                     SIMPLE_PROBE_FILE, "_SimpleProbe", 0x17d);
+        sub_0936fc0(job.Job(), 1, 1, flags, 1, pMemory, bytes);
+        sub_0937270(job.Job(), 0, pStart, pDir, 1.0f);
+        sub_09372b0(job.Job(), 0, radius);
+        sub_09375a0(job.Job(), 0, pFilter);
+        job.Job()->vf_18(g_16d8b38, g_16d8b40, g_16d8b48, 0);
+        float t = sub_0924440(job.Job(), *pDir, result, 0);
+        job.Job()->vf_20();
+        return t;
+    }
+
+    Unk_RayJobLocal job;
+    U32 bytes = sub_0935c40(job.Job(), 1, 1, 2);
+    ScopedTempAllocator alloc("", 0, "");
+    void* pMemory = sub_0c810b0(bytes, 16);
+    RECON_ASSERT(pMemory,
+                 "pMemory && \"Out of scoped temp memory for SimpleProbe(ray) - resorting to regular allocator\"",
+                 SIMPLE_PROBE_FILE, "_SimpleProbe", 0x18d);
+    sub_0935c70(job.Job(), 1, 1, 2, 1, pMemory, bytes);
+    Unk_Vec4 end(_mm_add_ps(pStart->m, pDir->m));
+    sub_0935fd0(job.Job(), 0, pStart, &end);
+    sub_0936570(job.Job(), 0, pFilter);
+    job.Job()->vf_18(g_16d8b38, g_16d8b40, g_16d8b48, 0);
+    float t = sub_0924610(job.Job(), *pDir, result);
+    job.Job()->vf_20();
     return t;
 }
 

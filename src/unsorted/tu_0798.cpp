@@ -10,14 +10,12 @@
 
 #include "unk/process.h"
 #include "unk/ndlib-util.h"
+#include "unk/ndphys.h"
 #include "unk/game-object.h"
 
 void* operator new(size_t size);
 inline void* operator new(size_t, void* p) noexcept { return p; }
 
-void sub_0909b90(void* pBody, const Unk_Vec4* a, const Unk_Vec4* b);   // gamephys.cpp [I]
-void sub_0908d70(void* pBody, I32 a2);
-void sub_0909670(void* pBody, I32 motionType);
 
 Unk_TypeRecord g_16453a8;
 
@@ -38,9 +36,9 @@ I32 SimplePhysicsObject::vf_60(Unk_ProcessSpawnInfo* pInfo)
     if (rc <= 0) {
         Unk_Vec4 a = _mm_setr_ps(0.0f, -0.1f, 0.0f, -0.1f);
         Unk_Vec4 b = _mm_setzero_ps();
-        sub_0909b90(m_body, &a, &b);
-        sub_0908d70(m_body, 3);
-        sub_0909670(m_body, 9);
+        sub_0909b90((RigidBody*)m_body, &a, &b);
+        sub_0908d70((RigidBody*)m_body, 3);
+        sub_0909670((RigidBody*)m_body, 9);
         m_flags |= 0x2000000;
     }
     return rc;

@@ -11,12 +11,11 @@
 // FrameSyncEnd; ActivatedEntityList / MotionChangeList and their members from the assert
 // expressions.  ActivateEntity is inlined in every caller in this TU.
 //
-// Left out (claims released):
-//   0x8e9840 (807 bytes), 0x8e9b70 (624 bytes, acosf), 0x8e9de0 (1199 bytes): Havok motion
-//            math (velocity from a target transform); not reconstructed in this batch.
+// Velocity and transform updates at 0x8e9840..0x8ea28f reconstructed by physlead.
 //
 // The physics body fields are reached through offset helpers below (the shared Unk_HkRigidBody
 // view in unk/ndphys.h is owned by another agent).
+#include <math.h>
 #include <stddef.h>
 #include <stdint.h>
 
@@ -340,4 +339,167 @@ void FrameSyncEnd(Unk_RigidBodyData* pBody, const Unk_HavokWorldSpace* pWs, Rigi
 
     pBody->field_ac_b1 = 0;
     pBody->field_ac_b2 = 0;
+}
+
+// Partial views local to the target motion routines. Offsets relative to the
+// entity's motion object (+0x150). The transform starts another 0x20 bytes in.
+struct Unk_925Sweep {
+    __m128 axes[3], origin;
+    __m128 oldCenter, center;
+    __m128 oldRotation, rotation;
+    __m128 localCenter, deltaAngle;
+    U8 pad_a0[10];
+    U8 maxLinear, maxAngular;
+};
+static_assert(offsetof(Unk_925Sweep, maxLinear) == 0xaa, "linear limit");
+
+static inline __m128 Cross925(__m128 a, __m128 b)
+{
+    return _mm_sub_ps(_mm_mul_ps(_mm_permute_ps(a, 0xc9), _mm_permute_ps(b, 0xd2)),
+                      _mm_mul_ps(_mm_permute_ps(a, 0xd2), _mm_permute_ps(b, 0xc9)));
+}
+
+// One Newton step. The multiply grouping differs from UnkV_RsqrtNR.
+static inline __m128 InvLen925(__m128 n)
+{
+    const __m128 r = _mm_rsqrt_ps(n);
+    const __m128 correction = _mm_sub_ps(_mm_set1_ps(3), _mm_mul_ps(r, _mm_mul_ps(n, r)));
+    return _mm_mul_ps(_mm_mul_ps(r, _mm_set1_ps(0.5f)), correction);
+}
+
+static inline __m128 Unit925(__m128 v)
+{
+    return _mm_mul_ps(v, InvLen925(_mm_dp_ps(v, v, 0xff)));
+}
+
+static inline void UpdateOrigin925(Unk_925Sweep* s)
+{
+    sub_0e20300(s->axes, &s->rotation);
+    const __m128 p = s->localCenter;
+    const __m128 xy = _mm_add_ps(_mm_mul_ps(_mm_permute_ps(p, 0), s->axes[0]),
+                                  _mm_mul_ps(_mm_permute_ps(p, 0x55), s->axes[1]));
+    s->origin = _mm_sub_ps(s->center, _mm_add_ps(_mm_mul_ps(_mm_permute_ps(p, 0xaa), s->axes[2]), xy));
+}
+
+static inline float Limit925(U8 index)
+{
+    if (!index) return 0;
+    const U32 bits = (U32(g_113f750[index]) << 12) + 0x3b800000;
+    return _mm_cvtss_f32(_mm_castsi128_ps(_mm_cvtsi32_si128(bits)));
+}
+
+// @func 0x008e9840
+void sub_08e9840(const float* step, __m128* linear, __m128* angular, Unk_925Sweep* s)
+{
+    const __m128 limit = _mm_set1_ps(1000000.0f);
+    const __m128 sign = _mm_set1_ps(-0.0f);
+    const __m128 ok = _mm_and_ps(_mm_cmplt_ps(_mm_andnot_ps(sign, *linear), limit),
+                                  _mm_cmplt_ps(_mm_andnot_ps(sign, *angular), limit));
+    if ((_mm_movemask_ps(ok) & 7) != 7)
+        *linear = *angular = g_1c06690[0x1a];
+
+    s->oldCenter = _mm_blend_ps(s->center, _mm_set1_ps(step[0]), 8);
+    const float speed2 = _mm_cvtss_f32(_mm_dp_ps(*linear, *linear, 0x7f));
+    const float maxSpeed = Limit925(s->maxLinear);
+    if (speed2 > maxSpeed * maxSpeed)
+        *linear = _mm_mul_ps(*linear, _mm_set1_ps(maxSpeed * (1.0f / __builtin_sqrtf(speed2))));
+    s->center = _mm_add_ps(s->center, _mm_mul_ps(*linear, _mm_set1_ps(step[2])));
+    s->center = _mm_blend_ps(s->center, _mm_set1_ps(step[3]), 8);
+    s->oldRotation = s->rotation;
+
+    __m128 dq = _mm_mul_ps(*angular, _mm_set1_ps(step[2] * 0.5f));
+    float t = _mm_cvtss_f32(_mm_dp_ps(dq, dq, 0x7f)) * 0.405284703f;
+    const float maxAngle = _mm_cvtss_f32(_mm_min_ss(_mm_set_ss(0.9f),
+        _mm_set_ss(step[2] * Limit925(s->maxAngular))));
+    if (!(maxAngle * maxAngle >= t)) {
+        const __m128 scale = _mm_set1_ps(maxAngle * (1.0f / __builtin_sqrtf(t)));
+        *angular = _mm_mul_ps(*angular, scale);
+        dq = _mm_mul_ps(dq, scale);
+        t = maxAngle * maxAngle;
+    }
+    const float t2 = t * t;
+    const float w = ((-0.822948f * t + 1.0f) + t2 * -0.130529f) + (-0.044408f * t) * t2;
+    dq = _mm_blend_ps(dq, _mm_set1_ps(w), 8);
+    const __m128 q = s->rotation;
+    const __m128 v = _mm_add_ps(_mm_mul_ps(Splat3(q), dq),
+                                 _mm_add_ps(_mm_mul_ps(q, Splat3(dq)), Cross925(dq, q)));
+    const __m128 scalar = _mm_sub_ps(Splat3(_mm_mul_ps(q, dq)), _mm_dp_ps(dq, q, 0x7f));
+    s->deltaAngle = _mm_blend_ps(_mm_add_ps(dq, dq), _mm_set1_ps(__builtin_sqrtf(t) * 3.14159274f), 8);
+    s->rotation = Unit925(_mm_blend_ps(v, scalar, 8));
+    UpdateOrigin925(s);
+}
+
+static inline void Target925(const __m128* pos, const __m128* rot, Unk_HkRigidBody* body,
+                             float time, float invDt)
+{
+    auto* s = (Unk_925Sweep*)((U8*)body + 0x170);
+    const __m128 prev = s->center;
+    __m128 offset;
+    sub_0e24c70(&offset, rot, &s->localCenter);
+    const __m128 end = _mm_add_ps(offset, *pos);
+    const __m128 linear = _mm_mul_ps(_mm_set1_ps(invDt), _mm_sub_ps(end, prev));
+    sub_0f6d5d0(HkMotion(body), &linear);
+    s->oldCenter = _mm_blend_ps(prev, _mm_set1_ps(time), 8);
+    s->center = _mm_blend_ps(end, _mm_set1_ps(invDt), 8);
+
+    const __m128 q = s->rotation, goal = *rot;
+    const __m128 xyz = _mm_add_ps(_mm_mul_ps(goal, Splat3(q)),
+        _mm_sub_ps(Cross925(q, goal), _mm_mul_ps(q, Splat3(goal))));
+    const __m128 delta = Unit925(_mm_blend_ps(xyz, _mm_dp_ps(goal, q, 0xff), 8));
+    const __m128 w = Splat3(delta);
+    const float absW = __builtin_fabsf(_mm_cvtss_f32(w));
+    const float half = absW >= 1.0f ? 0.0f : acosf(absW);
+    const float angle = half + half;
+    const __m128 len2 = _mm_dp_ps(delta, delta, 0x7f);
+    __m128 axisAngle = _mm_setzero_ps(), angular = _mm_setzero_ps();
+    if (_mm_cvtss_f32(len2) > _mm_cvtss_f32(g_1c06690[0x20])) {
+        const __m128 zero = _mm_setzero_ps();
+        const __m128 factor = _mm_andnot_ps(_mm_cmple_ps(len2, zero), InvLen925(len2));
+        const __m128 sign = _mm_and_ps(_mm_cmplt_ps(w, zero), _mm_set1_ps(-0.0f));
+        const __m128 axis = _mm_xor_ps(sign, _mm_mul_ps(delta, factor));
+        axisAngle = _mm_mul_ps(_mm_set1_ps(angle), axis);
+        angular = _mm_mul_ps(axisAngle, _mm_set1_ps(invDt));
+    }
+    sub_0f6d5e0(HkMotion(body), &angular);
+    s->oldRotation = q;
+    s->rotation = *rot;
+    s->deltaAngle = _mm_blend_ps(axisAngle, _mm_set1_ps(angle), 8);
+}
+
+// @func 0x008e9b70
+void sub_08e9b70(const __m128* pos, const __m128* rot, Unk_HkRigidBody* body, float time, float invDt)
+{
+    Target925(pos, rot, body, time, invDt);
+}
+
+// @func 0x008e9de0
+void sub_08e9de0(const __m128* pos, const __m128* rot, Unk_HkRigidBody* body,
+                 Unk_HkRigidBody* item, float time, float dt)
+{
+    // Round at the current clock magnitude before computing the reciprocal.
+    const float elapsed = (time + dt) - time;
+    const float invDt = elapsed == 0 ? 0 : 1.0f / elapsed;
+    ActivateEntity(body, item);
+    auto* s = (Unk_925Sweep*)((U8*)body + 0x170);
+    const float t = (time - _mm_cvtss_f32(Splat3(s->oldCenter))) * _mm_cvtss_f32(Splat3(s->center));
+    const __m128 f = _mm_set1_ps(_mm_cvtss_f32(_mm_min_ss(
+        _mm_max_ss(_mm_set_ss(t), _mm_setzero_ps()), _mm_set_ss(1.0f))));
+    const __m128 center = _mm_add_ps(s->oldCenter, _mm_mul_ps(_mm_sub_ps(s->center, s->oldCenter), f));
+    const __m128 sum = _mm_add_ps(s->oldRotation, s->rotation);
+    const __m128 n = _mm_dp_ps(sum, sum, 0xff);
+    const __m128 half = g_1c06690[0x10];
+    const __m128 guess = _mm_sub_ps(_mm_set1_ps(0.75f), _mm_mul_ps(n, _mm_set1_ps(0.125f)));
+    const __m128 scaled = _mm_mul_ps(guess, _mm_mul_ps(_mm_mul_ps(n, half), guess));
+    const __m128 mid = _mm_mul_ps(sum, _mm_mul_ps(guess, _mm_sub_ps(_mm_set1_ps(1.5f), scaled)));
+    const __m128 u = _mm_mul_ps(f, g_1c06690[3]);
+    __m128 q;
+    if (_mm_cvtss_f32(f) < _mm_cvtss_f32(half))
+        q = _mm_add_ps(s->oldRotation, _mm_mul_ps(u, _mm_sub_ps(mid, s->oldRotation)));
+    else
+        q = _mm_add_ps(mid, _mm_mul_ps(_mm_sub_ps(s->rotation, mid), _mm_sub_ps(u, g_1c06690[2])));
+    s->oldRotation = s->rotation = Unit925(q);
+    s->oldCenter = _mm_blend_ps(center, _mm_set1_ps(time), 8);
+    s->center = _mm_blend_ps(center, g_1c06690[1], 8);
+    UpdateOrigin925(s);
+    Target925(pos, rot, body, time, invDt);
 }

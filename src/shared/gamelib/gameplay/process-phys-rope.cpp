@@ -13,6 +13,10 @@
 #include <string.h>
 
 #include "unk/game-object.h"
+#include "unk/ndphys.h"
+#include "unk/feature.h"
+#include "unk/anim-layer.h"
+#include "unk/startup.h"
 
 void* operator new(size_t size);
 void  operator delete(void* p) noexcept;
@@ -21,32 +25,14 @@ inline void* operator new(size_t, void* p) noexcept { return p; }
 // ---------------------------------------------------------------------------
 // External functions / data (roles [I]).
 // ---------------------------------------------------------------------------
-void  sub_094a160(void* pRope);                     // rope constructor
-void  sub_094c050(void* pRope);                     // rope reset [I]
-void  sub_094f3f0(void* pMgr, void* pRope);         // unregister the rope from g_16e2798 [I]
-void  sub_094b320(float f, void* pRope, const void* a, const void* b, U32 flags);
-void* sub_0953670(void* pOut, void* pRope, const void* pBox, void* p);
 void  sub_07cc8e0(ProcessPhysRope* self, Process* pTarget);   // attach the rope ends to the target's bodies
 void  sub_07cca60(ProcessPhysRope* self, Process* pTarget);   // detach them
-void  sub_094f430(void* pMgr, void* pRope, I64 delta, uintptr_t lo, uintptr_t hi);   // relocate in the rope manager [I]
-void  sub_094ac40(void* pRope, I64 delta, uintptr_t lo, uintptr_t hi);              // relocate the rope [I]
-I32   sub_091e340(void* pComposite, StringId32 joint);   // body index of a joint, -1 when none
-void  sub_094f050(void* pRope, void* pBody);            // attach a rope end to a rigid body [I]
-void  sub_094f2f0(void* pRope, void* pBody);            // detach from a rigid body [I]
-Unk_Vec4 sub_094ae40(void* pRope, float distance);      // point at a distance along the rope [I]
-void  sub_094b330(float distance, void* pRope, const Unk_Vec4* pPos, U32 flags);   // pin a rope point [I]
-U8*   sub_07dea90(Process* pObj);                       // anim/skeleton data of the object [I]
-const Unk_Vec4* sub_09f6a80(void* pJoints, I32 index);  // joint position (first member of a Locator)
 void* sub_07e0050(NdGameObject* pObj);                  // bounding-sphere owner (draw/visibility) [I]
 void  sub_0ad0e30(void* p, const Unk_Vec4* pSphere);    // set bounding sphere [I]
 Clock* sub_0a74fc0();                                   // game clock
 struct Unk_WindPoint { float x, y, z, w; };             // 16-byte point passed by value (two SSE eightbytes) [V]
 Unk_Float3 sub_0a33380(void* pWind, Unk_WindPoint p, float time);   // wind velocity at a point [I]
-void* sub_09f9d20(void* pAnimCtrl, StringId32 layer);   // animation layer by id [I]
-void  sub_09e1050(void* pLayer, StringId32 anim, const void* pParams);   // play an animation [I]
 void  sub_07e9990(Unk_ProcessStateObj* pState);         // NdGameObject::Active::Enter (empty; TU 818)
-void  sub_09f6ee0(void* pJoints, Unk_Mat44* pOut, U32 index);   // joint transform (object space) [I]
-extern U8 g_177f750[];                                  // game globals: +0x28 wind system [I]
 extern float g_15206b8;                                 // minimum spacing of wind samples (3.0) [V data]
 extern U8 g_16e2798[];                              // rope manager
 extern Unk_TypeRecord g_1645d30;                    // "ProcessPhysRope"
@@ -135,7 +121,7 @@ void sub_07cb290(ProcessPhysRope* self, bool b)
 void ProcessPhysRope::vf_158()
 {
     if (UNK_AT(U8, this, 0x5a1) == 0)
-        sub_094f3f0(g_16e2798, m_rope);
+        sub_094f3f0((Unk_RopeList*)g_16e2798, (Unk_Rope2*)m_rope);
     NdDrawableObject::vf_158();
 }
 
@@ -216,27 +202,20 @@ float sub_07cd2a0(ProcessPhysRope* self)
 }
 
 // @func 0x007cd3d0
-// INFERRED: rope query with the box (p, p) (sret result of sub_0953670).
-void* sub_07cd3d0(void* pOut, ProcessPhysRope* self, const Unk_Vec4* p)
+// Nearest point on the rope to the degenerate query segment (p, p).
+Unk_Vec4 sub_07cd3d0(ProcessPhysRope* self, const Unk_Vec4* p)
 {
-    __m128 v = _mm_loadu_ps((const float*)p);
-    float box[6];
-    box[0] = _mm_cvtss_f32(v);
-    box[1] = _mm_cvtss_f32(_mm_movehdup_ps(v));
-    box[2] = _mm_cvtss_f32(_mm_castpd_ps(_mm_permute_pd(_mm_castps_pd(v), 1)));
-    box[3] = box[0];
-    box[4] = box[1];
-    box[5] = box[2];
+    Unk_FeatureSeg query;
+    __builtin_memcpy(&query.m_p0, p, 12);
+    query.m_p1 = query.m_p0;
     float tmp;
-    sub_0953670(pOut, self->m_rope, box, &tmp);
-    return pOut;
+    return sub_0953670((const Unk_Rope2*)self->m_rope, &query, &tmp);
 }
 
 // @func 0x007cd430
-void* sub_07cd430(void* pOut, ProcessPhysRope* self, const void* pBox, void* p)
+Unk_Vec4* sub_07cd430(Unk_Vec4* out, ProcessPhysRope* self, const Unk_FeatureSeg* query, float* distance)
 {
-    sub_0953670(pOut, self->m_rope, pBox, p);
-    return pOut;
+    return new (out) Unk_Vec4(sub_0953670((const Unk_Rope2*)self->m_rope, query, distance));
 }
 
 // @func 0x007cd450
@@ -302,8 +281,8 @@ static inline __m128 RopeQuatRotate(__m128 q, __m128 v)
 void sub_07cad40(ProcessPhysRope* self)
 {
     Locator loc = self->m_boundFrame.GetLocatorWs();
-    U8* pAnim = sub_07dea90(self);
-    void* pJoints = pAnim + 0x28;
+    U8* pAnim = (U8*)sub_07dea90(self);
+    auto pJoints = (Unk_AnimDataSub28*)(pAnim + 0x28);
     U32 last = (U32)(*(U16*)(*(U8**)pJoints + 0xe) - 1);
     Unk_Mat44 mat;
     sub_09f6ee0(pJoints, &mat, self->field_608);
@@ -336,7 +315,7 @@ void sub_07cad40(ProcessPhysRope* self)
 void ProcessPhysRope::vf_10(I64 delta, uintptr_t lo, uintptr_t hi)
 {
     if (UNK_AT(U8, this, 0x5a3) && !UNK_AT(U8, this, 0x5a1))
-        sub_094f430(g_16e2798, m_rope, delta, lo, hi);
+        sub_094f430((Unk_RopeList*)g_16e2798, (Unk_Rope2*)m_rope, delta, lo, hi);
     sub_094ac40(m_rope, delta, lo, hi);
     uintptr_t v = (uintptr_t)field_640;
     if (v < hi && v >= lo && v)
@@ -350,8 +329,8 @@ void ProcessPhysRope::vf_10(I64 delta, uintptr_t lo, uintptr_t hi)
 // joint positions (cumulative joint-to-joint lengths).
 void sub_07cb090(ProcessPhysRope* self)
 {
-    U8* pAnim = sub_07dea90(self);
-    void* pJoints = pAnim + 0x28;
+    U8* pAnim = (U8*)sub_07dea90(self);
+    auto pJoints = (Unk_AnimDataSub28*)(pAnim + 0x28);
     U32 last = (U32)(*(U16*)(*(U8**)pJoints + 0xe) - 1);
     U32 j = self->field_608;
     __m128 base = sub_09f6a80(pJoints, j)->m;
@@ -388,33 +367,8 @@ void ProcessPhysRope::Active::Enter()
             RECON_ASSERT_FAIL("Self().GetAnimControl()",
                 "c:/perforce/discbot02/t1ps4final-1.11/shared/src/gamelib/gameplay/process-phys-rope.cpp",
                 "Enter", "", 0x137);
-        void* pLayer = sub_09f9d20(sub_07dcc00((NdGameObject*)m_pOwner), 0x7339d08c);
-        // Play parameters on the stack [V]: mode byte 2, a vector (0, 0, 1, 1), zeroed
-        // fields, a default BoundFrame, then 0 / 0.3f / 2.  Field roles UNRESOLVED.
-        struct {
-            U8         m_mode;        // -0xa0
-            U8         pad_01[3];
-            float      m_vec[4];      // -0x9c
-            U32        field_14;      // -0x8c
-            U16        field_18;      // -0x88
-            U8         field_1a;      // -0x86
-            U8         pad_1b[5];
-            BoundFrame m_frame;       // -0x80
-            U32        field_80;      // -0x20
-            float      m_blend;       // -0x1c
-            U16        field_88;      // -0x18
-        } params;
-        params.m_mode = 2;
-        params.m_vec[0] = 0.0f;
-        params.m_vec[1] = 0.0f;
-        params.m_vec[2] = 1.0f;
-        params.m_vec[3] = 1.0f;
-        params.field_1a = 0;
-        params.field_18 = 0;
-        params.field_14 = 0;
-        params.field_80 = 0;
-        params.m_blend = 0.3f;
-        params.field_88 = 2;
+        auto pLayer = sub_09f9d20(sub_07dcc00((NdGameObject*)m_pOwner), 0x7339d08c);
+        Unk_AnimSimplePlayParams params;
         sub_09e1050(pLayer, 0x41c84248, &params);
     }
     sub_07e9990(this);
@@ -542,7 +496,7 @@ void sub_07cc640(ProcessPhysRope* self)
     if (!(self->field_62c > 0.0f))
         return;
     sub_094c050(self->m_rope);
-    U8* pWindSys = *(U8**)(g_177f750 + 0x28);
+    U8* pWindSys = UNK_AT(U8*, &g_177f750, 0x28);
     Clock* pClock = sub_0a74fc0();
     if (UNK_AT(U32, self, 0x478) < 2)
         return;
@@ -602,7 +556,7 @@ void sub_07cc8e0(ProcessPhysRope* self, Process* pTarget)
     if (pBody == NULL)
         return;
     for (int k = 0; k < 4; k++) {
-        I32 i = sub_091e340(pBody, kRopeJoints[k]);
+        I32 i = sub_091e340((const Unk_CompositeBodyData*)pBody, kRopeJoints[k]);
         if (i != -1)
             sub_094f050(self->m_rope, *(U8**)((U8*)pBody + 0x48) + (U32)i * 0x120);
     }
@@ -634,7 +588,7 @@ void sub_07cca60(ProcessPhysRope* self, Process* pTarget)
     if (pBody == NULL)
         return;
     for (int k = 0; k < 4; k++) {
-        I32 i = sub_091e340(pBody, kRopeJoints[k]);
+        I32 i = sub_091e340((const Unk_CompositeBodyData*)pBody, kRopeJoints[k]);
         if (i != -1)
             sub_094f2f0(self->m_rope, *(U8**)((U8*)pBody + 0x48) + (U32)i * 0x120);
     }
@@ -840,3 +794,206 @@ static void RegisterTypes()
     g_1645de0 = Unk_Vec4(_mm_set1_ps(1.17549435e-38f));
 }
 static struct Unk_Init808 { Unk_Init808() { RegisterTypes(); } } s_init808;
+
+// Spawn and pose synchronization, recovered by phys8. SpawnInfo's +0x18 slot
+// returns in xmm0 and takes a pointer to a float default [V 0x7ca65f..0x7ca6a6].
+static float RopeSpawnFloat(Unk_ProcessSpawnInfo* info, StringId32 id, const float* fallback)
+{
+    using Get = float (*)(Unk_ProcessSpawnInfo*, StringId32, const float*);
+    return (*reinterpret_cast<Get**>(info))[3](info, id, fallback);
+}
+
+// @func 0x007ca510
+I32 ProcessPhysRope::vf_60(Unk_ProcessSpawnInfo* pInfo)
+{
+    auto rope = (Unk_Rope2*)m_rope;
+    UNK_AT(U32, this, 0x638) = 0;
+    field_628 = 0;
+    UNK_AT(U8, this, 0x5a1) = UNK_AT(U8, this, 0x5a0) = 1;
+    UNK_AT(U8, this, 0x5a3) = 0;
+    UNK_AT(float, this, 0x5f0) = field_61c = -1;
+    _mm_storeu_ps(&field_60c, _mm_setr_ps(0, 0, 0, -1));
+    field_5f8.m_pRec = nullptr;
+    field_5f8.m_id = 0;
+    field_62c = 0;
+    UNK_AT(float, this, 0x5a4) = 1;
+    UNK_AT(U8, this, 0x648) = 0;
+    field_608 = 0;
+    field_630 = 1;
+    field_634 = 0;
+
+    const char off = 0;
+    const U8 animationOnly = pInfo->vf_08(0x277c0715, &off);
+    const U8 asleep = pInfo->vf_08(0x46e5c205, &off);
+    UNK_AT(U8, this, 0x5a2) = pInfo->vf_08(0x0c96ce4a, &off);
+    const float zero = 0, defaultRadius = 0.04f;
+    float spacing = RopeSpawnFloat(pInfo, 0xf80b4fd6, &zero);
+    float radius = RopeSpawnFloat(pInfo, 0xa8f683e3, &defaultRadius);
+    field_62c = RopeSpawnFloat(pInfo, 0x8dca1dfc, &zero);
+
+    if (sub_0a7dce0(this) != g_1769bb0.field_108)
+        ChangeParentProcess(g_1769bb0.field_f8);
+    I32 status = NdDrawableObject::vf_60(pInfo);
+    field_640 = nullptr;
+    if (status <= 0) {
+        sub_07e0830(this, 3);
+        auto cfg = pInfo->field_28;
+        if (cfg)
+            field_608 = UNK_AT(U32, cfg, 0x3c);
+        if (cfg && UNK_AT(U8, cfg, 0)) {
+            Unk_BoxedValue ret, empty[4] = {};
+            sub_0a71ca0(&ret, nullptr, 0, 0xf57ba7ff, m_pHandle, field_8c,
+                        &empty[0], &empty[1], &empty[2], &empty[3]);
+        } else {
+            auto joints = (Unk_AnimDataSub28*)((U8*)sub_07dea90(this) + 0x28);
+            U32 count = UNK_AT(U16, joints->m_00, 0xe);
+            if (count >= 2) {
+                float length = -1;
+                if (cfg) {
+                    float r = UNK_AT(float, cfg, 0x34);
+                    if (r > 0) radius = r;
+                    length = UNK_AT(float, cfg, 0x30);
+                }
+                if (length < 0) {
+                    Unk_Mat44 mat;
+                    sub_09f6ee0(joints, &mat, field_608);
+                    length = 0;
+                    for (U32 i = field_608 + 1; i < count; ++i) {
+                        auto prev = mat.row[3].m;
+                        sub_09f6ee0(joints, &mat, i);
+                        length += RopeDist(prev, mat.row[3].m);
+                    }
+                }
+                if (spacing <= 0) spacing = length / (count - 1 - field_608);
+                sub_094a1f0(rope, this, length, radius, spacing);
+                sub_07cad40(this); // inlined at 0x7ca999
+                sub_094abe0(rope);
+                UNK_AT(U8, this, 0x5a3) = 1;
+            }
+        }
+        if (cfg) {
+            float scale = UNK_AT(float, cfg, 0x38);
+            if (scale > 0) rope->iterationScale = scale;
+        } else {
+            rope->stiffness = RopeSpawnFloat(pInfo, 0xc92c7c10, &rope->stiffness);
+        }
+        rope->asleep = asleep | animationOnly;
+        rope->field_58 = nullptr;
+        if (UNK_AT(U8, this, 0x5a3) && !animationOnly) {
+            sub_094f3b0((Unk_RopeList*)g_16e2798, rope);
+            UNK_AT(U8, this, 0x5a1) = 0;
+        }
+    }
+    if (UNK_AT(U8, this, 0x5a3)) {
+        if (auto draw = sub_07e0050(this)) sub_0ad0930(draw, 0x8200);
+    } else {
+        sub_0c84610(6);
+        sub_0c84a70("Couldn't initialize rope physics\n");
+        status = 0xcf60005;
+    }
+    return status;
+}
+
+// Aim the negative-Y joint axis at the next point. The antiparallel path
+// uses the literal quaternion (0,1,0,0) [V 0x7cbd28, 0x111fbc0].
+static inline __m128 RopeSwing(__m128 dir)
+{
+    const __m128 down = _mm_setr_ps(0, -1, 0, 0);
+    float dot = _mm_cvtss_f32(UnkV_Dot3(down, dir));
+    __m128 q = _mm_setr_ps(0, 0, 0, 1);
+    if (dot < 0.999999f) {
+        __m128 raw = down * _mm_permute_ps(dir, 9) - dir * _mm_set_ss(-1);
+        __m128 axis = _mm_permute_ps(raw, 9);
+        float len = RopeDist(axis, _mm_setzero_ps());
+        if (len > 1e-5f) {
+            float c = 0.5f + 0.5f * dot;
+            float s = 0.5f - 0.5f * dot;
+            c = c <= 0 ? 0 : __builtin_sqrtf(c);
+            s = s <= 0 ? 0 : __builtin_sqrtf(s);
+            q = _mm_blend_ps(axis * _mm_set1_ps(s / len), _mm_set1_ps(c), 8);
+        } else if (dot < 0) {
+            q = _mm_setr_ps(0, 1, 0, 0);
+        }
+    }
+    return q * UnkV_RsqrtNR(UnkV_Dot4(q, q));
+}
+
+// @func 0x007cb540
+void ProcessPhysRope::vf_348()
+{
+    NdGameObject::vf_348();
+    if (UNK_AT(U8, this, 0x5a1)) return;
+
+    auto rope = (Unk_Rope2*)m_rope;
+    if (UNK_AT(float, this, 0x5a4) == 0) {
+        sub_07cb090(this); // inlined at 0x7cb58e
+        sub_094e0e0(rope);
+        rope->keyCount = 0;
+        return;
+    }
+    if (UNK_AT(U8, this, 0x5a0)) {
+        auto pos = m_boundFrame.GetLocatorWs().m_pos;
+        sub_094b330(0, rope, &pos, 0);
+    }
+    if (field_638 & 1)
+        sub_07cc230(this, &UNK_AT(Unk_Vec4, this, 0x5b0), &UNK_AT(Unk_Vec4, this, 0x5c0));
+    sub_07cc640(this); // inlined at 0x7cb79d
+
+    if (UNK_AT(U8, this, 0x648)) {
+        __m128 delta = m_boundFrame.GetLocatorWs().m_pos.m - rope->positions[0];
+        rope->positions[0] += delta;
+        for (U32 i = 1; i < rope->count; ++i) rope->positions[i] += delta;
+    } else {
+        sub_094b920(rope);
+        rope->keyCount = 0;
+        field_60c = UNK_AT(float, this, 0x610);
+        sub_07cde20(Unk_Vec4(rope->positions[0]));
+    }
+    if (field_640) return;
+
+    auto joints = (Unk_AnimDataSub28*)((U8*)sub_07dea90(this) + 0x28);
+    U32 last = UNK_AT(U16, joints->m_00, 0xe) - 1;
+    m_boundFrame.GetLocatorWs();
+    m_boundFrame.GetLocatorWs();
+    Locator parent = m_boundFrame.GetLocatorWs();
+    const Locator frame = m_boundFrame.GetLocatorWs();
+    __m128 scale = _mm_set1_ps(1);
+    const __m128 weight = _mm_set1_ps(UNK_AT(float, this, 0x5a4));
+    __m128 cur = sub_094ae40(rope, 0).m;
+    float distance = 0;
+    __m128 prevDir = _mm_setr_ps(0, -1, 0, 0);
+    __m128 mn = _mm_set1_ps(__FLT_MAX__), mx = _mm_set1_ps(-__FLT_MAX__);
+    for (U32 i = field_608; i < last; ++i) {
+        distance += rope->spacing;
+        __m128 next = sub_094ae40(rope, distance).m;
+        __m128 trans = UnkQ_InvRotate(parent.m_rot.m, cur - parent.m_pos.m);
+        __m128 dir = next - cur;
+        __m128 sq = UnkV_Dot3(dir, dir);
+        prevDir = _mm_blendv_ps(dir * UnkV_RsqrtNR(sq), prevDir, _mm_cmple_ps(sq, _mm_set1_ps(1e-6f)));
+        __m128 rot = RopeSwing(UnkQ_InvRotate(parent.m_rot.m, prevDir));
+        auto x = *sub_09f6c50(joints, i);
+        x.m_trans.m += (trans - x.m_trans.m) * weight;
+        x.m_scale.m += (scale - x.m_scale.m) * weight;
+        x.m_rot = sub_0cd19b0(x.m_rot, Unk_Vec4(rot), Unk_Vec4(weight));
+        sub_09f7160(joints, i, &x);
+        __m128 local = UnkQ_InvRotate(frame.m_rot.m, cur - frame.m_pos.m);
+        mn = _mm_min_ps(mn, local);
+        mx = _mm_max_ps(mx, local);
+        parent.m_pos.m = RopeQuatRotate(parent.m_rot.m, trans) + parent.m_pos.m;
+        parent.m_rot.m = UnkQ_Mul(parent.m_rot.m, rot);
+        cur = next;
+        if (field_61c > 0 && distance > field_61c) scale = _mm_setzero_ps();
+    }
+
+    // The terminal joint has no outgoing segment and keeps its animated rotation.
+    __m128 trans = UnkQ_InvRotate(parent.m_rot.m, cur - parent.m_pos.m);
+    auto tip = *sub_09f6c50(joints, last);
+    tip.m_trans.m += (trans - tip.m_trans.m) * weight;
+    tip.m_scale.m += (scale - tip.m_scale.m) * weight;
+    sub_09f7160(joints, last, &tip);
+    __m128 local = UnkQ_InvRotate(frame.m_rot.m, cur - frame.m_pos.m);
+    __m128 pad = _mm_set1_ps(rope->radius + 0.001f);
+    auto bounds = UNK_AT(__m128*, sub_07dea90(this), 0xf0);
+    bounds[0] = _mm_min_ps(mn, local) - pad;
+    bounds[1] = _mm_max_ps(mx, local) + pad;
+}

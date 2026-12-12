@@ -1702,8 +1702,8 @@ void sub_08caf90(Unk_ParticleMgr* m)
     RECON_ASSERT((castBits & 0x7f800000) != 0x7f800000, "IsFinite(castTime)", s_file, "KickRaycasts", 0x50e);
 
     Unk_CastJob* pJob = (Unk_CastJob*)m->m_castJob;
-    sub_0935c70(pJob, m->m_numRayCasts, 1, 0, 0xf, (int32_t)MgrField<uint64_t>(m, 0xf00),
-                MgrField<int32_t>(m, 0xf08));   // UNRESOLVED: r9 is loaded as a full U64
+    sub_0935c70(pJob, m->m_numRayCasts, 1, 0, 0xf, MgrField<void*>(m, 0xf00),
+                MgrField<int32_t>(m, 0xf08));
     const __m128 time4 = _mm_set1_ps(castTime);
     for (uint32_t i = 0; i < m->m_numRayCasts; ++i) {
         Unk_PartRayCast* ct = &m->m_pRayCasts[m->m_rayCastBuf][i];

@@ -1,4 +1,4 @@
-// shared/src/gamelib/ndphys/havok-data.cpp (TU 931, 0x8f6840..0x8f9b65, 39 functions; 23 reconstructed).
+// shared/src/gamelib/ndphys/havok-data.cpp (TU 931, 0x8f6840..0x8f9b65, 39 functions).
 // Reconstruction by o55-gphys-7.  Path from the assert file string (0x1141184).
 //
 // Logs the Havok data of levels and actors into the physics world and out of it: level background
@@ -12,10 +12,7 @@
 // (HavokLoginLevel, HavokLoginProtoBody, HavokLoginProtoConstraint, HavokLogoutProtoBody,
 // CheckObjectRegistry, HavokLoginShape, HavokLoginBreakableShapeHierarchy).
 //
-// Not reconstructed (claims released): HavokLoginLevelInternal 0x8f6fa0, 0x8f6970, 0x8f6cc0,
-// 0x8f7600, HavokLoginProtoBreakableBody 0x8f7b00, 0x8f8180, 0x8f88a0, 0x8f8aa0, 0x8f9290,
-// 0x8f93c0, 0x8f9460, 0x8f95a0, HavokLoginRagdoll 0x8f9690, 0x8f99c0, and the two library
-// array-object destructors 0x8f9aa0 / 0x8f9af0 (vtable 0x14e7ba0, Havok template code).
+// Two middleware array destructors (0x8f9aa0 / 0x8f9af0) are outside this reconstruction.
 #include <stddef.h>
 #include <stdint.h>
 
@@ -504,4 +501,613 @@ bool sub_08f9a40(const Level* pLevel)
         }
     }
     return result;
+}
+
+
+static inline void AssignConstraintEntity(void* constraint,int bodyIndex,Unk_HavokProtoCollection* pColl)
+{
+    Unk_HkRigidBody* body;
+    if ((uint32_t)bodyIndex < pColl->m_numPieces)
+        body = pColl->field_28[bodyIndex]->field_30->m_pRoot;
+    else {
+        RECON_ASSERT(bodyIndex - pColl->m_numPieces < pColl->m_numBreakableBodies,
+                     "bodyIndex - pColl->m_numPieces < pColl->m_numBreakableBodies",
+                     HAVOK_DATA_FILE,"AssignConstraintEntity",0x5a2);
+        body = pColl->field_38[bodyIndex-pColl->m_numPieces]->m_pRoot->field_30;
+    }
+    sub_0f5eff0(constraint,0,body);
+}
+
+// @func 0x008f9290
+void sub_08f9290(Unk_HavokProtoConstraint* p,const char*,Unk_HavokProtoCollection* coll)
+{
+    auto* indices = (int16_t*)p->pad_10;
+    AssignConstraintEntity(p->m_pRoot,indices[0],coll);
+    if (indices[1]>=0) AssignConstraintEntity(p->m_pRoot,indices[1],coll);
+}
+
+// @func 0x008f93c0
+void sub_08f93c0(void* constraint,int,int index,Unk_HavokProtoCollection* coll)
+{
+    AssignConstraintEntity(constraint,index,coll);
+}
+
+struct Unk_931Skel {
+    uint8_t pad[0x18];
+    const int16_t* parents;
+    uint8_t pad20[0x10];
+    int32_t count;
+};
+struct Unk_931Instance {
+    uint8_t pad[0x10];
+    Unk_HkRigidBody** bodies;
+    uint32_t count;
+    uint8_t pad1c[0x14];
+    int32_t* indices;
+    uint8_t pad38[8];
+    Unk_931Skel* skel;
+};
+struct Unk_931Ragdoll {
+    uint32_t size, version;
+    void* root;
+    Unk_HkReferencedObject* ref;
+    uint8_t pad18[8];
+    int16_t* children;
+    uint8_t pad28[8];
+    uint8_t data[16];
+};
+static_assert(offsetof(Unk_931Instance,skel)==0x40,"ragdoll skeleton");
+static_assert(offsetof(Unk_931Ragdoll,data)==0x30,"ragdoll packfile");
+
+// @func 0x008f9460
+void sub_08f9460(Unk_931Instance* instance,void*,uint32_t version)
+{
+    uint32_t n = instance->skel->count;
+    for (uint32_t i=0;i<n;++i) {
+        int32_t index = instance->indices[i];
+        if (index<0) continue;
+        auto* body = instance->bodies[index];
+        if (!body) continue;
+        sub_09340d0();
+        uint8_t* shape = (uint8_t*)body->m_collidable.m_shape;
+        uint32_t fi = body->m_collidable.m_filterInfo;
+        if (shape[12]==10 || shape[12]==11) {
+            uint8_t* child = *(uint8_t**)(shape+0x28);
+            __builtin_memcpy(shape+0x10,child+0x10,8);
+        }
+        if (version)
+            body->m_collidable.m_filterInfo = ((fi<<4)&0x3ff00000) + ((fi&0x3f0)<<2) + ((fi&0xfc00)<<3) + 9;
+        else
+            body->m_collidable.m_filterInfo = ((fi>>16)<<20) + ((fi&0x3e0)<<1) + ((fi&0x7c00)<<3) + 0x2049;
+    }
+}
+
+// @func 0x008f95a0
+void sub_08f95a0(Unk_931Instance* instance)
+{
+    int16_t first[32];
+    __builtin_memset(first,-1,sizeof(first));
+    auto* skel = instance->skel;
+    for (int i=0;i<skel->count;++i) {
+        int16_t b = (int16_t)instance->indices[i];
+        if (b<0) continue;
+        if (first[b]==-1) first[b]=(int16_t)i;
+        else {
+            int j=i+1;
+            while (j<skel->count && skel->parents[j]!=i) ++j;
+            // [V 0x8f964c,0x8f985c] This branch actually indexes the table by i, not b.
+            int remove = j<skel->count ? first[i] : i;
+            instance->indices[remove]=-1;
+        }
+    }
+}
+
+static inline Unk_931Instance* RagdollInstance(void* root,Unk_931Instance* prev=NULL)
+{
+    return (Unk_931Instance*)sub_0ffa970(root,"RagdollInstance",prev);
+}
+
+// @func 0x008f9690
+bool HavokLoginRagdoll(void* data,const char* name)
+{
+    bool live = sub_08e4250();
+    if (!data || !live) return true;
+    auto* p = (Unk_931Ragdoll*)data;
+    sub_0917680(2);
+    void* root = p->root;
+    if (!root) {
+        p->ref = NULL;
+        if (sub_0ff9b70(p->data,0)) {
+            g_15208e8(name);
+            sub_0917690();
+            return false;
+        }
+        root = sub_0ffa010(p->data,p->size,0,0);
+        if (root) {
+            int i=0;
+            for (auto* r=RagdollInstance(root);r;r=RagdollInstance(root,r),++i) {
+                RECON_ASSERT(i==0,"i==0",HAVOK_DATA_FILE,"HavokLoginRagdoll",0x649);
+                sub_08f9460(r,NULL,p->version);
+                for (uint32_t j=0;j<r->count;++j) sub_0929bc0(r->bodies[j]);
+                sub_08f95a0(r);
+            }
+        }
+        p->root = root;
+    }
+    if (root) {
+        auto* instance = RagdollInstance(root);
+        auto* skel = instance->skel;
+        uint32_t n = skel->count;
+        p->children = (int16_t*)sub_0914e20()->BlockAlloc(2*n);
+        for (uint32_t i=0;i<n;++i) {
+            p->children[i]=-1;
+            uint32_t count=0;
+            int16_t child=-1;
+            for (uint32_t j=i+1;j<n;++j)
+                if ((uint32_t)skel->parents[j]==i) { ++count; child=(int16_t)j; }
+            if (count==1) {
+                int index=instance->indices[child];
+                if (index>=0 && instance->bodies[index]) p->children[i]=child;
+            }
+        }
+    }
+    sub_0917690();
+    return true;
+}
+
+// @func 0x008f99c0
+void sub_08f99c0(void* data,const char*)
+{
+    auto* p = (Unk_931Ragdoll*)data;
+    if (p->children) {
+        int n=RagdollInstance(p->root)->skel->count;
+        sub_0914e20()->BlockFree(p->children,2*n);
+        p->children=NULL;
+    }
+    void* root = p->root;
+    if (sub_08e4250() && root && p->ref) {
+        p->ref->sub_0e26d90();
+        p->root = NULL;
+        p->ref = NULL;
+    }
+}
+
+
+template<class T> static inline T& DataAt(void* p,unsigned offset)
+{
+    return *(T*)((uint8_t*)p+offset);
+}
+static inline Unk_HkReferencedObject* NewDataProperty(int bytes,void** vt)
+{
+    void* obj = tls_m018->m_pHeap->BlockAlloc(bytes);
+    DataAt<uint16_t>(obj,8) = (uint16_t)bytes;
+    DataAt<uint16_t>(obj,10) = 1;
+    DataAt<void**>(obj,0) = vt+2;
+    return (Unk_HkReferencedObject*)obj;
+}
+
+// @func 0x008f7b00
+bool HavokLoginProtoBreakableBody(Unk_HavokProtoBreakable* pProto,const char* name)
+{
+    bool live = sub_08e4250();
+    if (!pProto || !live) return true;
+    sub_0917680(1);
+    bool ok = true;
+    if (pProto->m_pRoot) {
+        void* binding = DataAt<void*>(pProto->m_pRoot,0x10);
+        if (binding) {
+            auto* p = NewDataProperty(16,vt_014fcba0);
+            sub_0e26c80(p);
+            auto& prev = DataAt<Unk_HkReferencedObject*>(binding,0x18);
+            if (prev) prev->sub_0e26d90();
+            prev = p;
+            p->sub_0e26d90();
+        }
+    } else {
+        RECON_ASSERTF(pProto->m_version>=4,"pProto->m_version >= 4",HAVOK_DATA_FILE,
+                      "HavokLoginProtoBreakableBody",0x4f9,
+                      "!!! Out of date Havok data, rebuild the actor with this cygwin command: ba forcecollbo %s !!!\n",name);
+        RECON_ASSERT(pProto->m_size < 512*1024,"pProto->m_size < 512 * 1024",HAVOK_DATA_FILE,
+                     "HavokLoginProtoBreakableBody",0x4fa);
+        RECON_ASSERT(!((uintptr_t)pProto&15),"((uintptr_t)pProto & 0xFu) == 0u",HAVOK_DATA_FILE,
+                     "HavokLoginProtoBreakableBody",0x4fb);
+        RECON_ASSERT(!((uintptr_t)pProto->m_data&15),"((uintptr_t)pProto->m_data & 0xFu) == 0u",HAVOK_DATA_FILE,
+                     "HavokLoginProtoBreakableBody",0x4fc);
+        pProto->field_10=0;
+        if (sub_0ff9b70(pProto->m_data,0)) {
+            g_15208e8(name);
+            ok=false;
+        } else {
+            pProto->m_pRoot=(Unk_HavokBreakableRoot*)sub_0ffa010(pProto->m_data,pProto->m_size,0,0);
+            sub_08f90f0(pProto,name,false);
+        }
+    }
+    sub_0917690();
+    return ok;
+}
+
+static inline void ReleaseDataArray(void* array)
+{
+    auto& data = DataAt<void*>(array,0);
+    auto& flags = DataAt<uint16_t>(array,10);
+    if (!(flags & 0x8000))
+        tls_m018->m_pHeap->BlockFree(data,(flags&0x3fff)*8);
+    data=NULL;
+    DataAt<uint16_t>(array,8)=0;
+    flags=0x8000|(flags&0x4000);
+}
+
+// @func 0x008f8180
+void sub_08f8180(Unk_HavokProtoBreakable* p)
+{
+    if (!sub_08e4250() || !p->m_pRoot) return;
+    auto* shape = p->m_pRoot->field_18;
+    if (DataAt<uint8_t>(shape,0x20)&4) {
+        auto& ref=DataAt<Unk_HkReferencedObject*>(shape,0xb8);
+        ref->sub_0e26d90();
+        ref=NULL;
+        sub_0e3f6d0(shape,NULL);
+        ((Unk_HkReferencedObject*)p->m_pRoot->field_30->m_collidable.m_shape)->sub_0e26d90();
+        p->m_pRoot->field_30->m_collidable.m_shape=NULL;
+    }
+    for (uint32_t i=0;i<p->field_38;++i)
+        sub_06e73d0(g_161f5d8,DataAt<void*>(&p->field_18[i],0));
+    auto* binding=DataAt<uint8_t*>(p->m_pRoot,0x10);
+    if (binding) {
+        auto& prev=DataAt<Unk_HkReferencedObject*>(binding,0x18);
+        if (prev) prev->sub_0e26d90();
+        prev=NULL;
+    }
+    ReleaseDataArray((uint8_t*)p->m_pRoot+0x50);
+    if (binding) ReleaseDataArray(binding+0x20);
+    if (p->field_10) {
+        ((Unk_HkReferencedObject*)p->field_10)->sub_0e26d90();
+        p->m_pRoot=NULL;
+        p->field_10=0;
+    }
+}
+
+// @func 0x008f88a0
+void sub_08f88a0(Unk_HavokBreakableShape* shape,uint32_t key,uint64_t value,uint64_t fallback)
+{
+    auto* props=(uint8_t*)shape+0x78;
+    auto* p=(Unk_HkReferencedObject*)sub_0e3afc0(props,0xf0001013);
+    if (!p) {
+        p=NewDataProperty(32,vt_014e7ba0);
+        DataAt<uint64_t>(p,16)=0;
+        DataAt<uint64_t>(p,24)=0x8000000000000000ull;
+        sub_0e3ac50(props,0xf0001013,p);
+        p->sub_0e26d90();
+    }
+    auto* array=(uint8_t*)p+16;
+    if (sub_0e3aac0(array,key)) {
+        if (value==fallback) sub_0e3aaf0(array,key);
+        else sub_0e3ab60(array,key,value);
+    } else if (value!=fallback) sub_0e3abf0(array,key,value);
+}
+
+
+#include "unk/startup.h"
+
+static inline uint8_t* FindDestructionGroup(void* table,unsigned stride,uint32_t joint,bool last)
+{
+    uint8_t* match=NULL;
+    if (table) {
+        auto groups=DataAt<uint8_t*>(table,0);
+        int count=DataAt<int>(table,8);
+        for (int i=0;i<count;++i) {
+            uint8_t* group=groups+i*stride;
+            const auto* ids=DataAt<const uint32_t*>(group,0);
+            for (int j=0;j<DataAt<int>(group,8);++j) {
+                if (ids[j]!=joint) continue;
+                if (!last) return group;
+                match=group;
+                break;
+            }
+        }
+    }
+    return match;
+}
+static inline int HiddenJoint(Unk_AnimSkelInfo* skel,uint32_t id,const char* name,bool broken)
+{
+    if (!id) return -1;
+    int index=sub_09de540(DataAt<void*>(skel,0x38),DataAt<uint32_t>(skel,0x24),id);
+    if (index>=0) return index;
+    sub_0c84610(6);
+    sub_0c84a70(broken ?
+        "Invalid joint specified for destruction hide-joint-broken attribute: joint %s actor %s\n" :
+        "Invalid joint specified for destruction hide-joint-unbroken attribute: joint %s actor %s\n",
+        "",name);
+    return -1;
+}
+static inline uint32_t DataFloatBits(float v)
+{
+    uint32_t bits;
+    __builtin_memcpy(&bits,&v,4);
+    return bits;
+}
+
+// @func 0x008f8aa0
+// Settings are passed by value to let child overrides shadow the parent's values.
+void sub_08f8aa0(Unk_HavokBreakableShape* shape,Unk_HavokProtoBreakable* proto,const char* name,
+                 Unk_AnimSkelInfo* skel,uint32_t* total,Unk_HavokDestructionParams params)
+{
+    int unbroken=-1,broken=-1;
+    uint32_t joint=0;
+    void* graphics=shape->field_70;
+    if (graphics && DataAt<int>(graphics,0x20)==1) {
+        int index=*DataAt<int*>(graphics,0x18);
+        if (index>=0 && (uint32_t)index<DataAt<uint32_t>(skel,0x24))
+            joint=DataAt<uint32_t>(DataAt<void*>(skel,0x38),index*16);
+    }
+    auto* fx=(uint8_t*)params.field_48;
+    if (joint && fx) {
+        if (auto* g=FindDestructionGroup(fx,24,joint,true)) params.field_50=(uintptr_t)g;
+        if (auto* g=FindDestructionGroup(fx+16,32,joint,true)) params.field_58=(uintptr_t)g;
+    }
+    auto* g=joint ? FindDestructionGroup(params.field_00,64,joint,false) : NULL;
+    if (g) {
+        if (DataAt<float>(g,12)>=0) params.field_14=DataAt<float>(g,12);
+        if (DataAt<int>(g,16)>=0) params.field_18=DataAt<int>(g,16);
+        if (DataAt<int>(g,20)>=0) params.field_1c=DataAt<int>(g,20);
+        if (DataAt<float>(g,24)>=0) params.field_20=DataAt<float>(g,24);
+        if (DataAt<float>(g,28)>=0) params.field_24=DataAt<float>(g,28);
+        if (DataAt<float>(g,32)>=-1) params.field_28=DataAt<float>(g,32);
+        if (DataAt<int>(g,36)>=0) params.field_2c=DataAt<int>(g,36);
+        if (DataAt<int>(g,48)>=0) params.field_38=DataAt<int>(g,48);
+        if (DataAt<int>(g,52)!=4) params.field_3c=DataAt<int>(g,52);
+        if (shape->field_68) {
+            unbroken=HiddenJoint(skel,DataAt<uint32_t>(g,40),name,false);
+            broken=HiddenJoint(skel,DataAt<uint32_t>(g,44),name,true);
+        }
+        if (DataAt<int>(g,56)>=2) sub_08f88a0(shape,0xf0240009,DataAt<int>(g,56),1);
+        if (DataAt<int>(g,60)>=2) sub_08f88a0(shape,0xf024000a,DataAt<int>(g,60),1);
+    }
+    bool special = DataAt<uint8_t>(shape,0x23)==1;
+    if (!special) {
+        if (params.field_14>=0) sub_08f88a0(shape,0x738a1447,DataFloatBits(params.field_14),0x3f800000);
+        if (params.field_20>=0) sub_08f88a0(shape,0xf0240001,DataFloatBits(params.field_20),0);
+        if (params.field_24>=0) sub_08f88a0(shape,0xf0240002,DataFloatBits(params.field_24),0x3f800000);
+        if (params.field_28>-1) sub_08f88a0(shape,0xf0240006,DataFloatBits(params.field_28),0x3e99999a);
+        if (params.field_1c>=0) sub_08f88a0(shape,0x49ee3a9b,params.field_1c,0);
+        if (params.field_38>=0) sub_08f88a0(shape,0xf0240008,params.field_38,0);
+    }
+    if (params.field_18>=0) sub_08f88a0(shape,0x550e7a0d,params.field_18,1);
+    sub_08f88a0(shape,0xf0240007,params.field_2c,0);
+    if (auto* entry=(uint8_t*)shape->field_88) {
+        special=DataAt<uint8_t>(shape,0x23)==1;
+        if (!shape->field_68 && !special) DataAt<uint64_t>(entry,16)=params.field_50;
+        if (shape->field_68 || !special) DataAt<uint64_t>(entry,24)=params.field_58;
+        if (fx) DataAt<uint64_t>(entry,32)=DataAt<uint64_t>(fx,32);
+        uint32_t mode=params.field_3c;
+        if (mode==4) mode=special ? 2 : (entry[12]&1);
+        else if (mode==5) mode=special ? 2 : 0;
+        entry[12]=(entry[12]&0x8f)|((mode&7)<<4);
+    }
+    if (params.field_58 && !DataAt<uint8_t>((void*)params.field_58,24)) params.field_58=0;
+    *total=0;
+    for (uint32_t i=0;i<shape->field_68;++i) {
+        uint32_t childCount;
+        sub_08f8aa0(shape->field_60[i].field_20,proto,name,skel,&childCount,params);
+        *total+=childCount;
+    }
+    if (unbroken>=0 || broken>=0 || *total) {
+        uint64_t value=((uint64_t)(uint16_t)(broken+1)<<32) |
+                       ((uint32_t)(unbroken+1)<<16) | (*total!=0);
+        sub_08f88a0(shape,0xf0240005,value,0);
+        *total+=(unbroken>=0)+(broken>=0);
+    }
+}
+
+
+struct Unk_931Broadphase {
+    struct Slots {
+        void* pad[18];
+        void (*bounds)(Unk_931Broadphase*,__m128*,__m128*);
+    };
+    const Slots* vt;
+};
+static inline bool InsideXYZ(__m128 a,__m128 b)
+{
+    return (_mm_movemask_ps(_mm_cmplt_ps(a,b)) & 7)==7;
+}
+
+// @func 0x008f6970
+// MoveBroadphase [N]. Touching any outer face also forces a recenter.
+void sub_08f6970(const Unk_HkAabb* bounds,const char* name)
+{
+    sub_08e4320();
+    __m128 lo,hi;
+    auto* bp=DataAt<Unk_931Broadphase*>(g_16982c0.m_pWorld,0x88);
+    bp->vt->bounds(bp,&lo,&hi);
+    sub_08e43c0();
+    if (InsideXYZ(bounds->m_max,hi) && InsideXYZ(lo,bounds->m_min)) return;
+    sub_08e3df0();
+    __m128 size=_mm_sub_ps(hi,lo);
+    __m128 need=_mm_sub_ps(bounds->m_max,bounds->m_min);
+    if (!InsideXYZ(need,size)) {
+        const float* s=(const float*)&size;
+        const float* n=(const float*)&need;
+        RECON_ASSERTF(0,"0",HAVOK_DATA_FILE,"MoveBroadphase",0xfd,
+                      "When loading '%s', the background collision has become too big (given size %f, %f, %f, needed size %f, %f, %f)",
+                      name,s[0],s[1],s[2],n[0],n[1],n[2]);
+    }
+    __m128 half=_mm_set1_ps(.5f);
+    __m128 center=_mm_add_ps(lo,_mm_mul_ps(_mm_sub_ps(hi,lo),half));
+    __m128 desired=_mm_add_ps(bounds->m_max,_mm_mul_ps(_mm_sub_ps(bounds->m_min,bounds->m_max),half));
+    __m128 shift=_mm_sub_ps(desired,center),applied;
+    sub_0f79080(g_16982c0.m_pWorld,&shift,&applied,0);
+    if (sub_0f797b0(g_16982c0.m_pWorld) && DataAt<void*>(sub_0f797b0(g_16982c0.m_pWorld),0x30)) {
+        for (int i=0;i<6;++i) {
+            void* border=DataAt<void*>(sub_0f797b0(g_16982c0.m_pWorld),0x30+i*8);
+            auto& box=DataAt<Unk_HkAabb>(border,0xf0);
+            box.m_min=_mm_add_ps(box.m_min,applied);
+            box.m_max=_mm_add_ps(box.m_max,applied);
+        }
+    }
+    sub_08f6860((Unk_HkWorldView*)g_16982c0.m_pWorld);
+    sub_08e40f0();
+}
+struct Unk_931Shape {
+    struct Slots {
+        void* pad[5];
+        void (*bounds)(const Unk_931Shape*,const __m128*,float,Unk_HkAabb*);
+    };
+    const Slots* vt;
+};
+static inline void BackgroundBounds(Unk_HkRigidBody* body,Unk_HkAabb* box)
+{
+    __m128 transform[]={g_1c06690[26],g_1c06690[27],g_1c06690[28],body->field_1a0};
+    auto* shape=(const Unk_931Shape*)body->m_collidable.m_shape;
+    shape->vt->bounds(shape,transform,20.f,box);
+}
+
+// @func 0x008f6cc0
+void sub_08f6cc0(Unk_HkRigidBody* body,const char* name)
+{
+    sub_08e4320();
+    Unk_HkAabb bounds;
+    if (body) BackgroundBounds(body,&bounds);
+    else {
+        bounds.m_min=g_1c06690[30];
+        bounds.m_max=_mm_xor_ps(bounds.m_min,_mm_set1_ps(-0.f));
+    }
+    for (uint32_t i=0;i<g_16982c0.m_numBackgrounds;++i) {
+        RigidBody* bg=g_16982c0.m_backgrounds[i]->m_pBody;
+        if (!bg || !sub_0909540(bg)) continue;
+        Unk_HkAabb b;
+        BackgroundBounds(((Unk_RigidBodyData*)g_16982c0.m_backgrounds[i]->m_pBody)->m_pHkBody,&b);
+        bounds.m_min=_mm_min_ps(_mm_min_ps(bounds.m_min,b.m_min),b.m_max);
+        bounds.m_max=_mm_max_ps(_mm_max_ps(bounds.m_max,b.m_min),b.m_max);
+    }
+    sub_08e43c0();
+    sub_08f6970(&bounds,name);
+}
+
+
+static inline uint32_t BackgroundMaterials(Unk_HkShape* shape,Unk_HavokBackgroundData* data,
+                                           uint32_t fallback,const char* name)
+{
+    if (!shape->field_2e) return Unk_PatMaterial(shape->m_userData,fallback);
+    RECON_ASSERTF(data->m_version>=7,"pBackgroundData->m_version >= 7",HAVOK_DATA_FILE,
+                  "HavokLoginLevelInternal",0x1aa,"Old collision data in level %s. Please do bl force %s",name,name);
+    RECON_ASSERT(data->m_pPatPalette,"pBackgroundData->m_pPatPalette",HAVOK_DATA_FILE,
+                 "HavokLoginLevelInternal",0x1ac);
+    const auto* palette=data->m_pPatPalette;
+    uint32_t count=DataAt<uint32_t>(shape,0x38);
+    uint32_t* keys=DataAt<uint32_t*>(shape,0x30);
+    uint32_t first=0;
+    bool same=true;
+    for (uint32_t i=0;i<count;++i) {
+        uint32_t value=Unk_PatMaterial(palette[keys[i]],fallback);
+        keys[i]=value;
+        if (!i) first=value;
+        else if (first!=value) same=false;
+    }
+    shape->m_pKeyUserData=palette;
+    return same ? first : 0;
+}
+
+// @func 0x008f6fa0
+void HavokLoginLevelInternal(Level* level,Unk_HavokBackgroundData* data)
+{
+    sub_0917680(3);
+    bool deferred=data->field_04==3;
+    uint32_t fallback=data->field_04==1 ? 2 : (data->field_04==2 ? 14 : 1);
+    uint32_t filter=0;
+    if (data->field_38) sub_0e26c80(data->field_38);
+    else {
+        RECON_ASSERT(data->m_pHavokShapeData,"pBackgroundData->m_pHavokShapeData",HAVOK_DATA_FILE,
+                     "HavokLoginLevelInternal",0x185);
+        RECON_ASSERT(!((uintptr_t)data->m_pHavokShapeData&15),
+                     "((uintptr_t)pBackgroundData->m_pHavokShapeData & 0xFu) == 0u",HAVOK_DATA_FILE,
+                     "HavokLoginLevelInternal",0x186);
+        data->field_18=NULL;
+        if (sub_0ff9b70(data->m_pHavokShapeData,0)) {
+            g_15208e8(level->m_name);
+            sub_0917690();
+            return;
+        }
+        auto* shape=(Unk_HkShape*)sub_0ffa010(data->m_pHavokShapeData,data->field_0c,0,0);
+        RECON_ASSERT(shape && shape->m_type==0x11,
+                     "pShape && pShape->getType() == hkcdShapeType::BV_COMPRESSED_MESH",
+                     HAVOK_DATA_FILE,"HavokLoginLevelInternal",0x19d);
+        filter=BackgroundMaterials(shape,data,fallback,level->m_name);
+        data->field_38=shape;
+    }
+    alignas(16) uint8_t info[0xe0];
+    sub_0f6bb90(info);
+    DataAt<Unk_HkShape*>(info,8)=data->field_38;
+    info[0xb4]=5;
+    auto* frame=level->field_1b0;
+    __m128 pos=level->m_origin.m;
+    if (frame) {
+        Unk_c6acc0_out job;
+        pos=(sub_0c6acc0(&job) && job.field_38<0 ? frame->m_locB0 : frame->m_loc90).m_pos.m;
+    }
+    DataAt<__m128>(info,16)=pos;
+    DataAt<__m128>(info,32)=g_1c06690[29];
+    auto* hk=(Unk_HkRigidBody*)Unk_HkReferencedObject::operator new(0x2d0);
+    sub_0f6a120(hk,info);
+    sub_09340d0();
+    ((Unk_HkReferencedObject*)data->field_38)->sub_0e26d90();
+    data->m_waterBody=hk;
+    hk->m_collidable.m_filterInfo=filter;
+    sub_0e1ddf0((uint8_t*)hk+0xb0,level->m_name);
+    sub_08e3df0();
+    if (DataAt<uint8_t>(level,2)&4) {
+        if (!deferred) sub_08f6cc0(hk,level->m_name);
+        uint32_t saved=hk->m_collidable.m_filterInfo;
+        RECON_ASSERT(saved!=0xffffffff,"filterInfo != 0xffffffff",HAVOK_DATA_FILE,
+                     "HavokLoginLevelInternal",0x1f5);
+        if (deferred) hk->m_collidable.m_filterInfo=0xffffffff;
+        sub_0f74940(g_16982c0.m_pWorld,hk,1);
+        hk->m_collidable.m_filterInfo=saved;
+        DataAt<uint8_t>(level,2)|=16;
+    }
+    auto* body=(RigidBody*)HavokAllocBackgroundRigidBody();
+    InitFixed(body,hk,data,level);
+    auto& flags=DataAt<uint16_t>(body,0x104);
+    flags=(flags&~8u)|(deferred?8:0);
+    uint64_t bits=DataAt<uint64_t>(hk,0x18);
+    switch (data->field_04) {
+    case 0: bits=(bits&~12ull)|4; break;
+    case 1: bits=(bits&~12ull)|8; break;
+    case 2: {
+        bits|=12;
+        auto* obj=(Unk_HkReferencedObject*)Unk_HkReferencedObject::operator new(0x38);
+        sub_0fdb0e0(obj,hk,.07f,30.f,0);
+        obj->sub_0e26d90();
+        Unk_BodyByte4a(hk)=2;
+        break;
+    }
+    }
+    DataAt<uint64_t>(hk,0x18)=bits&~0x30ull;
+    data->m_pBody=body;
+    unsigned index=DataAt<uint16_t>(body,0x54);
+    uint64_t mask=1ull<<(index&63);
+    if ((DataAt<uint8_t>(level,2)&4) && deferred) g_16cdf28[index>>6]|=mask;
+    else g_16cdf28[index>>6]&=~mask;
+    sub_08e40f0();
+    sub_0917690();
+}
+
+// @func 0x008f7600
+void sub_08f7600(Level* level,Unk_HavokBackgroundData* data)
+{
+    if (!data->m_pBody) return;
+    sub_08e3df0();
+    auto* hk=((Unk_RigidBodyData*)data->m_pBody)->m_pHkBody;
+    HavokFreeBackgroundRigidBody(data->m_pBody);
+    data->m_pBody=NULL;
+    ((Unk_HkReferencedObject*)hk->m_collidable.m_shape)->sub_0e26d90();
+    hk->m_collidable.m_shape=NULL;
+    sub_08f6cc0(NULL,level->m_name);
+    sub_08e40f0();
+    if (data->field_18) {
+        data->field_18->sub_0e26d90();
+        data->field_18=NULL;
+        data->field_38=NULL;
+    }
+    data->m_waterBody=NULL;
 }

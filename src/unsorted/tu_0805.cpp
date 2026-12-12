@@ -15,6 +15,7 @@
 #include "unk/process.h"
 #include "unk/ndlib-util.h"
 #include "unk/script.h"         // sub_0bc4d50
+#include "unk/ndphys.h"
 #include "unk/game-object.h"
 
 void* operator new(size_t size);
@@ -22,13 +23,7 @@ inline void* operator new(size_t, void* p) noexcept { return p; }
 
 // ---- callees outside this TU (roles INFERRED) ----
 I32   sub_07e4760(NdGameObject* p, void* pBody);         // TU 818: set up the object's rigid body from spawn data
-void  sub_0904440(void* pBody);                          // gamephys.cpp: release the body
-void  sub_0907570(void* pBody, I64 delta, uintptr_t lo, uintptr_t hi);   // gamephys.cpp: relocate
-void  sub_0909670(void* pBody, I32 motionType);          // gamephys.cpp: set motion type
-void  sub_0908d70(void* pBody, I32 a2);                  // gamephys.cpp
 // sub_08f3b40: Unk_FloatCtrl constructor (unk/game-object.h)
-void  sub_08f3be0(void* pCtrl, void* pPhysBody, const void* pSettings, float a, float b);
-void  sub_08f4010(void* pCtrl);                          // controller per-frame update
 void  sub_0bebcd0(Unk_TypeAlias* a, uint32_t id, uint32_t field14, uint64_t field18);   // type-factory.cpp alias
 void  sub_0bebdf0(Unk_TypeAlias* a);                     // type-factory.cpp alias destructor
 extern float g_1520a00;                                  // 6.0 (data) [V]
@@ -100,12 +95,12 @@ I32 NdRigidBodyObject::vf_60(Unk_ProcessSpawnInfo* pInfo)
         if (f < 0.0f)
             f = 0.9f;
         const void* settings = sub_0bc4d50(0xd72163bc, 0x713ad6ae, NULL);
-        sub_08f3be0(field_500, *(void**)(m_body + 0x40), settings, 1.0f, field_508);
+        sub_08f3be0((Unk_FloatCtrl*)field_500, *(Unk_HkRigidBody**)(m_body + 0x40), (const Unk_BuoyancyDef*)settings, 1.0f, field_508);
         *(float*)((U8*)field_500 + 0x178) = f;
         field_50c = 1;
     }
     bool def2 = false;
-    sub_0909670(m_body, Unk_InfoGetBool(pInfo, 0xc6cc3582, &def2) ? 0xb : 4);
+    sub_0909670((RigidBody*)m_body, Unk_InfoGetBool(pInfo, 0xc6cc3582, &def2) ? 0xb : 4);
     bool def3 = false;
     if (Unk_InfoGetBool(pInfo, 0x18a23429, &def3)) {
         U8* pb = *(U8**)(m_body + 0x40);
@@ -119,14 +114,14 @@ I32 NdRigidBodyObject::vf_60(Unk_ProcessSpawnInfo* pInfo)
             return rc;
     }
     m_body[0xad] |= 0x10;
-    sub_0908d70(m_body, 3);
+    sub_0908d70((RigidBody*)m_body, 3);
     return rc;
 }
 
 // @func 0x007c47b0
 void NdRigidBodyObject::vf_10(I64 delta, uintptr_t lo, uintptr_t hi)
 {
-    sub_0907570(m_body, delta, lo, hi);
+    sub_0907570((RigidBody*)m_body, delta, (const void*)lo, (const void*)hi);
     if ((uintptr_t)field_500 < hi && (uintptr_t)field_500 >= lo && field_500)
         field_500 = (U8*)field_500 + delta;
     NdDrawableObject::vf_10(delta, lo, hi);
@@ -138,7 +133,7 @@ void NdRigidBodyObject::Active::Update()
     NdDrawableObject::Active::Update();
     NdRigidBodyObject* o = (NdRigidBodyObject*)m_pOwner;
     if (o->field_500 && o->field_50c)
-        sub_08f4010(o->field_500);
+        sub_08f4010((Unk_FloatCtrl*)o->field_500);
 }
 
 // @func 0x007c4850
@@ -155,7 +150,7 @@ void NdRigidBodyObject::vf_340()
 void NdRigidBodyObject::vf_158()
 {
     vf_390(0);
-    sub_0904440(m_body);
+    sub_0904440((Unk_RigidBodyData*)m_body);
     NdGameObject::vf_158();
 }
 

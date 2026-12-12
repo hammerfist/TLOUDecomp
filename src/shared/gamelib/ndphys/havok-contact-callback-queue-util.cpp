@@ -2,7 +2,8 @@
 // 11 functions).  Reconstruction by o55-gphys-1.  Path from the assert file string.
 //
 // Physics callbacks raised during the simulation step are recorded in a byte queue under a spin
-// lock and replayed afterwards.  Each record is a 16-byte header (type byte at +0) followed by
+// lock and replayed afterwards.  Each record starts with a type byte. The header occupies 8 bytes for type 2 and
+// 16 bytes for the other types. It is followed by
 // the payload with its pointed-to data copied behind it and the pointers redirected to the copies:
 //   1 / 4  contact point (AddAdd; 4 when the flag argument is set)   0xf0 bytes
 //   2      collision added (AddProcess)                             variable
@@ -11,8 +12,7 @@
 // entity's listener (jointed-body.cpp).
 //
 // Names with image evidence: AddAdd, AddProcess, AddRemove (assert function names).
-// Left out: AddProcess (0x8e83b0) and the replay loop 0x8e8740 (0x38e8-byte frame), not
-// reconstructed in this batch.
+// AddProcess and the replay loop were reconstructed by physlead.
 #include <stddef.h>
 #include <stdint.h>
 
@@ -189,4 +189,105 @@ void sub_08e8ce0(void* pUnused, const Unk_HkPairRemovedEvent* pEvent)
         sub_090a640(pBody, pEvent->m_pEntityB, pEvent->m_pEntityA, Unk_PairRemovedInfo(pEvent));
     else if (Unk_ContactListener* pListener = sub_08da690(pEvent->m_pEntityB))
         pListener->vf_68(pEvent->m_pEntityB, pEvent->m_pEntityA, Unk_PairRemovedInfo(pEvent));
+}
+
+// Type 2 uses an eight-byte header and a rounded-up payload. The payload's
+// fixed prefix is 0xa8 bytes. The two arrays grow by 8 and 48 bytes per contact.
+static inline U32 ProcessPayloadSize(U32 n)
+{
+    return (0xa8u + n * 0x38u + 15u) & ~15u;
+}
+
+static inline U8* AlignCursor(U8* p)
+{
+    return (U8*)((uintptr_t(p) + 15) & ~uintptr_t(15));
+}
+
+// @func 0x008e83b0
+void Unk_ContactCallbackQueue::AddProcess(const Unk_HkCollisionAddedEvent* event)
+{
+    Unk_SpinLockAcquire(&m_lock);
+    const auto* contacts = event->contacts;
+    const U32 count = U32((contacts->end - contacts->records) / 0x30);
+    const U32 size = ProcessPayloadSize(count);
+    RECON_ASSERTF(m_usedSize + size + 8 < m_size, "m_usedSize + size + 8 < m_size",
+                  QUEUE_FILE, "AddProcess", 106, QUEUE_OUT_OF_MEMORY);
+
+    m_pCursor[0] = 2;
+    memcpy(m_pCursor + 4, &count, 4);
+    m_pCursor += 8;
+    memcpy(m_pCursor, event, 0x18);
+    m_pCursor += 0x18;
+    memcpy(m_pCursor, &event->field_820, 8);
+    m_pCursor += 8;
+    memcpy(m_pCursor, &contacts->field_08, 8);
+    m_pCursor += 8;
+    memcpy(m_pCursor, contacts->tail, 0x80);
+    m_pCursor += 0x80;
+    memcpy(m_pCursor, event->entries, 8u * count);
+    m_pCursor += 8u * count;
+    memcpy(m_pCursor, contacts->records, 0x30u * count);
+    m_pCursor = AlignCursor(m_pCursor + 0x30u * count);
+    m_usedSize += size + 8;
+    Unk_SpinLockRelease(&m_lock);
+}
+
+// @func 0x008e8740
+void sub_08e8740(Unk_ContactCallbackQueue* queue)
+{
+    U8* cursor = queue->m_pBuffer;
+    U32 used = 0;
+    while (used < queue->m_usedSize) {
+        const U8 type = cursor[0];
+        switch (type) {
+        case 1:
+        case 4: {
+            const auto* event = (const Unk_HkContactPointEvent*)(cursor + 16);
+            cursor += 0xf0;
+            used += 0xf0;
+            if (type == 1) {
+                sub_08e8a60(queue, event);
+            } else {
+                auto* a = Unk_RootOwner(event->m_bodies[0]);
+                auto* b = Unk_RootOwner(event->m_bodies[1]);
+                const U32 layer = a->m_collidable.m_filterInfo & 63;
+                if (layer - 5 <= 2)
+                    sub_08e8f40(a, b, Unk_ContactCallbackInfo(event, false));
+                else
+                    sub_08e8f40(b, a, Unk_ContactCallbackInfo(event, true));
+            }
+            break;
+        }
+        case 2: {
+            U32 count;
+            memcpy(&count, cursor + 4, 4);
+            Unk_HkCollisionAddedEvent event;
+            Unk_921Contacts contacts;
+            memcpy(&event, cursor + 8, 0x18);
+            event.contacts = &contacts;
+            memcpy(&event.field_820, cursor + 0x20, 8);
+            memcpy(&contacts.field_08, cursor + 0x28, 8);
+            memcpy(contacts.tail, cursor + 0x30, 0x80);
+            cursor += 0xb0;
+            memcpy(event.entries, cursor, 8u * count);
+            cursor += 8u * count;
+            memcpy(contacts.records, cursor, 0x30u * count);
+            contacts.end = contacts.records + size_t(count) * 0x30;
+            cursor = AlignCursor(cursor + 0x30u * count);
+            used += ProcessPayloadSize(count) + 8;
+            sub_08e8c00(queue, &event);
+            break;
+        }
+        case 3:
+            sub_08e8ce0(queue, (const Unk_HkPairRemovedEvent*)(cursor + 16));
+            cursor += 0x50;
+            used += 0x50;
+            break;
+        default:
+            // The original loops on the already-loaded type for malformed records.
+            for (;;) __asm__ volatile("");
+        }
+    }
+    queue->m_pCursor = queue->m_pBuffer;
+    queue->m_usedSize = 0;
 }

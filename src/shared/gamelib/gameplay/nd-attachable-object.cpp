@@ -17,6 +17,7 @@
 //
 // Names with image evidence: NdAttachableObject and its states Active / Dropped /
 // NetDropped (registrations in 0x7d8620).  Class declaration: src/include/unk/game-object.h.
+#include "unk/physics-calls.h"
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
@@ -44,8 +45,6 @@ void* sub_07e0050(NdGameObject* p);
 void  sub_0acf840(void* p, I32 i);
 void  sub_0acfc90(void* p, I32 i);
 bool  sub_0c04ba0(void* p, BoundFrame* pOut);
-void  sub_0935fc0(Unk_AttachCtrl* p);
-void  sub_0909b20(Unk_AttachBodyRef* pOut, void* pBody);
 const U8* sub_0a74fc0();                                    // clock; +0x10 frame counter
 float GetProcessDeltaTime();                                // 0xa74fe0 [DB name]
 void  sub_07ddf80(NdGameObject* p, float f);                // TU 818 (shimmer, field_324)
@@ -59,8 +58,6 @@ Unk_StateRecord g_1646000;
 // More callees (recon-obj-h).
 Process* sub_0a80bb0(Unk_ProcessSpawnInfo* pInfo, void* pMem);   // SpawnProcess (new-process.cpp)
 void*    sub_07e3df0(NdGameObject* pObj);                      // TU 818: attach system (+0x168)
-void     sub_09385d0(Unk_AttachHookBase* pHook, void* pRec, void* a2, void* pCollidable);  // base slot +0x18
-RigidBody* sub_0904fa0(void* pCollidable);                     // gamephys: body of a collidable [I]
 
 // Listener at NdGameObject +0x2e0 (interaction listener per TU 818); only slot +0x38 is used here.
 struct Unk_AttachListener813
@@ -74,8 +71,6 @@ bool  sub_0a7f180(Process* p, StringId32 stateId);           // process.cpp: in 
 void  sub_01316e0(char* buf, const char* fmt, ...);            // TU ~20: format a message into buf [I]
 void  sub_07eb2a0(NdGameObject* pObj, bool hide);              // TU 818: hide flag 0x1000000 + draw control
 void  sub_07deaa0(NdGameObject* pObj, const Unk_Vec4* pValue); // TU 818: vector +0x380 to every mesh
-void  sub_0908d70(void* pBody, I32 mode);                      // gamephys.cpp: motion mode [I]
-void  sub_091dd60(void* pCompositeBody, U32 a);                // composite-body.cpp [I]
 void  sub_0ad0930(void* pDrawControl, U32 flags);              // draw-control.cpp set flags [I]
 void  sub_0ad09c0(void* pDrawControl, U32 flags);              // draw-control.cpp clear flags [I]
 void* sub_07dcc00(NdGameObject* pObj);                         // TU 818: anim control (+0x150)
@@ -90,7 +85,6 @@ void  sub_0ad0350(void* pDrawControl, I32 index);             // draw-control: p
 void  sub_0ad0450(void* pDrawControl, I32 index);
 I32   sub_0909540(void* pBody);                                // gamephys: motion type [I]
 void  sub_08e41b0();                                           // havok-base [I]
-bool  sub_090b2e0(void* pBody);                                // gamephys [I]
 void  sub_07a7e30(Unk_ProcessStateObj* pState);                // NdDrawableObject::Active::Update
 
 static const char s_file813[] =
@@ -107,7 +101,6 @@ static inline bool Unk_IsFiniteLocator(const Locator& l)
 }
 
 RigidBody* sub_07e49a0(NdGameObject* pObj);                  // TU 818: platform body of the binding chain
-void  sub_0938340(Unk_AttachHook* pHook, RigidBody* pBody);  // rigid-body hook: bind [I]
 
 // Animation start parameters (0x90 bytes), as in NdBgAnimObject::vf_68; meanings UNRESOLVED.
 struct Unk_AnimPlayParams813 {
@@ -424,7 +417,8 @@ bool NdAttachableObject::sub_07d5010(U32 attachId)
 // @func 0x007d5330
 void NdAttachableObject::sub_07d5330(Unk_AttachBodyRef* pOut) const
 {
-    sub_0909b20(pOut, field_510);
+    Unk_Vec4 velocity = sub_0909b20((RigidBody*)field_510);
+    memcpy(pOut, &velocity, sizeof velocity);
 }
 
 // @func 0x007d5d20
@@ -554,13 +548,13 @@ void NdAttachableObject::vf_348()
 // Unk_AttachHook slot +0x18: base behaviour, then remember the body of pCollidable (when
 // its type bits +0x18 & 3 are 1) in the owner's hook (+0x5b0 / +0x5b8).  The owner comes
 // from the handle at pRec +0x88 / +0x90 [V].
-void Unk_AttachHook::vf_18(void* pRec, void* a2, void* pCollidable)
+void Unk_AttachHook::vf_18(void* pRec, void* a2, void* pCollidable, const Unk_ContactCallbackInfo& info)
 {
-    sub_09385d0(this, pRec, a2, pCollidable);
+    Unk_AttachHookBase::vf_18(pRec, a2, pCollidable, info);
     U8* rec = (U8*)pRec;
     Process* owner = Unk_ProcessFromHandle(*(Unk_ProcessHandleRec**)(rec + 0x88), *(U32*)(rec + 0x90));
     if (pCollidable && owner && (*(U64*)((U8*)pCollidable + 0x18) & 3) == 1) {
-        if (RigidBody* body = sub_0904fa0(pCollidable)) {
+        if (RigidBody* body = sub_0904fa0((Unk_HkRigidBody*)pCollidable)) {
             RigidBodyHandle h;
             sub_0a6dec0(&h, body);
             NdAttachableObject* o = (NdAttachableObject*)owner;
@@ -611,7 +605,7 @@ U32 NdAttachableObject::vf_80()
 void NdAttachableObject::Dropped::Exit()
 {
     NdAttachableObject* o = (NdAttachableObject*)m_pOwner;
-    sub_0935fc0(&o->field_5c0);
+    sub_0935fc0((Unk_CastJob*)&o->field_5c0);
     sub_07ddf80(o, 0.0f);
 }
 
@@ -671,12 +665,12 @@ void NdAttachableObject::Dropped::OnEvent(Unk_Event* pEvent)
         const Unk_BoxedValue* v = pEvent->m_numParams > 0 ? &pEvent->m_params[0] : &g_17697c0;
         o->field_54c = (o->field_54c & 0xfffc) | *(const U8*)v;
         if (o->field_510)
-            sub_0908d70(o->field_510, 2);
+            sub_0908d70((RigidBody*)o->field_510, 2);
         if (o->field_54c & 1)
             o->vf_58();
     } else if (msg == 0xcd28173) {
         if (!(o->field_54c & 3))
-            sub_0908d70(o->field_510, 3);
+            sub_0908d70((RigidBody*)o->field_510, 3);
     } else if (msg == 0x539335e) {
         const Unk_BoxedValue* v = pEvent->m_numParams > 0 ? &pEvent->m_params[0] : &g_17697c0;
         const U8* h = (const U8*)Unk_AsBoxed(v)->GetPointer();
@@ -722,7 +716,7 @@ void NdAttachableObject::NetDropped::Enter()
     }
     if (o->field_510) {
         sub_091dd60(o->field_210, 8);
-        sub_0908d70(o->field_510, 2);
+        sub_0908d70((RigidBody*)o->field_510, 2);
     }
     if (void* dc = sub_07e0050(o)) {
         sub_0ad09c0(dc, 0x200);
@@ -799,8 +793,7 @@ void NdAttachableObject::Dropped::Update()
     o->sub_07d5f60();
     sub_07a7e30(this);
     if (sub_0909540(o->field_510) == 3) {
-        Unk_AttachBodyRef r;
-        sub_0909b20(&r, o->field_510);
+        Unk_Vec4 r = sub_0909b20((RigidBody*)o->field_510);
         memcpy(o->field_4a0, &r, 0x10);
         sub_08e41b0();
     }
@@ -813,7 +806,7 @@ void NdAttachableObject::Dropped::Update()
     const __m128 len = UnkV_SafeSqrt(UnkV_Dot3(d, d));
     if (UnkV_AllTrue(_mm_cmplt_ps(_mm_set1_ps(5000.0f), len)))
         o->vf_50();
-    if (!(o->field_54c & 0x201) && (*(U8**)((U8*)&g_1524a70 + 0x10))[0x32] && !sub_090b2e0(o->field_510)) {
+    if (!(o->field_54c & 0x201) && (*(U8**)((U8*)&g_1524a70 + 0x10))[0x32] && !sub_090b2e0((RigidBody*)o->field_510)) {
         const I32 frame = g_1524a70.field_18->field_240.m_frame;
         if (frame >= (I32)o->field_690) {
             void* l = *(void**)((U8*)o + 0x2e0);

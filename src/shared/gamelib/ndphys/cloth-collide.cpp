@@ -1,4 +1,4 @@
-// shared/src/gamelib/ndphys/cloth-collide.cpp (TU 920, 0x8e4a80..0x8e6a74 for this file's
+// shared/src/gamelib/ndphys/cloth-collide.cpp (TU 920, 0x8e4a80..0x8e8148 for this file's
 // functions, 19 in the TU).  Reconstruction by o55-gphys-5.  Path from the assert file string.
 //
 // Cloth collider (Unk_ClothCollider, unk/ndphys.h; class name UNRESOLVED): a set of vertices
@@ -11,9 +11,6 @@
 // Names with image evidence (assert function strings): Init, InitEdge, InitExternalBindings;
 // m_pVerts, m_joint, m_pProto, m_maxNumEdges, m_edgeEnabledBits from the assert expressions.
 //
-// Left out (claims released), SIMD-heavy code not reconstructed faithfully in this batch:
-// 0x8e5240 (2715 bytes), 0x8e61b0 (584: affine inverse per joint, then a quaternion from
-// sub_0cd1060), 0x8e65c0 'Check' (1173), 0x8e6a60 (1327), 0x8e6f90 (4536).
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
@@ -350,4 +347,297 @@ void Unk_ClothCollider::sub_08e64e0(ptrdiff_t delta, char* lo, char* hi)
 // @func 0x008e65b0
 void sub_08e65b0()
 {
+}
+
+static inline __m128 Reciprocal(__m128 v)
+{
+    __m128 r = _mm_rcp_ps(v);
+    return r + r * (_mm_setzero_ps() - (v * r + _mm_set1_ps(-1.f)));
+}
+
+static inline __m128 Splat(float x) { return _mm_set1_ps(x); }
+static inline __m128 Dot3(__m128 a, __m128 b)
+{
+    __m128 p = a * b;
+    return _mm_permute_ps(_mm_permute_ps(p, 0x4e) + (p + _mm_permute_ps(p, 0x39)), 0);
+}
+static inline __m128 Cross3(__m128 a, __m128 b)
+{
+    return _mm_permute_ps(a * _mm_permute_ps(b, 9) - b * _mm_permute_ps(a, 9), 9);
+}
+static inline __m128 InvSqrt(__m128 d)
+{
+    __m128 r = _mm_rsqrt_ps(d);
+    return r + (r * Splat(0.5f)) * (_mm_setzero_ps() - (d * (r * r) + Splat(-1.f)));
+}
+static inline __m128 Length(__m128 d, __m128 inv)
+{
+    return _mm_and_ps(d * inv, _mm_cmple_ps(Splat(__FLT_MIN__), d));
+}
+static inline __m128 Magnitude(__m128 v)
+{
+    __m128 d = Dot3(v, v);
+    return Length(d, InvSqrt(d));
+}
+static inline __m128 SafeReciprocal(__m128 v)
+{
+    return v[0] == 0.f ? _mm_setzero_ps() : Reciprocal(v);
+}
+template<bool interiors> static inline void CollideDiscrete(
+    Unk_ClothCollider* collider, const Unk_934Face* faces, U32 faceCount,
+    const Unk_934Spring* edges, U32 edgeCount, __m128* p, const float* weights, __m128* v,
+    U32 vertices, U32 step, U32 steps, const __m128* timeStep,
+    const __m128* strength, const __m128* frictionCoeff)
+{
+    U32 count = collider->field_64 + collider->field_70;
+    if (!count)
+        return;
+    auto* capsules = collider->field_48;
+    auto* current = collider->field_78;
+    auto* previous = collider->field_88;
+    __m128 begin = Splat(float(step) / float(steps)), end = Splat(float(step + 1) / float(steps));
+    __m128 dt = *timeStep, invDt = Reciprocal(dt);
+    __m128 zero = _mm_setzero_ps();
+
+    for (U32 j = 0; j < count; ++j) {
+        const auto& c = capsules[j];
+        __m128 da = current[c.field_08] - previous[c.field_08], db = current[c.field_0c] - previous[c.field_0c];
+        __m128 a = previous[c.field_08] + begin * da, b = previous[c.field_0c] + begin * db;
+        __m128 va = ((previous[c.field_08] + end * da) - a) * invDt;
+        __m128 vb = ((previous[c.field_0c] + end * db) - b) * invDt;
+        __m128 axis = b - a;
+        __m128 invLengthSq = SafeReciprocal(Dot3(axis, axis));
+        auto sample = [&](__m128 p, __m128 v, float w) {
+            __m128 t = _mm_min_ps(_mm_max_ps(Dot3(axis, p - a) * invLengthSq, zero), Splat(1.f));
+            __m128 diff = p - (a + axis * t);
+            __m128 distance = Magnitude(diff);
+            __m128 normal = diff * SafeReciprocal(distance);
+            __m128 radius = Splat(c.field_00) + t * (Splat(c.field_04) - Splat(c.field_00));
+            __m128 relative = v - (va + t * (vb - va));
+            __m128 speed = Dot3(relative, normal);
+            __m128 tangent = relative - normal * speed;
+            __m128 depth = _mm_max_ps(zero, radius - (distance + speed * dt));
+            __m128 weight = Splat(w);
+            __m128 mass = SafeReciprocal(weight);
+            __m128 impulse = depth * (*strength) * invDt * mass;
+            __m128 friction = (zero - (*frictionCoeff)) * impulse
+                            * SafeReciprocal(Magnitude(tangent));
+            __m128 slide = _mm_max_ps(Splat(-1.f), friction) * mass;
+            return weight * (normal * impulse + tangent * slide);
+        };
+        for (U32 i = 0; i < vertices; ++i)
+            v[i] += sample(p[i], v[i], weights[i]);
+        if (!interiors)
+            continue;
+        int32_t subdivisions = *reinterpret_cast<const int32_t*>(reinterpret_cast<const U8*>(Unk_GetGameIface()) + 0x2f78);
+        for (U32 i = 0; i < edgeCount; ++i) {
+            const auto& s = edges[i];
+            for (int32_t k = 1; k < subdivisions; ++k) {
+                float t = float(k) / float(subdivisions);
+                __m128 pos = p[s.a] + Splat(t) * (p[s.b] - p[s.a]);
+                __m128 vel = v[s.a] + Splat(t) * (v[s.b] - v[s.a]);
+                float weight = (1.f - t) * weights[s.a] + t * weights[s.b];
+                __m128 dv = sample(pos, vel, weight);
+                v[s.a] += dv;
+                v[s.b] += dv;
+            }
+        }
+        for (U32 i = 0; i < faceCount; ++i) {
+            const auto& t = faces[i];
+            for (int32_t k = 1; k < subdivisions - 1; ++k) {
+                float z = float(k) / float(subdivisions);
+                for (int32_t l = 1; l < subdivisions - k; ++l) {
+                    float y = (float(l) / float(subdivisions - k)) * (1.f - z);
+                    float x = 1.f - y - z;
+                    __m128 pos = Splat(x) * p[t.a] + Splat(y) * p[t.b] + Splat(z) * p[t.c];
+                    __m128 vel = Splat(x) * v[t.a] + Splat(y) * v[t.b] + Splat(z) * v[t.c];
+                    float weight = x * weights[t.a] + y * weights[t.b] + z * weights[t.c];
+                    __m128 dv = sample(pos, vel, weight);
+                    v[t.a] += dv;
+                    v[t.b] += dv;
+                    v[t.c] += dv;
+                }
+            }
+        }
+    }
+}
+
+
+// @func 0x008e6a60
+void sub_08e6a60(Unk_ClothCollider* c, __m128* p, const float* weights, __m128* v, U32 count, U32 step, U32 steps,
+                 const __m128* dt, const __m128* strength, const __m128* friction, const __m128*)
+{
+    CollideDiscrete<false>(c, NULL, 0, NULL, 0, p, weights, v, count, step, steps, dt, strength, friction);
+}
+
+// @func 0x008e6f90
+void sub_08e6f90(Unk_ClothCollider* c, const Unk_934Face* faces, U32 faceCount, const Unk_934Spring* edges, U32 edgeCount,
+                 __m128* p, const float* weights, __m128* v, U32 count, U32 step, U32 steps,
+                 const __m128* dt, const __m128* strength, const __m128* friction, const __m128*)
+{
+    CollideDiscrete<true>(c, faces, faceCount, edges, edgeCount, p, weights, v, count, step, steps, dt, strength, friction);
+}
+
+// @func 0x008e61b0
+void sub_08e61b0(Unk_ClothCollider* collider, const __m128* joints)
+{
+    for (U32 i = 0; i < collider->field_60 + collider->field_6c; ++i) {
+        const auto& vert = collider->m_pVerts[i];
+        __m128 p;
+        memcpy(&p, &vert, sizeof(p));
+        const __m128* src = joints + 3 * U16(vert.m_joint);
+        __m128 x = src[0], y = src[1], z = src[2], pos = _mm_setr_ps(0.f, 0.f, 0.f, 1.f);
+        _MM_TRANSPOSE4_PS(x, y, z, pos);
+        __m128 a = Cross3(y, z), b = Cross3(z, x), c = Cross3(x, y);
+        __m128 scale = _mm_blend_ps(Reciprocal(Dot3(z, c)), _mm_setzero_ps(), 8);
+        __m128 zero = _mm_setzero_ps();
+        _MM_TRANSPOSE4_PS(a, b, c, zero);
+        __m128 t = _mm_setzero_ps() - pos;
+        __m128 translation = (c * Splat(t[2]) + (a * Splat(t[0]) + b * Splat(t[1]))) * scale;
+        Unk_Mat44 inv;
+        inv.row[0].m = _mm_blend_ps(a * scale, _mm_setzero_ps(), 8);
+        inv.row[1].m = _mm_blend_ps(b * scale, _mm_setzero_ps(), 8);
+        inv.row[2].m = _mm_blend_ps(c * scale, _mm_setzero_ps(), 8);
+        inv.row[3].m = _mm_blend_ps(translation, Splat(1.f), 8);
+        Unk_Vec4 q;
+        sub_0cd1060(&q, inv);
+        collider->field_88[i] = UnkQ_Rotate(q.m, p) + inv.row[3].m;
+    }
+}
+
+static inline __m128 ClampUnit(__m128 v)
+{
+    return _mm_min_ps(_mm_max_ps(v, _mm_setzero_ps()), Splat(1.f));
+}
+
+// @func 0x008e65c0
+void Check(Unk_ClothCollider* c, const __m128* delta, const __m128* dt, const __m128* p, const __m128* v,
+           const float* pInvMass, const U16* indices, U32 count, U32 step, U32 steps)
+{
+    __m128 start = Splat(float(step) / float(steps)), end = Splat(float(step + 1) / float(steps));
+    for (U32 i = 0; i < c->field_64 + c->field_70; ++i) {
+        const auto& e = c->field_48[i];
+        __m128 a = c->field_88[e.field_08], b = c->field_88[e.field_0c];
+        __m128 da = c->field_78[e.field_08] - a, db = c->field_78[e.field_0c] - b;
+        __m128 a0 = a + start * da, a1 = a + end * da;
+        __m128 axis0 = (b + start * db) - a0;
+        __m128 axis1 = (b + end * db) - a1;
+        __m128 invLengthSq = SafeReciprocal(Dot3(axis0, axis0));
+        for (U32 j = 0; j < count; ++j) {
+            U32 index = indices[j];
+            __m128 next = p[index] + (v[index] + delta[index]) * *dt;
+            __m128 r0 = p[index] - a0, r1 = next - a1;
+            __m128 u = Dot3(axis1, r0), w = Dot3(axis0, r1);
+            __m128 d = Dot3(axis0, r0) + ((Dot3(axis1, r1) - u) - w);
+            __m128 t = ClampUnit((_mm_setzero_ps() - (u + w)) * SafeReciprocal(d + d));
+            __m128 axis = axis0 + t * (axis1 - axis0);
+            __m128 offset = r0 + t * (r1 - r0);
+            __m128 f = ClampUnit(Dot3(offset, axis) * invLengthSq);
+            float thickness = e.field_00 + f[0] * (e.field_04 - e.field_00);
+            float sepDist = Magnitude(next - (a1 + f * axis1))[0];
+            RECON_ASSERT(pInvMass[index] < 0.0001f || (sepDist - thickness) > -0.00001f,
+                         "pInvMass[index] < 0.0001f || (sepDist - thickness) > -0.00001f",
+                         CLOTH_COLLIDE_FILE, "Check", 0x3eb);
+        }
+    }
+}
+
+static inline __m128 FloatBits(U32 bits)
+{
+    return _mm_castsi128_ps(_mm_set1_epi32(bits));
+}
+static inline __m128 Direction(__m128 v)
+{
+    __m128 d = Dot3(v, v);
+    return _mm_and_ps(v * InvSqrt(d), _mm_cmplt_ps(Splat(1.e-30f), d));
+}
+static inline __m128 AxisExcess(__m128 offset, __m128 axis, U32 extent)
+{
+    __m128 d = Dot3(offset, axis);
+    __m128 zero = _mm_setzero_ps();
+    __m128 sign = _mm_or_ps(_mm_and_ps(_mm_cmpge_ps(d, zero), Splat(1.f)),
+                            _mm_and_ps(_mm_cmplt_ps(d, zero), Splat(-1.f)));
+    __m128 excess = _mm_and_ps(d, FloatBits(0x7fffffff)) - FloatBits(extent);
+    return axis * (_mm_max_ps(zero, excess) * sign);
+}
+static inline bool PositiveStep(const Unk_Vec4& dt)
+{
+    return _mm_movemask_ps(_mm_cmplt_ps(_mm_setzero_ps(), dt.m)) == 15;
+}
+
+// @func 0x008e5240
+void sub_08e5240(void* collider, const Locator* parent, const Locator* joints, const Unk_Vec4* dt)
+{
+    auto* c = static_cast<Unk_ClothCollider*>(collider);
+    memcpy(c->field_80, c->field_88, sizeof(__m128) * (c->field_60 + c->field_6c));
+    __m128* old = c->field_78;
+    c->field_78 = c->field_88;
+    c->field_88 = old;
+    Locator* frames = reinterpret_cast<Locator*>(c->pad_00);
+    frames[0] = frames[1];
+    frames[1] = *parent;
+    for (U32 i = 0; i < c->field_60; ++i) {
+        const auto& vert = c->m_pVerts[i];
+        const Locator& joint = joints[U16(vert.m_joint)];
+        __m128 p;
+        memcpy(&p, &vert, sizeof(p));
+        p = UnkQ_Rotate(joint.m_rot.m, p) + joint.m_pos.m;
+        c->field_78[i] = UnkQ_InvRotate(parent->m_rot.m, p - parent->m_pos.m);
+    }
+
+    auto& previousTime = *reinterpret_cast<float*>(c->pad_a8);
+    if (PositiveStep(*dt)) {
+        if (c->field_68) {
+            __m128 acceleration = UnkQ_InvRotate(parent->m_rot.m, _mm_setr_ps(0.f, -4.9f, 0.f, -4.9f));
+            __m128 gravity = dt->m * (dt->m * acceleration);
+            __m128 ratio = dt->m * Reciprocal(Splat(previousTime));
+            auto toCurrent = [&](const __m128& p) {
+                __m128 ws = frames[0].m_pos.m + UnkQ_Rotate(frames[0].m_rot.m, p);
+                return UnkQ_InvRotate(parent->m_rot.m, ws - parent->m_pos.m);
+            };
+            for (U32 j = 0; j < c->field_68; ++j) {
+                const auto& sphere = c->field_50[j];
+                U32 i = sphere.field_00;
+                __m128 prev = toCurrent(c->field_80[i]);
+                __m128 pos = toCurrent(c->field_88[i]);
+                __m128 x = dt->m * FloatBits(sphere.field_08);
+                __m128 damping = Reciprocal((x + Splat(1.f)) + x * (x * Splat(0.48f))
+                                            + x * (x * (x * Splat(0.235f))));
+                __m128 predicted = (pos + damping * ((pos - prev) * ratio)) + gravity;
+                __m128 target = c->field_78[i];
+                __m128 diff = target - predicted;
+                __m128 move = _mm_max_ps(_mm_setzero_ps(), Magnitude(diff) - FloatBits(sphere.field_04));
+                __m128 constrained = predicted + move * Direction(diff);
+                __m128 offset = constrained - target;
+                __m128 q = joints[c->m_pVerts[i].m_joint].m_rot.m;
+                auto jointAxis = [&](const __m128& axis) {
+                    return UnkQ_InvRotate(parent->m_rot.m, UnkQ_Rotate(q, axis));
+                };
+                constrained -= AxisExcess(offset, jointAxis(_mm_setr_ps(1,0,0,0)), sphere.field_10);
+                constrained -= AxisExcess(offset, jointAxis(_mm_setr_ps(0,1,0,0)), sphere.field_14);
+                constrained -= AxisExcess(offset, jointAxis(_mm_setr_ps(0,0,1,0)), sphere.field_18);
+                c->field_78[i] = constrained;
+            }
+        }
+
+        for (U32 pass = 0; pass < 3; ++pass) {
+            for (U32 i = 0; i < c->field_68; ++i) {
+                const auto& a = c->field_50[i];
+                __m128 wa = Splat(a.field_0c);
+                for (U32 j = i + 1; j < c->field_68; ++j) {
+                    const auto& b = c->field_50[j];
+                    __m128 wb = Splat(b.field_0c);
+                    __m128 diff = c->field_78[b.field_00] - c->field_78[a.field_00];
+                    __m128 radii = Splat(c->field_90[a.field_00] + c->field_90[b.field_00]);
+                    __m128 overlap = _mm_max_ps(_mm_setzero_ps(), radii - Magnitude(diff));
+                    __m128 inv = Reciprocal(_mm_max_ps(wa + wb, Splat(__FLT_MIN__)));
+                    __m128 n = Direction(diff);
+                    c->field_78[a.field_00] += n * ((_mm_setzero_ps() - overlap) * wa * inv);
+                    c->field_78[b.field_00] += n * (overlap * wb * inv);
+                }
+            }
+        }
+    }
+    memcpy(c->field_80, c->field_88, sizeof(__m128) * (c->field_60 + c->field_6c));
+    previousTime = PositiveStep(*dt) ? dt->m[0] : 0.0333f;
 }

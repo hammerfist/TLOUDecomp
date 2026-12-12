@@ -147,10 +147,52 @@ public:
     void        sub_02e16d0();      // 0x2e16d0 composite body (+0x210) calls
     void        sub_02e9220();      // 0x2e9220 empty (ret); member and void are [I]
     // push-object-physics-driven.cpp (TU 365), reconstructed by o55-gint-4.
+    void OverridePhysicalProperty();
+    void sub_02e1500();
+    void sub_02e1650(bool enable);
+    void sub_02e1720();
+    float sub_02e2170();
+    Unk_Vec4 sub_02e21c0();
+    void GetOriginalMainBodyShapeAabb(const struct Unk_HkTransform* transform, struct Unk_HkAabb* box);
+    Unk_Vec4 sub_02e4130();
+    Unk_Vec4 sub_02e41d0();
+    void sub_02d6690();
+    void sub_02e4af0();
+    void sub_02e63c0();
+    void InitializeBuoyancy(void* params);
+    void sub_02e7310();
+    void InitializeCollisionShapes();
+    I32 sub_02e8620(NdGameObject*, struct Unk_HkShape*, const Locator*);
+    void ChangeCollisionShapesOnGrab(I32 index);
+    void sub_02e3a20(Locator* center, Unk_Vec4* size);
+    void sub_02e3b40(Unk_Vec4* corners, Unk_Vec4* center);
+    void sub_02e3d70(Unk_Vec4* size);
+    void sub_02e3df0(Unk_Vec4* edges, Unk_Vec4* center);
+    void sub_02e4010(Unk_Vec4* offsets);
+    void sub_02e1b10();
+    void sub_02e1e10(float low, float high);
+    void sub_02e3270(float direction, float magnitude, float scale);
+    void sub_02e34a0(bool damp, bool clamp);
+    void sub_02e3800();
+    void sub_02e43f0();
+    void sub_02e7100();
+    void sub_02e73e0(void*, const Unk_Vec4*, const Unk_Vec4*, float, float);
+    void sub_02e7a00(const Unk_Vec4*, const Unk_Vec4*, float, float);
+    void sub_02e1780(const void* curve, float duration, float amount);
+    float sub_02e2330(I32 mode, bool reverse, float t);
+    float sub_02e23e0(bool reverse, I32 mode, float t);
+    void sub_02e3180(const Unk_Vec4* a, const Unk_Vec4* b, float scale);
+    virtual void vf_608(U64 composite);   // UpdateNavBlockerPolyFromCollision [V base 0x7e7130]
+    void sub_02e2ad0(const Unk_Vec4* direction, float amount, float scale, I32 mode);
+    void sub_02e4270(const Unk_Vec4* direction, float amount, bool skipProbe);
+    void sub_02e4ba0();
+    bool IsPlatformAligned(const Unk_Vec4* direction, float threshold);  // TU 363, 0x2dcb40 [I signature]
+    void UpdateMagnetRotate(const void* settings, const Unk_Vec4* point, const Unk_Vec4* normal, float dt);
+    bool sub_02e5c10(const Unk_Vec4* target, const Unk_Vec4* normal, Locator* out);
     void*       sub_02e1300();
     float       sub_02e2270(float t, const float* p0, const float* p1, const float* p2, const float* p3);   // rdi unused: member [I]
     float       sub_02e22d0(float t, const float* p);                                                    // rdi unused: member [I]
-    void        sub_02e1be0();                                      // not reconstructed (void [V abi])
+    void        sub_02e1be0();
     Unk_Vec4    sub_02e40f0(const Unk_Vec4* pA, const Unk_Vec4* pB, const Unk_Vec4* pC);
     void        sub_02e4510();
     void        sub_02e70b0();

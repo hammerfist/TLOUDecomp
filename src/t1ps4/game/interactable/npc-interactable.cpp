@@ -1,7 +1,7 @@
 // t1ps4/src/game/interactable/npc-interactable.cpp (TU 357, 0x2cce30..0x2cd3ab, 14 functions).
 // Reconstruction by opus55-speech-1.  Path and Init from the assert strings.
 //
-// An NdInteractControl subclass (vtable 0x14a23a0, base unk/nd-interactable.h) for
+// An Unk_GameInteractControl subclass (vtable 0x14a23a0, base unk/nd-interactable.h) for
 // interacting with an NPC that carries an inventory item (pickup from a body): the item
 // id (from the NPC configuration +0x94) and its count, and a "taken" flag.  Interacting
 // gives the item to the player's inventory; the ragdoll variant copies the state of the
@@ -68,31 +68,6 @@ static inline const Unk_NpcConfiguration* Unk_NpcGetConfiguration(Process* pNpc)
     RECON_ASSERT(pConfig, "m_pConfiguration", ".\\game/ai/agent/npc.h", "GetConfiguration", 0x304);
     return *(Unk_NpcConfiguration**)((U8*)pNpc + 0xf30);
 }
-
-class Unk_NpcInteractControl : public NdInteractControl
-{
-public:
-    virtual ~Unk_NpcInteractControl();
-    virtual I32    vf_08(const void* a, Unk_ProcessHandleRec* pRec, U32 id);
-    virtual void   vf_10(Process* pObj, Process* pWho, bool a);
-    virtual void   vf_20(Process* pObj);
-    virtual void   vf_28(Process* pObj, Process* pWho, bool a, bool b);
-    virtual __m128 vf_58(const void* a, const void* b);
-    virtual void   vf_60(const void* a, const void* b, bool c, bool d);
-    virtual U32    vf_98(const void* a, Process* pWho);
-    virtual U32    vf_a8(const void* a);
-
-    U32  sub_02cce30(Process* pNpc);
-    U32  sub_02ccf30(Process* pObj, Process* pSrcNpc);
-    void sub_02ccff0();
-    bool sub_02cd1a0(Process* pWho);
-
-    U8  m_taken;       // +0x68 [V]
-    U8  pad_69[3];
-    U32 m_itemId;      // +0x6c [V]
-    U32 m_itemCount;   // +0x70 [V]
-    U32 pad_74;
-};
 
 // @func 0x002cce30
 // Set up from the NPC's configuration (caller sub_00bded0).

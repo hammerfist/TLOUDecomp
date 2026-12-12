@@ -16,6 +16,7 @@
 // Names: the $script:: names and DcWaitRaycast* are DB names (registration
 // strings / assert function strings); "pJob->IsValid()" is the only member name
 // evidence.  Everything else stays sub_ / Unk_.
+#include "unk/physics-calls.h"
 #include "unk/gamelib-script.h"
 #include "unk/memory.h"   // Unk_SpinLock, Unk_SpinLockAcquire / Release
 
@@ -86,32 +87,22 @@ static inline __m128 Unk_Cross(__m128 a, __m128 b)
 // gamelib/ndphys world (TU 919)
 void sub_08e3df0();                          // world write lock [I]
 void sub_08e40f0();                          // world write unlock [I]
-void sub_08e4290(const Unk_Vec4* pGravity);  // set gravity
 void sub_08e4320();                          // world read lock [I]
 void sub_08e43c0();                          // world read unlock [I]
 // gamelib/ndphys/rigid-body.cpp (TU 935)
 U32      sub_0907c70(const RigidBody* b);                                  // joint id of the body [I]
 void     sub_0909570(RigidBody* b, float linDamping, float angDamping);
-void     sub_0909670(RigidBody* b, I32 layer);
 Unk_Vec4 sub_0909ab0(const RigidBody* b);                                  // angular velocity
-Unk_Vec4 sub_0909b20(const RigidBody* b);                                  // linear velocity
 void     sub_0909b90(RigidBody* b, const Unk_Vec4* pLin, const Unk_Vec4* pAng);
 void     sub_090b4b0(RigidBody* b, const Locator* pLoc);
 void     sub_090c2c0(RigidBody* b, const Unk_Vec4* pPoint, const Unk_Vec4* pImpulse);
 void     sub_090c780(RigidBody* b, const Unk_Vec4* pPos, const Unk_Vec4* pA, const Unk_Vec4* pB, bool flag);
 // composite collision (TU 939)
-void sub_091dd60(Unk_PhysComposite* c, I32 layer);
-I32  sub_091e340(Unk_PhysComposite* c, StringId32 joint);                 // body index, -1 when none
-void sub_0921b50(Unk_PhysComposite* c, const Unk_Vec4* pPos, const Unk_Vec4* pA, const Unk_Vec4* pB, bool flag);
-I32  sub_09227d0(Unk_PhysComposite* c, I32 jointIndex);                   // body index, -1 when none
-I32  sub_09228b0(Unk_PhysComposite* c, const Unk_Vec4* pPoint);           // body index near a point, -1 when none
 // misc
 struct Unk_PointImpulse;
-bool     sub_09477b0(RigidBody* b, const Unk_PointImpulse* p);           // TU 963: true when handled
 Unk_Vec4 sub_0a6cc10(const RigidBody* b);                                 // TU 1198: centre of mass [I]
 void     sub_0e34c00(U8* pDst, const float* pValue);                      // TU 1941: pack a float into one byte [I]
 void     sub_0f6b5d0(void* pHkBody, float friction);                      // TU 2236
-void     sub_08d4830(void* pGadget, I32 mode);                            // TU 915
 void     sub_0935510(U32 id);                                             // TU 955
 void     sub_07bfbe0(void* pObj, I32 a, U32 id, float f);                 // TU 801
 void     sub_07c0020(void* pObj);                                         // TU 801
@@ -158,17 +149,18 @@ struct Unk_CastHitObject
     U32                   pad_0c;
     RigidBody*            m_pBody;   // +0x10 [V]
     U64                   field_18;
+    U64                   field_20;  // +0x20 [V 0x936be2, 0x937b64]
 };
+static_assert(sizeof(Unk_CastHitObject) == 0x28, "cast hit object");
 
 void sub_0927c10(Unk_CastJob* job);   // TU 948 [I] release
 void sub_0927f80(Unk_CastJob* job);   // TU 948 [I] wait for completion
 // ray job
 void              sub_0935bc0(Unk_CastJob* job);   // constructor [I]
-void              sub_0935c70(Unk_CastJob* job, I32 a1, I32 a2, I32 a3, I32 a4, I32 a5, I32 a6);
+void              sub_0935c70(Unk_CastJob* job, I32 a1, I32 a2, I32 a3, I32 a4, void* pMemory, I32 a6);
 void              sub_0935e50(Unk_CastJob* job, const char* file, I32 line, const char* func, I32 a4);   // kick [I]
 bool              sub_0935fa0(Unk_CastJob* job);   // IsValid [N assert text]
 void              sub_0935fd0(Unk_CastJob* job, I32 i, const Unk_Vec4* pFrom, const Unk_Vec4* pTo);
-void              sub_0936310(Unk_CastJob* job, I32 i, U64 mask, U32 layers, const Unk_CastIgnore* pIgnore);
 Unk_Vec4          sub_09366b0(Unk_CastJob* job, I32 i);
 Unk_Vec4          sub_09366d0(Unk_CastJob* job, I32 i);
 bool              sub_0936800(Unk_CastJob* job, I32 i, I32 j);   // hit
@@ -179,17 +171,12 @@ Unk_Vec4          sub_0936ab0(Unk_CastJob* job, I32 i, I32 j);   // hit normal
 Unk_CastHitObject sub_0936bc0(Unk_CastJob* job, I32 i, I32 j);
 // sphere job
 void              sub_0936f00(Unk_CastJob* job);   // constructor [I]
-void              sub_0936fc0(Unk_CastJob* job, I32 a1, I32 a2, I32 a3, I32 a4, I32 a5, I32 a6);
-void              sub_09370e0(Unk_CastJob* job, const char* file, I32 line, const char* func, I32 a4);
 bool              sub_0937210(Unk_CastJob* job);   // IsValid [N assert text]
-void              sub_0937240(Unk_CastJob* job, I32 i, const Unk_Vec4* pFrom, const Unk_Vec4* pTo);
 void              sub_09372b0(Unk_CastJob* job, I32 i, float radius);
-void              sub_09373f0(Unk_CastJob* job, I32 i, U64 mask, U32 layers, const Unk_CastIgnore* pIgnore);
 Unk_Vec4          sub_09376d0(Unk_CastJob* job, I32 i);
 Unk_Vec4          sub_09376f0(Unk_CastJob* job, I32 i);
 bool              sub_0937810(Unk_CastJob* job, I32 i, I32 j);
 Unk_Vec4          sub_0937970(Unk_CastJob* job, I32 i, I32 j);
-Unk_Vec4          sub_0937a60(Unk_CastJob* job, I32 i, I32 j);
 Unk_Vec4          sub_0937ab0(Unk_CastJob* job, I32 i, I32 j);
 Unk_CastHitObject sub_0937b40(Unk_CastJob* job, I32 i, I32 j);
 U64               sub_0937ba0(Unk_CastJob* job, I32 i, I32 j);
@@ -254,7 +241,7 @@ Unk_ScriptValue sub_0969e60(int argc, Unk_ScriptValue* argv, const void* self)
     it.NextFloat(0.0f, g_1520714);
     if (p) {
         Unk_Vec4 g(Unk_LoadVec3(p));
-        sub_08e4290(&g);
+        sub_08e4290(g);
     }
     return Unk_SV(0);
 }
@@ -295,7 +282,7 @@ RigidBody* sub_0969ff0(ScriptArgIterator* it, Process* obj, StringId32 joint, co
     Unk_PhysComposite* c = Unk_Composite(obj);
     if (c) {
         if (joint) {
-            I32 i = sub_091e340(c, joint);
+            I32 i = sub_091e340((Unk_CompositeBodyData*)c, joint);
             if (i == -1) {
                 it->sub_08118f0("%s: No collision for actor %s at joint %s\n", nativeName, "", "");
                 return NULL;
@@ -620,7 +607,7 @@ Unk_ScriptValue sub_096ac20(int argc, Unk_ScriptValue* argv, const void* self)
                     it.sub_08118f0("apply-point-impulse: invalid joint %s\n", "");
                     return Unk_SV(0);
                 }
-                I32 bi = sub_09227d0(Unk_Composite(obj), ji);
+                I32 bi = sub_09227d0((Unk_CompositeBodyData*)Unk_Composite(obj), ji);
                 if (bi != -1)
                     b = Unk_BodyAt(Unk_Composite(obj), (U32)bi);
                 if (space == 0xb726ce12) {
@@ -630,7 +617,7 @@ Unk_ScriptValue sub_096ac20(int argc, Unk_ScriptValue* argv, const void* self)
                 }
             }
         } else if (c) {
-            I32 bi = sub_09228b0(c, &pt);
+            I32 bi = sub_09228b0((Unk_CompositeBodyData*)c, &pt);
             if (bi != -1)
                 b = Unk_BodyAt(Unk_Composite(obj), (U32)bi);
         }
@@ -651,7 +638,7 @@ Unk_ScriptValue sub_096ac20(int argc, Unk_ScriptValue* argv, const void* self)
     __builtin_memset(req.pad_50, 0, sizeof(req.pad_50));
     req.field_70 = 0;
     req.field_78 = 0;
-    if (!sub_09477b0(b, &req)) {
+    if (!sub_09477b0((Unk_RigidBodyData*)b, (const Unk_ImpulseRequest*)&req)) {
         Unk_Vec4 imp(_mm_mul_ps(dir, vImpulse));
         sub_090c2c0(b, &pt, &imp);
     }
@@ -674,7 +661,7 @@ Unk_ScriptValue sub_096b120(int argc, Unk_ScriptValue* argv, const void* self)
             sub_090c780(b, &pos, &va, &vb, true);
         } else if (Unk_PhysComposite* c = Unk_Composite(obj)) {
             Unk_Vec4 pos(Unk_LoadVec3(p)), va(_mm_set1_ps(a)), vb(_mm_set1_ps(bf));
-            sub_0921b50(c, &pos, &va, &vb, true);
+            sub_0921b50((Unk_CompositeBodyData*)c, &pos, &va, &vb, true);
         } else {
             it.sub_08118f0("apply-explosion-impulse: Object %s has no collision\n", obj->vf_30());
         }
@@ -924,7 +911,7 @@ Unk_ScriptValue sub_096bba0(int argc, Unk_ScriptValue* argv, const void* self)
                 ign.m_rec = NULL;
                 ign.m_pid = 0;
             }
-            sub_09373f0(job, 0, mask, layers, &ign);
+            sub_09373f0(job, 0, mask, layers, (const Unk_ProcessHandle*)&ign);
             Unk_Vec4 from = pFrom->GetLocatorWs().m_pos;
             Unk_Vec4 to = pTo->GetLocatorWs().m_pos;
             sub_0937240(job, 0, &from, &to);

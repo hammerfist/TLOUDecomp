@@ -543,19 +543,35 @@ class Unk_AttachHookBase
 {
 public:
     Unk_AttachHookBase();                                             // 0x938220 [I]
-    virtual ~Unk_AttachHookBase() {}
-    U8 m_base[0x60 - 8];
+    virtual ~Unk_AttachHookBase();
+    // TU 959, vtable 0x14e8738. The callback data is the fifth argument (r8).
+    virtual bool vf_10(void* rec, I32 kind);                       // 0x90f0a0
+    virtual void vf_18(void* rec, void* a2, void* other, const struct Unk_ContactCallbackInfo& info);
+    virtual void vf_20(void* rec, void* a2, void* other, const struct Unk_ContactCallbackInfo& info);
+    virtual void vf_28(void* rec, void* a2, void* other, const struct Unk_PairRemovedInfo& info);
+    virtual void vf_30();                                         // 0x4bd70
+    virtual void vf_38();                                         // 0x4bd80
+    U8 pad_08[8];
+    float field_10[4];   // +0x10 previous platform velocity [I]
+    RigidBodyHandle field_20;
+    U32 field_30;        // +0x30 state, labels in g_14e8790
+    float field_34;      // +0x34 last contact change in seconds
+    U64 field_38;        // +0x38 contact mask
+    float field_40[4];   // +0x40 average normal [I]
+    float field_50;      // +0x50 passed to 0x909570
+    bool field_54;
+    bool field_55;
+    U8 pad_56[10];
 };
+inline Unk_AttachHookBase::~Unk_AttachHookBase() {}
+static_assert(sizeof(Unk_AttachHookBase) == 0x60, "attachment hook");
 class Unk_AttachHook : public Unk_AttachHookBase                    // vtable 0x14e1058
 {
 public:
     Unk_AttachHook() { field_60 = 0; field_68 = 0; }
     virtual ~Unk_AttachHook();                                        // +0x00/+0x08 0x7d3e50 / 0x7d8610
     // +0x10 0x90f0a0, +0x18 0x7d6f40 (TU 813), +0x20 0x9387f0, +0x28 0x938c00, +0x30 0x4bd70, +0x38 0x4bd80
-    // Slots +0x10/+0x18 are declared here because the base class's slots are unknown [I];
-    // +0x18 first calls the base implementation 0x9385d0 with the same arguments [V].
-    virtual void vf_10();
-    virtual void vf_18(void* pRec, void* a2, void* pCollidable);      // 0x7d6f40 (TU 813)
+    virtual void vf_18(void* pRec, void* a2, void* pCollidable, const Unk_ContactCallbackInfo& info); // 0x7d6f40
     U64 field_60;   // +0x60 [V] 0 (object +0x5b0)
     U32 field_68;   // +0x68 [V] 0 (object +0x5b8)
     U32 pad_6c;
@@ -1960,7 +1976,7 @@ Unk_Vec4   sub_07e5d30(NdGameObject* pObj, const Unk_Vec4* pVel, U32 mode); // 0
 void       InitPhysFx(NdGameObject* pObj, U8* pTarget);                    // 0x7e5220 [N]
 // TU 959 (no path): rigid-body hook base (Unk_AttachHookBase, constructor 0x938220).  [V abi]
 void sub_0938320(Unk_AttachHookBase* pHook, bool b);           // 0x938320 byte store, `b` 0 at 0x674eea [I]
-void sub_0938340(Unk_AttachHookBase* pHook, RigidBody* pBody); // 0x938340 bind to a body (nd-attachable-object.cpp declares it with Unk_AttachHook*)
+void sub_0938340(Unk_AttachHookBase* pHook, RigidBody* pBody); // 0x938340 bind to a body
 void sub_0938f10(Unk_AttachHookBase* pHook, Process* pOwner);  // 0x938f10 (EmptyMagazine::vf_350 tail-calls it) [I]
 // buoyancy.cpp (TU 930): per-frame update of the floating controller (0x8f4010).
 void sub_08f4010(Unk_FloatCtrl* pCtrl);
@@ -1977,4 +1993,5 @@ void sub_07ce1d0();   // 0x7ce1d0
 void* sub_07e27b0(NdGameObject* pObj);   // targetable (+0x170)
 // ---- end render-79 ----
 
+U64 sub_07e51a0(NdGameObject* pObj); // TU 818, single body or vf_388
 #endif // UNK_GAME_OBJECT_H

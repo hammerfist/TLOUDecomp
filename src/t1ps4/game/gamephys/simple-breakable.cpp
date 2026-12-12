@@ -17,15 +17,11 @@
 // Original bug kept: GetJointsFromBreakableHierarchy recurses into the same shape (not its
 // children) once per child.
 //
-// Not reconstructed (left for a later pass; listed by address):
-//   0x2b9780 SimpleBreakable::RefreshSnapshot (+0x178, 308 bytes)
-//   0x2b99c0 listener slot +0x10 (2044 bytes, Havok arrays)
-//   0x2ba260 (321 bytes, called by vf_60 in network games)
-//   0x2ba3b0 SimpleBreakable::vf_78 (+0x78 event handler, 1505 bytes)
-//   0x2ba9a0, 0x2bacb0, 0x2bb230 (773 / 1329 / 636 bytes)
-//   0x2bb7e0 static initialiser: UNRESOLVED form of the globals it builds (vtable 0x149e5d8 stored
-//            at 0x158b370 with no atexit, dword 0x158b368 = 0) besides the two type records.
+// Remaining eight functions recovered by phys10. Event and callback layouts inferred.
 #include <stddef.h>
+#include <math.h>
+#include "unk/memory.h"
+#include "unk/msg.h"
 #include <stdint.h>
 
 #include "unk/assert.h"
@@ -61,7 +57,7 @@ class Unk_SimpleBreakableListener
 public:
     virtual ~Unk_SimpleBreakableListener();   // +0x00 0x2b95e0 (empty), +0x08 0x2bb730
     // UNRESOLVED: signature (abi: rsi read, rdi unused; tail-calls the base slot 0x913d40).
-    virtual void vf_10(void* a);              // +0x10 0x2b99c0 (not reconstructed)
+    virtual void vf_10(void* a);              // +0x10 0x2b99c0
     virtual void vf_18();                     // +0x18 0x2bb780 empty
     virtual void vf_20();                     // +0x20 0x2bb790 empty
     virtual void vf_28();                     // +0x28 0x2bb7a0 empty
@@ -94,11 +90,11 @@ public:
     SimpleBreakable() {}
     virtual ~SimpleBreakable();                                   // +0x000 D1 0x2bb7b0, +0x008 D0 0x2bb7c0
     virtual I32  vf_60(Unk_ProcessSpawnInfo* pInfo);              // +0x060 0x2ba220
-    virtual void vf_78(Unk_Event* pEvent);                        // +0x078 0x2ba3b0 (not reconstructed)
+    virtual void vf_78(Unk_Event* pEvent);                        // +0x078 0x2ba3b0
     virtual ProcessSnapshot* vf_170();                            // +0x170 0x2b9940
-    virtual void RefreshSnapshot(ProcessSnapshot* pSnapshot);     // +0x178 0x2b9780 (not reconstructed)
+    virtual void RefreshSnapshot(ProcessSnapshot* pSnapshot);     // +0x178 0x2b9780
 
-    void sub_02ba260();                                           // 0x2ba260 (not reconstructed)
+    void sub_02ba260();                                           // 0x2ba260
 
     U8 pad_410[0x10];   // size 0x420 [V factory]
 };
@@ -339,4 +335,462 @@ void Unk_SimpleBreakableListener::vf_28()
 // @func 0x002bb7c0 sym=_ZN15SimpleBreakableD0Ev
 SimpleBreakable::~SimpleBreakable()
 {
+}
+
+template<class T> static inline T& Field350(void* obj, size_t offset)
+{
+    return *(T*)((U8*)obj + offset);
+}
+
+template<class T> static inline T Slot350(void* obj, size_t offset)
+{
+    return Field350<T>(Field350<void*>(obj, 0), offset);
+}
+
+U32 g_158b368;
+alignas(Unk_SimpleBreakableListener) U8 g_158b370[sizeof(Unk_SimpleBreakableListener)];
+
+// @func 0x002b9780
+void SimpleBreakable::RefreshSnapshot(ProcessSnapshot* snapshot)
+{
+    auto dest = sub_02b9700(snapshot);
+    RECON_ASSERT(snapshot, "pSnapshot", SIMPLE_BREAKABLE_FILE, "RefreshSnapshot", 0x46);
+    auto body = FindBrokenBody(this);
+    RigidBodyHandle handle;
+    sub_0a6dec0(&handle, (RigidBody*)body);
+    dest->field_138 = handle.m_id;
+    dest->field_130 = (U64)handle.m_pBody;
+    NdGameObject::RefreshSnapshot(snapshot);
+}
+
+struct Unk_Pieces350 {
+    Unk_HkBreakableShapeChild* data;
+    I32 count, capacity;
+    void append(const Unk_HkBreakableShapeChild& piece)
+    {
+        if (count == (capacity & 0x3fffffff))
+            sub_0e1c080(&g_1c06680, this, 0x40);
+        __builtin_memcpy(data + count++, &piece, 0x34);
+    }
+    void remove(I32 i)
+    {
+        if (i != --count)
+            data[i] = data[count];
+    }
+};
+
+struct Unk_Options350 {
+    U8 mode;
+    U8 flags;
+    U8* joints;
+};
+
+// @func 0x002b99c0
+void Unk_SimpleBreakableListener::vf_10(void* event)
+{
+    auto opts = Field350<Unk_Options350*>(event, 0x20);
+    if (!opts || (opts->mode != 1 && opts->mode != 2)) {
+        sub_0913d40(this, (Unk_PieceEvent936*)event);
+        if (!opts || opts->mode != 3)
+            return;
+        auto leaves = Field350<Unk_Pieces350**>(event, 8)[0];
+        auto list = opts->joints;
+        for (I32 i = 0; i < leaves->count; ++i) {
+            auto shape = leaves->data[i].m_pShape;
+            if (Field350<U8*>(shape, 0x88)[12] & 1) {
+                list[0] = 1;
+                list[1] = 0;
+                break;
+            }
+            list[2 + list[1]++] = (U8)*shape->field_70->field_18;
+        }
+        return;
+    }
+    auto list = opts->joints;
+    auto arrays = Field350<Unk_Pieces350**>(event, 8);
+    auto leaves = arrays[0];
+    auto pending = arrays[1];
+    auto parents = arrays[2];
+    I32 first = parents->count;
+    I32 remaining = pending->count;
+    for (I32 i = 0; i < leaves->count;) {
+        auto& piece = leaves->data[i];
+        if (sub_02b9960(piece.m_pShape, list)) {
+            ++i;
+            continue;
+        }
+        if (opts->mode == 1)
+            Field350<U8>(&piece, 0x28) = 0;
+        pending->append(piece);
+        leaves->remove(i);
+    }
+    for (I32 i = 0; i < remaining;) {
+        const auto& piece = pending->data[i];
+        if (!sub_02b9960(piece.m_pShape, list)) {
+            ++i;
+            continue;
+        }
+        (piece.m_pShape->m_numChildren ? parents : leaves)->append(piece);
+        pending->remove(i);
+        --remaining;
+    }
+    for (I32 i = first; i < parents->count; ++i) {
+        auto shape = parents->data[i].m_pShape;
+        for (I32 j = 0; j < shape->m_numChildren; ++j) {
+            auto& parent = parents->data[i];
+            auto& child = shape->m_children[j];
+            alignas(16) Unk_HkBreakableShapeChild piece = {};
+            piece.m_pShape = child.m_pShape;
+            U8 a = Field350<U8>(&parent, 0x28), b = Field350<U8>(&child, 0x28);
+            Field350<U8>(&piece, 0x28) = a > b ? a : b;
+            Field350<U16>(&piece, 0x2a) = 0xffff;
+            sub_0e21620(&piece, &parent, &child);
+            Field350<U16>(&piece, 0x2a) = i ? 0xffff : j;
+            Field350<U32>(&piece, 0x2c) = Field350<U32>(&parent, 0x2c);
+            Field350<U16>(&piece, 0x32) = i;
+            // The predicate here tests the parent, not the new entry.
+            auto target = !sub_02b9960(shape, list) ? pending :
+                          piece.m_pShape->m_numChildren ? parents : leaves;
+            target->append(piece);
+        }
+    }
+    if (list[0]) {
+        for (I32 i = 0; i < leaves->count; ++i) {
+            auto info = Field350<U8*>(leaves->data[i].m_pShape, 0x88);
+            if (info[12] & 1) {
+                if (info[12] & 4)
+                    sub_0913550(Field350<Unk_HkBreakableBody*>(Field350<void*>(event, 0), 0x78),
+                                Field350<U16>(info, 8));
+                break;
+            }
+        }
+    }
+    Field350<bool>(event, 0x18) = true;
+}
+
+static bool HasListener350(void* manager, void* listener)
+{
+    auto listeners = Field350<void**>(manager, 0x20);
+    for (U16 i = 0; i < Field350<U16>(manager, 0x28); ++i)
+        if (listeners[i] == listener)
+            return true;
+    return false;
+}
+
+// @func 0x002ba260
+void SimpleBreakable::sub_02ba260()
+{
+    auto composite = CompositeBody(this);
+    if (!composite)
+        return;
+    for (U32 i = 0; i < composite->m_numBodies; ++i) {
+        auto body = composite->m_pBodies + i;
+        auto breakable = sub_0946fa0(body);
+        if (!breakable)
+            continue;
+        auto world = sub_09131f0();
+        auto manager = Field350<void*>(breakable, 0x10);
+        if (!manager)
+            manager = Field350<void*>(world, 0x20);
+        if (HasListener350(manager, g_1520920))
+            sub_0e4d4c0(manager, g_1520920);
+        if (!HasListener350(manager, g_158b370))
+            sub_0e4d470(manager, g_158b370);
+        Field350<U8>(body, 0x104) &= ~2;
+        sub_090bd60(body->AsBody(), false);
+    }
+}
+
+// @func 0x002bb7e0
+void sub_02bb7e0()
+{
+    g_158b368 = 0;
+    new (g_158b370) Unk_SimpleBreakableListener;
+    const char* snapshot = "SimpleBreakableSnapshot";
+    U32 id = StringToStringId(snapshot, true);
+    sub_0beb8e0(&g_158b378, (void*)snapshot, id, SimpleBreakableSnapshot_Factory, 0x140,
+                StringToStringId("NdGameObjectSnapshot", true));
+    __cxa_atexit((void(*)(void*))sub_0bebaa0, &g_158b378, g_1520448);
+    const char* object = "SimpleBreakable";
+    id = StringToStringId(object, true);
+    sub_0beb8e0(&g_158b408, (void*)object, id, SimpleBreakable_Factory, 0xc000,
+                StringToStringId("NdSimpleObject", true));
+    __cxa_atexit((void(*)(void*))sub_0bebaa0, &g_158b408, g_1520448);
+}
+
+static Unk_HkTransform ChildTransform350(Unk_HkBreakableShapeChild& piece)
+{
+    Unk_HkTransform transform;
+    transform.m_translation = Field350<__m128>(&piece, 16);
+    sub_0e20300(transform.m_col, (__m128*)&piece);
+    return transform;
+}
+
+static void Bounds350(Unk_HkBreakableShape* shape, const Unk_HkTransform& transform,
+                      const Unk_Vec4* limits, Unk_Vec4* bounds)
+{
+    auto collision = Field350<Unk_HkShape*>(shape, 16);
+    using GetAabb = void(*)(Unk_HkShape*, const Unk_HkTransform*, float, Unk_Vec4*);
+    Slot350<GetAabb>(collision, 0x28)(collision, &transform, 0, bounds);
+    sub_02bb1f0(bounds, limits);
+}
+
+// @func 0x002bb230
+bool sub_02bb230(Unk_HkRigidBody* body, const Unk_Vec4* limits, Unk_HkTransform* transform,
+                 Unk_HkBreakableShape** selected)
+{
+    sub_0e20a70(transform, (Unk_HkTransform*)((U8*)body + 0x170));
+    *selected = Unk_HkBreakable(body)->m_pShape;
+    while ((*selected)->m_numChildren > 0) {
+        I32 indices[256];
+        float weights[256];
+        U32 count = 0;
+        float sum = 0;
+        for (U32 i = 0; i < (U32)(*selected)->m_numChildren; ++i) {
+            auto& child = (*selected)->m_children[i];
+            auto shape = child.m_pShape;
+            if (shape->field_23 == 1)
+                continue;
+            auto info = Field350<U8*>(shape, 0x88);
+            if (info && (info[12] & 1))
+                continue;
+            Unk_HkTransform xf;
+            xf.sub_0e20990(*transform, ChildTransform350(child));
+            Unk_Vec4 bounds[2];
+            Bounds350(child.m_pShape, xf, limits, bounds);
+            auto d = _mm_sub_ps(bounds[1].m, bounds[0].m);
+            float volume = (_mm_cvtss_f32(d) * _mm_cvtss_f32(UnkV_Splat1(d))) * _mm_cvtss_f32(UnkV_Splat2(d));
+            if (volume > 0) {
+                indices[count] = i;
+                sum += volume;
+                weights[count++] = sum;
+                if (count == 256)
+                    break;
+            }
+        }
+        if (!count)
+            return false;
+        float pick = sub_0c6f700() * sum;
+        U32 i = 0;
+        while (i < count && !(weights[i] >= pick))
+            ++i;
+        auto& child = (*selected)->m_children[indices[i]];
+        auto local = ChildTransform350(child);
+        sub_0e20a70(transform, &local);
+        *selected = child.m_pShape;
+    }
+    return true;
+}
+
+// @func 0x002bacb0
+void sub_02bacb0(SimpleBreakable* obj, float strength, float scale, const Unk_Vec4* direction,
+                 float elevation, float spread, float verticalSpread, const Unk_Vec4* bounds)
+{
+    Unk_RigidBodyData* body = nullptr;
+    for (U32 i = 0; i < CompositeBody(obj)->m_numBodies; ++i) {
+        if (sub_0947730(CompositeBody(obj)->m_pBodies + i)) {
+            body = CompositeBody(obj)->m_pBodies + i;
+            break;
+        }
+    }
+    if (!body)
+        return;
+    Locator loc = obj->m_boundFrame.GetLocatorWs();
+    auto entity = body->m_pHkBody;
+    auto inverse = UnkQ_Conj(loc.m_rot.m);
+    Unk_HkTransform xf;
+    xf.m_translation = UnkQ_Rotate(inverse, _mm_sub_ps(_mm_setzero_ps(), loc.m_pos.m));
+    sub_0e20300(xf.m_col, &inverse);
+    Unk_Vec4 limits[2] = { bounds[0], bounds[1] };
+    sub_08e4320();
+    auto center = Field350<__m128>(entity, 0x1c0);
+    Unk_HkBreakableShape* shape;
+    bool ok = sub_02bb230(entity, limits, &xf, &shape);
+    __m128 point;
+    if (ok) {
+        Unk_Vec4 box[2];
+        Bounds350(shape, xf, bounds, box);
+        __m128 extent = _mm_sub_ps(box[1].m, box[0].m);
+        float x = sub_0c6f700();
+        float y = sub_0c6f700();
+        float z = sub_0c6f700();
+        auto sample = _mm_add_ps(box[0].m, _mm_mul_ps(_mm_setr_ps(x, y, z, 0), extent));
+        Unk_950Contact hit;
+        Unk_Vec4 center(sample);
+        ok = sub_0929830(Field350<Unk_HkShape*>(shape, 16), &xf, &center, &hit, 10000.0f);
+        point = _mm_add_ps(UnkQ_Rotate(loc.m_rot.m, hit.point), loc.m_pos.m);
+    }
+    sub_08e43c0();
+    if (!ok)
+        return;
+    auto dir = direction->m;
+    if ((_mm_movemask_ps(_mm_cmpeq_ps(dir, _mm_setzero_ps())) & 7) == 7)
+        dir = _mm_sub_ps(point, center);
+    else
+        dir = UnkQ_Rotate(loc.m_rot.m, dir);
+    float azimuth = atan2f(_mm_cvtss_f32(UnkV_Splat2(dir)), _mm_cvtss_f32(dir));
+    azimuth += (2 * sub_0c6f700() - 1) * spread * 3.14159274f;
+    float c = cosf(azimuth);
+    float s = sinf(azimuth);
+    float pitch = asinf(elevation);
+    float up = sinf(pitch + (sub_0c6f700() - 0.5f) * verticalSpread * 3.14159274f);
+    __m128 horizontal = _mm_blend_ps(dir, _mm_setr_ps(c, 0, s, 0), 7);
+    Unk_ImpulseRequest req;
+    req.m_point.m = point;
+    req.field_10.m = _mm_blend_ps(_mm_mul_ps(horizontal, _mm_set1_ps(1 - up * up)), _mm_set1_ps(up), 2);
+    req.field_20.m = _mm_set1_ps(scale);
+    req.field_30.m = _mm_set1_ps(strength);
+    req.field_40.m = req.field_50.m = req.field_60.m = _mm_setzero_ps();
+    req.field_70 = 8;
+    req.field_78 = nullptr;
+    sub_09477b0(body, &req);
+}
+
+// @func 0x002ba9a0
+void sub_02ba9a0(SimpleBreakable* obj, void* src, void** other, void** selected)
+{
+    using Clone = void*(*)(void*);
+    auto body = FindBrokenBody(obj);
+    if (!body || !(Field350<U8>(body, 0x104) & 1)) {
+        *other = Slot350<Clone>(src, 16)(src);
+        return;
+    }
+    auto entity = body->m_pHkBody;
+    *other = Slot350<Clone>(src, 16)(src);
+    *selected = Slot350<Clone>(src, 16)(src);
+    auto& otherCount = Field350<U32>(*other, 0xb4);
+    auto& selectedCount = Field350<U32>(*selected, 0xb4);
+    otherCount = selectedCount = 0;
+    U32 hits = 0;
+    auto lo = _mm_setzero_ps(), hi = _mm_setzero_ps();
+    for (U32 i = 0; i < Field350<U32>(src, 0xb4); ++i) {
+        U8* entry = (U8*)src + 0xc0 + i * 0x50;
+        if (entity && Field350<void*>(entry, 0x40) == entity) {
+            auto p = _mm_loadu_ps((float*)entry);
+            if (!selectedCount) {
+                __builtin_memcpy((U8*)*selected + 0xc0, entry, 0x4c);
+                selectedCount = 1;
+                lo = hi = p;
+            } else {
+                lo = _mm_min_ps(lo, p);
+                hi = _mm_max_ps(hi, p);
+            }
+            ++hits;
+        } else {
+            __builtin_memcpy((U8*)*other + 0xc0 + (otherCount++) * 0x50, entry, 0x4c);
+        }
+    }
+    if (hits > 1) {
+        auto extent = _mm_sub_ps(hi, lo);
+        auto half = _mm_set1_ps(0.5f);
+        _mm_storeu_ps((float*)((U8*)*selected + 0xc0), _mm_add_ps(lo, _mm_mul_ps(extent, half)));
+        Field350<float>(*selected, 0x86c) *= hits;
+        auto sq = _mm_mul_ps(extent, extent);
+        auto d = UnkV_Splat0(_mm_add_ps(UnkV_Splat2(sq), _mm_add_ps(sq, UnkV_Splat1(sq))));
+        auto inv = _mm_rsqrt_ps(d);
+        auto delta = _mm_sub_ps(_mm_set1_ps(1), _mm_mul_ps(d, _mm_mul_ps(inv, inv)));
+        inv = _mm_add_ps(inv, _mm_mul_ps(_mm_mul_ps(inv, half), delta));
+        auto length = _mm_and_ps(_mm_cmpge_ps(d, _mm_set1_ps(1.17549435e-38f)), _mm_mul_ps(d, inv));
+        Field350<float>(*selected, 0x874) += 0.25f * _mm_cvtss_f32(length);
+    }
+}
+
+static void Apply350(SimpleBreakable* obj, void* data, Unk_ImpulseRequest* req)
+{
+    auto handler = Field350<void*>(obj, 0x2d8);
+    using Apply = void(*)(void*, SimpleBreakable*, void*, Unk_ImpulseRequest*);
+    Slot350<Apply>(handler, 0x40)(handler, obj, data, req);
+}
+
+// @func 0x002ba3b0
+void SimpleBreakable::vf_78(Unk_Event* event)
+{
+    auto param = [event](int i) -> Unk_BoxedValue* {
+        return event->m_numParams > i ? event->m_params + i : &g_17697c0;
+    };
+    switch (event->m_message) {
+    case 0x0539335e: {
+        if (!Unk_NetIsNetGame())
+            break;
+        auto src = Unk_AsBoxed(param(0))->GetPointer();
+        if (!src || !Field350<void*>(this, 0x2d8) || (Field350<U32>(src, 0xa4) & ~2u))
+            break;
+        ScopedTempAllocator temp("", 0, "");
+        void* other = nullptr;
+        if (sub_03f3780(g_15d5d40) || (Field350<U8>(src, 0x878) & 4)) {
+            void* selected = nullptr;
+            sub_02ba9a0(this, src, &other, &selected);
+            src = selected;
+        }
+        if (src && Field350<U32>(src, 0xb4)) {
+            if (sub_03f3780(g_15d5d40)) {
+                U8 results[2 + kMaxNetBrokenPieces];
+                results[0] = results[1] = 0;
+                Unk_Options350 options = {3, 0, results};
+                Unk_ImpulseRequest req;
+                req.field_40.m = req.field_50.m = req.field_60.m = _mm_setzero_ps();
+                req.field_70 = 0;
+                req.field_78 = (Unk_ImpulseFlags*)&options;
+                Apply350(this, src, &req);
+                if (Field350<U32>(src, 0xa4))
+                    SendNetEventBreakableAttackExplosionWithResults(this, src, results);
+                else
+                    SendNetEventBreakableAttackProjectileWithResults(this, src, results);
+            } else if (Field350<U32>(src, 0xa4)) {
+                sub_0432ec0(this, src);
+            } else {
+                SendNetEventBreakableAttackProjectile(this, src);
+            }
+        }
+        if (other && Field350<U32>(other, 0xb4))
+            Apply350(this, other, nullptr);
+        return;
+    }
+    case 0x2524f878: {
+        auto body = FindBrokenBody(this);
+        if (!body)
+            break;
+        auto list = (U8*)Unk_AsBoxed(param(0))->GetPointer();
+        Unk_Options350 options = {1, 1, list};
+        Unk_ImpulseRequest req;
+        req.m_point.m = Field350<__m128>(body, 0);
+        req.field_10.m = req.field_20.m = _mm_setzero_ps();
+        req.field_30.m = _mm_set1_ps(*list ? 10001.0f : 9000.0f);
+        req.field_40.m = _mm_set1_ps(100.0f);
+        req.field_50.m = req.field_60.m = _mm_setzero_ps();
+        req.field_70 = 0;
+        req.field_78 = (Unk_ImpulseFlags*)&options;
+        sub_09477b0(body, &req);
+        break;
+    }
+    case 0x32330453: {
+        auto range = (const float*)param(0)->m_value;
+        float strength = range[0] + (range[1] - range[0]) * sub_0c6f700();
+        Unk_Vec4 bounds[2];
+        if (event->m_numParams >= 6) {
+            bounds[0] = *(const Unk_Vec4*)param(5)->m_value;
+            bounds[1] = *(const Unk_Vec4*)param(6)->m_value;
+        } else {
+            bounds[0] = _mm_set1_ps(-3.402820018375656e+38f);
+            bounds[1] = _mm_set1_ps(3.402820018375656e+38f);
+        }
+        sub_02bacb0(this, strength, range[2] * strength, (const Unk_Vec4*)param(1)->m_value,
+                    Field350<float>(param(2), 0), Field350<float>(param(3), 0),
+                    Field350<float>(param(4), 0), bounds);
+        break;
+    }
+    case 0x4c2ce302: {
+        auto src = Unk_AsBoxed(param(0))->GetPointer();
+        if (src && Field350<void*>(this, 0x2d8) && FindBrokenBody(this)) {
+            Unk_Options350 options = {2, 0, (U8*)Unk_AsBoxed(param(1))->GetPointer()};
+            Unk_ImpulseRequest req;
+            req.field_40.m = req.field_50.m = req.field_60.m = _mm_setzero_ps();
+            req.field_70 = 8;
+            req.field_78 = (Unk_ImpulseFlags*)&options;
+            Apply350(this, src, &req);
+        }
+        break;
+    }
+    }
+    NdSimpleObject::vf_78(event);
 }

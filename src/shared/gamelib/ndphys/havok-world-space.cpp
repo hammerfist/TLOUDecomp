@@ -6,14 +6,16 @@
 // convert positions, rotations, locators and transforms between game space and world space with
 // the world-space rotation/translation m_qTrans.
 //
-// Left out: HavokUpdateWorldSpace (0x8e1d20, 1430 bytes; velocity / axis-angle computation),
-// not reconstructed in this batch.
+// HavokUpdateWorldSpace (phys7): only changes to a game-driven body update the transform.
+// The previous attachment still controls the detach check on nonpositive time steps.
 //
 // The vector math is the physics library's inline quaternion code, written operation for
 // operation with intrinsics (helpers below; the library's own names are not used).
 #include <stddef.h>
 #include <stdint.h>
+#include <math.h>
 
+#include "unk/assert.h"
 #include "unk/bound-frame.h"   // RigidBody, RigidBodyHandle, sub_0a6dec0, Locator, UnkQ_*
 #include "unk/ndphys.h"
 
@@ -136,6 +138,116 @@ void sub_08e1d00(const Locator& loc, Unk_HkQTransform* pOut)
 {
     pOut->m_translation = loc.m_pos.m;
     pOut->m_rotation = loc.m_rot.m;
+}
+
+// TU-local view of the interface at world +0x88. UNRESOLVED: what slot +0x58 counts.
+struct Unk_918WorldQuery {
+    void* slots[11];
+    int32_t (*vf_58)(void*);
+};
+
+static inline __m128 Unk_918InvLength(__m128 squared)
+{
+    const __m128 r = _mm_rsqrt_ps(squared);
+    const __m128 rr = _mm_mul_ps(r, _mm_mul_ps(squared, r));
+    return _mm_mul_ps(_mm_mul_ps(r, _mm_set1_ps(0.5f)), _mm_sub_ps(_mm_set1_ps(3.0f), rr));
+}
+
+static inline __m128 Unk_918Normalize(__m128 q)
+{
+    return _mm_mul_ps(q, Unk_918InvLength(_mm_dp_ps(q, q, 0xff)));
+}
+
+// Relative quaternion q * conjugate(previous), converted to angular velocity.
+static inline __m128 Unk_918Angular(__m128 q, __m128 previous, __m128 rate)
+{
+    const __m128 zero = _mm_setzero_ps();
+    const __m128 cross = _mm_sub_ps(_mm_mul_ps(_mm_permute_ps(q, 0xd2), _mm_permute_ps(previous, 0xc9)),
+                                    _mm_mul_ps(_mm_permute_ps(q, 0xc9), _mm_permute_ps(previous, 0xd2)));
+    const __m128 v = _mm_add_ps(_mm_mul_ps(q, UnkV_Splat3(previous)),
+                                _mm_sub_ps(cross, _mm_mul_ps(previous, UnkV_Splat3(q))));
+    const __m128 delta = Unk_918Normalize(_mm_blend_ps(v, _mm_dp_ps(q, previous, 0xff), 8));
+    const __m128 len2 = _mm_dp_ps(delta, delta, 0x7f);
+    if (!(_mm_cvtss_f32(len2) > _mm_cvtss_f32(g_1c06690[0x20])))
+        return zero;
+
+    const __m128 w = UnkV_Splat3(delta);
+    const float a = _mm_cvtss_f32(_mm_andnot_ps(_mm_set1_ps(-0.0f), w));
+    const float angle = a >= 1.0f ? (a > 0.0f ? 0.0f : 3.14159274f) : acosf(a);
+    const __m128 sign = _mm_and_ps(_mm_cmplt_ps(w, zero), _mm_set1_ps(-0.0f));
+    const __m128 inv = _mm_andnot_ps(_mm_cmple_ps(len2, zero), Unk_918InvLength(len2));
+    const __m128 axis = _mm_xor_ps(sign, _mm_mul_ps(delta, inv));
+    return _mm_mul_ps(rate, _mm_mul_ps(_mm_set1_ps(angle + angle), axis));
+}
+
+#define WORLD_SPACE_FILE "c:/perforce/discbot02/t1ps4final-1.11/shared/src/gamelib/ndphys/havok-world-space.cpp"
+
+// @func 0x008e1d20
+// INFERRED: the second argument is a rate. Only its low float is consumed.
+void HavokUpdateWorldSpace(float dt, float invDt)
+{
+    Unk_HavokWorldSpace& ws = g_16982c0.m_ws;
+    RigidBody* active = ws.m_hPrevBody.ToBody();
+    RigidBody* body = ws.m_hBody.ToBody();
+    const Unk_RigidBodyData* data = reinterpret_cast<const Unk_RigidBodyData*>(body);
+    const __m128 zero = _mm_setzero_ps();
+    if (dt > 0.0f) {
+        if (active != body) {
+            active = body;
+            ws.m_hPrevBody.m_id = ws.m_hBody.m_id;
+            ws.m_hPrevBody.m_pBody = ws.m_hBody.m_pBody;
+            if (body) {
+                RECON_ASSERTF(data->pad_57[0] == 0, "pBody->GetBucket() == RigidBody::kBucketEarly",
+                              WORLD_SPACE_FILE, "HavokUpdateWorldSpace", 0x4c,
+                              "Rigid body has to be in early bucket if physics world space is going to be attached to it");
+                RECON_ASSERTF(data->field_ac_16 == 2,
+                              "pBody->GetEffectiveMotionType() == kRigidBodyMotionTypeGameDriven",
+                              WORLD_SPACE_FILE, "HavokUpdateWorldSpace", 0x4d,
+                              "Rigid body has to be game driven if physics world space is going to be attached to it");
+            }
+        }
+        if (!active) {
+            ws.field_80 = false;
+        } else {
+            ws.m_qPrev = ws.m_qTrans;
+            const Locator& loc = active->m_loc;
+            const Locator& prev = active->m_locPrev;
+            if (sub_08e97a0(data) != 2 ||
+                ((_mm_movemask_ps(_mm_cmpeq_ps(loc.m_pos.m, prev.m_pos.m)) & 7) == 7 &&
+                  _mm_movemask_ps(_mm_cmpeq_ps(loc.m_rot.m, prev.m_rot.m)) == 15)) {
+                ws.field_60 = ws.field_70 = zero;
+                ws.field_80 = false;
+            } else {
+                Unk_HkQTransform game = {loc.m_rot.m, loc.m_pos.m};
+                sub_08e4320();
+                const Unk_HkRigidBody* hkBody = data->m_pHkBody;
+                Unk_HkQTransform physics;
+                physics.m_translation = hkBody->field_1a0;
+                __builtin_memcpy(&physics.m_rotation, reinterpret_cast<const U8*>(hkBody) + 0x1e0, 16);
+                sub_08e43c0();
+                sub_0e22060(&ws.m_qTrans, &game, &physics);
+                RECON_ASSERT((_mm_movemask_ps(_mm_cmpunord_ps(zero, ws.m_qTrans.m_translation)) & 7) == 0,
+                             "ws.m_qTrans.getTranslation().isOk3()", WORLD_SPACE_FILE, "HavokUpdateWorldSpace", 0x66);
+                RECON_ASSERT(_mm_movemask_ps(_mm_cmpunord_ps(ws.m_qTrans.m_rotation, zero)) == 0,
+                             "ws.m_qTrans.getRotation().m_vec.isOk4()", WORLD_SPACE_FILE, "HavokUpdateWorldSpace", 0x67);
+                ws.m_qTrans.m_rotation = Unk_918Normalize(ws.m_qTrans.m_rotation);
+                const __m128 rate = _mm_set1_ps(invDt);
+                ws.field_60 = _mm_mul_ps(rate, _mm_sub_ps(ws.m_qTrans.m_translation, ws.m_qPrev.m_translation));
+                ws.field_70 = Unk_918Angular(ws.m_qTrans.m_rotation, ws.m_qPrev.m_rotation, rate);
+                ws.field_80 = ws.field_81 = true;
+            }
+        }
+    }
+
+    if (g_16982c0.m_pWorld && !active && ws.field_81) {
+        sub_08e4320();
+        Unk_918WorldQuery** query;
+        __builtin_memcpy(&query, reinterpret_cast<const U8*>(g_16982c0.m_pWorld) + 0x88, sizeof(query));
+        if (query && (*query)->vf_58(query) <= 9)
+            sub_08e1c60();
+        sub_08e43c0();
+    }
+    sub_0903b80();
 }
 
 // @func 0x008e22c0

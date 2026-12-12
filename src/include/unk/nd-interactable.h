@@ -192,3 +192,30 @@ void sub_07ad060(Process* pObj, I32 screenIndex);
 // sends 0x34c6c9de to pObj.  nd-interactable.cpp defines it as sub_07ad600(Unk_InteractNotifier*,
 // Process*) without the last two parameters; proposal: align that definition with this one.
 void sub_07ad600(NdInteractControl* pIc, Process* pObj, Process* pWho, bool a);   // 0x7ad600
+
+// NPC control in TU357, embedded at +0x678 by ProcessRagdoll (TU53).
+// Vtable 0x14a23a0 uses Unk_GameInteractControl vf_b8 and vf_c0 (0x2d1c70 / 0x2d22f0).
+class Unk_NpcInteractControl : public Unk_GameInteractControl
+{
+public:
+    virtual ~Unk_NpcInteractControl();
+    virtual I32    vf_08(const void* a, Unk_ProcessHandleRec* pRec, U32 id);
+    virtual void   vf_10(Process* pObj, Process* pWho, bool a);
+    virtual void   vf_20(Process* pObj);
+    virtual void   vf_28(Process* pObj, Process* pWho, bool a, bool b);
+    virtual __m128 vf_58(const void* a, const void* b);
+    virtual void   vf_60(const void* a, const void* b, bool c, bool d);
+    virtual U32    vf_98(const void* a, Process* pWho);
+    virtual U32    vf_a8(const void* a);
+
+    U32  sub_02cce30(Process* pNpc);
+    U32  sub_02ccf30(Process* pObj, Process* pSrcNpc);
+    void sub_02ccff0();
+    bool sub_02cd1a0(Process* pWho);
+
+    U8  m_taken;       // +0x68 [V]
+    U8  pad_69[3];
+    U32 m_itemId;      // +0x6c [V]
+    U32 m_itemCount;   // +0x70 [V]
+    U32 pad_74;
+};

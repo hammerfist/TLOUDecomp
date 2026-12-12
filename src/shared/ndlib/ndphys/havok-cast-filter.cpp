@@ -141,10 +141,12 @@ bool Unk_CastCollisionFilter::sub_0a6bb90(const Unk_HkShape& shape,
 }
 
 // @func 0x00a6bc50
-// @func 0x00a6bc90 sym=_ZThn24_N23Unk_CastCollisionFilter5vf_38Ev
+// @func 0x00a6bc90 sym=_ZThn24_N23Unk_CastCollisionFilter5vf_38EPKvRK12Unk_HkCdBodyS4_RK20Unk_HkShapeContainerS7_jj
 // Slot 7: not supported by this filter; asserts (line 150) and returns true.  Name:
 // isCollisionEnabled [string-evidence: assert function name].
-Unk_HkBool Unk_CastCollisionFilter::vf_38()
+Unk_HkBool Unk_CastCollisionFilter::vf_38(const void* input, const Unk_HkCdBody& a, const Unk_HkCdBody& b,
+                             const Unk_HkShapeContainer& ca, const Unk_HkShapeContainer& cb,
+                             uint32_t keyA, uint32_t keyB)
 {
     RECON_ASSERT(false, "false", HAVOK_CAST_FILTER_FILE, "isCollisionEnabled", 0x96);
     return true;

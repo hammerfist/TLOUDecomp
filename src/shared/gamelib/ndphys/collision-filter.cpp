@@ -130,7 +130,6 @@ public:
     virtual ~Unk_NdCollisionFilter();
     virtual void vf_20(Unk_HkWorld* pWorld);
     virtual Unk_HkBool vf_28(const Unk_HkCollidable& a, const Unk_HkCollidable& b);
-    virtual I32 vf_58();
 };
 
 // @func 0x008dbd80
@@ -236,7 +235,8 @@ Unk_HkBool Unk_NdCollisionFilter::vf_28(const Unk_HkCollidable& a, const Unk_HkC
 
 // @func 0x008dc1f0
 // Slot 11: returns 0.  UNRESOLVED: return type.
-I32 Unk_NdCollisionFilter::vf_58()
+// Both vtables point here [V 0x14ed138, 0x14e75f8].
+I32 Unk_HkGroupFilter::vf_58()
 {
     return 0;
 }

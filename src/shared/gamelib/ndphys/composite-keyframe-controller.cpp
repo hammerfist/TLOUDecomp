@@ -11,11 +11,8 @@
 // m_maxNumBodies, jointIndex (assert expressions).  The class name is UNRESOLVED
 // (Unk_CompositeKeyframeController, unk/ndphys.h).
 //
-// Left out:
-//   0x925bc0 (3216 bytes): the controller update.  Dense inline vector math (quaternion
-//            error through atan2f, gain clamps, reciprocal / rsqrt refinements) on the Havok
-//            motion of each body, written back through two virtual slots of the motion
-//            (+0x150 object, slots +0x88 / +0x90); not reconstructed in this batch.
+// Update reconstructed by phys8 [V 0x925bc0..0x92684f]. Gain roles inferred.
+#include <math.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
@@ -360,4 +357,145 @@ void Unk_CompositeKeyframeController::sub_0925a60()
 // UNRESOLVED: class and parameters.
 void sub_0926850()
 {
+}
+
+namespace {
+// [V] Settings offsets directly from the gain and limit loads at 0x925f7c..0x9266d6.
+struct Unk_942Gains {
+    float field_00, damping;
+    float relative, relativeLimit;
+    float reference, referenceLimit;
+    float velocity, position;
+    float linearLimit, angularLimit;
+    float snap, snapLimit, field_30, snapDistance;
+};
+
+inline __m128 Cross942(__m128 a, __m128 b)
+{
+    return _mm_permute_ps(a*_mm_permute_ps(b,9)-b*_mm_permute_ps(a,9),9);
+}
+
+inline __m128 Angular942(__m128 target, __m128 from, __m128 inv)
+{
+    __m128 delta = UnkQ_Mul(target,UnkQ_Conj(from));
+    __m128 n = UnkV_Dot3(delta,delta);
+    float angle = atan2f(_mm_cvtss_f32(UnkV_SafeSqrt(n)),_mm_cvtss_f32(UnkV_Splat3(delta)));
+    angle += angle;
+    if (angle > 3.14159274f) angle -= 6.28318548f;
+    __m128 axis = UnkV_NormalizeOr(delta,n,_mm_setr_ps(1,0,0,0));
+    return axis*_mm_set1_ps(angle)*inv;
+}
+
+// [V 0x9260ae] The limit applies to the part *not* passed through by the gain.
+inline __m128 Accelerate942(__m128 change, __m128 gain, float limit)
+{
+    __m128 one = _mm_set1_ps(1);
+    __m128 residual = one-gain;
+    __m128 v = residual*change;
+    __m128 len = UnkV_SafeSqrt(UnkV_Dot3(v,v));
+    __m128 scale = _mm_cvtss_f32(len) > limit ? _mm_set1_ps(limit)*UnkV_RecipNR(len) : one;
+    return change*(one-residual*scale);
+}
+
+inline __m128 Correct942(__m128 value, __m128 goal, __m128 gain, float limit,
+                         __m128 snap, const Unk_942Gains& s, __m128 inv)
+{
+    __m128 correction = (goal-value)*gain;
+    __m128 n = UnkV_Dot3(correction,correction);
+    if (_mm_cvtss_f32(n) > limit*limit) correction *= _mm_set1_ps(limit)*UnkV_RsqrtNR(n);
+    value += correction;
+    if (_mm_cvtss_f32(snap) != 0) {
+        __m128 extra = snap*(goal-value);
+        n = UnkV_Dot3(extra,extra);
+        __m128 cap = _mm_set1_ps(s.snapLimit);
+        if (UnkV_AllTrue(_mm_cmplt_ps(cap*cap,n))) {
+            __m128 range = snap*(_mm_set1_ps(s.snapDistance)*inv);
+            if (UnkV_AllTrue(_mm_cmplt_ps(n,range*range))) extra *= cap*UnkV_RsqrtNR(n);
+            else extra *= cap*range*UnkV_RecipNR(n);
+        }
+        value += extra;
+    }
+    return value;
+}
+
+inline __m128 Read942(Unk_HkRigidBody* body, size_t offset)
+{
+    __m128 v;
+    memcpy(&v,(const uint8_t*)body+offset,sizeof(v));
+    return v;
+}
+
+inline void Set942(Unk_HkRigidBody* body, size_t slot, __m128 value)
+{
+    using Setter = void (*)(void*,const __m128*);
+    void* motion = (uint8_t*)body+0x150;
+    sub_0f69180(body);
+    (*static_cast<Setter**>(motion))[slot/8](motion,&value);
+}
+}
+
+// @func 0x00925bc0
+void sub_0925bc0(Unk_CompositeKeyframeController* self)
+{
+    float dt = g_16982c0.field_5a0;
+    if (dt == 0) return;
+    __m128 inv = _mm_set1_ps(g_16982c0.field_59c);
+    __m128 pos = _mm_setzero_ps(), v = pos, w = pos;
+    if (auto ref = self->field_28.ToBody()) {
+        pos = sub_0a6cc10(ref).m;
+        v = sub_0a6c600(ref).m;
+        w = sub_0a6c6e0(ref).m;
+    }
+    __m128 dw = w-self->field_60;
+    if (self->field_24) {
+        for (U32 i = 0; i < self->m_numBodies; ++i) {
+            __m128* state = self->m_pBodies[i].field_40;
+            state[0] = self->m_pTargets[i].m_pos.m;
+            state[1] = self->m_pTargets[i].m_rot.m;
+            state[2] = state[3] = _mm_setzero_ps();
+        }
+        self->field_24 = false;
+    }
+    __m128 scale = _mm_set1_ps(dt/0.033f);
+    __m128 one = _mm_set1_ps(1);
+    for (U32 i = 0; i < self->m_numBodies; ++i) {
+        auto& e = self->m_pBodies[i];
+        auto& body = self->m_pBody->m_pBodies[e.m_bodyIndex];
+        auto hk = body.m_pHkBody;
+        __m128 p = self->m_pTargets[i].m_pos.m, q = self->m_pTargets[i].m_rot.m;
+        __m128 linear = (p-e.field_40[0])*inv;
+        __m128 angular = Angular942(q,e.field_40[1],inv);
+        if (sub_0909540(&body) == 3) {
+            auto& s = *static_cast<const Unk_942Gains*>(e.m_pSettings);
+            __m128 relative = _mm_min_ps(one,scale*_mm_set1_ps(s.relative));
+            __m128 reference = _mm_min_ps(one,scale*_mm_set1_ps(s.reference));
+            __m128 velocity = _mm_min_ps(one,scale*_mm_set1_ps(s.velocity));
+            __m128 position = _mm_min_ps(one,scale*_mm_set1_ps(s.position));
+            __m128 snap = _mm_min_ps(one,scale*_mm_set1_ps(s.snap));
+            __m128 keep = one-_mm_set1_ps(s.damping);
+            __m128 rot = Read942(hk,0x1e0), omega = Read942(hk,0x240);
+            __m128 rel = linear-v-Cross942(w,p-pos);
+            __m128 old = e.field_40[2]-self->field_50-Cross942(self->field_60,e.field_40[0]-self->field_40);
+            __m128 dv = (linear-rel)-(e.field_40[2]-old);
+            __m128 speed = keep*Read942(hk,0x230)+Accelerate942(rel-old,relative,s.relativeLimit);
+            speed += Accelerate942(dv,reference,s.referenceLimit);
+            speed += (linear-speed)*velocity;
+            speed = Correct942(speed,(p-hk->field_1c0)*inv,position,s.linearLimit,snap,s,inv);
+            __m128 goal = Angular942(q,rot,inv);
+            __m128 spin = keep*omega+((angular-w)-(e.field_40[3]-self->field_60))*relative;
+            spin += dw*reference;
+            spin += (angular-spin)*velocity;
+            spin = Correct942(spin,goal,position,s.angularLimit,snap,s,inv);
+            Set942(hk,0x88,speed);
+            Set942(hk,0x90,spin);
+        }
+        __m128* state = self->m_pBodies[i].field_40;
+        state[0] = p;
+        state[1] = q;
+        state[2] = linear;
+        state[3] = angular;
+    }
+    self->field_40 = pos;
+    self->field_50 = v;
+    self->field_60 = w;
 }

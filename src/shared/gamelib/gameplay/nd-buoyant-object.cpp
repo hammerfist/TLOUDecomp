@@ -14,6 +14,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "unk/physics-calls.h"
 #include "unk/assert.h"
 #include "unk/process.h"
 #include "unk/ndlib-util.h"
@@ -24,11 +25,6 @@ void* operator new(size_t size);
 inline void* operator new(size_t, void* p) noexcept { return p; }
 
 // ---- callees outside this TU (roles INFERRED) ----
-void  sub_091dc00(void* pComposite, Unk_BuoyancyListener* pListener);   // register a body listener
-I32   sub_091e340(void* pComposite, StringId32 joint);   // body index of a joint, -1 when none
-void  sub_0908d70(void* pBody, I32 a2);                  // gamephys.cpp
-void  sub_08f3be0(void* pCtrl, void* pPhysBody, const void* pSettings, float a, float b);
-void  sub_08f4010(void* pCtrl);
 void  sub_0bedd70(const char* fmt, ...);                 // debug print
 extern float g_1520a00;                                  // 6.0 (data) [V]
 extern const Unk_BoxedValue* g_1512a38;                  // default event parameter
@@ -96,8 +92,8 @@ void Unk_BuoyancyListener::vf_38(NdBuoyantObject* o, U32 srcIndex, U32 first, U3
     const float buoyancy = *(const float*)&src.field_150;
     const float scale = src.field_174;
     for (U32 i = first; i != end; i++)
-        sub_08f3be0(&o->field_418[i], *(void**)(Unk_CompositeBody(o->field_210, i) + 0x40),
-                    o->field_428, buoyancy, scale);
+        sub_08f3be0(&o->field_418[i], *(Unk_HkRigidBody**)(Unk_CompositeBody(o->field_210, i) + 0x40),
+                    (const Unk_BuoyancyDef*)o->field_428, buoyancy, scale);
 }
 
 // @func 0x007edfe0
@@ -113,7 +109,7 @@ I32 NdBuoyantObject::vf_60(Unk_ProcessSpawnInfo* pInfo)
     void* comp = field_210;
     if (!comp)
         return rc;
-    sub_091dc00(comp, &m_bodyListener);
+    sub_091dc00((Unk_CompositeBodyData*)comp, &m_bodyListener);
     const U32 n = *(U32*)((U8*)comp + 0x14);
     if (!n)
         return rc;
@@ -133,10 +129,10 @@ I32 NdBuoyantObject::vf_60(Unk_ProcessSpawnInfo* pInfo)
         void* pHavokBody = *(void**)(body + 0x40);
         if (!pHavokBody)
             RECON_ASSERT_FAIL("pHavokBody", kFile, "Init", "", 0x4f);
-        sub_08f3be0(&field_418[i], pHavokBody, field_428, s4, field_420);
+        sub_08f3be0(&field_418[i], (Unk_HkRigidBody*)pHavokBody, (const Unk_BuoyancyDef*)field_428, s4, field_420);
         field_418[i].field_178 = f178;
         body[0xad] |= 0x10;
-        sub_0908d70(body, 3);
+        sub_0908d70((RigidBody*)body, 3);
     }
     return rc;
 }
@@ -163,7 +159,7 @@ void NdBuoyantObject::vf_78(Unk_Event* pEvent)
     const U32 buoyancy = *(const U32*)&v->m_value;
     const StringId32 joint = (StringId32)pEvent->m_params[1].m_value;
     if (n >= 2 && joint) {
-        const I32 i = sub_091e340(field_210, joint);
+        const I32 i = (I32)sub_091e340((const Unk_CompositeBodyData*)field_210, joint);
         if (i == -1) {
             sub_0bedd70("set-body-buoyancy: No collision for actor %s at joint %s\n", vf_30(), "");
             return;

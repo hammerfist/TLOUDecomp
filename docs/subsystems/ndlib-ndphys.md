@@ -1,6 +1,6 @@
 # ndlib/ndphys (shared/src/ndlib/ndphys)
 
-Small area of the engine's own Havok glue. TUs 1196 (`wind.cpp`), 1197 (`havok-cast-filter.cpp`),
+Small area of the engine's own Havok glue. TUs 1196 (`wind.cpp`), 1197 (`havok-cast-filter.cpp`), 1198 (rigid body helpers),
 1199 (no path string; the group filter) and 1200 (`gamephys.cpp`). Shared declarations are in
 `src/include/unk/ndphys.h` (owned by the gamelib Havok bridge) and `unk/bound-frame.h`.
 
@@ -8,7 +8,26 @@ Small area of the engine's own Havok glue. TUs 1196 (`wind.cpp`), 1197 (`havok-c
 |---|---|---|
 | 1197 | `src/shared/ndlib/ndphys/havok-cast-filter.cpp` | 29/29 `reconstructed` / `compiles` (seralliser) |
 | 1200 | `src/shared/ndlib/ndphys/gamephys.cpp` | 7/7 (claude-opus) |
-| 1196, 1199 | not started | |
+| 1196 | `src/shared/ndlib/ndphys/wind.cpp` | 27/29, two inline library virtuals excluded |
+| 1198 | `src/unsorted/tu_1198.cpp` | 26/26 compiled |
+| 1199 | `src/unsorted/tu_1199.cpp` | 35/35 compiled |
+
+## Body queries and motion (TU 1198)
+
+The two low bits of the entity owner at +0x18 distinguish a direct body (1) from a jointed
+body (2). The jointed path uses the process handle at +0x30 and arrays with strides 0x60
+and 0x50. The type of the second record and the input type of `sub_0a6c4c0` remain unresolved.
+The file also covers centre of mass, inertia and conversion of motion to game coordinates.
+
+## Group filter (TU 1199)
+
+The constructor calls the same base constructor as the cast filter. Each of the 64 layer
+masks is 64 bits. Updates affect both sides of a layer pair. The group number occupies
+the top 12 bits. Zero is reserved. The lower fields select a layer and two seven-bit
+values for same-group rejection. A child can replace each of those three fields separately.
+The concrete dispatcher type remains uncertain. See `tu_1199.cpp` for the different rules
+used to read the original and the merged filter values.
+
 
 ## Cast filter (TU 1197)
 
@@ -54,18 +73,15 @@ has full copies.
 * `collision-filter.cpp` (TU 916, o55-gphys-1): 0x8dc130 is attributed there as
   `Unk_NdCollisionFilter::vf_20`. Per the evidence above it is the library base's inline slot 4
   (it fills the same slot in vt 0x1504220), so the marker belongs to `Unk_HkCollisionFilter::vf_20`.
-* `unk/ndphys.h`: `Unk_HkGroupFilter` has the same five-vtable shape and probably derives from
-  `Unk_HkCollisionFilter`; re-parenting it would remove its duplicated interface list. Not done here
-  because TU 1199 (the group filter) is not reconstructed yet.
 * `Unk_CastFilterParams` and `Unk_CastFilter` (per-probe block stored by `sub_0936670`) have the same
   0x20-byte shape; whether they are one type is UNRESOLVED.
 
-## Shared-header changes (TU 1197)
+## Shared-header changes (TUs 1197 and 1199)
 
 * Destructors of `Unk_HkReferencedObject` and `Unk_HkFilterIface1-4` are now inline and empty.
 * Interface slots `vf_30`, `vf_38`, `vf_48`, `vf_50` (and the matching `Unk_HkGroupFilter`
   overriders) return `Unk_HkBool` and take the parameters the cast filter reads; unread parameters
-  are `const void*` (types UNRESOLVED), `vf_38` has no parameters (UNRESOLVED).
+  are `const void*` (types UNRESOLVED), `vf_38` takes the seven arguments established by TU 1199.
 * New: `Unk_HkShape`, `Unk_HkShapeContainer`, `sub_0fa5500`, `Unk_HkCollisionFilter`,
   `Unk_CastFilterParams`, `Unk_CastCollisionFilter`.
 * Every other includer (`collision-filter.cpp`, `havok-contact-callback-queue-util.cpp`,

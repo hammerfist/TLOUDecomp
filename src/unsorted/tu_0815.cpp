@@ -10,6 +10,7 @@
 // Names with image evidence: WaterfallEffectSpawner, its parent ParticleSpawner and the
 // alias ProcessWaterfallEffect (registration strings in 0x7da700).  Everything else is
 // sub_/INFERRED.  Class declaration: src/include/unk/game-object.h.
+#include "unk/physics-calls.h"
 #include <stddef.h>
 #include <stdint.h>
 
@@ -27,12 +28,10 @@ void  sub_0bebdf0(Unk_TypeAlias* a);
 
 // Ray-cast job (TU 948; prototypes as in nd-phys-script-funcs.cpp; roles [I]).
 void     sub_0927f80(Unk_CastJob* job);                                        // wait for completion
-void     sub_0935c70(Unk_CastJob* job, I32 a1, I32 a2, I32 a3, I32 a4, I32 a5, I32 a6);
+void     sub_0935c70(Unk_CastJob* job, I32 a1, I32 a2, I32 a3, I32 a4, void* pMemory, I32 a6);
 void     sub_0935e50(Unk_CastJob* job, const char* file, I32 line, const char* func, I32 a4);   // kick
 bool     sub_0935fa0(Unk_CastJob* job);                                        // IsValid [N assert text]
-void     sub_0935fc0(Unk_CastJob* job);                                        // close the finished query [I]
 void     sub_0935fd0(Unk_CastJob* job, I32 i, const Unk_Vec4* pFrom, const Unk_Vec4* pTo);
-void     sub_0936160(Unk_CastJob* job, U32 layers, I32 a2, const void* pIgnore);   // collision filter [I]
 I32      sub_09367e0(Unk_CastJob* job, I32 i);                                 // number of hits [I]
 Unk_Vec4 sub_0936a50(Unk_CastJob* job, I32 i, I32 j);                          // hit point
 bool     sub_08ceed0(void* pMgr, const Unk_ParticleRef* pRef, const Unk_Vec4* pPos);   // set effect position [I]

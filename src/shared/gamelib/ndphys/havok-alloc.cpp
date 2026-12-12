@@ -11,6 +11,7 @@
 // UNRESOLVED.
 #include <stdint.h>
 
+#include "unk/physics-calls.h"
 #include "unk/assert.h"        // RECON_ASSERT
 #include "unk/game-object.h"   // sub_09040f0 / sub_0904430 (RigidBody constructor / destructor)
 #include "unk/process.h"       // Process, Unk_ProcessFromHandle
@@ -41,7 +42,6 @@ struct Unk_HavokMem
 };
 extern Unk_HavokMem g_16982c0;
 
-void* sub_0904fa0(void* pCollidable);   // gamephys: body of a collidable [I]
 void  sub_0927050(void* p);             // havok-phantom.cpp: empty; UNRESOLVED parameters
 bool  sub_0bebb00(const void* pRecord, U32 typeId);   // type-record is-a test (unk/gamelib-script.h)
 
@@ -95,7 +95,7 @@ static inline bool Unk_IsKind(I32 kind)
 static inline __attribute__((always_inline)) bool Unk_OwnerPasses(U8* pCollidable)
 {
     U8* pOwner = pCollidable + (signed char)pCollidable[0x20];
-    void* pBody = sub_0904fa0(pOwner);
+    void* pBody = sub_0904fa0((Unk_HkRigidBody*)pOwner);
     if (!pBody)
         return false;
     Process* p = Unk_ProcessFromHandle(UNK_AT(Unk_ProcessHandleRec*, pBody, 0x88),
