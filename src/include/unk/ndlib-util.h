@@ -747,3 +747,8 @@ void  sub_09d0fd0(void);          // 0x9d0fd0 (TU 1087)
 void  sub_0a26f50(void);          // 0xa26f50 (TU 1156)
 void  sub_0a42940(void);          // 0xa42940 (TU 1168)
 void  sub_0bb9a30(void);          // 0xbb9a30 (tu_1370.cpp)
+
+// type-factory.cpp (TU 1385): same signatures as the definitions there.  Appended by o55-ndanim-19
+// for anim-control.cpp (0x9f8fec, 0x9f90c3).
+void   *sub_0bec020(TypeFactory *f, uint32_t id, void *a, void *b);   // 0xbec020 create an instance of type id; NULL when unknown
+int64_t sub_0bec0c0(TypeFactory *f, uint32_t id);                     // 0xbec0c0 field_60 (object size) of type id, -1 when unknown

@@ -3119,8 +3119,8 @@ Unk_AnimData* AllocateAnimData(Unk_AnimMgr* pMgr, uint32_t a, void* p);   // 0x9
 // anim-control.cpp (TU 1114), not reconstructed: the 0x290-byte anim control kept at
 // Unk_AnimData +0x10 (operator new(0x290) then sub_09f85d0 [V 0x2fd205]).  Roles [I].
 void sub_09f85d0(void* pAnimControl);                                         // 0x9f85d0 constructor
-void sub_09f8630(void* pAnimControl, Unk_AnimData* pAnim, const Unk_AnimSkelInfo* pSkel,
-                 uint32_t a, uint32_t b);                                     // 0x9f8630 init (result unused here)
+uint32_t sub_09f8630(void* pAnimControl, Unk_AnimData* pAnim, const Unk_AnimSkelInfo* pSkel,
+                 uint32_t a, uint32_t b);                                     // 0x9f8630 init (result unused here; returns 0 [V 0x9f873d], o55-ndanim-19: was void)
 void sub_09f8ad0(void* pAnimControl, uint32_t n);                             // 0x9f8ad0
 
 // TU 1099 (not reconstructed), appended by o55-gply-8: &instance->m_snapshot (+0x90) and
@@ -3474,6 +3474,143 @@ void sub_09e01f0(Unk_AnimSimpleInstance* pInst, float phase, bool keepPrev);  //
 void sub_0a1bcc0();   // 0xa1bcc0
 void sub_0a1bd10();   // 0xa1bd10
 
+// Appended by o55-gply-26 (openable.cpp): anim-control.cpp 0x9f9960, the lookup of an animation
+// id through the control's +0x48 remap (sub_09eea90) and +0x58 table (tail 0x9d81d0).  Result
+// in rax:edx: first dword the resolved animation id (the only part the callers read) [V
+// 0x9d8247..0x9d825b, openable.cpp 0x2bdb84].  Roles of the other dwords UNRESOLVED.
+struct Unk_AnimIdLookup
+{
+    uint32_t m_animId;
+    uint32_t field_04;
+    uint32_t field_08;
+};
+Unk_AnimIdLookup sub_09f9960(void* pAnimControl, uint32_t animId);   // 0x9f9960
+
 // skel-table.cpp (TU 1088) and TU 1084, as called by tu_0322.cpp (o55-weap-1).  [V 0x27da03, 0x27d9a2]
 void BuildRetargetEntries(uint32_t skelId);    // 0x9d1cb0 [N] reads edi only; return value unused
 void sub_09cecc0(const char* fmt, ...);        // 0x9cecc0 variadic message print (TU 1084) [V abi]
+
+// ---------------------------------------------------------------------------
+// anim-control.cpp (TU 1114), appended by o55-ndanim-19.  The 0x290-byte anim control
+// (operator new(0x290) then sub_09f85d0 [V 0x2fd205]).  Every function of the TU takes it as
+// `void* pAnimControl` (the declarations above); Unk_AnimCtrl is the layout they cast to.
+// anim-control-step.cpp (TU 1430) keeps a file-local view (Unk_AnimControl / Unk_AnimLayerEntry)
+// of the same object (proposal: move it onto these).  Names [N] from assert text, roles [I].
+// ---------------------------------------------------------------------------
+// Layer entry, 0x20 bytes [V 0x9f89f0].
+struct Unk_AnimCtrlLayerEntry
+{
+    uint32_t   m_id;         // +0x00 [V] layer id (0 = free)
+    uint32_t   pad_04;
+    AnimLayer* m_pLayer;     // +0x08 [V]
+    uint32_t   m_priority;   // +0x10 [V] sort key; 0x7fffffff when released
+    uint8_t    m_active;     // +0x14 [V] byte tested != 0 (0x9f9d40), not 0/1
+    uint8_t    pad_15[3];
+    uint32_t   m_type;       // +0x18 [V] layer type (1 simple, 2 state, 4 pose, 8 snapshot, 0x10 command generator)
+    uint32_t   pad_1c;
+};
+
+// DC anim actor record (LookupPointerOrDefault(actor id) [V 0x9f8fc2]; 'AnimActor' in the debug
+// print 0x9faf50).  Three typed blocks; only the members the TU reads.  Also passed where an
+// Unk_AnimTreeKeySource is expected (sub_09b4c20, state layer slot 10).
+struct Unk_AnimActorDc
+{
+    uint8_t         pad_00[0x18];
+    uint32_t        m_18;          // +0x18 [V] must equal *m_pData0 (0x9f9076)
+    uint8_t         pad_1c[0xc];
+    uint32_t        m_typeId0;     // +0x28 [V] type created for Unk_AnimCtrlInfo::m_p00
+    uint8_t         pad_2c[0xc];
+    uint32_t        m_38;          // +0x38 [V] must equal *m_pData1
+    uint8_t         pad_3c[0xc];
+    uint32_t        m_typeId1;     // +0x48 [V]
+    uint8_t         pad_4c[0xc];
+    uint32_t        m_58;          // +0x58 [V] must equal *m_pData2
+    uint8_t         pad_5c[0xc];
+    uint32_t        m_typeId2;     // +0x68 [V]
+    uint32_t        pad_6c;
+    const uint32_t* m_pData0;      // +0x70 [V] copied into m_p00 (memcpy)
+    const uint32_t* m_pData1;      // +0x78 [V]
+    const uint32_t* m_pData2;      // +0x80 [V]
+    uint8_t         pad_88[0x10];
+    uint32_t        m_defaultState;  // +0x98 [V 0x9f9378] state started when none is given [I role]
+};
+
+// First block of Unk_AnimCtrlInfo: only the float the TU writes.
+struct Unk_AnimCtrlInfo00
+{
+    uint8_t pad_00[0xc];
+    float   m_0c;   // +0x0c [V 0x9f943a] random value after a reset / step [I role]
+};
+
+// 0x30-byte block at anim control +0x40 (operator new(0x30) [V 0x9f909e]): instances of the
+// actor's three DC types (type-factory g_1a89ce8) and their sizes.  The TU registers the types
+// AnimActorInfo (0x70), AnimInstanceInfo (4), AnimTopInfo (0x40) [N strings 0x9fb99b]; which
+// block is which is UNRESOLVED.
+struct Unk_AnimCtrlInfo
+{
+    Unk_AnimCtrlInfo00* m_p00;     // +0x00 [V] (sub_09f9630)
+    void*               m_p08;     // +0x08 [V] (sub_09fa7a0)
+    Unk_9fa7b0_Data*    m_p10;     // +0x10 [V] (sub_09fa7b0)
+    int32_t             m_size00;  // +0x18 [V] sub_0bec0c0 (movsxd: signed)
+    int32_t             m_size08;  // +0x1c [V]
+    int32_t             m_size10;  // +0x20 [V]
+    uint8_t             pad_24[0xc];
+};
+
+struct Unk_AnimCtrl
+{
+    uint8_t                 m_00[0x18];      // +0x00 [V] Unk_Tu1126Array (unk/cutscene.h; 0xa0cbe0 / 0xa0cbf0 / 0xa0cc40)
+    Unk_AnimData*           m_pAnimData;     // +0x18 [N 'm_pAnimData']
+    uint32_t                m_numLayers;     // +0x20 [N 'index < m_numLayers']
+    uint32_t                m_maxLayers;     // +0x24 [V 0x9f8717] capacity, rounded up to 4
+    Unk_AnimCtrlLayerEntry* m_pLayers;       // +0x28 [V]
+    uint32_t                m_layerTypes;    // +0x30 [V] OR of the entry types
+    uint32_t                m_actorId;       // +0x34 [V 0x9f8fd6]
+    const Unk_AnimActorDc*  m_pActor;        // +0x38 [V]
+    Unk_AnimCtrlInfo*       m_pInfo;         // +0x40 [V]
+    Unk_AnimOverlays*       m_pAnimOverlays; // +0x48 [N 'm_pAnimOverlays == NULL']
+    const uint32_t*         m_50;            // +0x50 [V] DC pointer copied to every state layer (+0x500)
+    uint8_t                 m_table[0x220];  // +0x58 [V] Unk_AnimTable (anim-table.cpp; sub_09d79c0 / sub_09d7a00)
+    Unk_AnimTreeTable       m_treeTable;     // +0x278 [V]
+    uint16_t                m_288;           // +0x288 [V] 0 in the constructor
+    uint8_t                 m_28a;           // +0x28a [V] set after the begin step (0x9fae4e)
+    uint8_t                 pad_28b[5];
+};
+
+// Parameters of a new state layer, 0x38 bytes [V 0x9f8590 defaults; copied by 0x9f8b50].
+struct Unk_AnimStateLayerParams
+{
+    uint32_t m_mode;       // +0x00 [V] 1; second argument of state layer slot 10 (0x9f8c34)
+    uint32_t m_priority;   // +0x04 [V] 0x7fffffff; the layer entry priority (0x9f8bfb)
+    uint32_t m_08;         // +0x08 [V] 1
+    uint32_t m_0c;         // +0x0c [V] 1
+    uint64_t m_10;         // +0x10 [V] 0
+    uint32_t m_seed;       // +0x18 [V] 0; replaced by owner id + layer id when 0 (0x9f8bc3) [I role]
+    uint32_t pad_1c;
+    uint64_t m_20;         // +0x20 [V] 0 (one 16-byte store with m_28 / m_2c)
+    uint32_t m_28;         // +0x28 [V] 0
+    uint16_t m_2c;         // +0x2c [V] 0
+    uint8_t  m_2e[8];      // +0x2e [V] 0 (one 8-byte store)
+    uint8_t  m_36;         // +0x36 [V] 2
+    uint8_t  pad_37;
+};
+
+// Callees of anim-control.cpp.
+// anim-table.cpp (TU 1091), the table at anim control +0x58 (not reconstructed).  [V abi]
+void        sub_09d79c0(Unk_AnimTable* pTable);                                    // 0x9d79c0 constructor [I]
+void        sub_09d7a00(Unk_AnimTable* pTable, uint32_t a, uint32_t skelId);       // 0x9d7a00 init (skel info +0x50, skel info m_28 +0x04) [V 0x9f8650]
+const void* sub_09d8270(const Unk_AnimTable* pTable, uint32_t name);               // 0x9d8270
+const void* sub_09d8300(const Unk_AnimTable* pTable, uint32_t name);               // 0x9d8300
+void        sub_09d80b0(Unk_AnimTable* pTable, int64_t delta, uintptr_t lo, uintptr_t hi);   // 0x9d80b0 relocate (a single ret)
+// anim-state-layer.cpp (TU 1083, not reconstructed): constructor of the 0x550-byte state layer.
+void sub_09cc200(Unk_AnimStateLayer* pThis, const Unk_AnimTable* pTable, Unk_AnimTreeTable* pTree,
+                 Unk_AnimCtrlInfo* pInfo, Unk_AnimOverlay* pOverlay, const Unk_AnimStateLayerParams* pParams);   // 0x9cc200 [V abi 6 args]
+// anim-state-layer-step.cpp (TU 1115): start state record pRec on the layer (tail-calls 0x9fd450).
+void sub_09fcb10(Unk_AnimStateLayer* pLayer, const Unk_AnimTreeKeyRecord* pRec, const Unk_AnimFadeParams* pParams);   // 0x9fcb10
+// anim-simple-layer.cpp (TU 1096): same prototypes as the definitions there.
+Unk_AnimSimpleInstance* sub_09e1350(Unk_AnimSimpleLayer* self, uint32_t i);          // 0x9e1350 active instance i
+void                    sub_09e23d0(Unk_AnimSimpleLayer* self);                      // 0x9e23d0
+void                    sub_09e2410(Unk_AnimSimpleLayer* self, Unk_AnimOverlay* pOverlay);   // 0x9e2410
+
+// anim-control.cpp functions not declared above (o55-ndanim-19).
+void sub_09f8590(Unk_AnimStateLayerParams* pParams);   // 0x9f8590 defaults
