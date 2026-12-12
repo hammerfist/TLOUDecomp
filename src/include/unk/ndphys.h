@@ -3744,4 +3744,23 @@ void sub_0943db0(Unk_14e87b8*, bool);
 uint32_t sub_0907650(const RigidBody*);
 void sub_08d2f20(void*, const Locator*, uint32_t);
 bool sub_0907730(const RigidBody* body, Unk_Vec4* min, Unk_Vec4* max, const Locator* frame);
+
+// One joint retarget record (0x2a bytes, array at Unk_RetargetEntry::m_pTable), the view of the
+// reader retarget-shared.plugin.cpp (TU 1146, o55-ndanim-22).  All values are half floats
+// except the joint indices and the mode.  anim-commands.cpp builds the same records through its
+// file-local overlay Unk_JointRetargetRec (two packed locators at +0x00 / +0x0e, half 1.0 at
+// +0x22).  [V 0xa20bf2..0xa20e2e, 0xa21354..0xa2135c, 0xa21828, 0xa21846]
+struct Unk_RetargetJointRec
+{
+    int16_t m_00[3];      // +0x00 not read by TU 1146
+    int16_t m_quatB[4];   // +0x06 quaternion (x, y, z, w), normalised after decoding
+    int16_t m_0e[3];      // +0x0e not read by TU 1146
+    int16_t m_quatA[4];   // +0x14 quaternion (x, y, z, w), normalised after decoding
+    int16_t m_offset[3];  // +0x1c translation offset (mode 2)
+    int16_t m_scale;      // +0x22 translation scale (mode 0)
+    int16_t m_srcJoint;   // +0x24 source joint index (sign-extended) [V 0xa21828]
+    int16_t m_dstJoint;   // +0x26 destination joint index [V 0xa21846]
+    uint8_t m_mode;       // +0x28 0..3, other values fail [V 0xa20e35]
+    uint8_t pad_29;
+};
 #endif // UNK_NDPHYS_H

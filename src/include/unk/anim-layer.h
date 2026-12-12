@@ -3614,3 +3614,33 @@ void                    sub_09e2410(Unk_AnimSimpleLayer* self, Unk_AnimOverlay* 
 
 // anim-control.cpp functions not declared above (o55-ndanim-19).
 void sub_09f8590(Unk_AnimStateLayerParams* pParams);   // 0x9f8590 defaults
+
+// ---------------------------------------------------------------------------
+// retarget-util.cpp (TU 1108) and its callees, appended by o55-ndanim-22.
+// ---------------------------------------------------------------------------
+// anim-commands.cpp (TU 1125, not reconstructed): runs a command list.  The caller in TU 1108
+// zeroes the third argument register, which the callee never reads [V 0x9f3d1e, 0xa0b1a0 abi].
+void ProcessAnimCmdList(const Unk_AnimCmdList* pList, Unk_AnimMgrCmdFn fn, void* pUnused);   // 0xa0b1a0 [N]
+
+// Inline data of the retarget plugin command (id 0x87f2cebb), 0x38 bytes, copied into command
+// 0x16 by RetargetAnimUsingBatchMgr [V 0x9f3bfa..0x9f3ce1].  m_00 is never set by that writer.
+// nd-anim-plugins.cpp reads the same block through its file-local Unk_RetargetCmd
+// (proposal: use this one there).
+struct Unk_RetargetPluginCmdData
+{
+    uint64_t                 m_00;               // +0x00 not written [V]
+    const Unk_RetargetEntry* m_pRetargetEntry;   // +0x08 [N 'pCmdData->m_pRetargetEntry']
+    const Unk_9f99e0_Clip*   m_pClip;            // +0x10 anim +0x28
+    const Unk_ArtSkel*       m_pSrc;             // +0x18
+    const Unk_ArtSkel*       m_pDst;             // +0x20
+    Unk_JointParams*         m_pOutJoints;       // +0x28 output joint params
+    Unk_JointValidBits*      m_pOutValidBits;    // +0x30 output valid bits
+};
+
+void RetargetAnimUsingBatchMgr(const Unk_9f99e0_Entry* pArtItemAnim, const Unk_ArtSkel* pSrcSkel,
+                               const Unk_ArtSkel* pTgtSkel, const Unk_RetargetEntry* pRetargetEntry,
+                               Unk_JointParams** ppOutJointParams, Unk_JointValidBits** ppOutValidBits,
+                               float phase);   // 0x9f3910 [N]
+bool RetargetAnim(const Unk_9f99e0_Entry* pArtItemAnim, const Unk_ArtSkel* pTgtSkel,
+                  Unk_JointParams** ppOutJointParams, Unk_JointValidBits** ppOutValidBits,
+                  float phase);   // 0x9f3d50 [N]
