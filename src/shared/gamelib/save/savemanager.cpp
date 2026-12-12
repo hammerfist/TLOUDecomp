@@ -374,9 +374,9 @@ int SaveManager::sub_080b130(uint32_t slot)
 }
 
 // @func 0x0080b170
-void SaveManager::sub_080b170(bool a1)
+bool SaveManager::sub_080b170(bool a1)
 {
-    RestoreActiveTaskAndGameClocks(&m_pTaskBuffer, a1);
+    return RestoreActiveTaskAndGameClocks(&m_pTaskBuffer, a1);
 }
 
 // @func 0x0080b180

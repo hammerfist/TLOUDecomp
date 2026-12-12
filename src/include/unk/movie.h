@@ -395,4 +395,7 @@ float sub_0bac160(void *ctx, const Unk_NdTextRun *run);   // 0xbac160
 // TU 1375: g_1a7f6f8[i] + g_1a7f700[i] > 0 [V 0xbc8af0] (role UNRESOLVED).
 bool sub_0bc8af0(int32_t i);   // 0xbc8af0
 
+
+void sub_0841d70(Unk_NdMessageManager*, uint32_t);
+uint32_t sub_0842aa0(const Unk_NdMessageManager*);
 #endif // UNK_MOVIE_H

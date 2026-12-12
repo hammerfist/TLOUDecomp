@@ -217,7 +217,9 @@ extern float    g_15206f8;     // seconds between auto-saves? (x 300 ticks, 0x80
 
 // ndsavedata.cpp (TU 836) entry points called here (definitions there).
 void ApplyToAudioSettings(void* a0);                        // 0x0809240
-void RestoreActiveTaskAndGameClocks(void* a0, bool a1);     // 0x08092b0
+// [V] 0x3119d7 tests AL through both tail calls. Slot +0x38 of vt_14d65c8
+// returns false at 0x6d0238 / 0x6d03a1 and true at 0x6d036e.
+bool RestoreActiveTaskAndGameClocks(void* a0, bool a1);     // 0x08092b0
 
 // Save worker (TU 839, 0x568 bytes, constructed by sub_080c360).  'SaveWorker' is the class
 // named by the log text 'Failed to start the SaveWorker' printed after sub_080c880 fails; the
@@ -373,7 +375,7 @@ public:
     bool sub_080ad00();                                // 0x080ad00
     void sub_080b120(Unk_WindowContext* pWin);         // 0x080b120 (pWin: see Unk_SaveFade::sub_0ab02f0)
     int  sub_080b130(uint32_t slot);                   // 0x080b130
-    void sub_080b170(bool a1);                         // 0x080b170
+    bool sub_080b170(bool a1);                         // 0x080b170
     int  sub_080b180();                                // 0x080b180
     int  sub_080b1a0();                                // 0x080b1a0
     int  sub_080b1c0();                                // 0x080b1c0
@@ -481,3 +483,22 @@ void     sub_06d0860(Unk_SerialSaveData* pData);       // restore all loaded lev
 class Level;
 void     sub_06d0c30(Unk_SerialSaveData* pData, const Level* pLevel);   // restore one level (locked)
 void     sub_06d1db0(Unk_SerialSaveData* pData, int32_t a, const char* text);   // empty [V 0x653f4c passes 1, "Checkpoint"]
+
+void* GetRestoreTaskSubnode(void* a0); // [V] ndsavedata.cpp, 0x809320
+int* sub_00571a0(void* settings, const Unk_SaveStoryId& story); // [V] +0x34d4/0x34d8 selected by story, 0x320349
+
+bool sub_00571c0(void* settings, uint32_t bit, uint32_t stories); // [V] +0x34d4/0x34d8 bit test
+
+bool sub_0056a20(const void* settings, uint32_t mask); // [V] 0x56a20 checks flags derived from +0x2eec and +0x351c
+
+extern bool g_1647ab8; // [V] 0x324120
+
+int sub_0809670();
+struct Unk_SaveSlot
+{
+    Unk_SaveSlot(const Unk_SaveSlot& other) : m_value(other.m_value) {}
+    uint32_t m_value;
+};
+int CreateFromGameState(void*, int, Unk_SaveSlot, int, bool);
+bool ApplyToGameState(void*, Unk_SaveSlot);
+extern uint8_t g_16107e0, g_16107e1;

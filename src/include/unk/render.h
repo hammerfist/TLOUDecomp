@@ -1980,6 +1980,7 @@ struct Unk_HudTexRef
 Unk_HudTexRef sub_0af6800(void* p);
 void*         sub_0af6920(Unk_HudTexRef ref);
 
+void sub_0ba1140(float amount); // TU 1348, global colour amount
 float sub_0ba1150(void);   // TU 1348 (no source path)
 
 // hud-quad.cpp functions not reconstructed yet.
@@ -7578,9 +7579,8 @@ void* sub_0409f40(void* p);   // 0x409f40
 // [V 0x6284c0..0x6284c7].
 struct Unk_NetPlayerTracker;
 bool  sub_0385fc0(Unk_NetPlayerTracker* t);   // 0x385fc0
-// Note for hud-quad.cpp's owner: 0xaf9ce0 is defined there as void, but its tail is sub_0af9830
-// like 0xaf9d10 (bool above) and Unk_14c8050::vf_18 tests al after the call [V 0x6286b0..0x6286b7].
-// hud-inventory.cpp declares it file-locally as bool; not declared here to avoid the conflict.
+// 0xaf9ce0 returns bool via the tail call to sub_0af9830 [V 0x6286b0..0x6286b7].
+// The declaration is in unk/game-hud.h.
 // Accessors called by 0x627730 and 0x628a40 on the menu host g_158d680 +0x10.  Each reads the
 // object at p +0x60 (Q below) and nothing else; widths checked with tlou.py abi and the bodies.
 // Roles are not known (placeholders).  The rodata constants are not quoted here.
@@ -7972,7 +7972,7 @@ public:
 };
 // Called by hud.cpp's sub_0611be0 on the menu host g_158d680 (abi: rdi, esi; no result used).
 void sub_03101f0(void* pMenuHost, int32_t id);   // 0x3101f0 type-6 pickup event
-void sub_03102a0(void* pMenuHost, int32_t id);   // 0x3102a0 type-4 pickup event
+void sub_03102a0(void* pMenuHost, uint32_t id);   // 0x3102a0 type-4 pickup event
 // Called by Flicker (fullscreen-effects.cpp 0x609d00) on the player's Character slot +0x718 object;
 // both tail-call and return a float in xmm0 [V abi].  Owner TU UNRESOLVED.
 float sub_06c5070(void* p);   // 0x6c5070 (camera slot +0x1f0 false)
@@ -8494,6 +8494,7 @@ void sub_0badd50(Unk_WindowContext* pWin, uint32_t color, const char* fmt, va_li
 void sub_0bade20(Unk_WindowContext* pWin, uint32_t color, const char* fmt, va_list args, float x,
                  float y, float scaleX, float scaleY);                 // 0xbade20 font 0
 void sub_0baecd0(Unk_HudTextParams* pParams, const char* text);       // 0xbaecd0 queue once, then draw
+uint32_t sub_0ba13c0(uint32_t color); // TU 1348
 void sub_0baed20(const void* p, Unk_HudTextParams* pParams, const char* text);   // 0xbaed20 p only NULL-tested
 // ---- end render-52 (TU 1361) ----
 
@@ -8826,7 +8827,7 @@ void sub_0610e20(Unk_GameHud* pHud, int32_t a, float f, float g, float h);   // 
 // ---- play-8 (player-inventory.cpp, TU 464) ----
 // Collectible viewer of player-inventory.cpp, on g_158d680 +0x10 (TU 382, tail calls into 0x2fd9d0..).
 // Prototypes from abi [V]; roles [I].
-void sub_031be40(void* p, const char* name, bool b, int32_t c, int32_t d, float x0, float x1, float x2, float x3);   // 0x31be40 show (name NULL: hide)
+void sub_031be40(void* p, const char* name, bool b, uint32_t c, uint32_t d, float x0, float x1, float x2, float x3);   // 0x31be40 show (name NULL: hide); same prototype as unk/menu-host.h and the definition in tu_0382.cpp
 void sub_031be80(void* p);            // 0x31be80
 void sub_031be90(void* p);            // 0x31be90
 void sub_031bea0(void* p);            // 0x31bea0 next
@@ -8834,5 +8835,14 @@ void sub_031beb0(void* p);            // 0x31beb0 previous
 void sub_031bec0(void* p);            // 0x31bec0
 void sub_031c020(void* p, float f);   // 0x31c020
 // ---- end play-8 ----
+
+
+bool DoesTvSupport4K(void); // [V] 0xb3cc90, ndgi-orbis-device.cpp
+
+int32_t sub_0b3cba0(void);  // TU 1313 flip-rate update [V 0x33e660]
+
+void sub_0ba9ca0(uint32_t a); // TU 1359 [V] 0x31b332
+
+void sub_0bc78a0(float, float); // [V] TU 1375, 0x3730f0
 
 #endif // UNK_RENDER_H

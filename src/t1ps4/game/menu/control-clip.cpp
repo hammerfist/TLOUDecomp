@@ -1,4 +1,4 @@
-// t1ps4/src/game/menu/control-clip.cpp (TU 379, 0x304270..0x3082b3, 34 functions; 29 here).
+// t1ps4/src/game/menu/control-clip.cpp (TU 379, 0x304270..0x3082b3, 34 functions).
 // Path: the assert file string 'c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/menu/
 // control-clip.cpp' (Draw 0x306810, Update 0x307810).
 // Reconstruction by o55-gmenu-2.
@@ -11,12 +11,9 @@
 // on a single page' (kMaxMenuClips = 0x80), 'g_menuClipLayoutCache'.  Types live in
 // unk/game-menu.h.  Every role below is INFERRED unless an assert string names it.
 //
-// Left out (released, not reconstructed; too large for this batch): sub_0304880 (2478 bytes, draws
-// a draw item through the HUD quad / text calls; reads g_151b7c8), sub_03061e0 (1570, Draw's path
-// for clips with a +0xf8 key, iterates data indices), sub_0306bc0 (1041), sub_0306fe0 (2093, moves
-// the selection by (dx, dy) through the layout cache), Update 0x307810 (1556, assert 'Update' and
-// 'g_menuClipLayoutCache').  g_151b7c8 is file-static in the original (mov [rip]); it is declared
-// non-static here because its only reader, sub_0304880, is missing and the store would be dropped.
+// The layout, input and rendering paths below use the cached selection pair.
+// Rendering supports two special material IDs, ordinary and nine-slice quads,
+// and a separately inset text box. The remaining mode names are inferred.
 //
 // The layout sentinels 10000 / 20000 / 30000 are the constants the code compares against;
 // their meaning (relative to the far edge / parent edge / automatic size) is INFERRED.
@@ -28,6 +25,7 @@
 #include "unk/assert.h"
 #include "unk/camera.h"          // Unk_Vec2f
 #include "unk/game-menu.h"
+#include "unk/game-hud.h"
 #include "unk/render.h"          // Unk_Vec4f, Unk_HudTexRef, sub_0af6920
 #include "unk/script.h"          // LookupPointerOrDefault
 #include "unk/state-script.h"    // g_1642b90, sub_0776d40
@@ -44,7 +42,7 @@ Control*            g_158d350;
 int32_t             g_158d358;
 Control*            g_158d360;
 
-// Functions of this TU that are not reconstructed (see the header comment).
+// Forward declaration for the draw-item submission path.
 void sub_0304880(const Unk_MenuDrawItem* pItem, const Unk_MenuDrawCtx* pCtx, Unk_WindowContext* pWin);
 
 // .data of this TU, initial value 4 [V 0x151b7c8]; set to 4 by vf_88, read by sub_0304880.
@@ -772,4 +770,411 @@ Unk_MenuSize Unk_14a7f50::vf_48(const Unk_MenuDrawCtx* pCtx)
 int Control::vf_68()
 {
     return 0;
+}
+
+
+// @func 0x00306bc0
+// [I] Distance between successive copies of a repeated data-source group.
+// Start at the selected clip, walk to the last matching key, wrap to the
+// first matching key and resolve the selected clip once more.
+__m128 sub_0306bc0(const Unk_MenuClipPage* page, int clip)
+{
+    if (!page || clip >= page->m_count) return _mm_setzero_ps();
+    const Unk_MenuClip* clips = page->m_clips;
+    uint32_t key = clips[clip].m_f8;
+    if (!key) return _mm_setzero_ps();
+    const float* original = clips[clip].m_rect.m;
+    auto resolve = [](float input, float base, float size) {
+        if (input == 20000.f || input == 30000.f) return base;
+        if (input == 10000.f) return base + size;
+        return input;
+    };
+    float x0 = resolve(original[0],0,1), y0 = resolve(original[1],0,1);
+    float x = x0, y = y0;
+    float w = original[2] < 10000.f ? original[2] : 1.f;
+    float h = original[3] < 10000.f ? original[3] : 1.f;
+    auto advance = [&](int i) {
+        const float* r = clips[i].m_rect.m;
+        x = resolve(r[0], x, w);
+        y = resolve(r[1], y, h);
+        if (r[2] < 10000.f) w = r[2];
+        if (r[3] < 10000.f) h = r[3];
+    };
+    for (int i=clip+1; i<page->m_count && clips[i].m_f8==key; ++i) advance(i);
+    int first=clip;
+    while (first>0 && clips[first-1].m_f8==key) --first;
+    for (int i=first; i<clip; ++i) advance(i);
+    return _mm_setr_ps(resolve(original[0],x,w)-x0,resolve(original[1],y,h)-y0,0,0);
+}
+
+
+// @func 0x00306fe0
+bool Unk_14a7f50::sub_0306fe0(int dx, int dy, bool wrap, int* pClip, int* pIndex)
+{
+    *pClip = *pIndex = -1;
+    if (g_158d350 != this || !g_158d358) return false;
+    if (!m_id) {
+        sub_0776d40(&g_1642b90, "clip menu control has undefined id\n");
+        return false;
+    }
+    const auto* page = (const Unk_MenuClipPage*)LookupPointerOrDefault(m_id, NULL);
+    if (!page) {
+        sub_0776d40(&g_1642b90, "clip page id %s not found\n", "");
+        return false;
+    }
+    auto* ds = ((const Unk_14a7f50*)this)->GetDataSource();
+    Unk_Vec4f origin = {};
+    if (m_sel.m_clip >= 0 && m_sel.m_index >= 0 && m_sel.m_clip < page->m_count) {
+        for (int i=0; i<g_158d358; ++i) {
+            const auto& entry = g_158d348[i];
+            if (entry.m_clip==m_sel.m_clip && entry.m_index==m_sel.m_index) {
+                origin = entry.m_rect;
+                break;
+            }
+        }
+    }
+
+    uint32_t key = 0;
+    auto accept = [&](int clip, int index) {
+        *pClip = clip;
+        *pIndex = index;
+        return true;
+    };
+    if (m_sel.m_clip!=-1 && m_sel.m_index!=-1) {
+        const auto& current = page->m_clips[m_sel.m_clip];
+        key = current.m_f8;
+        if (key) {
+            __m128 step = sub_0306bc0(page,m_sel.m_clip);
+            int count = current.m_fc;
+            int supplied = ds->vf_158(key);
+            if (supplied>=0) count = supplied;
+            if (step[1]*dy>0 || step[0]*dx>0) {
+                for (int j=m_sel.m_index+1; j<count; ++j)
+                    if (ds->vf_180(key,j)) return accept(m_sel.m_clip,j);
+            } else if ((step[1]*dy<0 || step[0]*dx<0) && m_sel.m_index>0) {
+                // [V 0x3077d5] Backward traversal does not query vf_180.
+                return accept(m_sel.m_clip,m_sel.m_index-1);
+            }
+        }
+    }
+
+    // Score projected top-left displacements, rejecting nonoverlapping rows
+    // or columns for single-axis motion. The most negative score wraps.
+    __m128 dir = _mm_setr_ps((float)dx,(float)dy,0,0);
+    dir = UnkV_NormalizeOr(dir,UnkV_Dot3(dir,dir),_mm_setzero_ps());
+    float nearest = __FLT_MAX__, lowest = __FLT_MAX__;
+    int forward = -1, opposite = -1;
+    const float* a = origin.m;
+    for (int i=0; i<g_158d358; ++i) {
+        const auto& entry = g_158d348[i];
+        if (entry.m_clip<0 || entry.m_index<0 || entry.m_clip>=page->m_count) continue;
+        const float* r = entry.m_rect.m;
+        if (!dx && dy && (r[0]>=a[0]+a[2] || a[0]>=r[0]+r[2])) continue;
+        if (dx && !dy && (r[1]>=a[1]+a[3] || a[1]>=r[1]+r[3])) continue;
+        if (entry.m_clip==m_sel.m_clip && entry.m_index==m_sel.m_index) continue;
+        if (key && page->m_clips[entry.m_clip].m_f8==key) continue;
+        float score = UnkV_Dot3(dir,_mm_setr_ps(r[0]-a[0],r[1]-a[1],0,0))[0];
+        if (score>=0 && score<nearest) { nearest=score; forward=i; }
+        if (score<lowest) { lowest=score; opposite=i; }
+    }
+    int result = forward==-1 && wrap ? opposite : forward;
+    if (result!=-1) return accept(g_158d348[result].m_clip,g_158d348[result].m_index);
+    if (key && wrap) {
+        int count = page->m_clips[m_sel.m_clip].m_fc;
+        int supplied = ds->vf_158(key);
+        if (supplied>=0) count = supplied;
+        __m128 step = sub_0306bc0(page,m_sel.m_clip);
+        if (step[1]*dy>0 || step[0]*dx>0) return accept(m_sel.m_clip,0);
+        if (step[1]*dy<0 || step[0]*dx<0) return accept(m_sel.m_clip,count-1);
+    }
+    return false;
+}
+
+
+// Shared across repeated groups in this TU. [V 0x30636e, 0x306389]
+static float g_151b7cc = 1.0f;
+static int g_151b7d0 = -1;
+static float g_158d368;
+
+// @func 0x003061e0
+void Unk_14a7f50::sub_03061e0(void*, const Unk_MenuDrawCtx* ctx, const Unk_MenuClipPage* page,
+                              int* pClip, Unk_MenuClipParent* parent)
+{
+    auto* ds = ((const Unk_14a7f50*)this)->GetDataSource();
+    const auto& initial = page->m_clips[*pClip];
+    uint32_t key = initial.m_f8;
+    int capacity = initial.m_fc;
+    int count = ds->vf_158(key);
+    if (count < 0) count = capacity;
+    int clip = *pClip, limit = page->m_count;
+    int previous = -1;
+    int end = clip;
+    while (end < limit) {
+        if (end == m_prev.m_clip) previous = m_prev.m_index;
+        if (page->m_clips[end].m_f8 != key) break;
+        ++end;
+    }
+    int selected = m_sel.m_clip >= clip && m_sel.m_clip < end ? m_sel.m_index : -1;
+    int first = selected - capacity/2;
+    if (first + capacity > count) first = count - capacity;
+    if (first < 0) first = 0;
+    int last = first + capacity - 1;
+    if (last > count-1) last = count-1;
+
+    float offset = 0, progress = 0;
+    if (selected != -1) {
+        float height = g_151b7cc;
+        if (previous == -1 || g_151b7d0 == -1) {
+            g_151b7d0 = first;
+            g_158d368 = 0;
+            g_151b7cc = 1;
+        } else if (first != g_151b7d0) {
+            g_158d368 = first > g_151b7d0 ? height : -height;
+            g_151b7d0 = first;
+        }
+        if (previous != -1) {
+            float dt;
+            __builtin_memcpy(&dt, (const char*)g_156a480 + 0x138, sizeof(dt));
+            float remaining = __builtin_fabsf(g_158d368) + height * (dt / -0.1f);
+            float sign = g_158d368 < 0 ? -1.f : (g_158d368 == 0 ? 0.f : 1.f);
+            offset = g_158d368 = sign * (remaining < 0 ? 0.f : remaining);
+            parent->m_rect.y += offset;
+            progress = 1.0f - Clamp01(__builtin_fabsf(offset) / height);
+        }
+    }
+
+    int next = clip + 1;
+    for (int index=first; index<=last; ++index) {
+        if (!ds->vf_180(key,index)) continue;
+        if (progress < 1.f) {
+            bool edge = (offset<0 && index==first) || (offset>0 && index==last);
+            parent->m_xform.m[4] = edge ? Clamp01((progress-0.75f)*4.f) : ctx->m_xform.m[4];
+        }
+        float bottom = parent->m_rect.y + parent->m_rect.h;
+        next = *pClip;
+        while (next<limit && page->m_clips[next].m_f8==key) {
+            sub_0305b50(nullptr,ctx,next,index,parent,page);
+            ++next;
+        }
+        if (index==first) {
+            float delta = parent->m_rect.y + parent->m_rect.h - bottom;
+            g_151b7cc = delta < 1.f ? 1.f : delta;
+        }
+    }
+    parent->m_rect.y -= offset;
+    parent->m_xform.m[4] = ctx->m_xform.m[4];
+    *pClip = next;
+}
+
+
+// @func 0x00307810
+// Update [N]. Keep the selection if still cached, otherwise ask the data
+// source for an initial selection. Navigation only starts after neutral input.
+void Unk_14a7f50::vf_30(void* input)
+{
+    if (!m_id) {
+        sub_0776d40(&g_1642b90, "clip menu control has undefined id\n");
+        return;
+    }
+    const auto* page = (const Unk_MenuClipPage*)LookupPointerOrDefault(m_id, NULL);
+    if (!page) {
+        sub_0776d40(&g_1642b90, "clip page id %s not found\n", "");
+        return;
+    }
+    g_158d360 = this;
+    auto* ds = GetDataSource();
+    if (!m_08) {
+        m_c0 = false;
+        g_158d360 = nullptr;
+        return;
+    }
+    auto action = [&]() { return ((const int32_t*)input)[2]; };
+    m_c0 = m_c0 || action()==0;
+    bool changed = false;
+    uint32_t ids[4];
+    if (g_158d350==this && g_158d358>0) {
+        RECON_ASSERT(g_158d348,"g_menuClipLayoutCache",CONTROL_CLIP_FILE,"Update",0x4ea);
+        bool valid = false;
+        if (m_sel.m_clip>=0 && m_sel.m_index>=0 && m_sel.m_clip<page->m_count) {
+            for (int i=0; i<g_158d358; ++i) {
+                const auto& e = g_158d348[i];
+                if (e.m_clip==m_sel.m_clip && e.m_index==m_sel.m_index) {
+                    valid=true;
+                    break;
+                }
+            }
+        }
+        if (!valid) m_sel = {-1,-1};
+        Unk_ClipSel next = m_sel;
+        if (!valid) {
+            uint32_t priorKey=0;
+            int priorIndex=-1;
+            for (int i=0; i<g_158d358; ++i) {
+                int clip=g_158d348[i].m_clip;
+                if (clip<0 || clip>=page->m_count) continue;
+                const auto* src=&page->m_clips[clip];
+                int index=g_158d348[i].m_index;
+                if (priorKey && priorKey==src->m_f8 && index!=priorIndex) continue;
+                priorKey=src->m_f8;
+                priorIndex=index;
+                int n=sub_0304340(src,ids);
+                for (int j=0; j<n; ++j) {
+                    int candidate=index;
+                    if (ds->vf_170(ids[j],&candidate)) {
+                        next={clip,candidate};
+                        break;
+                    }
+                }
+                if (next.m_clip!=-1) break;
+            }
+        }
+        if (m_c0 && next.m_clip==m_sel.m_clip) {
+            static const int dx[4]={0,0,-1,1}, dy[4]={-1,1,0,0};
+            unsigned int k=(unsigned int)action()-1;
+            int x=k<4 ? dx[k] : (next.m_clip==-1);
+            int y=k<4 ? dy[k] : (next.m_clip==-1);
+            int clip,index;
+            if ((x || y) && sub_0306fe0(x,y,true,&clip,&index)) next={clip,index};
+        }
+        if (next.m_clip!=m_sel.m_clip || next.m_index!=m_sel.m_index) {
+            changed=true;
+            m_prev=m_sel;
+            m_sel=next;
+            m_bc=g_156a480->field_130;
+            if (m_prev.m_clip!=-1) {
+                bool handled=false;
+                if (next.m_clip>=0) {
+                    int n=sub_0304340(&page->m_clips[next.m_clip],ids);
+                    for (int i=0; i<n; ++i)
+                        handled |= ds->vf_1a0(ids[i],m_sel.m_index<0 ? 0 : m_sel.m_index);
+                }
+                if (!handled) sub_030f3a0((int16_t)sub_0338390()->m_60>0 ? 4 : 3);
+            }
+            if (m_sel.m_clip!=-1) {
+                int n=sub_0304340(&page->m_clips[m_sel.m_clip],ids);
+                for (int i=0; i<n; ++i) ds->vf_190(ids[i],m_sel.m_index<0 ? 0 : m_sel.m_index);
+            }
+        }
+    }
+    if (m_c0 && m_sel.m_clip!=-1 && m_sel.m_index!=-1 && m_sel.m_clip<page->m_count) {
+        int event=action();
+        if ((event>=5 && event<=14) || (!changed && event>=1 && event<=4)) {
+            int n=sub_0304340(&page->m_clips[m_sel.m_clip],ids);
+            for (int i=0; i<n; ++i) ds->vf_198(ids[i],m_sel.m_index<0 ? 0 : m_sel.m_index,action());
+        }
+    }
+    g_158d360=nullptr;
+}
+
+
+// [I] Mode 1 fixes width, 2 fixes height, and 3 fits inside both bounds.
+static inline void ClipFit(Unk_MenuRect& r, int mode, float w, float h)
+{
+    if (!(w*h > __FLT_MIN__)) return;
+    float ratio = h/w;
+    if (mode == 3) mode = r.w > 0 && ratio > r.h/r.w ? 2 : 1;
+    if (mode == 1) {
+        float height = r.w*ratio;
+        r.y += (r.h-height)*0.5f;
+        r.h = height;
+    } else if (mode == 2) {
+        float width = r.h/ratio;
+        r.x += (r.w-width)*0.5f;
+        r.w = width;
+    }
+}
+
+static inline Unk_Vec4f ClipTint(const Unk_MenuColorXform& xform)
+{
+    Unk_MenuColor c = sub_031aab0(&xform);
+    return {{c.m[0],c.m[1],c.m[2],c.m[3]}};
+}
+
+// @func 0x00304880
+void sub_0304880(const Unk_MenuDrawItem* item, const Unk_MenuDrawCtx* ctx, Unk_WindowContext* win)
+{
+    Unk_HudQuadState state;
+    state.m_batch = win;
+    __builtin_memset(state.pad_08,0,8);
+    sub_0af8800(&state.m_textures,nullptr,nullptr,nullptr,nullptr);
+    uint32_t id = item->m_tex.m_words[0];
+    if (id) {
+        float ox = (float)(int32_t)(0.5f+item->m_color.m[8]);
+        float oy = (float)(int32_t)(0.5f+item->m_color.m[9]);
+        Unk_MenuRect rect = item->m_rect;
+        void* second = (void*)item->m_30;
+        if (!second && (id==0x4ca3d4a0 || id==0xec23798f)) {
+            rect.x += ox;
+            rect.y += oy;
+            Unk_031cd10Params params = {};
+            params.m_00 = id==0x4ca3d4a0 ? 33 : 30;
+            params.m_1c = params.m_24 = -1;
+            params.m_28 = 1;
+            sub_031cd10(ctx->m_00,win,&item->m_color,&params,&rect,1,1);
+        } else if (void* tex = sub_0af6920(item->m_tex)) {
+            const float* uv = item->m_uv.m;
+            int mode=item->m_a0;
+            int8_t turns=item->m_c1;
+            if (mode) {
+                Unk_MenuSize size;
+                if (second) {
+                    size.x = (float)((uint32_t*)second)[5];
+                    size.y = (float)((uint32_t*)second)[6];
+                } else {
+                    size = sub_032c5e0(tex);
+                }
+                float w = uv[2]*size.x, h = uv[3]*size.y;
+                ClipFit(rect,mode,(turns&1) ? h : w,(turns&1) ? w : h);
+            }
+            rect.x = ox + rect.x;
+            rect.y = oy + rect.y;
+            Unk_Vec4f tint=ClipTint(item->m_color);
+            Unk_HudVec2 uv0={uv[0],uv[1]}, uv1={uv[0]+uv[2],uv[1]+uv[3]};
+            Unk_HudVec2 border,uvBorder;
+            __builtin_memcpy(&border,&item->m_a8,8);
+            __builtin_memcpy(&uvBorder,&item->m_b0,8);
+            if (!second && border.x*border.x+border.y*border.y>0 &&
+                uvBorder.x*uvBorder.x+uvBorder.y*uvBorder.y!=0) {
+                if (sub_0af9ce0(&state,tex,nullptr,nullptr)) {
+                    Unk_HudSliceRect slice;
+                    slice.m_rect={rect.w,rect.h,rect.x,rect.y,uv0,uv1};
+                    slice.m_border=border;
+                    slice.m_uvBorder=uvBorder;
+                    slice.m_color=ClipTint(item->m_color);
+                    Unk_HudVec2 zero={0,0};
+                    tint=ClipTint(item->m_color);
+                    sub_0afa380(&state,&slice,&zero,&tint);
+                    sub_0af9ab0(&state,false);
+                }
+            } else {
+                Unk_HudQuad quad;
+                Unk_HudVec2 p0={rect.x,rect.y};
+                if (turns&1) {
+                    p0.x = rect.x + rect.w*0.5f - rect.h*0.5f;
+                    p0.y = rect.y + rect.h*0.5f - rect.w*0.5f;
+                }
+                Unk_HudVec2 p1={p0.x+((turns&1) ? rect.h : rect.w),
+                                p0.y+((turns&1) ? rect.w : rect.h)};
+                Unk_Vec4f white={{1,1,1,1}};
+                sub_0af8000(&quad,&p0,&p1,&tint,&tint,&uv0,&uv1,&white);
+                if ((turns&3) || item->m_bc!=0) {
+                    Unk_HudVec2 center={rect.x+0.5f*rect.w,rect.y+0.5f*rect.h};
+                    sub_0af8420(&quad,&center,turns*1.57079637f + item->m_bc*3.14159274f/180.f);
+                }
+                sub_0af9680(&state,tex,&quad,second);
+            }
+        } else if (g_151b7c8>0) {
+            --g_151b7c8;
+            sub_0776d40(&g_1642b90,"menu material not found: %s\n","");
+        }
+    }
+    if (item->m_text) {
+        const float* v=item->m_90.m;
+        const auto& r=item->m_rect;
+        float box[]={v[2]+r.x,v[3]+r.y,v[2]*-2.f+r.w,r.h-(v[3]+v[3])};
+        int32_t args[2];
+        __builtin_memcpy(args,v,8);
+        sub_031c850(ctx->m_00,win,&item->m_textColor,item->m_text,box,args[0],args[1],
+                    item->m_c0,&r.x,false,false,false);
+    }
 }

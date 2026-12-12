@@ -180,7 +180,7 @@ extern Unk_NetBuffManager g_151dbf8;
 struct Unk_NetPlayerTracker
 {
     virtual U32  vf_00();             // +0x00 [V 0x38bb63] member id (stored in the late-join id table)
-    virtual void vf_08(); virtual void vf_10(); virtual void vf_18();
+    virtual I32 vf_08(); virtual void vf_10(); virtual bool vf_18(); // [V 0x3417a0, 0x34177b]
     virtual bool vf_20(bool flag);    // +0x20 [V 0x38b876]
 
     Unk_ProcessHandleRec* field_08;   // +0x008 [V 0x37dd03] handle {rec, id} of the player process
@@ -274,12 +274,29 @@ extern U8 g_15d38c0[];
 void  sub_03eaf10(void* p);                               // 0x3eaf10 (TU 423)
 void  sub_0405460(void* pBoosters);                       // 0x405460 (net-booster-manager.cpp, on g_15dd368)
 void  sub_0435960(U32 a);                                 // 0x435960 (TU 455)
+
+// [V] Net game manager lookups called from TU 386. Entry and rules
+// types are local to net-menu-host.cpp, so only forward declare here.
+struct Unk_NetGameEntry;
+struct Unk_NetGameRules;
+const Unk_NetGameEntry* sub_03fb220(void*, int32_t);
+const uint32_t* sub_03ee650(void*, uint32_t);
+Unk_NetGameRules* sub_03fc230(void*, uint32_t);
+const uint8_t* sub_03fb450(void*, int32_t);
+int32_t sub_03fb8a0(void*, uint32_t);
+
 extern U8 g_159b218[];
+// Called from the results control at 0x3606c0 / 0x360830.
+U32 sub_039cb70(void* mgr);
+U32 sub_04064f0(void* mgr, U32 value);
+U32 sub_0407580(void* mgr, U32 value);
+void sub_03b5b30();
 void* sub_0395590(void* p);                               // 0x395590 (TU 405)
 void  sub_03c17d0(U64 sessionId);                         // 0x3c17d0 (TU 412)
 extern void* g_15c1f80;
 void* sub_03a6f50(void* p);                               // 0x3a6f50 (TU 407)
 extern U8 g_15965c0[];
+void sub_03730f0(void* p, float value); // TU 389
 void  sub_0370eb0(void* p);                               // 0x370eb0 (TU 389)
 void  sub_0371600(void* p);                               // 0x371600
 void  sub_0372ff0(void* p, U32 a);                        // 0x372ff0
@@ -1248,4 +1265,99 @@ void sub_03fe1b0(void* pMgr, Process* pWeapon);   // 0x3fe1b0 net-game-manager.c
 void SendNetEventAttackExplosion(Unk_NetAttack* pAttack, Process* pSource, Process* pTarget);   // 0x430170 [N] net-event-weapon.cpp (TU 453), not reconstructed
 // ---- end play-2 ----
 
+
+
+// custom-player-manager.cpp, selected team changed by 0x31fee0 and 0x31ffd0. [I] return types.
+void sub_03eada0(void* manager, int team);
+void sub_03e8230(void* manager);
+
+const char* sub_03fda80(int value); // [V] net-game-manager.cpp, text returned to 0x321ec5
+
+void sub_03a60f0(void* playerData); // [V] net-player-data.cpp, called at 0x2f6f42
+
+struct Unk_04057e0_Entry;
+Unk_04057e0_Entry* sub_04057e0(); // TU 431, menu action label at 0x2fab1a
+
+// [V] Network statistics and tracker queries called by TU 385 (0x32a9d0..0x32b91f).
+int sub_03cc490(void* list, int index);
+U32 sub_03ee440(void* manager);
+int sub_03d06c0(void* record, U32 key);
+bool sub_0388bc0(Unk_NetPlayerTracker* t);
+bool sub_0388c10(Unk_NetPlayerTracker* t);
+
+// [V] 0x417fc0 and 0x417fe0 index parallel records with strides 128 and 64.
+extern U8 g_15debb0[];
+bool sub_0416b40(void* board);
+bool sub_0416b70(void* board, U32 key, int page);
+int sub_0416cf0(void* board);
+const char* sub_0417fc0(void* board, int index);
+const U32* sub_0417fe0(void* board, int index);
+
+
+// [V] Multiplayer preview dependencies at 0x370eb0, 0x371600, 0x371ac0 and 0x372fd0.
+void sub_03adcd0(Process*);
+void sub_03addf0(Process*, float);
+const void* sub_0383e90(Unk_NetPlayerTracker*);
+U32 sub_03e9f30(void*);
+void* sub_03e8200(void* out, void*, U32, U32);
+void sub_03e9550(void*);
+
+
+// [V] Custom player manager calls at 0x372b70, 0x372db3, 0x3737b2.
+bool sub_03e8d90(void*, const void*);
+void sub_03e9e90(void*, Process*);
+bool sub_03e8f30(void*);
+
+// [V] Menu category access at 0x322962..0x322b8e. [I] opaque manager and item types.
+extern U8 g_15dd3b0[], g_15c3398[];
+bool sub_0406250(void* manager, int a, uint32_t id, int b);
+void* sub_0405e90(void* manager, uint32_t id, int a);
+void* sub_03bbe80(void* manager, int id);
+bool sub_03c1860();
+bool sub_03b42a0();
+void sub_040ee00(const int32_t* result);
+
+// [V] TU 388, list membership lookup at 0x366760 and count selector at 0x35d3a0.
+struct Unk_04036a0
+{
+    int32_t count;
+    uint32_t pad_04;
+    const uint32_t* ids;
+};
+const Unk_04036a0* sub_04036a0(void* mgr, int kind);
+int sub_039bfc0(void* mgr);
+
+
+// TU 438, class local to tu_0438.cpp. Use its direct symbol (not virtual dispatch).
+class Unk_NetHelper_14b2980;
+extern Unk_NetHelper_14b2980 g_1520050;
+bool sub_0411e40(Unk_NetHelper_14b2980*) __asm__("_ZN21Unk_NetHelper_14b29808IsActiveEv");
 #endif // UNK_GAME_NET_H
+
+// TU 405 reads clan data to populate the timed menu panels.
+struct Unk_031cd10Params;
+void sub_0397500(void* mgr, int index, const char** text);
+int sub_039b1c0(void* mgr);
+void sub_039c820(void* mgr, int index, Unk_031cd10Params* params);
+
+void sub_03b4b70(); // TU 409
+extern uint8_t g_1598730[]; // TU 395
+extern uint32_t g_15d1a1c; // [V] 0x30d0aa
+void* sub_039ba10(void* mgr); // [V 0x36c180] +0x20 percentage
+void* sub_039bad0(void* mgr); // [V 0x36cf60] +0x48 day
+U32 sub_0399bb0(void* mgr);
+U32 sub_0399c20(void* mgr);
+const float* sub_039a0b0(void* mgr);
+const float* sub_039a070(void* mgr);
+const float* sub_039a090(void* mgr);
+U32 sub_0399c90(void* mgr);
+const char* sub_039c6b0(void* mgr);
+void* sub_039bec0(void* mgr, int* index);
+U32 sub_039bf60(void* mgr, int index, int slot);
+const float* sub_039b1e0(void* mgr);
+int sub_039c030(void* mgr, void* entry, int mode);
+void sub_039c990(void* mgr, char* dst, int size, const char* text);
+int sub_04074b0(void* mgr, int value);
+void* sub_04066c0(void* mgr, U32 value, U32 index);
+void* sub_039cea0(U32 id, U32 variant);
+const char* sub_03a7d50(void* mgr, int index);

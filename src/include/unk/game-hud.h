@@ -452,4 +452,8 @@ void sub_0611be0(Unk_GameHud* pHud, int32_t a, int32_t b, int32_t c, int32_t d, 
                  int32_t e, int32_t f, bool g);                                      // 0x611be0 pickup message [I]
 // ---- end play-8 ----
 
+
+
+bool sub_0610d70(Unk_GameHud*);
+bool sub_06473d0(); // [V] 0x3121c7
 #endif // UNK_GAME_HUD_H

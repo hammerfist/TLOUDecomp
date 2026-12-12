@@ -26,4 +26,11 @@ public:
 // Role UNRESOLVED (INFERRED: the lock is already held while it is set).
 extern void* g_1600e10;
 
+
+// TU 631 [V] 0x30e6cb..0x30e6db. Object spans at least 0x13844 bytes.
+void sub_0650e80(void* tasks);
+void sub_0650f20(void* tasks);
+void sub_0651ac0(void* tasks);
+
+bool sub_0648c20(bool immediate); // [V] task.cpp, TU 626
 #endif // UNK_GAME_TASKS_H

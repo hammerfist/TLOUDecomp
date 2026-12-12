@@ -23,7 +23,7 @@
 // list.
 //
 // Not reconstructed (status named, role notes in the DB): GameLoadingMountInitialArchives
-// 0x78ba40, GetMovieProgressForMenu 0x78e890, GameLoadingPlayGoWait 0x78f150 and
+// 0x78ba40, GameLoadingPlayGoWait 0x78f150 and
 // the init function sub_0790030.
 #include <stdio.h>
 #include <string.h>
@@ -682,6 +682,76 @@ void GetProgressForMenu(const char* setName, const char* suffix, float* pProgres
         ScePlayGoProgress progress;
         if (scePlayGoGetProgress(g_1643dac, chunks, n, &progress) == 0)
             *pProgress = sub_078e2d0(setName ? setName : suffix, &progress);
+    } else {
+        *pProgress = 0.0f;
+    }
+}
+
+// @func 0x0078e890
+// Movie chunks need local installation. Core and localized speech must also
+// be on fast storage. Earlier queued chunks contribute to the displayed ETA.
+void GetMovieProgressForMenu(const char* setName, float* pProgress, float* pEta)
+{
+    *pProgress = 1.0f;
+    *pEta = 0.0f;
+    Unk_StrNode<Unk_ChunkSet>* core = g_1644020.FindNode("core");
+    const Unk_ChunkSet* pCore = core == g_1644020.EndNode() ? NULL : &core->value;
+    const Unk_ChunkSet* pSet = NULL;
+    if (setName != NULL) {
+        Unk_StrNode<Unk_ChunkSet>* n = g_1644020.FindNode(setName);
+        if (n == g_1644020.EndNode())
+            RECON_ASSERT_FAIL("chunkSetNameIsValid", s_file, "GetMovieProgressForMenu", "", 0x45a);
+        else
+            pSet = &n->value;
+    }
+    Unk_StrNode<Unk_ChunkSet>* end = g_1644020.EndNode();
+    char name[0x20] = { 0 };
+    snprintf(name, 0x1f, "%s-%s", g_1a89638[g_1a89ce0].m_name, "sp");
+    Unk_StrNode<Unk_ChunkSet>* lang = g_1644020.FindNode(name);
+    Unk_ChunkSet movie, fast;
+    if (pSet != NULL)
+        movie = *pSet;
+    if (lang != end)
+        fast = lang->value;
+    if (pCore != NULL) {
+        fast.m_bits[0] |= pCore->m_bits[0];
+        fast.m_bits[1] |= pCore->m_bits[1];
+    }
+    uint32_t todoCount = g_1643e64;
+    struct {
+        Unk_ChunkSet  needed;
+        Unk_ChunkSet  missing;
+        ScePlayGoToDo todo[100];
+    } work;
+    memcpy(work.todo, g_1643e70, (size_t)todoCount * 4);
+    Unk_ChunkSet& missing = work.missing;
+    for (int i = 0; i < 2; ++i)
+        missing.m_bits[i] = (movie.m_bits[i] & ~g_1644010.m_bits[i]) |
+                            (fast.m_bits[i] & ~g_1644000.m_bits[i]);
+    work.needed = missing;
+    Unk_ChunkSet found;
+    if (missing.m_bits[0] == 0 && missing.m_bits[1] == 0)
+        return;
+    // Everything on the to-do list up to the last missing chunk must come first.
+    for (uint32_t i = 0; i < todoCount; ++i) {
+        uint32_t c = work.todo[i].chunkId;
+        uint64_t bit = 1ull << (c & 63);
+        work.needed.m_bits[c >> 6] |= bit;
+        if ((missing.m_bits[c >> 6] >> (c & 63)) & 1)
+            found.m_bits[c >> 6] |= bit;
+        if (((missing.m_bits[1] ^ found.m_bits[1]) & kChunkHighMask) == 0 && missing.m_bits[0] == found.m_bits[0])
+            break;
+    }
+    ScePlayGoChunkId chunks[100];
+    uint32_t n = ChunkSetToChunks(&work.needed, chunks);
+    int64_t eta;
+    if (scePlayGoGetEta(g_1643dac, chunks, n, &eta) == 0)
+        *pEta = (float)eta;
+    if (((missing.m_bits[1] ^ work.needed.m_bits[1]) & kChunkHighMask) == 0 &&
+        missing.m_bits[0] == work.needed.m_bits[0]) {
+        ScePlayGoProgress progress;
+        if (scePlayGoGetProgress(g_1643dac, chunks, n, &progress) == 0)
+            *pProgress = sub_078e2d0(setName, &progress);
     } else {
         *pProgress = 0.0f;
     }

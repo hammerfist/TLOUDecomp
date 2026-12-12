@@ -339,6 +339,7 @@ struct Unk_LevelMgr
 // Cross-TU functions of this batch (defined in the files named).
 // ---------------------------------------------------------------------------
 // level.cpp (TU 773)
+I32* sub_079d7a0(I32* pOut, const Level* pLevel);
 bool            sub_079bb70(const Level* pLevel);                 // state (+0x30) is 7 or 8 [I: loaded]
 EntitySpawner*  sub_079d520(const Level* pLevel, StringId32 id);  // spawner by id
 I32             sub_079e520(const Level* pLevel);                 // number of load items
@@ -565,11 +566,13 @@ struct Unk_LoadRegistry;
 struct Unk_LoadRegionQuery;   // load-registry.cpp (file-local layout)
 struct Unk_Region;
 bool sub_078dba0(const char* name);                                    // game-loading.cpp
+void sub_0791110(const char* pMovie);                                  // game-loading.cpp, 0x791110
 bool sub_078dcf0(const char* suffix);                                  // game-loading.cpp
 void SwitchToSPLevel(const char* pWorldLevel, const char* pNext);      // game-loading.cpp [N]
 bool sub_07917a0(const char* name);                                    // game-loading.cpp
 void sub_0793b20(Unk_LoadRegistry* r, const Unk_LoadRegionQuery* q, Unk_WantLoadList* pList, I32 maxOut,
                  const Unk_Region** pOut);                             // load-registry.cpp
+void sub_0794ab0(Unk_LoadRegistry* r, const char* name, bool keepPersistent);
 void sub_0794cd0(Unk_LoadRegistry* r);                                 // load-registry.cpp
 bool sub_07a0450(const Unk_LevelMgr* p, StringId32 id);                // level-mgr.cpp
 
@@ -665,3 +668,14 @@ void sub_07a0610(Unk_LevelMgr* p, bool quick);                              // 0
 // Appended by o55-ndanim-21 (anim-overlay-debugger.cpp menu subclasses): nd-dmenu.cpp (TU 1158).
 void sub_0a2d980(Unk_DMenu* m);               // 0xa2d980 menu base destructor (tail-called by the D1 slots 0x9c4330/0x9c43b0) [V]
 void sub_0a2e050(Unk_DMenu* m, int32_t msg);  // 0xa2e050 menu base slot 3 (message), tail-called by 0x9c4360/0x9c43e0; return not used [V abi rdi, esi]
+
+// game-loading.cpp, menu progress read by TU 383 (0x31eb5b and 0x3256be).
+void GetProgressForMenu(const char* setName, const char* suffix, float* pProgress, float* pEta);
+void sub_0791780(uint32_t* pA, uint32_t* pB);
+
+void GetMovieProgressForMenu(const char* chunks, float* progress, float* seconds); // [V 0x348ef8] result unused
+bool sub_078de70(); // [V] game-loading.cpp, 0x323f16
+
+void sub_078d9f0(const char* name);
+void sub_078db40(const char* suffix);
+bool sub_078e000(const char* name);

@@ -1408,4 +1408,7 @@ extern const Unk_CameraConfig* const g_1512d48;
 extern Unk_CameraConfig g_158aeb0;
 // ---- end play-8 ----
 
+// [I] Camera request from the multiplayer menu at 0x37214d.
+bool sub_074e7d0(Unk_CameraManager*, Unk_CameraConfigRef, U32, const Unk_CameraBlend*, const Unk_CameraStartInfo*);
+
 #endif // UNK_CAMERA_H

@@ -132,7 +132,7 @@ public:
                                                         //  0x99b822: NP id, u32, 0xcfb; result unused; o55-ndnet-6)
     virtual int32_t vf_20(const struct Unk_NpId *pNpId);   // +0x20 connection index for an NP id
                                                            //  (net-session.cpp 0x9a06cb; o55-ndnet-7)
-    virtual void vf_28(); virtual void vf_30();
+    virtual void vf_28(); virtual uint32_t vf_30(int32_t index); // [V 0x40d7ff]
     virtual void vf_38(int32_t connIndex);                 // +0x38 release a connection index
                                                            //  (net-session.cpp 0x9a0b4b; o55-ndnet-7)
     virtual class Unk_NpConnIface *vf_40(int32_t index);   // +0x40 connection by index (TU 1038
@@ -140,7 +140,7 @@ public:
     virtual class Unk_NpConnIface *vf_48(int32_t connIndex);  // +0x48 connection of a member's index,
                                                            //  or NULL (net-session.cpp 0x9a147e; o55-ndnet-7)
     virtual void vf_50(); virtual void vf_58();
-    virtual void vf_60(); virtual void vf_68(); virtual void vf_70(); virtual void vf_78();
+    virtual void vf_60(); virtual void vf_68(); virtual int32_t vf_70(int32_t index); virtual void vf_78();
     virtual bool vf_80(const struct Unk_NpId *pNpId);   // +0x80 (np-connection-manager-orbis.cpp 0x9a50f1;
                                                         //  rsi = NP id, al tested; o55-ndnet-3)
     virtual void vf_88(); virtual void vf_90(); virtual void vf_98();
@@ -707,6 +707,7 @@ public:
     void sub_0c0c510();                                                       // refresh (thread)
     void sub_0c0c5d0(const void *pFriend, int32_t a2);                        // (np-connection-manager-orbis.cpp)
     void sub_0c0c740(const void *pFriend, const void *pGameData, int32_t status);
+    int sub_0c0da50(); // [V 0x3611a0] count entries with nonzero status
     void sub_0c0cc20(const char *pOnlineId, int32_t a2);
 };
 extern Unk_1a92210 g_1a92210;
@@ -1076,8 +1077,8 @@ extern bool g_151f82c;   // .data; when set, ActivateConnection is deferred (np-
 class Unk_1524870 {
 public:
     virtual void vf_00(); virtual void vf_08(); virtual void vf_10(); virtual void vf_18();
-    virtual void vf_20(); virtual void vf_28(); virtual void vf_30(); virtual void vf_38();
-    virtual void vf_40(); virtual void vf_48(); virtual void vf_50(); virtual void vf_58();
+    virtual void vf_20(); virtual void vf_28(); virtual void vf_30(); virtual bool vf_38(); // [V] AL tested at 0x40efac path
+    virtual void vf_40(); virtual void vf_48(); virtual int vf_50(); virtual void vf_58();
     virtual void vf_60();
     virtual void vf_68();                 // +0x68 (return type UNRESOLVED: tail call)
 };
@@ -2059,3 +2060,28 @@ void       *sub_098b0f0(void *arg);   // 0x98b0f0 sign-in thread entry
 // update in rsi [V] (the slot's declaration has no second argument: proposal, retype vf_20).
 void sub_0c058c0(Unk_NetSimpleSnapshot *pSnapshot, NdGameObject *pObject);
 // ---- end play-4 ----
+
+extern "C" int sceNetCtlGetState(int* state); // libSceNetCtl, [V] 0x31ecf1
+
+int sub_09958b0(Unk_1520b80* self, void* item, int value); // [I] 0x322b57
+
+// [V 0x361390] slot 0x38 is invoked with all zeroes except argument four.
+// Argument meanings unresolved. See also TU 1045 for the invitation counter.
+struct Unk_16f12a0
+{
+    virtual void vf_00();
+    virtual void vf_08();
+    virtual void vf_10();
+    virtual void vf_18();
+    virtual void vf_20();
+    virtual void vf_28();
+    virtual void vf_30();
+    virtual void vf_38(uintptr_t, uintptr_t, uintptr_t, int, uintptr_t,
+                       uintptr_t, uintptr_t, uintptr_t, uintptr_t);
+};
+extern Unk_16f12a0 *g_16f12a0, *g_16f12a8;
+int sub_09ab530(uint32_t* p);
+
+bool sub_0995ef0(Unk_1520b80*); // [I] 0x30db02
+
+void sub_09958e0(Unk_1520b80* self); // 0x40ee00
