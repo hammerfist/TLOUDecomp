@@ -49,14 +49,9 @@ struct Unk_JointLimitEntry
     Unk_JointLimitData m_data;   // +0x10 [V 0xa15765]
 };
 
-// One 0x48-byte constraint definition of the DC array (data +0x08; count at data +0x00).
-struct Unk_JointLimitDef;
-struct Unk_JointLimitDefs
-{
-    int32_t            m_count;   // +0x00 [V 0xa124f6]
-    uint32_t           pad_04;
-    Unk_JointLimitDef* m_pDefs;   // +0x08 [V 0xa125db]
-};
+// One 0x48-byte constraint definition of the DC array (data +0x08; count at data +0x00):
+// Unk_JointLimitDef / Unk_JointLimitDefs in unk/anim-layer.h (moved there by o55-ndanim-24, the
+// joint chain reads the same array).
 
 class Unk_JointLimits
 {

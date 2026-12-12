@@ -2280,10 +2280,10 @@ struct Unk_JointChainData
 {
     Locator*  m_jointLocLs;   // +0x00 [V 0xa17472] local-space locators (GetJointLocLs) [I role]
     Locator*  m_jointLocWs;   // +0x08 [V 0xa1749e] world-space locators [I role]
-    void*     m_10;           // +0x10 [V 0xa16923] relocated; UNRESOLVED
+    Unk_Vec4* m_10;           // +0x10 [V 0xa16923] relocated; per-joint scale (joint transform +0x00) [V 0xa17a39, 0xa1957b] (o55-ndanim-24)
     float*    m_18;           // +0x18 [V 0xa1786d] per-joint length summed by sub_0a17830 [I role]
     bool*     m_jointValid;   // +0x20 [N assert 'm_jointData->m_jointValid[jointOffset]']
-    float     m_28;           // +0x28 [V 0xa178a4]
+    float     m_28;           // +0x28 [V 0xa178a4] uniform scale: local positions are multiplied by it [V 0xa19a7c] (o55-ndanim-24)
     uint32_t  pad_2c;
     Unk_Vec4  m_30;           // +0x30 [V 0x9efb00] written by Unk_LegIkChain::vf_70
     Unk_Vec4  m_40;           // +0x40 [V 0x9efb00]
@@ -2292,12 +2292,17 @@ struct Unk_JointChainData
 // o55-ndanim-10 because the chain's limit table (m_30) holds an array of them.
 struct Unk_JointLimitData
 {
-    uint8_t pad_00[0x40];
+    Unk_Vec4 m_00;       // +0x00 [V 0xa16ac2] bind-pose position of the joint (sub_0a16d50; 0 for joint 0) (o55-ndanim-24)
+    Unk_Vec4 m_10;       // +0x10 [V 0xa16acd] bind-pose rotation (identity for joint 0)
+    Unk_Vec4 m_20;       // +0x20 [V 0xa16adb] 0 on setup
+    Unk_Vec4 m_30;       // +0x30 [V 0xa16ae6] (0, 0, 0, 1) on setup
     void*   m_ptrs[5];   // +0x40 [V 0xa12374..0xa123f4] relocated pointers (+0x48 read by ApplyJointLimit);
                          //       the chain destructor 0xa166d0 frees [0..2] with operator delete[]
     int32_t m_type;      // +0x68 [V 0xa15810, 0xa19921] 0 = no limit
     float   m_6c;        // +0x6c [V 0xa15844]
-    uint8_t pad_70[0x10];
+    uint8_t pad_70[4];   // +0x70 zeroed by sub_0a169a0
+    int32_t m_74;        // +0x74 [V 0xa1709f] definition +0x44 (o55-ndanim-24)
+    uint8_t pad_78[8];
 };
 // Limit table of a chain (+0x30): a DC symbol and one Unk_JointLimitData per chain joint.  Only
 // joint-chain.cpp touches its members, so it is defined there.
@@ -2321,12 +2326,12 @@ public:
     virtual int  vf_20(int joint) = 0;                                  // 4  parent joint [V 0xa17338]
     virtual void vf_28();                                               // 5  0xa184e0
     virtual void vf_30() = 0;                                           // 6
-    virtual void vf_38();                                               // 7  0xa19a60
+    virtual void vf_38(const Locator& parentWs, const Locator& jointLs, Locator* pJointWs);   // 7  0xa19a60 [V 0xa18687] (o55-ndanim-24)
     virtual void vf_40(int joint) = 0;                                  // 8  [V 0xa17490]
     virtual void vf_48(int joint, bool flag) = 0;                       // 9  [V 0xa19111]
     virtual bool vf_50(int joint) = 0;                                  // 10 [V 0xa19fd0]
     virtual void vf_58(int joint) = 0;                                  // 11 [V 0xa19fe0]
-    virtual void vf_60() = 0;                                           // 12
+    virtual void vf_60(int numJoints) = 0;                              // 12 [V 0xa179e9: rsi = m_numJoints] (o55-ndanim-24)
 
     Unk_ProcessHandleRec* m_08;     // +0x08 [V 0xa167dc] owner +0x78 (handle record)
     uint32_t m_10;     // +0x10 [V 0xa167e0] owner +0x8c (unique id)
@@ -2349,7 +2354,7 @@ public:
     virtual void vf_48(int joint, bool flag);                           // 9  0xa19fb0
     virtual bool vf_50(int joint);                                      // 10 0xa19fd0
     virtual void vf_58(int joint);                                      // 11 0xa19fe0
-    virtual void vf_60();                                               // 12 0xa19fc0
+    virtual void vf_60(int numJoints);                                  // 12 0xa19fc0 (argument unused)
     virtual bool Init(Process* pObj, uint32_t startJoint, uint32_t endJoint);   // 13 0xa19c00 (joint name ids)
 
     int32_t  m_38;     // +0x38 [V 0xa19b8a] -1; first joint whose world locator is stale [I role]
@@ -2403,6 +2408,8 @@ void     sub_0a199d0(Unk_JointChainBase* pChain, const Unk_JointChainLimitSel* p
 class Unk_JointChain_14eb760 : public Unk_JointChainBase
 {
 public:
+// o55-ndanim-24: the original class is JointTree (assert message 'this variant of Init() it not
+// intended to be used for JointTree', '.\ndlib/anim/ik/joint-chain.h', 0xa1a8ba); placeholder kept.
     Unk_JointChain_14eb760();                                           // 0xa1a010
     virtual bool Init(Process* pObj);                                   // 0  0xa1a890
     virtual ~Unk_JointChain_14eb760();                                  // 1, 2  0xa1a050, 0xa1a090
@@ -2414,9 +2421,9 @@ public:
     virtual void vf_48(int joint, bool flag);                           // 9  0xa1a780
     virtual bool vf_50(int joint);                                      // 10 0xa1a7e0 m_valid[joint]
     virtual void vf_58(int joint);                                      // 11 0xa1a7f0 m_valid[joint] = true
-    virtual void vf_60();                                               // 12 0xa1a5a0
-    virtual void vf_68();                                               // 13 0xa1a0d0
-    virtual void vf_70();                                               // 14 0xa1a1c0
+    virtual void vf_60(int numJoints);                                  // 12 0xa1a5a0
+    virtual bool vf_68(Process* pObj, uint32_t rootJoint, int count, ...);   // 13 0xa1a0d0 (variadic joint name ids) (o55-ndanim-24)
+    virtual bool vf_70(Process* pObj, uint32_t rootJoint, int count, const uint32_t* pEndJoints);   // 14 0xa1a1c0
 
     int16_t* m_parents;   // +0x38 [V 0xa1a540] parent chain joint of each joint [I role]; freed by the destructor
     bool*    m_valid;     // +0x40 [V 0xa1a7e0] [I role]; not freed by the destructor [V 0xa1a050]
@@ -3742,3 +3749,52 @@ void     sub_09ccbc0(Unk_AnimStateLayer* pLayer);                               
 // returns a pointer (r15, 0x9fd9e0) whose type is UNRESOLVED.  [V abi]
 void* sub_09fd450(Unk_AnimStateLayer* pLayer, const Unk_AnimTreeKeyRecord* pRec, const Unk_AnimFadeParams* pParams);   // 0x9fd450
 Unk_AnimStateInstanceTrack* sub_09fdab0(Unk_AnimStateLayer* pLayer);   // 0x9fdab0 free or recycled track
+
+// ---------------------------------------------------------------------------
+// joint-chain.cpp (TU 1133), appended by o55-ndanim-24.  Chain joint = index into the chain,
+// skeleton joint = m_20[chain joint].  Roles INFERRED unless a name is given.
+// ---------------------------------------------------------------------------
+// Joint limit definitions (DC array named by the chain's / Unk_JointLimits' symbol): a count and
+// an array of 0x48-byte records.  Shared by joint-chain.cpp and joint-limits.cpp (moved here from
+// joint-limits.cpp).  [V 0xa124f6, 0xa125db, 0xa16c63]
+struct Unk_JointLimitDef
+{
+    uint32_t m_jointName;   // +0x00 [V 0xa16c67] joint name id the definition applies to
+    uint8_t  pad_04[0x18];
+    int32_t  m_1c;          // +0x1c [V 0xa16ca1] point count (>= 3 to build a limit)
+    uint8_t  pad_20[0x24];
+    int32_t  m_44;          // +0x44 [V 0xa17096] copied to Unk_JointLimitData::m_74
+};
+struct Unk_JointLimitDefs
+{
+    int32_t            m_count;   // +0x00 [V 0xa124f6]
+    uint32_t           pad_04;
+    Unk_JointLimitDef* m_pDefs;   // +0x08 [V 0xa125db]
+};
+void sub_0a14900(Unk_JointLimitData* pLimit, const Unk_JointLimitDef* pDef);   // 0xa14900 (joint-limits.cpp, not reconstructed; return UNRESOLVED, unused)
+void sub_09f7310(Unk_AnimDataSub28* self, const Locator* pLocWs, int joint);   // 0x9f7310 (TU 1113, not reconstructed; return UNRESOLVED, unused)
+
+void     sub_0a169a0(Unk_JointChainBase* pChain, uint32_t limitsName);          // 0xa169a0 build the limit table
+Locator  sub_0a16d50(Unk_JointChainBase* pChain, int joint);                    // 0xa16d50 bind-pose locator (skeleton default joint)
+uint32_t sub_0a16e20(Unk_JointChainBase* pChain, int joint);                    // 0xa16e20 joint name id
+void     sub_0a16ed0(Unk_JointChainBase* pChain, bool setup);                   // 0xa16ed0 set the limits up from their definitions
+void     sub_0a17910(Unk_JointChainBase* pChain, const Unk_AnimJointXform* pXforms, int firstJoint,
+                     uint32_t numXforms, float scale);                          // 0xa17910 joint data from a transform array
+void     sub_0a17c00(Unk_JointChainBase* pChain, Unk_AnimJointXform* pXforms, int firstJoint,
+                     uint32_t numXforms, bool release, float t);                // 0xa17c00 blend the joints back (numXforms unused)
+void     sub_0a182a0(Unk_JointChain* pChain, bool setRoot, float t);            // 0xa182a0 blended form of sub_0a180d0
+void     UpdateAllJointLocsWs(Unk_JointChainBase* pChain);                      // 0xa185b0 [N assert function]
+void     sub_0a18900(Unk_JointChainBase* pChain, int joint, const Unk_Vec4& rot, bool flag);   // 0xa18900 local rot = rot * local rot
+Unk_Vec4 sub_0a189e0(Unk_JointChainBase* pChain, int skelJoint, const Unk_Vec4& rotWs, bool flag); // 0xa189e0 sub_0a186c0 by skeleton joint
+void     sub_0a18c10(Unk_JointChainBase* pChain, int joint, const Unk_Vec4& rot, bool flag);   // 0xa18c10 local rot = local rot * rot
+void     sub_0a18cf0(Unk_JointChainBase* pChain, int joint, const Unk_Vec4& rot, bool flag);   // 0xa18cf0 same code as 0xa18c10
+Unk_Vec4 sub_0a18dd0(Unk_JointChainBase* pChain, int joint, const Unk_Vec4& offsetWs, bool flag); // 0xa18dd0 move a joint by a world offset
+Unk_Vec4 sub_0a18ec0(Unk_JointChainBase* pChain, int joint, const Unk_Vec4& offsetLs, bool flag); // 0xa18ec0 move a joint along its own axes
+void     sub_0a18f60(Unk_JointChainBase* pChain, int joint, const Locator& delta, bool flag);      // 0xa18f60 sub_0a18ec0 + sub_0a18c10
+void     sub_0a19120(Unk_JointChainBase* pChain, int joint, const Locator& locWs, bool flag);      // 0xa19120 set a joint's world locator
+void     sub_0a192b0(Unk_JointChainBase* pChain, int skelJoint, const Locator& locWs, bool flag);  // 0xa192b0 same by skeleton joint
+void     SetJointScaleIndex(Unk_JointChainBase* pChain, int skelJoint, const Unk_Vec4& scale, bool flag); // 0xa194a0 [N assert function]
+Locator  sub_0a196a0(Unk_JointChainBase* pChain, int joint);                    // 0xa196a0 bind-pose world locator under the current parent
+void     sub_0a19730(Unk_JointChainBase* pChain, int joint, Unk_Mat44* pOut);   // 0xa19730 joint matrix of the owner's joint cache
+void     sub_0a19d50(Unk_JointChainBase* pChain, int joint, const Locator& parentWs); // 0xa19d50 world locator from a given parent
+void     sub_0a1a000(Unk_JointChain* pChain);                                   // 0xa1a000 empty [V 0x6edd6a]
