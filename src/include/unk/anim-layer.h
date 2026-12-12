@@ -3644,3 +3644,8 @@ void RetargetAnimUsingBatchMgr(const Unk_9f99e0_Entry* pArtItemAnim, const Unk_A
 bool RetargetAnim(const Unk_9f99e0_Entry* pArtItemAnim, const Unk_ArtSkel* pTgtSkel,
                   Unk_JointParams** ppOutJointParams, Unk_JointValidBits** ppOutValidBits,
                   float phase);   // 0x9f3d50 [N]
+
+// anim-control.cpp (TU 1114) 0x9faab0, same prototype as the definition there; appended by
+// o55-ndanim-21 for anim-overlay-debugger.cpp (0x9c1aa3).  nd-game-object.cpp keeps a local
+// (void*, U32) copy.
+const AnimLayer* sub_09faab0(const void* pAnimControl, int32_t index);   // 0x9faab0 layer by index

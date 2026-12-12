@@ -132,4 +132,11 @@ bool           sub_06f89e0(Unk_DMenuItem* pItem, I32 msg); // 0x6f89e0 menu call
 void           sub_06f8b40();                             // 0x6f8b40 empty (called from 0x6f71e)
 bool           sub_06fa060(Unk_DMenuItem* pItem, I32 msg); // 0x6fa060 look item callback: spawn request
 
+// Appended by o55-ndanim-21 (anim-overlay-debugger.cpp 0x9c44b8 / 0x9c44f0): asset animation menus
+// of an anim control; the item callback gets the animation name as the item text [I].
+Unk_DMenuItem* CreateAnimationMenu(const char* name, int32_t a2, void* pAnimControl,
+                                   bool (*cb)(Unk_DMenuItem*, int32_t), uint64_t data);   // 0x6effe0 [V abi rdi, esi, rdx, rcx, r8]
+Unk_DMenuItem* CreateRetargetedAnimationMenu(const char* name, void* pAnimControl,
+                                             bool (*cb)(Unk_DMenuItem*, int32_t), uint64_t data);   // 0x6f0f20 [V abi rdi, rsi, rdx, rcx]
+
 #endif // UNK_ACTOR_VIEWER_H

@@ -662,3 +662,6 @@ void sub_0a2dc80(Unk_DMenu* m, Unk_DMenuItem* it);   // 0xa2dc80 add item [I]
 // debug-selection.cpp's local copy [V abi 0xa29670: rdi, rsi, edx, rcx]; and level-mgr.cpp (TU 776).
 void sub_0a29670(Unk_DMenuItem* it, const char* text, U32 color, void* a);   // 0xa29670 text item (0x98 bytes)
 void sub_07a0610(Unk_LevelMgr* p, bool quick);                              // 0x7a0610 as defined in level-mgr.cpp
+// Appended by o55-ndanim-21 (anim-overlay-debugger.cpp menu subclasses): nd-dmenu.cpp (TU 1158).
+void sub_0a2d980(Unk_DMenu* m);               // 0xa2d980 menu base destructor (tail-called by the D1 slots 0x9c4330/0x9c43b0) [V]
+void sub_0a2e050(Unk_DMenu* m, int32_t msg);  // 0xa2e050 menu base slot 3 (message), tail-called by 0x9c4360/0x9c43e0; return not used [V abi rdi, esi]
