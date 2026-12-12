@@ -190,7 +190,8 @@ struct Unk_1524a70 {
     struct Unk_LoadRegistry *field_40; // +0x40  want-load registry (common-drawscript-init.cpp, sub_0794650)
     Unk_LevelMgr    *field_48; // +0x48  level manager (level-mgr.cpp, TU 776; recon-level)
     Unk_StringCache *field_50; // +0x50  string cache used for level names (want-load.cpp; recon-level)
-    uint8_t pad_58[0x6c];
+    uint8_t pad_58[0x68];
+    int32_t field_c0; // +0xc0  printed as %d in the anim stream path (anim-streaming.cpp 0x9b8b32; o55-ndanim-20)
     int32_t field_c4; // +0xc4  -1 by default (nd-config.cpp)
     int32_t field_c8; // +0xc8  build number, written by main
     uint8_t pad_cc[0x14];

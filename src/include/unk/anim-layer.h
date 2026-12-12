@@ -423,13 +423,23 @@ struct Unk_AnimStreamBuffer
     uint32_t*  m_pNumAnims;    // +0x00 [N] per slot: number of anims  [V] 0x9b7c10
     uint32_t** m_ppAnimList;   // +0x08 [N] per slot: anim ids         [V] 0x9b7c10
     int32_t**  m_10;           // +0x10 [V] per slot, per anim: value returned through LookupSlotIndex's out
-    uint8_t    pad_18[0x28];
+    uint32_t   m_18;           // +0x18 [V 0x9b7ede] frames per chunk [I] (o55-ndanim-20)
+    uint32_t   pad_1c;
+    uint32_t*  m_20;           // +0x20 [V 0x9b83e7] per stream: chunk count [I] (o55-ndanim-20)
+    uint8_t    pad_28[8];
+    uint32_t*** m_30;          // +0x30 [V 0x9b82e0] per slot, per anim, per chunk: data size (o55-ndanim-20)
+    const char** m_38;         // +0x38 [V 0x9b8b07] per stream: file name (%s.stm) (o55-ndanim-20)
     uint32_t*  m_40;           // +0x40 [V] 0x9b9d70
+    struct Unk_AnimStream* m_48;   // +0x48 [V 0x9b98b9] stream object registered by AllocateStream (o55-ndanim-20)
 };
 
 struct Unk_AnimStreamChunk     // 0x20 bytes [V] 0x9b9d70 (index << 5)
 {
-    uint8_t pad_00[0x18];
+    uint32_t m_00;             // +0x00 [V 0x9b80d0] chunk number (unsigned compares) (o55-ndanim-20)
+    float    m_04;             // +0x04 [V 0x9b8a60] start phase (o55-ndanim-20)
+    float    m_08;             // +0x08 [V 0x9b8a67] end phase (1.0001 for the last) (o55-ndanim-20)
+    uint32_t pad_0c;
+    char*    m_10;             // +0x10 [V 0x9b81ec] chunk data buffer (o55-ndanim-20)
     void**  m_18;              // +0x18 [V] per slot; non-NULL when the slot's data is present [I]
 };
 
@@ -446,7 +456,8 @@ struct Unk_AnimStream
     uint32_t              pad_04;
     uint32_t*             m_08;             // +0x08 [V] anim id per slot
     int32_t               m_10;             // +0x10 [V] -1: none; compared with LookupSlotIndex's out
-    uint8_t               pad_14[0xc];
+    uint32_t              pad_14;
+    int32_t*              m_18;             // +0x18 [V 0x9b8ec8] per slot: anim index in the buffer list, -1 none (o55-ndanim-20)
     float                 m_desiredPhase;   // +0x20 [N]
     uint32_t              pad_24;
     const void**          m_28;             // +0x28 [V] anim header per buffer slot (UpdateHeader)
@@ -454,6 +465,41 @@ struct Unk_AnimStream
     int32_t               m_numChunks;      // +0x38 [V] 0x9b9d70
     uint32_t              pad_3c;
     Unk_AnimStreamChunk*  m_40;             // +0x40 [V]
+    struct Unk_AnimStreamLoader* m_pStreamLoader;   // +0x48 [N 'm_pStreamLoader == NULL'] (o55-ndanim-20)
+    int32_t               m_50;             // +0x50 [V 0x9b9221] 1: stream failed, no more requests [I] (o55-ndanim-20)
+    uint32_t              m_54;             // +0x54 [V 0x9b83db] last requested chunk number (o55-ndanim-20)
+    uint32_t              m_58;             // +0x58 [V 0x9b900a] frame stamp of the last Attach (o55-ndanim-20)
+    uint32_t              m_5c;             // +0x5c [V 0x9b8d7b] index in AnimStreamManager (lock index) (o55-ndanim-20)
+
+    // anim-streaming.cpp (TU 1071), o55-ndanim-20.  Names [N] from assert function text.
+    bool        LoadFirstChunk(int32_t slot);                         // 0x9b7d60 [N]
+    uint32_t    sub_09b7e90(float phase);                             // 0x9b7e90 chunk number at phase (>= 1)
+    const void* sub_09b7f00() const;                                  // 0x9b7f00 first attached header
+    void        sub_09b7f30(float phase);                             // 0x9b7f30 drop chunks behind phase
+    int32_t     sub_09b80d0() const;                                  // 0x9b80d0 lowest chunk number after chunk 0, -1 none
+    float       sub_09b8120() const;                                  // 0x9b8120 its start phase
+    void        sub_09b8170();                                        // 0x9b8170 give the loader back (close)
+    void        sub_09b81b0(uint32_t chunkIndex, uint32_t chunkNum);  // 0x9b81b0 per-slot pointers into a chunk
+    int32_t     sub_09b8230();                                        // 0x9b8230 total data size
+    int32_t     sub_09b82b0(int32_t chunkNum);                        // 0x9b82b0 size of a chunk
+    int32_t     sub_09b8300(int32_t chunkNum);                        // 0x9b8300 file offset of a chunk
+    void        RequestNextChunk(float phase);                        // 0x9b8380 [N]
+    void        AcquireStream();                                      // 0x9b8940 [N]
+    bool        sub_09b8a40(float phase) const;                       // 0x9b8a40 a chunk covers phase
+    void        sub_09b8a90();                                        // 0x9b8a90 restart
+    void        sub_09b8ab0(Unk_AnimStreamBuffer* pBuffer);           // 0x9b8ab0 init
+    void        sub_09b8b00(int32_t streamIndex, char* pPath);        // 0x9b8b00 .stm path
+    int32_t     sub_09b8b60();                                        // 0x9b8b60 stream count
+    void        sub_09b8c80();                                        // 0x9b8c80 close and detach all
+    void        sub_09b90e0(float phase);                             // 0x9b90e0 set m_desiredPhase
+    void        sub_09b9100();                                        // 0x9b9100 detach all (locked)
+    void        sub_09b91e0();                                        // 0x9b91e0 update
+    void*       sub_09b9270(uint32_t animId);                         // 0x9b9270 chunk entry at the phase
+    const char* sub_09b9310() const;                                  // 0x9b9310 current stream name
+    bool        sub_09b9330(const void* pEntry) const;                // 0x9b9330 holds chunk entry
+    struct Unk_9f99e0_Entry* sub_09b93d0(const struct Unk_9f99e0_Entry* pEntry);   // 0x9b93d0 anim of a chunk entry
+    float       sub_09b9480() const;                                  // 0x9b9480 phase within the current chunk
+    bool        sub_09b94d0() const;                                  // 0x9b94d0 more than the first chunk
 };
 
 // One lock per stream (GetStreamLock [N], 'index < kMaxAnimStreams', anim-stream-manager.h).
@@ -476,6 +522,14 @@ public:
     Unk_AnimStream* sub_09d8a00(const void* pAnim, uint32_t animId);       // 0x9d8a00 find
     Unk_AnimStream* sub_09d8b10(const void* pAnim, uint32_t animId, bool unused, bool allowNew,
                                 bool updateHeader, bool requireData);      // 0x9d8b10
+    // anim-streaming.cpp (TU 1071), o55-ndanim-20.
+    Unk_AnimStream* sub_09b9520(const void* pEntry);                       // 0x9b9520 stream holding a chunk entry
+    void            sub_09b95c0();                                         // 0x9b95c0 sub_09b8c80 on every stream
+    void            sub_09b9650();                                         // 0x9b9650 sub_09b8a90 on every stream
+    void            sub_09b9690();                                         // 0x9b9690 update every stream
+    void            sub_09b9760();                                         // 0x9b9760 sub_09b9100 on every stream
+    Unk_AnimStream* AllocateStream(Unk_AnimStreamBuffer* pBuffer);         // 0x9b9870 [N]
+    void            FreeStream(Unk_AnimStreamBuffer* pBuffer);             // 0x9b9940 [N]
 
     int32_t            m_numStreams;                  // +0x000 [N]
     Unk_AnimStream*    m_pStreams[kMaxAnimStreams];   // +0x008 [V]
@@ -486,6 +540,58 @@ public:
 extern AnimStreamManager g_1724d20;
 
 float sub_09d88f0(const void* pAnim, uint32_t animId, float defaultPhase);   // 0x9d88f0
+
+#include "unk/sce-fios2.h"   // Unk_FiosStat
+
+// Stream file reader (anim-streaming.cpp TU 1071, o55-ndanim-20).  0x78 bytes [V 0x9b8ce0 stride];
+// vtable vt_14ea858 (11 slots, no destructor) [V relptrs].  Op/handle names [N] (assert text).
+// Class name UNRESOLVED.  Ops are Unk_FileSystem op handles (unk/ndlib-io.h).
+struct Unk_AnimStreamLoader
+{
+    Unk_AnimStreamLoader();                                      // inline in 0x9b8ce0
+    virtual bool    vf00() const;                                // 0x9ba510 a read is pending
+    virtual int64_t vf08();                                      // 0x9ba520 file size once open, else -1
+    virtual bool    Read(void* pBuf, int32_t offset, int32_t size, int32_t* pErr,
+                         const char* pName);                     // 0x9ba590 [N]
+    virtual void    vf18();                                      // 0x9ba830 close (async)
+    virtual void    vf20();                                      // 0x9ba950 close (waits)
+    virtual bool    vf28() const;                                // 0x9baac0 m_inUse
+    virtual void    vf30();                                      // 0x9baad0 m_inUse = true
+    virtual void    vf38();                                      // 0x9baae0 m_inUse = false
+    virtual bool    vf40() const;                                // 0x9baaf0 any handle or op set
+    virtual bool    vf48() const;                                // 0x9bab20 open and idle
+    virtual bool    RequestOpen(const char* pName, int32_t* pErr);   // 0x9bab40 [N]
+
+    int32_t  m_fileHandle;     // +0x08 [N]
+    int32_t  m_fileOpenOp;     // +0x0c [N]
+    int32_t  m_fileCloseOp;    // +0x10 [N]
+    int32_t  m_fileReadOp;     // +0x14 [N]
+    int32_t  m_fileStatOp;     // +0x18 [N]
+    bool     m_1c;             // +0x1c [V 0x9bacb4] retrying in the second directory [I]
+    uint8_t  pad_1d[3];
+    struct Unk_FiosStat m_stat;   // +0x20 [V 0x9bacc7] FstatAsync result (0x50 bytes)
+    bool     m_inUse;          // +0x70 [V]
+    uint8_t  pad_71[3];
+    int32_t  m_74;             // +0x74 [V] size of the pending read, -1 none
+};
+
+extern Unk_AnimStreamLoader* g_1715e78;   // [V 0x9b8d44] array of 60 loaders (sub_09b8ce0)
+extern int32_t g_1715e80[32];             // [V 0x9b9f13] seek-ahead read ops (0x80 bytes to g_1715f00)
+extern uint8_t g_1715f00[];               // [V 0x9ba747] one-byte read target (size UNRESOLVED)
+
+void              sub_09b8ce0();                                          // 0x9b8ce0 create the loaders
+void              sub_09b9a10(Unk_AnimStreamBuffer* pBuffer);             // 0x9b9a10 allocate + prefetch
+void              sub_09b9ca0(Unk_AnimStreamBuffer* pBuffer);             // 0x9b9ca0 FreeStream
+float             sub_09b9d70(const void* pEntry);                        // 0x9b9d70 phase of the holder
+struct Unk_9f99e0_Entry* sub_09b9e20(const struct Unk_9f99e0_Entry* pEntry);   // 0x9b9e20
+void              sub_09b9f00();                                          // 0x9b9f00 per-frame update
+void              sub_09b9fb0();                                          // 0x9b9fb0
+struct Unk_9f99e0_Entry* sub_09ba150(struct Unk_9f99e0_Entry* pAnim, uint32_t id, float phase);   // 0x9ba150
+struct Unk_9f99e0_Entry* sub_09ba290(struct Unk_9f99e0_Entry* pAnim, uint32_t id);   // 0x9ba290 '-chunk-0' anim
+void              sub_09ba2d0(struct Unk_9f99e0_Entry* pAnim, uint32_t id);   // 0x9ba2d0 restart the stream
+float             sub_09ba3d0(struct Unk_9f99e0_Entry* pAnim, uint32_t id, float phase);   // 0x9ba3d0 1 when loaded
+void              sub_09ba470();                                          // 0x9ba470
+void              sub_09ba500();                                          // 0x9ba500
 
 // ---------------------------------------------------------------------------
 // Anim state instances, their snapshot and the instance track
@@ -966,7 +1072,8 @@ float sub_09dc4c0();   // 0x9dc4c0 (TU 1095 nd-anim-util.cpp) scaled frame delta
 // 0x9f99e0 (TU 1114 anim-control.cpp): entry for an animation id in an anim control (o55-ndnet-2).
 // Only the members net-phase-snapshot.cpp reads; types UNRESOLVED.
 struct Unk_9f99e0_Clip {
-    uint8_t pad_00[8];
+    uint8_t pad_00[4];
+    uint32_t field_04;     // +0x04 [V 0x9b7dda] passed as sub_09d7100's second argument (o55-ndanim-20)
     uint32_t field_08;     // +0x08 [V 0x9bb1a0] (that accessor has no callers: owner type [I]) (o55-ndanim-18)
     uint16_t field_0c;     // +0x0c [V 0x9bb1b0] bound of the sub_09bb1c0 index [V 0x9d9ccb] (o55-ndanim-18)
     uint8_t pad_0e[0xe];

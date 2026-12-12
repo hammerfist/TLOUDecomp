@@ -146,7 +146,9 @@ struct Unk_1524a70_18
     float field_14;        // +0x14 [V] period of Clock::field_14
     U8    pad_18[8];
     float field_20;        // +0x20 [V] default Clock::field_0c
-    U8    pad_24[0x38 - 0x24];
+    U8    pad_24[4];
+    U32   field_28;        // +0x28 [V] frame counter [I] (anim-streaming.cpp 0x9b9007; o55-ndanim-20)
+    U8    pad_2c[0x38 - 0x2c];
     I64   field_38;        // +0x38 [V] frame stamp copied to NdInteractControl +0x20 / +0x28 (interactable.cpp 0x2d1edb; o55-gint-2)
     U8    pad_40[0x58 - 0x40];
     I32   field_58;        // +0x58 [V] frame stamp stored in NdInteractControl +0x38 (interactable.cpp 0x2d2126; o55-gint-2)

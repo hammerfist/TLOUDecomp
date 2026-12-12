@@ -69,3 +69,7 @@ Unk_AssertHandler   sub_0c86ae0(void);                       // 0x0c86ae0 get ha
             RECON_TRAP();                                                         \
         }                                                                         \
     } while (0)
+
+// TU 1525 (src/unsorted/tu_1525.cpp, next to the assert hooks; appended by o55-ndanim-20 for
+// anim-streaming.cpp): text of an engine result code [V curated signature].
+const char *sub_0c86840(const int *pCode);   // 0x0c86840
