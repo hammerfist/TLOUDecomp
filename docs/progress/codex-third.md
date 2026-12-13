@@ -957,3 +957,13 @@
   (`0x754f00`, `0x754f40`); it added no errors for this TU. No behavioral
   verification was run. No shared headers changed.
 - Implementation commit: `400744c` (`Reconstruct TU16 VOX metadata updater`).
+
+### TU 16 combat-memory fill wrapper at 0x20fe0
+
+- Reconstructed the no-argument tail-call wrapper to `FillOncePerCombatMemory`,
+  passing `g_001567a00`. The wrapper has no name evidence; the callee remains
+  unimplemented.
+- ABI check found no contradiction. `vox.cpp` compiles; objdiff reports `MATCH`
+  for all 12 bytes after mapping the callee to `0x20ff0` (both relocations
+  verified). No behavioral verification was run. No shared headers changed.
+- Implementation commit: `283d5e9` (`Reconstruct TU16 combat memory fill wrapper`).
