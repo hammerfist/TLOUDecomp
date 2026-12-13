@@ -1488,3 +1488,12 @@ void sub_03d06a0(void* pStats, I32 team, I32 amount);            // 0x3d06a0 (ne
 const void* sub_03e8220(void* pMgr);                             // 0x3e8220 (custom-player-manager.cpp), as in unk/player-main.h
 #endif // UNK_GAME_NET_OV_NET_1
 // ---- END ov-net-1 ----
+// ---- opus-night: TU 414 ----
+extern uint8_t g_15d1a00[];                    // net progression manager (net-menu.cpp: sub_03e3300 / sub_03e32c0) [V]
+int  sub_03e3430(void* mgr, int index);        // 0x3e3430 (as declared in net-menu.cpp)
+int  sub_03f8dc0(void* pMgr);                  // 0x3f8dc0 (net-game-manager.cpp) [V abi: rdi in, eax out]
+void sub_03c8da0();                            // 0x3c8da0 (TU 414) post the presence status block [I]
+int  sub_03e3300(void* mgr, int index);        // 0x3e3300 (as declared in net-menu.cpp)
+void sub_03e7110(U32 msg, const void* pData, U32 size);   // 0x3e7110 (TU 422) send to every match-session member
+void sub_03e71a0();                            // 0x3e71a0 (TU 422) publish the local member data (as in net-menu.h)
+// ---- end opus-night ----

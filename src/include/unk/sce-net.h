@@ -709,8 +709,36 @@ public:
     void sub_0c0c740(const void *pFriend, const void *pGameData, int32_t status);
     int sub_0c0da50(); // [V 0x3611a0] count entries with nonzero status
     void sub_0c0cc20(const char *pOnlineId, int32_t a2);
+    void sub_0c0d650(const struct Unk_1a92210Status *pStatus);   // 0xc0d650 post when changed (opus-night)
 };
 extern Unk_1a92210 g_1a92210;
+
+// 0x60-byte status block handed to Unk_1a92210::sub_0c0d650 (compared with memcmp against the copy
+// at +0x60, then posted by a thread).  Built by TU 414 (0x3c8da0); roles of the fields INFERRED
+// from their sources.  Appended by opus-night.
+struct Unk_1a92210Status {
+    uint32_t m_version;      // +0x00 [V 0x3c8ddf] GetVersion(g_15dee08, 0, 0)
+    uint8_t  m_mode;         // +0x04 [V 0x3c8ed7] 2 in a net game, else 1 / 0 (sub_0418450)
+    uint8_t  m_members;      // +0x05 [V 0x3c8dfa] g_151c030 member count
+    uint8_t  m_trackers;     // +0x06 [V 0x3c8ee1] number of player trackers (net game)
+    uint8_t  m_07;           // +0x07 [V 0x3c8de8] g_151c030 byte +0x1a9c
+    uint8_t  m_08;           // +0x08 [V 0x3c8e15] g_15dee08 byte +0x4a8
+    uint8_t  pad_09[3];
+    int32_t  m_0c;           // +0x0c [V] 0, net game: g_15c3b60 +0x23fc
+    int32_t  m_10;           // +0x10 [V] 0, net game: g_15c3b60 +0x2648
+    int32_t  m_14;           // +0x14 [V] -1, net game: g_15d5d40 int16 +0x5740
+    int32_t  m_18;           // +0x18 [V] -1, net game: sub_03f8dc0(g_15d5d40)
+    uint32_t pad_1c;
+    uint64_t m_20;           // +0x20 [V 0x3c8e24] 0
+    uint64_t m_sessionId;    // +0x28 [V 0x3c8df0] g_151c030 +0x18
+    uint32_t m_30;           // +0x30 [V 0x3c8e39] sub_03e3430(g_15d1a00, 0)
+    uint32_t m_34;           // +0x34 [V 0x3c8e3d] 0
+    uint32_t m_38[5];        // +0x38 [V 0x3c8e56..] +0x314..+0x324 of sub_03a6f50(g_15c1f80)
+    uint32_t m_4c;           // +0x4c zero
+    uint32_t m_50;           // +0x50 zero
+    uint32_t m_54;           // +0x54 [V 0x3c8ebb] +0x32c of sub_03a6f50(g_15c1f80)
+    uint64_t m_58;           // +0x58 [V 0x3c8ecd] g_16e45e0.m_myId
+};
 
 // Two counters at g_16f7960 (TUs 388 / 409 read them).
 struct Unk_16f7960 {
