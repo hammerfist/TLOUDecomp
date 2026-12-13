@@ -881,6 +881,14 @@ void VoxInitialize(void)
     g_001566d40 = 1;
 }
 
+// @func 0x0020950
+void sub_0020950(void)
+{
+    Unk_SpawnInfo_14ed1f0 spawnInfo(0x79c1b7f2, g_1769bb0.field_120);
+    spawnInfo.field_48 |= 1;
+    sub_0a80bb0(&spawnInfo, 0);
+}
+
 // @func 0x001f600
 // Runs the selected Process vtable callback when the object type matches.
 bool sub_001f600(Process *process, void *pData)

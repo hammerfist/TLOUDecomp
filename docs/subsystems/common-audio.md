@@ -479,3 +479,10 @@ bit. The table pointer-field roles remain unnamed. `sub_00209c0` is declared as
 a dependency but is not reconstructed here. `VoxInitialize` compiles; objdiff
 reports `MISMATCH` (1245-byte object versus 1474-byte original). No behavioral
 verification was run.
+
+`sub_0020950` constructs a `Unk_SpawnInfo_14ed1f0` with type id `0x79c1b7f2`
+and parent `g_1769bb0.field_120`, sets the flag at `+0x48`, and passes the
+record to `SpawnProcess`. The address has no name evidence or discovered
+callers. It compiles with `MISMATCH` (87-byte object versus 98-byte original);
+the remaining differences are code generation around the global parent load
+and inlined constructor. No behavioral verification was run.
