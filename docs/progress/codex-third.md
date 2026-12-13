@@ -877,3 +877,12 @@
 - `tlou.py check` still reports the existing cutscene marker errors in another
   agent's work; this change adds no check errors.
 - Implementation commit: `5bab653` (`Reconstruct TU16 VoxInitialize`).
+
+### TU 16 VOX spawn helper at 0x20950
+
+- Reconstructed spawn-info construction for type `0x79c1b7f2` with parent
+  `g_1769bb0.field_120`, set the `+0x48` flag, and called `SpawnProcess`.
+- No name evidence or callers were found. ABI check found no contradiction.
+  `vox.cpp` compiles; objdiff reports `MISMATCH` (87-byte object vs.
+  98-byte original). No behavioral verification was run.
+- Implementation commit: `ac2f316` (`Reconstruct TU16 VOX spawn helper`).
