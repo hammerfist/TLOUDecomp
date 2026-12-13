@@ -1051,3 +1051,12 @@
   object versus 132-byte original, with no differing overlapping bytes). No
   behavioral verification was run.
 - Implementation commit: `22aea8f` (`Reconstruct TU16 locked VOX cache dispatch`).
+
+### TU 16 VOX boot-file cache wrapper at 0x21b20
+
+- Reconstructed the no-argument thunk to tail-call
+  `CacheBootFiles(g_001567a00, 0)`. The callee remains unreconstructed.
+- ABI review found no contradiction. The TU compiles; objdiff reports `MATCH*`
+  for all 14 bytes, with one unresolved relocation target. No behavioral
+  verification was run.
+- Implementation commit: `a7f9e83` (`Reconstruct TU16 VOX boot cache wrapper`).
