@@ -1050,6 +1050,74 @@ void sub_0020bb0(void *metadata)
     g_001566e00 = 0;
 }
 
+void ClearOncePerCombatMemory(void *metadata);
+void sub_002df70(void *context, U32 nameId, U32 typeId, U64 value);
+void sub_002b520(void *entry, U32 mask, U32 expectedType, U32 flags);
+
+// @func 0x0020db0
+void sub_0020db0(void)
+{
+    ClearOncePerCombatMemory(g_001567a00);
+}
+
+// @func 0x0020dc0
+void ClearOncePerCombatMemory(void *metadata)
+{
+    Unk_SpinLockAcquire(&g_1567840);
+    RECON_ASSERT(g_001567860 != 0, "g_sidVox != INVALID_STRING_ID",
+                 "c:/perforce/discbot02/t1ps4final-1.11/shared/src/common/audio/vox.cpp",
+                 "ClearOncePerCombatMemory", 0x911);
+    RECON_ASSERT(g_001567870 != 0, "g_sidVoxIgc[0] != INVALID_STRING_ID",
+                 "c:/perforce/discbot02/t1ps4final-1.11/shared/src/common/audio/vox.cpp",
+                 "ClearOncePerCombatMemory", 0x912);
+    RECON_ASSERT(g_001567864 != 0, "g_sidVoxMp != INVALID_STRING_ID",
+                 "c:/perforce/discbot02/t1ps4final-1.11/shared/src/common/audio/vox.cpp",
+                 "ClearOncePerCombatMemory", 0x913);
+
+    sub_0bbf910(sub_002df70, g_001567860, metadata);
+    const U32 igcCount = (U32)g_0015678b0;
+    const U32 *igcIds = &g_001567870;
+    for (U32 i = 0; i < igcCount; ++i) {
+        sub_0bbf910(sub_002df70, igcIds[i], metadata);
+    }
+    sub_0bbf910(sub_002df70, g_001567864, metadata);
+
+    for (U32 i = 0; i < g_001566d30; ++i) {
+        uint8_t *record = *(uint8_t **)(g_001566d38 + (size_t)i * 0x20 + 8);
+        const int32_t entryCount = *(int32_t *)record;
+        if (entryCount <= 0) {
+            continue;
+        }
+        uint8_t **entries = *(uint8_t ***)(record + 0x10);
+        for (int32_t j = 0; j < entryCount; ++j) {
+            uint8_t *entry = entries[j];
+            if (entry == 0) {
+                continue;
+            }
+            uint8_t *flags = *(uint8_t **)(entry + 0x10);
+            if (flags == 0) {
+                continue;
+            }
+            const int32_t flagCount = *(int32_t *)(entry + 0x0c);
+            for (int32_t k = 0; k < flagCount; ++k) {
+                flags[k * 8 + 7] &= (uint8_t)~0x40;
+            }
+        }
+    }
+
+    Unk_SpinLockRelease(&g_1567840);
+}
+
+// @func 0x002df70
+void sub_002df70(void *context, U32 nameId, U32 typeId, U64 value)
+{
+    (void)context;
+    if (typeId != 0xe3825e8d) {
+        return;
+    }
+    sub_002b520((void *)(uintptr_t)value, 0x40, 0, 0);
+}
+
 // @func 0x001f600
 // Runs the selected Process vtable callback when the object type matches.
 bool sub_001f600(Process *process, void *pData)

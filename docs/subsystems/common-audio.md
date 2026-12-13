@@ -518,3 +518,16 @@ of the low word, `0x10000`, and `0x80000`. It clears `g_001566e00` after the
 scans. The flag roles and function names remain unresolved. Both functions
 compile; objdiff reports `MISMATCH` for the 5-byte wrapper versus 12 bytes and
 the 499-byte updater versus 497 bytes. No behavioral verification was run.
+
+`sub_0020db0` tail-calls `ClearOncePerCombatMemory` with `g_001567a00`.
+`ClearOncePerCombatMemory` holds the VOX spin lock while asserting the three
+string ids, dispatching `sub_002df70` over the base, IGC, and multiplayer
+modules, then scanning cached task entries to clear bit `0x40` in each
+per-entry byte. It releases the lock after the scan. The name is supported by
+the assertion strings. It compiles with `MISMATCH` (569-byte object versus
+537-byte original); no behavioral verification was run.
+
+`sub_002df70` acts only when the callback type id is `0xe3825e8d`; then it
+passes the callback's 64-bit value and mask `0x40` to `sub_002b520`. It compiles
+with `MISMATCH` (26-byte object versus 29-byte original). `sub_002b520` remains
+an unreconstructed dependency. No behavioral verification was run.
