@@ -1172,3 +1172,9 @@
 - ABI review found no contradiction. TU compiles; objdiff reports `MISMATCH` (37-byte object versus 46-byte original, zero differing overlapping bytes). No behavioral verification was run.
 - Global `tlou.py check` still reports the two pre-existing missing markers at `0x754f00` and `0x754f40` in another agent's cutscene file.
 - Implementation commit: `d87c785d95a7f6f95f16d244f5166ac660ba7404` (`Reconstruct TU16 VOX selector pointer`).
+
+### TU 16 VOX selector pair at 0x223e0
+
+- Reconstructed signed clamps for indices 0..1 and 0..2, then the pointer calculation `g_001567a00 + (firstIndex*3 + secondIndex)*0x80 + 0x54`. The relocation at `0x1512a78` resolves to `g_001567a00`; caller `0x186e0` stores this pointer for VOX setup. Field role remains unresolved.
+- ABI review found no contradiction. TU compiles; objdiff reports `MISMATCH` (49-byte object versus 77-byte original, zero differing overlapping bytes). No behavioral verification was run.
+- Implementation commit: `1b21a7d` (`Reconstruct TU16 VOX selector pair`).
