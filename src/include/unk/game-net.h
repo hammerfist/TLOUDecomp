@@ -1,3 +1,4 @@
+#pragma once
 // Game net declarations (t1ps4/src/game/net): the net player tracker (net-player-tracker.cpp
 // TU 397), the net game manager (net-game-manager.cpp TU 424), the buff manager
 // (net-buff-manager.cpp TU 401) and their callers in that directory.
