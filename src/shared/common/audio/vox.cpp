@@ -1302,6 +1302,14 @@ void sub_0021820(U32 id)
     CacheCharacterDeathSounds(g_001567a00, id);
 }
 
+// @func 0x0021a90
+void sub_0021a90(U32 entryId, U32 characterType, U32 mode)
+{
+    Unk_SpinLockAcquire(&g_1567840);
+    sub_001ffa0(entryId, characterType, mode);
+    Unk_SpinLockRelease(&g_1567840);
+}
+
 // @func 0x0023970
 bool sub_0023970(Process *process, void *pData)
 {

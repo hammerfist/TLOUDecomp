@@ -552,6 +552,13 @@ the size-only mismatch comes from the shorter argument move. ABI review found
 no contradiction. The callee remains unreconstructed and no behavioral
 verification was run.
 
+`sub_0021a90` acquires the VOX spin lock, calls `sub_001ffa0(entryId,
+characterType, mode)`, and releases the lock. It has no name evidence. The TU
+compiles; objdiff reports a size-only `MISMATCH` (140-byte object versus
+132-byte original, with no differing overlapping bytes). ABI review found no
+argument contradiction; the zero written to `rax` is not consumed by its
+callers. No behavioral verification was run.
+
 `sub_0020fe0` tail-calls `FillOncePerCombatMemory` with `g_001567a00`. Its
 12-byte object matches the original, including both relocations when the
 callee is mapped to `0x20ff0`. The callee remains unreconstructed.
