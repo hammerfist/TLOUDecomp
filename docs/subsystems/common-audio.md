@@ -543,3 +543,7 @@ No behavioral verification was run.
 `sub_0020fe0` tail-calls `FillOncePerCombatMemory` with `g_001567a00`. Its
 12-byte object matches the original, including both relocations when the
 callee is mapped to `0x20ff0`. The callee remains unreconstructed.
+
+`sub_0021210` tail-calls `ClearOncePerGameMemory` with the same metadata
+address. Its 12-byte object matches the original with both relocations
+verified. The callee remains unreconstructed.
