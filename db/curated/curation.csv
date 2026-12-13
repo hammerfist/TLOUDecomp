@@ -3680,6 +3680,18 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x022f820,Unk_SearchPostGenerator::ProcessResults,string-evidence,void Unk_SearchPostGenerator::vf_58(),t1ps4/game/ai,src/t1ps4/game/ai/query/search-post-generator.cpp,reconstructed,compiles,high,o55-gai-14,role: PostGenerator slot +0x58: planner step 2 (eProcessStepRequestPathfind) -> 3 when planner byte +0x1740 is set; evidence: assert function name 'ProcessResults'; build: MISMATCH (original reads +0x1740/+0x1744 with one qword load; clang 3.8.1),2026-12-11T21:24:44
 0x022fab0,Unk_SearchPostGenerator::HasPosts,string-evidence,bool Unk_SearchPostGenerator::vf_28(),t1ps4/game/ai,src/t1ps4/game/ai/query/search-post-generator.cpp,reconstructed,emulation-tested,high,o55-gai-14,"role: PostGenerator slot +0x28 override, inline in search-post-generator.h: assert(0), returns false; evidence: assert function name 'HasPosts' with file search-post-generator.h; build: MATCH* (both compilers)",2026-12-11T21:24:54
 0x022faf0,,,void Unk_SearchPostGenerator::vf_70(),t1ps4/game/ai,src/t1ps4/game/ai/query/search-post-generator.cpp,matched,byte-matched,high,o55-gai-14,role: empty override of PostGenerator slot +0x70; build: MATCH (both compilers),2026-12-11T21:24:44
+0x022fb30,,,,,src/t1ps4/game/ai/query/throw-probe.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:35:44
+0x022fb50,,,,,src/t1ps4/game/ai/query/throw-probe.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:35:44
+0x022fcc0,,,,,src/t1ps4/game/ai/query/throw-probe.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:35:44
+0x022fcd0,,,,,src/t1ps4/game/ai/query/throw-probe.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:35:44
+0x022fce0,,,,,src/t1ps4/game/ai/query/throw-probe.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:35:44
+0x022fd10,,,,,src/t1ps4/game/ai/query/throw-probe.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:35:44
+0x0230d70,,,,,src/t1ps4/game/ai/query/throw-probe.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:35:44
+0x0232150,,,,,src/t1ps4/game/ai/query/throw-probe.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:35:44
+0x02321e0,GetArcPoint,string-evidence,,,src/t1ps4/game/ai/query/throw-probe.cpp,reconstructed,compiles,,opus-night,"assert 'IsFinite(currentPoint)', function GetArcPoint, line 0x1bb (throw-probe.cpp)",2026-12-13T07:35:52
+0x02323a0,,,,,src/t1ps4/game/ai/query/throw-probe.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:35:44
+0x0232470,,,,,src/t1ps4/game/ai/query/throw-probe.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:35:44
+0x0232480,,,,,src/t1ps4/game/ai/query/throw-probe.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:35:44
 0x02326e0,SetCollectMode,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'SetCollectMode' passed with file 'open-post-generator.cpp' at 0x23272a; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
 0x0232740,SetCollectCylinder,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'SetCollectCylinder' passed with file 'open-post-generator.cpp' at 0x232792; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
 0x02356b0,,,,,src/t1ps4/game/ai/reaction/death-hint-mgr.cpp,reconstructed,compiles,,claude-opus,death-hint-mgr.cpp (TU 262): 0x80-entry process-handle registry (global g_1586be8).,2026-12-09T05:47:21

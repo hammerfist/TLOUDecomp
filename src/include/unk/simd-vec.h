@@ -169,4 +169,8 @@ void sub_0c6f650(Unk_PosRot* pOut, const Unk_Mat44& m);
 // 0 at every call seen.  Same prototype as the local declaration in nd-script-funcs.cpp (render-72).
 void sub_0cd17e0(const void *pQuat, float *pX, float *pY, float *pZ, int order);
 
+// TU 1491 (tu_1491.cpp): signed angle in degrees from a to b about axis (same prototype as the
+// definition).  Declared for throw-probe.cpp (opus-night).
+float sub_0c6fd60(const Unk_Vec4 &a, const Unk_Vec4 &b, const Unk_Vec4 &axis);
+
 #endif // UNK_SIMD_VEC_H
