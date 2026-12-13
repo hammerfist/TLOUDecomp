@@ -539,3 +539,7 @@ each 8-byte value, either in the selected entry or across the list, using the
 observed masks and branch conditions. Its layout roles remain unresolved. It
 compiles; objdiff reports `MISMATCH` (339-byte object vs. 392-byte original).
 No behavioral verification was run.
+
+`sub_0020fe0` tail-calls `FillOncePerCombatMemory` with `g_001567a00`. Its
+12-byte object matches the original, including both relocations when the
+callee is mapped to `0x20ff0`. The callee remains unreconstructed.
