@@ -1086,3 +1086,14 @@
   argument contradiction. No behavioral verification was run. The same
   implementation batch updates `sub_0021ce0` to call the confirmed name.
 - Implementation commit: `d398af8` (`Reconstruct TU16 AdjustGameTime metadata update`).
+
+### TU 16 VOX time threshold updater at 0x21f90
+
+- Reconstructed the float-to-tick conversion using the observed `300.0f`
+  multiplier, audio time query, `-0x4b0` offset, zero-to-one case, and signed
+  maximum update to `g_001566d68`.
+- Added a shared declaration for the TU16 function called by the script native.
+  ABI review found no contradiction. The TU compiles; objdiff reports a
+  size-only `MISMATCH` (81-byte object versus 79-byte original, zero differing
+  overlapping bytes). No behavioral verification was run.
+- Implementation commit: `53d0db7` (`Reconstruct TU16 VOX time threshold updater`).
