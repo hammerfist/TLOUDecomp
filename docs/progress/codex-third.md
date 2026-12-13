@@ -886,3 +886,15 @@
   `vox.cpp` compiles; objdiff reports `MISMATCH` (87-byte object vs.
   98-byte original). No behavioral verification was run.
 - Implementation commit: `ac2f316` (`Reconstruct TU16 VOX spawn helper`).
+
+### TU 16 VOX metadata table init at 0x209c0
+
+- Reconstructed allocation of the 0x1028-byte, 16-aligned metadata table under
+  context 0x1a. On success it installs the table pointers, builds the 0x18-byte
+  node pool and sentinel/free list, clears the 0x400-byte bucket area, and sets
+  the initialization byte. The function always clears 0x300 bytes at metadata
+  offset +0x54 before popping the allocator. Field roles remain unresolved.
+- ABI check found no contradiction. `vox.cpp` compiles; objdiff reports
+  `MISMATCH` (292-byte object vs. 308-byte original). No behavioral
+  verification was run.
+- Implementation commit: `e67406c` (`Reconstruct TU16 VOX metadata table init`).
