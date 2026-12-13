@@ -1521,3 +1521,15 @@ void sub_0416250(void* state, uint32_t id, int value);          // add (value !=
 bool sub_04162d0(const void* pSet, uint32_t id);                // contains
 bool sub_0416300(const void* pSet, Unk_NetSession* pSession);   // every session member in the set
 // ---- end opus-night TU 443 ----
+// ---- opus-night: TU 437 (tu_0437.cpp) ----
+// 'Net Character' vox controller (string at 0x411d60): only the vox.cpp base object, 0x328
+// bytes (operator new size [V 0x411cd6]), vtable vt_014b27e0 (+0x10 is the first slot).  The
+// base constructor / destructor are vox.cpp's sub_0026640 / sub_0026b40 (unk/player-speech.h).
+extern void* vt_014b27e0[];
+struct Unk_14b27e0
+{
+    void**  vtable;        // +0x000
+    uint8_t data[0x320];   // +0x008 vox.cpp base state (not touched here)
+};
+Unk_14b27e0* sub_0411cd0();   // 0x411cd0 factory (caller sub_03a87e0)
+// ---- end opus-night TU 437 ----

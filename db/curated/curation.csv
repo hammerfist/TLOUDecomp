@@ -6792,6 +6792,13 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0411ba0,,,"void NetInteractableManager::SetOwners(U32 userId, U32 owner0, U32 owner1)",,src/t1ps4/game/net/net-interactable-manager.cpp,reconstructed,compiles,,opus55-speech-1,Sets the owner pair and the owner frame.,2026-12-09T04:42:31
 0x0411c20,,,void NetInteractableManager::ClearOwners(U32 userId),,src/t1ps4/game/net/net-interactable-manager.cpp,reconstructed,compiles,,opus55-speech-1,Clears the owner pair.,2026-12-09T04:42:31
 0x0411c80,,,"void NetInteractableManager::SetLocked(U32 userId, bool locked)",,src/t1ps4/game/net/net-interactable-manager.cpp,reconstructed,compiles,,opus55-speech-1,Clears the owners and sets the +0x24 flag.,2026-12-09T04:42:31
+0x0411cd0,,,,,src/unsorted/tu_0437.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:31:37
+0x0411d10,,,,,src/unsorted/tu_0437.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:31:37
+0x0411d20,,,,,src/unsorted/tu_0437.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:31:37
+0x0411d40,,,,,src/unsorted/tu_0437.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:31:37
+0x0411d50,,,,,src/unsorted/tu_0437.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:31:37
+0x0411d60,,,,,src/unsorted/tu_0437.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:31:37
+0x0411d70,,,,,src/unsorted/tu_0437.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:31:37
 0x0411da0,,,,,src/unsorted/tu_0438.cpp,reconstructed,compiles,,claude-opus,"TU 438 (path unknown): network helper object (vtable 0x14b2980, global g_1520050) with a menu control handler.",2026-12-09T06:00:45
 0x0411de0,,,,,src/unsorted/tu_0438.cpp,reconstructed,compiles,,claude-opus,"TU 438 (path unknown): network helper object (vtable 0x14b2980, global g_1520050) with a menu control handler.",2026-12-09T06:00:45
 0x0411e10,,,,,src/unsorted/tu_0438.cpp,reconstructed,compiles,,claude-opus,"TU 438 (path unknown): network helper object (vtable 0x14b2980, global g_1520050) with a menu control handler. INFERRED Init: registers sub_0411da0 for menu control 0x908b3894 (AddControlClickedHandler).",2026-12-09T06:00:45
