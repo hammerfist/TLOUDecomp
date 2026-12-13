@@ -1178,3 +1178,9 @@
 - Reconstructed signed clamps for indices 0..1 and 0..2, then the pointer calculation `g_001567a00 + (firstIndex*3 + secondIndex)*0x80 + 0x54`. The relocation at `0x1512a78` resolves to `g_001567a00`; caller `0x186e0` stores this pointer for VOX setup. Field role remains unresolved.
 - ABI review found no contradiction. TU compiles; objdiff reports `MISMATCH` (49-byte object versus 77-byte original, zero differing overlapping bytes). No behavioral verification was run.
 - Implementation commit: `1b21a7d` (`Reconstruct TU16 VOX selector pair`).
+
+### TU 16 VOX metadata sync entry at 0x22430
+
+- Reconstructed acquisition of `g_1567840`, clearing `g_001568008`, the process-tree walk from `g_1769bb0.field_120` with callback `sub_0022310`, and lock release. Script entry `0x81290` discards its return value.
+- Added the shared declaration to `unk/common-audio.h`. ABI review found no contradiction. TU compiles; objdiff reports `MISMATCH` (143-byte object versus 137-byte original, zero differing overlapping bytes). No behavioral verification was run.
+- Implementation commit: `1b28535` (`Reconstruct TU16 VOX metadata sync entry`).
