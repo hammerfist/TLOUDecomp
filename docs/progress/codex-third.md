@@ -943,3 +943,17 @@
   original). No behavioral verification was run. `tlou.py check` reports
   pre-existing missing markers in another agent's cutscene file.
 - Implementation commit: `25300d1` (`Reconstruct TU16 combat memory clear dispatch`).
+
+### TU 16 VOX metadata updater at 0x2b520
+
+- Reconstructed selection of the 0x18-byte entry matching the supplied selector,
+  fallback lookup through the character VOX table, and masked updates to byte
+  `+7` of each 8-byte value. The no-selector path scans every list item. Field
+  roles remain unresolved; no name was added. The callback target is kept
+  out-of-line to preserve the original function boundary.
+- ABI check found no argument contradiction. `vox.cpp` compiles; objdiff reports
+  `MISMATCH` (339-byte object vs. 392-byte original). `tlou.py check` still
+  reports the two existing missing markers in another agent's cutscene file
+  (`0x754f00`, `0x754f40`); it added no errors for this TU. No behavioral
+  verification was run. No shared headers changed.
+- Implementation commit: `400744c` (`Reconstruct TU16 VOX metadata updater`).
