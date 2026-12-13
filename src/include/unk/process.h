@@ -152,7 +152,9 @@ struct Unk_1524a70_18
     I64   field_38;        // +0x38 [V] frame stamp copied to NdInteractControl +0x20 / +0x28 (interactable.cpp 0x2d1edb; o55-gint-2)
     U8    pad_40[0x58 - 0x40];
     I32   field_58;        // +0x58 [V] frame stamp stored in NdInteractControl +0x38 (interactable.cpp 0x2d2126; o55-gint-2)
-    U8    pad_5c[0x90 - 0x5c];
+    U8    pad_5c[0x64 - 0x5c];
+    I32   field_64;        // +0x64 [V] ticks of the last frame (/ 300: seconds) (TU 91 0x88a57; opus-night)
+    U8    pad_68[0x90 - 0x68];
     Clock field_90;        // +0x090 [V] clock given to PersistentEvent processes (m_frame read at +0xa0)
     U8    pad_d8[0x120 - 0xd8];
     Clock field_120;       // +0x120 [I] clock whose m_frame (+0x130) is read by 0xa750c0/0xa75110

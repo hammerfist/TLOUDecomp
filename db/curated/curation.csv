@@ -1016,6 +1016,11 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0088850,,,,,,unanalyzed,none,,opus55-nav-1,"UNRESOLVED (opus55-nav-1): slot 2; remaps a prop id for the owner (Self, sub_0a6f4d0, sub_049c950/sub_049e590 flags, owner +0x30 ids 0xbd6255e7/0x179bf7e7/0x14b9c02) through LookupPointer tables 0x9cb6ad64 and 0xecf46f98 indexed by 0x156aad0 +0xc / +0x14 (sub_0810ac0 vs 0x1647ac4). Not reconstructed.",2026-12-09T04:12:45
 0x00889f0,,,Unk_GamePropControl::~Unk_GamePropControl(),,src/t1ps4/game/prop-control.cpp,reconstructed,compiles,,opus55-nav-1,slot 0: tail to base destructor 0x7a80d0,2026-12-09T04:12:45
 0x0088a00,,,void Unk_GamePropControl::~Unk_GamePropControl() [deleting],,src/t1ps4/game/prop-control.cpp,reconstructed,compiles,,opus55-nav-1,base destructor then operator delete,2026-12-09T04:12:45
+0x0088a20,,,,,src/unsorted/tu_0091.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:19:08
+0x0088a30,,,,,src/unsorted/tu_0091.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:19:08
+0x0088b30,,,,,src/unsorted/tu_0091.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:19:08
+0x0088c30,,,,,src/unsorted/tu_0091.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:19:08
+0x0088c40,,,,,src/unsorted/tu_0091.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:19:08
 0x0088ca0,,,,,src/t1ps4/game/game-inventory.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:07:45
 0x0088d00,,,,,src/t1ps4/game/game-inventory.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:07:45
 0x0088ea0,,,,,src/t1ps4/game/game-inventory.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:07:45
@@ -14158,6 +14163,8 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x069f550,MultiProjectileBulletInstant::~MultiProjectileBulletInstant,string-evidence,,game/weapon,src/t1ps4/game/weapon/multi-projectile-bullet-instant.cpp,reconstructed,compiles,medium,play-3,evidence: vtable 0x14cfb88 slot 0 is the complete-object destructor (D1): slot 1 ends in a tail call to the deallocator sub_0c81050; vtable named by: type record 0x160f8c8 name 'MultiProjectileBulletInstant' parent 'ProjectileBase'; inlined constructor in factory sub_069d240; sizeof=0x480,2026-12-12T16:45:13
 0x069f590,MultiProjectileBulletInstant::~MultiProjectileBulletInstant [deleting],string-evidence,,game/weapon,src/t1ps4/game/weapon/multi-projectile-bullet-instant.cpp,reconstructed,compiles,medium,play-3,evidence: vtable 0x14cfb88 slot 1 is the deleting destructor (D0): slot 1 ends in a tail call to the deallocator sub_0c81050; vtable named by: type record 0x160f8c8 name 'MultiProjectileBulletInstant' parent 'ProjectileBase'; inlined constructor in factory sub_069d240; sizeof=0x480,2026-12-12T16:45:13
 0x069f5e0,,,,game/weapon,src/t1ps4/game/weapon/multi-projectile-bullet-instant.cpp,reconstructed,compiles,,play-3,,2026-12-12T16:45:13
+0x069f660,,,,,src/unsorted/tu_0672.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:19:08
+0x069f740,,,,,src/unsorted/tu_0672.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:19:08
 0x069f840,,,,game/weapon,src/t1ps4/game/weapon/projectile-rendering.cpp,reconstructed,compiles,,render-45,,2026-12-11T18:12:15
 0x069f890,RenderGrenadeArc,string-evidence,"void RenderGrenadeArc(Unk_GfxContext* pCtx, const Unk_RenderViewCtx* pView)",game/weapon,src/t1ps4/game/weapon/projectile-rendering.cpp,reconstructed,compiles,medium,render-86,evidence: __FUNCTION__ string 'RenderGrenadeArc' passed with file 'projectile-rendering.cpp' at 0x69f9fe; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-12T12:10:47
 0x06a0210,,,,game/weapon,src/t1ps4/game/weapon/projectile-rendering.cpp,reconstructed,compiles,,render-45,,2026-12-11T18:12:15
