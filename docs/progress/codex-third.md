@@ -1110,4 +1110,3 @@
   still reports two unrelated missing markers in another agent's cutscene file.
 - Implementation commit: `47651bc0ee4424e3cd54f59c452cca85d7e45767`
   (`Reconstruct TU16 VOX string dispatch`).
-
