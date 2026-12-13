@@ -1695,6 +1695,23 @@ uint8_t *sub_00223b0(int32_t index)
     return g_001567a00 + (size_t)index * 0x80 + 0x354;
 }
 
+// @func 0x00223e0
+// Clamps two indices and returns a 0x80-byte VOX metadata record field.
+uint8_t *sub_00223e0(int32_t firstIndex, int32_t secondIndex)
+{
+    if (firstIndex < 0) {
+        firstIndex = 0;
+    } else if (firstIndex > 1) {
+        firstIndex = 1;
+    }
+    if (secondIndex < 0) {
+        secondIndex = 0;
+    } else if (secondIndex > 2) {
+        secondIndex = 2;
+    }
+    return g_001567a00 + ((size_t)firstIndex * 3 + (size_t)secondIndex) * 0x80 + 0x54;
+}
+
 // @func 0x0020290
 // Tail thunk that seeds the state block with seed 0.
 void sub_0020290(void)

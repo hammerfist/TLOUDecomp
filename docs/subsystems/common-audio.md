@@ -676,3 +676,12 @@ pointer for the VOX setup path; the returned field's role is unresolved. ABI
 review found no contradiction. The TU compiles; objdiff reports `MISMATCH`
 (37-byte object versus 46-byte original, with zero differing overlapping
 bytes). No behavioral verification was run.
+
+`sub_00223e0` clamps its first signed input to 0..1 and second to 0..2, then
+returns `g_001567a00 + (firstIndex*3 + secondIndex)*0x80 + 0x54`. The caller
+`sub_00186e0` supplies the first index as 1 on one VOX setup path and stores
+the returned pointer. The relocation at `0x1512a78` resolves to
+`g_001567a00`; the returned field's role remains unresolved. ABI review found
+no contradiction. The TU compiles; objdiff reports `MISMATCH` (49-byte object
+versus 77-byte original, with zero differing overlapping bytes). No behavioral
+verification was run.
