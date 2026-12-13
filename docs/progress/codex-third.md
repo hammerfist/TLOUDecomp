@@ -862,3 +862,18 @@
   size-only `MISMATCH` (object 224 bytes, original 216). No behavioral
   verification was run.
 - Implementation commit: `a46e781` (`Reconstruct TU16 vox lookup state refresh`).
+
+### TU 16 VOX initialization at 0x20380
+
+- Reconstructed the one-time initialization guard, observer string ids, memory
+  sizing assertion, scoped allocator setup, process spawn/metadata path, two
+  hash-table backing pools and their sentinel/free-list links, cache allocation,
+  and registration of the VOX and script observers. Added shared declarations
+  for the observed globals and cross-TU calls.
+- Name evidence is the embedded assert function string `VoxInitialize`. ABI
+  check found no contradiction. `vox.cpp` compiles; objdiff reports
+  `MISMATCH` (1245-byte object vs. 1474-byte original). No behavioral
+  verification was run. `sub_00209c0` remains an unreconstructed dependency.
+- `tlou.py check` still reports the existing cutscene marker errors in another
+  agent's work; this change adds no check errors.
+- Implementation commit: `5bab653` (`Reconstruct TU16 VoxInitialize`).
