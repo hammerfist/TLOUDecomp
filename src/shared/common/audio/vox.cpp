@@ -1683,6 +1683,18 @@ void sub_0022380(void)
     sub_0a7a750(&g_1769bb0, g_1769bb0.field_120, sub_0022310, 0);
 }
 
+// @func 0x00223b0
+// Clamps the selector to 0..2 and returns its 0x80-byte metadata record field.
+uint8_t *sub_00223b0(int32_t index)
+{
+    if (index < 0) {
+        index = 0;
+    } else if (index > 2) {
+        index = 2;
+    }
+    return g_001567a00 + (size_t)index * 0x80 + 0x354;
+}
+
 // @func 0x0020290
 // Tail thunk that seeds the state block with seed 0.
 void sub_0020290(void)

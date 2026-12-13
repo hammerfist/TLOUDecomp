@@ -669,3 +669,10 @@ paths. It then calls `SyncVoxVoice`, `sub_00301d0`, and walks
 The TU compiles; objdiff reports a size-only `MISMATCH` (554-byte object versus
 570-byte original, zero differing overlapping bytes). ABI review found no
 contradiction. No behavioral verification was run.
+
+`sub_00223b0` clamps its signed input to 0..2 and returns the corresponding
+address at `g_001567a00 + index*0x80 + 0x354`. Caller `sub_00186e0` stores the
+pointer for the VOX setup path; the returned field's role is unresolved. ABI
+review found no contradiction. The TU compiles; objdiff reports `MISMATCH`
+(37-byte object versus 46-byte original, with zero differing overlapping
+bytes). No behavioral verification was run.
