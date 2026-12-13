@@ -1284,6 +1284,16 @@ void sub_0021780(void)
     sub_0af1550(&g_181dc20, 0, false, false, 0.0f);
 }
 
+// @func 0x0021800
+const void *sub_0021800(U32 id)
+{
+    const void *module = LookupVoxInfo(id);
+    if (module == 0 || *(const U32 *)((const uint8_t *)module - 4) != 0xe3825e8d) {
+        return 0;
+    }
+    return module;
+}
+
 // @func 0x0023970
 bool sub_0023970(Process *process, void *pData)
 {

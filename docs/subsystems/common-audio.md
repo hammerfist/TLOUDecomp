@@ -540,6 +540,12 @@ observed masks and branch conditions. Its layout roles remain unresolved. It
 compiles; objdiff reports `MISMATCH` (339-byte object vs. 392-byte original).
 No behavioral verification was run.
 
+`sub_0021800` returns the pointer from `LookupVoxInfo(id)` only when the dword
+immediately before it is `0xe3825e8d`; otherwise it returns null. The
+address-based helper compiles; objdiff reports a size-only `MISMATCH` (36-byte
+object versus 27-byte original, with no differing overlapping bytes). ABI
+review found no contradiction. No behavioral verification was run.
+
 `sub_0020fe0` tail-calls `FillOncePerCombatMemory` with `g_001567a00`. Its
 12-byte object matches the original, including both relocations when the
 callee is mapped to `0x20ff0`. The callee remains unreconstructed.
