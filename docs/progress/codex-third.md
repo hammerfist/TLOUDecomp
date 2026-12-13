@@ -898,3 +898,13 @@
   `MISMATCH` (292-byte object vs. 308-byte original). No behavioral
   verification was run.
 - Implementation commit: `e67406c` (`Reconstruct TU16 VOX metadata table init`).
+
+### TU 16 VOX shutdown routine at 0x20b00
+
+- Reconstructed the dialog manager clear, remap/action observer shutdown calls,
+  process kill and handle reset, and conditional clear of the VOX initialized
+  bit. Added the shared declaration for the dialog manager helper.
+- No name evidence or discovered callers were found. ABI check found no
+  contradiction. `vox.cpp` compiles; objdiff reports `MISMATCH` (76-byte
+  object vs. 89-byte original). No behavioral verification was run.
+- Implementation commit: `305dfa7` (`Reconstruct TU16 VOX shutdown routine`).
