@@ -1052,7 +1052,8 @@ void sub_0020bb0(void *metadata)
 
 void ClearOncePerCombatMemory(void *metadata);
 void sub_002df70(void *context, U32 nameId, U32 typeId, U64 value);
-void sub_002b520(void *entry, U32 mask, U32 expectedType, U32 flags);
+// Keep the callback targets out of line, as they are in the original TU.
+void sub_002b520(void *entry, U32 mask, U32 expectedType, U32 selector) __attribute__((noinline));
 
 // @func 0x0020db0
 void sub_0020db0(void)
@@ -1116,6 +1117,89 @@ void sub_002df70(void *context, U32 nameId, U32 typeId, U64 value)
         return;
     }
     sub_002b520((void *)(uintptr_t)value, 0x40, 0, 0);
+}
+
+// @func 0x002b520
+void sub_002b520(void *entry, U32 mask, U32 expectedType, U32 selector)
+{
+    if (entry == 0) {
+        return;
+    }
+
+    const uint8_t setBits = (uint8_t)expectedType & 0xe0;
+    uint8_t updateMask = (uint8_t)mask;
+
+    if (selector != 0) {
+        const int8_t itemCount = *(const int8_t *)((const uint8_t *)entry + 0x17);
+        const uint8_t *selected = 0;
+        if (itemCount != 0) {
+            const uint8_t *items = *(const uint8_t *const *)((const uint8_t *)entry + 0x20);
+            if (items != 0) {
+                if (itemCount > 0) {
+                    for (int32_t i = 0; i < itemCount; ++i) {
+                        const uint8_t *item = items + (size_t)i * 0x18;
+                        if (VoxTypesMatch(*(const U32 *)item, selector)) {
+                            selected = item;
+                            break;
+                        }
+                    }
+                }
+            } else {
+                Unk_VoxCharacter *character = sub_001eb50(selector);
+                if (character != 0) {
+                    selected = (const uint8_t *)sub_0bbdbf0(
+                        character->field_08,
+                        *(const U32 *)((const uint8_t *)entry + 8));
+                }
+            }
+        } else {
+            Unk_VoxCharacter *character = sub_001eb50(selector);
+            if (character != 0) {
+                selected = (const uint8_t *)sub_0bbdbf0(
+                    character->field_08,
+                    *(const U32 *)((const uint8_t *)entry + 8));
+            }
+        }
+
+        updateMask |= 0x1f;
+        updateMask ^= 0xe0;
+        if (!VoxTypesMatch(*(const U32 *)selected, selector)) {
+            return;
+        }
+        uint8_t *flags = *(uint8_t **)(selected + 0x10);
+        const int32_t flagCount = *(const int32_t *)(selected + 0x0c);
+        if (flags == 0 || flagCount <= 0) {
+            return;
+        }
+        for (int32_t i = 0; i < flagCount; ++i) {
+            uint8_t *flag = flags + (size_t)i * 8 + 7;
+            *flag = (*flag & updateMask) | setBits;
+        }
+        return;
+    }
+
+    const uint8_t *items = *(const uint8_t *const *)((const uint8_t *)entry + 0x20);
+    if (items == 0) {
+        return;
+    }
+    const int8_t itemCount = *(const int8_t *)((const uint8_t *)entry + 0x17);
+    if (itemCount <= 0) {
+        return;
+    }
+    updateMask |= 0x1f;
+    updateMask ^= 0xe0;
+    for (int32_t i = 0; i < itemCount; ++i) {
+        const uint8_t *item = items + (size_t)i * 0x18;
+        uint8_t *flags = *(uint8_t *const *)(item + 0x10);
+        const int32_t flagCount = *(const int32_t *)(item + 0x0c);
+        if (flags == 0 || flagCount <= 0) {
+            continue;
+        }
+        for (int32_t j = 0; j < flagCount; ++j) {
+            uint8_t *flag = flags + (size_t)j * 8 + 7;
+            *flag = (*flag & updateMask) | setBits;
+        }
+    }
 }
 
 // @func 0x001f600

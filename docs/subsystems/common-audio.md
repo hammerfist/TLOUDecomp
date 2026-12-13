@@ -529,5 +529,13 @@ the assertion strings. It compiles with `MISMATCH` (569-byte object versus
 
 `sub_002df70` acts only when the callback type id is `0xe3825e8d`; then it
 passes the callback's 64-bit value and mask `0x40` to `sub_002b520`. It compiles
-with `MISMATCH` (26-byte object versus 29-byte original). `sub_002b520` remains
-an unreconstructed dependency. No behavioral verification was run.
+with `MISMATCH` (26-byte object versus 29-byte original). The callback's
+`sub_002b520` dependency is reconstructed below. No behavioral verification
+was run.
+
+`sub_002b520` selects a matching 0x18-byte entry or looks up the selected
+character's entry through its VOX table. It updates bit fields at byte `+7` of
+each 8-byte value, either in the selected entry or across the list, using the
+observed masks and branch conditions. Its layout roles remain unresolved. It
+compiles; objdiff reports `MISMATCH` (339-byte object vs. 392-byte original).
+No behavioral verification was run.
