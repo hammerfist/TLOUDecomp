@@ -917,3 +917,15 @@
   `MISMATCH` (45-byte object and original, 17 differing bytes). No behavioral
   verification was run.
 - Implementation commit: `efcaff5` (`Reconstruct TU16 VOX process handle cleanup`).
+
+### TU 16 task-graph VOX flags at 0x20ba0 and 0x20bb0
+
+- Reconstructed the metadata-address tail wrapper and its task-graph scan.
+  The scan tests seven observed masks, includes the tension-level comparison
+  for the first output byte, writes seven VOX state bytes, and clears
+  `g_001566e00`. Added task-graph and tension includes plus the output-byte
+  declarations in `unk/common-audio.h`.
+- ABI checks found no contradiction. `vox.cpp` compiles. ObjDiff reports
+  `MISMATCH` for the wrapper (5-byte object vs. 12-byte original) and updater
+  (499-byte object vs. 497-byte original). No behavioral verification was run.
+- Implementation commit: `09779cc` (`Reconstruct TU16 task-graph VOX flags`).
