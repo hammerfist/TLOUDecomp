@@ -1165,3 +1165,10 @@
 - Reconstructed the duplicate state-block clear and process-tree tail call using callback `sub_0022310`; no callers are recorded.
 - ABI review found no contradiction. TU compiles; objdiff reports `MISMATCH` (both objects are 47 bytes, with 8 differing bytes in relocation/load sequence). No behavioral verification was run.
 - Implementation commit: `bef242a` (`Reconstruct TU16 VOX sync wrapper at 0x22380`).
+
+### TU 16 VOX selector pointer at 0x223b0
+
+- Reconstructed the signed 0..2 clamp and pointer calculation `g_001567a00 + index*0x80 + 0x354`. Caller `0x186e0` stores the returned pointer for VOX setup; the field role remains unresolved.
+- ABI review found no contradiction. TU compiles; objdiff reports `MISMATCH` (37-byte object versus 46-byte original, zero differing overlapping bytes). No behavioral verification was run.
+- Global `tlou.py check` still reports the two pre-existing missing markers at `0x754f00` and `0x754f40` in another agent's cutscene file.
+- Implementation commit: `d87c785d95a7f6f95f16d244f5166ac660ba7404` (`Reconstruct TU16 VOX selector pointer`).
