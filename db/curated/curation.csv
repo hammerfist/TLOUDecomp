@@ -1016,7 +1016,43 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0088850,,,,,,unanalyzed,none,,opus55-nav-1,"UNRESOLVED (opus55-nav-1): slot 2; remaps a prop id for the owner (Self, sub_0a6f4d0, sub_049c950/sub_049e590 flags, owner +0x30 ids 0xbd6255e7/0x179bf7e7/0x14b9c02) through LookupPointer tables 0x9cb6ad64 and 0xecf46f98 indexed by 0x156aad0 +0xc / +0x14 (sub_0810ac0 vs 0x1647ac4). Not reconstructed.",2026-12-09T04:12:45
 0x00889f0,,,Unk_GamePropControl::~Unk_GamePropControl(),,src/t1ps4/game/prop-control.cpp,reconstructed,compiles,,opus55-nav-1,slot 0: tail to base destructor 0x7a80d0,2026-12-09T04:12:45
 0x0088a00,,,void Unk_GamePropControl::~Unk_GamePropControl() [deleting],,src/t1ps4/game/prop-control.cpp,reconstructed,compiles,,opus55-nav-1,base destructor then operator delete,2026-12-09T04:12:45
-0x008a010,FillHudInventoryState,string-evidence,,,,named,none,medium,lead,evidence: __FUNCTION__ string 'FillHudInventoryState' passed with file 'game-inventory.cpp' at 0x8a19e; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-08T07:20:16
+0x0088ca0,,,,,src/t1ps4/game/game-inventory.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:07:45
+0x0088d00,,,,,src/t1ps4/game/game-inventory.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:07:45
+0x0088ea0,,,,,src/t1ps4/game/game-inventory.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:07:45
+0x0088ed0,,,,,src/t1ps4/game/game-inventory.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:07:45
+0x0088f30,,,,,src/t1ps4/game/game-inventory.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:07:45
+0x0089060,,,,,src/t1ps4/game/game-inventory.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:07:45
+0x00890a0,,,,,src/t1ps4/game/game-inventory.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:07:45
+0x00892a0,,,,,src/t1ps4/game/game-inventory.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:07:45
+0x0089490,,,,,src/t1ps4/game/game-inventory.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:07:45
+0x0089500,,,,,src/t1ps4/game/game-inventory.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:07:45
+0x0089540,,,,,src/t1ps4/game/game-inventory.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:07:45
+0x0089580,,,,,src/t1ps4/game/game-inventory.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:07:45
+0x0089590,,,,,src/t1ps4/game/game-inventory.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:07:45
+0x00895a0,,,,,src/t1ps4/game/game-inventory.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:07:45
+0x0089660,,,,,src/t1ps4/game/game-inventory.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:07:45
+0x00897a0,,,,,src/t1ps4/game/game-inventory.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:07:45
+0x0089850,,,,,src/t1ps4/game/game-inventory.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:07:45
+0x00898f0,,,,,src/t1ps4/game/game-inventory.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:07:45
+0x0089950,,,,,src/t1ps4/game/game-inventory.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:07:45
+0x0089a10,,,,,src/t1ps4/game/game-inventory.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:07:45
+0x0089ad0,,,,,src/t1ps4/game/game-inventory.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:07:45
+0x0089b50,,,,,src/t1ps4/game/game-inventory.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:07:45
+0x0089b60,,,,,src/t1ps4/game/game-inventory.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:07:45
+0x0089b70,,,,,src/t1ps4/game/game-inventory.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:07:45
+0x0089bd0,,,,,src/t1ps4/game/game-inventory.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:07:45
+0x0089c30,,,,,src/t1ps4/game/game-inventory.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:07:45
+0x0089d40,,,,,src/t1ps4/game/game-inventory.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:07:45
+0x0089d70,,,,,src/t1ps4/game/game-inventory.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:07:45
+0x0089eb0,,,,,src/t1ps4/game/game-inventory.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:07:45
+0x0089f40,,,,,src/t1ps4/game/game-inventory.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:07:45
+0x0089fc0,,,,,src/t1ps4/game/game-inventory.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:07:45
+0x008a010,FillHudInventoryState,string-evidence,,,src/t1ps4/game/game-inventory.cpp,reconstructed,compiles,medium,opus-night,evidence: __FUNCTION__ string 'FillHudInventoryState' passed with file 'game-inventory.cpp' at 0x8a19e; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-13T08:07:45
+0x008a890,,,,,src/t1ps4/game/game-inventory.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:07:45
+0x008a8b0,,,,,src/t1ps4/game/game-inventory.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:07:45
+0x008a8e0,,,,,src/t1ps4/game/game-inventory.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:07:45
+0x008aa00,,,,,src/t1ps4/game/game-inventory.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:07:45
+0x008aa20,,,,,src/t1ps4/game/game-inventory.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:07:45
 0x008aa40,,,,t1ps4/game/ai,src/t1ps4/game/ai/ai-process.cpp,matched,byte-matched,,o55-gaip-1,role: AI script observer complete destructor (empty); build: MATCH (clang 3.8.1 and default),2026-12-10T10:31:38
 0x008aa50,,,,t1ps4/game/ai,src/t1ps4/game/ai/ai-process.cpp,reconstructed,compiles,,o55-gaip-1,role: register the AI script observer (GameInitInternal) [I]; build: MATCH* (clang 3.8.1),2026-12-10T10:31:38
 0x008aa60,AiProcess::$TypeFactory,string-evidence,,t1ps4/game/ai,src/t1ps4/game/ai/ai-process.cpp,reconstructed,compiles,high,o55-gaip-1,evidence: type record 0x156f5f8 built at 0x8babf; build: MATCH* (clang 3.8.1),2026-12-10T10:31:38
@@ -2559,6 +2595,28 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x016beb0,,,,,src/unsorted/tu_0186.cpp,reconstructed,compiles,,claude-opus,"TU 186 (path unknown): abstract finite-state-machine owner (vtable 0x1492a28): machine at +0x08, owner at +0x68.",2026-12-09T05:59:28
 0x016bec0,,,,,src/unsorted/tu_0186.cpp,reconstructed,compiles,,claude-opus,"TU 186 (path unknown): abstract finite-state-machine owner (vtable 0x1492a28): machine at +0x08, owner at +0x68.",2026-12-09T05:59:28
 0x016bed0,,,,,src/unsorted/tu_0186.cpp,reconstructed,compiles,,claude-opus,"TU 186 (path unknown): abstract finite-state-machine owner (vtable 0x1492a28): machine at +0x08, owner at +0x68.",2026-12-09T05:59:28
+0x016bee0,,,,,src/unsorted/tu_0187.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:07:45
+0x016bf60,,,,,src/unsorted/tu_0187.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:07:45
+0x016bf70,,,,,src/unsorted/tu_0187.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:07:45
+0x016bf80,,,,,src/unsorted/tu_0187.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:07:45
+0x016bfc0,,,,,src/unsorted/tu_0187.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:07:45
+0x016bfd0,,,,,src/unsorted/tu_0187.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:07:45
+0x016bfe0,,,,,src/unsorted/tu_0187.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:07:45
+0x016bff0,,,,,src/unsorted/tu_0187.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:07:45
+0x016c000,,,,,src/unsorted/tu_0187.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:07:45
+0x016c010,,,,,src/unsorted/tu_0187.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:07:45
+0x016c020,,,,,src/unsorted/tu_0187.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:07:45
+0x016c030,,,,,src/unsorted/tu_0187.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:07:45
+0x016c040,,,,,src/unsorted/tu_0187.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:07:45
+0x016c050,,,,,src/unsorted/tu_0187.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:07:45
+0x016c060,,,,,src/unsorted/tu_0187.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:07:45
+0x016c070,,,,,src/unsorted/tu_0187.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:07:45
+0x016c080,,,,,src/unsorted/tu_0187.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:07:45
+0x016c090,,,,,src/unsorted/tu_0187.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:07:45
+0x016c0a0,,,,,src/unsorted/tu_0187.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:07:45
+0x016c0b0,,,,,src/unsorted/tu_0187.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:07:45
+0x016c0c0,,,,,src/unsorted/tu_0187.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:07:45
+0x016c0d0,,,,,src/unsorted/tu_0187.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:07:45
 0x016c0e0,,,"const void* Unk_PickUpController::sub_016c0e0(U32, U32) const",game/ai/controller,src/t1ps4/game/ai/controller/pick-up-controller.cpp,reconstructed,emulation-tested,medium,o55-gctl-1,"role: DC record named by entry key of DC map mapId (LookupPointer), this unused [I]; build: MISMATCH (LookupPointer tail-called in rebuild; clang 3.8.1)",2026-12-10T10:36:51
 0x016c130,,,const float* sub_016c130(const void*),game/ai/controller,src/t1ps4/game/ai/controller/pick-up-controller.cpp,reconstructed,emulation-tested,medium,o55-gctl-1,role: entry (p+0x18) of DC map 0xa24498ec; prototype from game-ai.h; build: MATCH* (clang 3.8.1),2026-12-10T10:36:06
 0x016c170,,,Unk_PickUpParams::Unk_PickUpParams(),game/ai/controller,src/t1ps4/game/ai/controller/pick-up-controller.cpp,reconstructed,emulation-tested,medium,o55-gctl-1,role: pick-up request constructor (0xf0 bytes); build: MISMATCH (second zero arg of sub_0a7b8e0 UNRESOLVED; clang 3.8.1),2026-12-10T10:36:06

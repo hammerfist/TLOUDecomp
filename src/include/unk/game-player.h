@@ -2524,23 +2524,35 @@ Unk_ProcessFrames sub_04b92b0(const void* pRec);   // 0x4b92b0 min(0, +0x4398 - 
 struct Unk_InvStore
 {
     Unk_InvStore();                  // 0x88ca0
-    uint8_t  pad_00[0x14];
+    Unk_ProcessHandleRec* m_pOwnerRec;   // +0x00 [V 0x88e84] owner process handle record (+0x78), resolved by 0x890a0
+    uint32_t m_ownerId;              // +0x08 [V 0x88e87] owner process id (+0x8c)
+    uint32_t pad_0c;
+    uint32_t m_tableId;              // +0x10 [V 0x88d18] DC id of the item table (Unk_InvItemTable)
     uint32_t m_ids[0x38];            // +0x14 [V 0x88eb0]
     uint16_t m_counts[0x38];         // +0xf4 [V 0x8956d]
-    uint8_t  pad_164[0x1d8 - 0x164];
+    uint16_t m_164[0x38];            // +0x164 [V 0x89044] running total of amounts added (TU 92) [I role]
+    uint8_t  pad_1d4[0x1d8 - 0x1d4];
+};
+// Random amount of an item (TU 92, 0x89060): m_base + rand * m_range [V 0x89068..0x89095].
+struct Unk_InvAmountRange
+{
+    int32_t m_base;    // +0x00
+    int32_t m_range;   // +0x04
 };
 // Item table (DC 0x8085ccc0 in network games, else 0xa4e73537): entries of 0x58 bytes.
 struct Unk_InvItem
 {
     uint32_t m_id;           // +0x00 [V 0x45a0b0]
-    uint8_t  pad_04[0xc];
+    uint32_t pad_04;
+    uint32_t m_08;           // +0x08 [V 0x8aa00] id used instead of m_id when nonzero [I]
+    uint32_t m_0c;           // +0x0c [V 0x8aa20] id, 0 = use the caller's default [I]
     uint32_t m_kind;         // +0x10 [V 0x4605b0] 0, 2, 3 compared (2: recipe / melee item [I])
     uint32_t m_14;           // +0x14 [V 0x45a040] second id
     uint8_t  pad_18[4];
     int32_t  m_1c;           // +0x1c [V 0x45a7b8] capacity used without a player [I]
-    uint8_t  pad_20[4];
+    int32_t  m_20;           // +0x20 [V 0x898d9] count limit tested by 0x89850
     int32_t  m_24;           // +0x24 [V 0x460bc9] amount of one crafted pack [I]
-    uint8_t  pad_28[8];
+    Unk_InvAmountRange m_amount;   // +0x28 [V 0x89068] random amount, read as one 8-byte value
     uint32_t m_category;     // +0x30 [V 0x45a280] 0 = not counted by the 16-bit masks
     uint32_t m_34;           // +0x34 [V 0x4606a1] sound id (sub_06c3ac0)
     uint8_t  pad_38[0x18];
@@ -2629,6 +2641,19 @@ void        sub_0089ad0(const Unk_InvStore* self, void* pSave);               //
 const uint16_t* sub_0089b60(const Unk_InvStore* self);                            // 0x89b60 &m_counts
 int32_t     sub_0089d40(const Unk_InvStore* self, uint32_t id);               // 0x89d40 capacity [I]
 void        sub_008a8b0(Unk_InvStore* self);                                  // 0x8a8b0 clear the counts
+// ---- opus-night: the rest of game-inventory.cpp (TU 92) [V abi + bodies]; roles [I] ----
+struct Unk_InvTransfer { uint32_t m_id; int32_t m_amount; };   // 0x89d70 output pair [V 0x89e49]
+int32_t     sub_0089060(const Unk_InvItem* pItem);                            // 0x89060 random amount m_28 + rand * m_2c
+int32_t     sub_00890a0(const Unk_InvStore* self, uint32_t slot, const Unk_InvItem* pItem);   // 0x890a0 capacity of a slot (pItem NULL: table entry)
+const Unk_InvItem* sub_0089b70(const Unk_InvStore* self, uint32_t id);        // 0x89b70 table entry whose m_14 is id
+const Unk_InvItem* sub_0089bd0(const Unk_InvStore* self, uint32_t id);        // 0x89bd0 same body as 0x88ed0
+int32_t     sub_0089c30(const Unk_InvStore* self);                            // 0x89c30 number of nonzero counts
+uint32_t    sub_0089d70(Unk_InvStore* self, Unk_InvStore* pDst, Unk_InvTransfer* pOut, uint32_t maxOut);   // 0x89d70 move items into pDst
+bool        sub_0089eb0(const Unk_InvStore* self, const Unk_InvStore* pOther);   // 0x89eb0 pOther has room for an item self holds
+int32_t     sub_008a890(const Unk_InvStore* self, int32_t slot);              // 0x8a890 m_164[slot], -1 out of range
+void        sub_008a8e0(Unk_InvStore* self, const Unk_InvStore* pOther);      // 0x8a8e0 copy (returns nothing [V])
+uint32_t    sub_008aa20(const Unk_InvItem* pItem, uint32_t def);              // 0x8aa20 m_0c, else def
+// ---- end opus-night ----
 
 // This TU's functions called from other files.
 bool        sub_0459bc0(Character* pPlayer, bool force);                      // 0x459bc0

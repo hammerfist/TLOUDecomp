@@ -421,6 +421,10 @@ struct Unk_15198f8
 {
     I32       sub_00727f0();
     const U8* sub_0072830();   // float +0x7c: amount scale [V 0x2c0bf4]
+    bool      sub_0073190();   // 0x73190 (TU 78) bool in al; FillHudInventoryState then posts message 0x93adae21 [V 0x8a835] (opus-night)
+
+    U8        pad_00[0x24];
+    I32       m_24;            // +0x24 [V 0x8a85e, 0x8a879] context-process clock frame stored by FillHudInventoryState (opus-night)
 };
 extern Unk_15198f8 g_15198f8;
 
