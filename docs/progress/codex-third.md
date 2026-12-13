@@ -977,3 +977,13 @@
   for all 12 bytes with both relocations verified. No behavioral verification
   was run. No shared headers changed.
 - Implementation commit: `b7a52be` (`Reconstruct TU16 game memory clear wrapper`).
+
+### TU 16 game-memory fill wrapper at 0x21440
+
+- Reconstructed the no-argument tail-call wrapper to `FillOncePerGameMemory`,
+  passing `g_001567a00`. It has no name evidence; the callee remains
+  unreconstructed.
+- ABI check found no contradiction. `vox.cpp` compiles; objdiff reports `MATCH`
+  for all 12 bytes with both relocations verified. No behavioral verification
+  was run. No shared headers changed.
+- Implementation commit: `e06b0b7` (`Reconstruct TU16 game memory fill wrapper`).
