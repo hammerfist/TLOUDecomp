@@ -1411,4 +1411,10 @@ extern Unk_CameraConfig g_158aeb0;
 // [I] Camera request from the multiplayer menu at 0x37214d.
 bool sub_074e7d0(Unk_CameraManager*, Unk_CameraConfigRef, U32, const Unk_CameraBlend*, const Unk_CameraStartInfo*);
 
+// ---- opus-night: TU 973 ----
+// 0x955a80 (TU 973, called by camera-manager.cpp 0x74bfd0 / 0x74efb0 for each list node): true
+// when the node's camera is gone, faded out, or its vf_210 says so.  Role INFERRED.
+bool sub_0955a80(Unk_CameraListNode* pNode);   // 0x955a80
+// ---- end opus-night ----
+
 #endif // UNK_CAMERA_H

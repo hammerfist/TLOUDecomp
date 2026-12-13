@@ -3,6 +3,7 @@
 #pragma once
 
 #include "unk/game-menu.h"
+#include "../../shared/corelib/memory/allocator-pool.h"   // Unk_AllocatorPool_14f47b0 (g_16786d0 +0x3b0)
 
 // [V] Fields assigned by InitControlSettings, 0x337690. Offsets named in hex.
 struct Unk_151b7f8
@@ -800,22 +801,44 @@ void sub_0338380(Control* c, Unk_MenuControlSettings* settings);
 
 // [V 0x35ecb0, 0x35ed60] fields referenced by the control's preview callbacks.
 // TU 861 callback parameters inferred at these sites.
+// Defined in TU 861 (0x84b980..0x84bba1, src/unsorted/tu_0861.cpp): constructor 0x84b980,
+// destructor 0x84ba90, static initialiser 0x84bb70.  Every function of its API there returns 0.
 struct Unk_16786d0
 {
-    uint8_t pad_00[0x390], m_390, pad_391[0x17];
+    Unk_16786d0();    // 0x84b980 (TU 861)
+    ~Unk_16786d0();   // 0x84ba90 (TU 861)
+
+    uint8_t pad_00[0x2d0];
+    alignas(16) uint64_t m_thread2d0[2];   // +0x2d0 [V 0x84b98a] Thread ('.\corelib/system/platform/thread.h')
+    alignas(16) uint8_t m_mutex2e0[0x20];  // +0x2e0 [V 0x84b9d3] Mutex ('.\corelib/system/platform/mutex.h')
+    alignas(16) uint64_t m_thread300[2];   // +0x300 [V 0x84ba1c] Thread
+    uint8_t pad_310[0x38];
+    uint64_t m_348[2];                     // +0x348 [V 0x84ba67] zeroed by the constructor
+    uint8_t m_358;                         // +0x358 [V 0x84ba6f] zeroed by the constructor
+    uint8_t pad_359[0x37], m_390, pad_391[0x17];
     uint8_t* m_3a8;
-    uint8_t pad_3b0[0x11c];
+    Unk_AllocatorPool_14f47b0 m_pool;      // +0x3b0 [V 0x84ba76, 0x84ba90] unnamed (NULL name)
+    uint8_t pad_480[0x4c];
     int32_t m_4cc;
     uint32_t m_4d0;
 };
 extern Unk_16786d0 g_16786d0;
 int sub_084bae0(Unk_16786d0*, void*, uint32_t, int);
-void sub_084baf0(Unk_16786d0*, float);
-void sub_084bb00(Unk_16786d0*);
+int sub_084baf0(Unk_16786d0*, float);   // returns 0 (xor eax, eax at 0x84baf0); callers ignore it
+int sub_084bb00(Unk_16786d0*);          // returns 0 (xor eax, eax at 0x84bb00); callers ignore it
 
 // TU 861: return types inferred from gallery draw, 0x315557..0x315889.
 int sub_084bb40(Unk_16786d0*);
 int sub_084bb50(Unk_16786d0*);
 void* sub_084bac0(Unk_16786d0*);
+// TU 861 functions with no recorded caller: each is `xor eax, eax; ret`.  Arguments UNRESOLVED
+// (none is read); a 32-bit return is INFERRED from the eax write.
+int sub_084baa0();
+int sub_084bab0();
+int sub_084bad0();
+int sub_084bb10();
+int sub_084bb20();
+int sub_084bb30();
+int sub_084bb60();
 
 void sub_0370a90(int8_t* data, int count, int (*compare)(const int8_t*, const int8_t*), int8_t* temp, int bytes);

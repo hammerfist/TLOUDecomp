@@ -18743,6 +18743,22 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x08499a0,,,,gamelib,src/unsorted/tu_0858.cpp,reconstructed,compiles,,render-93,,2026-12-12T12:19:24
 0x0849a00,,,,gamelib,src/unsorted/tu_0858.cpp,reconstructed,compiles,,render-93,,2026-12-12T12:19:24
 0x0849c30,,,,gamelib,src/unsorted/tu_0858.cpp,reconstructed,compiles,,render-93,,2026-12-12T12:19:24
+0x084b980,,,,,src/unsorted/tu_0861.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:12:20
+0x084ba90,,,,,src/unsorted/tu_0861.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:12:20
+0x084baa0,,,,,src/unsorted/tu_0861.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:12:20
+0x084bab0,,,,,src/unsorted/tu_0861.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:12:20
+0x084bac0,,,,,src/unsorted/tu_0861.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:12:20
+0x084bad0,,,,,src/unsorted/tu_0861.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:12:20
+0x084bae0,,,,,src/unsorted/tu_0861.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:12:20
+0x084baf0,,,,,src/unsorted/tu_0861.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:12:20
+0x084bb00,,,,,src/unsorted/tu_0861.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:12:20
+0x084bb10,,,,,src/unsorted/tu_0861.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:12:20
+0x084bb20,,,,,src/unsorted/tu_0861.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:12:20
+0x084bb30,,,,,src/unsorted/tu_0861.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:12:20
+0x084bb40,,,,,src/unsorted/tu_0861.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:12:20
+0x084bb50,,,,,src/unsorted/tu_0861.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:12:20
+0x084bb60,,,,,src/unsorted/tu_0861.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:12:20
+0x084bb70,,,,,src/unsorted/tu_0861.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:12:20
 0x084bbb0,,,,,src/unsorted/tu_0862.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T01:17:09
 0x084bc10,,,,,src/unsorted/tu_0862.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T01:17:09
 0x084bc40,,,,gamelib/gameplay/ai,src/shared/gamelib/gameplay/ai/search-map-influence.cpp,reconstructed,emulation-tested,medium,o55-gai-1,"role: point influence on the search map (clears other levels, records position/frame); build: MISMATCH (vmovups vs vmovaps only, compiler-only)",2026-12-09T07:21:42
@@ -21672,6 +21688,7 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0954c40,,,,gamelib/ndphys/rope,src/shared/gamelib/ndphys/rope/rope2-edge-detection.cpp,reconstructed,compiles,medium,phys8,,2026-12-12T17:27:13
 0x0954f90,,,,gamelib/ndphys/rope,src/shared/gamelib/ndphys/rope/rope2-edge-detection.cpp,reconstructed,compiles,medium,phys8,,2026-12-12T17:27:13
 0x09550a0,,,,gamelib/ndphys/rope,src/shared/gamelib/ndphys/rope/rope2-edge-detection.cpp,reconstructed,compiles,medium,phys8,,2026-12-12T17:27:13
+0x0955a80,,,,,src/unsorted/tu_0973.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:12:20
 0x09566c0,NdCutscene::$TypeFactory,string-evidence,,gamelib/cutscene,src/shared/gamelib/cutscene/nd-cutscene.cpp,reconstructed,compiles,medium,o55-glib-3,"evidence: type record 0x16e29e8 built at 0x959c90 by sub_0beb8e0(rec,name,SID(name),factory,0x10000,SID(parent=Process)); record layout +0x10 sid,+0x18 parent sid,+0x60 arg4,+0x68 factory,+0x70 name",2026-12-11T20:38:41
 0x0956770,,,,gamelib/cutscene,src/shared/gamelib/cutscene/nd-cutscene.cpp,reconstructed,compiles,medium,o55-glib-3,"NdCutscene (TU 975); see file header; build: MISMATCH (scheduling / stack-slot order / store merging, extern access form)",2026-12-11T20:38:41
 0x0956810,,,,gamelib/cutscene,src/shared/gamelib/cutscene/nd-cutscene.cpp,reconstructed,compiles,medium,o55-glib-3,"NdCutscene (TU 975); see file header; build: MISMATCH (scheduling / stack-slot order / store merging, extern access form)",2026-12-11T20:38:41
