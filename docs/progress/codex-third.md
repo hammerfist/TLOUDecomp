@@ -1040,3 +1040,14 @@
   size-only `MISMATCH` (14-byte object versus 16-byte original, with no
   differing overlapping bytes). No behavioral verification was run.
 - Implementation commit: `448e8a2` (`Reconstruct TU16 VOX death sound wrapper`).
+
+### TU 16 locked VOX cache dispatch at 0x21a90
+
+- Reconstructed the three-argument wrapper to acquire the VOX spin lock, call
+  `sub_001ffa0(entryId, characterType, mode)`, and release the lock. It has no
+  name evidence.
+- ABI review found no argument contradiction; callers ignore the zero left in
+  `rax`. The TU compiles; objdiff reports a size-only `MISMATCH` (140-byte
+  object versus 132-byte original, with no differing overlapping bytes). No
+  behavioral verification was run.
+- Implementation commit: `22aea8f` (`Reconstruct TU16 locked VOX cache dispatch`).
