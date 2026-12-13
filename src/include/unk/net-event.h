@@ -315,6 +315,154 @@ public:
 };
 void sub_0437dd0();               // 0x437dd0 send type 0x5c to the others
 
+// ---------------------------------------------------------------------------
+// Type 0x66 (vtable 0x14b4778, 0x30 bytes): DC net stat event of a player (sub_0438130,
+// declared in unk/game-net.h), executed on the host through IncrementDcNetStat.
+// ---------------------------------------------------------------------------
+class Unk_NetEventPl66 : public Unk_NetEventPlBase
+{
+public:
+    Unk_NetEventPl66();                                        // 0x437f00
+    virtual ~Unk_NetEventPl66();                               // 0x4398c0, 0x4398d0
+    virtual void vf_10(Unk_BitStream* bs);                     // 0x437f40
+    virtual void vf_18(Unk_BitStream* bs);                     // 0x437fb0
+    virtual void vf_20(Unk_NetEventConnection* conn);          // 0x438040
+    void sub_0438020();                                        // 0x438020 field_24 = clock frame
+    void sub_0438110(U32 memberId, U32 otherId, U32 statId, I32 amount, bool flag);   // 0x438110
+
+    U32   field_14;            // +0x14 [V] member id (13 bits)
+    U32   field_18;            // +0x18 [V] member id of the second tracker, 0 without (13 bits)
+    U32   field_1c;            // +0x1c [V] stat id
+    I32   field_20;            // +0x20 [V] amount
+    Unk_ProcessFrames field_24;   // +0x24 [V] clock frame (g_15c2aa0 +0x10)
+    bool  field_28;            // +0x28 [V] tracker +0xabe
+    U8    pad_29[7];
+};
+
+// ---------------------------------------------------------------------------
+// Type 0x67 (vtable 0x14b47d0, 0x20 bytes): score increment of a player or a team.
+// ---------------------------------------------------------------------------
+class Unk_NetEventPl67 : public Unk_NetEventPlBase
+{
+public:
+    Unk_NetEventPl67();                                        // 0x438270
+    virtual ~Unk_NetEventPl67();                               // 0x4398e0, 0x4398f0
+    virtual void vf_10(Unk_BitStream* bs);                     // 0x4382b0
+    virtual void vf_18(Unk_BitStream* bs);                     // 0x4382f0
+    virtual void vf_20(Unk_NetEventConnection* conn);          // 0x438330
+    void sub_0438390(Unk_NetPlayerTracker* t, I32 amount);     // 0x438390
+    void sub_04383c0(I32 team, I32 amount);                    // 0x4383c0
+
+    U32   field_14;            // +0x14 [V] member id (13 bits), 0 for a team score
+    I32   field_18;            // +0x18 [V] team, -1 for a player score
+    I32   field_1c;            // +0x1c [V] amount
+};
+// SendNetEventIncrementScore overloads [N: assert function name at 0x438424 / 0x438565].
+void sub_04383d0(Unk_NetPlayerTracker* t, I32 amount);      // 0x4383d0 player
+void sub_0438520(U32 team, I32 amount);                     // 0x438520 team
+
+// ---------------------------------------------------------------------------
+// Type 0x68 (vtable 0x14b4828, 0x20 bytes): tracker +0xabe ('exposed' [I] from the sender's
+// assert function name SendNetEventSetPlayerExposed).
+// ---------------------------------------------------------------------------
+class Unk_NetEventPl68 : public Unk_NetEventPlBase
+{
+public:
+    Unk_NetEventPl68();                                        // 0x438680
+    virtual ~Unk_NetEventPl68();                               // 0x439900, 0x439910
+    virtual void vf_10(Unk_BitStream* bs);                     // 0x4386c0
+    virtual void vf_18(Unk_BitStream* bs);                     // 0x438700
+    virtual void vf_20(Unk_NetEventConnection* conn);          // 0x438740
+    void sub_0438770(U32 memberId, bool exposed, const Unk_ProcessFrames* pTime);   // 0x438770
+
+    U32   field_14;            // +0x14 [V] member id (13 bits)
+    Unk_ProcessFrames field_18;   // +0x18 [V]
+    bool  field_1c;            // +0x1c [V] stored to tracker +0xabe
+    U8    pad_1d[3];
+};
+void SendNetEventSetPlayerExposed(Unk_NetPlayerTracker* t, bool exposed,
+                                  const Unk_ProcessFrames* pTime);   // 0x438780 [N assert function name]
+
+// ---------------------------------------------------------------------------
+// Type 0x69 (vtable 0x14b4880, 0x20 bytes): sent by sub_0438ab0 (also declared in
+// unk/player-active.h).
+// ---------------------------------------------------------------------------
+class Unk_NetEventPl69 : public Unk_NetEventPlBase
+{
+public:
+    Unk_NetEventPl69();                                        // 0x4388c0
+    virtual ~Unk_NetEventPl69();                               // 0x439920, 0x439930
+    virtual void vf_10(Unk_BitStream* bs);                     // 0x438900
+    virtual void vf_18(Unk_BitStream* bs);                     // 0x438940
+    virtual void vf_20(Unk_NetEventConnection* conn);          // 0x438980
+    void sub_0438a20(U32 memberId, Unk_ProcessHandle h, const Unk_ProcessFrames* pTime);   // 0x438a20
+
+    U32   field_14;            // +0x14 [V] member id (13 bits)
+    U32   field_18;            // +0x18 [V] snapshot +0x20 of the process of h (user id [I])
+    Unk_ProcessFrames field_1c;   // +0x1c [V] *pTime + g_156a480 +0x250
+};
+void sub_0438ab0(Unk_ProcessHandle hA, Unk_ProcessHandle hB, Unk_ProcessFrames time);   // 0x438ab0
+
+// ---------------------------------------------------------------------------
+// Type 0x6a (vtable 0x14b48d8, 0x18 bytes).
+// ---------------------------------------------------------------------------
+class Unk_NetEventPl6a : public Unk_NetEventPlBase
+{
+public:
+    Unk_NetEventPl6a();                                        // 0x438cb0
+    explicit Unk_NetEventPl6a(U32 memberId);                   // 0x438ce0
+    virtual ~Unk_NetEventPl6a();                               // 0x439940, 0x439950
+    virtual void vf_10(Unk_BitStream* bs);                     // 0x438d10
+    virtual void vf_18(Unk_BitStream* bs);                     // 0x438d40
+    virtual void vf_20(Unk_NetEventConnection* conn);          // 0x438d60
+
+    U32   field_14;            // +0x14 [V] member id (13 bits); +0x1000 is looked up too
+};
+void sub_0438e00(U32 memberId);   // 0x438e00 send type 0x6a to the local player's member
+
+// ---------------------------------------------------------------------------
+// Type 0x71 (vtable 0x14b4930, 0x40 bytes): customisation record (0x28 bytes, the layout of
+// Unk_PlayerCustomConfig in unk/game-player.h) of a player.
+// ---------------------------------------------------------------------------
+class Unk_NetEventPl71 : public Unk_NetEventPlBase
+{
+public:
+    Unk_NetEventPl71();                                        // 0x439140
+    virtual ~Unk_NetEventPl71();                               // 0x439960, 0x439970
+    virtual void vf_10(Unk_BitStream* bs);                     // 0x439180
+    virtual void vf_18(Unk_BitStream* bs);                     // 0x439220
+    virtual void vf_20(Unk_NetEventConnection* conn);          // 0x4392c0
+    void sub_04393d0(U32 memberId, const Unk_NetPlRecord28* pConfig);   // 0x4393d0
+
+    U32   field_14;            // +0x14 [V] member id (13 bits)
+    Unk_NetPlRecord28 field_18;   // +0x18 [V]
+};
+// 0x438ed0: request the level packages of every part of a customisation record [I].
+void sub_0438ed0(const Unk_NetPlRecord28* pConfig);
+void sub_04393f0(U32 memberId, const Unk_NetPlRecord28* pConfig);   // 0x4393f0 send type 0x71
+
+// ---------------------------------------------------------------------------
+// Type 0x73 (vtable 0x14b4988, 0x40 bytes): armor break (PlayerBase sub_046d650).
+// ---------------------------------------------------------------------------
+class Unk_NetEventPl73 : public Unk_NetEventPlBase
+{
+public:
+    Unk_NetEventPl73();                                        // 0x4394c0
+    virtual ~Unk_NetEventPl73();                               // 0x439980, 0x439990
+    virtual void vf_10(Unk_BitStream* bs);                     // 0x439500
+    virtual void vf_18(Unk_BitStream* bs);                     // 0x439540
+    virtual void vf_20(Unk_NetEventConnection* conn);          // 0x439580
+    void sub_0439640(U32 memberId, const Unk_Vec4* pDir, I32 armor);   // 0x439640
+
+    U32   field_14;            // +0x14 [V] member id (13 bits)
+    U8    pad_18[8];
+    Unk_Vec4 field_20;         // +0x20 [V] direction
+    I32   field_30;            // +0x30 [V] armor, -1 by default
+    U8    pad_34[0xc];
+};
+// 0x439650: send type 0x73 for the local player.  void* as in unk/player-main.h (points to a Unk_Vec4).
+void sub_0439650(void* pDir, I32 armor);
+
 static_assert(sizeof(Unk_NetEventPl1d) == 0xb0, "Unk_NetEventPl1d size");
 static_assert(sizeof(Unk_NetEventPl1e) == 0x20, "Unk_NetEventPl1e size");
 static_assert(sizeof(Unk_NetEventPl2c) == 0xd0, "Unk_NetEventPl2c size");
@@ -326,3 +474,10 @@ static_assert(sizeof(Unk_NetEventPl42) == 0x18, "Unk_NetEventPl42 size");
 static_assert(sizeof(Unk_NetEventPl47) == 0x3b0, "Unk_NetEventPl47 size");
 static_assert(sizeof(Unk_NetEventPl4c) == 0x20, "Unk_NetEventPl4c size");
 static_assert(sizeof(Unk_NetEventPl5c) == 0x40, "Unk_NetEventPl5c size");
+static_assert(sizeof(Unk_NetEventPl66) == 0x30, "Unk_NetEventPl66 size");
+static_assert(sizeof(Unk_NetEventPl67) == 0x20, "Unk_NetEventPl67 size");
+static_assert(sizeof(Unk_NetEventPl68) == 0x20, "Unk_NetEventPl68 size");
+static_assert(sizeof(Unk_NetEventPl69) == 0x20, "Unk_NetEventPl69 size");
+static_assert(sizeof(Unk_NetEventPl6a) == 0x18, "Unk_NetEventPl6a size");
+static_assert(sizeof(Unk_NetEventPl71) == 0x40, "Unk_NetEventPl71 size");
+static_assert(sizeof(Unk_NetEventPl73) == 0x40, "Unk_NetEventPl73 size");

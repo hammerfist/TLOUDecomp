@@ -679,3 +679,9 @@ bool sub_078de70(); // [V] game-loading.cpp, 0x323f16
 void sub_078d9f0(const char* name);
 void sub_078db40(const char* suffix);
 bool sub_078e000(const char* name);
+
+// ---- BEGIN ov-net-1 (net-event-player.cpp, TU 455) ----
+// level-mgr.cpp (TU 776), defined at 0x7a05b0 (also declared in unk/player-menu.h).  Called on
+// g_1524a70.field_48 with DC name strings and true by net-event-player.cpp 0x438ed0.
+void sub_07a05b0(Unk_LevelMgr* p, const char* name, bool b);   // 0x7a05b0
+// ---- END ov-net-1 ----

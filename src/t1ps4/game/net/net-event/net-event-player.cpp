@@ -13,6 +13,14 @@
 // The paired sub_0c84ff0(0x16, k) / sub_0c84ff0(0x16, 0) calls are written Unk_NetMsgMark as in
 // net-late-join.cpp (a compiled-out message on channel 0x16, INFERRED); most are guarded by the
 // option byte g_151f734 +0x1d.
+//
+// Senders named by their assert function strings: SendNetEventIncrementScore (two overloads,
+// 0x4383d0 player / 0x438520 team, kept as sub_ names to avoid a duplicate short name) and
+// SendNetEventSetPlayerExposed (0x438780).  Several setters (0x438020, 0x438110, 0x438390,
+// 0x4383c0, 0x438770, 0x438a20, 0x4393d0, 0x439640) have no callers in the image: their
+// callers inline them; they are written as members and called from the senders.
+// Original bugs kept: 0x4373d0 reads +0xd0 of a possibly NULL process; 0x438a20 / 0x438ab0
+// do not NULL-check the snapshot after the type-bit test.
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
@@ -28,6 +36,8 @@
 #include "unk/state-script.h"    // g_1642b90, sub_0777390
 #include "unk/game-trophy.h"     // g_15686f0
 #include "unk/game-player.h"     // PlayerBase, sub_046ef40
+#include "unk/script.h"          // LookupPointerOrDefault, sub_0bc4820
+#include "unk/level.h"           // sub_07a05b0, g_1524a70
 #include "unk/game-net.h"
 #include "unk/net-event.h"
 
@@ -1270,4 +1280,697 @@ void sub_0437dd0()
     sub_03f6e70(g_15d5d40, ev);
     Unk_NetEventRelease(ev);
     PopAllocator();
+}
+
+// ===========================================================================
+// Type 0x66
+// ===========================================================================
+
+// @func 0x00437f00 sym=_ZN16Unk_NetEventPl66C2Ev
+Unk_NetEventPl66::Unk_NetEventPl66()
+    : Unk_NetEventPlBase(0x66, 0, true, false)
+{
+    field_14 = 0;
+    field_18 = 0;
+    field_1c = 0;
+    field_20 = 0;
+    field_24.m_value = 0;
+    field_28 = false;
+}
+
+// @func 0x00437f40
+void Unk_NetEventPl66::vf_10(Unk_BitStream* bs)
+{
+    field_14 = bs->sub_0bfe560(13);
+    field_18 = bs->sub_0bfe560(13);
+    bs->sub_0c00d50(&field_1c);
+    bs->sub_0bff9e0(&field_20);
+    bs->sub_0bffb70((uint32_t*)&field_24.m_value);
+    bs->sub_0bff920(&field_28);
+}
+
+// @func 0x00437fb0
+void Unk_NetEventPl66::vf_18(Unk_BitStream* bs)
+{
+    bs->sub_0bfe4b0(field_14, 13, true);
+    bs->sub_0bfe4b0(field_18, 13, true);
+    bs->sub_0c00d40(field_1c);
+    bs->sub_0bfedb0(field_20);
+    bs->sub_0bff910(&field_24.m_value);
+    bs->sub_0bfe6b0(field_28);
+}
+
+// @func 0x00438020
+void Unk_NetEventPl66::sub_0438020()
+{
+    field_24.m_value = *(I32*)(g_15c2aa0 + 0x10);
+}
+
+// @func 0x00438040
+// Execute: the host stamps the frame and forwards; then IncrementDcNetStat on the net stats.
+void Unk_NetEventPl66::vf_20(Unk_NetEventConnection*)
+{
+    if (*(I32*)(g_15d5d40 + 0x57a8) != 3)
+        return;
+    if (sub_03f3780(g_15d5d40)) {
+        sub_0438020();
+        sub_03f6e70(g_15d5d40, this);
+    }
+    Unk_NetPlayerTracker* t = sub_03f1850(g_15d5d40, field_14);
+    if (!t)
+        return;
+    Unk_NetPlayerTracker* o = field_18 ? sub_03f1850(g_15d5d40, field_18) : NULL;
+    Unk_ProcessFrames time;
+    time.m_value = field_24.m_value;
+    IncrementDcNetStat(g_15c3b60 + 0x68, t, o, field_1c, field_20, &time, field_28);
+}
+
+// @func 0x00438110
+void Unk_NetEventPl66::sub_0438110(U32 memberId, U32 otherId, U32 statId, I32 amount, bool flag)
+{
+    field_14 = memberId;
+    field_18 = otherId;
+    field_1c = statId;
+    field_20 = amount;
+    field_28 = flag;
+}
+
+// @func 0x00438130
+// Stat event: run on the host, else send to the host.  pOther (optional) is a tracker.
+void sub_0438130(Unk_NetPlayerTracker* t, const void* pOther, U32 eventId, I32 count)
+{
+    if (!t || *(I32*)(g_15d5d40 + 0x57a8) != 3)
+        return;
+    Unk_AllocContext ctxNew = { kAllocNet };
+    Unk_NetEventPl66* ev = new (&ctxNew, 8) Unk_NetEventPl66;
+    U32 id = t->vf_00();
+    U32 otherId = pOther ? ((Unk_NetPlayerTracker*)pOther)->vf_00() : 0;
+    ev->sub_0438110(id, otherId, eventId, count, Unk_TrkF<bool>(t, 0xabe));
+    if (sub_03f3780(g_15d5d40)) {
+        ev->sub_0438020();
+        ev->vf_20(NULL);
+    } else {
+        sub_03f7660(g_15d5d40, ev);
+    }
+    Unk_NetEventRelease(ev);
+}
+
+// ===========================================================================
+// Type 0x67
+// ===========================================================================
+
+// @func 0x00438270 sym=_ZN16Unk_NetEventPl67C2Ev
+Unk_NetEventPl67::Unk_NetEventPl67()
+    : Unk_NetEventPlBase(0x67, 0, true, false)
+{
+    field_14 = 0;
+    field_18 = -1;
+    field_1c = 0;
+}
+
+// @func 0x004382b0
+void Unk_NetEventPl67::vf_10(Unk_BitStream* bs)
+{
+    field_14 = bs->sub_0bfe560(13);
+    bs->sub_0bff9e0(&field_18);
+    bs->sub_0bff9e0(&field_1c);
+}
+
+// @func 0x004382f0
+void Unk_NetEventPl67::vf_18(Unk_BitStream* bs)
+{
+    bs->sub_0bfe4b0(field_14, 13, true);
+    bs->sub_0bfedb0(field_18);
+    bs->sub_0bfedb0(field_1c);
+}
+
+// @func 0x00438330
+void Unk_NetEventPl67::vf_20(Unk_NetEventConnection*)
+{
+    if (field_14) {
+        sub_03d0620(g_15c3b60 + 0x68, sub_03f1850(g_15d5d40, field_14), field_1c);
+        return;
+    }
+    sub_03d06a0(g_15c3b60 + 0x68, field_18, field_1c);
+}
+
+// @func 0x00438390
+void Unk_NetEventPl67::sub_0438390(Unk_NetPlayerTracker* t, I32 amount)
+{
+    field_14 = t->vf_00();
+    field_1c = amount;
+}
+
+// @func 0x004383c0
+void Unk_NetEventPl67::sub_04383c0(I32 team, I32 amount)
+{
+    field_18 = team;
+    field_1c = amount;
+}
+
+// @func 0x004383d0
+// SendNetEventIncrementScore (player) [N assert function name].
+void sub_04383d0(Unk_NetPlayerTracker* t, I32 amount)
+{
+    if (*(I32*)(g_15d5d40 + 0x57a8) != 3)
+        return;
+    RECON_ASSERT(t && sub_03f3780(g_15d5d40), "pTracker && g_netGameManager.IsHost()",
+                 NET_EVENT_PLAYER_FILE, "SendNetEventIncrementScore", 0x5e4);
+    if (!t || !sub_03f3780(g_15d5d40))
+        return;
+    Unk_AllocContext ctxNew = { kAllocNet };
+    Unk_NetEventPl67* ev = new (&ctxNew, 8) Unk_NetEventPl67;
+    ev->sub_0438390(t, amount);
+    sub_03f6e70(g_15d5d40, ev);
+    ev->vf_20(NULL);
+    Unk_NetEventRelease(ev);
+}
+
+// @func 0x00438520
+// SendNetEventIncrementScore (team) [N assert function name].
+void sub_0438520(U32 team, I32 amount)
+{
+    if (*(I32*)(g_15d5d40 + 0x57a8) != 3)
+        return;
+    RECON_ASSERT(team < 2, "team >= 0 && team < NetInfo::kMaxNetTeams", NET_EVENT_PLAYER_FILE,
+                 "SendNetEventIncrementScore", 0x5f3);
+    RECON_ASSERT(sub_03f3780(g_15d5d40), "g_netGameManager.IsHost()", NET_EVENT_PLAYER_FILE,
+                 "SendNetEventIncrementScore", 0x5f4);
+    if (!sub_03f3780(g_15d5d40))
+        return;
+    Unk_AllocContext ctxNew = { kAllocNet };
+    Unk_NetEventPl67* ev = new (&ctxNew, 8) Unk_NetEventPl67;
+    ev->sub_04383c0(team, amount);
+    sub_03f6e70(g_15d5d40, ev);
+    ev->vf_20(NULL);
+    Unk_NetEventRelease(ev);
+}
+
+// ===========================================================================
+// Type 0x68
+// ===========================================================================
+
+// @func 0x00438680 sym=_ZN16Unk_NetEventPl68C2Ev
+Unk_NetEventPl68::Unk_NetEventPl68()
+    : Unk_NetEventPlBase(0x68, 0, true, false)
+{
+    field_14 = 0;
+    field_18.m_value = 0;
+    field_1c = false;
+}
+
+// @func 0x004386c0
+void Unk_NetEventPl68::vf_10(Unk_BitStream* bs)
+{
+    field_14 = bs->sub_0bfe560(13);
+    bs->sub_0bffb70((uint32_t*)&field_18.m_value);
+    bs->sub_0bff920(&field_1c);
+}
+
+// @func 0x00438700
+void Unk_NetEventPl68::vf_18(Unk_BitStream* bs)
+{
+    bs->sub_0bfe4b0(field_14, 13, true);
+    bs->sub_0bff910(&field_18.m_value);
+    bs->sub_0bfe6b0(field_1c);
+}
+
+// @func 0x00438740
+void Unk_NetEventPl68::vf_20(Unk_NetEventConnection*)
+{
+    Unk_NetPlayerTracker* t = sub_03f1850(g_15d5d40, field_14);
+    if (t)
+        Unk_TrkF<bool>(t, 0xabe) = field_1c;
+}
+
+// @func 0x00438770
+void Unk_NetEventPl68::sub_0438770(U32 memberId, bool exposed, const Unk_ProcessFrames* pTime)
+{
+    field_14 = memberId;
+    field_18.m_value = pTime->m_value;
+    field_1c = exposed;
+}
+
+// @func 0x00438780
+void SendNetEventSetPlayerExposed(Unk_NetPlayerTracker* t, bool exposed, const Unk_ProcessFrames* pTime)
+{
+    RECON_ASSERT(t && sub_03f3780(g_15d5d40), "pTracker && g_netGameManager.IsHost()",
+                 NET_EVENT_PLAYER_FILE, "SendNetEventSetPlayerExposed", 0x627);
+    if (!t || !sub_03f3780(g_15d5d40))
+        return;
+    Unk_AllocContext ctxNew = { kAllocNet };
+    Unk_NetEventPl68* ev = new (&ctxNew, 8) Unk_NetEventPl68;
+    ev->sub_0438770(t->vf_00(), exposed, pTime);
+    sub_03f6e70(g_15d5d40, ev);
+    ev->vf_20(NULL);
+    Unk_NetEventRelease(ev);
+}
+
+// ===========================================================================
+// Type 0x69
+// ===========================================================================
+
+// Process of a handle, checked without the access hooks (rec, id, process, pid) [V 0x438aca].
+static inline Process* Unk_HandleProcessNoHooks(const Unk_ProcessHandle& h)
+{
+    if (h.m_pRec && h.m_id && h.m_pRec->m_pProcess && h.m_pRec->m_pProcess->field_8c == h.m_id)
+        return h.m_pRec->m_pProcess;
+    return NULL;
+}
+
+// Snapshot (Process +0x80) when its type record has the NdGameObject snapshot bit (sub_07dc960),
+// else NULL.  The result of sub_0a73a90 is not used and +0x80 is not NULL-checked [V 0x438b20].
+static inline const U8* Unk_NetGoSnapshot(Process* p)
+{
+    sub_0a73a90((const ProcessSnapshot*)p->field_80);
+    const U64 index = *(const U32*)((const U8*)sub_07dc960() + 0x14);
+    const ProcessSnapshot* s = (const ProcessSnapshot*)p->field_80;
+    if (((const U64*)((const U8*)s->m_pTypeRecord + 0x20))[index >> 6] & (1ull << (index & 63)))
+        return (const U8*)s;
+    return NULL;
+}
+
+// @func 0x004388c0 sym=_ZN16Unk_NetEventPl69C2Ev
+Unk_NetEventPl69::Unk_NetEventPl69()
+    : Unk_NetEventPlBase(0x69, 0, true, false)
+{
+    field_14 = 0;
+    field_18 = 0;
+    field_1c.m_value = 0;
+}
+
+// @func 0x00438900
+void Unk_NetEventPl69::vf_10(Unk_BitStream* bs)
+{
+    field_14 = bs->sub_0bfe560(13);
+    bs->sub_0c00d50(&field_18);
+    bs->sub_0bffb70((uint32_t*)&field_1c.m_value);
+}
+
+// @func 0x00438940
+void Unk_NetEventPl69::vf_18(Unk_BitStream* bs)
+{
+    bs->sub_0bfe4b0(field_14, 13, true);
+    bs->sub_0c00d40(field_18);
+    bs->sub_0bff910(&field_1c.m_value);
+}
+
+// @func 0x00438980
+// Execute: sub_0389980 on the tracker; when sub_0418770(g_15dee08) holds and the character of
+// field_18 exists, stat event 0x3da6c914 between the two trackers.
+void Unk_NetEventPl69::vf_20(Unk_NetEventConnection*)
+{
+    Unk_NetPlayerTracker* t = sub_03f1850(g_15d5d40, field_14);
+    if (!t)
+        return;
+    Unk_ProcessFrames time;
+    time.m_value = field_1c.m_value;
+    sub_0389980(t, field_18, &time);
+    Process* c = (Process*)sub_07c99c0(g_1645d10, field_18);
+    if (sub_0418770(g_15dee08) && c)
+        sub_0438130(t, sub_03f4800(g_15d5d40, c), 0x3da6c914, 1);
+}
+
+// @func 0x00438a20
+void Unk_NetEventPl69::sub_0438a20(U32 memberId, Unk_ProcessHandle h, const Unk_ProcessFrames* pTime)
+{
+    field_14 = memberId;
+    field_1c.m_value = g_156a480->field_250 + pTime->m_value;
+    field_18 = 0;
+    Process* p = Unk_HandleProcessNoHooks(h);
+    if (p)
+        field_18 = *(const U32*)(Unk_NetGoSnapshot(p) + 0x20);
+}
+
+// @func 0x00438ab0
+// When both handles are live and the snapshot of hA holds a tracker at +0x120: send type 0x69
+// to the others and run it locally.
+void sub_0438ab0(Unk_ProcessHandle hA, Unk_ProcessHandle hB, Unk_ProcessFrames time)
+{
+    Process* pa = Unk_HandleProcessNoHooks(hA);
+    if (!pa || !Unk_HandleProcessNoHooks(hB))
+        return;
+    Unk_NetPlayerTracker* t = *(Unk_NetPlayerTracker* const*)(Unk_NetGoSnapshot(pa) + 0x120);
+    if (!t)
+        return;
+    Unk_AllocContext ctxNew = { kAllocNet };
+    Unk_NetEventPl69* ev = new (&ctxNew, 16) Unk_NetEventPl69;
+    ev->sub_0438a20(t->vf_00(), hB, &time);
+    sub_03f6e70(g_15d5d40, ev);
+    ev->vf_20(NULL);
+    Unk_NetEventRelease(ev);
+}
+
+// ===========================================================================
+// Type 0x6a
+// ===========================================================================
+
+// @func 0x00438cb0 sym=_ZN16Unk_NetEventPl6aC2Ev
+Unk_NetEventPl6a::Unk_NetEventPl6a()
+    : Unk_NetEventPlBase(0x6a, 0, true, false)
+{
+    field_14 = 0;
+}
+
+// @func 0x00438ce0 sym=_ZN16Unk_NetEventPl6aC2Ej
+Unk_NetEventPl6a::Unk_NetEventPl6a(U32 memberId)
+    : Unk_NetEventPlBase(0x6a, 0, true, false)
+{
+    field_14 = memberId;
+}
+
+// @func 0x00438d10
+void Unk_NetEventPl6a::vf_10(Unk_BitStream* bs)
+{
+    field_14 = bs->sub_0bfe560(13);
+}
+
+// @func 0x00438d40
+void Unk_NetEventPl6a::vf_18(Unk_BitStream* bs)
+{
+    bs->sub_0bfe4b0(field_14, 13, true);
+}
+
+// @func 0x00438d60
+// Execute: sub_0388410 and +0x4d0 = -1 on the trackers of field_14 and field_14 + 0x1000.
+void Unk_NetEventPl6a::vf_20(Unk_NetEventConnection*)
+{
+    Unk_NetPlayerTracker* t = sub_03f1850(g_15d5d40, field_14);
+    if (Unk_NetMsgOn())
+        Unk_NetMsgMark(1);
+    if (t) {
+        sub_0388410(t);
+        Unk_TrkF<I32>(t, 0x4d0) = -1;
+    }
+    Unk_NetPlayerTracker* t2 = sub_03f1850(g_15d5d40, field_14 + 0x1000);
+    if (t2) {
+        sub_0388410(t2);
+        Unk_TrkF<I32>(t2, 0x4d0) = -1;
+    }
+}
+
+// @func 0x00438e00
+void sub_0438e00(U32 memberId)
+{
+    Unk_NetPlayerTracker* me = GetMeNetPlayerTracker(g_15d5d40, 0);
+    if (!me)
+        return;
+    Unk_AllocContext ctxNew = { kAllocNet };
+    Unk_NetEventPl6a* ev = new (&ctxNew, 8) Unk_NetEventPl6a(memberId);
+    sub_03f72e0(g_15d5d40, ev, me->vf_00());
+    ev->vf_20(NULL);
+    Unk_NetEventRelease(ev);
+}
+
+// ===========================================================================
+// Type 0x71
+// ===========================================================================
+
+// @func 0x00438ed0
+// For the 13 customisation slots: request the mesh names of the part, and for its prop set
+// (DC maps 0xd6888d82 / 0x6d97f76f) the names of each prop; then the two names of the
+// type entry (sub_03e8220 table, 0x70 bytes each).  Requests go to sub_07a05b0 [I].
+void sub_0438ed0(const Unk_NetPlRecord28* pConfig)
+{
+    const U8* p = (const U8*)pConfig;
+    const Unk_DcMap* pSets = (const Unk_DcMap*)LookupPointerOrDefault(0xd6888d82, NULL);
+    const Unk_DcMap* pProps = (const Unk_DcMap*)LookupPointerOrDefault(0x6d97f76f, NULL);
+    const I32 type = p[0];
+    const I32 b = p[1];
+    for (I32 slot = 0; slot != 13; slot++) {
+        const Unk_CustomPart* part = GetPart(g_15d38c0, type, b, slot, p[sub_03e72e0(slot)], true);
+        if (!part)
+            continue;
+        if (part->m_pMeshes) {
+            for (I64 k = 0; k < part->m_pMeshes->m_count; k++)
+                sub_07a05b0(g_1524a70.field_48, (const char*)part->m_pMeshes->m_items[k].field_00, true);
+        }
+        if (!pProps || !pSets || !part->m_propSetId)
+            continue;
+        const Unk_DcList<U32>* ids = (const Unk_DcList<U32>*)sub_0bc4820(pSets, part->m_propSetId);
+        if (!ids || ids->m_count <= 0)
+            continue;
+        for (I64 j = 0; j < ids->m_count; j++) {
+            const U8* const* e = (const U8* const*)sub_0bc4820(pProps, ids->m_items[j]);
+            if (!e || !*e)
+                continue;
+            sub_07a05b0(g_1524a70.field_48, *(const char* const*)(*e + 0x30), true);
+            if (*(const I32*)(*e + 0x40))
+                sub_07a05b0(g_1524a70.field_48, *(const char* const*)(*e + 0x38), true);
+            const U8* x = *(const U8* const*)(*e + 0x88);
+            if (!x)
+                continue;
+            if (*(const I32*)(x + 0x08)) {
+                sub_07a05b0(g_1524a70.field_48, *(const char* const*)x, true);
+                x = *(const U8* const*)(*e + 0x88);
+            }
+            if (*(const I32*)(x + 0x18))
+                sub_07a05b0(g_1524a70.field_48, *(const char* const*)(x + 0x10), true);
+        }
+    }
+    const U8* table = *(const U8* const*)((const U8*)sub_03e8220(g_15d38c0) + 8);
+    const U8* ent = table + p[0] * 0x70;
+    if (*(const I32*)(ent + 0x48))
+        sub_07a05b0(g_1524a70.field_48, *(const char* const*)(ent + 0x40), true);
+    if (*(const I32*)(ent + 0x58))
+        sub_07a05b0(g_1524a70.field_48, *(const char* const*)(ent + 0x50), true);
+}
+
+// @func 0x00439140 sym=_ZN16Unk_NetEventPl71C2Ev
+Unk_NetEventPl71::Unk_NetEventPl71()
+    : Unk_NetEventPlBase(0x71, 0, true, false)
+{
+    field_14 = 0;
+    memset(&field_18, 0, sizeof(field_18));
+}
+
+// @func 0x00439180
+void Unk_NetEventPl71::vf_10(Unk_BitStream* bs)
+{
+    field_14 = bs->sub_0bfe560(13);
+    for (I32 i = 0; i < 10; i++)
+        bs->sub_0bff9c0(&field_18.m[i]);
+}
+
+// @func 0x00439220
+void Unk_NetEventPl71::vf_18(Unk_BitStream* bs)
+{
+    bs->sub_0bfe4b0(field_14, 13, true);
+    for (I32 i = 0; i < 10; i++)
+        bs->sub_0bfeb40(field_18.m[i]);
+}
+
+// @func 0x004392c0
+// Execute: store the record in tracker slot +0x214 (0x28 bytes from +0x520), request its
+// packages, then copy it to the player (+0x700) and rebuild the look (sub_046c460).
+void Unk_NetEventPl71::vf_20(Unk_NetEventConnection*)
+{
+    Unk_NetPlayerTracker* t = sub_03f1850(g_15d5d40, field_14);
+    if (!t)
+        return;
+    ((Unk_NetPlRecord28*)&Unk_TrkF<U8>(t, 0x520))[Unk_TrkF<I32>(t, 0x214)] = field_18;
+    sub_0438ed0(&field_18);
+    PlayerBase* pl = (PlayerBase*)sub_046ef40(Unk_ProcessFromHandle(t->field_08, t->field_10));
+    if (!pl)
+        return;
+    *(Unk_NetPlRecord28*)&pl->m_custom = field_18;
+    pl->sub_046c460();
+}
+
+// @func 0x004393d0
+void Unk_NetEventPl71::sub_04393d0(U32 memberId, const Unk_NetPlRecord28* pConfig)
+{
+    field_14 = memberId;
+    field_18 = *pConfig;
+}
+
+// @func 0x004393f0
+void sub_04393f0(U32 memberId, const Unk_NetPlRecord28* pConfig)
+{
+    Unk_AllocContext ctxNew = { kAllocNet };
+    Unk_NetEventPl71* ev = new (&ctxNew, 8) Unk_NetEventPl71;
+    ev->sub_04393d0(memberId, pConfig);
+    sub_03f6e70(g_15d5d40, ev);
+    ev->vf_20(NULL);
+    Unk_NetEventRelease(ev);
+}
+
+// ===========================================================================
+// Type 0x73
+// ===========================================================================
+
+// @func 0x004394c0 sym=_ZN16Unk_NetEventPl73C2Ev
+Unk_NetEventPl73::Unk_NetEventPl73()
+    : Unk_NetEventPlBase(0x73, 0, true, false)
+{
+    field_14 = 0;
+    field_20 = Unk_Vec4(_mm_setzero_ps());
+    field_30 = -1;
+}
+
+// @func 0x00439500
+void Unk_NetEventPl73::vf_10(Unk_BitStream* bs)
+{
+    field_14 = bs->sub_0bfe560(13);
+    bs->sub_0c00cb0(&field_20);
+    bs->sub_0bff9e0(&field_30);
+}
+
+// @func 0x00439540
+void Unk_NetEventPl73::vf_18(Unk_BitStream* bs)
+{
+    bs->sub_0bfe4b0(field_14, 13, true);
+    bs->sub_0c00c40(field_20);
+    bs->sub_0bfedb0(field_30);
+}
+
+// @func 0x00439580
+void Unk_NetEventPl73::vf_20(Unk_NetEventConnection*)
+{
+    Unk_NetPlayerTracker* t = sub_03f1850(g_15d5d40, field_14);
+    if (!t)
+        return;
+    PlayerBase* pl = (PlayerBase*)sub_046ef40(Unk_ProcessFromHandle(t->field_08, t->field_10));
+    if (pl)
+        pl->sub_046d650(&field_20, field_30);
+}
+
+// @func 0x00439640
+void Unk_NetEventPl73::sub_0439640(U32 memberId, const Unk_Vec4* pDir, I32 armor)
+{
+    field_14 = memberId;
+    field_20 = *pDir;
+    field_30 = armor;
+}
+
+// @func 0x00439650
+void sub_0439650(void* pDir, I32 armor)
+{
+    Unk_NetPlayerTracker* me = GetMeNetPlayerTracker(g_15d5d40, 0);
+    if (!me)
+        return;
+    Unk_AllocContext ctxNew = { kAllocNet };
+    Unk_NetEventPl73* ev = new (&ctxNew, 16) Unk_NetEventPl73;
+    ev->sub_0439640(me->vf_00(), (const Unk_Vec4*)pDir, armor);
+    sub_03f6e70(g_15d5d40, ev);
+    ev->vf_20(NULL);
+    Unk_NetEventRelease(ev);
+}
+
+// ===========================================================================
+// Destructors (D1 empty, D0 tail-calls operator delete 0xc81050), in vtable order
+// ===========================================================================
+
+// @func 0x000439750 sym=_ZN16Unk_NetEventPl1dD2Ev
+// @func 0x000439760 sym=_ZN16Unk_NetEventPl1dD0Ev
+Unk_NetEventPl1d::~Unk_NetEventPl1d()
+{
+}
+
+// @func 0x000439770 sym=_ZN16Unk_NetEventPl1eD2Ev
+// @func 0x000439780 sym=_ZN16Unk_NetEventPl1eD0Ev
+Unk_NetEventPl1e::~Unk_NetEventPl1e()
+{
+}
+
+// @func 0x000439790 sym=_ZN16Unk_NetEventPl2cD2Ev
+// @func 0x0004397a0 sym=_ZN16Unk_NetEventPl2cD0Ev
+Unk_NetEventPl2c::~Unk_NetEventPl2c()
+{
+}
+
+// @func 0x0004397b0 sym=_ZN16Unk_NetEventPl36D2Ev
+// @func 0x0004397c0 sym=_ZN16Unk_NetEventPl36D0Ev
+Unk_NetEventPl36::~Unk_NetEventPl36()
+{
+}
+
+// @func 0x0004397d0 sym=_ZN16Unk_NetEventPl39D2Ev
+// @func 0x0004397e0 sym=_ZN16Unk_NetEventPl39D0Ev
+Unk_NetEventPl39::~Unk_NetEventPl39()
+{
+}
+
+// @func 0x0004397f0 sym=_ZN16Unk_NetEventPl3aD2Ev
+// @func 0x000439800 sym=_ZN16Unk_NetEventPl3aD0Ev
+Unk_NetEventPl3a::~Unk_NetEventPl3a()
+{
+}
+
+// @func 0x000439810 sym=_ZN16Unk_NetEventPl41D2Ev
+// @func 0x000439820 sym=_ZN16Unk_NetEventPl41D0Ev
+Unk_NetEventPl41::~Unk_NetEventPl41()
+{
+}
+
+// @func 0x000439830 sym=_ZN16Unk_NetEventPl42D2Ev
+// @func 0x000439840 sym=_ZN16Unk_NetEventPl42D0Ev
+Unk_NetEventPl42::~Unk_NetEventPl42()
+{
+}
+
+// @func 0x000439850
+// Execute of type 0x42: empty (vtable 0x14b4618 slot +0x20).
+void Unk_NetEventPl42::vf_20(Unk_NetEventConnection*)
+{
+}
+
+// @func 0x000439860 sym=_ZN16Unk_NetEventPl47D2Ev
+// @func 0x000439870 sym=_ZN16Unk_NetEventPl47D0Ev
+Unk_NetEventPl47::~Unk_NetEventPl47()
+{
+}
+
+// @func 0x000439880 sym=_ZN16Unk_NetEventPl4cD2Ev
+// @func 0x000439890 sym=_ZN16Unk_NetEventPl4cD0Ev
+Unk_NetEventPl4c::~Unk_NetEventPl4c()
+{
+}
+
+// @func 0x0004398a0 sym=_ZN16Unk_NetEventPl5cD2Ev
+// @func 0x0004398b0 sym=_ZN16Unk_NetEventPl5cD0Ev
+Unk_NetEventPl5c::~Unk_NetEventPl5c()
+{
+}
+
+// @func 0x0004398c0 sym=_ZN16Unk_NetEventPl66D2Ev
+// @func 0x0004398d0 sym=_ZN16Unk_NetEventPl66D0Ev
+Unk_NetEventPl66::~Unk_NetEventPl66()
+{
+}
+
+// @func 0x0004398e0 sym=_ZN16Unk_NetEventPl67D2Ev
+// @func 0x0004398f0 sym=_ZN16Unk_NetEventPl67D0Ev
+Unk_NetEventPl67::~Unk_NetEventPl67()
+{
+}
+
+// @func 0x000439900 sym=_ZN16Unk_NetEventPl68D2Ev
+// @func 0x000439910 sym=_ZN16Unk_NetEventPl68D0Ev
+Unk_NetEventPl68::~Unk_NetEventPl68()
+{
+}
+
+// @func 0x000439920 sym=_ZN16Unk_NetEventPl69D2Ev
+// @func 0x000439930 sym=_ZN16Unk_NetEventPl69D0Ev
+Unk_NetEventPl69::~Unk_NetEventPl69()
+{
+}
+
+// @func 0x000439940 sym=_ZN16Unk_NetEventPl6aD2Ev
+// @func 0x000439950 sym=_ZN16Unk_NetEventPl6aD0Ev
+Unk_NetEventPl6a::~Unk_NetEventPl6a()
+{
+}
+
+// @func 0x000439960 sym=_ZN16Unk_NetEventPl71D2Ev
+// @func 0x000439970 sym=_ZN16Unk_NetEventPl71D0Ev
+Unk_NetEventPl71::~Unk_NetEventPl71()
+{
+}
+
+// @func 0x000439980 sym=_ZN16Unk_NetEventPl73D2Ev
+// @func 0x000439990 sym=_ZN16Unk_NetEventPl73D0Ev
+Unk_NetEventPl73::~Unk_NetEventPl73()
+{
 }
