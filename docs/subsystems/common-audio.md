@@ -557,6 +557,12 @@ then the game-memory clear routine, and tail-calls `ClearShuffleMemory` with
 the same address. Its 43-byte object matches the original with all four
 relocations verified. The game and shuffle callees remain unreconstructed.
 
+`sub_0021780` walks the same VOX process tree with `sub_0023970`, clears the
+same seven observed globals, and tail-calls the subtitle-manager clear routine.
+The address-based function compiles; objdiff reports `MISMATCH` (127-byte
+object and original, 55 differing bytes). ABI review found no contradiction.
+No behavioral verification was run.
+
 `sub_00216a0` walks the VOX process tree with `sub_0023970`, clears the subtitle
 manager, zeros the observed VOX globals and 0x110-byte state block, then
 tail-calls `ClearOncePerCombatMemory` with `g_001567a00`. The state reset uses

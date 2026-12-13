@@ -1270,6 +1270,20 @@ void sub_00216a0(void)
     ClearOncePerCombatMemory(g_001567a00);
 }
 
+// @func 0x0021780
+void sub_0021780(void)
+{
+    sub_0a7a750(&g_1769bb0, g_1769bb0.field_120, sub_0023970, 0);
+    g_001566718 = 0;
+    g_001566708 = 0;
+    g_001566704 = 0;
+    g_001566700 = 0;
+    g_001566df0 = 0;
+    g_001566720 = 0;
+    g_001566710 = 0;
+    sub_0af1550(&g_181dc20, 0, false, false, 0.0f);
+}
+
 // @func 0x0023970
 bool sub_0023970(Process *process, void *pData)
 {
