@@ -1,5 +1,5 @@
 // Vehicle declarations (t1ps4/src/game/vehicle/): vehicle-spline-tracker.cpp (TU 646), used by
-// rail-vehicle.cpp (TU 638, not reconstructed).
+// rail-vehicle.cpp (TU 638).
 // NOT an original header.  Owner: o55-gspl-3.  Others may append; keep edits small.
 // Evidence tags: [V] offset / role read from the machine code (address given), [N] name from
 // image text (assert / __FUNCTION__ strings), [I] inferred.
@@ -95,7 +95,7 @@ public:
     HugGroundController(NdGameObject* pObject, StringId32 hugGroundInfoId);   // 0x65ece0 [N]
     virtual void vf_00(I64 delta, uintptr_t lo, uintptr_t hi) = 0;   // +0x00 relocate
     virtual void vf_08() = 0;                                        // +0x08 shut down
-    virtual void UpdateWheels();                                     // +0x10 0x65fd40 [N] (not reconstructed)
+    virtual void UpdateWheels();                                     // +0x10 0x65fd40 [N]
     virtual bool HugGround(U64 a1, U64 a2);                          // +0x18 0x662900 false [I name: override 0x660ac0]
     virtual U32  vf_20();                                            // +0x20 0x662910 0
     virtual U32  vf_28();                                            // +0x28 0x662920 0: ray count
@@ -104,7 +104,7 @@ public:
     virtual Unk_Vec4 vf_40();                                        // +0x40 0x662950 (0,1,0,0)
     virtual void vf_48(bool b);                                      // +0x48 0x662960 field_75c = b
 
-    void     InitWheels();                                           // 0x65ef20 [N] (not reconstructed)
+    void     InitWheels();                                           // 0x65ef20 [N]
     Process* sub_065ec60();                                          // object of the handle (no caller)
     float    sub_065f5c0() const;                                    // field_754
     float    sub_065f5d0() const;                                    // field_758
@@ -136,10 +136,10 @@ public:
     HugSolidGroundController(NdGameObject* pObject, StringId32 hugGroundInfoId);   // 0x660860 [N]
     virtual void vf_00(I64 delta, uintptr_t lo, uintptr_t hi);       // +0x00 0x660930
     virtual void vf_08();                                            // +0x08 0x660a10
-    virtual bool HugGround(U64 a1, U64 a2);                          // +0x18 0x660ac0 [N] (not reconstructed)
+    virtual bool HugGround(U64 a1, U64 a2);                          // +0x18 0x660ac0 [N]
     virtual U32  vf_20();                                            // +0x20 0x662970 field_7a4
     virtual U32  vf_28();                                            // +0x28 0x6623e0
-    virtual void PopulateRayCastJobNoLock(I32* pRayIndex, Locator loc);   // +0x30 0x662430 [N] (not reconstructed)
+    virtual void PopulateRayCastJobNoLock(I32* pRayIndex, Locator loc);   // +0x30 0x662430 [N]
     virtual Unk_Vec4 vf_38();                                        // +0x38 0x662980 field_7b0
     virtual Unk_Vec4 vf_40();                                        // +0x40 0x662990 field_7c0
 
@@ -214,22 +214,22 @@ public:
     virtual ~RailVehicle();                                      // +0x000 D1 0x65a170, +0x008 D0 0x65a190
     virtual void vf_10(I64 delta, uintptr_t lo, uintptr_t hi);   // +0x010 0x65b0a0 relocate
     virtual void vf_58();                                        // +0x058 0x65df20 go to Active
-    virtual I32  vf_60(Unk_ProcessSpawnInfo* pInfo);             // +0x060 0x65a1c0 Init (not reconstructed)
+    virtual I32  vf_60(Unk_ProcessSpawnInfo* pInfo);             // +0x060 0x65a1c0 Init
     virtual void vf_70();                                        // +0x070 0x65e410 vf_58 again
-    virtual void vf_78(Unk_Event* pEvent);                       // +0x078 0x65b780 (not reconstructed)
-    virtual void vf_a0();                                        // +0x0a0 0x65d4a0 (not reconstructed)
-    virtual void vf_128();                                       // +0x128 0x65dbf0 (not reconstructed)
-    virtual void vf_158();                                       // +0x158 0x65bd30 OnKillProcess [I] (not reconstructed)
-    virtual void vf_340();                                       // +0x340 0x65ce30 (not reconstructed)
-    virtual void vf_348();                                       // +0x348 0x65d510 (not reconstructed)
-    virtual void vf_350();                                       // +0x350 0x65daf0 (not reconstructed)
-    virtual bool vf_458(U64 a1, U64 a2, float f1);               // +0x458 0x65be40 (not reconstructed)
-    virtual U32  vf_5d8(U64 a1);                                 // +0x5d8 0x65aff0 (not reconstructed)
+    virtual void vf_78(Unk_Event* pEvent);                       // +0x078 0x65b780
+    virtual void vf_a0();                                        // +0x0a0 0x65d4a0
+    virtual void vf_128();                                       // +0x128 0x65dbf0
+    virtual void vf_158();                                       // +0x158 0x65bd30 OnKillProcess [I]
+    virtual void vf_340();                                       // +0x340 0x65ce30
+    virtual void vf_348();                                       // +0x348 0x65d510
+    virtual void vf_350();                                       // +0x350 0x65daf0
+    virtual bool vf_458(U64 a1, U64 a2, float f1);               // +0x458 0x65be40
+    virtual U32  vf_5d8(U64 a1);                                 // +0x5d8 0x65aff0
     // --- slots introduced by RailVehicle ---
     virtual bool vf_680();                                       // +0x680 0x65bf20 past the end of the spline [I]
     virtual bool vf_688();                                       // +0x688 0x65e420 flag bit 0
     virtual bool vf_690();                                       // +0x690 0x65e430 flag bit 1
-    virtual void DebugDraw();                                    // +0x698 0x65dc00 [N] (not reconstructed)
+    virtual void DebugDraw();                                    // +0x698 0x65dc00 [N]
 
     class Active;                                                // state "Active" (record g_1600f78) [N]
 
@@ -254,7 +254,7 @@ public:
     U32   sub_065bd20();
 
     // NdSimpleObject ends at 0x410.
-    U8                   pad_410[0x460 - 0x410];   // UNRESOLVED: four vectors written by Init 0x65a1c0
+    U8                   pad_410[0x460 - 0x410];   // track and ground locators, previous position at +0x450
     StringId32           m_dcVehicleClassStructId; // +0x460 [N]
     U32                  pad_464;
     const Unk_DcRailVehicleClass* m_pDcVehicleClass;   // +0x468 [N]
@@ -302,9 +302,9 @@ class RailVehicle::Active : public NdSimpleObject::Active   // vtable 0x14ca400,
 {
 public:
     virtual ~Active();                                          // 0x65e440 / 0x65e450
-    virtual void Enter();                                       // 0x65e470 (not reconstructed)
+    virtual void Enter();                                       // 0x65e470
     virtual void Exit();                                        // 0x65e490 empty
-    virtual void Update();                                      // 0x65e4a0 (not reconstructed)
+    virtual void Update();                                      // 0x65e4a0
     static Unk_ProcessStateObj* StateFactory(const Unk_StateRecord* pRecord, void* pMem);   // 0x65def0 [N]
 };
 extern Unk_TypeRecord  g_1600ee8;   // type record "RailVehicle" [N]
@@ -314,8 +314,7 @@ extern float g_15203b0;   // [V] .data, 0.5: added to 0.1 into field_7e8 by OnIg
 RailVehicle*       sub_065a030(Process* p);         // checked downcasts [I]
 const RailVehicle* sub_065a070(const Process* p);
 
-// Appended by o55-gply-18 for player/player-ride-horse.cpp (TU 493): horse.cpp (TU 648, not
-// reconstructed), as the rider controller calls them.  [V abi]  Roles [I].
+// Appended by o55-gply-18 for player/player-ride-horse.cpp (TU 493): horse.cpp (TU 648), as the rider controller calls them.  [V abi]  Roles [I].
 class Character;
 struct Locator;
 // Locator of the horse's joint 0xb2b16599 (sret).  The callers pass a mode in edx (0 or the
@@ -329,5 +328,33 @@ void    sub_0669710(Process* pHorse, Character* pRider, I32 mode);   // 0x669710
 extern bool g_1600e80;
 struct Unk_DMenu;
 void sub_06573b0(Unk_DMenu* pMenu);   // 0x6573b0 append the item to pMenu (caller sub_00648c0)
+
+// [V] Horse and controller entry points (TUs 641, 644, 647-652).
+struct Unk_AnimDataSub28;
+struct Unk_AnimStateLayerParams;
+class Unk_AnimStateLayer;
+struct Unk_EntityDbTable;
+struct Unk_EntityDbValue;
+struct Unk_NdGameObject;
+class Unk_14c9ce8;
+Unk_14c9ce8* sub_0659e90();
+void* sub_0664d70();
+void* sub_0666a80();
+void sub_066b230(void*,Process*);
+void sub_066b5a0(void*);
+bool sub_066cde0(void*,Unk_Event*);
+void sub_066d270(void*,I64,uintptr_t,uintptr_t);
+void sub_066d4a0(void*);
+void sub_066d550(void*);
+Unk_Vec4 sub_066d5e0(void*,const Unk_Vec4*,const Unk_Vec4*);
+void sub_066d660(Process*);
+void sub_066e700(Process*);
+float sub_0667b10(Process*);
+Character* sub_06691a0(Process*,I32);
+bool sub_0669ef0(Process*);
+void* sub_066a0c0(Process*);
+Unk_Vec4 sub_0669fe0(Process*);
+void* sub_0669480(Process*);
+extern U32 g_16017f0[6];
 
 #endif // UNK_GAME_VEHICLE_H

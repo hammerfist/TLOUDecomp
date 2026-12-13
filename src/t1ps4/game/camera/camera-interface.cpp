@@ -1,5 +1,5 @@
-// t1ps4/src/game/camera/camera-interface.cpp (TU 337, 0x28baa0..0x28d8dd, 41 functions; 36
-// reconstructed here).  Reconstruction by o55-gply-21; the type factories and the static
+// t1ps4/src/game/camera/camera-interface.cpp (TU 337, 0x28baa0..0x28d8dd, 41 functions; 41
+// reconstructed here). Water and ray helpers by gplead.  Reconstruction by o55-gply-21; the type factories and the static
 // initialiser by o55-gply-23.  Path: the assert file string of
 // AdjustToWaterSurface (0x28c1bf), unique to this TU.
 //
@@ -15,11 +15,6 @@
 //    "kCameraCheat" configuration) and on the fixed / pivot / spline / animated cameras;
 //  * the type factories of CameraControlStick / CameraControlStickT1 (classes in unk/camera.h,
 //    overrides in TU 343) and the static initialiser 0x28d6a0 (the globals at the end of the file).
-//
-// Not reconstructed (claims released):
-//  * 0x28c110 AdjustToWaterSurface (vf_18, 1435 bytes), 0x28cdd0 (camera ray, 1035 bytes),
-//    0x28d1e0 (999 bytes, no callers): too large for this batch.
-//  * 0x28bcc0 / 0x28bcd0 (`return 0`, no callers or references): signature UNRESOLVED.
 //
 // Names: none added (all sub_ / vf_ / field_ placeholders; roles in comments are INFERRED from
 // the script function names of the callers).
@@ -522,3 +517,107 @@ inline Unk_149c610::Unk_149c610()
     ((Unk_WaterDetector*)field_10)->sub_0948730();
 }
 Unk_149c610 g_158a5d0;
+
+#include "unk/assert.h"
+Character* GetPlayer(I32);
+U32 sub_0a7f280(const Process*);
+float sub_1085fb0(float,I32,I32);
+
+// UNRESOLVED: no callers or references for either zero-return entry.
+// @func 0x0028bcc0
+I32 sub_028bcc0() { return 0; }
+// @func 0x0028bcd0
+I32 sub_028bcd0() { return 0; }
+
+static const char kInterfaceFile[]="c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/camera/camera-interface.cpp";
+
+// @func 0x0028c110
+Unk_CameraLocation Unk_149c610::vf_18(const Unk_CameraManager* mgr,const Unk_CameraLocation& input)
+{
+    Unk_CameraLocation result=input;
+    auto& loc=result.m_loc;
+    auto pos=loc.m_pos.m,q=loc.m_rot.m;
+    auto mask=_mm_castsi128_ps(_mm_set1_epi32(0x7f800000));
+    auto finite=[&](__m128 v,int lanes) {
+        return !(_mm_movemask_ps(_mm_cmpeq_ps(_mm_and_ps(v,mask),mask))&lanes);
+    };
+    RECON_ASSERT(finite(pos,7) && finite(q,15),"IsFinite(adjustedLoc.GetLocator())",kInterfaceFile,"AdjustToWaterSurface",320);
+    auto screen=ManagerScreen(mgr);
+    auto player=GetPlayer(screen);
+    if (!player) return result;
+    auto state=sub_0a7f280((Process*)player);
+    auto controller=UNK_AT(void*,player,0x1138);
+    bool active=(*(bool(***)(void*))controller)[0x168/8](controller);
+    if (state!=0xb713a9fd && !active) return result;
+
+    float nearPlane=UNK_AT(float,g_181a770,0x20);
+    auto forward=UnkQ_Rotate(q,_mm_setr_ps(0,0,1,0));
+    auto view=pos+forward*_mm_set1_ps(.6f*nearPlane);
+    float aspect=float(g_179f820.field_0c)/float(g_179f820.field_08);
+    float halfWidth=nearPlane*tanf(input.GetFov()*.5f*.01745329252f);
+    float halfHeight=aspect*halfWidth;
+    float margin=UNK_AT(float,g_1524a70.field_00,0x2ea4);
+    auto& detector=*(Unk_WaterDetector*)field_10;
+    detector.Update(view+_mm_setr_ps(0,-2.5f,0,-2.5f),5);
+    float surface;
+    if (detector.m_80) {
+        if (!detector.m_30 || !detector.m_31) return result;
+        surface=detector.m_surface.m[1];
+    } else {
+        if (!detector.m_pResult || !detector.m_pResult->m_hit) return result;
+        surface=detector.m_pResult->m_waterSurface.m[1];
+    }
+    RECON_ASSERT(__builtin_isfinite(surface),"IsFinite(waterSurfaceY)",kInterfaceFile,"AdjustToWaterSurface",352);
+    float radius=sqrtf(halfWidth*halfWidth+halfHeight*halfHeight);
+    float height=view[1]-surface;
+    bool special=sub_0748420(sub_0748060(screen),false) &&
+                 sub_0748420(sub_0748060(screen),false)->field_30==0x0d78aaa7;
+    float clearance=radius+margin;
+    // The guard at 0x158a418 initialises this once for all screens.
+    static float jump=clearance*2;
+    float old=field_a0;
+    field_a0=height;
+    if (height>(special ? -.3f : 0)) field_a4=false;
+    else if (height<(fabsf(height-old)>jump ? 0 : (special ? -.5f : -.2f))) field_a4=true;
+    float y=view[1];
+    if (field_a4) {
+        if (y>surface-clearance) y=surface-clearance;
+    } else if (y<surface+clearance) y=surface+clearance;
+    RECON_ASSERT(__builtin_isfinite(y),"IsFinite(yAdjView)",kInterfaceFile,"AdjustToWaterSurface",395);
+    loc.m_pos=_mm_blend_ps(pos,pos+_mm_set1_ps(y)-view,2);
+    return result;
+}
+
+static inline __m128 Unk_ZoomAxis(__m128 axis,float degrees)
+{
+    float angle=degrees*.01745329252f*.5f;
+    auto xyz=axis*_mm_set1_ps(sub_1085fb0(angle,0,0));
+    auto q=_mm_blend_ps(xyz,_mm_set1_ps(sub_1085fb0(angle,1,0)),8);
+    return q*UnkV_RsqrtNR(UnkV_Dot4(q,q));
+}
+static inline __m128 Unk_ZoomDirection(__m128 rotation,Unk_Vec2f offset)
+{
+    auto pitch=Unk_ZoomAxis(_mm_setr_ps(1,0,0,0),offset.y);
+    auto yaw=Unk_ZoomAxis(_mm_setr_ps(0,1,0,0),offset.x);
+    return UnkQ_Rotate(UnkQ_Mul(rotation,UnkQ_Mul(pitch,yaw)),_mm_setr_ps(0,0,1,0));
+}
+// @func 0x0028cdd0
+Unk_CameraRay sub_028cdd0(U32 screen)
+{
+    auto loc=sub_074a020(screen);
+    Unk_CameraRay ray;
+    if (g_15f5110[0x202] && g_15f5110[0x201])
+        ray.m_dir=Unk_ZoomDirection(loc.m_rot.m,sub_028cc30(screen));
+    else ray.m_dir=UnkQ_Rotate(loc.m_rot.m,_mm_setr_ps(0,0,1,0));
+    float distance=UNK_AT(float,sub_0aa82a0(screen),0x248);
+    ray.m_pos=loc.m_pos.m+ray.m_dir.m*_mm_set1_ps(distance);
+    return ray;
+}
+// @func 0x0028d1e0
+Unk_Vec4 sub_028d1e0(U32 screen,const Unk_Vec4& dir)
+{
+    if (!g_15f5110[0x202] || !g_15f5110[0x201]) return dir;
+    auto offset=sub_028cc30(screen);
+    auto q=sub_0c6e230(dir,_mm_setr_ps(0,1,0,0),true);
+    return Unk_ZoomDirection(q.m,offset);
+}

@@ -38,8 +38,10 @@ struct Unk_MagnetProbes
     float    field_240;                // +0x240 [V] -1.0 when cleared
 };
 
+bool sub_02dea50(const Unk_MagnetProbes*,const Unk_MagnetProbes*,const Unk_Vec4*,U32,Locator*,I32*,float,float);
+
 // Interact control embedded in PushObject at +0x4c8 (vtable 0x14a3108, address point 0x14a3118;
-// PushObject::vf_1e8 returns it) [V 0x2e9570].  Further overrides not yet declared: +0x08
+// PushObject::vf_1e8 returns it) [V 0x2e9570].  Further overrides: +0x08
 // 0x2df840, +0x28 0x2dfb40, +0x30 0x2dfcf0, +0x60 0x2dfa20; its
 // destructor is inline (PushObject's destructor calls NdInteractControl's D1 for it) [V 0x2e94f6].
 // Name UNRESOLVED.  push-object.cpp (TU 363; o55-gint-4).
@@ -49,7 +51,11 @@ public:
     virtual void vf_20(Process* pObj);                                        // +0x20 0x2df830 vf_00(pObj)
     virtual void vf_50(Unk_InteractRadii* pOut, const void* a, const void* b, bool alt);   // +0x50 0x2df9e0
     virtual void vf_38(Process* pObj, U32 a, float b);   // +0x38 0x2dfe50 OnNetInteract [N assert] (o55-gint-5)
-    virtual ~Unk_PushInteractControl() {}                                     // +0xf0 D1 0x2dfed0, +0xf8 D0 0x2dfee0
+    I32 vf_08(const void*,Unk_ProcessHandleRec*,U32) override;
+    void vf_28(Process*,Process*,bool,bool) override;
+    void vf_30(Process*,Process*,U32) override;
+    void vf_60(const void*,const void*,bool,bool) override;
+    virtual ~Unk_PushInteractControl();                                     // +0xf0 D1 0x2dfed0, +0xf8 D0 0x2dfee0
 };
 
 // Settings record of a push object: LookupPointer(PushObject +0x5a8) [V 0x2da720].  Name
@@ -69,12 +75,39 @@ struct Unk_PushObjectDef
     U8          field_c8;   // +0xc8 [V 0x2e85e3] tested by sub_02e85d0
 };
 
+// Inferred contact listener. The vtable at 0x14a3a70 has destructor slots +0/+8,
+// and the asserted OnAddContact at +0x18. Unobserved virtuals are left unspecified.
+class Unk_PushContact
+{
+public:
+    virtual ~Unk_PushContact();
+    virtual bool vf_10(void*,I32); // 0x90f0a0
+    virtual void OnAddContact(RigidBody*,void*,struct Unk_HkRigidBody*,void*);
+    virtual void vf_20();
+    virtual void vf_28();
+    virtual bool vf_30(void*,U64,void*);
+    virtual void vf_38();
+};
+
 class PushObject : public NdSimpleObject
 {
 public:
     // Destructor: D1 0x2e94c0 / D0 0x2e9510 in push-object-physics-driven.cpp (TU 365), with the
     // inline virtuals below: the vtable is emitted in TU 365 [V] (o55-gint-4).
     virtual ~PushObject();
+    I32 vf_60(Unk_ProcessSpawnInfo*) override;
+    void vf_78(Unk_Event*) override;
+    Locator vf_1f0(Unk_ProcessHandleRec*,U32) override;
+    U32 vf_530(U64,U64,float,float,float) override;
+    bool sub_02da760(Unk_ProcessHandleRec*,U32);
+    bool sub_02df530(Process*);
+    void sub_02dee50();
+    void sub_02def70();
+    void sub_02d7090();
+    float sub_02dc8d0();
+    bool sub_02dd0f0(const Unk_Vec4*,Unk_Vec4*,Locator*);
+    void sub_02dcc90(float,float,float);
+    Locator sub_02dcfa0(U32);
     virtual void vf_58();              // +0x058 0x2ddbf0 go to Active (TU 363)
     virtual U64  vf_1e8() { return (U64)&m_interactCtrl; }        // +0x1e8 0x2e9570 the interact control
     virtual bool vf_3f0() { return (m_flags & 0x800) != 0; }      // +0x3f0 0x2e9580
@@ -103,8 +136,8 @@ public:
     void     sub_02d3b80();
     void     sub_02d3de0();
     bool     sub_02d3f20() const;
-    bool     sub_02d3f40(Unk_Vec4* pA, Unk_Vec4* pB);               // not reconstructed
-    void     sub_02d49f0();                                         // not reconstructed
+    bool     sub_02d3f40(Unk_Vec4* pA, Unk_Vec4* pB);
+    void     sub_02d49f0();
     bool     sub_02d6080();
     void     sub_02d6180();
     bool     sub_02d61b0(const Unk_Vec4* pPos, Unk_Vec4* pOut0, Unk_Vec4* pOut1, float extend);
@@ -112,14 +145,22 @@ public:
     void     sub_02d6670();
     void     GatherMagnetProbes(Unk_MagnetProbes& probes);           // 0x2d6ea0 [N __FUNCTION__]
 
-    // push-object.cpp (TU 363), not reconstructed; prototypes from the TU 361 call sites [V].
+    // push-object.cpp (TU 363); prototypes from the TU 361 call sites [V].
     BoundFrame sub_02db0f0(const Unk_Vec4& pos);                    // sret 0x2db0f0 [I role]
     void*      sub_02dcdc0();                                       // tested for NULL only
-    // push-object-physics-driven.cpp (TU 365), not reconstructed.
+    // push-object-physics-driven.cpp (TU 365).
     RigidBody* sub_02e1220(bool warn);   // root-joint body of the composite body (+0x210); prints
                                          // 'Push Object %s has no rigid body bound to root joint!' [N]
     Locator    sub_02e12a0();            // root-body locator, else the bound frame's (sret)
     void       sub_02e66f0();
+    void vf_528(U64,U64,U64,U64) override;
+    bool sub_02de660(const Unk_Vec4*,Unk_Vec4*);
+    void sub_02dca30();
+    void sub_02e3700();
+    void sub_02e4d00();
+    void sub_02e5740(const void*,const Unk_Vec4*,const Unk_Vec4*,float);
+    void sub_02e6490(const void*);
+    bool sub_02e6740(Unk_Vec4*,Unk_Vec4*,bool,U32);
     void       sub_02e7010(Unk_Vec4* pA, Unk_Vec4* pB);
     void       sub_02e88e0();
 
@@ -140,9 +181,9 @@ public:
     const void* sub_02de490();                                      // LookupPointer(+0x5b8) or NULL
     I32         sub_02de4b0();
     bool        sub_02df500();
-    void        sub_02dd900();                                      // not reconstructed (void [V abi])
+    void        sub_02dd900();                                      // void [V abi]
     Unk_Vec4    sub_02de3a0();      // sret; conj(+0x430) * bound-frame rotation (o55-gint-5)
-    // push-object-physics-driven.cpp (TU 365), not reconstructed; called with this [V] (o55-gint-5).
+    // push-object-physics-driven.cpp (TU 365); called with this [V] (o55-gint-5).
     void        sub_02e15b0();      // 0x2e15b0
     void        sub_02e16d0();      // 0x2e16d0 composite body (+0x210) calls
     void        sub_02e9220();      // 0x2e9220 empty (ret); member and void are [I]
@@ -252,11 +293,12 @@ public:
 };
 
 // PushObject::Active (state record g_158bb78 "Active", priority 6; vtable 0x14a3220, address
-// point 0x14a3230): overrides Update (+0x28 0x2dff30, not reconstructed).  Its D1 tail-calls
+// point 0x14a3230): overrides Update (+0x28 0x2dff30).  Its D1 tail-calls
 // Unk_ProcessStateObj's D1 0xa7d4a0 [V 0x2dff00].  push-object.cpp (TU 363; o55-gint-4).
 class PushObject::Active : public NdSimpleObject::Active
 {
 public:
+    void Update() override;
     virtual ~Active();                                                 // 0x2dff00 / 0x2dff10
     static Unk_ProcessStateObj* StateFactory(const Unk_StateRecord* pRecord, void* pMem);   // 0x2ddbc0
 };
@@ -373,6 +415,7 @@ extern Unk_TypeRecord g_158b9c8;                     // type record "ProcessPick
 class Unk_ItemPickupInteractControl : public Unk_PickupInteractControl   // vtable 0x14a17f8, 0x68 bytes
 {
 public:
+    void vf_10(Process* pObj, Process* pWho, bool a) override;  // 0x2c11b0 OnInteract
     virtual ~Unk_ItemPickupInteractControl();          // +0xf0 D1 0x2c1930, +0xf8 D0 0x2c1940
     virtual U32 vf_a8(const void* a);                  // +0xa8 0x2c1840 GetHudAmmoCount [N] (o55-gint-3)
 };
@@ -385,7 +428,7 @@ public:
     virtual void vf_58();                              // +0x058 0x2c1920 go to Active
     virtual I32  vf_60(Unk_ProcessSpawnInfo* pInfo);   // +0x060 0x2c0980 Init [N assert function name]
     virtual void vf_158();                             // +0x158 0x2c0e00
-    virtual bool vf_698(Process* pWho);                // +0x698 0x2c0ea0 (not reconstructed)
+    virtual bool vf_698(Process* pWho);                // +0x698 0x2c0ea0
     virtual Unk_PickupInteractControl* vf_6a0();       // +0x6a0 0x2c1960
 
     class Active;
@@ -479,12 +522,12 @@ public:
 // not reconstructed) [N type record name 'ProcessRagdoll'] (o55-gint-3).
 extern Unk_TypeRecord g_1569448;
 
-// item-pickup.cpp (TU 355, function not reconstructed): restore an item pickup from its
+// item-pickup.cpp (TU 355): restore an item pickup from its
 // serial-save record (asserts pData).  Prototype from the call site in serial-save-data.cpp
 // [V 0x6d0b18]; role [I] (o55-gmisc-3).
 void sub_02c1090(StringId32 levelId, const U8* pData);
 
-// door.cpp (TU 366, not reconstructed); appended by o55-gply-13 for player/player-door.cpp.
+// door.cpp (TU 366); appended by o55-gply-13 for player/player-door.cpp.
 // Door [N type record: vtable 0x14a4140, size 0x440, parent OpenableObject].  Its layout is not
 // declared: player-door.cpp reads bytes +0x430 / +0x431 by offset.
 class Door;
@@ -584,7 +627,7 @@ public:
     virtual void Update();                     // 0x2bec60
 };
 
-// Interact controls: OpenableObject's (vtable 0x14a0818, created by OpenableObject::vf_6d0) and Door's (vtable 0x14a4870).  Door's overrides, not reconstructed:
+// Interact controls: OpenableObject's (vtable 0x14a0818, created by OpenableObject::vf_6d0) and Door's (vtable 0x14a4870).  Door's overrides:
 // +0x08 0x2eb660 DetermineAvailability, +0x28 0x2eb980 RequestInteract, +0x60 0x2ebae0
 // DrawInteractHudIcon, +0x68 0x2ea950 GetEntryLocation, +0x90 0x2eb510 EndInteraction [N assert
 // function names].  Both destructors are inline down to NdInteractControl's (Door D1 0x2ebc90
@@ -612,19 +655,31 @@ public:
 class Unk_DoorInteractControl : public Unk_OpenableInteractControl
 {
 public:
+    I32 vf_08(const void*,Unk_ProcessHandleRec*,U32) override;
+    void vf_28(Process*,Process*,bool,bool) override;
+    void vf_60(const void*,const void*,bool,bool) override;
+    U32 vf_68(const void*,const void*,const void*,U32*) override;
+    void EndInteraction(Process*);
     virtual ~Unk_DoorInteractControl();       // D1 0x2ebc90, D0 0x2ebca0
 };
 
 // Door [N type record g_158bc70: vtable 0x14a4140, size 0x440, parent OpenableObject].  Lock
 // state m_lockState: 1..5 (assert 'newState >= kLockStateUnlocked && newState < kLockStateMax');
 // names 1 "unlocked", 2 "locked", 3 "obstructed", 4 "booted", 5 locked unless the player holds
-// item 0xf46242eb [V 0x2e9790].  Overrides not reconstructed: +0x060 0x2e9830 (Init),
+// item 0xf46242eb [V 0x2e9790].  Additional overrides [gp2]: +0x060 0x2e9830 (Init),
 // +0x350 0x2e9e80, +0x600 0x2ea690, +0x698 0x2ea2c0, +0x6c0 0x2eb310.
 class Door : public OpenableObject
 {
 public:
     enum { kLockStateUnlocked = 1, kLockStateMax = 6 };   // [N assert text] values [V 0x2ea12f]
 
+    I32 vf_60(Unk_ProcessSpawnInfo*) override;
+    void vf_350() override;
+    void vf_600(U64,U64,U64) override;
+    bool vf_698(bool) override;
+    U32 vf_6c0(I32,Process*,bool) override;
+    void sub_02e9c90();
+    bool sub_02ea7e0(Process*,U32,float);
     Door();                                                      // 0x2e96d0 (inlined into the factory)
     virtual ~Door();                                             // +0x000 D1 0x2e9740, +0x008 D0 0x2e9760
     virtual void vf_10(I64 delta, uintptr_t lo, uintptr_t hi);   // +0x010 0x2ea1e0

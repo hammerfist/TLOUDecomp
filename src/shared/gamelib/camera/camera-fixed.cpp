@@ -10,10 +10,7 @@
 // Names with image evidence: CameraControlFixed and its factory / destructors (DB, registration
 // strings); ReadSettingsFromDcAndSpawner (assert function name in camera-control.h code).
 //
-// Left out (too large to reconstruct faithfully in this pass; inlined vector maths):
-//   0x73ac70 (2401 bytes) and 0x73b5e0 (1231 bytes), both called only by 0x73bab0;
-//   0x73bab0 (2120 bytes, also called from 0x73eca0 and 0x745f80);
-//   0x73cab0 (1718 bytes, vf_1b8).
+// Remaining camera helpers reconstructed from the same TU.
 #include <stddef.h>
 #include <stdint.h>
 
@@ -25,7 +22,8 @@
 
 void* operator new(size_t size);
 void  operator delete(void* p) noexcept;
-inline void* operator new(size_t, void* p) noexcept { return p; }
+#include "unk/camera-pose-recon.h"
+using namespace Unk_Cam;
 
 static const char kCameraControlHeader[] = ".\\gamelib/camera/camera-control.h";
 
@@ -45,6 +43,118 @@ Unk_Camera1d0::Unk_Camera1d0()
     : field_00(_mm_setzero_ps()), field_10(_mm_setzero_ps()), field_20(true), field_40(-1.0f),
       field_44(-1.0f), field_48(0), field_60(0)
 {
+}
+
+// @func 0x0073ac70
+void sub_073ac70(Unk_Camera1d0* s,const Locator* base,const Unk_Vec4* a,
+                        const Unk_Vec4* b,const void* pad,float fov,float scale)
+{
+    __m128 q=vec(base,16),right=rotate3(q,X()),up=rotate3(q,Y()),forward=rotate3(q,Z());
+    auto angle=[forward](__m128 dir,__m128 axis) {
+        __m128 plane=norm3(dir-axis*UnkV_Dot3(dir,axis),Z());
+        return acosf(clamp(dot3(plane,forward),-1,1))*57.29578f;
+    };
+    float yaw[2],pitch[2];
+    for (int i=0;i<2;i++) {
+        __m128 dir=vec(i?b:a,0);
+        yaw[i]=angle(dir,up)*(dot3(dir,right)>0?-1:1);
+        pitch[i]=angle(dir,right)*(dot3(dir,up)<0?-1:1);
+    }
+    float x=-sub_0753620(pad,s->field_48);
+    float y=sub_0753650(pad,s->field_48);
+    if (fabsf(x)>0.7f && fabsf(y)<0.3f) y=0;
+    if (fabsf(x)<0.3f && fabsf(y)>0.7f) x=0;
+    float dt=fl(g_1524a70.field_18,0x1c8);
+    float sensitivity=fl(&g_1525030,0x1c);
+    float& sx=fl(s,0x10);
+    float& sy=fl(s,0x14);
+    damp(sx,fl(s,0),x*sensitivity,15/scale,dt);
+    damp(sy,fl(s,4),y*sensitivity,15/scale,dt);
+    float& horizontal=fl(s,0x18);
+    float& verticalAngle=fl(s,0x1c);
+    horizontal+=sx*scale*40*dt;
+    verticalAngle+=sy*scale*40*dt;
+    if (fabsf(sx)<0.01f && fabsf(sy)<0.01f) {
+        if (fabsf(verticalAngle)>5)
+            damp(verticalAngle,fl(s,12),verticalAngle>0?5:-5,5,dt);
+        if (fabsf(horizontal)>15)
+            damp(horizontal,fl(s,8),horizontal>0?15:-15,5,dt);
+    }
+    auto limit=[](float v,float extent,const float* angles) {
+        return low(high(v,-extent-low(angles[0],angles[1])),extent-high(angles[0],angles[1]));
+    };
+    damp(verticalAngle,fl(s,12),limit(verticalAngle,fov/6,pitch),25,dt);
+    damp(horizontal,fl(s,8),limit(horizontal,fov/3,yaw),25,dt);
+}
+
+// @func 0x0073b5e0
+void sub_073b5e0(Unk_Camera1d0* s,const Locator* base,const Unk_Vec4* previous,
+                        bool moving,float* outYaw,float* outPitch)
+{
+    float& yaw=fl(s,0x18);
+    float& pitch=fl(s,0x1c);
+    *outYaw=yaw;
+    *outPitch=pitch;
+    if (moving) {
+        float dt=fl(g_1524a70.field_18,0x1c8);
+        auto center=[dt](float x) {
+            float step=high(0,dt*(5+20*clamp(fabsf(x)/30)));
+            return x+clamp(-x,-step,step);
+        };
+        yaw=center(yaw);
+        pitch=center(pitch);
+    }
+    __m128 q=vec(base,16),up=rotate3(q,Y()),front=rotate3(q,Z()),dir=vec(previous,0);
+    __m128 plane=norm3(dir-up*UnkV_Dot3(dir,up),Z());
+    float a=acosf(clamp(dot3(plane,front),-1,1))*57.29578f;
+    if (dot3(dir,rotate3(q,X()))<0) a=-a;
+    if (fabsf(yaw)>fabsf(a)) *outYaw=a;
+    __m128 rotated=rotate3(halfAngle(up,-yaw*0.008726646f),dir);
+    float b=acosf(clamp(dot3(rotated,front),-1,1))*57.29578f;
+    if (dot3(dir,up)>0) b=-b;
+    if (fabsf(pitch)>fabsf(b)) *outPitch=b;
+}
+
+// @func 0x0073bab0
+Locator sub_073bab0(Unk_Camera1d0* s,const void* pad,const Locator* base,
+                           const Unk_Vec4* target,const Unk_Vec4* previous,float fov,
+                           float scale,bool reset,bool)
+{
+    __m128 p=vec(base,0),q=vec(base,16);
+    Unk_Vec4 a(norm3(vec(target,0)-p,Z())),b=a;
+    if (!s->field_20) {
+        float yaw,pitch;
+        bool moved=length3(vec(target,0)-vec(s,0x30))>0.01f;
+        sub_073b5e0(s,base,previous,moved,&yaw,&pitch);
+    }
+    if (at<U8>(&g_1525030,0x44)) {
+        a=Unk_Vec4(norm3(vec(&g_1525030,0x50)-p,Z()));
+        b=Unk_Vec4(norm3(vec(&g_1525030,0x60)-p,Z()));
+    }
+    sub_073ac70(s,base,&a,&b,pad,fov*fl(&g_1525030,0x18),scale);
+    __m128 up=at<U8>(&g_1525030,5)?Y():rotate3(q,Y());
+    __m128 pitch=halfAngle(rotate3(q,X()),fl(s,0x1c)*0.008726646f);
+    __m128 yaw=halfAngle(up,fl(s,0x18)*0.008726646f);
+    __m128 dir=rotate3(yaw,rotate3(pitch,rotate3(q,Z())));
+    auto& last=vec(s,0x50);
+    if (s->field_20 || reset) {
+        last=dir;
+        s->field_60=0;
+    }
+    float angle=acosf(clamp(dot3(last,dir),-1,1)),adjusted=angle;
+    damp(adjusted,fl(s,0x60),0,20,fl(g_1524a70.field_18,0xa8));
+    if (angle>0.0001f) {
+        float t=fabsf(adjusted/angle);
+        float denom=_FSin(adjusted,0);
+        dir=dir*_mm_set1_ps(_FSin((1-t)*adjusted,0)/denom)+last*_mm_set1_ps(_FSin(t*adjusted,0)/denom);
+    }
+    last=dir;
+    Locator loc;
+    vec(&loc,0)=p;
+    at<Unk_Vec4>(&loc,16)=sub_0c6e230(Unk_Vec4(dir),Unk_Vec4(up),true);
+    s->field_20=false;
+    at<Unk_Vec4>(s,0x30)=*target;
+    return loc;
 }
 
 // @func 0x0073c300
@@ -205,7 +315,43 @@ void CameraControlFixed::sub_073ca70(float a, float b, float c, float d, float e
     field_2c0[6] = g;
 }
 
-// @func 0x0073d170
+// @func 0x0073cab0
+Unk_CameraLocation CameraControlFixed::vf_1b8(const Unk_CameraLocation& input)
+{
+    if (field_2c0[0]!=-1) {
+        const float* d=field_2c0;
+        auto set=[&](int offset,float value) {
+            sub_0bca190(&fl(g_1a85e50,m_screenIndex*0x1110+offset),&value,0x66,this,fl(&input,0x78));
+        };
+        set(0xcc8,1);
+        set(0xce0,d[6]>=0?d[6]:0.4f);
+        set(0xce4,0);
+        set(0xce8,0);
+        set(0xcec,dofFalloff(d[0]));
+        set(0xcf0,d[1]);
+        set(0xcf4,high(d[2],d[1])+0.01f);
+        set(0xcf8,d[3]);
+        set(0xcfc,high(d[4],d[3])+0.01f);
+        set(0xcdc,1);
+        set(0xccc,d[5]>=0?d[5]:0.35f);
+        set(0xcc8,1);
+    }
+    auto* p=resolve(field_d0);
+    Locator loc=field_250.GetLocatorWs();
+    if (p && !field_240) {
+        Unk_Vec4 target=targetPoint(p);
+        Unk_Vec4 prev(rotate3(vec(&input,16),Z()));
+        loc=sub_073bab0(&field_1d0,(const U8*)&input+0x54,&loc,&target,&prev,field_2b4,field_2dc,false,false);
+    }
+    loc=at<Unk_Camera1f4>(this,0x2b0).sub_0750310(m_screenIndex,loc,1,true);
+    if (field_2e0)
+        at<Unk_Vec4>(&loc,16)=sub_0c6e230(Unk_Vec4(rotate3(vec(&loc,16),Z())),Unk_Vec4(Y()),true);
+    RECON_ASSERT(sub_0c6e5d0(at<Unk_Vec4>(&loc,16)),"IsNormal(loc.GetRotation())",
+        ".\\gamelib/camera/camera-fixed.cpp","Update",0x18f);
+    return Unk_CameraLocation(loc,field_2b4,field_2b8,field_2bc);
+}
+
+// @func 0x0073d170 sym=_ZN18CameraControlFixedD2Ev
 // @func 0x0073d180 sym=_ZN18CameraControlFixedD0Ev
 CameraControlFixed::~CameraControlFixed()
 {

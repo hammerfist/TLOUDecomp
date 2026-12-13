@@ -333,7 +333,7 @@ public:
     virtual U32 vf_4a0();                                        // +0x4a0 0x0038720
     virtual void vf_4a8();                                       // +0x4a8 0x0038730
     virtual U32 vf_4b0();                                        // +0x4b0 0x07e6400
-    virtual U32 vf_4b8();                                        // +0x4b8 0x07e6420
+    virtual U64 vf_4b8();                                        // +0x4b8 0x07e6420
     virtual U32 vf_4c0();                                        // +0x4c0 0x0038740
     virtual U32 vf_4c8();                                        // +0x4c8 0x07deba0
     virtual U32 vf_4d0();                                        // +0x4d0 0x0038760
@@ -1898,7 +1898,9 @@ void sub_0acf840(void* pDrawControl, I32 i);          // draw-control.cpp
 void sub_0ad11e0(void* pDrawControl, U32 id);         // draw-control.cpp
 void sub_0ad09c0(void* pDrawControl, U32 flags);      // draw-control.cpp clear flags
 void sub_0ad1250(void* pDrawControl);                 // draw-control.cpp (tail-calls 0x7ead60)
+void sub_07e0830(NdGameObject* pObj, U32 a);
 void sub_07e0830(Process* pObj, U32 a);               // nd-game-object.cpp
+void sub_07e9990();
 void sub_07e9990(Unk_ProcessStateObj* pState);        // nd-game-object.cpp: empty Enter of NdGameObject's Active
 void sub_091dd60(void* pBody, U32 a);                 // composite-body.cpp
 void sub_09f6ee0(void* pJoints, Unk_Mat44* pOut, U32 index);   // TU 1113: joint transform (object space)
@@ -2036,7 +2038,7 @@ struct Unk_CompositeBodyBodies
 
 // ---- play-5 (carry-object.cpp): callees of TU 356 [V abi; roles I] ----
 struct Unk_07fde00;                                           // unk/region.h
-void sub_07dea80(NdGameObject* pObj, Unk_07fde00* p);         // 0x7dea80 +0x2c8 = p
+void sub_07dea80(NdGameObject* pObj, void* p);         // 0x7dea80 +0x2c8 = p
 extern float g_1520a00;   // .data tunable multiplied into the buoyancy controller's +0x174 [V]
 extern float g_151a4bc;   // .data tunables read by carry-object.cpp [V]
 extern float g_151a4c0;

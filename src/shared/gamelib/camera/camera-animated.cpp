@@ -16,11 +16,7 @@
 // (type-registration strings, DB); AddAnimation (assert function name); GetSource is the assert
 // function name of 0x741fb0 ('.\gamelib/camera/camera-animation-handle.h').
 //
-// Left out (too large to reconstruct faithfully in this pass; inlined vector maths, anim tree
-// walking):
-//   0x73d840 (1690 bytes), 0x73e290 (1473, vf_1b0), 0x73eca0 (2318, vf_1b8), 0x73f920 (1131),
-//   0x73fd90 (1021), 0x740190 (748), 0x740520 (2477, Unk_CameraAnimIterator::sub_0740520).
-//   The visitor classes below are constructed only inside 0x73e290 / 0x73fd90.
+// Remaining camera helpers reconstructed from the same TU.
 #include <stddef.h>
 #include <stdint.h>
 #include <math.h>
@@ -35,7 +31,8 @@
 
 void* operator new(size_t size);
 void  operator delete(void* p) noexcept;
-inline void* operator new(size_t, void* p) noexcept { return p; }
+#include "unk/camera-pose-recon.h"
+using namespace Unk_Cam;
 
 #define CAMERA_ANIMATED_FILE "c:/perforce/discbot02/t1ps4final-1.11/shared/src/gamelib/camera/camera-animated.cpp"
 static const char kCameraAnimationHandleHeader[] = ".\\gamelib/camera/camera-animation-handle.h";
@@ -121,6 +118,28 @@ public:
 // Factories
 // ===========================================================================
 
+class DynamicGameLight;
+DynamicGameLight* sub_0a68f90(U64);
+bool GetCameraAnimationChannel(Unk_CameraChannelQuery*,Unk_CameraChannelResult*);
+U32 sub_09d07b0(const Unk_AnimSimpleInstance*,const U32*,U32,Unk_AnimEvalResult*,float,bool,bool,void*);
+void sub_07373b0(Unk_CameraAnimSourceList*);
+void sub_07374b0(Unk_CameraAnimSourceList*);
+Unk_CameraAnimXformResult sub_0740190(Unk_CameraAnimXformVisitor*,const Unk_AnimStateLayer*,const Unk_CameraAnimXformResult&);
+static I32 sub_0740490();
+
+static Locator channelPose(const Unk_CameraChannelResult& chan)
+{
+    Locator loc;
+    at<Unk_Vec4>(&loc,0)=chan.m_xf.m_20;
+    at<Unk_Vec4>(&loc,16)=chan.m_xf.m_10;
+    return loc;
+}
+static void flipChannel(BoundFrame& frame)
+{
+    Locator loc=frame.GetLocatorWs();
+    frame.sub_0a7c0a0(Unk_Vec4(multiply(vec(&loc,16),halfAngle(Y(),1.57079633f))));
+}
+
 // @func 0x0073d390 sym=_ZL33CameraControlAnimated_TypeFactoryPvS_
 // Name: DB 'CameraControlAnimated::$TypeFactory' [string-evidence].
 __attribute__((used)) static void* CameraControlAnimated_TypeFactory(void* a, void* pMem)
@@ -191,6 +210,57 @@ void sub_073d790(I32 screen, const Unk_CameraAnimSource* p)
     if (g_177157d)
         RecordProcessAccess(pObj, "", 0, "");
     sub_073d840(sub_07dcc00(pObj), (BoundFrame*)((char*)pObj + 0xd0));   // NdLocatableObject frame
+}
+
+// @func 0x0073d840
+void sub_073d840(void* control,BoundFrame* frame)
+{
+    for (U32 i=0;;++i) {
+        Unk_CameraChannelQuery pose,params;
+        pose.field_20=params.field_20=(U64)control;
+        pose.field_38=sub_0be8750(0x2415a17e,i+1,true);
+        params.field_38=sub_0be8750(0xa0e1bf3d,i+1,true);
+        params.field_3c=true;
+        params.field_48=(Unk_CameraChannelModeFn)sub_0740490;
+        Unk_CameraChannelResult a,b;
+        if (!GetCameraAnimationChannel(&pose,&a) || !GetCameraAnimationChannel(&params,&b)) break;
+        auto* light=sub_0a68f90(at<U64>(g_1524a70.field_18,0x28));
+        if (!light) continue;
+        auto& dst=at<BoundFrame>(light,0x10);
+        dst=BoundFrame(channelPose(a),*frame);
+        flipChannel(dst);
+        store3(light,0xc8,vec(&a,0));
+        fl(light,0xd4)=1;
+        fl(light,0xc4)=fl(&b,0x20);
+        if (fl(&b,0x24)>0) {
+            at<U8>(light,0x10e)=1;
+            fl(light,0xf0)=fl(&b,0x24)*0.017453293f;
+            fl(light,0xf4)=fl(&b,8)*0.017453293f*fl(g_1a85e50,0x3dc);
+            at<U32>(light,0)=1;
+        } else {
+            at<U8>(light,0x10e)=2;
+            at<U32>(light,0)=0;
+        }
+        if (fl(&b,0x28)==0) at<U8>(light,0x10e)=0;
+        fl(light,0xe8)=fl(&b,0);
+        U32 type=(I32)fl(&b,4);
+        if (type<4) at<U8>(light,0x10d)=type;
+        at<U32>(light,8)=sub_0be8750(0xdc880bc4,i+1,true);
+        for (int j=0;j<g_1636050;j++) {
+            const auto& entry=g_1636060[j];
+            if (entry.m_index!=i) continue;
+            const auto& u=entry.m_update;
+            Unk_Vec4 pos(read3(&u,0x90)),dir(read3(&u,0x9c));
+            dst=BoundFrame(pos,sub_0c6e230(dir,Unk_Vec4(Y()),true),*frame);
+            store3(light,0xc8,read3(&u,0x80));
+            fl(light,0xd4)=1;
+            fl(light,0xe8)=u.m_values[3];
+            fl(light,0xc4)=u.m_values[10];
+            fl(light,0xf0)=u.m_angles[0];
+            fl(light,0xf4)=u.m_angles[1];
+            break;
+        }
+    }
 }
 
 // @func 0x0073dee0
@@ -272,6 +342,57 @@ bool CameraControlAnimated::vf_190(const Unk_CameraStartInfo& baseInfo)
     return true;
 }
 
+// @func 0x0073e290
+void CameraControlAnimated::vf_1b0()
+{
+    auto frame=m_frame;
+    auto& sources=g_1635820[m_screenIndex].m_list;
+    for (int i=0;i<sources.m_numAnimations;i++)
+        if (sources.m_sources[i].field_2c==field_2cc) field_350.sub_0737000(sources.m_sources+i);
+    sub_07373b0(&field_350);
+    sub_07374b0(&field_350);
+    Process* last=nullptr;
+    for (int i=field_350.m_numAnimations-1;i>=0;i--) {
+        auto& s=field_350.m_sources[i];
+        auto* object=Unk_ProcessFromHandleNoMark(s.m_pRec,s.m_pid);
+        auto* layer=sub_09fa9e0(sub_07dcc00(object),s.m_layerId);
+        if (last==object) continue;
+        last=object;
+        if (at<U32>(layer,8)==1) {
+            auto params=sub_0736ea0(&s,field_2c4);
+            if (!params.field_100) continue;
+            frame=sub_073e900(params);
+            break;
+        }
+        if (at<U32>(layer,8)==2) {
+            Unk_14d9540 visitor;
+            visitor.field_08=field_2c4;
+            visitor.m_pObject=object;
+            visitor.m_pLayer=layer;
+            visitor.m_pList=&field_350;
+            auto result=sub_073e9f0(&visitor,(const Unk_AnimStateLayer*)layer,Unk_CameraAnimFrameResult());
+            if (!result.m_valid) continue;
+            frame=result.m_frame;
+            break;
+        }
+    }
+    if (game()[0x2eaa] && !field_350.m_numAnimations) {
+        auto& list=g_162d4c0[m_screenIndex];
+        for (int i=0;i<list.m_numAnimations;i++) {
+            auto& e=list.m_entries[i];
+            sub_0740ed0(e.m_params,e.field_140,e.field_144);
+        }
+    }
+    if (field_350.m_numAnimations>0) vf_260(frame);
+    I32 duration=0;
+    sub_0bca690(0x21e130a9,&fl(g_1524a70.field_18,0x90),&m_frame.field_e0,10,&duration,1);
+    sub_0bca690(0x21e130a9,&fl(g_1524a70.field_18,0x48),&m_frame.field_e0,10,&duration,1);
+    field_2c0=-1;
+    if (m_frame.field_c4!=kFltMax && field_2d4!=kFltMax && fabsf(field_2d4-m_frame.field_c4)>0.5f)
+        m_frame.field_c8=true;
+    if (m_frame.field_c8) sub_0749f00(sub_0748060(m_screenIndex));
+}
+
 // @func 0x0073e860
 // Copy the screen's sources whose +0x2c key matches into pOut.
 void sub_073e860(U32 key, Unk_CameraAnimSourceList* pOut, U32 screen)
@@ -340,6 +461,46 @@ Unk_CameraAnimFrameResult sub_073e9f0(Unk_CameraAnimFrameVisitor* pVisitor, cons
 // @func 0x0073ec90 sym=_ZN11Unk_14d9540D2Ev
 Unk_14d9540::~Unk_14d9540()
 {
+}
+
+// @func 0x0073eca0
+Unk_CameraLocation CameraControlAnimated::vf_1b8(const Unk_CameraLocation& input)
+{
+    bool cut=m_frame.field_c8;
+    m_frame.field_c8=false;
+    field_2d4=m_frame.field_c4;
+    auto* settings=g_1a85e50+0x1110*m_screenIndex;
+    const float* d=m_frame.field_cc.v;
+    const int offsets[]={0xcc8,0xce0,0xce4,0xce8,0xcec,0xcf0,0xcf4,0xcf8,0xcfc,
+                         0xcdc,0xccc,0xcd0,0xcd4,0xe20,0xe14,0xe18,0xe1c};
+    if (d[0]!=-1 && g_181a770[0x473] && !at<U8>(&g_1525030,4)) {
+        const float values[]={1,0.4f,0,0,dofFalloff(d[0]),d[1],high(d[2],d[1])+0.01f,
+                              d[3],high(d[4],d[3])+0.01f,1,0.35f,1,1,22,10,35,20};
+        for (int i=0;i<17;i++) sub_0bca190(&fl(settings,offsets[i]),values+i,0x66,this,fl(&input,0x78));
+    } else {
+        for (int i=0;i<17;i++) {
+            sub_0bcac50(settings+offsets[i],this);
+            if (i==10) sub_0bcac50(settings+0xcc8,this);
+        }
+    }
+    auto loc=m_frame.m_frame0.GetLocatorWs();
+    Process* p=resolve(field_d0);
+    if (p && field_2d9) {
+        Unk_Vec4 point;
+        if (field_2db) {
+            __m128 axis=rotate3(vec(&loc,16),Z());
+            point=Unk_Vec4(vec(&loc,0)+axis+axis);
+        } else {
+            point=targetPoint(p);
+            Unk_AttachIndex index(0xff);
+            if (sub_0a053b0(sub_07e05f0(p),&index,0x9c4fb3b0))
+                point=GetAttachPosition((Unk_AttachSystem*)sub_07e05f0(p),index);
+        }
+        Unk_Vec4 prev(rotate3(vec(&input,16),Z()));
+        loc=sub_073bab0(&field_2e0,(const U8*)&input+0x54,&loc,&point,&prev,m_frame.m_fov,field_2d0,cut,field_2d8);
+    }
+    loc=at<Unk_Camera1f4>(this,0x2c8).sub_0750310(m_screenIndex,loc,1,false);
+    return Unk_CameraLocation(loc,m_frame.m_fov);
 }
 
 // @func 0x0073f5b0 sym=_ZN22Unk_CameraChannelQueryC2Ev
@@ -444,13 +605,122 @@ bool sub_073f7b0(const Unk_AnimStateInstance* pInst, Unk_CameraChannelQuery* pQu
     return true;
 }
 
+// @func 0x0073f920
+bool sub_073f920(Unk_073f920Ctx* ctx,U32 id,Unk_CameraChannelQuery* q,
+                        bool flag,Unk_CameraChannelResult* out,I32 mode)
+{
+    auto* state=ctx->m_pInst;
+    auto* simple=(const Unk_AnimSimpleInstance*)ctx->field_08;
+    auto phase=[&](){return state?state->sub_09e2e50():sub_09e0140(simple);};
+    auto evaluate=[&](U32 key,float time,Unk_AnimEvalResult* result,bool details,bool* changed) {
+        if (state) return const_cast<Unk_AnimStateInstance*>(state)->sub_09b6ad0(&key,1,result,mode,details,changed,false);
+        return sub_09d07b0(simple,&key,1,result,time,false,details,changed);
+    };
+    float time=phase();
+    float frame=state?state->sub_09b6bb0():sub_09d0690(simple);
+    alignas(16) Unk_AnimEvalResult channel,root;
+    bool changed=false;
+    if (!evaluate(id,time,&channel,true,&changed)) return false;
+    out->field_40=fl(&channel,8);
+    if (changed) out->field_3c++;
+    Locator parent=at<Locator>(q,0);
+    if (evaluate(0xeb87513f,phase(),&root,false,nullptr)) {
+        bool anchored=state?state->sub_09b7080():sub_09d0780(simple);
+        if (!flag && anchored) {
+            Locator inverse=relative(identity(),channelPose(*(const Unk_CameraChannelResult*)&root));
+            BoundFrame binding=state?state->sub_09e2d40():sub_09d07a0(simple);
+            parent=world(inverse,binding.GetLocatorWs());
+        }
+    }
+    Locator local=channelPose(*(const Unk_CameraChannelResult*)&channel);
+    Locator result=world(local,parent);
+    out->m_xf.m_00=at<Unk_Vec4>(&channel,0);
+    out->m_xf.m_10=at<Unk_Vec4>(&result,16);
+    out->m_xf.m_20=at<Unk_Vec4>(&result,0);
+    out->field_38=frame;
+    return true;
+}
+
+// @func 0x0073fd90
+bool GetCameraAnimationChannel(Unk_CameraChannelQuery* q,Unk_CameraChannelResult* out)
+{
+    *out=Unk_CameraChannelResult();
+    if (q->field_28) {
+        Unk_CameraAnimXformResult leaf;
+        sub_073f7b0((const Unk_AnimStateInstance*)q->field_28,q,&leaf,out);
+        return out->m_count!=0;
+    }
+    auto* instance=(const Unk_AnimSimpleInstance*)q->field_30;
+    if (!instance) {
+        AnimLayer* layer=sub_09fa9e0((void*)q->field_20,0x7339d08c);
+        if (!layer) return false;
+        int type=at<I32>(layer,8);
+        if (type==2) {
+            Unk_14d9578 visitor;
+            visitor.field_60=*q;
+            Unk_CameraAnimXformResult init;
+            init.m_xf=out->m_xf;
+            init.m_valid=true;
+            auto r=sub_0740190(&visitor,(const Unk_AnimStateLayer*)layer,init);
+            *out=visitor.field_10;
+            out->m_xf=r.m_xf;
+            return out->m_count!=0;
+        }
+        RECON_ASSERT(type==1,"pAnimLayer->GetType() == kAnimLayerTypeState",CAMERA_ANIMATED_FILE,
+                     "GetCameraAnimationChannel",0x3ac);
+        instance=sub_09b5ee0((const Unk_AnimSimpleLayer*)layer);
+        RECON_ASSERT(instance,"pInst",CAMERA_ANIMATED_FILE,"GetCameraAnimationChannel",0x3a7);
+    }
+    constexpr U32 simpleId=0x2241c91e;
+    I32 mode=q->field_48?q->field_48(q,simpleId):2;
+    Unk_073f920Ctx ctx={nullptr,(U64)instance};
+    Unk_CameraChannelResult result;
+    if (sub_073f920(&ctx,q->field_38,q,q->field_3c,&result,mode) &&
+        (!q->field_40 || q->field_40(q,&result,simpleId))) {
+        *out=result;
+        out->m_count=1;
+        out->m_id=simpleId;
+    }
+    return out->m_count!=0;
+}
+
+// @func 0x00740190
+Unk_CameraAnimXformResult sub_0740190(Unk_CameraAnimXformVisitor* visitor,
+                           const Unk_AnimStateLayer* layer,const Unk_CameraAnimXformResult& initial)
+{
+    if (!layer) return initial;
+    auto result=initial;
+    for (int i=Unk_LayerTrackCount(layer)-1,j=0;i>=0;i--,j++) {
+        auto* track=Unk_LayerTrack(layer,i);
+        if (!track) continue;
+        auto inner=result;
+        for (int k=track->m_numInstances-1,l=0;k>=0;k--,l++) {
+            auto* p=track->sub_09b7380(k);
+            if (!p) continue;
+            Unk_CameraAnimXformResult leaf;
+            leaf.m_xf.m_00=_mm_set1_ps(1);
+            leaf.m_xf.m_10=W();
+            leaf.m_xf.m_20=_mm_setzero_ps();
+            leaf.m_valid=false;
+            if (!visitor->vf_18(p,&leaf)) continue;
+            float a=l?p->m_148:1,b=l?p->m_154:1;
+            inner=visitor->vf_20(inner,leaf,low(a,b),a,b);
+        }
+        float w0=j?track->sub_09b7760():1;
+        float w1=j?track->sub_09b7790():1;
+        float w2=j?track->sub_09b77c0():1;
+        result=visitor->vf_20(result,inner,w0,w1,w2);
+    }
+    return result;
+}
+
 // @func 0x00740480 sym=_ZN11Unk_14d9578D2Ev
 Unk_14d9578::~Unk_14d9578()
 {
 }
 
 // @func 0x00740490 sym=_ZL11sub_0740490v
-// UNRESOLVED: callback stored by 0x73d840 / 0x740520 (not reconstructed); returns 0, parameter
+// UNRESOLVED: callback stored by 0x73d840 / 0x740520; returns 0, parameter
 // list unknown.
 __attribute__((used)) static I32 sub_0740490()
 {
@@ -469,6 +739,72 @@ float sub_07404a0(const Unk_Vec4& v)
     t = t > 0.0f ? t : 0.0f;
     t = t < 1.0f ? t : 1.0f;
     return t * 75.0f + fov * (1.0f - t);
+}
+
+// @func 0x00740520
+bool Unk_CameraAnimIterator::sub_0740520(Unk_CameraAnimParams* out)
+{
+    out->Reset();
+    out->field_11c=m_index;
+    auto query=[&](Unk_CameraChannelResult& channel,U32 seed,bool local,bool blend) {
+        Unk_CameraChannelQuery q;
+        q.field_20=(U64)m_pAnimControl;
+        q.field_28=at<U64>(this,0x68);
+        q.field_30=at<U64>(this,0x70);
+        if (!local) at<Locator>(&q,0)=m_frame.GetLocatorWs();
+        q.field_38=seed==0xcab796e9?seed:sub_0be8750(seed,m_index+1,true);
+        q.field_3c=local;
+        q.field_3d=blend;
+        if (local) {
+            if (seed!=0xcab796e9) q.field_48=(Unk_CameraChannelModeFn)sub_0740490;
+        } else {
+            q.field_40=(Unk_CameraChannelFilterFn)field_80;
+            q.field_48=(Unk_CameraChannelModeFn)field_88;
+        }
+        q.field_50=field_90;
+        return GetCameraAnimationChannel(&q,&channel);
+    };
+    Unk_CameraChannelResult main;
+    if (!query(main,0x47ca5e64,false,true)) return false;
+    out->field_100=true;
+    out->m_frame0=BoundFrame(channelPose(main),m_frame);
+    flipChannel(out->m_frame0);
+    float lens=fl(&main,0);
+    float t=clamp(fl(&main,4));
+    out->m_fov=2*atan2f(36,lens>0?2*lens:46.916f)*57.29578f*(1-t)+75*t;
+    Unk_CameraChannelResult dof;
+    if (query(dof,0x1129c474,true,true)) {
+        out->field_104.m_valid=true;
+        float* v=out->field_104.m_dof.v;
+        store3(v,0,vec(&dof,0x20));
+        v[3]=fl(&dof,0);
+        v[4]=fl(&dof,4);
+        if (fl(&dof,8)>=0.5f) v[0]=-1;
+    }
+    Unk_CameraChannelResult extra;
+    if (query(extra,0xcab796e9,true,true)) {
+        fl(out,0xc4)=fl(&extra,0x20);
+        fl(out,0xc8)=fl(&extra,0x24);
+        if (fl(&extra,0x28)<0.5f) fl(out,0xc4)=fl(out,0xc8)=-1;
+    }
+    if (query(extra,0x7954bd4d,true,false)) {
+        out->field_134=fabsf(fl(&extra,0x20));
+        out->field_138=game()[0x2eab]?high(fabsf(fl(&extra,0)),0.1f):1;
+    }
+    if (query(extra,0x5562016d,false,true)) {
+        out->m_frame1=BoundFrame(channelPose(extra),m_frame);
+        out->field_101=true;
+        out->m_frame1.GetLocatorWs();
+    }
+    out->m_scale=main.m_xf.m_00;
+    out->m_rot=main.m_xf.m_10;
+    out->m_trans=main.m_xf.m_20;
+    out->field_120=main.m_count;
+    out->field_124=main.m_id;
+    out->field_128=main.field_38;
+    out->field_12c=main.field_3c;
+    out->field_130=main.field_40;
+    return out->field_120!=0;
 }
 
 // @func 0x00740ed0
@@ -610,13 +946,13 @@ Unk_CameraAnimFrame::Unk_CameraAnimFrame()
     field_c9 = false;
 }
 
-// @func 0x007418e0
+// @func 0x007418e0 sym=_ZN21CameraControlAnimatedD2Ev
 // @func 0x007418f0 sym=_ZN21CameraControlAnimatedD0Ev
 CameraControlAnimated::~CameraControlAnimated()
 {
 }
 
-// @func 0x00741910
+// @func 0x00741910 sym=_ZN29CameraControlAnimatedOverrideD2Ev
 // @func 0x00741920 sym=_ZN29CameraControlAnimatedOverrideD0Ev
 CameraControlAnimatedOverride::~CameraControlAnimatedOverride()
 {

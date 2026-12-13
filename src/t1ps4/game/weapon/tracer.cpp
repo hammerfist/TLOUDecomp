@@ -1,6 +1,6 @@
 // tracer.cpp
 //
-// TU 680 (0x6b3b00..0x6b5024, 15 functions; 12 reconstructed).  Reconstruction by o55-weap-1.
+// TU 680 (0x6b3b00..0x6b5024, 15 functions; 15 reconstructed).  Reconstruction by o55-weap-1 and gp6.
 // Original path (assert file string of Init, unique-cpp-path-string):
 //   c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/weapon/tracer.cpp
 //
@@ -11,16 +11,11 @@
 // copy m_effectFrame bound to the chosen body), then spawns up to two particle effects at
 // m_effectFrame with two parameters (0 and a random float).  The state "Active" rebinds m_frame to
 // the shooter's body each update once the state is two updates old, advances m_distance by
-// m_speed * dt and calls the unreconstructed per-frame update 0x6b4600; when m_done is set it kills
+// m_speed * dt and calls the per-frame update 0x6b4600; when m_done is set it kills
 // the first effect and the process m_hChild and leaves through Process::vf_50.
 //
 // Names with image evidence: Tracer, Tracer::Active (registrations in the static initialiser
 // 0x6b4f70), Init (assert function name).  Field names are [I].
-//
-// Not reconstructed (claims released, UNRESOLVED):
-//   0x6b4600 (1926 bytes) per-frame update called by Active::Update (effect / beam update).
-//   0x6b41d0 (531 bytes) called only from 0x6b5c00 (another TU).
-//   0x6b43f0 (514 bytes) no callers or table references found.
 //
 // Class layout: file-local overlay.  No other TU touches Tracer's members (the type is created by
 // name through the type factory); the spawn data and settings record are file-local for the same
@@ -47,13 +42,18 @@ inline void* operator new(size_t, void* p) noexcept { return p; }
 // Settings record (spawn data +0x70).  Offsets [V 0x6b3dd0, 0x6b401b..0x6b402d]; roles [I].
 struct Unk_TracerSettings
 {
-    U8         pad_00[0x78];
+    U8         pad_00[0x3c];
+    float      nearDist,farDist;  // [I] speed interpolation bounds
+    float      normalNear[2],normalFar[2],altNear[2],altFar[2];
+    U8         pad_64[0x14];
     StringId32 m_effectA;      // +0x78 [V] first effect
     U32        pad_7c;
     StringId32 m_effectB;      // +0x80 [V] second effect
     StringId32 m_effectAAlt;   // +0x84 [V] replaces m_effectA when Tracer::m_alt and non-zero
     StringId32 m_effectBAlt;   // +0x88 [V] replaces m_effectB likewise
-    U8         pad_8c[0xe0 - 0x8c];
+    U32        pad_8c;
+    float      fadeOffset;    // [I] subtracted from length at 0x6b478d
+    U8         pad_94[0xe0 - 0x94];
     U8         m_noBody;       // +0xe0 [V] do not bind to the shooter's rigid body
 };
 
@@ -97,7 +97,8 @@ public:
     U8                  pad_1d2[6];
     RigidBodyHandle     m_hBody;          // +0x1d8 [V] shooter's rigid body
     BoundFrame          m_effectFrame;    // +0x1f0 [V] frame of the particle effects
-    U32                 pad_250;
+    U8                  m_stopEarly;
+    U8                  pad_251[3];
     float               m_speed;          // +0x254 [V] 0 after Init (set elsewhere)
     U8                  pad_258[8];       // sizeof 0x260 [V factory]
 };
@@ -113,7 +114,7 @@ public:
     static Unk_ProcessStateObj* StateFactory(const Unk_StateRecord* pRecord, void* pMem);   // 0x6b4f00
 };
 
-// 0x6b4600 (1926 bytes): per-frame update of a Tracer.  UNRESOLVED: not reconstructed.
+// 0x6b4600 (1926 bytes): per-frame update of a Tracer.  particle effects and child messages.
 void sub_06b4600(Tracer* pTracer);
 
 Unk_TypeRecord  g_1610108;   // "Tracer"
@@ -143,7 +144,7 @@ static void* Tracer_Factory(void* a, void* b)
     return new (b) Tracer();
 }
 
-// @func 0x006b3bc0
+// @func 0x006b3bc0 sym=_ZN6TracerD2Ev
 // @func 0x006b3c10 sym=_ZN6TracerD0Ev
 Tracer::~Tracer()
 {
@@ -265,6 +266,112 @@ void Tracer::vf_78(Unk_Event* pEvent)
     Process::vf_78(pEvent);
 }
 
+// The speed samples use independent rolls even when both use the same range.
+static inline float TracerSpeed(Tracer* t)
+{
+    auto s=t->m_pSettings;
+    const auto nearSpeed=(t->m_alt && s->altNear[0]>0) ? s->altNear : s->normalNear;
+    const auto farSpeed=(t->m_alt && s->altFar[0]>0) ? s->altFar :
+                         s->normalFar[0]>0 ? s->normalFar : nearSpeed;
+    float a=nearSpeed[0], b=nearSpeed[1], c=farSpeed[0], d=farSpeed[1];
+    float start=a+sub_0c6f700()*(b-a);
+    float r=sub_0c6f700();
+    s=t->m_pSettings;
+    float range=s->farDist-s->nearDist;
+    if (s->farDist<=0 || range<=0) return start;
+    float end=c+r*(d-c);
+    auto point=t->m_farFrame.GetLocatorWs().m_pos.m;
+    auto delta=point-t->m_frame.GetLocatorWs().m_pos.m;
+    float length=UnkV_SafeSqrt(UnkV_Dot3(delta,delta))[0];
+    s=t->m_pSettings;
+    float clamped=length<s->nearDist ? s->nearDist : length>s->farDist ? s->farDist : length;
+    float f=(clamped-s->nearDist)/range;
+    return start*(1-f)+end*f;
+}
+
+
+// @func 0x006b41d0
+void sub_06b41d0(Process* pTracer, const BoundFrame* frame, U32 stopEarly)
+{
+    auto t=(Tracer*)pTracer;
+    t->m_farFrame=*frame;
+    t->m_stopEarly=(U8)stopEarly;
+    t->m_speed=TracerSpeed(t);
+}
+
+
+// @func 0x006b43f0
+float sub_06b43f0(Tracer* t)
+{
+    return TracerSpeed(t);
+}
+
+static inline void TracerEffect(Unk_ParticleRef& effect, Unk_Vec4& pos, Unk_Vec4* rot, float fraction)
+{
+    if (!effect.m_p || !effect.m_gen) return;
+    auto generation=*(const U32**)effect.m_p;
+    if (!generation || *generation!=effect.m_gen) return;
+    if (rot) sub_08cf040(g_16970f0,&effect,pos,*rot);
+    else sub_08ceed0(g_16970f0,&effect,&pos);
+    sub_08ce1a0(g_16970f0,&effect,0xf402eb8c,fraction);
+}
+
+static inline void TracerMessage(Unk_ProcessHandle child,U32 id,U32 type,Unk_Vec4* v)
+{
+    Unk_BoxedValue out,param,empty={};
+    param.m_type=type;
+    sub_0becb40((void**)&param.m_value,v);
+    sub_0a71ca0(&out,nullptr,0,id,child.m_pRec,child.m_id,&param,&empty,&empty,&empty);
+}
+
+
+// @func 0x006b4600
+void sub_06b4600(Tracer* t)
+{
+    auto end=t->m_farFrame.GetLocatorWs().m_pos.m;
+    auto delta=end-t->m_frame.GetLocatorWs().m_pos.m;
+    auto length=UnkV_SafeSqrt(UnkV_Dot3(delta,delta));
+    auto reciprocal=_mm_rcp_ps(length);
+    reciprocal+=reciprocal*(_mm_set1_ps(1)-reciprocal*length);
+    Unk_Vec4 direction=delta*reciprocal;
+    if (t->m_stopEarly && t->m_distance>length[0]-3) {
+        sub_08ce0a0(g_16970f0,&t->m_effectA,false);
+        t->m_effectA.m_p=nullptr;
+        t->m_effectA.m_gen=0;
+        if (Unk_HandleLive(t->m_hChild)) sub_0a7f5c0(t->m_hChild.m_pRec,t->m_hChild.m_id);
+    }
+    float ratio=t->m_distance/(length[0]-t->m_pSettings->fadeOffset);
+    float fraction=ratio<=1 ? (ratio>=0 ? ratio : 0) : 1;
+    Unk_Vec4 pos,rot;
+    bool arrived=t->m_distance>length[0];
+    if (arrived) {
+        auto parent=t->m_effectFrame.GetParentSpace();
+        auto target=t->m_farFrame.GetLocatorWs().m_pos.m;
+        pos=UnkQ_InvRotate(parent->m_rot.m,target-parent->m_pos.m);
+        t->m_done=1;
+    } else {
+        rot=sub_0c6e230(direction,_mm_setr_ps(0,1,0,0),true);
+        auto from=t->m_frame.GetLocatorWs();
+        auto to=t->m_farFrame.GetLocatorWs();
+        auto f=_mm_set1_ps(t->m_distance/length[0]);
+        pos=from.m_pos.m+(to.m_pos.m-from.m_pos.m)*f;
+        sub_0cd19b0(from.m_rot,to.m_rot,f); // return is discarded by the caller
+        auto parent=t->m_effectFrame.GetParentSpace();
+        pos=UnkQ_InvRotate(parent->m_rot.m,pos.m-parent->m_pos.m);
+        parent=t->m_effectFrame.GetParentSpace();
+        rot=UnkQ_Mul(UnkQ_Conj(parent->m_rot.m),rot.m);
+    }
+    TracerEffect(t->m_effectA,pos,arrived ? nullptr : &rot,fraction);
+    TracerEffect(t->m_effectB,pos,arrived ? nullptr : &rot,fraction);
+    if (Unk_HandleLive(t->m_hChild)) {
+        TracerMessage(t->m_hChild,0xf4e74c83,10,&pos);
+        auto child=t->m_hChild;
+        auto velocity=direction.m*_mm_set1_ps(t->m_speed);
+        Unk_Vec4 step=velocity*_mm_set1_ps(GetProcessDeltaTime());
+        TracerMessage(child,0x09702065,11,&step);
+    }
+}
+
 // @func 0x006b4d90
 // Update: see the header comment.
 void Tracer::Active::Update()
@@ -315,7 +422,7 @@ void Tracer::vf_58()
     sub_0a802a0(this, &g_1610198);
 }
 
-// @func 0x006b4f40
+// @func 0x006b4f40 sym=_ZN6Tracer6ActiveD2Ev
 // @func 0x006b4f50 sym=_ZN6Tracer6ActiveD0Ev
 Tracer::Active::~Active()
 {

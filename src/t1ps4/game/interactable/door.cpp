@@ -1,5 +1,5 @@
 // t1ps4/src/game/interactable/door.cpp (TU 366, 0x2e95d0..0x2ec197, 62 functions).
-// Reconstruction by o55-gply-24 (partial: 48 of 62).  Path from the assert strings
+// Reconstruction by o55-gply-24 and gp2.  Path from the assert strings
 // ('newState >= kLockStateUnlocked && newState < kLockStateMax' in ChangeLockState, 'pSelf' in the
 // interact-control functions).
 //
@@ -9,11 +9,6 @@
 // Open derive from OpenableObject's.  Events 0x73135843 / 0x410ec875 and 0x9ec2a616 call
 // vf_698(false / true); 0x3289e945 and 0x8e88fd69 set lock state 3 / 1.  The door's anim plays on
 // the simple layer 0x7339d08c while the process is in state 0x9141528d.
-//
-// Not reconstructed (claims released): Init 0x2e9830, 0x2e9c90, vf_350 0x2e9e80, vf_698
-// 0x2ea2c0, vf_600 0x2ea690, 0x2ea7e0, GetEntryLocation 0x2ea950, 0x2eab90, 0x2eb040, vf_6c0
-// 0x2eb310, EndInteraction 0x2eb510, DetermineAvailability 0x2eb660, RequestInteract 0x2eb980,
-// DrawInteractHudIcon 0x2ebae0 (large; many undeclared callees and DC layouts).
 //
 // Names with image evidence: Door, Closed, Opening, Open (type / state records), ChangeLockState
 // (assert function name), kLockStateUnlocked / kLockStateMax (assert text).
@@ -543,3 +538,292 @@ static void RegisterTypes()
                 StringToStringId("Open", true), 6);
 }
 static struct Unk_Init366 { Unk_Init366() { RegisterTypes(); } } s_init366;
+
+#include "unk/interaction-math.h"
+#include "unk/script.h"
+using namespace Unk_Interaction;
+void* sub_0bc4cb0(U32,bool);
+
+// @func 0x002e9830
+I32 Door::vf_60(Unk_ProcessSpawnInfo* info)
+{
+    I32 rc=OpenableObject::vf_60(info);
+    if (rc>0) return rc;
+    vf_248();
+    field_420=-2;
+    field_42e=0;
+    auto flag=[&](U32 key){bool def=false;return slot<bool>(info,8,key,&def);};
+    if (!m_lockState) {
+        field_438=0;
+        m_lockState=1+(at<U8>(this,0x418)&1);
+        if (flag(0xfa1e7b44)) at<U8>(this,0x418)|=2;
+        else if (flag(0x7bf9298f)) m_lockState=3;
+        else if (flag(0xeec26089) || flag(0x22f3fd93)) {
+            m_lockState=4;
+            field_438=1;
+            OpenableObject::vf_6a0(true);
+        } else if (flag(0x3172101f)) {
+            m_lockState=5;
+            OpenableObject::vf_6a0(true);
+        }
+    }
+    field_42d=flag(0xae2000db);
+    field_42f=flag(0x5015df32);
+    field_430=flag(0xbfeed5a3);
+    field_431=flag(0x56dcf5ad);
+    pad_432=flag(0x43d4f018);
+    at<U8>(this,0x400)=0;
+    sub_02e9c90();
+    if (auto* map=(Unk_DcMap*)sub_0bc4cb0(0x1b405df2,false)) {
+        auto* draw=sub_07e0050(this);
+        U32 count=at<U32>(draw,0x20);
+        for (U32 i=0;i<count;++i) {
+            void* entry=ptr(ptr(draw,0x18),0x10+i*0x210);
+            auto key=StringToStringId(at<const char*>(entry),true);
+            if (auto value=sub_0bc4820(map,key)) slot<void>(ptr(this,0x160),0x18,value);
+        }
+    }
+    I32 def=-1;
+    field_424=field_428=slot<I32>(info,0x10,0x3051d554,&def);
+    field_433=field_424!=-1;
+    if (field_433) field_428=slot<I32>(info,0x10,0x7d8c04e8,&def);
+    field_42c=0;
+    return 0;
+}
+
+// @func 0x002e9c90
+void Door::sub_02e9c90()
+{
+    I32 index=sub_07e00e0(this,0x34ab49e7);
+    if (index<0) return;
+    auto* anim=sub_07dcc00(this);
+    if (!anim) return;
+    auto* cache=(const Unk_AnimDataSub28*)sub_09f8930(anim);
+    if (!cache) return;
+    auto* joint=sub_09f6a80(cache,(U32)index);
+    auto sat=[](float f){return !(f<=1) ? 1.f : f>=0 ? f : 0.f;};
+    float d=sat(dot(axisZ(joint[1].m),axisZ(world(this).m_rot.m)));
+    field_41c=sat((.999f-d*d)*1.002f);
+}
+
+// @func 0x002e9e80
+void Door::vf_350()
+{
+    NdSimpleObject::vf_350();
+    U64 collision=at<U64>(this,0x210);
+    if (collision) vf_608(collision);
+    sub_02e9c90();
+}
+
+// @func 0x002ea2c0
+bool Door::vf_698(bool open)
+{
+    auto* anim=sub_07dcc00(this);
+    if (!anim) return false;
+    auto* layer=sub_09f9d20(anim,0x7339d08c);
+    if (!layer) return false;
+    Unk_AnimSimplePlayParams params;
+    if (open) params.m_04=1;
+    if (!sub_09e1050(layer,open ? 0xbcecf1f1 : 0x41c84248,&params)) return false;
+    vf_248();
+    if (open) vf_690();
+    else vf_680();
+    sub_02e9c90();
+    return true;
+}
+
+#include <stdio.h>
+#include "unk/level.h"
+extern U8 g_15ff120[];
+
+// @func 0x002ea690
+void Door::vf_600(U64 arg,U64 arg2,U64 arg3)
+{
+    auto& loc=at<Locator>((void*)arg);
+    V q=loc.m_rot.m;
+    V twist=_mm_blend_ps(q,zero(),5);
+    V fallback=sub_0c6e230(axisY(q),up(),true).m;
+    V norm=UnkV_Dot3(twist,twist)+UnkV_Splat3(twist*twist);
+    Locator upright(loc.m_pos.m,UnkV_NormalizeOr(twist,norm,fallback));
+    NdGameObject::vf_600((U64)&upright,arg2,arg3);
+}
+
+// @func 0x002ea7e0
+bool Door::sub_02ea7e0(Process* who,U32 name,float phase)
+{
+    auto* layer=sub_09f9d20(sub_07dcc00(this),0x7339d08c);
+    if (!layer) return false;
+    Unk_AnimSimplePlayParams params;
+    params.m_04=phase;
+    if (!sub_09e1050(layer,name,&params)) return false;
+    if ((field_438 && !field_42e) || m_lockState==5) field_42e=1;
+    else {
+        vf_6a0(false);
+        sub_02bdf00(false);
+        vf_688();
+    }
+    if (auto* inst=sub_09b5ef0(layer)) at<U8>(inst,0x98)&=~4;
+    vf_248();
+    if (auto* player=sub_049c950(who)) field_42c=slot<U8>(player,0x668);
+    return true;
+}
+
+// @func 0x002ea950
+U32 Unk_DoorInteractControl::vf_68(const void* a,const void* b,const void* c,U32* out)
+{
+    auto* door=sub_02e9650((Process*)a);
+    RECON_ASSERT(door,"pSelf",DOOR_FILE,"GetEntryLocation",417);
+    if (sub_02becd0((Process*)a)) return Unk_OpenableInteractControl::vf_68(a,b,c,out);
+    if (out) *out=0;
+    auto* frame=(BoundFrame*)c;
+    *frame=door->m_boundFrame;
+    if (!slot<bool>(this,0x70,door,b,frame)) return 1;
+    auto* player=sub_049c950((Process*)b);
+    if (!player) return 1;
+    Unk_Vec4 pos=world(player).m_pos;
+    U32 key=sub_02eab90(door,(Character*)b,pos);
+    auto* anim=sub_07dcc00(player);
+    auto* entry=slot<U32*>(ptr(player,0x11d0),0x88,player,key);
+    if (!entry) return 1;
+    U32 id=sub_09f9960(anim,*entry).m_animId;
+    auto ref=door->sub_02be0a0(door->sub_02bd640(pos));
+    Locator loc(zero(),identity()),ws=ref.GetLocatorWs();
+    bool ok=sub_09dcbd0(anim,id,&ws,&loc,false,0);
+    if (out) *out=id;
+    if (ok) frame->SetLocatorWs(loc);
+    return 1;
+}
+
+// @func 0x002eab90
+U32 sub_02eab90(Door* self,Character* who,const Unk_Vec4& pos)
+{
+    I32 i=sub_07e00e0(self,0x34ab49e7);
+    if (i<0) return 0;
+    auto* data=(U8*)sub_07dcab0(self);
+    if (!data) return 0;
+    auto* joint=sub_09f6a80((const Unk_AnimDataSub28*)(data+0x28),(U32)i);
+    auto frame=world(self);
+    float side=x(rotate(conjugate(frame.m_rot.m),joint->m-frame.m_pos.m));
+    bool push=self->sub_02bd640(pos);
+    const char* state=sub_02e9790(who,self->m_lockState,self->field_438,self->field_42e);
+    char name[256];
+    sprintf(name,"%s-%s-%s",side>0 ? "default-r" : "default-l",push ? "push" : "pull",state);
+    return StringToStringId(name,true);
+}
+
+// @func 0x002eb040
+void sub_02eb040(const void* prefixes,void* out)
+{
+    const char* directions[]={"pull","push"};
+    const char* actions[]={"close","open"};
+    const char* actors[]={"object","user"};
+    const char* states[]={"locked","unlocked","obstructed","booted"};
+    for (U32 i=0;i<at<U32>(prefixes);++i)
+        for (auto* dir:directions)
+            for (auto* action:actions)
+                for (auto* actor:actors)
+                    for (auto* state:states) {
+                        char name[128];
+                        sprintf(name,"door-%s-%s-%s-%s-%s",at<const char**>(prefixes,8)[i],actor,action,dir,state);
+                        U32 key=StringToStringId(name,true);
+                        U32& n=at<U32>(out);
+                        U32 cap=at<U32>(out,4);
+                        RECON_ASSERTF(n<cap,"m_size < m_allocSize","../../shared/src\\corelib/containers/list-array.h",
+                                      "PushBack",196,"ListArray: m_size(%u) met or exceeded m_allocSize(%u)",n,cap);
+                        at<U32*>(out,8)[n++]=key;
+                    }
+}
+
+// @func 0x002eb310
+U32 Door::vf_6c0(I32 side,Process* who,bool object)
+{
+    auto* spawner=slot<void*>(this,0x138);
+    if (!who || !spawner) return 0;
+    const char* def=nullptr;
+    auto* value=sub_079ea80(at<Unk_EntityDbTable*>(spawner,0x68),0x4366da5e);
+    auto* prefix=sub_079ebd0(value,&def);
+    if (!*prefix) return 0;
+    const char* state=sub_02e9790(who,m_lockState,field_438,field_42e);
+    char name[128];
+    sprintf(name,"door-%s-%s-%s-%s-%s",prefix,object ? "object" : "user",
+            sub_0a7f180(this,0x023c53e6) ? "close" : "open",side ? "push" : "pull",state);
+    U32 key=StringToStringId(name,true);
+    auto* anim=sub_07dcc00(who);
+    return anim ? sub_09f9960(anim,key).m_animId : key;
+}
+
+// @func 0x002eb510
+void Unk_DoorInteractControl::EndInteraction(Process* obj)
+{
+    auto* door=sub_02e9650(obj);
+    RECON_ASSERT(door,"pSelf",DOOR_FILE,"EndInteraction",636);
+    if (sub_0a7f180(door,0x9141528d)) {
+        auto* anim=sub_07dcc00(door);
+        if (anim) {
+            if (auto* layer=sub_09f9d20(anim,0x7339d08c)) {
+                Unk_AnimSimplePlayParams params;
+                sub_09e1050(layer,0x41c84248,&params);
+            }
+        }
+        door->vf_248();
+        door->vf_680();
+    }
+    Unk_OpenableInteractControl::EndInteraction(obj);
+}
+
+// @func 0x002eb660
+I32 Unk_DoorInteractControl::vf_08(const void* obj,Unk_ProcessHandleRec* rec,U32 id)
+{
+    auto* door=sub_02e9650((Process*)obj);
+    RECON_ASSERT(door,"pSelf",DOOR_FILE,"DetermineAvailability",658);
+    if (sub_02becd0((Process*)obj)) return Unk_OpenableInteractControl::vf_08(obj,rec,id);
+    auto* who=Unk_ProcessFromHandle(rec,id);
+    if (!who || !sub_07ae640()) return -1;
+    auto* player=sub_049c950(who);
+    Unk_OpenableRegion region;
+    region.sub_02bc980(door);
+    if (!region.sub_02bcd00(who)) return -1;
+    switch (door->m_lockState) {
+    case 1:
+    case 3: return 1;
+    case 2: return at<U8>(&g_1644ad0,0x12) ? -1 : 1;
+    case 4: return sub_02eb890(this,door,player);
+    case 5:
+        if (player && Unk_PlayerItemQuery(player,0xa8,0xf46242eb)>0) return 1;
+        return door->field_42e^1;
+    default: return -1;
+    }
+}
+
+// @func 0x002eb980
+void Unk_DoorInteractControl::vf_28(Process* obj,Process* who,bool a,bool b)
+{
+    auto* door=sub_02e9650(obj);
+    RECON_ASSERT(door,"pSelf",DOOR_FILE,"RequestInteract",842);
+    if (!sub_02becd0(obj) && door->field_42f) {
+        if (door->m_lockState==1) return;
+        if (door->m_lockState==4 || door->m_lockState==5) {
+            auto* p=sub_049c950(who);
+            if (p && door->m_lockState==5 && Unk_PlayerItemQuery(p,0xa8,0xf46242eb)>0) return;
+            if (p && door->m_lockState==4) {
+                I32 held=Unk_PlayerItemQuery(p,0xa8,0x2ce414c0);
+                if (held>=Unk_PlayerItemQuery(p,0xc0,0x2ce414c0)) return;
+            }
+        }
+    }
+    Unk_OpenableInteractControl::vf_28(obj,who,a,b);
+}
+
+// @func 0x002ebae0
+void Unk_DoorInteractControl::vf_60(const void* obj,const void* who,bool a,bool b)
+{
+    auto* door=sub_02e9650((Process*)obj);
+    RECON_ASSERT(door,"pSelf",DOOR_FILE,"DrawInteractHudIcon",886);
+    auto* p=(Process*)who;
+    if (!sub_02becd0((Process*)obj) && door->m_lockState==4 && door->field_42e && !b &&
+        vf_08(door,p ? p->m_pHandle : nullptr,p ? p->field_8c : 0)==1) {
+        slot<void>(g_15ff120,0x38,0x7b737bb3,1.f);
+        return;
+    }
+    Unk_OpenableInteractControl::vf_60(obj,who,a,b);
+}

@@ -7,8 +7,7 @@
 // (NdGameObject +0x278, platform-control.cpp), the bodies' horizontal motion and yaw rotation,
 // and the magnet probes.  The class layout belongs to push-object.cpp (TU 363).
 //
-// Not reconstructed (left out, see the report): 0x2d3f40 (2727 bytes), 0x2d49f0 (5771 bytes),
-// 0x2d6690 (1218 bytes), 0x2d7090 (2178 bytes; inlines GatherMagnetProbes twice).
+// gp2 added TAP selection and registration and both magnet probe jobs.
 //
 // Names: PushObject (type record), GatherMagnetProbes (__FUNCTION__ of the asserts in 0x2d6ea0,
 // the function whose body they belong to; 0x2d7090 inlines it).  Everything else stays sub_.
@@ -400,4 +399,357 @@ void PushObject::GatherMagnetProbes(Unk_MagnetProbes& probes)
         probes.field_240 = -1.0f;
     }
     probes.m_valid = false;
+}
+
+#include "unk/interaction-math.h"
+using namespace Unk_Interaction;
+extern Unk_ProcessHandle g_1579d40;
+
+// @func 0x002d6690
+void PushObject::sub_02d6690()
+{
+    auto* platform=Unk_Platform(this);
+    if (!platform) return;
+    sub_08a2430(platform,this);
+    Unk_ActionPack* packs[16];
+    U32 n=sub_08a2730(platform,this,packs,16);
+    U32 bind=vf_190();
+    auto height=[](Unk_ActionPack* pack) {
+        V delta=at<V>(pack,0x150)-at<V>(pack,0x160);
+        auto loc=at<BoundFrame>(pack,0x20).GetLocatorWs();
+        return y(rotate(loc.m_rot.m,delta));
+    };
+    for (U32 i=0;i<n;++i)
+        sub_08a1390(platform,packs[i],height(packs[i])>0 ? 0 : bind,true);
+    auto* npc=(Character*)resolve(&g_1579d40,0);
+    if (!npc) return;
+    for (U32 i=0;i<n;++i) {
+        auto* tap=(TraversalActionPack*)packs[i];
+        if ((at<U8>(tap,0xb4)&1) || !sub_0877980(tap)) continue;
+        float h=height(tap);
+        if (!(h>0 || h<0)) continue;
+        V pos=h>0 ? sub_0899d50(tap).m : tap->sub_0891040().m;
+        auto* parent=npc->m_boundFrame.GetParentSpace();
+        Unk_Vec4 local=rotate(conjugate(parent->m_rot.m),pos-parent->m_pos.m);
+        if (sub_08681a0(npc)->sub_089f960(local) || sub_08681a0(npc)->sub_089f900(local))
+            tap->vf_50();
+    }
+}
+
+// @func 0x002d7090 sym=_ZN10PushObject11sub_02d7090Ev
+void PushObject::sub_02d7090()
+{
+    if (!(m_flags&0x40000)) return;
+    auto& sides=at<Unk_MagnetProbes>(this,0x7a0);
+    auto& ground=at<Unk_MagnetProbes>(this,0x9f0);
+    GatherMagnetProbes(sides);
+    GatherMagnetProbes(ground);
+    auto root=sub_02e12a0();
+    float h=at<float>(this,0xc40);
+    V offset=_mm_setr_ps(0,h,0,h);
+    Unk_Vec4 corners[4];
+    sub_02e3b40(corners,nullptr);
+    auto kick=[&](Unk_MagnetProbes& probes,bool vertical,float distance) {
+        auto* job=(Unk_CastJob*)probes.m_job;
+        if (probes.m_valid && sub_0937210(job)) sub_0937230(job);
+        probes.field_e0=root.m_pos.m+offset;
+        sub_0936fc0(job,4,1,0,8,nullptr,0);
+        probes.m_valid=true;
+        V half=UnkV_RecipNR(splat(2));
+        for (int i=0;i<4;i++) {
+            V pos=(corners[i].m+corners[(i+1)&3].m)*half+offset;
+            V dir=unit(_mm_blend_ps(pos-probes.field_e0.m,zero(),10));
+            auto& start=probes.field_f0[i];
+            auto& end=probes.field_f0[i+4];
+            if (vertical) {
+                V down=_mm_setr_ps(0,-1,0,-1);
+                probes.field_f0[i+8]=down;
+                V from=pos+dir*splat(1.5f);
+                start=from-down*splat(distance);
+                end=from+down*splat(distance);
+            } else {
+                probes.field_f0[i+8]=dir;
+                start=pos;
+                end=pos+dir*splat(2.5f);
+            }
+            probes.field_240=.02f;
+            sub_09372b0(job,i,.02f);
+            sub_0937240(job,i,&start,&end);
+            Unk_ProcessHandle ignore={};
+            sub_09373f0(job,i,2,0,&ignore);
+        }
+        sub_09370e0(job,"",0,"",0);
+    };
+    kick(sides,false,0);
+    if (m_flags&0x200) kick(ground,true,at<float>(this,0xc44));
+}
+
+#include "unk/region.h"
+namespace {
+float tapDistanceSq(V a,V b)
+{
+    V delta=a-b;
+    return dot(delta,delta);
+}
+
+V adjustAlongSpline(V pos,V a,V b)
+{
+    if (tapDistanceSq(pos,b)>tapDistanceSq(pos,a)) {
+        V dir=unit(b-a);
+        float t=dot(dir,unit(a-pos));
+        if (t<=0) pos+=dir*splat(t);
+    } else {
+        V dir=unit(a-b);
+        float t=dot(dir,unit(b-pos));
+        if (t<=0) pos+=dir*splat(t);
+    }
+    return pos;
+}
+}
+
+// @func 0x002d3f40
+bool PushObject::sub_02d3f40(Unk_Vec4* pA,Unk_Vec4* pB)
+{
+    auto& side=at<Unk_MagnetProbes>(this,0x7a0);
+    auto& ground=at<Unk_MagnetProbes>(this,0x9f0);
+    if (!side.m_valid || !ground.m_valid || !resolve(this,0x680)) return false;
+    auto* spawner=slot<void*>(this,0x138);
+    auto* level=spawner ? at<Level*>(spawner,0x58) : nullptr;
+    if (!level || !valid(&g_1579d40,0)) return false;
+    auto root=sub_02e12a0().m_pos;
+    auto* region=at<Unk_RegionHandle>(this,0x728).sub_0808340();
+    if (region && !sub_0807b90(region,&root,nullptr,false,false,nullptr,.5f)) return false;
+    auto* npc=(Character*)resolve(&g_1579d40,0);
+    if (U32 id=at<U32>(this,0x6f8)) {
+        auto* item=ptr(spawner,0x80);
+        while (item) {
+            auto* pack=slot<void*>(item,0x18);
+            if (pack && at<U32>(pack,8)==0xac710201 && at<U32>(pack,0x190)==id) break;
+            item=ptr(item,8);
+        }
+        if (!item) return false;
+    }
+    auto pos=world(sub_07dbfd0(resolve(this,0x680))).m_pos;
+    Unk_Vec4 a,b;
+    bool useSpline=sub_02d61b0(&pos,&a,&b,1);
+    for (int i=0;i<4;i++) {
+        if (!side.m_hit[i] || !ground.m_hit[i]) continue;
+        V contact=side.m_probeContactPt[i].m;
+        if (tapDistanceSq(side.field_f0[i].m,contact)>1) continue;
+        V normal=unit(flat(side.m_probeContactNorm[i].m));
+        V delta=_mm_blend_ps(contact-root.m,zero(),10);
+        V anchor=root.m+normal*splat(-.2f-dot(zero()-normal,delta));
+        if (useSpline) anchor=adjustAlongSpline(anchor,a.m,b.m);
+        V q=sub_0c6e230(normal,_mm_setr_ps(0,1,0,1),true).m;
+        V offset=zero()-forward();
+        Locator loc(anchor,q);
+        Unk_FindNavMeshParams search={};
+        search.m_pos=anchor+rotate(q,offset);
+        search.m_radius=.5f;
+        search.m_yThreshold=2.5f;
+        sub_089a6e0(g_1520860,&search);
+        if (search.m_pMesh && search.m_pPoly)
+            level=sub_079f680(at<Unk_LevelMgr*>(&g_1524a70,0x48),at<U32>(search.m_pMesh,0x30));
+        Unk_ApRegisterParams params;
+        params.pLevel=level;
+        params.m_bindSpawnerId=0;
+        params.field_0c=1;
+        params.field_0d=0;
+        params.m_radius=.35f;
+        params.m_yThreshold=2.5f;
+        params.m_offset=offset;
+        Unk_NavPoly* poly=nullptr;
+        BoundFrame frame(loc,Unk_Binding());
+        if (!sub_08935a0(params,&frame,&poly)) continue;
+        Locator parent=*npc->m_boundFrame.GetParentSpace();
+        if (slot<void*>(npc,0x438)!=this) {
+            Unk_Vec4 local=rotate(conjugate(parent.m_rot.m),loc.m_pos.m+rotate(loc.m_rot.m,offset)-parent.m_pos.m);
+            if (sub_08681a0(npc)->sub_089f960(local) || sub_08681a0(npc)->sub_089f900(local)) continue;
+        }
+        *pA=anchor;
+        *pB=zero()-normal;
+        return true;
+    }
+    return false;
+}
+
+#include "unk/state-script.h"
+void sub_0898520(void*,const void*);
+void sub_00ad680(Character*,TraversalActionPack*,bool,bool,bool);
+
+namespace {
+Unk_ApRegisterParams tapParams(Level* level,U32 id,bool require,V offset)
+{
+    Unk_ApRegisterParams params;
+    params.pLevel=level;
+    params.m_bindSpawnerId=id;
+    params.field_0c=1;
+    params.field_0d=require;
+    params.m_yThreshold=1;
+    params.m_offset=offset;
+    return params;
+}
+
+bool tapAllowed(Unk_ApRegisterParams params,const Locator& loc,V secondary)
+{
+    params.m_radius=.25f;
+    params.field_30=secondary;
+    BoundFrame frame(loc,Unk_Binding());
+    Unk_NavPoly* poly=nullptr;
+    return sub_08935a0(params,&frame,&poly);
+}
+
+void tapLevel(Level*& level,const Locator& loc,V offset)
+{
+    Unk_FindNavMeshParams q={};
+    q.m_pos=loc.m_pos.m+rotate(loc.m_rot.m,offset);
+    q.m_radius=.5f;
+    q.m_yThreshold=2.5f;
+    sub_089a6e0(g_1520860,&q);
+    if (q.m_pMesh && q.m_pPoly)
+        level=sub_079f680(at<Unk_LevelMgr*>(&g_1524a70,0x48),at<U32>(q.m_pMesh,0x30));
+}
+
+BoundFrame platformEnd(const Locator& root,V direction,Unk_PlatformControl* platform)
+{
+    V normal=axisY(root.m_rot.m);
+    V right=unit(cross(normal,direction));
+    Unk_Mat44 m;
+    m.row[0]=_mm_blend_ps(right,zero(),8);
+    m.row[1]=_mm_blend_ps(normal,zero(),8);
+    m.row[2]=_mm_blend_ps(cross(right,normal),zero(),8);
+    m.row[3]=_mm_blend_ps(root.m_pos.m,identity(),8);
+    Unk_Vec4 rot;
+    sub_0cd1060(&rot,m);
+    Locator loc(m.row[3].m,rot.m);
+    return BoundFrame(loc,Unk_Binding(platform->m_hBody.ToBody()));
+}
+
+void commitTap(PushObject* p,TraversalActionPack* tap,int offset)
+{
+    sub_0898520(&at<U32>(p,offset),tap);
+    p->m_flags=(p->m_flags&~0x1000800)|0x800;
+    Unk_BoxedValue nil={};
+    sub_0777390(&g_1642b90,0x217c3126,&nil,&nil,&nil,&nil);
+}
+
+class TapCast {
+public:
+    alignas(16) U8 job[0xd0];
+    TapCast(){sub_0935bc0((Unk_CastJob*)job);}
+    ~TapCast(){sub_0927c10((Unk_CastJob*)job);}
+};
+}
+
+// @func 0x002d49f0
+void PushObject::sub_02d49f0()
+{
+    auto* spawner=slot<void*>(this,0x138);
+    if (!spawner) return;
+    auto* level=at<Level*>(spawner,0x58);
+    auto* platform=Unk_Platform(this);
+    if (!level || !platform) return;
+    auto pack=[](void* item)->TraversalActionPack* {
+        auto* ap=slot<Unk_ActionPack*>(item,0x18);
+        return ap && ap->m_type==Unk_ActionPack::kTraversalActionPack ? (TraversalActionPack*)ap : nullptr;
+    };
+    if (m_flags&0x800) {
+        for (void* it=ptr(spawner,0x80);it;it=ptr(it,8)) {
+            auto* tap=pack(it);
+            if (tap && sub_0877980(tap)) tap->m_frame.GetLocatorWs();
+        }
+        return;
+    }
+    if ((m_flags&0x50000)!=0x50000 || !resolve(this,0x680) || field_6fc==1) return;
+    auto root=sub_02e12a0();
+    auto* region=at<Unk_RegionHandle>(this,0x728).sub_0808340();
+    if (region && !sub_0807b90(region,&root.m_pos,nullptr,false,false,nullptr,.5f)) return;
+    auto& side=at<Unk_MagnetProbes>(this,0x7a0);
+    auto& ground=at<Unk_MagnetProbes>(this,0x9f0);
+    Locator magnet(zero(),identity());
+    I32 index=-1;
+    if (!sub_02dea50(&side,&ground,&at<Unk_Vec4>(this,0x710),field_6fc,&magnet,&index,-.9f,at<float>(this,0xc48))) return;
+    auto* npc=(Character*)resolve(&g_1579d40,0);
+    if (!npc) return;
+    auto pos=world(sub_07dbfd0(resolve(this,0x680))).m_pos;
+    Unk_Vec4 a,b;
+    if (sub_02d61b0(&pos,&a,&b,0)) {
+        V dir=unit(b.m-a.m);
+        if (dot(dir,unit(a.m-root.m_pos.m))<0 && dot(zero()-dir,unit(b.m-root.m_pos.m))<0)
+            return;
+    }
+
+    auto* otherLevel=level;
+    for (void* it=ptr(spawner,0x80);it;it=ptr(it,8)) {
+        auto* tap=pack(it);
+        if (!tap || at<U32>(tap,0x190)!=at<U32>(this,0x6f8)) continue;
+        Locator registration=GetActionPackRegistrationLocWs(platform,tap);
+        auto current=tap->m_frame.GetLocatorWs();
+        V forwardAxis=axisZ(current.m_rot.m);
+        bool incoming=dot(current.m_pos.m-root.m_pos.m,forwardAxis)<0;
+        if (m_flags&0x40000) {
+            double facing=dot(forwardAxis,field_710);
+            if (incoming ? facing>-.866 : facing<.866) continue;
+        }
+        V offset=at<V>(tap,0x10);
+        V dest=tap->m_destOffset.m;
+        auto unregister=[&](){if (sub_0877980(tap)) tap->vf_50();};
+        if (incoming) {
+            tapLevel(otherLevel,magnet,offset);
+            auto params=tapParams(otherLevel,0,true,offset);
+            if (!tapAllowed(params,magnet,dest)) continue;
+            if (slot<void*>(npc,0x438)!=this) npc->m_boundFrame.GetParentSpace();
+            unregister();
+            tap->m_frame=BoundFrame(magnet,Unk_Binding());
+            if (!tap->TryRegisterSelf(params)) { unregister(); continue; }
+            tap->m_destFrame=platformEnd(root,zero()-side.field_f0[index+8].m,platform);
+            commitTap(this,tap,0xd0c);
+            sub_02e66f0();
+            sub_02dca30();
+            return;
+        }
+
+        BoundFrame source(current,Unk_Binding());
+        Unk_Vec4 target=sub_0891b00(&source,tap->m_destOffset,at<float>(tap,0x1a8));
+        Locator landing(target.m,product(registration.m_rot.m,_mm_setr_ps(0,1,0,0)));
+        V back=_mm_setr_ps(0,0,-.5f,0);
+        tapLevel(otherLevel,landing,back);
+        if (!tapAllowed(tapParams(otherLevel,0,false,back),landing,zero())) continue;
+        auto params=tapParams(level,field_a8,true,offset);
+        if (!tapAllowed(params,registration,dest)) continue;
+        unregister();
+        tap->m_frame=platformEnd(root,side.field_f0[index+8].m,platform);
+        if (!tap->TryRegisterSelf(params)) { unregister(); continue; }
+        V vertical=_mm_blend_ps(zero(),zero()-dest,2);
+        Locator end(magnet.m_pos.m+rotate(magnet.m_rot.m,vertical),
+                    product(magnet.m_rot.m,_mm_setr_ps(0,1,0,0)));
+        tap->m_destFrame=BoundFrame(end,Unk_Binding());
+
+        Unk_Vec4 probe=tap->sub_0891040();
+        TapCast cast;
+        Unk_Vec4 start=probe.m+_mm_setr_ps(0,.75f,0,0);
+        V finish=probe.m+_mm_setr_ps(0,-.75f,0,0);
+        alignas(16) U8 result[0x60]={},filter[0x30]={};
+        at<float>(result,0x28)=-1;
+        at<U64>(filter)=0x10001a;
+        at<void*>(filter,16)=m_pHandle;
+        at<U32>(filter,24)=field_8c;
+        sub_0923d00("",0,"");
+        Unk_Vec4 direction=finish-start.m;
+        float hit=_SimpleProbe(&start,&direction,result,filter,0,false,0,0);
+        if (hit<0) continue;
+        at<float>(tap,0x1a8)+=.75f-2*(hit*.75f);
+        tap->sub_0891040();
+        commitTap(this,tap,0xd10);
+        auto* rider=(Character*)sub_02dcdc0();
+        if (rider && ptr(rider,0x610)) sub_00ad680(rider,tap,true,true,false);
+        if (auto* user=resolve(this,0x680)) {
+            Unk_BoxedValue ret={},nil={};
+            sub_0a71ca0(&ret,m_pHandle,field_8c,0x6a2005f0,user->m_pHandle,user->field_8c,&nil,&nil,&nil,&nil);
+        }
+        sub_02e66f0();
+        sub_02dca30();
+        sub_02e88e0();
+        return;
+    }
 }
