@@ -685,3 +685,10 @@ the returned pointer. The relocation at `0x1512a78` resolves to
 no contradiction. The TU compiles; objdiff reports `MISMATCH` (49-byte object
 versus 77-byte original, with zero differing overlapping bytes). No behavioral
 verification was run.
+
+`sub_0022430` acquires `g_1567840`, clears `g_001568008`, walks the process
+manager root at `g_1769bb0.field_120` with `sub_0022310`, and releases the lock.
+The script entry `0x81290` discards its return value. It retains its address-
+based name. ABI review found no contradiction. The TU compiles; objdiff reports
+`MISMATCH` (143-byte object versus 137-byte original, with zero differing
+overlapping bytes). No behavioral verification was run.

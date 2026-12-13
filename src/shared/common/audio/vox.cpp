@@ -1712,6 +1712,16 @@ uint8_t *sub_00223e0(int32_t firstIndex, int32_t secondIndex)
     return g_001567a00 + ((size_t)firstIndex * 3 + (size_t)secondIndex) * 0x80 + 0x54;
 }
 
+// @func 0x0022430
+// Locks VOX metadata while clearing its shared state and walking processes.
+void sub_0022430(void)
+{
+    Unk_SpinLockAcquire(&g_1567840);
+    sub_00301d0(g_001568008, 0);
+    sub_0a7a750(&g_1769bb0, g_1769bb0.field_120, sub_0022310, 0);
+    Unk_SpinLockRelease(&g_1567840);
+}
+
 // @func 0x0020290
 // Tail thunk that seeds the state block with seed 0.
 void sub_0020290(void)
