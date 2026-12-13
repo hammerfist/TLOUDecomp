@@ -1148,3 +1148,14 @@
   overlapping bytes). No behavioral verification was run.
 - Implementation commit: `a8eb3160dc431024a7a37450a7a96d8db32359da`
   (`Reconstruct TU16 VOX process callback`).
+
+### TU 16 VOX IGC sync wrapper at 0x22350
+
+- Reconstructed the state-block clear and tail call to `sub_0a7a750` on the
+  process manager's `+0x120` root, using callback `sub_0022310`.
+- Added the `sub_0022350` declaration to `unk/common-audio.h` for its script
+  native caller. ABI review found no contradiction. The TU compiles; objdiff
+  reports `MISMATCH` (47-byte object and original, 8 differing bytes in the
+  relocation/load sequence). No behavioral verification was run.
+- Implementation commit: `d2c9ef4d7842c3fb25dccb9c4e0cba4949cc99dc`
+  (`Reconstruct TU16 VOX IGC sync wrapper`).
