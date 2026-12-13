@@ -763,3 +763,8 @@ void sub_0bfc960(Unk_Bitmap2d128 *out, const Unk_Bitmap2d128 *in, uint32_t n);  
 // TU 1375 (path unknown), appended by night-b for tasks/tension.cpp: float i of the table at
 // 0x1a7f6f8 (signed index: movsxd) [V 0xbc8b20].  Role UNRESOLVED.
 float sub_0bc8b20(int32_t index);   // 0xbc8b20
+
+// Appended by ov-ai-1 for ai/characters/infected.cpp (TU 165): TU 1389 (curated signature
+// 'uint32_t (uint32_t id)'; same prototype as unk/player-menu.h).  Infected compares the result for
+// the NPC's +0x260 id with 0x47332a86 to choose the "female" overlay.
+uint32_t sub_0bee150(uint32_t id);   // 0xbee150

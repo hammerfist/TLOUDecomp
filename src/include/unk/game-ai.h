@@ -2541,3 +2541,65 @@ void RequestVox(Character* pNpc, StringId32 vox, const void* pParams);   // 0x10
 // (rax:rdx), same prototype as unk/melee-magnet.h's [V 0x649fc6].
 Unk_ProcessHandle sub_00d1380(Unk_NpcManager* pMgr, U32 index);   // 0xd1380
 #endif // UNK_GAME_AI_H
+
+// ---------------------------------------------------------------------------
+// Appended by ov-ai-1 for ai/characters/infected.cpp (TU 165).  Separate guard: appended after
+// the main #endif.  Argument registers [V abi]; roles [I] unless noted.
+// ---------------------------------------------------------------------------
+#ifndef UNK_GAME_AI_H_INFECTED
+#define UNK_GAME_AI_H_INFECTED
+// npc.cpp (TU 105): Npc's slot overrides called directly by Infected.
+I32  sub_00969d0(Character* pNpc, Unk_ProcessSpawnInfo* pInfo);           // 0x969d0 Npc Init (slot +0x60)
+void sub_00bb520(Character* pNpc, I64 delta, uintptr_t lo, uintptr_t hi); // 0xbb520 Npc relocate (slot +0x10)
+void sub_00a12e0(Character* pNpc, U32 id, I32 a2);                        // 0xa12e0 (Init passes spawn id 0x5cd3eb87, -1)
+// Constructors of three Npc-owned objects built by Infected's Init (TUs 258, 259, 261; sizes
+// 0x2870, 0x25c0, 0x1a20; stored at Npc +0xc30, +0xc38, +0xc48).  Classes UNRESOLVED.
+void sub_022b540(void* pThis, Character* pNpc);   // 0x22b540
+void sub_0232530(void* pThis, Character* pNpc);   // 0x232530
+void sub_022e610(void* pThis, Character* pNpc);   // 0x22e610
+// ai-game-util.cpp (TU 119): overlay-set id of "<prefix>-<a>-<b>" [I] (same prototype as
+// unk/player-grapple-npc.h).  human.cpp (TU 162): sprintf-like formatter (unk/render.h).
+StringId32 sub_0108c90(const char* prefix, const char* a, const char* b);   // 0x108c90
+int        sub_01316e0(char* buf, const char* fmt, ...);                     // 0x1316e0
+// npc.cpp (TU 105) / nav-character.cpp (TU 874): base implementations of the Npc slots that
+// Infected overrides and calls first.  Second arguments [V abi]; types [I].
+void sub_009e4d0(Character* pNpc, void* pAnimControl);     // 0x9e4d0 Npc slot +0x930
+void sub_0093d00(Character* pNpc, void* pAnimControl);     // 0x93d00 Npc slot +0x938
+U32  sub_08681d0(Character* pNpc, bool b);                 // 0x8681d0 slot +0x950 (Infected forwards a bool in sil; abi reads rdi only)
+U32  sub_08682e0(Character* pNpc);                         // 0x8682e0 slot +0x958
+I32  sub_008e9d0(Character* pNpc, U32 a1);                 // 0x8e9d0 demeanor setup; > 0 is an error code
+const void* sub_008ec20(Character* pNpc, U32 a1, U32 a2);  // 0x8ec20 demeanor record [I]
+U32  sub_0094720(Character* pNpc);                         // 0x94720 Npc slot +0xad0 (returns a constant mask)
+// Animation-action controller factories (TUs 178..203, no arguments, pointer result [V abi]);
+// installed by Infected's slot +0x940 in nav-action slots 0..0x14.  Classes UNRESOLVED.
+class Unk_AnimActionController* sub_0171070();   // 0x171070
+class Unk_AnimActionController* sub_01a0860();   // 0x1a0860
+class Unk_AnimActionController* sub_0169ea0();   // 0x169ea0
+class Unk_AnimActionController* sub_01955f0();   // 0x1955f0
+class Unk_AnimActionController* sub_0192a40();   // 0x192a40
+class Unk_AnimActionController* sub_0159860();   // 0x159860
+class Unk_AnimActionController* sub_0162a40();   // 0x162a40
+class Unk_AnimActionController* sub_01593b0();   // 0x1593b0
+class Unk_AnimActionController* sub_0159800();   // 0x159800
+class Unk_AnimActionController* sub_01a0bc0();   // 0x1a0bc0
+class Unk_AnimActionController* sub_016f450();   // 0x16f450
+// 0x190-byte object (TU 199) whose member at +0x168 is installed as nav action 0x18.
+void sub_0194ad0(void* pThis, Character* pNpc);  // 0x194ad0 constructor [I]
+// npc.cpp (TU 105): Npc's constructor / destructor (DB names Npc::Npc, Npc::~Npc) and the
+// slot +0x430 body Infected calls (8-bit return [V abi]).
+void sub_0095c20(Character* pNpc);   // 0x95c20 Npc::Npc
+void sub_00964c0(Character* pNpc);   // 0x964c0 Npc::~Npc
+bool sub_00c3c00(Character* pNpc);   // 0xc3c00
+// Infected's vtable in the image (0x1487fc0, owned by TU 165; the factory stores &vt[2]).
+extern void* vt_1487fc0[];
+// Checked downcasts to Infected (TU 165), typed as Character like unk/player-tu0584.h's
+// declaration of 0x139a00 [I: const overload].
+Character*       sub_0139a00(Process* pProcess);         // 0x139a00
+const Character* sub_0139a40(const Process* pProcess);   // 0x139a40
+// knowledge.cpp (TU 249): entity list of the knowledge object (Npc +0xf40) [V: knowledge.cpp].
+Unk_AiEntity* sub_021a990(void* pKnowledge);   // 0x21a990 first entity
+Unk_AiEntity* sub_021a9a0(void* pKnowledge);   // 0x21a9a0 end (the list sentinel)
+// Npc's slot +0xaa8 body (TU 105) and a TU 210 call with the NPC's nav poly [V abi: 2 args, void].
+void sub_00b3000(Character* pNpc);                      // 0xb3000
+void sub_01aba50(void* pObj, Unk_NavPoly* pPoly);       // 0x1aba50 (pObj = Infected +0x44b8)
+#endif // UNK_GAME_AI_H_INFECTED
