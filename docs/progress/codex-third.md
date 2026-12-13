@@ -1190,3 +1190,10 @@
 - Reconstructed the state-block clear and process-tree tail call using `sub_0022310`. Its body matches `sub_0022350` and `sub_0022380`; no callers are recorded.
 - ABI review found no contradiction. TU compiles; objdiff reports `MISMATCH` (both objects are 47 bytes, with 8 differing bytes in relocation/load sequence). No behavioral verification was run.
 - Implementation commit: `21837a8e63c9584b667228dc8c8fa73d133bcb2f` (`Reconstruct TU16 VOX process walk wrapper`).
+
+### TU 16 VOX metadata thunk at 0x224f0
+
+- Reconstructed the tail dispatch to `sub_0022500` with `g_001567a00`. Its known caller `0x70a5f0` ignores the result; the target remains unreconstructed.
+- ABI review found no contradiction. TU compiles; objdiff reports `MATCH` for all 12 bytes after mapping `sub_0022500` to `0x22500` (both relocations verified). No behavioral verification was run.
+- Added the shared declaration to `unk/common-audio.h`.
+- Implementation commit: `8e168a73e03c10a2272c7d1ff38d4401a2e9dcf2` (`Reconstruct TU16 VOX metadata thunk`).
