@@ -1110,3 +1110,16 @@
   still reports two unrelated missing markers in another agent's cutscene file.
 - Implementation commit: `47651bc0ee4424e3cd54f59c452cca85d7e45767`
   (`Reconstruct TU16 VOX string dispatch`).
+
+### TU 16 VOX synchronization wrapper at 0x22050
+
+- Reconstructed the shared spin-lock retry loop, its 1 ms sleep after the
+  `0x2711` threshold, the low-byte call to `sub_00220d0`, and the lock release.
+  The sole known caller passes zero and discards the wrapper's return register.
+- ABI review found no contradiction (the return register is set by the release
+  exchange and is unused by the caller). The TU compiles; objdiff reports a
+  size-only `MISMATCH` (115-byte object versus 118-byte original, zero differing
+  overlapping bytes). No behavioral verification was run.
+- Implementation commit: `f923d67e3ee3a6dcfb2e7b8d15fc2674223166d4`
+  (`Reconstruct TU16 VOX synchronization wrapper`).
+
