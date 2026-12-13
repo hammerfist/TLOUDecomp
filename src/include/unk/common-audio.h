@@ -96,6 +96,36 @@ extern U32 g_001566d44; // [V 0x1fdfc] pending-work count; owner unresolved.
 extern U32 g_001566d48; // [V 0x1fef2] queue/module-entry cursor; owner unresolved.
 extern uint64_t g_0015667d0[]; // [V 0x1fed7] queued module/entry pairs; owner unresolved.
 extern uint8_t g_0015184fc; // [V 0x1ffcb] byte gate for sub_001ffa0; owner unresolved.
+extern uint32_t g_001567860; // [V 0x203c5] vox observer string id.
+extern uint32_t g_001567864; // [V 0x203b8] vox observer string id.
+extern uint32_t g_001567870; // [V 0x203cb] vox observer string id.
+extern uint8_t g_001566770; // [V 0x2072f] first table init flag.
+extern uint8_t g_0015667b8; // [V 0x20749] second table init flag.
+extern uint8_t* g_001566730; // [V 0x20655] first initialized hash-table backing block.
+extern uint8_t* g_001566738; // [V 0x2065c] first table bucket-array pointer storage.
+extern uint32_t g_001566740; // [V 0x20663] first table node size.
+extern uint32_t g_001566744; // [V 0x2066d] first table node capacity.
+extern uint8_t* g_001566748; // [V 0x20677] first table node-list pointer storage.
+extern uint8_t* g_001566750; // [V 0x2068c] first table end pointer storage.
+extern uint8_t* g_001566758; // [V 0x20693] first table backing pointer storage.
+extern uint8_t* g_001566760; // [V 0x2069a] first table bucket storage pointer.
+extern uint32_t g_00156676c; // [V 0x206a1] first table bucket count.
+extern uint8_t* g_001566780; // [V 0x20775] second table bucket-array pointer storage.
+extern uint32_t g_001566788; // [V 0x2077c] second table node size.
+extern uint32_t g_00156678c; // [V 0x20786] second table node capacity.
+extern uint8_t* g_001566790; // [V 0x20790] second table node-list pointer storage.
+extern uint8_t* g_001566798; // [V 0x207a5] second table end pointer storage.
+extern uint8_t* g_0015667a0; // [V 0x207ac] second table backing pointer storage.
+extern uint8_t* g_0015667a8; // [V 0x207b3] second table bucket storage pointer.
+extern uint8_t g_0015678f0[]; // [V 0x205e4] zeroed 0x110-byte state.
+extern uint8_t* g_001566d38; // [V 0x20876] allocated vox cache memory.
+extern uint32_t g_001566d30; // [V 0x2087d] initialized to zero.
+extern uint8_t* g_0015678e0; // [V 0x208cf] registered vox observer.
+extern uint8_t* g_0015678e8; // [V 0x20925] registered script observer.
+int32_t sub_0014d30(void); // [V 0x14d30] returns the dialog manager size.
+void sub_0014d40(void); // [V 0x14d40] initializes dialog manager state.
+void sub_00209c0(void *metadata); // [V 0x209c0] updates VOX metadata.
+void VoxScriptObserver(void *self); // [V 0x2d450] initializes the VOX script observer.
 extern U32* g_0015678b8; // [V 0x1efa7] lazily cached module id array.
 extern int32_t g_0015678c0; // [V 0x1efcc] signed array count.
 

@@ -750,6 +750,137 @@ void sub_00202a0(void *pState)
     *(void **)(state + 0x10) = 0;
 }
 
+// @func 0x0020380
+// Initializes the shared VOX registries, process, and script observers once.
+void VoxInitialize(void)
+{
+    if ((g_001566d40 & 1) != 0) {
+        return;
+    }
+
+    g_001567860 = 0x4eb9055f;
+    g_001567864 = 0x71993c4b;
+    g_001567870 = 0xfc53fc6b;
+    g_0015678b0 = 1;
+
+    const size_t bytesAvailable = (size_t)sub_0c7d010(0x2c);
+    const size_t bytesNeeded = sub_001c5b0() + sub_002ec00() + (size_t)sub_0014d30();
+    if (bytesAvailable != 0 && bytesNeeded > bytesAvailable) {
+        RECON_ASSERTF(bytesAvailable == 0 || bytesNeeded <= bytesAvailable,
+                      "bytesAvail == 0 || bytesNeeded <= bytesAvail",
+                      "c:/perforce/discbot02/t1ps4final-1.11/shared/src/common/audio/vox.cpp",
+                      "VoxInitialize", 0xb59,
+                      "Insufficient memory to initialize VOX system (needed: %u B, avail: %u B)",
+                      (U32)bytesNeeded, (U32)bytesAvailable);
+    }
+
+    const size_t allocatorSize = bytesAvailable < 1 ? 1 : bytesAvailable;
+    Unk_AllocContext allocatorContext;
+    allocatorContext.field_00 = 5;
+    void *allocatorMemory = sub_0c811e0(allocatorSize, &allocatorContext);
+    alignas(16) uint8_t allocatorStorage[0x100];
+    Unk_Allocator *allocator = (Unk_Allocator *)allocatorStorage;
+    sub_0c7e9d0(allocator, 0);
+    sub_0c7ec20(allocator, allocatorMemory, allocatorSize);
+    PushAllocator(allocator, "", 0, "");
+    sub_001c620();
+    sub_002ec10();
+    sub_0014d40();
+    PopAllocator();
+    sub_0c7ea10(allocator);
+
+    Unk_SpawnInfo_14ed1f0 spawnInfo(0x79c1b7f2, g_1769bb0.field_120);
+    spawnInfo.field_48 |= 1;
+    sub_0a80bb0(&spawnInfo, 0);
+
+    Process *process = Unk_ProcessFromHandle(g_1567f90.m_pRec, g_1567f90.m_id);
+    if (process != 0) {
+        sub_00209c0(g_001567a00);
+    }
+
+    memset(g_0015678f0, 0, 0x110);
+    g_001566770 = 0;
+    Unk_AllocContext cacheContext;
+    cacheContext.field_00 = 0x1a;
+    PushAllocator(&cacheContext, "", 0, "");
+    void *largeTableMemory = sub_0c7d290(0x5030, 0x10, "", 0, "");
+    if (largeTableMemory != 0) {
+        uint8_t *base = (uint8_t *)largeTableMemory;
+        g_001566730 = base;
+        g_001566738 = base + 0x1010;
+        g_001566740 = 0x20;
+        g_001566744 = 0x200;
+        g_001566748 = base + 0x1010;
+        g_001566750 = base + 0x5010;
+        g_001566758 = base;
+        g_001566760 = base + 0x1000;
+        g_00156676c = 0x200;
+        *(uint8_t **)(base + 0x1000) = base + 0x5010;
+        uint8_t *nodes = base + 0x1010;
+        *(uint8_t **)(nodes + 0x4000) = base + 0x5010;
+        *(uint8_t **)(nodes + 0x4008) = base + 0x5010;
+        for (U32 offset = 0; offset < 0x4000; offset += 0x20) {
+            *(uint8_t **)(nodes + offset) = nodes + offset + 0x20;
+            *(uint8_t **)(nodes + offset + 8) = nodes + offset - 0x20;
+        }
+        *(uint8_t **)(nodes + 8) = 0;
+        *(uint8_t **)(nodes + 0x3fe0) = 0;
+        memset(base, 0, 0x1000);
+        g_001566770 = 1;
+    }
+
+    g_0015667b8 = 0;
+    void *smallTableMemory = sub_0c7d290(0x1430, 0x10, "", 0, "");
+    if (smallTableMemory != 0) {
+        uint8_t *base = (uint8_t *)smallTableMemory;
+        g_001566778 = (Unk_HashTable<U32, void *>::Node **)base;
+        g_001566780 = base + 0x410;
+        g_001566788 = 0x20;
+        g_00156678c = 0x80;
+        g_001566790 = base + 0x410;
+        g_001566798 = base + 0x1410;
+        g_0015667a0 = base;
+        g_0015667a8 = base + 0x400;
+        g_0015667b4 = 0x80;
+        *(uint8_t **)(base + 0x400) = base + 0x1410;
+        uint8_t *nodes = base + 0x410;
+        *(uint8_t **)(nodes + 0x1000) = base + 0x1410;
+        *(uint8_t **)(nodes + 0x1008) = base + 0x1410;
+        for (U32 offset = 0; offset < 0x1000; offset += 0x20) {
+            *(uint8_t **)(nodes + offset) = nodes + offset + 0x20;
+            *(uint8_t **)(nodes + offset + 8) = nodes + offset - 0x20;
+        }
+        *(uint8_t **)(nodes + 8) = 0;
+        *(uint8_t **)(nodes + 0xfe0) = 0;
+        memset(base, 0, 0x400);
+        g_0015667b8 = 1;
+    }
+    PopAllocator();
+
+    g_001566d38 = (uint8_t *)sub_0c811e0(0x1000, &cacheContext);
+    g_001566d30 = 0;
+    g_001566d44 = 0;
+    g_001566d48 = 0;
+    memset(&g_001566d58, 0, 0x10);
+    memset(g_001566d4c, 0, 0x10);
+
+    void *voxObserver = sub_0c81190(0x30, &cacheContext);
+    VoxScriptObserver(voxObserver);
+    g_0015678e0 = (uint8_t *)voxObserver;
+    sub_0bba720((Unk_ScriptObserver *)voxObserver);
+
+    uint8_t *scriptObserver = (uint8_t *)sub_0c81190(0x30, &cacheContext);
+    *(void **)(scriptObserver + 8) = 0;
+    *(void **)(scriptObserver + 0x10) = 0;
+    *(U32 *)(scriptObserver + 0x18) = 0x918e6e5f;
+    *(const char **)(scriptObserver + 0x20) = "";
+    *(U32 *)(scriptObserver + 0x28) = 0;
+    *(void **)scriptObserver = (uint8_t *)0x1474ad0 + 0x10;
+    g_0015678e8 = scriptObserver;
+    sub_0bba720((Unk_ScriptObserver *)scriptObserver);
+    g_001566d40 = 1;
+}
+
 // @func 0x001f600
 // Runs the selected Process vtable callback when the object type matches.
 bool sub_001f600(Process *process, void *pData)

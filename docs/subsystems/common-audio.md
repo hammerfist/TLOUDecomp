@@ -466,3 +466,16 @@ from vtable slot `0x1474ae8` to `sub_0c81050`.
 
 `sub_002e490` is a bare return shared by 27 vtable slots. Its exact role is
 unresolved; its receiver is unused.
+
+`VoxInitialize` (0x20380) returns when its initialized bit is already set.
+Otherwise it assigns three observer string ids, computes the memory requirement
+and executes the original live assertion when a nonzero available size is too
+small. It runs the audio initialization helpers under an allocator, starts the
+VOX process, and invokes the metadata update when the stored process handle
+resolves. It then clears the 0x110-byte state block, initializes two fixed-size
+hash-table pools under allocation context 0x1a, allocates the 0x1000-byte cache
+area and registers the VOX and script observers before setting the initialized
+bit. The table pointer-field roles remain unnamed. `sub_00209c0` is declared as
+a dependency but is not reconstructed here. `VoxInitialize` compiles; objdiff
+reports `MISMATCH` (1245-byte object versus 1474-byte original). No behavioral
+verification was run.
