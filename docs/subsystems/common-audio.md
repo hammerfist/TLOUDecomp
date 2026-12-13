@@ -551,3 +551,8 @@ verified. The callee remains unreconstructed.
 `sub_0021440` tail-calls `FillOncePerGameMemory` with `g_001567a00`. Its
 12-byte object matches the original with both relocations verified. The callee
 remains unreconstructed.
+
+`sub_0021670` passes `g_001567a00` first to the combat-memory clear routine,
+then the game-memory clear routine, and tail-calls `ClearShuffleMemory` with
+the same address. Its 43-byte object matches the original with all four
+relocations verified. The game and shuffle callees remain unreconstructed.
