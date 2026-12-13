@@ -496,6 +496,12 @@ Regardless of allocation success, it clears 0x300 bytes at metadata offset
 The function compiles with `MISMATCH` (292-byte object versus 308-byte
 original); no behavioral verification was run.
 
+`sub_0020b60` kills the process identified by `g_1567f90`, then zeros the
+handle's record pointer and id. It has no name evidence or discovered callers.
+It compiles with `MISMATCH` (45-byte object and original, 17 differing bytes);
+the differences are the global handle load/store code generation. No
+behavioral verification was run.
+
 `sub_0020b00` clears the dialog manager's initialization byte, then calls the
 VOX-remap and VOX-action observer shutdown helpers. It kills the process
 identified by `g_1567f90`, zeros that handle's record and id, and clears bit 0
