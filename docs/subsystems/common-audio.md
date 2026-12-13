@@ -547,3 +547,7 @@ callee is mapped to `0x20ff0`. The callee remains unreconstructed.
 `sub_0021210` tail-calls `ClearOncePerGameMemory` with the same metadata
 address. Its 12-byte object matches the original with both relocations
 verified. The callee remains unreconstructed.
+
+`sub_0021440` tail-calls `FillOncePerGameMemory` with `g_001567a00`. Its
+12-byte object matches the original with both relocations verified. The callee
+remains unreconstructed.

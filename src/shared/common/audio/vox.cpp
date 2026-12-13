@@ -1053,6 +1053,7 @@ void sub_0020bb0(void *metadata)
 void ClearOncePerCombatMemory(void *metadata);
 void FillOncePerCombatMemory(void *metadata);
 void ClearOncePerGameMemory(void *metadata);
+void FillOncePerGameMemory(void *metadata);
 void sub_002df70(void *context, U32 nameId, U32 typeId, U64 value);
 // Keep the callback targets out of line, as they are in the original TU.
 void sub_002b520(void *entry, U32 mask, U32 expectedType, U32 selector) __attribute__((noinline));
@@ -1073,6 +1074,12 @@ void sub_0020fe0(void)
 void sub_0021210(void)
 {
     ClearOncePerGameMemory(g_001567a00);
+}
+
+// @func 0x0021440
+void sub_0021440(void)
+{
+    FillOncePerGameMemory(g_001567a00);
 }
 
 // @func 0x0020dc0
