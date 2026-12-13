@@ -987,3 +987,14 @@
   for all 12 bytes with both relocations verified. No behavioral verification
   was run. No shared headers changed.
 - Implementation commit: `e06b0b7` (`Reconstruct TU16 game memory fill wrapper`).
+
+### TU 16 memory-clear dispatcher at 0x21670
+
+- Reconstructed the three-step dispatcher that passes `g_001567a00` to the
+  combat-memory and game-memory clear routines, then tail-calls
+  `ClearShuffleMemory` with it. It has no name evidence; the game and shuffle
+  clear callees remain unreconstructed.
+- ABI check found no contradiction. `vox.cpp` compiles; objdiff reports `MATCH`
+  for all 43 bytes with four relocations verified. No behavioral verification
+  was run. No shared headers changed.
+- Implementation commit: `ad4b84b` (`Reconstruct TU16 memory clear dispatcher`).
