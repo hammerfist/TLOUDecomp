@@ -1122,4 +1122,3 @@
   overlapping bytes). No behavioral verification was run.
 - Implementation commit: `f923d67e3ee3a6dcfb2e7b8d15fc2674223166d4`
   (`Reconstruct TU16 VOX synchronization wrapper`).
-
