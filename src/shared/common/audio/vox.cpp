@@ -1424,6 +1424,30 @@ void sub_0021f90(float seconds)
     }
 }
 
+// @func 0x0021fe0
+// Resolves the first id to an NdGameObject and forwards the second through its virtual chain.
+void sub_0021fe0(uint32_t objectId, uint32_t valueId)
+{
+    if (objectId == 0 || valueId == 0) {
+        return;
+    }
+
+    Process *process = sub_0a7a3d0(&g_1769bb0, objectId);
+    if (process == 0) {
+        return;
+    }
+
+    NdGameObject *object = sub_07dbfd0(process);
+    if (object == 0) {
+        return;
+    }
+
+    void **vtable = *(void ***)object;
+    void *next = ((void *(*)(NdGameObject *))vtable[0x370 / sizeof(void *)])(object);
+    vtable = *(void ***)next;
+    ((void (*)(void *, uint32_t))vtable[0x110 / sizeof(void *)])(next, valueId);
+}
+
 // @func 0x0023970
 bool sub_0023970(Process *process, void *pData)
 {

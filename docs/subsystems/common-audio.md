@@ -624,3 +624,9 @@ true for either branch. Both functions retain address-based names. Their ABI
 checks found no contradictions and the TU compiles; objdiff reports size-only
 `MISMATCH` for both (`0x216a0`: 215 bytes versus 209; `0x23970`: 138 versus
 156). No behavioral verification was run.
+
+`sub_0021fe0` returns when either supplied string id is zero, looks up the first
+id through the process manager, checks the `NdGameObject` downcast, and calls
+vtable slot `+0x370`; it then passes the second id to slot `+0x110` on the
+returned object. The virtual method roles remain unresolved. The TU compiles;
+ABI review found no contradiction. No behavioral verification was run.
