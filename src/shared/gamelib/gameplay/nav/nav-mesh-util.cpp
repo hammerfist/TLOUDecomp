@@ -489,3 +489,53 @@ Unk_Vec4 Unk_PolyCostFn::Cost(Unk_Vec4 cost, const Unk_PolyDistNode* pFrom, cons
 {
     return Unk_Vec4(_mm_add_ps(Length(_mm_sub_ps(pTo->m_pos.m, pFrom->m_pos.m)), cost.m));
 }
+
+// Reconstruction by player8.
+#include "unk/player-tu0886-extra.h"
+
+// @func 0x000885ef0
+U32 sub_0885ef0(Unk_ActionPack** out, U32 capacity, const Unk_ApSearchParams* params)
+{
+    auto* mesh = sub_08990d0(&params->m_hMesh);
+    if (!mesh) return 0;
+    Unk_NavId ids[256]{};
+    Unk_Vec4 positions[256];
+    Unk_ReachablePolysParams query{};
+    query.field_00 = params->m_pos;
+    query.m_radius = params->m_radius;
+    query.m_yThreshold = params->m_yThreshold;
+    query.field_18 = 1000;
+    Unk_NavMeshHandle handle;
+    sub_08990b0(&handle,mesh);
+    query.field_20[0] = handle.m_id;
+    query.field_20[1] = params->field_28;
+    query.field_30 = params->field_30;
+    query.field_34 = params->field_34;
+    query.field_38 = params->field_38;
+    query.field_3c = params->field_3c;
+    query.field_40 = params->field_40&1;
+    query.field_44 = 0xffbbbbbb;
+    auto* polys = reinterpret_cast<NavPolyHandle*>(ids);
+    U32 count = sub_088dd00(polys,positions,256,&query);
+    return sub_08859b0(out,capacity,polys,count,*params);
+}
+
+// @func 0x0008861d0
+U32 sub_08861d0(Unk_ActionPack** out, U32 capacity, const Unk_NavCharacter* character, float radius, float height)
+{
+    auto* control = sub_08693c0(character);
+    if (!control) return 0;
+    Unk_ApSearchParams params{};
+    params.m_pos = Unk_NavCharPos110(character);
+    params.m_radius = radius;
+    params.m_yThreshold = height;
+    params.field_18 = 1000;
+    sub_08990b0(&params.m_hMesh,sub_08990d0(&control->m_hMesh));
+    params.field_34 = control->field_2c;
+    params.field_38 = control->field_30;
+    params.field_3c = 1u<<(control->field_34&31);
+    params.field_44 = 0xffbbbbbb;
+    params.m_typeMask = 1;
+    params.m_offsetY = control->field_24;
+    return sub_0885ef0(out,capacity,&params);
+}

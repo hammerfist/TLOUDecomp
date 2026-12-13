@@ -1,12 +1,9 @@
-// t1ps4/src/game/player/player-hands.cpp (TU 491, 0x4c7b70..0x4c8007, 8 functions; 5 reconstructed).
+// t1ps4/src/game/player/player-hands.cpp (TU 491, 0x4c7b70..0x4c8007, 8 functions).
 // Reconstruction by opus55-nav-1.  Path from the assert strings.
 //
 // Player hands controller (0x140 bytes, vtable 0x14bae10), derived from MoveActionController
 // (unk/gamelib-player.h; constructor 0x7f4ad0, vtable 0x14e3a80).
 // It drives the animation layer 0x2eaa36bc of the owner (+0x118).
-//
-// Not reconstructed (UNRESOLVED, notes in the DB): slots 6, 7 and 9 (0x4c7c30, 0x4c7d70,
-// 0x4c7ea0 'Enable'), which fill a 0x70-byte animation request and call 0x9cd0d0.
 //
 // Names with image evidence: Enable (assert in 0x4c7ea0).  Class names are placeholders.
 #include <stddef.h>
@@ -70,4 +67,64 @@ void Unk_PlayerHands::SetValue(int32_t value)
 {
     m_frame = *(const int32_t*)(sub_0a74fc0() + 0x10);
     m_value = value;
+}
+
+// Additional reconstruction by player8.
+#include "unk/game-object.h"
+#include "unk/anim-layer.h"
+#include "unk/assert.h"
+void* sub_04a0d90(Character*);
+void* sub_09fa7c0(void*);
+namespace {
+inline U32 handsId(Character* owner)
+{
+    return static_cast<const U32*>(sub_04a0d90(owner))[3];
+}
+inline bool hasPose(Character* owner, U32 id)
+{
+    auto* tree = static_cast<Unk_AnimTreeKeySource*>(sub_09fa7c0(sub_07dcc00(owner)));
+    return sub_09b4c20(tree,id)!=nullptr;
+}
+inline void playPose(Unk_AnimStateLayer* layer, U32 id, float duration)
+{
+    Unk_AnimFadeParams params;
+    params.m_a0 = 0.f;
+    params.m_a4 = params.m_a8 = duration;
+    params.m_c8 = 1;
+    params.m_hasApRef = params.m_c9_9 = 0;
+    sub_09cd0d0(layer,id,&params);
+}
+}
+
+// @func 0x0004c7c30
+void Unk_PlayerHands::vf_30()
+{
+    Enable();
+    U32 id = handsId(m_pOwner);
+    auto* layer = sub_09fa100(sub_07dcc00(m_pOwner),0x2eaa36bc);
+    if (!layer) return;
+    U32 current = sub_09cd890(layer);
+    if (current && (!id || id==current)) return;
+    if (hasPose(m_pOwner,id)) playPose(layer,id,.1f);
+}
+
+// @func 0x0004c7d70
+void Unk_PlayerHands::vf_38()
+{
+    if (!m_enabled) return;
+    auto* layer = sub_09fa100(sub_07dcc00(m_pOwner),0x2eaa36bc);
+    if (layer) playPose(layer,handsId(m_pOwner),.1f);
+}
+
+// @func 0x0004c7ea0
+void Unk_PlayerHands::Enable()
+{
+    if (m_enabled) return;
+    U32 id = handsId(m_pOwner);
+    if (!id) return;
+    m_enabled = true;
+    auto* layer = sub_09f9540(sub_07dcc00(m_pOwner),0x2eaa36bc,1,1);
+    RECON_ASSERT(layer,"pLayer","c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/player/player-hands.cpp","Enable",0x45);
+    sub_09f5120(layer,1,1.f,.2f);
+    if (hasPose(m_pOwner,id)) playPose(static_cast<Unk_AnimStateLayer*>(layer),id,0.f);
 }

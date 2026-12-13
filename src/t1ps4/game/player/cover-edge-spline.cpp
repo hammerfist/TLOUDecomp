@@ -13,9 +13,6 @@
 // Types: unk/game-cover.h (Unk_CoverEdgeSpline, Unk_CoverWrapper, Unk_SplineLocator); spline
 // calls: unk/spline.h (catmull-rom.cpp, TU 769, not reconstructed).
 //
-// Reconstructed: 18 of 20.  Not reconstructed (left out, UNRESOLVED): 0x48fb30 (1329 bytes of
-// vector code with acosf, builds the joint control points of two neighbouring edges for
-// CreateSplinesFromCovers) and 0x4909c0 CreateSplinesFromCovers (2792 bytes).
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -28,6 +25,8 @@
 #include "unk/process.h"       // sub_0a74940
 #include "unk/spline.h"
 #include "unk/game-cover.h"
+#include "unk/player-cover-build.h"
+#include <math.h>
 
 #define COVER_EDGE_SPLINE_FILE \
     "c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/player/cover-edge-spline.cpp"
@@ -431,4 +430,69 @@ Unk_Vec4 Unk_CoverWrapper::GetRotation(float tt) const
     Unk_Vec4 result = _mm_mul_ps(q, UnkV_RsqrtNR(UnkV_Dot4(q, q)));
     RECON_ASSERT(sub_0c6e5d0(result), "IsNormal(result)", COVER_EDGE_SPLINE_FILE, "GetRotation", 0x202);
     return result;
+}
+
+// @func 0x0048fb30
+Unk_ProcCoverJoint sub_048fb30(const Unk_CoverEdge* a, const Unk_CoverEdge* b, bool flip)
+{
+    auto inset = [](const Unk_CoverEdge* e) {
+        __m128 end = e->sub_050f470().m;
+        return CoverInset(e->sub_050f5f0().m - end, .45f);
+    };
+    auto endpoints = [flip](const Unk_CoverEdge* e, __m128& p, __m128& q) {
+        p = flip ? e->sub_050f5f0().m : e->sub_050f470().m;
+        q = flip ? e->sub_050f470().m : e->sub_050f5f0().m;
+        p += e->sub_050f770().m * _mm_set1_ps(.4f);
+        q += e->sub_050f770().m * _mm_set1_ps(.4f);
+    };
+    __m128 pa, qa, pb, qb;
+    endpoints(a, pa, qa);
+    float lenA = inset(a);
+    endpoints(b, pb, qb);
+    float lenB = inset(b);
+    __m128 na = a->sub_050f770().m;
+    __m128 nb = b->sub_050f770().m;
+    float c = UnkV_Dot3(na, nb)[0];
+    c = c <= 1 ? (c > -1 ? c : -1) : 1;
+    float angle = acosf(c) * 57.2957802f;
+    na = a->sub_050f770().m;
+    nb = b->sub_050f770().m;
+    if (na[2] * nb[0] - na[0] * nb[2] < 0) angle = 360 - angle;
+    float scale;
+    if (angle < 90) {
+        scale = .85f * (angle > 0 ? angle / 90 : 0);
+    } else {
+        float t = (angle - 90) / 180;
+        t = t < 1 ? t : 1;
+        scale = (1 - t) * .85f - t * .45f;
+    }
+    __m128 da = CoverStep(qa - pa, lenA);
+    __m128 db = CoverStep(pb - qb, lenB);
+    __m128 weight = _mm_set1_ps(scale);
+    Unk_ProcCoverJoint joint = {{pa + da, pa + da * weight, qb + db * weight, qb + db}};
+    return joint;
+}
+
+// @func 0x004909c0
+void Unk_CoverEdgeSpline::sub_04909c0()
+{
+    auto ends = [](const Unk_CoverEdge* e, const Unk_Vec4* first, const Unk_Vec4* last,
+                   Unk_CoverList<Unk_Vec4>& points) {
+        __m128 end = e->sub_050f470().m;
+        float len = CoverInset(e->sub_050f5f0().m - end, .45f);
+        __m128 start = e->sub_050f5f0().m;
+        __m128 step = CoverStep(start - e->sub_050f470().m, len);
+        if (first) points.PushBack(*first);
+        else {
+            __m128 p = e->sub_050f470().m + step;
+            points.PushBack(p + e->sub_050f770().m * _mm_set1_ps(.4f));
+        }
+        if (last) points.PushBack(*last);
+        else {
+            __m128 p = e->sub_050f5f0().m - step;
+            points.PushBack(p + e->sub_050f770().m * _mm_set1_ps(.4f));
+        }
+    };
+    BuildCoverChain(m_heap, m_edges, m_coverWrapperList, field_74, sub_048fb30, ends,
+        [](const Unk_CoverEdge* e) { return e->sub_050f770(); }, COVER_EDGE_SPLINE_FILE, 366);
 }

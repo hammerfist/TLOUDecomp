@@ -19,10 +19,6 @@
 // script natives keep their `$script::` registration names.  Everything else is
 // sub_ / Unk_ / INFERRED.
 //
-// Not reconstructed here (left with notes in the DB): sub_07ab9f0, sub_07ac560, sub_07ac810,
-// vf_b0 0x7adb00, vf_c8 0x7ae8c0, vf_78 0x7aebb0.  recon-obj-j added the active set
-// Add / Remove / queries, GetAvailability, Init, the region / radius tests, vf_00, vf_a0,
-// vf_e0 and interact-with.
 #include <math.h>                  // acosf
 #include "unk/assert.h"
 #include "unk/game-object.h"
@@ -326,7 +322,7 @@ Unk_Vec4 NdInteractControl::GetInteractionRegion(Process* pInteractable, Process
 
 Locator sub_074a020(I32 screen);   // camera-manager.cpp: camera locator of a screen (asserts in the inlined GetHandle) [V]
 bool sub_07ac810(const Locator* pCam, const Unk_Vec4* pTarget, const Unk_Vec4* pFrom,
-                 float limitA, float limitB);   // 0x7ac810 view test (not reconstructed)
+                 float limitA, float limitB);   // 0x7ac810 view test
 
 // @func 0x007acbd0
 // Name: NdInteractControl::IsWithinInteractionRadius [string-evidence: assert function
@@ -1205,3 +1201,314 @@ static struct Unk_InteractRegistrar
         RECON_REGISTER_NATIVE(g_1644c58, "interact-with", sub_07afeb0);
     }
 } s_interactRegistrar;
+
+#include "unk/nd-interact-init.h"
+
+namespace {
+inline __m128 CameraForward(__m128 q)
+{
+    float x = q[0], y = q[1], z = q[2], w = q[3];
+    float yz = y*z - w*x;
+    return _mm_setr_ps(2*(x*z + w*y), 2*yz, 1 - 2*(x*x + y*y), 2*yz);
+}
+
+// [V] Both camera tests measure the change to the X axis under the rotation
+// from the camera forward vector to the target direction.
+inline __m128 ViewAxis(const Locator& cam, const Unk_Vec4& target)
+{
+    __m128 fwd = CameraForward(cam.m_rot.m);
+    auto d = target.m - cam.m_pos.m;
+    auto dir = UnkV_NormalizeOr(d, UnkV_Dot3(d, d), _mm_setzero_ps() - fwd);
+    float dot = UnkV_Dot3(fwd, dir)[0];
+    auto rot = _mm_setr_ps(0, 0, 0, 1);
+    if (dot < 0.999999f) {
+        auto cross = _mm_permute_ps(fwd * _mm_permute_ps(dir, 9) - dir * _mm_permute_ps(fwd, 9), 9);
+        float len = UnkV_SafeSqrt(UnkV_Dot3(cross, cross))[0];
+        if (len > 0.00001f) {
+            float s = 0.5f - 0.5f*dot, c = 0.5f + 0.5f*dot;
+            rot = cross * _mm_set1_ps(((s <= 0.f ? 0.f : sqrtf(s)) / len));
+            rot[3] = c <= 0.f ? 0.f : sqrtf(c);
+        } else if (dot < 0.f) {
+            rot = _mm_setr_ps(0, 1, 0, 0);
+        }
+    }
+    return Unk_InteractQuatRotate(rot, _mm_setr_ps(1, 0, 0, 0));
+}
+}
+
+namespace {
+// Some shared slot declarations describe the base stub and omit arguments used by overrides.
+template<class Fn, class T> Fn InteractionSlot(T* object, U32 offset)
+{
+    return reinterpret_cast<Fn>((*reinterpret_cast<void* const* const*>(object))[offset / 8]);
+}
+
+struct OverrideField
+{
+    StringId32 id;
+    U32 kind, offset;
+};
+
+// [V] Init's 30 property descriptors (0x7adc49). Kinds are float, integer and StringId.
+const OverrideField overrides[] = {
+    {0x45bbb4e2, 0, 0x20},
+    {0xb10fab54, 0, 0x24},
+    {0x3b3ed4ce, 0, 0x2c},
+    {0x3fffc979, 0, 0x30},
+    {0x32bcefa0, 0, 0x34},
+    {0x25813780, 1, 0x38},
+    {0x3d21d482, 0, 0x3c},
+    {0xa10430c3, 2, 0x40},
+    {0x95eec37f, 1, 0x64},
+    {0x6047a214, 1, 0x44},
+    {0xefb148d9, 0, 0x48},
+    {0xeb70556e, 0, 0x4c},
+    {0xe63373b7, 0, 0x50},
+    {0x07f88642, 0, 0x5c},
+    {0x0b098fd4, 0, 0x60},
+    {0x69e03ca7, 0, 0x68},
+    {0xa8e23534, 1, 0x78},
+    {0x20ea4b74, 1, 0x79},
+    {0x1d3d1bcb, 0, 0x08},
+    {0x4f3d5dd6, 0, 0x0c},
+    {0xf184ec36, 0, 0x10},
+    {0x4846130f, 2, 0x8c},
+    {0xe4cc405e, 2, 0x90},
+    {0x4b10ff1c, 1, 0x55},
+    {0xbf1cfe43, 1, 0x7a},
+    {0x1b78def6, 2, 0x7c},
+    {0xc4c8d117, 2, 0x80},
+    {0x2fa391d2, 2, 0x84},
+    {0x40c77117, 2, 0xcc},
+    {0x6e6fd45e, 2, 0xd0},
+};
+
+inline void ApplyOverrides(Unk_InteractDef* def, const Unk_EntityDbTable* props, U32 mask)
+{
+    auto* bytes = reinterpret_cast<U8*>(def);
+    for (U32 i = 0; i < 30; ++i) {
+        if (!(mask & (1u << i)))
+            continue;
+        const auto& field = overrides[i];
+        auto* v = sub_079ea80(props, field.id);
+        // All three cases store 32 bits, including the unaligned entries.
+        if (field.kind == 0) {
+            float zero = 0.f;
+            float f = v ? sub_079ebe0(v, &zero) : zero;
+            __builtin_memcpy(bytes + field.offset, &f, sizeof(f));
+        } else {
+            I32 zero = 0;
+            StringId32 id = 0;
+            U32 word = !v ? 0 : field.kind == 1 ? U32(sub_079eb40(v, &zero)) : sub_079eba0(v, &id);
+            __builtin_memcpy(bytes + field.offset, &word, sizeof(word));
+        }
+    }
+    if (auto* v = sub_079ea80(props, 0x157f402e)) {
+        StringId32 id = 0;
+        switch (sub_079eba0(v, &id)) {
+        case 0xa2b0daaf: def->field_c4 = 2; break;
+        case 0xb8c95d2b: def->field_c4 = 1; break;
+        case 0xf114b39d: def->field_c4 = 0; break;
+        }
+    }
+}
+}
+
+// @func 0x007ab9f0
+void sub_07ab9f0(BoundFrame* out, const BoundFrame* frame, Process* object, Process* who)
+{
+    *out = *frame;
+    auto source = const_cast<BoundFrame*>(frame)->GetLocatorWs();
+    auto* game = reinterpret_cast<const U8*>(g_1524a70.field_00);
+    auto* spawner = sub_07a0730(g_1524a70.field_48, *reinterpret_cast<const U32*>(game + 0x3200));
+    if (spawner && !g_1644ae8) {
+        auto reference = sub_0796fb0(spawner).GetLocatorWs();
+        float weight = *reinterpret_cast<const float*>((const U8*)g_1524a70.field_00 + 0x3204);
+        Unk_Vec4 identity = _mm_setr_ps(0, 0, 0, 1);
+        auto q = sub_0cd19b0(identity, reference.m_rot, _mm_set1_ps(weight));
+        auto up = _mm_setr_ps(0, 1, 0, 0);
+        auto rot = source.m_rot.m;
+        auto dot = UnkV_Dot3(Unk_InteractQuatRotate(rot, up), Unk_InteractQuatRotate(q.m, up));
+        dot = _mm_max_ps(_mm_min_ps(dot, _mm_set1_ps(1)), _mm_set1_ps(-1));
+        float distance = acosf(dot[0]) * 57.29578f * -0.027f;
+        auto local = Unk_InteractQuatRotate(UnkQ_Conj(rot), CameraForward(q.m));
+        if (fabsf(local[2]) > fabsf(local[0]))
+            local[0] = 0;
+        else
+            local[2] = 0;
+        auto dir = Unk_InteractQuatRotate(rot, UnkV_NormalizeOr(local, UnkV_Dot3(local, local), _mm_setzero_ps()));
+        auto t = UnkV_Abs(UnkV_Dot3(CameraForward(rot), dir));
+        auto yaw = _mm_blend_ps(_mm_setzero_ps(), rot, 10);
+        auto base = UnkV_NormalizeOr(yaw, UnkV_Dot4(yaw, yaw), identity.m);
+        auto result = sub_0cd19b0(base, source.m_rot, t);
+        *out = BoundFrame(source.m_pos.m + dir * _mm_set1_ps(distance), result, *frame);
+        return;
+    }
+
+    auto* actor = reinterpret_cast<NdGameObject*>(who);
+    if (!object || !actor || !sub_07dcc00(actor))
+        return;
+    auto* ctrl = Unk_InteractOf(object);
+    using Lookup = U32 (*)(NdInteractControl*, Process*, Process*);
+    U32 id = InteractionSlot<Lookup>(ctrl, 0x88)(ctrl, object, who);
+    Locator target;
+    if (!id || !sub_09dc710(sub_07dcc00(actor), id, 0xeb87513f, &target, 0, 0, 0, 0.f))
+        return;
+    auto loc = reinterpret_cast<BoundFrame*>((U8*)actor + 0xd0)->GetLocatorWs();
+    auto pos = Unk_InteractQuatRotate(loc.m_rot.m, target.m_pos.m) + loc.m_pos.m;
+    auto delta = pos - out->GetLocatorWs().m_pos.m;
+    out->sub_0a7c000(out->GetLocatorWs().m_pos.m + _mm_blend_ps(_mm_setzero_ps(), delta, 10));
+}
+
+// @func 0x007ac560
+bool sub_07ac560(const Locator* cam, const Unk_Vec4* target, float limit)
+{
+    return limit > acosf(ViewAxis(*cam, *target)[0]) * 57.29578f;
+}
+
+// @func 0x007ac810
+bool sub_07ac810(const Locator* cam, const Unk_Vec4* target, const Unk_Vec4*,
+                 float limitA, float limitB)
+{
+    auto axis = ViewAxis(*cam, *target);
+    auto projectedAngle = [](__m128 v) {
+        auto x = _mm_setr_ps(1, 0, 0, 0);
+        return acosf(UnkV_NormalizeOr(v, UnkV_Dot3(v, v), x)[0]) * 57.29578f;
+    };
+    float a = projectedAngle(_mm_blend_ps(axis, _mm_setzero_ps(), 2));
+    float b = projectedAngle(_mm_blend_ps(axis, _mm_setzero_ps(), 4));
+    return limitA > a && limitB > b;
+}
+
+// @func 0x007adb00
+U32 NdInteractControl::vf_b0(Process* obj, const Unk_ProcessSpawnInfo* info, StringId32 defId,
+                              bool skipSetup, bool skipOverrides)
+{
+    RECON_ASSERTF(!(m_flags & 1), "!m_initialized", s_fileInteract, "Init", 0x282,
+                  "Attempt to re-initialize an NdInteractControl");
+    if (!obj)
+        return 0x0cf10002;
+
+    field_18 = -1;
+    field_38 = 0x70000000;
+    field_3c = field_40 = 0;
+    m_flags &= 0xf4f1;
+    m_time = 0;
+    using Lookup = StringId32 (*)(const Unk_ProcessSpawnInfo*, StringId32, const StringId32*);
+    m_defId = InteractionSlot<Lookup>(info, 0x20)(info, 0xea570736, &defId);
+    m_pDef = nullptr;
+    auto* def = GetDef();
+    if (!def) {
+        sub_0776d40(&g_1642b90, "%s: def '%s' not found -- OBJECT WILL NOT BE INTERACTABLE\n",
+                    obj->vf_30(), "");
+        return 0x0cf10002;
+    }
+
+    auto* spawner = static_cast<EntitySpawner*>(static_cast<const Unk_SpawnInfo_14ed1f0*>(info)->field_58);
+    if (spawner && spawner->m_pProps) {
+        auto* props = spawner->m_pProps;
+        bool force = false;
+        if (auto* v = sub_079ea80(props, 0x610a5593))
+            force = sub_079eb50(v, &force);
+        U32 mask = 0;
+        for (U32 i = 0; i < 30; ++i)
+            if (sub_079ea80(props, overrides[i].id))
+                mask |= 1u << i;
+        if (!skipOverrides && (force || mask)) {
+            if (auto* custom = vf_d0()) {
+                using Copy = void (*)(NdInteractControl*, Unk_InteractDef*);
+                InteractionSlot<Copy>(this, 0xd8)(this, custom);
+                ApplyOverrides(custom, props, mask);
+                def = m_pDef = custom;
+            }
+        }
+    }
+
+    StringId32 none = 0;
+    field_1c = InteractionSlot<Lookup>(info, 0x20)(info, 0xbf878fb3, &none);
+    auto* bytes = reinterpret_cast<const U8*>(def);
+    m_flags = (m_flags & ~0x20) | (bytes[0x78] << 5);
+    auto readFlag = [&](StringId32 id, char initial) {
+        return const_cast<Unk_ProcessSpawnInfo*>(info)->vf_08(id, &initial);
+    };
+    m_flags = (m_flags & ~0x40) | ((readFlag(0x9adeb06d, bytes[0x7a] ^ 1) ^ 1) << 6);
+    m_flags = (m_flags & ~8) | (readFlag(0x0e483148, (m_flags >> 3) & 1) << 3);
+    m_flags = (m_flags & ~0x80) | (readFlag(0x9b61dfa5, (m_flags >> 7) & 1) << 7);
+    StringId32 joint;
+    __builtin_memcpy(&joint, bytes + 0x40, sizeof(joint));
+    if (joint) {
+        field_18 = sub_07e00e0(obj, joint);
+        if (field_18 < 0)
+            sub_0776d40(&g_1642b90, "%s: select-using-joint '%s' not found -- will use bounding sphere\n",
+                        obj->vf_30(), "");
+    }
+    U32 special;
+    __builtin_memcpy(&special, bytes + 0x64, sizeof(special));
+    m_flags = (m_flags & ~0x100) | (special << 8);
+    if (!skipSetup) {
+        reinterpret_cast<NdGameObject*>(obj)->vf_288();
+        sub_07de110(obj, const_cast<Unk_ProcessSpawnInfo*>(info));
+    }
+    m_flags |= 1;
+    return 0;
+}
+
+// @func 0x007ae8c0
+__m128 NdInteractControl::vf_c8(const void* a, const void* b, bool checkView)
+{
+    auto* pObj = (Process*)a;
+    auto* pWho = (Process*)b;
+    auto* def = GetDef();
+    auto invalid = _mm_setr_ps(3.4028235e38f, 1.f, 0.f, 0.f);
+    if (!pWho || !def || !pObj || pWho->field_30 != 0xa5a63e9b || !IsEnabled())
+        return invalid;
+
+    I32 screen = ((Unk_GameIfacePlayer*)g_1524a70.field_00)->vf_80(pWho->m_pHandle, pWho->field_8c);
+    auto origin = sub_074a020(screen).m_pos.m;
+    auto fwd = CameraForward(sub_074a020(screen).m_rot.m);
+    float cost = def->field_68;
+    auto d = vf_78(pObj, pWho->m_pHandle, pWho->field_8c, 1).m - origin;
+    auto dir = UnkV_NormalizeOr(d, UnkV_Dot3(d, d), _mm_setzero_ps() - fwd);
+    reinterpret_cast<BoundFrame*>((U8*)pWho + 0xd0)->GetLocatorWs();
+    float angle = acosf(UnkV_Dot3(dir, fwd)[0]);
+    float secondary = def->field_70;
+    if (checkView && !def->field_88) {
+        auto* view = sub_0aa82a0(screen);
+        auto point = vf_78(pObj, pWho->m_pHandle, pWho->field_8c, 0);
+        if (!sub_0aaae10(view, &point))
+            return invalid;
+    }
+    return _mm_setr_ps(cost + angle * 10.f, secondary, 0.f, 0.f);
+}
+
+// @func 0x007aebb0 sym=_ZN17NdInteractControl5vf_78EP7ProcessP20Unk_ProcessHandleRecjj
+Unk_Vec4 NdInteractControl::vf_78(Process* pObj, Unk_ProcessHandleRec* rec, U32 id, U32)
+{
+    auto* def = GetDef();
+    if (!pObj || !def)
+        return _mm_setzero_ps();
+    auto offset = _mm_setr_ps(def->field_48, def->field_4c, def->field_50, def->field_4c);
+    auto transform = [offset](const Locator& loc) {
+        return Unk_InteractQuatRotate(loc.m_rot.m, offset) + loc.m_pos.m;
+    };
+    auto* frame = reinterpret_cast<BoundFrame*>((U8*)pObj + 0xd0);
+    if (field_1c) {
+        auto* spawner = sub_07a0730(g_1524a70.field_48, field_1c);
+        if (spawner)
+            return transform(sub_0795d20(spawner));
+        sub_0776d40(&g_1642b90, "Target spawner %s not found for interactable %s\n", "", "");
+        return transform(frame->GetLocatorWs());
+    }
+    auto* object = (NdGameObject*)pObj;
+    if (rec && id && rec->m_pProcess && rec->m_pProcess->field_8c == id && (m_flags & 0x100))
+        return transform(object->vf_1f0(rec, id));
+    if (field_18 >= 0) {
+        auto* joints = static_cast<Unk_AnimDataSub28*>(sub_09f88d0(sub_07dcc00(object)));
+        auto* loc = sub_09f6a80(joints, U32(field_18));
+        return Unk_InteractQuatRotate(loc[1].m, offset) + loc[0].m;
+    }
+    if (def->field_44)
+        return transform(frame->GetLocatorWs());
+    auto rotated = Unk_InteractQuatRotate(frame->GetLocatorWs().m_rot.m, offset);
+    return rotated + static_cast<const Unk_Vec4*>(sub_0acf4e0(sub_07e0050(pObj)))->m;
+}

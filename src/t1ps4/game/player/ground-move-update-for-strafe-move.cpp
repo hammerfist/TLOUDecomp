@@ -1,5 +1,5 @@
 // t1ps4/src/game/player/ground-move-update-for-strafe-move.cpp (TU 543, 0x5395f0..0x53d9a1, 28
-// functions; 26 here).  Reconstruction by o55-gply-8.  Path from the assert __FILE__ string
+// functions; 28 here).  Reconstruction by o55-gply-8 and player9.  Path from the assert __FILE__ string
 // (IsFinite(currentFacing), 0x53b904).
 //
 // The player's strafe ground-move update: a move component (placeholder Unk_14bda88, named after
@@ -18,11 +18,6 @@
 // 0x4582d0 [TU 462], 0x53a3d0, 0x53a460, 0x53a480); 0x14bdad8 (5 slots: D1 0x53ac30, D0 0x53ac40,
 // 0x53ac50, 0x53ac70, 0x53b710); 0x14bdb10 (3 slots: 0x53d980, 0x505810 [TU 520, inline virtual
 // emitted there], 0x53d9a0).
-//
-// Not reconstructed (claims released, UNRESOLVED):
-//   0x53bb00 (2448 bytes, align mode 2 "Anim delta with Procedural direction") and
-//   ComputeDesiredAlignProceduralFaceAnimTrans 0x53c490 (1144 bytes, align mode 5): too large and
-//   too unclear for this batch; declared below and called by the visitor.
 //
 // Names with evidence: ComputeDesiredAlignProcedural (__FUNCTION__ of its assert, DB name);
 // ComputeDesiredAlignProceduralFaceAnimTrans (DB name, same evidence).  The mode names in the two
@@ -181,7 +176,7 @@ struct Unk_AlignTarget
     Unk_Vec4 m_vel;    // +0x00 [V] added to the position times dt
     Unk_Vec4 m_dir;    // +0x10 [V] desired facing
     float    m_20;     // +0x20 [V] spring rate of sub_053c910
-    U8       m_24;     // +0x24 [V] copied only
+    U8       m_24;     // +0x24 [V] disable steering [I, 0x53bf24]
 };
 
 // Object at +0x28 of the component (class UNRESOLVED): slot 0 called by slot +0x10 of the
@@ -284,7 +279,7 @@ struct Unk_GroundMoveProbeOut
 Unk_AlignResult sub_053a990(Unk_14bdad8* pVisitor, Unk_AnimStateLayer* pLayer, Unk_AlignResult init);
 Locator         ComputeDesiredAlignProcedural(Unk_14bda88* pComp, Character* pPlayer, Locator loc,
                                               Locator unused, Unk_AlignTarget target);
-// UNRESOLVED (not reconstructed): same arguments as ComputeDesiredAlignProcedural [V 0x53ae03..].
+// Same arguments as ComputeDesiredAlignProcedural [V 0x53ae03..].
 Locator         sub_053bb00(Unk_14bda88* pComp, Character* pPlayer, Locator loc, Locator delta,
                             Unk_AlignTarget target);
 Locator         ComputeDesiredAlignProceduralFaceAnimTrans(Unk_14bda88* pComp, Character* pPlayer, Locator loc,
@@ -1071,4 +1066,84 @@ void Unk_14bdb10::vf_10(intptr_t delta, uintptr_t lo, uintptr_t hi)
     (void)delta;
     (void)lo;
     (void)hi;
+}
+
+// @func 0x0053bb00
+Locator sub_053bb00(Unk_14bda88* pComp, Character* pPlayer, Locator loc, Locator delta, Unk_AlignTarget target)
+{
+    Locator anim;
+    anim.m_pos = _mm_add_ps(loc.m_pos.m, delta.m_pos.m);
+    anim.m_rot = Unk_QuatMulUnlessIdentity(loc.m_rot.m, delta.m_rot.m);
+    const __m128 zero = _mm_setzero_ps();
+    __m128 travel = _mm_blend_ps(_mm_sub_ps(anim.m_pos.m, loc.m_pos.m), zero, 0xa);
+    Unk_Vec4 facing = UnkV_NormalizeOr(travel, UnkV_Dot3(travel, travel), zero);
+
+    // A tagged animation may supply its own end point. The fallback channel is local.
+    auto* inst = sub_09fbd50(sub_09fad80(sub_07dcc00(pPlayer)));
+    if (inst->GetSnapshot()->m_flags & 8) {
+        U32 skel = UNK_VCALL(U32, pPlayer, 0x2c0, int)(pPlayer, 0);
+        auto* entry = inst->sub_09b6a30();
+        Locator base = ((BoundFrame&)inst->sub_09e2d40()).GetLocatorWs();
+        Locator end;
+        bool found = sub_09dc800(skel, entry, &base, 0xeb87513f, &end, inst->m_12c & 1, 1.0f);
+        if (!found) {
+            skel = UNK_VCALL(U32, pPlayer, 0x2c0, int)(pPlayer, 0);
+            Locator local;
+            found = sub_09dc5f0(skel, inst->sub_09b6a30(), 0x76655cc5, &local, inst->m_12c & 1, false, 0, 1.0f);
+            if (found) {
+                base = ((BoundFrame&)inst->sub_09e2d40()).GetLocatorWs();
+                end.m_pos = _mm_add_ps(UnkQ_Rotate(base.m_rot.m, local.m_pos.m), base.m_pos.m);
+                end.m_rot = UnkQ_Mul(base.m_rot.m, local.m_rot.m);
+            }
+        }
+        if (found) {
+            travel = _mm_blend_ps(_mm_sub_ps(end.m_pos.m, loc.m_pos.m), zero, 0xa);
+            facing = UnkV_NormalizeOr(travel, UnkV_Dot3(travel, travel), zero);
+        }
+    }
+
+    __m128 velocity = _mm_blend_ps(target.m_24 ? zero : target.m_vel.m, zero, 0xa);
+    __m128 lengthSq = UnkV_Dot3(facing.m, facing.m);
+    __m128 fallback = UnkV_NormalizeOr(facing.m, lengthSq, zero);
+    Unk_Vec4 desired = UnkV_NormalizeOr(velocity, UnkV_Dot3(velocity, velocity), fallback);
+    float blend = sub_051ed50(pPlayer);
+    if (!(_mm_cvtss_f32(UnkV_SafeSqrt(lengthSq)) > 0.0f))
+        return anim;
+
+    const Unk_Vec4 identity(_mm_setr_ps(0, 0, 0, 1));
+    Unk_Vec4 arc = identity;
+    if (!target.m_24) {
+        Unk_Vec4 turned = sub_053c910(pComp, facing, desired, target.m_20);
+        arc = Unk_ShortestArc(facing.m, turned.m);
+    }
+    arc = sub_0cd19b0(identity, arc, Unk_Vec4(_mm_set1_ps(blend)));
+    if (_mm_cvtss_f32(UnkV_Dot3(desired.m, facing.m)) < 0)
+        arc = identity;
+
+    // Apply the original local animation step in the corrected frame.
+    __m128 rot = UnkQ_Mul(loc.m_rot.m, arc.m);
+    __m128 move = UnkQ_InvRotate(loc.m_rot.m, _mm_sub_ps(anim.m_pos.m, loc.m_pos.m));
+    __m128 turn = UnkQ_Mul(UnkQ_Conj(loc.m_rot.m), anim.m_rot.m);
+    anim.m_pos = _mm_add_ps(loc.m_pos.m, UnkQ_Rotate(rot, move));
+    anim.m_rot = UnkQ_Mul(rot, turn);
+    return anim;
+}
+
+// @func 0x0053c490
+Locator ComputeDesiredAlignProceduralFaceAnimTrans(Unk_14bda88* pComp, Character* pPlayer, Locator loc, Locator delta, Unk_AlignTarget target)
+{
+    (void)pPlayer;
+    Locator anim;
+    anim.m_pos = _mm_add_ps(loc.m_pos.m, delta.m_pos.m);
+    anim.m_rot = Unk_QuatMulUnlessIdentity(loc.m_rot.m, delta.m_rot.m);
+    __m128 f = _mm_blend_ps(Unk_QuatLocalZ(loc.m_rot.m), _mm_setzero_ps(), 0xa);
+    f = _mm_mul_ps(f, UnkV_RsqrtNR(UnkV_Dot3(f, f)));
+    const Unk_Vec4 currentFacing(f);
+    RECON_ASSERT(IsFinite3(currentFacing.m), "IsFinite(currentFacing)", GROUND_MOVE_STRAFE_FILE,
+                 "ComputeDesiredAlignProceduralFaceAnimTrans", 0x1a8);
+    Unk_Vec4 desired = sub_053c910(pComp, currentFacing, target.m_dir, target.m_20);
+    __m128 forward = _mm_blend_ps(Unk_QuatLocalZ(anim.m_rot.m), _mm_setzero_ps(), 0xa);
+    forward = _mm_mul_ps(forward, UnkV_RsqrtNR(UnkV_Dot3(forward, forward)));
+    anim.m_rot = UnkQ_Mul(anim.m_rot.m, Unk_ShortestArc(forward, desired.m));
+    return anim;
 }

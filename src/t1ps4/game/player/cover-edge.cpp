@@ -10,9 +10,7 @@
 // record flags is set) and directions derived from them; three free functions grade an angle
 // (0 / 1 / 2) between a direction and the way to a point or to the hostile NPCs.
 //
-// Reconstructed: 18 of 22.  Not reconstructed (left out, UNRESOLVED): 0x50f890
-// GetClosestPointOnGround (2299 bytes, probe jobs), 0x5101a0 (785 bytes), 0x5104e0 (1311 bytes,
-// the edge-to-edge score used by cover-edge-spline.cpp, declared in unk/game-cover.h).
+// Includes ground probes, projection bounds and the score used by cover-edge-spline.cpp.
 //
 // Names: only GetClosestPointOnGround has image evidence; every class name is a placeholder.
 // Cover-record vectors are loaded from three floats with w = y, as in feature-db-ref.cpp
@@ -27,6 +25,8 @@
 #include "unk/game-object.h"   // Character
 #include "unk/game-ai.h"       // Unk_NpcManagerAccess, sub_00c9250, sub_0062b50, Unk_HealthIface
 #include "unk/game-cover.h"
+#include "unk/assert.h"
+#include "unk/ndphys.h"
 
 // (x, y, z, y) from three floats; INFERRED source form (see feature-db-ref.cpp).
 static inline __m128 Unk_LoadFloat3(Unk_FeatureFloat3 v)
@@ -222,4 +222,107 @@ float sub_0510d10(Unk_Vec4 p, Unk_CoverRef ref)
     Unk_Vec4 point = ref.m_point;
     Unk_Vec4 back = _mm_sub_ps(_mm_setzero_ps(), sub_00e2590(&ref).m);
     return sub_0510af0(point, back);
+}
+
+static inline float EdgeLength(__m128 v)
+{
+    return UnkV_SafeSqrt(UnkV_Dot3(v, v))[0];
+}
+
+static inline bool ValidEdgePoint(__m128 v)
+{
+    return (_mm_movemask_ps(_mm_cmpeq_ps(v, v)) & 7) == 7;
+}
+
+// @func 0x0050f890
+Unk_Vec4 GetClosestPointOnGround(Unk_CoverEdge* self, const Unk_Vec4* pos)
+{
+    const char* file = "c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/player/cover-edge.cpp";
+    RECON_ASSERT(ValidEdgePoint(pos->m),
+        "position.X() == position.X() && position.Y() == position.Y() && position.Z() == position.Z()",
+        file, "GetClosestPointOnGround", 96);
+    __m128 end = self->sub_050f470().m;
+    __m128 start = self->sub_050f5f0().m;
+    __m128 span = end - start, toEnd = end - pos->m;
+    float len = EdgeLength(span);
+    float t = len > 0 ? 1 - UnkV_Dot3(span, toEnd)[0] * UnkV_RecipNR(_mm_set1_ps(len * len))[0] : 1;
+    __m128 horizontal = Unk_ClearY(span);
+    __m128 axis = UnkV_NormalizeOr(horizontal, UnkV_Dot3(horizontal, horizontal), _mm_setr_ps(0,0,1,0));
+    __m128 closestPoint = (pos->m + Unk_ClearY(toEnd)) - axis * UnkV_Dot3(Unk_ClearY(toEnd), axis);
+    __m128 origin = pos->m + self->sub_050f770().m * _mm_set1_ps(.5f);
+    origin[1] = end[1] + (start[1] - end[1]) * (1 - t) + 1;
+
+    // Three records initialized, only two submitted at 0x50ff35.
+    Unk_SimpleProbe probes[3] = {};
+    for (auto& probe : probes)
+        probe.m_result.m_t = -1;
+    probes[0].m_start = origin;
+    probes[0].m_dir = (origin + _mm_setr_ps(0,-2,0,-2)) - origin;
+    probes[0].m_radius = .01f;
+    probes[1].m_start = origin + _mm_setr_ps(0,-.35f,0,-.35f);
+    probes[1].m_dir = self->sub_050f770().m * _mm_set1_ps(-.55f);
+    probes[1].m_radius = .2f;
+    Unk_ProbeFilter28 filter = {};
+    filter.m_layers = 0x10001a;
+    sub_0923d00("", 0, "");
+    _SimpleProbeBatched(probes, &filter, 2, 0, 7);
+    sub_0923d00("", 0, "");
+    filter.field_08 = 512;
+    self->field_00 = _SimpleProbe(&probes[1].m_start, &probes[1].m_dir, nullptr, &filter,
+                                 probes[1].m_radius, false, 0, 0) < 0;
+    float hit = probes[0].m_fraction;
+    RigidBodyHandle h;
+    sub_0a6dec0(&h, hit < 0 ? nullptr : probes[0].m_result.m_hBody.m_pBody);
+    self->field_40 = h;
+    if (probes[1].m_fraction >= 0) {
+        __m128 dir = probes[1].m_dir.m;
+        __m128 n = UnkV_NormalizeOr(dir, UnkV_Dot3(dir, dir), _mm_setzero_ps());
+        closestPoint = probes[1].m_start.m + dir * _mm_set1_ps(probes[1].m_fraction) + n * _mm_set1_ps(.2f);
+    }
+    closestPoint[1] = hit < 0 ? end[1] + t * (start[1] - end[1])
+                              : probes[0].m_start.m[1] + hit * probes[0].m_dir.m[1];
+    RECON_ASSERT(ValidEdgePoint(closestPoint),
+        "closestPoint.X() == closestPoint.X() && closestPoint.Y() == closestPoint.Y() && closestPoint.Z() == closestPoint.Z()",
+        file, "GetClosestPointOnGround", 173);
+    return closestPoint;
+}
+
+// @func 0x005101a0
+bool sub_05101a0(const Unk_CoverEdge* edge, const Unk_Vec4* pos)
+{
+    __m128 end = edge->sub_050f470().m;
+    __m128 span = edge->sub_050f5f0().m - end;
+    float t = UnkV_Dot3(span, pos->m - end)[0];
+    return t >= 0 && UnkV_Dot3(span, span)[0] + .01f > t;
+}
+
+// @func 0x005104e0
+float sub_05104e0(const Unk_CoverEdge* self, const Unk_Vec4* pA, const Unk_Vec4* pB,
+                  const Unk_CoverEdge* pPrev, bool debug, float f)
+{
+    // sub_050f850 refreshes the cached point even through the const scoring interface.
+    __m128 closest = const_cast<Unk_CoverEdge*>(self)->sub_050f850(*pA).m;
+    __m128 d = pA->m - closest;
+    float dist = EdgeLength(d);
+    auto inspect = [&]() { self->sub_050f470(); self->sub_050f5f0(); };
+    if (dist > EdgeLength(pB->m - closest)) {
+        if (debug) inspect();
+        return __FLT_MAX__;
+    }
+    if (__builtin_fabsf(d[1]) > f * .6f) return __FLT_MAX__;
+    float xz = EdgeLength(Unk_ClearY(d));
+    if (xz > f * .3f) {
+        if (debug) inspect();
+        return __FLT_MAX__;
+    }
+    __m128 prev = pPrev->sub_050f770().m;
+    float dot = UnkV_Dot3(prev, self->sub_050f770().m)[0];
+    if (dot < -.7f) {
+        if (debug) inspect();
+        return __FLT_MAX__;
+    }
+    inspect();
+    if (xz > f * .5f && double(dot) < .8) return __FLT_MAX__;
+    if (debug) inspect();
+    return dist;
 }

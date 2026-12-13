@@ -1,5 +1,5 @@
 // shared/src/gamelib/gameplay/nav/platform-control.cpp (TU 904, 0x8a0350..0x8a2da3, 21 functions;
-// 19 reconstructed here).  Reconstruction by o55-nav-5.  Path from the assert file string.
+// 21 reconstructed here).  Reconstruction by o55-nav-5.  Path from the assert file string.
 //
 // PlatformControl: the object at NdGameObject +0x278 of a moving platform.  It holds the
 // platform process handle, up to 0x40 rider process handles, the nav meshes that ride on the
@@ -13,9 +13,6 @@
 // RegisterActionPackAt (0x8a2a20).  Functions keep their placeholder symbols except the last two,
 // which carry their DB names.
 //
-// Not reconstructed (left out, claims released): 0x8a09c0 (2508 bytes, called by
-// InitPlatformControl) and 0x8a1de0 (1261 bytes, moves the meshes with the body: 'Platform:
-// joint index %d is not aligned with the root!').
 #include <stddef.h>
 #include <stdint.h>
 
@@ -446,4 +443,155 @@ void RegisterActionPackAt(Unk_PlatformControl* self, Unk_ActionPack* pAp, const 
         }
     }
     pAp->RegisterSelfToNavPoly(params.m_pPoly);   // o55-nav-6: slot +0x60 takes the poly (rsi = params +0x30, 0x8a2d3c)
+}
+
+// Reconstruction by player8.
+#include "unk/player-tu0904-extra.h"
+
+inline void* operator new(size_t, void* p) { return p; }
+extern "C" int sprintf(char*,const char*,...);
+#include "unk/ndphys.h"
+#include "unk/ndlib-util.h"
+
+void* sub_0799a00(Level*);
+void sub_07e7660(NdGameObject*, Process*);
+void sub_07e32e0(NdGameObject*, NdGameObject*, RigidBody*);
+
+namespace {
+struct PlatformCover {
+    Locator local;
+    U32 bindId;
+    U32 kind;
+};
+
+// Slot 0x418 is declared as returning U32. This caller consumes the full
+// RAX and passes it on as the body pointer, consistent with 0x7e5470.
+RigidBody* PlatformRoot(NdGameObject* obj)
+{
+    typedef RigidBody* (*GetBody)(NdGameObject*, U64);
+    return (*(GetBody**)obj)[0x418/8](obj,0);
+}
+}
+
+// @func 0x0008a09c0
+void sub_08a09c0(void* pPlatformCtrl, NdGameObject* pObj, void* pBody, U32 skipMeshes, U32 quiet)
+{
+    RECON_ASSERT(pObj, "pSelf", PLATFORM_CONTROL_FILE, "Init", 0x48);
+    auto self = static_cast<Unk_PlatformControl*>(pPlatformCtrl);
+    sub_08a0350(self);
+    self->m_hOwner.m_pRec = pObj ? pObj->m_pHandle : nullptr;
+    self->m_hOwner.m_id = pObj ? pObj->field_8c : 0;
+    auto body = static_cast<RigidBody*>(pBody);
+    sub_0a6dec0(&self->m_hBody,body);
+    auto& meshes = self->m_navMeshes;
+    meshes.m_size = 0;
+    meshes.m_allocSize = kMaxNavMeshesPerPlatform;
+    meshes.m_pData = new Unk_NavMesh*[kMaxNavMeshesPerPlatform];
+    if (body && U8(skipMeshes) != 1) {
+        Locator loc = body->m_loc;
+        Locator root = pObj->m_boundFrame.GetLocatorWs();
+        Unk_Vec4 offset = UnkQ_InvRotate(loc.m_rot.m,_mm_sub_ps(root.m_pos.m,loc.m_pos.m));
+        if (auto spawner = SpawnerOf(pObj)) {
+            auto saved = spawner->m_hProcess;
+            auto id = spawner->m_processId;
+            spawner->m_hProcess = pObj->m_pHandle;
+            spawner->m_processId = pObj->field_8c;
+            if (Level* level = spawner->m_pLevel) {
+                U32 bindId = spawner->m_nameId;
+                U32 active = 0;
+                for (auto node = FirstChunk(spawner); node; node = node->m_pNext) {
+                    auto mesh = node->vf_10();
+                    if (!mesh) continue;
+                    if (mesh->field_110_1) {
+                        ++active;
+                    } else if (meshes.m_size < kMaxNavMeshesPerPlatform) {
+                        meshes.m_pData[meshes.m_size++] = mesh;
+                        sub_089dad0(mesh,offset);
+                        sub_0884260(mesh,&loc);
+                        mesh->field_110_1 = 1;
+                    }
+                }
+                if (active) {
+                    sub_0bedc00("PlatformControl::Init: object '%s' was respawned before the previous incarnation "
+                                "of it was cleaned up!\n%d navmeshes were not attached to this object as a result.\n","",active);
+                    spawner->m_hProcess = saved;
+                    spawner->m_processId = id;
+                    return;
+                }
+                for (auto node = FirstChunk(spawner); node; node = node->m_pNext) {
+                    if (auto ap = node->vf_18()) {
+                        sub_08a1390(self,ap,bindId,U8(quiet));
+                        continue;
+                    }
+                    typedef PlatformCover* (*GetCover)(Unk_LoginChunkView*);
+                    auto cover = (*(GetCover**)node)[4](node);
+                    if (!cover) continue;
+                    Locator point = cover->local;
+                    point.m_pos.m = _mm_add_ps(point.m_pos.m,offset.m);
+                    Unk_CoverApInfo info = {0,0,1.0f,cover->kind};
+                    BoundFrame frame(ComposeLocator(loc,point),Unk_Binding(body));
+                    if (void* storage = sub_0799a00(level)) {
+                        auto pack = new(storage) Unk_CoverActionPack(frame,level,info,~0u);
+                        pack->field_b4_2 = 1;
+                        Unk_ApRegisterParams params;
+                        params.pLevel = level;
+                        params.m_bindSpawnerId = cover->bindId;
+                        params.m_yThreshold = 1.0f;
+                        params.m_offset = pack->m_offset;
+                        // 0x7e7660 is also used for packs, via the intrusive link at +0xa0.
+                        if (pack->TryRegisterSelf(params))
+                            sub_07e7660(pObj,reinterpret_cast<Process*>(pack));
+                        else
+                            pack->~Unk_CoverActionPack();
+                    }
+                }
+                sub_08a0350(self);
+                if (meshes.m_size && PlatformRoot(pObj)) {
+                    sub_07e32e0(pObj,pObj,PlatformRoot(pObj));
+                    sub_0896960(&g_167b580);
+                }
+            }
+            spawner->m_hProcess = saved;
+            spawner->m_processId = id;
+        }
+    }
+    sub_08a0350(self);
+}
+
+// @func 0x0008a1de0
+void sub_08a1de0(Unk_PlatformControl* self, NdGameObject* obj)
+{
+    sub_08a0350(self);
+    if (auto body = self->m_hBody.ToBody()) {
+        Locator loc = body->m_loc;
+        Locator root = obj->m_boundFrame.GetLocatorWs();
+        __m128 rel = UnkQ_Mul(UnkQ_Conj(root.m_rot.m),loc.m_rot.m);
+        if (__builtin_fabsf(rel[3]) < 0.99f) {
+            if (auto joint = sub_0a6c290(body)) {
+                char msg[128];
+                sprintf(msg,"Platform: joint index %d is not aligned with the root!",sub_0907c10(joint));
+            }
+        }
+        for (U32 i=0; i<self->m_navMeshes.m_size; ++i)
+            if (auto mesh = self->m_navMeshes.m_pData[i])
+                sub_0884260(mesh,&loc);
+        const Locator& prev = body->m_locPrev;
+        __m128 inv = UnkQ_Conj(prev.m_rot.m);
+        Locator delta = ComposeLocator(body->m_loc,Locator(
+            UnkQ_Rotate(inv,_mm_sub_ps(_mm_setzero_ps(),prev.m_pos.m)),inv));
+        for (auto& h : self->m_hRiders) {
+            auto rider = static_cast<NdGameObject*>(FromHandle(h));
+            if (!rider) continue;
+            _mm_lfence();
+            reinterpret_cast<U8*>(rider)[0x46] = 1;
+            _mm_sfence();
+            if (rider->sub_07cdf80().m_handle.ToBody() != body) {
+                h.m_pRec = nullptr;
+                h.m_id = 0;
+            } else {
+                rider->vf_408(reinterpret_cast<U64>(&delta));
+            }
+        }
+    }
+    sub_08a0350(self);
 }

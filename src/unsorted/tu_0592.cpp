@@ -10,12 +10,11 @@
 // the action's snapshot, and a difficulty damage scale.  Most take the process write lock
 // (0xa76a80 / 0xa76c10) around the action.  Roles are [I] unless stated.
 //
-// Not reconstructed (left out): 0x5eb9e0, 0x5ec500, 0x5ec990, 0x5ecaf0, 0x5ed1d0 (large vector /
-// animation code, see the report); 0x5ed1d0 is declared in unk/game-player.h for 0x5edbe0.
-//
 // Names: none (all placeholders).
 #include <stddef.h>
 #include <stdint.h>
+#include "unk/leg-ik.h"
+#include "unk/ndphys.h"
 
 #include "unk/simd-vec.h"
 #include "unk/process.h"          // Process, ProcessSnapshot, Unk_TypeRecordIsA, Unk_ProcessFromHandle
@@ -546,4 +545,186 @@ int32_t sub_05edc80(Process* p, int32_t damage)
         }
     }
     return (int32_t)((float)damage * (f * scale));
+}
+
+// @func 0x005eb9e0
+void sub_05eb9e0(BoundFrame* frame, BoundFrame* other, const Unk_Vec4& pivot, const Unk_Vec4& axis)
+{
+    __m128 a = frame->GetLocatorWs().m_pos.m - pivot.m;
+    __m128 b = other->GetLocatorWs().m_pos.m - pivot.m;
+    if (UnkV_Dot3(a - b, axis.m)[0] < 0)
+        return;
+    a *= UnkV_RsqrtNR(UnkV_Dot3(a, a));
+    b *= UnkV_RsqrtNR(UnkV_Dot3(b, b));
+    float dot = UnkV_Dot3(a, b)[0];
+    __m128 rotation = _mm_setr_ps(0, 0, 0, 1);
+    if (dot < 0.999999f) {
+        __m128 cross = _mm_permute_ps(a * _mm_permute_ps(b, 9) - b * _mm_permute_ps(a, 9), 9);
+        float length = UnkV_SafeSqrt(UnkV_Dot3(cross, cross))[0];
+        if (length > 0.00001f) {
+            float cos2 = 0.5f + 0.5f * dot;
+            float sin2 = 0.5f - 0.5f * dot;
+            float scale = (sin2 > 0 ? __builtin_sqrtf(sin2) : 0) / length;
+            rotation = cross * _mm_set1_ps(scale);
+            rotation[3] = cos2 > 0 ? __builtin_sqrtf(cos2) : 0;
+        } else if (dot < 0) {
+            rotation = _mm_setr_ps(0, 1, 0, 0);
+        }
+    }
+    Locator loc = frame->GetLocatorWs();
+    loc.m_pos = pivot.m + UnkQ_Rotate(rotation, loc.m_pos.m - pivot.m);
+    loc.m_rot = UnkQ_Mul(rotation, loc.m_rot.m);
+    frame->SetLocatorWs(loc);
+}
+
+// [V] Non-const overload of GetModifier, as in TU 595.
+void* sub_0a0d160(void*, int) __asm__("_ZN18Unk_JointModifiers11GetModifierEi");
+
+// @func 0x005ec500
+float sub_05ec500(Process** objects, uint32_t count)
+{
+    // [I] Caller supplies a nonempty array of characters with leg IK.
+    auto* ranges = (Unk_LegIkRange*)__builtin_alloca(count * sizeof(Unk_LegIkRange));
+    for (uint32_t i = 0; i < count; ++i) {
+        Process* p = objects[i];
+        if (!p)
+            continue;
+        if (Unk_TypeRecordIsA(p->field_38, g_156feb0)) {
+            void* mods = UNK_VCALL(void*, p, 0x308)(p);
+            void* leg = sub_0a0d160(mods, 1);
+            ranges[i] = sub_07f1860(UNK_VCALL(Unk_LegIkHeights, leg, 0x88)(leg));
+            float offset = UNK_AT(float, p, 0x6a4);
+            ranges[i].m_0 += offset;
+            ranges[i].m_4 += offset;
+            ranges[i].m_8 += offset;
+        } else if (UNK_AT(U32, p, 0x30) == 0xa5a63e9b) {
+            void* leg = UNK_AT(void*, p, 0x10b0);
+            ranges[i] = sub_07f1860(UNK_VCALL(Unk_LegIkHeights, leg, 0xf0)(leg));
+        }
+    }
+    float high = ranges[0].m_4;
+    float sum = 0;
+    for (uint32_t i = 0; i < count; ++i) {
+        sum += ranges[i].m_8;
+        if (ranges[i].m_4 > high)
+            high = ranges[i].m_4;
+    }
+    float mean = sum / count;
+    float result = mean > high ? mean : high;
+    float last = ranges[count - 1].m_0;
+    float cap = high < last ? high : last;
+    return result < cap ? result : cap;
+}
+
+// @func 0x005ec990
+void sub_05ec990(Unk_Aabb* box, const uint8_t* record, const Locator*, Process* actor)
+{
+    box->min = _mm_set1_ps(__FLT_MAX__);
+    box->max = _mm_set1_ps(-__FLT_MAX__);
+    auto* anim = sub_09f99e0(sub_07dcc00(actor), UNK_AT(U32, record, 8));
+    if (!anim)
+        return;
+    void* channel = (void*)sub_09f2960(anim, 0xeb87513f);
+    if (!channel || !*(uint16_t*)channel)
+        return;
+    // [V] The index starts at the last sample, then advances until the channel count.
+    uint16_t i = *(uint16_t*)channel - 1;
+    do {
+        Unk_AnimJointXform xform;
+        sub_09f27d0(channel, i, &xform);
+        __m128 p = UnkQ_InvRotate(xform.m_rot.m, _mm_setzero_ps() - xform.m_trans.m);
+        box->min = _mm_min_ps(box->min.m, p);
+        box->max = _mm_max_ps(box->max.m, p);
+    } while (++i < *(uint16_t*)channel);
+}
+
+// @func 0x005ecaf0
+void sub_05ecaf0(Unk_Aabb* box, const uint8_t* record, const Locator* loc, Process* a, Process* b, Process* other)
+{
+    box->min = _mm_set1_ps(__FLT_MAX__);
+    box->max = _mm_set1_ps(-__FLT_MAX__);
+    auto merge = [&](int offset, Process* actor) {
+        auto* entry = UNK_AT(const uint8_t*, record, offset);
+        if (!entry)
+            return;
+        Unk_Aabb bounds;
+        sub_05ec990(&bounds, entry, loc, actor);
+        box->min = _mm_min_ps(box->min.m, bounds.min.m);
+        box->max = _mm_max_ps(box->max.m, bounds.max.m);
+    };
+    merge(0x28, b);
+    merge(0x20, a);
+    merge(0x30, other);
+}
+
+Unk_TypeRecord* sub_07c27b0();
+
+static inline ProcessSnapshot* Unk_MeleeLookup(Unk_ProcessHandle handle, bool action)
+{
+    if (!handle.m_pRec || !handle.m_id)
+        return NULL;
+    Process* p = handle.m_pRec->m_pProcess;
+    if (!p || p->field_8c != handle.m_id)
+        return NULL;
+    if (action)
+        return Unk_MeleeSnapshotOf(p);
+    if (!p->field_80 || !sub_0a73a90((const ProcessSnapshot*)p->field_80))
+        return NULL;
+    const void* type = sub_07c27b0();
+    auto* snapshot = (ProcessSnapshot*)p->field_80;
+    if (snapshot && (Unk_TypeWord(snapshot->m_pTypeRecord, type) & Unk_TypeMask(type)))
+        return snapshot;
+    return NULL;
+}
+
+// @func 0x005ed1d0
+void sub_05ed1d0(Process* p, Unk_MeleeStatus* pOut)
+{
+    *pOut = {};
+    if (!p)
+        return;
+    auto readId = [](Unk_ProcessHandle h) -> U32 {
+        auto* s = Unk_MeleeLookup(h, false);
+        return s ? UNK_AT(U32, s, 0x20) : 0;
+    };
+    auto action = UNK_VCALL(Unk_ProcessHandle, p, 0x800)(p);
+    if (auto* snapshot = Unk_MeleeLookup(action, true)) {
+        pOut->field_08 = UNK_AT(U32, snapshot, 0x98);
+        pOut->field_0c = UNK_AT(U32, snapshot, 0x9c);
+        pOut->field_04 = readId(UNK_AT(Unk_ProcessHandle, snapshot, 0x68));
+        if (!pOut->field_04)
+            pOut->field_04 = readId(UNK_AT(Unk_ProcessHandle, snapshot, 0x78));
+        pOut->field_00 = readId(UNK_AT(Unk_ProcessHandle, snapshot, 0x58));
+        if (!pOut->field_00)
+            pOut->field_00 = readId(UNK_AT(Unk_ProcessHandle, snapshot, 0x88));
+        return;
+    }
+
+    auto same = [](Unk_ProcessHandle a, Unk_ProcessHandle b) {
+        return a.m_pRec == b.m_pRec && a.m_id == b.m_id;
+    };
+    Unk_ProcessHandle self = {UNK_AT(Unk_ProcessHandleRec*, p, 0x78), p->field_8c};
+    auto* current = Unk_MeleeLookup(self, false);
+    auto* manager = (Unk_CharacterManager*)g_1645d10;
+    int count = manager->m_characterCount;
+    for (int i = 0; i < count; ++i) {
+        auto candidate = manager->GetCharacterHandle(i);
+        if (same(candidate, self))
+            continue;
+        auto* other = Unk_MeleeLookup(candidate, false);
+        if (!other)
+            continue;
+        auto handle = UNK_VCALL(Unk_ProcessHandle, other, 0x10)(other);
+        auto* snapshot = Unk_MeleeLookup(handle, true);
+        if (!snapshot || !same(UNK_AT(Unk_ProcessHandle, snapshot, 0x58), candidate))
+            continue;
+        if (same(UNK_AT(Unk_ProcessHandle, snapshot, 0x68), self) ||
+            same(UNK_AT(Unk_ProcessHandle, snapshot, 0x78), self)) {
+            pOut->field_08 = UNK_AT(U32, snapshot, 0x98);
+            pOut->field_0c = UNK_AT(U32, snapshot, 0x9c);
+            pOut->field_00 = UNK_AT(U32, other, 0x20);
+            pOut->field_04 = UNK_AT(U32, current, 0x20);
+            return;
+        }
+    }
 }

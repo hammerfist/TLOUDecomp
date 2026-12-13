@@ -16,11 +16,14 @@
 // rdi unset (0x51ce97, 0x51d15f): GetChargeAddLayer and sub_051d3c0.  They are written as
 // members; UNRESOLVED what the original first parameter was.
 //
-// Not reconstructed: 0x51d470 (1664 bytes; aim vector from a quaternion, an attach point of the
-// process in g_15f5110 +0x218, throw arc update and particle effects) - left for a later batch.
+// 0x51d470 updates the camera-derived direction, frame and particle parameters.
 //
 // Names with evidence: GetChargeAddLayer (__FUNCTION__ of its assert, 'pLayer', line 0x106).
 #include <stddef.h>
+#include "unk/game-weapon.h"
+#include "unk/particle-ngen.h"
+#include "unk/game-net.h"
+#include "unk/gamelib-script.h"
 #include <stdint.h>
 
 #include "unk/assert.h"
@@ -71,6 +74,7 @@ public:
     void                 sub_051d210(Character* pPlayer);
     bool                 sub_051d3c0(Character* pPlayer);
     void                 sub_051d400(Character* pPlayer);
+    void                 sub_051d470(Character*, ProcessWeapon*);
     void                 sub_051daf0();
     bool                 sub_051db00(BoundFrame* pFrame, Unk_ThrowArcResult* pResult);
 
@@ -81,7 +85,8 @@ public:
     Unk_ThrowArc      m_arc;    // +0x010 [V] throw-arc.cpp object
     bool              m_280;    // +0x280 [V] active
     uint8_t           m_281;    // +0x281 [V] cleared with m_280 by one 16-bit store
-    uint8_t           pad_282[0x2e];
+    uint8_t           pad_282[0xe];
+    Locator           m_290;     // +0x290 [V 0x51dab3]
     BoundFrame        m_2b0;    // +0x2b0 [V]
     Unk_AnimTrack     m_track;  // +0x310 [V] track of animation 0xb01cbc92
     Unk_ProcessHandle m_330;    // +0x330 [V] sound-effect process
@@ -371,4 +376,58 @@ bool Unk_51c8e0::sub_051db00(BoundFrame* pFrame, Unk_ThrowArcResult* pResult)
         return false;
     *pFrame = m_2b0;
     return true;
+}
+
+// @func 0x0051d470
+void Unk_51c8e0::sub_051d470(Character* player, ProcessWeapon* item)
+{
+    if (!m_280) return;
+    auto forward = [](__m128 q) {
+        float x=q[0], y=q[1], z=q[2], w=q[3];
+        auto axis = _mm_setr_ps(x*z+w*y, y*z-w*x, -(x*x+y*y), y*z-w*x);
+        return (axis+axis)+_mm_setr_ps(0,0,1,0);
+    };
+    Locator loc = UNK_VCALL(Locator, item, 0x728)(item);
+    g_160f960.m_10 = loc.m_pos;
+    auto camera = sub_074a020(UNK_AT(I32, player, 0x27d4));
+    auto point = forward(camera.m_rot.m)*_mm_set1_ps(100.f) + camera.m_pos.m;
+    if (UNK_AT(U32, g_15f5110, 0x228)) {
+        auto h = UNK_AT(Unk_ProcessHandle, g_15f5110, 0x218);
+        if (auto* object = (NdGameObject*)Unk_ProcessFromHandle(h.m_pRec, h.m_id)) {
+            U8 index = FindAttachPoint(object, UNK_AT(U32, g_15f5110, 0x228));
+            point = GetLocator(sub_07e05f0(object), index).m_pos.m;
+        }
+    }
+    auto delta = point - g_160f960.m_10.m;
+    g_160f960.m_30.m = UnkV_NormalizeOr(delta, UnkV_Dot3(delta,delta), forward(loc.m_rot.m));
+    auto* tuning = item->sub_0683150();
+    float limit = __builtin_sqrtf(item->sub_06c5280()*9.8f);
+    float charge = sub_09fa7b0(sub_07dcc00(player))->m_e4;
+    charge = charge > 0 ? charge : 0;
+    if (charge > 1) charge = 1;
+    g_160f960.m_30.m *= _mm_set1_ps(charge*limit + (1-charge)*UNK_AT(float, tuning, 0x34));
+    auto* fx = UNK_AT(const Unk_ThrowArcFx*, sub_06bfbf0(item), 0x38);
+    m_arc.sub_050e0d0(player, false, fx, true, &m_2b0);
+    auto& h = m_arc.m_1d0.m_40;
+    Unk_SetHandle(&h, Unk_ProcessFromHandle(m_arc.m_230.m_pRec, m_arc.m_230.m_id));
+    auto* object = (NdGameObject*)Unk_ProcessFromHandle(h.m_pRec, h.m_id);
+    bool friendly = (!sub_064c120() || !g_15f5110[0x333]) && object && sub_04b93b0(object) &&
+        g_1645f10.sub_07ce520(UNK_AT(U8, object, 0x178), UNK_AT(U8, player, 0x178));
+    auto* ctrl = UNK_AT(void*, player, 0x1088);
+    g_160f960.m_80 = g_15f5110[0x152] && UNK_VCALL(bool, ctrl, 0x2c8)(ctrl) && !friendly;
+    Unk_ParticleRef ref = *(const Unk_ParticleRef*)&m_arc.m_000;
+    if (g_160f960.m_80) {
+        bool highlight = object && sub_07e27b0(object) && !sub_04b6d70(object) &&
+            g_1645f10.sub_07ce550(UNK_AT(U8, object, 0x178), UNK_AT(U8, player, 0x178));
+        Unk_PartEffectParam params[2] = {};
+        params[0].m_type = params[1].m_type = 2;
+        params[0].m_id = 0x2832c9e2;
+        params[0].m_value = highlight ? 1.f : 0.f;
+        params[1].m_id = 0x67aed99a;
+        params[1].m_value = g_15dee08[0x32] ? 3.f : float(UNK_AT(int8_t, item, 0x707));
+        sub_08ce360(g_16970f0, &ref, params, 2);
+    } else sub_08ce0a0(g_16970f0, &ref, false);
+    m_arc.sub_050e9c0(0x17cada, 0x200, .001f, .06f, 100.f);
+    m_290 = loc;
+    m_281 = 1;
 }

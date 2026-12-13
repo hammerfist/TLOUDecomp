@@ -216,9 +216,9 @@ Unk_ProcessHandle Unk_CharacterManager::GetCharacterHandle(U32 index)
     return m_pHandles[index];
 }
 
-// @func 0x007c9c00
+// @func 0x007c9c00 sym=_ZL11sub_07c9c00P7ProcessS0_
 // INFERRED: sort comparator: -1 when a is nearer to g_1645d20 than b, else 1.
-static int sub_07c9c00(Process* a, Process* b)
+__attribute__((used)) static int sub_07c9c00(Process* a, Process* b)
 {
     Locator la = ((NdLocatableObject*)a)->m_boundFrame.GetLocatorWs();
     __m128 da = _mm_sub_ps(g_1645d20.m, la.m_pos.m);
@@ -355,5 +355,69 @@ void Unk_CharacterListener::OnUnRegister(Process* pChar)
     (void)pChar;
 }
 
-// 0x7ca090 (984 bytes, not reconstructed): non-recursive quicksort of a Process* array
-// with an explicit index stack (insertion sort below 7 elements); comparator in rdx.
+// @func 0x007ca090
+void sub_07ca090(Process** list, U32 count, Unk_CompareFn cmp, I32* stack, U32 stackBytes)
+{
+    // QuickSort [N]. The image uses a one-based stack of pending ranges.
+    auto swap = [&](I32 a, I32 b) {
+        Process* temp = list[a];
+        list[a] = list[b];
+        list[b] = temp;
+    };
+    I32 low = 0, high = I32(count) - 1, top = 0;
+    for (;;) {
+        if (high - low < 7) {
+            for (I32 i = low + 1; i <= high; ++i) {
+                Process* key = list[i];
+                I32 j = i;
+                while (j > 0 && cmp(list[j - 1], key) > 0) {
+                    list[j] = list[j - 1];
+                    --j;
+                }
+                list[j] = key;
+            }
+            if (!top)
+                return;
+            high = stack[top--];
+            low = stack[top--];
+            continue;
+        }
+
+        // Sort the two sentinels and the pivot, then partition from both ends.
+        swap((low + high) >> 1, low + 1);
+        if (cmp(list[low], list[high]) > 0)
+            swap(low, high);
+        if (cmp(list[low + 1], list[high]) > 0)
+            swap(low + 1, high);
+        if (cmp(list[low], list[low + 1]) > 0)
+            swap(low, low + 1);
+        Process* pivot = list[low + 1];
+        I32 i = low + 1, j = high;
+        for (;;) {
+            while (i < j && cmp(list[i + 1], pivot) < 0)
+                ++i;
+            ++i;
+            while (j > i && cmp(list[j - 1], pivot) > 0)
+                --j;
+            --j;
+            if (j < i)
+                break;
+            swap(i, j);
+        }
+        list[low + 1] = list[j];
+        list[j] = pivot;
+
+        top += 2;
+        RECON_ASSERT(top <= I32(stackBytes), "jstack <= (I32)bufferSize",
+                     ".\\corelib/util/bigsort.h", "QuickSort", 0x4f);
+        if (high - i + 1 >= j - low) {
+            stack[top] = high;
+            stack[top - 1] = i;
+            high = j - 1;
+        } else {
+            stack[top] = j - 1;
+            stack[top - 1] = low;
+            low = i;
+        }
+    }
+}

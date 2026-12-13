@@ -7,9 +7,6 @@
 // pool runs out the 'limit exceeded' message is printed once and an overflow counter
 // counts the failures.
 //
-// Left out: 0x8aaec0 (1457 bytes, builds the poly nodes and their links for a nav mesh;
-// not reconstructed in this pass).
-//
 // Names with image evidence: AddLink (assert function name).  The type names are
 // placeholders (unk/nav.h).
 #include <stddef.h>
@@ -338,4 +335,46 @@ void Unk_NavPathNodeMgr::sub_08ab480(Unk_NavMesh* pMesh)
 // Empty, no callers.
 void sub_08ab5e0()
 {
+}
+
+// Reconstruction by player8.
+
+// @func 0x0008aaec0
+bool Unk_NavPathNodeMgr::sub_08aaec0(Unk_NavMesh* mesh)
+{
+    const U32 count = mesh->m_numPolys;
+    for (U32 i=0; i<count; ++i) {
+        auto* poly = GetPoly(mesh,i);
+        U32 node = sub_08aaa10();
+        if (node>=m_maxNodes) {
+            for (I32 j=i; j>=0; --j) {
+                auto* p = GetPoly(mesh,j);
+                sub_08aab50(p->m_iPathNode);
+                p->m_iPathNode = 0xffff;
+            }
+            return false;
+        }
+        poly->m_iPathNode = node;
+        auto center = _mm_add_ps(sub_089b430(poly).m,mesh->m_50.m);
+        m_pNodes[node].sub_08aa800(poly,center);
+    }
+    for (U32 i=0; i<count; ++i) {
+        auto* poly = GetPoly(mesh,i);
+        U32 node = poly->m_iPathNode;
+        if (node>=m_maxNodes) continue;
+        for (U32 edge=0; edge<poly->m_numAdjacent; ++edge) {
+            U32 adjacent = poly->m_adjacent[edge];
+            if (adjacent==0xffffffff) continue;
+            U32 target = GetPoly(mesh,adjacent)->m_iPathNode;
+            if (AddLink(node,target,edge,0)) continue;
+            // The failure path only rolls back through the current poly.
+            for (I32 j=i; j>=0; --j) {
+                auto* p = GetPoly(mesh,j);
+                sub_08aabb0(p->m_iPathNode);
+                p->m_iPathNode = 0xffff;
+            }
+            return false;
+        }
+    }
+    return true;
 }

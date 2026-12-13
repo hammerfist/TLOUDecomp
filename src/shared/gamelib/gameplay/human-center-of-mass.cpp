@@ -7,9 +7,9 @@
 // s_16e2fa0 joints of a skeleton (sub_09d13b0 / sub_09de540).  The offset vectors carry w == y
 // as stored in the image.
 //
-// Not reconstructed (too large to do faithfully in this pass): sub_095d180, sub_095d3d0,
-// sub_095d830, sub_095d940, sub_095dab0, sub_095dd00, sub_095dee0, PoseDist (0x95e3a0).
-// The small functions without callers (0x95e310..0x95e5a0) are kept with file-local overlays.
+#include "unk/human-com-pose.h"
+#include "unk/assert.h"
+#include "unk/msg.h"
 #include <stddef.h>
 #include <stdint.h>
 
@@ -119,9 +119,7 @@ Unk_Vec4 sub_095d6e0(U32 skelId, const Locator* pJoints)
 // 16-byte-element buffer: count, capacity 15, data (new[] of 0xf0 bytes).
 struct Unk_HcomBuffer
 {
-    U32       m_00;     // +0x00
-    U32       m_04;     // +0x04 15
-    Unk_Vec4* m_08;     // +0x08 new[] 15 x 16 bytes; relocated by 0x95e5a0
+    Unk_HcomPoints points;
     U32       m_10;     // +0x10 (0x95e530 only)
 };
 
@@ -132,7 +130,9 @@ struct Unk_HcomRecord
     U8       pad_18[8];
     Unk_Vec4 m_20;          // +0x20 [V 0x95e31f]
     Unk_Vec4 m_30;          // +0x30 [V 0x95e33f]
-    U8       pad_40[0x20];
+    Unk_Vec4 velocity;      // +0x40 [V] centre delta divided by elapsed time
+    bool     valid;         // +0x50 [V]
+    U8       pad_51[15];
 };
 struct Unk_HcomHistory
 {
@@ -161,41 +161,207 @@ void sub_095e350()
 // @func 0x0095e360
 void sub_095e360(Unk_HcomHistory* p, ptrdiff_t delta, uintptr_t lo, uintptr_t hi)
 {
-    char* q = (char*)p->m_rec[0].m_buf.m_08;
+    char* q = (char*)p->m_rec[0].m_buf.points.data;
     if (q < (char*)hi && q >= (char*)lo && q)
-        p->m_rec[0].m_buf.m_08 = (Unk_Vec4*)(q + delta);
-    q = (char*)p->m_rec[1].m_buf.m_08;
+        p->m_rec[0].m_buf.points.data = (Unk_Vec4*)(q + delta);
+    q = (char*)p->m_rec[1].m_buf.points.data;
     if (q < (char*)hi && q >= (char*)lo && q)
-        p->m_rec[1].m_buf.m_08 = (Unk_Vec4*)(q + delta);
+        p->m_rec[1].m_buf.points.data = (Unk_Vec4*)(q + delta);
 }
 
 // @func 0x0095e530
 void sub_095e530(Unk_HcomBuffer* p)
 {
-    p->m_00 = 0;
-    p->m_04 = 15;
-    p->m_08 = new Unk_Vec4[15];
+    p->points.count = 0;
+    p->points.capacity = 15;
+    p->points.data = new Unk_Vec4[15];
     p->m_10 = 0;
 }
 
 // @func 0x0095e570
 void sub_095e570(Unk_HcomBuffer* p)
 {
-    p->m_04 = 15;
-    p->m_08 = new Unk_Vec4[15];
-    p->m_00 = 15;
+    p->points.capacity = 15;
+    p->points.data = new Unk_Vec4[15];
+    p->points.count = 15;
 }
 
 // @func 0x0095e5a0
 void sub_095e5a0(Unk_HcomBuffer* p, ptrdiff_t delta, uintptr_t lo, uintptr_t hi)
 {
-    char* q = (char*)p->m_08;
+    char* q = (char*)p->points.data;
     if (q < (char*)hi && q >= (char*)lo && q)
-        p->m_08 = (Unk_Vec4*)(q + delta);
+        p->points.data = (Unk_Vec4*)(q + delta);
 }
 
 // @func 0x0095e5c0
 // Empty; no callers or table references.  INFERRED: signature unknown.
 void sub_095e5c0()
 {
+}
+
+static inline Unk_HcomPose* AllocatePose()
+{
+    auto* pose = new Unk_HcomPose;
+    pose->points.capacity = 15;
+    pose->points.data = new Unk_Vec4[15];
+    pose->points.count = 15;
+    return pose;
+}
+
+static inline Unk_Mat44* SampleHcomPose(U32 id, const Unk_9f99e0_Entry* anim, bool flag, float phase)
+{
+    const auto* skel = sub_09d13b0(id);
+    auto* joints = new Unk_Mat44[*(const U16*)((const U8*)skel->m_28 + 12)];
+    Unk_Mat44 identity;
+    identity.row[0].m = _mm_setr_ps(1, 0, 0, 0);
+    identity.row[1].m = _mm_setr_ps(0, 1, 0, 0);
+    identity.row[2].m = _mm_setr_ps(0, 0, 1, 0);
+    identity.row[3].m = _mm_setr_ps(0, 0, 0, 1);
+    sub_09dd7e0(&identity, skel, anim, joints, nullptr, nullptr, nullptr, flag,
+                anim->field_28->field_22 * phase);
+    return joints;
+}
+
+// @func 0x0095d180
+Unk_Vec4 sub_095d180(void* attach, Unk_HcomPoints* points)
+{
+    __m128 sum = _mm_setzero_ps();
+    float total = 0;
+    for (U32 i = 0; i < 15; ++i) {
+        const auto& segment = s_16e2cd0[i];
+        U8 index = 0xff;
+        if (!sub_0a053b0(attach, &index, segment.m_joint))
+            continue;
+        Locator loc = GetLocator(attach, index);
+        __m128 pos = _mm_add_ps(UnkQ_Rotate(loc.m_rot.m, segment.m_offset.m), loc.m_pos.m);
+        if (points)
+            points->data[i].m = pos;
+        sum = _mm_add_ps(sum, _mm_mul_ps(_mm_set1_ps(segment.m_mass), pos));
+        total += segment.m_mass;
+    }
+    return WeightedMean(sum, total);
+}
+
+// @func 0x0095d3d0
+Unk_Vec4 sub_095d3d0(U32 id, const Unk_Mat44* joints, Unk_HcomPoints* points)
+{
+    const auto* skel = sub_09d13b0(id);
+    __m128 sum = _mm_setzero_ps();
+    float total = 0;
+    for (U32 i = 0; i < 15; ++i) {
+        const auto& segment = s_16e2fa0[i];
+        I16 index = sub_09de540(skel->m_38, skel->m_numJoints, segment.m_joint);
+        if (!index) // [V] same zero check as sub_095d6e0
+            continue;
+        Unk_Mat44 matrix = joints[index];
+        for (U32 j = 0; j < 3; ++j)
+            matrix.row[j].m = _mm_blend_ps(matrix.row[j].m, _mm_setzero_ps(), 8);
+        matrix.row[3].m = _mm_blend_ps(matrix.row[3].m, _mm_set1_ps(1), 8);
+        Unk_Vec4 q;
+        sub_0cd1060(&q, matrix);
+        __m128 pos = _mm_add_ps(UnkQ_Rotate(q.m, segment.m_offset.m), matrix.row[3].m);
+        if (points)
+            points->data[i].m = pos;
+        sum = _mm_add_ps(sum, _mm_mul_ps(_mm_set1_ps(segment.m_mass), pos));
+        total += segment.m_mass;
+    }
+    return WeightedMean(sum, total);
+}
+
+// @func 0x0095d830
+Unk_Vec4 sub_095d830(U32 id, const Unk_9f99e0_Entry* anim, bool flag, Unk_HcomPoints* points, float phase)
+{
+    ScopedTempAllocator scope("", 0, "");
+    return sub_095d3d0(id, SampleHcomPose(id, anim, flag, phase), points);
+}
+
+// @func 0x0095d940
+Unk_HcomPose* sub_095d940(U32 id, const Unk_9f99e0_Entry* anim, bool flag, float phase)
+{
+    auto* pose = AllocatePose();
+    ScopedTempAllocator scope("", 0, "");
+    pose->center = sub_095d3d0(id, SampleHcomPose(id, anim, flag, phase), &pose->points);
+    for (U32 i = 0; i < pose->points.count; ++i) {
+        auto& p = pose->points.data[i];
+        p.m = _mm_sub_ps(p.m, pose->center.m);
+    }
+    return pose;
+}
+
+// @func 0x0095dab0
+Unk_HcomPose* sub_095dab0(void* attach, const Locator* frame)
+{
+    auto* pose = AllocatePose();
+    Unk_Vec4 center = sub_095d180(attach, &pose->points);
+    pose->center.m = UnkQ_InvRotate(frame->m_rot.m, _mm_sub_ps(center.m, frame->m_pos.m));
+    for (U32 i = 0; i < pose->points.count; ++i) {
+        auto& p = pose->points.data[i];
+        p.m = UnkQ_InvRotate(frame->m_rot.m, _mm_sub_ps(p.m, center.m));
+    }
+    return pose;
+}
+
+// @func 0x0095dd00
+void sub_095dd00(Unk_HcomHistory* self)
+{
+    for (auto& sample : self->m_rec)
+        sub_095e530(&sample.m_buf);
+    self->m_cur = 0;
+    self->m_rec[1].valid = self->m_rec[0].valid = false;
+    for (auto& sample : self->m_rec) {
+        auto& points = sample.m_buf.points;
+        for (U32 i = 0; i < points.capacity; ++i) {
+            RECON_ASSERTF(points.count < points.capacity, "m_size < m_allocSize",
+                          ".\\corelib\\containers\\list-array.h", "PushBack", 0xc4,
+                          "ListArray: m_size(%u) met or exceeded m_allocSize(%u)", points.count, points.capacity);
+            points.data[points.count++].m = _mm_setzero_ps();
+        }
+    }
+}
+
+// @func 0x0095dee0
+void sub_095dee0(Unk_HcomHistory* self, void* attach)
+{
+    I32 index = (self->m_cur + 1) % 2;
+    auto& current = self->m_rec[index];
+    current.m_20 = sub_095d180(attach, &current.m_buf.points);
+    current.m_buf.m_10 = sub_0a74fc0()->m_frame;
+    current.valid = true;
+
+    const auto& prev = self->m_rec[self->m_cur];
+    __m128 momentum = _mm_setzero_ps();
+    __m128 velocity = _mm_setzero_ps();
+    if (prev.valid) {
+        float dt = (I32)(current.m_buf.m_10 - prev.m_buf.m_10) / 300.0f;
+        __m128 inv = UnkV_RecipNR(_mm_set1_ps(dt));
+        for (U32 i = 0; i < prev.m_buf.points.count; ++i) {
+            __m128 pos = current.m_buf.points.data[i].m;
+            __m128 speed = _mm_mul_ps(_mm_sub_ps(pos, prev.m_buf.points.data[i].m), inv);
+            __m128 arm = _mm_mul_ps(_mm_sub_ps(pos, current.m_20.m), _mm_set1_ps(s_16e2cd0[i].m_mass));
+            __m128 cross = _mm_sub_ps(_mm_mul_ps(arm, _mm_permute_ps(speed, 9)),
+                                      _mm_mul_ps(speed, _mm_permute_ps(arm, 9)));
+            momentum = _mm_add_ps(momentum, _mm_permute_ps(cross, 9));
+        }
+        velocity = _mm_mul_ps(_mm_sub_ps(current.m_20.m, prev.m_20.m), inv);
+    }
+    current.m_30.m = momentum;
+    current.velocity.m = velocity;
+    self->m_cur = index;
+}
+
+// @func 0x0095e3a0
+float PoseDist(const Unk_HcomPose* a, const Unk_HcomPose* b)
+{
+    static const char file[] = "c:/perforce/discbot02/t1ps4final-1.11/shared/src/gamelib/gameplay/human-center-of-mass.cpp";
+    RECON_ASSERT(a, "a", file, "PoseDist", 0x153);
+    RECON_ASSERT(b, "b", file, "PoseDist", 0x154);
+    RECON_ASSERT(a->points.count == b->points.count, "a->m_massPos.Size() == b->m_massPos.Size()",
+                 file, "PoseDist", 0x155);
+    float total = 0;
+    for (I32 i = 0; i < (I32)a->points.count; ++i) {
+        __m128 d = _mm_sub_ps(b->points.data[i].m, a->points.data[i].m);
+        total += _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3(d, d))) * s_16e2cd0[i].m_mass;
+    }
+    return total;
 }

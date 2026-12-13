@@ -1,4 +1,4 @@
-// t1ps4/src/game/player/player-pickup.cpp (TU 460, 0x4486e0..0x4497b5, 12 functions; 10
+// t1ps4/src/game/player/player-pickup.cpp (TU 460, 0x4486e0..0x4497b5, 12 functions; 12
 // reconstructed).  Reconstruction by o55-gply-4.  Path from the assert __FILE__ string in
 // InstantPickup.
 //
@@ -16,11 +16,8 @@
 // 0x7f4b30 (base), 0x439ac0 (empty, other TU), 0x448930, 0x448fd0, 0x449010, 0x449050,
 // 0x449060, 0x449070, 0x449080, 0x449510 InstantPickup.
 //
-// Not reconstructed (left for a later batch): 0x449080 (slot 0x60, 1165 bytes: per-frame update
-// with an anim-state query, a weapon lookup and a callback object of the player) and 0x449510
-// InstantPickup (678 bytes: inlined message-heap allocation 'AllocMessage()', a state-script
-// broadcast and the interact control call 0x7ad600).
-//
+// Update and InstantPickup reconstructed by playerlead. The callback payload
+// and player component slots have provisional field names.
 // Names with evidence: none new (InstantPickup was recorded earlier from its assert).
 #include <stddef.h>
 #include <stdint.h>
@@ -37,6 +34,8 @@
 #include "unk/game-interactable.h"   // ItemPickup, sub_02c0810
 #include "unk/game-player.h"      // sub_04e6af0, sub_04b3490
 #include "unk/gamelib-player.h"   // MoveActionController (moveactioncontroller.cpp, TU 829)
+
+#include "unk/player-pickup-update.h"
 
 #define UNK_VCALL(R, obj, off, ...) \
     ((R(*)(void*, ##__VA_ARGS__))((*(void***)(obj))[(off) / 8]))
@@ -70,8 +69,8 @@ public:
     virtual bool vf_48();
     virtual bool vf_50();
     virtual bool vf_58();
-    virtual void vf_60();                // 0x449080 (not reconstructed)
-    virtual void InstantPickup();        // 0x449510 (not reconstructed)
+    virtual void vf_60();                // 0x449080
+    virtual void InstantPickup();        // 0x449510
 
     I32 Frame() const { return m_pOwner->field_b0->m_frame; }
 
@@ -235,4 +234,117 @@ bool Unk_14b54b0::vf_50()
 bool Unk_14b54b0::vf_58()
 {
     return !m_128;
+}
+
+// @func 0x00449080
+void Unk_14b54b0::vf_60()
+{
+    if (!m_count) {
+        m_128 = false;
+        return;
+    }
+    const U8* data = sub_09e2d30(sub_09fbd50(sub_09fad80(sub_07dcc00(m_pOwner))));
+    if (!m_128)
+        return;
+
+    if (!m_12b) {
+        bool flag = data[0x74] != 0;
+        bool first = vf_38();
+        bool attempt = flag && !first;
+        if (!attempt) {
+            bool second = vf_40();
+            attempt = (!flag && second) || (!vf_40() && !vf_38());
+        }
+        if (attempt) {
+            Unk_PickupHandle h = m_handles[0];
+            bool special = false;
+            if (h.ToProcess()) {
+                auto* target = h.ToProcess();
+                if (sub_0bebb00(target->field_38, 0x262e333b) && !g_15dee08[0x32]) {
+                    sub_06be9d0(UNK_AT(U32, h.ToProcess(), 0x500));
+                    special = true;
+                }
+            }
+            if (special) m_238 = true;
+            else {
+                void* controller = UNK_AT(void*, m_pOwner, 0x1088);
+                if (UNK_VCALL(I32, controller, 0x90)(controller) == -1)
+                    m_238 = !m_238;
+                else {
+                    controller = UNK_AT(void*, m_pOwner, 0x1088);
+                    m_238 = UNK_VCALL(I32, controller, 0x2a0)(controller) == 0;
+                }
+            }
+            if (m_234 == 0xb77bdc03) {
+                void* controller = UNK_AT(void*, m_pOwner, 0x1150);
+                m_238 = UNK_VCALL(bool, controller, 0x90)(controller);
+            }
+            alignas(16) U8 params[0x40];
+            UNK_AT(U64, params, 0) = 0;
+            UNK_AT(U32, params, 0xc) = 0;
+            UNK_AT(U32, params, 0x18) = 12;
+            params[0x1c] = m_238;
+            params[0x1d] = 0;
+            UNK_AT(Unk_Vec4, params, 0x20) = _mm_setr_ps(-1, 0, -1, -1);
+            UNK_AT(float, params, 0x30) = -1;
+            UNK_AT(U64, params, 0x38) = 0;
+            if (h.ToProcess()) {
+                void* callback = UNK_VCALL(void*, m_pOwner, 0x2d0)(m_pOwner);
+                U32 id = m_234;
+                auto invoke = UNK_VCALL(bool, callback, 0x38, U32, const Unk_Vec4*, const void*);
+                auto pos = ((NdGameObject*)h.ToProcess())->m_boundFrame.GetLocatorWs().m_pos;
+                if (invoke(callback, id, &pos, params)) m_12b = true;
+            }
+        }
+    }
+    if (!m_128) return;
+    const auto& h = m_handles[0];
+    if (!m_12b && h.m_pRec && h.m_id && h.m_pRec->m_pProcess &&
+        h.m_pRec->m_pProcess->field_8c == h.m_id)
+        return;
+    auto* active = UNK_AT(void*, m_pOwner, 0x2788);
+    if (UNK_VCALL(I32, active, 0x78, U32)(active, m_234) == -1) {
+        m_count = 0;
+        m_128 = false;
+        m_23c = Frame();
+    }
+}
+
+// @func 0x00449510
+void Unk_14b54b0::InstantPickup()
+{
+    for (U32 i = 0; i < m_count; ++i) {
+        Process* obj = m_handles[i].ToProcess();
+        if (!obj) continue;
+        U32 item = 0;
+        if (sub_0bebb00(obj->field_38, 0x5904944a))
+            item = UNK_AT(U32, obj, 0x500);
+        else if (sub_0bebb00(obj->field_38, 0x9df97f47))
+            item = UNK_AT(U32, obj, 0x758);
+        U32 name = obj->field_a8;
+        U32 kind = UNK_VCALL(U32, obj, 0x190)(obj);
+        auto* pInteractCtrl = UNK_VCALL(NdInteractControl*, obj, 0x1e8)(obj);
+        RECON_ASSERT(pInteractCtrl, "pInteractCtrl",
+                     "c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/player/player-pickup.cpp",
+                     "InstantPickup", 271);
+        sub_07ad600(pInteractCtrl, obj, m_pOwner, false);
+        Unk_BoxedValue a = {name, 0, 3}, b = {item, 0, 3}, c = {kind, 0, 3}, empty = {};
+        sub_0777390(&g_1642b90, 0x04f6a0ea, &a, &b, &c, &empty);
+        sub_04f61f0(g_15eed78);
+        if (i == 0) {
+            auto* seq = sub_049dc80(m_pOwner);
+            void* block = seq->m_blockHeap.sub_0c648e0();
+            I64 used = seq->m_blockHeap.field_38;
+            if (I64(seq->field_10) < used) seq->field_10 = used;
+            if (block) *(U32*)block = 0;
+            else {
+                sub_0c84610(6);
+                sub_0c84a70("AllocMessage() - Out of memory in m_messageHeap.\n");
+            }
+            seq->sub_07f4500(0x4e067400, block);
+        }
+    }
+    m_count = 0;
+    m_128 = false;
+    m_23c = Frame();
 }

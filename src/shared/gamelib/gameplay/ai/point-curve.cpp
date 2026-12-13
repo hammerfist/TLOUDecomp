@@ -7,8 +7,6 @@
 //
 // Names with image evidence: EvaluateBezierCurve (assert function name), sc_maxNumElems and
 // m_count (assert text).
-// Not reconstructed: 0x866010 (1679 bytes of vector code that walks the curve against a
-// segment and calls sub_08666a0; too large to reconstruct faithfully in this batch).
 #include <math.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -204,4 +202,51 @@ float sub_0866d80(const Unk_Segment3& seg, float* pT, Unk_Vec3 p)
     // sqrtf, compiled to vsqrtss; written with the intrinsic because the freestanding build
     // turns sqrtf into a libc call.
     return _mm_cvtss_f32(_mm_sqrt_ss(_mm_set_ss(ex * ex + ey * ey + ez * ez)));
+}
+
+// Reconstruction by player8.
+#include "unk/player-tu0872-extra.h"
+
+// @func 0x000866010
+float sub_0866010(const Unk_PointCurve* curve, const Locator& frame, const Unk_Vec4& a, const Unk_Vec4& b)
+{
+    auto start = UnkQ_InvRotate(frame.m_rot.m,_mm_sub_ps(a.m,frame.m_pos.m));
+    auto end = UnkQ_InvRotate(frame.m_rot.m,_mm_sub_ps(b.m,frame.m_pos.m));
+    if (end[2]<start[2]) {
+        auto tmp = end;
+        end = start;
+        start = tmp;
+    }
+    auto delta = _mm_sub_ps(end,start);
+    auto positive = [](float x) { return x>0 ? x:0.f; };
+    float result = 0;
+    for (int i=1; i<curve->m_count; ++i) {
+        auto left = curve->m_points[i-1];
+        auto right = curve->m_points[i];
+        if (start[2]>right.x || left.x>end[2]) continue;
+        // Clip the line to this section of the curve's local z interval.
+        float s = positive(left.x-start[2])/delta[2];
+        float t = positive(end[2]-right.x)/delta[2];
+        auto p = _mm_add_ps(start,_mm_mul_ps(delta,_mm_set1_ps(s)));
+        auto q = _mm_sub_ps(end,_mm_mul_ps(delta,_mm_set1_ps(t)));
+        auto width = [&](float z) {
+            float u = positive((z-left.x)/(right.x-left.x));
+            if (u>1) u=1;
+            return left.y*(1-u)+right.y*u;
+        };
+        float w0 = width(p[2]), w1 = width(q[2]);
+        if ((w0<p[0] && w1<q[0]) || (p[0]<-w0 && q[0]<-w1)) continue;
+        auto d = _mm_sub_ps(q,p);
+        float length = UnkV_SafeSqrt(UnkV_Dot3(d,d))[0];
+        Unk_Segment3 line = {{p[0],p[1],p[2]}, {q[0],q[1],q[2]}};
+        Unk_Segment3 edge = {{w0,p[1],p[2]}, {w1,q[1],q[2]}};
+        float u,v;
+        float inside = length;
+        if (sub_08666a0(edge,line,&u,&v)) inside -= length*(p[0]<w0 ? 1-v:v);
+        edge.m_p0.x = -w0;
+        edge.m_p1.x = -w1;
+        if (sub_08666a0(edge,line,&u,&v)) inside -= length*(p[0]<-w0 ? v:1-v);
+        result += inside;
+    }
+    return result;
 }

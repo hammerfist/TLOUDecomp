@@ -1,5 +1,5 @@
 // shared/src/gamelib/gameplay/nav/nav-control.cpp (TU 902, 0x89df80..0x8a0071, 48 functions;
-// 43 reconstructed here).  Reconstruction by o55-nav-8 (0x89e040, 0x89f300, 0x89ff00 by
+// all 48 reconstructed here).  Reconstruction by o55-nav-8 (0x89e040, 0x89f300, 0x89ff00 by
 // o55-nav-9).
 // Path from the assert file string (SetPathYThreshold).
 //
@@ -15,12 +15,8 @@
 //
 // Names with image evidence: SetPathYThreshold (assert function name).
 //
-// Not reconstructed (left out, claims released):
-//   0x89e6d0  1263 bytes, closest-poly search with links (sub_089a6e0, sub_089da70, ...).
-//   0x89ebd0  1329 bytes, path find setup on the NavMap job (BeginBuildAndPathFind).
-//   0x89faf0, 0x89fd80, 0x89ffa0  static path-find parameter setup (0x89ffa0 inlines 0x89ff00):
-//             the Unk_StaticPathFindParams / Unk_PathFindResults layouts are not resolved
-//             far enough (bitfields at +0x282, the 0x410..0x464 result block).
+// Added mesh selection, nav-map job setup and static path search. Uses
+// the parameter view shared with NPC snapshots (Unk_089faf0 in nav.h).
 #include <stddef.h>
 #include <stdint.h>
 
@@ -572,4 +568,188 @@ bool Unk_NavControl::sub_089ff00(Unk_PathFindResults* pResults, Unk_PathFindResu
     sub_0899850(pResults);
     *pOut = *pResults;
     return pOut->field_421 != 0;
+}
+
+// Reconstruction by player8.
+#include "unk/player-tu0902-extra.h"
+
+using namespace ControlDetail;
+
+// @func 0x00089e6d0
+void sub_089e6d0(Unk_NavControl* control, const Unk_Vec4* pos, Unk_NavCharacter* character)
+{
+    auto* owner = Unk_NavCharLocatable(character);
+    auto parent = *owner->m_boundFrame.GetParentSpace();
+    auto* mesh = sub_08990d0(&control->m_hMesh);
+    auto* poly = sub_08991d0(reinterpret_cast<NavPolyHandle*>(&control->m_hPoly));
+    auto bind = owner->m_bindSpawnerId;
+    bool refresh = !mesh || (poly && mesh->m_bindSpawnerId!=bind);
+    if (!refresh) {
+        bool reached = false;
+        if (poly && sub_089bef0(poly,_mm_sub_ps(control->field_40.m,mesh->m_50.m))) {
+            Unk_NavMeshMove move{};
+            move.m_start = control->field_40;
+            for (;;) {
+                move.m_move = _mm_sub_ps(pos->m,move.m_start.m);
+                move.m_pStartPoly = poly;
+                sub_089d550(mesh,&move);
+                poly = const_cast<Unk_NavPoly*>(move.m_pPoly);
+                bool crossed = false;
+                if (poly->m_flags61&0x20) {
+                    if (auto* linked = sub_089bdc0(poly)) {
+                        poly = linked;
+                        Unk_NavMeshHandle h{linked->m_meshId};
+                        mesh = sub_08990d0(&h);
+                        crossed = true;
+                    }
+                }
+                reached = !move.m_hit;
+                if (reached || !crossed) break;
+                move.m_start = move.m_end;
+            }
+        }
+        if (mesh && !reached && (!poly || !sub_089bef0(poly,_mm_sub_ps(pos->m,mesh->m_50.m)))) {
+            Unk_NavMeshProbe probe;
+            probe.m_pos = *pos;
+            probe.m_radius = .5f;
+            sub_089da70(mesh,&probe);
+            poly = probe.m_pPoly;
+        }
+        refresh = !mesh;
+        if (control->field_35_2) {
+            if (!poly) refresh = true;
+            else {
+                Unk_Vec4 nearest;
+                sub_089c660(poly,&nearest,*pos);
+                auto d = _mm_sub_ps(nearest.m,pos->m);
+                if (_mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3(d,d)))>1) refresh = true;
+            }
+        }
+    }
+    if (refresh) {
+        Unk_FindNavMeshParams query{};
+        query.m_pos = _mm_add_ps(parent.m_pos.m,UnkQ_Rotate(parent.m_rot.m,pos->m));
+        query.m_radius = .5f;
+        query.m_yThreshold = 2;
+        query.m_bindSpawnerId = bind;
+        sub_089a6e0(g_1520860,&query);
+        mesh = query.m_pMesh;
+        poly = query.m_pPoly;
+    }
+    if (mesh) control->sub_089e0a0(mesh);
+    control->m_hPoly = NavPolyHandle(poly).m_id;
+    control->field_40 = *pos;
+    if (at<U8>(character,0x2f0)&0x20) {
+        if (auto* blocker = at<U8*>(character,0x260)) {
+            sub_08990b0(&at<Unk_NavMeshHandle>(blocker,0x10),mesh);
+            if (poly) blocker[0x24] = (blocker[0x24]&~0x40)|(poly->m_flags61&0x40);
+        }
+    }
+}
+
+// @func 0x00089ebd0
+void Unk_NavControl::sub_089ebd0(void* position, void* owner, void* path, void* polys, U32 count, const Unk_NavMeshHandle* mesh)
+{
+    if (!sub_08990d0(&m_hMesh) || !m_pNavMap) return;
+    Unk_AllocContext context{11};
+    auto* job = new(&context,128) Unk_NavMapJob;
+    auto* character = static_cast<NdGameObject*>(owner);
+    auto& pos = *static_cast<const Unk_Vec4*>(position);
+    auto& flags = at<Unk_NavControlFlags>(job,0);
+    flags = m_flags;
+    flags.m_bits = (flags.m_bits&~1) | (path!=nullptr);
+    if (!(m_flags.m_bits&0x8000)) {
+        auto* selection = sub_0a73e90();
+        if (selected(selection,GetContextProcess())) flags.m_bits |= 0x8000;
+    }
+    memcpy(job->pad_000+4,&pos,12);
+    at<U16>(job,0x10) = half(field_58);
+    job->pad_000[0x12] = field_54;
+    job->pad_000[0x13] = character ? at<U8>(owner,0x178) : 0;
+    at<U32>(job,0x14) = character ? character->field_8c : 0;
+    at<Unk_NavMeshHandle>(job,0x18) = m_hMesh;
+    at<Unk_NavMeshHandle>(job,0x20) = *mesh;
+    at<Unk_NavId>(job,0x28) = m_hPoly;
+    at<U32>(job,0x30) = path ? at<U32>(path,0) : 0;
+    if (path) memcpy(job->pad_000+0x40,static_cast<U8*>(path)+0x10,0x400);
+    auto identity = _mm_setr_ps(0,0,0,1);
+    at<Locator>(job,0xc50) = character ? *character->m_boundFrame.GetParentSpace() : Locator(identity,identity);
+    at<U32>(job,0x444) = liveId(reinterpret_cast<Unk_ProcessHandleRec*>(field_60),field_68);
+    at<U32>(job,0x448) = liveId(reinterpret_cast<Unk_ProcessHandleRec*>(field_70),field_78);
+    at<U16>(job,0x440) = half(3.5f<field_20 ? 3.5f : field_20);
+    auto* dest = reinterpret_cast<NavPolyHandle*>(job->pad_000+0x450);
+    if (polys) {
+        if (count>255) count=255;
+        job->pad_000[0xc48] = count;
+        memcpy(dest,polys,count*sizeof(*dest));
+    } else {
+        float range = m_pNavMap->m_cellSize*.5f*170*1.41421356f;
+        job->pad_000[0xc48] = sub_089f110(pos,dest,255,range);
+    }
+    m_pNavMap->BeginBuildAndPathFind(job);
+}
+
+// @func 0x00089faf0
+Unk_089faf0 sub_089faf0(const Unk_NavControl* ctrl, const Locator& parentSpace, Process* character, const Unk_Vec4& pos, const Unk_Vec4& pos2, NavPolyHandle poly, NavPolyHandle poly2)
+{
+    Unk_089faf0 params;
+    params.m_magic = 0xdeadbea7;
+    params.m_parentSpace = parentSpace;
+    params.m_pos = pos;
+    params.m_hPoly = poly.m_id;
+    params.field_290 = pos2;
+    params.field_2a0 = poly2.m_id;
+    params.field_280 = params.field_281 = 1;
+    params.field_288 = FLT_MAX;
+    params.field_1b0 = params.field_284 = 0;
+    params.field_282 = 0;
+    params.field_1d8 = nullptr;
+    params.field_283 = g_15207a0[0x5c];
+    if (character) {
+        Unk_089faf0Sub extra;
+        if (callNav<bool>(character,0x9c8,&extra)) {
+            params.field_282 |= 0x10;
+            params.field_200 = extra;
+            if (ctrl->field_38==2) params.field_284 = 2;
+        }
+        if (callNav<void*>(character,0x9d0,0)) {
+            params.field_1d8 = callNav<void*>(character,0x9d0,1);
+            params.field_50 = callNav<Unk_Vec4>(character,0x9d8,1);
+            params.field_1e0 = callNav<float>(character,0x9e0,1);
+            if (ctrl->field_38==1) params.field_284 = 1;
+        }
+    }
+    params.field_1e4 = floatBits(ctrl->field_58);
+    params.field_1e8 = floatBits(ctrl->m_pathYThreshold);
+    params.field_1ec = floatBits(ctrl->field_1c);
+    params.field_1f0 = floatBits(ctrl->field_24);
+    params.field_270 = ctrl->field_28;
+    params.field_274 = ctrl->field_2c;
+    params.field_278 = ctrl->field_30;
+    params.field_27c = 1u<<(ctrl->field_34&31);
+    params.field_282 |= ctrl->field_35_1 | (ctrl->field_35_0<<1);
+    params.m_hMesh = ctrl->m_hMesh.m_id;
+    return params;
+}
+
+// @func 0x00089fd80
+Unk_PathFindResults* sub_089fd80(Unk_NavControl* ctrl, const Locator& parentSpace, Process* character, const Unk_Vec4& pos, const Unk_Vec4& goal, Unk_NavId poly, Unk_NavId end, U32 mask, const char* file, U32 line, const char* func, U32 index)
+{
+    auto params = sub_089faf0(ctrl,parentSpace,character,pos,goal,
+                            reinterpret_cast<NavPolyHandle&>(poly),reinterpret_cast<NavPolyHandle&>(end));
+    params.field_274 = mask;
+    params.field_278 = ctrl->field_30;
+    params.field_27c = 1u<<(ctrl->field_34&31);
+    bool debug = selected(sub_0a73e90(),character);
+    params.field_282 = (params.field_282&~8) | ((debug && g_15207a0[0x52]) ? 8 : 0);
+    params.field_1f4 = index;
+    static_assert(sizeof(params)==sizeof(Unk_StaticPathFindParams),"static path parameter view");
+    return BeginStaticPathFind(reinterpret_cast<const Unk_StaticPathFindParams&>(params),file,line,func,3);
+}
+
+// @func 0x00089ffa0
+bool sub_089ffa0(Unk_NavControl* ctrl, const Locator& parentSpace, Process* character, const Unk_Vec4& pos, const Unk_Vec4& goal, Unk_NavId poly, Unk_NavId end, Unk_PathFindResults* out)
+{
+    auto* result = sub_089fd80(ctrl,parentSpace,character,pos,goal,poly,end,ctrl->field_2c,"",0,"",~0u);
+    return ctrl->sub_089ff00(result,out);
 }

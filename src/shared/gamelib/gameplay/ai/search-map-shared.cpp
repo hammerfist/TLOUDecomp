@@ -12,9 +12,6 @@
 // ClearCurrentFrameVisible, InternalSetCellLastVisibleTime, ManageVisible,
 // InternalIsInLevelBoundingBoxWs, InternalLevelFindBestSearchGridWs, IncreaseVisibleCellTime.
 //
-// Not reconstructed (too large to reconstruct faithfully in this pass; claims released):
-// 0x8612e0 (3439 bytes), 0x862490 (4319 bytes, normalization over all grids and portals),
-// 0x863a60 (2942 bytes), 0x864b80 (3732 bytes, exposure).
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
@@ -486,4 +483,255 @@ bool sub_0865f50(const Unk_Vec4& posWs, const Locator& loc, const Unk_SearchMapA
         return false;
     const __m128 vMax = _mm_blend_ps(boxLs.m_max.m, _mm_add_ps(_mm_set1_ps(aboveY), UnkV_Splat1(boxLs.m_max.m)), 2);
     return (_mm_movemask_ps(_mm_cmple_ps(posLs, vMax)) & 7) == 7;
+}
+
+// Reconstruction by player8.
+#include "unk/player-tu0871-extra.h"
+
+#include "unk/player-tu0867-extra.h"
+#include <math.h>
+
+void CopyBitBlockSrcToDst(Unk_SearchMapGrid*);
+void sub_0858de0(Unk_SearchMapGrid*);
+void sub_0858e00(Unk_SearchMapGrid*,const Unk_Vec4&);
+
+static __m128 MapCross(__m128 a, __m128 b)
+{
+    return _mm_permute_ps(_mm_sub_ps(_mm_mul_ps(a,_mm_permute_ps(b,9)),
+                                     _mm_mul_ps(b,_mm_permute_ps(a,9))),9);
+}
+
+// @func 0x0008612e0
+void sub_08612e0(Unk_SearchMapGrid* g, const Unk_SearchMapBitArray* mask, const __m128* src, __m128* dst, float lambdaFactor)
+{
+    unsigned count = g->field_17c;
+    unsigned width = sub_0854d40(g), depth = sub_0854d50(g);
+    RECON_ASSERT(count && g->field_180 && !(count&3),"aligned cell count",SEARCH_MAP_SHARED_FILE,"InternalPropagateProbabilityUniformlySimd",0xc7);
+    memcpy(dst,src,count*sizeof(float));
+    const int directions[] = {4,8,2,1};
+    // Scalar version of the four-lane gather. A set mask bit excludes both
+    // receiving probability and contributing to adjacent cells.
+    for (unsigned i=0; i<count; ++i) {
+        if (TestBit(mask->m_pWords,i)) continue;
+        int x = (i/depth)%width, z = i%depth;
+        float sum = 0, weight = 0;
+        for (int d=0; d<4; ++d) {
+            unsigned u = x+s_neighbourOffsets[d][0];
+            unsigned v = z+s_neighbourOffsets[d][1];
+            if (u>=width || v>=depth) continue;
+            unsigned n = u*depth+v;
+            if (TestBit(mask->m_pWords,n) || !sub_085aaa0(g,i,directions[d])) continue;
+            sum += src[n/4][n%4];
+            weight += 1;
+        }
+        dst[i/4][i%4] = lambdaFactor*sum+(1-lambdaFactor*weight)*src[i/4][i%4];
+    }
+}
+
+// @func 0x000862490
+void sub_0862490(int32_t levels, uint32_t count, Unk_SearchMapGrid** grids, int32_t numPortals, Unk_SearchMapPortal* portals)
+{
+    // InternalAllLevelsSumCulledAndAccumulateAndNormalize
+    float sum[3] = {}, culled[3] = {}, remaining[3] = {};
+    float total = 0;
+    for (unsigned i=0; i<count; ++i) {
+        auto grid = grids[i];
+        float removed = 0, energy = sub_096ee50(grid,&removed);
+        grid->ValidateChecksum();
+        unsigned level = grid->m_levelId;
+        RECON_ASSERT(level<3,"level < kMaxNumSearchMapLevels",SEARCH_MAP_SHARED_FILE,"InternalAllLevelsSumCulled",0x313);
+        if (energy>0) {
+            sum[level] += energy;
+            total += energy;
+        }
+        if (removed>0) culled[level] += removed;
+    }
+    if (total<=0) {
+        // When all mass has disappeared, distribute it over non-visible,
+        // unblocked cells across all levels.
+        for (unsigned i=0; i<count; ++i) {
+            auto g = grids[i];
+            sub_0854ba0(g->m_probs.field_18,g->field_17c);
+            g->ValidateChecksum();
+        }
+        unsigned cells = 0;
+        for (unsigned i=0; i<count; ++i) {
+            auto g = grids[i];
+            cells += sub_0852ee0(g);
+            auto bits = g->m_probs.field_50;
+            auto visible = bits+g->field_180;
+            for (unsigned j=0; j<g->field_17c; ++j) {
+                if (TestBit(bits,j) || TestBit(visible,j)) continue;
+                g->m_probs.field_18[j/4][j%4] += 1;
+                total += 1;
+            }
+        }
+        if (cells && total>0) {
+            float factor = 100.f/total;
+            for (unsigned i=0; i<count; ++i) {
+                auto g = grids[i];
+                InternalNormalizeGrid(g->m_probs.field_18,g->field_17c,factor);
+                g->ValidateChecksum();
+            }
+        }
+        return;
+    }
+    float kept = 0, target = 0;
+    for (int i=0; i<levels; ++i) {
+        float diff = sum[i]-culled[i];
+        remaining[i] = diff>0 ? diff:0;
+        kept += remaining[i];
+        target += sum[i];
+    }
+    if (kept>200 || (kept>.1f && kept<50)) target = 100;
+    else if (target>95 && target<100) target = 100;
+    if (kept>0) {
+        for (int i=0; i<levels; ++i)
+            InternalLevelNormalizeGrid(i,count,grids,sum[i],culled[i],target*remaining[i]/kept);
+    }
+    for (int i=0; i<numPortals; ++i) {
+        auto& p = portals[i];
+        if (!p.m_valid) continue;
+        auto src = sub_08990d0(&p.m_hSrcMesh);
+        if (!src) continue;
+        auto dst = sub_08990d0(&p.m_hDstMesh);
+        if (!dst) continue;
+        auto a = src->m_pSearchMapGrid, b = dst->m_pSearchMapGrid;
+        auto& r = p.m_srcRect;
+        auto& s = p.m_dstRect;
+        r.Validate();
+        s.Validate();
+        int na = 0, nb = 0;
+        auto va = a->m_probs.field_18, vb = b->m_probs.field_18;
+        float pa = GetAreaEnergyPeak(a,va,r.m_iMinX,r.m_iMaxX,r.m_iMinZ,r.m_iMaxZ,&na);
+        float pb = GetAreaEnergyPeak(b,vb,s.m_iMinX,s.m_iMaxX,s.m_iMinZ,s.m_iMaxZ,&nb);
+        if ((pa<=0 && pb<=0) || na+nb<=0) continue;
+        float ea = pa>pb ? pa:pb;
+        float eb = ea;
+        if (ea>=10) {
+            // Sum increments the same counters already filled by Peak.
+            float e = sub_0856ce0(a,va,r.m_iMinX,r.m_iMaxX,r.m_iMinZ,r.m_iMaxZ,&na);
+            e += sub_0856ce0(b,vb,s.m_iMinX,s.m_iMaxX,s.m_iMinZ,s.m_iMaxZ,&nb);
+            if (e<=0 || na+nb<=0) continue;
+            if (na>0 && nb>0) {
+                ea = e*.5f/na;
+                eb = e*.5f/nb;
+            } else ea = eb = e/(na+nb);
+        }
+        SetAreaAverageEnergy(a,va,r.m_iMinX,r.m_iMaxX,r.m_iMinZ,r.m_iMaxZ,ea);
+        SetAreaAverageEnergy(b,vb,s.m_iMinX,s.m_iMaxX,s.m_iMinZ,s.m_iMaxZ,eb);
+    }
+}
+
+// @func 0x000863a60
+void sub_0863a60(Unk_SearchMapGrid* g, const Locator& parent, const Locator& eye, const Unk_Vec4* map, const uint64_t* bitmap, bool exclude, float angle, float radius, float exclusionRadius, const Unk_Vec4& exclusionPoint)
+{
+    // ProcessExposureMap. Bound the observer's sector in the mesh parent frame.
+    const unsigned width = sub_0854d40(g), depth = sub_0854d50(g);
+    GetCellCountShared(width,depth);
+    sub_08536b0(g);
+    float radians = angle*.01745329238474369f;
+    float threshold = cosf(radians);
+    auto forward = UnkQ_Rotate(eye.m_rot.m,_mm_setr_ps(0,0,1,0));
+    auto start = _mm_sub_ps(eye.m_pos.m,parent.m_pos.m);
+    __m128 lo = UnkQ_InvRotate(parent.m_rot.m,start), hi = lo;
+    for (int sign=-1; sign<=1; ++sign) {
+        float a = sign*radians*.5f;
+        auto direction = UnkQ_Rotate(_mm_setr_ps(0,sinf(a),0,cosf(a)),forward);
+        auto point = _mm_add_ps(eye.m_pos.m,_mm_mul_ps(direction,_mm_set1_ps(radius)));
+        auto p = UnkQ_InvRotate(parent.m_rot.m,_mm_sub_ps(point,parent.m_pos.m));
+        lo = _mm_min_ps(lo,p);
+        hi = _mm_max_ps(hi,p);
+    }
+    int x0,x1,z0,z1;
+    sub_0855d30(g,Unk_Vec4(_mm_sub_ps(lo,_mm_set1_ps(1))),&x0,&z0);
+    sub_0855d30(g,Unk_Vec4(_mm_add_ps(hi,_mm_set1_ps(1))),&x1,&z1);
+    auto blocked = g->m_probs.field_58;
+    RECON_ASSERT(blocked,"dstBitBlock != NULL",SEARCH_MAP_SHARED_FILE,"ProcessExposureMap",0x3be);
+    auto visible = blocked+3*g->field_180, hidden = blocked+4*g->field_180;
+    // Inverse of the exposure bitmap's affine transform, by cofactors.
+    auto xAxis = MapCross(map[1].m,map[2].m);
+    auto zAxis = MapCross(map[0].m,map[1].m);
+    auto inv = UnkV_RecipNR(UnkV_Dot3(map[2].m,zAxis));
+    for (int x=x0; x<=x1; ++x) {
+        for (int z=z0; z<=z1; ++z) {
+            unsigned i = CellIndexFromXzShared(x,z,width,depth);
+            if (TestBit(blocked,i)) continue;
+            int u,v;
+            XzFromCellIndexShared(&u,&v,i,width,depth);
+            auto local = sub_0854d60(g,u,v);
+            if (TestBit(visible,i)) continue;
+            auto world = _mm_add_ps(UnkQ_Rotate(parent.m_rot.m,local.m),parent.m_pos.m);
+            auto delta = UnkQ_InvRotate(eye.m_rot.m,_mm_sub_ps(world,eye.m_pos.m));
+            auto d2 = UnkV_Dot3(delta,delta);
+            float cosine = d2[0]>1.e-30f ? delta[2]*UnkV_RsqrtNR(d2)[0] : 0;
+            if (cosine<threshold || d2[0]>radius*radius) continue;
+            auto relative = _mm_sub_ps(world,map[3].m);
+            unsigned a = int(UnkV_Dot3(relative,xAxis)[0]*inv[0]-.5f);
+            unsigned b = int(UnkV_Dot3(relative,zAxis)[0]*inv[0]-.5f);
+            bool inMap = a<128 && b<128;
+            unsigned index = 128*b+a;
+            bool seen = !inMap || (bitmap[index>>6] & (0x8000000000000000ull>>(index&63)));
+            if (seen && inMap && exclude) {
+                auto dist = _mm_sub_ps(world,exclusionPoint.m);
+                if (UnkV_Dot3(dist,dist)[0]<exclusionRadius*exclusionRadius) seen = false;
+            }
+            uint64_t bit = 1ull<<(i&63);
+            if (seen) {
+                visible[i>>6] |= bit;
+                hidden[i>>6] &= ~bit;
+            } else hidden[i>>6] |= bit;
+        }
+    }
+}
+
+// @func 0x000864b80
+void sub_0864b80(Unk_SearchMapExposureParams* p, void* out, uint32_t count, Unk_SearchMapGrid** grids, Locator* locs, Unk_SearchMapAabb* boxes)
+{
+    // InternalProcessSingleLevelExposureMapResult. The byte at +0x10 is
+    // used as an observer count here despite its bool constructor declaration.
+    if (unsigned(p->m_iLevel)>2 || p->m_checkSum!=0x12345678) return;
+    auto bytes = reinterpret_cast<const uint8_t*>(p);
+    int observers = bytes[0x10];
+    auto actors = reinterpret_cast<const Locator*>(bytes+0x20);
+    auto eyes = reinterpret_cast<const Locator*>(bytes+0x420);
+    auto transforms = reinterpret_cast<const Unk_Vec4*>(bytes+0x820);
+    for (unsigned i=0; i<count; ++i) {
+        CopyBitBlockSrcToDst(grids[i]);
+        sub_0858de0(grids[i]);
+    }
+    auto find = [&](int i) {
+        const auto& pos = actors[i].m_pos;
+        if (!InternalIsInLevelBoundingBoxWs(pos,count,locs,boxes)) return -1;
+        return InternalLevelFindBestSearchGridWs(pos,count,grids,locs,boxes);
+    };
+    if (!p->field_08) {
+        RECON_ASSERT(observers<=32,"observer count <= 32",SEARCH_MAP_SHARED_FILE,
+                     "InternalProcessSingleLevelExposureMapResult",0x498);
+        for (int i=0; i<observers; ++i) {
+            int n = find(i);
+            if (n<0) continue;
+            auto v = _mm_sub_ps(actors[i].m_pos.m,locs[n].m_pos.m);
+            sub_0858e00(grids[n],Unk_Vec4(UnkQ_InvRotate(locs[n].m_rot.m,v)));
+        }
+    }
+    if (p->field_08) {
+        for (unsigned i=0; i<count; ++i) {
+            auto g = grids[i];
+            auto bits = g->m_probs.field_58;
+            unsigned size = ((g->field_17c+63)/64)*sizeof(uint64_t);
+            memset(bits+3*g->field_180,0,size);
+            memset(bits+4*g->field_180,0,size);
+        }
+        for (int i=0; i<observers; ++i) {
+            int n = find(i);
+            if (n<0) continue;
+            bool exclude = p->field_1028 && SameNavMeshHandle(grids[n]->m_hMesh,p->field_1050);
+            sub_0863a60(grids[n],locs[n],eyes[i],transforms+4*i,static_cast<uint64_t*>(out),
+                        exclude,70.f,20.f,2.f,p->field_1030);
+        }
+        for (unsigned i=0; i<count; ++i) ManageVisible(grids[i]);
+    }
+    if (p->field_1020)
+        for (unsigned i=0; i<count; ++i) IncreaseVisibleCellTime(grids[i]);
 }

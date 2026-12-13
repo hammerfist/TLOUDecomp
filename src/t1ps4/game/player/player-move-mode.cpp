@@ -1,4 +1,4 @@
-// t1ps4/src/game/player/player-move-mode.cpp (TU 468, 0x471aa0..0x476f24, 155 functions; 146 here).
+// t1ps4/src/game/player/player-move-mode.cpp (TU 468, 0x471aa0..0x476f24, 155 functions; 155 here).
 // Reconstruction by o55-gply-12.  Path: assert file string
 // 'c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/player/player-move-mode.cpp' (Init,
 // GetMovementSettings, GetMoveModeByOverlayName).
@@ -23,10 +23,8 @@
 // +0x165, +0x167, +0x160 a tension snapshot (sub_0649970), +0x168/+0x169 copies of
 // g_15f5110 +0x2e0/+0x2e1 ('blizzard' / 'hunting' overlays).  Roles [I].
 //
-// Left out (claims released): 0x473370, 0x473440, 0x473b30, 0x473bf0 (the kind-0xf sub-mode's
-// large helpers and their wrappers), 0x475940 (Unk_14b77d8 slot +0x10), 0x475ca0
-// GetNearbyBalanceSplines, 0x476010 and 0x4768c0 (their helpers): too large to do faithfully in
-// this batch; 0x476e70, the static initialiser (its values are the globals' initialisers).
+// Balance helpers and static initializer reconstructed by playerlead.
+// The lateral steering output is stored as float bits in the caller's U32.
 //
 // Known difference: sub_07be600 (nd-player-joypad.cpp) is defined with no command argument, but
 // every call here passes one in esi (unread by the callee); the calls below omit it and say which.
@@ -37,6 +35,7 @@
 #include <stdint.h>
 
 #include "unk/assert.h"
+#include "unk/player-balance.h"
 #include "unk/process.h"          // Process, Clock, Unk_ProcessFrames, Unk_BoxedValue, sub_0a71ca0, sub_0a80bb0
 #include "unk/game-object.h"      // Character, sub_07dcc00
 #include "unk/anim-layer.h"       // Unk_AnimOverlays, sub_09fa7a0
@@ -75,17 +74,13 @@ static inline void Unk_RelocPtr(T*& p, int64_t delta, uintptr_t lo, uintptr_t hi
 // ---------------------------------------------------------------------------
 // Per-player settings (TU-owned .bss; extern-style access [V lea / GOT loads]).
 // ---------------------------------------------------------------------------
-// Defaults.  The original stores them in .bss and sets them in its static initialiser 0x476e70
-// (with g_15dff58 = 0, g_15dff88 = g_15dff8c = 0); written as initialisers here, since stock
-// clang folds such an initialiser into .data anyway.  0x476e70 is therefore not reconstructed.
-U32 g_15dff5c = 0x25a767cf, g_15dff60 = 0xb5ed2dac, g_15dff64 = 0xe944aa9f, g_15dff68 = 0xe93272d5;
-U32 g_15dff6c = 0xd5e82bf7, g_15dff70 = 0xaf6bff54, g_15dff74 = 0xa5d81ae4, g_15dff78 = 0xf9262485;
-U32 g_15dff7c = 0xcff95c19, g_15dff80 = 0x2bbd8499, g_15dff84 = 0x92120d25, g_15dff88 = 0;
-U32 g_15dff8c = 0;
+U32 g_15dff58, g_15dff5c, g_15dff60, g_15dff64, g_15dff68;
+U32 g_15dff6c, g_15dff70, g_15dff74, g_15dff78;
+U32 g_15dff7c, g_15dff80, g_15dff84, g_15dff88, g_15dff8c;
 U32 g_15dff90[2], g_15dff98[2], g_15dffa0[2], g_15dffa8[2], g_15dffb0[2], g_15dffb8[2];
 U32 g_15dffc0[2], g_15dffc8[2], g_15dffd0[2], g_15dffd8[2], g_15dffe0[2], g_15dffe8[2];
 U32 g_15dfff0[2];
-// g_15dff58: internal, only written (0) by the static initialiser [V 0x476e85]; not declared.
+
 
 // ---------------------------------------------------------------------------
 // Types (file-local: other TUs only pass player +0x2528 as void*).
@@ -333,7 +328,7 @@ class Unk_14b77d8 : public Unk_PlayerMoveSubMode   // kind 0xf
 {
 public:
     virtual void Enter(Character* pPlayer);
-    virtual bool vf_10(Character* pPlayer);   // 0x475940 (not reconstructed)
+    virtual bool vf_10(Character* pPlayer);   // 0x475940
     virtual I32  vf_18();
     virtual U32  vf_20(Character* pPlayer);
     virtual U32  vf_28(Character* pPlayer);
@@ -1770,4 +1765,241 @@ U32 Unk_14b79b8::vf_28(Character*)
 bool Unk_14b79b8::vf_40(Character*)
 {
     return true;
+}
+
+// @func 0x00476e70 sym=_Z11sub_0476e70v
+__attribute__((constructor)) void sub_0476e70()
+{
+    g_15dff58=0;
+    g_15dff60=0xb5ed2dac;
+    g_15dff64=0xe944aa9f;
+    g_15dff5c=0x25a767cf;
+    g_15dff68=0xe93272d5;
+    g_15dff6c=0xd5e82bf7;
+    g_15dff70=0xaf6bff54;
+    g_15dff74=0xa5d81ae4;
+    g_15dff78=0xf9262485;
+    g_15dff7c=0xcff95c19;
+    g_15dff80=0x2bbd8499;
+    g_15dff84=0x92120d25;
+    g_15dff88=g_15dff8c=0;
+}
+
+namespace {
+using Curve=Unk_CatmullRom;
+using Vec=Unk_Vec4;
+Curve* g_15e0000[32];
+
+float balanceDot(__m128 a,__m128 b) {return UnkV_Dot3(a,b)[0];}
+float balanceLength(__m128 v) {return UnkV_SafeSqrt(UnkV_Dot3(v,v))[0];}
+__m128 balanceUnit(__m128 v,__m128 fallback) {return UnkV_NormalizeOr(v,UnkV_Dot3(v,v),fallback);}
+Vec balancePoint(Curve* spline,float t)
+{
+    auto param=balanceParam(spline,t);
+    return sub_0786340(spline,param.m_segment,param.m_t);
+}
+Vec balanceTangent(Curve* spline,float t)
+{
+    auto param=balanceParam(spline,t);
+    return sub_0786720(spline,param.m_segment,param.m_t);
+}
+
+bool projectOnSpan(const Vec& pos,const Vec& a,const Vec& b,Vec& near,Vec& tangent)
+{
+    auto span=b.m-a.m;
+    auto axis=balanceUnit(span,_mm_set_ss(1));
+    float t=balanceDot(pos.m-a.m,axis);
+    near=t>balanceLength(span)?b.m:t>0?a.m+axis*_mm_set1_ps(t):a.m;
+    if(balanceLength(near.m-a.m)<.2f || balanceLength(near.m-b.m)<.2f ||
+       !(balanceLength(near.m-pos.m)<1.f)) return false;
+    tangent=balanceUnit(span,_mm_setzero_ps());
+    return true;
+}
+}
+
+// @func 0x00475ca0
+I32 GetNearbyBalanceSplines(Unk_14b77d8*,Vec pos,I32 count,Curve*** list,bool includeEnds,float radius)
+{
+    I32 n=0;
+    for(I32 i=0;i<count;++i) {
+        auto* spline=(*list)[i];
+        auto nearest=balancePoint(spline,sub_0787b80(spline,&pos,-1,nullptr));
+        if(!includeEnds) {
+            Vec a=balancePoint(spline,0);
+            Vec b=balancePoint(spline,1);
+            if(balanceLength(nearest.m-a.m)<.2f || balanceLength(nearest.m-b.m)<.2f) continue;
+        }
+        float distance=balanceLength(nearest.m-pos.m);
+        float fallback=1;
+        const float* width=&fallback;
+        if(auto* data=spline->m_pData) {
+            if(auto* entry=sub_07a3700(0x97823b33,data->m_numTags,data->m_tags))
+                width=sub_07a3790(entry,&fallback);
+        }
+        if((radius>0?radius:*width)>distance) {
+            g_15e0000[n++]=spline;
+            RECON_ASSERT(n<32,"numApplySplines < kMaxApplySplines",PLAYER_MOVE_MODE_FILE,
+                         "GetNearbyBalanceSplines",756);
+        }
+    }
+    *list=g_15e0000;
+    return n;
+}
+
+// @func 0x00476010
+bool sub_0476010(Unk_14b77d8*,Character* player,Vec* a,Vec* b)
+{
+    if(!sub_07f9950((const Unk_NdPlayerCollision*)((U8*)player+0x1e30))) return false;
+    auto& h=UNK_AT(Unk_ProcessHandle,player,0x1fd0);
+    Process* p=Unk_ProcessFromHandle(h.m_pRec,h.m_id);
+    if(!p || UNK_AT(U32,p,0x30)!=0x310f465e) return false;
+    auto* obj=sub_02c1ad0(p);
+    if(!UNK_VCALL(bool,obj,0x3e8)(obj) || !UNK_VCALL(bool,obj,0x3f0)(obj)) return false;
+    sub_02ce1f0(obj,a,b);
+    return true;
+}
+
+// @func 0x00475940 sym=_ZN11Unk_14b77d85vf_10EP9Character
+bool Unk_14b77d8::vf_10(Character* player)
+{
+    Vec pos=player->m_boundFrame.GetLocatorWs().m_pos;
+    Curve* found[512];
+    int count=sub_07827b0(&g_1643670,pos,found,512,0xd8e10df,0,1.5f);
+    Curve** list=found;
+    if(GetNearbyBalanceSplines(this,pos,count,&list,false,1)>0) return true;
+    Vec a=_mm_setzero_ps(),b=_mm_setzero_ps(),near,tangent;
+    return sub_0476010(this,player,&a,&b) && projectOnSpan(pos,a,b,near,tangent);
+}
+
+namespace {
+Curve* selectBalanceCurve(Curve** list,int count,const Vec& pos,const Vec& direction)
+{
+    Curve* selected=nullptr;
+    float best=__FLT_MAX__;
+    for(int i=0;i<count;++i) {
+        float t=sub_0787b80(list[i],&pos,-1,nullptr);
+        auto diff=balancePoint(list[i],t).m-pos.m;
+        diff[1]=0;
+        float distance=balanceLength(diff);
+        auto tangent=balanceTangent(list[i],t);
+        if(distance<1) {
+            float cost=1-__builtin_fabsf(balanceDot(tangent.m,direction.m));
+            if(cost<best) {
+                best=cost;
+                selected=list[i];
+            }
+        }
+    }
+    return selected;
+}
+}
+
+// @func 0x004768c0
+void sub_04768c0(Unk_14b77d8*,Character* player,Vec* direction,U32* output,bool* nearEnd,
+                 const Vec* pos,const Vec* nearest,const Vec* start,const Vec* end,
+                 const Vec* tangent,float low,float high)
+{
+    auto fallback=_mm_setr_ps(0,0,1,0);
+    auto forward=balanceUnit(tangent->m,fallback);
+    auto side=balanceUnit(_mm_setr_ps(-forward[2],0,forward[0],0),fallback);
+    float lateral=balanceDot(side,direction->m);
+    float along=balanceDot(forward,direction->m);
+    float absSide=__builtin_fabsf(lateral);
+    float t=(absSide-low)/(high-low);
+    t=t>0?t:0;
+    t=t<1?t:1;
+    float response=absSide<low?0.f:(1-t)*10+t*20;
+    if(along<0?lateral>0:lateral<0) response=-response;
+    __builtin_memcpy(output,&response,4);
+    auto offset=nearest->m-pos->m;
+    offset[1]=0;
+    float da=balanceLength(start->m-pos->m);
+    float db=balanceLength(end->m-pos->m);
+    bool limit=(da<db?da:db)<1;
+    bool correct=true,restrictMotion=true;
+    if(limit) {
+        *output=0;
+        *nearEnd=true;
+        if(!(balanceDot(offset,direction->m)>0)) {
+            if(balanceLength(tangent->m)<.25f) correct=false;
+            else restrictMotion=false;
+        }
+    }
+    if(restrictMotion)
+        direction->m=balanceUnit(direction->m-side*_mm_set1_ps(lateral),direction->m);
+    if(correct) {
+        Vec origin=player->m_boundFrame.GetLocatorWs().m_pos;
+        float displacement=balanceDot(offset,side);
+        Vec next=origin.m+side*_mm_set1_ps(GetProcessDeltaTime()*displacement*4);
+        player->sub_07cde20(next);
+    }
+}
+
+// @func 0x00473440
+Vec sub_0473440(Unk_14b77d8* mode,Character* player,Vec pos,Vec direction,U32* output,
+                bool,bool* nearEnd,float low,float high)
+{
+    *nearEnd=false;
+    Curve* found[512];
+    int count=sub_07827b0(&g_1643670,pos,found,512,0xd8e10df,0,1.5f);
+    Curve** list=found;
+    count=GetNearbyBalanceSplines(mode,pos,count,&list,false,1);
+    Vec ahead=pos.m+direction.m*_mm_set1_ps(.25f);
+    Vec a,b,near,tangent;
+    if(count>0) {
+        auto* spline=selectBalanceCurve(list,count,pos,direction);
+        if(!spline) return direction;
+        float t=sub_0787b80(spline,&ahead,-1,nullptr);
+        near=balancePoint(spline,t);
+        tangent=balanceTangent(spline,t);
+        tangent.m[1]=0;
+        a=balancePoint(spline,0);
+        b=balancePoint(spline,1);
+    } else {
+        a=b=_mm_setzero_ps();
+        if(!sub_0476010(mode,player,&a,&b) || !projectOnSpan(ahead,a,b,near,tangent)) return direction;
+    }
+    sub_04768c0(mode,player,&direction,output,nearEnd,&pos,&near,&a,&b,&tangent,low,high);
+    return direction;
+}
+
+// @func 0x00473370
+Vec sub_0473370(Unk_PlayerMoveMode* self,const Vec* pos,const Vec* direction,U32* out,
+                bool moving,bool* nearEnd,float low,float high)
+{
+    for(U32 i=0;i<self->m_numMoveModes;++i) {
+        if(self->m_moveModes[i]->vf_18()==15)
+            return sub_0473440((Unk_14b77d8*)self->m_moveModes[i],self->m_pPlayer,*pos,*direction,
+                               out,moving,nearEnd,low,high);
+    }
+    return _mm_setzero_ps();
+}
+
+// @func 0x00473bf0
+Vec sub_0473bf0(Unk_14b77d8* mode,Vec pos,Vec direction,U32*,bool,float,float)
+{
+    Curve* found[512];
+    int count=sub_07827b0(&g_1643670,pos,found,512,0xd8e10df,0,1.5f);
+    Curve** list=found;
+    count=GetNearbyBalanceSplines(mode,pos,count,&list,false,1);
+    auto* spline=selectBalanceCurve(list,count,pos,direction);
+    if(!spline) return direction;
+    float t=sub_0787b80(spline,&pos,-1,nullptr);
+    balancePoint(spline,t);
+    Vec axis=balanceTangent(spline,t);
+    axis.m[1]=0;
+    axis.m=balanceUnit(axis.m,_mm_setr_ps(0,0,1,0));
+    float sign=balanceDot(axis.m,direction.m);
+    return axis.m*_mm_set1_ps(sign>=0?1.f:sign<0?-1.f:0.f);
+}
+
+// @func 0x00473b30
+Vec sub_0473b30(Unk_PlayerMoveMode* self,const Vec* pos,const Vec* direction,U32* out,
+                bool moving,float low,float high)
+{
+    for(U32 i=0;i<self->m_numMoveModes;++i) {
+        if(self->m_moveModes[i]->vf_18()==15)
+            return sub_0473bf0((Unk_14b77d8*)self->m_moveModes[i],*pos,*direction,out,moving,low,high);
+    }
+    return _mm_setzero_ps();
 }

@@ -1,5 +1,5 @@
 // shared/src/gamelib/gameplay/ai/search-map-portal.cpp (TU 996, 0x970280..0x972562, 13 functions;
-// 11 reconstructed here).  Reconstruction by o55-gai-2.  Path from the assert strings.
+// 13 reconstructed here).  Reconstruction by o55-gai-2.  Path from the assert strings.
 //
 // Search map portals: a portal joins two nav meshes (across a nav link, or through a traversal
 // action pack, "tap").  BuildNavLinkPortal / BuildTapPortal fill the full portal
@@ -10,15 +10,6 @@
 // Names with image evidence: BuildNavLinkPortal, BuildTapPortal, HasSameOrReverseTap (assert
 // function names in this file), AddTemporaryPortals (DB).
 //
-// Not reconstructed (left out, claims released):
-//   0x970e70 AddTemporaryPortals (2335 bytes): builds up to 32 nav-link portals on the stack
-//     (inlined full-portal constructor, inlined duplicate test of 0x970c40, inlined
-//     'GenerateNavLinkPortals'), then stores them through 0x972370.  Its inputs (the objects
-//     behind ppInfos: +0x108 m_numNavLinks, +0x10c link indices, +0x120 handles) contradict the
-//     declared 'const Unk_SearchMapNavMeshInfo* const*' (0x40-byte infos) and need the nav mesh
-//     link fields +0x8..+0x14 (padding in unk/nav.h): UNRESOLVED.
-//   0x971840 (2546 bytes): tap portals of one level (asserts 'GenerateTapsPortals'); needs the
-//     merge-info entries and sub_0891ae0 / sub_085db70, all UNRESOLVED.
 #include <stdint.h>
 
 #include "unk/assert.h"
@@ -310,4 +301,117 @@ Unk_SearchMapPortal::Unk_SearchMapPortal(const Unk_SearchMapFullPortal& src)
     sub_0898520(&hAp, sub_0898540((void*)&src.m_hAp));
     m_hAp = hAp;
     m_checksum = 0x12345678;
+}
+
+// Reconstruction by player8.
+#include "unk/player-tu0996-extra.h"
+
+static void InitPortal(Unk_SearchMapFullPortal& portal, Unk_NavMesh* src, Unk_NavMesh* dst,
+                       const Unk_ActionPack* pack)
+{
+    sub_08990b0(&portal.m_hSrcMesh,src);
+    sub_08990b0(&portal.m_hDstMesh,dst);
+    sub_0898520(&portal.m_hAp,pack);
+    portal.m_38 = portal.m_39 = true;
+}
+
+// @func 0x000970e70
+void AddTemporaryPortals(Unk_SearchMapLevel* level, const Unk_SearchMapNavMeshInfo* const* infos, int32_t count)
+{
+    Unk_SearchMapFullPortal portals[32] = {};
+    int n = 0;
+    for (int i=0; i<count && n<32; ++i) {
+        // The basic info passed by callers is the leading member of BuildInfo.
+        // The link count at +0x108 and handle array at +0x120 identify its tail.
+        auto info = reinterpret_cast<const Unk_SearchMapBuildInfo*>(infos[i]);
+        auto src = sub_08990d0(&info->m_basicInfo.m_hMesh);
+        if (!src) continue;
+        auto& links = info->m_linkInfo;
+        for (int j=0; j<links.m_numNavLinks && n<32; ++j) {
+            auto dst = sub_08990d0(&links.m_navLinkDestMeshes[j]);
+            unsigned index = links.m_navLinkIndices[j];
+            RECON_ASSERT(index<src->m_linkCount,"i < m_linkCount",NAV_MESH_H,"GetLink",0x125);
+            if (!dst || !sub_085e510(level,dst)) continue;
+            auto& link = src->m_links[index];
+            Unk_SearchMapFullPortal candidate = {};
+            InitPortal(candidate,src,dst,nullptr);
+            candidate.m_iSrcPoly0 = link.m_iPrePoly;
+            candidate.m_iSrcPoly1 = link.m_iLinkPoly;
+            candidate.m_iDstPoly0 = link.m_iOtherPrePoly;
+            candidate.m_iDstPoly1 = link.m_iPoly;
+            bool duplicate = false;
+            for (int k=0; k<n; ++k)
+                if (candidate.sub_0970c40(portals[k])) { duplicate = true; break; }
+            if (!duplicate) portals[n++] = candidate;
+        }
+    }
+    for (int i=0; i<n; ++i) {
+        auto& portal = portals[i];
+        portal.BuildNavLinkPortal(level);
+        if (!portal.m_valid) continue;
+        RECON_ASSERT(portal.m_srcLevelId==level->m_levelId,"srcLevelId == levelId",
+                     SEARCH_MAP_PORTAL_FILE,"GenerateNavLinkPortals",0x13f);
+        RECON_ASSERT(portal.m_dstLevelId==level->m_levelId,"dstLevelId == levelId",
+                     SEARCH_MAP_PORTAL_FILE,"GenerateNavLinkPortals",0x140);
+        portal.sub_0970870();
+    }
+    level->m_numNavLinkPortals = 0;
+    for (int i=0; i<n; ++i)
+        if (portals[i].m_valid) level->m_navLinkPortals[level->m_numNavLinkPortals++] = Unk_SearchMapPortal(portals[i]);
+}
+
+// @func 0x000971840
+void sub_0971840(Unk_SearchMap* map, const Unk_SearchMapMergeInfo::Level* info, Unk_SearchMapLevel* level)
+{
+    Unk_SearchMapFullPortal portals[32] = {};
+    int n = 0;
+    for (int i=0; i<info->m_numEntries && n<32; ++i) {
+        auto& links = static_cast<Unk_SearchMapBuildInfo*>(info->m_entries[i])->m_linkInfo;
+        for (int j=0; j<links.m_numActionPackLinks && n<32; ++j) {
+            auto pack = static_cast<TraversalActionPack*>(sub_0898540(&links.m_hAps[j]));
+            RECON_ASSERT(pack && pack->m_type==kTraversalActionPack,"pAp && pAp->GetType() == ActionPack::kTraversalActionPack",
+                         SEARCH_MAP_PORTAL_FILE,"GenerateTapsPortals",0x17f);
+            if (!pack) continue;
+            auto first = sub_08991d0(&pack->m_hRegisteredPoly);
+            auto last = pack->sub_0891ae0();
+            if (!first || !last) continue;
+            Unk_NavMeshHandle a,b;
+            a.m_id = first->m_meshId;
+            b.m_id = last->m_meshId;
+            auto src = sub_08990d0(&a);
+            auto dst = sub_08990d0(&b);
+            if (src==dst || !src || !dst) continue;
+            bool srcInMap = sub_085db70(map,src);
+            bool dstInMap = sub_085db70(map,dst);
+            if (!srcInMap || !dstInMap) continue;
+            bool duplicate = false;
+            for (int k=0; k<n; ++k) {
+                auto other = static_cast<Unk_ActionPack*>(sub_0898540(&portals[k].m_hAp));
+                if (HasSameOrReverseTap(other,pack)) { duplicate = true; break; }
+            }
+            if (duplicate || sub_0972240(map,pack)) continue;
+            Unk_SearchMapFullPortal candidate = {};
+            InitPortal(candidate,src,dst,pack);
+            candidate.m_iSrcPoly0 = first->m_iPoly;
+            candidate.m_iDstPoly0 = last->m_iPoly;
+            candidate.m_iSrcPoly1 = candidate.m_iDstPoly1 = 0xffffffff;
+            candidate.BuildTapPortal(level);
+            if (candidate.m_valid) portals[n++] = candidate;
+        }
+    }
+    for (int i=0; i<n; ++i) {
+        auto& portal = portals[i];
+        RECON_ASSERT(portal.m_valid,"portal.m_valid",SEARCH_MAP_PORTAL_FILE,"GenerateTapsPortals",0x1b2);
+        RECON_ASSERT(portal.m_srcLevelId==level->m_levelId,"srcLevelId == levelId",
+                     SEARCH_MAP_PORTAL_FILE,"GenerateTapsPortals",0x1b5);
+        RECON_ASSERT(portal.m_dstLevelId==level->m_levelId,"dstLevelId == levelId",
+                     SEARCH_MAP_PORTAL_FILE,"GenerateTapsPortals",0x1b6);
+        portal.sub_0970870();
+    }
+    level->m_numTapPortals = 0;
+    for (int i=0; i<n; ++i) {
+        RECON_ASSERT(portals[i].m_valid,"portal.m_valid",SEARCH_MAP_PORTAL_FILE,"GenerateTapsPortals",0x1bf);
+        level->m_tapPortals[level->m_numTapPortals++] = Unk_SearchMapPortal(portals[i]);
+        if (level->GetTapPortalsNum()>=32) break;
+    }
 }

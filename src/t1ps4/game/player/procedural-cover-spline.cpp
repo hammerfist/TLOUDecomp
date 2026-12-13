@@ -16,9 +16,6 @@
 // Types: unk/game-cover.h (Unk_ProcCoverSpline, Unk_ProcCoverWrapper); records: unk/game-player.h;
 // spline calls: unk/spline.h (catmull-rom.cpp, TU 769, not reconstructed).
 //
-// Reconstructed: 19 of 20.  Not reconstructed (left out, UNRESOLVED): 0x4e1b30
-// CreateSplinesFromCovers (3570 bytes; builds the splines in m_heap, inlines the joint builder
-// 0x4e11d0 and an 'Angle: %.2f' debug label).
 #include <stddef.h>
 #include <stdint.h>
 #include <math.h>
@@ -33,6 +30,7 @@
 #include "unk/spline.h"
 #include "unk/game-player.h"   // Unk_CoverApRef
 #include "unk/game-cover.h"
+#include "unk/player-cover-build.h"
 
 #define PROC_COVER_SPLINE_FILE \
     "c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/player/procedural-cover-spline.cpp"
@@ -480,4 +478,18 @@ bool Unk_ProcCoverSpline::GatherLinkedCovers(Unk_CoverList<const Unk_CoverApRef*
         pLinked->PushBack(pBest);
     }
     return false;
+}
+
+// @func 0x004e1b30
+void Unk_ProcCoverSpline::sub_04e1b30()
+{
+    auto ends = [](const Unk_CoverApRef* e, const Unk_Vec4* first, const Unk_Vec4* last,
+                   Unk_CoverList<Unk_Vec4>& points) {
+        __m128 span = e->field_10.m - e->field_00.m;
+        __m128 step = CoverStep(span, CoverInset(span, .6f));
+        points.PushBack(first ? first->m : e->field_00.m + step);
+        points.PushBack(last ? last->m : e->field_10.m - step);
+    };
+    BuildCoverChain(m_heap, m_covers, m_coverWrapperList, field_74, sub_04e11d0, ends,
+        [](const Unk_CoverApRef* e) { return e->field_30; }, PROC_COVER_SPLINE_FILE, 319);
 }

@@ -1,4 +1,4 @@
-// Reconstruction of TU 494 (0x4ccb30..0x4cccf5, 4 of 5 functions) by o55-weap-1.
+// Reconstruction of TU 494 (0x4ccb30..0x4cccf5, initial 4 of 5 functions) by o55-weap-1.
 // No source-path string; the TU follows player/player-ride-horse.cpp (TU 493).  Module:
 // game/player (tu_modules.csv, neighbour interpolation, medium).
 //
@@ -8,8 +8,7 @@
 //   distance between the two points (+0x00, +0x10) is under 1 m or exceeds +0x40 by more than 0.1.
 // * the destructor pair of the 0x20-byte login chunk (vtable 0x14bb228) created by sub_04ccc00.
 //
-// Left out (released): 0x4ccc00 (224 bytes: builds a bound frame, allocates the 0x80-byte record
-// and the login chunk, AddLoginChunk / sub_0459750).  Names are placeholders.
+// * sub_04ccc00: spawner login data, with optional deferred registration on the parent.
 #include <stddef.h>
 #include <stdint.h>
 
@@ -71,3 +70,39 @@ Unk_LoginChunk_14bb228::~Unk_LoginChunk_14bb228()
 
 // @func 0x004cccf0 sym=_ZN22Unk_LoginChunk_14bb228D0Ev
 // (deleting destructor)
+
+// Additional reconstruction by player8.
+#include "unk/player-tu0494-more.h"
+
+void* operator new(size_t);
+
+// Same type as TU 463 (grenade-hint-mgr.cpp), whose header exposes the
+// manager and a forward declaration of the hint record.
+struct Unk_GrenadeHint
+{
+    uint32_t m_index;
+    uint8_t pad_04[0xc];
+    BoundFrame m_frame;
+    void* m_pOwner;
+};
+static_assert(sizeof(Unk_GrenadeHint)==0x80,"login record size");
+
+// @func 0x0004ccc00
+void sub_04ccc00(EntitySpawner* spawner)
+{
+    auto* level = spawner->m_pLevel;
+    if (!level) return;
+    auto loc = sub_0795d20(spawner);
+    BoundFrame frame(loc,Unk_Binding());
+    auto* hint = new Unk_GrenadeHint{~0u,{},frame,level};
+    spawner->m_pLoginData = hint;
+    if (auto* parent = spawner->m_pParent) {
+        auto* chunk = new Unk_LoginChunk_14bb228;
+        chunk->field_08 = nullptr;
+        chunk->field_10 = spawner;
+        chunk->field_18 = hint;
+        AddLoginChunk(parent,reinterpret_cast<Unk_LoginChunk*>(chunk));
+    } else {
+        g_15df3f0.Register(hint);
+    }
+}
