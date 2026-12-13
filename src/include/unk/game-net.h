@@ -1363,3 +1363,63 @@ int sub_04074b0(void* mgr, int value);
 void* sub_04066c0(void* mgr, U32 value, U32 index);
 void* sub_039cea0(U32 id, U32 variant);
 const char* sub_03a7d50(void* mgr, int index);
+
+// ---- BEGIN ov-net-1 (net-event-player.cpp, TU 455) ----
+// Own guard: this block follows the #endif of UNK_GAME_NET_H.
+#ifndef UNK_GAME_NET_OV_NET_1
+#define UNK_GAME_NET_OV_NET_1
+// Callees of net-event/net-event-player.cpp (TU 455) in other net files.  Signatures from the
+// call sites [V abi]; roles UNRESOLVED unless stated.  Event classes: unk/net-event.h.
+class BoundFrame;
+void sub_0382380(Unk_NetPlayerTracker* t, I32 slot, I32 id, I32 level);  // 0x382380 (net-player-tracker.cpp) booster slot
+void NetRespawn(Unk_NetPlayerTracker* t, U32 spawnerId, bool hasFrame, const BoundFrame* pFrame);  // 0x3845e0 [DB name]
+bool sub_0384f00(Unk_NetPlayerTracker* t, U32 a);                       // 0x384f00
+bool sub_03851d0(Unk_NetPlayerTracker* t, I32 a);                       // 0x3851d0
+void SetRespawnPool(void* pMgr, I32 team, I32 pool);                    // 0x3f0530 [DB name]
+U32  GetRespawnPointId(void* pMgr, Unk_NetPlayerTracker* t, bool b);    // 0x3f5e40 [DB name]
+void sub_03f6e70(void* pMgr, void* pEvent);     // 0x3f6e70 forward an event to the other members (SendNetEventMask)
+void sub_03f72e0(void* pMgr, void* pEvent, U32 memberId);   // 0x3f72e0 send an event to a member
+void sub_03f7660(void* pMgr, void* pEvent);     // 0x3f7660 send an event to the host
+U32  sub_03f97d0(void* pMgr, void* p);          // 0x3f97d0
+void sub_03fec50(U8* p);                        // 0x3fec50
+I32   sub_04037d0(void* pBoosters, U32 a, I32 slot, I32 b);   // 0x4037d0 (g_15dd368)
+void* sub_04037a0(void* pBoosters, I32 id);                    // 0x4037a0
+I32   sub_0403180(void* pBoosters, U32 a, I32 slot, I32 b);   // 0x403180
+// 40-byte record copied between the events of type 0x2c and the tracker (+0x520, +0x548),
+// returned by sub_03ea450 and held at g_15d38c0 +0x23c0 / +0x23e8 [V 0x435808].  Contents UNRESOLVED.
+struct Unk_NetPlRecord28
+{
+    U32 m[10];
+};
+// {count, data} list returned by sub_038ae00 [V 0x435596].
+struct Unk_NetPlIdList
+{
+    I32  m_count;    // +0x00
+    U8   pad_04[4];
+    I32* m_pData;    // +0x08
+};
+U32  GetLoadoutData(void* pData, I32 item, I32 loadout);              // 0x3a7100 (net-player-data.cpp) [N curated]
+void SetLoadoutData(void* pData, I32 item, U32 value, I32 loadout);   // 0x3a7210 (net-player-data.cpp) [N curated]
+void* sub_03a6fe0(void* pRecord);               // 0x3a6fe0 (net-player-data.cpp) 32-byte block of a player data record
+extern U8  g_15c1f88[];   // per player data slot [V 0x435527]; the four arrays follow g_15c1f80
+extern I32 g_15c1f8c[];   // [V 0x43551c]
+extern U8  g_15c1f94[];   // [V 0x4355c4] copy of g_15c1f88
+extern I32 g_15c1f98[];   // [V 0x4355bd] copy of g_15c1f8c
+I32  sub_03e5bf0(I32* pOut);                    // 0x3e5bf0 fills up to 6 ids, returns the count [I]
+void* sub_038ac80(I32 id);                      // 0x38ac80 (net-player-tracker.cpp)
+Unk_NetPlIdList* sub_038ae00();                 // 0x38ae00 (net-player-tracker.cpp)
+uint32_t sub_032c590(uint32_t low, uint32_t high);   // 0x32c590 (src/unsorted/tu_0386.cpp)
+Unk_NetPlRecord28 sub_03ea450(void* p, I32 a, I32 b);   // 0x3ea450 (custom-player-manager.cpp) sret
+void sub_0388330(Unk_NetPlayerTracker* t, U32 v);        // 0x388330 (net-player-tracker.cpp)
+void sub_03882b0(Unk_NetPlayerTracker* t, const U8* p);  // 0x3882b0 (net-player-tracker.cpp) 32-byte block
+void sub_0384770(Unk_NetPlayerTracker* t, U32 a, U32 b, U32 c, U32 d, Unk_ProcessFrames time);   // 0x384770 (net-player-tracker.cpp)
+void sub_03cbad0(void* pStats, Unk_BitStream* bs);               // 0x3cbad0 (net-stats.cpp) write
+void sub_03cbb90(void* pStats, Unk_BitStream* bs);               // 0x3cbb90 (net-stats.cpp) read
+void sub_03cbc50(void* pStats, I32 index, Unk_BitStream* bs);    // 0x3cbc50 (net-stats.cpp) write entry
+void sub_03cbcd0(void* pStats, I32 index, Unk_BitStream* bs);    // 0x3cbcd0 (net-stats.cpp) read entry
+void sub_03f8bd0(void* pMgr, I32* pA, I32* pB);                  // 0x3f8bd0 (net-game-manager.cpp) [I outputs]
+void sub_03f8cd0(void* pMgr, I32 a, I32 b);                      // 0x3f8cd0 (net-game-manager.cpp)
+bool sub_0388c60(Unk_NetPlayerTracker* t);                       // 0x388c60 (net-player-tracker.cpp)
+void sub_0404fe0(void* pBoosters, U32 memberId, I32 a, I32 b, U32 c);   // 0x404fe0 (net-booster-manager.cpp)
+#endif // UNK_GAME_NET_OV_NET_1
+// ---- END ov-net-1 ----
