@@ -1020,3 +1020,13 @@
   and original, 55 differing bytes). ABI review found no contradiction. No
   behavioral verification was run.
 - Implementation commit: `b8db920` (`Reconstruct TU16 VOX subtitle reset wrapper`).
+
+### TU 16 VOX module type filter at 0x21800
+
+- Reconstructed the lookup helper to return its `LookupVoxInfo(id)` result only
+  when the preceding dword is `0xe3825e8d`; otherwise it returns null. Its
+  address-based name remains.
+- ABI review found no contradiction. The TU compiles; objdiff reports a
+  size-only `MISMATCH` (36-byte object versus 27-byte original, with no
+  differing overlapping bytes). No behavioral verification was run.
+- Implementation commit: `9efccc9` (`Reconstruct TU16 VOX module type filter`).
