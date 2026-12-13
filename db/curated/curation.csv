@@ -14715,6 +14715,14 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x06e4170,,,"void sub_06e4170(Unk_FeatureBodyList* self, const RigidBody* pBody)",gamelib/feature,src/shared/gamelib/feature/cedgedb.cpp,reconstructed,emulation-tested,medium,o55-gfeat-1,role: append a body handle when room; build: MISMATCH (local handle zeroed by RigidBodyHandle ctor in the rebuild only),2026-12-09T19:50:48
 0x06e41c0,Unk_FeatureBodyList::CloneFrom,string-evidence,void Unk_FeatureBodyList::CloneFrom(const Unk_FeatureBodyList* pRhs),gamelib/feature,src/shared/gamelib/feature/cedgedb.cpp,reconstructed,emulation-tested,medium,o55-gfeat-1,"role: copy a handle list of equal capacity [N CloneFrom, m_maxSize]; build: MISMATCH (register allocation); name evidence: __FUNCTION__ 'CloneFrom' with file cedgedb.cpp at 0x6e41fc, class from the 'm_maxSize' assert layout [I class name placeholder]",2026-12-09T19:50:48
 0x06e5960,,,"float sub_06e5960(Unk_CastJob* job, int32_t i, float f)",gamelib/feature,src/shared/gamelib/feature/cedgedb.cpp,reconstructed,emulation-tested,medium,o55-gfeat-1,role: probe distance (hit ? fraction*10 : 10)*f + 0.15 [I]; build: MISMATCH (store scheduling),2026-12-09T19:50:48
+0x06e72a0,,,,,src/unsorted/tu_0710.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:24:39
+0x06e72c0,,,,,src/unsorted/tu_0710.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:24:39
+0x06e72e0,,,,,src/unsorted/tu_0710.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:24:39
+0x06e72f0,,,,,src/unsorted/tu_0710.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:24:39
+0x06e7300,,,,,src/unsorted/tu_0710.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:24:39
+0x06e7380,,,,,src/unsorted/tu_0710.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:24:39
+0x06e73d0,,,,,src/unsorted/tu_0710.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:24:39
+0x06e7460,,,,,src/unsorted/tu_0710.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:24:39
 0x06e74c0,,,"Unk_FeatureCorner sub_06e74c0(const Unk_Mat34& m, const Unk_FeatureCorner& src)",gamelib/feature,src/shared/gamelib/feature/feature-db.cpp,reconstructed,emulation-tested,medium,o55-gfeat-1,"role: corner copy moved by a 3x4 matrix (sret) [I]; build: MATCH* (3.8.1, load scheduling)",2026-12-09T19:46:31
 0x06e7550,,,"void sub_06e7550(Unk_FeatureCorner* self, const Unk_Mat34& m)",gamelib/feature,src/shared/gamelib/feature/feature-db.cpp,reconstructed,emulation-tested,medium,o55-gfeat-1,role: corner transform in place [I: corner vs edge by address order]; build: MATCH* (3.8.1),2026-12-09T19:46:31
 0x06e75c0,,,"bool sub_06e75c0(const Unk_FeatureCorner* self, const Unk_Mat34& m)",gamelib/feature,src/shared/gamelib/feature/feature-db.cpp,reconstructed,compiles,medium,o55-gfeat-1,"role: corner usable test (rise >= 0.4, direction y >= 0.9397, |dir18.y| <= 0.5); build: MISMATCH (scheduling of the stack copies)",2026-12-09T19:46:31

@@ -316,4 +316,28 @@ struct Unk_FeatureCoverRef
     const Unk_FeatureCover* m_pCover;   // +0x20 [V]
 };
 
+// ---- Appended by opus-night for TU 710 (tu_0710.cpp) ----
+// FeatureDbManager ['FeatureDbManager::LoginFeatureDb()' N 0x110c3f8]: 128 slots, a list of the
+// slots in use and its count.  The instance is g_161f5d8 (declared as uint8_t[] in ndphys.h and
+// level.cpp).  [V 0x6e7300..0x6e74bf]
+struct Unk_FeatureDbSlot
+{
+    Level*         m_pLevel;   // +0x00 [V] when set, sub_06e72c0 returns the db only if its byte +2 has bit 0x10
+    Unk_FeatureDb* m_pDb;      // +0x08 [V] NULL = free
+};
+struct Unk_FeatureDbMgr
+{
+    Unk_FeatureDbSlot  m_slots[128];    // +0x000 [V]
+    Unk_FeatureDbSlot* m_pActive[128];  // +0x800 [V] dense, unordered (removal swaps the last in)
+    int32_t            m_numActive;     // +0xc00 [V]
+};
+void               sub_06e72a0(Unk_FeatureDbMgr* pMgr);                        // clears the slots (not the count)
+Unk_FeatureDb*     sub_06e72c0(const Unk_FeatureDbMgr* pMgr, int32_t i);       // i-th active db, or NULL (level bit)
+int                sub_06e72e0(const Unk_FeatureDbMgr* pMgr, int32_t i);       // returns 0
+Unk_FeatureDbSlot* sub_06e72f0(Unk_FeatureDbSlot* pSlot);                      // clears a slot
+void               sub_06e7300(Unk_FeatureDbMgr* pMgr, Level* pLevel, Unk_FeatureDb* pDb);   // LoginFeatureDb [N]
+Unk_FeatureDbSlot* sub_06e7380(Unk_FeatureDbMgr* pMgr);                        // allocate a slot
+void               sub_06e7460(Unk_FeatureDbMgr* pMgr, Unk_FeatureDb* pDb);    // remove without unregister
+// sub_06e73d0 (logout: unregister, then remove) is declared in ndphys.h as (void*, void*).
+
 #endif // UNK_FEATURE_H
