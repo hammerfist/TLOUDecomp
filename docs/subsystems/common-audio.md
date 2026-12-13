@@ -583,6 +583,14 @@ objdiff reports a size-only `MISMATCH` (667-byte object versus 657-byte
 original, with no differing overlapping bytes). No behavioral verification
 was run.
 
+`sub_0021f90` scales its float input by `300.0f`, converts the product to a
+signed integer, adds the audio time from `sub_070d3d0`, and subtracts `0x4b0`
+with 32-bit arithmetic. A zero result becomes one. It stores the candidate in
+`g_001566d68` only when it is greater than the existing signed value. The
+helper compiles; objdiff reports a size-only `MISMATCH` (81-byte object versus
+79-byte original, with no differing overlapping bytes). ABI review found no
+contradiction. No behavioral verification was run.
+
 `sub_0020fe0` tail-calls `FillOncePerCombatMemory` with `g_001567a00`. Its
 12-byte object matches the original, including both relocations when the
 callee is mapped to `0x20ff0`. The callee remains unreconstructed.

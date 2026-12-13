@@ -141,6 +141,7 @@ extern int32_t g_0015678c0; // [V 0x1efcc] signed array count.
 // TU 19's updater is called by AdjustGameTime in vox.cpp (TU 16).
 // It reads a count at +0x680 and increments nonzero dwords in 0x68-byte records.
 void sub_0030110(void *records, U32 delta); // [V 0x21e24]
+void sub_0021f90(float seconds); // [V 0x12e70 caller; updates the VOX time threshold.]
 
 // Spin lock taken by every locked vox-action / vox-remap entry point (unk/memory.h idiom). [V]
 extern volatile int64_t g_1567840;

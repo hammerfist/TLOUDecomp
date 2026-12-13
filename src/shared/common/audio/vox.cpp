@@ -1408,6 +1408,22 @@ void AdjustGameTime(void *metadata, U32 id)
     Unk_SpinLockRelease(&g_1567840);
 }
 
+// @func 0x0021f90
+void sub_0021f90(float seconds)
+{
+    const uint32_t time = sub_070d3d0(&g_1622210);
+    typedef float VoxFloatVector __attribute__((vector_size(16)));
+    const VoxFloatVector scaledValue = {seconds * 300.0f, 0, 0, 0};
+    const int32_t scaled = __builtin_ia32_cvttss2si(scaledValue);
+    const uint32_t candidateBits = (uint32_t)scaled + time - 0x4b0;
+    const int32_t candidate = (int32_t)candidateBits;
+    const int32_t normalized = candidate == 0 ? 1 : candidate;
+    const int32_t current = (int32_t)g_001566d68;
+    if (normalized > current) {
+        g_001566d68 = (uint32_t)normalized;
+    }
+}
+
 // @func 0x0023970
 bool sub_0023970(Process *process, void *pData)
 {
