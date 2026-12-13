@@ -1332,6 +1332,8 @@ int sub_039bfc0(void* mgr);
 class Unk_NetHelper_14b2980;
 extern Unk_NetHelper_14b2980 g_1520050;
 bool sub_0411e40(Unk_NetHelper_14b2980*) __asm__("_ZN21Unk_NetHelper_14b29808IsActiveEv");
+// Appended by night-b for tasks/tension.cpp: net-event.cpp (TU 418), send the tension level [V abi].
+void sub_03db550(U32 level);   // 0x3db550
 #endif // UNK_GAME_NET_H
 
 // TU 405 reads clan data to populate the timed menu panels.

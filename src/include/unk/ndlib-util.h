@@ -760,3 +760,6 @@ void sub_0bee310(ResolvedLook *r, uint32_t seed, uint32_t b, uint32_t lookId, co
 void sub_0bf8890(Unk_Bitmap2d128 *self);                                                    // 0xbf8890 clear
 void sub_0bfc960(Unk_Bitmap2d128 *out, const Unk_Bitmap2d128 *in, uint32_t n);              // 0xbfc960 filtered copy [I]
 // ---- end play-7 ----
+// TU 1375 (path unknown), appended by night-b for tasks/tension.cpp: float i of the table at
+// 0x1a7f6f8 (signed index: movsxd) [V 0xbc8b20].  Role UNRESOLVED.
+float sub_0bc8b20(int32_t index);   // 0xbc8b20

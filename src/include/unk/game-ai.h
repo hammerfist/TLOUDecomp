@@ -2354,4 +2354,7 @@ extern U8  g_15e19c4;                                  // [V 0x6ba289] when set,
 bool sub_00c9e40(Unk_NpcManager* self);   // 0xc9e40
 // ---- end play-8 ----
 
+// Appended by night-b for tasks/tension.cpp (TU 628): npc-manager.cpp handle of NPC index i
+// (rax:rdx), same prototype as unk/melee-magnet.h's [V 0x649fc6].
+Unk_ProcessHandle sub_00d1380(Unk_NpcManager* pMgr, U32 index);   // 0xd1380
 #endif // UNK_GAME_AI_H
