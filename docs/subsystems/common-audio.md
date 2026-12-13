@@ -692,3 +692,10 @@ The script entry `0x81290` discards its return value. It retains its address-
 based name. ABI review found no contradiction. The TU compiles; objdiff reports
 `MISMATCH` (143-byte object versus 137-byte original, with zero differing
 overlapping bytes). No behavioral verification was run.
+
+`sub_00224c0` clears `g_001568008` and tail-calls the process-tree walk on
+`g_1769bb0.field_120` with `sub_0022310`; its body matches `sub_0022350` and
+`sub_0022380`. No callers are recorded, so it retains its address-based name.
+ABI review found no contradiction. The TU compiles; objdiff reports `MISMATCH`
+(both objects are 47 bytes, with 8 differing bytes in the relocation/load
+sequence). No behavioral verification was run.

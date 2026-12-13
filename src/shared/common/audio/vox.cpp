@@ -1722,6 +1722,14 @@ void sub_0022430(void)
     Unk_SpinLockRelease(&g_1567840);
 }
 
+// @func 0x00224c0
+// Clears the shared VOX state block and tail-calls the process walk.
+void sub_00224c0(void)
+{
+    sub_00301d0(g_001568008, 0);
+    sub_0a7a750(&g_1769bb0, g_1769bb0.field_120, sub_0022310, 0);
+}
+
 // @func 0x0020290
 // Tail thunk that seeds the state block with seed 0.
 void sub_0020290(void)
