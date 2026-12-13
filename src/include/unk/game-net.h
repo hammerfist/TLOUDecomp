@@ -1497,3 +1497,27 @@ int  sub_03e3300(void* mgr, int index);        // 0x3e3300 (as declared in net-m
 void sub_03e7110(U32 msg, const void* pData, U32 size);   // 0x3e7110 (TU 422) send to every match-session member
 void sub_03e71a0();                            // 0x3e71a0 (TU 422) publish the local member data (as in net-menu.h)
 // ---- end opus-night ----
+// ---- opus-night: TU 443 (tu_0443.cpp) ----
+// t1ps4/src/game/net/lobby-flow.cpp entry points tail-called by the TU 443 dialog
+// handlers [V abi: no arguments read; results unused].
+void sub_03bc2a0();   // 0x3bc2a0
+void sub_03bf460();   // 0x3bf460
+void sub_03c02b0();   // 0x3c02b0
+void sub_03c0c40();   // 0x3c0c40
+void sub_03c1340();   // 0x3c1340
+// custom-player-manager.cpp, called on g_15d38c0 [V abi].
+void sub_03eab30(void* pMgr, U32 a);   // 0x3eab30
+void sub_03eac00(void* pMgr);          // 0x3eac00
+void sub_03eace0(void* pMgr, U32 a);   // 0x3eace0
+// TU 443: dialog handlers (function pointers stored by lobby-flow.cpp) and a 16-entry member-id
+// set (sub_0416250 is also declared in net-menu.h with the same prototype).
+struct Unk_LobbyDialogResult;
+void sub_0416140(const Unk_LobbyDialogResult* pResult);
+void sub_0416150(const Unk_LobbyDialogResult* pResult);
+void sub_0416160(const Unk_LobbyDialogResult* pResult);
+void sub_0416170(Unk_LobbyDialogResult* pResult);
+void sub_0416230(void* pSet);                                   // clear
+void sub_0416250(void* state, uint32_t id, int value);          // add (value != 0) or remove id
+bool sub_04162d0(const void* pSet, uint32_t id);                // contains
+bool sub_0416300(const void* pSet, Unk_NetSession* pSession);   // every session member in the set
+// ---- end opus-night TU 443 ----

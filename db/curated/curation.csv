@@ -6847,6 +6847,14 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x04145c0,,,,t1ps4/game/net,src/t1ps4/game/net/net-character-event-handler.cpp,reconstructed,emulation-tested,,o55-gnet-2,"role: Unk_NetCharacterAnimCtrl::GetIndices {0,0,1,0,1}; build: MISMATCH (vmovaps vs vmovups only, compiler-only)",2026-12-10T15:35:39
 0x04145e0,Unk_NetCharacterAnimCtrl::GetController,string-evidence,,t1ps4/game/net,src/t1ps4/game/net/net-character-event-handler.cpp,reconstructed,emulation-tested,medium,o55-gnet-2,"role: animate controller slot +0x20, returns NetCharacter +0xc3b8; name: own assert function name 'GetController' (m_pNetCharacter); build: MATCH* (clang 3.8.1)",2026-12-10T15:35:39
 0x0414640,,,,t1ps4/game/net,src/t1ps4/game/net/net-character-event-handler.cpp,matched,byte-matched,,o55-gnet-2,role: Unk_NetCharacterAnimCtrl slot +0x28 returns NULL; build: MATCH,2026-12-10T15:35:36
+0x0416140,,,,,src/unsorted/tu_0443.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:28:29
+0x0416150,,,,,src/unsorted/tu_0443.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:28:29
+0x0416160,,,,,src/unsorted/tu_0443.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:28:29
+0x0416170,,,,,src/unsorted/tu_0443.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:28:29
+0x0416230,,,,,src/unsorted/tu_0443.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:28:29
+0x0416250,,,,,src/unsorted/tu_0443.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:28:29
+0x04162d0,,,,,src/unsorted/tu_0443.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:28:29
+0x0416300,,,,,src/unsorted/tu_0443.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:28:29
 0x04182f0,,,,game/net,src/t1ps4/game/net/net-info.cpp,reconstructed,emulation-tested,medium,o55-gply-20,role: accessor of the net game state object g_15dee08 (Unk_NetInfo); build: MISMATCH (clang 3.8.1; adjacent dword clears +0xfc/+0x100 merged into one qword),2026-12-11T20:41:39
 0x0418400,,,,game/net,src/t1ps4/game/net/net-info.cpp,reconstructed,emulation-tested,high,o55-gply-20,role: accessor of the net game state object g_15dee08 (Unk_NetInfo); build: MATCH* (clang 3.8.1),2026-12-11T20:41:39
 0x0418430,,,,game/net,src/t1ps4/game/net/net-info.cpp,matched,byte-matched,high,o55-gply-20,role: accessor of the net game state object g_15dee08 (Unk_NetInfo); build: MATCH (clang 3.8.1),2026-12-11T20:41:29
