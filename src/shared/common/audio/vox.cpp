@@ -1294,6 +1294,14 @@ const void *sub_0021800(U32 id)
     return module;
 }
 
+void CacheCharacterDeathSounds(void *metadata, U32 id);
+
+// @func 0x0021820
+void sub_0021820(U32 id)
+{
+    CacheCharacterDeathSounds(g_001567a00, id);
+}
+
 // @func 0x0023970
 bool sub_0023970(Process *process, void *pData)
 {

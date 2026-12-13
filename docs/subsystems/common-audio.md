@@ -546,6 +546,12 @@ address-based helper compiles; objdiff reports a size-only `MISMATCH` (36-byte
 object versus 27-byte original, with no differing overlapping bytes). ABI
 review found no contradiction. No behavioral verification was run.
 
+`sub_0021820` tail-calls `CacheCharacterDeathSounds(g_001567a00, id)`. Its
+14-byte object has no differing overlapping bytes from the 16-byte original;
+the size-only mismatch comes from the shorter argument move. ABI review found
+no contradiction. The callee remains unreconstructed and no behavioral
+verification was run.
+
 `sub_0020fe0` tail-calls `FillOncePerCombatMemory` with `g_001567a00`. Its
 12-byte object matches the original, including both relocations when the
 callee is mapped to `0x20ff0`. The callee remains unreconstructed.
