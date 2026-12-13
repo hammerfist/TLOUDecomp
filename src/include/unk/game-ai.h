@@ -2603,3 +2603,25 @@ Unk_AiEntity* sub_021a9a0(void* pKnowledge);   // 0x21a9a0 end (the list sentine
 void sub_00b3000(Character* pNpc);                      // 0xb3000
 void sub_01aba50(void* pObj, Unk_NavPoly* pPoly);       // 0x1aba50 (pObj = Infected +0x44b8)
 #endif // UNK_GAME_AI_H_INFECTED
+
+// ---------------------------------------------------------------------------
+// Appended by opus-night for ai/skill/follow-skill.cpp (TU 277).  Argument registers [V abi];
+// roles [I] unless noted.
+// ---------------------------------------------------------------------------
+#ifndef UNK_GAME_AI_H_FOLLOW_SKILL
+#define UNK_GAME_AI_H_FOLLOW_SKILL
+// buddy-combat-logic.cpp (TU 218, not reconstructed): the NPC's buddy combat logic, the first
+// pointer of the look/aim holder (+0xf78; Unk_NpcBuddyLookAim reads +0x08).  Byte +0x00 bit 6 is
+// tested before sub_01bd520 [V 0x24d712].
+static inline void* Unk_NpcBuddyCombatLogic(const Character* pNpc)
+{
+    void* const* pHolder = *(void* const* const*)((const U8*)pNpc + 0xf78);
+    return pHolder ? *pHolder : NULL;
+}
+void sub_01b7180(void* pLogic, Character* pNpc);                          // 0x1b7180 update [I]
+bool sub_01bd9e0(void* pLogic, Character* pNpc, Unk_Vec4* pOut);          // 0x1bd9e0 a body position to move to [I]
+bool sub_01bd520(void* pLogic, Character* pNpc, const ProcessSnapshot* pLeader,
+                 const void* pGiveParams);                                // 0x1bd520 fills a BehaviorGive parameter block [I]
+// ai-game-util.cpp (TU 119): called from FollowSkill::OnExit [V abi 1 argument].
+void sub_0108a70(Character* pNpc);                                        // 0x108a70
+#endif // UNK_GAME_AI_H_FOLLOW_SKILL

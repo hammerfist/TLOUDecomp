@@ -415,3 +415,29 @@ struct Unk_MeleeAdvanceConfig
     bool                            m_bloaterCharge;   // +0x19 [V][N]
 };
 Behavior* CreateMeleeAdvanceBehavior(const Unk_MeleeAdvanceConfig* pConfig);   // 0x11bd50 [N]
+
+// ---------------------------------------------------------------------------
+// Appended by opus-night for ai/skill/follow-skill.cpp (TU 277).
+// BehaviorGive (behavior-give.cpp TU 145; type id 0x158cbc6b, 0xd8 bytes) is declared file-locally
+// in behavior-give.cpp.  FollowSkill keeps a parameter block at +0x80 and starts the behaviour from
+// it [V 0x24ce95, 0x24df74].  These two views repeat what it uses: the parameter block (the layout of
+// BehaviorGive::Params there; constructor 0x1170e0) and the constructor 0x117140.  Proposal: move
+// BehaviorGive's class declaration here and replace both views with it.
+// ---------------------------------------------------------------------------
+struct Unk_GiveParams   // 0x18 bytes
+{
+    U32 m_typeId;       // +0x00 [V] 0x158cbc6b
+    U32 field_04;       // +0x04 [V]
+    U32 field_08;       // +0x08 [V]
+    U32 field_0c;       // +0x0c [V]
+    U8  field_10 : 1;   // +0x10 bit 0 [V]
+    U8  pad_10 : 7;
+    U8  pad_11[7];
+    Unk_GiveParams();   // 0x1170e0 (BehaviorGive::Params::Params)
+};
+class Unk_GiveBehavior : public Behavior
+{
+public:
+    Unk_GiveBehavior(const void* pRawParams);   // 0x117140 (BehaviorGive::BehaviorGive)
+    U8 field_38[0xa0];                          // +0x38 members of BehaviorGive (behavior-give.cpp); 0xd8 [V new 0xd8]
+};

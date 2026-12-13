@@ -3770,6 +3770,65 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x024c900,,,,t1ps4/game/ai/skill,src/t1ps4/game/ai/skill/flank-skill.cpp,reconstructed,emulation-tested,,o55-gai-15,role: Cover OnExit DestroyChildBehavior; build: MATCH*,2026-12-11T21:35:16
 0x024c920,Unk_FlankCoverState::Eval,string-evidence,,t1ps4/game/ai/skill,src/t1ps4/game/ai/skill/flank-skill.cpp,reconstructed,compiles,medium,o55-gai-15,"role: Cover Eval (assert function 'Eval' line 0x207): role 1/2 coordination, restart cover, go Advance on timers; keeps the original NULL read of the child's reason; build: MISMATCH (block layout, stack slots)",2026-12-11T21:35:08
 0x024ce10,,,,t1ps4/game/ai/skill,src/t1ps4/game/ai/skill/flank-skill.cpp,reconstructed,compiles,,o55-gai-15,"role: static initialiser (times 0/150/300/300, Advance and Cover descriptors); build: MISMATCH (scheduling)",2026-12-11T21:35:08
+0x024ce80,FollowSkill::FollowSkill,string-evidence,,,src/t1ps4/game/ai/skill/follow-skill.cpp,reconstructed,compiles,,opus-night,constructor: passes the string 'FollowSkill' to the Unk_Skill base constructor,2026-12-13T07:25:57
+0x024cec0,,,,,src/t1ps4/game/ai/skill/follow-skill.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:25:57
+0x024cef0,,,,,src/t1ps4/game/ai/skill/follow-skill.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:25:57
+0x024cf00,,,,,src/t1ps4/game/ai/skill/follow-skill.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:25:57
+0x024cf50,,,,,src/t1ps4/game/ai/skill/follow-skill.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:25:57
+0x024d000,,,,,src/t1ps4/game/ai/skill/follow-skill.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:25:57
+0x024d0b0,,,,,src/t1ps4/game/ai/skill/follow-skill.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:25:57
+0x024d1b0,,,,,src/t1ps4/game/ai/skill/follow-skill.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:25:57
+0x024d2f0,,,,,src/t1ps4/game/ai/skill/follow-skill.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:25:57
+0x024d310,FollowSkill::ShouldFollow,string-evidence,,,src/t1ps4/game/ai/skill/follow-skill.cpp,reconstructed,compiles,,opus-night,"assert function name 'ShouldFollow' with follow-skill.cpp path, lines 0x106/0x107",2026-12-13T07:25:57
+0x024d420,,,,,src/t1ps4/game/ai/skill/follow-skill.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:25:57
+0x024d440,,,,,src/t1ps4/game/ai/skill/follow-skill.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:25:57
+0x024d460,,,,,src/t1ps4/game/ai/skill/follow-skill.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:25:57
+0x024d470,,,,,src/t1ps4/game/ai/skill/follow-skill.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:25:57
+0x024d480,,,,,src/t1ps4/game/ai/skill/follow-skill.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:25:57
+0x024d5f0,,,,,src/t1ps4/game/ai/skill/follow-skill.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:25:57
+0x024d750,,,,,src/t1ps4/game/ai/skill/follow-skill.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:25:57
+0x024d770,,,,,src/t1ps4/game/ai/skill/follow-skill.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:25:57
+0x024d810,,,,,src/t1ps4/game/ai/skill/follow-skill.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:25:57
+0x024d820,,,,,src/t1ps4/game/ai/skill/follow-skill.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:25:57
+0x024d860,,,,,src/t1ps4/game/ai/skill/follow-skill.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:25:57
+0x024d8a0,,,,,src/t1ps4/game/ai/skill/follow-skill.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:25:57
+0x024d8e0,,,,,src/t1ps4/game/ai/skill/follow-skill.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:25:57
+0x024d920,,,,,src/t1ps4/game/ai/skill/follow-skill.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:25:57
+0x024d960,,,,,src/t1ps4/game/ai/skill/follow-skill.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:25:57
+0x024d9a0,,,,,src/t1ps4/game/ai/skill/follow-skill.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:25:57
+0x024d9c0,,,,,src/t1ps4/game/ai/skill/follow-skill.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:25:57
+0x024d9e0,,,,,src/t1ps4/game/ai/skill/follow-skill.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:25:57
+0x024da10,,,,,src/t1ps4/game/ai/skill/follow-skill.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:25:57
+0x024da20,,,,,src/t1ps4/game/ai/skill/follow-skill.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:25:57
+0x024da30,,,,,src/t1ps4/game/ai/skill/follow-skill.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:25:57
+0x024da40,,,,,src/t1ps4/game/ai/skill/follow-skill.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:25:57
+0x024da50,,,,,src/t1ps4/game/ai/skill/follow-skill.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:25:57
+0x024daf0,,,,,src/t1ps4/game/ai/skill/follow-skill.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:25:57
+0x024db10,,,,,src/t1ps4/game/ai/skill/follow-skill.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:25:57
+0x024db80,,,,,src/t1ps4/game/ai/skill/follow-skill.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:25:57
+0x024db90,,,,,src/t1ps4/game/ai/skill/follow-skill.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:25:57
+0x024dba0,,,,,src/t1ps4/game/ai/skill/follow-skill.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:25:57
+0x024dbb0,,,,,src/t1ps4/game/ai/skill/follow-skill.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:25:57
+0x024dbc0,,,,,src/t1ps4/game/ai/skill/follow-skill.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:25:57
+0x024dc30,,,,,src/t1ps4/game/ai/skill/follow-skill.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:25:57
+0x024dc50,,,,,src/t1ps4/game/ai/skill/follow-skill.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:25:57
+0x024df30,,,,,src/t1ps4/game/ai/skill/follow-skill.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:25:57
+0x024df40,,,,,src/t1ps4/game/ai/skill/follow-skill.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:25:57
+0x024df50,,,,,src/t1ps4/game/ai/skill/follow-skill.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:25:57
+0x024e010,,,,,src/t1ps4/game/ai/skill/follow-skill.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:25:57
+0x024e030,,,,,src/t1ps4/game/ai/skill/follow-skill.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:25:57
+0x024e0a0,,,,,src/t1ps4/game/ai/skill/follow-skill.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:25:57
+0x024e0b0,,,,,src/t1ps4/game/ai/skill/follow-skill.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:25:57
+0x024e0c0,,,,,src/t1ps4/game/ai/skill/follow-skill.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:25:57
+0x024e240,,,,,src/t1ps4/game/ai/skill/follow-skill.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:25:57
+0x024e2b0,,,,,src/t1ps4/game/ai/skill/follow-skill.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:25:57
+0x024e400,,,,,src/t1ps4/game/ai/skill/follow-skill.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:25:57
+0x024e410,,,,,src/t1ps4/game/ai/skill/follow-skill.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:25:57
+0x024e420,,,,,src/t1ps4/game/ai/skill/follow-skill.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:25:57
+0x024e4b0,,,,,src/t1ps4/game/ai/skill/follow-skill.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:25:57
+0x024e510,,,,,src/t1ps4/game/ai/skill/follow-skill.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:25:57
+0x024e5e0,,,,,src/t1ps4/game/ai/skill/follow-skill.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:25:57
+0x024e9b0,,,,,src/t1ps4/game/ai/skill/follow-skill.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:25:57
 0x0253780,,,Unk_Skill::Unk_Skill(const char* name),,src/t1ps4/game/ai/skill/skill.cpp,reconstructed,compiles,,opus55-speech-1,"AI skill base constructor (39 callers, e.g. NetSkill::NetSkill): vtable 0x14981e0, inlined FSM constructor (zeroes +0x10..+0x68, vtable 0x14982b0 at +8), skill num 0x29 (DC::kAiArchetypeSkillCount), flags cleared, name +0x70, StringToStringId(name, true) +0x78, owner +0x68 = NULL. MISMATCH: zeroing not merged into ymm stores by clang 3.8.1",2026-12-09T04:28:58
 0x0253800,Unk_Skill::Init,string-evidence,"void Unk_Skill::Init(Unk_Archetype* pOwner, int32_t skillNum)",,src/t1ps4/game/ai/skill/skill.cpp,reconstructed,compiles,,opus55-speech-1,"evidence: assert function name 'Init', expr 'm_skillNum == DC::kAiArchetypeSkillCount', msg 'Attempt to reinitialize skill %s (skill num %d)' (line 0x17) in skill.cpp. Sets skill num and owner, SetHighPriority(bit 17), FSM InitRaw(this, max(slot 0x70, 0x20), 0), tail slot 0x10(owner)",2026-12-09T04:28:58
 0x02538f0,Unk_Skill::SetHighPriority,string-evidence,void Unk_Skill::SetHighPriority(bool highPriority),,src/t1ps4/game/ai/skill/skill.cpp,reconstructed,compiles,,opus55-speech-1,"evidence: assert function name 'SetHighPriority', expr '!""Attempt to set a skill to high priority that has no high-priority def in DC""' (0x4d); archetype.h GetInfo assert 'm_pInfo' (0x24) inlined (owner +0x1040). Sets bit 16 when info+0x20 list (0x18-byte entries) has this skill with +0x10 == 1. MISMATCH: register allocation",2026-12-09T04:28:58

@@ -15,6 +15,7 @@
 
 struct Unk_Npc;   // the NPC that owns the skill (unk/behavior.h; layout with npc.cpp, TU 105)
 struct Unk_Event; // ndlib event (unk/process.h)
+struct Unk_FollowSettings;   // follow settings (unk/game-ai.h; npc-follow.cpp TU 112)
 
 // ---------------------------------------------------------------------------
 // Archetype info (archetype.h, inlined): the owner's m_pInfo at +0x1040 [N 'm_pInfo', assert
@@ -91,7 +92,11 @@ public:
     virtual void vf_50(Unk_Npc* pNpc, Unk_Event* pEvent) {}
     virtual bool vf_58() { return true; }                              // +0x58 0x2426c0
     virtual bool vf_60() { return true; }                              // +0x60 0x241270
-    virtual uint32_t vf_68() { return 0; }                             // +0x68 0x241280 (xor eax; type [I])
+    // +0x68 0x241280 (xor eax): follow settings of the owner.  Parameters (npc, settings) and the
+    // bool result [V FollowSkill's three calls through the slot (0x24cfd8, 0x24d363, 0x24d51e) and
+    // its override 0x24cef0]; changed from `uint32_t vf_68()` by opus-night (no other override or
+    // caller).
+    virtual bool vf_68(Unk_Npc* pNpc, Unk_FollowSettings* pOut) { return false; }
     virtual uint32_t vf_70() { return 0x20; }                          // +0x70 0x241290 state size for the machine (Init)
     virtual const char* GetStateName() { return ""; }                  // +0x78 0x24b770 [I name]
     virtual void vf_80() {}                                            // +0x80 0x243c20
