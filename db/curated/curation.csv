@@ -13646,6 +13646,11 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0646e90,,,,game/render,src/unsorted/tu_0623.cpp,reconstructed,compiles,,render-51,,2026-12-11T23:13:23
 0x0646f30,,,,game/render,src/unsorted/tu_0623.cpp,reconstructed,compiles,,render-51,,2026-12-11T23:13:23
 0x0646f40,,,,game/render,src/unsorted/tu_0623.cpp,reconstructed,compiles,,render-51,,2026-12-11T23:13:23
+0x0646f50,,,,,src/unsorted/tu_0624.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:30:30
+0x0646f90,,,,,src/unsorted/tu_0624.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:30:30
+0x0646ff0,,,,,src/unsorted/tu_0624.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:30:30
+0x06470f0,,,,,src/unsorted/tu_0624.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:30:30
+0x0647140,,,,,src/unsorted/tu_0624.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:30:30
 0x06471b0,Resetter::$TypeFactory,string-evidence,,,,named,none,high,lead,"evidence: type record 0x1600490 built at 0x6486cf by sub_0beb8e0(rec,name,SID(name),factory,0x10000,SID(parent=Process)); record layout +0x10 sid,+0x18 parent sid,+0x60 arg4,+0x68 factory,+0x70 name",2026-12-08T07:20:16
 0x06471f0,Resetter::WaitForPlayGo::$StateFactory,string-evidence,,,,named,none,high,lead,"evidence: state record 0x1600520 built at 0x64871b by sub_001b9a0(rec,'Resetter','WaitForPlayGo',factory,SID,prio); layout +0 class name,+8 state name,+0x10 factory,+0x18 sid,+0x1c prio",2026-12-08T07:20:16
 0x0647240,Resetter::WaitForLevels::$StateFactory,string-evidence,,,,named,none,high,lead,"evidence: state record 0x1600540 built at 0x648751 by sub_001b9a0(rec,'Resetter','WaitForLevels',factory,SID,prio); layout +0 class name,+8 state name,+0x10 factory,+0x18 sid,+0x1c prio",2026-12-08T07:20:16

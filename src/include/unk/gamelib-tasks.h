@@ -78,7 +78,7 @@ struct Unk_TaskNodeInfo        // [V 0x837100, 0x837300]
     U32        field_00;
     StringId32 m_kind;     // +0x04 [V] 0x195341cf (switch level), 0xf114b39d (no completion process); else process type id
     U32        field_08;   // +0x08 [V 0x648d90] bit 1: skipped by the chapter collector (task.cpp, TU 626)
-    U32        pad_0c;
+    StringId32 field_0c;   // +0x0c [V 0x64716a] DC record id looked up in module +0x2f94 (TU 624)
     U32        field_10;   // +0x10 [V] non-zero: second level name (0x837100)
 };
 struct Unk_ScriptLambda;

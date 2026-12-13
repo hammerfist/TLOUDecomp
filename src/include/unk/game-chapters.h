@@ -61,3 +61,10 @@ extern bool g_1569428, g_1569429;
 
 Unk_TaskNode* sub_0646f90();
 void sub_06489a0(int mode, Unk_StoryId story, int index);
+
+// ---- opus-night: TU 624 (tu_0624.cpp) ----
+// Fraction (0..1) of the counted task subnodes of a story that are complete (sub_0837ad0).
+float sub_0646ff0(Unk_StoryId story);                           // 0x646ff0
+// Sum of the DC value +0x24 over the complete subnodes of a task node (visitor sub_0647140).
+float sub_06470f0(Unk_TaskNode* pNode);                         // 0x6470f0
+bool  sub_0647140(void* a, U32 b, void* pUser);                 // 0x647140 Unk_TaskVisitFn

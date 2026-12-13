@@ -31,7 +31,8 @@ class Unk_GameIface            // object whose pointer is the first qword of g_1
 {
 public:
     virtual void vf_00();  virtual void vf_08();  virtual void vf_10();  virtual void vf_18();
-    virtual void vf_20();  virtual void vf_28();
+    virtual bool vf_20();                         // +0x20 [V] bool result tested by TU 624 (0x646fb2)
+    virtual void vf_28();
     virtual bool vf_30();                         // +0x30 [V] bool result tested by SaveManager::Request (0x80a110)
     virtual bool vf_38();                         // +0x38 [V] read by EntitySpawner init (0x7970c0)
     virtual bool vf_40();                         // +0x40 [V] bool result tested by sub_01ad4b0 (0x1ad4f8)
