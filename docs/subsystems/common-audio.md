@@ -591,6 +591,14 @@ helper compiles; objdiff reports a size-only `MISMATCH` (81-byte object versus
 79-byte original, with no differing overlapping bytes). ABI review found no
 contradiction. No behavioral verification was run.
 
+`sub_0022310` always returns true. When the process dword at `+0x30` equals
+`0x06981cdd`, it passes the low 32 bits of callback data through
+`sub_0be8910` and calls `sub_001f170` on the block at process `+0x3a0`. The
+callback retains its address-based name. ABI review found no contradiction.
+The TU compiles; objdiff reports a size-only `MISMATCH` (51-byte object versus
+52-byte original, zero differing overlapping bytes). No behavioral
+verification was run.
+
 `sub_0020fe0` tail-calls `FillOncePerCombatMemory` with `g_001567a00`. Its
 12-byte object matches the original, including both relocations when the
 callee is mapped to `0x20ff0`. The callee remains unreconstructed.

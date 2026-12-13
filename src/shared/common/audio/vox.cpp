@@ -20,6 +20,7 @@
 #include "unk/sfx-process.h" // Unk_1622210, sub_0707190, sub_070d3d0
 #include "unk/ndlib-io.h" // PrefetchFile, g_1525260
 #include "unk/movie.h" // g_181dc20, sub_0af1550
+#include "unk/level.h" // sub_0be8910
 #include "unk/startup.h" // IsVoxLineInBank
 
 static char g_001566c30[0x100];
@@ -1653,6 +1654,17 @@ void sub_00220d0(uint8_t unused)
     SyncVoxVoice();
     sub_00301d0(g_001568008, 0);
     sub_0a7a750(&g_1769bb0, g_1769bb0.field_120, sub_0022310, 0);
+}
+
+// @func 0x0022310
+// Refreshes the VOX lookup block for matching process types.
+bool sub_0022310(Process *process, void *pData)
+{
+    if (*(const uint32_t *)((const uint8_t *)process + 0x30) == 0x06981cdd) {
+        const uint32_t characterType = sub_0be8910((uint32_t)(uintptr_t)pData);
+        sub_001f170((uint8_t *)process + 0x3a0, characterType);
+    }
+    return true;
 }
 
 // @func 0x0020290
