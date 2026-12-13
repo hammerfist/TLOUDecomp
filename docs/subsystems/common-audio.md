@@ -699,3 +699,8 @@ overlapping bytes). No behavioral verification was run.
 ABI review found no contradiction. The TU compiles; objdiff reports `MISMATCH`
 (both objects are 47 bytes, with 8 differing bytes in the relocation/load
 sequence). No behavioral verification was run.
+`sub_00224f0` tail-dispatches `sub_0022500` with `g_001567a00`. Its known
+caller at `0x70a5f0` ignores the result. The address-based thunk compiles and
+objdiff reports `MATCH` for all 12 bytes after mapping the callee to `0x22500`
+(both relocations verified). `sub_0022500` remains unreconstructed; no
+behavioral verification was run.

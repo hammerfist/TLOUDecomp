@@ -344,6 +344,7 @@ uint8_t* sub_0022040(void); // returns &g_001566d4c [V 0x22040]
 void sub_00220d0(uint8_t mode);
 void sub_0022350(void); // TU 16 script entry: clears VOX state and walks processes [V 0x22350]
 void sub_0022430(void); // TU 16 script entry: locks and synchronizes VOX metadata [V 0x22430]
+void sub_00224f0(void); // TU 16 metadata sync thunk called from TU 725 [V 0x224f0]
 // TU 16 synchronization helpers called by sub_00220d0 [V 0x222ba/0x222cc/0x222da/0x222f6].
 void* sub_002e770(void* table, U32 key, const void* value, U32 flags);
 void sub_00301d0(void* state, U32 value);

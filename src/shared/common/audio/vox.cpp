@@ -1730,6 +1730,13 @@ void sub_00224c0(void)
     sub_0a7a750(&g_1769bb0, g_1769bb0.field_120, sub_0022310, 0);
 }
 
+// @func 0x00224f0
+// Tail-dispatches metadata synchronization with the shared VOX block.
+void sub_00224f0(void)
+{
+    sub_0022500(g_001567a00);
+}
+
 // @func 0x0020290
 // Tail thunk that seeds the state block with seed 0.
 void sub_0020290(void)
