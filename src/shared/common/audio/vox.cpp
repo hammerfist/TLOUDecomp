@@ -19,9 +19,18 @@
 #include "unk/script.h" // sub_0bc4d50
 #include "unk/sfx-process.h" // Unk_1622210, sub_0707190, sub_070d3d0
 #include "unk/ndlib-io.h" // PrefetchFile, g_1525260
+#include "unk/movie.h" // g_181dc20, sub_0af1550
 #include "unk/startup.h" // IsVoxLineInBank
 
 static char g_001566c30[0x100];
+// Volatile retains reset writes while the other accessors remain unreconstructed.
+static volatile uint32_t g_001566700;
+static volatile uint32_t g_001566704;
+static volatile uint64_t g_001566708;
+static volatile uint32_t g_001566710;
+static volatile uint64_t g_001566718;
+static volatile uint32_t g_001566720;
+static volatile uint32_t g_001566df0;
 U32 s_voxNumCharacters; // [N] assertion text at 0x1ebb8
 Unk_VoxCharacter *s_voxCharacterTable; // [N] assertion text at 0x1ebb8
 
@@ -479,6 +488,7 @@ void sub_001fbd0(void)
 }
 
 bool sub_0023a10(Process *process, void *pData);
+bool sub_0023970(Process *process, void *pData);
 
 // @func 0x001fbe0
 // Walks the VoxTree with the vox-process flag callback.
@@ -1231,6 +1241,53 @@ void sub_002b520(void *entry, U32 mask, U32 expectedType, U32 selector)
             *flag = (*flag & updateMask) | setBits;
         }
     }
+}
+
+// @func 0x00216a0
+void sub_00216a0(void)
+{
+    sub_0a7a750(&g_1769bb0, g_1769bb0.field_120, sub_0023970, 0);
+    sub_0af1550(&g_181dc20, 0, false, false, 0.0f);
+    g_001566718 = 0;
+    g_001566708 = 0;
+    g_001566704 = 0;
+    g_001566700 = 0;
+    g_001566df0 = 0;
+    g_001566720 = 0;
+    g_001566710 = 0;
+    typedef float VoxStateChunk __attribute__((vector_size(32)));
+    const VoxStateChunk zeros = {0, 0, 0, 0, 0, 0, 0, 0};
+    volatile VoxStateChunk *state = (volatile VoxStateChunk *)g_0015678f0;
+    *(volatile VoxStateChunk *)((volatile uint8_t *)state + 0xf0) = zeros;
+    state[7] = zeros;
+    state[6] = zeros;
+    state[5] = zeros;
+    state[4] = zeros;
+    state[3] = zeros;
+    state[2] = zeros;
+    state[1] = zeros;
+    state[0] = zeros;
+    ClearOncePerCombatMemory(g_001567a00);
+}
+
+// @func 0x0023970
+bool sub_0023970(Process *process, void *pData)
+{
+    (void)pData;
+    if (*(const U32 *)((const uint8_t *)process + 0x30) == 0x06981cdd) {
+        Unk_BoxedValue p0, p1, p2, p3, result;
+        p0.m_value = 0;
+        p0.m_type = 0;
+        p1.m_value = 0;
+        p1.m_type = 0;
+        p2.m_value = 0;
+        p2.m_type = 0;
+        p3.m_value = 0;
+        p3.m_type = 0;
+        sub_0a71ca0(&result, 0, 0, 0xc3564d6e, process->m_pHandle,
+                    process->field_8c, &p0, &p1, &p2, &p3);
+    }
+    return true;
 }
 
 // @func 0x001f600

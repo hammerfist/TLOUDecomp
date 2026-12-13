@@ -556,3 +556,14 @@ remains unreconstructed.
 then the game-memory clear routine, and tail-calls `ClearShuffleMemory` with
 the same address. Its 43-byte object matches the original with all four
 relocations verified. The game and shuffle callees remain unreconstructed.
+
+`sub_00216a0` walks the VOX process tree with `sub_0023970`, clears the subtitle
+manager, zeros the observed VOX globals and 0x110-byte state block, then
+tail-calls `ClearOncePerCombatMemory` with `g_001567a00`. The state reset uses
+the same overlapping 32-byte stores seen in the disassembly. `sub_0023970`
+checks process type `0x06981cdd`; matching processes receive message
+`0xc3564d6e` with four zero-valued boxed arguments, and the callback returns
+true for either branch. Both functions retain address-based names. Their ABI
+checks found no contradictions and the TU compiles; objdiff reports size-only
+`MISMATCH` for both (`0x216a0`: 215 bytes versus 209; `0x23970`: 138 versus
+156). No behavioral verification was run.
