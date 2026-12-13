@@ -998,3 +998,16 @@
   for all 43 bytes with four relocations verified. No behavioral verification
   was run. No shared headers changed.
 - Implementation commit: `ad4b84b` (`Reconstruct TU16 memory clear dispatcher`).
+
+### TU 16 VOX state reset and callback at 0x216a0 / 0x23970
+
+- Reconstructed `sub_00216a0` to traverse the VOX process tree with a callback,
+  clear subtitle state and observed VOX globals/state, then tail-call
+  `ClearOncePerCombatMemory`. Added `sub_0023970`, which sends message
+  `0xc3564d6e` with four zero-valued boxed arguments to processes of type
+  `0x06981cdd` and returns true. Names remain address-based.
+- ABI checks found no contradictions. The TU compiles; objdiff reports
+  `MISMATCH` for both functions (`0x216a0`: 215 bytes versus 209; `0x23970`:
+  138 versus 156). No behavioral verification was run. No shared headers
+  changed.
+- Implementation commit: `b1816e8` (`Reconstruct TU16 VOX reset callback`).
