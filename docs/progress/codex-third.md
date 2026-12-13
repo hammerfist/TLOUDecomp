@@ -1097,3 +1097,17 @@
   size-only `MISMATCH` (81-byte object versus 79-byte original, zero differing
   overlapping bytes). No behavioral verification was run.
 - Implementation commit: `53d0db7` (`Reconstruct TU16 VOX time threshold updater`).
+
+### TU 16 two-id VOX dispatch at 0x21fe0
+
+- Reconstructed the two nonzero string-id checks, process-manager lookup,
+  `NdGameObject` downcast, and virtual dispatch through slots `+0x370` and
+  `+0x110`. The virtual method roles remain unresolved; the function keeps its
+  address-based name.
+- ABI review found no contradiction. The TU compiles; objdiff reports a
+  size-only `MISMATCH` (87-byte object versus 92-byte original, zero differing
+  overlapping bytes). No behavioral verification was run. The repository check
+  still reports two unrelated missing markers in another agent's cutscene file.
+- Implementation commit: `47651bc0ee4424e3cd54f59c452cca85d7e45767`
+  (`Reconstruct TU16 VOX string dispatch`).
+
