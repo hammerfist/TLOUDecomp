@@ -31,6 +31,9 @@ static volatile uint32_t g_001566710;
 static volatile uint64_t g_001566718;
 static volatile uint32_t g_001566720;
 static volatile uint32_t g_001566df0;
+static volatile uint32_t g_001566d68; // [V 0x21e29] conditionally increased by the supplied id.
+// [V 0x21e1a] sub_0030110 reads the count at +0x680 and 0x68-byte records.
+static uint8_t g_001568008[0x684];
 U32 s_voxNumCharacters; // [N] assertion text at 0x1ebb8
 Unk_VoxCharacter *s_voxCharacterTable; // [N] assertion text at 0x1ebb8
 
@@ -1318,12 +1321,91 @@ void sub_0021b20(void)
     CacheBootFiles(g_001567a00, 0);
 }
 
-void sub_0021cf0(void *metadata, U32 id);
+void AdjustGameTime(void *metadata, U32 id);
+void sub_002e430(void *ctx, U32 nameId, U32 typeId, U64 value);
 
 // @func 0x0021ce0
 void sub_0021ce0(U32 id)
 {
-    sub_0021cf0(g_001567a00, id);
+    AdjustGameTime(g_001567a00, id);
+}
+
+// @func 0x0021cf0
+void AdjustGameTime(void *metadata, U32 id)
+{
+    uint8_t *state = (uint8_t *)metadata;
+    Unk_SpinLockAcquire(&g_1567840);
+
+    uint8_t * volatile *slots = *(uint8_t * volatile **)(state + 8);
+    uint8_t * volatile *slotEnd = *(uint8_t * volatile **)(state + 0x38);
+    uint8_t * volatile *slot = slots;
+    if (slot != slotEnd) {
+        while (*slot == 0) {
+            ++slot;
+            if (slot == slotEnd) {
+                break;
+            }
+        }
+    }
+
+    uint8_t *current = *slot;
+    const int64_t selectedIndex = *(const int32_t *)(state + 0x44);
+    uint8_t *selected = slots[selectedIndex];
+    while (current != selected) {
+        if (current != 0) {
+            current = *(uint8_t * volatile *)current;
+            if (current != 0) {
+                continue;
+            }
+        }
+        current = slot[1];
+        ++slot;
+    }
+
+    uint8_t *records = *(uint8_t **)(state + 0x20);
+    *(uint8_t **)(state + 0x10) = records;
+    int32_t recordCount = *(const int32_t *)(state + 0x1c);
+    int64_t lastIndex = -1;
+    if (recordCount != 0) {
+        uint64_t remaining = (uint64_t)(int64_t)recordCount * 0x18;
+        uint8_t *record = records + 0x18;
+        do {
+            *(uint8_t **)(record - 0x18) = record;
+            *(uint8_t **)(record - 0x10) = record - 0x30;
+            record += 0x18;
+            remaining -= 0x18;
+        } while (remaining != 0);
+        lastIndex = (int64_t)(int32_t)((uint32_t)recordCount - 1);
+    }
+
+    *(uint64_t *)(records + 8) = 0;
+    *(uint64_t *)(records + lastIndex * 0x18) = 0;
+    const uint64_t clearBytes = (uint64_t)(int64_t)*(const int32_t *)(state + 0x44) << 3;
+    memset((void *)slots, 0, (size_t)clearBytes);
+
+    sub_0030110(g_001568008, id);
+    if (g_001566d68 != 0) {
+        g_001566d68 += id;
+    }
+
+    RECON_ASSERT(g_001567860 != 0, "g_sidVox != INVALID_STRING_ID",
+                 "c:/perforce/discbot02/t1ps4final-1.11/shared/src/common/audio/vox.cpp",
+                 "AdjustGameTime", 0xa1e);
+    RECON_ASSERT(g_001567870 != 0, "g_sidVoxIgc[0] != INVALID_STRING_ID",
+                 "c:/perforce/discbot02/t1ps4final-1.11/shared/src/common/audio/vox.cpp",
+                 "AdjustGameTime", 0xa1f);
+    RECON_ASSERT(g_001567864 != 0, "g_sidVoxMp != INVALID_STRING_ID",
+                 "c:/perforce/discbot02/t1ps4final-1.11/shared/src/common/audio/vox.cpp",
+                 "AdjustGameTime", 0xa20);
+
+    sub_0bbf910(sub_002e430, g_001567860, metadata);
+    for (int32_t i = 0; i < g_0015678b0; ++i) {
+        const U32 moduleId = *(const U32 *)((const uint8_t *)&g_001567870 + (size_t)i * 4);
+        sub_0bbf910(sub_002e430, moduleId, metadata);
+    }
+    sub_0bbf910(sub_002e430, g_001567864, metadata);
+
+    Unk_SpinLockRelease(&g_1567840);
 }
 
 // @func 0x0023970

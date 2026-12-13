@@ -564,10 +564,24 @@ is `MATCH*`: both relocations are present, with the target for the unreconstruct
 callee unverified. ABI review found no contradiction. No behavioral
 verification was run.
 
-`sub_0021ce0` tail-calls `sub_0021cf0(g_001567a00, id)`. The callee remains
-unreconstructed. ABI review found no contradiction; the 14-byte object has no
-differing overlapping bytes from the 16-byte original. No behavioral
-verification was run.
+`sub_0021ce0` tail-calls `AdjustGameTime(g_001567a00, id)`. ABI review found
+no contradiction; the 14-byte object has no differing overlapping bytes from
+the 16-byte original. No behavioral verification was run.
+
+`AdjustGameTime` (0x21cf0; name from its three assertion function strings)
+holds `g_1567840` while it follows the pointer slots at metadata `+8` through
+the end pointer at `+0x38`, following each nonnull link until it reaches the
+selected pointer indexed by metadata `+0x44`. It stores the record-area pointer
+from `+0x20` at `+0x10`, initializes the observed 0x18-byte links for the count
+at `+0x1c`, clears the list endpoints, and zeroes `index * 8` bytes from the
+slot array. It calls `sub_0030110(g_001568008, id)`, increments
+`g_001566d68` by `id` only when that global is already nonzero, asserts the
+base/IGC/multiplayer string IDs, then dispatches `sub_002e430` for those IDs
+under the same lock. The new `sub_0030110` declaration in `unk/common-audio.h`
+is based on its observed two arguments and record accesses. The TU compiles;
+objdiff reports a size-only `MISMATCH` (667-byte object versus 657-byte
+original, with no differing overlapping bytes). No behavioral verification
+was run.
 
 `sub_0020fe0` tail-calls `FillOncePerCombatMemory` with `g_001567a00`. Its
 12-byte object matches the original, including both relocations when the

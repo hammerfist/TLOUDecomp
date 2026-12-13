@@ -138,6 +138,10 @@ void VoxScriptObserver(void *self); // [V 0x2d450] initializes the VOX script ob
 extern U32* g_0015678b8; // [V 0x1efa7] lazily cached module id array.
 extern int32_t g_0015678c0; // [V 0x1efcc] signed array count.
 
+// TU 19's updater is called by AdjustGameTime in vox.cpp (TU 16).
+// It reads a count at +0x680 and increments nonzero dwords in 0x68-byte records.
+void sub_0030110(void *records, U32 delta); // [V 0x21e24]
+
 // Spin lock taken by every locked vox-action / vox-remap entry point (unk/memory.h idiom). [V]
 extern volatile int64_t g_1567840;
 // g_sidVox is also read by VoxTypesMatch; its initialization/owner remains unresolved.
