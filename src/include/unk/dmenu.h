@@ -164,4 +164,20 @@ Unk_DMenuNode* sub_0a28da0(Unk_DMenuNode* root, const char* name);
 // Menu root searched by name (bss 0x172e1a0; lea + load) [V 0x6f7a82, 0x6f8445].  Owner UNRESOLVED.
 extern Unk_DMenuNode* g_172e1a0;
 
+// ---- devmenu manager g_1568970 (appended by opus-night for tu_0029.cpp) ------------------------
+// t1ps4/game/devmenu.cpp (TU 74): empty in this build; the two game hooks of g_1568970.
+void sub_006ec40();
+// nd-dmenu.cpp (TU 1158, not reconstructed): base class of g_1568970, vtable 0x14ec2d8.  The
+// constructor sets +0x08 to 0x01010101, +0x10 to 10 and clears +0x0c..+0x37 [V 0xa305e0].
+class Unk_14ec2d8
+{
+public:
+    Unk_14ec2d8();                        // 0xa305e0
+    virtual ~Unk_14ec2d8() {}             // slots 0, 1 (empty in the derived class)
+    virtual void* vf_10(int32_t index);   // +0x10 0xa31750 [I] one of +0x28 / +0x30 by index
+    virtual void  vf_18();                // +0x18
+    virtual void  vf_20();                // +0x20
+    uint8_t m_08[0x30];                   // +0x08 [V ctor]
+};
+
 #endif // UNK_DMENU_H

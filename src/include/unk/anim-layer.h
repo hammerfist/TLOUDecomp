@@ -3966,3 +3966,6 @@ void       sub_09f8a20(void* pAnimControl, uint32_t layerId, uint32_t a, uint32_
 void       sub_09f9c90(void* pAnimControl, uint32_t layerId);                        // 0x9f9c90 [I] (result unused here)
 void       sub_0a1bc10(void*, void*, const void*, int32_t, int32_t);   // 0xa1bc10 stored at state layer +0x508
 void       sub_0a1bc60(void*, void*, const void*, int32_t, int32_t);   // 0xa1bc60 stored at state layer +0x510
+
+// ---- anim-data.cpp (TU 1079): appended by opus-night for tu_0714.cpp ----
+void StartUp();   // 0x9c70f0 [curated name] identity-matrix pool

@@ -768,3 +768,9 @@ float sub_0bc8b20(int32_t index);   // 0xbc8b20
 // 'uint32_t (uint32_t id)'; same prototype as unk/player-menu.h).  Infected compares the result for
 // the NPC's +0x260 id with 0x47332a86 to choose the "female" overlay.
 uint32_t sub_0bee150(uint32_t id);   // 0xbee150
+
+// ---- boxedvalue.cpp (TU 1386): appended by opus-night for tu_0714.cpp ----
+void Register(Unk_BoxableType *type);   // 0xbec560 [curated name]
+// Two game boxable-type descriptors registered by 0x6ed500 (.data; owner TU UNRESOLVED).
+extern Unk_BoxableType g_15205a8;
+extern Unk_BoxableType g_1520680;

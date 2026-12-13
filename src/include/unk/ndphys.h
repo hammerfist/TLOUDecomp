@@ -3905,4 +3905,7 @@ void        sub_090bcc0(RigidBody* pBody);                                  // 0
 const char* sub_0926920(int32_t surface, const void* pTable, bool b);           // 0x926920 TU 943: name of a surface [I]
 // ---- end play-2 ----
 
+// ---- collision-cast.cpp (TU 948): appended by opus-night for tu_0714.cpp ----
+void sub_09283c0(void* a0, uint64_t a1, uint64_t a2);   // 0x9283c0 empty
+
 #endif // UNK_NDPHYS_H

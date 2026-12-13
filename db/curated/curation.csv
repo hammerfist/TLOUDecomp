@@ -410,6 +410,11 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0036640,,,,t1ps4/game,src/t1ps4/game/particle-spawner-water.cpp,reconstructed,emulation-tested,,o55-gphy-1,role: inline NdLocatableObject::vf_1a0: returns 1.0f; build: MATCH* (constant-pool reloc),2026-12-10T15:36:11
 0x0036650,,,,t1ps4/game,src/t1ps4/game/particle-spawner-water.cpp,matched,byte-matched,,o55-gphy-1,role: inline NdLocatableObject::vf_1c8: empty; build: MATCH,2026-12-10T15:36:09
 0x0036660,,,,t1ps4/game,src/t1ps4/game/particle-spawner-water.cpp,reconstructed,compiles,,o55-gphy-1,role: static initialiser: register type ParticleSpawnerWater (parent ParticleSpawner) and alias PartSpawnerWater; build: MISMATCH (string-id call order/scheduling),2026-12-10T15:36:09
+0x0036720,,,,,src/unsorted/tu_0029.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:42:38
+0x0036730,,,,,src/unsorted/tu_0029.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:42:38
+0x0036740,,,,,src/unsorted/tu_0029.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:42:38
+0x0036750,,,,,src/unsorted/tu_0029.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:42:38
+0x0036760,,,,,src/unsorted/tu_0029.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:42:38
 0x0036790,,,void sub_0036790(U8*),t1ps4/game,src/t1ps4/game/character-util.cpp,matched,byte-matched,medium,o55-gply-3,role: clear a byte; no callers found (UNRESOLVED); build: MATCH (both compilers),2026-12-10T15:34:34
 0x0037240,,,void sub_0037240(Unk_CastJob*),t1ps4/game,src/t1ps4/game/character-util.cpp,reconstructed,compiles,medium,o55-gply-3,role: thunk to cast-job release sub_0927c10 (table slot 0x14e8698); build: MATCH*,2026-12-10T15:34:33
 0x0037890,,,void sub_0037890(...),t1ps4/game,src/t1ps4/game/character-util.cpp,matched,byte-matched,medium,o55-gply-3,"role: empty, 27 callers pass args (debug output compiled out [I]); build: MATCH (both compilers)",2026-12-10T15:34:34
@@ -14672,6 +14677,8 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x06ed3b0,,,,gamelib/feature,src/shared/gamelib/feature/feature-db-ref.cpp,reconstructed,emulation-tested,medium,o55-gspl-1,role: registers an edge database (g_1620260 / g_1620580); build: MATCH*,2026-12-09T15:05:09
 0x06ed3f0,,,,gamelib/feature,src/shared/gamelib/feature/feature-db-ref.cpp,reconstructed,emulation-tested,medium,o55-gspl-1,"role: unregisters an edge database (swap with last); build: MISMATCH (clang 3.8.1: Float3 load codegen differs (w lane y kept), register allocation, operand order)",2026-12-09T15:05:09
 0x06ed440,,,,gamelib/feature,src/shared/gamelib/feature/feature-db-ref.cpp,reconstructed,compiles,medium,o55-gspl-1,"role: clears transient edge/corner flag bits of all registered databases, empties the list; build: MISMATCH (clang 3.8.1: Float3 load codegen differs (w lane y kept), register allocation, operand order)",2026-12-09T15:05:05
+0x06ed4e0,,,,,src/unsorted/tu_0714.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:46:29
+0x06ed500,,,,,src/unsorted/tu_0714.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:46:29
 0x06ed540,,,,,src/unsorted/tu_0715.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T01:47:36
 0x06ed5a0,NdActorViewerObject::$TypeFactory,string-evidence,,,,named,none,high,lead,"evidence: type record 0x16205c0 built at 0x6f5802 by sub_0beb8e0(rec,name,SID(name),factory,0x80000,SID(parent=NdSimpleObject)); record layout +0x10 sid,+0x18 parent sid,+0x60 arg4,+0x68 factory,+0x70 name",2026-12-08T07:20:16
 0x06eedc0,NdActorViewerObject::~NdActorViewerObject,string-evidence,,,,named,none,medium,lead,evidence: vtable 0x14d74c0 slot 0 is the complete-object destructor (D1): slot 1 ends in a tail call to the deallocator sub_0c81050; vtable named by: type record 0x16205c0 name 'NdActorViewerObject' parent 'NdSimpleObject'; inlined constructor in factory sub_06ed5a0; sizeof=0x680,2026-12-08T07:20:16
