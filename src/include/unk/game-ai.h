@@ -2625,3 +2625,27 @@ bool sub_01bd520(void* pLogic, Character* pNpc, const ProcessSnapshot* pLeader,
 // ai-game-util.cpp (TU 119): called from FollowSkill::OnExit [V abi 1 argument].
 void sub_0108a70(Character* pNpc);                                        // 0x108a70
 #endif // UNK_GAME_AI_H_FOLLOW_SKILL
+// ---- opus-night: TU 113 (tu_0113.cpp, game/ai/simple, no path string) ----
+// Target of a SimpleNpc (cleared by SimpleNpc::SimpleNpc 0xed460): a process handle with a joint
+// index, or a fixed point.  Only these offsets are touched [V 0xe4f30..0xe5178].
+#ifndef UNK_GAME_AI_H_SIMPLE_TARGET
+#define UNK_GAME_AI_H_SIMPLE_TARGET
+#include "unk/bound-frame.h"   // Locator
+struct Unk_SimpleTarget
+{
+    Unk_ProcessHandleRec* m_pRec;    // +0x00 [V] handle record of the target object
+    U32                   m_id;      // +0x08 [V] its process id (Process +0x8c)
+    U32                   pad_0c;
+    I32                   m_joint;   // +0x10 [V] joint index; -1 = m_point, -2 = none
+    U32                   pad_14[3];
+    Unk_Vec4              m_point;   // +0x20 [V]
+};
+class NdGameObject;
+void      sub_00e4f30(Unk_SimpleTarget* pTarget);                                         // clear
+bool      sub_00e4f50(Unk_SimpleTarget* pTarget, NdGameObject* pObj, StringId32 jointId);  // joint by name
+bool      sub_00e4f90(Unk_SimpleTarget* pTarget, NdGameObject* pObj, I32 joint);           // joint by index
+bool      sub_00e4fb0(Unk_SimpleTarget* pTarget, const Unk_Vec4* pPoint);                  // fixed point
+bool      sub_00e4fd0(Unk_SimpleTarget* pTarget);                                         // none
+Unk_Vec4* sub_00e4fe0(Unk_Vec4* pOut, const Unk_SimpleTarget* pTarget, const Locator* pSpace,
+                      const Locator* pDefault);                                           // target position
+#endif // UNK_GAME_AI_H_SIMPLE_TARGET
