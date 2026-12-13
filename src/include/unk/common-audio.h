@@ -342,6 +342,11 @@ extern uint8_t g_001566d4c[];
 uint8_t* sub_0022040(void); // returns &g_001566d4c [V 0x22040]
 // TU 16 locked synchronization wrapper forwards its input low byte [V 0x220b0].
 void sub_00220d0(uint8_t mode);
+// TU 16 synchronization helpers called by sub_00220d0 [V 0x222ba/0x222cc/0x222da/0x222f6].
+void* sub_002e770(void* table, U32 key, const void* value, U32 flags);
+void sub_00301d0(void* state, U32 value);
+void SyncVoxVoice(void);
+bool sub_0022310(Process* process, void* pData);
 
 // TU 16 vox.cpp: state passed to sub_0c6f940 by sub_0020290; raw type remains opaque here.
 extern uint8_t g_001566c18[];

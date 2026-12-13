@@ -1553,6 +1553,108 @@ void sub_0022050(uint32_t mode)
     Unk_SpinLockRelease(&g_1567840);
 }
 
+// @func 0x00220d0
+// Rebuilds VOX metadata and notifies the observed process tree.
+void sub_00220d0(uint8_t unused)
+{
+    (void)unused;
+
+    uint8_t **table = (uint8_t **)g_001566730;
+    uint8_t * volatile *bucket = (uint8_t * volatile *)table;
+    uint8_t **bucketEnd = (uint8_t **)g_001566760;
+    if (bucket != bucketEnd) {
+        for (;;) {
+            if (*bucket != 0) {
+                break;
+            }
+            ++bucket;
+            if (bucket == bucketEnd) {
+                break;
+            }
+        }
+    }
+
+    const int32_t bucketCount = (int32_t)g_00156676c;
+    uint8_t *entry = *bucket;
+    uint8_t *sentinel = ((uint8_t * volatile *)table)[bucketCount];
+    for (;;) {
+        if (entry == sentinel) {
+            break;
+        }
+        if (entry != 0) {
+            entry = *(uint8_t * volatile *)entry;
+            if (entry != 0) {
+                continue;
+            }
+        }
+        entry = bucket[1];
+        ++bucket;
+    }
+
+    uint8_t *records = g_001566748;
+    g_001566738 = records;
+    int32_t recordCount = (int32_t)g_001566744;
+    int64_t terminalOffset = -0x20;
+    if (recordCount != 0) {
+        uint64_t bytesRemaining = (uint64_t)(int64_t)recordCount << 5;
+        uint8_t *cursor = records + 0x20;
+        do {
+            *(uint8_t **)(cursor - 0x20) = cursor;
+            *(uint8_t **)(cursor - 0x18) = cursor - 0x40;
+            cursor += 0x20;
+            bytesRemaining -= 0x20;
+        } while (bytesRemaining != 0);
+        const uint32_t terminalIndexBits = (uint32_t)recordCount - 1;
+        terminalOffset = (int64_t)(int32_t)terminalIndexBits * 0x20;
+    }
+
+    *(uint64_t *)(records + 8) = 0;
+    *(uint64_t *)(records + terminalOffset) = 0;
+    const size_t bucketBytes = (size_t)(int64_t)bucketCount << 3;
+    memset(table, 0, bucketBytes);
+
+    const uint8_t *pModuleArray = (const uint8_t *)sub_0bc4d50(0x0821d111, g_sidVox, 0);
+    if (pModuleArray != 0 && *(const uint32_t *)(pModuleArray - 4) == 0x599178c9) {
+        const int32_t moduleCount = *(const int32_t *)pModuleArray;
+        if (moduleCount > 0) {
+            const uint32_t *moduleIds = *(const uint32_t *const *)(pModuleArray + 8);
+            for (int32_t i = 0; i < moduleCount; ++i) {
+                const uint8_t *pEntry = (const uint8_t *)sub_0bc4d50(moduleIds[i], g_sidVox, 0);
+                if (pEntry == 0 || *(const uint32_t *)(pEntry - 4) != 0x12243393) {
+                    continue;
+                }
+
+                const uint32_t key = *(const uint32_t *)(pEntry + 8);
+                const uint32_t hash = sub_0c685e0(&key, 4, 0x811c9dc5);
+                const uint32_t bucketIndex = hash % g_00156676c;
+                uint64_t *buckets = (uint64_t *)g_001566730;
+                uint8_t *node = (uint8_t *)buckets[bucketIndex];
+                bool shouldInsert = node == 0;
+                if (node != 0) {
+                    while (node != 0 && *(const uint32_t *)(node + 0x10) != key) {
+                        node = *(uint8_t **)node;
+                    }
+                    if (node == 0) {
+                        shouldInsert = true;
+                    } else if (node == (uint8_t *)buckets[(int32_t)g_00156676c] ||
+                               *(const uint64_t *)(node + 0x18) == 0) {
+                        shouldInsert = true;
+                    }
+                }
+
+                if (shouldInsert && g_001566738 != 0) {
+                    const void *pValue = pEntry;
+                    sub_002e770(&g_001566730, key, &pValue, 0);
+                }
+            }
+        }
+    }
+
+    SyncVoxVoice();
+    sub_00301d0(g_001568008, 0);
+    sub_0a7a750(&g_1769bb0, g_1769bb0.field_120, sub_0022310, 0);
+}
+
 // @func 0x0020290
 // Tail thunk that seeds the state block with seed 0.
 void sub_0020290(void)

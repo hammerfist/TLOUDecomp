@@ -638,3 +638,14 @@ ignores the return register. ABI review found no contradiction. The TU compiles;
 objdiff reports a size-only `MISMATCH` (115-byte object versus 118-byte
 original, zero differing overlapping bytes). No behavioral verification was
 run.
+
+`sub_00220d0` follows the bucket links until reaching the indexed sentinel,
+reinitializes the observed 0x20-byte record links, clears a bucket-array prefix,
+then looks up the id array at SID `0x0821d111`. For entries whose returned
+records carry the observed `0x12243393` tag, it hashes the dword at `+8`, checks
+the selected bucket and node fields, and calls `sub_002e770` on the eligible
+paths. It then calls `SyncVoxVoice`, `sub_00301d0`, and walks
+`g_1769bb0.field_120` with `sub_0022310`. The low-byte parameter is not read.
+The TU compiles; objdiff reports a size-only `MISMATCH` (554-byte object versus
+570-byte original, zero differing overlapping bytes). ABI review found no
+contradiction. No behavioral verification was run.
