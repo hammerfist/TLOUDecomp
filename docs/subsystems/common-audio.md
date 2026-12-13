@@ -630,3 +630,11 @@ id through the process manager, checks the `NdGameObject` downcast, and calls
 vtable slot `+0x370`; it then passes the second id to slot `+0x110` on the
 returned object. The virtual method roles remain unresolved. The TU compiles;
 ABI review found no contradiction. No behavioral verification was run.
+
+`sub_0022050` acquires the shared VOX spin lock, waits using the observed
+`0x2711` spin threshold and 1 ms sleep, calls `sub_00220d0` with the low byte of
+its argument, and releases the lock. Its sole known caller passes zero and
+ignores the return register. ABI review found no contradiction. The TU compiles;
+objdiff reports a size-only `MISMATCH` (115-byte object versus 118-byte
+original, zero differing overlapping bytes). No behavioral verification was
+run.

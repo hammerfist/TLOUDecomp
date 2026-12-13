@@ -1544,6 +1544,15 @@ uint8_t *sub_0022040(void)
     return g_001566d4c;
 }
 
+// @func 0x0022050
+// Holds the shared VOX lock while running the metadata synchronization routine.
+void sub_0022050(uint32_t mode)
+{
+    Unk_SpinLockAcquire(&g_1567840);
+    sub_00220d0((uint8_t)mode);
+    Unk_SpinLockRelease(&g_1567840);
+}
+
 // @func 0x0020290
 // Tail thunk that seeds the state block with seed 0.
 void sub_0020290(void)
