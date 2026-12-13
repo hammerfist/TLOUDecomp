@@ -3969,3 +3969,5 @@ void       sub_0a1bc60(void*, void*, const void*, int32_t, int32_t);   // 0xa1bc
 
 // ---- anim-data.cpp (TU 1079): appended by opus-night for tu_0714.cpp ----
 void StartUp();   // 0x9c70f0 [curated name] identity-matrix pool
+// nd-anim-plugins.cpp (TU 1094): appended by opus-night for tu_0319.cpp.
+void sub_09dad00(void* a, uint32_t b, void* c, void* d, void* e);   // 0x9dad00

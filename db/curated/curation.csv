@@ -477,6 +477,8 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x00401e0,Giraffe::$TypeFactory,string-evidence,,,,named,none,high,lead,"evidence: type record 0x1569100 built at 0x40420 by sub_0beb8e0(rec,name,SID(name),factory,0x10000,SID(parent=NdSimpleObject)); record layout +0x10 sid,+0x18 parent sid,+0x60 arg4,+0x68 factory,+0x70 name",2026-12-08T07:20:16
 0x0040390,Giraffe::~Giraffe,string-evidence,,,,named,none,medium,lead,evidence: vtable 0x14768c8 slot 0 is the complete-object destructor (D1): slot 1 ends in a tail call to the deallocator sub_0c81050; vtable named by: type record 0x1569100 name 'Giraffe' parent 'NdSimpleObject'; inlined constructor in factory sub_00401e0; sizeof=0x420,2026-12-08T07:20:16
 0x00403a0,Giraffe::~Giraffe [deleting],string-evidence,,,,named,none,medium,lead,evidence: vtable 0x14768c8 slot 1 is the deleting destructor (D0): slot 1 ends in a tail call to the deallocator sub_0c81050; vtable named by: type record 0x1569100 name 'Giraffe' parent 'NdSimpleObject'; inlined constructor in factory sub_00401e0; sizeof=0x420,2026-12-08T07:20:16
+0x0040450,,,,,src/unsorted/tu_0043.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:48:11
+0x00404c0,,,,,src/unsorted/tu_0043.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:48:11
 0x0041280,,,,,src/unsorted/tu_0045.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T01:36:24
 0x00412e0,,,,,src/unsorted/tu_0045.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T01:36:24
 0x0041340,,,void sub_0041340(void),game,src/unsorted/tu_0046.cpp,reconstructed,compiles,high,recon-a,Calls RegisterProductConfig for nine objects 0x1518570..0x15193f0 (stride 0x1d0).,2026-12-08T07:28:55
@@ -4022,6 +4024,7 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x027ca70,,,,,src/unsorted/tu_0317.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T01:22:11
 0x027caa0,,,,,src/unsorted/tu_0317.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T01:22:11
 0x027cae0,,,,,src/unsorted/tu_0317.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T01:22:11
+0x027cce0,,,,,src/unsorted/tu_0319.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:50:05
 0x027cdb0,,,void sub_027cdb0(Unk_DMenu*),,src/t1ps4/game/anim/gesture-menu.cpp,reconstructed,compiles,,opus55-speech-1,gesture-menu.cpp (TU 320): debug menu 'Gestures'. Adds 'Gestures...' submenu.,2026-12-09T05:14:29
 0x027ce30,PopulateGestureMenu,string-evidence,void PopulateGestureMenu(Unk_DMenu*),,src/t1ps4/game/anim/gesture-menu.cpp,reconstructed,compiles,medium,opus55-speech-1,gesture-menu.cpp (TU 320): debug menu 'Gestures'. Assert line 0x77; walks symbols of modules 0xec7867e6/0x39dfbeaf; 4 bool switches in g_15761d0; reads cfg/devmenu_shortcut.cfg after first populate. Diff: int 0x41 placement after the assert.,2026-12-09T05:14:29
 0x027d000,,,"bool sub_027d000(Unk_DMenuItem*, I32)",,src/t1ps4/game/anim/gesture-menu.cpp,reconstructed,compiles,,opus55-speech-1,gesture-menu.cpp (TU 320): debug menu 'Gestures'. Submenu callback: repopulate on open when gesture data changed.,2026-12-09T05:14:29
@@ -4073,6 +4076,7 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0283980,,,,t1ps4/game/anim,src/t1ps4/game/anim/plugins/leg-ik-solver.plugin.cpp,matched,byte-matched,medium,o55-ganim-1,role: vt_149b7e0 solver destructor (empty); build: MATCH,2026-12-10T16:03:30
 0x0283990,,,,t1ps4/game/anim,src/t1ps4/game/anim/plugins/leg-ik-solver.plugin.cpp,reconstructed,compiles,medium,o55-ganim-1,role: vt_149b7e0 solver deleting destructor; build: MATCH*,2026-12-10T16:03:30
 0x02839a0,,,,t1ps4/game/anim,src/t1ps4/game/anim/plugins/leg-ik-solver.plugin.cpp,reconstructed,compiles,medium,o55-ganim-1,role: vt_149b808 solver deleting destructor; build: MATCH*,2026-12-10T16:03:30
+0x02839b0,,,,,src/unsorted/tu_0328.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:50:07
 0x0286800,CameraControlKnockedDown::$TypeFactory,string-evidence,"static void* CameraControlKnockedDown_TypeFactory(void* a, void* pMem)",t1ps4/game/camera,src/unsorted/tu_0331.cpp,reconstructed,compiles,high,o55-gply-23,role: type factory (0x8740 bytes); build: MATCH* (clang 3.8.1),2026-12-11T21:18:25
 0x0286840,,,"Unk_CameraKind::Unk_CameraKind(U32 hi, U32 lo)",t1ps4/game/camera,src/unsorted/tu_0331.cpp,matched,byte-matched,high,o55-gply-23,"role: packs class<<28 | index (header-inline, out of line in TU 331); build: MATCH",2026-12-11T21:18:28
 0x0286850,,,Unk_CameraPriority::Unk_CameraPriority(I32 v),t1ps4/game/camera,src/unsorted/tu_0331.cpp,matched,byte-matched,high,o55-gply-23,role: stores the priority (header-inline); build: MATCH,2026-12-11T21:18:28

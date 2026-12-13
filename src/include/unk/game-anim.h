@@ -208,4 +208,24 @@ struct Unk_LegIkPluginData
 void sub_0283790(Unk_JointChainBase* pChain, const Unk_Mat44* pXform, Unk_LegIkPluginData* pData,
                  void* pUnused);   // 0x283790
 
+// ---- appended by opus-night for tu_0319.cpp / tu_0328.cpp ----
+// Status returned by sret from the plugin job sub_02839b0 (only the word +0 is written, 0).  The
+// user-provided copy makes it returned in memory as in the image [I].
+struct Unk_PluginStatus
+{
+    uint32_t m_code;   // +0x00 [V 0x283a56]
+    Unk_PluginStatus() {}
+    Unk_PluginStatus(const Unk_PluginStatus& o) : m_code(o.m_code) {}
+};
+// Argument block of sub_02839b0 (built on the stack by sub_027cce0).
+struct Unk_LegIkJobArgs
+{
+    Unk_LegIkPluginData* m_pData;    // +0x00 [V]
+    Unk_JointChainBase*  m_pChain;   // +0x08 [V]
+    const Unk_Mat44*     m_pXform;   // +0x10 [V]
+    U8*                  m_pOut;     // +0x18 [V] receives the 0xa0 output bytes (m_pData->m_out)
+};
+// TU 328: run the leg-IK solver and copy its output; the second to fourth arguments are not read.
+Unk_PluginStatus sub_02839b0(void* a, void* b, void* c, const Unk_LegIkJobArgs* pArgs);   // 0x2839b0
+
 #endif // UNK_GAME_ANIM_H
