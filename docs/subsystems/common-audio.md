@@ -599,6 +599,12 @@ The TU compiles; objdiff reports a size-only `MISMATCH` (51-byte object versus
 52-byte original, zero differing overlapping bytes). No behavioral
 verification was run.
 
+`sub_0022350` clears `g_001568008` through `sub_00301d0` and tail-calls
+`sub_0a7a750` on `g_1769bb0.field_120` with `sub_0022310`. The script native
+caller discards the result. ABI review found no contradiction. The TU compiles;
+objdiff reports `MISMATCH` (both objects are 47 bytes, with 8 differing bytes
+in the relocation/load sequence). No behavioral verification was run.
+
 `sub_0020fe0` tail-calls `FillOncePerCombatMemory` with `g_001567a00`. Its
 12-byte object matches the original, including both relocations when the
 callee is mapped to `0x20ff0`. The callee remains unreconstructed.
