@@ -1159,3 +1159,9 @@
   relocation/load sequence). No behavioral verification was run.
 - Implementation commit: `d2c9ef4d7842c3fb25dccb9c4e0cba4949cc99dc`
   (`Reconstruct TU16 VOX IGC sync wrapper`).
+
+### TU 16 VOX sync wrapper at 0x22380
+
+- Reconstructed the duplicate state-block clear and process-tree tail call using callback `sub_0022310`; no callers are recorded.
+- ABI review found no contradiction. TU compiles; objdiff reports `MISMATCH` (both objects are 47 bytes, with 8 differing bytes in relocation/load sequence). No behavioral verification was run.
+- Implementation commit: `bef242a` (`Reconstruct TU16 VOX sync wrapper at 0x22380`).
