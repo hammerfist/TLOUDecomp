@@ -929,3 +929,17 @@
   `MISMATCH` for the wrapper (5-byte object vs. 12-byte original) and updater
   (499-byte object vs. 497-byte original). No behavioral verification was run.
 - Implementation commit: `09779cc` (`Reconstruct TU16 task-graph VOX flags`).
+
+### TU 16 combat memory clear dispatch at 0x20db0, 0x20dc0, and 0x2df70
+
+- Reconstructed the wrapper, the spin-locked ClearOncePerCombatMemory scan and
+  cache-bit clearing, and its script-symbol callback dispatch for type
+  `0xe3825e8d`. The callback forwards the value with mask `0x40` to
+  `sub_002b520`, which remains an unreconstructed dependency.
+- Name evidence for 0x20dc0 is the embedded assertion function string. ABI
+  checks found no argument contradiction. `vox.cpp` compiles; objdiff reports
+  MATCH* for 0x20db0 (12 bytes), MISMATCH for 0x20dc0 (569-byte object vs.
+  537-byte original), and MISMATCH for 0x2df70 (26-byte object vs. 29-byte
+  original). No behavioral verification was run. `tlou.py check` reports
+  pre-existing missing markers in another agent's cutscene file.
+- Implementation commit: `25300d1` (`Reconstruct TU16 combat memory clear dispatch`).
