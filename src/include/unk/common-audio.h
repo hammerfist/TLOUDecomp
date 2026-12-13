@@ -124,6 +124,7 @@ extern uint8_t* g_0015678e0; // [V 0x208cf] registered vox observer.
 extern uint8_t* g_0015678e8; // [V 0x20925] registered script observer.
 int32_t sub_0014d30(void); // [V 0x14d30] returns the dialog manager size.
 void sub_0014d40(void); // [V 0x14d40] initializes dialog manager state.
+void sub_0014f80(void); // [V 0x14f80] clears dialog manager initialization state.
 void sub_00209c0(void *metadata); // [V 0x209c0] updates VOX metadata.
 void VoxScriptObserver(void *self); // [V 0x2d450] initializes the VOX script observer.
 extern U32* g_0015678b8; // [V 0x1efa7] lazily cached module id array.

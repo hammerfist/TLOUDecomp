@@ -495,3 +495,10 @@ Regardless of allocation success, it clears 0x300 bytes at metadata offset
 0x54 before popping the allocator. The metadata field roles are unresolved.
 The function compiles with `MISMATCH` (292-byte object versus 308-byte
 original); no behavioral verification was run.
+
+`sub_0020b00` clears the dialog manager's initialization byte, then calls the
+VOX-remap and VOX-action observer shutdown helpers. It kills the process
+identified by `g_1567f90`, zeros that handle's record and id, and clears bit 0
+of the VOX initialized byte when set. The function has no name evidence or
+discovered callers. It compiles with `MISMATCH` (76-byte object versus 89-byte
+original); no behavioral verification was run.

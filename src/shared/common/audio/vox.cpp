@@ -929,6 +929,20 @@ void sub_00209c0(void *metadata)
     PopAllocator();
 }
 
+// @func 0x0020b00
+void sub_0020b00(void)
+{
+    sub_0014f80();
+    sub_002ee80();
+    sub_001c800();
+    sub_0a7f5c0(g_1567f90.m_pRec, g_1567f90.m_id);
+    g_1567f90.m_pRec = 0;
+    g_1567f90.m_id = 0;
+    if ((g_001566d40 & 1) != 0) {
+        g_001566d40 = 0;
+    }
+}
+
 // @func 0x001f600
 // Runs the selected Process vtable callback when the object type matches.
 bool sub_001f600(Process *process, void *pData)
