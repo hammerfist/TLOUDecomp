@@ -303,26 +303,48 @@ class BoundFrame;
 // with the message "Npc::SetLookAimMode(): Invalid priority %d" [N]; callers pass ("", 0, "")
 // for (file, line, function).
 // look-aim.cpp (TU 209): look/aim modes.  Base vt_1494c28 (constructor 0x1a9090 stores the
-// vptr, destructor 0x1a90a0 is empty); 7-slot vtables, slots not declared here.
+// vptr, destructor 0x1a90a0 is empty).  Every mode vtable has 7 slots (night-a, from the 14
+// vtables 0x1494c28..0x1495018): D1, D0, +0x10 Update (base 0x1ab730 empty), +0x18 Evaluate,
+// +0x20 clone into caller storage, +0x28 type id, +0x30 (base 0x1ab760 empty).  The base's
+// +0x18/+0x20/+0x28 are __cxa_pure_virtual (import zr094EQ39Ww at 0x1494c50..0x1494c60).
+// Slot names Update / Evaluate: assert function names of the buddy override (buddy-look-aim.cpp)
+// [N]; vf_20 / vf_28 / vf_30 placeholders.  Evaluate returns the answer through sret
+// (rdi = result, rsi = this, rdx = process).  Definitions: t1ps4/game/ai/component/look-aim.cpp.
+struct Unk_BuddyLookAimResult;   // the look/aim answer (0x40 bytes), declared below
 class Unk_LookAimMode
 {
 public:
     Unk_LookAimMode();             // 0x1a9090
-    virtual ~Unk_LookAimMode();    // 0x1a90a0 (called directly on stack objects)
+    virtual ~Unk_LookAimMode();    // 0x1a90a0 (called directly on stack objects); D0 0x1a90b0
+    virtual void Update(Process* p);                                 // slot 2 0x1ab730 empty
+    virtual Unk_BuddyLookAimResult Evaluate(Process* p) = 0;         // slot 3
+    virtual Unk_LookAimMode* vf_20(void* pMem) const = 0;            // slot 4 copy into pMem (0x40 bytes)
+    virtual StringId32 vf_28() const = 0;                            // slot 5 type id
+    virtual void vf_30();                                            // slot 6 0x1ab760 empty
 };
-// vt_1494c70, 0x30 bytes: aim at a point (+0x10), +0x20 = 0, +0x24 = false, +0x25 = flag.
+// vt_1494c70, 0x30 bytes: aim at a point (+0x10); +0x20 a float used as the answer's +0x34 when
+// +0x24 is set; +0x25 copied to the answer's +0x30.  [V 0x1aa290, 0x1aa2c0, 0x1aa2f0]
 class Unk_LookAimAtPoint : public Unk_LookAimMode
 {
 public:
-    Unk_LookAimAtPoint(const Unk_Vec4& pos, bool flag);   // 0x1aa290
+    Unk_LookAimAtPoint(const Unk_Vec4& pos, bool flag);               // 0x1aa290
+    Unk_LookAimAtPoint(const Unk_Vec4& pos, float f, bool flag);      // 0x1aa2c0
+    virtual Unk_BuddyLookAimResult Evaluate(Process* p);             // 0x1aa2f0
+    virtual Unk_LookAimMode* vf_20(void* pMem) const;                // 0x1aa3a0
+    virtual StringId32 vf_28() const;                                // 0x1ab6c0 0x81e8ecb9
     Unk_Vec4 m_pos;    // +0x10 [V]
-    U32      m_20;     // +0x20 [V] 0
-    bool     m_24;     // +0x24 [V] false
+    float    m_20;     // +0x20 [V] 0 or the float argument
+    bool     m_24;     // +0x24 [V] m_20 given
     bool     m_25;     // +0x25 [V] flag
 };
 // vt_1494eb0, 8 bytes: no data, implicit (inline) constructor [V behavior-throw-grenade.cpp].
+// Evaluate: the NPC's current target entity (two points). [V 0x1a94e0]
 class Unk_LookAimMode_1494eb0 : public Unk_LookAimMode
 {
+public:
+    virtual Unk_BuddyLookAimResult Evaluate(Process* p);             // 0x1a94e0
+    virtual Unk_LookAimMode* vf_20(void* pMem) const;                // 0x1ab7f0
+    virtual StringId32 vf_28() const;                                // 0x1ab660 0xea85140b
 };
 void sub_00ac0f0(Character* pNpc, const char* file, U32 line, const char* func, Unk_LookAimMode* pMode,
                  U32 priority, float f);                                   // 0xac0f0 set look/aim mode
@@ -539,6 +561,7 @@ public:
     Unk_LookAimStorage& operator=(const Unk_LookAimMode& mode);      // 0x1ab5d0
     Unk_LookAimStorage& operator=(const Unk_LookAimStorage& other);  // 0x1ab600
     Unk_LookAimMode* Get();                                          // 0x1ab5b0 returns this
+    const Unk_LookAimMode* Get() const;                              // 0x1ab5c0 returns this (night-a)
     void* m_data[8];
 };
 // search-look-aim.cpp (TU 222): a look/aim mode with no data (vt 0x14950c0); destroyed through
@@ -547,6 +570,12 @@ class Unk_SearchLookAimMode : public Unk_LookAimMode
 {
 public:
     Unk_SearchLookAimMode();   // 0x1bf200
+    // Slots of vt_14950c0 (night-a, from the vtable; TU 222 not reconstructed).
+    virtual void Update(Process* p);                         // 0x1bf240
+    virtual Unk_BuddyLookAimResult Evaluate(Process* p);     // 0x1bfa50
+    virtual Unk_LookAimMode* vf_20(void* pMem) const;        // 0x1c7b00
+    virtual StringId32 vf_28() const;                        // 0x1bf230
+    virtual void vf_30();                                    // 0x1bfc70
 };
 
 // npc.cpp (TU 105): find a point near pPos (out *pOut); radius 2.0 and 0 passed by
@@ -1169,11 +1198,22 @@ void sub_00ac290(Character* pNpc);
 // Appended by o55-gskill-1 (ai/skill/lead-skill.cpp).  look-aim.cpp (TU 209): two more look/aim
 // modes with no data and an implicit (inline) constructor: value-initialised temporaries zero the
 // vptr, call 0x1a9090, then store the vtable; destroyed with 0x1a90a0. [V 0x266206, 0x266530]
+// (night-a) f88: the target entity (eb0) when there is one, else ef8, then f40, then e20.
+// ef8: a point 12 m along the NPC's path when it is longer than the +0x54 float of the NPC's
+// +0x770 block, else e20's point (answer +0x30 cleared).  [V 0x1a9cc0, 0x1a9740]
 class Unk_LookAimMode_1494f88 : public Unk_LookAimMode
 {
+public:
+    virtual Unk_BuddyLookAimResult Evaluate(Process* p);             // 0x1a9cc0
+    virtual Unk_LookAimMode* vf_20(void* pMem) const;                // 0x1ab890
+    virtual StringId32 vf_28() const;                                // 0x1ab690 0x999a317e
 };
 class Unk_LookAimMode_1494ef8 : public Unk_LookAimMode
 {
+public:
+    virtual Unk_BuddyLookAimResult Evaluate(Process* p);             // 0x1a9740
+    virtual Unk_LookAimMode* vf_20(void* pMem) const;                // 0x1ab820
+    virtual StringId32 vf_28() const;                                // 0x1ab670 0xd4dc6bae
 };
 
 // Appended by o55-gctl-4 (src/unsorted/tu_0177.cpp, the turret controller).  [V abi]
@@ -1371,9 +1411,13 @@ void  sub_08699c0(Character* pNpc, const Unk_Vec4* pPos, const Unk_NavMoveParams
 class Unk_LookAimMode_1494d00 : public Unk_LookAimMode
 {
 public:
-    Unk_LookAimMode_1494d00(Process* pProcess);   // 0x1aa500
+    Unk_LookAimMode_1494d00(Process* pProcess);              // 0x1aa500
+    Unk_LookAimMode_1494d00(Process* pProcess, StringId32 id);   // 0x1aa530 (night-a)
+    virtual Unk_BuddyLookAimResult Evaluate(Process* p);     // 0x1aa560
+    virtual Unk_LookAimMode* vf_20(void* pMem) const;        // 0x1aa770
+    virtual StringId32 vf_28() const;                        // 0x1ab6e0 0xad6d5954
     Unk_ProcessHandle m_hObj;      // +0x08 [V]
-    U32               field_18;    // +0x18 [V] 0
+    U32               field_18;    // +0x18 [V] 0, or an attach point / joint id (0x1aa560)
 };
 
 // ---------------------------------------------------------------------------
@@ -2353,6 +2397,140 @@ extern U8  g_15e19c4;                                  // [V 0x6ba289] when set,
 // Callee of player-inventory.cpp.  Prototype from abi [V].
 bool sub_00c9e40(Unk_NpcManager* self);   // 0xc9e40
 // ---- end play-8 ----
+
+// ---------------------------------------------------------------------------
+// Appended by night-a for ai/component/look-aim.cpp (TU 209): the remaining look/aim modes and
+// their callees.  Layouts [V] at the addresses given; roles [I].  Every mode below has an
+// implicit (inline) destructor and the 7-slot vtable described at Unk_LookAimMode.
+// ---------------------------------------------------------------------------
+// The "no answer" mode installed by Unk_LookAimStorage (vt_1494dd8, 8 bytes): Evaluate returns
+// g_157dea0.  Its type id 0x1bfdf56c is tested by behavior-move-to.cpp (0x10c520).
+class Unk_LookAimMode_1494dd8 : public Unk_LookAimMode
+{
+public:
+    virtual Unk_BuddyLookAimResult Evaluate(Process* p);   // 0x1a9240
+    virtual Unk_LookAimMode* vf_20(void* pMem) const;      // 0x1ab740
+    virtual StringId32 vf_28() const;                      // 0x1ab630 0x1bfdf56c
+};
+// vt_1494e20: 5 m along the process's forward axis, at its height + 1.4 (g_157de90). [V 0x1a9270]
+class Unk_LookAimMode_1494e20 : public Unk_LookAimMode
+{
+public:
+    virtual Unk_BuddyLookAimResult Evaluate(Process* p);   // 0x1a9270
+    virtual Unk_LookAimMode* vf_20(void* pMem) const;      // 0x1ab780
+    virtual StringId32 vf_28() const;                      // 0x1ab640 0xadea8c80
+};
+// vt_1494e68: the nav character's move target (sub_086a810). [V 0x1a9410]
+class Unk_LookAimMode_1494e68 : public Unk_LookAimMode
+{
+public:
+    virtual Unk_BuddyLookAimResult Evaluate(Process* p);   // 0x1a9410
+    virtual Unk_LookAimMode* vf_20(void* pMem) const;      // 0x1ab7c0
+    virtual StringId32 vf_28() const;                      // 0x1ab650 0xbea238d6
+};
+// vt_1494f40: sub_08695f0 of the NPC raised by 1.4 (answer +0x30 cleared). [V 0x1a9b50]
+class Unk_LookAimMode_1494f40 : public Unk_LookAimMode
+{
+public:
+    virtual Unk_BuddyLookAimResult Evaluate(Process* p);   // 0x1a9b50
+    virtual Unk_LookAimMode* vf_20(void* pMem) const;      // 0x1ab850
+    virtual StringId32 vf_28() const;                      // 0x1ab680 0xd5419ed3
+};
+// vt_1494fd0: player 0's locator (slot +0x7f0) position. [V 0x1aa090]
+class Unk_LookAimMode_1494fd0 : public Unk_LookAimMode
+{
+public:
+    virtual Unk_BuddyLookAimResult Evaluate(Process* p);   // 0x1aa090
+    virtual Unk_LookAimMode* vf_20(void* pMem) const;      // 0x1ab8c0
+    virtual StringId32 vf_28() const;                      // 0x1ab6a0 0x0e463389
+};
+// vt_1495018: the process's slot +0x768 point (parent space) in world space. [V 0x1aa170]
+class Unk_LookAimMode_1495018 : public Unk_LookAimMode
+{
+public:
+    virtual Unk_BuddyLookAimResult Evaluate(Process* p);   // 0x1aa170
+    virtual Unk_LookAimMode* vf_20(void* pMem) const;      // 0x1ab900
+    virtual StringId32 vf_28() const;                      // 0x1ab6b0 0xdef1ee42
+};
+// vt_1494cb8, 0x20 bytes: the process position + (0, 1.5, 0) + 10 * m_10 (a direction [I]).
+class Unk_LookAimMode_1494cb8 : public Unk_LookAimMode
+{
+public:
+    Unk_LookAimMode_1494cb8(const Unk_Vec4& dir);          // 0x1aa400
+    virtual Unk_BuddyLookAimResult Evaluate(Process* p);   // 0x1aa420
+    virtual Unk_LookAimMode* vf_20(void* pMem) const;      // 0x1aa4e0
+    virtual StringId32 vf_28() const;                      // 0x1ab6d0 0xd1d42abb
+    Unk_Vec4 m_10;   // +0x10 [V]
+};
+// vt_1494d48, 0x18 bytes: looks at one of the closest threats (player first), re-chosen at random
+// (weights sub_0104b50) every m_0c ticks.  [V 0x1aa840, 0x1aa860, 0x1aab70]
+class Unk_LookAimMode_1494d48 : public Unk_LookAimMode
+{
+public:
+    Unk_LookAimMode_1494d48(Unk_AiFrame interval);         // 0x1aa840
+    virtual void Update(Process* p);                       // 0x1aa860
+    virtual Unk_BuddyLookAimResult Evaluate(Process* p);   // 0x1aab70
+    virtual Unk_LookAimMode* vf_20(void* pMem) const;      // 0x1ab040
+    virtual StringId32 vf_28() const;                      // 0x1ab6f0 0xcdbc1cf1
+    U8  m_08;    // +0x08 [V] index of the chosen threat
+    I32 m_0c;    // +0x0c [V] interval (ticks)
+    I32 m_10;    // +0x10 [V] time of the last choice (0xc0000000 never)
+};
+// vt_1494d90, 0x40 bytes: an idle look point re-chosen every m_20 ticks (in front of the camera when
+// m_2c is set, else in front of the process), valid for m_20 * m_30 ticks.  [V 0x1ab070..0x1ab560]
+class Unk_LookAimMode_1494d90 : public Unk_LookAimMode
+{
+public:
+    Unk_LookAimMode_1494d90(Unk_AiFrame interval);         // 0x1ab070
+    virtual void Update(Process* p);                       // 0x1ab380
+    virtual Unk_BuddyLookAimResult Evaluate(Process* p);   // 0x1ab3e0
+    virtual Unk_LookAimMode* vf_20(void* pMem) const;      // 0x1ab4e0
+    virtual StringId32 vf_28() const;                      // 0x1ab700 0x9376583e
+    Unk_Vec4 sub_01ab0b0(Process* p);                      // 0x1ab0b0 new look point
+    void sub_01ab540(float f);                             // 0x1ab540 m_28 = f
+    void sub_01ab550();                                    // 0x1ab550 m_2c = true
+    void sub_01ab560(float f);                             // 0x1ab560 m_30 = f
+    Unk_Vec4 m_10;   // +0x10 [V] current look point
+    I32      m_20;   // +0x20 [V] interval (ticks)
+    I32      m_24;   // +0x24 [V] time of the last choice (0xc0000000 never)
+    float    m_28;   // +0x28 [V] 0; height offset of the random range
+    bool     m_2c;   // +0x2c [V] false; use the camera
+    float    m_30;   // +0x30 [V] 1.05; validity factor
+};
+// The "no answer" result (bss, built by the static initialiser 0x1ab9c0). [V]
+extern Unk_BuddyLookAimResult g_157dea0;
+// The look/aim answer for one point (both points p), or two points; asserts 'IsFinite(p)' /
+// 'IsFinite(p2)' in function "success" [N assert text]. No callers: inlined everywhere. [V]
+Unk_BuddyLookAimResult sub_01a90c0(const Unk_Vec4& p);                         // 0x1a90c0
+Unk_BuddyLookAimResult sub_01a9150(const Unk_Vec4& p, const Unk_Vec4& p2);     // 0x1a9150
+// Up to maxCount closest threats into ppEnts with weights: the player's entity first (weight 1)
+// when the NPC's +0x494 bit 1 is set, then CollectClosestThreats with equal weights summing to 1.
+// Returns the count.  No callers (inlined in 0x1aa860 and 0x1aab70). [V 0x1aaa50]
+U32 sub_01aaa50(Character* pNpc, Unk_AiEntity** ppEnts, float* pWeights, U32 maxCount);
+// ai-game-util.cpp (TU 119) [DB name, string-evidence]: closest threats of pNpc, at most maxCount,
+// into ppOut / pDistOut, count through pCount. Return value not used here. [V abi]
+void CollectClosestThreats(Character* pNpc, Unk_AiEntity** ppOut, float* pDistOut, U32 maxCount, U32* pCount);   // 0x107080
+// ai-game-util.cpp (TU 119): walker over a Unk_PathWaypoints (0x78 bytes, sub_0108080 constructs;
+// +0x10 direction of the current leg [I], +0x74 at the end [I]). [V 0x108080, 0x108240, 0x108250]
+struct Unk_PathWalker
+{
+    void*    m_pPath;     // +0x00 [V]
+    U8       pad_08[8];
+    Unk_Vec4 m_10;        // +0x10 [V] multiplied by the step at 0x1a9807
+    U8       pad_20[0x58];
+};
+struct Unk_PathWaypoints;   // unk/nav.h
+void     sub_0108080(Unk_PathWalker* pWalker, const Unk_PathWaypoints* pPath);   // 0x108080 constructor
+void     sub_0107d40(Unk_PathWalker* pWalker, const Unk_Vec4* pStep);          // 0x107d40 advance [I]
+Unk_Vec4 sub_0108250(const Unk_PathWalker* pWalker);                           // 0x108250 +0x20 + +0x10 * +0x50
+bool     sub_0108240(const Unk_PathWalker* pWalker);                           // 0x108240 returns +0x74
+// knowledge/entity.cpp (TU 248): two points of an entity (sret) [V abi]; roles [I].
+Unk_Vec4 sub_02121c0(const Unk_AiEntity* pEntity);   // 0x2121c0
+Unk_Vec4 sub_0212520(const Unk_AiEntity* pEntity);   // 0x212520
+// nav-character.cpp (TU 874): same prototypes as unk/player-nav-character.h.
+void*    sub_086a4d0(Character* p);                  // 0x86a4d0 returns p + 0x770
+Unk_Vec4 sub_086a810(Unk_NavCharacter* p);           // 0x86a810 move target in world space [I]
+// ---- end night-a look-aim.cpp ----
 
 // Appended by night-b for tasks/tension.cpp (TU 628): npc-manager.cpp handle of NPC index i
 // (rax:rdx), same prototype as unk/melee-magnet.h's [V 0x649fc6].
