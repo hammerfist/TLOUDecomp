@@ -80,3 +80,11 @@ bool sub_05ae270();
 bool sub_05ae280(I32*, Process*);
 void sub_05afe30(Unk_05afd30*, Process*);
 void sub_05b0310(Unk_05afd30*, Process*);
+
+// ---- night-a sync-action-controller.cpp ----
+// [V] TU576 entry points called by sync-action-controller.cpp (TU 197) on its +0x80 member:
+// constructor (0x190d59), init with the owner (0x190eb3), relocation (0x190eeb).
+void sub_05af170(Unk_05afd30* self);
+void sub_05af3d0(Unk_05afd30* self, Process* owner);
+void sub_05afd50(Unk_05afd30* self, I64 delta, uintptr_t lo, uintptr_t hi);
+// ---- end night-a sync-action-controller.cpp ----

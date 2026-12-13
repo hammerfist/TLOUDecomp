@@ -1003,4 +1003,53 @@ bool sub_0196010(Unk_CornerController* pCtrl, const Unk_NavCharMoveRecord* pRec,
 bool sub_0196120(Unk_CornerController* pCtrl, const Unk_ActionPack* pAp, bool checkBothSides,
                  Unk_CornerEntryDef* pOutDef);                                                  // 0x196120
 
+// nav-character.cpp (TU 874), not reconstructed.  Appended by o55-melee-1 (npc-melee-control.cpp).
+// Names from assert/function strings in the image [string-evidence]; parameter roles [I]. [V abi]
+void SetLookAtObject(Unk_NavCharacter* pChar, Process* pObj, U32 attachIndex, U32 a);   // 0x86ab30
+void DisableLookAt(Unk_NavCharacter* pChar, U32 a);                                    // 0x86adc0
+int32_t sub_086a380(Character* pChar);                                                 // 0x86a380 (32-bit result)
+
+// ---- night-a sync-action-controller.cpp ----
+// sync-action-controller.cpp (TU 197).  The controller (class file-local there, vtable
+// vt_1493fe0, 0x2f0 bytes [V new 0x190cd6]) derives from Unk_AnimActionController and from this
+// interface, whose subobject (vptr only) sits at +0x18; its vtable group is 0x14941f0
+// (offset-to-top -0x18), slots 0x1494200..0x14942c8.  All 26 slots are overridden by the
+// controller (the entries are non-virtual thunks); the interface's own vtable is never emitted
+// (no pure-virtual import in the group), so its slots are declared pure [I].  Class and slot
+// names are placeholders; signatures from the overriders [V abi] (night-a).
+struct Unk_05afd30;   // unk/melee-magnet.h (melee-magnet.cpp TU 576): the member at +0x80
+class Unk_SyncActionIf
+{
+public:
+    virtual void SyncVf00(Process* pAction) = 0;   // 0x191d60 (thunk 0x192420)
+    virtual void SyncVf08() = 0;                   // 0x191aa0
+    virtual void SyncVf10() = 0;                   // 0x191ab0
+    virtual void SyncVf18() = 0;                   // 0x191ac0
+    virtual Process* SyncVf20() = 0;               // 0x1920d0 the +0x20 handle's process (access-marked)
+    virtual Process* SyncVf28() = 0;               // 0x192150 same body as SyncVf20
+    virtual Unk_ProcessHandle SyncVf30() const = 0;   // 0x1921d0 the +0x20 handle (rax:rdx)
+    virtual bool SyncVf38() const = 0;             // 0x1921e0 the +0x20 handle is live
+    virtual bool SyncVf40() = 0;                   // 0x191ad0
+    virtual bool SyncVf48() = 0;                   // 0x191d10
+    virtual U32  SyncVf50() const = 0;             // 0x191a80 (+0x60) INFERRED: width/sign
+    virtual void SyncVf58(U32 value) = 0;          // 0x191a90 (+0x60)
+    virtual U32  SyncVf60() const = 0;             // 0x192220 (+0x44)
+    virtual U32  SyncVf68() const = 0;             // 0x192230 returns 3
+    virtual void SyncVf70() = 0;                   // 0x192240 ++(+0x44), ++(+0x40)
+    virtual void SyncVf78() = 0;                   // 0x192250 (+0x44) = 0
+    virtual void SyncVf80() = 0;                   // 0x192260
+    virtual U32  SyncVf88() const = 0;             // 0x1922a0 (+0x48)
+    virtual U32  SyncVf90() const = 0;             // 0x1922b0 (+0x4c)
+    virtual bool SyncVf98() const = 0;             // 0x1922c0 (+0x5c)
+    virtual void SyncVfa0() = 0;                   // 0x1922d0 (+0x5c) = true
+    virtual void SyncVfa8(Process* p) = 0;         // 0x1920b0 handle +0x30 = p
+    virtual bool SyncVfb0(Process* p) = 0;         // 0x1922e0
+    virtual U32  SyncVfb8() const = 0;             // 0x192400 (+0x78)
+    virtual void SyncVfc0() = 0;                   // 0x192210 handle +0x68 cleared
+    virtual Unk_05afd30* SyncVfc8() = 0;           // 0x192410 &(+0x80)
+};
+// 0x190cd0 factory: new (0x2f0).  Callers in npc.cpp (0x9f2b0) and 0x12fb20, 0x133b70.
+Unk_AnimActionController* sub_0190cd0();
+// ---- end night-a sync-action-controller.cpp ----
+
 #endif // UNK_AI_CONTROLLER_H

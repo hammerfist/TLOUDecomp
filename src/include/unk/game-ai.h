@@ -2530,6 +2530,11 @@ Unk_Vec4 sub_0212520(const Unk_AiEntity* pEntity);   // 0x212520
 // nav-character.cpp (TU 874): same prototypes as unk/player-nav-character.h.
 void*    sub_086a4d0(Character* p);                  // 0x86a4d0 returns p + 0x770
 Unk_Vec4 sub_086a810(Unk_NavCharacter* p);           // 0x86a810 move target in world space [I]
+// sync-action-controller.cpp (TU 197), night-a: ai-game-util.cpp (TU 119) RequestVox
+// [N string-evidence: assert function name 'RequestVox', 'pNpc' at 0x1050f2].  rdi / esi / rdx
+// read [V abi]; the third argument is passed as NULL by TU 197 (0x191f52), type UNRESOLVED.
+// Return type UNRESOLVED (ends in a tail call; TU 197 ignores it).
+void RequestVox(Character* pNpc, StringId32 vox, const void* pParams);   // 0x1050d0
 // ---- end night-a look-aim.cpp ----
 
 // Appended by night-b for tasks/tension.cpp (TU 628): npc-manager.cpp handle of NPC index i
