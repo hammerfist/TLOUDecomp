@@ -908,3 +908,12 @@
   contradiction. `vox.cpp` compiles; objdiff reports `MISMATCH` (76-byte
   object vs. 89-byte original). No behavioral verification was run.
 - Implementation commit: `305dfa7` (`Reconstruct TU16 VOX shutdown routine`).
+
+### TU 16 VOX process handle cleanup at 0x20b60
+
+- Reconstructed the process kill using `g_1567f90` and the subsequent zeroing
+  of its record pointer and id. No name evidence or callers were found.
+- ABI check found no contradiction. `vox.cpp` compiles; objdiff reports
+  `MISMATCH` (45-byte object and original, 17 differing bytes). No behavioral
+  verification was run.
+- Implementation commit: `efcaff5` (`Reconstruct TU16 VOX process handle cleanup`).
