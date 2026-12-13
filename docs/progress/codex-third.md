@@ -1011,3 +1011,12 @@
   138 versus 156). No behavioral verification was run. No shared headers
   changed.
 - Implementation commit: `b1816e8` (`Reconstruct TU16 VOX reset callback`).
+
+### TU 16 VOX state reset wrapper at 0x21780
+
+- Reconstructed the process-tree traversal with `sub_0023970`, the seven
+  observed global resets, and the tail call to clear subtitle state. The
+  address-based function compiles; objdiff reports `MISMATCH` (127-byte object
+  and original, 55 differing bytes). ABI review found no contradiction. No
+  behavioral verification was run.
+- Implementation commit: `b8db920` (`Reconstruct TU16 VOX subtitle reset wrapper`).
