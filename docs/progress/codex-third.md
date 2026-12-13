@@ -1030,3 +1030,13 @@
   size-only `MISMATCH` (36-byte object versus 27-byte original, with no
   differing overlapping bytes). No behavioral verification was run.
 - Implementation commit: `9efccc9` (`Reconstruct TU16 VOX module type filter`).
+
+### TU 16 VOX death-sound cache wrapper at 0x21820
+
+- Reconstructed the one-argument wrapper as a tail call to
+  `CacheCharacterDeathSounds(g_001567a00, id)`. The callee remains
+  unreconstructed.
+- ABI review found no contradiction. The TU compiles; objdiff reports a
+  size-only `MISMATCH` (14-byte object versus 16-byte original, with no
+  differing overlapping bytes). No behavioral verification was run.
+- Implementation commit: `448e8a2` (`Reconstruct TU16 VOX death sound wrapper`).
