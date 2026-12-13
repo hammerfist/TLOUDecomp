@@ -231,7 +231,7 @@ public:
     virtual bool vf_190(const Unk_CameraStartInfo& info);              // +0x190 0x742b70 may this camera serve the request [I]
     virtual Unk_CameraLocation vf_198(const Unk_CameraLocation& loc);  // +0x198 0x7431f0
     virtual void vf_1a0() {}                                           // +0x1a0 0x2869a0
-    virtual void vf_1a8() {}                                           // +0x1a8 0x2871a0
+    virtual void vf_1a8(const Unk_CameraLocation&) {}                   // +0x1a8 0x2871a0
     virtual void vf_1b0() {}                                           // +0x1b0 0x2869b0
     virtual Unk_CameraLocation vf_1b8(const Unk_CameraLocation& loc) = 0;  // +0x1b8 (Fixed 0x73cab0) signature [I]
     virtual void vf_1c0();                                             // +0x1c0 0x7432e0
@@ -1041,14 +1041,14 @@ struct Unk_CameraScreenState
 };
 extern Unk_CameraScreenState g_158a370[2];   // defined in camera-interface.cpp
 
-// Ray of a screen's camera (sret, 0x20 bytes) returned by 0x28cdd0 (not reconstructed):
+// Ray of a screen's camera (sret, 0x20 bytes) returned by 0x28cdd0:
 // 0x28cd40 adds the two vectors.  INFERRED layout and roles.
 struct Unk_CameraRay
 {
     Unk_Vec4 m_pos;
     Unk_Vec4 m_dir;
 };
-Unk_CameraRay sub_028cdd0(U32 screen);   // 0x28cdd0 (not reconstructed)
+Unk_CameraRay sub_028cdd0(U32 screen);   // 0x28cdd0
 
 // Game camera interface (vtable vt_149c610, 7 slots; object g_158a5d0 with a water detector
 // at +0x10, initialised by 0x28d6a0).  Class name UNRESOLVED.
@@ -1060,7 +1060,7 @@ public:
     virtual void vf_08(Unk_CameraManager* pMgr);                                    // 0x28d650 empty
     virtual void vf_10(Unk_CameraManager* pMgr);                                    // 0x28c080
     virtual Unk_CameraLocation vf_18(const Unk_CameraManager* pMgr,
-                                     const Unk_CameraLocation& loc);                // 0x28c110 AdjustToWaterSurface (not reconstructed)
+                                     const Unk_CameraLocation& loc);                // 0x28c110 AdjustToWaterSurface
     virtual Unk_CameraLocation vf_20(const Unk_CameraManager* pMgr,
                                      const Unk_CameraLocation& loc);                // 0x28d660
     virtual bool vf_28(Unk_CameraManager* pMgr, Unk_CameraRequest* pReq, bool flag);   // 0x28be60
@@ -1069,6 +1069,8 @@ public:
 
     U8 pad_08[8];
     U8 field_10[0x90];   // +0x10 Unk_WaterDetector (sub_0948730 at 0x28d8d8); size [I]
+    float field_a0;       // +0xa0 [V 0x28c596] previous view height relative to water
+    bool field_a4;        // +0xa4 [V 0x28c5e5] keep view below surface [I]
 };
 extern Unk_149c610 g_158a5d0;
 
@@ -1209,8 +1211,8 @@ public:
     virtual void vf_78(Unk_Event* pEvent);                              // 0x2b5410
     virtual Unk_CameraBlend vf_188(const Unk_CameraStartInfo& info);    // 0x2a8520
     virtual bool vf_190(const Unk_CameraStartInfo& info);               // 0x2a84c0
-    virtual void vf_1a8();                                              // +0x1a8 0x2b37e0 signature UNRESOLVED
-    virtual Unk_CameraLocation vf_1b8(const Unk_CameraLocation& loc);   // +0x1b8 0x2b29b0 (not reconstructed) [I]
+    virtual void vf_1a8(const Unk_CameraLocation&);                     // +0x1a8 0x2b37e0 [I] TU 342 call sites
+    virtual Unk_CameraLocation vf_1b8(const Unk_CameraLocation& loc);   // +0x1b8 0x2b29b0 [I]
     virtual void vf_1d0();                                              // +0x1d0 0x2ae840
     virtual bool vf_200();                                              // +0x200 0x286a00 returns true (TU 331; o55-gply-23)
 
@@ -1225,13 +1227,13 @@ public:
     virtual void vf_298(const Unk_Vec4& v);                             // +0x298 0x286a90 +0x86c0 = v, +0x86b1 = 1 (TU 331)
     virtual void vf_2a0(const Unk_Vec4& v);                             // +0x2a0 0x2ad5e0
     virtual void CameraStartInternal(Process* pTarget, StringId32 spawnerId, const Locator* pLoc,
-                                     bool b8, bool b9, float f);        // +0x2a8 0x2a87c0 [N] (not reconstructed); roles [I]
+                                     bool b8, bool b9, float f);        // +0x2a8 0x2a87c0 [N]; roles [I]
     virtual StringId32 vf_2b0();                                        // +0x2b0 0x2ace70 default DC settings id
-    virtual void vf_2b8();                                              // +0x2b8 0x2ad060 (not reconstructed) reads the settings
+    virtual void vf_2b8();                                              // +0x2b8 0x2ad060 reads the settings
     virtual float vf_2c0();                                             // +0x2c0 0x2aa440
-    virtual void vf_2c8();                                              // +0x2c8 0x2aa450 signature UNRESOLVED
+    virtual Unk_Vec4 vf_2c8(const Unk_Vec4&);                           // +0x2c8 0x2aa450 [I] TU 342 call sites
     virtual bool vf_2d0();                                              // +0x2d0 0x2b21b0
-    virtual void vf_2d8();                                              // +0x2d8 0x2ae2f0 signature UNRESOLVED
+    virtual void vf_2d8(bool,const Unk_CameraLocation*,Unk_Vec4*,Unk_Vec4*,float);  // +0x2d8 0x2ae2f0 [I] TU 342 call sites
     virtual float vf_2e0();                                             // +0x2e0 0x2b2760 [I abi]
     virtual float vf_2e8();                                             // +0x2e8 0x2ace60 0.22
     virtual Unk_Vec4 vf_2f0();                                          // +0x2f0 0x2ab800
@@ -1239,9 +1241,9 @@ public:
     virtual Unk_Vec4 vf_300();                                          // +0x300 0x2ab7c0
     virtual Unk_Vec4 vf_308(const Unk_Vec4& v);                         // +0x308 0x286ab0 returns v (TU 331)
     virtual bool vf_310();                                              // +0x310 0x2b28d0
-    virtual void vf_318();                                              // +0x318 0x2ad600 signature UNRESOLVED
-    virtual void vf_320();                                              // +0x320 0x2b1780 signature UNRESOLVED
-    virtual void vf_328();                                              // +0x328 0x2b1850 signature UNRESOLVED
+    virtual bool vf_318(Unk_Vec4*,void*,const Unk_Vec4*,bool,const Unk_Vec4*,const Unk_CameraLocation*,float);  // +0x318 0x2ad600 [I] TU 342 call sites
+    virtual void vf_320(void*,Unk_Vec4*,const Unk_Vec4*,const Unk_Vec4*,bool,bool,void*,float*,const Unk_Vec4*);  // +0x320 0x2b1780 [I] TU 342 call sites
+    virtual void vf_328(void*, Unk_Vec4*, const Unk_Vec4*, const Unk_Vec4*, bool, bool, void*, float*, const Unk_Vec4*); // +0x328 0x2b1850 [I call 0x2b2aa5]
     virtual float vf_330();                                             // +0x330 0x2af500
     virtual void vf_338();                                              // +0x338 0x286ac0 empty (TU 331)
     virtual const Unk_CameraFollowSettings* vf_340();                   // +0x340 0x286ad0 &g_1589be0 (TU 331)
@@ -1253,7 +1255,7 @@ public:
     void     sub_02aa320();                                             // 0x2aa320
     EntitySpawner* sub_02ad1c0(Unk_CameraFollowSettings* pOut, StringId32 dcId, StringId32 spawnerId);
     // 0x2ad1c0 [N assert function 'ReadSettingsFromDcAndSpawner', file '../../shared/src\gamelib/camera/camera-control.h']
-    bool     sub_02b1340();                                             // 0x2b1340 (not reconstructed) [V abi: this only, al]
+    bool     sub_02b1340();                                             // 0x2b1340 [V abi: this only, al]
 
     Unk_Vec4          field_1d0;        // +0x1d0 [V 0x2a833f] 0
     Unk_Vec4          field_1e0;        // +0x1e0 0
@@ -1387,8 +1389,8 @@ public:
     virtual Unk_Vec4 vf_2f8();                                          // +0x2f8 0x2b58d0
     virtual Unk_Vec4 vf_300();                                          // +0x300 0x2b57d0
     virtual bool vf_310();                                              // +0x310 0x2b56a0
-    virtual void vf_320();                                              // +0x320 0x2b5690 signature UNRESOLVED
-    virtual void vf_328();                                              // +0x328 0x2b56c0 signature UNRESOLVED
+    virtual void vf_320(void*,Unk_Vec4*,const Unk_Vec4*,const Unk_Vec4*,bool,bool,void*,float*,const Unk_Vec4*);  // +0x320 0x2b5690 [I] TU 342 call sites
+    virtual void vf_328(void*, Unk_Vec4*, const Unk_Vec4*, const Unk_Vec4*, bool, bool, void*, float*, const Unk_Vec4*); // +0x328 0x2b56c0 [I call 0x2b2aa5]
 };
 
 class CameraControlStickT1 : public CameraControlStick

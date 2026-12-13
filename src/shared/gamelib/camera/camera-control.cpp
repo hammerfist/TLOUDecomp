@@ -11,8 +11,6 @@
 // destructors (DB, registration strings); Init (assert function name of vf_60);
 // m_screenIndex, kNumScreens (assert text).
 //
-// Left out: 0x743010 (no callers, no references; quaternion maths whose inlined vector helpers
-// could not be reconstructed faithfully).
 #include <stddef.h>
 #include <stdint.h>
 #include <math.h>
@@ -121,7 +119,7 @@ CameraControl::CameraControl()
     field_ec = __atomic_fetch_add(&s_serial.m_value, 1, __ATOMIC_SEQ_CST);
 }
 
-// @func 0x00742790
+// @func 0x00742790 sym=_ZN13CameraControlD2Ev
 // @func 0x007427b0 sym=_ZN13CameraControlD0Ev
 CameraControl::~CameraControl()
 {
@@ -288,6 +286,38 @@ Unk_Vec4 CameraControl::vf_240(bool useVector)
     return up;
 }
 
+// @func 0x00743010
+void CameraControl::sub_0743010(const Unk_Vec4* pPos, Locator* pInverse, Locator* pOut)
+{
+    // Transform the negated position by the conjugate of the identity rotation.
+    __m128 q = _mm_setr_ps(-0.0f,-0.0f,-0.0f,1.0f);
+    __m128 n = _mm_setzero_ps() - pPos->m;
+    __m128 t = _mm_permute_ps(n,9) * q - n * _mm_set1_ps(-0.0f);
+    __m128 d = _mm_permute_ps(t,0x52) * q - _mm_permute_ps(t*q,9);
+    __m128 offset = _mm_permute_ps(t+d,9);
+    pInverse->m_pos = n + (offset+offset);
+    pInverse->m_rot = q;
+
+    __m128 axis = vf_240(false).m;
+    __m128 up = _mm_setr_ps(0,1,0,0);
+    float dot = _mm_cvtss_f32(UnkV_Dot3(axis,up));
+    __m128 rot = _mm_setr_ps(0,0,0,1);
+    if (dot < 0.999999f) {
+        __m128 a = _mm_permute_ps(axis,9)*up - axis*_mm_setr_ps(1,0,0,0);
+        __m128 cross = _mm_permute_ps(a,9);
+        float len = _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3(cross,cross)));
+        if (len > 1e-5f) {
+            float w = 0.5f + dot*0.5f;
+            float s = 0.5f - dot*0.5f;
+            w = w <= 0 ? 0 : sqrtf(w);
+            s = s <= 0 ? 0 : sqrtf(s);
+            rot = _mm_blend_ps(cross*_mm_set1_ps(s/len), _mm_set1_ps(w),8);
+        } else if (dot < 0) rot = up;
+    }
+    pOut->m_pos = *pPos;
+    pOut->m_rot = rot;
+}
+
 // @func 0x007431f0
 Unk_CameraLocation CameraControl::vf_198(const Unk_CameraLocation& loc)
 {
@@ -442,7 +472,7 @@ void CameraControl::vf_1e0(Process* pTarget)
     field_e8.b7 = pPlayer != pTarget;
 }
 
-// @func 0x00743a30
+// @func 0x00743a30 sym=_ZN13CameraControl6ActiveD2Ev
 // @func 0x00743a40 sym=_ZN13CameraControl6ActiveD0Ev
 CameraControl::Active::~Active()
 {

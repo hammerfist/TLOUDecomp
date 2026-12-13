@@ -9,8 +9,7 @@
 // entry's range, scaled by the difficulty setting for entry kinds 0/1.  In single-player games
 // the pickup keeps a per-level save record (serial-save-data.cpp).
 //
-// Not reconstructed (left out, see the report): 0x2c0ea0 (vf_698), 0x2c1090 (SpawnFromSaveNoLock),
-// 0x2c11b0 (interact control vf_10).  0x2c1840 (GetHudAmmoCount) reconstructed by o55-gint-3 after
+// Added by gp2: availability, restore and interaction. 0x2c1840 (GetHudAmmoCount) reconstructed by o55-gint-3 after
 // NdInteractControl::vf_a8 got its argument.
 //
 // Names with image evidence: ItemPickup, ItemPickup::Active (type / state records), Init,
@@ -352,3 +351,155 @@ static void RegisterTypes()
                 StringToStringId("Active", true), 6);
 }
 static struct Unk_Init355 { Unk_Init355() { RegisterTypes(); } } s_init355;
+
+#include "unk/interaction-fields.h"
+#include "unk/facts.h"
+#include "unk/common-audio.h"
+#include "unk/sfx-process.h"
+#include <string.h>
+
+extern U8 g_15f5110[];
+bool sub_037cd90();
+Process* sub_067b840(Process*);
+void sub_0436630(Process*,void*);
+void sub_06c3a20(NdGameObject*,Process*,U32,U32,U32);
+void sub_068d8b0(NdGameObject*);
+
+namespace {
+using namespace Unk_Interaction;
+inline void* npcInventory(Process* who)
+{
+    Character* npc=sub_0095ba0(who);
+    return npc ? ptr(ptr(ptr(npc,0x610),8),0xb0) : nullptr;
+}
+inline void* specialEntry(Process* player)
+{
+    void* entry=slot<void*>(ptr(player,0x1088),0x420,0xfc346332u);
+    return entry && at<U8>(entry,0x28) ? entry : nullptr;
+}
+inline Process* specialOwner(Process* player,void* entry)
+{
+    return sub_067b840(slot<Process*>(ptr(player,0x1088),0x108,at<U32>(entry,0x2c)));
+}
+}
+
+// @func 0x002c0ea0
+bool ItemPickup::vf_698(Process* who)
+{
+    using namespace Unk_Interaction;
+    auto* e=Unk_FindItemPickupEntry(this);
+    if (!e) return false;
+    switch (e->field_0c) {
+    case 1:
+        if (g_15f5110[0x39] && !sub_037cd90()) return true;
+        // fall through
+    case 0: case 2: case 4:
+        if (auto* p=sub_049c950(who)) return !slot<bool>(ptr(p,0x11c0),0xe8,e->field_10);
+        if (auto* inventory=npcInventory(who)) return !slot<bool>(inventory,0xd8,e->field_10);
+        return false;
+    case 3:
+        if (auto* p=sub_049c950(who)) return slot<float>(ptr(p,0x3e8),0x108)<1;
+        return false;
+    case 5:
+        if (auto* p=sub_049c950(who)) return !slot<bool>(ptr(p,0x11c0),0x180,e->field_10);
+        return false;
+    case 7: return true;
+    case 8:
+        if (auto* p=sub_049c950(who)) {
+            if (void* entry=specialEntry(p)) {
+                if (auto* owner=specialOwner(p,entry)) return at<I32>(owner,0x9b0)<=0;
+                return !at<U32>(entry,0x24);
+            }
+        }
+        return false;
+    default: return false;
+    }
+}
+
+// @func 0x002c1090
+void sub_02c1090(StringId32 levelId,const U8* pData)
+{
+    RECON_ASSERT(pData,"pData",ITEM_PICKUP_FILE,"SpawnFromSaveNoLock",0x10a);
+    Unk_ItemPickupSaveRecord rec;
+    memcpy(&rec,pData,64);
+    Unk_ItemPickupSpawnSave save;
+    memset(&save,0,13);
+    *(U32*)(save.pad_00+0x10)=rec.m_defId;
+    save.m_itemId=rec.m_itemId;
+    save.field_18=rec.field_28;
+    save.m_levelId=levelId;
+    save.m_amount=rec.m_amount;
+    save.field_24=rec.field_34;
+    save.field_25=0;
+    save.field_26=1;
+    Unk_SpawnInfo_14ed1f0 info(0x5904944a,g_1769bb0.field_f8,&rec.m_loc,&save);
+    info.field_60=rec.field_24;
+    sub_0a80bb0(&info,nullptr);
+}
+
+// @func 0x002c11b0
+void Unk_ItemPickupInteractControl::vf_10(Process* obj,Process* who,bool a)
+{
+    using namespace Unk_Interaction;
+    ItemPickup* self=sub_02c0810(obj);
+    RECON_ASSERT(self,"pSelf",ITEM_PICKUP_FILE,"OnInteract",0x121);
+    if (auto* e=Unk_FindItemPickupEntry(self)) {
+        U32 sound=0x950df019, id=e->field_10;
+        switch (e->field_0c) {
+        case 0: case 1: case 2: case 4:
+            if (auto* p=sub_049c950(who)) {
+                void* inv=ptr(p,0x11c0);
+                auto add=at<void(*)(void*,U32,I32,bool,bool,U8)>(ptr(inv,0),0x80);
+                I32 amount=self->m_amount*slot<I32>(inv,0xc0,id);
+                add(inv,id,amount,true,false,self->field_50d);
+            } else if (void* inv=npcInventory(who)) slot<void>(inv,0x90,id,self->m_amount);
+            if (e->field_0c==1) sound=0xfdba10e0;
+            break;
+        case 3:
+            if (auto* p=sub_049c950(who)) {
+                void* health=ptr(p,0x3e8);
+                auto set=at<void(*)(void*,I32)>(ptr(health,0),0x50);
+                I32 sum=slot<I32>(health,0xb0)+self->m_amount;
+                I32 max=slot<I32>(health,0xb8);
+                set(health,sum>max ? max : sum);
+                if (g_15dee08[0x32]) sub_0436630(p,nullptr);
+            }
+            break;
+        case 5:
+            if (auto* p=sub_049c950(who)) slot<void>(ptr(p,0x11c0),0x178,id,0);
+            break;
+        case 7:
+            if (auto* p=sub_049c950(who)) {
+                U8 level=slot<U8>(ptr(p,0x11c0),0x1d8,id);
+                slot<void>(ptr(p,0x11c0),0x1c8,id,(signed char)(level+1));
+            }
+            break;
+        case 8:
+            if (auto* p=sub_049c950(who)) {
+                if (void* entry=specialEntry(p)) {
+                    if (auto* owner=specialOwner(p,entry)) at<I32>(owner,0x9b0)=10;
+                    else at<I32>(entry,0x24)=10;
+                }
+            }
+            break;
+        }
+        if (!vf_e8()) sub_06c3a20((NdGameObject*)self,who,e->field_1c,e->field_20,e->field_24);
+        if (who) {
+            FactEntry entries[16];
+            FactDictionary facts={entries,16,0};
+            auto insert=[&](U32 key,U32 value) {
+                Unk_BoxedValue v;
+                v.m_type=3;
+                *(U32*)&v.m_value=value;
+                FactEntry entry(key,v);
+                sub_0007480(&facts,&entry);
+            };
+            insert(0x1d50437f,id);
+            insert(0xb1df4a73,at<U32>(self,0xa8));
+            insert(0xb01c028e,at<U32>(who,0xa8));
+            sub_0016fc0(g_1565d90,sound,&facts,&g_16207d0,nullptr);
+        }
+        if (self->m_itemId==0x62375c4c || self->m_itemId==0xdb3f69d) sub_068d8b0(self);
+    }
+    Unk_PickupInteractControl::vf_10(obj,who,a);
+}

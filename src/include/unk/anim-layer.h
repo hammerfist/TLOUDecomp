@@ -3963,7 +3963,7 @@ void     sub_0a1b630(void* pOwner, void* pAnimData);                         // 
 // local declarations of nd-game-object.cpp (sub_09f8a20, sub_09f9c90) [V abi].
 void       AllocateOverlays(void* pAnimControl, uint32_t prioritiesId, bool b);              // 0x9fb900 [N]
 void       sub_09f8a20(void* pAnimControl, uint32_t layerId, uint32_t a, uint32_t b, uint32_t c);   // 0x9f8a20 add a layer [I]
-void       sub_09f9c90(void* pAnimControl, uint32_t layerId);                        // 0x9f9c90 [I] (result unused here)
+AnimLayer* sub_09f9c90(void* pAnimControl, uint32_t layerId);                        // 0x9f9c90 [I] (result unused here)
 void       sub_0a1bc10(void*, void*, const void*, int32_t, int32_t);   // 0xa1bc10 stored at state layer +0x508
 void       sub_0a1bc60(void*, void*, const void*, int32_t, int32_t);   // 0xa1bc60 stored at state layer +0x510
 

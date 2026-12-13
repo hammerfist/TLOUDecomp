@@ -225,7 +225,7 @@ void sub_07dc7b0(NdGameObject* pObj)
     pObj->field_2f8 = NULL;
 }
 
-// @func 0x007dc220
+// @func 0x007dc220 sym=_ZN12NdGameObjectD2Ev
 // @func 0x007dc850 sym=_ZN12NdGameObjectD0Ev
 NdGameObject::~NdGameObject()
 {
@@ -1255,7 +1255,7 @@ void  sub_09d77e0(U32 skelId, bool b);                                 // [I]
 I32   sub_09d7600(U32 skelId);                                         // [I]
 void  sub_09f8a20(void* pAnimControl, StringId32 layer, U32 a, U32 b, U32 c); // add layer [I]
 void  sub_09f8c60(void* pAnimControl, StringId32 layer, U32 a, U32 b); // add layer [I]
-void  sub_09f9c90(void* pAnimControl, StringId32 layer);               // [I]
+AnimLayer* sub_09f9c90(void* pAnimControl, StringId32 layer);               // [I]
 void* sub_09e1360(void* pLayer, U32 i);                                // [I]
 U64   sub_09d0780(void* p);                                            // [I]
 U64   sub_09b7080(void* p);                                            // [I]
@@ -2284,10 +2284,10 @@ U32 NdGameObject::vf_4b0()
 }
 
 // @func 0x007e6420
-U32 NdGameObject::vf_4b8()
+U64 NdGameObject::vf_4b8()
 {
     if (field_2e0)
-        return (U32)((Unk_GoListener*)field_2e0)->vf_18(this);
+        return ((Unk_GoListener*)field_2e0)->vf_18(this);
     return 0;
 }
 

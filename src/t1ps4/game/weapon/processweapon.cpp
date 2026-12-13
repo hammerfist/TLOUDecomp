@@ -1,8 +1,7 @@
 // processweapon.cpp
 //
-// TU 662 (0x67b840..0x685ccc, 77 functions), of which the first 28 (0x67b840..0x6800c0) are
-// reconstructed here, by play-2.  Not yet reconstructed: 0x680620 .. 0x685bb0 (continuous fire, fire
-// sound, ammo, ProjectileEmission, drop tables, states' remaining functions, type registration).
+// TU 662 (0x67b840..0x685ccc, 77 functions), reconstructed by play-2 (0x67b840..0x6800c0)
+// and gp5 (0x680620..0x685bb0).
 // Original path (file string of the asserts and particle spawns, unique-cpp-path-string):
 //   c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/weapon/processweapon.cpp
 //
@@ -52,7 +51,6 @@
 #include "unk/gamelib-script.h"
 #include "unk/gamelib-player.h"
 #include "unk/game-ai.h"
-#include "unk/game-net.h"
 #include "unk/game-player.h"
 #include "unk/game-interactable.h"   // g_15198f8
 #include "unk/camera.h"
@@ -779,7 +777,7 @@ void sub_067d220(Process* pWeapon)
         sub_03fe1b0(g_15d5d40, pWeapon);
 }
 
-// @func 0x0067d2b0
+// @func 0x0067d2b0 sym=_ZN13ProcessWeaponD2Ev
 // @func 0x0067d430 sym=_ZN13ProcessWeaponD0Ev
 ProcessWeapon::~ProcessWeapon()
 {
@@ -1387,4 +1385,745 @@ void ProcessWeapon::sub_06800c0(I32 playerIndex, Unk_WeaponFireInfo* pInfo)
     Unk_WeaponFireInfo info = *pInfo;
     ProjectileEmission(playerIndex, &info, &from, &muzzle.m_pos, pInfo->Flag(5) != 0);
     sub_0681940();
+}
+
+// Remaining overrides corresponding to incomplete base slots are given as free
+// functions taking an explicit this argument. [V] vtable 0x14cc9e8.
+#include <string.h>
+using FireVec=Unk_Vec4;
+template<typename R,class...A> static inline R FireSlot(void* self,int n,A... args) {
+    return Unk_Slot<R(*)(void*,A...)>(self,n)(self,args...);
+}
+static I32 FireFrame() { return Unk_At<I32>(sub_0a74fc0(),0x10); }
+I32 RestrictAmmoCount(I32,U32,Unk_ProcessHandleRec*,U32);
+I32 RollAmmoDropTable(const Unk_AmmoDropList*,U32);
+
+// @func 0x00681c10
+void Unk_FlameBalls::sub_0681c10(const Unk_FlameBall* ball) {
+    U32 i=m_count;
+    if (i<m_max-1) ++m_count;
+    m_pBalls[i]=*ball;
+    m_pBalls[i].m_probe=-1;
+}
+
+// @func 0x00681c70
+bool ProcessWeapon_vf_6c8(ProcessWeapon* w) {
+    return w->Ammo()<(sub_06c0f30(w)==0xbae7bafd ? 50 : 1);
+}
+
+// @func 0x006825c0
+I32 sub_06825c0(U32 id) {
+    auto def=(const Unk_FaGameplayDef*)sub_06bf260(id);
+    if (!def || !def->m_ammoId) return -1;
+    I32 n=RollAmmoDropTable(def->m_80,id);
+    auto h=Unk_NetGame() ? Unk_ProcessHandle{} : sub_04aac00(0);
+    return RestrictAmmoCount(n,def->m_ammoId,h.m_pRec,h.m_id);
+}
+
+// @func 0x00682630
+U32 ProcessWeapon::vf_6b0() {
+    auto pDef=GameplayDef();
+    RECON_ASSERT(pDef,"pDef",PROCESSWEAPON_FILE,"GetAmmoName",1334);
+    return pDef->m_ammoId;
+}
+
+// @func 0x00682e40
+void ProcessWeapon::sub_0682e40() {
+    auto def=ArtDef();
+    if (def && !def->m_12c && !sub_0681ab0() && Unk_At<U32>(def,0)!=2) --Ammo();
+}
+
+// @func 0x00682e80
+void ProcessWeapon::sub_0682e80() {
+    if (!sub_06c1850(this)) return;
+    if (--m_pumpCount<=0) m_pumpFrame=FireFrame();
+    if (vf_6b8()<=0) vf_700();
+    auto def=GameplayDef();
+    if (def && vf_6f0()==(U32)def->m_0c) vf_700();
+}
+
+// @func 0x00682f10
+bool ProcessWeapon::sub_0682f10() { return ArtDef() && ArtDef()->m_3c; }
+
+// @func 0x00683150
+void* ProcessWeapon::sub_0683150() {
+    auto def=ArtDef();
+    return def ? LookupPointerOrDefault(def->m_120,nullptr) : nullptr;
+}
+
+// @func 0x00684d70
+I32 ProcessWeapon_vf_6f0(ProcessWeapon* w) { return w->m_pumpCount; }
+
+// @func 0x00684d80
+void ProcessWeapon::vf_6f8() {
+    auto def=GameplayDef();
+    if (def && m_pumpCount<=0 && FireFrame()-m_pumpFrame>(I32)(def->m_10*300)) m_pumpCount=def->m_0c;
+}
+
+// @func 0x00684de0
+void ProcessWeapon::vf_700() { m_pumpCount=0; }
+
+// @func 0x00684df0
+Locator ProcessWeapon::vf_798() { return m_boundFrame.GetLocatorWs(); }
+
+// @func 0x00684e10
+bool ProcessWeapon_vf_710(ProcessWeapon* w) { return w->vf_708(); }
+
+// @func 0x00684e20
+void sub_0684e20(void*) {}
+
+// @func 0x00684e30
+void* ProcessWeapon_Factory(void*,void* p) {
+    if (!p) p=::operator new(sizeof(ProcessWeapon));
+    return new(p) ProcessWeapon;
+}
+
+// @func 0x00685040
+Unk_ProcessStateObj* ProcessWeapon::Active::StateFactory(const Unk_StateRecord* rec,void*) {
+    auto state=new(::operator new(sizeof(Active))) Active;
+    state->m_pRecord=rec;
+    return state;
+}
+
+// @func 0x00685070
+void ProcessWeapon::vf_58() { sub_0a802a0(this,&g_160e6f8); }
+
+// @func 0x00685080
+Unk_ProcessStateObj* ProcessWeapon::Dropped::StateFactory(const Unk_StateRecord* rec,void*) {
+    auto state=new(::operator new(sizeof(Dropped))) Dropped;
+    state->m_pRecord=rec;
+    return state;
+}
+
+// @func 0x006850b0
+void ProcessWeapon::vf_670() { sub_0a802a0(this,&g_160e718); }
+
+// @func 0x006850c0
+I32 sub_06850c0(const Unk_AmmoDropList* list) {
+    ScopedTempAllocator temp("",0,"");
+    auto weights=new float[list->m_count];
+    for (int i=0;i<list->m_count;++i) weights[i]=list->m_pEntries[i].m_weight;
+    return list->m_pEntries[sub_0104b50(0,list->m_count-1,weights,-1)].m_count;
+}
+
+// @func 0x00685670
+void Unk_FlameBalls::sub_0685670() { m_numTargets=0; }
+
+// @func 0x00685880
+I32 ProcessWeapon::vf_770() { return m_attachIndex==g_115ae20 ? m_flags&1 : 2; }
+
+// @func 0x006858b0 sym=_ZN13ProcessWeapon6ActiveD2Ev
+// @func 0x006858c0 sym=_ZN13ProcessWeapon6ActiveD0Ev
+ProcessWeapon::Active::~Active() {}
+
+// @func 0x006858e0 sym=_ZN13ProcessWeapon7DroppedD2Ev
+// @func 0x006858f0 sym=_ZN13ProcessWeapon7DroppedD0Ev
+ProcessWeapon::Dropped::~Dropped() {}
+
+// @func 0x00685910
+void ProcessWeapon::Dropped::Enter() {
+    ProcessWeaponBase::Dropped::Enter();
+    auto w=(ProcessWeapon*)m_pOwner;
+    for (auto& ref:w->m_particles) Unk_KillParticle(ref,false);
+    Unk_KillParticle(w->m_flame,true);
+    sub_0a7f5c0(w->m_hFlameProcess.m_pRec,w->m_hFlameProcess.m_id);
+}
+
+// @func 0x00685a10
+void ProcessWeapon::Dropped::Update() {
+    ProcessWeaponBase::Dropped::Update();
+    auto w=(ProcessWeapon*)m_pOwner;
+    w->m_sinceSound+=GetProcessDeltaTime();
+    float timeout=(w->m_flags&2) ? 6.f : FireSlot<float>(w,0x720,(Unk_TextLinePrinter*)nullptr)*2;
+    if (sub_06c1730(w) && w->m_sinceSound>=timeout && Unk_Resolve(w->m_hSound)) {
+        Unk_SendTo(0xc799f880,w->m_hSound,Unk_BoxNone(),Unk_BoxNone());
+        Unk_ClearHandle(w->m_hSound);
+    }
+}
+
+// @func 0x00685bb0 sym=_GLOBAL__sub_I_processweapon.cpp
+static struct Unk_Init662 {
+    Unk_Init662() {
+        static const char name[]="ProcessWeapon";
+        g_160e5e0=0;
+        g_160e5e4=150;
+        g_160e5e8=g_160e5ec=300;
+        g_160e6e0[0]=0;
+        g_160e6e0[1]=3;
+        g_160e6e0[2]=50;
+        g_160e6e0[3]=3;
+        U32 id=StringToStringId(name,true);
+        sub_0beb8e0(&g_160e650,(void*)name,id,ProcessWeapon_Factory,0x10000,StringToStringId("ProcessWeaponBase",true));
+        __cxa_atexit((void(*)(void*))sub_0bebaa0,&g_160e650,g_1520448);
+        sub_001b9a0(&g_160e6f8,name,"Active",ProcessWeapon::Active::StateFactory,StringToStringId("Active",true),6);
+        sub_001b9a0(&g_160e718,name,"Dropped",ProcessWeapon::Dropped::StateFactory,StringToStringId("Dropped",true),5);
+    }
+} s_init662;
+
+// @func 0x00681940
+void ProcessWeapon::sub_0681940() {
+    auto def=GameplayDef();
+    if (!def) return;
+    auto noise=m_specialAmmo>0 ? def->m_20 : def->m_1c;
+    if (!noise) return;
+    auto who=Unk_HolderOf(this);
+    auto pos=sub_01a5a10((Character*)who,true);
+    sub_01d0bb0(noise,&pos,who,(I32)0,1.f);
+    Unk_Broadcast(noise,who ? who->field_a8 : 0);
+}
+
+// @func 0x00681ab0
+bool ProcessWeapon::sub_0681ab0() {
+    bool unlimited=false;
+    if (Unk_HolderOf(this) && Unk_At<U32>(Unk_HolderOf(this),0x30)==0xa5a63e9b)
+        unlimited=(g_15f5110[0x39] && sub_06c11b0(this)==5) ||
+            g_15f5110[0x3d] || g_15f5110[0x3a] ||
+            (Unk_At<U32>(this,0x30)==0xc3792632 && !g_15198f8.sub_00727f0());
+    return !sub_037cd90() && unlimited;
+}
+
+// @func 0x00682360
+void ProcessWeapon::sub_0682360() {
+    if (auto sound=Unk_Resolve(m_hSound)) {
+        if (m_flags&2) Unk_SendTo(0x1d93c87d,Unk_HandleOf(sound),Unk_BoxU32(2,2),Unk_BoxNone());
+        m_sinceSound=0;
+    }
+}
+U32 sub_004d610();
+bool sub_004e430(U32,U32,bool*);
+
+// @func 0x00682490
+I32 ProcessWeapon_vf_6a8(ProcessWeapon* w,I32 count,float scale) {
+    if (count<0) {
+        bool single=false;
+        auto flag=sub_004d610();
+        if (!sub_004e430(flag,sub_06c0f30(w),&single)) {
+            sub_0a7f5b0(w);
+            return 0;
+        }
+        count=single ? 1 : sub_06825c0(sub_06c0f30(w));
+        if (!count) sub_0a7f5b0(w);
+        if (count<0) count=0;
+    }
+    I32 n=(I32)(count*scale);
+    I32 limit=w->vf_6c0();
+    w->Ammo()=(I16)(n<limit ? n : limit);
+    return n-w->Ammo();
+}
+
+// @func 0x00684930
+float ProcessWeapon_vf_720(ProcessWeapon* w,Unk_TextLinePrinter* printer) {
+    auto def=w->ArtDef();
+    if (!def) return .2f;
+    bool alt=w->m_altFireRate>=0;
+    float rate=alt ? w->m_altFireRate : sub_06c44d0(w);
+    if (printer) sub_01e2580(printer,{1,1,1,1},alt ? "%0.2f (Alt Fire Rate)" : "%0.2f (Settings fire rate)",rate);
+    U32 sound=Unk_At<U32>(def,0xc8);
+    if (Unk_At<U32>(def,0)==1 && sound) {
+        U8 ticks=0;
+        sub_0700230(&ticks,sound);
+        if (ticks) {
+            I32 base=(signed char)ticks;
+            I32 gap=(I32)(rate*240)-base;
+            float adjusted=(base+(gap<0 ? 0 : gap>127 ? 127 : gap))/240.f;
+            if (printer && fabsf(adjusted-rate)>0)
+                sub_01e2580(printer,{1,1,1,1},"+ %0.2f (Snd correct)",adjusted-rate);
+            rate=adjusted;
+        }
+    }
+    return rate;
+}
+static inline void ReloadClip(ProcessWeapon* w,Process* player,bool single) {
+    bool freeAmmo=w->sub_0684ba0(player);
+    auto id=w->vf_6b0();
+    I32 limit=w->vf_6c0();
+    I32 available=player ? FireSlot<I32>(Unk_At<void*>(player,0x11c0),0xa8,id) : 0;
+    I32 missing=limit-w->Ammo();
+    if (missing<=0 || (available<=0 && !freeAmmo)) return;
+    I32 take=single ? 1 : freeAmmo || missing<available ? missing : available;
+    if (player && !freeAmmo) FireSlot<void>(Unk_At<void*>(player,0x11c0),0x98,id,take);
+    w->SetAmmo((I16)(w->Ammo()+take),limit);
+    w->m_flags&=~0x80;
+    if (!single) w->m_fuel=1;
+}
+
+// @func 0x00684ab0
+void ProcessWeapon_vf_6d8(ProcessWeapon* w,Process* player) { ReloadClip(w,player,false); }
+
+// @func 0x00684ba0
+bool ProcessWeapon::sub_0684ba0(Process* player) {
+    if (m_flags&4) return true;
+    if (player) return g_15f5110[0x39] && !sub_037cd90();
+    auto holder=Unk_HolderOf(this);
+    return holder && Unk_TypeRecordIsA(holder->field_38,(Unk_TypeRecord*)g_167af58) &&
+        (Unk_At<U8>(holder,0x494)&2);
+}
+
+// @func 0x00684c90
+void ProcessWeapon_vf_6e0(ProcessWeapon* w,Process* player) { ReloadClip(w,player,true); }
+
+// @func 0x00682f40
+Locator ProcessWeapon::sub_0682f40() { return Unk_Compose(GetHolderLocator(),m_muzzleRel); }
+
+// @func 0x00684540
+Unk_Binding ProcessWeapon::vf_768() {
+    if (Unk_HolderOf(this)) return ((NdGameObject*)Unk_HolderOf(this))->m_boundFrame;
+    return Unk_Binding();
+}
+FireVec sub_0c6e230(const FireVec&,const FireVec&,bool);
+
+// @func 0x006846a0
+void ProcessWeapon::vf_790(I32 index,const Locator* loc,bool flag) {
+    auto def=ArtDef();
+    if (!def) return;
+    bool special=flag || m_specialAmmo>0;
+    U32 effect=special ? def->m_84 : def->m_7c;
+    if ((m_748&1) && def->m_80 && !g_15f5110[0x200]) effect=special ? def->m_88 : def->m_80;
+    U32 listen=(m_748&1) ? 0 : special ? def->m_90 : def->m_8c;
+    m_muzzle=BoundFrame(*loc,vf_768());
+    if (sub_06c17c0(this) && m_fireStart) return;
+    m_particles[m_nextParticle]=sub_08cffe0(g_16970f0,&m_muzzle,effect,nullptr,0,PROCESSWEAPON_FILE,1964);
+    m_nextParticle=(m_nextParticle+1)&3;
+    if (!listen) return;
+    auto rot=sub_0c6e230(-Unk_At<FireVec>(sub_0aa82a0(index),0x220).m,Unk_UpY(),true);
+    auto ref=((Unk_ListenMode*)g_178c858)->sub_0a9d6a0(loc->m_pos,rot,&listen);
+    if (def->m_94) sub_08ce1a0(g_16970f0,&ref,def->m_94,def->m_98);
+    if (def->m_9c) sub_08ce1a0(g_16970f0,&ref,def->m_9c,def->m_a0);
+}
+
+// @func 0x00685170
+I32 RollAmmoDropTable(const Unk_AmmoDropList* list,U32) {
+    if (!list) {
+        sub_0776d40(&g_1642b90,"Unable to find ammo drop table for %s\n","");
+        return -1;
+    }
+    I32 difficulty=g_15198f8.sub_00727f0();
+    RECON_ASSERT((U32)difficulty<6,"0 <= difficulty && difficulty < DC::kDifficultySettingCount",
+                 PROCESSWEAPON_FILE,"RollAmmoDropTable",2370);
+    if (list[difficulty].m_count>0) return sub_06850c0(list+difficulty);
+    sub_0776d40(&g_1642b90,"Could not find an ammo drop table for %s corresponding to a difficulty setting of %d\n",
+                "",difficulty);
+    for (I32 i=difficulty-1;i>=0;--i) if (list[i].m_count>0) return sub_06850c0(list+i);
+    for (I32 i=difficulty+1;i<6;++i) if (list[i].m_count>0) return sub_06850c0(list+i);
+    return -1;
+}
+
+// @func 0x00685430
+I32 ProcessWeapon::vf_758(U32* out,I32) {
+    I32 n=0;
+    if (!m_specialAmmo) out[n++]=0xf35ffc3e;
+    if ((m_flags&1) && ArtDef() && ArtDef()->m_58) out[n++]=ArtDef()->m_58;
+    if (Unk_At<U8>(sub_06c1040(),0x3b)) out[n++]=0x518af3a8;
+    else if (m_weaponId!=0xb46b5641) {
+        auto level=Unk_At<signed char>(this,0x705);
+        if (Unk_NetGame()) out[n++]=level ? 0x518af3a8 : 0x554bee1f;
+        else {
+            if (level!=1) out[n++]=0x518af3a8;
+            if (level<=1) out[n++]=0x554bee1f;
+        }
+    }
+    if ((m_weaponId==0x6c1ec28e || m_weaponId==0x8229e42a) &&
+        (sub_0a7f240(this)==0xff44a856 || sub_0a7f240(this)==0x1a3fd7c7)) out[n++]=0x4dc2bc5c;
+    if (Unk_At<U32>(sub_06bfbf0(this),0x10)==0xcfd36bc8 && !(m_flags&0x200)) {
+        static const U32 ids[]={0x1a4975f5,0x40e25f0,0x94d0329,0xd8c1e9e,0x13cb4e9b,0x170a532c,0x1a4975f5};
+        auto order=ids+((m_flags>>10)&1);
+        I32 count=vf_6b8()+m_shells;
+        for (I32 i=5;i>=0 && i>=count;--i) out[n++]=order[i];
+    }
+    return n;
+}
+
+// @func 0x00685680
+bool Unk_FlameBalls::ApplyTargetDamage(Process* target,Unk_NetAttack* attack,float damage) {
+    I32 frame=Unk_At<I32>(Unk_At<void*>(GetContextProcess(),0xb0),0x10);
+    auto id=Unk_TypeRecordIsA(target->field_38,g_15c2338) ? Unk_At<U32>(target,0x1024) : target->field_a8;
+    U32 i=0;
+    while (i<m_numTargets && m_targets[i].m_userId!=id) ++i;
+    if (i==m_numTargets) {
+        if (i<8) ++m_numTargets;
+        else i=0;
+        m_targets[i].m_userId=id;
+        m_targets[i].m_frac=0;
+        m_targets[i].m_total=0;
+        m_targets[i].m_frame=frame;
+    } else if (m_targets[i].m_frame==frame) return false;
+    auto pFaDef=(const Unk_FaGameplayDef*)sub_06bf260(m_weaponId);
+    RECON_ASSERT(pFaDef,"pFaDef",PROCESSWEAPON_FILE,"ApplyTargetDamage",2534);
+    auto def=pFaDef->m_1d8;
+    auto& t=m_targets[i];
+    if (frame-t.m_frame>(I32)(def->m_0c*300)) t.m_total=0;
+    t.m_frac+=damage;
+    I32 whole=(I32)t.m_frac;
+    t.m_frac-=whole;
+    t.m_total+=whole;
+    t.m_frame=frame;
+    if (!whole) return false;
+    auto& flags=Unk_At<U8>(attack,0x878);
+    flags=(flags&~32)|((float)(U32)t.m_total>def->m_08 ? 32 : 0);
+    Unk_At<I32>(attack,0xb0)=whole;
+    return true;
+}
+
+// @func 0x00681cb0
+Unk_ProcessHandle ProcessWeapon::sub_0681cb0(bool flag) {
+    m_sinceSound=0;
+    auto def=ArtDef();
+    if (!def) return {};
+    bool special=flag || m_specialAmmo>0;
+    bool loop=Unk_At<I32>(def,0)>0 && def->m_c8;
+    U32 sound=loop ? (special && def->m_cc ? def->m_cc : def->m_c8)
+                   : (special && def->m_c4 ? def->m_c4 : def->m_c0);
+    Unk_SoundInfo info;
+    if (!loop && sub_06c1a20()) {
+        auto loc=vf_728();
+        sub_07030a0(info.Get(),sound,loc.m_pos,loc.m_rot,0x20);
+    } else sub_0702e10(info.Get(),sound,Unk_HandleOf(this),0x20,0x38bcbb1f,2);
+    auto p=info.Spawn();
+    if (!p) return {};
+    auto send=[&](U32 key,U32 value) {
+        Unk_SendTo(0x2e0270f5,Unk_HandleOf(p),Unk_BoxU32(key,2),Unk_BoxU32(value,2));
+    };
+    if (loop) {
+        float rate=m_altFireRate>=0 ? m_altFireRate : sub_06c44d0(this);
+        U8 ticks=0;
+        sub_07015d0((Unk_SfxProcess*)p,&ticks);
+        if (!ticks) {
+            m_flags&=~2;
+            return Unk_HandleOf(p);
+        }
+        I32 gap=(I32)(rate*240)-(signed char)ticks;
+        send(4,m_748&1);
+        send(3,gap<0 ? 0 : gap>127 ? 127 : gap);
+        send(2,1);
+    } else send(4,m_748&1);
+    if (!(m_748&1) && def->m_d8>0)
+        Unk_SendTo(0x98d1427e,Unk_HandleOf(p),Unk_BoxU32(def->m_e0[field_a8%def->m_d8],6),Unk_BoxNone());
+    if (loop) m_flags|=2;
+    return Unk_HandleOf(p);
+}
+
+static inline void SpendFuel(ProcessWeapon* w,float amount) {
+    w->m_fuel-=amount;
+    while (w->m_fuel<0) {
+        w->m_fuel+=1;
+        if (!w->m_freeAmmo && !--w->Ammo()) break;
+    }
+}
+static inline void AppendFlame(ProcessWeapon* w,const Unk_FlameDef* def,bool start,bool stop) {
+    Unk_FlameBall b;
+    float speed=start ? 0 : def->m_14;
+    b.m_life=start ? g_15203e8 : w->sub_06c5280()/speed;
+    auto axis=Unk_AxisZ(w->m_muzzle.GetLocatorWs().m_rot.m);
+    auto pos=w->m_muzzle.GetLocatorWs().m_pos.m;
+    if (start) pos+=axis*_mm_set1_ps(.2f);
+    b.m_pos.m=_mm_blend_ps(pos,_mm_set1_ps(start ? g_15203e0 : g_15203d0),8);
+    b.m_vel.m=_mm_blend_ps(axis*_mm_set1_ps(speed),_mm_set1_ps(start ? g_15203e4 : speed*g_15203d8),8);
+    b.m_origin.m=w->m_muzzle.GetLocatorWs().m_pos.m-axis*_mm_set1_ps(.5f);
+    b.m_flags=stop ? 0 : 1;
+    b.m_probe=-1;
+    auto balls=w->m_pFlameBalls;
+    if (!start && w->m_nextBallFrame && balls->m_count) {
+        auto& flags=balls->m_pBalls[balls->m_count-1].m_flags;
+        flags=(flags&~1)|2;
+    }
+    balls->sub_0681c10(&b);
+}
+
+// @func 0x006814a0
+void ProcessWeapon::StartContinuousFire(I32 playerIndex,const Locator* loc,bool freeAmmo) {
+    sub_067e130(playerIndex,loc,false);
+    m_fireStart=Unk_At<I32>(g_1524a70.field_18,0x58);
+    m_freeAmmo=freeAmmo;
+    sub_0681940();
+    auto art=ArtDef();
+    if (art && art->m_bc) {
+        sub_0a7f5c0(m_hFlameProcess.m_pRec,m_hFlameProcess.m_id);
+        auto at=m_muzzle.GetLocatorWs();
+        Unk_SpawnInfo_14ed1f0 info(0x18ae0208,this,&at);
+        auto& data=Unk_At<void*>(&info,0x28);
+        data=LookupPointerOrDefault(art->m_bc,nullptr);
+        if (data)
+            if (auto obj=(NdLocatableObject*)sub_0a80bb0(&info,nullptr)) {
+                obj->sub_07cddc0(BoundFrame(at,Unk_Binding(FireSlot<RigidBody*>(this,0x658))));
+                m_hFlameProcess=Unk_HandleOf(obj);
+            }
+    }
+    if (!(m_748&1)) return;
+    auto def=GameplayDef();
+    if (def && def->m_1d8 && !sub_0681ab0()) SpendFuel(this,ArtDef()->m_b0*def->m_1d8->m_00);
+    RECON_ASSERT(m_pFlameBalls,"m_pFlameBalls",PROCESSWEAPON_FILE,"StartContinuousFire",1008);
+    AppendFlame(this,nullptr,true,false);
+    m_pFlameBalls->m_damage=(def->m_1d8->m_04*(1.f/30))*sub_06c5510();
+    m_pFlameBalls->m_1bc=def->m_1d8->m_10;
+    m_pFlameBalls->m_upgrades=Unk_At<Unk_WeaponUpgrades>(this,0x700);
+    if (sub_06c0f30(this)==0xd5078efe) {
+        sub_04f6120(g_15eed78,0xac177e4c);
+        sub_04f5930(g_15eed78,0xd5078efe);
+    }
+}
+
+// @func 0x006810d0
+void ProcessWeapon::StopContinuousFire() {
+    m_fireStart=0;
+    Unk_KillParticle(m_flame,true);
+    if (Unk_Resolve(m_hFlameProcess)) m_flameKill=1;
+    if (Unk_Resolve(m_hSound)) {
+        Unk_SendTo(0xc799f880,m_hSound,Unk_BoxNone(),Unk_BoxNone());
+        Unk_ClearHandle(m_hSound);
+    }
+    auto def=GameplayDef();
+    RECON_ASSERT(m_pFlameBalls,"m_pFlameBalls",PROCESSWEAPON_FILE,"StopContinuousFire",1179);
+    if (m_nextBallFrame && m_pFlameBalls->m_count) AppendFlame(this,def->m_1d8,false,true);
+    m_nextBallFrame=0;
+}
+static Locator FlameLocator(ProcessWeapon* w) {
+    auto loc=w->vf_728();
+    auto camera=sub_074a020(0);
+    auto d=Unk_AxisZ(camera.m_rot.m)*_mm_set1_ps(100.f)+camera.m_pos.m-loc.m_pos.m;
+    auto dir=UnkV_NormalizeOr(d,UnkV_Dot3(d,d),Unk_AxisZ(loc.m_rot.m));
+    loc.m_rot=sub_0c6e230(dir*_mm_set1_ps(20.f),Unk_UpY(),true);
+    return loc;
+}
+
+// @func 0x00680620
+void ProcessWeapon::UpdateContinuousFire() {
+    auto art=ArtDef();
+    auto frame=Unk_At<I32>(g_1524a70.field_18,0x58);
+    if (frame-m_fireStart<(I32)(art->m_b0*300)) return;
+    auto aim=[&]() { return FireSlot<bool>(g_156a488,0x50) && (m_748&1); };
+    if (!m_flame.m_p || !m_flame.m_gen) {
+        U32 fx=(m_748&1) ? art->m_b8 : art->m_b4;
+        if (fx) {
+            auto spawn=[&](const BoundFrame& f,int line) {
+                auto h=Unk_HandleOf(Unk_HolderOf(this));
+                m_flame=sub_08cffe0(g_16970f0,&f,fx,h.m_pRec,h.m_id,PROCESSWEAPON_FILE,line);
+            };
+            if (aim()) spawn(BoundFrame(FlameLocator(this),Unk_Binding()),1066);
+            else spawn(m_muzzle,1070);
+        }
+    }
+    if (Unk_ParticleAlive(m_flame)) {
+        if (aim()) {
+            auto loc=FlameLocator(this);
+            sub_08cf040(g_16970f0,&m_flame,loc.m_pos,loc.m_rot);
+        } else sub_08cf1b0(g_16970f0,&m_flame,&m_muzzle);
+        float fill=vf_6b8()/100.f*4;
+        float intensity=Unk_NetGame() ? .75f : .5f+.25f*Unk_At<signed char>(this,0x707);
+        Unk_PartEffectParam params[2]={{2,0x2ea9b83a,intensity},{2,0xd0fc3b75,(fill>1 ? 1 : fill)*.93f}};
+        sub_08ce360(g_16970f0,&m_flame,params,2);
+    }
+    auto game=GameplayDef();
+    if (!game || !game->m_1d8) return;
+    auto def=game->m_1d8;
+    if (!sub_0681ab0()) SpendFuel(this,GetProcessDeltaTime()*def->m_00);
+    if (!(m_748&1) || frame<m_nextBallFrame) return;
+    RECON_ASSERT(m_pFlameBalls,"m_pFlameBalls",PROCESSWEAPON_FILE,"UpdateContinuousFire",1133);
+    AppendFlame(this,def,false,false);
+    m_nextBallFrame=frame+(I32)(1.f/(g_15203dc*def->m_14)*300);
+    sub_0681940();
+}
+
+// @func 0x00682680
+void ProcessWeapon_vf_6d0(ProcessWeapon* w,I32 playerIndex,const Unk_WeaponFireInfo* info) {
+    w->m_fireInfo=*info;
+    w->m_shotPending=1;
+    auto base=w->m_boundFrame.GetLocatorWs();
+    auto muzzle=w->vf_728();
+    auto updated=[&]() { return w->m_updateFrame==Unk_At<I32>(Unk_At<void*>(w,0xb0),0x10); };
+    if (auto owner=(NdGameObject*)Unk_HolderOf(w)) {
+        base=owner->m_boundFrame.GetLocatorWs();
+        auto motion=owner->m_boundFrame.sub_0a7c690();
+        // 0x682810..0x682a24 composes the inverse motion (converted via a
+        // matrix in the image) when the animation update is still pending.
+        if (!updated()) {
+            Locator inv(UnkQ_InvRotate(motion.m_rot.m,-motion.m_pos.m),UnkQ_Conj(motion.m_rot.m));
+            base=Unk_Compose(base,inv);
+        }
+    }
+    w->m_muzzleRel=Unk_InverseCompose(base,muzzle);
+    if (auto who=Unk_Resolve(info->m_hShooter)) {
+        if (!g_1645f10.sub_07ce520(Unk_At<U8>(who,0x178),sub_0062b50(playerIndex)))
+            FireSlot<void>(Unk_At<void*>(&g_1524a70,0x90),0x10,w->m_weaponId);
+    }
+    if (updated()) {
+        auto& pending=w->m_fireInfo;
+        if (!(pending.m_58&4)) {
+            pending.m_dir.m=Unk_AxisZ(w->vf_728().m_rot.m)*_mm_set1_ps(1000.f);
+            pending.m_58|=4;
+        }
+        w->sub_06800c0(playerIndex,&pending);
+    }
+    if (w->m_specialAmmo>0) --w->m_specialAmmo;
+    if (!info->Flag(14)) w->sub_0682e40();
+    w->sub_0682e80();
+    if (auto who=Unk_Resolve(info->m_hShooter))
+        if (Unk_TypeRecordIsA(who->field_38,(Unk_TypeRecord*)g_15e19e0) && !w->sub_0682f10()) w->sub_067e6c0();
+}
+
+// TU-local views of the coordinator broadcast and network spawn calls. [I]
+class CoordinatorManager {
+public:
+    void sub_02018c0(void*,int,void*,void*);
+};
+CoordinatorManager* sub_0201500();
+Unk_9f99e0_Entry* sub_04d1c80(Character*);
+struct NavPolyHandle;
+struct Unk_NavMesh;
+Unk_NavMesh* sub_08991b0(const NavPolyHandle*);
+void sub_042a9d0(Process*,Unk_ProjectileSpawn*,Unk_9f99e0_Entry*);
+void sub_042a0c0(Unk_ProcessSpawnInfo*,Unk_BulletSpawn*,Unk_9f99e0_Entry*);
+void sub_042b110(Process*);
+static inline FireVec FireDirection(__m128 v) {
+    return v*UnkV_RsqrtNR(UnkV_Dot3(v,v));
+}
+
+// @func 0x00683180 sym=_ZN13ProcessWeapon18ProjectileEmissionEiP18Unk_WeaponFireInfoP8Unk_Vec4PKS2_b
+void ProcessWeapon::ProjectileEmission(I32 playerIndex,Unk_WeaponFireInfo* info,FireVec* from,
+                                         const FireVec* muzzle,bool flag) {
+    if (info->Flag(1)) {
+        info->m_dir.m=m_fireInfo.m_pos.m-from->m;
+        info->m_58=(info->m_58&~6)|4;
+    }
+    auto d=info->m_dir.m;
+    FireVec dir=UnkV_NormalizeOr(d,UnkV_Dot3(d,d),_mm_setr_ps(0,1,0,1));
+    sub_03f4800(g_15d5d40,Unk_HolderOf(this));
+    sub_0201500()->sub_02018c0(info->m_hShooter.m_pRec,info->m_hShooter.m_id,from,&dir);
+    auto art=ArtDef();
+    if (!art) return;
+    ++m_shells;
+    auto pFaGameplayDef=GameplayDef();
+    auto projectile=(const Unk_ProjectileDef*)LookupPointer(art->m_120);
+    auto animation=[&]() -> Unk_9f99e0_Entry* {
+        if (info->Flag(3) && GetPlayer(playerIndex)) return sub_04d1c80(GetPlayer(playerIndex));
+        return nullptr;
+    };
+    auto spawn=[&](U32 type,Locator& loc,Unk_ProjectileSpawn& data,I32 parent) {
+        Unk_SpawnInfo_14ed1f0 si(type);
+        Unk_At<Process*>(&si,0x10)=Unk_At<Process*>(&g_1769bb0,parent);
+        Unk_At<Locator*>(&si,0x20)=&loc;
+        Unk_At<Unk_ProjectileSpawn*>(&si,0x28)=&data;
+        return sub_0a80bb0(&si,nullptr);
+    };
+    if (projectile->m_00==6) {
+        Locator loc(muzzle->m,Unk_Identity());
+        auto who=(NdLocatableObject*)Unk_Resolve(info->m_hShooter);
+        U32 region=0;
+        if (auto p=Unk_At<void*>(who,0xa0)) region=Unk_At<U32>(p,0x74);
+        else if (auto player=sub_046ef40(who)) {
+            auto nav=sub_08991b0((const NavPolyHandle*)((U8*)player+0x6b8));
+            if (nav) region=Unk_At<U32>(nav,0x30);
+        }
+        // Extended spawn record uses the tail padding at 0x194..19f.
+        struct ExtendedSpawn { Unk_ProjectileSpawn data; U8 field_1a0; } storage;
+        auto& data=storage.data;
+        data.m_frame=BoundFrame(loc,who->sub_07cdf80());
+        data.m_hOwner=Unk_HandleOf(who);
+        data.m_174=m_weaponId;
+        data.m_settingsId=art->m_120;
+        Unk_At<float>(&storage,0x194)=projectile->m_a4;
+        Unk_At<I32>(&storage,0x198)=-1;
+        Unk_At<U32>(&storage,0x19c)=region;
+        storage.field_1a0=0;
+        if (Unk_NetGame()) {
+            if (auto tracker=sub_03f4800(g_15d5d40,who)) {
+                Unk_At<I32>(&storage,0x198)=FireSlot<I32>(tracker,0);
+                data.m_96=Unk_At<U8>(tracker,0xabe);
+            }
+        }
+        auto aim=FireDirection(info->m_pos.m-data.m_frame.GetLocatorWs().m_pos.m);
+        auto rot=sub_0c6e230(aim,Unk_UpY(),true);
+        data.m_frame.sub_0a7c0a0(rot);
+        data.m_velocity.m=UnkQ_Rotate(rot.m,_mm_setr_ps(0,projectile->m_d0,projectile->m_cc,projectile->m_d0));
+        auto clock=Unk_At<I32>(g_156a480,(Unk_NetGame() ? 0x240 : 0x90)+0x10);
+        Unk_At<float>(&data,0x104)=clock/300.f;
+        auto p=spawn(0x7d517dd5,loc,data,0xf8);
+        FireVec velocity=data.m_velocity;
+        FireSlot<void>(p,0x6b8,&velocity,0);
+        if (Unk_NetGame()) sub_042b110(p);
+        return;
+    }
+    if (projectile->m_00==12) {
+        RECON_ASSERT(pFaGameplayDef,"pFaGameplayDef",PROCESSWEAPON_FILE,"ProjectileEmission",1589);
+        auto anim=animation();
+        auto end=info->Flag(1) ? info->m_pos.m : from->m+info->m_dir.m;
+        auto axis=FireDirection(end-from->m);
+        Locator loc(from->m,sub_0c6e230(axis,Unk_UpY(),true).m);
+        Unk_ProjectileSpawn data;
+        auto who=(NdLocatableObject*)Unk_Resolve(info->m_hShooter);
+        data.m_frame=BoundFrame(loc,who->sub_07cdf80());
+        float draw=info->m_54>0 ? (info->m_54<1 ? info->m_54 : 1) : 0;
+        data.m_velocity.m=axis.m*_mm_set1_ps((draw*sqrtf(sub_06c5280()*9.8f)+(1-draw)*projectile->m_34));
+        data.m_hOwner=Unk_HandleOf(Unk_Resolve(info->m_hShooter));
+        data.m_settingsId=art->m_120;
+        data.m_174=m_weaponId;
+        memcpy(&data.m_178,(U8*)this+0x700,16);
+        data.m_97=info->m_54>=pFaGameplayDef->m_2c;
+        data.m_00=info->Flag(15);
+        if (Unk_NetGame())
+            if (auto tracker=sub_03f4800(g_15d5d40,Unk_Resolve(info->m_hShooter)))
+                data.m_96=Unk_At<U8>(tracker,0xabe);
+        auto p=spawn(0x61d37701,loc,data,0x108);
+        if (Unk_NetGame()) sub_042a9d0(p,&data,anim);
+        m_flags|=1;
+        return;
+    }
+
+    auto shot=dir;
+    RECON_ASSERT(pFaGameplayDef,"pFaGameplayDef",PROCESSWEAPON_FILE,"ProjectileEmission",1642);
+    if (info->Flag(3)) {
+        if (info->Flag(9)) from->m-=dir.m*_mm_set1_ps(.2f);
+        auto perturbed=ComputeAccuracy(dir,(1-info->m_4c)*info->m_50);
+        auto before=sub_0c6e230(dir,Unk_UpY(),true);
+        auto after=sub_0c6e230(perturbed,Unk_UpY(),true);
+        auto config=(const Unk_CameraConfig*)g_158a9b0;
+        auto camera=sub_028c7d0(playerIndex,&config);
+        if (camera && g_15f5110[0x134]) {
+            FireVec delta=UnkQ_Mul(after.m,UnkQ_Conj(before.m));
+            FireSlot<void>(camera,0x278,&delta);
+        } else shot=perturbed;
+    }
+    auto anim=animation();
+    auto emit=[&](Unk_BulletSpawn& data,bool pellets) {
+        data.m_muzzle=*muzzle;
+        data.m_damageA=info->m_40;
+        data.m_damageB=info->m_44;
+        Unk_At<U32>(&data,0x48)=info->m_48;
+        data.m_length=sub_06c5280();
+        data.m_weaponId=m_weaponId;
+        memcpy(&data.m_tag,(U8*)this+0x700,16);
+        data.m_10=info->m_hTarget;
+        U32 bits=(data.m_flags&0x20) | info->Flag(10) | (info->Flag(3)<<1) |
+            (info->Flag(6)<<2) | (info->Flag(7)<<3) | (info->Flag(8)<<4) |
+            (info->Flag(9)<<7) | ((m_flags&0x20)<<3) | (info->Flag(12)<<11) | (info->Flag(13)<<14);
+        data.m_6a=(data.m_6a&~1)|(m_specialAmmo>0);
+        if (pellets) {
+            bits|=data.m_flags&0xb640;
+        } else {
+            auto level=Unk_At<signed char>(this,0x706);
+            bits|=(flag<<6)|((level>0)<<12)|((level>1)<<13)|(info->Flag(0)<<15);
+            data.m_6a=(data.m_6a&~2)|(info->Flag(15)<<1);
+            m_tracerCount=sub_0a750e0(&m_tracerStamp) ? 0 : m_tracerCount+1;
+            sub_0a75080(&m_tracerStamp,.5f);
+            if (!(m_tracerCount%projectile->m_8c)) bits|=0x200;
+        }
+        data.m_flags=bits;
+        Unk_SpawnInfo_14ed1f0 si(pellets ? 0xce8c5548 : 0xe1a7c9ab);
+        Unk_At<Process*>(&si,0x10)=this;
+        Unk_At<Unk_BulletSpawn*>(&si,0x28)=&data;
+        if (!(m_flags&0x20)) sub_042a0c0(&si,&data,anim);
+        sub_0a80bb0(&si,nullptr);
+    };
+    if (pFaGameplayDef->m_34>=2) {
+        Unk_PelletSpawn data(Unk_Resolve(info->m_hShooter),from,&dir,art->m_120,pFaGameplayDef);
+        data.m_pellets=pFaGameplayDef->m_34;
+        Unk_At<U32>(&data,0x90)=pFaGameplayDef->m_38;
+        data.m_a0=info->m_60;
+        data.m_b0=info->m_70;
+        data.m_c0=info->m_80;
+        data.m_d0[0]=info->m_90;
+        emit(data,true);
+    } else {
+        Unk_BulletSpawn data(Unk_Resolve(info->m_hShooter),from,&shot,art->m_120);
+        emit(data,false);
+    }
 }

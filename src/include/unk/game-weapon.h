@@ -1644,7 +1644,7 @@ public:
     virtual Unk_Binding vf_768();                                // +0x768 0x684540 binding of the holder
     virtual I32  vf_770();                                       // +0x770 0x685880 0: magazine in the hand, 1: in the weapon [I], 2: no attach point
     virtual float vf_778() { return 0.0f; }                      // +0x778 0x51e1d0
-    virtual void vf_780() {}                                     // +0x780 0x51e1e0 signature UNRESOLVED
+    virtual void vf_780(float) {}                                // +0x780 0x51e1e0 float in xmm0 [V override 0x6a1530]
     virtual void ProjectileEmission(I32 playerIndex, Unk_WeaponFireInfo* pInfo, Unk_Vec4* pFrom,
                                     const Unk_Vec4* pMuzzle, bool b);   // +0x788 0x683180 [N assert function]
     virtual void vf_790(I32 playerIndex, const Locator* pLoc, bool b);  // +0x790 0x6846a0 muzzle effects
