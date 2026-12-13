@@ -475,8 +475,8 @@ VOX process, and invokes the metadata update when the stored process handle
 resolves. It then clears the 0x110-byte state block, initializes two fixed-size
 hash-table pools under allocation context 0x1a, allocates the 0x1000-byte cache
 area and registers the VOX and script observers before setting the initialized
-bit. The table pointer-field roles remain unnamed. `sub_00209c0` is declared as
-a dependency but is not reconstructed here. `VoxInitialize` compiles; objdiff
+bit. The table pointer-field roles remain unnamed. `sub_00209c0` initializes the
+related metadata table used by this process. `VoxInitialize` compiles; objdiff
 reports `MISMATCH` (1245-byte object versus 1474-byte original). No behavioral
 verification was run.
 
@@ -486,3 +486,12 @@ record to `SpawnProcess`. The address has no name evidence or discovered
 callers. It compiles with `MISMATCH` (87-byte object versus 98-byte original);
 the remaining differences are code generation around the global parent load
 and inlined constructor. No behavioral verification was run.
+
+`sub_00209c0` clears the metadata table's initialization byte, then allocates
+0x1028 bytes aligned to 16 under context 0x1a. On success it installs the table
+and node-pool pointers, uses 0x18-byte nodes with capacity 0x80, links the pool
+to its sentinel, clears the bucket region, and sets the initialization byte.
+Regardless of allocation success, it clears 0x300 bytes at metadata offset
+0x54 before popping the allocator. The metadata field roles are unresolved.
+The function compiles with `MISMATCH` (292-byte object versus 308-byte
+original); no behavioral verification was run.

@@ -889,6 +889,46 @@ void sub_0020950(void)
     sub_0a80bb0(&spawnInfo, 0);
 }
 
+// @func 0x00209c0
+void sub_00209c0(void *metadata)
+{
+    uint8_t *state = (uint8_t *)metadata;
+    Unk_AllocContext context;
+    context.field_00 = 0x1a;
+    PushAllocator(&context, "", 0, "");
+
+    state[0x48] = 0;
+    void *memory = sub_0c7d290(0x1028, 0x10, "", 0, "");
+    if (memory != 0) {
+        uint8_t *base = (uint8_t *)memory;
+        *(void **)(state + 8) = base;
+        *(void **)(state + 0x10) = base + 0x410;
+        *(U32 *)(state + 0x18) = 0x18;
+        *(U32 *)(state + 0x1c) = 0x80;
+        *(void **)(state + 0x20) = base + 0x410;
+        *(void **)(state + 0x28) = base + 0x1010;
+        *(void **)(state + 0x30) = base;
+        *(void **)(state + 0x38) = base + 0x400;
+        *(U32 *)(state + 0x44) = 0x80;
+        *(void **)(base + 0x400) = base + 0x1010;
+
+        uint8_t *nodes = base + 0x410;
+        *(void **)(nodes + 0xc00) = *(void **)(base + 0x400);
+        *(void **)(nodes + 0xc08) = *(void **)(base + 0x400);
+        for (U32 offset = 0; offset < 0xc00; offset += 0x18) {
+            *(void **)(nodes + offset) = nodes + offset + 0x18;
+            *(void **)(nodes + offset + 8) = nodes + offset - 0x18;
+        }
+        *(void **)(nodes + 8) = 0;
+        *(void **)(nodes + 0xbe8) = 0;
+        memset(base, 0, 0x400);
+        state[0x48] = 1;
+    }
+
+    memset(state + 0x54, 0, 0x300);
+    PopAllocator();
+}
+
 // @func 0x001f600
 // Runs the selected Process vtable callback when the object type matches.
 bool sub_001f600(Process *process, void *pData)
