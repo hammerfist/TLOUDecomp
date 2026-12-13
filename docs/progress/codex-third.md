@@ -1039,7 +1039,6 @@
 - ABI review found no contradiction. The TU compiles; objdiff reports a
   size-only `MISMATCH` (14-byte object versus 16-byte original, with no
   differing overlapping bytes). No behavioral verification was run.
-- Implementation commit: `277fb36` (`Reconstruct TU16 VOX metadata wrapper`).
 - Implementation commit: `448e8a2` (`Reconstruct TU16 VOX death sound wrapper`).
 
 ### TU 16 locked VOX cache dispatch at 0x21a90
@@ -1065,7 +1064,25 @@
 ### TU 16 VOX metadata wrapper at 0x21ce0
 
 - Reconstructed the one-argument thunk to tail-call
-  `sub_0021cf0(g_001567a00, id)`. The callee remains unreconstructed.
+  `AdjustGameTime(g_001567a00, id)` after reconstructing its callee.
 - ABI review found no contradiction. The TU compiles; objdiff reports a
   size-only `MISMATCH` (14-byte object versus 16-byte original, with no
   differing overlapping bytes). No behavioral verification was run.
+- Implementation commit: `277fb36` (`Reconstruct TU16 VOX metadata wrapper`).
+- Dependency name update was included in `d398af8`.
+
+### TU 16 AdjustGameTime at 0x21cf0
+
+- Reconstructed the locked metadata update: follows the slot and link pointers,
+  initializes the observed 0x18-byte chain, clears the selected slot prefix,
+  updates the local record array, applies the conditional accumulator update,
+  asserts the three VOX IDs, and dispatches the metadata callback over base,
+  IGC, and multiplayer IDs. The name is supported by the three assertion
+  function strings.
+- Added the shared declaration for TU19 helper `sub_0030110` to
+  `unk/common-audio.h`; the record count and 0x68-byte stride are observed at
+  `sub_0030110`. The TU compiles; objdiff reports a size-only `MISMATCH` (667
+  bytes versus 657, zero differing overlapping bytes). ABI review found no
+  argument contradiction. No behavioral verification was run. The same
+  implementation batch updates `sub_0021ce0` to call the confirmed name.
+- Implementation commit: `d398af8` (`Reconstruct TU16 AdjustGameTime metadata update`).
