@@ -366,4 +366,8 @@ char* sub_001eb00(uint32_t unused); // clears and returns the message buffer; ca
 // Appended by night-b for tasks/tension.cpp (TU 628) [V abi].
 void sub_0020db0(void);                      // 0x20db0 vox.cpp: tail call of ClearOncePerCombatMemory on a global
 void sub_00150e0(void* pMgr, uint32_t mode); // 0x150e0 dialog-manager.cpp (same prototype as the definition)
+// Appended by opus-night for TU 318 (tu_0318.cpp) [V abi: edi, esi in; the second argument is 0 at
+// both call sites; return value not used].
+void sub_0022a80(uint32_t id, uint32_t a2);   // 0x22a80 vox.cpp
+void sub_0022b60(uint32_t id, uint32_t a2);   // 0x22b60 vox.cpp
 #endif // UNK_COMMON_AUDIO_H

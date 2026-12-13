@@ -263,7 +263,8 @@ public:
     virtual U32 vf_278();                                        // +0x278 0x00384f0
     virtual U32 vf_280();                                        // +0x280 0x0038500
     virtual U64 vf_288();                                        // +0x288 0x07e4390
-    virtual void vf_290();                                       // +0x290 0x0038510
+    virtual void vf_290(struct Unk_MeshRes* pGeo);               // +0x290 0x0038510 (empty in the base); called with
+                                                                 // a mesh being logged out (TU 318 0x27cc9f, opus-night)
     virtual void vf_298(U64 a1, U64 a2);                         // +0x298 0x07e44c0
     virtual U64 vf_2a0(U64 a1, U64 a2, U64 a3, U64 a4);          // +0x2a0 0x07e4570
     virtual void vf_2a8(float f1);                               // +0x2a8 0x0038520

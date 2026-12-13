@@ -4098,6 +4098,9 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x027ca70,,,,,src/unsorted/tu_0317.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T01:22:11
 0x027caa0,,,,,src/unsorted/tu_0317.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T01:22:11
 0x027cae0,,,,,src/unsorted/tu_0317.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T01:22:11
+0x027caf0,,,,,src/unsorted/tu_0318.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:21:25
+0x027cb00,,,,,src/unsorted/tu_0318.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:21:25
+0x027cb60,,,,,src/unsorted/tu_0318.cpp,reconstructed,compiles,,opus-night,,2026-12-13T08:21:25
 0x027cce0,,,,,src/unsorted/tu_0319.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:50:05
 0x027cdb0,,,void sub_027cdb0(Unk_DMenu*),,src/t1ps4/game/anim/gesture-menu.cpp,reconstructed,compiles,,opus55-speech-1,gesture-menu.cpp (TU 320): debug menu 'Gestures'. Adds 'Gestures...' submenu.,2026-12-09T05:14:29
 0x027ce30,PopulateGestureMenu,string-evidence,void PopulateGestureMenu(Unk_DMenu*),,src/t1ps4/game/anim/gesture-menu.cpp,reconstructed,compiles,medium,opus55-speech-1,gesture-menu.cpp (TU 320): debug menu 'Gestures'. Assert line 0x77; walks symbols of modules 0xec7867e6/0x39dfbeaf; 4 bool switches in g_15761d0; reads cfg/devmenu_shortcut.cfg after first populate. Diff: int 0x41 placement after the assert.,2026-12-09T05:14:29
