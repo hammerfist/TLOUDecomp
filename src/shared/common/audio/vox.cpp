@@ -11,6 +11,8 @@
 #include "compat/ctype.h"
 #include "unk/common-audio.h"
 #include "unk/game-object.h" // Unk_StateRecord, sub_0a802a0
+#include "unk/game-tasks.h" // sub_0649970
+#include "unk/gamelib-tasks.h" // Unk_TaskNode, g_164a780_obj, sub_0834370, sub_0835930
 #include "unk/memory.h" // Unk_SpinLockAcquire / Release
 #include "unk/msg.h" // ScopedTempAllocator
 #include "unk/ndlib-util.h" // Unk_RandomMother, sub_0c6f940
@@ -949,6 +951,103 @@ void sub_0020b60(void)
     sub_0a7f5c0(g_1567f90.m_pRec, g_1567f90.m_id);
     g_1567f90.m_pRec = 0;
     g_1567f90.m_id = 0;
+}
+
+void sub_0020bb0(void *metadata);
+
+// @func 0x0020ba0
+void sub_0020ba0(void)
+{
+    sub_0020bb0(g_001567a00);
+}
+
+// @func 0x0020bb0
+void sub_0020bb0(void *metadata)
+{
+    (void)metadata;
+
+    Unk_TaskNode *node = sub_0834370(&g_164a780_obj);
+    bool found = false;
+    while (node != 0) {
+        const U32 flags = (U32)node->m_flags88;
+        if ((flags & 0x02000000) != 0) {
+            found = true;
+            break;
+        }
+        if ((flags & 0x00400000) != 0) {
+            found = sub_0649970() != 3;
+            break;
+        }
+        node = sub_0835930(&g_164a780_obj, node);
+    }
+    g_001566d5f = found;
+
+    node = sub_0834370(&g_164a780_obj);
+    found = false;
+    while (node != 0) {
+        if ((node->m_flags88 & 0x1000) != 0) {
+            found = true;
+            break;
+        }
+        node = sub_0835930(&g_164a780_obj, node);
+    }
+    g_001566d61 = found;
+
+    node = sub_0834370(&g_164a780_obj);
+    found = false;
+    while (node != 0) {
+        if ((node->m_flags88 & 0x0100) != 0) {
+            found = true;
+            break;
+        }
+        node = sub_0835930(&g_164a780_obj, node);
+    }
+    g_001566d60 = found;
+
+    node = sub_0834370(&g_164a780_obj);
+    found = false;
+    while (node != 0) {
+        if ((node->m_flags88 & 0x4000) != 0) {
+            found = true;
+            break;
+        }
+        node = sub_0835930(&g_164a780_obj, node);
+    }
+    g_001566d62 = found;
+
+    node = sub_0834370(&g_164a780_obj);
+    found = false;
+    while (node != 0) {
+        if ((int16_t)node->m_flags88 < 0) {
+            found = true;
+            break;
+        }
+        node = sub_0835930(&g_164a780_obj, node);
+    }
+    g_001566d63 = found;
+
+    node = sub_0834370(&g_164a780_obj);
+    found = false;
+    while (node != 0) {
+        if ((node->m_flags88 & 0x10000) != 0) {
+            found = true;
+            break;
+        }
+        node = sub_0835930(&g_164a780_obj, node);
+    }
+    g_001566d64 = found;
+
+    node = sub_0834370(&g_164a780_obj);
+    found = false;
+    while (node != 0) {
+        if ((node->m_flags88 & 0x80000) != 0) {
+            found = true;
+            break;
+        }
+        node = sub_0835930(&g_164a780_obj, node);
+    }
+    g_001566d65 = found;
+    g_001566e00 = 0;
 }
 
 // @func 0x001f600

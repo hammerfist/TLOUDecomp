@@ -126,6 +126,14 @@ int32_t sub_0014d30(void); // [V 0x14d30] returns the dialog manager size.
 void sub_0014d40(void); // [V 0x14d40] initializes dialog manager state.
 void sub_0014f80(void); // [V 0x14f80] clears dialog manager initialization state.
 void sub_00209c0(void *metadata); // [V 0x209c0] updates VOX metadata.
+extern uint8_t g_001566d5f; // [V 0x20c0c] task-graph scan result byte.
+extern uint8_t g_001566d60; // [V 0x20c9a] task-graph scan result byte.
+extern uint8_t g_001566d61; // [V 0x20c54] task-graph scan result byte.
+extern uint8_t g_001566d62; // [V 0x20cd4] task-graph scan result byte.
+extern uint8_t g_001566d63; // [V 0x20d15] task-graph scan result byte.
+extern uint8_t g_001566d64; // [V 0x20d54] task-graph scan result byte.
+extern uint8_t g_001566d65; // [V 0x20d8d] task-graph scan result byte.
+extern uint8_t g_001566e00; // [V 0x20d93] byte cleared after task-graph scans.
 void VoxScriptObserver(void *self); // [V 0x2d450] initializes the VOX script observer.
 extern U32* g_0015678b8; // [V 0x1efa7] lazily cached module id array.
 extern int32_t g_0015678c0; // [V 0x1efcc] signed array count.

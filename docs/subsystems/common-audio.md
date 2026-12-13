@@ -508,3 +508,13 @@ identified by `g_1567f90`, zeros that handle's record and id, and clears bit 0
 of the VOX initialized byte when set. The function has no name evidence or
 discovered callers. It compiles with `MISMATCH` (76-byte object versus 89-byte
 original); no behavioral verification was run.
+
+`sub_0020ba0` loads the shared metadata address and tail-calls
+`sub_0020bb0`. The callee scans the first task-graph list for its flag masks
+and writes seven bytes at the VOX state globals. Its first output is set by
+mask `0x02000000`, or by the `0x00400000` path when `sub_0649970()` differs
+from 3. The other scans test masks `0x1000`, `0x100`, `0x4000`, the sign bit
+of the low word, `0x10000`, and `0x80000`. It clears `g_001566e00` after the
+scans. The flag roles and function names remain unresolved. Both functions
+compile; objdiff reports `MISMATCH` for the 5-byte wrapper versus 12 bytes and
+the 499-byte updater versus 497 bytes. No behavioral verification was run.
