@@ -1184,3 +1184,9 @@
 - Reconstructed acquisition of `g_1567840`, clearing `g_001568008`, the process-tree walk from `g_1769bb0.field_120` with callback `sub_0022310`, and lock release. Script entry `0x81290` discards its return value.
 - Added the shared declaration to `unk/common-audio.h`. ABI review found no contradiction. TU compiles; objdiff reports `MISMATCH` (143-byte object versus 137-byte original, zero differing overlapping bytes). No behavioral verification was run.
 - Implementation commit: `1b28535` (`Reconstruct TU16 VOX metadata sync entry`).
+
+### TU 16 VOX duplicate sync wrapper at 0x224c0
+
+- Reconstructed the state-block clear and process-tree tail call using `sub_0022310`. Its body matches `sub_0022350` and `sub_0022380`; no callers are recorded.
+- ABI review found no contradiction. TU compiles; objdiff reports `MISMATCH` (both objects are 47 bytes, with 8 differing bytes in relocation/load sequence). No behavioral verification was run.
+- Implementation commit: `21837a8e63c9584b667228dc8c8fa73d133bcb2f` (`Reconstruct TU16 VOX process walk wrapper`).
