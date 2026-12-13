@@ -100,3 +100,8 @@ extern Unk_TrophyMgr g_15686f0;   // the trophy manager [V static initialiser 0x
 // Declared here until its area is known.  Roles [I].
 bool sub_006ef60(void* p, I32 bit);
 extern U8 g_156aed8[];
+// The rest of TU 75 (opus-night; p is g_156aed8 at the known call sites).  Roles [I].
+I32         sub_006edc0(void* p);                     // 0x6edc0 clear (GameInitInternal); returns 0
+void        sub_006edd0(void* p, I32 bit, bool value); // 0x6edd0 set or clear one bit (< 64)
+const void* sub_006ee00(void* p, I32 bit);            // 0x6ee00 DC add-on entry of `bit`; p unread
+void        sub_006ee60(void* p, I32 id);             // 0x6ee60 refresh from the entitlements
