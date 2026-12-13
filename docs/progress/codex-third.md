@@ -1136,3 +1136,15 @@
   agent's cutscene file.
 - Implementation commit: `7a030f95aa4dcede8fe9ccb9c5391d0f512bb5b3`
   (`Reconstruct TU16 VOX metadata synchronization`).
+
+### TU 16 VOX process callback at 0x22310
+
+- Reconstructed the type-id guard at process `+0x30`, the low-32-bit callback
+  value passed through the existing identity helper `sub_0be8910`, and the call
+  to `sub_001f170` on process `+0x3a0`. The callback returns true on both paths.
+- Reused the existing `sub_0be8910` declaration from `unk/level.h`. ABI review
+  found no contradiction. The TU compiles; objdiff reports a size-only
+  `MISMATCH` (51-byte object versus 52-byte original, zero differing
+  overlapping bytes). No behavioral verification was run.
+- Implementation commit: `a8eb3160dc431024a7a37450a7a96d8db32359da`
+  (`Reconstruct TU16 VOX process callback`).
