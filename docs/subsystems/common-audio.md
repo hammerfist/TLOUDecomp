@@ -605,6 +605,12 @@ caller discards the result. ABI review found no contradiction. The TU compiles;
 objdiff reports `MISMATCH` (both objects are 47 bytes, with 8 differing bytes
 in the relocation/load sequence). No behavioral verification was run.
 
+`sub_0022380` has the same state-block clear and process-tree tail call as
+`sub_0022350`; no callers are recorded for it. It retains its address-based
+name. ABI review found no contradiction. The TU compiles; objdiff reports
+`MISMATCH` (both objects are 47 bytes, with 8 differing bytes in the
+relocation/load sequence). No behavioral verification was run.
+
 `sub_0020fe0` tail-calls `FillOncePerCombatMemory` with `g_001567a00`. Its
 12-byte object matches the original, including both relocations when the
 callee is mapped to `0x20ff0`. The callee remains unreconstructed.

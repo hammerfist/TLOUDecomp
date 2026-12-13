@@ -1675,6 +1675,14 @@ void sub_0022350(void)
     sub_0a7a750(&g_1769bb0, g_1769bb0.field_120, sub_0022310, 0);
 }
 
+// @func 0x0022380
+// Clears the shared VOX state block and tail-calls the same process walk.
+void sub_0022380(void)
+{
+    sub_00301d0(g_001568008, 0);
+    sub_0a7a750(&g_1769bb0, g_1769bb0.field_120, sub_0022310, 0);
+}
+
 // @func 0x0020290
 // Tail thunk that seeds the state block with seed 0.
 void sub_0020290(void)
