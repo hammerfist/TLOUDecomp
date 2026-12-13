@@ -564,6 +564,11 @@ is `MATCH*`: both relocations are present, with the target for the unreconstruct
 callee unverified. ABI review found no contradiction. No behavioral
 verification was run.
 
+`sub_0021ce0` tail-calls `sub_0021cf0(g_001567a00, id)`. The callee remains
+unreconstructed. ABI review found no contradiction; the 14-byte object has no
+differing overlapping bytes from the 16-byte original. No behavioral
+verification was run.
+
 `sub_0020fe0` tail-calls `FillOncePerCombatMemory` with `g_001567a00`. Its
 12-byte object matches the original, including both relocations when the
 callee is mapped to `0x20ff0`. The callee remains unreconstructed.

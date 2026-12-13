@@ -1318,6 +1318,14 @@ void sub_0021b20(void)
     CacheBootFiles(g_001567a00, 0);
 }
 
+void sub_0021cf0(void *metadata, U32 id);
+
+// @func 0x0021ce0
+void sub_0021ce0(U32 id)
+{
+    sub_0021cf0(g_001567a00, id);
+}
+
 // @func 0x0023970
 bool sub_0023970(Process *process, void *pData)
 {
