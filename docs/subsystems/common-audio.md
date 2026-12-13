@@ -559,6 +559,11 @@ compiles; objdiff reports a size-only `MISMATCH` (140-byte object versus
 argument contradiction; the zero written to `rax` is not consumed by its
 callers. No behavioral verification was run.
 
+`sub_0021b20` tail-calls `CacheBootFiles(g_001567a00, 0)`. Its 14-byte object
+is `MATCH*`: both relocations are present, with the target for the unreconstructed
+callee unverified. ABI review found no contradiction. No behavioral
+verification was run.
+
 `sub_0020fe0` tail-calls `FillOncePerCombatMemory` with `g_001567a00`. Its
 12-byte object matches the original, including both relocations when the
 callee is mapped to `0x20ff0`. The callee remains unreconstructed.

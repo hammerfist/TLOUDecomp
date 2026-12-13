@@ -1310,6 +1310,14 @@ void sub_0021a90(U32 entryId, U32 characterType, U32 mode)
     Unk_SpinLockRelease(&g_1567840);
 }
 
+void CacheBootFiles(void *metadata, U32 flags);
+
+// @func 0x0021b20
+void sub_0021b20(void)
+{
+    CacheBootFiles(g_001567a00, 0);
+}
+
 // @func 0x0023970
 bool sub_0023970(Process *process, void *pData)
 {
