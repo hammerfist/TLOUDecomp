@@ -967,3 +967,13 @@
   for all 12 bytes after mapping the callee to `0x20ff0` (both relocations
   verified). No behavioral verification was run. No shared headers changed.
 - Implementation commit: `283d5e9` (`Reconstruct TU16 combat memory fill wrapper`).
+
+### TU 16 game-memory clear wrapper at 0x21210
+
+- Reconstructed the no-argument tail-call wrapper to `ClearOncePerGameMemory`,
+  passing `g_001567a00`. It has no name evidence; the callee remains
+  unreconstructed.
+- ABI check found no contradiction. `vox.cpp` compiles; objdiff reports `MATCH`
+  for all 12 bytes with both relocations verified. No behavioral verification
+  was run. No shared headers changed.
+- Implementation commit: `b7a52be` (`Reconstruct TU16 game memory clear wrapper`).
