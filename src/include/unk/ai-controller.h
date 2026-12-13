@@ -1052,4 +1052,8 @@ public:
 Unk_AnimActionController* sub_0190cd0();
 // ---- end night-a sync-action-controller.cpp ----
 
+// nav-character.cpp (TU 874): the state machine is in one of five action-pack states [V 0x8692f0].
+// Declared for hit-reaction.cpp (opus-night).
+bool sub_08692f0(const Unk_NavCharacter* p);
+
 #endif // UNK_AI_CONTROLLER_H

@@ -3707,6 +3707,11 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0235d30,,,,,src/t1ps4/game/ai/reaction/death-hint-mgr.cpp,reconstructed,compiles,,claude-opus,death-hint-mgr.cpp (TU 262): 0x80-entry process-handle registry (global g_1586be8). INFERRED index of. clang 3.8.1 MISMATCH: regalloc.,2026-12-09T05:47:21
 0x0235e20,,,,,src/t1ps4/game/ai/reaction/death-hint-mgr.cpp,reconstructed,compiles,,claude-opus,death-hint-mgr.cpp (TU 262): 0x80-entry process-handle registry (global g_1586be8). INFERRED debug draw compiled out. clang 3.8.1 MISMATCH: regalloc.,2026-12-09T05:47:21
 0x0235f00,,,,,src/t1ps4/game/ai/reaction/death-hint-mgr.cpp,reconstructed,compiles,,claude-opus,death-hint-mgr.cpp (TU 262): 0x80-entry process-handle registry (global g_1586be8).,2026-12-09T05:47:22
+0x0235f40,,,,,src/t1ps4/game/ai/reaction/hit-reaction.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:39:30
+0x0236290,DoHitReaction,string-evidence,,,,unanalyzed,none,,opus-night,"assert function 'DoHitReaction' (expression 'false', hit-reaction.cpp) inside this function",2026-12-13T07:39:30
+0x0237800,,,,,src/t1ps4/game/ai/reaction/hit-reaction.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:39:30
+0x02379a0,,,,,src/t1ps4/game/ai/reaction/hit-reaction.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:39:30
+0x0237d80,,,,,src/t1ps4/game/ai/reaction/hit-reaction.cpp,reconstructed,compiles,,opus-night,,2026-12-13T07:39:30
 0x0237de0,DeathHint::$TypeFactory,string-evidence,,,src/unsorted/tu_0264.cpp,reconstructed,compiles,high,o55-weap-1,"evidence: type record 0x15873f0 built at 0x237f80 by sub_0beb8e0(rec,name,SID(name),factory,0x10000,SID(parent=NdLocatableObject)); record layout +0x10 sid,+0x18 parent sid,+0x60 arg4,+0x68 factory,+0x70 name",2026-12-12T01:59:49
 0x0237e30,,,,,src/unsorted/tu_0264.cpp,reconstructed,compiles,,o55-weap-1,,2026-12-12T01:59:49
 0x0237e60,DeathHint::~DeathHint,string-evidence,,,src/unsorted/tu_0264.cpp,reconstructed,compiles,medium,o55-weap-1,evidence: vtable 0x14967a0 slot 0 is the complete-object destructor (D1): slot 1 ends in a tail call to the deallocator sub_0c81050; vtable named by: type record 0x15873f0 name 'DeathHint' parent 'NdLocatableObject'; inlined constructor in factory sub_0237de0; sizeof=0x160,2026-12-12T01:59:49
