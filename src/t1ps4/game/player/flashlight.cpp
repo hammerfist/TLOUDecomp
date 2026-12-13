@@ -1,4 +1,4 @@
-// t1ps4/src/game/player/flashlight.cpp (TU 518, 0x4f9fb0..0x4fc2a0, 22 functions; 21 here).
+// t1ps4/src/game/player/flashlight.cpp (TU 518, 0x4f9fb0..0x4fc2a0, 22 functions).
 // Reconstruction by o55-gply-3.  Path from the assert __FILE__ string in FlashlightFaceForward.
 //
 // Flashlight: a Process (type record g_15f3bb8 "Flashlight", parent "Process", 0x1c0 bytes,
@@ -16,7 +16,7 @@
 // The Flashlight layout is file-local: no other TU touches its members (FlashlightFaceForward
 // is the entry point other TUs use).
 //
-// Not reconstructed: 0x4faf40 (4367 bytes, the per-frame update called by Active::Update).
+// Active::Update delegates to 0x4faf40.
 #include <stddef.h>
 #include <stdint.h>
 #include <xmmintrin.h>
@@ -86,10 +86,11 @@ public:
     Unk_Vec4          field_110;    // +0x110 [V] 0
     float             field_120;    // +0x120 [V]
     float             field_124;    // +0x124 [V]
-    float             field_128;    // +0x128 [V] (vf_60 only)
+    float             field_128;    // +0x128 [V] horizontal offset
     float             field_12c;    // +0x12c [V]
     float             field_130;    // +0x130 [V]
-    U8                pad_134[0x1c];
+    U8                pad_134[0xc];
+    Unk_Vec4          field_140;
     Unk_ProcessHandle m_hOwner;     // +0x150 [V]
     U8                field_160;    // +0x160 [V] spawn data +0x39
     U8                pad_161[3];
@@ -107,7 +108,8 @@ public:
     U8                field_198;    // +0x198 [V] face forward (FlashlightFaceForward)
     U8                pad_199[3];
     I32               field_19c;    // +0x19c [V] clock stamp: Init time + 2 s (sub_0a75080)
-    U8                pad_1a0[0x20];  // sizeof 0x1c0 [V factory]
+    Unk_Vec4          field_1a0;
+    U8                pad_1b0[0x10];  // sizeof 0x1c0 [V factory]
 };
 
 class Flashlight::Active : public Unk_ProcessStateObj
@@ -119,7 +121,7 @@ public:
     static Unk_ProcessStateObj* StateFactory(const Unk_StateRecord* pRecord, void* pMem);
 };
 
-// 0x4faf40 (4367 bytes): the per-frame update of a Flashlight.  UNRESOLVED: not reconstructed.
+#include "unk/player-flashlight-update.h"
 void sub_04faf40(Flashlight* pFlashlight);
 
 Unk_TypeRecord     g_15f3bb8;
@@ -481,3 +483,182 @@ static void RegisterTypes()
                 StringToStringId("Active", true), 6);
 }
 static struct Unk_Init518 { Unk_Init518() { RegisterTypes(); } } s_init518;
+
+namespace {
+struct LightAxes {
+    __m128 right, up, forward;
+    explicit LightAxes(__m128 q)
+    {
+        float x=q[0], y=q[1], z=q[2], w=q[3];
+        auto a = _mm_setr_ps(-(y*y+z*z),x*y+w*z,x*z-w*y,x*y+w*z);
+        auto b = _mm_setr_ps(x*y-w*z,-(x*x+z*z),y*z+w*x,-(x*x+z*z));
+        auto c = _mm_setr_ps(x*z+w*y,y*z-w*x,-(x*x+y*y),y*z-w*x);
+        right = a+a+_mm_setr_ps(1,0,0,0);
+        up = b+b+_mm_setr_ps(0,1,0,0);
+        forward = c+c+_mm_setr_ps(0,0,1,0);
+    }
+};
+static __m128 lightDir(__m128 pos, __m128 axis)
+{
+    auto d = (pos + axis*_mm_set1_ps(10.f))-pos;
+    return UnkV_NormalizeOr(d, UnkV_Dot3(d,d), _mm_setr_ps(0,0,1,0));
+}
+static __m128 lightCameraDir()
+{
+    return _mm_loadu_ps((float*)((U8*)g_172db10+0x260));
+}
+static __m128 lightRotate(__m128 q, __m128 v)
+{
+    auto shift = [](__m128 a) { return _mm_permute_ps(a, 9); };
+    auto raw = shift(v)*q - v*shift(q);
+    auto cross = shift(raw);
+    auto delta = UnkV_Splat3(q)*cross + shift(q*shift(cross) - shift(q*raw));
+    return v + (delta + delta);
+}
+static __m128 lightProduct(__m128 q, __m128 b)
+{
+    auto neg = _mm_setzero_ps()-q;
+    auto x = _mm_shuffle_ps(q, neg, 0x1b);
+    auto y = _mm_castpd_ps(_mm_permute_pd(_mm_castps_pd(_mm_blend_ps(neg,q,9)),1));
+    auto z = _mm_permute_ps(_mm_blend_ps(neg,q,10),0xb1);
+    return ((UnkV_Splat3(b)*q + UnkV_Splat0(b)*x) + UnkV_Splat1(b)*y) + UnkV_Splat2(b)*z;
+}
+}
+
+// @func 0x004faf40
+void sub_04faf40(Flashlight* f)
+{
+    auto owner = [f]() {return (NdGameObject*)Unk_ProcessFromHandle(f->m_hOwner.m_pRec,f->m_hOwner.m_id);};
+    if (!owner()) return f->vf_50();
+    auto& slot = g_15f3600[f->m_slot];
+    if (!slot.field_52) {
+        sub_08ce0a0(g_16970f0, &f->field_168, false);
+        f->field_168 = Unk_ParticleRef();
+        return;
+    }
+    if (!f->field_178) {
+        if (slot.field_51) return;
+        slot.field_51 = 1;
+        slot.m_hFlashlight.m_pRec = f->m_pHandle;
+        slot.m_hFlashlight.m_id = f->field_8c;
+        f->field_178 = 1;
+    }
+    slot.field_54 = f->field_198;
+    float dt = GetProcessDeltaTime(), t = dt*15.f;
+    auto decay = _mm_set1_ps(1.f/(1.f+t+t*(t*.48f)+t*(t*(t*.235f))));
+    auto change = f->field_e0.m-f->field_f0.m;
+    auto step = _mm_set1_ps(dt)*(f->field_110.m+change*_mm_set1_ps(15.f));
+    f->field_110.m = (f->field_110.m-step*_mm_set1_ps(15.f))*decay;
+    f->field_e0.m = f->field_f0.m+(change+step)*decay;
+    const auto z = _mm_setr_ps(0,0,1,0);
+    f->field_f0.m = z;
+
+    Locator joint = GetLocator(sub_07e05f0(owner()), U8(f->field_17c));
+    if (f->field_160) {
+        auto* joints = (Unk_AnimDataSub28*)sub_09f88d0(sub_07dcc00(owner()));
+        auto* root = sub_09f6a80(joints, 0u);
+        joint.m_pos = root[0];
+        joint.m_rot = root[1];
+    }
+    Locator loc;
+    loc.m_pos.m = joint.m_pos.m + lightRotate(joint.m_rot.m, f->field_d0.m);
+    auto local = sub_0c6e230(_mm_setr_ps(0,-1,0,0), z, true);
+    loc.m_rot.m = lightProduct(joint.m_rot.m, local.m);
+    if (f->m_slot == 2 && sub_0a750e0(&f->field_19c)) {
+        auto d = loc.m_pos.m - f->field_1a0.m;
+        float length = UnkV_SafeSqrt(UnkV_Dot3(d,d))[0];
+        if (length/GetProcessDeltaTime() > 4.5f) {
+            alignas(16) U8 info[sizeof(Unk_SfxSpawnInfo)];
+            sub_0702e10((Unk_SfxSpawnInfo*)info, 0xf3ade411, f->m_hOwner, 0, 0, 1);
+            sub_0a80bb0((Unk_SfxSpawnInfo*)info, nullptr);
+            sub_0a75080(&f->field_19c, 2.f);
+        }
+    }
+    f->field_1a0 = loc.m_pos;
+    auto& particle = f->field_168;
+    if (particle.m_p && particle.m_gen) {
+        auto* record = *(U32**)particle.m_p;
+        if (record && *record == particle.m_gen)
+            sub_08cf040(g_16970f0, &particle, loc.m_pos, loc.m_rot);
+        else particle = Unk_ParticleRef();
+    } else if (*f->m_pEffect) {
+        BoundFrame frame(loc, Unk_Binding());
+        particle = sub_08cffe0(g_16970f0, &frame, StringToStringId(f->m_pEffect, true),
+                               nullptr, 0, FLASHLIGHT_FILE, 237);
+    }
+    auto& light = (Unk_FlashlightSlotLight&)g_15f3600[f->m_slot];
+    float oldFov = light.m_34;
+    auto* config = (const Unk_LightDefaults*)LookupPointer(0xaaa75656);
+    __builtin_memcpy(light.m_20, config->rgb, 12);
+    light.m_20[3] = 0;
+    slot.field_51 = slot.field_52;
+    light.m_30 = 0;
+    light.m_34 = f->field_194 > 0 ? f->field_194 : config->fov;
+    light.m_38 = light.m_34*config->ratio;
+    light.m_3c = config->radius;
+    light.m_58 = config->field_30;
+    light.m_5c = config->field_34;
+    light.m_60 = config->field_38;
+    auto pos = loc.m_pos.m;
+    LightAxes axes(joint.m_rot.m);
+    if (I32(f->m_slot) > 0) {
+        auto v = f->field_e0.m;
+        auto d = axes.right*UnkV_Splat0(v) + axes.up*UnkV_Splat1(v) + axes.forward*UnkV_Splat2(v);
+        d *= UnkV_RsqrtNR(UnkV_Dot3(d,d));
+        slot.field_10.m = d;
+        slot.field_00.m = pos + _mm_set1_ps(f->field_180)*(d*_mm_setzero_ps());
+        return;
+    }
+    if (!sub_04ab0c0(0)) {
+        slot.field_10.m = z;
+        slot.field_00.m = _mm_setzero_ps();
+        return;
+    }
+    auto dir = lightDir(pos, f->field_198 ? axes.forward : lightCameraDir());
+    const Unk_LightOffset* offset = nullptr;
+    if (!f->field_190) {
+        f->field_140.m = LightAxes(sub_04ab0c0(0)->m_boundFrame.GetLocatorWs().m_rot.m).forward;
+        dir = UnkV_NormalizeOr(dir, UnkV_Dot3(dir,dir), z);
+        auto* base = (const Unk_LightOffset*)LookupPointerOrDefault(0x626c47d3, nullptr);
+        if (base) {
+            light.m_34 = base->fov;
+            light.m_38 = base->fov * config->ratio;
+        }
+    } else if (!f->field_160) {
+        offset = (const Unk_LightOffset*)LookupPointerOrDefault(0x626c47d3, nullptr);
+        auto* context = (const Unk_CameraConfig*)g_158a9b0;
+        if (sub_028c7d0(0, &context) && g_158a9a4[0])
+            offset = (const Unk_LightOffset*)LookupPointerOrDefault(0x9868674f, nullptr);
+    }
+    if (offset) {
+        if (offset->xy) {
+            f->field_130 = 8;
+            f->field_128 = sub_0bf7870((Unk_SpringTracker*)&f->field_12c, f->field_128,
+                                       offset->xy[0], GetProcessDeltaTime());
+            LightAxes camera(g_172db10[0].m_loc.m_rot.m);
+            auto shift = camera.right*_mm_set1_ps(f->field_128) + camera.up*_mm_set1_ps(offset->xy[1]);
+            if (auto* p = GetPlayer(0)) {
+                U8 index = 0xff;
+                if (sub_0a053b0(sub_07e05f0(p), &index, 0x1ec37151)) {
+                    auto point = GetLocator(sub_07e05f0(p), index);
+                    pos = _mm_blend_ps(pos, point.m_pos.m, 13);
+                }
+            }
+            pos += shift;
+            dir = lightDir(pos, lightCameraDir());
+        }
+        f->field_124 = 8;
+        auto* spring = (Unk_SpringTracker*)&f->field_120;
+        light.m_34 = sub_0bf7870(spring, oldFov, offset->fov, GetProcessDeltaTime());
+        light.m_38 = sub_0bf7870(spring, oldFov, offset->fov, GetProcessDeltaTime()) * config->ratio;
+    } else {
+        f->field_120 = f->field_128 = f->field_12c = 0;
+        f->field_124 = f->field_130 = 1;
+    }
+    if (f->field_160) {
+        light.m_30 = 0;
+        dir = axes.forward;
+    }
+    slot.field_10.m = dir;
+    slot.field_00.m = pos-(dir+dir);
+}

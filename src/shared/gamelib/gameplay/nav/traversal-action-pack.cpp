@@ -16,10 +16,6 @@
 // GetNode / kMaxNodeCount (nav-path-node-mgr.h asserts), the status strings.  Everything
 // else is a placeholder.
 //
-// Left out (not reconstructed in this pass): FixToCollision 0x8906a0 (2453 bytes),
-// 0x891170 (edge lookup for FixToCollision), 0x891450 (closest-edge search over an ndphys
-// query), 0x891e90 (player-character test through Character slot +0x870), 0x8924b0 (debug
-// colour).
 #include <stddef.h>
 #include <stdint.h>
 
@@ -1061,4 +1057,209 @@ void TraversalActionPack::vf_48(void* p)
 Locator TraversalActionPack::vf_68()
 {
     return m_locSpawnerLs;
+}
+
+// Reconstruction by player8.
+#include "unk/player-tu0891-extra.h"
+
+#include "unk/ai-controller.h"
+#include "unk/msg.h"
+
+bool sub_08aa700(int32_t index, uint32_t mask);
+Process* sub_0a759e0(StringIdSelection*);
+
+namespace {
+__m128 TapVertex(const Unk_FeatureFloat3& p)
+{
+    auto f = reinterpret_cast<const float*>(&p);
+    return _mm_setr_ps(f[0],f[1],f[2],f[1]);
+}
+
+__m128 TapNearest(const Unk_FeatureEdge& edge, __m128 p, float epsilon)
+{
+    __m128 a = TapVertex(edge.m_vert0);
+    __m128 line = _mm_sub_ps(TapVertex(edge.m_vert1),a);
+    float n = UnkV_Dot3(line,line)[0];
+    if (n < epsilon) return a;
+    float t = UnkV_Dot3(_mm_sub_ps(p,a),line)[0]/n;
+    return _mm_add_ps(a,_mm_mul_ps(line,_mm_set1_ps(t < 0 ? 0 : t > 1 ? 1 : t)));
+}
+
+__m128 TapDest(TraversalActionPack* pack)
+{
+    __m128 up = UnkQ_Rotate(pack->m_destFrame.GetParentSpace()->m_rot.m,_mm_setr_ps(0,1,0,0));
+    Locator loc = pack->m_destFrame.GetLocatorWs();
+    return _mm_add_ps(_mm_add_ps(loc.m_pos.m,UnkQ_Rotate(loc.m_rot.m,pack->m_destOffset.m)),
+                      _mm_mul_ps(up,_mm_set1_ps(pack->m_height)));
+}
+
+bool TapTest(Character* who, const Unk_Vec4& point)
+{
+    // At 0x892199 and 0x8922b0 RSI points to the sample, missing from the base prototype.
+    typedef bool (*Test)(Character*,const Unk_Vec4&);
+    return (*(Test**)who)[0x870/8](who,point);
+}
+}
+
+// @func 0x0008906a0
+void sub_08906a0(TraversalActionPack* pack)
+{
+    // FixToCollision. Work from the lower endpoint, then adjust the two
+    // directed traversal packs together so their heights remain opposites.
+    if (!(pack->m_bit3 || pack->m_bit4 || pack->m_bit5)) {
+        pack->m_bit15 = 1;
+        return;
+    }
+    auto pair = static_cast<TraversalActionPack*>(pack->field_1b8);
+    bool ascending = sub_0899d50(pack).m[1] < TapDest(pack)[1];
+    auto up = ascending ? pack : pair;
+    auto down = ascending ? pair : pack;
+    const Unk_FeatureEdge* edge = nullptr;
+    Unk_Vec4 top, bottom;
+    if (up) {
+        bool valid = sub_0891170(up);
+        top = up->sub_0891390().GetLocatorWs().m_pos;
+        bottom = sub_0899d50(up);
+        if (!valid) return;
+        if (up->m_edge.sub_06ecd90(_mm_setr_ps(0,1,0,0),_mm_set1_ps(0.707f)))
+            edge = up->m_edge.m_pSrcEdge;
+    } else {
+        RECON_ASSERT(down,"pDownTap",TAP_FILE,"FixToCollision",0xfa);
+        top = down->m_frame.GetLocatorWs().m_pos;
+        bottom = TapDest(down);
+        __m128 forward = UnkQ_Rotate(down->m_frame.GetLocatorWs().m_rot.m,_mm_setr_ps(0,0,1,0));
+        auto ref = sub_0891450(top,forward);
+        if (!ref.sub_06ecd90(_mm_setr_ps(0,1,0,0),_mm_set1_ps(0.707f))) return;
+        edge = ref.m_pSrcEdge;
+        down->m_edge = Unk_FeatureEdgeRef(ref.m_handle.ToBody(),edge);
+    }
+    RECON_ASSERT(edge,"pTopEdge",TAP_FILE,"FixToCollision",0x10b);
+    if (!edge) return;
+    alignas(16) uint8_t storage[0xd0];
+    auto job = reinterpret_cast<Unk_CastJob*>(storage);
+    sub_0935bc0(job);
+    Unk_ProbeFilter28 filter = {0x10001a};
+    __m128 half = _mm_setr_ps(0,0.5f,0,0);
+    Unk_Vec4 from = _mm_add_ps(bottom.m,half), to = _mm_sub_ps(bottom.m,half);
+    sub_0936c50(job,&from,&to,&filter,0);
+    Unk_Vec4 ledge = TapNearest(*edge,top.m,__FLT_MIN__);
+    if (sub_0936e10(job).m[0] < 0.f) {
+        sub_0935fc0(job);
+    } else {
+        Unk_Vec4 hit = sub_0936a50(job,0,0);
+        float height = ledge.m[1] - hit.m[1];
+        sub_0935fc0(job);
+        if (height < 0.25f) {
+            pack->m_bit15 = 1;
+        } else {
+            if (up) {
+                BoundFrame frame(up->m_frame);
+                Unk_Vec4 pos = frame.GetLocatorWs().m_pos;
+                pos.m[1] = hit.m[1];
+                frame.sub_0a7c000(pos);
+                up->m_frame = frame;
+                up->m_destFrame = frame;
+                up->m_destOffset.m[1] = height;
+                up->m_bit15 = 1;
+            }
+            if (down) {
+                BoundFrame frame(down->m_frame);
+                frame.sub_0a7c000(ledge);
+                down->m_frame = frame;
+                down->m_destFrame = frame;
+                down->m_destOffset.m[1] = -height;
+                down->m_bit15 = 1;
+            }
+        }
+    }
+    sub_0927c10(job);
+}
+
+// @func 0x000891170
+bool sub_0891170(TraversalActionPack* pack)
+{
+    auto spawner = sub_08789d0(pack);
+    Locator loc = spawner && pack->m_locSpawnerLs.m_pos.m[1] < -0.1f
+        ? sub_0796fb0(spawner).GetLocatorWs() : pack->sub_0891390().GetLocatorWs();
+    __m128 forward = UnkQ_Rotate(pack->m_frame.GetLocatorWs().m_rot.m,_mm_setr_ps(0,0,1,0));
+    auto edge = sub_0891450(loc.m_pos,forward);
+    pack->m_edge = Unk_FeatureEdgeRef(edge.m_handle.ToBody(),edge.m_pSrcEdge);
+    return pack->m_edge.sub_06ecd90(_mm_setr_ps(0,1,0,0),_mm_set1_ps(0.707f));
+}
+
+// @func 0x000891450
+Unk_FeatureEdgeRef sub_0891450(const Unk_Vec4& point, const Unk_Vec4& forward)
+{
+    ScopedTempAllocator tmp("",0,"");
+    struct Hit { Unk_FeatureEdgeRef edge; uint8_t rest[24]; };
+    struct Results { uint32_t count, capacity; Hit* hits; };
+    Results list = {0,512,static_cast<Hit*>(::operator new(512*sizeof(Hit)))};
+    Unk_Vec4 up = _mm_setr_ps(0,1,0,0);
+    int count = sub_0924dc0(&point,&list.count,nullptr,&up,1.2f,0.5f);
+    float best = __FLT_MAX__;
+    int found = -1;
+    for (int i=0; i<count; ++i) {
+        auto& ref = list.hits[i].edge;
+        auto edge = ref.m_pSrcEdge;
+        if (!edge) continue;
+        __m128 line = _mm_sub_ps(TapVertex(edge->m_vert1),TapVertex(edge->m_vert0));
+        ref.sub_06eb560();
+        __m128 delta = _mm_sub_ps(point.m,TapNearest(*ref.m_pSrcEdge,point.m,__FLT_EPSILON__));
+        float distance = UnkV_SafeSqrt(UnkV_Dot3(delta,delta))[0];
+        if (distance > 0.5f) continue;
+        __m128 n = UnkV_Dot3(line,line);
+        __m128 dir = n[0] > 1e-30f ? _mm_mul_ps(line,UnkV_RsqrtNR(n)) : _mm_setzero_ps();
+        if (__builtin_fabsf(UnkV_Dot3(dir,forward.m)[0]) > 0.25f) continue;
+        if (distance < best) {
+            found = i;
+            best = distance;
+        }
+    }
+    return found >= 0 ? list.hits[found].edge : Unk_FeatureEdgeRef(nullptr,nullptr);
+}
+
+// @func 0x000891e90
+bool TraversalActionPack::sub_0891e90()
+{
+    auto who = static_cast<Character*>(sub_07be670(g_1524a70.field_00->vf_60(0)));
+    if (!who) return false;
+    __m128 half = _mm_set1_ps(0.5f);
+    if (!(m_bit3 || m_bit4 || m_bit5 || m_bit6 || m_bit7 || m_bit8 || m_bit9 || m_bit10 || m_bit11))
+        return TapTest(who,sub_0878740(this,half));
+    __m128 start = m_frame.m_loc.m_pos.m;
+    __m128 end = sub_0891390().m_loc.m_pos.m;
+    if (!(m_bit9 || m_bit10 || m_bit11))
+        return TapTest(who,_mm_mul_ps(_mm_add_ps(start,end),half));
+    __m128 rot = m_frame.m_loc.m_rot.m;
+    __m128 forward = UnkQ_Rotate(rot,_mm_setr_ps(0,0,1,0));
+    __m128 up = UnkQ_Rotate(rot,_mm_setr_ps(0,1,0,0));
+    __m128 span = _mm_mul_ps(forward,UnkV_Dot3(_mm_sub_ps(end,start),forward));
+    __m128 a = _mm_add_ps(m_bit9 ? _mm_sub_ps(end,span) : start,_mm_mul_ps(up,_mm_set1_ps(field_178)));
+    __m128 b = _mm_add_ps(a,span);
+    __m128 dir = _mm_blend_ps(_mm_sub_ps(a,b),_mm_setzero_ps(),10);
+    __m128 margin = _mm_mul_ps(_mm_mul_ps(dir,UnkV_RsqrtNR(UnkV_Dot3(dir,dir))),_mm_set1_ps(0.25f));
+    return TapTest(who,_mm_add_ps(_mm_mul_ps(_mm_add_ps(start,a),half),margin)) ||
+           TapTest(who,_mm_sub_ps(_mm_mul_ps(_mm_add_ps(end,b),half),margin));
+}
+
+// @func 0x0008924b0
+Unk_Vec4 sub_08924b0(TraversalActionPack* pack)
+{
+    bool invalid = !sub_08991d0(&pack->m_hDestPoly) ||
+        sub_08991d0(&pack->m_hDestPoly) == sub_08991d0(&pack->m_hRegisteredPoly) ||
+        pack->m_pathNodeIds[0] == kInvalidNodeId || pack->m_pathNodeIds[1] == kInvalidNodeId;
+    bool enabled = true, allowed = true;
+    if (auto character = sub_0866f70(sub_0a759e0(sub_0a73e90()))) {
+        if (auto ctrl = sub_08693c0(reinterpret_cast<Unk_NavCharacter*>(character))) {
+            enabled = ctrl->field_2c & (1u << (pack->field_1a0 & 31));
+            allowed = sub_08aa700(ctrl->field_30,pack->field_1a1);
+        }
+    }
+    if (invalid) return _mm_setr_ps(1,0,0,1);
+    if (!enabled) return _mm_setr_ps(0,0,0,1);
+    if (pack->m_disabled) return _mm_setr_ps(.5f,.5f,.5f,1);
+    if (IsPlayerBlocked(pack)) return _mm_setr_ps(1,1,0,1);
+    if (pack->vf_a8()) return _mm_setr_ps(1,0,1,1);
+    if (!pack->vf_98(true)) return _mm_setr_ps(1,.5f,0,1);
+    return allowed ? _mm_setr_ps(0,1,0,1) : _mm_setr_ps(0,0,1,1);
 }

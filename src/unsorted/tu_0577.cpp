@@ -9,9 +9,9 @@
 // non-pure slots, its destructors (inline in the class, emitted here with the vtable) and helper
 // members used by the derived controls of TUs 579, 582 and 596.  Roles [I].
 //
-// Left out: the constructor 0x5b2ff0 (it constructs the +0x20 member's sphere cast job at +0x30
-// and the TU 1126 object at +0x108 through 0xa0cbe0, which unk/anim-layer.h declares as the
-// constructor of a 16-byte aligned type: the member types are UNRESOLVED).
+// Member storage at +0x108 follows the TU 1126 API in unk/cutscene.h. [I]
+#include "unk/cutscene.h"
+#include "unk/ndphys.h"
 #include <stddef.h>
 #include <stdint.h>
 
@@ -26,6 +26,17 @@
 #include "unk/simd-vec.h"
 
 #define UNK_AT(T, p, off) (*(T*)((U8*)(p) + (off)))
+
+// @func 0x005b2ff0 sym=_ZN11Unk_14c4430C2Ev
+Unk_14c4430::Unk_14c4430()
+{
+    sub_0936f00((Unk_CastJob*)field_20.m_job);
+    auto* array = (Unk_Tu1126Array*)field_108;
+    sub_0a0cbe0(array);
+    field_105 = 0;
+    sub_0a0cbf0(array, 16);
+    field_120 = 0;
+}
 
 // @func 0x005b3050
 Unk_14c4430* sub_05b3050(uint32_t animId, bool flag, Process* pChar, Process* pAction)

@@ -10,9 +10,6 @@
 // IK solver (footik.cpp, SolveLegIk) and re-applies the ankle rotation the solve changed: the
 // ankle gets before * conj(after), normalised, through sub_0a186c0.
 //
-// Not reconstructed: sub_09600e0 (slot 12, 2105 bytes, 'AdjustRootPositionFromLegs': bound frame
-// locator, ground model queries, spring filtering of the root height).
-//
 // Names with image evidence: DoLegIk, AdjustRootPositionFromLegs_Simple (assert function
 // strings); ILegIk / InitLegIk (assert messages of the derived classes).
 #include <stddef.h>
@@ -20,6 +17,7 @@
 
 #include "unk/assert.h"
 #include "unk/leg-ik.h"
+#include "unk/leg-ik-spring.h"
 #include "unk/process.h"    // GetProcessDeltaTime
 #include "unk/simd-vec.h"   // sub_0c6e5d0
 #include "unk/bound-frame.h" // UnkQ_Conj, UnkQ_Mul
@@ -123,6 +121,86 @@ void ILegIk::vf_50(Unk_LegIkRequest* pReq)
 // @func 0x009600d0
 void ILegIk::vf_58()
 {
+}
+
+// @func 0x009600e0
+void ILegIk::AdjustRootPositionFromLegs(void* pObject, Unk_LegIkState* pState,
+                                        const Unk_Vec4& leftLeg, const Unk_Vec4& rightLeg)
+{
+    auto* controller = reinterpret_cast<Unk_14e36d0*>(pState);
+    if (!controller->m_1311)
+        return;
+
+    RECON_ASSERT(IsFinite3(leftLeg.m), "IsFinite(leftLeg)", LEG_IK_FILE, "AdjustRootPositionFromLegs", 0x52);
+    RECON_ASSERT(IsFinite3(rightLeg.m), "IsFinite(rightLeg)", LEG_IK_FILE, "AdjustRootPositionFromLegs", 0x53);
+    auto* frame = reinterpret_cast<BoundFrame*>(static_cast<U8*>(pObject) + 0xd0);
+    const float baseY = frame->GetLocatorWs().m_pos.m[1];
+    RECON_ASSERT(__builtin_isfinite(baseY), "IsFinite(baseY)", LEG_IK_FILE, "AdjustRootPositionFromLegs", 0x56);
+    const auto root = sub_0a17480(m_pLeft, m_pLeft->m_joints[0])[0];
+    RECON_ASSERT(IsFinite3(root.m), "IsFinite(realRootPoint)", LEG_IK_FILE, "AdjustRootPositionFromLegs", 0x58);
+    const auto left = sub_0a17480(m_pLeft, m_pLeft->m_joints[3])[0];
+    const float a = leftLeg.m[1] - left.m[1];
+    const auto right = sub_0a17480(m_pRight, m_pRight->m_joints[3])[0];
+    const float b = rightLeg.m[1] - right.m[1];
+    const float goal = root.m[1] + vf_78(a < b ? a : b);
+    const float relative = root.m[1] - baseY;
+    controller->m_e5c = relative;
+    if (pState->m_e84) {
+        // Shift both spring samples with the animated root before estimating the target velocity.
+        float change = relative - pState->m_rootOffset;
+        pState->m_e88 += change;
+        pState->m_e8c += change;
+        pState->m_rootOffset = relative;
+        float speed = 0.f;
+        if (GetProcessDeltaTime() > 0.0001f)
+            speed = (goal - pState->m_e8c) / GetProcessDeltaTime();
+        Unk_RootSpring(pState->m_e90, pState->m_e94, speed, GetProcessDeltaTime(), g_1520aac);
+        pState->m_e88 += pState->m_e90 * GetProcessDeltaTime();
+        Unk_RootSpring(pState->m_e88, pState->m_rootVelocity, goal, GetProcessDeltaTime(), g_1520ab0);
+    } else {
+        pState->m_rootOffset = relative;
+        pState->m_e90 = 0.f;
+        pState->m_e88 = goal;
+        pState->m_rootVelocity = 0.f;
+        pState->m_e94 = 0.f;
+        pState->m_e84 = true;
+    }
+    pState->m_e8c = goal;
+    float delta = pState->m_e88 - root.m[1];
+    RECON_ASSERT(__builtin_fabsf(delta) < 1e6f, "Abs(newRootDelta) < 1e6f", LEG_IK_FILE, "AdjustRootPositionFromLegs", 0xb3);
+    controller->m_e60 = delta;
+
+    // The shared declaration uses const refs. Both incoming goal buffers are writable in the
+    // image (stores at 0x96068f / 0x960698 and at the two stretch corrections below).
+    auto& leftGoal = const_cast<Unk_Vec4&>(leftLeg);
+    auto& rightGoal = const_cast<Unk_Vec4&>(rightLeg);
+    float low = rightLeg.m[1] < leftLeg.m[1] ? rightLeg.m[1] : leftLeg.m[1];
+    float high = rightLeg.m[1] > leftLeg.m[1] ? rightLeg.m[1] : leftLeg.m[1];
+    float fromLow = pState->m_e88 - low;
+    float fromHigh = pState->m_e88 - high;
+    float limit = -vf_40();
+    float adjust = (limit > fromHigh ? limit : fromHigh) - fromHigh;
+    auto& higher = leftLeg.m[1] < rightLeg.m[1] ? rightGoal : leftGoal;
+    higher.m -= _mm_setr_ps(0.f, adjust, 0.f, adjust);
+
+    float lo = low + fromLow - root.m[1], hi = high + fromHigh - root.m[1];
+    vf_80(&lo, &hi);
+    float offset = delta * vf_48(reinterpret_cast<Unk_LegIkScaleSource*>(pState));
+    offset = offset > lo ? offset : lo;
+    offset = offset < hi ? offset : hi;
+    Unk_Vec4 move(_mm_setr_ps(0.f, offset, 0.f, offset));
+    sub_0a195a0(m_pLeft, move, true);
+    sub_0a195a0(m_pRight, move, true);
+
+    const auto newRoot = sub_0a17480(m_pLeft, m_pLeft->m_joints[0])[0];
+    auto limitStretch = [&](Unk_Vec4& goalPos, const Unk_Vec4& ankle) {
+        __m128 before = root.m - ankle.m;
+        __m128 after = newRoot.m - goalPos.m;
+        if (UnkV_SafeSqrt(UnkV_Dot3(before, before))[0] < UnkV_SafeSqrt(UnkV_Dot3(after, after))[0])
+            goalPos.m[1] = newRoot.m[1] - before[1];
+    };
+    limitStretch(leftGoal, left);
+    limitStretch(rightGoal, right);
 }
 
 // @func 0x00960920

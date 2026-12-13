@@ -1140,9 +1140,118 @@ void sub_07c08b0(Character* self)
     }
 }
 
-// 0x7c0960 (5324 bytes, named only): per-frame ragdoll / physics blend update (slot of
-// Character, called 3 times); uses the +0x4a0 object (sub_0935fa0 .. sub_0936160),
-// GetProcessDeltaTime, vf_920 and FadeOutRagdollPower.  Not reconstructed.
+#include "unk/character-ground-probes.h"
+
+// @func 0x007c0960
+void sub_07c0960(Character* self, Unk_Vec4* pos, Unk_Vec4* normal, U64* surface, float* speed)
+{
+    auto* job = reinterpret_cast<Unk_CastJob*>(self->field_4a0);
+    *surface = 0;
+    if (sub_0935fa0(job)) {
+        sub_0927f80(job);
+        Unk_Vec4 lowest = _mm_setr_ps(0.f, 3.4028235e38f, 0.f, 3.4028235e38f);
+        Unk_Vec4 axis = _mm_setzero_ps();
+        bool missed = false;
+        for (U32 i = 0; i < job->m_numProbes; ++i) {
+            if (!sub_0936800(job, i, 0)) {
+                missed = true;
+                continue;
+            }
+            auto point = sub_0936a50(job, i, 0);
+            if (point.m[1] < lowest.m[1]) {
+                lowest = point;
+                axis = sub_0936ab0(job, i, 0);
+                *surface = sub_0936970(job, i, 0);
+            }
+        }
+        if (g_16455c2) {
+            Unk_Vec4 red = _mm_setr_ps(1, 0, 0, 0.33f);
+            Unk_Vec4 gray = _mm_setr_ps(0.5f, 0.5f, 0.5f, 0.33f);
+            sub_0936ed0(job, 1, -1, 0x7fffffff, &red, &gray);
+        }
+        auto parent = *self->m_boundFrame.GetParentSpace();
+        if (!missed) {
+            if (!*surface)
+                *surface = 0x100;
+            self->field_570 = 0;
+            pos->m = UnkQ_InvRotate(parent.m_rot.m, lowest.m - parent.m_pos.m);
+            normal->m = UnkQ_InvRotate(parent.m_rot.m, axis.m);
+        } else {
+            if (++self->field_570 && !sub_07c0240(self) && !sub_07c0330(self))
+                FadeOutRagdollPower(0.f, self);
+            auto end = sub_09366d0(job, 0);
+            pos->m = UnkQ_InvRotate(parent.m_rot.m, end.m - parent.m_pos.m);
+            normal->m = _mm_setr_ps(0, 1, 0, 0);
+        }
+        sub_0935fc0(job);
+    }
+
+    // Sample the same six joints on either physics representation while the world is locked.
+    auto origin = self->m_boundFrame.GetLocatorWs().m_pos;
+    const StringId32 joints[] = {0x5c11c590, 0xf273a70c, 0xc00a46f7, 0xb5afab6e, 0x57f325c7, 0x658ac43c};
+    I32 index[6] = {-1, -1, -1, -1, -1, -1};
+    Unk_Vec4 point[6];
+    bool alternate = g_1525c90[1];
+    void* rag = alternate ? nullptr : Unk_GetRagdoll(self);
+    sub_08e4320();
+    auto* body = static_cast<Unk_CompositeBodyData*>(self->field_498);
+    auto part = [&](U32 i) -> void* {
+        return alternate ? (void*)body->m_pBodies[i].m_pHkBody : sub_08d4bb0(rag, i);
+    };
+    for (U32 i = 0; i < (alternate ? body->m_numBodies : sub_08d2850(rag)); ++i) {
+        auto joint = alternate ? sub_0907c70(reinterpret_cast<RigidBody*>(&body->m_pBodies[i]))
+                               : sub_08d5b20(rag, i);
+        for (U32 j = 0; j < 6; ++j) {
+            if (joint == joints[j]) {
+                index[j] = i;
+                point[j].m = _mm_loadu_ps((const float*)((U8*)part(i) + 0x1a0));
+                break;
+            }
+        }
+    }
+    float down = -UNK_AT(float, part(0), 0x234);
+    *speed = down > 0.f ? down : 0.f;
+    *speed += GetProcessDeltaTime() * 10.f;
+    sub_08e43c0();
+
+    void* control = alternate ? UNK_AT(void*, self->field_498, 0x108) : rag;
+    float length = self->vf_920() + 0.5f;
+    sub_0935c70(job, 5, 1, 0, 0, nullptr, 0);
+    int count = 0;
+    auto cast = [&](Unk_Vec4 from, float distance) {
+        Unk_Vec4 start = from.m + _mm_setr_ps(0, 0.5f, 0, 0.5f);
+        Unk_Vec4 dir = _mm_setr_ps(0, -1, 0, -1);
+        sub_0936090(job, count++, &start, &dir, distance);
+    };
+    cast(origin, length);
+    auto probe = [&](int slot, float limit) {
+        auto d = origin.m - point[slot].m;
+        float distance = UnkV_SafeSqrt(UnkV_Dot3(d, d))[0];
+        float rise = point[slot].m[1] - origin.m[1];
+        if (distance > g_15206b4 && rise < limit) {
+            cast(point[slot], length + rise);
+            return true;
+        }
+        return false;
+    };
+    // Each group probes the central joint if possible, otherwise its two secondary joints.
+    for (int group = 0; group < 6; group += 3) {
+        if (index[group] < 0 || probe(group, g_15206ac))
+            continue;
+        for (int j = group + 1; j <= group + 2; ++j) {
+            if (index[j] < 0)
+                continue;
+            bool skip = alternate ? sub_08fd800(control, index[j])
+                                  : sub_09401e0(static_cast<Unk_14e87b8*>(control), index[j]);
+            if (!skip)
+                probe(j, g_15206b0);
+        }
+    }
+    Unk_ProcessHandle ignore = {};
+    sub_0936160(job, 0x10001a, 0, &ignore);
+    sub_0935e50(job, "", 0, "", count);
+}
+
 
 // @func 0x007c1e30
 void Character::vf_10(I64 delta, uintptr_t lo, uintptr_t hi)

@@ -1,5 +1,4 @@
-// t1ps4/src/game/player/player-heal.cpp (TU 459, 0x444e10..0x4486d7, 60 functions; partly
-// reconstructed, see the list below).  Reconstruction by o55-gply-25.  Path from the assert
+// t1ps4/src/game/player/player-heal.cpp (TU 459, 0x444e10..0x4486d7, 60 functions; reconstructed).  Reconstruction by o55-gply-25 and player9.  Path from the assert
 // __FILE__ string in Init, ApplyBandage, CancelBandage, CompleteAllyHealingMe and
 // GetBoundFrameFromAttachPoint.
 //
@@ -23,16 +22,7 @@
 // component holding two TU 480 update components (vtable 0x14b5478, header 0x14b5468, 0x150 bytes,
 // built by 0x4463b0; placeholder Unk_14b5468).
 //
-// Not reconstructed (left for a later batch; claims released):
-//   0x4453f0, 0x4458c0, 0x445c80 (state updates with joypad / buff / weapon queries), 0x4463b0 (slot +0x38,
-//   977: builds the 0x14b53f8 action with the 0x14b5468 component; needs TU 480 constructors not
-//   declared yet), 0x446790 (slot +0x40, the same with an Unk_14b9260 action), 0x446d00, 0x447070,
-//   0x4471f0 CompleteAllyHealingMe, 0x447570, 0x4477d0, 0x4478b0 (cast job update), the
-//   0x14b53f8 action (0x447b50 .. 0x447f40) and its helpers 0x4482b0
-//   GetBoundFrameFromAttachPoint and 0x4483b0.
-//
-// Names with evidence: none new (ApplyBandage, CancelBandage were recorded earlier from their
-// asserts; the bandage slot enum constants are [N] from the same assert text).
+
 #include <stddef.h>
 #include <stdint.h>
 
@@ -94,8 +84,8 @@ public:
     virtual void vf_10(Character* pOwner, PlayerMoveSequencer* pSequencer);   // 0x446120 Init [N assert]
     virtual void vf_18(intptr_t delta, uintptr_t lo, uintptr_t hi);       // 0x446390
     virtual void vf_30();                                                 // 0x4463a0
-    virtual void vf_38(Process* pTarget);                                 // 0x4463b0 (not reconstructed)
-    virtual void vf_40();                                                 // 0x446790 (not reconstructed)
+    virtual void vf_38(Process* pTarget);                                 // 0x4463b0
+    virtual void vf_40();                                                 // 0x446790
     virtual void vf_48();                                                 // 0x4468a0
     virtual bool vf_50();                                                 // 0x4468b0
     virtual bool vf_58();                                                 // 0x4468c0
@@ -113,15 +103,15 @@ public:
     virtual bool vf_b8();                                                 // 0x446fe0
     virtual bool vf_c0();                                                 // 0x447070
     virtual void vf_c8();                                                 // 0x4471c0
-    virtual void CompleteAllyHealingMe();                                 // 0x4471f0 [N] (not reconstructed; signature UNRESOLVED)
+    virtual void CompleteAllyHealingMe();                                 // 0x4471f0 [N]
     virtual float vf_d8();                                                // 0x447450
     virtual U32 vf_e0() const;                                            // 0x4474d0
     virtual Process* vf_e8();                                             // 0x4474e0
-    virtual void vf_f0();                                                 // 0x447570 (not reconstructed; signature UNRESOLVED)
+    virtual void vf_f0();                                                 // 0x447570
     virtual void vf_f8(I32 amount);                                       // 0x4477d0
     virtual I32 vf_100() const;                                           // 0x4478a0
 
-    void sub_04478b0();   // 0x4478b0 (not reconstructed): cast job update [I]
+    void sub_04478b0();   // 0x4478b0: cast job update [I]
 
     Unk_HealHandle m_hTarget;     // +0x128 [V] the player being healed [I]
     bool           m_138;         // +0x138 [V 0x446402] healing another player [I]
@@ -165,6 +155,7 @@ struct Unk_0445c50
     Unk_0445c50();
     void           sub_0445c60(Character* pPlayer);
     void           sub_0445c70(Character* pPlayer);
+    void           sub_0445c80(Character* player);
     bool           sub_0445f50(Character* pPlayer);
     void           sub_0445f60(Character* pPlayer, const Unk_Event* pEvent);
     Unk_HealOptU32 sub_0446050(Character* pPlayer);
@@ -754,4 +745,499 @@ void Unk_14b5468::vf_30(void* a, void* b, void* c)
 {
     UNK_VCALL(void, m_10, 0x30, void*, void*, void*)(m_10, a, b, c);
     UNK_VCALL(void, m_b0, 0x30, void*, void*, void*)(m_b0, a, b, c);
+}
+
+#include "unk/player-heal-update.h"
+
+inline void* operator new(size_t, void* p) noexcept { return p; }
+
+// [V] action 0x14b53f8 extends the common action with the spawned bandage,
+// the frame stamp used by vf_28, and the bandage slot (-1 for another player).
+class Unk_14b53f8 : public Unk_CommonAction
+{
+public:
+    Unk_14b53f8(Unk_CommonFinishCondition* finish, Unk_14b5468* update, I32 slot)
+        : Unk_CommonAction(nullptr, finish, (Unk_CommonUpdate*)update), m_started(0), m_slot(slot) {}
+    virtual ~Unk_14b53f8();
+    virtual void vf_10(void* owner);
+    virtual void vf_18(void* owner);
+    virtual void vf_28(void* owner);
+    void GetBoundFrameFromAttachPoint(Character* player, U32 id, BoundFrame* frame);
+    void sub_04483b0(Character* player);
+    Unk_HealHandle m_bandage;
+    I32 m_started;
+    I32 m_slot;
+};
+static_assert(sizeof(Unk_14b53f8) == 0x60, "heal action size");
+
+static inline void HealNotice(Character* player, const char* name, U32 textId, I32 kind, I32 ticks)
+{
+    char message[128] = {};
+    sub_0be51e0(&g_1a89460, message, sizeof(message), textId, name, nullptr, nullptr);
+    auto* hud = (Unk_GameHud*)(g_1512a10 + UNK_AT(U32, player, 0x27d4) * 0x5f0);
+    auto icon = sub_0af54e0(0xbd1f2141, 0);
+    sub_0612d50(hud, kind, message, &icon, -1, &ticks);
+}
+
+static inline void SendBandageEvent(Process* dest, U32 message, Unk_SsAnimateParams* params = nullptr)
+{
+    auto sender = Unk_NetHandleOf(GetContextProcess());
+    auto target = Unk_NetHandleOf(dest);
+    Unk_BoxedValue ret, arg = {}, empty = {};
+    if (params) {
+        arg.m_type = 15;
+        sub_0becb40((void**)&arg.m_value, params);
+    }
+    sub_0a71ca0(&ret, sender.m_pRec, sender.m_id, message, target.m_pRec, target.m_id,
+                &arg, &empty, &empty, &empty);
+}
+
+// @func 0x004453f0
+bool sub_04453f0(Character* player)
+{
+    auto* heal = Unk_HealOf(player);
+    if (!heal)
+        return false;
+    if (heal->vf_58()) {
+        Process* target = Unk_HealOf(player)->vf_88();
+        if (!target || target == player)
+            return false;
+        auto* us = sub_03f42e0(g_15d5d40, player);
+        auto* them = sub_03f4800(g_15d5d40, target);
+        if (!us || !them)
+            return false;
+        const char* name = sub_038ae20(us, them);
+        Unk_Vec4 a = ((Character*)target)->m_boundFrame.GetLocatorWs().m_pos;
+        Unk_Vec4 b = player->m_boundFrame.GetLocatorWs().m_pos;
+        bool near = sub_06e0110(a, b, Unk_Vec4(_mm_set1_ps(3.5f)));
+        HealNotice(player, name, near ? 0x242b5b0e : 0x5d0ad8f9, 12, 0);
+        return false;
+    }
+    auto* pad = (Unk_PlayerJoypad*)((U8*)player + 0x1cb0);
+    auto& slots = UNK_AT(void*, player, 0x1088);
+    if (sub_07be4e0(pad, 0x83a0dad9, false)) {
+        void* held = UNK_VCALL(void*, player, 0x718)(player);
+        auto* inventory = UNK_AT(void*, player, 0x11c0);
+        I32 count = UNK_VCALL(I32, inventory, 0xa8, U32)(inventory, 0x21056c8b);
+        if (held && count > 0 && sub_06c0f30(held) == 0x21056c8b) {
+            UNK_VCALL(void, slots, 0x100, U32)(slots, 0x21056c8b);
+            auto* health = UNK_AT(void*, player, 0x3e8);
+            if (sub_06bf320(0x21056c8b) && health) {
+                I32 current = UNK_VCALL(I32, health, 0xb0)(health);
+                if (current > 0) {
+                    if (current < UNK_VCALL(I32, health, 0xb8)(health)) {
+                        Unk_HealOf(player)->vf_38(nullptr);
+                        return true;
+                    }
+                    auto* hud = g_15ff120 + UNK_AT(U32, player, 0x27d4) * 0x5f0;
+                    UNK_AT(I32, UNK_AT(void*, hud, 0x568), 0x11bc) = player->field_b0->m_frame;
+                }
+            }
+        }
+    }
+
+    bool allowed = g_151dbf8.sub_038d380(0x6988a074, Unk_NetHandleOf(player), nullptr);
+    if (!Unk_NetIsNetGame() || !allowed)
+        return false;
+    Process* ally = sub_0444f00(player, true);
+    if (!ally || Unk_HealOf(player)->vf_100())
+        return false;
+    auto* us = sub_03f42e0(g_15d5d40, player);
+    auto* them = sub_03f4800(g_15d5d40, ally);
+    if (!us || !them)
+        return false;
+    if (sub_07be4e0(pad, 0xf5f8a498, false)) {
+        UNK_VCALL(void, slots, 0x1a8)(slots);
+        UNK_VCALL(void, slots, 0x1b8)(slots);
+        Unk_HealOf(player)->vf_38(ally);
+        return true;
+    }
+    HealNotice(player, sub_038ae20(us, them), 0x527e00f1, 15, 0);
+    return false;
+}
+
+// @func 0x004458c0
+bool sub_04458c0(Character* player)
+{
+    if (!Unk_NetIsNetGame())
+        return false;
+    auto* us = sub_03f42e0(g_15d5d40, player);
+    if (!us || sub_038a780(us))
+        return false;
+    auto* slots = UNK_AT(void*, player, 0x1088);
+    void* item = UNK_VCALL(void*, slots, 0x110)(slots);
+    if (!item || sub_06c0f30(item) != 0x9d6d748c)
+        return false;
+    void* inventory = UNK_AT(void*, player, 0x11c0);
+    if (UNK_VCALL(I32, inventory, 0xa8, U32)(inventory, 0x9d6d748c) <= 0)
+        return false;
+
+    Process* ally = Unk_NetIsNetGame() ? sub_0444f00(player, false) : nullptr;
+    auto* them = ally ? sub_03f4800(g_15d5d40, ally) : nullptr;
+    auto* pad = (Unk_PlayerJoypad*)((U8*)player + 0x1cb0);
+    bool pressed = them && sub_07be4e0(pad, 0x83a0dad9, false);
+    U64 stack = sub_038a010(us);
+    U32 id = U32(stack);
+    I32 count = I32(stack >> 32);
+    if (pressed) {
+        if (id) {
+            sub_038a7e0(us, true);
+            sub_0422ae0(player, them, id, count);
+        }
+        return true;
+    }
+    if (!id)
+        return false;
+    auto* def = sub_045a0d0(id);
+    if (!def)
+        return false;
+    const char* name = them ? sub_038ae20(us, them) : nullptr;
+    char text[128] = {};
+    const char* title = sub_0be50f0(&g_1a89460, UNK_AT(U32, def, 4));
+    sub_0be58a0(&g_1a89460, text, sizeof(text), them ? 0x7eee71ad : 0xcfc08919,
+                count > 0 ? count : 1, 0, them ? name : title, them ? title : nullptr, nullptr);
+    U32 iconId = sub_008aa00(def, 0);
+    auto* hud = (Unk_GameHud*)(g_1512a10 + UNK_AT(U32, player, 0x27d4) * 0x5f0);
+    auto icon = sub_0af54e0(iconId, 0);
+    I32 ticks = 0;
+    sub_0612d50(hud, them ? 14 : 16, text, &icon, -1, &ticks);
+    return false;
+}
+
+// @func 0x00445c80
+void Unk_0445c50::sub_0445c80(Character* player)
+{
+    auto heal = [player]() { return Unk_HealOf(player); };
+    auto* pad = (Unk_PlayerJoypad*)((U8*)player + 0x1cb0);
+    auto cancel = [player](Process* target) {
+        Unk_ProcessFrames end;
+        end.m_value = 0xc0000000;
+        sub_0436b10(player, target, -1, &end);
+    };
+    heal()->vf_30();
+    bool stop = false;
+    if (!heal()->vf_58()) {
+        if (m_00) {
+            heal()->vf_48();
+        } else {
+            void* controller = UNK_AT(void*, player, 0x1090);
+            UNK_VCALL(void, controller, 0xd8)(controller);
+        }
+    } else if (!heal()->vf_80()) {
+        stop = !sub_07be4e0(pad, 0x42ee55b, false);
+    } else if (!sub_07be4e0(pad, 0xf5f8a498, false)) {
+        heal()->vf_40();
+        heal()->vf_48();
+        if (Process* target = heal()->vf_88())
+            cancel(target);
+    } else {
+        bool invalid = heal()->vf_90();
+        Process* target = heal()->vf_88();
+        if (invalid) {
+            if (target) {
+                cancel(target);
+                auto* other = sub_03f4800(g_15d5d40, target);
+                auto* me = sub_03f42e0(g_15d5d40, player);
+                if (other && me)
+                    HealNotice(player, sub_038ae20(me, other), 0x49caf6d0, 8, 900);
+            }
+            stop = true;
+        } else if (target) {
+            auto* hp = (Unk_HealthIface*)((Character*)target)->field_3e8;
+            stop = !hp || hp->vf_b0() >= ((Unk_HealthIface*)((Character*)target)->field_3e8)->vf_b8();
+            if (!stop) {
+                I32 now = g_156a480->field_250;
+                stop = now > heal()->vf_78().m_value;
+            }
+        }
+    }
+    if (stop) {
+        heal()->vf_40();
+        heal()->vf_48();
+    }
+    m_00 = heal()->vf_58();
+}
+
+// @func 0x004463b0
+void Unk_14b52e0::vf_38(Process* pTarget)
+{
+    if (!pTarget) {
+        NpcAndNearestAlly selector(m_pOwner, 0, 0, 0);
+        sub_00173a0(g_1565d90, 0xd6f02ddc, &selector, nullptr, nullptr);
+    }
+    m_138 = false;
+    m_hTarget.Set(nullptr);
+    auto* data = sub_09fa7b0(sub_07dcc00(m_pOwner));
+    I32 slot = kBandageSlotInvalid;
+    auto setOverlay = [this](const char* name) {
+        auto* layers = UNK_AT(Unk_AnimOverlays*, sub_07dcc00(m_pOwner), 0x48);
+        layers->sub_09ee180(sub_04b0050(name), false);
+    };
+    if (pTarget) {
+        m_13c = g_156a480->field_250 + 300;
+        m_138 = true;
+        m_hTarget.Set(pTarget);
+        UNK_AT(float, data, 0x35c) = 1.0f;
+        UNK_AT(U32, data, 0x354) = 0x3088e27c;
+        UNK_AT(U32, data, 0x358) = 0xf46da61d;
+        setOverlay("bandage-type-other-player");
+        if (Unk_NetIsNetGame()) {
+            I32 amount = g_151dbf8.sub_038d710(0x6988a074, Unk_NetHandleOf(m_pOwner), 0, nullptr);
+            Unk_ProcessFrames end;
+            end.m_value = m_13c;
+            sub_0436b10(m_pOwner, pTarget, amount, &end);
+        }
+    } else {
+        UNK_AT(float, data, 0x35c) = g_151dbf8.sub_038d490(0x117f9036, Unk_NetHandleOf(m_pOwner), 1.0f, nullptr);
+        I32 oldest = sub_0a74fc0()->m_frame;
+        for (I32 i = 0; i < kNumBandageSlots; ++i) {
+            if (m_144[i] < oldest) {
+                oldest = m_144[i];
+                slot = i;
+            }
+        }
+        UNK_AT(U32, data, 0x354) = slot == 0 ? 0xb21e53c8 : slot == 1 ? 0xd905a3b2 : 0;
+        UNK_AT(U32, data, 0x358) = 0x7027c103;
+        setOverlay(slot == 1 ? "bandage-type-left-bicep" : "bandage-type-right-forearm");
+    }
+    sub_07f4e80(1, true);
+    CreateAction(0);
+    void* mem = ::operator new(sizeof(Unk_14b53f8));
+    auto* update = new Unk_14b5468;
+    new (update->m_10) Unk_14b91e0(0x9d0cb9b9, 0x41fc9ada, nullptr, false, false, 0.4f, 0.4f, 0, 1);
+    new (update->m_b0) Unk_14b91e0(0x890f0b2, 0x2a34fd91, nullptr, false, false, 0.8f, 0.8f, 0, 1);
+    auto* finish = new Unk_14b8ce8(0x9d0cb9b9, 0x41fc9ada);
+    sub_07f4cd0(1, new (mem) Unk_14b53f8(finish, update, slot));
+}
+
+// @func 0x00446790
+void Unk_14b52e0::vf_40()
+{
+    if (!vf_58())
+        return;
+    sub_07f4e80(1, true);
+    CreateAction(1);
+    auto* action = new Unk_CommonAction(nullptr, nullptr,
+        new Unk_14b91e0(0xcec673aa, 0x41fc9ada, nullptr, false, false, 0.4f, 0.4f, 0, 1));
+    sub_07f4cd0(1, action);
+}
+
+// @func 0x004471f0
+void Unk_14b52e0::CompleteAllyHealingMe()
+{
+    auto* hp = (Unk_HealthIface*)m_pOwner->field_3e8;
+    if (hp) {
+        Process* p = m_hHealer.ToProcess();
+        auto* healer = sub_03f4800(g_15d5d40, p);
+        bool apply = p != nullptr;
+        if (p && Unk_NetIsNetGame()) {
+            auto* me = sub_03f4800(g_15d5d40, m_pOwner);
+            apply = me && !sub_0384e30(me) && !sub_0388d70(me)
+                 && healer && !sub_0384e30(healer) && !sub_0388d70(healer);
+        }
+        if (apply) {
+            I32 maxHp = hp->vf_b8();
+            I32 next = hp->vf_b0() + m_154;
+            hp->vf_50(next < maxHp ? next : maxHp);
+            sub_0436630(m_pOwner, nullptr);
+            if (Unk_NetIsNetGame()) {
+                RECON_ASSERT(healer, "pHealerTracker", PLAYER_HEAL_FILE, "CompleteAllyHealingMe", 0x20d);
+                I32 count = (I32)sub_0389290(healer, 0xf1e87625, 1.0f, nullptr);
+                sub_0438130(healer, nullptr, 0x7e7bedd4, count > 0 ? count : 1);
+            }
+        }
+    }
+    if ((I32)m_158 > 0) {
+        m_154 = m_158;
+        m_160 = m_164;
+        m_164 = 0xc0000000;
+        m_158 = 0;
+    } else {
+        m_hHealer.Set(nullptr);
+        m_15c = m_160 = 0xc0000000;
+        m_154 = 0;
+    }
+}
+
+// @func 0x00447570
+void Unk_14b52e0::vf_f0()
+{
+    if (!vf_b8())
+        return;
+    if (m_pOwner->vf_6c8() || UNK_VCALL(bool, m_pOwner, 0x6c0)(m_pOwner)) {
+        vf_c8();
+        return;
+    }
+    auto* healer = (Character*)m_hHealer.ToProcess();
+    if (!healer)
+        return;
+    auto* other = sub_03f4800(g_15d5d40, healer);
+    auto* me = sub_03f42e0(g_15d5d40, m_pOwner);
+    if (!other || !me)
+        return;
+    const char* name = sub_038ae20(me, other);
+    Unk_Vec4 a = m_pOwner->m_boundFrame.GetLocatorWs().m_pos;
+    Unk_Vec4 b = healer->m_boundFrame.GetLocatorWs().m_pos;
+    Unk_Vec4 eps(_mm_set1_ps(3.5f));
+    HealNotice(m_pOwner, name, sub_06e0110(a, b, eps) ? 0x70bb53c : 0x8da83b48, 11, 0);
+}
+
+// @func 0x004478b0
+void Unk_14b52e0::sub_04478b0()
+{
+    auto* job = (Unk_CastJob*)m_job;
+    Process* target = nullptr;
+    if (g_151dbf8.sub_038d380(0x6988a074, Unk_NetHandleOf(m_pOwner), nullptr)) {
+        if (vf_58() && vf_80())
+            target = vf_88();
+        else if (Unk_NetIsNetGame())
+            target = sub_0444f00(m_pOwner, true);
+    }
+    if (!target) {
+        m_250 = 2;
+        sub_0935fc0(job);
+        return;
+    }
+    m_250 = 2;
+    if (sub_0935fa0(job)) {
+        sub_0927f80(job);
+        m_250 = sub_09367e0(job, 0) != 0;
+    }
+    __m128 offset = _mm_setr_ps(0, 0.5f, 0, 0);
+    Unk_Vec4 from(_mm_add_ps(offset, m_pOwner->m_boundFrame.GetLocatorWs().m_pos.m));
+    Unk_Vec4 to(_mm_add_ps(offset, ((Character*)target)->m_boundFrame.GetLocatorWs().m_pos.m));
+    if (sub_0935fa0(job)) {
+        Unk_Vec4 eps(_mm_set1_ps(0.3f));
+        if (sub_06e0110(from, sub_09366b0(job, 0), eps))
+            from = sub_09366b0(job, 0);
+        if (sub_06e0110(to, sub_09366d0(job, 0), eps))
+            to = sub_09366d0(job, 0);
+    }
+    sub_0935c70(job, 1, 1, 0, 0, nullptr, 0);
+    sub_0935fd0(job, 0, &from, &to);
+    Unk_ProcessHandle ignore = {};
+    sub_0936310(job, 0, 0x10001a, 0, &ignore);
+    sub_0935e50(job, "", 0, "", 1);
+}
+
+// @func 0x00447b50 sym=_ZN11Unk_14b53f8D1Ev
+// @func 0x00447b60 sym=_ZN11Unk_14b53f8D0Ev
+Unk_14b53f8::~Unk_14b53f8() {}
+
+// @func 0x00447b70
+void Unk_14b53f8::vf_10(void* owner)
+{
+    auto* player = (Character*)owner;
+    Unk_CommonAction::vf_10(owner);
+    void* control = UNK_AT(void*, player, 0x10d0);
+    UNK_VCALL(void, control, 0x50)(control);
+    if (!Unk_HealOf(player)->vf_88()) {
+        Unk_HealOf(player)->ApplyBandage(m_slot);
+        Unk_SpawnInfo_14ed1f0 info(0x2db62a42, g_1769bb0.field_f8);
+        info.field_60 = 0x622739cc;
+        if (Process* bandage = sub_0a80bb0(&info, nullptr)) {
+            sub_0ad0930(sub_07e0050(bandage), 0x820);
+            Unk_SsAnimateParams params;
+            params.m_fadeIn = 0;
+            params.m_animId = sub_09f9960(sub_07dcc00(player), 0xce5f8aa8).m_animId;
+            BoundFrame frame(player->m_boundFrame);
+            GetBoundFrameFromAttachPoint(player, 0x4f62cd9d, &frame);
+            OverrideApOrigin(&params, frame);
+            SendBandageEvent(bandage, 0x9a3f435, &params);
+            SendBandageEvent(bandage, 0xf57ba7ff);
+            m_bandage.Set(bandage);
+        }
+    }
+    m_started = player->field_b0->m_frame;
+}
+
+// @func 0x00447e90
+void Unk_14b53f8::vf_18(void* owner)
+{
+    auto* player = (Character*)owner;
+    Unk_CommonAction::vf_18(owner);
+    sub_0a7f5c0(m_bandage.m_pRec, m_bandage.m_id);
+    const U32 layers[] = {0x41fc9ada, 0x2a34fd91};
+    for (U32 layer : layers) {
+        if (auto* p = sub_09fa100(sub_07dcc00(player), layer))
+            sub_09f5120((AnimLayer*)p, 1, 0.0f, 0.4f);
+    }
+    if (m_state == 2 && m_slot != kBandageSlotInvalid)
+        Unk_HealOf(player)->CancelBandage(m_slot);
+}
+
+// @func 0x00447f40
+void Unk_14b53f8::vf_28(void* owner)
+{
+    auto* player = (Character*)owner;
+    bool wasDone = (m_state | 1) == 3;
+    Unk_CommonAction::vf_28(owner);
+    if (!wasDone && m_state == 3)
+        sub_04483b0(player);
+    if ((player->field_b0->m_frame - m_started) / 300.0f > 0.4f) {
+        auto sender = Unk_NetHandleOf(GetContextProcess());
+        auto target = Unk_NetHandleOf(m_bandage.ToProcess());
+        Unk_BoxedValue ret, empty = {};
+        sub_0a71ca0(&ret, sender.m_pRec, sender.m_id, 0x271af020, target.m_pRec, target.m_id,
+                    &empty, &empty, &empty, &empty);
+    }
+}
+
+// @func 0x004482b0
+void Unk_14b53f8::GetBoundFrameFromAttachPoint(Character* player, U32 id, BoundFrame* frame)
+{
+    auto* system = (Unk_AttachSystem*)sub_07e05f0(player);
+    if (!system)
+        return;
+    Unk_AttachIndex point = FindPointIndexById(system, id);
+    if (!sub_0a054f0(system, point))
+        return;
+    Locator loc = GetLocator(system, point);
+    I32 joint = sub_0a05500(system, point);
+    U32 index = sub_091c710((const Composite939*)player->field_210, joint);
+    RECON_ASSERT(index != 0xffffffff, "bodyIndex != CompositeBody::kInvalidBodyIndex",
+                 PLAYER_HEAL_FILE, "GetBoundFrameFromAttachPoint", 0xba);
+    auto* body = (RigidBody*)(UNK_AT(U8*, player->field_210, 0x48) + (U64)index * 0x120);
+    frame->SetLocatorWs(loc);
+    frame->sub_0a7c150(Unk_Binding(body));
+}
+
+// @func 0x004483b0
+void Unk_14b53f8::sub_04483b0(Character* player)
+{
+    const I32* base = sub_06bf320(0x21056c8b);
+    if (!base)
+        return;
+    auto* hp = (Unk_HealthIface*)player->field_3e8;
+    if (!hp)
+        return;
+    bool online = Unk_NetIsNetGame();
+    if (online && Unk_HealOf(player)->vf_80()) {
+        sub_04f4bd0(g_15eed78, 1, 0xaa499d29, 0);
+        return;
+    }
+    I32 amount = *base + g_151dbf8.sub_038d710(0x92d6a28f, Unk_NetHandleOf(player), 0, nullptr);
+    I32 next = hp->vf_b0() + amount;
+    I32 maxHp = hp->vf_b8();
+    if (next > maxHp)
+        next = maxHp;
+    Unk_HealOf(player)->vf_f8(next - hp->vf_b0());
+    hp->vf_50(next);
+    sub_04f4bd0(g_15eed78, 1, 0xc5b50f90, 0);
+    if (online) {
+        I32 current = hp->vf_b0();
+        if (current == hp->vf_b8())
+            sub_03eca40(g_15d5d40, UNK_AT(U32, player, 0x27d4));
+        sub_0436630(player, nullptr);
+    }
+    void* inventory = UNK_AT(void*, player, 0x11c0);
+    UNK_VCALL(void, inventory, 0x98, U32, I32)(inventory, 0x21056c8b, 1);
+    Unk_BoxedValue id = {}, empty = {};
+    id.m_type = 3;
+    *(U32*)&id.m_value = player->field_a8;
+    sub_0777390(&g_1642b90, 0x72082cb, &id, &empty, &empty, &empty);
+    if (!online) {
+        UNK_AT(U32, &g_15198f8, 0x54) = 0;
+        UNK_AT(U8, &g_15198f8, 0x5c) = 0;
+    }
 }

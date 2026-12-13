@@ -1,4 +1,4 @@
-// Reconstruction of TU 531 (0x51ecd0..0x51fb50, 14 functions; 13 here): player strafe-move
+// Reconstruction of TU 531 (0x51ecd0..0x51fb50, 14 functions): player strafe-move
 // helpers.  No source-path string; the TU sits between the pathless TUs 530 and 532, after
 // player/bow-aim-control.cpp (TU 527), before player/player-move-scripted.cpp (TU 533).  Its
 // callers are t1-player-strafe-state.cpp (TU 520), player.cpp (TU 482) and the strafe ground move
@@ -6,9 +6,8 @@
 // strafe prints, so it is a t1ps4 game/player TU of unknown name.
 // Reconstruction by o55-gunk-1.  Declarations: unk/game-player.h, unk/anim-layer.h.
 //
-// Not reconstructed (claim released, UNRESOLVED): 0x51f0b0 (2259 bytes, the strafe speed
-// computation with asinf/atan2f/fmodf and the same prints; one caller 0x503910): too large for
-// this batch.
+// 0x51f0b0 reconstructed by playerlead from the call at 0x503910 and its
+// time, slope and camera-relative speed calculations.
 //
 // Members read through UNK_AT (not yet in the shared layouts, which keep them in padding):
 // move settings (sub_04a0890) +0x20 / +0x24 S32; anim data record (sub_09fa7b0) +0x74 byte,
@@ -29,6 +28,8 @@
 #include "unk/startup.h"       // sub_0c84610 (MsgSetThreadChannel)
 #include "unk/msg.h"           // sub_0c84640 (PrintToActiveMsgOutput)
 #include "unk/game-player.h"   // sub_04a0890, sub_0472b10, sub_0534fe0, g_15f70f8, ...
+
+#include "unk/player-strafe-speed.h"
 
 #define UNK_AT(T, p, off) (*(T*)((uint8_t*)(p) + (off)))
 #define UNK_CAT(T, p, off) (*(const T*)((const uint8_t*)(p) + (off)))
@@ -223,4 +224,105 @@ void sub_051fb40()
 // Empty.  Caller 0x4a74e0.
 void sub_051fb50()
 {
+}
+
+namespace {
+float strafeUnit(float t)
+{
+    t=t>0?t:0;
+    return t<1?t:1;
+}
+
+float strafeWrap(float angle)
+{
+    float a=fmodf(angle,360.f);
+    if(a < -180.f) return a+360.f;
+    if(a > 180.f) return a-360.f;
+    return a;
+}
+
+template<class R> R strafeSlot(void* obj,int off)
+{
+    return ((R(*)(void*))(*(void***)obj)[off/8])(obj);
+}
+
+__m128 strafeCross(__m128 a,__m128 b)
+{
+    return _mm_permute_ps(a*_mm_permute_ps(b,9)-b*_mm_permute_ps(a,9),9);
+}
+}
+
+// @func 0x0051f0b0
+Unk_Vec4 sub_051f0b0(Character* player,const Unk_Vec4* input)
+{
+    auto length2=UnkV_Dot3(input->m,input->m);
+    Unk_Vec4 dir=UnkV_NormalizeOr(input->m,length2,_mm_setr_ps(0,0,1,0));
+    auto* mode=(Unk_PlayerMoveMode*)MoveMode(player);
+    auto* settings=sub_0472b10(mode);
+    float low=UNK_CAT(float,settings,0xc);
+    float high=UNK_CAT(float,settings,0x10);
+    if(UNK_CAT(const U8*,settings,0x90)) {
+        float t=sub_0472ea0(mode).m_value/300.f;
+        auto* ramp=UNK_CAT(const float*,settings,0x90);
+        float end=ramp[2];
+        float speed;
+        if(!(end>=t)) speed=low;
+        else if(ramp[3]>=t) speed=LerpF(low,high,strafeUnit(t/ramp[3]));
+        else if(t+ramp[4]>=end) {
+            float start=end-ramp[4];
+            speed=LerpF(high,low,strafeUnit((t-start)/(end-start)));
+        } else speed=high;
+        low=high=speed;
+    }
+    if(UNK_CAT(float,settings,0x14)>0 && UNK_CAT(float,settings,0x18)>0 && !g_15f5110[0x2fe]) {
+        Unk_Vec4 normal;
+        ((void(*)(Unk_Vec4*,Character*))(*(void***)player)[0x890/8])(&normal,player);
+        Locator loc=player->m_boundFrame.GetLocatorWs();
+        loc.m_pos=_mm_setr_ps(0,1,0,0);
+        auto q=sub_0c6e230(dir,loc.m_pos,true).m;
+        auto axis=strafeCross(normal.m,q);
+        auto delta=axis*UnkV_Splat3(q)+strafeCross(axis,q);
+        float angle=asinf(normal.m[2]+2*delta[2])*57.29578f;
+        float start=UNK_CAT(float,settings,0x1c);
+        float stop=UNK_CAT(float,settings,0x20);
+        float scale=LerpF(UNK_CAT(float,settings,0x14),UNK_CAT(float,settings,0x18),
+                          strafeUnit((angle-start)/(stop-start)));
+        low*=scale;
+        high*=scale;
+    }
+    float amount=UnkV_SafeSqrt(length2)[0];
+    float weight=strafeSlot<float>(UNK_AT(void*,player,0x1190),0x90);
+    if(UNK_AT(U8,player,0x1f95)) weight=1;
+    else {
+        float step=__builtin_fmaxf(GetProcessDeltaTime()*5,0);
+        weight+=__builtin_fmaxf(-step,__builtin_fminf(-weight,step));
+    }
+    float fixed=UNK_CAT(float,settings,0x2c);
+    low=LerpF(low,fixed,weight);
+    high=LerpF(high,fixed,weight);
+    void* ctrl=UNK_AT(void*,player,0x1190);
+    ((void(*)(void*,float))(*(void***)ctrl)[0x98/8])(ctrl,weight);
+    U32 key=strafeSlot<bool>(player,0x950)?0xcb9c65e7:
+            strafeSlot<bool>(player,0x6c8)?0xf62b927e:
+            strafeSlot<bool>(player,0x668)?0xad2f0ee8:0xab2bc417;
+    Unk_ProcessHandle handle={player->m_pHandle,player->field_8c,0};
+    float factor=g_151dbf8.sub_038d490(key,handle,1,nullptr);
+    low*=factor;
+    high*=factor;
+    if(strafeSlot<bool>(UNK_AT(void*,player,0x1198),0x58)) {
+        float scale=UNK_AT(U8,UNK_AT(void*,&g_1524a70,0x10),0x32)?1.f:.75f;
+        low*=scale;
+        high*=scale;
+    }
+    high*=strafeSlot<float>(player,0x1a0);
+    low*=strafeSlot<float>(player,0x1a0);
+    __m128 desired=amount==0?_mm_setzero_ps():dir.m*_mm_set1_ps(LerpF(low,high,amount));
+    float reduction=strafeSlot<float>(UNK_AT(void*,player,0x3e8),0x148);
+    Unk_Vec4 motion=dir.m*UnkV_Dot3(dir.m,desired-desired*_mm_set1_ps(reduction));
+    float heading=strafeWrap(atan2f(motion.m[0],motion.m[2])*57.29578f);
+    auto q=sub_074a020(UNK_AT(I32,player,0x27d4)).m_rot.m;
+    float x=2*(q[0]*q[2]+q[3]*q[1]);
+    float z=1-2*(q[0]*q[0]+q[1]*q[1]);
+    float cameraHeading=strafeWrap(atan2f(x,z)*57.29578f);
+    return sub_051f990(player,motion,strafeWrap(heading-cameraHeading));
 }

@@ -1,5 +1,5 @@
-// t1ps4/src/game/player/player-door.cpp (TU 547, 0x5445f0..0x546996, 38 functions; 33 here).
-// Reconstruction by o55-gply-13.  Path from the assert __FILE__ string in DoOpenDoor and
+// t1ps4/src/game/player/player-door.cpp (TU 547, 0x5445f0..0x546996, 38 functions; 38 here).
+// Reconstruction by o55-gply-13 and player9.  Path from the assert __FILE__ string in DoOpenDoor and
 // GetLastOpenDoor (unique to this TU).
 //
 // The player's door controller (placeholder Unk_14bdf58, named after its vtable; 0x180 bytes,
@@ -21,18 +21,6 @@
 // 0x4c8200, 0x4c8230, 0x4c8950, 0x545bc0, 0x4416b0, 0x4c8220, 0x545bd0, 0x441690.
 // State vtable 0x14be0a8: D1 0x546810, D0 0x546820, OnEvent 0x546840, Enter 0x546890, Exit
 // 0x5468b0, Update 0x5468d0, Relocate 0xa7d4d0, 0x546930, then the Player state base slots.
-//
-// Not reconstructed (claims released, UNRESOLVED):
-//   0x545030 DoOpenDoor (1585 bytes, slot +0x50): starts the open animation (move action of
-//            commonactions.cpp with a 0x18-byte component of vtable 0x14be068) - too large for
-//            this batch.
-//   0x545ca0 (slot +0x18 of vtable 0x14be068, the component built by DoOpenDoor): calls
-//            commonactions.cpp 0x499b30 with (this, player), which unk/gamelib-player.h declares
-//            as a slot of Unk_14b93d0 without parameters (vf_18()); needs that declaration fixed.
-//   0x545e40 (1448 bytes, called by 0x545890): per-frame anim-phase triggers (camera settings,
-//            weapon handling, player stats) - too large for this batch.
-//   0x5465c0 (584 bytes, called only by 0x545e40): physics changes on the held weapon's
-//            composite body and an event to it; types not declared.
 //
 // Names with evidence: Player / OpenDoor (state registration strings), DoOpenDoor and
 // GetLastOpenDoor (__FUNCTION__ strings), m_pEntryDef / m_quitStatePhase / m_animStateEndPhase
@@ -123,7 +111,7 @@ public:
     virtual bool     vf_38(Process* pDoor);                  // +0x38
     virtual bool     vf_40(Process* pDoor);                  // +0x40
     virtual bool     vf_48(Process* pDoor);                  // +0x48
-    virtual bool     DoOpenDoor();                           // +0x50 0x545030 (not reconstructed)
+    virtual bool     DoOpenDoor();                           // +0x50 0x545030
     virtual Process* vf_58();                                // +0x58 the door
     virtual Process* GetLastOpenDoor();                      // +0x60
     virtual void     vf_68();                                // +0x68
@@ -134,8 +122,9 @@ public:
     virtual void     vf_90();                                // +0x90 (empty)
 
     void sub_0544730(Unk_CoverList<U32>* pList) const;
-    bool sub_0545e40();                                      // 0x545e40 (not reconstructed)
+    bool sub_0545e40();                                      // 0x545e40
     void sub_05463f0();
+    void sub_05465c0();
 
     Unk_ProcessHandle       m_door;                // +0x128 [V 0x544cdd]
     Unk_ProcessHandle       m_lastDoor;            // +0x138 [V 0x544a76]
@@ -647,3 +636,248 @@ static void RegisterStates()
                 StringToStringId("OpenDoor", true), 6);
 }
 static struct Unk_Init547 { Unk_Init547() { RegisterStates(); } } s_init547;
+
+#include "unk/player-door-action.h"
+
+// Vtable 0x14be068. The common move declaration with a Character* at +0x18
+// agrees with the argument passed to 0x499b30 at 0x545e03.
+struct Unk_14be068 : Unk_14b93e0 {
+    Unk_ProcessHandle door;
+
+    explicit Unk_14be068(Process* p) { assign(door, p); }
+    static void assign(Unk_ProcessHandle& h, Process* p)
+    {
+        h.m_pRec = p ? p->m_pHandle : nullptr;
+        h.m_id = p ? p->field_8c : 0;
+    }
+    void vf_18(Character*) override;
+};
+
+static ProcessWeaponBase* DoorItem(Character* p)
+{
+    return UNK_VCALL(ProcessWeaponBase*, p, 0x720)(p);
+}
+
+static void DoorReleaseItem(Character* p, ProcessWeaponBase* item)
+{
+    void* slots = UNK_AT(void*, p, 0x1088);
+    UNK_VCALL(void, slots, 0x238, ProcessWeaponBase*)(slots, item);
+}
+
+static void DoorEndItem(Unk_14bdf58* action)
+{
+    if (auto* item = DoorItem(action->m_pOwner)) {
+        item->sub_06c3bf0();
+        DoorReleaseItem(action->m_pOwner, item);
+        Locator loc = action->m_pOwner->m_boundFrame.GetLocatorWs();
+        item->sub_06c3d50(loc, false, Unk_Vec4(_mm_setzero_ps()), 0);
+    }
+}
+
+static void DoorStat(Process* door)
+{
+    if (void* data = UNK_VCALL(void*, door, 0x138)(door)) {
+        U32 id = Unk_GetPropStringId(UNK_AT(Unk_EntityDbTable*, data, 0x68), 0xcac57c21);
+        if (id) {
+            sub_04f4bd0(g_15eed78, 1, id, 0);
+            I32 count = 0;
+            for (int i = 1; i <= 13; ++i) {
+                U32 stat = sub_0be8750(0x15263343, i, true);
+                I32 value = 0;
+                sub_04f4990(g_15eed78, &value, stat);
+                count += value > 0;
+            }
+            sub_04f49d0(g_15eed78, count, 0x3ff26ce7, false);
+        }
+    }
+    Unk_BoxedValue payload = {UNK_AT(U32, door, 0xa8), 0, 3};
+    Unk_BoxedValue empty = {};
+    sub_0777390(&g_1642b90, 0x10f0d9d8, &payload, &empty, &empty, &empty);
+}
+
+// @func 0x00545030
+bool Unk_14bdf58::DoOpenDoor()
+{
+    auto* player = m_pOwner;
+    auto* door = (Door*)vf_58();
+    if (!door)
+        return false;
+    auto* interact = UNK_VCALL(void*, door, 0x1e8)(door);
+    BoundFrame ref;
+    if (!UNK_VCALL(bool, interact, 0x70, Door*, Character*, BoundFrame*)(interact, door, player, &ref)) {
+        door->vf_680();
+        return false;
+    }
+    if (!m_pEntryDef)
+        return false;
+    void* anim = sub_07dcc00(player);
+    U32 opening = sub_09f9960(anim, m_pEntryDef->m_00).m_animId;
+    U32 alternate = door->sub_02eb030() ? UNK_AT(U32, m_pEntryDef, 8) : 0;
+    U32 doorAnim = sub_09f9960(anim, alternate ? alternate : UNK_AT(U32, m_pEntryDef, 4)).m_animId;
+    U32 itemAnim = sub_09f9960(anim, m_pEntryDef->m_24).m_animId;
+    auto* pTop = sub_09fa7b0(anim);
+    RECON_ASSERT(pTop, "pTop", PLAYER_DOOR_FILE, "DoOpenDoor", 0x156);
+    UNK_AT(U32, pTop, 0x148) = opening;
+    sub_07f4e80(0, true);
+    __m128 from = player->m_boundFrame.GetLocatorWs().m_pos.m;
+    __m128 to = ref.GetLocatorWs().m_pos.m;
+    auto* entry = (const Unk_9f99e0_Entry*)sub_09f99d0(sub_07dcc00(player), opening);
+    m_148 = GetContextProcess()->field_b0->m_frame;
+    m_15c = sub_09dc500(entry);
+    m_160 = m_pEntryDef->m_50;
+    if (!entry) {
+        sub_0776d40(&g_1642b90, "Failed to find player door animation '%s' - door will not open\n", "");
+        door->vf_680();
+        return false;
+    }
+    float phase = 0;
+    float limit = UNK_AT(float, m_pEntryDef, 0x40);
+    if (!(limit <= 0)) {
+        __m128 d = _mm_sub_ps(to, from);
+        float distance = _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3(d, d)));
+        phase = ComputePhaseToMatchDistance(entry, 0, distance, 1, 0, limit);
+    }
+    float fade = UNK_AT(float, m_pEntryDef, 0x48);
+    float duration = UNK_AT(float, m_pEntryDef, 0x4c);
+    U32 state = 0xfce6e1f7;
+    if (UNK_AT(U8, door, 0x438)) {
+        if (UNK_AT(U8, door, 0x42e))
+            state = 0x948e551d;
+    } else if (!door->vf_6a8() && !UNK_AT(U8, door, 0x432))
+        state = 0x0a0bf1c2;
+
+    CreateAction(0);
+    auto* update = new Unk_14b8da8(state, &ref, false, false, fade, duration, phase);
+    auto* move = new Unk_14be068(door);
+    auto* finish = new Unk_14b8d10(state, m_pEntryDef->m_quitStatePhase);
+    sub_07f4cd0(0, new Unk_CommonAction(move, finish, update));
+    RECON_ASSERT(m_pEntryDef->m_quitStatePhase >= 0.f && m_pEntryDef->m_quitStatePhase <= 1.f,
+                 "m_pEntryDef->m_quitStatePhase >= 0.f && m_pEntryDef->m_quitStatePhase <= 1.f",
+                 PLAYER_DOOR_FILE, "DoOpenDoor", 0x17c);
+    m_animStateEndPhase = m_pEntryDef->m_quitStatePhase;
+    sub_02ea7e0(door, m_pOwner, doorAnim);
+    if (itemAnim) {
+        if (auto* item = DoorItem(player)) {
+            auto* layer = sub_09f9d20(sub_07dcc00((NdGameObject*)item), 0x7339d08c);
+            Unk_AnimSimplePlayParams params;
+            params.m_apRef = ref;
+            params.m_18 = 1;
+            params.m_04 = phase;
+            params.m_08 = 0.4f;
+            UNK_AT(U8, item, 0x54c) &= ~1;
+            sub_09e1050(layer, itemAnim, &params);
+        }
+    }
+    m_168 = 0;
+    m_16c = state;
+    m_158[0] = m_158[1] = false;
+    if (m_pEntryDef->m_50 & 2)
+        door->vf_6a0(false);
+    return true;
+}
+
+// @func 0x00545ca0
+void Unk_14be068::vf_18(Character* player)
+{
+    auto& a = UNK_AT(Unk_ProcessHandle, player, 0x1f50);
+    auto& b = UNK_AT(Unk_ProcessHandle, player, 0x1f70);
+    assign(a, Unk_ProcessFromHandle(door.m_pRec, door.m_id));
+    assign(b, Unk_ProcessFromHandle(door.m_pRec, door.m_id));
+    Unk_14b93e0::vf_18(player);
+    assign(a, nullptr);
+    assign(b, nullptr);
+}
+
+// @func 0x00545e40
+bool Unk_14bdf58::sub_0545e40()
+{
+    Door* door = (Door*)vf_58();
+    if (!vf_78()) {
+        if (door && (m_pEntryDef->m_50 & 1))
+            door->vf_690();
+        return false;
+    }
+    Character* player = m_pOwner;
+    if (m_pEntryDef) {
+        auto* item = DoorItem(player);
+        const auto* inst = sub_09fbd30((const Unk_AnimStateLayer*)sub_09fade0(sub_07dcc00(player)));
+        U32 id = inst->sub_09e2b40();
+        if (id && id == m_16c) {
+            for (int i = 0; i != 2; ++i) {
+                if (m_158[i])
+                    continue;
+                const U8* trigger = (const U8*)m_pEntryDef + 0x28 + 12 * i;
+                U32 kind = UNK_AT(U32, trigger, 0);
+                if (!kind)
+                    continue;
+                U32 value = UNK_AT(U32, trigger, 4);
+                float threshold = UNK_AT(float, trigger, 8);
+                if (!(inst->sub_09e2e50() >= threshold))
+                    continue;
+                switch (kind) {
+                case 0xeebc4700:
+                    sub_084b110(UNK_AT(I32, player, 0x27d4), 0x27c81b24, false, 1, -1);
+                    break;
+                case 0xf3db2587: {
+                    void* slots = UNK_AT(void*, player, 0x1088);
+                    UNK_VCALL(void, slots, 0x100, U32)(slots, value);
+                    break;
+                }
+                case 0x28dcc05a:
+                    if (item)
+                        DoorReleaseItem(player, item);
+                    break;
+                case 0x98d727ce:
+                    if (!item)
+                        break;
+                    if (sub_06c0f30(item) == 0x2ce414c0) {
+                        DoorStat(door);
+                        m_168 = 1;
+                    } else
+                        DoorEndItem(this);
+                    if (value) {
+                        void* control = UNK_AT(void*, player, 0x11c0);
+                        auto apply = UNK_VCALL(void, control, 0x98, U32, U32);
+                        apply(control, value, UNK_VCALL(U32, control, 0xc0, U32)(control, value));
+                    }
+                    break;
+                }
+                m_158[i] = true;
+            }
+        }
+    }
+    if (m_168 == 1) {
+        sub_084b110(UNK_AT(I32, player, 0x27d4), 0xf0d46e65, false, 1, -1);
+        sub_05465c0();
+        m_168 = 2;
+    } else if (m_168 == 2) {
+        DoorEndItem(this);
+        m_168 = 0;
+    }
+    return true;
+}
+
+// @func 0x005465c0
+void Unk_14bdf58::sub_05465c0()
+{
+    auto* item = DoorItem(m_pOwner);
+    if (!item)
+        return;
+    auto* composite = (Unk_CompositeBodyData*)item->field_210;
+    const U32 joints[] = {0xfa1704d8, 0x706f28f4};
+    for (U32 joint : joints) {
+        U32 index = sub_091e340(composite, joint);
+        if (index == ~0u)
+            continue;
+        auto* body = (RigidBody*)((uintptr_t)composite->m_pBodies + 0x120ull * index);
+        if (!body)
+            continue;
+        float a = 3, b = 5;
+        sub_0e34c00(UNK_AT(U8*, body, 0x40) + 0x21a, &a);
+        sub_0e34c00(UNK_AT(U8*, body, 0x40) + 0x21b, &b);
+        sub_0909670(body, 9);
+        Unk_BoxedValue result, payload = {joint, 0, 3}, empty = {};
+        sub_0a71ca0(&result, nullptr, 0, 0xad4bb9d5, item->m_pHandle, item->field_8c,
+                    &payload, &empty, &empty, &empty);
+    }
+}

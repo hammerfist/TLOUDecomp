@@ -16,8 +16,7 @@
 // names m_storedProps, m_size, m_allocSize, kNumSpots-style texts from assert expressions.
 // Everything else is sub_ / Unk_ / INFERRED.
 //
-// Not reconstructed here (large; left `named`/unanalyzed with notes in the DB):
-// vf_28 0x7a92c0.
+#include "unk/nd-prop-spawn.h"
 #include "unk/assert.h"
 #include "unk/game-object.h"
 #include "unk/level.h"
@@ -47,11 +46,12 @@ struct Unk_PropDef
     U32         field_4c;    // +0x4c [V] spawn argument +0x5c
     U32         m_attachId;  // +0x50 [V] attach point on the owner; spawn argument +0x58
     U32         field_54;    // +0x54 [V] spawn argument +0x70
-    U32         pad_58;
+    U32         m_animId;
     U32         m_flags;     // +0x5c [V] bit 2: not spawned by sub_07a8840; bit 1: tint (sub_0acf9a0)
-    U8          pad_60[0x8];
+    U32         field_60;    // [V 0x7a92c0] type 1, argument +0x78
+    U32         pad_64;
     U64         field_68;    // +0x68 [V] spawn argument +0x68
-    U32         pad_70;
+    U32         field_70;    // [V 0x7a92c0] type 1, argument +0x7c
     float       m_blend[2];  // +0x74 [V] passed to NdAttachableObject::sub_07d4ba0
     I32         m_blendA;    // +0x7c [V]
     I32         m_blendB;    // +0x80 [V]
@@ -76,7 +76,9 @@ struct Unk_PropSpawnArgs
     U64                   field_68;     // +0x68
     U32                   field_70;     // +0x70
     U8                    field_74;     // +0x74 0
-    U8                    pad_75[0xb];
+    U8                    pad_75[3];
+    U32                   field_78;
+    U32                   field_7c;
 };
 
 // DC prop set (value of the prop-set map 0xd6888d82).  [V: DeterminePropCapacity]
@@ -1117,4 +1119,60 @@ I32 Unk_PropControl::sub_07aae60(I32 serial) const
 U32 Unk_PropControl::vf_10(U32 value)
 {
     return value;
+}
+
+// @func 0x007a92c0
+Process* Unk_PropControl::vf_28(const Unk_PropDef* pDef, const Unk_PropSpawnArgs* pArgs)
+{
+    // SpawnPropInternal [N assert function]. Types 1 and 2 use a private copy of the arguments.
+    RECON_ASSERT(pDef, "pProp", s_file, "SpawnPropInternal", 0x1b7);
+    auto* owner = sub_0088740(this);
+    Process* prop;
+    switch (pDef->m_type) {
+    case 1:
+    case 2: {
+        Unk_PropSpawnArgs args;
+        args.m_loc = pArgs->m_loc;
+        args.m_defLoc = pArgs->m_defLoc;
+        args.m_pOwnerRec = pArgs->m_pOwnerRec;
+        args.m_ownerId = pArgs->m_ownerId;
+        args.m_id = pArgs->m_id;
+        args.m_uniqueId = pArgs->m_uniqueId;
+        args.m_attachId = pArgs->m_attachId;
+        args.field_5c = pArgs->field_5c;
+        args.field_60 = pArgs->field_60;
+        __builtin_memset(args.pad_61, 0, sizeof(args.pad_61));
+        args.m_slot = g_115ae20;
+        args.field_68 = pDef->field_68;
+        args.field_70 = 0;
+        args.field_74 = 0;
+        if (pDef->m_type == 1) {
+            args.field_78 = pDef->field_60;
+            args.field_7c = pDef->field_70;
+            prop = sub_07d3b10(&args, 0xe5a1dfe0);
+        } else {
+            prop = sub_07d3b10(&args, 0xb6fad87b);
+        }
+        break;
+    }
+    case 3:
+        prop = sub_07d3b10(const_cast<Unk_PropSpawnArgs*>(pArgs), 0x7c248cc7);
+        break;
+    default:
+        prop = sub_07d3b70(const_cast<Unk_PropSpawnArgs*>(pArgs));
+        if (prop && pDef->m_animId) {
+            Unk_SsAnimateParams anim;
+            anim.m_animId = pDef->m_animId;
+            auto* sender = Unk_ProcessFromHandle(m_pOwnerRec, m_ownerId);
+            Unk_BoxedValue result, param, empty = {};
+            param.m_type = 15;
+            sub_0becb40(reinterpret_cast<void**>(&param.m_value), &anim);
+            sub_0a71ca0(&result, sender ? sender->m_pHandle : nullptr, sender ? sender->field_8c : 0,
+                        0x09a3f435, prop->m_pHandle, prop->field_8c, &param, &empty, &empty, &empty);
+        }
+        break;
+    }
+    if (owner && prop && Unk_OwnerIface(owner))
+        Unk_OwnerIface(owner)->vf_28(prop, pDef);
+    return prop;
 }

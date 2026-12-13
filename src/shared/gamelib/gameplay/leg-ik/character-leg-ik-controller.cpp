@@ -1,5 +1,5 @@
 // shared/src/gamelib/gameplay/leg-ik/character-leg-ik-controller.cpp (TU 824, 0x7eef50..0x7f1197,
-// 58 functions; partial, see "Not reconstructed").  Reconstruction by o55-glp-1.  Path from the TU's
+// 58 functions).  Initial reconstruction by o55-glp-1.  Path from the TU's
 // source-path string (database evidence unique-cpp-path-string; the assert file string in 0x7ef8f0).
 //
 // The character leg IK controller, Unk_14e36d0 (unk/leg-ik.h; vtable vt_14e36d0, 42 slots,
@@ -8,18 +8,11 @@
 // m_pCurrent (+0xdb0) is the active solver; slots 10..15 and 19 switch it (m_mode +0x1314) and set
 // the blend rate m_e54 (1 / time, 100 when the time is 0).
 //
-// Not reconstructed (claims released; UNRESOLVED):
-// * 0x7ef1c0 (slot 2), 0x7ef350, 0x7f0020, 0x7f0120, 0x7f0220, 0x7f0320, 0x7f0420, 0x7f0520
-//   (slots 10..15), 0x7ef8f0 (slot 4, Update) and 0x7f0f60 (slot 8): they call ILegIk slot 4
-//   (+0x20) with the character in rsi, and slots 6 / 7 (+0x30 / +0x38) with the character (and
-//   the controller), but unk/leg-ik.h declares vf_20(), vf_30() and vf_38() without parameters
-//   (vf_20 is defined that way in leg-ik.cpp, globe-hand-ik.cpp and scripted-move-leg-ik.cpp).
-//   0x7ef1c0 also needs the solver classes (direct calls 0x95f530, 0x965f50, 0x966620).
-// * 0x7eef80 (constructor), 0x7f1080 / 0x7f1100 (destructors), 0x7ef3a0 (slot 3, relocate): they
-//   need the embedded solver and raycaster classes, which are file-local in their TUs or not
-//   reconstructed (TUs 825, 826, 827, 983, 985).
-// * (0x7f05e0, 0x7f05f0, slots 29 / 30, were added by o55-glp-2 with the TU 825-827 classes.)
-// * 0x7f0720 (slot 34, 1578 bytes): joint-locator blending over both arm chains; left for later.
+// The additional 15 functions below use private solver entry points via
+// unk/player-ik-controller.h. The caller passes more arguments to some slots
+// than the empty base implementations consume. Construction and destruction
+// of the embedded byte-array solvers occur in the controller body, while the
+// typed chain members follow normal C++ member lifetime ordering.
 //
 // Names with image evidence: Update (assert function string of 0x7ef8f0), m_pCharacter (assert
 // expression).  Everything else is a placeholder.
@@ -426,4 +419,293 @@ int32_t Unk_14e36d0::sub_07f1180()
 int32_t Unk_14e36d0::sub_07f1190()
 {
     return m_1470;
+}
+
+// Reconstruction by player8.
+#include "unk/player-ik-controller.h"
+
+using namespace PlayerIkDetail;
+
+// @func 0x0007eef80 sym=_ZN11Unk_14e36d0C2Ev
+Unk_14e36d0::Unk_14e36d0()
+{
+    m_ik0e0.m_40 = 0;
+    m_ik0e0.m_44 = m_ik0e0.m_45 = false;
+    at<void**>(m_ik140,0) = vt_14e8ea0+2;
+    at<void**>(m_ik170,0) = vt_14e9140+2;
+    at<void**>(m_ik1c0,0) = vt_14e91f8+2;
+    new(m_ik1f0) Unk_14e9008;
+    m_e7c = m_e80 = m_e94 = m_rootVelocity = 0;
+    m_ec0 = m_f00 = _mm_setzero_ps();
+    sub_07bb040(reinterpret_cast<Unk_LegRaycaster*>(m_raycaster));
+    for (auto& arm : m_13c0) {
+        arm.m_00 = arm.m_20 = _mm_setzero_ps();
+        arm.m_10 = arm.m_30 = _mm_setr_ps(0,0,0,1);
+        arm.m_40 = arm.m_44 = 0;
+        arm.m_48 = 100;
+        arm.m_4c = false;
+    }
+    m_pCurrent = nullptr;
+    m_db8 = true;
+    m_e50 = m_e59 = m_e5a = false;
+    m_e60 = m_1460 = m_1464 = 0;
+    m_1468 = 5;
+    m_1311 = true;
+    m_146c = m_1470 = 0;
+}
+
+// @func 0x0007ef1c0
+void Unk_14e36d0::sub_07ef1c0(Character* pCharacter, bool flag)
+{
+    m_legs[0].Init(pCharacter,0,true);
+    m_legs[1].Init(pCharacter,1,true);
+    m_arms[0].Init(pCharacter,0,false,false);
+    m_arms[1].Init(pCharacter,1,false,false);
+    m_ik010.InitLegIk(pCharacter,m_legs);
+    m_ik0a0.InitLegIk(pCharacter,m_legs);
+    m_ik0e0.InitLegIk(pCharacter,m_legs);
+    sub_095f530(m_ik140,pCharacter,m_legs,m_arms);
+    sub_0965f50(m_ik170,pCharacter,m_legs,m_arms);
+    sub_0966620(m_ik1c0,pCharacter,m_legs,m_arms);
+    solver(m_ik1f0)->InitLegIk(pCharacter,m_legs);
+    auto* rays = reinterpret_cast<Unk_LegRaycaster*>(m_raycaster);
+    setRayCharacter(rays,pCharacter);
+    m_1310 = flag;
+    sub_07bb1f0(rays);
+    m_pCharacter = pCharacter;
+    m_mode = m_e6c = 0;
+    sub_07ef350(this);
+    sub_07ef510();
+}
+
+// @func 0x0007ef350
+void sub_07ef350(Unk_14e36d0* self)
+{
+    if (!self->m_pCurrent) {
+        self->m_pCurrent = solver(self->m_ik1f0);
+        slot<void>(self->m_pCurrent,0x20,self->m_pCharacter);
+        self->m_e50 = false;
+    }
+}
+
+// @func 0x0007ef3a0
+void Unk_14e36d0::sub_07ef3a0(ptrdiff_t delta, uintptr_t lo, uintptr_t hi)
+{
+    fix(m_pCurrent,delta,lo,hi);
+    fix(m_pCharacter,delta,lo,hi);
+    for (auto& leg : m_legs) leg.vf_18(delta,lo,hi);
+    for (auto& arm : m_arms) arm.vf_18(delta,lo,hi);
+    m_ik010.Relocate(delta,lo,hi);
+    m_ik0a0.Relocate(delta,lo,hi);
+    m_ik0e0.Relocate(delta,lo,hi);
+    sub_095f560(m_ik140,delta,lo,hi);
+    sub_0965f80(m_ik170,delta,lo,hi);
+    sub_0966650(m_ik1c0,delta,lo,hi);
+    solver(m_ik1f0)->Relocate(delta,lo,hi);
+}
+
+// @func 0x0007ef8f0
+void Unk_14e36d0::sub_07ef8f0(void* pArg)
+{
+    if (!g_15206d1) return;
+    ++m_e6c;
+    auto velocity = slot<Unk_Vec4>(m_pCharacter,0x660);
+    bool active = slot<bool>(m_pCharacter,0x880) || slot<bool>(m_pCharacter,0x888);
+    bool fade = active && magnitude(velocity.m)>.2f;
+    m_e68 = approach(m_e68,fade ? 0.f : 1.f,Max0(GetProcessDeltaTime()*(fade ? 1.f : 5.f)));
+
+    auto& frame = m_pCharacter->m_boundFrame;
+    Locator loc = frame.GetLocatorWs();
+    RECON_ASSERT(finiteVec(loc.m_pos.m,7) && finiteVec(loc.m_rot.m,15),
+                 "IsFinite(m_pCharacter->GetBoundFrame())","character-leg-ik-controller.cpp","Update",0xff);
+    auto delta = static_cast<Unk_Vec4*>(pArg)->m;
+    RECON_ASSERT(finiteVec(delta,7),"IsFinite(deltaTransform)","character-leg-ik-controller.cpp","Update",0x100);
+    float dy = delta[1];
+    m_e78 += dy;
+    m_e74 += dy;
+    m_e88 += dy;
+    m_e8c += dy;
+
+    Unk_Vec4 left, right;
+    if (!m_pCurrent || !slot<bool>(m_pCurrent,0x88,&left,&right)) {
+        left = *sub_0a17480(&m_legs[0],m_legs[0].m_joints[3]);
+        right = *sub_0a17480(&m_legs[1],m_legs[1].m_joints[3]);
+    }
+    m_e58 = sub_07ef790(left,right);
+    auto foot = [&](const Unk_Vec4& pos) {
+        auto* ref = frame.GetParentSpace();
+        return UnkQ_InvRotate(ref->m_rot.m,_mm_sub_ps(pos.m,ref->m_pos.m));
+    };
+    Unk_Vec4 foot0 = foot(left);
+    Unk_Vec4 foot1 = foot(right);
+    auto* rays = reinterpret_cast<Unk_LegRaycaster*>(m_raycaster);
+    sub_07bb580(rays);
+    sub_07bb8b0(rays,m_1310 && g_15206d0);
+    sub_07bb740(rays,&foot0,&foot1);
+    if (m_e6c<=1) {
+        sub_07bc360(rays,m_pCharacter,false);
+        return;
+    }
+
+    if (m_pCurrent) {
+        if (m_e50) {
+            m_pCurrent->sub_095ffd0(m_e54);
+        } else {
+            m_pCurrent->sub_0960030(m_e54);
+            if (scale(this)==0) {
+                sub_07ef510();
+                if (m_pCurrent) {
+                    slot<void>(m_pCurrent,0x38,m_pCharacter);
+                    m_pCurrent = nullptr;
+                }
+                m_e59 = m_e5a = true;
+            }
+        }
+    }
+    if (!IsRagdollPhysicalized(m_pCharacter) && m_pCurrent)
+        m_pCurrent->vf_28(reinterpret_cast<U8*>(m_pCharacter),this,m_db8);
+    else m_e60 = 0;
+    m_146c = m_raycaster[0x200] ? at<I32>(rays,0x278) : 0;
+    m_1470 = m_raycaster[0x280] ? at<I32>(rays,0x2f8) : 0;
+    sub_07bc360(rays,m_pCharacter,false);
+    if (m_pCurrent) sub_07f06c0();
+}
+
+// @func 0x0007f0020
+void Unk_14e36d0::sub_07f0020(float time)
+{
+    m_mode = 1;
+    m_e54 = RateFromTime(time);
+    sub_07ef350(this);
+    ILegIk* next = &m_ik010;
+    if (m_pCurrent != next) change(this,next);
+    m_e50 = true;
+}
+
+// @func 0x0007f0120
+void Unk_14e36d0::sub_07f0120(float time)
+{
+    m_mode = 2;
+    m_e54 = RateFromTime(time);
+    sub_07ef350(this);
+    sub_07f0110();
+    ILegIk* next = g_1524a48[12] ? solver(m_ik1f0) : &m_ik0a0;
+    if (m_pCurrent != next) change(this,next);
+    m_e59 = m_e5a = true;
+    m_e50 = true;
+}
+
+// @func 0x0007f0220
+void Unk_14e36d0::sub_07f0220(float time)
+{
+    m_mode = 3;
+    m_e54 = RateFromTime(time);
+    sub_07ef350(this);
+    sub_07f0110();
+    ILegIk* next = &m_ik0e0;
+    if (m_pCurrent != next) change(this,next);
+    m_e59 = m_e5a = true;
+    m_e50 = true;
+}
+
+// @func 0x0007f0320
+void Unk_14e36d0::sub_07f0320(float time)
+{
+    m_mode = 4;
+    m_e54 = RateFromTime(time);
+    sub_07ef350(this);
+    sub_07f0110();
+    ILegIk* next = solver(m_ik140);
+    if (m_pCurrent != next) change(this,next);
+    m_e59 = m_e5a = true;
+    m_e50 = true;
+}
+
+// @func 0x0007f0420
+void Unk_14e36d0::sub_07f0420(float time)
+{
+    m_mode = 4;
+    m_e54 = RateFromTime(time);
+    sub_07ef350(this);
+    sub_07f0110();
+    ILegIk* next = solver(m_ik170);
+    // This variant compares against the scripted solver but selects the move solver.
+    if (m_pCurrent != solver(m_ik140)) change(this,next);
+    m_e59 = m_e5a = true;
+    m_e50 = true;
+}
+
+// @func 0x0007f0520
+void Unk_14e36d0::sub_07f0520(float time)
+{
+    m_mode = 4;
+    m_e54 = RateFromTime(time);
+    ILegIk* next = solver(m_ik1c0);
+    if (m_pCurrent != next) change(this,next);
+    m_e50 = true;
+}
+
+// @func 0x0007f0720
+void Unk_14e36d0::sub_07f0720(void* pArg)
+{
+    sub_07f0d50();
+    auto* joints = sub_09f88d0(sub_07dcc00(m_pCharacter));
+    auto armJoint = [&](int index) {
+        auto& arm = m_arms[index];
+        return *reinterpret_cast<const Locator*>(sub_0a17480(&arm,arm.m_joints[3]));
+    };
+    for (int i=0; i<2; ++i) {
+        auto& record = m_13c0[i];
+        auto& leg = m_legs[i];
+        Locator hand = armJoint(i);
+        Locator anchor = *reinterpret_cast<const Locator*>(sub_0a17480(&leg,leg.m_joints[1]));
+        auto offset = _mm_sub_ps(hand.m_pos.m,anchor.m_pos.m);
+        record.m_00 = UnkQ_InvRotate(anchor.m_rot.m,offset);
+        record.m_10 = UnkQ_Mul(UnkQ_Conj(anchor.m_rot.m),hand.m_rot.m);
+        Locator other = armJoint(1-i);
+        record.m_20 = UnkQ_InvRotate(other.m_rot.m,_mm_sub_ps(hand.m_pos.m,other.m_pos.m));
+        record.m_30 = UnkQ_Mul(UnkQ_Conj(other.m_rot.m),hand.m_rot.m);
+
+        int joint = at<int>(pArg,4);
+        if (at<U8>(pArg,0)==i) {
+            record.m_44 = 1;
+        } else if (joint<0) {
+            record.m_44 = 0;
+        } else {
+            auto* loc = sub_09f6a80(joints,joint);
+            auto local = at<Unk_Vec4>(pArg,0x10).m;
+            Unk_Vec4 target = _mm_add_ps(loc->m_pos.m,UnkQ_Rotate(loc->m_rot.m,local));
+            float weight = sub_07f0dd0(hand.m_pos,target);
+            record.m_44 = approach(record.m_44,weight,Max0(GetProcessDeltaTime()*10));
+        }
+
+        // Distance to the closest point on this leg segment.
+        auto end = sub_0a17480(&leg,leg.m_joints[2])->m;
+        auto segment = _mm_sub_ps(end,anchor.m_pos.m);
+        float squared = _mm_cvtss_f32(UnkV_Dot3(segment,segment));
+        if (squared>=FLT_EPSILON) {
+            float t = Limit01(_mm_cvtss_f32(UnkV_Dot3(offset,segment))/squared);
+            offset = _mm_sub_ps(offset,_mm_mul_ps(segment,_mm_set1_ps(t)));
+        }
+        record.m_48 = magnitude(offset);
+    }
+}
+
+// @func 0x0007f0f60
+void Unk_14e36d0::sub_07f0f60()
+{
+    if (IsRagdollPhysicalized(m_pCharacter) || !m_pCurrent) return;
+    ScopedTempAllocator temp("",0,"");
+    for (auto& leg : m_legs) leg.vf_70();
+    slot<void>(m_pCurrent,0x30,m_pCharacter,this);
+    for (auto& leg : m_legs) leg.vf_28();
+}
+
+// @func 0x0007f1080 sym=_ZN11Unk_14e36d0D2Ev
+// @func 0x0007f1100 sym=_ZN11Unk_14e36d0D0Ev
+Unk_14e36d0::~Unk_14e36d0()
+{
+    at<ICollCastJob>(m_raycaster,0x110).ICollCastJob::~ICollCastJob();
+    at<ICollCastJob>(m_raycaster,0x40).ICollCastJob::~ICollCastJob();
+    sub_0964c60(reinterpret_cast<Unk_14e9008*>(m_ik1f0));
 }

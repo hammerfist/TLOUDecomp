@@ -1,5 +1,5 @@
 // t1ps4/src/game/player/melee/net-character-melee-control.cpp (TU 596, 0x5faa20..0x5fbd71,
-// 27 functions; partially reconstructed).  Reconstruction by o55-gmel-1.  Path from the assert
+// 27 functions; reconstructed).  Reconstruction by o55-gmel-1.  Path from the assert
 // __FILE__ string (Init, Start, UpdateMovement).
 //
 // The melee control of a net character: class Unk_14c7450 (vtable 0x14c7460, 0x150 bytes),
@@ -8,9 +8,6 @@
 // animation's length * 30 (+0x140) and the anim state instance it started (+0x138).  The
 // accessors resolve the handle (Unk_ProcessFromHandle) and go to the character's anim control
 // (sub_07dcc00) and its state layer (sub_09fad80).  Roles [I].
-//
-// Not reconstructed (left for a later batch): 0x5fabd0 (Start, 1136 bytes: anim fade parameter
-// block with bit fields) and 0x5fb790 (843 bytes, AP reference update of move modes 0..2).
 //
 // Names with evidence: Init, Start, UpdateMovement (__FUNCTION__ strings of their asserts).
 // Class names have no evidence (placeholders by vtable).
@@ -277,4 +274,99 @@ bool Unk_14c7450::sub_05fbcb0()
     if (!pChar)
         return false;
     return sub_09cdde0(sub_09fad80(sub_07dcc00(pChar)), field_138) == 0x10;
+}
+
+float sub_05d2300(void*);
+void sub_05d3910(Process*, BoundFrame&, bool, bool);
+void sub_0c84ff0(uint32_t, int);
+
+// @func 0x005fabd0
+void Unk_14c7450::Start(void* a, uint8_t b, void* c, uint32_t d, float f)
+{
+    NdGameObject* character = (NdGameObject*)Unk_ProcessFromHandle(m_hChar.m_pRec, m_hChar.m_id);
+    if (character && g_151f734[0x22]) {
+        sub_03f4800(&g_15d5d40, character);
+        sub_0c84ff0(22, 1);
+        sub_0c84ff0(22, 0);
+    }
+    RECON_ASSERT(sub_05b3650() < 4, "false && \"Unimplemented melee move mode\"",
+                 NET_CHARACTER_MELEE_CONTROL_FILE, "Start", 70);
+    const uint8_t* rec = sub_05b3160();
+    bool flag = sub_05ec140(b != 0, rec, character);
+    float value = sub_05ec380(character, field_13c, sub_05ec300(rec, f, vf_50()));
+    auto* layer = sub_09fad80(sub_07dcc00(character));
+    uint32_t name = a ? 0xd01ed387 : 0x3483df6d;
+    UNK_AT(U32, sub_09fa7b0(sub_07dcc00(character)), 0x4c) = field_13c;
+    UNK_AT(U32, sub_09fa7a0(sub_07dcc00(character)), 4) = flag;
+    float rate = sub_05d2300((void*)sub_05d4110(m_pAction));
+    UNK_AT(float, sub_09fa7b0(sub_07dcc00(character)), 0x48) = rate;
+
+    bool overrideTime = UNK_AT(U8, c, 4) != 0;
+    if (overrideTime) {
+        float time = UNK_AT(float, c, 0);
+        value = sub_05ec380(character, field_13c, time);
+        sub_05b36e0(character, field_13c, flag, (uint8_t)d != 0, time);
+    } else {
+        value = value < 0 ? 0 : value <= 1 ? value : 1;
+    }
+    uint8_t mode = rec[0x18];
+    vf_50();
+    sub_09f5120((AnimLayer*)layer, 1, 1, 0);
+    sub_09ce110(layer, 0xff);
+
+    Unk_AnimFadeParams params;
+    params.m_a0 = value;
+    params.m_a4 = UNK_AT(float, rec, 0x1c);
+    params.m_a8 = UNK_AT(float, rec, 0x20);
+    params.m_c8 = mode;
+    uint16_t bits = UNK_AT(uint16_t, rec, 0x26);
+    uint16_t packed = ((bits << 2) & 0x3fc) | ((bits >> 5) & 0x7f8) | (overrideTime ? 0x40 : 0);
+    __builtin_memcpy((U8*)&params + 0xc9, &packed, sizeof(packed));
+    if (a)
+        params.m_apRef = *(BoundFrame*)a;
+    params.m_hasApRef = a != nullptr;
+    params.m_c9_9 = 0;
+    field_138 = sub_09cd0d0(layer, name, &params);
+}
+
+// @func 0x005fb790
+void Unk_14c7450::sub_05fb790()
+{
+    auto* character = (NdGameObject*)Unk_ProcessFromHandle(m_hChar.m_pRec, m_hChar.m_id);
+    void* control = UNK_AT(void*, character, 0xc3d8);
+    BoundFrame ref;
+    sub_09ce530(sub_09fad80(sub_07dcc00(character)), &ref);
+    bool skip = m_pAction && Unk_MeleeActionFlag28(sub_05d4110(m_pAction), field_104);
+    __m128 delta = _mm_setzero_ps();
+    auto action = [&]() -> BoundFrame& { return UNK_AT(BoundFrame, m_pAction, 0x100); };
+    if (!skip && sub_05d57b0(m_pAction))
+        delta = action().GetLocatorWs().m_pos.m - ref.GetLocatorWs().m_pos.m;
+    auto move = [&](__m128 offset) {
+        ref.sub_0a7c000(offset + ref.GetLocatorWs().m_pos.m);
+    };
+    void** table = control ? *(void***)control : nullptr;
+    bool active = control && ((bool(*)(void*))table[0x30 / 8])(control);
+    if (active) {
+        Locator loc = ((Locator(*)(void*))table[0x48 / 8])(control);
+        Unk_Vec4 offset = ((Unk_Vec4(*)(void*))table[0x40 / 8])(control);
+        character->sub_07cde20(loc.m_pos);
+        if (skip)
+            return;
+        move(delta);
+        delta = _mm_setzero_ps() - (delta + offset.m);
+        ref.GetLocatorWs();
+    }
+    if (skip)
+        return;
+    move(delta);
+    SetApRefOnCurrentState(sub_09fad80(sub_07dcc00(character)), ref);
+    if (sub_05d57b0(m_pAction)) {
+        if (!active) {
+            action().GetLocatorWs();
+            ref.GetLocatorWs();
+        }
+        sub_05d3910(m_pAction, ref, true, true);
+        if (active)
+            ref.GetLocatorWs();
+    }
 }

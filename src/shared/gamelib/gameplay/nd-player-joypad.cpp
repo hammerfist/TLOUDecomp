@@ -17,6 +17,7 @@
 
 #include "unk/assert.h"
 #include "unk/game-object.h"
+#include "unk/level.h"
 #include "unk/ndlib-io.h"     // Unk_Joypad and joypad.cpp functions, settings
 #include "unk/startup.h"      // g_1524a70
 
@@ -59,7 +60,7 @@ public:
     float          field_68[2];     // +0x68
     Unk_Vec4       field_70[2];     // +0x70
     Unk_Vec4       field_90[2];     // +0x90
-    U8             pad_b0[0x20];
+    Unk_Vec4       field_b0[2];     // +0xb0 unit direction on camera X and world Y
     float          field_d0;        // +0xd0 joypad +0xac
 
     Unk_PlayerJoypad();
@@ -223,8 +224,6 @@ void sub_07bdbe0(Unk_PlayerJoypad* self)
     self->field_58 = dy;
 }
 
-// 0x7bde70 (970 bytes), not reconstructed: the per-frame camera-relative direction update
-// (field_70/90) called from sub_07be2c0.
 
 // @func 0x007be240
 // INFERRED: bind to engine joypad padIndex for screen screenIndex.
@@ -239,7 +238,50 @@ void sub_07be240(float deadZone, float maxValue, Unk_PlayerJoypad* self, I32 pad
     sub_0a44570(self->Pad());
 }
 
-void sub_07bde70(Unk_PlayerJoypad* self);
+// @func 0x007bde70
+void sub_07bde70(Unk_PlayerJoypad* self)
+{
+    // Both directions share the stick angle. Their yaw comes from the camera and player respectively.
+    auto direction = [](__m128 q, float angle, float magnitude) {
+        float x = q[0], y = q[1], z = q[2], w = q[3];
+        float fx = 2.f * (x*z + w*y);
+        float fz = 1.f - 2.f * (x*x + y*y);
+        float yaw = atan2f(fz, fx) + angle;
+        return _mm_setr_ps(cosf(yaw), 0.f, sinf(yaw), 0.f) * _mm_set1_ps(magnitude);
+    };
+    Unk_JoypadVec2 sticks[2] = {self->m_stick[0], self->m_stick[1]};
+    for (int i = 0; i < 2; ++i) {
+        float sx = sticks[i].x, sy = sticks[i].y;
+        float len = sqrtf(sx*sx + sy*sy);
+        if (!(len > 0.f)) {
+            self->field_b0[i].m = _mm_setzero_ps();
+            self->field_68[i] = 0.f;
+            self->field_90[i].m = self->field_70[i].m = _mm_setzero_ps();
+            continue;
+        }
+        float inv = 1.f / len;
+        float u = -(sx * inv), v = -(sy * inv);
+        float magnitude = len < 1.f ? len : 1.f;
+        float angle = atan2f(v, u) - 1.57079637f;
+        self->field_68[i] = magnitude;
+        self->field_70[i].m = direction(self->field_40.m, angle, magnitude);
+
+        auto q = self->field_40.m;
+        float x = q[0], y = q[1], z = q[2], w = q[3];
+        float xy = 2.f * (x*y + w*z);
+        auto right = _mm_setr_ps(1 - 2*(y*y + z*z), xy, 2*(x*z - w*y), xy);
+        auto d = _mm_setr_ps(0.f, v, 0.f, v) + right * _mm_set1_ps(u);
+        self->field_b0[i].m = d * UnkV_RsqrtNR(UnkV_Dot3(d, d));
+
+        auto* player = ((Unk_GameIface*)g_1524a70.field_00)->vf_60(self->m_screenIndex);
+        if (player) {
+            auto loc = ((NdLocatableObject*)player)->m_boundFrame.GetLocatorWs();
+            self->field_90[i].m = direction(loc.m_rot.m, angle, magnitude);
+        } else {
+            self->field_90[i].m = _mm_setzero_ps();
+        }
+    }
+}
 
 // @func 0x007be2c0
 // INFERRED: update once per frame (unless the game is paused and the pad not active).

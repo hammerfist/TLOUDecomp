@@ -18,7 +18,7 @@
 #include <stdio.h>
 
 #include "unk/process.h"
-// (unk/level.h is not needed here)
+
 #include "unk/ndlib-util.h"
 #include "unk/state-script.h"   // Unk_SsAnimateSimple
 #include "unk/game-object.h"
@@ -145,7 +145,7 @@ I32 NdSimpleObjectLarge::vf_60(Unk_ProcessSpawnInfo* pInfo)
     return NdSimpleObject::vf_60(pInfo);
 }
 
-// 0x7b9480 NdSimpleObject::vf_60 (Init, 3062 bytes) is not reconstructed (status named).
+
 
 // @func 0x007ba080
 // INFERRED: value of field_40c, 42 when unset.
@@ -580,3 +580,186 @@ static void RegisterTypes()
                 StringToStringId("Active", true), 6);
 }
 static struct Unk_Init795 { Unk_Init795() { RegisterTypes(); } } s_init795;
+
+#include "unk/nd-simple-init.h"
+
+namespace {
+template<class T> T& SimpleField(void* p, U32 offset)
+{
+    return *reinterpret_cast<T*>(static_cast<U8*>(p) + offset);
+}
+
+// [V] Rigid bodies store the Havok body pointer at +0x40. Jointed bodies use a separate table.
+inline void SetSimpleBodyFlags(void* body)
+{
+    SimpleField<U8>(body, 0x15d) = 0xff;
+    SimpleField<U16>(body, 0x15e) = 0;
+    SimpleField<U16>(body, 0x160) = 0;
+    SimpleField<U8>(body, 0x21c) = 1;
+}
+}
+
+// @func 0x007b9480
+I32 NdSimpleObject::vf_60(Unk_ProcessSpawnInfo* info)
+{
+    using LookupInt = I32 (*)(Unk_ProcessSpawnInfo*, StringId32, const I32*);
+    using LookupId = U32 (*)(Unk_ProcessSpawnInfo*, StringId32, const U32*);
+    auto integer = [&](StringId32 key) {
+        I32 zero = 0;
+        return reinterpret_cast<LookupInt>((*reinterpret_cast<void***>(info))[2])(info, key, &zero);
+    };
+    auto id = [&](StringId32 key, U32 def) {
+        return reinterpret_cast<LookupId>((*reinterpret_cast<void***>(info))[4])(info, key, &def);
+    };
+    auto flag = [&](StringId32 key, char init) { return info->vf_08(key, &init); };
+
+    I32 count = integer(0x65c281d4);
+    field_3fc = count < 0 ? 0 : count > 5 ? 5 : count;
+    field_3fd = integer(0x3f4a0877) != 0;
+    field_3fe = flag(0x0fe1822e, 0);
+    pad_3ff = flag(0xb2e9a7cc, 1);
+    field_3e8 = flag(0x534f7d3a, 0);
+    field_400 = flag(0xbd89836b, 1);
+    field_400 |= U16(flag(0x3307a6a2, 0)) << 8;
+    SimpleField<U32>(this, 0x404) = 0;
+    SimpleField<I32>(this, 0x408) = -1;
+    field_3f0 = nullptr;
+    I32 rc = NdDrawableObject::vf_60(info);
+    if (rc > 0)
+        return rc;
+
+    switch (id(0xe07cb817, 0x9d67a0bf)) {
+    case 0x98e8e7e7: ChangeParentProcess(g_1769bb0.field_b0); break;
+    case 0xdc46ba2a: ChangeParentProcess(g_1769bb0.field_108); break;
+    case 0xe14112af: ChangeParentProcess(g_1769bb0.field_c0); break;
+    case 0xf19ce9f0: ChangeParentProcess(g_1769bb0.field_b8); break;
+    case 0x087a1587: ChangeParentProcess(g_1769bb0.field_f8); break;
+    case 0x32f2d823: ChangeParentProcess(g_1769bb0.field_c8); break;
+    }
+    sub_0bee180(reinterpret_cast<Unk_NdGameObject*>(this));
+    if (!flag(0x5a35f930, 0)) {
+        Unk_CompositeBodyDesc desc = {};
+        desc.field_50 = 1.f;
+        desc.field_54 = -1.f;
+        desc.field_59 = desc.field_5b = desc.field_70 = 1;
+        desc.field_60 = _mm_setzero_ps();
+        desc.field_10 = field_3f8;
+        if (flag(0x5e61ec3a, 0))
+            desc.field_10 = 0;
+        if (flag(0x3a878a4b, 0))
+            desc.field_10 = 1;
+        if (flag(0xdbd3f292, 0))
+            desc.field_10 = 2;
+        else if (flag(0xaa3c24e3, 0))
+            desc.field_10 = 3;
+        vf_380(reinterpret_cast<U64>(&desc));
+        auto* body = static_cast<Unk_CompositeBodyData*>(field_210);
+        if (body) {
+            vf_658(reinterpret_cast<U64>(info));
+            if (!flag(0xa8754e16, 0))
+                sub_07e7520(this);
+            sub_09133b0(body);
+            bool a = flag(0xa35aa4e4, 0);
+            bool b = flag(0xc6cc3582, 0);
+            if (a || b) {
+                sub_091deb0(body, a ? (b ? 11 : 4) : 9);
+                if (a)
+                sub_07e27c0(this, true);
+            }
+            if (flag(0x1c83d97d, 0)) {
+                for (U32 i = 0; i < body->m_numBodies; ++i)
+                    SimpleField<U16>(&body->m_pBodies[i], 0x104) |= 0x100;
+            }
+            if (!flag(0x0b7ac754, 1))
+                sub_0921780(body, false);
+            if (flag(0x8d3f49ef, 0) || flag(0xdde5eca6, 0)) {
+                sub_0921890(body, 0.f);
+            } else if (auto* spawner = static_cast<EntitySpawner*>(static_cast<Unk_SpawnInfo_14ed1f0*>(info)->field_58)) {
+                if (auto* prop = sub_079ea80(spawner->m_pProps, 0xd5287e92)) {
+                    float one = 1.f;
+                    float scale = sub_079ebe0(prop, &one);
+                    sub_0921840(body, true);
+                    sub_0921890(body, scale < 1e-6f ? 1e6f : 1.f / scale);
+                }
+            }
+
+            auto& jointedCount = SimpleField<U32>(body, 0x2c);
+            auto& jointed = SimpleField<void**>(body, 0x78);
+            bool all = flag(0x18a23429, 0);
+            if (all) {
+                for (U32 i = 0; i < body->m_numBodies; ++i)
+                    SetSimpleBodyFlags(body->m_pBodies[i].m_pHkBody);
+                for (U32 i = 0; i < jointedCount; ++i) {
+                    void* entry = jointed ? jointed[i] : nullptr;
+                    for (U32 j = 0; j < sub_08d2850(entry); ++j)
+                        SetSimpleBodyFlags(sub_08d4bb0(entry, j));
+                }
+            }
+            if (all || flag(0x7af6cf05, 0)) {
+                for (U32 i = 0; i < body->m_numBodies; ++i) {
+                    auto* part = &body->m_pBodies[i];
+                    if (sub_0909540(part) == 3 || sub_0909540(part) == 7)
+                        SimpleField<U8>(part, 0xad) |= 0x10;
+                }
+                for (U32 i = 0; i < jointedCount; ++i)
+                    SimpleField<U8>(jointed[i], 0xb6) = 1;
+            }
+            if (flag(0x8ba298d3, 0))
+                for (U32 i = 0; i < body->m_numBodies; ++i)
+                    sub_0904800(reinterpret_cast<RigidBody*>(&body->m_pBodies[i]), false);
+            if (flag(0xd3a1882c, 0))
+                SimpleField<U16>(jointed && jointedCount ? jointed[0] : nullptr, 0xb4) = 0;
+
+            if (flag(0xc6cabb1b, 0)) {
+                U32 capacity = SimpleField<U32>(body, 0x14);
+                auto* buffer = static_cast<U8*>(::operator new[](16 + sizeof(Unk_14e7bd0) * capacity));
+                SimpleField<U64>(buffer, 8) = capacity;
+                auto* entries = reinterpret_cast<Unk_14e7bd0*>(buffer + 16);
+                for (U32 i = 0; i < capacity; ++i)
+                    sub_08f9b70(&entries[i]);
+                field_3f0 = entries;
+                for (U32 i = 0; i < body->m_numBodies; ++i) {
+                    auto* part = &body->m_pBodies[i];
+                    if ((SimpleField<U32>(part, 0xac) & 0x30000) == 0x30000)
+                        sub_08f9c30(&entries[i], part);
+                }
+            }
+            if (flag(0x7e10bdfc, 0)) {
+                RECON_ASSERT(body->m_numBodies == 1, "pCompositeBody->GetNumBodies() == 1",
+                             "c:/perforce/discbot02/t1ps4final-1.11/shared/src/gamelib/gameplay/nd-simple-object.cpp", "Init", 0x114);
+                sub_08e1c00(reinterpret_cast<RigidBody*>(body->m_pBodies));
+                sub_0a6cc00(reinterpret_cast<RigidBody*>(body->m_pBodies), 1);
+            }
+            if (flag(0xb0960708, 0))
+                sub_0922520(body, false, -1);
+            if (flag(0x8a30bca8, 0) || flag(0xee44109c, 0))
+                sub_0922620(body, false, -1);
+            if (flag(0x7e30d5c2, 0))
+                for (U32 i = 0; i < body->m_numBodies; ++i)
+                    sub_0909880(reinterpret_cast<RigidBody*>(&body->m_pBodies[i]));
+            if (SimpleField<U8>(&g_1524a70, 0xd8) && sub_08a0420(reinterpret_cast<const EntitySpawner*>(vf_138()))) {
+                bool platform = flag(0xf8256afd, 0) || U8(vf_548());
+                InitPlatformControl(this, false, platform, 0);
+                field_144 |= 0x2000;
+            }
+            if (field_3f0 || field_3e8 || field_3fe)
+                sub_091dc00(body, &m_listener);
+            if (field_a8 == 0xac8694cb) {
+                auto* current = static_cast<Unk_CompositeBodyData*>(field_210);
+                for (U32 i = 0; i < current->m_numBodies; ++i)
+                    SimpleField<U16>(&current->m_pBodies[i], 0x104) |= 8;
+            }
+        }
+    }
+
+    U8 faction = g_1645f10.sub_07ce710(id(0x38b89420, 0));
+    if (faction != 0xff)
+        vf_3b8(faction);
+    if (field_260)
+        SimpleField<U8>(field_260, 0x20) = field_178;
+    if (flag(0x4ba55bc3, 0))
+        ChangeParentProcess(g_1769bb0.field_c0);
+    if (static_cast<Unk_TypeRecord*>(field_38)->id == g_16452f8.id && !field_2e0 && !(field_144 & 0x1000))
+        m_flags |= 0x02000000;
+    return rc;
+}

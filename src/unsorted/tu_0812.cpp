@@ -8,11 +8,7 @@
 // BoundFrame math, atan2f / acosf / sinf).  Candidates are 0x100-byte records
 // (Unk_MoveCandidate below) whose +0xf0 word collects rejection bits.
 //
-// Reconstructed here: the small helpers.  The large functions (0x7cee30, 0x7cf060,
-// 0x7cf200, 0x7cf4b0, 0x7cf970, 0x7cfa30, 0x7d08a0, 0x7d1150, 0x7d1720, 0x7d1c70,
-// 0x7d1d40, 0x7d1f20, 0x7d2100, 0x7d2400, 0x7d3010) are not reconstructed yet
-// (UNRESOLVED; DB status `named` with role notes); some are declared with provisional
-// signatures.
+#include "unk/move-candidate.h"
 #include <stddef.h>
 #include <stdint.h>
 #include <math.h>
@@ -40,15 +36,15 @@ struct Unk_MoveCandidate
     U8                 pad_f4[0xc];
 };
 
-// Provisional prototypes of the functions not reconstructed (argument registers [V]).
-U32  sub_07cee30(void* a, void* b, void* c, void* d, void* e, bool f);
+// Local prototypes (argument registers [V]).
+U32  sub_07cee30(void* a, void* b, void* c, void* d, U32 e, bool f);
 void sub_07cf060(void* a, void* c, void* d, U32 r);
 U32  sub_07cf200(void* d, U32 r);
 bool sub_07d2400(void* a, void* b, Unk_MoveCandidate* pCand, U32 d);
 
 // @func 0x007cedf0
 // INFERRED: run the selection (0x7cee30 with f = false), apply it (0x7cf060), finish (0x7cf200).
-U32 sub_07cedf0(void* a, void* b, void* c, void* d, void* e)
+U32 sub_07cedf0(void* a, void* b, void* c, void* d, U32 e)
 {
     const U32 r = sub_07cee30(a, b, c, d, e, false);
     sub_07cf060(a, c, d, r);
@@ -56,7 +52,7 @@ U32 sub_07cedf0(void* a, void* b, void* c, void* d, void* e)
 }
 
 // @func 0x007cf4a0
-U32 sub_07cf4a0(void* a, void* b, void* c, void* d, void* e)
+U32 sub_07cf4a0(void* a, void* b, void* c, void* d, U32 e)
 {
     return sub_07cee30(a, b, c, d, e, true);
 }
@@ -220,4 +216,617 @@ void sub_07d3810(U8* p)
     *(U32*)(p + 0xb0) = 0;
     memset(p + 0xc0, 0, 0x20);
     *(U32*)(p + 0xe0) = 0;
+}
+
+// [V] the two assignment loops skip padding at +0xc4 and +0xf4.
+static inline void AssignCandidate(Unk_MoveCandidate& dst, const Unk_MoveCandidate& src)
+{
+    *(BoundFrame*)&dst = *(const BoundFrame*)&src;
+    if (&dst != &src) {
+        __builtin_memcpy((U8*)&dst + 0x60, (const U8*)&src + 0x60, 0x64);
+        __builtin_memcpy((U8*)&dst + 0xd0, (const U8*)&src + 0xd0, 0x24);
+    }
+}
+
+static inline void CandidateMatrix(Unk_Mat44& m, Unk_Vec4& q, const Unk_MoveCandidate& c)
+{
+    const Unk_Vec4* rows = (const Unk_Vec4*)(c.pad_00 + 0x80);
+    for (U32 j = 0; j < 3; ++j)
+        m.row[j].m = _mm_blend_ps(rows[j].m, _mm_setzero_ps(), 8);
+    m.row[3].m = _mm_blend_ps(c.field_b0.m, _mm_set1_ps(1.0f), 8);
+    sub_0cd1060(&q, m);
+}
+
+static inline float FlatLength(__m128 v)
+{
+    __m128 ss = _mm_mul_ps(v, v);
+    return _mm_cvtss_f32(UnkV_SafeSqrt(_mm_add_ps(UnkV_Splat0(ss), UnkV_Splat2(ss))));
+}
+
+static inline __m128 MoveForward(__m128 q)
+{
+    return UnkQ_Rotate(q, _mm_setr_ps(0, 0, 1, 0));
+}
+
+template<class T> static const T& MoveAt(const void* ptr, unsigned offset)
+{
+    return *(const T*)((const U8*)ptr + offset);
+}
+static Locator MoveRelative(const Locator& parent, const Locator& world)
+{
+    return Locator(UnkQ_InvRotate(parent.m_rot.m, _mm_sub_ps(world.m_pos.m, parent.m_pos.m)),
+                   UnkQ_Mul(UnkQ_Conj(parent.m_rot.m), world.m_rot.m));
+}
+static Locator MoveWorld(const Locator& parent, const Locator& local)
+{
+    return Locator(_mm_add_ps(parent.m_pos.m, UnkQ_Rotate(parent.m_rot.m, local.m_pos.m)),
+                   UnkQ_Mul(parent.m_rot.m, local.m_rot.m));
+}
+
+static __m128 MoveFlatUnit(__m128 v)
+{
+    v = _mm_blend_ps(v, _mm_setzero_ps(), 2);
+    return UnkV_NormalizeOr(v, UnkV_Dot3(v, v), _mm_setr_ps(0,0,1,0));
+}
+static float MoveAngle(__m128 from, __m128 to)
+{
+    float dot = _mm_cvtss_f32(UnkV_Dot3(from, to));
+    float a = acosf(dot <= 1 ? (dot > -1 ? dot : -1) : 1);
+    __m128 side = _mm_permute_ps(_mm_sub_ps(
+        _mm_mul_ps(_mm_permute_ps(from, 9), _mm_setr_ps(0,1,0,0)),
+        _mm_mul_ps(from, _mm_setr_ps(1,0,0,0))), 9);
+    return _mm_movemask_ps(UnkV_Dot3(side, to)) ? -a : a;
+}
+static __m128 MoveYaw(float radians)
+{
+    float h = radians * 0.5f;
+    __m128 q = _mm_setr_ps(0, sinf(h), 0, cosf(h));
+    return _mm_mul_ps(q, UnkV_RsqrtNR(UnkV_Dot4(q, q)));
+}
+
+static float MoveLength(__m128 v)
+{
+    return _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3(v, v)));
+}
+static Unk_Vec4 MoveLocal(const Locator& parent, const Unk_Vec4& pos)
+{
+    return UnkQ_InvRotate(parent.m_rot.m, _mm_sub_ps(pos.m, parent.m_pos.m));
+}
+
+struct MoveBlend {
+    const Unk_AnimActionBlend* blend;
+    float start, span;
+
+    MoveBlend(const Unk_AnimActionBlend* b, const U8* header, float minStart)
+        : blend(b), start(0), span(0)
+    {
+        if (!b || !(b->m_00 >= 0)) {
+            blend = nullptr;
+            return;
+        }
+        start = b->m_00 > minStart ? b->m_00 : minStart;
+        float duration = MoveAt<float>(header, 0x28) * MoveAt<float>(header, 0x2c);
+        float end = start + b->m_04 / duration;
+        span = (end <= 1 ? (end >= 0 ? end : 0) : 1) - start;
+    }
+    Locator sample(const Locator& a, const Locator& b, float phase, float& weight) const
+    {
+        weight = 0;
+        if (!blend)
+            return a;
+        float x = (phase - start) / span;
+        weight = sub_09dbeb0(blend->m_08, x > 0 ? (x < 1 ? x : 1) : 0);
+        Unk_Vec4 t(_mm_set1_ps(weight));
+        return Locator(_mm_add_ps(a.m_pos.m, _mm_mul_ps(t.m, _mm_sub_ps(b.m_pos.m, a.m_pos.m))),
+                       sub_0cd19b0(a.m_rot, b.m_rot, t).m);
+    }
+};
+
+static void MoveProbe(Unk_NavMeshMove& probe, const Unk_NavMesh* mesh, const Unk_Vec4& start, __m128 step)
+{
+    probe.m_start = _mm_sub_ps(MoveLocal(mesh->m_locator, start).m, mesh->m_50.m);
+    probe.m_move = UnkQ_InvRotate(mesh->m_locator.m_rot.m, step);
+    sub_089d1b0(mesh, &probe);
+}
+
+static bool MoveIntersects(__m128 sphere, __m128 pos, __m128 delta)
+{
+    float radius = _mm_cvtss_f32(UnkV_Splat3(sphere));
+    if (!(radius > 0))
+        return false;
+    __m128 v = _mm_sub_ps(sphere, pos);
+    __m128 d = UnkV_Dot3(delta, delta);
+    if (!(_mm_cvtss_f32(d) < 1.1920929e-7f)) {
+        float t = _mm_cvtss_f32(_mm_mul_ps(UnkV_Dot3(delta, v), UnkV_RecipNR(d)));
+        float f = t <= 1 ? (t >= 0 ? t : 0) : 1;
+        v = _mm_sub_ps(v, _mm_mul_ps(_mm_set1_ps(f), delta));
+    }
+    return radius >= MoveLength(v);
+}
+
+// As in TU543, the antiparallel case uses +Y.
+static inline __m128 MoveArc(__m128 from, __m128 to)
+{
+    __m128 q = _mm_setr_ps(0.0f, 0.0f, 0.0f, 1.0f);
+    float dot = _mm_cvtss_f32(UnkV_HSum3(_mm_mul_ps(from, to)));
+    if (0.999999f > dot) {
+        __m128 c = _mm_sub_ps(_mm_mul_ps(from, _mm_permute_ps(to, 9)), _mm_mul_ps(_mm_permute_ps(from, 9), to));
+        __m128 cSq = UnkV_Splat0(UnkV_HSum3(_mm_permute_ps(_mm_mul_ps(c, c), 9)));
+        float len = _mm_cvtss_f32(UnkV_SafeSqrt(cSq));
+        if (len > 1e-5f) {
+            float h = dot * 0.5f;
+            float cw2 = h + 0.5f;
+            float cw = cw2 <= 0.0f ? 0.0f : sqrtf(cw2);
+            float sw2 = 0.5f - h;
+            float sw = sw2 <= 0.0f ? 0.0f : sqrtf(sw2);
+            __m128 v = _mm_mul_ps(_mm_permute_ps(c, 9), _mm_set1_ps(sw / len));
+            __m128 p = _mm_castpd_ps(_mm_blend_pd(_mm_castps_pd(v),
+                                                  _mm_castps_pd(_mm_setr_ps(0.0f, 0.0f, 0.0f, 1.0f)), 2));
+            __m128 v4 = _mm_shuffle_ps(p, _mm_shuffle_ps(v, p, 0xf6), 0x84);
+            __m128 cwv = _mm_permute_ps(_mm_set_ss(cw), 0x24);
+            q = _mm_shuffle_ps(v4, _mm_shuffle_ps(cwv, v4, 0xe7), 0x24);
+        } else if (0.0f > dot) {
+            q = _mm_setr_ps(0.0f, 1.0f, 0.0f, 0.0f);
+        }
+    }
+    return q;
+}
+
+// @func 0x007cee30
+U32 sub_07cee30(void* ctx, void* b, void* target, void* d, U32 capacity, bool alternate)
+{
+    auto* list = (const Unk_CurveDescArray*)b;
+    auto* out = (Unk_MoveCandidate*)d;
+    if (!list || !list->m_count || !capacity)
+        return 0;
+    U32 count = 0;
+    const U32 n = list->m_count;
+    for (U32 i = 0; i < n && count < capacity; ++i) {
+        auto* entry = list->m_data + i;
+        const U8* info = (const U8*)entry;
+        if (!entry || (info[0x1c] & 1) != alternate)
+            continue;
+        U32 key = *(const U32*)(info + 0x28);
+        if (key && key != *(U32*)((U8*)ctx + 0x84))
+            continue;
+        Unk_MoveCandidate candidate;
+        sub_07d37c0(&candidate);
+        if (sub_07d1150(ctx, entry, target, &candidate))
+            AssignCandidate(out[count++], candidate);
+    }
+    return count;
+}
+
+// @func 0x007cf060
+void sub_07cf060(void* a, void* target, void* d, U32 count)
+{
+    auto* ctx = (const U8*)a;
+    auto* candidates = (Unk_MoveCandidate*)d;
+    sub_07d1630(ctx, candidates, count);
+    sub_07d16c0(ctx, candidates, count);
+    sub_07d1720(ctx, candidates, count);
+    sub_07d1bc0(a, target, candidates, count);
+}
+
+// @func 0x007cf200
+U32 sub_07cf200(void* d, U32 n)
+{
+    auto* candidates = (Unk_MoveCandidate*)d;
+    bool keyed = false;
+    for (U32 i = 0; i < n; ++i) {
+        if (*(const U32*)(candidates[i].m_pInfo + 0x28)) {
+            keyed = true;
+            break;
+        }
+    }
+    for (U32 i = 0; i < n;) {
+        auto& candidate = candidates[i];
+        if (candidate.m_reject || (keyed && !*(const U32*)(candidate.m_pInfo + 0x28)))
+            AssignCandidate(candidate, candidates[--n]);
+        else
+            ++i;
+    }
+    return n;
+}
+
+// @func 0x007cf4b0
+bool sub_07cf4b0(U8* ctx, const Locator* start, const Unk_9f99e0_Entry* anim, const Unk_CurveDesc* desc, BoundFrame* target, Locator* out, float* phaseOut, Unk_Vec4* velocity)
+{
+    if (!anim)
+        return false;
+    const Locator* parent = ((BoundFrame*)ctx)->GetParentSpace();
+    Locator world = MoveWorld(*parent, *start);
+    Locator goal = target->GetLocatorWs();
+    float phase = ctx[0xe2] ? 0.0f : sub_07cf970(ctx, anim, desc, FlatLength(_mm_sub_ps(world.m_pos.m, goal.m_pos.m)));
+    bool flip = (MoveAt<U32>(desc, 0x1c) & 0x20) != 0;
+    Locator base = MoveRelative(*parent, target->GetLocatorWs());
+    Locator current(_mm_setzero_ps(), _mm_setr_ps(0,0,0,1));
+    if (!sub_09d6770(MoveAt<U32>(ctx, 0xb0), anim, &base, 0xeb87513f, flip, &current, phase))
+        return false;
+    const U8* data = MoveAt<const U8*>(anim, 0x28);
+    float step = MoveAt<float>(data, 0x24);
+    float next = phase > step ? phase - step : phase + step;
+    next = next <= 1.0f ? (next >= 0 ? next : 0) : 1.0f;
+    Locator adjacent;
+    if (!sub_09d6770(MoveAt<U32>(ctx, 0xb0), anim, &base, 0xeb87513f, flip, &adjacent, next))
+        return false;
+    if (out)
+        *out = current;
+    if (phaseOut)
+        *phaseOut = phase;
+    if (velocity) {
+        __m128 delta = phase > next ? _mm_sub_ps(current.m_pos.m, adjacent.m_pos.m)
+                                    : _mm_sub_ps(adjacent.m_pos.m, current.m_pos.m);
+        data = MoveAt<const U8*>(anim, 0x28);
+        float dt = fabsf(next - phase) * MoveAt<float>(data, 0x2c) * MoveAt<float>(data, 0x28);
+        velocity->m = dt > 0 ? _mm_mul_ps(delta, UnkV_RecipNR(_mm_set1_ps(dt))) : _mm_setzero_ps();
+    }
+    return true;
+}
+
+// @func 0x007cf970
+float sub_07cf970(const U8* ctx, const Unk_9f99e0_Entry* anim, const Unk_CurveDesc* desc, float distance)
+{
+    if (!desc)
+        return -1.0f;
+    float phase = g_1644c78.sub_07b1570(*(const U32*)(ctx + 0xb0), *(void* const*)(ctx + 0xa0), desc, distance);
+    if (phase >= 0)
+        return phase;
+    auto clamp = [](float x) { return x <= 1.0f ? (x >= 0 ? x : 0.0f) : 1.0f; };
+    return ComputePhaseToMatchDistanceCached(anim, 0xeb87513f, distance, 1.0f,
+                                             clamp(desc->m_start), clamp(desc->m_end));
+}
+
+// @func 0x007cfa30
+Locator sub_07cfa30(U8* ctx, const Unk_9f99e0_Entry* anim, const Unk_CurveDesc* desc, BoundFrame* target)
+{
+    auto* frame = (BoundFrame*)ctx;
+    if (MoveAt<float>(ctx, 0x60) <= 0 || ctx[0xe2])
+        return frame->m_loc;
+
+    // Pivot offset is given in the request's local frame.
+    __m128 offset = MoveAt<__m128>(ctx, 0x70);
+    const __m128 zero = _mm_setzero_ps();
+    Unk_Vec4 rot = sub_0c6e230(Unk_Vec4(_mm_sub_ps(zero, offset)), Unk_Vec4(_mm_setr_ps(0,1,0,0)), true);
+    Locator pivot = MoveWorld(frame->m_loc, Locator(offset, rot.m));
+    Locator world = MoveWorld(*frame->GetParentSpace(), pivot);
+    Locator dest = target->GetLocatorWs();
+    float distance = FlatLength(_mm_sub_ps(world.m_pos.m, dest.m_pos.m));
+    float phase = sub_07cf970(ctx, anim, desc, distance);
+    bool flip = (MoveAt<U32>(desc, 0x1c) & 0x20) != 0;
+    float step = MoveAt<float>(MoveAt<const U8*>(anim, 0x28), 0x24);
+    float next = phase > step ? phase - step : phase + step;
+    next = next <= 1 ? (next >= 0 ? next : 0) : 1;
+    Locator current, adjacent;
+    sub_09d6770(MoveAt<U32>(ctx, 0xb0), anim, &target->m_loc, 0xeb87513f, flip, &current, phase);
+    sub_09d6770(MoveAt<U32>(ctx, 0xb0), anim, &target->m_loc, 0xeb87513f, flip, &adjacent, next);
+    __m128 delta = phase > step ? _mm_sub_ps(current.m_pos.m, adjacent.m_pos.m)
+                                : _mm_sub_ps(adjacent.m_pos.m, current.m_pos.m);
+
+    // Constrain the turn to the left/right limits in the animation descriptor.
+    __m128 a = _mm_sub_ps(current.m_pos.m, target->m_loc.m_pos.m);
+    __m128 b = _mm_sub_ps(pivot.m_pos.m, target->m_loc.m_pos.m);
+    __m128 arc = MoveArc(UnkV_NormalizeOr(a, UnkV_Dot3(a, a), zero),
+                        UnkV_NormalizeOr(b, UnkV_Dot3(b, b), zero));
+    float angle = 2 * atan2f(MoveLength(arc), _mm_cvtss_f32(UnkV_Splat3(arc)));
+    __m128 axis = UnkV_NormalizeOr(arc, UnkV_Dot3(arc, arc), _mm_set_ss(1));
+    float limit = MoveAt<float>(desc, _mm_cvtss_f32(UnkV_Splat1(axis)) > 0 ? 8 : 4) * 0.017453292f;
+    float h = (angle < limit ? angle : limit) * 0.5f;
+    __m128 q = _mm_blend_ps(_mm_mul_ps(axis, _mm_set1_ps(sinf(h))), _mm_set1_ps(cosf(h)), 8);
+    q = _mm_mul_ps(q, UnkV_RsqrtNR(UnkV_Dot4(q, q)));
+    BoundFrame adjusted(*target);
+    adjusted.m_loc.m_rot = UnkQ_Mul(adjusted.m_loc.m_rot.m, q);
+    __m128 v = UnkQ_Rotate(adjusted.m_loc.m_rot.m, UnkQ_InvRotate(target->m_loc.m_rot.m, delta));
+    __m128 dir = MoveAt<__m128>(ctx, 0xc0);
+    dir = UnkV_NormalizeOr(dir, UnkV_Dot3(dir, dir), MoveForward(frame->m_loc.m_rot.m));
+    Unk_Vec4 yaw = MoveArc(dir, UnkV_NormalizeOr(v, UnkV_Dot3(v, v), dir));
+    Unk_Vec4 maxAngle = _mm_set1_ps(MoveAt<float>(ctx, 0x60) * 0.017453292f);
+    auto turn = sub_0c6e830(yaw, maxAngle);
+    Locator local = MoveRelative(pivot, frame->m_loc);
+    pivot.m_rot = UnkQ_Mul(pivot.m_rot.m, turn.m);
+    return MoveWorld(pivot, local);
+}
+
+// @func 0x007d08a0
+bool sub_07d08a0(U8* ctx, const Locator* start, const Unk_CurveDesc* desc, BoundFrame* target, const Locator* sample, const Unk_Vec4* velocity, Locator* out, BoundFrame* adjusted, Unk_Vec4* direction)
+{
+    const auto* parent = ((BoundFrame*)ctx)->GetParentSpace();
+    Locator base = MoveRelative(*parent, target->GetLocatorWs());
+    __m128 from = MoveFlatUnit(_mm_sub_ps(sample->m_pos.m, base.m_pos.m));
+    __m128 to = MoveFlatUnit(_mm_sub_ps(start->m_pos.m, base.m_pos.m));
+    float angle = MoveAngle(from, to);
+    float lo = -MoveAt<float>(desc, 4) * 0.017453292f;
+    float hi = MoveAt<float>(desc, 8) * 0.017453292f;
+    BoundFrame frame(*target);
+    if (!ctx[0xe2]) {
+        angle = angle <= hi ? (lo <= angle ? angle : lo) : hi;
+        __m128 turn = MoveYaw(angle);
+        frame.sub_0a7c0a0(Unk_Vec4(UnkQ_Mul(frame.GetLocatorWs().m_rot.m, turn)));
+    }
+    if (adjusted)
+        *adjusted = frame;
+    base = MoveRelative(*parent, target->GetLocatorWs());
+    Locator next = MoveRelative(*parent, frame.GetLocatorWs());
+    if (out)
+        *out = MoveWorld(next, MoveRelative(base, *sample));
+    if (direction)
+        direction->m = UnkQ_Rotate(next.m_rot.m, UnkQ_InvRotate(base.m_rot.m, velocity->m));
+    return true;
+}
+
+// @func 0x007d1150
+bool sub_07d1150(void* a, const Unk_CurveDesc* desc, void* b, Unk_MoveCandidate* out)
+{
+    auto* ctx = (U8*)a;
+    auto* target = (BoundFrame*)b;
+    if (!desc || !out)
+        return false;
+    auto* table = MoveAt<void*>(ctx, 0xa0);
+    if (!table)
+        return false;
+    if (MoveAt<U32>(desc, 0x1c) & 0x40) {
+        U32 mask = MoveAt<U32>(desc, ctx[0xe1] ? 0x24 : 0x20);
+        if (!ctx[0xe0] || !(mask & (1u << (MoveAt<U32>(ctx, 0x80) & 31))))
+            return false;
+    }
+    float phase = desc->m_start;
+    Locator sampled = target->m_loc;
+    Locator result = sampled;
+    BoundFrame ref(*target);
+    Unk_Vec4 velocity(_mm_setzero_ps()), direction(_mm_setzero_ps());
+    auto* anim = (const Unk_9f99e0_Entry*)g_1644c78.sub_07b1bd0(MoveAt<U32>(ctx, 0xb0), table, desc);
+    if (!anim)
+        anim = sub_09f99e0(table, desc->m_animId);
+    if (!anim)
+        return false;
+    const U32 channels[] = {0x76655cc5u, 0xeb87513fu};
+    for (U32 channel : channels) {
+        float limit = MoveAt<float>(desc, 0x14);
+        g_1721c50.TryCacheAnim(anim, channel, desc->m_start, desc->m_end > limit ? desc->m_end : limit);
+    }
+    Locator start = sub_07cfa30(ctx, anim, desc, target);
+    if (!sub_07cf4b0(ctx, &start, anim, desc, target, &sampled, &phase, &velocity))
+        return false;
+    sub_07d08a0(ctx, &start, desc, target, &sampled, &velocity, &result, &ref, &direction);
+
+    Unk_MoveCandidate c;
+    sub_07d37c0(&c);
+    *(U32*)c.pad_c0 = MoveAt<U32>(anim, 0x18);
+    *(Locator*)(c.pad_00 + 0x60) = start;
+    *(BoundFrame*)&c = ref;
+    for (int i = 0; i < 3; ++i) {
+        __m128 axis = _mm_setr_ps(i == 0, i == 1, i == 2, 0);
+        ((__m128*)(c.pad_00 + 0x80))[i] = _mm_blend_ps(UnkQ_Rotate(result.m_rot.m, axis), _mm_setzero_ps(), 8);
+    }
+    c.field_b0.m = _mm_blend_ps(result.m_pos.m, _mm_set1_ps(1), 8);
+    c.field_d0.m = _mm_blend_ps(_mm_setzero_ps(), direction.m, 5);
+    __m128 d = _mm_sub_ps(start.m_pos.m, result.m_pos.m);
+    c.m_distSq = _mm_cvtss_f32(UnkV_Dot3(d, d));
+    c.m_pInfo = (const U8*)desc;
+    c.field_e4 = ctx[0xe2] ? desc->m_start : phase;
+    AssignCandidate(*out, c);
+    return true;
+}
+
+// @func 0x007d1720
+void sub_07d1720(const U8* ctx, Unk_MoveCandidate* items, U32 count)
+{
+    for (U32 i = 0; i != count; ++i) {
+        auto& c = items[i];
+        if (c.m_reject)
+            continue;
+        U32 flags = MoveAt<U32>(c.m_pInfo, 0x1c);
+        if (flags & 0x10)
+            continue;
+        const auto* start = (const Locator*)(c.pad_00 + 0x60);
+        if (!(flags & 8)) {
+            Unk_Mat44 mat;
+            Unk_Vec4 q;
+            CandidateMatrix(mat, q, c);
+            __m128 d = c.field_d0.m;
+            Unk_Vec4 dir = UnkV_NormalizeOr(d, UnkV_Dot3(d, d), MoveForward(q.m));
+            if (!sub_07d2100(ctx, start, &dir, &mat.row[3]))
+                c.m_reject |= 2;
+        }
+        if (!(flags & 4) && !sub_07d22a0(ctx, start, c.pad_00 + 0x80))
+            c.m_reject |= 8;
+        if (!sub_07d2350(ctx, &c))
+            c.m_reject |= 0x80;
+    }
+}
+
+// @func 0x007d1c70
+U32 sub_07d1c70(Unk_MoveCandidate* items, U32 count, BoundFrame* target)
+{
+    if (!items || !count)
+        return 0;
+    __m128 rot = target->GetLocatorWs().m_rot.m;
+    U32 best = 0;
+    float score = -1;
+    for (U32 i = 0; i < count; ++i) {
+        Locator loc = ((BoundFrame*)&items[i])->GetLocatorWs();
+        float d = _mm_cvtss_f32(UnkV_Dot4(rot, loc.m_rot.m));
+        if (d > score) {
+            best = i;
+            score = d;
+        }
+    }
+    return best;
+}
+
+// @func 0x007d1d40
+U32 sub_07d1d40(const Unk_MoveCandidate* items, U32 count, const Unk_Vec4* target)
+{
+    if (!items || !count)
+        return 0;
+    U32 best = 0;
+    float score = -1;
+    for (U32 i = 0; i < count; ++i) {
+        Unk_Mat44 matrix;
+        Unk_Vec4 q;
+        CandidateMatrix(matrix, q, items[i]);
+        __m128 delta = _mm_sub_ps(matrix.row[3].m, target->m);
+        delta = _mm_blend_ps(delta, _mm_setzero_ps(), 10);
+        __m128 dir = UnkV_NormalizeOr(delta, UnkV_Dot3(delta, delta), _mm_setzero_ps());
+        float d = _mm_cvtss_f32(UnkV_Dot3(dir, MoveForward(q.m)));
+        if (d > score) {
+            best = i;
+            score = d;
+        }
+    }
+    return best;
+}
+
+// @func 0x007d1f20
+U32 sub_07d1f20(const Unk_MoveCandidate* items, U32 count, const Unk_Vec4* target)
+{
+    if (!items || !count)
+        return 0;
+    U32 best = 0;
+    float score = __FLT_MAX__;
+    for (U32 i = 0; i < count; ++i) {
+        Unk_Mat44 matrix;
+        Unk_Vec4 q;
+        CandidateMatrix(matrix, q, items[i]);
+        __m128 delta = _mm_sub_ps(matrix.row[3].m, target->m);
+        float d = FlatLength(delta);
+        if (d < score) {
+            best = i;
+            score = d;
+        }
+    }
+    return best;
+}
+
+// @func 0x007d2100
+bool sub_07d2100(const U8* ctx, const Locator* loc, const Unk_Vec4* dir, const Unk_Vec4* target)
+{
+    float limit = cosf(*(const float*)(ctx + 0x94) * 0.017453292f);
+    __m128 delta = _mm_sub_ps(target->m, loc->m_pos.m);
+    __m128 axis = dir->m;
+    if (FlatLength(delta) > *(const float*)(ctx + 0x9c)) {
+        delta = _mm_blend_ps(delta, _mm_setzero_ps(), 2);
+        axis = UnkV_NormalizeOr(delta, UnkV_Dot3(delta, delta), MoveForward(loc->m_rot.m));
+    }
+    return _mm_cvtss_f32(UnkV_Dot3(axis, dir->m)) > limit;
+}
+
+// @func 0x007d2400
+bool sub_07d2400(void* a, void* b, Unk_MoveCandidate* candidate, U32)
+{
+    auto* ctx = (U8*)a;
+    const U8* info = candidate->m_pInfo;
+    if (!info || !MoveAt<U32>(info, 0))
+        return false;
+    auto* table = MoveAt<void*>(ctx, 0xa0);
+    auto* nav = MoveAt<Unk_NavControl*>(ctx, 0xa8);
+    if (!table || !nav)
+        return false;
+    auto* original = sub_08990d0(&nav->m_hMesh);
+    if (!original)
+        return false;
+    Locator from = ((BoundFrame*)candidate)->GetLocatorWs();
+    Locator to = ((BoundFrame*)b)->GetLocatorWs();
+    auto* anim = sub_09f99e0(table, MoveAt<U32>(candidate->m_pInfo, 0));
+    if (!anim)
+        return false;
+    info = candidate->m_pInfo;
+    bool mirror = (MoveAt<U32>(info, 0x1c) & 0x20) != 0;
+    float phase = candidate->field_e4;
+    float end = MoveAt<float>(info, ctx[0xe3] ? 0x10 : 0x14);
+    auto* data = MoveAt<const U8*>(anim, 0x28);
+    float step = MoveAt<float>(data, 0x24);
+    Locator last;
+    if (!sub_09d6770(MoveAt<U32>(ctx, 0xb0), anim, &to, 0xeb87513f, mirror, &last, end))
+        return false;
+
+    const auto* parent = ((BoundFrame*)ctx)->GetParentSpace();
+    Locator prev = MoveWorld(*parent, MoveAt<Locator>(candidate, 0x60));
+    MoveBlend blend(MoveAt<const Unk_AnimActionBlend*>(candidate->m_pInfo, 0x38), data, phase);
+    Unk_NavMeshMove probe;
+    probe.m_pStartPoly = sub_08991d0((const NavPolyHandle*)&nav->m_hPoly);
+    auto* mesh = original;
+    do {
+        float weight;
+        Locator ref = blend.sample(from, to, phase, weight);
+        Locator curr = prev;
+        if (!sub_09d6770(MoveAt<U32>(ctx, 0xb0), anim, &ref, 0xeb87513f, mirror, &curr, phase))
+            return false;
+        if (MoveLength(_mm_sub_ps(last.m_pos.m, curr.m_pos.m)) < 0.25f)
+            return true;
+        __m128 delta = _mm_sub_ps(curr.m_pos.m, prev.m_pos.m);
+        if (MoveIntersects(MoveAt<__m128>(ctx, 0xd0), prev.m_pos.m, delta))
+            return false;
+        MoveProbe(probe, mesh, prev.m_pos, delta);
+        __m128 pos = _mm_add_ps(probe.m_end.m, mesh->m_50.m);
+        __m128 ground = _mm_add_ps(UnkQ_Rotate(mesh->m_locator.m_rot.m, pos), mesh->m_locator.m_pos.m);
+        __m128 height = ground;
+        if (blend.blend)
+            height = _mm_add_ps(ground, _mm_mul_ps(_mm_set1_ps(weight), _mm_sub_ps(curr.m_pos.m, ground)));
+        curr.m_pos.m = _mm_blend_ps(curr.m_pos.m, height, 2);
+        probe.m_pStartPoly = probe.m_pPoly;
+        if (probe.m_hit) {
+            probe.m_pStartPoly = nullptr;
+            if (!probe.m_pPoly || !(probe.m_pPoly->m_flags61 & 0x20))
+                return false;
+            const auto* link = sub_089bdc0(probe.m_pPoly);
+            auto* next = link ? sub_08990d0((const Unk_NavMeshHandle*)&link->m_meshId) : nullptr;
+            if (next) {
+                curr.m_pos.m = ground;
+                mesh = sub_08990d0((const Unk_NavMeshHandle*)&link->m_meshId);
+                phase -= step;
+            } else if (!nav->sub_089f6c0(MoveLocal(original->m_locator, prev.m_pos),
+                                         MoveLocal(original->m_locator, curr.m_pos)))
+                return false;
+        }
+        if (!nav->sub_089e140(MoveLocal(original->m_locator, prev.m_pos), MoveLocal(original->m_locator, curr.m_pos)))
+            return false;
+        prev = curr;
+        phase += step;
+    } while (end > phase);
+    return true;
+}
+
+// @func 0x007d3010
+bool sub_07d3010(Character* player, U32 skel, const Unk_9f99e0_Entry* anim, const BoundFrame* from, const BoundFrame* to, const Unk_AnimActionBlend* settings, float phase, float end, U32)
+{
+    auto* nav = sub_08693c0((const Unk_NavCharacter*)player);
+    if (!nav)
+        return false;
+    auto* mesh = sub_08990d0(&nav->m_hMesh);
+    if (!mesh)
+        return false;
+    Locator a = const_cast<BoundFrame*>(from)->GetLocatorWs();
+    Locator b = const_cast<BoundFrame*>(to)->GetLocatorWs();
+    g_1721c50.TryCacheAnim(anim, 0xeb87513f, 0, 1);
+    g_1721c50.TryCacheAnim(anim, 0x76655cc5, 0, 1);
+    auto* parent = player->m_boundFrame.GetParentSpace();
+    auto* data = MoveAt<const U8*>(anim, 0x28);
+    MoveBlend blend(settings, data, 0);
+    float step = MoveAt<float>(data, 0x24);
+    Locator prev(_mm_setzero_ps(), _mm_setr_ps(0,0,0,1));
+    if (!sub_09d6770(skel, anim, &a, 0xeb87513f, false, &prev, phase))
+        return false;
+    do {
+        float weight;
+        Locator goal = blend.sample(a, b, phase, weight);
+        Locator curr = prev;
+        float t = phase <= end ? (phase >= 0 ? phase : 0) : end;
+        if (!sub_09d6770(skel, anim, &goal, 0xeb87513f, false, &curr, t))
+            return false;
+        __m128 delta = _mm_sub_ps(curr.m_pos.m, prev.m_pos.m);
+        if (!(MoveLength(delta) < 0.2f)) {
+            Unk_NavMeshMove probe;
+            probe.m_pStartPoly = nullptr;
+            MoveProbe(probe, mesh, prev.m_pos, delta);
+            if (probe.m_hit && (!probe.m_pPoly || !(probe.m_pPoly->m_flags61 & 0x20) ||
+                !nav->sub_089f6c0(MoveLocal(*parent, prev.m_pos), MoveLocal(*parent, curr.m_pos))))
+                return false;
+            if (!nav->sub_089e140(MoveLocal(*parent, prev.m_pos), MoveLocal(*parent, curr.m_pos)))
+                return false;
+            prev = curr;
+        }
+        phase += step;
+    } while (end >= phase);
+    return true;
 }

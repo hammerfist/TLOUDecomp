@@ -1,5 +1,5 @@
 // Original: shared/src/gamelib/gameplay/ai/search-map-grid.cpp (TU 867)
-// Address range 0x852a50..0x85ad1d, 74 functions (66 reconstructed here).
+// Address range 0x852a50..0x85ad1d, 74 functions (74 reconstructed here).
 // Path evidence: the assert file string 'c:/perforce/discbot02/t1ps4final-1.11/shared/src/gamelib/
 // gameplay/ai/search-map-grid.cpp' (unique-cpp-path-string).
 // Reconstructed by o55-glib-7.
@@ -26,12 +26,6 @@
 // 0x854440, SumGrid 0x854670 / 0x8579f0, GetCellHeight 0x855950, IsCellAdjacency 0x85aaa0,
 // HandleSpuJobNormalizeResult 0x858b40.
 //
-// Not reconstructed (too large to reconstruct faithfully in this pass; claims released):
-// 0x853710 (1714 bytes, builds the cells from the polys), 0x8562a0 (2193 bytes), 0x856ce0 (1160
-// bytes, sum over a cell rectangle), 0x857170 (984 bytes), 0x857550 (877 bytes), 0x857a60 (1198
-// bytes), 0x858f60 (5557 bytes, adjacent cells), 0x85a520 (1408 bytes, fills a cell bit array).
-// They are declared in unk/search-map.h for the callers here.
-
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
@@ -1064,4 +1058,231 @@ bool IsVisibleCell(Unk_SearchMapGrid* pGrid, uint32_t iCellIndex)
     RECON_ASSERT(iCellIndex < sub_0852ee0(pGrid), "iCellIndex < GetCellCount()", SEARCH_MAP_GRID_FILE,
                  "IsVisibleCell", 0x54b);
     return TestBit(GridBits(pGrid, 1)->m_pWords, iCellIndex);
+}
+
+// Reconstruction by player8.
+#include "unk/player-tu0867-extra.h"
+
+template<class Fn>
+static void ForEachEnergyCell(Unk_SearchMapGrid* g, const __m128* values, int x0,int x1,int z0,int z1, Fn apply)
+{
+    RECON_ASSERT(values && x0>=0 && x0<=x1 && unsigned(x1)<g->m_iDimX &&
+                 z0>=0 && z0<=z1 && unsigned(z1)<g->m_iDimZ, "valid cell rectangle",
+                 SEARCH_MAP_GRID_FILE,"ForEachEnergyCell",0x39b);
+    const auto count = sub_0852ee0(g);
+    for (int x=x0; x<=x1; ++x) {
+        for (int z=z0; z<=z1; ++z) {
+            unsigned i = sub_0855ae0(g,x,z);
+            if (TestBit(GridBits(g,0)->m_pWords,i) || TestBit(GridBits(g,1)->m_pWords,i)) continue;
+            RECON_ASSERT(i<count,"iCell < cellCount",SEARCH_MAP_GRID_FILE,"ForEachEnergyCell",0x285);
+            apply(i);
+        }
+    }
+}
+
+// @func 0x000853710
+void sub_0853710(Unk_SearchMapGrid* g, Unk_NavMesh* mesh, const Unk_Vec4& center, const Unk_Vec4& minimum, const Unk_Vec4& cellSize)
+{
+    // BuildGrid. The first containing polygon to claim a cell supplies its height.
+    RECON_ASSERT(mesh->m_numPolys>0,"pNavMesh->GetPolyCount() > 0",SEARCH_MAP_GRID_FILE,"BuildGrid",0x26d);
+    g->m_regionResult.m_numRegions = mesh->m_numPolys;
+    for (unsigned i=0; i<mesh->m_numPolys; ++i) {
+        auto poly = GetPoly(mesh,i);
+        NavPolyHandle handle(poly);
+        auto lo = sub_089b4e0(poly), hi = sub_089b570(poly);
+        auto begin = _mm_sub_ps(_mm_add_ps(mesh->m_50.m,lo.m),minimum.m);
+        auto end = _mm_add_ps(_mm_sub_ps(_mm_add_ps(mesh->m_50.m,hi.m),minimum.m),cellSize.m);
+        begin = _mm_mul_ps(begin,g->field_190.m);
+        end = _mm_mul_ps(end,g->field_190.m);
+        float y = lo.m[1]+.5f*(hi.m[1]-lo.m[1]);
+        for (unsigned x=unsigned(begin[0]); x<unsigned(end[0]); ++x) {
+            for (unsigned z=unsigned(begin[2]); z<unsigned(end[2]); ++z) {
+                if (x>=g->m_iDimX || z>=g->m_iDimZ) continue;
+                unsigned cell = sub_0855ae0(g,x,z);
+                if (!IsBlockedCell(g,cell)) continue;
+                Unk_Vec4 p = _mm_sub_ps(sub_0854d60(g,x,z).m,mesh->m_50.m);
+                p.m[1] = y;
+                if (!sub_089bef0(poly,p)) continue;
+                Unk_Vec4 point = _mm_setzero_ps(), normal = _mm_setr_ps(0,1,0,0);
+                sub_089c070(poly,&point,&normal,p);
+                g->m_probs.field_28[cell] = sub_084d7c0(point.m[1]+mesh->m_50.m[1]-center.m[1]);
+                SetBlockedCell(g,cell,false);
+                unsigned id = handle.m_id.m_iPoly;
+                g->m_probs.field_30[cell] = id;
+                auto region = g->GetSearchMapRegionBasicInfoModified(id);
+                if (region->m_regionId<0) {
+                    region->m_regionId = id;
+                    region->m_polyId = handle.m_id;
+                }
+            }
+        }
+    }
+    sub_08562a0(g,mesh);
+    for (int i=0; i<g->m_regionResult.m_numRegions; ++i) {
+        auto region = g->GetSearchMapRegionBasicInfoModified(i);
+        if (region->m_regionId<0) continue;
+        auto poly = sub_08991d0(reinterpret_cast<const NavPolyHandle*>(&region->m_polyId));
+        RECON_ASSERT(poly,"poly != NULL",SEARCH_MAP_GRID_FILE,"BuildGrid",0x2b8);
+        region->m_polyId = NavPolyHandle(poly).m_id;
+        Unk_Vec4 pos = _mm_add_ps(sub_089b430(poly).m,mesh->m_50.m);
+        int cell = -1;
+        if (sub_0855b00(g,pos,&cell)) {
+            region->m_centerCell = cell;
+            region->field_0c = sub_0884f50(poly).m[0];
+        }
+    }
+    g->field_150 |= 8;
+}
+
+// @func 0x0008562a0 sym=_Z11sub_08562a0P17Unk_SearchMapGridPK11Unk_NavMesh
+void sub_08562a0(Unk_SearchMapGrid* g, const Unk_NavMesh* mesh)
+{
+    for (unsigned x=0; x<g->m_iDimX; ++x) {
+        for (unsigned z=0; z<g->m_iDimZ; ++z) {
+            auto cell = sub_0855ae0(g,x,z);
+            if (IsBlockedCell(g,cell)) continue;
+            auto id = GetCell2NavPolyId(g,cell);
+            Unk_NavMeshHandle handle;
+            sub_08990b0(&handle,mesh);
+            handle.m_id.m_iPoly = id;
+            auto poly = sub_08991d0(reinterpret_cast<const NavPolyHandle*>(&handle));
+            auto connect = [&](unsigned u,unsigned v,uint8_t mask) {
+                if (u>=g->m_iDimX || v>=g->m_iDimZ) return;
+                auto other = sub_0855ae0(g,u,v);
+                auto dest = GetCell2NavPolyId(g,other);
+                if (IsBlockedCell(g,other)) return;
+                int adjacent = id==dest;
+                if (!adjacent) CheckPolyAdjacencyRecursively(poly,dest,0,&adjacent);
+                if (adjacent) SetCellAdjacency(g,cell,true,mask);
+            };
+            connect(x,z+1,1);
+            connect(x,z-1,2);
+            connect(x-1,z,4);
+            connect(x+1,z,8);
+        }
+    }
+}
+
+// @func 0x000856ce0
+float sub_0856ce0(Unk_SearchMapGrid* g, const __m128* values, int x0, int x1, int z0, int z1, void* counter)
+{
+    // GetAreaEnergySum. The optional pointer receives an accumulated count.
+    float sum = 0;
+    ForEachEnergyCell(g,values,x0,x1,z0,z1,[&](unsigned i) {
+        float v = values[i/4][i%4];
+        RECON_ASSERT(v>=0,"probability >= 0.f",SEARCH_MAP_GRID_FILE,"GetAreaEnergySum",0x367);
+        if (counter) ++*static_cast<int*>(counter);
+        sum += v>0 ? v:0;
+    });
+    return sum;
+}
+
+// @func 0x000857170
+float GetAreaEnergyPeak(Unk_SearchMapGrid* g, const __m128* values, int x0, int x1, int z0, int z1, int* counter)
+{
+    float peak = -1;
+    ForEachEnergyCell(g,values,x0,x1,z0,z1,[&](unsigned i) {
+        float v = values[i/4][i%4];
+        if (counter) ++*counter;
+        if (v>peak) peak = v;
+    });
+    return peak;
+}
+
+// @func 0x000857550
+void SetAreaAverageEnergy(Unk_SearchMapGrid* g, __m128* values, int x0, int x1, int z0, int z1, float energy)
+{
+    RECON_ASSERT(energy>=0,"energy >= 0",SEARCH_MAP_GRID_FILE,"SetAreaAverageEnergy",0x3a0);
+    ForEachEnergyCell(g,values,x0,x1,z0,z1,[&](unsigned i) {
+        values[i/4][i%4] = energy;
+    });
+}
+
+// @func 0x000857a60
+int32_t sub_0857a60(Unk_SearchMapGrid* g, const Unk_NavMesh* mesh, int32_t cell)
+{
+    if (cell<0 || unsigned(cell)>=sub_0852ee0(g)) return -1;
+    int x,z;
+    sub_0855130(g,&x,&z,cell);
+    auto center = sub_0854d60(g,x,z);
+    const int width = g->m_iDimX, depth = g->m_iDimZ;
+    x = x<0 ? 0 : x>=width ? width-1:x;
+    z = z<0 ? 0 : z>=depth ? depth-1:z;
+    auto index = sub_0855ae0(g,x,z);
+    if (!TestBit(GridBits(g,0)->m_pWords,index)) return index;
+    const unsigned count = sub_0852ee0(g);
+    for (int radius=1; radius<(width>depth ? width:depth); ++radius) {
+        int best = -1;
+        float nearest = __FLT_MAX__;
+        for (int i=0; i<8; ++i) {
+            int u = x+radius*sub_0860c90(i,0);
+            int v = z+radius*sub_0860c90(i,1);
+            if (unsigned(u)>=g->m_iDimX || unsigned(v)>=g->m_iDimZ) continue;
+            int n = sub_0855ae0(g,u,v);
+            if (TestBit(GridBits(g,0)->m_pWords,n)) continue;
+            auto d = _mm_sub_ps(center.m,sub_0854f00(g,n).m);
+            float distance = UnkV_SafeSqrt(UnkV_Dot3(d,d))[0];
+            if (distance<nearest) { nearest=distance; best=n; }
+        }
+        if (best>=0 && unsigned(best)<count) return best;
+    }
+    return -1;
+}
+
+// @func 0x000858f60 sym=_Z11sub_0858f60P17Unk_SearchMapGridiPiS1_ii
+void sub_0858f60(Unk_SearchMapGrid* g, int32_t cell, int32_t* out, int32_t* count, int32_t capacity, int32_t range)
+{
+    // GetAdjacencyCells. Diagonals reached by two different paths are retained.
+    *count = 0;
+    int x,z;
+    sub_0855130(g,&x,&z,cell);
+    auto add = [&](int from, int u,int v,int mask) {
+        if (unsigned(u)>=g->m_iDimX || unsigned(v)>=g->m_iDimZ || !sub_085aaa0(g,from,mask)) return -1;
+        int next = sub_0855ae0(g,u,v);
+        if (TestBit(g->m_pBlockedBits,next)) return -1;
+        RECON_ASSERT(*count<capacity,"(*numAdj) < maxNum",SEARCH_MAP_GRID_FILE,"GetAdjacencyCells",0x567);
+        out[(*count)++] = next;
+        return next;
+    };
+    auto visit = [&](int dx,int dz,int mask) {
+        if (range<1) return;
+        int u=x+dx, v=z+dz;
+        int next = add(cell,u,v,mask);
+        if (next<0 || range<2) return;
+        if (dx) {
+            add(next,u,v+1,1);
+            add(next,u,v-1,2);
+        } else {
+            add(next,u+1,v,8);
+            add(next,u-1,v,4);
+        }
+        if (range>=3) add(next,u+dx,v+dz,mask);
+    };
+    visit(1,0,8);
+    visit(-1,0,4);
+    visit(0,1,1);
+    visit(0,-1,2);
+    RECON_ASSERT(*count<=capacity,"(*numAdj) <= maxNum",SEARCH_MAP_GRID_FILE,"GetAdjacencyCells",0x63c);
+}
+
+// @func 0x00085a520
+void sub_085a520(Unk_SearchMapGrid* g, Unk_SearchMapBitArray* out)
+{
+    unsigned count = sub_0852ee0(g);
+    for (unsigned i=0; i<count; ++i) {
+        if (!TestBit(GridBits(g,1)->m_pWords,i) && !TestBit(GridBits(g,3)->m_pWords,i)) continue;
+        SetBit(out->m_pWords,i);
+        int x,z;
+        sub_0855130(g,&x,&z,i);
+        auto include = [&](int u,int v,int mask) {
+            if (unsigned(u)>=g->m_iDimX || unsigned(v)>=g->m_iDimZ || !sub_085aaa0(g,i,mask)) return;
+            auto n = sub_0855ae0(g,u,v);
+            RECON_ASSERT(n<count,"adjCell < cellCount",SEARCH_MAP_GRID_FILE,"AdjacentCells",0x530);
+            SetBit(out->m_pWords,n);
+        };
+        include(x-1,z,4);
+        include(x+1,z,8);
+        include(x,z-1,2);
+        include(x,z+1,1);
+    }
 }

@@ -7,8 +7,6 @@
 //
 // Names with image evidence: the four region-info accessors, GetRegionCenterWs,
 // GetRegionProbabilityCenterWs (assert function names).
-// Not reconstructed: 0x84cf30 (1922 bytes, ExpandNavPolyRegion / InternalClearNavPolyRegions /
-// CellCountToVectorCount / GetNavPolyRegionIdFromIndex inlined, with a guarded static).
 #include <stddef.h>
 #include <stdint.h>
 
@@ -160,4 +158,55 @@ bool sub_084ccd0(Unk_SearchMap* pMap, NavPolyHandle hPoly,
         }
     }
     return false;
+}
+
+// Reconstruction by player8.
+#include "unk/player-tu0864-extra.h"
+
+// @func 0x00084cf30
+void sub_084cf30(Unk_SearchMapGrid* grid, int32_t levelId)
+{
+    // ExpandNavPolyRegion. The temporary SPU results at +0x1c8 are
+    // consumed by HandleSpuJobNormalizeResult, independently of +0x1c0.
+    int dimX = sub_0854d40(grid), dimZ = sub_0854d50(grid);
+    int count = grid->m_regionResult.GetNumRegions();
+    auto basic = grid->m_regionResult.m_pBasicInfos;
+    auto spu = static_cast<Unk_SearchMapRegionSpuInfo*>(grid->field_1c8);
+    RECON_ASSERT(count>0,"numRegions > 0",SEARCH_MAP_REGION_FILE,"ExpandNavPolyRegion",0xbd);
+    RECON_ASSERT(unsigned(levelId)<3,"iLevelId >= 0 && iLevelId < kMaxNumSearchMapLevels",
+                 SEARCH_MAP_REGION_FILE,"ExpandNavPolyRegion",0xbe);
+    RECON_ASSERT(basic,"basicInfos != NULL",SEARCH_MAP_REGION_FILE,"ExpandNavPolyRegion",0xbf);
+    RECON_ASSERT(spu,"spuInfos != NULL",SEARCH_MAP_REGION_FILE,"ExpandNavPolyRegion",0xc0);
+    RECON_ASSERT(unsigned(count)<0xffff,"numRegions < NavPoly::kMaxPolyCount",
+                 SEARCH_MAP_REGION_FILE,"InternalClearNavPolyRegions",0xab);
+    RECON_ASSERT(grid->field_17c,"cellCount > 0",".\\gamelib/gameplay/ai/search-map.h",
+                 "CellCountToVectorCount",0x250);
+    RECON_ASSERT(!(grid->field_17c&3),"AlignSize(cellCount, kAlign4) == cellCount",
+                 ".\\gamelib/gameplay/ai/search-map.h","CellCountToVectorCount",0x251);
+    __builtin_memset(spu,0,sizeof(*spu)*count);
+    for (uint32_t i=0; i<(grid->field_17c&~3u); ++i) {
+        uint64_t mask = 1ull<<(i&63);
+        if ((grid->m_pBlockedBits[i>>6] | grid->m_pBits20[i>>6]) & mask) continue;
+        RECON_ASSERT(i<unsigned(GetCellCountShared(dimX,dimZ)),"cellIndex < cellCount",
+                     SEARCH_MAP_REGION_FILE,"GetNavPolyRegionIdFromIndex",0xa2);
+        auto& region = spu[grid->m_probs.field_30[i]];
+        float p = grid->m_probs.field_18[i>>2][i&3];
+        region.field_04 += p;
+        ++region.field_08;
+        if (sub_0860cb0(p)) {
+            int x,z;
+            XzFromCellIndexShared(&x,&z,i,dimX,dimZ);
+            region.field_14 += x;
+            region.field_18 += z;
+            ++region.field_10;
+        }
+    }
+    for (int i=0; i<count; ++i) {
+        auto& region = spu[i];
+        region.field_0c = region.field_08>0 ? region.field_04/region.field_08 : 0;
+        int n = region.field_10;
+        region.m_probCenterCell = n>0 ? CellIndexFromXzShared(int(region.field_14)/n,int(region.field_18)/n,dimX,dimZ) : -1;
+        if (sub_0860d50(&basic[i],true,&region) && region.field_04>.4f)
+            region.field_00 = 1;
+    }
 }

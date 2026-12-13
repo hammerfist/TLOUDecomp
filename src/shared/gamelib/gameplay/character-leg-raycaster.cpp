@@ -9,8 +9,7 @@
 //
 // Name with image evidence: SetCharacter (DB, assert function string, expression
 // 'pChar').  The class name is UNRESOLVED (Unk_LegRaycaster).  recon-obj-j added the
-// constructor / init / reset functions and the ground-hit helpers; 0x7bb9c0, 0x7bbdc0,
-// 0x7bc360 and 0x7bc800 are not reconstructed (notes in the DB).
+// constructor / init / reset functions and the ground-hit helpers.
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
@@ -29,22 +28,24 @@ extern U8 g_1a53a60[];      // collision cast queue
 typedef void (*Unk_CastCallback)(void* pResult, void* pUser);
 void sub_0b5c9f0(void* pQueue, const Unk_Vec4* pStart, const Unk_Vec4* pEnd, U32 a, U32 b, U32 layers,
                  Unk_CastCallback cb, void* pUser);
-void sub_07bc800(void* pResult, void* pUser);   // cast callback (not reconstructed)
-void sub_07bb9c0(void* self, Unk_Vec4* pFoot, void* pLeg);   // per-foot update (not reconstructed)
+void sub_07bc800(void* pResult, void* pUser);   // cast callback
+void sub_07bb9c0(void* self, Unk_Vec4* pFoot, void* pLeg);   // per-foot update
 
-// The raycaster (0x300+ bytes).  [V offsets, roles I]
+// The raycaster (0x400 bytes).  [V offsets, roles I]
 struct Unk_LegRaycaster
 {
     Unk_ProcessHandle m_character;    // +0x000 SetCharacter
-    U8                pad_010[4];
+    U32               m_mode;
     U8                m_enabled;      // +0x014 sub_07bb8b0
-    U8                pad_015[0x2b];
+    bool              m_received;
+    U8                pad_016[10];
+    Unk_Vec4          m_dir;
+    float             m_scale;
+    U8                pad_034[12];
     U8                m_leg1[0xd0];   // +0x040 record of the second foot
     U8                m_leg0[0xd0];   // +0x110 record of the first foot
     Unk_Vec4          m_foot[2];      // +0x1e0 / +0x1f0 foot targets
-    U8                pad_200[0x10];
-    BoundFrame        m_ground[2];    // +0x210 / +0x290 ground frames (0x80 bytes each)
-    U8                pad_310[0x10];
+    alignas(16) U8    m_hits[4][0x80]; // +0x200, each frame occupies +0x10..0x6f
 
     void SetCharacter(Process* pChar);
 };
@@ -132,8 +133,8 @@ void sub_07bb1f0(Unk_LegRaycaster* self)
     sub_07bb3c0(self);
 }
 
-bool sub_0937210(const void* pLeg);                          // leg record ready [I]
-void sub_07bbdc0(Unk_LegRaycaster* self, U8* pHit, void* pLeg);   // ground hit of one leg (not reconstructed)
+#include "unk/leg-raycast-batch.h"
+bool sub_07bbdc0(Unk_LegRaycaster* self, U8* pHit, void* pLeg);   // ground hit of one leg
 
 // @func 0x007bbc50
 // INFERRED: when both leg records are ready, refresh the previous ground hits of both
@@ -143,7 +144,7 @@ void sub_07bbdc0(Unk_LegRaycaster* self, U8* pHit, void* pLeg);   // ground hit 
 // but without the field_46 stamp.
 void sub_07bbc50(Unk_LegRaycaster* self)
 {
-    if (!sub_0937210(self->m_leg0) || !sub_0937210(self->m_leg1))
+    if (!sub_0937210((Unk_CastJob*)self->m_leg0) || !sub_0937210((Unk_CastJob*)self->m_leg1))
         return;
     sub_07bbdc0(self, LegHit(self, 2), self->m_leg0);
     sub_07bbdc0(self, LegHit(self, 3), self->m_leg1);
@@ -174,7 +175,7 @@ void sub_07bbc50(Unk_LegRaycaster* self)
 }
 
 inline void* operator new(size_t, void* p) throw() { return p; }
-void sub_0936f00(void* pLeg);   // leg record constructor [I]
+
 
 // @func 0x007bb040
 // INFERRED: constructor: empty character handle, both leg records and the four ground
@@ -183,8 +184,8 @@ void sub_07bb040(Unk_LegRaycaster* self)
 {
     self->m_character.m_pRec = NULL;
     self->m_character.m_id = 0;
-    sub_0936f00(self->m_leg1);
-    sub_0936f00(self->m_leg0);
+    sub_0936f00((Unk_CastJob*)self->m_leg1);
+    sub_0936f00((Unk_CastJob*)self->m_leg0);
     for (U32 k = 0; k < 4; k++)
         new (LegHit(self, k) + 0x10) BoundFrame();
     sub_07bb1f0(self);
@@ -245,8 +246,8 @@ void sub_07bb8b0(Unk_LegRaycaster* self, bool enable)
     if (enable)
         return;
     memset((U8*)self + 0x200, 0, 0x100);
-    self->m_ground[0] = BoundFrame();
-    self->m_ground[1] = BoundFrame();
+    *reinterpret_cast<BoundFrame*>(LegHit(self, 0) + 0x10) = BoundFrame();
+    *reinterpret_cast<BoundFrame*>(LegHit(self, 1) + 0x10) = BoundFrame();
 }
 
 // @func 0x007bb980
@@ -296,4 +297,166 @@ void sub_07bcaa0(Unk_LegRayDefaults* p)
 {
     _mm_storeu_ps((float*)&p->m_dir, _mm_setr_ps(0.0f, -1.0f, 0.0f, 0.0f));
     p->m_scale = 1.0f;
+}
+
+namespace {
+inline NdLocatableObject* RayOwner(const Unk_LegRaycaster* self)
+{
+    auto& h = self->m_character;
+    if (!h.m_pRec || !h.m_id)
+        return nullptr;
+    auto* p = h.m_pRec->m_pProcess;
+    if (!p || p->field_8c != h.m_id)
+        return nullptr;
+    if (g_177157c | g_177157b)
+        CheckProcessAccessConflict(p);
+    if (g_177157d)
+        RecordProcessAccess(p, "", 0, "");
+    return reinterpret_cast<NdLocatableObject*>(p);
+}
+
+inline Unk_LegRayDefaults RaySettings(void* character, U32 mode)
+{
+    Unk_LegRayDefaults settings;
+    sub_07bcaa0(&settings);
+    using Settings = void (*)(void*, U32, Unk_LegRayDefaults*);
+    reinterpret_cast<Settings>((*static_cast<void***>(character))[0x698/8])(character, mode, &settings);
+    return settings;
+}
+
+inline Unk_Vec4 FootPosition(BoundFrame& frame, const Unk_Vec4& foot)
+{
+    auto* parent = frame.GetParentSpace();
+    return UnkQ_Rotate(parent->m_rot.m, foot.m) + parent->m_pos.m;
+}
+
+inline Unk_Vec4 SurfaceRotation(const Unk_Vec4& normal, const Unk_Vec4& axis)
+{
+    auto q = sub_0c6e230(normal, axis, true);
+    return q.m * UnkV_RsqrtNR(UnkV_Dot4(q.m, q.m));
+}
+}
+
+// @func 0x007bb9c0
+void sub_07bb9c0(void* pSelf, Unk_Vec4* foot, void* leg)
+{
+    auto* self = static_cast<Unk_LegRaycaster*>(pSelf);
+    auto* owner = RayOwner(self);
+    auto settings = RaySettings(owner, self->m_mode);
+    Unk_Vec4 start = FootPosition(owner->m_boundFrame, *foot).m + settings.m_dir.m * _mm_set1_ps(-0.35f);
+    auto* job = static_cast<Unk_CastJob*>(leg);
+    job->vf_10(3, 1, 0x801, 13, 0, 0);
+    for (int i = 0; i < 3; ++i) {
+        sub_0937270(job, i, &start, &settings.m_dir, 1.f);
+        sub_09372b0(job, i, 0.01f);
+    }
+    Unk_ProcessHandle ignore = {};
+    sub_09373f0(job, 0, 0x10001a, 0, &ignore);
+    sub_09373f0(job, 1, 6, 0, &ignore);
+    sub_09373f0(job, 2, 2, 0, &ignore);
+    job->vf_18("", 0, "", 3);
+}
+
+// @func 0x007bbdc0
+bool sub_07bbdc0(Unk_LegRaycaster* self, U8* hit, void* leg)
+{
+    auto* job = static_cast<Unk_CastJob*>(leg);
+    if (!sub_0937210(job))
+        return false;
+    sub_0927f80(job);
+    hit[0] = 1;
+    hit[1] = 0;
+
+    Unk_Vec4 fraction[2] = {_mm_set1_ps(-1.f), _mm_set1_ps(-1.f)};
+    U64 surface[2] = {};
+    Unk_ProbeHitObject object[2] = {};
+    for (int i = 0; i < 2; ++i)
+        if (sub_09377f0(job, i))
+            sub_0937870(job, i, 0, &fraction[i], &surface[i], &object[i]);
+
+    bool alternate = false;
+    if (fraction[1].m[0] >= 0.f &&
+        Unk_ProcessFromHandle(static_cast<Unk_ProcessHandleRec*>(object[0].m_rec), object[0].m_pid) &&
+        (surface[1] & 0x4000)) {
+        hit[1] = 1;
+        if (sub_09377f0(job, 2)) {
+            fraction[0] = sub_0937970(job, 2, 0);
+            alternate = fraction[0].m[0] >= 0.f;
+        }
+    }
+
+    auto* owner = alternate ? nullptr : RayOwner(self);
+    auto* frame = reinterpret_cast<BoundFrame*>(hit + 0x10);
+    const Unk_Vec4 axis = _mm_setr_ps(1, 0, 0, 0);
+    bool found = fraction[0].m[0] >= 0.f;
+    if (found) {
+        Unk_Vec4 point, normal;
+        sub_0937910(job, alternate ? 2 : 0, 0, &point, &normal);
+        auto rot = SurfaceRotation(normal, axis);
+        if (!alternate)
+            frame->sub_0a7c150(Unk_Binding());
+        frame->sub_0a7c0a0(rot);
+        frame->sub_0a7c000(point);
+        if (!alternate)
+            frame->sub_0a7c150(Unk_Binding(owner->sub_07cdf20()));
+        *reinterpret_cast<U64*>(hit + 0x70) = surface[0];
+    } else {
+        frame->sub_0a7c000(_mm_setzero_ps());
+        frame->sub_0a7c150(Unk_Binding());
+        frame->sub_0a7c0a0(SurfaceRotation(_mm_setr_ps(0, 1, 0, 0), axis));
+        *reinterpret_cast<U64*>(hit + 0x70) = 0;
+    }
+    frame->sub_0a7c000(frame->GetLocatorWs().m_pos.m + _mm_setr_ps(0, -0.01f, 0, -0.01f));
+    hit[2] = found;
+    job->vf_20();
+    return true;
+}
+
+// @func 0x007bc360
+void sub_07bc360(Unk_LegRaycaster* self, Character* character, bool skipDefault)
+{
+    if (!self->m_enabled || (!self->m_mode && skipDefault))
+        return;
+    auto settings = RaySettings(character, self->m_mode);
+    self->m_dir = settings.m_dir;
+    self->m_scale = settings.m_scale;
+    Unk_Vec4 delta = settings.m_dir.m * _mm_set1_ps(settings.m_scale);
+    auto& frame = RayOwner(self)->m_boundFrame;
+    Unk_Vec4 pos[] = {FootPosition(frame, self->m_foot[0]), FootPosition(frame, self->m_foot[1])};
+    for (U32 i = 0; i < 2; ++i) {
+        Unk_Vec4 start = pos[i].m + settings.m_dir.m * _mm_set1_ps(-0.35f);
+        sub_07bc720(self, reinterpret_cast<Process*>(character), &start, &delta, i);
+    }
+}
+
+// @func 0x007bc800
+void sub_07bc800(void* result, void* user)
+{
+    auto* handle = static_cast<Unk_ProcessHandle*>(user);
+    U32 index = *reinterpret_cast<U32*>((U8*)user + 0x10);
+    auto* obj = Unk_ProcessFromHandle(handle->m_pRec, handle->m_id);
+    if (!obj)
+        return;
+    using GetRays = Unk_LegRaycaster* (*)(Process*);
+    auto* self = reinterpret_cast<GetRays>((*reinterpret_cast<void***>(obj))[0x680/8])(obj);
+    auto* owner = reinterpret_cast<NdLocatableObject*>(obj);
+    owner->m_boundFrame.GetParentSpace();
+    self->m_received = true;
+    auto* hit = LegHit(self, index);
+    hit[0] = 1;
+    hit[2] = *static_cast<U64*>(result) != 0;
+    hit[1] = 0;
+    auto* point = reinterpret_cast<Unk_Vec4*>((U8*)result + 0x20);
+    auto normal = point[1].m;
+    auto cross = _mm_permute_ps(normal * _mm_setr_ps(0, 0, 1, 1)
+                                 - _mm_permute_ps(normal, 9) * _mm_setr_ps(1, 0, 0, 0), 9);
+    auto axis = UnkV_NormalizeOr(cross, UnkV_Dot3(cross, cross), _mm_setr_ps(0, 0, 1, 0));
+    Locator loc(point->m, SurfaceRotation(normal, axis).m);
+    *reinterpret_cast<BoundFrame*>(hit + 0x10) = BoundFrame(loc, owner->sub_07cdf80());
+    auto* item = *reinterpret_cast<U8**>((U8*)result + 0x18);
+    auto& id = *reinterpret_cast<U32*>(hit + 0x78);
+    if (!item)
+        id = 0;
+    else if (auto* data = *reinterpret_cast<U8**>(item + 0x38))
+        id = *reinterpret_cast<U32*>(data + 0x68);
 }

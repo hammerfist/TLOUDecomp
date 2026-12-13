@@ -1,5 +1,5 @@
 // shared/src/gamelib/player/nd-player-collision.cpp (TU 830, 0x7f5030..0x7fddf5, 80 functions;
-// partial: see "Not reconstructed").  Reconstruction by o55-gply-15.  Path from the TU's
+// 80 reconstructed).  Reconstruction by o55-gply-15.  Path from the TU's
 // source-path string (database evidence unique-cpp-path-string; the assert file strings below).
 //
 // The gamelib player collision base, Unk_NdPlayerCollision (unk/gamelib-player.h; vtable
@@ -11,15 +11,6 @@
 // unk/gamelib-player.h as free functions taking the object (the prototypes their callers in
 // other TUs use); they are members in the original (`this` in rdi) [I], kept as declared.
 //
-// 50 of 80 functions here.  Not reconstructed (never claimed or released; UNRESOLVED), mostly the
-// large move / ground-check bodies: 0x7f5c80 MoveAtCurrentVelocity, 0x7f5fb0 SwimMoveAtCurrentVelocity,
-// 0x7f6360, 0x7f7130, 0x7f75e0, 0x7f7850, 0x7f79d0, 0x7f7d70, 0x7f8270, 0x7f8630, 0x7f89f0,
-// 0x7f8d60, 0x7f9220, 0x7f9a70, 0x7f9d80, 0x7f9f00 StandingGroundCheckGather, 0x7fa630
-// FallingGroundCheckGather, 0x7faa10 (slot +0xf8), 0x7fae60, 0x7faff0, 0x7fb580 (slot +0x40),
-// 0x7fb910 GatherUpdateOnExternal (slot +0x48), 0x7fc010 SetHangingOnObject, 0x7fc1e0
-// FullyDettachFromHangingObject, 0x7fc360, 0x7fce40, 0x7fd1a0, 0x7fd5f0, 0x7fd780 (slot +0x98);
-// 0x7fdcf0 (debug text of +0x170) needs sub_08eb290 (TU 928, path-less, not declared) and the
-// t1ps4 name table g_1519620.
 #include <stddef.h>
 #include <stdint.h>
 
@@ -656,4 +647,755 @@ float Unk_NdPlayerCollision::vf_80() const
 float Unk_NdPlayerCollision::vf_88() const
 {
     return 0.0f;
+}
+
+// Reconstruction by player8.
+#include "unk/player-tu0830-extra.h"
+
+#include <math.h>
+#include <stdio.h>
+extern const char* g_1519620[0x49];
+void sub_08eb290(const uint64_t*,char*,uint32_t);
+
+namespace {
+using Collision = Unk_NdPlayerCollision;
+using Vec = Unk_Vec4;
+
+static NdLocatableObject* Owner(const Collision* c)
+{
+    return static_cast<NdLocatableObject*>(Unk_ProcessFromHandle(c->m_hOwner.m_pRec,c->m_hOwner.m_id));
+}
+static __m128 UnitOr(__m128 v, __m128 fallback)
+{
+    auto length = UnkV_Dot3(v,v);
+    return length[0]>1.e-30f ? _mm_mul_ps(v,UnkV_RsqrtNR(length)):fallback;
+}
+static __m128 Project(__m128 delta,__m128 normal)
+{
+    return _mm_sub_ps(delta,_mm_mul_ps(normal,UnkV_Dot3(delta,normal)));
+}
+// Result passed to DoMoveProbe (vtable +0xe8). Only fields read by
+// DoMove are named. The base declaration does not describe this ABI.
+using MoveHit = Unk_ProbeResult;
+static_assert(sizeof(MoveHit)==0x50,"probe result");
+static float Probe(Collision* c, Vec& pos, Vec& delta, MoveHit& hit,
+                   Unk_ProbeFilter28& filter, Vec& corrected, int pass)
+{
+    using Fn = float(*)(Collision*,Vec&,Vec&,MoveHit&,Unk_ProbeFilter28&,Vec&,int);
+    return (*reinterpret_cast<Fn**>(c))[0xe8/8](c,pos,delta,hit,filter,corrected,pass);
+}
+}
+
+#include "unk/memory.h"
+void sub_092a2f0(Unk_CastJob*,uint32_t,const Unk_Vec4*,const Unk_Vec4*,float,const Unk_ProbeFilter28*,uint32_t,int32_t);
+namespace {
+struct MovementLock {
+    int64_t* word;
+    explicit MovementLock(Collision* c) : word(reinterpret_cast<int64_t*>(&c->m_440)) { Unk_SpinLockAcquire(word); }
+    ~MovementLock() { Unk_SpinLockRelease(word); }
+};
+static Unk_ProcessHandle Handle(void* rec, uint32_t id)
+{
+    return {static_cast<Unk_ProcessHandleRec*>(rec),id,0};
+}
+static void QuerySurface(Collision* c,Unk_ProcessHandle h,bool checkAccess)
+{
+    c->m_168 = true;
+    if (!h.m_pRec || !h.m_id) return;
+    auto p = h.m_pRec->m_pProcess;
+    if (!p || p->field_8c!=h.m_id) return;
+    if (checkAccess) {
+        p = Unk_OwnerUnchecked(h);
+        h = Handle(p->m_pHandle,p->field_8c);
+    }
+    Unk_BoxedValue answer = {}, args[4] = {};
+    sub_0a71ca0(&answer,nullptr,0,0x3bef83d8,h.m_pRec,h.m_id,args,args+1,args+2,args+3);
+    if (answer.m_type) c->m_168 = uint8_t(answer.m_value);
+}
+}
+
+#include "unk/ndlib-util.h"
+extern float g_15206f4;
+
+extern bool g_1647390;
+void sub_092a240(Unk_CastJob*,const Unk_Vec4*,const Unk_Vec4*,float,const Unk_ProbeFilter28*,uint32_t,int32_t);
+Unk_Binding sub_07e5570(NdGameObject*);
+namespace {
+static void TraceParent(NdLocatableObject* owner)
+{
+    if (!g_1647390) return;
+    auto p = owner->m_boundFrame.m_loc.m_pos.m;
+    sub_0c84610(2);
+    sub_0c84640("Parent Space = %f %f %f\\n",Unk_X(p),Unk_Y(p),Unk_Z(p));
+}
+static void SetFormerBody(Collision* c,RigidBody* body,const char* func,int line)
+{
+    sub_0a6dec0(&c->m_110,body);
+    c->m_154 = c->m_150;
+    c->m_158 = c->m_15c;
+    RECON_ASSERT(IsFiniteF(c->m_154),"IsFinite(m_blendFromFormerAttachedObject)",ND_PLAYER_COLLISION_FILE,func,line);
+    RECON_ASSERT(IsFiniteF(c->m_158),"IsFinite(m_blendFromFormerAttachedObjectSpeed)",ND_PLAYER_COLLISION_FILE,func,line+1);
+}
+}
+
+// @func 0x0007f5c80
+void MoveAtCurrentVelocity(Unk_NdPlayerCollision* self)
+{
+    self->m_162 = false;
+    RECON_ASSERT(IsFiniteV(Unk_Length(self->m_velocity.m)),"IsFinite(Length(m_velocity))",
+                 ND_PLAYER_COLLISION_FILE,"MoveAtCurrentVelocity",0x9f);
+    auto delta = _mm_mul_ps(self->m_velocity.m,_mm_set1_ps(GetProcessDeltaTime()));
+    self->sub_07f5e70(Vec(delta),Vec(_mm_setr_ps(0,0,0,1)));
+}
+
+// @func 0x0007f5fb0
+void SwimMoveAtCurrentVelocity(Unk_NdPlayerCollision* self)
+{
+    self->m_162 = false;
+    RECON_ASSERT(IsFiniteV(Unk_Length(self->m_velocity.m)),"IsFinite(Length(m_velocity))",
+                 ND_PLAYER_COLLISION_FILE,"SwimMoveAtCurrentVelocity",0xa8);
+    RECON_ASSERT(UnkV_Dot3(self->m_velocity.m,self->m_velocity.m)[0]<1.e14f,
+                 "LengthSqr(m_velocity) < Sqr(1e7f)",ND_PLAYER_COLLISION_FILE,"SwimMoveAtCurrentVelocity",0xa9);
+    auto start = self->sub_07f5b40();
+    Vec delta = _mm_mul_ps(self->m_velocity.m,_mm_set1_ps(GetProcessDeltaTime()));
+    Unk_ProbeFilter28 filter = {0x1000fa};
+    self->vf_30(&filter,start);
+    auto move = sub_07f6360(self,start,delta,filter,true,false);
+    Vec pos = _mm_add_ps(start.m,move.m);
+    self->sub_07f5580(pos,self->sub_07f5a90());
+}
+
+// @func 0x0007f6360
+Unk_Vec4 sub_07f6360(Unk_NdPlayerCollision* c, const Unk_Vec4& start, const Unk_Vec4& delta, Unk_ProbeFilter28& filter, bool preserveLength, bool keepFilter)
+{
+    // DoMove. Probe once at rest to resolve overlap, then slide along
+    // successive contact planes, suppressing motion back along the input.
+    c->m_438 = 0;
+    c->m_h1b0 = {};
+    c->m_h130 = {};
+    c->m_h190 = {};
+    Vec remaining = delta;
+    auto offset = _mm_setr_ps(0,c->vf_78(0),0,0);
+    auto right = UnkQ_Rotate(c->sub_07f5a90().m,_mm_setr_ps(1,0,0,0));
+    offset = _mm_add_ps(offset,_mm_mul_ps(right,_mm_set1_ps(c->vf_80())));
+    auto forward = UnkQ_Rotate(c->sub_07f5a90().m,_mm_setr_ps(0,0,1,0));
+    offset = _mm_add_ps(offset,_mm_mul_ps(forward,_mm_set1_ps(c->vf_88())));
+    Vec pos = _mm_add_ps(start.m,offset);
+    MoveHit hit = {};
+    hit.m_t = -1;
+    Vec zero = _mm_setzero_ps(), corrected;
+    if (Probe(c,pos,zero,hit,filter,corrected,-1)>=0) {
+        pos = corrected;
+        if (Unk_Length(delta.m)[0]==0) return _mm_sub_ps(_mm_sub_ps(pos.m,start.m),offset);
+    }
+    Unk_ProbeFilter28 local = filter;
+    auto axis = _mm_setr_ps(1,0,0,0);
+    auto direction = UnitOr(delta.m,axis);
+    if (!keepFilter) c->vf_f0(&local);
+    for (int pass=0; pass<5; ++pass) {
+        float fraction = Probe(c,pos,remaining,hit,local,corrected,pass);
+        // rcx and r8 also carry pos and delta here. The declared vf_d8
+        // and its player override consume only the process handle.
+        auto target = Handle(hit.m_hRec,hit.m_hPid);
+        if (!c->vf_d8(target)) { remaining = delta; fraction = -1; }
+        if (fraction<0)
+            return _mm_sub_ps(_mm_sub_ps(_mm_add_ps(pos.m,remaining.m),offset),start.m);
+        if (hit.m_surface&0x200000) QuerySurface(c,target,true);
+        c->m_162 = true;
+        c->m_h190 = target;
+        auto n = hit.m_normal.m;
+        _mm_storeu_ps(reinterpret_cast<float*>(c->pad_50),n);
+        pos.m = _mm_add_ps(pos.m,_mm_mul_ps(remaining.m,_mm_set1_ps(fraction)));
+        auto rest = _mm_mul_ps(remaining.m,_mm_set1_ps(1-fraction));
+        float limit = c->vf_b8();
+        bool special = (hit.m_surface&0x400000)!=0;
+        bool forceGround = (hit.m_surface&0x1000)!=0;
+        if (forceGround || (!special && fabsf(n[1])>limit)) {
+            c->m_groundPos = hit.m_point;
+            c->m_groundNormal = hit.m_normal;
+            RECON_ASSERT(IsFinite3(hit.m_normal.m),"IsFinite(m_groundNormal)",ND_PLAYER_COLLISION_FILE,"DoMove",0x519);
+        }
+        if (special && n[1]>limit) c->m_h1b0 = c->m_h190;
+        bool wall = fabsf(n[1])<limit;
+        if (wall && UnkV_Dot3(_mm_sub_ps(_mm_setzero_ps(),n),rest)[0]>=0 && n[1]>0)
+            wall = c->vf_d0()*c->vf_b8()>n[1];
+        auto slide = Project(rest,n);
+        if (!forceGround && (special || wall) && (rest[1]>0 || preserveLength)) {
+            if (slide[1]>0) {
+                if (n[1]>0) {
+                    auto flat = _mm_blend_ps(n,_mm_setzero_ps(),2);
+                    n = _mm_mul_ps(flat,UnkV_RsqrtNR(UnkV_Dot3(flat,flat)));
+                }
+                slide = Project(rest,n);
+            }
+        } else if (preserveLength) {
+            auto side = _mm_setr_ps(slide[2],0,-slide[0],0);
+            slide = _mm_mul_ps(Unk_Length(rest),UnitOr(slide,UnitOr(side,axis)));
+        }
+        if (c->vf_78(0)>Unk_Length(_mm_sub_ps(corrected.m,pos.m))[0]) pos = corrected;
+        if (UnkV_Dot3(direction,slide)[0]<0) slide = Project(slide,direction);
+        remaining = slide;
+        if (Unk_Length(slide)[0]<.0001f) break;
+    }
+    return _mm_sub_ps(_mm_sub_ps(pos.m,start.m),offset);
+}
+
+// @func 0x0007f7130
+void sub_07f7130(Unk_NdPlayerCollision* c)
+{
+    MovementLock guard(c);
+    c->m_162 = false;
+    if (_mm_movemask_ps(_mm_cmpeq_ps(c->m_velocity.m,_mm_setzero_ps()))!=15) {
+        Vec delta = _mm_mul_ps(c->m_velocity.m,_mm_set1_ps(GetProcessDeltaTime()));
+        sub_07f75e0(c,delta,Vec(_mm_setr_ps(0,0,0,1)));
+    }
+    bool standing = sub_07f7850(c,c->sub_07f5b40());
+    sub_07f79d0(c,c->sub_07f5b40(),standing);
+}
+
+// @func 0x0007f75e0
+void sub_07f75e0(Unk_NdPlayerCollision* self, const Unk_Vec4& delta, const Unk_Vec4& rot)
+{
+    self->m_162 = false;
+    Vec pos = _mm_add_ps(self->sub_07f5b40().m,delta.m);
+    Vec rotation = UnkQ_Mul(self->sub_07f5a90().m,rot.m);
+    self->sub_07f5580(pos,rotation);
+}
+
+// @func 0x0007f7850
+bool sub_07f7850(Unk_NdPlayerCollision* c, const Unk_Vec4& pos)
+{
+    c->m_169 = false;
+    if (c->m_43c) {
+        sub_07f9a70(c,pos);
+        return true;
+    }
+    sub_07f9d80(c,pos);
+    return false;
+}
+
+// @func 0x0007f79d0
+void sub_07f79d0(Unk_NdPlayerCollision* c, const Unk_Vec4& pos, bool standing)
+{
+    auto owner = Owner(c);
+    c->m_h1a0 = {};
+    c->m_169 = false;
+    c->m_43c = standing ? StandingGroundCheckGather(c) : FallingGroundCheckGather(c);
+    if (!sub_0a7f180(owner,0x9aa003f4) && !c->m_43c && standing && c->vf_50() && !(c->m_170&0x400000)) {
+        Vec delta = _mm_mul_ps(c->vf_a8().m,_mm_set1_ps(-.25f*owner->vf_1a0()));
+        auto savedNormal = _mm_loadu_ps(reinterpret_cast<float*>(c->pad_50));
+        auto savedHit = c->m_h190;
+        auto savedTime = c->m_17c;
+        float savedValue = c->m_178;
+        bool savedContact = c->m_162;
+        Unk_ProbeFilter28 filter = {0x1000fa};
+        c->vf_30(&filter,pos);
+        auto move = sub_07f6360(c,pos,delta,filter,false,true);
+        _mm_storeu_ps(reinterpret_cast<float*>(c->pad_50),savedNormal);
+        c->m_h190 = savedHit;
+        c->m_17c = savedTime;
+        c->m_178 = savedValue;
+        c->m_162 = savedContact;
+        float limit = c->vf_c8();
+        if (Unk_Length(move.m)[0]<limit*Owner(c)->vf_1a0()) c->m_43c = true;
+    }
+    if (!c->m_167) c->m_43c = true;
+    if (g_1524a70.field_18->field_90.m_deltaTime!=0) c->m_167 = true;
+}
+
+// @func 0x0007f7d70
+void sub_07f7d70(Unk_NdPlayerCollision* c)
+{
+    MovementLock guard(c);
+    c->m_162 = false;
+    {
+        Vec delta = _mm_mul_ps(c->m_velocity.m,_mm_set1_ps(GetProcessDeltaTime()));
+        sub_07f75e0(c,delta,Vec(_mm_setr_ps(0,0,0,1)));
+    }
+    bool standing = sub_07f7850(c,c->sub_07f5b40());
+    sub_07f79d0(c,c->sub_07f5b40(),standing);
+}
+
+// @func 0x0007f8270
+void Unk_NdPlayerCollision::sub_07f8270(const Unk_Vec4& delta, const Unk_Vec4& rot)
+{
+    m_162 = false;
+    sub_07f57c0(sub_07f9220(this,delta,true,false));
+    sub_07f5900(Vec(UnkQ_Mul(sub_07f5a90().m,rot.m)));
+}
+
+// @func 0x0007f8630
+void Unk_NdPlayerCollision::sub_07f8630(const Unk_Vec4& delta, const Unk_Vec4& rot)
+{
+    m_162 = false;
+    sub_07f57c0(sub_07f9220(this,delta,false,false));
+    sub_07f5900(Vec(UnkQ_Mul(sub_07f5a90().m,rot.m)));
+}
+
+// @func 0x0007f89f0
+void Unk_NdPlayerCollision::sub_07f89f0(const Unk_Vec4& delta, const Unk_Vec4& rot)
+{
+    m_162 = false;
+    sub_07f57c0(sub_07f9220(this,delta,true,true));
+    sub_07f5900(Vec(UnkQ_Mul(sub_07f5a90().m,rot.m)));
+}
+
+// @func 0x0007f8d60
+Unk_Vec4 Unk_NdPlayerCollision::sub_07f8d60(const Unk_Vec4& delta)
+{
+    MovementLock guard(this);
+    auto binding = Owner(this)->sub_07cdf80();
+    auto extra = _mm_setzero_ps();
+    if (!binding.IsValid()) extra = _mm_blend_ps(sub_07faff0().m_pos.m,_mm_setr_ps(0,0,0,1),8);
+    auto start = sub_07f5b40();
+    Vec from = _mm_add_ps(start.m,extra);
+    bool standing = sub_07f7850(this,from);
+    Unk_ProbeFilter28 filter = {0x1000fa};
+    vf_30(&filter,start);
+    auto movement = sub_07f6360(this,from,delta,filter,false,false);
+    sub_07f79d0(this,from,standing);
+    return _mm_add_ps(start.m,_mm_add_ps(extra,movement.m));
+}
+
+// @func 0x0007f9220
+Unk_Vec4 sub_07f9220(Unk_NdPlayerCollision* c, const Unk_Vec4& delta, bool finish, bool special)
+{
+    MovementLock guard(c);
+    auto start = c->sub_07f5b40();
+    c->vf_58();
+    bool standing = sub_07f7850(c,c->sub_07f5b40());
+    Unk_ProbeFilter28 filter = {0x1000fa};
+    c->vf_30(&filter,start);
+    auto move = sub_07f6360(c,start,delta,filter,true,false);
+    Vec pos = _mm_add_ps(start.m,move.m);
+    auto correction = sub_07fc360(c,pos,move,filter,special);
+    move.m = _mm_add_ps(move.m,correction.delta.m);
+    sub_07f79d0(c,c->sub_07f5b40(),standing);
+    if (finish) c->vf_60();
+    return _mm_add_ps(start.m,move.m);
+}
+
+// @func 0x0007f9a70
+void sub_07f9a70(Unk_NdPlayerCollision* c, const Unk_Vec4& pos)
+{
+    Unk_CastProbe90 probes[3] = {};
+    auto up = c->vf_a8();
+    float scale = Owner(c)->vf_1a0();
+    float radius = scale*.15f;
+    float slope = c->vf_b8();
+    float height = c->vf_78(0);
+    float extra = height/slope-height;
+    for (auto& probe : probes) {
+        float offset = scale*.2f+radius;
+        probe.m_start = _mm_add_ps(pos.m,_mm_mul_ps(up.m,_mm_set1_ps(offset)));
+        probe.m_dir = _mm_mul_ps(up.m,_mm_set1_ps(-(extra+offset-radius)));
+        probe.m_radius = radius;
+        probe.field_30 = -1;
+        radius *= .5f;
+    }
+    c->pad_165[0] = 0;
+    Unk_ProbeFilter28 filter = {0x10001a};
+    sub_0929d40("",0,"");
+    sub_092a4f0(reinterpret_cast<Unk_CastJob*>(c->m_job290),probes,3,&filter,0x800,7);
+}
+
+// @func 0x0007f9d80
+void sub_07f9d80(Unk_NdPlayerCollision* c, const Unk_Vec4& pos)
+{
+    float scale = Owner(c)->vf_1a0();
+    auto up = c->vf_a8();
+    Vec begin = _mm_add_ps(pos.m,_mm_mul_ps(_mm_mul_ps(up.m,_mm_set1_ps(.4f)),_mm_set1_ps(scale)));
+    Vec dir = _mm_mul_ps(_mm_mul_ps(up.m,_mm_set1_ps(-.4f)),_mm_set1_ps(scale));
+    sub_0929d40("",0,"");
+    Unk_ProbeFilter28 filter = {0x10001a};
+    sub_092a2f0(reinterpret_cast<Unk_CastJob*>(c->m_job360),16,&begin,&dir,scale*.15f,&filter,0x800,7);
+}
+
+// @func 0x0007f9f00
+bool StandingGroundCheckGather(Unk_NdPlayerCollision* c)
+{
+    auto job = reinterpret_cast<Unk_CastJob*>(c->m_job290);
+    c->pad_165[0] = 0;
+    RECON_ASSERT(sub_0937210(job) && (c->m_job290[0x46]&0x20),"m_standingGroundSphereCastJob.IsKicked()",
+                 ND_PLAYER_COLLISION_FILE,"StandingGroundCheckGather",0x3e9);
+    sub_0927f80(job);
+    if (!sub_0937810(job,0,0)) return false;
+    auto point = sub_0937e10(job,0,0);
+    auto normal = Collision::sub_07fcd00(job,0,0);
+    auto up = c->vf_a8();
+    bool grounded = false, regular = false;
+    for (int i=0; i<3; ++i) {
+        if (!sub_0937810(job,i,0)) continue;
+        auto surface = sub_0937ba0(job,i,0);
+        auto target = [&]() {
+            auto hit = sub_0937b40(job,i,0);
+            return Handle(hit.m_rec,hit.m_pid);
+        };
+        if (surface&0x1000) {
+            c->pad_165[0] = 1;
+            c->m_h1a0 = target();
+            grounded = true;
+        }
+        if (surface&0x200000) QuerySurface(c,target(),false);
+        c->m_170 = surface;
+        auto p = sub_0937e10(job,i,0);
+        auto n = Collision::sub_07fcd00(job,i,0);
+        RECON_ASSERT(IsFinite3(n.m),"IsFinite(normal)",ND_PLAYER_COLLISION_FILE,"StandingGroundCheckGather",0x413);
+        float dot = UnkV_Dot3(up.m,n.m)[0];
+        if (!(surface&0x400000)) {
+            regular = true;
+            if (dot>.707f) {
+                c->m_h1a0 = target();
+                grounded = true;
+            }
+        }
+        if (dot>UnkV_Dot3(up.m,normal.m)[0]) { normal = n; point = p; }
+    }
+    if (regular && !grounded) c->m_169 = true;
+    c->m_groundPos = point;
+    c->m_groundNormal = normal;
+    RECON_ASSERT(IsFinite3(point.m),"IsFinite(m_groundPos)",ND_PLAYER_COLLISION_FILE,"StandingGroundCheckGather",0x42d);
+    RECON_ASSERT(IsFinite3(normal.m),"IsFinite(m_groundNormal)",ND_PLAYER_COLLISION_FILE,"StandingGroundCheckGather",0x42e);
+    sub_0937230(job);
+    return grounded;
+}
+
+// @func 0x0007fa630
+bool FallingGroundCheckGather(Unk_NdPlayerCollision* c)
+{
+    Owner(c)->vf_1a0();
+    auto up = c->vf_a8();
+    auto job = reinterpret_cast<Unk_CastJob*>(c->m_job360);
+    RECON_ASSERT(sub_0937210(job) && (c->m_job360[0x46]&0x20),"m_fallingGroundSphereCastJob.IsKicked()",
+                 ND_PLAYER_COLLISION_FILE,"FallingGroundCheckGather",0x450);
+    Unk_951Hit hit = {};
+    hit.fraction = -1;
+    if (sub_092a3a0(job,&hit)<0) {
+        c->m_170 = 0;
+        return false;
+    }
+    c->m_170 = hit.surface;
+    auto handle = Handle(hit.record,hit.pid);
+    if (hit.surface&0x200000) QuerySurface(c,handle,true);
+    if (hit.surface&0x1000) {
+        auto p = Unk_ProcessFromHandle(handle.m_pRec,handle.m_id);
+        c->m_h1a0 = p ? Handle(p->m_pHandle,p->field_8c):Unk_ProcessHandle{};
+        c->pad_165[0] = 1;
+        return true;
+    }
+    c->pad_165[0] = 0;
+    if (UnkV_Dot3(hit.normal.m,up.m)[0]<=.707f || (hit.surface&0x400000)) return false;
+    c->m_h1a0 = handle;
+    c->m_groundPos = hit.point;
+    c->m_groundNormal = hit.normal;
+    return true;
+}
+
+// @func 0x0007faa10
+Locator sub_07faa10(Unk_NdPlayerCollision* c, const Locator& loc, float blend)
+{
+    // Vtable +0xf8. The base header's unresolved void vf_f8() omits
+    // the hidden Locator return pointer, input locator and xmm0 weight.
+    float t = blend/.75f;
+    t = t<0 ? 0:t>1 ? 1:t;
+    auto velocity = c->m_b0.m;
+    if (c->m_160)
+        velocity = _mm_mul_ps(velocity,_mm_set1_ps(expf(-.69314718f*GetProcessDeltaTime()/g_15206f4)));
+    float dt = GetProcessDeltaTime();
+    auto body = c->m_110.ToBody();
+    Vec identity = _mm_setr_ps(0,0,0,1);
+    Vec rotation = identity;
+    __m128 translation;
+    if (body) {
+        auto& old = body->m_locPrev;
+        auto& now = body->m_loc;
+        auto local = UnkQ_InvRotate(old.m_rot.m,_mm_sub_ps(loc.m_pos.m,old.m_pos.m));
+        auto world = _mm_add_ps(UnkQ_Rotate(now.m_rot.m,local),now.m_pos.m);
+        translation = _mm_sub_ps(world,loc.m_pos.m);
+        auto q = UnkQ_Mul(UnkQ_Conj(old.m_rot.m),now.m_rot.m);
+        rotation = _mm_mul_ps(q,UnkV_RsqrtNR(UnkV_Dot4(q,q)));
+    } else translation = _mm_mul_ps(velocity,_mm_set1_ps(dt));
+    auto base = _mm_mul_ps(velocity,_mm_set1_ps(GetProcessDeltaTime()));
+    auto pos = _mm_add_ps(base,_mm_mul_ps(_mm_set1_ps(t),_mm_sub_ps(translation,base)));
+    auto rot = sub_0cd19b0(identity,rotation,Vec(_mm_set1_ps(t)));
+    return sub_07fae60(c,Locator(_mm_blend_ps(pos,_mm_setzero_ps(),8),rot.m));
+}
+
+// @func 0x0007fae60
+Locator sub_07fae60(Unk_NdPlayerCollision* c, const Locator& movement)
+{
+    float y = movement.m_pos.m[1];
+    if (y<0) {
+        float yVel = c->m_b0.m[1]-GetProcessDeltaTime()*10;
+        float allowed = yVel*GetProcessDeltaTime();
+        float factor = (y<allowed ? allowed:y)*UnkV_RecipNR(_mm_set1_ps(y))[0];
+        c->m_150 = factor<0 ? 0 : factor>1 ? 1:factor;
+    } else c->m_150 = 1;
+    Vec weight = _mm_set1_ps(c->m_150);
+    auto pos = _mm_blend_ps(_mm_mul_ps(movement.m_pos.m,weight.m),_mm_setzero_ps(),8);
+    auto rot = sub_0cd19b0(Vec(_mm_setr_ps(0,0,0,1)),movement.m_rot,weight);
+    return Locator(pos,rot.m);
+}
+
+// @func 0x0007faff0
+Locator Unk_NdPlayerCollision::sub_07faff0() const
+{
+    // The existing const declaration hides a write to +0x150 by the
+    // downward-motion clamp. Preserve the observed side effect.
+    auto c = const_cast<Collision*>(this);
+    auto& frame = Owner(c)->m_boundFrame;
+    if (frame.IsValid()) return sub_07fae60(c,frame.sub_0a7c430());
+    float t = sub_07fb2e0();
+    auto loc = frame.GetLocatorWs();
+    using Motion = Locator(*)(Collision*,const Locator&,float);
+    return (*reinterpret_cast<Motion**>(c))[0xf8/8](c,loc,t);
+}
+
+// @func 0x0007fb580
+void Unk_NdPlayerCollision::vf_40()
+{
+    if (m_16a) return;
+    auto owner = Owner(this);
+    float distance = vf_18() ? 1.5f:.6f;
+    if (!sub_0a7f280(owner) && owner->vf_b0().m_value<60) distance = 10;
+    TraceParent(owner);
+    auto ignore = Unk_ProcessFromHandle(m_h140.m_pRec,m_h140.m_id);
+    Unk_ProbeFilter28 filter = {0x10001a};
+    if (ignore) {
+        filter.field_10 = ignore->m_pHandle;
+        filter.field_18 = ignore->field_8c;
+    }
+    Vec start = _mm_add_ps(sub_07f5b40().m,_mm_setr_ps(0,.5f,0,.5f));
+    Vec dir = _mm_setr_ps(0,-.25f-distance,0,0);
+    sub_0929d40("",0,"");
+    sub_092a240(reinterpret_cast<Unk_CastJob*>(m_job1c0),&start,&dir,.5f,&filter,0x800,7);
+}
+
+// @func 0x0007fb910
+void Unk_NdPlayerCollision::vf_48()
+{
+    // GatherUpdateOnExternal
+    if (m_16a) { m_16a = false; return; }
+    auto job = reinterpret_cast<Unk_CastJob*>(m_job1c0);
+    if (!sub_0937210(job) || !(m_job1c0[0x46]&0x20)) vf_40();
+    auto owner = Owner(this);
+    vf_18();
+    if (!sub_0a7f280(owner)) owner->vf_b0();
+    TraceParent(owner);
+    Unk_951Hit hit = {};
+    hit.fraction = -1;
+    RECON_ASSERT(sub_0937210(job) && (m_job1c0[0x46]&0x20),"m_onExternalSphereCastJob.IsKicked()",
+                 ND_PLAYER_COLLISION_FILE,"GatherUpdateOnExternal",0x262);
+    float t = sub_092a3a0(job,&hit);
+    auto h = Handle(hit.record,hit.pid);
+    if (Unk_ProcessFromHandle(h.m_pRec,h.m_id)!=sub_07fbf60()) m_161 = false;
+    if (hit.surface&0x200000) return;
+    auto obj = static_cast<NdGameObject*>(Unk_ProcessFromHandle(h.m_pRec,h.m_id));
+    if (obj && !uint8_t(obj->vf_588())) {
+        vf_20(owner);
+        return;
+    }
+    // +0x38 holds the raw body pointer here, not a handle table slot.
+    auto body = hit.body.m_pBody;
+    if (!body && m_43c) {
+        vf_20(owner);
+    } else if (body && owner->sub_07cdf80().m_handle.ToBody()!=body) {
+        Unk_Binding binding(body);
+        owner->vf_1b0(reinterpret_cast<U64>(&binding));
+    }
+    if (t<0) return;
+    SetFormerBody(this,body,"GatherUpdateOnExternal",0x29b);
+    if (obj) {
+        auto notify = [&](uint32_t event) {
+            Unk_BoxedValue answer = {}, args[4] = {};
+            sub_0a71ca0(&answer,nullptr,0,event,obj->m_pHandle,obj->field_8c,args,args+1,args+2,args+3);
+        };
+        notify(0x52c71c60);
+        if (!m_161) {
+            notify(0xf4b3dd96);
+            m_161 = true;
+        }
+    }
+}
+
+// @func 0x0007fc010
+void SetHangingOnObject(Unk_NdPlayerCollision* c, RigidBody* body)
+{
+    auto owner = Owner(c);
+    Unk_Binding binding(body ? body:c->m_180.ToBody());
+    owner->vf_1b0(reinterpret_cast<U64>(&binding));
+    if (body) SetFormerBody(c,body,"SetHangingOnObject",0x2b7);
+}
+
+// @func 0x0007fc1e0
+void FullyDettachFromHangingObject(Unk_NdPlayerCollision* c)
+{
+    auto owner = static_cast<NdGameObject*>(Owner(c));
+    auto binding = sub_07e5570(owner);
+    owner->vf_1b0(reinterpret_cast<U64>(&binding));
+    SetFormerBody(c,nullptr,"FullyDettachFromHangingObject",0x2c3);
+}
+
+// @func 0x0007fc360
+Unk_PlayerGroundMove sub_07fc360(Unk_NdPlayerCollision* c, const Unk_Vec4& pos, const Unk_Vec4& move, const Unk_ProbeFilter28& filter, bool special)
+{
+    auto owner = Owner(c);
+    float scale = owner->vf_1a0();
+    float slope = c->vf_b8();
+    float radius = c->vf_78(0);
+    float speed = c->vf_c0();
+    float dt = GetProcessDeltaTime();
+    float drop = scale*4.9f*(dt*dt)-dt*(speed<0 ? speed:0)+move.m[1];
+    if (drop<0) drop = 0;
+    float limit = scale*(radius/slope-radius);
+    if (!special) {
+        auto flat = _mm_blend_ps(move.m,_mm_setzero_ps(),10);
+        limit = sqrtf(1-slope*slope)/slope*Unk_Length(flat)[0];
+        if (limit<drop) limit = drop;
+    }
+    Vec down = _mm_setr_ps(0,-limit,0,0);
+    auto& frame = owner->m_boundFrame;
+    auto offset = _mm_setr_ps(0,radius,0,0);
+    auto right = UnkQ_Rotate(frame.GetLocatorWs().m_rot.m,_mm_setr_ps(1,0,0,0));
+    offset = _mm_add_ps(offset,_mm_mul_ps(right,_mm_set1_ps(c->vf_80())));
+    auto forward = UnkQ_Rotate(frame.GetLocatorWs().m_rot.m,_mm_setr_ps(0,0,1,0));
+    offset = _mm_add_ps(offset,_mm_mul_ps(forward,_mm_set1_ps(c->vf_88())));
+    Vec start = _mm_add_ps(pos.m,offset);
+    bool touched = false;
+    for (int pass=0; pass<5; ++pass) {
+        alignas(16) uint8_t storage[0xd0];
+        auto job = reinterpret_cast<Unk_CastJob*>(storage);
+        sub_0936f00(job);
+        auto bytes = sub_0936f90(job,1,1,2);
+        float t = -1;
+        Vec point = start, normal = _mm_setzero_ps();
+        uint64_t flags = 0;
+        {
+            ScopedTempAllocator temp("",0,"");
+            sub_0936fc0(job,1,1,2,1,sub_0c810b0(bytes,16),bytes);
+            sub_0937270(job,0,&start,&down,1.f);
+            sub_09372b0(job,0,radius);
+            sub_09375a0(job,0,&filter);
+            sub_09370e0(job,"",0,"",0);
+            sub_0927f80(job);
+            if (sub_09377f0(job,0)) {
+                normal = sub_0937ab0(job,0,0);
+                t = sub_0937970(job,0,0).m[0];
+                flags = sub_0937ba0(job,0,0);
+                point = sub_0937e10(job,0,0);
+                sub_0937b40(job,0,0);
+            }
+        }
+        sub_0927c10(job);
+        if (t<0) {
+            float left = drop-(fabsf(limit)-Unk_Length(down.m)[0]);
+            auto dir = UnitOr(down.m,_mm_setzero_ps());
+            start.m = _mm_add_ps(start.m,_mm_mul_ps(dir,_mm_set1_ps(left>0 ? left:0)));
+            break;
+        }
+        touched = true;
+        start.m = _mm_add_ps(start.m,_mm_mul_ps(down.m,_mm_set1_ps(t)));
+        down.m = _mm_mul_ps(down.m,_mm_set1_ps(1-t));
+        if (down.m[1]>=0) break;
+        if ((!(flags&0x400000) && normal.m[1]>slope) || (flags&0x1000)) {
+            c->m_groundPos = point;
+            c->m_groundNormal = normal;
+            break;
+        }
+        float y = -Unk_Length(down.m)[0];
+        down = Project(_mm_setr_ps(0,y,0,0),normal.m);
+        if (down.m[1]<y) down.m[1] = y;
+        if (Unk_Length(down.m)[0]<.0001f) break;
+    }
+    return {Vec(_mm_sub_ps(_mm_sub_ps(start.m,pos.m),offset)),touched};
+}
+
+// @func 0x0007fce40
+Unk_Vec4 sub_07fce40(Unk_NdPlayerCollision* c, const Unk_Vec4* from, const Unk_Vec4* to, bool preserveLength, bool keepFilter, Process* ignore, bool callbacks)
+{
+    MovementLock guard(c);
+    if (callbacks) c->vf_58();
+    bool standing = sub_07f7850(c,*from);
+    c->m_h120 = ignore ? Handle(ignore->m_pHandle,ignore->field_8c):Unk_ProcessHandle{};
+    Vec delta = _mm_sub_ps(to->m,from->m);
+    Unk_ProbeFilter28 filter = {0x1000fa};
+    c->vf_30(&filter,*from);
+    auto move = sub_07f6360(c,*from,delta,filter,preserveLength,keepFilter);
+    Vec pos = _mm_add_ps(from->m,move.m);
+    auto correction = sub_07fc360(c,pos,move,filter,false);
+    move.m = _mm_add_ps(move.m,correction.delta.m);
+    sub_07f79d0(c,*from,standing);
+    c->m_h120 = {};
+    if (callbacks) c->vf_60();
+    return _mm_add_ps(from->m,move.m);
+}
+
+// @func 0x0007fd1a0
+Unk_Vec4 sub_07fd1a0(Unk_NdPlayerCollision* c, const Unk_Vec4* from, const Unk_Vec4* to, bool keepFilter, Process* ignore)
+{
+    MovementLock guard(c);
+    bool standing = sub_07f7850(c,*from);
+    c->m_h120 = ignore ? Handle(ignore->m_pHandle,ignore->field_8c):Unk_ProcessHandle{};
+    Vec delta = _mm_sub_ps(to->m,from->m);
+    Unk_ProbeFilter28 filter = {0x1000fa};
+    c->vf_30(&filter,*from);
+    auto move = sub_07f6360(c,*from,delta,filter,false,keepFilter);
+    c->m_h120 = {};
+    sub_07f79d0(c,*from,standing);
+    return _mm_add_ps(from->m,move.m);
+}
+
+// @func 0x0007fd5f0
+void sub_07fd5f0(Unk_NdPlayerCollision* c)
+{
+    if (c->m_158==0) return;
+    auto owner = Owner(c);
+    if (owner->sub_07cdf20()) {
+        auto& frame = owner->m_boundFrame;
+        auto delta = _mm_blend_ps(frame.sub_0a7c430().m_pos.m,_mm_setr_ps(0,0,0,1),8);
+        Vec pos = _mm_sub_ps(frame.GetLocatorWs().m_pos.m,delta);
+        owner->sub_07cde20(pos);
+        sub_0a6dec0(&c->m_110,owner->sub_07cdf20());
+    }
+    owner->vf_1a8(0);
+}
+
+// @func 0x0007fd780
+void Unk_NdPlayerCollision::vf_98()
+{
+    if (GetProcessDeltaTime()>0) {
+        auto owner = Owner(this);
+        auto& frame = owner->m_boundFrame;
+        Vec identity = _mm_setr_ps(0,0,0,1);
+        auto velocity = [&](const Locator& movement) {
+            auto delta = _mm_blend_ps(movement.m_pos.m,identity.m,8);
+            return _mm_mul_ps(delta,UnkV_RecipNR(_mm_set1_ps(GetProcessDeltaTime())));
+        };
+        if (owner->sub_07cdf20()) {
+            m_b0 = velocity(frame.sub_0a7c430());
+            m_c0 = frame.sub_0a7c430().m_rot;
+            m_d0 = identity;
+        } else {
+            m_154 = sub_07fb2e0();
+            using Motion = Locator(*)(Collision*,const Locator&,float);
+            Locator loc = m_10;
+            auto move = (*reinterpret_cast<Motion**>(this))[0xf8/8](this,loc,m_154);
+            m_b0 = velocity(move);
+            m_c0 = move.m_rot;
+            m_d0 = move.m_rot;
+        }
+        m_10 = frame.GetLocatorWs();
+    }
+    sub_0a6dec0(&m_180,nullptr);
+}
+
+// @func 0x0007fdcf0
+int sub_07fdcf0(const Unk_NdPlayerCollision* c, char* out, int size)
+{
+    uint64_t surface = c->m_170;
+    unsigned index = uint8_t(surface);
+    const char* name = index<=0x48 ? g_1519620[index]:"invalid-data";
+    char flags[256];
+    sub_08eb290(&surface,flags,sizeof(flags));
+    return snprintf(out,size-1,"%s (%s)",name,flags[0] ? flags:"");
 }

@@ -13,22 +13,13 @@
 //   Unk_PlayerScript  the Player state "Script" (record g_15e1938 registered as 'Player' /
 //                'Script', priority 2; 0x20 bytes, vtable 0x14b8b60).
 //
-// Not reconstructed (claims released, UNRESOLVED):
-//   0x492d20 Unk_14b89f8::vf_60 (2976 bytes; HookExitScriptState by its log text): exit of the
-//            script state choosing the player's next state from many player vtable slots, joint
-//            locators and quaternion maths;
-//   0x4938d0 Unk_14b89f8::HookFadeToState (1592 bytes): builds move actions of five classes of
-//            other TUs (vtables 0x14b9008, 0x14b9048, 0x14b9088, 0x14b92d0, 0x14b8b20; 0x14b9260
-//            node) and a 0xd0-byte fade parameter block (sub_06fa6c0 / sub_06fa920);
-//   0x493f10 Unk_14b89f8::vf_70: the body is a bare `ret`, but SsAnimate declares the slot bool;
-//   0x494120 / 0x494130 Unk_14b8ae0 destructor pair (see unk/game-player.h);
-//   0x4942b0, 0x4942c0, 0x4943a0: the move action with vtable 0x14b8b20 (slots 0x4942b0,
-//            0x4582a0, 0x4582b0, 0x4942c0, 0x4582d0, 0x47acd0) whose base class lives in other TUs,
-//            and its turn helper (acosf / _FSin spring).
+// TU 478 additions include HookExitScriptState (log at 0x492d37) and the fade dispatcher.
+// The controller destructor slots and script turn action are defined below.
 //
 // Names with evidence: GetController, GetPlayerScriptInfo, GetLookatScriptInfo,
 // GetPlayerJointLocator, Update, m_pPlayer (assert strings); Player / Script (state registration).
 #include <stddef.h>
+#include <math.h>
 #include <stdint.h>
 
 #include "unk/assert.h"
@@ -48,7 +39,9 @@
 #include "unk/gamelib-player.h"   // MoveActionController, sub_07be490, sub_07be4e0
 #include "unk/game-player.h"      // Unk_14b8960, Unk_14b89f8, Unk_14b8ae0, Unk_PlayerStateBase
 
+#include "unk/player-script-turn.h"
 void* operator new(size_t size);
+void* operator new(size_t, void*);
 
 #define PLAYER_SCRIPT_FILE "c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/player/player-script.cpp"
 
@@ -606,3 +599,338 @@ static void RegisterStates()
                 StringToStringId("Script", true), 2);
 }
 static struct Unk_Init478 { Unk_Init478() { RegisterStates(); } } s_init478;
+
+
+// @func 0x00493f10 sym=_ZN11Unk_14b89f85vf_70Ev
+void sub_0493f10(Unk_14b89f8*) {}
+
+// @func 0x00494120
+void Unk_14b8ae0::vf_00() {}
+
+// @func 0x00494130
+void Unk_14b8ae0::vf_08() { ::operator delete(this); }
+
+// @func 0x004942b0
+void Unk_CommonMoveC::vf_00(Character*) {}
+
+// @func 0x004942c0
+void Unk_ScriptTurn::vf_18(Character* p)
+{
+    Unk_14b92e0::vf_18(p);
+    auto dir = sub_07be3d0((Unk_PlayerJoypad*)((U8*)p + 0x1cb0), 0);
+    auto length = UnkV_SafeSqrt(UnkV_Dot3(dir.m, dir.m));
+    if (UnkV_AllTrue(_mm_cmpgt_ps(length, _mm_setzero_ps())))
+        p->sub_07cded0(sub_0c6e0b0(turn(p, dir)));
+}
+
+static __m128 scriptAxis478(Character* p, bool right)
+{
+    auto q = p->m_boundFrame.GetLocatorWs().m_rot.m;
+    float x = q[0], y = q[1], z = q[2], w = q[3];
+    if (right) {
+        auto axis = _mm_setr_ps(-(y*y+z*z), x*y+w*z, x*z-w*y, x*y+w*z);
+        return axis + axis + _mm_setr_ps(1,0,0,0);
+    }
+    auto axis = _mm_setr_ps(x*z+w*y, y*z-w*x, -(x*x+y*y), y*z-w*x);
+    return axis + axis + _mm_setr_ps(0,0,1,0);
+}
+
+// @func 0x004943a0
+Unk_Vec4 Unk_ScriptTurn::turn(Character* p, Unk_Vec4& dir)
+{
+    auto dot = UnkV_Dot3(scriptAxis478(p, false), dir.m);
+    float angle = acosf(_mm_min_ss(_mm_max_ss(dot, _mm_set_ss(-1)), _mm_set_ss(1))[0]);
+    float rate = frequency;
+    float dt = GetProcessDeltaTime(), t = rate * dt;
+    float decay = 1.f / (1.f + t + t*(t*.48f) + t*(t*(t*.235f)));
+    float step = dt * (angle * rate + velocity);
+    float remaining = (angle + step) * decay;
+    velocity = (velocity - rate * step) * decay;
+    float side = UnkV_Dot3(scriptAxis478(p, true), dir.m)[0];
+    float limit = angle - 12.566371f * GetProcessDeltaTime();
+    float half = (angle - (remaining > limit ? remaining : limit)) * (side > 0 ? .5f : -.5f);
+    float sine = _FSin(half, 0);
+    auto rot = _mm_setr_ps(0, sine, 0, _FSin(half, 1));
+    rot = rot * UnkV_RsqrtNR(UnkV_Dot4(rot, rot));
+    auto v = scriptAxis478(p, false);
+    auto shift = [](__m128 a) { return _mm_permute_ps(a, 9); };
+    auto raw = shift(v)*rot - v*shift(rot);
+    auto cross = shift(raw);
+    auto delta = UnkV_Splat3(rot)*cross + shift(rot*shift(cross) - shift(rot*raw));
+    auto result = v + (delta + delta);
+    dir.m = UnkV_NormalizeOr(result, UnkV_Dot3(result, result), _mm_setr_ps(0,0,1,0));
+    return dir;
+}
+
+static void scriptSelection478(Character* p, U32 choice)
+{
+    auto ctrl = [p]() { return UNK_AT(void*, p, 0x1088); };
+    auto select = [ctrl](bool b) {
+        auto* c = ctrl();
+        UNK_VCALL(void, c, b ? 0x278 : 0x270)(c);
+    };
+    switch (choice) {
+    case 0: {
+        U32 type = sub_04a12f0(p);
+        select(type == 4 || type == 1);
+        break;
+    }
+    case 1: select(true); break;
+    case 2: case 3: case 4: case 5: {
+        select(true);
+        auto* c = ctrl();
+        UNK_VCALL(void, c, choice < 4 ? 0x78 : 0x80, bool)(c, !(choice & 1));
+        break;
+    }
+    case 6: {
+        auto* c = ctrl();
+        UNK_VCALL(void, c, 0x388, float)(c, -1.f);
+        break;
+    }
+    case 7: select(sub_04a12f0(p) == 8); break;
+    }
+}
+
+// @func 0x004938d0
+bool Unk_14b89f8::HookFadeToState(const Unk_SsAnimateRequest& req, StringId32 stateId,
+                                   bool, const BoundFrame* ref, U32* handle)
+{
+    sub_07f4e80(0, true);
+    CreateAction(0);
+    auto* p = (Character*)GetOwner();
+    auto* layer = sub_09fa100(sub_07dcc00(p), 0x7339d08c);
+    if (req.field_58) sub_04a4b50(p, req.field_58);
+    Unk_CommonMove* move;
+    switch (req.field_3c) {
+    case 1:
+        if (ref) {
+            auto* m = new Unk_14b9058;
+            m->m_08 = m->m_09 = true;
+            move = m;
+        } else move = new Unk_14b92e0;
+        break;
+    case 2: {
+        // The shared declaration omits byte 8. Keep the 16-byte allocation and original vtable.
+        void* storage = ::operator new(0x10);
+        move = new (storage) Unk_14b9098;
+        UNK_AT(U8, storage, 8) = 0;
+        break;
+    }
+    case 3: move = new Unk_ScriptTurn(req.field_5c); break;
+    default: move = new Unk_14b9018; break;
+    }
+    sub_07f4cd0(0, new Unk_CommonAction(move, new Unk_14b8f30(stateId), nullptr));
+    scriptSelection478(p, U32(req.field_48));
+    sub_09ce110(layer, 2);
+    bool snapshot = sub_09fbd50(sub_09fad80(sub_07dcc00(p)))->sub_09b7080();
+    U32 count = layer->m_numInstances;
+    I32 available = I32(count - sub_09fbc70(layer));
+    U32 instance;
+    if (!(req.m_flags & 0x10000) && ref && !snapshot &&
+        sub_075d3e0(&req) != 0 && available >= 2) {
+        alignas(16) U8 storage[sizeof(Unk_DoubleApBlend)];
+        auto* blend = (Unk_DoubleApBlend*)storage;
+        float start = req.m_fadeIn;
+        float fade = sub_075d3e0(&req);
+        // R8D and R9D are both 2 at 0x493d26, despite the shared bool declaration.
+        sub_06fa6c0(blend, stateId, 3, *ref, start, fade, sub_075d3e0(&req), 0.f, 2, 2);
+        blend->m_f0 = (req.m_flags & 0x1000) != 0;
+        blend->m_04 = req.m_animId;
+        sub_06fa920(blend, p);
+        instance = blend->m_18;
+    } else {
+        float start = req.m_fadeIn;
+        float duration = sub_075d3e0(&req);
+        Unk_AnimFadeParams fade;
+        fade.m_a0 = 0;
+        fade.m_a4 = start;
+        fade.m_a8 = duration;
+        fade.m_c8 = 1;
+        fade.m_c9_2 = (req.m_flags & 0x1000) != 0;
+        if (ref) fade.m_apRef = *ref;
+        fade.m_hasApRef = ref != nullptr;
+        fade.m_c9_9 = 0;
+        instance = sub_09cd0d0(layer, stateId, &fade);
+    }
+    if (req.m_fadeIn == 0 || sub_075d3e0(&req) == 0) {
+        void* c = UNK_AT(void*, p, 0x10a0);
+        UNK_VCALL(void, c, 0x160)(c);
+    }
+    U32 invalid = g_1156a40;
+    *handle = instance;
+    if (instance == invalid) return false;
+    if (req.field_58) sub_04a4b50(p, req.field_58);
+    else sub_04a4120(p);
+    auto bind = UNK_VCALL(void, p, 0x1b0, const Unk_Binding*);
+    if (ref) bind(p, ref);
+    else {
+        Unk_Binding identity;
+        bind(p, &identity);
+    }
+    return true;
+}
+
+template<class R, class... A>
+static R scriptCall478(void* self, U32 offset, A... args)
+{
+    return ((R(*)(void*, A...))(*(void***)self)[offset / 8])(self, args...);
+}
+
+// Evaluate the clip's edge marker in world space. If the clip has no marker,
+// the caller uses the two skeleton joints instead.
+static bool scriptMarker478(Character* p, Locator& loc)
+{
+    auto* layer = sub_09fad80(sub_07dcc00(p));
+    auto* current = layer ? sub_09fbd50(layer) : nullptr;
+    U32 marker = 0x4f49d51d;
+    alignas(16) Unk_AnimEvalResult result;
+    if (!current || !current->sub_09b6a50(&marker, 1, &result, false, nullptr, false)) return false;
+    auto world = p->m_boundFrame.GetLocatorWs();
+    auto local = _mm_loadu_ps((float*)(result.m_bytes + 0x10));
+    auto point = _mm_loadu_ps((float*)(result.m_bytes + 0x20));
+    auto q = world.m_rot.m;
+    auto shift = [](__m128 v) { return _mm_permute_ps(v, 9); };
+    auto raw = shift(point)*q - point*shift(q);
+    auto cross = shift(raw);
+    auto delta = UnkV_Splat3(q)*cross + shift(q*shift(cross) - shift(q*raw));
+    loc.m_pos.m = (point + (delta + delta)) + world.m_pos.m;
+    auto neg = _mm_setzero_ps() - q;
+    auto qx = _mm_shuffle_ps(q, neg, 0x1b);
+    auto qy = _mm_castpd_ps(_mm_permute_pd(_mm_castps_pd(_mm_blend_ps(neg, q, 9)), 1));
+    auto qz = _mm_permute_ps(_mm_blend_ps(neg, q, 10), 0xb1);
+    loc.m_rot.m = UnkV_Splat2(local)*qz + (UnkV_Splat1(local)*qy +
+                  (UnkV_Splat3(local)*q + UnkV_Splat0(local)*qx));
+    return true;
+}
+
+static bool scriptEdge478(Character* p, BoundFrame& ref, bool& hasRef)
+{
+    Locator loc;
+    bool marker = scriptMarker478(p, loc);
+    if (!marker) loc = GetPlayerJointLocator(p, 0xb38b9be7);
+    BoundFrame frame;
+    Unk_FeatureEdgeHit hit{{nullptr, nullptr}};
+    auto q = marker ? loc.m_rot.m : p->m_boundFrame.GetLocatorWs().m_rot.m;
+    float x = q[0], y = q[1], z = q[2], w = q[3];
+    auto axis = _mm_setr_ps(x*z+w*y, y*z-w*x, -(x*x+y*y), y*z-w*x);
+    Unk_Vec4 forward = axis + axis + _mm_setr_ps(0,0,1,0);
+    if (!marker) q = p->m_boundFrame.GetLocatorWs().m_rot.m;
+    x = q[0]; y = q[1]; z = q[2]; w = q[3];
+    Unk_Vec4 up = _mm_setr_ps(0,1,0,0);
+    if (UNK_AT(U32, g_15f5110, 0x110)) {
+        auto v = _mm_setr_ps(x*y-w*z, -(x*x+z*z), y*z+w*x, -(x*x+z*z));
+        up.m = (v+v) + up.m;
+    }
+    for (int attempt = 0; attempt < 2; ++attempt) {
+        if (attempt) {
+            if (!marker) loc = GetPlayerJointLocator(p, 0xd4535);
+            up.m = _mm_setr_ps(0,1,0,0);
+        }
+        if (!sub_0496650(UNK_AT(void*, p, 0x1e08), &loc.m_pos, &frame, &hit, &forward, &up, 1.5f))
+            continue;
+        UNK_AT(Unk_FeatureEdgeRef, p, 0x24f0) =
+            Unk_FeatureEdgeRef(hit.m_ref.m_handle.ToBody(), hit.m_ref.m_pSrcEdge);
+        UNK_AT(Unk_Vec4, p, 0x2510) = hit.m_point;
+        auto& edge = UNK_AT(BoundFrame, p, 0x2490);
+        edge = frame;
+        if (!attempt) {
+            ref = frame;
+            hasRef = true;
+            float size = scriptCall478<float>(p, 0x1a0);
+            auto world = edge.GetLocatorWs();
+            if (sub_0449be0(p, &world, size)) {
+                UNK_AT(float, sub_09fa7b0(sub_07dcc00(p)), 0x84) = 1.f;
+                scriptCall478<void>(UNK_AT(void*, p, 0x10a0), 0x180);
+            }
+        }
+        scriptCall478<void>(p, 0xa38);
+        return true;
+    }
+    return false;
+}
+
+// @func 0x00492d20
+void Unk_14b89f8::vf_60()
+{
+    sub_075e760(0, "Player-fullbody: HookExitScriptState.\n");
+    m_298 = false;
+    auto* p = (Character*)GetOwner();
+    if (m_request.field_58) sub_04a4120(p);
+    if (sub_0a7f180(p, 0x06074763) || sub_0a7f1e0(p, 0x06074763)) return;
+    Unk_SsAnimateRequest req = m_request;
+    req.m_pending = false;
+    I32 mode = req.field_34;
+    BoundFrame ref;
+    if (scriptCall478<bool>(UNK_AT(void*, p, 0x3e8), 0x28)) {
+        if (!scriptCall478<void*>(p, 0x9d8) || scriptCall478<bool>(scriptCall478<void*>(p, 0x9d8), 0x28)) {
+            if (!sub_0a7f180(p, 0x4f875693)) {
+                scriptCall478<void>(UNK_AT(void*, p, 0x10e8), 0x80, true, -1.f);
+                return scriptCall478<void>(p, 0x9f0);
+            }
+        } else if (!sub_0a7f180(p, 0x8934fe7e) && !sub_0a7f180(p, 0x9aa003f4)) {
+            return scriptCall478<void>(p, 0xa08);
+        }
+    }
+    if (sub_0a7f1e0(p, 0x8170e17c) || sub_0a7f180(p, 0x8170e17c) ||
+        sub_0a7f1e0(p, 0x5abc2b77)) return;
+    bool hasRef = false;
+    bool edge = false;
+    switch (mode) {
+    case 3:
+        edge = scriptEdge478(p, ref, hasRef);
+        if (!edge) mode = 1;
+        break;
+    case 4: case 18: case 19: case 20: case 21:
+        scriptCall478<void>(UNK_AT(void*, UNK_AT(void*, this, 0x288), 0x1190), 0x108,
+                            mode, req.field_20, req.m_fadeOut);
+        return scriptCall478<void>(p, 0xac0);
+    case 7: return;
+    case 8: return scriptCall478<void>(p, 0xa60);
+    case 10: case 11:
+        if (scriptCall478<bool>(UNK_AT(void*, p, 0x1180), 0x48, 0, mode == 11))
+            return scriptCall478<void>(p, 0xab0);
+        break;
+    case 12:
+        if (scriptCall478<bool>(UNK_AT(void*, p, 0x1150), 0x38, req.m_fadeOut))
+            return scriptCall478<void>(p, 0xa80);
+        break;
+    case 13: return sub_04b0b80(p);
+    case 15: if (sub_04b0b90(p, true)) return; break;
+    }
+    U32 state = 0x2113723f;
+    if (!edge) {
+        auto* ctrl = UNK_AT(void*, p, 0x1088);
+        scriptCall478<void>(ctrl, 0x178, scriptCall478<U32>(ctrl, 0x88));
+        sub_04b1590(p);
+        auto* move = (Unk_PlayerMoveMode*)((U8*)p + 0x2528);
+        sub_04740f0(move, false);
+        sub_0472bc0(move, true);
+        sub_04724c0(move, sub_0472ec0(move));
+        state = mode ? 0x41c84248 : 0;
+        if (mode == 2 || mode == 17) {
+            if (mode == 2)
+                sub_04740f0(move, sub_07be4e0((Unk_PlayerJoypad*)((U8*)p+0x1cb0), 0x30765b5b, false));
+            else sub_0473160(move, true, false);
+            sub_0472bc0(move, true);
+            sub_04724c0(move, sub_0472860(move));
+            if (mode == 2) {
+                m_298 = true;
+                state = 0x9c07ca40;
+            }
+        }
+    }
+    float start = req.m_fadeOut;
+    auto* layer = (Unk_AnimStateLayer*)sub_075d840();
+    if (!state || !layer) return;
+    sub_09ce110(layer, 2);
+    float duration = sub_075d400(&req);
+    Unk_AnimFadeParams fade;
+    fade.m_a0 = 0;
+    fade.m_a4 = start;
+    fade.m_a8 = duration;
+    fade.m_c8 = req.field_20;
+    if (hasRef) fade.m_apRef = ref;
+    fade.m_hasApRef = hasRef;
+    fade.m_c9_9 = 0;
+    sub_09cd0d0(layer, state, &fade);
+}

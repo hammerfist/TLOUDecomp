@@ -18,6 +18,8 @@
 #include "unk/gamelib-player.h" // MoveActionController
 
 class Character;
+class Process;
+struct Unk_DMenu;
 class Unk_MoveAction;
 
 // The controller the jump virtuals receive (rsi).  A move action controller (CreateAction
@@ -31,10 +33,9 @@ class Unk_JumpController : public MoveActionController
 // Jump description interface.  43 virtual slots [V vtables 0x14bf908 (TU 564) and 0x14bfa98
 // (TU 565)]; the abstract interface's own vtable is not in the image (its constructor is inline
 // and its vtable store is dead).  Slots 0x20 and 0x30 are pure in 0x14bf908 (__cxa_pure_virtual
-// 0x1086010).  Default bodies shared by the vtables (TU 564, not reconstructed): 0x28 0x57ef10
+// 0x1086010).  Default bodies shared by the vtables (TU 564): 0x28 0x57ef10
 // (empty), 0x38 0x57ef20 (zero vector), 0x58 0x57ef70 (true), 0x78 0x57ef80 (false), and
-// 0x57ef90.. for the later slots.  Signatures of slots not reconstructed are UNRESOLVED (declared
-// as void()).  Data: 0x20 bytes [I] (TU 564's class keeps an object pointer at +0x20).
+// 0x57ef90.. for the later slots.  Unused arguments and types of constant return slots remain inferred.  Data: 0x20 bytes [I] (TU 564's class keeps an object pointer at +0x20).
 class Unk_PlayerJump
 {
 public:
@@ -45,7 +46,7 @@ public:
     virtual void     vf_10(intptr_t delta, uintptr_t lo, uintptr_t hi);  // +0x10 relocate [V 0x57eda0]
     virtual void     vf_18(Unk_JumpController* pCtrl);                   // +0x18
     virtual void     vf_20(Unk_JumpController* pCtrl) = 0;               // +0x20
-    virtual void     vf_28();                                            // +0x28
+    virtual void     vf_28(Unk_JumpController*);                                            // +0x28
     virtual bool     vf_30(Unk_JumpController* pCtrl, const Unk_Vec4& pos, Unk_Vec4* pDir,
                            void** ppEdges, float stick) = 0;             // +0x30 [V 0x57fae0]
     virtual Unk_Vec4 vf_38();                                            // +0x38
@@ -57,33 +58,33 @@ public:
     virtual int32_t  vf_68();                                            // +0x68
     virtual void     GetEdgeData(Unk_FeatureEdgeRef& edge, Locator& edgeLocator);   // +0x70 [N 0x5802e0 assert]
     virtual bool     vf_78();                                            // +0x78
-    virtual void     vf_80();
-    virtual void     vf_88();
-    virtual void     vf_90();
-    virtual void     vf_98();
-    virtual void     vf_a0();
-    virtual void     vf_a8();
-    virtual void     vf_b0();
-    virtual void     vf_b8();
-    virtual void     vf_c0();
-    virtual void     vf_c8();
-    virtual void     vf_d0();
-    virtual void     vf_d8();
-    virtual void     vf_e0();
-    virtual void     vf_e8();
-    virtual void     vf_f0();
-    virtual void     vf_f8();
-    virtual void     vf_100();
-    virtual void     vf_108();
-    virtual void     vf_110();
-    virtual void     vf_118();
-    virtual void     vf_120();
-    virtual void     vf_128();
-    virtual void     vf_130();
-    virtual void     vf_138();
-    virtual void     vf_140();
-    virtual void     vf_148();
-    virtual void     vf_150();                                           // +0x150 last slot
+    virtual bool     vf_80();
+    virtual bool     vf_88();
+    virtual bool     vf_90(Unk_JumpController*, Unk_Vec4);
+    virtual Unk_Vec4 vf_98();
+    virtual bool     vf_a0();
+    virtual bool     vf_a8(void*);
+    virtual void     vf_b0(Unk_DMenu*);
+    virtual uint32_t vf_b8();
+    virtual bool     vf_c0(void** out);
+    virtual bool     vf_c8();
+    virtual bool     vf_d0();
+    virtual bool     vf_d8();
+    virtual bool     vf_e0();
+    virtual void     vf_e8(Process** target, Locator* ap); // [I] outputs at 0x596020
+    virtual bool     vf_f0();
+    virtual float    vf_f8();
+    virtual bool     vf_100(const Unk_Vec4& from, const Unk_Vec4& to, float scale);
+    virtual bool     vf_108(const Unk_Vec4& from, const Unk_Vec4& to, float scale);
+    virtual bool     vf_110(const Unk_Vec4& from, const Unk_Vec4& to, float scale);
+    virtual bool     vf_118(const Unk_Vec4& from, const Unk_Vec4& to, float scale);
+    virtual bool     vf_120(const Unk_Vec4& from, const Unk_Vec4& to, float scale);
+    virtual bool     vf_128(const Unk_Vec4& from, const Unk_Vec4& to, float scale);
+    virtual bool     vf_130();
+    virtual void     vf_138(Unk_JumpController*, const Unk_Vec4&, Unk_Vec4*, void**, float);
+    virtual void     vf_140(float);
+    virtual Process* vf_148();
+    virtual bool     vf_150(Character*, void*);
 
     int32_t     m_kind;    // +0x08 [V] 0x16 for AutoClimbToLadder [I role: jump kind]
     int32_t     m_0c;      // +0x0c [V] 0

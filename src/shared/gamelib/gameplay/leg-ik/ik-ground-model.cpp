@@ -6,9 +6,6 @@
 // and cast a horizontal ray against the hull edges; a hit is transformed back to world space with
 // an inlined affine inverse (cross-product cofactors, reciprocal with one Newton step).
 //
-// Not reconstructed: sub_0966c20 (2546 bytes, the model builder: 20 ray probes through the
-// simple-probe batch API, atan2f, a ListArray<> PushBack, the inverse frame and the hull build).
-//
 // Names with image evidence: CastRayToHull (assert function string).  Everything else keeps
 // placeholders; the types are declared in unk/leg-ik.h.
 #include <stddef.h>
@@ -17,6 +14,7 @@
 
 #include "unk/assert.h"
 #include "unk/leg-ik.h"
+#include "unk/game-object.h"
 #include "unk/ndphys.h"     // sub_0924c90 (simple-probe.cpp: segment vs plane)
 #include "unk/simd-vec.h"
 
@@ -39,8 +37,8 @@ static inline __m128 TransformPoint(const Unk_Mat44& m, __m128 p)
     return _mm_add_ps(v, m.row[3].m);
 }
 
-// Transforms p by the affine inverse of m (inlined at 0x9676c0 and 0x967931).
-static inline __m128 InverseTransformPoint(const Unk_Mat44& m, __m128 p)
+// Inlined at 0x966c20, 0x9676c0 and 0x967931.
+static inline Unk_Mat44 InvertGroundFrame(const Unk_Mat44& m)
 {
     const __m128 r0 = m.row[0].m, r1 = m.row[1].m, r2 = m.row[2].m;
     const __m128 c01 = Cross3(r0, r1);
@@ -60,9 +58,12 @@ static inline __m128 InverseTransformPoint(const Unk_Mat44& m, __m128 p)
     t1 = _mm_mul_ps(t1, invDet);
     t2 = _mm_mul_ps(t2, invDet);
     tr = _mm_add_ps(_mm_mul_ps(tr, invDet), _mm_setr_ps(0.0f, 0.0f, 0.0f, 1.0f));
-    __m128 v = _mm_add_ps(_mm_mul_ps(UnkV_Splat0(p), t0), _mm_mul_ps(UnkV_Splat1(p), t1));
-    v = _mm_add_ps(_mm_mul_ps(UnkV_Splat2(p), t2), v);
-    return _mm_add_ps(tr, v);
+    return {{t0, t1, t2, tr}};
+}
+
+static inline __m128 InverseTransformPoint(const Unk_Mat44& m, __m128 p)
+{
+    return TransformPoint(InvertGroundFrame(m), p);
 }
 
 // Lanes x, y, z are finite (w ignored).
@@ -137,6 +138,107 @@ Unk_IkGroundHit CastRayToHull(const Unk_IkGroundModel* pModel, const Unk_Vec4& s
     }
     result.m_hit = false;
     return result;
+}
+
+// @func 0x00966c20
+void sub_0966c20(Unk_IkGroundModel* model, const Unk_Vec4& start, const Unk_Vec4& end,
+                 const Unk_Vec4& previous)
+{
+    // Cast twenty spheres down along the proposed step at a common starting height.
+    alignas(16) U8 storage[0xd0];
+    auto* job = reinterpret_cast<Unk_CastJob*>(storage);
+    sub_0936f00(job);
+    sub_0936fc0(job, 20, 1, 2, 7, nullptr, 0);
+    Unk_CastProbe90 probes[20] = {};
+    for (int i = 0; i < 20; ++i) {
+        auto& p = probes[i];
+        p.field_30 = -1.f;
+        p.field_40.m = p.field_50.m = p.field_60.m = p.field_70.m = _mm_setzero_ps();
+        p.m_start.m = start.m + (end.m - start.m) * _mm_set1_ps((float(i) / 19.f));
+        p.m_start.m[1] = previous.m[1] + 2.5f;
+        p.m_dir.m = _mm_setr_ps(0.f, -5.f, 0.f, -5.f);
+        p.m_radius = 0.05f;
+    }
+    sub_0929d40("", 0, "");
+    Unk_ProbeFilter28 filter = {0x10001a};
+    sub_092a4f0(job, probes, 20, &filter, 0, 1);
+    sub_092a5c0(job, probes, 20);
+
+    const __m128 up = _mm_setr_ps(0, 1, 0, 0);
+    const __m128 zero = _mm_setzero_ps();
+    auto flat = _mm_blend_ps(end.m - start.m, zero, 10);
+    auto forward = UnkV_NormalizeOr(flat, UnkV_Dot3(flat, flat), _mm_setr_ps(0, 0, 1, 0));
+    auto side = _mm_blend_ps(Cross3(up, forward), zero, 8);
+    Unk_Mat44 frame = {{side, forward, up, _mm_blend_ps(start.m, _mm_set1_ps(1), 8)}};
+    model->m_worldToLocal = InvertGroundFrame(frame);
+
+    bool firstHit = probes[0].field_30 >= 0.f;
+    if (firstHit) {
+        auto delta = probes[0].field_40.m - previous.m;
+        auto d2 = delta * delta;
+        float run = UnkV_SafeSqrt(UnkV_Splat0(d2) + UnkV_Splat2(d2))[0];
+        float slope = __builtin_atan2f(delta[1], run) * 57.29578f;
+        if (slope > 45.f || slope < -45.f) {
+            model->m_valid = false;
+            sub_0927c10(job);
+            return;
+        }
+    }
+
+    // Stop at the first discontinuity. A missing endpoint uses the previous foot height.
+    int last = 19;
+    __m128 finish = end.m;
+    for (int i = 0; i < 19; ++i) {
+        if (probes[i + 1].field_30 >= 0.f && probes[i].field_30 >= 0.f) {
+            float rise = probes[i + 1].field_40.m[1] - probes[i].field_40.m[1];
+            if (rise > 0.3f || rise < -0.5f) {
+                last = i;
+                finish = probes[i].field_40.m;
+                break;
+            }
+        }
+    }
+    bool lastHit = probes[last].field_30 >= 0.f;
+    finish[1] = lastHit ? probes[last].field_40.m[1] : previous.m[1];
+    auto lastNormal = lastHit ? probes[last].field_50.m : up;
+    auto begin = start.m;
+    begin[1] = firstHit ? probes[0].field_40.m[1] : previous.m[1];
+    auto firstNormal = firstHit ? probes[0].field_50.m : up;
+
+    // Keep intermediate contacts that protrude above the straight line between endpoints.
+    auto step = finish - begin;
+    auto normal = Cross3(Cross3(step, up), step);
+    normal = UnkV_NormalizeOr(normal, UnkV_Dot3(normal, normal), up);
+    Unk_Vec4 points[20];
+    U32 count = 0;
+    auto push = [&](const __m128 p) {
+        RECON_ASSERTF(count < 20, "m_size < m_allocSize", ".\\corelib/containers/list-array.h", "PushBack", 0xc4,
+                      "ListArray: m_size(%u) met or exceeded m_allocSize(%u)", count, 20u);
+        points[count++].m = p;
+    };
+    auto firstPoint = TransformPoint(model->m_worldToLocal, begin);
+    push(firstPoint);
+    for (int i = last - 1; i > 0; --i) {
+        auto hit = probes[i].field_40.m;
+        if (UnkV_Dot3(normal, hit - begin)[0] > 0.005f)
+            push(TransformPoint(model->m_worldToLocal, hit));
+    }
+    auto lastPoint = TransformPoint(model->m_worldToLocal, finish);
+    push(lastPoint);
+    Unk_Vec4 param = _mm_set1_ps(0.25f);
+    sub_0973b00(&model->m_hull, points, count, &param);
+
+    auto plane = [&](const __m128 p, const __m128 n) {
+        const auto* row = model->m_worldToLocal.row;
+        auto local = row[0].m * _mm_set1_ps(n[0]) + row[1].m * _mm_set1_ps(n[1]) + row[2].m * _mm_set1_ps(n[2]);
+        return _mm_blend_ps(local, zero - UnkV_Dot3(p, local), 8);
+    };
+    model->m_470 = firstPoint[0];
+    model->m_plane450.m = plane(firstPoint, firstNormal);
+    model->m_plane460.m = plane(lastPoint, lastNormal);
+    model->m_474 = lastPoint[0];
+    model->m_valid = true;
+    sub_0927c10(job);
 }
 
 // @func 0x00967620

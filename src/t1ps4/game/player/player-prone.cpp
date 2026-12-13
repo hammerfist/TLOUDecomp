@@ -1,5 +1,5 @@
-// t1ps4/src/game/player/player-prone.cpp (TU 546, 0x5421e0..0x5445e6, 25 functions; 20 here).
-// Reconstruction by o55-gply-6.  Path from the unique source path string of the TU.
+// t1ps4/src/game/player/player-prone.cpp (TU 546, 0x5421e0..0x5445e6, 25 functions; 25 here).
+// Reconstruction by o55-gply-6 and player9.  Path from the unique source path string of the TU.
 //
 // The player's prone mode: a move action controller (placeholder Unk_14bde30, named after its
 // vtable; 0x130 bytes, factory 0x5424b0) derived from the move action controller of
@@ -17,14 +17,6 @@
 // State vtable 0x14bdeb0 (19 slots): D1 0x5430c0, D0 0x5430d0, OnEvent 0x5430f0, Enter
 // 0x5431d0, Exit 0x543250, Update 0x543320, Relocate 0xa7d4d0, then the Player state slots of
 // Unk_PlayerStateBase with 0x544510 / 0x544520 / 0x544560 at +0x40 / +0x48 / +0x50.
-//
-// Not reconstructed (claims released, UNRESOLVED):
-//   0x5425b0 (565 bytes, controller slot +0x30): starts a move action and an animation request
-//            (0x70-byte request with bit fields, 0x9cd0d0) whose layout is not declared anywhere.
-//   0x5429e0 (1639 bytes, controller slot +0x58) and 0x543320 (4579 bytes, the state's Update):
-//            too large for this batch.
-//   0x543250 (state Exit): needs the aim settings g_15ea780 / Unk_AimSettings, which are
-//            file-local to in-game-player-aim-settings.cpp (proposal: move them to a header).
 //
 // Names with evidence: Player / Prone (state registration strings; the DB names of 0x5424f0,
 // 0x5430c0 and 0x5430d0 come from them).  Other names are placeholders.
@@ -78,7 +70,7 @@ static inline __m128 Unk_QuatAxisZ(__m128 q)
 struct Unk_ProneSettings
 {
     U8         pad_00[8];
-    U32        field_08;   // +0x08 [V 0x54270b] (slot +0x30, not reconstructed)
+    U32        field_08;   // +0x08 [V 0x54270b] (slot +0x30)
     StringId32 field_0c;   // +0x0c [V 0x54312a] response to event 0xf8a92fa7
     U8         pad_10[0x10];
     StringId32 field_20;   // +0x20 [V 0x543163] camera shake animation on event 0xcf1e6407
@@ -92,6 +84,8 @@ struct Unk_ProneSettings
     bool       field_69;   // +0x69 [V 0x5426f5]
     U8         pad_6a;
     U8         field_6b;   // +0x6b [V 0x5430a1] compared as a byte (cmp 0; setne)
+    U8         field_6c;
+    U8         field_6d;
 };
 
 static inline const Unk_ProneSettings* Unk_GetProneSettings(const void* pPlayer)
@@ -104,12 +98,12 @@ class Unk_14bde30 : public MoveActionController
 public:
     virtual ~Unk_14bde30();
     virtual void     vf_18(intptr_t delta, uintptr_t lo, uintptr_t hi);
-    virtual void     vf_30(const BoundFrame* pFrame);   // +0x30 0x5425b0 (not reconstructed)
+    virtual void     vf_30(const BoundFrame* pFrame);   // +0x30 0x5425b0
     virtual void     vf_38();                           // +0x38
     virtual void     vf_40();                           // +0x40
     virtual float    vf_48();                           // +0x48
     virtual Unk_Vec4 vf_50();                           // +0x50
-    virtual void     vf_58();                           // +0x58 0x5429e0 (not reconstructed; signature UNRESOLVED)
+    virtual void     vf_58();                           // +0x58 0x5429e0
     virtual bool     vf_60();                           // +0x60
     virtual bool     vf_68();                           // +0x68
 
@@ -122,15 +116,15 @@ public:
     virtual ~Unk_PlayerProne();
     virtual void     OnEvent(Unk_Event* pEvent);   // +0x10
     virtual void     Enter();                      // +0x18
-    virtual void     Exit();                       // +0x20 0x543250 (not reconstructed)
-    virtual void     Update();                     // +0x28 0x543320 (not reconstructed)
+    virtual void     Exit();                       // +0x20 0x543250
+    virtual void     Update();                     // +0x28 0x543320
     virtual void     vf_40();                      // +0x40
     virtual void     vf_48();                      // +0x48
     virtual Unk_Vec4 vf_50();                      // +0x50
     static Unk_ProcessStateObj* StateFactory(const Unk_StateRecord* pRecord, void* pMem);
 
     U8         pad_18[8];
-    BoundFrame m_frame20;   // +0x20 [V 0x542519] (used by the Update, not reconstructed)
+    BoundFrame m_frame20;   // +0x20 [V 0x542519] (used by the Update)
     BoundFrame m_frame80;   // +0x80 [V 0x542525]
     bool       m_e0;        // +0xe0 [V] cleared by Enter
     bool       m_e1;        // +0xe1 [V] set once vf_48 has called slot +0x58 of player +0x1160
@@ -165,7 +159,7 @@ BoundFrame sub_05421e0(NdGameObject* pObj)
 }
 
 // @func 0x005424b0
-// Factory of the prone controller (one caller, not reconstructed).
+// Factory of the prone controller (one caller).
 Unk_14bde30* sub_05424b0()
 {
     return new Unk_14bde30;
@@ -345,3 +339,308 @@ static void RegisterStates()
     sub_001b9a0(&g_15f7638, "Player", "Prone", Unk_PlayerProne::StateFactory, StringToStringId("Prone", true), 4);
 }
 static struct Unk_Init546 { Unk_Init546() { RegisterStates(); } } s_init546;
+
+#include "unk/player-prone-update.h"
+
+static Unk_AimSettings* ProneAim(Process* p)
+{
+    return (Unk_AimSettings*)(g_15ea780 + 0x50 * UNK_AT(U32, p, 0x27d4));
+}
+
+// [V] 0x1085fb0 is called twice per angle with selectors 0,1. [I] sine and cosine.
+static __m128 ProneTurn(__m128 axis, float radians)
+{
+    const float h = radians * 0.5f;
+    __m128 xyz = _mm_mul_ps(axis, _mm_set1_ps(sub_1085fb0(h, 0, 0)));
+    __m128 q = _mm_blend_ps(xyz, _mm_set1_ps(sub_1085fb0(h, 1, 0)), 8);
+    return _mm_mul_ps(q, UnkV_RsqrtNR(UnkV_Dot4(q, q)));
+}
+static __m128 ProneRotate(__m128 v, __m128 axis, float radians)
+{
+    return UnkQ_Rotate(ProneTurn(axis, radians), v);
+}
+
+// As in TU543, from the two successive look directions.
+static inline __m128 ProneArc(__m128 from, __m128 to)
+{
+    __m128 q = _mm_setr_ps(0.0f, 0.0f, 0.0f, 1.0f);
+    float dot = _mm_cvtss_f32(UnkV_HSum3(_mm_mul_ps(from, to)));
+    if (0.999999f > dot) {
+        __m128 c = _mm_sub_ps(_mm_mul_ps(from, _mm_permute_ps(to, 9)), _mm_mul_ps(_mm_permute_ps(from, 9), to));
+        __m128 cSq = UnkV_Splat0(UnkV_HSum3(_mm_permute_ps(_mm_mul_ps(c, c), 9)));
+        float len = _mm_cvtss_f32(UnkV_SafeSqrt(cSq));
+        if (len > 1e-5f) {
+            float h = dot * 0.5f;
+            float cw2 = h + 0.5f;
+            float cw = cw2 <= 0.0f ? 0.0f : sqrtf(cw2);
+            float sw2 = 0.5f - h;
+            float sw = sw2 <= 0.0f ? 0.0f : sqrtf(sw2);
+            __m128 v = _mm_mul_ps(_mm_permute_ps(c, 9), _mm_set1_ps(sw / len));
+            __m128 p = _mm_castpd_ps(_mm_blend_pd(_mm_castps_pd(v),
+                                                  _mm_castps_pd(_mm_setr_ps(0.0f, 0.0f, 0.0f, 1.0f)), 2));
+            __m128 v4 = _mm_shuffle_ps(p, _mm_shuffle_ps(v, p, 0xf6), 0x84);
+            __m128 cwv = _mm_permute_ps(_mm_set_ss(cw), 0x24);
+            q = _mm_shuffle_ps(v4, _mm_shuffle_ps(cwv, v4, 0xe7), 0x24);
+        } else if (0.0f > dot) {
+            q = _mm_setr_ps(0.0f, 1.0f, 0.0f, 0.0f);
+        }
+    }
+    return q;
+}
+
+static void ProneLookAt(CameraControl* camera, BoundFrame& frame, const Unk_ProneSettings* s,
+                        const Unk_Vec4& up, const Unk_Vec4& forward)
+{
+    __m128 right = UnkQ_Rotate(frame.GetLocatorWs().m_rot.m, _mm_setr_ps(1,0,0,0));
+    float r = sub_0c6f700();
+    float pitch = UNK_AT(float, s, 0x44) + r * (UNK_AT(float, s, 0x48) - UNK_AT(float, s, 0x44));
+    r = sub_0c6f700();
+    float lo = UNK_AT(float, s, 0x4c);
+    float yaw = r * (UNK_AT(float, s, 0x50) - lo);
+    yaw += sub_0c6f700() < 0.5f ? -lo : lo;
+    __m128 fwd = forward.m;
+    fwd = ProneRotate(fwd, right, pitch * -0.017453292f);
+    fwd = ProneRotate(fwd, up.m, yaw * 0.017453292f);
+    Unk_Vec4 at = _mm_add_ps(_mm_mul_ps(fwd, _mm_set1_ps(100)), frame.GetLocatorWs().m_pos.m);
+    UNK_VCALL(void, camera, 0x290, const Unk_Vec4&, int, int, int)(camera, at, 1, 1, 0);
+}
+
+// @func 0x005425b0
+void Unk_14bde30::vf_30(const BoundFrame* pFrame)
+{
+    auto* controller = UNK_AT(void*, m_pOwner, 0x1090);
+    UNK_VCALL(void, controller, 0x50)(controller);
+    auto* settings = Unk_GetProneSettings(m_pOwner);
+    float phase = 0;
+    if (settings && settings->field_61)
+        phase = sub_09fbd50(sub_09fad80(sub_07dcc00(m_pOwner)))->sub_09e2e50();
+    CreateAction(0);
+    auto* action = new Unk_14b9260(new Unk_14b9008);
+    action->ValidatePointers();
+    sub_07f4cd0(0, action);
+    if (!settings->field_68) {
+        auto* slots = UNK_AT(void*, m_pOwner, 0x1088);
+        UNK_VCALL(void, slots, 0xd8, int)(slots, 1);
+    }
+    auto* layer = sub_09fad80(sub_07dcc00(m_pOwner));
+    U32 id = settings->field_69 ? 0xe027c728 : 0x056246cc;
+    Unk_AnimFadeParams params;
+    params.m_60.row[0].m = _mm_setr_ps(1, 1, 300, 1);
+    params.m_a0 = phase;
+    params.m_a4 = params.m_a8 = UNK_AT(float, settings, 8);
+    params.m_c8 = 2;
+    if (pFrame)
+        params.m_apRef = *pFrame;
+    params.m_hasApRef = pFrame != nullptr;
+    params.m_c9_9 = 0;
+    sub_09cd0d0(layer, id, &params);
+}
+
+// @func 0x005429e0
+void Unk_14bde30::vf_58()
+{
+    auto* s = Unk_GetProneSettings(m_pOwner);
+    if (!s) {
+        sub_0776d40(&g_1642b90, "Couldn't find prone settings %s\n", "");
+        return;
+    }
+    if (UNK_AT(U8, s, 0x60))
+        return;
+    BoundFrame frame = sub_05421e0(m_pOwner);
+    alignas(16) U8 params[0x70];
+    sub_02a5cb0(params, 11, &frame, UNK_VCALL(void*, m_pOwner, 0x718)(m_pOwner));
+    if (UNK_AT(float, s, 0x5c) > 0)
+        UNK_AT(float, params, 0xc) = UNK_AT(float, s, 0x5c);
+    void* config = g_158a9b0;
+    U64 time = (U64(2) << 32) | U32(I32(UNK_AT(float, s, 0x58) * 300.0f));
+    sub_028c780(UNK_AT(U32, m_pOwner, 0x27d4), &config, 0, &time, params);
+    const auto* key = (const Unk_CameraConfig*)g_158a9b0;
+    auto* camera = sub_028c7d0(UNK_AT(I32, m_pOwner, 0x27d4), &key);
+    if (!camera)
+        return;
+    if (UNK_AT(float, s, 0x5c) > 0)
+        UNK_VCALL(void, camera, 0x2c8, float)(camera, UNK_AT(float, s, 0x5c));
+
+    __m128 right = UnkQ_Rotate(frame.GetLocatorWs().m_rot.m, _mm_setr_ps(1,0,0,0));
+    Unk_Vec4 up = Unk_QuatAxisY(frame.GetLocatorWs().m_rot.m);
+    float r = sub_0c6f700();
+    float pitch = UNK_AT(float, s, 0x44) + r * (UNK_AT(float, s, 0x48) - UNK_AT(float, s, 0x44));
+    r = sub_0c6f700();
+    float lo = UNK_AT(float, s, 0x4c);
+    float yaw = r * (UNK_AT(float, s, 0x50) - lo);
+    yaw += sub_0c6f700() < 0.5f ? -lo : lo;
+    __m128 fwd = Unk_QuatAxisZ(frame.GetLocatorWs().m_rot.m);
+    fwd = ProneRotate(fwd, right, pitch * -0.017453292f);
+    fwd = ProneRotate(fwd, up.m, yaw * 0.017453292f);
+    Unk_Vec4 at = _mm_add_ps(_mm_mul_ps(fwd, _mm_set1_ps(100)), frame.GetLocatorWs().m_pos.m);
+    UNK_VCALL(void, camera, 0x290, const Unk_Vec4&, int, int, int)(camera, at, 1, 1, 0);
+    UNK_VCALL(void, camera, 0x298, const Unk_Vec4&)(camera, up);
+    frame.GetLocatorWs();
+    auto* aim = ProneAim(m_pOwner); // [V] relptr 0x1512e00 -> 0x15ea780
+    sub_04ba4c0(aim);
+    sub_04ba5a0(aim);
+}
+
+// @func 0x00543250
+void Unk_PlayerProne::Exit()
+{
+    Process* p = m_pOwner;
+    sub_04ba4c0(ProneAim(p));
+    sub_04ba5a0(ProneAim(p));
+    Unk_ProcessFrames fade;
+    fade.m_value = 60;
+    sub_074fa70(UNK_AT(I32, p, 0x27d4), 0x552b736b, fade);
+    if (sub_0a7f1e0(p, 0x6074763))
+        return;
+    UNK_AT(Unk_14bde30*, p, 0x1160)->vf_40();
+    auto* controller = UNK_AT(void*, p, 0x1090);
+    UNK_VCALL(void, controller, 0x78)(controller);
+    U32 id = sub_04b0070("prone", "default");
+    auto* overlay = (Unk_DcAnimOverlaySet*)LookupPointerOrDefault(id, nullptr);
+    if (overlay) {
+        void* anim = sub_07dcc00((NdGameObject*)p);
+        UNK_AT(Unk_AnimOverlays*, anim, 0x48)->SetOverlaySet(overlay, false);
+    }
+}
+
+// @func 0x00543320
+void Unk_PlayerProne::Update()
+{
+    auto* p = (Character*)m_pOwner;
+    U8 on = 1, off = 0;
+    I32 duration = 30;
+    sub_0bcb980(g_1512af0 + 0x170, &on);
+    sub_0bca420(0x056246cc, g_1512af0 + 0x170, &off, 100, &duration, 1.0f);
+    auto* s = Unk_GetProneSettings(p);
+    if (!s)
+        return;
+    if (UNK_AT(U8, s, 0x60))
+        m_e1 = true;
+    auto& screen = UNK_AT(I32, p, 0x27d4);
+    if (UNK_AT(U32, s, 0x14) && m_e1 && g_15198f8.sub_00727f0()) {
+        Unk_ProcessFrames fade, hold;
+        fade.m_value = 60;
+        hold.m_value = 30000;
+        sub_074f8c0(screen, 0x552b736b, 0x552b736b, UNK_AT(U32, s, 0x14), fade, hold,
+                    UNK_AT(float, s, 0x18), 0, UNK_AT(float, s, 0x1c), false, true, false);
+    }
+    auto& slots = UNK_AT(void*, p, 0x1088);
+    if (!s->field_68) {
+        auto* pad = (Unk_PlayerJoypad*)((U8*)p + 0x1cb0);
+        if (sub_07be4e0(pad, 0x85b15733, false) ||
+            (UNK_VCALL(bool, slots, 0x2e0)(slots) && sub_07be4e0(pad, 0x4f2051e6, false))) {
+            void* component = UNK_AT(void*, p, 0x1098);
+            UNK_VCALL(void, component, 0x58, int)(component, 0);
+        }
+        UNK_AT(U8, p, 0x2780) = 1;
+    }
+
+    if (sub_09cd8b0(sub_09fad80(sub_07dcc00(p))) == 0x056246cc) {
+        if (UNK_AT(U8, s, 0x6d)) {
+            __m128 view = Unk_QuatAxisZ(sub_074a020(screen).m_rot.m);
+            BoundFrame ref;
+            sub_09ce530(sub_09fad80(sub_07dcc00(p)), &ref);
+            if (!m_e3) {
+                m_frame20 = ref;
+                m_e3 = true;
+            }
+            ref.sub_0a7c0a0(sub_0c6e230(Unk_Vec4(_mm_sub_ps(_mm_setzero_ps(), view)),
+                                          Unk_Vec4(_mm_setr_ps(0,1,0,0)), true));
+            sub_09ce640(sub_09fad80(sub_07dcc00(p)), &ref);
+        }
+        BoundFrame frame = sub_05421e0(p);
+        Unk_Vec4 forward = Unk_QuatAxisZ(frame.GetLocatorWs().m_rot.m);
+        alignas(16) U8 params[0x70];
+        sub_02a5cb0(params, 11, &frame, UNK_VCALL(void*, p, 0x718)(p));
+        if (UNK_AT(float, s, 0x5c) > 0)
+            UNK_AT(float, params, 0xc) = UNK_AT(float, s, 0x5c);
+        void* config = g_158a9b0;
+        U64 time = (U64(2) << 32) | U32(I32(UNK_AT(float, s, 0x58) * 300.0f));
+        sub_028c780(screen, &config, 0, &time, params);
+        const auto* key = (const Unk_CameraConfig*)g_158a9b0;
+        sub_028c7d0(screen, &key);
+        Unk_Vec4 up = Unk_QuatAxisY(frame.GetLocatorWs().m_rot.m);
+        sub_02f4080(g_158bf10, up);
+        if (auto* camera = sub_028c7d0(screen, &key)) {
+            if (UNK_AT(float, s, 0x5c) > 0)
+                UNK_VCALL(void, camera, 0x2c8, float)(camera, UNK_AT(float, s, 0x5c));
+            UNK_VCALL(void, camera, 0x260, int, BoundFrame*)(camera, 11, &frame);
+            if (!m_e1 && m_e2)
+                ProneLookAt(camera, frame, s, up, forward);
+            UNK_VCALL(void, camera, 0x298, const Unk_Vec4&)(camera, up);
+            m_e1 = true;
+            m_e2 = false;
+            auto* aim = ProneAim(p);
+            sub_04ba4c0(aim);
+            sub_04ba5a0(aim);
+            __m128 rot = frame.GetLocatorWs().m_rot.m;
+            if (UNK_AT(U8, s, 0x6d))
+                rot = m_frame20.GetLocatorWs().m_rot.m;
+            __m128 dir = _mm_blend_ps(Unk_QuatAxisZ(rot), _mm_setzero_ps(), 0xa);
+            dir = UnkV_NormalizeOr(dir, UnkV_Dot3(dir, dir), _mm_setr_ps(0,0,1,0));
+            if (UNK_AT(U8, s, 0x6d))
+                dir = _mm_sub_ps(_mm_setzero_ps(), dir);
+            Unk_Vec4 facing = sub_0c6e230(Unk_Vec4(dir), up, true);
+            float left = UNK_AT(float, s, 0x24), right = UNK_AT(float, s, 0x28);
+            Unk_Vec4 center = UnkQ_Mul(facing.m, ProneTurn(up.m, (left - right) * 0.5f * 0.017453292f));
+            OverideHorizontalAngularConstraints(aim, (left + right) * 0.5f, (const Unk_Float4&)center, 0);
+            OverideVerticalAngularConstraints(aim, UNK_AT(float, s, 0x38), UNK_AT(float, s, 0x34));
+            if (m_e0 && !UNK_AT(U8, s, 0x6d)) {
+                __m128 prev = Unk_QuatAxisZ(m_frame80.GetLocatorWs().m_rot.m);
+                __m128 curr = Unk_QuatAxisZ(frame.GetLocatorWs().m_rot.m);
+                Unk_Vec4 turn = ProneArc(prev, curr);
+                UNK_VCALL(void, camera, 0x308, const Unk_Vec4&)(camera, turn);
+            }
+            m_e0 = true;
+            m_frame80 = frame;
+        }
+
+        auto look = UNK_AT(Unk_14bde30*, p, 0x1160)->vf_50();
+        U32 point = UNK_VCALL(int, slots, 0x2a0)(slots) ? 0x3411880a : 0x879756d8;
+        U8 index = FindAttachPoint(p, point);
+        float a = UNK_AT(float, s, 0x3c), b = UNK_AT(float, s, 0x40);
+        auto pos = GetLocator(sub_07e05f0(p), index).m_pos;
+        auto* component = UNK_AT(void*, p, 0x1090);
+        float x = UNK_AT(float, s, 0x2c), y = UNK_AT(float, s, 0x30);
+        UNK_VCALL(void, component, 0x58, Unk_Vec4*, Unk_Vec4*, Unk_Vec4*, int, U8, float, float, float, float)(
+            component, &pos, &look, &forward, 0, s->field_68, x > 0 ? x : UNK_AT(float, s, 0x24),
+            y > 0 ? y : UNK_AT(float, s, 0x28), b, a);
+    } else {
+        Unk_CameraAnimIterator it;
+        it.m_pAnimControl = sub_07dcc00(p);
+        it.m_frame = p->m_boundFrame;
+        it.m_index = 0;
+        Unk_CameraAnimParams params;
+        U64 fade = 0;
+        if (it.sub_0740520(&params)) {
+            void* config = &g_162d360;
+            sub_028c780(screen, &config, 0, &fade, nullptr);
+            const auto* key = &g_162d360;
+            if (auto* camera = (CameraControlAnimated*)sub_028c7d0(screen, &key))
+                camera->sub_0740ed0(params, 2, 0);
+        } else {
+            void* config = g_158ad80;
+            sub_028c780(screen, &config, 0, &fade, nullptr);
+        }
+    }
+    if (UNK_AT(U8, s, 0x6a))
+        sub_04a5c90(p, true);
+    sub_04a62c0(p);
+    Unk_Vec4 target = sub_0573ef0(p);
+    U8* control = (U8*)p + 0x1240;
+    UNK_AT(U64, control, 0x28) = 0;
+    UNK_AT(U32, control, 0x30) = 0;
+    control[0x38] = 0xff;
+    UNK_AT(I32, control, 0x3c) = -1;
+    _mm_storeu_ps((float*)(control + 0x48), _mm_setzero_ps());
+    UNK_AT(__m128, control, 0x10) = target.m;
+    control[0x20] = 0;
+    UNK_VCALL(void, control, 0, Character*, Unk_Vec4*)(control, p, &target);
+    sub_054ca70(this);
+    if (UNK_AT(U8, s, 0x6c)) {
+        void* state = UNK_AT(void*, p, 0x1170);
+        if (UNK_VCALL(bool, state, 0xf0)(state))
+            RECON_ASSERT(false, "false", "c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/player/player-prone.cpp",
+                         "Update", 0x22b);
+    }
+}
