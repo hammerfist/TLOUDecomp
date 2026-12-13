@@ -1122,3 +1122,17 @@
   overlapping bytes). No behavioral verification was run.
 - Implementation commit: `f923d67e3ee3a6dcfb2e7b8d15fc2674223166d4`
   (`Reconstruct TU16 VOX synchronization wrapper`).
+
+### TU 16 VOX metadata synchronization at 0x220d0
+
+- Reconstructed the bucket-sentinel traversal, volatile list-pointer reads, the
+  observed 0x20-byte link initialization, bucket-prefix clear, tagged id-array
+  lookup and hash checks, then the metadata calls and process-tree walk. The
+  low-byte argument is not read by the function.
+- ABI review found no contradiction. The TU compiles; objdiff reports a
+  size-only `MISMATCH` (554-byte object versus 570-byte original, zero
+  differing overlapping bytes). No behavioral verification was run. The
+  repository check still reports two unrelated missing markers in another
+  agent's cutscene file.
+- Implementation commit: `7a030f95aa4dcede8fe9ccb9c5391d0f512bb5b3`
+  (`Reconstruct TU16 VOX metadata synchronization`).
