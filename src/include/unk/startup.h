@@ -405,8 +405,8 @@ void sub_0c86ca0(uint64_t value);                         // 0x0c86ca0
 // ---------------------------------------------------------------------------
 
 int  GameConfig(int argc, char **argv);   // 0x00000c0 (9222 bytes) - name from main's 'GameConfig() returned failure!'
-void sub_0002a80(uint64_t);               // 0x0002a80 - only its address is taken
-void sub_0007280(uint64_t);               // 0x0007280 - job entry
+bool sub_0002a80(struct Unk_Region*);               // 0x0002a80 - only its address is taken
+void FrameSpawnerJob(uint64_t);               // 0x0007280 - job entry
 void sub_0008420(int argc, char **argv);  // 0x0008420 - common-allocator.cpp
 void sub_000bf00(uint64_t);               // 0x000bf00 - job entry
 void sub_000c880(uint64_t);               // 0x000c880 - job entry

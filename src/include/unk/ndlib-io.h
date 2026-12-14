@@ -160,9 +160,10 @@ struct Unk_Joypad;
 class Unk_JoypadAttachment {
 public:
     virtual ~Unk_JoypadAttachment();                                       // +0x00/+0x08 INFERRED
-    virtual void     vf_10(Unk_Joypad *pad, int a3, float now);            // +0x10 [V] per-update
-    virtual float    vf_18();                                              // +0x18 [V] time stamp (seconds)
-    virtual uint32_t vf_20();                                              // +0x20 [V] id
+    virtual void     vf_10(Unk_Joypad *pad, int a3, float now) = 0;            // +0x10 [V] per-update
+    virtual float    vf_18() = 0;                                              // +0x18 [V] time stamp (seconds)
+    virtual uint32_t vf_20() = 0;                                              // +0x20 [V] id
+    virtual void     vf_28();   // +0x28 [V] reset, default ret at 0x2ef840
 };
 
 // Engine joypad (one per port).  Size >= 0x301.  Class name UNRESOLVED.      [V]

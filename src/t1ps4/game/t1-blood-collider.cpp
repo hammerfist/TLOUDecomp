@@ -102,20 +102,7 @@ Unk_ParticleRef sub_004e6e0(const BoundFrame* pFrame, StringId32 effect,
     return sub_08cffe0(g_16970f0, pFrame, effect, rec, pid, T1_BLOOD_COLLIDER_FILE, 0x57);
 }
 
-class T1BloodCollider : public Process
-{
-public:
-    T1BloodCollider() {}
-    virtual ~T1BloodCollider();
-    virtual void vf_58();                       // +0x058 request "Active"
-    virtual void vf_78(Unk_Event* pEvent);      // +0x078
-    class Active;
-
-    void SetParticle(Unk_ParticleRef ref);
-
-    Unk_ParticleRef m_particle;   // +0xc8 [V]
-    U64             field_d8;     // +0xd8 (size 0xe0 [V]; not touched here)
-};
+#include "unk/t1-blood-collider.h"
 
 class T1BloodCollider::Active : public Unk_ProcessStateObj
 {

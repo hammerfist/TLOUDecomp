@@ -1,11 +1,11 @@
 // TU 947, 0x0927420..0x0927aa5, eight functions. No source path evidence.
 // Between havok-phantom.cpp and collision-cast.cpp. The callbacks in vt_14e8338
 // feed the contact queue at g_havok+0x520 (relocation at 0x1512ea8).
-// Omitted: empty base slots 0x927a60..0x927a80, including two shared library slots.
+// Omitted: two shared library slots 0x927a70 and 0x927a80.
 #include "unk/ndphys.h"
 
 struct Unk_947Listener {
-    virtual void vf_00() = 0;
+    virtual void vf_00();
     virtual void vf_08() = 0;
     virtual void vf_10() = 0;
     virtual ~Unk_947Listener();
@@ -138,3 +138,7 @@ void Unk_947Listener::vf_30(const Unk_HkPairRemovedEvent* event)
     }
     if (queue) Queue()->AddRemove(event);
 }
+
+
+// @func 0x00927a60
+void Unk_947Listener::vf_00() {}

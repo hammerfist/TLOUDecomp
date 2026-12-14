@@ -1,5 +1,5 @@
 // shared/src/gamelib/cutscene/nd-cutscene-controller.cpp (TU 749, 0x755670..0x759231, 56 functions;
-// 48 reconstructed here).  Path from the assert file string (CacheCutsceneFrameCounts, inlined in
+// all reconstructed here).  Path from the assert file string (CacheCutsceneFrameCounts, inlined in
 // Active::Enter 0x758ee0).
 //
 // NdCutsceneController: an NdGameObject that plays the DC cutscene sequence named by spawn key
@@ -14,12 +14,7 @@
 // initialiser 0x759150); CacheCutsceneFrameCounts, BeginPlayingActiveCutscene (assert function
 // names / DB).  Everything else is sub_/vf_/m_XX/INFERRED.  Class declaration: unk/cutscene.h.
 //
-// Not reconstructed (claims released, declared in unk/cutscene.h): 0x756060 (spawns the cutscene
-// processes through spawner lookups and a 0x90-byte spawn info), 0x7565a0, 0x756740 BindActor,
-// 0x756c10, 0x756f60 BeginPlayingActiveCutscene, 0x757710, 0x757b20 (large playback code), and
-// 0x758740 (tail-calls a member of the file-local NdCutscene class of nd-cutscene.cpp).
-//
-// Reconstructed by o55-glib-6.
+// Controller playback completed by pending8. Initial reconstruction by o55-glib-6.
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -503,7 +498,7 @@ U32 NdCutsceneController::vf_80()
     return 0x18;
 }
 
-// @func 0x00758880
+// @func 0x00758880 sym=_ZN20NdCutsceneControllerD2Ev
 // @func 0x00758890 sym=_ZN20NdCutsceneControllerD0Ev
 NdCutsceneController::~NdCutsceneController()
 {
@@ -515,7 +510,7 @@ U32 NdCutsceneController::vf_468()
     return 0;
 }
 
-// @func 0x007588c0
+// @func 0x007588c0 sym=_ZN20NdCutsceneController4IdleD2Ev
 // @func 0x007588d0 sym=_ZN20NdCutsceneController4IdleD0Ev
 NdCutsceneController::Idle::~Idle()
 {
@@ -576,7 +571,7 @@ void NdCutsceneController::Idle::Update()
         o->m_mode = 1;
 }
 
-// @func 0x00758b30
+// @func 0x00758b30 sym=_ZN20NdCutsceneController6ActiveD2Ev
 // @func 0x00758b40 sym=_ZN20NdCutsceneController6ActiveD0Ev
 NdCutsceneController::Active::~Active()
 {
@@ -699,3 +694,272 @@ static void RegisterTypes()
                 StringToStringId("Active", true), 6);
 }
 static struct Unk_Init749 { Unk_Init749() { RegisterTypes(); } } s_init749;
+
+#include "unk/gl-749.h"
+template<typename T> static T& at(const void* p, int off)
+{
+    return *(T*)((U8*)p + off);
+}
+static Unk_ProcessHandle handle(Process* p)
+{
+    return {p ? p->m_pHandle : nullptr, p ? p->field_8c : 0};
+}
+static EntitySpawner* spawner(Process* p)
+{
+    return ((EntitySpawner*(*)(Process*))(*(void***)p)[0x138 / 8])(p);
+}
+
+// @func 0x00756060
+bool NdCutsceneController::sub_0756060()
+{
+    EntitySpawner* fallback = spawner(this);
+    if (!fallback && m_40c) {
+        if (Process* p = sub_07553b0(m_sequenceId))
+            fallback = spawner(p);
+    }
+    for (U32 i = sub_0755aa0(); i <= (U32)sub_0755ab0(); ++i) {
+        auto* entry = m_entries[i];
+        U32 id = at<U32>(entry, 0x10);
+        auto* s = id ? sub_07a0730(g_1524a70.field_48, id) : nullptr;
+        if (!s) s = fallback;
+        if (!s) {
+            sub_0a7f2f0(this, "Couldn't find spawner for cutscene controller!");
+            return false;
+        }
+        NdCutsceneSpawnInfo data = {this, entry->m_id, m_40c, m_40d, {}, i, 0, s, (void*)m_pSequence};
+        Locator loc = sub_0796fb0(s).GetLocatorWs();
+        Unk_SpawnInfo_14ed1f0 info(0x353c03f1, this, &loc, &data);
+        info.field_30 = (void*)entry->m_name;
+        I32 error;
+        Process* p = sub_0a80bb0(&info, &error);
+        if (!p) {
+            sub_0a7f2f0(this, "[%s:%d]: Could not spawn cutscene process for %s! %s\n",
+                        m_pSequence ? m_pSequence->m_name : "<unknown>", m_index,
+                        entry->m_name, sub_0c86840(&error));
+            return false;
+        }
+        m_handles[i] = handle(p);
+    }
+    if (!m_40d && m_pSequence->m_20) {
+        m_3ec = 0;
+        for (I32 i = 0; i < m_index; ++i) {
+            auto* scene = sub_075cfb0(m_entries[i]->m_id);
+            if (!scene) return true;
+            m_3ec += scene->m_20 / at<float>(scene, 0x2c);
+        }
+        sub_0756360(m_pSequence->m_20, m_3ec);
+    }
+    return true;
+}
+
+// @func 0x007565a0
+bool sub_07565a0(NdCutsceneController* c, Process* actor, U32 id)
+{
+    U32 type = ((U32(*)(Process*, U32))(*(void***)actor)[0x2c0 / 8])(actor, 0);
+    U32 model = at<U32>(at<void*>(sub_07dea90(actor), 0x20), 4);
+    bool found = false, loaded = true;
+    for (U32 i = c->sub_0755aa0(); i <= (U32)c->sub_0755ab0(); ++i) {
+        auto* scene = sub_075cfb0(c->m_entries[i]->m_id);
+        if (!scene) {
+            loaded = false;
+            continue;
+        }
+        for (I32 j = 0; j < scene->m_numActors; ++j) {
+            const auto& entry = scene->m_actors[j];
+            if (entry.m_id != id) continue;
+            found = true;
+            for (U32 k = 0; k < at<U32>(scene, 0x24); ++k) {
+                void* anim = sub_0a5c8c0(scene->m_pArtGroup, entry.m_clipAnims[k]);
+                if (at<U32>(anim, 0x1c) != 0x6d1fbc6e) continue;
+                if (at<U32>(anim, 0x40) != type || at<U32>(at<void*>(anim, 0x28), 4) != model) {
+                    ((void(*)(Process*))(*(void***)actor)[0x260 / 8])(actor);
+                    return false;
+                }
+            }
+            break;
+        }
+    }
+    return loaded && found;
+}
+static U32 actorIndex(NdCutsceneController* c, Process* actor)
+{
+    for (U32 i = 0; i < c->m_numActors; ++i) {
+        auto& h = c->m_actors[i].m_handle;
+        if (Unk_ProcessFromHandle(h.m_pRec, h.m_id) == actor) return i;
+    }
+    return c->m_numActors;
+}
+
+// @func 0x00756740
+void BindActor(NdCutsceneController* c, Process* actor, U32 id, const Unk_SsAnimateParams* params, bool owned)
+{
+    sub_07565a0(c, actor, id);
+    U32 i = actorIndex(c, actor);
+    bool add = i == c->m_numActors;
+    if (add)
+        RECON_ASSERT(i < 64, "m_numBindings < kMaxBoundActors", ND_CUTSCENE_CONTROLLER_FILE, "BindActor", 544);
+    auto& rec = c->m_actors[i];
+    if (add) (Unk_ProcessHandle&)rec.m_handle = handle(actor);
+    rec.m_id = id;
+    rec.pad_110[0] = owned;
+    rec.m_params = params ? *params : Unk_SsAnimateParams();
+    if (add) ++c->m_numActors;
+}
+static void removeBinding(NdCutsceneController* c, U32 i)
+{
+    auto& dst = c->m_actors[i];
+    const auto& last = c->m_actors[--c->m_numActors];
+    dst.m_handle = last.m_handle;
+    dst.m_id = last.m_id;
+    dst.m_params = last.m_params;
+    dst.pad_110[0] = last.pad_110[0];
+}
+
+// @func 0x00756c10
+void sub_0756c10(NdCutsceneController* c, Process* actor)
+{
+    U32 i = actorIndex(c, actor);
+    if (i < c->m_numActors) removeBinding(c, i);
+}
+static void message(Process* sender, Unk_ProcessHandle target, U32 id, Unk_BoxedValue value = {})
+{
+    Unk_BoxedValue reply, empty[3] = {};
+    auto h = handle(sender);
+    sub_0a71ca0(&reply, h.m_pRec, h.m_id, id, target.m_pRec, target.m_id, &value,
+                &empty[0], &empty[1], &empty[2]);
+}
+static U32 actorProperty(const Unk_CutsceneSeqInfo* seq, int offset, int stride, U32 id)
+{
+    U8* table = at<U8*>(seq, offset + 8);
+    for (I32 i = 0; i < at<I32>(seq, offset); ++i, table += stride)
+        if (at<U32>(table, 0) == id)
+            return at<U32>(table, stride == 24 ? 16 : 4);
+    return 0;
+}
+static bool spawnActor(NdCutsceneController* c, Process* scene, const Unk_CsActorEntry* entry, bool full)
+{
+    struct {
+        U32 primary, secondary;
+        const Unk_CsActorEntry* actor;
+    } data = {actorProperty(c->m_pSequence, 0x38, 24, entry->m_id),
+              full ? actorProperty(c->m_pSequence, 0x48, 8, entry->m_id) : 0, entry};
+    Unk_SpawnInfo_14ed1f0 info(0x242cf3da, scene, nullptr, &data);
+    I32 error;
+    Process* actor = sub_0a80bb0(&info, &error);
+    if (!actor) return false;
+    BindActor(c, actor, entry->m_id, nullptr, true);
+    return true;
+}
+
+// @func 0x00756f60
+void NdCutsceneController::BeginPlayingActiveCutscene(float start, float speed)
+{
+    RECON_ASSERT(m_current >= 0 && (U32)m_current < m_count,
+                 "m_activeSequenceIndex >= 0 && m_activeSequenceIndex < m_numCutscenes",
+                 ND_CUTSCENE_CONTROLLER_FILE, "BeginPlayingActiveCutscene", 621);
+    auto h = m_handles[m_current];
+    auto* p = (NdCutscene*)Unk_ProcessFromHandle(h.m_pRec, h.m_id);
+    auto* scene = p->m_pCutscene;
+    if (m_40c) {
+        for (I32 i = 0; i < scene->m_numActors; ++i)
+            spawnActor(this, p, &scene->m_actors[i], true);
+    } else {
+        for (I32 i = 0; i < at<I32>(m_pSequence, 0x58); ++i) {
+            U32 id = at<U32*>(m_pSequence, 0x60)[i];
+            if (sub_0756e40(this, id)) continue;
+            for (I32 k = 0; k < scene->m_numActors; ++k)
+                if (scene->m_actors[k].m_id == id && spawnActor(this, p, &scene->m_actors[k], false))
+                    break;
+        }
+        for (U32 i = 0; i < m_numActors; ++i)
+            message(nullptr, m_actors[i].m_handle, 0xf57ba7ff);
+    }
+    if (m_mode == 2) {
+        if (start >= 0) {
+            float t;
+            if (m_current == sub_0755aa0()) {
+                m_hSound = sub_0718fb0(&g_1622210, m_hSound, 3, 0, 0);
+                t = m_3ec;
+            } else t = sub_07229d0(&g_1622210, m_hSound);
+            if (t >= 0) {
+                p->m_100 = m_hSound;
+                p->m_104 = t;
+            }
+        } else {
+            float t = 0;
+            for (I32 i = sub_0755aa0(); i < m_current; ++i) {
+                auto* clock = Unk_CsClock(Unk_CsLiveProcess(m_handles[i].m_pRec));
+                t += clock->m_numFrames / clock->m_frameRate;
+            }
+            p->m_100 = m_hSound;
+            p->m_104 = t;
+        }
+    }
+    if (m_40d) BeginCapturing(&g_163a6e0, handle(p));
+    p->sub_0956d60(start, speed);
+    if (!m_40d) g_1520560[0] = g_1520560[1] = m_40c;
+    g_163abf0->SetProcess(this);
+}
+
+// @func 0x00757710
+void NdCutsceneController::sub_0757710(bool forward)
+{
+    if (m_40d) CaptureComplete(&g_163a6e0, handle(Unk_CsCurrent(this)));
+    if (!m_40c)
+        for (U32 i = 0; i < m_numActors; ++i)
+            message(nullptr, m_actors[i].m_handle, 0x271af020);
+    for (U32 i = 0; i < m_numActors;) {
+        auto& rec = m_actors[i];
+        if (rec.pad_110[0]) {
+            sub_0a7f5b0(Unk_ProcessFromHandle(rec.m_handle.m_pRec, rec.m_handle.m_id));
+            removeBinding(this, i);
+        } else ++i;
+    }
+    m_current += forward ? 1 : -1;
+}
+
+// @func 0x00757b20
+void NdCutsceneController::sub_0757b20()
+{
+    U8* input = (U8*)g_1524a70.field_18;
+    Process* p = Unk_CsCurrent(this);
+    if (!p || m_40d || at<U64>(g_1524a70.field_20, 0x20)) return;
+    auto pressed = [input](U32 cmd) {
+        return sub_0a44b40((Unk_Joypad*)(input + 0x830), cmd, false);
+    };
+    if (!m_40c && pressed(0xeed694c2)) sub_07585b0();
+    if (!g_1520560[1]) return;
+    if (!at<U32>(g_16970f0, 0xf7c) || pressed(0xba27e53b)) {
+        if (pressed(0xe3575593)) message(this, handle(p), 0xa2414c64);
+        if (pressed(0xe7092f97)) message(this, handle(p), 0x685eb459);
+        if (pressed(0x0dd2dd58)) message(this, handle(p), 0xc60a4049);
+        if (pressed(0xf31b84cf)) message(this, handle(p), 0xc4d202, {1, 0, 2});
+        if (pressed(0x4b4d7940)) message(this, handle(p), 0xc4d202, {10, 0, 2});
+        if (pressed(0x8feec8ca)) message(this, handle(p), 0xc4d202, {U32(-1), 0, 2});
+        if (pressed(0x6bb9fac3)) message(this, handle(p), 0xc4d202, {U32(-10), 0, 2});
+        if (pressed(0xc6cf50e2)) {
+            message(this, handle(p), 0xc799f880);
+            sub_0757710(false);
+            if (m_current < sub_0755aa0()) m_current = sub_0755aa0();
+            BeginPlayingActiveCutscene(0, 1);
+        } else if (pressed(0x9bea54e0)) {
+            message(this, handle(p), 0xc799f880);
+            sub_0757710(true);
+            if (m_current > sub_0755ab0()) m_current = sub_0755ab0();
+            BeginPlayingActiveCutscene(0, 1);
+        }
+    }
+    if (at<U8>(g_1524a70.field_20, 0x17)) return;
+    float l = at<float>(input, 0x8e8), r = at<float>(input, 0x8ec);
+    if (!(l > 0.02f)) l = 0;
+    if (!(r > 0.02f)) r = 0;
+    Unk_BoxedValue speed = {0, 0, 6};
+    at<float>(&speed, 0) = (r > 0 || l > 0) ? (r - l) * 7 : 1;
+    message(this, handle(p), 0x73534589, speed);
+}
+
+// @func 0x00758740
+void NdCutsceneController::sub_0758740()
+{
+    ((NdCutscene*)Unk_CsCurrent(this))->sub_0957df0();
+}

@@ -18,8 +18,6 @@
 // strings 'ComputeCatmullRomFdData' (0x7804c0) and 'initTributaries' (0x780960) come from code
 // that may be an inlined helper, so those functions keep sub_ names.
 //
-// Not reconstructed: 0x780960 (initTributaries, 2114 bytes with an inlined QuickSort of
-// corelib/util/bigsort.h); it is declared and called.
 //
 // Reconstructed by o55-gspl-1.
 #include <stddef.h>
@@ -899,3 +897,107 @@ Unk_DMenu* sub_0782d40()
 // @func 0x00783010 sym=_GLOBAL__sub_I_catmull_rom_manager.cpp
 // Static initialiser: constructs g_1643670 (lock) and g_1643690 (manager); emitted by the
 // compiler from the two global definitions at the top of the file.
+
+
+#include "unk/msg.h"
+
+struct Tributary768 {
+    Unk_CatmullRom* curve;
+    float arc;
+    U32 pad;
+};
+static Tributary768*& branches768(Unk_CatmullRom& curve)
+{
+    return *(Tributary768**)((U8*)&curve+0x80);
+}
+static Unk_CatmullRom* primary768(CatmullRomManager* mgr,const Unk_CatmullRomData* d)
+{
+    if(!d->field_28)return nullptr;
+    auto* entry=sub_07a3700(0x1eaa8b9a,d->m_numTags,d->m_tags);
+    if(!entry)return nullptr;
+    StringId32 def=0;
+    auto id=*sub_07a3830(entry,&def);
+    if(!id)return nullptr;
+    for(int j=0;j<mgr->kMaxSplineCount;j++){
+        auto& r=mgr->m_aSplineRecord[j];
+        if(r.m_pSplineData&&r.m_spline.m_pData->m_nameId==id&&sub_0785800(&r.m_spline))
+            return &r.m_spline;
+    }
+    return nullptr;
+}
+static void swap768(Tributary768& a,Tributary768& b)
+{
+    auto t=a;a=b;b=t;
+}
+static void sort768(Tributary768* items,I32 count)
+{
+    ScopedTempAllocator temp("",0,"");
+    auto* stack=new I32[4*count];
+    I32 depth=0,lo=0,hi=count-1;
+    for(;;){
+        while(hi-lo>=7){
+            swap768(items[(lo+hi)/2],items[lo+1]);
+            if(items[lo].arc>items[hi].arc)swap768(items[lo],items[hi]);
+            if(items[lo].arc>items[lo+1].arc)swap768(items[lo],items[lo+1]);
+            if(items[lo+1].arc>items[hi].arc)swap768(items[lo+1],items[hi]);
+            auto pivot=items[lo+1];
+            I32 left=lo+1,right=hi;
+            for(;;){
+                while(items[++left].arc<pivot.arc){}
+                while(items[--right].arc>pivot.arc){}
+                if(left>=right)break;
+                swap768(items[left],items[right]);
+            }
+            items[lo+1]=items[right];items[right]=pivot;
+            RECON_ASSERT(depth+2<=4*count,"stack depth",s_file,"QuickSort",__LINE__);
+            if(hi-left>=right-lo){
+                stack[depth++]=left;stack[depth++]=hi;
+                hi=right-1;
+            }else{
+                stack[depth++]=lo;stack[depth++]=right-1;
+                lo=left;
+            }
+        }
+        for(I32 i=lo+1;i<=hi;i++){
+            auto t=items[i];
+            I32 j=i;
+            while(j>lo&&items[j-1].arc>t.arc){items[j]=items[j-1];--j;}
+            items[j]=t;
+        }
+        if(!depth)break;
+        hi=stack[--depth];lo=stack[--depth];
+    }
+}
+
+// @func 0x00780960
+void CatmullRomManager::sub_0780960()
+{
+    // Count, allocate, populate, then sort each primary's tributaries by projected arc.
+    for(int pass=0;pass<4;pass++){
+        for(int i=0;i<kMaxSplineCount;i++){
+            auto& record=m_aSplineRecord[i];
+            auto& c=record.m_spline;
+            auto* d=record.m_pSplineData;
+            if(!d||!(c.m_flags&2))continue;
+            if(pass==1){
+                if(!c.m_numTributaries)continue;
+                RECON_ASSERT(!branches768(c),"!primaryCatmull.m_tributaries",s_file,"initTributaries",__LINE__);
+                branches768(c)=new Tributary768[c.m_numTributaries];
+                c.m_numTributaries=0;
+            }else if(pass==3){
+                if(c.m_numTributaries>1)sort768(branches768(c),c.m_numTributaries);
+            }else if(auto* primary=primary768(this,d)){
+                if(!pass){
+                    RECON_ASSERT(primary->m_flags&2,"primary newly added",s_file,"initTributaries",__LINE__);
+                    primary->m_numTributaries++;
+                    c.m_tributaries=primary;
+                }else if(auto* entries=branches768(*primary)){
+                    auto& entry=entries[primary->m_numTributaries];
+                    entry.curve=&c;
+                    entry.arc=sub_0788d20(primary,d->m_points+d->field_28-1,nullptr);
+                    primary->m_numTributaries++;
+                }
+            }
+        }
+    }
+}

@@ -91,19 +91,19 @@ public:
     virtual U32  vf_10() = 0;              // +0x10 [V] raycasts wanted while posts are not collected
     virtual U32  NumRaycastsPerPost() = 0; // +0x18 [V] [I name] (assert local 'numRaycastsPerPost')
     virtual U32  NumPathfindsPerPost() = 0; // +0x20 [V] [N] assert '... < NumPathfindsPerPost()'
-    virtual bool vf_28() { return m_1a00 != 0; }   // +0x28 inline, emitted at 0x22e5f0 (TU 258) [V]
+    virtual bool vf_28();   // +0x28 emitted at 0x22e5f0 (TU 258) [V]
     virtual void vf_30();                  // +0x30 0x6d4190 (empty)
     virtual U32  vf_38(U32 first, U32 count) = 0;  // +0x38 [V] kicks raycasts; returns the number kicked
     virtual void vf_40(U32 first, U32 count) = 0;  // +0x40 [V] consumes raycast results
     virtual bool vf_48(U32 index) = 0;     // +0x48 [V] kicks a path find; returns whether one is pending
     virtual void vf_50(U32 index) = 0;     // +0x50 [V] consumes a path-find result
     virtual void vf_58() = 0;              // +0x58 [V] called once all raycasts and path finds are done
-    virtual void vf_60() = 0;              // +0x60 UNRESOLVED signature
-    virtual void vf_68() = 0;              // +0x68 UNRESOLVED signature
-    virtual void vf_70() { m_1a00 = 0; }   // +0x70 inline, emitted at 0x22e600 (TU 258) [V]
-    virtual void vf_78() {}                // +0x78 inline, emitted at 0x22fb00 (TU 259)
-    virtual void vf_80() {}                // +0x80 inline, emitted at 0x22fb10 (TU 259)
-    virtual void vf_88() {}                // +0x88 inline, emitted at 0x22fb20 (TU 259)
+    virtual bool vf_60(Process* pOwner) = 0; // +0x60 [V] debug selection test
+    virtual bool vf_68(Process* pOwner) = 0; // +0x68 [V] debug selection test
+    virtual void vf_70();   // +0x70 emitted at 0x22e600 (TU 258) [V]
+    virtual void vf_78();                // +0x78 emitted at 0x22fb00 (TU 259)
+    virtual void vf_80();                // +0x80 emitted at 0x22fb10 (TU 259)
+    virtual void vf_88();                // +0x88 emitted at 0x22fb20 (TU 259)
 
     bool PreparedForKick() const { return m_bPreparedForKick; }   // [N] assert 'PreparedForKick()'
     bool Kicked() const { return m_bKicked; }                     // [N] assert 'Kicked()'

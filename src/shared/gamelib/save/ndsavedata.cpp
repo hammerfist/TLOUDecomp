@@ -45,7 +45,7 @@ public:
     virtual int           CreateFromGameState(void* a0, int a1, Unk_SaveSlot slot,
                                               int a3, bool a4);                         // +0x18
     virtual bool          ApplyToGameState(void* a0, Unk_SaveSlot slot);                // +0x20
-    virtual void          ApplyToAudioSettings(void* a0);                               // +0x28
+    virtual bool          ApplyToAudioSettings(void* a0);                               // +0x28
     virtual bool          SaveDataDump(void* a0, Unk_SaveSlot slot);                    // +0x30 INFERRED name
     virtual bool          RestoreActiveTaskAndGameClocks(void* a0, bool a1);            // +0x38
     virtual void*         GetRestoreTaskSubnode(void* a0);                              // +0x40
@@ -123,10 +123,10 @@ int sub_0809230(void)
 }
 
 // @func 0x00809240
-void ApplyToAudioSettings(void* a0)
+bool ApplyToAudioSettings(void* a0)
 {
     CHECK_INTERFACE("ApplyToAudioSettings", 0x56);
-    s_pSaveDataInterface->ApplyToAudioSettings(a0);
+    return s_pSaveDataInterface->ApplyToAudioSettings(a0);
 }
 
 // @func 0x008092b0

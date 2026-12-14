@@ -169,7 +169,7 @@ void      sub_0805550(Unk_RegionControl* p, uint32_t kind);        // kill the p
 // Region.
 float     sub_0805620(Unk_Region* pRegion);                        // (declared above) local height extent
 struct Locator;
-void      sub_0805990(Unk_Region* pRegion, Locator* pOut);         // inverse of the region locator
+bool sub_0805990(Unk_Region* pRegion, Locator* pOut);         // inverse of the region locator
 void      sub_0805a20(Unk_Region* pRegion);                        // log out of the tag table when flag 0x2
 void      sub_0805a40(Unk_Region* pRegion);                        // log out of the tag table
 void      sub_0805a60(Unk_Region* pRegion, Level* pLevel);         // login: bounding sphere, nodes, level bits

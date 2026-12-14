@@ -1,5 +1,5 @@
 // shared/src/gamelib/cutscene/cutscene-capture.cpp (TU 752)
-// Address range 0x75a180..0x75c643, 38 functions (19 reconstructed here).
+// Address range 0x75a180..0x75c643, 38 functions (completed by pending8).
 // Path evidence: the assert file string 'c:/perforce/discbot02/t1ps4final-1.11/shared/src/gamelib/
 // cutscene/cutscene-capture.cpp' (unique-cpp-path-string).
 // Reconstructed by o55-gcut-1.
@@ -9,11 +9,6 @@
 // a "SAVING PNG" debug-text state.  All type names are placeholders; layouts are file-local overlays
 // (no other reconstructed TU touches them yet).
 //
-// Not reconstructed (large render/IO code, left for later): 0x75a430 BeginPass, 0x75a5c0,
-// 0x75a970, 0x75aa30, 0x75ab20, 0x75ad40 BeginCapturing, 0x75b0e0 CaptureComplete, 0x75b1e0,
-// 0x75b300, 0x75b440, 0x75b5d0, 0x75b6b0 CutsceneCaptureRenderSaveScreenshotBufferToDisk, 0x75b910,
-// 0x75ba20, 0x75bb60, 0x75c020, 0x75c290 HighResImageCaptureSaveHighResScreenshotBufferToDisk,
-// 0x75c490, 0x75c570.
 #include <stddef.h>
 #include <stdint.h>
 #include <math.h>
@@ -31,100 +26,7 @@
 
 #define CUTSCENE_CAPTURE_FILE "c:/perforce/discbot02/t1ps4final-1.11/shared/src/gamelib/cutscene/cutscene-capture.cpp"
 
-// One render pass of the capture: DC map key and enable flag.  8 bytes [V 0x75a2b0].
-struct Unk_CapturePass
-{
-    U32  m_id;        // +0x00 [V]
-    bool m_enabled;   // +0x04 [V]
-};
-
-// Pointer-sized value cleared with an atomic exchange [V xchg 0x75a1b2].  INFERRED wrapper.
-struct Unk_CaptureAtomic
-{
-    Unk_CaptureAtomic() { __atomic_store_n(&m_value, (U64)0, __ATOMIC_SEQ_CST); }
-    U64 m_value;
-};
-
-// File-local overlay.  Size at least 0x79 [V].
-struct Unk_CutsceneCapture
-{
-    Unk_CutsceneCapture();
-    U64  sub_075a1d0(U32 key) const;
-    void InitializePasses(const Unk_DcMap* pPassMap);
-    bool sub_075a2d0(U32 id) const;
-    void sub_075a300(U32 id, bool enabled);
-    U64  sub_075a330() const;
-    void* sub_075a370() const;
-    void sub_075a3a0(float width, float height);
-    void BeginPass();             // 0x75a430, not reconstructed
-    void sub_075a5c0();           // 0x75a5c0, not reconstructed
-    void sub_075a900();
-    bool sub_075a920();
-    bool sub_075a950() const;
-    bool sub_075ac40();
-    void sub_075acd0(const void* pPass);
-
-    const Unk_DcMap*  m_pPassMap;    // +0x00 [N 'pPassMap']
-    U64               m_numPasses;   // +0x08 [V] m_pPassMap->m_count (sign-extended)
-    Unk_CapturePass*  m_passes;      // +0x10 [V]
-    U64               field_18;      // +0x18 [V] frames to capture [I]
-    U64               field_20;      // +0x20 [V] frames captured [I]
-    U64               field_28;      // +0x28 cleared
-    U8                field_30;      // +0x30 cleared
-    U8                pad_31[7];
-    U64               field_38;      // +0x38 cleared
-    U32               field_40;      // +0x40 cleared
-    U32               pad_44;
-    const U8*         field_48;      // +0x48 [V] current pass record; dword +0x1c == 4 [I]
-    void*             field_50;      // +0x50 [V] returned by 0x75a370
-    bool              field_58;      // +0x58 [V] capturing [I]
-    U8                pad_59[3];
-    I32               field_5c;      // +0x5c [V] -1; frames to skip [I]
-    Unk_CaptureAtomic field_60;      // +0x60 [V] pending work while non-zero [I]
-    U64               field_68;
-    float             field_70;      // +0x70 [V] -1; capture width
-    float             field_74;      // +0x74 [V] -1; capture height
-    U8                field_78;      // +0x78 [V] copied to g_181a770 +0x6ea
-};
-
-// Screenshot save job.  Only the bytes the code touches.  [V 0x75b410]
-struct Unk_CaptureSaveJob
-{
-    Unk_CaptureSaveJob();
-    bool sub_075b430() const;
-    void sub_075b9f0();
-
-    U64           field_00;      // +0x000 [V]
-    U8            pad_08[0x400];
-    U64           field_408;     // +0x408 [V]
-    U8            pad_410[8];
-    Unk_JobHandle* m_pJob;       // +0x418 [V] waited for with sub_0c6b090
-    U8            field_420;     // +0x420 [V]
-    U8            field_421;     // +0x421 [V] returned by 0x75b430
-};
-
-// "SAVING PNG" debug-text state.  [V 0x75bfd0]
-struct Unk_CaptureSavePng
-{
-    Unk_CaptureSavePng();
-    bool sub_075c000() const;
-    bool sub_075c010() const;
-
-    bool        field_00;   // +0x00 [V]
-    bool        field_01;   // +0x01 [V]
-    bool        field_02;   // +0x02 [V] returned by 0x75c000
-    U8          pad_03[5];
-    U64         field_08;   // +0x08 [V]
-    const char* m_text;     // +0x10 [V] 'SAVING PNG'
-    float       field_18;   // +0x18 [V] 0.30 [I: x]
-    float       field_1c;   // +0x1c [V] 0.45 [I: y]
-    float       field_20;   // +0x20 [V] 1.0
-    float       field_24;   // +0x24 [V] 0
-    float       field_28;   // +0x28 [V] 0
-    float       field_2c;   // +0x2c [V] 0.33
-    float       field_30;   // +0x30 [V] 0
-    float       field_34;   // +0x34 [V] 0
-};
+#include "unk/gl-capture-state.h"
 
 // @func 0x0075a180
 Unk_CutsceneCapture::Unk_CutsceneCapture()
@@ -306,4 +208,438 @@ bool Unk_CaptureSavePng::sub_075c000() const
 bool Unk_CaptureSavePng::sub_075c010() const
 {
     return field_00;
+}
+
+#include "unk/gl-752.h"
+template<class T> static T& at(void* p, int n) { return *(T*)((U8*)p + n); }
+static U32& pixel() { return at<U32>(g_181a770, 0x490); }
+static U32& scale() { return at<U32>(g_181a770, 0x48c); }
+static U32 sampleCount() { return sub_0aebcd0((Unk_RenderOptions*)g_181a770); }
+static const char* passName(const U8* pass) { return *(const char* const*)(pass + 0x10); }
+static U32 source(const U8* pass) { return *(const U32*)(pass + 0x1c); }
+
+
+// @func 0x0075ab20
+void sub_075ab20(Unk_CutsceneCapture* c, const U8* pass)
+{
+    static const I32 modes[] = {0x94, 0x17, 0, 0x98, 0x99, 0x9a};
+    U32 type = source(pass);
+    bool normal = type < 2 || type > 7;
+    I32 mode = normal ? 0 : modes[type - 2];
+    if (type == 4) {
+        c->field_78 = g_181a770[0x6ea];
+        g_181a770[0x6ea] = 0;
+    } else if (!normal)
+        g_181a770[0x217] = 0;
+    I32& setting = at<I32>(g_1526120, 0x54);
+    setting = mode;
+    sub_0bcb9e0(&setting, &mode);
+    g_16970f0[0xf7a] = normal;
+}
+
+// @func 0x0075a430
+U32 Unk_CutsceneCapture::BeginPass()
+{
+    field_48 = (const U8*)sub_075a1d0(((U32*)field_28)[field_20]);
+    RECON_ASSERT(field_48, "m_pPass", CUTSCENE_CAPTURE_FILE, "BeginPass", 250);
+    sub_075ab20(this, field_48);
+    return ((U32*)field_28)[field_20];
+}
+
+// @func 0x0075a970
+char* sub_075a970(Unk_CutsceneCapture*, char* out, size_t size, const char* scene, const char* pass)
+{
+    U8* game = (U8*)g_1524a70.field_00;
+    bool local = game[0x2e20];
+    snprintf(out, size, local ? "%s/%s/%s%s/%s" : "/host/u:/%s/%s/%s%s/%s",
+             local ? (char*)game + 0x918 : at<char*>(game, 0x110), at<char*>(g_1520560, 16),
+             scene, g_1520560[5] ? "_60hz" : "", pass);
+    return out;
+}
+
+// @func 0x0075aa30
+char* sub_075aa30(Unk_CutsceneCapture* c, char* out, size_t size, const char* scene, const char* pass, I32 frame)
+{
+    char dir[1024];
+    sub_075a970(c, dir, 1023, scene, pass);
+    snprintf(out, size, "%s/%05d", dir, frame);
+    return out;
+}
+static Process* cutscene(Unk_CutsceneCapture* c)
+{
+    return Unk_ProcessFromHandle((Unk_ProcessHandleRec*)c->field_38, c->field_40);
+}
+
+// @func 0x0075a5c0
+void Unk_CutsceneCapture::sub_075a5c0()
+{
+    Process* p = cutscene(this);
+    Unk_AllocContext ctx;
+    ctx.field_00 = 0x31;
+    char* path = (char*)sub_0c811e0(1024, &ctx);
+    field_50 = sub_0c81190(sizeof(CaptureFrame), &ctx);
+    I64 frame = GetCurrentFrameNumber();
+    CaptureFrame* f = (CaptureFrame*)field_50;
+    f->frame = frame;
+    f->cutscene = sub_0956d00(cutscene(this));
+    f->width = (U64)field_70;
+    f->height = (U64)field_74;
+    f->pass = field_48;
+    sub_075aa30(this, path, 1023, sub_0956d10(p), passName(field_48), (I32)(I64)field_74);
+    ((CaptureFrame*)field_50)->path = path;
+    __atomic_add_fetch(&field_60.m_value, 1, __ATOMIC_SEQ_CST);
+    RECON_ASSERTF(pixel() == ~0u, "g_renderOptions.m_subPixelIdx == -1", CUTSCENE_CAPTURE_FILE,
+                  "AllocFrameParams", 238, "Sub pixel index is %d?!", pixel());
+    if (g_1520560[4]) pixel() = 0;
+}
+
+// @func 0x0075ad40
+void BeginCapturing(Unk_CutsceneCapture* c, Unk_ProcessHandle h)
+{
+    RECON_ASSERT(!c->field_48, "!m_pPass", CUTSCENE_CAPTURE_FILE, "BeginCapturing", 275);
+    RECON_ASSERT(!c->field_30, "!m_capturing", CUTSCENE_CAPTURE_FILE, "BeginCapturing", 276);
+    at<U32>(g_181a770, 0x7bc) = 0;
+    c->field_38 = (U64)h.m_pRec;
+    c->field_40 = h.m_id;
+    Process* p = cutscene(c);
+    RECON_ASSERT(c->m_pPassMap, "m_pPassMap", CUTSCENE_CAPTURE_FILE, "BeginCapturing", 287);
+    RECON_ASSERT(c->m_passes, "m_pPassEnabled", CUTSCENE_CAPTURE_FILE, "BeginCapturing", 288);
+    Unk_AllocContext ctx;
+    ctx.field_00 = 8;
+    c->field_28 = (U64)new (&ctx) U32[c->sub_075a330()];
+    c->field_18 = 0;
+    for (U64 i = 0; i < c->m_numPasses; ++i) {
+        if (!c->m_passes[i].m_enabled) continue;
+        U32 id = c->m_passes[i].m_id;
+        ((U32*)c->field_28)[c->field_18++] = id;
+        const U8* pass = (const U8*)c->sub_075a1d0(id);
+        char dir[1024];
+        sub_075a970(c, dir, 1023, sub_0956d10(p), passName(pass));
+        sub_0a4ea40(dir);
+    }
+    RECON_ASSERT(c->field_18, "m_numEnabledPasses > 0", CUTSCENE_CAPTURE_FILE, "BeginCapturing", 314);
+    c->field_20 = 0;
+    c->field_30 = 1;
+    c->field_58 = false;
+    c->field_5c = 0;
+    if (g_1520560[4]) scale() = 2;
+}
+static void selectCaptureHeap()
+{
+    sub_0c7cfe0("", 0, "");
+    Unk_AllocContext ctx;
+    ctx.field_00 = 8;
+    sub_0c7e290(&ctx);
+}
+
+// @func 0x0075b0e0
+void CaptureComplete(Unk_CutsceneCapture* c, Unk_ProcessHandle h)
+{
+    RECON_ASSERT(c->field_30, "m_capturing", CUTSCENE_CAPTURE_FILE, "CaptureComplete", 341);
+    RECON_ASSERT(c->field_38 == (U64)h.m_pRec && c->field_40 == h.m_id,
+                 "hCutscene == m_hCutscene", CUTSCENE_CAPTURE_FILE, "CaptureComplete", 342);
+    c->field_38 = c->field_40 = 0;
+    selectCaptureHeap();
+    if (c->field_28) sub_0c81070((void*)c->field_28);
+    c->field_48 = nullptr;
+    c->field_18 = c->field_20 = c->field_28 = c->field_30 = 0;
+    g_181a770[0x6df] = 1;
+}
+
+// @func 0x0075b1e0
+void sub_075b1e0(Unk_CutsceneCapture* c)
+{
+    I64 n = __atomic_load_n(&c->field_60.m_value, __ATOMIC_SEQ_CST);
+    RECON_ASSERTF(n > 0, "numInFlight > 0", CUTSCENE_CAPTURE_FILE, "RetireFrameCapture", 363,
+                  "Invalid number of output captured frames in flight: %d!", n);
+    __atomic_sub_fetch(&c->field_60.m_value, 1, __ATOMIC_SEQ_CST);
+    if (!c->sub_075ac40()) {
+        c->BeginPass();
+        c->sub_075a5c0();
+    }
+}
+
+// @func 0x0075b300
+void sub_075b300(Unk_CutsceneCapture* c)
+{
+    if (!c->m_passes) return;
+    char*& list = at<char*>(g_1520560, 24);
+    if (list) {
+        char buf[256];
+        strncpy(buf, list, sizeof(buf));
+        buf[255] = 0;
+        for (char* name = buf; name;) {
+            char* next = strchr(name, ',');
+            if (next) *next++ = 0;
+            c->sub_075a300(StringToStringId(name, true), true);
+            name = next;
+        }
+        list = nullptr;
+    }
+    U64& pair = at<U64>(g_1520560, 32);
+    if ((U32)pair) {
+        sub_0754e60((U32)pair, pair >> 32);
+        pair = 0xffffffff00000000ULL;
+    }
+}
+
+
+// @func 0x0075b5d0
+void sub_075b5d0(Unk_CaptureSaveJob* j, Unk_ExrImage* image, const U8* pass)
+{
+    U32 s = j->field_420 ? scale() : 1;
+    if (source(pass) < 8) {
+        Unk_ExrChannelDesc channels[] = {
+            {"R", 1, {1}}, {"G", 1, {1}}, {"B", 1, {1}}
+        };
+        InitializeExrImage(image, channels, 3, at<U32>(&g_179f820, 8) * s, at<U32>(&g_179f820, 12) * s);
+    } else {
+        RECON_ASSERTF(false, nullptr, CUTSCENE_CAPTURE_FILE, "InitializeExrImage", 717,
+                      "Unknown cutscene pass source!");
+    }
+}
+
+// @func 0x0075b440
+void sub_075b440(Unk_CaptureSaveJob* j, CaptureFrame* f)
+{
+    j->field_00 = (U64)f;
+    if (f) {
+        at<const U8*>(j, 0x410) = f->pass;
+        Unk_AllocContext ctx;
+        ctx.field_00 = 8;
+        auto* image = (Unk_ExrImage*)sub_0c81190(0x38, &ctx);
+        sub_0baf650(image, &ctx);
+        j->field_408 = (U64)image;
+        j->field_420 = g_1520560[4];
+        strcpy((char*)j->pad_08, ((CaptureFrame*)j->field_00)->path);
+        sub_075b5d0(j, image, at<const U8*>(j, 0x410));
+    }
+    j->field_421 = j->field_00 || (j->field_420 && pixel() <= sampleCount());
+}
+
+// @func 0x0075b910
+void sub_075b910(Unk_CaptureSaveJob*, Unk_ExrImage* image, const U8* pass, void*, U8* pixels)
+{
+    if (source(pass) <= 7) {
+        sub_0bb0f30(image, "R", pixels, 6, 8, 0);
+        sub_0bb0f30(image, "G", pixels + 2, 6, 8, 0);
+        sub_0bb0f30(image, "B", pixels + 4, 6, 8, 0);
+    } else {
+        RECON_ASSERTF(false, nullptr, CUTSCENE_CAPTURE_FILE, "SupplyExrSurfaces", 842,
+                      "Unknown cutscene pass source!");
+    }
+}
+static void* surface(void* target) { return *at<void**>(target, 0x20); }
+static U8* data(void* rt) { return (U8*)((U64)sub_0df7a60(rt) << 8); }
+
+// @func 0x0075b6b0
+void CutsceneCaptureRenderSaveScreenshotBufferToDisk(uint64_t arg)
+{
+    auto* w = (CaptureWork*)arg;
+    auto* image = (Unk_ExrImage*)w->job->field_408;
+    const U8* pass = at<const U8*>(w->job, 0x410);
+    sub_0c6a740(w->ready);
+    void* rt = surface(w->target);
+    U32 width = at<U16>(rt, 0x3c), height = at<U16>(rt, 0x3e);
+    RECON_ASSERTF(at<U64>(image, 0x28) == width && at<U64>(image, 0x30) == height,
+                  "pExrImage->GetWidth() == rt.getWidth() && pExrImage->GetHeight() == rt.getHeight()",
+                  CUTSCENE_CAPTURE_FILE, "SaveScreenshotBufferToDisk", 476,
+                  "Source render surface's dimensions do not match target EXR image's! Source: %dx%d, EXR: %dx%d!",
+                  width, height, image->field_28, image->field_30);
+    U8* pixels = data(rt);
+    bool writeExr = true;
+    if (g_181a770[0xe2]) {
+        Unk_ScreenShotBuffer buffer;
+        sub_0ba2680(&buffer, pixels, 3, width, height, 0);
+        writeExr = sub_0ba6df0(w->path, nullptr, &buffer, 0, 0, {buffer.m_width, buffer.m_height}, 5) != 0;
+        if (writeExr) g_181a770[0xe2] = 0;
+    }
+    if (writeExr) {
+        sub_075b910(w->job, image, pass, rt, pixels);
+        char file[1024];
+        snprintf(file, 1023, "%s.exr", w->path);
+        sub_0bb0f80(image, file);
+    }
+    selectCaptureHeap();
+    if (auto* p = (Unk_ExrImage*)w->job->field_408) {
+        sub_0baf670(p);
+        sub_0c81050(p);
+    }
+    w->job->field_408 = 0;
+    selectCaptureHeap();
+    sub_0c81050(w);
+    sub_075b1e0(&g_163a6e0);
+}
+static void queueCapture(void (*fn)(uint64_t), void* arg, Unk_JobHandle* done, Unk_JobHandle* ready, U64 value)
+{
+    Unk_JobDesc desc = {};
+    desc.field_00 = fn;
+    desc.field_08 = (U64)arg;
+    desc.field_10[0] = (U64)done;
+    desc.field_10[1] = (U64)ready;
+    desc.field_10[3] = value;
+    desc.field_38 = 0x10;
+    sub_0c6ad30(&desc, 1, nullptr, "", 0, "", 3, 0x3f);
+}
+
+// @func 0x0075ba20
+void sub_075ba20(Unk_CaptureSaveJob* j, Unk_GfxContext* gfx)
+{
+    auto* ready = sub_0c6a5e0("", 0, "", 1);
+    sub_0b30900(gfx, ready, 0, 1);
+    j->m_pJob = sub_0c6a5e0("", 0, "", 1);
+    Unk_AllocContext ctx;
+    ctx.field_00 = 8;
+    CaptureWork* work = (CaptureWork*)sub_0c81190(sizeof(CaptureWork), &ctx);
+    work->job = j;
+    work->ready = ready;
+    work->target = g_17a1290 + (j->field_420 ? 3 : 164) * 0x58;
+    work->path = (char*)j->pad_08;
+    queueCapture(CutsceneCaptureRenderSaveScreenshotBufferToDisk, work, j->m_pJob, ready, 0);
+    j->field_421 = 0;
+}
+
+// @func 0x0075bb60
+void sub_075bb60(Unk_CaptureSaveJob* j, Unk_GfxContext* gfx, const Unk_RenderCamera* cam, U32 stage)
+{
+    const U8*& pass = at<const U8*>(j, 0x410);
+    if (!pass) return;
+    U32 requested = *(const U32*)(pass + 0x18);
+    if ((requested <= 3 ? requested : 3) != stage) return;
+    sub_0b2fd60(gfx);
+    U8* targets = g_17a1290;
+    sub_0abd6e0(targets, gfx, 122, 0, 0, false);
+    void* textures[2] = {};
+    switch (source(pass)) {
+    case 0:
+        textures[0] = at<void*>(targets, 0x168);
+        break;
+    case 1:
+        sub_0b309c0(gfx, at<void**>(targets, 0x7a00) + sub_0b3a620(), 0, 0);
+        textures[0] = sub_0b3dab0(sub_0b3aa60());
+        break;
+    case 2: case 3: case 4: case 5: case 6: case 7:
+        textures[0] = at<void*>(targets, 0x168);
+        textures[1] = at<void*>(targets, 0x3f70);
+        break;
+    default:
+        textures[0] = g_1a39230;
+    }
+    SetPsTextures(gfx, 0, source(pass) == 2 ? 2 : 1, textures);
+    sub_0b4b920(gfx, at<void*>(&g_179fb98, 0x1a0), 0);
+    sub_0b4b980(gfx, at<void*>(&g_179fb98, 0x108));
+    sub_0b4b840(gfx, at<void*>(&g_179fb98, 0x168), nullptr, nullptr, 255);
+    sub_0b90ea0(g_1a79368, gfx, source(pass) == 2 ? 184 : 0, 0, 0, 1, 1, 0, 0);
+    for (U32 i = 0; i < at<U32>(targets, 0x6e70); ++i) {
+        if (void* target = at<void*>(targets, 0x6e78 + 8*i))
+            sub_0b309c0(gfx, at<void*>(target, 0x20), i, 0);
+    }
+    if (!j->field_420) {
+        sub_075ba20(j, gfx);
+    } else if (pixel() < sampleCount()) {
+        MergeToHiresBuffer(gfx, cam, at<void*>(targets, 0x3868), true);
+        ++pixel();
+    } else {
+        sub_075ba20(j, gfx);
+        pixel() = ~0u;
+    }
+}
+
+
+// @func 0x0075c020
+void sub_075c020(Unk_CaptureSavePng* png)
+{
+    if (g_163a760.field_421) return;
+    auto* frame = (Unk_NdFrameState*)g_1524a70.field_18;
+    if (png->field_01) {
+        auto* job = (Unk_JobHandle*)png->field_08;
+        if (__atomic_load_n(&job->field_20, __ATOMIC_SEQ_CST)) {
+            I32& elapsed = at<I32>(png, 0x30);
+            I32& count = at<I32>(png, 0x34);
+            elapsed += (I32)(at<float>(frame, 0x138) * 300);
+            if (elapsed >= 91) {
+                count = (count + 1) % 4;
+                elapsed = 0;
+            }
+            char dots[4], line[32];
+            if (count > 0) memset(dots, '.', count);
+            dots[count] = 0;
+            snprintf(line, sizeof(line), "%s%s", png->m_text, dots);
+        } else {
+            sub_0c6a740(job);
+            png->field_08 = 0;
+            g_181a770[0x6df] = 1;
+            png->field_01 = false;
+        }
+        return;
+    }
+    if (!g_181a770[0xde] && !g_181a770[0xdf]) return;
+    scale() = 2 + 2 * g_181a770[0xdf];
+    if (pixel() == ~0u) {
+        pixel() = 0;
+        memset(g_181a770 + 0x498, 0, 512);
+        at<I32>(&g_1a7b960, 0x14) = at<I32>(g_181a770, 0x100);
+        frame->sub_09b3f50(true);
+        png->field_00 = true;
+    } else if (pixel() < sampleCount()) {
+        if (!pixel()) pixel() = 1;
+    } else {
+        png->field_00 = false;
+        png->field_02 = true;
+        g_181a770[0xdf] = g_181a770[0xde] = 0;
+        pixel() = ~0u;
+        frame->sub_09b3f50(false);
+    }
+}
+
+// @func 0x0075c290
+void HighResImageCaptureSaveHighResScreenshotBufferToDisk(uint64_t)
+{
+    void* rt = surface(g_17a1290 + (scale() == 4 ? 0 : 2) * 0x58);
+    U8* pixels = data(rt);
+    Unk_ScreenShotSize size = {at<U16>(rt, 0x3c), at<U16>(rt, 0x3e)};
+    char dir[1024], name[1024];
+    snprintf(dir, 1023, "%s/screenshot", (char*)g_1524a70.field_00 + 0x918);
+    time_t now;
+    time(&now);
+    tm* t = gmtime(&now);
+    // The original passes the game path before the six date/time arguments
+    // even though the recovered format string contains only six conversions.
+    const char* format = "highres_%04d%02d%02d_%02d%02d%02d";
+    snprintf(name, 1023, format, (I32)((U64)g_1524a70.field_00 + 0x918),
+             1900 + t->tm_year, t->tm_mon + 1, t->tm_mday, t->tm_hour, t->tm_min, t->tm_sec);
+    Unk_ScreenShotBuffer buffer;
+    sub_0ba2680(&buffer, pixels, 2, size.m_w, size.m_h, 0);
+    I32& type = at<I32>(&g_1a7b960, 0x14);
+    if (sub_0ba6df0(dir, name, &buffer, 0, 0, size, type) < 0) {
+        switch (type) {
+        case 0: g_1a7b960.DumpFrameBmp(dir, name, &buffer, 0, 0, size); break;
+        case 2: g_1a7b960.sub_0ba6dd0(dir, name, &buffer, 0, 0, size); break;
+        case 3: g_1a7b960.DumpFrameJpeg(dir, name, &buffer, 0, 0, size); break;
+        }
+    }
+}
+
+// @func 0x0075c490
+void sub_075c490(Unk_CaptureSavePng* png, Unk_GfxContext* gfx)
+{
+    png->field_01 = true;
+    png->field_02 = false;
+    g_181a770[0x6df] = 0;
+    png->field_08 = (U64)sub_0c6a5e0("", 0, "", 2);
+    sub_0b30900(gfx, (void*)png->field_08, 2, 1);
+    auto* job = (Unk_JobHandle*)png->field_08;
+    queueCapture(HighResImageCaptureSaveHighResScreenshotBufferToDisk, png, job, job, 1);
+}
+
+// @func 0x0075c570
+void sub_075c570()
+{
+    new (&g_163a6e0) Unk_CutsceneCapture();
+    new (&g_163a760) Unk_CaptureSaveJob();
+    new (&g_163ab88) Unk_CaptureSavePng();
+    sub_0002570(&g_163abc0, "CutsceneCaptureRenderSaveScreenshotBufferToDisk",
+                CutsceneCaptureRenderSaveScreenshotBufferToDisk);
+    sub_0002570(&g_163abd8, "HighResImageCaptureSaveHighResScreenshotBufferToDisk",
+                HighResImageCaptureSaveHighResScreenshotBufferToDisk);
 }

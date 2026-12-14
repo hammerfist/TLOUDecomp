@@ -272,3 +272,26 @@ bool Unk_AnimStateInstance::sub_09b7080() const
 {
     return (GetSnapshot()->m_flags >> 3) & 1;
 }
+// The previously unresolved two-id operation transforms the delta in a's
+// original frame into the original frame of b. Last matching indices win.
+
+// @func 0x009b6e50
+Locator sub_09b6e50(const Unk_AnimStateInstance* p,uint32_t a,uint32_t b)
+{
+    const Locator *first=nullptr,*last=nullptr,*ref=nullptr;
+    for (uint32_t i=0;i<p->m_88;++i) {
+        if (p->m_68[i]==a) {first=p->m_78+i; last=p->m_80+i;}
+        if (p->m_68[i]==b) ref=p->m_78+i;
+    }
+    Locator out;
+    if (first && ref) {
+        auto pos=UnkQ_InvRotate(first->m_rot.m,last->m_pos.m-first->m_pos.m);
+        auto rot=UnkQ_Mul(UnkQ_Conj(first->m_rot.m),last->m_rot.m);
+        out.m_pos=UnkQ_InvRotate(ref->m_rot.m,pos-ref->m_pos.m);
+        out.m_rot=UnkQ_Mul(UnkQ_Conj(ref->m_rot.m),rot);
+    } else {
+        out.m_pos=_mm_setzero_ps();
+        out.m_rot=_mm_set_ps(1,0,0,0);
+    }
+    return out;
+}

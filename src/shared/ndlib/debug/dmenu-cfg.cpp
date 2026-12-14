@@ -10,11 +10,6 @@
 // writes them back.  Two script natives, config-load-user and config-reset, clear every shortcut
 // of the two dev menus.  Item values travel through vf_18 messages 6 (load) and 7 (save).
 //
-// Not reconstructed here (left out, see the report): 0xa272f0 (loads the per-user "MenuUsers"
-// file) and 0xa276d0 (loads a settings file); both inline the constructor and destructor of a
-// file-backed parser stream whose class lives in another object (vtable 0x14ea8c0,
-// anim-overlay-debugger.cpp), and 0xa272f0 also a temporary AllocatorHeap.
-//
 // Names with image evidence: ReadShortcutFile, ToString (assert function strings); the script
 // natives' names (registration records); everything else is a placeholder.
 #include <stddef.h>
@@ -490,3 +485,77 @@ static void RegisterNatives()
     RECON_REGISTER_NATIVE(g_172e0f0, "config-reset", sub_0a28220);
 }
 static struct Unk_Init1157 { Unk_Init1157() { RegisterNatives(); } } s_init1157;
+
+#include "unk/dmenu-cfg-stream.h"
+
+// @func 0x00a272f0
+int sub_0a272f0(Unk_DMenuRoot* root,const char* fileName) {
+    auto game=Unk_GameCfg();
+    if (!Unk_CfgFilesEnabled(game)) return 0;
+    char path[1024];
+    sprintf(path,"%s/%s",(char*)game+0xd18,fileName);
+    Unk_AllocContext ctx;
+    ctx.field_00=8;
+    PushAllocator(&ctx,"",0,"");
+    char* memory=new char[0x7800];
+    {
+        AllocatorHeap heap(nullptr);
+        heap.sub_0c7ec20(memory,0x7800);
+        PushAllocator((Unk_Allocator*)&heap,"",0,"");
+        {
+            Unk_OvlDbgFileStream stream(path);
+            Unk_Parser parser;
+            sub_0be6210(&parser);
+            if (sub_0be70a0(&parser,(Unk_ParserStream*)&stream,true)>0) {
+                sub_000ddb0();
+            } else if (auto users=sub_0be7db0(&parser,"MenuUsers",nullptr)) {
+                const char* group=nullptr;
+                for (int i=0;!group && i<sub_0be7e20(users);++i) {
+                    auto entry=sub_0be5f90(users,i);
+                    auto name=sub_0be5f90(entry,0);
+                    auto list=sub_0be5f90(entry,1);
+                    for (int j=0;j<sub_0be7e20(list);++j) {
+                        if (!strcasecmp(sub_0be7ba0(sub_0be5f90(list,j)),g_1b76710)) {
+                            group=sub_0be7ba0(name);
+                            break;
+                        }
+                    }
+                }
+                if (group) {
+                    if (auto settings=sub_0be7db0(&parser,group,nullptr)) {
+                        for (int i=0;i<sub_0be7e20(settings);++i) {
+                            auto node=sub_0be5f90(settings,i);
+                            if (auto item=sub_0a28e10(root,node->m_name)) {
+                                g_172e3b8=node;
+                                item->vf_18(6);
+                                g_172e3b8=nullptr;
+                            }
+                        }
+                    }
+                }
+            }
+            sub_0be6230(&parser);
+        }
+        PopAllocator();
+    }
+    delete[] memory;
+    PopAllocator();
+    return 0;
+}
+
+// @func 0x00a276d0
+int sub_0a276d0(Unk_DMenuRoot* root,const char* fileName) {
+    auto game=Unk_GameCfg();
+    if (!Unk_CfgFilesEnabled(game)) return 0;
+    char path[1024];
+    const char* user=Unk_CfgUserOverride(game);
+    if (!*user) user=*(char**)(game+0x2f58);
+    sprintf(path,"%s/%s/%s/%s","/host/Z:",user,*(char**)(game+0x110),fileName);
+    Unk_OvlDbgFileStream stream(path);
+    Unk_Parser parser;
+    sub_0be6210(&parser);
+    if (sub_0be70a0(&parser,(Unk_ParserStream*)&stream,true)<=0)
+        sub_0be7e30(&parser,sub_0a27890,root);
+    sub_0be6230(&parser);
+    return 0;
+}

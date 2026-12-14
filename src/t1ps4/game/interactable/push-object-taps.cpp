@@ -214,8 +214,8 @@ bool PushObject::sub_02d61b0(const Unk_Vec4* pPos, Unk_Vec4* pOut0, Unk_Vec4* pO
     float bestDistSq = 3.4028235e38f;
     for (U32 i = 0; i != numSplines; i++) {
         Unk_CatmullRom* pSpline = splines[i];
-        sub_0787b80(pSpline, &pos, -1, NULL);
-        const Unk_CatmullRomParam param = sub_0786e20(pSpline);
+        float splineParam=sub_0787b80(pSpline, &pos, -1, NULL);
+        const Unk_CatmullRomParam param = sub_0786e20(pSpline,splineParam);
         const Unk_Vec4 closest = sub_0786340(pSpline, param.m_segment, param.m_t);
         const __m128 d = _mm_sub_ps(closest.m, pos.m);
         const float distSq = Unk_Lane0(UnkV_HSum3(_mm_mul_ps(d, d)));
@@ -575,7 +575,7 @@ bool PushObject::sub_02d3f40(Unk_Vec4* pA,Unk_Vec4* pB)
 
 #include "unk/state-script.h"
 void sub_0898520(void*,const void*);
-void sub_00ad680(Character*,TraversalActionPack*,bool,bool,bool);
+void sub_00ad680(Character*,void*,I32,bool,bool);
 
 namespace {
 Unk_ApRegisterParams tapParams(Level* level,U32 id,bool require,V offset)
@@ -742,7 +742,7 @@ void PushObject::sub_02d49f0()
         tap->sub_0891040();
         commitTap(this,tap,0xd10);
         auto* rider=(Character*)sub_02dcdc0();
-        if (rider && ptr(rider,0x610)) sub_00ad680(rider,tap,true,true,false);
+        if (rider && ptr(rider,0x610)) sub_00ad680(rider,tap,1,true,false);
         if (auto* user=resolve(this,0x680)) {
             Unk_BoxedValue ret={},nil={};
             sub_0a71ca0(&ret,m_pHandle,field_8c,0x6a2005f0,user->m_pHandle,user->field_8c,&nil,&nil,&nil,&nil);

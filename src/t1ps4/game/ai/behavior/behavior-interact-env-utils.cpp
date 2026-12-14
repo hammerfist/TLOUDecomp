@@ -1,5 +1,5 @@
 // t1ps4/src/game/ai/behavior/behavior-interact-env-utils.cpp (TU 151, 0x11e160..0x121fe1,
-// 23 functions; 16 reconstructed here).  Reconstruction by o55-gbeh-2.  Path from the assert
+// 23 functions; 23 reconstructed here).  Reconstruction by o55-gbeh-2 and pending3.  Path from the assert
 // file string of 0x11fbb0 ('AddToNavPolyList', '*numOut <= maxNum').
 //
 // Helpers of BehaviorInteractWithEnvMove (behavior-interact-env-move.cpp, TU 154; declared in
@@ -8,9 +8,6 @@
 // accessor GetWaypointCount carries the file string '../../shared/src\\gamelib/gameplay/nav/
 // path-waypoints.h' (line 0x26).
 //
-// Left out (released; large nav-mesh searches not reconstructed in this batch):
-//   0x11ec80 (1685 bytes), 0x11f480 (482), 0x11f6d0 (819), 0x11fa10 (401), 0x11fbb0 (7148,
-//   AddToNavPolyList), 0x1217a0 (820), 0x121ae0 (1244).
 #include <stddef.h>
 #include <stdint.h>
 
@@ -353,4 +350,402 @@ void sub_0121fd0()
 // Vtable slot +0x48 of BehaviorInteractWithEnvMove: empty.
 void BehaviorInteractWithEnvMove::vf_48()
 {
+}
+
+#include "unk/ai-coordinator.h"
+
+template<class T> static T& envField(const void* p, int off)
+{
+    return *(T*)((U8*)p + off);
+}
+static float envDistance(__m128 v)
+{
+    return _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3(v,v)));
+}
+static __m128 envCross(__m128 a, __m128 b)
+{
+    return _mm_permute_ps(a*_mm_permute_ps(b,9)-b*_mm_permute_ps(a,9),9);
+}
+static bool inCorner(__m128 point, __m128 a, __m128 b, __m128 c)
+{
+    auto sameSide = [&](const __m128 x, const __m128 y, const __m128 z) {
+        return HSum3f(envCross(point-x,y-x) * envCross(z-x,y-x)) > 0;
+    };
+    return sameSide(a,b,c) && sameSide(b,c,a) && sameSide(c,a,b);
+}
+
+// @func 0x0011ec80
+// Test the path corridor, including the two triangles spanning adjacent
+// segment normals. Leave the last half metre clear at the destination.
+bool sub_011ec80(const Unk_Vec4* pos, const Unk_PathWaypoints* path, float radius)
+{
+    for (I32 i = 0; i < (I32)GetWaypointCount(path)-1; ++i) {
+        auto a = path->m_points[i].m;
+        auto b = path->m_points[i+1].m;
+        auto dir = SafeNormalize(b-a);
+        if (i == (I32)GetWaypointCount(path)-2) {
+            if (envDistance(b-a) < .5f)
+                continue;
+            b -= dir * _mm_set1_ps(.5f);
+        }
+        auto axis = SafeNormalize(b-a);
+        auto p = pos->m;
+        auto proj = a + axis * UnkV_Dot3(p-a,axis);
+        if (HSum3f((p-proj)*(p-proj)) <= radius*radius &&
+            HSum3f(axis*(b-proj)) >= 0 && HSum3f(axis*(proj-a)) >= 0)
+            return true;
+        if (i < (I32)GetWaypointCount(path)-2) {
+            auto next = SafeNormalize(path->m_points[i+2].m-b);
+            auto up = _mm_setr_ps(0,1,0,0);
+            auto left = envCross(dir,up)*_mm_set1_ps(radius);
+            auto right = envCross(next,up)*_mm_set1_ps(radius);
+            if (inCorner(p,b+left,b+right,b) || inCorner(p,b-left,b-right,b))
+                return true;
+        }
+    }
+    return false;
+}
+
+// @func 0x0011f480
+bool sub_011f480(const BehaviorInteractWithEnvMove* self, Unk_Npc* n, float radius)
+{
+    auto nav = envField<void*>(n,0x600);
+    auto path = &envField<Unk_PathWaypoints>(nav,0x440);
+    if (!(envField<U8>(nav,0x3d0)&0x40) || GetWaypointCount(path) > 4)
+        return false;
+    auto planner = envField<Unk_SearchPathPlanner*>(envField<void*>(n,0xf40),0x120);
+    if (!planner || !sub_0220ad0(planner) || envField<U32>(planner,0x1324) != 2)
+        return false;
+    auto goal = self->field_b0.m;
+    auto delta = envField<__m128>(n,0x110)-goal;
+    if (!(HSum3f(delta*delta) < radius*radius))
+        return false;
+    auto count = GetWaypointCount(path);
+    if (!count)
+        return false;
+    auto d = path->m_points[count-1].m-goal;
+    return d[0]*d[0] + d[2]*d[2] < .01f && __builtin_fabsf(d[1]) < 1;
+}
+
+// @func 0x0011f6d0
+bool BehaviorInteractWithEnvMove::sub_011f6d0(Unk_Npc* n, float radius)
+{
+    if (!field_168_5 && (field_168_1 || field_168_2 || !field_168_6))
+        return false;
+    auto child = m_pChildBehavior;
+    if (!child)
+        return false;
+    if (child->m_typeId != 0xba209099 &&
+        (child->m_typeId != 0x42d0857 || sub_0126600((BehaviorCornerCheck*)child)))
+        return false;
+    return sub_011f480(this,n,radius);
+}
+
+Unk_NavControl* sub_08693c0(const Unk_NavCharacter*);
+bool sub_089ffa0(Unk_NavControl*, const Locator&, Process*, const Unk_Vec4&,
+                 const Unk_Vec4&, Unk_NavId, Unk_NavId, Unk_PathFindResults*);
+
+// @func 0x0011fa10
+bool sub_011fa10(Unk_Npc* n, const Unk_Vec4* goal, Unk_EnvMoveCandidates* out,
+                 I32* count, I32 cap, void* excluded, bool flag)
+{
+    auto ctrl = sub_08693c0((Unk_NavCharacter*)n);
+    auto pos = envField<Unk_Vec4>(n,0x110);
+    Unk_PathFindResults result;
+    __builtin_memset(&result,0,sizeof(result));
+    result.field_410 = -1;
+    result.field_444 = 3.40282347e+38f;
+    auto parent = Unk_NpcLocatable(n)->m_boundFrame.GetParentSpace();
+    auto start = envField<Unk_NavId>(ctrl,8);
+    NavPolyHandle end(nullptr);
+    auto path = (const Unk_PathWaypoints*)&result;
+    return sub_089ffa0(ctrl,*parent,(Process*)n,pos,*goal,start,end.m_id,&result) &&
+           GetWaypointCount(path) >= 2 && sub_011fbb0(n,path,out,count,cap,excluded,flag,0);
+}
+
+struct Unk_EnvAnalyzer;
+const Unk_EnvAnalyzer* sub_00c2c50(Unk_Npc*);
+bool envClear(const Unk_EnvAnalyzer*,const Unk_Vec4&,float)
+    asm("_ZNK15Unk_EnvAnalyzer11sub_02196b0ERK8Unk_Vec4f");
+bool sub_01dcef0(Unk_SearchCoordGroup*,const Unk_Vec4*,float,float,float);
+
+// @func 0x001217a0
+bool sub_01217a0(Unk_Npc* n, const Unk_PathWaypoints* path, const Unk_Vec4* point,
+                 I32* reason, float radius)
+{
+    auto reject = [&](int code) { *reason = code; return false; };
+    auto start = envField<Unk_Vec4>(n,0x110);
+    auto& frame = Unk_NpcLocatable(n)->m_boundFrame;
+    auto parent = frame.GetParentSpace();
+    if (HSum3f(point[1].m*point[1].m) < .01f)
+        return reject(9);
+    Unk_Vec4 goal(UnkQ_InvRotate(parent->m_rot.m,point->m-parent->m_pos.m));
+    float dist = envDistance(goal.m-start.m);
+    if (dist < 2)
+        return reject(7);
+    if (dist > 12)
+        return reject(8);
+    auto group = Unk_NpcSearchCoordGroup(n);
+    if (group) {
+        if (sub_01dcef0(group,point,40,2,1))
+            return reject(4);
+    } else {
+        auto knowledge = envField<Unk_SearchKnowledge*>(envField<void*>(n,0xf40),0x118);
+        if (sub_0229cb0(knowledge,point,40,2,1))
+            return reject(3);
+    }
+    if (auto analyzer = sub_00c2c50(n)) {
+        auto v = point->m-frame.GetLocatorWs().m_pos.m;
+        Unk_Vec4 dir(SafeNormalize(v));
+        if (!envClear(analyzer,dir,envDistance(v)))
+            return reject(6);
+        if (group && sub_01dcf80(group,(Character*)n,point))
+            return reject(5);
+    }
+    if (!sub_011ec80(&goal,path,radius))
+        return reject(2);
+    return sub_08693c0((Unk_NavCharacter*)n)->sub_089f670(start,goal) || reject(1);
+}
+
+static float segmentDistance(__m128 point, __m128 a, __m128 b, __m128 axis)
+{
+    float along = HSum3f((a-point)*axis);
+    float d = envDistance(a-point);
+    if (along > 0)
+        return d;
+    if (HSum3f((b-point)*axis) < 0)
+        return envDistance(b-point);
+    return __builtin_sqrtf(__builtin_fmaxf(0,d*d-along*along));
+}
+
+// @func 0x00121ae0
+I32 sub_0121ae0(Unk_Npc* n, const Unk_Vec4* a, const Unk_Vec4* b, const Unk_PathWaypoints* path)
+{
+    if (GetWaypointCount(path) < 2)
+        return 0;
+    auto parent = Unk_NpcLocatable(n)->m_boundFrame.GetParentSpace();
+    auto first = UnkQ_InvRotate(parent->m_rot.m,a->m-parent->m_pos.m);
+    auto second = UnkQ_InvRotate(parent->m_rot.m,b->m-parent->m_pos.m);
+    float d1 = 3.40282347e+38f, d2 = d1;
+    for (U32 i=0; i+1<GetWaypointCount(path); ++i) {
+        auto x = path->m_points[i].m;
+        auto y = path->m_points[i+1].m;
+        auto axis = SafeNormalize(y-x);
+        d1 = __builtin_fminf(segmentDistance(first,x,y,axis),d1);
+        d2 = __builtin_fminf(segmentDistance(second,x,y,axis),d2);
+    }
+    return d1 < d2 ? -1 : d1 > d2;
+}
+
+#include "unk/ai-controller.h"
+#include "unk/anim-layer.h"
+#include "unk/gamelib-script.h"
+
+float sub_1085fb0(float,I32,I32);
+void sub_00c3270(const Unk_Vec4*,const Unk_Vec4*,Unk_Vec4*,I32*,I32,float);
+void sub_07d3810(U8*);
+Unk_Vec4 sub_08a6f30(const Unk_CoverActionPack*);
+Unk_Vec4 sub_08a7490(const Unk_CoverActionPack*);
+
+struct EnvRejections {
+    U32 handles[16];
+    I32 reasons[16];
+    I32 count;
+
+    void add(Unk_ActionPack* pack, I32 reason)
+    {
+        for (int i=0; i<count; ++i)
+            if (sub_0898540(&handles[i]) == pack)
+                return;
+        if (count < 16) {
+            sub_0898520(&handles[count],pack);
+            reasons[count++] = reason;
+        }
+    }
+};
+
+// The NavPolyHandle constructor takes a polygon and resolves it immediately.
+// These lists start with zero ids and are populated by the nav control.
+static void AddToNavPolyList(Unk_NavId* out, int& count, const Unk_NavId* ids, int num)
+{
+    for (int i=0; i<num && count<64; ++i) {
+        int j = 0;
+        while (j<count && __builtin_memcmp(&out[j],&ids[i],8))
+            ++j;
+        if (j == count)
+            out[count++] = ids[i];
+    }
+    RECON_ASSERT(count <= 64, "*numOut <= maxNum",
+        "c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/ai/behavior/behavior-interact-env-utils.cpp",
+        "AddToNavPolyList",0x261);
+}
+
+// @func 0x0011fbb0 sym=_Z11sub_011fbb0P7Unk_NpcPK17Unk_PathWaypointsP21Unk_EnvMoveCandidatesPiiPvii
+// Sample each segment for reachable action packs. Each pack gets at most one
+// attempt, even if the animation or navigation tests below fail.
+bool sub_011fbb0(Unk_Npc* n, const Unk_PathWaypoints* path, Unk_EnvMoveCandidates* out,
+                 I32* count, I32 capacity, void* rejected, I32 ignoreSearch, I32)
+{
+    auto nav = sub_08693c0((Unk_NavCharacter*)n);
+    auto controllers = envField<void*>(n,0x610);
+    if (!controllers)
+        return false;
+    auto corner = envField<Unk_CornerController*>(envField<void*>(controllers,8),0x80);
+    if (!corner)
+        return false;
+    auto parent = Unk_NpcLocatable(n)->m_boundFrame.GetParentSpace();
+    auto origin = envField<Unk_Vec4>(n,0x110);
+    auto facing = QuatAxisZ(envField<__m128>(n,0x120));
+    float cone = sub_1085fb0(.785398f,1,0);
+    *count = 0;
+    U32 seen[64];
+    __builtin_memset(seen,0xff,sizeof(seen));
+    int seenCount = 0;
+    auto group = Unk_NpcSearchCoordGroup(n);
+    auto knowledge = envField<Unk_SearchKnowledge*>(envField<void*>(n,0xf40),0x118);
+    alignas(16) U8 moveStorage[sizeof(Unk_NavCharMoveRecord)];
+    sub_07d3810(moveStorage);
+    auto move = (Unk_NavCharMoveRecord*)moveStorage;
+    corner->sub_0195970(move);
+    float travelled = 0;
+    auto& radius = envField<float>(g_15761d0,0x1dc);
+    for (int i=0; i<(int)GetWaypointCount(path)-1; ++i) {
+        auto a = path->m_points[i];
+        auto b = path->m_points[i+1];
+        Unk_Vec4 samples[8];
+        int sampleCount = 0;
+        sub_00c3270(&a,&b,samples,&sampleCount,8,.75f*radius);
+        if (sampleCount <= 0)
+            continue;
+        Unk_NavId ids[64] = {};
+        int num = 0;
+        for (int j=0; j<sampleCount && num<64; ++j) {
+            Unk_NavId nearby[16] = {};
+            int found = nav->sub_089f110(samples[j],(NavPolyHandle*)nearby,16,radius);
+            AddToNavPolyList(ids,num,nearby,found);
+        }
+        Unk_ApSegmentParams params = {};
+        params.m_typeMask = 1;
+        params.m_offsetY = envField<float>(nav,0x24);
+        params.m_start = a;
+        params.m_end = b;
+        params.m_distToSegment = radius;
+        params.m_skipBeforeStart = 1;
+        Unk_ActionPack* packs[64];
+        U32 total = FindReachableActionPacksFromPolysAlongSegment(packs,64,(NavPolyHandle*)ids,num,params);
+        for (U32 j=0; j<total; ++j) {
+            auto pack = packs[j];
+            if (envField<U32>(pack,0xc4) == 4)
+                continue;
+            int k = 0;
+            while (k<seenCount && sub_0898540(&seen[k]) != pack)
+                ++k;
+            if (k < seenCount)
+                continue;
+            if (seenCount < 64)
+                sub_0898520(&seen[seenCount++],pack);
+
+            auto reject = [&](int why) {
+                if (rejected)
+                    ((EnvRejections*)rejected)->add(pack,why);
+            };
+            Unk_Vec4 point[2] = {envField<BoundFrame>(pack,0x20).GetLocatorWs().m_pos,sub_0898e60(pack)};
+            if (!ignoreSearch) {
+                if (group ? sub_01dcef0(group,point,40,1,1) : sub_0229cb0(knowledge,point,40,1,1)) {
+                    reject(group ? 2 : 1);
+                    continue;
+                }
+            }
+            alignas(32) U8 storage[0x100];
+            auto candidate = (Unk_MoveCandidate*)storage;
+            sub_07d37c0(candidate);
+            Unk_CornerEntryDef def = {};
+            def.field_70 = _mm_setr_ps(0,0,0,1);
+            envField<U32>(&def,0xa4) = 1;
+            if (!sub_0195b40(corner,move,pack,false,candidate,&def)) {
+                reject(3);
+                continue;
+            }
+            auto entry = def.field_60;
+            auto toWorld = [&](const Unk_Vec4& v) {
+                return parent->m_pos.m + UnkQ_Rotate(parent->m_rot.m,v.m);
+            };
+            auto towards = SafeNormalize(toWorld(entry)-toWorld(a));
+            if (!(HSum3f(towards * (_mm_setzero_ps()-sub_0898be0(pack).m)) > .3f)) {
+                reject(4);
+                continue;
+            }
+            float alignment = HSum3f(QuatAxisZ(def.field_70.m)*facing);
+            float minimum = alignment > cone ? 1.f : alignment > -cone ? 1.5f : 2.f;
+            auto delta = origin.m-entry.m;
+            float sq = HSum3f(delta*delta);
+            if (sq < minimum*minimum) {
+                reject(12);
+                continue;
+            }
+            if (sq > 100) {
+                reject(13);
+                continue;
+            }
+            if (!ignoreSearch && group && sub_01dcf80(group,(Character*)n,point)) {
+                reject(11);
+                continue;
+            }
+            if (!sub_011ec80(&entry,path,3)) {
+                reject(5);
+                continue;
+            }
+
+            Locator end;
+            end.m_pos = _mm_setzero_ps();
+            end.m_rot = _mm_setr_ps(0,0,0,1);
+            auto anim = sub_07dcc00((NdGameObject*)n);
+            auto phase = *envField<const float*>(def.m_pAnimSet,0x40);
+            auto ref = def.m_apRef.GetLocatorWs();
+            sub_09dcbd0(anim,def.m_animId,&ref,&end,false,phase);
+            Unk_Vec4 exit(UnkQ_InvRotate(parent->m_rot.m,end.m_pos.m-parent->m_pos.m));
+            if (!sub_011ec80(&exit,path,3)) {
+                reject(6);
+                continue;
+            }
+            if (!nav->sub_089f670(origin,entry)) {
+                reject(7);
+                continue;
+            }
+            if (!nav->sub_089f670(entry,exit)) {
+                reject(8);
+                continue;
+            }
+            Unk_Vec4 beyond(exit.m+SafeNormalize(exit.m-entry.m)*_mm_set1_ps(1.5f));
+            if (!nav->sub_089f670(entry,beyond)) {
+                reject(9);
+                continue;
+            }
+            if (!nav->sub_089f670(exit,b)) {
+                reject(10);
+                continue;
+            }
+            U32 handle;
+            sub_0898520(&handle,pack);
+            auto cover = (const Unk_CoverActionPack*)pack;
+            if (envDistance(sub_08a7490(cover).m) < .1f || envDistance(sub_08a6f30(cover).m) < .1f) {
+                reject(14);
+                continue;
+            }
+            if (!sub_0196010(corner,move,pack,candidate)) {
+                reject(3);
+                continue;
+            }
+            auto& accepted = out->m_entries[*count];
+            accepted.m_hAp = handle;
+            accepted.field_10 = entry;
+            accepted.field_20 = a;
+            if (++*count >= capacity)
+                return *count > 0;
+        }
+        travelled += envDistance(b.m-a.m);
+        if (travelled > 15)
+            break;
+    }
+    return *count > 0;
 }

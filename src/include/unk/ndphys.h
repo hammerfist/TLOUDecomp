@@ -3569,7 +3569,7 @@ void sub_0902a10(__m128* result, void*, __m128* p, __m128* v, const float* invMa
                  void*, uint32_t iterations, void*, const __m128* dt, const __m128* cutoff,
                  uint32_t stride, float exponent);
 extern bool g_1520a10, g_16bc969;
-uint32_t sub_09fb8e0(void*, int32_t);
+uint32_t sub_09fb8e0(void*, uint32_t);
 void PhysicalizeInternal(Unk_14e87b8*, void*);
 void sub_08d8740(void*, ptrdiff_t, uintptr_t, uintptr_t);
 

@@ -13,12 +13,6 @@
 // Names with image evidence ([N], assert texts): AiThreatGroup, kThreatCapacity, m_numThreats,
 // AddThreat, GetThreat.  Everything else is a placeholder.
 //
-// Left out (not reconstructed, claims released): 0x2009d0 (needs the NPC-manager access type
-// built by 0xd5a50, a twin of 0xd5af0, plus the scoped process write lock 0xa76a80 / 0xa76c10,
-// which have only file-private declarations so far, and the undeclared 0xd3680 / 0xbab90);
-// 0x200e90 (1224 bytes; Npc virtual slots +0xce0 / +0x7f8 not declared, an event send through
-// sub_0a71ca0 with four out-parameters, and NPC fields +0x1038 not yet described).
-//
 // FLOAT CAVEAT: vrsqrtps (unk/simd-vec.h).
 #include <stddef.h>
 #include <stdint.h>
@@ -439,4 +433,98 @@ Unk_Vec4 AiThreatGroup::sub_0201360(const Unk_Vec4& pos, Unk_AiEntity** ppNeares
     if (ppNearest)
         *ppNearest = pNearest;
     return result;
+}
+
+#include "unk/game-net.h"
+#include "unk/bound-frame.h"
+
+Character* sub_05d51c0(void*);
+Unk_AiEntity* sub_021cab0(void*,Unk_ProcessHandle);
+
+
+// @func 0x002009d0
+bool sub_02009d0(AiThreatGroup* group, Unk_ProcessHandle target)
+{
+    if (!group->m_numThreats)
+        return false;
+    for (I32 i = 0; i < group->m_numThreats; ++i) {
+        auto entity = group->m_threats[i];
+        if (!entity)
+            continue;
+        Unk_ScopedProcessWriteLock lock("", 0, "");
+        auto h = entity->field_38;
+        I32 member;
+        {
+            Unk_NpcManagerAccess2 access;
+            auto p = h.m_pRec ? h.m_pRec->m_pProcess : nullptr;
+            U32 id = p && p->field_8c == h.m_id ? h.m_id : 0;
+            member = sub_00d3680(access.m_pMgr, id);
+        }
+        if (member == -1)
+            continue;
+        if (auto n = sub_0095be0(Unk_ProcessFromHandle(h.m_pRec, h.m_id)))
+            if (auto seen = sub_00bab90(n, target))
+                if (!sub_020ec50(seen))
+                    return false;
+    }
+    return true;
+}
+
+
+// @func 0x00200e90 sym=_Z11sub_0200e90P13AiThreatGroupb
+bool sub_0200e90(AiThreatGroup* group, bool ignoreDistance)
+{
+    auto player = GetPlayer(0);
+    for (I32 i = 0; i < group->m_numThreats; ++i) {
+        auto entity = group->m_threats[i];
+        if (!entity)
+            continue;
+        auto n = (Character*)Unk_ThreatProcess(entity);
+        if (!n || *(U32*)((U8*)n+0x30) != 0x72294e11 || !Unk_TypeRecordIsA(n->field_38, g_156feb0))
+            continue;
+        auto current = sub_009c740(n);
+        if (n->field_b0->m_frame - *(I32*)((U8*)n+0x5b8) < 300)
+            return true;
+        auto knowledge = *(void**)((U8*)n+0xf40);
+        if (!current || !knowledge)
+            continue;
+        Unk_ProcessHandle handle{};
+        if (player) {
+            handle.m_pRec = player->m_pHandle;
+            handle.m_id = player->field_8c;
+        }
+        auto seen = sub_021cab0(knowledge, handle);
+        if (!seen || sub_020ec50(seen) || (((U8*)seen)[0x1fd] & 0x40))
+            continue;
+
+        auto distance = [&]() {
+            auto here = ((BoundFrame*)((U8*)n+0xd0))->GetLocatorWs().m_pos;
+            auto there = ((BoundFrame*)((U8*)player+0xd0))->GetLocatorWs().m_pos;
+            auto d = there.m - here.m;
+            return __builtin_sqrtf(UnkV_Dot3(d,d)[0]);
+        };
+        auto table = *(void***)n;
+        if (((bool (*)(Character*))table[0xce0/8])(n)) {
+            bool special = *(U32*)((U8*)n+0x1038) == 0x507aebad;
+            float range = distance();
+            if ((!ignoreDistance && range > 7.5f && !special) || current->field_48 != 3 || sub_020ec50(current))
+                continue;
+            if (special && (ignoreDistance || range < 15.0f))
+                return true;
+            Unk_BoxedValue answer{}, args[4]{};
+            sub_0a71ca0(&answer, nullptr, 0, 0x4a884ea9, n->m_pHandle, n->field_8c,
+                        args, args+1, args+2, args+3);
+            if (answer.m_type && (U8)answer.m_value)
+                return true;
+            auto melee = ((void* (*)(Character*))(*(void***)n)[0x7f8/8])(n);
+            if (melee && sub_05d51c0(melee) == n)
+                return true;
+        } else if (ignoreDistance || distance() <= 12.0f) {
+            Unk_AiFrame limit;
+            limit.m_value = 900;
+            if (sub_020d0c0(current, -1, limit))
+                return true;
+        }
+    }
+    return false;
 }

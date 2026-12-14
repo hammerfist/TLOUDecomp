@@ -9,9 +9,6 @@
 // and collects the result.  Status values: 0 none, 1 requested, 2 processing, 3/4/5 finished
 // (INFERRED from the masks 0x39 / 6 and the stores in 0x80a6d0).
 //
-// NOT reconstructed (left out, see the report): the slot Update 0x80a6d0 (1330 bytes),
-// StartProcessingRequest 0x80b230 (1534 bytes), the debug overlay 0x80ad50 (966 bytes) and the
-// debug-menu builder 0x80b8a0 (756 bytes).
 //
 // Names with image evidence: see unk/save.h.  Everything else is a placeholder or INFERRED.
 #include <stddef.h>
@@ -396,11 +393,11 @@ int SaveManager::sub_080b1a0()
 }
 
 // @func 0x0080b1c0
-int SaveManager::sub_080b1c0()
+int SaveManager::sub_080b1c0(uint32_t mask)
 {
     if (!m_pWorker)
         return 0;
-    return sub_08109b0(m_pWorker);
+    return sub_08109b0(m_pWorker,mask);
 }
 
 // @func 0x0080b1e0
@@ -447,3 +444,215 @@ SaveBuffer** SaveManager::sub_080b890()
 // @func 0x0080bba0 sym=_GLOBAL__sub_I_savemanager.cpp
 // Static initialiser: constructs g_saveMgr and SaveManager::s_options (compiler-generated from
 // the two definitions at the top of this file).
+
+
+
+// @func 0x0080b8a0
+Unk_DMenu* sub_080b8a0() {
+    auto menu=(Unk_DMenu*)operator new(0xb0);
+    sub_0a2d900(menu,"Save Data",0,0);
+    auto toggle=[menu](const char* title,bool* value) {
+        auto item=(Unk_DMenuItem*)operator new(0xa0);
+        sub_0a29830(item,title,value);
+        sub_0a2dcc0(menu,item);
+    };
+    auto& options=SaveManager::s_options;
+    toggle("Disable Save System",&options.m_disable);
+    toggle("Verbose Logging",&options.field_01);
+    toggle("Debug Logging (Trace)",&options.field_02);
+    toggle("Never Delete GameData Saves",&options.field_04);
+    static const struct { const char* text; int value; } entries[]={
+        {"DISABLED",0},{"ForceNotFound",1},{"ForceBrokenOnMount",2},
+        {"ForceUsrDataOpenFailure",3},{"ForceUsrDataReadWriteFailure",4},
+        {"ForceIconIdOpenFailure",5},{"ForceIconIdWriteFailure",6},
+        {"ForceCryptFailure",7},{"ForceInhibit",8},{"ForceNoSpace",9},
+        {"ForceOmitGameData",10},{"ForceOmitGameDataBackup",11},
+        {"ForceCorruptGameData",12},{"ForceCorruptGameDataBackup",13},
+        {"ForcePowerLossOnGameData",14},{"ForcePowerLossOnGameDataBackup",15},{nullptr,0}
+    };
+    auto item=(Unk_DMenuItem*)operator new(0xc0);
+    sub_0a29d30(item,"Force Failure (TEST ERROR HANDLING)",entries,sub_0a29e90,
+                 (U64)&options.field_0c,0,0);
+    sub_0a2dcc0(menu,item);
+    return menu;
+}
+extern void* g_1a7bc10[];
+void sub_0ba5500(void*);
+int sub_0bacdb0(uint32_t,const char*,float);
+void sub_0bade40(Unk_WindowContext*,uint32_t,const char*,float,float,float,float,...);
+static float saveLineHeight() {
+    if (!g_1a7bc10[0]) {
+        Unk_AllocContext ctx={19};
+        PushAllocator(&ctx,"",0,"");
+        void* p=operator new(48);
+        sub_0ba5500(p);
+        g_1a7bc10[0]=p;
+        PopAllocator();
+    }
+    U32 metrics=*(U32*)((U8*)g_1a7bc10[0]+28);
+    return float((metrics&65535)+(metrics>>16));
+}
+
+// @func 0x0080ad50
+void sub_080ad50(SaveManager* mgr,Unk_WindowContext* win) {
+    if (GameIfaceBytes()[0x2e87] || !GameIfaceBytes()[0x2e81]) return;
+    int slot=mgr->m_autoSaveDataId;
+    const char* label=nullptr;
+    unsigned color=0xff0000ff;
+    int number=0;
+    switch (slot) {
+    case -1: label="NO SAVE GAME ACTIVE"; break;
+    case 10: label="AUTO-SAVING TO PROFILE?"; break;
+    case 12: label="USER TO CHOOSE AUTO-SAVE SLOT"; color=0xff00ffff; break;
+    case 13: label="AUTO-SAVE TO LATEST TASK"; color=0xff00ffff; break;
+    default:
+        color=0xff00ff00;
+        if (unsigned(slot)<10) { label="AUTO-SAVE SLOT %d"; number=slot+1; }
+    }
+    float& scale=*(float*)&g_153d930;
+    float x=*(int*)((U8*)&g_179f820+68)-float(unsigned(sub_0bacdb0(0,label,scale)-int(28*scale)));
+    float y=*(int*)((U8*)&g_179f820+64)+8*saveLineHeight();
+    sub_0bade40(win,color,label,x,y,scale,scale,number);
+    y+=saveLineHeight();
+    bool suspended=g_saveMgr.m_pWorker && sub_0791a30();
+    sub_0bade40(win,suspended?0xff0000ff:0xff00ff00,suspended?"PLAYGO SUSPENDED\n":"PLAYGO ACTIVE\n",
+                 x,y,scale,scale);
+    y+=saveLineHeight();
+    sub_0bade40(win,~0u,"Fade %.3f\n",x,y,scale,scale,*(float*)(g_181a770+0x38c));
+    y+=saveLineHeight();
+    sub_0bade40(win,~0u,"Vol Samples %u\n",x,y,scale,scale,*(unsigned*)(g_181a770+0x10c));
+}
+#include "unk/assert.h"
+struct Unk_SaveInput {
+    const void* data;
+    const char *title,*subtitle,*detail,*name;
+    int value;
+    uint8_t flag;
+};
+bool sub_080c880(Unk_SaveWorker*,void*,int,const Unk_SaveStoryId&,int,unsigned,const Unk_SaveInput*);
+bool sub_080cbc0(Unk_SaveWorker*,void*);
+int sub_080cbf0(Unk_SaveWorker*);
+#define SAVE_MGR_FILE "c:/perforce/discbot02/t1ps4final-1.11/shared/src/gamelib/save/savemanager.cpp"
+static inline int workerInt(Unk_SaveWorker* w,unsigned offset) {
+    return *(int*)((uint8_t*)w+offset);
+}
+static inline const Unk_SaveSlot& asSlot(const Unk_SaveStoryId& s) {
+    return reinterpret_cast<const Unk_SaveSlot&>(s);
+}
+
+// @func 0x0080a6d0
+void Unk_SaveMgrSlot::Update(SaveManager* mgr) {
+    if (m_status==1) {
+        for (auto& s:mgr->m_slots) if (s.m_status==2) return;
+        if (SaveManager::s_options.field_01)
+            sub_080a370("SaveManager [%s] StartProcessingRequest() ****\n",m_name);
+        SetStatus(StartProcessingRequest()?2:3);
+        return;
+    }
+    if (m_status!=2) return;
+    m_result=workerInt(m_pWorker,12);
+    if (m_result==1) return;
+    SetStatus(m_request.m_frame>m_startFrame ? 1:0);
+    if (m_currentType==3) sub_080a2b0("SaveManager [%s] SYNC finished\n",m_name);
+    else if (m_currentType==1) {
+        if (m_result==2) {
+            sub_080a2b0("SaveManager [%s] Save succeeded [dataId %d]\n",m_name,sub_080cbf0(m_pWorker));
+            if (m_type==2) g_saveMgr.sub_080b210(sub_080cbf0(m_pWorker));
+            sub_080cbc0(m_pWorker,m_pBuffer->m_buffer);
+        } else if (m_result==3)
+            sub_080a2b0("SaveManager [%s] Save canceled [dataId %d]\n",m_name,workerInt(m_pWorker,20));
+        else if (m_result==4) {
+            if (m_currentDataId==10) g_saveMgr.ShowMessage(2,workerInt(m_pWorker,20));
+            sub_080a440("SaveManager [%s] Save failed [dataId %d]\n",m_name,workerInt(m_pWorker,20));
+        }
+    } else if (m_currentType==2 && m_result==2) {
+        ScopedTempAllocator temp("",0,"");
+        SaveBuffer buffer(m_id,m_size);
+        SaveBuffer* ptr=&buffer;
+        if (!sub_080cbc0(m_pWorker,buffer.m_buffer)) { SetStatus(4); return; }
+        if (ApplyToGameState(&ptr,asSlot(m_currentStory)) || (!field_58 && ApplyToAudioSettings(&ptr))) {
+            m_pBuffer->CopyFrom(buffer);
+            if (m_type==2) {
+                g_saveMgr.sub_080b210(sub_080cbf0(m_pWorker));
+                RECON_ASSERT(g_saveMgr.m_autoSaveDataId!=-1,
+                    "g_saveMgr.m_autoSaveDataId != SaveWorker::kDataIdInvalid",SAVE_MGR_FILE,"Update",0x30b);
+            }
+            sub_080a2b0("SaveManager [%s] LOAD succeeded [dataId %d]\n",m_name,sub_080cbf0(m_pWorker));
+        } else {
+            sub_080a440("SaveManager [%s] LOAD failed. Invalid save data [dataId %d]\n",m_name,sub_080cbf0(m_pWorker));
+            g_saveMgr.ShowMessage(1,sub_080cbf0(m_pWorker));
+            SetStatus(4);
+        }
+    } else if (m_currentType==2) {
+        sub_080a440("SaveManager [%s] LOAD failed\n",m_name);
+        bool show=false;
+        if (m_type==1) show=sub_0810080(m_pWorker)!=0;
+        else if (m_type==2 && field_58) {
+            CreateFromGameState(&mgr->m_pTaskBuffer,1,asSlot(m_currentStory),-1,false);
+            mgr->m_autoSaveDataId=-1;
+            show=sub_08109d0(m_pWorker,1u<<(m_currentStory.m_value&31)) && m_result==4;
+        } else if (m_type==2 && m_result==4) {
+            if (m_currentDataId==12) show=true;
+            else mgr->m_autoSaveDataId=-1;
+        }
+        if (show) g_saveMgr.ShowMessage(1,workerInt(m_pWorker,20));
+    }
+    m_currentStory=g_1647abc;
+}
+
+// @func 0x0080b230
+bool Unk_SaveMgrSlot::StartProcessingRequest() {
+    m_currentType=m_request.m_type;
+    m_currentDataId=m_request.m_dataId;
+    m_currentStory=m_request.m_story;
+    m_startFrame=CurrentFrame();
+    field_58=false;
+    Unk_SaveInput input={};
+    auto start=[&](int id,int line,const char* operation) {
+        if (sub_080c880(m_pWorker,m_name,m_request.m_type,m_request.m_story,id,m_pBuffer->m_size,&input))
+            return true;
+        RECON_ASSERT(SaveManager::s_options.m_disable,"SaveManager::s_options.m_disable",
+                     SAVE_MGR_FILE,"StartProcessingRequest",line);
+        sub_080a440("SaveManager [%s] %s Failed to start the SaveWorker\n",m_name,operation);
+        return false;
+    };
+    if (m_currentType>=3 && m_currentType<=5) return start(-1,0x264,"SYNC");
+    if (m_currentType!=1 && m_currentType!=2) return true;
+    RECON_ASSERT(m_currentStory.m_value!=g_1647abc.m_value || m_currentDataId==10,
+                 "m_currentStory != SaveWorker::STORY_INVALID || m_currentDataId == SaveWorker::kDataIdProfile",
+                 SAVE_MGR_FILE,"StartProcessingRequest",m_currentType==1?0x20d:0x254);
+    if (m_currentType==2) {
+        if (!start(m_currentDataId,0x258,"LOAD")) return false;
+        field_58=(m_request.m_flags&4)!=0;
+        return true;
+    }
+    ScopedTempAllocator temp("",0,"");
+    SaveBuffer buffer(m_id,m_size);
+    SaveBuffer* ptr=&buffer;
+    int result=CreateFromGameState(&ptr,m_request.m_kind,asSlot(m_request.m_story),
+                                   m_request.m_arg,m_request.m_justCompleted);
+    if (result) {
+        RECON_ASSERT(result==1 && !m_request.m_justCompleted,
+                     "result == NdSaveDataInterface::CFGS_NO_CURRENT_TASK && !m_request.m_justCompleted",
+                     SAVE_MGR_FILE,"StartProcessingRequest",0x215);
+        sub_080a440("SaveManager [%s] SAVE Failed because the current state of the game is invalid\n",m_name);
+        return false;
+    }
+    bool dlc=((U8*)sub_09b0ec0(Unk_GetGameIface()))[0x1cc]&8;
+    input.title=sub_0be50f0(&g_1a89460,dlc?0x9370719d:0x9b9c944d);
+    input.data=buffer.m_buffer;
+    input.detail=(char*)buffer.m_header+20;
+    uint32_t task=0;
+    buffer.GetValue(0xe498e69a,&task);
+    input.value=task;
+    input.flag=*(int*)(*(U8**)((U8*)&g_1524a70+0x98)+8)!=0;
+    if (m_type==1 || m_type==2)
+        input.subtitle=sub_0be50f0(&g_1a89460,m_type==1?0x29435a29:0xad6fb088);
+    uint32_t chapter;
+    if (!buffer.GetValue(0xff11a279,&chapter) || m_type==1) chapter=0;
+    char icon[128];
+    snprintf(icon,sizeof icon,m_request.m_story.m_value==g_1647ac4.m_value && m_type!=1 ?
+             "SPDLC1_%d.PNG":"%d.PNG",int(chapter));
+    input.name=icon;
+    return start(m_request.m_dataId,0x24c,"SAVE");
+}

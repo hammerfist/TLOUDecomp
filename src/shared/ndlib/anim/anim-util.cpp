@@ -517,3 +517,61 @@ Unk_AnimLocatorSample Unk_14eb130::vf_20(const Unk_AnimLocatorSample& a, const U
     r.m_20 = b.m_20;
     return r;
 }
+uint32_t sub_09e2d50(const Unk_AnimStateInstance*);
+float sub_1085fb0(float,int,int);
+namespace {
+Locator compose1100(const Locator& a,const Locator& b)
+{
+    return Locator(a.m_pos.m+UnkQ_Rotate(a.m_rot.m,b.m_pos.m),UnkQ_Mul(a.m_rot.m,b.m_rot.m));
+}
+Locator relative1100(const Locator& a,const Locator& b)
+{
+    return Locator(UnkQ_InvRotate(a.m_rot.m,b.m_pos.m-a.m_pos.m),UnkQ_Mul(UnkQ_Conj(a.m_rot.m),b.m_rot.m));
+}
+}
+
+// @func 0x009e4bd0
+bool sub_09e4bd0(uint32_t,const Unk_9f99e0_Entry*,const Locator* start,BoundFrame* ref,
+                    const Locator* entry,Locator* out,BoundFrame* newRef)
+{
+    auto origin=ref->GetLocatorWs().m_pos.m;
+    auto direction=[origin](const Locator& loc) {
+        auto d=_mm_blend_ps(loc.m_pos.m-origin,_mm_setzero_ps(),2);
+        auto sq=UnkV_Dot3(d,d);
+        return sq[0]>1e-30f ? d*UnkV_RsqrtNR(sq) : _mm_set_ps(0,1,0,0);
+    };
+    auto from=direction(*entry), to=direction(*start);
+    float dot=UnkV_Dot3(from,to)[0];
+    float angle=acosf(dot>1 ? 1 : (dot>-1 ? dot : -1));
+    if (__builtin_signbit(from[2]*to[0]-from[0]*to[2])) angle=-angle;
+    BoundFrame rotated(*ref);
+    auto half=angle*0.5f;
+    float s=sub_1085fb0(half,0,0);
+    auto q=_mm_set_ps(sub_1085fb0(half,1,0),0,s,0);
+    q*=UnkV_RsqrtNR(UnkV_Dot4(q,q));
+    rotated.sub_0a7c0a0(UnkQ_Mul(rotated.GetLocatorWs().m_rot.m,q));
+    if (newRef) *newRef=rotated;
+    if (out) *out=compose1100(rotated.m_loc,relative1100(ref->m_loc,*entry));
+    return true;
+}
+
+// @func 0x009e5880
+bool Unk_14eb130::vf_18(const Unk_AnimStateInstance* p,Unk_AnimLocatorSample* out) const
+{
+    if (!(((const uint8_t*)p)[0xf8]&8)) return false;
+    auto sample=vf_10();
+    auto d0=p->sub_09b6d40(0x76655cc5);
+    auto d1=p->sub_09b6d40(sub_09e2d50(p));
+    uint32_t ids[]={0x76655cc5,sub_09e2d50(p)};
+    Unk_AnimJointSqt result[2];
+    const_cast<Unk_AnimStateInstance*>(p)->sub_09b6a50(ids,2,(Unk_AnimEvalResult*)result,false,nullptr,false);
+    Locator a(result[0].m_trans.m,result[0].m_rot.m);
+    Locator b(result[1].m_trans.m,result[1].m_rot.m);
+    Locator identity(_mm_setzero_ps(),_mm_set_ps(1,0,0,0));
+    auto previousA=compose1100(a,relative1100(d0,identity));
+    auto previousB=compose1100(b,relative1100(d1,identity));
+    sample.m_loc=relative1100(compose1100(previousA,previousB),compose1100(a,b));
+    sample.m_20=(p->m_174&1)!=0;
+    *out=sample;
+    return true;
+}

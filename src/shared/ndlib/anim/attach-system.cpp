@@ -401,3 +401,7 @@ const char* GetDebugName(const Unk_AttachSystem* pSys, Unk_AttachIndex index)
                  ATTACH_SYSTEM_FILE, "GetDebugName", 0x1a2);
     return "";
 }
+// Signature unresolved. The entire body is a single ret.
+
+// @func 0x00a05e30
+void sub_0a05e30() {}

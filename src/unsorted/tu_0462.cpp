@@ -53,8 +53,8 @@ Vec sub_0455750(Unk_CatmullRom* spline, const Vec* pos)
 {
     if (!spline)
         return _mm_setr_ps(0,0,1,0);
-    sub_0787b80(spline, pos, -1, NULL);
-    auto point = sub_0786e20(spline);
+    float splineParam=sub_0787b80(spline, pos, -1, NULL);
+    auto point = sub_0786e20(spline,splineParam);
     Vec local, other, tangent;
     EvaluateLocal(spline, point.m_segment, point.m_t, &local, &other, &tangent);
     __m128 t = tangent.m;
@@ -431,13 +431,13 @@ bool endpoints(Unk_CatmullRom* curve, const Vec* pos, const Vec* dir,
     Vec last = sub_07855e0(curve,sub_0785870(curve)-1);
     bool start = false, end = false;
     if (distance462(pos->m,first.m) < tolerance) {
-        auto t = sub_0786e20(curve);
+        auto t = sub_0786e20(curve,0.f);
         Vec v = sub_0786720(curve,t.m_segment,t.m_t);
         __m128 n = UnkV_NormalizeOr(v.m,UnkV_Dot3(v.m,v.m),_mm_set_ss(1));
         start = dot(_mm_sub_ps(_mm_setzero_ps(), n), dir->m) >= 0;
     }
     if (distance462(pos->m,last.m) < tolerance) {
-        auto t = sub_0786e20(curve);
+        auto t = sub_0786e20(curve,1.f);
         Vec v = sub_0786720(curve,t.m_segment,t.m_t);
         __m128 n = UnkV_NormalizeOr(v.m,UnkV_Dot3(v.m,v.m),_mm_set_ss(1));
         end = dot(n,dir->m) >= 0;
@@ -478,8 +478,8 @@ Unk_CatmullRom* sub_0457550(Ctrl* c, Vec* dir)
     float nearest = __FLT_MAX__;
     for (U32 i = 0; i < count; ++i) {
         auto* curve = curves[i];
-        sub_0787b80(curve, &pos, -1, NULL);
-        auto t = sub_0786e20(curve);
+        float splineParam=sub_0787b80(curve, &pos, -1, NULL);
+        auto t = sub_0786e20(curve,splineParam);
         Vec point = sub_0786340(curve,t.m_segment,t.m_t);
         __m128 diff = _mm_sub_ps(point.m,pos.m);
         __m128 d = _mm_mul_ps(diff,horizontal);
@@ -515,8 +515,8 @@ struct ShimmyMove {
 };
 inline Vec closest(Unk_CatmullRom* curve, const Vec& position)
 {
-    sub_0787b80(curve, &position, -1, NULL);
-    auto point = sub_0786e20(curve);
+    float splineParam=sub_0787b80(curve, &position, -1, NULL);
+    auto point = sub_0786e20(curve,splineParam);
     return sub_0786340(curve, point.m_segment, point.m_t);
 }
 inline void enqueue(Ctrl* c, void* mem, void* move, void* finish, void* update)

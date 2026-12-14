@@ -1,14 +1,10 @@
-// t1ps4/src/game/ai/component/npc-accuracy.cpp (TU 228, 0x1d1b30..0x1d240f, 8 functions; 7 reconstructed).
-// Reconstruction by opus55-speech-1.  Path from the assert strings.
+// t1ps4/src/game/ai/component/npc-accuracy.cpp (TU 228, 0x1d1b30..0x1d240f, 8 functions; 8 reconstructed).
+// Reconstruction by opus55-speech-1 and pending2.  Path from the assert strings.
 //
 // An NPC accuracy component (0x60 bytes [I], embedded in the NPC; set up by sub_00969d0
 // in npc.cpp): a handle to the owning NPC, the id of an accuracy point curve (DC module
 // 0x24cb07f6, default 0x7713eab6, refreshed from the weapon skill +0x40), a smoothed aim
 // direction (+0x20, with its rate at +0x40) and a smoothed scalar (+0x34, rate +0x50).
-//
-// Not reconstructed (UNRESOLVED, notes in the DB): Update 0x1d1c10 (string-evidence),
-// which springs the aim direction towards the weapon's forward axis (or the NPC's own
-// when unarmed) with the critically damped smoothing 1 / (1 + x + 0.48x^2 + 0.235x^3).
 //
 // Names with image evidence: Update, pOwner->GetWeaponSkill() (assert in 0x1d1c10).
 // The class name is INFERRED from the file name.
@@ -33,6 +29,7 @@ class Unk_NpcAccuracy
 {
 public:
     Unk_NpcAccuracy();
+    void Update();
     void sub_01d1b80(Process* pOwner);
     float sub_01d21d0(const Unk_Vec4* pTargetPos);
     bool  sub_01d2300(const float* pIn, float* pOut);
@@ -172,4 +169,57 @@ float Unk_NpcAccuracy::sub_01d2350() const
     if (pfn(pOwner) == NULL)
         return 3.402823466e+38f;
     return GetCombatParams(pOwner)->field_04;
+}
+
+
+#include "unk/bound-frame.h"
+#include "unk/assert.h"
+
+static float accuracyDecay(float x)
+{
+    return 1/(1+x+x*(x*.48f)+x*(x*(x*.235f)));
+}
+
+// @func 0x001d1c10
+void Unk_NpcAccuracy::Update()
+{
+    auto owner=Unk_OwnerOf(m_pOwnerRec,m_ownerId);
+    if (!owner) return;
+    auto frame=(BoundFrame*)((U8*)owner+0xd0);
+    auto parent=frame->GetParentSpace();
+    auto rotation=*(Unk_Vec4*)((U8*)owner+0x120);
+    float dt=*(float*)(*(U8**)((U8*)owner+0xb0)+0x18);
+    auto vt=*(void***)owner;
+    auto item=((void*(*)(Process*))vt[0x718/8])(owner);
+    auto skill=[&] { return ((U8*(*)(Process*))(*(void***)owner)[0xd30/8])(owner); };
+    auto refresh=[&] { if (skill()) m_curveId=*(U32*)(skill()+0x40); };
+    auto smooth=[&](__m128 target) {
+        auto error=m_dir.m-target;
+        auto delta=_mm_set1_ps(dt)*(m_dirRate.m+error*_mm_set1_ps(10.f));
+        auto decay=_mm_set1_ps(accuracyDecay(dt*10));
+        m_dirRate.m=decay*(m_dirRate.m-delta*_mm_set1_ps(10.f));
+        m_dir.m=target+decay*(error+delta);
+    };
+    if (item && ((bool(*)(Process*))(*(void***)owner)[0x748/8])(owner)) {
+        auto loc=((Locator(*)(void*))(*(void***)item)[0x728/8])(item);
+        auto dir=UnkQ_InvRotate(parent->m_rot.m,Unk_QuatLocalZ(loc.m_rot.m));
+        float alignment=_mm_cvtss_f32(UnkV_Dot3(dir,m_dir.m));
+        RECON_ASSERT(skill(),"pOwner->GetWeaponSkill()",
+                     "c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/ai/component/npc-accuracy.cpp",
+                     "Update",0x3c);
+        refresh();
+        float speed=alignment<.95f?5:4;
+        float offset=alignment<.95f?field_34:field_34-1;
+        float step=dt*(field_50+speed*offset);
+        field_50=accuracyDecay(dt*speed)*(field_50-speed*step);
+        field_34=1;
+        smooth(dir);
+    } else {
+        smooth(Unk_QuatLocalZ(rotation.m));
+        float step=dt*(field_50+5*field_34);
+        auto decay=accuracyDecay(dt*5);
+        field_50=decay*(field_50-5*step);
+        field_34=decay*(field_34+step);
+    }
+    refresh();
 }

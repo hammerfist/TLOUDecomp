@@ -216,7 +216,7 @@ extern uint32_t g_16473e4;     // ndsavedata.cpp: buffer id of the PROFILE slot
 extern float    g_15206f8;     // seconds between auto-saves? (x 300 ticks, 0x809f10) [I]
 
 // ndsavedata.cpp (TU 836) entry points called here (definitions there).
-void ApplyToAudioSettings(void* a0);                        // 0x0809240
+bool ApplyToAudioSettings(void* a0);                        // 0x0809240
 // [V] 0x3119d7 tests AL through both tail calls. Slot +0x38 of vt_14d65c8
 // returns false at 0x6d0238 / 0x6d03a1 and true at 0x6d036e.
 bool RestoreActiveTaskAndGameClocks(void* a0, bool a1);     // 0x08092b0
@@ -237,7 +237,7 @@ void            sub_080c340();                                    // 0x080c340 u
 void            sub_080c360(Unk_SaveWorker* self);                // 0x080c360 constructor
 bool            sub_080cb60(Unk_SaveWorker* self);                // 0x080cb60 either state machine busy
 int             sub_08109a0(Unk_SaveWorker* self);                // 0x08109a0 returns 0
-int             sub_08109b0(Unk_SaveWorker* self);                // 0x08109b0
+int             sub_08109b0(Unk_SaveWorker* self,uint32_t mask);                // 0x08109b0
 int             sub_08109d0(Unk_SaveWorker* self, uint32_t mask); // 0x08109d0
 int             sub_0810080(Unk_SaveWorker* self);                // 0x0810080 byte +0xd7
 const char*     sub_080f3a0(const Unk_SaveStoryId& story);        // 0x080f3a0 story name or '???'
@@ -261,8 +261,8 @@ struct Unk_SaveFade
 // Member functions of Unk_NdGameInfo (nd-game-info.cpp, class declared in that .cpp); the
 // object is the one at g_1524a70.field_00.  Declared here as a free function until that
 // class gets a header.
-Unk_ProductConfig* sub_09b0ec0(Unk_GameIface* self);              // 0x09b0ec0
-Unk_ProductConfig* sub_09b0ed0(Unk_GameIface* self);              // 0x09b0ed0 (second accessor; web-api.cpp, o55-ndnet-3)
+Unk_ProductConfig* sub_09b0ec0(Unk_GameIface* self) __asm__("_ZN14Unk_NdGameInfo11sub_09b0ec0Ev");              // 0x09b0ec0
+Unk_ProductConfig* sub_09b0ed0(Unk_GameIface* self) __asm__("_ZN14Unk_NdGameInfo11sub_09b0ed0Ev");              // 0x09b0ed0 (second accessor; web-api.cpp, o55-ndnet-3)
 
 // Request stored in each slot (0x20 bytes at slot+0x5c).  Field order from the store pattern
 // of 0x80a110 / 0x80ac40.
@@ -294,9 +294,9 @@ public:
 
     void Init(Unk_SaveWorker* pWorker, int32_t type, uint32_t id, uint32_t size,
               const char* name);                       // 0x0809be0
-    void Update(SaveManager* pMgr);                    // 0x080a6d0 [N] (not reconstructed)
+    void Update(SaveManager* pMgr);                    // 0x080a6d0 [N]
     void SetRequest(const Unk_SaveRequest& request);   // 0x080ac40 [N]
-    bool StartProcessingRequest();                     // 0x080b230 [N] (not reconstructed)
+    bool StartProcessingRequest();                     // 0x080b230 [N]
     void SetStatus(int32_t status);                    // 0x080b830 [N]
 
     // Status 0 (none) and 3/4/5 (finished) are idle; 1 (requested) and 2 (processing) are not.
@@ -378,7 +378,7 @@ public:
     bool sub_080b170(bool a1);                         // 0x080b170
     int  sub_080b180();                                // 0x080b180
     int  sub_080b1a0();                                // 0x080b1a0
-    int  sub_080b1c0();                                // 0x080b1c0
+    int  sub_080b1c0(uint32_t mask=~0u);                                // 0x080b1c0
     int  sub_080b1e0(uint32_t mask);                   // 0x080b1e0
     bool sub_080b200();                                // 0x080b200
     void sub_080b210(int32_t dataId);                  // 0x080b210
@@ -487,7 +487,7 @@ void     sub_06d1db0(Unk_SerialSaveData* pData, int32_t a, const char* text);   
 void* GetRestoreTaskSubnode(void* a0); // [V] ndsavedata.cpp, 0x809320
 int* sub_00571a0(void* settings, const Unk_SaveStoryId& story); // [V] +0x34d4/0x34d8 selected by story, 0x320349
 
-bool sub_00571c0(void* settings, uint32_t bit, uint32_t stories); // [V] +0x34d4/0x34d8 bit test
+bool sub_00571c0(void* settings, uint32_t bit, uint32_t stories) __asm__("_Z11sub_00571c0Pvjh"); // [V] +0x34d4/0x34d8 bit test
 
 bool sub_0056a20(const void* settings, uint32_t mask); // [V] 0x56a20 checks flags derived from +0x2eec and +0x351c
 

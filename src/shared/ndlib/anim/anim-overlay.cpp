@@ -1,4 +1,4 @@
-// shared/src/ndlib/anim/anim-overlay.cpp (TU 1104, 0x9edb30..0x9ef7f7, 43 functions; 41 here).
+// shared/src/ndlib/anim/anim-overlay.cpp (TU 1104, 0x9edb30..0x9ef7f7, 43 functions; 43 here).
 // Reconstruction by o55-ndanim-6.  Path from the assert strings (Init, GetLayerIndex, ClearLayer,
 // SetOverlaySet, IsOverlaySet, GetCurrentOverlaySet, NotifyDcUpdated pass this file name).
 //
@@ -12,9 +12,7 @@
 // Names with image evidence: the function names of the asserts (see the header).  The inlined
 // GetLayerIndex body is the out-of-line 0x9edef0.  Everything else is a placeholder.
 //
-// Left out (claims released):
-//   0x9eee70  remap of an anim name through the overlay chain (1046 bytes: chained entries of
-//             types 0/2/3, variant selection, 100-step circular-chain guard); not reconstructed.
+// Overlay logic completed by pending5.
 // 0x9ef3f0 (observer slot +0x28) was added later by o55-ndanim-11 once Unk_AnimSlotMask and
 // sub_09ffcc0 moved to unk/anim-layer.h.
 // 0x9edb30 / 0x9edbf0 are the TU's copies of the static helpers.
@@ -596,4 +594,37 @@ void sub_09ef7b0(Unk_AnimData* pAnim)
     pOverlays->NotifyDcUpdated();
     sub_09fb830(pAnim->m_10, pOverlays->m_pOverlaySnapshot);
     sub_09fb710(pAnim->m_10);
+}
+void sub_0bedc00(const char*,...);
+static bool g_17257c1;
+
+
+// @func 0x009eee70
+uint32_t sub_09eee70(Unk_AnimOverlay* p,uint32_t name)
+{
+    if(!name)return 0;
+    Unk_AnimOverlayIter it={name,-1,-1,nullptr,0,0};
+    for(unsigned depth=0;depth<100;depth++) {
+        it=sub_09ef290(p,it);
+        if(!it.m_pEntry)return name;
+        auto entry=it.m_pEntry;
+        if(entry->m_type==0) {
+            name=entry->m_animName;
+        } else if(entry->m_type==2||entry->m_type==3) {
+            const Unk_AnimOverlayEntry* variants[16];
+            unsigned count=0;
+            do {
+                variants[count++]=it.m_pEntry;
+                it=sub_09ef290(p,it);
+            } while(it.m_pEntry&&count<16&&it.m_pEntry->m_type==entry->m_type);
+            name=variants[p->sub_09ee8c0(name)%count]->m_animName;
+        } else continue;
+        if(!((p->m_1a&1)||it.m_19))it.m_index=it.m_group=-1;
+        it.m_name=name;
+    }
+    if(!g_17257c1) {
+        sub_0bedc00("Circular remap chain detected in remap starting with anim '%s' in overlay set '%s'\n","","");
+        g_17257c1=true;
+    }
+    return name;
 }

@@ -94,7 +94,7 @@ public:
     virtual void vf_58();
     virtual U32  vf_60(U32* pOut, U32 maxCount);
 
-    void sub_0a0d680();     // calls vf_40
+    void sub_0a0d680() asm("_ZN21Unk_JointModifierBase4InitEv");     // calls vf_40
 
     Unk_JointModRecord* m_pRecord;   // +0x08 [V]
 };

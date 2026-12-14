@@ -9,9 +9,6 @@
 // resource-item login / logout callbacks handed to the package manager, and two
 // programmer console commands (loadpackage / unloadpackage).
 //
-// Not reconstructed (status named, role notes in the DB): PackageLoginResItem
-// 0x7a5630 and its logout counterpart 0x7a5b90 (one switch over ~60 item kinds with
-// many inlined subsystem login / logout bodies).
 #include "unk/level.h"
 #include "unk/msg.h"
 #include "unk/ndlib-io.h"
@@ -388,3 +385,153 @@ struct Unk_CmdRegistrar_7a65c0 {
 // @func 0x007a65c0 sym=_GLOBAL__sub_I_data_loading.cpp
 static Unk_CmdRegistrar_7a65c0 g_16443c0("loadpackage", sub_07a5060);
 static Unk_CmdRegistrar_7a65c0 g_16443c1("unloadpackage", sub_07a50e0);
+
+
+#include "unk/anim-layer.h"
+#include "unk/ndlib-water.h"
+#include <stdlib.h>
+
+struct Unk_AnimStreamBuffer;
+struct Unk_NameTable;
+struct Unk_179f608;
+struct Unk_TexDictMgr;
+struct Unk_TexDict;
+struct Unk_Cutscene;
+struct Unk_AnimSkelInfo;
+extern Unk_TexDictMgr g_17aaa40;
+extern Unk_179f608 g_179f608;
+bool LoginResItem(Level*,I32,void*,void**);
+bool LogoutResItem(Level*,I32,void*,void**);
+void LoginCutscene(Unk_Cutscene*);
+void sub_075cf10(Unk_Cutscene*);
+void sub_09b9a10(Unk_AnimStreamBuffer*);
+void sub_09b9ca0(Unk_AnimStreamBuffer*);
+void RegisterTable(Unk_NameTable*);
+void RemoveTable(Unk_NameTable*);
+void sub_0aaf250(Unk_179f608*,const void*);
+void sub_0aaf260(Unk_179f608*,const void*);
+void Login(Unk_TexDictMgr*,Unk_Package*,Unk_TexDict*);
+void Logout(Unk_TexDictMgr*,Unk_TexDict*);
+void sub_09f46a0(void*,void*);
+void LoginArtGroup(Unk_AnimArtGroup*,U32);
+void sub_09d7700(Unk_AnimArtGroup*);
+Unk_AnimSkelInfo* sub_09d13b0(U32);
+void LoginSkeleton(Unk_ArtSkel*,const char*);
+void sub_09d1890(Unk_ArtSkel*,const char*);
+void LoginRagdoll(const void*,const char*);
+bool HavokLoginRagdoll(void*,const char*);
+void sub_08eb220(const void*);
+void sub_08f99c0(void*,const char*);
+void* sub_0c810b0(size_t,U32);
+
+struct ArtList779 {
+    const char* name;
+    I32 count;
+    U32 id;
+    Unk_AnimArtGroup* groups;
+};
+template<class T> static T& at779(void* p,int n) {return *(T*)((U8*)p+n);}
+static void groups779(Unk_ResItem* item,int mode,U32 skeleton=0) {
+    for (I32 i=0;i<at779<I32>(item,0x24);++i) {
+        auto& list=at779<ArtList779*>(item,0x30)[i];
+        if (!mode) list.id=StringToStringId(list.name,true);
+        for (I32 j=0;j<list.count;++j) {
+            auto g=list.groups+j;
+            if (mode>0) LoginArtGroup(g,skeleton);
+            else if (mode<0) sub_09d7700(g);
+            else {
+                // Compact the named entries and sort the resulting lookup table.
+                I32 count=0;
+                for (I32 k=0;k<g->m_numEntries;++k)
+                    if (U32(g->m_pEntries[k].m_00)) ++count;
+                auto entries=count?(Unk_AnimArtGroupEntry*)sub_0c810b0(count*16,8):nullptr;
+                at779<I32>(g,0)=count;
+                at779<Unk_AnimArtGroupEntry*>(g,8)=entries;
+                int next=0;
+                for (I32 k=0;k<g->m_numEntries;++k) {
+                    auto& src=g->m_pEntries[k];
+                    if (U32(src.m_00)) entries[next++]={U32(src.m_00),src.m_ppItem};
+                }
+                qsort(entries,next,16,(int(*)(const void*,const void*))sub_07a65a0);
+            }
+        }
+    }
+}
+// The package callbacks are used for their side effects. Keep the existing
+// pointer-returning declarations for the registration table.
+
+// @func 0x007a5630
+void* PackageLoginResItem(void* package,Unk_ResItem* item) {
+    auto pkg=(Unk_Package*)package;
+    int type=sub_07a6020(item->field_1c);
+    auto owner=(Level*)pkg->field_028;
+    if (owner && LoginResItem(owner,type,pkg,(void**)item)) return nullptr;
+    void* data=item+1;
+    auto counts=(U16*)pkg->field_030;
+    auto name=pkg->field_040;
+    switch (type) {
+    case 5:
+        RECON_ASSERT(false,"false",".\\gamelib/level/data-loading.cpp","PackageLoginResItem",0x145);
+        break;
+    case 10: pkg->field_018=(Unk_PkgHashTable*)item; break;
+    case 15: LoginCutscene((Unk_Cutscene*)item); break;
+    case 16: groups779(item,0); break;
+    case 39:
+        sub_0c84610(6);
+        sub_0c84a70("Got unknown tag '%s'\n",(const char*)item->field_00);
+        break;
+    case 42:
+        at779<char*>(item,0x38)=name;
+        if (auto art=pkg->sub_0a5c560(0x9d7ce4fe)) groups779(art,1,at779<U32>(item,0x40));
+        if (counts) ++counts[0];
+        break;
+    case 43: {
+        auto art=pkg->sub_0a5c560(0x9d7ce4fe);
+        auto rag=at779<void*>(item,0x48);
+        if (rag) {
+            RECON_ASSERT(at779<I32>(item,32)>=9,"pArtItemSkel->m_versionNumber >= 9",
+                         ".\\gamelib/level/data-loading.cpp","PackageLoginResItem",0x12a);
+            if (sub_09d13b0(at779<U32>(item,0x50))) LoginRagdoll(rag,name);
+            else LoginSkeleton((Unk_ArtSkel*)item,name);
+            HavokLoginRagdoll(rag,(const char*)art->field_00);
+            if (counts) ++counts[4];
+        } else LoginSkeleton((Unk_ArtSkel*)item,name);
+        if (counts) ++counts[1];
+        break;
+    }
+    case 51: sub_09b9a10((Unk_AnimStreamBuffer*)data); break;
+    case 52: RegisterTable((Unk_NameTable*)data); break;
+    case 54: sub_0aaf250(&g_179f608,data); break;
+    case 62: Login(&g_17aaa40,pkg,(Unk_TexDict*)data); break;
+    }
+    return nullptr;
+}
+
+// @func 0x007a5b90
+void* sub_07a5b90(void* package,Unk_ResItem* item) {
+    auto pkg=(Unk_Package*)package;
+    int type=sub_07a6020(item->field_1c);
+    auto owner=(Level*)pkg->field_028;
+    if (owner && LogoutResItem(owner,type,pkg,(void**)item)) return nullptr;
+    void* data=item+1;
+    switch (type) {
+    case 10: pkg->field_018=nullptr; break;
+    case 15: sub_075cf10((Unk_Cutscene*)item); break;
+    case 16: groups779(pkg->sub_0a5c560(0x9d7ce4fe),-1); break;
+    case 37: g_waterMgr.sub_0c17a80((Unk_WaterPack*)data); break;
+    case 43:
+        if (auto rag=at779<void*>(item,0x48)) {
+            sub_08eb220(rag);
+            auto art=pkg->sub_0a5c560(0x9d7ce4fe);
+            sub_08f99c0(rag,(const char*)art->field_00);
+        }
+        sub_09d1890((Unk_ArtSkel*)item,pkg->field_040);
+        break;
+    case 51: sub_09b9ca0((Unk_AnimStreamBuffer*)data); break;
+    case 52: RemoveTable((Unk_NameTable*)data); break;
+    case 54: sub_0aaf260(&g_179f608,data); break;
+    case 55: sub_09f46a0(data,pkg->field_040); break;
+    case 62: Logout(&g_17aaa40,(Unk_TexDict*)data); break;
+    }
+    return nullptr;
+}

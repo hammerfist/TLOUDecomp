@@ -50,7 +50,7 @@ void  sub_0883d70(void* pPoly, bool block);          // nav-mesh.cpp: block / un
 // sub_089a6e0, Unk_FindNavMeshParams, g_1520860 (nav-mesh-mgr.cpp): unk/nav.h.
 void  sub_0898520(U32* pList, U32 value);                 // child list head init
 Process* sub_0898540(U32* pList);                         // first child of the list (next at +0xa0)
-void  sub_078aff0(void* p);                               // catmull-rom.cpp: spline object ctor
+void  sub_078aff0(void* p) __asm__("_Z11sub_078aff0P20Unk_CatmullRomHandle");                               // catmull-rom.cpp: spline object ctor
 void  sub_0acd990(void* pDrawControl);                    // draw-control.cpp: destroy
 void  sub_09d1650(void* p);                               // skel-table.cpp: release
 extern U8 g_172ad80[];                                    // anim-data pool (anim-mgr.cpp)
@@ -65,7 +65,7 @@ void  sub_07fe060(void* p, NdGameObject* pOwner);         // release (TU of 0x7f
 extern void* g_1961b78;                                   // g_pProbeTreeWeightControlManager [N: assert text]
 void  sub_0b22a30(void* pMgr, void* pControl);            // probetree-weight-control.cpp: free
 extern U8 g_1622210[];                                    // audio resource manager (arm.cpp)
-void  sub_0723d70(void* pMgr, void* p);                   // arm.cpp: release
+I32   sub_0723d70(void* pMgr, U64 ticket) __asm__("_Z11sub_0723d70P11Unk_1622210m");                   // arm.cpp: release
 U32   sub_0be8610(U32 seed, const char* str, bool flag);  // tu_1381.cpp: string id from seed
 extern I32 g_15206c0;                                     // running suffix counter
 
@@ -267,7 +267,7 @@ NdGameObject::~NdGameObject()
     if (void** pRes = field_2e8) {
         for (int i = 0; i < 8; i++) {
             if (field_2e8[i]) {
-                sub_0723d70(g_1622210, field_2e8[i]);
+                sub_0723d70(g_1622210, (U64)field_2e8[i]);
                 field_2e8[i] = NULL;
             }
         }
@@ -619,7 +619,7 @@ struct Unk_GoSettingRef          // layout of NdGameObject +0x308..+0x31f [V]
     U32   m_id;       // +0x0c setting id
     void* m_pOwner;   // +0x10 owner (generation at +0x58)
 };
-void sub_002e8f0(Unk_GoSettingRef* pRef);   // vox.cpp: resolve a setting reference [I]
+void sub_002e8f0(Unk_GoSettingRef* pRef) __asm__("_Z11sub_002e8f0P17Unk_ScriptPointer");   // vox.cpp: resolve a setting reference [I]
 
 // INFERRED: inline accessor (resolves again when the owner's generation changed).
 static inline void* GetSetting(Unk_GoSettingRef* r)
@@ -935,7 +935,7 @@ void  sub_0764790(SsInstance* p);                             // ss-instance.cpp
 void  sub_0ad2480(void* pDrawControl);                        // draw-control.cpp [I]
 void* sub_09fab20(void* pAnimControl, StringId32 layer);      // anim control: layer [I]
 U32   sub_09cd890(void* pLayer);                              // [I]
-void* sub_09b5ee0(void* pLayer);                              // [I]
+void* sub_09b5ee0(void* pLayer) __asm__("_Z11sub_09b5ee0PK19Unk_AnimSimpleLayer");                              // [I]
 void* sub_09fbd30(void* pLayer);                              // [I]
 void* sub_0a06150(void* p, U32 id);                           // [I]
 void* sub_09d96f0(void* p);                                   // anim (+0x2c id) [I]
@@ -1241,7 +1241,8 @@ void sub_07e1b90(void* pUnused, void* pEntry, Unk_GoAnimIdMatch* pData)
 // ===========================================================================
 // Anim data / anim control creation, layer queries, effects
 // ===========================================================================
-void* AllocateAnimData(void* pPool, U32 a, NdGameObject* pOwner);      // 0x9fec10 [N: DB name]
+struct Unk_AnimMgr; struct Unk_AnimData;
+Unk_AnimData* AllocateAnimData(Unk_AnimMgr* pPool, U32 a, void* pOwner);      // 0x9fec10 [N: DB name]
 void  sub_09c7490(void* pAnimData, U64 a, const Unk_Mat44* pXform, U32 b); // anim data init [I]
 void  sub_09d1600(void* p);                                            // skel-table.cpp [I]
 U32   sub_09d1470(U32 skelId);                                         // skel-table.cpp [I]
@@ -1257,7 +1258,7 @@ void  sub_09f8a20(void* pAnimControl, StringId32 layer, U32 a, U32 b, U32 c); //
 void  sub_09f8c60(void* pAnimControl, StringId32 layer, U32 a, U32 b); // add layer [I]
 AnimLayer* sub_09f9c90(void* pAnimControl, StringId32 layer);               // [I]
 void* sub_09e1360(void* pLayer, U32 i);                                // [I]
-U64   sub_09d0780(void* p);                                            // [I]
+bool  sub_09d0780(void* p) __asm__("_Z11sub_09d0780PK22Unk_AnimSimpleInstance");                                            // [I]
 U64   sub_09b7080(void* p);                                            // [I]
 U64   sub_09e0ee0(void* pLayer, U64 a);                                // [I]
 U64   sub_09ce530(void* pLayer, U64 a);                                // [I]
@@ -1265,7 +1266,7 @@ void  sub_0ad0930(void* pDrawControl, U32 flags);                      // draw-c
 void  sub_0ad09c0(void* pDrawControl, U32 flags);                      // draw-control.cpp clear flags [I]
 void  sub_07feed0(void* p, U32 a);                                     // [I]
 extern U8 g_1647396[];                                                 // effect table [I]
-void  sub_0804610(void* pTable, U32 id, const Unk_Vec4* pPos, U32 a, NdGameObject* pObj, float f); // spawn effect [I]
+bool  sub_0804610(void* pTable, U32 id, const Unk_Vec4* pPos, U32 a, const void* pObj, float f); // spawn effect [I]
 void  sub_07fefa0(void* p, void* pLevel, NdGameObject* pObj);          // [I]
 void  sub_091e840(void* pBody);                                        // composite-body.cpp [I]
 U64   sub_090d510(void* p);                                            // [I]
@@ -1276,7 +1277,7 @@ U64   sub_090d510(void* p);                                            // [I]
 // quaternion, translation row with w = 1).
 U64 NdGameObject::vf_5c0(U64 a1)
 {
-    void* pAnim = AllocateAnimData(g_172ad80, vf_280(), this);
+    void* pAnim = AllocateAnimData((Unk_AnimMgr*)g_172ad80, vf_280(), this);
     Locator loc = m_boundFrame.GetLocatorWs();
     float q[4], t[4];
     _mm_storeu_ps(q, loc.m_rot.m);
@@ -1536,8 +1537,8 @@ void NdGameObject::vf_348()
 // Anim-data driven effects, cloth, serialisation, IGC bookkeeping, attach points
 // ===========================================================================
 void* sub_0a0ccd0(void* pList, U32 i);                       // [I] entry i
-void* sub_0a0c330(void* p, StringId32 key);                  // [I]
-U32   sub_09d4640(void* p);                                  // [I]
+void* sub_0a0c330(void* p, StringId32 key) __asm__("_Z11sub_0a0c330PKvj");                  // [I]
+U32   sub_09d4640(void* p) __asm__("_Z11sub_09d4640PKv");                                  // [I]
 void* sub_07b9030(void* pSink, NdGameObject* pObj, U64 a, void* pEntry, U32 b); // TU 795 [I]
 void  sub_0ad1d30(void* pDrawControl, const Locator* pLoc, void* p); // draw-control.cpp [I]
 void  sub_07640e0(SsInstance* self, Unk_BitStream* pStream);   // ss-instance.cpp: serialise
@@ -3492,7 +3493,7 @@ void NdGameObject::ChangeParentProcess(Process* pNewParent)
 
 void* sub_07c6560(void* pSpline);                         // spline-tracker.cpp: spline data [I]
 float sub_07c6370(void* pSpline, U32 a);                  // spline-tracker.cpp: distance/length [I]
-void  sub_078b000(void* pOut, void* pSplineData);         // catmull-rom.cpp: build 16-byte reference
+void  sub_078b000(void* pOut, void* pSplineData) __asm__("_Z11sub_078b000P20Unk_CatmullRomHandlePK14Unk_CatmullRom");         // catmull-rom.cpp: build 16-byte reference
 
 // @func 0x007e79a0
 // INFERRED: start following the spline of slot +0x440 (state-script action +0x288 waits on
@@ -3565,7 +3566,7 @@ static bool sub_07e80d0(void* pItem, void* pUnused, U32* pOut)
 extern U8 g_1121080[];                                     // (0,0,0,1) identity quaternion constant
 void  sub_09fe630(void* pRoot, bool (*fn)(void*, void*, U32*), U32* pOut); // walk items [I]
 void  sub_09e5630(Locator* pOut, U32 id, const Locator* pLoc);  // [I]
-void  sub_00e8b30(Locator* pOut, const Locator* pA, void* pArg, const Locator* pWs); // [I]
+Locator sub_00e8b30(const Locator* pA, void* pArg, const Locator* pWs) __asm__("_Z11sub_00e8b30P27Unk_AnimLayerLocatorVisitorPK18Unk_AnimStateLayerPK7Locator"); // [I]
 
 // @func 0x007e81d0
 // INFERRED: for every id collected by sub_07e80d0 from pArg (up to 32), build a locator
@@ -3588,8 +3589,7 @@ U32 sub_07e81d0(NdGameObject* pObj, void* pArg)
         Locator a;
         sub_09e5630(&a, id, &l0);
         Locator ws = pObj->m_boundFrame.GetLocatorWs();
-        Locator b;
-        sub_00e8b30(&b, &a, pArg, &ws);
+        Locator b = sub_00e8b30(&a, pArg, &ws);
         if (n > 0x1f)
             break;
         id = ids[n];
@@ -3611,7 +3611,7 @@ struct Unk_PartRequest                // argument of sub_09f3640 (0x30 bytes at 
     U8    field_21;   // +0x21 0
     U8    pad_22[6];
 };
-bool sub_09f3640(U32 skelId, Unk_PartRequest* pReq, void* pOut);   // [I]
+bool sub_09f3640(U32 skelId, Unk_PartRequest* pReq, void* pOut) __asm__("_Z11sub_09f3640jPK22Unk_AnimChannelRequestP16Unk_AnimJointSqt");   // [I]
 
 // @func 0x007e82d0
 // INFERRED: issue one request (sub_09f3640) per id of the definition's id list (+0x30,
@@ -3996,10 +3996,10 @@ Locator sub_07e5f20(NdGameObject* pObj, const Locator* pIn)
     return r;
 }
 
-U32   sub_0a0c2a0(void* pEventData);                      // event-data type id [I]
-void* sub_0a0c330(void* pEventData, U32 key);             // event-data parameter by key [I]
-U32   sub_09d4640(void* pParam);                          // parameter -> string id [I]
-void  sub_084b110(void* p, U32 id, void* q, float a, float b);   // [I]
+U32   sub_0a0c2a0(void* pEventData) __asm__("_Z11sub_0a0c2a0PKv");                      // event-data type id [I]
+void* sub_0a0c330(void* pEventData, U32 key) __asm__("_Z11sub_0a0c330PKvj");             // event-data parameter by key [I]
+U32   sub_09d4640(void* pParam) __asm__("_Z11sub_09d4640PKv");                          // parameter -> string id [I]
+void  sub_084b110(I32 p, U32 id, bool q, float a, float b);   // [I]
 struct Unk_SinkEvent { U8 data[0x1d0]; Unk_SinkEvent(); };    // 0x7b8050 constructor [I]
 
 // @func 0x007e2810
@@ -4016,7 +4016,7 @@ void NdGameObject::vf_2f8(U64 a1)
         void* pParam = sub_0a0c330(*(void**)(pEntry + 8), 0x89e96364);
         U32 id;
         if (pParam && (id = sub_09d4640(pParam)) != 0)
-            sub_084b110(NULL, id, NULL, 1.0f, -1.0f);
+            sub_084b110(0, id, false, 1.0f, -1.0f);
     } else if (type == 0x861f7f79) {
         void* pParam = sub_0a0c330(*(void**)(pEntry + 8), 0x89e96364);
         if (!pParam)
@@ -5528,7 +5528,7 @@ U32 NdGameObject::vf_5e0(U64 a1, U64 a2)
     if (field_2e8) {
         for (int i = 0; i < 8; ++i)
             if (field_2e8[i]) {
-                sub_0723d70(g_1622210, field_2e8[i]);
+                sub_0723d70(g_1622210, (U64)field_2e8[i]);
                 field_2e8[i] = nullptr;
             }
         int n = 0;

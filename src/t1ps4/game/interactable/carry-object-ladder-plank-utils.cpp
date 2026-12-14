@@ -23,8 +23,8 @@ inline Locator blank() { return Locator(zero(),identity()); }
 inline float distance2(V a,V b) { return dot(a-b,a-b); }
 inline float nearest(Unk_CatmullRom* spline,Unk_Vec4& pos)
 {
-    sub_0787b80(spline,&pos,-1,nullptr);
-    auto p=sub_0786e20(spline);
+    float splineParam=sub_0787b80(spline,&pos,-1,nullptr);
+    auto p=sub_0786e20(spline,splineParam);
     return distance2(sub_0786340(spline,p.m_segment,p.m_t).m,pos.m);
 }
 inline Locator extreme(CarryObject* o,bool high)

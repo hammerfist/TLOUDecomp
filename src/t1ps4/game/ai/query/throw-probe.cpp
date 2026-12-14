@@ -11,7 +11,6 @@
 // probed per NPC by sub_022fd30 (the per-NPC throw probe object constructed by sub_022fce0 in
 // Npc::Npc).
 //
-// sub_022fd30 (4153 bytes) is NOT reconstructed yet (released; UNRESOLVED).
 //
 // Names with image evidence: GetArcPoint (assert function).  Everything else is a placeholder.
 #include <math.h>
@@ -529,3 +528,129 @@ const char* Unk_DebugLabel::GetText()
     return m_text;
 }
 
+#include "unk/ndphys.h"
+#include "unk/ai-ray.h"
+class Unk_RayCaster;
+Unk_Ray* ray260(Unk_RayCaster*,U32) asm("_ZN13Unk_RayCaster6GetRayEj");
+void sphereOpen260(Unk_CastJob*,U32,U32,U32,U32,void*,I32) asm("_ZN16Unk_958SphereJob4OpenEjjjjPvi");
+
+
+// @func 0x0022fd30
+void sub_022fd30(void* p,Character* npc)
+{
+    auto probe=(Unk_NpcThrowProbe*)p;
+    auto count=Unk_Slot<U32(*)(Character*)>(npc,0xda8)(npc);
+    if(!count) return;
+    auto getRay=[&](U32 i) {
+        auto caster=*(Unk_RayCaster**)((U8*)npc+0xf38);
+        RECON_ASSERT(caster,"m_pRayCaster",".\\game/ai/agent/npc.h","GetRayCaster",0x306);
+        return ray260(caster,i);
+    };
+    Unk_Ray* lower[]={getRay(16),getRay(18)};
+    Unk_Ray* upper[]={getRay(17),getRay(19)};
+    auto entity=sub_009c740(npc);
+    auto target=entity?Unk_ProcessFromHandle(entity->field_38.m_pRec,entity->field_38.m_id):nullptr;
+    auto job=(Unk_CastJob*)&probe->m_job;
+    auto input=[&](U32 id){return Unk_Slot<Unk_ThrowProbeInput(*)(Character*,U32)>(npc,0xdb0)(npc,id);};
+    auto cancel=[&](U32 id){Unk_Slot<void(*)(Character*,U32)>(npc,0xdb8)(npc,id);};
+    auto color=[&](U32 id) {
+        auto anim=sub_07dcc00((NdGameObject*)npc);
+        auto animId=sub_09f9960(anim,input(id).m_68).m_animId;
+        sub_0873a20(animId,1);
+        return animId;
+    };
+    auto hitsTarget=[&](Unk_Ray* ray) {
+        if(!target || !ray->m_hit || !ray->GetHitBody()) return false;
+        auto& h=*(Unk_ProcessHandle*)((U8*)ray->GetHitBody()+0x88);
+        return Unk_ProcessFromHandle(h.m_pRec,h.m_id)==target;
+    };
+    auto& next=*(U32*)((U8*)p+0x154);
+    for(U32 i=0;i<2;++i) {
+        auto& state=probe->m_slots[i];
+        auto& arc=*(Unk_ThrowArc*)&state;
+        auto& id=*(U32*)((U8*)&state+0x20);
+        auto& sample=*(I16*)((U8*)&state+0x24);
+        auto& clear=*(bool*)((U8*)&state+0x31);
+        auto calculate=[&](Unk_ThrowArc* result) {
+            auto desc=input(id);
+            if(sub_0230d70(npc,entity,&desc,result,nullptr)) return true;
+            cancel(id);
+            return false;
+        };
+        bool restart=!state.m_active;
+        if(!restart) {
+            id%=count;
+            Unk_ThrowArc current;
+            restart=!calculate(&current) || !sub_06e0110(arc.m_start,arc.m_start,Unk_Vec4(_mm_set1_ps(.1f))) ||
+                    fabsf(arc.m_speed-current.m_speed)>.1f;
+        }
+        if(!restart) {
+            if(probe->m_current==i && sub_0937210(job)) {
+                ((ICollCastJob*)job)->sub_0927f80();
+                if(sub_09377f0(job,0)) {
+                    cancel(id);
+                    restart=true;
+                } else clear=true;
+                if(g_15761d0[0x27]) {
+                    color(id);
+                    sub_09376d0(job,0);
+                    sub_09376f0(job,0);
+                    sub_0937710(job,0);
+                    if(clear) sub_09376f0(job,0);
+                    else sub_0937a60(job,0,0);
+                }
+                probe->m_current=0xffff;
+            }
+            if(lower[i]->m_hasResult) {
+                bool reached=hitsTarget(lower[i]) && hitsTarget(upper[i]);
+                bool blocked=(lower[i]->m_hit || upper[i]->m_hit) && !reached;
+                if(blocked) {
+                    cancel(id);
+                    restart=true;
+                    if(g_15761d0[0x27]) sub_0873a20(color(id),1);
+                } else if(!reached && sample<sub_0232150(&arc)-1) ++sample;
+                else if(clear) {
+                    Unk_Slot<void(*)(Character*,U32,const Unk_Vec4*)>(npc,0xdc0)(npc,id,&arc.m_end);
+                    restart=true;
+                    if(g_15761d0[0x27]) sub_0873a20(color(id),1);
+                }
+            }
+        }
+        if(restart) {
+            if(probe->m_current==i) probe->m_current=0xffff;
+            sample=1;
+            id=next++%count;
+            clear=false;
+            if(!calculate(&arc)) {
+                state.m_active=false;
+                continue;
+            }
+        }
+        float steps=float(sub_0232150(&arc)-1);
+        auto start=GetArcPoint(&arc,(sample-1)/steps);
+        auto end=GetArcPoint(&arc,sample/steps);
+        auto set=[&](Unk_Ray* ray,float y) {
+            auto offset=_mm_setr_ps(0,y,0,y);
+            ray->SetSourcePosWs(Unk_Vec4(start.m+offset));
+            ray->SetDestPosWs(Unk_Vec4(end.m+offset));
+            ray->m_enabled=true;
+        };
+        set(lower[i],-.2f);
+        set(upper[i],.2f);
+        state.m_active=true;
+        if((probe->m_current==0xffff || probe->m_current==i) && !clear) {
+            Unk_Vec4 accel=_mm_setzero_ps();
+            auto velocity=sub_06b9670(arc.m_start,&arc.m_end,&accel,arc.m_speed);
+            sphereOpen260(job,1,1,0,0,nullptr,0);
+            auto dir=Unk_DirOrZero(velocity.m);
+            Unk_Vec4 dest=arc.m_start.m+dir+dir;
+            sub_0937240(job,0,&arc.m_start,&dest);
+            sub_09372b0(job,0,.2f);
+            Unk_ProcessHandle ignore={};
+            sub_09372e0(job,0x10001a,0,&ignore);
+            sub_09370e0(job,"",0,"",1);
+            probe->m_current=i;
+        }
+        if(g_15761d0[0x27]) color(id);
+    }
+}

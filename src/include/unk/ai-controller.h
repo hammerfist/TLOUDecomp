@@ -61,7 +61,7 @@ public:
     virtual U32  CtrlVf70() { return 0; }                      // +0x70 0x157830 (TU 177) INFERRED: width
     virtual void CtrlVf78() {}                                 // +0x78 0x157840 (TU 177)
     virtual U32  CtrlVf80() { return 0; }                      // +0x80 0x157850 (TU 177) flag mask
-    virtual U32  CtrlVf88() { return 0; }                      // +0x88 0x157860 (TU 177) INFERRED: width
+    virtual U32  CtrlVf88(void* context=nullptr) { return 0; }                      // +0x88 0x157860 (TU 177) INFERRED: width
 
     Unk_NavCharacter* GetCharacter() const;    // 0x8775d0 [N]
     Unk_NavControl*   GetNavControl() const;   // 0x877620 [N]
@@ -112,10 +112,10 @@ public:
     virtual bool vf_98(const void* pUnused, Unk_ActionPack* pAp, Unk_CinematicParams* pOut) = 0;
     virtual bool vf_a0(const void* pUnused, Unk_ActionPack* pAp, Unk_CinematicParams* pOut) = 0;
     virtual void Enter(Unk_ActionPack* pAp, const Unk_CinematicParams* pParams) = 0;   // +0xa8 [N]
-    virtual void vf_b0() = 0;                                  // +0xb0
+    virtual void vf_b0(void* context = nullptr) = 0;                                  // +0xb0
     virtual void vf_b8() {}                                    // +0xb8 0x158050 (TU 177)
     virtual U32  vf_c0() { return 0; }                         // +0xc0 0x158060 (TU 177) INFERRED: width
-    virtual U32  vf_c8() { return 0; }                         // +0xc8 0x158070 (TU 177) INFERRED: width
+    virtual U32  vf_c8(Unk_ActionPack* = nullptr, const Unk_CinematicParams* = nullptr) { return 0; } // +0xc8 0x158070 [I] arguments per 0x19ca50
     virtual bool vf_d0(Unk_ActionPack* pAp, bool b) { return false; }   // +0xd0 0x158080 (TU 177)
     virtual void vf_d8() = 0;                                  // +0xd8
     virtual U32  vf_e0() { return 0; }                         // +0xe0 0x1580a0 (TU 177) INFERRED: width
@@ -124,7 +124,7 @@ public:
 };
 
 // ---------------------------------------------------------------------------
-// traversal-controller.cpp (TU 182, not reconstructed) and traversal-controller-jump-vault.cpp
+// traversal-controller.cpp (TU 182) and traversal-controller-jump-vault.cpp
 // (TU 194): one class, vtable vt_1492680 (slot 37, +0x128, is 0x18f320 of TU 194).  Slots 2, 3,
 // 5, 6 are the TU 881 base's; slots 8.. mix TU 182 and the inline bodies (TU 177) of
 // Unk_AnimActionController and Unk_ApController (o55-gctl-4).  Class name INFERRED from the file names.  Only members touched by TU 194
@@ -187,12 +187,13 @@ struct Unk_AnimCtrl40
 class Unk_TraversalController : public Unk_ApController
 {
 public:
+    Unk_TraversalController();
     // o55-gctl-5: the destructor, vf_b0 and vf_118 are the last functions of TU 182
     // (0x163170..0x1631a0, vtable order): vf_b0 and vf_118 inline bodies [I]; the destructor is
     // out of line (TU 182 defines it last) so that a separate D2 is emitted, as in the image.
     virtual ~Unk_TraversalController();   // +0x00 0x163170, +0x08 deleting 0x163180
     virtual void CtrlVf20();       // +0x20 0x15cf50 reset of the state [I] (o55-gctl-5)
-    virtual void CtrlVf38();       // +0x38 0x15d010 (not reconstructed)
+    virtual void CtrlVf38();       // +0x38 0x15d010
     virtual void UpdateStatus();   // +0x40 0x15d340
     virtual void CtrlVf50();       // +0x50 0x15d8f0
     virtual bool CtrlVf60() const; // +0x60 0x15d2c0
@@ -201,7 +202,7 @@ public:
     virtual bool vf_98(const void* pUnused, Unk_ActionPack* pAp, Unk_CinematicParams* pOut);   // +0x98 0x15e4d0
     virtual bool vf_a0(const void* pUnused, Unk_ActionPack* pAp, Unk_CinematicParams* pOut);   // +0xa0 0x15eab0
     virtual void Enter(Unk_ActionPack* pAp, const Unk_CinematicParams* pParams);               // +0xa8 0x15eca0
-    virtual void vf_b0() {}                                    // +0xb0 0x163190 (inline, o55-gctl-5)
+    virtual void vf_b0(void* context = nullptr) {}                                    // +0xb0 0x163190 (inline, o55-gctl-5)
     virtual bool vf_d0(Unk_ActionPack* pAp, bool b);           // +0xd0 0x15fe40
     virtual void vf_d8();                                      // +0xd8 0x15ff80 (empty)
     // o55-gctl-5: return types of +0xf8..+0x118 [V 0x15ff90, 0x160090, 0x162950, 0x162990,
@@ -213,7 +214,7 @@ public:
     virtual bool  vf_118() const { return true; }   // +0x118 0x1631a0 (inline)
     virtual Unk_Vec4 vf_120();                 // +0x120 0x15ffa0 sret [V]: per-frame offset in states 3 / 9 [I]
     virtual bool vf_128() const;   // +0x128 0x18f320 (TU 194) [V]
-    virtual void vf_130();         // +0x130 0x15dcc0 (last slot, 39 slots; not reconstructed) (o55-gctl-5)
+    virtual void vf_130();         // +0x130 0x15dcc0 (last slot, 39 slots) (o55-gctl-5)
 
     // traversal-controller.cpp (TU 182).  Prototypes from the TU 194 call sites [V abi].
     BoundFrame sub_01600a0(TraversalActionPack* pAp);                        // sret; frame of the pack [I]
@@ -424,7 +425,7 @@ public:
     virtual bool CtrlVf68() const;                                        // +0x68 0x195810
     virtual void vf_90(const Unk_ActionPack* pAp, const Unk_CornerEntryDef* pDef);   // +0x90 0x196700
     virtual void vf_98(const Unk_ActionPack* pAp, const Unk_CornerEntryDef* pDef);   // +0x98 0x196830
-    virtual bool vf_a0(const Unk_ActionPack* pAp, Unk_CornerEntryDef* pOut);   // +0xa0 0x196d60 (not reconstructed)
+    virtual bool vf_a0(const Unk_ActionPack* pAp, Unk_CornerEntryDef* pOut);   // +0xa0 0x196d60
     virtual BoundFrame vf_a8(const Unk_ActionPack* pAp) const;            // +0xa8 0x195af0
 
     void  sub_0195820();
@@ -504,26 +505,26 @@ public:
     virtual void UpdateStatus();                                       // +0x40 0x16c330 [N assert function]
     virtual bool CtrlVf60() const;                                     // +0x60 0x16c770
     virtual void vf_90(Process* pItem);                                // +0x90 0x16c780
-    virtual void vf_98();                                              // +0x98 0x16c7e0 (not reconstructed)
+    virtual void vf_98();                                              // +0x98 0x16c7e0
     virtual void vf_a0();                                              // +0xa0 0x16caf0
     virtual void vf_a8(Process* pItem, U32 a2, Unk_PickUpArg a3);       // +0xa8 0x16cb00
     virtual void vf_b0(Process* pItem, Unk_Vec4 pos, U32 a2, Unk_PickUpArg a3);   // +0xb0 0x16cc90
-    virtual void vf_b8();                                              // +0xb8 0x16cce0 (not reconstructed)
+    virtual bool vf_b8(const Unk_Vec4& from, const Unk_Vec4& target, Unk_PickUpParams* out);                                              // +0xb8 0x16cce0
     virtual void vf_c0(const Unk_PickUpParams* pParams, Process* pItem, U32 a2, Unk_PickUpArg a3);   // +0xc0 0x16d990
-    virtual void vf_c8();                                              // +0xc8 0x16da10 (not reconstructed)
+    virtual void vf_c8(Process* item);                                              // +0xc8 0x16da10
     virtual void vf_d0();                                              // +0xd0 0x16db90
     virtual void vf_d8();                                              // +0xd8 0x16dba0
-    virtual void vf_e0();                                              // +0xe0 0x16dbb0 (not reconstructed)
+    virtual bool vf_e0();                                              // +0xe0 0x16dbb0
     virtual Process* vf_e8() const;                                    // +0xe8 0x16dd60
     virtual Process* vf_f0() const;                                    // +0xf0 0x16ddf0
 
     const void* sub_016c0e0(U32 key, U32 mapId) const;   // DC record of entry key in DC map mapId, or NULL
     void sub_016de80();
-    void sub_016df70();   // not reconstructed
-    void sub_016e910();   // not reconstructed
-    void sub_016ef90();   // not reconstructed
+    void sub_016df70();
+    void sub_016e910();
+    void sub_016ef90();
     void sub_016f070();
-    void sub_016f1f0();   // not reconstructed
+    void sub_016f1f0();
 
     U8                pad_18[8];
     Unk_AnimActionEx  m_action20;   // +0x20 [V] (+0x3c m_1c)
@@ -698,9 +699,9 @@ public:
     void     sub_015a3f0();
     void     sub_015a4b0();
     Unk_Vec4 sub_015aa80(const Unk_Vec4& a, const Unk_Vec4& b);
-    bool     sub_015abe0(const Unk_Vec4& dir);                            // not reconstructed
+    bool     sub_015abe0(const Unk_Vec4& dir);
     U32      sub_015b910(const Unk_Vec4& rot, const Unk_Vec4& dir) const;
-    bool     sub_015ba60(const Locator& loc, Character* pPlayer);        // not reconstructed
+    bool     sub_015ba60(const Locator& loc, Character* pPlayer);
     bool     GetCollideGesturePhase(float* pPhase) const;                 // 0x15c540 [N]
     bool     sub_015c620(NdGameObject* pObj, const Unk_Vec4& pos, Unk_EvadeCapsules* pCaps);
     bool     sub_015c7b0(NdGameObject* pObj, const Unk_Vec4& target, const Unk_EvadeCapsules* pCaps,
@@ -792,6 +793,7 @@ struct Unk_CinematicParams
     U8         m_b4_7 : 1; //        bit 7 [V] left as it is
 };                         // 0xc0 bytes (alignment 16)
 
+struct Unk_CapWeightedAnim;
 struct Unk_CapAnimSimple;   // unk/game-ai.h
 
 class Unk_CinematicController : public Unk_ApController
@@ -803,14 +805,14 @@ public:
     virtual void UpdateStatus();                                          // +0x40 0x18d6e0 [N assert function]
     virtual bool CtrlVf60() const;                                        // +0x60 0x18d830
     // Unk_ApController slots (o55-gctl-4: signatures of the base, see there).
-    virtual bool vf_90(const void* pUnused, Unk_ActionPack* pAp, Unk_CinematicParams* pOut);   // +0x90 0x18b320 (not reconstructed)
-    virtual bool vf_98(const void* pUnused, Unk_ActionPack* pAp, Unk_CinematicParams* pOut);   // +0x98 0x18b6f0 (not reconstructed)
-    virtual bool vf_a0(const void* pUnused, Unk_ActionPack* pAp, Unk_CinematicParams* pOut);   // +0xa0 0x18c000 (not reconstructed)
-    virtual void Enter(Unk_ActionPack* pAp, const Unk_CinematicParams* pParams);               // +0xa8 0x18c3b0 (not reconstructed; 'Enter')
-    virtual void vf_b0();                                                 // +0xb0 0x18cd30 (not reconstructed)
-    virtual bool vf_d0(Unk_ActionPack* pAp, bool b);                      // +0xd0 0x18c1f0 (not reconstructed)
+    virtual bool vf_90(const void* pUnused, Unk_ActionPack* pAp, Unk_CinematicParams* pOut);   // +0x90 0x18b320
+    virtual bool vf_98(const void* pUnused, Unk_ActionPack* pAp, Unk_CinematicParams* pOut);   // +0x98 0x18b6f0
+    virtual bool vf_a0(const void* pUnused, Unk_ActionPack* pAp, Unk_CinematicParams* pOut);   // +0xa0 0x18c000
+    virtual void Enter(Unk_ActionPack* pAp, const Unk_CinematicParams* pParams);               // +0xa8 0x18c3b0 [N Enter]
+    virtual void vf_b0(void* context = nullptr);                                                 // +0xb0 0x18cd30
+    virtual bool vf_d0(Unk_ActionPack* pAp, bool b);                      // +0xd0 0x18c1f0
     virtual void vf_d8();                                                 // +0xd8 0x18d840 (empty)
-    virtual void vf_f8();                                                 // +0xf8 0x18d440 (not reconstructed)
+    virtual void vf_f8(const Unk_CapWeightedAnim* anim, bool notify);      // +0xf8 0x18d440
     virtual void vf_100();                                                // +0x100 0x18d2f0
     virtual bool vf_108();                                                // +0x108 0x18d680
     virtual void vf_110(Unk_ActionPack* pAp, const Unk_CapAnimSimple* pAnim);   // +0x110 0x18cb70
@@ -934,7 +936,7 @@ public:
     virtual bool vf_98(const void* pUnused, Unk_ActionPack* pAp, Unk_CinematicParams* pOut);   // +0x98 0x157b80
     virtual bool vf_a0(const void* pUnused, Unk_ActionPack* pAp, Unk_CinematicParams* pOut);   // +0xa0 0x157b90
     virtual void Enter(Unk_ActionPack* pAp, const Unk_CinematicParams* pParams);               // +0xa8 0x157ba0
-    virtual void vf_b0();                                     // +0xb0 0x157ec0
+    virtual void vf_b0(void* context = nullptr);                                     // +0xb0 0x157ec0
     virtual void vf_d8();                                     // +0xd8 0x158090 (empty)
     virtual void vf_f8(Process* pTurret);                     // +0xf8 0x1580d0
     virtual void vf_100();                                    // +0x100 0x1582c0

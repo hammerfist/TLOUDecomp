@@ -8,7 +8,7 @@
 // (when there is one) gets slot +0x6d8 with 0, and the behaviour completes at once unless the
 // cover controller's test sub_019dbc0 holds.  Update (vf_60): complete once the cover
 // controller's slot +0x60 answers false.  Roles of the slots UNRESOLVED.  0x1107b0 is an
-// unreferenced out-of-line copy of the constructor.
+// out-of-line copy of the constructor.
 #include <stddef.h>
 #include <stdint.h>
 
@@ -23,18 +23,7 @@ void* operator new(size_t size);
 void  operator delete(void* p) noexcept;
 inline void* operator new(size_t, void* p) noexcept { return p; }
 
-static const U32 kBehaviorCoverReloadTypeId = 0xc7e05b14;
-
-class BehaviorCoverReload : public Behavior
-{
-public:
-    BehaviorCoverReload() : Behavior(kBehaviorCoverReloadTypeId) {}
-    virtual ~BehaviorCoverReload();
-    virtual void vf_50(Unk_Npc* pNpc);
-    virtual void vf_60(Unk_Npc* pNpc);
-
-    static void* TypeFactory(void* pParams, void* pMem);
-};   // 0x38 [V 0x11077e]
+#include "unk/behavior-cover-children.h"
 
 // The cover controller: npc +0x610 -> +8 -> +8 (see unk/game-ai.h).
 static inline void* Unk_NpcCoverController(Unk_Npc* pNpc)

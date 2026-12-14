@@ -697,3 +697,8 @@ void sub_09d8630(const Unk_AnimTable* pTable)
         }
     }
 }
+// Explicit form of the listener sentinel's dynamic initialiser.
+inline void* operator new(size_t,void* p) noexcept { return p; }
+
+// @func 0x009d86f0
+void sub_09d86f0() { new (&g_1724d08) Unk_AnimTableListener(); }

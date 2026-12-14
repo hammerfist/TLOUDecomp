@@ -1,5 +1,5 @@
 // t1ps4/src/game/ai/knowledge/search-knowledge.cpp (TU 256, 0x229310..0x22b0b6, 42 functions;
-// 36 here).  Reconstruction by o55-gai-9.  Path from the asserts of GetPendingCommandHistory,
+// 42 here).  Reconstruction by o55-gai-9.  Path from the asserts of GetPendingCommandHistory,
 // GetIndividualUsedTap and UpdateSearchWalkSpeedScale
 // ('c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/ai/knowledge/search-knowledge.cpp').
 //
@@ -20,9 +20,6 @@
 //
 // Names with image evidence: GetPendingCommandHistory, GetIndividualUsedTap,
 // UpdateSearchWalkSpeedScale (assert function names).  Everything else keeps placeholders.
-//
-// Not reconstructed (left unclaimed): 0x229310 (1280 bytes), 0x229810 (497), 0x22a420 (504),
-// 0x22a6a0 (689), 0x22aa40 (288), 0x22ab60 (242).
 //
 // UNRESOLVED: the meaning of the command members and kinds (the name tables g_1496510 /
 // g_1496540), the callers of the empty functions 0x22ac60 and 0x22af70..0x22afa0 (none found),
@@ -428,4 +425,141 @@ void sub_022afb0(Unk_SearchKnowledge* pSk, Character* pNpc)
     (void)locNpc;
     char text[64];
     sub_0007af0(text, "targetApproachTime:%0.1f", (double)SK_AT(float, pSk, 0xd00));
+}
+
+#include <string.h>
+struct Unk_LevelHandle;
+struct Level;
+void sub_0808290(Unk_LevelHandle*,Level*);
+void sub_0898520(void*,const void*);
+void sub_01c10f0(void*);
+void sub_01c13c0(void*,Character*);
+
+
+// @func 0x00229310
+void sub_0229310(Unk_SearchKnowledge* sk)
+{
+    auto bytes=(U8*)sk;
+    SK_AT(U64,sk,8)=0;
+    sk->field_20=sk->field_40=SK_AT(I32,sk,0x50)=0;
+    for(int i=0;i<8;++i) memset(bytes+0x120+i*16,0,12);
+    SK_AT(U32,sk,0x1a0)=0;
+    for(int i=0;i<6;++i) {
+        auto& cmd=SK_AT(Unk_SkCommand,sk,0x290+0x70*i);
+        cmd.field_00=0;
+        cmd.field_04=0;
+        cmd.field_08.m_value=cmd.field_0c=0xc0000000;
+        cmd.field_10=0;
+        cmd.field_18=0;
+        sub_0808290((Unk_LevelHandle*)&cmd.field_20,nullptr);
+        cmd.field_30=cmd.field_50=0;
+        cmd.field_34=g_151a1c8;
+        cmd.field_40.m=cmd.field_60.m=_mm_setzero_ps();
+    }
+    memset(bytes+0x540,0,0x300);
+    memset(bytes+0x9c0,0,0x64);
+    memset(bytes+0xa70,0,0x58);
+    for(int i=0;i<8;++i) {
+        int base=0xb00+i*0x40;
+        SK_AT(I32,sk,base)=0xc0000000;
+        SK_AT(I32,sk,base+4)=-1;
+        memset(bytes+base+8,0,12);
+    }
+    SK_AT(I32,sk,0xd20)=SK_AT(I32,sk,0xd30)=SK_AT(I32,sk,0x1184)=0;
+}
+
+
+// @func 0x00229810
+void sub_0229810(Unk_SearchKnowledge* sk,Character* npc)
+{
+    auto word=[&](I32 off)->I32& {return SK_AT(I32,sk,off);};
+    auto clear=[&](I32 off){SK_AT(Unk_Vec4,sk,off).m=_mm_setzero_ps();};
+    word(0xac0)=word(0xac4)=word(8)=word(12)=0xc0000000;
+    word(4)=(word(4)&0xfffd8000)|0x20000;
+    word(0x1140)=0;
+    clear(0x1150);
+    clear(0xad0);
+    SK_AT(Unk_Vec4,sk,0xae0).m=_mm_setr_ps(0,0,0,1);
+    word(0xaf0)=-1;
+    word(0x50)=word(0x1a0)=word(0xa20)=word(0xab0)=0;
+    word(0xab4)=word(0xab8)=word(0xabc)=0xc0000000;
+    for(int i=0;i<8;++i) word(0xb00+i*0x40)=0xc0000000;
+    auto state=::operator new(0x3d0);
+    sub_01c10f0(state);
+    SK_AT(void*,sk,0xd28)=state;
+    sub_01c13c0(state,npc);
+    Sk_NumHistory(sk)=word(0xd30)=word(0xd00)=0;
+    clear(0xd10);
+    clear(0x30);
+    clear(0x10);
+    word(0xd20)=word(0x40)=word(0x20)=0xc0000000;
+    word(4)&=~0x18000;
+    SK_AT(float,sk,0x1160)=SK_AT(float,sk,0x1164)=-1.f;
+    word(0x1168)=-1;
+    clear(0x1170);
+    SK_AT(float,sk,0x1180)=1.f;
+    word(0x1184)=0;
+    word(0x1188)=word(0)=0x12345678;
+}
+
+
+// @func 0x0022a420
+void sub_022a420(Unk_SearchKnowledge* sk)
+{
+    auto& pending=Sk_Pending(sk);
+    if(!pending.field_04) return;
+    pending.field_0c=Unk_CurrentFrame();
+    pending.field_00=1;
+    sub_022a120(sk,&pending);
+}
+
+
+// @func 0x0022a6a0
+void sub_022a6a0(Unk_SearchKnowledge* sk,Character* npc,Unk_ActionPack* pack)
+{
+    int frame=Unk_CurrentFrame();
+    U32 id;
+    sub_0898520(&id,pack);
+    Unk_ProcessHandle owner={};
+    if(npc) {
+        owner.m_pRec=SK_AT(Unk_ProcessHandleRec*,npc,0x78);
+        owner.m_id=SK_AT(U32,npc,0x8c);
+    }
+    auto loc=SK_AT(BoundFrame,pack,0x20).GetLocatorWs();
+    auto taps=&SK_AT(Unk_SkUsedTap,sk,0xb00);
+    for(int i=7;i>0;--i) taps[i]=taps[i-1];
+    taps[0].m_frame.m_value=frame;
+    SK_AT(U32,taps,4)=id;
+    SK_AT(Unk_ProcessHandle,taps,8)=owner;
+    SK_AT(Locator,taps,0x20)=loc;
+}
+
+
+// @func 0x0022aa40
+bool sub_022aa40(Unk_SearchKnowledge* sk,Character*,Unk_ActionPack* pack,float seconds)
+{
+    U32 id;
+    sub_0898520(&id,pack);
+    auto pos=SK_AT(BoundFrame,pack,0x20).GetLocatorWs().m_pos;
+    I32 cutoff=Unk_CurrentFrame()-I32(seconds*300);
+    auto taps=&SK_AT(Unk_SkUsedTap,sk,0xb00);
+    int recent=0;
+    for(int i=0;i<8;++i) recent+=taps[i].m_frame.m_value>cutoff;
+    for(int i=0;i<recent;++i) {
+        if(SK_AT(U32,taps+i,4)==id) return false;
+        auto delta=pos.m-SK_AT(Unk_Vec4,taps+i,0x20).m;
+        if(UnkV_Dot3(delta,delta)[0]<25) return false;
+    }
+    return true;
+}
+
+
+// @func 0x0022ab60
+bool sub_022ab60(void* record,Character* npc)
+{
+    for(U32 i=0;i<SK_AT(U32,record,0);++i) {
+        auto& h=SK_AT(Unk_ProcessHandle,record,0xd0+16*i);
+        if(Unk_ProcessFromHandle(h.m_pRec,h.m_id)==npc) return !SK_AT(U8,record,4+i);
+    }
+    return false;
 }

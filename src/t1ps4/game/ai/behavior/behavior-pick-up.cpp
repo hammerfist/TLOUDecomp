@@ -52,31 +52,7 @@ struct Unk_Npc
 
 // Behavior base: unk/behavior.h.
 
-class BehaviorPickUp : public Behavior
-{
-public:
-    struct Params   // 0x20 bytes
-    {
-        U32                   m_typeId;      // +0x00 [V][N]
-        Unk_ProcessHandleRec* m_hObjRec;     // +0x08 [V]
-        U32                   m_hObjId;      // +0x10 [V]
-        U32                   pad_14;
-        bool                  m_heldItem;    // +0x18 [V]
-
-        Params();
-    };
-
-    BehaviorPickUp(const void* pRawParams);
-    virtual ~BehaviorPickUp();
-    virtual void vf_50(Unk_Npc* pNpc);
-    virtual void vf_60(Unk_Npc* pNpc);
-
-    static void* TypeFactory(void* pParams, void* pMem);
-    bool sub_01186a0(Unk_Npc* pNpc);
-
-    Params m_params;   // +0x38 [V]
-    bool   m_done;     // +0x58 [V]
-};
+#include "unk/behavior-cover-children.h"
 
 extern Unk_TypeRecord g_1577640;   // BehaviorPickUp type record
 
@@ -168,16 +144,16 @@ void BehaviorPickUp::vf_60(Unk_Npc* pNpc)
 
 // Four floats [I].
 struct Unk_Float4 { float x, y, z, w; };
-void sub_0105cb0(void* p, const Unk_Float4* pScale, const U32* pId, int n);
+Process* sub_0105cb0(void* p, const Unk_Float4* pScale, const U32* pId, int n);
 
 // @func 0x001188d0
 // Calls sub_0105cb0 with (1.5, 1.5, 1.5, 1.5) and id 0x31826fe5.  Callers sub_0113b30,
 // sub_0113b70, sub_01143c0.
-void sub_01188d0(void* p)
+Process* sub_01188d0(void* p)
 {
     U32 id = 0x31826fe5;
     Unk_Float4 scale = { 1.5f, 1.5f, 1.5f, 1.5f };
-    sub_0105cb0(p, &scale, &id, 1);
+    return sub_0105cb0(p, &scale, &id, 1);
 }
 
 // @func 0x00118910 sym=_ZN14BehaviorPickUpD2Ev

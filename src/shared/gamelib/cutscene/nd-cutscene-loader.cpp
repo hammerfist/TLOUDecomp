@@ -1,5 +1,5 @@
 // shared/src/gamelib/cutscene/nd-cutscene-loader.cpp (TU 976)
-// Address range 0x959d30..0x95b36d, 39 functions (38 reconstructed here).
+// Address range 0x959d30..0x95b36d, 39 functions (39 reconstructed here).
 // Path evidence: the assert file string 'c:/perforce/discbot02/t1ps4final-1.11/shared/src/gamelib/
 // cutscene/nd-cutscene-loader.cpp' (unique-cpp-path-string).
 // Reconstructed by o55-gcut-1.
@@ -15,8 +15,7 @@
 // The three waiting states carry a debug text ('LOADING LEVELS' ...), a screen position / colour
 // block and an animated "..." suffix; the formatted text is not used (the draw call is compiled out).
 //
-// Left out: 0x95a850 WaitingForActors::Enter (1529 bytes; inlines AddActorToWantLoadArray and three
-// ListArray<WantLoadInfo>::PushBack copies).  Not reconstructed yet.
+// WaitingForActors::Enter reconstructed by pending8.
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
@@ -139,7 +138,7 @@ class NdCutsceneLoader::WaitingForActors : public Unk_CutsceneLoadState
 public:
     WaitingForActors() : Unk_CutsceneLoadState("LOADING ACTORS") {}
     virtual ~WaitingForActors();
-    virtual void Enter();    // 0x95a850, not reconstructed
+    virtual void Enter();    // 0x95a850
     virtual void Exit();
     virtual void Update();
     static Unk_ProcessStateObj* StateFactory(const Unk_StateRecord* pRecord, void* pMem);
@@ -563,3 +562,76 @@ struct Unk_Init976
     }
 };
 static Unk_Init976 s_init976;
+
+#include "unk/gl-976.h"
+
+static void addPackage(Unk_WantLoadListArray* list, const char* name)
+{
+    WantLoadInfo item(name);
+    for (U32 i = 0; i < list->m_size; ++i)
+        if (list->m_data[i].m_id == item.m_id)
+            return;
+    RECON_ASSERTF(list->m_size < list->m_allocSize, "m_size < m_allocSize",
+                  ".\\corelib/containers/list-array.h", "PushBack", 0xc4,
+                  "ListArray: m_size(%u) met or exceeded m_allocSize(%u)", list->m_size, list->m_allocSize);
+    list->m_data[list->m_size++] = item;
+}
+
+static void AddActorToWantLoadArray(Unk_WantLoadListArray* list, const char* name, U32 id)
+{
+    if (void* found = sub_0bee120(id)) {
+        auto* count = *(U32**)((U8*)found + 0x20);
+        for (U32 i = 0; i < *count; ++i)
+            addPackage(list, ""); // Name strings are empty on this path in the image.
+        return;
+    }
+    addPackage(list, name);
+    auto* table = (const ActorDependencyTable*)LookupPointer(0xd3d1d1c9);
+    for (U32 i = 0; i < table->count; ++i) {
+        auto& row = table->rows[i];
+        if (row.id != id)
+            continue;
+        const char* names[32];
+        for (U32 j = 0; j < row.count; ++j) {
+            RECON_ASSERT(j < 32, "numDependentActors >= 0", LOADER_PATH, "AddActorToWantLoadArray", 0x251);
+            names[j] = *(const char**)(*row.data + j * 0x90 + 0x30);
+        }
+        for (U32 j = 0; j < row.count; ++j)
+            addPackage(list, names[j]);
+        break;
+    }
+}
+
+// @func 0x0095a850
+void NdCutsceneLoader::WaitingForActors::Enter()
+{
+    auto* loader = (NdCutsceneLoader*)m_pOwner;
+    g_181a770[0x6df] = 0;
+    for (U32 i = 0; i < loader->m_numIds; ++i) {
+        auto* data = sub_075cfb0(loader->m_ids[i]);
+        RECON_ASSERT(data, "pData", LOADER_PATH, "Enter", 0x157);
+        for (U32 j = 0; j < U32(data->m_numActors); ++j) {
+            const auto& actor = data->m_actors[j];
+            const char* name = *(const char* const*)(actor.pad_00 + 8);
+            U32 id = actor.pad_14;
+            auto& overrides = *(const ActorOverrides*)((const U8*)loader->m_pSeq + 0x38);
+            for (I32 k = 0; k < overrides.count; ++k)
+                if (overrides.entries[k].actor == actor.m_id) {
+                    name = overrides.entries[k].name;
+                    id = overrides.entries[k].id;
+                    break;
+                }
+            AddActorToWantLoadArray(loader->m_pActors, name, id);
+        }
+    }
+
+    auto* list = loader->m_pActors;
+    for (U32 i = 0; i < list->m_size;) {
+        if (sub_0794840(g_1524a70.field_40, list->m_data[i].m_id))
+            list->m_data[i] = list->m_data[--list->m_size];
+        else
+            ++i;
+    }
+    for (U32 i = 0; i < list->m_size; ++i)
+        AddActorWantLoad(g_1524a70.field_40, &list->m_data[i]);
+}

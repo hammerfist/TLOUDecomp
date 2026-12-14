@@ -114,7 +114,7 @@ public:
                              Unk_Vec4* pOut0, Unk_Vec4* pOut1) = 0;   // +0xc0 no relocation in the image [I]; sret BoundFrame, args from interactable.cpp 0x2d1ce7 and 0x2d22f0 [V] (o55-gint-3)
     virtual __m128   vf_c8(const void* a, const void* b, bool c);    // +0xc8 0x7ae8c0 (not reconstructed); npc-interactable tail-calls it from vf_58 [V]; c: bool (only al tested in the override, 0x2d2e18; callers pass 1; o55-gint-4)
     virtual Unk_InteractDef* vf_d0();                                // +0xd0 0x3a6b0 (shared stub); Init stores its result as the custom definition
-    virtual void     vf_d8();                                        // +0xd8 0x3a6c0 (shared stub)
+    virtual void     vf_d8(Unk_InteractDef* dst, const Unk_InteractDef* src); // +0xd8 0x3a6c0 copies fields, skipping padding
     virtual void     vf_e0(const void* a, Process* pWho);            // +0xe0 0x7ae660
     virtual bool     vf_e8();                                        // +0xe8 0x7ae650 trigger-only flag
     virtual ~NdInteractControl();                                    // +0xf0 D1 0x7adae0 (empty), +0xf8 D0 0x7adaf0

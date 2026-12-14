@@ -230,7 +230,7 @@ Unk_JointChainBase::Unk_JointChainBase()
 {
 }
 
-// @func 0x00a166d0
+// @func 0x00a166d0 sym=_ZN18Unk_JointChainBaseD2Ev
 // Frees the joint index array and the limit table (three arrays per joint record, the record
 // array, the table itself).
 Unk_JointChainBase::~Unk_JointChainBase()
@@ -1143,7 +1143,7 @@ Unk_JointChain_14eb760::Unk_JointChain_14eb760()
     m_type = 1;
 }
 
-// @func 0x00a1a050
+// @func 0x00a1a050 sym=_ZN22Unk_JointChain_14eb760D2Ev
 // Frees the parent table only (m_valid is left alone, as in the original).
 Unk_JointChain_14eb760::~Unk_JointChain_14eb760()
 {
@@ -1327,9 +1327,9 @@ void Unk_14eb7e8::vf_28()
 
 // @func 0x00a1a850 sym=_ZN11Unk_14eb7e8D0Ev
 
-// Unk_JointChain's implicit destructor, emitted here with its vtable.
 // @func 0x00a1a860 sym=_ZN14Unk_JointChainD2Ev
 // @func 0x00a1a870 sym=_ZN14Unk_JointChainD0Ev
+Unk_JointChain::~Unk_JointChain() = default;
 
 // @func 0x00a1a890
 // Slot 0 (inline in joint-chain.h:0xec): this form of Init must not be used for JointTree.
@@ -1338,4 +1338,11 @@ bool Unk_JointChain_14eb760::Init(Process* pObj)
     RECON_ASSERTF(false, "false", ".\\ndlib/anim/ik/joint-chain.h", "Init", 0xec,
                   "this variant of Init() it not intended to be used for JointTree");
     return Unk_JointChainBase::Init(pObj);
+}
+// @func 0x00a177a0
+Locator GetRawJointLocWs(Unk_JointChainBase* pChain, int jointOffset)
+{
+    RECON_ASSERT(pChain->vf_50(jointOffset), "IsJointWorldSpaceValid(jointOffset)",
+                 JOINT_CHAIN_FILE, "GetRawJointLocWs", 0x170);
+    return pChain->m_jointData->m_jointLocWs[jointOffset];
 }

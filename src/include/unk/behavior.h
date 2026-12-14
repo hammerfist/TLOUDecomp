@@ -182,14 +182,14 @@ class Unk_BehaviorFsmMachine : public Unk_Fsm_14f2948
 {
 public:
     Unk_BehaviorFsmMachine() {}
-    virtual ~Unk_BehaviorFsmMachine() {}
+    virtual ~Unk_BehaviorFsmMachine();
 };
 
 class BehaviorFsm : public Behavior
 {
 public:
     BehaviorFsm(U32 typeId) : Behavior(typeId), m_pNpc(NULL) {}
-    virtual ~BehaviorFsm() {}                                // 0x109890 / 0x1098c0 (TU 123)
+    virtual ~BehaviorFsm();                                // 0x109890 / 0x1098c0 (TU 123)
     virtual void vf_10();                                   // +0x10 0x109780 m_fsm.InitRaw(this, max(vf_80(), 0x20), 0)
     virtual void vf_18(I64 delta, char* lo, char* hi);      // +0x18 0x1097c0 relocate m_fsm and m_pNpc
     virtual void vf_40();                                   // +0x40 0x109820 empty
@@ -260,7 +260,7 @@ public:
     bool sub_011f670(const Unk_Vec4* pA, const Unk_Vec4* pB) const;  // rdi unused
     // Added by o55-gbeh-6 for behavior-search.cpp (TU 144): the parameter block (defined in
     // unk/behavior-params.h, it holds a Unk_LookAimStorage), the constructor, and 0x11f6d0 (TU 151,
-    // not reconstructed; tests field_168 bits, role UNRESOLVED). [V abi]
+    // checks the active child and proximity to the path goal). [V abi]
     struct Params;
     BehaviorInteractWithEnvMove(const void* pRawParams);            // 0x126a30
     bool sub_011f6d0(Unk_Npc* pNpc, float f);                        // 0x11f6d0
@@ -327,6 +327,12 @@ public:
     };
     BehaviorFollow(const void* pRawParams);   // 0x12c1e0
     virtual ~BehaviorFollow();
+    static void* TypeFactory(void*,void*);
+    void vf_30(Unk_BehaviorRunner*,void*) override;
+    void vf_50(Unk_Npc*) override;
+    void vf_58(Unk_Npc*) override;
+    void vf_60(Unk_Npc*) override;
+    void sub_012c2a0(Unk_Npc*,struct Unk_FollowSettings*);
 
     U8 field_38[0x38];   // +0x38 UNRESOLVED (members of TU 159); size 0x70 [V new 0x70 at 0x118312]
 };
@@ -350,7 +356,7 @@ static inline const T* BehaviorPunOptional(const void* pRawParams, U32 typeId)
 // Unk_LookAimStorage from unk/game-ai.h, which this header cannot include).
 
 // BehaviorTurnToFace (TU 138, no path; type id 0xa3d17d9f, vtable 0x1481f40, 0x70 bytes).
-class BehaviorTurnToFace : public Behavior
+class alignas(16) BehaviorTurnToFace : public Behavior
 {
 public:
     struct Params   // 0x30 bytes [I: stack slot in 0x125ce0]
@@ -364,6 +370,10 @@ public:
     };
     BehaviorTurnToFace(const void* pRawParams);   // 0x1115e0
     virtual ~BehaviorTurnToFace();
+    static void* TypeFactory(void*,void*);
+    void vf_50(Unk_Npc*) override;     // 0x111690
+    void vf_58(Unk_Npc*) override;     // 0x111890
+    void vf_60(Unk_Npc*) override;     // 0x1118e0
 
     U8 data_38[0x38];    // +0x38 (+0x40 copy of the parameters [V]); size 0x70
 };
@@ -388,8 +398,8 @@ struct Unk_EnvMoveCandidates
     I32                  m_count;        // +0x180 [V] 0; > 0 tested (signed); cleared by sub_011f460 [V]
     Unk_EnvMoveCandidates() : m_count(0) {}
 };
-// behavior-interact-env-utils.cpp (TU 151), 0x11fbb0 (7148 bytes, not reconstructed): searches the
-// path for interactables into pOut (count *pCount, at most maxCount).  Roles of p5..a7 UNRESOLVED;
+// behavior-interact-env-utils.cpp (TU 151), 0x11fbb0 (7148 bytes): searches the
+// path for interactables into pOut (count *pCount, at most maxCount).  p5 records rejected packs, a6 bypasses search history.
 // TU 154 passes +0x128, 0, 0. [V abi: 6 register arguments, one stack eightbyte read]
 bool sub_011fbb0(Unk_Npc* pNpc, const Unk_PathWaypoints* pPath, Unk_EnvMoveCandidates* pOut, I32* pCount,
                  I32 maxCount, void* p5, I32 a6, I32 a7);

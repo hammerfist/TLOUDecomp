@@ -346,7 +346,7 @@ struct Unk_SoundPlayArgs
 bool     sub_0706c10(Unk_SoundParams* pParams, uint32_t infoId);   // 0x706c10 fill from the sfx-info DC entry
 uint32_t sub_0719040(Unk_1622210* self, Unk_SoundParams* pParams, uint32_t a2, const Unk_SoundPlayArgs* pArgs,
                      bool flag, Unk_ProcessHandle h1, Unk_ProcessHandle h2);   // 0x719040 start, returns sound handle
-void     sub_0718fb0(Unk_1622210* self, uint32_t hSound, uint8_t a2, int32_t a3, int32_t a4);   // 0x718fb0 stop
+uint32_t sub_0718fb0(Unk_1622210* self, uint32_t hSound, uint8_t a2, int32_t a3, int32_t a4);   // 0x718fb0 command, returns handle (0x701d76)
 void     sub_0723b60(Unk_1622210* self, uint32_t sid);   // 0x723b60 (movie-player.cpp mixer cues) [I]
 
 // arm.cpp (TU 725) and TU 733 (gamelib/audio, path-less), called by task-subnode.cpp (o55-gtask-1).
@@ -409,7 +409,7 @@ uint32_t sub_0721dd0(Unk_1622210* self, uint32_t hSound, uint8_t mode, float a, 
 uint32_t sub_0721e10(Unk_1622210* self, uint32_t hSound, uint32_t a2, const float* pValues);   // 0x721e10 (3 floats)
 uint32_t sub_0721c00(Unk_1622210* self, uint32_t hSound, const Unk_SoundParams* pParams);   // 0x721c00 update params
 int      sub_0707190(Unk_1622210* self, char* pOut, uint32_t size, const char* name, uint32_t a4,
-                     void* a5, uint64_t a6);   // 0x707190 stream file path of a sound name [I]
+                     void* a5, uint64_t a6) __asm__("_Z11sub_0707190P11Unk_1622210PciPKcjS3_Pi");   // 0x707190 stream file path of a sound name [I]
 
 // ---------------------------------------------------------------------------
 // music.cpp (TU 726, o55-caudio-4): NdMusicManager and its track / record types, moved here from
@@ -563,12 +563,12 @@ public:
     U32  sub_0727c60();
     bool sub_0727c80();
     void sub_0727c90(I32 value);
-    void sub_0727ed0();                                         // LEFT OUT
+    void sub_0727ed0();
     U32  sub_0729640();
     void sub_07296d0(U32 index, float fadeSeconds, bool reset);
     const Unk_MusicRecord* sub_07299a0(U32 id, bool useDefault);
-    void sub_07299e0(U32 id, U32 mode, bool a, bool b);         // LEFT OUT
-    void sub_072a270();                                         // LEFT OUT
+    void sub_07299e0(U32 id, U32 mode, bool a, bool b);
+    void sub_072a270();
     void sub_072a700();
     void sub_072aa60(U32 index);
     void sub_072ad10();
@@ -743,7 +743,7 @@ bool sub_070c2b0(Unk_1622210* self, int value);
 int sub_070c310(Unk_1622210* self, int a, int b);
 void sub_070c3e0(Unk_1622210* self, int* lo, int* hi, int index);
 void sub_070c080(Unk_1622210* self, int* a, int* b, int* c, int mode);
-void sub_070be20(Unk_1622210* self, int mode, int a, int b, int c, int index);
+void sub_070be20(Unk_1622210* self, int mode, int a, int b, int c, int index) __asm__("_Z11sub_070be20P11Unk_1622210jiiij");
 
 
 void sub_070b1c0(Unk_1622210* self); // TU 725

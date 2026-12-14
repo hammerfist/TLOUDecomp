@@ -309,7 +309,7 @@ struct Unk_CatmullRomParam          // returned packed in rax [V 0x2d629e]
     float m_t;
 };
 float               sub_0787b80(Unk_CatmullRom* p, const Unk_Vec4* pPos, I32 hint, void* pOut);   // find the closest point
-Unk_CatmullRomParam sub_0786e20(const Unk_CatmullRom* p);                              // its segment + t
+Unk_CatmullRomParam sub_0786e20(const Unk_CatmullRom* p, float t);                              // its segment + t
 Unk_Vec4            sub_0786340(const Unk_CatmullRom* p, I32 segment, float t);        // position
 
 // ---------------------------------------------------------------------------

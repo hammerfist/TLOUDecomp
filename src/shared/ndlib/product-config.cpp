@@ -24,3 +24,19 @@ void RegisterProductConfig(Unk_ProductConfig *pProdCfg)
     g_1700bb0[index] = pProdCfg;
     g_1700ba0 = index + 1;
 }
+
+#include "unk/nd-tu-statics.h"
+// @func 0x009b13d0 sym=_ZL11sub_09b13d0PcmPKcz
+// @func 0x009b1490 sym=_ZL11sub_09b1490PKcibS0_z
+ND_TU_STATIC_HELPERS(sub_09b13d0, sub_09b1490)
+
+#include <string.h>
+
+// @func 0x009b1620
+Unk_ProductConfig* sub_09b1620(const char* productCode) {
+    for (uint32_t i=0;i<g_1700ba0;++i)
+        if (!strcmp((const char*)g_1700bb0[i],productCode)) return g_1700bb0[i];
+    RECON_ASSERTF(false,"false",kThisFile,"GetProductConfig",29,
+                  "No product configuration specified for product code '%s'\n",productCode);
+    return nullptr;
+}

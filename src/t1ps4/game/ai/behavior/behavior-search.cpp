@@ -553,7 +553,7 @@ bool BehaviorSearch::PathPlanning::vf_30()
 {
     BehaviorSearch* pSelf = Self();
     Unk_SearchPathPlanner* pPlanner = Unk_PlannerOf(pSelf->m_pNpc);
-    if (!ProcessPossibleSpots(pPlanner))
+    if (!ProcessPossibleSpots(pPlanner, pSelf->m_pNpc))
         pSelf->sub_010dd90(0x6f80c63);
     else if (sub_0220ad0(pPlanner))
         pSelf->m_fsm.SetupNextState(&g_1577520, NULL, 0);

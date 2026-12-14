@@ -15,11 +15,6 @@
 // g_15761d0[0xc2] is set and publishes value and mode; 0x209570 measures the distance between two
 // joints (0x05fc3888, 0xa7479ec2) of the joint cache and maps 0.2..0.35 to 1..0.
 //
-// NOT reconstructed (claim released, listed in the report):
-//   0x2096f0  Unk_WeaponGripModifierEx slot 17 (753 bytes): depends on many unreconstructed NPC and
-//             anim callees (owner +0x610 object slots 0x40/0xa0/0xb8, owner slots 0x2d0/0x9c0,
-//             0x869230, 0x869260, 0x9fab70, 0x9fade0, 0x9df4d0) whose interfaces are UNRESOLVED.
-//
 // The class names are INFERRED from the file name.
 #include <stddef.h>
 #include <stdint.h>
@@ -93,7 +88,7 @@ public:
     Unk_WeaponGripModifierEx(Process* pOwner, Unk_JointModRecord* pRecord)
         : Unk_WeaponGripModifier(pOwner, pRecord), m_vel(0.0f) {}
     virtual ~Unk_WeaponGripModifierEx();
-    virtual void vf_88();   // 0x2096f0, not reconstructed
+    virtual void vf_88();   // 0x2096f0
 
     float m_vel;   // +0xdc [V]
 };
@@ -275,3 +270,50 @@ Unk_WeaponGripModifierEx::~Unk_WeaponGripModifierEx()
 }
 
 // @func 0x00209c10 sym=_ZN24Unk_WeaponGripModifierExD0Ev
+
+struct Unk_NavCharacter;
+bool sub_0869230(const Character*);
+bool sub_0869260(const Unk_NavCharacter*);
+bool sub_0870fc0(Process*);
+const AnimLayer* sub_09fab70(const void*,U32);
+void* sub_09fade0(void*);
+
+template<class T> static T GripQuery(void* p,I32 offset){
+    return ((T(*)(void*))(*(void***)p)[offset/8])(p);
+}
+
+
+// @func 0x002096f0
+void Unk_WeaponGripModifierEx::vf_88()
+{
+    auto owner=(Character*)Unk_ProcessFromHandle(m_hOwner.m_pRec,m_hOwner.m_id);
+    auto control=*(U8**)((U8*)owner+0x610);
+    auto state=GripQuery<void*>(control,0x40);
+    auto constraint=*(void**)(*(U8**)(control+8)+0xb8);
+    float limit=sub_0209570();
+    if(limit<.5f&&GripQuery<bool>(owner,0x6c0))vf_68();
+    auto anim=sub_07dcc00(owner);
+    auto layer=sub_09fab70(anim,0x1c72996e);
+    sub_09fade0(anim);
+    auto other=GripQuery<void*>(owner,0x2d0);
+    float desired=0;
+    if(!sub_0869230(owner)&&!GripQuery<bool>(state,0xb8)&&!GripQuery<bool>(owner,0x9c0)
+       &&!sub_0870fc0(owner)&&!sub_0869260((Unk_NavCharacter*)owner)
+       &&(!layer||!(GripQuery<float>((void*)layer,8)>0))
+       &&(!constraint||!GripQuery<bool>(constraint,0xa0)))
+        desired=m_target<limit?m_target:limit;
+    if(other){
+        float cap=GripQuery<float>(other,0xe0);
+        if(cap<desired)desired=cap;
+    }
+    float blend=sub_09df4d0(sub_09fad80(sub_07dcc00(owner)),0x10000000,0);
+    if(!GripQuery<I32>(state,0xa0))desired=0;
+    else if(1-blend<desired)desired=1-blend;
+    float dt=*(float*)((U8*)owner->field_b0+0x18);
+    float x=dt*20;
+    float decay=1/(1+x+.48f*x*x+.235f*x*x*x);
+    float diff=m_cur-desired;
+    float step=(20*diff+m_vel)*dt;
+    m_vel=(m_vel-20*step)*decay;
+    m_cur=desired+(diff+step)*decay;
+}

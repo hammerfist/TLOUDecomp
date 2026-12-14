@@ -1,5 +1,5 @@
 // t1ps4/src/game/ai/behavior/behavior-give.cpp (TU 145, 0x1170e0..0x1184f7, 32 functions;
-// 28 reconstructed here).  Reconstruction by o55-gbeh-2.  Path from the assert file string
+// 32 reconstructed here).  Reconstruction by o55-gbeh-2 and pending3.  Path from the assert file string
 // (ShouldFollow, GiveItem, CreateItem); class and state names from the type record
 // "BehaviorGive" (registered with parent "Behavior"; the vtable and layout are BehaviorFsm's)
 // and the state records "Follow" and "Stand".
@@ -11,9 +11,6 @@
 // notifies the pick-up controller and the player's +0x11c0 object.  Event 0xc10c134c asks
 // whether a process is the item: the response is field_a8 (type 3).
 //
-// Left out (released; long chains of virtual calls into player / item / animation objects whose
-// classes are not declared): 0x117610 (vtable slot +0x60, update, 864 bytes), CreateItem 0x117ab0
-// (391), 0x117c40 (170), 0x117cf0 (850).
 #include <stddef.h>
 #include <stdint.h>
 
@@ -48,7 +45,7 @@ public:
         U32 m_typeId;     // +0x00 [V][N]
         U32 field_04;     // +0x04 [V] item pickup id (key of the sub_02c07f0 list) [I]
         U32 field_08;     // +0x08 [V] passed to the player's +0x11c0 object
-        U32 field_0c;     // +0x0c [V] 1..3 selects a call in the update (not reconstructed)
+        U32 field_0c;     // +0x0c [V] 1..3 selects a call in the update
         U8  field_10 : 1; // +0x10 bit 0 [V] never follow
         U8  pad_10 : 7;
         U8  pad_11[7];
@@ -85,9 +82,12 @@ public:
     virtual bool vf_38(Unk_Npc* pNpc, void* pOut);
     virtual void vf_50(Unk_Npc* pNpc);
     virtual void vf_58(Unk_Npc* pNpc);
-    virtual void vf_60(Unk_Npc* pNpc);   // 0x117610, not reconstructed
+    virtual void vf_60(Unk_Npc* pNpc);   // 0x117610
 
     static void* TypeFactory(void* pParams, void* pMem);
+    bool CreateItem(Unk_Npc*, const Unk_ItemPickupEntry*);
+    void sub_0117c40(Unk_Npc*);
+    void sub_0117cf0(Unk_Npc*, U32, U32);
     bool ShouldFollow(Unk_Npc* pNpc);
     bool GoFollow();
     bool GoStand();
@@ -258,9 +258,168 @@ const Unk_ItemPickupEntry* BehaviorGive::sub_0117a40()
     return NULL;
 }
 
+#include "unk/facts.h"
+Process* sub_07d3b70(void*);
+StringId32 GetDcEnumNameId(StringId32, int);
+void sub_01b6540(void*,Character*);
+void sub_01b6560(void*,Character*);
+void sub_01b65b0(void*,Character*);
+class ConversationHandle;
+extern ConversationHandle g_16207d0;
+extern U8 g_1565d90[];
+void sub_0016fc0(void*, U32, const FactDictionary*, const ConversationHandle*, void*);
+
+static void* GiveController(Unk_Npc* n)
+{
+    typedef void* (*Fn)(Unk_Npc*);
+    return Unk_VirtualSlot<Fn>(n, 0x2d0)(n);
+}
+
+static void* GiveContext(Unk_Npc* n)
+{
+    auto p = *(void***)((U8*)n + 0xf78);
+    return p ? *p : NULL;
+}
+
+bool sub_0118050(Character*);
+
+// @func 0x00117610
+void BehaviorGive::vf_60(Unk_Npc* n)
+{
+    if (!GiveController(n))
+        return sub_010dd90(0x1eff3f2f);
+    if (!m_params.field_04)
+        return sub_010dd90(0x73418d8);
+    if (!GetPlayer(0))
+        return sub_010dd90(0xd53fe50c);
+    m_fsm.sub_0c02960();
+    if (m_fsm.m_pState)
+        ((Unk_BehaviorFsmState*)m_fsm.m_pState)->vf_30();
+    if (m_bCreatedItem) {
+        if (!m_bGiven && !sub_0118050((Character*)n)) {
+            GiveItem(n);
+            sub_010dae0();
+        }
+        return;
+    }
+    auto player = GetPlayer(0);
+    if ((!m_fsm.m_pState || ((Unk_BehaviorFsmState*)m_fsm.m_pState)->m_pDesc != &g_1577600)
+        && !sub_0117970((NdLocatableObject*)n, player))
+        return;
+    const auto item = sub_0117a40();
+    if (!item)
+        return sub_010dd90(0xd5f9974e);
+    if (!CreateItem(n, item))
+        return sub_010dd90(0x956e5f0b);
+    if (auto context = GiveContext(n)) {
+        switch (m_params.field_0c) {
+        case 1: sub_01b6560(context, (Character*)n); break;
+        case 2: sub_01b65b0(context, (Character*)n); break;
+        case 3: sub_01b6540(context, (Character*)n); break;
+        }
+    }
+    sub_0117c40(n);
+    sub_0117cf0(n, item->field_0c, item->field_10);
+}
+
+// @func 0x00117ab0
+bool BehaviorGive::CreateItem(Unk_Npc* n, const Unk_ItemPickupEntry* item)
+{
+    RECON_ASSERT(item, "pDcItemPickup", BEHAVIOR_GIVE_FILE, "CreateItem", 0x10d);
+    if (!item)
+        return false;
+    struct Spawn {
+        Locator first, second;
+        Unk_ProcessHandle owner;
+        U32 id, field_54, field_58, field_5c;
+        U8 flags[8];
+        Unk_ProcessHandle other;
+    };
+    Spawn spawn = {};
+    spawn.first = spawn.second = Locator(_mm_setzero_ps(), _mm_setr_ps(0,0,0,1));
+    spawn.flags[5] = 0xff;
+    spawn.id = item->field_08;
+    spawn.flags[0] = 1;
+    auto owner = (Process*)n;
+    spawn.owner.m_pRec = owner ? owner->m_pHandle : NULL;
+    spawn.owner.m_id = owner ? owner->field_8c : 0;
+    spawn.field_58 = 0xe446a2ce;
+    spawn.field_5c = 0x19d64d2a;
+    auto created = sub_07d3b70(&spawn);
+    if (!created)
+        return false;
+    GetDcEnumNameId(0x67f6b010, item->field_0c);
+    field_a8 = item->field_08;
+    field_a4 = item->field_10;
+    m_hItem.m_pRec = created->m_pHandle;
+    m_hItem.m_id = created->field_8c;
+    m_bCreatedItem = 1;
+    U8* controllers = *(U8**)(*(U8**)((U8*)n + 0x610) + 8);
+    if (void* pickup = *(void**)(controllers + 0x98)) {
+        typedef void (*Fn)(void*, Process*);
+        Unk_VirtualSlot<Fn>(pickup, 0xc8)(pickup, created);
+    }
+    return true;
+}
+
+// @func 0x00117c40
+void BehaviorGive::sub_0117c40(Unk_Npc* n)
+{
+    auto controller = GiveController(n);
+    if (!controller)
+        return;
+    auto player = GetPlayer(0);
+    if (!player)
+        return;
+    typedef Locator (*GetLoc)(Character*);
+    auto point = Unk_VirtualSlot<GetLoc>(player, 0x7f0)(player).m_pos;
+    struct Options {
+        U8 pad[0x18];
+        U32 mode;
+        U8 flags[4];
+        Unk_Vec4 limits;
+        float duration;
+        U32 pad_34;
+        void* other;
+    };
+    Options options = {};
+    options.mode = 8;
+    options.limits = _mm_setr_ps(-1, 0, -1, -1);
+    options.duration = -1;
+    typedef void (*Fn)(void*, U32, const Unk_Vec4*, const Options*);
+    Unk_VirtualSlot<Fn>(controller, 0x38)(controller, g_1577568.m_itemId, &point, &options);
+    field_a0_3 = 1;
+}
+
+// @func 0x00117cf0
+void BehaviorGive::sub_0117cf0(Unk_Npc* n, U32 kind, U32 id)
+{
+    auto player = GetPlayer(0);
+    if (!player)
+        return;
+    FactEntry entries[16];
+    FactDictionary dict = {entries, 16, 0};
+    auto add = [&](U32 key, U32 value, U32 type) {
+        Unk_BoxedValue v = {value, 0, type};
+        FactEntry entry(key, v);
+        sub_0007480(&dict, &entry);
+    };
+    add(0xb01c028e, *(U32*)((U8*)n + 0xa8), 3);
+    add(0x794b37d3, *(U32*)((U8*)player + 0xa8), 3);
+    add(0x25666a68, GetDcEnumNameId(0x67f6b010, kind), 3);
+    add(0xa0fa8b7e, id, 3);
+    if (auto context = GiveContext(n))
+        add(0xec7b17e5, *(U32*)((U8*)context + 0x24) != 0xc0000000, 1);
+    sub_0016fc0(g_1565d90, 0xa9ee0471, &dict, &g_16207d0, NULL);
+    I32 frames = 1500;
+    Unk_Vec4 color(_mm_set1_ps(1));
+    sub_0037890(n, "Have some supplies.", &frames, &color);
+    field_a0_2 = 1;
+}
+
 // @func 0x00118050
 // The NPC's slot 0x2d0 object (inventory [I]) holds item g_1577568.m_itemId (slot 0x78 != -1).
-// One caller (in this TU's update, not reconstructed).
+// One caller (in this TU's update).
 bool sub_0118050(Character* pNpc)
 {
     typedef void* (*FnSlot2d0)(Character*);

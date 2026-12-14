@@ -57,7 +57,7 @@ bool sub_0bebb00(const Unk_TypeRecord*, uint32_t);
 
 // [V 0x47df00] component constructor in commonactions.cpp
 void sub_0498530(void*, uint32_t, float, float, const BoundFrame*, int);
-void sub_003c7e0(void*); // [V 0x483540] base teardown
+void sub_003c7e0(void*) __asm__("_Z11sub_003c7e0P13Unk_NetAttack"); // [V 0x483540] base teardown
 
 
 #include "unk/nd-interactable.h"
@@ -101,8 +101,8 @@ void sub_0bd4360(int32_t, const void*, const void*, uint32_t, void*, float);
 U32 sub_0be0080(int32_t);
 U32 sub_0be0120(int32_t);
 bool sub_0be1350(int);
-void sub_003c350(void*, int);
-void sub_003c800(void*, Unk_ProcessHandleRec*, uint32_t);
+void sub_003c350(void*, int) __asm__("_Z11sub_003c350P13Unk_NetAttacki");
+void sub_003c800(void*, Unk_ProcessHandleRec*, uint32_t) __asm__("_Z11sub_003c800P13Unk_NetAttackP20Unk_ProcessHandleRecj");
 void sub_0c84a70(const char*, ...);
 
 #include "unk/ndlib-fx.h"

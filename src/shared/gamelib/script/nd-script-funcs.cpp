@@ -47,10 +47,10 @@
 // an owner id with a priority (sub_0bca420 bool / sub_0bca690 float).  Roles [I].
 // Argument order [V]: (owner sid, field, &value, priority, &arg5, blend f).
 // ---------------------------------------------------------------------------
-void sub_0bcb980(bool* pField, const bool* pDefault);
+void sub_0bcb980(bool* pField, const bool* pDefault) __asm__("_Z11sub_0bcb980PhPKh");
 void sub_0bcbaa0(float* pField, const float* pDefault);
-void sub_0bca420(StringId32 owner, bool* pField, const bool* pValue, int priority, const int* pArg, float f);
-void sub_0bca690(StringId32 owner, float* pField, const float* pValue, int priority, const int* pArg, float f);
+void sub_0bca420(StringId32 owner, bool* pField, const bool* pValue, int priority, const int* pArg, float f) __asm__("_Z11sub_0bca420jPhPKhjPKif");
+void sub_0bca690(StringId32 owner, float* pField, const float* pValue, U32 priority, const int* pArg, float f);
 
 extern U8 g_1525030[];   // camera settings block (.data) [I]: +0x05 bool, +0x10 float fov, +0x20 bool, +0x3c float
 extern U8 g_181a770[];   // render/screenshot settings (bss) [I]: +0x20 float near clip, +0xdd/+0xe5 bytes, +0x100 mode
@@ -235,7 +235,7 @@ void   sub_0777980(Unk_SsManager* pMgr, void (*fn)(SsInstance*, void*), void* pD
 void   sub_07643b0(SsInstance* p, const char* reason);
 void*  sub_0762560(void* pCtx, int depth);                        // group instance (-1 = top)
 void   sub_07703b0(void* pTrack, void* pGroup);                   // wait one frame
-void   sub_095b7d0(SsInstance* p, void* pOut, int a);             // instance description [I]
+void   sub_095b7d0(SsInstance* p, void* pOut, bool a);             // instance description [I]
 void   sub_0bbd5a0(Unk_ScriptValue* argv);                        // suspend the calling script [I]
 void   sub_0bbd5b0(Unk_ScriptValue* argv);                        // stop the calling script [I]
 
@@ -373,7 +373,7 @@ struct Unk_06e3960                     // sphere query, 0x30 bytes [V stack]
     U8  pad_29[7];
 };
 void sub_06e3960(Unk_06e3960* pQuery, U32 maxResults);                            // [I] init
-void sub_06e3d60(Unk_06e3960* pQuery, const Unk_Vec4& center, const Unk_Vec4& radius); // [I] set sphere
+void sub_06e3d60(Unk_06e3960* pQuery, const Unk_Vec4& center, const Unk_Vec4& radius) __asm__("_Z11sub_06e3d60PvPK8Unk_Vec4S2_"); // [I] set sphere
 struct Unk_06e4270                     // one hit, 0x30 bytes [V stride]
 {
     U8*  m_pEdge;                      // +0x00 [V] edge: U32 +0x30 flag 0x200, U8 +0x3d flag 2
@@ -384,9 +384,9 @@ struct Unk_06e4270                     // one hit, 0x30 bytes [V stride]
 struct Unk_06e4270List { U32 m_count; U32 m_capacity; Unk_06e4270* m_pData; };   // [V]
 struct Unk_06ed3b0List { U32 m_count; U32 m_capacity; void** m_pData; };         // [V]
 void sub_06e4270(const Unk_07a0120* pRegion, Unk_06e4270List* pHits, Unk_06e3960* pQuery,
-                 Unk_06ed3b0List* pOther, bool background);   // edges in a region [I]
+                 Unk_06ed3b0List* pOther, bool background) __asm__("_Z11sub_06e4270P10Unk_RegionP15Unk_FeatureListI18Unk_FeatureEdgeHitEP19Unk_FeatureBodyListPS1_IP13Unk_FeatureDbEb");   // edges in a region [I]
 void sub_06e4580(const Unk_07a0120* pRegion, Unk_06e4270List* pHits, Unk_06e3960* pQuery,
-                 Unk_06ed3b0List* pOther);                    // covers in a region [I]
+                 Unk_06ed3b0List* pOther) __asm__("_Z11sub_06e4580P10Unk_RegionP15Unk_FeatureListI20Unk_FeatureEdgePointEP19Unk_FeatureBodyListPS1_IP13Unk_FeatureDbE");                    // covers in a region [I]
 
 // Centre of a region in world space, w = local w (radius).  [V] inlined
 static inline __m128 Unk_RegionCenterWs(const Unk_07a0120* pRegion)
@@ -400,7 +400,7 @@ static inline __m128 Unk_RegionCenterWs(const Unk_07a0120* pRegion)
 void        sub_0acfe00(void* pDraw, StringId32 meshId, I32 a); // show mesh [I]
 void        sub_0acf9a0(void* pDraw, StringId32 meshId, I32 a); // hide mesh [I]
 void        sub_09ba2d0(void* p, StringId32 id);
-I32         sub_09f6e20(void* pJoints, I32 index);              // parent joint index [I]
+I32         sub_09f6e20(void* pJoints, I32 index) __asm__("_Z11sub_09f6e20PK17Unk_AnimDataSub28i");              // parent joint index [I]
 void        sub_07cddc0(void* pObj, const BoundFrame* pFrame);  // set object frame [I]
 void        sub_07cdd90(void* pObj, const Locator* pLocWs);     // set world locator, keep binding [I]
 I32         sub_0aebcc0(const void* p);                         // TU 1279 [I] render mode
@@ -493,10 +493,10 @@ void  sub_0909670(void* pBody, U32 layer);              // set collision layer [
 // ndlib/anim
 void* sub_09fade0(void* pAnimControl);    // anim-control.cpp: base layer [I]
 void* sub_09fbd30(void* pLayer);          // anim-state-layer-step.cpp: current instance [I]
-U32   sub_09e2d50(void* pInstance);       // apReference channel id of the instance [I]
-float sub_09e2e50(void* pInstance);       // phase of the instance [I]
+U32   sub_09e2d50(void* pInstance) __asm__("_Z11sub_09e2d50PK21Unk_AnimStateInstance");       // apReference channel id of the instance [I]
+float sub_09e2e50(void* pInstance) __asm__("_ZNK21Unk_AnimStateInstance11sub_09e2e50Ev");       // phase of the instance [I]
 void  sub_09f6ee0(void* pJoints, Unk_Mat44* pOut, I32 index);   // bind-pose joint matrix [I]
-void sub_0cd1360(Unk_Vec4* self, int order, float x, float y, float z);   // euler -> quaternion [I]
+Unk_Vec4 sub_0cd1360(float x, float y, float z, int order);   // euler -> quaternion [I]
 void  sub_0becb40(void** p, void* v);                 // boxedvalue.cpp: store pointer
 float sub_0bed080(const BoxedValue* v, float def);    // boxedvalue.cpp: as float
 uint32_t sub_0be8750(uint32_t seed, int value, bool flag);   // tu_1381.cpp
@@ -694,7 +694,7 @@ static inline bool Unk_IsPartSpawner(Process* p)
 }
 
 // ---- rumble (TU of 0x84bxxx) [I] ----
-void sub_084b110(int pad, StringId32 id, int a, float f0, float f1);
+void sub_084b110(int pad, StringId32 id, bool a, float f0, float f1);
 void sub_084b1a0(int pad, const void* p, int a, float f0, float f1);
 void sub_084b350(int pad, StringId32 id);
 void sub_084b400();
@@ -725,7 +725,7 @@ void  sub_0c1a690(void* pWater, int mode, bool b, const Unk_Vec4* pVel);
 Unk_Vec3f sub_0c1a140(void* pWater, I32 index);
 void  sub_0c19eb0(void* pWater, U32 index, bool b);
 bool  sub_0c1a030(void* pWater, I32 index);
-void  sub_0bc7720(U32 index, const Unk_Vec4* pOffset);
+void  sub_0bc7720(U32 index, const Unk_Vec4* pOffset, float seconds);
 void  sub_0bc7620(const Unk_Vec4* pVel, const int* pTicks);
 void  sub_0bc76f0();
 void  sub_0bc77e0(float f0, float f1, float f2);
@@ -4316,7 +4316,7 @@ Unk_ScriptValue sub_081f1f0(int argc, Unk_ScriptValue* argv, const void* self)
         BoundFrame* bf = new (Unk_ScriptTempAlloc(0x60)) BoundFrame(*pFrame);
         if (it.sub_0811990(bf)) {
             Unk_Vec4 turn;
-            sub_0cd1360(&turn, 0, 0.0f, 3.14159274f, 0.0f);
+            turn = sub_0cd1360(0.0f, 3.14159274f, 0.0f, 0);
             Locator loc = bf->GetLocatorWs();
             Unk_Vec4 rot(UnkQ_Mul(loc.m_rot.m, turn.m));
             bf->sub_0a7c0a0(rot);
@@ -6227,19 +6227,19 @@ Unk_ScriptValue sub_0825510(int, Unk_ScriptValue*, const void*)
 
 // $script::set-water-offset
 // @func 0x00825530
-// Quirks kept: the third (float) argument is read and ignored; the offset is
+// Quirks kept: the third (float) argument is forwarded in xmm0; the offset is
 // loaded as (x, y, z, y).
 Unk_ScriptValue sub_0825530(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 3);
     U32 index = it.sub_0811a10(0, g_1520714);
     const float* pOff = (const float*)it.sub_0811b90(g_1520710, g_1520714);
-    it.NextFloat(0.0f, g_1520714);
+    float seconds = it.NextFloat(0.0f, g_1520714);
     U64 r = 0;
     if (pOff) {
         Unk_Vec4 off;
         off.m = _mm_setr_ps(pOff[0], pOff[1], pOff[2], pOff[1]);
-        sub_0bc7720(index, &off);
+        sub_0bc7720(index, &off, seconds);
         r = 1;
     }
     return Unk_SV(r);

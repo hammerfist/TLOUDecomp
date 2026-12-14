@@ -8,10 +8,7 @@
 // box (ny stays 1), optionally capped by a minimum cell size.  Outside users: the nav
 // mesh code (gamelib/gameplay/nav/nav-mesh-shared.cpp, TU 901) calls the point and
 // sphere gathers.  Two vector helpers (plane from point and normal, index of the
-// largest component) open the TU.  Not reconstructed (> 2 KB, left `named`):
-// 0xbf0e80 (5 args: grid, bit, three points; sets the bit in cells, likely triangle
-// rasterisation) and 0xbf2030 (grid, 3 pointers, float; sets bits, likely a swept
-// shape).  All names are placeholders.
+// largest component) open the TU.  All names are placeholders.
 
 #include <stdint.h>
 #include <stddef.h>
@@ -400,4 +397,97 @@ void sub_0bf2820(const Unk_BitGrid *g, uint8_t *out, const Unk_Vec4 &pos, float 
         if (grew == 0)
             return;
     }
+}
+
+namespace GridClip1394 {
+static inline __m128 axis(unsigned i) {
+    return _mm_setr_ps(i==0,i==1,i==2,0);
+}
+static inline __m128 cross(__m128 a,__m128 b) {
+    return _mm_permute_ps(a*_mm_permute_ps(b,9)-b*_mm_permute_ps(a,9),9);
+}
+static inline void slab(Unk_Vec4* planes,__m128 p,__m128 n,float radius) {
+    __m128 d=n*_mm_set1_ps(radius);
+    planes[0]=sub_0bf0370(p+d,n);
+    planes[1]=sub_0bf0370(p-d,-n);
+}
+
+// Reject a cell when its corner nearest the inside of a clipping plane
+// lies outside it. Swept gathers use an open boundary, triangles a closed one.
+template<class Visit>
+static void clip(const Unk_BitGrid* g,const Unk_BitGridBox& box,const Unk_Vec4* planes,
+                 int count,bool open,Visit visit) {
+    __m128 scale=_mm_setr_ps(g->cellScale[0],g->cellScale[1],g->cellScale[2],g->cellScale[1]);
+    __m128 step=UnkV_RecipNR(scale);
+    __m128 origin=_mm_setr_ps(g->origin[0],g->origin[1],g->origin[2],1.f);
+    __m128 row=origin+step*_mm_setr_ps(box.lo[0],box.lo[1],box.lo[2],0);
+    __m128 dx=_mm_setr_ps(step[0],0,0,0),dy=_mm_setr_ps(0,step[1],0,0),dz=_mm_setr_ps(0,0,step[2],0);
+    for (uint32_t y=box.lo[1];y<=box.hi[1];++y,row+=dy) {
+        __m128 line=row;
+        for (uint32_t z=box.lo[2];z<=box.hi[2];++z,line+=dz) {
+            __m128 cell=line;
+            for (uint32_t x=box.lo[0];x<=box.hi[0];++x,cell+=dx) {
+                bool inside=true;
+                for (int j=0;j<count;++j) {
+                    __m128 p=planes[j].m;
+                    __m128 corner=_mm_blendv_ps(cell+step,cell,_mm_cmpge_ps(p,_mm_setzero_ps()));
+                    __m128 m=p*_mm_blend_ps(corner,_mm_set1_ps(1.f),8);
+                    float d=(m[0]+m[1])+(m[2]+m[3]);
+                    if (open ? d>=0 : d>0) { inside=false; break; }
+                }
+                if (inside) visit(g->bits+CellIndex(g,x,y,z));
+            }
+        }
+    }
+}
+}
+
+// @func 0x00bf0e80
+void sub_0bf0e80(Unk_BitGrid* g,uint64_t bit,const Unk_Vec4& a,
+                  const Unk_Vec4& b,const Unk_Vec4& c) {
+    using namespace GridClip1394;
+    Unk_BitGridBox box;
+    BoxFromMinMax(g,&box,_mm_min_ps(_mm_min_ps(a.m,b.m),c.m),_mm_max_ps(_mm_max_ps(a.m,b.m),c.m));
+    __m128 n=cross(b.m-a.m,c.m-a.m);
+    __m128 sq=UnkV_Dot3(n,n);
+    const float epsilon=1.08420217e-19f;
+    if (!(sq[0]>epsilon)) {
+        sub_0bf0b70(g,bit,&box);
+        return;
+    }
+    n*=UnkV_RsqrtNR(sq);
+    unsigned major=sub_0bf03b0(UnkV_Abs(n));
+    __m128 direction=axis(major);
+    if (n[major]<0) direction=-direction;
+    Unk_Vec4 planes[5];
+    __m128 point[]={a.m,b.m,c.m,a.m};
+    for (int i=0;i<3;++i) {
+        __m128 side=cross(point[i+1]-point[i],direction);
+        __m128 length2=UnkV_Dot3(side,side);
+        if (!(length2[0]>epsilon)) {
+            sub_0bf0b70(g,bit,&box);
+            return;
+        }
+        planes[i]=sub_0bf0370(point[i],side*UnkV_RsqrtNR(length2));
+    }
+    slab(planes+3,a.m,n,.001f);
+    clip(g,box,planes,5,false,[&](uint8_t* cell){ cell[bit>>3]|=0x80u>>(bit&7); });
+}
+
+// @func 0x00bf2030
+void sub_0bf2030(const Unk_BitGrid* g,uint8_t* out,const Unk_Vec4& p,
+                  const Unk_Vec4& delta,float radius) {
+    using namespace GridClip1394;
+    __m128 end=p.m+delta.m,r=_mm_set1_ps(radius);
+    Unk_BitGridBox box;
+    BoxFromMinMax(g,&box,_mm_min_ps(p.m,end)-r,_mm_max_ps(p.m,end)+r);
+    unsigned major=sub_0bf03b0(_mm_blend_ps(UnkV_Abs(delta.m),_mm_setzero_ps(),8));
+    Unk_Vec4 planes[4];
+    for (int i=0;i<2;++i) {
+        __m128 n=cross(delta.m,axis((major+i+1)%3));
+        slab(planes+2*i,p.m,n*UnkV_RsqrtNR(UnkV_Dot3(n,n)),radius);
+    }
+    clip(g,box,planes,4,true,[&](const uint8_t* cell) {
+        for (unsigned j=0;j<g->bytesPerCell;++j) out[j]|=cell[j];
+    });
 }

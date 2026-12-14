@@ -309,6 +309,7 @@ extern Unk_TypeRecord g_001565ed0;
 
 class DelayedDialogRequest : public Process {
 public:
+    ~DelayedDialogRequest() override; // TU 10, 0x17f30/0x17f70 (pending6)
     static void *$TypeFactory(void *a, void *existing);
     uint64_t field_c8;       // +0xc8 [V] conversation-record pointer.
     uint32_t field_d0;       // +0xd0 [V] conversation id.

@@ -180,8 +180,8 @@ struct BehaviorInteractWithEnvMove::Params
 };
 
 // BehaviorSolveTrafficJam (TU 133, no path; type id 0xaaf21323, vtable 0x1481b98, 0x150 bytes;
-// a BehaviorFsm by its constructor 0x10f2d0).  Appended by o55-gbeh-6: only the parameters and
-// the constructor.
+// a BehaviorFsm by its constructor 0x10f2d0).  Parameters and constructor by o55-gbeh-6,
+// states and remaining fields by pending3. [V] offsets, [I] member roles.
 class BehaviorSolveTrafficJam : public BehaviorFsm
 {
 public:
@@ -195,7 +195,25 @@ public:
     BehaviorSolveTrafficJam(const void* pRawParams);   // 0x10f2d0
     virtual ~BehaviorSolveTrafficJam();
 
-    U8 data_a0[0xb0];   // +0xa0 UNRESOLVED (members of TU 133); size 0x150 [V new 0x150 at 0x116ee4]
+    class Idle;
+    class FindAvoidDirection;
+    class Move;
+    static void* TypeFactory(void*,void*);
+    void vf_30(Unk_BehaviorRunner*,void*) override;
+    void vf_48() override;
+    void vf_50(Unk_Npc*) override;
+    void vf_58(Unk_Npc*) override;
+    void vf_60(Unk_Npc*) override;
+    void sub_010f560();
+    void sub_010f7d0(const Unk_PathWaypoints*);
+    void sub_010fa20();
+    void sub_010fa80();
+    Params params;
+    U8 flags;                  // +0x100
+    bool reversed;
+    I32 started,stopped,deadline;
+    Unk_Vec4 first,second,origin,goal; // +0x110
+
 };
 
 
@@ -273,10 +291,9 @@ public:
 };   // 0x160 [V]
 
 // BehaviorInfectedListen (TU 123, no path; type id 0x21aed58, vtable 0x14811f0, 0x100 bytes,
-// type-system.md).  Appended by o55-gai-6 for infected-follow-skill.cpp (TU 287): only the
-// parameter block and the constructor, as the caller 0x2581c0 and the constructor 0x109240 show.
-class BehaviorInfectedListen : public Behavior
-{
+// type-system.md).  Appended by o55-gai-6 for infected-follow-skill.cpp (TU 287): expanded by pending3
+// for TU 123 from the constructor and the three state tables.
+class BehaviorInfectedListen : public BehaviorFsm {
 public:
     // 0x2a bytes: the constructor copies typeId, +0x10, +0x20 (qword) and +0x28 (word). [V 0x109313]
     struct Params
@@ -292,7 +309,50 @@ public:
     };
     BehaviorInfectedListen(const void* pRawParams);   // 0x109240 [N type record]
 
-    U8 pad_38[0x100 - 0x38];   // UNRESOLVED: +0x38 a second vtable pointer (0x1481330), +0xb0 the params
+    class Listen : public Unk_BehaviorFsmState {
+    public:
+        using Unk_BehaviorFsmState::Unk_BehaviorFsmState;
+        ~Listen() override;
+        static Unk_BehaviorFsmState* StateFactory(const Unk_FsmStateDesc*,void*);
+        void OnEnter() override;
+        void OnExit() override;
+        bool vf_30() override;
+
+    };
+    class Move : public Unk_BehaviorFsmState {
+    public:
+        using Unk_BehaviorFsmState::Unk_BehaviorFsmState;
+        ~Move() override;
+        static Unk_BehaviorFsmState* StateFactory(const Unk_FsmStateDesc*,void*);
+        void OnEnter() override;
+        void OnExit() override;
+        bool vf_30() override;
+
+    };
+    class Pause : public Unk_BehaviorFsmState {
+    public:
+        using Unk_BehaviorFsmState::Unk_BehaviorFsmState;
+        ~Pause() override;
+        static Unk_BehaviorFsmState* StateFactory(const Unk_FsmStateDesc*,void*);
+        void OnEnter() override;
+        void OnExit() override;
+        bool vf_30() override;
+
+    };
+    static void* TypeFactory(void*,void*);
+    ~BehaviorInfectedListen() override;
+    void vf_50(Unk_Npc*) override;
+    void vf_58(Unk_Npc*) override;
+    void vf_60(Unk_Npc*) override;
+    void sub_0109570();
+    void sub_0109690();
+    void sub_01096f0();
+    void vf_30(Unk_BehaviorRunner*,void*) override;
+    void vf_48() override;
+    I32 wait;
+    alignas(16) Params params;
+    Unk_Vec4 pos;
+    U8 flags : 2;
 };   // 0x100 [V operator new 0x258211]
 
 // ---------------------------------------------------------------------------
@@ -506,9 +566,9 @@ public:
 };   // 0x100 [V]
 
 // Appended by o55-gai-15 for flank-skill.cpp (TU 276).  BehaviorCover (behavior-cover.cpp TU 143,
-// not reconstructed; type id 0xde451acd, vtable 0x1482210, 0xf0 bytes, type-system.md).  Only the
-// interface used by its callers.  [V 0x112dc0, 0x112fd0]
-class BehaviorCover : public Behavior
+// type id 0xde451acd, vtable 0x1482210, 0xf0 bytes). Extended by pending3 from the
+// BehaviorFsm registration, constructors and state methods. [V 0x112dc0, 0x112fd0]
+class BehaviorCover : public BehaviorFsm
 {
 public:
     struct Params   // 9 bytes [V 0x112dc0]
@@ -519,5 +579,48 @@ public:
         U8  field_08;         // +0x08 [V]
     };
     BehaviorCover(const void* pRawParams);   // 0x112fd0
-    U8 m_data[0xf0 - 0x38];                  // members UNRESOLVED
+    class Idle;
+    class Hide;
+    class BlindFire;
+    class Aim;
+    class Reload;
+    class PickUp;
+    class Share;
+    ~BehaviorCover() override;
+    static void* TypeFactory(void*,void*);
+    void vf_30(Unk_BehaviorRunner*,void*) override;
+    void vf_48() override;
+    void vf_50(Unk_Npc*) override;
+    void vf_58(Unk_Npc*) override;
+    void vf_60(Unk_Npc*) override;
+    U32 vf_80() override;
+    virtual void vf_90();
+    virtual void vf_98();
+    bool ShouldHide(Unk_Npc*);
+    bool SetCoverMode(Unk_Npc*,I32,bool);
+    void sub_01132d0();
+    void sub_0113550();
+    void sub_0113570();
+    void sub_0113590();
+    bool sub_01139d0(Unk_Npc*);
+    bool sub_01139f0(Unk_Npc*);
+    void sub_0113a10(Unk_Npc*);
+    bool sub_0113a60(Unk_Npc*);
+    bool sub_0113a80();
+    void sub_0113aa0(Unk_Npc*);
+    bool sub_0113af0(Unk_Npc*);
+    bool sub_0113b70(Unk_Npc*);
+    bool sub_0113bb0(Unk_Npc*);
+    bool sub_0113bd0(Unk_Npc*);
+    void sub_0113c60();
+    bool sub_0113c80(Unk_Npc*);
+    void sub_0114190();
+    void sub_0114280();
+
+    Params params;                  // +0xa0
+    I32 timerA, timerB, field_b4;
+    I32 start, nextShare;           // +0xb8
+    I32 field_c0, field_c4;
+    Unk_Vec4 point;                 // +0xd0
+    bool stop, forced;              // +0xe0
 };

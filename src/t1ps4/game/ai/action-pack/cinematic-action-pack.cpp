@@ -1,5 +1,5 @@
 // t1ps4/src/game/ai/action-pack/cinematic-action-pack.cpp (TU 101, 0x8f970..0x909dc, 36 functions;
-// 35 reconstructed here).  Reconstruction by o55-gai-12.
+// 36 reconstructed here).  Reconstruction by o55-gai-12.
 //
 // Path evidence: the assert file string 'c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/ai/
 // action-pack/cinematic-action-pack.cpp' in the constructor (0x8fb4a), with the function name
@@ -19,9 +19,6 @@
 // The non-virtual functions are free functions taking the base, as declared earlier in
 // unk/game-ai.h by the callers' authors.
 //
-// Left out: vf_c0 (0x90550), which removes the user pProcess (rsi): the base declares the slot
-// without that parameter (unk/nav.h; TU 99 and TraversalActionPack also pass rsi on).  It needs the
-// base signature changed first (proposal for the owner of action-pack.cpp, TU 882).
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -469,4 +466,22 @@ void CinematicActionPack::vf_48(void* p)
 bool CinematicActionPack::vf_f8() const
 {
     return field_c8_4;
+}
+
+// The binary passes a process to this slot. Use a free function until
+// vf_c0's declaration is reconciled across all action pack classes.
+
+// @func 0x00090550
+void sub_0090550(CinematicActionPack* pack,Process* process)
+{
+    for (U32 i=0;i<pack->m_numUsers;i++) {
+        auto& user=pack->m_hUsers[i];
+        if (Unk_ProcessFromHandle(user.m_pRec,user.m_id)!=process) continue;
+        U32 last=pack->m_numUsers-1;
+        user.m_id=pack->m_hUsers[last].m_id;
+        user.m_pRec=pack->m_hUsers[last].m_pRec;
+        pack->m_userEntry[i]=pack->m_userEntry[last];
+        pack->m_userDone[i]=pack->m_userDone[last];
+        pack->m_numUsers=last;
+    }
 }

@@ -1,5 +1,5 @@
 // shared/src/gamelib/cutscene/nd-cutscene.cpp (TU 975)
-// Address range 0x9566c0..0x959d21, 55 functions (44 reconstructed here).
+// Address range 0x9566c0..0x959d21, 55 functions (all reconstructed here).
 // Path evidence: the assert file string 'c:/perforce/discbot02/t1ps4final-1.11/shared/src/gamelib/
 // cutscene/nd-cutscene.cpp' in SetupAttachSystem (unique-cpp-path-string).
 // Reconstructed by o55-glib-3.
@@ -17,15 +17,7 @@
 // Event ids and the meaning of the NdCutscene fields are [I] unless noted; the message hashes are
 // kept as numbers.
 //
-// Left out (not reconstructed, no stubs): 0x956d20 (BoundFrame by value: the fallback passes
-// an extra 0 in esi to sub_0a7b8e0, whose declared prototype has one argument), 0x956d60
-// (BeginPlaying body, 951 bytes), 0x9572f0 (actor animation request through a 0x60-byte
-// structure of unknown layout), 0x957650 and 0x957e50 (camera manager calls with unknown
-// argument structures), 0x9577a0 (clock update and debug print, 1614 bytes), 0x958470
-// (camera locator interpolation, inlined quaternion code), 0x958770 (1463 bytes), 0x958dc0
-// (updateLight: needs the light-table layout at +0x30/+0x40/+0x48, not declared in
-// unk/render.h), 0x958f80 (851 bytes), 0x9593d0 (polymorphic calls on an object of unknown
-// class).  They are declared as members where reconstructed code calls them.
+// Playback and camera reconstruction by pending8.
 #include <stddef.h>
 #include <stdint.h>
 
@@ -49,95 +41,7 @@ void* operator new(size_t size);
 void* operator new[](size_t size);
 inline void* operator new(size_t, void* p) noexcept { return p; }
 
-// Spawn info user data (Unk_ProcessSpawnInfo::field_28) ['No NdCutsceneSpawnInfo user data
-// pointer!' N].  Offsets [V 0x95683e..0x956893].
-struct NdCutsceneSpawnInfo
-{
-    Process*  m_pController;  // +0x00 [V] parent NdCutsceneController
-    U32       m_cutsceneId;   // +0x08 [V] sub_075cfb0
-    bool      m_0c;           // +0x0c [V] -> NdCutscene +0xc8
-    bool      m_0d;           // +0x0d [V] -> NdCutscene +0x13d
-    U8        pad_0e[2];
-    U32       m_10;           // +0x10 [V] -> NdCutscene +0xe0
-    U32       pad_14;
-    EntitySpawner* m_pSpawner;  // +0x18 [V] -> NdCutscene +0xf8 (sub_0796fb0)
-    void*     m_20;           // +0x20 [V] -> NdCutscene +0xf0
-};
-
-// {handle record, id} with a zeroing constructor [V new[] loop 0x9568f0].  INFERRED type.
-struct Unk_CsProcessRef
-{
-    Unk_ProcessHandleRec* m_pRec;   // +0x00
-    U32                   m_id;     // +0x08
-    Unk_CsProcessRef() : m_pRec(NULL), m_id(0) {}
-};
-
-struct Unk_CsAttachSlot { U8 m_data[0x20]; };   // +0x120 elements [V stride 0x959312]; content UNRESOLVED
-struct Unk_CsCamera     { U8 m_data[0x50]; };   // +0x140 [V operator new(0x50)]; written by 0x958470
-
-class NdCutscene : public Process
-{
-public:
-    NdCutscene();
-    virtual ~NdCutscene();
-    virtual void vf_10(I64 delta, uintptr_t lo, uintptr_t hi);   // +0x010 0x956bb0
-    virtual void vf_58();                                       // +0x058 0x9597b0 go to Active
-    virtual I32  vf_60(Unk_ProcessSpawnInfo* pInfo);            // +0x060 0x956810
-    virtual void vf_70();                                       // +0x070 0x956cf0
-    virtual void vf_158();                                      // +0x158 0x956a90
-    virtual void vf_180();                                      // +0x180 0x9597f0 go to Idle
-
-    class Active;
-    class Idle;
-
-    bool  sub_0956ac0() const;
-    void  sub_0956ad0();
-    static void sub_0957120();
-    void  SetupAttachSystem();                                  // 0x957140 [N assert function name]
-    void  sub_09572f0(Process* pActor, U32 animId, const Unk_CsActorAnimInfo* pInfo, bool flag,
-                      float frame);                              // not reconstructed
-    void  sub_09575a0();
-    bool  sub_09577a0();                                        // not reconstructed
-    void  sub_0957df0();
-    void  sub_0957e20();
-    void  sub_0957e50(float t);                                 // not reconstructed
-    void  sub_0957f90(Process* pActor, float t);
-    void  sub_0958040(Process* pActor, const Unk_CsActorEntry* pEntry);
-    void  sub_09581d0();
-    void* sub_0958d30();
-    Unk_CsAttachSlot* sub_09592e0(U32 id);
-    U32*  sub_0959330(U32 key);
-    U32*  sub_0959380(U32 key);
-    void  sub_0959630();
-    void  sub_09596a0();
-    void  sub_09596b0();
-    void  sub_0959730(bool paused);
-
-    bool                  m_c8;            // +0xc8 [V] spawn info +0x0c
-    Unk_ProcessHandleRec* m_ctrlRec;       // +0xd0 [V] controller handle
-    U32                   m_ctrlId;        // +0xd8 [V]
-    U32                   pad_dc;
-    U32                   m_e0;            // +0xe0 [V] spawn info +0x10; compared with controller +0x3d0 - 1
-    Unk_Cutscene*         m_pCutscene;     // +0xe8 [V]
-    void*                 m_f0;            // +0xf0 [V] spawn info +0x20
-    EntitySpawner*        m_pSpawner;      // +0xf8 [V] spawn info +0x18
-    U32                   m_100;           // +0x100 [V] sound handle passed to sub_0718fb0 [I]
-    float                 m_104;           // +0x104 [V] -1 after sub_0957df0
-    Unk_CsProcessRef*     m_actors;        // +0x108 [V] m_numActors handles
-    bool*                 m_actorDone;     // +0x110 [V] m_numActors flags
-    U32*                  m_118;           // +0x118 [V] m_numTracks values
-    Unk_CsAttachSlot*     m_120;           // +0x120 [V] m_numAttach slots
-    Unk_CutsceneClock*    m_pClock;        // +0x128 [V]
-    bool                  m_130;           // +0x130 [V] sound paused [I]
-    float                 m_134;           // +0x134 [V] 1.0; playback speed [I]
-    U32                   m_138;           // +0x138 [V]
-    bool                  m_13c;           // +0x13c [V]
-    bool                  m_13d;           // +0x13d [V] spawn info +0x0d; 'CAPTURING' when set
-    Unk_CsCamera*         m_140;           // +0x140 [V]
-    Unk_Tu1126Array*      m_148;           // +0x148 [V]
-    Unk_ParticleRef*      m_particles;     // +0x150 [V] 0x100 entries
-    U32                   m_numParticles;  // +0x158 [V] at most 0x100
-};
+#include "unk/gl-nd-cutscene.h"
 
 class NdCutscene::Active : public Unk_ProcessStateObj
 {
@@ -749,3 +653,379 @@ struct Unk_Init975
     }
 };
 static Unk_Init975 s_init975;
+
+#include "unk/gl-975.h"
+template<typename T> static T& at(const void* p, int offset)
+{
+    return *(T*)((U8*)p + offset);
+}
+static NdCutsceneController* controller(NdCutscene* c)
+{
+    return (NdCutsceneController*)Unk_ProcessFromHandle(c->m_ctrlRec, c->m_ctrlId);
+}
+
+// @func 0x00956d20
+BoundFrame sub_0956d20(NdCutscene* c)
+{
+    if (c->m_pSpawner) return sub_0796fb0(c->m_pSpawner);
+    BoundFrame frame;
+    sub_0a7b8e0(&frame);
+    return frame;
+}
+static void notifyActor(Process* sender, Process* actor, U32 msg, Unk_BoxedValue p0 = {}, Unk_BoxedValue p1 = {})
+{
+    Unk_BoxedValue ret, p2 = {}, p3 = {};
+    sub_0a71ca0(&ret, sender ? sender->m_pHandle : nullptr, sender ? sender->field_8c : 0,
+                msg, actor ? actor->m_pHandle : nullptr, actor ? actor->field_8c : 0, &p0, &p1, &p2, &p3);
+}
+
+// @func 0x009572f0
+void NdCutscene::sub_09572f0(Process* actor, U32 id, const Unk_CsActorAnimInfo* info, bool first, float frame)
+{
+    Unk_SsAnimateParams params;
+    params.m_animId = id;
+    params.m_layer = 0;
+    params.m_speed = 0;
+    params.m_fadeIn = info && first ? info->m_0c : 0;
+    params.m_fadeOut = 0;
+    params.m_startPhase = frame;
+    params.field_50 = 4;
+    params.m_flags = (params.m_flags & 0xfbfff5) | 0x40008;
+    OverrideApOrigin(&params, sub_0956d20(this));
+    params.field_34 = info ? info->m_34 : 1;
+    Unk_BoxedValue request = {0, 0, 9}, time = {0, 0, 6};
+    sub_0becb40((void**)&request.m_value, &params);
+    notifyActor(this, actor, 0x09a3f435, request);
+    at<float>(&time, 0) = frame;
+    notifyActor(nullptr, actor, 0x8c87ce3f, time, {0, 0, 2});
+}
+static Locator interpolate(const Locator& a, const Locator& b, float t)
+{
+    Unk_Vec4 fraction(_mm_set1_ps(t));
+    Locator out;
+    out.m_pos = a.m_pos.m + fraction.m * (b.m_pos.m - a.m_pos.m);
+    out.m_rot = sub_0cd19b0(a.m_rot, b.m_rot, fraction);
+    return out;
+}
+static Locator toWorld(const Locator& base, const Locator& loc)
+{
+    return Locator(UnkQ_Rotate(base.m_rot.m, loc.m_pos.m) + base.m_pos.m, UnkQ_Mul(base.m_rot.m, loc.m_rot.m));
+}
+
+// @func 0x00958470
+void sub_0958470(NdCutscene* c)
+{
+    if (!c->m_pCutscene->m_numCameras) return;
+    auto* frames = *at<Unk_CsCamera**>(c->m_pCutscene, 0x68);
+    auto* clock = c->m_pClock;
+    auto* a = &frames[clock->m_frameIndex];
+    auto* b = &frames[clock->m_nextFrameIndex];
+    float t = clock->m_frameFrac;
+    auto* out = c->m_140;
+    auto& loc = at<Locator>(out, 0);
+    loc = interpolate(at<Locator>(a, 0), at<Locator>(b, 0), t);
+    for (int i = 0x20; i <= 0x48; i += 4) {
+        if (i == 0x24 || i == 0x3c)
+            at<float>(out, i) = at<float>(t < 0.5f ? a : b, i);
+        else
+            at<float>(out, i) = (1 - t)*at<float>(a, i) + t*at<float>(b, i);
+    }
+    loc = toWorld(sub_0956d20(c).GetLocatorWs(), loc);
+}
+static Unk_CameraBlend cameraBlend(float seconds)
+{
+    Unk_CameraBlend blend;
+    blend.m_time.m_value = (I32)(seconds * 300);
+    blend.m_curve = 2;
+    return blend;
+}
+
+// @func 0x00957650
+void sub_0957650(NdCutscene* c, float seconds)
+{
+    if (!c->m_pCutscene->m_numCameras) {
+        sub_0a7f2f0(c, "Cutscene has no cameras!");
+        return;
+    }
+    sub_0958470(c);
+    if (auto* manager = GetPtr(0)) {
+        auto blend = cameraBlend(seconds);
+        CsCameraStart info;
+        info.owner = {c->m_pHandle, c->field_8c};
+        if (c->m_13d) sub_074dab0(manager);
+        sub_074e7d0(manager, &g_16e4540, c->m_pCutscene->m_id, &blend, &info);
+    }
+}
+
+// @func 0x00957e50
+void NdCutscene::sub_0957e50(float seconds)
+{
+    auto* manager = GetPtr(0);
+    if (!manager) return;
+    U32 id = m_pCutscene->m_id;
+    auto blend = cameraBlend(seconds);
+    sub_074ebf0(manager, id);
+    sub_074ec40(manager, id, blend);
+    auto* control = sub_074e010(manager, &g_16e4540);
+    if (!control) return;
+    auto& h = at<Unk_ProcessHandle>(control, 0x1d0);
+    if (Unk_ProcessFromHandle(h.m_pRec, h.m_id) == this) {
+        control->vf_1c8(blend.m_time, 2);
+    }
+}
+
+// @func 0x00956d60
+void NdCutscene::sub_0956d60(float start, float speed)
+{
+    auto* parent = controller(this);
+    memset(m_actorDone, 0, m_pCutscene->m_numActors);
+    sub_0754f40(m_pClock, (U8*)m_pCutscene);
+    m_134 = speed;
+    m_13c = speed < 0;
+    m_pClock->Seek(start >= 0 ? start : m_pClock->m_numFrames + start);
+    if (m_13d || at<U32>(&g_1773ad0, 0x100)) {
+        auto* game = g_1524a70.field_00;
+        ((void(*)(Unk_GameIface*))(*(void***)game)[0x118/8])(game);
+        if (g_1520560[5]) sub_08e42f0(4);
+        if (at<U32>(&g_1773ad0, 0x100)) {
+            g_1773ad0.sub_0a84e70(1);
+            g_1773ad0.SwapInMainPath();
+        }
+    }
+    SetupAttachSystem();
+    m_numParticles = 0;
+    for (I32 i = 0; i < m_pCutscene->m_numActors; ++i) {
+        auto& e = m_pCutscene->m_actors[i];
+        Process* actor = sub_0756e40(parent, e.m_id);
+        m_actors[i].m_pRec = actor ? actor->m_pHandle : nullptr;
+        m_actors[i].m_id = actor ? actor->field_8c : 0;
+        if (!actor) continue;
+        auto* dc = (IDrawControl*)sub_07e0050(actor);
+        sub_0ad0d10(dc);
+        sub_0ad0d90(dc, e.m_18);
+        at<U8>(dc, 0x28) |= 4;
+        auto* anim = sub_0756f10(parent, e.m_id);
+        sub_09572f0(actor, e.m_clipAnims[m_pClock->m_clip], anim, true, m_pClock->m_clipFrac);
+        notifyActor(nullptr, actor, 0x271af020);
+    }
+    sub_09575a0();
+    if (m_c8 || parent->m_3f8 < 0 || parent->m_3f8 > m_pCutscene->m_30)
+        sub_0957650(this, m_c8 ? 0 : parent->m_3f0);
+    vf_58();
+    if (!m_13d) sub_09577a0();
+}
+
+
+// @func 0x00958f80
+void sub_0958f80(NdCutscene* c)
+{
+    auto* clock = c->m_pClock;
+    U32 a = clock->m_frameIndex, b = clock->m_nextFrameIndex;
+    float t = clock->m_frameFrac;
+    for (I32 i = 0; i < c->m_pCutscene->m_numTracks; ++i) {
+        float* keys = at<float*>(&c->m_pCutscene->m_tracks[i], 8);
+        ((float*)c->m_118)[i] = (1 - t)*keys[a] + t*keys[b];
+    }
+    auto base = sub_0956d20(c).GetLocatorWs();
+    for (I32 i = 0; i < c->m_pCutscene->m_numAttach; ++i) {
+        auto* keys = c->m_pCutscene->m_attach[i].m_pLoc;
+        at<Locator>(&c->m_120[i], 0) = toWorld(base, interpolate(keys[a], keys[b], t));
+    }
+    auto* sys = (Unk_AttachSystem*)sub_07e05f0(controller(c));
+    for (I32 i = 0; i < c->m_pCutscene->m_numAttach; ++i)
+        sub_0a05bc0(sys, c->m_pCutscene->m_attach[i].m_id, at<Locator>(&c->m_120[i], 0));
+}
+
+static U8* lightRecord(Unk_Cutscene* scene, const CsLightTrack& track)
+{
+    switch (track.kind) {
+    case 0: return at<U8*>(scene->m_pLights, 0x30) + track.index * 60;
+    case 1: return at<U8*>(scene->m_pLights, 0x48) + track.index * 60;
+    case 2: return at<U8*>(scene->m_pLights, 0x40) + track.index * 72;
+    default: return nullptr;
+    }
+}
+
+// @func 0x00958dc0
+void sub_0958dc0(NdCutscene* c, const char* update)
+{
+    auto* scene = c->m_pCutscene;
+    auto* tracks = at<CsLightTrack*>(scene, 0x90);
+    for (I32 i = 0; i < scene->m_numGenAttach; ++i) {
+        auto& track = tracks[i];
+        if (!strstr(track.name, update)) continue;
+        if (U8* light = lightRecord(scene, track)) {
+            if (track.kind == 2) memcpy(light + 60, update + 0xac, 12);
+            light[0x31] |= 2;
+            if (at<float>(update, 0xa8) != 0) at<float>(light, 0x34) = at<float>(update, 0xa8);
+        }
+        for (I32 j = 0; j < scene->m_20; ++j) {
+            float* sample = track.samples[j];
+            for (int k = 0; k < 3; ++k) {
+                sample[k+6] = at<float>(update, 0x80+4*k) * at<float>(update, 0x8c);
+                sample[k] = at<float>(update, 0x90+4*k);
+                sample[k+3] = at<float>(update, 0x9c+4*k);
+            }
+        }
+        return;
+    }
+}
+
+// @func 0x00958770
+void sub_0958770(NdCutscene* c)
+{
+    auto* clock = c->m_pClock;
+    U32 a = clock->m_frameIndex, b = clock->m_nextFrameIndex;
+    float t = clock->m_frameFrac;
+    Locator base = sub_0956d20(c).GetLocatorWs();
+    auto* sys = (Unk_AttachSystem*)sub_07e05f0(controller(c));
+    U32 shadow = 0;
+    for (I32 i = 0; i < c->m_pCutscene->m_numGenAttach; ++i) {
+        auto& track = at<CsLightTrack*>(c->m_pCutscene, 0x90)[i];
+        U8* light = lightRecord(c->m_pCutscene, track);
+        if (!light) continue;
+        float values[9];
+        for (int k = 0; k < 9; ++k) {
+            float x = track.samples[a][k];
+            values[k] = x + t * (track.samples[b][k] - x);
+        }
+        Locator local;
+        local.m_pos = _mm_setr_ps(values[0], values[1], values[2], values[1]);
+        Unk_Vec4 direction(_mm_setr_ps(values[3], values[4], values[5], values[4]));
+        Unk_Vec4 up(values[4] > 0.9f ? _mm_setr_ps(0,0,1,0) : _mm_setr_ps(0,1,0,0));
+        local.m_rot = sub_0c6e230(direction, up, true);
+        Locator world = toWorld(base, local);
+        float length = sqrtf(values[6]*values[6] + values[7]*values[7] + values[8]*values[8]);
+        auto& flags = at<U32>(light, 0x30);
+        flags |= 0x200;
+        if (flags & 8) flags = (flags & ~0x400u) | (shadow++ << 11);
+        const float epsilon = 1.1920929e-7f;
+        bool dark = length <= epsilon || at<float>(light, 0x34) <= epsilon;
+        at<float>(light, 0x38) = dark ? 0 : length;
+        auto forward = UnkQ_Rotate(world.m_rot.m, _mm_setr_ps(0,0,1,0));
+        for (int k = 0; k < 3; ++k) {
+            at<float>(light, 4*k) = dark ? 0 : (1 / length) * values[k+6];
+            at<float>(light, 12+4*k) = world.m_pos.m[k];
+            at<float>(light, 24+4*k) = forward[k];
+        }
+        sub_0a05bc0(sys, sub_0be8750(0xf9918b05, i, true), local);
+    }
+}
+
+// @func 0x009593d0
+void sub_09593d0(NdCutscene* c)
+{
+    Process* owner = Unk_CsLiveProcess(c->m_ctrlRec);
+    void* effects = at<void*>(owner, 0x160);
+    if (effects && c->m_pCutscene->m_80) {
+        auto* clock = c->m_pClock;
+        c->m_148->m_count = 0;
+        sub_0a0cac0(c->m_pCutscene->m_80, true, true, false, true, c->m_148,
+                    clock->m_prevFrame, clock->m_frame, (float)clock->m_numFrames);
+        U32 count = c->m_148->m_count;
+        using Prepare = void(*)(void*, Unk_EffInfo*, void*, Process*, U64, U64, U64, U64, U64, U64, U64, U64);
+        using Play = Unk_ProcessHandle(*)(void*, Unk_EffInfo*);
+        using Particle = Unk_ParticleRef(*)(void*);
+        for (U32 i = 0; i < count; ++i) {
+            void* key = sub_0a0ccd0(c->m_148, i);
+            Unk_EffInfo info;
+            ((Prepare)(*(void***)effects)[7])(effects, &info, key, owner, 0, 0, 0, 0, 0, 0, 1, 0);
+            auto h = ((Play)(*(void***)effects)[8])(effects, &info);
+            if (!h.m_pRec || !h.m_id || !h.m_pRec->m_pProcess || h.m_pRec->m_pProcess->field_8c != h.m_id)
+                continue;
+            auto particle = ((Particle)(*(void***)effects)[12])(effects);
+            if (c->m_numParticles < 256) c->m_particles[c->m_numParticles++] = particle;
+        }
+    }
+    for (U32 i = 0; i < c->m_numParticles;) {
+        auto& ref = c->m_particles[i];
+        if (ref.m_p && ref.m_gen && *(U32**)ref.m_p && **(U32**)ref.m_p == ref.m_gen)
+            ++i;
+        else
+            ref = c->m_particles[--c->m_numParticles];
+    }
+}
+static void restartAudio(NdCutscene* scene, NdCutsceneController* parent, float frame, float rate)
+{
+    scene->m_100 = parent->sub_0756570(scene->m_104 + frame/rate);
+    sub_0718fb0(&g_1622210, scene->m_100, 3, 0, 0);
+}
+
+// @func 0x009577a0
+bool NdCutscene::sub_09577a0()
+{
+    bool paused = at<U8>(g_1524a70.field_20, 0x17) || g_163ab88.sub_075c010();
+    auto* parent = controller(this);
+    paused |= m_130;
+    bool hold = !m_13d && paused;
+    float step = g_1520560[5] ? 0.5f : 1;
+    bool playing = true, forward = true;
+    if (m_13d) {
+        bool retired = g_163a6e0.sub_075a920();
+        bool busy = g_163a6e0.sub_075a950();
+        hold = !retired;
+        if (retired) {
+            paused = false;
+            playing = m_pClock->SetFrame(m_pClock->m_frame + step, false);
+        }
+        if ((retired || !busy) && playing) {
+            float frame = m_pClock->m_frame;
+            float offset = frame + at<float>(m_pClock, 12);
+            I32 first = at<I32>(g_1520560, 40), last = at<I32>(g_1520560, 44);
+            if ((first >= 0 && !(offset >= first)) || (last >= 0 && !(offset <= last)))
+                g_163a6e0.sub_075a900();
+            else
+                g_163a6e0.sub_075a3a0(frame, offset);
+        }
+    } else if (!paused || m_138) {
+        float next, rate = m_pClock->m_frameRate;
+        if (m_138) {
+            next = floorf(m_pClock->m_frame + (I32)m_138);
+            m_138 = 0;
+            paused = false;
+        } else {
+            float speed = m_134;
+            g_15204f8 = speed > 0 ? speed : 1;
+            float soundTime = sub_07229d0(&g_1622210, m_100);
+            if (soundTime >= 0 && soundTime >= m_104 && speed > 0 && !m_13c)
+                next = (soundTime - m_104)*rate;
+            else
+                next = m_pClock->m_frame + GetProcessDeltaTime()*m_134*rate*step;
+            if (speed > 0 && m_13c) {
+                restartAudio(this, parent, next, rate);
+                m_13c = false;
+            } else if (!(speed > 0) && !m_13c) {
+                sub_0718fb0(&g_1622210, m_100, 2, 0, 0);
+                m_13c = true;
+            }
+        }
+        playing = m_pClock->SetFrame(next, g_1520560[2]);
+        forward = m_pClock->m_delta >= 0;
+        if (m_pClock->m_wrapped) restartAudio(this, parent, m_pClock->m_frame, rate);
+    }
+    sub_07552d0(m_pClock, hold);
+    sub_0c84610(2);
+    sub_0c84640("Cutscene %s: frame: %.2f of %.2f @ %5.2f %s %s %s\n", m_pCutscene->m_name,
+                m_pClock->m_frame, (float)m_pClock->m_numFrames - 1, m_134,
+                paused ? "PAUSED" : "", g_1520560[2] ? "LOOPING" : "", m_13d ? "CAPTURING" : "");
+    char line[128];
+    I32 ticks = m_pClock->m_30;
+    sub_0a74ea0(line, sizeof(line), &ticks);
+    sub_0c84610(2);
+    sub_0c84640("    Cutscene Clock: %s\n", line);
+    if (paused) {
+        sub_0958770(this);
+    } else if (at<float>(m_pClock, 0x38) != 0) {
+        if (!forward) {
+            for (U32 i = 0; i < m_numParticles; ++i)
+                sub_08ce0a0(g_16970f0, &m_particles[i], false);
+            m_numParticles = 0;
+            sub_08cd610(g_16970f0, false);
+        }
+        sub_0958470(this);
+        sub_0958770(this);
+        sub_09593d0(this);
+        sub_09581d0();
+    }
+    return playing;
+}

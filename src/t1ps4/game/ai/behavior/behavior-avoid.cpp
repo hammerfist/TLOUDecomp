@@ -1,5 +1,5 @@
 // t1ps4/src/game/ai/behavior/behavior-avoid.cpp (TU 153, 0x123090..0x1262cd, 33 functions;
-// 31 reconstructed here).  Reconstruction by o55-gbeh-3.  Path from the assert file string in
+// 33 reconstructed here).  Reconstruction by o55-gbeh-3 and pending3.  Path from the assert file string in
 // ComputeAvoidPointCircle / ComputeAvoidPointCapsule ('pNavControl'); class and state names from
 // the type record "BehaviorAvoid" (parent "BehaviorFsm") and the state records "Idle" and "Move".
 //
@@ -9,11 +9,6 @@
 // starts a BehaviorMoveTo there (Move); Move goes back to Idle when no avoid point is needed and
 // the move is over.  Event 0x693a259d completes the behaviour, 0x7b12b052 answers the radius
 // plus 2 m, 0x84683f26 answers the segment start in world space.
-//
-// Left out (released), with their names [string-evidence: assert function names]:
-//   0x1236b0 ComputeAvoidPointCircle  (2793 bytes) and
-//   0x124240 ComputeAvoidPointCapsule (2954 bytes): candidate point searches around the circle /
-//   capsule with an inlined corelib/util/bigsort.h QuickSort, nav-control probes and debug text.
 //
 // The class declaration lives in unk/behavior-params.h (shared with avoid-skill.cpp, TU 300).
 #include <stddef.h>
@@ -154,7 +149,6 @@ static Unk_Vec4 g_1577db0(_mm_set1_ps(8.0f));
 
 bool sub_0125180(Unk_Npc* pNpc, const BehaviorAvoid::Params* pParams, Unk_AvoidSegment* pOut);
 
-// Not reconstructed (see the file header).
 bool ComputeAvoidPointCircle(Unk_Vec4* pOut, Unk_Npc* pNpc, const Unk_Vec4& npcPos, Unk_Vec4 center,
                              float radius, bool flag);                                      // 0x1236b0
 bool ComputeAvoidPointCapsule(Unk_Vec4* pOut, Unk_Npc* pNpc, const Unk_Vec4& npcPos, const Unk_Vec4& dir,
@@ -259,6 +253,200 @@ void sub_01241a0(char* pBuf, const char* fmt, ...)
     va_list ap;
     va_start(ap, fmt);
     vsnprintf(pBuf, 0x10, fmt, ap);
+}
+
+#include "unk/msg.h"
+#include "unk/nav.h"
+
+struct AvoidChoice {
+    Unk_Vec4 point;
+    float cost;
+};
+
+static void SwapChoice(AvoidChoice& a, AvoidChoice& b)
+{
+    AvoidChoice tmp = a;
+    a = b;
+    b = tmp;
+}
+
+// bigsort.h QuickSort, inlined at 0x123c5f and 0x124891. The tie order
+// matters when two points on opposite sides have the same cost.
+static void SortChoices(AvoidChoice* choices, int count)
+{
+    ScopedTempAllocator temp("", 0, "");
+    int bytes = count * sizeof(AvoidChoice);
+    int* stack = new int[bytes / sizeof(int)];
+    int depth = 0, lo = 0, hi = count - 1;
+    for (;;) {
+        if (hi - lo < 7) {
+            for (int i = lo + 1; i <= hi; ++i) {
+                auto value = choices[i];
+                int j = i;
+                while (j > 0 && choices[j-1].cost > value.cost) {
+                    choices[j] = choices[j-1];
+                    --j;
+                }
+                choices[j] = value;
+            }
+            if (!depth)
+                return;
+            hi = stack[depth--];
+            lo = stack[depth--];
+            continue;
+        }
+        SwapChoice(choices[(lo+hi)/2], choices[lo+1]);
+        if (choices[lo].cost > choices[hi].cost)
+            SwapChoice(choices[lo], choices[hi]);
+        if (choices[lo+1].cost > choices[hi].cost)
+            SwapChoice(choices[lo+1], choices[hi]);
+        if (choices[lo].cost > choices[lo+1].cost)
+            SwapChoice(choices[lo], choices[lo+1]);
+        auto pivot = choices[lo+1];
+        int i = lo+1, j = hi;
+        for (;;) {
+            do { ++i; } while (i <= j && choices[i].cost < pivot.cost);
+            do { --j; } while (j >= i && choices[j].cost > pivot.cost);
+            if (j < i)
+                break;
+            SwapChoice(choices[i], choices[j]);
+        }
+        choices[lo+1] = choices[j];
+        choices[j] = pivot;
+        depth += 2;
+        RECON_ASSERT(depth <= bytes, "jstack <= (I32)bufferSize",
+                     "../../shared/src\\corelib/util/bigsort.h", "QuickSort", 0x4f);
+        if (hi-i+1 >= j-1-lo) {
+            stack[depth] = hi;
+            stack[depth-1] = i;
+            hi = j-1;
+        } else {
+            stack[depth] = j-1;
+            stack[depth-1] = lo;
+            lo = i;
+        }
+    }
+}
+
+static __m128 AvoidDistSqXZ(__m128 v)
+{
+    __m128 sq = v*v;
+    return UnkV_Splat0(sq) + UnkV_Splat2(sq);
+}
+
+struct AvoidSearch {
+    Unk_Npc* npc;
+    Unk_NavControl* control;
+    Unk_Bitmap2dRay ray;
+    bool debug;
+    int count;
+    AvoidChoice choices[32];
+
+    AvoidSearch(Unk_Npc* n, const Unk_Vec4& pos, bool flag)
+        : npc(n), control(sub_08693c0(Unk_NpcNavChar(n))), ray(), debug(flag), count(0)
+    {
+        _mm_storeu_ps(ray.origin, pos.m);
+    }
+
+    // Add a penalty for passing within 5 m of the reference point. The
+    // distance to the destination uses only the horizontal components.
+    void add(__m128 point, __m128 pos, __m128 reference)
+    {
+        auto d = point - pos;
+        auto t = UnkV_Dot3(d, reference-pos) * UnkV_RecipNR(UnkV_Dot3(d,d));
+        t = _mm_min_ps(_mm_max_ps(t, _mm_setzero_ps()), _mm_set1_ps(1));
+        auto delta = reference - (pos+d*t);
+        auto dist = UnkV_SafeSqrt(UnkV_Dot3(delta,delta));
+        auto penalty = _mm_max_ss(_mm_setzero_ps(), _mm_set_ss(25)-dist*dist);
+        choices[count].point.m = point;
+        choices[count].cost = _mm_cvtss_f32(AvoidDistSqXZ(pos-point) + penalty);
+        ++count;
+    }
+
+    void tryPoint(__m128 point, __m128 pos, __m128 reference, int index)
+    {
+        auto d = point - _mm_loadu_ps(ray.origin);
+        _mm_storeu_ps(ray.dir, d);
+        if (!(_mm_cvtss_f32(AvoidDistSqXZ(d)) > 4)) {
+            _mm_storeu_ps(ray.hitPos, point);
+            return;
+        }
+        control->sub_089fa60(&ray);
+        if ((ray.result & 0x7f) == 4) {
+            add(point, pos, reference);
+        } else if (debug) {
+            auto& frame = Unk_NpcLocatable(npc)->m_boundFrame;
+            frame.GetParentSpace();
+            frame.GetParentSpace();
+            frame.GetParentSpace();
+            char label[16];
+            sub_01241a0(label, "%d", index);
+        }
+    }
+
+    bool finish(Unk_Vec4* out, const Unk_Vec4& pos, __m128 reference)
+    {
+        if (sub_0867170(Unk_NpcNavChar(npc))) {
+            auto point = sub_08695f0((Process*)npc);
+            add(point.m, pos.m, reference);
+        }
+        if (!count)
+            return false;
+        if (count > 1)
+            SortChoices(choices, count);
+        *out = choices[0].point;
+        if (debug) {
+            auto& frame = Unk_NpcLocatable(npc)->m_boundFrame;
+            for (int i = 0; i < count; ++i) {
+                frame.GetParentSpace();
+                frame.GetParentSpace();
+            }
+        }
+        return true;
+    }
+};
+
+// @func 0x001236b0
+bool ComputeAvoidPointCircle(Unk_Vec4* pOut, Unk_Npc* pNpc, const Unk_Vec4& npcPos, Unk_Vec4 center,
+                             float radius, bool flag)
+{
+    AvoidSearch search(pNpc, npcPos, flag);
+    RECON_ASSERT(search.control, "pNavControl", BEHAVIOR_AVOID_FILE, "ComputeAvoidPointCircle", 0xa8);
+    auto d = npcPos.m - center.m;
+    Unk_Vec4 radial(UnkV_NormalizeOr(d, UnkV_Dot3(d,d), _mm_set_ss(1)));
+    Unk_Vec4 up(_mm_setr_ps(0,1,0,0));
+    for (int i = 0; i < 16; ++i) {
+        for (int j = 0; j < (i == 0 ? 1 : 2); ++j) {
+            __m128 angle = _mm_set1_ps(i * 11.25f * (j ? -1 : 1));
+            auto v = sub_0c6ff60(radial, up, *(const float*)&angle);
+            search.tryPoint(center.m + v.m*_mm_set1_ps(radius), npcPos.m, center.m, i*2+j);
+        }
+    }
+    return search.finish(pOut, npcPos, center.m);
+}
+
+// @func 0x00124240
+bool ComputeAvoidPointCapsule(Unk_Vec4* pOut, Unk_Npc* pNpc, const Unk_Vec4& npcPos, const Unk_Vec4& dir,
+                              const Unk_AvoidSegment& seg, float radius, bool flag)
+{
+    AvoidSearch search(pNpc, npcPos, flag);
+    RECON_ASSERT(search.control, "pNavControl", BEHAVIOR_AVOID_FILE, "ComputeAvoidPointCapsule", 0x113);
+    auto a = Load3(seg.m_start);
+    auto d = Load3(seg.m_end) - a;
+    auto lengthSq = _mm_max_ps(UnkV_Dot3(d,d), _mm_set1_ps(1.17549435e-38f));
+    auto t = UnkV_RecipNR(lengthSq) * UnkV_Dot3(npcPos.m-a,d);
+    auto base = a + d * _mm_max_ps(_mm_min_ps(t, _mm_set1_ps(1)), _mm_setzero_ps());
+    auto v = _mm_blend_ps(dir.m, _mm_setzero_ps()-UnkV_Splat0(dir.m), 8);
+    auto side = _mm_unpackhi_ps(v, _mm_permute_ps(dir.m, 0x54));
+    static const float offsets[7] = {0,-2,2,-5,5,-8,8};
+    for (int i = 0; i < 7; ++i) {
+        for (int j = 0; j < 2; ++j) {
+            auto across = side * _mm_set1_ps(j ? -1 : 1) * _mm_set1_ps(radius+1);
+            auto along = dir.m * _mm_set1_ps(offsets[i]);
+            search.tryPoint(base + across + along, npcPos.m, a, i*2+j);
+        }
+    }
+    return search.finish(pOut, npcPos, a);
 }
 
 // @func 0x00124dd0

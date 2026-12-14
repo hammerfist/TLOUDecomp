@@ -13,7 +13,7 @@ extern struct Unk_NetReservations g_15c2b44;
 extern Unk_ProcessHandle g_164a9c8;
 extern Unk_BitStream* g_15c2e38;
 extern Unk_BitStream g_15c2e00;
-struct Unk_ProductConfig* sub_09b0ec0(Unk_GameIface*);
+struct Unk_ProductConfig* sub_09b0ec0(Unk_GameIface*) __asm__("_ZN14Unk_NdGameInfo11sub_09b0ec0Ev");
 bool sub_006ef60(void*,I32);
 bool sub_03fb080(void*);
 U32 sub_03170c0(const void*);
@@ -267,7 +267,7 @@ inline void showFriend(U8* entry,I32 limit)
 extern float g_15c23e4,g_15c23e8;
 extern U8 g_16f77e0[];
 void* sub_00fad40(Unk_ScriptPointer*);
-Unk_ProductConfig* sub_09b0ed0(Unk_GameIface*);
+Unk_ProductConfig* sub_09b0ed0(Unk_GameIface*) __asm__("_ZN14Unk_NdGameInfo11sub_09b0ed0Ev");
 I32 sub_03fb380(void*);
 float sub_03d0bf0(void*);
 float sub_03cb4f0(void*);
@@ -392,7 +392,7 @@ void sub_0be01c0();
 void sub_03ec790(void*);
 void sub_0411570(void*);
 void sub_04f6a50(void*);
-void sub_0bbddb0(I32);
+void sub_0bbddb0(bool);
 bool sub_0bc0080();
 namespace Unk_Flow {
 inline void applyConfig(U32 offset)

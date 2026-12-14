@@ -84,7 +84,7 @@ public:
     I32  sub_0031420();                                  // 0x31420 number of awarded entries
     bool sub_0031640(I32 index);                         // 0x31640 m_awarded[index]
     void sub_0031660(I32 index);                         // 0x31660 m_awarded[index] = 1
-    void sub_0031740();                                  // 0x31740 thread loop (not reconstructed)
+    void sub_0031740();                                  // 0x31740 thread loop
     void sub_0031c30();                                  // 0x31c30 refresh m_unlocked
 
     bool             m_awarded[0xa0];    // +0xe0 [V] per table entry (0x31640 returns the byte as is)

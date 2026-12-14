@@ -22,11 +22,6 @@
 // Times are clock ticks of 1/300 s from one of two ARM clocks (sub_070d3d0 / sub_070d3f0, chosen
 // by +0x4a0); a time of 0 means "unset", so adjusted times never become 0.
 //
-// Left out (too large to reconstruct faithfully in this batch; claims released):
-//   0x727ed0 (5993 bytes, per-frame update with the debug text output), 0x7299e0 (2191 bytes,
-//   play a playlist), 0x72a270 (1158 bytes, promote the fading-in track), 0x72b940 (static
-//   initialiser: sub_0c6fbd0(&g_162a3fc)).  They are declared below so the other members can call
-//   them.
 // Half-float members (DC data) are decoded with the inlined conversion below.  Field roles are
 // INFERRED unless an assert names them.
 #include <stddef.h>
@@ -169,7 +164,7 @@ static inline NdMusicManager* Unk_GameMusicManager()
 
 // Globals of this TU.
 extern bool             g_162a410;   // [V] singleton flag
-// UNRESOLVED: g_162a3fc (the music RNG, 0x14 bytes) is defined here with the static initialiser
+// g_162a3fc (the music RNG, 0x14 bytes) is defined here with the static initialiser
 // 0x72b940 (sub_0c6fbd0); Unk_RandomMother is incomplete in the shared headers.
 extern Unk_RandomMother g_162a3fc;
 bool g_162a410;
@@ -956,3 +951,327 @@ void Unk_MusicObserver::vf_38(uint32_t a, Unk_ScriptObserverArg arg)
 // @func 0x0072b7c0 sym=_ZN13Unk_HashTableIjfE6InsertEjRKfi
 template Unk_HashTable<U32, float>::Iter
 Unk_HashTable<U32, float>::Insert(U32, const float&, int);
+
+#include "unk/audio-726.h"
+
+Unk_RandomMother g_162a3fc;
+
+// @func 0x0072b940 sym=_GLOBAL__sub_I_music.cpp
+static struct InitMusicRandom {
+    InitMusicRandom() { sub_0c6fbd0(&g_162a3fc); }
+} initMusicRandom;
+
+// m_40 holds the indices of the four most recently promoted entries.
+static I32 chooseMusicEntry(const Unk_MusicRecord* record,const Unk_MusicTrack& active,I32 current)
+{
+    const I32 count=record->m_count;
+    if (count<=0) return -1;
+    const I32 last=record->m_40[0];
+    const U8 mode=record->m_hdr.m_00;
+    if (mode==1) return last < -1 || last>=count-1 ? 0 : last+1;
+    if (mode==3 && active.m_hSound) return current%count;
+    if (count<=2 || (last<0 && mode==2)) {
+        if (last<0 && mode==2) return 0;
+        return sub_0c6f870(&g_162a3fc)%count;
+    }
+    I32* choices=(I32*)__builtin_alloca(count*sizeof(I32));
+    for (I32 i=0;i<count;++i) choices[i]=i;
+    for (I32 i=0;i<4 && i<count-2;++i)
+        if (record->m_40[i]<(U32)count) choices[record->m_40[i]]=-1;
+    I32 n=count;
+    for (I32 i=0;i<n;) {
+        if (choices[i]>=0) ++i;
+        else {
+            choices[i]=choices[--n];
+            choices[n]=-1;
+        }
+    }
+    if (n<=0) return 0;
+    return choices[n==1 ? 0 : sub_0c6f870(&g_162a3fc)%n];
+}
+
+
+// @func 0x007299e0
+void NdMusicManager::sub_07299e0(U32 id,U32 mode,bool a,bool b)
+{
+    if (!m_initialized || (mode!=6 && m_suppress)) return;
+    auto* record=sub_07299a0(id,true);
+    if (mode==6) {
+        auto* current=sub_07299a0(m_tracks[0].m_playlistId,true);
+        auto* next=sub_07299a0(m_tracks[1].m_playlistId,true);
+        int8_t priority=record->m_hdr.m_05;
+        if (((int8_t)m_tracks[0].m_hdr.m_05>priority && current->m_count>0) ||
+            ((int8_t)m_tracks[1].m_hdr.m_05>priority && next->m_count>0)) return;
+    }
+    I32 index=chooseMusicEntry(record,m_tracks[0],m_54);
+    m_54=index<0 ? 0 : index;
+    if (mode==6) {
+        sub_0bcb380(0x92abcccc,&m_suppress);
+        m_suppress=0;
+    }
+    sub_07296d0(1,0.f,false);
+    auto& t=m_tracks[1];
+    const auto* entry=index>=0 ? record->m_pEntries+index : nullptr;
+    const char* name=entry && entry->m_name ? entry->m_name : "";
+    strncpy(t.m_name,name,127);
+    t.m_name[127]=0;
+    t.m_hdr=record->m_hdr;
+    t.m_mix=entry ? entry->m_mix : m_defMix;
+    t.m_playlistId=id;
+    t.m_e4=mode==6;
+    t.m_ec=mode;
+    t.m_e5=true;
+    t.m_d8=0;
+    t.m_dc=-1.f;
+    t.m_e6=sub_0c6f780(&g_162a3fc)*100.f>=Unk_HalfToFloat(*(I16*)t.m_hdr.pad_30);
+    t.m_e7=a;
+    t.m_e8=b;
+
+    Unk_SoundParams params=m_params;
+    params.m_88=&params.m_98;
+    params.m_90=params.m_bc;
+    strncpy(params.m_name,name,127);
+    params.m_name[127]=0;
+    params.m_80=0;
+    U8* p=(U8*)&params;
+    p[0xb1]=t.m_hdr.m_02;
+    float db=Unk_HalfToFloat(t.m_mix.m_volumeDb);
+    *(float*)(p+0xbc)=db<=-120.f ? 0.f : powf(10.f,(db<0 ? db : 0.f)/20.f);
+    p[0xb2]=t.m_mix.m_02;
+    params.m_b4=t.m_e4 ? 101 : 100;
+    *(float*)(p+0xc4)=Unk_HalfToFloat(t.m_hdr.m_0c);
+    *(U32*)(p+0xa4)=t.m_hdr.m_08;
+    t.m_hSound=0;
+    if (!params.m_name[0]) return;
+    Unk_SoundPlayArgs args={1,2};
+    t.m_hSound=sub_0719040(&g_1622210,&params,0,&args,true,{},{});
+    if (t.m_hSound) {
+        char lower[128],path[1024];
+        I32 i=0;
+        for (;i<127 && t.m_name[i];++i) lower[i]=Unk_ToLower(t.m_name[i]);
+        lower[i]=0;
+        sub_0707190(&g_1622210,path,sizeof(path),lower,3,NULL,0);
+        t.m_prefetchIndex=PrefetchFile(Unk_GamePrefetcher(),path,5,0,false);
+    }
+}
+
+
+// @func 0x0072a270
+void NdMusicManager::sub_072a270()
+{
+    if (!m_initialized) return;
+    auto& current=m_tracks[0];
+    auto& next=m_tracks[1];
+    float fade=current.m_hSound ? Unk_HalfToFloat(current.m_hdr.m_18) : 0.f;
+    if (next.m_e4) {
+        float overrideFade=Unk_HalfToFloat(next.m_hdr.pad_1e);
+        if (overrideFade>=0.f) fade=overrideFade;
+    }
+    if (next.m_ec==4) fade=-1.f;
+    sub_07296d0(0,fade,false);
+
+    float minimum=Unk_HalfToFloat(next.m_hdr.m_0e);
+    if (minimum<0.f) minimum=0.f;
+    float maximum=Unk_HalfToFloat(next.m_hdr.m_10);
+    if (maximum<minimum) maximum=minimum;
+    m_58=minimum+sub_0c6f780(&g_162a3fc)*(maximum-minimum);
+    float duration=Unk_HalfToFloat(next.m_hdr.m_16);
+    if (duration>0.f) {
+        sub_0721dd0(&g_1622210,next.m_hSound,4,0.f,0.f);
+        sub_0721dd0(&g_1622210,next.m_hSound,5,1.f,duration);
+    }
+    m_44=true;
+    m_time0c=m_time18;
+    auto* record=const_cast<Unk_MusicRecord*>(sub_07299a0(next.m_playlistId,true));
+    U32* history=record->m_40;
+    U32 pos=0;
+    while (pos<4 && history[pos]!=m_54) ++pos;
+    if (pos==4) memmove(history+1,history,3*sizeof(U32));
+    else history[pos]=history[0];
+    history[0]=m_54;
+    current=next;
+    next.Reset();
+    sub_072b4f0();
+    current.m_e5=false;
+}
+
+static void musicTime(char* dst,U32 ticks,U32 rate)
+{
+    snprintf(dst,23,"%02u:%02u:%03u",ticks/rate/60,ticks/rate%60,(ticks%rate)*1000/rate);
+    dst[23]=0;
+}
+static float musicDb(float value)
+{
+    if (value<=0) return -__builtin_inff();
+    float db=20.f*__builtin_log10f(value<1.f ? value : 1.f);
+    return db<=-120.f ? -__builtin_inff() : db>=0.f ? -0.f : db;
+}
+template<size_t N> static const char* musicLabel(const char* const (&table)[N],U32 index)
+{
+    return index<N ? table[index] : "*unknown*";
+}
+
+
+// @func 0x00727ed0
+void NdMusicManager::sub_0727ed0()
+{
+    if (!m_initialized) return;
+    sub_0c6f870(&g_162a3fc);
+    U32 now=sub_07274c0();
+    if (!now) now=1;
+    U32 previous=m_time18 ? m_time18 : now;
+    m_time18=now;
+    m_2c=0.f;
+    vf_50();
+
+    auto& track=m_tracks[0];
+    auto& next=m_tracks[1];
+    bool wasStinger=track.m_e4;
+    if (!sub_0718ff0(&g_1622210,track.m_hSound)) sub_07296d0(0,0.f,false);
+    U32 requested=vf_58(&m_4c,&m_4d);
+    U32 current=track.m_playlistId;
+    if (!requested) {
+        requested=current ? current : kMusicDefaultId;
+        if (wasStinger && !track.m_hSound) requested=kMusicDefaultId;
+    }
+    bool immediate=false;
+    if (requested!=current && !track.m_e4 && !next.m_e4) {
+        sub_07296d0(1,0.f,false);
+        if (m_c8) {
+            m_c8=false;
+            m_time0c=m_time10=now;
+            m_58=3.f;
+            track.m_hdr.m_flags&=~1;
+        }
+        m_time14=now;
+        immediate=sub_07299a0(requested,true)->m_hdr.m_flags&1;
+    }
+    if (track.m_hSound) m_time10=now;
+    for (auto& t : m_tracks) {
+        float elapsed=sub_07229d0(&g_1622210,t.m_hSound);
+        if (elapsed>=0) memcpy(&t.m_d8,&elapsed,4);
+        if (t.m_dc<0) {
+            float duration=sub_0722aa0(&g_1622210,t.m_hSound);
+            if (duration>0) t.m_dc=duration;
+        }
+    }
+
+    float bpm,elapsed;
+    memcpy(&bpm,track.m_mix.pad_04,4);
+    memcpy(&elapsed,&track.m_d8,4);
+    I32 beats=(int8_t)track.m_mix.m_0a;
+    float barDuration=bpm>0 ? beats*60.f/bpm : 0.f;
+    float barOffset=barDuration>0 ? fmodf(elapsed,barDuration) : 0.f;
+    U32 beat=barDuration>0 ? 1+(U32)floorf(barOffset/barDuration*beats) : 1;
+    U32 bar=barDuration>0 ? 1+(U32)floorf(elapsed/barDuration) : 1;
+    bool nearEnd=barDuration-barOffset<=0.03333f;
+    bool nearStart=barOffset<=0.06667f;
+    float exitTime=Unk_HalfToFloat(*(I16*)(track.m_mix.pad_04+4));
+    bool useExit=exitTime>0 && !track.m_e6;
+    bool atExit=useExit && elapsed>=exitTime;
+    U8 flags=track.m_hdr.m_flags;
+    bool approachingExit=useExit && (flags&0x60) && elapsed>=exitTime-5.f;
+    I32 elapsedTicks=now-(track.m_hdr.m_01 ? m_time10 : m_time0c);
+    I32 lead=now-m_time0c;
+    if (track.m_hdr.m_01)
+        lead=track.m_dc>0 ? I32(now)-I32(track.m_dc*300.f) : -1;
+    I32 endDelay=I32(m_58*300.f);
+    I32 suppress=m_suppress;
+    if (suppress) {
+        if (track.m_hSound && !track.m_e4 && !next.m_e4) {
+            float fade=Unk_HalfToFloat(suppress==2 ? track.m_hdr.m_1a : track.m_hdr.m_1c);
+            sub_07296d0(0,fade,false);
+        }
+        if (next.m_e5 && !next.m_e4) sub_07296d0(1,0.f,false);
+    } else if (!next.m_e5) {
+        bool change=elapsedTicks>endDelay && requested!=current;
+        bool force=immediate && requested!=current;
+        bool repeat=(int8_t)track.m_mix.m_02>=0 &&
+                    (elapsedTicks>endDelay || (lead>=0 && lead+1500>endDelay));
+        if (change || force || repeat || approachingExit) {
+            U32 mode=approachingExit ? 4+((flags>>5)&1) : force ? 1 : change ? 0 : 2;
+            sub_07299e0(requested,mode,m_4c,m_4d);
+            if (next.m_e7!=track.m_e7 && !next.m_e4 && !track.m_e4) {
+                float low=Unk_HalfToFloat(next.m_hdr.pad_12[0]);
+                float high=Unk_HalfToFloat(next.m_hdr.pad_12[1]);
+                if (low<0) low=0;
+                if (high<low) high=low;
+                float delay=low+sub_0c6f780(&g_162a3fc)*(high-low);
+                memcpy(&m_5c,&delay,4);
+            }
+        }
+    }
+
+    float delay;
+    memcpy(&delay,&m_5c,4);
+    I32 startDelay=I32(delay*300.f);
+    U8 nextFlags=next.m_hdr.m_flags;
+    bool different=next.m_playlistId && next.m_playlistId!=track.m_playlistId;
+    bool promote=false;
+    if (next.m_e5) {
+        U32 sound=track.m_hSound;
+        promote=next.sub_0726b50();
+        if (sound && promote) {
+            if (next.m_ec==2) promote=elapsedTicks>endDelay;
+            else if (!((nextFlags&0x60)&&atExit) &&
+                     !((nextFlags&4)&&different&&(nearEnd||nearStart)) &&
+                     (nextFlags&0x64))
+                promote=delay>0 && I32(now-m_time14)>=startDelay;
+        }
+    }
+    if (promote) sub_072a270();
+    sub_072a700();
+    sub_072aa60(0);
+    if (promote) sub_0718fb0(&g_1622210,track.m_hSound,3,0,0);
+
+    if (m_4a1) {
+        static const char* const states[]={"auto","low","medium","high"};
+        static const char* const delays[]={"from-start","from-end"};
+        static const char* const orders[]={"random","sequential","first-then-random","match-previous"};
+        static const char* const mixes[]={"(L/A M/AB H/ABC)","(L/A M/B  H/C  )",
+                                          "(L/A M/AB H/C  )","(L/A M/B  H/BC )"};
+        const auto& hdr=track.m_hdr;
+        char time[24],length[24],exit[24],end[24],start[24],tempo[24],position[48];
+        memcpy(&elapsed,&track.m_d8,4);
+        musicTime(time,(U32)(elapsed*1024.f),1024);
+        if (track.m_dc<0) strcpy(length,"--:--:----");
+        else musicTime(length,(U32)(track.m_dc*1024.f),1024);
+        if (exitTime>0) musicTime(exit,(U32)(exitTime*1024.f),1024);
+        else strcpy(exit,"<none>");
+        musicTime(end,elapsedTicks<0?0:elapsedTicks,300);
+        I32 ticks=now-m_time14;
+        if (ticks>startDelay) ticks=startDelay;
+        musicTime(start,ticks<0?0:ticks,300);
+        if (bpm>0) {
+            snprintf(tempo,23,"%6.2fbpm",bpm);
+            snprintf(position,47,"  beats/bar:%u  beat#/bar#:%c%u/%u",beats,nearEnd?'*':' ',beat,bar);
+        } else {
+            strcpy(tempo,"<none>");
+            strcpy(position,"  beats/bar:-  beat#/bar#: -/-");
+        }
+        float low=Unk_HalfToFloat(hdr.m_0e),high=Unk_HalfToFloat(hdr.m_10);
+        sub_0c84610(2);
+        sub_0c84640(" music: %s%s%s%s\n"
+                    "     i:%6.2f  b:%6.2f  a:%6.2f  l:%s%s  rev:%s  send:%4.2f\n"
+                    "   med:%6.2f high:%6.2f max:%6.2f dmin:%6.2f dmax:%6.2f dm:%s pm:%s im:%s st:%c\n"
+                    "  mode:%1d %s  layer A:%7.2fdB  layer B:%7.2fdB  layer C:%7.2fdB\n"
+                    " track:%s%s%s%s%s\n"
+                    "  time:%s  exit(%s:%6.2f%%):%s  end delay:%s  start delay:%s\n"
+                    "   len:%s  tempo:%s%s  clock:%c\n",
+                    track.m_playlistId?"":"*none*",requested!=track.m_playlistId?" -> ":"",
+                    !requested && requested!=track.m_playlistId?"*none*":"",suppress?"  (SUPPRESSED)":"",
+                    m_30+m_34,m_30,m_34,musicLabel(states,m_state),m_24?"*":"","",Unk_HalfToFloat(hdr.m_0c),
+                    Unk_HalfToFloat(hdr.m_levelLo),Unk_HalfToFloat(hdr.m_levelHi),Unk_HalfToFloat(hdr.m_levelMax),
+                    low,low>high?low:high,musicLabel(delays,hdr.m_01),musicLabel(orders,hdr.m_00),
+                    musicLabel(states,hdr.m_04),track.m_e4?'t':'f',track.m_mix.m_03,musicLabel(mixes,track.m_mix.m_03),
+                    musicDb(track.m_levels.m_v[0]),musicDb(track.m_levels.m_v[1]),musicDb(track.m_levels.m_v[2]),
+                    track.m_name[0]?track.m_name:"<none>",next.m_e5?" -> ":"",
+                    next.m_e5?(next.m_name[0]?next.m_name:"<none>"):"",
+                    next.m_e5 && different && (nextFlags&4)?"  bl":"",
+                    next.m_e5 && (nextFlags&0x60)?((nextFlags&0x20)?"  emf":"  emnf"):"",
+                    time,useExit?"t":"f",Unk_HalfToFloat(*(I16*)hdr.pad_30),exit,end,start,
+                    length,tempo,position,m_useOtherClock?'R':'G');
+    }
+    float added=m_34+(I32)(now-previous)*Unk_HalfToFloat(track.m_hdr.m_2e)/-300.f;
+    m_34=added>0 ? added : 0.f;
+}

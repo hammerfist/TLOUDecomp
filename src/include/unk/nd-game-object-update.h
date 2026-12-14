@@ -124,7 +124,7 @@ void* sub_0799a00(Level*);
 const __m128* sub_09f6910(Unk_AnimDataSub28*);
 // [V] 0x7e86ca passes joint count in ecx, +80 in r8d, +70 in r9 and +140 on stack.
 // The six-parameter declaration in game-object.h omits the separate r8d argument.
-void sub_0a1f8d0(void*, const Locator*, const Locator*, U32, I32, void*, void*);
+void sub_0a1f8d0(void*, const Locator*, const Locator*, U32, I32, void*, void*) __asm__("_Z11sub_0a1f8d0P14Unk_Bounds1144PK7LocatorS3_jiPK8Unk_Vec4PKs");
 void sub_0acf930(IDrawControl*);
 void sub_0acfd80(IDrawControl*);
 void sub_0acf840(void*, I32);

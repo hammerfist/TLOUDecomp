@@ -11,9 +11,7 @@
 // AnimateDisabledObjectJob, sub_0a03170 and the static initialiser sub_0a042f0 (job-name
 // registration; names [N] from the job-name records it builds).
 //
-// Still not reconstructed (too large for a faithful pass so far): AllocateAnimData 0x9fec10
-// (1423 bytes), sub_09ff8a0 (1054), BucketBegin 0x9ffe30 (1370), AsyncUpdate 0xa00660 (4880),
-// SyncUpdate 0xa01dc0 (4928), sub_0a032d0 (4128, the blend worker of the jobs).
+// Slot allocation and update paths reconstructed by pending5.
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
@@ -634,4 +632,429 @@ void sub_0a042f0(void)
     sub_0002570(&g_172d818, "AsyncObjectUpdate_AnimBlend_Job", AsyncObjectUpdate_AnimBlend_Job);
     sub_0002570(&g_172d830, "AsyncObjectUpdate_JointBlend_Job", AsyncObjectUpdate_JointBlend_Job);
     sub_0002570(&g_172d848, "AnimateDisabledObjectJob", AnimateDisabledObjectJob);
+}
+#include "unk/msg.h"
+
+uint32_t sub_0c6f800();
+using Mgr=Unk_AnimMgr;
+using Params=Unk_AnimMgrJobParams;
+
+
+// @func 0x009fec10
+Unk_AnimData* AllocateAnimData(Mgr* p,uint32_t capacity,void* owner)
+{
+    Unk_SpinLockAcquire(&p->m_lock.m_word);
+    uint64_t index=~0ull;
+    for(unsigned w=0;w<64;w++) {
+        uint64_t available=~(p->m_bits[0][w]|p->m_bits[1][w]|p->m_bits[2][w]);
+        if(available) {
+            index=w*64+__builtin_ctzll(available);
+            break;
+        }
+    }
+    RECON_ASSERT(index<0x300,"unusedIndex < kMaxAnimData",ANIM_MGR_FILE,"AllocateAnimData",0xbd);
+    auto slot=p->m_pSlots+index;
+    slot->Reset();
+    slot->m_hOwnerRec=owner?*(void**)((char*)owner+0x78):nullptr;
+    slot->m_hOwnerId=owner?*(uint32_t*)((char*)owner+0x8c):0;
+    uint64_t bit=1ull<<(index&63);
+    unsigned word=index>>6;
+    p->m_bits[0][word]|=bit;
+    for(int k=3;k<=7;k++)p->m_bits[k][word]&=~bit;
+    p->m_bits[11][word]|=bit;
+    slot->m_f8.m_00=capacity;
+    if(capacity)slot->m_f8.m_p=new uint32_t[capacity];
+    Unk_SpinLockRelease(&p->m_lock.m_word);
+    return slot;
+}
+
+template<class Fn>
+static void VisitSlots(Mgr* p,const uint64_t* mask,Fn fn)
+{
+    for(unsigned w=0;w<12;++w) {
+        for(uint64_t bits=mask[w];bits;bits&=bits-1) {
+            unsigned bit=__builtin_ctzll(bits);
+            if(!(p->m_bits[2][w]&(1ull<<bit)))fn(p->m_pSlots+w*64+bit);
+        }
+    }
+}
+
+
+// @func 0x009ff8a0
+void sub_09ff8a0(void* mgr)
+{
+    auto p=(Mgr*)mgr;
+    for(unsigned i=0;i<64;i++) {
+        p->m_bits[1][i]|=p->m_bits[0][i];
+        p->m_bits[0][i]=p->m_bits[2][i]=0;
+    }
+    if(sub_09d76e0()) {
+        VisitSlots(p,p->m_bits[1],[](Unk_AnimData* a){ if(a->m_10)sub_09fb6a0(a->m_10); });
+        sub_09ba500();
+    }
+    sub_09dc3c0();
+}
+
+
+// @func 0x009ffe30
+void sub_09ffe30(void* mgr,uint32_t bucket)
+{
+    auto p=(Mgr*)mgr;
+    RECON_ASSERT(bucket<8,"bucket < kNumBuckets",ANIM_MGR_FILE,"BucketBegin",0x1c5);
+    for(unsigned i=0;i<64;i++) {
+        auto bits=p->m_bits[0][i]&p->m_bits[bucket+8][i];
+        p->m_bits[0][i]^=bits;
+        p->m_bits[1][i]|=bits;
+    }
+}
+
+namespace {
+struct UpdateMasks {
+    Unk_AnimSlotMask active,disabled;
+    unsigned count=0,disabledCount=0;
+    UpdateMasks(Mgr* p,unsigned bucket)
+    {
+        for(unsigned i=0;i<64;i++) {
+            auto bits=p->m_bits[8+bucket][i]&~p->m_bits[0][i]&~p->m_bits[4][i];
+            active.m_words[i]=bits&~p->m_bits[3][i];
+            disabled.m_words[i]=bits&p->m_bits[3][i];
+            count+=__builtin_popcountll(active.m_words[i]);
+            disabledCount+=__builtin_popcountll(disabled.m_words[i]);
+        }
+    }
+    Params* AllocateParams(Mgr* p,bool paused,float dt)
+    {
+        auto args=(Params*)operator new[](sizeof(Params)*count,128u);
+        for(unsigned i=0;i<count;++i) {
+            args[i].m_dt=dt;
+            args[i].m_14=paused;
+            args[i].m_18=(void*)p->m_pCmdFn;
+        }
+        return args;
+    }
+    void CollectDisabled(Mgr* p,Unk_AnimDisabledJob& job)
+    {
+        job.m_ppAnims=new Unk_AnimData*[0x300];
+        job.m_count=0;
+        __atomic_exchange_n(&job.m_next,0,__ATOMIC_SEQ_CST);
+        VisitSlots(p,disabled.m_words,[&](Unk_AnimData* a){job.m_ppAnims[job.m_count++]=a;});
+    }
+};
+
+static void RunCallbacks(Mgr* p,uint32_t bucket,unsigned column)
+{
+    Unk_AllocContext ctx={};
+    PushAllocator(&ctx,"",0,"");
+    sub_0a01ab0(p,bucket,column);
+    PopAllocator();
+}
+}
+
+
+// @func 0x00a00660
+void sub_0a00660(void* mgr,uint32_t bucket,bool paused)
+{
+    auto p=(Mgr*)mgr;
+    *(uint32_t*)(g_1524d10+0xf0)=sub_0c6f800();
+    float dt=sub_09dc4c0();
+    RECON_ASSERT(bucket<8,"bucket < kNumBuckets",ANIM_MGR_FILE,"AsyncUpdate",0x333);
+    UpdateMasks slots(p,bucket);
+    if(!(slots.count|slots.disabledCount))return;
+    ScopedTempAllocator temp("",0,"");
+    Unk_JobHandle* gate[2];
+    Unk_JobHandle* done[3];
+    for(auto& h:gate)h=sub_0c6a5e0("",0,"",1);
+    for(auto& h:done)h=sub_0c6a5e0("",0,"",slots.count!=0);
+    Unk_JobDesc* pass[3]={};
+    if(slots.count) {
+        for(auto& d:pass)d=(Unk_JobDesc*)operator new[](sizeof(Unk_JobDesc)*slots.count,64u);
+        Unk_AnimMgrJobCursor cursor={pass[0],pass[1],pass[2],0,slots.AllocateParams(p,paused,dt)};
+        sub_09ffcc0(p,&slots.active,sub_0a01970,&cursor);
+    }
+    ((Mgr*)g_172ad80)->m_2a1c=bucket;
+    if(p->m_2a08[1])sub_0a01ab0(p,bucket,1);
+    if(slots.count) {
+        auto groups=(Unk_SpawnerJobData*)operator new[](sizeof(Unk_SpawnerJobData)*3,64u);
+        auto jobs=(Unk_JobDesc*)operator new[](sizeof(Unk_JobDesc)*3,64u);
+        for(int i=0;i<3;i++) {
+            groups[i]={pass[i],slots.count,16};
+            jobs[i].field_00=SpawnerJob;
+            jobs[i].field_08=(uint64_t)&groups[i];
+            jobs[i].field_10[0]=(uint64_t)done[i];
+            if(i) {
+                jobs[i].field_10[1]=(uint64_t)gate[i-1];
+                jobs[i].field_10[3]=0;
+            }
+        }
+        sub_0c6ad30(jobs,3,nullptr,"",0,"",3,0x3f);
+    }
+    unsigned workers=sub_0c6b2f0();
+    if(workers>slots.disabledCount)workers=slots.disabledCount;
+    auto disabledDone=sub_0c6a5e0("",0,"",workers);
+    Unk_AnimDisabledJob disabled;
+    if(slots.disabledCount) {
+        slots.CollectDisabled(p,disabled);
+        auto jobs=(Unk_JobDesc*)(((uintptr_t)__builtin_alloca(64*workers+64)+63)&~uintptr_t(63));
+        auto array=sub_0c6aa30(workers,3,0x3f);
+        for(unsigned i=0;i<workers;i++) {
+            jobs[i].field_00=AnimateDisabledObjectJob;
+            jobs[i].field_08=(uint64_t)&disabled;
+            jobs[i].field_10[0]=(uint64_t)disabledDone;
+        }
+        sub_0c6abd0(array,jobs,workers);
+        sub_0c6ab40(array);
+    }
+    for(unsigned i=0;i<3;i++) {
+        if(p->m_2a08[i+2]&&!paused) {
+            sub_0c6b160(done[i],0,0);
+            RunCallbacks(p,bucket,i+2);
+        }
+        if(i<2)AnimMgr_JobDone(gate[i]);
+    }
+    for(auto h:done)sub_0c6b160(h,0,0);
+    sub_0c6b160(disabledDone,0,0);
+    ((Mgr*)g_172ad80)->m_2a1c=-1;
+    for(auto h:done)sub_0c6a740(h);
+    for(auto h:gate)sub_0c6a740(h);
+    sub_0c6a740(disabledDone);
+    memset(p->m_2a08,0,sizeof(p->m_2a08));
+}
+
+
+// @func 0x00a01dc0
+void sub_0a01dc0(void* mgr,uint32_t bucket,bool paused)
+{
+    auto p=(Mgr*)mgr;
+    *(uint32_t*)(g_1524d10+0xf0)=sub_0c6f800();
+    float dt=sub_09dc4c0();
+    RECON_ASSERT(bucket<8,"bucket < kNumBuckets",ANIM_MGR_FILE,"SyncUpdate",0x42a);
+    UpdateMasks slots(p,bucket);
+    if(!(slots.count|slots.disabledCount))return;
+    ScopedTempAllocator temp("",0,"");
+    auto args=slots.AllocateParams(p,paused,dt);
+    ((Mgr*)g_172ad80)->m_2a1c=bucket;
+    if(p->m_2a08[1])sub_0a01ab0(p,bucket,1);
+    for(unsigned i=0;i<3;i++) {
+        auto cursor=args;
+        VisitSlots(p,slots.active.m_words,[&](Unk_AnimData* slot) {
+            if(i==0) {
+                cursor->m_pAnim=slot;
+                cursor->m_pAnimControl=slot->m_10;
+                cursor->m_pCounter=nullptr;
+                AsyncObjectUpdate_AnimStep_Job((uint64_t)cursor);
+            } else if(i==1)AsyncObjectUpdate_AnimBlend_Job((uint64_t)cursor);
+            else AsyncObjectUpdate_JointBlend_Job((uint64_t)cursor);
+            ++cursor;
+        });
+        if(p->m_2a08[i+2]&&!paused)RunCallbacks(p,bucket,i+2);
+    }
+    if(slots.disabledCount) {
+        Unk_AnimDisabledJob disabled;
+        slots.CollectDisabled(p,disabled);
+        AnimateDisabledObjectJob((uint64_t)&disabled);
+    }
+    ((Mgr*)g_172ad80)->m_2a1c=-1;
+    memset(p->m_2a08,0,sizeof(p->m_2a08));
+}
+
+void sub_09fb140(void*,void*,void*,uint32_t);
+namespace {
+struct AnimOutput {
+    uint64_t type;
+    const Unk_Mat44* root;
+    void* data;
+    uint16_t first,count;
+};
+
+struct ObjectCommands {
+    Unk_AnimCmdList list;
+    uint64_t extra;
+
+    uint32_t* cmd(uint16_t code,unsigned n=1)
+    {
+        unsigned index=list.m_numWords;
+        AnimCmdHeader(list.m_pWords,index,code,n);
+        list.m_numWords+=n;
+        return list.m_pWords+index+1;
+    }
+
+    void samples(const void* skel,unsigned section,uint16_t opcode)
+    {
+        cmd(2);
+        unsigned count=sub_09bb0d0((const Unk_RsxSkel*)skel,section);
+        for(unsigned i=0;i<count;i++) {
+            auto words=cmd(3,3);
+            words[0]=i;
+            list.m_maxInstance=0;
+            cmd(opcode,2)[0]=0;
+            cmd(4);
+            words[1]=list.m_maxInstance+1;
+            list.m_maxInstance=0;
+        }
+        extra=0;
+        cmd(5);
+    }
+
+    void plugins(Unk_AnimData* a)
+    {
+        struct Plugin { uint32_t id,pad; const void* data; unsigned size; uint8_t flags; };
+        auto context=a->m_180;
+        if(context) {
+            float scale=_mm_cvtss_f32(sub_09f6c50(&a->m_28,0)->m_scale.m);
+            auto words=cmd(0x14,4);
+            memcpy(words,&context,8);
+            memcpy(words+2,&scale,4);
+        }
+        for(auto plugin=(Plugin*)a->m_148.m_p;plugin->id;++plugin) {
+            if(!(plugin->flags&1))continue;
+            if(plugin->flags&2)cmd(0x12);
+            auto words=cmd(0x16,4+plugin->size/4);
+            words[0]=plugin->id;
+            memcpy(words+1,&context,8);
+            if(plugin->size>=4)memcpy(words+3,plugin->data,plugin->size&~3u);
+        }
+        if(context) {
+            auto words=cmd(0x15,4);
+            memcpy(words,&context,8);
+            memcpy(words+2,g_1524d10+0xfc,4);
+        }
+    }
+
+    void custom(unsigned id,void* data,Unk_Mat44* matrix)
+    {
+        auto words=cmd(0x16,10);
+        words[0]=id;
+        memset(words+1,0,8);
+        memcpy(words+5,&data,8);
+        memcpy(words+7,&matrix,8);
+    }
+
+    void output(const AnimOutput* outputs,unsigned n)
+    {
+        auto words=cmd(0x17,26);
+        memcpy(words,outputs,sizeof(AnimOutput)*n);
+        words[24]=n;
+    }
+};
+
+static uint16_t SkelCount(const void* skel,int offset)
+{
+    return *(const uint16_t*)((const char*)skel+offset);
+}
+
+static void CreateAnimCmdsForObject(ObjectCommands& c,Unk_AnimData* a,unsigned pass,bool second,
+                                    bool retarget,unsigned state,unsigned flags)
+{
+    RECON_ASSERT(a->m_10,"pAnimData->m_pAnimControl",ANIM_MGR_FILE,"CreateAnimCmdsForObject",0x4fa);
+    if(second&&!retarget)return;
+    bool source=retarget&&!second&&!pass;
+    auto info=source?(const Unk_AnimSkelInfo*)a->m_98:a->m_pSkelInfo;
+    auto skel=info->m_28;
+    auto bindings=*(void***)((char*)info->m_30+0x50);
+    auto& cache=a->m_28;
+    auto weights=(float*)cache.m_18;
+    if(g_1524d10[0xd3])memset(weights,0,4*SkelCount(cache.m_00,0x20));
+    unsigned mask=*(uint32_t*)(g_1524d10+0xdc);
+    if(mask)for(unsigned j=0;j<32&&j<SkelCount(cache.m_00,0x20);j++)
+        if(mask&(1u<<j))weights[j]=0;
+
+    void* next=nullptr;
+    if(flags&4) {
+        Unk_AllocContext ctx={};
+        ctx.field_00=0x31;
+        next=operator new[](SkelCount(cache.m_00,12)*48,&ctx,16);
+        RECON_ASSERT(next,"pNextFrameSkinningBoneMats",ANIM_MGR_FILE,"CreateAnimCmdsForObject",0x516);
+        a->m_f8.m_18=a->m_f8.m_10;
+    }
+    const void* header[]={info,bindings?bindings[0]:nullptr,bindings?bindings[2]:nullptr,
+        bindings?bindings[1]:nullptr,cache.m_08,cache.m_10,cache.m_18,cache.m_20,a};
+    memcpy(c.cmd(0,19),header,sizeof(header));
+    unsigned sections=((uint8_t*)skel)[0x12];
+    for(unsigned section=0;section<sections;section++) {
+        unsigned n=0;
+        AnimOutput outputs[3]={};
+        if(flags&2)outputs[n++]={4,nullptr,cache.m_08,0,SkelCount(skel,14)};
+        if(flags&4) {
+            sub_09ff2d0((Mgr*)g_172ad80,a,false);
+            a->m_f8.m_10=(uintptr_t)next;
+            a->m_128.m_08=0;
+            a->m_138=0;
+            outputs[n++]={2,nullptr,next,0,SkelCount(skel,12)};
+        }
+        c.cmd(1);
+        if(second) {
+            c.samples(skel,section,13);
+            uint64_t data[]={a->m_98,(uintptr_t)a->m_pSkelInfo,a->m_148.m_08};
+            memcpy(c.cmd(0x1d,7),data,sizeof(data));
+            a->m_148.m_08=0;
+        } else if(state==1) {
+            c.cmd(2);
+            sub_09fb140(a->m_10,&c.list,(void*)info,section);
+            c.cmd(5);
+            if(flags&2)a->m_flags&=~0x80;
+            else a->m_flags|=0x80;
+        } else if(state==2) {
+            c.samples(skel,section,11);
+            void* data[]={cache.m_08,cache.m_20};
+            memcpy(c.cmd(16,5),data,sizeof(data));
+        }
+        c.cmd(17);
+        if(source) {
+            unsigned count=SkelCount(skel,14);
+            Unk_AllocContext ctx={};
+            ctx.field_00=11;
+            void* temp=operator new[](count*48,&ctx);
+            a->m_148.m_08=(uintptr_t)memset(temp,0xef,count*48);
+            c.cmd(19);
+            AnimOutput out={4,nullptr,temp,0,(uint16_t)count};
+            c.output(&out,1);
+        } else {
+            if(!pass&&!section&&a->m_148.m_p)c.plugins(a);
+            c.cmd(18);
+            c.cmd(19);
+            if(flags&1)c.custom(0x248b1aae,cache.m_10,&a->m_xform);
+            if((flags&4)&&!(a->m_flags&1))c.custom(0x514c0761,a->m_pBound,&a->m_xform);
+            c.output(outputs,n);
+        }
+        c.cmd(6);
+    }
+    c.cmd(7);
+}
+}
+
+
+// @func 0x00a032d0
+void sub_0a032d0(Unk_AnimMgrBlendArgs* args)
+{
+    auto a=args->m_pAnim;
+    bool retarget=a->m_98&&a->m_98!=(uintptr_t)a->m_pSkelInfo;
+    uint8_t state=a->GetStateA(args->m_04);
+    uint8_t flags=a->GetStateB(args->m_04);
+    if(!state||(args->m_09&&!(flags&4)))return;
+    if(retarget&&!args->m_0a&&!args->m_04)flags=2;
+    if(args->m_08||(a->m_flags&2)) {
+        if(args->m_0a)return;
+        if(a->m_28.m_08)state=2;
+    }
+    ScopedTempAllocator temp("",0,"");
+    ObjectCommands cmds={{(uint32_t*)operator new[](0x8000,128u),0x2000,0,0},0};
+    if(a->m_160) {
+        ((void(*)(Unk_AnimData*,Unk_AnimMgrBlendArgs*))a->m_160)(a,args);
+    } else if(a->m_10) {
+        CreateAnimCmdsForObject(cmds,a,args->m_04,args->m_0a,retarget,state,flags);
+    } else {
+        Unk_AllocContext ctx={};
+        ctx.field_00=0x31;
+        auto count=SkelCount(a->m_28.m_00,12);
+        auto next=(Unk_AnimMgrBoneMat*)operator new[](count*48,&ctx,16);
+        RECON_ASSERT(next,"pNextFrameSkinningBoneMats",ANIM_MGR_FILE,"AnimateObject",0x633);
+        AnimMgr_SetIdentity(next,count);
+        a->m_f8.m_18=a->m_f8.m_10;
+        a->m_f8.m_10=(uintptr_t)next;
+        a->m_128.m_08=0;
+        a->m_138=0;
+    }
+    RECON_ASSERT(cmds.list.m_numWords<0x8000,"animCmdList.GetNumWordsUsed() < kAnimCmdMemSize",
+                 ANIM_MGR_FILE,"AnimateObject",0x646);
+    ProcessAnimCmdList(&cmds.list,(Unk_AnimMgrCmdFn)args->m_10,(void*)(uintptr_t)args->m_09);
 }

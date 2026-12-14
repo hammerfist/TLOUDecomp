@@ -6,7 +6,7 @@
 // transition or (flag 0x40) a nested group searched recursively.  Several functions exist
 // twice with identical bodies (0x9f6000/0x9f6060, 0x9f60c0/0x9f6120, 0x9f6180/0x9f61e0).
 //
-// Left out (not reconstructed): 0x9f5460 (vector blend with acosf / sin) and
+// Reconstructed by pending5: 0x9f5460 (vector blend with acosf / sin) and
 // AnimTransitionActive 0x9f5a80 (condition jump table and inlined script evaluation).
 #include <stddef.h>
 #include <stdint.h>
@@ -294,4 +294,100 @@ bool sub_09f62b0(const Unk_DcAnimState* pState, uint32_t name)
     if (!found)
         found = sub_09f6240(pState->m_pDefaultTransitions, name);
     return found;
+}
+#include <math.h>
+#include "unk/script.h"
+
+float sub_1085fb0(float,int,int);
+
+// @func 0x009f5460
+void sub_09f5460(Unk_AnimXform* out,const Unk_AnimXform* a,const Unk_AnimXform* b,float t)
+{
+    Unk_Vec4 weight(_mm_set1_ps(t));
+    out->m_10 = sub_0cd19b0(a->m_10,b->m_10,weight);
+    auto normalize = [](__m128 v,__m128 fallback) {
+        auto sq=UnkV_Dot3(v,v);
+        return sq[0]>1.e-30f ? v*UnkV_RsqrtNR(sq) : fallback;
+    };
+    auto x=a->m_20.m, y=b->m_20.m;
+    auto u=normalize(x,x), v=normalize(y,y);
+    auto dot=_mm_min_ps(_mm_max_ps(UnkV_Dot3(u,v),_mm_set1_ps(-1)),_mm_set1_ps(1));
+    float angle=acosf(dot[0]), s=sub_1085fb0(angle,0,0);
+    __m128 blend;
+    if (s<__FLT_MIN__) blend=normalize(u*_mm_set1_ps(1-t)+v*weight.m,v);
+    else {
+        float first=sub_1085fb0((1-t)*angle,0,0), last=sub_1085fb0(t*angle,0,0);
+        blend=(u*_mm_set1_ps(first)+v*_mm_set1_ps(last))*UnkV_RecipNR(_mm_set1_ps(s));
+    }
+    auto direction=normalize(blend,_mm_setr_ps(0,0,1,0));
+    auto lenA=UnkV_SafeSqrt(UnkV_Dot3(x,x)), lenB=UnkV_SafeSqrt(UnkV_Dot3(y,y));
+    out->m_20=direction*(lenA+weight.m*(lenB-lenA));
+    out->m_00=a->m_00.m+weight.m*(b->m_00.m-a->m_00.m);
+}
+
+namespace {
+struct Rule {
+    uint32_t bounds;
+    float minimum,maximum;
+    uint16_t source,flags;
+    const Unk_ScriptLambda* predicate;
+};
+struct TransitionArgs {
+    Unk_AnimTransitionContext ctx;
+    float phase,value,step,extra;
+    uint32_t id;
+    uint8_t flag,enabledA,enabledB;
+};
+}
+
+// @func 0x009f5a80
+bool AnimTransitionActive(const Unk_DcAnimTransition* t,const Unk_AnimTransitionContext* ctx)
+{
+    auto args=(const TransitionArgs*)ctx;
+    if ((t->m_flags&0x2000) && !args->enabledA) return false;
+    if ((t->m_flags&0x4000) && !args->enabledB) return false;
+    if (t->m_numConditions) {
+        auto info=*(const Unk_AnimCtrlInfo*)ctx->m_00;
+        auto actor=(const float*)info.m_p00;
+        auto movement=(const float*)info.m_p10;
+        for (unsigned i=0; i<t->m_numConditions; ++i) {
+            auto rule=(const Rule*)t->m_ppConditions[i];
+            float value=0;
+            switch (rule->source) {
+            case 0:
+                value=args->phase;
+                if (t->m_flags&0x20) {
+                    value+=*(const float*)(t->pad_30)*args->step;
+                    value=!(value<=1) ? 1 : value>=0 ? value : 0;
+                }
+                break;
+            case 1: value=args->value; break;
+            case 2: value=movement[1]; break;
+            case 3: value=movement[2]; break;
+            case 4: value=movement[12]; break;
+            case 5: value=actor[2]; break;
+            case 6: value=actor[3]; break;
+            case 7: value=args->extra; break;
+            default:
+                RECON_ASSERT(false,"false","c:/perforce/discbot02/t1ps4final-1.11/shared/src/ndlib/anim/anim-state.cpp",
+                             "AnimTransitionActive",0x137);
+            }
+            if ((rule->bounds&1) && !(value<=rule->maximum)) return false;
+            if ((rule->bounds&2) && !(value>=rule->minimum)) return false;
+            if (rule->flags&1) {
+                Unk_ScriptValue argv[4]={};
+                argv[0].m_ptr=&info;
+                argv[1].m_float=args->value;
+                argv[2].m_u32=args->id;
+                argv[3].m_u32=args->flag;
+                if (!Unk_ScriptEvalChecked(rule->predicate,0x07963c48,4,argv).m_u32) return false;
+            }
+        }
+    }
+    if (t->m_pTarget && (t->m_flags&0x200)) {
+        auto name=t->m_pTarget->m_animName;
+        if (ctx->m_pOverlay) name=sub_09eee70(ctx->m_pOverlay,name);
+        if (!sub_09d8120(ctx->m_pTable,name)) return false;
+    }
+    return true;
 }

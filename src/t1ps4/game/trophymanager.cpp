@@ -1,5 +1,5 @@
 // t1ps4/src/game/trophymanager.cpp (TU 23, 0x30be0..0x31d4d, 18 functions).
-// Reconstruction by o55-gmisc-2 (17 of 18; the thread loop 0x31740 is left out).  Path from
+// Reconstruction by o55-gmisc-2 (17 of 18), thread loop by lead.  Path from
 // the assert file string of PushOp (0x30cb5).
 //
 // The trophy manager (global g_15686f0, class layout in unk/game-trophy.h): game code reports
@@ -20,10 +20,6 @@
 // in unk/sce-net.h has the first parameter only (it is matched and owned by TU 1040); the call
 // here goes through a 4-parameter view of the same function.  UNRESOLVED: its real prototype.
 //
-// Not reconstructed: 0x31740 (thread loop, 1263 bytes): waits on the event queue and runs the
-// operations (NP trophy context / handle creation, a campaign config download over HTTP, unlock
-// and state refresh, a stats report to 'single-player-server').  Its callees 0x9a2b20 /
-// 0x9a2f60 (config parser) and slot +0x38 of g_1524870 (returns a bool) are not declared yet.
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
@@ -346,6 +342,77 @@ static void* sub_0031730(void* pArg)
 {
     ((Unk_TrophyMgr*)pArg)->sub_0031740();
     return NULL;
+}
+
+#include "unk/net-tu1037.h"
+#include <stdio.h>
+#include <stdlib.h>
+extern Unk_GameData g_1647420;
+const char* sub_09a2f60(void*,U32);
+extern "C" {
+int sceKernelDeleteUserEvent(Unk_KernelEqueue,int);
+int sceNpTrophyCreateContext(I32*,I32,U32,U32);
+int sceNpTrophyCreateHandle(I32*);
+int sceNpTrophyRegisterContext(I32,I32,U32);
+int sceNpTrophyUnlockTrophy(I32,I32,I32,I32*);
+}
+
+// @func 0x00031740
+void Unk_TrophyMgr::sub_0031740()
+{
+    SceKernelEvent ev;
+    I32 received;
+    U32 timeout=0;
+    char path[0x120],key[0x30]={};
+    while(!sceKernelWaitEqueue(m_eventQueueId,&ev,1,&received,&timeout)) {
+        U64 data=(U64)sceKernelGetEventUserData(&ev);
+        sceKernelDeleteUserEvent(m_eventQueueId,*(I32*)&ev);
+        U32 op=data>>32;
+        if(op==4) break;
+        if(op==0) {
+            m_npReady=true;
+            Unk_TrophyCheck(sceNpTrophyCreateContext(&m_npContext,sub_09a6dd0(),0,0),
+                            "sceNpTrophyCreateContext(&m_npContext, GetDefaultUserId(), 0, 0)");
+            Unk_TrophyCheck(sceNpTrophyCreateHandle(&m_npHandle),"sceNpTrophyCreateHandle(&m_npHandle)");
+            field_00=0;
+            Unk_TrophyCheck(sceNpTrophyRegisterContext(m_npContext,m_npHandle,0),
+                            "sceNpTrophyRegisterContext(m_npContext, m_npHandle, 0)");
+            if(g_1524870->vf_38()) {
+                key[0]=1;
+                U32 progress=0;
+                auto dir=sub_0809680(&g_1647420);
+                snprintf(path,sizeof(path),"%s/campaign.config.txt.crypt",dir);
+                if(I32((uintptr_t)sub_0991aa0(path,
+                     "http://t1.campaign.config.s3.amazonaws.com/campaign3.config.txt.crypt",
+                     sub_0997a20(),key,&progress))>0) {
+                    Unk_AllocContext alloc={5};
+                    sub_09a2b20((Unk_NetConfig::Config*)field_08,path,&alloc);
+                    field_20=sub_09a2f60(field_08,0xcf0ad2c7);
+                    auto port=sub_09a2f60(field_08,0x7de9d65);
+                    field_28=port?strtoul(port,nullptr,10):0;
+                }
+            }
+        } else if(op==1) {
+            I32 platinum;
+            if(!sceNpTrophyUnlockTrophy(m_npContext,m_npHandle,I32(data),&platinum)
+                && field_20 && field_28 && g_1524870->vf_38()) {
+                Unk_9a7fb0 socket;
+                if(!socket.sub_09a8900(field_20,field_28,"single-player-server")) {
+                    auto report=[&](U32 id) {
+                        snprintf(path,sizeof(path),"stat %s trophy-%x\n",key,id);
+                        if(socket.sub_09a8f60(path,strlen(path))<=0) return false;
+                        socket.sub_09a8fb0(path);
+                        return true;
+                    };
+                    if(report(U32(data)) && platinum!=-1) report(platinum);
+                    socket.sub_09a82f0();
+                }
+            }
+        } else if(op!=2) continue;
+        sub_0031c30();
+    }
+    m_threadStarted=false;
+    sub_0c823c0(nullptr);
 }
 
 // @func 0x00031c30

@@ -229,7 +229,7 @@ extern Unk_CatmullRomLock g_1643670;
 Unk_CatmullRom* sub_07824a0(void* pLock, StringId32 nameId, U32 mode);
 void*      sub_07dea90(Process* pObj);                        // anim/skeleton data of the object [I]
 I32        sub_07e00e0(Process* pObj, StringId32 jointId);    // joint index, < 0 when absent
-const Locator* sub_09f6a80(void* pJoints, I32 index);         // joint locator
+const Locator* sub_09f6a80(void* pJoints, I32 index) __asm__("_Z11sub_09f6a80PK17Unk_AnimDataSub28j");         // joint locator
 void*      sub_07e05f0(Process* pObj);
 bool       sub_0a053b0(void* p, void* pOut, StringId32 id);
 class NdGameObject;

@@ -1103,8 +1103,8 @@ Vec sub_047f790(Swim* s)
     if (!spline)
         return _mm_setzero_ps();
     Vec pos = player(s)->m_boundFrame.GetLocatorWs().m_pos;
-    sub_0787b80(spline, &pos, -1, nullptr);
-    auto param = sub_0786e20(spline);
+    float splineParam=sub_0787b80(spline, &pos, -1, nullptr);
+    auto param = sub_0786e20(spline,splineParam);
     auto t = sub_0786720(spline, param.m_segment, param.m_t).m;
     t = UnkV_NormalizeOr(t, UnkV_Dot3(t, t), _mm_setzero_ps());
     float scale = at<float>(g_15f5110, 0x1ec);

@@ -457,7 +457,7 @@ public:
 ItemPickup*       sub_02c0810(Process* p);         // checked downcasts (type record g_158b760) [V]
 const ItemPickup* sub_02c0850(const Process* p);
 
-// TU 78 (no path; not reconstructed): game difficulty [I] -- 0x727f0 returns the level (net games:
+// TU 78 (src/unsorted/tu_0078.cpp): game difficulty [I] -- 0x727f0 returns the level (net games:
 // sub_03f8dc0, else options +0x2f30), 0x72830 the DC settings of that level (LookupPointer of a
 // table entry).  Both are called with &g_15198f8 in rdi and do not read it [V].
 struct Unk_15198f8
@@ -466,8 +466,22 @@ struct Unk_15198f8
     const U8* sub_0072830();   // float +0x7c: amount scale [V 0x2c0bf4]
     bool      sub_0073190();   // 0x73190 (TU 78) bool in al; FillHudInventoryState then posts message 0x93adae21 [V 0x8a835] (opus-night)
 
-    U8        pad_00[0x24];
+    void* const* table;
+    I32 count;
+    bool active;
+    bool field_d;
+    U8 pad_e[2];
+    I32 frames[4];
+    I32 field_20;
     I32       m_24;            // +0x24 [V 0x8a85e, 0x8a879] context-process clock frame stored by FillHudInventoryState (opus-night)
+    I32 field_28, field_2c, field_30;
+    U32 unlocked, group, item, overrideGroup, overrideItem;
+    float timers[3];
+    float elapsed;
+    U32 task;
+    U16 field_5c;
+    bool allowed, crafted, overrideActive, restricted;
+    U8 shown[256]; // +0x62, 0x736b0
 };
 extern Unk_15198f8 g_15198f8;
 

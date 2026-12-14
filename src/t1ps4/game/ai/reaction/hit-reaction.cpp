@@ -8,8 +8,6 @@
 // Unk_HitInfo) and hands it to the NPC's hit-reaction controller (npc +0x610 slot +0x60, slot
 // +0x88); sub_0237d80 forwards to that controller's slot +0xb0.
 //
-// sub_0236290 (DoHitReaction, 5474 bytes, caller 0xa1e40) is NOT reconstructed (released;
-// UNRESOLVED).
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -246,4 +244,214 @@ void sub_0237d80(Character* pNpc, I32 unused, U32 id, void* p)
     Unk_CtrlCall(pObj, 0xf8);
     void* pHitCtrl = Unk_CtrlCall(Unk_Controllers(pNpc), 0x60);
     Unk_Slot<void (*)(void*, U32, void*)>(pHitCtrl, 0xb0)(pHitCtrl, id, p);
+}
+
+#include "unk/assert.h"
+#include "unk/common-audio.h"
+#include "unk/facts.h"
+#include "unk/script.h"
+struct Unk_NetAttack;
+struct Unk_ArmorDamageList;
+extern U8 g_15207a0[];
+void* sub_07e05f0(Process*);
+extern ConversationHandle g_16207d0;
+bool sub_04ad150(U32);
+U8 sub_0062b50(I32);
+U64 sub_0104f80(NdGameObject*,NdGameObject*);
+void RequestVox(Character*,U32,const void*);
+const Unk_ProcessHandle* sub_03f5870(void*,U32);
+U32 sub_0907650(const RigidBody*);
+RigidBody* sub_0a6c290(RigidBody*);
+float sub_0870f40(Process*,bool);
+bool sub_0a053b0(void*,void*,U32);
+void sub_0017270(void*,U32,const U8*,const FactDictionary*,const ConversationHandle*,void*);
+struct Unk_SsManager;
+extern Unk_SsManager g_1642b90;
+void sub_0777390(Unk_SsManager*,U32,const Unk_BoxedValue*,const Unk_BoxedValue*,const Unk_BoxedValue*,const Unk_BoxedValue*);
+template<class R,class... Args> static R call263(void* p,int off,Args... args) {
+    return Unk_Slot<R(*)(void*,Args...)>(p,off)(p,args...);
+}
+template<class T> static T& field263(void* p,int offset){return *(T*)((U8*)p+offset);}
+static void fact263(FactDictionary& facts,U32 key,U32 value) {
+    FactEntry entry(key,{value,0,3});
+    sub_0007480(&facts,&entry);
+}
+
+
+// @func 0x00236290
+bool sub_0236290(Character* npc,Unk_NetAttack* attack,Unk_ArmorDamageList* damage)
+{
+    bool screen=sub_04ad150(0);
+    bool friendly=g_1645f10.sub_07ce520(npc->field_178,sub_0062b50(0));
+    auto ctrl=Unk_CtrlCall(Unk_Controllers(npc),0x60);
+    auto subController=[&](){return Unk_At<void*>(Unk_At<void*>(Unk_Controllers(npc),8),0x18);};
+    if(!Unk_At<U8>(damage,12) && call263<bool>(npc,0xd50))
+        if(auto c=Unk_CtrlCall(Unk_Controllers(npc),0x40)) call263<void>(c,0xf8);
+    sub_09f9630(sub_07dcc00((NdGameObject*)npc));
+    auto& h=field263<Unk_ProcessHandle>(attack,8);
+    auto source=Unk_ProcessFromHandle(h.m_pRec,h.m_id);
+    auto layer=sub_09fa100(sub_07dcc00((NdGameObject*)npc),0x7339d08c);
+    auto type=Unk_At<U32>(attack,0xa4);
+    auto finishEarly=[&](){
+        call263<void>(ctrl,0xb8);
+        call263<void>(ctrl,0xc0);
+        return true;
+    };
+    auto stats=Unk_At<void*>(npc,0x3e8);
+    if(!g_15207a0[0x1d] && !type && sub_09cd010(layer,0xfb60470a)) {
+        auto info=call263<U8*>(stats,0xb8);
+        call263<void>(npc,0xa98,info+0x64,Unk_At<U32>(attack,0xa4)==2);
+        return finishEarly();
+    }
+    bool dead=call263<bool>(npc,0x6c0);
+    if(dead && sub_09fbd70(layer) && (Unk_At<U8>(sub_09fbd70(layer),0x6a)&4)) return finishEarly();
+    auto skill=sub_0276670(Unk_At<void*>(npc,0xf10),0);
+    bool filtered=skill && (Unk_At<U8>(skill,0x7e)&1);
+    if(type!=1) {
+        if(sub_0870fc0(npc) && filtered) return true;
+        if(!type && !call263<bool>(subController(),0xb8,source,dead)) return false;
+        if(type==2 && !call263<bool>(subController(),0xc0,source,dead)) return false;
+    }
+    U32 bits;
+    if(g_15dee08[0x32] && !(Unk_At<U32>(npc,0xcd0)&0x4000)) {
+        auto record=sub_03f5870(g_15d5d40,npc->field_a8);
+        bits=record?Unk_At<U32>(record,0x80):0;
+    } else bits=sub_0237800(npc);
+    bool special=type==1 && (Unk_At<U8>(attack,0x889)&2);
+    Unk_HitReactionRequest req={};
+    req.m_distance=-1;
+    field263<U8>(&req,0x47)=special;
+    auto attacker=Unk_ProcessFromHandle(h.m_pRec,h.m_id);
+    field263<U8>(&req,0x48)=attacker && Unk_TypeRecordIsA(attacker->field_38,g_156feb0);
+    field263<U32>(&req,0x4c)=Unk_At<U32>(attack,0xb0);
+    field263<U32>(&req,0x50)=Unk_At<U32>(attack,0x840);
+    auto& material=field263<U32>(&req,0x40);
+    req.m_20=npc->m_boundFrame.GetLocatorWs().m_pos;
+    for(U32 i=0;i<Unk_At<U32>(attack,0xb4);++i) {
+        auto body=field263<RigidBodyHandle>(attack,0xf0+i*0x50).ToBody();
+        if(body && (body=sub_0a6c290(body)) && (material=sub_0907650(body))) break;
+    }
+    if(source) {
+        auto origin=field263<BoundFrame>(source,0xd0).GetLocatorWs().m_pos;
+        auto d=npc->m_boundFrame.GetLocatorWs().m_pos.m-origin.m;
+        req.m_distance=UnkV_SafeSqrt(UnkV_Dot3(d,d))[0];
+    }
+    auto strength=[&](){
+        I32 mode=Unk_At<I32>(g_15761d0,0xcc);
+        return mode==1?call263<float>(stats,0x108):mode==4?.1f:.9f;
+    };
+    auto direction=[&](){
+        auto d=Unk_At<Unk_Vec4>(attack,0xd0).m;
+        req.m_dir=UnkV_NormalizeOr(d,UnkV_Dot3(d,d),_mm_set_ss(1));
+    };
+    auto attached=[&](){
+        Unk_AttachIndex index(0xff);
+        if(sub_0a053b0(sub_07e05f0(npc),&index,0x8e1d5eef))
+            req.m_20=GetLocator(sub_07e05f0(npc),index).m_pos;
+    };
+    auto submit=[&](){
+        sub_0235f40(npc,req.m_stateBits);
+        return call263<bool>(ctrl,0x88,&req);
+    };
+    auto onDeath=[&](){
+        if(!special) call263<void>(subController(),0x100);
+        call263<void>(ctrl,0xa8,&req);
+    };
+    auto kind=Unk_At<U32>(attack,0x8e0);
+    bool handled=false;
+    req.m_stateBits=bits;
+    req.m_30=Unk_At<float>(damage,16);
+    switch(type) {
+    case 0:
+        if(!material) material=0x4f62cd9d;
+        direction();
+        req.m_20=Unk_At<Unk_Vec4>(attack,0xc0);
+        req.m_45=Unk_At<U8>(attack,0x9b4)&1;
+        field263<U8>(&req,0x46)=Unk_At<U8>(attack,0x9b5)&1;
+        req.m_34=Unk_At<U32>(npc,0x1040)?strength():1.f;
+        if(kind>=1 && kind<=3) req.m_flags=1<<kind;
+        else if(kind==5) req.m_flags=1;
+        else if(kind==4) {
+            req.m_flags=0x400;
+            Unk_BoxedValue victim={npc->field_a8,0,3},other={source?source->field_a8:0,0,3},empty={};
+            sub_0777390(&g_1642b90,0xe1335d6e,&victim,&other,&empty,&empty);
+        }
+        if(Unk_At<U32>(attack,0xa0)==0xb46b5641) req.m_flags=0x10;
+        if(Unk_At<U8>(damage,13) || Unk_At<I32>(npc,0xfb4)==GetContextProcess()->field_b0->m_frame) {
+            req.m_stateBits|=0x800000;
+            if(Unk_At<I32>(npc,0xc94)==GetContextProcess()->field_b0->m_frame) req.m_stateBits|=0x1000000;
+        } else if(Unk_At<U8>(damage,12)) req.m_stateBits|=0x400000;
+        if(Unk_At<U8>(attack,0x9b5)&2) req.m_flags=0x2000;
+        if(dead) onDeath();
+        else {
+            handled=submit();
+            if(!(screen && friendly)) {
+                if(kind==4) {
+                    FactEntry entries[16];
+                    FactDictionary facts{entries,16,0};
+                    fact263(facts,0xb01c028e,npc->field_a8);
+                    fact263(facts,0xcec1933b,Unk_At<U32>(attack,0xa0));
+                    sub_0016fc0(g_1565d90,0x8493e8b5,&facts,&g_16207d0,nullptr);
+                } else {
+                    NpcAndNearestAlly selector(npc,0,0,0);
+                    sub_00173a0(g_1565d90,0xb7612e02,&selector,nullptr,nullptr);
+                }
+            }
+        }
+        break;
+    case 1:
+        direction();
+        attached();
+        req.m_20.m-=req.m_dir.m*_mm_set1_ps(sub_0870f40(npc,false));
+        req.m_34=strength();
+        req.m_flags=0x800;
+        if(dead) onDeath();
+        else handled=submit();
+        break;
+    case 2: {
+        attached();
+        U32 mode=Unk_At<U32>(attack,0x8f0);
+        auto pos=mode==4?Unk_At<Unk_Vec4>(attack,0x880):field263<BoundFrame>(attack,0x890).GetLocatorWs().m_pos;
+        auto d=req.m_20.m-pos.m;
+        req.m_dir=UnkV_NormalizeOr(d,UnkV_Dot3(d,d),_mm_setzero_ps());
+        req.m_20.m-=req.m_dir.m*_mm_set1_ps(sub_0870f40(npc,false));
+        U32 level=Unk_At<U32>(attack,0x8f4);
+        if(level<2) break;
+        auto settings=LookupPointer(Unk_At<U32>(attack,0x87c));
+        bool strong=settings && Unk_At<U8>(settings,24);
+        if(level>=3 && level<=5) {
+            if(mode==1) sub_0017270(g_1565d90,0x1c5d208b,(const U8*)npc,nullptr,&g_16207d0,nullptr);
+            req.m_flags=strong?0x100:0x40;
+        } else req.m_flags=strong?0x200:0x80;
+        req.m_34=strength();
+        if(dead) {
+            onDeath();
+            if(Unk_At<U8>(npc,0xcd0)&0x80) {
+                FactEntry entries[16];
+                FactDictionary facts{entries,16,0};
+                fact263(facts,0x733d2dc2,Unk_At<U32>(npc,0x4384));
+                NpcAndNearestAlly selector(npc,16,0,0);
+                sub_00173a0(g_1565d90,0xbe04f4fb,&selector,&facts,nullptr);
+            }
+        } else {
+            handled=submit();
+            if(!(screen && friendly))
+                RequestVox(npc,0x9772e20b,(const void*)sub_0104f80((NdGameObject*)npc,(NdGameObject*)source));
+        }
+        break;
+    }
+    case 3:
+        req.m_flags=0x1000;
+        direction();
+        req.m_20=Unk_At<Unk_Vec4>(attack,0xc0);
+        req.m_34=strength();
+        handled=submit();
+        break;
+    default:
+        RECON_ASSERT(false,"false","c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/ai/reaction/hit-reaction.cpp","DoHitReaction",0x1eb);
+        if(!special) call263<void>(subController(),0x100);
+    }
+    I32 frame=npc->field_b0->m_frame;
+    call263<void>(Unk_CtrlCall(Unk_Controllers(npc),0x60),0x120,&frame);
+    return dead || handled;
 }

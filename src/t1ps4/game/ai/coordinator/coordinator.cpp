@@ -13,13 +13,6 @@
 // CanBeMember (assert expression in coordinator-manager.cpp).  The class name Coordinator
 // follows the file name [I].  Everything else is a placeholder.
 //
-// Left out (not reconstructed, claims released):
-//   0x1e2700 vf_68 (1449 bytes): removes dead members, then sorts the role's ratings with the
-//            QuickSort template of corelib/util/bigsort.h (assert 'jstack <= (I32)bufferSize',
-//            ScopedTempAllocator buffer) inlined; the template is not reconstructed yet.
-//   0x1e2580 the debug printer's printf (an inline of an unidentified shared header, 8 callers
-//            in other TUs; needs the lazily created g_1a7bc10 object of tu_1392.cpp, which has
-//            only a file-private declaration).  Declared in unk/ai-coordinator.h.
 #include <stddef.h>
 #include <stdint.h>
 
@@ -55,7 +48,7 @@ Coordinator::Coordinator(I32 numRoles, Unk_CoordinatorRole* pRoles, const char* 
 
 // @func 0x001e1d40 sym=_ZN11CoordinatorD0Ev
 
-// @func 0x001e1d20
+// @func 0x001e1d20 sym=_ZN11CoordinatorD2Ev
 Coordinator::~Coordinator()
 {
 }
@@ -366,4 +359,104 @@ bool Coordinator::sub_01e31f0(I32 role) const
 void* sub_01e3210()
 {
     return (U8*)g_156a480 + 0x48;
+}
+
+#include "unk/msg.h"
+#include <stdio.h>
+#include <stdarg.h>
+
+extern void* g_1a7bc10[];
+void sub_0ba5500(void*);
+
+
+// @func 0x001e2580
+void sub_01e2580(Unk_TextLinePrinter* printer, const Unk_DebugColor&, const char* fmt, ...)
+{
+    if (!printer->m_enabled)
+        return;
+
+    char line[512];
+    va_list args;
+    va_start(args, fmt);
+    vsprintf(line, fmt, args);
+    va_end(args);
+    printer->field_14 = 0;
+    bool upward = printer->field_04 != 0;
+    if (!g_1a7bc10[0]) {
+        Unk_AllocContext ctx{19};
+        PushAllocator(&ctx, "", 0, "");
+        void* metrics = ::operator new(0x30);
+        sub_0ba5500(metrics);
+        g_1a7bc10[0] = metrics;
+        PopAllocator();
+    }
+    const U16* size = (const U16*)((U8*)g_1a7bc10[0] + 0x1c);
+    float advance = (size[0] + size[1]) * printer->field_18;
+    printer->field_10 += upward ? -advance : advance;
+}
+
+
+// @func 0x001e2700
+void Coordinator::vf_68(I32 role)
+{
+    auto& record = m_pRoles[role];
+    for (I32 i = 0; i < record.m_numMembers;) {
+        if (!m_group.GetMember(record.m_members[i]))
+            record.m_members[i] = record.m_members[--record.m_numMembers];
+        else
+            ++i;
+    }
+    if (!record.m_pRatingInfo)
+        return;
+
+    // The base header leaves the pure virtual rating slot untyped.
+    using Rate = float (*)(Coordinator*, Process*, I32);
+    for (I32 i = 0; i < 8; ++i) {
+        auto& rating = record.m_pRatingInfo[i];
+        auto member = m_group.GetMember(rating.m_member);
+        rating.m_rating = member ? ((Rate)(*(void***)this)[0xa8/8])(this, member, role) : __FLT_MAX__;
+    }
+
+    // One median-of-three partition suffices for eight entries. Each partition
+    // then falls below the inlined quicksort's insertion-sort threshold.
+    auto a = record.m_pRatingInfo;
+    ScopedTempAllocator temp("", 0, "");
+    auto stack = new I32[16];
+    auto swap = [&](I32 i, I32 j) {
+        auto tmp = a[i];
+        a[i] = a[j];
+        a[j] = tmp;
+    };
+    swap(1, 3);
+    if (a[0].m_rating > a[7].m_rating) swap(0, 7);
+    if (a[1].m_rating > a[7].m_rating) swap(1, 7);
+    if (a[0].m_rating > a[1].m_rating) swap(0, 1);
+    auto pivot = a[1];
+    I32 left = 1, right = 7;
+    for (;;) {
+        do { ++left; } while (left <= right && a[left].m_rating < pivot.m_rating);
+        do { --right; } while (right >= left && a[right].m_rating > pivot.m_rating);
+        if (right < left)
+            break;
+        swap(left, right);
+    }
+    a[1] = a[right];
+    a[right] = pivot;
+
+    auto insertion = [&](I32 lo, I32 hi) {
+        for (I32 i = lo + 1; i <= hi; ++i) {
+            auto value = a[i];
+            I32 j = i;
+            while (j > 0 && a[j - 1].m_rating > value.m_rating) {
+                a[j] = a[j - 1];
+                --j;
+            }
+            a[j] = value;
+        }
+    };
+    bool deferLeft = 7 - left < right - 1;
+    stack[1] = deferLeft ? 0 : left;
+    stack[2] = deferLeft ? right - 1 : 7;
+    insertion(deferLeft ? left : 0, deferLeft ? 7 : right - 1);
+    insertion(stack[1], stack[2]);
 }
