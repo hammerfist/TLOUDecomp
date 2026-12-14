@@ -76,7 +76,9 @@ public:
     // destructor frees without a call [V 0xa6b880, 0xa6b8d0].
     virtual ~Unk_HkReferencedObject() {}
     virtual void vf_10();                                // 0x2bc1a0 [V vtable]
-    virtual void vf_18();                                // 0xe26a60 [V vtable]
+    // getClassType: the reflection class (hkClass) of the object; overridden by havokGraphicsShape /
+    // havokGraphicsBody, which return it in rax [V 0xcd0a10, 0xcd0b20] (opus-fin-1).
+    virtual const struct Unk_HkClass* vf_18();           // 0xe26a60 [V vtable]
 
     static void* operator new(size_t size)
     {
@@ -3907,5 +3909,133 @@ const char* sub_0926920(int32_t surface, const void* pTable, bool b);           
 
 // ---- collision-cast.cpp (TU 948): appended by opus-night for tu_0714.cpp ----
 void sub_09283c0(void* a0, uint64_t a1, uint64_t a2);   // 0x9283c0 empty
+
+// ---- opus-fin-1: havokGraphicsShape / havokGraphicsBody (TUs 1581-1582) ----
+// Class names from the library reflection records built by TUs 1581-1582 ('havokGraphicsShape',
+// 'havokGraphicsShape::JointLinkData', 'havokGraphicsBody') [N].  Library parts (hkClass
+// constructor, hkString::memCpy) are declared only.
+
+// Library reflection class, 0x50 bytes (consecutive objects 0x1b87bf0 / 0x1b87c40) [V].
+struct Unk_HkClass
+{
+    // 0xe275b0 (library): name, parent, object size, interfaces, enums, members, defaults,
+    // attributes, flags, version [V argument order 0xcd0289..0xcd02ed].
+    Unk_HkClass(const char* name, const Unk_HkClass* parent, int32_t objectSize, const Unk_HkClass** ifaces,
+                int32_t numIfaces, const void* enums, int32_t numEnums, const void* members, int32_t numMembers,
+                const void* defaults, const void* attributes, uint32_t flags, uint32_t version);
+    uint8_t pad_00[0x50];
+};
+extern Unk_HkClass g_1c08110;   // parent class of havokGraphicsShape (library) [V 0xcd0328]
+extern Unk_HkClass g_1c08190;   // parent class of havokGraphicsBody (library) [V 0xcd0c1f]
+
+// Type record (name, scoped name, finish/cleanup callbacks, vtable, size), 0x30 bytes [V 0xcd0220].
+struct Unk_HkTypeInfo
+{
+    Unk_HkTypeInfo(const char* name, const char* scopedName, void (*finish)(void*, int32_t),
+                   void (*cleanup)(void*), const void* vtable, size_t size);   // 0xcd0220 (TU 1581)
+    const char* m_name;
+    const char* m_scopedName;
+    void (*m_finish)(void*, int32_t);
+    void (*m_cleanup)(void*);
+    const void* m_vtable;
+    size_t      m_size;
+};
+
+// Tag of the constructor that only sets the vtable of an object loaded in place [I].
+struct Unk_HkFinishLoadedObjectFlag { int32_t m_finishing; };
+
+// Member records of the two reflected classes (.data.rel.ro of TU 1581: 3 records of 0x28 bytes at
+// 0x14f59f0, 1 at 0x14f5a70).  UNRESOLVED: the record layout is not reconstructed; declared as bytes.
+extern const uint8_t g_14f59f0[];
+extern const uint8_t g_14f5a70[];
+
+void sub_0e26690(void* dst, const void* src, int32_t bytes);   // 0xe26690 library memory copy [V 0xcd0802]
+
+// One joint link (0x30 bytes): id, translation, rotation [V 0xcd052d..0xcd0540].
+struct havokGraphicsShape_JointLinkData
+{
+    int32_t  m_id;            // +0x00 [V]
+    uint32_t pad_04[3];
+    __m128   m_translation;   // +0x10 [V]
+    __m128   m_rotation;      // +0x20 [V]
+};
+static_assert(sizeof(havokGraphicsShape_JointLinkData) == 0x30, "joint link stride");
+
+// Library array header (data, size, capacity | flags) [V 0xcd0511..0xcd0519].
+struct Unk_HkJointLinkArray
+{
+    havokGraphicsShape_JointLinkData* m_data;
+    int32_t m_size;
+    int32_t m_capacityAndFlags;   // bit 31: storage not owned
+};
+
+// vtable 0x14f5a98 (address point +0x10), 10 slots; object 0x28 bytes [V 0xcd03f4].
+class havokGraphicsShape : public Unk_HkReferencedObject
+{
+public:
+    explicit havokGraphicsShape(Unk_HkFinishLoadedObjectFlag) {}
+    havokGraphicsShape(int32_t id, const Unk_HkQTransform& xf);                            // 0xcd04c0
+    havokGraphicsShape(const havokGraphicsShape* const* shapes, const Unk_HkQTransform* xfs,
+                       int32_t count);                                                     // 0xcd0550
+    virtual ~havokGraphicsShape();                       // 0xcd0850 / D0 0xcd08b0
+    virtual const Unk_HkClass* vf_18();                  // 0xcd0a10
+    virtual int32_t vf_20();                             // 0xcd0a20 (also in vtables 0x14fc020, 0x14ff920)
+    virtual int32_t vf_28();                             // 0xcd0a30
+    virtual void    vf_30();                             // 0xcd0a40
+    virtual void    vf_38();                             // 0xcd0a50
+    virtual int32_t vf_40();                             // 0xcd0a60
+    virtual void    vf_48();                             // 0xcd0a70
+
+    // +0x0c: byte in the base's tail padding (0 / 1 from the two constructors) [V 0xcd04f1, 0xcd059c].
+    uint8_t& Field0c() { return *(uint8_t*)&pad_0c; }
+
+    int32_t              field_10;      // +0x10 0 or the number of merged shapes [V 0xcd04f9, 0xcd05bf]
+    uint32_t             pad_14;
+    Unk_HkJointLinkArray m_jointLinks;  // +0x18 [N member record 0x14f5a70 -> JointLinkData]
+};
+
+// vtable 0x14f5af8 (address point +0x10), 18 slots; object 0x18 bytes [V 0xcd044a].
+class havokGraphicsBody : public Unk_HkReferencedObject
+{
+public:
+    explicit havokGraphicsBody(Unk_HkReferencedObject* shape);   // 0xcd0930
+    virtual ~havokGraphicsBody();                        // 0xcd0a80 / D0 0xcd0ac0
+    virtual const Unk_HkClass* vf_18();                  // 0xcd0b20
+    virtual Unk_HkReferencedObject* vf_20();             // 0xcd0b30 the shape
+    virtual void    vf_28();                             // 0xcd0b40
+    virtual void    vf_30();                             // 0xcd0b50
+    virtual void    vf_38();                             // 0xcd0b60 (also in vtable 0x14ff9a0)
+    virtual int32_t vf_40();                             // 0xcd0b70 -1 (also in vtable 0x14ff9a0)
+    virtual void    vf_48();                             // 0xcd0b80
+    virtual void    vf_50();                             // 0xcd0b90
+    virtual void    vf_58();                             // 0xcd0ba0
+    virtual int32_t vf_60();                             // 0xcd0bb0
+    virtual int32_t vf_68();                             // 0xcd0bc0
+    virtual void    vf_70();                             // 0xcd0bd0
+    virtual void    vf_78();                             // 0xcd0be0
+    virtual void    vf_80();                             // 0xcd0bf0
+    virtual void    vf_88();                             // 0xcd0c00
+
+    Unk_HkReferencedObject* m_shape;   // +0x10 referenced [V 0xcd095e, 0xcd0aa0]
+};
+
+// Graphics factory installed into the destruction world by sub_0912c90 (destruction.cpp, which
+// writes the vtable vt_014f5b98 directly).  vtable 0x14f5b98 (address point +0x10), 13 slots.
+class Unk_14f5b98 : public Unk_HkReferencedObject
+{
+public:
+    virtual ~Unk_14f5b98();                              // 0xcd0970 / D0 0xcd0980
+    virtual void    vf_20();                             // 0xcd09c0
+    virtual void    vf_28();                             // 0xcd09d0
+    virtual int32_t vf_30();                             // 0xcd09e0
+    virtual havokGraphicsShape* vf_38(const havokGraphicsShape* const* shapes, const Unk_HkQTransform* xfs,
+                                      int32_t count);    // 0xcd03d0
+    virtual havokGraphicsBody*  vf_40(Unk_HkReferencedObject* shape);   // 0xcd0430
+    virtual void    vf_48();                             // 0xcd04a0
+    virtual void    vf_50();                             // 0xcd04b0
+    virtual void    vf_58();                             // 0xcd09f0
+    virtual void    vf_60();                             // 0xcd0a00
+};
+// ---- end opus-fin-1 ----
 
 #endif // UNK_NDPHYS_H

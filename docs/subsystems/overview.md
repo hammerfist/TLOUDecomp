@@ -755,7 +755,8 @@ string, so the same technique should name a large share of the engine.
 
 * `unknown` (5 TUs, 9.5 KB): 1536 (one 3 KB function, referenced only from a
   data slot), 1581-1582 (`havokGraphicsShape` / `havokGraphicsBody` reflection
-  data, built without the stack protector, so probably Naughty Dog code),
+  data, built without the stack protector, so probably Naughty Dog code;
+  reconstructed in `src/unsorted/tu_1581.cpp` and `tu_1582.cpp`),
   1583-1584 (leaf trig helpers called from ndlib, gamelib and game).
 * 229 TUs (620 KB) are low confidence. The largest: TU 1588 (`sdk/gpuaddress`,
   34 KB), TU 1 (`game`, 23 KB), TU 118 (`game/ai/simple`, 22 KB), TU 1345

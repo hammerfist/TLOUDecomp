@@ -43761,6 +43761,56 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0c8a0f0,,,,corelib/memory,src/unsorted/tu_1535.cpp,reconstructed,compiles,medium,pending7,"Memory TLS accessors for allocator stack, context ID, file, line and function. Slot offsets from relro and types inferred from corelib-memory.h.",2026-12-13T23:44:04
 0x0c8a110,,,,corelib/memory,src/unsorted/tu_1535.cpp,reconstructed,compiles,medium,pending7,"Memory TLS accessors for allocator stack, context ID, file, line and function. Slot offsets from relro and types inferred from corelib-memory.h.",2026-12-13T23:44:04
 0x0c8a130,,,,corelib/memory,src/unsorted/tu_1535.cpp,reconstructed,compiles,medium,pending7,"Memory TLS accessors for allocator stack, context ID, file, line and function. Slot offsets from relro and types inferred from corelib-memory.h.",2026-12-13T23:44:04
+0x0cd01f0,,,,gamelib/ndphys,src/unsorted/tu_1581.cpp,reconstructed,compiles,,opus-fin-1,,2026-12-14T11:11:30
+0x0cd0200,,,,gamelib/ndphys,src/unsorted/tu_1581.cpp,reconstructed,compiles,,opus-fin-1,,2026-12-14T11:11:30
+0x0cd0210,,,,gamelib/ndphys,src/unsorted/tu_1581.cpp,reconstructed,compiles,,opus-fin-1,,2026-12-14T11:11:30
+0x0cd0220,,,,gamelib/ndphys,src/unsorted/tu_1581.cpp,reconstructed,compiles,,opus-fin-1,,2026-12-14T11:11:30
+0x0cd0240,,,,gamelib/ndphys,src/unsorted/tu_1581.cpp,reconstructed,compiles,,opus-fin-1,,2026-12-14T11:11:30
+0x0cd0250,,,,gamelib/ndphys,src/unsorted/tu_1581.cpp,reconstructed,compiles,,opus-fin-1,,2026-12-14T11:11:30
+0x0cd0260,,,,gamelib/ndphys,src/unsorted/tu_1581.cpp,reconstructed,compiles,,opus-fin-1,,2026-12-14T11:11:30
+0x0cd0270,,,,gamelib/ndphys,src/unsorted/tu_1581.cpp,reconstructed,compiles,,opus-fin-1,,2026-12-14T11:11:30
+0x0cd0280,,,,gamelib/ndphys,src/unsorted/tu_1581.cpp,reconstructed,compiles,,opus-fin-1,,2026-12-14T11:11:30
+0x0cd03d0,,,,gamelib/ndphys,src/unsorted/tu_1582.cpp,reconstructed,compiles,,opus-fin-1,,2026-12-14T11:11:30
+0x0cd0430,,,,gamelib/ndphys,src/unsorted/tu_1582.cpp,reconstructed,compiles,,opus-fin-1,,2026-12-14T11:11:30
+0x0cd04a0,,,,gamelib/ndphys,src/unsorted/tu_1582.cpp,reconstructed,compiles,,opus-fin-1,,2026-12-14T11:11:30
+0x0cd04b0,,,,gamelib/ndphys,src/unsorted/tu_1582.cpp,reconstructed,compiles,,opus-fin-1,,2026-12-14T11:11:30
+0x0cd04c0,havokGraphicsShape::havokGraphicsShape(int),string-evidence,,gamelib/ndphys,src/unsorted/tu_1582.cpp,reconstructed,compiles,,opus-fin-1,"class name from the library reflection record strings 'havokGraphicsShape' / 'havokGraphicsBody' built by TUs 1581-1582 (0xcd032f, 0xcd0c26)",2026-12-14T11:11:37
+0x0cd0550,havokGraphicsShape::havokGraphicsShape(merge),string-evidence,,gamelib/ndphys,src/unsorted/tu_1582.cpp,reconstructed,compiles,,opus-fin-1,"class name from the library reflection record strings 'havokGraphicsShape' / 'havokGraphicsBody' built by TUs 1581-1582 (0xcd032f, 0xcd0c26)",2026-12-14T11:11:37
+0x0cd0850,havokGraphicsShape::~havokGraphicsShape,string-evidence,,gamelib/ndphys,src/unsorted/tu_1582.cpp,reconstructed,compiles,,opus-fin-1,"class name from the library reflection record strings 'havokGraphicsShape' / 'havokGraphicsBody' built by TUs 1581-1582 (0xcd032f, 0xcd0c26)",2026-12-14T11:11:38
+0x0cd08b0,,,,gamelib/ndphys,src/unsorted/tu_1582.cpp,reconstructed,compiles,,opus-fin-1,,2026-12-14T11:11:30
+0x0cd0930,havokGraphicsBody::havokGraphicsBody,string-evidence,,gamelib/ndphys,src/unsorted/tu_1582.cpp,reconstructed,compiles,,opus-fin-1,"class name from the library reflection record strings 'havokGraphicsShape' / 'havokGraphicsBody' built by TUs 1581-1582 (0xcd032f, 0xcd0c26)",2026-12-14T11:11:38
+0x0cd0970,,,,gamelib/ndphys,src/unsorted/tu_1582.cpp,reconstructed,compiles,,opus-fin-1,,2026-12-14T11:11:30
+0x0cd0980,,,,gamelib/ndphys,src/unsorted/tu_1582.cpp,reconstructed,compiles,,opus-fin-1,,2026-12-14T11:11:30
+0x0cd09c0,,,,gamelib/ndphys,src/unsorted/tu_1582.cpp,reconstructed,compiles,,opus-fin-1,,2026-12-14T11:11:30
+0x0cd09d0,,,,gamelib/ndphys,src/unsorted/tu_1582.cpp,reconstructed,compiles,,opus-fin-1,,2026-12-14T11:11:30
+0x0cd09e0,,,,gamelib/ndphys,src/unsorted/tu_1582.cpp,reconstructed,compiles,,opus-fin-1,,2026-12-14T11:11:30
+0x0cd09f0,,,,gamelib/ndphys,src/unsorted/tu_1582.cpp,reconstructed,compiles,,opus-fin-1,,2026-12-14T11:11:30
+0x0cd0a00,,,,gamelib/ndphys,src/unsorted/tu_1582.cpp,reconstructed,compiles,,opus-fin-1,,2026-12-14T11:11:30
+0x0cd0a10,,,,gamelib/ndphys,src/unsorted/tu_1582.cpp,reconstructed,compiles,,opus-fin-1,,2026-12-14T11:11:30
+0x0cd0a20,,,,gamelib/ndphys,src/unsorted/tu_1582.cpp,reconstructed,compiles,,opus-fin-1,,2026-12-14T11:11:30
+0x0cd0a30,,,,gamelib/ndphys,src/unsorted/tu_1582.cpp,reconstructed,compiles,,opus-fin-1,,2026-12-14T11:11:30
+0x0cd0a40,,,,gamelib/ndphys,src/unsorted/tu_1582.cpp,reconstructed,compiles,,opus-fin-1,,2026-12-14T11:11:30
+0x0cd0a50,,,,gamelib/ndphys,src/unsorted/tu_1582.cpp,reconstructed,compiles,,opus-fin-1,,2026-12-14T11:11:30
+0x0cd0a60,,,,gamelib/ndphys,src/unsorted/tu_1582.cpp,reconstructed,compiles,,opus-fin-1,,2026-12-14T11:11:30
+0x0cd0a70,,,,gamelib/ndphys,src/unsorted/tu_1582.cpp,reconstructed,compiles,,opus-fin-1,,2026-12-14T11:11:30
+0x0cd0a80,havokGraphicsBody::~havokGraphicsBody,string-evidence,,gamelib/ndphys,src/unsorted/tu_1582.cpp,reconstructed,compiles,,opus-fin-1,"class name from the library reflection record strings 'havokGraphicsShape' / 'havokGraphicsBody' built by TUs 1581-1582 (0xcd032f, 0xcd0c26)",2026-12-14T11:11:38
+0x0cd0ac0,,,,gamelib/ndphys,src/unsorted/tu_1582.cpp,reconstructed,compiles,,opus-fin-1,,2026-12-14T11:11:30
+0x0cd0b20,,,,gamelib/ndphys,src/unsorted/tu_1582.cpp,reconstructed,compiles,,opus-fin-1,,2026-12-14T11:11:30
+0x0cd0b30,,,,gamelib/ndphys,src/unsorted/tu_1582.cpp,reconstructed,compiles,,opus-fin-1,,2026-12-14T11:11:30
+0x0cd0b40,,,,gamelib/ndphys,src/unsorted/tu_1582.cpp,reconstructed,compiles,,opus-fin-1,,2026-12-14T11:11:30
+0x0cd0b50,,,,gamelib/ndphys,src/unsorted/tu_1582.cpp,reconstructed,compiles,,opus-fin-1,,2026-12-14T11:11:30
+0x0cd0b60,,,,gamelib/ndphys,src/unsorted/tu_1582.cpp,reconstructed,compiles,,opus-fin-1,,2026-12-14T11:11:30
+0x0cd0b70,,,,gamelib/ndphys,src/unsorted/tu_1582.cpp,reconstructed,compiles,,opus-fin-1,,2026-12-14T11:11:30
+0x0cd0b80,,,,gamelib/ndphys,src/unsorted/tu_1582.cpp,reconstructed,compiles,,opus-fin-1,,2026-12-14T11:11:30
+0x0cd0b90,,,,gamelib/ndphys,src/unsorted/tu_1582.cpp,reconstructed,compiles,,opus-fin-1,,2026-12-14T11:11:30
+0x0cd0ba0,,,,gamelib/ndphys,src/unsorted/tu_1582.cpp,reconstructed,compiles,,opus-fin-1,,2026-12-14T11:11:30
+0x0cd0bb0,,,,gamelib/ndphys,src/unsorted/tu_1582.cpp,reconstructed,compiles,,opus-fin-1,,2026-12-14T11:11:30
+0x0cd0bc0,,,,gamelib/ndphys,src/unsorted/tu_1582.cpp,reconstructed,compiles,,opus-fin-1,,2026-12-14T11:11:30
+0x0cd0bd0,,,,gamelib/ndphys,src/unsorted/tu_1582.cpp,reconstructed,compiles,,opus-fin-1,,2026-12-14T11:11:30
+0x0cd0be0,,,,gamelib/ndphys,src/unsorted/tu_1582.cpp,reconstructed,compiles,,opus-fin-1,,2026-12-14T11:11:30
+0x0cd0bf0,,,,gamelib/ndphys,src/unsorted/tu_1582.cpp,reconstructed,compiles,,opus-fin-1,,2026-12-14T11:11:30
+0x0cd0c00,,,,gamelib/ndphys,src/unsorted/tu_1582.cpp,reconstructed,compiles,,opus-fin-1,,2026-12-14T11:11:30
+0x0cd0c10,,,,gamelib/ndphys,src/unsorted/tu_1582.cpp,reconstructed,compiles,,opus-fin-1,,2026-12-14T11:11:30
 0x0cd0c90,,,,unknown,src/unsorted/tu_1583.cpp,reconstructed,compiles,medium,lead,"TU1583 SIMD matrix inverse, adjugate and broadcast determinant from repeated cyclic minor expansions and reciprocal refinement.",2026-12-14T00:46:54
 0x0cd0e50,,,,unknown,src/unsorted/tu_1583.cpp,reconstructed,compiles,medium,lead,"TU1583 SIMD matrix inverse, adjugate and broadcast determinant from repeated cyclic minor expansions and reciprocal refinement.",2026-12-14T00:46:54
 0x0cd0fc0,,,,unknown,src/unsorted/tu_1583.cpp,reconstructed,compiles,medium,lead,"TU1583 SIMD matrix inverse, adjugate and broadcast determinant from repeated cyclic minor expansions and reciprocal refinement.",2026-12-14T00:46:54
