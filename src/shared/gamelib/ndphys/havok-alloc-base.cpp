@@ -1037,6 +1037,37 @@ void sub_0917870(void* self) { DestroySystem(self); }
 // @func 0x009178b0
 void sub_09178b0(void* self) { DestroySystem(self); }
 
+// Constant and empty slots at 0x14e8158..0x14e81b0, also held by the library
+// vtables at 0x14f95c8../0x14f9688.. (no direct callers). They are
+// emitted in this TU, so they are kept here with an unused receiver.
+// UNRESOLVED: slot roles and any further (unused) arguments.
+// @func 0x009178f0
+uint32_t sub_09178f0(void*) { return 1; }
+
+// @func 0x00917900
+void sub_0917900(void*) {}
+
+// @func 0x00917910
+uint32_t sub_0917910(void*) { return 0; }
+
+// @func 0x00917920
+uint32_t sub_0917920(void*) { return 1; }
+
+// @func 0x00917930
+void sub_0917930(void*) {}
+
+// @func 0x00917940
+void sub_0917940(void*) {}
+
+// @func 0x00917950
+void sub_0917950(void*) {}
+
+// @func 0x00917960
+uint32_t sub_0917960(void*) { return 1; }
+
+// @func 0x00917970
+uint32_t sub_0917970(void*) { return 1; }
+
 // @func 0x00917980
 void sub_0917980(Unk_937Heap*) {}
 
@@ -1057,6 +1088,10 @@ void sub_09179d0(void*) {}
 
 // @func 0x009179e0
 int32_t sub_09179e0(void*, const void*, int32_t size) { return size; }
+
+// Empty slot at 0x14e8220, also held by five library vtables (0x14f92f8..).
+// @func 0x009179f0
+void sub_09179f0(void*) {}
 
 // @func 0x00917a00
 void sub_0917a00(const char* message, void*)

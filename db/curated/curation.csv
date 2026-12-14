@@ -31968,6 +31968,15 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0917860,,,,gamelib/ndphys,src/shared/gamelib/ndphys/havok-alloc-base.cpp,reconstructed,compiles,,phys9,,2026-12-12T16:46:47
 0x0917870,,,,gamelib/ndphys,src/shared/gamelib/ndphys/havok-alloc-base.cpp,reconstructed,compiles,,phys9,,2026-12-12T16:46:47
 0x09178b0,,,,gamelib/ndphys,src/shared/gamelib/ndphys/havok-alloc-base.cpp,reconstructed,compiles,,phys9,,2026-12-12T16:46:47
+0x09178f0,,,,,src/shared/gamelib/ndphys/havok-alloc-base.cpp,matched,byte-matched,,opus-fin-1,,2026-12-14T09:27:33
+0x0917900,,,,,src/shared/gamelib/ndphys/havok-alloc-base.cpp,matched,byte-matched,,opus-fin-1,,2026-12-14T09:27:33
+0x0917910,,,,,src/shared/gamelib/ndphys/havok-alloc-base.cpp,matched,byte-matched,,opus-fin-1,,2026-12-14T09:27:33
+0x0917920,,,,,src/shared/gamelib/ndphys/havok-alloc-base.cpp,matched,byte-matched,,opus-fin-1,,2026-12-14T09:27:33
+0x0917930,,,,,src/shared/gamelib/ndphys/havok-alloc-base.cpp,matched,byte-matched,,opus-fin-1,,2026-12-14T09:27:33
+0x0917940,,,,,src/shared/gamelib/ndphys/havok-alloc-base.cpp,matched,byte-matched,,opus-fin-1,,2026-12-14T09:27:33
+0x0917950,,,,,src/shared/gamelib/ndphys/havok-alloc-base.cpp,matched,byte-matched,,opus-fin-1,,2026-12-14T09:27:33
+0x0917960,,,,,src/shared/gamelib/ndphys/havok-alloc-base.cpp,matched,byte-matched,,opus-fin-1,,2026-12-14T09:27:33
+0x0917970,,,,,src/shared/gamelib/ndphys/havok-alloc-base.cpp,matched,byte-matched,,opus-fin-1,,2026-12-14T09:27:33
 0x0917980,,,,gamelib/ndphys,src/shared/gamelib/ndphys/havok-alloc-base.cpp,reconstructed,compiles,,phys9,,2026-12-12T16:46:47
 0x0917990,,,,gamelib/ndphys,src/shared/gamelib/ndphys/havok-alloc-base.cpp,reconstructed,compiles,,phys9,,2026-12-12T16:46:47
 0x09179a0,,,,gamelib/ndphys,src/shared/gamelib/ndphys/havok-alloc-base.cpp,reconstructed,compiles,,phys9,,2026-12-12T16:46:47
@@ -31975,6 +31984,7 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x09179c0,,,,gamelib/ndphys,src/shared/gamelib/ndphys/havok-alloc-base.cpp,reconstructed,compiles,,phys9,,2026-12-12T16:46:47
 0x09179d0,,,,gamelib/ndphys,src/shared/gamelib/ndphys/havok-alloc-base.cpp,reconstructed,compiles,,phys9,,2026-12-12T16:46:47
 0x09179e0,,,,gamelib/ndphys,src/shared/gamelib/ndphys/havok-alloc-base.cpp,reconstructed,compiles,,phys9,,2026-12-12T16:46:47
+0x09179f0,,,,,src/shared/gamelib/ndphys/havok-alloc-base.cpp,matched,byte-matched,,opus-fin-1,,2026-12-14T09:27:33
 0x0917a00,,,,gamelib/ndphys,src/shared/gamelib/ndphys/havok-alloc-base.cpp,reconstructed,compiles,,phys9,,2026-12-12T16:46:47
 0x0917a70,,,,gamelib/ndphys,src/shared/gamelib/ndphys/havok-alloc-base.cpp,reconstructed,compiles,,phys9,,2026-12-12T16:46:47
 0x0917ae0,,,,gamelib/ndphys,src/unsorted/tu_0938.cpp,reconstructed,compiles,medium,phys8,,2026-12-12T17:32:13
@@ -32002,6 +32012,7 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0919da0,,,,gamelib/ndphys,src/unsorted/tu_0938.cpp,reconstructed,compiles,medium,phys8,,2026-12-12T17:32:13
 0x0919db0,,,,gamelib/ndphys,src/unsorted/tu_0938.cpp,reconstructed,compiles,medium,phys8,,2026-12-12T17:32:13
 0x0919df0,,,,gamelib/ndphys,src/unsorted/tu_0938.cpp,reconstructed,compiles,medium,phys8,,2026-12-12T17:32:13
+0x0919e00,,,,,src/unsorted/tu_0938.cpp,matched,byte-matched,,opus-fin-1,,2026-12-14T09:27:33
 0x0919e10,,,,gamelib/ndphys,src/shared/gamelib/ndphys/composite-body.cpp,reconstructed,compiles,medium,phys10,"TU939 game-side composite body initialization and teardown, joint maps, animation pose, cloth, movement and constraints. Private layouts and some call signatures inferred. Compile validation only.",2026-12-12T17:38:34
 0x0919e60,,,,gamelib/ndphys,src/shared/gamelib/ndphys/composite-body.cpp,reconstructed,compiles,medium,phys10,"TU939 game-side composite body initialization and teardown, joint maps, animation pose, cloth, movement and constraints. Private layouts and some call signatures inferred. Compile validation only.",2026-12-12T17:38:34
 0x0919ed0,,,,gamelib/ndphys,src/shared/gamelib/ndphys/composite-body.cpp,reconstructed,compiles,medium,phys10,"TU939 game-side composite body initialization and teardown, joint maps, animation pose, cloth, movement and constraints. Private layouts and some call signatures inferred. Compile validation only.",2026-12-12T17:38:34
@@ -32183,6 +32194,8 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0927820,,,,gamelib/ndphys,src/unsorted/tu_0947.cpp,reconstructed,compiles,high,physlead,Game contact callback listener. Pair order and flag updates verified. First three slots omitted as probable library code.,2026-12-12T16:54:50
 0x0927950,,,,gamelib/ndphys,src/unsorted/tu_0947.cpp,reconstructed,compiles,high,physlead,Game contact callback listener. Pair order and flag updates verified. First three slots omitted as probable library code.,2026-12-12T16:54:50
 0x0927a60,,,,gamelib/ndphys,src/unsorted/tu_0947.cpp,reconstructed,compiles,medium,lead,Game listener vtable address 14e8348 points at a single ret. Other two slots shared with Havok.,2026-12-13T23:38:43
+0x0927a70,,,,,src/unsorted/tu_0947.cpp,matched,byte-matched,,opus-fin-1,,2026-12-14T09:27:33
+0x0927a80,,,,,src/unsorted/tu_0947.cpp,matched,byte-matched,,opus-fin-1,,2026-12-14T09:27:33
 0x0927a90,,,,gamelib/ndphys,src/unsorted/tu_0947.cpp,reconstructed,compiles,high,physlead,Game contact callback listener. Pair order and flag updates verified. First three slots omitted as probable library code.,2026-12-12T16:54:50
 0x0927aa0,,,,gamelib/ndphys,src/unsorted/tu_0947.cpp,reconstructed,compiles,high,physlead,Game contact callback listener. Pair order and flag updates verified. First three slots omitted as probable library code.,2026-12-12T16:54:50
 0x0927ab0,,,,gamelib/ndphys,src/shared/gamelib/ndphys/collision-cast.cpp,reconstructed,compiles,medium,o55-gphys-6,role: kind tag ('R'/'S' + 'b'/'n') in a static buffer; build: MATCH* (3.8.1),2026-12-11T03:06:12
@@ -37022,7 +37035,9 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0a6b3d0,,,,ndlib/ndphys,src/shared/ndlib/ndphys/wind.cpp,reconstructed,compiles,,o55-gphys-5,"role: Unk_SphereWindField slot +0x20: wind vector at a point, linear falloff to radius; build: MISMATCH (scheduling, vmovups)",2026-12-09T19:18:18
 0x0a6b480,,,,ndlib/ndphys,src/shared/ndlib/ndphys/wind.cpp,reconstructed,compiles,,o55-gphys-5,role: Unk_WindPhantom complete destructor (jumps to library phantom dtor); build: MATCH*,2026-12-09T19:18:18
 0x0a6b490,,,,ndlib/ndphys,src/shared/ndlib/ndphys/wind.cpp,reconstructed,compiles,,o55-gphys-5,role: Unk_WindPhantom deleting destructor; build: MISMATCH (frame/TLS addressing),2026-12-09T19:18:18
+0x0a6b4d0,,,,,src/shared/ndlib/ndphys/wind.cpp,matched,byte-matched,,opus-fin-1,,2026-12-14T09:27:33
 0x0a6b4e0,,,,ndlib/ndphys,src/shared/ndlib/ndphys/wind.cpp,reconstructed,compiles,,o55-gphys-5,role: Unk_WindPhantom slot +0x48: overlap filter by owner user-data tag; build: MATCH* (3.8.1),2026-12-09T19:18:18
+0x0a6b560,,,,,src/shared/ndlib/ndphys/wind.cpp,matched,byte-matched,,opus-fin-1,,2026-12-14T09:27:33
 0x0a6b570,,,,ndlib/ndphys,src/shared/ndlib/ndphys/havok-cast-filter.cpp,reconstructed,compiles,,seralliser,havok-cast-filter.cpp (TU 1197): per-object copy of the header vsnprintf helper (unk/nd-tu-statics.h); uncalled,2026-12-09T13:20:23
 0x0a6b630,,,,ndlib/ndphys,src/shared/ndlib/ndphys/havok-cast-filter.cpp,reconstructed,compiles,,seralliser,havok-cast-filter.cpp (TU 1197): per-object copy of the header assert-print helper (unk/nd-tu-statics.h); uncalled,2026-12-09T13:20:23
 0x0a6b750,,,void Unk_CastCollisionFilter::Unk_CastCollisionFilter(),ndlib/ndphys,src/shared/ndlib/ndphys/havok-cast-filter.cpp,reconstructed,compiles,,seralliser,"role: cast filter default constructor: base ctor sub_0f381e0, vt 0x14ecfb8 (5 address points), parameter block defaults (mask -1, rest 0), m_type 4. Stack object 0x68 bytes in callers (0x938080)",2026-12-09T13:20:23

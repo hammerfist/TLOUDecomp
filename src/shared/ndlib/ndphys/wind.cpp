@@ -276,6 +276,11 @@ Unk_WindPhantom::~Unk_WindPhantom()
 {
 }
 
+// Constant slot (xor eax,eax; ret) held by vtables 0x14ecfa8, 0x150a4c0, 0x150a550, 0x150b810.
+// UNRESOLVED: slot role and argument list.
+// @func 0x00a6b4d0
+uint32_t sub_0a6b4d0(void*) { return 0; }
+
 // @func 0x00a6b4e0
 // Overlap filter: passes a body to the library only when the owner's user data (+0x18, tag in the
 // low two bits) is a game rigid body with flag 2 at +0xaf (tag 1) or a listener with byte +0xb1
@@ -306,3 +311,8 @@ void Unk_WindPhantom::vf_48(Unk_HkCollidable* pCollidable)
     }
     }
 }
+
+// Empty slot (a single 'ret') held by vtables 0x14ecf68 and 0x150a480.  No callers.
+// UNRESOLVED: slot role and argument list.
+// @func 0x00a6b560
+void sub_0a6b560(void*) {}

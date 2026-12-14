@@ -417,3 +417,8 @@ void sub_0918c20(Unk_WindowContext* win)
     if (g_1525c90[0x12] && HavokField<void*>(0xd0))
         sub_0917cd0(HavokField<void*>(0xd0),win,240,nullptr,0,false);
 }
+
+// Empty virtual slot (a single 'ret') emitted in this TU and shared by vtables 0x14e82d8, 0x14f97c0.., 0x1511be0.
+// No callers.  UNRESOLVED: slot role and any (unused) arguments beyond the receiver.
+// @func 0x00919e00
+void sub_0919e00(void*) {}
