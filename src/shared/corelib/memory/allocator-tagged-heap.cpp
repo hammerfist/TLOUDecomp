@@ -321,7 +321,7 @@ bool TaggedHeapAllocator::vf_80(U32 size, U32 align)
 // Deleting destructor (D0): base destructor sub_0c7e2e0, then operator delete
 // (sub_0c81050).  The class has no destructor body of its own; this stub records
 // the behaviour.  UNRESOLVED: vtable slot +0x00 (complete destructor) holds 0x80f0.
-static void sub_0c7b760(TaggedHeapAllocator* pThis)
+void sub_0c7b760(TaggedHeapAllocator* pThis)   // external linkage so the unreferenced stub is emitted
 {
     pThis->~TaggedHeapAllocator();
     sub_0c81050(pThis);

@@ -56,7 +56,7 @@ Unk_AllocatorPool_14f47b0::~Unk_AllocatorPool_14f47b0()
 // same body with a normal call to sub_0c7e2e0, then `sub_0c81050(this)`.
 // It has no source of its own; this stub records the behaviour for the
 // consistency checker.  INFERRED from this use: sub_0c81050 is operator delete(void*).
-static void sub_0c7f3a0(Unk_AllocatorPool_14f47b0* pThis)
+void sub_0c7f3a0(Unk_AllocatorPool_14f47b0* pThis)   // external linkage so the unreferenced stub is emitted
 {
     pThis->~Unk_AllocatorPool_14f47b0();
     sub_0c81050(pThis);

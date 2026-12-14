@@ -29,7 +29,6 @@
 I32   sub_0844610(void* p);         // non-zero while the game runs [I]
 void* sub_0a74fc0();                // current clock (+0x10 frame)
 float GetProcessDeltaTime();
-float sub_0bc8b20(void* p);
 extern U8 g_1645528[2];             // camera-cut compensation enabled, per screen
 extern U8 g_164552a[2];             // camera-cut compensation forced, per screen
 extern U8 g_172db10[];              // per-screen camera records (0x2e0 bytes; +0x10 rotation)
@@ -365,10 +364,10 @@ const Unk_JoypadCommand* sub_07be4b0(Unk_PlayerJoypad* self, U32 cmdId)
 }
 
 // @func 0x007be4e0
-// INFERRED: command held, unless sub_0bc8b20(NULL) reports 1 (input blocked).
+// INFERRED: command held, unless sub_0bc8b20(0) reports 1 (input blocked).
 bool sub_07be4e0(Unk_PlayerJoypad* self, U32 cmdId, bool ignoreDisable)
 {
-    if (sub_0bc8b20(NULL) == 1.0f)
+    if (sub_0bc8b20(0) == 1.0f)   // index 0 (xor edi,edi) [V 0x7be4ee]; float sub_0bc8b20(int32_t) from unk/ndlib-util.h
         return false;
     sub_07be2c0(self);
     return sub_0a44b40(self->Pad(), cmdId, ignoreDisable);

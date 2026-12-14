@@ -20,7 +20,7 @@ Unk_StateRecord g_15f50f0;
 // @func 0x0051e180 sym=_ZN17ProcessWeaponBase6vf_750Ev
 // @func 0x0051e190 sym=_ZN17ProcessWeaponBase6vf_760Ev
 // @func 0x0051e1d0 sym=_ZN13ProcessWeapon6vf_778Ev
-// @func 0x0051e1e0 sym=_ZN13ProcessWeapon6vf_780Ev
+// @func 0x0051e1e0 sym=_ZN13ProcessWeapon6vf_780Ef
 
 class ProcessMountedWeapon : public ProcessWeapon {
 public:
