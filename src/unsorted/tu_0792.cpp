@@ -16,40 +16,14 @@
 Clock* sub_0a74fc0();                     // clock.cpp: clock of the context process
 U32    sub_0a0c410(void* pList);          // item count [I]
 void*  sub_0a0c420(void* pList, U32 i);   // item i [I]
-void*  sub_0a0c330(void* pList, U32 id);  // item by id [I]
-U32    sub_0a0c2a0(void* pList);          // list id [I]
+void*  sub_0a0c330(void* pList, U32 id) __asm__("_Z11sub_0a0c330PKvj");  // item by id [I]
+U32    sub_0a0c2a0(void* pList) __asm__("_Z11sub_0a0c2a0PKv");          // list id [I]
 U32    sub_09d4600(void* pItem);          // item type [I]
-U32    sub_09d4640(void* pItem);          // item symbol value [I]
+U32    sub_09d4640(void* pItem) __asm__("_Z11sub_09d4640PKv");          // item symbol value [I]
 bool   sub_0057bf0(U32 id);               // id still valid [I]
 extern bool g_1520670;                    // feature enable flag [I]
 
-struct Unk_RecentSlot   // 0x18 bytes
-{
-    I32   m_time;    // +0x00 clock frame of the last hit
-    U32   pad_04;
-    void* m_key;     // +0x08
-    U32   m_listId;  // +0x10
-    U32   m_value;   // +0x14 symbol value of item 0xb726ce12
-};
-
-class Unk_RecentKeys   // 0x190 bytes
-{
-public:
-    Unk_RecentKeys();
-    ~Unk_RecentKeys();
-    bool            sub_07b7280(void* pList, U32 value);
-    bool            sub_07b7300(void* pList, void* key, bool flag, bool b);
-    bool            sub_07b75f0(void* pList, bool b);
-    bool            sub_07b7680(void* pList);
-    Unk_RecentSlot* sub_07b7760(void* key);
-    Unk_RecentSlot* sub_07b7860();
-    void            sub_07b7880(void* key);
-
-    bool           m_enabled;    // +0x000
-    Unk_RecentSlot m_slots[16];  // +0x008
-    U8             m_next;       // +0x188 ring index
-    float          m_window;     // +0x18c seconds
-};
+#include "unk/recent-keys.h"
 
 static const U32 kTagType = 0x25666a68;
 

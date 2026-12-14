@@ -14,7 +14,6 @@
 // The classes are declared here because no other reconstructed file uses them yet;
 // move them to unk/ when TU 61 is reconstructed.
 //
-// Left out: ReadProductCode 0x9b0f50 (held by the lead, not part of this batch).
 #include "unk/nd-tu-statics.h"
 #include "unk/assert.h"
 #include "unk/process.h"    // U8..U64, g_1769bb0, sub_0a7d840
@@ -454,3 +453,33 @@ U32 Unk_14ea6a0::vf_08() { return 0; }
 U32 Unk_14ea6a0::vf_10() { return 0; }
 // @func 0x009b13c0
 U32 Unk_14ea6a0::vf_20() { return 0; }
+
+
+#include "unk/ndlib-io.h"
+#include <stdio.h>
+#include <string.h>
+// @func 0x009b0f50
+bool ReadProductCode(Unk_NdGameInfo* info,Unk_FileSystem* fs,char* titleId,U32 maxTitleId,char* product,int capacity) {
+    char path[1024];
+    snprintf(path,1023,"%s/sce_sys/nptitle.dat",info->field_118.field_d18);
+    path[1023]=0;
+    int fh;
+    if (fs->sub_0a489b0(path,&fh,0,0)>0) return false;
+    Unk_FileStat stat={};
+    fs->sub_0a48b00(fh,&stat);
+    int size=stat.field_00;
+    bool ok=false;
+    if (size>0) {
+        char data[1024];
+        int64_t count=0;
+        if (fs->sub_0a48c00(fh,data,size,&count,1,0)<=0 && count>=160) {
+            RECON_ASSERT(maxTitleId>=9,"s_productCodeSize <= maxNumTitleId",ND_GAME_INFO_FILE,"ReadProductCode",284);
+            strncpy(titleId,data+16,9);
+            titleId[9]=0;
+            strncpy(product,data+32,capacity);
+            ok=true;
+        }
+    }
+    fs->sub_0a48ab0(fh);
+    return ok;
+}

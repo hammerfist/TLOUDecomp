@@ -1,4 +1,4 @@
-// shared/src/ndlib/anim/anim-control.cpp (TU 1114, 0x9f8350..0x9fba83, 101 functions; 98 here).
+// shared/src/ndlib/anim/anim-control.cpp (TU 1114, 0x9f8350..0x9fba83, 101 functions).
 // Reconstruction by o55-ndanim-19.  Path from the assert strings (unique-cpp-path-string).
 //
 // The animation control: a 0x290-byte object (layout Unk_AnimCtrl in unk/anim-layer.h) that owns
@@ -22,10 +22,7 @@
 // Const lookups by id never check the type (0x9fab20, 0x9fab70, 0x9fabc0, 0x9fac90, 0x9face0,
 // 0x9fad30: six identical bodies).
 //
-// Not reconstructed here: 0x9fae40 (calls Unk_AnimControl::BeginStepInternal, a member of the
-// file-local class of anim-control-step.cpp that no header declares), 0x9faf50 (debug print with
-// a jump table over the layer types; its 0x9ce190 call contradicts the header declaration),
-// 0x9fb140 (1073-byte animation command generation).
+// BeginStep, debug printing and command generation reconstructed by pending5.
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
@@ -1423,3 +1420,123 @@ static void RegisterAnimControlTypes()
     __cxa_atexit((void (*)(void*))sub_0bebaa0, &g_172ac80, g_1520448);
 }
 static struct Unk_Init1114 { Unk_Init1114() { RegisterAnimControlTypes(); } } s_init1114;
+struct Unk_AnimCmdContext;
+void beginControlStep(void*,float) __asm__("_ZN15Unk_AnimControl17BeginStepInternalEf");
+void sub_0c85090(uint32_t,uint32_t);
+void sub_0c84c70(uint32_t,const char*,...);
+void sub_0c84610(uint32_t);
+void sub_0c84640(const char*,...);
+bool sub_0be8670(uint32_t,const uint32_t*);
+void sub_09e1040();
+void sub_0c1dd20();
+void sub_0c1e6c0();
+void sub_0a06ca0();
+void sub_09e13b0(Unk_AnimSimpleLayer*,Unk_AnimCmdList*,uint32_t,bool,const Unk_AnimCmdGenInfo*);
+void sub_09ce1a0(Unk_AnimStateLayer*,Unk_AnimCmdList*,uint32_t,void*,bool,void*,Unk_AnimData*);
+void sub_0c1dd30(AnimPoseLayer*,Unk_AnimCmdList*,void*,void*,bool);
+void sub_0c1e6d0(AnimSnapshotLayer*,Unk_AnimCmdList*,const Unk_AnimCmdContext*);
+void sub_0a06a80(AnimCmdGeneratorLayer*,Unk_AnimCmdList*,void*,void*,bool);
+
+
+// @func 0x009fae40
+void sub_09fae40(void* control,float dt)
+{
+    beginControlStep(control,dt);
+    AnimCtrl(control)->m_28a = 1;
+}
+
+// @func 0x009faf50
+void sub_09faf50(void* control, const Locator*, void* excluded, uint32_t channel)
+{
+    auto self = AnimCtrl(control);
+    sub_0c85090(channel,0xffffffff);
+    if (self->m_pActor) {
+        auto move = (float*)self->m_pInfo->m_p10;
+        auto goal = (float*)self->m_pInfo->m_p00;
+        sub_0c84c70(channel,"%s, Move Angle: %3.2f (%1.4f), Facing Diff: %3.2f, Dist to goal: %3.1f\n",
+                    *(const char* const*)self->m_pActor,move ? move[1] : 0,move ? move[2] : 0,
+                    move ? move[12] : 0,goal ? goal[1] : 0);
+    } else sub_0c84c70(channel,"AnimActor: (simple)\n");
+    for (unsigned i=0; i<self->m_numLayers; ++i) {
+        auto& e = self->m_pLayers[i];
+        if (!e.m_active || sub_0be8670(e.m_id,(uint32_t*)excluded)) continue;
+        // The shipping debug hooks ignore channel and priority. The state hook
+        // tail-calls vf_20 and does not consume the extra info pointer either.
+        switch (e.m_pLayer->m_type) {
+        case 1: sub_09e1040(); break;
+        case 2: sub_09ce190((Unk_AnimStateLayer*)e.m_pLayer); break;
+        case 4: sub_0c1dd20(); break;
+        case 8: sub_0c1e6c0(); break;
+        case 16: sub_0a06ca0(); break;
+        }
+    }
+}
+
+// @func 0x009fb140
+void sub_09fb140(void* control,void* output,void* context,uint32_t group)
+{
+    auto self = AnimCtrl(control);
+    auto list = (Unk_AnimCmdList*)output;
+    auto& countWord = *(uint32_t**)((char*)output+0x18);
+    auto emit = [&](uint16_t opcode,uint16_t size) {
+        unsigned index = list->m_numWords;
+        AnimCmdHeader(list->m_pWords,index,opcode,size);
+        list->m_numWords += size;
+        return list->m_pWords+index+1;
+    };
+    unsigned n = g_1524d10[0xc0] ? 1 :
+        sub_09bb0d0((const Unk_RsxSkel*)((Unk_AnimSkelInfo*)context)->m_28,group);
+    for (unsigned j=0; j<n; ++j) {
+        auto header = emit(3,3);
+        header[0] = j;
+        countWord = header+1;
+        *countWord = 1;
+        list->m_maxInstance = 0;
+        bool instance = false;
+        for (unsigned i=0; i<self->m_numLayers; ++i) {
+            auto& e = self->m_pLayers[i];
+            auto layer = e.m_pLayer;
+            if (g_1524d10[0xc0]) emit(0x19,2)[0] = layer->m_20;
+            if (!e.m_active || !layer->vf_20()) continue;
+            if (sub_09c6e20(layer)==2 && g_1524d10[0x30]) continue;
+            if (layer->m_20!=0x7339d08c && g_1524d10[0x32]) continue;
+            if (*(int32_t*)(g_1524d10+0x34)==int32_t(i)) {
+                sub_0c84610(2);
+                auto data = self->m_pAnimData;
+                auto handle = [&]() {
+                    return Unk_ProcessFromHandle((Unk_ProcessHandleRec*)data->m_hOwnerRec,data->m_hOwnerId);
+                };
+                const char* name = handle() ? handle()->vf_30() : "???";
+                sub_0c84640("%s: layer %s disabled\n",name,"");
+                continue;
+            }
+            switch (layer->m_type) {
+            case 1:
+                sub_09e13b0((Unk_AnimSimpleLayer*)layer,list,j,instance,(Unk_AnimCmdGenInfo*)context);
+                break;
+            case 2:
+                sub_09ce1a0((Unk_AnimStateLayer*)layer,list,j,self->m_pInfo->m_p00,instance,
+                            context,self->m_pAnimData);
+                break;
+            case 4:
+                sub_0c1dd30((AnimPoseLayer*)layer,list,context,(void*)(uintptr_t)j,instance);
+                break;
+            case 8:
+                sub_0c1e6d0((AnimSnapshotLayer*)layer,list,(Unk_AnimCmdContext*)context);
+                break;
+            case 16:
+                sub_0a06a80((AnimCmdGeneratorLayer*)layer,list,context,(void*)(uintptr_t)j,instance);
+                break;
+            default:
+                RECON_ASSERT(false,"false",ANIM_CONTROL_FILE,"CreateAnimCmds",0x518);
+                break;
+            }
+            instance = true;
+        }
+        if (!instance) emit(13,2)[0] = 0;
+        emit(4,1);
+        *countWord = list->m_maxInstance+1;
+        countWord = nullptr;
+        list->m_maxInstance = 0;
+    }
+}

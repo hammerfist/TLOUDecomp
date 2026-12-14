@@ -4,8 +4,7 @@
 // Cutscene utilities: the cutscene playback clock (frame / clip bookkeeping, Update) and
 // finders that walk the process tree for cutscene processes.
 //
-// Not reconstructed yet: 0x754f00 (capture settings defaults), 0x754f40 (clock init from
-// an animation), 0x7552d0 (clock snapshot), 0x7555e0 (temporary object construction).
+// Remaining clock and bootstrap functions reconstructed by pending8.
 //
 // Names with image evidence: Update (assert function name), m_frame, lastFrame, m_clip,
 // m_lastClip (assert text).  Other names are placeholders.
@@ -22,7 +21,7 @@ void* sub_0bc4820(void* pTable, uint32_t id);
 uint32_t sub_095a2f0(Process* p);
 Process* sub_0755730(Process* p);            // cutscene process cast [I]
 Process* sub_0959d90(Process* p);
-void* sub_0755d30(Process* p);               // nd-cutscene-controller.cpp
+Process* sub_0755d30(Process* p) __asm__("_ZN20NdCutsceneController11sub_0755d30Ev");               // nd-cutscene-controller.cpp
 
 // Cutscene playback clock.  Frames are floats; clips are groups of m_framesPerClip
 // frames. [V]
@@ -36,7 +35,7 @@ struct Unk_CutsceneClock
     uint32_t m_numFrames;       // +0x00
     uint32_t m_framesPerClip;   // +0x04
     float    m_frameRate;       // +0x08 [I]
-    uint32_t pad_0c;
+    float    m_mayaFrame;
     float    m_frame;           // +0x10
     float    m_prevFrame;       // +0x14 negative: none
     float    m_delta;           // +0x18 seconds [I]
@@ -296,4 +295,63 @@ void* sub_0755580()
     if (pController && *((const U8*)find.m_pResult + 0x40c))
         return pController;
     return NULL;
+}
+
+#include "unk/gl-748.h"
+
+
+// @func 0x00754f00
+void sub_0754f00(U8* settings)
+{
+    settings[0] = settings[1] = 1;
+    __builtin_memset(settings + 2, 0, 4);
+    *(U64*)(settings + 8) = 0;
+    *(const char**)(settings + 0x10) = "cutscene-captures";
+    *(U64*)(settings + 0x18) = 0;
+    *(U32*)(settings + 0x20) = 0;
+    __builtin_memset(settings + 0x24, 0xff, 12);
+}
+
+// @func 0x00754f40
+void sub_0754f40(Unk_CutsceneClock* c, const uint8_t* data)
+{
+    c->m_numFrames = *(const U32*)(data + 0x20);
+    c->m_framesPerClip = *(const U32*)(data + 0x28);
+    c->m_frameRate = *(const float*)(data + 0x2c);
+    c->m_mayaFrame = float(*(const U32*)(data + 0x30));
+    c->m_frame = c->m_prevFrame = 0.f;
+    c->m_lastClip = c->m_numFrames / c->m_framesPerClip;
+    c->m_clipChanged = c->m_wrapped = false;
+    __builtin_memset(&c->m_overflow, 0, 0x1c);
+    U32 span = c->m_numFrames - 1 - c->m_lastClip * c->m_framesPerClip;
+    c->m_lastClipScale = span ? float(c->m_framesPerClip) / float(span) : 0.f;
+
+    InitClock((U8*)c + 0x20, true);
+    *(const char**)((U8*)c + 0x58) = "Cutscene Clock";
+}
+
+// @func 0x007552d0
+void sub_07552d0(Unk_CutsceneClock* c, bool paused)
+{
+    U8* clock = (U8*)c + 0x20;
+    float delta = paused ? 0.f : c->m_delta;
+    *(I32*)(clock + 0x2c) = *(I32*)(clock + 0x10);
+    *(I32*)(clock + 0x10) = I32(c->m_frame / c->m_frameRate * 300.f);
+    *(float*)(clock + 0x18) = delta;
+    *(I32*)(clock + 0x1c) = I32(delta * 300.f);
+}
+
+// @func 0x007555e0
+void sub_07555e0()
+{
+    alignas(32) U8 controller[0x460], loader[0x100], scene[0x160], actor[0x400];
+    InitController(controller);
+    InitLoader(loader);
+    InitCutscene(scene);
+    InitActor(actor);
+    sub_07598e0();
+    DestroyDrawable(actor);
+    DestroyProcess(scene);
+    DestroyProcess(loader);
+    DestroyGameObject(controller);
 }

@@ -9,8 +9,7 @@
 // a weight that fades out as the two b joints move apart (0.2 .. 0.35), to the arm solver
 // sub_0a23390.  SolveArmIk runs the arm solver for both arms towards two given locators.
 //
-// Not reconstructed: sub_0a23390 (0xa23390, 3348 bytes, the two-bone arm solver: asinf, _FSin,
-// joint-chain setters).  It is declared below with the prototype its two callers show.
+// Two-bone arm solve added by pending5.
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
@@ -31,7 +30,7 @@ static const char s_file[] =
 // Joints of one arm, 8 bytes.  [V 0xa240d8, 0xa240f2, 0xa247ba]
 struct Unk_WeaponIkArm
 {
-    U8  pad_00[4];   // +0x00 read by sub_0a23390 only (UNRESOLVED)
+    I16 m_shoulder,m_elbow;
     I16 m_joint0;    // +0x04 skeleton joint (sign-extended)
     I16 m_joint1;    // +0x06 skeleton joint
 };
@@ -57,13 +56,13 @@ struct Unk_WeaponIkData
 struct Unk_ArmIkTarget
 {
     __m128 m_pos;      // +0x00 [V] translation of the final locator
-    __m128 m_10;       // +0x10 not written [V]
+    __m128 m_10;       // +0x10 wrist position output [V]
     float  m_weight;   // +0x20 [V]
     bool   m_flag;     // +0x24 [V] SolveWeaponIk false, SolveArmIk true (role UNRESOLVED)
 };
 
-// Same TU, not reconstructed.  Returns a value in eax that both callers ignore (type INFERRED).
-bool sub_0a23390(const Unk_ArmIkTarget* pTarget, const Unk_WeaponIkArm* pArm, Unk_JointChainBase* pChain,
+// Same TU.  Returns a value in eax that both callers ignore (type INFERRED).
+bool sub_0a23390(Unk_ArmIkTarget* pTarget, const Unk_WeaponIkArm* pArm, Unk_JointChainBase* pChain,
                  const Locator* pFinalLoc);   // 0xa23390
 
 // Lanes x, y, z finite (w ignored).
@@ -218,4 +217,122 @@ void SolveArmIk(Unk_JointChainBase* pChain, const void* pUnused, const Unk_Weapo
         if (pData->m_armWeight > 0.0f)
             sub_0a23390(&target, &pData->m_arms[i], pChain, &finalLocOs);
     }
+}
+
+#include <math.h>
+static inline __m128 ArmIk_NegYAxis(__m128 q)
+{
+    __m128 x = UnkV_Splat0(q), y = UnkV_Splat1(q), z = UnkV_Splat2(q), w = UnkV_Splat3(q);
+    __m128 a = _mm_sub_ps(_mm_mul_ps(x, y), _mm_mul_ps(w, z));
+    __m128 b = _mm_add_ps(_mm_mul_ps(y, z), _mm_mul_ps(w, x));
+    __m128 qq = _mm_mul_ps(q, q);
+    __m128 c = _mm_sub_ps(_mm_setzero_ps(), _mm_add_ps(UnkV_Splat0(qq), UnkV_Splat2(qq)));
+    __m128 r = _mm_unpackhi_ps(_mm_unpackhi_ps(a, b), c);
+    r = _mm_add_ps(_mm_add_ps(r, r), _mm_setr_ps(0.0f, 1.0f, 0.0f, 0.0f));
+    return _mm_sub_ps(_mm_setzero_ps(), r);
+}
+
+// v rotated by the unit quaternion q.
+static inline __m128 ArmIk_Rotate(__m128 q, __m128 v)
+{
+    __m128 t = _mm_sub_ps(_mm_mul_ps(_mm_permute_ps(v, 9), q), _mm_mul_ps(v, _mm_permute_ps(q, 9)));
+    __m128 t1 = _mm_permute_ps(t, 9);
+    __m128 a = _mm_mul_ps(UnkV_Splat3(q), t1);
+    __m128 b = _mm_sub_ps(_mm_mul_ps(q, _mm_permute_ps(t1, 9)), _mm_permute_ps(_mm_mul_ps(q, t), 9));
+    __m128 r = _mm_add_ps(a, _mm_permute_ps(b, 9));
+    return _mm_add_ps(v, _mm_add_ps(r, r));
+}
+
+// Shortest-arc rotation taking the unit direction `from` to `to`: identity when they are
+// (nearly) equal, (0, 1, 0, 0) when the cross product vanishes and they point apart.
+static inline __m128 ArmIk_ShortestArc(__m128 from, __m128 to)
+{
+    __m128 q = _mm_setr_ps(0.0f, 0.0f, 0.0f, 1.0f);
+    float dot = _mm_cvtss_f32(UnkV_HSum3(_mm_mul_ps(from, to)));
+    if (0.999999f > dot) {
+        __m128 c = _mm_sub_ps(_mm_mul_ps(from, _mm_permute_ps(to, 9)), _mm_mul_ps(_mm_permute_ps(from, 9), to));
+        __m128 cSq = UnkV_Splat0(UnkV_HSum3(_mm_permute_ps(_mm_mul_ps(c, c), 9)));
+        float len = _mm_cvtss_f32(UnkV_SafeSqrt(cSq));
+        if (len > 1e-5f) {
+            float h = dot * 0.5f;
+            float cw2 = h + 0.5f;
+            float cw = cw2 <= 0.0f ? 0.0f : sqrtf(cw2);
+            float sw2 = 0.5f - h;
+            float sw = sw2 <= 0.0f ? 0.0f : sqrtf(sw2);
+            __m128 v = _mm_mul_ps(_mm_permute_ps(c, 9), _mm_set1_ps(sw / len));
+            // (v.xyz, 1) then w replaced by cw, as the original shuffles do.
+            __m128 p = _mm_castpd_ps(_mm_blend_pd(_mm_castps_pd(v),
+                                                  _mm_castps_pd(_mm_setr_ps(0.0f, 0.0f, 0.0f, 1.0f)), 2));
+            __m128 v4 = _mm_shuffle_ps(p, _mm_shuffle_ps(v, p, 0xf6), 0x84);
+            __m128 cwv = _mm_permute_ps(_mm_set_ss(cw), 0x24);
+            q = _mm_shuffle_ps(v4, _mm_shuffle_ps(cwv, v4, 0xe7), 0x24);
+        } else if (0.0f > dot) {
+            q = _mm_setr_ps(0.0f, 1.0f, 0.0f, 0.0f);
+        }
+    }
+    return q;
+}
+static __m128 ArmUnit(__m128 v)
+{
+    return _mm_mul_ps(v,UnkV_RsqrtNR(UnkV_Dot3(v,v)));
+}
+
+static Locator ArmChild(const Locator& parent,const Locator& offset)
+{
+    return Locator(_mm_add_ps(parent.m_pos.m,UnkQ_Rotate(parent.m_rot.m,offset.m_pos.m)),
+                   UnkQ_Mul(parent.m_rot.m,offset.m_rot.m));
+}
+
+
+// @func 0x00a23390
+bool sub_0a23390(Unk_ArmIkTarget* target,const Unk_WeaponIkArm* arm,
+                  Unk_JointChainBase* chain,const Locator* finalLoc)
+{
+    int shoulder=arm->m_shoulder,elbow=arm->m_elbow,wrist=arm->m_joint0;
+    sub_0a17660(chain,shoulder);
+    auto elbowLs=*sub_0a17660(chain,elbow);
+    auto wristLs=*sub_0a17660(chain,wrist);
+    auto root=sub_0a176b0(chain,shoulder)->m;
+    auto mid=*(const Locator*)sub_0a176b0(chain,elbow);
+    auto tip=sub_0a176b0(chain,wrist)->m;
+    auto upper=_mm_sub_ps(mid.m_pos.m,root);
+    auto lower=_mm_sub_ps(tip,mid.m_pos.m);
+    auto goal=_mm_sub_ps(target->m_pos,root);
+    float u=_mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3(upper,upper)));
+    float l=_mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3(lower,lower)));
+    float t=_mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3(goal,goal)));
+    if(target->m_weight>0.5f&&(t>u+l||fabsf(u-l)>t)&&target->m_flag)return false;
+    float d=t<u+l?t:u+l;
+    float c=(u*u+l*l-d*d)/(2*u*l);
+    c=c<1?c:1;
+    c=c>-1?c:-1;
+    float sine=sqrtf(1-c*c);
+    if(sine!=sine)return false;
+    auto axis=ArmIk_NegYAxis(mid.m_rot.m);
+    float half=-0.5f*asinf(l*sine/d);
+    __m128 q=_mm_blend_ps(_mm_mul_ps(axis,_mm_set1_ps(sinf(half))),_mm_set1_ps(cosf(half)),8);
+    q=_mm_mul_ps(q,UnkV_RsqrtNR(UnkV_Dot4(q,q)));
+    auto upperGoal=ArmUnit(ArmIk_Rotate(q,ArmUnit(goal)));
+    Unk_Vec4 identity(_mm_setr_ps(0,0,0,1)),weight(_mm_set1_ps(target->m_weight));
+    auto blend=[&](Unk_Vec4 delta){return sub_0cd19b0(identity,delta,weight);};
+    auto change=blend(ArmIk_ShortestArc(ArmUnit(upper),upperGoal));
+    sub_0a189e0(chain,shoulder,change,true);
+    auto shoulderLs=*sub_0a17660(chain,shoulder);
+    mid=ArmChild(*(const Locator*)sub_0a176b0(chain,shoulder),elbowLs);
+    auto hand=ArmChild(mid,wristLs);
+    auto forearm=ArmUnit(_mm_sub_ps(hand.m_pos.m,mid.m_pos.m));
+    auto direction=ArmUnit(_mm_sub_ps(target->m_pos,mid.m_pos.m));
+    change=blend(ArmIk_ShortestArc(forearm,direction));
+    sub_0a189e0(chain,elbow,change,true);
+    elbowLs=*sub_0a17660(chain,elbow);
+    hand=ArmChild(*(const Locator*)sub_0a176b0(chain,elbow),wristLs);
+    auto correction=UnkQ_Mul(UnkQ_Conj(hand.m_rot.m),finalLoc->m_rot.m);
+    correction=_mm_mul_ps(correction,UnkV_RsqrtNR(UnkV_Dot4(correction,correction)));
+    auto rot=UnkQ_Mul(wristLs.m_rot.m,blend(correction).m);
+    wristLs.m_rot=_mm_mul_ps(rot,UnkV_RsqrtNR(UnkV_Dot4(rot,rot)));
+    target->m_10=hand.m_pos.m;
+    sub_0a19430(chain,shoulder,shoulderLs,true);
+    sub_0a19430(chain,elbow,elbowLs,true);
+    sub_0a19430(chain,wrist,wristLs,true);
+    return true;
 }

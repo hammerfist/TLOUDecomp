@@ -1,4 +1,4 @@
-// Reconstruction of TU 831 (0x7fde00..0x7ff218, 15 functions; partial, see "Not reconstructed").
+// Reconstruction of TU 831 (0x7fde00..0x7ff218, 15 functions).
 // Reconstruction by o55-glp-1.
 // No source-path string (no asserts).  The TU sits between gamelib/player/nd-player-collision.cpp
 // (TU 830) and the gamelib/region TUs (region-shared.cpp TU 833, region.cpp TU 834) and only
@@ -14,13 +14,6 @@
 // RegionEntered.  The notifications are sent only when m_bNotify is set.  Users: NdGameObject
 // (+0x2c8), the Listener of tu_0733.cpp, Player, the camera manager.
 //
-// Not reconstructed (claims released; UNRESOLVED):
-// * 0x7fde00, the constructor: unk/region.h declares it as a free function
-//   sub_07fde00(Unk_07fde00*, uint32_t, bool) (tu_0733.cpp calls it that way), but the code stores
-//   the vtable, i.e. it is a C++ constructor.  Proposal: declare Unk_07fde00(uint32_t id, bool b)
-//   and write the Listener's allocation as a new-expression.
-// * 0x7fe1f0 (1368 bytes, update with a position) and 0x7fe830 (1353 bytes): region queries and
-//   enter / exit bookkeeping over the region tables; left for later.
 #include <stddef.h>
 #include <stdint.h>
 
@@ -277,4 +270,128 @@ void Unk_RegionNodeList::sub_07ff100(int64_t delta, uintptr_t lo, uintptr_t hi)
     char* q = (char*)m_pNodes;
     if (q < (char*)hi && q >= (char*)lo && q)
         m_pNodes = (Unk_RegionNode*)(q + delta);
+}
+
+
+#include "unk/msg.h"
+inline void* operator new(size_t,void* p) noexcept { return p; }
+extern uint8_t g_1647395;
+
+// @func 0x007fde00
+void sub_07fde00(Unk_07fde00* p,uint32_t id,bool notify) {
+    new (p) Unk_07fde00;
+    p->m_id=id;
+    p->m_bNotify=notify;
+    auto& list=p->m_list;
+    list.m_active.m_pNext=list.m_active.m_pPrev=&list.m_active;
+    list.m_free.m_pNext=list.m_free.m_pPrev=&list.m_free;
+    list.m_numNodes=*(uint32_t*)((uint8_t*)g_1524a70.field_00+0x2fa4);
+    list.m_pNodes=new Unk_RegionNode[list.m_numNodes]();
+    for (uint32_t i=0;i<list.m_numNodes;++i) {
+        auto n=list.m_pNodes+i;
+        n->m_pNext=&list.m_free;
+        n->m_pPrev=list.m_free.m_pPrev;
+        n->m_pPrev->m_pNext=n;
+        list.m_free.m_pPrev=n;
+    }
+}
+static void stay831(Unk_07fde00* p,Unk_Region* region,const uint32_t* id) {
+    if (!p->m_bNotify || (g_1647395 && sub_0806ee0(region,0xd21293b8))) return;
+    sub_0806f50(region,0xf131b5e1,*id,1);
+    sub_07fed80(0xfd1c5374,region,*id);
+}
+static void overflow831(Unk_RegionNodeList& list,Unk_Region* region) {
+    sub_0c85090(2,0xffff0000);
+    sub_0c84610(2);
+    sub_0c84640("REGION CONTROL OVERFLOW for '%s'\n","");
+    sub_0c85090(2,~0u);
+    sub_0c84610(6);
+    sub_0c84a70("------------\nREGION CONTROL OVERFLOW for '%s':\n","");
+    for (auto link=list.m_active.m_pNext;link!=&list.m_active;link=link->m_pNext) {
+        auto r=NodeOf(link)->m_pRegion;
+        sub_0c84610(6);
+        sub_0c84a70("%s\n",r?(const char*)r->field_00:"<null>");
+    }
+    sub_0c84610(6);
+    sub_0c84a70("%s\n",(const char*)region->field_00);
+}
+struct Candidates831 { Unk_Region** regions; int count; };
+static const Candidates831* query831(Unk_07fde00* p,const Unk_Vec4* pos,uint32_t i) {
+    auto levels=*(Level***)((uint8_t*)g_1524a70.field_48+0x70);
+    return (const Candidates831*)sub_0799dd0(levels[i],pos,p->m_id);
+}
+static void update831(Unk_07fde00* p,const Unk_Vec4* previous,const Unk_Vec4* pos,
+                      NdGameObject* owner,bool filter,float radius,float margin,bool moving) {
+    auto& list=p->m_list;
+    auto id=owner?&owner->field_a8:&p->m_id;
+    for (auto link=list.m_active.m_pNext;link!=&list.m_active;) {
+        auto n=NodeOf(link);
+        link=link->m_pNext;
+        if (sub_08082b0(&n->m_level)) {
+            auto r=n->m_pRegion;
+            if (filter && !(r->m_flags&4)) continue;
+            if (sub_0807b90(r,pos,nullptr,false,false,nullptr,radius+margin)) {
+                if (moving) stay831(p,r,id);
+                continue;
+            }
+            ExitRegion(p,n,id);
+        }
+        FreeNode(&list,n);
+    }
+    uint32_t total=*(uint32_t*)((uint8_t*)g_1524a70.field_48+0x68);
+    for (uint32_t i=0;i<total;++i) {
+        auto candidates=query831(p,pos,i);
+        for (int j=0;j<candidates->count;++j) {
+            auto r=candidates->regions[j];
+            if (filter && !(r->m_flags&4)) continue;
+            if (!sub_0807b90(r,pos,nullptr,false,false,nullptr,radius)) continue;
+            if (sub_07fe1c0(p,r)) {
+                if (!moving) stay831(p,r,id);
+                continue;
+            }
+            auto link=list.m_free.m_pNext;
+            if (link==&list.m_free) {
+                if (!moving) overflow831(list,r);
+                continue;
+            }
+            link->m_pNext->m_pPrev=link->m_pPrev;
+            link->m_pPrev->m_pNext=link->m_pNext;
+            link->m_pNext=link->m_pPrev=nullptr;
+            sub_07fe750(NodeOf(link),p,r,owner);
+            link->m_pNext=list.m_active.m_pNext;
+            link->m_pPrev=link->m_pNext->m_pPrev;
+            link->m_pNext->m_pPrev=link;
+            link->m_pPrev->m_pNext=link;
+        }
+    }
+    if (!moving || !p->m_bNotify) return;
+    for (uint32_t i=0;i<total;++i) {
+        auto candidates=query831(p,pos,i);
+        for (int j=0;j<candidates->count;++j) {
+            auto r=candidates->regions[j];
+            switch (sub_0807d70(r,previous,pos,radius)) {
+            case 1:
+                sub_07fed80(0xf17aea1,r,p->m_id);
+                sub_0806f50(r,0x5b4bfb24,p->m_id,2);
+                RegionExited(r);
+                break;
+            case 2:
+                sub_0806f50(r,0x1157c38c,p->m_id,0);
+                sub_07fed80(0x26919b57,r,p->m_id);
+                RegionEntered(r);
+                break;
+            }
+        }
+    }
+}
+
+// @func 0x007fe1f0
+void sub_07fe1f0(Unk_07fde00* p,const float* pos,void* owner,uint32_t filter,float radius) {
+    update831(p,nullptr,(const Unk_Vec4*)pos,(NdGameObject*)owner,uint8_t(filter),radius,0,false);
+}
+
+// @func 0x007fe830
+void sub_07fe830(void* p,const void* previous,const Unk_Vec4* pos,NdGameObject* owner,
+                         uint32_t filter,float radius,float margin) {
+    update831((Unk_07fde00*)p,(const Unk_Vec4*)previous,pos,owner,uint8_t(filter),radius,margin,true);
 }

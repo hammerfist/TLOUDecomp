@@ -1,5 +1,5 @@
 // t1ps4/src/game/ai/characters/npc-stand-in.cpp (TU 161, 0x12cde0..0x12df95, 22 functions;
-// 21 reconstructed).  Reconstruction by o55-gai-13.  Path from the assert strings
+// 22 reconstructed).  Reconstruction by o55-gai-13.  Path from the assert strings
 // ('GetDrawControl()' in SetupAttachSystem, 'i == 0' in GetSimpleController).
 //
 // NpcStandIn (type record g_15784f0, vtable 0x1484a30, 0x700 bytes, parent Character): a
@@ -8,10 +8,6 @@
 // spawner (error 0xcf60003) and a spawner (0xcf60006), builds a targetable with 15 spots on fixed
 // attach points, then the prop control (error 0xcf10004 when it fails) with the prop set named by
 // spawn key 0xe3db0e62.  Slot +0x928 (new in this class) returns the prop of type 4.
-//
-// Not reconstructed (left out, claims released):
-//   0x12d580 SetupAttachSystem (vf_378, 2032 bytes: attach-system setup with constant locators and
-//            _FSin-built rotations; too large to reconstruct faithfully in this batch).
 //
 // Names with image evidence: NpcStandIn (type record, string-evidence), SetupAttachSystem and
 // GetSimpleController (assert function names).  Everything else is a placeholder.
@@ -71,11 +67,12 @@ public:
 
 // Game prop control of TU 219 (path-less; vtable 0x1495080, 0x60 bytes, constructor 0x1bddb0,
 // also used at 0x969d0 / 0xefb20).  Name UNRESOLVED.  Only what this TU calls.
+struct Unk_1495080;
+void sub_01bdff0(Unk_1495080*,void*,I32,bool);
 class Unk_PropControl1495080 : public Unk_PropControl
 {
 public:
     Unk_PropControl1495080();                                    // 0x1bddb0
-    void sub_01bdff0(const void* pSet, I32 a, bool b);           // 0x1bdff0 spawn the props of a set [I]
 
     I32 field_58;   // +0x58 [V 0x1bddde] -1
     U32 pad_5c;
@@ -95,6 +92,7 @@ public:
     virtual void vf_158();                                       // +0x158 0x12d3f0
     virtual U64  vf_258(U64 a1, U64 a2);                         // +0x258 0x12dd70 (Locator sret, see body)
     virtual U32  vf_260();                                       // +0x260 0x12de70
+    virtual void vf_378(U64); // SetupAttachSystem, 0x12d580
     virtual void vf_340();                                       // +0x340 0x12d3c0
     virtual U32  vf_5e0(U64 a1, U64 a2);                         // +0x5e0 0x12d320
     virtual U64  vf_660(U64 a1);                                 // +0x660 0x12de80 (Unk_Vec4 sret, see body)
@@ -174,7 +172,7 @@ I32 NpcStandIn::vf_60(Unk_ProcessSpawnInfo* pInfo)
     if (!m_props.Init(this, pSpawn, pSet != NULL))
         return 0xcf10004;
     m_props.sub_07a8840();
-    m_props.sub_01bdff0(pSet, -1, false);
+    sub_01bdff0((Unk_1495080*)&m_props, (void*)pSet, -1, false);
     m_animSimple.sub_0770a60(this, 0x7339d08c, false);
     return rc;
 }
@@ -404,3 +402,58 @@ static void RegisterTypes()
     __cxa_atexit((void (*)(void*))sub_0bebaa0, &g_15784f0, g_1520448);
 }
 static struct Unk_Init161 { Unk_Init161() { RegisterTypes(); } } s_init161;
+
+
+void* sub_07e05f0(Process*);
+I32 sub_07e00e0(Process*,U32);
+
+// @func 0x0012d580
+void NpcStandIn::vf_378(U64)
+{
+    using Vec=__m128;
+    RECON_ASSERT(sub_07e0050(this),"GetDrawControl()",NPC_STAND_IN_FILE,"SetupAttachSystem",0xd4);
+    sub_0a04e30((Unk_AttachSystem*)sub_07e05f0(this),28);
+    auto add=[&](U32 key,U32 joint){
+        Unk_AttachPointSpec point(key,joint?sub_07e00e0(this,joint):0);
+        sub_0a05200((Unk_AttachSystem*)sub_07e05f0(this),&point);
+    };
+    auto offset=[&](U32 key,U32 joint,Vec pos,Vec rotation){
+        Locator loc;
+        loc.m_pos.m=pos;
+        loc.m_rot.m=rotation;
+        Unk_AttachPointSpec point(key,sub_07e00e0(this,joint),loc);
+        sub_0a05200((Unk_AttachSystem*)sub_07e05f0(this),&point);
+    };
+    Vec identity=_mm_setr_ps(0,0,0,1);
+    Vec raised=_mm_setr_ps(0,0,0.07f,0);
+    auto tilt=[](float angle){
+        Vec q=_mm_setr_ps(__builtin_sinf(angle),0,0,__builtin_cosf(angle));
+        return q/_mm_sqrt_ps(_mm_set1_ps(q[0]*q[0]+q[3]*q[3]));
+    };
+    add(0x19d64d2a,0);
+    offset(0x9c4fb3b0,0x12249e7c,raised,identity);
+    offset(0xc41df4de,0x1f67b8a5,raised,identity);
+    add(0x4f62cd9d,0xb5afab6e);
+    add(0x5994133b,0xabe8fb6b);
+    offset(0x8e1d5eef,0xaf29e6dc,_mm_setzero_ps(),tilt(0.91629786f));
+    add(0x1ec37151,0x5c11c590);
+    add(0x879756d8,0x756e4e81);
+    add(0x3411880a,0x43cd3726);
+    add(0xf23d57ff,0x56f87b24);
+    add(0xc7ccd918,0x64819adf);
+    add(0xf336091c,0x57f325c7);
+    add(0xc6c787fb,0x658ac43c);
+    add(0x7141cb0e,0x0d9c305d);
+    add(0xc2c715dc,0x6051b77f);
+    add(0xce0d66d3,0x9ac23022);
+    add(0xbed82340,0xaf33bec5);
+    add(0x56b68bd7,0xf273a70c);
+    add(0x63470530,0xc00a46f7);
+    add(0x61a48e01,0x05fc3888);
+    add(0xe446a2ce,0xa7479ec2);
+    add(0xb1cfbb99,0x12249e7c);
+    add(0x9d7786d1,0x12249e7c);
+    add(0xcc286738,0x1f67b8a5);
+    add(0xad047a,0xaf29e6dc);
+    offset(0xf1a6ec92,0x12249e7c,raised,tilt(0.78539816f));
+}

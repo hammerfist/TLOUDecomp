@@ -22,7 +22,7 @@ using Edge = Unk_FeatureEdgeRef;
 using Filter = Unk_ProbeFilter28;
 Character* GetPlayer(int);
 void* operator new[](size_t);
-void sub_06e5780(Edge*, Job*, int*, Vec*, void*, void*, Filter, float);
+void sub_06e5780(Edge*, Job*, int*, Vec*, int, const Vec*, Filter, float) __asm__("_Z11sub_06e5780P18Unk_FeatureEdgeRefP11Unk_CastJobPiP8Unk_Vec4iPKS4_17Unk_FeatureFilterf");
 extern float g_15202f4; // [V] FLT_MAX, invalid rating
 struct Unk_EdgeCandidate566
 {
@@ -242,7 +242,7 @@ void sub_0582810(void* p, Candidate* c, Job* job, int* index, float scale)
     ++*index;
     Vec n(_mm_setzero_ps() - face);
     sub_05614f0(job, index, &pos, &n, nullptr, scale, 0.8f, 0.6f);
-    sub_06e5780(&c->edge, job, index, &pos, nullptr, nullptr, mask, scale);
+    sub_06e5780(&c->edge, job, index, &pos, 0, nullptr, mask, scale);
 }
 
 Candidate* sub_0580fd0(Candidate*, void*, Edge*, Vec*, Vec*, float);
@@ -418,7 +418,7 @@ int sub_0584990(void*) { return 1; }
 #define FINDER_FILE "c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/player/jumps/player-jump-target-finder.cpp"
 extern bool g_15f7845;
 Vec sub_0495300(const Vec*, const Edge*, bool);
-void sub_0788980(Unk_CatmullRom*, Vec*, int, int);
+float sub_0788980(Unk_CatmullRom*, Vec*, int, int);
 using Compare566 = int(*)(const Candidate*, const Candidate*);
 void sub_05849a0(Candidate*, int, Compare566, Candidate*, uint32_t);
 inline void* operator new(size_t, void* p) { return p; }
@@ -562,8 +562,8 @@ float sub_05818f0(void* p, Unk_CatmullRom* spline, Vec* direction, Vec* origin, 
     float excess;
     if (test(p, &last, &from, &dir, &excess, scale)) return FLT_MAX;
     Vec point(origin->m + _mm_set1_ps(scale) * vertical(1));
-    sub_0788980(spline, &point, 1, -1);
-    auto param = sub_0786e20(spline);
+    float splineParam=sub_0788980(spline, &point, 1, -1);
+    auto param = sub_0786e20(spline,splineParam);
     *out = sub_0786340(spline, param.m_segment, param.m_t);
     return distanceXZ(out->m - origin->m);
 }

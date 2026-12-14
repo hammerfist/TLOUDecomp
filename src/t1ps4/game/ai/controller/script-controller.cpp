@@ -1,5 +1,5 @@
 // t1ps4/src/game/ai/controller/script-controller.cpp (TU 199, 0x194700..0x1951a6, 38 functions;
-// 37 reconstructed here).  Reconstruction by o55-gctl-3.  Path from the assert strings of
+// 38 reconstructed here).  Reconstruction by o55-gctl-3 and pending2.  Path from the assert strings of
 // GetNpcScriptInfo (0x194830) and HookGetPluggableStateId (0x194930).
 //
 // The NPC script controllers: state-script animate objects (gamelib SsAnimate /
@@ -11,10 +11,6 @@
 // The overriders of controller slots +0x40 / +0x60 get new primary slots; their secondary
 // slots are thunks (0x194780, 0x1947b0, 0x194a80, 0x194ac0) that the compiler emits.
 //
-// Not reconstructed (claim released, see the report): 0x194cc0 (Unk_ScriptController::vf_70,
-// 768 bytes).  It returns bool (slot +0x70 of SsAnimate) and its last statement passes on the
-// result of sub_0872a20, which unk/ai-controller.h declares void; the declaration could not be
-// changed in this batch.
 #include <stddef.h>
 #include <stdint.h>
 
@@ -265,3 +261,54 @@ Unk_ScriptController::~Unk_ScriptController()
 
 // @func 0x00195160 sym=_ZN20Unk_ScriptController5vf_78Ev
 // (inline in the class: returns 1)
+
+
+#include "unk/ai-anim-controllers.h"
+
+bool sub_009a790(Unk_NavCharacter*,float);
+
+// @func 0x00194cc0
+bool Unk_ScriptController::vf_70()
+{
+    using namespace Unk_Ctrl;
+    auto owner=(Unk_NavCharacter*)GetOwner();
+    auto state=at<void*>(at<void*>(owner,0x610),8);
+    if (slot<bool>(at<void*>(state,0x18),0x60) || slot<bool>(owner,0x6c0)) return true;
+
+    auto params=m_request;
+    auto layer=(Unk_AnimStateLayer*)sub_075d840();
+    auto instance=layer?sub_09fbd50(layer):nullptr;
+    Unk_NavCharAnimNotify notify;
+    if (instance) {
+        sub_0874e20(&notify,at<U32>(instance,0x164));
+        notify.field_0c=instance->sub_09e2b40();
+    }
+    switch (params.field_34) {
+    case 4: case 5: case 18: case 19: case 20: case 21:
+        sub_009a790(owner,params.m_fadeOut);
+        break;
+    case 0: case 10: break;
+    case 2:
+        notify.m_mode=at<U32>(owner,0x668);
+        break;
+    default:
+        if (layer && (!instance || at<I32>(instance,0xf8)<0)) {
+            if (sub_08682a0(owner)!=sub_086a2e0(owner))
+                sub_086a250(owner,sub_086a2e0(owner),~0u);
+            sub_09ce110(layer,2);
+            float fadeOut=sub_075d400(&params);
+            Unk_AnimFadeParams fade;
+            fade.m_a0=0;
+            fade.m_a4=params.m_fadeOut;
+            fade.m_a8=fadeOut;
+            fade.m_c8=params.field_20;
+            fade.m_hasApRef=0;
+            fade.m_c9_9=0;
+            sub_09cd0d0(layer,0x5d2424dc,&fade);
+        }
+    }
+    // Expand 0x872a20 here. The shared declaration discards the result,
+    // but this caller forwards AL on both the null and tail-call paths.
+    auto ctrl=slot<void*>(at<void*>(owner,0x610),0x30);
+    return ctrl && slot<bool>(ctrl,0x1b8,&notify,"",0u,"");
+}

@@ -1,5 +1,5 @@
 // t1ps4/src/game/ai/controller/cinematic-controller.cpp (TU 192, 0x18ae30..0x18d985, 30 functions;
-// 23 reconstructed here).  Reconstruction by o55-gctl-2.  Path from the assert strings of
+// first 23 reconstructed here).  Reconstruction by o55-gctl-2.  Path from the assert strings of
 // UpdateStatus (0x18d6e0) and Enter (0x18c3b0).
 //
 // The NPC cinematic controller (class Unk_CinematicController in unk/ai-controller.h, name
@@ -9,10 +9,7 @@
 // channel (sub_008fec0 field_08 == 0), and notifies the character (m_notify) once the phase
 // reaches field_19c.
 //
-// Not reconstructed (claims released, see the report): slots +0x90 (0x18b320, 939 bytes), +0x98
-// (0x18b6f0, 2307 bytes), +0xa0 (0x18c000), +0xa8 (0x18c3b0 'Enter', 1972 bytes), +0xb0
-// (0x18cd30, 1309 bytes), +0xd0 (0x18c1f0: its stack record from sub_0866fb0 has no known size)
-// and +0xf8 (0x18d440).
+// Seven remaining animation entry/exit slots reconstructed by pending2.
 #include <stddef.h>
 #include <stdint.h>
 
@@ -341,4 +338,323 @@ Unk_CinematicController* sub_018d850()
 // Destructor: nothing of its own (D0 0x18d980 frees the object).
 Unk_CinematicController::~Unk_CinematicController()
 {
+}
+
+#include "unk/ai-anim-controllers.h"
+using namespace Unk_Ctrl;
+
+#include "unk/move-candidate.h"
+#include "unk/ndlib-util.h"
+struct Unk_SsManager;
+extern Unk_SsManager g_1642b90;
+void sub_0777390(Unk_SsManager*,U32,const Unk_BoxedValue*,const Unk_BoxedValue*,const Unk_BoxedValue*,const Unk_BoxedValue*);
+void* sub_0866fb0(void*,Unk_NavCharacter*);
+void sub_07d3810(U8*);
+U32 sub_07cedf0(void*,void*,void*,void*,U32);
+U32 sub_07cf4a0(void*,void*,void*,void*,U32);
+void sub_07cf060(void*,void*,void*,U32);
+class Unk_InteractNotifier;
+struct Unk_CapInteraction { float phase; U32 id; };
+// The shared TU 0x7ad600 consumes the first two arguments only. Both CAP
+// callers additionally supply the actor and a two-field interaction record.
+void capNotify(Unk_InteractNotifier*,Process*,Process*,const Unk_CapInteraction*)
+    __asm__("_Z11sub_07ad600P20Unk_InteractNotifierP7Process");
+
+static void capEvent(Unk_CinematicController* ctrl,U32 event,Process* actor,const Unk_ActionPack* pack)
+{
+    U32 id=at<U32>((void*)pack,0xb0);
+    Unk_BoxedValue a={actor->field_a8,0,3},b={id,0,3},empty={};
+    sub_0777390(&g_1642b90,event,&a,&b,&empty,&empty);
+    ctrl->sub_018af90(event,actor,id);
+}
+
+struct alignas(16) Unk_CapCandidate {
+    U8 bytes[0x100];
+    Unk_CapCandidate() { sub_07d37c0((Unk_MoveCandidate*)this); }
+    Locator locator() {
+        Unk_Mat44 mat;
+        for (int j=0;j<4;++j)
+            mat.row[j].m=_mm_blend_ps(at<Unk_Vec4>(this,0x80+16*j).m,_mm_set1_ps(j==3?1.f:0.f),8);
+        Locator loc;
+        sub_0cd1060(&loc.m_rot,mat);
+        loc.m_pos=mat.row[3];
+        return loc;
+    }
+};
+static Locator capRelative(const Locator& parent,const Locator& ws)
+{
+    Locator local;
+    local.m_pos.m=UnkQ_InvRotate(parent.m_rot.m,ws.m_pos.m-parent.m_pos.m);
+    local.m_rot.m=UnkQ_Mul(UnkQ_Conj(parent.m_rot.m),ws.m_rot.m);
+    return local;
+}
+static void capAlign(Unk_NavCharacter* npc,Unk_NavControl* nav,void* a,U32 skeleton,
+                     Unk_CapCandidate& chosen,BoundFrame& frame,Locator& loc)
+{
+    if (!nav) return;
+    auto* entry=sub_09f99e0(a,at<U32>(&chosen,0xc0));
+    bool mirror=at<U8>(at<void*>(&chosen,0xe8),0x1c)&0x20;
+    auto delta=at<Unk_Vec4>(npc,0x110).m-loc.m_pos.m;
+    float distance=sqrtf(dot(delta,delta));
+    Unk_Bitmap2dRay ray={};
+    _mm_storeu_ps(ray.origin,loc.m_pos.m);
+    _mm_storeu_ps(ray.dir,unit(delta,_mm_setzero_ps())*_mm_set1_ps(distance<1?distance:1));
+    nav->sub_089fa60(&ray);
+    if ((ray.result&0x7f)!=4) return;
+    auto& actor=at<BoundFrame>(npc,0xd0);
+    auto current=actor.GetLocatorWs();
+    const auto* parent=actor.GetParentSpace();
+    Locator ws,adjusted;
+    ws.m_pos.m=parent->m_pos.m+UnkQ_Rotate(parent->m_rot.m,loc.m_pos.m);
+    ws.m_rot.m=UnkQ_Mul(parent->m_rot.m,loc.m_rot.m);
+    sub_09dce40(skeleton,entry,&ws,&adjusted,mirror,at<float>(&chosen,0xe4));
+    float range=at<float>(sub_0869610((Character*)npc),0x50);
+    float d=dot(axisZ(ws.m_rot.m),axisZ(current.m_rot.m));
+    float angle=acosf(d<-1?-1:d>1?1:d);
+    auto diff=current.m_pos.m-ws.m_pos.m;
+    if (angle<3.14159265f && dot(diff,diff)<range*range) {
+        ws.m_rot=current.m_rot;
+        frame.SetLocatorWs(adjusted);
+        loc=capRelative(*parent,ws);
+    }
+}
+static bool resolveCap(Unk_CinematicController* ctrl,Unk_ActionPack* pack,Unk_CinematicParams* out,bool fallback)
+{
+    if (!out || at<U32>(pack,8)!=0xac710202) return false;
+    auto* npc=ctrl->GetCharacter();
+    void* a=anim(npc);
+    BoundFrame ref(at<BoundFrame>(pack,0x20));
+    auto* def=sub_008fec0(pack,(Character*)npc);
+    if (!def) return false;
+    auto* list=sub_018b6d0(pack,(Character*)npc);
+    if (def->field_08==1) {
+        if (!list || I32(list->m_count)<=0) return false;
+        Locator current=at<BoundFrame>(npc,0xd0).GetLocatorWs();
+        auto loc=capRelative(*ref.GetParentSpace(),current);
+        out->field_60=loc.m_pos;
+        out->field_70=loc.m_rot;
+        out->field_90=list->m_pEntries->m_animId;
+        out->m_b4|=0x10;
+        return true;
+    }
+    if (def->field_08) return false;
+    g_1644c78.sub_07b1140(Unk_NavCharSkeletonId(npc),(const Unk_CurveDescArray*)list,0x1c1fc2f8);
+    alignas(16) U8 request[0xf0];
+    sub_07d3810(request);
+    ctrl->sub_018b1a0((Unk_NavCharMoveRecord*)request);
+    Unk_CapCandidate options[8];
+    U32 count=(fallback?sub_07cf4a0:sub_07cedf0)(request,(void*)list,&ref,options,8);
+    if (!count) return false;
+    auto& chosen=options[sub_0c6f800()%count];
+    auto loc=chosen.locator();
+    if (fallback) {
+        BoundFrame frame(at<BoundFrame>(&chosen,0));
+        capAlign(npc,ctrl->GetNavControl(),a,at<U32>(request,0xb0),chosen,frame,loc);
+        out->Frame()=frame;
+    } else out->Frame()=at<BoundFrame>(&chosen,0);
+    out->field_90=at<U32>(&chosen,0xc0);
+    out->field_60=loc.m_pos;
+    out->field_70=loc.m_rot;
+    out->field_b0=at<U32>(&chosen,0xe4);
+    out->field_a4=0;
+    out->field_98=at<U64>(&chosen,0xe8);
+    out->m_b4=(out->m_b4&~1)|0x10|((at<U8>((void*)out->field_98,0x1c)>>4)&1);
+    return true;
+}
+
+// @func 0x0018b320
+bool Unk_CinematicController::vf_90(const void*,Unk_ActionPack* pack,Unk_CinematicParams* out)
+{
+    return resolveCap(this,pack,out,false);
+}
+
+// @func 0x0018b6f0
+bool Unk_CinematicController::vf_98(const void*,Unk_ActionPack* pack,Unk_CinematicParams* out)
+{
+    return resolveCap(this,pack,out,true);
+}
+
+// @func 0x0018c000
+bool Unk_CinematicController::vf_a0(const void*,Unk_ActionPack* pack,Unk_CinematicParams* out)
+{
+    at<BoundFrame>(GetCharacter(),0xd0).GetParentSpace();
+    RECON_ASSERT(out,"currentDef",CINEMATIC_CONTROLLER_FILE,"UpdateEntry",0x15c);
+    RECON_ASSERT(at<U32>(pack,8)==0xac710202,"pAp->GetType() == ActionPack::kCinematicActionPack",CINEMATIC_CONTROLLER_FILE,"UpdateEntry",0x15d);
+    auto* def=(Unk_CurveDesc*)out->field_98;
+    if (!def) return false;
+    BoundFrame frame(at<BoundFrame>(pack,0x20));
+    alignas(16) U8 request[0xf0];
+    sub_07d3810(request);
+    sub_018b1a0((Unk_NavCharMoveRecord*)request);
+    Unk_CapCandidate chosen;
+    if (!sub_07d1150(request,def,&frame,(Unk_MoveCandidate*)&chosen)) return false;
+    sub_07cf060(request,&frame,&chosen,1);
+    if (at<U32>(&chosen,0xf0)) return false;
+    auto loc=chosen.locator();
+    out->field_60=loc.m_pos;
+    out->field_70=loc.m_rot;
+    out->Frame()=at<BoundFrame>(&chosen,0);
+    out->field_b0=at<U32>(&chosen,0xe4);
+    return true;
+}
+
+// @func 0x0018c1f0
+bool Unk_CinematicController::vf_d0(Unk_ActionPack* pack,bool skip)
+{
+    if (at<U32>(pack,8)!=0xac710202) return false;
+    auto* npc=GetCharacter();
+    field_1a2=skip;
+    alignas(16) U8 source[0x150];
+    sub_0866fb0(source,npc);
+    Unk_CinematicParams params;
+    if (!vf_90(source,pack,&params) && !vf_98(source,pack,&params)) return false;
+    Enter(pack,&params);
+    return true;
+}
+
+// @func 0x0018d440
+void Unk_CinematicController::vf_f8(const Unk_CapWeightedAnim* choice,bool notify)
+{
+    if (!choice) return;
+    auto* npc=GetCharacter();
+    void* a=anim(npc);
+    auto* layer=sub_09fad80(a);
+    auto* pack=Unk_NavCharVf850(npc);
+    if (!pack) return;
+    sub_09ce110(layer,0xff);
+    U32 state=sub_018d630();
+    sub_0107320((Process*)npc,choice->m_animId,0,0,false);
+    m_action20.sub_09c9120();
+    m_action20.sub_09c80f0(a,state,nullptr,false,false,0,.4f,.4f,0,2,0);
+    if (auto* obj=sub_07dbfd0(sub_08789f0(pack))) {
+        if (auto* ctrl=slot<Unk_InteractNotifier*>(obj,0x1e8)) {
+            Unk_CapInteraction info={0,at<U32>((void*)choice,8)};
+            capNotify(ctrl,(Process*)obj,(Process*)npc,&info);
+        }
+    }
+    if (notify) capEvent(this,0xc1fe5e00,(Process*)npc,pack);
+}
+
+
+// @func 0x0018c3b0
+void Unk_CinematicController::Enter(Unk_ActionPack* pack,const Unk_CinematicParams* params)
+{
+    field_19c=-1;
+    auto* npc=GetCharacter();
+    RECON_ASSERT(at<U32>(pack,8)==0xac710202,"pActionPack->GetType() == ActionPack::kCinematicActionPack",CINEMATIC_CONTROLLER_FILE,"Enter",0x1c4);
+    if (at<U32>(pack,8)!=0xac710202) return;
+    auto* def=sub_008fec0(pack,(Character*)GetCharacter());
+    if (!def) return;
+    m_params=*params;
+    void* a=anim(npc);
+    auto* layer=sub_09fa100(a,0x7339d08c);
+    Unk_CapCandidate unused;
+    void* entry=(void*)m_params.field_98;
+    if (!entry) return;
+    Unk_NavCharVfA78(npc);
+    auto* record=(void*)sub_00900f0(pack,(Character*)npc);
+    RECON_ASSERT(record,"pCapAnimCollection",CINEMATIC_CONTROLLER_FILE,"Enter",0x1e0);
+    if (!record) return;
+    sub_0107320((Process*)npc,at<U32>(entry,0),0,0,false);
+    sub_09ce110(layer,2);
+    m_action20.sub_09c9120();
+    float phase=0;
+    float duration=at<float>(record,0x34);
+    if (def->field_08) {
+        m_action20.sub_09c80f0(a,0x704939f2,nullptr,false,false,0,duration,duration,3,2,0);
+    } else {
+        BoundFrame target(at<BoundFrame>(pack,0x20));
+        BoundFrame ref(m_params.Frame());
+        if (!at<U8>(record,0x3a)) {
+            sub_018c320(&target);
+            sub_018c320(&ref);
+        }
+        phase=field_1a2?1:at<float>(this,0x170);
+        float remaining=(1-phase)*sub_09dc500(sub_09f99e0(a,at<U32>(entry,0)));
+        if (remaining<duration) duration=remaining;
+        BoundFrame initial(ref);
+        auto* blend=at<Unk_AnimActionBlend*>(entry,0x38);
+        if (field_1a2 || !blend) initial=target;
+        m_action20.sub_09c80f0(a,0x67c2ad5e,&initial,false,false,phase,duration,.1f,3,2,0);
+        if (!field_1a2) m_action20.sub_09c9150(blend,target,false);
+    }
+    if (auto* mutex=at<Unk_ActionPackMutex*>(pack,0x180)) sub_08959f0(mutex,pack);
+    sub_0090380(pack,(Process*)npc);
+    sub_0090330(pack);
+    field_1a0=at<U8>(record,0x38);
+    field_1a1=at<U8>(record,0x39);
+    field_198=sub_086a380((Character*)npc);
+    void* interaction=(void*)sub_008ff30(pack,(Character*)npc);
+    auto* obj=sub_07dbfd0(sub_08789f0(pack));
+    if (interaction && obj) {
+        auto* ctrl=slot<Unk_InteractNotifier*>(obj,0x1e8);
+        auto* event=at<U32*>(entry,0x40);
+        if (event || at<U32>(interaction,0x1c)) {
+            RECON_ASSERTF(ctrl,"pInteractCtrl",CINEMATIC_CONTROLLER_FILE,"Enter",event?0x230:0x23a,
+                          "Cinematic AP object '%s' has no NdInteractControl",slot<const char*>(obj,0x30));
+            Unk_CapInteraction info={phase,event?*event:at<U32>(interaction,0x1c)};
+            capNotify(ctrl,(Process*)obj,(Process*)npc,&info);
+        }
+    }
+    capEvent(this,0x6bbe3be1,(Process*)npc,pack);
+    field_1a2=false;
+}
+
+// @func 0x0018cd30
+void Unk_CinematicController::vf_b0(void* context)
+{
+    auto* npc=GetCharacter();
+    void* a=anim(npc);
+    auto* pack=(Unk_ActionPack*)Unk_NavCharVf850(npc);
+    if (pack && at<U32>(pack,8)!=0xac710202) pack=nullptr;
+    auto* record=pack?(void*)sub_00900f0(pack,(Character*)npc):nullptr;
+    U32 current=sub_086a2e0(npc);
+    U32 expected=slot<U32>(npc,0x978);
+    auto* target=sub_009c740((Character*)npc);
+    bool active=target && at<U32>(target,0x48)==3 && !(at<U8>(target,0x1fd)&0x40);
+    sub_09ce110(sub_09fad80(a),2);
+    field_19c=-1;
+    BoundFrame initial(pack?at<BoundFrame>(pack,0x20):at<BoundFrame>(npc,0xd0));
+    BoundFrame follow(initial);
+    void* data=sub_09f9630(a);
+    at<U32>(data,0xfc)=0xcb9918bf;
+    m_notify=Unk_NavCharAnimNotify();
+    U32 state=0x5d2424dc;
+    float time=.4f;
+    U8 mode=2;
+    const Unk_AnimActionBlend* blend=nullptr;
+    if (record && (active || current!=expected) && at<void*>(record,0x28)) {
+        sub_086a250(npc,1,0xffffffff);
+        void* def=at<void*>(record,0x28);
+        sub_0107320((Process*)npc,at<U32>(def,0),0,0,false);
+        state=sub_018d250();
+        time=at<float>(def,8);
+        mode=at<U8>(def,12);
+    } else if (record && at<void*>(record,0x20)) {
+        const auto* list=at<Unk_TapExitList*>(record,0x20);
+        auto* exit=sub_08751d0(this,context && at<U8>(context,0x414)?context:nullptr,&initial,list,&follow,0,true);
+        if (exit) {
+            sub_0107320((Process*)npc,exit->m_animId,0,0,false);
+            state=sub_018d2a0();
+            field_19c=exit->field_24;
+            blend=exit->m_pBlend;
+            if (exit->field_04) {
+                m_notify.m_mode=at<U32>(npc,0x668);
+                at<U32>(data,0xfc)=0x812b8345;
+            }
+            mode=4;
+            m_notify.field_08=exit->field_24;
+        }
+    }
+    m_action20.sub_09c80f0(a,state,nullptr,false,false,0,time,time,1,mode,0);
+    if (blend) m_action20.sub_09c9150(blend,follow,true);
+    else m_action20.sub_09c9120();
+    sub_0874e10(&m_notify,m_action20.m_instanceId);
+    m_notify.field_0c=state;
+    sub_0872a20(npc,&m_notify,"",0,"");
+    if (pack) {
+        sub_0090330(pack);
+        sub_00903a0(pack,(Process*)npc);
+        capEvent(this,0x4d77c68c,(Process*)npc,pack);
+    }
 }

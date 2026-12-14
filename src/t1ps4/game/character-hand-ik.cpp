@@ -1,4 +1,4 @@
-// t1ps4/src/game/character-hand-ik.cpp (TU 71, 0x66cb0..0x67f92, 12 functions; 11 here).
+// t1ps4/src/game/character-hand-ik.cpp (TU 71, 0x66cb0..0x67f92, 12 functions).
 // Reconstruction by o55-gply-3.  Path from the __FILE__ string KickRaycasts passes to the ray
 // job's kick function (line 0x127).
 //
@@ -9,7 +9,7 @@
 //
 // Names with evidence: KickRaycasts (__FUNCTION__ string passed with this file's path).
 //
-// Not reconstructed: 0x67390 (3074 bytes, the IK solve called by the update).
+
 #include <stddef.h>
 #include <stdint.h>
 #include <xmmintrin.h>
@@ -50,12 +50,13 @@ public:
     Unk_ArmIkChain m_chain[2];     // +0x10, +0x60 [V] left, right (arm index 0 / 1)
     U8             m_job[0xd0];    // +0xb0 [V] ray-cast job (ctor sub_0935bc0, dtor sub_0927c10)
     U32            field_180;      // +0x180 [V] owner clock frame when faded in from inactive
-    U8             pad_184[0x4c];
+    U8             pad_184[12];
+    Locator        contacts[2];   // +0x190 cached projection and orientation
     Unk_Vec4       field_1d0;      // +0x1d0 [V] hit point of probe 0
     Unk_Vec4       field_1e0;      // +0x1e0 [V] rotation from the hit normal of probe 0
     Unk_Vec4       field_1f0;      // +0x1f0 [V] hit point of probe 1
     Unk_Vec4       field_200;      // +0x200 [V] rotation from the hit normal of probe 1
-    U8             pad_210[0x40];
+    Locator        targets[2];    // +0x210 world-space hand goals
     float          field_250;      // +0x250 [V] blend
     float          field_254;      // +0x254 [V] FadeIn argument
     float          field_258;      // +0x258 [V] blend target
@@ -65,7 +66,7 @@ public:
     U8             pad_262[0xe];
 };
 
-// 0x67390 (3074 bytes): the IK solve.  UNRESOLVED: not reconstructed.
+// 0x67390 (3074 bytes): the IK solve.
 void sub_0067390(Unk_147b9b8* pIk);
 
 // @func 0x00066cb0
@@ -226,4 +227,114 @@ void Unk_147b9b8::KickRaycasts()
     none1.m_id = 0;
     sub_0936310(job, 1, 0x10001a, 0, &none1);
     sub_0935e50(job, CHARACTER_HAND_IK_FILE, 0x127, "KickRaycasts", 2);
+}
+
+extern U8 g_15f5110[];
+bool sub_09df520(Unk_AnimStateLayer*,U32,void*,void*,void*,U32,bool);
+float sub_1085fb0(float,I32,I32);
+void sub_0c84610(U32);
+void sub_0c84640(const char*,...);
+
+namespace hand71 {
+inline __m128 length2(__m128 v)
+{
+    return _mm_dp_ps(v,v,0x7f);
+}
+inline __m128 reciprocalRoot(__m128 n)
+{
+    auto r=_mm_rsqrt_ps(n);
+    return r+r*_mm_set1_ps(.5f)*(_mm_set1_ps(1)-(r*r)*n);
+}
+inline __m128 unit(__m128 v) { return v*reciprocalRoot(_mm_dp_ps(v,v,0xff)); }
+inline __m128 forward(__m128 q)
+{
+    float x=q[0],y=q[1],z=q[2],w=q[3];
+    return _mm_setr_ps(2*(x*z+w*y),2*(y*z-w*x),1-2*(x*x+y*y),2*(y*z-w*x));
+}
+inline __m128 project(__m128 point,__m128 base,__m128 axis)
+{
+    return base+axis*_mm_dp_ps(axis,point-base,0x7f);
+}
+inline __m128 inverse(__m128 q) { return _mm_xor_ps(q,_mm_setr_ps(-0.f,-0.f,-0.f,0)); }
+inline __m128 rotate(__m128 q,__m128 v)
+{
+    auto p=[](__m128 a){ return _mm_permute_ps(a,9); };
+    auto c=q*p(v)-p(q)*v;
+    auto d=UnkV_Splat3(q)*p(c)+p(q*p(p(c))-p(q*c));
+    return v+(d+d);
+}
+inline __m128 compose(__m128 q,__m128 r)
+{
+    auto n=_mm_setzero_ps()-q;
+    auto x=_mm_shuffle_ps(q,n,0x1b);
+    auto y=_mm_permute_ps(_mm_blend_ps(n,q,9),0x4e);
+    auto z=_mm_permute_ps(_mm_blend_ps(n,q,10),0xb1);
+    return ((UnkV_Splat3(r)*q+UnkV_Splat0(r)*x)+UnkV_Splat1(r)*y)+UnkV_Splat2(r)*z;
+}
+inline __m128 turn(bool aroundX)
+{
+    float s=sub_1085fb0(1.57079637f,0,0);
+    float c=sub_1085fb0(1.57079637f,1,0);
+    return unit(aroundX?_mm_setr_ps(s,0,0,c):_mm_setr_ps(0,0,s,c));
+}
+}
+
+
+// @func 0x00067390
+void sub_0067390(Unk_147b9b8* ik)
+{
+    using namespace hand71;
+    if (!g_15f5110[0x50]||!ik->IsActive()) return;
+    Unk_ArmIkRequest requests[2];
+    auto control=[&]() { return sub_07dcc00((NdGameObject*)ik->m_pOwner); };
+    auto layer=[&]() { return sub_09fad80(control()); };
+    auto joint=[&](int side) {
+        auto& arm=ik->m_chain[side];
+        return sub_0a17480(&arm,arm.m_joints[3]);
+    };
+    for (int side=0;side<2;side++) {
+        if (!(side?ik->field_261:ik->field_260)) continue;
+        Process* owner=ik->m_pOwner;
+        U32 frame=owner->field_b0->m_frame;
+        using Motion=Unk_Vec4(*)(Process*);
+        auto motion=((Motion**)owner)[0][0x660/8](owner);
+        auto n=length2(motion.m);
+        if (n[0]>=1.17549435e-38f && (n*reciprocalRoot(n))[0]>0) ik->field_180=frame;
+        Locator& contact=ik->contacts[side];
+        if (I32(frame-ik->field_180)<30 || sub_09cd890(layer())!=0x41c84248 || ik->field_250<1) {
+            auto axis=forward(side?ik->field_200.m:ik->field_1e0.m);
+            sub_09f88d0(control());
+            auto left=joint(0)->m;
+            auto right=joint(1)->m;
+            auto hit=side?ik->field_1f0.m:ik->field_1d0.m;
+            contact.m_pos=project(hit,side?right:left,_mm_setzero_ps()-axis);
+            contact.m_rot=unit(sub_0c6e230(axis,_mm_setr_ps(0,1,0,0),true).m);
+        }
+
+        bool mirrored=((U8*)sub_09fbd50(layer()))[0x12c]&1;
+        U32 handId=side==int(mirrored)?0x0f007061:0x7f9f0b1b;
+        struct Sample { Unk_Vec4 unused,rotation,position; } ref,hand;
+        if (!sub_09df520(layer(),0xeb87513f,&ref,(void*)1,nullptr,0,true) ||
+            !sub_09df520(layer(),handId,&hand,(void*)1,nullptr,0,true)) continue;
+        auto axis=forward(ref.rotation.m);
+        auto offset=hand.position.m-project(ref.position.m,hand.position.m,axis);
+        auto inv=inverse(ref.rotation.m);
+        Locator& goal=ik->targets[side];
+        goal.m_pos=contact.m_pos.m+rotate(contact.m_rot.m,rotate(inv,offset));
+        goal.m_rot=compose(contact.m_rot.m,compose(inv,hand.rotation.m));
+        if (mirrored||side) goal.m_rot=compose(goal.m_rot.m,turn(side!=0));
+        if (!mirrored&&side) goal.m_rot=compose(goal.m_rot.m,turn(false));
+
+        auto& req=requests[side];
+        req.m_pChain=&ik->m_chain[side];
+        req.m_target=goal.m_pos;
+        req.m_blend=ik->field_250*ik->field_254;
+        sub_0c84610(2);
+        sub_0c84640("blend = %f\n",req.m_blend);
+        SolveArmIk(&req);
+        auto delta=compose(goal.m_rot.m,inverse(joint(side)[1].m));
+        auto identity=_mm_setr_ps(0,0,0,1);
+        Unk_Vec4 blended(identity+_mm_set1_ps(req.m_blend)*(delta-identity));
+        sub_0a186c0(req.m_pChain,ik->m_chain[side].m_joints[3],blended,true);
+    }
 }

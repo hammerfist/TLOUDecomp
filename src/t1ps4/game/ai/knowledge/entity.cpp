@@ -823,3 +823,722 @@ static struct Unk_EntityStaticInit
         s_1586a60.field_10 = 0;
     }
 } s_entityStaticInit;
+#include "unk/ai-entity-248.h"
+
+
+// @func 0x0020a550
+void sub_020a550(E* e){
+    at<U64>(e,0)=at<U64>(e,8)=0;
+    at<I32>(e,0x30)=0;
+    at<I32>(e,0x1f0)=at<I32>(e,0x1f4)=0;
+    at<U64>(e,0x218)=0;
+    at<I32>(e,0x220)=-1;
+    at<I32>(e,0x224)=0;
+    at<U64>(e,0x228)=0;
+    sub_020a960(e);
+}
+
+
+// @func 0x0020abb0
+void sub_020abb0(E* e,Character* n,U32 guid){
+    sub_020a960(e);
+    at<U32>(e,0x20)=guid;
+    assign(e->field_10,n);
+    at<I32>(e,0x170)=at<I32>(e,0x158)=0;
+    auto& flags=at<U32>(e,0x1fc);
+    flags&=0xe0000000;
+    at<I32>(e,0x24)=now();
+    at<I32>(e,0x5c)=at<I32>(e,0x30)=kFrameNever;
+    flags|=0xa00200;
+    at<I32>(e,0x1f0)=at<I32>(e,0x1f4)=kFrameNever;
+    at<I32>(e,0x210)=0;
+}
+
+
+// @func 0x0020aee0
+bool sub_020aee0(const E* e){
+    auto obj=sub_07be670(target(e));
+    return obj&&slot<bool>(obj,0x6c0);
+}
+
+
+// @func 0x0020af80
+bool sub_020af80(E* e){
+    auto n=owner(e);
+    if(n){
+        auto coord=at<Coordinator*>(n,0xec0);
+        if(coord&&sub_01de670(coord,e))return false;
+    }
+    bool live=false;
+    if((at<U8>(e,0x1fd)&4)&&e->field_48!=1&&e->field_48!=2){
+        auto obj=target(e);
+        if(!obj)return true;
+        if(auto p=sub_07be6b0(obj)){
+            if(n&&(at<U64>(n,0xcd0)&(1ULL<<57))){
+                V point=at<BoundFrame>(p,0xd0).GetLocatorWs().m_pos;
+                if(!sub_0860500(sub_00b8630(n),&point,nullptr,.5f)&&now()-at<I32>(e,0x28)>1800)return true;
+            }
+            if(slot<bool>(p,0x6c8))return true;
+            live=true;
+        }
+    }
+    I32 age=1500;
+    switch(e->field_48){
+    case 1:case 8:{
+        auto current=sub_009c740(n);
+        if(current&&current->field_48!=1&&latest(current)+1500>latest(e))return true;
+        auto knowledge=at<void*>(n,0xf40);
+        auto first=sub_021ac60(knowledge);
+        auto end=sub_021ac70(knowledge);
+        for(auto other=first;other!=end;other=at<E*>(other,0)){
+            if(other!=e&&at<U32>(other,32)==at<U32>(e,32)&&latest(other)+1500>latest(e))return true;
+        }
+        break;
+    }
+    case 2:age=300;break;
+    case 5:age=30;live=false;break;
+    case 6:if(at<U8>(e,0x1fd)&64)return true;break;
+    case 7:case 9:return false;
+    }
+    return !live&&now()-at<I32>(e,0x28)>age&&sub_009c740(owner(e))!=e&&(at<U8>(e,0x1fe)&0x80);
+}
+
+
+// @func 0x0020b400
+void sub_020b400(const E* e,void* out){
+    I32 time=recent(e);
+    at<U32>(out,8)=e->field_38.m_id;
+    at<Unk_ProcessHandleRec*>(out,0)=e->field_38.m_pRec;
+    at<I32>(out,0x10)=e->field_48;
+    at<I32>(out,0x14)=at<I32>(e,0x16c);
+    at<I32>(out,0x18)=at<I32>(e,0x50);
+    at<I32>(out,0x1c)=at<I32>(e,0x74);
+    U32 flags=at<U32>(e,0x1fc);
+    at<U8>(out,0x50)=(at<U8>(out,0x50)&~11)|((flags>>14)&1)|((flags>>21)&2)|((flags>>25)&8);
+    at<I32>(out,0x44)=at<I32>(e,0x164);
+    at<I32>(out,0x48)=at<I32>(e,0x168);
+    at<V>(out,0x20)=world(e,at<V>(e,0x90));
+    at<I32>(out,0x40)=time;
+    at<V>(out,0x30)=world(e,at<V>(e,0xb0),false);
+    at<I32>(out,0x4c)=at<I32>(e,0x170);
+}
+
+
+// @func 0x0020b920
+U32 sub_020b920(const E* e){
+    if(e->field_48==1){
+        U32 id=at<U32>(e,0x58);
+        if(id&&id!=0xc6fe7863&&at<I32>(e,0x54)>recent(e))return id;
+    }else if(U32 id=sub_01062e0(e->field_48))return id;
+    auto p=target(e);
+    if(!p)return 0;
+    auto source=slot<void*>(p,0x1e8);
+    if(!source)return 0;
+    auto context=slot<void*>(at<void*>(&g_1524a70,0),0x60,0);
+    return slot<U32>(source,0x98,p,context);
+}
+
+
+// @func 0x0020cf10
+V sub_020cf10(const E* e,const V* arg,bool* flag,bool mode){
+    V start=sub_020cc60(e);
+    V dir=at<V>(e,0xb0);
+    auto n=(Unk_NavCharacter*)owner(e);
+    return n?sub_0871ac0(n,&start,&dir,arg,flag,mode):start;
+}
+
+
+// @func 0x0020d6b0
+void sub_020d6b0(E* e,I32 updatedId){
+    if(e->field_48==updatedId)return;
+    target(e);
+    if(updatedId==1&&U32(e->field_48)-3<2)return;
+    RECON_ASSERT(updatedId!=0,"updatedId != DC::kAiEntityIdUnknown",ENTITY_FILE,"UpgradeEntityId",0x3bc);
+    if(e->field_48==0||e->field_48==1||U32(e->field_48)-3<2){
+        at<U8>(e,0x1f8)|=8;
+        e->field_48=updatedId;
+        at<I32>(e,0x16c)=now();
+    }
+}
+
+
+// @func 0x0020d9b0
+V sub_020d9b0(E* e,const V& pos){
+    auto n=owner(e);
+    RECON_ASSERT(n,"pNpc",ENTITY_FILE,"ConstrainToNavMeshPs",0x415);
+    if(!n)return pos;
+    auto loc=parent(n);
+    Unk_FindNavMeshParams params{};
+    params.m_radius=1;
+    params.m_yThreshold=4;
+    params.m_bindSpawnerId=g_1133080;
+    params.m_pos.m=UnkQ_Rotate(loc->m_rot.m,pos.m)+loc->m_pos.m;
+    sub_089a6e0(g_1520860,&params);
+    if(!params.m_pPoly)return pos;
+    V result(UnkQ_InvRotate(loc->m_rot.m,params.m_nearestPos.m-loc->m_pos.m));
+    result.m[1]=pos.m[1];
+    return result;
+}
+
+
+// @func 0x0020dc00
+void sub_020dc00(E* e,void* stimulus){
+    slot<void>(stimulus,0x38,e);
+    auto& flags=at<U32>(e,0x1fc);
+    bool valid=flags&0x800;
+    auto& time=at<I32>(e,0x28);
+    if(time<slot<Frame>(stimulus,0x40).m_value)flags|=0x1800;
+    if(slot<bool>(stimulus,0x28))flags|=0x2000;
+    time=Unk_FrameMax(time,slot<Frame>(stimulus,0x40).m_value);
+    flags&=~0x80000;
+    if(!valid){
+        auto n=owner(e);
+        Unk_BoxedValue out{},args[4]{};
+        args[0].m_type=3;
+        args[0].m_value=at<U32>(e,32);
+        sub_0a71ca0(&out,nullptr,0,0xfdc2e204,n?n->m_pHandle:nullptr,n?n->field_8c:0,args,args+1,args+2,args+3);
+    }
+}
+
+
+// @func 0x0020e260
+void sub_020e260(E* e){
+    if(!(at<U8>(e,0x1fd)&0x20))return;
+    auto n=Unk_ProcessFromHandleNoCheck(e->field_10.m_pRec);
+    auto params=LookupPointerOrDefault(at<U32>(n,0x1058),nullptr);
+    RECON_ASSERT(params,"pSurpriseParams",ENTITY_FILE,"UpdateSurprise",0x5b2);
+    I32 i=sub_020f360(e,params,&at<V>(e,0x90),&at<V>(e,0x140),at<Frame>(e,0x168),g_15761d0[16]);
+    if(i!=-1)at<I32>(e,0x15c+4*i)=now();
+}
+
+
+// @func 0x0020fb20
+I32 sub_020fb20(E* e,const V* point){
+    auto n=owner(e);
+    auto loc=parent(n);
+    V ps(UnkQ_InvRotate(loc->m_rot.m,point->m-loc->m_pos.m));
+    auto params=LookupPointerOrDefault(at<U32>(n,0x1058),nullptr);
+    RECON_ASSERT(params,"pSurpriseParams",ENTITY_FILE,"PredictSurpriseWs",0x5a0);
+    return sub_020f360(e,params,&ps,&at<V>(e,0x90),at<Frame>(e,0x168),false);
+}
+
+
+// @func 0x002118a0
+V sub_02118a0(const E* e,const V& pos){
+    float h=at<float>(e,0x68);
+    return V(pos.m+_mm_setr_ps(0,h,0,h));
+}
+
+
+// @func 0x002118c0
+V sub_02118c0(const E*,const V& pos){return V(pos.m+_mm_setr_ps(0,.5f,0,.5f));}
+
+
+// @func 0x002118e0
+V sub_02118e0(const E*,const V& pos){return V(pos.m+_mm_setr_ps(0,1.25f,0,1.25f));}
+
+
+// @func 0x00211900
+void sub_0211900(){}
+
+
+// @func 0x00211910
+void sub_0211910(){}
+
+
+// @func 0x00211920
+I32 sub_0211920(const void* a,const void* b){
+    if(at<U32>(a,0)&&at<U32>(b,0))return at<I32>(b,8)-at<I32>(a,8);
+    return at<U32>(a,0)?1:-1;
+}
+
+
+// @func 0x00211940
+bool sub_0211940(const E* e){
+    auto obj=sub_07be670(target(e));
+    return obj&&slot<bool>(obj,0x848);
+}
+
+
+// @func 0x00211f80
+V sub_0211f80(const E* e){return joint(e,0x3664cf97);}
+
+
+// @func 0x002121c0
+V sub_02121c0(const E* e){return local(e,sub_0211f80(e));}
+
+
+// @func 0x002122e0
+V sub_02122e0(const E* e){return joint(e,0x4fd13579);}
+
+
+// @func 0x00212520
+V sub_0212520(const E* e){return local(e,sub_02122e0(e));}
+
+
+// @func 0x0020c420
+void sub_020c420(E* e){
+    auto n=(Character*)Unk_ProcessFromHandleNoCheck(e->field_10.m_pRec);
+    Character* player=nullptr;
+    if(!(at<U8>(n,0x494)&2))player=(Character*)sub_049c950(target(e));
+    else if(sub_020c870(e)==3){
+        player=GetPlayer(0);
+        n=sub_0095ba0(target(e));
+    }else n=nullptr;
+    auto& flags=at<U8>(e,0x1e4);
+    flags&=0x7f;
+    if(!player||!n)return;
+    auto targetable=sub_07e27b0(n);
+    auto info=sub_04b4140(g_1512a18+0x43a0*at<U32>(player,0x27d4),targetable,false);
+    I32 state=0;
+    if(info&&(info[0x8c]&2)){
+        V point=pos(n);
+        V screen=sub_0749040(at<I32>(player,0x27d4),(const Unk_Vec4f*)&point);
+        bool selected=at<I32>(info,0x38)==1&&(info[0x8c]&1);
+        bool distant=selected&&screen.m[0]>25;
+        I32 next=0;
+        if(info[0x8b]){
+            if(selected)next=distant?1:2;
+        }else if((info[0x8c]&8)&&at<float>(info,16)<4&&selected&&!distant){
+            I32 last=kFrameNever;
+            if(flags&128)last=Unk_FrameMax(last,Unk_FrameMax(at<I32>(e,0x1b4),at<I32>(e,0x1b8)));
+            if(now()-last<300)next=1;
+        }
+        if(next){
+            at<V>(e,0x1d0)=pos(n);
+            auto& first=at<I32>(e,0x1bc);
+            if(flags&0x78)state=next;
+            else{
+                if(first==kFrameNever)first=now();
+                if(now()>=first){
+                    first=kFrameNever;
+                    state=next;
+                }
+            }
+        }
+    }
+    auto query=(Unk_05afd30*)sub_00a0930(n);
+    if(query&&sub_05afd30(query)){
+        auto sample=sub_05b12c0(query,n);
+        if(sample.valid&255){
+            auto& distance=at<float>(e,0x1e0);
+            auto& changed=at<I32>(e,0x1c0);
+            I32 trend=sample.distance<distance-1?1:sample.distance>distance+1?2:0;
+            if(trend||now()-changed>300){
+                flags=(flags&~7)|trend;
+                distance=sample.distance;
+                changed=now();
+            }
+        }
+    }
+    at<I32>(e,0x1b0+4*state)=now();
+    flags=(flags&7)|(state<<3)|128;
+}
+
+
+// @func 0x0020d150
+bool sub_020d150(const E* e){
+    auto player=(Character*)sub_049c950(target(e));
+    if(!player)return false;
+    if(sub_04ae4f0(player)||sub_0a7f240(player)==0x683456b5||sub_04ae530(player,owner(e)))return true;
+    if(player->field_b0->m_frame-at<I32>(player,0x5b4)<1500)return true;
+    Vec velocity=at<Vec>(player,0x230);
+    if(!(length(velocity)>2))return false;
+    auto loc=at<BoundFrame>(player,0xd0).GetLocatorWs();
+    Vec dir=norm(velocity,UnkQ_Rotate(loc.m_rot.m,_mm_setr_ps(0,0,1,0)));
+    V point=pos(owner(e));
+    Vec delta=norm(point.m-pos(player).m,dir);
+    return dir[0]*delta[0]+dir[2]*delta[2]>.70710678f;
+}
+
+
+// @func 0x0020e3b0
+void sub_020e3b0(E* e){
+    auto n=owner(e);
+    I32 time=now();
+    auto& id=at<U32>(e,32);
+    if(at<U32>(e,0x1f8))signal(n,sub_020c870(e)==1?0xefb500af:0x738ced7b,id);
+    auto& flags=at<U32>(e,0x1fc);
+    if((flags&0xf0)==0x20&&(flags&15)!=2){
+        signal(n,0x2cb16d68,id);
+        if(!(flags&0x40000)){
+            at<I32>(e,0x154)=time;
+            signal(n,0x19ccd42a,id);
+            flags|=0x40000;
+        }
+    }
+    if(sub_009c740(owner(e))==e&&(flags&0x8000)){
+        Unk_BoxedValue a{},b{},c{},d{};
+        a.m_type=b.m_type=3;
+        a.m_value=at<U32>(n,0xa8);
+        b.m_value=id;
+        sub_0777390(&g_1642b90,(flags&0x4000)?0x4c5a44be:0x09a48018,&a,&b,&c,&d);
+    }
+    flags&=~0x8000;
+}
+
+
+// @func 0x0020e8e0
+void sub_020e8e0(E* e){
+    auto n=owner(e);
+    U32 flags=at<U32>(e,0x1fc);
+    if(!(flags&256)||(flags&15))return;
+    I32 age=now()-recent(e);
+    I32 elapsed=now()-at<I32>(e,0x78);
+    auto obj=target(e);
+    float duration=at<float>(g_15761d0,0x14);
+    if(obj&&hasType(n,&g_15790d0)&&hasType(obj,g_156feb0)
+       &&g_1645f10.sub_07ce550(at<U8>(n,0x178),at<U8>(obj,0x178))){
+        elapsed=Unk_FrameMax(elapsed,now()-at<I32>(e,0x54));
+        duration=5;
+    }
+    if(g_15198f8.sub_00727f0()>=5)duration*=at<float>(g_15198f8.sub_0072830(),0x80);
+    if(age>=I32(duration*3*300)||!obj||elapsed>=I32(duration*300))return;
+    V point=pos(obj);
+    auto loc=parent(n);
+    at<V>(e,0x90).m=UnkQ_InvRotate(loc->m_rot.m,point.m-loc->m_pos.m);
+    at<V>(e,0xa0)=at<V>(e,0x90);
+    at<I32>(e,0x28)=GetContextProcess()->field_b0->m_frame;
+}
+
+
+// @func 0x0020ddd0
+void sub_020ddd0(E* e){
+    auto n=owner(e);
+    auto& flags=at<U32>(e,0x1fc);
+    if(sub_020c870(e)==1&&!sub_020aee0(e))
+        flags=(flags&~0xf0u)|(now()-at<I32>(e,0x78)<300?0x20:0);
+    if((flags&15)!=((flags>>4)&15))at<U8>(e,0x1f8)|=1;
+    sub_020e260(e);
+    if(flags&0x1000)sub_021d1f0(at<void*>(n,0xf40),e);
+    float dt=GetProcessDeltaTime();
+    float x=dt*10;
+    auto& speed=at<float>(e,0x174);
+    auto& current=at<float>(e,0x178);
+    float goal=at<float>(e,0x70);
+    float decay=1/(1+x+.48f*x*x+.235f*x*x*x);
+    float delta=current-goal;
+    float step=(speed+10*delta)*dt;
+    speed=(speed-step*10)*decay;
+    current=goal+decay*(delta+step);
+    sub_020e3b0(e);
+    sub_020e8e0(e);
+    if(!(flags&0xf0))at<I32>(e,0x5c)=now();
+    flags=(flags&0xfffffdf0)|((flags>>4)&15);
+    auto point=sub_020cc60(e);
+    if(length(point.m-pos(owner(e)).m)>8)at<I32>(e,0x30)=GetContextProcess()->field_b0->m_frame;
+    sub_020c420(e);
+    if(!g_15761d0[15])sub_020ccd0(e,stamp(I32(at<float>(g_15761d0,24)*300)));
+    if(auto obj=target(e))at<V>(e,0x200)=pos(obj);
+}
+
+
+// @func 0x0020ec50
+bool sub_020ec50(E* e){
+    auto obj=target(e);
+    if(!obj||e->field_48!=3)return false;
+    auto n=Unk_ProcessFromHandleNoCheck(e->field_10.m_pRec);
+    U32 id=at<U32>(n,0x1058);
+    auto& lock=s_1586a60.m_lock;
+    for(U32 i=1;;++i){
+        I64 unlocked=0;
+        if(!__atomic_load_n(&lock,__ATOMIC_RELAXED)&&
+           __atomic_compare_exchange_n(&lock,&unlocked,-1,false,__ATOMIC_SEQ_CST,__ATOMIC_SEQ_CST))break;
+        if(i>10000)sub_0c823f0(1);
+        __builtin_ia32_pause();
+    }
+    __builtin_ia32_lfence();
+    auto& cached=at<Unk_ScriptPointer>(e,0x218);
+    if(at<U32>(e,0x210)!=id){
+        at<U32>(e,0x210)=id;
+        Unk_ScriptPointer temp{nullptr,-1,id,nullptr};
+        sub_002e8f0(&temp);
+        cached=temp;
+    }
+    __builtin_ia32_sfence();
+    __atomic_exchange_n(&lock,0,__ATOMIC_SEQ_CST);
+    RECON_ASSERT(Unk_ScriptPointerGet(&cached),"m_pCachedSurpriseParams",ENTITY_FILE,"HasTargetSnuckAway",0x4da);
+    V actual=pos(obj);
+    V expected=world(e,at<V>(e,0x90));
+    Vec segment=pos(n).m-expected.m;
+    Vec delta=actual.m-expected.m;
+    float square=dot(segment,segment);
+    if(square>=__FLT_EPSILON__)delta-=segment*_mm_set1_ps(clamp(dot(delta,segment)/square));
+    float distance=length(delta);
+    Unk_BoxedValue result{},args[4]{};
+    sub_0becb20((BoxedValue*)args,{obj->m_pHandle,obj->field_8c,0});
+    sub_0a71ca0(&result,nullptr,0,0x58a7db89,n->m_pHandle,n->field_8c,args,args+1,args+2,args+3);
+    if(result.m_type&&!at<U8>(&result,0))return false;
+    return !(distance>at<float>(sub_00fad40(&cached),16));
+}
+
+
+// @func 0x0020f360
+I32 sub_020f360(E* e,void* params,const V* point,const V* previous,Frame,bool debug){
+    if(sub_020c870(e)==1)return -1;
+    auto n=owner(e);
+    if(!target(e))return -1;
+    auto p=Unk_ProcessFromHandleNoCheck(e->field_38.m_pRec);
+    if(!sub_0bebb00(at<Unk_TypeRecord*>(p,0x38),0xf7eda26f))return -1;
+    bool created=now()==at<I32>(e,0x24);
+    I32 state=sub_00a07a0(n);
+    I32 result=-1;
+    if(created||state==21||GetContextProcess()->field_b0->m_frame-at<I32>(e,0x164)<60
+       ||((at<U8>(e,0x1f8)&8)&&e->field_48==3)){
+        auto threats=sub_021de90(at<void*>(n,0xf40));
+        result=1;
+        for(I32 i=0;i<threats->sub_01ffbd0();++i){
+            auto other=threats->GetThreat(i);
+            if(other==e)continue;
+            V a=world(other,sub_020cc60(other));
+            V b=world(e,sub_020cc60(e));
+            float radius=at<float>(params,16);
+            Vec delta=a.m-b.m;
+            if(dot(delta,delta)<radius*radius)result=-1;
+        }
+    }else{
+        auto control=sub_00ac0e0(n);
+        if(!control)return -1;
+        if(slot<void*>(n,0x850)&&at<U32>(slot<void*>(n,0x850),8)==0xac710200){
+            BoundFrame frame=at<BoundFrame>(slot<void*>(n,0x850),32);
+            auto loc=frame.GetLocatorWs();
+            Vec dir=UnkQ_Rotate(loc.m_rot.m,_mm_setr_ps(0,0,1,0));
+            if(dot(dir,norm(point->m-pos(n).m,_mm_setzero_ps()))<0)result=1;
+        }
+        I32 score=slot<I32>(control,0xb8,e,params,point,previous);
+        if(score>result)result=score;
+    }
+    if(result!=-1&&debug){
+        char text[32];
+        snprintf(text,32,"%s",result==1?"STRONG SURPRISE!":result==0?"MILD SURPRISE":"not surprised");
+        pos(n);
+    }
+    return result;
+}
+
+
+// @func 0x0020fd10
+void ApplyStimulus(E* e,const Unk_AiVisionStimulus* stimulus){
+    auto n=owner(e);
+    auto seen=(NdGameObject*)read(stimulus,0x30);
+    RECON_ASSERT(seen,"pSeenObject",ENTITY_FILE,"ApplyStimulus",0x617);
+    if(!seen)return;
+    I32 time=now();
+    auto loc=parent(n);
+    V point=at<V>(stimulus,16);
+    point.m[1]=UnkQ_InvRotate(loc->m_rot.m,pos(seen).m-loc->m_pos.m)[1];
+    I32 level=0;
+    auto& flags=at<U32>(e,0x1fc);
+    if(at<I32>(stimulus,0x54)>0){
+        level=at<I32>(stimulus,0x58);
+        if(level==1)level+=((flags>>17)&1);
+        flags=(flags&~0xf0u)|((level&15)<<4);
+        if(level>0){
+            flags|=0x10000000;
+            at<I32>(e,0x5c+4*level)=time;
+            setVelocity(e,at<Vec>(stimulus,32));
+            setLikely(e,point);
+            clearLost(e);
+        }
+    }
+    at<float>(e,0x6c)=at<float>(stimulus,0x40);
+    at<float>(e,0x70)=at<float>(stimulus,0x50);
+    sub_020d5d0(e,seen);
+    flags|=0x400000;
+    U8 faction=at<U8>(seen,0x178),own=at<U8>(n,0x178);
+    if(!g_1645f10.sub_07ce520(faction,own)){
+        g_1645f10.sub_07ce550(faction,own);
+        if((at<bool>(stimulus,0x4d)?sub_0649970()!=3:!at<bool>(stimulus,0x4f))&&U32(e->field_48)<=1){
+            sub_020d6b0(e,1);
+            return;
+        }
+        if(!level||(at<bool>(stimulus,0x4e)&&e->field_48==1))return;
+    }
+    sub_020d6b0(e,sub_01061e0(seen));
+    if(sub_0bebb00(at<Unk_TypeRecord*>(seen,0x38),0xa5a63e9b)){
+        if(!slot<bool>(seen,0x750)&&!slot<bool>(at<void*>(seen,0x1178),0x58))return;
+        setKind(e,kind(seen));
+        flags=(flags&~0x2000000u)|(slot<bool>(at<void*>(seen,0x1178),0x58)?0x2000000:0);
+    }else setKind(e,kind(seen));
+}
+
+
+// @func 0x00210450
+void sub_0210450(E* e,const Unk_AiInferredStimulus* stimulus){
+    owner(e);
+    I32 time=now();
+    auto& flags=at<U32>(e,0x1fc);
+    U8 bits=at<U8>(stimulus,0x60);
+    if(bits&8)flags|=0x10000000;
+    sub_020d5d0(e,read(stimulus,0x10));
+    if(at<I32>(stimulus,0x24)>at<I32>(e,0x16c))sub_020d6b0(e,at<I32>(stimulus,0x20));
+    if(at<I32>(stimulus,0x2c)>at<I32>(e,0x74))setKind(e,at<U32>(stimulus,0x28));
+    flags|=0x100000|((bits&2)<<15);
+    at<I32>(e,0x88)=time;
+    I32 last=recent(e);
+    if(at<bool>(stimulus,0x83)){
+        at<I32>(e,0x54)=GetContextProcess()->field_b0->m_frame;
+        if(slot<bool>(g_156a488,0x50))clearLost(e);
+    }
+    if(at<bool>(stimulus,0x81))flags|=0x1000000;
+    if(flags&0x1000000)flags|=0x4000000;
+    if(at<I32>(stimulus,0x50)>last)setVelocity(e,local(e,at<V>(stimulus,0x40),false).m);
+    if(bits&4)flags|=0x8000000;
+    if(at<I32>(stimulus,0x58)>at<I32>(e,0x168)){
+        setLikely(e,local(e,at<V>(stimulus,0x30)));
+        at<I32>(e,0x168)=at<I32>(stimulus,0x58);
+    }
+    if(at<I32>(stimulus,0x54)>=at<I32>(e,0x164)&&(bits&1)){
+        auto& amount=at<float>(e,0x4c);
+        amount=1;
+        amount=Unk_SeekLinear(amount,1,GetProcessDeltaTime());
+        if(amount==1){
+            if(!(flags&0x4000)){
+                flags|=0x8000;
+                at<I32>(e,0x164)=now();
+            }
+            flags=(flags&0xfff9bfff)|0x4000;
+        }
+        at<I32>(e,0x164)=at<I32>(stimulus,0x54);
+    }
+    if(at<I32>(stimulus,0x5c)>=at<I32>(e,0x170))at<I32>(e,0x170)=at<I32>(stimulus,0x5c);
+}
+
+
+// @func 0x00210e30
+void sub_0210e30(E* e,const Unk_AiNoiseEvent* noise){
+    auto obj=(NdGameObject*)read(noise,0x30);
+    auto n=owner(e);
+    I32 time=now();
+    at<I32>(e,0x54)=time;
+    at<U32>(e,0x58)=at<U32>(noise,0x58);
+    at<U32>(e,0x1fc)|=0x10000000;
+    I32 category=at<I32>(noise,0x5c);
+    sub_020ba50(e,at<U32>(noise,0x58),category,stamp(time),at<float>(noise,0x50));
+    setLikely(e,at<V>(noise,0x10));
+    sub_020d5d0(e,obj);
+    setVelocity(e,at<Vec>(noise,0x20));
+    bool active=sub_00a07a0(n)==27||sub_00a07a0(n)==4||sub_00a07a0(n)==7;
+    if(e->field_48==3&&sub_0649970()==3&&active)clearLost(e);
+    I32 id=sub_01061e0(obj);
+    U32 item=kind(obj);
+    auto send=[&](U32 message){
+        H h{};
+        assign(h,obj);
+        Unk_BoxedValue out{},args[4]{};
+        sub_0becb20((BoxedValue*)args,h);
+        sub_0a71ca0(&out,nullptr,0,message,n?n->m_pHandle:nullptr,n?n->field_8c:0,args,args+1,args+2,args+3);
+    };
+    switch(category){
+    case 0:sub_020d6b0(e,1);break;
+    case 1:sub_020d6b0(e,2);break;
+    case 2:case 3:case 4:
+        if(!hasType(n,&g_15790d0)&&length(pos(n).m-at<Vec>(noise,16))>=5){
+            U32 mode=sub_0649970();
+            if(mode<=4&&mode!=3)id=1;
+        }
+        sub_020d6b0(e,id);
+        break;
+    case 5:sub_020d6b0(e,id);send(0x23c88288);break;
+    case 6:case 7:
+        sub_020d6b0(e,id);
+        setKind(e,item);
+        mark(e,category==6);
+        send(category==6?0xd91e2558:0x22ae337e);
+        break;
+    case 8:sub_020d6b0(e,id);break;
+    case 9:sub_020d6b0(e,5);break;
+    case 10:sub_020d6b0(e,6);break;
+    case 11:sub_020d6b0(e,9);break;
+    }
+    at<H>(e,0x198).m_id=at<H>(noise,0x40).m_id;
+    at<H>(e,0x198).m_pRec=at<H>(noise,0x40).m_pRec;
+}
+
+
+// @func 0x00212640
+void sub_0212640(Unk_AiEntitySlot* data,I32 size,I32 (*compare)(const void*,const void*),I32* stack,I32 capacity){
+    using T=Unk_AiEntitySlot;
+    T temp{};
+    auto exchange=[&](I32 a,I32 b){
+        temp=data[a];
+        data[a]=data[b];
+        data[b]=temp;
+    };
+    I32 lo=0,hi=size-1,depth=0;
+    for(;;){
+        if(hi-lo<7){
+            for(I32 j=lo+1;j<=hi;++j){
+                temp=data[j];
+                I32 i=j-1;
+                while(i>=0&&compare(&data[i],&temp)>0){data[i+1]=data[i];--i;}
+                data[i+1]=temp;
+            }
+            if(!depth)break;
+            hi=stack[depth--];
+            lo=stack[depth--];
+            continue;
+        }
+        exchange((lo+hi)/2,lo+1);
+        if(compare(data+lo,data+hi)>0)exchange(lo,hi);
+        if(compare(data+lo+1,data+hi)>0)exchange(lo+1,hi);
+        if(compare(data+lo,data+lo+1)>0)exchange(lo,lo+1);
+        T pivot=data[lo+1];
+        I32 i=lo+1,j=hi;
+        for(;;){
+            do{++i;}while(i<hi&&compare(data+i,&pivot)<0);
+            do{--j;}while(j>lo&&compare(data+j,&pivot)>0);
+            if(j<=i)break;
+            exchange(i,j);
+        }
+        data[lo+1]=data[j];
+        data[j]=pivot;
+        depth+=2;
+        RECON_ASSERT(depth<=capacity,"jstack <= (I32)bufferSize",
+                     "../../shared/src\\corelib/util/bigsort.h","QuickSort",0x4f);
+        if(hi-i+1>=j-lo){
+            stack[depth]=hi;stack[depth-1]=i;hi=j-1;
+        }else{
+            stack[depth]=j-1;stack[depth-1]=lo;lo=i;
+        }
+    }
+}
+
+
+// @func 0x002119e0
+void sub_02119e0(E* e,void*,I32 index){
+    auto flags=at<U32>(e,0x1fc);
+    if(!(flags&0x800)){
+        sub_0c84610(2);
+        sub_0c84640("%i: INVALID\n",index);
+        return;
+    }
+    I32 time=now();
+    I32 strong=at<I32>(e,0x160),mild=at<I32>(e,0x15c);
+    auto label=sub_0106750(time-strong<=300?1:time-mild<=300?0:-1);
+    float speed=length(at<Vec>(e,0xb0));
+    auto obj=target(e);
+    sub_0c84610(2);
+    auto name=obj?slot<const char*>(obj,0x30):"<null>";
+    sub_01062e0(e->field_48);
+    sub_0106300(at<U32>(e,0x50));
+    auto relation=sub_0106320(sub_020c870(e));
+    auto visibility=sub_0106340(I32(flags<<28)>>28);
+    auto current=sub_009c740(owner(e))==e;
+    auto lost=(flags&0x4000)?" (LOST)":sub_00bae10(owner(e),stamp(4500))?"":" (missing)";
+    sub_0c84640("%2i: Obj=%s Id=%s Weap=%s Rel=%s Vis=%s (Pct=%.2f Qual=%.2f SQual=%.2f)\n"
+                "    GUID=%s Surprise=%s (Str=%.2f Mild=%.2f) Speed=%3.1f%s%s%s\n",
+                index,name,"","",relation,visibility,at<float>(e,0x6c),at<float>(e,0x70),at<float>(e,0x178),
+                "",label,strong<=kFrameNever?-1.f:(now()-strong)/300.f,mild<=kFrameNever?-1.f:(now()-mild)/300.f,
+                speed,current?" TARGET":"",flags&0x20000?" (RECOGNIZED)":"",lost);
+    if(!g_15761d0[14])return;
+    Unk_AiEntitySlot slots[8];
+    __builtin_memcpy(slots,(U8*)e+0xc0,sizeof(slots));
+    I32 stack[32];
+    sub_0212640(slots,8,sub_0211920,stack,sizeof(stack));
+    for(auto& slot:slots){
+        if(!slot.m_used)break;
+        sub_0c84610(2);
+        sub_0c84640("    %8.2f sec: %s\n",(time-slot.m_frame)/-300.f,"");
+    }
+}

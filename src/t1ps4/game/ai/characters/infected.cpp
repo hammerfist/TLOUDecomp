@@ -651,6 +651,9 @@ bool Infected::sub_0133f90()
     return !b & ((((const U8*)pConfig)[1] & 8) == 0);
 }
 
+struct Unk_PolyHistory;
+void sub_01aba50(Unk_PolyHistory*,const Unk_NavPoly*);
+
 // @func 0x00134000
 // Slot +0xaa8 (per-frame update [I]): the sub-updates, the +0x4504 stamp, the injured overlay when
 // flag bit 0 changes, the +0x44b8 object with the current nav poly, then Npc's 0xb3000.
@@ -682,7 +685,7 @@ void Infected::sub_0134000()
     if (pNav != NULL) {
         Unk_NavPoly* pPoly = sub_08991d0((const NavPolyHandle*)&pNav->m_hPoly);
         if (pPoly != NULL)
-            sub_01aba50(field_44b8, pPoly);
+            sub_01aba50((Unk_PolyHistory*)field_44b8, (const Unk_NavPoly*)pPoly);
     }
     sub_00b3000(this);
 }
@@ -942,3 +945,984 @@ static void RegisterTypes()
     __cxa_atexit((void (*)(void*))sub_0bebaa0, &g_15790d0, g_1520448);
 }
 static struct Unk_Init165 { Unk_Init165() { RegisterTypes(); } } s_init165;
+
+#include "unk/ai-infected.h"
+using namespace Infected165;
+
+
+// @func 0x001352f0
+bool sub_01352f0(Unk_Npc* n)
+{
+    return at<I32>(n,0x44f8)!=none||tick(n)<at<I32>(n,0x44f4);
+}
+
+
+// @func 0x001352a0
+void sub_01352a0(Unk_Npc* n)
+{
+    sub_00bc1a0(n);
+    if(sub_01352f0(n))sub_004a380(sub_004abc0(),at<U32>(n,0xa8));
+}
+
+
+// @func 0x00135320
+bool sub_0135320(Character* n)
+{
+    if(auto state=sub_00a07b0(n)){
+        auto value=at<U32>(state,0x78);
+        if(value==0xc23f2bb4||value==0xeb7183b8||value==0x2ee6fa71)return false;
+    }
+    return sub_021de90(at<void*>(n,0xf40))->sub_01ffbd0()>0;
+}
+
+
+// @func 0x00135370
+bool sub_0135370(Character* n)
+{
+    auto state=sub_00a07b0(n);
+    if(state&&at<U32>(state,0x78)==0x19aab09d)return false;
+    auto& deadline=at<I32>(n,0x44b0);
+    if(!sub_00a0880(n)){
+        deadline=none;
+        return false;
+    }
+    if(deadline==none)deadline=tick(n)+I32(at<float>(params(n),0xa8)*300);
+    return tick(n)>deadline;
+}
+
+
+// @func 0x00135600
+bool sub_0135600(Unk_Npc* n){return at<I32>(n,0x44b4)>tick(n);}
+
+
+// @func 0x00135620
+bool sub_0135620(Character* n,U32 message)
+{
+    auto actor=(Process*)n;
+    auto ctrl=sub_00ac0e0(actor);
+    if(!ctrl)return false;
+    Unk_Event event;
+    sub_00134e0(&event,message,actor?actor->m_pHandle:nullptr,actor?actor->field_8c:0);
+    slot<void>(ctrl,0x50,n,&event);
+    bool yes=event.m_response.m_type&&U8(event.m_response.m_value);
+    sub_0a72680(&event);
+    return yes;
+}
+
+
+// @func 0x00135870
+bool sub_0135870(Unk_Npc* n){return sub_01352f0(n)&&tick(n)>=at<I32>(n,0x44f8);}
+
+
+// @func 0x001359b0
+U32 sub_01359b0(Unk_Npc* n){return setId(n,"melee-attacks","no-change");}
+
+
+// @func 0x001359e0
+void sub_01359e0(Character* n,void* out)
+{
+    sub_009f080(n,out);
+    if(!slot<bool>(n,0x6c0))at<U32>(out,8)=0x2d591c30;
+}
+
+
+// @func 0x00135b60
+bool sub_0135b60(Character* n,const char* mode)
+{
+    auto layers=overlays(n);
+    return layers&&layers->IsOverlaySet(setId(n,"perform",mode));
+}
+
+
+// @func 0x00135bc0
+void sub_0135bc0(Unk_Npc* n,const char* mode)
+{
+    if(auto layers=overlays(n))layers->sub_09ee180(setId(n,"perform",mode),false);
+}
+
+
+// @func 0x00135c20
+void sub_0135c20(Unk_Npc* n,const char* mode)
+{
+    if(auto layers=overlays(n))layers->sub_09ee180(setId(n,"sleep",mode),false);
+}
+
+
+// @func 0x00135c80
+bool sub_0135c80(Unk_Npc* n){return slot<void*>(n,0x7f8)||g_15790c8;}
+
+
+// @func 0x00135cb0
+const I32* sub_0135cb0(Unk_Npc*,I32* count)
+{
+    static const I32 entries[]={13,14,15,16,17};
+    *count=5;
+    return entries;
+}
+
+
+// @func 0x00135cc0
+float sub_0135cc0(Unk_Npc* n,U32 id)
+{
+    auto cfg=g_15198f8.sub_0072830();
+    float scale=cfg?at<float>(cfg,0x78):1;
+    return scale*sub_00a1200(n,id);
+}
+
+
+// @func 0x00135de0
+void sub_0135de0(Unk_Npc* n,void* p,Unk_ProcessHandleRec* rec,U32 id,bool silent)
+{
+    sub_00a1c20(n,p,rec,id,silent);
+    at<I32>(n,0x4508)=tick(n);
+}
+
+
+// @func 0x001363f0
+bool sub_01363f0(Unk_Npc* n,void* src)
+{
+    if(slot<bool>(n,0xce0))return false;
+    auto target=slot<void*>(src,0x20);
+    auto owner=slot<void*>(target,8);
+    if(!owner)return false;
+    if(at<U8>(owner,0x178)==sub_0062a90()&&slot<bool>(n,0xea0))return false;
+    auto rule=at<I32>(params(n),0xb0);
+    return (rule==2||(rule==1&&sub_0135600(n)))&&!at<U8>(target,0x4e);
+}
+
+
+// @func 0x00136b50
+bool sub_0136b50(Character* n){return sub_0135620(n,0xf664a5bb);}
+
+// @func 0x00136bf0
+bool sub_0136bf0(Character* n){return sub_0135620(n,0x2871dfd1);}
+
+// @func 0x00136c90
+bool sub_0136c90(Character* n){return sub_0135620(n,0x6c256e5e);}
+
+
+// @func 0x00136d30
+bool sub_0136d30(Unk_Npc* n)
+{
+    auto stamp=at<I32>(n,0x4500);
+    return stamp!=none&&tick(n)<stamp+I32(g_1579090.m_value);
+}
+
+
+// @func 0x001371d0
+bool sub_01371d0(Unk_AiEntity* target){return target&&at<U32>(target,0x48)-1<2;}
+
+// @func 0x001371f0
+void sub_01371f0(Unk_Npc* n){at<I32>(n,0x44b4)=tick(n)+150;}
+
+// @func 0x00137210
+void sub_0137210(Unk_Npc* n){at<I32>(n,0x44f4)=at<I32>(n,0x44f8)=none;}
+
+// @func 0x00137310
+void sub_0137310(Unk_Npc* n,bool active){at<I32>(n,0x44fc)=active?tick(n):none;}
+
+// @func 0x001373f0
+bool sub_01373f0(Unk_Npc* n,const I32* interval){return tick(n)-at<I32>(n,0xc90)<*interval;}
+
+
+// @func 0x00137700
+float sub_0137700(Unk_Npc* n)
+{
+    auto ws=at<BoundFrame>(n,0xd0).GetLocatorWs();
+    Locator loc;
+    ((void(*)(Locator*,Unk_Npc*))at<void**>(n,0)[0x7f0/8])(&loc,n);
+    return __builtin_fabsf(loc.m_pos.m[1]-ws.m_pos.m[1]);
+}
+
+
+// @func 0x00137cf0
+bool sub_0137cf0(Unk_Npc* n,const Unk_NavPoly* poly)
+{
+    return sub_01abba0(at<Unk_PolyHistory*>(n,0x44b8),poly);
+}
+
+
+// @func 0x00137fb0
+bool sub_0137fb0(Unk_Npc* n){return !(at<U8>(n,0x452c)&6)&&tick(n)>at<I32>(n,0x44d4);}
+
+
+// @func 0x00137fd0
+bool sub_0137fd0(Unk_Npc* n,U32 a,U32 b)
+{
+    if(at<U8>(n,0x452c)&6)return false;
+    if(a&&b){
+        at<U32>(n,0x44cc)=a;
+        at<U32>(n,0x44d0)=b;
+    }
+    auto ctrl=slot<void*>(at<void*>(n,0x610),0x30);
+    bool result=slot<bool>(ctrl,0x1f8,at<U32>(n,0x44cc),at<U32>(n,0x44d0));
+    at<U8>(n,0x452c)=(at<U8>(n,0x452c)&~2)|(result<<1);
+    at<I32>(n,0x44d4)=tick(n);
+    return result;
+}
+
+
+// @func 0x001382a0
+void sub_01382a0(Unk_Npc*){}
+
+
+// @func 0x00139010
+bool sub_0139010(Unk_Npc* n,U32 signal,U32 type,Unk_ProcessHandleRec* rec,U32 id,float delay)
+{
+    if(sub_01352f0(n))return false;
+    float duration=at<float>(params(n),0xfc);
+    duration+=at<float>(params(n),0x100);
+    sub_01073e0((Process*)n,signal,delay,duration);
+    at<Unk_ProcessHandleRec*>(n,0x44e0)=rec;
+    at<U32>(n,0x44e8)=id;
+    at<U32>(n,0x44f0)=type;
+    at<I32>(n,0x44f8)=tick(n)+I32(300*delay);
+    at<I32>(n,0x44f4)=at<I32>(n,0x44f8)+I32(300*duration);
+    return sub_01352f0(n);
+}
+
+
+// @func 0x00139210
+bool sub_0139210(Unk_Npc* n,Unk_ProcessHandle target)
+{
+    sub_0139010(n,0x81dc7b7e,0xd5078efe,at<Unk_ProcessHandleRec*>(&target,0),at<U32>(&target,8),0);
+    return true;
+}
+
+
+// @func 0x001354a0
+bool sub_01354a0(Character* n)
+{
+    auto cfg=params(n);
+    if(sub_00a11b0(n))return true;
+    auto mode=at<I32>(cfg,0xb0);
+    if(!mode||(mode==1&&!sub_0135600((Unk_Npc*)n)))return true;
+    return sub_0135620(n,0x3b6cde52);
+}
+
+
+// @func 0x001356c0
+bool sub_01356c0(Character* n,Process* target)
+{
+    if(!target||(at<U8>(target,0x144)&2))return false;
+    auto p=(Process*)n;
+    if(slot<bool>(n,0x6c0)||slot<bool>(n,0x9c0)||sub_0870fc0(p)||sub_00a0ca0(n)||slot<bool>(n,0xa58))return false;
+    auto ctrl=at<void*>(n,0x610);
+    if(slot<bool>(at<void*>(at<void*>(ctrl,8),0x18),0x60))return false;
+    auto state=slot<void*>(ctrl,0x68);
+    if(slot<bool>(state,0x60))return false;
+    U64 stamp;
+    ((void(*)(U64*,void*))at<void**>(state,0)[0x118/8])(&stamp,state);
+    if(I32(stamp)==tick(n))return false;
+    auto entity=sub_00bab90(n,{target->m_pHandle,target->field_8c,0});
+    if(!entity)return false;
+    auto pos=at<BoundFrame>(target,0xd0).GetLocatorWs().m_pos;
+    if(sub_020fb20(entity,&pos)!=-1||sub_0135870((Unk_Npc*)n))return false;
+    auto current=sub_00a07b0(n);
+    return !current||slot<bool>(current,0x58,target);
+}
+
+
+// @func 0x001358a0
+I32 sub_01358a0(Character* n)
+{
+    if(!slot<bool>(n,0x848)||slot<bool>(n,0x9c0)||sub_0872970((Unk_NavCharacter*)n)||sub_0135870((Unk_Npc*)n))return 0;
+    if(slot<bool>(n,0x6c0)){
+        if(sub_0a7f180((Process*)n,0xea3f5816)){
+            U64 duration;
+            ((void(*)(U64*,void*))at<void**>(n,0)[0xb0/8])(&duration,n);
+            if(I32(duration)>600)return 0;
+        }
+        return !sub_07c0330(n);
+    }
+    if(!sub_0870fc0((Process*)n))return 1;
+    auto ctrl=sub_0190750(at<void*>(n,0x610),24);
+    return 2-((at<U32>(ctrl,0xc0)>>19)&1);
+}
+
+
+// @func 0x00135a10
+I32 sub_0135a10(Character* n){return at<U32>(params(n),0xc8)?2:0;}
+
+// @func 0x00135ac0
+U32 sub_0135ac0(Character* n){return at<U32>(params(n),0x148);}
+
+// @func 0x00135d10
+float sub_0135d10(Character* n,U32 kind)
+{
+    auto cfg=params(n);
+    switch(kind){
+    case 1:return 1;
+    case 2:return at<float>(cfg,0x28);
+    case 3:return at<float>(cfg,0x2c);
+    default:return 0;
+    }
+}
+
+
+// @func 0x00136230
+bool sub_0136230(Character* n){return at<U8>(params(n),0x9d);}
+
+
+// @func 0x00137230
+const char* sub_0137230(Character* n)
+{
+    ScopedTempAllocator temp("",0,"");
+    int count=slot<int>(n,0x8e8);
+    auto names=new const char*[count];
+    U32 used=0;
+    for(int i=0;i<count;i++){
+        auto item=slot<U8*>(n,0x8f0)+0x18*i;
+        if(!at<U32>(item,8))continue;
+        auto name=at<const char*>(at<void*>(item,0),0x30);
+        if(name&&*name)names[used++]=name;
+    }
+    return used?names[sub_0c6f800()%used]:nullptr;
+}
+
+
+// @func 0x00137330
+float sub_0137330(Unk_Npc* n)
+{
+    auto p=Unk_ProcessFromHandle(at<Unk_ProcessHandleRec*>(n,0xc98),at<U32>(n,0xca0));
+    if(p){
+        auto magnet=(Unk_05afd30*)((U8*)p+at<I64>(n,0xca8));
+        if(magnet){
+            auto result=sub_05b12c0(magnet,(Process*)n);
+            if(U8(result.valid))return result.distance;
+        }
+    }
+    return -1;
+}
+
+
+// @func 0x00138050
+bool sub_0138050(Unk_Npc* n,float low,float high)
+{
+    auto& flags=at<U16>(n,0x452c);
+    if(!(flags&6))return false;
+    auto ctrl=slot<void*>(at<void*>(n,0x610),0x30);
+    bool result=slot<bool>(ctrl,0x200,at<U32>(n,0x44cc));
+    flags&=~2;
+    at<I32>(n,0x44d4)=tick(n)+I32(sub_0104ae0(low,high)*300);
+    if(flags&4){
+        flags&=~4;
+        at<U32>(n,0x44cc)=at<U32>(n,0x44d8);
+        at<U32>(n,0x44d0)=at<U32>(n,0x44dc);
+    }
+    return result;
+}
+
+
+// @func 0x00139720
+float sub_0139720(Character* n)
+{
+    auto cfg=params(n);
+    return at<float>(cfg,g_15198f8.sub_00727f0()==3||g_15198f8.sub_00727f0()==4?0x70:0x68);
+}
+
+
+// @func 0x001397f0
+float sub_01397f0(Character* n)
+{
+    auto cfg=params(n);
+    return at<float>(cfg,g_15198f8.sub_00727f0()==3||g_15198f8.sub_00727f0()==4?0x74:0x6c);
+}
+
+
+// @func 0x001398c0
+I32 sub_01398c0(Character* n,I32 mode,const V* point)
+{
+    auto elapsed=tick(n)-at<I32>(n,0x4500);
+    auto threshold=I32(g_15790a0.m_value);
+    V pos=*point;
+    bool smoke=sub_021c6b0(at<void*>(n,0xf40),&pos);
+    if(!smoke){
+        auto list=sub_07c4000();
+        pos=at<BoundFrame>(n,0xd0).GetLocatorWs().m_pos;
+        smoke=list->sub_07c4260(pos);
+    }
+    return smoke&&elapsed>=threshold?3:mode;
+}
+
+
+// @func 0x00135f30
+bool sub_0135f30(Character* n,Unk_ProcessHandle handle,void* position,I32 kind)
+{
+    Unk_AiInferredStimulus event;
+    event.field_70=event.field_10=handle;
+    at<U8>(&event,0x81)=at<U8>(&event,0x82)=0;
+    event.field_20=kind;
+    event.field_24=tick(n);
+    event.field_28=1;
+    event.field_2c=tick(n);
+    event.field_30=*(V*)position;
+    event.field_40.m=_mm_setzero_ps();
+    event.field_50=event.field_54=event.field_58=event.field_5c=tick(n);
+    event.field_60=2;
+    sub_021aeb0(at<void*>(n,0xf40),&event);
+    return true;
+}
+
+
+// @func 0x00135e10
+void Infected::sub_0135e10(Unk_ProcessHandle target)
+{
+    auto rec=at<Unk_ProcessHandleRec*>(&target,0);
+    U32 id=at<U32>(&target,8);
+    if(!rec||!id||!rec->m_pProcess||rec->m_pProcess->field_8c!=id)return;
+    V pos=at<BoundFrame>(this,0xd0).GetLocatorWs().m_pos;
+    sub_0135f30(this,target,&pos,1);
+}
+
+
+// @func 0x00136010
+void sub_0136010(Character* n,Process* other)
+{
+    if(!other||!g_1645f10.sub_07ce550(at<U8>(n,0x178),at<U8>(other,0x178)))return;
+    if(sub_0649970()!=3&&sub_0095be0(other)&&(at<U8>(other,0x494)&2))return;
+    V position=at<BoundFrame>(other,0xd0).GetLocatorWs().m_pos;
+    sub_01d0bb0(0x760e442c,&position,other,I32(slot<U8>(other,0x6a8)),1);
+    at<I32>(n,0x4500)=tick(n);
+}
+
+
+// @func 0x001360d0
+bool sub_01360d0(Character* n)
+{
+    alignas(16) U8 key[0x30]={};
+    at<U32>(key,0)=0x9c4fb3b0;
+    key[0x20]=key[0x21]=1;
+    bool enabled=at<U8>(params(n),0x99);
+    bool missing=false;
+    if(slot<void*>(n,0x788))missing=!slot<Dismemberment*>(n,0x788)->sub_01ad0a0((Unk_DmLimbKey*)key);
+    if(enabled&&!missing)return false;
+    auto info=at<void*>(n,0x1040);
+    RECON_ASSERT(info,"m_pInfo",".\\game/ai/skill/archetype.h","GetInfo",0x24);
+    return at<U8>(info,0xb8);
+}
+
+
+// @func 0x001362d0
+bool sub_01362d0(Unk_Npc* n,void* source)
+{
+    if(!source)return false;
+    auto stimulus=slot<void*>(source,0x20);
+    auto p=slot<Process*>(stimulus,8);
+    if(!p)return false;
+    if(at<U8>(p,0x178)==sub_0062a90()&&Unk_TypeRecordIsA(p->field_38,g_156feb0)){
+        if(auto ctrl=at<void*>(p,0x610)){
+            auto state=at<void*>(at<void*>(ctrl,8),0x78);
+            if(state&&slot<bool>(state,0xb8))return false;
+        }
+    }
+    if(slot<U32>(stimulus,0)==0xdf63802c)return sub_01363f0(n,source);
+    if(slot<U32>(stimulus,0)==0x438e9ef3)return sub_0136530(n,source);
+    if(slot<U32>(stimulus,0)==0x0ba58764)return sub_0136980(n,source);
+    return false;
+}
+
+
+// @func 0x00136d60
+Unk_AiEntity* sub_0136d60(Unk_Npc* n)
+{
+    AiThreatGroup group;
+    group.sub_01ffa00();
+    Unk_AiEntity* best=nullptr;
+    I32 minAge=3000000;
+    auto scan=[&](){
+        for(I32 i=0;i<group.sub_01ffbd0();i++){
+            if(auto entity=group.GetThreat(i)){
+                auto age=sub_020c9f0(entity,at<Unk_AiFrame>(entity,0x28)).m_value;
+                if(age<minAge){
+                    best=entity;
+                    minAge=age;
+                }
+            }
+        }
+    };
+    sub_021e600(at<void*>(n,0xf40),&group);
+    scan();
+    sub_021eef0(at<void*>(n,0xf40),&group);
+    scan();
+    return best;
+}
+
+
+// @func 0x00137bf0
+bool sub_0137bf0(Character* n,const V* ws,V* out,float inner,float radius)
+{
+    if(!out)return false;
+    auto space=at<BoundFrame>(n,0xd0).GetParentSpace();
+    V pos(UnkQ_InvRotate(space->m_rot.m,ws->m-space->m_pos.m));
+    auto history=at<Unk_PolyHistory*>(n,0x44b8);
+    auto source=sub_08693c0((Unk_NavCharacter*)n);
+    if(auto poly=sub_01abc40(history,&pos,source,inner,radius)){
+        *out=sub_0885150(poly);
+        return true;
+    }
+    sub_01aba20(at<Unk_PolyHistory*>(n,0x44b8));
+    return false;
+}
+
+
+// @func 0x00137d00
+void sub_0137d00(Character*,const Locator* loc,Locator* points)
+{
+    auto q=loc->m_rot.m;
+    auto offset=UnkQ_Rotate(q,_mm_setr_ps(2.5f,0,0,0));
+    auto center=loc->m_pos.m+UnkQ_Rotate(q,_mm_setr_ps(0,0,2.5f,0));
+    points[0].m_pos=loc->m_pos;
+    points[0].m_rot.m=center-offset;
+    points[1].m_pos.m=points[1].m_rot.m=center+offset;
+}
+
+
+// @func 0x00138110
+bool sub_0138110(Unk_Npc* n,U32 id)
+{
+    auto& flags=at<U16>(n,0x452c);
+    if(flags&4)return false;
+    if((flags&6)&&sub_0138050(n,0,0)){
+        at<U32>(n,0x44d8)=at<U32>(n,0x44cc);
+        at<U32>(n,0x44dc)=at<U32>(n,0x44d0);
+    }
+    bool ok=sub_0137fd0(n,0x72ac6972,id);
+    flags=(flags&~4)|(ok?4:0);
+    if(!ok){
+        at<U32>(n,0x44cc)=at<U32>(n,0x44d8);
+        at<U32>(n,0x44d0)=at<U32>(n,0x44dc);
+    }
+    return ok;
+}
+
+
+// @func 0x00139670
+void sub_0139670(Character* n,const Unk_NetAttack* attack,I32 index,bool show)
+{
+    OnPiecewiseHealthDepleted(n,attack,index,show);
+    auto part=slot<U8*>(n,0x8f0)+index*24;
+    if(!at<void*>(part,0))return;
+    for(U32 i=0;i<slot<U32>(n,0x8e8);i++){
+        auto item=at<void*>(slot<U8*>(n,0x8f0),i*24);
+        if(sub_003b240(at<Unk_NetArmorDef*>(part,0),at<U32>(item,0x1c))){
+            at<I32>(n,0xc94)=tick(n);
+            return;
+        }
+    }
+}
+
+
+// @func 0x00136530
+bool sub_0136530(Unk_Npc* n,void* source)
+{
+    auto s=slot<void*>(source,0x20);
+    auto owner=slot<void*>(s,8);
+    if(!owner)return false;
+    U32 kind=at<U32>(s,0x5c);
+    if(kind-5>=3){
+        if(kind-9<2)return false;
+        if(at<U8>(owner,0x178)==sub_0062a90()&&slot<bool>(n,0xea0))return false;
+    }
+    if(Unk_ProcessFromHandle(at<Unk_ProcessHandleRec*>(s,0x40),at<U32>(s,0x48))==(Process*)n)return false;
+    auto& frame=at<BoundFrame>(n,0xd0);
+    auto parent=frame.GetParentSpace();
+    V point(parent->m_pos.m+UnkQ_Rotate(parent->m_rot.m,at<V>(s,0x10).m));
+    int mode=sub_01398c0((Character*)n,at<I32>(source,0xac),&point);
+    if(kind==2){
+        if((at<U8>(n,0x452c)&0x80)||(owner==n&&at<U32>(s,0x58)==0x70bb9931))return false;
+        Vec delta=point.m-frame.GetLocatorWs().m_pos.m;
+        Vec sq=UnkV_Dot3(delta,delta);
+        float radius=sub_0139720((Character*)n);
+        if(radius*radius>sq[0]){
+            auto dir=delta/_mm_sqrt_ps(sq);
+            auto back=UnkQ_Rotate(frame.GetLocatorWs().m_rot.m,_mm_setr_ps(0,0,-1,0));
+            if(UnkV_Dot3(back,dir)[0]>__builtin_cosf(sub_01397f0((Character*)n)*0.5f*0.017453292f))return false;
+        }
+    }else if(kind==4){
+        if(mode!=1||g_15198f8.sub_00727f0()==1||g_15198f8.sub_00727f0()==2||!sub_0137410(n,&point))return false;
+    }
+    return sub_01d1560((Character*)n,&point,at<U32>(s,0x58),mode,at<float>(s,0x54));
+}
+
+// @func 0x00136980
+bool sub_0136980(Unk_Npc* n,void* source)
+{
+    auto s=slot<void*>(source,0x20);
+    auto owner=slot<void*>(s,8);
+    if(!owner)return false;
+    if(at<U8>(owner,0x178)==sub_0062a90()&&slot<bool>(n,0xea0))return false;
+    if(tick(n)-at<I32>(s,0x58)>I32(g_1579098.m_value))return false;
+    if(sub_07c4000()->sub_07c4260(at<V>(s,0x30)))return false;
+    if(!at<U8>(s,0x81)&&at<U8>(owner,0x178)==sub_0062a70()){
+        Vec delta=at<BoundFrame>(n,0xd0).GetLocatorWs().m_pos.m-at<BoundFrame>(owner,0xd0).GetLocatorWs().m_pos.m;
+        float radius=at<float>(params(n),0xac);
+        if(UnkV_Dot3(delta,delta)[0]>radius*radius)return false;
+    }
+    return true;
+}
+
+// @func 0x00136ea0
+Unk_AiEntity* sub_0136ea0(Unk_Npc* n,bool useThreat)
+{
+    auto current=sub_009c740((Character*)n);
+    auto threat=sub_0136d60(n);
+    bool c=current&&!(at<U8>(current,0x1fe)&8), t=threat&&useThreat&&!(at<U8>(threat,0x1fe)&8);
+    auto age=[](Unk_AiEntity* e){return sub_020c9f0(e,at<Unk_AiFrame>(e,0x28)).m_value;};
+    auto chosen=c&&(!t||age(current)<age(threat))?current:t?threat:nullptr;
+    if(!chosen)return nullptr;
+    bool group=chosen==threat;
+    if(auto knowledge=at<void*>(n,0xf40)){
+        auto e=sub_021a990(knowledge);
+        auto end=sub_021a9a0(knowledge);
+        for(;e!=end;e=at<Unk_AiEntity*>(e,0)){
+            RECON_ASSERT(e,"pEntity",INFECTED_FILE,"UpdateCurrentEntity",0x44e);
+            RECON_ASSERT(sub_020aed0(e),"pEntity->IsValid()",INFECTED_FILE,"UpdateCurrentEntity",0x44f);
+            if(!(at<U8>(e,0x1fe)&8)&&(group||sub_01371d0(e))&&age(chosen)<age(e))at<U8>(e,0x1fe)|=0x88;
+        }
+    }
+    at<U8>(n,0x452c)=(at<U8>(n,0x452c)&~64)|(group<<6);
+    at<U8>(chosen,0x1fe)=(at<U8>(chosen,0x1fe)&~0x80)|(!group<<7);
+    return chosen;
+}
+
+// @func 0x00137410
+bool sub_0137410(Unk_Npc* n,const V* goal)
+{
+    auto cfg=params(n);
+    Locator eye;
+    ((void(*)(Locator*,Unk_Npc*))at<void**>(n,0)[0x7f0/8])(&eye,n);
+    float height=sub_0137700(n);
+    auto inside=[&](int off){
+        Unk_Cylinder cylinder{eye.m_pos,__builtin_fabsf(at<float>(cfg,off)),height};
+        return sub_0c6f100(cylinder,*goal);
+    };
+    if(!inside(0x7c))return false;
+    if(inside(0x78))return true;
+    auto delta=goal->m-eye.m_pos.m;
+    auto dir=delta/_mm_sqrt_ps(UnkV_Dot3(delta,delta));
+    auto facing=UnkQ_Rotate(at<BoundFrame>(n,0xd0).GetLocatorWs().m_rot.m,_mm_setr_ps(0,0,1,0));
+    return UnkV_Dot3(facing,dir)[0]>=__builtin_cosf(at<float>(cfg,0x80)*0.5f*0.017453292f);
+}
+
+// @func 0x00137de0
+U32 sub_0137de0(Character* n,const V* pos,U32 type,Unk_ActionPack** out,U32 max,float radius)
+{
+    auto nav=sub_08681a0(n);
+    if(!nav)return 0;
+    auto adjusted=nav->sub_089f320(*pos);
+    Vec delta=adjusted.m-pos->m;
+    radius+=__builtin_sqrtf(UnkV_Dot3(delta,delta)[0]);
+    float previous=at<float>(nav,0x18),size=at<float>(nav,0x24);
+    nav->SetPathYThreshold(radius);
+    U32 count=nav->sub_089f550(adjusted,type,out,max,radius);
+    nav->SetPathYThreshold(previous);
+    auto zone=sub_00b8630(n);
+    if(at<float>(zone,0x80)<__FLT_MAX__)
+        for(U32 i=0;i<count&&out[i];){
+            V point=sub_0878610(out[i],V(_mm_set1_ps(size)));
+            if(inZone119(zone,&point,nullptr,0.5f))++i;
+            else if(--count)out[i]=out[count];
+        }
+    return count;
+}
+
+
+// @func 0x00134b30
+void Infected::sub_0134b30()
+{
+    auto& start=at<I32>(this,0x44f4);
+    auto& end=at<I32>(this,0x44f8);
+    if(tick(this)<start||end!=none){
+        if(tick(this)<end)return;
+        if(auto action=slot<Process*>(this,0x7f8))
+            if(sub_05d51e0(action)==this||(sub_05d4110(action)[0x18]&64))return;
+        auto controller=at<void*>(at<void*>(at<void*>(this,0x610),8),0x18);
+        if(controller&&slot<bool>(controller,0x60))
+            if(auto state=slot<void*>(controller,0xe0))slot<void>(state,0x10);
+        return;
+    }
+    if(start!=none)start=end=none;
+    V pos=sub_07dcbe0(this);
+    if(!sub_004ace0(&pos))return;
+    static const U32 joints[]={0xf273a70c,0xc00a46f7,0x81dc7b7e,0xb42df599};
+    for(U32 joint:joints){
+        I32 index=sub_07e00e0(this,joint);
+        V point=sub_09f6a80(sub_09f88d0(sub_07dcc00(this)),index)->m_pos;
+        point.m[3]=0.25f;
+        auto flame=sub_004aab0(sub_004abc0(),&point);
+        if(!flame||!sub_0c743f0(sub_0049db0(flame),point))continue;
+        auto& stamp=at<I32>(this,0x4514);
+        if(stamp==none)stamp=tick(this);
+        else if(tick(this)-stamp>=I32(g_157909c.m_value)){
+            stamp=none;
+            auto& expiry=at<I32>(flame,0x64);
+            int cap=tick(this)+I32(g_1579094.m_value);
+            if(expiry>cap)expiry=cap;
+            sub_0139010((Unk_Npc*)this,joint,0,at<Unk_ProcessHandleRec*>(flame,0x70),
+                at<U32>(flame,0x78),at<float>(params(this),0xf8));
+        }
+        break;
+    }
+}
+
+// @func 0x00134f90
+void Infected::sub_0134f90()
+{
+    if(!(at<U8>(this,0x452d)&4))return;
+    auto draw=sub_07e0050(this);
+    V pos=draw?at<V>(sub_0acf4e0(draw),0):at<BoundFrame>(this,0xd0).GetLocatorWs().m_pos;
+    float sum=0;
+    for(auto& light:g_15f3600){
+        if(!at<U8>(&light,0x52))continue;
+        auto luminance=UnkV_Dot3(at<V>(&light,0x20).m,_mm_setr_ps(.30f,.59f,.11f,0))[0];
+        auto delta=pos.m-at<V>(&light,0).m;
+        float dist=__builtin_sqrtf(UnkV_Dot3(delta,delta)[0]);
+        float weight=1-__builtin_fminf(1,dist/(at<float>(&light,0x3c)+.0001f));
+        float angle=__builtin_acosf(UnkV_Dot3(at<V>(&light,0x10).m,delta/_mm_set1_ps(dist+.0001f))[0]);
+        float inner=at<float>(&light,0x38)*.5f*.017453292f;
+        float outer=at<float>(&light,0x34)*.5f*.017453292f;
+        if(angle<inner)sum+=weight*luminance;
+        else if(angle<outer)sum+=weight*luminance*(1-(angle-inner)/(outer-inner));
+    }
+    float dt=GetProcessDeltaTime();
+    auto& value=at<float>(this,0x4518);
+    auto& elapsed=at<float>(this,0x4528);
+    if(sum>0){
+        elapsed=0;
+        value=__builtin_fminf(1,value+sum*dt);
+    }else{
+        elapsed+=dt;
+        if(elapsed>at<float>(this,0x4524))value=__builtin_fmaxf(0,value-dt*at<float>(this,0x4520));
+    }
+    sub_07e4080(this,3,2,value);
+}
+
+
+// @func 0x00134110
+void Infected::sub_0134110()
+{
+    float rangeSq=at<float>(params(this),0x88);
+    auto controller=at<void*>(at<void*>(at<void*>(this,0x610),8),0x18);
+    if(controller&&slot<bool>(slot<void*>(controller,0xe8),0x38))
+        rangeSq=at<float>(params(this),0x8c);
+    auto origin=at<BoundFrame>(this,0xd0).GetLocatorWs().m_pos;
+    auto near=[&](V point){
+        auto delta=point.m-origin.m;
+        return rangeSq>UnkV_Dot3(delta,delta)[0];
+    };
+    if(sub_0649970()==3){
+        Unk_NpcManagerAccess2 lock;
+        auto mgr=lock.m_pMgr;
+        I32 count=at<I32>(mgr,0);
+        I32 self=sub_00cb010(mgr,this);
+        U8 faction=at<U8>(this,0x178);
+        for(I32 i=0;i<count;++i){
+            if(i==self)continue;
+            auto handle=sub_00d1380(mgr,i);
+            auto rec=at<Unk_ProcessHandleRec*>(&handle,0);
+            U32 id=at<U32>(&handle,8);
+            auto proc=Unk_ProcessFromHandle(rec,id);
+            if(!proc)continue;
+            auto snap=at<ProcessSnapshot*>(proc,0x80);
+            if(!snap||!sub_0a73a90(snap))continue;
+            auto bit=at<U32>(sub_00c6a30(),0x14);
+            snap=at<ProcessSnapshot*>(proc,0x80);
+            if(!snap||!(at<U64>(at<void*>(snap,8),0x20+8*(bit>>6))&(1ull<<(bit&63))))continue;
+            if((at<U8>(snap,0x655)&12)||g_1645f10.sub_07ce520(at<U8>(snap,0x1b2),faction))continue;
+            auto& frame=at<BoundFrame>(snap,0x60);
+            if(!near(frame.GetLocatorWs().m_pos))continue;
+            handle=sub_00d1380(mgr,i);
+            auto point=frame.GetLocatorWs().m_pos;
+            sub_0135f30(this,handle,&point,3);
+            at<I32>(this,0x4500)=tick(this);
+        }
+    }
+    auto player=sub_04aac60(0);
+    if(!player||(at<U8>(player,0x110)&2)||(at<U8>(player,0x129)&2))return;
+    auto point=at<BoundFrame>(player,0x60).GetLocatorWs().m_pos;
+    if(near(point)){
+        sub_0135f30(this,sub_04aac00(0),&point,3);
+        at<I32>(this,0x4500)=tick(this);
+    }
+}
+
+
+// @func 0x00137760 sym=_Z11sub_0137760P7Unk_NpcP12Unk_AiEntityPKi
+int sub_0137760(Unk_Npc* n,Unk_AiEntity* e,const int* age)
+{
+    auto cfg=params(n);
+    auto test=[&](I32 id,float threshold){
+        Unk_AiFrame window;
+        window.m_value=*age;
+        return sub_020bc70(e,window,id,threshold);
+    };
+    if(test(1,0))return 1;
+    auto meets=[&](int offset){
+        float a=at<float>(cfg,offset),b=at<float>(cfg,offset+4);
+        float c=at<float>(cfg,offset+8),d=at<float>(cfg,offset+12);
+        return test(5,a)||test(6,a)||test(7,a)||test(2,b)||test(4,b)||test(3,c)||
+            test(0,d)||test(1,d)||test(8,d);
+    };
+    if(meets(at<I32>(n,0x44fc)==none?0:16))return 1;
+    if(meets(16))return 2;
+    return test(-1,0)?3:0;
+}
+
+static Process* source165(const void* p)
+{
+    return Unk_ProcessFromHandle(at<Unk_ProcessHandleRec*>(p,8),at<U32>(p,16));
+}
+
+static void notify165(void* n,const NdGameObject* obj)
+{
+    slot<void>(n,0xca8,obj?at<Unk_ProcessHandleRec*>(obj,0x78):nullptr,obj?at<U32>(obj,0x8c):0);
+}
+
+// @func 0x001382b0
+void sub_01382b0(Unk_Npc* n,Unk_Event* ev)
+{
+    sub_00a86c0(n,ev);
+    I16 count=at<I16>(ev,0x428);
+    switch(ev->m_message){
+    case 0xfdc2e204:
+        if(count>0){
+            auto e=GetEntityByGuid(at<void*>(n,0xf40),at<U32>(ev,0x28));
+            if(e&&at<U32>(e,0x48)-1<2)at<U8>(e,0x1fe)&=127;
+        }
+        break;
+    case 0x4dca7d1c:
+        at<I32>(n,0x4500)=tick(n);
+        break;
+    case 0xc6c29e22:{
+        if(at<U8>(n,0x452d)&1)return;
+        auto obj=source165(ev);
+        auto vision=at<void*>(n,0xf18);
+        if(!obj||!vision)return;
+        auto cfg=sub_01a43a0(vision);
+        if(!cfg)return;
+        float range=at<float>(cfg,0x14);
+        auto here=at<BoundFrame>(n,0xd0).GetLocatorWs().m_pos;
+        auto delta=at<BoundFrame>(obj,0xd0).GetLocatorWs().m_pos.m-here.m;
+        if(range*range>=UnkV_Dot3(delta,delta)[0])at<I32>(n,0xc90)=tick(n);
+        break;
+    }
+    case 0xf018cf8c:
+        notify165(n,sub_07dbfd0(source165(ev)));
+        break;
+    case 0x539335e:{
+        auto attack=sub_003dd90(ev);
+        if(!attack)return;
+        auto player=sub_049c950(source165(attack));
+        if(!player||at<U32>(attack,0xa4))return;
+        auto e=sub_009c740((Character*)n);
+        auto body=at<RigidBodyHandle>(attack,0xf0).ToBody();
+        if(body)body=sub_0a6c290(body);
+        bool accept=e&&slot<bool>(n,0x898,body)&&at<U8>(params(n),0x9f);
+        bool same=at<I32>(n,0xc94)==tick(n);
+        if(!accept&&!same&&!(at<U8>(attack,0x9b4)&1))return;
+        if(slot<I32>(at<void*>(n,0x3e8),0x128,0)==2)return;
+        sub_04b92d0(g_1512a18+at<U32>(player,0x27d4)*0x43a0,(NetCharacter*)n,same,true);
+        break;
+    }
+    case 0x235edc7e:{
+        bool state=!count||(count>0?at<U8>(ev,0x28):at<U8>(g_1512a38,0));
+        at<U8>(n,0x452d)=(at<U8>(n,0x452d)&~2)|(state<<1);
+        break;
+    }
+    }
+}
+
+// @func 0x001387c0
+void sub_01387c0(Character* n,void* event)
+{
+    auto data=at<void*>(event,8);
+    auto id=sub_0a0c2a0(data);
+    switch(id){
+    case 0xbaf1bd70:
+    case 0xbbdfcc06:{
+        at<I32>(n,0x44b4)=tick(n)+150;
+        auto map=at<void*>(n,0x44c0);
+        if(map&&id==0xbbdfcc06){
+            V pos=at<V>(n,0x110);
+            Vec q=at<V>(n,0x120).m;
+            Vec end=pos.m+UnkQ_Rotate(q,_mm_setr_ps(0,0,2.5f,0));
+            Vec side=UnkQ_Rotate(q,_mm_setr_ps(2.5f,0,0,0));
+            V quad[]={pos,V(end-side),V(end+side),V(end+side)};
+            addQuad165(map,quad);
+        }
+        return;
+    }
+    case 0xcc6507cb:
+    case 0x3aca9e20:{
+        auto listener=sub_00ac0e0(n);
+        if(!listener)return;
+        auto tag=sub_0a0c330(data,0xcea7d51);
+        Unk_BoxedValue value{},empty{};
+        value.m_value=tag?sub_09d4640(tag):0x61a48e01;
+        value.m_type=3;
+        Unk_Event ev;
+        sub_0084f80(&ev,id,at<Unk_ProcessHandleRec*>(n,0x78),at<U32>(n,0x8c),&value,&empty,&empty,&empty);
+        slot<void>(listener,0x50,n,&ev);
+        sub_0a72680(&ev);
+        return;
+    }
+    default:sub_00acb00(n,event);
+    }
+}
+
+static void request165(Process* player,U32 id)
+{
+    FactEntry entries[16];
+    FactDictionary dict{entries,16,0};
+    Unk_BoxedValue value{};
+    value.m_value=at<U32>(player,0xa8);
+    value.m_type=3;
+    FactEntry fact(0xb01c028e,value);
+    sub_0007480(&dict,&fact);
+    sub_0017270(g_1565d90,id,(const U8*)player,nullptr,&g_16207d0,nullptr);
+}
+
+// @func 0x00138b40
+void sub_0138b40(Character* n,Unk_NetAttack* attack,Unk_ArmorDamageList* list)
+{
+    U32 kind=at<U32>(attack,0xa4);
+    if(!kind)notify165(n,sub_07dc010(source165(attack)));
+    else if(kind==2){
+        U32 mode=at<U32>(attack,0x8f4);
+        if(mode==5)at<U8>(n,0x452d)|=8;
+        else if(mode==3&&at<U32>(attack,0x8f0)!=4){
+            auto cfg=LookupPointer(at<U32>(attack,0x87c));
+            if(cfg&&at<U8>(cfg,0x18))sub_0139010((Unk_Npc*)n,0x81dc7b7e,at<U32>(attack,0xa0),
+                at<Unk_ProcessHandleRec*>(attack,8),at<U32>(attack,16),0);
+        }
+    }
+    auto health=[&](){return slot<float>(at<void*>(n,0x3e8),0x108);};
+    float before=health();
+    sub_00a1e40(n,attack,list);
+    float after=health();
+    if(slot<bool>(n,0x6c0))return;
+    float threshold=at<float>(params(n),0xa4);
+    if(threshold>=after&&before>threshold&&threshold>0)
+        if(auto p=source165(attack))
+            if(Unk_TypeRecordIsA(p->field_38,(Unk_TypeRecord*)g_15dfea8))request165(p,0xbf892661);
+}
+
+// @func 0x00139240
+void sub_0139240(Character* n,const Unk_NetAttack* attack)
+{
+    OnKilledByPlayer(n,attack);
+    auto player=source165(attack);
+    if(!player)return;
+    if(!at<U32>(attack,0xa4)&&(at<U8>(attack,0x9b4)&1)&&at<U8>(params(n),0x99)){
+        alignas(16) U8 hit[0x30];
+        at<U32>(hit,0)=0x9c4fb3b0;
+        at<U32>(hit,4)=0xd1061f2d;
+        at<V>(hit,16)=at<V>(attack,0xd0);
+        hit[32]=hit[33]=1;
+        hit[34]=0;
+        if(!slot<Dismemberment*>(n,0x780)->sub_01ad0a0((Unk_DmLimbKey*)hit))
+            slot<Dismemberment*>(n,0x780)->sub_01adc90((Unk_DismembermentHit*)hit);
+    }
+    if(at<U8>(params(n),0x9e))request165(player,0x7de0fd28);
+}

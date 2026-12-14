@@ -469,7 +469,7 @@ void sub_03f9510(void* mgr,I32 id,const void* in)
 // @func 0x003f9530
 void sub_03f9530(void* mgr)
 {
-    sub_0a307a0(&g_1568970,0);
+    sub_0a307a0(&g_1568970,nullptr);
     sub_0a30870(&g_1568970,0);
     sub_03d9650(field<U32>(mgr,0x5758),field<U32>(mgr,0x575c),field<U32>(mgr,0x5764),5);
 }
@@ -477,7 +477,7 @@ void sub_03f9530(void* mgr)
 // @func 0x003f9580
 void sub_03f9580(void* mgr)
 {
-    sub_0a307a0(&g_1568970,0);
+    sub_0a307a0(&g_1568970,nullptr);
     sub_0a30870(&g_1568970,0);
     sub_03d9650(field<U32>(mgr,0x5758),field<U32>(mgr,0x575c),field<U32>(mgr,0x5764),6);
 }
@@ -1763,7 +1763,7 @@ U32 sub_03fbf30()
 // @func 0x003f95d0
 void sub_03f95d0(void* mgr,U32 a,U32 b)
 {
-    sub_0a307a0(&g_1568970,0);
+    sub_0a307a0(&g_1568970,nullptr);
     sub_0a30870(&g_1568970,0);
     for (int i=0;i<8;++i) {
         auto* t=onlineSlot(mgr,i);

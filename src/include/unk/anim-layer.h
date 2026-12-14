@@ -1163,6 +1163,7 @@ class Unk_AnimStateResolver
 public:
     Unk_AnimStateResolver();   // 0xa06e90
     virtual const Unk_DcAnimState* Resolve(const Unk_DcAnimState* pState, uint32_t id, void* pArg);   // +0x00
+    virtual bool vf_08(const Unk_DcAnimTransition*);   // +0x08 [V 0xa07332] TU1121
     uint8_t pad_08[0x2028];
 };
 
@@ -1566,7 +1567,7 @@ bool     sub_09cd010(Unk_AnimStateLayer* pLayer, uint32_t id);                  
 Unk_AnimStateInstance*       sub_09fbd50(Unk_AnimStateLayer* pLayer);         // 0x9fbd50 current instance [I]
 const Unk_AnimStateInstance* sub_09fbd30(const Unk_AnimStateLayer* pLayer);   // 0x9fbd30 const variant
 // TU 1069: per-instance queries.
-uint32_t sub_09b6a20(const Unk_AnimStateInstance* pInst);   // 0x9b6a20 phase anim name id [I]
+uint32_t sub_09b6a20(const Unk_AnimStateInstance* pInst) __asm__("_ZNK21Unk_AnimStateInstance11sub_09b6a20Ev");   // 0x9b6a20 phase anim name id [I]
 float    sub_09b6c50(const Unk_AnimStateInstance* pInst);   // 0x9b6c50 max frame [I]
 float    sub_09b6bb0(const Unk_AnimStateInstance* pInst);   // 0x9b6bb0 frame [I]
 float    sub_09b6c90(const Unk_AnimStateInstance* pInst);   // 0x9b6c90
@@ -1795,6 +1796,9 @@ struct Unk_AnimStateDoneRecord
 class Unk_AnimStateLayer : public AnimLayer
 {
 public:
+    Unk_AnimStateLayer(const Unk_AnimTable*, struct Unk_AnimTreeTable*, struct Unk_AnimCtrlInfo*,
+                       Unk_AnimOverlay*, const struct Unk_AnimStateLayerParams*);
+    void Relocate(int64_t delta, uintptr_t lo, uintptr_t hi) override;  // 0x9ccc90
     virtual bool vf_20() const;   // slot 4, 0x9ccf80: a current instance exists
     virtual void vf_38();         // slot 7, 0x9cd830: empty
     virtual void vf_40();         // slot 8, 0x9ce920: releases every used instance
@@ -1868,7 +1872,6 @@ uint32_t sub_09fbc70(const Unk_AnimStateLayer* pLayer);                       //
 void     sub_09fc5b0(Unk_AnimStateLayer* pLayer, int32_t index);              // 0x9fc5b0 RemoveChangeRequestByIndex(index, 4, 0)
 const void*     sub_09e39c0(const Unk_AnimStateInstance* pInst, uint32_t id, void* p);   // 0x9e39c0 (TU 1099)
 const uint32_t* sub_09e3c20(const Unk_AnimStateInstance* pInst, uint32_t id, void* p);   // 0x9e3c20 (TU 1099)
-const uint32_t* sub_09b6cd0(Unk_AnimStateInstance* pInst, uint32_t destStateId, void* p, void* pArg);   // 0x9b6cd0 (TU 1069)
 
 // skel-table.cpp (TU 1088) and attach-system.cpp (TU 1118), not reconstructed.  Appended by
 // o55-gik-1 for human-center-of-mass.cpp.  GetLocator: same prototype as the file-local
@@ -1902,7 +1905,7 @@ class Unk_14eb570
 {
 public:
     virtual ~Unk_14eb570();                 // +0x00 / +0x08 (0xa0bea0 / 0xa0beb0)
-    virtual void    vf_10() = 0;            // +0x10 __cxa_pure_virtual
+    virtual void    vf_10(Unk_AnimCmdList*,const Unk_9f99e0_Entry*,void*,uint32_t) = 0;            // +0x10 __cxa_pure_virtual
     virtual Locator vf_18() const;          // +0x18 0xa0be80 identity locator
     virtual void    vf_20() {}              // +0x20 0x41260 (TU 44 copy)
     virtual void    vf_28();                // +0x28 0xa0bec0
@@ -2349,6 +2352,7 @@ public:
 class Unk_JointChain : public Unk_JointChainBase   // vtable 0x14eb6e0, 14 slots [V 0xa19b50]
 {
 public:
+    ~Unk_JointChain() override;
     Unk_JointChain();                                                   // 0xa19b50
     virtual bool Init(Process* pObj);                                   // 0  0xa19ba0
     virtual int  vf_20(int joint);                                      // 4  0xa19d30
@@ -2438,19 +2442,9 @@ class Unk_ArmIkChain : public Unk_JointChain   // vtable 0x14eb4a0 [V 0xa098b1];
 {
 public:
     Unk_ArmIkChain();                                                   // 0xa08a60
-    virtual ~Unk_ArmIkChain() {}                                        // 0xa0a9f0 / 0xa0aa00 (armik.h)
-    virtual bool Init(Process* pObj)                                    // 0  0xa0a970 (armik.h:0x32)
-    {
-        RECON_ASSERTF(false, "false", ".\\ndlib/anim/armik.h", "Init", 0x32,
-                      "this variant of Init() it not intended to be used for ArmIkChain");
-        return Unk_JointChain::Init(pObj);
-    }
-    virtual bool Init(Process* pObj, uint32_t startJoint, uint32_t endJoint)   // 13 0xa0aa20 (armik.h:0x33)
-    {
-        RECON_ASSERTF(false, "false", ".\\ndlib/anim/armik.h", "Init", 0x33,
-                      "this variant of Init() it not intended to be used for ArmIkChain");
-        return Unk_JointChain::Init(pObj, startJoint, endJoint);
-    }
+    virtual ~Unk_ArmIkChain();                                        // 0xa0a9f0 / 0xa0aa00 (armik.h)
+    virtual bool Init(Process* pObj);   // 0xa0a970
+    virtual bool Init(Process* pObj, uint32_t startJoint, uint32_t endJoint);   // 0xa0aa20
     bool Init(Process* pObj, int8_t armIndex, bool fromRoot, bool toProp);   // 0xa08a90
     void sub_0a08b70(float a, float b);                                 // 0xa08b70
 
@@ -2468,19 +2462,9 @@ class Unk_LegIkChain : public Unk_JointChain   // vtable 0x14eb320, 15 slots
 {
 public:
     Unk_LegIkChain();                                                   // 0x9ef9e0
-    virtual ~Unk_LegIkChain() {}                                        // 0x9f0b20 / 0x9f0b30 (footik.h)
-    virtual bool Init(Process* pObj)                                    // 0  0x9f0aa0 (footik.h:0x2a)
-    {
-        RECON_ASSERTF(false, "false", ".\\ndlib/anim/footik.h", "Init", 0x2a,
-                      "this variant of Init() it not intended to be used for LegIkChain");
-        return Unk_JointChain::Init(pObj);
-    }
-    virtual bool Init(Process* pObj, uint32_t startJoint, uint32_t endJoint)   // 13 0x9f0b50 (footik.h:0x2b)
-    {
-        RECON_ASSERTF(false, "false", ".\\ndlib/anim/footik.h", "Init", 0x2b,
-                      "this variant of Init() it not intended to be used for LegIkChain");
-        return Unk_JointChain::Init(pObj, startJoint, endJoint);
-    }
+    virtual ~Unk_LegIkChain();                                        // 0x9f0b20 / 0x9f0b30 (footik.h)
+    virtual bool Init(Process* pObj);   // 0x9f0aa0
+    virtual bool Init(Process* pObj, uint32_t startJoint, uint32_t endJoint);   // 0x9f0b50
     virtual void vf_70();                                               // 14 0x9efb00
     bool Init(Process* pObj, int8_t legIndex, bool fromRoot);           // 0x9efa10
 
@@ -2519,7 +2503,7 @@ class Unk_ArmIk_14eb548 : public Unk_ArmIk
 {
 public:
     explicit Unk_ArmIk_14eb548(Unk_ArmIkRig* pRig);                     // 0xa0a490
-    virtual ~Unk_ArmIk_14eb548() {}                                     // 0xa0a900 / 0xa0a930
+    virtual ~Unk_ArmIk_14eb548();                                     // 0xa0a900 / 0xa0a930
     virtual void sub_0a09930(intptr_t delta, uintptr_t lo, uintptr_t hi);   // slot 2 0xa0a510
 
     Unk_ArmIkRig* m_pRig;        // +0xb0 [V 0xa0a4f8]
@@ -2719,7 +2703,7 @@ float ComputePhaseToMatchDistance(const Unk_9f99e0_Entry* pAnim, uint32_t a1, fl
 // 0x7339d08c, or NULL.  TU 1069 0x9b6a30: forwards the instance's +0x10c, +0x108, +0x110 to
 // sub_09d7100 (role UNRESOLVED).  Appended by o55-gbeh-1 for behavior-throw-grenade.cpp.
 void*               sub_09fade0(void* pAnimControl);              // 0x9fade0 (Unk_AnimStateLayer*; void* as the private copies in nd-game-object.cpp, nd-script-funcs.cpp)
-void*               sub_09b6a30(const Unk_AnimStateInstance* p);  // 0x9b6a30
+void*               sub_09b6a30(const Unk_AnimStateInstance* p) __asm__("_ZNK21Unk_AnimStateInstance11sub_09b6a30Ev");  // 0x9b6a30
 
 // ---------------------------------------------------------------------------
 // anim-util.cpp (TU 1100), appended by o55-ndanim-9.
@@ -2730,7 +2714,8 @@ float sub_09dc500(const Unk_9f99e0_Entry* pAnim);   // 0x9dc500
 // TU 1069 (not reconstructed): forwards to pInst's snapshot Evaluate (flip bit and the instance
 // phase added) [V 0x9b6a50].  pResults: 0x30-byte results read as Unk_AnimJointSqt [I].
 uint32_t sub_09b6a50(const Unk_AnimStateInstance* pInst, const uint32_t* pIds, uint32_t count,
-                     Unk_AnimJointSqt* pResults, bool b, void* pArg, bool b1d);
+                     Unk_AnimJointSqt* pResults, bool b, void* pArg, bool b1d)
+    __asm__("_ZN21Unk_AnimStateInstance11sub_09b6a50EPKjjP18Unk_AnimEvalResultbPvb");
 
 // 0x20-byte record refreshed by sub_09f9790 (anim-control.cpp, TU 1114), with its inline
 // constructor and Set [V 0x9e54ef..0x9e5532].  Same layout as the file-local Unk_AnimTrack of
@@ -3621,7 +3606,8 @@ const void* sub_09d8300(const Unk_AnimTable* pTable, uint32_t name);            
 void        sub_09d80b0(Unk_AnimTable* pTable, int64_t delta, uintptr_t lo, uintptr_t hi);   // 0x9d80b0 relocate (a single ret)
 // anim-state-layer.cpp (TU 1083, not reconstructed): constructor of the 0x550-byte state layer.
 void sub_09cc200(Unk_AnimStateLayer* pThis, const Unk_AnimTable* pTable, Unk_AnimTreeTable* pTree,
-                 Unk_AnimCtrlInfo* pInfo, Unk_AnimOverlay* pOverlay, const Unk_AnimStateLayerParams* pParams);   // 0x9cc200 [V abi 6 args]
+                 Unk_AnimCtrlInfo* pInfo, Unk_AnimOverlay* pOverlay, const Unk_AnimStateLayerParams* pParams)
+    __asm__("_ZN18Unk_AnimStateLayerC2EPK13Unk_AnimTableP17Unk_AnimTreeTableP16Unk_AnimCtrlInfoP15Unk_AnimOverlayPK24Unk_AnimStateLayerParams");   // 0x9cc200 [V abi 6 args]
 // anim-state-layer-step.cpp (TU 1115): start state record pRec on the layer (tail-calls 0x9fd450).
 void sub_09fcb10(Unk_AnimStateLayer* pLayer, const Unk_AnimTreeKeyRecord* pRec, const Unk_AnimFadeParams* pParams);   // 0x9fcb10
 // anim-simple-layer.cpp (TU 1096): same prototypes as the definitions there.
@@ -3940,12 +3926,16 @@ class Unk_14eb448;
 AnimLayer* sub_09fa6b0(void* pAnimControl, uint32_t layerId, uint32_t a, uint32_t b, Unk_14eb448* pObj);   // 0x9fa6b0
 void       sub_09fa860(void* pAnimControl, uint32_t layerId);                                             // 0x9fa860
 // TU 1122 (no path): animation object of 0x2c8 bytes (vtable 0x14eb448) bound to a character.
-class Unk_14eb448
+class Unk_14eb448 : public Unk_14eb570
 {
 public:
     explicit Unk_14eb448(Process* pOwner);                                   // 0xa07670
-    virtual void vf_00(); virtual void vf_08(); virtual void vf_10(); virtual void vf_18();
-    virtual void vf_20(); virtual void vf_28(); virtual void vf_30(); virtual void vf_38();
+    // TU1122, slots +0x18 and +0x20 inherited verbatim [V 0x14eb448].
+    ~Unk_14eb448() override;
+    void vf_10(Unk_AnimCmdList*,const Unk_9f99e0_Entry*,void*,uint32_t) override;
+    void vf_28() override;
+    void vf_30() override;
+    float vf_38() override;
     virtual void vf_40(int64_t delta, uintptr_t lo, uintptr_t hi);           // +0x40 0xa080f0 relocate
     uint8_t m_data[0x2c0];   // +0x008
 };

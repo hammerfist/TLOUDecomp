@@ -1,5 +1,5 @@
-// t1ps4/src/game/ai/agent/body-manager.cpp (TU 110, 0xd8840..0xdab78, 23 functions; 16 here).
-// Reconstruction by o55-gagt-1.  Path from the assert file string; TryToStoreBody, RemoveAt,
+// t1ps4/src/game/ai/agent/body-manager.cpp (TU 110, 0xd8840..0xdab78, 23 functions; 23 here).
+// Reconstruction by o55-gagt-1 and pending3.  Path from the assert file string; TryToStoreBody, RemoveAt,
 // SaveCheckpoint, 'slot < kMaxStoredBodies', 'availableSlot < kMaxStoredBodies' and
 // 'pBodyManagerState' from the assert text.
 //
@@ -10,10 +10,6 @@
 // reuses the slot farthest from the camera among those whose priority does not exceed the
 // manager's own.  Class and member names are INFERRED (no type registration).
 //
-// Not reconstructed (claims released, see the report): 0xd8a70 (restore one body, 1165 bytes),
-// 0xd9610 (TryToStoreBody from a character, 1488), 0xd9ff0 / 0xda2a0 / 0xda7a0 (checkpoint save
-// with the inlined corelib/util/bigsort.h QuickSort), 0xda370 (restore one saved entry),
-// 0xda590 SaveCheckpoint.
 #include <stddef.h>
 #include <stdint.h>
 
@@ -119,7 +115,12 @@ public:
     void sub_00d9dd0(Process* pChar);
     void sub_00d9ec0(Process* pChar);
     void SetPriority(U8 priority);
-    void sub_00da370(const void* pEntry);   // not reconstructed (0xda370)
+    Process* sub_00d8a70(U32 id);
+    bool TryToStoreBody(Process* pChar);
+    U32 sub_00d9ff0(U32* out, U32 limit);
+    void sub_00da2a0(U32 index, void* entry);
+    void sub_00da370(const void* pEntry);
+    void SaveCheckpoint(U8* data);
     void sub_00da730(const U8* pData);
 
     Unk_StoredBody* m_pSlots;     // +0x00 kMaxStoredBodies entries
@@ -399,4 +400,240 @@ void Unk_BodyManager::sub_00da730(const U8* pData)
 // UNRESOLVED: empty function (one caller).
 void sub_00da790()
 {
+}
+
+#include "unk/msg.h"
+
+Process* sub_0047bb0(void*,U32);
+void sub_0048720();
+U32 GetSkeletonId(U32,U32*);
+Locator GetBodyLocator(void*,I32);
+
+// @func 0x000d8a70
+Process* Unk_BodyManager::sub_00d8a70(U32 id)
+{
+    U32 i = 0;
+    while (i<kMaxStoredBodies && m_pSlots[i].field_444 != id)
+        ++i;
+    if (i == kMaxStoredBodies)
+        return nullptr;
+    auto& slot = m_pSlots[i];
+    auto& h = slot.m_hProcess;
+    if (slot.m_priority == kFreeSlot || slot.field_460 || Unk_ProcessFromHandleNoMark(h.m_pRec,h.m_id))
+        return nullptr;
+    auto level = sub_079f680(Unk_GetLevelMgr(),slot.m_levelId);
+    auto alternate = sub_079f680(Unk_GetLevelMgr(),sub_00d8f00(slot.m_levelId));
+    U32 levelId;
+    if (level && sub_079bb70(level))
+        levelId = slot.m_levelId;
+    else if (alternate && sub_079bb70(alternate))
+        levelId = sub_00d8f00(slot.m_levelId);
+    else {
+        slot.field_460 = 0;
+        return nullptr;
+    }
+    if (!GetSkeletonId(slot.m_desc.field_424,nullptr)) {
+        slot.field_460 = 0;
+        return nullptr;
+    }
+    Unk_BodyStoreRequest request;
+    __builtin_memset(request.pad_440,0,16);
+    __builtin_memset(request.pad_454,0,8);
+    request.pad_454[5] = 1;
+    request.m_priority = -1;
+    request.m_levelId = levelId;
+    request.m_desc = slot.m_desc;
+    auto p = sub_0047bb0(&request,slot.field_444);
+    h.m_pRec = p ? p->m_pHandle : nullptr;
+    h.m_id = p ? p->field_8c : 0;
+    if (!Unk_ProcessFromHandleNoMark(h.m_pRec,h.m_id)) {
+        RemoveAt(i);
+        return nullptr;
+    }
+    return Unk_SlotProcess(slot);
+}
+
+template<class T,class... A> static T bodyCall(Process* p,int slot,A... args)
+{
+    using F = T(*)(Process*,A...);
+    return (*(F**)p)[slot/8](p,args...);
+}
+
+// @func 0x000d9610 sym=_ZN15Unk_BodyManager14TryToStoreBodyEP7Process
+bool Unk_BodyManager::TryToStoreBody(Process* p)
+{
+    if (sub_00d9be0(p))
+        return true;
+    if (g_15761d0[0xe5] || !m_enabled)
+        return false;
+    auto level = UNK_AT(void*,p,0xa0);
+    U32 id = level ? UNK_AT(U32,level,0x74) : 0;
+    sub_079f680(Unk_GetLevelMgr(),id);
+    I32 i = GetAvailableSlot();
+    if (i == -1)
+        return false;
+    if ((U32)i >= kMaxStoredBodies) {
+        RECON_ASSERT_FAIL("availableSlot < kMaxStoredBodies", BODY_MANAGER_FILE, "TryToStoreBody", "", 0xd1);
+        return false;
+    }
+    auto& s = m_pSlots[i];
+    if (auto old = Unk_SlotProcess(s)) {
+        UNK_AT(U8,old,0x609) = 1;
+        sub_0a7f5c0(s.m_hProcess.m_pRec,s.m_hProcess.m_id);
+    }
+    RemoveAt(i);
+    I32 priority = UNK_AT(I32,p,0x634);
+    if ((U32)priority >= kFreeSlot)
+        priority = m_priority;
+    I32 overridePriority = UNK_AT(I32,g_15761d0,0xec);
+    if (overridePriority >= 0)
+        priority = overridePriority;
+    auto& desc = s.m_desc;
+    if (sub_08e4250()) {
+        auto composite = UNK_AT(void*,p,0x210);
+        auto list = UNK_AT(void**,composite,0x78);
+        void* body = list && UNK_AT(U32,composite,0x2c) ? list[0] : nullptr;
+        U32 count = sub_08d2850(body);
+        if (count > 32)
+            count = 32;
+        for (U32 j=0; j<count; ++j)
+            desc.m_joints[j] = GetBodyLocator(body,j);
+        desc.field_420 = (desc.field_420&0x80) | count;
+    }
+    Unk_SpawnInfo_14ed1f0 info((U32)0);
+    auto& frame = ((NdLocatableObject*)p)->m_boundFrame;
+    desc.field_10 = _mm_blend_ps(frame.GetLocatorWs().m_pos.m,_mm_set1_ps(1),8);
+    desc.field_00 = frame.GetLocatorWs().m_rot;
+    desc.field_421 = bodyCall<U8>(p,0x280);
+    desc.field_424 = bodyCall<U32>(p,0x260);
+    desc.field_428 = bodyCall<U32>(p,0x928,&info);
+    desc.field_42c = UNK_AT(U32,p,0x6f4);
+    desc.field_430 = bodyCall<U32>(p,0x4e8);
+    desc.field_434 = UNK_AT(bool,p,0x178);
+    desc.field_435 = UNK_AT(U8,p,0x6f0);
+    s.field_444 = UNK_AT(U32,p,0xa8);
+    s.m_priority = priority;
+    s.m_levelId = id;
+    s.m_hProcess.m_pRec = p->m_pHandle;
+    s.m_hProcess.m_id = p->field_8c;
+    s.field_460 = 0;
+    return true;
+}
+
+using BodyCompare = I32(*)(const Unk_StoredBody*,const Unk_StoredBody*);
+
+// @func 0x000da7a0
+// bigsort.h QuickSort, using insertion sort for runs shorter than eight.
+void sub_00da7a0(Unk_StoredBody** v, I32 n, BodyCompare compare, I32* stack, U32 bufferSize)
+{
+    I32 lo = 0, hi = n-1, depth = 0;
+    auto swap = [&](I32 i, I32 j) {
+        auto tmp = v[i]; v[i] = v[j]; v[j] = tmp;
+    };
+    for (;;) {
+        if (hi-lo < 7) {
+            for (int i=lo+1; i<=hi; ++i) {
+                auto p = v[i];
+                int j = i;
+                while (j>0 && compare(v[j-1],p)>0) {
+                    v[j] = v[j-1];
+                    --j;
+                }
+                v[j] = p;
+            }
+            if (!depth)
+                return;
+            hi = stack[depth--];
+            lo = stack[depth--];
+            continue;
+        }
+        swap((hi+lo)/2,lo+1);
+        if (compare(v[lo],v[hi])>0) swap(lo,hi);
+        if (compare(v[lo+1],v[hi])>0) swap(lo+1,hi);
+        if (compare(v[lo],v[lo+1])>0) swap(lo,lo+1);
+        auto pivot = v[lo+1];
+        int i = lo+1, j = hi;
+        for (;;) {
+            do { ++i; } while (i<=j && compare(v[i],pivot)<0);
+            do { --j; } while (j>=i && compare(v[j],pivot)>0);
+            if (j<i)
+                break;
+            swap(i,j);
+        }
+        v[lo+1] = v[j];
+        v[j] = pivot;
+        depth += 2;
+        RECON_ASSERT(depth <= (I32)bufferSize, "jstack <= (I32)bufferSize",
+                     "../../shared/src\\corelib/util/bigsort.h", "QuickSort",0x4f);
+        if (hi-i+1 >= j-1-lo) {
+            stack[depth] = hi;
+            stack[depth-1] = i;
+            hi = j-1;
+        } else {
+            stack[depth] = j-1;
+            stack[depth-1] = lo;
+            lo = i;
+        }
+    }
+}
+
+// @func 0x000d9ff0
+U32 Unk_BodyManager::sub_00d9ff0(U32* out, U32 limit)
+{
+    Unk_StoredBody* sorted[kMaxStoredBodies];
+    U32 n = 0;
+    for (U32 i=0; i<kMaxStoredBodies; ++i)
+        if (m_pSlots[i].m_priority != kFreeSlot)
+            sorted[n++] = m_pSlots+i;
+    if (n > 1) {
+        ScopedTempAllocator temp("",0,"");
+        sub_00da7a0(sorted,n,sub_00da210,new I32[2*n],n*8);
+    }
+    U32 i = 0;
+    while (i < n && i < limit) {
+        out[i] = sorted[i]-m_pSlots;
+        ++i;
+    }
+    return i;
+}
+
+static void copyStoredFields(void* to, const void* from)
+{
+    // Do not copy padding or a process handle into checkpoint storage.
+    __builtin_memcpy(to,from,0x422);
+    __builtin_memcpy((U8*)to+0x424,(const U8*)from+0x424,0x12);
+    __builtin_memcpy((U8*)to+0x440,(const U8*)from+0x440,9);
+}
+
+// @func 0x000da2a0
+void Unk_BodyManager::sub_00da2a0(U32 index, void* entry)
+{
+    copyStoredFields(entry,&m_pSlots[index < kMaxStoredBodies ? index : 0]);
+}
+
+// @func 0x000da370
+void Unk_BodyManager::sub_00da370(const void* entry)
+{
+    for (U32 i=0; i<kMaxStoredBodies; ++i) {
+        auto& slot = m_pSlots[i];
+        if (slot.m_priority != kFreeSlot)
+            continue;
+        copyStoredFields(&slot,entry);
+        slot.m_hProcess.m_pRec = nullptr;
+        slot.m_hProcess.m_id = 0;
+        slot.field_460 = 0;
+        return;
+    }
+}
+
+// @func 0x000da590
+void Unk_BodyManager::SaveCheckpoint(U8* data)
+{
+    RECON_ASSERT(data, "pBodyManagerState", BODY_MANAGER_FILE, "SaveCheckpoint",0x200);
+    sub_0048720();
+    U32 indices[kMaxStoredBodies];
+    U32& count = UNK_AT(U32,data,0x2b20);
+    count = sub_00d9ff0(indices,kMaxStoredBodies);
+    for (U32 i=0; i<count; ++i)
+        sub_00da2a0(indices[i],data+i*0x450);
 }

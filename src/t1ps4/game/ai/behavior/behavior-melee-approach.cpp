@@ -1,5 +1,5 @@
 // t1ps4/src/game/ai/behavior/behavior-melee-approach.cpp (TU 148, 0x119e10..0x11d6ab, 54 functions;
-// see the list below for what is reconstructed).  Reconstruction by o55-gbeh-8.  Path from the
+// 54 reconstructed). Reconstruction by o55-gbeh-8 and pending3.  Path from the
 // assert file string in CreateMeleeAdvanceBehavior; class names from the type records
 // "BehaviorMeleeAdvanceSimple", "BehaviorMeleeFrenzyIntro", "BehaviorMeleeFrenzyOutro",
 // "BehaviorMeleeAdvanceFrenzy", "BehaviorMeleeAdvanceFrenzySequence", "BehaviorMeleeAdvanceBloater"
@@ -20,12 +20,6 @@
 //     BehaviorMeleeAdvanceFrenzy (Simple's type id, vt 0x1482c38) and BehaviorMeleeFrenzyOutro
 //     (0x67e6483a, 0x38 bytes).  Intro/Outro drive the NPC controller at +0x610 -> +8 -> +0x90.
 //
-// Left out (released; not reconstructed): 0x11a4e0 (1153 bytes, the target position, sret
-// {Unk_Vec4, bool}), 0x11ae60 (1674), 0x11b4f0 (1147, vf_30 of Simple / Frenzy /
-// Bloater), 0x11d150 (740, Bloater vf_60), 0x11d440 (619, no callers), 0x11ce80 (429, Sequence:
-// builds a melee action through the melee-attack-list-iterator.h code) and the out-of-line copies
-// of '.\\game/player/melee/melee-attack-list-iterator.h' code emitted here: 0x11bf20 (1059, 29
-// callers), 0x11c350 (154), 0x11c3f0 (551, 'm_currentDepth < kMaxDepth' in 'Advance').
 #include <stddef.h>
 #include <stdint.h>
 #include <math.h>                 // acosf
@@ -66,12 +60,14 @@ struct Unk_MeleeAdvanceSettings
     U8                      pad_05[0x0b];
     const Unk_ScriptLambda* field_10;      // +0x10 [V] run on start with (npc, target) user ids
     I32                     field_18;      // +0x18 [V] move mode 0, 1 or 2 (other: fail 0x1c5350b5)
-    U8                      pad_1c[0x14];
+    U8                      pad_1c[0x10];
+    U32                     listId;        // +0x2c [V] animation list
     const Unk_ScriptLambda* field_30;      // +0x30 [V] (sub_011abe0)
     U8                      field_38;      // +0x38 [V] skip the npc check sub_00a0900 on start
     U8                      pad_39[0x0c];
     U8                      field_45;      // +0x45 [V] frenzy: plain Simple instead of the sequence
-    U8                      pad_46[2];
+    U8                      pad_46;
+    U8                      field_47;      // +0x47 [V] use entity direction
     float                   field_48;      // +0x48 [V] Bloater: nav value while running (> 0)
     U8                      field_4c;      // +0x4c [V] also switch the +0x610 slot +0x30 object
 };
@@ -113,7 +109,7 @@ class BehaviorMeleeAdvanceSimple : public Behavior
 public:
     BehaviorMeleeAdvanceSimple(const Unk_MeleeAdvanceConfig* pConfig);
     virtual ~BehaviorMeleeAdvanceSimple();
-    virtual void vf_30(Unk_BehaviorRunner* pNpc, void* pEvent);   // 0x11b4f0, not reconstructed
+    virtual void vf_30(Unk_BehaviorRunner* pNpc, void* pEvent);   // 0x11b4f0
     virtual void vf_50(Unk_Npc* pNpc);
     virtual void vf_58(Unk_Npc* pNpc);
     virtual void vf_60(Unk_Npc* pNpc);
@@ -121,7 +117,7 @@ public:
 
     static void* TypeFactory(void* pParams, void* pMem);
     Unk_AiEntity* sub_011a4c0(Unk_Npc* pNpc);
-    Unk_MeleeAdvanceTarget sub_011a4e0(Unk_Npc* pNpc, Unk_AiEntity* pEntity);   // not reconstructed
+    Unk_MeleeAdvanceTarget sub_011a4e0(Unk_Npc* pNpc, Unk_AiEntity* pEntity);
     bool sub_011abe0(Unk_Npc* pNpc, Process* pOther, void* pArg);
 
     Unk_Vec4               field_40;   // +0x40 [V] move target (world space)
@@ -148,7 +144,7 @@ public:
     virtual ~BehaviorMeleeAdvanceBloater();
     virtual void vf_50(Unk_Npc* pNpc);
     virtual void vf_58(Unk_Npc* pNpc);
-    virtual void vf_60(Unk_Npc* pNpc);   // 0x11d150, not reconstructed
+    virtual void vf_60(Unk_Npc* pNpc);   // 0x11d150
     static void* TypeFactory(void* pParams, void* pMem);
 
     float field_7c;   // +0x7c [V] saved nav value (sub_0869610 +0xac), restored on stop
@@ -217,7 +213,7 @@ public:
         }
     }
     void sub_011cdb0(Unk_Npc* pNpc);
-    bool sub_011ce80(Unk_Npc* pNpc);   // not reconstructed
+    bool sub_011ce80(Unk_Npc* pNpc);
 
     I32                    m_index;        // +0x34 [V] running child, -1 before the first
     I32                    m_count;        // +0x38 [V]
@@ -877,3 +873,360 @@ void BehaviorMeleeAdvanceBloater::vf_58(Unk_Npc* pNpc)
     BehaviorMeleeAdvanceSimple::vf_58(pNpc);
     *(float*)((U8*)sub_0869610(Unk_NpcAsCharacter(pNpc)) + 0xac) = field_7c;
 }
+
+#include "unk/player-melee-action.h"
+#include "unk/melee-script.h"
+
+struct Unk_Context589;
+bool sub_05e4070(Unk_Context589*, const Unk_ScriptLambda*, const U8*);
+bool sub_05e4bf0(BoundFrame*, BoundFrame*, void**, void*, const U8*, Unk_MeleeProbeResult*,
+                 Process*, Process*, Process*, Process*, Unk_Vec4*, bool, void*, void*);
+void* sub_0bc4cb0(U32, bool);
+Unk_Vec4 sub_0871ac0(Unk_NavCharacter*, const Unk_Vec4*, const Unk_Vec4*, const Unk_Vec4*, bool*, bool);
+
+template<class T> static T& meleeField(const void* p, int offset)
+{
+    return *(T*)((U8*)p + offset);
+}
+template<class R, class... Args> static R meleeCall(void* object, int offset, Args... args)
+{
+    typedef R (*Fn)(void*, Args...);
+    return Unk_VirtualSlot<Fn>(object, offset)(object, args...);
+}
+
+// @func 0x0011bf20 sym=_ZN20Unk_MeleeProbeResultC2Ev
+// The four BoundFrame members have their own default constructors. Preserve
+// the vector storage and the padding between the four handle records.
+Unk_MeleeProbeResult::Unk_MeleeProbeResult()
+{
+    for (int i = 0; i < 4; ++i) {
+        meleeField<U64>(this, 0x200 + i*16) = 0;
+        meleeField<U32>(this, 0x208 + i*16) = 0;
+    }
+    for (int i = 0; i < 4; ++i) {
+        int base = 0x240 + i*0x48;
+        meleeField<U64>(this, base) = 0;
+        for (int j = 0; j < 7; ++j) {
+            int offset = base + 8 + 8*j;
+            meleeField<U16>(this, offset) = 0;
+            meleeField<U32>(this, offset+4) = 0;
+            meleeField<U16>(this, offset+2) = 0;
+        }
+        meleeField<U32>(this, base+0x40) = 0;
+    }
+    meleeField<U64>(this, 0x380) = 0;
+    meleeField<U32>(this, 0x388) = 0;
+    meleeField<U32>(this, 0x390) = 0;
+}
+
+// @func 0x0011c350
+bool sub_011c350(const Unk_05f0b40* node, void* context)
+{
+    if (!node)
+        return false;
+    if (!context)
+        return true;
+    const auto& lambda = meleeField<const Unk_ScriptLambda*>(node, 8);
+    bool debug = lambda && g_15f8988[0x20];
+    if (debug) {
+        sub_0c84ff0(24, 5);
+        sub_0c84ff0(24, 0);
+    }
+    bool pass = sub_05e4070((Unk_Context589*)context, lambda, NULL);
+    if (debug) {
+        sub_0c84ff0(24, pass ? 4 : 1);
+        sub_0c84ff0(24, 0);
+    }
+    return pass;
+}
+
+static bool idsDone(const Unk_011c3f0::Frame& f)
+{
+    auto ids = f.node->ids;
+    return f.id == ids->data + ids->count;
+}
+static bool childrenDone(const Unk_011c3f0::Frame& f)
+{
+    auto children = f.node->children;
+    return f.child == children->data + children->count;
+}
+static void stepFrame(Unk_011c3f0::Frame& f)
+{
+    if (!idsDone(f))
+        ++f.id;
+    else if (!childrenDone(f))
+        ++f.child;
+}
+
+// @func 0x0011c3f0
+// Depth-first iteration of animation ids. A parent's child pointer still
+// refers to the current branch until the iterator unwinds to the parent.
+void sub_011c3f0(Unk_011c3f0* it, bool advance)
+{
+    if (advance)
+        stepFrame(it->frames[it->depth]);
+    while (idsDone(it->frames[it->depth])) {
+        auto& current = it->frames[it->depth];
+        if (childrenDone(current)) {
+            if (!it->depth)
+                return;
+            stepFrame(it->frames[--it->depth]);
+            continue;
+        }
+        const auto node = *current.child;
+        if (!sub_011c350(node, it->field_c8)) {
+            stepFrame(current);
+            continue;
+        }
+        ++it->depth;
+        RECON_ASSERT(it->depth < 8, "m_currentDepth < kMaxDepth",
+                     ".\\game/player/melee/melee-attack-list-iterator.h", "Advance", 0xa8);
+        it->frames[it->depth] = {node, node->ids->data, node->children->data};
+    }
+}
+
+// @func 0x0011ae60
+// Find the closest usable start position across the configured animation list.
+Unk_MeleeAdvanceTarget sub_011ae60(Unk_Npc* n, const Unk_MeleeAdvanceSettings* settings, Character* other)
+{
+    BoundFrame start, end;
+    auto& frame = Unk_NpcAsLocatable(n)->m_boundFrame;
+    Unk_Vec4 dir;
+    __m128 forward = _mm_setr_ps(0,0,1,0);
+    if (other) {
+        auto pos = other->m_boundFrame.GetLocatorWs().m_pos;
+        auto d = _mm_blend_ps(pos.m-frame.GetLocatorWs().m_pos.m, _mm_setzero_ps(), 10);
+        dir = UnkV_NormalizeOr(d, UnkV_Dot3(d,d), forward);
+    } else {
+        dir = UnkQ_Rotate(frame.GetLocatorWs().m_rot.m, forward);
+    }
+    void* attachment = NULL;
+    Unk_MeleeAdvanceTarget best = {};
+    Unk_MeleeProbeResult probe;
+    if (auto player = sub_049c950(other))
+        probe = meleeCall<Unk_MeleeProbeResult>(meleeField<void*>(player,0x1170),0x198,n,other);
+    auto root = (const Unk_05f0b40*)sub_05ec450(settings->listId, NULL, NULL);
+    if (!root)
+        return best;
+    auto origin = frame.GetLocatorWs().m_pos;
+    Unk_011c3f0 it = {};
+    it.frames[0] = {root,root->ids->data,root->children->data};
+    if (!root->ids->count && root->children->count)
+        sub_011c3f0(&it, false);
+    float nearest = 3.40282347e+38f;
+    for (; !idsDone(it.frames[0]) || !childrenDone(it.frames[0]); sub_011c3f0(&it, true)) {
+        auto record = (const U8*)sub_0bc4cb0(*it.frames[it.depth].id, false);
+        if (!record || !meleeField<void*>(record,0x20) || (record[14] >= 6 && record[14] < 14))
+            continue;
+        auto data = meleeField<void*>(record,0x20);
+        auto anim = sub_09f99e0(sub_07dcc00((NdGameObject*)n), meleeField<U32>(data,8));
+        if (!anim)
+            continue;
+        U8 aux[16] = {};
+        sub_05e4bf0(&start, &end, &attachment, aux, record, &probe, (Process*)n, other,
+                    NULL, NULL, &dir, false, NULL, NULL);
+        Unk_AnimJointSqt joint;
+        sub_09dc5a0(meleeCall<U32>(n,0x2c0), anim, 0xeb87513f, &joint, false, false, 0, 0);
+        auto loc = start.GetLocatorWs();
+        auto offset = UnkQ_InvRotate(joint.m_rot.m, _mm_setzero_ps()-joint.m_trans.m);
+        auto pos = loc.m_pos.m + UnkQ_Rotate(loc.m_rot.m, offset);
+        start.GetLocatorWs();
+        auto d = pos-origin.m;
+        auto dist = _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3(d,d)));
+        if (dist < nearest) {
+            best.m_pos = pos;
+            best.m_valid = true;
+            nearest = dist;
+        }
+    }
+    return best;
+}
+
+// @func 0x0011a4e0
+Unk_MeleeAdvanceTarget BehaviorMeleeAdvanceSimple::sub_011a4e0(Unk_Npc* n, Unk_AiEntity* entity)
+{
+    auto& frame = Unk_NpcAsLocatable(n)->m_boundFrame;
+    if (!entity)
+        return {frame.GetLocatorWs().m_pos, true};
+    auto pos = sub_020b6c0(entity, sub_020cc60(entity));
+    auto& h = entity->field_38;
+    auto player = sub_049c950(Unk_ProcessFromHandle(h.m_pRec,h.m_id));
+    if (player && sub_04a0870(player)) {
+        if (auto obj = meleeCall<NdLocatableObject*>(meleeField<void*>(player,0x1180),0x88))
+            pos = obj->m_boundFrame.GetLocatorWs().m_pos;
+    }
+    Unk_FindNavMeshParams q = {};
+    q.m_pos = pos;
+    q.m_radius = 1.5f;
+    q.m_yThreshold = 1.25f;
+    sub_089a6e0(g_1520860, &q);
+    if (!q.m_pMesh)
+        return {};
+    pos = q.m_pos;
+    auto settings = m_config.m_pSettings;
+    if (!field_51 && settings->field_04) {
+        auto& target = m_config.m_hTarget;
+        auto p = (Character*)sub_07be670(Unk_ProcessFromHandle(target.m_pRec,target.m_id));
+        auto candidate = sub_011ae60(n,settings,p);
+        if (candidate.m_valid) {
+            auto d = frame.GetLocatorWs().m_pos.m-candidate.m_pos.m;
+            if (_mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3(d,d))) < .5f)
+                field_51 = 1;
+            else
+                pos = candidate.m_pos;
+        }
+    }
+    auto parent = frame.GetParentSpace();
+    Unk_Vec4 local(UnkQ_InvRotate(parent->m_rot.m, pos.m-parent->m_pos.m));
+    settings = m_config.m_pSettings;
+    Unk_Vec4 direction(settings && settings->field_47 ? meleeField<__m128>(entity,0xb0) : _mm_setzero_ps());
+    Unk_Vec4 limits(_mm_set1_ps(20));
+    bool valid;
+    auto adjusted = sub_0871ac0((Unk_NavCharacter*)n,&local,&direction,&limits,&valid,false);
+    if (valid) {
+        parent = frame.GetParentSpace();
+        pos = UnkQ_Rotate(parent->m_rot.m, adjusted.m)+parent->m_pos.m;
+    }
+    return {pos,true};
+}
+
+// @func 0x0011b4f0
+void BehaviorMeleeAdvanceSimple::vf_30(Unk_BehaviorRunner* r, void* raw)
+{
+    auto n = (Unk_Npc*)r;
+    auto evt = (Unk_Event*)raw;
+    auto respond = [&](bool b) {
+        meleeField<bool>(&evt->m_response,0) = b;
+        evt->m_response.m_type = 1;
+    };
+    auto arg = [&](int i) -> Unk_BoxedValue& {
+        return evt->m_numParams > i ? evt->m_params[i] : *(Unk_BoxedValue*)&g_17697c0;
+    };
+    auto source = [&]() {
+        auto& handle = arg(0);
+        return Unk_ProcessFromHandle((Unk_ProcessHandleRec*)handle.m_value, handle.m_extra);
+    };
+    auto& settings = m_config.m_pSettings;
+    switch (evt->m_message) {
+    case 0x17d413a1:
+        field_50 = 1;
+        settings = nullptr;
+        break;
+    case 0x6d4cc5bb:
+        meleeField<U32>(&evt->m_response,0) = settings ? settings->m_id : 0;
+        evt->m_response.m_type = 3;
+        break;
+    case 0x39265039: {
+        auto other = source();
+        auto ptr = Unk_AsBoxed(&arg(1))->GetPointer();
+        respond((other != (Process*)n || ptr != settings) && sub_011abe0(n,other,ptr));
+        break;
+    }
+    case 0xa01b47d:
+        if (auto m = sub_00a0930((Character*)n))
+            sub_05b2d60(m,settings->m_id,(Process*)n);
+        respond(true);
+        break;
+    case 0x6584ecf7:
+        respond(settings && !settings->field_38 && !field_50);
+        break;
+    case 0x58a7db89:
+        if (auto other = source()) {
+            auto pos = meleeField<BoundFrame>(other,0xd0).GetLocatorWs().m_pos;
+            auto d = Unk_NpcAsLocatable(n)->m_boundFrame.GetLocatorWs().m_pos.m - pos.m;
+            if (_mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3(d,d))) < 4)
+                respond(false);
+        }
+        break;
+    case 0x8445aef4: {
+        auto ptr = Unk_AsBoxed(&arg(0))->GetPointer();
+        auto& h = m_config.m_hTarget;
+        if (ptr == Unk_ProcessFromHandle(h.m_pRec,h.m_id) && settings && !settings->field_38)
+            field_50 = 1;
+        break;
+    }
+    }
+}
+
+// @func 0x0011ce80
+bool BehaviorMeleeAdvanceFrenzySequence::sub_011ce80(Unk_Npc* n)
+{
+    auto ctrl = meleeCall<void*>(meleeField<void*>(n,0x610),0x60);
+    if (!meleeCall<bool>(ctrl,0x110))
+        return false;
+    auto target = Unk_NpcTargetProcess(n);
+    if (!target)
+        return false;
+    auto pos = meleeField<BoundFrame>(target,0xd0).GetLocatorWs().m_pos;
+    auto d = _mm_blend_ps(pos.m - Unk_NpcAsLocatable(n)->m_boundFrame.GetLocatorWs().m_pos.m,
+                          _mm_setzero_ps(),10);
+    if (!(_mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3(d,d))) < 4))
+        return false;
+    Unk_Request598 req;
+    req.player = (Character*)n;
+    req.target = (Process*)sub_07be670(target);
+    Unk_Action598 action;
+    sub_05e98b0(&action,&req,sub_05ec450(0x64e7341a,nullptr,nullptr));
+    if (!action.record)
+        return false;
+    sub_010dae0();
+    sub_05dfc70(&action);
+    return true;
+}
+
+// @func 0x0011d150
+void BehaviorMeleeAdvanceBloater::vf_60(Unk_Npc* n)
+{
+    BehaviorMeleeAdvanceSimple::vf_60(n);
+    if (!(m_status & 2)) {
+        auto target = field_40.m;
+        auto& f = Unk_NpcAsLocatable(n)->m_boundFrame;
+        auto axis = UnkQ_Rotate(f.GetLocatorWs().m_rot.m,_mm_setr_ps(0,0,1,0));
+        auto pos = f.GetLocatorWs().m_pos.m;
+        auto d = pos + axis*UnkV_Dot3(target-pos,axis) - target;
+        auto sq = UnkV_Dot3(d,d);
+        auto adjusted = target + UnkV_NormalizeOr(d,sq,_mm_setzero_ps()) *
+                                 _mm_min_ps(UnkV_SafeSqrt(sq),_mm_set1_ps(.5f));
+        auto ctrl = meleeCall<void*>(meleeField<void*>(n,0x610),0x30);
+        auto parent = f.GetParentSpace();
+        Unk_Vec4 local(UnkQ_InvRotate(parent->m_rot.m,adjusted-parent->m_pos.m));
+        if (meleeCall<bool>(ctrl,0x218,&local))
+            sub_010dae0();
+    }
+    if (m_status & 2) {
+        auto h = m_config.m_hTarget;
+        if (auto m = sub_05b1b60(Unk_ProcessFromHandle(h.m_pRec,h.m_id)))
+            sub_05b2d60(m,m_config.m_pSettings->m_id,(Process*)n);
+    }
+}
+
+U32 g_15777d0[4];
+Unk_TypeRecord g_15777e0,g_1577870,g_1577900,g_1577990,g_1577a20,g_1577ab0;
+
+// @func 0x0011d440 sym=_GLOBAL__sub_I_behavior_melee_approach.cpp
+static struct Unk_Init148 {
+    Unk_Init148()
+    {
+        g_15777d0[0] = 0;
+        g_15777d0[1] = 150;
+        g_15777d0[2] = 300;
+        g_15777d0[3] = 300;
+        auto reg = [](Unk_TypeRecord& r,const char* name,const char* base,U32 bytes,Unk_TypeCreateFn create) {
+            U32 id = StringToStringId(name,true);
+            sub_0beb8e0(&r,(void*)name,id,create,bytes,StringToStringId(base,true));
+            __cxa_atexit((void(*)(void*))sub_0bebaa0,&r,g_1520448);
+        };
+        reg(g_15777e0,"BehaviorMeleeAdvanceSimple","Behavior",
+            sizeof(BehaviorMeleeAdvanceSimple),BehaviorMeleeAdvanceSimple::TypeFactory);
+        reg(g_1577870,"BehaviorMeleeFrenzyIntro","Behavior",
+            sizeof(BehaviorMeleeFrenzyIntro),BehaviorMeleeFrenzyIntro::TypeFactory);
+        reg(g_1577900,"BehaviorMeleeFrenzyOutro","Behavior",
+            sizeof(BehaviorMeleeFrenzyOutro),BehaviorMeleeFrenzyOutro::TypeFactory);
+        reg(g_1577990,"BehaviorMeleeAdvanceFrenzy","BehaviorMeleeAdvanceSimple",
+            sizeof(BehaviorMeleeAdvanceFrenzy),BehaviorMeleeAdvanceFrenzy::TypeFactory);
+        reg(g_1577a20,"BehaviorMeleeAdvanceFrenzySequence","Behavior",
+            sizeof(BehaviorMeleeAdvanceFrenzySequence),BehaviorMeleeAdvanceFrenzySequence::TypeFactory);
+        reg(g_1577ab0,"BehaviorMeleeAdvanceBloater","BehaviorMeleeAdvanceSimple",
+            sizeof(BehaviorMeleeAdvanceBloater),BehaviorMeleeAdvanceBloater::TypeFactory);
+    }
+} s_init148;

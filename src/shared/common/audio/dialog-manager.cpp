@@ -1231,3 +1231,445 @@ int sub_0018370(void) {
     return __cxa_atexit(reinterpret_cast<void (*)(void *)>(sub_0bebaa0),
                         &g_001565ed0, g_1520448);
 }
+
+#include "unk/audio-10.h"
+
+static const char kDialogSource[] =
+    "c:/perforce/discbot02/t1ps4final-1.11/shared/src/common/audio/dialog-manager.cpp";
+
+template<class T> static T& at10(const void* p,U32 offset) {
+    return *reinterpret_cast<T*>((U8*)p + offset);
+}
+static U32 speakerKey10(U32 i) { return at10<U32>(g_001565d50,4*i); }
+static bool valid10(const ConversationHandle& h) {
+    return h.m_pRecord && h.m_id && at10<U32>(h.m_pRecord,4)==h.m_id;
+}
+static bool closed10(const ConversationHandle& h) {
+    return valid10(h) && (at10<U8>(h.m_pRecord,0x5e)&4);
+}
+static U32 word10(const ConversationHandle& h,U32 offset) {
+    return valid10(h) ? at10<U32>(h.m_pRecord,offset) : 0;
+}
+static NdGameObject* speaker10(const FactDictionary* facts,U32 i) {
+    auto* v=facts->Find(speakerKey10(i));
+    U32 id=v ? sub_0bed100(Unk_AsBoxed(v),0) : 0;
+    return id ? (NdGameObject*)sub_07eaa10(id) : nullptr;
+}
+
+// @func 0x00017f30 sym=_ZN20DelayedDialogRequestD2Ev
+// @func 0x00017f70 sym=_ZN20DelayedDialogRequestD0Ev
+DelayedDialogRequest::~DelayedDialogRequest() {
+    reinterpret_cast<ConversationHandle*>(&field_c8)->~ConversationHandle();
+}
+
+
+// @func 0x00017e10
+void sub_0017e10(void*,void* p) {
+    auto& h=*(ConversationHandle*)p;
+    if (!closed10(h)) return;
+    U32 count=h.GetNumSpeakers();
+    ConversationHandle hold(h);
+    while ((I32)count>0) {
+        auto* obj=h.GetSpeaker(--count);
+        if (!obj) continue;
+        void* vox=sub_0023ae0((Character*)obj,0);
+        if (vox && sub_0028200(vox)->m_pRecord==h.m_pRecord)
+            sub_00282f0(vox,&g_16207d0);
+    }
+}
+
+
+// @func 0x00017c80
+bool sub_0017c80(void*,const ConversationHandle* h,const FactDictionary* facts,NdGameObject* fallback) {
+    if (!valid10(*h)) return false;
+    for (U32 i=0;i<(facts?4u:1u);++i) {
+        auto* obj=facts ? speaker10(facts,i) : fallback;
+        if (obj)
+            if (void* vox=sub_0023ae0((Character*)obj,h->sub_06fdf30()==16))
+                sub_00282f0(vox,h);
+    }
+    return true;
+}
+
+
+// @func 0x00017b10
+void sub_0017b10(void*,U32 id) {
+    auto* region=sub_06fc2a0((Unk_SsAudioPrefetch*)&g_001565d98,id);
+    if (region)
+        for (U32 i=0;i<region->m_count;++i)
+            sub_0021a90(region->m_pIds[i],0,3);
+}
+
+
+// @func 0x000179e0
+void sub_00179e0(void*,Process* speaker,void* info) {
+    if (!info || !at10<void*>(info,8)) return;
+    auto* tag=sub_0a0c330(at10<void*>(info,8),0x89e96364);
+    if (!tag) return;
+    U32 dialog=sub_09d4640(tag);
+    if (!dialog) return;
+    if (auto* overrideTag=sub_0a0c330(at10<void*>(info,8),0xb01c028e)) {
+        U32 id=sub_09d4640(overrideTag);
+        if (id && id!=0xffb75566)
+            if (auto* obj=sub_07eaa10(id)) speaker=obj;
+    }
+    RECON_ASSERTF(speaker,"pSpeaker",kDialogSource,"HandleTriggeredEffect",0x6a3,
+                  "DialogManager: dialog-effect '%s' triggered with no speaker","");
+    U32 id=at10<U32>(speaker,0xa8);
+    RequestDialog(nullptr,dialog,1,&id,nullptr,&g_16207d0,nullptr);
+}
+
+static bool regionFact10(FactDictionary* dict,U32 key,U32 count,const U32* ids) {
+    if (!count) {
+        sub_00158b0((Unk_00158b0Array*)dict,&key);
+        return true;
+    }
+    Unk_BoxedValue value={};
+    value.m_value=ids[0];
+    value.m_type=3;
+    FactEntry entry(key,value);
+    return sub_0007480(dict,&entry).m_inserted;
+}
+
+
+// @func 0x000177f0
+bool sub_00177f0(void*,Process* p,FactDictionary* dict) {
+    auto* regions=sub_07e29c0((NdGameObject*)p);
+    if (!regions) return true;
+    struct { Unk_0017920_Context visit; const char* name; } ctx={};
+    ctx.name=(const char*)p->vf_30();
+    sub_07fef30((Unk_07fde00*)regions,(Unk_RegionVisitFn)sub_0017920,&ctx);
+    bool ok=regionFact10(dict,0xcc2cd4bc,ctx.visit.field_c4,ctx.visit.field_a0);
+    ok &= regionFact10(dict,0xb03dbac2,ctx.visit.field_c0,ctx.visit.field_40);
+    return ok;
+}
+
+
+// @func 0x00017570
+FactDictionary* sub_0017570(void*,const U32* selector,FactDictionary* original) {
+    RECON_ASSERTF(!selector[0],"newSpeaker.m_dict == INVALID_STRING_ID",kDialogSource,
+                  "GetNextSpeakerContext",0x6ee,"Unsupported 'next speaker' specifier");
+    RECON_ASSERTF(original,"pOriginalFacts",kDialogSource,"GetNextSpeakerContext",0x6ef,
+                  "No context facts -- cannot determine next speaker context!");
+    U32 index=0;
+    while (index<4 && speakerKey10(index)!=selector[1]) ++index;
+    if (!index || index==4 || !original) return original;
+    RECON_ASSERTF(original->m_count,"capacity > 0",kDialogSource,"GetNextSpeakerContext",0x6f9,
+                  "Empty context facts -- cannot determine next speaker context!");
+    auto* result=sub_077c050(g_1643645,original->m_count);
+    for (U64 i=0;i<original->m_count;++i) {
+        FactEntry copy(original->m_entries[i]);
+        for (U32 j=0;j<4;++j)
+            if (copy.m_key==speakerKey10(j)) {
+                copy.m_key=speakerKey10(g_00108b5c0[index*4+j]);
+                break;
+            }
+        FactEntry entry(copy);
+        sub_0007480(result,&entry);
+    }
+    return result;
+}
+
+
+// @func 0x000154d0
+FactDictionary* FinalizeSpeakers(void* self,ConversationHandle* h,FactDictionary* facts) {
+    if (closed10(*h)) return facts;
+    U32 present=0;
+    for (U32 i=0;i<4;++i)
+        if (facts->Find(speakerKey10(i))) present|=1u<<i;
+    U32 valid=1;
+    if (valid10(*h)) {
+        U32 ids[16]={word10(*h,8)};
+        valid=sub_0015240(self,sub_06fdd60(h),g_00108b5c0,0,ids);
+    }
+    RECON_ASSERT(valid,"validSpeakerBits != 0",kDialogSource,"FinalizeSpeakers",0x3d5);
+    h->SetValidSpeakerBits(valid);
+    U32 remove=present&~valid;
+    if (!remove) return facts;
+    Unk_AllocContext c={11};
+    PushAllocator(&c,"",0,"");
+    auto* result=sub_077c0f0(g_1643645,facts,0);
+    RECON_ASSERTF(result,"pCulledFacts",kDialogSource,"FinalizeSpeakers",0x3df,
+                  "Out of single-frame memory in DialogManager::FinalizeSpeakers()");
+    for (U32 i=0;i<4;++i) {
+        U32 key=speakerKey10(i);
+        if (remove&(1u<<i)) sub_00158b0((Unk_00158b0Array*)result,&key);
+    }
+    PopAllocator();
+    return result;
+}
+
+
+// @func 0x000159e0
+void PlayVox(void*,NdGameObject* speaker,const ConversationHandle* h,void* facts,void* context) {
+    struct Request {
+        U64 field_00,field_08;
+        ConversationHandle handle;
+        void* facts;
+        void* context;
+        float field_30,field_34;
+        U32 field_38,field_3c;
+        bool field_40;
+    } request={};
+    request.field_30=request.field_34=__FLT_MAX__;
+    request.field_38=request.field_3c=~0u;
+    request.facts=facts;
+    request.handle=*h;
+    request.context=context;
+    RECON_ASSERT(speaker,"pPrimarySpeaker",kDialogSource,"PlayVox",0x402);
+    auto* controller=(void*)speaker->vf_370();
+    using Play=void (*)(void*,U32,U32,U64,Request*);
+    at10<Play*>(controller,0)[0x138/8](controller,word10(*h,12),0,~U64(0),&request);
+}
+
+
+// @func 0x000164a0
+void PlayNextDialog(void* self,ConversationHandle* h,const U32* selector,FactDictionary* facts,
+                    bool notify,void* context) {
+    U32 id=word10(*h,8);
+    {
+        ScopedTempAllocator temp("",0,"");
+        auto* next=sub_0017570(self,selector,facts);
+        RECON_ASSERTF(next,"pNextFacts",kDialogSource,"PlayNextDialog",0x5f5,
+                      "Out of scoped temp memory in GetNextSpeakerContext()!");
+        if (auto* v=next->Find(speakerKey10(0))) {
+            U32 sid=sub_0bed100(Unk_AsBoxed(v),0);
+            if (h->sub_06fdbb0(sid) || !closed10(*h)) {
+                auto* obj=sub_07eaa10(sid);
+                auto* ch=(Character*)sub_07be670(obj);
+                if (obj && (!ch || (U8)ch->vf_6d0())) {
+                    sub_0016b00(self,selector[3],next,h,context);
+                    return;
+                }
+                if (notify) {
+                    U32 count=h->GetNumSpeakers();
+                    for (U32 i=0;i<count;++i) {
+                        auto* speaker=h->GetSpeaker(i);
+                        if (!speaker) continue;
+                        if (auto* vox=sub_0023ae0((Character*)speaker,0)) sub_0027a70(vox,h);
+                        Unk_BoxedValue out,args[4]={};
+                        args[0].m_type=args[1].m_type=3;
+                        args[0].m_value=word10(*h,0);
+                        args[1].m_value=word10(*h,8);
+                        sub_0a71ca0(&out,nullptr,0,0xfde19163,speaker->m_pHandle,speaker->field_8c,
+                                     args,args+1,args+2,args+3);
+                    }
+                }
+            }
+        }
+    }
+    if (context) sub_0735fb0(context,id,false);
+}
+
+static void* callback10(void (*fn)(void*,bool,const U8*),U64 data,void* next) {
+    void* node=allocCallback10();
+    at10<decltype(fn)>(node,8)=fn;
+    at10<U64>(node,0x30)=data;
+    at10<void*>(node,0x38)=next;
+    return node;
+}
+
+// A table entry contains one parallel rule and reference per dialog.
+// Entries from different imported tables are combined before querying.
+struct DialogLink10 { U32 id,pad; const Unk_Conversation* params; };
+struct DialogTable10 {
+    U32 field_00;
+    I32 count;
+    DialogLink10* links;
+    void** rules;
+    const int8_t* priority;
+    U32 frame,epoch;
+};
+struct DialogParams10 {
+    U32 id;
+    Unk_Conversation params;
+    int8_t overrides[16];
+    bool hasNext,hasLambda,hasDelay;
+};
+
+
+// @func 0x00015be0
+bool PlayDialogRecursive(void* self,NdGameObject* primary,ConversationHandle* h,U32 id,
+                         FactDictionary* facts,DialogParams10* parent,void* context) {
+    RECON_ASSERT(primary,"pPrimarySpeaker",kDialogSource,"PlayDialogRecursive",0x441);
+    U32 root=parent ? parent->id : id;
+    DialogTable10* tables[16];
+    I32 count=0,total=0;
+    for (I32 i=0;i<g_001565d98.field_100;++i) {
+        auto* table=(const Unk_DcHashTable*)(g_001565d98.field_80[i]+8);
+        if (auto* row=(DialogTable10*)sub_0bbdbf0(table,id)) {
+            tables[count++]=row;
+            total+=row->count;
+        }
+    }
+    if (total) {
+        int8_t priority[2]={g_1518418[0],g_1518418[1]};
+        DialogLink10* selected=nullptr;
+        {
+            ScopedTempAllocator temp("",0,"");
+            Unk_FactQuery query;
+            sub_077ee90(&query);
+            I32 frame=-0x40000000;
+            for (I32 i=0;i<count;++i) {
+                auto* row=tables[i];
+                if (row->epoch==at10<U32>(g_1524a70.field_00,0x2eac) && (I32)row->frame>frame)
+                    frame=row->frame;
+            }
+            query.m_args[0].m_value=(U32)frame;
+            query.m_args[0].m_type=2;
+            DialogLink10* links;
+            void** rules;
+            if (count==1) {
+                auto* row=tables[0];
+                if (row->priority) memcpy(priority,row->priority,2);
+                links=row->links;
+                rules=row->rules;
+            } else {
+                links=new DialogLink10[total];
+                rules=new void*[total];
+                I32 n=0;
+                for (I32 i=0;i<count;++i) {
+                    auto* row=tables[i];
+                    if (row->priority)
+                        for (U32 k=0;k<2;++k)
+                            if (row->priority[k]>priority[k]) priority[k]=row->priority[k];
+                    for (I32 j=0;j<row->count;++j,++n) {
+                        links[n].id=row->links[j].id;
+                        links[n].params=row->links[j].params;
+                        rules[n]=row->rules[j];
+                    }
+                }
+            }
+            I32 index=sub_077d730(g_1643645,total,rules,facts,&query,nullptr,true);
+            if (index!=-1) selected=links+index;
+        }
+        if (!selected) {
+            if (context) sub_0735fb0(context,id,false);
+            return false;
+        }
+        DialogParams10 next={};
+        if (parent) next=*parent;
+        else {
+            next.id=id;
+            next.params=g_16207b0;
+            memcpy(next.overrides,g_1518418,16);
+        }
+        next.overrides[0]=priority[0]==-1 ? 2 : priority[0];
+        if (priority[1]!=-1) next.overrides[1]=priority[1];
+        if (auto* p=selected->params) {
+            if (at10<U32>(p,12)) {
+                memcpy(&next.params,p,16);
+                next.hasNext=true;
+            }
+            if (at10<void*>(p,24)) {
+                at10<void*>(&next.params,24)=at10<void*>(p,24);
+                next.hasLambda=true;
+            }
+            if (at10<float>(p,16)>0) {
+                at10<float>(&next.params,16)=at10<float>(p,16);
+                next.hasDelay=true;
+            }
+        }
+        return PlayDialogRecursive(self,primary,h,selected->id,facts,&next,context);
+    }
+
+    if (id==0x63d128db) {
+        auto* p=parent ? &parent->params : nullptr;
+        auto* lambda=p ? at10<const Unk_ScriptLambda*>(p,24) : nullptr;
+        if (p && at10<U32>(p,12)) {
+            if (at10<float>(p,16)==0) {
+                auto* node=callback10(sub_0016480,(U64)lambda,context);
+                PlayNextDialog(self,h,(const U32*)p,facts,false,node);
+                return false;
+            }
+            struct Spawn : Unk_SpawnInfo_14ed1f0 {
+                ConversationHandle handle;
+                Unk_Conversation* params;
+                FactDictionary* facts;
+                void* context;
+                Spawn(const ConversationHandle& h) :
+                    Unk_SpawnInfo_14ed1f0(0x74e10c10,g_1769bb0.field_a8),handle(h) {
+                    at10<void*>(this,0)=vt_01474328+2;
+                }
+            };
+            bool spawned;
+            {
+                Spawn spawn(*h);
+                spawn.params=p;
+                spawn.facts=facts;
+                spawn.context=context;
+                spawned=sub_0a80bb0(&spawn,nullptr)!=nullptr;
+            }
+            if (spawned && lambda) sub_0bbd9e0(lambda,0,nullptr);
+            if (!spawned && context) sub_0735fb0(context,id,false);
+            return spawned;
+        }
+        if (lambda) sub_0bbd9e0(lambda,0,nullptr);
+        if (context) sub_0735fb0(context,id,true);
+        return false;
+    }
+
+    Unk_Conversation params=parent ? parent->params : g_1512a70;
+    U8 overrides[16];
+    memcpy(overrides,parent ? (const U8*)parent->overrides : g_1512a98,16);
+    void* controller=(void*)primary->vf_370();
+    using GetId=U32 (*)(void*);
+    U32 character=at10<GetId*>(controller,0)[10](controller);
+    Unk_VoxRemap* remap=nullptr;
+    U32 mapped=sub_002f080(0,character,id,facts,&remap);
+    h->sub_06fcd00(root,mapped,(Unk_ConversationDialog*)sub_0021800(mapped),&params,
+                   overrides,primary,remap,true);
+    auto* finalFacts=FinalizeSpeakers(self,h,facts);
+    RECON_ASSERTF(finalFacts,"pFinalContextFacts",kDialogSource,"PlayDialogRecursive",0x4de,
+                  "Out of temp memory in FinalizeSpeakers()!");
+    PlayVox(self,primary,h,finalFacts,callback10(sub_0016820,root,context));
+    return false;
+}
+
+static bool showDialog10(FactDictionary* facts) {
+    auto* selection=sub_0a73e90();
+    Unk_SpinLockAcquire(&selection->m_lock.m_word);
+    bool empty=selection->m_count==0;
+    Unk_SpinLockRelease(&selection->m_lock.m_word);
+    if (empty) return true;
+    auto* obj=speaker10(facts,0);
+    if (!obj || !obj->m_pHandle || !obj->field_8c) return false;
+    auto* p=obj->m_pHandle->m_pProcess;
+    if (!p || p->field_8c!=obj->field_8c || !p->field_80 ||
+        !sub_0a73a90((const ProcessSnapshot*)p->field_80)) return false;
+    U32 index=at10<U32>(sub_0a73930(),0x14);
+    auto* snapshot=(const ProcessSnapshot*)p->field_80;
+    return snapshot &&
+        (at10<U64>(snapshot->m_pTypeRecord,0x20+8*(index>>6)) & (1ull<<(index&63))) &&
+        selection->sub_0bead10(snapshot->field_20);
+}
+
+
+// @func 0x00016b00
+void sub_0016b00(void* self,U32 id,FactDictionary* facts,const ConversationHandle* h,void* context) {
+    NdGameObject* primary=nullptr;
+    for (U32 i=0;i<4;++i) {
+        auto* obj=speaker10(facts,i);
+        if (!i) primary=obj;
+        if (obj) obj->vf_210();
+    }
+    if (!primary) {
+        sub_0776d40(&g_1642b90,"Dialog request '%s': no 'speaker found in context facts dict\n","");
+    } else if (primary->vf_218()) {
+        U8 faction=at10<U8>(primary,0x178);
+        if (faction>15 || !g_001565d98.field_118[2*faction+1]) {
+            ConversationHandle copy(*h);
+            if (!valid10(copy)) ConversationHandle::Create(copy,id);
+            at10<U32>(&g_001565d98,0x10c)=word10(copy,0);
+            at10<U32>(&g_001565d98,0x110)=word10(copy,8);
+            bool ok=PlayDialogRecursive(self,primary,&copy,id,facts,nullptr,context);
+            if (g_1622008[0x17] && showDialog10(facts)) {
+                I32 ticks=I32(at10<float>(g_1622008,0x18)*300.0f);
+                float color[4]={ok?0.f:1.f,ok?1.f:0.f,0.f,.33f};
+                sub_0037890(primary,"DIALOG ",&ticks,color);
+            }
+            return;
+        }
+    }
+    if (context) sub_0735fb0(context,id,false);
+}

@@ -1,4 +1,4 @@
-// shared/src/ndlib/anim/skel-table.cpp (TU 1088, 0x9d10a0..0x9d440f, 33 functions; 29 here).
+// shared/src/ndlib/anim/skel-table.cpp (TU 1088, 0x9d10a0..0x9d440f, 33 functions; 33 here).
 // Reconstruction by o55-ndanim-7.  Path from the assert strings.
 //
 // The skeleton table: up to 256 logged-in skeletons (g_171fc00, count g_1721400), looked up by
@@ -11,12 +11,7 @@
 // (sub_09d1510) (assert function names); m_table, m_pSkel, m_pRsxSkel, m_numEntries,
 // kMaxNumEntries, m_numRetargetEntries, kMaxNumRetargetEntries, pSkelRetarget (assert texts).
 //
-// Not reconstructed here:
-//   * BuildRetargetEntries (0x9d1cb0, 1361 bytes) and BuildRetargetEntry (0x9d2210, 7395
-//     bytes): the first inlines a SIMD 3x4 matrix inversion (rcpps refinement) and drives
-//     the second, which is too large to reconstruct faithfully in this batch.
-//   * 0x9d43f0, the dynamic static initialiser of g_1721c30 (vtable vt_14eaeb0, NULL links):
-//     clang folds the inline constructor into constant initialisation, as in mesh-table.cpp.
+// Retarget construction and listener initialisation added by pending5.
 //
 // The table entries are reached through the GOT in some functions (0x1512fe0, 0x1512ba8) and
 // directly in others; both are the same extern arrays.
@@ -54,7 +49,8 @@ uint64_t           g_1721c20[2];
 
 // Listener list head (vt_14eaeb0).  Read with direct rip-relative loads (internal in the
 // original); kept external so the image address maps to it (as g_171fad8 in mesh-table.cpp).
-Unk_SkelTableListener g_1721c30;
+Unk_SkelTableListener sub_09d43f0();
+Unk_SkelTableListener g_1721c30 = sub_09d43f0();
 
 // Last entry whose skeleton has this id.
 static inline Unk_SkelTableEntry* SkelTable_FindById(uint32_t skelId)
@@ -425,4 +421,190 @@ void Unk_SkelTableListener::vf_00(Unk_ArtSkel* pSkel, const char* pName)
 // @func 0x009d43e0
 void Unk_SkelTableListener::vf_08(Unk_ArtSkel* pSkel, const char* pName)
 {
+}
+#include "unk/msg.h"
+#include "unk/ndlib-io.h"
+#include "unk/corelib-memory.h"
+
+void sub_0c84610(uint32_t);
+void sub_0c84a70(const char*,...);
+struct Unk_ScopedLevelMemAlloc {
+    Unk_ScopedLevelMemAlloc(Unk_Package*,const char*,int,const char*);
+    ~Unk_ScopedLevelMemAlloc();
+    alignas(16) unsigned char storage[0x80]; // opaque allocator, allocator-levelmem.cpp
+};
+
+struct BindMatrix { __m128 rows[3]; };
+namespace {
+struct JointMap {
+    uint8_t child[14],parent[14];
+    uint16_t translation[3],scale,src,dst;
+    uint8_t flags,pad;
+};
+static_assert(sizeof(JointMap)==42,"packed joint mapping");
+
+static __m128 Cross(__m128 a,__m128 b)
+{
+    return _mm_permute_ps(_mm_sub_ps(_mm_mul_ps(a,_mm_permute_ps(b,9)),
+                                     _mm_mul_ps(_mm_permute_ps(a,9),b)),9);
+}
+
+// Invert an affine transform, retaining the transposed 3x4 storage of the bind pose.
+static BindMatrix InverseBind(const Unk_Mat44& m)
+{
+    __m128 a=m.row[0].m,b=m.row[1].m,c=m.row[2].m,t=m.row[3].m;
+    BindMatrix out={{Cross(b,c),Cross(c,a),Cross(a,b)}};
+    auto inv=UnkV_RecipNR(UnkV_Dot3(c,out.rows[2]));
+    for(auto& row:out.rows) {
+        row=_mm_mul_ps(row,inv);
+        row=_mm_blend_ps(row,_mm_sub_ps(_mm_setzero_ps(),UnkV_Dot3(row,t)),8);
+    }
+    return out;
+}
+
+static Locator BindLocator(const BindMatrix& b)
+{
+    __m128 x=b.rows[0],y=b.rows[1],z=b.rows[2],w=_mm_setr_ps(0,0,0,1);
+    _MM_TRANSPOSE4_PS(x,y,z,w);
+    Unk_Mat44 inv={{x,y,z,w}};
+    BindMatrix pose=InverseBind(inv);
+    x=pose.rows[0];
+    y=pose.rows[1];
+    z=pose.rows[2];
+    w=_mm_setr_ps(0,0,0,1);
+    _MM_TRANSPOSE4_PS(x,y,z,w);
+    Unk_Mat44 world={{x,y,z,w}};
+    Unk_Vec4 rotation;
+    sub_0cd1060(&rotation,world);
+    return Locator(w,rotation.m);
+}
+
+static Locator RelativeBind(const BindMatrix& ref,const BindMatrix& other)
+{
+    auto a=BindLocator(ref);
+    auto b=BindLocator(other);
+    return Locator(UnkQ_InvRotate(a.m_rot.m,_mm_sub_ps(b.m_pos.m,a.m_pos.m)),
+                   UnkQ_Mul(UnkQ_Conj(a.m_rot.m),b.m_rot.m));
+}
+
+static int JointOffset(const Unk_ArtSkel* skel,uint32_t name)
+{
+    for(unsigned i=0;i<skel->m_pRsxSkel->m_numJoints;i++)
+        if(*(const uint32_t*)(skel->field_38+i*16)==name)return i;
+    return -1;
+}
+
+static float BoneLength(const Unk_JointParams& p)
+{
+    return _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3(p.m_trans,p.m_trans)));
+}
+}
+
+#define RETARGET_CHECK(c,t,l) RECON_ASSERT(c,t,SKEL_TABLE_FILE,"BuildRetargetEntry",l)
+
+// @func 0x009d2210
+bool BuildRetargetEntry(Unk_RetargetEntry* entry,const Unk_ArtSkel* src,const Unk_ArtSkel* dst,
+                        const Unk_JointParams* from,const Unk_JointParams* to,
+                        const BindMatrix* srcBind,const BindMatrix* dstBind)
+{
+    RETARGET_CHECK(entry,"pRetargetEntry",0x220);
+    RETARGET_CHECK(entry->m_pRec,"pRetargetEntry->m_pSkelRetarget",0x221);
+    RETARGET_CHECK(src,"pSrcSkel",0x222);
+    RETARGET_CHECK(dst,"pDestSkel",0x223);
+    const auto rec=entry->m_pRec;
+    int count=*(const int*)&rec->m_20;
+    RETARGET_CHECK(count>0||(count==0&&((const Unk_AnimSkelInfo*)src)->m_numJoints<=1024&&
+                   ((const Unk_AnimSkelInfo*)dst)->m_numJoints<=1024),
+                   "(pRetargetEntry->m_pSkelRetarget->m_count > 0) || (pRetargetEntry->m_pSkelRetarget->m_count == 0 && pSrcSkel->m_numJoints <= kDefaultRetargetJointCount && pDestSkel->m_numJoints <= kDefaultRetargetJointCount)",0x224);
+    auto sh=sub_09bb090(src->m_pRsxSkel);
+    auto dh=sub_09bb090(dst->m_pRsxSkel);
+    entry->m_srcId=src->field_50;
+    entry->m_dstId=dst->field_50;
+    entry->field_10=src->m_pRsxSkel->m_hierarchyId;
+    entry->field_14=dst->m_pRsxSkel->m_hierarchyId;
+    if(entry->field_10==entry->field_14)return true;
+    if(!entry->m_pTable) {
+        Unk_ScopedLevelMemAlloc scope(sub_0a58390(&g_1754d68),"",0,"");
+        entry->m_pTable=operator new[](sizeof(JointMap)*(entry->field_20?entry->field_20:1024),16u);
+    }
+    struct Pair { uint32_t source,destination; uint8_t flags,pad[3]; };
+    auto pairs=*(const Pair* const*)(rec->pad_14+4);
+    unsigned total=count?entry->field_20:src->m_pRsxSkel->m_numJoints;
+    unsigned used=0;
+    for(unsigned i=0;i<total;i++) {
+        int a=count?JointOffset(src,pairs[i].source):int(i);
+        uint32_t id=count?pairs[i].destination:*(const uint32_t*)(src->field_38+16*i);
+        int b=JointOffset(dst,id);
+        if(a<0||b<0)continue;
+        auto& m=((JointMap*)entry->m_pTable)[used++];
+        m.src=a;
+        m.dst=b;
+        m.flags=count?pairs[i].flags:0;
+        if(count)for(int j=0;j<3;j++)
+            m.translation[j]=SkelTable_FloatToHalf(((const uint32_t*)&from[a].m_trans)[j]);
+
+        Locator parent(_mm_setzero_ps(),_mm_setr_ps(0,0,0,1));
+        if(sh[a].m_parent>=0)
+            parent=RelativeBind(srcBind[sh[a].m_parent],dstBind[dh[b].m_parent]);
+        sub_09d3f00(m.parent,&parent);
+        auto child=RelativeBind(dstBind[b],srcBind[a]);
+        sub_09d3f00(m.child,&child);
+
+        float length=BoneLength(from[a]);
+        float scale=length>0?BoneLength(to[b])/length:0;
+        uint32_t bits=*(uint32_t*)&scale;
+        RETARGET_CHECK((bits&0x7f800000)!=0x7f800000,"IsFinite(boneScale)",count?0x311:0x293);
+        m.scale=SkelTable_FloatToHalf(bits);
+        RETARGET_CHECK((m.scale&0x7c00)!=0x7c00,"IsFinite(testVal)",count?0x314:0x296);
+    }
+    entry->field_20=used;
+    return true;
+}
+
+
+// @func 0x009d1cb0
+void BuildRetargetEntries(uint32_t skelId)
+{
+    ScopedTempAllocator temp("",0,"");
+    auto slot=SkelTable_FindById(skelId);
+    if(!slot||!slot->m_nameId)return;
+    for(unsigned i=0;i<g_1721c00;++i) {
+        auto entry=&g_1721480[i];
+        auto rec=entry->m_pRec;
+        RECON_ASSERT(rec,"pSkelRetarget",SKEL_TABLE_FILE,"BuildRetargetEntries",0x1d8);
+        if(rec->m_srcNameId!=slot->m_nameId&&rec->m_dstNameId!=slot->m_nameId)continue;
+        auto src=SkelTable_FindByNameId(rec->m_srcNameId);
+        auto dst=SkelTable_FindByNameId(rec->m_dstNameId);
+        if(!src||!dst)continue;
+        auto skel=dst->m_pRsxSkel;
+        auto anim=rec->m_24?sub_09d7100(dst->field_50,skel->m_hierarchyId,rec->m_24,true):nullptr;
+        auto from=sub_09bb0b0(src->m_pRsxSkel);
+        auto to=sub_09bb0b0(skel);
+        auto srcBind=(const BindMatrix*)sub_09bb0c0(src->m_pRsxSkel);
+        auto dstBind=(const BindMatrix*)sub_09bb0c0(skel);
+        if(anim) {
+            unsigned n=*(uint16_t*)(skel->pad_08+4);
+            auto world=(Unk_Mat44*)operator new[](n*sizeof(Unk_Mat44),16u);
+            auto params=(Unk_AnimJointXform*)operator new[](skel->m_numJoints*48,16u);
+            Unk_Mat44 identity={{_mm_setr_ps(1,0,0,0),_mm_setr_ps(0,1,0,0),
+                                _mm_setr_ps(0,0,1,0),_mm_setr_ps(0,0,0,1)}};
+            if(!sub_09dd7e0(&identity,(const Unk_AnimSkelInfo*)dst,anim,world,params,nullptr,nullptr,false,0)) {
+                sub_0c84610(6);
+                sub_0c84a70("AnimateObject() failed, can't BuildRetargetEntry\n");
+                return;
+            }
+            auto inverse=(BindMatrix*)operator new[](sizeof(BindMatrix)*n,16u);
+            for(unsigned j=0;j<n;j++)inverse[j]=InverseBind(world[j]);
+            dstBind=inverse;
+            to=(const Unk_JointParams*)params;
+        }
+        BuildRetargetEntry(entry,src,dst,from,to,srcBind,dstBind);
+    }
+}
+
+
+// @func 0x009d43f0
+Unk_SkelTableListener sub_09d43f0()
+{
+    return Unk_SkelTableListener();
 }

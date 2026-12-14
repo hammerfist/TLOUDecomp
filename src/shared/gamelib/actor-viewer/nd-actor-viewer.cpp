@@ -18,11 +18,6 @@
 //   +0x2e98 U8 (forced on by sub_06fa060), +0x2f80 U32 script module id, +0x3220 U32 type id of the
 //   spawned actors, +0x3224 I32 number of looks spawned at start, +0x3228 const char*[] their names.
 //
-// Not reconstructed (left out): 0x6f6880 (1137, builds a grouped submenu with a variable-length
-// array and float sizing), 0x6f6d80 (2924, fills the 'Spawn Actor' menu), and the console commands
-// spawnActor 0x6f8c00, spawnActorLikeSelected 0x6f8e80, actorAnimation 0x6f9400, attachProp
-// 0x6f96b0, detachProp 0x6f9c60, getFrameNumber 0x6f9e50 (call into unreconstructed animation /
-// character code whose interfaces are not declared yet).
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
@@ -648,3 +643,256 @@ static void RegisterTypes()
     sub_09ada40(&s_cmdRec[9], "getActorViewerState", cmd_getActorViewerState, NULL, true);
 }
 static struct Unk_Init718 { Unk_Init718() { RegisterTypes(); } } s_init718;
+
+
+#include "unk/anim-layer.h"
+#include "unk/msg.h"
+#include <strings.h>
+#include <math.h>
+
+void sub_06eef60(NdActorViewerObject*,U32);
+U32 sub_0bee0a0(U32,void**,U32);
+bool sub_07a0260(const Unk_LevelMgr*,U32);
+Process* sub_07d3b70(void*);
+AnimLayer* sub_09faa30(void*,I32);
+float sub_0759310();
+template<class T>static T& field718(const void* p,U32 off){return *(T*)((U8*)p+off);}
+static void start718()
+{
+    if(!HandleValid(g_16206a8))Unk_GetGameIface()->vf_b0(1);
+}
+static NdActorViewer* viewer718()
+{
+    return (NdActorViewer*)Unk_ProcessFromHandle(g_16206a8.m_pRec,g_16206a8.m_id);
+}
+static void spawn718(const char* look,const char* name,bool clone)
+{
+    sub_07a05b0(Unk_GetLevelMgr(),look,true);
+    U32 id=StringToStringId(name,true);
+    Unk_BoxedValue ret,args[4]={};
+    if(clone)sub_0a71ca0(&ret,nullptr,0,0xd55e5522,g_16206a8.m_pRec,g_16206a8.m_id,args,args+1,args+2,args+3);
+    args[2].m_type=7;
+    sub_0becb40((void**)&args[2].m_value,(void*)name);
+    args[0].m_type=7;
+    sub_0becb40((void**)&args[0].m_value,(void*)look);
+    args[1].m_type=3;
+    args[1].m_value=id;
+    sub_0a71ca0(&ret,nullptr,0,0xc9caf00f,g_16206a8.m_pRec,g_16206a8.m_id,args,args+1,args+2,args+3);
+    if(auto* p=viewer718()->sub_06f80b0(id)){
+        field718<bool>(p,0x508)=true;
+        sub_06eef40((NdActorViewerObject*)p,true);
+        if(clone)field718<bool>(p,0x509)=true;
+    }
+}
+
+// @func 0x006f8c00
+void cmd_spawnActor(I32 argc,const char* const* argv)
+{
+    if(argc<=2){MsgSetThreadChannel(6);sub_0c84a70("TOO FEW ARGUMENTS: spawnActor artGroupName uniqueName\n");return;}
+    start718();
+    spawn718(argv[1],argv[2],false);
+}
+
+// @func 0x006f8e80
+void cmd_spawnActorLikeSelected(I32 argc,const char* const* argv)
+{
+    if(argc<=1){MsgSetThreadChannel(6);sub_0c84a70("TOO FEW ARGUMENTS: spawnActor uniqueName\n");return;}
+    start718();
+    if(auto* p=sub_0a75a60(sub_0a73e90())){
+        ((NdGameObject*)p)->vf_260();
+        spawn718("",argv[1],true);
+    }
+}
+
+// @func 0x006f9400
+void cmd_actorAnimation(I32 argc,const char* const* argv)
+{
+    if(argc<=1){MsgSetThreadChannel(6);sub_0c84a70("TOO FEW ARGUMENTS: actorAnimation [uniqueName] animationName\n");return;}
+    start718();
+    auto* v=viewer718();
+    auto* p=argc==2?v->sub_06f85a0():v->sub_06f80b0(StringToStringId(argv[1],true));
+    if(p)sub_06eef60((NdActorViewerObject*)p,StringToStringId(argv[argc==2?1:2],true));
+}
+static Process* propOwner718(const char* name)
+{
+    start718();
+    auto* p=viewer718()->sub_06f80b0(StringToStringId(name,true));
+    if(!p){MsgSetThreadChannel(6);sub_0c84a70("ACTOR %s NOT FOUND!\n",name);}
+    return p;
+}
+
+// @func 0x006f96b0
+void cmd_attachProp(I32 argc,const char* const* argv)
+{
+    if(argc<=3){MsgSetThreadChannel(6);sub_0c84a70("TOO FEW ARGUMENTS: attachProp uniqueName attachPoint propName\n");return;}
+    auto* p=propOwner718(argv[1]);
+    if(!p)return;
+    auto* slots=(Unk_ProcessHandle*)((U8*)p+0x5f0);
+    int slot=0;
+    while(slot<8&&HandleValid(slots[slot]))slot++;
+    if(slot==8){MsgSetThreadChannel(6);sub_0c84a70("TOO MANY PROPS!\n");return;}
+    auto* mgr=Unk_GetLevelMgr();
+    if(!sub_07a0260(mgr,StringToStringId(argv[3],true))){
+        WantLoadInfo want(argv[3]);
+        want.m_flags|=2;
+        AddActorWantLoad(g_1524a70.field_40,&want);
+        sub_07a0610(mgr,false);
+    }
+    alignas(16) U8 info[128]={};
+    Locator identity(_mm_setzero_ps(),_mm_setr_ps(0,0,0,1));
+    field718<Locator>(info,0)=identity;
+    field718<Locator>(info,32)=identity;
+    field718<Unk_ProcessHandleRec*>(info,64)=p->m_pHandle;
+    field718<U32>(info,72)=p->field_8c;
+    field718<U32>(info,80)=StringToStringId(argv[3],true);
+    field718<U32>(info,92)=0x19d64d2a;
+    field718<U32>(info,88)=StringToStringId(argv[2],true);
+    info[0x60]=1;
+    info[0x65]=g_115ae20;
+    auto* prop=sub_07d3b70(info);
+    slots[slot].m_pRec=prop?prop->m_pHandle:nullptr;
+    slots[slot].m_id=prop?prop->field_8c:0;
+}
+
+// @func 0x006f9c60
+void cmd_detachProp(I32 argc,const char* const* argv)
+{
+    if(argc<=1){MsgSetThreadChannel(6);sub_0c84a70("TOO FEW ARGUMENTS: detachProps uniqueName\n");return;}
+    if(auto* p=propOwner718(argv[1]))sub_06f38a0((NdActorViewerObject*)p);
+}
+
+// @func 0x006f9e50
+void cmd_getFrameNumber(I32,const char* const*)
+{
+    float frame=-1;
+    auto* v=viewer718();
+    auto* p=v?v->sub_06f85a0():nullptr;
+    if(!p)frame=sub_0759310();
+    else if(auto* ctrl=sub_07dcc00((NdGameObject*)p))
+        if(auto* layer=sub_09faa30(ctrl,0))
+            if(auto* inst=sub_09b5ef0((Unk_AnimSimpleLayer*)layer))frame=sub_09d0690(inst);
+    char text[128];
+    sub_01316e0(text,"{ \"msgType\": \"frame-number\", \"data\": %.2f }\n",frame);
+    g_1754370.sub_0a4b350(text,nullptr);
+}
+static void swap718(const char*& a,const char*& b){auto* t=a;a=b;b=t;}
+static void sort718(const char** a,I32 count,I32(*cmp)(const const char*,const const char*),I32* stack,U32 bytes)
+{
+    I32 depth=0,lo=0,hi=count-1;
+    for(;;){
+        while(hi-lo>=7){
+            swap718(a[(lo+hi)/2],a[lo+1]);
+            if(cmp(a[lo],a[hi])>0)swap718(a[lo],a[hi]);
+            if(cmp(a[lo],a[lo+1])>0)swap718(a[lo],a[lo+1]);
+            if(cmp(a[lo+1],a[hi])>0)swap718(a[lo+1],a[hi]);
+            auto* pivot=a[lo+1];
+            I32 left=lo+1,right=hi;
+            for(;;){
+                while(cmp(a[++left],pivot)<0){}
+                while(cmp(a[--right],pivot)>0){}
+                if(left>=right)break;
+                swap718(a[left],a[right]);
+            }
+            a[lo+1]=a[right];a[right]=pivot;
+            RECON_ASSERT((depth+2)*sizeof(I32)<=bytes,"stack depth",__FILE__,"QuickSort",__LINE__);
+            if(hi-left>=right-lo){
+                stack[depth++]=left;stack[depth++]=hi;
+                hi=right-1;
+            }else{
+                stack[depth++]=lo;stack[depth++]=right-1;
+                lo=left;
+            }
+        }
+        for(I32 i=lo+1;i<=hi;i++){
+            auto* t=a[i];
+            I32 j=i;
+            while(j>lo&&cmp(a[j-1],t)>0){a[j]=a[j-1];j--;}
+            a[j]=t;
+        }
+        if(!depth)break;
+        hi=stack[--depth];lo=stack[--depth];
+    }
+}
+
+static Unk_DMenu* menu718(const char* title)
+{
+    auto* menu=new Unk_DMenu;
+    sub_0a2d900(menu,title,0,0);
+    return menu;
+}
+static void submenu718(Unk_DMenu* parent,Unk_DMenu* menu,const char* label)
+{
+    auto* it=new Unk_DMenuItem;
+    sub_0a2cdc0(it,label,menu,nullptr,0);
+    sub_0a2dcc0(parent,it);
+}
+
+// @func 0x006f6880
+Unk_DMenu* sub_06f6880(const char* title,const char** names,U32 count,U32 width,Unk_DMenuCallback cb,U64 id)
+{
+    float side=__builtin_sqrtf(count*2.f);
+    U32 pages=count?U32(__builtin_ceilf(count/side)):1;
+    U32 step=U32(side);
+    if(pages<3){pages=1;step=count;}
+    if(pages>25){pages=25;step=__builtin_ceilf(count/25.f);}
+    auto* root=menu718(title);
+    if(width>30)width=30;
+    for(U32 page=0;page<pages;page++){
+        U32 first=page*step,end=page+1==pages?count:first+step;
+        if(end>count)end=count;
+        if(end<=first)continue;
+        Unk_DMenu* menu=root;
+        char label[70],full[70];
+        if(pages>1){
+            auto a=names[first],b=names[end-1];
+            RECON_ASSERT(a&&b,"inputName",s_file,"FormatNameForGroupedMenuItem",__LINE__);
+            char start[31],finish[31];
+            strncpy(start,a,width);start[width]=0;
+            strncpy(finish,b,width);finish[width]=0;
+            auto n=strlen(start);
+            if(n<width)memset(start+n,' ',width-n);
+            __builtin_snprintf(label,2*width+10,"%s <TO> %s...",start,finish);
+            __builtin_snprintf(full,2*width+10,"%s <TO> %s",a,b);
+            menu=menu718(full);
+        }
+        for(U32 i=first;i<end;i++){
+            auto* item=new Unk_DMenuItem;
+            sub_0a29930(item,names[i],cb,id,U32(uintptr_t(names[i])));
+            sub_0a2dcc0(menu,item);
+        }
+        if(pages>1)submenu718(root,menu,label);
+    }
+    return root;
+}
+static void sorted718(Unk_DMenu* parent,const char* title,const char* label,const char** names,U32 n,U32 width)
+{
+    if(!n)return;
+    if(n>=2){
+        ScopedTempAllocator temp("",0,"");
+        sort718(names,n,strcasecmp,new I32[2*n],8*n);
+    }
+    submenu718(parent,sub_06f6880(title,names,n,width,sub_06fa060,0),label);
+}
+
+// @func 0x006f6d80
+void sub_06f6d80(Unk_DMenu* parent)
+{
+    RECON_ASSERT(parent,"pParentMenu",s_file,"PopulateSpawnAvObjectMenu",149);
+    Unk_AllocContext alloc={10};
+    PushAllocator(&alloc,"",0,"");
+    sub_0a2da80(parent);
+    const char* names[512];
+    U32 width=0,n=0;
+    for(I32 i=0;i<g_171fad0&&i<512;i++){
+        auto name=g_17164d0[i].m_pMeshName;
+        if(strlen(name)>width)width=strlen(name);
+        names[n++]=name;
+    }
+    sorted718(parent,"Select Mesh","Meshes...",names,n,width);
+    void* looks[1024];
+    auto count=sub_0bee0a0(field718<U32>(GameData(),0x2f80),looks,1024);
+    n=0;
+    for(U32 i=0;i<count&&n<512;i++)if(looks[i])names[n++]="";
+    sorted718(parent,"Select Look","Looks...",names,n,0);
+    PopAllocator();
+}

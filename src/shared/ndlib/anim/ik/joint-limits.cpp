@@ -12,10 +12,7 @@
 // SetupJointConstraintConePoints, SetupJointConstraintEllipticalCone (assert function names).
 // Other names are placeholders; roles are INFERRED.
 //
-// Not reconstructed (see the report): SetupJointConstraintAnim (6565 bytes),
-// SetupJointConstraintConePoints (1774), SetupJointConstraintEllipticalCone (501),
-// sub_0a14900 (2377), sub_0a15250 (641, AnimateJoints-based pose evaluation) and
-// ApplyJointLimit (2185).  They are declared below because Init and the map walk call them.
+// Constraint builders and limit application reconstructed by pending5.
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
@@ -75,7 +72,7 @@ struct Unk_JointLimitMap
     int32_t  m_count;    // +0x10 [V 0xa12277]
 };
 
-// Defined in this TU, not reconstructed (ApplyJointLimit: unk/anim-layer.h).
+// Defined in this TU (ApplyJointLimit: unk/anim-layer.h).
 bool SetupJointConstraintAnim(Unk_JointLimits* pLimits, Unk_JointLimitEntry* pEntry,
                               Unk_JointLimitDef* pDef);
 bool SetupJointConstraintConePoints(Unk_JointLimits* pLimits, Unk_JointLimitEntry* pEntry,
@@ -306,4 +303,296 @@ float sub_0a160e0(const Unk_Vec4& a, const Unk_Vec4& b)
 {
     __m128 bc = JointLimits_Conj(_mm_loadu_ps((const float*)&b));
     return JointLimits_Twist(_mm_loadu_ps((const float*)&a), bc, _mm_setzero_ps());
+}
+#include "unk/startup.h"
+#include "unk/game-object.h"
+#include "unk/gamelib-script.h"
+#include "unk/ndphys.h"
+
+void AnimateJoints(const Unk_Mat44*,Unk_AnimSkelInfo*,Unk_9f99e0_Entry*,const int*,int,
+                   Unk_Mat44*,float,void*,void*,void*);
+#define LIMITS_FILE "c:/perforce/discbot02/t1ps4final-1.11/shared/src/ndlib/anim/ik/joint-limits.cpp"
+
+namespace {
+using Limit=Unk_JointLimitData;
+using Entry=Unk_JointLimitEntry;
+using Def=Unk_JointLimitDef;
+using Vec=Unk_Vec4;
+
+struct ConePoint { const Vec* direction; uint64_t pad; };
+struct ConePoints { int count; const ConePoint* points; };
+struct LimitParams {
+    uint32_t id,pad;
+    const Vec* axis;
+    float minimum,maximum,radius;
+    int count;
+    float scaleX,scaleY;
+    const ConePoints* list;
+    uint32_t animation,joint;
+    bool flip;
+};
+static_assert(offsetof(LimitParams,flip)==0x38,"constraint definition");
+
+constexpr float radians=0.01745329238f;
+constexpr float pi=3.14159274f;
+
+static __m128 UnitZ() { return _mm_setr_ps(0,0,1,0); }
+static __m128 UnitY() { return _mm_setr_ps(0,1,0,0); }
+static float Dot(__m128 a,__m128 b) { return _mm_cvtss_f32(UnkV_Dot3(a,b)); }
+static __m128 Cross(__m128 a,__m128 b)
+{
+    return _mm_permute_ps(_mm_sub_ps(_mm_mul_ps(a,_mm_permute_ps(b,9)),
+                                     _mm_mul_ps(_mm_permute_ps(a,9),b)),9);
+}
+static __m128 Unit(__m128 a,__m128 fallback)
+{
+    auto d=UnkV_Dot3(a,a);
+    return _mm_cvtss_f32(d)>1e-30f?_mm_mul_ps(a,UnkV_RsqrtNR(d)):fallback;
+}
+static __m128 AxisAngle(__m128 axis,float angle)
+{
+    float h=angle*0.5f;
+    __m128 q=_mm_blend_ps(_mm_mul_ps(axis,_mm_set1_ps(sinf(h))),_mm_set1_ps(cosf(h)),8);
+    return _mm_mul_ps(q,UnkV_RsqrtNR(UnkV_Dot4(q,q)));
+}
+static float& HalfRange(Limit* l) { return *(float*)l->pad_70; }
+
+static void SetBasis(Limit* l,__m128 rotation,__m128 forward)
+{
+    l->m_20=forward;
+    auto z=UnkQ_Rotate(rotation,UnitZ());
+    auto axis=Unit(Cross(z,forward),z);
+    float cosine=Dot(z,forward);
+    float angle=acosf(cosine<0?0:cosine>1?1:cosine);
+    l->m_30=UnkQ_Mul(AxisAngle(axis,angle),rotation);
+}
+
+static void SetupPlanes(Limit* l,bool uniform)
+{
+    auto points=(Vec*)l->m_ptrs[0];
+    auto radial=(Vec*)l->m_ptrs[1];
+    auto normal=(Vec*)l->m_ptrs[2];
+    for(int i=0;i<l->m_type;i++) {
+        radial[i]=Cross(l->m_20.m,points[i].m);
+        normal[i]=Cross(points[i].m,points[(i+1)%l->m_type].m);
+        if(uniform) {
+            if(l->m_ptrs[3])((float*)l->m_ptrs[3])[i]=l->m_6c;
+            if(l->m_ptrs[4])((float*)l->m_ptrs[4])[i]=HalfRange(l);
+        }
+    }
+}
+
+static void AllocateLimit(Limit* l,int count)
+{
+    if(l->m_ptrs[0]&&l->m_type==count)return;
+    l->m_type=count;
+    for(int i=0;i<3;i++)l->m_ptrs[i]=new Vec[count];
+    for(int i=3;i<5;i++)l->m_ptrs[i]=new float[count];
+}
+
+static int ResolveJoint(Process* owner,Entry* entry,Def* def,const char* caller,unsigned line)
+{
+    int index=sub_07e00e0(owner,def->m_jointName);
+    if(index>=0) {
+        RECON_ASSERT(entry,"pJointData != NULL",LIMITS_FILE,caller,line);
+        *(int*)entry->pad_00=index;
+        *(uint32_t*)(entry->pad_00+4)=def->m_jointName;
+    }
+    return index;
+}
+
+static const Unk_JointParams* SetBindPose(Process* owner,int joint,Limit* l)
+{
+    auto anim=(Unk_AnimData*)sub_07dea90(owner);
+    auto pose=sub_09bb0b0((const Unk_RsxSkel*)anim->m_20);
+    l->m_00=pose[joint].m_trans;
+    l->m_10=pose[joint].m_rot;
+    return pose;
+}
+}
+
+
+// @func 0x00a14900
+void sub_0a14900(Limit* l,const Def* def)
+{
+    const auto& d=*(const LimitParams*)def;
+    auto axis=d.axis?Unit(d.axis->m,UnitZ()):UnitZ();
+    SetBasis(l,l->m_10.m,UnkQ_Rotate(l->m_10.m,axis));
+    float low=d.minimum*radians,high=d.maximum*radians;
+    float mid=(low+high)*0.5f;
+    HalfRange(l)=low<=high?high-mid:0;
+    if(mid>pi)mid+=2*pi;
+    if(mid>pi)mid-=2*pi;
+    l->m_6c=mid;
+    float rx=d.radius*d.scaleX*radians;
+    float ry=d.radius*d.scaleY*radians;
+    for(int i=0;i<d.count;i++) {
+        float a=(i*2*pi)/d.count;
+        float x=rx*cosf(a),y=ry*sinf(a);
+        float tilt=sqrtf(x*x+y*y);
+        auto swingAxis=UnkQ_Rotate(AxisAngle(UnitZ(),atan2f(y,x)),UnitY());
+        auto direction=UnkQ_Rotate(AxisAngle(swingAxis,tilt),UnitZ());
+        ((Vec*)l->m_ptrs[0])[i]=UnkQ_Rotate(l->m_30.m,direction);
+    }
+    SetupPlanes(l,true);
+}
+
+
+// @func 0x00a14700
+bool SetupJointConstraintEllipticalCone(Unk_JointLimits* self,Entry* entry,Def* def)
+{
+    auto owner=Unk_ProcessFromHandle(self->m_pOwnerRec,self->m_ownerId);
+    int joint=ResolveJoint(owner,entry,def,"SetupJointConstraintEllipticalCone",0xea);
+    if(joint<0||def->m_1c<3)return false;
+    auto l=&entry->m_data;
+    AllocateLimit(l,def->m_1c);
+    SetBindPose(owner,joint,l);
+    sub_0a14900(l,def);
+    *(int*)(entry->pad_00+8)=3;
+    return true;
+}
+
+
+// @func 0x00a14010
+bool SetupJointConstraintConePoints(Unk_JointLimits* self,Entry* entry,Def* def)
+{
+    auto& d=*(const LimitParams*)def;
+    if(!d.list||!d.axis)return false;
+    auto owner=Unk_ProcessFromHandle(self->m_pOwnerRec,self->m_ownerId);
+    int joint=ResolveJoint(owner,entry,def,"SetupJointConstraintConePoints",0x11a);
+    if(joint<0||d.list->count<3)return false;
+    auto l=&entry->m_data;
+    AllocateLimit(l,d.list->count);
+    SetBindPose(owner,joint,l);
+    SetBasis(l,l->m_10.m,d.axis->m);
+    float low=d.minimum*radians,high=d.maximum*radians;
+    l->m_6c=JointLimits_Wrap((low+high)*0.5f);
+    HalfRange(l)=fabsf(high-low)*0.5f;
+    for(int i=0;i<l->m_type;i++)((Vec*)l->m_ptrs[0])[i]=*d.list->points[i].direction;
+    SetupPlanes(l,true);
+    *(int*)(entry->pad_00+8)=2;
+    return true;
+}
+
+
+// @func 0x00a15250
+Locator sub_0a15250(Unk_JointLimits*,Unk_AnimSkelInfo* skel,Unk_9f99e0_Entry* anim,
+                      int joint,int parent,float frame)
+{
+    int indices[]={joint,parent};
+    Unk_Mat44 identity={{_mm_setr_ps(1,0,0,0),UnitY(),UnitZ(),_mm_setr_ps(0,0,0,1)}};
+    Unk_Mat44 pose[2];
+    sub_09dc530(anim->field_28,frame);
+    AnimateJoints(&identity,skel,anim,indices,parent<0?1:2,pose,frame,nullptr,nullptr,nullptr);
+    auto& base=parent<0?identity:pose[1];
+    Vec a,b;
+    sub_0cd1060(&a,pose[0]);
+    sub_0cd1060(&b,base);
+    return Locator(UnkQ_InvRotate(b.m,_mm_sub_ps(pose[0].row[3].m,base.row[3].m)),
+                   UnkQ_Mul(UnkQ_Conj(b.m),a.m));
+}
+
+
+// @func 0x00a12660
+bool SetupJointConstraintAnim(Unk_JointLimits* self,Entry* entry,Def* def)
+{
+    if(!((uint8_t*)g_1524a70.field_00)[0x31c5])return false;
+    auto owner=Unk_ProcessFromHandle(self->m_pOwnerRec,self->m_ownerId);
+    int joint=ResolveJoint(owner,entry,def,"SetupJointConstraintAnim",0x16c);
+    if(joint<0)return false;
+    auto& d=*(const LimitParams*)def;
+    int sample=d.joint?sub_07e00e0(owner,d.joint):joint;
+    if(sample<0)return false;
+    auto data=(Unk_AnimData*)sub_07dea90(owner);
+    int parent=sub_09f6e20(&data->m_28,sample);
+    if(!d.animation)return false;
+    auto anim=sub_09f99e0(sub_07dcc00((NdGameObject*)owner),d.animation);
+    if(!anim||anim->field_28->field_22<12)return false;
+    auto l=&entry->m_data;
+    int n=anim->field_28->field_22/3-1;
+    AllocateLimit(l,n);
+    auto skel=(Unk_AnimSkelInfo*)((Unk_AnimData*)sub_07dea90(owner))->m_pSkelInfo;
+    auto pose=SetBindPose(owner,joint,l);
+    auto flip=AxisAngle(_mm_setr_ps(1,0,0,0),pi);
+    // Each group of three frames describes a direction and both twist extremes.
+    for(int i=0;i<=n;i++) {
+        float f=i*3+1;
+        auto center=sub_0a15250(self,skel,anim,sample,parent,f);
+        auto lo=sub_0a15250(self,skel,anim,sample,parent,f-1);
+        auto hi=sub_0a15250(self,skel,anim,sample,parent,f+1);
+        auto direction=UnkQ_Rotate(center.m_rot.m,UnitZ());
+        if(d.flip)direction=UnkQ_Rotate(flip,direction);
+        if(!i) {
+            sub_0a154e0(lo.m_rot,hi.m_rot,center.m_rot,&l->m_6c,&HalfRange(l));
+            SetBasis(l,pose[sample].m_rot,direction);
+        } else {
+            ((Vec*)l->m_ptrs[0])[i-1]=direction;
+            sub_0a154e0(lo.m_rot,hi.m_rot,center.m_rot,
+                         (float*)l->m_ptrs[3]+i-1,(float*)l->m_ptrs[4]+i-1);
+        }
+    }
+    SetupPlanes(l,false);
+    *(int*)(entry->pad_00+8)=1;
+    return true;
+}
+
+
+// @func 0x00a15780
+void ApplyJointLimit(Unk_JointChainBase* chain,Limit* l,int,int joint,void* scratch)
+{
+    RECON_ASSERT(chain,"pJoints != NULL",LIMITS_FILE,"ApplyJointLimit",0x22f);
+    RECON_ASSERT(l,"ikData != NULL",LIMITS_FILE,"ApplyJointLimit",0x230);
+    if(!l->m_type)return;
+    sub_0a171b0(chain,joint);
+    auto local=*GetJointLocLs(chain,joint);
+    auto direction=UnkQ_Rotate(local.m_rot.m,UnitZ());
+    auto radial=(Vec*)l->m_ptrs[1];
+    auto normals=(Vec*)l->m_ptrs[2];
+    float mid=l->m_6c,range=HalfRange(l);
+    int edge=-1;
+    bool inside=true;
+    float a=Dot(direction,radial[0].m);
+    for(int i=0;i<l->m_type;i++) {
+        int j=(i+1)%l->m_type;
+        float b=Dot(direction,radial[j].m);
+        if(a>=0&&b<0) {
+            edge=i;
+            float distance=Dot(direction,normals[i].m);
+            inside=distance>=0;
+            float depth=distance>0?distance:0;
+            float total=a-b+depth;
+            auto interpolate=[&](void* data,float center) {
+                auto p=(float*)data;
+                return p?((-b/total)*p[i]+(a/total)*p[j]+(depth/total)*center):center;
+            };
+            mid=interpolate(l->m_ptrs[3],mid);
+            range=interpolate(l->m_ptrs[4],range);
+            break;
+        }
+        a=b;
+    }
+    float twist=sub_0a16010(local.m_rot,l->m_10,mid);
+    if(!inside&&!(l->m_74&0x200)) {
+        auto n=normals[edge].m;
+        auto diff=_mm_sub_ps(direction,l->m_20.m);
+        float t=-Dot(l->m_20.m,n)/Dot(diff,n);
+        direction=Unit(_mm_add_ps(l->m_20.m,_mm_mul_ps(diff,_mm_set1_ps(t))),l->m_20.m);
+        auto y=UnkQ_Rotate(local.m_rot.m,UnitY());
+        auto rotation=sub_0c6e230(Vec(direction),Vec(y),true);
+        sub_0a190f0(chain,joint,rotation,true);
+        local=*GetJointLocLs(chain,joint);
+        twist=sub_0a16010(rotation,l->m_10,mid);
+    }
+    float clamped=twist>range?range:twist< -range?-range:twist;
+    if(!(l->m_74&0x200)&&fabsf(clamped-twist)>1.1920929e-7f)
+        sub_0a18900(chain,joint,Vec(AxisAngle(direction,clamped-twist)),true);
+    if(scratch) {
+        struct Result { bool inside; uint8_t pad[15]; Locator pose; Vec direction; int edge; float twist; };
+        auto r=(Result*)scratch;
+        r->inside=inside;
+        r->pose=local;
+        r->direction=direction;
+        r->edge=edge;
+        r->twist=clamped;
+    }
 }

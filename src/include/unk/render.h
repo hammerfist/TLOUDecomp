@@ -8612,7 +8612,7 @@ struct Unk_DMenuItem;
 bool sub_0a31b00(Unk_DMenuItem* it, int32_t msg);   // "Sunlight Shadow Enable" (data, 8)
 bool sub_0a31be0(Unk_DMenuItem* it, int32_t msg);   // radio items: (int*, value)
 bool sub_0a31c80(Unk_DMenuItem* it, int32_t msg);   // debug technique items (value at +0x48)
-bool sub_0a31d30(Unk_DMenuItem* it, int32_t msg);   // enum-item handler of the decay items
+int sub_0a31d30(Unk_DMenuItem* it, int32_t msg, int32_t next);   // enum-item handler of the decay items
 bool sub_003f5a0(Unk_DMenuItem* it, int32_t msg);   // "Edit ... light pos" items (data 0..2)
 bool sub_0ae3420(Unk_DMenuItem* it, int32_t msg);   // menu-selectgeo.cpp (defined there)
 bool sub_0ae3440(Unk_DMenuItem* it, int32_t msg);   // menu-selectgeo.cpp

@@ -10,13 +10,6 @@
 // identity transform, a per-node transform and a transform blend) and walks the base state
 // layer's nodes with it (0x2074d0) to recompute that transform.
 //
-// NOT reconstructed (claims released, listed in the report):
-//   0x207010  slot 5: quaternion-to-matrix / inverse locator math (1209 bytes) whose exact operation
-//             order is not yet decoded.
-//   0x2074d0  the layer walk: node structures (+0x4b8/+0x4c0 layer list, node +0x12 count,
-//             sub_09b7380 / sub_09b7760 / 0x9b7790 / 0x9b77c0) UNRESOLVED.
-//   0x2078c0  visitor slot 3 (1659 bytes): per-node transform from anim node flags (+0xf8).
-//
 // The class names Unk_StrideModifier / Unk_StrideBlendVisitor are INFERRED.
 #include <stddef.h>
 #include <stdint.h>
@@ -46,7 +39,7 @@ public:
     virtual ~Unk_StrideModifier();
     virtual void vf_10(intptr_t delta, uintptr_t lo, uintptr_t hi);
     virtual void Init();
-    virtual void vf_28();   // 0x207010, not reconstructed
+    virtual void vf_28();   // 0x207010
     virtual void vf_30();
     virtual void vf_40();
     virtual void vf_48();
@@ -59,9 +52,10 @@ public:
 class Unk_StrideBlendVisitor
 {
 public:
+    Locator m_ownerPose;
     virtual ~Unk_StrideBlendVisitor();
     virtual Unk_Mat44 vf_10();                                       // 0x207880 identity
-    virtual bool      vf_18(void* pNode, Unk_Mat44* pOut);           // 0x2078c0, not reconstructed
+    virtual bool      vf_18(void* pNode, Unk_Mat44* pOut);           // 0x2078c0
     virtual Unk_Mat44 vf_20(const Unk_Mat44& a, const Unk_Mat44& b,
                             float f0, float t, float f2);            // 0x207f40 blend
 };
@@ -215,4 +209,97 @@ Unk_Mat44 Unk_StrideBlendVisitor::vf_20(const Unk_Mat44& a, const Unk_Mat44& b, 
     m.row[2] = r2;
     m.row[3] = r3;
     return m;
+}
+
+static Unk_Mat44 StrideSpace(const Locator& pose,const Unk_Mat44& m,bool local)
+{
+    Unk_Mat44 result;
+    for(I32 i=0;i<4;++i){
+        __m128 axis=_mm_setzero_ps();
+        if(i<3)axis[i]=1;
+        else axis=local?pose.m_pos.m:-pose.m_pos.m;
+        __m128 input;
+        if(local)input=i==3?axis:UnkQ_Rotate(pose.m_rot.m,axis);
+        else input=UnkQ_InvRotate(pose.m_rot.m,axis);
+        __m128 output=m.row[0].m*_mm_set1_ps(input[0])+m.row[1].m*_mm_set1_ps(input[1])+m.row[2].m*_mm_set1_ps(input[2]);
+        if(i==3)output+=m.row[3].m+(local?-pose.m_pos.m:_mm_setzero_ps());
+        result.row[i].m=local?UnkQ_InvRotate(pose.m_rot.m,output):UnkQ_Rotate(pose.m_rot.m,output);
+        if(!local&&i==3)result.row[i].m+=pose.m_pos.m;
+        result.row[i].m[3]=i==3?1.f:0.f;
+    }
+    return result;
+}
+
+
+// @func 0x002078c0
+bool Unk_StrideBlendVisitor::vf_18(void* pNode,Unk_Mat44* pOut)
+{
+    auto inst=(Unk_AnimStateInstance*)pNode;
+    U64 flags=*(U64*)((U8*)pNode+0xf8);
+    auto snap=(Unk_AnimStateSnapshot*)((U8*)pNode+0x90);
+    Unk_Mat44 m=(flags&0x200020000ULL)==0x200000000ULL?snap->sub_09d00e0():vf_10();
+    if(flags&8){
+        auto pose=const_cast<BoundFrame&>(inst->sub_09e2d40()).GetLocatorWs();
+        auto origin=const_cast<BoundFrame&>(inst->sub_09e2d40()).GetLocatorWs();
+        auto inverse=UnkQ_InvRotate(origin.m_rot.m,-origin.m_pos.m);
+        for(I32 i=0;i<4;++i){
+            __m128 basis=_mm_setzero_ps();
+            if(i<3)basis[i]=1;
+            auto v=i==3?inverse:UnkQ_InvRotate(origin.m_rot.m,basis);
+            auto world=m.row[0].m*_mm_set1_ps(v[0])+m.row[1].m*_mm_set1_ps(v[1])+m.row[2].m*_mm_set1_ps(v[2]);
+            if(i==3)world+=m.row[3].m;
+            pOut->row[i].m=UnkQ_Rotate(pose.m_rot.m,world);
+            if(i==3)pOut->row[i].m+=pose.m_pos.m;
+            pOut->row[i].m[3]=i==3?1.f:0.f;
+        }
+    }else *pOut=StrideSpace(m_ownerPose,m,false);
+    return true;
+}
+
+
+// @func 0x002074d0
+Unk_Mat44 sub_02074d0(Unk_StrideBlendVisitor* visitor,const Unk_AnimStateLayer* layer,const Unk_Mat44& initial)
+{
+    auto result=initial;
+    if(!layer)return result;
+    auto tracks=*(Unk_AnimStateInstanceTrack***)((U8*)layer+0x4b8);
+    U32 count=*(U32*)((U8*)layer+0x4c0);
+    for(U32 i=count;i>0;--i){
+        auto track=tracks[i-1];
+        if(!track)continue;
+        U32 len=*(U16*)((U8*)track+0x12);
+        auto pose=result;
+        for(U32 j=len;j>0;--j){
+            auto node=track->sub_09b7380(j-1);
+            Unk_Mat44 part;
+            if(!node||!visitor->vf_18(node,&part))continue;
+            float a=j==len?1.f:*(float*)((U8*)node+0x148);
+            float b=j==len?1.f:*(float*)((U8*)node+0x154);
+            pose=visitor->vf_20(pose,part,a<b?a:b,a,b);
+        }
+        float x=1,y=1,z=1;
+        if(i!=count){
+            x=track->sub_09b7760();
+            y=track->sub_09b7790();
+            z=track->sub_09b77c0();
+        }
+        result=visitor->vf_20(result,pose,x,y,z);
+    }
+    return result;
+}
+
+
+// @func 0x00207010
+void Unk_StrideModifier::vf_28()
+{
+    auto owner=(NdGameObject*)Unk_ProcessFromHandle(m_hOwner.m_pRec,m_hOwner.m_id);
+    if(auto data=Unk_StrideOwnerSub(owner)->m_pData)
+        m_pRecord->m_flags=(m_pRecord->m_flags&~1)|((data->m_flags>>5)&1);
+    auto data=Unk_StrideOwnerSub(owner)->m_pData;
+    if(!data)return;
+    Unk_StrideBlendVisitor visitor;
+    visitor.m_ownerPose=((BoundFrame*)((U8*)owner+0xd0))->GetLocatorWs();
+    auto layer=sub_09fad80(sub_07dcc00(owner));
+    auto world=sub_02074d0(&visitor,layer,visitor.vf_10());
+    data->m_strideXform=StrideSpace(visitor.m_ownerPose,world,true);
 }

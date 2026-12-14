@@ -776,8 +776,8 @@ Unk_Vec4 sub_05e1840(const Unk_Vec4& pos)
     auto id = at<uint32_t>(g_15f8988, 0x30);
     auto spline = id ? sub_07824a0(&g_1643670, id, 0) : nullptr;
     if (!spline) return pos;
-    sub_0787b80(spline, &pos, -1, nullptr);
-    auto param = sub_0786e20(spline);
+    float splineParam=sub_0787b80(spline, &pos, -1, nullptr);
+    auto param = sub_0786e20(spline,splineParam);
     return sub_0786340(spline, param.m_segment, param.m_t);
 }
 
@@ -1737,7 +1737,7 @@ void sub_05dc870(Process* p, uint8_t* e, float now, float length)
 
 extern const uintptr_t vt_14b3110[];
 void sub_003c350(Unk_NetAttack*, I32);
-void sub_003d290(Unk_NetAttack*, Process*);
+void sub_003d290(Unk_NetAttack*, Process*) __asm__("_Z11sub_003d290P13Unk_NetAttackP12NdGameObject");
 void sub_003c7e0(Unk_NetAttack*);
 void sub_0438130(Unk_NetPlayerTracker*, const void*, U32, I32);
 bool sub_06c1390(void*) __asm__("_ZN17ProcessWeaponBase11sub_06c1390Ev");

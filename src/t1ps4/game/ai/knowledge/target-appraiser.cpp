@@ -1,5 +1,5 @@
 // t1ps4/src/game/ai/knowledge/target-appraiser.cpp (TU 250, 0x214b20..0x217d7e, 18 functions;
-// 17 reconstructed here).  Reconstruction by o55-gkn-1.  Path from the assert strings ('pOwner'
+// 18 reconstructed here).  Reconstruction by o55-gkn-1.  Path from the assert strings ('pOwner'
 // in Init, the three 'ComputeRatingFactors' count checks, 'pEntity' in RateTarget).
 //
 // The target appraiser of an NPC (0x38 bytes, allocated by the NPC set-up sub_00969d0 and
@@ -21,7 +21,6 @@
 // Get (potential-targets.h assert).  The class name Unk_TargetAppraiser is a placeholder
 // (the file name is the only evidence).
 //
-// Not reconstructed: RateTarget (0x215f80, 6536 bytes; not claimed by this agent).
 #include <stddef.h>
 #include <stdint.h>
 #include <float.h>
@@ -167,7 +166,7 @@ public:
     void       sub_0215250(Process* p);
     void       ComputeRatingFactors(Character* pSelf, const Unk_TaSettings* pSettings, Unk_AiEntity* pEntity,
                                     float* pNumTargeting, float* pDistFactor, float* pFlag);
-    // 0x215f80, not reconstructed.  The rating is lane 0 of the result; the last argument is a
+    // 0x215f80.  The rating is lane 0 of the result; the last argument is a
     // debug text buffer (sub_01e2580 prints '+ %0.3f (knocked down)' and others into it) [I].
     Unk_Vec4   RateTarget(Unk_AiEntity* pEntity, const Unk_TaSettings* pSettings, float distFactor,
                           float numTargeting, float flag, void* pDebugText);
@@ -539,4 +538,167 @@ bool Unk_TargetAppraiser::sub_0217c90(Character* pOther)
     if (UNK_VCALL(bool, pOther, 0x6c0)(pOther))
         return false;
     return Unk_TaWithinRadius(pSelf, pOther, pSettings);
+}
+
+struct Unk_TextLinePrinter;
+struct Unk_DebugColor;
+void* sub_00a07b0(Character*);
+bool sub_00b1370(Character*,const Unk_Vec4&);
+void sub_01e2580(Unk_TextLinePrinter*,const Unk_DebugColor&,const char*,...);
+Character* sub_05d51c0(void*);
+Character* sub_05d51e0(void*);
+Unk_Vec4 sub_0873a20(U32,float);
+Process* sub_049c630(int);
+extern U8 g_15e19e0[];
+extern const char* g_14960e0[];
+
+template<class T> static inline const T& at250(const void* p,I32 off) {
+    return *(const T*)((const U8*)p+off);
+}
+template<class R,class... Args> static inline R slot250(const void* p,I32 off,Args... args) {
+    return ((R(*)(const void*,Args...))at250<void**>(p,0)[off/8])(p,args...);
+}
+static inline bool is250(Process* p,const void* type) {
+    U32 bit=at250<U32>(type,20);
+    return p && ((at250<U64>(at250<void*>(p,0x38),32+8*(bit>>6))>>(bit&63))&1);
+}
+
+
+// @func 0x00215f80 sym=_ZN19Unk_TargetAppraiser10RateTargetEP12Unk_AiEntityPK14Unk_TaSettingsfffPv
+Unk_Vec4 Unk_TargetAppraiser::RateTarget(Unk_AiEntity* e,const Unk_TaSettings* pSettings,
+                                          float distFactor,float numTargeting,float flag,void* pDebugText)
+{
+    RECON_ASSERT(e,"pEntity",TARGET_APPRAISER_FILE,"RateTarget",0x150);
+    RECON_ASSERT(pSettings,"pSettings",TARGET_APPRAISER_FILE,"RateTarget",0x151);
+    auto self=Self();
+    auto color=sub_0873a20(at250<U32>(self,0xa8),1);
+    auto printer=(Unk_TextLinePrinter*)pDebugText;
+    auto& ink=(const Unk_DebugColor&)color;
+    auto reject=[&](const char* reason,float value)->Unk_Vec4 {
+        if(printer) sub_01e2580(printer,ink,reason);
+        return _mm_set1_ps(value);
+    };
+    auto origin=at250<Unk_Vec4>(self,0x110);
+    auto point=sub_020cc60(e);
+    auto frame=(BoundFrame*)((U8*)self+0xd0);
+    auto rotation=frame->GetParentSpace()->m_rot.m;
+    auto target=Unk_TaEntityProcess(e);
+    auto actor=is250(target,&g_1645530)?(Character*)target:nullptr;
+    auto npc=is250(actor,g_156feb0)?actor:nullptr;
+    if(actor && (at250<U8>(actor,0x144)&2)) return reject("<Ignored by Npcs>",-FLT_MAX);
+    if(actor && (slot250<bool>(actor,0x6c0)||slot250<bool>(actor,0x6c8))) return reject("<Dead/Down>",-FLT_MAX);
+    if(at250<U32>(e,0x1fc)&0x80000) return reject("<Expired>",-FLT_MAX);
+    if(Unk_TaEntityGuid(e)==m_shootTarget) return reject("<Script>",1);
+    if((at250<U32>(e,0x1fc)&0x4000)||U32(e->field_48)-3>=2) return reject("<Lost>",-1000);
+    if(npc && sub_00a07b0(npc) && slot250<bool>(sub_00a07b0(npc),0x98,npc)) return reject("<Skill Ignore>",-FLT_MAX);
+
+    float score=0;
+    auto weight=[&](I32 offset){return at250<float>(pSettings,offset);};
+    auto add=[&](float amount,const char* fmt,float factor=0.f){
+        score+=amount;
+        if(printer) sub_01e2580(printer,ink,fmt,amount,factor);
+    };
+    auto scaled=[&](int off,float value){
+        float span=weight(off+4)-weight(off);
+        float fraction=span==0?0:(weight(off+4)-value)/span;
+        return fraction<0?0:fraction>1?1:fraction;
+    };
+    auto age=[&](I32 off){return sub_020c9f0(e,at250<Unk_AiFrame>(e,off)).m_value;};
+    if(e->field_48==4) add(weight(0x18),"%0.3f (is an infected)");
+    auto delta=point.m-origin.m;
+    auto squared=UnkV_Dot3(delta,delta);
+    float dist=UnkV_SafeSqrt(squared)[0];
+    auto dir=UnkQ_Rotate(rotation,UnkV_NormalizeOr(delta,squared,_mm_setzero_ps()));
+    add(weight(8)*scaled(0,dist),"+ %0.3f (distance weight @ %0.2f)",scaled(0,dist));
+    I32 lastVisible=sub_020c9f0(e,sub_020b3c0(e,-1)).m_value;
+    I32 lastSensed=age(0x54);
+    float sensed=(lastVisible<lastSensed?lastVisible:lastSensed)/300.f;
+    add(weight(0x14)*scaled(0xc,sensed),"+ %0.3f (sense time weight @ %0.2f)",scaled(0xc,sensed));
+    bool visible=sub_020d100(e);
+    if(visible) add(weight(0x20),"+ %0.3f (visible)");
+    else if(lastVisible>I32(weight(0x28)*300)) add(weight(0x24),"+ %0.3f (not-visible)");
+    if(self && sub_00a07b0(self) && at250<U32>(sub_00a07b0(self),0x78)==0x751cc155 &&
+       actor && !slot250<bool>(actor,0x848)) add(weight(0x3c),"+ %0.3f (melee targeting no melee)");
+    if(sub_020c010(e,self)||(npc && slot250<Process*>(npc,0xb90)==self)) add(weight(0x38),"+ %0.3f (targeting me)");
+    if(age(0x2c)<I32(weight(0x50)*300)) add(weight(0x54),"+ %0.3f (shot at me)");
+    if(Unk_TaEntityGuid(e)==m_targetGuid) add(weight(0x2c),"+ %0.3f (sticky)");
+    bool player=is250(target,g_15e19e0);
+    if(player) add(weight(0x30),"+ %0.3f (player)");
+    else if(is250(target,g_15c2338)) {
+        add(weight(0x30),"+ %0.3f (player)");
+        if(auto state=slot250<void*>(target,0x9a8))
+            if(at250<U8>(state,0x518)&2) add(weight(0x90),"+ %0.3f (treasure)");
+    } else if(npc) {
+        auto melee=slot250<void*>(npc,0x7f8);
+        if(melee && sub_05d51c0(melee)==npc) {
+            auto other=sub_05d51e0(melee);
+            if(other==self) add(weight(0xb4),"+ %0.3f (meleeing me)");
+            else {
+                bool grapple=other!=nullptr;
+                if(!other) other=(Character*)Unk_ProcessFromHandle(at250<Unk_ProcessHandleRec*>(melee,0x248),at250<U32>(melee,0x250));
+                if(other) {
+                    if(is250(other,g_15e19e0))
+                        add(weight(grapple?0xac:0xa8),grapple?"+ %0.3f (grappling player)":"+ %0.3f (meleeing player)");
+                    else if(g_1645f10.sub_07ce520(other->field_178,self->field_178)) add(weight(0xb0),"+ %0.3f (meleeing friend)");
+                }
+            }
+        }
+        if(at250<U8>(npc,0x494)&2) {
+            add(weight(0xa0),"+ %0.3f (buddy)");
+            if(!slot250<void*>(npc,0x718)) add(weight(0xa4),"+ %0.3f (buddy unarmed)");
+        }
+    }
+    if(sub_00b1370(self,point)) {
+        auto loc=frame->GetLocatorWs();
+        if(auto turret=slot250<void*>(self,0x850)) loc=((BoundFrame*)((U8*)turret+0x20))->GetLocatorWs();
+        float aim=UnkV_Dot3(Unk_TaQuatLocalZ(loc.m_rot.m),dir)[0];
+        aim=aim<.5f?.5f:aim>1?1:aim;
+        if(aim*weight(0x48)!=0) add(weight(0x48)*aim,"+ %0.3f (in my aim cone @ %0.2f)",aim);
+    }
+    if(npc) {
+        auto turret=slot250<void*>(npc,0x850);
+        if(turret && at250<U32>(turret,8)==0xac710203 && weight(0x9c)!=0) add(weight(0x9c),"+ %0.3f (turret)");
+    }
+    if(squared[0]<weight(0x40)*weight(0x40) && age(0x28)<600 && weight(0x44)!=0) add(weight(0x44),"+ %0.3f (close)");
+    if(distFactor*weight(0x58)!=0) add(distFactor*weight(0x58),"+ %0.3f (rel dist @ %0.2f)",distFactor);
+    float pile=numTargeting*weight(player?0x64:0x60);
+    if(weight(0x68)>0 && pile>weight(0x68)) pile=weight(0x68);
+    if(pile!=0) add(pile,"+ %0.3f (dogpile @ %0.2f)",numTargeting);
+    if(flag!=0) {
+        score+=flag*weight(0x4c);
+        if(printer) sub_01e2580(printer,ink,"+ %0.3f (multi faction dogpile @ %0.2f)",weight(0x4c),flag);
+    }
+    if(actor) {
+        static const U8 offsets[]={0x6c,0x70,0x74,0x78,0x7c,0x80,0x84,0x88,0x88,0,0x70,0x70,0x74,0,0x88};
+        U32 vulnerability=at250<U32>(actor,0x5a0);
+        int off=vulnerability<15?offsets[vulnerability]:0;
+        if(off==0x70 && visible) off=0x88;
+        float value=off?weight(off):0;
+        score+=value;
+        if(printer) sub_01e2580(printer,ink,"+ %0.3f (vulnerability %s)",value,
+                                 vulnerability<=22?g_14960e0[vulnerability]:"<unknown>");
+    }
+    if(m_preferTarget && target && at250<U32>(target,0xa8)==m_preferTarget)
+        add(weight(0x94),"+ %0.3f (preferred)");
+    else if(m_nonPreferTarget && target && at250<U32>(target,0xa8)==m_nonPreferTarget) {
+        score-=weight(0x94);
+        if(printer) sub_01e2580(printer,ink,"- %0.3f (nonpreferred)",weight(0x94));
+    }
+    auto local=sub_049c630(0);
+    if(local && (at250<U8>(local,0x578)&1) && weight(0x34)!=0) {
+        auto p=sub_049c630(0);
+        auto facing=!p?_mm_set1_ps(1):(at250<U8>(p,0x578)&1)?at250<Unk_Vec4>(p,0x590).m:
+            ((BoundFrame*)((U8*)p+0xd0))->GetLocatorWs().m_rot.m+_mm_setr_ps(0,0,1,0);
+        float alignment=UnkV_Dot3(facing,dir)[0];
+        add(alignment*weight(0x34),"+ %0.3f (player-dir @ %0.2f)",alignment);
+    }
+    if(actor) {
+        if(local) if(auto bounds=sub_07e0050(actor)) {
+            Unk_Vec4 aimPoint=*(const Unk_Vec4*)sub_0acf4e0(bounds);
+            aimPoint.m[3]*=2;
+            if(slot250<bool>(local,0xbb8,&aimPoint)) add(weight(0xb8),"+ %0.3f (player aiming at)");
+        }
+        if(at250<U8>(actor,0x480)&1) add(weight(0x8c),"+ %0.3f (knocked down)");
+    }
+    return _mm_set1_ps(score);
 }

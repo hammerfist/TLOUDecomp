@@ -79,7 +79,7 @@ void  sub_0c04b80(void* p, const BoundFrame* pFrame, U32 a, float time);   // TU
 void  sub_07e9990(Unk_ProcessStateObj* pState);                // TU 818: empty Enter of NdGameObject's Active
 
 void* sub_09f88d0(void* pAnimControl);                      // anim control -> joints [I]
-const Locator* sub_09f6a80(void* pJoints, I32 index);         // joint locator
+const Locator* sub_09f6a80(void* pJoints, I32 index) __asm__("_Z11sub_09f6a80PK17Unk_AnimDataSub28j");         // joint locator
 
 void  sub_0ad0350(void* pDrawControl, I32 index);             // draw-control: per-mesh flag, -1 = all [I]
 void  sub_0ad0450(void* pDrawControl, I32 index);
@@ -237,7 +237,7 @@ NdAttachableObject::NdAttachableObject()
     field_690 = 0;
 }
 
-// @func 0x007d3cd0
+// @func 0x007d3cd0 sym=_ZN18NdAttachableObjectD2Ev
 // @func 0x007d3e60 sym=_ZN18NdAttachableObjectD0Ev
 NdAttachableObject::~NdAttachableObject()
 {
@@ -256,7 +256,7 @@ void NdAttachableObject::sub_07d3da0()
     }
 }
 
-// @func 0x007d3e50
+// @func 0x007d3e50 sym=_ZN14Unk_AttachHookD2Ev
 // @func 0x007d8610 sym=_ZN14Unk_AttachHookD0Ev
 Unk_AttachHook::~Unk_AttachHook()
 {
@@ -692,7 +692,7 @@ void NdAttachableObject::Dropped::OnEvent(Unk_Event* pEvent)
 // and the shimmer from vf_660.
 void NdAttachableObject::NetDropped::Enter()
 {
-    sub_07e9990(this);
+    sub_07e9990();
     NdAttachableObject* o = (NdAttachableObject*)m_pOwner;
     field_1c = 1;
     const I32 frame = g_1524a70.field_18->field_240.m_frame;
@@ -779,7 +779,7 @@ void NdAttachableObject::Dropped::Enter()
         sub_0ad0930(dc, 0x48000);
     }
     sub_07ddf80(o, RECON_VCALL_BOOL(o, 0x660) ? 1.0f : 0.0f);
-    sub_07e9990(this);
+    sub_07e9990();
 }
 
 // @func 0x007d7cb0
@@ -885,19 +885,19 @@ void NdAttachableObject::vf_428()
     sub_07eb2a0(this, false);
 }
 
-// @func 0x007d8580
+// @func 0x007d8580 sym=_ZN18NdAttachableObject6ActiveD2Ev
 // @func 0x007d8590 sym=_ZN18NdAttachableObject6ActiveD0Ev
 NdAttachableObject::Active::~Active()
 {
 }
 
-// @func 0x007d85b0
+// @func 0x007d85b0 sym=_ZN18NdAttachableObject7DroppedD2Ev
 // @func 0x007d85c0 sym=_ZN18NdAttachableObject7DroppedD0Ev
 NdAttachableObject::Dropped::~Dropped()
 {
 }
 
-// @func 0x007d85e0
+// @func 0x007d85e0 sym=_ZN18NdAttachableObject10NetDroppedD2Ev
 // @func 0x007d85f0 sym=_ZN18NdAttachableObject10NetDroppedD0Ev
 NdAttachableObject::NetDropped::~NetDropped()
 {

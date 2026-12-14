@@ -1,4 +1,4 @@
-// t1ps4/src/game/ai/skill/skill.cpp (TU 282, 0x253780..0x253d7c, 11 functions; 10 reconstructed).
+// t1ps4/src/game/ai/skill/skill.cpp (TU 282, 0x253780..0x253d7c, 11 functions; 11 reconstructed).
 // Reconstruction by opus55-speech-1.  Path from the assert strings.
 //
 // The AI skill base class (vtable 0x14981e0, address point 0x14981f0; the base of every
@@ -9,7 +9,7 @@
 // 24-bit field: the skill number (low 16 bits, DC::kAiArchetypeSkillCount = 0x29 until
 // Init) and flags (bit 16 high priority, bit 17 requested high priority).
 //
-// Not reconstructed (UNRESOLVED, notes in the DB): slot 0xb8 0x253ab0, a target test
+// Reconstructed by pending1: slot 0xb8 0x253ab0, a target test
 // (process flag +0x144 bit 1, sub_020c9f0, squared distance against params +0x10, then
 // the angle acosf(dot(normalised a - owner+0x110, b - owner+0x110)) against params +0x20).
 //
@@ -17,6 +17,8 @@
 // DC::kAiArchetypeSkillCount (assert expression), GetInfo / m_pInfo (archetype.h assert).
 // Class names are placeholders.  The class declarations are shared in unk/game-skill.h
 // (moved there by o55-gskill-1).
+#include "unk/skill-fsm.h"
+#include <math.h>
 #include <stddef.h>
 #include <stdint.h>
 
@@ -123,6 +125,31 @@ bool Unk_Skill::sub_0253a80()
         return true;
     typedef bool (*Fn)(Unk_FsmState*);
     return ((Fn)(*(void***)pState)[0x30 / 8])(pState);
+}
+
+// @func 0x00253ab0
+I32 Unk_Skill::vf_b8(void* target,void* params,void* a,void* b)
+{
+    using namespace Unk_SkillDetail;
+    if (!target) return -1;
+    auto p=resolve(target,0x38);
+    if (p && (at<U8>(p,0x144)&2)) return -1;
+    Unk_AiFrame stamp;
+    stamp.m_value=at<I32>(target,0x24);
+    if (!sub_020c9f0((Unk_AiEntity*)target,stamp).m_value || (at<U8>(target,0x1fd)&0x40)) return 1;
+
+    auto x=((Unk_Vec4*)a)->m;
+    auto y=((Unk_Vec4*)b)->m;
+    float distance=at<float>(params,0x10);
+    if (!(UnkV_Dot3(y-x,y-x)[0]>distance*distance)) return -1;
+    auto origin=at<Unk_Vec4>(m_pOwner,0x110).m;
+    auto direction=[&](__m128 point) {
+        auto d=point-origin;
+        return UnkV_NormalizeOr(d,UnkV_Dot3(d,d),_mm_setr_ps(0,0,1,0));
+    };
+    float dot=UnkV_Dot3(direction(y),direction(x))[0];
+    float angle=acosf(__builtin_fminf(1.f,__builtin_fmaxf(-1.f,dot)))*57.29578f;
+    return angle>at<float>(params,0x20)?1:-1;
 }
 
 // @func 0x00253d00 sym=_ZN9Unk_SkillD2Ev

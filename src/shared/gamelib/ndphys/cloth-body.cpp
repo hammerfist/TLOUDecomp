@@ -1310,3 +1310,8 @@ bool sub_08ebe00(Unk_ClothBody* p,void* proto,const Locator* loc,Process* owner,
     InitComputeBuffers(p);
     return true;
 }
+
+// The only instruction is ret. No call site or relocation establishes a parameter list.
+
+// @func 0x008eb880
+void sub_08eb880() {}

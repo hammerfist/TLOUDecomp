@@ -454,9 +454,9 @@ Unk_FlameHit Unk_14bf1c8::sub_057cfe0(StringId32 splineType)
     I32 n = sub_07827b0(&g_1643670, pos, splines, 0x20, splineType, 0, 4.0f);
     float best = FLT_MAX;
     for (I32 i = 0; i < n; i++) {
-        sub_0787b80(splines[i], &pos, -1, NULL);
+        float splineParam=sub_0787b80(splines[i], &pos, -1, NULL);
         Unk_CatmullRom* pSpline = splines[i];
-        Unk_CatmullRomParam param = sub_0786e20(pSpline);
+        Unk_CatmullRomParam param = sub_0786e20(pSpline,splineParam);
         Unk_Vec4 closest, v1, tangent;
         EvaluateLocal(pSpline, param.m_segment, param.m_t, &closest, &v1, &tangent);
         __m128 d = _mm_sub_ps(closest.m, pos.m);

@@ -49,7 +49,7 @@ bool sub_0a053b0(void*,void*,U32);
 void sub_07b8330(void*,U32,U32,BoundFrame*,I32,Process*);
 void* sub_07dcc00(Process*);
 I16 sub_09c78a0(void*,StringId32);
-const Locator* sub_09f6a80(void*,I32);
+const Locator* sub_09f6a80(void*,I32) __asm__("_Z11sub_09f6a80PK17Unk_AnimDataSub28j");
 const void* sub_0bc4d50(U32,U32,const void*);
 U32 sub_0402c90(void*,I32,I32,I32);
 struct Unk_NetSelectionTable {

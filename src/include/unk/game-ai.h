@@ -363,7 +363,7 @@ void sub_086a6b0(Character* pNpc, const Unk_Vec4* pPos);   // 0x86a6b0
 void sub_08691d0(Character* pNpc, const char* file, U32 line, const char* func);   // 0x8691d0 (callers pass "", 0, "")
 void sub_0869210(Character* pNpc, const char* file, U32 line, const char* func);   // 0x869210 counterpart of 0x8691d0
 // npc.cpp (TU 105).
-void sub_00a3fb0(Character* pNpc, const Unk_Vec4* pPos, bool b);   // 0xa3fb0
+bool sub_00a3fb0(Character* pNpc, const Unk_Vec4* pPos, bool b);   // 0xa3fb0
 bool sub_00a4510(Character* pNpc);                                 // 0xa4510
 // cover-controller.cpp (TU 202): the controller at npc +0x610 -> +8 -> +8.
 void sub_01978b0(void* pCoverCtrl);                                // 0x1978b0
@@ -570,7 +570,8 @@ class Unk_SearchLookAimMode : public Unk_LookAimMode
 {
 public:
     Unk_SearchLookAimMode();   // 0x1bf200
-    // Slots of vt_14950c0 (night-a, from the vtable; TU 222 not reconstructed).
+    ~Unk_SearchLookAimMode() override;
+    // Slots of vt_14950c0 (night-a, from the vtable).
     virtual void Update(Process* p);                         // 0x1bf240
     virtual Unk_BuddyLookAimResult Evaluate(Process* p);     // 0x1bfa50
     virtual Unk_LookAimMode* vf_20(void* pMem) const;        // 0x1c7b00
@@ -1373,7 +1374,7 @@ Unk_PathWaypoints* GetBestSearchPostWaypointPath(Unk_SearchPathPlanner* p);   //
 void  sub_0223970(Unk_SearchPathPlanner* p);                                  // 0x223970
 void  RequestLockedSearchPoints(Unk_SearchPathPlanner* p, const Unk_SearchPointsRequest* pReq,
                                 const Unk_SearchTargetParams* pTarget);       // 0x223bb0 [N]; result unused
-bool  ProcessPossibleSpots(Unk_SearchPathPlanner* p);                         // 0x224660 [N]
+bool  ProcessPossibleSpots(Unk_SearchPathPlanner* p, Unk_Npc* npc);                         // 0x224660 [N]
 bool  sub_0225bb0();                                                          // 0x225bb0 a planner token is free
 void  RegisterSearchPathPlannerToken(Unk_ProcessHandle hNpc);                 // 0x225c30 [N]; result unused
 void  sub_0225d10(Unk_ProcessHandle hNpc);   // 0x225d10 clears the token g_1586a90 when it is hNpc
@@ -2313,6 +2314,8 @@ struct Unk_DismembermentHit   // 0x28 bytes, built on the stack [V 0x46ea03, 0x4
 };
 extern const StringId32 g_10ac890;                                        // .rodata 0xd1061f2d [V]
 class Process;
+#include "unk/dismemberment.h"
+
 // Unk_PlayerDismemberment: the same object seen from player-base.cpp.
 class Unk_PlayerDismemberment
 {

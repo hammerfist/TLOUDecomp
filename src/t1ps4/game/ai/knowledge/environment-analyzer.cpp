@@ -1,5 +1,5 @@
 // t1ps4/src/game/ai/knowledge/environment-analyzer.cpp (TU 251, 0x217d80..0x219e11, 32 functions;
-// 22 reconstructed here).  Reconstruction by o55-gkn-1.  Path from the assert strings.
+// 31 reconstructed here).  Reconstruction by o55-gkn-1.  Path from the assert strings.
 //
 // The environment analyzer of an NPC's knowledge (0x310 bytes, built inline by the knowledge
 // constructor sub_0219f20 and stored at knowledge +0x128; vtable 0x14961a8, 3 slots).  It owns
@@ -11,10 +11,6 @@
 // GetCachedVecLength, GetAngleRadWs, kResolution; theta, finalAngleRad.  Class names are
 // placeholders (file name only).
 //
-// Not reconstructed (claims released): 0x218650 (550 bytes), 0x218880 (682), 0x218b30 (1339): the
-// grid update steps; 0x219120 (756) and 0x219420 (499): vtable slots 0 and 1; 0x2196f0 (951) and
-// its sret wrapper 0x219ab0 (return type unknown); 0x219b00 (765).  DebugIsLookIndexInLookCorridor
-// (0x219070) was not claimed by this agent.
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
@@ -40,6 +36,7 @@ static inline bool Unk_EaIsFinite(float f)
 }
 
 // The cached lengths (0x2e0 bytes, cleared as a whole). [V offsets]
+struct Unk_CastJob;
 struct Unk_EnvAnalyzerGrid
 {
     enum { kResolution = 32 };   // [N] assert text; cmp 0x20
@@ -53,20 +50,32 @@ struct Unk_EnvAnalyzerGrid
     float  sub_02181a0(float angleRad) const;
     bool   sub_0218330(const Unk_Vec4& dirWs, float dist) const;
     float  sub_0218350(const Unk_Vec4& dirWs) const;
-    void   sub_0218650();            // 0x218650, not reconstructed
-    void   sub_0218880();            // 0x218880, not reconstructed
-    void   sub_0218b30(void* p);     // 0x218b30, not reconstructed; p UNRESOLVED (from the knowledge update)
+    void   GatherLookGreatlyChangingVectors();            // 0x218650
+    void   GatherLookShortVectors();            // 0x218880
+    void   sub_0218b30(void* p);     // 0x218b30; p UNRESOLVED (from the knowledge update)
 
-    U8     pad_000[0x144];
+    bool DebugIsLookIndexInLookCorridor(int8_t index) const;
+    int8_t nextRay,lastRay;
+    U8 valid[32],hit[32],pad_42[2];
+    float fraction[32];
+    I32 rayId[32];
     float  m_lengths[kResolution];   // +0x144 [V] cached length per direction
-    U8     pad_1c4[0x2e0 - 0x1c4];
+    int8_t changing[32],m_numLookGreatlyChangingVectors,shortVectors[32],m_numLookShortVectors;
+    U8 pad_206[10];
+    struct Corridor {
+        int8_t first,last;
+        U8 pad_02[14];
+        Unk_Vec4 start,end;
+    } corridors[4];
+    int8_t numCorridors;
+    U8 pad_2d1[15];
 };
 
 class Unk_EnvAnalyzer
 {
 public:
-    virtual void vf_00();            // 0x219120, not reconstructed
-    virtual void vf_08();            // 0x219420, not reconstructed
+    virtual U32 SetupRaycastJob(Unk_CastJob*,U32);            // 0x219120
+    virtual void ProcessRaycastJobResults(Unk_CastJob*);            // 0x219420
     virtual U32  vf_10();            // 0x219620
 
     void  Init(Process* pOwner);
@@ -141,8 +150,8 @@ void Unk_EnvAnalyzer::Update(void* p)
 // @func 0x00217e80
 void Unk_EnvAnalyzerGrid::Update(void* p)
 {
-    sub_0218650();
-    sub_0218880();
+    GatherLookGreatlyChangingVectors();
+    GatherLookShortVectors();
     sub_0218b30(p);
 }
 
@@ -292,4 +301,200 @@ void sub_0219e00()
 // Empty, no callers.  UNRESOLVED: owner and parameters.
 void sub_0219e10()
 {
+}
+
+static float Unk_LookDistance(const Unk_EnvAnalyzerGrid* grid,int i)
+{
+    float value=grid->GetCachedVecLength(i);
+    return value>.5f?value-.5f:0;
+}
+
+
+// @func 0x00218650
+void Unk_EnvAnalyzerGrid::GatherLookGreatlyChangingVectors()
+{
+    m_numLookGreatlyChangingVectors=0;
+    for(int i=0;i<kResolution;++i) {
+        float center=Unk_LookDistance(this,i);
+        float next=Unk_LookDistance(this,(i+1)%kResolution);
+        float prev=Unk_LookDistance(this,(i+31)%kResolution);
+        if(center>0 && next>0 && prev>0 &&
+           (fabsf(center-prev)>3 || fabsf(center-next)>3 || (next>center && prev>center)))
+            changing[m_numLookGreatlyChangingVectors++]=i;
+    }
+    RECON_ASSERT(m_numLookGreatlyChangingVectors<=kResolution,"m_numLookGreatlyChangingVectors <= kResolution",
+                 ENVIRONMENT_ANALYZER_FILE,"GatherLookGreatlyChangingVectors",0xf2);
+}
+
+
+// @func 0x00218880
+void Unk_EnvAnalyzerGrid::GatherLookShortVectors()
+{
+    m_numLookShortVectors=0;
+    for(int j=0;j<m_numLookGreatlyChangingVectors;++j) {
+        int i=changing[j];
+        float center=Unk_LookDistance(this,i);
+        float next=Unk_LookDistance(this,(i+1)%kResolution);
+        float prev=Unk_LookDistance(this,(i+31)%kResolution);
+        if(center>0 && next>0 && prev>0 && center<5 && (next-center>3 || prev-center>3))
+            shortVectors[m_numLookShortVectors++]=i;
+    }
+    RECON_ASSERT(m_numLookShortVectors<=kResolution,"m_numLookShortVectors <= kResolution",
+                 ENVIRONMENT_ANALYZER_FILE,"GatherLookShortVectors",0x112);
+}
+
+static Unk_Vec4 Unk_EnvOrigin(void* p)
+{
+    return ((Unk_Vec4(*)(void*))(*(void***)p)[0x7f0/8])(p);
+}
+
+
+// @func 0x00218b30
+void Unk_EnvAnalyzerGrid::sub_0218b30(void* p)
+{
+    numCorridors=0;
+    auto origin=Unk_EnvOrigin(p);
+    if(m_numLookShortVectors<2) return;
+    for(int i=0;i<m_numLookShortVectors && numCorridors<4;++i) {
+        int a=shortVectors[i], b=shortVectors[(i+1)%m_numLookShortVectors];
+        int span=b+(b<a?32:0)-a;
+        if(span<2 || span*11.25f>=70) continue;
+        float start=Unk_LookDistance(this,a),end=Unk_LookDistance(this,b);
+        bool open=true;
+        for(int k=(a+1)%32;k<b;++k) {
+            float depth=Unk_LookDistance(this,k);
+            if(depth-end<3 || depth-start<3) {open=false;break;}
+        }
+        if(!open) continue;
+        auto& corridor=corridors[numCorridors++];
+        corridor.first=a;
+        corridor.last=b;
+        corridor.start.m=origin.m+GetVecWsNormFromIndex(a).m*_mm_set1_ps(start);
+        corridor.end.m=origin.m+GetVecWsNormFromIndex(b).m*_mm_set1_ps(end);
+    }
+}
+
+
+// @func 0x00219070
+bool Unk_EnvAnalyzerGrid::DebugIsLookIndexInLookCorridor(int8_t index) const
+{
+    RECON_ASSERT(index>=0 && index<kResolution,"index >= 0 && index < kResolution",
+                 ENVIRONMENT_ANALYZER_FILE,"DebugIsLookIndexInLookCorridor",0x157);
+    for(int i=0;i<numCorridors;++i) {
+        int first=corridors[i].first,last=corridors[i].last;
+        if(first<=index && index<=last+(last<first?32:0)) return true;
+    }
+    return false;
+}
+
+#include "unk/ndphys.h"
+
+// @func 0x00219120
+U32 Unk_EnvAnalyzer::SetupRaycastJob(Unk_CastJob* job,U32 base)
+{
+    RECON_ASSERT(job,"pRaycastJob != NULL",ENVIRONMENT_ANALYZER_FILE,"SetupRaycastJob",0x179);
+    RECON_ASSERT((U8)m_grid.nextRay<32,"m_openSpace.m_nextRayIndex >= 0 && m_openSpace.m_nextRayIndex < kResolution",
+                 ENVIRONMENT_ANALYZER_FILE,"SetupRaycastJob",0x17b);
+    auto owner=Unk_ProcessFromHandleNoMark(m_hOwner.m_pRec,m_hOwner.m_id);
+    if(!owner || !m_enabled) return base;
+    auto origin=Unk_EnvOrigin(owner);
+    for(int i=0;i<16;++i) {
+        int index=m_grid.nextRay+i;
+        RECON_ASSERT((U32)index<32,"openSpaceIndex >= 0 && openSpaceIndex < kResolution",
+                     ENVIRONMENT_ANALYZER_FILE,"SetupRaycastJob",0x186);
+        Unk_Vec4 end=origin.m+m_grid.GetVecWsNormFromIndex(index).m*_mm_set1_ps(g_151a1c0);
+        m_grid.rayId[index]=base+i;
+        m_grid.valid[index]=m_grid.hit[index]=1;
+        m_grid.fraction[index]=-1;
+        sub_0935fd0(job,base+i,&origin,&end);
+        U64 ignore[2]={};
+        sub_0936310(job,base+i,0x10201a,0x100,ignore);
+    }
+    m_grid.lastRay=m_grid.nextRay;
+    m_grid.nextRay=(m_grid.nextRay+16)%32;
+    return base+16;
+}
+
+
+// @func 0x00219420
+void Unk_EnvAnalyzer::ProcessRaycastJobResults(Unk_CastJob* job)
+{
+    RECON_ASSERT(job,"pRaycastJob != NULL",ENVIRONMENT_ANALYZER_FILE,"ProcessRaycastJobResults",0x1a2);
+    auto owner=Unk_ProcessFromHandleNoMark(m_hOwner.m_pRec,m_hOwner.m_id);
+    if(!owner || !m_enabled) return;
+    Unk_EnvOrigin(owner);
+    for(int i=0;i<16;++i) {
+        int index=m_grid.lastRay+i;
+        RECON_ASSERT((U32)index<32,"lastIndex >= 0 && lastIndex < kResolution",
+                     ENVIRONMENT_ANALYZER_FILE,"ProcessRaycastJobResults",0x1ad);
+        if(m_grid.valid[index]) {
+            int id=m_grid.rayId[index];
+            m_grid.hit[index]=sub_0936800(job,id,0);
+            m_grid.fraction[index]=sub_0936870(job,id,0).m[0];
+            m_grid.m_lengths[index]=!m_grid.valid[index]?0:m_grid.hit[index]?
+                m_grid.fraction[index]*g_151a1c0:g_151a1c0;
+        } else {
+            m_grid.hit[index]=1;
+            m_grid.fraction[index]=-1;
+            m_grid.rayId[index]=-1;
+            m_grid.m_lengths[index]=0;
+        }
+    }
+}
+
+
+// @func 0x002196f0
+Unk_Vec4 sub_02196f0(const Unk_Vec4& origin,const U16* data)
+{
+    auto angle=[&](int i) {
+        auto v=((const Unk_Vec4*)data)[i].m-origin.m;
+        return Unk_EnvAnalyzerGrid::GetAngleRadWs(UnkV_NormalizeOr(v,UnkV_Dot3(v,v),_mm_setzero_ps()));
+    };
+    float a=angle(1),b=angle(2);
+    if(b<a) b+=kTwoPi;
+    float mid=.5f*(a+b);
+    return Unk_EnvAnalyzerGrid::sub_0217f90(mid>kTwoPi?kTwoPi:mid<0?0:mid);
+}
+
+
+// @func 0x00219ab0
+Unk_Vec4 sub_0219ab0(const Unk_Vec4& origin,const U16* data)
+{
+    return sub_02196f0(origin,data);
+}
+
+#include "unk/nav.h"
+struct Unk_NavCharacter;
+Unk_NavControl* sub_08693c0(const Unk_NavCharacter*);
+void* sub_0898540(void*);
+void sub_0898520(void*,const void*);
+extern U8 g_1512bd8[];
+
+
+// @func 0x00219b00
+U32 sub_0219b00(void*,const Unk_NavCharacter* npc,U32* handles,U32 max)
+{
+    auto pos=*(const Unk_Vec4*)((const U8*)npc+0x110);
+    auto nav=sub_08693c0(npc);
+    U32 count=0;
+    auto gather=[&](const Unk_Vec4& origin) {
+        Unk_ActionPack* packs[256];
+        U32 n=nav->sub_089f550(origin,0xac710200,packs,max<256?max:256,8);
+        for(U32 i=0;i<n && count<max;++i) {
+            if(!packs[i]) continue;
+            U32 j=0;
+            while(j<count && sub_0898540(handles+j)!=packs[i]) ++j;
+            if(j==count) sub_0898520(handles+count++,packs[i]);
+        }
+    };
+    gather(pos);
+    auto state=*(U8**)((U8*)npc+0x600);
+    auto current=*(U8**)(state+0x10);
+    if(current && *(void**)(current+0x10)==g_1512bd8) {
+        auto path=(Unk_PathWaypoints*)(state+0x440);
+        U32 n=*(U32*)path;
+        RECON_ASSERT(n<=64,"m_count >= 0 && m_count <= kMaxCount","../../shared/src\\gamelib/gameplay/nav/path-waypoints.h","GetWaypointCount",0x26);
+        if(n>=2 && n<=64) gather(path->sub_0897b70(8));
+    }
+    return count;
 }

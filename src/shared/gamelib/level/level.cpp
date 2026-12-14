@@ -218,16 +218,17 @@ void*        sub_0a5c560(void* pPkg, U32 type);
 void*        sub_0a5c9e0(void* pTable, U32 type, StringId32 id);
 // audio arm.cpp
 extern U8    g_1622210[];
-bool         sub_07077d0(void* pArm);
+struct Unk_1622210;
+bool sub_07077d0(Unk_1622210*);
 void*        sub_0723d50(void* pArm, const char* bank);
-void         sub_0723d70(void* pArm, void* bank);
-struct Unk_BankStatus { void* m_pBank; U8 pad[0x14]; I32 m_status; };   // +0x1c status [V]
-void         sub_0723da0(void* pArm, Unk_BankStatus* pOut);
-void         sub_0724880(void* pArm, void** pOut, void* pOut2);
-void         sub_0707190(void* pArm, char* out, U32 size, const char* name, U32 a, U32 b, U32 c);
+void         sub_0723d70(void* pArm, void* bank) __asm__("_Z11sub_0723d70P11Unk_1622210m");
+struct Info729 { void* memory; void* handle; U32 size,loaded,references,status; char name[128]; };   // +0x1c status [V]
+I32 sub_0723da0(Unk_1622210*, Info729*, U64);
+I32 sub_0724880(Unk_1622210*, void**, U32*);
+void         sub_0707190(void* pArm, char* out, U32 size, const char* name, U32 a, U32 b, U32 c) __asm__("_Z11sub_0707190P11Unk_1622210PciPKcjS3_Pi");
 // script / particles / LUTs
 void*        sub_0bbb760(StringId32 moduleId);
-void         sub_0bbddb0(U32 flags);
+void         sub_0bbddb0(bool flag);
 extern U8    g_1697138[];
 void         sub_08c2fd0(void* pPool, StringId32 module);
 extern void* g_1961b70;
@@ -256,9 +257,9 @@ Process*     sub_0a76fa0(const Unk_Vec4* pPos, void* pLevel, const char* pMessag
 void         sub_07ff230(void* pRegions, Level* pLevel);
 U64          sub_07ff2b0(Level* pLevel);
 void         sub_07ff270(void* pRegions, Level* pLevel);
-void         sub_0805550(Unk_Region* pRegion, U32 kind);
-bool         sub_08052d0(Unk_Region* pRegion);
-void*        sub_0805390(Unk_Region* pRegion, Unk_RegionEntry* pEntry);
+void         sub_0805550(Unk_Region* pRegion, U32 kind) __asm__("_Z11sub_0805550P17Unk_RegionControlj");
+bool         sub_08052d0(Unk_Region* pRegion) __asm__("_Z11sub_08052d0P17Unk_RegionControl");
+void*        sub_0805390(Unk_Region* pRegion, Unk_RegionEntry* pEntry) __asm__("_Z11sub_0805390P17Unk_RegionControlP10Unk_Region");
 // g_167b580, LogoutLevel (action-pack-mgr.cpp): unk/nav.h.
 extern U8    g_1a999a0[];
 void         sub_0c17750(void* pMgr, Level* pLevel);   // water-mgr.cpp: frees the water units of a level
@@ -268,8 +269,8 @@ void         sub_06e80e0(void* p, Level* pLevel);
 void         sub_06e73d0(void* pDb, void* p);
 void         sub_08f7580(Level* pLevel, void* p);
 void         sub_08f8030(void* p, void* pPkgName);
-void         sub_09cb9a0(void* p, void* pPkgName);
-void         sub_09cbd50(void* p, void* pPkgName);
+void         sub_09cb9a0(void* p, void* pPkgName) __asm__("_Z11sub_09cb9a0P11Unk_MeshResPKc");
+void         sub_09cbd50(void* p, void* pPkgName) __asm__("_Z11sub_09cbd50P16Unk_CollisionResPKc");
 void         sub_09f46a0(void* p, void* pPkgName);
 I32          sub_09d1a50(StringId32 id);
 I32          sub_09cbea0(StringId32 id);
@@ -410,7 +411,7 @@ void sub_079a650(char* buf, const char* fmt, ...);
 I32  sub_07985f0(float timeLimit, Level* pLevel, bool birth, bool kill, I32 max);
 void KillDependentProcesses(Level* pLevel, U32 kind);
 void LogoutNavMesh(Level* pLevel, Unk_NavMesh* pMesh);
-void InternalUpdate(float timeLimit, Level* pLevel);   // not reconstructed (status named)
+void InternalUpdate(float timeLimit, Level* pLevel);
 
 // ===========================================================================
 
@@ -500,7 +501,7 @@ void sub_0797ad0(Level* pLevel, LevelDef* pDef, const WantLoadInfo* pInfo)
             PkgSet(r->m_packages[r->m_numPackages++], pPkg);
         }
     }
-    if (r->m_pDef->m_soundBanks != NULL && sub_07077d0(g_1622210)) {
+    if (r->m_pDef->m_soundBanks != NULL && sub_07077d0((Unk_1622210*)g_1622210)) {
         for (I64 i = 0; i < r->m_pDef->m_numSoundBanks; ++i) {
             if (r->m_numSoundBanks < 0x100) {
                 void* bank = sub_0723d50(g_1622210, r->m_pDef->m_soundBanks[i]);
@@ -614,7 +615,7 @@ void sub_07980d0(Level* pLevel, bool flag)
         }
         r->m_prefetchId = -1;
         r->m_prefetchNameId = 0;
-        if (sub_07077d0(g_1622210) && r->m_pCutsceneSequence->field_20 != 0) {
+        if (sub_07077d0((Unk_1622210*)g_1622210) && r->m_pCutsceneSequence->field_20 != 0) {
             char id[0x80];
             char path[0x400];
             snprintf(id, 0x80, "%X");   // argument dropped in the image [V]
@@ -1313,12 +1314,12 @@ bool FinishedLoadingLevelSoundBanks(const Level* pLevel)
 {
     const LevelRaw* r = R(pLevel);
     bool done = true;
-    if (sub_07077d0(g_1622210)) {
+    if (sub_07077d0((Unk_1622210*)g_1622210)) {
         for (I64 i = 0; i < r->m_numSoundBanks; ++i) {
             RECON_ASSERT(r->m_hBackgroundData != NULL, "m_pBackgroundData", s_file, "FinishedLoadingLevelSoundBanks",
                          0x3c3);
-            Unk_BankStatus st;
-            if (((void**)*r->m_hBackgroundData)[i] != NULL && (sub_0723da0(g_1622210, &st), (U32)(st.m_status - 3) < 2)) {
+            Info729 st;
+            if (((void**)*r->m_hBackgroundData)[i] != NULL && (sub_0723da0((Unk_1622210*)g_1622210, &st, ((U64*)*r->m_hBackgroundData)[i]), (U32)(st.status - 3) < 2)) {
                 done = false;
                 break;
             }
@@ -1328,7 +1329,7 @@ bool FinishedLoadingLevelSoundBanks(const Level* pLevel)
     }
     void* pBusy = NULL;
     U32 tmp;
-    sub_0724880(g_1622210, &pBusy, &tmp);
+    sub_0724880((Unk_1622210*)g_1622210, &pBusy, &tmp);
     return pBusy != NULL || done;
 }
 
@@ -1345,7 +1346,7 @@ bool sub_079a550(const Level* pLevel)
     }
     if (a == 0 && b == 0 && r->field_338 == 0 && r->m_pMaterialTable == NULL)
         return false;
-    return sub_07077d0(g_1622210);
+    return sub_07077d0((Unk_1622210*)g_1622210);
 }
 
 // @func 0x0079a5e0
@@ -1384,9 +1385,6 @@ void sub_079a650(char* buf, const char* fmt, ...)
     vsnprintf(buf, 0x60, fmt, ap);
     va_end(ap);
 }
-
-// 0x79a6f0 InternalUpdate [N]: the loading/unloading state machine over statuses
-// 0..0xd (assert 'Unknown level status %d!'); not reconstructed (4139 bytes).
 
 // @func 0x0079b720
 // LoginStep [N: assert function 'LoginStep']: background position and LUT, camera
@@ -1541,7 +1539,7 @@ void sub_079bb80(Level* pLevel)
 void sub_079bd80(Level* pLevel)
 {
     LevelRaw* r = R(pLevel);
-    if (sub_07077d0(g_1622210)) {
+    if (sub_07077d0((Unk_1622210*)g_1622210)) {
         for (I64 i = 0; i < r->m_bgDataCount; ++i) {
             void** slots = (void**)*r->m_hBackgroundData;
             if (slots[i] != NULL) {
@@ -1638,10 +1636,6 @@ const char* const* sub_079c100(void* pPkgItem, const char* const* pName)
         p = NULL;
     return p;
 }
-
-// 0x79c1a0 LoginResItem [N: assert function 'LoginResItem']: per resource-item type
-// login (geometry, collision, background, kd-tree, nav meshes ...); not reconstructed
-// (3116 bytes).
 
 // @func 0x0079cdd0
 // AllocateBackground [N]: creates the background object (0x160 bytes) for a level
@@ -2155,14 +2149,14 @@ I32 sub_079e560(const Level* pLevel)
         if (pPkg != NULL)
             n += *(const I32*)((const U8*)pPkg + 0x20) == 0xb;
     }
-    if (!sub_07077d0(g_1622210)) {
+    if (!sub_07077d0((Unk_1622210*)g_1622210)) {
         n += r->m_numSoundBanks;
     } else {
         for (I64 i = 0; i < r->m_numSoundBanks; ++i) {
             if (r->m_hBackgroundData != NULL && ((void**)*r->m_hBackgroundData)[i] != NULL) {
-                Unk_BankStatus st;
-                sub_0723da0(g_1622210, &st);
-                n += (U32)(st.m_status - 3) > 1;
+                Info729 st;
+                sub_0723da0((Unk_1622210*)g_1622210, &st, ((U64*)*r->m_hBackgroundData)[i]);
+                n += (U32)(st.status - 3) > 1;
             }
         }
     }
@@ -2268,4 +2262,449 @@ void sub_079ea60()
 {
     Unk_SpinLockRelease(&g_16442f0.m_word);
     g_16442f0.field_10 = 0;
+}
+
+
+#include "unk/ndlib-water.h"
+struct Unk_MaterialTable;
+struct Unk_MaterialTableCopy;
+struct Unk_HavokProtoCollection;
+struct Unk_HavokBackgroundData;
+struct Unk_CollisionRes;
+struct Unk_MeshRes;
+struct Unk_T1292Geometry;
+struct Unk_GeometryDesc;
+struct Unk_GeoBuildArgs;
+struct Unk_FeatureDb;
+struct Unk_FeatureDbMgr;
+struct Unk_CubemapSet;
+struct Unk_CubemapSetData;
+struct Unk_GfxDevice;
+struct Unk_MeshAoInfo;
+void sub_0afdd20(Unk_MaterialTableCopy*,const Unk_MaterialTableCopy*);
+void sub_0afdd40(Unk_MaterialTable*,void*);
+void sub_0afeeb0(Unk_MaterialTable*,const Unk_MaterialTableCopy*);
+void LoginMesh(Unk_MeshRes*,void*,const char*);
+void LoginCollision(Unk_CollisionRes*,const char*);
+bool sub_08f7820(Unk_HavokProtoCollection*,U32,const char*);
+void HavokLoginLevel(Level*,Unk_HavokBackgroundData*);
+void sub_0afab80(Unk_T1292Geometry*);
+void sub_0afabb0(Unk_T1292Geometry*,Unk_GeometryDesc*,Unk_GeoBuildArgs*,const char*,U8*);
+void CreateGeometry(Unk_Background*,Unk_GeometryDesc*,Unk_GeoBuildArgs*,const char*,U8*);
+void sub_06e7300(Unk_FeatureDbMgr*,Level*,Unk_FeatureDb*);
+void* sub_0b3a610();
+void sub_09f43f0(Unk_GfxDevice*,Unk_MeshAoInfo*,const char*);
+void sub_0a9af20(Unk_Background*);
+void sub_0ac6890(Unk_CubemapSet*,Unk_GfxDevice*,Unk_CubemapSetData*);
+extern U8 g_14f56b8[];
+void makeProxy773(void*,Unk_Background*) __asm__("_ZN24BgGeometryPrimitiveProxyC2EP14Unk_Background");
+template<class T> static T& at773(void* p,int n) {return *(T*)((U8*)p+n);}
+static void count773(Unk_Package* pkg) {
+    if (pkg->field_030) ++at773<U16>(pkg->field_030,4);
+}
+static U32 reverse773(U32 bits) {
+    U32 result=0;
+    for (int i=0;i<32;++i) {
+        result=(result<<1)|(bits&1);
+        bits>>=1;
+    }
+    return result;
+}
+
+// @func 0x0079c1a0
+bool LoginResItem(Level* level,I32 type,void* package,void** item) {
+    auto r=R(level);
+    if (r->m_flags&0x80) return false;
+    auto pkg=(Unk_Package*)package;
+    auto name=pkg->field_040;
+    void* data=item+4;
+    auto tag=at773<U32>(item,0x18);
+    switch (type) {
+    case 1:
+        if (!r->field_180) at773<void*>(r,0x180)=sub_0c81090(32,16);
+        sub_0afdd20((Unk_MaterialTableCopy*)r->field_180,(Unk_MaterialTableCopy*)data);
+        break;
+    case 4: sub_079cdd0(level); break;
+    case 6: {
+        RECON_ASSERT(r->field_188,"m_pFgGeometry",s_file,"LoginResItem",0x7e2);
+        LoginMesh((Unk_MeshRes*)item,r->field_188,name);
+        auto art=pkg->sub_0a5c560(0x9d7ce4fe);
+        if (art) {
+            char query[256];
+            auto mesh=(const char*)*item;
+            if (strcmp(mesh,"geo")==0) snprintf(query,sizeof(query),"mesh.collision");
+            else snprintf(query,sizeof(query),"mesh.collision.%s",mesh);
+            auto table=at773<void*>(art,0x30);
+            auto collision=sub_0a5c9e0(at773<void*>(table,16),0x82336813,StringToStringId(query,false));
+            if (collision && !strcmp(at773<char*>(collision,0),query)) {
+                sub_08f7820((Unk_HavokProtoCollection*)collision,at773<U32>(item,40),(const char*)art->field_00);
+                LoginCollision((Unk_CollisionRes*)collision,name);
+            }
+        }
+        count773(pkg);
+        break;
+    }
+    case 8:
+        if (at773<U32>(data,0)>=0x1007) {
+            sub_08f7820((Unk_HavokProtoCollection*)item,at773<U32>(item,0x60),name);
+            LoginCollision((Unk_CollisionRes*)item,name);
+        }
+        count773(pkg);
+        break;
+    case 12: r->m_pSpawners=(Unk_EntitySpawnerGroup*)data; break;
+    case 14:
+        sub_07ff230(data,level);
+        r->m_pRegions=(Unk_LevelRegions*)data;
+        r->field_1a8=sub_07ff2b0(level);
+        r->m_type|=8;
+        break;
+    case 17:
+        for (U32 i=0;i<at773<U32>(data,0);++i) {
+            auto spline=(U8*)data+8+i*0x58;
+            auto& bits=at773<U32>(spline,0x14);
+            bits=reverse773(bits);
+            sub_0782330(&g_1643670,(const Unk_CatmullRomData*)spline,level);
+        }
+        break;
+    case 19:
+        sub_079cdd0(level);
+        at773<void*>(r->m_pBackground,0xd8)=data;
+        break;
+    case 20: case 21: {
+        if (!r->m_pMaterialTable) {
+            auto p=sub_0c81090(0x30,16);
+            at773<U8>(p,0)=0;
+            at773<U16>(p,2)=0;
+            memset((U8*)p+8,0,24);
+            r->m_pMaterialTable=p;
+        }
+        auto t=(Unk_MaterialTable*)r->m_pMaterialTable;
+        if (type==20) sub_0afdd40(t,data);
+        else sub_0afeeb0(t,(Unk_MaterialTableCopy*)data);
+        break;
+    }
+    case 22: case 23:
+        sub_0c84610(6);
+        sub_0c84a70("ERROR: Found %s with unsupported %s. Name = %s\n",r->m_type==2?"actor":"level",
+                    type==22?"sphere tree node":"PM format version 1",r->m_name);
+        if (type==23) RECON_ASSERT(false,"false",s_file,"LoginResItem",0x77b);
+        break;
+    case 24: case 25: case 50:
+        RECON_ASSERTF(false,"false",s_file,"LoginResItem",type==24?0x780:type==25?0x7a2:0x7a8,
+                      "%s",type==24?"JSON loading no longer supported":"JSON loading is no longer supported");
+        break;
+    case 26: {
+        auto geo=(Unk_GeometryDesc*)data;
+        auto args=(Unk_GeoBuildArgs*)r->m_pMaterialTable;
+        if (r->m_type==2) {
+            RECON_ASSERT(at773<U32>(data,4)&1,"pGeo->IsForeground()",s_file,"LoginResItem",0x78a);
+            auto fg=(Unk_T1292Geometry*)sub_0c81090(64,16);
+            sub_0afab80(fg);
+            r->field_188=fg;
+            sub_0afabb0(fg,geo,args,r->m_name,(U8*)pkg);
+        } else {
+            RECON_ASSERT(!(at773<U32>(data,4)&1),"!pGeo->IsForeground()",s_file,"LoginResItem",0x790);
+            sub_079cdd0(level);
+            static U8 fallback[48];
+            if (!args) {
+                at773<U16>(fallback,2)=0;
+                at773<void*>(fallback,16)=nullptr;
+                args=(Unk_GeoBuildArgs*)fallback;
+            }
+            CreateGeometry(r->m_pBackground,geo,args,r->m_name,(U8*)pkg);
+        }
+        break;
+    }
+    case 31: r->field_190=data; break;
+    case 32: {
+        auto p=(float*)data;
+        r->m_origin.m=_mm_setr_ps(p[0],p[1],p[2],p[1]);
+        if (r->m_pBackground) BgSetPos(r->m_pBackground,r->m_origin);
+        break;
+    }
+    case 33:
+        sub_079cdd0(level);
+        if (at773<U32>(data,0)==9 && at773<U32>(data,20))
+            at773<void*>(r->m_pBackground,0xf8)=data;
+        break;
+    case 34: LoginNavMesh(level,(Unk_NavMesh*)item); break;
+    case 36: sub_06e7300((Unk_FeatureDbMgr*)g_161f5d8,level,(Unk_FeatureDb*)data); break;
+    case 37: g_waterMgr.sub_0c184d0((Unk_WaterPack*)data,(Unk_WaterLevelRes*)level); break;
+    case 39:
+        switch (tag) {
+        case 0x832e8c69: r->field_32c=*(I32*)data; break;
+        case 0xbb5ee805: r->field_328=*(I32*)data; break;
+        case 0xc8a23241: at773<I32>(r,0x330)=*(I32*)data; break;
+        case 0xd9cde4e3: r->m_maxCovers=*(I32*)data; break;
+        default: return false;
+        }
+        break;
+    case 40:
+        if (tag!=0x7c920de0) return false;
+        at773<U32>(r,0x460)=*(U32*)data;
+        break;
+    case 41:
+        if (tag!=0xe1cd992d) return false;
+        at773<void*>(r,0x320)=data;
+        break;
+    case 44: HavokLoginLevel(level,(Unk_HavokBackgroundData*)data); break;
+    case 46: r->field_464=*(U32*)data; break;
+    case 47: case 48: case 60: case 61: {
+        auto dest=(U8*)r+(type==47 || type==60?0x130:0x150);
+        if (type<60) memset(dest,0,32);
+        memcpy(dest,data,type<60?8:32);
+        break;
+    }
+    case 49: r->field_338=(U64)data; break;
+    case 55: sub_09f43f0((Unk_GfxDevice*)sub_0b3a610(),(Unk_MeshAoInfo*)data,name); break;
+    case 58: r->field_464=*(U32*)data; at773<U32>(r,0x1b8)=at773<U32>(data,4); break;
+    case 59:
+        RECON_ASSERT(r->m_pBackground,"m_pBackground",s_file,"LoginResItem",0x8e6);
+        sub_0a9af20(r->m_pBackground);
+        sub_0ac6890(at773<Unk_CubemapSet*>(r->m_pBackground,0xe0),(Unk_GfxDevice*)sub_0b3a610(),(Unk_CubemapSetData*)data);
+        break;
+    case 63: {
+        sub_079cdd0(level);
+        RECON_ASSERT(r->m_pBackground,"m_pBackground",s_file,"LoginResItem",0x8f1);
+        auto proxy=::operator new(16);
+        makeProxy773(proxy,r->m_pBackground);
+        at773<void*>(data,8)=proxy;
+        at773<void*>(data,0)=g_14f56b8+16;
+        RECON_ASSERT(at773<void*>(data,0x40) && at773<void*>(data,0x30),"pKdTree->GetRootNode()",s_file,"LoginResItem",0x8f9);
+        at773<void*>(r->m_pBackground,0x150)=data;
+        break;
+    }
+    case 13: case 27: case 28: case 29: case 30: case 35: break;
+    default: return false;
+    }
+    return true;
+}
+struct Unk_ScopedLevelMemAlloc {
+    Unk_ScopedLevelMemAlloc(Unk_Package*,const char*,int,const char*);
+    ~Unk_ScopedLevelMemAlloc();
+    alignas(16) U8 storage[0x80];
+};
+struct Unk_LutTableMgr;
+class ModulePool {public: bool sub_08c2f90(U32) const;};
+bool sub_0b22480(Unk_LutTableMgr*,const char*);
+bool sub_0b225d0(Unk_LutTableMgr*,const char*);
+void* sub_0935750(U32);
+bool sub_09b2010(I64);
+I64 GetCurrentFrameNumber();
+extern const char* g_1519620[];
+extern void* g_1644c70;
+static int readyState773(LevelRaw* r) {
+    return r->m_type==2?7:7+((r->m_flags>>2)&1);
+}
+static int nextState773(LevelRaw* r) {
+    return r->m_type!=2 && r->m_pDef->m_numActors?6:readyState773(r);
+}
+static void unload773(Level* level) {
+    auto r=R(level);
+    r->m_flags&=~2;
+    r->m_unloadFrame=FrameNumber();
+    r->field_468=0;
+    r->m_flags&=~4;
+    sub_07a3590(Unk_GetLevelMgr(),level);
+    auto game=g_1524a70.field_00;
+    (*(void(***)(void*,Level*))game)[0xe0/8](game,level);
+    r->m_state=9;
+}
+static bool actors773(LevelDef* def) {
+    auto hook=g_1644c70;
+    if (hook) (*(void(***)(void*))hook)[3](hook);
+    for (int i=0;i<def->m_numActors;++i) {
+        auto id=def->m_actorIds[i];
+        if (hook) (*(void(***)(void*,U32*))hook)[4](hook,&id);
+        auto actor=sub_07a3290(Unk_GetLevelMgr(),id);
+        if (!actor || U32(R(actor)->m_state)>13 || !(0x2180u>>R(actor)->m_state&1)) return false;
+    }
+    return !hook || (*(bool(***)(void*))hook)[5](hook);
+}
+static void bank773(LevelRaw* r,const char* name) {
+    auto bank=sub_0723d50(g_1622210,name);
+    if (bank) ((void**)*r->m_hBackgroundData)[r->m_bgDataCount++]=bank;
+}
+static void loadBanks773(Level* level) {
+    auto r=R(level);
+    if (at773<U8>(g_1524a70.field_00,0x2f98) && (r->m_bits150[0]&(1ull<<50))) r->m_bits150[0]|=2;
+    if (!sub_079a550(level)) return;
+    if (auto table=(U8*)r->field_338)
+        for (I32 i=0;i<*(I32*)table && r->m_bgDataCount<256;++i)
+            bank773(r,at773<const char*>(table,8+i*8));
+    for (int pass=0;pass<2;++pass) {
+        auto bits=pass?r->m_bits130:r->m_bits150;
+        for (int i=0;i<73 && r->m_bgDataCount<256;++i) {
+            if (!(bits[i>>6]>>(i&63)&1)) continue;
+            char name[256];
+            snprintf(name,sizeof(name),pass?"pat-%s":"pat-%s-floor",g_1519620[i]);
+            bank773(r,name);
+        }
+    }
+    auto materials=r->m_pMaterialTable;
+    if (materials) for (int i=0;i<at773<U16>(materials,2) && r->m_bgDataCount<256;++i) {
+        auto mat=at773<void*>(at773<void*>(materials,8),40*i);
+        auto info=sub_0935750(at773<U32>(mat,0x68));
+        if (!info) continue;
+        auto name=at773<const char*>(info,16);
+        bank773(r,name?name:at773<const char*>(info,24));
+    }
+}
+static bool banksReady773(LevelRaw* r) {
+    auto arm=(Unk_1622210*)g_1622210;
+    if (!sub_07077d0(arm)) return true;
+    for (I32 i=r->m_numSoundBanks;i<r->m_bgDataCount;++i) {
+        auto ticket=((U64*)*r->m_hBackgroundData)[i];
+        if (!ticket) continue;
+        Info729 status;
+        sub_0723da0(arm,&status,ticket);
+        if (status.status-3<2) {
+            void* busy=nullptr;
+            U32 size;
+            sub_0724880(arm,&busy,&size);
+            return busy!=nullptr;
+        }
+    }
+    return true;
+}
+static void packages773(Level* level) {
+    auto r=R(level);
+    auto def=r->m_pDef;
+    bool ready=true,error=false;
+    for (I32 i=0;i<r->m_numPackages;++i) {
+        auto p=PkgGet(r->m_packages[i]);
+        if (p && p->m_status) {
+            if (p->m_status!=11) ready=false;
+        } else if (def && i<def->m_numPackages && !strncmp(def->m_packages[i],"texturedict1",12)) {
+            r->m_packageFlags[i]=1;
+        } else {
+            sub_0c84610(6);
+            sub_0c84a70("Level '%s' could not load package '%s'!\n",r->m_name,p?p->field_040:"unknown");
+            ready=false;
+            error=true;
+        }
+    }
+    if (!error && (r->m_flags&0x80)) {
+        auto seq=r->m_pCutsceneSequence;
+        RECON_ASSERT(seq,"m_pCutsceneSequence",s_file,"InternalUpdate",0x48d);
+        for (U32 i=0;i<r->m_numCutscenePackages;++i) {
+            auto pkg=PkgGet(r->m_cutscenePackages[i]);
+            if (pkg && pkg->m_status==11) continue;
+            ready=false;
+            if (pkg && pkg->m_status) continue;
+            auto name=seq->m_cutscenes[i].m_name;
+            sub_0c84610(3);
+            sub_0c84640("!!! Error loading cutscene '%s' !!!\n",name);
+            sub_0c84610(6);
+            sub_0c84a70("!!! Error loading cutscene '%s' !!!\n",name);
+            error=true;
+        }
+    }
+    bool complete=ready;
+    if (!error && def) {
+        complete=sub_07a4d30(def) && ready;
+        if (complete) {
+            for (int i=0;i<def->m_numParticleModules;++i) {
+                auto id=def->m_particleModules[i];
+                if (id && !((ModulePool*)(g_16970f0+0x48))->sub_08c2f90(id)) {
+                    complete=false;
+                    break;
+                }
+            }
+            for (int i=0;i<def->m_numLutTables;++i) {
+                auto lut=def->m_lutTables[i];
+                auto mgr=(Unk_LutTableMgr*)g_1961b70;
+                if (!sub_0b22480(mgr,lut) && !sub_0b225d0(mgr,lut)) {
+                    complete=false;
+                    break;
+                }
+            }
+        }
+    }
+    if (!complete) {
+        if (ready) sub_0797dd0(level,13);
+        return;
+    }
+    for (int i=0;i<r->m_numPackages;++i) if (r->m_packageFlags[i]) {
+        --r->m_numPackages;
+        for (int j=i;j<r->m_numPackages;++j) {
+            r->m_packageFlags[j]=r->m_packageFlags[j+1];
+            r->m_packages[j]=r->m_packages[j+1];
+        }
+    }
+    r->m_loginStep=0;
+    at773<U32>(r,0x128)=FrameNumber();
+    at773<float>(r,0x45c)=0;
+    sub_0797dd0(level,FinishedLoadingLevelSoundBanks(level)?3:2);
+}
+static float elapsed773(U64 start) {
+    auto delta=__rdtsc()-start;
+    return float(delta/g_153d958)+float(delta%g_153d958)/float(g_153d958);
+}
+
+// @func 0x0079a6f0
+void InternalUpdate(float timeLimit,Level* level) {
+    auto r=R(level);
+    switch (r->m_state) {
+    case 0: case 13:
+        if (r->m_hBackgroundData) {
+            FreeBackgroundData(Unk_GetLevelMgr(),r->m_hBackgroundData);
+            r->m_hBackgroundData=nullptr;
+        }
+        break;
+    case 1: packages773(level); break;
+    case 2:
+        if (FinishedLoadingLevelSoundBanks(level)) r->m_state=3;
+        break;
+    case 3: {
+        U64 start=__rdtsc();
+        Unk_ScopedLevelMemAlloc alloc(PkgGet(r->m_packages[0]),"",0,"");
+        do {
+            if (sub_079b720(level)) {
+                at773<float>(r,0x45c)+=elapsed773(start);
+                if (r->m_pDef) sub_07a4d80(r->m_pDef,2,true);
+                sub_0797dd0(level,sub_079a550(level)?4:nextState773(r));
+                break;
+            }
+        } while (timeLimit>elapsed773(start));
+        at773<float>(r,0x45c)+=elapsed773(start);
+        break;
+    }
+    case 4: loadBanks773(level); r->m_state=5; break;
+    case 5:
+        if (!banksReady773(r)) break;
+        if (r->m_flags&0x40) unload773(level);
+        else sub_0797dd0(level,nextState773(r));
+        break;
+    case 6:
+        if (r->m_flags&0x40) unload773(level);
+        else if (actors773(r->m_pDef)) sub_0797dd0(level,readyState773(r));
+        break;
+    case 7: case 8:
+        sub_079a0c0(level);
+        if (r->m_flags&0x40) unload773(level);
+        else if (r->m_state==7 && (r->m_flags&4)) sub_0797dd0(level,8);
+        else if (r->m_state==8 && !(r->m_flags&4)) sub_0797dd0(level,7);
+        break;
+    case 9:
+        sub_079bb80(level);
+        at773<I64>(r,0x470)=GetCurrentFrameNumber()+1;
+        r->m_state=10;
+        break;
+    case 10: {
+        auto frame=at773<I64>(r,0x470);
+        if (sub_09b2010(frame) && at773<I64>(g_1524a70.field_18,40)>frame+2) {
+            sub_079bd80(level);
+            r->m_state=11;
+        }
+        break;
+    }
+    case 11:
+        r->m_state=0;
+        sub_079f650(Unk_GetLevelMgr(),level);
+        r->m_flags&=~0x40;
+        break;
+    case 12: sub_0797dd0(level,readyState773(r)); break;
+    default: RECON_ASSERTF(false,"false",s_file,"InternalUpdate",0x64b,"Unknown level status %d!",r->m_state);
+    }
 }

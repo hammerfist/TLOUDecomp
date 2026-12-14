@@ -1,5 +1,5 @@
 // t1ps4/src/game/ai/controller/evade-controller.cpp (TU 181, 0x15a260..0x15cddd, 33 functions;
-// 31 reconstructed here).  Reconstruction by o55-gctl-2.  Path from the assert strings of
+// first 31 reconstructed here).  Reconstruction by o55-gctl-2.  Path from the assert strings of
 // GetCollideGesturePhase (0x15c540).
 //
 // The NPC evade controller (class Unk_EvadeController in unk/ai-controller.h, name INFERRED from
@@ -8,8 +8,7 @@
 // and per-player capsule tests (0x15c620 / 0x15c7b0).  sub_015a4b0 sets bit 16 of the dword at
 // +0x23 of each nearby friendly player's nav blocker (NdGameObject +0x260) [V].
 //
-// Not reconstructed (claims released, see the report): 0x15abe0 (3374 bytes, called by slot
-// +0xc8) and 0x15ba60 (2781 bytes, called by slot +0xa0).
+// Two remaining movement and collision functions reconstructed by pending2.
 #include <float.h>
 #include <stddef.h>
 #include <stdint.h>
@@ -540,4 +539,164 @@ U32 Unk_EvadeController::vf_d8() const
 Unk_Vec4 Unk_EvadeController::vf_e0() const
 {
     return field_60;
+}
+
+#include "unk/ai-anim-controllers.h"
+using namespace Unk_Ctrl;
+
+#include "unk/ndlib-util.h"
+
+static __m128 evadeTurn(__m128 from,__m128 to)
+{
+    float cosine=dot(from,to);
+    __m128 identity=_mm_setr_ps(0,0,0,1);
+    if (!(cosine<.999999f)) return identity;
+    __m128 axis=_mm_permute_ps(from*_mm_permute_ps(to,9)-to*_mm_permute_ps(from,9),9);
+    float len=sqrtf(dot(axis,axis));
+    if (!(len>1e-5f)) return cosine<0?_mm_setr_ps(0,1,0,0):identity;
+    float w=cosine>-1?sqrtf(.5f+.5f*cosine):0;
+    float s=sqrtf(.5f-.5f*cosine)/len;
+    return _mm_blend_ps(axis*_mm_set1_ps(s),_mm_set1_ps(w),8);
+}
+
+// @func 0x0015abe0
+bool Unk_EvadeController::sub_015abe0(const Unk_Vec4& dir)
+{
+    Character* player=GetPlayer(0);
+    if (!player) return false;
+    auto* npc=GetCharacter();
+    void* a=anim(npc);
+    auto* nav=GetNavControl();
+    Locator start=at<Locator>(npc,0x110);
+    auto* map=nav->m_pNavMap;
+    I32 cell=0;
+    if (!map->sub_08ab8a0(start.m_pos,&cell)) return false;
+    if ((at<U64>(map,0xe20+(U32(cell)>>6)*8)>>(cell&63))&1) return false;
+
+    auto& frame=at<BoundFrame>(npc,0xd0);
+    auto* parent=frame.GetParentSpace();
+    auto playerPos=at<BoundFrame>(player,0xd0).GetLocatorWs().m_pos.m;
+    auto diff=UnkQ_InvRotate(parent->m_rot.m,playerPos-parent->m_pos.m)-start.m_pos.m;
+    auto toward=unit(diff,_mm_setzero_ps());
+    float distance=sqrtf(dot(diff,diff));
+    __m128 side=_mm_setr_ps(_mm_cvtss_f32(UnkV_Splat2(dir.m)),_mm_cvtss_f32(UnkV_Splat1(dir.m)),
+                            -_mm_cvtss_f32(dir.m),_mm_cvtss_f32(UnkV_Splat1(dir.m)));
+    if (dot(toward,side)>0) side=-side;
+    Unk_Vec4 dirs[]={dir,Unk_Vec4(-dir.m),Unk_Vec4(side),Unk_Vec4(-side)};
+    static const U32 ids[]={0xa74e6093,0x32dd401d,0xbcdd1823,0x8db59ad2};
+    U32 skel=Unk_NavCharSkeletonId(npc);
+    U32 available=0;
+    __m128 motions[4];
+    for (U32 i=0;i<4;++i) {
+        Locator end;
+        auto* entry=sub_09f99e0(a,ids[i]);
+        if (sub_09dc5f0(skel,entry,0x76655cc5,&end,false,false,0,1)) {
+            auto ws=frame.GetLocatorWs();
+            motions[i]=ws.m_pos.m+UnkQ_Rotate(ws.m_rot.m,end.m_pos.m)-start.m_pos.m;
+            available|=1u<<i;
+        }
+    }
+
+    Locator best;
+    float bestRatio=0;
+    U32 bestId=0;
+    bool preferred=false,done=false;
+    for (int i=0;i<4 && !done;++i) {
+        for (int j=0;j<9 && !done;++j) {
+            float angle=.19634954f*float((j+1)/2)*(j&1?-1.f:1.f);
+            Unk_Vec4 heading=sub_0c6ff60(dirs[i],Unk_Vec4(_mm_setr_ps(0,1,0,0)),angle);
+            U32 index=sub_015b910(start.m_rot,heading);
+            if (!(available&(1u<<index))) continue;
+            auto motion=unit(motions[index],_mm_setzero_ps());
+            auto turn=evadeTurn(motion,heading.m);
+            Locator ref;
+            ref.m_pos.m=parent->m_pos.m+UnkQ_Rotate(parent->m_rot.m,start.m_pos.m);
+            ref.m_rot.m=UnkQ_Mul(parent->m_rot.m,UnkQ_Mul(start.m_rot.m,turn));
+            Locator end;
+            end.m_pos.m=_mm_setzero_ps();
+            end.m_rot.m=_mm_setr_ps(0,0,0,1);
+            if (!sub_09dcbd0(a,ids[index],&ref,&end,false,1)) continue;
+
+            auto* binding=frame.GetParentSpace();
+            auto local=UnkQ_InvRotate(binding->m_rot.m,end.m_pos.m-binding->m_pos.m);
+            Unk_Bitmap2dRay ray={};
+            _mm_storeu_ps(ray.origin,start.m_pos.m);
+            _mm_storeu_ps(ray.dir,local-start.m_pos.m);
+            nav->sub_089fa90(&ray);
+            auto clear=_mm_loadu_ps(ray.hitPos)-start.m_pos.m;
+            auto full=_mm_loadu_ps(ray.dir);
+            float travel=sqrtf(dot(clear,clear));
+            bool away=dot(motion,toward)<.8660254f;
+            if (distance>travel*1.1f && !away) continue;
+            int result=ray.result&0x7f;
+            if (result<2) return false;
+            if (preferred && !away) continue;
+            if (result==2 || result==3) {
+                float ratio=travel/sqrtf(dot(full,full));
+                if (!(ratio>.5f && ratio>bestRatio)) continue;
+                bestRatio=ratio;
+            } else if (result==4) {
+                if (away) done=true;
+            } else continue;
+            preferred|=away;
+            best=ref;
+            bestId=ids[index];
+        }
+    }
+    if (!bestId) return false;
+    sub_0107320(Unk_NavCharProcess(npc),bestId,0,0,false);
+    BoundFrame target(frame);
+    target.SetLocatorWs(best);
+    m_action18.sub_09c80f0(a,0x679d97eb,&target,false,false,0,.4f,.4f,1,2,0);
+    if (!field_78) {
+        field_78=true;
+        sub_08691d0((Character*)npc,"",0,"");
+    }
+    return true;
+}
+
+// @func 0x0015ba60
+bool Unk_EvadeController::sub_015ba60(const Locator& loc,Character* player)
+{
+    if (!field_7a) return false;
+    field_79=false;
+    field_60.m=_mm_setzero_ps();
+    field_70=0;
+    auto* npc=GetCharacter();
+    if (slot<void*>(npc,0x850)) return false;
+    auto parent=*at<BoundFrame>(npc,0xd0).GetParentSpace();
+    auto* obj=(NdGameObject*)player;
+    Locator target;
+    target.m_pos.m=parent.m_pos.m+UnkQ_Rotate(parent.m_rot.m,loc.m_pos.m);
+    auto playerPos=obj->m_boundFrame.GetLocatorWs().m_pos.m;
+    auto vel=at<Unk_Vec4>(player,0x230).m;
+    float phase=0;
+    bool playing=GetCollideGesturePhase(&phase);
+    auto current=obj->m_boundFrame.GetLocatorWs().m_pos.m;
+    auto flat=_mm_blend_ps(target.m_pos.m-current,_mm_setzero_ps(),10);
+    bool close=false;
+    if (!(dot(flat,flat)>1.44f)) {
+        auto eye=sub_08725d0(npc).m;
+        auto h=_mm_set1_ps(Unk_PlayerCollisionVf70(obj));
+        auto half=_mm_set1_ps(.5f);
+        auto mid=UnkV_Splat1(target.m_pos.m)+half*eye;
+        auto playerMid=UnkV_Splat1(current)+half*h;
+        close=UnkV_AllTrue(_mm_cmplt_ps(UnkV_Abs(mid-playerMid),half*(eye+h)));
+    }
+    if (!playing && !close) return false;
+    Unk_EvadeCapsules caps;
+    for (auto& pair:caps.m_pairs) pair.m_a=pair.m_b=0xffffffff;
+    if (!sub_015c620(obj,target.m_pos,&caps)) return false;
+    float overlap;
+    sub_015c7b0(obj,target.m_pos,&caps,&overlap);
+    if (overlap>FLT_MIN) {
+        field_60.m=unit(target.m_pos.m-playerPos,_mm_setr_ps(0,1,0,0))*_mm_set1_ps(overlap);
+        field_70=obj->field_a8;
+        field_79=false;
+    }
+    if (!sub_015a390() || !(overlap>FLT_MIN)) return false;
+    auto relative=unit(target.m_pos.m-playerPos,_mm_setzero_ps());
+    if (!(dot(relative,vel)>.01f)) return false;
+    target.m_rot.m=UnkQ_Mul(parent.m_rot.m,loc.m_rot.m);
+    return sub_015c9f0(&target,obj,!playing || phase>.75f);
 }

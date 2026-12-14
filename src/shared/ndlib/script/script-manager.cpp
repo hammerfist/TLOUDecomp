@@ -92,7 +92,7 @@ Unk_ScriptObserver::Unk_ScriptObserver(const char *file, uint32_t line, const ch
 }
 
 // @func 0x00bc3060 sym=_ZN18Unk_ScriptObserverD0Ev
-// @func 0x00bba710
+// @func 0x00bba710 sym=_ZN18Unk_ScriptObserverD2Ev
 // Complete destructor (slot 0): empty.  The D0 deleting destructor (slot 1,
 // `jmp operator delete`) is 0x0bc3060.
 Unk_ScriptObserver::~Unk_ScriptObserver()
@@ -469,7 +469,7 @@ void sub_0bbbf60(Unk_ScriptStackFrame *frame)
 
 // ExecuteScriptCode (0x0bbc050, name from its own __FUNCTION__ string): runs
 // frames until completion or a yield; returns the frame to resume (NULL when
-// done).  Not reconstructed (5,456 bytes); see the DB notes.
+// done).
 Unk_ScriptStackFrame *ExecuteScriptCode(Unk_ScriptStackFrame *frame, Unk_ScriptValue *pResult,
                                         uint32_t *pStatus);
 
@@ -1590,10 +1590,6 @@ int sub_0bc0850(const void *a, const void *b)
     return x == y ? 0 : -1;
 }
 
-// InitializeModuleIndex (0x0bc0870, name from its assert function string;
-// not reconstructed): builds the module infos from the "modules" index
-// (sub_0bc11e0) within ALLOCATION_SCRIPT_INFOS (memory-map 0x68).  See the DB
-// notes.
 
 // @func 0x00bc11e0
 // Loads the "modules" index module synchronously through the loader (request
@@ -2336,4 +2332,395 @@ void sub_0bc3730(void)
     RECON_REGISTER_NATIVE(g_1a7f030, "reload-particle-module", sub_0bc2e10);
     RECON_REGISTER_NATIVE(g_1a7f048, "import-value", sub_0bc2e50);
     RECON_REGISTER_NATIVE(g_1a7f060, "render-settings-reset", sub_0bc2ea0);
+}
+
+namespace ScriptIndex1372 {
+struct Ids { int32_t count; uint32_t* values; };
+struct Item {
+    const char* name;
+    uint32_t id;
+    uint32_t pad;
+    int32_t size;
+    Ids *deps,*symbols;
+};
+struct Index { int32_t count; Item* items; };
+static Unk_ScriptModuleInfo* create(const Item& entry,bool primary,bool flag) {
+    Unk_AllocContext c;
+    c.field_00=8;
+    auto info=primary ? new Unk_ScriptModuleInfo : (Unk_ScriptModuleInfo*)sub_0c81190(0x60,&c);
+    info->m_next=info->m_prev=nullptr;
+    info->m_name=entry.name;
+    info->m_id=entry.id;
+    info->m_fileSize=entry.size;
+    info->m_pDeps=entry.deps->values;
+    info->m_numDeps=entry.deps->count;
+    info->m_symbolIds=entry.symbols->values;
+    info->m_numSymbols=entry.symbols->count;
+    info->m_pModule=nullptr;
+    info->m_pCondition=nullptr;
+    info->m_loadCount=0;
+    info->field_5c=false;
+    info->field_5d=flag;
+    info->m_statOnLoad=false;
+    return info;
+}
+static void link(Unk_ScriptModuleInfo* info) {
+    auto tail=(Unk_ScriptModuleInfo*)g_scriptManagerData.m_infoRing.m_prev;
+    info->m_next=tail->m_next;
+    info->m_prev=tail;
+    info->m_next->m_prev=info;
+    tail->m_next=info;
+    g_scriptManagerData.m_moduleInfos.Insert(info->m_id,info,1);
+}
+}
+// InitializeModuleIndex
+
+// @func 0x00bc0870
+void sub_0bc0870() {
+    using namespace ScriptIndex1372;
+    auto& data=g_scriptManagerData;
+    int mode=*(int*)(data.m_pConfig+0x2e38);
+    Index *a=nullptr,*b=nullptr;
+    Unk_AllocContext ctx;
+    if (mode!=3) {
+        ctx.field_00=42;
+        if (mode!=2) a=(Index*)sub_0bc11e0(true,mode!=0,&ctx);
+        if (mode!=0) {
+            if (mode!=2) ctx.field_00=8;
+            b=(Index*)sub_0bc11e0(false,mode!=2,&ctx);
+        }
+    }
+    mode=*(int*)(data.m_pConfig+0x2e38);
+    bool primaryFlag=mode!=2;
+    Index* primary=a;
+    Index* extra=b;
+    if (mode==2) { primary=b; extra=nullptr; }
+    else if (!mode) extra=nullptr;
+    else if (!b) { primary=nullptr; extra=a; primaryFlag=false; }
+
+    int count=primary ? primary->count : 0;
+    int maxCount=extra && extra->count>count ? extra->count : count;
+    *(int*)&data.m_moduleRing[0]=maxCount;
+    unsigned slots=maxCount+5;
+    uint64_t required=count*sizeof(Unk_ScriptModuleInfo)+slots*sizeof(Unk_ScriptModuleRequest)
+                      +Unk_ScriptModuleTable::AllocSize(slots);
+    uint64_t size=sub_0c7d010(0x68);
+    RECON_ASSERTF(required<=size,"size <= scriptInfosAllocSize",kFile,"InitializeModuleIndex",2659,
+                  "Out of memory for script module info -- increase ALLOCATION_SCRIPT_INFOS. %i required",int(required));
+    auto mem=new uint8_t[size];
+    AllocatorHeap heap(nullptr);
+    heap.sub_0c7ec20(mem,size);
+    PushAllocator((Unk_Allocator*)&heap,"",0,"");
+    if (primary) {
+        SM_LOCK();
+        for (int i=0;i<primary->count;++i)
+            link(create(primary->items[i],true,primaryFlag));
+        SM_UNLOCK();
+    }
+    if (extra) {
+        for (int i=0;i<extra->count;++i) {
+            auto& e=extra->items[i];
+            bool duplicate=false;
+            if (primary) {
+                for (int j=0;j<primary->count;++j)
+                    if (primary->items[j].id==e.id) { duplicate=true; break; }
+            }
+            if (duplicate) continue;
+            auto info=create(e,false,!primaryFlag);
+            SM_LOCK();
+            link(info);
+            SM_UNLOCK();
+        }
+    }
+    SM_LOCK();
+    auto lists=new Unk_ScriptModuleRequestLists{};
+    lists->m_active.m_next=lists->m_active.m_prev=&lists->m_active;
+    auto requests=new Unk_ScriptModuleRequest[slots]{};
+    *(Unk_ScriptModuleRequest**)lists->pad_10=requests;
+    *(uint32_t*)(lists->pad_10+8)=slots;
+    auto sentinel=(Unk_ScriptModuleRequest*)&lists->m_free;
+    for (unsigned i=0;i<slots;++i) {
+        requests[i].m_prev=i ? requests+i-1 : sentinel;
+        requests[i].m_next=i+1<slots ? requests+i+1 : sentinel;
+    }
+    lists->m_free.m_next=requests;
+    lists->m_free.m_prev=requests+slots-1;
+    data.m_pRequests=lists;
+    data.m_modules.Init(slots,"",0,"");
+    data.m_collections.Init(4,"",0,"");
+    SM_UNLOCK();
+    PopAllocator();
+}
+
+#include <math.h>
+#include <x86intrin.h>
+void sub_0bedd70(const char*,...);
+
+// The debug dispatch table precedes the execution table. It inspects
+// register values before the destination is overwritten.
+static void TraceInstruction(Unk_ScriptStackFrame* frame,const Unk_ScriptInstruction& instr) {
+    auto regs=frame->m_regs;
+    auto pool=frame->m_pLambda->m_constants;
+    unsigned d=instr.m_dst,a=instr.m_a,b=instr.m_b;
+    switch (instr.m_op) {
+    case 0x00: sub_0bc3070("%p:%3u - DC::kScriptCodeReturn\n",frame,frame->m_pc); break;
+    case 0x01: sub_0bc3070("%p:%3u - IADD %u, %u(%d) %u(%d)\n",frame,frame->m_pc,d,a,regs[a].m_i32,b,regs[b].m_i32); break;
+    case 0x02: sub_0bc3070("%p:%3u - ISUB %u, %u(%d) %u(%d)\n",frame,frame->m_pc,d,a,regs[a].m_i32,b,regs[b].m_i32); break;
+    case 0x03: sub_0bc3070("%p:%3u - IMUL %u, %u(%d) %u(%d)\n",frame,frame->m_pc,d,a,regs[a].m_i32,b,regs[b].m_i32); break;
+    case 0x04: sub_0bc3070("%p:%3u - IDIV %u, %u(%d) %u(%d)\n",frame,frame->m_pc,d,a,regs[a].m_i32,b,regs[b].m_i32); break;
+    case 0x05: sub_0bc3070("%p:%3u - FADD %u, %u(%.3f) %u(%.3f)\n",frame,frame->m_pc,d,a,regs[a].m_float,b,regs[b].m_float); break;
+    case 0x06: sub_0bc3070("%p:%3u - FSUB %u, %u(%.3f) %u(%.3f)\n",frame,frame->m_pc,d,a,regs[a].m_float,b,regs[b].m_float); break;
+    case 0x07: sub_0bc3070("%p:%3u - FMUL %u, %u(%.3f) %u(%.3f)\n",frame,frame->m_pc,d,a,regs[a].m_float,b,regs[b].m_float); break;
+    case 0x08: sub_0bc3070("%p:%3u - FDIV %u, %u(%.3f) %u(%.3f)\n",frame,frame->m_pc,d,a,regs[a].m_float,b,regs[b].m_float); break;
+    case 0x09: sub_0bc3070("%p:%3u - LoadStaticInt %u, %d\n",frame,frame->m_pc,d,int(pool[regs[a].m_i32])); break;
+    case 0x0a: sub_0bc3070("%p:%3u - LoadStaticFloat %u, %.2f\n",frame,frame->m_pc,d,*(const float*)&pool[regs[a].m_i32]); break;
+    case 0x0b: sub_0bc3070("%p:%3u - LoadStaticPointer %u, %010llX\n",frame,frame->m_pc,d,pool[regs[a].m_i32]); break;
+    case 0x0c: sub_0bc3070("%p:%3u - LoadImm %u, %d\n",frame,frame->m_pc,d,(b<<8)|a); break;
+    case 0x0d: sub_0bc3070("%p:%3u - LoadInt %u, %u\n",frame,frame->m_pc,d,*(uint32_t*)regs[a].m_ptr); break;
+    case 0x0e: sub_0bc3070("%p:%3u - LoadFloat %u, %.2f\n",frame,frame->m_pc,d,*(float*)regs[a].m_ptr); break;
+    case 0x0f: sub_0bc3070("%p:%3u - LoadPointer %u, %010llX\n",frame,frame->m_pc,d,*(uint64_t*)regs[a].m_ptr); break;
+    case 0x10: sub_0bc3070("%p:%3u - DC::kScriptCodeStoreInteger\n",frame,frame->m_pc); break;
+    case 0x11: sub_0bc3070("%p:%3u - DC::kScriptCodeStoreFloat\n",frame,frame->m_pc); break;
+    case 0x12: sub_0bc3070("%p:%3u - DC::kScriptCodeStorePointer\n",frame,frame->m_pc); break;
+    case 0x13: sub_0bc3070("%p:%3u - Lookup[I/F/P] %d %s\n",frame,frame->m_pc,d,""); break;
+    case 0x14: sub_0bc3070("%p:%3u - Lookup[I/F/P] %d %s\n",frame,frame->m_pc,d,""); break;
+    case 0x15: sub_0bc3070("%p:%3u - Lookup[I/F/P] %d %s\n",frame,frame->m_pc,d,""); break;
+    case 0x16: sub_0bc3070("%p:%3u - DC::kScriptCodeMoveInteger\n",frame,frame->m_pc); break;
+    case 0x17: sub_0bc3070("%p:%3u - DC::kScriptCodeMoveFloat\n",frame,frame->m_pc); break;
+    case 0x18: sub_0bc3070("%p:%3u - DC::kScriptCodeMovePointer\n",frame,frame->m_pc); break;
+    case 0x19: sub_0bc3070("%p:%3u - DC::kScriptCodeCastInteger\n",frame,frame->m_pc); break;
+    case 0x1a: sub_0bc3070("%p:%3u - DC::kScriptCodeCastFloat\n",frame,frame->m_pc); break;
+    case 0x1b: sub_0bc3070("%p:%3u - DC::kScriptCodeCall\n",frame,frame->m_pc); break;
+    case 0x1c: sub_0bc3070("%p:%3u - DC::kScriptCodeCallFf\n",frame,frame->m_pc); break;
+    case 0x1d: sub_0bc3070("%p:%3u - EQUAL %u, %u(%d), %u(%d)\n",frame,frame->m_pc,d,a,regs[a].m_i32,b,regs[b].m_i32); break;
+    case 0x1e: sub_0bc3070("%p:%3u - GT %u, %u(%d), %u(%d)\n",frame,frame->m_pc,d,a,regs[a].m_i32,b,regs[b].m_i32); break;
+    case 0x1f: sub_0bc3070("%p:%3u - GTE %u, %u(%d), %u(%d)\n",frame,frame->m_pc,d,a,regs[a].m_i32,b,regs[b].m_i32); break;
+    case 0x20: sub_0bc3070("%p:%3u - LT %u, %u(%d), %u(%d)\n",frame,frame->m_pc,d,a,regs[a].m_i32,b,regs[b].m_i32); break;
+    case 0x21: sub_0bc3070("%p:%3u - LTE %u, %u(%d), %u(%d)\n",frame,frame->m_pc,d,a,regs[a].m_i32,b,regs[b].m_i32); break;
+    case 0x22: sub_0bc3070("%p:%3u - EQUAL %u, %u(%.2f), %u(%.2f)\n",frame,frame->m_pc,d,a,regs[a].m_float,b,regs[b].m_float); break;
+    case 0x23: sub_0bc3070("%p:%3u - GT %u, %u(%.2f), %u(%.2f)\n",frame,frame->m_pc,d,a,regs[a].m_float,b,regs[b].m_float); break;
+    case 0x24: sub_0bc3070("%p:%3u - GTE %u, %u(%.2f), %u(%.2f)\n",frame,frame->m_pc,d,a,regs[a].m_float,b,regs[b].m_float); break;
+    case 0x25: sub_0bc3070("%p:%3u - LT %u, %u(%.2f), %u(%.2f)\n",frame,frame->m_pc,d,a,regs[a].m_float,b,regs[b].m_float); break;
+    case 0x26: sub_0bc3070("%p:%3u - LTE %u, %u(%.2f), %u(%.2f)\n",frame,frame->m_pc,d,a,regs[a].m_float,b,regs[b].m_float); break;
+    case 0x27: sub_0bc3070("%p:%3u - IMOD %u, %u(%d) %u(%d)\n",frame,frame->m_pc,d,a,regs[a].m_i32,b,regs[b].m_i32); break;
+    case 0x28: sub_0bc3070("%p:%3u - FMOD %u, %u(%.3f) %u(%.3f)\n",frame,frame->m_pc,d,a,regs[a].m_float,b,regs[b].m_float); break;
+    case 0x29: sub_0bc3070("%p:%3u - IABS %u, %u(%d)\n",frame,frame->m_pc,d,a,regs[a].m_i32); break;
+    case 0x2a: sub_0bc3070("%p:%3u - FABS %u, %u(%.3f)\n",frame,frame->m_pc,d,a,regs[a].m_float); break;
+    case 0x2b: sub_0bc3070("%p:%3u - UNKNOWN OPCODE\n",frame,frame->m_pc); break;
+    case 0x2c: sub_0bc3070("%p:%3u - UNKNOWN OPCODE\n",frame,frame->m_pc); break;
+    case 0x2d: sub_0bc3070("%p:%3u - Branch %u\n",frame,frame->m_pc,(b<<8)|d); break;
+    case 0x2e: sub_0bc3070("%p:%3u - Branch IF(%d) %u\n",frame,frame->m_pc,regs[a].m_i32,(b<<8)|d); break;
+    case 0x2f: sub_0bc3070("%p:%3u - Branch IF NOT(%d) %u\n",frame,frame->m_pc,regs[a].m_i32,(b<<8)|d); break;
+    case 0x30: sub_0bc3070("%p:%3u - NOT(logic) %u, %u(%d)\n",frame,frame->m_pc,d,a,regs[a].m_i32); break;
+    case 0x31: sub_0bc3070("%p:%3u - AND(bitwise) %u, %u(%d), %u(%d)\n",frame,frame->m_pc,d,a,regs[a].m_i32,b,regs[b].m_i32); break;
+    case 0x32: sub_0bc3070("%p:%3u - NOT(bitwise) %u, %u(%d)\n",frame,frame->m_pc,d,a,regs[a].m_i32); break;
+    case 0x33: sub_0bc3070("%p:%3u - OR(bitwise) %u, %u(%d), %u(%d)\n",frame,frame->m_pc,d,a,regs[a].m_i32,b,regs[b].m_i32); break;
+    case 0x34: sub_0bc3070("%p:%3u - XOR(bitwise) %u, %u(%d), %u(%d)\n",frame,frame->m_pc,d,a,regs[a].m_i32,b,regs[b].m_i32); break;
+    case 0x35: sub_0bc3070("%p:%3u - NOR(bitwise) %u, %u(%d), %u(%d)\n",frame,frame->m_pc,d,a,regs[a].m_i32,b,regs[b].m_i32); break;
+    case 0x36: sub_0bc3070("%p:%3u - AND(logic) %u, %u(%d), %u(%d)\n",frame,frame->m_pc,d,a,regs[a].m_i32,b,regs[b].m_i32); break;
+    case 0x37: sub_0bc3070("%p:%3u - OR(logic) %u, %u(%d), %u(%d)\n",frame,frame->m_pc,d,a,regs[a].m_i32,b,regs[b].m_i32); break;
+    case 0x38: sub_0bc3070("%p:%3u - INEG %u, %u(%d)\n",frame,frame->m_pc,d,a,regs[a].m_i32); break;
+    case 0x39: sub_0bc3070("%p:%3u - FNEG %u, %u(%.3f)\n",frame,frame->m_pc,d,a,regs[a].m_float); break;
+    case 0x3a: sub_0bc3070("%p:%3u - LoadParamCnt %u, %d\n",frame,frame->m_pc,d,frame->m_argc); break;
+    case 0x3b: sub_0bc3070("%p:%3u - IADDIMM %u, %u(%d) %u\n",frame,frame->m_pc,d,a,regs[a].m_i32,b); break;
+    case 0x3c: sub_0bc3070("%p:%3u - ISUBIMM %u, %u(%d) %u\n",frame,frame->m_pc,d,a,regs[a].m_i32,b); break;
+    case 0x3d: sub_0bc3070("%p:%3u - IMULIMM %u, %u(%d) %u\n",frame,frame->m_pc,d,a,regs[a].m_i32,b); break;
+    case 0x3e: sub_0bc3070("%p:%3u - IDIVIMM %u, %u(%d) %u\n",frame,frame->m_pc,d,a,regs[a].m_i32,b); break;
+    case 0x3f: sub_0bc3070("%p:%3u - LoadStaticI32Imm %u, %d (%s)\n",frame,frame->m_pc,d,int(pool[a]),""); break;
+    case 0x40: sub_0bc3070("%p:%3u - LoadStaticFloatImm %u, %.2f\n",frame,frame->m_pc,d,*(const float*)&pool[a]); break;
+    case 0x41: sub_0bc3070("%p:%3u - LoadStaticPointerImm %u, %010llX\n",frame,frame->m_pc,d,pool[a]); break;
+    case 0x42: sub_0bc3070("%p:%3u - IASH %u, %u(%d) %u(%d)\n",frame,frame->m_pc,d,a,regs[a].m_i32,b,regs[b].m_i32); break;
+    case 0x43: sub_0bc3070("%p:%3u - MOVE %d %d(%p)\n",frame,frame->m_pc,d,a,regs[a].m_ptr); break;
+    case 0x44: sub_0bc3070("%p:%3u - LoadStaticU32Imm %u, %d (%s)\n",frame,frame->m_pc,d,unsigned(pool[a]),""); break;
+    case 0x45: sub_0bc3070("%p:%3u - LoadStaticI8Imm %u, %d\n",frame,frame->m_pc,d,int8_t(pool[a])); break;
+    case 0x46: sub_0bc3070("%p:%3u - LoadStaticU8Imm %u, %d\n",frame,frame->m_pc,d,uint8_t(pool[a])); break;
+    case 0x47: sub_0bc3070("%p:%3u - LoadStaticI16Imm %u, %d\n",frame,frame->m_pc,d,int16_t(pool[a])); break;
+    case 0x48: sub_0bc3070("%p:%3u - LoadStaticU16Imm %u, %d\n",frame,frame->m_pc,d,uint16_t(pool[a])); break;
+    case 0x49: sub_0bc3070("%p:%3u - LoadStaticI64Imm %u, %d\n",frame,frame->m_pc,d,int(pool[a])); break;
+    case 0x4a: sub_0bc3070("%p:%3u - LoadStaticU64Imm %u, %u\n",frame,frame->m_pc,d,unsigned(pool[a])); break;
+    case 0x4b: sub_0bc3070("%p:%3u - LoadInt %u, %d\n",frame,frame->m_pc,d,*(int8_t*)regs[a].m_ptr); break;
+    case 0x4c: sub_0bc3070("%p:%3u - LoadInt %u, %u\n",frame,frame->m_pc,d,*(uint8_t*)regs[a].m_ptr); break;
+    case 0x4d: sub_0bc3070("%p:%3u - LoadInt %u, %d\n",frame,frame->m_pc,d,*(int16_t*)regs[a].m_ptr); break;
+    case 0x4e: sub_0bc3070("%p:%3u - LoadInt %u, %u\n",frame,frame->m_pc,d,*(uint16_t*)regs[a].m_ptr); break;
+    case 0x4f: sub_0bc3070("%p:%3u - LoadInt %u, %d\n",frame,frame->m_pc,d,*(int32_t*)regs[a].m_ptr); break;
+    case 0x50: sub_0bc3070("%p:%3u - LoadInt %u, %d\n",frame,frame->m_pc,d,*(int32_t*)regs[a].m_ptr); break;
+    case 0x51: sub_0bc3070("%p:%3u - LoadInt %u, %u\n",frame,frame->m_pc,d,*(uint32_t*)regs[a].m_ptr); break;
+    default: sub_0bc3070("%p:%3u - UNKNOWN OPCODE\n",frame,frame->m_pc); break;
+    }
+}
+
+// Shares arithmetic and memory opcodes with EvalEx. Script-to-script calls
+// here push resumable frames, while native calls carry a yield flag in argv[-1].
+
+// @func 0x00bbc050
+Unk_ScriptStackFrame* ExecuteScriptCode(Unk_ScriptStackFrame* frame,Unk_ScriptValue* pResult,
+                                        uint32_t* pStatus) {
+    const bool echo=g_scriptManagerData.m_echoToChannel16;
+    while (frame) {
+        const auto script=frame->m_pLambda;
+        const auto constants=script->m_constants;
+        auto regs=frame->m_regs;
+        auto instr=script->m_code[frame->m_pc];
+        RECON_ASSERT(frame->m_pc*sizeof(instr)<size_t(script->m_size),
+                     "(pCurrentStackFrame->m_instr * sizeof(DC::ScriptInstruction)) < script->m_size",
+                     kFile,"ExecuteScriptCode",997);
+        if (echo) TraceInstruction(frame,instr);
+        ++frame->m_pc;
+        unsigned d=instr.m_dst,a=instr.m_a,b=instr.m_b;
+        // Byte operands are immediates on some paths, so only index the
+        // register array in cases that actually consume a register.
+        switch (instr.m_op) {
+        case 0:
+            frame=sub_0bbdaf0(frame,pResult);
+            break;
+        case 0x01: regs[d].m_i64 = regs[b].m_i64 + regs[a].m_i64; break;
+        case 0x02: regs[d].m_i64 = regs[a].m_i64 - regs[b].m_i64; break;
+        case 0x03: regs[d].m_i64 = regs[b].m_i64 * regs[a].m_i64; break;
+        case 0x04: regs[d].m_i64 = regs[a].m_i64 / regs[b].m_i64; break;
+        case 0x05: regs[d].m_float = regs[a].m_float + regs[b].m_float; break;
+        case 0x06: regs[d].m_float = regs[a].m_float - regs[b].m_float; break;
+        case 0x07: regs[d].m_float = regs[a].m_float * regs[b].m_float; break;
+        case 0x08: regs[d].m_float = regs[a].m_float / regs[b].m_float; break;
+        case 0x09:
+        case 0x0b: regs[d].m_u64 = constants[regs[a].m_i64]; break;
+        case 0x0a: regs[d].m_u32 = (uint32_t)constants[regs[a].m_i64]; break;
+        case 0x0c: regs[d].m_u64 = b << 8 | a; break;
+        case 0x0d: regs[d].m_u64 = *(const uint32_t *)regs[a].m_ptr; break;
+        case 0x0e: regs[d].m_u32 = *(const uint32_t *)regs[a].m_ptr; break;
+        case 0x0f:
+        case 0x50:
+        case 0x51: regs[d].m_u64 = *(const uint64_t *)regs[a].m_ptr; break;
+        case 0x10: {
+            const uint64_t v = regs[b].m_u64;
+            *(uint64_t *)regs[a].m_ptr = v;
+            regs[d].m_u64 = v;
+            break;
+        }
+        case 0x11: {
+            const uint32_t v = regs[b].m_u32;
+            *(uint32_t *)regs[a].m_ptr = v;
+            regs[d].m_u32 = v;
+            break;
+        }
+        case 0x12:
+            *(uint64_t *)regs[a].m_ptr = regs[b].m_u64;
+            regs[d].m_u64 = regs[b].m_u64;
+            break;
+        case 0x13:
+        case 0x14:
+        case 0x15: {
+            const uint64_t *p = sub_0bc46b0((uint32_t)constants[a]);
+            if (p) {
+                regs[d].m_u64 = *p;
+            } else {
+                sub_0bbbc90("Script load symbol failed with hashid 0x%08x ('%s')!\n", (uint32_t)constants[a], "");
+                sub_0bedd70("Script load symbol failed with hashid 0x%08x ('%s')!\n", (uint32_t)constants[a], "");
+                regs[d].m_ptr = (void *)&sub_0bc3b40;
+            }
+            break;
+        }
+        case 0x16:
+        case 0x18:
+        case 0x43: regs[d].m_u64 = regs[a].m_u64; break;
+        case 0x17: regs[d].m_u32 = regs[a].m_u32; break;
+        case 0x19: regs[d].m_i64 = (int32_t)regs[d].m_float; break;    // reads dst, not a
+        case 0x1a: regs[d].m_float = (float)regs[d].m_i32; break;      // reads dst, not a
+        case 0x1b: {
+            auto callee=(const Unk_ScriptLambda*)regs[a].m_ptr;
+            if ((const void*)callee==(const void*)&sub_0bc3b40) {
+                sub_0bbbc90("Unable to call defun (check TTY for load symbol failed) - is it defined in a .dc file that is (include)d?  Use (load-relative) instead.\n");
+                regs[d].m_u64=0;
+                break;
+            }
+            auto child=AllocFrame();
+            if (!child) {
+                RECON_ASSERTF(child,"pNewFrame",kFile,"ExecuteScriptCode",1324,"*** DC STACK OVERFLOW ***");
+                pResult->m_u64=0;
+                return nullptr;
+            }
+            child->m_pParent=frame;
+            SetupFrame(child,d,callee,b,regs+24);
+            frame=child;
+            break;
+        }
+        case 0x1c: {
+            auto fn=(Unk_ScriptNativeFn)regs[a].m_ptr;
+            if (!fn) break;
+            Unk_ScriptValue args[41]={};
+            // The outgoing register window is 16 values. The native scratch
+            // array reserves 40, plus one preceding state slot. The image
+            // copies 40 from regs+24, extending beyond this frame. Keep
+            // the 24 out-of-frame words zero in this reconstruction.
+            memcpy(args+1,regs+24,16*sizeof(Unk_ScriptValue));
+            (void)__rdtsc();
+            regs[d]=fn(b,args+1,(const void*)fn);
+            (void)__rdtsc();
+            uint64_t action=pStatus && *pStatus ? 2 : args[0].m_u64;
+            if (action==1 || action==2) {
+                pResult->m_u64=0;
+                if (action==1) return frame;
+                FreeFrameChain(frame);
+                return nullptr;
+            }
+            break;
+        }
+        case 0x1d: regs[d].m_i64 = regs[a].m_i64 == regs[b].m_i64; break;
+        case 0x1e: regs[d].m_i64 = regs[a].m_i64 > regs[b].m_i64 ? -1 : 0; break;
+        case 0x1f: regs[d].m_i64 = regs[a].m_i64 >= regs[b].m_i64 ? -1 : 0; break;
+        case 0x20: regs[d].m_i64 = regs[a].m_i64 < regs[b].m_i64 ? -1 : 0; break;
+        case 0x21: regs[d].m_i64 = regs[a].m_i64 <= regs[b].m_i64 ? -1 : 0; break;
+        case 0x22: regs[d].m_float = regs[a].m_float == regs[b].m_float ? 1.0f : 0.0f; break;
+        case 0x23: regs[d].m_i64 = regs[a].m_float > regs[b].m_float ? -1 : 0; break;
+        case 0x24: regs[d].m_i64 = regs[a].m_float >= regs[b].m_float ? -1 : 0; break;
+        case 0x25: regs[d].m_i64 = regs[a].m_float < regs[b].m_float ? -1 : 0; break;
+        case 0x26: regs[d].m_i64 = regs[a].m_float <= regs[b].m_float ? -1 : 0; break;
+        case 0x27: regs[d].m_i64 = regs[a].m_i64 % regs[b].m_i64; break;
+        case 0x28: regs[d].m_float = fmodf(regs[a].m_float, regs[b].m_float); break;
+        case 0x29: regs[d].m_i64 = regs[a].m_i64 > 0 ? regs[a].m_i64 : -regs[a].m_i64; break;
+        case 0x2a: regs[d].m_float = __builtin_fabsf(regs[a].m_float); break;
+        case 0x2d: frame->m_pc=(b<<8)|d; break;
+        case 0x2e: if (regs[a].m_i64) frame->m_pc=(b<<8)|d; break;
+        case 0x2f: if (!regs[a].m_i64) frame->m_pc=(b<<8)|d; break;
+        case 0x30: regs[d].m_i64 = regs[a].m_i64 == 0 ? -1 : 0; break;
+        case 0x31: regs[d].m_u64 = regs[b].m_u64 & regs[a].m_u64; break;
+        case 0x32: regs[d].m_u64 = ~regs[a].m_u64; break;
+        case 0x33: regs[d].m_u64 = regs[b].m_u64 | regs[a].m_u64; break;
+        case 0x34: regs[d].m_u64 = regs[b].m_u64 ^ regs[a].m_u64; break;
+        case 0x35: regs[d].m_u64 = ~(regs[b].m_u64 | regs[a].m_u64); break;
+        case 0x36: regs[d].m_i64 = -(int64_t)(regs[a].m_i64 != 0 && regs[b].m_i64 != 0); break;
+        case 0x37: regs[d].m_i64 = -(int64_t)(regs[a].m_i64 != 0 || regs[b].m_i64 != 0); break;
+        case 0x38: regs[d].m_i64 = -regs[a].m_i64; break;
+        case 0x39: regs[d].m_float = -regs[a].m_float; break;
+        case 0x3a: regs[d].m_i64 = frame->m_argc; break;
+        case 0x3b: regs[d].m_i64 = regs[a].m_i64 + (int64_t)b; break;
+        case 0x3c: regs[d].m_i64 = regs[a].m_i64 - (int64_t)b; break;
+        case 0x3d: regs[d].m_i64 = regs[a].m_i64 * (int64_t)b; break;
+        case 0x3e: regs[d].m_i64 = regs[a].m_i64 / (int64_t)b; break;
+        case 0x3f: regs[d].m_i64 = *(const int32_t *)&constants[a]; break;
+        case 0x40: regs[d].m_u32 = *(const uint32_t *)&constants[a]; break;
+        case 0x41:
+        case 0x49:
+        case 0x4a: regs[d].m_u64 = constants[a]; break;
+        case 0x42: {
+            const int64_t shift = regs[b].m_i64;
+            regs[d].m_i64 = shift >= 0 ? (int64_t)(regs[a].m_u64 << (shift & 63)) : regs[a].m_i64 >> ((0u-uint64_t(shift)) & 63);
+            break;
+        }
+        case 0x44: regs[d].m_u64 = *(const uint32_t *)&constants[a]; break;
+        case 0x45: regs[d].m_i64 = *(const int8_t *)&constants[a]; break;
+        case 0x46: regs[d].m_u64 = *(const uint8_t *)&constants[a]; break;
+        case 0x47: regs[d].m_i64 = *(const int16_t *)&constants[a]; break;
+        case 0x48: regs[d].m_u64 = *(const uint16_t *)&constants[a]; break;
+        case 0x4b: regs[d].m_i64 = *(const int8_t *)regs[a].m_ptr; break;
+        case 0x4c: regs[d].m_u64 = *(const uint8_t *)regs[a].m_ptr; break;
+        case 0x4d: regs[d].m_i64 = *(const int16_t *)regs[a].m_ptr; break;
+        case 0x4e: regs[d].m_u64 = *(const uint16_t *)regs[a].m_ptr; break;
+        case 0x4f: regs[d].m_i64 = *(const int32_t *)regs[a].m_ptr; break;
+        default:
+            sub_0bbbc90("Eval: Unknown opcode '0x%x' encountered!\n",instr.m_op);
+            frame=sub_0bbdaf0(frame,pResult);
+            break;
+        }
+    }
+    return nullptr;
 }

@@ -12,11 +12,7 @@
 // and function), m_armIndex, kLeftArm, kRightArm, shoulderOffset, elbowOffset, wristOffset,
 // qq, oldQQ (assert text).  Everything else is a placeholder; roles are INFERRED.
 //
-// Not reconstructed (claims released, see the report): 0xa09980 (2464 bytes, 'Apply', a
-// two-handed prop IK over both chains), 0xa0a320 (setup of the arm rig: joint tree + jacobian
-// IK goals), 0xa0a450 (its relocate) and 0xa0a580 (771 bytes, jacobian solve of the rig).
-// They need the jacobian-ik.cpp (TU 1129) and the second joint-chain.cpp class (vtable
-// 0x14eb760) layouts, which are not reconstructed.
+// Rig setup and solve added by pending5.
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
@@ -49,7 +45,7 @@ Unk_ArmIkChain::Unk_ArmIkChain()
     m_type = 3;
 }
 
-// @func 0x00a08a90
+// @func 0x00a08a90 sym=_ZN14Unk_ArmIkChain4InitEP7Processabb
 // Builds the chain from the shoulder (or the shared root joint) to the wrist (or the end
 // joint), then caches the chain index of each of the five arm joints.
 bool Unk_ArmIkChain::Init(Process* pObj, int8_t armIndex, bool fromRoot, bool toProp)
@@ -309,7 +305,170 @@ void Unk_ArmIk_14eb548::sub_0a09930(intptr_t delta, uintptr_t lo, uintptr_t hi)
 // @func 0x00a0a8c0 sym=_ZN9Unk_ArmIkD0Ev
 // @func 0x00a0a900 sym=_ZN17Unk_ArmIk_14eb548D2Ev
 // @func 0x00a0a930 sym=_ZN17Unk_ArmIk_14eb548D0Ev
-// @func 0x00a0a970 sym=_ZN14Unk_ArmIkChain4InitEP7Process
 // @func 0x00a0a9f0 sym=_ZN14Unk_ArmIkChainD2Ev
 // @func 0x00a0aa00 sym=_ZN14Unk_ArmIkChainD0Ev
+#include "unk/msg.h"
+
+static bool ArmFinite3(const Unk_Vec4& v)
+{
+    __m128 mask=_mm_castsi128_ps(_mm_set1_epi32(0x7f800000));
+    return !(_mm_movemask_ps(_mm_cmpeq_ps(_mm_and_ps(v.m,mask),mask))&7);
+}
+
+static const Locator& ArmLocator(Unk_JointChainBase* chain,int joint)
+{
+    return *(const Locator*)sub_0a17480(chain,joint);
+}
+
+
+// @func 0x00a09980
+bool sub_0a09980(Unk_ArmIk* self,void*,uint32_t arm,uint32_t skipOnFailure,float,float weight)
+{
+    if(weight==0)return false;
+    float t=3*weight*weight-2*weight*weight*weight;
+    if(t<=0)return false;
+    ScopedTempAllocator temp("",0,"");
+    for(auto& chain:self->m_chain)sub_0a17d80(&chain);
+    auto right=&self->m_chain[arm];
+    auto left=&self->m_chain[!arm];
+    auto& rw=ArmLocator(right,right->m_joints[3]);
+    auto& lw=ArmLocator(left,left->m_joints[3]);
+    auto& rp=ArmLocator(right,right->m_joints[4]);
+    auto& lp=ArmLocator(left,left->m_joints[4]);
+    RECON_ASSERT(ArmFinite3(rw.m_pos),"IsFinite(rightWristLoc.GetTranslation())",ARMIK_FILE,"Apply",0x165);
+    RECON_ASSERT(ArmFinite3(lw.m_pos),"IsFinite(leftWristLoc.GetTranslation())",ARMIK_FILE,"Apply",0x166);
+    RECON_ASSERT(ArmFinite3(rp.m_pos),"IsFinite(rightPropLoc.GetTranslation())",ARMIK_FILE,"Apply",0x167);
+    RECON_ASSERT(ArmFinite3(lp.m_pos),"IsFinite(leftPropLoc.GetTranslation())",ARMIK_FILE,"Apply",0x168);
+
+    // Transport the offhand wrist from its prop frame to the other prop.
+    __m128 delta=UnkQ_Mul(rp.m_rot.m,UnkQ_Conj(lp.m_rot.m));
+    __m128 q=UnkQ_Mul(delta,lw.m_rot.m);
+    Unk_Mat44 finalLocator;
+    for(int i=0;i<3;i++) {
+        __m128 axis=_mm_setr_ps(i==0,i==1,i==2,0);
+        __m128 row=UnkQ_Rotate(q,axis);
+        finalLocator.row[i]=_mm_mul_ps(row,UnkV_RsqrtNR(UnkV_Dot3(row,row)));
+    }
+    finalLocator.row[3]=_mm_add_ps(rp.m_pos.m,UnkQ_Rotate(delta,_mm_sub_ps(lw.m_pos.m,lp.m_pos.m)));
+    Unk_Vec4 rotation;
+    sub_0cd1060(&rotation,finalLocator);
+    Unk_ArmIkRequest request;
+    request.m_pChain=left;
+    request.m_target=finalLocator.row[3];
+    request.m_blend=t;
+    request.m_34=false;
+    RECON_ASSERT(ArmFinite3(request.m_target),"IsFinite(finalLocator.GetTranslation())",ARMIK_FILE,"Apply",0x17e);
+    bool solved=false;
+    if(t>0) {
+        solved=SolveArmIk(&request);
+        if(solved||uint8_t(skipOnFailure)!=1) {
+            __m128 wrist=ArmLocator(left,left->m_joints[3]).m_rot.m;
+            __m128 change=UnkQ_Mul(UnkQ_Conj(wrist),rotation.m);
+            change=_mm_mul_ps(change,UnkV_RsqrtNR(UnkV_Dot4(change,change)));
+            auto blend=sub_0cd19b0(Unk_Vec4(_mm_setr_ps(0,0,0,1)),Unk_Vec4(change),Unk_Vec4(_mm_set1_ps(t)));
+            sub_0a18c10(left,left->m_joints[3],blend,true);
+        }
+    }
+    for(auto& chain:self->m_chain)sub_0a180d0(&chain,true);
+    return solved;
+}
+
+void sub_0a10830(Unk_JacobianIk*,Unk_JointChainBase*,void*,uint32_t,int,const void*);
+struct Unk_IkSolveResult { uint32_t stopped,steps; float error; };
+Unk_IkSolveResult sub_0a0e740(void*,void*);
+struct Unk_ArmIkRig {
+    Unk_JointChain_14eb760 tree;
+    Unk_JacobianIk solver;
+    Unk_ArmIkRig(Process*,uint32_t);
+};
+static_assert(offsetof(Unk_ArmIkRig,solver)==0x48,"arm rig solver");
+
+
+// @func 0x00a0a320
+Unk_ArmIkRig::Unk_ArmIkRig(Process* owner,uint32_t limits)
+{
+    tree.vf_68(owner,0xb5afab6e,2,0x05fc3888,0xa7479ec2);
+    sub_0a169a0(&tree,limits);
+    struct Record { uint32_t name,kind; uint64_t pad; Locator offset; bool enabled; };
+    static_assert(sizeof(Record)==64,"effector record");
+    Record goals[4];
+    for(int i=0;i<4;i++) {
+        goals[i].name=i<2?0x05fc3888:0xa7479ec2;
+        goals[i].kind=i&1?1:2;
+        goals[i].offset=Locator(_mm_setzero_ps(),_mm_setr_ps(0,0,0,1));
+        goals[i].enabled=true;
+    }
+    sub_0a10830(&solver,&tree,nullptr,0xb5afab6e,4,goals);
+}
+
+
+// @func 0x00a0a450
+void sub_0a0a450(Unk_ArmIkRig* rig,intptr_t delta,uintptr_t lo,uintptr_t hi)
+{
+    rig->solver.sub_0a10ef0(delta,lo,hi);
+    rig->tree.Unk_JointChain_14eb760::vf_18(delta,lo,hi);
+}
+
+
+// @func 0x00a0a580
+bool sub_0a0a580(Unk_ArmIk_14eb548* self,void* context,uint32_t arm,bool skip,
+                  float time,float weight,float ratio)
+{
+    if(ratio<0.01f||ratio>0.99f)return sub_0a09980(self,context,arm,skip,time,weight);
+    if(weight==0)return false;
+    float t=3*weight*weight-2*weight*weight*weight;
+    if(t<=0)return false;
+    ScopedTempAllocator temp("",0,"");
+    auto rig=self->m_pRig;
+    auto chain=&rig->tree;
+    sub_0a17d80((Unk_JointChain*)chain);
+    sub_0a16ed0(chain,false);
+    Unk_JacobianIkRequest req;
+    req.sub_0a0e260();
+    req.m_00=(uintptr_t)chain;
+    req.m_08=(uintptr_t)&rig->solver;
+    req.m_10=0;
+    req.m_420=1;
+    req.m_424[0]=0.001f;
+    req.m_424[2]=0.5f;
+    req.m_424[3]=0;
+    req.m_434=false;
+    req.m_435=true;
+    req.m_438=nullptr;
+    int right=sub_0a17200(chain,0x05fc3888);
+    int left=sub_0a17200(chain,0xa7479ec2);
+    Unk_Vec4 f(_mm_set1_ps(arm?1-ratio:ratio));
+    for(unsigned i=0;i<200;i++) {
+        auto& a=ArmLocator(chain,right);
+        auto& b=ArmLocator(chain,left);
+        Unk_Vec4 pos(_mm_add_ps(a.m_pos.m,_mm_mul_ps(f.m,_mm_sub_ps(b.m_pos.m,a.m_pos.m))));
+        auto rot=sub_0cd19b0(a.m_rot,b.m_rot,f);
+        for(int j=0;j<4;j+=2) {
+            req.m_goals[j].SetGoalRotation(rot,false);
+            req.m_goals[j+1].SetGoalPosition(pos,false);
+        }
+        if(sub_0a0e740(&req,nullptr).error<0.005f)break;
+    }
+    sub_0a182a0((Unk_JointChain*)chain,true,t);
+    return true;
+}
+
+Unk_ArmIkChain::~Unk_ArmIkChain() = default;
+
+Unk_ArmIk_14eb548::~Unk_ArmIk_14eb548() = default;
+
+// @func 0x00a0a970 sym=_ZN14Unk_ArmIkChain4InitEP7Process
+bool Unk_ArmIkChain::Init(Process* pObj)
+{
+    RECON_ASSERTF(false, "false", ".\\ndlib/anim/armik.h", "Init", 0x32,
+                  "this variant of Init() it not intended to be used for ArmIkChain");
+    return Unk_JointChain::Init(pObj);
+}
+
 // @func 0x00a0aa20 sym=_ZN14Unk_ArmIkChain4InitEP7Processjj
+bool Unk_ArmIkChain::Init(Process* pObj, uint32_t startJoint, uint32_t endJoint)
+{
+    RECON_ASSERTF(false, "false", ".\\ndlib/anim/armik.h", "Init", 0x33,
+                  "this variant of Init() it not intended to be used for ArmIkChain");
+    return Unk_JointChain::Init(pObj, startJoint, endJoint);
+}

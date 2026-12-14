@@ -5,16 +5,12 @@
 // object (vtable 0x14eb638, one relocate slot) holding the joint -> limit map of joint-limits.cpp,
 // its end effectors and joints, and a work state with per-joint arrays.  The solve itself (a
 // damped least-squares step over a jacobian matrix, JacobianDampedLeastSquares and
-// CreateJacobianMatrix [N]) is not reconstructed.  Layouts: unk/anim-layer.h (jacobian-ik section).
+// CreateJacobianMatrix [N]) is reconstructed below.  Layouts: unk/anim-layer.h (jacobian-ik section).
 //
 // Names with image evidence (assert function names): SetGoalPosition, SetGoalRotation, Init,
 // SetEndEffectorEnabled.  Other names are placeholders; roles INFERRED.
 //
-// Not reconstructed (large numeric code whose matrix layouts are not known yet):
-// 0xa0dc00 (1604 bytes), 0xa0e740 (3419), JacobianDampedLeastSquares 0xa0f4a0 (2523),
-// CreateJacobianMatrix 0xa0fe80 (2130), 0xa10830 (1644, solver setup from a joint chain) and
-// 0xa11010 (debug print whose three register arguments are never read, so its signature is
-// UNRESOLVED).
+// Remaining solver routines and matrix interface reconstructed below by pending5.
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
@@ -325,4 +321,420 @@ void sub_0a110e0()
 // Empty; no direct callers.  Arguments UNRESOLVED.
 void sub_0a110f0()
 {
+}
+#include "unk/msg.h"
+#include <math.h>
+
+struct Unk_JointLimitMap {
+    int16_t* m_joints;
+    int16_t* m_limits;
+    int32_t m_count;
+};
+struct Unk_JointLimits;
+void sub_0a12260(Unk_JointLimitMap*,int);
+void sub_0a156e0(Unk_JointLimits*,Unk_JointChain*,const Unk_JointLimitMap*);
+Locator GetRawJointLocWs(Unk_JointChainBase*,int);
+int sub_0007af0(char*,const char*,...);
+float sub_1085fb0(float,int,int);
+
+struct Unk_IkMatrix {
+    float* elems;
+    int16_t rows,cols;
+    int count() const { return rows*cols; }
+    float& at(int i,int j) const { return elems[i*cols+j]; }
+};
+
+
+using Matrix = Unk_IkMatrix;
+void sub_0a112e0(Matrix*,int,int);
+void sub_0a11330(Matrix*,const Matrix*);
+void sub_0a113a0(Matrix*);
+float sub_0a11580(const Matrix*,int,int);
+void sub_0a115a0(Matrix*,int,int,float);
+void sub_0a115c0(const Matrix*,Matrix*);
+void sub_0a11650(Matrix*,float);
+void sub_0a11690(Matrix*);
+void sub_0a11ef0(Matrix*,const Matrix*,const Matrix*);
+
+using Vec = __m128;
+using Chain = Unk_JointChainBase;
+using Ik = Unk_JacobianIk;
+using Goal = Unk_JacobianIkGoal;
+using Effector = Unk_JacobianIkEffector;
+struct Unk_IkDof {
+    uint32_t name;
+    int16_t joint;
+    int32_t axis,kind;
+    float weight;
+    uint32_t mask;
+};
+struct Unk_IkSolveResult { uint32_t stopped,steps; float error; };
+
+namespace {
+Vec basis(int i)
+{
+    Vec v=_mm_setzero_ps();
+    if ((unsigned)i<3) v[i]=1;
+    return v;
+}
+int indexOf(const Effector& e) { return (int16_t)e.pad_04; }
+Locator offsetOf(const Effector& e) { return *(const Locator*)((const uint8_t*)&e+16); }
+int enabled(Ik* ik,const char* func,int line)
+{
+    int n=0;
+    for (unsigned i=0; i<ik->m_38; ++i) n+=ik->m_30[i].m_enabled;
+    RECON_ASSERTF(n>0,"numEnabledEndEffectors > 0",s_file,func,line,
+                  "We don't support zero number end-effectors yet, do we really need that?");
+    return n;
+}
+void checkGoal(const Goal& goal,const Effector& e,const char* func,int line)
+{
+    const char* text="the order of goals and the order of end-effectors must match! goal:%d, end-effector:%d";
+    if (goal.m_type==2 || goal.m_type==4) {
+        RECON_ASSERTF(e.m_08==2 || e.m_08==4,
+                      "eachEntry.endEffectorGoalType == IkGoal::kRotation || eachEntry.endEffectorGoalType == IkGoal::kLookDir",
+                      s_file,func,line,text,goal.m_type,e.m_08);
+    } else {
+        RECON_ASSERTF((uint32_t)e.m_08==goal.m_type,"eachEntry.endEffectorGoalType == goal.GetGoalType()",
+                      s_file,func,line+2,text,goal.m_type,e.m_08);
+    }
+}
+}
+
+// @func 0x00a0dc00
+Unk_Vec4 sub_0a0dc00(const Goal* goal,const Locator& loc,float maxDistance)
+{
+    Vec result=_mm_setzero_ps(), q=_mm_set_ps(1,0,0,0);
+    switch (goal->m_type) {
+    case 1: {
+        result=goal->m_10.m-loc.m_pos.m;
+        float sq=UnkV_Dot3(result,result)[0];
+        if (sq>maxDistance*maxDistance) result*=_mm_set1_ps(maxDistance/sqrtf(sq));
+        break;
+    }
+    case 2:
+        q=UnkQ_Mul(goal->m_10.m,UnkQ_Conj(loc.m_rot.m));
+        break;
+    case 3: {
+        Vec from=_mm_setzero_ps();
+        if ((unsigned)goal->m_30<4) {
+            from=UnkQ_Rotate(loc.m_rot.m,basis(1+(goal->m_30>>1)));
+            if (goal->m_30&1) from=_mm_setzero_ps()-from;
+        }
+        Vec to=goal->m_10.m-loc.m_pos.m;
+        q=sub_0cd1ad0(_mm_blend_ps(from,_mm_setzero_ps(),8),_mm_blend_ps(to,_mm_setzero_ps(),8)).m;
+        break;
+    }
+    case 4: {
+        Vec from=UnkQ_Rotate(loc.m_rot.m,goal->m_20.m), to=goal->m_10.m;
+        float d=UnkV_Dot3(from,to)[0];
+        if (d<0.999999f) {
+            Vec c=_mm_permute_ps(from*_mm_permute_ps(to,9)-to*_mm_permute_ps(from,9),9);
+            float len=UnkV_SafeSqrt(UnkV_Dot3(c,c))[0];
+            if (len>1e-5f) {
+                q=c*_mm_set1_ps(sqrtf((1-d)*0.5f)/len);
+                q=_mm_blend_ps(q,_mm_set1_ps(d>-1 ? sqrtf((1+d)*0.5f) : 0),8);
+            } else if (d<0) q=basis(1);
+        }
+        break;
+    }
+    }
+    if (goal->m_type-2<3) {
+        auto sq=UnkV_Dot3(q,q);
+        float angle=2*atan2f(UnkV_SafeSqrt(sq)[0],q[3]);
+        if (angle>3.14159274f) angle-=6.28318548f;
+        angle=angle>0.05f ? 0.05f : (angle<-0.05f ? -0.05f : angle);
+        auto axis=sq[0]>1e-30f ? q*UnkV_RsqrtNR(sq) : basis(0);
+        result=axis*_mm_set1_ps(angle);
+    }
+    return result*_mm_set1_ps(goal->m_34);
+}
+
+// @func 0x00a0fe80
+Matrix* CreateJacobianMatrix(Ik* ik,const Goal* goals,Chain* chain)
+{
+    const char* func="CreateJacobianMatrix";
+    RECON_ASSERT((int)ik->m_38<=16,"m_numEndEffectors <= JacobianIkInstance::kMaxNumGoals",s_file,func,0x3f8);
+    int n=enabled(ik,func,0x3ff);
+    auto* out=new Matrix;
+    sub_0a112e0(out,3*n,ik->m_28);
+    int row=0;
+    for (unsigned i=0; i<ik->m_38; ++i) {
+        auto& e=ik->m_30[i];
+        if (!e.m_enabled) continue;
+        auto loc=GetRawJointLocWs(chain,indexOf(e));
+        RECON_ASSERT(i<16,"e < JacobianIkInstance::kMaxNumGoals",s_file,func,0x413);
+        auto& goal=goals[i];
+        checkGoal(goal,e,func,0x416);
+        for (int j=0; j<ik->m_28; ++j) {
+            auto& dof=((Unk_IkDof*)ik->m_20)[j];
+            Vec value=_mm_setzero_ps();
+            if (dof.mask&(1u<<i)) {
+                auto joint=GetRawJointLocWs(chain,dof.joint);
+                auto axis=UnkQ_Rotate(joint.m_rot.m,basis(dof.axis));
+                auto deriv=goal.sub_0a0db90(nullptr,ik->m_4c,axis,dof.kind,joint.m_pos,loc.m_pos);
+                value=deriv.m*_mm_set1_ps(dof.weight);
+            }
+            for (int k=0; k<3; ++k) sub_0a115a0(out,row*3+k,j,value[k]);
+        }
+        ++row;
+    }
+    return out;
+}
+
+// @func 0x00a0f4a0
+bool JacobianDampedLeastSquares(Chain* chain,Ik* ik,const Goal* goals,float* output,float* error,float threshold)
+{
+    ScopedTempAllocator temp("",0,"");
+    const char* func="JacobianDampedLeastSquares";
+    int n=enabled(ik,func,0x273);
+    auto* j=CreateJacobianMatrix(ik,goals,chain);
+    Matrix transposed,rhs;
+    sub_0a112e0(&transposed,j->cols,j->rows);
+    sub_0a115c0(j,&transposed);
+    sub_0a112e0(&rhs,3*n,1);
+    float sum=0;
+    int count=0;
+    for (unsigned i=0; i<ik->m_38; ++i) {
+        auto& e=ik->m_30[i];
+        if (!e.m_enabled) continue;
+        auto loc=GetRawJointLocWs(chain,indexOf(e));
+        auto offset=offsetOf(e);
+        loc.m_pos.m+=UnkQ_Rotate(loc.m_rot.m,offset.m_pos.m);
+        loc.m_rot=UnkQ_Mul(loc.m_rot.m,offset.m_rot.m);
+        RECON_ASSERT(i<16,"iEndEffector < JacobianIkInstance::kMaxNumGoals",s_file,func,0x289);
+        checkGoal(goals[i],e,func,0x28d);
+        Vec v=sub_0a0dc00(&goals[i],loc,0.05f).m;
+        for (int k=0; k<3; ++k) sub_0a115a0(&rhs,3*count+k,0,v[k]);
+        sum+=UnkV_Dot3(v,v)[0];
+        ++count;
+    }
+    RECON_ASSERT(count==n,"count == numEnabledEndEffectors",s_file,func,0x29a);
+    bool solve=!(threshold*threshold>sum);
+    if (solve) {
+        *error=sum;
+        Matrix product,damped,augmented,solution,result;
+        sub_0a112e0(&product,j->rows,transposed.cols);
+        sub_0a11ef0(&product,j,&transposed);
+        sub_0a11330(&damped,&product);
+        sub_0a11650(&damped,0.25f);
+        sub_0a112e0(&augmented,damped.rows,damped.cols+1);
+        for (int i=0; i<damped.rows; ++i) {
+            for (int k=0; k<damped.cols; ++k)
+                sub_0a115a0(&augmented,i,k,sub_0a11580(&damped,i,k));
+            sub_0a115a0(&augmented,i,damped.cols,sub_0a11580(&rhs,i,0));
+        }
+        sub_0a11690(&augmented);
+        sub_0a112e0(&solution,n*3,1);
+        for (int i=0; i<n*3; ++i) sub_0a115a0(&solution,i,0,sub_0a11580(&augmented,i,augmented.cols-1));
+        sub_0a112e0(&result,transposed.rows,1);
+        sub_0a11ef0(&result,&transposed,&solution);
+        for (int i=0; i<transposed.rows; ++i) output[i]=sub_0a11580(&result,i,0);
+        sub_0a113a0(&result);
+        sub_0a113a0(&solution);
+        sub_0a113a0(&augmented);
+        sub_0a113a0(&damped);
+        sub_0a113a0(&product);
+    }
+    sub_0a113a0(&rhs);
+    sub_0a113a0(&transposed);
+    return solve;
+}
+
+
+// @func 0x00a10830
+void sub_0a10830(Ik* ik,Chain* chain,void*,uint32_t firstName,int count,const void* records)
+{
+    auto* limits=(Unk_JointLimitDefs*)sub_0a170e0(chain);
+    int first=sub_0a17200(chain,firstName);
+    if (first<0) {
+        ik->m_50=false;
+        return;
+    }
+    ik->m_38=count;
+    ik->m_30=new Effector[count];
+    for (int i=0; i<count; ++i) {
+        auto* p=(const uint8_t*)records+0x40*i;
+        auto& e=ik->m_30[i];
+        e.m_00=*(const uint32_t*)p;
+        *(int16_t*)&e.pad_04=sub_0a17200(chain,e.m_00);
+        e.m_08=*(const int32_t*)(p+4);
+        memcpy((uint8_t*)&e+16,p+16,32);
+        e.m_enabled=p[0x30];
+    }
+    ik->m_28=ik->m_48=0;
+    auto* map=(Unk_JointLimitMap*)ik->m_08;
+    for (int pass=0; pass<2; ++pass) {
+        int jointIndex=0, dofIndex=0;
+        for (int j=first; j<chain->m_numJoints; ++j) {
+            uint32_t name=sub_0a16e20(chain,j);
+            int k=-1;
+            const Unk_JointLimitDef* limit=nullptr;
+            if (limits) {
+                for (k=0; k<limits->m_count; ++k)
+                    if (limits->m_pDefs[k].m_jointName==name) {
+                        limit=&limits->m_pDefs[k];
+                        break;
+                    }
+            }
+            unsigned e=0;
+            while (e<ik->m_38 && !sub_0a17310(chain,j,indexOf(ik->m_30[e]))) ++e;
+            if (e==ik->m_38) continue;
+            unsigned mask=limit ? limit->pad_04[0]&63 : 7;
+            if (!mask) continue;
+            for (int axis=0; axis<6; ++axis) {
+                if (!(mask&(1u<<axis))) continue;
+                if (pass) {
+                    auto& d=((Unk_IkDof*)ik->m_20)[dofIndex];
+                    d.name=name;
+                    d.joint=j;
+                    d.axis=axis%3;
+                    d.kind=axis/3;
+                    d.weight=limit ? *(const float*)(limit->pad_20+0x1c) : 1;
+                }
+                ++dofIndex;
+            }
+            if (pass) {
+                auto& entry=ik->m_40[jointIndex];
+                entry.m_00=j;
+                entry.m_04=name;
+                map->m_joints[jointIndex]=j;
+                map->m_limits[jointIndex]=k;
+            }
+            ++jointIndex;
+        }
+        if (!pass) {
+            ik->m_28=dofIndex;
+            ik->m_48=jointIndex;
+            ik->m_20=(uint8_t*)new Unk_IkDof[dofIndex];
+            ik->m_40=new Unk_JacobianIkJoint[jointIndex];
+            ik->sub_0a10ea0();
+            sub_0a12260(map,jointIndex);
+        }
+    }
+    for (int j=0; j<ik->m_28; ++j) {
+        auto& dof=((Unk_IkDof*)ik->m_20)[j];
+        dof.mask=0;
+        for (unsigned i=0; i<ik->m_38; ++i)
+            if (sub_0a17310(chain,dof.joint,indexOf(ik->m_30[i]))) dof.mask|=1u<<i;
+    }
+    ik->m_50=true;
+}
+
+
+// @func 0x00a0e740
+Unk_IkSolveResult sub_0a0e740(void* data,void* work)
+{
+    auto& req=*(Unk_JacobianIkRequest*)data;
+    auto* ik=(Ik*)req.m_08;
+    auto* chain=(Chain*)req.m_00;
+    auto* state=(Unk_JacobianIkState*)work;
+    Unk_IkSolveResult result={};
+    if (!ik->m_50) return result;
+    ScopedTempAllocator temp("",0,"");
+    auto* initial=new Locator[chain->m_numJoints];
+    auto* weights=new float[chain->m_numJoints];
+    auto* changes=new float[ik->m_28];
+    auto* totals=new float[ik->m_28]();
+    for (int j=0; j<chain->m_numJoints; ++j) weights[j]=req.m_424[2];
+    auto* defs=(Unk_JointLimitDefs*)req.m_438;
+    if (defs) {
+        for (int i=0; i<defs->m_count; ++i) {
+            auto& def=defs->m_pDefs[i];
+            int joint=sub_0a17200(chain,def.m_jointName);
+            if (joint<0) continue;
+            float w=weights[i] * *(float*)(def.pad_20+0x20);
+            weights[joint]=w>1 ? 1 : (w>0 ? w : 0);
+        }
+    }
+    if (state) state->sub_0a0e670();
+    auto identity=_mm_set_ps(1,0,0,0);
+    for (int i=0; i<ik->m_48; ++i) {
+        auto& entry=ik->m_40[i];
+        int j=entry.m_00;
+        initial[j]=*GetJointLocLs(chain,j);
+        auto w=_mm_set1_ps(weights[j]);
+        Locator delta(entry.m_10.m*w,sub_0cd19b0(identity,entry.m_20,w).m);
+        if (state) ((Locator*)state->m_18)[i]=Locator(entry.m_10.m,entry.m_20.m);
+        sub_0a18f60(chain,j,delta,true);
+    }
+    float maxAngle=req.m_424[3]*0.017453292f;
+    for (; (int)result.steps<(int)req.m_420; ++result.steps) {
+        UpdateAllJointLocsWs(chain);
+        if (!JacobianDampedLeastSquares(chain,ik,req.m_goals,changes,&result.error,req.m_424[0])) {
+            result.stopped=1;
+            break;
+        }
+        for (int i=0; i<ik->m_28; ++i) {
+            auto& dof=((Unk_IkDof*)ik->m_20)[i];
+            float value=changes[i];
+            if (dof.kind) {
+                if (state) state->m_38[i]+=value;
+                totals[i]+=value;
+                sub_0a18ec0(chain,dof.joint,basis(dof.axis)*_mm_set1_ps(value),false);
+            } else {
+                value*=0.5f;
+                float sum=totals[i]+value;
+                if (maxAngle>0 && __builtin_fabsf(sum)>maxAngle) {
+                    if (sum>0) value=maxAngle>totals[i] ? maxAngle-totals[i] : 0;
+                    if (sum<0) value=-maxAngle<totals[i] ? -maxAngle-totals[i] : 0;
+                }
+                if (!value) continue;
+                Vec q=identity;
+                if ((unsigned)dof.axis<3) {
+                    q[dof.axis]=sub_1085fb0(value,0,0);
+                    q[3]=sub_1085fb0(value,1,0);
+                }
+                totals[i]+=value;
+                if (state) state->m_38[i]+=value;
+                sub_0a18c10(chain,dof.joint,q,false);
+            }
+        }
+        chain->vf_30();
+        if (!req.m_434) {
+            if (req.m_10)
+                sub_0a156e0((Unk_JointLimits*)req.m_10,(Unk_JointChain*)chain,(Unk_JointLimitMap*)ik->m_08);
+            else if (defs) sub_0a199d0(chain,(Unk_JointChainLimitSel*)ik->m_08);
+        }
+    }
+    if (state) {
+        state->m_08.m_v[0]=req.m_420;
+        state->m_08.m_v[1]=result.steps;
+        memcpy(&state->m_08.m_v[2],&result.error,4);
+    }
+    UpdateAllJointLocsWs(chain);
+    if (ik->m_40) {
+        for (int i=0; i<ik->m_48; ++i) {
+            auto& entry=ik->m_40[i];
+            auto& start=initial[entry.m_00];
+            auto& now=*GetJointLocLs(chain,entry.m_00);
+            auto inv=UnkQ_Conj(start.m_rot.m);
+            entry.m_10=UnkQ_Rotate(inv,now.m_pos.m-start.m_pos.m);
+            entry.m_20=UnkQ_Mul(inv,now.m_rot.m);
+            if (state) {
+                ((Locator*)state->m_20)[i]=Locator(entry.m_10.m,entry.m_20.m);
+                ((Locator*)state->m_28)[i]=GetRawJointLocWs(chain,entry.m_00);
+            }
+        }
+    }
+    if (req.m_424[1]<1) {
+        for (int i=0; i<ik->m_48; ++i) {
+            int j=ik->m_40[i].m_00;
+            auto& start=initial[j];
+            auto& now=*GetJointLocLs(chain,j);
+            auto t=_mm_set1_ps(req.m_424[1]);
+            Locator loc(start.m_pos.m+(now.m_pos.m-start.m_pos.m)*t,sub_0cd19b0(start.m_rot,now.m_rot,t).m);
+            sub_0a19270(chain,j,loc,false);
+        }
+        chain->vf_30();
+    }
+    return result;
+}
+
+// @func 0x00a11010
+void sub_0a11010(const uint32_t* stats,void*,void*,void*,bool print)
+{
+    char buffer[64];
+    for (unsigned i=0; i<stats[0]; ++i)
+        if (print) sub_0007af0(buffer,"%s:%.2f","",(int32_t)stats[5]/300.0f);
 }

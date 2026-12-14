@@ -20,9 +20,6 @@
 // compiler emitted at the end of the TU (0x214800..0x214b10); they are defined here in address
 // order after the factories.
 //
-// Not reconstructed: 'sm-area-prob' CalcCost 0x213ba0 (calls sub_02392e0 with 13 arguments whose
-// stack-argument types are UNRESOLVED).  Its other slots are here.
-//
 // UNRESOLVED: the types of the path context members +0x10 / +0x18 / +0x20 (built by the planner),
 // what sub_02253c0 computes for 'path-x', the role of the empty slot +0x10.
 #include <stddef.h>
@@ -519,7 +516,48 @@ void Unk_SpcSmAreaProb::vf_00(const void* pParams)
     m_params = *p;
 }
 
-// CalcCost 0x213ba0: not reconstructed (see the file header).
+bool sub_084ccd0(Unk_SearchMap*,NavPolyHandle,Unk_SearchMapRegionBasicInfo**,Unk_SearchMapRegionSpuInfo**);
+// TU 266. Additional neighbor arrays and their element types are inferred.
+bool sub_02392e0(const Unk_NavPoly*,bool,bool,bool,Unk_NavPoly**,I32*,I32,
+                 void*,I32*,I32,void*,I32*,I32);
+
+
+// @func 0x00213ba0
+float Unk_SpcSmAreaProb::CalcCost(const Unk_SearchPost* pPost, void* pCtx)
+{
+    if (sub_084bc10())
+        return 1.0f;
+    const auto& handle = *(const NavPolyHandle*)&pPost->m_hPoly;
+    Unk_NavPoly* poly = sub_08991d0(&handle);
+    if (!poly)
+        return 1.0f;
+    auto group = Unk_NpcSearchCoordGroup(((const Unk_SpPathCtx*)pCtx)->m_pNpc);
+    if (!group)
+        return 1.0f;
+    auto map = sub_01d79b0(group);
+    if (!map || !sub_085c610(map))
+        return 1.0f;
+    Unk_SearchMapRegionBasicInfo* basic = nullptr;
+    Unk_SearchMapRegionSpuInfo* info = nullptr;
+    if (!sub_084ccd0(map,handle,&basic,&info) || !basic || !info)
+        return 1.0f;
+
+    float center = info->field_04;
+    I32 samples = info->field_08;
+    Unk_NavPoly* neighbors[16];
+    I32 count = 0;
+    sub_02392e0(poly,false,false,false,neighbors,&count,16,nullptr,nullptr,0,nullptr,nullptr,0);
+    float adjacent = 0.0f;
+    for (I32 i = 0; i < count; ++i) {
+        basic = nullptr;
+        info = nullptr;
+        if (sub_084ccd0(map,NavPolyHandle(neighbors[i]),&basic,&info)) {
+            adjacent += info->field_04;
+            samples += info->field_08;
+        }
+    }
+    return samples > 0 ? sub_0866810(Curve(),(adjacent+center)/samples)*m_params.m_scale : 0.0f;
+}
 
 // ---------------------------------------------------------------------------
 // sm-point-prob

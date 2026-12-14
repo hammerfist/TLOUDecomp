@@ -38,3 +38,28 @@ bool sub_09b32f0(void)
 {
     return g_1715211;
 }
+
+#include "unk/nd-tu-statics.h"
+// @func 0x009b3040 sym=_ZL11sub_09b3040PcmPKcz
+// @func 0x009b3100 sym=_ZL11sub_09b3100PKcibS0_z
+ND_TU_STATIC_HELPERS(sub_09b3040, sub_09b3100)
+
+#include <x86intrin.h>
+
+// @func 0x009b32e0
+void sub_09b32e0() { g_1715211=1; }
+
+// @func 0x009b3300
+float sub_09b3300() {
+    uint64_t ticks=__rdtsc()-g_17151f8;
+    return float(ticks/g_153d958)+float(ticks%g_153d958)/float(g_153d958);
+}
+
+// @func 0x009b33b0
+bool sub_09b33b0() {
+    if (!g_17152a2) return false;
+    g_17152a3=1;
+    while (g_17152a2) sub_0c823f0(1);
+    g_17152a3=0;
+    return true;
+}

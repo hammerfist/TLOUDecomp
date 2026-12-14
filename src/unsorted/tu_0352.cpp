@@ -8,7 +8,7 @@
 // its result from +0x18; the source pointer is the render view context block + 0x550 [V 0x2bbf60].
 //
 // Names with image evidence: DebrisObject, DebrisObject::Active (type / state records).
-// Left out: 0x2bc1a0 (empty; Unk_HkReferencedObject slot +0x10, library code emitted here).
+// 0x2bc1a0 (empty; Unk_HkReferencedObject slot +0x10, library code emitted here).
 #include <stddef.h>
 #include <stdint.h>
 
@@ -279,3 +279,6 @@ static void RegisterTypes()
                 StringToStringId("Active", true), 6);
 }
 static struct Unk_Init352 { Unk_Init352() { RegisterTypes(); } } s_init352;
+
+// @func 0x002bc1a0
+void sub_02bc1a0(void*) {}

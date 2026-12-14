@@ -132,7 +132,7 @@ void sub_040ee00(const I32*);
 void sub_03bbcc0(void*,I32);
 U32 sub_03bbdf0(void*);
 float sub_03c6410();
-struct Unk_ProductConfig* sub_09b0ec0(Unk_GameIface*);
+struct Unk_ProductConfig* sub_09b0ec0(Unk_GameIface*) __asm__("_ZN14Unk_NdGameInfo11sub_09b0ec0Ev");
 bool sub_039f070(void*,Unk_MenuDrawItem*,I32,I32);
 namespace Unk_Clip {
 inline const char* text(U32 id)

@@ -428,8 +428,8 @@ void sub_0a2b960(Unk_DMenuItem* it, const char* name, Unk_DMenuCallback cb, I32 
                  const char* fmt, float* pValue);                   // float item (0xc8 bytes)
 void sub_0a2bc70(Unk_DMenuItem* it, float lo, float hi);           // float range
 bool sub_0a298a0(Unk_DMenuItem* it, I32 msg);                      // bool item handler [I]
-bool sub_0a29e90(Unk_DMenuItem* it, I32 msg);                      // int item handler
-bool sub_0a2bbd0(Unk_DMenuItem* it, I32 msg);                      // float item handler
+bool sub_0a29e90(Unk_DMenuItem* it, I32 msg) __asm__("_Z11sub_0a29e90P13Unk_DMenuItemiii");                      // int item handler
+bool sub_0a2bbd0(Unk_DMenuItem* it, I32 msg) __asm__("_Z11sub_0a2bbd0P13Unk_DMenuItemif");                      // float item handler
 // gamelib/state-script (TU 756, recon-state-script): context lookups used for special ids.
 // (types aligned with unk/state-script.h, which declares the same functions; recon-ss)
 struct SsContext;

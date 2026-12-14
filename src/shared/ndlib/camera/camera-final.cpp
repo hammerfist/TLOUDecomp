@@ -5,9 +5,6 @@
 // the render camera it drives (m_finalCamera, +0x40).  Two of them live in g_172db10
 // (0x2e0 bytes each, one per screen [I]; nd-player-joypad.cpp indexes them).
 //
-// Not reconstructed yet: Set (0xa25050, quaternion -> matrix, projection and
-// GetCameraScaleOffset).
-//
 // Names with image evidence: Set, m_finalCamera, IsValid (assert 'm_finalCamera.IsValid()'
 // in function 'Set').  The class name is a placeholder.
 #include <stddef.h>
@@ -30,10 +27,15 @@ struct Unk_RenderCamera
     __m128  m_axisX;          // +0x000 (CameraFinal +0x40) screen x axis [I]
     __m128  m_axisY;          // +0x010 screen y axis [I]
     __m128  m_forward;        // +0x020 [I]
-    uint8_t pad_030[0x210];
+    uint8_t pad_030[0x1d0];
+    __m128 m_basis[4];
     float   m_aspect;         // +0x240 (CameraFinal +0x280) [I]
     float   m_invTanHalfFov;  // +0x244 1 / tan(fov / 2)
-    uint8_t pad_248[0x48];
+    float m_near, m_far;
+    uint8_t pad_250[0x10];
+    __m128 m_scaleOffset;
+    uint8_t m_ortho, pad_271[0x1f];
+    bool IsValid() const;
 };
 void sub_0aad5b0(Unk_RenderCamera* pCamera);   // init
 
@@ -135,4 +137,45 @@ Unk_Vec4 sub_0a25330(const Unk_CameraFinal* pCam, const float* pScreen)
     __m128 dir = _mm_add_ps(_mm_sub_ps(c.m_forward, _mm_mul_ps(UnkV_Splat0(_mm_set_ss(t * pScreen[0])), c.m_axisX)),
                             _mm_mul_ps(UnkV_Splat0(_mm_set_ss(t * c.m_aspect * pScreen[1])), c.m_axisY));
     return Unk_Vec4(_mm_mul_ps(dir, UnkV_RsqrtNR(UnkV_Dot3(dir, dir))));
+}
+
+#include "unk/assert.h"
+extern "C" float tanf(float);
+struct Unk_RenderOptions;
+Unk_Vec4 GetCameraScaleOffset(Unk_RenderOptions*);
+void sub_0aa8850(Unk_RenderCamera*);
+
+// Set. Keep the free-function declaration used by camera-manager.cpp.
+
+// @func 0x00a25050
+void sub_0a25050(void* finalCamera,const Unk_CameraLocation* location,float aspect,
+                  float farPlane,float nearPlane,float offset)
+{
+    auto& out=*(Unk_CameraFinal*)finalCamera;
+    out.m_pos=location->m_loc.m_pos.m;
+    __m128 q=location->m_loc.m_rot.m;
+    __m128 sq=q*q;
+    __m128 pairs=sq+_mm_permute_ps(sq,0x39);
+    q=q*UnkV_RsqrtNR(UnkV_Splat0(pairs+_mm_permute_ps(pairs,0x4e)));
+    out.m_rot=q;
+    float fov=Unk_WrapDegrees(location->GetFov());
+    out.m_fov=fov==0.f ? .0001f : fov;
+
+    float x=q[0],y=q[1],z=q[2],w=q[3];
+    auto& camera=out.m_finalCamera;
+    camera.m_basis[0]=_mm_setr_ps(1-2*y*y-2*z*z,2*x*y+2*w*z,2*x*z-2*w*y,0);
+    camera.m_basis[1]=_mm_setr_ps(2*x*y-2*w*z,1-2*z*z-2*x*x,2*y*z+2*w*x,0);
+    camera.m_basis[2]=_mm_setr_ps(2*x*z+2*w*y,2*y*z-2*w*x,1-2*x*x-2*y*y,0);
+    __m128 axis=_mm_setr_ps(1-2*(y*y+z*z),2*(x*y+w*z),2*(x*z-w*y),0);
+    camera.m_basis[3]=_mm_blend_ps(out.m_pos-axis*_mm_set1_ps(offset),_mm_set1_ps(1.f),8);
+    camera.m_near=nearPlane;
+    camera.m_far=farPlane;
+    camera.m_ortho=0;
+    camera.m_aspect=aspect;
+    camera.m_invTanHalfFov=1.f/tanf(out.m_fov*.01745329238474369f*.5f);
+    camera.m_scaleOffset=GetCameraScaleOffset((Unk_RenderOptions*)g_181a770).m;
+    sub_0aa8850(&camera);
+    RECON_ASSERT(camera.IsValid(),"m_finalCamera.IsValid()",
+                 "c:/perforce/discbot02/t1ps4final-1.11/shared/src/ndlib/camera/camera-final.cpp",
+                 "Set",74);
 }

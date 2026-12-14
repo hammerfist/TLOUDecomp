@@ -327,8 +327,8 @@ void sub_0565870(void* storage, Character* player)
     Vec facing = forward(loc.m_rot.m);
     for (unsigned i=0; i<count; ++i) {
         V552 pos = world(player).m_pos;
-        sub_0787b80(curves[i],&pos,-1,nullptr);
-        auto param = sub_0786e20(curves[i]);
+        float splineParam=sub_0787b80(curves[i],&pos,-1,nullptr);
+        auto param = sub_0786e20(curves[i],splineParam);
         Vec delta = sub_0786340(curves[i],param.m_segment,param.m_t).m-loc.m_pos.m;
         float dist = dot(delta,delta), limit = field<float>(g_15f5110,0x2a8);
         if (dist < limit*limit && dist > 1.e-30f && dot(delta,facing)>0) {

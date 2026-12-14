@@ -1566,7 +1566,7 @@ Unk_DMenu* sub_08b4ac0()
     R67_FloatFmtS80(pM37, "1st Point/Spot Intensity", sub_0a2bbd0, 8, "%.3f", (float*)(pS + 0x5c), 0.1f, 0.01f, 1);
     R67_FloatFmtSR80(pM37, "1st Point/Spot Angle X", sub_0a2bbd0, 8, "%.3f", (float*)(pS + 0x84), 1.0f, 0.1f, -90.0f, 90.0f, 1);
     R67_FloatFmtSR80(pM37, "1st Point/Spot Angle Y", sub_0a2bbd0, 8, "%.3f", (float*)(pS + 0x88), 1.0f, 0.1f, -180.0f, 180.0f, 1);
-    R67_Enum80(pM37, "1st Point/Spot Decay", s_enum_1694990, sub_0a31d30, (U64)(pS + 0x80), 7, 0, 1);
+    R67_Enum80(pM37, "1st Point/Spot Decay", s_enum_1694990, (Unk_DMenuCallback)sub_0a31d30, (U64)(pS + 0x80), 7, 0, 1);
     R67_SubMenu(pM27, "1st Point/Spot...", pM37);
     Unk_DMenu* pM38 = R67_Menu("2nd Point/Spot");
     R67_FloatFmtSR80(pM38, "2nd Point/Spot R", sub_0a2bbd0, 8, "%.3f", (float*)(pS + 0xa0), 0.05f, 0.001f, 0.0f, 1.0f, 1);
@@ -1575,7 +1575,7 @@ Unk_DMenu* sub_08b4ac0()
     R67_FloatFmtS80(pM38, "2nd Point/Spot Intensity", sub_0a2bbd0, 8, "%.3f", (float*)(pS + 0xac), 0.1f, 0.01f, 1);
     R67_FloatFmtSR80(pM38, "2nd Point/Spot Angle X", sub_0a2bbd0, 8, "%.3f", (float*)(pS + 0xd4), 1.0f, 0.1f, -90.0f, 90.0f, 1);
     R67_FloatFmtSR80(pM38, "2nd Point/Spot Angle Y", sub_0a2bbd0, 8, "%.3f", (float*)(pS + 0xd8), 1.0f, 0.1f, -180.0f, 180.0f, 1);
-    R67_Enum80(pM38, "2nd Point/Spot Decay", s_enum_1694990, sub_0a31d30, (U64)(pS + 0xd0), 7, 0, 1);
+    R67_Enum80(pM38, "2nd Point/Spot Decay", s_enum_1694990, (Unk_DMenuCallback)sub_0a31d30, (U64)(pS + 0xd0), 7, 0, 1);
     R67_SubMenu(pM27, "2nd Point/Spot...", pM38);
     R67_Separator(pM27);
     R67_BoolCb(pM27, "Debug Draw Lights", sub_0a298a0, (U64)(&g_1569038), 0);

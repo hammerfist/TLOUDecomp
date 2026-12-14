@@ -28,9 +28,7 @@ ND_TU_STATIC_HELPERS(sub_0be8960, sub_0be8a20)
 // g_1a89390 "subtitles-temp", g_1a893f8 "subtitles") are declared in unk/text.h.
 // ---------------------------------------------------------------------------
 bool sub_078dba0(const char *chunkName);                       // INFERRED: PlayGo chunk/label available
-struct Unk_1743038;
-extern Unk_1743038 g_1743038;
-bool sub_0a48010(Unk_1743038 *fs, const char *path);           // INFERRED: file exists
+#include "unk/ndlib-io.h"
 
 struct Unk_181dc20
 {
@@ -210,10 +208,10 @@ bool Unk_LanguageManager::sub_0bea2c0(uint32_t lang)
     sprintf(path, "%s/build/main/sound1/streams/speech/%s-mp.psarc", root,
             m_languages[lang].m_speechName);
     bool result = false;
-    if (sub_0a48010(&g_1743038, path)) {
+    if (g_1743038.sub_0a48010(path)) {
         sprintf(path, "%s/build/main/sound1/streams/speech/%s-sp.psarc", root,
                 m_languages[lang].m_speechName);
-        result = sub_0a48010(&g_1743038, path);
+        result = g_1743038.sub_0a48010(path);
     }
     return result;
 }
@@ -298,4 +296,87 @@ void sub_0bea7c0(char *out, int size, float value, int decimals)
              (uint32_t)(int64_t)frac);
     number[sizeof(number) - 1] = 0;
     sub_0be51e0(&g_1a89460, out, size, 0xa2397aab, number, NULL, NULL);
+}
+
+#include "unk/level.h"
+struct Unk_ProductConfig* sub_09b0ec0(Unk_GameIface*) __asm__("_ZN14Unk_NdGameInfo11sub_09b0ec0Ev");
+
+
+// @func 0x00be8b40
+void Unk_LanguageManager::sub_0be8b40()
+{
+    auto product=[&]() { return (uint8_t*)sub_09b0ec0((Unk_GameIface*)m_pSettings); };
+    auto& mask=m_pSettings->field_2ed4;
+    mask=*(uint32_t*)(product()+0x1b0);
+    bool englishOnly=((Unk_GameIface*)m_pSettings)->vf_20();
+    bool uk=*(uint32_t*)(product()+0x1b4)==2;
+
+    // Descriptor values from the inlined constructors. A zero speech
+    // index maps to English even when the interface is localized.
+    struct Language {
+        uint32_t nameId,index,system,speech;
+        const char* code;
+        const char* upper;
+        const char* name;
+    };
+    static const Language table[kNumLanguages]={
+        {0x93da30bb, 2, 1, 0,"eng","ENGLISH","english"},
+        {0x83fcc51a, 3, 2, 1,"fre","FRENCH","french"},
+        {0x98e5499e, 4, 5, 2,"ita","ITALIAN","italian"},
+        {0xb36e1886, 5, 4, 3,"ger","GERMAN","german"},
+        {0xe99f4001, 6, 3, 4,"spa","SPANISH","spanish"},
+        {0x61ae8f93, 8,14, 0,"dan","DANISH","danish"},
+        {0x444fd5b4, 9, 7, 6,"por","PORTUGUESE","portuguese"},
+        {0x50fff313,10, 6, 0,"dut","DUTCH","dutch"},
+        {0x2af9444e,11, 0, 8,"jpn","JAPANESE","japanese"},
+        {0xdbb8ea82,12, 9, 0,"kor","KOREAN","korean"},
+        {0xb705e2b2,13,12, 0,"fin","FINNISH","finnish"},
+        {0x8b0c1d9d,14,15, 0,"nor","NORWEGIAN","norwegian"},
+        {0xcd435139,15,13, 0,"swe","SWEDISH","swedish"},
+        {0x196f41cb,16,10, 0,"chi","CHINESE","chinese"},
+        {0xc4cbfa2b,17, 8,14,"rus","RUSSIAN","russian"},
+        {0xf4521302,18,16,15,"pol","POLISH","polish"},
+        {0x9bcd17cc,19,20,16,"sas","SAM_SPANISH","sam-spanish"},
+        {0xe97feb0f,20,17,17,"bra","BRAZILIAN","brazilian"},
+        {0x63ad5867,21, 1, 0,"gre","GREEK","greek"},
+        {0x5226da91,22, 1, 0,"cze","CZECH","czech"},
+        {0x8e2f0d70,23,19, 0,"tur","TURKISH","turkish"},
+    };
+    for (unsigned i=0;i<kNumLanguages;++i) {
+        const Language& d=table[i];
+        unsigned voice=englishOnly ? 0 : d.speech;
+        m_languages[i]=Unk_LanguageInfo(i,d.nameId,d.upper,voice,table[voice].name,
+                                       !i && uk ? "ukenglish" : d.name,d.code,
+                                       !i && uk ? 7 : d.index,d.system,(mask&(1u<<i))!=0);
+    }
+    unsigned system=m_pSettings->m_systemLanguage;
+    if (system!=9) m_languages[9].m_available=false;
+    if ((system&~1u)!=10) m_languages[13].m_available=false;
+    if (((uint8_t*)m_pSettings)[0x2e3d] && (product()[0x1cc]&4)) {
+        char root[128],path[256];
+        strcpy(root,m_pSettings->m_rootPath);
+        if (product()[0x1cc]&4) strcpy(root,(const char*)product()+0xa4);
+        for (unsigned i=0;i<kNumLanguages;++i) {
+            auto& desc=g_1a89630.m_languages[i];
+            bool available=(mask&(1u<<i))!=0;
+            if (available && desc.field_10) {
+                sprintf(path,"%s/build/main/sound1/streams/speech/%s-mp.psarc",root,desc.m_speechName);
+                available=g_1743038.sub_0a48010(path);
+                if (!available) mask&=~(1u<<i);
+            }
+            m_languages[i].m_available=available;
+        }
+    }
+    for (auto& list:m_lists) {
+        list.m_count=0;
+        for (unsigned i=0;i<kNumLanguages;++i)
+            if (m_languages[i].m_available) list.m_indices[list.m_count++]=i;
+    }
+    auto& speech=m_lists[2];
+    speech.m_count=1;
+    if (!g_1524a70.field_00->vf_20()) {
+        const unsigned localized[]={1,2,3,4,6,8,14,15,16,17};
+        for (unsigned i:localized)
+            if (m_languages[i].m_available) speech.m_indices[speech.m_count++]=i;
+    }
 }

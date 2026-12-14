@@ -9,7 +9,7 @@
 //   * the out-of-line Insert of that table (corelib hashtable.h template, 0xa0bee0);
 //   * the out-of-line virtuals of Unk_14eb570 (vt_14eb570, unk/anim-layer.h).
 //
-// Not reconstructed: ProcessAnimCmdList (0xa0b1a0, 3287 bytes, the anim command interpreter).
+// ProcessAnimCmdList reconstructed by pending5 with external animation library calls.
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
@@ -187,3 +187,269 @@ void Unk_14eb570::vf_30()
 template Unk_HashTable<Unk_RetargetKey, Unk_RetargetEntry*>::Iter
 Unk_HashTable<Unk_RetargetKey, Unk_RetargetEntry*>::Insert(Unk_RetargetKey key,
                                                            Unk_RetargetEntry* const& value, int mode);
+#include "unk/msg.h"
+#include "unk/startup.h"
+
+using GroupContext = Unk_AnimPluginGroupContext;
+using RootContext = Unk_AnimPluginRoot;
+using AnimEntry = Unk_9f99e0_Entry;
+extern uint8_t g_153da20[];
+extern uint16_t g_153da28;
+void sub_09df180(void*);
+
+// Opaque animation library calls. The first pointer of most is the status result.
+void sub_0c8f300(void*,void*,uint32_t,void*,uint32_t);
+void sub_0c8ae90(void*,RootContext*,void*,const Unk_RsxSkel*,void*,unsigned);
+void sub_0c8bcd0(unsigned);
+GroupContext* sub_0c8bcf0(RootContext*,unsigned,void*);
+void sub_0c8bd40(void*,GroupContext*,RootContext*,unsigned);
+void sub_0c8bd60(void*,GroupContext*,unsigned);
+void sub_0c8d1f0(void*,GroupContext*,const void*,const void*);
+void sub_0c8bff0(void*,GroupContext*);
+void sub_0c8b150(void*,RootContext*);
+void sub_0c8b050(void*,RootContext*);
+void sub_0c8b010(void*,RootContext*);
+void sub_0c8af00(void*,RootContext*);
+void sub_0c8c160(void*,GroupContext*,unsigned,const Unk_9f99e0_Clip*,unsigned,float);
+void sub_0c8c6f0(void*,GroupContext*,unsigned,unsigned,bool,unsigned,float,void*,void*);
+void sub_0c8c940(void*,GroupContext*,unsigned,const void*,const void*,const void*);
+void sub_0c8c620(void*,GroupContext*,unsigned);
+void sub_0c8ca90(void*,GroupContext*,unsigned,const void*,const void*,const void*);
+void sub_0c8ce70(void*,GroupContext*,unsigned,const void*,const void*,const void*);
+void sub_0c8d100(void*,GroupContext*,unsigned,unsigned);
+void sub_0c8b090(void*,RootContext*,void*,void*);
+void sub_0c8bc50(void*,RootContext*);
+void sub_0c8b200(void*,RootContext*,void*);
+void sub_0c8afd0(void*,RootContext*);
+void sub_0c8b2c0(void*,RootContext*);
+void sub_0c8b4b0(void*,RootContext*);
+void sub_0c8b5d0(void*,RootContext*,void*);
+void sub_0c8af90(void*,RootContext*);
+void sub_0c8b870(void*,RootContext*,void*,void*,unsigned,unsigned);
+void sub_0c8b670(void*,RootContext*,void*,void*,unsigned,unsigned);
+void sub_0c8ba60(void*,RootContext*,void*,unsigned,unsigned);
+
+namespace {
+template<class T>
+T cmdRead(const void* data,unsigned offset)
+{
+    T result;
+    memcpy(&result,(const char*)data+offset,sizeof(T));
+    return result;
+}
+struct __attribute__((packed)) CmdOwner {
+    const Unk_ArtSkel* skel;
+    void* mirror[3];
+    void* reserved[2];
+    void* floats;
+    void* channels;
+    void* animData;
+};
+constexpr char cmdPath[] = "c:/perforce/discbot02/t1ps4final-1.11/shared/src/ndlib/anim/anim-commands.cpp";
+#define CMD_CHECK(c,t,l) RECON_ASSERT(c,t,cmdPath,"ProcessAnimCmdList",l)
+
+void evaluateClip(void* status, GroupContext* group, const Unk_RsxSkel* s, CmdOwner* owner,
+                  AnimEntry* anim,unsigned index,float phase,void* valid)
+{
+    auto clip = anim->field_28;
+    if (g_1524d10[0x83]) {
+        unsigned crc = sub_0c68740(clip,clip->field_08,0);
+        auto& stored = *(unsigned*)((char*)anim+0x14);
+        if (stored==0x12345) stored=crc;
+        else CMD_CHECK(stored==crc,"pCmdEvalClip->m_pArtItemAnim->m_res.m_crc32 == crcValue",0x2a6);
+    }
+    if (clip->field_04 != s->m_hierarchyId) {
+        auto dst = owner->skel;
+        auto retarget = anim->m_skelId==dst->field_50 ? nullptr : sub_09d4130(anim->m_skelId,dst->field_50);
+        if (retarget && !retarget->field_22) {
+            CMD_CHECK(retarget->m_pTable,"pRetargetEntry->m_jointRetarget",0x2d6);
+            auto src = (const Unk_ArtSkel*)sub_09d13b0(anim->m_skelId);
+            ScopedTempAllocator temp("",0,"");
+            Unk_JointParams* params = nullptr;
+            Unk_JointValidBits* bits = nullptr;
+            RetargetAnimUsingBatchMgr(anim,src,dst,retarget,&params,&bits,phase);
+            sub_0c8ca90(status,group,index,params,nullptr,bits);
+        } else if (anim->field_24 & 2) sub_0c8c620(status,group,index);
+        else {
+            memset(valid,0xff,16*s->field_18);
+            unsigned off = cmdRead<unsigned>(s,0x2c);
+            sub_0c8ca90(status,group,index,sub_09bb0b0(s),off ? (const char*)s+off : nullptr,valid);
+        }
+        return;
+    }
+    auto locations = [&]() -> void* {
+        auto ptr = group->m_pLocs[index*group->m_20->m_02];
+        return (void*)((uintptr_t)ptr & ~uintptr_t(1));
+    };
+    using Before = bool(*)(AnimEntry*,unsigned,unsigned,void*,float*,void**,void**,float);
+    using After = void(*)(AnimEntry*,unsigned,unsigned,void*,float);
+    if (auto before = cmdRead<Before>(g_1524d10,0x98)) {
+        auto desc = group->m_20;
+        unsigned n = cmdRead<uint8_t>(desc,0);
+        if (n) if (auto ptr = locations()) {
+            float overridePhase = __FLT_MAX__;
+            void *src=nullptr, *dst=nullptr;
+            if (before(anim,cmdRead<uint16_t>(desc,4),n,ptr,&overridePhase,&src,&dst,phase) && src && dst) {
+                sub_0c8c160(status,group,index,anim->field_28,0,overridePhase==__FLT_MAX__ ? phase : overridePhase);
+                memcpy(dst,ptr,48*cmdRead<uint8_t>(desc,0));
+                memcpy(ptr,src,48*cmdRead<uint8_t>(desc,0));
+            }
+        }
+    }
+    sub_0c8c160(status,group,index,clip,0,phase);
+    if (auto after = cmdRead<After>(g_1524d10,0xa0)) {
+        auto desc = group->m_20;
+        unsigned n = cmdRead<uint8_t>(desc,0);
+        if (n) if (auto ptr = locations()) after(anim,cmdRead<uint16_t>(desc,4),n,ptr,phase);
+    }
+}
+}
+
+// @func 0x00a0b1a0
+void ProcessAnimCmdList(const Unk_AnimCmdList* list, Unk_AnimMgrCmdFn fn, void*)
+{
+    unsigned end = list->m_numWords;
+    if (!end) return;
+    ScopedTempAllocator temp("",0,"");
+    auto data = sub_0c810b0(0x10000,128);
+    auto aux = sub_0c810b0(0x1000,128);
+    auto pipeline = sub_0c81090(0x58,128);
+    *(uint64_t*)((char*)pipeline+16) = 0;
+    sub_0c8f300(pipeline,data,0x10000,aux,0x1000);
+    auto scratch = sub_0c810b0(0x1000,128);
+    alignas(32) unsigned char storage[0x80] = {};
+    auto root = (RootContext*)storage;
+    GroupContext empty = {};
+    empty.m_00 = root;
+    GroupContext* group = nullptr;
+    CmdOwner* owner = nullptr;
+    const Unk_RsxSkel* skel = nullptr;
+    void* workspace = nullptr;
+    unsigned section = 0;
+    uint64_t status;
+    alignas(16) uint8_t valid[0x12c0];
+    auto defaults = [&]() {
+        memset(valid,0xff,16*skel->field_18);
+        return valid;
+    };
+    for (unsigned i=0; i<end;) {
+        auto p = list->m_pWords+i;
+        _mm_prefetch((const char*)(p+32),_MM_HINT_T0);
+        unsigned opcode = uint16_t(*p);
+        i += *p>>16;
+        auto ptr = [&](unsigned off) { return cmdRead<void*>(p,off); };
+        switch (opcode) {
+        case 0:
+            owner = (CmdOwner*)(p+1);
+            skel = owner->skel->m_pRsxSkel;
+            workspace = sub_0c810b0(cmdRead<uint16_t>(skel,0x1e),128);
+            break;
+        case 1:
+            sub_0c8ae90(&status,root,pipeline,skel,workspace,section++);
+            *(CmdOwner**)(storage+8) = owner;
+            *(void**)(storage+16) = g_153da20;
+            *(uint16_t*)(storage+24) = g_153da28;
+            break;
+        case 2: case 25: case 26: case 27:
+            break;
+        case 3: {
+            unsigned n = p[2];
+            sub_0c8bcd0(2*n);
+            group = sub_0c8bcf0(root,2*n,scratch);
+            sub_0c8bd40(&status,group,root,p[1]);
+            sub_0c8bd60(&status,group,n);
+            if ((unsigned)status) sub_09df180(const_cast<Unk_AnimCmdList*>(list));
+            break;
+        }
+        case 4: {
+            auto s = (const Unk_RsxSkel*)group->m_00->m_20;
+            sub_0c8d1f0(&status,group,(const char*)s+s->m_defaultJointsOfs,
+                        (const char*)s+cmdRead<unsigned>(s,0x2c));
+            sub_0c8bff0(&status,group);
+            group = nullptr;
+            break;
+        }
+        case 5: sub_0c8b150(&status,root); break;
+        case 6:
+            *(void**)(storage+8) = nullptr;
+            sub_0c8b050(&status,root);
+            sub_0c8b010(&status,root);
+            sub_0c8af00(&status,root);
+            break;
+        case 7: section=0; owner=nullptr; break;
+        case 8: {
+            auto anim = (AnimEntry*)ptr(4);
+            evaluateClip(&status,group,skel,owner,anim,p[3],cmdRead<float>(p,16),valid);
+            break;
+        }
+        case 9:
+            sub_0c8c6f0(&status,group,p[1],p[2],p[3]==p[2],p[4],cmdRead<float>(p,20),nullptr,nullptr);
+            break;
+        case 10:
+            sub_0c8c940(&status,group,p[1],owner->mirror[0],owner->mirror[1],owner->mirror[2]);
+            break;
+        case 11: sub_0c8c620(&status,group,p[1]); break;
+        case 12: sub_0c8ca90(&status,group,p[1],ptr(8),ptr(16),ptr(24)); break;
+        case 13: {
+            unsigned off = cmdRead<unsigned>(skel,0x2c);
+            sub_0c8ca90(&status,group,p[1],sub_09bb0b0(skel),off ? (const char*)skel+off : nullptr,defaults());
+            break;
+        }
+        case 14: sub_0c8ce70(&status,group,p[1],ptr(8),ptr(16),ptr(24)); break;
+        case 15: sub_0c8d100(&status,group,p[1],p[2]); break;
+        case 16: sub_0c8b090(&status,root,ptr(4),ptr(12)); break;
+        case 17:
+            if (cmdRead<uint16_t>(root->m_30,0x12)) sub_0c8bc50(&status,root);
+            if (!root->m_40) sub_0c8b200(&status,root,owner->floats);
+            sub_0c8afd0(&status,root);
+            sub_0c8b2c0(&status,root);
+            break;
+        case 18: sub_0c8b4b0(&status,root); break;
+        case 19:
+            if (owner->channels && root->m_40+1==cmdRead<uint8_t>(root->m_20,0x12) &&
+                cmdRead<uint16_t>(root->m_20,0x22)) sub_0c8b5d0(&status,root,owner->channels);
+            sub_0c8af90(&status,root);
+            break;
+        case 20: case 21: {
+            auto chain = (Unk_JointChainBase*)ptr(4);
+            auto xforms = (Unk_AnimJointXform*)root->m_48;
+            if (opcode==20) CMD_CHECK(chain,"pCmdInitJointSet->m_pJointSet",0x3f2);
+            else CMD_CHECK(chain,"pCmdCommitJointSet->m_pJointSet",0x400);
+            auto start = root->m_30->m_00;
+            unsigned n = cmdRead<uint16_t>(root->m_30,10);
+            float scale = cmdRead<float>(p,12);
+            if (opcode==20) sub_0a17910(chain,xforms,start,n,scale);
+            else sub_0a17c00(chain,xforms,start,n,true,scale);
+            break;
+        }
+        case 22:
+            // The sixth argument register also carries ptr(8), unused by the ND handler.
+            fn(pipeline,group?group:&empty,owner,p[1],p+4);
+            break;
+        case 23:
+            for (unsigned j=0; j<p[25]; ++j) {
+                unsigned off = 4+32*j;
+                unsigned start = cmdRead<uint16_t>(p,off+24), n = cmdRead<uint16_t>(p,off+26);
+                switch (p[off/4]) {
+                case 0: sub_0c8b670(&status,root,ptr(off+8),ptr(off+16),start,n); break;
+                case 2: sub_0c8b870(&status,root,ptr(off+8),ptr(off+16),start,n); break;
+                case 4: sub_0c8ba60(&status,root,ptr(off+16),start,n); break;
+                }
+            }
+            break;
+        case 24:
+            sub_0c8b670(&status,root,ptr(4),ptr(12),p[5],p[6]);
+            break;
+        case 29: {
+            auto src = (const Unk_ArtSkel*)ptr(4), dst = (const Unk_ArtSkel*)ptr(12);
+            auto entry = sub_09d4130(src->field_50,dst->field_50);
+            CMD_CHECK(entry,"pRetargetEntry",0x460);
+            Unk_PostRetargetSetup setup = {entry,src,dst,ptr(20)};
+            AddPostRetargetPlugin(pipeline,root,&setup);
+            break;
+        }
+        default: CMD_CHECK(false,"false",0x472); break;
+        }
+    }
+}
+#undef CMD_CHECK

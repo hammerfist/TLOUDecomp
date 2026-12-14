@@ -1,5 +1,5 @@
 // t1ps4/src/game/ai/query/search-post-generator.cpp (TU 259, 0x22e610..0x22fb21, 19 functions;
-// 10 reconstructed here).  Reconstruction by o55-gai-14.  Path from the assert strings
+// 19 reconstructed here).  Reconstruction by o55-gai-14.  Path from the assert strings
 // ('c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/ai/query/search-post-generator.cpp'); the
 // header '.\game/ai/query/search-post-generator.h' is named by the inline HasPosts (0x22fab0).
 //
@@ -16,15 +16,6 @@
 // ProcessResults, HasPosts (search-post-generator.h).  The class name Unk_SearchPostGenerator is a
 // placeholder (file name only).  The overrides keep the base's placeholder slot names.
 //
-// Not reconstructed (claims released):
-//   0x22e9b0 vf_38 KickRaycastBatch (843 bytes), 0x22ed00 vf_48 KickPathfindBatch (1076),
-//   0x22f350 vf_50 GatherPathfindBatch (1231): large, cast-job / nav / search-graph callees
-//   not declared yet.
-//   0x22f140 vf_40 GatherRaycastBatch (526) calls slot +0x60 with the NPC (rsi), and
-//   0x22f910 vf_68 / 0x22f9e0 vf_60 are bool (Process*) (debug-selection tests of the NPC);
-//   unk/ailib.h declares vf_60 / vf_68 as void () (same proposal as cover-post-generator.cpp).
-//   0x22fb00 / 0x22fb10 / 0x22fb20: PostGenerator's inline slots +0x78 / +0x80 / +0x88 (defined in
-//   unk/ailib.h; the base vtable 0x14d73c0 points at them too), emitted in this TU.
 #include <stddef.h>
 #include <stdint.h>
 
@@ -53,11 +44,13 @@ public:
     virtual U32  NumRaycastsPerPost();
     virtual U32  NumPathfindsPerPost();
     virtual bool vf_28();                       // HasPosts (inline in search-post-generator.h)
-    virtual U32  vf_38(U32 first, U32 count);   // KickRaycastBatch (not reconstructed)
-    virtual void vf_40(U32 first, U32 count);   // GatherRaycastBatch (not reconstructed, see header)
-    virtual bool vf_48(U32 index);              // KickPathfindBatch (not reconstructed)
-    virtual void vf_50(U32 pathfindIndex);      // GatherPathfindBatch (not reconstructed)
+    virtual U32  vf_38(U32 first, U32 count);   // KickRaycastBatch
+    virtual void vf_40(U32 first, U32 count);   // GatherRaycastBatch
+    virtual bool vf_48(U32 index);              // KickPathfindBatch
+    virtual void vf_50(U32 pathfindIndex);      // GatherPathfindBatch
     virtual void vf_58();                       // ProcessResults
+    virtual bool vf_60(Process*);
+    virtual bool vf_68(Process*);
     virtual void vf_70();
     virtual U32  GetMaxDesiredPathfinds();      // +0x90, new in this class
 
@@ -173,3 +166,166 @@ bool Unk_SearchPostGenerator::vf_28()
 void Unk_SearchPostGenerator::vf_70()
 {
 }
+
+#include "unk/ai-post-common.h"
+using namespace PostUtil;
+struct Unk_SearchCoordGroup;
+void sub_01dca90(Unk_SearchCoordGroup*,void*);
+void sub_00cbdc0(Unk_NpcManager*,void*);
+Process* sub_00c9250(Unk_NpcManager*,U32);
+bool sub_0226b70(Unk_SearchPathPlanner*,Unk_SpPathCriteria*,U32);
+bool sub_02248a0(Unk_SearchPathPlanner*,Character*,U32,const Unk_PathFindResults*,Unk_SpPathCriteria*,void*,bool);
+void sub_02251e0(Unk_SearchPathPlanner*,Character*,I32,U32,const Unk_PathFindResults**,I32);
+
+
+
+// @func 0x0022e9b0
+U32 Unk_SearchPostGenerator::vf_38(U32 first,U32 count)
+{
+    auto npc=owner(m_hOwner);
+    if(!npc) return 0;
+    auto planner=Unk_NpcSearchPathPlanner(npc);
+    if(!planner || !at<U8>(planner,0x1740)) return 0;
+    if((I32)count<=0) return count;
+    U32 n=Unk_PlannerNumSearchPosts(planner);
+    auto job=(Unk_CastJob*)m_castJob;
+    openCastPost(job,count,1,0x1000,0x18,nullptr,0);
+    V from=slot<V>(npc,0x7f0);
+    for(U32 i=0;i<count;++i) {
+        I32 index=first+i;
+        V a=_mm_setzero_ps(),b=_mm_setzero_ps();
+        if(index>=0 && U32(index)<n) {
+            RECON_ASSERT(index<Unk_PlannerNumSearchPosts(planner),"index >= 0 && index < m_numSearchPosts",
+                         ".\\game/ai/knowledge/search-path-planner.h","GetSearchPost",0x188);
+            a=from;
+            b.m=at<V>(planner,0x30+index*0x70).m+_mm_setr_ps(0,at<float>(g_1520754,16),0,0);
+            RECON_ASSERT(finite(a),"IsFinite(startWs)",SEARCH_POST_GENERATOR_FILE,"KickRaycastBatch",0x8b);
+            RECON_ASSERT(finite(b),"IsFinite(endWs)",SEARCH_POST_GENERATOR_FILE,"KickRaycastBatch",0x8c);
+        }
+        sub_0935fd0(job,i,&a,&b);
+    }
+    U64 ignore[2]={};
+    sub_0936160(job,0x10001a,0,ignore);
+    sub_0935e50(job,"",0,"",count);
+    return count;
+}
+
+
+// @func 0x0022ed00
+bool Unk_SearchPostGenerator::vf_48(U32 index)
+{
+    auto paths=m_pathfinder.Data();
+    RECON_ASSERT(!paths->m_numKickedPaths,"m_postPathfinder.IsClear()",SEARCH_POST_GENERATOR_FILE,"KickPathfindBatch",0xa1);
+    RECON_ASSERT(m_numPosts<=48,"m_numCollectedPosts <= m_postPathfinder.GetMaxKickedPaths()",SEARCH_POST_GENERATOR_FILE,"KickPathfindBatch",0xa2);
+    auto npc=owner(m_hOwner);
+    if(!npc) return false;
+    auto planner=Unk_NpcSearchPathPlanner(npc);
+    if(!planner || !at<U8>(planner,0x1740)) return false;
+    auto nav=sub_08693c0((Unk_NavCharacter*)npc);
+    auto parent=npc->m_boundFrame.GetParentSpace();
+    RECON_ASSERT(!index,"false",SEARCH_POST_GENERATOR_FILE,"KickPathfindBatch",0xd6);
+    if(index) return true;
+    auto pos=npc->m_boundFrame.GetLocatorWs().m_pos;
+    auto n=Unk_PlannerNumSearchPosts(planner);
+    auto params=sub_089faf0(nav,*parent,npc,pos,V(_mm_setzero_ps()),NavPolyHandle(nullptr),NavPolyHandle(nullptr));
+    auto& flags=at<U8>(&params,0x282);
+    flags=(flags&0xdc)|0x20;
+    paths->sub_06dbf40((const Unk_PathFindParams&)params);
+    for(U32 i=0;i<m_numPosts;++i) {
+        if(i>=U32(n)) continue;
+        RECON_ASSERT(I32(i)>=0 && I32(i)<Unk_PlannerNumSearchPosts(planner),"index >= 0 && index < m_numSearchPosts",
+                     ".\\game/ai/knowledge/search-path-planner.h","GetSearchPost",0x188);
+        auto p=at<V>(planner,0x30+i*0x70);
+        RECON_ASSERT(finite(p),"IsFinite(post.m_posWs)",SEARCH_POST_GENERATOR_FILE,"KickPathfindBatch",0xc8);
+        Unk_NavMeshHandle mesh;
+        sub_08990b0(&mesh,nullptr);
+        paths->AddGoal(local(*parent,p),at<Unk_NavId>(planner,0x48+i*0x70),mesh.m_id);
+    }
+    paths->sub_06dce30();
+    return true;
+}
+
+
+// @func 0x0022f140
+void Unk_SearchPostGenerator::vf_40(U32 first,U32 count)
+{
+    auto npc=owner(m_hOwner);
+    if(!npc) return;
+    auto planner=Unk_NpcSearchPathPlanner(npc);
+    if(!planner) return;
+    U32 n=Unk_PlannerNumSearchPosts(planner);
+    RECON_ASSERT(m_bit0,"m_rayTestingEnabled",SEARCH_POST_GENERATOR_FILE,"GatherRaycastBatch",0xf3);
+    vf_60(npc);
+    if(!at<U8>(planner,0x1740)) return;
+    for(I32 i=0;i<I32(count);++i) {
+        I32 index=first+i;
+        RECON_ASSERT(U32(index)<20,"iPost * kNumBasicRays + startIndex < kMaxNumProbes",
+                     SEARCH_POST_GENERATOR_FILE,"GatherRaycastBatch",0xfb);
+        if(index<0 || U32(index)>=n) continue;
+        RECON_ASSERT(index<Unk_PlannerNumSearchPosts(planner),"index >= 0 && index < m_numSearchPosts",
+                     ".\\game/ai/knowledge/search-path-planner.h","GetSearchPostForModified",0x189);
+        auto& flags=at<U8>(planner,0x8c+index*0x70);
+        flags=(flags&~1)|!sub_0936800((Unk_CastJob*)m_castJob,i,0);
+    }
+}
+
+
+// @func 0x0022f350
+void Unk_SearchPostGenerator::vf_50(U32 index)
+{
+    RECON_ASSERT(index<NumPathfindsPerPost(),"pathfindIndex < NumPathfindsPerPost()",SEARCH_POST_GENERATOR_FILE,"GatherPathfindBatch",0x10c);
+    auto npc=owner(m_hOwner);
+    if(!npc) return;
+    auto planner=Unk_NpcSearchPathPlanner(npc);
+    if(!planner) return;
+    if(at<U8>(planner,0x1740) && !index) {
+        ScopedTempAllocator temp("",0,"");
+        const Unk_PathFindResults* results[64]={};
+        Unk_SpPathCriteria criteria;
+        sub_0214600(&criteria);
+        sub_0226b70(planner,&criteria,at<U32>(planner,0x176c));
+        alignas(16) U8 members[0x90]={};
+        if(auto group=at<Unk_SearchCoordGroup*>(npc,0xeb8)) sub_01dca90(group,members);
+        else if(Unk_TypeRecordIsA(npc->field_38,&g_15790d0)) {
+            Unk_NpcManagerAccess access;
+            sub_00cbdc0(access.m_pMgr,members);
+        }
+        bool buddy=false;
+        {
+            Unk_NpcManagerAccess access;
+            for(U32 i=0;i<at<U32>(access.m_pMgr,0);++i) {
+                auto p=sub_00c9250(access.m_pMgr,i);
+                if(p && (at<U8>(p,0x494)&2)) {buddy=true;break;}
+            }
+        }
+        auto paths=m_pathfinder.Data();
+        U32 count=m_numPosts<paths->m_numKickedPaths?m_numPosts:paths->m_numKickedPaths;
+        for(U32 i=0;i<count;++i) {
+            RECON_ASSERT(i<=64,"index <= sc_maxNumPathHandles",SEARCH_POST_GENERATOR_FILE,"GatherPathfindBatch",0x14a);
+            paths->GetResult(i,&results[i]);
+            RECON_ASSERT(i<=20,"index <= SearchPathPlanner::kMaxNumSearchPosts",SEARCH_POST_GENERATOR_FILE,"GatherPathfindBatch",0x14d);
+            sub_02248a0(planner,npc,i,results[i],&criteria,members,buddy);
+        }
+        sub_02251e0(planner,npc,0,count,results,64);
+    } else if(at<U8>(planner,0x1740))
+        RECON_ASSERT(false,"false",SEARCH_POST_GENERATOR_FILE,"GatherPathfindBatch",0x159);
+    sub_06db250(&m_pathfinder);
+}
+
+
+// @func 0x0022f910
+bool Unk_SearchPostGenerator::vf_68(Process* npc) {return selected(npc,0x252);}
+
+// @func 0x0022f9e0
+bool Unk_SearchPostGenerator::vf_60(Process* npc) {return selected(npc,0x251);}
+
+// Each of the last three base vtable entries is a single ret.
+
+// @func 0x0022fb00
+void PostGenerator::vf_78() {}
+
+// @func 0x0022fb10
+void PostGenerator::vf_80() {}
+
+// @func 0x0022fb20
+void PostGenerator::vf_88() {}

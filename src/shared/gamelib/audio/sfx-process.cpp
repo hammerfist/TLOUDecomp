@@ -1,4 +1,4 @@
-// sfx-process.cpp -- TU 724, 0x6ffed0..0x704d22, 72 functions (see the list of left-out ones below).
+// sfx-process.cpp -- TU 724, 0x6ffed0..0x704d22, 72 functions.
 // Original path (assert file string of RefreshSnapshot, 0x700196):
 //   c:/perforce/discbot02/t1ps4final-1.11/shared/src/gamelib/audio/sfx-process.cpp
 // Reconstructed by o55-glib-5.
@@ -12,13 +12,6 @@
 // it).  The spawn info (vtable vt_14d83b8, 0x220 bytes) has no name in the image; its in-place
 // builders (0x702e10 .. 0x7049c0) are written as free functions over placement new because
 // other TUs call them through those names (unk/sfx-process.h).
-//
-// Not reconstructed (claims released; too large for a faithful pass):
-//   0x7004a0 vf_68 (1103 bytes: spawn-info copy, region / attach locator, level attach)
-//   0x7009a0 vf_78 (2964 bytes: event handler)
-//   0x701970 vf_1b8 (2986 bytes: per-frame update called by the Active state)
-//   0x702520 vf_1c0 (975 bytes), 0x7028f0 vf_1c8 (1081 bytes)
-// They stay declared in the class so the vtable is complete.
 //
 // Roles are INFERRED unless tagged; offsets are [V].
 #include <stddef.h>
@@ -526,7 +519,7 @@ bool Unk_SfxProcess::vf_1a8()
     return sub_0a7fb20(this);
 }
 
-// @func 0x00701780
+// @func 0x00701780 sym=_ZN14Unk_SfxProcessD2Ev
 // Name: DB 'SfxProcess::~SfxProcess' [string-evidence].  D0 0x7017e0.
 // @func 0x007017e0 sym=_ZN14Unk_SfxProcessD0Ev
 Unk_SfxProcess::~Unk_SfxProcess()
@@ -993,14 +986,14 @@ void sub_07049c0(Unk_SfxSpawnInfo* pInfo, const Unk_Vec4& pos, StringId32 type, 
 // States
 // ===========================================================================
 
-// @func 0x00704af0
+// @func 0x00704af0 sym=_ZN14Unk_SfxProcess4DoneD2Ev
 // Name: DB 'SfxProcess::Done::~Done' [string-evidence].  D0 0x704b00.
 // @func 0x00704b00 sym=_ZN14Unk_SfxProcess4DoneD0Ev
 Unk_SfxProcess::Done::~Done()
 {
 }
 
-// @func 0x00704b20
+// @func 0x00704b20 sym=_ZN14Unk_SfxProcess6ActiveD2Ev
 // Name: DB 'SfxProcess::Active::~Active' [string-evidence].  D0 0x704b30.
 // @func 0x00704b30 sym=_ZN14Unk_SfxProcess6ActiveD0Ev
 Unk_SfxProcess::Active::~Active()
@@ -1014,7 +1007,7 @@ void Unk_SfxProcess::Active::Update()
     ((Unk_SfxProcess*)m_pOwner)->vf_1b8();
 }
 
-// @func 0x00704b60
+// @func 0x00704b60 sym=_ZN14Unk_SfxProcess6ZombieD2Ev
 // Name: DB 'SfxProcess::Zombie::~Zombie' [string-evidence].  D0 0x704b70.
 // @func 0x00704b70 sym=_ZN14Unk_SfxProcess6ZombieD0Ev
 Unk_SfxProcess::Zombie::~Zombie()
@@ -1051,3 +1044,385 @@ static void RegisterSfxProcessTypes()
                 StringToStringId("Done", true), 6);
 }
 static struct Unk_Init724 { Unk_Init724() { RegisterSfxProcessTypes(); } } s_init724;
+
+#include "unk/audio-724.h"
+
+template<class T> static T& at724(const void* p,U32 offset) {
+    return *(T*)((U8*)p+offset);
+}
+static const char* ownerName724(Unk_SfxProcess* p) {
+    auto* owner=Unk_ProcessFromHandle(p->field_138,p->field_140);
+    return owner ? (const char*)owner->vf_30() : "<invalid process>";
+}
+static bool finite724(__m128 v,int lanes) {
+    __m128 mask=_mm_castsi128_ps(_mm_set1_epi32(0x7f800000));
+    return !(_mm_movemask_ps(_mm_cmpeq_ps(_mm_and_ps(v,mask),mask))&lanes);
+}
+
+
+// @func 0x007028f0
+void Unk_SfxProcess::vf_1c8() {
+    __m128 pos=field_d0.m;
+    if (!finite724(pos,7)) {
+        RECON_ASSERTF(false,"IsFinite(vPosition)",SFX_PROCESS_FILE,"ValidatePositionAndLocator",0x603,
+            "Some evil bastard set sfx m_position to INF/QNaN: sound=\"%s\", gameobj=\"%s\",\n"
+            "***            position=(%f, %f, %f, %f)",vf_198(),ownerName724(this),pos[0],pos[1],pos[2],1.);
+        field_d0=_mm_setzero_ps();
+    }
+    pos=field_100.m;
+    if (!finite724(pos,7)) {
+        RECON_ASSERTF(false,"IsFinite(vLocPosition)",SFX_PROCESS_FILE,"ValidatePositionAndLocator",0x627,
+            "Some evil bastard set sfx m_loc position to INF/QNaN: sound=\"%s\", gameobj=\"%s\",\n"
+            "***            position=(%f, %f, %f, %f)",vf_198(),ownerName724(this),pos[0],pos[1],pos[2],1.);
+        field_100=_mm_setzero_ps();
+    }
+    auto rot=field_110.m;
+    if (!finite724(rot,15)) {
+        RECON_ASSERTF(false,"IsFinite(vLocRotation)",SFX_PROCESS_FILE,"ValidatePositionAndLocator",0x64b,
+            "Some evil bastard set sfx m_loc rotation to INF/QNaN: sound=\"%s\", gameobj=\"%s\",\n"
+            "***            rotation=(%f, %f, %f, %f)",vf_198(),ownerName724(this),rot[0],rot[1],rot[2],rot[3]);
+        field_110=IdentityRotation();
+    }
+}
+
+
+// @func 0x00702520
+void Unk_SfxProcess::vf_1c0() {
+    if (!vf_1a8()) {
+        sub_0a7f5b0(this);
+        return;
+    }
+    if (field_12c&0x40) return;
+    if (field_318 && !field_14c) {
+        auto* shape=at724<U8*>(field_318,0x28);
+        if (!shape || at724<U16>(shape,0x10)) return;
+        // Inline 0x805990 to preserve the bool forwarded by 0x807230 in AL.
+        Locator inverse;
+        if (!sub_0807230(field_318,&inverse)) return;
+        auto rot=UnkQ_Conj(inverse.m_rot.m);
+        auto pos=UnkQ_Rotate(rot,_mm_sub_ps(_mm_setzero_ps(),inverse.m_pos.m));
+        field_d0=_mm_add_ps(UnkQ_Rotate(rot,_mm_loadu_ps((float*)(shape+32))),pos);
+        field_100=field_d0;
+        field_110=rot;
+        vf_1c8();
+        return;
+    }
+    if ((field_12c&0x28)!=0x20) return;
+    auto* owner=Unk_ProcessFromHandle(field_138,field_140);
+    if (!owner) {
+        field_12c|=8;
+        return;
+    }
+    if (!(field_12c&0x1000)) field_f0=at724<Unk_Vec4>(owner,0x230);
+    if (field_14c) {
+        if (field_14c==3 && field_148 && sub_07dea90(owner)) {
+            auto* data=(Unk_AnimData*)sub_07dea90(owner);
+            auto* cache=&at724<Unk_AnimDataSub28>(data,0x28);
+            U16 count=at724<U16>(cache->m_00,12);
+            I16 index=data->FindJointIndex(field_148);
+            if (index>=0 && index<count) {
+                auto* loc=sub_09f6a80(cache,index);
+                field_100=loc[0];
+                field_110=loc[1];
+                vf_1c8();
+                field_12c|=16;
+            } else vf_198();
+        } else {
+            Locator loc;
+            bool found=true;
+            if (field_14c==2 && field_148) {
+                Unk_AttachIndex index(255);
+                found=sub_0a053b0(sub_07e05f0(owner),&index,field_148);
+                if (found) loc=GetLocator(sub_07e05f0(owner),index);
+            } else loc=at724<BoundFrame>(owner,0xd0).GetLocatorWs();
+            if (found) {
+                field_100=loc.m_pos;
+                field_110=loc.m_rot;
+                field_12c|=16;
+                vf_1c8();
+            } else vf_198();
+        }
+    }
+    if (!(field_12c&16)) return;
+    field_d0=_mm_add_ps(UnkQ_Rotate(field_110.m,field_e0.m),field_100.m);
+    if (field_130&4)
+        field_d0=_mm_add_ps(field_d0.m,_mm_set_ps(.05f,0.f,.05f,0.f));
+    vf_1c8();
+}
+
+static void reply724(Unk_Event* event,U32 type,U32 bits) {
+    event->m_response.m_value=bits;
+    event->m_response.m_type=type;
+}
+static void replyFloat724(Unk_Event* event,float value) {
+    U32 bits;
+    memcpy(&bits,&value,4);
+    reply724(event,6,bits);
+}
+
+
+// @func 0x007009a0
+void Unk_SfxProcess::vf_78(Unk_Event* event) {
+    const auto& first=event->m_numParams>0 ? event->m_params[0] : g_17697c0;
+    const auto& second=event->m_numParams>1 ? event->m_params[1] : g_17697c0;
+    U32 key=first.m_value;
+    switch (event->m_message) {
+    case 0x327df4a9:
+        field_2bc=at724<float>(&first,0);
+        field_12c|=0x200;
+        break;
+    case 0x94e8c1a4:
+        if (field_12c&0x40) {
+            field_12c&=~0x40;
+            field_d0=_mm_set1_ps(__FLT_MAX__);
+            vf_1c0();
+        }
+        break;
+    case 0x9611633d:
+        field_12c|=0x2000;
+        break;
+    case 0x98d1427e:
+        field_120[1]=at724<float>(&first,0);
+        break;
+    case 0xf4e74c83:
+        field_12c|=0x40;
+        field_d0=field_100=_mm_loadu_ps((const float*)first.m_value);
+        field_110=IdentityRotation();
+        vf_1c8();
+        break;
+    case 0x019fe6d8:
+        field_120[0]=at724<float>(&first,0);
+        break;
+    case 0x020cd8c3:
+        if (field_150 && !(field_12c&6))
+            sub_0721dd0(&g_1622210,field_150,6,at724<float>(&first,0),0.f);
+        field_12c|=2;
+        break;
+    case 0xb9e5ac9f:
+    case 0x9ae879a5:
+        if (void* data=Unk_AsBoxed(&first)->GetPointer()) {
+            bool upper=event->m_message==0xb9e5ac9f;
+            memcpy(pad_29c+(upper?16:0),data,16);
+            field_12c|=upper ? 0x100 : 0x80;
+        }
+        break;
+    case 0xbb76b2fb:
+        field_12c|=0xc000;
+        break;
+    case 0xc3564d6e:
+        if (field_150) {
+            sub_0718fb0(&g_1622210,field_150,1,0,0);
+            field_150=0;
+        }
+        field_12c|=6;
+        sub_0a7f5b0(this);
+        break;
+    case 0x1d93c87d:
+    case 0x0a7c52c1: {
+        I32 value=0;
+        if (key<8) {
+            if (event->m_message==0x1d93c87d) {
+                sub_0722360(&g_1622210,field_150,&value,key);
+                at724<U8>(this,0x2cc+key)=value;
+            } else {
+                sub_0722290(&g_1622210,field_150,&value,key,second.m_value);
+                at724<U8>(this,0x2cc+key)=second.m_value;
+            }
+            field_12c&=~(0x1000000u<<key);
+        }
+        reply724(event,2,value);
+        break;
+    }
+    case 0x2c3c4b24:
+        replyFloat724(event,vf_1b0());
+        break;
+    case 0x2e0270f5: {
+        U32 index=event->m_numParams>0 ? key : g_1512a38->m_value;
+        if (index<8) {
+            at724<U8>(this,0x2cc+index)=event->m_numParams>1 ? second.m_value : g_1512a38->m_value;
+            field_12c|=0x1000000u<<index;
+        }
+        break;
+    }
+    case 0x9c76647b:
+        reply724(event,1,(field_12c>>14)&1);
+        break;
+    case 0xa75e1fee: {
+        auto v=_mm_loadu_ps((const float*)first.m_value);
+        field_e0=v;
+        if (!finite724(v,7)) {
+            RECON_ASSERTF(false,"IsFinite(vLocalPos)",SFX_PROCESS_FILE,"EventHandler",0x242,
+                "Some evil bastard sent an INF/QNaN set-ls-position event: sound=\"%s\", gameobj=\"%s\",\n"
+                "***            set position=(%f, %f, %f, %f)",vf_198(),ownerName724(this),v[0],v[1],v[2],0.);
+            field_e0=_mm_setzero_ps();
+        }
+        break;
+    }
+    case 0x09702065: {
+        field_12c|=0x1000;
+        auto v=_mm_loadu_ps((const float*)first.m_value);
+        field_f0=v;
+        if (!finite724(v,7)) {
+            RECON_ASSERTF(false,"IsFinite(vVelocity)",SFX_PROCESS_FILE,"EventHandler",0x219,
+                "Some evil bastard sent an INF/QNaN set-velocity event: sound=\"%s\", gameobj=\"%s\",\n"
+                "***            set position=(%f, %f, %f, %f)",vf_198(),ownerName724(this),v[0],v[1],v[2],0.);
+            field_f0=_mm_setzero_ps();
+        }
+        break;
+    }
+    case 0x1b734328:
+        field_120[2]=at724<float>(&first,0);
+        break;
+    case 0xc799f880:
+        if (field_150 && !(field_12c&6)) sub_0718fb0(&g_1622210,field_150,0,0,0);
+        field_12c|=2;
+        break;
+    case 0xe4417ed5: {
+        I32 slot=-1;
+        if (key) {
+            for (I32 i=0;i<8;++i) {
+                U32 id=at724<U32>(this,0x2f4+4*i);
+                if (id==key) { slot=i; break; }
+                if (!id && slot<0) slot=i;
+            }
+        }
+        float value=-1.f;
+        if (slot>=0) {
+            value=at724<float>(&second,0);
+            at724<float>(this,0x2d4+slot*4)=value;
+            at724<U32>(this,0x2f4+slot*4)=key;
+            field_12c|=0x10000u<<slot;
+        }
+        replyFloat724(event,value);
+        break;
+    }
+    case 0xf47c1a14:
+        field_2c0=at724<float>(&first,0);
+        field_2c4[0]=second.m_value;
+        field_12c|=0x400;
+        break;
+    case 0x34d09351:
+        field_12c=(field_12c&~0xc000)|0x8000;
+        break;
+    case 0x697fad42:
+        if (field_12c&0x1000) {
+            field_12c&=~0x1000;
+            field_f0=_mm_set1_ps(__FLT_MAX__);
+        }
+        break;
+    case 0x2fb8b210:
+        reply724(event,1,(((field_1e0 ? *field_1e0 : 0)|field_298)>>4)&1);
+        break;
+    }
+}
+
+
+// @func 0x00701970
+void Unk_SfxProcess::vf_1b8() {
+    if (!vf_1a8()) {
+        sub_0a7f5b0(this);
+        return;
+    }
+    auto* config=field_1e0;
+    U32 flags=(config ? *config : 0)|field_298;
+    if (field_2c4[1] && (I32)sub_070d3d0(&g_1622210)>(I32)field_2c4[1]) {
+        sub_0a7f5b0(this);
+        return;
+    }
+    bool detached=field_130&8;
+    if (!detached) vf_1c0();
+    bool inactive=field_318 && (at724<U8>(field_318,14)&1);
+    bool ready=sub_07077d0(&g_1622210);
+    bool lost=field_12c&8;
+    bool gated=(field_130&16) && !(field_12c&0x2000);
+    bool playing=sub_0718ff0(&g_1622210,field_150);
+    bool loop=(flags&16)||(field_130&1);
+    bool stopped=field_12c&6;
+    bool stop=(lost||inactive||gated)&&playing;
+    bool retry=loop && !detached && !stopped && !stop && !lost && ready;
+    bool start=!stopped && ready && !inactive && !((field_12c&1) && (playing||!retry));
+    if (!((flags|field_12c)&1) && (_mm_movemask_ps(_mm_cmpeq_ps(field_d0.m,NoPosition()))&7)==7) {
+        vf_198();
+        if (loop) vf_188();
+        else sub_0a7f5b0(this);
+        return;
+    }
+    if (start) {
+        if (field_12c&1) field_298|=0x20000000;
+        field_12c|=1;
+        bool transfer=vf_1d0();
+        Unk_SoundPlayArgs args={0xffff,2};
+        field_150=sub_0719040(&g_1622210,(Unk_SoundParams*)field_158,field_298,&args,
+                              detached||transfer,{m_pHandle,field_8c},{field_138,field_140});
+        if (!field_150) {
+            if (!retry) {
+                sub_0a7f5b0(this);
+                return;
+            }
+        } else {
+            if (field_130&32) sub_0722050(&g_1622210,field_150,true);
+            if (detached) {
+                U32 command[8]={0x24000,0,0x7f7fffff,0,0x7f7fffff};
+                sub_0719d20(&g_1622210,field_150,command);
+            } else if (transfer) {
+                Process* owner=nullptr;
+                auto* old=(Unk_SfxProcess*)vf_1d8(&owner);
+                bool moved=old && old!=this && sub_0722f10(&g_1622210,field_150,old->field_150);
+                if (moved) {
+                    old->field_150=0;
+                    sub_0718fb0(&g_1622210,field_150,3,0,0);
+                }
+                vf_1e0(owner,old,moved);
+            }
+        }
+    }
+    if (!stopped && stop) {
+        field_150=sub_0718fb0(&g_1622210,field_150,0,0,0);
+        field_12c|=2;
+    }
+    if (!detached && field_150) {
+        if ((field_12c&0x80) && sub_0721ec0(&g_1622210,field_150,pad_29c)) field_12c&=~0x80;
+        if ((field_12c&0x100) && sub_0721fc0(&g_1622210,field_150,pad_29c+16)) field_12c&=~0x100;
+        for (I32 i=0;i<8;++i) {
+            U32 bit=0x1000000u<<i;
+            if (!(field_12c&bit)) continue;
+            sub_07220e0(&g_1622210,field_150,i,at724<int8_t>(this,0x2cc+i));
+            field_12c&=~bit;
+        }
+        for (I32 i=0;i<8;++i) {
+            U32 bit=0x10000u<<i;
+            if (!(field_12c&bit)) continue;
+            sub_07224f0(&g_1622210,field_150,at724<U32>(this,0x2f4+i*4),at724<float>(this,0x2d4+i*4));
+            field_12c&=~bit;
+        }
+        if ((field_12c&0x8000) && sub_0718fb0(&g_1622210,field_150,8-((field_12c>>14)&1),0,0))
+            field_12c&=~0x8000;
+        if (flags&1) {
+            U32 command[8]={0x24000};
+            memcpy(command+2,&field_120[0],4);
+            memcpy(command+4,&field_120[1],4);
+            field_150=sub_0719d20(&g_1622210,field_150,command);
+        } else if ((_mm_movemask_ps(_mm_cmpeq_ps(field_d0.m,NoPosition()))&7)!=7) {
+            vf_1c8();
+            U32 command[24]={0x1068001};
+            memcpy(command+2,&field_120[0],4);
+            memcpy(command+4,&field_120[1],4);
+            memcpy(command+8,&field_d0,16);
+            memcpy(command+12,&field_110,16);
+            memcpy(command+16,&field_f0,16);
+            memcpy(command+20,&field_120[2],4);
+            field_150=sub_0719d20(&g_1622210,field_150,command);
+            if (field_150 && config[4] && !(field_12c&0x800)) {
+                field_12c|=0x800;
+                sub_070bc70(&g_1622210,config[4],&field_d0,Unk_ProcessFromHandle(field_138,field_140),0);
+            }
+        }
+        if ((field_12c&0x200) && sub_0721dd0(&g_1622210,field_150,4,field_2bc,0.f))
+            field_12c&=~0x200;
+        if ((field_12c&0x400) && sub_0721dd0(&g_1622210,field_150,5,field_2c0,at724<float>(field_2c4,0)))
+            field_12c&=~0x400;
+    }
+    bool active=sub_0718ff0(&g_1622210,field_150);
+    field_12c&=~0x2000;
+    if (!retry && !active) vf_180();
+}

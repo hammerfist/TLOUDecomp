@@ -905,28 +905,28 @@ public:
     virtual U64 vf_6a8();                                        // +0x6a8 0x0049570
     virtual U32 vf_6b0();                                        // +0x6b0 0x0049580
     virtual void vf_6b8();                                       // +0x6b8 0x07bf880
-    virtual void vf_6c0();                                       // +0x6c0 0x0049590
+    virtual bool vf_6c0();                                       // +0x6c0 0x0049590
     virtual bool vf_6c8();                                       // +0x6c8 0x00495b0
     virtual U32 vf_6d0();                                        // +0x6d0 0x0095150
     virtual float vf_6d8();                                      // +0x6d8 0x07c2730
     virtual float vf_6e0();                                      // +0x6e0 0x07c2740
     virtual float vf_6e8();                                      // +0x6e8 0x00495d0
-    virtual U32 vf_6f0(U64 a1);                                  // +0x6f0 0x00495e0
+    virtual void vf_6f0(U64 a1);                                  // +0x6f0 0x00495e0
     virtual float vf_6f8();                                      // +0x6f8 0x00495f0
     virtual float vf_700();                                      // +0x700 0x0049600
     virtual U32 vf_708();                                        // +0x708 0x07c2640
     virtual U64 vf_710(U64 a1);                                  // +0x710 0x07bf8c0
     virtual void* vf_718();                                      // +0x718 0x0049610 (returns 0); pointer result: tested and passed as rdi at 0x609fab / 0x624c92 (render-50; was U32)
     virtual U32 vf_720();                                        // +0x720 0x0049620
-    virtual void vf_728();                                       // +0x728 0x0049630
+    virtual U32 vf_728();                                       // +0x728 0x0049630
     virtual U32 vf_730();                                        // +0x730 0x0049640
-    virtual void vf_738();                                       // +0x738 0x0049650
+    virtual U32 vf_738();                                       // +0x738 0x0049650
     virtual bool vf_740();                                       // +0x740 0x0049660
     virtual bool vf_748();                                       // +0x748 0x0049680
     virtual U32 vf_750();                                        // +0x750 0x00496a0
     virtual U32 vf_758();                                        // +0x758 0x00496b0
     virtual U32 vf_760();                                        // +0x760 0x00496c0
-    virtual U64 vf_768(U64 a1);                                  // +0x768 0x00496d0
+    virtual Unk_Vec4 vf_768();                                  // +0x768 0x00496d0
     virtual float vf_770(U64 a1);                                // +0x770 0x07c2260
     virtual U32 vf_778(U64 a1);                                  // +0x778 0x07c2270
     virtual U64 vf_780();                                        // +0x780 0x0095170
@@ -937,23 +937,23 @@ public:
     virtual U32 vf_7a8();                                        // +0x7a8 0x0049710
     virtual U32 vf_7b0();                                        // +0x7b0 0x0049720
     virtual U32 vf_7b8();                                        // +0x7b8 0x0049730
-    virtual U64 vf_7c0(U64 a1);                                  // +0x7c0 0x0049740
+    virtual Locator vf_7c0();                                  // +0x7c0 0x0049740
     virtual void vf_7c8();                                       // +0x7c8 0x0049760
     virtual U32 vf_7d0(U64 a1);                                  // +0x7d0 0x07c2290
-    virtual U64 vf_7d8(U64 a1);                                  // +0x7d8 0x0049770
-    virtual U32 vf_7e0(U64 a1);                                  // +0x7e0 0x0049790
+    virtual Locator vf_7d8();                                  // +0x7d8 0x0049770
+    virtual void vf_7e0(U64 a1);                                  // +0x7e0 0x0049790
     virtual U64 vf_7e8(U64 a1);                                  // +0x7e8 0x00497a0
     virtual U64 vf_7f0(U64 a1);                                  // +0x7f0 0x07c26b0
     virtual U64 vf_7f8();                                        // +0x7f8 0x00497b0
-    virtual U64 vf_800();                                        // +0x800 0x00497c0
+    virtual Unk_ProcessHandle vf_800();                                        // +0x800 0x00497c0
     virtual U32 vf_808();                                        // +0x808 0x00497d0
     virtual U32 vf_810();                                        // +0x810 0x00497e0
     virtual U64 vf_818();                                        // +0x818 0x00497f0
     virtual U64 vf_820();                                        // +0x820 0x0049800
-    virtual U32 vf_828();                                        // +0x828 0x0049810
-    virtual U32 vf_830();                                        // +0x830 0x0049820
+    virtual Unk_ProcessHandle vf_828();                                        // +0x828 0x0049810
+    virtual Unk_ProcessHandle vf_830();                                        // +0x830 0x0049820
     virtual U32 vf_838();                                        // +0x838 0x0049830
-    virtual bool vf_840(U64 a1);                                 // +0x840 0x0049840
+    virtual void vf_840(U64 a1);                                 // +0x840 0x0049840
     virtual bool vf_848();                                       // +0x848 0x0049860
     virtual U32 vf_850();                                        // +0x850 0x07c2670
     virtual U32 vf_858(U64 a1);                                  // +0x858 0x07c2690
@@ -963,7 +963,7 @@ public:
     virtual U32 vf_878();                                        // +0x878 0x0049880
     virtual U32 vf_880();                                        // +0x880 0x0049890
     virtual U32 vf_888();                                        // +0x888 0x00498a0
-    virtual U64 vf_890(U64 a1);                                  // +0x890 0x00498b0
+    virtual Unk_Vec4 vf_890();                                  // +0x890 0x00498b0
     virtual U32 vf_898(U64 a1);                                  // +0x898 0x07c2750
     virtual bool vf_8a0();                                       // +0x8a0 0x00498c0
     virtual bool vf_8a8();                                       // +0x8a8 0x00498d0
@@ -1903,7 +1903,7 @@ void sub_07e0830(Process* pObj, U32 a);               // nd-game-object.cpp
 void sub_07e9990();
 void sub_07e9990(Unk_ProcessStateObj* pState);        // nd-game-object.cpp: empty Enter of NdGameObject's Active
 void sub_091dd60(void* pBody, U32 a);                 // composite-body.cpp
-void sub_09f6ee0(void* pJoints, Unk_Mat44* pOut, U32 index);   // TU 1113: joint transform (object space)
+void sub_09f6ee0(void* pJoints, Unk_Mat44* pOut, U32 index) __asm__("_Z11sub_09f6ee0PvP9Unk_Mat44i");   // TU 1113: joint transform (object space)
 void sub_0a1f8d0(void* p, const Locator* pLoc, const Locator* pJointLocs, U32 count, void* p70,
                  void* p140);                          // TU 1144 (7 arguments: [rsp] at 0x2d7fb3)
 
@@ -2059,10 +2059,13 @@ extern Unk_DecalEmitterList g_1694c60;
 // indices, negative when unset [V 0x45bc1d, 0x45bc4c].  Type UNRESOLVED.
 struct Unk_156aad0
 {
-    U8  pad_00[0xc];
+    void* const* table;  // 0x147b1a0 + 16
+    I32 m_08;
     I32 m_0c;
-    U8  pad_10[4];
+    I32 m_10;
     I32 m_14;
+    I32 m_18;   // +0x18 [V] Ellie hat index, TU52 0x44460
+    bool m_hatRequested; // +0x1c TU67 0x623bf
 };
 extern Unk_156aad0 g_156aad0;
 // nd-prop-control.cpp (TU 784): members of Unk_PropControl there; free functions on the object for

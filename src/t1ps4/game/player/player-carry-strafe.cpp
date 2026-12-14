@@ -1613,8 +1613,8 @@ static inline void updatePlacementMotion(void* action, Character* player)
     bool approaching = false;
     for (uint32_t i = 0; i < count; ++i) {
         auto* spline = splines[i];
-        sub_0787b80(spline, &pos, -1, NULL);
-        auto param = sub_0786e20(spline);
+        float splineParam=sub_0787b80(spline, &pos, -1, NULL);
+        auto param = sub_0786e20(spline,splineParam);
         Vec nearest = sub_0786340(spline, param.m_segment, param.m_t);
         __m128 d = _mm_sub_ps(nearest.m, pos.m);
         __m128 delta = _mm_mul_ps(_mm_set1_ps(GetProcessDeltaTime()), motion.m);

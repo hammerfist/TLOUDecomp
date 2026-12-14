@@ -343,8 +343,8 @@ bool Unk_14bfa98::vf_30(Unk_JumpController* pCtrl, const Unk_Vec4& pos, Unk_Vec4
     __m128 bestPos = _mm_setzero_ps();
     for (U32 i = 0; i < numSplines; i++) {
         Unk_CatmullRom* pSpline = splines[i];
-        sub_0787b80(pSpline, &playerPos, -1, NULL);
-        const Unk_CatmullRomParam param = sub_0786e20(pSpline);
+        float splineParam=sub_0787b80(pSpline, &playerPos, -1, NULL);
+        const Unk_CatmullRomParam param = sub_0786e20(pSpline,splineParam);
         const Unk_Vec4 pt = sub_0786340(pSpline, param.m_segment, param.m_t);
         const __m128 d = _mm_sub_ps(pt.m, playerPos.m);
         const float distSq = _mm_cvtss_f32(UnkV_HSum3(_mm_mul_ps(d, d)));

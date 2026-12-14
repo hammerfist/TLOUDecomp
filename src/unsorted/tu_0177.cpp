@@ -192,7 +192,7 @@ bool Unk_TurretController::CtrlVf60() const
 // @func 0x00157830 sym=_ZN24Unk_AnimActionController8CtrlVf70Ev
 // @func 0x00157840 sym=_ZN24Unk_AnimActionController8CtrlVf78Ev
 // @func 0x00157850 sym=_ZN24Unk_AnimActionController8CtrlVf80Ev
-// @func 0x00157860 sym=_ZN24Unk_AnimActionController8CtrlVf88Ev
+// @func 0x00157860 sym=_ZN24Unk_AnimActionController8CtrlVf88EPv
 // (inline in Unk_AnimActionController: false / 0 / empty / 0 / 0)
 
 // @func 0x00157870
@@ -297,7 +297,7 @@ void Unk_TurretController::Enter(Unk_ActionPack* pAp, const Unk_CinematicParams*
 // controller's slot +0xa0 is 0, that controller's slot +0x90 (true); release the turret; reset
 // the base layer (0xff) if the first action was running; then request state 0xf17aea1 on the
 // second action when the layer has it, else fade it to 0x5d2424dc.
-void Unk_TurretController::vf_b0()
+void Unk_TurretController::vf_b0(void*)
 {
     Unk_NavCharacter* pNavChar = GetCharacter();
     Process* pChar = Unk_NavCharProcess(pNavChar);
@@ -322,7 +322,7 @@ void Unk_TurretController::vf_b0()
 
 // @func 0x00158050 sym=_ZN16Unk_ApController5vf_b8Ev
 // @func 0x00158060 sym=_ZN16Unk_ApController5vf_c0Ev
-// @func 0x00158070 sym=_ZN16Unk_ApController5vf_c8Ev
+// @func 0x00158070 sym=_ZN16Unk_ApController5vf_c8EP14Unk_ActionPackPK19Unk_CinematicParams
 // @func 0x00158080 sym=_ZN16Unk_ApController5vf_d0EP14Unk_ActionPackb
 // (inline in Unk_ApController: empty / 0 / 0 / false)
 

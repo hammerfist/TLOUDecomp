@@ -1,6 +1,6 @@
 // profile-mgr.cpp
 //
-// TU 1223 (0xa81870..0xa849ce, 52 functions; 39 here).  Reconstruction by o55-ndanim-16.
+// TU 1223 (0xa81870..0xa849ce, 52 functions).  Reconstruction by o55-ndanim-16.
 // Original path (assert file string):
 //   c:/perforce/discbot02/t1ps4final-1.11/shared/src/ndlib/profiling/profile-mgr.cpp
 //
@@ -10,13 +10,6 @@
 // 0x1773a30 is a corelib hash table guarded by a spin lock (sub_0a84640).  Many members are empty in
 // this build.  Class and member names are placeholders except where the assert text names them.
 //
-// Not reconstructed (left for a later pass):
-//   0xa82330, 0xa823f0, StepBackThroughJobTrace 0xa824e0, 0xa827c0 (job-trace sampling; the trace
-//     entry type lives in the corelib job-system.h, not in unk/),
-//   0xa82970 / 0xa82a30 (JobSample constructors, same reason), 0xa828a0 (empty-bodied counting loop
-//     under a ScopedTempAllocator: the loop skeleton cannot be expressed faithfully),
-//   0xa82aa0, 0xa82df0, 0xa83440, ForAllTimingSamples 0xa83c10 (large), and the static initialiser
-//     0xa84740 (constructs several objects whose layouts are not described).
 #include <stddef.h>
 #include <stdint.h>
 
@@ -361,3 +354,261 @@ uint32_t sub_0a84640(Unk_ProfileNameMap* pMap, uint64_t key)
 // @func 0x00a84730
 // Empty; no caller, arguments UNRESOLVED.
 void sub_0a84730() {}
+
+#include "unk/profile-job-trace.h"
+using namespace Trace1223;
+
+// @func 0x00a81f00
+void sub_0a81f00(Unk_ProfileMgr* mgr) {
+    auto p=(U8*)mgr;
+    for (unsigned offset=0xd0;offset<=0x110;offset+=0x40) {
+        auto b=p+offset;
+        __atomic_exchange_n((I64*)b,0,__ATOMIC_SEQ_CST);
+        *(U64*)(b+16)=0;
+        __builtin_memset(b+32,0,12);
+        __builtin_memset(b+48,0,12);
+    }
+    mgr->m_150=0;
+    new(p+0x1f0) HeapArena();
+    clearSample(mgr);
+    new(p+0x2b8) ProfileNugget(0,(void*)"PPU Profile Root");
+    __builtin_memset(p+0x2f0,0,24);
+    auto gpu=(ProfileQueryName*)(p+0x350);
+    sub_0a85ce0(gpu,0,"GPU Profile Root");
+    __builtin_memset(p+0x360,0,36);
+    __builtin_memset(p+0x388,0,24);
+    __atomic_exchange_n(&mgr->m_3c0,0,__ATOMIC_SEQ_CST);
+    *(U64*)(p+0x3d0)=0;
+    *(U64*)(p+0x3e0)=0;
+    *(U32*)(p+0x3e8)=1;
+    p[0x3ec]=p[0x3ed]=0;
+    *(I32*)(p+0x3f0)=-1;
+    *(U32*)(p+0x3f4)=0;
+    mgr->m_a08=mgr->m_gpuCategories=mgr->m_2218=0;
+    *(ProfileQueryName**)(p+0x360)=gpu;
+    __builtin_memset(mgr->m_158,0,96);
+    __builtin_memset(p+0x308,0,72);
+}
+
+// @func 0x00a82330
+void sub_0a82330(Unk_ProfileMgr* mgr) {
+    clearSample(mgr);
+    clearRows(mgr);
+}
+
+// @func 0x00a827c0
+bool sub_0a827c0(Entry* e,int,void* context) {
+    auto search=(Search*)context;
+    if (e->field_08!=10 || e->field_10!=search->id) return true;
+    search->timestamp=e->field_00;
+    return false;
+}
+
+// @func 0x00a824e0
+void sub_0a824e0(Unk_ProfileMgr* mgr,TraceFn visit,Entry* from,void* context) {
+    Entry* current[6]={};
+    for (unsigned i=0;i<mgr->m_150;++i) {
+        auto ring=trace(i);
+        auto e=ring.latest();
+        while (e && e!=from && e->field_00>from->field_00) e=ring.previous(e);
+        current[i]=e==from ? ring.previous(e) : e;
+    }
+    for (;;) {
+        int thread=-1;
+        U64 newest=0;
+        for (unsigned i=0;i<mgr->m_150;++i)
+            if (current[i] && current[i]->field_00>newest) {
+                newest=current[i]->field_00;
+                thread=i;
+            }
+        if (thread<0) return;
+        auto e=current[thread];
+        RECON_ASSERT(e,"pMostElement",s_file,"StepBackThroughJobTrace",1399);
+        if (!visit(e,thread,context)) return;
+        current[thread]=trace(thread).previous(e);
+    }
+}
+
+// @func 0x00a823f0
+void sub_0a823f0(Unk_ProfileMgr* mgr,const JobSample* sample,U8 thread) {
+    auto p=(U8*)mgr;
+    __builtin_memcpy(p+0x258,sample,0x4c);
+    auto start=sample->first;
+    *(U64*)(p+0x2a8)=0;
+    p[0x2b0]=thread;
+    if (start->field_18) {
+        Search s={start->field_18,0};
+        sub_0a824e0(mgr,sub_0a827c0,start,&s);
+        *(U64*)(p+0x2a8)=s.timestamp;
+    }
+    auto name=descriptor(start);
+    auto& previous=*(Unk_JobNameRecord**)(p+0x250);
+    if (previous!=name) {
+        previous=name;
+        clearRows(mgr);
+    }
+}
+// The category loop has no observable per-entry work in this build.
+
+// @func 0x00a828a0
+void sub_0a828a0(Unk_ProfileMgr* mgr) {
+    ScopedTempAllocator temp("",0,"");
+    for (U32 remaining=mgr->m_a08;remaining;--remaining) {}
+}
+
+// @func 0x00a82970
+void sub_0a82970(JobSample* s,Entry* first,Entry* last,U64 key,I32 priority,U64 target,I32 category) {
+    s->first=first; s->last=last; s->key=key;
+    s->priority=priority;
+    s->start=first->field_00; s->end=last->field_00;
+    s->target=target; s->category=category;
+    auto a=descriptor(first),b=descriptor(last);
+    RECON_ASSERT(a,"pStartDesc",s_file,"JobSample",907);
+    RECON_ASSERT(b,"pEndDesc",s_file,"JobSample",908);
+}
+
+// @func 0x00a82a30
+void sub_0a82a30(JobSample* s,Entry* first,U64 until,U64 key,I32 priority,U64 target,I32 category) {
+    s->first=first; s->last=nullptr; s->key=key;
+    s->priority=priority;
+    s->start=first->field_00; s->end=until;
+    s->target=target; s->category=category;
+    RECON_ASSERT(descriptor(first),"pStartDesc",s_file,"JobSample",929);
+}
+
+// @func 0x00a82df0
+JobSample sub_0a82df0(int thread,const Range* range,U64* flags) {
+    JobSample s={};
+    s.clear();
+    auto ring=trace(thread);
+    Entry *start=nullptr,*end=nullptr;
+    U64 key=0,target=~U64(0);
+    int priority=-1,category=-1;
+    for (auto e=ring.latest();e;e=ring.previous(e)) {
+        auto prev=ring.previous(e);
+        if (e->field_08==13 || e->field_08==14) key=e->field_10;
+        if (starts(e)) {
+            if (e->field_00>range->end) {
+                start=end=nullptr;
+                key=0;
+                continue;
+            }
+            start=e;
+            if (prev && prev->field_08==4) {
+                priority=int8_t(prev->field_18);
+                category=int8_t(prev->field_18>>8);
+                target=prev->field_20;
+            }
+        } else if (ends(e)) {
+            if (e->field_00<range->start) break;
+            end=e;
+            auto next=ring.next(e);
+            if (next && next->field_08==17) s.perf(next);
+        }
+    }
+    if (!start) *flags|=1;
+    else if (end) sub_0a82970(&s,start,end,key,priority,target,category);
+    else sub_0a82a30(&s,start,range->end,key,priority,target,category);
+    return s;
+}
+
+// @func 0x00a83440
+JobSample sub_0a83440(const JobSample* prior,int thread,const Range* range) {
+    JobSample s={};
+    s.clear();
+    auto ring=trace(thread);
+    if (!ring.base || !prior->last) return s;
+    auto start=ring.next(prior->last);
+    while (start && !starts(start)) start=ring.next(start);
+    if (!start) return s;
+    auto pull=ring.previous(start);
+    if (pull->field_08==19) pull=ring.previous(pull);
+    RECON_ASSERT(pull->field_08==4,"pPullElement->m_type == ndjob::kPulledJobFromJobArray",s_file,"GetNextJobSample",1056);
+    int priority=int8_t(pull->field_18);
+    RECON_ASSERT(priority!=-1,"jobPriority != ndjob::kPriorityInvalid",s_file,"GetNextJobSample",1060);
+    if (start->field_00>range->end) return s;
+    auto end=ring.next(start);
+    while (end && !ends(end)) end=ring.next(end);
+    if (!end) return s;
+    U64 key=0;
+    for (auto e=ring.next(end);e && !starts(e);e=ring.next(e)) {
+        if (e->field_08==17) s.perf(e);
+        if ((e->field_08==13 || e->field_08==14) && e->field_10) {
+            key=e->field_10;
+            break;
+        }
+    }
+    RECON_ASSERT(priority!=-1,"jobPriority != ndjob::kPriorityInvalid",s_file,"GetNextJobSample",1125);
+    sub_0a82970(&s,start,end,key,priority,pull->field_20,int8_t(pull->field_18>>8));
+    return s;
+}
+
+// @func 0x00a82aa0
+void sub_0a82aa0(Unk_ProfileMgr* mgr,JobFn visit,const Range* range,void* context) {
+    JobSample sample[6];
+    U64 flags=0;
+    for (unsigned i=0;i<mgr->m_150;++i) sample[i]=sub_0a82df0(i,range,&flags);
+    for (;;) {
+        int thread=-1;
+        U64 time=~U64(0);
+        for (unsigned i=0;i<mgr->m_150;++i)
+            if (sample[i].ready() && sample[i].start<=time) {
+                time=sample[i].start;
+                thread=i;
+            }
+        if (thread<0 || !visit(&sample[thread],thread,context)) return;
+        sample[thread]=sub_0a83440(&sample[thread],thread,range);
+    }
+}
+
+// @func 0x00a83c10
+void sub_0a83c10(Unk_ProfileMgr* mgr,MarkerFn marker,JobFn job,const Range* range,
+                  U64* status,void* context) {
+    JobSample sample[6];
+    Marker* current[6];
+    for (unsigned i=0;i<mgr->m_150;++i) {
+        U64 flags=0;
+        sample[i]=sub_0a82df0(i,range,&flags);
+        current[i]=firstMarker(i,range,&flags);
+        *status|=flags;
+    }
+    for (;;) {
+        Marker* m=nullptr;
+        JobSample* j=nullptr;
+        int thread=-1;
+        U64 time=~U64(0);
+        for (unsigned i=0;i<mgr->m_150;++i) {
+            if (current[i] && current[i]->m_start<time) {
+                m=current[i]; j=nullptr; thread=i; time=m->m_start;
+            }
+            if (sample[i].ready() && sample[i].start<=time) {
+                j=sample+i; m=nullptr; thread=i; time=j->start;
+            }
+        }
+        if (thread<0) return;
+        RECON_ASSERT(!(m && j),"!(pLeastProfileSample && pLeastJobSample)",s_file,"ForAllTimingSamples",1324);
+        if (m) {
+            if (!marker(m,thread,context)) return;
+            current[thread]=nextMarker(thread,m,range);
+        } else {
+            if (!job(j,thread,context)) return;
+            *j=sub_0a83440(j,thread,range);
+        }
+    }
+}
+
+// The compiler handles destructor registration for the TU's static manager.
+alignas(Unk_Profile0c) static U8 g_17717f8[sizeof(Unk_Profile0c)];
+
+// @func 0x00a84740
+void sub_0a84740() {
+    new(g_17717f8) Unk_Profile0c();
+    sub_0a81f00(&g_1771810);
+    U8* map=(U8*)&g_1773a30;
+    *(U32*)(map+0x3c)=0;
+    map[0x40]=0;
+    __builtin_memset(map,0,16);
+    __atomic_exchange_n(&g_1773a30.m_lock,0,__ATOMIC_SEQ_CST);
+    g_1773a30.m_60=0;
+    g_1773a30.m_70=false;
+}

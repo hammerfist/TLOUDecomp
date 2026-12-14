@@ -1,5 +1,5 @@
 // t1ps4/src/game/ai/controller/pick-up-controller.cpp (TU 188, 0x16c0e0..0x16f44d, 28 functions;
-// 20 reconstructed here).  Reconstruction by o55-gctl-1.  Path from the assert strings of
+// first 20 reconstructed here).  Reconstruction by o55-gctl-1.  Path from the assert strings of
 // UpdateStatus (0x16c330).
 //
 // The NPC pick-up controller (class Unk_PickUpController in unk/ai-controller.h, name INFERRED
@@ -8,9 +8,7 @@
 // steps it.  Process handles at +0xc0 / +0xd0 / +0xe0 / +0xf0 are resolved with the inlined
 // access hooks (Unk_ProcessFromHandle).
 //
-// Not reconstructed (claims released, see the report): slots +0x98 (0x16c7e0,
-// HandTransitionSection), +0xb8 (0x16cce0, 3233 bytes), +0xc8 (0x16da10), +0xe0 (0x16dbb0) and
-// 0x16df70, 0x16e910, 0x16ef90, 0x16f1f0.
+// Eight remaining animation and pickup functions reconstructed by pending2.
 #include <stddef.h>
 #include <stdint.h>
 
@@ -320,4 +318,335 @@ void Unk_PickUpController::sub_016f070()
         pOverlays->SetOverlaySet((const Unk_DcAnimOverlaySet*)pSet, false);
     else
         pOverlays->ClearLayer(0x8f0728e2);
+}
+
+#include "unk/ai-anim-controllers.h"
+using namespace Unk_Ctrl;
+
+void sub_00c01b0(Process*);
+void sub_0869e40(Unk_NavCharacter*,Unk_ActionPack*);
+BoundFrame sub_0197870(void*);
+static float g_151a120=.2f;
+static bool g_151a124=true;
+
+namespace {
+struct HandTransitionSection {
+    Unk_PickUpController* m_pOwner;
+    explicit HandTransitionSection(Unk_PickUpController* owner): m_pOwner(owner) {
+        RECON_ASSERT((I32)m_pOwner->field_120>=0,"m_pOwner->m_handChangeRefCount >= 0",
+                     PICK_UP_CONTROLLER_FILE,"HandTransitionSection",0x61);
+        ++m_pOwner->field_120;
+    }
+    ~HandTransitionSection() {
+        --m_pOwner->field_120;
+        RECON_ASSERT((I32)m_pOwner->field_120>=0,"m_pOwner->m_handChangeRefCount >= 0",
+                     PICK_UP_CONTROLLER_FILE,"~HandTransitionSection",0x67);
+        if ((I32)m_pOwner->field_120<=0) m_pOwner->sub_016f070();
+    }
+};
+static Unk_ApController* pickupCover(void* npc) {
+    return at<Unk_ApController*>(at<void*>(at<void*>(npc,0x610),8),8);
+}
+static void pickupMessage(Process* sender,Process* item,U32 id) {
+    Unk_BoxedValue out, args[4]={};
+    sub_0a71ca0(&out,sender?sender->m_pHandle:nullptr,sender?sender->field_8c:0,
+                id,item?item->m_pHandle:nullptr,item?item->field_8c:0,args,args+1,args+2,args+3);
+}
+}
+
+
+// @func 0x0016c7e0
+void Unk_PickUpController::vf_98()
+{
+    HandTransitionSection scope(this);
+    if (auto* item=Unk_HandleProcess(m_hC0)) {
+        auto* p=Unk_NavCharProcess(GetCharacter());
+        if (p && Unk_TypeRecordIsA(p->field_38,g_156feb0)) {
+            auto* npc=sub_0095ba0(Unk_NavCharProcess(GetCharacter()));
+            if (npc && slot<Process*>(npc,0x718)==item) sub_00c01b0((Process*)npc);
+        }
+        pickupMessage(p,item,0x28dcc05a);
+    }
+    m_params=Unk_PickUpParams();
+    Unk_SetHandle(m_hC0,nullptr);
+    Unk_SetHandle(m_hD0,nullptr);
+    Unk_SetHandle(m_hE0,nullptr);
+    field_11c=0;
+    field_100.m=_mm_setzero_ps();
+    field_110=0;
+}
+
+
+// @func 0x0016da10
+void Unk_PickUpController::vf_c8(Process* item)
+{
+    if (item && Unk_HandleProcess(m_hC0)!=item) {
+        HandTransitionSection scope(this);
+        vf_98();
+        Unk_SetHandle(m_hC0,item);
+    }
+}
+
+
+// @func 0x0016dbb0
+bool Unk_PickUpController::vf_e0()
+{
+    if (m_state>3 || m_state==2) return false;
+    Unk_SetHandle(m_hD0,nullptr);
+    Unk_SetHandle(m_hE0,nullptr);
+    field_110=field_114=0;
+    field_124=field_125=0;
+    sub_0898520(&m_hAp,nullptr);
+    m_params=Unk_PickUpParams();
+    if (m_state) {
+        m_state=0;
+        m_action20.sub_09c9120();
+        m_action20.sub_09c80f0(anim(GetCharacter()),0x5d2424dc,nullptr,true,false,0,.3f,.3f,0,2,0);
+        sub_0869210((Character*)GetCharacter(),"",0,"");
+    }
+    return true;
+}
+
+
+// @func 0x0016ef90
+void Unk_PickUpController::sub_016ef90()
+{
+    auto* npc=GetCharacter();
+    if (!npc) return;
+    auto* pack=(Unk_ActionPack*)sub_0898540(&m_hAp);
+    if (!pack) return;
+    Unk_CinematicParams params;
+    sub_0869e40(npc,pack);
+    params.m_b4|=8;
+    at<float>(&params,0xac)=.2f;
+    pickupCover(npc)->Enter(pack,&params);
+}
+
+
+// @func 0x0016f1f0
+void Unk_PickUpController::sub_016f1f0()
+{
+    if (Unk_HandleProcess(m_hD0)) {
+        auto* npc=GetCharacter();
+        BoundFrame ref;
+        auto* pack=sub_00c81c0(slot<const Unk_ActionPack*>(npc,0x850));
+        if (pack) ref=sub_0197870(pickupCover(npc));
+        sub_0898520(&m_hAp,g_151a124?pack:nullptr);
+        BoundFrame actor=at<BoundFrame>(npc,0xd0);
+        U32 saved=Unk_AnimControlOverlays(anim(npc))->sub_09ee550(0x4ba31477);
+        sub_08691d0((Character*)npc,"",0,"");
+        Unk_AnimControlOverlays(anim(npc))->sub_09ee180(saved,false);
+        m_action20.sub_09c9120();
+        m_action20.sub_09c80f0(anim(npc),pack?0x611ad80b:0x633dc76a,pack?&ref:&actor,
+                               false,false,0,g_151a120,g_151a120,5,2,0);
+        if (g_151a124 && pack) sub_09cd8e0(sub_09fad80(anim(npc)),0x11e3b022,&ref,-1);
+    }
+    m_state=1;
+}
+
+#include "unk/game-weapon.h"
+const U8* sub_06c10f0(void*);
+bool sub_00bab30(Character*,Unk_ProcessHandle,float);
+void sub_0107320(Process*,U32,U32,U32,bool);
+Unk_Vec4 sub_00ae460(Character*,Process*,I32,bool);
+Unk_Vec4 sub_0c6e230(const Unk_Vec4&,const Unk_Vec4&,bool);
+float sub_022fcd0();
+void sub_042b110(Process*);
+void sub_06934a0(Process*,Process*,BoundFrame*,Unk_Vec4*,Unk_Vec4*);
+void sub_07cddc0(void*,const BoundFrame*);
+static float g_151a118=.2f;
+static bool g_151a11c=true;
+
+
+// @func 0x0016df70
+void Unk_PickUpController::sub_016df70()
+{
+    auto* held=Unk_HandleProcess(m_hC0);
+    if (held) {
+        auto* npc=Unk_NavCharProcess(GetCharacter());
+        auto& current=at<BoundFrame>(npc,0xd0);
+        BoundFrame ref=current, coverRef;
+        const bool custom=m_params.field_00!=0;
+        const Unk_CoverActionPack* pack=nullptr;
+        U32 action;
+        float fade=.4f, duration=.4f;
+        if (custom) {
+            ref=m_params.Frame70();
+            sub_0107320(npc,m_params.field_00,0,0,false);
+            if (void* clip=sub_09f99e0(anim(npc),m_params.field_00)) {
+                auto* data=at<void*>(clip,0x28);
+                duration=__builtin_fminf(duration,at<U16>(data,0x22)*at<float>(data,0x2c)*m_params.field_d0*.9f);
+            }
+            action=0x91942024;
+        } else {
+            fade=g_151a118;
+            pack=sub_00c81c0(slot<const Unk_ActionPack*>(npc,0x850));
+            if (pack) {
+                sub_0107320(npc,0xd331846f,0,0,false);
+                coverRef=sub_0197870(pickupCover(npc));
+            }
+            action=pack?0xea3dfeba:0xb77f8dfb;
+        }
+        sub_0898520(&m_hAp,g_151a11c?pack:nullptr);
+        auto* target=Unk_HandleProcess(m_hE0);
+        if (target && Unk_TypeRecordIsA(npc->field_38,g_156feb0) && !custom) {
+            auto pos=sub_00ae460((Character*)npc,target,field_110,true);
+            auto* parent=current.GetParentSpace();
+            auto local=UnkQ_Rotate(UnkQ_Conj(parent->m_rot.m),pos.m-parent->m_pos.m);
+            auto dir=_mm_blend_ps(local-at<Unk_Vec4>(&ref,0x40).m,_mm_setzero_ps(),2);
+            auto& rot=at<Unk_Vec4>(&ref,0x50);
+            rot=sub_0c6e230(unit(dir,axisZ(rot.m)),_mm_setr_ps(0,1,0,0),true);
+        }
+        U32 saved=Unk_AnimControlOverlays(anim(npc))->sub_09ee550(0x4ba31477);
+        sub_08691d0((Character*)npc,"",0,"");
+        Unk_AnimControlOverlays(anim(npc))->sub_09ee180(saved,false);
+        m_action20.sub_09c9120();
+        m_action20.sub_09c80f0(anim(npc),action,custom?&current:&ref,false,false,0,fade,fade,5,2,0);
+        if (custom) {
+            Unk_AnimActionBlend blend={0,duration,2};
+            m_action20.sub_09c9150(&blend,ref,false);
+        }
+        if (pack && g_151a11c)
+            sub_09cd8e0(sub_09fad80(anim(npc)),0x11e3b022,&coverRef,-1);
+
+        auto* obj=sub_06be870(held);
+        if (obj && sub_06c11b0(obj)==5) {
+            Locator loc=at<BoundFrame>(obj,0xd0).GetLocatorWs();
+            alignas(16) U8 data[0x1a0]={};
+            auto* frame=new(data+0x10) BoundFrame(Unk_Vec4(_mm_setzero_ps()),Unk_Binding());
+            new(data+0xa0) BoundFrame();
+            auto* targetFrame=new(data+0x110) BoundFrame();
+            *frame=BoundFrame(loc,((NdGameObject*)npc)->sub_07cdf80());
+            Unk_SetHandle(at<Unk_ProcessHandle>(data,0x80),npc);
+            at<float>(data,0x104)=now(npc)/300.f;
+            *targetFrame=at<BoundFrame>(target,0xd0);
+            at<U32>(data,0x174)=sub_06c0f30(obj);
+            if (auto* desc=sub_06c10f0(obj)) at<U32>(data,0x170)=*(const U32*)desc;
+            Unk_SpawnInfo_14ed1f0 info(0x7d517dd5,at<Process*>(&g_1769bb0,0xf8),&loc,data);
+            auto* spawned=sub_0a80bb0(&info,nullptr);
+            Unk_SetHandle(m_hF0,spawned);
+            pickupMessage(nullptr,spawned,0xf57ba7ff);
+        } else Unk_SetHandle(m_hF0,nullptr);
+    }
+    m_state=3;
+}
+
+
+// @func 0x0016e910
+void Unk_PickUpController::sub_016e910()
+{
+    field_124=0;
+    auto* held=Unk_HandleProcess(m_hC0);
+    auto* target=Unk_HandleProcess(m_hE0);
+    U32 key=field_110;
+    I32 time=field_114;
+    {
+        HandTransitionSection scope(this);
+        Unk_SetHandle(m_hC0,nullptr);
+        Unk_SetHandle(m_hE0,nullptr);
+        field_110=field_114=0;
+    }
+    if (held && target) {
+        auto* npc=Unk_NavCharProcess(GetCharacter());
+        if (Unk_TypeRecordIsA(npc->field_38,g_156feb0)) {
+            Unk_ProcessHandle h;
+            Unk_SetHandle(h,target);
+            bool live=sub_00bab30((Character*)npc,h,.25f);
+            Unk_Vec4 pos=live?sub_00ae460((Character*)npc,target,key,true):m_params.field_e0;
+            BoundFrame frame(pos,Unk_Binding());
+            auto& source=at<BoundFrame>(held,0xd0);
+            Unk_Vec4 origin=source.GetLocatorWs().m_pos;
+            Unk_Vec4 velocity=_mm_setzero_ps();
+            if (Unk_TypeRecordIsA(target->field_38,g_167af58) && live) {
+                auto* parent=at<BoundFrame>(target,0xd0).GetParentSpace();
+                velocity=UnkQ_Rotate(parent->m_rot.m,slot<Unk_Vec4>(target,0x660).m);
+            }
+            auto* spawned=sub_06be2c0(Unk_HandleProcess(m_hF0));
+            if (spawned) {
+                pickupMessage(nullptr,(Process*)spawned,0x271af020);
+                BoundFrame copy=source;
+                sub_07cddc0(spawned,&copy);
+                if (live) {
+                    Unk_Vec4 offset=_mm_setzero_ps();
+                    spawned->sub_06bb6b0(target,key,&time,&offset);
+                } else {
+                    auto end=frame.GetLocatorWs().m_pos;
+                    auto v=sub_06b9670(origin,&end,&velocity,sub_022fcd0());
+                    slot<void>(spawned,0x6b8,&v,0.f,false);
+                    if (g_15dee08[0x32]) sub_042b110((Process*)spawned);
+                }
+            }
+            auto* owner=sub_0095ba0(Unk_NavCharProcess(GetCharacter()));
+            if (owner && slot<Process*>(owner,0x718)==held) sub_00c01b0((Process*)owner);
+            if (spawned) sub_0a7f5b0(held);
+            else sub_06934a0(npc,held,&frame,&velocity,&origin);
+        }
+    }
+    m_state=4;
+}
+
+float sub_0c6fd60(const Unk_Vec4&,const Unk_Vec4&,const Unk_Vec4&);
+static bool g_157dc28;
+
+
+// @func 0x0016cce0
+bool Unk_PickUpController::vf_b8(const Unk_Vec4& from,const Unk_Vec4& target,Unk_PickUpParams* out)
+{
+    static const U32 ids[]={0x3c641887,0xca96fbf1,0x502682bc};
+    __m128 origin=at<Unk_Vec4>(GetCharacter(),0x110).m;
+    const auto zero=_mm_setzero_ps(), up=_mm_setr_ps(0,1,0,0);
+    auto horizontal=_mm_blend_ps(origin-target.m,zero,10);
+    if (dot(horizontal,horizontal)<.25f) return false;
+    auto facing=unit(_mm_blend_ps(from.m-target.m,zero,10),_mm_setr_ps(0,0,1,0));
+    auto rotation=sub_0c6e230(facing,up,true).m;
+    auto point=target.m;
+    U32 skel=slot<U32>(GetCharacter(),0x2c0,0);
+    auto* nav=sub_08681a0((Character*)GetCharacter());
+    auto& local=at<Locator>(GetCharacter(),0x110);
+    Locator start=local, finish=local;
+    auto* best=(Unk_9f99e0_Entry*)nullptr;
+    float distance=3.402823466e38f, bestPhase=.5f;
+    for (U32 id:ids) {
+        auto* clip=(Unk_9f99e0_Entry*)sub_09f99e0(anim(GetCharacter()),id);
+        if (!clip) continue;
+        auto* event=sub_016c130(clip);
+        float phase=event?*event:.5f;
+        Locator hand,root,first;
+        if (!sub_09dc5f0(skel,clip,0x1bffbc8b,&hand,false,false,0,phase) ||
+            !sub_09dc5f0(skel,clip,0x76655cc5,&root,false,false,0,phase)) continue;
+        auto pivot=UnkQ_InvRotate(hand.m_rot.m,point-hand.m_pos.m);
+        auto pose=UnkQ_Mul(UnkQ_Conj(hand.m_rot.m),rotation);
+        auto forward=axisZ(pose);
+        auto approach=unit(pivot-origin,forward);
+        if (!sub_09dc5f0(skel,clip,0x76655cc5,&first,false,false,0,0)) continue;
+        auto combined=UnkQ_Mul(root.m_rot.m,hand.m_rot.m);
+        auto contact=UnkQ_Rotate(root.m_rot.m,hand.m_pos.m)+root.m_pos.m;
+        auto relative=UnkQ_InvRotate(combined,first.m_pos.m-contact);
+        auto base=_mm_blend_ps(point+UnkQ_Rotate(rotation,relative),origin,2);
+        auto offset=pivot-base;
+        float angle=sub_0c6fd60(approach,unit(offset,forward),up);
+        angle=angle<-45?-45:angle>45?45:angle;
+        float half=wrap(angle)*.00872664626f;
+        auto turn=_mm_setr_ps(0,sinf(half),0,cosf(half));
+        auto candidate=pivot-UnkQ_Rotate(turn,offset);
+        if (g_157dc28)
+            for (int i=0;i<6;++i) at<BoundFrame>(GetCharacter(),0xd0).GetParentSpace();
+        auto delta=candidate-origin;
+        float d=__builtin_sqrtf(dot(delta,delta));
+        if (d<distance && !nav->sub_089f960(candidate)) {
+            start=Locator(candidate,UnkQ_Mul(pose,turn));
+            finish=Locator(base,UnkQ_Mul(rotation,UnkQ_Mul(UnkQ_Conj(combined),first.m_rot.m)));
+            distance=d;
+            best=clip;
+            bestPhase=phase;
+        }
+    }
+    if (!best) return false;
+    out->field_00=at<U32>(best,0x18);
+    out->Frame10()=at<BoundFrame>(GetCharacter(),0xd0);
+    out->Frame70()=at<BoundFrame>(GetCharacter(),0xd0);
+    at<Locator>(out,0x50)=start;
+    at<Locator>(out,0xb0)=finish;
+    out->field_d0=bestPhase;
+    return true;
 }

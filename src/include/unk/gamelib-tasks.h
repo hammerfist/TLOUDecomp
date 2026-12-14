@@ -428,18 +428,18 @@ struct Unk_TaskLevelRef
 // const char* declaration and its sub_0833d90_ref alias into this one).
 Unk_TaskLevelRef sub_0833d90(Unk_TaskNodeDef* pDef);
 Unk_TaskLevelRef sub_0833ec0(Unk_TaskNodeDef* pDef);                       // 0x833ec0 [V rax:rdx]
-void          sub_0832fb0(Unk_TaskGraph* pGraph, StringId32 defId, StringId32 nodeId,
+Unk_TaskNodeDef* sub_0832fb0(Unk_TaskGraph* pGraph, StringId32 defId, StringId32 nodeId,
                           Unk_TaskVisitFn fn, void* pUser, bool b);        // 0x832fb0 (TU 846)
 Unk_TaskNode* sub_0833650(void* a, U32 b);                                // 0x833650 visitor args -> subnode
 // TU 846, appended by o55-gtask-2 for task-subnode-collection.cpp (TU 850). [V 0x832c30, 0x832ba0]
 // 0x832c30 walks from the graph's DC symbol (+0x08, then +0x08) like 0x832fb0; 0x832ba0 looks
 // the visitor's (a, b) up in a->+0x08->+0x00 and yields the task (its +0x08 id is compared in
 // 0x838040; 0x833d90 calls it with (graph, id) and reads +0x10/+0x18/+0x1c).
-void             sub_0832c30(Unk_TaskGraph* pGraph, StringId32 nodeId, Unk_TaskVisitFn fn, void* pUser, bool b);
+U32              sub_0832c30(Unk_TaskGraph* pGraph, StringId32 nodeId, Unk_TaskVisitFn fn, void* pUser, bool b);
 Unk_TaskNodeDef* sub_0832ba0(void* a, U32 b);
 void          sub_0833660(Unk_TaskNodeDef* pDef, StringId32 id, Unk_TaskDefVisitFn fn, void* pUser, bool b);
 void          sub_0833780(Unk_TaskNodeDef* pDef, StringId32 nodeId, Unk_TaskNodeVisitFn fn, void* pUser, bool b);
-void          sub_0833a30(Unk_TaskNodeDef* pDef, StringId32 nodeId, Unk_TaskVisitFn fn, void* pUser, bool b);
+U32           sub_0833a30(Unk_TaskNodeDef* pDef, StringId32 nodeId, Unk_TaskVisitFn fn, void* pUser, bool b);
 
 // ---------------------------------------------------------------------------
 // task-subnode.cpp (TU 849, o55-gtask-1).  Roles [I]; see the file header.

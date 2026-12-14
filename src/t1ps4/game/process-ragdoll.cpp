@@ -48,6 +48,18 @@ public:
     virtual U32 vf_4e8();
     virtual U32 vf_8c8(U64);
     virtual U64 vf_660(U64);
+    virtual U32 vf_80();
+    virtual U64 vf_1e8();
+    virtual U32 vf_260();
+    virtual U32 vf_498();
+    virtual void vf_650();
+    virtual U32 vf_6d0();
+    virtual U64 vf_780();
+    virtual U64 vf_788();
+    virtual U32 vf_928();
+    virtual U32 vf_930();
+    U32 vf_5d8(U64) override;
+    U32 vf_5e0(U64,U64) override;
     U8 pad_609[0x6f];
     Unk_NpcInteractControl control;
     U8 pad_6f0[16];
@@ -225,10 +237,11 @@ U32 ProcessRagdoll::vf_8c8(U64 entity)
 class Unk_BodyManager {
 public:
     bool sub_00d9be0(Process*);
+    bool TryToStoreBody(Process*);
+    void sub_00d9ec0(Process*);
     void sub_00d9dd0(Process*);
 };
 extern Unk_BodyManager g_1575558;
-void sub_00d9610(Unk_BodyManager*, Process*);
 void sub_01acf40(void*);
 void sub_00cfe80(Unk_NpcManager*, U32, bool);
 
@@ -241,7 +254,7 @@ static bool Store53(ProcessRagdoll* self)
     if (Field53<bool>(self, 0x609)) {
         g_1575558.sub_00d9be0(self);
     } else {
-        sub_00d9610(&g_1575558, self);
+        g_1575558.TryToStoreBody(self);
         Field53<bool>(self, 0x609) = true;
     }
     return true;
@@ -269,7 +282,6 @@ void ProcessRagdoll::vf_158()
 
 bool sub_07b7de0(NdProcessRagdoll*);
 void sub_07b7e10(NdProcessRagdoll*);
-void sub_00a75b0(ProcessRagdoll*);
 bool sub_0048a10(const Unk_NetAttack*, ProcessRagdoll*);
 bool sub_0048f00(const Unk_NetAttack*, ProcessRagdoll*, const void*);
 void sub_0037250(Character*, Unk_NetAttack*, bool, bool);
@@ -702,15 +714,15 @@ Process* sub_0047bb0(void* data, U32 id)
 ProcessRagdoll::Active::~Active() {}
 
 // @func 0x00049a80
-void ProcessRagdoll::Active::Enter() { sub_07e9990(this); }
+void ProcessRagdoll::Active::Enter() { sub_07e9990(); }
 
 // @func 0x00049a90
 void ProcessRagdoll::Active::Exit() {}
 
-void sub_01ac840(void*);
+
 class CoordinatorManager;
 CoordinatorManager* sub_0201500();
-void sub_01f7340(CoordinatorManager*, U32, const Unk_Vec4*);
+void sub_01f7340(CoordinatorManager*, U32, const Unk_Vec4*) __asm__("_Z11sub_01f7340P20Unk_SearchCoordGroupjPK8Unk_Vec4");
 Locator GetBodyLocator(void*, I32);
 
 // @func 0x00049aa0
@@ -729,7 +741,7 @@ void ProcessRagdoll::Active::Update()
         if (instance && sub_09e0140(instance) >= 1.f && !Field53<bool>(self, 0x630))
             sub_07b7e10(self);
     }
-    if (auto component = Field53<void*>(self, 0x648)) sub_01ac840(component);
+    if (auto component = Field53<void*>(self, 0x648)) ((Dismemberment*)component)->sub_01ac840();
     auto manager = sub_0201500();
     if (Slot53<bool(*)(CoordinatorManager*, U32)>(manager, 0x40)(manager, Field53<U32>(self, 0xa8))) {
         auto pos = Field53<BoundFrame>(self, 0xd0).GetLocatorWs().m_pos;
@@ -819,3 +831,652 @@ void sub_0046bb0(ProcessRagdoll* self)
     attach(0xaf29e6dc, 0x00ad047a);
     attach(0xa26ac005, 0x5bd59e0a);
 }
+
+
+// @func 0x000493f0
+I32 sub_00493f0(const void* a,const void* b)
+{
+    float delta=Field53<float>(a,4)-Field53<float>(b,4);
+    return delta==0?0:delta>0?1:-1;
+}
+I32 sub_0047c40(char*,U32);
+// Vtable at 0x1478898. The non-reporting callbacks are single ret instructions.
+
+// @func 0x000499e0
+void sub_00499e0() {}
+
+// @func 0x000499f0
+void sub_00499f0() {}
+
+// @func 0x00049a00
+void sub_0049a00() {}
+
+// @func 0x00049a10
+bool sub_0049a10() { return false; }
+
+// @func 0x00049a20
+I32 sub_0049a20(void*,char* text,U32 size) { return sub_0047c40(text,size); }
+
+// @func 0x00049a30
+void sub_0049a30() {}
+
+// @func 0x00049a40
+void sub_0049a40() {}
+
+
+// @func 0x00046280
+void sub_0046280(Process* owner,Process* source)
+{
+    if (!source) return;
+    for (auto p=sub_0a7dd00(source);p;) {
+        auto next=sub_0a7dd20(p);
+        if (Unk_TypeRecordIsA(p->field_38,&g_156ab30)) Adopt53(p,owner);
+        p=next;
+    }
+}
+
+// @func 0x00046300
+const void* GetCharacterCollisionT1(ProcessRagdoll* self) { return Collision53(self); }
+void sub_09f8ad0(void*,U32);
+void sub_09f8d00(void*);
+void sub_09f8e20(void*);
+
+// @func 0x00046b70
+U32 ProcessRagdoll::vf_5d8(U64 arg)
+{
+    auto anim=(void*)arg;
+    sub_09f8ad0(anim,1);
+    sub_09f8d00(anim);
+    sub_09f8d00(anim);
+    sub_09f8e20(anim);
+    return 0;
+}
+
+// @func 0x00047c40
+I32 sub_0047c40(char* text,U32 size)
+{
+    Unk_NpcManagerAccess access;
+    U32 npcs=0,count=Field53<U32>(access.m_pMgr,0);
+    for (U32 i=0;i<count;++i) {
+        auto p=(Character*)sub_00c9250(access.m_pMgr,i);
+        if (p && sub_07dcc00(p)) npcs+=IsRagdollPhysicalized(p);
+    }
+    U32 total=npcs+g_156943c;
+    int n=snprintf(text,size,"Num Npc Ragdolls:    %u\n",npcs);
+    n+=snprintf(text+n,U32(n)<size?size-n:0,"Num ProcessRagdolls: %d\n",g_156943c);
+    n+=snprintf(text+n,U32(n)<size?size-n:0,"TOTAL RAGDOLLS:      %u\n",total);
+    return n;
+}
+struct Unk_RagChoice { Unk_ProcessHandle handle; float score; };
+
+// @func 0x00048320
+bool sub_0048320(Process* p,void* data)
+{
+    auto choice=(Unk_RagChoice*)data;
+    if (Field53<U32>(p,0x30)==0xf790f48c && Field53<float>(p,0x638)>choice->score) {
+        choice->score=Field53<float>(p,0x638);
+        choice->handle.m_pRec=p->m_pHandle;
+        choice->handle.m_id=p->field_8c;
+    }
+    return true;
+}
+U8 sub_0062b50(I32);
+
+// @func 0x00048350
+Process* sub_0048350(bool offscreenOnly)
+{
+    auto camera=(Unk_RenderCamera*)sub_0aa82a0(0);
+    Unk_NpcManagerAccess access;
+    U32 count=Field53<U32>(access.m_pMgr,0);
+    Process* best=nullptr;
+    float high=0;
+    for (U32 i=0;i<count;++i) {
+        auto p=(Character*)sub_00c9250(access.m_pMgr,i);
+        if (!p || !sub_07dcc00(p) || !IsRagdollPhysicalized(p)) continue;
+        if (g_1645f10.sub_07ce520(Field53<U8>(p,0x178),sub_0062b50(0))) continue;
+        auto sphere=sub_0047a90(p);
+        auto d=sphere.m-Field53<Unk_Vec4>(camera,0x230).m;
+        bool visible=sub_0aaa8a0(camera,(const Unk_Vec4f*)&sphere);
+        if (visible && offscreenOnly) continue;
+        float dist2=d[2]*d[2]+(d[0]*d[0]+d[1]*d[1]);
+        float score=visible?dist2:dist2*9.0f;
+        if (score>=high) { high=score; best=p; }
+    }
+    return best;
+}
+
+// @func 0x000486a0
+bool sub_00486a0(Process* p,void* data)
+{
+    if (Field53<U32>(p,0x30)==0xf790f48c) {
+        auto sphere=sub_0047a90(p);
+        if (!sub_0aaa8a0((Unk_RenderCamera*)sub_0aa82a0(0),(const Unk_Vec4f*)&sphere))
+            sub_0048320(p,data);
+    }
+    return true;
+}
+
+// @func 0x00048740
+bool sub_0048740(Process* p,void*)
+{
+    if (Field53<U32>(p,0x30)==0xf790f48c) sub_0046a60((ProcessRagdoll*)p);
+    return true;
+}
+
+// @func 0x00048720
+void sub_0048720()
+{
+    sub_0a7a750(&g_1769bb0,Field53<Process*>(&g_1769bb0,0xc8),sub_0048740,nullptr);
+}
+
+// @func 0x000487c0
+void sub_00487c0(const Unk_Vec4& from,const Unk_Vec4& to)
+{
+    Unk_Vec4 line[]={from,to};
+    sub_0a7a750(&g_1769bb0,Field53<Process*>(&g_1769bb0,0xc8),(Unk_ProcessWalkFn)WalkWakeRagdollsOnLine,line);
+}
+extern U32 g_15195d4,g_15195d8;
+extern U8 g_15761d0[];
+Unk_NpcManager* sub_00d5900();
+U32 sub_00d2060(Unk_NpcManager*,Unk_ProcessHandle*);
+const void* sub_00c6a30();
+bool sub_0a73a90(const ProcessSnapshot*);
+bool sub_0056a20(void*,U32);
+void sub_0c84610(U32);
+void sub_0c84640(const char*,...);
+static bool remove53(bool offscreenOnly)
+{
+    Unk_RagChoice choice={};
+    sub_0a7a750(&g_1769bb0,Field53<Process*>(&g_1769bb0,0xc8),
+                offscreenOnly?sub_00486a0:sub_0048320,&choice);
+    auto p=Unk_ProcessFromHandle(choice.handle.m_pRec,choice.handle.m_id);
+    if (p) {
+        Field53<bool>(p,0x609)=true;
+        g_1575558.sub_00d9ec0(p);
+    } else {
+        p=sub_0048350(offscreenOnly);
+        if (!p) return false;
+        if (auto spawner=p->vf_138()) Field53<U8>((void*)spawner,0x50)|=4;
+    }
+    sub_0a7f5b0(p);
+    return true;
+}
+
+// @func 0x00047da0
+void sub_0047da0()
+{
+    auto camera=(Unk_RenderCamera*)sub_0aa82a0(0);
+    Unk_ProcessHandle handles[8]={};
+    U32 count=sub_00d2060(sub_00d5900(),handles),visible=0,npcs=0;
+    for (U32 i=0;i<count;++i) {
+        auto h=handles[i];
+        Process* p=h.m_pRec && h.m_id?h.m_pRec->m_pProcess:nullptr;
+        if (!p || p->field_8c!=h.m_id) continue;
+        auto& snapshot=Field53<ProcessSnapshot*>(p,0x80);
+        if (!snapshot || !sub_0a73a90(snapshot)) continue;
+        U32 bit=Field53<U32>(sub_00c6a30(),0x14);
+        if (!snapshot || !(Field53<U64*>(snapshot,8)[4+bit/64]&(U64(1)<<(bit%64)))) continue;
+        if (!Field53<U8>(snapshot,0x128)) continue;
+        if (!g_15dee08[0x32] && g_1645f10.sub_07ce520(Field53<U8>(snapshot,0x100),sub_0062b50(0))) continue;
+        npcs+=(Field53<U8>(snapshot,0x129)>>5)&1;
+        auto sphere=Field53<Unk_Vec4>(snapshot,0xd0);
+        visible+=sub_0aaa8a0(camera,(const Unk_Vec4f*)&sphere);
+    }
+    U32 total=npcs+g_156943c;
+    if (g_15761d0[0xe7]) {
+        sub_0c84610(2); sub_0c84640("Num Visible Npcs:    %u\n",visible);
+        sub_0c84610(2); sub_0c84640("Num Npc Ragdolls:    %u\n",npcs);
+        sub_0c84610(2); sub_0c84640("Num ProcessRagdolls: %d\n",g_156943c);
+        sub_0c84610(2); sub_0c84640("TOTAL RAGDOLLS:      %u\n",total);
+        sub_0c84610(2); sub_0c84640("Soft Ragdoll Limit:  %u %s\n",g_15195d4,total>g_15195d4?"removing offscreen ragdolls":"");
+        sub_0c84610(2); sub_0c84640("Hard Ragdoll Limit:  %u %s\n",g_15195d8,total>g_15195d8?"FORCING REMOVAL OF RAGDOLLS":"");
+    }
+    if (g_15195d4>g_15195d8-1) g_15195d4=g_15195d8-1;
+    if (total<=g_15195d8 || sub_0056a20(g_156a488,2)) {
+        if (total>g_15195d4) remove53(true);
+    } else {
+        while (total>g_15195d8 && remove53(false)) --total;
+    }
+}
+
+#include "unk/msg.h"
+#include <stdlib.h>
+#include <string.h>
+struct Unk_DmSet;
+
+void sub_01ac740(const Unk_DmSet*,void*);
+void sub_07de110(Process*,Unk_ProcessSpawnInfo*);
+U64 sub_07e4000(NdGameObject*,void*,U32,U32);
+bool sub_07e42b0(NdGameObject*,U32,U32,const Unk_Vec4*);
+void sub_0c84a70(const char*,...);
+
+// @func 0x000463a0
+U32 ProcessRagdoll::vf_5e0(U64 a,U64 b)
+{
+    auto self=this;
+    auto spawn=(Unk_ProcessSpawnInfo*)a;
+    auto set=(const Unk_DmSet*)b;
+    auto source=(Character*)nullptr;
+    if (spawn->field_28) {
+        auto& h=Field53<Unk_ProcessHandle>(spawn->field_28,0x438);
+        source=(Character*)Unk_ProcessFromHandle(h.m_pRec,h.m_id);
+    }
+    void* src=source?sub_07e0050(source):nullptr;
+    if (!src) {
+        U32 status=self->NdGameObject::vf_5e0(U64(spawn),U64(set));
+        sub_01ac740(set,sub_07e0050(self));
+        self->vf_288();
+        sub_07de110(self,spawn);
+        return status;
+    }
+    auto dst=(IDrawControl*)sub_07e0050(self);
+    U32 capacity=Field53<U32>(dst,0x10),count=Field53<U32>(src,0x20);
+    if (count>capacity) {
+        sub_0c84610(6);
+        sub_0c84a70("Too many meshes in source object! We only support %d in ragdoll\n",capacity);
+        count=capacity;
+    }
+    I32* map=(I32*)__builtin_alloca(count*sizeof(I32));
+    memset(map,0xff,count*sizeof(I32));
+    I32 next=0;
+    for (U32 i=0;i<count;++i) {
+        auto from=Field53<U8*>(src,0x18)+i*0x210;
+        if (!from[0x206]) {
+            auto dm=(Dismemberment*)source->vf_788();
+            if (!dm) continue;
+            bool first=dm->sub_01af470(i) && !dm->sub_01ad050(i);
+            bool second=dm->sub_01af490(i) && !dm->sub_01ad0f0(i);
+            if (!(first || second) || !Field53<U32>(g_156a488,0x33e0) ||
+                (g_15dee08[0x32] && !g_15dee08[0x4d2])) continue;
+        }
+        I32 status=sub_0acda50(dst,Field53<Unk_MeshRes*>(from,0x10));
+        if (status>0) {
+            sub_0c84610(3);
+            sub_0c84640("!!! FAILED to spawn ragdoll '%s' - do you have too many foreground instances?\n",self->vf_30());
+            return status;
+        }
+        auto to=Field53<U8*>(dst,0x18)+(Field53<U32>(dst,0x20)-1)*0x210;
+        to[0x206]=from[0x206];
+        for (int j=0;j<0x200;j+=0x20) {
+            auto a=Field53<Unk_FgInstance*>(from,j);
+            auto b=Field53<Unk_FgInstance*>(to,j);
+            if (!a || !b || !Field53<U32>(a,0x2f0) || Field53<U32>(a,0x2f0)!=Field53<U32>(b,0x2f0)) continue;
+            Field53<U32>(sub_0afb770(b),0xc0)=from[0x206];
+            auto params=sub_0afb7f0(a);
+            memcpy((U8*)sub_0afb770(b)+0xf0,params+0xf0,32);
+            Field53<U8>(sub_0afb770(b),0)|=4;
+        }
+        map[i]=next++;
+    }
+    self->vf_288();
+    for (U32 i=0;i<count;++i) if (map[i]!=-1) {
+        for (U32 channel=0;channel<4;++channel) {
+            Unk_Vec4 color;
+            sub_07e4000(source,&color,i,channel);
+            Unk_Vec4 copy=color;
+            sub_07e42b0(self,map[i],channel,&copy);
+        }
+    }
+    if (auto dm=Field53<Dismemberment*>(self,0x648)) dm->sub_01ac580(set,false);
+    return 0;
+}
+bool sub_00a2a40(const void*);
+const float* sub_004f2f0(const void*,Process*,const void*,bool);
+U32 sub_08d2850(void*);
+I32 sub_08d5cb0(void*,U32);
+void* operator new[](size_t);
+static float distSq53(__m128 v) { return v[2]*v[2]+(v[0]*v[0]+v[1]*v[1]); }
+static float reciprocal53(float s)
+{
+    float r=_mm_cvtss_f32(_mm_rsqrt_ss(_mm_set_ss(s)));
+    return r+0.5f*r*(1-r*r*s);
+}
+
+// @func 0x00048a10
+bool sub_0048a10(const Unk_NetAttack* info,ProcessRagdoll* self)
+{
+    if (!info || !self || sub_00a2a40(info)) return false;
+    auto body=sub_07c01e0(self);
+    if (!body || Field53<U32>(body,0x7c)!=3) return false;
+    auto dm=(Dismemberment*)self->vf_780();
+    if (!dm) return false;
+    auto sys=(Unk_AttachSystem*)sub_07e05f0(self);
+    if (!sys) return false;
+    auto origin=Field53<Unk_Vec4>(info,0xc0);
+    U32 props[4];
+    self->vf_470(U64(props));
+    auto config=LookupPointer(Field53<U32>(info,0x87c));
+    float radius=*sub_004f2f0(config,self,props,true)*0.25f;
+    ScopedTempAllocator temp("",0,"");
+    struct Point { U8 index; float distance; };
+    U32 count=Field53<U32>(sys,4),used=0;
+    Point* points=new Point[count];
+    for (U32 i=0;i<count;++i) points[i].index=0xff;
+    for (U32 i=0;i<count;++i) {
+        auto spec=GetPointSpec(sys,U8(i));
+        I32 joint=Field53<I32>(spec,0x24);
+        for (U32 j=0;j<sub_08d2850(body);++j) {
+            if (sub_08d5cb0(body,j)!=joint) continue;
+            float sq=distSq53(origin.m-GetBodyLocator(body,j).m_pos.m);
+            float distance=sq>=1.17549435e-38f?sq*reciprocal53(sq):0;
+            if (radius>=distance) points[used++]={U8(i),distance};
+            break;
+        }
+    }
+    qsort(points,used,sizeof(Point),sub_00493f0);
+    bool result=false;
+    for (U32 i=0;i<used;++i) {
+        U8 index=points[i].index;
+        if (index==0xff) continue;
+        auto spec=GetPointSpec(sys,index);
+        auto delta=GetAttachPosition(sys,index).m-origin.m;
+        float sq=distSq53(delta);
+        Unk_DismembermentHit hit={};
+        hit.m_limbId=Field53<U32>(spec,0x20);
+        hit.m_kind=g_10ac890;
+        auto dir=sq>1.e-30f?delta*_mm_set1_ps(reciprocal53(sq)):_mm_setr_ps(0,1,0,0);
+        hit.m_impulse.m=dir*_mm_set1_ps(5.0f);
+        hit.field_20=1;
+        U32 id=hit.m_limbId;
+        hit.field_21=id==0xbed82340 || id==0xc7ccd918 || id==0xce0d66d3 || id==0xf23d57ff;
+        dm->sub_01ad100(&hit);
+        result|=dm->sub_01adc90(&hit);
+    }
+    return result;
+}
+Process* sub_049c950(Process*);
+
+// @func 0x00048f00
+bool sub_0048f00(const Unk_NetAttack* info,ProcessRagdoll* self,const void* settings)
+{
+    if (!info || !self || !settings || Field53<U32>(info,0xa4)) return false;
+    auto body=sub_07c01e0(self);
+    if (!body || Field53<U32>(body,0x7c)!=3) return false;
+    auto h=Field53<Unk_ProcessHandle>(info,8);
+    if (auto player=sub_049c950(Unk_ProcessFromHandle(h.m_pRec,h.m_id))) {
+        Unk_BoxedValue answer,args[4]={};
+        sub_0becb20((BoxedValue*)args,{self->m_pHandle,self->field_8c,0});
+        sub_0a71ca0(&answer,nullptr,0,0xca7454ab,player->m_pHandle,player->field_8c,args,args+1,args+2,args+3);
+    }
+    auto dm=(Dismemberment*)self->vf_780();
+    if (!dm) return false;
+    U32 id=Field53<U32>(info,0xa0);
+    bool type3=Field53<U32>(info,0x8e0)==3;
+    bool first=type3 || (Field53<U8>(info,0x9b4)&1);
+    bool second=type3 || id==0x86745f61 || id==0xb7bfac29 || id==0xd78936b6 || id==0x737a2c05;
+    bool result=false;
+    for (U32 i=0;i<Field53<U32>(info,0xb4);++i) {
+        auto entity=Field53<Unk_HkRigidBody*>(info,0x100+i*0x50);
+        if (!entity || (Field53<U64>(entity,0x18)&3)!=2) continue;
+        auto joint=sub_08d5b20(body,GetBodyIndex(body,entity));
+        for (U32 j=0;j<Field53<U32>(settings,0);++j) {
+            auto row=Field53<const U8*>(settings,8)+j*0x40;
+            if (Field53<U32>(row,0x34)!=joint) continue;
+            Unk_DismembermentHit hit={};
+            hit.m_limbId=Field53<U32>(row,0x30);
+            hit.m_impulse.m=_mm_setzero_ps();
+            hit.field_20=hit.field_21=1;
+            if (first) dm->sub_01ad100(&hit);
+            if (second) {
+                hit.m_kind=g_10ac890;
+                hit.m_impulse.m=Field53<Unk_Vec4>(info,0xd0+i*0x50).m*_mm_set1_ps(5.0f);
+                result|=dm->sub_01adc90(&hit);
+            }
+        }
+    }
+    return result;
+}
+
+// Default Character slots and ProcessRagdoll overrides, vtable address point 0x1477f58.
+
+// @func 0x00049420
+U32 ProcessRagdoll::vf_80() { return 0x80; }
+
+// @func 0x00049430
+U64 ProcessRagdoll::vf_1e8() { return U64(&control); }
+
+// @func 0x00049440
+U32 ProcessRagdoll::vf_260() { return Field53<U32>(this,0x60c); }
+
+// @func 0x00049450
+bool Character::vf_368() { return !vf_6c0(); }
+
+// @func 0x00049470
+U32 Character::vf_398() { return 0; }
+
+// @func 0x00049480
+U32 Character::vf_480(U64 a1) { return 0; }
+
+// @func 0x00049490
+U32 ProcessRagdoll::vf_498() { return true; }
+
+// @func 0x000494c0
+void Character::vf_590() { NdGameObject::vf_590(); }
+
+// @func 0x000494d0
+U32 Character::vf_620() { return true; }
+
+// @func 0x000494e0
+void ProcessRagdoll::vf_650() {}
+
+// @func 0x000494f0
+void Character::vf_658() {}
+
+// @func 0x00049510
+U32 Character::vf_668() { return 0; }
+
+// @func 0x00049520
+bool Character::vf_670() { return true; }
+
+// @func 0x00049530
+U32 Character::vf_678() { return 0; }
+
+// @func 0x00049540
+U32 Character::vf_680() { return 0; }
+
+// @func 0x00049550
+U32 Character::vf_688() { return 0; }
+
+// @func 0x00049560
+void Character::vf_698() {}
+
+// @func 0x00049570
+U64 Character::vf_6a8() { return 0; }
+
+// @func 0x00049580
+U32 Character::vf_6b0() { return 0; }
+
+// @func 0x00049590
+bool Character::vf_6c0() {
+    auto p=Field53<void*>(this,0x3e8);
+    return p && Slot53<bool(*)(void*)>(p,0x28)(p);
+}
+
+// @func 0x000495b0
+bool Character::vf_6c8() { return (field_480&1)!=0; }
+
+// @func 0x000495c0
+U32 ProcessRagdoll::vf_6d0() { return 0; }
+
+// @func 0x000495d0
+float Character::vf_6e8() { return 1.0f; }
+
+// @func 0x000495e0
+void Character::vf_6f0(U64 a1) {}
+
+// @func 0x000495f0
+float Character::vf_6f8() { return 0.17f; }
+
+// @func 0x00049600
+float Character::vf_700() { return 0.1f; }
+
+// @func 0x00049610
+void* Character::vf_718() { return nullptr; }
+
+// @func 0x00049620
+U32 Character::vf_720() { return 0; }
+
+// @func 0x00049630
+U32 Character::vf_728() { return vf_720(); }
+
+// @func 0x00049640
+U32 Character::vf_730() { return 0; }
+
+// @func 0x00049650
+U32 Character::vf_738() { return vf_730(); }
+
+// @func 0x00049660
+bool Character::vf_740() { return vf_718()!=nullptr; }
+
+// @func 0x00049680
+bool Character::vf_748() { return vf_720()!=0; }
+
+// @func 0x000496a0
+U32 Character::vf_750() { return 0; }
+
+// @func 0x000496b0
+U32 Character::vf_758() { return 0; }
+
+// @func 0x000496c0
+U32 Character::vf_760() { return 0; }
+
+// @func 0x000496d0
+Unk_Vec4 Character::vf_768() { return Unk_Vec4(_mm_setzero_ps()); }
+
+// @func 0x000496e0
+U64 ProcessRagdoll::vf_780() { return Field53<U64>(this,0x648); }
+
+// @func 0x000496f0
+U64 ProcessRagdoll::vf_788() { return Field53<U64>(this,0x648); }
+
+// @func 0x00049700
+U32 Character::vf_790() { return 6; }
+
+// @func 0x00049710
+U32 Character::vf_7a8() { return 0; }
+
+// @func 0x00049720
+U32 Character::vf_7b0() { return 0; }
+
+// @func 0x00049730
+U32 Character::vf_7b8() { return 0; }
+
+// @func 0x00049740
+Locator Character::vf_7c0() { Locator loc; loc.m_pos.m=_mm_setzero_ps(); loc.m_rot.m=_mm_setr_ps(0,0,0,1); return loc; }
+
+// @func 0x00049760
+void Character::vf_7c8() {}
+
+// @func 0x00049770
+Locator Character::vf_7d8() { Locator loc; loc.m_pos.m=_mm_setzero_ps(); loc.m_rot.m=_mm_setr_ps(0,0,0,1); return loc; }
+
+// @func 0x00049790
+void Character::vf_7e0(U64 a1) {}
+
+// @func 0x000497a0
+U64 Character::vf_7e8(U64 a1) { *(U32*)a1=300000; return a1; }
+
+// @func 0x000497b0
+U64 Character::vf_7f8() { return 0; }
+
+// @func 0x000497c0
+Unk_ProcessHandle Character::vf_800() { return {}; }
+
+// @func 0x000497d0
+U32 Character::vf_808() { return 0; }
+
+// @func 0x000497e0
+U32 Character::vf_810() { return 0; }
+
+// @func 0x000497f0
+U64 Character::vf_818() { return 0; }
+
+// @func 0x00049800
+U64 Character::vf_820() { return 0; }
+
+// @func 0x00049810
+Unk_ProcessHandle Character::vf_828() { return {}; }
+
+// @func 0x00049820
+Unk_ProcessHandle Character::vf_830() { return {}; }
+
+// @func 0x00049830
+U32 Character::vf_838() { return 0; }
+
+// @func 0x00049840
+void Character::vf_840(U64 a1) {
+    U8& flags=Field53<U8>(this,0x494);
+    flags=(flags&~0x20)|(U8(a1)<<5);
+}
+
+// @func 0x00049860
+bool Character::vf_848() { return (Field53<U8>(this,0x494)&0x20)!=0; }
+
+// @func 0x00049870
+U32 Character::vf_870() { return 0; }
+
+// @func 0x00049880
+U32 Character::vf_878() { return 0; }
+
+// @func 0x00049890
+U32 Character::vf_880() { return 0; }
+
+// @func 0x000498a0
+U32 Character::vf_888() { return 0; }
+
+// @func 0x000498b0
+Unk_Vec4 Character::vf_890() { return Unk_Vec4(_mm_setr_ps(0,1,0,0)); }
+
+// @func 0x000498c0
+bool Character::vf_8a0() { return true; }
+
+// @func 0x000498d0
+bool Character::vf_8a8() { return true; }
+
+// @func 0x000498e0
+float Character::vf_8b0() { return 0.0f; }
+
+// @func 0x000498f0
+U64 Character::vf_8b8() { return 0; }
+
+// @func 0x00049900
+void Character::vf_8c0() {}
+
+// @func 0x00049910
+U32 Character::vf_8d0() { return 0; }
+
+// @func 0x00049920
+void Character::vf_8d8() {}
+
+// @func 0x00049930
+void Character::vf_8e0(U64 a1, U64 a2) {}
+
+// @func 0x00049940
+U32 Character::vf_8e8() { return 0; }
+
+// @func 0x00049950
+U64 Character::vf_8f0() { return 0; }
+
+// @func 0x00049960
+U32 Character::vf_8f8() { return 0; }
+
+// @func 0x00049970
+U32 Character::vf_900() { return 0; }
+
+// @func 0x00049980
+U32 Character::vf_908() { return 0; }
+
+// @func 0x00049990
+U32 Character::vf_910() { return 0; }
+
+// @func 0x000499a0
+U32 Character::vf_918() { return 0; }
+
+// @func 0x000499b0
+float Character::vf_920() { return 0.5f; }
+
+// @func 0x000499c0
+U32 ProcessRagdoll::vf_928() { return Field53<U32>(this,0x610); }
+
+// @func 0x000499d0
+U32 ProcessRagdoll::vf_930() { return Field53<U32>(this,0x618); }

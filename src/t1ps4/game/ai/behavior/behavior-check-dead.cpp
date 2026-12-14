@@ -1,5 +1,5 @@
 // t1ps4/src/game/ai/behavior/behavior-check-dead.cpp (TU 156, 0x1295b0..0x12ac0d, 25 functions;
-// 24 reconstructed here).  Reconstruction by o55-gbeh-2.  Path from the assert file string in
+// 25 reconstructed here).  Reconstruction by o55-gbeh-2 and pending3.  Path from the assert file string in
 // DoCheckBody::OnEnter ('startPhase >= 0.f && startPhase <= 1.f'); class and state names from the
 // type record "BehaviorCheckDead" (parent "BehaviorFsm") and the state records "MoveToDeadBody"
 // and "DoCheckBody".
@@ -10,9 +10,6 @@
 // then MoveToDeadBody walks the NPC there (look/aim mode from the parameters) and DoCheckBody
 // plays the animation (anim 0x8b9e86e, start phase matching the remaining distance) until the
 // action stops running; leaving it early requests anim 0x39513371.
-//
-// Left out (released): 0x12a5b0 (1432 bytes, DoCheckBody helper: animation placement search with
-// _FSin rotations and nav-map ray tests).
 //
 // The class is a file-local overlay: the only other user is the caller of the constructor and
 // Params (0x2656e0); move it to unk/behavior.h when that TU is reconstructed.
@@ -90,7 +87,7 @@ public:
         virtual void OnExit();
         virtual bool vf_30();
         static Unk_BehaviorFsmState* StateFactory(const Unk_FsmStateDesc* pDesc, void* pMem);
-        bool sub_012a5b0(Locator* pApLoc, const Unk_Vec4* pTarget, Locator* pStart);   // not reconstructed
+        bool sub_012a5b0(Locator* pApLoc, const Unk_Vec4* pTarget, Locator* pStart);
         BehaviorCheckDead* Self() const { return (BehaviorCheckDead*)m_pSelf; }
     };
 
@@ -431,6 +428,47 @@ bool BehaviorCheckDead::DoCheckBody::vf_30()
         pSelf->sub_010dae0();
     }
     return true;
+}
+
+extern "C" float _FSin(float, unsigned int);
+
+// @func 0x0012a5b0
+// Try the requested orientation, then both signs of successive 15 degree turns.
+// The animation probe supplies the other end of the navigation ray. The result
+// is the candidate locator itself, not the probe output.
+bool BehaviorCheckDead::DoCheckBody::sub_012a5b0(Locator* pApLoc, const Unk_Vec4*, Locator* pStart)
+{
+    BehaviorCheckDead* self = Self();
+    Unk_Npc* npc = self->m_pNpc;
+    Locator probe;
+    if (!sub_09dcbd0(Unk_NpcAnimControl(npc), self->m_params.field_70, pApLoc, &probe, false, 1.0f))
+        return false;
+    BoundFrame& frame = Unk_NpcLocatable(npc)->m_boundFrame;
+    Unk_Vec4 start(ToParentSpace(frame.GetParentSpace(), pApLoc->m_pos.m));
+    auto clear = [&]() {
+        Unk_Vec4 end(ToParentSpace(frame.GetParentSpace(), probe.m_pos.m));
+        return sub_08681a0(Unk_NpcAsCharacter(npc))->sub_089f670(start, end);
+    };
+    if (clear()) {
+        *pStart = *pApLoc;
+        return true;
+    }
+    for (int step = 1; step <= 8; ++step) {
+        float angle = step * 0.261799395f;
+        for (int sign = 1; sign >= -1; sign -= 2) {
+            float half = angle * (sign * 0.5f);
+            float s = _FSin(half, 0);
+            __m128 q = _mm_setr_ps(0, s, 0, _FSin(half, 1));
+            q = _mm_mul_ps(q, UnkV_RsqrtNR(UnkV_Dot4(q, q)));
+            Locator candidate(pApLoc->m_pos.m, UnkQ_Mul(pApLoc->m_rot.m, q));
+            if (sub_09dcbd0(Unk_NpcAnimControl(npc), self->m_params.field_70, &candidate, &probe,
+                            false, 1.0f) && clear()) {
+                *pStart = candidate;
+                return true;
+            }
+        }
+    }
+    return false;
 }
 
 // 0x1578150: a dword zeroed by the static initialiser, not otherwise used here (UNRESOLVED).

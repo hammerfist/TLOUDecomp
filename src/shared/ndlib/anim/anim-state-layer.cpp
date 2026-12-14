@@ -16,9 +16,7 @@
 // 5-slot visitor it builds on the stack for sub_00e8b30 (TU 114) (vt_14ead70: 0x9ce8c0,
 // 0x9ce9d0, 0x9ce9e0, 0x9cea00, 0x9cea70).
 //
-// Left out (not reconstructed): the constructor 0x9cc200 (2485 bytes), Relocate 0x9ccc90,
-// sub_09cd0d0, sub_09cd450, sub_09cd8e0, sub_09cdb60, sub_09ce1a0 (too large for the batches so
-// far; the layout from +0x4e8 to +0x548 is still mostly UNRESOLVED).
+// Constructor, relocation, queued requests and command generation reconstructed by pending5.
 #include "unk/nd-tu-statics.h"
 #include "unk/assert.h"
 #include "unk/anim-layer.h"
@@ -330,9 +328,9 @@ uint32_t RequestTransitionByFinalState(Unk_AnimStateLayer* pLayer, uint32_t dest
                  "RequestTransitionByFinalState", 0x257);
     const Unk_AnimStateSnapshot* pSnap = sub_09fbdb0(pLayer);
     if (pSnap && pSnap->m_08 != destStateId) {
-        const uint32_t* pName = sub_09b6cd0(sub_09fbd50(pLayer), destStateId, pLayer->m_4f0, pArg);
+        auto pName = sub_09fbd50(pLayer)->sub_09b6cd0(destStateId, pLayer->m_4f0, (Unk_AnimStateResolver*)pArg);
         if (pName)
-            return sub_09cd8e0(pLayer, *pName, pApRef, -1.0f);
+            return sub_09cd8e0(pLayer, pName->m_name, pApRef, -1.0f);
     }
     return 0xffffff;
 }
@@ -547,4 +545,220 @@ Locator Unk_StateLayerChannelVisitor::vf_20(const Locator& a, const Locator& b, 
     Unk_Vec4 rotB = b.m_rot;
     out.m_rot = sub_0cd19b0(rotA, rotB, t);
     return out;
+}
+#include <string.h>
+#include "unk/ndlib-util.h"
+
+using Layer = Unk_AnimStateLayer;
+using Request = Unk_AnimStateRequest;
+using Track = Unk_AnimStateInstanceTrack;
+using Instance = Unk_AnimStateInstance;
+struct StateLayerMemory { void* address; };
+inline void* operator new(size_t,StateLayerMemory p) { return p.address; }
+namespace {
+void defaultFade(Unk_AnimFadeParams& fade)
+{
+    sub_0a7b8e0(&fade.m_apRef);
+    fade.m_a0=fade.m_a4=0;
+    fade.m_c8=1;
+    fade.m_hasApRef=0;
+}
+void copyFade(Unk_AnimFadeParams& dst,const Unk_AnimFadeParams& src)
+{
+    dst.m_apRef=src.m_apRef;
+    memcpy((char*)&dst+0x60,(const char*)&src+0x60,0x6b);
+}
+void copyRequest(Request& dst,const Request& src)
+{
+    copyFade(dst.m_params,src.m_params);
+    memcpy(&dst.m_id,&src.m_id,15);
+    memcpy(dst.pad_df+1,src.pad_df+1,4);
+}
+void setTarget(Request& r,uint32_t name) { memcpy(r.pad_df+1,&name,4); }
+void stamp(Request& r)
+{
+    float time=sub_09dc4a0();
+    memcpy(&r.pad_d4,&time,4);
+    r.m_d8=0;
+}
+}
+
+// @func 0x009cc200 sym=_ZN18Unk_AnimStateLayerC2EPK13Unk_AnimTableP17Unk_AnimTreeTableP16Unk_AnimCtrlInfoP15Unk_AnimOverlayPK24Unk_AnimStateLayerParams
+Layer::Unk_AnimStateLayer(const Unk_AnimTable* table,Unk_AnimTreeTable* tree,Unk_AnimCtrlInfo* info,
+                                       Unk_AnimOverlay* overlay,const Unk_AnimStateLayerParams* p)
+    : AnimLayer(2,const_cast<Unk_AnimTable*>(table),overlay),m_40(nullptr),m_490(0),
+      pad_4e4(0),m_4f0(info)
+{
+    static_assert(sizeof(Layer)==0x550,"state layer allocation");
+    memset(pad_48,0,sizeof(pad_48));
+    memset(pad_4f8,0,sizeof(pad_4f8));
+    memcpy(pad_4f8,&tree,sizeof(tree));
+    ((uint8_t*)this)[0x548]=p->m_36;
+    memset(m_requests,0,0x430);
+    for (unsigned i=0; i<4; ++i) {
+        auto& request=m_requests[i];
+        request.m_id=m_done[i].m_id=0xffffff;
+        request.m_dd=m_done[i].m_status=1;
+        Unk_AnimFadeParams defaults;
+        defaultFade(defaults);
+        copyFade(request.m_params,defaults);
+    }
+    m_pTrackPool=new Track[p->m_08];
+    m_numTrackPool=p->m_08;
+    for (unsigned i=0; i<m_numTrackPool; ++i)
+        m_pTrackPool[i].Allocate(p->m_0c,p->m_2e[7] ? (const Unk_AnimTrackInit*)overlay : nullptr);
+    m_pInstances=(Instance*)sub_0c810b0(p->m_0c*sizeof(Instance),128);
+    m_numInstances=p->m_0c;
+    for (unsigned i=0; i<m_numInstances; ++i)
+        new (StateLayerMemory{m_pInstances+i}) Instance();
+    m_ppTracks=(Track**)sub_0c810b0((8ull*m_numTrackPool+24)&~31ull,16);
+    for (unsigned i=0; i<m_numTrackPool; ++i) m_ppTracks[i]=nullptr;
+    auto& heap=*(Unk_SnapshotNodeHeap**)pad_48;
+    auto& external=*(Unk_SnapshotNodeHeap**)(pad_48+8);
+    if (p->m_20) external=(Unk_SnapshotNodeHeap*)p->m_20;
+    else if (uint32_t(p->m_10) && (p->m_10>>32)) {
+        uint32_t size=p->m_10>>32;
+        void* mem=sub_0c810b0(size,16);
+        heap=new Unk_SnapshotNodeHeap;
+        heap->Init(mem,size,uint32_t(p->m_10),p->m_seed);
+    }
+    for (unsigned i=0; i<m_numInstances; ++i)
+        m_pInstances[i].sub_09b6620(this,const_cast<Unk_AnimTable*>(table),overlay,tree,
+            external ? external : heap,*(const uint32_t* const*)&p->m_28,
+            *(const uint32_t*)(p->m_2e+2),(const Unk_AnimStateDesc*)info,p->m_2e[6]!=0);
+    StateLayer_Reset(this);
+}
+
+// @func 0x009ccc90 sym=_ZN18Unk_AnimStateLayer8RelocateElmm
+void Layer::Relocate(int64_t delta,uintptr_t lo,uintptr_t hi)
+{
+    auto relocate=[&](void* slot) {
+        uintptr_t v;
+        memcpy(&v,slot,8);
+        if (v && lo<=v && v<hi) {
+            v+=delta;
+            memcpy(slot,&v,8);
+        }
+    };
+    relocate(&m_4f0);
+    relocate(pad_4f8);
+    for (unsigned i=0; i<m_numInstances; ++i) m_pInstances[i].sub_09b68a0(delta,lo,hi);
+    relocate(&m_pInstances);
+    for (unsigned i=0; i<m_numTrackPool; ++i) m_pTrackPool[i].Relocate(delta,lo,hi);
+    relocate(&m_pTrackPool);
+    for (unsigned i=0; i<m_numTracks; ++i) relocate(m_ppTracks+i);
+    relocate(&m_ppTracks);
+    if (auto heap=*(Unk_SnapshotNodeHeap**)pad_48) {
+        heap->Relocate(delta,lo,hi);
+        relocate(pad_48);
+    }
+    relocate(pad_48+8);
+    AnimLayer::Relocate(delta,lo,hi);
+}
+
+// @func 0x009cd0d0
+uint32_t sub_09cd0d0(Layer* p,uint32_t name,const Unk_AnimFadeParams* params)
+{
+    if (!params->m_c9_9)
+        for (unsigned i=0; i<p->m_numRequests; ++i)
+            if (p->m_requests[i].m_dc!=4) sub_09fc5b0(p,0);
+    if (p->m_numRequests>=4) sub_09fc5b0(p,0);
+    unsigned index=p->m_numRequests;
+    if (params->m_c9_9) {
+        // The shipping loop copies in increasing index order.
+        for (unsigned i=0; i<p->m_numRequests; ++i) copyRequest(p->m_requests[i+1],p->m_requests[i]);
+        index=0;
+    }
+    ++p->m_numRequests;
+    auto& r=p->m_requests[index];
+    r.m_id=p->m_490++;
+    r.m_dc=4;
+    r.m_dd=8;
+    stamp(r);
+    setTarget(r,name);
+    r.m_de=(r.m_de&~1)|!params->m_hasApRef;
+    copyFade(r.m_params,*params);
+    r.m_params.m_b0[0]=(uintptr_t)sub_09fbd50(p);
+    if (r.m_params.m_a8<0) r.m_params.m_a8=r.m_params.m_a4;
+    return r.m_id;
+}
+
+// @func 0x009cd450
+Request sub_09cd450(const Layer* p)
+{
+    Request out;
+    defaultFade(out.m_params);
+    out.m_id=0xffffff;
+    if (p->m_numRequests) copyRequest(out,p->m_requests[0]);
+    return out;
+}
+
+static uint32_t enqueueState(Layer* p,uint32_t name,const BoundFrame* ref,float fade,uint8_t status)
+{
+    BoundFrame frame=ref ? BoundFrame(*ref) : BoundFrame();
+    if (p->m_numRequests>=4) return 2;
+    auto& r=p->m_requests[p->m_numRequests++];
+    uint32_t id=p->m_490++;
+    r.m_id=id;
+    r.m_dc=2;
+    setTarget(r,name);
+    r.m_dd=status;
+    stamp(r);
+    Unk_AnimFadeParams defaults;
+    defaultFade(defaults);
+    copyFade(r.m_params,defaults);
+    r.m_params.m_apRef=frame;
+    r.m_de=(r.m_de&~1)|!ref;
+    r.m_params.m_a0=fade;
+    return id;
+}
+
+// @func 0x009cd8e0
+uint32_t sub_09cd8e0(Layer* p,uint32_t name,const BoundFrame* ref,float fade)
+{
+    return enqueueState(p,name,ref,fade,8);
+}
+
+// @func 0x009cdb60
+uint32_t sub_09cdb60(Layer* p,uint32_t name,const BoundFrame* ref,float fade)
+{
+    return enqueueState(p,name,ref,fade,0x48);
+}
+
+// @func 0x009ce1a0
+void sub_09ce1a0(Layer* p,Unk_AnimCmdList* list,uint32_t index,void*,bool blend,
+                  void* context,Unk_AnimData* data)
+{
+    auto mode=sub_09c6e20(p);
+    float fade=p->GetCurrentFade();
+    auto mix=[&](unsigned slot,float t) {
+        auto words=list->m_pWords+list->m_numWords;
+        AnimCmdHeader(words,0,9,6);
+        words[1]=slot-1;
+        words[2]=slot;
+        words[3]=slot-1;
+        words[4]=1;
+        memcpy(words+5,&t,4);
+        list->m_numWords+=6;
+        if (list->m_maxInstance<slot) list->m_maxInstance=slot;
+    };
+    unsigned slot=blend;
+    for (unsigned i=0; i<p->m_numTracks; ++i) {
+        unsigned j=p->m_numTracks-i-1;
+        auto track=p->m_ppTracks[j];
+        auto& cb=*(Unk_AnimCmdCallback*)p->m_508;
+        track->GenerateCommands(list,index,blend,slot,context,fade,mode,cb,j,data);
+        if (i) mix(slot,track->sub_09b7790());
+        else ++slot;
+    }
+    if (!blend) return;
+    auto hook=[&](unsigned k) {
+        if (auto fn=(Unk_AnimLayerCmdHook)p->m_508[3+k])
+            fn(list,((Unk_AnimCmdGenInfo*)context)->m_50,0,1,0,1);
+        else if (auto extended=(void(*)(Unk_AnimCmdList*,unsigned,unsigned,unsigned,unsigned,unsigned,void*))p->m_508[5+k])
+            extended(list,((Unk_AnimCmdGenInfo*)context)->m_50,0,1,0,1,(void*)p->m_508[7]);
+    };
+    hook(0);
+    mix(1,1);
+    hook(1);
 }

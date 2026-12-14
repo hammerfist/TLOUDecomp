@@ -724,3 +724,25 @@ void sub_0373d40()
     }
     field<U32>(p, 0x15e0) = 0;
 }
+
+// Original path absent. game/menu from string-content
+// TU 389, 0x0370df0..0x0373ebd, 2 pending functions. Reconstructed by pending9.
+// INFERRED field roles, external prototypes and class layouts unless noted.
+
+
+// @func 0x00370df0
+void sub_0370df0(void* preview) {
+    if (auto character=resolve(handle(preview,0x14a0))) {
+        void* component=field<void*>(character,0x1088);
+        auto apply=Unk_NetVSlot<void (*)(void*,Process*,const void*)>(component,0x38);
+        apply(component,character,sub_06bedd0(0xa8870a8b));
+    }
+}
+
+// @func 0x00371380
+void sub_0371380(void* preview,void*,bool enabled) {
+    if (auto object=resolve(handle(preview,0x14d0))) {
+        sub_06c2310(object,enabled);
+        sub_067d220(object);
+    }
+}

@@ -800,8 +800,8 @@ bool PushObject::sub_02dd0f0(const Unk_Vec4* pos,Unk_Vec4* local,Locator* out)
 namespace {
 V pushSplinePoint(Unk_CatmullRom* spline,Unk_Vec4 pos)
 {
-    sub_0787b80(spline,&pos,-1,nullptr);
-    auto param=sub_0786e20(spline);
+    float splineParam=sub_0787b80(spline,&pos,-1,nullptr);
+    auto param=sub_0786e20(spline,splineParam);
     return sub_0786340(spline,param.m_segment,param.m_t).m;
 }
 }

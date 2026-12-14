@@ -321,3 +321,8 @@ void Unk_MeshTableListener::OnLogout(Unk_MeshTableEntry* pEntry, uint32_t kind)
 // UNRESOLVED: the original constructs g_171fad8 in a dynamic static initialiser
 // (0x9cc000: vtable vt_14eacd8, NULL links).  Clang folds the inline constructor into
 // constant initialisation, so that function is not reproduced here.
+// Explicit form of the listener sentinel's dynamic initialiser.
+inline void* operator new(size_t,void* p) noexcept { return p; }
+
+// @func 0x009cc000
+void sub_09cc000() { new (&g_171fad8) Unk_MeshTableListener(); }

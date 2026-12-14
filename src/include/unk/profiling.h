@@ -56,6 +56,7 @@ public:
 class Unk_ReplayMgr
 {
 public:
+    int64_t SwapInMainPath();         // 0xa84ea0, used by TU 975
     void sub_0a84e70(uint32_t a);   // 0xa84e70
 };
 extern Unk_ReplayMgr g_1773ad0;

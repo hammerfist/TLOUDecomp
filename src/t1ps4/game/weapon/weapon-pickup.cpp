@@ -19,7 +19,8 @@ bool sub_04a1330(Process*,U32,U32);
 bool sub_04a1360(Process*,U32);
 bool sub_04a1410(Process*,const void*,U32);
 Character* sub_0095ba0(Process*);
-bool sub_00bf4e0(Character*,U32,I32);
+struct Unk_AiWeaponSkill;
+const Unk_AiWeaponSkill* sub_00bf4e0(Character*,U32,U32*);
 void* GiveWeapon(Character*,U32,I32,bool*);
 I32 sub_045a1d0(U32,U32*,I32);
 I32 sub_07e00e0(Process*,U32);
@@ -195,7 +196,7 @@ bool WeaponPickup::vf_698(Process* who) {
     }
     auto npc=sub_0095ba0(who);
     if (!npc) return false;
-    if (sub_00bf4e0(npc,weaponId,0)) return true;
+    if (sub_00bf4e0(npc,weaponId,nullptr)) return true;
     auto inventory=at<void*>(at<void*>(at<void*>(npc,0x610),8),0xb0);
     if (!inventory) return false;
     U32 id=sub_06c3fc0(weaponId);

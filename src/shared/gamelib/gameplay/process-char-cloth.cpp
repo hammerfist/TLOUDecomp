@@ -90,7 +90,7 @@ ProcessCharCloth::ProcessCharCloth()
     field_724 = -1;
 }
 
-// @func 0x007eb600
+// @func 0x007eb600 sym=_ZN16ProcessCharClothD2Ev
 // @func 0x007eb650 sym=_ZN16ProcessCharClothD0Ev
 ProcessCharCloth::~ProcessCharCloth()
 {
@@ -330,7 +330,7 @@ void ProcessCharCloth::vf_668()
     if (sound) {
         float speed=UnkV_SafeSqrt(UnkV_Dot3(wind,wind))[0]*.2f;
         float volume=speed>0?(speed<1?speed:1):0;
-        sub_0718dc0(&g_1622210,"player-wind");
+        sub_0718dc0(&g_1622210,"player-wind",volume);
         sub_070d390(&g_1622210,63,(int)(volume*127));
     }
 }

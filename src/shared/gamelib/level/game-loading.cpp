@@ -22,9 +22,6 @@
 // (g_1644010, locus 2 or 3) and the "fast" set (g_1644000, locus 3) and the to-do
 // list.
 //
-// Not reconstructed (status named, role notes in the DB): GameLoadingMountInitialArchives
-// 0x78ba40, GameLoadingPlayGoWait 0x78f150 and
-// the init function sub_0790030.
 #include <stdio.h>
 #include <string.h>
 #include "unk/assert.h"
@@ -208,7 +205,7 @@ extern int32_t   g_1520618;           // PlayGo install speed (scePlayGoGetInsta
 extern int32_t   g_152061c;           // number of PlayGo chunks
 extern uint32_t  g_1520620;           // UNRESOLVED (read by sub_0791780)
 
-// Defined in this TU but not reconstructed.
+// Loading jobs defined in this TU.
 void GameLoadingMountInitialArchives(uint64_t arg);
 void GameLoadingPlayGoWait(uint64_t arg);
 void GameLoadingCopyToHDD(uint64_t arg);
@@ -1328,3 +1325,284 @@ static Unk_JobNameRegistrar g_1644250("GameLoadingMountLanguage", GameLoadingMou
 static Unk_JobNameRegistrar g_1644268("GameLoadingMountSPMP", GameLoadingMountSPMP);
 static Unk_JobNameRegistrar g_1644280("GameLoadingPlayGoWait", GameLoadingPlayGoWait);
 static Unk_JobNameRegistrar g_1644298("GameLoadingCopyToHDD", GameLoadingCopyToHDD);
+
+
+static void checkMountCount770(int line) {
+    RECON_ASSERT(g_16439c8<32,"g_NumCoreArchives < kMaxCoreArchives",s_file,
+                 "GameLoadingMountInitialArchives",line);
+}
+static void mount770(const char* root,const char* archive,const char* mount,bool optional,int line) {
+    char path[256],target[256];
+    snprintf(path,255,"%s/%s.psarc",root,archive);
+    snprintf(target,255,"%s%s",root,mount);
+    int err=g_1743038.sub_0a486f0(path,target,&g_16439d0[g_16439c8],false);
+    if (!optional || err<=0) ++g_16439c8;
+    checkMountCount770(line);
+}
+static void state770(uint64_t expected,int line) {
+    RECON_ASSERT(g_1643cd0->field_20==expected,"g_pGameLoadingState->GetValue() == expected",
+                 s_file,"GameLoadingMountInitialArchives",line);
+}
+
+// @func 0x0078ba40
+void GameLoadingMountInitialArchives(uint64_t) {
+    if (UseArchives()) {
+        auto root=DataRoot();
+        auto base=(const char*)GameObj()+0xd18;
+        char path[256],target[256];
+        snprintf(target,255,"%s/bin",root);
+        bool hasBin=g_1743038.sub_0a48690(target);
+        snprintf(path,255,"%s/patch.psarc",base);
+        snprintf(target,255,"%s",base);
+        if (g_1743038.sub_0a486f0(path,target,&g_16439d0[g_16439c8],true)>0)
+            puts("no patch.psarc available");
+        else {
+            ++g_16439c8;
+            checkMountCount770(0x184);
+            puts("mounted patch.psarc");
+        }
+        state770(11,0x18f);
+        if (!hasBin) {
+            mount770(root,"bin","/bin",false,0x195);
+            puts("mounted bin.psarc");
+        }
+        DecrementLoadingState();
+        state770(10,0x19d);
+        mount770(base,"data","/data",false,0x1a1);
+        DecrementLoadingState();
+        puts("mounted data.psarc");
+        state770(9,0x1a7);
+        mount770(root,"core","",false,0x1ab);
+        DecrementLoadingState();
+        puts("mounted core.psarc");
+        state770(8,0x1b4);
+        mount770(root,"common","",false,0x1b8);
+        mount770(root,"sp-common","",true,0x1bf);
+        if (!strcmp(*(const char* const*)(GameObj()+0x110),"t1ps4")) {
+            mount770(root,"gallery1","/gallery1",true,0x1c9);
+            const char* worlds[]={"world-home","world-military-city","world-outskirts","world-bills",
+                "world-hunter-city","world-suburbs","world-tommys-dam","world-university",
+                "world-wild","world-lakeside","world-lab","world-mall"};
+            for (int pass=0;pass<2;++pass) {
+                auto mount=pass?sub_0791c20:sub_0791a40;
+                int line=pass?0x1f2:0x1cd;
+                for (auto world:worlds) {
+                    if (mount(world,&g_16439d0[g_16439c8])) ++g_16439c8;
+                    checkMountCount770(line); line+=3;
+                }
+            }
+        }
+    } else state770(11,0x219);
+    SetLoadingState(7);
+}
+static const char* g_1643d68;
+static void speed770(int speed) {
+    if (g_1520618==speed) return;
+    Unk_SpinLockAcquire(&g_1643db0.m.m_word);
+    g_1520618=speed;
+    int err=scePlayGoSetInstallSpeed(g_1643dac,g_1643dd0>0?0:speed);
+    RECON_ASSERT(err==0,"err == SCE_OK",s_file,"GameLoadingPlayGoWait",speed==1?0x656:0x640);
+    Unk_SpinLockRelease(&g_1643db0.m.m_word);
+}
+
+// @func 0x0078f150
+void GameLoadingPlayGoWait(uint64_t) {
+    if (!UseArchives() || !g_1643dac || g_152061c==1) {
+        g_1643d78[1]=1;
+        DecrementLoadingState();
+        return;
+    }
+    auto none=g_1644020.EndNode();
+    auto lang=none;
+    char key[32]={};
+    if (g_1643d9c!=kNoLanguage) {
+        snprintf(key,31,"%s-%s",g_1a89638[g_1643d9c].m_name,g_1643d98?ModeSuffix(g_1643d98):"none");
+        lang=g_1644020.FindNode(key);
+    }
+    auto world=g_1643d80?g_1644020.FindNode(g_1643d80):none;
+    auto next=g_1643d88?g_1644020.FindNode(g_1643d88):none;
+    auto movie=g_1643d90?g_1644020.FindNode(g_1643d90):none;
+    if (g_1643d9c!=kNoLanguage && g_1643d98)
+        RECON_ASSERT(lang!=none,"languageChunkSet != none",s_file,"GameLoadingPlayGoWait",0x5dc);
+    RECON_ASSERT(world!=none || movie!=none,"worldChunkSet != none || movieChunkSet != none",
+                 s_file,"GameLoadingPlayGoWait",0x5dd);
+    if (!g_1643d78[2]) {
+        if (lang!=none && AddToPlayGoLanguageMask(g_1a89638[g_1643d9c].m_playGoLanguage)) {
+            char alt[32]={};
+            snprintf(alt,31,"%s-%s",g_1a89638[g_1643d9c].m_name,
+                     g_1643d98==2?"sp":g_1643d98==1?"mp":"none");
+            auto other=g_1644020.FindNode(alt);
+            RECON_ASSERT(other!=none,"otherLanguageChunkSet != none",s_file,"GameLoadingPlayGoWait",0x5f5);
+            sub_078d920(alt,&other->value);
+        }
+        if (movie!=none) sub_078d920(g_1643d90,&movie->value);
+        if (next!=none) sub_078d920(g_1643d88,&next->value);
+        if (world!=none) sub_078d920(g_1643d80,&world->value);
+        if (lang!=none) sub_078d920(key,&lang->value);
+        g_1643d78[2]=1;
+    }
+    Unk_ChunkSet wanted;
+    // The following world is prefetched but is not part of this wait.
+    auto add=[&](Unk_StrNode<Unk_ChunkSet>* n) {
+        if (n!=none) for (int i=0;i<2;++i) wanted.m_bits[i]|=n->value.m_bits[i];
+    };
+    add(world);
+    add(lang);
+    add(movie);
+    if (!g_1643dac || g_152061c==1 || SetIsLocal(wanted,g_1644010)) {
+        g_1643d78[1]=1;
+        g_1644100=0;
+        g_1520620=0x3f800000;
+        g_1643d68=g_1643d90;
+        DecrementLoadingState();
+        speed770(1);
+        return;
+    }
+    ScePlayGoChunkId ids[100];
+    auto count=ChunkSetToChunks(&wanted,ids);
+    int64_t eta;
+    int err=scePlayGoGetEta(g_1643dac,ids,count,&eta);
+    RECON_ASSERT(err==0,"err == SCE_OK",s_file,"GameLoadingPlayGoWait",0x627);
+    ScePlayGoProgress progress;
+    err=scePlayGoGetProgress(g_1643dac,ids,count,&progress);
+    RECON_ASSERT(err==0,"err == SCE_OK",s_file,"GameLoadingPlayGoWait",0x62a);
+    auto base=g_16440f8;
+    if (!base) g_16440f8=progress.progressSize;
+    else RECON_ASSERT(base<=progress.progressSize,"g_ProgressBase <= progress.progressSize",s_file,"GameLoadingPlayGoWait",0x630);
+    RECON_ASSERT(base<=progress.totalSize,"g_ProgressBase <= progress.totalSize",s_file,"GameLoadingPlayGoWait",0x631);
+    float seconds=float(eta);
+    float ratio=float(progress.progressSize-base)/float(progress.totalSize-base);
+    memcpy(&g_1644100,&seconds,4);
+    memcpy(&g_1520620,&ratio,4);
+    speed770(2);
+}
+#include "unk/msg.h"
+#include "unk/ndlib-util.h"
+#include "../../corelib/system/platform/thread-ps4.h"
+#include <stdlib.h>
+extern "C" char* strtok_r(char*,const char*,char**);
+
+template<class V> static void initChunks770(Unk_StrHashTable<V>& t) {
+    using Node=Unk_StrNode<V>;
+    t.m_initialized=false;
+    auto mem=(uint8_t*)sub_0c7d290(0x390+sizeof(Node)*101,16,"",0,"");
+    if (!mem) return;
+    t.m_buckets=(Node**)mem;
+    t.m_pDeadList=t.m_pNodes=(Node*)(mem+0x390);
+    t.m_nodeSize=sizeof(Node);
+    t.m_numNodes=100;
+    t.m_pNodesEnd=t.m_pNodes+100;
+    t.m_pMemory=mem;
+    t.m_pBucketsEnd=t.m_buckets+112;
+    t.m_numBuckets=112;
+    *t.m_pBucketsEnd=t.m_pNodesEnd;
+    t.m_pNodesEnd->next=t.m_pNodesEnd->prev=t.m_pNodesEnd;
+    for(int i=0;i<100;++i) {
+        auto n=t.m_pNodes+i;
+        n->prev=i?n-1:nullptr;
+        n->next=i<99?n+1:nullptr;
+    }
+    memset(t.m_buckets,0,0x380);
+    t.m_initialized=true;
+}
+static void loadChunks770() {
+    char path[256];
+    snprintf(path,255,"%s/%s",DataRoot(),"chunks.txt");
+    auto fs=g_1524a70.field_28;
+    int32_t fh=0;
+    fs->sub_0a489b0(path,&fh,0,0);
+    if(!fh) return;
+    Unk_FileStat stat;
+    int err=fs->sub_0a48b00(fh,&stat);
+    RECON_ASSERT(err>=0,"err.Succeeded()",s_file,"LoadChunksTxt",0x2b6);
+    ScopedTempAllocator temp("",0,"");
+    auto data=(char*)sub_0c810b0(stat.field_00+1,16);
+    int64_t rd;
+    err=fs->sub_0a48c00(fh,data,stat.field_00,&rd,0,0);
+    RECON_ASSERT(err>=0,"err.Succeeded()",s_file,"LoadChunksTxt",0x2bd);
+    data[stat.field_00]=0;
+    err=fs->sub_0a48ab0(fh);
+    RECON_ASSERT(err>=0,"err.Succeeded()",s_file,"LoadChunksTxt",0x2c0);
+    if (!strncmp(data,"\xef\xbb\xbf",3)) data+=3;
+    char *lines,*tokens;
+    for(auto line=strtok_r(data,"\r\n",&lines);line;line=strtok_r(nullptr,"\r\n",&lines)) {
+        const char* key=nullptr;
+        Unk_ChunkSet set;
+        for(auto tok=strtok_r(line," \t",&tokens);tok && *tok!='#';tok=strtok_r(nullptr," \t",&tokens)) {
+            if (!key) key=g_1524a70.field_50->Cache(tok);
+            else if(*tok>='0' && *tok<='9') {
+                auto i=strtol(tok,nullptr,10);
+                if (i>=100) continue; // bound malformed inputs
+                if (!(set.m_bits[0]|set.m_bits[1])) g_1644068.Insert((uint16_t)i,key,1);
+                set.m_bits[i>>6]|=1ull<<(i&63);
+            } else {
+                auto found=g_1644020.FindNode(tok);
+                RECON_ASSERT(found!=g_1644020.EndNode(),"found != g_ChunkSets.End()",s_file,"LoadChunksTxt",0x2e7);
+                if(found==g_1644020.EndNode()) continue;
+                set.m_bits[0]|=found->value.m_bits[0];
+                set.m_bits[1]|=found->value.m_bits[1];
+            }
+        }
+        if(key) sub_07923b0(&g_1644020,key,&set,1);
+    }
+}
+struct Unk_PlayGoInit770 { void* buffer; uint64_t size; };
+extern "C" {
+int sceSysmoduleLoadModule(uint16_t);
+int scePlayGoInitialize(Unk_PlayGoInit770*);
+int scePlayGoOpen(ScePlayGoHandle*,void*);
+int scePlayGoGetInstallSpeed(ScePlayGoHandle,int32_t*);
+}
+static void checkInit770(int err,int line) {
+    RECON_ASSERTF(err==0,"err == SCE_OK",s_file,"InitializePlayGo",line,"0x%x",err);
+}
+
+// @func 0x00790030
+void sub_0790030() {
+    g_1643cd0=sub_0c6a5e0("",0,"",11);
+    initChunks770(g_1644020);
+    g_1644068.Init(100,"",0,"");
+    initChunks770(g_16440b0);
+    g_1643d58=g_1643d60="";
+    g_1643d80="core";
+    g_1643d88="common";
+    g_1643d70=g_1643d98=0;
+    g_1643d74=g_1643d9c=kNoLanguage;
+    memset(g_1643d78,0,3);
+    g_1643da0[0]=g_1643da0[1]=1;
+    g_1643da0[2]=0;
+    Unk_AllocContext ctx={5};
+    Unk_PlayGoInit770 init={sub_0c812c0(0x200000,&ctx,128),0x200000};
+    g_1643de0=sub_0c6a5e0("",0,"",0);
+    Unk_ThreadAttr attr={0x8000,0x2bc,0xf0,1,"NdCheckPlayGoStatusThread"};
+    CreateThread(&attr,(Unk_ThreadEntry)CheckPlayGoStatus,nullptr);
+    g_1643df0.m_bits[0]=g_1643df0.m_bits[1]=0;
+    loadChunks770();
+    checkInit770(sceSysmoduleLoadModule(0x83),0x586);
+    checkInit770(scePlayGoInitialize(&init),0x589);
+    int err=scePlayGoOpen(&g_1643dac,nullptr);
+    if ((uint32_t)err==0x80b20008) {
+        RECON_ASSERT(!UseArchives() || GameObj()[0x2e3e] || g_1b76710[0],"",s_file,"InitializePlayGo",0x59a);
+        g_1643dac=0;
+        return;
+    }
+    checkInit770(err,0x59e);
+    checkInit770(scePlayGoGetInstallSpeed(g_1643dac,&g_1520618),0x5a1);
+    checkInit770(scePlayGoGetLanguageMask(g_1643dac,&g_1643dd8),0x5a4);
+    int count=0;
+    for(int i=99;i>=0;--i) {
+        uint16_t id=i;
+        int8_t locus;
+        if(!scePlayGoGetLocus(g_1643dac,&id,1,&locus)) { count=i+1; break; }
+    }
+    RECON_ASSERT(count,"Couldn't determine number of chunks!",s_file,"CountPackageChunks",0x509);
+    g_152061c=count;
+    bool loaded=g_1644068.Find(0).node!=g_1644068.EndNode();
+    printf("InitializePlayGo: running %s, %s pkg installed with %d chunks, chunks.txt %s\n",
+           !UseArchives()?"live code":GameObj()[0x2e3e]?"emuledisc":"from pkg",
+           count==1?"stub":"real",count,loaded?"is loaded":"IS NOT available");
+    RECON_ASSERT(g_1643de0,"g_pCheckPlayGoStatus",s_file,"UpdatePlayGo",0x56b);
+    __atomic_store_n(&g_1643de0->field_20,1,__ATOMIC_SEQ_CST);
+    sub_0c6a820(g_1643de0,1);
+    sub_0c6b160(g_1643de0,0,0);
+}

@@ -18,10 +18,7 @@
 // "%s%s-%s-%s"), and a few copies of such names survive as strncpy(buf, "input-anims.cfg", 0)
 // (the compiler kept the call with the constant length 0).  Both are reproduced as compiled.
 //
-// Left out (claims released):
-//   0x9c04f0  DumpStandardNpcOverlays (1906 bytes: three layer indices, two 0x400-entry state
-//             tables, an input-anims.cfg merge and the CSV body); too large to reconstruct
-//             faithfully in this batch.
+// Overlay logic completed by pending5.
 //   0x9c4f60  is reconstructed as the bigsort.h QuickSort template (copied from ss-menu.cpp).
 //
 // Menu subclasses: the two Unk_DMenu subclasses (vtables vt_014ea8f8 and vt_014ea968, 12 slots;
@@ -235,7 +232,7 @@ char                     g_1716240[0x100];   // blank item name (0xff spaces)
 extern void* vt_014ea8f8[];   // debugger menu: slot 3 = sub_09c4360
 extern void* vt_014ea968[];   // "Select Animation" menu: slot 3 = sub_09c43e0
 
-bool DumpStandardNpcOverlays(Unk_AnimOverlayDebugger* pDebugger, Unk_OvlDbgWriter* pWriter);   // 0x9c04f0 (not reconstructed)
+bool DumpStandardNpcOverlays(Unk_AnimOverlayDebugger* pDebugger, Unk_OvlDbgWriter* pWriter);   // 0x9c04f0
 
 // ---------------------------------------------------------------------------------------------
 // Helpers.
@@ -1987,4 +1984,92 @@ Unk_DMenuItem* sub_09c4e70(Unk_DMenu* pOwner, Process* pObj, const Unk_OvlDbgSta
 void sub_09c4f60(const Unk_OvlDbgStateRec** arr, uint32_t n, Unk_OvlDbgStateCompare cmp, int32_t* istack, uint32_t bufferSize)
 {
     Unk_QuickSort(arr, n, cmp, istack, bufferSize);
+}
+static bool g_1716218;
+
+
+// @func 0x009c04f0
+bool DumpStandardNpcOverlays(Unk_AnimOverlayDebugger* debugger,Unk_OvlDbgWriter* writer)
+{
+    Process* proc=sub_0a75a60(sub_0a73e90());
+    if(!proc)return false;
+    auto control=sub_07dcc00((NdGameObject*)proc);
+    if(!control)return false;
+    auto overlays=*(Unk_AnimOverlays**)((char*)control+0x48);
+    if(!overlays)return false;
+    int base=overlays->GetLayerIndex(0x7339d08c);
+    int layerA=overlays->GetLayerIndex(0x4e035ac6);
+    int layerB=overlays->GetLayerIndex(0xd862a057);
+    if((base|layerA|layerB)<0)return false;
+
+    const char* names[1024]={};
+    const char* states[1024]={};
+    uint32_t ids[1024],inputs[1024];
+    int32_t count=0;
+    uint32_t used=0;
+    bool complete=sub_09c24e0(proc,1024,ids,&count,names);
+    if(g_1716218) {
+        sub_09c2240(proc,1024,inputs,&used);
+        for(unsigned i=0;i<used;i++) {
+            for(int j=0;j<count;j++)if(ids[j]==inputs[i]) {
+                ids[j]=0;
+                states[i]=names[j];
+                break;
+            }
+        }
+    }
+    unsigned cfg=used;
+    if(!complete) {
+        for(int i=0;i<count&&used<1024;i++) {
+            if(!ids[i])continue;
+            unsigned j=used;
+            while(j&&inputs[j-1]!=ids[i])--j;
+            if(!j) {
+                inputs[used]=ids[i];
+                states[used++]=names[i];
+            }
+        }
+        char buf[256];
+        for(unsigned i=0;i<overlays->sub_09ee0a0();i++)
+            if(overlays->GetLayerName(i))strncpy(buf,"input-anims.cfg",0);
+    }
+    // The string ID names are empty in this build. The surviving copies have zero length.
+    int layers[]={layerA,layerB};
+    for(auto layer:layers) {
+        char buf[256];
+        if(overlays->GetLayerName(layer))strncpy(buf,"input-anims.cfg",0);
+        buf[0]=0;
+        for(int pass=0;pass<2;pass++)
+            for(unsigned i=0;i<debugger->m_numOverlayIds;i++)strncpy(buf,"input-anims.cfg",0);
+    }
+    Unk_AnimOverlays local;
+    local.sub_09edd10();
+    Unk_AnimOverlay snapshot;
+    RECON_ASSERT(overlays->sub_09ee0a0()<=128,"pOverlays->GetNumLayers() <= kMaxTempLayers",
+                 ANIM_OVERLAY_DEBUGGER_FILE,"DumpStandardNpcOverlays",0x948);
+    const Unk_DcAnimOverlaySet* sets[128]={};
+    uint32_t setIds[128]={};
+    Unk_AnimOverlayVariant variants[4]={};
+    local.m_prioritiesId=overlays->m_prioritiesId;
+    local.m_pSetIds=setIds;
+    local.m_pPriorities=overlays->m_pPriorities;
+    local.m_pOverlaySnapshot=&snapshot;
+    snapshot.m_numOverlayLayers=overlays->sub_09ee0a0();
+    snapshot.m_ppLayers=sets;
+    snapshot.m_pVariants=variants;
+    local.sub_09ee180(overlays->sub_09ee550(0x7339d08c),false);
+    writer->Printf("input animation name, ");
+    if(g_1716218)writer->Printf("is in CFG?, ");
+    writer->Printf("state, ");
+    writer->Printf("\n");
+    for(unsigned i=0;i<used;i++) {
+        writer->Printf("%s, ","");
+        if(g_1716218)writer->Printf(i<cfg?"Y, ":"N, ");
+        writer->Printf("%s, ",states[i]?states[i]:"<MISSING>");
+        writer->Printf("\n");
+    }
+    sub_0c84c70(1,"Anims = { \n");
+    for(unsigned i=0;i<used;i++)sub_0c84c70(1,"%s, \n","");
+    sub_0c84c70(1," } \n ");
+    return true;
 }

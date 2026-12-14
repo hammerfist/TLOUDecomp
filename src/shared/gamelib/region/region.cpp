@@ -13,7 +13,7 @@
 // Layouts: unk/region.h.  Neighbours: region-shared.cpp (TU 833, point / shape tests),
 // level.cpp (region entries), level-mgr.cpp (lookup by name).
 //
-// Not reconstructed (claim released, see the report): DoesSegmentIntersect 0x8074a0.
+// Segment tests use the shared closest-segment routine from TU917.
 #include <float.h>
 #include <math.h>
 
@@ -218,11 +218,12 @@ float sub_0805620(Unk_Region* pRegion)
 
 // @func 0x00805990
 // The region frame inverted (region space -> world).
-void sub_0805990(Unk_Region* pRegion, Locator* pOut)
+bool sub_0805990(Unk_Region* pRegion, Locator* pOut)
 {
     Locator loc;
-    sub_0807230(pRegion, &loc);
+    bool found=sub_0807230(pRegion, &loc);
     InvertInto(pOut, loc);
+    return found;
 }
 
 // @func 0x00805a20
@@ -972,3 +973,65 @@ static struct Unk_Init834
         s_regionScriptLock.field_10 = 0;
     }
 } s_init834;
+
+
+#include "unk/feature.h"
+static bool crossesFace834(Unk_RegionShapeNode& face,__m128 a,__m128 b) {
+    auto u=UnkQ_Rotate(face.m_matRot.m,a)+face.m_matPos.m;
+    auto v=UnkQ_Rotate(face.m_matRot.m,b)+face.m_matPos.m;
+    if (u[2]*v[2]>0) return false;
+    auto delta=v-u;
+    auto pt=u+delta*_mm_set1_ps(-u[2]/delta[2]);
+    RECON_ASSERT(fabsf(pt[2])<0.1f,"Abs(pIntersect.Z()) < 0.1f",
+                 "c:/perforce/discbot02/t1ps4final-1.11/shared/src/gamelib/region/region.cpp",
+                 "DoesSegmentIntersect",0x5c8);
+    for (int i=0;i<4;++i) {
+        auto p=face.m_corners[i],q=face.m_corners[(i+1)&3];
+        if ((pt[0]-p[0])*(q[1]-p[1])-(pt[1]-p[1])*(q[0]-p[0])>0) return false;
+    }
+    return true;
+}
+static float sphereDistance834(__m128 center,const Unk_FeatureSeg& segment) {
+    Unk_Vec3 c={center[0],center[1],center[2]};
+    Unk_FeatureSeg point={c,c};
+    Unk_SegSegResult result;
+    sub_08dc430(&result,&point,&segment);
+    return result.m_dist;
+}
+
+// @func 0x008074a0
+bool DoesSegmentIntersect(Unk_Region* region,const Unk_Vec4* start,const Unk_Vec4* end,
+                                  bool allowNoLocator) {
+    Locator loc(_mm_setzero_ps(),_mm_set_ps(1,0,0,0));
+    if (!sub_0807230(region,&loc) && !allowNoLocator) return false;
+    auto a=UnkQ_Rotate(loc.m_rot.m,start->m)+loc.m_pos.m;
+    auto b=UnkQ_Rotate(loc.m_rot.m,end->m)+loc.m_pos.m;
+    Unk_FeatureSeg segment={{a[0],a[1],a[2]},{b[0],b[1],b[2]}};
+    auto sphere=region->m_pShapes->m_pSphere->m;
+    // Both stack segments receive the same endpoints before the call at 0x807653.
+    Unk_SegSegResult check;
+    sub_08dc430(&check,&segment,&segment);
+    if (check.m_dist>sphere[3]) return false;
+    bool hit=false;
+    for (auto s=region->m_pShapes;s && !hit;s=s->m_pNext) {
+        if (s->m_type==0) hit=sphereDistance834(s->m_center.m,segment)<s->m_center.m[3];
+        else if (s->m_type==1) {
+            auto nodes=Unk_RegionNodes(s);
+            float ma=-FLT_MAX,mb=-FLT_MAX;
+            for (int j=0;j<s->m_numNodes;++j) {
+                auto p=nodes[j].m_plane.m;
+                float da=p[0]*a[0]+p[1]*a[1]+p[2]*a[2]+p[3];
+                float db=p[0]*b[0]+p[1]*b[1]+p[2]*b[2]+p[3];
+                if (da>ma) ma=da;
+                if (db>mb) mb=db;
+            }
+            hit=ma<0 || mb<0;
+            for (int j=0;j<s->m_numNodes && !hit;++j) hit=crossesFace834(nodes[j],a,b);
+        } else if (s->m_type==3) {
+            RECON_ASSERT(false,"false && \"This isn't implemented.  Talk to a programmer!\"",
+                         "c:/perforce/discbot02/t1ps4final-1.11/shared/src/gamelib/region/region.cpp",
+                         "DoesSegmentIntersect",0x5ed);
+        }
+    }
+    return hit && !(region->m_flags&1) && sub_08064d0(region);
+}

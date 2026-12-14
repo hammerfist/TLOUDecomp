@@ -39,7 +39,7 @@ void  sub_0bedd70(const char* fmt, ...);                                        
 // ndlib/anim effect tables (TU ~1121; roles [I])
 struct Unk_EffTagTable;   // 0x18-byte tag table hanging off an EFF header (+0x08)
 struct Unk_EffTag;
-Unk_EffTag* sub_0a0c330(const Unk_EffTagTable* pTable, StringId32 tagId);   // tag by id, NULL when absent
+Unk_EffTag* sub_0a0c330(const Unk_EffTagTable* pTable, StringId32 tagId) __asm__("_Z11sub_0a0c330PKvj");   // tag by id, NULL when absent
 // Build `pDst` from `pSrc`: overwrite nModify existing tags, append nAdd new tags.
 // Returns false when out of memory.  [I]
 bool sub_0a0c440(Unk_EffTagTable* pDst, const Unk_EffTagTable* pSrc, U32 frame,
@@ -47,12 +47,12 @@ bool sub_0a0c440(Unk_EffTagTable* pDst, const Unk_EffTagTable* pSrc, U32 frame,
                  I32 nAdd, const StringId32* pAddIds, const U64* pAddValues,
                  const Unk_AllocContext* pContext, bool newEff);
 I32        sub_09d4620(const Unk_EffTag* pTag);   // int value
-float      sub_09d4630(const Unk_EffTag* pTag);   // float value
-StringId32 sub_09d4640(const Unk_EffTag* pTag);   // symbol value
+float      sub_09d4630(const Unk_EffTag* pTag) __asm__("_Z11sub_09d4630PKv");   // float value
+StringId32 sub_09d4640(const Unk_EffTag* pTag) __asm__("_Z11sub_09d4640PKv");   // symbol value
 // render (TU ~1150) poked after an unload (the task graph calls are in unk/gamelib-tasks.h)
 struct Unk_1524a70_20;
-void          sub_0a307a0(Unk_1524a70_20* p, U64 a);
-void          sub_0a30870(Unk_1524a70_20* p, U64 a);
+void          sub_0a307a0(Unk_1568970* p, U8* host);
+void          sub_0a30870(Unk_1568970* p, U32 a);
 
 // EFF header ("pEffectAnimInfo", 0x20 bytes, single-frame memory, align 0x10).  [V]
 struct Unk_EffectAnimInfo
@@ -410,7 +410,7 @@ void Unk_EffScriptObserver::vf_28(uint32_t a, Unk_ScriptObserverArg arg)
         return;
     sub_0a7a750(&g_1769bb0, g_1769bb0.field_c0, sub_07b91c0, NULL);
     if (Unk_TaskNode* pNode = sub_0835960(g_164a780, 0)) {
-        Unk_1524a70_20* p = g_1524a70.field_20;
+        auto p = (Unk_1568970*)g_1524a70.field_20;
         sub_0a307a0(p, 0);
         sub_0a30870(p, 0);
         sub_0836be0(pNode, sub_0836450(pNode));

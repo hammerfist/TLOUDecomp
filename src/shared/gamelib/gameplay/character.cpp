@@ -1,3 +1,4 @@
+class AnimLayer;
 // shared/src/gamelib/gameplay/character.cpp (TU 801, 0x7be660..0x7c29a3, 85 functions).
 // Reconstruction by recon-obj-c (Phase 3d).  Path from the assert strings.
 //
@@ -56,7 +57,7 @@ void   sub_0ad0930(void* p, U32 flags);
 void   sub_095e9a0(void* p);                                 // 0x290-byte object constructor
 void   sub_095eaf0(void* p, Process* pOwner);
 I16    sub_09c78a0(void* pSkel, StringId32 jointId);         // joint index, < 0 when absent
-const Locator* sub_09f6a80(void* pJoints, I32 index);        // joint locator
+const Locator* sub_09f6a80(void* pJoints, I32 index) __asm__("_Z11sub_09f6a80PK17Unk_AnimDataSub28j");        // joint locator
 void   sub_0935bc0(void* p);                                 // +0x4a0 constructor
 void   sub_0927c10(void* p);                                 // +0x4a0 destructor
 void   sub_0a360b0(void* pTable, I32 id);
@@ -123,9 +124,9 @@ void*  sub_09fa290(void* pAnimControl, StringId32 layer, U32 a, U32 b, void* p);
 void*  sub_09fa100(void* pAnimControl, StringId32 layer);
 I32    sub_09fbc70(void* pLayer);
 void*  sub_09fbd30(void* pLayer);
-float  sub_09e2e50(void* pInst);
-void   sub_09c6e90(float t, void* pLayer, U32 a);
-void   sub_09f5120(float target, float time, void* pLayer, bool b);
+float  sub_09e2e50(void* pInst) __asm__("_ZNK21Unk_AnimStateInstance11sub_09e2e50Ev");
+void   sub_09c6e90(AnimLayer* pLayer, U8 a, float t);
+void   sub_09f5120(AnimLayer* pLayer, U8 b, float target, float time);
 void   sub_0933eb0(StringId32 id);
 float  GetProcessDeltaTime();
 
@@ -272,7 +273,7 @@ Character::Character()
     field_140 = 0xc;
 }
 
-// @func 0x007be880
+// @func 0x007be880 sym=_ZN9CharacterD2Ev
 Character::~Character()
 {
     for (int i = 0; i < 6; i++) {
@@ -903,9 +904,9 @@ void sub_07bff10(Character* self)
     if (ac == NULL)
         return;
     if (void* l = sub_09fa9e0(ac, 0x4f0cff90))
-        sub_09c6e90(0.0f, l, 1);
+        sub_09c6e90((AnimLayer*)l, 1, 0.0f);
     if (void* l = sub_09fa440(ac, 0xdd631c58))
-        sub_09c6e90(0.0f, l, 1);
+        sub_09c6e90((AnimLayer*)l, 1, 0.0f);
 }
 
 // @func 0x007c0020
@@ -925,7 +926,7 @@ void sub_07c0020(float t, Character* self)
     if (l == NULL)
         return;
     self->field_47c = t;
-    sub_09f5120(0.0f, t, l, true);
+    sub_09f5120((AnimLayer*)l, 1, 0.0f, t);
 }
 
 // @func 0x007c00b0
@@ -1060,10 +1061,10 @@ void Character::vf_7a0()
             field_47c = -1.0f;
         } else if (l == NULL) {
             void* nl = sub_09fa290(ac, 0x4f0cff90, 1, 0x1f6, body + 0x98);
-            sub_09f5120(1.0f, field_478, nl, true);
+            sub_09f5120((AnimLayer*)nl, 1, 1.0f, field_478);
         }
     } else if (void* l = sub_09fa230(ac, 0x4f0cff90)) {
-        sub_09c6e90(0.0f, l, 1);
+        sub_09c6e90((AnimLayer*)l, 1, 0.0f);
     }
     if (!UNK_VCALL(bool, this, 0x6c0)(this) || g_1525c90[1] || !sub_08e4250())
         return;
@@ -1564,14 +1565,14 @@ ProcessSnapshot* sub_07c27c0(ProcessSnapshot* p)
     return Unk_IsA(p->m_pTypeRecord, &g_1645630) ? p : NULL;
 }
 
-// @func 0x007c2800
+// @func 0x007c2800 sym=_ZN9Character6ActiveD2Ev
 Character::Active::~Active()
 {
 }
 // @func 0x007c2810 sym=_ZN9Character6ActiveD0Ev
 // (deleting destructor: operator delete)
 
-// @func 0x007c2830
+// @func 0x007c2830 sym=_ZN9Character4DeadD2Ev
 Character::Dead::~Dead()
 {
 }

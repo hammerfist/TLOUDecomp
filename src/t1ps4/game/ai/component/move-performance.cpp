@@ -17,14 +17,8 @@
 // m_numUsedTableEntries, kMaxMpTableEntries, m_pDcDef, m_wallContact (assert expressions).
 // Class names are placeholders; Unk_MovePerformance is INFERRED from the file name.
 //
-// The class is a file-local overlay: no reconstructed TU touches it yet (the owners 0x16fac0,
-// 0x1710a0, 0x173dd0, 0x17ae50, 0x17ae90, 0x184d60 are not reconstructed).  Proposal: move it
-// into unk/game-ai.h with the owner (that header would then need unk/state-script.h).
-//
-// Not reconstructed (too large for this batch; declared as members only):
-//   0x1cb820 (1573 B, fills one cached record from the anim's align channels),
-//   0x1cc210 KickContactRayCasts (1401 B), 0x1cce30 (3088 B), 0x1cda40 (5451 B),
-//   0x1cef90 CheckContactPerformanceContact (1944 B), 0x1cf730 (2407 B).
+// LocomotionController uses this overlay through the MovePerformance ABI.
+// Additional member reconstructions by pending2.
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
@@ -44,13 +38,14 @@
 #define MOVE_PERFORMANCE_FILE "c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/ai/component/move-performance.cpp"
 
 // One entry of a move-performance DC table (0x28 bytes, stride [V 0x1cb790]).
+struct Unk_MpWallContact;
 struct Unk_MpTableEntry
 {
     U32   m_animId;      // +0x00 [V] sub_09f99e0 key (0x1cb860)
     U32   m_typeMask;    // +0x04 [V] bit (1 << type) tested by sub_01ccaa0
     U8    pad_08[8];
-    float m_phase;       // +0x10 [V] phase passed to sub_09dc5f0 (sub_01cc790)
-    U8    pad_14[0x0c];
+    Unk_MpWallContact* m_wallContact; // +0x10
+    U8 pad_18[8];
     U8    m_flags;       // +0x20 [V] bit 1 tested by sub_01cb820
     U8    pad_21[7];
 };
@@ -86,7 +81,8 @@ struct Unk_MpWallContact
 {
     U8           pad_00[8];
     const float* m_08;   // +0x08 [V] passed as the third argument of sub_01cf730 [I type]
-    U8           pad_10[8];
+    float        m_phase;
+    U32          pad_14;
     const void*  m_18;   // +0x18 [V] fourth argument of sub_01cf730
 };
 
@@ -165,7 +161,7 @@ public:
 
     bool AllocateCache(U32 count);
     void sub_01cb6c0(NdGameObject* pObj);
-    bool sub_01cb820(NdGameObject* pObj, const Unk_MpTableEntry* pEntry, Unk_MpCachedInfo* pOut);   // not reconstructed
+    bool sub_01cb820(NdGameObject* pObj, const Unk_MpTableEntry* pEntry, Unk_MpCachedInfo* pOut);
     void sub_01cbe50(NdGameObject* pObj);
     void sub_01cbea0(I64 delta, uintptr_t lo, uintptr_t hi);
     bool sub_01cbed0(StringId32 id, Unk_MpCachedInfo* pOut);
@@ -174,12 +170,12 @@ public:
     StringId32 sub_01cc100(StringId32 key);
     bool sub_01cc140(NdGameObject* pObj, StringId32 key);
     bool sub_01cc1d0(NdGameObject* pObj, StringId32 key);
-    bool sub_01cc790(Locator* pOut, NdGameObject* pObj, U32 animId, const Unk_MpTableEntry* pEntry,
+    bool sub_01cc790(Locator* pOut, NdGameObject* pObj, U32 animId, const Unk_MpWallContact* pEntry,
                      const Locator* pRef);
     U32  sub_01cca10();
     U32  sub_01ccaa0(NdGameObject* pObj, const void* a2, const void* a3, I32 type, U32 maxCount,
                      Unk_MpPerformance* pOut);
-    // Not reconstructed; argument roles UNRESOLVED.  [V abi, call sites in sub_01ccaa0]
+    void KickContactRayCasts(NdGameObject*, const Unk_Vec4&);
     bool sub_01cce30(NdGameObject* pObj, const Unk_MpTableEntry* pEntry, const void* a3,
                      Unk_MpPerformance* pPerf, I32 a5);
     bool sub_01cda40(NdGameObject* pObj, const void* a2, const void* a3, Unk_MpPerformance* pPerf,
@@ -195,7 +191,7 @@ public:
     U32               m_numUsedTableEntries;          // +0x88 [V][N]
     U32               pad_8c;
     U8                m_castJob[0xd0];                // +0x90 [V] ray-cast job (ctor sub_0935bc0)
-    U8                pad_160[0x10];
+    U32               m_castAnimIds[4];
     U32               m_animSetId;                    // +0x170 [V] see Unk_MpAnimSetId [I name]
     U32               m_cacheCount;                   // +0x174 [V] records allocated [I name]
     U32               m_cacheUsed;                    // +0x178 [V] records filled [I name]
@@ -366,7 +362,7 @@ bool Unk_MovePerformance::sub_01cc1d0(NdGameObject* pObj, StringId32 key)
 // Locator of the entry's anim at its phase: the 0x4f72228e channel expressed through the
 // 0x76655cc5 channel, then through *pRef.  `this` is not used; no references in the image.
 bool Unk_MovePerformance::sub_01cc790(Locator* pOut, NdGameObject* pObj, U32 animId,
-                                      const Unk_MpTableEntry* pEntry, const Locator* pRef)
+                                      const Unk_MpWallContact* pEntry, const Locator* pRef)
 {
     void* pAnimControl = sub_07dcc00(pObj);
     if (pAnimControl == NULL)
@@ -470,4 +466,318 @@ bool Unk_MovePerformance::sub_01d00a0(NdGameObject* pObj, const void* a2, const 
 // vf_00: empty (the only slot of vtable 0x14951c8).
 void Unk_MovePerformance::vf_00()
 {
+}
+
+#include "unk/ai-anim-controllers.h"
+#include "unk/ndphys.h"
+using namespace Unk_Ctrl;
+Unk_Vec4 sub_0c6e230(const Unk_Vec4&,const Unk_Vec4&,bool);
+static float mpLength(__m128 v) { return sqrtf(dot(v,v)); }
+static float mpAngle(__m128 a,__m128 b) {
+    return acosf(__builtin_fminf(1,__builtin_fmaxf(-1,dot(a,b))));
+}
+
+
+// @func 0x001cb820
+bool Unk_MovePerformance::sub_01cb820(NdGameObject* p,const Unk_MpTableEntry* entry,Unk_MpCachedInfo* out)
+{
+    U32 skel=Unk_MpSkeletonId(p);
+    auto* clip=sub_09f99e0(anim(p),entry->m_animId);
+    if (!out || !clip) return false;
+    g_1721c50.TryCacheAnim(clip,0x76655cc5,0,1);
+    g_1721c50.TryCacheAnim(clip,0xeb87513f,0,1);
+    float step=at<float>(at<void*>((void*)clip,0x28),0x24);
+    Locator start,prev,end;
+    for (U32 i=1;i<=5;i++) {
+        if (!ReadCachedChannel(&g_1721c50,skel,clip,0x76655cc5,&start,i*step)) return false;
+        if (mpLength(start.m_pos.m)>1e-5f) break;
+    }
+    if (!ReadCachedChannel(&g_1721c50,skel,clip,0x76655cc5,&prev,1-3*step) ||
+        !ReadCachedChannel(&g_1721c50,skel,clip,0x76655cc5,&end,1)) return false;
+    auto zero=_mm_setzero_ps(),a=unit(start.m_pos.m,zero),b=unit(end.m_pos.m-prev.m_pos.m,zero);
+    float dist=0;
+    if (entry->m_flags&2) dist=mpLength(zero-end.m_pos.m)*.5f;
+    else if (dot(a,b)<.9f) {
+        auto dir=unit(end.m_pos.m,zero);
+        float angle=mpAngle(b,dir);
+        float den=sinf(3.14159265f-angle-mpAngle(a,dir));
+        if (fabsf(den)>.001f) dist=mpLength(end.m_pos.m)*sinf(angle)/den;
+    }
+    out->m_00=entry->m_animId;
+    out->m_04=at<U32>((void*)clip,0x18);
+    out->m_10=end.m_pos;
+    out->m_20=prev.m_rot;
+    out->m_30=dist>0?a:_mm_setr_ps(0,0,1,0);
+    out->m_40=b;
+    out->m_50=a*_mm_set1_ps(dist);
+    out->m_6c=sub_09dc500(clip);
+    auto* settings=at<float*>((void*)entry,8);
+    if (settings) {
+        memcpy(&out->m_60,settings,12);
+        out->m_64=__builtin_fminf(out->m_64,(1-out->m_60)*__builtin_fmaxf(0,sub_09dc500(clip)-.4f));
+    } else {
+        out->m_60=out->m_64=-1;
+        out->m_68=true;
+    }
+    return true;
+}
+
+
+// @func 0x001cc210
+void Unk_MovePerformance::KickContactRayCasts(NdGameObject* p,const Unk_Vec4& direction)
+{
+    U32 n=0;
+    Unk_Vec4 from[4],to[4];
+    for (U32 i=0;i<m_numUsedTableEntries && n<4;i++) {
+        auto* table=(const Unk_MpTable*)Unk_ScriptPointerGet(&m_tables[i].m_table);
+        if (!table) continue;
+        for (U32 j=0;j<table->m_count && n<4;j++) {
+            auto& e=table->m_entries[j];
+            if (!e.m_wallContact) continue;
+            Locator ref(at<Unk_Vec4>(p,0x110).m,sub_0c6e230(direction,_mm_setr_ps(0,1,0,0),true).m);
+            Locator loc;
+            if (!sub_01cc790(&loc,p,e.m_animId,e.m_wallContact,&ref)) continue;
+            auto delta=axisZ(loc.m_rot.m)*_mm_set1_ps(at<float>(e.m_wallContact,0));
+            from[n]=loc.m_pos.m+delta;
+            to[n]=loc.m_pos.m-delta;
+            m_castAnimIds[n++]=e.m_animId;
+        }
+    }
+    if (!n) return;
+    auto* job=(Unk_CastJob*)m_castJob;
+    sub_0935c70(job,n,1,32,6,nullptr,0);
+    for (U32 i=0;i<n;++i) sub_0935fd0(job,i,&from[i],&to[i]);
+    U64 empty[2]={};
+    sub_0936160(job,0x10001a,0,empty);
+    sub_0935e50(job,MOVE_PERFORMANCE_FILE,0x1c8,"KickContactRayCasts",n);
+}
+
+
+// @func 0x001cef90
+bool Unk_MovePerformance::CheckContactPerformanceContact(NdGameObject* p,Unk_MpPerformance* perf,const void*)
+{
+    RECON_ASSERT(p,"pNavChar",MOVE_PERFORMANCE_FILE,"CheckContactPerformanceContact",0x444);
+    RECON_ASSERT(perf,"pPerformance",MOVE_PERFORMANCE_FILE,"CheckContactPerformanceContact",0x445);
+    RECON_ASSERT(perf->m_pDcDef,"pPerformance->m_pDcDef",MOVE_PERFORMANCE_FILE,"CheckContactPerformanceContact",0x446);
+    RECON_ASSERT(perf->m_pDcDef->m_wallContact,"pPerformance->m_pDcDef->m_wallContact",MOVE_PERFORMANCE_FILE,"CheckContactPerformanceContact",0x447);
+    auto* job=(Unk_CastJob*)m_castJob;
+    ((ICollCastJob*)job)->sub_0927f80();
+    if (!sub_0935fa0(job)) return false;
+    struct Close { Unk_CastJob* job; ~Close() { sub_0935fc0(job); } } close{job};
+    auto* nav=sub_08693c0((Unk_NavCharacter*)p);
+    if (!nav || !sub_08990d0((Unk_NavMeshHandle*)nav)) return false;
+    U32 id=perf->m_info.m_04;
+    Locator pose;
+    auto& frame=perf->m_frame0.m_loc;
+    if (!sub_01cc790(&pose,p,id,perf->m_pDcDef->m_wallContact,&frame)) return false;
+    U32 count=at<U32>(job,0x50),i=0;
+    while (i<count && m_castAnimIds[i]!=id) ++i;
+    if (i==count || !sub_0936800(job,i,0)) return false;
+    auto normal=sub_0936ab0(job,i,0);
+    auto point=sub_0936a50(job,i,0);
+    if (-dot(normal.m,axisZ(pose.m_rot.m))<cosf(.26179939f)) return false;
+    auto wall=sub_0c6e230(normal,_mm_setr_ps(0,1,0,0),true);
+    auto local=UnkQ_InvRotate(pose.m_rot.m,frame.m_pos.m-pose.m_pos.m);
+    auto turn=UnkQ_Mul(UnkQ_Conj(pose.m_rot.m),frame.m_rot.m);
+    Locator adjusted(point.m+UnkQ_Rotate(wall.m,local),UnkQ_Mul(wall.m,turn));
+    perf->m_frame1=BoundFrame(adjusted,Unk_Binding());
+    return true;
+}
+
+static float mpClamp(float x) { return x<0?0:x>1?1:x; }
+
+// @func 0x001cf730
+bool Unk_MovePerformance::sub_01cf730(NdGameObject* p,Unk_MpPerformance* perf,const float* a,const void* b,I32)
+{
+    auto* nav=sub_08693c0((Unk_NavCharacter*)p);
+    if (!nav) return false;
+    auto* ac=anim(p);
+    if (!ac) return false;
+    auto* mesh=sub_08990d0((Unk_NavMeshHandle*)nav);
+    if (!mesh) return false;
+    auto* clip=sub_09f99e0(ac,perf->m_info.m_04);
+    if (!clip) return false;
+    auto* layer=(Unk_AnimStateLayer*)sub_09fade0(ac);
+    auto* state=layer?sub_09fbd30(layer):nullptr;
+    Unk_Mat44 mat;
+    if (state && (at<U8>((void*)state,0xfc)&2))
+        mat=at<Unk_AnimStateSnapshot>((void*)state,0x90).sub_09d00e0();
+    else {
+        mat.row[0]=_mm_set_ss(1);
+        mat.row[1]=_mm_setr_ps(0,1,0,0);
+        mat.row[2]=_mm_setr_ps(0,0,1,0);
+        mat.row[3]=_mm_setr_ps(0,0,0,1);
+    }
+    U32 skel=Unk_MpSkeletonId(p);
+    auto* info=at<void*>((void*)clip,0x28);
+    float step=at<float>(info,0x24),duration=at<float>(info,0x28)*at<float>(info,0x2c);
+    bool edge=at<U8>((void*)perf->m_pDcDef,0x20)&2;
+    Locator base(_mm_setzero_ps(),_mm_setr_ps(0,0,0,1));
+    Unk_Vec4 prev=at<Unk_Vec4>(p,0x110);
+    for (float t=0;t<=1;t+=step) {
+        const float* alt=(const float*)b;
+        bool swap=alt && t>=alt[0];
+        auto& first=(swap?perf->m_frame1:perf->m_frame0).m_loc;
+        auto& second=(swap?perf->m_frame0:perf->m_frame1).m_loc;
+        auto* blend=swap?alt:a;
+        bool interpolate=blend && blend[0]>=0;
+        float w=0;
+        if (interpolate) {
+            float end=mpClamp(blend[0]+blend[1]/duration);
+            w=sub_09dbeb0(((const U8*)blend)[8],mpClamp((t-blend[0])/(end-blend[0])));
+            sub_0cd19b0(first.m_rot,second.m_rot,_mm_set1_ps(w));
+        }
+        Locator loc;
+        if (!sub_09d6770(skel,clip,&base,0xeb87513f,false,&loc,t)) return false;
+        auto v=loc.m_pos.m;
+        auto offset=UnkV_Splat0(v)*mat.row[0].m+UnkV_Splat1(v)*mat.row[1].m+UnkV_Splat2(v)*mat.row[2].m;
+        Unk_Vec4 next=first.m_pos.m+UnkQ_Rotate(first.m_rot.m,offset);
+        if (interpolate) {
+            auto target=second.m_pos.m+UnkQ_Rotate(second.m_rot.m,offset);
+            next=next.m+(target-next.m)*_mm_set1_ps(w);
+            sub_0cd19b0(UnkQ_Mul(first.m_rot.m,loc.m_rot.m),UnkQ_Mul(second.m_rot.m,loc.m_rot.m),_mm_set1_ps(w));
+        }
+        if (!edge) {
+            if (!nav->sub_089f670(prev,next)) return false;
+        } else {
+            Unk_NavMeshMove move{};
+            move.m_start=prev.m-mesh->m_50.m;
+            move.m_move=next.m-prev.m;
+            sub_089d1b0(mesh,&move);
+            if (move.m_hit) {
+                if (!move.m_pPoly || !(at<U8>((void*)move.m_pPoly,0x61)&0x20)) return false;
+            } else if (!nav->sub_089f6c0(prev,next) || !nav->sub_089e140(prev,next)) return false;
+        }
+        prev=next;
+    }
+    return true;
+}
+Unk_Vec4 sub_0c700f0(const Unk_Vec4&,const Unk_Vec4&,const Unk_Vec4&);
+void* sub_04d6c80();
+float sub_0870f40(Process*,bool);
+
+
+// @func 0x001cce30
+bool Unk_MovePerformance::sub_01cce30(NdGameObject* p,const Unk_MpTableEntry* entry,const void* direction,Unk_MpPerformance* perf,I32)
+{
+    if (!p || !entry || !perf) return false;
+    Unk_MpCachedInfo info;
+    if (m_cacheValid) {
+        if (!m_pCachedPerformanceInfo || !sub_01cbed0(entry->m_animId,&info)) return false;
+    } else if (!sub_01cb820(p,entry,&info)) return false;
+    perf->m_info=info;
+    perf->m_pDcDef=(const Unk_MpDcDef*)entry;
+    auto& frame=at<BoundFrame>(p,0xd0);
+    perf->m_frame0=frame;
+    at<float>(perf,0x130)=1;
+    auto dir=((const Unk_Vec4*)direction)->m;
+    auto up=_mm_setr_ps(0,1,0,0);
+    auto facing=sub_0c6e230(dir,up,true);
+    auto& loc=perf->m_frame0.m_loc;
+    loc.m_rot=facing;
+    if (entry->m_flags&2) {
+        auto handle=sub_04aac00(0);
+        auto* player=Unk_ProcessFromHandle(at<Unk_ProcessHandleRec*>(&handle,0),at<U32>(&handle,8));
+        if (!player) return false;
+        auto* snap=at<ProcessSnapshot*>(player,0x80);
+        if (!snap || !sub_0a73a90(snap) || !Unk_TypeRecordIsA(at<void*>(snap,8),sub_04d6c80())) return false;
+        auto* clip=sub_09f99e0(anim(p),info.m_04);
+        Locator sample;
+        if (!clip || !sub_09dc5f0(Unk_MpSkeletonId(p),clip,0x31db248,&sample,false,false,0,.5f)) return false;
+        auto* space=frame.GetParentSpace();
+        auto& target=at<BoundFrame>(snap,0x60);
+        auto pos=UnkQ_InvRotate(space->m_rot.m,target.GetLocatorWs().m_pos.m-space->m_pos.m);
+        auto delta=pos-frame.m_loc.m_pos.m;
+        auto side=dir*_mm_set1_ps(dot(dir,delta))-delta;
+        auto offset=sub_0c700f0(side,_mm_setzero_ps(),_mm_set1_ps(.35f)).m;
+        auto right=axisX(frame.m_loc.m_rot.m);
+        if ((dot(_mm_blend_ps(right,_mm_setzero_ps(),2),delta)<0)!=(sample.m_pos.m[0]<0)) return false;
+        auto rot=sub_0c6e230(info.m_30,up,true).m;
+        auto diff=UnkQ_Mul(frame.m_loc.m_rot.m,UnkQ_Conj(UnkQ_Mul(facing.m,rot)));
+        auto start=pos+offset-UnkQ_Rotate(diff,info.m_50.m);
+        auto turn=UnkQ_Mul(diff,rot);
+        auto end=start+UnkQ_Rotate(turn,info.m_10.m);
+        auto future=sub_0c700f0(at<Unk_Vec4>(snap,0xf0).m*_mm_set1_ps(info.m_6c),
+                                _mm_setzero_ps(),_mm_set1_ps(mpLength(pos-end)));
+        auto predicted=UnkQ_InvRotate(space->m_rot.m,target.GetLocatorWs().m_pos.m+future.m-space->m_pos.m);
+        if (sub_0870f40((Process*)p,true)>mpLength(end-predicted) ||
+            mpLength(frame.m_loc.m_pos.m-start)>at<float>((void*)entry,0x1c)) return false;
+        loc.m_pos=start;
+        loc.m_rot=turn;
+        if (info.m_6c>0) {
+            float ratio=mpLength(at<Unk_Vec4>(p,0x230).m)/(mpLength(info.m_10.m)/info.m_6c);
+            at<float>(perf,0x130)=__builtin_fmaxf(.5f,mpClamp(ratio));
+        }
+    }
+    perf->m_frame1=perf->m_frame0;
+    return true;
+}
+
+static __m128 mpCorrection(__m128 a,__m128 b,float limit)
+{
+    auto z=_mm_setr_ps(0,0,1,0);
+    a=unit(a,z);
+    b=unit(b,z);
+    float d=dot(a,b);
+    if (d>=.999999f) return _mm_setr_ps(0,0,0,1);
+    auto axis=_mm_setr_ps(a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0],0);
+    axis=unit(axis,_mm_setr_ps(0,1,0,0));
+    float angle=__builtin_fminf(mpAngle(a,b),limit)*.5f;
+    return _mm_blend_ps(axis*_mm_set1_ps(sinf(angle)),_mm_set1_ps(cosf(angle)),8);
+}
+
+
+// @func 0x001cda40
+bool Unk_MovePerformance::sub_01cda40(NdGameObject* p,const void* a,const void* b,Unk_MpPerformance* perf,I32)
+{
+    auto* path=(const Unk_PathWaypoints*)a;
+    if (!path) return false;
+    RECON_ASSERT((U32)path->m_count<=64,"m_count >= 0 && m_count <= kMaxCount","../../shared/src\\gamelib/gameplay/nav/path-waypoints.h","GetWaypointCount",0x26);
+    U32 n=path->m_count;
+    if (n>64 || n<2 || !perf) return false;
+    auto* layer=(Unk_AnimStateLayer*)sub_09fade0(anim(p));
+    auto* state=layer?sub_09fbd30(layer):nullptr;
+    auto pivot=perf->m_info.m_50.m;
+    auto end=perf->m_info.m_10.m;
+    if (state && (at<U8>((void*)state,0xfc)&2)) {
+        auto mat=at<Unk_AnimStateSnapshot>((void*)state,0x90).sub_09d00e0();
+        auto transform=[&](__m128 v){ return mat.row[0].m*UnkV_Splat0(v)+mat.row[1].m*UnkV_Splat1(v)+mat.row[2].m*UnkV_Splat2(v); };
+        pivot=transform(pivot);
+        end=transform(end)+mat.row[3].m;
+    }
+    auto& loc=perf->m_frame0.m_loc;
+    auto pos=loc.m_pos.m,rot=loc.m_rot.m;
+    auto initial=pos+UnkQ_Rotate(rot,end);
+    float distance=0;
+    I32 index=-1;
+    auto nearPoint=path->sub_0897ef0(initial,&distance,&index);
+    auto center=pos+UnkQ_Rotate(rot,pivot);
+    float limit=at<float>((void*)perf->m_pDcDef,0x18)*.017453293f;
+    auto q1=mpCorrection(initial-center,nearPoint.m-center,limit);
+    auto turn=UnkQ_Mul(q1,rot);
+    auto start=center+UnkQ_Rotate(q1,pos-center);
+    auto tangent=path->m_points[index+1].m-path->m_points[index].m;
+    auto along=unit(_mm_blend_ps(tangent,_mm_setzero_ps(),10),_mm_setr_ps(0,0,1,0));
+    auto heading=UnkQ_Rotate(turn,perf->m_info.m_40.m);
+    auto q2=mpCorrection(heading,along,limit);
+    auto adjusted=start+UnkQ_Rotate(turn,end);
+    auto origin=adjusted+UnkQ_Rotate(q2,start-adjusted);
+    auto finalRot=UnkQ_Mul(q2,turn);
+    auto result=origin+UnkQ_Rotate(finalRot,end);
+    float remaining=mpLength(result-path->m_points[n-1].m);
+    float margin=at<float>(sub_086a4d0((Character*)p),0x54);
+    auto* ctrl=slot<void*>(at<void*>(p,0x610),0x38);
+    if (slot<float>(ctrl,0x1d0)>margin+remaining) return false;
+    auto shift=origin+UnkQ_Rotate(finalRot,pivot)-center;
+    auto forward=_mm_blend_ps(axisZ(rot),_mm_setzero_ps(),2);
+    auto closest=path->sub_0897ef0(result,&distance,nullptr);
+    if (fabsf(dot(forward,shift))>.17f) return false;
+    if (dot(UnkQ_Rotate(q2,heading),along)<.8f) return false;
+    if (dot(UnkQ_Rotate(turn,perf->m_info.m_30.m),((const Unk_Vec4*)b)->m)<.9f) return false;
+    auto err=_mm_blend_ps(closest.m-result,_mm_setzero_ps(),2);
+    float tolerance=at<float>((void*)perf->m_pDcDef,0x1c);
+    if (dot(err,err)>tolerance*tolerance) return false;
+    perf->m_frame1=perf->m_frame0;
+    perf->m_frame1.m_loc=Locator(origin,finalRot);
+    return true;
 }
