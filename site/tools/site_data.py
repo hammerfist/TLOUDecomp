@@ -34,6 +34,7 @@ progress block in README.md.
 from __future__ import annotations
 
 import argparse
+import bisect
 import csv
 import datetime as dt
 import io
@@ -115,6 +116,12 @@ def load_tu_modules():
         return {int(r["tu"]): r["module"] for r in csv.DictReader(fh)}
 
 
+def load_tu_starts():
+    """Sorted [(first_addr, tu)] of every translation unit, for placing functions that have no TU."""
+    with open(os.path.join(CURATED, "tu_modules.csv"), encoding="utf-8", newline="") as fh:
+        return sorted((int(r["first_addr"], 16), int(r["tu"])) for r in csv.DictReader(fh))
+
+
 def parse_curation(text: str):
     rows = {}
     for r in csv.DictReader(io.StringIO(text)):
@@ -143,10 +150,22 @@ def load_claims():
 class Universe:
     """Functions, their scope and subsystem membership; independent of curation state."""
 
-    def __init__(self, funcs, tu_mod, config):
+    def __init__(self, funcs, tu_mod, config, tu_starts=()):
         self.funcs = funcs
         excl = tuple(config.get("scope", {}).get("exclude_module_prefixes", []))
         self.module = {a: (tu_mod.get(t, "") if t is not None else "") for a, (s, k, t) in funcs.items()}
+        # A function outside every TU (code without unwind data, e.g. hand-written assembly) takes the
+        # module of the TUs around it when the TU before and the TU after are both excluded libraries.
+        starts = [fa for fa, _ in tu_starts]
+        for a, (s, k, t) in funcs.items():
+            if t is not None:
+                continue
+            i = bisect.bisect_right(starts, a) - 1
+            if i < 0 or i + 1 >= len(starts):
+                continue
+            before, after = tu_mod.get(tu_starts[i][1], ""), tu_mod.get(tu_starts[i + 1][1], "")
+            if before.startswith(excl) and after.startswith(excl):
+                self.module[a] = before
         self.in_scope = {a for a, m in self.module.items() if not (m and m.startswith(excl))}
         self.subsystems = []
         self.members = {}
@@ -431,7 +450,7 @@ def generate(history: bool = True):
     with open(CONFIG_PATH, encoding="utf-8") as fh:
         config = json.load(fh)
 
-    uni = Universe(funcs, load_tu_modules(), config)
+    uni = Universe(funcs, load_tu_modules(), config, load_tu_starts())
     cur_text = read_file(os.path.join(CURATED, "curation.csv"))
     cur = parse_curation(cur_text)
     claims = load_claims()

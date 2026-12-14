@@ -4036,6 +4036,81 @@ public:
     virtual void    vf_58();                             // 0xcd09f0
     virtual void    vf_60();                             // 0xcd0a00
 };
+
+// Havok array (data, size, capacityAndFlags; bit 31 of capacityAndFlags = storage not owned) with the
+// destructor the library inlines: element destructors from the last to the first, size cleared, the
+// storage returned to g_1c06680 when owned, then the array reset to empty/not-owned.
+// [V 0x8db60b..0x8db683, 0x8f9ab7..0x8f9ae1]
+template <class T>
+struct Unk_HkArray
+{
+    T*      m_data;               // +0x00
+    int32_t m_size;               // +0x08
+    int32_t m_capacityAndFlags;   // +0x0c
+
+    ~Unk_HkArray()
+    {
+        T* data = m_data;                     // read once: element destructors may not reload it
+        for (int32_t i = m_size - 1; i >= 0; --i)
+            data[i].~T();
+        m_size = 0;
+        if (m_capacityAndFlags >= 0)
+            g_1c06680.m_vptr->vf_28(&g_1c06680, m_data,
+                                    (m_capacityAndFlags & 0x3fffffff) * (int32_t)sizeof(T));
+        m_data = NULL;
+        m_capacityAndFlags = (int32_t)0x80000000;
+    }
+};
+
+// String pointer whose destructor is the library function sub_0e1dda0 (frees the string when bit 0
+// of the pointer marks it owned) [V 0xe1dda0].
+struct Unk_HkStringPtr
+{
+    uintptr_t m_stringAndFlag;    // +0x00
+    ~Unk_HkStringPtr() { sub_0e1dda0(this); }
+};
+
+// Reference-counted pointer: removeReference when set, then cleared [V 0x8db630..0x8db63d].
+struct Unk_HkRefPtr
+{
+    Unk_HkReferencedObject* m_pnt;   // +0x00
+    ~Unk_HkRefPtr()
+    {
+        if (m_pnt)
+            m_pnt->sub_0e26d90();
+        m_pnt = NULL;
+    }
+};
+
+// Library class with vtable 0x14e7ba0 (slots: destructor, deleting destructor, then the base's).
+// Built by havok-data.cpp (NewDataProperty(32, vt_014e7ba0)) and by Havok code at 0xe3b5c0 ff;
+// its inline destructors were emitted in havok-data.cpp.  Size 0x20.
+struct Unk_14e7ba0_Elem { uint8_t pad[0x10]; };   // INFERRED: POD, 16 bytes (shl 4) [V 0x8f9ad0]
+class Unk_14e7ba0 : public Unk_HkReferencedObject
+{
+public:
+    virtual ~Unk_14e7ba0();
+    Unk_HkArray<Unk_14e7ba0_Elem> m_array;     // +0x10
+};
+
+// Library class with vtable 0x14e73d8 (slots: complete destructor thunk, deleting destructor, then
+// the base's).  jointed-body.cpp stores this vtable; the destructors were emitted there.  Size 0x78.
+// Element sizes come from the byte counts freed [V 0x8db5f0..0x8db829].
+struct Unk_14e73d8_RefElem  { Unk_HkRefPtr    m_ref;  uint8_t pad_08[8]; };   // 16 bytes
+struct Unk_14e73d8_NameElem { Unk_HkStringPtr m_name; uint8_t pad_08[8]; };   // 16 bytes
+struct Unk_14e73d8_Elem30   { uint8_t pad[0x30]; };                           // POD, 48 bytes
+class Unk_14e73d8 : public Unk_HkReferencedObject
+{
+public:
+    virtual ~Unk_14e73d8();
+    Unk_HkStringPtr                   m_name;      // +0x10
+    Unk_HkArray<int16_t>              m_array18;   // +0x18  INFERRED: 2-byte POD elements
+    Unk_HkArray<Unk_14e73d8_NameElem> m_array28;   // +0x28
+    Unk_HkArray<Unk_14e73d8_Elem30>   m_array38;   // +0x38
+    Unk_HkArray<int32_t>              m_array48;   // +0x48  INFERRED: 4-byte POD elements
+    Unk_HkArray<Unk_HkStringPtr>      m_array58;   // +0x58
+    Unk_HkArray<Unk_14e73d8_RefElem>  m_array68;   // +0x68
+};
 // ---- end opus-fin-1 ----
 
 #endif // UNK_NDPHYS_H

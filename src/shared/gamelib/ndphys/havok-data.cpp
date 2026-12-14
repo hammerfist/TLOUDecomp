@@ -12,7 +12,8 @@
 // (HavokLoginLevel, HavokLoginProtoBody, HavokLoginProtoConstraint, HavokLogoutProtoBody,
 // CheckObjectRegistry, HavokLoginShape, HavokLoginBreakableShapeHierarchy).
 //
-// Two middleware array destructors (0x8f9aa0 / 0x8f9af0) are outside this reconstruction.
+// The library class Unk_14e7ba0 has its inline destructors emitted at the end of this TU
+// (0x8f9aa0 / 0x8f9af0, added by opus-fin-1).
 #include <stddef.h>
 #include <stdint.h>
 
@@ -1110,4 +1111,13 @@ void sub_08f7600(Level* level,Unk_HavokBackgroundData* data)
         data->field_38=NULL;
     }
     data->m_waterBody=NULL;
+}
+
+// ---- opus-fin-1: inline destructors of the library class Unk_14e7ba0 (vtable 0x14e7ba0) ----
+// Emitted here because this TU builds the object (NewDataProperty(32, vt_014e7ba0)).  The deleting
+// destructor returns the object to the TLS Havok heap through the base's operator delete.
+// @func 0x008f9aa0
+// @func 0x008f9af0 sym=_ZN11Unk_14e7ba0D0Ev
+Unk_14e7ba0::~Unk_14e7ba0()
+{
 }

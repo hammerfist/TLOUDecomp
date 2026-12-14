@@ -1535,7 +1535,7 @@ tu,first_addr,last_end,n_funcs,code_bytes,module,source_path,evidence,confidence
 1533,0x0c87310,0x0c89b72,8,10265,corelib/job,shared/src/corelib/job/job-scheduling.cpp,unique-cpp-path,high
 1534,0x0c89b80,0x0c89e32,17,545,corelib/job,,call-graph,low
 1535,0x0c89e40,0x0c8a15a,20,700,corelib/memory,,call-graph,low
-1536,0x0c8a160,0x0c8ad71,1,3089,unknown,,none,low
+1536,0x0c8a160,0x0c8ad71,1,3089,orbisanim,,call-graph,low
 1537,0x0c8ad80,0x0c8dba5,41,11532,orbisanim,,call-graph,low
 1538,0x0c8dbb0,0x0c8f2fd,24,5770,orbisanim,,call-graph,low
 1539,0x0c8f300,0x0c90cf3,34,6387,orbisanim,,call-graph,low

@@ -31309,6 +31309,9 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x08db570,,,,gamelib/ndphys,src/shared/gamelib/ndphys/jointed-body.cpp,reconstructed,compiles,,phys9,,2026-12-12T17:36:06
 0x08db580,,,,gamelib/ndphys,src/shared/gamelib/ndphys/jointed-body.cpp,reconstructed,compiles,,phys9,,2026-12-12T17:36:06
 0x08db590,,,,gamelib/ndphys,src/shared/gamelib/ndphys/jointed-body.cpp,reconstructed,compiles,,phys9,,2026-12-12T17:36:06
+0x08db5a0,,,,gamelib/ndphys,src/shared/gamelib/ndphys/jointed-body.cpp,reconstructed,compiles,,opus-fin-1,,2026-12-14T11:35:30
+0x08db5b0,,,,gamelib/ndphys,src/shared/gamelib/ndphys/jointed-body.cpp,reconstructed,compiles,,opus-fin-1,,2026-12-14T11:35:30
+0x08db5f0,,,,gamelib/ndphys,src/shared/gamelib/ndphys/jointed-body.cpp,reconstructed,compiles,,opus-fin-1,,2026-12-14T11:35:30
 0x08db830,,,,gamelib/ndphys,src/shared/gamelib/ndphys/jointed-body.cpp,reconstructed,compiles,,phys9,,2026-12-12T17:38:09
 0x08db920,,,,gamelib/ndphys,src/shared/gamelib/ndphys/jointed-body.cpp,reconstructed,compiles,,phys9,,2026-12-12T17:38:09
 0x08dba90,,,,gamelib/ndphys,src/shared/gamelib/ndphys/jointed-body.cpp,reconstructed,compiles,,phys9,,2026-12-12T17:38:09
@@ -31594,6 +31597,8 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x08f9690,HavokLoginRagdoll,string-evidence,,gamelib/ndphys,src/shared/gamelib/ndphys/havok-data.cpp,reconstructed,compiles,medium,physlead,evidence: __FUNCTION__ string 'HavokLoginRagdoll' passed with file 'havok-data.cpp' at 0x8f9784; the only function-name string used by this function and used by no other function (an inlined callee's assert cannot be excluded),2026-12-12T17:18:56
 0x08f99c0,,,,gamelib/ndphys,src/shared/gamelib/ndphys/havok-data.cpp,reconstructed,compiles,medium,physlead,,2026-12-12T17:18:56
 0x08f9a40,,,bool sub_08f9a40(const Level* pLevel),gamelib/ndphys,src/shared/gamelib/ndphys/havok-data.cpp,reconstructed,compiles,medium,o55-gphys-7,role: false when the level background body has motion-type bit 2; build: MISMATCH (only ret vs jmp tail and extern addressing),2026-12-11T03:17:59
+0x08f9aa0,,,,gamelib/ndphys,src/shared/gamelib/ndphys/havok-data.cpp,reconstructed,compiles,,opus-fin-1,,2026-12-14T11:35:30
+0x08f9af0,,,,gamelib/ndphys,src/shared/gamelib/ndphys/havok-data.cpp,reconstructed,compiles,,opus-fin-1,,2026-12-14T11:35:30
 0x08f9b70,,,void sub_08f9b70(Unk_14e7bd0*),gamelib/ndphys,src/unsorted/tu_0932.cpp,reconstructed,compiles,high,phys3,Constructor for the 0x30-stride entries at 0x7b9cf3. Installs vt_014e7bd0 + 16.,2026-12-12T16:20:50
 0x08f9be0,,,void sub_08f9be0(Unk_14e7bd0*),gamelib/ndphys,src/unsorted/tu_0932.cpp,reconstructed,compiles,high,phys3,"Reset handle, contact sum and x velocity sentinel.",2026-12-12T16:20:50
 0x08f9c30,,,"void sub_08f9c30(void*, void*)",gamelib/ndphys,src/unsorted/tu_0932.cpp,reconstructed,compiles,high,phys3,Install callback on body +0x80 and clear physics entity +0xf6. Called at 0x7ba7ac.,2026-12-12T16:20:50

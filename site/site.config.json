@@ -12,8 +12,8 @@
   },
 
   "scope": {
-    "exclude_module_prefixes": ["thirdparty/", "sdk/"],
-    "_note": "Prebuilt third-party and SDK libraries (Havok, Scream, FIOS2, zlib, crypto, Gnm/Gnmx, SDK archives) are documented but not reconstructed; see docs/WORKFLOW.md."
+    "exclude_module_prefixes": ["thirdparty/", "sdk/", "orbisanim"],
+    "_note": "Prebuilt third-party and SDK libraries (Havok, Scream, FIOS2, zlib, crypto, Gnm/Gnmx, the OrbisAnim animation runtime, SDK archives) are documented but not reconstructed; they are taken from the user's own image when linking. See docs/WORKFLOW.md."
   },
 
   "subsystems": [

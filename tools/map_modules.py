@@ -147,8 +147,8 @@ MANUAL: list[tuple[int, int, str, str, str, str]] = [
     (1501, 1501, "corelib/memory", "string-content", "medium", ""),      # AllocationTracker::TrackAllocation
     (1534, 1534, "corelib/job", "call-graph", "low", ""),                # only callers: job-system / job-scheduling
     (1535, 1535, "corelib/memory", "call-graph", "low", ""),             # only caller: memory.cpp
-    (1536, 1536, "unknown", "none", "low", ""),
     # --- orbisanim (SCE animation runtime kept in shared/src) --------------------
+    (1536, 1536, "orbisanim", "call-graph", "low", ""),                  # command fn in the descriptor at 0x153da20 that anim-commands.cpp hands to OrbisAnim
     (1537, 1539, "orbisanim", "call-graph", "low", ""),                  # called from ndlib/anim, calls commands.cpp
     (1542, 1543, "orbisanim", "call-graph", "low", ""),                  # only caller: orbisanim commands.cpp
     # --- FIOS2 (SCE file I/O scheduler, built from shared/src/scea_shared) ------

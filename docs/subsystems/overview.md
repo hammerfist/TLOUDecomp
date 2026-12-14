@@ -753,8 +753,8 @@ string, so the same technique should name a large share of the engine.
 
 ## 9. What remains unlabelled or weak
 
-* `unknown` (5 TUs, 9.5 KB): 1536 (one 3 KB function, referenced only from a
-  data slot), 1581-1582 (`havokGraphicsShape` / `havokGraphicsBody` reflection
+* `unknown` (4 TUs, 6.4 KB; TU 1536 moved to `orbisanim`: its one function is the
+  command in the descriptor at 0x153da20 that `anim-commands.cpp` hands to OrbisAnim), 1581-1582 (`havokGraphicsShape` / `havokGraphicsBody` reflection
   data, built without the stack protector, so probably Naughty Dog code;
   reconstructed in `src/unsorted/tu_1581.cpp` and `tu_1582.cpp`),
   1583-1584 (leaf trig helpers called from ndlib, gamelib and game).

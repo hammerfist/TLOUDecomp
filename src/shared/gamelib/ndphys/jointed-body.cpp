@@ -2551,3 +2551,13 @@ void sub_08d3220(void* body, void* output)
     }
     out[0].m_scale = _mm_set1_ps(Field<float>(body, 0x88));
 }
+
+// ---- opus-fin-1: inline destructors of the library class Unk_14e73d8 (vtable 0x14e73d8) ----
+// Members are destroyed from the last array (+0x68) back to the string pointer at +0x10, which is a
+// tail call into the library.  0x8db5a0 is the complete-object destructor slot, a jump to this body.
+// @func 0x008db5f0
+// @func 0x008db5a0 sym=_ZN11Unk_14e73d8D1Ev
+// @func 0x008db5b0 sym=_ZN11Unk_14e73d8D0Ev
+Unk_14e73d8::~Unk_14e73d8()
+{
+}
