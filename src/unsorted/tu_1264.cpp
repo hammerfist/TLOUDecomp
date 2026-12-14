@@ -112,7 +112,6 @@ void sub_0acb840(Unk_GfxContext* pCtx, Unk_GfxContext* pCtx2, Unk_RenderViewCtx*
     if (!g_181a770[0x16d] || *(const int32_t*)(g_1526120 + 0x54) != 0)
         return;
 
-    const uint8_t* pPrm = (const uint8_t*)pView->m_10;
     const Unk_RenderCamera* pCam = sub_0abb180(pView);
     const uint8_t* pPrev = pView->m_08;
     void* tex[3] = { NULL, NULL, NULL };
@@ -166,17 +165,19 @@ void sub_0acb840(Unk_GfxContext* pCtx, Unk_GfxContext* pCtx2, Unk_RenderViewCtx*
     _mm_storeu_ps(cb + 0x18, _mm_loadu_ps(v1.m));
     _mm_storeu_ps(cb + 0x1c, _mm_loadu_ps(v0.m));
     _mm_storeu_ps(cb + 0x20, _mm_setr_ps(960.0f, 540.0f, 1.0f / 960.0f, 1.0f / 1080.0f));
-    // Entry count (the u64 at +0x860 written by sub_0acaf60), as raw bits in lane 0.
+    // Entry count (the u64 at pFrame +0x860), as raw bits in lane 0.  The count and both arrays
+    // come from pFrame (r14 reloaded from [rbp+0x40] at 0xacbe1f), not from pView->m_10.
+    const uint8_t* pFr = (const uint8_t*)pFrame;
     uint32_t* cbCount = (uint32_t*)(cb + 0x24);
-    cbCount[0] = *(const uint32_t*)(pPrm + 0x860);
+    cbCount[0] = *(const uint32_t*)(pFr + 0x860);
     cbCount[1] = 0;
     cbCount[2] = 0;
     cbCount[3] = 0;
-    uint64_t count = *(const uint64_t*)(pPrm + 0x860);
+    uint64_t count = *(const uint64_t*)(pFr + 0x860);
     for (uint64_t i = 0; i < count; i++)
     {
-        _mm_storeu_ps(cb + 0x28 + i * 4, _mm_loadu_ps((const float*)(pPrm + 0x930 + i * 0x10)));
-        _mm_storeu_ps(cb + 0x3c + i * 4, _mm_loadu_ps((const float*)(pPrm + 0x980 + i * 0x10)));
+        _mm_storeu_ps(cb + 0x28 + i * 4, _mm_loadu_ps((const float*)(pFr + 0x930 + i * 0x10)));
+        _mm_storeu_ps(cb + 0x3c + i * 4, _mm_loadu_ps((const float*)(pFr + 0x980 + i * 0x10)));
     }
     sub_0b437d0(&pAlloc, pCtx, cb, 0x140);
     SetPsConstantBuffers(pCtx, 2, 1, &pGpu);
@@ -194,7 +195,7 @@ void sub_0acb840(Unk_GfxContext* pCtx, Unk_GfxContext* pCtx2, Unk_RenderViewCtx*
 
     const uint8_t* pA = (const uint8_t*)a;
     sub_0ab33a0(g_179faf8, pCtx, pCtx2, 9, 0xe, *(const Unk_RenderCamera* const*)(pA + 0x28),
-                *(void* const*)(pA + 0x30), *(void* const*)(pA + 0x48), h, pBg, (void*)pPrm, b, c, d,
+                *(void* const*)(pA + 0x30), *(void* const*)(pA + 0x48), h, pBg, (void*)pFrame, b, c, d,
                 g, *(void* const*)(pA + 0x08), 0, NULL, NULL, NULL, 0);
 }
 

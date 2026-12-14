@@ -1969,7 +1969,11 @@ class Unk_HudDrawQueue;
 
 // nd-hud.cpp (TU 1289), not reconstructed: texture reference (table, index) returned in two
 // registers by sub_0af6800 and resolved by sub_0af6920 [V 0xaf9d24..0xaf9d2e].  INFERRED roles.
-struct Unk_HudTexRef
+// 12 bytes, 4-byte aligned: embedded copies are 0x0c apart [V 0x60d0b0 (0x50-byte item with refs at
+// +0x00/+0x0c/+0x18), 0x61e090 (+0x6e4, +0x6f0)].  Packed so the uint64 view does not raise the
+// alignment to 8 (which made the type 16 bytes and shifted every later field); still returned in
+// rax:rdx, as both fields sit at their natural offsets.
+struct __attribute__((packed, aligned(4))) Unk_HudTexRef
 {
     union {
         uint64_t m_table;   // packed id | kind << 32 in rax [V]; legacy field view used by menu callers
@@ -1977,6 +1981,7 @@ struct Unk_HudTexRef
     };
     uint32_t    m_index;
 };
+static_assert(sizeof(Unk_HudTexRef) == 0x0c, "Unk_HudTexRef is 12 bytes");
 Unk_HudTexRef sub_0af6800(void* p);
 void*         sub_0af6920(Unk_HudTexRef ref);
 
@@ -4515,7 +4520,8 @@ struct Unk_NgenRuntimeTex
     uint8_t pad_10[0x10];
 };
 // Callees in other TUs.
-Unk_NgenEffect* sub_0afeee0(Unk_GeoBuildArgs* args, const char* name);   // 0xafeee0 (material-table.cpp)
+// sub_0afeee0 (0xafeee0, material-table.cpp): declared with its three arguments in the
+// interface/material-table section below.
 void sub_0b31980(Unk_GfxContext* pCtx, void* const* cbs, uint32_t numCbs, void* const* textures,
                  uint32_t numTextures, void* samplers, uint32_t a6);       // 0xb31980 (TU 1312) [I]
 void sub_0b31930(Unk_GfxContext* pCtx, void* const* cbs, uint32_t numCbs, void* const* textures,
@@ -6582,8 +6588,7 @@ void     sub_0afdd60(Unk_MaterialTable* t);                                     
 void     LogoutMaterialParamTable(Unk_MaterialTable* t);                                 // 0xafde50 [N]
 uint32_t sub_0afe000(Unk_MaterialTable* t, const char* name);                            // 0xafe000 index or -1
 void     MaterialParamTableCb(void* ctx, uint32_t nameId, uint32_t typeId, uint64_t value);   // 0xafe4f0 [N]
-// 0xafeee0: three arguments [V abi; caller 0xb6b9c6 passes rdx]; the two-argument declaration
-// above (ngen/material.cpp section) lacks the key.
+// 0xafeee0: three arguments [V abi; callers 0xb6b9c6 and 0xb69107 pass the key in rdx].
 Unk_NgenEffect* sub_0afeee0(Unk_GeoBuildArgs* args, const char* name, uint64_t key);
 void     LoginMaterialTable(Unk_MaterialTable* t, uint32_t key);                          // 0xafefd0 [N]
 void     sub_0aff100(void* pTable);                                                       // 0xaff100 logout

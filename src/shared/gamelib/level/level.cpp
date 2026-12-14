@@ -96,7 +96,9 @@ struct Unk_RegionGrid          // gamelib/region/region.h 'GetHashedEntity' [N]
     Unk_Vec4    m_cellSize;    // +0x10
     I32         m_size[3];     // +0x20 [N 'm_size[0] * m_size[1] * m_size[2]']
     U32         pad_2c;
-    struct Bucket { struct { U32 m_id; U32 pad; void* m_pValue; }* m_pEntries; I32 m_count; }** m_ppBuckets;  // +0x30
+    // Bucket pointers stored inline from +0x30, one per cell plus the out-of-grid bucket at
+    // index m_size[0]*m_size[1]*m_size[2] [V 0x799ffb: mov r9, [grid + index*8 + 0x30]].
+    struct Bucket { struct { U32 m_id; U32 pad; void* m_pValue; }* m_pEntries; I32 m_count; }* m_pBuckets[1];  // +0x30
 };
 struct Unk_LevelRegions
 {
@@ -1217,7 +1219,7 @@ const void* sub_0799dd0(const Level* pLevel, const Unk_Vec4* pPosWs, U32 id)
     RECON_ASSERT(index >= 0 && index <= g->m_size[2] * g->m_size[0] * g->m_size[1],
                  "index >= 0 && index <= m_size[0] * m_size[1] * m_size[2]", ".\\gamelib/region/region.h",
                  "GetHashedEntity", 0x100);
-    const Unk_RegionGrid::Bucket* b = g->m_ppBuckets[index];
+    const Unk_RegionGrid::Bucket* b = g->m_pBuckets[index];
     I32 lo = 0;
     for (I32 n = b->m_count; n > 0;) {
         I32 half = n / 2;
@@ -1228,9 +1230,13 @@ const void* sub_0799dd0(const Level* pLevel, const Unk_Vec4* pPosWs, U32 id)
             n = half;
         }
     }
-    if (lo != b->m_count && b->m_pEntries[lo].m_id == id)
-        return b->m_pEntries[lo].m_pValue;
-    return s_empty;
+    // The original reads entries[lo] before comparing with the end (0x79a055), so a miss past the
+    // last entry reads one element beyond the bucket; kept as in the original.
+    auto* end = b->m_pEntries + b->m_count;
+    auto* hit = b->m_pEntries[lo].m_id == id ? &b->m_pEntries[lo] : end;
+    if (hit == end)
+        return s_empty;
+    return hit->m_pValue;
 }
 
 // @func 0x0079a090

@@ -944,7 +944,8 @@ void SetupTechniques(Unk_NgenMatInst* p, const Unk_NgenStringTable* table, bool 
 
 // @func 0x00b68fb0
 // Loads the techniques of a material instance from the effect named by the source record.
-// The record's hex string (+0x18) is parsed but the value is not used.  When the effect is
+// The record's hex string (+0x18) is parsed into the effect key, passed in rdx to the lookup
+// (0xb69107; rdx is not touched after the loop at 0xb690da).  When the effect is
 // not in the binary, asserts with the effect.json path ('Load' [N], name not recorded: it is
 // already used at 0x797ad0).  Caller CompileMaterialJob.
 void sub_0b68fb0(Unk_NgenMatInst* p, bool a, bool flag, Unk_GeoMatSrc* rec, Unk_GeoMatSource* src,
@@ -956,10 +957,9 @@ void sub_0b68fb0(Unk_NgenMatInst* p, bool a, bool flag, Unk_GeoMatSrc* rec, Unk_
     if (hex)
         for (; *hex; ++hex)
             value = (value << 4) | HexToVal(*hex);
-    (void)value;   // UNRESOLVED: computed and dropped in this build.
 
     if (args) {
-        Unk_NgenEffect* effect = sub_0afeee0(args, rec->m_08);
+        Unk_NgenEffect* effect = sub_0afeee0(args, rec->m_08, value);
         if (effect) {
             SetupTechniques(p, args->m_28, a, effect, rec, src, NULL, NULL);
             return;

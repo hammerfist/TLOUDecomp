@@ -891,7 +891,7 @@ void VoxInitialize(void)
     *(U32 *)(scriptObserver + 0x18) = 0x918e6e5f;
     *(const char **)(scriptObserver + 0x20) = "";
     *(U32 *)(scriptObserver + 0x28) = 0;
-    *(void **)scriptObserver = (uint8_t *)0x1474ad0 + 0x10;
+    *(void **)scriptObserver = vt_01474ad0 + 2;
     g_0015678e8 = scriptObserver;
     sub_0bba720((Unk_ScriptObserver *)scriptObserver);
     g_001566d40 = 1;

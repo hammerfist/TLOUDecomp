@@ -4111,6 +4111,10 @@ public:
     Unk_HkArray<Unk_HkStringPtr>      m_array58;   // +0x58
     Unk_HkArray<Unk_14e73d8_RefElem>  m_array68;   // +0x68
 };
+// vtable of havokGraphicsShape (address point +2 slots); TU 1581 takes its address directly
+// (lea 0x14f5a98; add 0x10 at 0xcd0270).
+extern void* vt_014f5a98[];
+
 // ---- end opus-fin-1 ----
 
 #endif // UNK_NDPHYS_H

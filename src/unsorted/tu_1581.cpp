@@ -70,14 +70,13 @@ void sub_0cd0260(void* p)
     static_cast<havokGraphicsShape*>(p)->~havokGraphicsShape();
 }
 
-// vtable of havokGraphicsShape, read from a temporary built with the finish constructor.
+// The class's vtable for the type record: the address point of vtable 0x14f5a98 (lea + add 0x10;
+// no object is constructed).  It runs during static initialisation, before Havok's per-thread
+// memory router exists, so it must not build or destroy an object.
 // @func 0x00cd0270 sym=_Z11sub_0cd0270v
 __attribute__((noinline)) const void* sub_0cd0270()
 {
-    Unk_HkFinishLoadedObjectFlag f;
-    f.m_finishing = 0;
-    havokGraphicsShape o(f);
-    return *(const void* const*)&o;
+    return vt_014f5a98 + 2;
 }
 
 Unk_HkClass g_1b87bf0("havokGraphicsShapeJointLinkData", NULL, 0x30, NULL, 0, NULL, 0, g_14f59f0, 3,

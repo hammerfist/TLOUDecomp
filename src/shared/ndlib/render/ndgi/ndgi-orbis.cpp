@@ -1428,7 +1428,7 @@ bool sub_0b2a760(void** ppOut, Unk_GfxDevice* pDevice, const Unk_AllocContext* p
     void* fetch = sub_0c813a0(fetchSize, &ctx2, 4);
     vs = (Ndgi_VertexShader*)*ppOut;
     vs->m_08 = fetch;
-    sub_0dd7d80(fetch, vs->m_shader, vs->pad_10);
+    sub_0dd7d80(fetch, vs->pad_10, vs->m_shader);
     return true;
 }
 

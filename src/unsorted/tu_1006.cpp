@@ -182,7 +182,9 @@ void sub_097c980(Unk_CastBatch* batch, uint32_t index)
         (int32_t)ray.capacity, 0, nullptr, bool(batch->flags & 32), bool(batch->flags & 0x2000)};
     if (g_1525c90[2]) {
         ray.field_20 = 1;
-        struct {
+        // 16-byte aligned, 0x70 bytes: the original keeps it at rbp-0x270 (collector at -0x200) and
+        // Havok stores a vector to +0x30 with vmovaps (0xf387be, reached through 0xf38830).
+        struct alignas(16) {
             const void* const* vptr;
             uint8_t pad_08[0x48];
             uint64_t field_50;

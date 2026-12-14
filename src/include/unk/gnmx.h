@@ -111,7 +111,9 @@ void     sub_0e0c6e0(Unk_GnmxDcb* p, uint32_t a, uint32_t b, volatile uint64_t* 
 void     sub_0dfd020(Unk_GnmxGfxContext* p);
 bool     sub_0e09000(void);   // returns sceGnmAreSubmitsAllowed()
 uint32_t sub_0dd7d00(const void* pVsShader);                       // fetch-shader size [I]
-void     sub_0dd7d80(void* pFetch, const void* pVsShader, void* pModifier);   // build the fetch shader [I]
+// build the fetch shader [I]; modifier in rsi, VS shader in rdx [V 0xdd7da3/0xdd7dab: rdx read at +0x08/+0x24;
+// caller 0xb2a97a passes vs+0x10 in rsi, vs->m_shader in rdx]
+void     sub_0dd7d80(void* pFetch, void* pModifier, const void* pVsShader);
 void     sub_0e0beb0(Unk_GnmxDcb* p, uint32_t x, uint32_t y, uint32_t z, uint8_t a);
 void     sub_0dd0380(Unk_GnmxComputeQueue* p);
 bool     sub_0dd03a0(Unk_GnmxComputeQueue* p, void* ring, uint32_t dwords, uint32_t* pReadPtr);

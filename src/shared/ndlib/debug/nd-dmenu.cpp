@@ -1363,10 +1363,17 @@ void sub_0a2db80(Menu* m,Item* it) {
 void sub_0a2dc80(Menu* m,Item* it) { sub_0a2dd20(m,it,nullptr); }
 
 // @func 0x00a2dcc0
+// Append.  Links the item after the tail first and only then clears its next pointer
+// (0xa2dce4/0xa2dcea, then 0xa2dced): appending the current tail again leaves the list
+// unchanged instead of making the item point at itself.
 void sub_0a2dcc0(Menu* m,Item* it) {
-    Item* tail=first(m);
-    while (tail && nextItem(tail)) tail=nextItem(tail);
-    sub_0a2dd20(m,it,tail);
+    Item* tail=nullptr;
+    for (Item* p=first(m);p;p=nextItem(p)) tail=p;
+    if (tail) nextItem(tail)=it;
+    else first(m)=it;
+    nextItem(it)=nullptr;
+    at<Menu*>(it,0x30)=m;
+    sub_0a2dc50(m,it);
 }
 
 // @func 0x00a2dd70

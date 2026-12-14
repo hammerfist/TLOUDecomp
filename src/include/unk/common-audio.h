@@ -371,4 +371,7 @@ void sub_00150e0(void* pMgr, uint32_t mode); // 0x150e0 dialog-manager.cpp (same
 // both call sites; return value not used].
 void sub_0022a80(uint32_t id, uint32_t a2);   // 0x22a80 vox.cpp
 void sub_0022b60(uint32_t id, uint32_t a2);   // 0x22b60 vox.cpp
+// Appended by opus-fin-1: vtable of the 0x30-byte script observer VoxInitialize registers
+// (lea 0x1474ad0; add 0x10 at 0x208f2), 2-slot header before the address point.
+extern void* vt_01474ad0[];
 #endif // UNK_COMMON_AUDIO_H
