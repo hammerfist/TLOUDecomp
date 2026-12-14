@@ -107,10 +107,53 @@ def flags_for(ver: tuple[int, int]) -> list[str]:
     return flags
 
 
+# The clang driver passes -mconstructor-aliases to the front end on ELF targets, and no driver
+# flag turns it off (clang 3.8.1 has none; clang 23 accepts -mno-constructor-aliases but still
+# passes the positive flag).  With it, an empty destructor's D1/D2 becomes an alias of (or is
+# replaced by) the base class destructor and gets no symbol of its own.  The original compiler
+# emits them as separate functions (1-byte `ret` D1 at 0x7f19b0, tail-call D1 at 0x2d3340), so
+# the build runs the front-end command without that flag (docs/toolchain.md, "Constructor
+# aliases").
+CTOR_ALIASES = False
+_COMPLETE_VARIANT = re.compile(r"([CD])1E")
+_PH_SRC = os.path.join(dbm.ROOT, "build", "cc1-probe", "tlou_placeholder_src.cpp")
+_PH_OBJ = os.path.join(dbm.ROOT, "build", "cc1-probe", "tlou_placeholder_obj.o")
+_cc1_cache: dict = {}
+
+
+def _cc1_template(clang: str, flags: list[str]) -> list[str] | None:
+    """The driver's -cc1 command for `flags` with placeholder paths, minus -mconstructor-aliases."""
+    key = (clang, tuple(flags))
+    if key not in _cc1_cache:
+        import shlex
+        os.makedirs(os.path.dirname(_PH_SRC), exist_ok=True)
+        if not os.path.exists(_PH_SRC):     # the driver wants an existing input; contents unused
+            with open(_PH_SRC, "a", encoding="utf-8"):
+                pass
+        cmd = [clang] + flags + ["-isystem", os.path.join(SRC, "include", "compat"),
+                                 "-I", os.path.join(SRC, "include"), "-###", "-c", _PH_SRC, "-o", _PH_OBJ]
+        r = subprocess.run(cmd, capture_output=True, text=True)
+        lines = [l for l in r.stderr.splitlines() if '"-cc1"' in l]
+        args = shlex.split(lines[0]) if r.returncode == 0 and len(lines) == 1 else None
+        if args and not (_PH_SRC in args and _PH_OBJ in args and "-main-file-name" in args):
+            args = None
+        _cc1_cache[key] = [a for a in args if a != "-mconstructor-aliases"] if args else None
+    return _cc1_cache[key]
+
+
 def compile_one(clang: str, src: str, obj: str, flags: list[str] | None = None) -> tuple[bool, str]:
     os.makedirs(os.path.dirname(obj), exist_ok=True)
-    cmd = [clang] + (CLANG_FLAGS if flags is None else flags) + ["-isystem", os.path.join(SRC, "include", "compat"),
-                                   "-I", os.path.join(SRC, "include"), "-c", src, "-o", obj]
+    flags = CLANG_FLAGS if flags is None else flags
+    tmpl = None if CTOR_ALIASES else _cc1_template(clang, flags)
+    if tmpl is None:
+        if not CTOR_ALIASES:
+            return False, "error: could not derive the -cc1 command from `%s -###`" % clang
+        cmd = [clang] + flags + ["-isystem", os.path.join(SRC, "include", "compat"),
+                                 "-I", os.path.join(SRC, "include"), "-c", src, "-o", obj]
+    else:
+        cmd = [src if a == _PH_SRC else obj if a == _PH_OBJ else a for a in tmpl]
+        i = cmd.index("-main-file-name") + 1     # names _GLOBAL__sub_I_<file> and debug info
+        cmd[i] = os.path.basename(src)
     r = subprocess.run(cmd, capture_output=True, text=True)
     return r.returncode == 0, r.stderr
 
@@ -155,6 +198,7 @@ def run(record: bool = False, only: str | None = None, verbose: bool = False, cc
             if hasattr(o, "symbols") else []
         dm = demangle(fsyms)
         explicit, unmatched = {}, []
+        named = {n[4:] for _, n in marks if n.startswith("sym=")}
         for addr, name in marks:
             hit = None
             if name.startswith("sym="):
@@ -162,10 +206,19 @@ def run(record: bool = False, only: str | None = None, verbose: bool = False, cc
                 hit = raw if raw in dm else None
             elif name:
                 for raw, pretty in dm.items():
+                    if raw in named:        # a sym= marker owns it
+                        continue
                     base = pretty.split("(")[0].strip()
                     if base == name or base.endswith("::" + name) or raw == name:
                         hit = raw
                         break
+                # Without constructor aliases a constructor/destructor has C1/D1 and C2/D2 symbols
+                # with the same demangled name; a plain marker sits on the body, which is the
+                # base-object variant (C2/D2) of the same overload; C1/D1 is a tail-call thunk.
+                if hit:
+                    base_var = _COMPLETE_VARIANT.sub(lambda m: m.group(1) + "2E", hit, count=1)
+                    if base_var != hit and base_var in dm and base_var not in named:
+                        hit = base_var
             if hit and hit not in explicit:
                 explicit[hit] = addr
             else:

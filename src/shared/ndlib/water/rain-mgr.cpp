@@ -912,5 +912,5 @@ struct Unk_RainJobRegistrar   // INFERRED: registration object of the job-name m
 };
 static Unk_RainJobRegistrar s_rainJobRegistrar;
 
-// @func 0x00c13140 sym=_ZN11Unk_RainMgrD2Ev
+// @func 0x00c13140 sym=_ZN11Unk_RainMgrD1Ev
 // Destructor (implicit): the units' Unk_RainBuf members, last first.

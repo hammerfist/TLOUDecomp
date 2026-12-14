@@ -308,5 +308,5 @@ void ILegIk::vf_98(Unk_IkGroundHit* pHits)
 
 // The destructor is inline in unk/leg-ik.h (empty); both variants are emitted here with the
 // vtable.
-// @func 0x00960fe0 sym=_ZN6ILegIkD2Ev
+// @func 0x00960fe0 sym=_ZN6ILegIkD1Ev
 // @func 0x00960ff0 sym=_ZN6ILegIkD0Ev

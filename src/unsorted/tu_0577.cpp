@@ -284,7 +284,7 @@ void Unk_14c4430::sub_05b3870()
     SetApRefOnCurrentState(pLayer, apRef);
 }
 
-// @func 0x005b3ac0 sym=_ZN11Unk_14c4430D2Ev
+// @func 0x005b3ac0 sym=_ZN11Unk_14c4430D1Ev
 // @func 0x005b3ae0 sym=_ZN11Unk_14c4430D0Ev
 // (inline in the class: the base vtable, then the +0x20 member's destructor 0x5c6da0)
 

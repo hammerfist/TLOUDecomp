@@ -84,7 +84,7 @@ Unk_NavControl* Unk_AnimActionController::GetNavControl() const
 }
 
 // @func 0x00877680 sym=_ZN24Unk_AnimActionControllerD0Ev
-// @func 0x00877670 sym=_ZN24Unk_AnimActionControllerD2Ev
+// @func 0x00877670 sym=_ZN24Unk_AnimActionControllerD1Ev
 // Destructor: nothing of its own (D1 0x877670; D0 0x877680 frees the object).  The body is the
 // inline one of unk/ai-controller.h (the derived destructors inline it, 0x1971f0); this TU emits
 // it because it holds the key function (Init) and so the vtable.

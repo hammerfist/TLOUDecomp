@@ -59,7 +59,7 @@ void Unk_AnimController_1492980::vf_90(uint32_t name)
 }
 
 // The inline virtuals, emitted here (vtable 0x1492980 slots 0, 1, 8, 12).
-// @func 0x0016bbf0 sym=_ZN24Unk_AnimActionControllerD2Ev
+// @func 0x0016bbf0 sym=_ZN26Unk_AnimController_1492980D1Ev
 // @func 0x0016bc00 sym=_ZN26Unk_AnimController_1492980D0Ev
 // @func 0x0016bc10 sym=_ZN26Unk_AnimController_149298012UpdateStatusEv
 // @func 0x0016bc20 sym=_ZNK26Unk_AnimController_14929808CtrlVf60Ev

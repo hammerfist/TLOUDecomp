@@ -142,7 +142,7 @@ void* Unk_AnimSnapshotNode::vf_c8(void* pArg, Unk_AnimStateSnapshot* pSnap)
     return NULL;
 }
 
-// @func 0x009c57c0 sym=_ZN20Unk_AnimSnapshotNodeD2Ev
+// @func 0x009c57c0 sym=_ZN20Unk_AnimSnapshotNodeD1Ev
 // @func 0x009c57d0 sym=_ZN20Unk_AnimSnapshotNodeD0Ev
 // The destructor is inline (unk/anim-layer.h): these copies are emitted here with the vtable
 // (key function Relocate).

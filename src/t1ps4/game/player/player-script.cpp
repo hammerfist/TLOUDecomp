@@ -334,7 +334,7 @@ Unk_14b8960::~Unk_14b8960()
 {
 }
 
-// @func 0x00494180 sym=_ZN11Unk_14b89f8D2Ev
+// @func 0x00494180 sym=_ZN11Unk_14b89f8D1Ev
 // @func 0x004941c0 sym=_ZN11Unk_14b89f8D0Ev
 // (inline in unk/game-player.h)
 

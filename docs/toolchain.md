@@ -379,6 +379,26 @@ memsets; stock LLVM 3.8 inserts one before every return/call that follows ymm us
 therefore adds `-mllvm -x86-use-vzeroupper=false` for clang < 12. Whole-tree effect with
 3.8.1: MATCH 1052 -> 1057, MATCH* 1251 -> 1253, no function got worse.
 
+### Constructor aliases (established 2026-12-14)
+
+The clang driver passes `-mconstructor-aliases` to the front end on ELF targets (3.8.1 and 23
+alike; clang 23's `-mno-constructor-aliases` does not remove it). With it, an empty destructor's
+D1 becomes an alias of its D2, and an inline one is replaced by the base class destructor, so it
+gets no symbol of its own. The original emits them as separate functions: 1-byte `ret` D1 at
+0x7f19b0 (vtable slot 0 of vt_14e38e0), tail-call D1 at 0x2d3340. `build.py` therefore takes the
+driver's `-cc1` command (`clang -###`, once per compiler and flag set), drops
+`-mconstructor-aliases` and runs it per file (`CTOR_ALIASES = False`).
+
+Markers for these destructors name **D1**, the complete-object destructor that the vtable's
+slot 0 holds; D2 is emitted only where a derived class calls it. 23 markers that named a D2 (or
+the base class's D2, as a workaround) were renamed to the D1 that is now emitted. A constructor
+now has both C1 and C2; a plain marker (no `sym=`) maps to the base-object variant C2/D2, which
+holds the body (the original's C1 is a separate tail-call thunk, e.g. 0x852a20 -> 0x8526e0).
+
+clang 23 compiles the D1 of an **abstract** class as a `ud2` trap (it can never run); 3.8.1 and the
+original emit the real body (`ret`, or a tail call). Those 9 D1s are MISMATCH under clang 23 and
+MATCH/MATCH* under 3.8.1: a compiler-only difference, not a source problem.
+
 ### Known compiler differences that source cannot fix
 
 * **Aligned vector moves.** orbis-clang emits `vmovups` for 16-byte loads/stores even when the

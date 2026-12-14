@@ -118,7 +118,7 @@ public:
     U32         m_totalNodes;         // +0x40 [N]
 };
 
-// @func 0x00c86d90 sym=_ZN10Unk_KdTreeD2Ev
+// @func 0x00c86d90 sym=_ZN10Unk_KdTreeD1Ev
 // @func 0x00c86da0 sym=_ZN10Unk_KdTreeD0Ev
 // (destructors: the inline virtual destructor above)
 

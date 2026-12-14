@@ -37,7 +37,7 @@ void Unk_JointModifierBase::vf_48() { m_pRecord->m_flags&=~1; }
 bool Unk_JointModifierBase::vf_50() { return m_pRecord->m_flags&1; }
 // Inline destructor pair emitted with the base vtable.
 
-// @func 0x00a0d700 sym=_ZN21Unk_JointModifierBaseD2Ev
+// @func 0x00a0d700 sym=_ZN21Unk_JointModifierBaseD1Ev
 
 
 // @func 0x00a0d710 sym=_ZN21Unk_JointModifierBaseD0Ev

@@ -329,6 +329,6 @@ void sub_0938f10(Hook* hook, Process* process)
     _mm_storeu_ps(hook->field_10, sub_0a6c600(hook->field_20.ToBody()).m);
 }
 
-// @func 0x00939170 sym=_ZN18Unk_AttachHookBaseD2Ev
+// @func 0x00939170 sym=_ZN18Unk_AttachHookBaseD1Ev
 // @func 0x00939180 sym=_ZN18Unk_AttachHookBaseD0Ev
 // Complete and deleting destructors. Clang emits D2 for the empty complete destructor in this vtable.

@@ -174,6 +174,6 @@ const Unk_InvStore* Unk_InvController_1492aa0::vf_110() const
 }
 
 // The inline virtuals, emitted here (vtable 0x1492aa0 slots 0, 1, 8, 12).
-// @func 0x0016bf60 sym=_ZN24Unk_AnimActionControllerD2Ev
+// @func 0x0016bf60 sym=_ZN25Unk_InvController_1492aa0D1Ev
 // @func 0x0016bf70 sym=_ZN25Unk_InvController_1492aa0D0Ev
 // @func 0x0016bfc0 sym=_ZNK25Unk_InvController_1492aa08CtrlVf60Ev

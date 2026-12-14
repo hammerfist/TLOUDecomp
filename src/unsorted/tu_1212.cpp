@@ -149,7 +149,7 @@ static bool sub_0a756b0(Process* p, void* pData)
 // Name: DB (destructor).  The base destructor is 0xa7d770.  0xa75740 is the deleting
 // destructor emitted from the same definition.
 // @func 0x00a75740 sym=_ZN15PersistentEventD0Ev
-// @func 0x00a75700 sym=_ZN15PersistentEventD2Ev
+// @func 0x00a75700 sym=_ZN15PersistentEventD1Ev
 // (defined inline in unk/process.h; emitted here with the vtable)
 
 // @func 0x00a75780

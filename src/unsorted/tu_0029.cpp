@@ -33,10 +33,9 @@ void Unk_1568970::vf_20()
     sub_006ec40();
 }
 
-// @func 0x00036740 sym=_ZN11Unk_14ec2d8D2Ev
+// @func 0x00036740 sym=_ZN11Unk_1568970D1Ev
 // @func 0x00036750 sym=_ZN11Unk_1568970D0Ev
-// The destructors of the inline ~Unk_1568970 above: the complete one is empty (clang aliases it to
-// the base's inline destructor), the deleting one tail-calls operator delete.
+// The destructors of the inline ~Unk_1568970 above: the complete one is empty, the deleting one tail-calls operator delete.
 
 // @func 0x00036760 sym=_GLOBAL__sub_I_tu_0029.cpp
 // Static initialiser: the base constructor, then the derived vtable.  No destructor is

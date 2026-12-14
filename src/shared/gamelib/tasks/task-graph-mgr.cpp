@@ -74,7 +74,7 @@ Unk_TaskGraphMgr g_164a780_obj __asm__("g_164a780");
 extern Unk_TaskGraphObserver g_164a8e0;
 Unk_TaskGraphObserver g_164a8e0;
 
-// @func 0x00833fe0 sym=_ZN16Unk_TaskGraphMgrD2Ev
+// @func 0x00833fe0 sym=_ZN16Unk_TaskGraphMgrD1Ev
 // Destructor of g_164a780 (registered with __cxa_atexit by the static initialiser): the list
 // destructors free both node pools (+0x78 first).  Implicit destructor.
 

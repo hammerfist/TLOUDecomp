@@ -94,7 +94,7 @@ void Unk_14e3830::vf_58()
 }
 
 // Implicit destructor pair of Unk_14e3830 (ILegIk's destructor is inline and empty).
-// @func 0x007f17a0 sym=_ZN11Unk_14e3830D2Ev
+// @func 0x007f17a0 sym=_ZN11Unk_14e3830D1Ev
 // @func 0x007f17b0 sym=_ZN11Unk_14e3830D0Ev
 
 // @func 0x007f17c0

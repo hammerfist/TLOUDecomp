@@ -183,7 +183,7 @@ Process* sub_0a77060(Process* pOwner, const Unk_Vec4* pPos, const char* pMessage
 
 // Name: DB (destructors).
 // @func 0x00a77160 sym=_ZN12ProcessErrorD0Ev
-// @func 0x00a77140 sym=_ZN12ProcessErrorD2Ev
+// @func 0x00a77140 sym=_ZN12ProcessErrorD1Ev
 // (inline above; emitted with the vtable)
 
 // @func 0x00a77190

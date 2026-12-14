@@ -926,7 +926,7 @@ void Unk_PickupInteractControl::vf_38(Process* pObj, U32 a, float b)
 // (inline in unk/game-interactable.h; emitted here with the vtable)
 
 // @func 0x002d9c00 sym=_ZN13ProcessPickupD0Ev
-// @func 0x002d9bc0 sym=_ZN13ProcessPickupD2Ev
+// @func 0x002d9bc0 sym=_ZN13ProcessPickupD1Ev
 // (inline in unk/game-interactable.h; emitted here with the vtable)
 
 // @func 0x002d9c40

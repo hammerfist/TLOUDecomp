@@ -98,7 +98,7 @@ void Unk_14e38e0::AdjustRootPositionFromLegs(void* pObject, Unk_LegIkState* pSta
 }
 
 // Implicit destructor pair of Unk_14e38e0.
-// @func 0x007f19b0 sym=_ZN11Unk_14e38e0D2Ev
+// @func 0x007f19b0 sym=_ZN11Unk_14e38e0D1Ev
 // @func 0x007f19c0 sym=_ZN11Unk_14e38e0D0Ev
 
 // @func 0x007f19d0

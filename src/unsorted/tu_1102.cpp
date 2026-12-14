@@ -65,7 +65,7 @@ void sub_09e6720(Unk_AnimStateLayer* layer,const Locator* in,Locator* out,float 
     *out = visit(layer,*in,scale);
 }
 
-// @func 0x009e67a0 sym=_ZN11Unk_14eb280D2Ev
+// @func 0x009e67a0 sym=_ZN11Unk_14eb280D1Ev
 
 
 // @func 0x009e67b0

@@ -152,7 +152,7 @@ I32 Unk_Skill::vf_b8(void* target,void* params,void* a,void* b)
     return angle>at<float>(params,0x20)?1:-1;
 }
 
-// @func 0x00253d00 sym=_ZN9Unk_SkillD2Ev
+// @func 0x00253d00 sym=_ZN9Unk_SkillD1Ev
 // Inline in unk/game-skill.h (emitted here with the vtable).
 
 // @func 0x00253d20 sym=_ZN9Unk_SkillD0Ev

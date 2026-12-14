@@ -424,5 +424,5 @@ void Unk_14e3990::vf_28(U8* pCharacter, void* pArg, bool flag)
 }
 
 // Implicit destructor pair of Unk_14e3990.
-// @func 0x007f34d0 sym=_ZN11Unk_14e3990D2Ev
+// @func 0x007f34d0 sym=_ZN11Unk_14e3990D1Ev
 // @func 0x007f34e0 sym=_ZN11Unk_14e3990D0Ev

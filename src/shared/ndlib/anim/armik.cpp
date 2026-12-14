@@ -301,7 +301,7 @@ void Unk_ArmIk_14eb548::sub_0a09930(intptr_t delta, uintptr_t lo, uintptr_t hi)
 
 // The functions below are emitted here from the inline definitions in unk/anim-layer.h
 // (original armik.h): destructors and the two asserting Init overrides of ArmIkChain.
-// @func 0x00a0a890 sym=_ZN9Unk_ArmIkD2Ev
+// @func 0x00a0a890 sym=_ZN9Unk_ArmIkD1Ev
 // @func 0x00a0a8c0 sym=_ZN9Unk_ArmIkD0Ev
 // @func 0x00a0a900 sym=_ZN17Unk_ArmIk_14eb548D2Ev
 // @func 0x00a0a930 sym=_ZN17Unk_ArmIk_14eb548D0Ev

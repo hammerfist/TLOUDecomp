@@ -171,4 +171,4 @@ void MoveActionController::vf_18(intptr_t delta, uintptr_t lo, uintptr_t hi)
 // Destructor: inline in unk/gamelib-player.h (empty body; the heap member is destroyed), emitted
 // here with the vtable, whose key function is vf_10.
 // @func 0x007f5000 sym=_ZN20MoveActionControllerD0Ev
-// @func 0x007f4fe0 sym=_ZN20MoveActionControllerD2Ev
+// @func 0x007f4fe0 sym=_ZN20MoveActionControllerD1Ev
