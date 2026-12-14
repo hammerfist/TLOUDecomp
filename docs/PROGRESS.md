@@ -11,35 +11,35 @@ Totals: **58227** functions, **16850590** code bytes (import stubs excluded).
 
 | status | functions | % | bytes | % |
 |---|---:|---:|---:|---:|
-| unanalyzed | 48517 | 83.324% | 14074593 | 83.526% |
-| named | 4388 | 7.536% | 1712112 | 10.161% |
-| decompiled | 0 | 0.000% | 0 | 0.000% |
-| reconstructed | 4146 | 7.120% | 1034534 | 6.139% |
+| unanalyzed | 14322 | 24.597% | 4034727 | 23.944% |
+| named | 4 | 0.007% | 969 | 0.006% |
+| decompiled | 1 | 0.002% | 37 | 0.000% |
+| reconstructed | 40443 | 69.457% | 12726552 | 75.526% |
 | equivalent | 0 | 0.000% | 0 | 0.000% |
-| matched | 1176 | 2.020% | 29351 | 0.174% |
+| matched | 3457 | 5.937% | 88305 | 0.524% |
 
-With source (decompiled or better): 5322 functions (9.140%), 1063885 bytes (6.314%).
+With source (decompiled or better): 43901 functions (75.396%), 12814894 bytes (76.050%).
 
 ## By verification
 
 | verification | functions | % | bytes | % |
 |---|---:|---:|---:|---:|
-| none | 52905 | 90.860% | 15786705 | 93.686% |
-| asm-reviewed | 0 | 0.000% | 0 | 0.000% |
-| compiles | 3841 | 6.597% | 1000102 | 5.935% |
-| emulation-tested | 305 | 0.524% | 34432 | 0.204% |
-| byte-matched | 1176 | 2.020% | 29351 | 0.174% |
+| none | 14326 | 24.604% | 4035696 | 23.950% |
+| asm-reviewed | 1 | 0.002% | 37 | 0.000% |
+| compiles | 37868 | 65.035% | 12456733 | 73.925% |
+| emulation-tested | 2575 | 4.422% | 269819 | 1.601% |
+| byte-matched | 3457 | 5.937% | 88305 | 0.524% |
 
 ## Status x verification (functions)
 
 | status \ verification | none | asm-reviewed | compiles | emulation-tested | byte-matched |
 |---|---:|---:|---:|---:|---:|
-| unanalyzed | 48517 | 0 | 0 | 0 | 0 |
-| named | 4388 | 0 | 0 | 0 | 0 |
-| decompiled | 0 | 0 | 0 | 0 | 0 |
-| reconstructed | 0 | 0 | 3841 | 305 | 0 |
+| unanalyzed | 14322 | 0 | 0 | 0 | 0 |
+| named | 4 | 0 | 0 | 0 | 0 |
+| decompiled | 0 | 1 | 0 | 0 | 0 |
+| reconstructed | 0 | 0 | 37868 | 2575 | 0 |
 | equivalent | 0 | 0 | 0 | 0 | 0 |
-| matched | 0 | 0 | 0 | 0 | 1176 |
+| matched | 0 | 0 | 0 | 0 | 3457 |
 
 ## By function kind
 
@@ -53,28 +53,151 @@ With source (decompiled or better): 5322 functions (9.140%), 1063885 bytes (6.31
 
 | module | functions | bytes | named | decompiled | reconstructed | equivalent | matched |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| common | 8 | 2243 | 0 | 0 | 6 | 0 | 2 |
+| ailib | 23 | 2152 | 0 | 0 | 10 | 0 | 13 |
+| ailib/agent | 26 | 1661 | 0 | 0 | 25 | 0 | 1 |
+| ailib/posts | 120 | 46249 | 0 | 0 | 106 | 0 | 14 |
+| ailib/simple | 40 | 7091 | 0 | 0 | 31 | 0 | 9 |
+| ailib/util | 25 | 7969 | 0 | 0 | 19 | 0 | 6 |
+| common | 130 | 46533 | 0 | 0 | 127 | 0 | 3 |
+| common/ai | 1 | 2939 | 0 | 0 | 1 | 0 | 0 |
+| common/audio | 297 | 98409 | 0 | 0 | 279 | 0 | 18 |
 | corelib | 494 | 69158 | 0 | 0 | 342 | 0 | 152 |
 | corelib/hash | 11 | 545 | 0 | 0 | 6 | 0 | 5 |
+| corelib/job | 25 | 10810 | 0 | 0 | 25 | 0 | 0 |
 | corelib/math | 97 | 31466 | 0 | 0 | 94 | 0 | 3 |
-| corelib/memory | 18 | 5021 | 0 | 0 | 14 | 0 | 4 |
+| corelib/memory | 38 | 5721 | 0 | 0 | 34 | 0 | 4 |
 | corelib/random | 16 | 1370 | 0 | 0 | 7 | 0 | 9 |
 | crt | 3 | 270 | 0 | 0 | 3 | 0 | 0 |
-| game | 9 | 11063 | 1 | 0 | 7 | 0 | 1 |
-| gamelib | 4 | 969 | 0 | 0 | 4 | 0 | 0 |
-| gamelib/level | 328 | 113855 | 8 | 0 | 284 | 0 | 36 |
-| gamelib/script | 541 | 135787 | 0 | 0 | 479 | 0 | 62 |
-| gamelib/state-script | 78 | 11291 | 0 | 0 | 50 | 0 | 28 |
-| ndlib | 4 | 355 | 0 | 0 | 4 | 0 | 0 |
+| game | 1549 | 377826 | 0 | 0 | 1530 | 0 | 19 |
+| game-menu | 475 | 210935 | 0 | 0 | 475 | 0 | 0 |
+| game/ai | 166 | 44050 | 0 | 0 | 150 | 0 | 16 |
+| game/ai/action-pack | 10 | 1015 | 0 | 0 | 10 | 0 | 0 |
+| game/ai/agent | 880 | 327758 | 0 | 0 | 875 | 0 | 5 |
+| game/ai/base | 85 | 16265 | 0 | 0 | 85 | 0 | 0 |
+| game/ai/behavior | 551 | 88624 | 0 | 0 | 534 | 0 | 17 |
+| game/ai/characters | 302 | 66304 | 0 | 0 | 302 | 0 | 0 |
+| game/ai/component | 413 | 166847 | 0 | 0 | 378 | 0 | 35 |
+| game/ai/controller | 1329 | 384639 | 0 | 0 | 1273 | 0 | 56 |
+| game/ai/coordinator | 433 | 178167 | 0 | 0 | 410 | 0 | 23 |
+| game/ai/joint-modifiers | 59 | 20081 | 0 | 0 | 59 | 0 | 0 |
+| game/ai/knowledge | 113 | 90562 | 0 | 0 | 113 | 0 | 0 |
+| game/ai/query | 43 | 32038 | 0 | 0 | 43 | 0 | 0 |
+| game/ai/reaction | 1 | 5474 | 0 | 0 | 1 | 0 | 0 |
+| game/ai/search | 45 | 32148 | 0 | 0 | 45 | 0 | 0 |
+| game/ai/simple | 347 | 121832 | 0 | 0 | 347 | 0 | 0 |
+| game/ai/skill | 1408 | 180884 | 0 | 0 | 1408 | 0 | 0 |
+| game/anim | 164 | 30868 | 0 | 0 | 164 | 0 | 0 |
+| game/anim/plugins | 11 | 10865 | 0 | 0 | 11 | 0 | 0 |
+| game/camera | 357 | 194390 | 0 | 0 | 353 | 0 | 4 |
+| game/gamephys | 30 | 8650 | 0 | 0 | 24 | 0 | 6 |
+| game/interactable | 479 | 164169 | 0 | 0 | 470 | 0 | 9 |
+| game/menu | 509 | 175400 | 0 | 0 | 509 | 0 | 0 |
+| game/nav | 13 | 5135 | 0 | 0 | 10 | 0 | 3 |
+| game/net | 2470 | 659546 | 0 | 0 | 2426 | 0 | 44 |
+| game/net/net-event | 286 | 43042 | 0 | 0 | 286 | 0 | 0 |
+| game/photo-mode | 130 | 22225 | 0 | 0 | 130 | 0 | 0 |
+| game/player | 3493 | 1168740 | 0 | 0 | 3476 | 0 | 17 |
+| game/player/cover | 13 | 8696 | 0 | 0 | 13 | 0 | 0 |
+| game/player/jumps | 791 | 159840 | 0 | 0 | 791 | 0 | 0 |
+| game/player/melee | 834 | 345785 | 0 | 0 | 834 | 0 | 0 |
+| game/render | 356 | 166811 | 0 | 0 | 356 | 0 | 0 |
+| game/render/gui | 51 | 72065 | 0 | 0 | 45 | 0 | 6 |
+| game/save | 32 | 18440 | 0 | 0 | 32 | 0 | 0 |
+| game/tasks | 220 | 46261 | 0 | 0 | 220 | 0 | 0 |
+| game/vehicle | 330 | 94629 | 0 | 0 | 323 | 0 | 7 |
+| game/weapon | 924 | 347503 | 0 | 0 | 924 | 0 | 0 |
+| gamelib | 104 | 28625 | 0 | 0 | 104 | 0 | 0 |
+| gamelib/actor-viewer | 168 | 51973 | 0 | 0 | 162 | 0 | 6 |
+| gamelib/anim | 8 | 4551 | 0 | 0 | 8 | 0 | 0 |
+| gamelib/audio | 519 | 235798 | 0 | 0 | 492 | 0 | 27 |
+| gamelib/camera | 343 | 116273 | 0 | 0 | 311 | 0 | 32 |
+| gamelib/cutscene | 211 | 45563 | 0 | 0 | 173 | 0 | 38 |
+| gamelib/facts | 51 | 19432 | 0 | 0 | 47 | 0 | 4 |
+| gamelib/feature | 100 | 41255 | 0 | 0 | 100 | 0 | 0 |
+| gamelib/fx | 51 | 17668 | 0 | 0 | 50 | 0 | 1 |
+| gamelib/gameplay | 196 | 116255 | 0 | 0 | 145 | 0 | 51 |
+| gamelib/gameplay/ai | 259 | 138710 | 0 | 0 | 241 | 0 | 18 |
+| gamelib/gameplay/ai/agent | 275 | 54887 | 0 | 0 | 275 | 0 | 0 |
+| gamelib/gameplay/leg-ik | 65 | 34871 | 0 | 0 | 65 | 0 | 0 |
+| gamelib/gameplay/nav | 653 | 231037 | 0 | 0 | 583 | 0 | 70 |
+| gamelib/level | 328 | 113855 | 0 | 0 | 292 | 0 | 36 |
+| gamelib/ndphys | 1525 | 550755 | 0 | 0 | 1448 | 0 | 77 |
+| gamelib/ndphys/debugdraw | 35 | 5258 | 0 | 0 | 35 | 0 | 0 |
+| gamelib/ndphys/rope | 53 | 30441 | 0 | 0 | 53 | 0 | 0 |
+| gamelib/player | 104 | 41127 | 0 | 0 | 79 | 0 | 25 |
+| gamelib/region | 80 | 41778 | 0 | 0 | 72 | 0 | 8 |
+| gamelib/render | 71 | 26560 | 0 | 0 | 66 | 0 | 5 |
+| gamelib/render/dev | 1 | 44645 | 0 | 0 | 1 | 0 | 0 |
+| gamelib/render/gui | 115 | 42351 | 0 | 0 | 107 | 0 | 8 |
+| gamelib/render/particle | 89 | 48694 | 0 | 0 | 89 | 0 | 0 |
+| gamelib/save | 136 | 43636 | 0 | 0 | 119 | 0 | 17 |
+| gamelib/script | 604 | 150983 | 0 | 0 | 542 | 0 | 62 |
+| gamelib/spline | 118 | 49685 | 0 | 0 | 113 | 0 | 5 |
+| gamelib/state-script | 80 | 13651 | 0 | 0 | 52 | 0 | 28 |
+| gamelib/tasks | 225 | 35652 | 0 | 0 | 193 | 0 | 32 |
+| gamelib/util | 16 | 5392 | 0 | 0 | 13 | 0 | 3 |
+| ndlib | 347 | 87583 | 0 | 0 | 299 | 0 | 48 |
+| ndlib-render | 49 | 9759 | 0 | 0 | 49 | 0 | 0 |
+| ndlib/anim | 1578 | 377524 | 0 | 0 | 1298 | 0 | 280 |
+| ndlib/anim/ik | 67 | 42328 | 0 | 0 | 59 | 0 | 8 |
+| ndlib/anim/plugin | 24 | 15290 | 0 | 0 | 24 | 0 | 0 |
+| ndlib/camera | 25 | 6213 | 0 | 0 | 21 | 0 | 4 |
+| ndlib/debug | 256 | 45169 | 0 | 0 | 251 | 0 | 5 |
+| ndlib/fx | 183 | 59531 | 0 | 0 | 165 | 0 | 18 |
 | ndlib/io | 83 | 15080 | 0 | 0 | 59 | 0 | 24 |
-| ndlib/process | 360 | 54181 | 0 | 0 | 278 | 0 | 82 |
-| ndlib/script | 41 | 9708 | 0 | 0 | 28 | 0 | 13 |
+| ndlib/lights | 143 | 53396 | 0 | 0 | 129 | 0 | 14 |
+| ndlib/ndphys | 117 | 13859 | 0 | 0 | 115 | 0 | 2 |
+| ndlib/net | 844 | 178017 | 0 | 0 | 649 | 0 | 195 |
+| ndlib/netbridge | 10 | 6815 | 0 | 0 | 10 | 0 | 0 |
+| ndlib/process | 361 | 56784 | 0 | 0 | 279 | 0 | 82 |
+| ndlib/profiling | 81 | 15722 | 0 | 0 | 54 | 0 | 27 |
+| ndlib/render | 1961 | 818827 | 0 | 1 | 1903 | 0 | 57 |
+| ndlib/render/dev | 51 | 25768 | 0 | 0 | 51 | 0 | 0 |
+| ndlib/render/gui | 42 | 12340 | 0 | 0 | 42 | 0 | 0 |
+| ndlib/render/interface | 36 | 2860 | 0 | 0 | 36 | 0 | 0 |
+| ndlib/render/lighting | 27 | 31275 | 0 | 0 | 27 | 0 | 0 |
+| ndlib/render/ndgi | 227 | 79340 | 0 | 0 | 207 | 0 | 20 |
+| ndlib/render/ngen | 4 | 11573 | 0 | 0 | 4 | 0 | 0 |
+| ndlib/render/particle | 83 | 33777 | 0 | 0 | 83 | 0 | 0 |
+| ndlib/render/particle/ngen | 52 | 17439 | 0 | 0 | 47 | 0 | 5 |
+| ndlib/render/post | 21 | 22736 | 0 | 0 | 21 | 0 | 0 |
+| ndlib/render/texture | 5 | 4924 | 0 | 0 | 5 | 0 | 0 |
+| ndlib/render/util | 258 | 72763 | 0 | 0 | 258 | 0 | 0 |
+| ndlib/script | 43 | 17571 | 0 | 0 | 30 | 0 | 13 |
+| ndlib/settings | 177 | 117179 | 0 | 0 | 175 | 0 | 2 |
 | ndlib/stringid | 20 | 1271 | 0 | 0 | 11 | 0 | 9 |
-| ndlib/text | 27 | 9427 | 1 | 0 | 21 | 0 | 5 |
-| ndlib/util | 359 | 93220 | 2 | 0 | 271 | 0 | 86 |
-| (unassigned) | 55726 | 16284310 | 4376 | 0 | 2178 | 0 | 655 |
+| ndlib/text | 27 | 9427 | 0 | 0 | 22 | 0 | 5 |
+| ndlib/util | 359 | 93220 | 0 | 0 | 273 | 0 | 86 |
+| ndlib/water | 174 | 34626 | 0 | 0 | 121 | 0 | 53 |
+| t1ps4/game | 312 | 57489 | 0 | 0 | 247 | 0 | 65 |
+| t1ps4/game/ai | 159 | 20617 | 0 | 0 | 123 | 0 | 36 |
+| t1ps4/game/ai/agent | 54 | 9097 | 0 | 0 | 32 | 0 | 22 |
+| t1ps4/game/ai/behavior | 220 | 25614 | 0 | 0 | 174 | 0 | 46 |
+| t1ps4/game/ai/component | 98 | 9638 | 0 | 0 | 98 | 0 | 0 |
+| t1ps4/game/ai/controller | 25 | 1456 | 0 | 0 | 13 | 0 | 12 |
+| t1ps4/game/ai/knowledge | 350 | 39545 | 0 | 0 | 177 | 0 | 173 |
+| t1ps4/game/ai/query | 9 | 1027 | 0 | 0 | 6 | 0 | 3 |
+| t1ps4/game/ai/simple | 12 | 4546 | 0 | 0 | 10 | 0 | 2 |
+| t1ps4/game/ai/skill | 132 | 13778 | 0 | 0 | 87 | 0 | 45 |
+| t1ps4/game/anim | 35 | 4809 | 0 | 0 | 26 | 0 | 9 |
+| t1ps4/game/camera | 72 | 6737 | 0 | 0 | 48 | 0 | 24 |
+| t1ps4/game/gamephys | 15 | 2310 | 0 | 0 | 11 | 0 | 4 |
+| t1ps4/game/interactable | 153 | 33215 | 0 | 0 | 141 | 0 | 12 |
+| t1ps4/game/menu | 225 | 90410 | 0 | 0 | 199 | 0 | 26 |
+| t1ps4/game/net | 267 | 59065 | 0 | 0 | 251 | 0 | 16 |
+| t1ps4/game/player | 764 | 123832 | 0 | 0 | 553 | 0 | 211 |
+| t1ps4/game/player/cover | 7 | 500 | 0 | 0 | 4 | 0 | 3 |
+| t1ps4/game/player/jumps | 18 | 4508 | 0 | 0 | 11 | 0 | 7 |
+| t1ps4/game/player/melee | 40 | 9176 | 0 | 0 | 33 | 0 | 7 |
+| t1ps4/game/render | 10 | 5135 | 0 | 0 | 8 | 0 | 2 |
+| t1ps4/game/render/gui | 14 | 4066 | 0 | 0 | 8 | 0 | 6 |
+| t1ps4/game/save | 32 | 5737 | 0 | 0 | 23 | 0 | 9 |
+| t1ps4/game/vehicle | 95 | 10097 | 0 | 0 | 62 | 0 | 33 |
+| t1ps4/game/weapon | 35 | 7838 | 0 | 0 | 35 | 0 | 0 |
+| unknown | 8 | 4305 | 0 | 0 | 8 | 0 | 0 |
+| (unassigned) | 19700 | 5103844 | 4 | 0 | 4704 | 0 | 670 |
 
-Functions with a recorded name: 5606 (9.628%).
+Functions with a recorded name: 6414 (11.016%).
 
 ## Claims
 

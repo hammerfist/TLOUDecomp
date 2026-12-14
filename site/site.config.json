@@ -196,7 +196,7 @@
     {
       "title": "Phase 3c: scripting, I/O and level loading",
       "description": "Game scripting, state scripts, the I/O layer and level loading.",
-      "roadmap": "**Phase 3c (current):**"
+      "roadmap": "**Phase 3c:**"
     },
     {
       "title": "Emulation-based differential testing",
