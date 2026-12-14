@@ -58,7 +58,11 @@ compiles and compares against the original. Ghidra's output is used here only as
 **Long-term goals.** Every game and engine translation unit reconstructed and compiling; behaviour verified
 by differential testing; systems documented (rendering, animation, audio, AI, networking, save data); and
 finally a platform layer for a native PC build. Prebuilt third-party middleware (Havok, Scream, FIOS2, zlib,
-Gnm/Gnmx, SDK archives) is documented but never reconstructed. See [ROADMAP.md](ROADMAP.md).
+Gnm/Gnmx, the OrbisAnim runtime, SDK archives) is documented but never reconstructed: a build takes it from
+the player's own executable. See [ROADMAP.md](ROADMAP.md).
+
+**Where it stands.** Every game and engine function now has C++ source that compiles. The next step is the
+hybrid build: running the reconstructed code inside the game to prove it behaves like the original.
 
 ## Current progress
 
@@ -68,42 +72,40 @@ statistics.
 
 <!-- progress:start (generated from the project database; do not edit by hand) -->
 
-**Current phase:** Phase 3c, gamelib script / state-script, io, level loading: ~1,820 functions in 4 batches. Roadmap: 33 of 57 items done.
+**Current phase:** Hybrid build, run reconstructed functions inside the user's own game. Roadmap: 46 of 66 items done.
 
-Snapshot from commit `f97e279` plus uncommitted work. Game and engine code only: 14,081 prebuilt third-party and SDK functions are excluded.
+Snapshot from commit `ad454c1`. Game and engine code only: 14,327 prebuilt third-party and SDK functions are excluded.
 
 | Measure | Functions | Share of in-scope | Code |
 |---|---:|---:|---:|
 | Identified (whole executable) | 58,227 | | 16,456 KB |
-| In scope (game and engine) | 44,146 | 100% | 12,607 KB |
-| Named with evidence | 5,493 | 12.4% | |
-| Reconstructed (C++ source) | 3,497 | 7.9% | 740 KB |
-| Compiling | 3,497 | 7.9% | 740 KB |
-| Byte-identical | 246 | 0.6% | 1,847 B |
-| Behaviourally verified | 0 | 0.0% | |
-
-Last full `tlou.py build`: 171 of 172 source files compiled; 504 MATCH, 171 MATCH* (references unverified, not counted), 2,790 MISMATCH.
+| In scope (game and engine) | 43,900 | 100% | 12,514 KB |
+| Named with evidence | 6,077 | 13.8% | |
+| Reconstructed (C++ source) | 43,900 | 100.0% | 12,514 KB |
+| Compiling | 43,899 | 100.0% | 12,514 KB |
+| Byte-identical | 3,457 | 7.9% | 86 KB |
+| Behaviourally verified | 2,575 | 5.9% | |
 
 | Subsystem | Phase | Functions | Reconstructed | Byte-identical | Remaining | Status |
 |---|---|---:|---:|---:|---:|---|
-| Core library | Phase 3a | 760 | 760 (100.0%) | 23 | 0 | Complete |
-| NDLib: process | Phase 3b | 433 | 432 (99.8%) | 46 | 1 | Follow-ups left |
-| NDLib: script & text | Phase 3b | 301 | 298 (99.0%) | 0 | 3 | Follow-ups left |
-| NDLib: util & string IDs | Phase 3b | 379 | 377 (99.5%) | 0 | 2 | Follow-ups left |
-| NDLib: memory | Phase 3b | 91 | 91 (100.0%) | 17 | 0 | Complete |
-| Gamelib: state scripts | Phase 3c | 533 | 455 (85.4%) | 64 | 78 | Active |
-| Gamelib: game scripting | Phase 3c | 541 | 541 (100.0%) | 42 | 0 | Complete |
-| NDLib: I/O | Phase 3c | 419 | 246 (58.7%) | 44 | 173 | Active |
-| Gamelib: level loading | Phase 3c | 328 | 271 (82.6%) | 10 | 57 | Active |
-| Rendering | Milestone 4 | 4,236 | 0 (0.0%) | 0 | 4,236 | Not started |
-| Animation | Milestone 4 | 2,170 | 0 (0.0%) | 0 | 2,170 | Not started |
-| Physics integration | Milestone 4 | 1,630 | 0 (0.0%) | 0 | 1,630 | Not started |
-| Audio | Milestone 4 | 1,010 | 0 (0.0%) | 0 | 1,010 | Not started |
-| Networking | Milestone 4 | 4,066 | 0 (0.0%) | 0 | 4,066 | Not started |
-| AI & navigation | Milestone 4 | 9,072 | 0 (0.0%) | 0 | 9,072 | Not started |
-| Player & gameplay | Milestone 4 | 8,972 | 0 (0.0%) | 0 | 8,972 | Not started |
-| Menus & UI | Milestone 4 | 1,315 | 0 (0.0%) | 0 | 1,315 | Not started |
-| Save data | Milestone 4 | 154 | 0 (0.0%) | 0 | 154 | Not started |
+| Core library | Phase 3a | 760 | 760 (100.0%) | 207 | 0 | Complete |
+| NDLib: process | Phase 3b | 433 | 433 (100.0%) | 92 | 0 | Complete |
+| NDLib: script & text | Phase 3b | 301 | 301 (100.0%) | 98 | 0 | Complete |
+| NDLib: util & string IDs | Phase 3b | 379 | 379 (100.0%) | 95 | 0 | Complete |
+| NDLib: memory | Phase 3b | 91 | 91 (100.0%) | 22 | 0 | Complete |
+| Gamelib: state scripts | Phase 3c | 533 | 533 (100.0%) | 119 | 0 | Complete |
+| Gamelib: game scripting | Phase 3c | 541 | 541 (100.0%) | 62 | 0 | Complete |
+| NDLib: I/O | Phase 3c | 419 | 419 (100.0%) | 101 | 0 | Complete |
+| Gamelib: level loading | Phase 3c | 328 | 328 (100.0%) | 36 | 0 | Complete |
+| Rendering | Milestone 4 | 4,236 | 4,236 (100.0%) | 105 | 0 | Complete |
+| Animation | Milestone 4 | 2,170 | 2,170 (100.0%) | 377 | 0 | Complete |
+| Physics integration | Milestone 4 | 1,630 | 1,630 (100.0%) | 105 | 0 | Complete |
+| Audio | Milestone 4 | 1,010 | 1,010 (100.0%) | 46 | 0 | Complete |
+| Networking | Milestone 4 | 4,066 | 4,066 (100.0%) | 267 | 0 | Complete |
+| AI & navigation | Milestone 4 | 9,072 | 9,072 (100.0%) | 629 | 0 | Complete |
+| Player & gameplay | Milestone 4 | 8,972 | 8,972 (100.0%) | 379 | 0 | Complete |
+| Menus & UI | Milestone 4 | 1,315 | 1,315 (100.0%) | 26 | 0 | Complete |
+| Save data | Milestone 4 | 154 | 154 (100.0%) | 20 | 0 | Complete |
 
 <!-- progress:end -->
 
@@ -134,7 +136,7 @@ These are different claims and the project counts them separately:
 | Level | What it proves | What it does not prove |
 |---|---|---|
 | **Compiling** | The source builds with the project flags | That it behaves like the original |
-| **Behaviourally verified** | Original and reconstruction behave identically on tested inputs in an emulator (planned) | Behaviour on untested inputs |
+| **Behaviourally verified** | Original and reconstruction behave identically on tested inputs in an emulator (`tlou.py emu`) | Behaviour on untested inputs |
 | **Byte-identical** | The compiled function equals the original byte for byte, with all references verified (`MATCH`) | That data it refers to is identical |
 
 `MATCH*` (identical bytes, but some references unresolved) never counts as byte-identical. The original
