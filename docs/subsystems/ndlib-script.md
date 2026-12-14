@@ -32,9 +32,8 @@ printer. They have internal linkage and no callers in their own object. The seco
 the one external copy at 0x704d30 (`SafeSnprintf`). `unk/nd-tu-statics.h` provides
 `ND_TU_STATIC_HELPERS(name1, name2)`, which emits both functions with
 `__attribute__((used))`. The markers need `sym=_ZL11sub_XXXXXXXPcmPKcz` and
-`sym=_ZL11sub_YYYYYYYPKcibS0_z`. `tlou.py check` reports those two markers as
-`W-MARKER-DANGLING` because they precede a macro, not a function. That warning is
-expected.
+`sym=_ZL11sub_YYYYYYYPKcibS0_z`. `tlou.py check` does not report them as dangling: a
+`sym=` marker names its symbol, so it may sit above a macro instead of a function body.
 
 ## Script system design
 

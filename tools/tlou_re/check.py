@@ -21,8 +21,10 @@ Errors (exit status 1)
 Warnings (exit status 0 unless --strict)
   W-MARKER-UNTRACKED marker for a function the database still calls unanalyzed/named
   W-MARKER-ELSEWHERE marker lives in a different file than the recorded source_file
-  W-MARKER-MALFORMED a comment mentions @func but does not parse as a marker
-  W-MARKER-DANGLING  a marker that is not followed by code
+  W-MARKER-MALFORMED a comment that starts with @func but does not parse as a marker
+  W-MARKER-DANGLING  a marker without sym= that is not followed by code (stacked sym= markers
+                     and comments may sit between them; a sym= marker names its symbol and
+                     is mapped by the build instead)
   W-STALE-CLAIM      a claim older than --stale-hours
   W-STATUS-PAIR      pair accepted by the CLI but weaker than the workflow text asks for
   W-SOURCE-PATH      source_file is not a relative path under src/
@@ -38,7 +40,8 @@ from . import db as dbm
 
 SRC_EXT = (".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp", ".hxx", ".inl", ".inc", ".s", ".S", ".asm")
 MARKER = re.compile(r"^\s*//\s*@func\s+0[xX]([0-9a-fA-F]+)\b")
-LOOSE = re.compile(r"//.*@func\b")
+LOOSE = re.compile(r"^\s*//\s*@func\b")   # a comment that begins with @func; prose mentions are ignored
+SYM = re.compile(r"^\s*//\s*@func\s+0[xX][0-9a-fA-F]+\s+sym=\S+")
 PLACEHOLDER = re.compile(r"^sub_([0-9a-fA-F]+)$")
 HAS_SOURCE = ("decompiled", "reconstructed", "equivalent", "matched")
 
@@ -63,7 +66,13 @@ def scan_markers(src_dir: str, root: str):
                 if m:
                     addr = int(m.group(1), 16)
                     markers.setdefault(addr, []).append((rel, n))
-                    nxt = next((x.strip() for x in lines[n:] if x.strip()), "")
+                    if SYM.match(line):
+                        continue
+                    # Skip blank lines, comments and stacked sym= markers (D0 next to D1/D2,
+                    # C1 next to C2); code must follow before another plain marker or EOF.
+                    nxt = next((x.strip() for x in lines[n:]
+                                if x.strip() and not SYM.match(x)
+                                and (MARKER.match(x) or not x.strip().startswith("//"))), "")
                     if not nxt or MARKER.match(nxt):
                         dangling.append((rel, n, addr))
                 elif LOOSE.search(line):
@@ -256,6 +265,23 @@ def selftest() -> int:
         expect("marker for unanalyzed", ["W-MARKER-UNTRACKED"])
         write("src/game/b.cpp", "// @func 1300\nint X() { return 1; }\n// @func 0x000001300\n")
         expect("malformed + dangling", ["W-MARKER-MALFORMED", "W-MARKER-DANGLING", "W-MARKER-UNTRACKED"])
+        # stacked markers: D2 and D0 over one destructor, and a plain marker over a comment and a
+        # sym= marker, are fine; a prose mention of @func inside a comment is not a marker
+        cur(0x1300, status="decompiled", verification="asm-reviewed", source_file="src/game/b.cpp")
+        cur(0x1b00, status="decompiled", verification="asm-reviewed", source_file="src/game/b.cpp")
+        write("src/game/b.cpp", "// @func 0x000001300 sym=_ZN1XD2Ev\n// @func 0x000001b00 sym=_ZN1XD0Ev\n"
+              "X::~X() {}\n// see the @func markers in a.cpp\n")
+        expect("stacked sym markers, prose mention", [])
+        write("src/game/b.cpp", "// @func 0x000001300\n// comment\n// @func 0x000001b00 sym=_ZN1XD0Ev\n"
+              "X::~X() {}\n")
+        expect("plain marker over a sym= marker", [])
+        write("src/game/b.cpp", "// @func 0x000001300 sym=_GLOBAL__sub_I_b.cpp\n// @func 0x000001b00 sym=_ZN1XD0Ev\n")
+        expect("sym= marker without a body", [])
+        write("src/game/b.cpp", "// @func 0x000001300\n// @func 0x000001b00 sym=_ZN1XD0Ev\n")
+        expect("plain marker over only sym= markers", ["W-MARKER-DANGLING"])
+        write("src/game/b.cpp", "// @func 0x000001300\n// @func 0x000001b00\nint X() { return 1; }\n")
+        expect("two plain markers over one body", ["W-MARKER-DANGLING"])
+        con.execute("DELETE FROM curation WHERE addr IN (0x1300, 0x1b00)")
         os.remove(os.path.join(root, "src/game/b.cpp"))
 
         cur(0x1400, status="decompiled", verification="asm-reviewed", source_file="src/game/missing.cpp")
