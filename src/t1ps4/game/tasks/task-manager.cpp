@@ -583,7 +583,7 @@ U32 sub_0653cd0(U32 id,const Unk_SaveStoryId& story) {
 // @func 0x00653d80
 U32 sub_0653d80(U32 index) {
     Unk_GameTaskMgrLock lock;
-    return at<U32>(g_1600b80,index*0x58e0+0x58d0);
+    return *(U32*)(g_1600b80+(U64)index*0x58e0+0x58d0);   // index scaled in 64 bits (imul rax)
 }
 
 // @func 0x00653e10

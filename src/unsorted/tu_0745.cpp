@@ -27,14 +27,14 @@ void sub_07534c0(void* dst,Unk_Joypad* pad)
 float sub_0753620(const void* p,U32 screen)
 {
     float x=fl(p,8);
-    return at<int>(game(),0x2f38+screen*4) ? -x : x;
+    return ((const int*)(game()+0x2f38))[screen] ? -x : x;   // 64-bit index (mov eax,esi)
 }
 
 // @func 0x00753650
 float sub_0753650(const void* p,U32 screen)
 {
     float y=fl(p,12);
-    return at<int>(game(),0x2f40+screen*4) ? -y : y;
+    return ((const int*)(game()+0x2f40))[screen] ? -y : y;   // 64-bit index (mov eax,esi)
 }
 
 // @func 0x00753680

@@ -2401,9 +2401,11 @@ bool sub_0559150(PlayerItems::Control* c)
 bool sub_0559160(PlayerItems::Control* c, I32 index, bool flag)
 {
     auto* table = itemTable(index);
-    U32 i = itemOffset(index);
-    if (!table || i>=U32(table->count)) return false;
-    U32 id = table->ids[i];
+    // The 1-based |index| is compared with the count signed (cmp ebx,[rcx]; jle), then indexed
+    // sign-extended.
+    I32 n = index < 0 ? -index : index;
+    if (n <= 0 || !table || n > table->count) return false;
+    U32 id = table->ids[n-1];
     if (id!=0x7cc60e5d) return slot<bool>(c,0x3e0,id,flag,false);
     changeItem(c,6,flag);
     return true;

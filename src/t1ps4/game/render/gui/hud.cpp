@@ -968,7 +968,8 @@ void sub_0611a30(Unk_GameHud* pHud, Process* pProcess)
 // @func 0x00611b30
 void sub_0611b30(Unk_GameHud* pHud, uint32_t i)
 {
-    Unk_HudInteractRecord& rec = pHud->m_gameState->m_records[6 + i];
+    // Indexed in 64 bits from record 6 (i is zero-extended, then scaled), as the original does.
+    Unk_HudInteractRecord& rec = (&pHud->m_gameState->m_records[6])[(U64)i];
     rec.field_b0 = 0;
     rec.field_b4 = 0;
 }

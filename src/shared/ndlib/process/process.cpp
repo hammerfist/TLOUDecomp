@@ -526,11 +526,12 @@ void sub_0a7db10(Process* p)
 // Event dispatch: to the current state, else to vf_78.
 void Process::vf_c0(Unk_Event* pEvent, bool a2)
 {
-    if (!a2 && !(m_flags & 2)) {
-        __builtin_ia32_lfence();
-        field_46 = 1;
-        __builtin_ia32_sfence();
-    }
+    // With a2 set or flag 2 set the event is dropped: both tests branch straight to the ret.
+    if (a2 || (m_flags & 2))
+        return;
+    __builtin_ia32_lfence();
+    field_46 = 1;
+    __builtin_ia32_sfence();
     Unk_ProcessState* fsm = field_90;
     if (fsm != NULL && fsm->m_pCurrent != NULL) {
         fsm->m_pCurrent->OnEvent(pEvent);
@@ -1484,6 +1485,8 @@ void sub_0a7ffa0(Process* p)
     Unk_ProcessHandleRec* child = p->m_pHandle != NULL ? p->field_58 : NULL;
     while (child != NULL) {
         Process* c = child->m_pProcess;
+        if (c == NULL)   // a record without a process ends the walk (0xa7ffcb)
+            break;
         sub_0a7ffa0(c);
         child = c->m_pHandle != NULL ? c->field_60 : NULL;
     }

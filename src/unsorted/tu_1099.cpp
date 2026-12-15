@@ -131,7 +131,7 @@ void Unk_AnimStateInstance::sub_09e2e80(const Unk_Vec4& pos) { m_frame.sub_0a7c0
 // @func 0x009e2e90
 void Unk_AnimStateInstance::sub_09e2e90(void* p)
 {
-    if (!(m_174&32)) memcpy((void*)m_168->m_10,p,m_168->m_20);
+    if (m_174&32) memcpy((void*)m_168->m_10,p,m_168->m_20);
 }
 
 // @func 0x009e3d60

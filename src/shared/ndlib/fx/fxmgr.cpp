@@ -309,10 +309,12 @@ void *sub_0a363c0(U8 *pFx, I32 index)
     if (index > 0)
         return NULL;
     U8 *pTex;
+    // The index is sign-extended and scaled in 64 bits (movsxd; imul), so a negative index
+    // reaches below the table; FxAt's 32-bit offset would wrap it instead.
     if (*FxAt<U32>(pFx, 0xa0))
-        pTex = *FxAt<U8 *>(pFx, 0x1c80 + index * 0x38);
+        pTex = *(U8 **)(pFx + 0x1c80 + (I64)index * 0x38);
     else
-        pTex = *FxAt<U8 *>(pFx, 0x1c78 + index * 0x38);
+        pTex = *(U8 **)(pFx + 0x1c78 + (I64)index * 0x38);
     if (!pTex[0x10])
         return NULL;
     return *(void **)pTex;

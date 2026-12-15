@@ -1284,11 +1284,11 @@ void sub_0a2d840(Item* it,const char* name) {
 
 // @func 0x00a2d8a0
 void sub_0a2d8a0(Item* it) {
-    if (node(it)->m_cfgFlags&1) {
-        node(it)->m_cfgFlags&=~1;
-        if (auto cb=at<void(*)(Item*)>(it,0x68)) cb(it);
-        call<void>(it,0x48,(const char*)nullptr);
-    }
+    // Everything, the sub-menu step included, is inside the flag test (all exits go to 0xa2d8f5).
+    if (!(node(it)->m_cfgFlags&1)) return;
+    node(it)->m_cfgFlags&=~1;
+    if (auto cb=at<void(*)(Item*)>(it,0x68)) cb(it);
+    call<void>(it,0x48,(const char*)nullptr);
     Menu* m=it->m_pSubMenu;
     if (m && (node(m)->m_cfgFlags&1) && at<bool>(m,0x94)) call<void>(m,0x38);
 }
@@ -1464,11 +1464,11 @@ void sub_0a2e160(Menu* m,const char* name) {
 
 // @func 0x00a2e1c0
 void sub_0a2e1c0(Menu* m) {
-    if (node(m)->m_cfgFlags&1) {
-        node(m)->m_cfgFlags&=~1;
-        if (auto cb=at<void(*)(Menu*)>(m,0x68)) cb(m);
-        call<void>(m,0x48,(const char*)nullptr);
-    }
+    // The item loop is inside the flag test too (the test exits to 0xa2e218, the ret).
+    if (!(node(m)->m_cfgFlags&1)) return;
+    node(m)->m_cfgFlags&=~1;
+    if (auto cb=at<void(*)(Menu*)>(m,0x68)) cb(m);
+    call<void>(m,0x48,(const char*)nullptr);
     for (Item* p=first(m);p;) {
         Item* next=nextItem(p);
         if (node(p)->m_cfgFlags&1) call<void>(p,0x38);

@@ -58,8 +58,9 @@ void sub_0402c00(void* p)
 // @func 0x004034a0
 void* sub_04034a0(void* p,U32 id)
 {
+    if (!id) return nullptr;   // id is tested before p is read (0x4034a2)
     auto map=manager(p).map;
-    return id && map ? (void*)sub_0bc4820(map,id) : nullptr;
+    return map ? (void*)sub_0bc4820(map,id) : nullptr;
 }
 
 // @func 0x004034c0

@@ -87,6 +87,7 @@ void* sub_0917ba0(Unk_938Heap* self, int32_t size)
 // @func 0x00917be0
 void sub_0917be0(Unk_938Heap* self, void* p, int32_t size)
 {
+    if (!p) return;   // null blocks are ignored (test rsi; je at 0x917bed)
     self->heap->BlockFree(p,size);
     self->current -= size;
 }

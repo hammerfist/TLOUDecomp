@@ -49,8 +49,8 @@ uint64_t           g_1721c20[2];
 
 // Listener list head (vt_14eaeb0).  Read with direct rip-relative loads (internal in the
 // original); kept external so the image address maps to it (as g_171fad8 in mesh-table.cpp).
-Unk_SkelTableListener sub_09d43f0();
-Unk_SkelTableListener g_1721c30 = sub_09d43f0();
+Unk_SkelTableListener g_1721c30;   // constructed by the static initialiser 0x9d43f0 below
+
 
 // Last entry whose skeleton has this id.
 static inline Unk_SkelTableEntry* SkelTable_FindById(uint32_t skelId)
@@ -602,9 +602,14 @@ void BuildRetargetEntries(uint32_t skelId)
     }
 }
 
+inline void* operator new(size_t, void* p) noexcept { return p; }   // placement new (no <new> here)
 
 // @func 0x009d43f0
-Unk_SkelTableListener sub_09d43f0()
+// Static initialiser of g_1721c30: constructs it in place (vtable pointer, both links cleared)
+// and returns nothing.  Kept as an explicit function because clang initialises the global
+// statically and emits no initialiser.  (It was written as a function returning the object, which
+// wrote through rdi; the original takes no arguments.)
+void sub_09d43f0()
 {
-    return Unk_SkelTableListener();
+    new (&g_1721c30) Unk_SkelTableListener();
 }

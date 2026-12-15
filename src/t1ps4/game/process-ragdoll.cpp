@@ -1374,7 +1374,8 @@ Locator Character::vf_7d8() { Locator loc; loc.m_pos.m=_mm_setzero_ps(); loc.m_r
 void Character::vf_7e0(U64 a1) {}
 
 // @func 0x000497a0
-U64 Character::vf_7e8(U64 a1) { *(U32*)a1=300000; return a1; }
+// Returns a struct through the hidden result pointer (rdi): only its first dword is stored.
+Unk_Character_7e8Result Character::vf_7e8() { Unk_Character_7e8Result r; r.m_00=300000; return r; }
 
 // @func 0x000497b0
 U64 Character::vf_7f8() { return 0; }

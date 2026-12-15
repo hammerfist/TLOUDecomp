@@ -855,6 +855,10 @@ public:
 };
 
 // Character: vtable vt_14debd0 (204 slots), parent NdGameObject.
+// Result of Character::vf_7e8 (0x497a0), returned through the hidden pointer in rdi; the function
+// stores only the dword at +0x00.  INFERRED: the size, only known to exceed 16 bytes (an sret return).
+struct Unk_Character_7e8Result { U32 m_00; U8 pad04[0x14]; };
+
 class Character : public NdGameObject
 {
 public:
@@ -942,7 +946,7 @@ public:
     virtual U32 vf_7d0(U64 a1);                                  // +0x7d0 0x07c2290
     virtual Locator vf_7d8();                                  // +0x7d8 0x0049770
     virtual void vf_7e0(U64 a1);                                  // +0x7e0 0x0049790
-    virtual U64 vf_7e8(U64 a1);                                  // +0x7e8 0x00497a0
+    virtual Unk_Character_7e8Result vf_7e8();                    // +0x7e8 0x00497a0 (returned through rdi)
     virtual U64 vf_7f0(U64 a1);                                  // +0x7f0 0x07c26b0
     virtual U64 vf_7f8();                                        // +0x7f8 0x00497b0
     virtual Unk_ProcessHandle vf_800();                                        // +0x800 0x00497c0
