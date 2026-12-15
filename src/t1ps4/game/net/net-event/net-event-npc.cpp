@@ -600,9 +600,13 @@ void sub_0428d40(Unk_NetWorldEvent* p, U32 noiseId, const Unk_Vec4* pos, Process
     p->at<U32>(0x18) = p->at<U32>(0x1c) = 0;
     p->at<float>(0x20) = scale;
     p->at<Unk_Vec4>(0x30) = *pos;
-    p->at<U32>(0x18) = source ? Unk_WorldObjectId(source) : 0;
+    // One id variable serves both fields: with no other object, +0x1c receives the
+    // source's id (or 0), not the zero written above (store at 0x428da1 is unconditional).
+    U32 id = source ? Unk_WorldObjectId(source) : 0;
+    p->at<U32>(0x18) = id;
     if (other)
-        p->at<U32>(0x1c) = Unk_WorldObjectId(other);
+        id = Unk_WorldObjectId(other);
+    p->at<U32>(0x1c) = id;
 }
 
 // @func 0x00428db0
