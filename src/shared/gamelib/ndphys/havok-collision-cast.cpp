@@ -538,16 +538,21 @@ uint32_t Unk_958RayJob::vf_08(uint32_t n, uint32_t hits)
     return sub_0935c40(nullptr, n, hits, 0);
 }
 
-static inline Unk_CastFilter DefaultFilter(uint32_t flags)
+static inline uint64_t DefaultMask(uint32_t flags)
 {
-    Unk_CastFilter filter;
     uint64_t mask = (flags & 4) ? ~2ull : ~0ull;
     if (flags & 8)
         mask &= 0xfffffffffff875ffull;
+    return mask;
+}
+
+static inline void SetDefaultFilter(Unk_CastFilter& filter, uint64_t mask)
+{
+    // Both Open routines initialize fields in place, leaving +0x14 untouched.
     __builtin_memcpy(filter.field_00.b, &mask, 8);
     __builtin_memset(filter.field_00.b + 8, 0, 8);
-    filter.pad_14 = 0;
-    return filter;
+    filter.field_10 = 0;
+    filter.field_18 = 0;
 }
 
 // @func 0x00935dc0
@@ -581,7 +586,7 @@ void Unk_958RayJob::Open(uint32_t n, uint32_t capacity, uint32_t flags, uint32_t
     }
     rays = static_cast<Unk_958Ray*>(m_pTempCastMemory);
     SetBuffers(this, n, capacity);
-    filters[0] = DefaultFilter(field_44);
+    SetDefaultFilter(filters[0], DefaultMask(field_44));
     if (!(field_44 & 0x200))
         sub_0935dc0(reinterpret_cast<Unk_CastJob*>(this));
     rays[0].field_20 = reinterpret_cast<const uint8_t*>(&g_16982c0)[0x5ed];
@@ -694,10 +699,10 @@ void Unk_958SphereJob::Open(uint32_t n, uint32_t capacity, uint32_t flags, uint3
     SetBuffers(this, n, capacity);
     __builtin_memset(spheres, 0, size_t(n) * sizeof(*spheres));
     spheres[0].capacity = capacity;
-    const auto filter = DefaultFilter(field_44);
+    const uint64_t mask = DefaultMask(field_44);
     for (uint32_t i = 0; i < n; ++i) {
         spheres[i].from = _mm_setr_ps(0, 0, 0, 1);
-        filters[i] = filter;
+        SetDefaultFilter(filters[i], mask);
     }
 }
 

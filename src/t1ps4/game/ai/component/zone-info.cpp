@@ -5,7 +5,7 @@
 //
 // The NPC's zone information: a Zone (zone.cpp) plus the id it was built from, an
 // update method and, for method 4, the process it follows.  The class name
-// Unk_ZoneInfo and the Zone layout are INFERRED; Zone values come back by sret from
+// Unk_ZoneInfo and the Zone layout are INFERRED; Zone temporaries are constructed by
 // zone.cpp and are assigned member by member (BoundFrame::operator= for the frame).
 #include <stddef.h>
 #include <stdint.h>
@@ -29,6 +29,11 @@ struct Unk_Zone   // 0x90 bytes (16-byte aligned)
     BoundFrame m_frame;   // +0x20 [V]
     U64        field_80;  // +0x80 [V]
 
+    Unk_Zone();
+    explicit Unk_Zone(I32 nameId);
+    Unk_Zone(const BoundFrame& frame, float radius);
+    BoundFrame GetBoundFrame() const;
+
     bool IsRegion() const { return m_type != 0; }
 
     // Member-wise assignment (the image copies each field separately, never as one block) [I].
@@ -43,10 +48,6 @@ struct Unk_Zone   // 0x90 bytes (16-byte aligned)
         return *this;
     }
 };
-Unk_Zone   sub_085ffe0();                                       // empty zone [I]
-Unk_Zone   sub_0860100(U32 regionId);                            // zone of a region [I]
-Unk_Zone   sub_0860030(BoundFrame frame, float radius);         // sphere zone [I]
-BoundFrame sub_0860320(const Unk_Zone* pZone);                   // GetBoundFrame [N]
 
 static inline bool Unk_IsFinite3(__m128 v)
 {
@@ -76,7 +77,7 @@ public:
 // Callers sub_00969d0, sub_009a020, sub_00b85d0.
 void Unk_ZoneInfo::Clear()
 {
-    m_zone = sub_085ffe0();
+    m_zone = Unk_Zone();
     m_id = 0;
 }
 
@@ -84,10 +85,10 @@ void Unk_ZoneInfo::Clear()
 // SetFromRegion (string-evidence).  Caller sub_00cff90.
 void Unk_ZoneInfo::SetFromRegion(U32 regionId)
 {
-    m_zone = sub_0860100(regionId);
+    m_zone = Unk_Zone((I32)regionId);
     m_id = regionId;
     m_updateMethod = 0;
-    RECON_ASSERT(Unk_IsFinite3(sub_0860320(&m_zone).GetLocatorWs().m_pos.m),
+    RECON_ASSERT(Unk_IsFinite3(m_zone.GetBoundFrame().GetLocatorWs().m_pos.m),
                  "IsFinite(m_zone.GetBoundFrame().GetTranslation())", ZONE_INFO_FILE, "SetFromRegion", 0x14);
 }
 
@@ -95,7 +96,7 @@ void Unk_ZoneInfo::SetFromRegion(U32 regionId)
 // Caller sub_00d00e0.
 void Unk_ZoneInfo::SetFromFrame(const BoundFrame& frame, float radius)
 {
-    m_zone = sub_0860030(frame, radius);
+    m_zone = Unk_Zone(frame, radius);
     m_updateMethod = 0;
 }
 
@@ -113,9 +114,9 @@ void Unk_ZoneInfo::SetFromSpawner(const EntitySpawner* pSpawner, float radius)
         r = sub_079ebe0(v, &radius);
     else
         r = radius;
-    m_zone = sub_0860030(sub_0796fb0(pSpawner), r);
+    m_zone = Unk_Zone(sub_0796fb0(pSpawner), r);
     m_updateMethod = 0;
-    RECON_ASSERT(Unk_IsFinite3(sub_0860320(&m_zone).GetLocatorWs().m_pos.m),
+    RECON_ASSERT(Unk_IsFinite3(m_zone.GetBoundFrame().GetLocatorWs().m_pos.m),
                  "IsFinite(m_zone.GetBoundFrame().GetTranslation())", ZONE_INFO_FILE, "SetFromSpawner", 0x25);
 }
 
@@ -124,7 +125,7 @@ void Unk_ZoneInfo::SetFromSpawner(const EntitySpawner* pSpawner, float radius)
 // Caller sub_00d0240.
 void Unk_ZoneInfo::SetFollow(float radius, Unk_ProcessHandleRec* pRec, U32 id)
 {
-    m_zone = sub_0860030(BoundFrame(), radius);
+    m_zone = Unk_Zone(BoundFrame(), radius);
     m_id = Unk_ProcessFromHandle(pRec, id) ? *(U32*)((U8*)Unk_ProcessFromHandle(pRec, id) + 0xa8) : 0;
     m_hRec = pRec;
     m_hId = id;

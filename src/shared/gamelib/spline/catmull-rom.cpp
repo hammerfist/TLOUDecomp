@@ -1,6 +1,7 @@
 // TU 769. Catmull-Rom interpolation, arc lookup, attachment and diagnostics.
 // Layout names inferred from accesses and the manager's public interface.
 #include "unk/spline.h"
+#include "unk/simd-vec.h"
 #include "unk/bound-frame.h"
 #include "unk/game-object.h"
 #include "unk/level.h"
@@ -99,7 +100,17 @@ bool sub_0785810(const Curve769* p) {DATA769(p,"IsLooped",641);return (p->m_pDat
 U32 sub_0785870(const Curve769* p)
 {
     DATA769(p,"GetControlPointCount",647);
-    return p->m_pData->field_28+sub_0785810(p);
+    // IsLooped validates the data before the point count is read.
+    const bool looped=sub_0785810(p);
+    return p->m_pData->field_28+looped;
+}
+
+// Looped curves count their starting point again at the end. An open
+// curve with N points has N-1 segments unless it is empty.
+static U32 segmentCount769(const Curve769* p)
+{
+    const U32 points=sub_0785870(p);
+    return points ? points-1 : 0;
 }
 
 // @func 0x00785910
@@ -112,9 +123,11 @@ U32 sub_0785910(const Curve769* p)
 // @func 0x00785970
 U32 sub_0785970(const Curve769* p,I32 i)
 {
+    DATA769(p,"ConstrainControlPointIndex",660);
     I32 n=sub_0785910(p);
-    RECON_ASSERT(n,"n",__FILE__,__func__,663);
-    return sub_0785810(p)?(i+n)%n:i>=n?n-1:i<0?0:i;
+    RECON_ASSERT(n,"uniquePointCount != 0",__FILE__,"ConstrainControlPointIndex",663);
+    if (sub_0785810(p)) return I32(U32(i)+U32(n))%n;
+    return i>=n?n-1:i<0?0:i;
 }
 
 // @func 0x00785ea0
@@ -122,7 +135,7 @@ float sub_0785ea0(const Curve769* p)
 {
     DATA769(p,"GetTotalArcLength",771);
     auto* lengths=sub_07841f0(p);
-    RECON_ASSERT(lengths,"lengths",__FILE__,"GetTotalArcLength",774);
+    RECON_ASSERT(lengths,"afCumulSegArcLen",__FILE__,"GetTotalArcLength",774);
     U32 n=sub_0785870(p);
     return n>1?lengths[n-2]:0.f;
 }
@@ -137,7 +150,7 @@ float sub_0785ff0(const Curve769* p,U32 i)
 // @func 0x00787470
 float sub_0787470(const Curve769* p,U32 i)
 {
-    DATA769(p,"GetControlPointCount",647);
+    (void)sub_0785870(p);
     return i?sub_07841f0(p)[i-1]:0.f;
 }
 
@@ -278,6 +291,7 @@ Curve769* sub_078b8d0(const Array769* src)
 }
 
 void sub_0c6eb80(Vec769*,const Vec769&);
+float sub_1085fb0(float angle,I32 cosine,I32 mode);
 static __m128 splat769(float n){return _mm_set1_ps(n);}
 static float dot769(__m128 a,__m128 b)
 {
@@ -290,10 +304,14 @@ static Locator parent769(const Curve769* p)
     auto loc=*at769<BoundFrame>(p,0xb0).GetParentSpace();
     if (p->m_flags&16) {
         Vec769 angles;
-        sub_0c6eb80(&angles,loc.m_rot);
+        const Vec769 rotation=loc.m_rot;
+        sub_0c6eb80(&angles,rotation);
         float h=angles.m[1]*.5f;
-        auto rot=_mm_setr_ps(0,sinf(h),0,cosf(h));
-        loc.m_rot=rot/splat769(len769(rot));
+        const float sine=sub_1085fb0(h,0,0);
+        const float cosine=sub_1085fb0(h,1,0);
+        const __m128 axis=_mm_setr_ps(0,1,0,0)*splat769(sine);
+        const __m128 rot=_mm_blend_ps(axis,splat769(cosine),8);
+        loc.m_rot=rot*UnkV_RsqrtNR(UnkV_Dot4(rot,rot));
     }
     return loc;
 }
@@ -325,9 +343,13 @@ Segment769 sub_0784f40(const Curve769* p,U32 segment)
 {
     U32 n=sub_0785870(p);
     U32 last=n?n-2:~0u;
-    RECON_ASSERT(segment<=last,"segment <= last",__FILE__,__func__,__LINE__);
-    return {{sub_07855e0(p,segment?segment-1:0),sub_07855e0(p,segment),
-             sub_07855e0(p,segment+1),sub_07855e0(p,segment==last?segment+1:segment+2)}};
+    RECON_ASSERT(segment<=last,"iSegment <= iLastSegment",__FILE__,"GetSegment",614);
+    Segment769 result;
+    result.m_p[0]=sub_07855e0(p,segment?segment-1:0);
+    result.m_p[1]=sub_07855e0(p,segment);
+    result.m_p[2]=sub_07855e0(p,segment+1);
+    result.m_p[3]=sub_07855e0(p,segment==last?segment+1:segment+2);
+    return result;
 }
 
 // @func 0x00785ab0
@@ -437,7 +459,8 @@ float sub_0c6ecd0(float(*)(void*,float),void*,U32,float,float);
 float sub_0786210(void* ctx,float x)
 {
     auto* q=(Integral769*)ctx;
-    return len769(sub_07869c0(q->p,q->index,&q->m,x).m);
+    const __m128 tangent=sub_07869c0(q->p,q->index,&q->m,x).m;
+    return UnkV_SafeSqrt(UnkV_Dot3(tangent,tangent))[0];
 }
 
 // @func 0x00786030
@@ -465,8 +488,9 @@ Param769 sub_0786e20(const Curve769* p,float t)
     }
     if (t>=1) return {I32(count-2),1};
     float segment=(count-1)*t;
-    float base=__builtin_floorf(segment);
-    return {I32(base),segment-base};
+    const __m128 value=_mm_set_ss(segment);
+    const __m128 base=_mm_round_ss(value,value,_MM_FROUND_TO_NEG_INF|_MM_FROUND_NO_EXC);
+    return {I32(_mm_cvttss_si64(base)),segment-_mm_cvtss_f32(base)};
 }
 
 
@@ -538,12 +562,15 @@ Param769 sub_078b260(const Curve769* p,const Vec769* point,I32 i)
     Segment769 seg;
     sub_0785ab0(p,i,&seg);
     auto a=seg.m_p[1].m,delta=seg.m_p[2].m-a;
-    float length=len769(delta);
-    auto dir=dot769(delta,delta)>1.e-30f?delta/splat769(length):_mm_setr_ps(1,0,0,0);
-    float d=dot769(dir,point->m-a);
-    auto nearest=d>length?seg.m_p[2].m:d>0?a+dir*splat769(d):a;
-    float t=len769(nearest-a)/length;
-    return {i,t>=0?(t<1?t:1):0};
+    const __m128 sq=UnkV_Dot3(delta,delta);
+    const __m128 length=UnkV_SafeSqrt(sq);
+    const __m128 dir=UnkV_NormalizeOr(delta,sq,_mm_setr_ps(1,0,0,0));
+    const float d=UnkV_Dot3(dir,point->m-a)[0];
+    const __m128 nearest=d>length[0]?seg.m_p[2].m:d>0?a+dir*splat769(d):a;
+    const __m128 offset=nearest-a;
+    const __m128 t=UnkV_SafeSqrt(UnkV_Dot3(offset,offset))*UnkV_RecipNR(length);
+    // MINPS selects its second operand for an unordered fraction (zero length).
+    return {i,_mm_max_ps(_mm_min_ps(t,splat769(1)),_mm_setzero_ps())[0]};
 }
 
 // @func 0x00788980
@@ -553,7 +580,9 @@ float sub_0788980(Curve769* p,Vec769* point,I32 first,I32 last)
     if (first<0) first=0;
     if (last<0||last>count) last=count;
     float t=sub_0787b80(p,point,first,nullptr);
-    return __builtin_fminf(__builtin_fmaxf(t,float(first)/count),float(last)/count);
+    const __m128 low=_mm_set_ss(float(first)/count);
+    const __m128 high=_mm_set_ss(float(last)/count);
+    return _mm_cvtss_f32(_mm_min_ss(_mm_max_ss(_mm_set_ss(t),low),high));
 }
 
 void sub_0c741f0(Vec769*,const Vec769&);
@@ -589,10 +618,13 @@ Vec769 sub_0784ed0(const Curve769* p,U32 segment)
 // @func 0x00783f10
 Vec769 sub_0783f10(const Curve769* p)
 {
-    auto start=sub_0786e20(p,0), end=sub_0786e20(p,1);
+    const auto start=sub_0786e20(p,0);
+    const auto first=sub_0786340(p,start.m_segment,start.m_t);
+    const auto end=sub_0786e20(p,1);
+    const auto last=sub_0786340(p,end.m_segment,end.m_t);
     Vec769 s;
-    sub_0c742a0(&s,sub_0786340(p,start.m_segment,start.m_t),sub_0786340(p,end.m_segment,end.m_t));
-    for(U32 i=0,n=sub_0785910(p);i<n;i++){
+    sub_0c742a0(&s,first,last);
+    for(U32 i=0,n=segmentCount769(p);i<n;i++){
         auto points=sub_07850f0(sub_0784f40(p,i));
         for(auto& q:points.m_p) sub_0c741f0(&s,q);
     }
@@ -612,10 +644,11 @@ void transformVertsToWorldSpace(Curve769* p,const Locator& loc)
 // @func 0x007837c0
 void sub_07837c0(Curve769* p)
 {
-    U32 segments=sub_0785910(p);
+    U32 segments=segmentCount769(p);
     auto table=at769<float*>(p,0x98);
-    RECON_ASSERT(table,"table",__FILE__,"calcSegmentArcLengths",851);
-    RECON_ASSERT(!linear769(p),"!linear",__FILE__,"calcSegmentArcLengths",852);
+    RECON_ASSERT(table,"m_afArcLengthToLocalParam != NULL",__FILE__,"calcSegmentArcLengths",851);
+    RECON_ASSERT(p->m_pData && !linear769(p),"m_pData && !m_pData->m_flags.m_bLinear",
+                 __FILE__,"calcSegmentArcLengths",852);
     float sum=0;
     for(U32 i=0;i<segments;i++,table+=31){
         Integral769 arg={p,I32(i),coefficients769(p,i)};
@@ -654,13 +687,20 @@ void sub_07837c0(Curve769* p)
 static void linearLengths769(Curve769* p,U32 count)
 {
     float sum=0;
-    for(U32 i=0;i<count;i++) at769<float*>(p,0x90)[i]=sum+=len769(sub_0783780(p,i).m);
+    for(U32 i=0;i<count;i++){
+        Segment769 segment;
+        sub_0785ab0(p,i,&segment);
+        const auto delta=segment.m_p[2].m-segment.m_p[1].m;
+        sum+=UnkV_SafeSqrt(UnkV_Dot3(delta,delta))[0];
+        at769<float*>(p,0x90)[i]=sum;
+    }
 }
 
 // @func 0x007835c0
 void sub_07835c0(Curve769* p)
 {
-    if(linear769(p))linearLengths769(p,sub_0785910(p));
+    const U32 segments=segmentCount769(p);
+    if(linear769(p))linearLengths769(p,segments);
     else{
         at769<float*>(p,0x90)=at769<float*>(p->m_pData,0x48);
         at769<float*>(p,0x98)=at769<float*>(p->m_pData,0x40);
@@ -700,7 +740,7 @@ void InitCommon(Curve769* p,const Data769* d,Level* level)
     }
     p->m_pData=d;
     if(level)for(U32 i=0;i<d->field_28;i++)d->m_points[i].m+=at769<Vec769>(level,32).m;
-    U32 n=sub_0785910(p);
+    U32 n=segmentCount769(p);
     if(n){
         if(n==1)const_cast<Data769*>(d)->pad_14|=0x40000000;
         if(linear769(p)){
@@ -729,7 +769,7 @@ static Vec769 rotate769(const Unk_Mat44& m,Vec769 v)
 // @func 0x00784250
 void sub_0784250(Curve769* p,const Unk_Mat44& m)
 {
-    DATA769(p,"Transform",444);
+    DATA769(p,"changeSpace",444);
     auto pos=at769<Vec769>(&m,48).m;
     for(U32 i=0;i<p->m_pData->field_28;i++){
         auto& v=p->m_pData->m_points[i];
@@ -739,7 +779,7 @@ void sub_0784250(Curve769* p,const Unk_Mat44& m)
     auto radius=sphere.m[3];
     sphere=rotate769(m,sphere).m+pos;
     sphere.m[3]=radius;
-    if(p->m_pFdData)for(U32 i=0,n=sub_0785910(p);i<n;i++){
+    if(p->m_pFdData)for(U32 i=0,n=segmentCount769(p);i<n;i++){
         auto& f=p->m_pFdData[i];
         f.m_point=rotate769(m,f.m_point).m+pos;
         f.m_d1=rotate769(m,f.m_d1);
@@ -840,7 +880,7 @@ void sub_078add0(const Curve769* p,U32 index,const Vec769* sphere,const Vec769* 
 // @func 0x00787530
 Vec769 sub_0787530(const Curve769* p,const Vec769* point,I32 hint,I32* out)
 {
-    I32 count=sub_0785910(p);
+    I32 count=segmentCount769(p);
     if(out)*out=0;
     if(!count)return _mm_setzero_ps();
     I32 start=hint>=0&&hint<=count?hint:0;
@@ -873,6 +913,7 @@ Vec769 sub_0787530(const Curve769* p,const Vec769* point,I32 hint,I32* out)
 static float closest769(Curve769* p,const Vec769* point,I32 hint,void* out,bool monotonic)
 {
     float t=sub_0787530(p,point,hint,(I32*)out).m[0];
+    const U32 segments=sub_0785870(p)-1;
     if(linear769(p))return t;
     float last=__FLT_MAX__,prev=t;
     for(int step=0;step<4;step++){
@@ -884,7 +925,7 @@ static float closest769(Curve769* p,const Vec769* point,I32 hint,void* out,bool 
         if(monotonic&&last<dist)return prev;
         last=dist;
         prev=t;
-        t+=dot769(delta,tangent)/(dot769(tangent,tangent)*sub_0785910(p));
+        t+=dot769(delta,tangent)/(dot769(tangent,tangent)*segments);
         if(t<0){if(!sub_0785810(p))return 0;t+=1;}
         else if(t>1){if(!sub_0785810(p))return 1;t-=1;}
     }
@@ -941,21 +982,27 @@ float sub_07892e0(const Curve769* p,const Vec769* point,I32 first,I32 last)
 // @func 0x00789670
 float sub_0789670(Curve769* p,float t,float distance)
 {
-    while(fabsf(distance)>.0001f&&t>=0&&t<=1){
-        float step=distance>.1f?.1f:distance<-.1f?-.1f:distance;
-        auto q=sub_0786e20(p,t);
-        float speed=len769(sub_0786720(p,q.m_segment,q.m_t).m)*sub_0785910(p);
-        distance-=step;
-        t+=step/speed;
+    static const __m128 maxStep=splat769(.1f);
+    __m128 param=splat769(t);
+    __m128 remaining=splat769(distance);
+    while(fabsf(remaining[0])>.0001f&&param[0]>=0&&param[0]<=1){
+        const __m128 step=remaining[0]>maxStep[0]?maxStep:
+                          remaining[0]<-maxStep[0]?-maxStep:remaining;
+        const auto q=sub_0786e20(p,param[0]);
+        const __m128 tangent=sub_0786720(p,q.m_segment,q.m_t).m;
+        const __m128 length=UnkV_SafeSqrt(UnkV_Dot3(tangent,tangent));
+        const __m128 speed=length*splat769(float(segmentCount769(p)));
+        remaining-=step;
+        param+=step*UnkV_RecipNR(speed);
     }
-    return t>1?1:t<0?0:t;
+    return _mm_min_ps(splat769(1),_mm_max_ps(_mm_setzero_ps(),param))[0];
 }
 float g_152060c=10,g_1520610=13;
 
 // @func 0x00789950
 void sub_0789950(const Curve769* p)
 {
-    U32 segments=sub_0785910(p);
+    U32 segments=segmentCount769(p);
     for(U32 i=0;i<segments;i++){
         if(sub_0785ff0(p,i)==0)continue;
         float t=0;
@@ -1031,7 +1078,7 @@ void sub_0789f20(const Curve769* p,const Unk_SplineDrawParams* params)
         sub_0784d80(p);
     }
     I32 first=I32(params->field_18),last=I32(params->field_18>>32);
-    if(last<0)last=sub_0785910(p);
+    if(last<0)last=segmentCount769(p);
     for(I32 i=first<0?0:first;i<last;i++){
         auto bound=sub_0784ed0(p,i);
         if(!sub_0c743f0(bound,sphere)&&at769<float>(state,0xa8)!=0)continue;
@@ -1052,9 +1099,10 @@ void sub_0789f20(const Curve769* p,const Unk_SplineDrawParams* params)
         }
     }
     if(params->field_12){
-        for(U32 i=0,n=sub_0785910(p);i<=n&&n;i++){
+        for(U32 i=0,n=sub_0785870(p);i<n;i++){
+            const float t=sub_0786fc0(p,i);
             sub_07855e0(p,i);
-            auto q=sub_0786e20(p,float(i)/n);
+            auto q=sub_0786e20(p,t);
             sub_0786720(p,q.m_segment,q.m_t);
         }
     }

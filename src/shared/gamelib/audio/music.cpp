@@ -1103,7 +1103,7 @@ static void musicTime(char* dst,U32 ticks,U32 rate)
 static float musicDb(float value)
 {
     if (value<=0) return -__builtin_inff();
-    float db=20.f*__builtin_log10f(value<1.f ? value : 1.f);
+    float db=20.f*_FLog(value<1.f ? value : 1.f, 1);
     return db<=-120.f ? -__builtin_inff() : db>=0.f ? -0.f : db;
 }
 template<size_t N> static const char* musicLabel(const char* const (&table)[N],U32 index)

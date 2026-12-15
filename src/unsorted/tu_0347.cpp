@@ -12,6 +12,7 @@
 #include <string.h>
 
 #include "unk/process.h"   // U8..U64
+#include "unk/ndphys.h"
 
 void* operator new(size_t size);
 
@@ -24,9 +25,6 @@ struct Unk_CastClientInfo
 };
 const Unk_CastClientInfo* sub_0935790();                                // engine table (24 entries)
 void SetClientInfoArray(U32 count, const Unk_CastClientInfo* pInfos);   // 0x9357a0 [DB name]
-
-void sub_08f6840();
-extern void (*g_15208e8)();
 
 // Base class (TU 953, constructor 0x930570).
 class Unk_PhysFactoryBase
@@ -58,9 +56,9 @@ static const Unk_CastClientInfo s_gameClients[kNumClients - kNumEngineClients] =
 };
 
 // @func 0x002b87a0
-static void sub_02b87a0()
+static void sub_02b87a0(const char* name)
 {
-    sub_08f6840();
+    sub_08f6840(name);
 }
 
 // @func 0x002b87b0

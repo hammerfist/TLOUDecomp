@@ -680,7 +680,7 @@ static inline ProcessSnapshot* Unk_MeleeLookup(Unk_ProcessHandle handle, bool ac
 // @func 0x005ed1d0
 void sub_05ed1d0(Process* p, Unk_MeleeStatus* pOut)
 {
-    *pOut = {};
+    pOut->field_00 = pOut->field_04 = pOut->field_08 = 0;
     if (!p)
         return;
     auto readId = [](Unk_ProcessHandle h) -> U32 {

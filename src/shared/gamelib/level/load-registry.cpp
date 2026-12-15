@@ -105,8 +105,9 @@ bool                  sub_079a090(const Level* pLevel);                 // level
 void                  sub_0798fb0(Level* pLevel);                        // level.cpp: request unload
 const void*           sub_0799dd0(const Level* pLevel, const Unk_Vec4* pPosWs, U32 id);   // level.cpp
 Level*                sub_079f6c0(const Unk_LevelMgr* pMgr, StringId32 id);   // level-mgr.cpp: actor pack by id
-const void*           sub_0806410(const Unk_Region* p);
-bool                  sub_0807b90(void* a, const Unk_Region* p, const Unk_Vec4* pPos, I32 b, I32 c, bool d, I32 e);   // inside [I]
+struct Unk_ParamEntry;
+const Unk_ParamEntry* sub_0806410(Unk_Region* p, U32 key);
+bool                  sub_0807b90(Unk_Region*, const Unk_Vec4*, bool*, bool, bool, Unk_Vec4*, float);   // inside [I]
 void                  sub_0806ed0(const Unk_Region* p);                  // debug draw [I]
 const void*           sub_0806ee0(const Unk_Region* p, StringId32 key);
 I32                   sub_0807170(const Unk_Region* p, StringId32 key, I32 def);
@@ -466,13 +467,13 @@ void sub_0793700(Unk_LoadRegistry* r, const Unk_LoadRegionQuery* q, Unk_WantLoad
     if (pLevel != NULL) {
         const Unk_RegionList* pRegions = (const Unk_RegionList*)sub_0799dd0(pLevel, q->m_pPos, 0x89335b6e);
         for (I32 k = 0; k < pRegions->m_count; ++k) {
-            const Unk_Region* pRegion = pRegions->m_pData[k];
+            Unk_Region* pRegion = pRegions->m_pData[k];
             if (q->field_10 != 0) {
-                const U8* t = (const U8*)sub_0806410(pRegion);
+                const U8* t = (const U8*)sub_0806410(pRegion, q->field_10);
                 if (t != NULL && *(const U32*)(t + 8) != q->field_14)
                     continue;
             }
-            if (!sub_0807b90(NULL, pRegion, q->m_pPos, 0, 0, true, 0))
+            if (!sub_0807b90(pRegion, q->m_pPos, NULL, false, true, NULL, 0.0f))
                 continue;
             const Unk_LevelSetDef* pSet = sub_079ee90(pRegion->m_id);
             if (pSet != NULL) {
@@ -603,8 +604,8 @@ void sub_0793f50(Unk_LoadRegistry* r, const Unk_LoadRegionQuery* q)
         if (pLevel != NULL) {
             const Unk_RegionList* pRegions = (const Unk_RegionList*)sub_0799dd0(pLevel, q->m_pPos, 0x89335b6e);
             for (I32 k = 0; k < pRegions->m_count; ++k) {
-                const Unk_Region* pRegion = pRegions->m_pData[k];
-                if (sub_0807b90(NULL, pRegion, q->m_pPos, 0, 0, false, 0))
+                Unk_Region* pRegion = pRegions->m_pData[k];
+                if (sub_0807b90(pRegion, q->m_pPos, NULL, false, false, NULL, 0.0f))
                     sub_0806ed0(pRegion);
             }
         }
@@ -674,7 +675,7 @@ void sub_0794400(Unk_LoadRegistry* r, ListArray<WantLoadInfo>* pList)
 
 // s_assertOnActor [N: assert 'info.m_nameId != s_assertOnActor'] (0x16442b8): debug
 // id that asserts when wanted; set to 0 by the static initialiser.
-static StringId32 s_assertOnActor;
+static volatile StringId32 s_assertOnActor;  // Preserve the explicit startup clear at 0x795580.
 
 // @func 0x00794480
 // AddActorWantLoad [N].  A want-load already in either list only gains the

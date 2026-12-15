@@ -44,6 +44,7 @@ ND_TU_STATIC_HELPERS(sub_0aa51f0, sub_0aa52b0)
 struct Unk_179ca70Entry
 {
     uint8_t  m_00;            // +0x00 valid (sub_0aa6db0 tests it)
+    uint8_t  m_pad01[3];      // +0x01 cleared with the header by sub_0aa6500
     uint32_t m_04;            // +0x04 sub_0aa6880
     Unk_Vec4 m_10;            // +0x10 plane (sub_0aa66c0)
     Unk_Vec4 m_20[2];         // +0x20 plane copy / per-slot vectors (sub_0aa6a00, sub_0aa6a30)
@@ -425,8 +426,7 @@ uint32_t sub_0aa6500(void* pRefl)
 {
     uint32_t idx = Mgr(pRefl)->m_e50++;
     Unk_179ca70Entry& e = Scripted(pRefl, idx);
-    e.m_00 = 0;
-    e.m_04 = 0;
+    __builtin_memset(reinterpret_cast<unsigned char*>(&e), 0, 8);  // m_00 through m_04, including m_pad01.
     e.m_48 = 0xffffffff;
     e.m_4c = 0;
     e.m_50 = 0;
@@ -668,6 +668,10 @@ bool sub_0aa6db0(const void* pRefl, Unk_Vec4* pPlane, Unk_Vec4* pMin, Unk_Vec4* 
 }
 
 // @func 0x00aa6e30 sym=_GLOBAL__sub_I_tu_1238.cpp
-// [V] Constructs g_179ca70 (sub_0aa5400 inlined: the twelve record constructors).  The
-// definition above emits it; the marker stays UNMAPPED in the modern-clang build (the empty
-// constructor body leaves only the record stores, folded differently).  UNRESOLVED.
+// [V] Constructs g_179ca70 (sub_0aa5400 inlined: the twelve record constructors).
+
+// A compiler-only fence keeps the startup stores from folding into static data.
+static struct Unk_Initaa6e30
+{
+    Unk_Initaa6e30() { __atomic_signal_fence(__ATOMIC_RELEASE); }
+} s_retainStartup;

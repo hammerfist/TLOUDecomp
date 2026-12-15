@@ -84,7 +84,7 @@ void sub_0b4b060(Unk_GfxContext* pCtx)
     pCtx->m_e8e0[3] = 0.0f;
     pCtx->m_e8f0 = NULL;
     pCtx->m_e8f8 = 0;
-    pCtx->m_e8fc = 0;
+    // The overlapping vector stores end at +0xe8fb.
     pCtx->m_e900 = NULL;
     for (uint32_t i = 0; i < kMaxConstantBuffers; ++i) {
         pCtx->m_ahCurrentVsConstantBuffers[i] = NULL;

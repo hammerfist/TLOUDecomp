@@ -378,10 +378,18 @@ bool Unk_1498010::Eval()
 }
 
 // @func 0x00251c90 sym=_GLOBAL__sub_I_tu_0280.cpp
-U32 g_15879d0=0x0;
-U32 g_15879d4=0x96;
-U32 g_15879d8=0x12c;
-U32 g_15879dc=0x12c;
+U32 g_15879d0;
+U32 g_15879d4;
+U32 g_15879d8;
+U32 g_15879dc;
+static struct Unk_Init15879d0 {
+    Unk_Init15879d0() {
+        g_15879d0 = 0;
+        g_15879d4 = 150;
+        g_15879d8 = 300;
+        g_15879dc = 300;
+    }
+} s_init15879d0;
 Unk_SkillStateDesc g_15879e0(sub_0251080,"StartSearch",3);
 Unk_SkillStateDesc g_15879f8(sub_02510c0,"SearchCanvass",3);
 Unk_SkillStateDesc g_1587a10(sub_0251120,"SearchMove",3);

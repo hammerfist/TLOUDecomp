@@ -87,3 +87,10 @@ has full copies.
 * Every other includer (`collision-filter.cpp`, `havok-contact-callback-queue-util.cpp`,
   `havok-world-space.cpp`, `rigid-body-tracker.cpp`) builds with the same MATCH / MATCH* / MISMATCH
   counts before and after the change.
+
+### Shared-header changes for the internal link audit
+
+The declaration of `sub_09f6e60` in `unk/ndphys.h` now returns bool. TU 1113
+sets AL to 1 after the pose lookup and the caller at 0xa1aef0 tests AL before
+using the output rows. The output pointer is the second argument and the joint
+index is third. The other callers discard the return value.

@@ -1,3 +1,4 @@
+#include <math.h>
 // TU 985, 0x961000..0x964e95, 23 functions. Original path unresolved.
 // Leg IK from adjacent TUs and MoveLegIkNew job registration at 0x964e20.
 #include "unk/move-leg-ik-new.h"
@@ -263,9 +264,9 @@ Unk_Vec4 sub_0962950(Unk_14e9008*, const Unk_Vec4& a, const Unk_Vec4& b)
     if (!(degrees > 45.f))
         return a;
     float t = (degrees - 45.f) / degrees;
-    float denom = __builtin_sinf(angle);
-    __m128 dir = b.m * _mm_set1_ps((__builtin_sinf((1.f - t) * angle) / denom))
-               + a.m * _mm_set1_ps((__builtin_sinf(t * angle) / denom));
+    float denom = sinf(angle);
+    __m128 dir = b.m * _mm_set1_ps((sinf((1.f - t) * angle) / denom))
+               + a.m * _mm_set1_ps((sinf(t * angle) / denom));
     return UnkV_NormalizeOr(dir, UnkV_Dot3(dir, dir), a.m);
 }
 
@@ -403,7 +404,10 @@ void sub_0964c60(Unk_14e9008* self)
 // @func 0x00964ca0
 void sub_0964ca0(Unk_14e9008* self)
 {
-    sub_0964c60(self);
+    self->table = vt_014e9008 + 2;
+    // The deleting path releases the job without clearing its slot.
+    if (self->job)
+        sub_0c6b090(self->job, 0, 0);
     sub_0c81050(self);
 }
 

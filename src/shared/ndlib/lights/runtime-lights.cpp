@@ -1203,10 +1203,10 @@ void sub_0a66580(Unk_Vec4f* pOut, const Unk_Vec4f* pA, const Unk_Vec4f* pB)
     const Unk_Vec4f* src[2] = { pA, pB };
     for (I32 k = 0; k < 2; ++k) {
         const Unk_Vec4f* v = src[k];
-        UnkR_Store(pOut[k * 4 + 0], _mm_setr_ps(-v->m[0], v->m[1], -v->m[2], 0.0f));
-        UnkR_Store(pOut[k * 4 + 1], _mm_setr_ps(-v->m[0], v->m[1], v->m[2], 0.0f));
+        UnkR_Store(pOut[k * 4 + 0], _mm_setr_ps(0.0f - v->m[0], v->m[1], 0.0f - v->m[2], 0.0f));
+        UnkR_Store(pOut[k * 4 + 1], _mm_setr_ps(0.0f - v->m[0], v->m[1], v->m[2], 0.0f));
         UnkR_Store(pOut[k * 4 + 2], _mm_setr_ps(v->m[0], v->m[1], v->m[2], 0.0f));
-        UnkR_Store(pOut[k * 4 + 3], _mm_setr_ps(v->m[0], v->m[1], -v->m[2], 0.0f));
+        UnkR_Store(pOut[k * 4 + 3], _mm_setr_ps(v->m[0], v->m[1], 0.0f - v->m[2], 0.0f));
     }
 }
 

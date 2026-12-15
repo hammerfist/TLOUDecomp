@@ -116,26 +116,35 @@ void sub_0658a60(void* p) {
     auto q=world(p).m_rot.m;
     auto origin=world(p).m_pos.m;
     auto f=forward(q);
-    auto up=rotate(q,_mm_setr_ps(0,1,0,0));
-    auto side=rotate(q,_mm_setr_ps(1,0,0,0));
+    auto x=UnkV_Splat0(q),y=UnkV_Splat1(q),z=UnkV_Splat2(q),w=UnkV_Splat3(q);
+    auto zero=_mm_setzero_ps();
+    auto u=_mm_unpackhi_ps(_mm_unpackhi_ps(x*y-w*z,y*z+w*x),zero-(x*x+z*z));
+    auto r=_mm_unpackhi_ps(_mm_unpackhi_ps(zero-(y*y+z*z),x*z-w*y),x*y+w*z);
+    auto up=u+u+_mm_setr_ps(0,1,0,0);
+    auto side=r+r+_mm_setr_ps(1,0,0,0);
     const U32* tags[32];
     auto pos=world(p).m_pos;
     int count=sub_07ff8a0(g_1647396,tags,32,&pos,0xcde4b742,1);
     bool narrow=false;
     for (int i=0;i<count;++i) if (*tags[i]==0x6daaaee6) { narrow=true; break; }
-    bool extended=at<bool>(p,0x720);
-    auto a=side*_mm_set1_ps(narrow ? .25f : .5f);
-    auto b=side*_mm_set1_ps(narrow ? .2f : .7f);
+    bool extended=at<U8>(p,0x720)!=0;
+    float nearWidth=narrow ? .25f : .5f;
+    float farWidth=narrow ? .2f : .7f;
+    auto a=side*_mm_set1_ps(nearWidth);
+    auto opposite=side*_mm_set1_ps(-nearWidth);
     auto c=f*_mm_set1_ps(extended ? 1.2f : .8f);
     auto half=f*_mm_set1_ps(.5f);
     auto high=origin+f+up*_mm_set1_ps(1.75f)-f;
     auto low=origin+half+up*_mm_set1_ps(.5f);
-    __m128 offsets[]={f*_mm_set1_ps(1.5f),a-half,_mm_setzero_ps()-a-half,c+b,c-b,
-                      f+f,a,_mm_setzero_ps()-a,c+b,c-b};
+    auto left=side*_mm_set1_ps(farWidth)+c;
+    auto right=side*_mm_set1_ps(-farWidth)+c;
+    auto back=f*_mm_set1_ps(-.5f);
+    __m128 offsets[]={f*_mm_set1_ps(1.5f),back+a,back+opposite,left,right,
+                      f+f,a,opposite,left,right};
     for (int i=0;i<10;++i) {
         auto& hit=probe(p,i);
         hit.start=i<5 ? high : low;
-        auto direction=i<5 ? f+offsets[i] : offsets[i];
+        auto direction=i<5 ? f+(up*zero+offsets[i]) : offsets[i];
         if (extended && i%5!=0) direction*=_mm_set1_ps(5);
         hit.delta=direction;
         hit.radius=i<5 ? .5f : .2f;

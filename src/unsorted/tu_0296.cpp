@@ -393,10 +393,18 @@ bool Unk_149a1d8::Eval()
 }
 
 // @func 0x0026cd50 sym=_GLOBAL__sub_I_tu_0296.cpp
-U32 g_15881b0=0x0;
-U32 g_15881b4=0x96;
-U32 g_15881b8=0x12c;
-U32 g_15881bc=0x12c;
+U32 g_15881b0;
+U32 g_15881b4;
+U32 g_15881b8;
+U32 g_15881bc;
+static struct Unk_Init15881b0 {
+    Unk_Init15881b0() {
+        g_15881b0 = 0;
+        g_15881b4 = 150;
+        g_15881b8 = 300;
+        g_15881bc = 300;
+    }
+} s_init15881b0;
 Unk_SkillStateDesc g_15881c0(sub_026bf00,"Engage",3);
 Unk_SkillStateDesc g_15881d8(sub_026bf40,"Approach",3);
 Unk_SkillStateDesc g_15881f0(sub_026bf80,"Circle",3);

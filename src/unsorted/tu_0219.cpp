@@ -26,6 +26,7 @@ public:
     U8 pad_08[0x40];
     Unk_ProcessHandleRec* owner;
     U32 ownerId;
+    U32 field_54;
 };
 class Unk_GamePropControl : public Unk_PropControl {
 public:
@@ -42,7 +43,6 @@ public:
         I32 i=sub_07aae60(serial);
         return i>=0 ? i : sub_07a96d0(4);
     }
-    U32 pad_54;
     I32 serial;
 };
 static_assert(sizeof(Unk_1495080)==0x60,"derived controller");

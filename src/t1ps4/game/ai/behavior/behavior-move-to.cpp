@@ -413,7 +413,7 @@ void BehaviorMoveTo::vf_80(const Params* pParams)
 
 // 0x1576910: a dword zeroed by the static initialiser, not otherwise used here (UNRESOLVED).
 struct Unk_1576910 { U32 m_value; Unk_1576910() : m_value(0) {} };
-static Unk_1576910 g_1576910;
+static Unk_1576910 g_1576910 __attribute__((used));
 
 static void RegisterTypes()
 {

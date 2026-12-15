@@ -225,7 +225,7 @@ bool sub_07077d0(Unk_1622210*);
 void*        sub_0723d50(void* pArm, const char* bank);
 void         sub_0723d70(void* pArm, void* bank) __asm__("_Z11sub_0723d70P11Unk_1622210m");
 struct Info729 { void* memory; void* handle; U32 size,loaded,references,status; char name[128]; };   // +0x1c status [V]
-I32 sub_0723da0(Unk_1622210*, Info729*, U64);
+void sub_0723da0(Unk_1622210*, Info729*, U64);
 I32 sub_0724880(Unk_1622210*, void**, U32*);
 void         sub_0707190(void* pArm, char* out, U32 size, const char* name, U32 a, U32 b, U32 c) __asm__("_Z11sub_0707190P11Unk_1622210PciPKcjS3_Pi");
 // script / particles / LUTs
@@ -283,8 +283,9 @@ extern U8    g_1820740[];
 void         sub_0b06470(void* pMgr, void* pTexture, I32 frame);
 // render (background.cpp, material-table.cpp, bg-geometry.cpp)
 extern U8    g_179fe00[];
-void         AddBackground(void* pMgr, Unk_Background* pBg);
-void         RemoveBackground(void* pMgr);
+struct Unk_BackgroundMgr;
+void         AddBackground(Unk_BackgroundMgr* pMgr, Unk_Background* pBg);
+void         RemoveBackground(Unk_BackgroundMgr* pMgr, Unk_Background* pBg);
 void         sub_0a9abc0(void* pMem);
 void         sub_0a9acb0(void* pBg);
 void         sub_0a9ace0(Unk_Background* pBg, StringId32 id, const char* name, void* pMatTable, Level* pLevel,
@@ -442,7 +443,9 @@ void sub_0797790(Level* pLevel, const char* pName, U32 arg)
     r->m_pDependents = NULL;
     r->field_118 = arg;
     r->m_maxCovers = 0;
-    memset(&r->m_loadFrame, 0, 0x1b8 + 4 - 0x120);       // +0x120 .. +0x1bc
+    // LoginStep and its padding (+0x170..+0x177) are untouched here.
+    memset(&r->m_loadFrame, 0, 0x170 - 0x120);
+    memset(&r->m_pMaterialTable, 0, 0x1bc - 0x178);
     memset(r->m_pendingSpawners, 0, 0x2cc - 0x1c0);      // +0x1c0 .. +0x2cc
     r->m_pCoverPool = NULL;
     r->field_320 = 0;
@@ -450,7 +453,7 @@ void sub_0797790(Level* pLevel, const char* pName, U32 arg)
     r->field_32c = -1;
     r->field_330 = 0;
     r->field_338 = 0;
-    r->m_pOnLoaded = NULL;
+    // The constructor skips m_pOnLoaded at +0x340.
     r->m_pCutsceneSequence = NULL;
     for (int i = 0; i < 8; ++i) {
         r->m_cutscenePackages[i].m_pPackage = NULL;
@@ -1478,7 +1481,7 @@ bool sub_079b720(Level* pLevel)
             return true;
         RECON_ASSERT(IsGameFrameJob(), "ndjob::IsGameFrameJob()", s_file, "LoginStep", 0x9cd);
         sub_0a9ace0(r->m_pBackground, r->m_nameId, r->m_name, r->m_pMaterialTable, pLevel, &r->field_464);
-        AddBackground(g_179fe00, r->m_pBackground);
+        AddBackground(reinterpret_cast<Unk_BackgroundMgr*>(g_179fe00), r->m_pBackground);
         g_169800a = 1;
         return true;
     default:
@@ -1510,7 +1513,7 @@ void sub_079bb80(Level* pLevel)
         for (I64 i = 0; i < r->m_pDef->m_numLutTables; ++i)
             RequestUnloadLut(g_1961b70, r->m_pDef->m_lutTables[i]);
         if (r->m_pBackground != NULL)
-            RemoveBackground(g_179fe00);
+            RemoveBackground(reinterpret_cast<Unk_BackgroundMgr*>(g_179fe00), r->m_pBackground);
         sub_0c17750(g_1a999a0, pLevel);   // tail call [V 0x79bd74]
         return;
     }

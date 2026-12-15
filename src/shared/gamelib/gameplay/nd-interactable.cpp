@@ -103,9 +103,8 @@ static inline NdInteractControl* Unk_InteractOf(Process* pObj)
 // @func 0x007ab9d0
 Unk_InteractSettings::Unk_InteractSettings()
 {
-    field_00 = 0;
-    field_08 = 0;
-    *(U64*)&field_10 = 0;
+    // 0x7ab9d0 also clears the bytes between field_08 and field_10.
+    __builtin_memset(this, 0, sizeof(*this));
     field_12 = 1;
 }
 
@@ -120,8 +119,8 @@ void InteractableActiveSet::Clear()
     for (int s = 0; s < 2; s++)
         for (int i = 0; i < kCapacity; i++)
         {
-            m_slots[s][i].m_pRec = NULL;
-            m_slots[s][i].m_id = 0;
+            g_1644540.m_slots[s][i].m_pRec = NULL;
+            g_1644540.m_slots[s][i].m_id = 0;
         }
 }
 
@@ -131,8 +130,8 @@ void InteractableActiveSet::sub_07ac110()
     for (int s = 0; s < 2; s++)
         for (int i = 0; i < kCapacity; i++)
         {
-            m_slots[s][i].m_pRec = NULL;
-            m_slots[s][i].m_id = 0;
+            g_1644540.m_slots[s][i].m_pRec = NULL;
+            g_1644540.m_slots[s][i].m_id = 0;
         }
 }
 
@@ -644,22 +643,18 @@ void NdInteractControl::vf_28(Process* pObj, Process* pWho, bool a, bool b)
 }
 
 // Send event 0x34c6c9de (no arguments) to an object after calling the receiver's slot +0x10.
-// UNRESOLVED: receiver type (polymorphic, slot +0x10).
-class Unk_InteractNotifier
-{
-public:
-    virtual void vf_00(); virtual void vf_08();
-    virtual void vf_10();
-};
 Unk_BoxedValue* sub_0a71ca0(Unk_BoxedValue* ret, Unk_ProcessHandleRec* senderRec, U32 senderPid,
                             StringId32 msg, Unk_ProcessHandleRec* targetRec, U32 targetPid,
                             const Unk_BoxedValue* p0, const Unk_BoxedValue* p1,
                             const Unk_BoxedValue* p2, const Unk_BoxedValue* p3);   // tu_1205.cpp send now
 
 // @func 0x007ad600
-void sub_07ad600(Unk_InteractNotifier* pThis, Process* pObj)
+void sub_07ad600(NdInteractControl* pThis, Process* pObj, Process* pWho, uintptr_t arg)
 {
-    pThis->vf_10();
+    // At 0x7ad600 the virtual dispatch preserves rsi, rdx and the full rcx.
+    // The CAP callers supply a record pointer in the same slot as the player flag.
+    typedef void (*Notify)(NdInteractControl*, Process*, Process*, uintptr_t);
+    ((Notify)(*(void***)pThis)[2])(pThis, pObj, pWho, arg);
     if (pObj)
     {
         Unk_BoxedValue r, p0, p1, p2, p3;

@@ -8,7 +8,7 @@ struct Unk_AiLevel233 {
     float velocity,level;
     I32 lastSignal,lastRise,lastFall;
     Clock* clock() const {
-        auto p=Unk_ProcessFromHandle(owner.m_pRec,owner.m_id);
+        auto p=Unk_ProcessFromHandleNoMark(owner.m_pRec,owner.m_id);
         return p?p->field_b0:nullptr;
     }
 };

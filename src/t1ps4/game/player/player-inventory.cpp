@@ -1589,13 +1589,10 @@ static inline U32 BackpackAnim(Character* pPlayer, U32 offFlag, U32 offNoFlag, U
     }
     return MoveModeOf(pPlayer)[0x88] ? idFlag : idNoFlag;
 }
-// Full-body animation on the action's ap-reference.  The mode byte +0x81 of Unk_14b7fe0 is 2 here,
-// which the shared declaration (a bool) cannot pass.
+// Full-body animation on the action's ap-reference.  The mode byte +0x81 of Unk_14b7fe0 is 2 here.
 static inline Unk_CommonUpdate* NewAnimUpdate(U32 stateId, const BoundFrame* pApRef, float f10, float f14)
 {
-    Unk_14b7fe0* p = new Unk_14b7fe0(stateId, pApRef, true, f10, f14);
-    UNK_AT(U8, p, 0x81) = 2;
-    return p;
+    return new Unk_14b7fe0(stateId, pApRef, 2, f10, f14);
 }
 static inline void PlayBackpackAnim(Process* pBackpack, Unk_SsAnimateParams* pParams)
 {

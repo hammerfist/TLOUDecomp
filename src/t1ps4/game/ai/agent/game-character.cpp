@@ -53,7 +53,8 @@ void sub_0092d10(Character* p) {
     gestures(p)=nullptr;
     auto flags=(Unk_1a9020*)((U8*)p+0xad8);
     sub_01a9020(flags);
-    at<U64>(p,0xae0)=at<U64>(p,0xae8)=at<U64>(p,0xaf0)=0;
+    at<U64>(p,0xae0)=0;
+    at<U32>(p,0xae8)=at<U32>(p,0xaf0)=0;
     speech(p)=nullptr;
     sub_01a9030(flags);
 }
@@ -820,7 +821,8 @@ void sub_0095410(void* obj,const char* name,U32 type,U32 key,U32 x,U32 y,Process
 void sub_00954f0(void* list) {
     for (int i=0;i<22;++i) {
         auto item=(U8*)list+i*0x18;
-        at<U64>(item,0)=at<U64>(item,8)=0;
+        at<U32>(item,0)=0;
+        at<U64>(item,8)=0;
         at<U32>(item,0x10)=0;
         at<U16>(item,0x14)=1;
     }

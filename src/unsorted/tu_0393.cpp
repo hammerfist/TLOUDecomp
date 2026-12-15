@@ -71,7 +71,7 @@ I32 sub_037ae10(void* p)
 
 static void scheduleInvites(const U8* source,int start,int stride)
 {
-    if (!g_151c030.field_c8 || !g_151c030.field_18) sub_037ae10(&g_151c030);
+    if (!at<U8>(&g_151c030,0xc8) || !g_151c030.field_18) sub_037ae10(&g_151c030);
     broadcast(0xe94b3de2);
     Unk_AllocContext context={0x14};
     U8* p=(U8*)sub_0c81270(0x358,&context,16);
@@ -80,7 +80,7 @@ static void scheduleInvites(const U8* source,int start,int stride)
     at<U32>(p,0x350)=0;
     U32 count=at<U32>(source,4);
     at<U32>(p,8)=count;
-    for (U32 i=0;i<count;i++) memcpy(p+12+20*i,source+start+stride*i,20);
+    for (size_t i=0;i<count;i++) memcpy(p+12+20*i,source+start+stride*i,20);
     AddUpdateHandler(g_1598288,(Unk_NetUpdateHandler*)p);
 }
 

@@ -2017,7 +2017,7 @@ public:
 class Unk_14b7fe0 : public Unk_CommonUpdate
 {
 public:
-    Unk_14b7fe0(uint32_t stateId, const BoundFrame* pApRef, bool b81, float f10, float f14);   // 0x498530
+    Unk_14b7fe0(uint32_t stateId, const BoundFrame* pApRef, int b81, float f10, float f14);   // 0x498530
     virtual void vf_00(Character* pPlayer);          // 0x482810 (TU 471)
     uint32_t   m_stateId;       // +0x08
     uint32_t   m_layerId;       // +0x0c
@@ -2026,7 +2026,7 @@ public:
     uint32_t   m_instanceId;    // +0x18
     BoundFrame m_apRef;         // +0x20
     bool       m_hasApRef;      // +0x80
-    bool       m_81;            // +0x81
+    uint8_t    m_81;            // +0x81 [V] low byte of mode, e.g. 2 at 0x452f4c
 };
 class Unk_14b8ee8 : public Unk_CommonUpdate
 {

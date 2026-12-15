@@ -137,7 +137,7 @@ struct Unk_SsManager
     I32   field_48;                     // +0x48 [V] nesting counter (sub_0777130 / sub_0777140)
     U32   field_4c[2];                  // +0x4c [V] per-frame counters (sub_0777220)
     U32   pad_54;
-    U64   field_58[2];                  // +0x58 [V] 0
+    U64   field_58;                     // +0x58 [V] 0
     Unk_ProcessHandleRec* m_senderRec;  // +0x60 [V] process of the region-context sender (sub_0777230) [I]
     U32   m_senderPid;                  // +0x68 [V]
     U32   pad_6c;
@@ -154,6 +154,10 @@ struct Unk_SsManager
     U8    field_114;                    // +0x114 [V] 1
     U8    pad_115[3];
 };
+static_assert(__builtin_offsetof(Unk_SsManager, m_senderRec) == 0x60, "context handle");
+static_assert(__builtin_offsetof(Unk_SsManager, m_selection) == 0x80, "selection");
+static_assert(__builtin_offsetof(Unk_SsManager, m_regionContextSender) == 0xd0, "event sender");
+static_assert(sizeof(Unk_SsManager) == 0x118, "manager stride");
 
 // SsBroadcastFutureEvent: PersistentEvent that broadcasts its event to every
 // state-script instance once the frame counter reaches the stored frame, then
@@ -665,7 +669,7 @@ struct Unk_SsSignals                 // 0x5c0 bytes
     U64             pad_5b8;
 
     Unk_SsSignals();                                       // 0x76d5a0
-    Unk_SsSignals& operator=(const Unk_SsSignals& other);  // 0x76d8b0 [I] (lock not copied)
+    void operator=(const Unk_SsSignals& other);            // 0x76d8b0 [V] no return value, lock not copied
 };
 
 // TU 759 functions (definitions in src/unsorted/tu_0759.cpp).  `now` is seconds.

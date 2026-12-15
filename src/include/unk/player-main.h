@@ -129,7 +129,7 @@ struct IDrawControl;
 struct Unk_156aad0;
 extern Unk_156aad0 g_156aad0;
 bool sub_07a0260(const Unk_LevelMgr*, U32);
-I32 sub_0468ee0(Character*);
+U32 sub_0468ee0(Character*, U64, U64) __asm__("_ZN10PlayerBase6vf_5e0Emm");
 I32 sub_0acda50(IDrawControl*, Unk_MeshRes*);
 void FindClothPrototypes(NdGameObject*, Unk_CompositeBodyDesc*);
 void sub_091dc40(Unk_CompositeBodyData*, U32);

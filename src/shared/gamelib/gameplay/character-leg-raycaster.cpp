@@ -240,7 +240,7 @@ void sub_07bb760(const Unk_LegRaycaster* self, Unk_Vec4* pFoot0, Unk_Vec4* pFoot
 // INFERRED: enable / disable; disabling clears the results and both ground frames.
 void sub_07bb8b0(Unk_LegRaycaster* self, bool enable)
 {
-    if (enable == (bool)self->m_enabled)
+    if (static_cast<U8>(enable) == self->m_enabled)
         return;
     self->m_enabled = enable;
     if (enable)

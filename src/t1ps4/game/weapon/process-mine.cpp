@@ -17,9 +17,6 @@ void sub_0610950(void*, U8);
 void sub_07b0920(void*, Process*);
 void sub_07b0e90(void*, U32, void*);
 I32 sub_07e3e00(NdGameObject*, U32);
-struct Unk_MineColor { U64 a; U32 color; };
-Unk_MineColor sub_03fc6c0(void*, U32, U32, bool);
-
 struct Unk_MineSave {
     Locator loc;
     float scale;
@@ -280,7 +277,7 @@ void ProcessMine::sub_06a2d50()
     U32 team = slot<U32>(t, 0x30);
     if (!g_1645f10.sub_07ce520(field_178, sub_0062b00(team)))
         return;
-    U32 rgba = sub_03fc6c0(g_15d5d40, team, team, true).color;
+    U32 rgba = GetTeamInfo(g_15d5d40, team, team, true).m_08[0];
     Unk_Vec4 color;
     for (int i = 0; i < 4; ++i)
         color.m[i] = U8(rgba >> (8*i)) * (1.f / 255);

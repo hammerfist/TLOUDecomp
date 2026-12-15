@@ -373,7 +373,7 @@ void Unk_PickUpController::vf_98()
     Unk_SetHandle(m_hE0,nullptr);
     field_11c=0;
     field_100.m=_mm_setzero_ps();
-    field_110=0;
+    field_110=field_114=0;
 }
 
 

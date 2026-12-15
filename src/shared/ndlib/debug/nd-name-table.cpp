@@ -44,8 +44,10 @@ struct Unk_NameTable : Unk_NameTableLink
 static struct Unk_NameTableList
 {
     Unk_NameTableLink m_head;
+    uint8_t pad_10[0x18];  // Sentinel links at 0x1525118 and 0x1525140.
     Unk_NameTableLink m_tail;
-} s_tables = { { NULL, &s_tables.m_tail }, { &s_tables.m_head, NULL } };
+} s_tables = { { NULL, &s_tables.m_tail }, {}, { &s_tables.m_head, NULL } };
+static_assert(__builtin_offsetof(Unk_NameTableList, m_tail) == 0x28, "name table sentinels");
 
 
 // @func 0x00a323c0 sym=_ZL11sub_0a323c0PcmPKcz

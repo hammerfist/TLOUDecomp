@@ -57,6 +57,7 @@ struct Unk_Cutscene
 // Observer: vtable + circular list links. [V]
 struct Unk_CutsceneObserver
 {
+    constexpr Unk_CutsceneObserver() : m_pNext(nullptr), m_pPrev(nullptr) {}
     virtual void OnLogin(U32 id, Unk_Cutscene* pCutscene);     // slot 0 (0x75cff0 default)
     virtual void OnLogout(U32 id, Unk_Cutscene* pCutscene);    // slot 1 (0x75d000 default)
 
@@ -83,8 +84,10 @@ void sub_09d7700(Unk_ArtGroup* pGroup);              // anim-table.cpp, INFERRED
 // global initializer, whose exact source form is UNRESOLVED (clang folds a constructor).
 void sub_075cd40()
 {
-    g_1520590.m_pNext = &g_1520590;
-    g_1520590.m_pPrev = &g_1520590;
+    // Keep these as startup stores. The links are initially null.
+    volatile Unk_CutsceneObserver& head = g_1520590;
+    head.m_pNext = &g_1520590;
+    head.m_pPrev = &g_1520590;
 }
 static struct Unk_Init754 { Unk_Init754() { sub_075cd40(); } } s_init754;
 

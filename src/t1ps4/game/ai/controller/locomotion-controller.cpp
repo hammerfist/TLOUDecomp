@@ -691,8 +691,8 @@ void Unk_LocoChangingDemeanor::vf_38()
     at<U32>(owner,0x120)=0;
     at<__m128>(owner,0xf0)=_mm_setzero_ps();
     at<__m128>(owner,0x100)=_mm_setr_ps(0,0,0,1);
-    at<U32>(owner,0x110)=0;
-    at<U64>(owner,0x128)=0;
+    at<U64>(owner,0x110)=0;
+    at<U32>(owner,0x128)=0;
     at<U32>(owner,0x1500)=0;
     at<float>(owner,0x1504)=-1;
 }

@@ -71,7 +71,8 @@ struct Controller {
     Joint* roots;
     uint32_t rootCount, maxJoint;
     Unk_CompositeBodyPenetration* penetration;
-    bool field_58, field_59;
+    uint8_t field_58; // +0x58 stores the complete byte. Only 1 triggers the notification.
+    bool field_59;
     uint8_t pad_5a[2];
     float field_5c, field_60;
     float field_64;

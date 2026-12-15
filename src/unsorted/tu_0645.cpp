@@ -41,10 +41,10 @@ void sub_0665340(void* p,I64 delta,uintptr_t lo,uintptr_t hi)
 // @func 0x00665360
 void sub_0665360(void* p)
 {
-    bool valid=at<bool>(p,0x1c);
+    bool valid=at<U8>(p,0x1c)!=0;
     auto& dir=at<Unk_Vec4>(p,0x40);
     at<bool>(p,0x1c)=at<bool>(p,0x50)=false;
-    if (!at<bool>(p,8)) return;
+    if (!at<U8>(p,8)) return;
     auto loc=at<BoundFrame>(at<void*>(p,16),0xd0).GetLocatorWs();
     auto near=sub_0671010(&loc.m_pos,false);
     if (!near.spline) return;
@@ -67,11 +67,15 @@ void sub_0665360(void* p)
 // @func 0x00665540
 Unk_Vec4 sub_0665540(void* p,const Unk_Vec4& input,float* reverse)
 {
-    if (!at<bool>(p,8) || !at<bool>(p,0x1c)) return input;
+    if (!at<U8>(p,8) || !at<U8>(p,0x1c)) return input;
     auto q=at<Unk_Vec4>(p,0x30).m;
-    auto v=inverseRotate(q,input.m);
+    // Keep the inverse cross products in their original order.
+    auto cross=input.m*cycle(q)-q*cycle(input.m);
+    auto c=cycle(cross);
+    auto d=UnkV_Splat3(q)*c+cycle(cycle(q*cross)-q*cycle(c));
+    auto v=input.m+(d+d);
     float z=_mm_cvtss_f32(UnkV_Splat2(v));
-    auto result=rotate(q,_mm_setr_ps(0,0,z<0 ? 0 : z,0));
+    auto result=rotate(q,_mm_setr_ps(_mm_cvtss_f32(v),0,z<0 ? 0 : z,0));
     if (reverse) *reverse=z>0 ? 0 : -z;
     return result;
 }
@@ -80,7 +84,7 @@ Unk_Vec4 sub_0665540(void* p,const Unk_Vec4& input,float* reverse)
 // @func 0x00665640
 Unk_Vec4 sub_0665640(void* p,const Unk_Vec4& input)
 {
-    if (!at<bool>(p,8) || !at<bool>(p,0x1c)) return input;
+    if (!at<U8>(p,8) || !at<U8>(p,0x1c)) return input;
     auto q=at<Unk_Vec4>(p,0x30).m;
     auto d=inverseRotate(q,input.m);
     float a=wrap(atan2f(_mm_cvtss_f32(d),_mm_cvtss_f32(UnkV_Splat2(d)))*57.29578f);
@@ -120,7 +124,7 @@ void sub_0665950(void* p,float scale) { at<float>(p,0x18)=scale; }
 // @func 0x00665960
 bool sub_0665960(void* p,Unk_Vec4* out)
 {
-    if (!at<bool>(p,0x50)) return false;
+    if (!at<U8>(p,0x50)) return false;
     *out=at<Unk_Vec4>(p,0x60);
     return true;
 }

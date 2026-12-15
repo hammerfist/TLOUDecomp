@@ -18,6 +18,11 @@ inline void setup(Search* s, const Locator& pose, const Locator& base)
     s->center.m = _mm_add_ps(pose.m_pos.m,UnkQ_Rotate(pose.m_rot.m,d.center.m));
 }
 inline Vec vector(float x,float y,float z,float w=0.f) { return _mm_setr_ps(x,y,z,w); }
+// 0x4cd3c5, 0x4cd4b2 and 0x4cda48 resolve the handle again on assignment.
+inline void rebindEdge(Unk_FeatureEdgeRef& to, const Unk_FeatureEdgeRef& from)
+{
+    new (&to) Unk_FeatureEdgeRef(from.m_handle.ToBody(),from.m_pSrcEdge);
+}
 inline void setHit(Unk_LedgeCandidate& to, const Unk_LedgeCandidate& from)
 {
     new (&to.edge) Unk_FeatureEdgeRef(from.edge.m_handle.ToBody(),from.edge.m_pSrcEdge);
@@ -28,14 +33,15 @@ inline void setHit(Unk_LedgeCandidate& to, const Unk_LedgeCandidate& from)
 // @func 0x0004cd150
 bool sub_04cd150(const Unk_FeatureEdgeRef& start, const Unk_FeatureEdgeRef& target)
 {
-    if (sameEdge(start,target)) return true;
+    if (sameEdge(target,start)) return true;
     if (!start.m_pSrcEdge) return false;
+    auto edge = adjacent(start,false);
     for (int side=0; side<2; ++side) {
-        auto edge = adjacent(start,side!=0);
+        if (side) rebindEdge(edge,adjacent(start,true));
         while (edge.m_pSrcEdge && (edge.GetFlags()&0x24)) {
-            if (sameEdge(edge,target)) return true;
+            if (sameEdge(target,edge)) return true;
             if (sameEdge(edge,start)) return false;
-            edge = adjacent(edge,side!=0);
+            rebindEdge(edge,adjacent(edge,side!=0));
         }
     }
     return false;
@@ -44,7 +50,7 @@ bool sub_04cd150(const Unk_FeatureEdgeRef& start, const Unk_FeatureEdgeRef& targ
 // @func 0x0004cd670
 bool sub_04cd670(const Unk_FeatureEdgeRef& start, const Unk_FeatureEdgeRef& target)
 {
-    if (sameEdge(start,target)) return false;
+    if (sameEdge(target,start)) return false;
     if (!start.m_pSrcEdge) return true;
     auto p = target.GetVert0();
     auto a = _mm_sub_ps(p.m,start.GetVert0().m);
@@ -55,8 +61,8 @@ bool sub_04cd670(const Unk_FeatureEdgeRef& start, const Unk_FeatureEdgeRef& targ
     while (edge.m_pSrcEdge && (edge.GetFlags()&0x24)) {
         auto normal = edge.GetWallNormal(upAxis());
         if (dot(previous.m,normal.m)<.35f) return true;
-        if (sameEdge(edge,target) || sameEdge(edge,start)) return false;
-        edge = adjacent(edge,next);
+        if (sameEdge(target,edge) || sameEdge(edge,start)) return false;
+        rebindEdge(edge,adjacent(edge,next));
         previous = normal;
     }
     return true;

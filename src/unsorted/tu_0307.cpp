@@ -158,8 +158,16 @@ void Unk_149b268::vf_48()
 }
 
 // @func 0x00276d00 sym=_GLOBAL__sub_I_tu_0307.cpp
-U32 g_1588578=0x0;
-U32 g_158857c=0x96;
-U32 g_1588580=0x12c;
-U32 g_1588584=0x12c;
+U32 g_1588578;
+U32 g_158857c;
+U32 g_1588580;
+U32 g_1588584;
+static struct Unk_Init1588578 {
+    Unk_Init1588578() {
+        g_1588578 = 0;
+        g_158857c = 150;
+        g_1588580 = 300;
+        g_1588584 = 300;
+    }
+} s_init1588578;
 Unk_SkillStateDesc g_1588588(sub_02768a0,"Surprise",3);

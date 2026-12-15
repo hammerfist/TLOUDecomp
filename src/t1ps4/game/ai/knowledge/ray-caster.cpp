@@ -16,6 +16,7 @@
 #include "unk/assert.h"
 #include "unk/bound-frame.h"   // RigidBodyHandle, sub_0a6dec0
 #include "unk/simd-vec.h"
+#include "unk/ndphys.h"
 
 typedef uint8_t  U8;
 typedef uint16_t U16;
@@ -30,14 +31,6 @@ void* operator new[](size_t size);
 
 // ---- raycast job (collision code, 0x935fd0..0x936bc0; roles INFERRED) ----
 struct Unk_RayCastJob;
-struct Unk_RayHitBody { U8 pad_00[0x10]; const RigidBody* m_pBody; U8 pad_18[0x18]; };
-void sub_0935fd0(Unk_RayCastJob* pJob, U32 index, Unk_Vec4 from, Unk_Vec4 to);
-void sub_0936310(Unk_RayCastJob* pJob, U32 index, U32 filter, U16 filter2, const RigidBodyHandle& ignore);
-bool sub_0936800(const Unk_RayCastJob* pJob, U32 index, U32 hit);
-void sub_09368b0(float* pOut, const Unk_RayCastJob* pJob, U32 index, U32 hit);        // hit fraction
-U16  sub_0936970(const Unk_RayCastJob* pJob, U32 index, U32 hit);
-void sub_0936ab0(Unk_Vec4* pOut, const Unk_RayCastJob* pJob, U32 index, U32 hit);     // hit normal
-void sub_0936bc0(Unk_RayHitBody* pOut, const Unk_RayCastJob* pJob, U32 index, U32 hit);
 void* sub_0a74fc0();
 
 // x, y, z finite (no lane has an all-ones exponent).
@@ -178,6 +171,7 @@ U32 Unk_RayCaster::GetNumEnabledRays() const
 U32 Unk_RayCaster::SetupRaycastJob(Unk_RayCastJob* pRayCastJob, U32 startIndex)
 {
     RECON_ASSERT(pRayCastJob, "pRayCastJob", RAY_CASTER_FILE, "SetupRaycastJob", 0x82);
+    auto* job = reinterpret_cast<Unk_CastJob*>(pRayCastJob);
     U32 index = startIndex;
     for (U64 i = 0; i < m_rayCount; i++) {
         Unk_Ray& ray = m_pRays[i];
@@ -186,8 +180,9 @@ U32 Unk_RayCaster::SetupRaycastJob(Unk_RayCastJob* pRayCastJob, U32 startIndex)
             continue;
         }
         ray.m_jobIndex = (I16)index;
-        sub_0935fd0(pRayCastJob, index, ray.m_sourcePosWs, ray.m_destPosWs);
-        sub_0936310(pRayCastJob, index, ray.m_filter, ray.m_filter2, RigidBodyHandle());
+        sub_0935fd0(job, index, &ray.m_sourcePosWs, &ray.m_destPosWs);
+        RigidBodyHandle ignore;
+        sub_0936310(job, index, ray.m_filter, ray.m_filter2, &ignore);
         index++;
     }
     return index;
@@ -199,6 +194,7 @@ void Unk_RayCaster::ProcessRaycastJobResults(const Unk_RayCastJob* pRayCastJob)
 {
     RECON_ASSERT(pRayCastJob, "pRayCastJob", RAY_CASTER_FILE, "ProcessRaycastJobResults", 0x9f);
     sub_0a74fc0();
+    auto* job = reinterpret_cast<Unk_CastJob*>(const_cast<Unk_RayCastJob*>(pRayCastJob));
     for (U64 i = 0; i < m_rayCount; i++) {
         Unk_Ray& ray = m_pRays[i];
         const I32 index = ray.m_jobIndex;
@@ -207,17 +203,13 @@ void Unk_RayCaster::ProcessRaycastJobResults(const Unk_RayCastJob* pRayCastJob)
             continue;
         }
         ray.m_hasResult = true;
-        ray.m_hit = sub_0936800(pRayCastJob, index, 0);
-        float fraction;
-        sub_09368b0(&fraction, pRayCastJob, index, 0);
-        ray.m_hitFraction = fraction;
-        ray.m_result = sub_0936970(pRayCastJob, index, 0);
-        Unk_Vec4 normal;
-        sub_0936ab0(&normal, pRayCastJob, index, 0);
-        ray.m_hitNormal = normal;
-        Unk_RayHitBody body;
-        sub_0936bc0(&body, pRayCastJob, index, 0);
-        ray.SetHitBody(body.m_pBody);
+        ray.m_hit = sub_0936800(job, index, 0);
+        // 0x20a30a reads the low lane of the 16-byte result.
+        ray.m_hitFraction = _mm_cvtss_f32(sub_09368b0(job, index, 0).m);
+        ray.m_result = (U16)sub_0936970(job, index, 0);
+        ray.m_hitNormal = sub_0936ab0(job, index, 0);
+        const auto body = sub_0936bc0(job, index, 0);
+        ray.SetHitBody(body.m_hBody.m_pBody);
     }
 }
 

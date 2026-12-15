@@ -174,7 +174,7 @@ SsInstance::SsInstance()
     field_44 = 0;
     m_pSpawner = NULL;
     m_pRegion = NULL;
-    m_pWatches = NULL;
+    // The constructor skips the watch pointer at +0x58.
     m_pVarData = NULL;
     m_contextId = 0;
     m_contextKind = 0;
@@ -252,12 +252,13 @@ U32 sub_0763720(SsInstance* self, Unk_SpawnInfo_14ed1f0* pInfo, Process* pOwner,
                 const Unk_SsWatchArray* pWatches)
 {
     self->field_20 = 0;
+    self->m_stateId = 0;  // Both ids are cleared by one qword store.
     self->m_pOwnerRec = pOwner->m_pHandle;
     self->m_ownerPid = pOwner->field_8c;
     self->m_pRegion = (Unk_Region*)pInfo->field_78;
     self->m_pVarData = NULL;
     self->m_contextId = 0; self->m_contextKind = 0;
-    self->field_70 = NULL;
+    // The 16-byte reset at +0x60 ends before field_70.
     self->field_38 = -1;
     self->m_pWatches = NULL;
     self->m_flags = 0;

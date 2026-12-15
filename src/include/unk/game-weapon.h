@@ -937,7 +937,7 @@ void sub_068dbd0(Process* p);   // 0x68dbd0 kill the tracked arrows (table 0x160
 
 // ---- play-5 (carry-object.cpp): callees of TU 356 [V abi; roles I] ----
 struct Unk_Vec4;
-void sub_06b6d70(const Unk_Vec4* pPos, uint32_t effect);   // 0x6b6d70 projectile-base.cpp: particle effect at a position
+Unk_ParticleRef sub_06b6d70(const Unk_Vec4* pPos, uint32_t effect);   // 0x6b6d70 projectile-base.cpp: particle effect at a position
 // ---- end play-5 ----
 
 // ---- play-3: projectile-base.cpp (TU 681), projectile-bullet-instant.cpp (TU 665),

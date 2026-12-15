@@ -60,7 +60,8 @@ const Unk_WeaponDef* sub_06be9d0(U32 weaponId);
 I32   sub_086a380(Process* pNavChar);        // nav-character.cpp; 1 = holds a weapon [I]
 U32   sub_00bf460(Process* pNpc);            // npc.cpp: current weapon id [I]
 const void* sub_00c6a30();                    // npc-snapshot.cpp: NpcSnapshot type record
-U32   DefineDemeanors(Process* pNavChar, const void* const* ppDefs, U32 count);   // nav-character.cpp
+struct Unk_NavCharacter;
+void  sub_0868320(Unk_NavCharacter* pNavChar, const void* const* ppDefs, U32 count);   // nav-character.cpp
 
 // script-manager.cpp: walk the symbols of a module.
 typedef void (*Unk_ScriptSymbolFn)(void* ctx, U32 nameId, U32 typeId, U64 value);
@@ -195,7 +196,7 @@ U32 sub_008e9d0(Process* pNavChar, U32 weaponId)
         }
         defs[index] = pDef;
     }
-    DefineDemeanors(pNavChar, defs, kNumDemeanors);
+    sub_0868320(reinterpret_cast<Unk_NavCharacter*>(pNavChar), defs, kNumDemeanors);
     return 0;
 }
 

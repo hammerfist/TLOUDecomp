@@ -264,15 +264,16 @@ struct Unk_T1285Point {
 class Unk_T1285Widget : public Unk_Rect_14d7f10
 {
 public:
+    // Abstract view [I]. The container at 0x14f05f8 supplies slots +0x18 through +0x50.
     virtual bool vf_10();                                          // +0x10 0xaf0770: true
-    virtual void vf_18(Unk_T1285Point p);                          // +0x18 button 0 pressed [I]
-    virtual void vf_20(Unk_T1285Point p);                          // +0x20 button 0 released [I]
-    virtual void vf_28(Unk_T1285Point p, Unk_T1285Point delta);    // +0x28 drag while captured [I]
-    virtual void vf_30(Unk_T1285Point p, int32_t wheel);           // +0x30 wheel [I]
-    virtual void vf_38(Unk_T1285Point p);                          // +0x38 every update (hover [I])
-    virtual void vf_40(Unk_T1285Point p);                          // +0x40 button 2 bit pressed [I]
-    virtual void vf_48(Unk_WindowContext* ctx);                    // +0x48 draw
-    virtual void vf_50(Unk_Rect_14d7f10* pParent);                 // +0x50 layout
+    virtual void vf_18(Unk_T1285Point p) = 0;                      // +0x18 button 0 pressed [I]
+    virtual void vf_20(Unk_T1285Point p) = 0;                      // +0x20 button 0 released [I]
+    virtual void vf_28(Unk_T1285Point p, Unk_T1285Point delta) = 0; // +0x28 drag while captured [I]
+    virtual void vf_30(Unk_T1285Point p, int32_t wheel) = 0;       // +0x30 wheel [I]
+    virtual void vf_38(Unk_T1285Point p) = 0;                      // +0x38 every update (hover [I])
+    virtual void vf_40(Unk_T1285Point p) = 0;                      // +0x40 button 2 bit pressed [I]
+    virtual void vf_48(Unk_WindowContext* ctx) = 0;                // +0x48 draw
+    virtual void vf_50(Unk_Rect_14d7f10* pParent) = 0;             // +0x50 layout
 };
 
 // Container, vtable 0x14f05f8 (0x128 bytes [I: last field +0x120]).

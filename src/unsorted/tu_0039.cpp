@@ -29,7 +29,7 @@ public:
     public:
         ~Active() override;
         static Unk_ProcessStateObj* StateFactory(const Unk_StateRecord*,void*);
-        Unk_ProcessHandle camera={};
+        Unk_ProcessHandle camera;
         void Enter() override;
         void Exit() override;
         void Update() override;
@@ -62,6 +62,8 @@ ProcessLightEdit::~ProcessLightEdit() {}
 Unk_ProcessStateObj* ProcessLightEdit::Active::StateFactory(const Unk_StateRecord* record,void*)
 {
     auto s=new Active;
+    s->camera.m_pRec=nullptr;
+    s->camera.m_id=0;  // The factory leaves the trailing padding alone.
     s->m_pRecord=record;
     return s;
 }
@@ -178,7 +180,8 @@ void ProcessLightEdit::Active::Update()
 // @func 0x0003fb30
 void sub_003fb30()
 {
-    g_1569040={};
+    g_1569040.m_pRec=nullptr;
+    g_1569040.m_id=0;
     const char* name="ProcessLightEdit";
     auto id=StringToStringId(name,true);
     auto parent=StringToStringId("Process",true);

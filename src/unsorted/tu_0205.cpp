@@ -8,13 +8,15 @@ using namespace Unk_Ctrl;
 struct Unk_PatternLogic {
     U8 base[0x2c];
     U8 flags;
-    bool enabled,special,acted;
+    bool enabled;
+    bool special,acted;
     I32 enabledAt;
     float duration;
     U32 previous,state;
     I32 stateAt;
     U32 limit;
-    bool fixed,alternate;
+    bool fixed;
+    bool alternate;
     float pause;
     U32 batch;
     I32 delay;
@@ -22,6 +24,11 @@ struct Unk_PatternLogic {
 };
 static_assert(sizeof(Unk_PatternLogic)==0x60,"counter offsets");
 using Pattern=Unk_PatternLogic;
+
+// The branch tests compare the entire stored byte against zero.
+static inline bool patternFlag(const bool& flag) {
+    return *reinterpret_cast<const U8*>(&flag) != 0;
+}
 
 void patternInit(Pattern*,void*) __asm__("_ZN17Unk_ShootingLogic4InitEPv");
 void patternInit2(Pattern*,void*) __asm__("_ZN17Unk_ShootingLogic5Init2EPv");
@@ -256,7 +263,7 @@ bool sub_01a2880(Pattern* p,bool special,float duration)
 // @func 0x001a2910
 void sub_01a2910(Pattern* p)
 {
-    if (!p->enabled) return;
+    if (!patternFlag(p->enabled)) return;
     patternResetMode(p);
     p->duration=0;
     p->special=false;
@@ -282,14 +289,14 @@ void sub_01a29e0(Pattern* p,U32 state) { change(p,state); }
 // @func 0x001a2a20
 float sub_01a2a20(Pattern* p,const float* range,I32 high)
 {
-    return p->fixed ? range[high!=0] : sub_0104c60(range);
+    return patternFlag(p->fixed) ? range[high!=0] : sub_0104c60(range);
 }
 
 // @func 0x001a2a40
 U32 sub_01a2a40(Pattern* p,const U32* range,I32 high)
 {
     if (!range) return 0;
-    return p->fixed ? range[high!=0] : sub_0104ce0(range);
+    return patternFlag(p->fixed) ? range[high!=0] : sub_0104ce0(range);
 }
 
 // @func 0x001a2a70
@@ -316,7 +323,7 @@ void sub_01a2b10(Pattern* p)
         p->batch=0;
         p->pause=0;
     } else {
-        p->alternate=obj && sub_06c1730(obj) && (p->fixed || sub_0104b10()>=*(const float*)(data+0x18));
+        p->alternate=obj && sub_06c1730(obj) && (patternFlag(p->fixed) || sub_0104b10()>=*(const float*)(data+0x18));
         auto range=data+(p->alternate ? 8 : 0x1c);
         p->batch=sub_01a2a40(p,(const U32*)(range+8),1);
         p->pause=sub_01a2a20(p,(const float*)range,0);

@@ -103,7 +103,7 @@ void sub_0566870(void* turn, Character* player)
 
 struct Unk_Visitor553 {
     const Unk_PlayerStateInfo* fallback;
-    bool found;
+    U8 found;
 };
 bool sub_0566960(Unk_AnimStateInstance*, Unk_AnimStateLayer*, void*);
 

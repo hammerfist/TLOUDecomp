@@ -31,7 +31,9 @@ void sub_0baf650(Unk_ExrImage* p, const Unk_AllocContext* context)
     p->field_18 = NULL;
     p->field_20 = 0;
     p->field_28 = 0;
+    __builtin_memset(p->pad_2c, 0, sizeof(p->pad_2c));
     p->field_30 = 0;
+    __builtin_memset(p->pad_34, 0, sizeof(p->pad_34));
 }
 
 // Each free is preceded by a context push for the image's allocator context (the

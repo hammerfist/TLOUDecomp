@@ -32,7 +32,7 @@ struct Stats {
 };
 static_assert(sizeof(Frame)==0xa30 && sizeof(Stats)==0x29d8,"stats layout");
 
-inline void enabled() { g_1aa0100=g_181a770[0xdb]!=0; }
+inline void enabled() { g_1aa0100=g_181a770[0xdb]; }
 inline uint32_t coord(int offset) { return *(uint32_t*)((uint8_t*)&g_179f820+offset); }
 inline void unlock(Counters& c) { __atomic_exchange_n(&c.lock,0,__ATOMIC_SEQ_CST); }
 inline void add(Counters& c,const Counters& other) {

@@ -165,7 +165,12 @@ void Unk_1498438::OnEnter() {}
 bool Unk_1498438::Eval() { return true; }
 
 // @func 0x002543e0 sym=_GLOBAL__sub_I_tu_0283.cpp
-U32 g_1587a80=0x0;
+U32 g_1587a80;
+static struct Unk_Init1587a80 {
+    Unk_Init1587a80() {
+        g_1587a80 = 0;
+    }
+} s_init1587a80;
 Unk_SkillStateDesc g_1587a88(sub_0253ed0,"DebugAnim1",3);
 Unk_SkillStateDesc g_1587aa0(sub_0253f10,"DebugAnim2",3);
 Unk_SkillStateDesc g_1587ab8(sub_0253f70,"DebugAnim3",3);

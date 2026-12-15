@@ -105,7 +105,8 @@ void     sub_0e34c00(U8* pDst, const float* pValue);                      // TU 
 void     sub_0f6b5d0(void* pHkBody, float friction);                      // TU 2236
 void     sub_0935510(U32 id);                                             // TU 955
 void     sub_07bfbe0(void* pObj, I32 a, U32 id, float f);                 // TU 801
-void     sub_07c0020(void* pObj);                                         // TU 801
+class Character;
+void     sub_07c0020(float t, Character* self);                                         // TU 801
 void     sub_0bcbaa0(float* pField, const float* pDefault);
 void     sub_0bca690(StringId32 owner, float* pField, const float* pValue, int priority, const int* pArg, float f);
 Unk_BoxedValue* sub_0a71ca0(Unk_BoxedValue* ret, Unk_ProcessHandleRec* senderRec, U32 senderPid,
@@ -767,9 +768,9 @@ Unk_ScriptValue sub_096b710(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     void* o = it.sub_0812940(g_1520710, g_1520714);
-    it.NextFloat(0.2f, g_1520714);
+    float t = it.NextFloat(0.2f, g_1520714);
     if (o)
-        sub_07c0020(o);
+        sub_07c0020(t, (Character*)o);
     return Unk_SV(0);
 }
 

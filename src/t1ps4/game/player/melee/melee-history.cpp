@@ -52,7 +52,7 @@ struct Unk_TypedObject
 };
 void* sub_0095be0(Unk_TypedObject* pObj);   // npc.cpp
 void  sub_041aa70(void* p);
-void  sub_041a730(void* p);
+void  sub_041a730(void* p, uint32_t key, uint32_t value);
 
 class Unk_MeleeHistory
 {
@@ -119,7 +119,7 @@ void Unk_MeleeHistory::Set(uint32_t id, uint32_t value, void* pObj, bool notify)
         if (m_ids[i] == id) {
             m_values[i] = value;
             if (notify && g_15dee08.m_32)
-                sub_041a730(pObj);
+                sub_041a730(pObj, id, value); // esi and edx survive the tail jump at 0x5c1ecb
             return;
         }
     }

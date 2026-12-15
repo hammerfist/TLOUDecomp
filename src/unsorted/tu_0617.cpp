@@ -62,8 +62,8 @@ void sub_0625300(Unk_HudDrawQueue* pQueue, const Unk_HudDrawItem303f* pItem);
 // types are INFERRED from the stores (a word and two vectors).
 Unk_HudTexRef g_1600260;
 Unk_HudTexRef g_160026c;
-static uint32_t  g_1600230;
-static Unk_Vec4f g_1600240[2];
+uint32_t  g_1600230;
+Unk_Vec4f g_1600240[2];
 
 // @func 0x00621c30
 // Element bit 0x800; m_28 = the size vector at *(pDef +0x38).  [V]
@@ -1236,8 +1236,7 @@ Unk_Hud14c7e68::~Unk_Hud14c7e68()
 }
 
 // @func 0x00625990 sym=_GLOBAL__sub_I_tu_0617.cpp
-// Static initialiser of the TU's statics.  [V]  The modern build folds these constant stores into
-// static initialisation and emits no _GLOBAL__sub_I symbol, so the marker shows as UNMAPPED.
+// Initialize the texture references and vectors before use.
 static void Tu617_InitStatics()
 {
     g_1600230 = 0;

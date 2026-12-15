@@ -6,8 +6,7 @@
 // its StructEnd 0xc2d750 and Unk_Jm14f2f78::Finalize 0xc30e70 (vertex weights -> skinning record).
 // 259 of 259 functions; still open: none (UNRESOLVED fields are marked in place).  See
 // docs/subsystems/ndlib-render.md, "ngen/json-mesh.cpp".
-// Proposal (render-49, not applied: it changes other agents' constructors): Unk_JmIntTarget's
-// constructor should not clear m_10; no constructor in the image stores it [V 0xc2bfb7, 0xc2f8ca,
+// Unk_JmIntTarget's constructor leaves m_10 untouched [V 0xc2bfb7, 0xc2f8ca,
 // 0xc32277, 0xc3acd2].
 //
 // A streaming (SAX-style) reader for the JSON geometry and effect descriptions.  The BSD
@@ -747,7 +746,7 @@ Unk_JmResult Unk_JmIntParser::OnData(int type, const Unk_JsonValue* value)
 // Integer stored through a pointer (vt_14f31b0, 0x20 bytes).
 class Unk_JmIntTarget : public Unk_JmIntParser {
 public:
-    explicit Unk_JmIntTarget(int32_t* target) : m_10(NULL), m_18(target) {}
+    explicit Unk_JmIntTarget(int32_t* target) : m_18(target) {}
     Unk_JmResult Int(int32_t value);   // 0xc2f2b0
 
     void*    m_10;                   // +0x10 UNRESOLVED

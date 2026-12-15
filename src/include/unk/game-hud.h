@@ -180,6 +180,7 @@ struct Unk_HudFrameTex                  // 0x20 bytes, one per DC frame [V 0x614
         m_b.m_index = 0xffffffffu;
     }
 };
+static_assert(sizeof(Unk_HudFrameTex) == 0x20, "HUD frame texture stride");
 class Unk_Hud14c7ac8 : public Unk_NdHudElement
 {
 public:

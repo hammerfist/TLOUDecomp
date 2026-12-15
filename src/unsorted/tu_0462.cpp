@@ -1,5 +1,6 @@
 // TU 462, 0x455750..0x459736, 48 functions. No source path string.
 // After player-edge.cpp. Player::WallShimmy [N] registration at 0x4596f0.
+// [V] 0x456160 installs the shimmy action table at 0x14b5bc0 + 0x10 (unk/player-wall-shimmy.h).
 #include "unk/player-wall-shimmy.h"
 #include "unk/ndlib-io.h"
 #include "unk/level.h"
@@ -235,7 +236,7 @@ void Unk_WallShimmy::Enter()
 // @func 0x00458c80
 void Unk_WallShimmy::Exit()
 {
-    sub_04ba4c0((Unk_AimSettings*)(g_1512e00 + 0x50 * at<U32>(m_pOwner,0x27d4)));
+    sub_04ba4c0((Unk_AimSettings*)(g_1512e00 + size_t(0x50) * at<U32>(m_pOwner,0x27d4)));
 }
 
 // @func 0x004596d0

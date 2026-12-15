@@ -353,12 +353,8 @@ void sub_07d3810(U8*);
 U32 sub_07cedf0(void*,void*,void*,void*,U32);
 U32 sub_07cf4a0(void*,void*,void*,void*,U32);
 void sub_07cf060(void*,void*,void*,U32);
-class Unk_InteractNotifier;
+#include "unk/nd-interactable.h"
 struct Unk_CapInteraction { float phase; U32 id; };
-// The shared TU 0x7ad600 consumes the first two arguments only. Both CAP
-// callers additionally supply the actor and a two-field interaction record.
-void capNotify(Unk_InteractNotifier*,Process*,Process*,const Unk_CapInteraction*)
-    __asm__("_Z11sub_07ad600P20Unk_InteractNotifierP7Process");
 
 static void capEvent(Unk_CinematicController* ctrl,U32 event,Process* actor,const Unk_ActionPack* pack)
 {
@@ -527,9 +523,9 @@ void Unk_CinematicController::vf_f8(const Unk_CapWeightedAnim* choice,bool notif
     m_action20.sub_09c9120();
     m_action20.sub_09c80f0(a,state,nullptr,false,false,0,.4f,.4f,0,2,0);
     if (auto* obj=sub_07dbfd0(sub_08789f0(pack))) {
-        if (auto* ctrl=slot<Unk_InteractNotifier*>(obj,0x1e8)) {
+        if (auto* ctrl=slot<NdInteractControl*>(obj,0x1e8)) {
             Unk_CapInteraction info={0,at<U32>((void*)choice,8)};
-            capNotify(ctrl,(Process*)obj,(Process*)npc,&info);
+            sub_07ad600(ctrl,(Process*)obj,(Process*)npc,(uintptr_t)&info);
         }
     }
     if (notify) capEvent(this,0xc1fe5e00,(Process*)npc,pack);
@@ -587,13 +583,13 @@ void Unk_CinematicController::Enter(Unk_ActionPack* pack,const Unk_CinematicPara
     void* interaction=(void*)sub_008ff30(pack,(Character*)npc);
     auto* obj=sub_07dbfd0(sub_08789f0(pack));
     if (interaction && obj) {
-        auto* ctrl=slot<Unk_InteractNotifier*>(obj,0x1e8);
+        auto* ctrl=slot<NdInteractControl*>(obj,0x1e8);
         auto* event=at<U32*>(entry,0x40);
         if (event || at<U32>(interaction,0x1c)) {
             RECON_ASSERTF(ctrl,"pInteractCtrl",CINEMATIC_CONTROLLER_FILE,"Enter",event?0x230:0x23a,
                           "Cinematic AP object '%s' has no NdInteractControl",slot<const char*>(obj,0x30));
             Unk_CapInteraction info={phase,event?*event:at<U32>(interaction,0x1c)};
-            capNotify(ctrl,(Process*)obj,(Process*)npc,&info);
+            sub_07ad600(ctrl,(Process*)obj,(Process*)npc,(uintptr_t)&info);
         }
     }
     capEvent(this,0x6bbe3be1,(Process*)npc,pack);

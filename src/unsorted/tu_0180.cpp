@@ -84,7 +84,19 @@ bool Unk_1492458::vf_a0(const void*,Unk_ActionPack*,Unk_CinematicParams*) { retu
 void Unk_1492458::Enter(Unk_ActionPack* pack,const Unk_CinematicParams* p)
 {
     enabled=true;
-    params=*p;
+    params.m_frame=p->m_frame;
+    params.field_60=p->field_60;
+    params.field_70=p->field_70;
+    params.field_80=p->field_80;
+    params.field_90=p->field_90;
+    params.field_98=p->field_98;
+    params.field_a0=p->field_a0;
+    params.field_a4=p->field_a4;
+    params.field_a8=p->field_a8;
+    params.field_ac=p->field_ac;
+    params.field_b0=p->field_b0;
+    params.m_b4=p->m_b4;
+    params.m_b4_7=p->m_b4_7;
     id=at<U32>(pack,0xb8);
     auto layer=sub_09fa100(anim(GetCharacter()),0x7339d08c);
     sub_09ce110(layer,2);
@@ -102,11 +114,11 @@ void Unk_1492458::Enter(Unk_ActionPack* pack,const Unk_CinematicParams* p)
 void Unk_1492458::vf_b0(void*)
 {
     auto c=GetCharacter();
-    if (!c) return;
-    if (auto ac=anim(c)) {
-        a.Request(ac,0x41c84248,0,nullptr,-1);
-        enabled=false;
+    if (c) {
+        if (auto ac=anim(c))
+            a.Request(ac,0x41c84248,0,nullptr,-1);
     }
+    enabled=false;
 }
 
 // @func 0x00159d20

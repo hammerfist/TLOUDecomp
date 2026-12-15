@@ -21,7 +21,10 @@ struct Unk_5dc00 {
 // @func 0x0005dc00 sym=_ZN9Unk_5dc00C2Ev
 Unk_5dc00::Unk_5dc00()
 {
-    __builtin_memset(slots,0,sizeof(slots));
+    for (auto& slot : slots) {
+        slot.m_pRec = nullptr;
+        slot.m_id = 0;  // +0xc padding is preserved.
+    }
     first=next=count=0;
     entries=slots;
     capacity=64;

@@ -55,7 +55,7 @@ bool sub_06e02b0(Character* n,const Unk_CoverActionPack* pack,const Unk_Vec4* po
     if(p[0x100]) return cached706(pack,*point,*limit);
     Unk_Vec4 planes[5];
     sub_0898590(planes,(float*)((U8*)n+0x3cc),*(const U32*)(p+0xc4));
-    auto frame=*(BoundFrame**)(p+0x20);
+    auto frame=(BoundFrame*)(p+0x20);
     auto parent=frame->GetParentSpace();
     auto fn=(Unk_Vec4(*)(const Unk_CoverActionPack*))(*(void***)pack)[0x70/8];
     return planes706(direction706(frame,parent,fn(pack),*point),planes,*limit);

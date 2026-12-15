@@ -591,7 +591,7 @@ U8* sub_01eda30(Group* g,U32 id){
 
 // @func 0x001edad0
 void sub_01edad0(Group* g){
-    pairCount(g)=0;
+    at<U64>(g,0x5160)=0;  // Reset the pair count and the adjacent word together.
     for(I32 i=0;i<16;++i)resetPair238(pairs(g)+i);
 }
 
@@ -3050,7 +3050,7 @@ void sub_01f5270(Group* g){
         at<U8>(r,0x114)=0;
         at<Vec>(r,0)=_mm_setzero_ps();
         at<float>(r,16)=0;
-        at<U8>(r,0x115)=0;
+        __builtin_memset((U8*)r+0x115,0,4);
     }
 }
 

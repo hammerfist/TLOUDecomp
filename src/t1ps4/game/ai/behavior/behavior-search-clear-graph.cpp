@@ -411,7 +411,7 @@ struct Unk_AiTimes
     I32 a, b, c, d;
     Unk_AiTimes(I32 a_, I32 b_, I32 c_, I32 d_) : a(a_), b(b_), c(c_), d(d_) {}
 };
-static Unk_AiTimes s_aiTimes(0, 150, 300, 300);
+Unk_AiTimes g_15782e8(0, 150, 300, 300);
 
 Unk_FsmStateDesc g_1578388;
 Unk_FsmStateDesc g_15783a0;

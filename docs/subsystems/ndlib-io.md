@@ -123,7 +123,10 @@ Every TU starts with the `ND_TU_STATIC_HELPERS` pair.
   - `Unload` [N] releases everything.
 - **StreamingState**: up to 8 registered streaming systems (`RegisterStreamingSystem` [N]).
 - **TU 1182**: a debug widget (vtable 0x14ec488) that draws one coloured bar
-  segment per loaded package.
+  segment per loaded package. The `Unk_Widget_717` view in `unk/ndlib-io.h` is abstract [I].
+  The package bar supplies slots +0x10, +0x18, +0x28, +0x30, +0x48 and +0x50.
+  The separate widget view in TU 1285 leaves +0x18 through +0x50 to its concrete
+  container (vtable 0x14f05f8). Neither view has an identified standalone base table.
 
 ## Package manager (package-mgr.cpp, TU 1183)
 - `PackageMgr` (`Unk_PackageMgr`, `g_1754d68`, 0x2d88 bytes, layout in ndlib-io.h D.8).

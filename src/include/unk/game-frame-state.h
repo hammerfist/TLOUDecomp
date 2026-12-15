@@ -6,7 +6,7 @@ namespace frame60 {
 struct RandomPad {
     bool enabled=false;
     U32 mask=0xffff;
-    bool left=true,right=true;
+    U8 left=true,right=true;
     float interval=.5f;
     U32 buttons=0;
     float sticks[4]={};
@@ -35,6 +35,7 @@ struct Unk_GameFrameState : Unk_NdFrameState {
         Unk_BoxedValue result,args[4]={};
         sub_0a71ca0(&result,nullptr,0,message,p->m_pHandle,p->field_8c,args,args+1,args+2,args+3);
         message=0;
-        receiver={};
+        receiver.m_pRec=nullptr;
+        receiver.m_id=0;
     }
 };

@@ -190,8 +190,12 @@ static Vec sample(const DoubleCubic* c, float t, bool cubic)
     if (!cubic)
         return p[0] + (p[3] - p[0]) * _mm_set1_ps(t);
     float u = 1.f - t;
-    return p[0]*_mm_set1_ps(u*u*u) + p[1]*_mm_set1_ps(3.f*t*u*u)
-         + p[2]*_mm_set1_ps(3.f*t*t*u) + p[3]*_mm_set1_ps(t*t*t);
+    // Scale the control points first, then apply each weight in the original order.
+    const auto three=_mm_set1_ps(3.f);
+    auto a=p[0]*_mm_set1_ps(u*u*u);
+    auto b=_mm_set1_ps(t)*(_mm_set1_ps(u*u)*(three*p[1]));
+    auto d=_mm_set1_ps(t*t)*(_mm_set1_ps(u)*(three*p[2]));
+    return (p[3]*_mm_set1_ps(t*t*t))+((a+b)+d);
 }
 
 // @func 0x00754a00

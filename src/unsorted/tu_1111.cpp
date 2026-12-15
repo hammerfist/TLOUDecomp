@@ -20,12 +20,13 @@ void AnimLayer::vf_30(void*,float dt)
         m_30-=dt;
         w=sub_09dbeb0(m_3c,clampFade((m_34-m_30)/m_34));
     }
-    if (g_1524d10[0x2f]) w=1;
-    else {
-        if (!(w>0)) w=0;
-        if (w>1) w=1;
+    if (g_1524d10[0x2f]) {
+        m_fade=1;
+        return;
     }
-    m_fade=(1-w)*m_38+w*m_2c;
+    if (!(w>0)) w=0;
+    if (w>1) w=1;
+    m_fade=w*m_2c+(1-w)*m_38;
 }
 
 // @func 0x009f5110
@@ -47,4 +48,5 @@ void sub_09f5190(AnimLayer* p,float value)
 {
     p->m_2c=p->m_fade=clampFade(value);
     p->m_30=0;
+    p->m_34=0;  // The store at +0x30 clears both fade timers.
 }

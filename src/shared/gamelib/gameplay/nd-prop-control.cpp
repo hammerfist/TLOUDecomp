@@ -203,7 +203,7 @@ public:
     Unk_PropEntry* m_pData;       // +0x40 [V]
     Unk_ProcessHandleRec* m_pOwnerRec;   // +0x48 [V] owner handle
     U32            m_ownerId;     // +0x50 [V]
-    U32            field_54;      // +0x54 [V] zeroed by the constructor
+    U32            field_54;      // +0x54 not covered by the constructor stores
 };
 
 struct Unk_PropSetIdSource              // INFERRED: object read by sub_07a8100
@@ -301,7 +301,6 @@ Unk_PropControl::Unk_PropControl()
     m_pData = NULL;
     m_pOwnerRec = NULL;
     m_ownerId = 0;
-    field_54 = 0;
 }
 
 // @func 0x007a80f0 sym=_ZN15Unk_PropControlD0Ev

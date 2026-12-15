@@ -40,7 +40,7 @@ struct Placement {
     BoundFrame target[4];
     Locator ends[2];
     V552 normal, wall;
-    uint64_t field_1f0;
+    uint32_t field_1f0;
     Unk_CarryProbe probes[7];
 };
 static_assert(offsetof(Placement,probes) == 0x200, "job layout");
@@ -84,7 +84,7 @@ void sub_0563520(void* storage)
     for (auto& probe : p->probes) {
         probe.m_pResults = probe.m_pProbes = nullptr;
         sub_0936f00(job(probe));
-        field<uint64_t>(&probe,0xe0) = 0;
+        field<uint32_t>(&probe,0xe0) = 0;
     }
     clearFrames(p);
 }

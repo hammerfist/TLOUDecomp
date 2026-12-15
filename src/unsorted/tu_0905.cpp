@@ -4,17 +4,42 @@
 
 using namespace NavPackDetail;
 
+// Forward basis column. The unpack sequence also copies Y into the
+// fourth lane, which a generic rotation of (0,0,1,0) does not preserve.
+static inline __m128 coverForward(__m128 q)
+{
+    const __m128 x = _mm_shuffle_ps(q,q,0x00);
+    const __m128 y = _mm_shuffle_ps(q,q,0x55);
+    const __m128 z = _mm_shuffle_ps(q,q,0xaa);
+    const __m128 w = _mm_shuffle_ps(q,q,0xff);
+    const __m128 dx = x*z + w*y;
+    const __m128 dy = y*z - w*x;
+    const __m128 dz = _mm_setzero_ps() - (x*x + y*y);
+    const __m128 v = _mm_unpackhi_ps(_mm_unpackhi_ps(dx,dz),dy);
+    return (v+v) + _mm_setr_ps(0,0,1,0);
+}
+
+// Vertical limits rotate about X. Horizontal limits rotate about Y.
+static inline __m128 coverDirection(float radians, bool pitch = false)
+{
+    const float half = radians*0.5f;
+    const __m128 unit = pitch ? _mm_setr_ps(1,0,0,0) : _mm_setr_ps(0,1,0,0);
+    const __m128 axis = _mm_set1_ps(sinf(half))*unit;
+    const __m128 q = _mm_blend_ps(axis,_mm_set1_ps(cosf(half)),8);
+    return coverForward(q*UnkV_RsqrtNR(UnkV_Dot4(q,q)));
+}
+
 // @func 0x0008a2db0
 void sub_08a2db0(NavPackDetail::CoverLimits* out, const float* angles)
 {
     const float radians = 0.0174532924f, halfPi = 1.57079637f;
     float a = angles[0]*radians, b = angles[1]*radians;
-    out->plane[2].m = yawDirection(-halfPi-a);
-    out->plane[3].m = yawDirection(b-halfPi);
-    out->plane[4].m = yawDirection(halfPi+a);
-    out->plane[5].m = yawDirection(halfPi-b);
-    out->plane[0].m = yawDirection(halfPi-angles[2]*radians);
-    out->plane[1].m = yawDirection(-halfPi-angles[3]*radians);
+    out->plane[2].m = coverDirection(-halfPi-a);
+    out->plane[3].m = coverDirection(b-halfPi);
+    out->plane[4].m = coverDirection(halfPi+a);
+    out->plane[5].m = coverDirection(halfPi-b);
+    out->plane[0].m = coverDirection(halfPi-angles[2]*radians,true);
+    out->plane[1].m = coverDirection(-halfPi-angles[3]*radians,true);
 }
 
 // @func 0x0008a3420 sym=_ZN19Unk_CoverActionPackC2ERK10BoundFrameP5LevelRK15Unk_CoverApInfoj
@@ -368,11 +393,11 @@ void sub_08a68f0(Unk_CoverPlanes* planes, const void* def, U32 kind)
     case 4: left = -b; rightAngle = b; break;
     }
     const float radians = 0.0174532924f;
-    planes->m_planes[2].m = yawDirection((rightAngle-90.f)*radians);
-    planes->m_planes[3].m = yawDirection((left+90.f)*radians);
-    planes->m_planes[0].m = yawDirection((90.f-angles[2])*radians);
-    planes->m_planes[1].m = yawDirection((-90.f-angles[3])*radians);
-    planes->field_40.m = yawDirection(center*radians);
+    planes->m_planes[2].m = coverDirection((rightAngle-90.f)*radians);
+    planes->m_planes[3].m = coverDirection((left+90.f)*radians);
+    planes->m_planes[0].m = coverDirection((90.f-angles[2])*radians,true);
+    planes->m_planes[1].m = coverDirection((-90.f-angles[3])*radians,true);
+    planes->field_40.m = coverDirection(center*radians);
 }
 
 // @func 0x0008a6f10
@@ -384,7 +409,7 @@ void sub_08a6f10(const Unk_CoverActionPack* pack, Unk_CoverPlanes* planes, const
 // @func 0x0008a6f30
 Unk_Vec4 sub_08a6f30(const Unk_CoverActionPack* pack)
 {
-    return forward(pack->m_frame.m_loc.m_rot.m);
+    return coverForward(pack->m_frame.m_loc.m_rot.m);
 }
 
 // @func 0x0008a6fa0

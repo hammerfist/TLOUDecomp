@@ -2,15 +2,15 @@
 #pragma once
 #include "unk/process.h"
 struct Wave { I32 shape; float duration, period, gain, peak; };
-struct Channel { const Wave* wave; float time; bool active; };
-struct Settings { bool separate; const Wave* first; const Wave* second; };
+struct Channel { const Wave* wave; float time; U8 active; };
+struct Settings { U8 separate; const Wave* first; const Wave* second; };
 struct Motors { float left, right; };
 struct Slot {
     const Settings* settings;
     Motors value;
     Channel channel[2];
     float scale;
-    bool active;
+    U8 active;
     U8 flag;
     U32 key;
     float elapsed, duration, delay;

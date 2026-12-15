@@ -19,6 +19,7 @@ struct Unk_Pose44 {
     float vertical[2],horizontal[2];
     float yaw[2],pitch[2];
     U32 field_30;
+    U32 field_34;
 };
 
 // @func 0x00040500
@@ -32,6 +33,7 @@ void sub_0040500(void* storage,Character* actor)
         p->yaw[i]=p->pitch[i]=0;
     }
     p->field_30=0;
+    p->field_34=0;  // Upper half of the 64-bit clear at +0x30.
 }
 namespace {
 float dot44(__m128 v,__m128 w)
@@ -139,6 +141,7 @@ void sub_0040be0(Unk_Pose44* p,Unk_Cmd44* out,const void* source,void*,U32 base)
     auto control=sub_07dcc00(p->actor);
     U32 skeleton=skeleton44(source);
     p->field_30=0;
+    p->field_34=0;  // Upper half of the 64-bit clear at +0x30.
     if (g_15761d0[0xc6]) {
         auto left=sub_09f99e0(control,0xf2605444);
         auto right=sub_09f99e0(control,0x82ff2f3e);

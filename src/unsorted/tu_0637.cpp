@@ -49,7 +49,7 @@ void Unk_14c9ce8::vf_10()
 float Unk_14c9ce8::vf_18(const Unk_0659ee0_Arg* pArg)
 {
     const float* q = pArg->m_q;
-    float deg = asinf(2.0f * (q[1] * q[2] - q[3] * q[0]) + 0.0f) * -57.2958f;
+    float deg = asinf(2.0f * (q[1] * q[2] - q[3] * q[0]) + 0.0f) * -57.29578f;
     float t = deg / 30.0f * 0.5f + 0.5f;
     t = t > 0.0f ? t : 0.0f;    // vmaxss
     return t < 1.0f ? t : 1.0f; // vminss

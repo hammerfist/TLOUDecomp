@@ -311,10 +311,18 @@ bool Unk_1499690::Eval()
 }
 
 // @func 0x00262d20 sym=_GLOBAL__sub_I_tu_0290.cpp
-U32 g_1587ee8=0x0;
-U32 g_1587eec=0x96;
-U32 g_1587ef0=0x12c;
-U32 g_1587ef4=0x12c;
+U32 g_1587ee8;
+U32 g_1587eec;
+U32 g_1587ef0;
+U32 g_1587ef4;
+static struct Unk_Init1587ee8 {
+    Unk_Init1587ee8() {
+        g_1587ee8 = 0;
+        g_1587eec = 150;
+        g_1587ef0 = 300;
+        g_1587ef4 = 300;
+    }
+} s_init1587ee8;
 Unk_SkillStateDesc g_1587ef8(sub_02628d0,"Idle",3);
 Unk_SkillStateDesc g_1587f10(sub_0262910,"Shoot",3);
 Unk_SkillStateDesc g_1587f28(sub_0262970,"Script",3);

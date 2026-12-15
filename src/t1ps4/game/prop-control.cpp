@@ -99,7 +99,7 @@ bool Unk_GamePropControl::sub_00887f0()
     Process* pProp = sub_07a9990(index);
     if (!pProp || !sub_07e0050(pProp))
         return false;
-    return sub_0ad0560(sub_07e0050(pProp), -1);
+    return !sub_0ad0560(sub_07e0050(pProp), -1);
 }
 
 #include "unk/game-weapon.h"

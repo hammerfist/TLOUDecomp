@@ -39,7 +39,7 @@ struct Unk_PushCtrl : MoveActionController {
     virtual bool vf_c8();
     virtual bool vf_d0();
     virtual bool vf_d8();
-    virtual Process* vf_e0();
+    virtual bool vf_e0();
     virtual void vf_e8(Process*);
     virtual void vf_f0();
     virtual bool vf_f8();
@@ -84,7 +84,7 @@ void sub_02982a0(Process*,const void*,bool,float);
 extern void* const g_1512d18;
 extern void* const g_1512b40;
 void sub_0497ae0(void*,U32,float) __asm__("_ZN11Unk_14b8d10C2Ejf");
-void initPushUpdate(void*,U32,const BoundFrame*,int,float,float) __asm__("_ZN11Unk_14b7fe0C2EjPK10BoundFramebff");
+void initPushUpdate(void*,U32,const BoundFrame*,int,float,float) __asm__("_ZN11Unk_14b7fe0C2EjPK10BoundFrameiff");
 extern void* vt_014b9088[];
 
 void sub_0538460(Unk_MoveAction*,const Unk_Vec4&,float,float,float);

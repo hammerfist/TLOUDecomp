@@ -99,7 +99,7 @@ BehaviorCoverShoot::~BehaviorCoverShoot() {}
 // Compiler-generated deleting destructor.
 
 
-static U32 g_1576ab8[4];
+U32 g_1576ab8[4];
 Unk_TypeRecord g_1576ac8;
 
 

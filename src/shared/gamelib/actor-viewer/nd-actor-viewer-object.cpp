@@ -59,7 +59,7 @@ public:
     U32 vf_5c8(U64) override;
     U32 vf_5d8(U64) override;
     U32 vf_620() override;
-    U32 vf_650(U64,U64) override;
+    void* vf_650(U64,U64) override;
     virtual Item716* vf_658();
     U8 beforeParams[0x410-sizeof(NdDrawableObject)];
     Unk_SsAnimateParams params;
@@ -67,7 +67,7 @@ public:
     U8 pad504[0xac];
     Unk_AnimStateUpdateArg arg;
     U8 pad5c0[0x30];
-    Unk_ProcessHandle props[8]={};
+    Unk_ProcessHandle props[8];
     U8 tail[16];
 };
 static_assert(sizeof(NdActorViewerObject)==0x680,"factory allocation");
@@ -76,7 +76,12 @@ static_assert(sizeof(NdActorViewerObject)==0x680,"factory allocation");
 void* sub_06ed5a0(void*,void* mem)
 {
     if (!mem) mem=operator new(0x680);
-    return new(mem) NdActorViewerObject;
+    auto* obj=new(mem) NdActorViewerObject;
+    for (auto& handle:obj->props) {
+        handle.m_pRec=nullptr;
+        handle.m_id=0;  // +0x0c padding in each handle is untouched.
+    }
+    return obj;
 }
 
 // @func 0x006eedc0 sym=_ZN19NdActorViewerObjectD2Ev
@@ -143,7 +148,7 @@ void NdActorViewerObject::vf_10(I64 delta,uintptr_t low,uintptr_t high)
 }
 
 // @func 0x006edf60
-U32 NdActorViewerObject::vf_650(U64 a,U64 b)
+void* NdActorViewerObject::vf_650(U64 a,U64 b)
 {
     if(g_1620584.field_12)return 0;
     field716<U32>(this,0x3d4)=4;
@@ -1321,7 +1326,7 @@ static void align716(Actor716* p,Inst716* inst)
     auto base=spawn;
     if(sub_09e6a60(inst,&spawn,&result))base=result;
     float angle=field716<I32>(sub_0a74fc0(),16)/300.f*field716<float>(p,0x3ec)+field716<float>(p,0x5ac);
-    float c=__builtin_cosf(angle),s=__builtin_sinf(angle);
+    float c=cosf(angle),s=sinf(angle);
     Unk_Mat44 matrix;
     field716<Unk_Vec4>(&matrix,0)=UnkQ_Rotate(base.m_rot.m,_mm_setr_ps(c,0,-s,0));
     field716<Unk_Vec4>(&matrix,16)=UnkQ_Rotate(base.m_rot.m,_mm_setr_ps(0,1,0,0));

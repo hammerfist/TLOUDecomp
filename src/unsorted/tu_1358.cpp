@@ -49,6 +49,7 @@ public:
     void Move(int32_t dColumn, int32_t dLine);
     void End();
 
+    uint8_t  pad_08[8];  // +0x08 untouched by the constructor
     float    m_10[4];     // +0x10 copied from Begin's second argument; role UNRESOLVED
     float    m_color[4];  // +0x20 colour of the buffered text (Draw argument)
     char*    m_pBuf;      // +0x30
@@ -60,6 +61,7 @@ public:
     bool     m_active;    // +0x4c set by Begin, cleared by End
     uint8_t  m_4d;        // +0x4d ss-manager.cpp sets it [V]
 };
+static_assert(__builtin_offsetof(Unk_T1358TextPrinter, m_48) == 0x48, "text scale");
 
 // Inlined into every caller: draws what is buffered, then refills the buffer with m_line
 // newlines and m_column spaces (bounded by the capacity) [V 0xba9400].
@@ -96,7 +98,9 @@ Unk_T1358TextPrinter::~Unk_T1358TextPrinter()
 {
     if (m_pBuf != NULL) {
         delete[] m_pBuf;
-        m_pBuf = NULL;
+        // The destructor clears the pointer after the delete [V 0xba90a0].
+        char* volatile& slot = m_pBuf;
+        slot = NULL;
     }
 }
 

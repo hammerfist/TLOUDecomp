@@ -65,6 +65,12 @@ Open points:
 (+0x30), a finish condition (+0x38) and an update component (+0x40), any of them NULL; move components move the player
 on the ground, by the animation delta or through the collision object. Classes in `game-player.h`, section play-10.
 
+The shimmy action in `unk/player-wall-shimmy.h` uses address point 0x14b5bd0 [V].
+Its +0x18 and +0x38 slots reuse the common action methods. Its +0x10 and +0x28 slots
+point to 0x458320 and 0x458430. The climb action tables at 0x14bf078 and 0x14bf128
+use 0x572160 and 0x572d20 for +0x28 and +0x38. Explicit overrides keep those
+implementations separate from the empty slots at 0x14baee8.
+
 **Player::Taunt** (TU 475) [N state registration]: state vtable 0x14b8698, record g_15e1848; the controller is
 `Unk_14b8740` at player +0x1168.
 
@@ -282,3 +288,10 @@ Open points:
   object; `Unk_NetPlayerTracker::vf_18` returns bool; Unk_NpcManagerAccess2 duplicates Unk_NpcManagerAccess; the local
   `sub_02c85a0` / `sub_0411a30` declarations of carry-object-stand.cpp should use CarryObject and game-net.h;
   NdRigidBodyObject::vf_388 (0x2ca530) is an inline of the parent, defined in carry-object.cpp.
+
+## Internal link audit, shared-header changes
+
+- `player-main.h` forwards the two incoming draw arguments from 0x49e4ed to PlayerBase::vf_5e0 at 0x468ee0.
+- `game-weapon.h` declares the two-register particle reference returned at 0x6b6d70 and used at 0x6a4c70.
+- `game-player.h`, `player-push-object.h` and `player-inventory-extra.h` agree on the integer mode
+  argument to 0x498530. Its low byte is stored at +0x81. The call at 0x452f4c passes 2.

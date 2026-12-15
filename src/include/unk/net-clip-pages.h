@@ -81,46 +81,7 @@ inline void* setting(U32 id)
     return LookupPointerOrDefault(id,(void*)nullptr);
 }
 }
-// Shared class declaration from TU 421, net-menu-host.cpp.
-struct Unk_NetMenuMapInfo   // 0x18 bytes
-{
-    const U32* m_pMap;               // +0x00 [V]
-    U8         m_numVariations;      // +0x08 [V]
-    U8         m_variations[0xf];    // +0x09 [V] rows of the game table, at most 8 used
-
-    void Set(U32 gameType, U32 mapId);
-};
-
-struct Unk_NetMenuGameTypeInfo   // 0x308 bytes
-{
-    U32                m_gameType;        // +0x00 [V]
-    U8                 m_numMapInfos;     // +0x04 [V]
-    Unk_NetMenuMapInfo m_mapInfos[0x20];  // +0x08 [V]
-
-    Unk_NetMenuGameTypeInfo() : m_numMapInfos(0) {}
-    void Set(U32 gameType);
-};
-
-struct Unk_NetMenuHost
-{
-    enum { kMaxGameTypeInfos = 10, kMaxMapsPerGameType = 0x20, kMaxVariationsPerMap = 8 };
-
-    U32                     m_numGameTypeInfos;   // +0x00 [V] byte accesses; the initialiser clears a dword
-    Unk_NetMenuGameTypeInfo m_gameTypeInfos[kMaxGameTypeInfos];   // +0x08 [V]
-
-    Unk_NetMenuHost() : m_numGameTypeInfos(0) {}
-    U8& Num() { return *(U8*)&m_numGameTypeInfos; }
-
-    void Refresh();
-    I32  GetGameTypeIndex();
-    I32  GetMapIndex();
-    I32  sub_03e6a00();
-    void SelectGameType(I32 index);
-    void SelectMap(I32 index);
-    void SelectVariation(I32 index);
-};
-
-extern U8 g_15d1a58[];
+#include "unk/net-menu-host.h"
 extern Unk_NetMenuHost* g_1512dd0;
 extern float g_15c37a8,g_15c37ac;
 extern I32 g_159bb50,g_15c3814;
@@ -156,7 +117,7 @@ inline void selectMap(const U32* map,I32 index)
             return;
         }
     }
-    ((Unk_NetMenuHost*)g_15d1a58)->SelectMap(index);
+    g_15d1a58.SelectMap(index);
     sub_030fcc0(g_158d680,false);
 }
 inline void image(Unk_MenuDrawItem* item,const char* path)

@@ -127,10 +127,10 @@ void sub_0380b20(Character* actor)
 }
 
 // @func 0x00381120
-U8* sub_0381120(I32 index) { return g_15995f0+index*0x560; }
+U8* sub_0381120(I32 index) { return g_15995f0+I64(index)*0x560; }
 
 // @func 0x00381140
-U8* sub_0381140(U32 index) { return g_1598b30+I32(index)*0x560; }
+U8* sub_0381140(U32 index) { return g_1598b30+I64(I32(index))*0x560; }
 
 // @func 0x00381160
 bool sub_0381160(I32 index) { return g_1598b2d[index]; }
@@ -267,7 +267,7 @@ const void* sub_0383e90(Unk_Tracker* t)
     int team=t->field_214<0 ? 0 : t->field_214;
     if (g_159b218[0x34c])
         team=team==0;
-    return (U8*)t+0x520+team*0x28;
+    return (U8*)t+0x520+I64(team)*0x28;
 }
 
 // @func 0x00384520

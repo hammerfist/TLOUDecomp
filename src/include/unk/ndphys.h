@@ -3183,7 +3183,7 @@ void sub_090f040(RigidBody*);
 void sub_090a7e0(RigidBody*);
 void sub_091a390(Unk_CompositeBodyData*, RigidBody*, int32_t);
 struct Unk_AnimDataSub28;
-void sub_09f6e60(const Unk_AnimDataSub28*, Unk_Mat44*, int32_t);
+bool sub_09f6e60(const Unk_AnimDataSub28*, Unk_Mat44*, int32_t);
 void sub_0e3d880(Unk_HkBreakableShape*, void*);
 void sub_0f6bb90(void*);
 void sub_0fdfb50(void*, void*);

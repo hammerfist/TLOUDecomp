@@ -1,3 +1,4 @@
+#include <math.h>
 // t1ps4/src/game/ai/characters/infected.cpp (TU 165, 0x132e00..0x139d3f, 108 functions).
 // Reconstruction by ov-ai-1.  Path from the assert file string (GetParams 0x1336ab, Init 0x133501,
 // SetupAnimOverlays 0x133a10, ConfigureDemeanor 0x133d30, ...).
@@ -1470,8 +1471,14 @@ bool sub_0137bf0(Character* n,const V* ws,V* out,float inner,float radius)
 void sub_0137d00(Character*,const Locator* loc,Locator* points)
 {
     auto q=loc->m_rot.m;
-    auto offset=UnkQ_Rotate(q,_mm_setr_ps(2.5f,0,0,0));
-    auto center=loc->m_pos.m+UnkQ_Rotate(q,_mm_setr_ps(0,0,2.5f,0));
+    // Build the two matrix axes before scaling. The fourth lane repeats y.
+    auto x=UnkV_Splat0(q),y=UnkV_Splat1(q),z=UnkV_Splat2(q),w=UnkV_Splat3(q);
+    auto zero=_mm_setzero_ps();
+    auto side=_mm_unpackhi_ps(_mm_unpackhi_ps(zero-(y*y+z*z),x*z-w*y),x*y+w*z);
+    auto front=_mm_unpackhi_ps(_mm_unpackhi_ps(x*z+w*y,zero-(x*x+y*y)),y*z-w*x);
+    auto scale=_mm_set1_ps(2.5f);
+    auto offset=(side+side+_mm_setr_ps(1,0,0,0))*scale;
+    auto center=loc->m_pos.m+(front+front+_mm_setr_ps(0,0,1,0))*scale;
     points[0].m_pos=loc->m_pos;
     points[0].m_rot.m=center-offset;
     points[1].m_pos.m=points[1].m_rot.m=center+offset;
@@ -1537,7 +1544,7 @@ bool sub_0136530(Unk_Npc* n,void* source)
         if(radius*radius>sq[0]){
             auto dir=delta/_mm_sqrt_ps(sq);
             auto back=UnkQ_Rotate(frame.GetLocatorWs().m_rot.m,_mm_setr_ps(0,0,-1,0));
-            if(UnkV_Dot3(back,dir)[0]>__builtin_cosf(sub_01397f0((Character*)n)*0.5f*0.017453292f))return false;
+            if(UnkV_Dot3(back,dir)[0]>cosf(sub_01397f0((Character*)n)*0.5f*0.017453292f))return false;
         }
     }else if(kind==4){
         if(mode!=1||g_15198f8.sub_00727f0()==1||g_15198f8.sub_00727f0()==2||!sub_0137410(n,&point))return false;
@@ -1602,7 +1609,7 @@ bool sub_0137410(Unk_Npc* n,const V* goal)
     auto delta=goal->m-eye.m_pos.m;
     auto dir=delta/_mm_sqrt_ps(UnkV_Dot3(delta,delta));
     auto facing=UnkQ_Rotate(at<BoundFrame>(n,0xd0).GetLocatorWs().m_rot.m,_mm_setr_ps(0,0,1,0));
-    return UnkV_Dot3(facing,dir)[0]>=__builtin_cosf(at<float>(cfg,0x80)*0.5f*0.017453292f);
+    return UnkV_Dot3(facing,dir)[0]>=cosf(at<float>(cfg,0x80)*0.5f*0.017453292f);
 }
 
 // @func 0x00137de0

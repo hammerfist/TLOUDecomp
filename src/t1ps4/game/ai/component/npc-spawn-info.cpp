@@ -380,7 +380,10 @@ NpcSpawnInfo& NpcSpawnInfo::operator=(const NpcSpawnInfo& o)
     // +0x70..+0x8f copied as one 32-byte block, then +0x90 (+0x94 is not copied).
     memcpy(&field_070, &o.field_070, 0x20);
     field_090 = o.field_090;
-    m_look = o.m_look;   // INFERRED: the image copies it field by field (arrays element-wise)
+    // The ResolvedLook assignment skips pad_654 between propSets and field_658.
+    memcpy(&m_look, &o.m_look, 0x654);
+    memcpy(m_look.field_658, o.m_look.field_658, sizeof(m_look.field_658));
+    memcpy(m_look.key, o.m_look.key, sizeof(m_look.key));
     field_770 = o.field_770; field_774 = o.field_774; field_77c = o.field_77c;
     field_778 = o.field_778; field_780 = o.field_780;
     field_790 = o.field_790; field_7a0 = o.field_7a0; field_7b0 = o.field_7b0;

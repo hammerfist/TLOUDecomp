@@ -45,7 +45,9 @@ void sub_013a8f0(Unk_Npc* n)
     at<void**>(n,0)=vt_148d740+2;
     sub_07ada70(interaction171(n));
     at<void**>(n,0x44f0)=vt_148e610+2;
-    at<Unk_ProcessHandle>(n,0x4558)={};
+    auto& handle=at<Unk_ProcessHandle>(n,0x4558);
+    handle.m_pRec=nullptr;
+    handle.m_id=0;
     at<U32>(n,0x4568)=at<U32>(n,0x456c)=at<U32>(n,0x4570)=0;
     at<U8>(n,0x44b4)=0;
 }

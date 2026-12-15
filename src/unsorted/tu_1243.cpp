@@ -261,10 +261,11 @@ void sub_0ab0090()
 {
 }
 
-// @func 0x00ab00a0 sym=_GLOBAL__sub_I_tu_1243.cpp
-// [V] Clears g_179f608.m_pData.  Modern clang may fold this all-zero store into .bss, leaving the
-// marker unmapped (precedent: tu_1262.cpp, tu_1241.cpp).
-static struct Unk_Init1243
+// @func 0x00ab00a0 sym=_ZL11sub_0ab00a0v
+// Startup slot 0x15553c8 clears the active occupancy grid pointer.
+static void __attribute__((constructor, used)) sub_0ab00a0()
 {
-    Unk_Init1243() { g_179f608.m_pData = NULL; }
-} s_init1243;
+    g_179f608.m_pData = NULL;
+    // A compiler-only fence keeps the startup slot as well as the function.
+    __atomic_signal_fence(__ATOMIC_RELEASE);
+}

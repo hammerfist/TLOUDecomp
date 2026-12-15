@@ -9,7 +9,8 @@ __m128 g_1576000;
 // @func 0x000ff3d0
 void sub_00ff3d0(void* target)
 {
-    at<Unk_ProcessHandle>(target,0)={};
+    at<Unk_ProcessHandle>(target,0).m_pRec = nullptr;
+    at<Unk_ProcessHandle>(target,0).m_id = 0;
     vec(target,0x10)=zero();
     at<U32>(target,0x20)=0;
     at<float>(target,0x24)=-1;
@@ -52,7 +53,9 @@ V sub_00ff430(void* p,U32 mode)
 void sub_00ff4f0(void* p,U32 user,U32 id,float a,float b)
 {
     auto proc=user?(Process*)sub_07dbfd0(sub_0a7a3d0(&g_1769bb0,user)):nullptr;
-    at<Unk_ProcessHandle>(p,0)={proc?proc->m_pHandle:nullptr,proc?proc->field_8c:0};
+    auto& h=at<Unk_ProcessHandle>(p,0);
+    h.m_pRec=proc?proc->m_pHandle:nullptr;
+    h.m_id=proc?proc->field_8c:0;
     at<U32>(p,0x20)=id;
     at<float>(p,0x24)=a;
     at<float>(p,0x28)=b;
@@ -543,15 +546,17 @@ static Vec spline118(void* input,bool flock)
     if(at<U8>(input,0xd41) && g_1575e50[0x26])++g_1576010;
     return correct118(input,vec(input,0x9e0),at<float>(cfg,flock?0x40:0x34),weight);
 }
-static Vec corridor118(void* input,float& urgency)
+static Vec corridor118(void* input,Vec& urgency,Vec weight=fill(1))
 {
     if(at<U8>(input,0xd41) && g_1575e50[0x27])++g_1576010;
     Vec pos=vec(input,0x940),dir=vec(input,0x9c0);
     Vec offset=xz(vec(input,0x9b0)-pos);
-    float distance=length(offset-dir*fill(dot(dir,offset)));
-    float width=__builtin_fmaxf(.5f,.25f*at<float>(input,0xa00));
-    urgency=clamp(distance/width,0,1);
-    return xz(vec(input,0x9f0)-pos)*fill(urgency);
+    Vec lateral=offset-dir*fill(dot(dir,offset));
+    Vec distance=UnkV_SafeSqrt(UnkV_Dot3(lateral,lateral));
+    Vec width=_mm_max_ps(vec(input,0xa00)*fill(.25f),fill(.5f));
+    Vec ratio=_mm_max_ps(distance,zero())*UnkV_RecipNR(width);
+    urgency=_mm_min_ps(_mm_max_ps(ratio,zero()),fill(1))+zero();
+    return (weight*urgency)*xz(vec(input,0x9f0)-pos);
 }
 static void apply118(void* move,void* input,Vec steering,float speed)
 {
@@ -597,10 +602,13 @@ void sub_01020f0(Process* self,void* input)
     else if(!at<U8>(cfg,0)){
         Vec delta=spline118(input,false);
         if(!g_1575e50[0x30] && at<float>(cfg,0x38)){
-            float urgency;
-            delta+=corridor118(input,urgency)*fill(at<float>(cfg,0x38));
+            Vec urgency;
+            delta+=corridor118(input,urgency,fill(at<float>(cfg,0x38)));
         }
         apply118(move,input,delta,speed);
+        // Direct steering clears both velocity accumulators used by the damped path.
+        auto proc=at<Process*>(input,0);
+        vec(proc,0x870)=vec(proc,0x880)=_mm_setzero_ps();
     }else{
         auto proc=at<Process*>(input,0);
         V target=at<V>(input,0x9d0),dir=at<V>(input,0x9e0);
@@ -679,13 +687,14 @@ void sub_0102b20(Process* self,void* input)
     SteeringResult118 avoidance,separation;
     if(at<U8>(input,0xd40))sub_0100c80(&avoidance,input,(U8*)input+0xa30,follow);
     else{
-        float urgency;
-        avoidance.delta=corridor118(input,urgency);
-        avoidance.urgency=fill(urgency);
+        avoidance.delta=corridor118(input,avoidance.urgency);
     }
     separate118(separation,input);
-    float desired=clamp(at<float>(input,0xa18)+accel+separation.speed[0],0,1.1f);
-    float actual=sub_00e61e0(move,at<float>(input,0x990)/GetProcessDeltaTime());
+    float desired=clamp((separation.speed[0]+accel)+at<float>(input,0xa18),0,1.1f);
+    float dt=GetProcessDeltaTime();
+    float reciprocal=_mm_rcp_ps(fill(dt))[0];
+    reciprocal+=reciprocal*(0.f-(dt*reciprocal-1.f));
+    float actual=sub_00e61e0(move,reciprocal*at<float>(input,0x990));
     Vec delta=zero();
     if(!sub_00e6210(move,actual))
         delta=avoidance.delta+(fill(1)-avoidance.urgency)*steer+(fill(1)-avoidance.urgency)*separation.delta;

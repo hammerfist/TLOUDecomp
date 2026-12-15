@@ -70,7 +70,7 @@ BehaviorSurprise::~BehaviorSurprise() {}
 // Compiler-generated deleting destructor.
 
 
-static U32 g_1576750[1];
+U32 g_1576750[1];
 Unk_TypeRecord g_1576758;
 
 

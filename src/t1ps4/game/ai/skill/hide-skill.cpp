@@ -386,9 +386,17 @@ void Unk_1498188::sub_02535e0(Unk_Npc* n,HideSkill*,Unk_Event* event)
 }
 
 // @func 0x00253710 sym=_GLOBAL__sub_I_hide_skill.cpp
-U32 g_1587a40=0x0;
-U32 g_1587a44=0x96;
-U32 g_1587a48=0x12c;
-U32 g_1587a4c=0x12c;
+U32 g_1587a40;
+U32 g_1587a44;
+U32 g_1587a48;
+U32 g_1587a4c;
+static struct Unk_Init1587a40 {
+    Unk_Init1587a40() {
+        g_1587a40 = 0;
+        g_1587a44 = 150;
+        g_1587a48 = 300;
+        g_1587a4c = 300;
+    }
+} s_init1587a40;
 Unk_SkillStateDesc g_1587a50(sub_0252cd0,"Move",3);
 Unk_SkillStateDesc g_1587a68(sub_0252d10,"Ambush",3);

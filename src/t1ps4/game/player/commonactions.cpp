@@ -398,10 +398,10 @@ Unk_14b8ea0::Unk_14b8ea0(uint32_t transitionName, const BoundFrame* pApRef)
         m_apRef = *pApRef;
 }
 
-// @func 0x00498530 sym=_ZN11Unk_14b7fe0C2EjPK10BoundFramebff
-Unk_14b7fe0::Unk_14b7fe0(uint32_t stateId, const BoundFrame* pApRef, bool b81, float f10, float f14)
+// @func 0x00498530 sym=_ZN11Unk_14b7fe0C2EjPK10BoundFrameiff
+Unk_14b7fe0::Unk_14b7fe0(uint32_t stateId, const BoundFrame* pApRef, int b81, float f10, float f14)
     : m_stateId(stateId), m_layerId(0x7339d08c), m_10(f10), m_14(f14), m_instanceId(g_1156a40),
-      m_hasApRef(pApRef != NULL), m_81(b81)
+      m_hasApRef(pApRef != NULL), m_81((uint8_t)b81)
 {
     if (pApRef)
         m_apRef = *pApRef;

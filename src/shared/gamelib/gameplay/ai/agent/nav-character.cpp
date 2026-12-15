@@ -425,8 +425,10 @@ void* sub_08682c0(const Unk_NavCharacter* p)
 // @func 0x0008682e0
 U32 sub_08682e0(Unk_NavCharacter* p)
 {
-    if (slot<I32>(p, 0x950, 0) <= 0)
-        slot<void>(controller(p, 0x30), 0x128, field<U32>(p, 0x940));
+    const I32 status = slot<I32>(p, 0x950, 0);
+    if (status > 0)
+        return status;
+    slot<void>(controller(p, 0x30), 0x128, field<U32>(p, 0x940));
     return 0;
 }
 
@@ -465,14 +467,16 @@ U32 sub_0868500(const Unk_NavCharacter* p, I32 index)
 // @func 0x000868520
 U32 sub_0868520(Unk_NavCharacter* p, void* anim)
 {
-    if (!slot<U32>(p, 0x928, anim)) {
-        if (auto* data = field<void*>(anim, 0x48)) slot<void>(p, 0xa90, data);
-        if (I32(sub_09f8fa0(anim, 0x41673d06)) <= 0) {
-            slot<void>(p, 0x930, anim);
-            static_cast<Unk_AnimTreeTable*>(sub_09f9660(anim))->AllocateRemapLayers(5);
-            slot<void>(p, 0x938, anim);
-        }
-    }
+    if (U32 status = slot<U32>(p, 0x928, anim))
+        return status;
+    if (auto* data = field<void*>(anim, 0x48))
+        slot<void>(p, 0xa90, data);
+    const I32 status = I32(sub_09f8fa0(anim, 0x41673d06));
+    if (status > 0)
+        return status;
+    slot<void>(p, 0x930, anim);
+    static_cast<Unk_AnimTreeTable*>(sub_09f9660(anim))->AllocateRemapLayers(5);
+    slot<void>(p, 0x938, anim);
     return 0;
 }
 
@@ -2635,9 +2639,9 @@ bool sub_0871d90(const Unk_NavCharacter* p)
 }
 
 // @func 0x000871de0
-U32 sub_0871de0(Character* p)
+bool sub_0871de0(Character* p)
 {
-    if (!g_15207a0[0x1c] || !(field<U8>(p, 0x5f0) & 0x20)) return 0;
+    if (!g_15207a0[0x1c] || !(field<U8>(p, 0x5f0) & 0x20)) return false;
     return p->Character::vf_798();
 }
 

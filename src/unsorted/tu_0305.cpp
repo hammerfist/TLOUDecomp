@@ -199,8 +199,16 @@ void Unk_149b120::vf_38() {}
 void Unk_149b120::vf_40() {}
 
 // @func 0x00275a60 sym=_GLOBAL__sub_I_tu_0305.cpp
-U32 g_1588550=0x0;
-U32 g_1588554=0x96;
-U32 g_1588558=0x12c;
-U32 g_158855c=0x12c;
+U32 g_1588550;
+U32 g_1588554;
+U32 g_1588558;
+U32 g_158855c;
+static struct Unk_Init1588550 {
+    Unk_Init1588550() {
+        g_1588550 = 0;
+        g_1588554 = 150;
+        g_1588558 = 300;
+        g_158855c = 300;
+    }
+} s_init1588550;
 Unk_SkillStateDesc g_1588560(sub_0275830,"DefendFromOpen",3);

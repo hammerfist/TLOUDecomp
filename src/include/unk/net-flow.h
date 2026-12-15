@@ -349,7 +349,8 @@ void sub_031e340(char*,I32,I32);
 extern "C" int sprintf(char*,const char*,...);
 
 #include "unk/ndlib-io.h"
-extern U8 g_1565b20,g_15c3390,g_15c3391,g_15c3392,g_15c2b38,g_15d1a58,g_15eed78[];
+#include "unk/net-menu-host.h"
+extern U8 g_1565b20,g_15c3390,g_15c3391,g_15c3392,g_15c2b38,g_15eed78[];
 extern U32 g_1518510[],g_15195d4,g_15195d8;
 extern I32 g_15c24b0;
 extern U8 *g_15c2df8,*g_15c2e18;

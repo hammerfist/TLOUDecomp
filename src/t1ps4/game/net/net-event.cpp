@@ -2875,7 +2875,7 @@ void NetEventRequestOwnership::vf_20(Unk_NetEventConnection* conn)
     Unk_NetPlayerTracker* player = sub_03f1850(g_15d5d40, field<U32>(0x18));
     if (!object || !player)
         return;
-    if (sub_07e6480(object, player))
+    if (U8(sub_07e6480(object, reinterpret_cast<U64>(player))))
         sub_03da7f0(object, field<U32>(0x18));
     else
         sub_03da900(object, field<U32>(0x18));

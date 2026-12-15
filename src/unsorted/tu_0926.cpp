@@ -17,6 +17,8 @@ struct Unk_16b91c0
         m_00[0] = 0; m_00[1] = 0;
         for (int i = 0; i < 6; ++i)
             m_20[i] = 0;
+        // A compiler-only fence keeps the startup stores from folding into static data.
+        __atomic_signal_fence(__ATOMIC_RELEASE);
     }
 };
 

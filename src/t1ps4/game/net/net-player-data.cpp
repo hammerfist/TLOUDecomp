@@ -161,7 +161,7 @@ void sub_03a6060(PlayerData* p,bool publish)
     if (publish)
         sub_03a5e30(p);
     else
-        p->publishState=0;
+        p->publishState=p->connectState=0;
 }
 
 // @func 0x003a60f0

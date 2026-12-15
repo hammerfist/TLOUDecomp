@@ -110,8 +110,8 @@ Process* sub_0a76ec0(Process* pOwner, const char* pMessage, float timeout)
 }
 
 // NdGameObject (not declared in the project).  Constructor / destructor / Init.
-void NdGameObject_NdGameObject(void* p);                  // 0x7dc050 [DB name]
-void NdGameObject_Destroy(void* p);                        // 0x7dc220 [DB name ~NdGameObject]
+void NdGameObject_NdGameObject(void* p) __asm__("_ZN12NdGameObjectC2Ev");                  // 0x7dc050 [DB name]
+void NdGameObject_Destroy(void* p) __asm__("_ZN12NdGameObjectD2Ev");                        // 0x7dc220 [DB name ~NdGameObject]
 I32  sub_07dcc60(void* p, Unk_ProcessSpawnInfo* pInfo);    // 0x7dcc60 NdGameObject Init [I]
 extern void* g_14ed788[];                                  // vt_14ed788 (ProcessError3d)
 

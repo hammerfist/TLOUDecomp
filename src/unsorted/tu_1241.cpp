@@ -149,8 +149,6 @@ void sub_0aae4a0(uint8_t* pBlock, const void* pSettings)
 // @func 0x00aae4b0 sym=_GLOBAL__sub_I_tu_1241.cpp
 // Static initialiser [V].  It clears every field of the three LUT objects except m_blend and
 // m_14; this is probably an inlined constructor, applied to each object.
-// UNMAPPED in our build: modern clang folds these all-zero stores into .bss, so no initialiser
-// function is emitted (as noted in tu_1262.cpp and tu_1351.cpp).
 static struct Unk_Init1241
 {
     Unk_Init1241()
@@ -164,5 +162,7 @@ static struct Unk_Init1241
             g_179f510[i].m_defaultView = NULL;
             g_179f510[i].m_cbAlloc = NULL;
         }
+        // A compiler-only fence keeps the startup stores from folding into static data.
+        __atomic_signal_fence(__ATOMIC_RELEASE);
     }
 } s_init1241;

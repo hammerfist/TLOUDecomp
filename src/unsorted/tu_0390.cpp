@@ -145,7 +145,7 @@ uint32_t sub_0374930(uint32_t key,uint8_t alpha)
 bool sub_0374ab0(Unk_MenuPalette* p,uint32_t key,const Unk_MenuColor* c)
 {
     auto* entry=sub_0374720(p,key);
-    if (!entry) entry=p->entries; // [V 0x374ad3] missing key updates slot zero
+    if (!entry) return false; // [V 0x374ad3] A miss leaves all entries untouched.
     sub_03746b0(entry,Pack390(c->m[0],c->m[1],c->m[2],c->m[3]));
     return true;
 }

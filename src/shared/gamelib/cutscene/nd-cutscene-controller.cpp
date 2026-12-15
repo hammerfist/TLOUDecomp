@@ -790,6 +790,19 @@ static U32 actorIndex(NdCutsceneController* c, Process* actor)
     return c->m_numActors;
 }
 
+// Both binding and swap-removal leave m_flagsHi and pad_78 on the
+// destination. The first 0x70 bytes are copied as a block, including pad_21.
+// Removing the last actor can assign the record to itself.
+static void copyActorParams(Unk_SsAnimateParams& dst, const Unk_SsAnimateParams& src)
+{
+    __builtin_memmove(&dst, &src, 0x70);
+    dst.m_flags = src.m_flags;
+    dst.field_74 = src.field_74;
+    dst.m_apReference = src.m_apReference;
+    dst.field_e0 = src.field_e0;
+    dst.field_e8 = src.field_e8;
+}
+
 // @func 0x00756740
 void BindActor(NdCutsceneController* c, Process* actor, U32 id, const Unk_SsAnimateParams* params, bool owned)
 {
@@ -799,19 +812,23 @@ void BindActor(NdCutsceneController* c, Process* actor, U32 id, const Unk_SsAnim
     if (add)
         RECON_ASSERT(i < 64, "m_numBindings < kMaxBoundActors", ND_CUTSCENE_CONTROLLER_FILE, "BindActor", 544);
     auto& rec = c->m_actors[i];
-    if (add) (Unk_ProcessHandle&)rec.m_handle = handle(actor);
+    if (add) {
+        rec.m_handle.m_pRec = actor ? actor->m_pHandle : nullptr;
+        rec.m_handle.m_id = actor ? actor->field_8c : 0;
+    }
     rec.m_id = id;
     rec.pad_110[0] = owned;
-    rec.m_params = params ? *params : Unk_SsAnimateParams();
+    copyActorParams(rec.m_params, params ? *params : Unk_SsAnimateParams());
     if (add) ++c->m_numActors;
 }
 static void removeBinding(NdCutsceneController* c, U32 i)
 {
     auto& dst = c->m_actors[i];
     const auto& last = c->m_actors[--c->m_numActors];
-    dst.m_handle = last.m_handle;
+    dst.m_handle.m_id = last.m_handle.m_id;
+    dst.m_handle.m_pRec = last.m_handle.m_pRec;
     dst.m_id = last.m_id;
-    dst.m_params = last.m_params;
+    copyActorParams(dst.m_params, last.m_params);
     dst.pad_110[0] = last.pad_110[0];
 }
 

@@ -257,9 +257,17 @@ bool Unk_1498708::Eval()
 }
 
 // @func 0x00256890 sym=_GLOBAL__sub_I_tu_0285.cpp
-U32 g_1587b30=0x0;
-U32 g_1587b34=0x96;
-U32 g_1587b38=0x12c;
-U32 g_1587b3c=0x12c;
+U32 g_1587b30;
+U32 g_1587b34;
+U32 g_1587b38;
+U32 g_1587b3c;
+static struct Unk_Init1587b30 {
+    Unk_Init1587b30() {
+        g_1587b30 = 0;
+        g_1587b34 = 150;
+        g_1587b38 = 300;
+        g_1587b3c = 300;
+    }
+} s_init1587b30;
 Unk_SkillStateDesc g_1587b40(sub_02560d0,"Move",3);
 Unk_SkillStateDesc g_1587b58(sub_0256120,"Pickup",3);

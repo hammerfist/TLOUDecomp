@@ -27,7 +27,12 @@ void* BehaviorTurnToFace::TypeFactory(void* raw,void* mem)
 BehaviorTurnToFace::BehaviorTurnToFace(const void* raw) : Behavior(kTypeId)
 {
     auto params=new((U8*)this+0x40) Params;
-    if (auto p=BehaviorPunOptional<Params>(raw,m_typeId)) *params=*p;
+    if (auto p=BehaviorPunOptional<Params>(raw,m_typeId)) {
+        params->m_typeId=p->m_typeId;
+        params->field_04=p->field_04;
+        params->field_10=p->field_10;
+        params->field_20=p->field_20;
+    }
 }
 
 
@@ -93,7 +98,7 @@ BehaviorTurnToFace::~BehaviorTurnToFace() {}
 // Compiler-generated deleting destructor.
 
 
-static U32 g_1576fe0[4];
+U32 g_1576fe0[4];
 Unk_TypeRecord g_1576ff0;
 
 

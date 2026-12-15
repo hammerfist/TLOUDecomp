@@ -1022,17 +1022,18 @@ void sub_0aefa80(const Unk_Rect_14d7f10 *pRect, Unk_WindowContext *ctx, uint32_t
 class Unk_Widget_717
 {
 public:
+    // Abstract view [I]. The package bar supplies the six other slots at 0x14ec488.
     virtual Unk_Rect_14d7f10 vf_00() const;               // +0x00 0x6f6680: rect from field_08..14
     virtual void vf_08(const Unk_Rect_14d7f10 &rect);     // +0x08 0x6f66a0: set field_08..14
-    virtual bool vf_10();                                 // +0x10
-    virtual void vf_18();                                 // +0x18
+    virtual bool vf_10() = 0;                             // +0x10
+    virtual void vf_18() = 0;                             // +0x18
     virtual void vf_20();                                 // +0x20 0x6f66c0 (empty)
-    virtual void vf_28();                                 // +0x28
-    virtual void vf_30();                                 // +0x30
+    virtual void vf_28() = 0;                             // +0x28
+    virtual void vf_30() = 0;                             // +0x30
     virtual void vf_38();                                 // +0x38 0x75cd30 (empty)
     virtual void vf_40();                                 // +0x40 0x6f66d0 (empty)
-    virtual void vf_48(Unk_WindowContext *ctx);           // +0x48 draw
-    virtual void vf_50(Unk_Rect_14d7f10 *pParent);        // +0x50 layout
+    virtual void vf_48(Unk_WindowContext *ctx) = 0;       // +0x48 draw
+    virtual void vf_50(Unk_Rect_14d7f10 *pParent) = 0;    // +0x50 layout
     uint32_t field_08, field_0c, field_10, field_14;      // +0x08 [V] rect edges
 };
 void sub_0aefef0(Unk_Widget_717 *self, Unk_WindowContext *ctx, int32_t a, uint32_t b, uint32_t c);

@@ -117,8 +117,7 @@ struct Unk_Binding
     uint32_t        field_00;        // +0x00 [V] 0x7fcccccc (NaN pattern) set by every constructor
     uint32_t        field_04;        // +0x04 [V] 0x7fcccccc
     RigidBodyHandle m_handle;        // +0x08 [V]
-    uint64_t        pad_18;
-    Locator         m_parentSpace;   // +0x20 [V] cached parent locator; [N 'SetParentSpace']
+    alignas(16) Locator m_parentSpace;   // +0x20 [V] cached parent locator; [N 'SetParentSpace']
 
     Unk_Binding();                               // 0xa7b640 identity
     Unk_Binding(RigidBodyHandle handle);         // 0xa7b680

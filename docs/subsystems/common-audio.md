@@ -704,3 +704,17 @@ caller at `0x70a5f0` ignores the result. The address-based thunk compiles and
 objdiff reports `MATCH` for all 12 bytes after mapping the callee to `0x22500`
 (both relocations verified). `sub_0022500` remains unreconstructed; no
 behavioral verification was run.
+
+## Shared-header changes
+
+The link audit consolidated the three address-based declarations in
+`unk/common-audio.h` at 0x1567860, 0x1567864 and 0x1567870 into the existing
+`g_sidVox`, `g_sidVoxMp` and `g_sidVoxIgc` declarations. The definitions in
+`vox.cpp` use zero-initialized storage. The module import check and the count
+at 0x15678b0 establish the 16-element bound for `g_sidVoxIgc`. The unpadded
+name `g_1567860` remains an alias of `g_sidVox` for callers in other units.
+
+The local `unk/audio-725.h` floor and square-root declarations now use
+compiler builtins, consistent with the wrappers in `compat/math.h`. TU 725
+has its own three-argument declaration for `_FSin`, so including the whole
+compatibility header here would introduce a conflicting prototype.

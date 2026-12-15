@@ -86,8 +86,10 @@ void* sub_05f8690(void*, void* memory)
     if (!memory) memory = operator new(0x420);
     auto* p = new (memory) Sync;
     at<const uintptr_t*>(p, 0) = vt_14c6d50 + 2;
-    at<Handle>(p, 0x3e8) = {};
-    at<Handle>(p, 0x3f8) = {};
+    at<Handle>(p, 0x3e8).m_pRec = nullptr;
+    at<Handle>(p, 0x3e8).m_id = 0;
+    at<Handle>(p, 0x3f8).m_pRec = nullptr;
+    at<Handle>(p, 0x3f8).m_id = 0;
     at<uint16_t>(p, 0x410) = 0;
     return p;
 }

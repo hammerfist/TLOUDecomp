@@ -114,7 +114,7 @@ void sub_00eda60(Character* n,float speed){at<float>(n,0x6d8)=sub_00e61e0(moveOf
 void* sub_00eda90(Character* n)
 {
     auto obj=at<void*>(n,0x6f8);
-    return obj?obj:g_1512b50;
+    return obj?obj:g_1520548;
 }
 
 // @func 0x000edab0
@@ -232,11 +232,12 @@ void sub_00f2580(void*,void* cmd,I32 kind,const V* goal,U32 id,float speed)
 }
 
 // @func 0x000f25a0
-void sub_00f25a0(void*,void* cmd,I32 kind,U32 user,U32 id)
+void sub_00f25a0(void*,void* cmd,I32 kind,U32 user,U32 id,float value)
 {
     at<I32>(cmd,0x38)=kind;
     at<U32>(cmd,0x3c)=user;
     at<U32>(cmd,0x40)=id;
+    at<float>(cmd,0x44)=value;
 }
 
 // @func 0x000f25b0
@@ -910,18 +911,26 @@ struct Entry115 {Vec dist;U32 id;U8 pad[60];};
 void sub_00fae40(Entry115* list,I32 count,I32 (*cmp)(const float*,const float*),I32* stack,I32 size)
 {
     auto compare=[cmp](const Entry115& a,const Entry115& b){return cmp((const float*)&a,(const float*)&b);};
-    auto swap=[](Entry115& a,Entry115& b){auto copy=a;a=b;b=copy;};
+    // Records have a stride of 0x50, but only the first 0x44 bytes move.
+    auto copy=[](Entry115& dst,const Entry115& src){__builtin_memmove(&dst,&src,0x44);};
+    auto swap=[copy](Entry115& a,Entry115& b){
+        Entry115 tmp;
+        copy(tmp,a);
+        copy(a,b);
+        copy(b,tmp);
+    };
     I32 lo=0,hi=count-1,top=0;
     for(;;){
         if(hi-lo<7){
             for(int i=lo+1;i<=hi;i++){
-                auto item=list[i];
+                Entry115 item;
+                copy(item,list[i]);
                 int j=i;
                 while(j>0&&compare(list[j-1],item)>0){
-                    list[j]=list[j-1];
+                    copy(list[j],list[j-1]);
                     j--;
                 }
-                list[j]=item;
+                copy(list[j],item);
             }
             if(!top)break;
             hi=stack[top--];
@@ -932,7 +941,8 @@ void sub_00fae40(Entry115* list,I32 count,I32 (*cmp)(const float*,const float*),
         if(compare(list[lo],list[hi])>0)swap(list[lo],list[hi]);
         if(compare(list[lo+1],list[hi])>0)swap(list[lo+1],list[hi]);
         if(compare(list[lo],list[lo+1])>0)swap(list[lo],list[lo+1]);
-        auto pivot=list[lo+1];
+        Entry115 pivot;
+        copy(pivot,list[lo+1]);
         int i=lo+1,j=hi;
         for(;;){
             do{++i;}while(i<=j&&compare(list[i],pivot)<0);
@@ -940,8 +950,8 @@ void sub_00fae40(Entry115* list,I32 count,I32 (*cmp)(const float*,const float*),
             if(j<i)break;
             swap(list[i],list[j]);
         }
-        list[lo+1]=list[j];
-        list[j]=pivot;
+        copy(list[lo+1],list[j]);
+        copy(list[j],pivot);
         RECON_ASSERT(top+2<=size,"jstack <= (I32)bufferSize","../../shared/src\\corelib/util/bigsort.h","QuickSort",0x4f);
         if(hi-i+1>=j-lo){
             stack[++top]=i;
@@ -1556,20 +1566,25 @@ void sub_00f45f0(Character* n)
 V* sub_00f50c0(V* out,Character* n,const V* goal,const V* axis)
 {
     auto& dir=vec(n,0x7b0);
-    dir+=(axis->m-dir)*fill(3*GetProcessDeltaTime());
+    auto weight=fill(3*GetProcessDeltaTime());
+    dir+=(axis->m-dir)*weight;
     auto& point=vec(n,0x7c0);
     auto& velocity=vec(n,0x7d0);
-    Vec offset=point-goal->m;
+    Vec target=goal->m;
+    Vec offset=point-target;
     float dt=GetProcessDeltaTime(),x=dt*20;
     Vec decay=fill(1/(1+x+x*(x*0.48f)+x*(x*(x*0.235f))));
     Vec step=(velocity+offset*fill(20))*fill(dt);
     velocity=(velocity-step*fill(20))*decay;
-    out->m=goal->m+(offset+step)*decay;
-    float projection=dot(dir,out->m-goal->m);
+    out->m=(target+(offset+step)*decay)+zero();
+    Vec direction=dir;
+    float projection=dot(direction,out->m-goal->m);
     if(__builtin_fabsf(projection)>0.25f){
         velocity=zero();
-        out->m=goal->m+dir*fill(clamp(projection,-0.25f,0.25f));
+        projection=clamp(projection,-0.25f,0.25f);
     }
+    // Project every step onto the axis, including points already inside the limit.
+    out->m=direction*fill(projection)+goal->m;
     point=out->m;
     return out;
 }
@@ -1632,7 +1647,8 @@ void sub_00f3ca0(Character* n)
 V* sub_00f5270(V* out,Character* n,const V* previous,const V* proposed)
 {
     *out=*proposed;
-    auto goal=_mm_blend_ps(proposed->m,vec(n,0x770),2);
+    auto reference=vec(n,0x770);
+    auto goal=_mm_blend_ps(proposed->m,reference,2);
     auto corrected=goal;
     if(!(flags(n)&0x40)&&at<void*>(n,0x758)){
         V smooth,point(goal);
@@ -1640,21 +1656,22 @@ V* sub_00f5270(V* out,Character* n,const V* previous,const V* proposed)
         corrected=_mm_blend_ps(proposed->m,smooth.m,2);
     }else{
         vec(n,0x7b0)=vec(n,0x780);
-        vec(n,0x7c0)=goal;
+        vec(n,0x7c0)=reference;
     }
     if(g_15207a0[0xa0])corrected=goal;
     if(at<void*>(n,0x758)){
         if(flags(n)&0x40)out->m=_mm_blend_ps(proposed->m,corrected,2);
         else{
             Vec delta=corrected-previous->m;
-            float limit=length(proposed->m-previous->m);
-            if(limit<0.01f)limit=0.01f;
-            float distance=length(delta);
-            out->m=previous->m+unit(delta,zero())*fill(distance<limit?distance:limit);
+            Vec change=proposed->m-previous->m;
+            Vec limit=_mm_max_ps(UnkV_SafeSqrt(UnkV_Dot3(change,change)),fill(0.01f));
+            Vec distance=UnkV_SafeSqrt(UnkV_Dot3(delta,delta));
+            out->m=previous->m+_mm_min_ps(distance,limit)*unit(delta,zero());
         }
         at<float>(n,0x750)=0;
     }else if(flags(n)&0x20){
-        out->m=previous->m+_mm_setr_ps(0,-at<float>(n,0x748)*GetProcessDeltaTime(),0,0);
+        float drop=-at<float>(n,0x748)*GetProcessDeltaTime();
+        out->m=previous->m+_mm_setr_ps(0,drop,0,drop);
         at<float>(n,0x750)+=GetProcessDeltaTime();
     }
     return out;
@@ -1776,6 +1793,8 @@ Unk_ScriptValue sub_00fa4a0(int argc,Unk_ScriptValue* argv,const void* self)
     return Unk_SV(0);
 }
 
+
+U32 g_1575678;
 
 // @func 0x000fb5d0
 void sub_00fb5d0()
@@ -2356,17 +2375,27 @@ void sub_00f5d10(Character* n,void* out)
         auto pos=frame.GetLocatorWs().m_pos;
         sub_00fd340(g_1575e50,(U8*)out+0x30,n,&pos,at<float>(cfg,0x5c));
         if(g_1575e50[0x20]&&at<U8>(out,0xd41))frame.GetLocatorWs();
-    }else at<U32>(out,0x930)=0;
+    }else at<U64>(out,0x930)=0;
     at<V>(out,0x940)=frame.GetLocatorWs().m_pos;
-    auto direction=norm(xz(forward(frame.GetLocatorWs().m_rot.m)));
+    // These horizontal vectors use the unguarded reciprocal square root.
+    auto horizontal=[](__m128 v){
+        v=xz(v);
+        return _mm_mul_ps(v,UnkV_RsqrtNR(UnkV_Dot3(v,v)));
+    };
+    auto direction=horizontal(forward(frame.GetLocatorWs().m_rot.m));
     vec(out,0x950)=direction;
-    vec(out,0x960)=_mm_setr_ps(direction[2],0,-direction[0],0);
-    auto heading=norm(xz(sub_00e5180(&at<float>(move,0xf8)).m));
+    auto perpendicular=[](__m128 v){
+        auto x=_mm_permute_ps(v,0);
+        auto y=_mm_permute_ps(v,0x54);
+        return _mm_unpackhi_ps(_mm_blend_ps(v,_mm_sub_ps(_mm_setzero_ps(),x),8),y);
+    };
+    vec(out,0x960)=perpendicular(direction);
+    auto heading=horizontal(sub_00e5180(&at<float>(move,0xf8)).m);
     vec(out,0x970)=heading;
     float speed=at<float>(move,0xfc);
     at<float>(out,0xa18)=speed;
     at<float>(out,0xa1c)=sub_00e6210(move,speed)?0:speed;
-    vec(out,0x980)=_mm_setr_ps(heading[2],0,-heading[0],0);
+    vec(out,0x980)=perpendicular(vec(out,0x970));
     at<Unk_NavPoly*>(out,0x20)=sub_08991d0(&at<NavPolyHandle>(n,0x868));
     float step=at<float>(move,0xa0);
     vec(out,0x990)=fill(step);
@@ -2376,14 +2405,14 @@ void sub_00f5d10(Character* n,void* out)
         at<const Unk_CatmullRom*>(out,0x18)=spline;
         if(!(at<U8>(move,0x184)&1)&&!at<U8>(cfg,0))
             tracker(n)->sub_07c6630((U8*)out+0x940);
-        auto arc=tracker(n)->sub_07c61c0();
-        at<float>(out,0xa10)=arc;
+        at<float>(out,0xa10)=tracker(n)->sub_07c61c0();
         at<V>(out,0x9b0)=tracker(n)->GetCurrentPoint();
-        vec(out,0x9c0)=norm(xz(tracker(n)->GetCurrentTangent().m));
-        at<float>(out,0xa14)=arc+step;
-        tracker(n)->sub_07c4da0(arc+step);
+        vec(out,0x9c0)=horizontal(tracker(n)->GetCurrentTangent().m);
+        auto next=step+at<float>(out,0xa10);
+        at<float>(out,0xa14)=next;
+        tracker(n)->sub_07c4da0(next);
         at<V>(out,0x9d0)=tracker(n)->GetCurrentPoint();
-        vec(out,0x9e0)=norm(xz(tracker(n)->GetCurrentTangent().m));
+        vec(out,0x9e0)=horizontal(tracker(n)->GetCurrentTangent().m);
         float distance=length(xz(vec(out,0x9b0)-vec(out,0x940)));
         vec(out,0xa00)=fill(distance);
         float look=at<float>(cfg,0x2c);
@@ -2392,7 +2421,7 @@ void sub_00f5d10(Character* n,void* out)
             float blend=clamp((distance-range)/-range,0,1);
             look=look*(1-blend)+blend*at<float>(cfg,0x28);
         }
-        float goal=arc+look;
+        float goal=look+at<float>(out,0xa10);
         I32 hint=at<I32>(tracker(n),0x48);
         auto p=sub_0787200(spline,&hint,goal);
         at<V>(out,0x9f0)=sub_0786340(spline,p.m_segment,p.m_t);

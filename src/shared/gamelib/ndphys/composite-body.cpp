@@ -294,18 +294,26 @@ void sub_091a680() {}
 static Unk_ProcessHandle g_16cea80[256];
 static RigidBodyHandle g_16cfa80[256];
 static RigidBodyHandle g_16d0a80[2048];
-static U64 g_16d8a80, g_16d8a90;
+static U64 g_16d8a80;
+static U64 g_16d8a90 __attribute__((used));  // Cleared at 0x923820.
 static U32 g_16d8aa0, g_16d8aa4, g_16d8aa8;
 
 // @func 0x00923790
 void sub_0923790()
 {
-    for (auto& h : g_16cea80)
-        h = {};
-    for (auto& h : g_16cfa80)
-        h = RigidBodyHandle();
-    for (auto& h : g_16d0a80)
-        h = RigidBodyHandle();
+    // Each loop clears only the pointer and id at +0 and +8.
+    for (auto& h : g_16cea80) {
+        h.m_pRec = nullptr;
+        h.m_id = 0;
+    }
+    for (auto& h : g_16cfa80) {
+        h.m_pBody = nullptr;
+        h.m_id = 0;
+    }
+    for (auto& h : g_16d0a80) {
+        h.m_pBody = nullptr;
+        h.m_id = 0;
+    }
     __atomic_exchange_n(&g_16d8a80, 0, __ATOMIC_SEQ_CST);
     g_16d8a90 = 0;
 }

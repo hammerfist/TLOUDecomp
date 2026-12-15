@@ -247,9 +247,17 @@ bool Unk_1496e90::Eval()
 }
 
 // @func 0x002435f0 sym=_GLOBAL__sub_I_tu_0269.cpp
-U32 g_1587560=0x0;
-U32 g_1587564=0x96;
-U32 g_1587568=0x12c;
-U32 g_158756c=0x12c;
+U32 g_1587560;
+U32 g_1587564;
+U32 g_1587568;
+U32 g_158756c;
+static struct Unk_Init1587560 {
+    Unk_Init1587560() {
+        g_1587560 = 0;
+        g_1587564 = 150;
+        g_1587568 = 300;
+        g_158756c = 300;
+    }
+} s_init1587560;
 Unk_SkillStateDesc g_1587570(sub_0243260,"Throw",3);
 Unk_SkillStateDesc g_1587588(sub_02432a0,"DrawGrenade",3);

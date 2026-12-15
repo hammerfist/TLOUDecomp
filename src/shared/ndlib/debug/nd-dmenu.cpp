@@ -755,7 +755,7 @@ void sub_0a2ab20(Item* it,const char* prefix) {
 template<class T> struct Ramp1158 { T step,base; int start; };
 
 // @func 0x00a2ac90
-void sub_0a2ac90(Ramp1158<int>* r) { *r={}; }
+void sub_0a2ac90(Ramp1158<int>* r) { r->start=0; r->step=0; }
 
 // @func 0x00a2aca0
 void sub_0a2aca0(Ramp1158<int>* r,int step,int base,const int* frame) {
@@ -771,7 +771,7 @@ int sub_0a2acb0(Ramp1158<int>* r,const int* frame) {
 }
 
 // @func 0x00a2ad10
-void sub_0a2ad10(Ramp1158<float>* r) { *r={}; }
+void sub_0a2ad10(Ramp1158<float>* r) { r->start=0; r->step=0.f; }
 
 // @func 0x00a2ad20
 void sub_0a2ad20(Ramp1158<float>* r,float step,float base,const int* frame) {
@@ -810,7 +810,13 @@ void sub_0a2ae00(Item* it,const char* name,Callback cb,I32 digits,const char* fm
 
 // @func 0x00a2aed0
 void sub_0a2aed0(Item* it,const char* name,I32* value,const Unk_DMenuIntPair* range,const Unk_DMenuIntPair* steps) {
-    sub_0a2ae00(it,name,sub_0a29e90,7,"%d",value,0);
+    // This overload does not write the callback argument at +0x48.
+    sub_0a2ad90(it,2,name,7,"%d");
+    at<void**>(it,0)=vt_14ebe38+2;
+    at<Callback>(it,0x98)=sub_0a29e90;
+    at<U64>(it,0xa0)=0;
+    sub_0a2ac90(&at<Ramp1158<int>>(it,0xb8));
+    it->m_data=U64(value);
     int lo=at<int>(it,0xa8)=range->m_0;
     int hi=at<int>(it,0xac)=range->m_1;
     int span=hi-lo;
@@ -1298,7 +1304,7 @@ void sub_0a2d900(Menu* m,const char* name,U64 a,U64 b) {
     at<int>(m,0x8c)=b;
     at<int>(m,0x90)=a;
     at<bool>(m,0x94)=false;
-    memset((U8*)m+0x98,0,20);
+    memset((U8*)m+0x98,0,24);
 }
 static void unlinkItem(Menu* m,Item*& link,int i) {
     Item* it=link;
@@ -1545,7 +1551,7 @@ void sub_0a2f440(void* host,const char* name,U64 mode,U64 flags) {
     memset((U8*)host+0x88,0,32);
     at<bool>(host,0xa8)=false;
     at<bool>(host,0xa9)=true;
-    memset((U8*)host+0xac,0,17);
+    memset((U8*)host+0xac,0,21);  // Overlapping clears end at +0xc0 inclusive.
     at<int>(host,0xc4)=mode;
     at<int>(host,0x2d0)=at<int>(host,0x2d4)=0;
 }

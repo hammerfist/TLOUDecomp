@@ -47,9 +47,12 @@ extern Unk_PackageListener* g_173f590;
 class Unk_HudLoader
 {
 public:
-    virtual void vf_00();
-    virtual void vf_08();
-    virtual void Load(void* pData);          // slot 2
+    struct Slots {
+        void* pad_00[2];
+        void (*Load)(Unk_HudLoader*, void*); // +0x10
+    };
+    const Slots* slots;
+    void Load(void* data) { slots->Load(this, data); }
 };
 extern Unk_HudLoader g_15ff120;              // two loaders: +0 and +0x5f0
 void* LookupPointerOrDefault(uint32_t id, void* def);   // 0xbc4cb0

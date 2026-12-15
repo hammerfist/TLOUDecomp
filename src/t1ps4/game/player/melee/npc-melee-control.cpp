@@ -613,7 +613,8 @@ float Unk_14c5220::sub_05c6c10()
 #include "unk/camera.h"
 #include "unk/startup.h"
 
-bool sub_074e010(Unk_CameraManager*, const Unk_CameraConfig**);
+struct CameraControl;
+CameraControl* sub_074e010(Unk_CameraManager*, const Unk_CameraConfig**);
 bool sub_05ae6d0(Process*, Process*);
 void* sub_05dfce0(Process*, Process*);
 void sub_00c9870(Unk_NpcManager*, Character*);

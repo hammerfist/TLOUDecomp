@@ -508,7 +508,10 @@ V sub_02a5400(void* p) {
 }
 
 // @func 0x002a54e0
-V sub_02a54e0(void* p) { return correction(p); }
+V sub_02a54e0(void* p) {
+    // The accumulator starts at positive zero. The final addition affects signed zero.
+    return _mm_add_ps(correction(p).m, _mm_setzero_ps());
+}
 
 // @func 0x002a5c70
 void* sub_02a5c70(void*,void*) { return nullptr; }
@@ -568,7 +571,8 @@ void sub_02a6880(void*) {}
 
 // @func 0x002a6890
 void sub_02a6890(void* p,bool save) {
-    if (save) { flag(p,0x1ed5)=flag(p,0x1ed4); flag(p,0x1ed4)=0; }
+    if (save) flag(p,0x1ed5)=flag(p,0x1ed4);
+    flag(p,0x1ed4)=0;
 }
 
 // @func 0x002a68b0

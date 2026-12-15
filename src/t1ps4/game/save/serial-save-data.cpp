@@ -513,10 +513,11 @@ void sub_06d1de0()
 {
 }
 
-// @func 0x006d1df0 sym=_GLOBAL__sub_I_serial-save-data.cpp
+// @func 0x006d1df0 sym=_GLOBAL__sub_I_serial_save_data.cpp
 // Static initialiser: clears the 4-byte g_16107e4 (UNRESOLVED: its type; it has no other
 // reference, accessed rip-relative: internal) and constructs g_16107e8.
-static U32 s_16107e4;
+// Preserve the startup write even though the game never reads this word.
+static volatile U32 s_16107e4;
 static struct Unk_Init688
 {
     Unk_Init688() { s_16107e4 = 0; }

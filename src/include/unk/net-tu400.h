@@ -5,7 +5,7 @@
 #include <string.h>
 struct Unk_NetReservation {
     char name[36];
-    bool occupied;
+    U8 occupied;
     U8 pad[11];
     U32 group;
     float expiry;

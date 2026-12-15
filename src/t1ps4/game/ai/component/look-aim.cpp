@@ -67,6 +67,12 @@ static Unk_Vec4 s_157de90(_mm_set1_ps(1.4f));
 // 0x157dea0: the "no answer" result (default constructed).
 Unk_BuddyLookAimResult g_157dea0;
 
+// A compiler-only fence keeps the startup stores from folding into static data.
+static struct Unk_Init1ab9c0
+{
+    Unk_Init1ab9c0() { __atomic_signal_fence(__ATOMIC_RELEASE); }
+} s_retainStartup;
+
 // ---------------------------------------------------------------------------
 // Inline helpers (operation for operation as inlined in the image).
 // ---------------------------------------------------------------------------

@@ -2685,11 +2685,11 @@ uint32_t sub_0b2d5d0(void** ppQueue)
 }
 
 // @func 0x00b2d5e0
-// Clears 0x79 bytes (called on g_1a39080 and g_1a39100 [V 0xb3b353]).  INFERRED: a memset of
-// an object whose size the code does not show.
+// Two pairs of overlapping stores [V]. The seven bytes at +0x39..+0x3f are untouched.
 void sub_0b2d5e0(void* p)
 {
-    memset(p, 0, 0x79);
+    memset(p, 0, 0x39);
+    memset((unsigned char*)p + 0x40, 0, 0x39);
 }
 
 // One command-buffer range: begin, current, end [V 0xb2d62f..0xb2d64e].

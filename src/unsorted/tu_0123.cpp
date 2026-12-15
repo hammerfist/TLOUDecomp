@@ -41,10 +41,14 @@ void BehaviorInfectedListen::vf_50(Unk_Npc* n)
 {
     auto self=m_pNpc;
     Behavior::vf_50(self);
-    flags=0;
+    flags&=~3;
     auto& frame=at<BoundFrame>(self,0xd0);
     auto origin=frame.GetLocatorWs().m_pos;
-    pos.m=origin.m+UnkQ_Rotate(frame.GetLocatorWs().m_rot.m,_mm_setr_ps(0,0,1,0));
+    auto q=frame.GetLocatorWs().m_rot.m;
+    auto x=UnkV_Splat0(q),y=UnkV_Splat1(q),z=UnkV_Splat2(q),w=UnkV_Splat3(q);
+    auto xz=_mm_unpackhi_ps(x*z+w*y,_mm_setzero_ps()-(x*x+y*y));
+    auto forward=_mm_unpackhi_ps(xz,y*z-w*x);
+    pos.m=origin.m+((forward+forward)+_mm_setr_ps(0,0,1,0));
     if (auto target=sub_0136ea0(self,true)) {
         flags|=2;
         pos=sub_020b6c0(target,sub_020cc60(target));
@@ -52,7 +56,7 @@ void BehaviorInfectedListen::vf_50(Unk_Npc* n)
             Unk_BoxedValue who={at<U32>(n,0xa8),0,3},empty[3]={};
             sub_0777390(&g_1642b90,0xaa65cb63,&who,&empty[0],&empty[1],&empty[2]);
         }
-    } else if (params.field_29) pos.m=_mm_loadu_ps(params.m_pos.v);
+    } else if (at<U8>(&params,0x29)) pos.m=_mm_loadu_ps(params.m_pos.v);
     m_fsm.SetupNextState(&g_1576598,nullptr,0);
 }
 
@@ -300,7 +304,7 @@ BehaviorInfectedListen::Pause::~Pause() {}
 // Compiler-generated deleting destructor
 
 Unk_TypeRecord g_1576508;
-static U32 g_15764f8[4];
+U32 g_15764f8[4];
 
 // @func 0x00109f40 sym=_GLOBAL__sub_I_tu_0123.cpp
 static struct Unk_Init123 {

@@ -34,10 +34,12 @@ struct Unk_JpegEncEncodeParam {    // 0x30 bytes [V 0xc5095a..0xc50997]
 
 typedef void* Unk_JpegEncHandle;
 
+extern "C" {
 int32_t sceJpegEncQueryMemorySize(const Unk_JpegEncCreateParam* pParam);   // >= 0: bytes
 int32_t sceJpegEncCreate(const Unk_JpegEncCreateParam* pParam, void* pMemory, uint32_t size,
                          Unk_JpegEncHandle* pHandle);
 int32_t sceJpegEncEncode(Unk_JpegEncHandle handle, const Unk_JpegEncEncodeParam* pParam,
                          void* pOutInfo);                                   // >= 0: bytes written
 int32_t sceJpegEncDelete(Unk_JpegEncHandle handle);
+} // extern "C"
 // ---- end render-44 ----

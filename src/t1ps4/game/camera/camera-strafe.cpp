@@ -422,14 +422,18 @@ U32 sub_0291610(void* p)
 ProbeFilter sub_02916c0(void* p)
 {
     auto* player=GetPlayer(indexAt(p,0xf0));
-    ProbeFilter f={0x17aa1e,0x2000,{},0};
+    U64 mask=0x17aa1e;
     Process *attachment=nullptr,*target=nullptr;
     if (player) {
-        if (slot<bool>(player,0xb50)||slot<bool>(player,0xb78)) f.mask=0x17aa1a;
+        if (slot<bool>(player,0xb50)||slot<bool>(player,0xb78)) mask=0x17aa1a;
         if (slot<Process*>(player,0x9b0)) attachment=slot<Process*>(player,0x9b0);
         if (sub_04a0870((Process*)player) && ref(player,0x1180)) target=slot<Process*>(ref(player,0x1180),0x88);
     }
+    ProbeFilter f;
+    f.mask=mask;
+    f.flags=0x2000;
     assign(&f,0x10,attachment ? attachment : target);
+    f.extra=0;
     return f;
 }
 
@@ -586,6 +590,7 @@ void sub_028fa90(void*,void* probes,void* group)
 {
     float best=1,score=0;
     scalar(group,0x28)=best;
+    scalar(group,0x2c)=score;
     if (indexAt(group,4)<=0) return;
     float center=scalar(group,0xc);
     auto* debug=ref(group,0x30);

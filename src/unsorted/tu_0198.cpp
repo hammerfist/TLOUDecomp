@@ -383,7 +383,7 @@ bool Unk_14942b0::vf_120() { return phase>.9f; }
 bool Unk_14942b0::vf_128()
 {
     if (changed) return false;
-    return direction<=0 ? phase<.9f : phase>=.9f;
+    return direction<=1.17549435e-38f ? phase<.9f : phase>=.9f;
 }
 
 // @func 0x00193c30

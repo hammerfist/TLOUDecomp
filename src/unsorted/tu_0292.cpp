@@ -204,8 +204,16 @@ void Unk_14998e8::vf_38() {}
 void Unk_14998e8::vf_40() {}
 
 // @func 0x00264010 sym=_GLOBAL__sub_I_tu_0292.cpp
-U32 g_1587f68=0x0;
-U32 g_1587f6c=0x96;
-U32 g_1587f70=0x12c;
-U32 g_1587f74=0x12c;
+U32 g_1587f68;
+U32 g_1587f6c;
+U32 g_1587f70;
+U32 g_1587f74;
+static struct Unk_Init1587f68 {
+    Unk_Init1587f68() {
+        g_1587f68 = 0;
+        g_1587f6c = 150;
+        g_1587f70 = 300;
+        g_1587f74 = 300;
+    }
+} s_init1587f68;
 Unk_SkillStateDesc g_1587f78(sub_02639c0,"Throw",3);

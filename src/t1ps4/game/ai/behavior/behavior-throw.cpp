@@ -264,7 +264,7 @@ struct Unk_AiTimes
     I32 a, b, c, d;
     Unk_AiTimes(I32 a_, I32 b_, I32 c_, I32 d_) : a(a_), b(b_), c(c_), d(d_) {}
 };
-static Unk_AiTimes s_aiTimes(0, 150, 300, 300);
+Unk_AiTimes g_15771b8(0, 150, 300, 300);
 
 static void RegisterTypes()
 {
@@ -275,5 +275,5 @@ static void RegisterTypes()
 }
 
 // @func 0x00112900 sym=_GLOBAL__sub_I_behavior_throw.cpp
-// Static initialiser: s_aiTimes and the BehaviorThrow type record (parent "Behavior").
+// Static initialiser: g_15771b8 and the BehaviorThrow type record (parent "Behavior").
 static struct Unk_Init141 { Unk_Init141() { RegisterTypes(); } } s_init141;

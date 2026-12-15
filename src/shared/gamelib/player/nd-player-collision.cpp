@@ -306,7 +306,7 @@ void sub_07f8990(Unk_NdPlayerCollision* self)
 // m_groundPos while m_43c is set (asserted finite, line 0x122), else fallback.  No callers.
 Unk_Vec4 Unk_NdPlayerCollision::GetGroundPos(const Unk_Vec4& fallback) const
 {
-    if (m_43c) {
+    if (reinterpret_cast<const uint8_t&>(m_43c) != 0) {
         RECON_ASSERT(IsFinite3(m_groundPos.m), "IsFinite(m_groundPos)", ND_PLAYER_COLLISION_FILE,
                      "GetGroundPos", 0x122);
         return m_groundPos;

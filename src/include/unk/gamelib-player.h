@@ -50,7 +50,8 @@ enum
 class Unk_MoveAction : public Unk_MoveActionLink
 {
 public:
-    virtual ~Unk_MoveAction();                                        // +0x00 / +0x08 [V 0x7f3ea1 slot 0]
+    // [I] No base cleanup. Derived destructors return immediately [V 0x49a690, 0x571d90, 0x5732a0].
+    virtual ~Unk_MoveAction() = default;                              // +0x00 / +0x08 [V 0x7f3ea1 slot 0]
     virtual void        vf_10(void* pOwner);                          // +0x10 start (state 0 -> 1) [V 0x7f3fe6]
     virtual void        vf_18(void* pOwner);                          // +0x18 stop (on removal of a started action) [V 0x7f3e60]
     virtual void        vf_20();                                      // +0x20 not called here (UNRESOLVED)

@@ -74,7 +74,11 @@ Unk_CoverEdge::Unk_CoverEdge()
 Unk_CoverEdge::Unk_CoverEdge(const Unk_CoverRef& ref)
 {
     m_valid = true;
-    m_ref = ref;
+    // Copy the handle fields and geometry, leaving the two padding gaps intact.
+    m_ref.m_handle.m_id = ref.m_handle.m_id;
+    m_ref.m_handle.m_pBody = ref.m_handle.m_pBody;
+    m_ref.m_point = ref.m_point;
+    m_ref.m_pCover = ref.m_pCover;
     field_00 = 0;
     __m128 n = Unk_ClearY(sub_00e2590(&ref).m);
     m_normal = UnkV_NormalizeOr(n, UnkV_Dot3(n, n), _mm_setr_ps(0.0f, 0.0f, 1.0f, 0.0f));

@@ -716,7 +716,7 @@ void sub_03943a0(void*,U32) {}
 // @func 0x003943b0
 void sub_03943b0(CommandPlayer* p,U32 src,U32 dest)
 {
-    if (at<bool>(p,0x144))
+    if (at<U8>(p,0x144))
         joint(p,p->fields[0]+dest) = joint(p,p->fields[0]+src);
 }
 
@@ -729,9 +729,10 @@ void sub_0394410(CommandPlayer* p)
 // @func 0x00394470
 void sub_0394470(Unk_NetAnimCmdPlayer* p)
 {
-    if (at<bool>(p,0x144))
+    if (at<U8>(p,0x144))
         p->m_stop = true;
-    at<bool>(p,0x144) = true;
+    else
+        at<U8>(p,0x144) = 1;
 }
 
 // @func 0x00394490

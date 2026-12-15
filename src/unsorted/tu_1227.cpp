@@ -61,15 +61,23 @@ Event* sub_0a856a0(Ring* r) {
 
 // @func 0x00a856d0
 Event* sub_0a856d0(Ring* r,Event* entry) {
-    if (entry==sub_0a85680(r)) return nullptr;
-    return entry==r->base?r->base+r->count-1:entry-1;
+    const auto index = entry - r->base;
+    if (r->count == r->capacity) {
+        if (uint64_t(index) == r->next) return nullptr;
+        return r->base + (index > 0 ? index - 1 : index - 1 + r->count);
+    }
+    return index > 0 ? r->base + (index - 1) : nullptr;
 }
 
 // @func 0x00a85730
 Event* sub_0a85730(Ring* r,Event* entry) {
-    if (entry==sub_0a856a0(r)) return nullptr;
-    if (entry+1<r->base+r->count) return entry+1;
-    return r->count==r->capacity?r->base:nullptr;
+    const uint64_t index = entry - r->base;
+    if (r->count == r->capacity) {
+        const uint64_t last = (r->next ? r->next : r->count) - 1;
+        if (index == last) return nullptr;
+        return r->base + (index + 1 < r->count ? index + 1 : index + 1 - r->count);
+    }
+    return index + 1 < r->count ? r->base + (index + 1) : nullptr;
 }
 
 // @func 0x00a85800

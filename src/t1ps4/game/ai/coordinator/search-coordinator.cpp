@@ -1,3 +1,4 @@
+#include <math.h>
 // TU 235, game/ai/coordinator, 0x1d6d90..0x1dda00, 75 functions. pending4.
 
 #include "unk/ai-search-coord-235.h"
@@ -632,7 +633,7 @@ bool sub_01da330(Group*,const Locator* origin,const V* point,float angle,float r
     Vec local=UnkQ_InvRotate(origin->m_rot.m,point->m-origin->m_pos.m);
     float sq=UnkV_Dot3(local,local)[0];
     float forward=sq>1.e-30f?local[2]/__builtin_sqrtf(sq):0;
-    return !(__builtin_cosf(angle*.017453292f)>forward)&&!(sq>radius*radius);
+    return !(cosf(angle*.017453292f)>forward)&&!(sq>radius*radius);
 }
 
 
@@ -662,7 +663,7 @@ void sub_01d6d90(Group* g)
     __builtin_memset((U8*)g+0x51a0,0,20);
     at<I32>(g,0x51b8)=at<I32>(g,0x51bc)=at<I32>(g,0x51c0)=0;
     __builtin_memset((U8*)g+0x51c8,0,32);
-    at<I32>(g,0x51e8)=-1;
+    at<U32>(g,0x51e8)=g_151a1c8;
     at<I32>(g,0x5230)=0;
     at<I32>(g,0x5234)=-1;
     for(I32 off=0x5240;off<0x68c0;off+=0x120){
@@ -670,7 +671,7 @@ void sub_01d6d90(Group* g)
         at<I32>(g,off+0x78)=-1;
         zoneCtor235((U8*)g+off+0x80);
         at<I32>(g,off+0x74)=0;
-        at<I32>(g,off+0x78)=-1;
+        at<U32>(g,off+0x78)=g_151a1c8;
         zoneReset235((U8*)g+off+0x80);
         __builtin_memset((U8*)g+off+0x110,0,9);
         __builtin_memset((U8*)g+off,0,20);
@@ -692,7 +693,8 @@ void sub_01d6d90(Group* g)
         clear(g,off+0x30);
         __builtin_memset((U8*)g+off+0x24,0,10);
     }
-    at<I32>(g,0x6cc4)=at<I32>(g,0x6ccc)=at<I32>(g,0x6cd4)=0;
+    at<I32>(g,0x6cc4)=at<I32>(g,0x6cc8)=0;
+    at<I32>(g,0x6ccc)=at<I32>(g,0x6cd4)=0;
 }
 
 static void start235(Group* g,bool flag,bool setBit)

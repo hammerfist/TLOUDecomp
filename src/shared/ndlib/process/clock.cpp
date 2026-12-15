@@ -26,8 +26,7 @@ ND_TU_STATIC_HELPERS(sub_0a74980, sub_0a74a40)
 static const char s_file[] = "c:/perforce/discbot02/t1ps4final-1.11/shared/src/ndlib/process/clock.cpp";
 
 // settings.cpp (TU 1377): registers a float variable with a default value.
-// INFERRED role; the result is not used here.
-void* sub_0bcbaa0(void* pVar, const float* pDefault);   // 0xbcbaa0
+void sub_0bcbaa0(float* pVar, const float* pDefault);   // 0xbcbaa0
 
 static const float kTicksPerSecond = 300.0f;
 
@@ -74,7 +73,7 @@ Clock::Clock(const I32& startFrame, bool noSetting)
         m_timeScale = 1.0f;
     } else {
         float def = 1.0f;
-        sub_0bcbaa0(this, &def);
+        sub_0bcbaa0(&m_timeScale, &def);
     }
     field_38 = NULL;
     field_40 = 0;
@@ -100,7 +99,7 @@ Clock::Clock(bool noSetting)
         m_timeScale = 1.0f;
     } else {
         float def = 1.0f;
-        sub_0bcbaa0(this, &def);
+        sub_0bcbaa0(&m_timeScale, &def);
     }
     field_38 = NULL;
     field_40 = 0;
@@ -123,7 +122,7 @@ Clock::Clock()
     field_2c = 0;
     field_30 = 0;
     float def = 1.0f;
-    sub_0bcbaa0(this, &def);
+    sub_0bcbaa0(&m_timeScale, &def);
     field_38 = NULL;
     field_40 = 0;
 }
@@ -145,7 +144,7 @@ Clock::Clock(void* p38, U32 a40)
     field_2c = 0;
     field_30 = 0;
     float def = 1.0f;
-    sub_0bcbaa0(this, &def);
+    sub_0bcbaa0(&m_timeScale, &def);
     field_38 = p38;
     field_40 = a40;
 }

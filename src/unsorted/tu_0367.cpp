@@ -27,19 +27,21 @@ public:
         static Unk_ProcessStateObj* StateFactory(const Unk_StateRecord*,void*);
     };
 
-    struct Job {
+    struct alignas(16) Job {
         U8 bytes[0xd0];
         Job() { sub_0936f00((Unk_CastJob*)bytes); }
         ~Job() { sub_0927c10((Unk_CastJob*)bytes); }
     } job;
-    Unk_ProcessHandle owner;
+    struct OwnerHandle : Unk_ProcessHandle {
+        OwnerHandle() { m_pRec=nullptr; m_id=0; }
+    } owner;
     bool enabled, busy;
     U8 pad222[2];
     float range,offset,scale;
     Unk_FeatureEdgeRef edge;
     U8 tail[0x18];
 
-    DynamicTap():owner{},edge(nullptr,nullptr) {}
+    DynamicTap():edge(nullptr,nullptr) {}
     ~DynamicTap() override;
     void vf_10(I64,uintptr_t,uintptr_t) override;
     void vf_58() override;

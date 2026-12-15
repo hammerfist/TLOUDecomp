@@ -77,7 +77,7 @@ void Unk_14bddc0::vf_38()
     active(m_pOwner) = 0;
     sub_07c0020(0.3f, m_pOwner);
     void* layer = sub_09fa230(sub_07dcc00(m_pOwner), 0x4f0cff90);
-    if (layer && weight(layer) > 0.001f)
+    if (!layer || !(weight(layer) > 0.001f))
         sub_07bff10(m_pOwner);
 }
 

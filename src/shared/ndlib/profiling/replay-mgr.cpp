@@ -48,7 +48,7 @@ public:
 
     void sub_0a84e50();
     void sub_0a84e60();
-    void sub_0a84e70();
+    void sub_0a84e70(U32);
     void sub_0a84e80();
     void sub_0a84e90();
     I64  SwapInMainPath();
@@ -80,8 +80,8 @@ void Unk_ReplayMgr::sub_0a84e50() {}
 void Unk_ReplayMgr::sub_0a84e60() {}
 
 // @func 0x00a84e70
-// Empty; callers sub_0956ad0, sub_0956d60.
-void Unk_ReplayMgr::sub_0a84e70() {}
+// Empty in this build. The callers pass 0 in esi at 0x956b98 and 1 at 0x956ecf.
+void Unk_ReplayMgr::sub_0a84e70(U32) {}
 
 // @func 0x00a84e80
 void Unk_ReplayMgr::sub_0a84e80() {}

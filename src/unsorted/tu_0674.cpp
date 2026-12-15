@@ -132,8 +132,7 @@ U32 sub_06a1710(ProcessWeaponBow* w)
 struct Unk_14d0528_Value {
     Unk_Vec4 pos,rot;
     bool valid;
-    U8 pad[15];
-    float weight;
+    alignas(16) float weight;
 };
 struct Unk_14d0528 {
     virtual ~Unk_14d0528();
@@ -145,7 +144,7 @@ struct Unk_14d0528 {
 Unk_14d0528_Value sub_06a1850(Unk_14d0528* visitor,const Unk_AnimStateLayer* layer,const Unk_14d0528_Value& initial)
 {
     auto value=initial;
-    if (!layer) return value;
+    if (!layer) return {value.pos,value.rot,value.valid,value.weight};
     for (U32 i=0;i<layer->m_numTracks;i++) {
         auto track=layer->m_ppTracks[layer->m_numTracks-1-i];
         if (!track) continue;
@@ -168,7 +167,7 @@ Unk_14d0528_Value sub_06a1850(Unk_14d0528* visitor,const Unk_AnimStateLayer* lay
         }
         value=visitor->vf_20(value,current,a,b,c);
     }
-    return value;
+    return {value.pos,value.rot,value.valid,value.weight};
 }
 // @func 0x006a1b20 sym=_ZN11Unk_14d0528D1Ev
 // @func 0x006a1b30 sym=_ZN11Unk_14d0528D0Ev

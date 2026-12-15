@@ -1089,7 +1089,7 @@ struct Unk_Shooter
     Process*                   sub_01b1f80() const;                      // 0x1b1f80 target process [I]
     Unk_Vec4                   sub_01b2080() const;                      // 0x1b2080
     void                       sub_01b21a0(void* p) const;               // 0x1b21a0
-    void                       sub_01b22b0(Process* pTarget, const void* a2, void* a3) const;   // 0x1b22b0
+    float                      sub_01b22b0(Process* pTarget, const void* a2, void* a3) const;   // 0x1b22b0
     U32                        sub_01b2400(Process* pTarget, bool b, float f) const;          // 0x1b2400
     bool                       sub_01b2550() const;                      // 0x1b2550
     void                       sub_01b25d0(U32 a1, bool a2) const;       // 0x1b25d0
@@ -1122,7 +1122,7 @@ Unk_Ray*                 sub_008e0b0(ProcessPhantomShooter* p, U32 index);   // 
 Unk_Vec4 sub_00adf60(Character* pNpc);                                   // 0xadf60
 bool     sub_00ada10(Character* pNpc, bool a1, bool a2);                 // 0xada10
 Unk_Vec4 sub_00ae460(Character* pNpc, Process* pTarget, I32 a2, bool a3);   // 0xae460
-void     sub_00ba300(Character* pNpc, Process* pTarget, const Unk_Vec4* pPos, const void* a3, void* a4);   // 0xba300 tail-calls slot +0xc78
+float    sub_00ba300(Character* pNpc, Process* pTarget, const Unk_Vec4* pPos, const void* a3, void* a4);   // 0xba300 tail-calls slot +0xc78
 bool     sub_00ba380(Character* pNpc);                                   // 0xba380
 Unk_Vec4 sub_086afb0(Character* pNpc);                                   // 0x86afb0
 Unk_Vec4 sub_086b5d0(Character* pNpc);                                   // 0x86b5d0

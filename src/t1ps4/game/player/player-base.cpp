@@ -1833,7 +1833,8 @@ U64 PlayerBase::vf_258(U64 a1, U64 a2)
         return (U64)pOut;
     }
     // Direct (non-virtual) call of the parent's slot 0x7e13a0 with the same registers.
-    return ((Character*)(void*)pOut)->Character::vf_258(a1, a2);
+    ((Character*)(void*)pOut)->Character::vf_258(a1, a2);
+    return (U64)pOut;
 }
 
 // Effect of a hit on an armor piece: while hits are left +0x3c, else +0x40 or (sub_00a2a40) +0x44.

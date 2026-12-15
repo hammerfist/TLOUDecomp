@@ -53,7 +53,8 @@ Unk_ShimmyPath sub_04572c0(Unk_CatmullRom*, const Unk_Vec4*, float);
 Unk_CatmullRom* sub_0457550(Unk_ShimmyCtrl*, Unk_Vec4*);
 void sub_04579d0(Unk_ShimmyCtrl*, const Unk_Vec4*);
 extern Unk_StateRecord g_15df3d0;
-extern U8 g_158ad80[], g_1512e00[];
+extern U8 g_158ad80[];
+extern U8* g_1512e00;
 struct Unk_AimSettings;
 void sub_04ba4c0(Unk_AimSettings*);
 class Unk_PlayerMoveMode;
@@ -71,6 +72,11 @@ void sub_049a220(void*, void*) __asm__("_ZN16Unk_CommonAction5vf_10EPv");
 void sub_049a3e0(void*, void*) __asm__("_ZN16Unk_CommonAction5vf_28EPv");
 struct Unk_ShimmyAction : Unk_14b9260 {
     explicit Unk_ShimmyAction(void* move) : Unk_14b9260(move) {}
+    // [V] Slot targets at address point 0x14b5bd0, including inherited common action slots.
+    void vf_10(void* pOwner) __asm__("_Z11sub_0458320P16Unk_ShimmyActionP9Character");
+    void vf_18(void* pOwner) __asm__("_ZN16Unk_CommonAction5vf_18EPv");
+    void vf_28(void* pOwner) __asm__("_Z11sub_0458430P16Unk_ShimmyActionP9Character");
+    void vf_38(void* pOwner) __asm__("_ZN16Unk_CommonAction5vf_38EPv");
     Unk_ShimmyPath* path;
     BoundFrame next, initial;
     bool switched;

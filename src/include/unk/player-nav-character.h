@@ -479,7 +479,7 @@ Unk_Vec4 sub_0871ac0(Unk_NavCharacter* p, const Unk_Vec4* start, const Unk_Vec4*
 void sub_0871c30(Unk_NavCharacter* p, Process* rope);
 void sub_0871cf0(Unk_NavCharacter* p);
 bool sub_0871d90(const Unk_NavCharacter* p);
-U32 sub_0871de0(Character* p);
+bool sub_0871de0(Character* p);
 bool sub_0871e10(const Unk_NavCharacter* p);
 void sub_0871e20(Unk_NavCharacter* p, U8 value);
 bool sub_0871e40(const Unk_NavCharacter* p);

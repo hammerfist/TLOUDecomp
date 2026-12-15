@@ -97,15 +97,21 @@ I32 sub_07320c0(BankManager729* m,U32 size,U8 a,U8 b) {
 }
 
 
+// These status checks test a whole byte against zero. Read the stored
+// representation without assuming that every set flag has the value 1.
+static inline bool flag729(const bool& flag) {
+    return at729<U8>(&flag,0)!=0;
+}
+
 // @func 0x00732140
 I32 sub_0732140(BankManager729* m,void** data,U32* size) {
     *data=nullptr;
     *size=0;
-    if (!m->ready) return m->error=-2;
-    if (m->held) {
+    if (!flag729(m->ready)) return m->error=-2;
+    if (flag729(m->held)) {
         *data=m->memory;
         *size=m->reserved;
-    } else if (!m->pending) return -14;
+    } else if (!flag729(m->pending)) return -14;
     return 0;
 }
 
@@ -123,10 +129,10 @@ I32 sub_0732190(BankManager729* m) {
 
 // @func 0x007321e0
 I32 sub_07321e0(BankManager729* m,bool* done) {
-    if (!m->ready) return m->error=-2;
+    if (!flag729(m->ready)) return m->error=-2;
     *done=true;
-    if (!m->held) return 0;
-    if (!m->releasing) return -16;
+    if (!flag729(m->held)) return 0;
+    if (!flag729(m->releasing)) return -16;
     *done=false;
     return 0;
 }
@@ -168,7 +174,7 @@ U32 sub_0733570(const U64* bits,U32 index) {
 
 
 // @func 0x007336f0
-bool sub_07336f0(BankManager729* m) { return m->ready && count729(m->bits[1]); }
+bool sub_07336f0(BankManager729* m) { return flag729(m->ready) && count729(m->bits[1]); }
 
 // @func 0x00735b40
 bool sub_0735b40() { return sub_07336f0(&g_162c0a0); }
@@ -176,8 +182,10 @@ bool sub_0735b40() { return sub_07336f0(&g_162c0a0); }
 // @func 0x00735a10
 U32 sub_0735a10() {
     auto& m=g_162c0a0;
-    m.error=m.ready ? 0 : -2;
-    return m.ready ? count729(m.bits[4]) : 0;
+    // 0x735a10 tests the whole flag byte against zero.
+    const bool ready=flag729(m.ready);
+    m.error=ready ? 0 : -2;
+    return ready ? count729(m.bits[4]) : 0;
 }
 
 
@@ -408,7 +416,7 @@ static Bank729* containing729(BankManager729* m,U64 address) {
 // @func 0x00732220
 I32 sub_0732220(BankManager729* m,Info729* out,U64 ticket) {
     if (out) memset(out,0,sizeof *out);
-    if (!m->ready) return m->error=-2;
+    if (!flag729(m->ready)) return m->error=-2;
     auto* b=resolve729(m,ticket);
     if (!b) return m->error=-10;
     return sub_072ea30(m,nullptr,sub_0732320(m,out,b));
@@ -484,7 +492,7 @@ I32 sub_0732ac0(BankManager729* m,Info729* out,bool restart) {
 // @func 0x00732c50
 I32 sub_0732c50(BankManager729* m,U32* count) {
     if (count) *count=0;
-    if (!m->ready) return m->error=-2;
+    if (!flag729(m->ready)) return m->error=-2;
     if (!count) return m->error=-3;
     *count=count729(m->bits[4]);
     return m->error=0;
@@ -603,12 +611,17 @@ void ValidateMemoryIntegrity(BankManager729* m) {
 
 
 // @func 0x007339a0
-void* sub_07339a0(BankManager729* m,Bank729* b,void* data) {
+// The caller at 0x7307f7 reads b->handle directly after this call.
+void sub_07339a0(BankManager729* m,Bank729* b,void* data) {
     void* handle=sub_0d10920(data);
-    if (!handle) return b->handle=nullptr;
+    if (!handle) {
+        b->handle=nullptr;
+        return;
+    }
     sub_0d37d40();
+    const auto* banks=m->banks;
     I32 count=sub_0d10f80(handle);
-    U32 index=b-m->banks;
+    U32 index=b-banks;
     for (I32 i=0;i<count;++i) {
         char name[256];
         if (!sub_0d11020(handle,(I16)i,name)) continue;
@@ -623,7 +636,6 @@ void* sub_07339a0(BankManager729* m,Bank729* b,void* data) {
     }
     sub_0d37d50();
     b->handle=handle;
-    return handle;
 }
 
 
@@ -632,8 +644,9 @@ void sub_072ee30(BankManager729* m,Bank729* bank,bool release) {
     auto* handle=bank->handle;
     if (!handle) return;
     sub_0d37d40();
+    const auto* banks=m->banks;
     I32 count=sub_0d10f80(handle);
-    U32 index=bank-m->banks;
+    U32 index=bank-banks;
     for (I32 i=0;i<count;++i) {
         char name[256];
         if (!sub_0d11020(handle,(I16)i,name)) continue;

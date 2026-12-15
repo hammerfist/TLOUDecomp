@@ -390,7 +390,16 @@ void FlankSkill::KickNavigationAnalysis(const Unk_StaticPathFindParams& params)
 {
     RECON_ASSERT(m_bCombatVectorValid, "m_bCombatVectorValid", FLANK_SKILL_FILE, "KickNavigationAnalysis", 0xf3);
     m_pPathFind = BeginStaticPathFind(params, "", 0, "", 3);
-    m_pathParams = params;
+    // The aligned blocks leave gaps at +0x004, +0x1b4, +0x1f8, +0x264 and +0x28c.
+    m_pathParams.field_000 = params.field_000;
+    auto copy = [&](U32 start, U32 end) {
+        __builtin_memmove((U8*)&m_pathParams + start, (const U8*)&params + start, end - start);
+    };
+    copy(0x010, 0x1b4);
+    copy(0x1c0, 0x1f8);
+    copy(0x200, 0x264);
+    copy(0x270, 0x28c);
+    copy(0x290, 0x2b0);
 }
 
 // @func 0x0024c360

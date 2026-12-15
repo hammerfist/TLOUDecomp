@@ -755,7 +755,7 @@ bool Unk_14bdf58::DoOpenDoor()
                  "m_pEntryDef->m_quitStatePhase >= 0.f && m_pEntryDef->m_quitStatePhase <= 1.f",
                  PLAYER_DOOR_FILE, "DoOpenDoor", 0x17c);
     m_animStateEndPhase = m_pEntryDef->m_quitStatePhase;
-    sub_02ea7e0(door, m_pOwner, doorAnim);
+    door->sub_02ea7e0(m_pOwner, doorAnim, phase);
     if (itemAnim) {
         if (auto* item = DoorItem(player)) {
             auto* layer = sub_09f9d20(sub_07dcc00((NdGameObject*)item), 0x7339d08c);

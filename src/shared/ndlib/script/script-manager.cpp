@@ -31,6 +31,11 @@
 
 inline void *operator new(size_t, void *p) throw() { return p; }   // placement new (no <new> here)
 
+// Single storage for the manager and the byte view in nd-script-funcs.cpp.
+// The registry list at +0xe0 is part of this same .bss object (0x1a7f080).
+Unk_ScriptManagerData g_scriptManagerData;
+extern uint8_t g_1a7f080[sizeof(g_scriptManagerData)] __attribute__((alias("g_scriptManagerData")));
+
 static const char kFile[] =
     "c:/perforce/discbot02/t1ps4final-1.11/shared/src/ndlib/script/script-manager.cpp";
 
@@ -1634,7 +1639,7 @@ uint64_t sub_0bc11e0(bool b2d, bool b2e, const Unk_AllocContext *pCtx)
     return result;
 }
 
-int  sub_0a49590(void *fs);
+int sub_0a49590(void *fs, int32_t op) asm("_ZN14Unk_FileSystem11sub_0a49590Ei");
 void ReleaseOp(void *fs, int32_t op);   // 0x0a49620 (file-system-fios2.cpp)
 
 // @func 0x00bc1500
@@ -1643,7 +1648,7 @@ void ReleaseOp(void *fs, int32_t op);   // 0x0a49620 (file-system-fios2.cpp)
 void sub_0bc1500(void)
 {
     if (g_scriptManagerData.m_fileOp) {
-        sub_0a49590(g_scriptManagerData.m_pFileSystem);
+        sub_0a49590(g_scriptManagerData.m_pFileSystem, g_scriptManagerData.m_fileOp);
         ReleaseOp(g_scriptManagerData.m_pFileSystem, g_scriptManagerData.m_fileOp);
     }
     if (g_1a7ef00.m_aFramePool)

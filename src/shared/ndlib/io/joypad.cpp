@@ -60,11 +60,14 @@ uint8_t        g_1742fa0;               // .bss: when set, Update skips the atta
 // @func 0x00a47c50 sym=_GLOBAL__sub_I_joypad.cpp
 // The TU's static initialiser: runs the Unk_StickCalib constructor ({0, 0, 1}) for
 // every element of g_1742fb0 (three 32-byte copies from .rodata 0x1161060 in the
-// original).  Upstream clang folds the constant construction into .data and emits
-// no initialiser, so this marker stays UNMAPPED in `tlou.py build`; the source line
-// below is the complete reconstruction.  UNRESOLVED: what kept it dynamic in the
-// original compiler.
+// original).
 Unk_StickCalib g_1742fb0[2][4];         // .bss: per port, per raw axis 0..3; built by 0xa47c50
+
+// A compiler-only fence keeps the startup stores from folding into static data.
+static struct Unk_Inita47c50
+{
+    Unk_Inita47c50() { __atomic_signal_fence(__ATOMIC_RELEASE); }
+} s_retainStartup;
 // UNRESOLVED: sub_0a44670 reads g_1742fb0 through the pointer at 0x1513008
 // (.data.rel.ro); sub_0a447e0 writes it directly.  Read directly here.
 
@@ -141,7 +144,7 @@ void sub_0a44230(Unk_Joypad *pad)
         pad->m_timed[i].m_until = 0;
     }
     pad->m_accelVel[0] = pad->m_accelVel[1] = pad->m_accelVel[2] = 0.0f;
-    pad->field_44 = 0.0f;
+    // The final vector store ends at +0x43. field_44 is preserved.
 }
 
 // @func 0x00a442e0

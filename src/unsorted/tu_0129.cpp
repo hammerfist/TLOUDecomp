@@ -179,7 +179,7 @@ BehaviorPerch::Shooting::~Shooting() {}
 // Compiler-generated deleting destructor
 
 Unk_TypeRecord g_15769f8;
-static U32 g_15769e8[4];
+U32 g_15769e8[4];
 
 // @func 0x0010d380 sym=_GLOBAL__sub_I_tu_0129.cpp
 static struct Unk_Init129 {

@@ -1,3 +1,4 @@
+#include <math.h>
 // projectile-grenade.cpp (TU 676, 0x6a49e0..0x6aa74a, 65 functions).
 // Reconstructed by gp6. Original path via Init. Class names [V 0x6aa560].
 // Derived fields [V] factories and per-frame access. Roles and helper signatures [I].
@@ -32,7 +33,6 @@ void sub_0c05380(void*, const BoundFrame*, U32, float);
 void* operator new[](size_t);
 // The two-argument declaration in game-weapon.h discards the particle reference.
 // This caller also passes a process and consumes both return registers [V 0x6a4c60].
-Unk_ParticleRef sub_06b6d70(const Unk_Vec4*, U32, Process*);
 
 static int screens() { return at<U8>(g_156a488, 0x2ea1) ? 1 : 2; }
 static U8* hud(int i) { return g_15ff120 + i * 0x5f0; }
@@ -181,7 +181,7 @@ bool sub_06a49e0(U32 id, Process* owner, Clock* clock, const Unk_Vec4* pos,
                         &pitch, &blank, &blank, &blank);
         }
         if (!valid(*fx))
-            *fx = sub_06b6d70(pos, effect, owner);
+            *fx = sub_06b6d70(pos, effect);
         *last = at<I32>(clock, 0x10);
     } else if (interval > .2f && (now - *last) / 300.f > .1f) {
         if (valid(*fx)) {
@@ -193,7 +193,7 @@ bool sub_06a49e0(U32 id, Process* owner, Clock* clock, const Unk_Vec4* pos,
     }
     if (interval <= .2f) {
         if (!valid(*fx))
-            *fx = sub_06b6d70(pos, effect, owner);
+            *fx = sub_06b6d70(pos, effect);
         if (fx->m_p && fx->m_gen)
             sub_08ceed0(g_16970f0, fx, pos);
     }
@@ -1076,14 +1076,14 @@ static void updateRotation(ProjectileGrenade* g)
         auto cross = _mm_setr_ps(-dir[2], 0, dir[0], 0);
         auto axis = UnkV_NormalizeOr(cross, UnkV_Dot3(cross,cross), _mm_setr_ps(0,0,1,0));
         float half = -.5f*length(v*_mm_set1_ps(GetProcessDeltaTime()));
-        q = axis * _mm_set1_ps(__builtin_sinf(half));
-        q[3] = __builtin_cosf(half);
+        q = axis * _mm_set1_ps(sinf(half));
+        q[3] = cosf(half);
         loc = g->m_boundFrame.GetLocatorWs();
     } else {
         loc = g->m_boundFrame.GetLocatorWs();
         float half = GetProcessDeltaTime()*10.25f*.5f;
-        float s = __builtin_sinf(half);
-        q = _mm_setr_ps(s,s,s,__builtin_cosf(half));
+        float s = sinf(half);
+        q = _mm_setr_ps(s,s,s,cosf(half));
     }
     q /= _mm_set1_ps(__builtin_sqrtf(UnkV_Dot3(q,q)[0] + q[3]*q[3]));
     loc.m_rot.m = UnkQ_Mul(loc.m_rot.m, q);
@@ -1241,7 +1241,7 @@ void ProjectileGrenade::ActiveUpdate()
         splash.m += dir * _mm_set1_ps(__builtin_fmaxf(0, (y-splash.m[1])/dir[1]));
         splash.m[1] = y;
         if (auto id = at<U32>(bullet, 0x18))
-            sub_06b6d70(&splash, id, this);
+            sub_06b6d70(&splash, id);
         alignas(16) U8 storage[sizeof(Unk_SfxSpawnInfo)];
         sub_0703250(storage, 0xc99279d2, splash, 0);
         sub_0a80bb0((Unk_ProcessSpawnInfo*)storage, nullptr);

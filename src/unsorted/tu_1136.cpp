@@ -32,7 +32,7 @@ void addPlugin(Buffer* b,int first,int last,uint32_t offset,uint32_t id)
     auto* out = b->words+b->used;
     out[0] = 0x80016;
     out[1] = 0x653ae09b;
-    out[2] = 0;
+    out[2] = out[3] = 0;
     out[5] = offset;
     out[6] = uint32_t(first>=last ? first : last)+1;
     out[7] = id;

@@ -580,7 +580,7 @@ void sub_0022350();
 void sub_0022430();
 void sub_0310140(void*,U32);
 void sub_049c6d0(I32);
-void sub_006490e0(I32);
+void sub_06490e0(I32);
 bool sub_07077d0(Unk_1622210*);
 void sub_070a5f0(void*,I32);
 bool sub_0056a20(void*,U32);
@@ -3230,7 +3230,7 @@ Unk_ScriptValue sub_0080de0(int argc,Unk_ScriptValue* argv,const void* self)
 Unk_ScriptValue sub_0080e50(int argc,Unk_ScriptValue* argv,const void* self)
 {
     sub_049c6d0(0);
-    sub_006490e0(2);
+    sub_06490e0(2);
     return Unk_SV(0);
 }
 
@@ -4424,7 +4424,10 @@ void sub_0085510()
     auto parent=StringToStringId("NdLocatableObject",true);
     sub_0beb8e0(&g_156d408,(void*)type,typeId,sub_007ca40,65536,parent);
     __cxa_atexit((void(*)(void*))sub_0bebaa0,&g_156d408,g_1520448);
-    for (auto& h:g_156d498.handles) h={nullptr,0,0};
+    for (auto& h:g_156d498.handles) {
+        h.m_pRec=nullptr;
+        h.m_id=0;
+    }
     sub_007ca90();
     RECON_REGISTER_NATIVE(g_156d538,"spawn-3d-text",sub_007cbf0);
     RECON_REGISTER_NATIVE(g_156d550,"kill-3d-text",sub_007cf80);

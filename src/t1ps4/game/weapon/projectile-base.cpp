@@ -306,7 +306,9 @@ Unk_BulletSpawn::Unk_BulletSpawn(Process* pOwner, const Unk_Vec4* pPos, const Un
     m_flags = (U16)((m_flags & 0xe001) + 0x40);   // bits 1..12 cleared, the rest kept
     m_settingsId = settingsId;
     m_weaponId = 0;
-    m_hOwner = HandleOf(pOwner);
+    const Unk_ProcessHandle owner = HandleOf(pOwner);
+    m_hOwner.m_pRec = owner.m_pRec;
+    m_hOwner.m_id = owner.m_id;
     m_pSettings = (const Unk_BulletSettings*)LookupPointer(settingsId);
 }
 
@@ -652,11 +654,10 @@ bool ProjectileBase::CollideProjectile(const Unk_Vec4* pPos, I32 kind, const U64
 }
 
 // @func 0x006b6d70
-// The reference of the effect stays in rax:edx; the shared declaration (game-weapon.h, play-5)
-// returns nothing.
-void sub_06b6d70(const Unk_Vec4* pPos, uint32_t effect)
+// The caller at 0x6a4c70 stores both return registers from 0x8cffe0.
+Unk_ParticleRef sub_06b6d70(const Unk_Vec4* pPos, uint32_t effect)
 {
-    SpawnFacingCamera(pPos, effect);
+    return SpawnFacingCamera(pPos, effect);
 }
 
 // Event 0x409cff29 to player i with 1 - the normalised distance to the explosion.  INFERRED helper;

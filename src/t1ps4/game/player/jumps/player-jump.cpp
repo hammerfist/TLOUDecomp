@@ -995,7 +995,7 @@ float sub_05a00c0(Unk_JumpController* ctrl)
 void sub_05a00f0(Unk_JumpController* ctrl, const Unk_FeatureEdgeRef* edge, const Unk_Vec4& pos)
 {
     RigidBody* body = edge->m_handle.ToBody();
-    at<Unk_FeatureEdgeRef>(ctrl, 0x1888) = Unk_FeatureEdgeRef(body, edge->m_pSrcEdge);
+    new (&at<Unk_FeatureEdgeRef>(ctrl, 0x1888)) Unk_FeatureEdgeRef(body, edge->m_pSrcEdge);
     at<Unk_Vec4>(ctrl, 0x18a0) = pos;
 }
 

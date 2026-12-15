@@ -306,17 +306,23 @@ void sub_080f3c0(Worker* w,int slot,const Story& story) {
 void sub_0810930(Worker* w) {
     sub_080e780(w,"Saving done\n");
     int slot=at<int>(w,16);
+    if (slot==10) {
+        at<Byte>(w,0xd8+slot)=1;
+        at<Byte>(w,0xcd+at<int>(w,16))=1;
+    } else {
+        auto storyIndex=static_cast<int64_t>(at<int>(w,8));
+        reinterpret_cast<Byte*>(w)[0xcd+storyIndex*11+slot]=1;
+    }
     Story story;
     story.m_value=at<int>(w,8);
-    if (slot==10) at<Byte>(w,0xd8+slot)=at<Byte>(w,0xcd+slot)=1;
-    else at<Byte>(w,0xcd+story.m_value*11+slot)=1;
-    sub_080f3c0(w,slot,story);
+    sub_080f3c0(w,at<int>(w,16),story);
 }
 #include "unk/net-tu1037.h"
 #include "unk/text.h"
 #include "unk/sce-net.h"
 #include "../shared/corelib/system/platform/thread-ps4.h"
 #include <stdlib.h>
+extern "C" unsigned long _Stoul(const char*,char**,int);   // [V 0x80c5f5, 0x80c696]
 extern "C" int sceUserServiceGetInitialUser(int32_t*);
 extern Byte *g_1647ac8,*g_1647ad8,*g_1647ae0,*g_1647ae8;
 extern int g_1647ad0;
@@ -399,7 +405,7 @@ void sub_080c360(Worker* w) {
     Unk_AllocContext alloc={5};
     sub_09a2b20(config,path,&alloc);
     const char* value=sub_09a2f60(config,0xe6aceefc);
-    if (value) at<int>(w,0x104)=strtoul(value,nullptr,10);
+    if (value) at<int>(w,0x104)=_Stoul(value,nullptr,10);
     value=sub_09a2f60(config,0x8516dacd);
     if (!value || *value!='1') at<int>(w,0x104)=0;
     value=sub_09a2f60(config,0xe6b56490);
@@ -408,7 +414,7 @@ void sub_080c360(Worker* w) {
     g_1647ab9=value && *value=='1';
     at<const char*>(w,0x110)=sub_09a2f60(config,0xcf0ad2c7);
     value=sub_09a2f60(config,0x7de9d65);
-    at<int>(w,0x120)=value ? strtoul(value,nullptr,10) : 0;
+    at<int>(w,0x120)=value ? _Stoul(value,nullptr,10) : 0;
 }
 struct Unk_SaveInput {
     const void* data;

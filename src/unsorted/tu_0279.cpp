@@ -170,6 +170,11 @@ void Unk_1497e20::OnEnter()
 bool Unk_1497e20::Eval() { return 0; }
 
 // @func 0x00250bc0 sym=_GLOBAL__sub_I_tu_0279.cpp
-U32 g_1587998=0x0;
+U32 g_1587998;
+static struct Unk_Init1587998 {
+    Unk_Init1587998() {
+        g_1587998 = 0;
+    }
+} s_init1587998;
 Unk_SkillStateDesc g_15879a0(sub_0250830,"OnFire",3);
 Unk_SkillStateDesc g_15879b8(sub_0250870,"Exit",3);

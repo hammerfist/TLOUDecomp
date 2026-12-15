@@ -12,12 +12,12 @@ struct Unk_0013dc0 {
 };
 
 static int32_t &entry_int(Unk_0013dc0 *self, uint32_t index, uint32_t offset) {
-    uint64_t *slot = reinterpret_cast<uint64_t *>(self) + index * 5;
+    uint64_t *slot = reinterpret_cast<uint64_t *>(self) + uint64_t(index) * 5;
     return *reinterpret_cast<int32_t *>(reinterpret_cast<uint8_t *>(slot) + offset);
 }
 
 static float &entry_float(Unk_0013dc0 *self, uint32_t index, uint32_t offset) {
-    uint64_t *slot = reinterpret_cast<uint64_t *>(self) + index * 5;
+    uint64_t *slot = reinterpret_cast<uint64_t *>(self) + uint64_t(index) * 5;
     return *reinterpret_cast<float *>(reinterpret_cast<uint8_t *>(slot) + offset);
 }
 
@@ -154,13 +154,15 @@ void sub_0013fd0(Unk_0013dc0* p,U32 id,float duration,U32 flags,Process* parent,
     s.start=now9();
     s.duration=duration;
     s.gain=1;
+    s.offset=0;
     if(id) {
         Unk_ProcessHandle h={};
         if(parent) {h.m_pRec=parent->m_pHandle;h.m_id=parent->field_8c;}
         alignas(16) U8 info[0x220];
         sub_0702e10((Unk_SfxSpawnInfo*)info,id,h,(U8)flags,key?key:0x19d64d2a,3);
         auto proc=sub_0a80bb0((Unk_ProcessSpawnInfo*)info,nullptr);
-        if(proc) {s.rec=proc->m_pHandle;s.id=proc->field_8c;}
+        s.rec=proc?proc->m_pHandle:nullptr;
+        s.id=proc?proc->field_8c:0;
     }
     if(duration<=1.f/30) {
         sub_0013e70(p,p->m_50);

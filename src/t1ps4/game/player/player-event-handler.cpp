@@ -884,7 +884,6 @@ void HandleAliveEvents(Character* p,Unk_Event* ev)
 struct RenderSettingProcess;
 struct Unk_NavCharacter;
 struct ProcessRagdoll;
-struct Unk_InteractNotifier;
 extern U8 g_15f7721;
 extern I32 g_158a9a4[];
 extern Unk_CameraConfig g_1588b80;
@@ -916,7 +915,6 @@ bool sub_00bb050(U32);
 bool sub_00bb000(U32);
 Process* sub_00d24c0(Unk_NpcManager*,U32);
 float sub_0534fe0(Character*);
-void sub_07ad600(Unk_InteractNotifier*,Process*);
 // [V] TU-local declarations in the prop and aiming machine implementations.
 void reloadAimSettings(void*) __asm__("_ZN11Unk_04d4e6014ReloadSettingsEv");
 I32 propIndex(const void*,U32) __asm__("_ZNK15Unk_PropControl11sub_07a96d0Ej");
@@ -1124,7 +1122,7 @@ void handleInteract(Character* p,Unk_Event* ev)
         }
     }
     // fall through
-    case 10: sub_07ad600((Unk_InteractNotifier*)ic,(Process*)obj); break;
+    case 10: sub_07ad600(ic,(Process*)obj,(Process*)p,0); break;
     case 6: case 7: eventCall<void>(component(p,0x11d0),0x48,obj); break;
     case 11:
         if (component(p,0x1180) && eventCall<bool>(component(p,0x1180),0x40)) eventCall<void>(p,0xab0);

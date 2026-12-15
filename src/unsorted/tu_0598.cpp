@@ -69,6 +69,12 @@ template<class R, class... A> static inline R call(void* p, int offset, A... arg
 }
 static inline Character* owner(void* p) { return at<Character*>(p, 0x118); }
 static inline void* melee(Character* c) { return at<void*>(c, 0x1170); }
+// Only the pointer and id are stored. Preserve the final four bytes of the slot.
+static inline void storeHandle(Handle& dst, Handle value)
+{
+    dst.m_pRec = value.m_pRec;
+    dst.m_id = value.m_id;
+}
 static inline Process* resolve(Handle& h) { return Unk_ProcessFromHandle(h.m_pRec, h.m_id); }
 static inline Process* action(void* p) { return resolve(at<Handle>(p, 0x128)); }
 static inline int ticks(Character* c) { return at<int>(at<void*>(c, 0xb0), 0x10); }
@@ -150,8 +156,8 @@ static inline void destroy(void* p)
         delete probes(p);
         probes(p) = nullptr;
     }
-    at<void*>(p, 0x938) = nullptr;
-    at<void*>(p, 0x820) = nullptr;
+    at<uint32_t>(p, 0x938) = 0;
+    at<uint32_t>(p, 0x820) = 0;
     at<void**>(p, 0) = vt_014e3a80 + 2;
     sub_0c7ea10((Unk_Allocator*)addr(p, 0x10));
 }
@@ -172,6 +178,7 @@ void sub_05fc8d0(Base* p, Character* player, PlayerMoveSequencer* seq)
     probes(p) = sub_05a97b0();
     p->Base::vf_10(player, seq);
     at<int>(p, 0x1b0) = 0;
+    at<int>(p, 0x1b4) = 0;
     sub_05c1c90(addr(p, 0x1bc));
     sub_05af3d0((Unk_05afd30*)addr(p, 0x720), (Process*)player);
 }
@@ -251,9 +258,9 @@ void sub_05fedb0(void* p)
 {
     if (Process* a = action(p)) {
         sub_04b9c70((ProcessCharacterSyncNew*)a, (Process*)owner(p));
-        at<Handle>(p, 0x128) = {};
-        at<int>(p, 0x140) = 1;
+        storeHandle(at<Handle>(p, 0x128), {});
     }
+    at<int>(p, 0x140) = 1;
 }
 
 // @func 0x005fee60
@@ -438,7 +445,8 @@ bool sub_0601120(void* p, void* input)
 void sub_0601180(void* p, Process* process)
 {
     Handle& h = at<Handle>(p, 0xa40);
-    h = {};
+    h.m_pRec = nullptr;
+    h.m_id = 0;
     auto* other = (Process*)sub_07be670(process);
     if (other && g_1645f10.sub_07ce550(at<uint8_t>(owner(p), 0x178), at<uint8_t>(other, 0x178))) {
         h.m_pRec = other->m_pHandle;
@@ -758,7 +766,7 @@ void sub_0602e80(void* p)
     if (auto* a = action(p)) {
         if (sub_05d4220(addr(a, 0x3b0))) at<uint64_t>(p, 0xa50) = at<uint64_t>(a, 0x3b0);
         sub_04b9c70((ProcessCharacterSyncNew*)a, (Process*)owner(p));
-        at<Handle>(p, 0x128) = {};
+        storeHandle(at<Handle>(p, 0x128), {});
     }
 }
 
@@ -1180,10 +1188,11 @@ void sub_05feb50(void* p, Process* a)
         id = empty;
     };
     if (a && sub_05d4220(addr(a, 0x3b0)) && sub_05e3010((const uint32_t*)addr(a, 0x3b0), (const uint32_t*)&id)) clear();
-    at<Handle>(p, 0x128) = handle(a);
+    storeHandle(at<Handle>(p, 0x128), handle(a));
     at<int>(p, 0x1b0) = ticks(owner(p));
     at<const void*>(p, 0x9a0) = nullptr;
-    at<Handle>(p, 0x9a8) = {};
+    storeHandle(at<Handle>(p, 0x9a8), {});
+    // UNRESOLVED: +0x9b8 receives a stack word with no visible initializer.
     at<int>(p, 0x9bc) = 0;
     at<bool>(p, 0x9c0) = false;
     at<int>(p, 0x9c4) = 0;
@@ -1505,7 +1514,7 @@ ProbeResult* sub_06023b0(ProbeResult* out, void* p, Vec* dir, Vec* from, bool de
     if (radius <= 0)
         limit = *(const float*)LookupPointer(0x867048a4);
     const auto* settings = (const float*)LookupPointer(radius <= 0 ? 0xf635d639 : 0x017a55f1);
-    float minDot = __builtin_sinf(settings[0] * 0.017453292f);
+    float minDot = sinf(settings[0] * 0.017453292f);
     ProbeResult results[10];
     int count = probes(p)->vf_20(results, 10);
     __m128 axis = normalize(input.m, _mm_setr_ps(0, 0, 1, 0));

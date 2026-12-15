@@ -1465,7 +1465,7 @@ void sub_058da00(Byte* p, Entry* edge, const Locator& loc, Unk_CastJob* job, int
 }
 
 // @func 0x0058db90
-bool sub_058db90(void*, Entry*, Unk_CastJob* job, int index, float)
+bool sub_058db90(void*, Unk_CastJob* job, int index)
 {
     return !sub_0937810(job, index, 0) && !sub_0937810(job, index + 1, 0);
 }

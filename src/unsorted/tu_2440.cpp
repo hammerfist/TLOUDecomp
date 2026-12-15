@@ -83,7 +83,9 @@ void sub_103b1a0(Unk_DrawReplayState* p, void* item)
             }
         }
     }
-    if (s.count < 1024 && s.used + length + 2 < 8192) {
+    // The admission check scales the incoming packet by four, even
+    // though the copy advances used in individual words.
+    if (s.count < 1024 && s.used + 4 * (length + 2) < 8192) {
         U32* copy = s.buffer + s.used;
         for (U32 i = 0; i < length + 2; ++i)
             s.buffer[s.used++] = words[i];

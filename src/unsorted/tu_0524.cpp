@@ -1,3 +1,4 @@
+#include <math.h>
 // TU 524, 0x514a90..0x516a75, 43 functions. No source path string.
 // Between player aim and player-push-object-collision.cpp. ProcessPushEnemiesAway
 // and MeleeSwarmed [N type records]. Tables 14bc7a8, 14bc948, 14bc990, 14bc9d8, 14bca48.
@@ -64,7 +65,7 @@ Unk_ProcessStateObj* sub_0514be0(const Unk_StateRecord* record,void*)
 {
     auto* state=new Unk_MeleeSwarmed;
     state->m_pRecord=record;
-    state->frame=state->phase=0;
+    state->frame=0;
     return state;
 }
 
@@ -394,7 +395,7 @@ bool sub_0516770(Unk_MeleeSwarmed* s)
 void sub_0514c30(Character* p,void* input,float radius,float height,float degrees)
 {
     auto origin=p->m_boundFrame.GetLocatorWs().m_pos.m;
-    float cutoff=__builtin_cosf(degrees*0.01745329252f);
+    float cutoff=cosf(degrees*0.01745329252f);
     auto forward=((Vec*)input)->m;
     Unk_NpcManagerAccess access;
     int count=access.m_pMgr->m_numNpc;
@@ -418,7 +419,7 @@ void sub_0514c30(Character* p,void* input,float radius,float height,float degree
         if(UnkV_Dot3(push,axis)[0]>=.707f) {
             float side=push[0]*axis[2]-push[2]*axis[0];
             float angle=(side>=0?1.f:-1.f)*.3926990817f;
-            auto q=_mm_setr_ps(0,__builtin_sinf(angle),0,__builtin_cosf(angle));
+            auto q=_mm_setr_ps(0,sinf(angle),0,cosf(angle));
             q*=UnkV_RsqrtNR(UnkV_Dot4(q,q));
             push=rotate490(axis,q);
         }

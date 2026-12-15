@@ -762,7 +762,7 @@ void RelocatableHeap::sub_0988f20()
         sub_09884d0(n);
     else
         sub_0988550(n);
-    field_f2 = !field_f2;
+    field_f2 ^= 1;
 }
 
 // @func 0x00988fd0

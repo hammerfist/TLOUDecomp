@@ -112,3 +112,9 @@ void Unk_OffscreenIndicator::PostProcessUpdate()
 // Static initialiser: the two indicator sets.
 Unk_OffscreenIndicator g_1600280;
 Unk_OffscreenIndicator g_1600368;
+
+// A compiler-only fence keeps the startup stores from folding into static data.
+static struct Unk_Init639e00
+{
+    Unk_Init639e00() { __atomic_signal_fence(__ATOMIC_RELEASE); }
+} s_retainStartup;

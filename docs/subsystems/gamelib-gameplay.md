@@ -403,3 +403,20 @@ override together, then keep the MATCH set.
 - `SplasherUpdateDebugObjectMenu` only clears the menu and adds a separator in this build. Its debug-memory assert fires whenever a menu is given.
 - Still open: InitJointInfo 0x845580, the water-detector update 0x845b80 and the spawn/update chain 0x846f20 / 0x847cf0 / 0x848260 / 0x848520 / 0x848f20, plus 0x8477a0, 0x848170 and 0x8481f0. They need the 0xf0-byte joint entry and the definition record layouts. The full list is in the file header.
 - Proposal for nd-game-object.cpp's owner: its local `extern`-style declarations of 0x845390 / 0x845450 / 0x8478e0 / 0x847970 / 0x847a80 / 0x8477a0 / 0x8479c0 / 0x8453c0 could move to a header. The prototypes here keep their `void*` / `NdGameObject*` parameters.
+
+### Shared-header changes for interaction dispatch
+
+At 0x7ad600 the virtual call at +0x10 forwards the control, object, actor and full fourth argument. The player supplies zero, but CAP passes a record address (0x18caa6 and 0x18d590). The declaration in unk/nd-interactable.h uses uintptr_t for this payload. The AI utility header now includes that declaration.
+
+### Shared-header changes for the AI return path
+
+In `unk/game-ai.h`, `sub_00ba300` and `Unk_Shooter::sub_01b22b0` now return
+`float`. The latter initializes XMM0 to 1.0 at 0x1b22c4, then conditionally
+forwards the result of slot +0xc78 via 0xba300. The caller compares XMM0
+at 0x1d2bd7 and converts it to double at 0x1d2bdd.
+
+### Net event result width
+
+The caller in TU 418 tests AL at 0x3e2124. The declaration in
+`unk/game-net-events-418.h` now matches the two machine-word arguments and
+return type of 0x7e6480. The caller tests the low byte explicitly.

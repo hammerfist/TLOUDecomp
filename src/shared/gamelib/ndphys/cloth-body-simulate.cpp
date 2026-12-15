@@ -740,13 +740,14 @@ void sub_092b580(Unk_ClothBody* body, const void* current, const void* previous)
         InverseMatrix(oldSkin);
         joints += count;
         __m128 p = Positions(body)[i], v = Velocities(body)[i];
-        const __m128* transforms[] = {invWorld, oldSkin, newSkin, world};
+        const __m128* transforms[] = {invWorld, oldSkin, newSkin};
         for (const __m128* m : transforms) {
             p = Transform(m, p);
             v = _mm_blend_ps(Rotate(m, v), _mm_setzero_ps(), 8);
         }
-        Positions(body)[i] = p;
-        Velocities(body)[i] = v;
+        // Only the intermediate directions clear W. Store the final rotation as-is.
+        Positions(body)[i] = Transform(world, p);
+        Velocities(body)[i] = Rotate(world, v);
     }
 }
 

@@ -1,3 +1,4 @@
+#include <math.h>
 // TU 548, 0x5469a0..0x54ea1c, 59 functions. player-active.cpp [N path].
 // Player::Active table 0x14be150, shared callbacks also used by other player states.
 #include "unk/player-active.h"
@@ -124,7 +125,7 @@ void sub_054b870(Character*) {}
 void sub_054b880(Character* p)
 {
     float range=float(slot<int>(at<void*>(p,0x3e8),0xb8))-1;
-    float wave=__builtin_sinf(at<I32>(sub_0a74fc0(),0x10)/300.f)*.5f+.5f;
+    float wave=sinf(at<I32>(sub_0a74fc0(),0x10)/300.f)*.5f+.5f;
     slot<void>(at<void*>(p,0x3e8),0x50,int(range*wave)+1);
 }
 
@@ -150,7 +151,7 @@ void sub_054b940(Character* p)
 void sub_054b990(Character* p)
 {
     auto xy=sub_028cd40(at<U32>(p,0x27d4));
-    sub_0610e40((Unk_GameHud*)(g_1512a10+at<U32>(p,0x27d4)*0x5f0),xy.x,xy.y);
+    sub_0610e40((Unk_GameHud*)(g_1512a10+U64(at<U32>(p,0x27d4))*0x5f0),xy.x,xy.y);
 }
 
 // @func 0x0054bf80
@@ -902,8 +903,10 @@ void sub_0549480(Unk_PlayerStateBase* state,Vec* probes)
     U32 key=sub_09cd890(layer);
     U32 anim=sub_09fbd30(layer)->sub_09b6a20();
     sub_09ce530(layer,&ref);
-    if(sub_0a7f180(p,0xd69dcc37))
-        probes[3]=probes[0].m+forward(p->m_boundFrame.GetLocatorWs().m_rot.m)*_mm_set1_ps(.5f);
+    if(sub_0a7f180(p,0xd69dcc37)) {
+        auto offset=forward(p->m_boundFrame.GetLocatorWs().m_rot.m)*_mm_set1_ps(.5f);
+        probes[3]=offset+probes[0].m;
+    }
     bool sides=false,center=false;
     switch(key) {
     case 0x0082c898: case 0xf7fa3ce2: case 0x923b9fd5:

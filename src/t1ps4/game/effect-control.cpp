@@ -141,7 +141,17 @@ static_assert(offsetof(Mesh63,group)==0x50,"mesh config");
 inline void* operator new(size_t,void* p) noexcept {return p;}
 
 // @func 0x00058190
-void sub_0058190(void* memory) { new(memory) Effect63; }
+void sub_0058190(void* memory)
+{
+    // Each recent-key slot is cleared before the call to Unk_RecentKeys().
+    // Preserve the alignment word between the frame and the key.
+    auto* slot = (U8*)memory + sizeof(void*) + offsetof(Unk_RecentKeys,m_slots);
+    for (int i=0; i<16; ++i, slot+=sizeof(Unk_RecentSlot)) {
+        __builtin_memset(slot,0,sizeof(I32));
+        __builtin_memset(slot+offsetof(Unk_RecentSlot,m_key),0,16);
+    }
+    new(memory) Effect63;
+}
 
 // @func 0x000582d0
 void Effect63::vf_00() {}

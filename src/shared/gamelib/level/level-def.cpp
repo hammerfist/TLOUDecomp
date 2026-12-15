@@ -34,6 +34,7 @@ LevelDef::LevelDef(const char* pName)
     m_pName = pName;
     m_nameId = StringToStringId(pName, true);
     m_flags = 0;
+    pad_0d = 0;  // Included in the 16-byte clear at +0x0c.
     m_numPackages = 0;
     m_numActors = 0;
     m_numCaches = 0;

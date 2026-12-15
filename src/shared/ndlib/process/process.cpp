@@ -1168,7 +1168,7 @@ U32 sub_0a7f240(const Process* p)
 const char* sub_0a7f260(const Process* p)
 {
     const Unk_ProcessState* fsm = p->field_90;
-    return fsm != NULL && fsm->field_10 != NULL ? fsm->field_10->m_stateName : "<no state>";
+    return fsm != NULL && fsm->field_10 != NULL ? fsm->field_10->m_stateName : NULL;
 }
 
 // @func 0x00a7f280
@@ -1182,7 +1182,7 @@ U32 sub_0a7f280(const Process* p)
 const char* sub_0a7f2a0(const Process* p)
 {
     const Unk_ProcessState* fsm = p->field_90;
-    return fsm != NULL && fsm->m_pPending != NULL ? fsm->m_pPending->m_stateName : "<no state>";
+    return fsm != NULL && fsm->m_pPending != NULL ? fsm->m_pPending->m_stateName : NULL;
 }
 
 // @func 0x00a7f2c0

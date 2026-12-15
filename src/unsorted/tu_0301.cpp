@@ -375,10 +375,18 @@ void Unk_149ab30::OnExit() { notify(GetNpc(),0xf20e96a0); }
 bool Unk_149ab30::Eval() { return 0; }
 
 // @func 0x002722f0 sym=_GLOBAL__sub_I_tu_0301.cpp
-U32 g_1588358=0x0;
-U32 g_158835c=0x96;
-U32 g_1588360=0x12c;
-U32 g_1588364=0x12c;
+U32 g_1588358;
+U32 g_158835c;
+U32 g_1588360;
+U32 g_1588364;
+static struct Unk_Init1588358 {
+    Unk_Init1588358() {
+        g_1588358 = 0;
+        g_158835c = 150;
+        g_1588360 = 300;
+        g_1588364 = 300;
+    }
+} s_init1588358;
 Unk_SkillStateDesc g_1588368(sub_0271a20,"Sleep",3);
 Unk_SkillStateDesc g_1588380(sub_0271a60,"Stir",3);
 Unk_SkillStateDesc g_1588398(sub_0271ac0,"Listen",3);

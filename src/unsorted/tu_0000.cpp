@@ -1,11 +1,13 @@
 // TU 0. GameConfig (name from the error in main). The option handlers are
 // organized by subject here. In the executable many share a common tail.
 #include "unk/game-frame-state.h"
+#include "unk/render.h"   // sub_0d0c320, the _Stod wrapper called at 0x808
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
-extern "C" int toupper(int);
+extern "C" const short* _Getptoupper();   // [V 0xa00] two-byte entries
+extern "C" unsigned long _Stoul(const char*,char**,int);   // [V 0x71b]
 inline void* operator new(size_t,void* p) noexcept { return p; }
 void* sub_0c81270(uint64_t,const Unk_AllocContext*,U32);
 void sub_0056780(void*);
@@ -97,7 +99,7 @@ int GameConfig(int argc,char** argv)
         auto is=[&](const char* name){ return strcasecmp(arg,name)==0; };
         auto exact=[&](const char* name){ return strcmp(arg,name)==0; };
         auto next=[&](){ if (++i>=argc) configError(arg); return argv[i]; };
-        auto integer=[&](){ return (I32)strtol(next(),nullptr,10); };
+    auto integer=[&](){ return (I32)_Stoul(next(),nullptr,10); };
         if (is("level")) append(8,16,32,next());
         else if (exact("realuser")||exact("redisuser")) ++i;
         else if (is("actor")||is("a")) append(0x3224,0x3228,4,next());
@@ -195,7 +197,7 @@ int GameConfig(int argc,char** argv)
             g_1524a48[0]=0;
         }
         else if (is("waitfriend")) number(0x34f4)=integer();
-        else if (is("forcefps")) cfg<float>(0x2ed8)=(float)atof(next());
+        else if (is("forcefps")) cfg<float>(0x2ed8)=(float)sub_0d0c320(next());
         else if (is("localbranch")) local=next();
         else if (is("globalbranch")) global=next();
         else if (is("branch")) global=local=next();
@@ -220,7 +222,9 @@ int GameConfig(int argc,char** argv)
             int j=0;
             if (i<=14) {
                 while (j<15 && sku[j] && sku[j]!='-') {
-                    text(0x34b0)[j]=(char)toupper((unsigned char)sku[j]);
+                    unsigned char c=(unsigned char)sku[j];
+                    // 0x9f1..0xa09 bypasses the uppercase table for 0xff.
+                    text(0x34b0)[j]=(char)(c==0xff ? c : _Getptoupper()[c]);
                     ++j;
                 }
             }

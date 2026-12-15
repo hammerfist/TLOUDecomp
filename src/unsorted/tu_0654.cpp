@@ -109,15 +109,20 @@ Nearest sub_0671010(const V* pos,bool filter) {
 
 // @func 0x00671060
 void sub_0671060(Path* path,void* user) {
-    auto& ctx=*(Search*)user;
+    const Search ctx=*(const Search*)user;
+    const U8 filter=*(const U8*)ctx.filter;
     auto& best=*ctx.result;
-    if (!tagged(path,0x71eea63a) || (*ctx.filter && !tagged(path,0x87f13bc2))) return;
+    if (!tagged(path,0x71eea63a) || (filter && !tagged(path,0x87f13bc2))) return;
     float param=sub_0788230(path,ctx.pos,-1,nullptr);
     auto u=sub_0786e20(path,param);
     V point=sub_0786340(path,u.m_segment,u.m_t);
     auto d=point.m-ctx.pos->m;
     float sq=UnkV_Dot3(d,d)[0];
-    if (!best.spline || sq<best.squared) best={path,point,sq,param};
+    if (best.spline && sq>=best.squared) return;
+    best.spline=path;
+    best.point=point;
+    best.squared=sq;
+    best.param=param;
 }
 
 // @func 0x006711a0

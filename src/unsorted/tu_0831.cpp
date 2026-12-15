@@ -286,9 +286,11 @@ void sub_07fde00(Unk_07fde00* p,uint32_t id,bool notify) {
     list.m_active.m_pNext=list.m_active.m_pPrev=&list.m_active;
     list.m_free.m_pNext=list.m_free.m_pPrev=&list.m_free;
     list.m_numNodes=*(uint32_t*)((uint8_t*)g_1524a70.field_00+0x2fa4);
-    list.m_pNodes=new Unk_RegionNode[list.m_numNodes]();
+    list.m_pNodes=new Unk_RegionNode[list.m_numNodes];
     for (uint32_t i=0;i<list.m_numNodes;++i) {
         auto n=list.m_pNodes+i;
+        n->m_level.m_pLevel=nullptr;
+        n->m_level.m_id=0;
         n->m_pNext=&list.m_free;
         n->m_pPrev=list.m_free.m_pPrev;
         n->m_pPrev->m_pNext=n;

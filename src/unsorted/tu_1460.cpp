@@ -31,6 +31,9 @@ Unk_Obj1aa2560::Unk_Obj1aa2560()
     m_04 = false;
     m_14 = 0;
     g_1aa07a8[0] = 0;
+    // Compiler barrier only. Preserve the four startup stores as code instead
+    // of folding them into .bss. No machine instruction is added on x86-64.
+    __atomic_signal_fence(__ATOMIC_RELEASE);
 }
 
 // @func 0x00c52e40
@@ -89,7 +92,5 @@ void sub_0c52ee0(void)
 }
 
 // @func 0x00c52f10 sym=_GLOBAL__sub_I_tu_1460.cpp
-// Static initialiser (.init_array slot 0x1555658): constructs g_1aa2560 (constructor inlined).
-// The modern build clang evaluates the constructor at compile time (all stores are zeros into
-// .bss) and emits no initialiser, so this marker stays UNMAPPED there; orbis-clang emitted one.
+// Startup slot 0x1555658 constructs g_1aa2560 and clears the first buffer byte.
 Unk_Obj1aa2560 g_1aa2560;

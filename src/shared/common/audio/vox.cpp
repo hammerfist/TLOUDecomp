@@ -23,6 +23,14 @@
 #include "unk/level.h" // sub_0be8910
 #include "unk/startup.h" // IsVoxLineInBank
 
+// .bss module IDs initialized at 0x20380. OnModuleImported checks the 16-entry
+// bound, and the count follows the array at 0x15678b0.
+U32 g_sidVox;         // 0x1567860
+U32 g_sidVoxMp;       // 0x1567864
+U32 g_sidVoxIgc[16];  // 0x1567870
+// Address-based declaration used by tension.cpp and TU 77.
+extern U32 g_1567860 __attribute__((alias("g_sidVox")));
+
 static char g_001566c30[0x100];
 // Volatile retains reset writes while the other accessors remain unreconstructed.
 static volatile uint32_t g_001566700;
@@ -774,9 +782,9 @@ void VoxInitialize(void)
         return;
     }
 
-    g_001567860 = 0x4eb9055f;
-    g_001567864 = 0x71993c4b;
-    g_001567870 = 0xfc53fc6b;
+    g_sidVox = 0x4eb9055f;
+    g_sidVoxMp = 0x71993c4b;
+    g_sidVoxIgc[0] = 0xfc53fc6b;
     g_0015678b0 = 1;
 
     const size_t bytesAvailable = (size_t)sub_0c7d010(0x2c);
@@ -1110,23 +1118,23 @@ void sub_0021670(void)
 void ClearOncePerCombatMemory(void *metadata)
 {
     Unk_SpinLockAcquire(&g_1567840);
-    RECON_ASSERT(g_001567860 != 0, "g_sidVox != INVALID_STRING_ID",
+    RECON_ASSERT(g_sidVox != 0, "g_sidVox != INVALID_STRING_ID",
                  "c:/perforce/discbot02/t1ps4final-1.11/shared/src/common/audio/vox.cpp",
                  "ClearOncePerCombatMemory", 0x911);
-    RECON_ASSERT(g_001567870 != 0, "g_sidVoxIgc[0] != INVALID_STRING_ID",
+    RECON_ASSERT(g_sidVoxIgc[0] != 0, "g_sidVoxIgc[0] != INVALID_STRING_ID",
                  "c:/perforce/discbot02/t1ps4final-1.11/shared/src/common/audio/vox.cpp",
                  "ClearOncePerCombatMemory", 0x912);
-    RECON_ASSERT(g_001567864 != 0, "g_sidVoxMp != INVALID_STRING_ID",
+    RECON_ASSERT(g_sidVoxMp != 0, "g_sidVoxMp != INVALID_STRING_ID",
                  "c:/perforce/discbot02/t1ps4final-1.11/shared/src/common/audio/vox.cpp",
                  "ClearOncePerCombatMemory", 0x913);
 
-    sub_0bbf910(sub_002df70, g_001567860, metadata);
+    sub_0bbf910(sub_002df70, g_sidVox, metadata);
     const U32 igcCount = (U32)g_0015678b0;
-    const U32 *igcIds = &g_001567870;
+    const U32 *igcIds = g_sidVoxIgc;
     for (U32 i = 0; i < igcCount; ++i) {
         sub_0bbf910(sub_002df70, igcIds[i], metadata);
     }
-    sub_0bbf910(sub_002df70, g_001567864, metadata);
+    sub_0bbf910(sub_002df70, g_sidVoxMp, metadata);
 
     for (U32 i = 0; i < g_001566d30; ++i) {
         uint8_t *record = *(uint8_t **)(g_001566d38 + (size_t)i * 0x20 + 8);
@@ -1389,22 +1397,22 @@ void AdjustGameTime(void *metadata, U32 id)
         g_001566d68 += id;
     }
 
-    RECON_ASSERT(g_001567860 != 0, "g_sidVox != INVALID_STRING_ID",
+    RECON_ASSERT(g_sidVox != 0, "g_sidVox != INVALID_STRING_ID",
                  "c:/perforce/discbot02/t1ps4final-1.11/shared/src/common/audio/vox.cpp",
                  "AdjustGameTime", 0xa1e);
-    RECON_ASSERT(g_001567870 != 0, "g_sidVoxIgc[0] != INVALID_STRING_ID",
+    RECON_ASSERT(g_sidVoxIgc[0] != 0, "g_sidVoxIgc[0] != INVALID_STRING_ID",
                  "c:/perforce/discbot02/t1ps4final-1.11/shared/src/common/audio/vox.cpp",
                  "AdjustGameTime", 0xa1f);
-    RECON_ASSERT(g_001567864 != 0, "g_sidVoxMp != INVALID_STRING_ID",
+    RECON_ASSERT(g_sidVoxMp != 0, "g_sidVoxMp != INVALID_STRING_ID",
                  "c:/perforce/discbot02/t1ps4final-1.11/shared/src/common/audio/vox.cpp",
                  "AdjustGameTime", 0xa20);
 
-    sub_0bbf910(sub_002e430, g_001567860, metadata);
+    sub_0bbf910(sub_002e430, g_sidVox, metadata);
     for (int32_t i = 0; i < g_0015678b0; ++i) {
-        const U32 moduleId = *(const U32 *)((const uint8_t *)&g_001567870 + (size_t)i * 4);
+        const U32 moduleId = g_sidVoxIgc[i];
         sub_0bbf910(sub_002e430, moduleId, metadata);
     }
-    sub_0bbf910(sub_002e430, g_001567864, metadata);
+    sub_0bbf910(sub_002e430, g_sidVoxMp, metadata);
 
     Unk_SpinLockRelease(&g_1567840);
 }
@@ -1929,15 +1937,15 @@ void sub_002e430(void*,U32,U32 type,U64 value) {
 }
 
 static void checkModules16(const char* function,U32 line,bool mpFirst=false) {
-    RECON_ASSERT(g_001567860,"g_sidVox != INVALID_STRING_ID",kVoxFile16,function,line);
-    if (mpFirst) RECON_ASSERT(g_001567864,"g_sidVoxMp != INVALID_STRING_ID",kVoxFile16,function,line+1);
-    RECON_ASSERT(g_001567870,"g_sidVoxIgc[0] != INVALID_STRING_ID",kVoxFile16,function,line+1+mpFirst);
-    if (!mpFirst) RECON_ASSERT(g_001567864,"g_sidVoxMp != INVALID_STRING_ID",kVoxFile16,function,line+2);
+    RECON_ASSERT(g_sidVox,"g_sidVox != INVALID_STRING_ID",kVoxFile16,function,line);
+    if (mpFirst) RECON_ASSERT(g_sidVoxMp,"g_sidVoxMp != INVALID_STRING_ID",kVoxFile16,function,line+1);
+    RECON_ASSERT(g_sidVoxIgc[0],"g_sidVoxIgc[0] != INVALID_STRING_ID",kVoxFile16,function,line+1+mpFirst);
+    if (!mpFirst) RECON_ASSERT(g_sidVoxMp,"g_sidVoxMp != INVALID_STRING_ID",kVoxFile16,function,line+2);
 }
 static void visitSymbols16(Unk_ScriptSymbolFn fn,void* ctx,bool mp=true) {
-    sub_0bbf910(fn,g_001567860,ctx);
-    for (I32 i=0;i<g_0015678b0;i++) sub_0bbf910(fn,(&g_001567870)[i],ctx);
-    if (mp) sub_0bbf910(fn,g_001567864,ctx);
+    sub_0bbf910(fn,g_sidVox,ctx);
+    for (I32 i=0;i<g_0015678b0;i++) sub_0bbf910(fn,g_sidVoxIgc[i],ctx);
+    if (mp) sub_0bbf910(fn,g_sidVoxMp,ctx);
 }
 static void memory16(void* ctx,Unk_ScriptSymbolFn fn,const char* function,U32 line,U8 clear,U8 set) {
     Unk_SpinLockAcquire(&g_1567840);
@@ -2164,8 +2172,8 @@ I32 sub_0022ec0(U32 id) {
 
 // @func 0x00022f90
 bool IsVoxLineInBank(U32 id) {
-    RECON_ASSERT(g_001567860,"g_sidVox != INVALID_STRING_ID",kVoxFile16,"IsVoxLineInBank",0xec6);
-    auto* table=sub_0bc4d50(0xa757927f,g_001567860,nullptr);
+    RECON_ASSERT(g_sidVox,"g_sidVox != INVALID_STRING_ID",kVoxFile16,"IsVoxLineInBank",0xec6);
+    auto* table=sub_0bc4d50(0xa757927f,g_sidVox,nullptr);
     return searchLine16(table,id,4,"IsVoxLineInBank",0xed6)!=nullptr;
 }
 
@@ -2182,7 +2190,7 @@ U32 sub_0023090(const char* text) {
 void sub_0024170(void* request) {
     at16<I32>(request)=-1;
     memset((U8*)request+8,0,20);
-    memset((U8*)request+32,0,24);
+    memset((U8*)request+32,0,20);
 }
 
 // @func 0x00024350
@@ -2922,7 +2930,8 @@ I32 sub_00231c0(Process* self,Unk_ProcessSpawnInfo* info) {
 // @func 0x00023900
 void sub_0023900(Process* self) {
     at16<void**>(self)=vt_1474758+2;
-    g_1567f90={};
+    g_1567f90.m_pRec=nullptr;
+    g_1567f90.m_id=0;
     self->Process::~Process();
 }
 
@@ -3038,7 +3047,7 @@ static struct InitVox16 {
         g_15667c0={};
         at16<U32>(g_1566bd0,0x3c)=0;
         g_1566bd0[0x40]=0;
-        g_001567860=g_001567864=0;
+        g_sidVox=g_sidVoxMp=0;
         g_001566730=g_001566738=g_001566780=nullptr;
         g_001566778=nullptr;
         memset(g_1566bd0,0,16);
@@ -3082,13 +3091,13 @@ void sub_002d570(void*,U32,U32,U32,const U32* data) {
     CacheLock16 lock;
     memcpy(g_001566d38+32*g_001566d30++,data,32);
     notify16(data[0]);
-    VoxCacheQueueAddCharacterNoLock(data[0],data[1] ? g_001567864 : g_001567860);
+    VoxCacheQueueAddCharacterNoLock(data[0],data[1] ? g_sidVoxMp : g_sidVox);
 }
 
 // @func 0x0002d710
 void OnSymbolUnloaded(void*,U32,U32,U32,const U32* data) {
     CacheLock16 lock;
-    sub_0020220(data[0],data[1] ? g_001567864 : g_001567860);
+    sub_0020220(data[0],data[1] ? g_sidVoxMp : g_sidVox);
     U32 i=0;
     while (i<g_001566d30 && at16<void*>(g_001566d38,32*i+8)!=at16<void*>(data,8)) ++i;
     bool found=i<g_001566d30;
@@ -3108,7 +3117,7 @@ void sub_002d8e0(void*,U32 module) {
         return;
     }
     if (!sub_001efa0(module)) return;
-    auto* ids=&g_001567870;
+    auto* ids=g_sidVoxIgc;
     I32 i=0;
     while (i<g_0015678b0 && ids[i]!=module) ++i;
     if (i==g_0015678b0) {
@@ -3136,14 +3145,14 @@ void sub_002db20(void*,U32,U32,I64 delta,U64 low,U64 high) {
 // @func 0x0002dc90
 void OnModuleRemoved(void*,U32 module) {
     CacheLock16 lock;
-    RECON_ASSERT(g_001567860,"g_sidVox != INVALID_STRING_ID",kVoxFile16,"OnModuleRemoved",0xa83);
-    if (module==g_001567860) {
+    RECON_ASSERT(g_sidVox,"g_sidVox != INVALID_STRING_ID",kVoxFile16,"OnModuleRemoved",0xa83);
+    if (module==g_sidVox) {
         sub_0775d40(&g_1642b90);
         sub_00220d0(1);
         return;
     }
-    if (module!=g_001567864) {
-        auto* ids=&g_001567870;
+    if (module!=g_sidVoxMp) {
+        auto* ids=g_sidVoxIgc;
         I32 i=0;
         while (i<g_0015678b0 && ids[i]!=module) ++i;
         if (i>=g_0015678b0) return;
@@ -3188,7 +3197,7 @@ void SyncVoxVoice() {
         nodes[i].next=i+1<table.m_numNodes ? nodes+i+1 : nullptr;
     }
     memset(table.m_buckets,0,table.m_numBuckets*sizeof(void*));
-    auto* chars=sub_0bc4d50(0x9441df14,g_001567860,nullptr);
+    auto* chars=sub_0bc4d50(0x9441df14,g_sidVox,nullptr);
     RECON_ASSERT(chars,"pVoxCharacters",kVoxFile16,"SyncVoxVoice",0x39e);
     if (chars) for (U32 i=0;i<at16<U32>(chars);i++) {
         void* entry=at16<U8*>(chars,8)+48*i;
@@ -3219,14 +3228,14 @@ void sub_00228c0(bool mp) {
     if (mp==g_1566d6c) return;
     if (g_1566d6c) {
         for (I32 i=0;i<g_171fad0;i++) sub_0022a80(at16<U32>(g_17164d0,64*i+32),1);
-        sub_0bbe3d0(g_001567864,false);
+        sub_0bbe3d0(g_sidVoxMp,false);
     }
     g_1566d6c=mp;
     if (mp) {
         Unk_AllocContext ctx={};
         at16<U64>(&ctx)=0x12;
-        sub_0bbdd90(g_001567864,&ctx);
-        while (!sub_0bbe9d0(g_001567864)) sub_0c823f0(1);
+        sub_0bbdd90(g_sidVoxMp,&ctx);
+        while (!sub_0bbe9d0(g_sidVoxMp)) sub_0c823f0(1);
         for (I32 i=0;i<g_171fad0;i++) sub_0022b60(at16<U32>(g_17164d0,64*i+32),1);
     }
 }

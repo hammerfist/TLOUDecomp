@@ -68,8 +68,8 @@ void           sub_0a2bce0(Unk_DMenuItem* it, float step, float fineStep);      
 void           sub_0a2ae00(Unk_DMenuItem* it, const char* name, Unk_DMenuCallback cb, I32 width,
                            const char* fmt, I32* pValue, U64 a);                                  // int item (200 bytes)
 void           sub_0a2b040(Unk_DMenuItem* it, I32 lo, I32 hi);                                    // int range
-bool           sub_0a2bbd0(Unk_DMenuItem* it, I32 msg);                                           // float item handler
-bool           sub_0a29e90(Unk_DMenuItem* it, I32 msg);                                           // int item handler
+float          sub_0a2bbd0(Unk_DMenuItem* it, I32 msg, float next);                                           // float item handler
+I32            sub_0a29e90(Unk_DMenuItem* it, I32 msg, I32 next, I32);                                           // int item handler
 void           sub_0a2dcc0(Unk_DMenu* m, Unk_DMenuItem* it);                                      // append item
 void           sub_0a2da80(Unk_DMenu* m);                                                         // remove all items [I]
 Unk_DMenuItem* sub_0a2d410(Unk_DMenu* m, I32 index);                                              // item by index
@@ -94,7 +94,7 @@ Unk_Vec4  sub_07dcbe0(Process* pObj);              // bounding sphere (xyz centr
 void      sub_0c74340(Unk_Vec4* s, const Unk_Vec4& o);    // tu_1499.cpp: grow sphere
 Unk_Vec4  sub_0c6e230(const Unk_Vec4& a, const Unk_Vec4& b, bool keepA);   // tu_1485.cpp
 SsInstance* sub_0764c10(Process* p);               // SsInstance of a process (ss-instance.cpp)
-const char* sub_076f610(StateScript* pScript);     // TU 761; result unused here [I]
+StringId32 sub_076f610(const StateScript* pScript); // TU 761, name ID
 
 struct Unk_CamFocus { Unk_Vec4 m_pos; Unk_Vec4 m_dir; };   // [I]
 void*     sub_0748060(I32 index);                  // manual camera of player `index` [I]
@@ -433,8 +433,8 @@ void sub_076a560()
 // "Dump All Running Scripts to TTY".
 bool sub_076a570(Unk_DMenuItem* pItem, I32 msg)
 {
-    if (msg == 4)
-        sub_0776930(&g_1642b90);
+    if (msg != 4) return false;
+    sub_0776930(&g_1642b90);
     return true;
 }
 
@@ -530,7 +530,7 @@ Unk_DMenu* sub_076a600(Unk_DMenu* pParent)
     sub_0a29830(it, "  Show In 2D", &mgr.m_show2d);
     sub_0a2dcc0(pMenu, it);
     it = (Unk_DMenuItem*)operator new(200);
-    sub_0a2b960(it, "  Show Radius (m) [0 = show all]", sub_0a2bbd0, 7, "%7.1f", &mgr.m_showRadius);
+    sub_0a2b960(it, "  Show Radius (m) [0 = show all]", (Unk_DMenuCallback)sub_0a2bbd0, 7, "%7.1f", &mgr.m_showRadius);
     sub_0a2bc70(it, 0.0f, 10000.0f);
     sub_0a2bce0(it, 5.0f, 1.0f);
     sub_0a2dcc0(pMenu, it);
@@ -570,7 +570,7 @@ Unk_DMenu* sub_076a600(Unk_DMenu* pParent)
     sub_0a29830(it, "Show Activated Audio Prefetch Spheres", &mgr.m_showActivePrefetch);
     sub_0a2dcc0(pMenu, it);
     it = (Unk_DMenuItem*)operator new(200);
-    sub_0a2b960(it, "  Default Radius for Audio Prefetch (m)", sub_0a2bbd0, 7, "%7.1f", &g_15205d0);
+    sub_0a2b960(it, "  Default Radius for Audio Prefetch (m)", (Unk_DMenuCallback)sub_0a2bbd0, 7, "%7.1f", &g_15205d0);
     sub_0a2bc70(it, 0.0f, 10000.0f);
     sub_0a2bce0(it, 5.0f, 0.5f);
     sub_0a2dcc0(pMenu, it);
@@ -580,17 +580,17 @@ Unk_DMenu* sub_076a600(Unk_DMenu* pParent)
 
     // Int items keep the current value at item+0xa0 [V].
     it = (Unk_DMenuItem*)operator new(200);
-    sub_0a2ae00(it, "TTY Verbosity", sub_0a29e90, 3, "%d", &mgr.m_ttyVerbosity, 0);
+    sub_0a2ae00(it, "TTY Verbosity", (Unk_DMenuCallback)sub_0a29e90, 3, "%d", &mgr.m_ttyVerbosity, 0);
     *(I32*)((U8*)it + 0xa0) = mgr.m_ttyVerbosity;
     sub_0a2b040(it, 0, 4);
     sub_0a2dcc0(pMenu, it);
     it = (Unk_DMenuItem*)operator new(200);
-    sub_0a2ae00(it, "TTY Verbosity for Animations", sub_0a29e90, 3, "%d", &mgr.m_ttyVerbosityAnim, 0);
+    sub_0a2ae00(it, "TTY Verbosity for Animations", (Unk_DMenuCallback)sub_0a29e90, 3, "%d", &mgr.m_ttyVerbosityAnim, 0);
     *(I32*)((U8*)it + 0xa0) = mgr.m_ttyVerbosityAnim;
     sub_0a2b040(it, -1, 4);
     sub_0a2dcc0(pMenu, it);
     it = (Unk_DMenuItem*)operator new(200);
-    sub_0a2ae00(it, "TTY Verbosity for (on (update))", sub_0a29e90, 3, "%d", &mgr.m_ttyVerbosityUpdate, 0);
+    sub_0a2ae00(it, "TTY Verbosity for (on (update))", (Unk_DMenuCallback)sub_0a29e90, 3, "%d", &mgr.m_ttyVerbosityUpdate, 0);
     *(I32*)((U8*)it + 0xa0) = mgr.m_ttyVerbosityUpdate;
     sub_0a2b040(it, 0, 4);
     sub_0a2dcc0(pMenu, it);

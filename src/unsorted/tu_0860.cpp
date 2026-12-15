@@ -1,6 +1,7 @@
 // TU 860, 0x84ade0 to 0x84b973, 21 functions. Path unknown. Reconstructed by pending8.
 
 #include "unk/gl-860.h"
+#include "unk/simd-vec.h"
 
 static Bank g_1677da0[2];
 static Bank* const g_1512c38 = g_1677da0;
@@ -122,20 +123,25 @@ void sub_084b1d0(Bank* bank, const Settings* s, U8 flag, U32 key, float scale, f
     }
 }
 
-// @func 0x0084b350
-void sub_084b350(I32 pad, U32 id)
-{
-    if (LookupPointerOrDefault(id, nullptr))
-        sub_084b3c0(pad, LookupPointer(id));
-}
-
-// @func 0x0084b3c0
-void sub_084b3c0(I32 pad, const void* s)
+static inline void stopSettings(I32 pad, const void* s)
 {
     if (s)
         for (Slot& slot : g_1512c38[pad].slots)
             if (slot.active && slot.settings == s)
                 slot.active = false;
+}
+
+// @func 0x0084b350
+void sub_084b350(I32 pad, U32 id)
+{
+    if (LookupPointerOrDefault(id, nullptr))
+        stopSettings(pad, LookupPointer(id));
+}
+
+// @func 0x0084b3c0
+void sub_084b3c0(I32 pad, const void* s)
+{
+    stopSettings(pad, s);
 }
 
 // @func 0x0084b400
@@ -190,7 +196,8 @@ float sub_084b610(Channel* c, float delta)
         return 0.f;
     const Wave* w = c->wave;
     float phase = c->time / w->period;
-    phase -= __builtin_floorf(phase);
+    auto v = _mm_set_ss(phase);
+    phase -= _mm_cvtss_f32(_mm_round_ss(v, v, 9));
     float sample;
     switch (w->shape) {
     case 1: sample = phase < w->peak ? 1.f : 0.f; break;
@@ -200,12 +207,14 @@ float sub_084b610(Channel* c, float delta)
         sample = phase < w->peak ? phase / w->peak : 1.f - clamp((phase - w->peak) / (1.f - w->peak));
         break;
     }
+    w = c->wave;
+    float value = clamp(sample) * w->gain;
     c->time += delta;
     if (w->duration < 0.f)
         c->active = true;
     else if (c->time > w->duration)
         c->active = false;
-    return clamp(sample) * w->gain;
+    return value;
 }
 
 // @func 0x0084b720
@@ -242,5 +251,8 @@ void sub_084b830()
             slot.key = 0;
             slot.duration = slot.delay = -1.f;
         }
-    g_16786a0 = {g_14e44c0 + 16, {}, "", 0};
+    g_16786a0.vptr = g_14e44c0 + 16;
+    __builtin_memset(g_16786a0.links, 0, 20);
+    g_16786a0.name = "";
+    g_16786a0.flags = 0;
 }

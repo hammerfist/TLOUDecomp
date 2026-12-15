@@ -29,6 +29,33 @@ unsupported reason.  Exit status 1 if any function failed.
 build`, output in `build/emu/obj/`), so it always tests the current source and never
 races with a concurrent `build`.
 
+## Read-only batch survey
+
+Run `link-audit` on the current checkout first. Use the directory printed
+by the audit, including its `obj/` tree and `compile-errors.csv`. A full
+standalone link can still have unresolved imports. The survey requires
+successful compilation and a local copy of the expected reference image.
+
+```powershell
+python tools/tlou.py emu-scan build/link-audit/DIRECTORY --jobs 4 --seeds 8
+python tools/tlou.py emu-scan build/link-audit/DIRECTORY 0x9d45f0 0x111e60 --seeds 64
+```
+
+The selection is reconstructed functions and thunks whose current
+verification is `compiles`. Use `--file` for a source path substring or
+`--limit` to cap a trial run. A local `--image` path overrides the standard
+location. Each process reads the database in read-only mode and writes
+a distinct CSV under an automatically created `survey-*` directory. The
+combined `survey.csv` is written only after checking for duplicate and
+missing addresses. It includes a SHA-256 digest of the input object.
+
+A scan uses the objects you select. Rebuild whenever the checkout or
+compiler flags change. The tool cannot infer freshness from the object
+hash alone. The scan has no recording option. A short run can miss
+behavior differences and a discrepancy can arise from the harness,
+synthetic inputs, optimization or a genuine reconstruction error. Review
+individual cases with `emu` before assigning verification.
+
 ## Verdicts
 
 | verdict | meaning |
@@ -61,14 +88,41 @@ truncation of addresses shows up.
 
 The object's relocations are applied by the harness.  A symbol resolves, in order, through
 `sym=` markers anywhere in `src/`, the objdiff resolver (database names, import names,
-`sub_/g_/vt_XXXXXXX` placeholders), the demangled name's placeholder component
+`sub_/g_/vt_XXXXXXX` placeholders), reviewed function bindings and allocation
+overloads, the demangled name's placeholder component
 (`Class::sub_0c64d30(...)` -> `0xc64d30`), database names, and qualified `@func` marker
 names.  Everything that resolves points at the *original* address, so calls to other
 functions and accesses to globals go to the same places as in the original.  The function
-under test itself, local statics, string literals, constant pools and any helper the
+under test itself, unbound local statics, string literals, constant pools and any helper the
 compiler emitted out of line without a mapping stay in the object.  GOTPCREL references to
 imports use the original GOT slot.  A function that references a symbol which does not
 resolve is `unsupported` (it would otherwise read placeholder memory).
+
+Address-labelled local BSS accesses are mapped only for an unambiguous
+object extent and a decoded RIP-relative instruction. The effective
+displacement accounts for trailing immediates. A complete destructor
+can inherit a binding from a unique adjacent primary-table pair when both
+base and deleting destructor markers support it. For local primary vtables
+the harness compares the entire relocated table against a unique reference
+table and checks the bytes again at comparison time. This affects pointer
+comparison only. The recompiled side executes with its own table contents.
+
+### Vector instruction checks
+
+Some Unicorn builds use the previous destination as the first source of
+a three-operand vector operation. For the supported non-destructive VEX.128
+forms, the harness stages the first source when the destination is free.
+When the second input occupies the destination it evaluates the equivalent
+register-only SSE operation in an isolated Unicorn instance, carrying over
+MXCSR. Unsupported overlapping operations in this conversion are rejected.
+An invalid-instruction hook also handles the 128-bit lane operations
+`vpermilps`, `vpermilpd`, `vbroadcastss` and `vblendvps` with integer bit
+selection. Other missing operations still yield an unsupported verdict.
+The 256-bit gate remains in effect. These corrections can change prior
+results. Recheck vector-heavy code before relying on an earlier run.
+
+Run `python tools/tests/test_lanes.py` and `python tools/tests/test_emu_symbols.py`
+for synthetic regression tests independent of the original executable.
 
 ### Inputs
 
@@ -208,7 +262,7 @@ limitation below.
 * Reads are not compared, only their consequences.  Reading uninitialised stack gives the
   same (zero) values on both sides.
 * Not supported: `fs:`-relative (TLS) accesses, `syscall`/`rdtsc`/`cpuid`, 256-bit AVX
-  (unicorn 2.1 does not emulate VEX.256; 128-bit VEX works), TLS relocations, unresolved
+  (unicorn 2.1 does not emulate VEX.256 and supports a subset of VEX.128), TLS relocations, unresolved
   symbols, `long double`, vector parameters/returns.
 * Return values of class type are compared as a full `rax`; structs returned in
   `rax:rdx` or through memory are not modelled beyond the memory comparison.

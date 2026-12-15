@@ -76,7 +76,7 @@ BehaviorCoverPeek::~BehaviorCoverPeek() {}
 // Compiler-generated deleting destructor.
 
 
-static U32 g_15766b0[4];
+U32 g_15766b0[4];
 Unk_TypeRecord g_15766c0;
 
 

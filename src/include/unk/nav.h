@@ -934,10 +934,10 @@ struct Unk_PlatformControl
     Unk_ProcessHandle m_hRiders[0x40]; // +0x018 [V] riders ('platform %s is full of riders!')
     Unk_NavMeshArray  m_navMeshes;     // +0x418 [N 'm_navMeshes.size() <= kMaxNavMeshesPerPlatform']
     RigidBodyHandle   m_hBody;         // +0x428 [V] platform body (ToBody 0x8a2b7a)
-    uint32_t          pad_434;
     uint32_t          m_sig2;          // +0x438 [N 'm_sig2']
     uint32_t          pad_43c;
 };
+static_assert(__builtin_offsetof(Unk_PlatformControl, m_sig2) == 0x438, "platform signature");
 
 void         sub_08a0350(const Unk_PlatformControl* self);                // Validate [string-evidence]
 bool         sub_08a0420(const EntitySpawner* pSpawner);                  // INFERRED: a login chunk carries a nav mesh

@@ -176,7 +176,12 @@ void Unk_SearchMapLevel::sub_084de60()
 // Name: DB 'AddNavMeshInfo' [string-evidence].  Append a mesh info (checked after the append).
 void Unk_SearchMapLevel::AddNavMeshInfo(const Unk_SearchMapNavMeshInfo& info)
 {
-    m_entries[m_numLinkedNavMeshs++] = info;
+    // Memberwise transfer [V 0x84df14..0x84df33]. Leave the alignment gaps alone.
+    Unk_SearchMapNavMeshInfo& entry = m_entries[m_numLinkedNavMeshs++];
+    entry.m_hMesh = info.m_hMesh;
+    entry.m_levelId = info.m_levelId;
+    entry.m_20 = info.m_20;
+    entry.m_30 = info.m_30;
     RECON_ASSERT(m_numLinkedNavMeshs <= kMaxNumNavMeshsInLevel,
                  "m_numLinkedNavMeshs <= kMaxNumNavMeshsInLevel",
                  SEARCH_MAP_LEVEL_FILE, "AddNavMeshInfo", 0xed);

@@ -21,14 +21,16 @@ void sub_008c400(ProcessPhantomShooter* p)
     sub_07dc050(p);
     at<void**>(p,0)=vt_147dc18+2;
     at<U32>(p,0x3b8)=0;
-    at<Unk_ProcessHandle>(p,0x3c0)={};
+    at<Unk_ProcessHandle>(p,0x3c0).m_pRec = nullptr;
+    at<Unk_ProcessHandle>(p,0x3c0).m_id = 0;
     at<void*>(p,0x3d0)=nullptr;
     at<U32>(p,0x3d8)=0;
     at<Unk_Vec4>(p,0x3e0).m=at<Unk_Vec4>(p,0x3f0).m=_mm_setzero_ps();
     sub_01b0d50((Unk_01b0d50*)((U8*)p+0x400));
     auto& flags=at<U8>(p,0x4a0);
     flags=(flags&~7)|3;
-    at<Unk_ProcessHandle>(p,0x4f8)={};
+    at<Unk_ProcessHandle>(p,0x4f8).m_pRec = nullptr;
+    at<Unk_ProcessHandle>(p,0x4f8).m_id = 0;
     sub_020a550(target(p));
 }
 

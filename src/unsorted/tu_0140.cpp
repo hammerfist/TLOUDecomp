@@ -31,7 +31,7 @@ static_assert(sizeof(BehaviorPatrol)==0xb0,"registered size");
 
 
 // @func 0x00111e60 sym=_ZN14BehaviorPatrol6ParamsC2Ev
-BehaviorPatrol::Params::Params() : m_typeId(kTypeId) {}
+BehaviorPatrol::Params::Params() : m_typeId(kTypeId), route(0) {}
 
 
 // @func 0x00111e70
@@ -94,7 +94,7 @@ BehaviorPatrol::~BehaviorPatrol() {}
 // Compiler-generated deleting destructor.
 
 
-static U32 g_1577118[4];
+U32 g_1577118[4];
 Unk_TypeRecord g_1577128;
 
 

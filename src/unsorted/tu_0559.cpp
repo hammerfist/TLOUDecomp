@@ -146,22 +146,23 @@ Unk_Point559 sub_0574e10(Character* p,const Unk_Vec4& candidate,bool enabled,boo
 {
     auto layer = sub_09fad80(sub_07dcc00(p));
     auto control = sub_07dcc00(p);
-    if (!enabled) return {};
+    if (!enabled) return {0,_mm_setzero_ps()};
     auto overlays = at<Unk_AnimOverlays*>(control,0x48);
     bool mode = sub_0473060((U8*)p+0x2528);
-    if ((left || rightSide) && !mode) return {};
+    if ((left || rightSide) && !mode) return {0,_mm_setzero_ps()};
     U32 set = overlays->sub_09ee550(0xd9bbf692);
     BoundFrame ref;
     sub_09ce530(layer,&ref);
     auto front = forward(ref.GetLocatorWs().m_rot.m);
     auto side = right(ref.GetLocatorWs().m_rot.m);
-    Vec delta = candidate.m-ref.GetLocatorWs().m_pos.m;
+    Vec origin = ref.GetLocatorWs().m_pos.m;
+    Vec delta = candidate.m-origin;
     bool ahead = dot(front,direction(delta,front))>0;
     U32 base = sub_04b0050("gesture-state-default");
     bool facingRight = dot(forward(at<BoundFrame>(p,0xd0).GetLocatorWs().m_rot.m),side)>0;
     bool peekL = set==sub_04b0050("gesture-state-cover-peek-l") && !left;
     bool peekR = set==sub_04b0050("gesture-state-cover-peek-r") && !rightSide;
-    if (!ahead || (set!=base && !peekL && !peekR)) return {};
+    if (!ahead || (set!=base && !peekL && !peekR)) return {0,_mm_setzero_ps()};
     bool plus = (set==base && facingRight) || peekL;
     Vec pos = ref.GetLocatorWs().m_pos.m+side*_mm_set1_ps(plus ? 5.f : -5.f);
     pos[1] = candidate.m[1];

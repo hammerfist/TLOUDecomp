@@ -195,14 +195,13 @@ I32 NdDrawableObject::sub_07a7530() const
 
 // @func 0x007a7540
 // INFERRED: create the prop control when the spawn data (a2 + 0x630) asks for props; the
-// game interface (slot +0xb8) builds it.  UNRESOLVED: the frozen declaration returns U32,
-// the code returns a pointer (see the report).
-U32 NdDrawableObject::vf_650(U64 a1, U64 a2)
+// game interface (slot +0xb8) returns the pointer stored at +0x3d8 by vf_5e0.
+void* NdDrawableObject::vf_650(U64 a1, U64 a2)
 {
     (void)a1;
     if (*(const U32*)(a2 + 0x630) == 0)
         return 0;
-    typedef U32 (*Fn)(Unk_GameIface*);
+    typedef void* (*Fn)(Unk_GameIface*);
     Unk_GameIface* g = Unk_GetGameIface();
     return ((Fn)(*(void***)g)[0xb8 / 8])(g);
 }
@@ -210,7 +209,7 @@ U32 NdDrawableObject::vf_650(U64 a1, U64 a2)
 // @func 0x007a7560
 U32 NdDrawableObject::vf_5e0(U64 a1, U64 a2)
 {
-    m_pPropCtrl = (void*)(U64)vf_650(a1, a2);
+    m_pPropCtrl = vf_650(a1, a2);
     if (m_pPropCtrl)
         sub_07a8100(m_pPropCtrl, a2);
     return NdGameObject::vf_5e0(a1, a2);

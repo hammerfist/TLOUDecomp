@@ -73,6 +73,7 @@ void BehaviorSearchAutonomous::vf_50(Unk_Npc* n)
     Behavior::vf_50(n);
     idle=moving=first=false;
     attempts=0;
+    elapsed=0;
     if (params.flags&1) {
         first=true;
         sub_012aea0();
@@ -211,7 +212,7 @@ BehaviorSearchAutonomous::SearchMove::~SearchMove() {}
 // Compiler-generated deleting destructor
 
 Unk_TypeRecord g_1578228;
-static U32 g_1578218[4];
+U32 g_1578218[4];
 
 // @func 0x0012b3a0 sym=_GLOBAL__sub_I_tu_0157.cpp
 static struct Unk_Init157 {

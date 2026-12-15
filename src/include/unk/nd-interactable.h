@@ -189,9 +189,9 @@ void sub_07ad060(Process* pObj, I32 screenIndex);
 // Appended by o55-gply-16 for player-interact.cpp (TU 492).  0x7ad600 as its callers use it
 // [V 0x4c8450, 0x4c8e89: rdi the interact control, rsi the object, rdx the player, ecx 0]: it
 // calls slot +0x10 (vf_10(pObj, pWho, a), which receives the three arguments untouched) and then
-// sends 0x34c6c9de to pObj.  nd-interactable.cpp defines it as sub_07ad600(Unk_InteractNotifier*,
-// Process*) without the last two parameters; proposal: align that definition with this one.
-void sub_07ad600(NdInteractControl* pIc, Process* pObj, Process* pWho, bool a);   // 0x7ad600
+// sends 0x34c6c9de to pObj. CAP passes an interaction record address in rcx [V 0x18caa6,
+// 0x18d590], so the forwarding helper must retain the full register even for a zero argument.
+void sub_07ad600(NdInteractControl* pIc, Process* pObj, Process* pWho, uintptr_t arg);   // 0x7ad600
 
 // NPC control in TU357, embedded at +0x678 by ProcessRagdoll (TU53).
 // Vtable 0x14a23a0 uses Unk_GameInteractControl vf_b8 and vf_c0 (0x2d1c70 / 0x2d22f0).

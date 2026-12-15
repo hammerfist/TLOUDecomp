@@ -170,7 +170,7 @@ BehaviorFollow::~BehaviorFollow() {}
 // Compiler-generated deleting destructor.
 
 
-static U32 g_15783b8[4];
+U32 g_15783b8[4];
 Unk_TypeRecord g_15783c8;
 
 

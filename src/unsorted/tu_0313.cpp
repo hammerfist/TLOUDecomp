@@ -173,7 +173,9 @@ bool sub_0278fe0(Gesture313* p,void* control,bool instant,Params313* args) {
         else fade=p->id?p->args.fadeOut:.5f;
     }
     p->track.m_track.Set(0);
-    p->track=sub_027ecc0(p->track.m_track,control);
+    auto track=sub_027ecc0(p->track.m_track,control);
+    p->track.m_track=track.m_track;
+    p->track.m_20=track.m_20;
     p->id=0;
     sub_09f5120((AnimLayer*)a,2,0,fade);
     sub_09f5120((AnimLayer*)b,2,0,fade);

@@ -733,7 +733,9 @@ void Unk_SupplyState::OnEnter()
     Unk_NpcBehavior(pNpc)->sub_010df00(pNpc);
     Unk_GiveBehavior* pBehavior = new Unk_GiveBehavior(&pSkill->m_giveParams);
     Unk_NpcBehavior(pNpc)->ChangeChildBehavior(pNpc, pBehavior);
-    pSkill->m_giveParams = Unk_GiveParams();
+    // The assignment includes the byte of flags, but leaves the trailing padding alone.
+    Unk_GiveParams defaults;
+    __builtin_memcpy(&pSkill->m_giveParams, &defaults, 0x11);
     Character* pChar = Unk_NpcAsCharacter(pNpc);
     if (Unk_BuddyLookAim* pLookAim = Unk_NpcBuddyLookAim(pChar)) {
         Unk_AiFrame duration;

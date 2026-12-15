@@ -270,9 +270,17 @@ bool Unk_1498890::Eval()
 }
 
 // @func 0x00257780 sym=_GLOBAL__sub_I_tu_0286.cpp
-U32 g_1587b70=0x0;
-U32 g_1587b74=0x96;
-U32 g_1587b78=0x12c;
-U32 g_1587b7c=0x12c;
+U32 g_1587b70;
+U32 g_1587b74;
+U32 g_1587b78;
+U32 g_1587b7c;
+static struct Unk_Init1587b70 {
+    Unk_Init1587b70() {
+        g_1587b70 = 0;
+        g_1587b74 = 150;
+        g_1587b78 = 300;
+        g_1587b7c = 300;
+    }
+} s_init1587b70;
 Unk_SkillStateDesc g_1587b80(sub_0257030,"Enter",3);
 Unk_SkillStateDesc g_1587b98(sub_0257070,"Cover",3);

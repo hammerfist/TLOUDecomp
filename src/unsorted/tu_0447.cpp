@@ -197,6 +197,7 @@ void sub_041c1c0(void* data)
     auto* p = (Unk_MeleePacket*)data;
     p->init(vt_14b30b8,0x53,true);
     p->at<U32>(0x14) = 0;
+    p->at<U32>(0x18) = 0;
 }
 
 // @func 0x0041c1f0
@@ -345,7 +346,7 @@ void sub_041ba30(Unk_MeleePacket* p, Unk_NetEventConnection*)
     U32 id = p->at<U32>(0x18);
     Process* actor = nullptr;
     bool found = false;
-    if (p->at<bool>(0x14)) {
+    if (p->at<U8>(0x14)) {
         if (auto* t = sub_03f1850(g_15d5d40,id)) {
             found = true;
             actor = Unk_ProcessFromHandle(t->field_08,t->field_10);
