@@ -1,6 +1,7 @@
 #include <math.h>
 // TU 241, game/ai/joint-modifiers, 0x201b10..0x205910, 55 functions. pending4.
 #include "unk/ai-leg-241.h"
+#include "unk/render.h"
 
 
 // @func 0x00202410
@@ -573,13 +574,19 @@ void sub_0202cb0(Base* p){
 }
 
 
+// Length() of a translation in the range asserts: all four lanes, as d*rsqrt(d), 0 below FLT_MIN.
+static inline float length4(__m128 v){ return _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot4(v,v))); }
+
 // @func 0x002035f0
 void sub_02035f0(Base* p,bool reset,const V* probe,Unk_AiFrame frame,const Locator* ps,const Locator* ws,
                          void*,const U8* hit,bool fresh,CachedProbe* cache,Probe* out){
     const char* fn="UpdateLegProbeResults";
-    RECON_ASSERT(length(ps->m_pos.m)<100000,"Length(alignPs.GetTranslation()) < 100000.0f",LEG_FILE,fn,0x3cd);
-    RECON_ASSERT(length(ws->m_pos.m)<100000,"Length(alignWs.GetTranslation()) < 100000.0f",LEG_FILE,fn,0x3ce);
-    RECON_ASSERT(length(probe->m)<100000,"Length(probePosPs) < 100000.0f",LEG_FILE,fn,0x3cf);
+    RECON_ASSERTF(length4(ps->m_pos.m)<100000,"Length(alignPs.GetTranslation()) < 100000.0f",LEG_FILE,fn,0x3cd,
+        "align ps translation out of range: %s",[&]{ Unk_Vec4 pos=ps->m_pos; return sub_0983ad0(&pos,0); }());
+    RECON_ASSERTF(length4(ws->m_pos.m)<100000,"Length(alignWs.GetTranslation()) < 100000.0f",LEG_FILE,fn,0x3ce,
+        "align ws translation out of range: %s",[&]{ Unk_Vec4 pos=ws->m_pos; return sub_0983ad0(&pos,0); }());
+    RECON_ASSERTF(length4(probe->m)<100000,"Length(probePosPs) < 100000.0f",LEG_FILE,fn,0x3cf,
+        "probe pos translation out of range: %s",sub_0983ad0((const Unk_Vec4*)probe,0));
     V projected=*probe;
     auto& normal=cache->normal.m;
     if(!reset){
@@ -607,8 +614,9 @@ void sub_02035f0(Base* p,bool reset,const V* probe,Unk_AiFrame frame,const Locat
     }
     out->flags|=1;
     auto& point=at<BoundFrame>(hit,16);
-    RECON_ASSERT(length(point.GetLocatorWs().m_pos.m)<100000,
-        "Length(rayCasterResults.m_point.GetTranslation()) < 100000.0f",LEG_FILE,fn,fresh?0x3e0:0x418);
+    RECON_ASSERTF(length4(point.GetLocatorWs().m_pos.m)<100000,
+        "Length(rayCasterResults.m_point.GetTranslation()) < 100000.0f",LEG_FILE,fn,fresh?0x3e0:0x418,
+        "raycaster result translation out of range: %s",[&]{ Unk_Vec4 pos=point.GetLocatorWs().m_pos; return sub_0983ad0(&pos,0); }());
     out->pos=local241(ws,point.GetLocatorWs().m_pos);
     Vec direction=forward241(point.GetLocatorWs().m_rot.m);
     out->normal=sub_0201b10(V(UnkQ_InvRotate(ws->m_rot.m,direction)));

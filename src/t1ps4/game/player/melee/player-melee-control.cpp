@@ -1294,6 +1294,8 @@ void Unk_14c4be8::sub_05bac30(bool flag)
     case 7:
         return call579<void>(pl, call579<bool>(field<void*>(pl, 0x1180), 0x48, 0, 0) ? 0xab0 : 0xac0);
     default:
-        RECON_ASSERT(false, "false", CONTROL_FILE, "EndInternal", 0x6c2);
+        // The message argument fetches the action's record for its name; this build prints "".
+        RECON_ASSERTF(false, "false", CONTROL_FILE, "EndInternal", 0x6c2,
+                      "exit mode not implemented: %s", (sub_05d4110(m_pAction), ""));
     }
 }

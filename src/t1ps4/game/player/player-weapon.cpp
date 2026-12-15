@@ -2777,7 +2777,7 @@ void sub_055af40(PlayerItems::Control* c, PlayerItems::Entry* e)
         return;
     }
     if (index>=4) {
-        RECON_ASSERT(index<=3,"slot <= DC::kWeaponSlotLastGun",PLAYER_ITEM_FILE,"InitGun",0x590);
+        RECON_ASSERTF(index<=3,"slot <= DC::kWeaponSlotLastGun",PLAYER_ITEM_FILE,"InitGun",0x590,"Invalid slot value for weapon %s","");
         return;
     }
     slot<bool>(c,0x440,index,id);

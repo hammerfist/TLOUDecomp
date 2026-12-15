@@ -309,7 +309,7 @@ void NavMap::ProbeReentrantPs(const uint64_t* bits, Unk_Bitmap2dRay* ray) const
     case 2:
         break;
     default:
-        RECON_ASSERT(false,"0","nav-map-core.cpp","ProbeReentrantPs",0xe8);
+        RECON_ASSERT(false,"0","c:/perforce/discbot02/t1ps4final-1.11/shared/src/gamelib/gameplay/nav/nav-map-core.cpp","ProbeReentrantPs",0xe8);
     }
 
     // Restart half a cell beyond the first crossing.
@@ -857,7 +857,7 @@ void sub_08b1220(NavMap* map, const Unk_NavMapJob* job)
     Unk_NavId polyIds[128]{};
     unsigned numIds = 0;
     sub_08acaa0(map,&blocked,job,meshes,meshCount,polyIds,&numIds,128,at<uint64_t>(job,0x28));
-    RECON_ASSERT(numIds<128,"linkPolyCount < kMaxLinkPolyCount","nav-map-core.cpp","Build",0x972);
+    RECON_ASSERTF(numIds<128,"linkPolyCount < kMaxLinkPolyCount","c:/perforce/discbot02/t1ps4final-1.11/shared/src/gamelib/gameplay/nav/nav-map-core.cpp","Build",0x972,"NavMap: Overflowed max known links! Have a programmer increase it");
 
     memset(&edges,0,sizeof(edges));
     sub_08acc40(map,&walk,&edges,job,meshes,&meshCount,32);

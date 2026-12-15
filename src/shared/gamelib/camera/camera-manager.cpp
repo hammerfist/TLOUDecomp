@@ -195,7 +195,7 @@ void sub_0746f30(Request* p,Ref config,U32 priority,const Blend* b,const Start* 
     at<U8>(p,0x38)=1;
     p->m_pConfig=config.m_p;
     at<U32>(p,0x18)=priority;
-    RECON_ASSERT(config.m_p!=&g_16378d0,"cameraId != kCameraNone",file,"Init",0x70);
+    RECON_ASSERTF(config.m_p!=&g_16378d0,"cameraId != kCameraNone",file,"Init",0x70,"Attempt to request kCameraNone");
     blend(p)=*b;
     if (!info) info=config.m_p->m_pDefault;
     memset(&start(p),0,0xa0);
@@ -225,7 +225,7 @@ I32 sub_07471d0(const Request* p)
 // @func 0x007471e0
 void sub_07471e0()
 {
-    RECON_ASSERT(sub_0a26d60()<=0xa0,"CameraConfig::GetMaxStartInfoSize() <= sizeof(CameraStartInfoStorage)",file,"Create",0xab);
+    RECON_ASSERTF(sub_0a26d60()<=0xa0,"CameraConfig::GetMaxStartInfoSize() <= sizeof(CameraStartInfoStorage)",file,"Init",0xab,"A derived class of CameraStartInfo is too big (%u bytes) -- please increase sizeof(CameraStartInfoStorage).",sub_0a26d60());
     for (int i=0;i<2;i++) {
         Unk_SpawnInfo_14ed1f0 spawn(0xe2fb13e6,at<Process*>(&g_1769bb0,0x100),nullptr);
         spawn.field_80=i;
@@ -1013,8 +1013,8 @@ void RunCameras(Mgr* m,void* params)
             if (fade) b=self->vf_188(m,self->vf_180(m,b));
             if (game()[0x31d1]) a.m_loc=b.m_loc=at<Locator>(game(),0x31e0);
         }
-        RECON_ASSERT(fabsf(fl(&a,0))<10000 && fabsf(fl(&a,4))<10000 && fabsf(fl(&a,8))<10000,
-            "Abs(pos.X()) < 10000.0f && Abs(pos.Y()) < 10000.0f && Abs(pos.Z()) < 10000.0f",file,"RunCameras",0x582);
+        RECON_ASSERTF(fabsf(fl(&a,0))<10000 && fabsf(fl(&a,4))<10000 && fabsf(fl(&a,8))<10000,
+            "Abs(pos.X()) < 10000.0f && Abs(pos.Y()) < 10000.0f && Abs(pos.Z()) < 10000.0f",file,"RunCameras",0x582,"locationAfterCrossFade: %s",sub_0983ad0((const Unk_Vec4*)&a,0));
         __m128 velocity=vec(top,0x1b0);
         if (count>=2) {
             auto* next=camera(nodes[1]);
@@ -1185,8 +1185,8 @@ static CameraControl* evaluate(Mgr* m,const Blend& fallback)
     if (old && best->m_pConfig==old->field_118 && old->vf_190(info)) return nullptr;
     if (!at<U8>(best,0x39)) pruneRequests(m,true);
     auto* config=best->m_pConfig;
-    RECON_ASSERT(config!=&g_16378d0,"pBestRequest->m_cameraId != kCameraNone",file,"EvaluateCameraRequests",0x81c);
-    RECON_ASSERT(config->m_classId!=0xa3d9cadc,"config.GetProcessType() != StringId(0xa3d9cadcU)",file,"EvaluateCameraRequests",0x81d);
+    RECON_ASSERTF(config!=&g_16378d0,"pBestRequest->m_cameraId != kCameraNone",file,"EvaluateCameraRequests",0x81c,"Attempt to instantiate kCameraNone");
+    RECON_ASSERTF(config->m_classId!=0xa3d9cadc,"config.GetProcessType() != StringId(0xa3d9cadcU)",file,"EvaluateCameraRequests",0x81d,"Attempt to instantiate abstract CameraControl");
     auto* c=sub_0749300(screen(m),config->m_classId);
     if (!c) return nullptr;
     c->field_118=config;

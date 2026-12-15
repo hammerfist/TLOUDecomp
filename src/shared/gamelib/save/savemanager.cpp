@@ -574,8 +574,8 @@ void Unk_SaveMgrSlot::Update(SaveManager* mgr) {
             m_pBuffer->CopyFrom(buffer);
             if (m_type==2) {
                 g_saveMgr.sub_080b210(sub_080cbf0(m_pWorker));
-                RECON_ASSERT(g_saveMgr.m_autoSaveDataId!=-1,
-                    "g_saveMgr.m_autoSaveDataId != SaveWorker::kDataIdInvalid",SAVE_MGR_FILE,"Update",0x30b);
+                RECON_ASSERTF(g_saveMgr.m_autoSaveDataId!=-1,
+                    "g_saveMgr.m_autoSaveDataId != SaveWorker::kDataIdInvalid",SAVE_MGR_FILE,"Update",0x30b,"SaveWorker returned an invalid data id! Auto-saves will be broken! Tell Jason G.");
             }
             sub_080a2b0("SaveManager [%s] LOAD succeeded [dataId %d]\n",m_name,sub_080cbf0(m_pWorker));
         } else {
@@ -608,21 +608,22 @@ bool Unk_SaveMgrSlot::StartProcessingRequest() {
     m_startFrame=CurrentFrame();
     field_58=false;
     Unk_SaveInput input={};
-    auto start=[&](int id,int line,const char* operation) {
+    // Each operation has its own message, used for both the assert and the log line.
+    auto start=[&](int id,int line,const char* failed) {
         if (sub_080c880(m_pWorker,m_name,m_request.m_type,m_request.m_story,id,m_pBuffer->m_size,&input))
             return true;
-        RECON_ASSERT(SaveManager::s_options.m_disable,"SaveManager::s_options.m_disable",
-                     SAVE_MGR_FILE,"StartProcessingRequest",line);
-        sub_080a440("SaveManager [%s] %s Failed to start the SaveWorker\n",m_name,operation);
+        RECON_ASSERTF(SaveManager::s_options.m_disable,"SaveManager::s_options.m_disable",
+                      SAVE_MGR_FILE,"StartProcessingRequest",line,failed,m_name);
+        sub_080a440(failed,m_name);
         return false;
     };
-    if (m_currentType>=3 && m_currentType<=5) return start(-1,0x264,"SYNC");
+    if (m_currentType>=3 && m_currentType<=5) return start(-1,0x264,"SaveManager [%s] SYNC Failed to start the SaveWorker\n");
     if (m_currentType!=1 && m_currentType!=2) return true;
     RECON_ASSERT(m_currentStory.m_value!=g_1647abc.m_value || m_currentDataId==10,
                  "m_currentStory != SaveWorker::STORY_INVALID || m_currentDataId == SaveWorker::kDataIdProfile",
                  SAVE_MGR_FILE,"StartProcessingRequest",m_currentType==1?0x20d:0x254);
     if (m_currentType==2) {
-        if (!start(m_currentDataId,0x258,"LOAD")) return false;
+        if (!start(m_currentDataId,0x258,"SaveManager [%s] LOAD Failed to start the SaveWorker\n")) return false;
         field_58=(m_request.m_flags&4)!=0;
         return true;
     }
@@ -632,9 +633,9 @@ bool Unk_SaveMgrSlot::StartProcessingRequest() {
     int result=CreateFromGameState(&ptr,m_request.m_kind,asSlot(m_request.m_story),
                                    m_request.m_arg,m_request.m_justCompleted);
     if (result) {
-        RECON_ASSERT(result==1 && !m_request.m_justCompleted,
+        RECON_ASSERTF(result==1 && !m_request.m_justCompleted,
                      "result == NdSaveDataInterface::CFGS_NO_CURRENT_TASK && !m_request.m_justCompleted",
-                     SAVE_MGR_FILE,"StartProcessingRequest",0x215);
+                     SAVE_MGR_FILE,"StartProcessingRequest",0x215,"CreateFromGameState() failed unexpectedly!");
         sub_080a440("SaveManager [%s] SAVE Failed because the current state of the game is invalid\n",m_name);
         return false;
     }
@@ -654,5 +655,5 @@ bool Unk_SaveMgrSlot::StartProcessingRequest() {
     snprintf(icon,sizeof icon,m_request.m_story.m_value==g_1647ac4.m_value && m_type!=1 ?
              "SPDLC1_%d.PNG":"%d.PNG",int(chapter));
     input.name=icon;
-    return start(m_request.m_dataId,0x24c,"SAVE");
+    return start(m_request.m_dataId,0x24c,"SaveManager [%s] SAVE Failed to start the SaveWorker\n");
 }

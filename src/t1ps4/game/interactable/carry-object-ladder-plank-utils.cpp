@@ -570,7 +570,7 @@ bool sub_02cfac0(CarryObject* o,Process* player,Unk_ProcessHandleRec* rec,U32 id
         auto* pack=(Unk_ActionPack*)sub_0898540(h);
         if (at<U32>(pack,8)!=0xac710201) break;
         handles[count++]=*h;
-        RECON_ASSERT(count<=32,"*numTaps <= maxNumTaps","carry-object-ladder-plank-utils.cpp","FindTapsAlongPath",909);
+        RECON_ASSERT(count<=32,"*numTaps <= maxNumTaps","c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/interactable/carry-object-ladder-plank-utils.cpp","FindTapsAlongPath",909);
         origin=((TraversalActionPack*)pack)->sub_0891040().m;
         at<BoundFrame>(pack,0x20).GetLocatorWs();
     }

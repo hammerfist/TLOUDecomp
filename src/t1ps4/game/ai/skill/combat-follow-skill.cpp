@@ -681,8 +681,8 @@ void CombatFollowSkill::vf_80() {}
 bool sub_0268d50(CombatFollowSkill*,Unk_Npc* n)
 {
     if (!(at<U8>(n,0x2bb0)&16)) return false;
-    RECON_ASSERT(at<U8>(n,0x2bb0)&4,"followEval.m_analyzed","combat-follow-skill.cpp","ShouldFollow",0x2f2);
-    RECON_ASSERT(at<U8>(n,0x2bb0)&16,"followEval.m_validPath","combat-follow-skill.cpp","ShouldFollow",0x2f3);
+    RECON_ASSERT(at<U8>(n,0x2bb0)&4,"followEval.m_analyzed","c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/ai/skill/combat-follow-skill.cpp","ShouldFollow",0x2f2);
+    RECON_ASSERT(at<U8>(n,0x2bb0)&16,"followEval.m_validPath","c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/ai/skill/combat-follow-skill.cpp","ShouldFollow",0x2f3);
     if (!(at<float>(n,0x2c40)>12)) {
         sub_009c740(chr(n));
         sub_02387d0(at<void*>(n,0xf88));

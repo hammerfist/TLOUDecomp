@@ -45,13 +45,29 @@ void sub_096ef90(Unk_ExposureMapMgr* m, void** maps, uint32_t* sizes)
         auto& line = lines[i];
         int limits[] = {minX(m),maxX(m),minZ(m),maxZ(m)};
         for (auto& v : limits) v = imin(127,imax(v,0));
-        unsigned side = m->field_2084;
-        RECON_ASSERT(side<4,"Unknown exposure map scan type",SCAN_FILE,"KickScanJobs",0x2f8);
-        line.fixed = limits[side];
-        line.axis = side<2 ? 1:2;
-        int a = side<2 ? 2:0;
-        line.begin = imax(32*i,limits[a]);
-        line.end = imin(32*(i+1),limits[a+1]);
+        // Two switches on the scan side, each asserting with no expression text (NULL). After the
+        // second assert the line keeps its unclipped range and no axis.
+        switch (m->field_2084) {
+        case 0: case 1: case 2: case 3: line.fixed = limits[m->field_2084]; break;
+        default:
+            RECON_ASSERTF(false,nullptr,SCAN_FILE,"KickScanJobs",0x2f8,"Invalid exposure map scan job index");
+        }
+        line.begin = 32*i;
+        line.end = 32*(i+1);
+        switch (m->field_2084) {
+        case 0: case 1:
+            line.axis = 1;
+            line.begin = imax(line.begin,limits[2]);
+            line.end = imin(line.end,limits[3]);
+            break;
+        case 2: case 3:
+            line.axis = 2;
+            line.begin = imax(line.begin,limits[0]);
+            line.end = imin(line.end,limits[1]);
+            break;
+        default:
+            RECON_ASSERTF(false,nullptr,SCAN_FILE,"KickScanJobs",0x30c,"Invalid exposure map scan job index");
+        }
         line.origin = origin(m);
         line.cellSize = .5f;
         line.heightScale = .125f;

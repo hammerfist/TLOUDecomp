@@ -433,7 +433,7 @@ static void productInfo3() {
     alignas(16) U8 param[32]={},boot[40]={};
     int id=0;
     int err=sceAppContentInitialize(param,boot);
-    const char* path="common-game-init.cpp";
+    const char* path="c:/perforce/discbot02/t1ps4final-1.11/shared/src/common/common-game-init.cpp";
     RECON_ASSERT(!err,"ret == SCE_OK",path,"GameSystemInitInternal",0x58b);
     if(!err) {
         err=sceAppContentAppParamGetInt(1,&id);
@@ -892,7 +892,7 @@ static void devices3() {
             sub_01d0bb0,sub_0021a90,sub_00304f0,sub_001cff0,24,27
         };
         sub_0708360(&g_1622210,&params);
-        RECON_ASSERT(*obj_1645f10,"g_factionMgr.GetFactionCount() > 0","common-game-init.cpp","GameInitInternal",0x7cb);
+        RECON_ASSERT(*obj_1645f10,"g_factionMgr.GetFactionCount() > 0","c:/perforce/discbot02/t1ps4final-1.11/shared/src/common/common-game-init.cpp","GameInitInternal",0x7cb);
         factions3(g_1566198,128,*obj_1645f10);
         sub_0706080();
         spline3(obj_162a420);

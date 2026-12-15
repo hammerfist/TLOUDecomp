@@ -629,7 +629,7 @@ void sub_0050cb0(const void* cfg,U32 weapon,const BoundFrame* a,const BoundFrame
     U32 script=select(0xa8);
     auto h=handle59(owner);
     if (effect) {
-        auto ref=sub_08cffe0(g_16970f0,a,effect,nullptr,0,"process-explosion.cpp",1946);
+        auto ref=sub_08cffe0(g_16970f0,a,effect,nullptr,0,"c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/process-explosion.cpp",1946);
         sub_08ce1a0(g_16970f0,&ref,0xf7572478,alternate?1.f:0.f);
         auto* def=sub_06be9d0(weapon);
         if (def&&at59<U32>(def,16)==0x18a76844) {

@@ -13,9 +13,10 @@ using Vec=Unk_Vec4;
 Unk_Region* sub_08046f0(Unk_Region* region) {
     auto link=&region->m_pShapes;
     for (auto shape=*link;shape;shape=shape->m_pNext) {
-        RECON_ASSERT(shape->m_type<4,"Invalid region piece type",
-                     "c:/perforce/discbot02/t1ps4final-1.11/shared/src/gamelib/region/region-shared.cpp",
-                     "GetRegionLs",0x2c);
+        // The original passes no expression text (NULL), only the formatted message.
+        RECON_ASSERTF(shape->m_type<4,nullptr,
+                      "c:/perforce/discbot02/t1ps4final-1.11/shared/src/gamelib/region/region-shared.cpp",
+                      "GetRegionLs",0x2c,"Invalid region piece type %d!",shape->m_type);
         *link=shape;
         link=&shape->m_pNext;
     }

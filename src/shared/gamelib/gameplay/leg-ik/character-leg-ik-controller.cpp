@@ -517,9 +517,9 @@ void Unk_14e36d0::sub_07ef8f0(void* pArg)
     auto& frame = m_pCharacter->m_boundFrame;
     Locator loc = frame.GetLocatorWs();
     RECON_ASSERT(finiteVec(loc.m_pos.m,7) && finiteVec(loc.m_rot.m,15),
-                 "IsFinite(m_pCharacter->GetBoundFrame())","character-leg-ik-controller.cpp","Update",0xff);
+                 "IsFinite(m_pCharacter->GetBoundFrame())","c:/perforce/discbot02/t1ps4final-1.11/shared/src/gamelib/gameplay/leg-ik/character-leg-ik-controller.cpp","Update",0xff);
     auto delta = static_cast<Unk_Vec4*>(pArg)->m;
-    RECON_ASSERT(finiteVec(delta,7),"IsFinite(deltaTransform)","character-leg-ik-controller.cpp","Update",0x100);
+    RECON_ASSERT(finiteVec(delta,7),"IsFinite(deltaTransform)","c:/perforce/discbot02/t1ps4final-1.11/shared/src/gamelib/gameplay/leg-ik/character-leg-ik-controller.cpp","Update",0x100);
     float dy = delta[1];
     m_e78 += dy;
     m_e74 += dy;
