@@ -98,7 +98,8 @@ struct Unk_179ca70
 };
 
 static inline Unk_179ca70* Mgr(void* p) { return (Unk_179ca70*)p; }
-static inline Unk_179ca70Entry& Scripted(void* p, uint32_t idx) { return Mgr(p)->m_entries[idx + 2]; }
+// The index is zero-extended and scaled in 64 bits after the two fixed entries (imul rax,0x130).
+static inline Unk_179ca70Entry& Scripted(void* p, uint32_t idx) { return (&Mgr(p)->m_entries[2])[(U64)idx]; }
 
 Unk_179ca70 g_179ca70;
 
