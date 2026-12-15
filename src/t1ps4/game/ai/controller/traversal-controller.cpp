@@ -363,7 +363,7 @@ bool SelectBestVarTapAnims(TapCtrl* ctrl,TraversalActionPack* pack,Unk_VarTapAni
     while (auto* e=sub_00c6f50(pack,ctrl->GetCharacter(),&index)) {
         auto select=kind==1?SelectBestVarTapAnimsSpan:kind==2?sub_0160c20:SelectBestVarTapAnimsAngle;
         if (kind>3) {
-            RECON_ASSERT(false,"0",TAP_FILE,"SelectBestVarTapAnims",0x3f2);
+            RECON_ASSERTF(false,"0",TAP_FILE,"SelectBestVarTapAnims",0x3f2,"You really shouldn't be here");
         } else if (select(ctrl,pack,e,ppOutAnims,pOutEntry)) return true;
     }
     return false;

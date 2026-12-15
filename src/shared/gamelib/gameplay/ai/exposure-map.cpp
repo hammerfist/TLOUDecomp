@@ -552,8 +552,9 @@ bool sub_0852190(Unk_ExposureMapMgr* m, uint32_t id, const Unk_ExposureMapReques
     auto entry = sub_084f6d0(m,id);
     if (!entry) return false;
     for (unsigned i=0; i<req->m_numObservers; ++i)
-        RECON_ASSERT(req->m_observers[i].field_28 <= 0.f,"params.m_observers[ii].m_coneAngle <= 0.f",
-                     EXPOSURE_FILE,"UpdateTask",0x430);
+        RECON_ASSERTF(req->m_observers[i].field_28 <= 0.f,"params.m_observers[ii].m_coneAngle <= 0.f",
+                     EXPOSURE_FILE,"UpdateTask",0x430,
+                     "new exposure map doesn't support cone-angle yet, I assume no one need this feature!\n");
     at<Unk_ExposureMapRequest>(entry,0) = *req;
     entry->field_1d8 = true;
     return true;

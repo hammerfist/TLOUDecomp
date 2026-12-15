@@ -484,9 +484,12 @@ bool sub_00fac80(void*){return false;}
 void* sub_00fad40(Unk_ScriptPointer* ref)
 {
     const char* file="../../shared/src\\ndlib/script/script-manager.h";
-    RECON_ASSERT(ref->m_id,"(m_symbolId != INVALID_STRING_ID)",file,"get",0x199);
+    RECON_ASSERTF(ref->m_id,"(m_symbolId != INVALID_STRING_ID)",file,"get",0x199,
+                  "Access to uninitialized ScriptManager::Pointer!");
     Unk_ScriptPointerGet(ref);
-    RECON_ASSERT(ref->m_ptr,"m_ptr",file,"get",0x19b);
+    // The symbol-name argument is the empty-string constant (0x109bd86) in this build.
+    RECON_ASSERTF(ref->m_ptr,"m_ptr",file,"get",0x19b,
+                  "ScriptManager::Pointer::get failed with symbol '%s'","");
     return ref->m_ptr;
 }
 
@@ -2230,8 +2233,11 @@ void sub_00f2790(Character* n)
             sub_0a72680(&event);
         }
         if(kind==1||kind==2){
-            RECON_ASSERT(tracker(n),"m_pSplineTracker",file115,"UpdateBehavior",0x99e);
-            RECON_ASSERT(!tracker(n)->sub_07c5bb0(),"!m_pSplineTracker->IsTransferInProgress()",file115,"UpdateBehavior",0x99f);
+            // The name argument is the empty-string constant (0x109bd86) in this build.
+            RECON_ASSERTF(tracker(n),"m_pSplineTracker",file115,"UpdateBehavior",0x99e,
+                          "SimpleNpc '%s' has no spline tracker!","");
+            RECON_ASSERTF(!tracker(n)->sub_07c5bb0(),"!m_pSplineTracker->IsTransferInProgress()",file115,"UpdateBehavior",0x99f,
+                          "SimpleNpcs shouldn't be using the SplineTracker transfer mechanism");
             auto current=tracker(n)->sub_07c6560();
             if(auto path=spline115(&req.transfer)){
                 if(current!=path){

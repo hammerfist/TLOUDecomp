@@ -177,7 +177,10 @@ int sceSaveDataDialogIsReadyToDisplay();
 int sceSaveDataDialogProgressBarSetValue(int,unsigned);
 int sceSaveDataDialogClose(void*);
 }
-#define SM_CHECK(expr,line) RECON_ASSERT((expr),#expr,"c:/perforce/discbot02/t1ps4final-1.11/shared/src/gamelib/save/savestatemachine.cpp","Update",line)
+#define SM_FILE "c:/perforce/discbot02/t1ps4final-1.11/shared/src/gamelib/save/savestatemachine.cpp"
+// The expression text is the original's, not the C++ written here.
+#define SM_CHECK(cond,text,line) RECON_ASSERT((cond),text,SM_FILE,"Update",line)
+#define SM_CHECKF(cond,text,line,...) RECON_ASSERTF((cond),text,SM_FILE,"Update",line,__VA_ARGS__)
 template<class T> static inline T& at(void* p,int offset) {
     return *(T*)((Byte*)p+offset);
 }
@@ -190,7 +193,7 @@ static inline void closeProgress(Sm* s,int line) {
     alignas(32) Byte param[40]={};
     at<unsigned>(param,0)=s->field_18>>31;
     int ret=sceSaveDataDialogClose(param);
-    SM_CHECK(ret==0,line);
+    SM_CHECKF(ret==0,"ret == SCE_OK",line,"sceSaveDataDialogClose() returned %s",sub_080c170(ret));
     s->field_0a=false;
 }
 static inline int dialogResult(char* name,void* param,int line) {
@@ -200,7 +203,7 @@ static inline int dialogResult(char* name,void* param,int line) {
     at<char*>(result,16)=name;
     at<void*>(result,24)=param;
     int ret=sceSaveDataDialogGetResult(result);
-    SM_CHECK(ret==0,line);
+    SM_CHECKF(ret==0,"ret == SCE_OK",line,"sceSaveDataDialogGetResult() returned %s",sub_080c170(ret));
     return at<int>(result,4);
 }
 static inline void failIO(Sm* s,const char* msg) {
@@ -242,17 +245,17 @@ static void loadWork(Unk_SaveSmLoad* s,Worker* w) {
             if (at<int>(w,16)!=10) {
                 alignas(16) int story[4];
                 readStory(story,sub_080ca80(&payload.data));
-                SM_CHECK(story[0]==at<int>(w,8),0x174);
+                SM_CHECK(story[0]==at<int>(w,8),"story == m_pWorker->m_story",0x174);
             }
         }
         break;
     case 6:
-        SM_CHECK(s->m_isMounted,0x17b);
+        SM_CHECK(s->m_isMounted,"m_isMounted",0x17b);
         finishMount(s,w);
         s->field_14=7;
         s->m_state=s->field_0a ? 6:17;
         break;
-    default: SM_CHECK(false,0x188);
+    default: SM_CHECKF(false,"false",0x188,"SaveStateMachine m_fileStep state machine is in an invalid state");
     }
 }
 
@@ -292,7 +295,7 @@ int sub_0967de0(Unk_SaveSmLoad* s) {
             if (!result) s->m_state=3;
             else {
                 if (result==1) s->field_18=1;
-                else SM_CHECK(false,0xe3);
+                else SM_CHECKF(false,"false",0xe3,"sceSaveDataDialogGetResult(): unexpected result code 0x%x\n",result);
                 s->m_state=17;
             }
         }
@@ -310,7 +313,7 @@ int sub_0967de0(Unk_SaveSmLoad* s) {
         s->field_18=sub_0810090(w,mountInfo(s),1);
         if (!s->field_18) {
             s->m_isMounted=true;
-            SM_CHECK(s->m_fileHandle==0,0x112);
+            SM_CHECK(s->m_fileHandle==0,"m_fileHandle == 0",0x112);
             s->field_14=0;
             s->m_state=5;
         } else s->m_state=s->field_0a?6:17;
@@ -318,7 +321,7 @@ int sub_0967de0(Unk_SaveSmLoad* s) {
     case 5: loadWork(s,w); break;
     case 6:
         if (status==3) {
-            SM_CHECK(!s->field_68,0x19c);
+            SM_CHECKF(!s->field_68,"!m_loadingDuringBoot",0x19c,"We can't be showing a progress bar if we're loading during boot!");
             sub_080edf0(w,"load job result: %s\n",sub_080c170(0));
             s->m_state=17;
         } else if (status==2 && s->field_0a) closeProgress(s,0x197);
@@ -372,7 +375,7 @@ static void checkStory(Worker* w,int line) {
     if (at<int>(w,16)==10) return;
     alignas(16) int story[4];
     readStory(story,sub_080ca80(&at<Byte*>(w,24)));
-    SM_CHECK(story[0]==at<int>(w,8),line);
+    SM_CHECK(story[0]==at<int>(w,8),"story == m_pWorker->m_story",line);
 }
 static void saveWork(Unk_SaveSmSave* s,Worker* w) {
     auto& payload=at<Unk_SavePayload>(w,24);
@@ -384,7 +387,7 @@ static void saveWork(Unk_SaveSmSave* s,Worker* w) {
     switch (s->field_14) {
     case 0:
         sub_0810680(w,mountInfo(s));
-        SM_CHECK(s->m_fileHandle==0,0x30d);
+        SM_CHECK(s->m_fileHandle==0,"m_fileHandle == 0",0x30d);
         s->field_14=1;
         break;
     case 1:
@@ -438,13 +441,13 @@ static void saveWork(Unk_SaveSmSave* s,Worker* w) {
         s->field_14=6;
         break;
     case 6:
-        SM_CHECK(s->m_isMounted,0x3c3);
+        SM_CHECK(s->m_isMounted,"m_isMounted",0x3c3);
         finishMount(s,w);
         if (!s->field_18) sub_0810930(w);
         s->field_14=7;
         s->m_state=s->field_0a?6:(int(s->field_18)<0?9:17);
         break;
-    default: SM_CHECK(false,0x3d8);
+    default: SM_CHECKF(false,"false",0x3d8,"SaveStateMachine m_fileStep state machine is in an invalid state");
     }
 }
 
@@ -510,7 +513,7 @@ int sub_0968bb0(Unk_SaveSmSave* s) {
     case 4:
         s->field_18=sub_0810090(w,mountInfo(s),!s->field_70 && sub_080f680(w,name)?2:6);
         if (!s->field_18) {
-            SM_CHECK(at<uint32_t>(w,32)+0x24<=0x3a000,0x2c8);
+            SM_CHECK(at<uint32_t>(w,32)+0x24<=0x3a000,"file.m_bufferSize + SaveWorker::kCryptPad <= SaveWorker::kMaxFileBufferSize",0x2c8);
             s->m_isMounted=true;
             s->field_14=0;
             s->m_state=5;
@@ -545,7 +548,7 @@ int sub_0968bb0(Unk_SaveSmSave* s) {
             memset(param,0,sizeof param);
             at<void*>(result,24)=param;
             int rc=sceSaveDataDialogGetResult(result);
-            SM_CHECK(rc==0,0x40b);
+            SM_CHECKF(rc==0,"ret == SCE_OK",0x40b,"sceSaveDataDialogGetResult() returned %s",sub_080c170(rc));
             if (!at<int>(result,4) && at<int>(result,8)==1) {
                 s->field_70=false;
                 s->m_state=3;

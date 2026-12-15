@@ -197,9 +197,10 @@ void BehaviorCover::sub_01132d0() { m_fsm.SetupNextState(&g_1577420,nullptr,0); 
 // @func 0x001132f0
 bool BehaviorCover::ShouldHide(Unk_Npc* n) {
     auto hints=at<U16>(n,0xbc0);
-    RECON_ASSERT((hints&0x18)!=0x18,
+    RECON_ASSERTF((hints&0x18)!=0x18,
                  "!pNpc->m_scriptHints.m_disallowCoverHide || !pNpc->m_scriptHints.m_hideAlways",
-                 COVER_FILE,"ShouldHide",0x19c);
+                 COVER_FILE,"ShouldHide",0x19c,
+                 "CoverSkill: setting 'disallow-cover-hide' and 'hide-always' together is nonsense");
     if ((hints&8) || (params.field_04[2] && forced)) return false;
     if (hints&16) return true;
     if (!(at<U8>(n,0x494)&2)) {
