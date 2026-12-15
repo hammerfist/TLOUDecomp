@@ -30,6 +30,23 @@ static inline void horseSet(void* h,int off,Process* obj)
     ref.m_pRec=obj ? obj->m_pHandle : nullptr;
     ref.m_id=obj ? obj->field_8c : 0;
 }
+// The two rider handles at +0x5f0, 16 bytes apart; the slot is zero-extended and scaled in 64 bits
+// at every use (mov ecx,esi; shl rcx,4).
+static inline Unk_ProcessHandle& horseRiderRef(void* h,U64 slot)
+{
+    return *(Unk_ProcessHandle*)((U8*)h+0x5f0+slot*16);
+}
+static inline Process* horseRider(void* h,U64 slot)
+{
+    auto& ref=horseRiderRef(h,slot);
+    return Unk_ProcessFromHandle(ref.m_pRec,ref.m_id);
+}
+static inline void horseSetRider(void* h,U64 slot,Process* obj)
+{
+    auto& ref=horseRiderRef(h,slot);
+    ref.m_pRec=obj ? obj->m_pHandle : nullptr;
+    ref.m_id=obj ? obj->field_8c : 0;
+}
 static inline Unk_AnimDataSub28* horseJoints(void* data)
 {
     return &at<Unk_AnimDataSub28>(data,0x28);
@@ -349,7 +366,7 @@ void sub_0667b80(NdGameObject* h)
 // @func 0x006682d0
 Process* sub_06682d0(void* h,U32 i)
 {
-    auto p=horseResolve(h,0x5f0+i*16);
+    auto p=horseRider(h,i);
     return p && Unk_TypeRecordIsA(p->field_38,g_156feb0) ? p : nullptr;
 }
 
@@ -497,7 +514,7 @@ void sub_0668870(NdGameObject* h)
 // @func 0x006691a0
 Character* sub_06691a0(Process* h,I32 index)
 {
-    auto p=horseResolve(h,0x5f0+16*index);
+    auto p=horseRider(h,(U32)index);
     return p && at<U32>(p,0x30)==0xa5a63e9b ? (Character*)p : nullptr;
 }
 
@@ -573,7 +590,7 @@ float sub_0669700() { return g_1520678; }
 void sub_0669710(Process* h,Character* rider,I32 mode)
 {
     if (!mode && horseResolve(h,0x5f0)) sub_0667880(h,h);
-    horseSet(h,0x5f0+16*mode,(Process*)rider);
+    horseSetRider(h,(U32)mode,(Process*)rider);
     auto other=sub_06682d0(h,sub_06682d0(h,0) ? 0 : 1);
     if (other) if (auto body=at<void*>(other,0x210)) sub_091dd60(body,5);
 }
@@ -581,7 +598,7 @@ void sub_0669710(Process* h,Character* rider,I32 mode)
 // @func 0x00669a80
 void sub_0669a80(Process* h,Process* rider,U32 mode)
 {
-    horseSet(h,0x5f0+16*mode,rider);
+    horseSetRider(h,mode,rider);
     if (rider && (sub_06691a0(h,1) || sub_06691a0(h,0)))
         if (auto body=at<void*>(rider,0x210)) sub_091dd60(body,5);
 }

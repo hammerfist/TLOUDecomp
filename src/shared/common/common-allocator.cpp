@@ -471,6 +471,7 @@ static void makeTagAllocator(U32 addr,const char*) {
     ctorTag2(alloc2(addr));
     teardown2(sub_00080f0,alloc2(addr));
 }
+#define ALLOCATOR_FILE "c:/perforce/discbot02/t1ps4final-1.11/shared/src/common/common-allocator.cpp"
 struct Slot2 {
     U32 kind;
     const char* name;
@@ -607,7 +608,7 @@ void sub_0008420(int,char**) {
     ((U8*)gpu)[0x4358]=0;
     sub_0c7d200(gpu);
     g_15659b0=mapped(118);
-    RECON_ASSERT(g_15659b0,"s_networkMemoryAddr != 0","common-allocator.cpp","Init",0x1cb);
+    RECON_ASSERT(g_15659b0,"s_networkMemoryAddr != 0",ALLOCATOR_FILE,"Init",0x1cb);
     sub_0009350(g_15659b0,size(118));
     pool2(0x1559d40)->Pool2::vf_e0(mapped(21),size(21));
     auto tag=[](U32 address,Unk_TaggedHeap* h,U64 bytes,U64 tag,U64 n,const char* name) {
@@ -635,7 +636,7 @@ void sub_0008420(int,char**) {
         auto p=sub_0c7cf50(s.map,s.file,s.line,"static void IAllocator::Init(int, char **)");
         if(s.kind==0) sub_0c7ec20((Unk_Allocator*)s.heap,p,n);
         else if(s.kind==1) ((Pool2*)s.pool)->Pool2::vf_e0(p,n);
-        else RECON_ASSERT(false,"false","common-allocator.cpp","Init",0x20c);
+        else RECON_ASSERTF(false,"false",ALLOCATOR_FILE,"Init",0x20c,"Unknown Allocator Setup Type '%d'",s.kind);
     }
     auto bind=[&](U32 addr,U32 id,U32 ctx,U32 align) {
         Unk_AllocContext context={ctx};

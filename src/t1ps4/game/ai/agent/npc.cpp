@@ -2861,8 +2861,9 @@ void* sub_00c0620(Character* n,U8 index)
 // @func 0x000c0b60
 void sub_00c0b60(Character* n,U32 id,U32 priority)
 {
-    RECON_ASSERT(priority<3,"priority >= 0 && priority < kConfigPriorityCount",NPC105_FILE,"SetMovementSpeedNoise",0x38dd);
-    npcAt<U32>(n,0x12ec+4*priority)=id;
+    RECON_ASSERTF(priority<3,"priority >= 0 && priority < kConfigPriorityCount",NPC105_FILE,
+                  "SetMovementSpeedNoise",0x38dd,"Npc::SetMovementSpeedNoise(): Invalid priority %d",priority);
+    (&npcAt<U32>(n,0x12ec))[(U64)priority]=id;   // zero-extended, scaled in 64 bits
 }
 
 // @func 0x000c0bf0
@@ -3401,11 +3402,11 @@ void sub_00ac0f0(Character* n,const char* file,U32 line,const char* func,Unk_Loo
 {
     RECON_ASSERTF(priority<5,"priority >= 0 && priority < kLookAimPriorityCount",NPC105_FILE,
                   "SetLookAimMode",0x3978,"Npc::SetLookAimMode(): Invalid priority %d",priority);
-    npcAt<Unk_LookAimStorage>(n,0x2a30+0x40*priority)=*mode;
+    *(Unk_LookAimStorage*)((U8*)n+0x2a30+(U64)priority*0x40)=*mode;   // zero-extended, scaled in 64 bits
     if ((I32)priority>=3)
         npcAt<U32>(n,0x2b78)=npcNow(n)+(duration>=0.f ? (I32)(duration*300.f) : 3000);
     if (auto debug=npcAt<U8*>(n,0x2b70)) {
-        auto entry=debug+24*priority;
+        auto entry=debug+24*(U64)priority;
         npcAt<const char*>(entry,0)=file;
         npcAt<const char*>(entry,8)=func;
         npcAt<U32>(entry,16)=line;
