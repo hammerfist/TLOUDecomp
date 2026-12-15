@@ -376,7 +376,7 @@ bool sub_08a5b30(Unk_CoverActionPack* pack, Level* level)
 // @func 0x0008a68e0
 void* sub_08a68e0(Unk_CoverActionPack* pack, U32 index)
 {
-    return sub_0898540(&at<U32>(pack,0xc8 + index*4));
+    return sub_0898540((U32*)((U8*)pack+0xc8)+(U64)index);   // index scaled in 64 bits
 }
 
 // @func 0x0008a68f0

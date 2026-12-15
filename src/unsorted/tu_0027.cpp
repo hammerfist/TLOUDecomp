@@ -172,7 +172,7 @@ bool sub_0033ca0(void* ptr)
 bool sub_0033d40(void* ptr,void* p)
 {
     if (!p) return false;
-    U32 bit=((Item*)p)->bit;
+    U64 bit=(U64)(I64)((Item*)p)->bit;   // sign-extended (movsxd), then shifted unsigned (shr)
     return (state(ptr).owned[bit>>6]>>(bit&63))&1;
 }
 

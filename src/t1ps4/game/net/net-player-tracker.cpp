@@ -105,7 +105,7 @@ void sub_0380ae0(Unk_NetFactor* p,float delta)
 void sub_0380af0(I32 index)
 {
     g_1598b2d[index]=0;
-    sub_06503d0(g_1598b30+index*0x560);
+    sub_06503d0(g_1598b30+(I64)index*0x560);   // movsxd; imul in 64 bits
 }
 
 // @func 0x00380b20
@@ -118,7 +118,7 @@ void sub_0380b20(Character* actor)
     auto h=Unk_NetHandleOf((Process*)actor);
     Unk_BoxedValue params[4],result;
     params[0].m_type=9;
-    sub_0becb40((void**)&params[0].m_value,g_1598b30+index*0x560);
+    sub_0becb40((void**)&params[0].m_value,g_1598b30+(U64)index*0x560);
     for (int i=1;i<4;++i) {
         params[i].m_type=0;
         params[i].m_value=0;
@@ -1021,7 +1021,7 @@ void sub_0380bf0(Character* actor)
 // @func 0x00380e90
 void sub_0380e90(I32 index)
 {
-    copyLocalRecord(g_1598b30+index*0x560,g_15995f0+index*0x560);
+    copyLocalRecord(g_1598b30+(I64)index*0x560,g_15995f0+(I64)index*0x560);   // movsxd; 64-bit imul
 }
 
 // @func 0x00381170

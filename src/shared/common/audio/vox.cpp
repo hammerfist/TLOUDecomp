@@ -2037,10 +2037,15 @@ void sub_002e3f0(void* ctx,U32 id,U32 type,U64 value) {
 }
 
 // @func 0x00021b30
-void CacheBootFiles(void*,U32 flags) {
+void CacheBootFiles(void* metadata,U32 flags) {
     Unk_SpinLockAcquire(&g_1567840);
     checkModules16("CacheBootFiles",0x99c,true);
-    visitSymbols16(sub_002e3f0,(void*)(U64)flags,g_1566d6c);
+    // The Vox and MP symbols get the zero-extended flags as context (edx from [rbp-0x30]), the IGC
+    // symbols get metadata (rdi kept in r13). Mixed contexts as in the original.
+    void* ctx=(void*)(U64)flags;
+    sub_0bbf910(sub_002e3f0,g_sidVox,ctx);
+    for (I32 i=0;i<g_0015678b0;i++) sub_0bbf910(sub_002e3f0,g_sidVoxIgc[i],metadata);
+    if (g_1566d6c) sub_0bbf910(sub_002e3f0,g_sidVoxMp,ctx);
     Unk_SpinLockRelease(&g_1567840);
 }
 

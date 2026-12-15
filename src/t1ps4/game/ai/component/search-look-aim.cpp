@@ -464,10 +464,12 @@ I32 sub_01c5c30(void* s,LookHistory* out,const I32* stamp,I32 limit,float durati
 void sub_01c24d0(void* s,I32 mode,U16 index,U32 handle,const I32* begin,const I32* end)
 {
     auto& count=at<I32>(s,0x160);
-    if (count<8) ++count;
+    count=count+1<9 ? count+1 : 8;   // min(count+1, 8): a count above 8 is clamped back (cmovl)
     auto* history=&at<LookHistory>(s,0xc0);
     for (I32 i=count-1;i>0;--i) history[i]=history[i-1];
-    history[0]={mode,index,0,handle,*begin,*end};
+    // Stored field by field; the pad at +6 is left as it was.
+    history[0].mode=mode; history[0].index=index; history[0].handle=handle;
+    history[0].begin=*begin; history[0].end=*end;
 }
 
 
