@@ -929,43 +929,58 @@ static void swap768(Tributary768& a,Tributary768& b)
 {
     auto t=a;a=b;b=t;
 }
-static void sort768(Tributary768* items,I32 count)
+// QuickSort from the inlined '.\\corelib/util/bigsort.h' template (as in msg-mem), with the comparator on the
+// projected arc inlined. The stack holds 4*count entries and the bound passed is its size in bytes, so the
+// assert compares the entry index against count*16, as in the original.
+static void sort768(Tributary768* arr,I32 n)
 {
     ScopedTempAllocator temp("",0,"");
-    auto* stack=new I32[4*count];
-    I32 depth=0,lo=0,hi=count-1;
+    U32 bufferSize=U32(n)*16;
+    auto* istack=new I32[4*n];
+    I32 ir=n-1,l=0,jstack=0;
     for(;;){
-        while(hi-lo>=7){
-            swap768(items[(lo+hi)/2],items[lo+1]);
-            if(items[lo].arc>items[hi].arc)swap768(items[lo],items[hi]);
-            if(items[lo].arc>items[lo+1].arc)swap768(items[lo],items[lo+1]);
-            if(items[lo+1].arc>items[hi].arc)swap768(items[lo+1],items[hi]);
-            auto pivot=items[lo+1];
-            I32 left=lo+1,right=hi;
+        if(ir-l<7){
+            for(I32 j=l+1;j<=ir;++j){
+                auto a=arr[j];
+                I32 i;
+                for(i=j-1;i>=0;--i){
+                    if(!(arr[i].arc>a.arc))break;
+                    arr[i+1]=arr[i];
+                }
+                arr[i+1]=a;
+            }
+            if(jstack==0)break;
+            ir=istack[jstack];
+            l=istack[jstack-1];
+            jstack-=2;
+        }else{
+            const I32 k=(l+ir)>>1;
+            swap768(arr[k],arr[l+1]);
+            if(arr[l].arc>arr[ir].arc)swap768(arr[l],arr[ir]);
+            if(arr[l+1].arc>arr[ir].arc)swap768(arr[l+1],arr[ir]);
+            if(arr[l].arc>arr[l+1].arc)swap768(arr[l],arr[l+1]);
+            I32 i=l+1,j=ir;
+            auto a=arr[l+1];
             for(;;){
-                while(items[++left].arc<pivot.arc){}
-                while(items[--right].arc>pivot.arc){}
-                if(left>=right)break;
-                swap768(items[left],items[right]);
+                do ++i; while(i<=j&&arr[i].arc<a.arc);
+                do --j; while(j>=i&&arr[j].arc>a.arc);
+                if(j<i)break;
+                swap768(arr[i],arr[j]);
             }
-            items[lo+1]=items[right];items[right]=pivot;
-            RECON_ASSERT(depth+2<=4*count,"stack depth",s_file,"QuickSort",__LINE__);
-            if(hi-left>=right-lo){
-                stack[depth++]=left;stack[depth++]=hi;
-                hi=right-1;
+            arr[l+1]=arr[j];
+            arr[j]=a;
+            jstack+=2;
+            RECON_ASSERT(jstack<=(I32)bufferSize,"jstack <= (I32)bufferSize",".\\corelib/util/bigsort.h","QuickSort",79);
+            if(ir-i+1>=j-l){
+                istack[jstack]=ir;
+                istack[jstack-1]=i;
+                ir=j-1;
             }else{
-                stack[depth++]=lo;stack[depth++]=right-1;
-                lo=left;
+                istack[jstack]=j-1;
+                istack[jstack-1]=l;
+                l=i;
             }
         }
-        for(I32 i=lo+1;i<=hi;i++){
-            auto t=items[i];
-            I32 j=i;
-            while(j>lo&&items[j-1].arc>t.arc){items[j]=items[j-1];--j;}
-            items[j]=t;
-        }
-        if(!depth)break;
-        hi=stack[--depth];lo=stack[--depth];
     }
 }
 
@@ -981,14 +996,14 @@ void CatmullRomManager::sub_0780960()
             if(!d||!(c.m_flags&2))continue;
             if(pass==1){
                 if(!c.m_numTributaries)continue;
-                RECON_ASSERT(!branches768(c),"!primaryCatmull.m_tributaries",s_file,"initTributaries",__LINE__);
+                RECON_ASSERT(!branches768(c),"primaryCatmull.m_tributaries == NULL",s_file,"initTributaries",561);
                 branches768(c)=new Tributary768[c.m_numTributaries];
                 c.m_numTributaries=0;
             }else if(pass==3){
                 if(c.m_numTributaries>1)sort768(branches768(c),c.m_numTributaries);
             }else if(auto* primary=primary768(this,d)){
                 if(!pass){
-                    RECON_ASSERT(primary->m_flags&2,"primary newly added",s_file,"initTributaries",__LINE__);
+                    RECON_ASSERT(primary->m_flags&2,"pPrimarySpline->m_flags.m_newlyAdded",s_file,"initTributaries",543);
                     primary->m_numTributaries++;
                     c.m_tributaries=primary;
                 }else if(auto* entries=branches768(*primary)){

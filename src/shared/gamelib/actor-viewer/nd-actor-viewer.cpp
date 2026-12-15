@@ -776,41 +776,54 @@ void cmd_getFrameNumber(I32,const char* const*)
     g_1754370.sub_0a4b350(text,nullptr);
 }
 static void swap718(const char*& a,const char*& b){auto* t=a;a=b;b=t;}
-static void sort718(const char** a,I32 count,I32(*cmp)(const const char*,const const char*),I32* stack,U32 bytes)
+// QuickSort from the inlined '.\\corelib/util/bigsort.h' template (as in msg-mem) with a strcmp comparator.
+// The bound is the stack's size in bytes, compared against an entry index, as in the original.
+static void sort718(const char** arr,I32 n,I32* istack,U32 bufferSize)
 {
-    I32 depth=0,lo=0,hi=count-1;
+    I32 ir=n-1,l=0,jstack=0;
     for(;;){
-        while(hi-lo>=7){
-            swap718(a[(lo+hi)/2],a[lo+1]);
-            if(cmp(a[lo],a[hi])>0)swap718(a[lo],a[hi]);
-            if(cmp(a[lo],a[lo+1])>0)swap718(a[lo],a[lo+1]);
-            if(cmp(a[lo+1],a[hi])>0)swap718(a[lo+1],a[hi]);
-            auto* pivot=a[lo+1];
-            I32 left=lo+1,right=hi;
+        if(ir-l<7){
+            for(I32 j=l+1;j<=ir;++j){
+                auto* a=arr[j];
+                I32 i;
+                for(i=j-1;i>=0;--i){
+                    if(strcmp(arr[i],a)<=0)break;
+                    arr[i+1]=arr[i];
+                }
+                arr[i+1]=a;
+            }
+            if(jstack==0)break;
+            ir=istack[jstack];
+            l=istack[jstack-1];
+            jstack-=2;
+        }else{
+            const I32 k=(l+ir)>>1;
+            swap718(arr[k],arr[l+1]);
+            if(strcmp(arr[l],arr[ir])>0)swap718(arr[l],arr[ir]);
+            if(strcmp(arr[l+1],arr[ir])>0)swap718(arr[l+1],arr[ir]);
+            if(strcmp(arr[l],arr[l+1])>0)swap718(arr[l],arr[l+1]);
+            I32 i=l+1,j=ir;
+            auto* a=arr[l+1];
             for(;;){
-                while(cmp(a[++left],pivot)<0){}
-                while(cmp(a[--right],pivot)>0){}
-                if(left>=right)break;
-                swap718(a[left],a[right]);
+                do ++i; while(i<=j&&strcmp(arr[i],a)<0);
+                do --j; while(j>=i&&strcmp(arr[j],a)>0);
+                if(j<i)break;
+                swap718(arr[i],arr[j]);
             }
-            a[lo+1]=a[right];a[right]=pivot;
-            RECON_ASSERT((depth+2)*sizeof(I32)<=bytes,"stack depth",__FILE__,"QuickSort",__LINE__);
-            if(hi-left>=right-lo){
-                stack[depth++]=left;stack[depth++]=hi;
-                hi=right-1;
+            arr[l+1]=arr[j];
+            arr[j]=a;
+            jstack+=2;
+            RECON_ASSERT(jstack<=(I32)bufferSize,"jstack <= (I32)bufferSize",".\\corelib/util/bigsort.h","QuickSort",79);
+            if(ir-i+1>=j-l){
+                istack[jstack]=ir;
+                istack[jstack-1]=i;
+                ir=j-1;
             }else{
-                stack[depth++]=lo;stack[depth++]=right-1;
-                lo=left;
+                istack[jstack]=j-1;
+                istack[jstack-1]=l;
+                l=i;
             }
         }
-        for(I32 i=lo+1;i<=hi;i++){
-            auto* t=a[i];
-            I32 j=i;
-            while(j>lo&&cmp(a[j-1],t)>0){a[j]=a[j-1];j--;}
-            a[j]=t;
-        }
-        if(!depth)break;
-        hi=stack[--depth];lo=stack[--depth];
     }
 }
 
@@ -836,31 +849,39 @@ Unk_DMenu* sub_06f6880(const char* title,const char** names,U32 count,U32 width,
     if(pages<3){pages=1;step=count;}
     if(pages>25){pages=25;step=__builtin_ceilf(count/25.f);}
     auto* root=menu718(title);
-    if(width>30)width=30;
+    if(pages<2){
+        for(U32 i=0;i<count;i++){
+            auto* item=new Unk_DMenuItem;
+            sub_0a29930(item,names[i],cb,id,U32(uintptr_t(names[i])));
+            sub_0a2dcc0(root,item);
+        }
+        return root;
+    }
+    // INFERRED: a grouped-submenu builder inlined here (the same shape as CreateAnimationSubmenu in TU 716):
+    // stack buffers sized from the width, each never released inside the loop, as in the original.
     for(U32 page=0;page<pages;page++){
         U32 first=page*step,end=page+1==pages?count:first+step;
         if(end>count)end=count;
         if(end<=first)continue;
-        Unk_DMenu* menu=root;
-        char label[70],full[70];
-        if(pages>1){
-            auto a=names[first],b=names[end-1];
-            RECON_ASSERT(a&&b,"inputName",s_file,"FormatNameForGroupedMenuItem",__LINE__);
-            char start[31],finish[31];
-            strncpy(start,a,width);start[width]=0;
-            strncpy(finish,b,width);finish[width]=0;
-            auto n=strlen(start);
-            if(n<width)memset(start+n,' ',width-n);
-            __builtin_snprintf(label,2*width+10,"%s <TO> %s...",start,finish);
-            __builtin_snprintf(full,2*width+10,"%s <TO> %s",a,b);
-            menu=menu718(full);
-        }
+        if(width>30)width=30;
+        char* start=(char*)__builtin_alloca(width+1);
+        FormatNameForGroupedMenuItem(start,width,names[first],pages>1);
+        char* finish=(char*)__builtin_alloca(width+1);
+        FormatNameForGroupedMenuItem(finish,width,names[end-1],false);
+        U32 size=2*width+10;
+        char* label=(char*)__builtin_alloca(size);
+        __builtin_snprintf(label,size,"%s <TO> %s...",start,finish);
+        label[size-1]=0;
+        char* full=(char*)__builtin_alloca(size);
+        __builtin_snprintf(full,size,"%s <TO> %s",names[first],names[end-1]);
+        full[size-1]=0;
+        auto* menu=menu718(full);
         for(U32 i=first;i<end;i++){
             auto* item=new Unk_DMenuItem;
             sub_0a29930(item,names[i],cb,id,U32(uintptr_t(names[i])));
             sub_0a2dcc0(menu,item);
         }
-        if(pages>1)submenu718(root,menu,label);
+        submenu718(root,menu,label);
     }
     return root;
 }
@@ -869,7 +890,7 @@ static void sorted718(Unk_DMenu* parent,const char* title,const char* label,cons
     if(!n)return;
     if(n>=2){
         ScopedTempAllocator temp("",0,"");
-        sort718(names,n,strcasecmp,new I32[2*n],8*n);
+        sort718(names,n,new I32[2*n],8*n);
     }
     submenu718(parent,sub_06f6880(title,names,n,width,sub_06fa060,0),label);
 }

@@ -10,6 +10,7 @@
 inline void* operator new(size_t,void* p) noexcept {return p;}
 
 using Curve769=Unk_CatmullRom;
+#define CATMULL_ROM_FILE "c:/perforce/discbot02/t1ps4final-1.11/shared/src/gamelib/spline/catmull-rom.cpp"
 using Data769=Unk_CatmullRomData;
 using Segment769=Unk_CatmullRomSegment;
 using Vec769=Unk_Vec4;
@@ -85,7 +86,7 @@ const float* sub_0784220(const Curve769* p)
     auto* table=at769<float*>(p,0x98);
     return !table&&g_1520608?at769<float*>(p->m_pData,0x40):table;
 }
-#define DATA769(p,fn,line) RECON_ASSERT((p)->m_pData,"m_pData",__FILE__,fn,line)
+#define DATA769(p,fn,line) RECON_ASSERT((p)->m_pData,"m_pData",CATMULL_ROM_FILE,fn,line)
 
 // @func 0x00784d80
 const char* sub_0784d80(const Curve769* p) {DATA769(p,"GetName",545);return "";}
@@ -125,7 +126,7 @@ U32 sub_0785970(const Curve769* p,I32 i)
 {
     DATA769(p,"ConstrainControlPointIndex",660);
     I32 n=sub_0785910(p);
-    RECON_ASSERT(n,"uniquePointCount != 0",__FILE__,"ConstrainControlPointIndex",663);
+    RECON_ASSERT(n,"uniquePointCount != 0",CATMULL_ROM_FILE,"ConstrainControlPointIndex",663);
     if (sub_0785810(p)) return I32(U32(i)+U32(n))%n;
     return i>=n?n-1:i<0?0:i;
 }
@@ -135,7 +136,7 @@ float sub_0785ea0(const Curve769* p)
 {
     DATA769(p,"GetTotalArcLength",771);
     auto* lengths=sub_07841f0(p);
-    RECON_ASSERT(lengths,"afCumulSegArcLen",__FILE__,"GetTotalArcLength",774);
+    RECON_ASSERT(lengths,"afCumulSegArcLen",CATMULL_ROM_FILE,"GetTotalArcLength",774);
     U32 n=sub_0785870(p);
     return n>1?lengths[n-2]:0.f;
 }
@@ -343,7 +344,7 @@ Segment769 sub_0784f40(const Curve769* p,U32 segment)
 {
     U32 n=sub_0785870(p);
     U32 last=n?n-2:~0u;
-    RECON_ASSERT(segment<=last,"iSegment <= iLastSegment",__FILE__,"GetSegment",614);
+    RECON_ASSERT(segment<=last,"iSegment <= iLastSegment",CATMULL_ROM_FILE,"GetSegment",614);
     Segment769 result;
     result.m_p[0]=sub_07855e0(p,segment?segment-1:0);
     result.m_p[1]=sub_07855e0(p,segment);
@@ -390,9 +391,9 @@ static Unk_Mat44 coefficients769(const Curve769* p,I32 i)
     }
     return c;
 }
+// The m_pData assert sits in each caller, with the caller's own line, where the original has one.
 static bool linear769(const Curve769* p)
 {
-    DATA769(p,"EvaluateLocal",__LINE__);
     return (p->m_pData->pad_14&0x40000000)!=0;
 }
 static Vec769 position769(const Unk_Mat44& m,float t)
@@ -413,18 +414,21 @@ static Vec769 tangent769(const Unk_Mat44& m,float t)
 // @func 0x00786340
 Vec769 sub_0786340(const Curve769* p,I32 i,float t)
 {
+    DATA769(p,"EvaluatePointLocal",1005);
     return linear769(p)?sub_07865b0(p,i,t):position769(coefficients769(p,i),t);
 }
 
 // @func 0x00786600
 Vec769 sub_0786600(const Curve769* p,I32 i,const Unk_Mat44* m,float t)
 {
+    DATA769(p,"EvaluatePointLocal",1024);
     return linear769(p)?sub_07865b0(p,i,t):position769(*m,t);
 }
 
 // @func 0x00786720
 Vec769 sub_0786720(const Curve769* p,I32 i,float t)
 {
+    DATA769(p,"EvaluateDerivativeLocal",1040);
     if (!linear769(p)) return tangent769(coefficients769(p,i),t);
     auto dir=sub_0783780(p,i);
     if (i&&t==0) return dir.m*splat769(.5f)+sub_0783780(p,i-1).m;
@@ -434,12 +438,14 @@ Vec769 sub_0786720(const Curve769* p,I32 i,float t)
 // @func 0x007869c0
 Vec769 sub_07869c0(const Curve769* p,I32 i,const Unk_Mat44* m,float t)
 {
+    DATA769(p,"EvaluateDerivativeLocal",1068);
     return linear769(p)?sub_0786720(p,i,t):tangent769(*m,t);
 }
 
 // @func 0x00786aa0
 void EvaluateLocal(const Curve769* p,I32 i,float t,Vec769* pos,Vec769* velocity,Vec769* unit)
 {
+    DATA769(p,"EvaluateLocal",1082);
     if (linear769(p)) {
         *pos=sub_07865b0(p,i,t);
         *velocity=sub_0783780(p,i);
@@ -502,6 +508,7 @@ float LocalArcLengthToLocalParam(const Curve769* p,U32 segment,float arc)
     float t=arc/length;
     if (t<=0) return 0;
     if (t>=1) return 1;
+    DATA769(p,"LocalArcLengthToLocalParam",1179);
     if (linear769(p)) return t;
     auto* table=sub_0784220(p)+31*segment;
     int i=I32(__builtin_floorf(t*32));
@@ -549,7 +556,7 @@ FdIterator::FdIterator(const Curve769* p)
         m_numSegments=count?count-1:0;
         m_cur=m_pFd[0];
         m_uNumSteps=U32(m_cur.m_steps.m[0]);
-        RECON_ASSERT(m_uNumSteps<10000,"m_uNumSteps < 10000",__FILE__,"FdIterator",__LINE__);
+        RECON_ASSERT(m_uNumSteps<10000,"m_uNumSteps < 10000",CATMULL_ROM_FILE,"FdIterator",2183);
     }
     auto loc=parent769(p);
     m_locPos=loc.m_pos;
@@ -646,9 +653,9 @@ void sub_07837c0(Curve769* p)
 {
     U32 segments=segmentCount769(p);
     auto table=at769<float*>(p,0x98);
-    RECON_ASSERT(table,"m_afArcLengthToLocalParam != NULL",__FILE__,"calcSegmentArcLengths",851);
+    RECON_ASSERT(table,"m_afArcLengthToLocalParam != NULL",CATMULL_ROM_FILE,"calcSegmentArcLengths",851);
     RECON_ASSERT(p->m_pData && !linear769(p),"m_pData && !m_pData->m_flags.m_bLinear",
-                 __FILE__,"calcSegmentArcLengths",852);
+                 CATMULL_ROM_FILE,"calcSegmentArcLengths",852);
     float sum=0;
     for(U32 i=0;i<segments;i++,table+=31){
         Integral769 arg={p,I32(i),coefficients769(p,i)};
@@ -754,8 +761,9 @@ void InitCommon(Curve769* p,const Data769* d,Level* level)
             g_1643880+=128*n;
             sub_07837c0(p);
             if(g_1643884){
-                RECON_ASSERT(at769<U32>(d,0x38)==31,"arc sample count",__FILE__,__func__,336);
-                RECON_ASSERT(at769<void*>(d,0x40),"arc samples",__FILE__,__func__,337);
+                RECON_ASSERT(at769<U32>(d,0x38)==31,"kArcLengthToLocalPointsPerSegment == splineData.m_arcLengthToLocalPointsPerSegment",
+                             CATMULL_ROM_FILE,"InitCommon",336);
+                RECON_ASSERT(at769<void*>(d,0x40),"splineData.m_afArcLengthToLocalParam != NULL",CATMULL_ROM_FILE,"InitCommon",337);
             }
         }
     }
@@ -823,9 +831,9 @@ void sub_07844e0(Curve769* p,NdGameObject* obj)
     auto& stored=at769<Unk_Mat44>(p,32);
     if(frame.IsValid())sub_0784250(p,stored);
     if(binding.IsValid()){
-        RECON_ASSERT(obj,"obj",__FILE__,__func__,__LINE__);
+        RECON_ASSERT(obj,"pGo",CATMULL_ROM_FILE,"setParent",515);
         auto* spawner=(EntitySpawner*)obj->vf_138();
-        RECON_ASSERT(spawner,"spawner",__FILE__,__func__,__LINE__);
+        RECON_ASSERT(spawner,"pParentSpawner",CATMULL_ROM_FILE,"determineWorldToFrameTransform",421);
         auto spawn=sub_07968d0(spawner);
         auto body=binding.RefreshParentSpace();
         auto world=at769<BoundFrame>(obj,0xd0).GetLocatorWs();
@@ -872,7 +880,7 @@ void sub_078add0(const Curve769* p,U32 index,const Vec769* sphere,const Vec769* 
         else __builtin_sprintf(buf,"%u:%u (%s)",index,i,"");
         U32 size=strlen(buf);
         if(size>g_16438ac)g_16438ac=size;
-        RECON_ASSERT(size<511,"point label length",__FILE__,"DrawPoints",2113);
+        RECON_ASSERT(size<511,"len < sizeof(label)/sizeof(label[0]) - 1",CATMULL_ROM_FILE,"DrawPoints",2113);
     }
 }
 
