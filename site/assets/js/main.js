@@ -124,13 +124,30 @@ function verificationMeter(o, tall = false) {
   ], o.functions, { tall });
 }
 
+function verifiedGoal(o) {
+  // Next goal: every function byte-identical to the original, or behaviour-verified against it where
+  // the compiler cannot reproduce the bytes. A function counted in both is shown once, as byte-identical.
+  const match = o.byte_identical;
+  const behav = Math.max(0, Math.min(o.behavior_verified, o.functions - match));
+  return h("div", { class: "goal" },
+    h("div", { class: "k" }, "Next goal: verified against the original"),
+    h("div", { class: "mid" }, pct(match, o.functions), " byte-identical",
+      h("small", {}, `${int(match)} of ${int(o.functions)} · ${int(match + behav)} verified in total`)),
+    h("div", { style: { marginTop: "10px" } }, meter([
+      { value: match, cls: "seg-match", label: "Byte-identical" },
+      { value: behav, cls: "seg-verify", label: "Behaviour-verified" },
+    ], o.functions, { tall: true })),
+    legend([["k-match", "Byte-identical"], ["k-verify", "Behaviour-verified"], ["k-rest", "Not yet verified"]]));
+}
+
 function renderHero(d) {
   const o = d.overall;
   const left = h("div", {},
     h("div", { class: "k" }, "Game & engine functions reconstructed"),
     h("div", { class: "big" }, pct(o.reconstructed, o.functions), h("small", {}, `${int(o.reconstructed)} of ${int(o.functions)}`)),
     h("div", { style: { marginTop: "14px" } }, verificationMeter(o, true)),
-    legend([["k-match", "Byte-identical"], ["k-comp", "Reconstructed & compiling"], ["k-named", "Named only"], ["k-rest", "Not started"]]));
+    legend([["k-match", "Byte-identical"], ["k-comp", "Reconstructed & compiling"], ["k-named", "Named only"], ["k-rest", "Not started"]]),
+    verifiedGoal(o));
   const ph = d.phase;
   const right = h("div", {},
     h("div", { class: "k" }, "Current phase"),
