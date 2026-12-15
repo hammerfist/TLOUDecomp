@@ -61,7 +61,7 @@ void sub_00fcd60(void*)
     if(!size)return;
     Unk_AllocContext ctx={5};
     void* memory=sub_0c811e0(size,&ctx);
-    RECON_ASSERT(memory,"pMemory",file117,"Init",0xe2);
+    RECON_ASSERTF(memory,"pMemory",file117,"Init",0xe2,"SimpleNpcManager::Init(): Something is wrong with the memory map.");
     AllocatorHeap heap;
     heap.sub_0c7ec20(memory,size);
     PushAllocator((Unk_Allocator*)&heap,"",0,"");

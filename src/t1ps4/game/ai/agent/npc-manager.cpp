@@ -1720,7 +1720,7 @@ bool ApplyAwarenessRecord(Unk_NpcManager* m,Character* n,const Awareness109* rec
     auto pos = (rec->flags&4) ? rec->pos : mgrAt<BoundFrame>(target,0xd0).GetLocatorWs().m_pos;
     auto frame = sub_020ae90().m_value;
     auto options = (rec->flags&8) ? (const void*)rec->data : sub_0bc4c30(0xe63149c5);
-    RECON_ASSERT(options,"pDefaultOptions",MANAGER_FILE,"ApplyAwarenessRecord",0x8db);
+    RECON_ASSERTF(options,"pDefaultOptions",MANAGER_FILE,"ApplyAwarenessRecord",0x8db,"*npc-awareness-options-default* not found");
     Unk_AiInferredStimulus stim;
     mgrAt<U8>(&stim,0x81) = 1;
     stim.field_70.m_pRec = nullptr;
@@ -1761,6 +1761,9 @@ bool ApplyAwarenessRecord(Unk_NpcManager* m,Character* n,const Awareness109* rec
     }
     mgrAt<U8>(&stim,0x80) = mgrAt<U8>(options,4);
     sub_021aeb0(knowledge,&stim);
+    // The original sets no return value on this path (it returns whatever sub_021aeb0 left in
+    // rax, the old lock word); both callers ignore the result.
+    // Falling off the end is undefined in C++, so a value is written here. INFERRED: true.
     return true;
 }
 
@@ -2074,7 +2077,7 @@ void SaveCheckpoint(Unk_NpcManager* m,U8* data)
             (mgrAt<U8>(p,0x494)&2) || (mgrAt<U16>(mgrCall<void*>(p,0x138),0x50)&0x1000))
             continue;
         if (count>=32) {
-            RECON_ASSERT(false,"false",MANAGER_FILE,"SaveCheckpoint",0x125a);
+            RECON_ASSERTF(false,"false",MANAGER_FILE,"SaveCheckpoint",0x125a,"NOT ENOUGH LIMBO RECORDS TO SAVE CHECKPOINT");
             break;
         }
         alignas(16) U8 record[0x270] = {};

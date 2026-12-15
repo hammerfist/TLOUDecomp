@@ -204,9 +204,9 @@ void Unk_NpcAccuracy::Update()
         auto loc=((Locator(*)(void*))(*(void***)item)[0x728/8])(item);
         auto dir=UnkQ_InvRotate(parent->m_rot.m,Unk_QuatLocalZ(loc.m_rot.m));
         float alignment=_mm_cvtss_f32(UnkV_Dot3(dir,m_dir.m));
-        RECON_ASSERT(skill(),"pOwner->GetWeaponSkill()",
+        RECON_ASSERTF(skill(),"pOwner->GetWeaponSkill()",
                      "c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/ai/component/npc-accuracy.cpp",
-                     "Update",0x3c);
+                     "Update",0x3c,"NPC %s has a weapon but no weapon skill",owner->vf_30());
         refresh();
         float speed=alignment<.95f?5:4;
         float offset=alignment<.95f?field_34:field_34-1;

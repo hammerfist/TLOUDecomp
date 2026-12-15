@@ -339,7 +339,7 @@ void sub_0093940(Character* p,void* anim) {
         }
     }
     if (g_15dee08[0x32]) sub_09f8ea0(anim,0x7efa5a21,1,15);
-    RECON_ASSERT(gestures(p),"m_pGestureController",GAME_FILE,"AllocateAnimationLayers",0x250);
+    RECON_ASSERTF(gestures(p),"m_pGestureController",GAME_FILE,"AllocateAnimationLayers",0x250,"GestureController must be created by the time we execute GameCharacter::AllocateAnimationLayers");
     slot<void>(gestures(p),8,anim);
 }
 
@@ -369,7 +369,7 @@ void sub_0093d00(Character* p,void* anim) {
         at<void*>(p,0x5e8)=net;
         sub_09fa580(anim,0x7efa5a21,net);
     }
-    RECON_ASSERT(gestures(p),"m_pGestureController",GAME_FILE,"CreateAnimationLayers",0x28d);
+    RECON_ASSERTF(gestures(p),"m_pGestureController",GAME_FILE,"CreateAnimationLayers",0x28d,"GestureController must be created by the time we execute GameCharacter::CreateAnimationLayers");
     slot<void>(gestures(p),0x10,anim);
 }
 
