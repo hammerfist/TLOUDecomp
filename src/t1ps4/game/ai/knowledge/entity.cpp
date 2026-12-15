@@ -1006,7 +1006,7 @@ void sub_020e260(E* e){
     if(!(at<U8>(e,0x1fd)&0x20))return;
     auto n=Unk_ProcessFromHandleNoCheck(e->field_10.m_pRec);
     auto params=LookupPointerOrDefault(at<U32>(n,0x1058),nullptr);
-    RECON_ASSERT(params,"pSurpriseParams",ENTITY_FILE,"UpdateSurprise",0x5b2);
+    RECON_ASSERTF(params,"pSurpriseParams",ENTITY_FILE,"UpdateSurprise",0x5b2,"NPC %s has no surprise params!",((Process*)n)->vf_30());
     I32 i=sub_020f360(e,params,&at<V>(e,0x90),&at<V>(e,0x140),at<Frame>(e,0x168),g_15761d0[16]);
     if(i!=-1)at<I32>(e,0x15c+4*i)=now();
 }
@@ -1018,7 +1018,7 @@ I32 sub_020fb20(E* e,const V* point){
     auto loc=parent(n);
     V ps(UnkQ_InvRotate(loc->m_rot.m,point->m-loc->m_pos.m));
     auto params=LookupPointerOrDefault(at<U32>(n,0x1058),nullptr);
-    RECON_ASSERT(params,"pSurpriseParams",ENTITY_FILE,"PredictSurpriseWs",0x5a0);
+    RECON_ASSERTF(params,"pSurpriseParams",ENTITY_FILE,"PredictSurpriseWs",0x5a0,"NPC %s has no surprise params!",((Process*)n)->vf_30());
     return sub_020f360(e,params,&ps,&at<V>(e,0x90),at<Frame>(e,0x168),false);
 }
 
@@ -1257,7 +1257,7 @@ bool sub_020ec50(E* e){
     }
     __builtin_ia32_sfence();
     __atomic_exchange_n(&lock,0,__ATOMIC_SEQ_CST);
-    RECON_ASSERT(Unk_ScriptPointerGet(&cached),"m_pCachedSurpriseParams",ENTITY_FILE,"HasTargetSnuckAway",0x4da);
+    RECON_ASSERTF(Unk_ScriptPointerGet(&cached),"m_pCachedSurpriseParams",ENTITY_FILE,"HasTargetSnuckAway",0x4da,"NPC %s has no surprise params!",((Process*)n)->vf_30());
     V actual=pos(obj);
     V expected=world(e,at<V>(e,0x90));
     Vec segment=pos(n).m-expected.m;

@@ -519,7 +519,7 @@ bool Unk_CoverPostGenerator::vf_48(U32 index)
         pos=probe.m_nearestPos;
         start=NavPolyHandle(probe.m_pPoly);
     } else {
-        RECON_ASSERT(false,"false",COVER_POST_GENERATOR_FILE,"KickPathfindBatch",0x2e7);
+        RECON_ASSERTF(false,"false",COVER_POST_GENERATOR_FILE,"KickPathfindBatch",0x2e7,"Trying to kick unknown post pathfind");
         return true;
     }
     auto params=sub_089faf0(nav,*parent,npc,pos,V(_mm_setzero_ps()),start,NavPolyHandle(nullptr));

@@ -223,7 +223,7 @@ bool Unk_SearchPostGenerator::vf_48(U32 index)
     if(!planner || !at<U8>(planner,0x1740)) return false;
     auto nav=sub_08693c0((Unk_NavCharacter*)npc);
     auto parent=npc->m_boundFrame.GetParentSpace();
-    RECON_ASSERT(!index,"false",SEARCH_POST_GENERATOR_FILE,"KickPathfindBatch",0xd6);
+    RECON_ASSERTF(!index,"false",SEARCH_POST_GENERATOR_FILE,"KickPathfindBatch",0xd6,"Trying to kick unknown post pathfind");
     if(index) return true;
     auto pos=npc->m_boundFrame.GetLocatorWs().m_pos;
     auto n=Unk_PlannerNumSearchPosts(planner);
@@ -308,7 +308,7 @@ void Unk_SearchPostGenerator::vf_50(U32 index)
         }
         sub_02251e0(planner,npc,0,count,results,64);
     } else if(at<U8>(planner,0x1740))
-        RECON_ASSERT(false,"false",SEARCH_POST_GENERATOR_FILE,"GatherPathfindBatch",0x159);
+        RECON_ASSERTF(false,"false",SEARCH_POST_GENERATOR_FILE,"GatherPathfindBatch",0x159,"Trying to gather unknown post pathfind");
     sub_06db250(&m_pathfinder);
 }
 
