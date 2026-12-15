@@ -421,7 +421,7 @@ Unk_CameraAnimFrame sub_073e900(const Unk_CameraAnimParams& p)
     f.field_c8 = p.field_12c != 0;
     f.m_frame1 = p.m_frame1;
     f.field_c9 = p.field_101;
-    if (p.field_104.m_valid)
+    if (reinterpret_cast<const U8&>(p.field_104.m_valid) != 0)
         f.field_cc = p.field_104.m_dof;
     else
         f.field_cc.v[0] = -1.0f;

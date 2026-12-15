@@ -247,9 +247,12 @@ static inline void PostShading_WriteCamera(float* pOut, const Unk_RenderCamera* 
     pOut[1] = PostShading_Rcp(m[0x94 / 4]);
     pOut[2] = m[0xa8 / 4];
     pOut[3] = m[0xb8 / 4];
-    for (uint32_t col = 0; col < 3; ++col)
-        for (uint32_t row = 0; row < 4; ++row)
-            pOut[4 + col * 4 + row] = m[row * 4 + col];
+    // Gather a complete column before storing it. Subsequent columns
+    // are read after the preceding store, including on overlap.
+    for (uint32_t col = 0; col < 3; ++col) {
+        const __m128 values = _mm_setr_ps(m[col], m[4 + col], m[8 + col], m[12 + col]);
+        _mm_storeu_ps(pOut + 4 + col * 4, values);
+    }
 }
 
 // Allocate the Unk_PostBuffer of a slot when it is empty (all six words cleared) [V 0xb86779].
@@ -1066,6 +1069,10 @@ void* sub_0b88330(uint8_t* pRender, Unk_GfxContext* pCtx, const uint8_t* pSettin
     const float near = m[0x248 / 4];
     const float far = m[0x24c / 4];
     const float k = PostShading_F(pSettings, 0x0c);
+    // The original captures all three products before the first store.
+    const float red = k * PostShading_F(pSettings, 0x00);
+    const float green = k * PostShading_F(pSettings, 0x04);
+    const float blue = k * PostShading_F(pSettings, 0x08);
 
     c[0] = PostShading_U32(pSettings, 0x514) != 0 ? 1.0f : -1.0f;
     c[1] = PostShading_F(pSettings, 0x524);
@@ -1080,13 +1087,11 @@ void* sub_0b88330(uint8_t* pRender, Unk_GfxContext* pCtx, const uint8_t* pSettin
     c[9] = invNear;
     c[10] = 5.0f;
     c[11] = PostShading_F(pSettings, 0x544);
-    c[12] = invX * m[0x04 / 4];
-    c[13] = invY * m[0x14 / 4];
-    c[14] = m[0x24 / 4];
-    c[15] = m[0x34 / 4];
-    c[16] = k * PostShading_F(pSettings, 0x00);
-    c[17] = k * PostShading_F(pSettings, 0x04);
-    c[18] = k * PostShading_F(pSettings, 0x08);
+    _mm_storeu_ps(c + 12, _mm_setr_ps(invX * m[0x04 / 4], invY * m[0x14 / 4],
+                                     m[0x24 / 4], m[0x34 / 4]));
+    c[16] = red;
+    c[17] = green;
+    c[18] = blue;
     c[19] = PostShading_F(pSettings, 0x52c);
     const uint32_t n = g_179f820.field_60;
     *(uint32_t*)&c[20] = n;
@@ -1345,7 +1350,7 @@ void* sub_0b89a50(uint8_t* pRender, Unk_GfxContext* pCtx, const uint8_t* pSettin
     c[0x12] = pCam->m_230.m[2];
     c[0x13] = 1.0f;
 
-    const float d494 = PostShading_F(s, 0x494) / 1.20112014f;
+    const float d494 = PostShading_F(s, 0x494) / 1.2011224031448364f;
     const float s49c = PostShading_F(s, 0x49c);
     c[0x14] = 1.0f / d494;
     c[0x15] = -PostShading_F(s, 0x490) / d494;
@@ -1392,7 +1397,7 @@ void* sub_0b89a50(uint8_t* pRender, Unk_GfxContext* pCtx, const uint8_t* pSettin
     // UNRESOLVED: lane 1 multiplies -s+0x7f0 by the block's word +0xc0 as it was before this
     // write (the image reads it back before storing lane 0) [V 0xb89edc].
     const float old30 = c[0x30];
-    const float d7f4 = PostShading_F(s, 0x7f4) / 1.20112014f;
+    const float d7f4 = PostShading_F(s, 0x7f4) / 1.2011224031448364f;
     const float s7fc = PostShading_F(s, 0x7fc);
     const float s7ec = PostShading_F(s, 0x7ec);
     c[0x30] = 1.0f / d7f4;

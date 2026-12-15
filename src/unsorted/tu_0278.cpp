@@ -510,10 +510,18 @@ bool Unk_1497cb0::sub_02503c0()
 }
 
 // @func 0x002505c0 sym=_GLOBAL__sub_I_tu_0278.cpp
-U32 g_1587958=0x0;
-U32 g_158795c=0x96;
-U32 g_1587960=0x12c;
-U32 g_1587964=0x12c;
+U32 g_1587958;
+U32 g_158795c;
+U32 g_1587960;
+U32 g_1587964;
+static struct Unk_Init1587958 {
+    Unk_Init1587958() {
+        g_1587958 = 0;
+        g_158795c = 150;
+        g_1587960 = 300;
+        g_1587964 = 300;
+    }
+} s_init1587958;
 Unk_SkillStateDesc g_1587968(sub_024f950,"Combat",3);
 Unk_SkillStateDesc g_1587980(sub_024f990,"BackAway",3);
 

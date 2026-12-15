@@ -15,9 +15,7 @@ void sub_001cff0()
 {
     auto* arm=&g_1622210;
     if (!sub_07077d0(arm)) return;
-    sub_064a660();
-    // Upstream wrapper typed void. Its callee ends by storing xmm0 at +0xac.
-    g_15666dc=*(float*)(g_16006c0+0xac);
+    g_15666dc=sub_064a660();
     if (g_15666db) {
         sub_0c84610(2);
         sub_0c84640("Sfx tension blend: %7.2f  (0.0 = normal, 1.0 = tense)%s\n",g_15666dc,
@@ -35,7 +33,8 @@ void sub_001cff0()
         alignas(16) U8 info[sizeof(Unk_SfxSpawnInfo)];
         sub_07033f0(info,0xb87b31a2,0);
         auto* p=sub_0a80bb0((Unk_SfxSpawnInfo*)info,nullptr);
-        g_15666c8={p?p->m_pHandle:nullptr,p?p->field_8c:0,0};
+        g_15666c8.m_pRec=p?p->m_pHandle:nullptr;
+        g_15666c8.m_id=p?p->field_8c:0;
         g_15666d9=true;
     } else if (blend>0) {
         g_15666da=true;
@@ -59,7 +58,8 @@ void sub_001cff0()
         }
         if (g_15666d9||valid14()) {
             sub_0a7f5c0(g_15666c8.m_pRec,g_15666c8.m_id);
-            g_15666c8={};
+            g_15666c8.m_pRec=nullptr;
+            g_15666c8.m_id=0;
             g_15666d9=false;
         }
     }

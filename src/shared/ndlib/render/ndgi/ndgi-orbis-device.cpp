@@ -571,10 +571,8 @@ struct Unk_NdgiPool
         m_lock.field_10 = 0;
         m_paData = NULL;
         m_numUsed = 0;
-        m_mask.m_pBits = NULL;
-        m_mask.m_numWords = 0;
-        m_mask.m_numBits = 0;
-        m_mask.m_allocSize = 0;
+        // Each pool's entire 0x20-byte mask, including +0x0c, is reset.
+        __builtin_memset(&m_mask, 0, sizeof(m_mask));
     }
 
     void Lock() { Unk_SpinLockAcquire(&m_lock.m_word); }
@@ -3148,8 +3146,8 @@ void* sub_0b3f430(const Unk_AllocContext* pCtx, const void* pData, uint32_t size
 // @func 0x00b3f920
 // Pre-tiled texture (CreatePreTiledTexture, UpdateStreamingState): *ppTex = the new object;
 // non-zero when it is not NULL.  pDevice is not read.
-// UNRESOLVED: the original returns a bool in al [V 0xb3f946]; unk/render.h declares uint32_t.
-uint32_t sub_0b3f920(void** ppTex, Unk_GfxDevice* pDevice, const Unk_AllocContext* pCtx, const void* pData,
+// The original returns the comparison in AL [V 0xb3f946].
+bool sub_0b3f920(void** ppTex, Unk_GfxDevice* pDevice, const Unk_AllocContext* pCtx, const void* pData,
                      uint32_t size, const uint64_t* pDesc)
 {
     (void)pDevice;
@@ -3840,7 +3838,7 @@ void* sub_0b3fe70(const Unk_AllocContext* pCtx, const uint64_t* pDesc, const voi
 
 // @func 0x00b402d0
 // [N assert function 'Create', line 0xcab]
-uint32_t sub_0b402d0(void** ppObj, Unk_GfxDevice* pDevice, const Unk_AllocContext* pCtx, const uint64_t* pDesc,
+bool sub_0b402d0(void** ppObj, Unk_GfxDevice* pDevice, const Unk_AllocContext* pCtx, const uint64_t* pDesc,
                      void* a)
 {
     RECON_ASSERT(*ppObj == NULL, "m_pNdgiObject == NULL", NDGI_DEVICE_FILE, "Create", 0xcab);

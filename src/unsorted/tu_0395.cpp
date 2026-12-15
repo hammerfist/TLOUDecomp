@@ -18,8 +18,9 @@ void* sub_03f1850(void* pMgr, U32 id);
 void* sub_03f4a70(void* pMgr);
 void  sub_03da9e0(void* p);
 void  sub_03d8f10(void* p);
-void  sub_03d91e0(void* p, U32 a, void* b, bool c);
-void  sub_0380350(void* p);
+struct BoundFrame;
+void  sub_03d91e0(Process* p, U32 a, float value, const BoundFrame* b, bool c);
+void  sub_0380350(void* p, Process* player, Process* alternate);
 
 // nd-net-controller.cpp (TU 1406).
 class Unk_NdNetController
@@ -31,8 +32,8 @@ public:
     virtual void* vf_18();
     virtual void  vf_20(void* p);
     virtual void  vf_28(void* p);
-    virtual void  vf_30(void* p, U32 a, void* b, bool c);
-    virtual void  vf_38();
+    virtual void  vf_30(Process* p, U32 a, float value, const BoundFrame* b, bool c);
+    virtual void  vf_38(Process* player, Process* alternate);
 
     U8  pad_08[0x50];
     U32 field_58;   // +0x58 [V] net id (0: local)
@@ -47,8 +48,8 @@ public:
     virtual void* vf_18();
     virtual void  vf_20(void* p);
     virtual void  vf_28(void* p);
-    virtual void  vf_30(void* p, U32 a, void* b, bool c);
-    virtual void  vf_38();
+    virtual void  vf_30(Process* p, U32 a, float value, const BoundFrame* b, bool c);
+    virtual void  vf_38(Process* player, Process* alternate);
 };
 
 // @func 0x0037e400 sym=_ZN25Unk_NetController_14aff40C2Ev
@@ -93,13 +94,13 @@ void Unk_NetController_14aff40::vf_28(void* p)
 }
 
 // @func 0x0037e4c0
-void Unk_NetController_14aff40::vf_30(void* p, U32 a, void* b, bool c)
+void Unk_NetController_14aff40::vf_30(Process* p, U32 a, float value, const BoundFrame* b, bool c)
 {
-    sub_03d91e0(p, a, b, c);
+    sub_03d91e0(p, a, value, b, c);  // xmm0 passes through unchanged.
 }
 
 // @func 0x0037e4e0
-void Unk_NetController_14aff40::vf_38()
+void Unk_NetController_14aff40::vf_38(Process* player, Process* alternate)
 {
-    sub_0380350(g_1598730);
+    sub_0380350(g_1598730, player, alternate);  // Tail call forwards rsi and rdx.
 }

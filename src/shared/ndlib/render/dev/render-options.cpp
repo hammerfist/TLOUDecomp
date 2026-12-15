@@ -766,7 +766,6 @@ void sub_0aeaf10(Unk_RenderOptions* p)
     RO_U8(p, 0x0ca) = 0;
     RO_I32(p, 0x7b8) = 1;
     RO_I32(p, 0x7bc) = 1;
-    RO_U8(p, 0x42c) = 1;
     if (sub_0b28670())
         RO_U8(p, 0x42c) = 1;
 }

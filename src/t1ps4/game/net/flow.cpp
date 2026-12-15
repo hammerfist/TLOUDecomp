@@ -2350,7 +2350,7 @@ void sub_03b4b70()
             }
         }
         sub_00228c0(0);
-        g_15d1a58 = 0;
+        g_15d1a58.Num() = 0;
         if (auto* level = sub_079f680(g_1524a70.field_48,0x4240ef2e)) {
             sub_07948b0(g_1524a70.field_40,0x4240ef2e,0);
             sub_0798fb0(level);

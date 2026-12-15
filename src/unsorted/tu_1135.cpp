@@ -42,8 +42,13 @@ struct Unk_AnimSetupCache {
 };
 
 // @func 0x00a1b2a0 sym=_ZN18Unk_AnimSetupCacheC2Ev
-Unk_AnimSetupCache::Unk_AnimSetupCache() : storage{},size(0),capacity(32),entries(storage),cookie(nullptr)
+Unk_AnimSetupCache::Unk_AnimSetupCache() : size(0),capacity(32),entries(storage),cookie(nullptr)
 {
+    // Preserve the four bytes between each key and pointer.
+    for (Entry& entry : storage) {
+        entry.key = 0;
+        entry.pair = nullptr;
+    }
     Unk_AllocContext ctx = {45};
     PushAllocator(&ctx,"",0,"");
     cookie = new uint32_t(0xfeedcab1);

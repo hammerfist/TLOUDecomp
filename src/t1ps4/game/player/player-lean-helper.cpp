@@ -178,9 +178,13 @@ void SetupGapDetectionProbes(Unk_CarryProbe* h, const Unk_Vec4* pos, const Unk_V
 // @func 0x0004f20d0
 void sub_04f20d0(const Locator* base, Locator* near, Locator* far, float span)
 {
-    *near = Locator(_mm_add_ps(base->m_pos.m,mul(forward(base->m_rot.m),.2f)),base->m_rot.m);
-    auto flip = _mm_setr_ps(0,1,0,0);
-    *far = Locator(_mm_add_ps(base->m_pos.m,mul(forward(base->m_rot.m),span+.2f)),UnkQ_Mul(base->m_rot.m,flip));
+    // Rotate each local offset at its own length, before adding the translation.
+    auto pos = base->m_pos.m;
+    auto rot = base->m_rot.m;
+    auto nearOffset = UnkQ_Rotate(rot,_mm_setr_ps(0,0,.2f,0));
+    auto farOffset = UnkQ_Rotate(rot,_mm_setr_ps(0,0,span+.2f,0));
+    *near = Locator(_mm_add_ps(pos,nearOffset),rot);
+    *far = Locator(_mm_add_ps(pos,farOffset),UnkQ_Mul(rot,_mm_setr_ps(0,1,0,0)));
 }
 
 // @func 0x0004f21f0
@@ -275,16 +279,26 @@ void sub_04f3020(Unk_CarryProbe* h, const Locator* loc, float depth)
     Probe* probes = static_cast<Probe*>(h->m_pProbes);
     // Seven bearings: center, then alternating angles on either side.
     for (int i=0; i<7; ++i) {
-        float degrees = ((i+1)/2)*(i&1 ? 20.f : -20.f);
+        auto origin = loc->m_pos.m;
+        auto q = loc->m_rot.m;
+        auto x = UnkV_Splat0(q), y = UnkV_Splat1(q), z = UnkV_Splat2(q), w = UnkV_Splat3(q);
+        auto axis = _mm_unpackhi_ps(_mm_unpackhi_ps(x*z+w*y,_mm_setzero_ps()-(x*x+y*y)),y*z-w*x);
+        auto front = axis+axis+_mm_setr_ps(0,0,1,0);
+        float degrees = ((i+1)/2)*(i==0 || (i&1) ? 20.f : -20.f);
         float angle = degrees*.017453292f;
         auto rot = _mm_setr_ps(0,sinf(angle*.5f),0,cosf(angle*.5f));
-        auto dir = UnkQ_Rotate(rot,forward(loc->m_rot.m));
+        // Normalize each nonzero yaw quaternion before rotating the forward axis.
+        auto dir = front;
+        if (i != 0) {
+            rot *= UnkV_RsqrtNR(UnkV_Dot4(rot,rot));
+            dir = UnkQ_Rotate(rot,front);
+        }
         Probe& floor = probes[2*i];
         Probe& side = probes[2*i+1];
-        floor.m_start.m = _mm_add_ps(_mm_add_ps(loc->m_pos.m,_mm_setr_ps(0,1.5f,0,0)),mul(dir,leanSetting(0x2b0)));
-        floor.m_dir.m = _mm_setr_ps(0,-(depth+1.5f),0,0);
-        auto offset = _mm_sub_ps(loc->m_pos.m,floor.m_start.m);
-        side.m_start.m = _mm_add_ps(_mm_add_ps(loc->m_pos.m,mul(dir,leanSetting(0x2b4))),
+        floor.m_start.m = _mm_add_ps(_mm_add_ps(origin,_mm_setr_ps(0,1.5f,0,0)),mul(dir,leanSetting(0x2b0)));
+        floor.m_dir.m = mul(_mm_setr_ps(0,1,0,0),-(depth+1.5f));
+        auto offset = _mm_sub_ps(origin,floor.m_start.m);
+        side.m_start.m = _mm_add_ps(_mm_add_ps(origin,mul(dir,leanSetting(0x2b4))),
                                      _mm_setr_ps(0,leanSetting(0x2b8),0,0));
         side.m_dir.m = mul(unit(_mm_blend_ps(offset,_mm_setzero_ps(),2)),1.5f);
         floor.m_radius = side.m_radius = .1f;

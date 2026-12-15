@@ -146,6 +146,12 @@ Unk_RenderCamera g_179daa0[2];   // current cameras [V 0xaa82a9]
 Unk_RenderCamera g_179dfc0[2];   // previous frame's cameras [V 0xaa82e9]
 Unk_RenderCamera g_179e560;      // saved source camera of sub_0aac1a0 [V 0xaac1e0]
 
+// A compiler-only fence keeps the startup stores from folding into static data.
+static struct Unk_Initaadf70
+{
+    Unk_Initaadf70() { __atomic_signal_fence(__ATOMIC_RELEASE); }
+} s_retainStartup;
+
 // @func 0x00aa82a0
 void* sub_0aa82a0(uint32_t index)
 {
@@ -170,8 +176,16 @@ Unk_RenderCamera* sub_0aa82e0(uint32_t index)
 // The copy skips +0x258..+0x25f and +0x288..+0x28f (member-wise copy) [V].
 void sub_0aa8300(uint32_t index, const Unk_RenderCamera* pCam)
 {
-    g_179dfc0[index] = g_179daa0[index];
-    g_179daa0[index] = *pCam;
+    auto copyCamera = [](Unk_RenderCamera& dst, const Unk_RenderCamera& src) {
+        if (&dst == &src)
+            return;
+        // The layout represents both alignment gaps as explicit byte
+        // arrays, so an implicit assignment would also overwrite them.
+        __builtin_memcpy(&dst, &src, 0x258);
+        __builtin_memcpy((uint8_t*)&dst + 0x260, (const uint8_t*)&src + 0x260, 0x28);
+    };
+    copyCamera(g_179dfc0[index], g_179daa0[index]);
+    copyCamera(g_179daa0[index], *pCam);
 }
 
 // ---------------------------------------------------------------------------------------------

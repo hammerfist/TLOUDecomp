@@ -182,9 +182,9 @@ bool sub_0401240(Unk_DMenuItem*,I32 msg)
 bool sub_0401290(Unk_DMenuItem*,I32 msg)
 {
     if (msg==4) {
-        extern const char Unk_TestAccount401290[];
+        extern const char g_10d5fc0[];
         Unk_NpId account;
-        memcpy(&account,Unk_TestAccount401290,13);
+        memcpy(&account,g_10d5fc0,13);
         g_1a92110.sub_0c0a9b0(1,&account,g_10d5fcd);
     }
     return true;

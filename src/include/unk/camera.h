@@ -626,7 +626,11 @@ struct Unk_1635820
     U8                       pad_30c[0x418 - 0x30c];
 
     Unk_1635820();                                                      // 0x737930
-    ~Unk_1635820() { field_308 = 0; }                                   // INFERRED inline (0x73d4e0)
+    ~Unk_1635820()
+    {
+        // Preserve the two explicit count resets in the global array teardown (0x73d4e0).
+        static_cast<volatile Unk_1635820*>(this)->field_308 = 0;
+    }
     void sub_0737650(CameraControlAnimated* pCamera);                   // 0x737650 (camera start)
     void sub_0737720(CameraControlAnimated* pCamera);                   // 0x737720 (camera killed)
     void sub_07377b0(const Unk_CameraAnimSource* p);                    // 0x7377b0 (0x73d790)

@@ -196,7 +196,7 @@ static struct Unk_15ea990
 {
     U32 m_00;
     Unk_15ea990() : m_00(0) {}
-} g_15ea990;
+} g_15ea990 __attribute__((used));
 
 Unk_StateRecord g_15ea998;   // state record 'Player' / 'RideHorse' [N registration 0x4ccb12]
 

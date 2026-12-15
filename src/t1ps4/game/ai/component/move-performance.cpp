@@ -271,15 +271,22 @@ bool Unk_MovePerformance::sub_01cbed0(StringId32 id, Unk_MpCachedInfo* pOut)
 {
     if (m_pCachedPerformanceInfo == NULL)
         return false;
-    // The image keeps the 32-bit value in the static (0x157dfc0); modern clang and 3.8.1 shrink it
-    // to a one-byte flag.  UNRESOLVED: what kept the original from doing the same.
-    static StringId32 kMpInvalidId = Unk_MpSid(0x63d128db);
+    // Retain the full 32-bit static at 0x157dfc0 (loaded by the loop at 0x1cbf30).
+    static StringId32 kMpInvalidId __attribute__((used)) = Unk_MpSid(0x63d128db);
     for (U32 i = 0; i < m_cacheCount; i++) {
         const Unk_MpCachedInfo& info = m_pCachedPerformanceInfo[i];
         if (info.m_04 == kMpInvalidId)
             continue;
         if (info.m_04 == id || info.m_00 == id) {
-            *pOut = info;
+            pOut->m_00 = info.m_00;
+            pOut->m_04 = info.m_04;
+            pOut->m_10 = info.m_10;
+            pOut->m_20 = info.m_20;
+            pOut->m_30 = info.m_30;
+            pOut->m_40 = info.m_40;
+            pOut->m_50 = info.m_50;
+            // Last vector store includes the padding between m_68 and m_6c.
+            __builtin_memmove((U8*)pOut + 0x60, (const U8*)&info + 0x60, 16);
             return true;
         }
     }

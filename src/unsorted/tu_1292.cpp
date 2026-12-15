@@ -31,7 +31,7 @@ struct Unk_T1292Geometry {
     Unk_GeoBuildArgs*     m_18;   // +0x18 build arguments (may be NULL)
     uint8_t*              m_20;   // +0x20 package (level-memory scope; +0x148 flag)
     const char*           m_28;   // +0x28 name
-    bool                  m_30;   // +0x30 package[0x148]
+    uint8_t               m_30;   // +0x30 raw byte at package[0x148]
     uint8_t               pad_31[7];
     Unk_JobHandle*        m_38;   // +0x38 job counter
 };

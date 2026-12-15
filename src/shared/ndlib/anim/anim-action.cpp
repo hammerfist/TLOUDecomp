@@ -152,7 +152,7 @@ void AnimAction::sub_09c80f0(void* pAnimControl, uint32_t name, const BoundFrame
 
 // @func 0x009c82d0
 // Plays `name` on a simple layer; m_1c = 1 and status 0x10 when it started, else 3 and 4.
-void AnimAction::FadeToAnim(void* pAnimControl, uint32_t name, uint8_t a00, bool a15, bool a17,
+bool AnimAction::FadeToAnim(void* pAnimControl, uint32_t name, uint8_t a00, bool a15, bool a17,
                             float f04, float f08)
 {
     Reset();
@@ -170,6 +170,7 @@ void AnimAction::FadeToAnim(void* pAnimControl, uint32_t name, uint8_t a00, bool
     uint8_t status = ok ? 0x10 : 4;
     m_status     = status;
     m_prevStatus = status;
+    return ok;   // AL is saved by the caller at 0x16adf6.
 }
 
 // @func 0x009c8460

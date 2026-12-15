@@ -102,20 +102,20 @@ struct Unk_AiEntitySlot
 
 // Statics of the TU, set by the static initialiser 0x212b30 (all accessed rip-relative, so
 // internal).  Types [I]: the initialiser stores plain words and vectors.
-static U32         s_1586a20;   // 0, copied to +0x20 by sub_020a960
-static Unk_AiFrame s_1586a24;   // 150; UNRESOLVED use (functions not reconstructed)
-static Unk_AiFrame s_1586a28;   // 300; UNRESOLVED use
-static Unk_AiFrame s_1586a2c;   // 300; UNRESOLVED use
-static Unk_Vec4    s_1586a30;   // 0.01 splatted; compared with a squared distance (sub_020d8b0)
-static Unk_Vec4    s_1586a40;   // 0.01 splatted; UNRESOLVED use
-static Unk_Vec4    s_1586a50;   // 0.2 splatted; compared by sub_020ccd0
+U32         g_1586a20;   // 0, copied to +0x20 by sub_020a960
+Unk_AiFrame g_1586a24;   // 150; UNRESOLVED use (functions not reconstructed)
+Unk_AiFrame g_1586a28;   // 300; UNRESOLVED use
+Unk_AiFrame g_1586a2c;   // 300; UNRESOLVED use
+Unk_Vec4    g_1586a30;   // 0.01 splatted; compared with a squared distance (sub_020d8b0)
+Unk_Vec4    g_1586a40;   // 0.01 splatted; UNRESOLVED use
+Unk_Vec4    g_1586a50;   // 0.2 splatted; compared by sub_020ccd0
 struct Unk_AiEntityLock         // UNRESOLVED: a lock word (atomic store of 0) and a cleared +0x10
 {
     volatile I64 m_lock;   // +0x00
     I64          pad_08;
     I64          field_10; // +0x10
 };
-static Unk_AiEntityLock s_1586a60;
+Unk_AiEntityLock g_1586a60;
 
 // a.yzx * b - a * b.yzx, rotated back (cross product a x b). [V 0x20cbaa]
 static inline __m128 Unk_Cross(__m128 a, __m128 b)
@@ -159,7 +159,7 @@ void sub_020a960(Unk_AiEntity* pEntity)
 {
     pEntity->field_10.m_pRec = NULL;
     pEntity->field_10.m_id = 0;
-    EN_AT(U32, pEntity, 0x20) = s_1586a20;
+    EN_AT(U32, pEntity, 0x20) = g_1586a20;
     EN_AT(I32, pEntity, 0x24) = kFrameNever;
     EN_AT(I32, pEntity, 0x28) = kFrameNever;
     EN_AT(I32, pEntity, 0x2c) = kFrameNever;
@@ -553,7 +553,7 @@ void sub_020ccd0(Unk_AiEntity* pEntity, Unk_AiFrame limit)
             return;
         if (!(EN_AT(float, pEntity, 0x6c) > g_151a1c4))
             return;
-        if (_mm_movemask_ps(_mm_cmplt_ps(s_1586a50.m, Unk_EntitySideDot(pEntity))) != 0xf)
+        if (_mm_movemask_ps(_mm_cmplt_ps(g_1586a50.m, Unk_EntitySideDot(pEntity))) != 0xf)
             return;
     }
     EnBits(pEntity).bit_11 = 1;
@@ -682,7 +682,7 @@ void sub_020d8b0(Unk_AiEntity* pEntity, const Unk_Vec4& pos)
             return;
     }
     if (!EnBits(pEntity).m_likelyPositionValid ||
-        _mm_movemask_ps(_mm_sub_ps(UnkV_Dot3(_mm_sub_ps(likely.m, pos.m), _mm_sub_ps(likely.m, pos.m)), s_1586a30.m)) == 0)
+        _mm_movemask_ps(_mm_sub_ps(UnkV_Dot3(_mm_sub_ps(likely.m, pos.m), _mm_sub_ps(likely.m, pos.m)), g_1586a30.m)) == 0)
         EnBits(pEntity).m_mask |= 2;
     EN_AT(Unk_AiFrame, pEntity, 0x168) = sub_020ae90();
     likely = pos;
@@ -812,15 +812,15 @@ static struct Unk_EntityStaticInit
 {
     Unk_EntityStaticInit()
     {
-        s_1586a20 = 0;
-        s_1586a24.m_value = 0x96;
-        s_1586a28.m_value = 0x12c;
-        s_1586a2c.m_value = 0x12c;
-        s_1586a30 = Unk_Vec4(_mm_set1_ps(0.01f));
-        s_1586a40 = Unk_Vec4(_mm_set1_ps(0.01f));
-        s_1586a50 = Unk_Vec4(_mm_set1_ps(0.2f));
-        __atomic_store_n(&s_1586a60.m_lock, (I64)0, __ATOMIC_SEQ_CST);
-        s_1586a60.field_10 = 0;
+        g_1586a20 = 0;
+        g_1586a24.m_value = 0x96;
+        g_1586a28.m_value = 0x12c;
+        g_1586a2c.m_value = 0x12c;
+        g_1586a30 = Unk_Vec4(_mm_set1_ps(0.01f));
+        g_1586a40 = Unk_Vec4(_mm_set1_ps(0.01f));
+        g_1586a50 = Unk_Vec4(_mm_set1_ps(0.2f));
+        __atomic_store_n(&g_1586a60.m_lock, (I64)0, __ATOMIC_SEQ_CST);
+        g_1586a60.field_10 = 0;
     }
 } s_entityStaticInit;
 #include "unk/ai-entity-248.h"
@@ -1048,8 +1048,8 @@ void sub_0211910(){}
 
 // @func 0x00211920
 I32 sub_0211920(const void* a,const void* b){
-    if(at<U32>(a,0)&&at<U32>(b,0))return at<I32>(b,8)-at<I32>(a,8);
-    return at<U32>(a,0)?1:-1;
+    if(at<U32>(a,0)&&at<U32>(b,0))return I32(at<U32>(b,8)-at<U32>(a,8));
+    return at<U32>(a,0)?-1:1;
 }
 
 
@@ -1239,7 +1239,7 @@ bool sub_020ec50(E* e){
     if(!obj||e->field_48!=3)return false;
     auto n=Unk_ProcessFromHandleNoCheck(e->field_10.m_pRec);
     U32 id=at<U32>(n,0x1058);
-    auto& lock=s_1586a60.m_lock;
+    auto& lock=g_1586a60.m_lock;
     for(U32 i=1;;++i){
         I64 unlocked=0;
         if(!__atomic_load_n(&lock,__ATOMIC_RELAXED)&&

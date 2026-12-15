@@ -1,8 +1,37 @@
 // TU 1534, 0xc89b80..0xc89e32 (17 functions), reconstructed by pending7. Path unresolved.
 #include "../shared/corelib/job/job-system.h"
 
-// TP-0x88 (slot 0x1513278). Bit 15 distinguishes worker zero from an unset TLS word.
-thread_local uint64_t tls_m088;
+// PT_TLS is a zero-fill 0xb0-byte block with eight-byte alignment. Keep its
+// storage together so the linker preserves the thread-pointer offsets recorded
+// at 0x1513278..0x15132f8, independent of object order. [V]
+// First five declarations in unk/startup.h.
+thread_local uint64_t tls_m0b0;
+thread_local uint64_t tls_m0a8;
+thread_local uint64_t tls_m0a0;
+thread_local uint64_t tls_m098;
+thread_local uint64_t tls_m090;
+thread_local uint64_t tls_m088; // TP-0x88, worker zero distinguished by bit 15
+
+// Allocation context handles used by TU 1535.
+__thread uint64_t tls_m080;
+__thread uint64_t tls_m078;
+__thread uint64_t tls_m070;
+__thread uint64_t tls_m068;
+__thread uint64_t tls_m060;
+
+// Reserve TP-0x58 through TP-0x19 for FIOS2. References in TU 1544
+// (TP-0x58 and TP-0x50) and TU 1546 (TP-0x20). Internal types unresolved.
+__thread uint64_t tls_m058;
+struct Unk_Fios2TlsBlock { uint64_t words[6]; };
+__thread Unk_Fios2TlsBlock tls_m050;
+__thread uint64_t tls_m020;
+
+// Havok thread slots declared in unk/ndphys.h.
+struct Unk_HkMemoryRouter;
+__thread Unk_HkMemoryRouter* tls_m018;
+__thread void* tls_m010;
+__thread uint32_t tls_m008;
+__thread uint32_t tls_m004; // trailing bytes in PT_TLS, no known references
 
 // @func 0x00c89b80
 void sub_0c89b80() { tls_m088 = sub_0c82060(); }

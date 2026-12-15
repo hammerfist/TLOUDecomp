@@ -54,11 +54,14 @@ void* sub_0095ba0(void* pChar);   // npc.cpp: checked downcast to Npc [I]
 class Unk_MeleeMgr
 {
 public:
-    virtual void v00(); virtual void v08(); virtual void v10(); virtual void v18();
-    virtual void v20(); virtual void v28(); virtual void v30();
-    virtual void SetValue(StringId32 id, float value);   // +0x38 [I]
-    virtual void v40();
-    virtual void SetFrame(StringId32 id, BoundFrame frame);   // +0x48 [I]
+    // The global has a runtime-selected vptr, even at its first address.
+    struct Slots {
+        void* pad_00[7];
+        void (*SetValue)(Unk_MeleeMgr*, StringId32, float);   // +0x38
+        void* pad_40;
+        void (*SetFrame)(Unk_MeleeMgr*, StringId32, BoundFrame); // +0x48
+    };
+    const Slots* slots;
 
     U8  pad_08[0x5cc];
     I32 m_count[4];   // +0x5d4 [V] indexed by the local net player
@@ -158,8 +161,8 @@ void Unk_MeleeInteractControl::vf_60(const void* a, const void* b, bool c, bool 
     Process* pObj = (Process*)a;
     if (!Unk_Slot<Unk_Bool0Fn>(g_156a488, 0x128)(g_156a488) && !g_15dee08[0x32])
         return;
-    g_15ff120.SetValue(vf_110(), 1.0f);
-    g_15ff120.SetFrame(vf_110(), *(const BoundFrame*)((U8*)pObj + 0xd0));
+    g_15ff120.slots->SetValue(&g_15ff120, vf_110(), 1.0f);
+    g_15ff120.slots->SetFrame(&g_15ff120, vf_110(), *(const BoundFrame*)((U8*)pObj + 0xd0));
 }
 
 // @func 0x002d34e0

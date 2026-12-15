@@ -16,7 +16,7 @@ extern Unk_TypeRecord g_158adb0;
 class CameraControlAnimatedAdjusted : public CameraControlAnimated {
 public:
     BoundFrame focal;
-    bool valid;
+    U8 valid;
     Locator last;
     bool hasLast;
     U8 pad_6f1[31];

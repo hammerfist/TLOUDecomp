@@ -338,9 +338,9 @@ void sub_016ad90() {}
 bool Unk_HitController::vf_1a0(U32 id,float target)
 {
     auto* ac=hitAnim(this);
-    a78.FadeToAnim(ac,id,2,false,false,0,.1f);
+    bool started=a78.FadeToAnim(ac,id,2,false,false,0,.1f);
     sub_09f5120((AnimLayer*)sub_09f9d20(ac,0xdc01ed50),1,target,0);
-    return a78.m_1c==1;
+    return started;
 }
 
 // @func 0x0016ae20

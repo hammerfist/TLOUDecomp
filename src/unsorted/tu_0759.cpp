@@ -67,7 +67,7 @@ void sub_076d8a0(Unk_SsSignals *p)
 // @func 0x0076d8b0
 // Copy everything but the lock.  The heap count is clamped to 16, the set counts
 // are not.
-Unk_SsSignals &Unk_SsSignals::operator=(const Unk_SsSignals &other)
+void Unk_SsSignals::operator=(const Unk_SsSignals &other)
 {
     if (this != &other) {
         m_nextSeq = other.m_nextSeq;
@@ -99,7 +99,6 @@ Unk_SsSignals &Unk_SsSignals::operator=(const Unk_SsSignals &other)
         }
         m_raisedOnce.m_count = n2;
     }
-    return *this;
 }
 
 // @func 0x0076d9e0
@@ -367,11 +366,24 @@ void sub_076e6d0(Unk_SsSignals *p, U32 index)
             if (!(l.m_time < r.m_time || (l.m_time == r.m_time && l.m_seq < r.m_seq)))
                 child = right;
         }
-        if (Unk_PendingNotAfter(p->m_pending[index], p->m_pending[child]))
+        auto &parent = p->m_pending[index];
+        auto &next = p->m_pending[child];
+        if (!(next.m_time < parent.m_time ||
+              (next.m_time == parent.m_time && next.m_seq < parent.m_seq)))
             return;
-        Unk_SsPendingSignal tmp = p->m_pending[child];
-        p->m_pending[child] = p->m_pending[index];
-        p->m_pending[index] = tmp;
+        // The heap exchanges the signal fields, leaving each slot's padding intact.
+        auto copy = [](Unk_SsPendingSignal &dst, const Unk_SsPendingSignal &src) {
+            dst.m_id.m_name = src.m_id.m_name;
+            dst.m_id.m_sid = src.m_id.m_sid;
+            dst.m_id.m_hasIndex = src.m_id.m_hasIndex;
+            dst.m_id.m_index = src.m_id.m_index;
+            dst.m_time = src.m_time;
+            dst.m_seq = src.m_seq;
+            dst.m_kind = src.m_kind;
+        };
+        Unk_SsPendingSignal tmp = next;
+        copy(next, parent);
+        copy(parent, tmp);
         if (right >= p->m_numPending)
             return;
         index = child;

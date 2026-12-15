@@ -77,10 +77,7 @@ struct Unk_EntityTime   // returned through sret [I]
     U32 pad;
     Unk_EntityTime(const Unk_EntityTime& o) : m_value(o.m_value) {}
 };
-struct Unk_EntityPosKey   // filled by sub_020cc60, consumed by sub_020b6c0 [I]
-{
-    U8 data[0x10];
-};
+struct Unk_AiEntity;
 struct Unk_TargetEntity
 {
     U8  pad_000[0x28];
@@ -88,13 +85,14 @@ struct Unk_TargetEntity
     U8  pad_02c[0x1fc - 0x2c];
     U32 m_flags;     // +0x1fc [V] 0x100 visible [I], 0x4000, 0x4000000 set on enter
 };
-Unk_EntityPosKey sub_020cc60(const Unk_TargetEntity* pEntity);
-Unk_Vec4         sub_020b6c0(const Unk_TargetEntity* pEntity, const Unk_EntityPosKey& key);
+Unk_Vec4 sub_020cc60(const Unk_AiEntity* pEntity);
+Unk_Vec4         sub_020b6c0(const Unk_AiEntity* pEntity, const Unk_Vec4& key);
 Unk_EntityTime   sub_020c9f0(const Unk_TargetEntity* pEntity, const U32& time);
 
 static inline Unk_Vec4 Unk_EntityPos(const Unk_TargetEntity* pEntity)
 {
-    return sub_020b6c0(pEntity, sub_020cc60(pEntity));
+    const auto* entity = reinterpret_cast<const Unk_AiEntity*>(pEntity);
+    return sub_020b6c0(entity, sub_020cc60(entity));
 }
 
 Unk_TargetEntity* sub_009c740(Unk_Npc* pNpc);   // current target entity [I]

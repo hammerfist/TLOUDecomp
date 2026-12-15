@@ -385,7 +385,7 @@ void sub_019be60(void* c,bool enabled)
 float sub_019beb0(void* p,float phase,float cap)
 {
     auto* info=p?at<void*>(p,0x28):nullptr;
-    if (!info) return phase;
+    if (!info) return cap;
     float f=(1-phase)*at<float>(info,0x2c)*at<float>(info,0x28);
     return cap<f?cap:f;
 }
@@ -418,7 +418,9 @@ void Unk_CoverController::CtrlVf20()
     GetCharacter();
     for (auto& action:actions) action.Reset();
     for (auto& action:plain) action.Reset();
-    for (auto& value:extra) value=0;
+    // Two 12-byte clears at +0x2a0 and +0x2b0, each in a 16-byte slot.
+    __builtin_memset(extra,0,12);
+    __builtin_memset(extra+2,0,12);
     U32 handle;
     sub_0898520(&handle,nullptr);
     at<U32>(this,0x380)=handle;
@@ -723,8 +725,7 @@ void Unk_CoverController::Init(Unk_NavCharacter* npc,Unk_NavControl* nav)
 
 #include "unk/ndlib-util.h"
 #include "unk/game-interactable.h"
-struct Unk_InteractNotifier;
-void sub_07ad600(Unk_InteractNotifier*,Process*);
+#include "unk/nd-interactable.h"
 Process* sub_04f0870(Unk_ActionPack*);
 
 
@@ -920,7 +921,7 @@ void sub_01a02d0(AnimAction* action,BoundFrame* ref,void* a,Unk_NavCharacter* np
     at<Unk_ProcessHandleRec*>(action,0x30)=obj?obj->m_pHandle:nullptr;
     at<U32>(action,0x38)=obj?obj->field_8c:0;
     if (obj && at<U32>(obj,0x30)==0x310f465e)
-        sub_07ad600(slot<Unk_InteractNotifier*>(obj,0x1e8),obj);
+        sub_07ad600(slot<NdInteractControl*>(obj,0x1e8),obj,(Process*)npc,0);
 }
 
 // @func 0x001a0250

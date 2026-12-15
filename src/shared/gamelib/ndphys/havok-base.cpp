@@ -311,7 +311,7 @@ void sub_08e30d0(Unk_HkShape* shape)
 }
 
 void HavokInit();
-void HavokInitMainThread(uint64_t);
+static void HavokInitMainThread(uint64_t);
 void sub_08e3ec0(Unk_919Pending*, bool);
 
 // @func 0x008e3200
@@ -531,7 +531,7 @@ static inline void DropQueueArray(Unk_919QueueInfo::Array& a, uint32_t stride)
 }
 
 // @func 0x008e38f0
-void HavokInitMainThread(uint64_t)
+static void HavokInitMainThread(uint64_t)
 {
     sub_0948a80();
     auto& h = g_16982c0;

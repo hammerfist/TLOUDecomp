@@ -887,10 +887,18 @@ bool Unk_1499ba0::Eval()
 }
 
 // @func 0x00265d00 sym=_GLOBAL__sub_I_search_skill.cpp
-U32 g_1587f90=0x0;
-U32 g_1587f94=0x96;
-U32 g_1587f98=0x12c;
-U32 g_1587f9c=0x12c;
+U32 g_1587f90;
+U32 g_1587f94;
+U32 g_1587f98;
+U32 g_1587f9c;
+static struct Unk_Init1587f90 {
+    Unk_Init1587f90() {
+        g_1587f90 = 0;
+        g_1587f94 = 150;
+        g_1587f98 = 300;
+        g_1587f9c = 300;
+    }
+} s_init1587f90;
 Unk_SkillStateDesc g_1587fa0(sub_0264cc0,"Search",3);
 Unk_SkillStateDesc g_1587fb8(sub_0264d00,"SearchAssignedSubGraph",3);
 Unk_SkillStateDesc g_1587fd0(sub_0264d40,"SearchScripted",3);

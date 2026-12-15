@@ -1595,7 +1595,7 @@ public:
     void     sub_09c80f0(void* pAnimControl, uint32_t name, const BoundFrame* pApRef, bool b2, bool b3,
                          float f0, float f1, float f2, uint32_t finishCondition, uint8_t c8,
                          uint8_t mode);                                                     // 0x9c80f0
-    void     FadeToAnim(void* pAnimControl, uint32_t name, uint8_t a00, bool a15, bool a17,
+    bool     FadeToAnim(void* pAnimControl, uint32_t name, uint8_t a00, bool a15, bool a17,
                         float f04, float f08);                                              // 0x9c82d0 [N]
     void     sub_09c8460(void* pAnimControl, uint32_t name, uint32_t instanceId,
                          uint32_t finishCondition);                                         // 0x9c8460

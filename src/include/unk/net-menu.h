@@ -113,7 +113,8 @@ bool sub_0c0e7b0(void* dialog, bool closing);
 
 extern int g_15dd9c0, g_15dd9d8, g_151f83c, g_15dd9dc, g_15dd9e0;
 extern int g_15dd560;
-extern uint8_t g_15d1a58[];
+struct Unk_NetMenuHost;
+extern Unk_NetMenuHost g_15d1a58;
 void sub_03e6ad0(void* mgr, uint32_t id);
 void sub_03bbcc0(void* mgr, int value);
 uint32_t sub_03bbdf0(void* mgr);

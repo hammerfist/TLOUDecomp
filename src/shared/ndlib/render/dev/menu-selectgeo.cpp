@@ -55,7 +55,7 @@ void sub_0ae2e60(void);
 void sub_0ae4290(Unk_SelectGeoState* pState, const int32_t* pValue);
 void sub_0ae4010(Unk_SelectGeoResult* pResult, void* pInstance);
 
-static Unk_SelectGeoState g_181a480;   // INFERRED: TU-owned (only this TU's code takes its address)
+Unk_SelectGeoState g_181a480;  // Also passed to sub_0ae43b0 and sub_0ae4bd0 by TU 1.
 
 // @func 0x00ae2c50 sym=_ZL11sub_0ae2c50PcmPKcz
 // @func 0x00ae2d10 sym=_ZL11sub_0ae2d10PKcibS0_z

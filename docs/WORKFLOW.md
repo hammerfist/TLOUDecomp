@@ -129,3 +129,296 @@ Addresses are hex virtual addresses in `eboot.elf` (image base 0), with or witho
 * `tlou.py nids` writes newly verified names into `nid_names`; it is safe but not read-only.
 * `tus.source_path` holds the full original build path; match with `LIKE '%/shared/src/corelib/%'`.
 * Image base is 0; position-independent, RIP-relative addressing throughout.
+
+## Repository-wide link audit
+
+Run from the repository root with Clang and ld.lld installed.
+
+```powershell
+python tools/tlou.py link-audit --jobs 4
+python tools/tlou.py link-audit --jobs 4 --image CUSA00552/eboot.elf
+python tools/tlou.py link-audit --cc C:/LLVM-3.8.1/bin/clang++.exe --image CUSA00552/eboot.elf
+```
+
+Every run uses a fresh directory in `build/link-audit/`. The command compiles all
+`src/**/*.cpp` with the normal project flags. Clang 3.8 additionally needs the
+eight freestanding math functions in `tools/tlou_re/link_math.cpp`. They handle
+compiler-generated libcalls on the project's x86-64 target. They are outside
+the recovered marker set. The trigonometric wrappers use the existing libc import.
+
+The default mode requires all files to compile, a clean relocatable link
+(`partial.log`) and a standalone link with no undefined symbols
+(`standalone.log`, `undefined.csv`). Missing symbols cause a nonzero exit.
+The relocatable link checks strong duplicate definitions and combines COMDAT
+groups. It permits unresolved references.
+
+With `--image`, the standalone result is still reported. Exit status then
+reflects the additional image-backed relocation check. This mode requires a
+populated local database for the same image. It checks the SHA-256, compares
+the standalone diagnostics with the surviving object relocations, and resolves
+references using the following evidence.
+
+* Import names must match the NID and refer to a PLT function.
+* Data labels must fall within mapped memory, including zero-filled storage.
+* Function labels must identify a known function in an executable segment.
+* Other names require an entry in `tools/tlou_re/link_symbols.csv`. The table
+  records call-site, vtable, constructor and destructor evidence.
+
+Review `dependencies.csv` and `image.log`. Unknown symbols fail the check.
+LLD uses absolute symbol values from `addresses.rsp` to validate relocations
+above the original image with undefined references forbidden. The local image supplies
+initializer data for this temporary check. The tool discards the probe without
+executing it.
+
+A successful image-backed link does not establish a runnable executable,
+ABI equivalence or a standalone rebuild. Neither audit records verification
+or changes curation.
+
+### Freestanding runtime
+
+The default audit builds the independent x86-64 routines under
+`tools/tlou_re/runtime/` separately from the recovered source corpus.
+The runtime uses the same compiler and flags as the other audit objects.
+`supplied.csv` lists the previously undefined names provided by linked
+objects. `provided.o` is the partial link after adding those objects.
+Pass `--no-runtime` to omit the bundled routines when comparing results or
+using providers with overlapping exports. Clang 3.8's compiler support
+in `link_math.cpp` remains part of its existing build.
+
+The routines target LP64 and the C locale. The numerical routines assume
+default floating-point controls, masked exceptions and extended precision
+on the x87 stack. They do not model vendor math error reporting. The integer
+parser uses the existing `__error` import and FreeBSD error numbering.
+Buffer formatting is provided locally. Stream output still delegates
+to the existing `vprintf` import. The ABI layer uses per-guard locks and a fail-fast
+pure-virtual handler. It does not provide an allocator or an OS runtime.
+These are independent link providers. Do not assign recovered-function
+markers or original-byte verification status to them.
+
+Run `python tools/tests/test_standalone.py` for the runtime dependency
+contract, identifier recipes, material aliases and diagnostic indexing.
+
+### Input and calendar providers
+
+The C-locale numeric reader converts decimal and hexadecimal input with
+integer arithmetic and nearest-even rounding directly to binary32 or
+binary64. The retained prefix distinguishes all halfway values. A sticky
+bit records nonzero digits beyond that prefix. NaN payload bits and exact
+vendor errno behavior on subnormal results are outside the comparison.
+
+The scanner covers the literal directives in the source tree (`%s`, `%i`,
+`%d`, `%x`, `%lld`, `%f`, `%lf` and `%%`). It has no field-width or
+assignment-suppression support. The timestamp writer supports numeric date,
+time, ordinal day and weekday fields. The UTC converter uses signed 64-bit
+seconds, Gregorian centuries and shared result storage. Time zone handling
+remains with the external localtime provider. The address parser accepts
+strict dotted IPv4 and IPv6 with compression or an embedded IPv4 suffix.
+The two project call sites use family 2. Family 28 and error numbers 47
+and 84 assume FreeBSD conventions.
+
+Run `python tools/tests/test_runtime_parsing.py` to check literal format
+coverage. With Unicorn installed, isolated ELF probes also exercise
+the reconstructed parser, IPv4 formatting and thread wrappers using
+synthetic inputs without the reference image. The probes disable AVX.
+Set `TLOU_TEST_CC` to select a different compiler.
+
+### Output and arithmetic providers
+
+The buffer formatter handles narrow strings, characters, integer widths,
+pointers, field widths and precisions (including dynamic fields), and
+binary64 decimal and hexadecimal output. The implementation uses integer
+arithmetic for decimal digits and rounds halfway cases to even. A zero
+capacity is a length query. Unsupported conversions such as wide strings,
+long double, positional arguments and `%n` are outside the contract.
+The unsigned parsers use LP64 limits. The case conversion tables cover
+ASCII, unsigned bytes and sign-extended bytes with -1 reserved for EOF.
+Bounded copy and append return error codes and clear a valid destination
+on a constraint violation. They do not invoke a vendor constraint handler.
+
+The sine providers use integer argument reduction before evaluating the
+reduced angle. The tested call patterns select sine or cosine with the
+quadrant parameter and pass zero for the third argument of `_Sin`.
+The logarithm helper covers natural, binary and decimal bases. Accuracy
+tests use the host math library as a cross-check. Bitwise agreement with
+the original platform math library is unknown.
+
+### Component links
+
+```powershell
+python tools/tlou.py link-audit --check-components
+python tools/tests/test_dependency_graph.py
+```
+
+The full standalone link still runs and controls the exit status unless
+`--image` is used. `priorities.csv` ranks unresolved names by the number
+of nonempty code sections that depend on that single missing name, then
+by the number of direct code relocations. The graph follows relocations
+through allocated data and code, including cycles. Indirect runtime
+dependencies and dynamically selected callees can escape this analysis.
+
+The component probe removes startup arrays from a temporary copy, disables
+automatic init and fini roots, and retains the eligible named definitions
+in `component-roots.csv` via LLD with `--gc-sections --no-undefined`.
+The audit reads the resulting symbol table to check retention, then removes
+the temporary probe. Multiple names can refer to one body. This confirms
+static linkage only. A complete application still needs initialization,
+a loader, runtime services, external libraries and compatible data.
+
+### Optional Linux x86-64 host services
+
+```powershell
+clang++ -target x86_64-unknown-linux-gnu -O2 -std=c++11 -ffreestanding -ffunction-sections -c tools/tlou_re/linux_host.cpp -o build/linux_host.o
+python tools/tlou.py link-audit --check-components --provider build/linux_host.o
+```
+
+This opt-in provider targets isolated component experiments. It supplies
+sleep, UTC seconds, stdout, thread-local error storage, a page-backed
+allocation pair, shutdown callbacks and process termination. The host
+provider requires the buffer formatter and an initialized static ELF TLS
+block. The error slot is private to this provider. Linux errors are not
+translated to console codes. Stdout has no locking or buffering. Each live
+allocation owns a separate mapping. Only free allocations made by that
+same provider. The callback registry runs in reverse order and supports
+selective finalization by DSO. This provides no startup or automatic
+initialization of unrelated components.
+
+Synthetic Unicorn tests intercept the calls, including interruptions,
+short writes, allocation and clock failures, switching thread pointers
+and a simulated process exit. They do not exercise a live Linux kernel.
+
+### External interfaces
+
+`tools/tlou_re/provider_symbols.csv` maps original names to reviewed provider
+interfaces. Each row gives the source address, library classification, kind and
+target symbol. Module labels come from the curated translation-unit map and
+can be provisional. The audit checks each address against the function index,
+manual symbol evidence or the original label, and validates imports by NID.
+It normalizes a copy of `combined.o` with `llvm-objcopy` and checks relocation
+counts, types and addends. Keep `interfaces.o` local.
+
+The seven middleware aliases share exact entry addresses. The pairs at
+0xe24c70 and 0xe24cf0 use three pointer arguments including the method receiver.
+The pair at 0xddce60 uses two pointers, 0xf6b5d0 uses a pointer and a float,
+and 0xd66390 uses a 32-bit argument. The 0xe26a60 label is a table reference
+to the same method. The conversion at 0xf6a610 relies on integer callers
+passing only zero or one. Recheck that assumption when changing the callers.
+Never use a matching code hash alone to combine unrelated functions.
+
+Direct PLT aliases use their platform names. The nine import thunks may be
+bypassed only for PLT32 references with addend -4. An address-taking reference
+must preserve thunk identity. The image check reads each jump destination,
+then checks the final ELF symbol values and the stored call displacements,
+pointers and GOT references using LLD's retained relocations.
+
+Supply independently built x86-64 ELF relocatable objects with the exact target
+symbols using repeatable `--provider` options. For example, run
+`python tools/tlou.py link-audit --provider local/vendor.o`.
+Each object must define at least one requested function with a nonzero size,
+global binding and executable section. Duplicate providers are rejected.
+Keep proprietary objects outside the repository. Check parameter types,
+return convention, ownership and object layout separately.
+
+`provider-bindings.csv` records object, platform import or external status
+for the reviewed names. Remaining imports and middleware still require real
+implementations for a standalone link. `undefined.csv` is the authoritative
+list for that run. Use `python tools/tests/test_providers.py` for synthetic
+provider and relocation checks.
+
+### Internal symbols
+
+The audit first combines the objects without aliases in `unbound.o`. For
+each surviving reference listed in `tools/tlou_re/internal_symbols.csv`,
+it requires a real function definition in executable storage. The CSV address
+is provenance only. LLD binds the reference to the implementation symbol in
+a second relocatable link, before either executable check. The tool reads
+extended ELF section indices and verifies that the two names identify the
+same section and offset in `combined.o`. It also verifies the exact change to
+the unresolved set. A missing target fails the audit before any image lookup.
+
+`internal.rsp` contains the symbol assignments for the active build. To
+reproduce the relocatable link from the run directory with LLD, use
+`ld.lld -r @objects.rsp @internal.rsp @storage.rsp -o combined.o`. Raw translation units
+still use local names for many incomplete types. A link outside this workflow
+must include the same assignments. If a declaration is unified in source,
+remove its obsolete row after checking both compilers.
+
+For changes to this table, verify target identity in the original callers or
+vtable slots and compare argument and return locations. A function used only
+as a vtable entry need not have the same placeholder declaration in every
+translation unit. Validate each actual indirect call separately before
+changing those types. Run `python tools/tests/test_internal_link.py` and both
+full link audits after a change.
+
+### Data layout
+
+Both link modes use a populated local analysis database for the supported
+image. The audit derives these storage records before the standalone check.
+
+* `storage.o` provides writable zero-fill space in an ELF NOBITS section.
+  Labels keep their original byte offsets and alignment within that section.
+  Each label inside a known compiled global uses the existing owner and
+  offset instead. A label does not imply a known C++ object boundary.
+* `data_tables.csv` records table shapes, including secondary bases.
+  The audit gets the slots from local relocation metadata, matches the
+  functions to compiled definitions using source markers and emits
+  `tables.o`. An external method stays an unresolved reference until
+  provided by the link environment. The audit checks each table label,
+  header, addend and relocation against the plan after linking.
+* `tools/tlou_re/initializers/records.csv` specifies observed extents and
+  typed defaults. The recipes emit `defaults.o` without opening the ELF.
+  They use the existing database's relative pointer metadata and, for
+  text recipes, its string index. A field uses a byte offset, a type and
+  a value. For example, `4:i32=-1` stores a signed word at offset four.
+  Unspecified bytes in a reviewed record start at zero. Pointer slots
+  receive symbolic relocations. Unlisted records stay undefined.
+* The full audit uses `llvm-objcopy` to expose unique local handlers in
+  a private copy of the partial link. Source visibility stays unchanged.
+  Replay the second link from the output directory using
+  `ld.lld -r @input.rsp @internal.rsp @storage.rsp -o replay.o`.
+* The audit follows relative pointers from selected initializers to
+  reviewed vtables, the two engine gear curves and known text targets.
+  `initializers/pointees.csv` identifies existing source or database words
+  by SHA-256, with a variant index into `pointees.variants`, a size and
+  a separate checksum of the terminated result. The builder reads words
+  from local C++ files and the database string index. A missing word leaves
+  the target external. A checksum mismatch fails the build. Identical text
+  at different addresses keeps separate labels and storage.
+* Compound identifiers use complete project words, capitalization and
+  separators. Recipes identify each word and the complete result by
+  digest. Missing vocabulary leaves the reference external. Technical
+  label words can also come from comments, documentation and TU paths.
+  The material lookup uses the semantic IDs and base names to derive
+  alternate names. TU 1525's Linux diagnostics use legacy Linux error
+  numbers independently of the host locale. Its final fallback slot is
+  outside the Linux error range.
+* After the second link, the audit compares each rebuilt object's data
+  and all pointer relocations with the generation plan. Run
+  `python tools/tests/test_pointees.py` to test selection, missing inputs,
+  content checks and relocation errors without the game.
+* `rebuilt.csv` gives the recipe, emitted size and pointer count.
+  `pointees.csv` tracks newly encountered targets, including labels
+  resolved by BSS storage. External targets remain visible in
+  `undefined.csv` alongside the original unresolved references.
+  `storage.csv` and `tables.csv` describe storage and vtable bindings.
+
+With `--image`, the audit checks each generated byte and relocation
+against the supplied image. It excludes newly discovered pointees from
+the temporary fallback so extra dependencies cannot silently import
+more image contents. Keep generated objects local. Run
+`python tools/tests/test_initializers.py` for the recipe checks.
+
+With `--image`, the tool also builds a temporary object from the supplied
+ELF for the remaining initialized data labels. An observation starts at a
+label and stops at the next recorded reference, string start, import slot,
+label or region boundary. This bounds what the check reads. It cannot
+establish the full extent of an array or structure. The audit compares
+the emitted bytes and symbolic relocations with each observation.
+Known pointer targets use compiled symbols. Other pointers remain in the
+original address space. A loader-owned import slot remains external.
+
+The tool deletes this object and the probe after the check. Only the metadata
+in `initializers.csv` describes the observed windows. Do not distribute local
+objects or image contents. This check does not validate runtime initialization,
+indirect calls, class layout, or the behavior of a standalone build.
+
+Run `python tools/tests/test_data_layout.py` for synthetic layout tests.

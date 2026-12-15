@@ -347,6 +347,7 @@ static void* sub_0031730(void* pArg)
 #include "unk/net-tu1037.h"
 #include <stdio.h>
 #include <stdlib.h>
+extern "C" unsigned long _Stoul(const char*,char**,int);   // [V 0x31936]
 extern Unk_GameData g_1647420;
 const char* sub_09a2f60(void*,U32);
 extern "C" {
@@ -389,7 +390,7 @@ void Unk_TrophyMgr::sub_0031740()
                     sub_09a2b20((Unk_NetConfig::Config*)field_08,path,&alloc);
                     field_20=sub_09a2f60(field_08,0xcf0ad2c7);
                     auto port=sub_09a2f60(field_08,0x7de9d65);
-                    field_28=port?strtoul(port,nullptr,10):0;
+                    field_28=port?_Stoul(port,nullptr,10):0;
                 }
             }
         } else if(op==1) {

@@ -47,7 +47,7 @@ inline V local(const E* e,V pos,bool point=true){
     return pos;
 }
 inline V joint(const E* e,U32 id){
-    if(now()-recent(e)<=s_1586a28.m_value){
+    if(now()-recent(e)<=g_1586a28.m_value){
         if(auto obj=sub_07be670(target(e)))return slot<Locator>(obj,0x258,id).m_pos;
     }
     V pos=world(e,sub_020cc60(e));
@@ -129,7 +129,7 @@ inline void setVelocity(E* e,Vec input){
     direction[1]=direction[1]<-.1f?-.1f:direction[1]>.1f?.1f:direction[1];
     Vec value=direction*_mm_set1_ps(speed<6?speed:6);
     Vec difference=at<Vec>(e,0xb0)-value;
-    if(dot(difference,difference)>=s_1586a40.m[0])at<U32>(e,0x1f8)|=4;
+    if(dot(difference,difference)>=g_1586a40.m[0])at<U32>(e,0x1f8)|=4;
     at<Vec>(e,0xb0)=value;
 }
 inline void setLikely(E* e,const V& point){
@@ -137,7 +137,7 @@ inline void setLikely(E* e,const V& point){
     auto& old=at<V>(e,0x90);
     if((flags&256)&&sub_06e0110(point,old,V(_mm_set1_ps(.5f))))return;
     Vec diff=old.m-point.m;
-    if(!(flags&256)||dot(diff,diff)>=s_1586a30.m[0])at<U32>(e,0x1f8)|=2;
+    if(!(flags&256)||dot(diff,diff)>=g_1586a30.m[0])at<U32>(e,0x1f8)|=2;
     flags|=256;
     at<I32>(e,0x168)=now();
     old=at<V>(e,0xa0)=point;

@@ -1,3 +1,4 @@
+#include <math.h>
 // TU 986. Original path unknown. Animated ground plane used by the leg IK solvers.
 #include "unk/leg-ik-plane.h"
 #include "unk/scripted-leg-ik.h"
@@ -29,12 +30,12 @@ inline Unk_965070 Blend(const Unk_965070& a, const Unk_965070& b, float t)
     auto u = a.normal.m, v = b.normal.m;
     auto dot = _mm_max_ps(UnkV_Dot3(u, v), _mm_set1_ps(-1.f));
     float angle = __builtin_acosf(_mm_min_ps(dot, _mm_set1_ps(1.f))[0]);
-    float sine = __builtin_sinf(angle);
+    float sine = sinf(angle);
     if (sine < 1.17549435e-38f) {
         auto lerp = u * _mm_set1_ps((1.f - t)) + v * _mm_set1_ps(t);
         result.normal.m = UnkV_NormalizeOr(lerp, UnkV_Dot3(lerp, lerp), v);
     } else {
-        auto sum = u * _mm_set1_ps(__builtin_sinf((1.f - t)*angle)) + v * _mm_set1_ps(__builtin_sinf(t*angle));
+        auto sum = u * _mm_set1_ps(sinf((1.f - t)*angle)) + v * _mm_set1_ps(sinf(t*angle));
         result.normal.m = sum * UnkV_RecipNR(_mm_set1_ps(sine));
     }
     return result;

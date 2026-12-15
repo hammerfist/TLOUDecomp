@@ -98,8 +98,8 @@ void Unk_CameraFinal::SetVelocity(const __m128* pVelocity)
 void sub_0a253d0(void)
 {
     uint8_t* cameras = reinterpret_cast<uint8_t*>(g_172db10);
-    const __m128 range = _mm_setr_ps(-1.0f, -1.0f, 1.0f, 1.0f);
-    const __m128 direction = _mm_setr_ps(1.0f, 1.0f, 0.0f, 0.0f);
+    const __m128 range = _mm_setr_ps(1.0f, 1.0f, 0.0f, 0.0f);
+    const __m128 direction = _mm_setr_ps(-1.0f, -1.0f, 1.0f, 1.0f);
 
     uint8_t* camera = cameras;
     *reinterpret_cast<uint32_t*>(camera + 0x290) = 0x7f7fffff;

@@ -95,7 +95,9 @@ void sub_06f6510(Bar717*,float time)
 float sub_06f6610()
 {
     auto inst=sub_06f6060();
-    return inst&&sub_09e0310(inst)?sub_09e0140(inst)*sub_09e0340(inst):0;
+    if (!inst || !sub_09e0310(inst)) return 1.f;
+    float scale=sub_09e0140(inst);
+    return scale*sub_09e0340(inst);
 }
 
 // @func 0x006f6660

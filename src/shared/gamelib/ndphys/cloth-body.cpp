@@ -17,7 +17,7 @@ template<class T> static inline T& CB(void* p,unsigned offset)
     return *(T*)((U8*)p+offset);
 }
 
-static U32 g_16b9680;
+U32 g_16b9680;  // [V] Store at 0x8eb897. Keep visible outside this TU.
 static Unk_AllocatorPool_14f47b0 g_16b9690("Cloth Compute Mem");
 static void* g_16b9760;
 static int g_16b9770[4];
@@ -28,7 +28,10 @@ struct ClothSync {
     U32 flags;
 };
 static_assert(sizeof(ClothSync)==48,"sync stride");
-static ClothSync g_1512fc0[4][64];
+// The relocated pointer at +0x1512fc0 addresses the same 0x3000 bytes
+// initialized by the TU startup loop at 0x8f37c0.
+static ClothSync g_16b97a0[4][64];
+ClothSync (*g_1512fc0)[64] = g_16b97a0;
 
 // @func 0x008eb890
 void sub_08eb890() { g_16b9680=0; }
@@ -56,7 +59,13 @@ void AddSyncData(int frame,U64 a,U64 b,U64 c,U64 d,U32 flags)
     int n=g_16b9770[slot];
     RECON_ASSERT(n<64,"numLabels < kMaxSyncLabels",CB_FILE,"AddSyncData",0x5d);
     g_16b9770[slot]=n+1;
-    g_1512fc0[slot][n]={frame,a,b,c,d,flags};
+    ClothSync& record = g_1512fc0[slot][n];
+    record.frame = frame;
+    record.a = a;
+    record.b = b;
+    record.c = c;
+    record.d = d;
+    record.flags = flags;
     Unk_SpinLockRelease(&g_16b9780.m_word);
 }
 
@@ -211,16 +220,16 @@ void sub_08f3700(Unk_ClothBody* p,__m128* lo,__m128* hi,const __m128* vel,const 
     sub_09027c0(lo,hi,CB<__m128*>(p,0xf0),vel,CBVertices(p),&a,&b);
 }
 
-struct ClothSyncBuffer { U64 field_00,queue,field_10,field_18,field_20,field_28; };
-static ClothSyncBuffer g_16b97a0[256];
 static Unk_JobNameRecord g_16bc7a0;
 // @func 0x008f3760 sym=_GLOBAL__sub_I_cloth_body.cpp
 static struct InitClothSync {
     InitClothSync() {
         g_16b9760=nullptr;
-        for (auto& buffer:g_16b97a0) {
-            sub_0b2bc30(&buffer.queue,"Cloth Sync Data");
-            buffer.field_18=0;
+        for (auto& slot : g_16b97a0) {
+            for (auto& record : slot) {
+                sub_0b2bc30(&record.a,"Cloth Sync Data");
+                record.c = 0;
+            }
         }
         __atomic_exchange_n(&g_16b9780.m_word,0,__ATOMIC_SEQ_CST);
         g_16b9780.field_10=0;
@@ -444,13 +453,27 @@ void sub_08f0f50(Unk_ClothBody* p)
     CB<U8>(p,0x522)=0;
 }
 
-static inline __m128 CBLocalDir(void* p,__m128 dir)
+static inline __m128 CBToLocal(void* p,__m128 dir,const __m128* origin=nullptr)
 {
     __m128 x=CB<__m128>(p,0),y=CB<__m128>(p,16),z=CB<__m128>(p,32);
-    __m128 a=CBCross(y,z),b=CBCross(z,x),c=CBCross(x,y),d={};
-    __m128 inv=_mm_set1_ps(CBInv(CBDot(z,c)));
-    _MM_TRANSPOSE4_PS(a,b,c,d);
-    return (a*inv*_mm_set1_ps(dir[0])+b*inv*_mm_set1_ps(dir[1]))+c*inv*_mm_set1_ps(dir[2]);
+    __m128 a=CBCross(y,z),b=CBCross(z,x),c=CBCross(x,y);
+    // The affine inverse clears the reciprocal's W lane before scaling the
+    // transposed cofactors. This also applies when the determinant is zero.
+    __m128 inv=_mm_blend_ps(_mm_set1_ps(CBInv(CBDot(z,c))),_mm_setzero_ps(),8);
+    __m128 lo=_mm_unpacklo_ps(a,b),hi=_mm_unpackhi_ps(a,b);
+    __m128 r0=_mm_shuffle_ps(lo,c,0x04);
+    __m128 r1=_mm_shuffle_ps(lo,c,0x1e);
+    __m128 r2=_mm_shuffle_ps(hi,c,0x24);
+    __m128 result=(r2*inv)*_mm_set1_ps(dir[2])
+                 +((r0*inv)*_mm_set1_ps(dir[0])+(r1*inv)*_mm_set1_ps(dir[1]));
+    if (origin) {
+        // For points, the translation is formed from the unscaled cofactors
+        // before multiplying by the reciprocal determinant (0x8ef03c).
+        __m128 t=_mm_setzero_ps()-*origin;
+        __m128 tr=r2*_mm_set1_ps(t[2])+(r0*_mm_set1_ps(t[0])+r1*_mm_set1_ps(t[1]));
+        result=(tr*inv+_mm_setr_ps(0,0,0,1))+result;
+    }
+    return result;
 }
 
 // @func 0x008f3370
@@ -461,7 +484,7 @@ void sub_08f3370(Unk_ClothBody* p,U64 face,const __m128* impulse,float u,float v
     float w=(1.f-u)-v;
     w=w>0?(w>1?1:w):0;
     float inv=CBInv((u*u+w*w)+v*v);
-    __m128 delta=CBLocalDir(p,*impulse);
+    __m128 delta=CBToLocal(p,*impulse);
     __m128* vel=CB<__m128*>(p,0xf8);
     vel[f[0]]+=_mm_set1_ps(inv)*(_mm_set1_ps(w)*delta);
     vel[f[1]]+=_mm_set1_ps(inv)*(_mm_set1_ps(u)*delta);
@@ -833,7 +856,7 @@ void sub_08efb00(Unk_ClothBody* p,const __m128* dt,void* mats,void* prev,void* t
     U8* scratch=new U8[bytes];
     if (!CB<U8>(p,0x4f2)) prev=nullptr;
     __m128 wind={},world=CB<__m128>(p,0x80);
-    if (CBLength(world)>.00001f && CB<U16>(proto,0xba)) wind=CBLocalDir(transform,world);
+    if (CBLength(world)>.00001f && CB<U16>(proto,0xba)) wind=CBToLocal(transform,world);
     __m128 h=*dt;
     if (cfg[0x18]) h*=_mm_set1_ps((float)steps);
     float cutoff=CB<float>(cfg,0xb8);
@@ -873,8 +896,8 @@ void sub_08eef10(Unk_ClothBody* p,__m128* current,const __m128* previous,__m128*
     auto* cfg=g_16e18f0;
     __m128 identity=_mm_setr_ps(0,0,0,1),zero={};
     Unk_Mat44 relative;
-    for (U32 i=0;i<3;i++) relative.row[i].m=_mm_blend_ps(CBLocalDir(current,previous[i]),zero,8);
-    __m128 translation=CBLocalDir(current,previous[3])+(CBLocalDir(current,zero-current[3])+identity);
+    for (U32 i=0;i<3;i++) relative.row[i].m=_mm_blend_ps(CBToLocal(current,previous[i]),zero,8);
+    __m128 translation=CBToLocal(current,previous[3],current+3);
     relative.row[3].m=_mm_blend_ps(translation,identity,8);
     __m128 delta=previous[3]-current[3];
     float low=dt*CB<float>(cfg,0x64),high=dt*CB<float>(cfg,0x68);
@@ -1028,7 +1051,7 @@ void sub_08f2150(Unk_ClothBody* p,int steps,void* frame,const __m128* matrix,flo
     // [V 0x8f2394, 0x8f23a3] original reads both counts even on the null path.
     // Valid simulation input must supply a collider.
     CB<U32>(p,0x474)=col->field_64+col->field_70;
-    __m128 gravity=CBLocalDir(frame,_mm_setr_ps(0,1,0,0));
+    __m128 gravity=CBToLocal(frame,_mm_setr_ps(0,1,0,0));
     CB<__m128>(p,0x3f0)=(one-CBSplat(proto,0x2c))*(_mm_set1_ps(-CB<float>(cfg,0x58))*gravity);
     CB<__m128>(p,0x390)=_mm_set1_ps(1.f/ratio);
     CB<__m128>(p,0x3a0)=overrideData?CBSplat(cfg,0x78):CBSplat(proto,0x1c);
@@ -1037,7 +1060,7 @@ void sub_08f2150(Unk_ClothBody* p,int steps,void* frame,const __m128* matrix,flo
     CB<__m128>(p,0x3d0)=CBSplat(cfg,0xdc);
     CB<__m128>(p,0x3e0)=one;
     __m128 wind=CB<__m128>(p,0x80);
-    CB<__m128>(p,0x400)=CBLength(wind)>.00001f && CB<U16>(proto,0xba)?CBLocalDir(p,wind):_mm_setzero_ps();
+    CB<__m128>(p,0x400)=CBLength(wind)>.00001f && CB<U16>(proto,0xba)?CBToLocal(p,wind):_mm_setzero_ps();
     memset((U8*)p+0x410,0,32);
     __m128 floor=CB<U8>(p,0x4f7)?one:_mm_setzero_ps();
     CB<__m128>(p,0x430)=_mm_max_ps(floor,_mm_max_ps(CBSplat(cfg,0xb8),CBSplat(p,0x500)));

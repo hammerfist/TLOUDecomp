@@ -933,8 +933,12 @@ Unk_CoverApRef::Unk_CoverApRef(const Unk_Vec4& p0, const Unk_Vec4& p1, const Unk
 Unk_CoverApRef sub_043d560(const Unk_CoverApRef* a, const Unk_CoverApRef* b, const Unk_Vec4* pPos, bool c,
                            float f0, float f1)
 {
-    if (!sub_043bc60(a, b, c, f0, f1))
-        return *a;
+    if (!sub_043bc60(a, b, c, f0, f1)) {
+        // This path copies five complete vectors, including the handle at +0x40.
+        Unk_CoverApRef copy;
+        __builtin_memcpy((U8*)&copy, (const U8*)a, sizeof(copy));
+        return copy;
+    }
 
     __m128 a0 = a->field_00.m, a1 = a->field_10.m;
     __m128 b0 = b->field_00.m, b1 = b->field_10.m;
@@ -966,8 +970,15 @@ void Unk_CoverApCollector::AddCover(const Unk_CoverApRef& cover)
 {
     RECON_ASSERT(m_coverList->m_size != m_coverList->m_allocSize, "!m_coverList.IsFull()", COVER_AP_TRACKER_H,
                  "AddCover", 0x56);
-    if (m_coverList->m_size != m_coverList->m_allocSize)
-        m_coverList->PushBack(cover);
+    auto& list = *m_coverList;
+    if (list.m_size != list.m_allocSize) {
+        RECON_ASSERTF(list.m_size < list.m_allocSize, "m_size < m_allocSize",
+                      "../../shared/src\\corelib/containers/list-array.h", "PushBack", 0xc4,
+                      "ListArray: m_size(%u) met or exceeded m_allocSize(%u)", list.m_size, list.m_allocSize);
+        // The three overlapping vector stores copy all 0x50 bytes, including the handle's tail.
+        __builtin_memmove((U8*)&list.m_pData[list.m_size], (const U8*)&cover, sizeof(cover));
+        ++list.m_size;
+    }
 }
 
 // @func 0x0043d8e0

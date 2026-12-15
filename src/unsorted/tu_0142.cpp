@@ -86,7 +86,7 @@ BehaviorInvestigate::~BehaviorInvestigate() {}
 // Compiler-generated deleting destructor.
 
 
-static U32 g_1577258[1];
+U32 g_1577258[1];
 Unk_TypeRecord g_1577260;
 
 

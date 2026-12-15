@@ -948,7 +948,7 @@ void SetupTechniques(Unk_NgenMatInst* p, const Unk_NgenStringTable* table, bool 
 // (0xb69107; rdx is not touched after the loop at 0xb690da).  When the effect is
 // not in the binary, asserts with the effect.json path ('Load' [N], name not recorded: it is
 // already used at 0x797ad0).  Caller CompileMaterialJob.
-void sub_0b68fb0(Unk_NgenMatInst* p, bool a, bool flag, Unk_GeoMatSrc* rec, Unk_GeoMatSource* src,
+void sub_0b68fb0(Unk_NgenMatInst* p, bool a, uint8_t flag, Unk_GeoMatSrc* rec, Unk_GeoMatSource* src,
                  Unk_GeoBuildArgs* args)
 {
     p->m_00 = rec;
@@ -1617,7 +1617,7 @@ struct Unk_NgenMatPass
 // technique (sub_0b6abc0 with the preprocessed vertex/pixel blob paths when the effect is in the
 // binary), the scope-2 constant-buffer pool, and m_61 = some define starts with "ND_WATER".
 // Caller CompileMaterialJob.
-void sub_0b6b770(Unk_NgenMaterial* m, void* pDevice, int32_t a, Unk_NgenMatInst* inst, bool flag,
+void sub_0b6b770(Unk_NgenMaterial* m, void* pDevice, int32_t a, Unk_NgenMatInst* inst, uint8_t flag,
                  Unk_GeoBuildArgs* args, Unk_GeoMatSrc* rec)
 {
     m->m_10 = (Unk_NgenMatParamSet**)inst;   // the instance (its first word is the source record)

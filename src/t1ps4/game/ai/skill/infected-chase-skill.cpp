@@ -990,10 +990,18 @@ void Unk_1498cc8::OnEnter()
 bool Unk_1498cc8::Eval() { return 0; }
 
 // @func 0x0025c7b0 sym=_GLOBAL__sub_I_infected_chase_skill.cpp
-U32 g_1587bf0=0x0;
-U32 g_1587bf4=0x96;
-U32 g_1587bf8=0x12c;
-U32 g_1587bfc=0x12c;
+U32 g_1587bf0;
+U32 g_1587bf4;
+U32 g_1587bf8;
+U32 g_1587bfc;
+static struct Unk_Init1587bf0 {
+    Unk_Init1587bf0() {
+        g_1587bf0 = 0;
+        g_1587bf4 = 150;
+        g_1587bf8 = 300;
+        g_1587bfc = 300;
+    }
+} s_init1587bf0;
 Unk_SkillStateDesc g_1587c60(sub_025a200,"Announce",3);
 Unk_SkillStateDesc g_1587c78(sub_025a240,"Pause",3);
 Unk_SkillStateDesc g_1587c30(sub_025a280,"Chase",3);

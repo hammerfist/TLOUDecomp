@@ -3,7 +3,8 @@
 // INFERRED field roles, external prototypes and class layouts unless noted.
 #include "unk/task-reload.h"
 
-static I32 g_16005e0,g_16005e4;
+I32 g_16005e0;
+static I32 g_16005e4;
 static Unk_TypeRecord g_16005e8;
 static Unk_StateRecord g_1600678;
 bool g_1600698;

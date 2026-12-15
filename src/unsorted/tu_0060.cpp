@@ -5,6 +5,7 @@
 #include "unk/process-handle.h"
 #include "unk/save.h"
 #include "unk/sfx-process.h"
+#include "unk/simd-vec.h"
 
 extern U8 g_17152a7,g_17152a8,g_17152a9,g_158d680[],g_158bf10[],g_15dee08[],g_15d5d40[];
 extern U8 g_15f5110[],g_172db10[];
@@ -61,7 +62,11 @@ void Unk_PadObserver::vf_30(U32,Unk_ScriptObserverArg,I64,uintptr_t,uintptr_t) {
 
 // @func 0x00055300
 Unk_GameFrameState::Unk_GameFrameState()
-    : paused(false), muted(false), start(0), end(0), owner{}, receiver{}, cycle{} {}
+    : paused(false), muted(false), start(0), end(0), cycle{}
+{
+    owner.m_pRec=receiver.m_pRec=nullptr;
+    owner.m_id=receiver.m_id=0;
+}
 
 // @func 0x00056620 sym=_ZN18Unk_GameFrameStateD2Ev
 
@@ -79,8 +84,8 @@ bool Unk_GameFrameState::vf_10()
     sub_0bba720(&g_15195e8);
     start=end=0;
     source=target=value=exponent=1.f;
-    owner={};
-    receiver={};
+    owner.m_pRec=receiver.m_pRec=nullptr;
+    owner.m_id=receiver.m_id=0;
     message=0;
     const float initial=1.f;
     sub_0bcbaa0(&g_15204fc,&initial);
@@ -125,10 +130,12 @@ void sub_00556f0(void* frame,float scale,float seconds,float,U32 id,U32 event,Un
     f.end=f.start+I32(seconds*300.f);
     f.source=f.value=at<float>(&f,0x90);
     f.target=scale;
-    f.owner=owner;
+    f.owner.m_pRec=owner.m_pRec;
+    f.owner.m_id=owner.m_id;
     f.message=event;
     Process* p=sub_0a7a3d0(&g_1769bb0,id);
-    f.receiver={p?p->m_pHandle:nullptr,p?p->field_8c:0};
+    f.receiver.m_pRec=p?p->m_pHandle:nullptr;
+    f.receiver.m_id=p?p->field_8c:0;
 }
 
 // @func 0x00055900
@@ -219,7 +226,7 @@ void sub_0056470(RandomPad* random,Unk_PadState* s,Unk_Joypad* pad,I32 index,flo
                 do {
                     v[0]=2*sub_0c6f700()-1;
                     v[1]=2*sub_0c6f700()-1;
-                } while (__builtin_sqrtf(v[0]*v[0]+v[1]*v[1])>1);
+                } while (_mm_cvtss_f32(_mm_sqrt_ss(_mm_set_ss(v[0]*v[0]+v[1]*v[1])))>1);
             } else v[0]=v[1]=0;
         }
         do random->buttons=sub_0c6f800()&random->mask&0xffff;

@@ -744,10 +744,14 @@ void Unk_14d9da0::sub_0751c00()
 // rumble ids are stored dynamically in the image [V 0x751cb9, 0x751f13] (the original
 // initialiser expressions, probably string ids, are UNRESOLVED).
 Unk_14d9d60 g_1637be0[2][5];
-StringId32  g_1637d70 = 0x1673844e;
+StringId32  g_1637d70;
+static struct Unk_InitRumble735 {
+    Unk_InitRumble735(volatile StringId32& dst, StringId32 id) { dst = id; }
+} s_rumbleStart(g_1637d70, 0x1673844e);
 Unk_14d9d60 g_1637d80[2][5];
 Unk_14d9da0 g_1637f10[2][50];
-StringId32  g_1639e50 = 0xb6f7f708;
+StringId32  g_1639e50;
+static Unk_InitRumble735 s_rumbleUpdate(g_1639e50, 0xb6f7f708);
 Unk_1639e60 g_1639e60[2];
 I32         g_163a198[2];
 I32         g_163a1a0[2];

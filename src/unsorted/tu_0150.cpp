@@ -156,7 +156,7 @@ BehaviorInfectedCanvass::CanvassFar::~CanvassFar() {}
 // Compiler-generated deleting destructor
 
 Unk_TypeRecord g_1577be0;
-static U32 g_1577bd8;
+U32 g_1577bd8;
 
 // @func 0x0011e0a0 sym=_GLOBAL__sub_I_tu_0150.cpp
 static struct Unk_Init150 {

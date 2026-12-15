@@ -207,7 +207,7 @@ void ProcessLimb::vf_378(U64 args)
 {
     auto* h=*(Unk_ProcessHandle**)(args+0x28);
     if (!h) return;
-    auto* p=Unk_ProcessFromHandle(h->m_pRec,h->m_id);
+    auto* p=Unk_ProcessFromHandleNoMark(h->m_pRec,h->m_id);
     if (!p) return;
     auto* source=(Unk_AttachSystem*)sub_07e3df0((NdGameObject*)p);
     RECON_ASSERT(source,"pCharAttachSystem",limbFile,"SetupAttachSystem",318);

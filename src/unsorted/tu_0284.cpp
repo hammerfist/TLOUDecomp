@@ -281,8 +281,8 @@ void InfectedThrowSkill::vf_80() {}
 float InfectedThrowSkill::sub_0255400(const Unk_Vec4* a,const Unk_Vec4* b)
 {
     auto d=a->m-b->m;
-    float value=lengthFromSq(UnkV_Dot3(d,d)[0])*0.125f*10.f;
-    return value>16?16:(value<10?10:value);
+    float value=UnkV_SafeSqrt(UnkV_Dot3(d,d))[0]*0.125f*10.f;
+    return value<=16 ? (value>10 ? value : 10) : 16;
 }
 
 // @func 0x002554a0
@@ -384,13 +384,22 @@ void Unk_1498598::OnExit()
 bool Unk_1498598::Eval() { return slot<bool>(sleepController(GetNpc()),0x60); }
 
 // @func 0x00255a80 sym=_GLOBAL__sub_I_tu_0284.cpp
-U32 g_1587ad0=0x0;
-U32 g_1587ad4=0x96;
-U32 g_1587ad8=0x12c;
-U32 g_1587adc=0x12c;
-float g_1587af0=0.7853981634f;
-U32 g_1587af4=0x5dc;
-__m128 g_1587ae0=_mm_set1_ps(0.5f);
-I32 g_1587af8=0xc0000000;
+U32 g_1587ad0, g_1587ad4, g_1587ad8, g_1587adc;
+float g_1587af0;
+U32 g_1587af4;
+__m128 g_1587ae0;
+I32 g_1587af8;
+static struct Unk_Init1587ad0 {
+    Unk_Init1587ad0() {
+        g_1587ad0 = 0;
+        g_1587ad4 = 150;
+        g_1587ad8 = 300;
+        g_1587adc = 300;
+        g_1587af0 = 0.7853981634f;
+        g_1587af4 = 1500;
+        g_1587ae0 = _mm_set1_ps(0.5f);
+        g_1587af8 = 0xc0000000;
+    }
+} s_init1587ad0;
 Unk_SkillStateDesc g_1587b00(sub_02557c0,"Stop",3);
 Unk_SkillStateDesc g_1587b18(sub_0255800,"Throw",3);

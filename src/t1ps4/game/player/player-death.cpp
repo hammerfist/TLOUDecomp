@@ -31,7 +31,10 @@ struct Unk_Death : Unk_PlayerStateBase {
     void Enter() override;
     void Exit() override;
     void Update() override;
-    U64 field_18, field_20, field_28, field_30;
+    U32 field_18, pad_1c;
+    U64 field_20;
+    U32 field_28, pad_2c;
+    U64 field_30;
 };
 struct Unk_DeadInWater : Unk_Death {
     alignas(16) Vec field_40, field_50;

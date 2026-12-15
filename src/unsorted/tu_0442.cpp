@@ -376,7 +376,7 @@ void sub_0415430(Unk_RevivePacket* p, Unk_NetEventConnection*)
 {
     Process* actor;
     bool local = false;
-    if (p->state.player) {
+    if (*reinterpret_cast<const U8*>(&p->state.player)) {
         auto* t = sub_03f1850(g_15d5d40,p->id);
         if (!t)
             return;
@@ -413,7 +413,7 @@ void sub_0415a50(Unk_RevivePacket* p, Unk_NetEventConnection*)
 {
     Process* actor = nullptr;
     bool local = false;
-    if (p->flag) {
+    if (*reinterpret_cast<const U8*>(&p->flag)) {
         if (auto* t = sub_03f1850(g_15d5d40,p->id)) {
             actor = Unk_ProcessFromHandle(t->field_08,t->field_10);
             local = t->vf_18();

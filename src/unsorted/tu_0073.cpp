@@ -27,7 +27,7 @@ struct Probe {
     U32 index;
     I32 screen;
     U32 clip;
-    bool valid;
+    U8 valid;
     alignas(16) U8 storage[0xd0];
     Unk_CastJob* job() {return (Unk_CastJob*)storage;}
 };

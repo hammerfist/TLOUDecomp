@@ -62,7 +62,7 @@ void sub_0666b30(void* p,I64 delta,uintptr_t lo,uintptr_t hi)
 void sub_0666b60(void* p)
 {
     auto* j=job(p,0x10);
-    auto& hit=at<bool>(p,0xe0);
+    auto& hit=at<U8>(p,0xe0);
     if (sub_0935fa0(j)) {
         sub_0927f80(j);
         hit=sub_0936800(j,0,0);

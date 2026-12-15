@@ -771,6 +771,16 @@ bool Unk_NdMessageManager::vf_18(uint32_t flags, BoundFrame* pTarget)
     return tested;
 }
 
+// These event queries only validate the owner handle. Unlike process lookup
+// they do not record access or mark the owner's process at +0x46.
+static inline bool MessageOwnerIsLive(const Unk_NdMessage* msg)
+{
+    if (!msg->m_hOwner || !msg->m_ownerId)
+        return false;
+    const Process* owner = msg->m_hOwner->m_pProcess;
+    return owner && owner->field_8c == msg->m_ownerId;
+}
+
 // @func 0x00842e50
 // vf_00: draw one message (from the update with its slot time).  Skipped while bit 1 of
 // [g_1524a70 +0x60] +0x18 is clear, while sub_0bc8af0(0) holds (unless definition flag 1), while
@@ -837,7 +847,7 @@ void Unk_NdMessageManager::vf_00(void* ctx, Unk_NdMessage* pMsg, float time)
     bool show = true;
     if (accepted) {
         StringId32 sound = (def->m_flags & 4) ? 0xd38744bd : 0x9f92a95e;
-        if (Unk_ProcessFromHandle(pMsg->m_hOwner, pMsg->m_ownerId) && !ready) {
+        if (MessageOwnerIsLive(pMsg) && !ready) {
             Unk_BoxedValue a0, a1, a2, a3, r;
             a0.m_value = 0; a0.m_type = 0;
             a1.m_value = 0; a1.m_type = 0;
@@ -856,7 +866,7 @@ void Unk_NdMessageManager::vf_00(void* ctx, Unk_NdMessage* pMsg, float time)
     }
 
     bool refused = false;
-    if (Unk_ProcessFromHandle(pMsg->m_hOwner, pMsg->m_ownerId)) {
+    if (MessageOwnerIsLive(pMsg)) {
         Unk_BoxedValue a0, a1, a2, a3, r;
         a0.m_value = 0; a0.m_type = 0;
         a1.m_value = 0; a1.m_type = 0;
@@ -923,7 +933,7 @@ bool sub_08436f0(Unk_NdMessageManager* self, Unk_NdMessage* pMsg)
         return false;
     const Unk_NdMessageDef* def = pMsg->m_pDef;
     uint32_t flags;
-    if (Unk_ProcessFromHandle(pMsg->m_hOwner, pMsg->m_ownerId)) {
+    if (MessageOwnerIsLive(pMsg)) {
         Unk_BoxedValue p0, p1, p2, p3, ret;
         p0.m_value = 0; p0.m_type = 0;
         p1.m_value = 0; p1.m_type = 0;
@@ -1092,7 +1102,7 @@ bool Unk_NdMessageManager::vf_48(const Unk_NdMessage* pMsg)
         return false;
     if (pMsg->m_pDef->m_flags & 0x20000)
         return false;
-    if (Unk_ProcessFromHandle(pMsg->m_hOwner, pMsg->m_ownerId)) {
+    if (MessageOwnerIsLive(pMsg)) {
         Unk_BoxedValue p0, p1, p2, p3, ret;
         p0.m_value = 0; p0.m_type = 0;
         p1.m_value = 0; p1.m_type = 0;

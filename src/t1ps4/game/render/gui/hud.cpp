@@ -818,6 +818,23 @@ static inline bool Hud_SameTarget(const Unk_HudInteractRecord& a, const Unk_HudI
     return pA == Unk_ProcessFromHandle(b.m_pRec, b.m_id);
 }
 
+// The record assignment skips alignment gaps around the handle,
+// frame and tail. The 18-byte block starting at m_avail is copied intact.
+static inline void Hud_CopyRecord(Unk_HudInteractRecord& dst, const Unk_HudInteractRecord& src)
+{
+    dst.m_icon = src.m_icon;
+    dst.m_id = src.m_id;
+    dst.m_pRec = src.m_pRec;
+    dst.field_18 = src.field_18;
+    __builtin_memmove(&dst.m_avail, &src.m_avail, 0x12);
+    dst.m_frame = src.m_frame;
+    dst.field_90 = src.field_90;
+    dst.field_a0 = src.field_a0;
+    dst.field_b8 = src.field_b8;
+    dst.field_b0 = src.field_b0;
+    dst.field_b4 = src.field_b4;
+}
+
 // @func 0x00610e80
 // Declared in unk/game-net.h.  Records 0..2 are a history: a new icon for another target pushes
 // the older two down and starts with field_b0 / field_b4 at 0; the same icon and target keeps
@@ -835,13 +852,13 @@ void sub_0610e80(void* pHud, const Unk_HudInteractRecord* pRec)
     else
     {
         HudGameState* s = hud->m_gameState;
-        s->m_records[2] = s->m_records[1];
+        Hud_CopyRecord(s->m_records[2], s->m_records[1]);
         s = hud->m_gameState;
-        s->m_records[1] = s->m_records[0];
+        Hud_CopyRecord(s->m_records[1], s->m_records[0]);
         b0 = 0.0f;
         b4 = 0.0f;
     }
-    gs->m_records[0] = *pRec;
+    Hud_CopyRecord(gs->m_records[0], *pRec);
     gs->m_records[0].field_b0 = b0;
     gs->m_records[0].field_b4 = b4;
     gs->m_records[0].field_b8 = 1.0f;
@@ -866,10 +883,10 @@ void sub_0611210(void* pHud, const Unk_HudInteractRecord* pRec)
     {
         HudGameState* s = hud->m_gameState;
         uint32_t oldIcon5 = s->m_records[5].m_icon;
-        s->m_records[5] = s->m_records[4];
+        Hud_CopyRecord(s->m_records[5], s->m_records[4]);
         s = hud->m_gameState;
         bool wasShown = oldIcon5 != 0 || s->m_records[4].m_icon != 0;
-        s->m_records[4] = s->m_records[3];
+        Hud_CopyRecord(s->m_records[4], s->m_records[3]);
         if (wasShown)
         {
             b0 = 0.0f;
@@ -883,7 +900,7 @@ void sub_0611210(void* pHud, const Unk_HudInteractRecord* pRec)
             b4 = 0.0f;
         }
     }
-    gs->m_records[3] = *pRec;
+    Hud_CopyRecord(gs->m_records[3], *pRec);
     gs->m_records[3].field_b0 = b0;
     gs->m_records[3].field_b4 = b4;
     gs->m_records[3].field_b8 = b8;
@@ -909,13 +926,13 @@ void sub_06115d0(void* pHud, const Unk_HudInteractRecord* pRec)
         float b4 = s->m_records[6 + i].field_b4;
         if (i < (uint32_t)s->m_1070)
         {
-            s->m_records[6 + i] = *pRec;
+            Hud_CopyRecord(s->m_records[6 + i], *pRec);
             hud->m_gameState->m_records[6 + i].field_b4 = b4;
             return;
         }
         s->m_records[6 + i].m_pRec = NULL;
         s->m_records[6 + i].m_id = 0;
-        *pSlot = *pRec;
+        Hud_CopyRecord(*pSlot, *pRec);
         pSlot->field_b4 = b4;
         hud->m_gameState->m_1070++;
         return;
@@ -925,7 +942,7 @@ void sub_06115d0(void* pHud, const Unk_HudInteractRecord* pRec)
         sub_0776d40(&g_1642b90, "Too many icons. Increase kMaxPermanentIcons!");
         return;
     }
-    *pSlot = *pRec;
+    Hud_CopyRecord(*pSlot, *pRec);
     pSlot->field_b8 = 1.0f;
     hud->m_gameState->m_1070++;
 }

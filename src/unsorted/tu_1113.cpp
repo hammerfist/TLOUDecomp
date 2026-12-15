@@ -216,7 +216,7 @@ static inline void bindMatrix(const Cache* c,Unk_Mat44* out,uint32_t i)
 }
 
 // @func 0x009f6e60
-void sub_09f6e60(const Cache* c,Unk_Mat44* out,int32_t i) {bindMatrix(c,out,i);}
+bool sub_09f6e60(const Cache* c,Unk_Mat44* out,int32_t i) {bindMatrix(c,out,i);return true;} // AL = 1
 static inline __m128 cross3(__m128 a,__m128 b)
 {
     return _mm_permute_ps(a*_mm_permute_ps(b,9)-b*_mm_permute_ps(a,9),9);

@@ -676,7 +676,8 @@ static inline U32 FirstSampleAfter(const ProcessPhysRope* self, U32 n)
 {
     const float* a = UNK_AT(const float*, self, 0x4c8);
     U32 i = 1;
-    while (!(self->field_60c < a[i])) {
+    // The branch exits for unordered samples as well as larger ones.
+    while (self->field_60c >= a[i]) {
         i++;
         if (i >= n)
             break;

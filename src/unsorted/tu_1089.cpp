@@ -17,7 +17,7 @@ struct Unk_EffTag {
 };
 
 // @func 0x009d45f0
-void sub_09d45f0(Unk_EffTag* p) { p->id=0; }
+void sub_09d45f0(Unk_EffTag* p) { *p = {}; }
 
 // @func 0x009d4600
 uint32_t sub_09d4600(void* p) { return ((Unk_EffTag*)p)->id; }

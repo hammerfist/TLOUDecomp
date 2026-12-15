@@ -727,7 +727,19 @@ void UseNextFollowEval(Character* pNpc)
 {
     RECON_ASSERT(Unk_NpcFollowBits(pNpc) & 0x80, "m_bHasNextFollowEval", NPC_FOLLOW_FILE, "UseNextFollowEval", 0x8ef);
     Unk_NpcFollowBits(pNpc) |= 0x40;
-    *Unk_NpcCurFollowEval(pNpc) = *Unk_NpcNextFollowEval(pNpc);
+    Unk_NpcFollowEval& dst = *Unk_NpcCurFollowEval(pNpc);
+    const Unk_NpcFollowEval& src = *Unk_NpcNextFollowEval(pNpc);
+    dst.m_flags = src.m_flags;
+    dst.field_10 = src.field_10;
+    dst.m_pos = src.m_pos;
+    dst.m_rot = src.m_rot;
+    dst.field_40 = src.field_40;
+    dst.field_50 = src.field_50;
+    dst.field_60 = src.field_60;
+    dst.field_70 = src.field_70;
+    dst.field_80.m_hi = src.field_80.m_hi;
+    dst.field_80.m_lo = src.field_80.m_lo;
+    dst.field_90 = src.field_90;
 }
 
 static_assert(sizeof(Unk_FollowPosCandidate)==0x30,"position candidate stride");

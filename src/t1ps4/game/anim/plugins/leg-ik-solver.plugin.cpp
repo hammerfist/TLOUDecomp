@@ -1,3 +1,4 @@
+#include <math.h>
 // t1ps4/src/game/anim/plugins/leg-ik-solver.plugin.cpp (TU 327, 0x280b10..0x2839a5, 20 functions;
 // 20 reconstructed here).
 // Path: the assert file string 'c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/anim/plugins/
@@ -196,8 +197,8 @@ V between(V a,V b)
 }
 V rotation(V axis,float half)
 {
-    V q = scale(axis,__builtin_sinf(half));
-    return unitQ(_mm_blend_ps(q.m,_mm_set1_ps(__builtin_cosf(half)),8));
+    V q = scale(axis,sinf(half));
+    return unitQ(_mm_blend_ps(q.m,_mm_set1_ps(cosf(half)),8));
 }
 float decay(float x) { return 1/(1+x+.48f*x*x+.235f*x*x*x); }
 float spring(float value,float& velocity,float target,float rate,float dt)
@@ -241,7 +242,7 @@ void sub_0280b30(Solver* s,int leg,const V& target)
     float side[] = {c,b,a}, angle[3];
     float x = side[large], z = side[second], w = side[3-large-second];
     angle[large] = __builtin_acosf(clamp((w*w+z*z-x*x)*recip(2*w*z)));
-    angle[second] = __builtin_asinf(__builtin_sinf(angle[large])*z*recip(x));
+    angle[second] = __builtin_asinf(sinf(angle[large])*z*recip(x));
     angle[3-large-second] = 3.14159265f-angle[large]-angle[second];
     if (!(length(axis)>1.17549435e-38f)) return;
     float old = __builtin_acosf(clamp(-dot(unit(upper),unit(lower))));
@@ -353,12 +354,12 @@ V sub_0281f90(Solver* s,U32 i,const V* foot,const V& ground,const V& normal,V& o
     low = param<float>(s,0x124);
     float t = weight*clamp((height-low)/(param<float>(s,0x120)-low),0,1);
     float angle = __builtin_acosf(clamp(dot(plane,normal)));
-    float denom = __builtin_sinf(angle);
+    float denom = sinf(angle);
     if (denom<1.17549435e-38f)
         outNormal = unit(add(scale(plane,1-t),scale(normal,t)),normal);
     else
-        outNormal = unit(scale(add(scale(plane,__builtin_sinf((1-t)*angle)),
-                                   scale(normal,__builtin_sinf(t*angle))),recip(denom)));
+        outNormal = unit(scale(add(scale(plane,sinf((1-t)*angle)),
+                                   scale(normal,sinf(t*angle))),recip(denom)));
     return point;
 }
 

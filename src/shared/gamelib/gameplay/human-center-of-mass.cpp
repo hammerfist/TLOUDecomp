@@ -65,6 +65,12 @@ static Unk_HcomSegment s_16e2fa0[15] = {
     { 0x12249e7c, Unk_Vec4(_mm_setr_ps(0.0f, 0.0153f, 0.0377f, 0.0153f)), 6.7f },
 };
 
+// A compiler-only fence keeps the startup stores from folding into static data.
+static struct Unk_Init95e5d0
+{
+    Unk_Init95e5d0() { __atomic_signal_fence(__ATOMIC_RELEASE); }
+} s_retainStartup;
+
 // Mass-weighted sum divided by the total mass (reciprocal with one Newton step).
 static inline __m128 WeightedMean(__m128 sum, float total)
 {

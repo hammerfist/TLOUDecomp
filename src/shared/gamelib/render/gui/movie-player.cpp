@@ -395,9 +395,12 @@ Unk_MoviePlayer::~Unk_MoviePlayer()
     DestroyMutex(&m_mutex710);
     DestroyMutex(&m_bufMutex);
     DestroyConditionVariable(&m_bufCv);
-    m_decodedFrameFreeList.m_count = 0;
-    m_decodedFrameFreeList.m_tail = 0;
-    m_decodedFrameFreeList.m_head = 0;
+    // The movie player lives in static storage. Keep the three teardown
+    // stores that leave its free list empty after mutex destruction.
+    volatile Unk_MovieFrameFreeList& list = m_decodedFrameFreeList;
+    list.m_count = 0;
+    list.m_tail = 0;
+    list.m_head = 0;
 }
 
 // @func 0x0083ddc0

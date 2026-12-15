@@ -53,8 +53,8 @@ static const Unk_SnpcProbeRay s_probeRays[7] = {
 
 // Statics (rip-relative access: internal).  g_1575a40 is a zero vector set by the static
 // initialiser and read by every segment test.
-static U32      s_1575a30;     // UNRESOLVED: cleared by the static initialiser, never read
-static Unk_Vec4 s_1575a40;     // zero
+U32      g_1575a30;     // UNRESOLVED: cleared by the static initialiser, never read
+Unk_Vec4 g_1575a40;     // zero
 
 // @func 0x00fba90
 // Nav group string id -> mask bit.  The assert message formats the id's text, which the release
@@ -140,16 +140,16 @@ bool sub_00fbd80(const Unk_SnpcNavSegment* pSeg, const Unk_Vec4& pos, const Unk_
     __m128 n = pSeg->m_normal.m;
     __m128 m = move.m;
     __m128 denom = UnkV_Dot3(n, m);
-    if (!UnkV_AllTrue(_mm_cmplt_ps(s_1575a40.m, denom)))
+    if (!UnkV_AllTrue(_mm_cmplt_ps(g_1575a40.m, denom)))
         return false;
     __m128 p0 = pSeg->m_p0.m;
     __m128 o = pos.m;
     __m128 num = UnkV_Dot3(n, _mm_sub_ps(p0, o));
     if (!UnkV_AllTrue(_mm_cmplt_ps(num, denom)))
         return false;
-    if (!UnkV_AllTrue(_mm_cmple_ps(s_1575a40.m, num)))
+    if (!UnkV_AllTrue(_mm_cmple_ps(g_1575a40.m, num)))
         return false;
-    __m128 t = _mm_max_ps(s_1575a40.m, _mm_mul_ps(num, UnkV_RecipNR(denom)));
+    __m128 t = _mm_max_ps(g_1575a40.m, _mm_mul_ps(num, UnkV_RecipNR(denom)));
     __m128 delta = _mm_mul_ps(m, t);
     __m128 hit = _mm_add_ps(o, delta);
     __m128 edge = _mm_sub_ps(pSeg->m_p1.m, p0);
@@ -353,15 +353,15 @@ bool sub_00fc5b0(Process* pSnpc, Unk_SnpcProbeResult* pOut, bool debugDraw)
 }
 
 // @func 0x00fcc80 sym=_GLOBAL__sub_I_simple_nav_probe.cpp
-// Static initialiser: clears s_1575a30 and the zero vector s_1575a40, then constructs the
+// Static initialiser: clears g_1575a30 and the zero vector g_1575a40, then constructs the
 // segment list (count 0, masks cleared).  The helper struct reproduces the first two stores;
 // the original declarations of those two objects are UNRESOLVED.
 static struct Unk_Init116
 {
     Unk_Init116()
     {
-        s_1575a30 = 0;
-        s_1575a40 = _mm_setzero_ps();
+        g_1575a30 = 0;
+        g_1575a40 = _mm_setzero_ps();
     }
 } s_init116;
 

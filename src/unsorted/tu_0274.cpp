@@ -401,9 +401,17 @@ bool Unk_1497658::sub_024b110()
 }
 
 // @func 0x0024b350 sym=_GLOBAL__sub_I_tu_0274.cpp
-U32 g_1587850=0x0;
-U32 g_1587854=0x96;
-U32 g_1587858=0x12c;
-U32 g_158785c=0x12c;
+U32 g_1587850;
+U32 g_1587854;
+U32 g_1587858;
+U32 g_158785c;
+static struct Unk_Init1587850 {
+    Unk_Init1587850() {
+        g_1587850 = 0;
+        g_1587854 = 150;
+        g_1587858 = 300;
+        g_158785c = 300;
+    }
+} s_init1587850;
 Unk_SkillStateDesc g_1587860(sub_024a7c0,"Approach",3);
 Unk_SkillStateDesc g_1587878(sub_024a800,"Uncover",3);

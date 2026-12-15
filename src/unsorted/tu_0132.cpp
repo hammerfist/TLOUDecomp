@@ -152,7 +152,7 @@ bool BehaviorShoot::Active::sub_010ef80()
     return false;
 }
 Unk_TypeRecord g_1576c10;
-static U32 g_1576c00[4];
+U32 g_1576c00[4];
 
 // @func 0x0010f160 sym=_GLOBAL__sub_I_tu_0132.cpp
 static struct Unk_Init132 {

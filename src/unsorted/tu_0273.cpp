@@ -96,7 +96,8 @@ static void sendInvestigation(Unk_Npc* n,U32 id) {
 }
 static void markInvestigated(Unk_Skill* s,Unk_Npc* n) {
     auto e=sub_0246f60(s,n);
-    if (e && groupOf(n)) at<U8>(e,0x1ff)|=8;
+    if (!e || !groupOf(n)) return;
+    at<U8>(e,0x1ff)|=8;
     at<I32>(at<void*>(n,0xf48),0x24)=0;
 }
 static bool hasType(Unk_AiEntity* e,Unk_TypeRecord* record) {
@@ -772,10 +773,18 @@ void Unk_14974d8::returnTo(Unk_Npc* n,Unk_Skill*,const Unk_Vec4& point)
 }
 
 // @func 0x00249c90 sym=_GLOBAL__sub_I_tu_0273.cpp
-U32 g_15877c8=0x0;
-U32 g_15877cc=0x96;
-U32 g_15877d0=0x12c;
-U32 g_15877d4=0x12c;
+U32 g_15877c8;
+U32 g_15877cc;
+U32 g_15877d0;
+U32 g_15877d4;
+static struct Unk_Init15877c8 {
+    Unk_Init15877c8() {
+        g_15877c8 = 0;
+        g_15877cc = 150;
+        g_15877d0 = 300;
+        g_15877d4 = 300;
+    }
+} s_init15877c8;
 Unk_SkillStateDesc g_15877d8(sub_0247c90,"LookToDistraction",3);
 Unk_SkillStateDesc g_15877f0(sub_0247cf0,"UncoverDistraction",3);
 Unk_SkillStateDesc g_1587808(sub_0247d50,"UncoverMissingFriend",3);

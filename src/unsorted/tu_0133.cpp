@@ -319,7 +319,7 @@ BehaviorSolveTrafficJam::Move::~Move() {}
 // Compiler-generated deleting destructor
 
 Unk_TypeRecord g_1576cc8;
-static U32 g_1576cb8[4];
+U32 g_1576cb8[4];
 
 // @func 0x00110670 sym=_GLOBAL__sub_I_tu_0133.cpp
 static struct Unk_Init133 {

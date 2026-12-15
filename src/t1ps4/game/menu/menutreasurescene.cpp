@@ -623,8 +623,16 @@ void Unk_14a7f10::sub_0300e70()
     }
     uint32_t n = m_list.m_size;
     if (n != 0) {
-        for (uint32_t i = 1; i < n; i++)
-            m_list.m_pData[i - 1] = m_list.m_pData[i];
+        for (uint32_t i = 1; i < n; i++) {
+            // The queue moves only the fields, skipping padding at +9 and +0x24.
+            Unk_TreasureSceneItem& dst = m_list.m_pData[i - 1];
+            const Unk_TreasureSceneItem& src = m_list.m_pData[i];
+            dst.m_08 = src.m_08;
+            dst.m_name = src.m_name;
+            dst.m_0c = src.m_0c;
+            dst.m_10 = src.m_10;
+            __builtin_memcpy(dst.m_14, src.m_14, sizeof(dst.m_14));
+        }
         m_list.m_size--;
     }
     m_1680 = 1.0f;

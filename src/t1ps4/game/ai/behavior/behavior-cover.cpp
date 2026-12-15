@@ -751,7 +751,7 @@ BehaviorCover::Share::~Share() {}
 // Compiler-generated deleting destructor
 
 Unk_TypeRecord g_1577300;
-static U32 g_15772f0[4];
+U32 g_15772f0[4];
 
 // @func 0x00115380 sym=_GLOBAL__sub_I_behavior_cover.cpp
 static struct Unk_Init143 {

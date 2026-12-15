@@ -83,10 +83,10 @@ void* sub_0707520(U32 size,U32 align) { return acquire725(g_16221e0,size,align);
 void* sub_0707580(U32 size,U32 align) { return acquire725(g_16221f8,size,align); }
 
 // @func 0x007075e0
-void sub_07075e0() { if (g_16221e0.used) g_16221e0.used=false; }
+void sub_07075e0() { if (at725<U8>(&g_16221e0.used)) g_16221e0.used=false; }
 
 // @func 0x007075f0
-void sub_07075f0() { if (g_16221f8.used) g_16221f8.used=false; }
+void sub_07075f0() { if (at725<U8>(&g_16221f8.used)) g_16221f8.used=false; }
 
 // @func 0x00707790
 void sub_0707790(void* event) {
@@ -474,10 +474,9 @@ I32 sub_0723d70(Arm725* m,U64 ticket) {
 }
 
 // @func 0x00723da0
-I32 sub_0723da0(Arm725* m,Info729* info,U64 ticket) {
-    if (ready725(m)) return sub_07357d0(info,ticket);
-    memset(info,0,160);
-    return 0;
+void sub_0723da0(Arm725* m,Info729* info,U64 ticket) {
+    if (ready725(m)) sub_07357d0(info,ticket);
+    else memset(info,0,sizeof(*info));
 }
 
 // @func 0x00724850
@@ -1345,7 +1344,9 @@ void sub_07077e0(U8* data,bool lip) {
     } else if (data[9] || data[8]>=2) {
         at725<U32>(data)=at725<U32>(data,28);
         at725<U32>(data,28)=0;
+    } else {
         at725<U32>(data,24)=2;
+        at725<U32>(data,28)=0;
     }
 }
 
@@ -1521,7 +1522,7 @@ const void* sub_070dba0(Arm725* m,const Unk_Vec4* pos) {
             if (d<nearest) { index=i; nearest=d; }
         }
     }
-    return (U8*)m+0xfc0+0xe0*index;
+    return (U8*)m+0xfc0+0xe0*int64_t(index);
 }
 static void wait725(Arm725* m,U32 offset) {
     auto*& job=at725<Unk_JobHandle*>(m,offset);
@@ -1957,9 +1958,13 @@ void sub_0707ed0(Arm725* m) {
     at725<U64>(m,0x16c0)=at725<U64>(m,0x16e0)=0;
     at725<U64>(m,0x1bc8)=0;
     at725<U32>(m,0x1bd0)=0;
-    RECON_ASSERTF(!g_162a3f8,"0",kArmFile,"AudioManager",0x13d3,
-                  "Error; attempt to construct multiple AudioManager singletons!\n");
-    g_162a3f8=1;
+    if (g_162a3f8) {
+        RECON_ASSERTF(false,"0",kArmFile,"AudioManager",0x13d3,
+                      "Error; attempt to construct multiple AudioManager singletons!\n");
+    } else {
+        g_162a3f8=1;
+    }
+    at725<U8>(m,0x1c28)=1;
 }
 
 // @func 0x0070a4b0

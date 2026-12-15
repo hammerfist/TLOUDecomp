@@ -215,7 +215,9 @@ bool sub_01e1b90(Track* t,V* pos,V* dir){
     if((_mm_movemask_ps(_mm_cmpeq_ps(t->lastPos.m,_mm_setzero_ps()))&7)==7&&
        _mm_movemask_ps(_mm_cmpeq_ps(q,_mm_setr_ps(0,0,0,1)))==15)return false;
     *pos=t->lastPos;
-    dir->m=_mm_setr_ps(2*(q[0]*q[2]+q[3]*q[1]),2*(q[1]*q[2]-q[3]*q[0]),1-2*(q[0]*q[0]+q[1]*q[1]),0);
+    auto x=UnkV_Splat0(q),y=UnkV_Splat1(q),z=UnkV_Splat2(q),w=UnkV_Splat3(q);
+    auto axis=_mm_unpackhi_ps(_mm_unpackhi_ps(x*z+w*y,_mm_setzero_ps()-(x*x+y*y)),y*z-w*x);
+    dir->m=axis+axis+_mm_setr_ps(0,0,1,0);
     return true;
 }
 
@@ -537,7 +539,7 @@ void sub_01e1620(C* c,H old,H next){
 // @func 0x001e1930
 float sub_01e1930(Track* t,V* pos,V* dir){
     if(!(t->flags&1))return 0;
-    auto p=resolve(&t->handle,0);
+    auto p=Unk_ProcessFromHandleNoMark(t->handle.m_pRec,t->handle.m_id);
     if(!p)return 0;
     Vec a=_mm_setzero_ps(),b=_mm_setzero_ps();
     float weight=0;
@@ -559,18 +561,21 @@ float sub_01e1930(Track* t,V* pos,V* dir){
 // @func 0x001de160
 void sub_01de160(Track* t){
     if(!(t->flags&1))return;
-    auto p=resolve(&t->handle,0);
+    auto p=Unk_ProcessFromHandleNoMark(t->handle.m_pRec,t->handle.m_id);
     if(auto player=sub_049c990(p)){
         V pos=at<BoundFrame>(p,0xd0).GetLocatorWs().m_pos;
         Vec velocity=at<Vec>(p,0x230);
-        float speed=__builtin_sqrtf(velocity[0]*velocity[0]+velocity[2]*velocity[2]);
+        Vec square=velocity*velocity;
+        float speed=UnkV_SafeSqrt(UnkV_Splat0(square)+UnkV_Splat2(square))[0];
         auto loc=sub_074a020(at<I32>(player,0x27d4));
         V dir=direction(at<Vec>(&loc,16));
         dir.m[1]=dir.m[3]=0;
         V rot=sub_0c6e230(dir,V(_mm_setr_ps(0,1,0,0)),true);
         Vec blend=_mm_set1_ps(speed>3?.5f:.1f);
-        t->lastPos.m+=blend*(pos.m-t->lastPos.m);
-        t->lastRot=sub_0cd19b0(t->lastRot,rot,V(blend));
+        Vec nextPos=t->lastPos.m+blend*(pos.m-t->lastPos.m);
+        V nextRot=sub_0cd19b0(V(t->lastRot),rot,V(blend));
+        t->lastPos.m=nextPos;
+        t->lastRot=nextRot;
     }
     V pos{},dir{},last{},heading{};
     float weight=sub_01e1930(t,&pos,&dir);
@@ -584,7 +589,7 @@ void sub_01de160(Track* t){
         dir.m+=heading.m;
     }
     if(weight>0){
-        Vec scale=_mm_set1_ps(1.f/weight);
+        Vec scale=UnkV_RecipNR(_mm_set1_ps(weight));
         t->pos.m+=(pos.m*scale-t->pos.m)*_mm_set1_ps(.05f);
         t->dir.m+=(dir.m*scale-t->dir.m)*_mm_set1_ps(.05f);
     }

@@ -27,6 +27,7 @@ void* sub_027ba40(I32 index,decltype(Gesture316::lookup) lookup) {
     p->angles=sub_0c754c0(0,0);
     sub_027b5d0(p->cache());
     p->target=p->weight=1;
+    p->velocity=0;
     return p;
 }
 

@@ -40651,7 +40651,7 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0ba4f20,,,,ndlib/render,src/unsorted/tu_1351.cpp,reconstructed,compiles,,render-1,,2026-12-11T18:32:03
 0x0ba5000,,,,ndlib/render,src/unsorted/tu_1351.cpp,reconstructed,compiles,,render-1,,2026-12-11T18:32:03
 0x0ba50d0,,,,ndlib/render,src/unsorted/tu_1351.cpp,reconstructed,compiles,,render-1,,2026-12-11T18:32:03
-0x0ba52f0,,,,ndlib/render,src/unsorted/tu_1351.cpp,decompiled,asm-reviewed,,render-1,,2026-12-11T18:32:05
+0x0ba52f0,,,,ndlib/render,src/unsorted/tu_1351.cpp,reconstructed,compiles,high,audit05,Startup slot 0x1555540. Four overlapping 32-byte stores clear all 0x78 bytes of g_1a7bb90. Explicit constructor retains the code in both compiler builds. Clang 3.8.1 MATCH* with unresolved local relocations.,2026-12-14T19:04:59
 0x0ba5320,,,,ndlib/render,src/unsorted/tu_1352.cpp,reconstructed,compiles,,render-1,,2026-12-11T18:36:59
 0x0ba53e0,,,,ndlib/render,src/unsorted/tu_1352.cpp,reconstructed,compiles,,render-1,,2026-12-11T18:36:59
 0x0ba5500,,,,ndlib/render,src/unsorted/tu_1352.cpp,reconstructed,compiles,,render-1,,2026-12-11T18:36:59

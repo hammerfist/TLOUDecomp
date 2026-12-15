@@ -1735,9 +1735,10 @@ static inline void ResetBody(RigidBody* body, bool allocate)
     __m128 zero = _mm_setzero_ps();
     uint32_t flags = Field<uint32_t>(body, 0xac) & 0xf0000080u;
     flags = (flags + (allocate << 10) + 0x8000) ^ 0x27c0410;
-    body->m_loc.m_pos.m = _mm_blend_ps(zero, body->m_loc.m_pos.m, 8);
+    // The final shuffle 0x24 drops the W lane of both positions [V 0x904290].
+    body->m_loc.m_pos.m = zero;
     body->m_loc.m_rot = identity;
-    body->m_locPrev.m_pos.m = _mm_blend_ps(zero, body->m_locPrev.m_pos.m, 8);
+    body->m_locPrev.m_pos.m = zero;
     body->m_locPrev.m_rot = identity;
     Field<Locator>(body, 0x60) = Locator(zero, identity);
     Field<float>(body, 0xa4) = 1.0f;

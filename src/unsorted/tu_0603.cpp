@@ -43,7 +43,6 @@ void sub_0608fb0(Unk_608f70* p,const U8* spawner)
         sub_0c84610(6);
         sub_0c84a70("Star spawner \"%s\" in level %s can not allocate, there is already an active spawner in level %s\n",
                     *(const char* const*)(spawner+0x20),level+0x34,p->level+0x34);
-        return;
     }
     auto data=(Unk_6091c0*)LookupPointerOrDefault(0x6817658a,nullptr);
     if (!data) return;

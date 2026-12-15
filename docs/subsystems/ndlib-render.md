@@ -4401,3 +4401,11 @@ The whole TU (15 functions) is the driver between game frame and render frame; i
   `Unk_CutsceneCapture` and `Unk_CaptureSaveJob` to shared headers; one class for `*g_173f590` (slot +0x38 returns a
   pointer). `m_frameCount` is at +0x28 of the `g_156a480` object (assert text of KickJob).
 - Unresolved: owner of `g_17150b0`, roles of frame +0x868 / +0x870 and of `g_1565b28`.
+
+### Link audit
+
+The 14 VideoOut imports in `unk/render.h` and four JPEG encoder imports in
+`unk/sce-jpeg-enc.h` use C linkage to match their NID names. The two mesh
+base destructors in `unk/render.h` are defaulted. The original derived
+destructors have no corresponding out-of-line base destructor calls.
+The selection state at 0x181a480 is shared with TU 1.

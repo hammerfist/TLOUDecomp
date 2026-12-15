@@ -1411,29 +1411,30 @@ void sub_04f8f30(void*)
 // @func 0x004f9780
 void OnStatsPosted(const Unk_PublishStats* current, U64, const Unk_PublishStats* diff, U64, U64, U64, U64, U64, U64, I32 totalPlayTimeValue)
 {
-    if (!((const U8*)g_156a488)[0x32dc])
-        return;
-    I32 time = 0;
-    for (I32 i = 0; i < current->count; ++i) {
-        if (current->entries[i].id == 0xc15fff75) {
-            time = current->entries[i].value;
-            break;
-        }
-    }
-    RECON_ASSERT(!totalPlayTimeValue || time == totalPlayTimeValue || suppressStatAssert(),
-                 "STAT_ASSERT_COND(totalPlayTimeValue == 0 || curTimePlaying_ms == totalPlayTimeValue)",
-                 STAT_FILE, "OnStatsPosted", 3138);
-    for (const auto& timer : g_15eec80) {
-        for (I32 i = 0; i < diff->count; ++i) {
-            auto& entry = diff->entries[i];
-            if (entry.id == timer.id) {
-                RECON_ASSERTF(entry.value >= 0 || suppressStatAssert(),
-                              "STAT_ASSERT_COND(pTime->m_value >= 0)", STAT_FILE, "OnStatsPosted", 3150,
-                              "time stat diff.%s is NEGATIVE!", timer.name);
+    if (((const U8*)g_156a488)[0x32dc]) {
+        I32 time = 0;
+        for (I32 i = 0; i < current->count; ++i) {
+            if (current->entries[i].id == 0xc15fff75) {
+                time = current->entries[i].value;
                 break;
             }
         }
+        RECON_ASSERT(!totalPlayTimeValue || time == totalPlayTimeValue || suppressStatAssert(),
+                     "STAT_ASSERT_COND(totalPlayTimeValue == 0 || curTimePlaying_ms == totalPlayTimeValue)",
+                     STAT_FILE, "OnStatsPosted", 3138);
+        for (const auto& timer : g_15eec80) {
+            for (I32 i = 0; i < diff->count; ++i) {
+                auto& entry = diff->entries[i];
+                if (entry.id == timer.id) {
+                    RECON_ASSERTF(entry.value >= 0 || suppressStatAssert(),
+                                  "STAT_ASSERT_COND(pTime->m_value >= 0)", STAT_FILE, "OnStatsPosted", 3150,
+                                  "time stat diff.%s is NEGATIVE!", timer.name);
+                    break;
+                }
+            }
+        }
     }
+    // Both paths publish the snapshot, including when stat checks are disabled.
     __builtin_memcpy(g_15eed50, g_15eed2c_block, 36);
 }
 

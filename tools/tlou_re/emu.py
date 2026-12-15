@@ -37,6 +37,9 @@ memcpy/memmove/memset/strlen/strcmp/strncmp/memcmp/strcpy/strncpy imports are ex
 (not recorded), so inlined and out-of-line copies compare equal.  `int 0x41` (the assert
 trap) is recorded and execution continues; other traps, faults, invalid instructions,
 returns into nowhere and the instruction limit end the run with a recorded event.
+RDTSC uses a deterministic per-seed clock. Read count and order participate
+in trace comparisons. RDTSCP remains unsupported. A few checked call contracts
+also model writes to output arguments and the width of return registers.
 
 Observables compared per seed: how the run ended, the return value (width and register
 from the prototype), callee-saved registers and rsp, the ordered list of calls with their
@@ -51,9 +54,11 @@ before a function may be recorded as `emulation-tested`.
 from __future__ import annotations
 
 import bisect
+import csv
 import glob
 import json
 import os
+from functools import lru_cache
 import random
 import re
 import struct
@@ -62,6 +67,7 @@ import time
 from dataclasses import dataclass, field
 
 from . import db as dbm
+from . import emu_data
 
 BASE = 0x40_0000_0000
 IMP_BASE = 0x48_0000_0000
@@ -115,9 +121,14 @@ class Image:
                              "LEFT JOIN nid_names n ON n.nid = i.nid"):
             self.plt_of_sym[r[2]] = r[0]
             self.imp_name[r[0]] = r[4] or "nid_" + r[3]
+        # This build's CRT walks .ctors in reverse, bounded by the -1
+        # sentinel and the last pointer (see docs/toolchain.md).
+        self.ctors = set()
         self.patches: dict[int, list] = {}
         for rel in elf.rela():
             if rel.type == 8:
+                if 0x1554410 <= rel.offset <= 0x1555e18 and rel.offset % 8 == 0:
+                    self.ctors.add(rel.addend)
                 val = BASE + rel.addend
             elif rel.type == 1:
                 if rel.sym in self.plt_of_sym:
@@ -142,6 +153,7 @@ class Image:
         self.thunks = {r[0]: r[1] for r in con.execute(
             "SELECT addr, thunk_target FROM functions WHERE kind = 'thunk' AND thunk_target IS NOT NULL")}
         self._cache: dict[int, bytes] = {}
+        self.tables, self.vptrs = table_identities(self)
 
     def page(self, v: int) -> bytes:
         """Contents of the image page at original address v (page aligned)."""
@@ -173,6 +185,174 @@ class Image:
 
 
 # ---- name resolution ------------------------------------------------------------------
+def table_identities(image):
+    """Index complete relocated primary tables. Equal candidates are ambiguous."""
+    path = os.path.join(dbm.ROOT, "db", "curated", "vtables.csv")
+    entries, addresses = {}, {}
+    with open(path, newline="", encoding="utf8") as src:
+        for row in csv.DictReader(src):
+            start = int(row["addr"], 16)
+            count = int(row["n_slots"])
+            if row["region"] != "relro" or count < 1:
+                continue
+            length = (count + 2)*8
+            if length > 65536 or not any(lo <= start and start + length <= hi for lo, hi in image.ro):
+                continue
+            first = _pagedown(start)
+            pages = b"".join(image.page(p) for p in range(first, start+length, PAGE))
+            data = pages[start-first:start-first+length]
+            if len(data) != length or data[:16] != bytes(16):
+                continue
+            value = BASE + start + 16
+            addresses[value] = data
+            entries[data] = value if entries.get(data, value) == value else None
+    return entries, addresses
+
+
+def process_state_slots(obj, sec_addr, blob, image):
+    """Identify the three empty virtuals by role in the base table.
+
+    The linker folded each into an existing return instruction. Require
+    the exact seven-slot base layout, named local definition and a single
+    RET on both sides. These identities are for table comparison only.
+    """
+    base = image.vptrs.get(BASE + 0x14edf80)
+    if base is None or len(base) != 72:
+        return {}
+    slots = struct.unpack_from("<7Q", base, 16)
+    if tuple(x - BASE for x in slots[:3] + slots[6:]) != (
+            0xa7d4a0, 0xa7d4b0, 0xa7d4c0, 0xa7d4d0):
+        return {}
+    roles = {"_ZN19Unk_ProcessStateObj5EnterEv": 3,
+             "_ZN19Unk_ProcessStateObj4ExitEv": 4,
+             "_ZN19Unk_ProcessStateObj6UpdateEv": 5}
+    verified = {}
+    for symbol in obj.symbols:
+        index = roles.get(symbol.name)
+        if index is None or symbol.shndx not in sec_addr or symbol.type != 2 or symbol.size != 1:
+            continue
+        location = sec_addr[symbol.shndx] + symbol.value
+        offset = location - OBJ_BASE
+        target = slots[index]
+        if (0 <= offset < len(blob) and blob[offset] == 0xc3
+                and image.elf.read(target - BASE, 1) == b"\xc3"):
+            verified[index, location] = target
+    return verified
+
+
+def table_aliases(obj, sec_addr, blob, entries, folded=None):
+    """Preserve object bytes. Only recognize exact whole-table identity for comparison."""
+    found, locations = {}, {}
+    for symbol in obj.symbols:
+        if (symbol.shndx not in sec_addr or not symbol.name.startswith("_ZTV")
+                or symbol.type != 1 or symbol.size < 24 or symbol.size % 8):
+            continue
+        section = obj.sections[symbol.shndx]
+        if (section.flags & 6) != 2 or symbol.value + symbol.size > section.size:
+            continue
+        start = sec_addr[symbol.shndx] + symbol.value
+        offset = start - OBJ_BASE
+        if offset < 0 or offset + symbol.size > len(blob):
+            continue
+        table = bytes(blob[offset:offset+symbol.size])
+        target = entries.get(table)
+        if target is None and folded and len(table) == 72:
+            # Compare a temporary key. Keep the actual local bytes for
+            # mutation checks and leave the executed object untouched.
+            key = bytearray(table)
+            for i in (3, 4, 5):
+                pos = 16 + 8*i
+                local = struct.unpack_from("<Q", table, pos)[0]
+                if (i, local) in folded:
+                    struct.pack_into("<Q", key, pos, folded[i, local])
+            target = entries.get(bytes(key))
+        if target is not None:
+            found[start+16] = (target, table)
+            locations.setdefault(target, set()).add(start)
+    return {p: pair for p, pair in found.items() if len(locations[pair[0]]) == 1}
+
+
+def reviewed_symbols(functions):
+    """Use only the original targets of reviewed call-site bindings.
+
+    Thunks keep their own addresses. Never substitute a body solely because
+    it has the same code hash, and never override explicit marker evidence.
+    """
+    folder = os.path.dirname(__file__)
+    table = {}
+    for filename, column in (("internal_symbols.csv", "reference"),
+                             ("link_symbols.csv", "symbol"),
+                             ("provider_symbols.csv", "reference")):
+        path = os.path.join(folder, filename)
+        with open(path, newline="", encoding="utf8") as src:
+            for row in csv.DictReader(src):
+                sym, address = row[column], int(row["address"], 16)
+                if address not in functions:
+                    continue
+                if table.setdefault(sym, address) != address:
+                    raise ValueError(f"conflicting reviewed targets for {sym}")
+    # Global allocation overloads in memory-new-malloc-ps4.cpp. The standard
+    # marker parser does not extract unqualified names containing a space.
+    for name, addr in (("_Znwm", 0xc81010), ("_Znam", 0xc81030),
+                       ("_ZdlPv", 0xc81050), ("_ZdaPv", 0xc81070)):
+        if addr in functions and table.setdefault(name, addr) != addr:
+            raise ValueError(f"conflicting allocation target for {name}")
+    return table
+
+
+def complete_constructors(markers, elf):
+    """Match reviewed complete constructors using independent direct calls.
+
+    Do not infer identity between arbitrary C1 and C2 variants.
+    Require all direct call witnesses to confirm the same overload.
+    """
+    from .emu_variants import CONSTRUCTORS
+    result = {}
+    for symbol, pcs in CONSTRUCTORS.items():
+        sites = markers.get(symbol.replace("C1E", "C2E"), ())
+        if symbol in markers or len(sites) != 1 or not pcs:
+            continue
+        target = next(iter(sites))[1]
+        for pc in pcs:
+            instruction = elf.read(pc, 5)
+            if (len(instruction) != 5 or instruction[0] != 0xe8
+                    or pc + 5 + struct.unpack_from("<i", instruction, 1)[0] != target):
+                break
+        else:
+            result[symbol] = target
+    return result
+
+
+def complete_destructors(markers, pointers, functions):
+    """Use the Itanium complete/deleting pair only with two explicit anchors.
+
+    Require a single primary table containing the marked base and deleting
+    destructors as adjacent slots. Exclude ambiguous tables and pairs. The
+    compiler's complete destructor may have its own section or a different
+    body, so code similarity alone cannot establish this binding.
+    """
+    pairs = {}
+    for pointer, table in pointers.items():
+        slots = [v - BASE for v, in struct.iter_unpack("<Q", table[16:])]
+        for first, second in zip(slots, slots[1:]):
+            pairs.setdefault(second, []).append(first)
+    found = {}
+    for name, sites in markers.items():
+        if not (name.startswith("_ZN") and name.endswith("D0Ev") and len(sites) == 1):
+            continue
+        path, deleting = next(iter(sites))
+        complete = name[:-4] + "D1Ev"
+        base = name[:-4] + "D2Ev"
+        candidates = pairs.get(deleting, [])
+        if len(candidates) != 1 or complete in markers:
+            continue
+        address = candidates[0]
+        if (address != deleting and address in functions
+                and markers.get(base) == {(path, address)}):
+            found[complete] = address
+    return found
+
+
 class Names:
     """Object symbol name -> original address."""
 
@@ -182,16 +362,21 @@ class Names:
         from . import build, objdiff
         self.res = objdiff.Resolver(con)
         self.funcs = {r[0]: r[1] for r in con.execute("SELECT addr, kind FROM functions")}
+        self.reviewed = reviewed_symbols(self.funcs)
         self.by_sym, self.by_name = {}, {}
+        self.marker_sites = {}
         for path in glob.glob(os.path.join(build.SRC, "**", "*.cpp"), recursive=True):
             try:
                 for addr, name in build.markers(path):
                     if name.startswith("sym="):
                         self.by_sym[name[4:]] = addr
+                        self.marker_sites.setdefault(name[4:], set()).add((path, addr))
                     elif "::" in name:
                         self.by_name.setdefault(name, set()).add(addr)
             except OSError:
                 pass
+        self.complete = {}
+        self.constructors = {}
         self._dm = {}
 
     def demangle(self, names):
@@ -204,11 +389,17 @@ class Names:
     def lookup(self, raw: str, want_func: bool | None = None) -> int | None:
         if raw in self.by_sym:
             return self.by_sym[raw]
+        if want_func is not False and raw in getattr(self, "constructors", {}):
+            return self.constructors[raw]
         c = self.res(raw)
         if c:
             a = self._pick(c, want_func)
             if a is not None:
                 return a
+        if want_func is not False and raw in self.reviewed:
+            return self.reviewed[raw]
+        if want_func is not False and raw in self.complete:
+            return self.complete[raw]
         dm = self.demangle([raw])[raw]
         base = re.sub(r"\s+", "", dm.split("(")[0]) if "(" in dm else dm
         m = self._PH.search(base)
@@ -245,11 +436,134 @@ class Loaded:
     notes: list
     ends: set = field(default_factory=set)    # end addresses of every placed function / code section
     code: list = field(default_factory=list)  # [(lo, hi)] of placed code sections
+    vptrs: dict = field(default_factory=dict)
 
 
-def load_object(obj, fsym, names: Names, image: Image) -> Loaded:
+def relocated_initializer(obj, symbol, addr, layout):
+    """Prove a local initializer using only self links and exact table identities.
+
+    Keep the object-local copy if an address cannot be derived independently
+    from the compiled object. The caller still compares all bytes to the image.
+    """
+    from . import objdiff as od
+    if layout is None:
+        return None
+    sec_addr, blob, tables = layout
+    if symbol.shndx not in sec_addr:
+        return None
+    start = sec_addr[symbol.shndx] + symbol.value
+    offset = start - OBJ_BASE
+    if offset < 0 or offset + symbol.size > len(blob):
+        return None
+    data = bytearray(blob[offset:offset+symbol.size])
+    seen = set()
+    for rel in obj.relocs.get(symbol.shndx, ()):
+        # Restrict to a single, fully understood initialized object.
+        pos = rel.offset - symbol.value
+        if (rel.type != od.R_64 or pos < 0 or pos + 8 > symbol.size
+                or pos % 8 or pos in seen):
+            return None
+        seen.add(pos)
+        pointer = struct.unpack_from("<Q", data, pos)[0]
+        if start <= pointer < start + symbol.size:
+            canonical = BASE + addr + pointer - start
+        elif pointer in tables:
+            canonical = tables[pointer][0]
+        else:
+            return None
+        struct.pack_into("<Q", data, pos, canonical)
+    return bytes(data)
+
+
+def local_data_targets(obj, section, image, aliases=None, layout=None):
+    """Translate RIP references to unambiguous, address-labelled writable objects.
+
+    For initialized storage require equality of the entire object before
+    varying its contents. A static that differs at startup must remain local.
+    Require a reviewed binding and complete relocation proof for linked objects.
+
+    A section relocation points to section + addend + distance from the
+    displacement to next RIP. That distance also includes any immediate.
+    Keep the local copy if the instruction or the exact object is unknown.
+    """
+    from . import abi, data_layout, objdiff as od
+    if not obj.sections[section].flags & od.SHF_EXECINSTR:
+        return {}
+    relocs = {}
+    for rel in obj.relocs.get(section, []):
+        sym = obj.symbols[rel.sym]
+        if (rel.type == od.R_PC32 and sym.type == od.STT_SECTION
+                and 0 < sym.shndx < len(obj.sections)
+                and obj.sections[sym.shndx].type in (1, od.SHT_NOBITS)
+                and (obj.sections[sym.shndx].flags == 3 or
+                     (aliases and obj.sections[sym.shndx].flags == 2))):
+            relocs[rel.offset] = (rel, sym)
+    if not relocs:
+        return {}
+    from capstone.x86_const import X86_OP_MEM, X86_REG_RIP
+    sections = {sym.shndx for _, sym in relocs.values()}
+    objects = {}
+    for s in obj.symbols:
+        if s.shndx in sections and s.type == od.STT_OBJECT and s.size:
+            objects.setdefault(s.shndx, []).append(s)
+    result = {}
+    for ins in abi.make_decoder().disasm(obj.sections[section].data, 0):
+        off = ins.address + ins.disp_offset
+        if ins.disp_size != 4 or off not in relocs:
+            continue
+        rel, sym = relocs[off]
+        within = sym.value + rel.addend + ins.address + ins.size - off
+        candidates = [s for s in objects.get(sym.shndx, []) if s.value <= within < s.value+s.size]
+        if len(candidates) != 1:
+            continue
+        s = candidates[0]
+        label = re.fullmatch(r"_ZL([0-9]+)(g_([0-9a-fA-F]{6,8}))", s.name)
+        if s.value + s.size > obj.sections[s.shndx].size:
+            continue
+        if aliases and s.index in aliases:
+            addr = aliases[s.index]
+        elif label and int(label[1]) == len(label[2]) and s.bind == 0:
+            addr = int(label[3], 16)
+        else:
+            continue
+        storage = obj.sections[s.shndx]
+        if storage.flags == 2:
+            # The alias validator has checked the complete read-only array.
+            if not aliases or s.index not in aliases or ins.mnemonic != "lea":
+                continue
+        elif not any(lo <= addr and addr + s.size <= hi for lo, hi in image.writable):
+            continue
+        elif storage.type == od.SHT_NOBITS:
+            if not data_layout.BSS_START <= addr < addr + s.size <= data_layout.BSS_END:
+                continue
+        else:
+            if addr + s.size > data_layout.BSS_START or s.size > 65536:
+                continue
+            candidate = storage.data[s.value:s.value+s.size]
+            if obj.relocs.get(s.shndx):
+                if not aliases or s.index not in aliases:
+                    continue
+                candidate = relocated_initializer(obj, s, addr, layout)
+                if candidate is None:
+                    continue
+            first = _pagedown(addr)
+            pages = b"".join(image.page(p) for p in range(first, addr + s.size, PAGE))
+            initial = pages[addr-first:addr-first+s.size]
+            if len(initial) != s.size or candidate != initial:
+                continue
+        memory = [o for o in ins.operands if o.type == X86_OP_MEM and o.mem.base == X86_REG_RIP]
+        # LEA forms an address without accessing a destination-width
+        # memory operand. The unique containing object was checked above.
+        if len(memory) != 1 or (ins.mnemonic != "lea" and within + memory[0].size > s.value + s.size):
+            continue
+        result[off] = addr - s.value + sym.value
+    return result
+
+
+def load_object(obj, fsym, names: Names, image: Image, source=None) -> Loaded:
     """Place the sections reachable from `fsym` at OBJ_BASE and apply their relocations."""
     from . import objdiff as od
+    aliases = emu_data.aliases(obj, image, source)
     secs = obj.sections
     syms = obj.symbols
 
@@ -261,6 +575,8 @@ def load_object(obj, fsym, names: Names, image: Image) -> Loaded:
             return None
         if s.shndx == 0:
             return names.lookup(s.name, want_func=None)
+        if s.index in aliases and s.bind == 1:
+            return aliases[s.index]
         if s.bind == 0 and s.type != od.STT_FUNC:
             return None              # local data (string tables, statics): keep the object's copy
         return names.lookup(s.name, want_func=s.type == od.STT_FUNC or None)
@@ -358,6 +674,21 @@ def load_object(obj, fsym, names: Names, image: Image) -> Loaded:
                 raise Unsupported("absolute 32-bit relocation (non-PIC code)")
             else:
                 raise Unsupported("relocation type %s not supported (TLS?)" % od.rname(r.type))
+    # Defer verified local storage until data and virtual tables are relocated.
+    folded = process_state_slots(obj, sec_addr, blob, image)
+    tables = table_aliases(obj, sec_addr, blob, image.tables, folded)
+    for si, base in sec_addr.items():
+        writable = local_data_targets(obj, si, image, aliases, (sec_addr, blob, tables))
+        if not writable:
+            continue
+        for r in obj.relocs.get(si, ()):
+            if r.type != od.R_PC32 or r.offset not in writable:
+                continue
+            pc = base + r.offset
+            value = BASE + writable[r.offset] + r.addend - pc
+            if not -2**31 <= value < 2**31:
+                raise Unsupported("data relocation out of range")
+            struct.pack_into("<i", blob, pc - OBJ_BASE, value)
     fsec = sec_addr[fsym.shndx]
     ends, code = set(), []
     for si, a in sec_addr.items():
@@ -370,7 +701,8 @@ def load_object(obj, fsym, names: Names, image: Image) -> Loaded:
     strings = [(sec_addr[si], sec_addr[si] + secs[si].size) for si in sec_addr
                if secs[si].flags & od.SHF_STRINGS or secs[si].name.startswith(".rodata.str")]
     return Loaded(blob, fsec + fsym.value, OBJ_BASE, OBJ_BASE + len(blob), fsec + fsym.value + fsym.size,
-                  strings, sec_addr, sorted(set(unresolved)), notes, ends, code)
+                  strings, sec_addr, sorted(set(unresolved)), notes, ends, code,
+                  tables)
 
 
 # ---- one emulated side ------------------------------------------------------------------
@@ -386,8 +718,41 @@ class Outcome:
     timeout: bool = False
 
 
+def handle_output(side, destination, pack):
+    """Output contract of 0x898520, including store-before-read on aliasing.
+
+    Preserve the call in both traces. If the harness cannot access a
+    required byte, leave the case undecided rather than inventing a value.
+    """
+    if not side.write(destination, b"\xff" * 4):
+        return False
+    if not pack:
+        return True
+    payload = side.read(pack + 12, 4)
+    return payload is not None and len(payload) == 4 and side.write(destination, payload)
+
+
+def body_handle_output(side, destination, body):
+    """0xa6dec0 reads the body before assigning the two handle fields."""
+    slot = identity = 0
+    if body:
+        packed = side.read(body + 0x50, 8)
+        if packed is None or len(packed) != 8:
+            return False
+        identity = int.from_bytes(packed[:4], "little")
+        if identity:
+            index = int.from_bytes(packed[4:6], "little")
+            if index >= 0x2000:  # assertion path, not a valid table lookup
+                return False
+            base = side.read(BASE + 0x1513018, 8)
+            if base is None or len(base) != 8:
+                return False
+            slot = (int.from_bytes(base, "little") + index * 8) & ((1 << 64) - 1)
+    return side.write(destination, struct.pack("<QI", slot, identity))
+
+
 class Side:
-    def __init__(self, image: Image, lo: int, hi: int, func_end: int, obj: Loaded | None, is_orig: bool):
+    def __init__(self, image: Image, lo: int, hi: int, func_end: int, obj: Loaded | None, is_orig: bool, vectors=(), counters=()):
         import unicorn as U
         from unicorn import x86_const as X
         self.U, self.X = U, X
@@ -395,6 +760,8 @@ class Side:
         self.lo, self.hi, self.func_end = lo, hi, func_end
         self.obj = obj
         self.is_orig = is_orig
+        self.vectors = vectors
+        self.counters = counters
         self.cov = set() if is_orig else None
         self.ctx = None
         self.make()
@@ -404,6 +771,7 @@ class Side:
         U, X, obj = self.U, self.X, self.obj
         uc = U.Uc(U.UC_ARCH_X86, U.UC_MODE_64)
         self.uc = uc
+        self.initial_mxcsr = uc.reg_read(X.UC_X86_REG_MXCSR)
         A = U.UC_PROT_ALL
         uc.mem_map(STACK_BASE, STACK_SIZE, A)
         uc.mem_map(SENTINEL, PAGE, A)
@@ -424,6 +792,7 @@ class Side:
                   ("rax", "rbx", "rcx", "rdx", "rsi", "rdi", "rbp", "rsp", "r8", "r9", "r10", "r11", "r12", "r13",
                    "r14", "r15", "rip")}
         self.XMM = [getattr(X, "UC_X86_REG_XMM%d" % i) for i in range(16)]
+        self.YMM = [getattr(X, "UC_X86_REG_YMM%d" % i) for i in range(16)]
         uc.hook_add(U.UC_HOOK_MEM_UNMAPPED, self._unmapped)
         uc.hook_add(U.UC_HOOK_MEM_WRITE, self._write)
         # calls: any block outside the function; coverage: blocks inside it (original side only)
@@ -433,7 +802,42 @@ class Side:
         if self.cov is not None:
             uc.hook_add(U.UC_HOOK_BLOCK, self._inside, None, self.lo, self.hi - 1)
         uc.hook_add(U.UC_HOOK_INTR, self._intr)
+        from . import vex, wide
+        wide.install(self)
+        for address, length, mnemonic, operands in self.vectors:
+            if mnemonic in wide.BOTH_WIDTHS:
+                continue
+            choice = vex.candidate(mnemonic, operands)
+            if choice:
+                uc.hook_add(U.UC_HOOK_CODE, vex.execute, (self, mnemonic, choice, length), address, address)
+        for address, length in self.counters:
+            uc.hook_add(U.UC_HOOK_CODE, self._counter, length, address, address)
+        self.lane_cache = {}
+        uc.hook_add(U.UC_HOOK_INSN_INVALID, self._invalid)
         self.stale = False
+
+    def _counter(self, uc, address, size, length):
+        """Use a replayable virtual clock and observe every read in order."""
+        ctx = self.ctx
+        if length != 2 or self.read(address, length) != b"\x0f\x31":
+            ctx.end = ("unemulated", "rdtsc")
+            uc.emu_stop()
+            return
+        if ctx.ticks >= CALL_LIMIT:
+            ctx.end = ("limit",)
+            uc.emu_stop()
+            return
+        seed = ctx.env.seed
+        # Include low-word rollover cases. The stride varies between seeds.
+        tick = ((seed + 1) << 32) + (0xfffffff0 if seed % 2 else 12345)
+        tick += (17 + seed % 4096) * ctx.ticks
+        # Unequal intervals expose code that subtracts the wrong pair of reads.
+        tick += ctx.ticks * (ctx.ticks - 1) // 2
+        ctx.calls.append(("rdtsc", ctx.ticks))
+        ctx.ticks += 1
+        uc.reg_write(self.R["rax"], tick & 0xffffffff)
+        uc.reg_write(self.R["rdx"], (tick >> 32) & 0xffffffff)
+        uc.reg_write(self.R["rip"], address + length)
 
     # -- memory
     def ensure(self, a: int, n: int) -> bool:
@@ -473,6 +877,8 @@ class Side:
         return True
 
     def reset(self):
+        # A previous trial can set sticky exception flags or change rounding.
+        self.uc.reg_write(self.X.UC_X86_REG_MXCSR, self.initial_mxcsr)
         for p in self.auto:
             self.uc.mem_unmap(p, PAGE)
             self.dirty.discard(p)
@@ -488,6 +894,28 @@ class Side:
         self.dirty.clear()
 
     # -- hooks
+    def _invalid(self, uc, _ud):
+        from . import abi, lanes
+        rip = uc.reg_read(self.R["rip"])
+        if not self.internal(rip):
+            return False
+        if rip not in self.lane_cache:
+            code = self.read(rip, min(15, self.hi - rip)) or b""
+            ins = next(abi.make_decoder().disasm(code, rip), None)
+            self.lane_cache[rip] = (code, ins)
+        code, ins = self.lane_cache[rip]
+        if ins is None or self.read(rip, ins.size) != code[:ins.size]:
+            return False
+        if rip in self.wide and ("ymm" in ins.op_str or ins.mnemonic.startswith("vzero")):
+            from . import wide
+            wide.execute(uc, rip, ins.size, self)
+            return self.ctx.end is None
+        if not lanes.apply(self, ins):
+            return False
+        if self.cov is not None:
+            self.cov.add((rip, ins.size))
+        return True
+
     def _unmapped(self, uc, access, address, size, value, _ud):
         if self.image.in_image(address) and _pagedown(address) not in self.mapped:
             self.ensure(address, max(size, 1))
@@ -588,13 +1016,24 @@ class Side:
                 return
             ctx.calls.append(("call", callee, args, fargs))
             rv, fv = ctx.env.stub_value(k)
+            if callee == 0x898520:
+                if not handle_output(self, uc.reg_read(R["rdi"]), uc.reg_read(R["rsi"])):
+                    ctx.end = ("unemulated", "handle output")
+                    uc.emu_stop()
+                    return
+            elif callee == 0xa6dec0:
+                if not body_handle_output(self, uc.reg_read(R["rdi"]), uc.reg_read(R["rsi"])):
+                    ctx.end = ("unemulated", "body handle output")
+                    uc.emu_stop()
+                    return
+            rv = stub_integer_result(rv, callee, self.image.bool_returns)
             uc.reg_write(R["rax"], rv)
             uc.reg_write(R["rdx"], ctx.env.clobber[0])
-            uc.reg_write(self.XMM[0], fv)
+            uc.reg_write(self.YMM[0], fv)
             for i, r in enumerate(("rcx", "rsi", "rdi", "r8", "r9", "r10", "r11")):
                 uc.reg_write(R[r], ctx.env.clobber[i + 1])
             for i in range(1, 16):
-                uc.reg_write(self.XMM[i], ctx.env.xclobber)
+                uc.reg_write(self.YMM[i], ctx.env.xclobber)
         uc.reg_write(R["rsp"], rsp + 8)
         if ret == SENTINEL:
             uc.reg_write(R["rip"], SENTINEL)
@@ -690,8 +1129,19 @@ class Side:
         """Value -> comparable form (stack frame pointers and string-literal pointers abstracted)."""
         if STACK_BASE <= v < ENTRY_RSP:
             return ("stack",)
+        if v in self.image.vptrs:
+            table = self.image.vptrs[v]
+            if self.read(v-16, len(table)) == table:
+                return ("vtable", v-BASE)
+            return ("modified-vtable", v-BASE)
+        if self.obj is not None and v in self.obj.vptrs:
+            target, table = self.obj.vptrs[v]
+            if self.read(v-16, len(table)) == table:
+                return ("vtable", target-BASE)
         is_str = False
         if self.image.in_image(v) and self.image.is_rodata(v - BASE):
+            if any(v - BASE in array for array in emu_data.NUMERIC_ARRAYS):
+                return v
             is_str = True
         elif self.obj is not None and OBJ_BASE <= v < OBJ_BASE + len(self.obj.blob):
             if any(lo <= v < hi for lo, hi in self.obj.strings):
@@ -699,7 +1149,13 @@ class Side:
             else:
                 return ("objdata", v - OBJ_BASE)
         if is_str:
-            s = self.read(v, 256)
+            # A literal can end just before the last mapped page ends.
+            # Do not require the following page when the NUL is in this one.
+            first = min(256, PAGE - v % PAGE)
+            s = self.read(v, first)
+            if s is not None and b"\0" not in s and first < 256:
+                tail = self.read(v + first, 256 - first)
+                s = s + tail if tail is not None else None
             if s is not None and b"\0" in s:
                 t = s[:s.index(b"\0")]
                 return ("str", t)           # literal sections: any NUL-terminated bytes (colour codes too)
@@ -709,7 +1165,7 @@ class Side:
 # ---- inputs -------------------------------------------------------------------------------
 @dataclass
 class ParamPlan:
-    int_kinds: list          # per int register: ('ptr', nullable) | ('int', bits, signed)
+    int_kinds: list          # per int register: ('ptr', nullable) | ('int', bits, signed) | ('bool',)
     sse_bits: list           # per xmm register 32 / 64
     ret: tuple               # ('void',) | ('int', bits) | ('sse', bits) | ('unknown',)
     proto_text: str
@@ -724,7 +1180,8 @@ class Env:
         self.seed = seed
         rng = random.Random(0x5EED0000 + seed)
         self.mode = seed % 4                                   # 0 zero, 1 pointer-rich, 2 random, 3 small ints
-        self.scratch = self._scratch(rng)
+        self.scratch, state = self._seed_data(seed)
+        rng.setstate(state)
         self.globals_mode = (seed % 8) >= 4                    # also randomise referenced globals
         self.int_args = []
         for i, k in enumerate(plan.int_kinds):
@@ -734,14 +1191,29 @@ class Env:
                 else:
                     self.int_args.append(SCR_BASE + i * SCR_BUF + SCR_PTR_OFF)
             else:
-                self.int_args.append(self._int(rng, k[1], k[2]))
+                if k[0] == "bool":
+                    # Preserve the seed stream and unspecified high register bits.
+                    value = self._int(rng, 8, False)
+                    self.int_args.append(value & ~0xFE)
+                else:
+                    self.int_args.append(self._int(rng, k[1], k[2]))
         self.sse_args = [self._float(rng, b) for b in plan.sse_bits]
         self.stack_args = [self._qword(rng) for _ in range(16)]
         self.clobber = [0xC1C1C1C100000000 | (i * 0x1111) for i in range(8)]
         self.xclobber = 0x7FF8DEAD7FC0BEEF
         self._rng_seed = rng.getrandbits(32)
 
-    def _qword(self, rng):
+    @classmethod
+    @lru_cache(maxsize=64)
+    def _seed_data(cls, seed):
+        # The scratch pattern is independent of the prototype. Cache immutable
+        # bytes and the RNG position, never a mutable generator or a harness.
+        rng = random.Random(0x5EED0000 + seed)
+        data = cls._scratch(rng, seed)
+        return data, rng.getstate()
+
+    @staticmethod
+    def _qword(rng):
         r = rng.random()
         if r < 0.4:
             return SCR_BASE + rng.randrange(SCR_N) * SCR_BUF + SCR_PTR_OFF
@@ -749,19 +1221,21 @@ class Env:
             return rng.randrange(0, 17)
         return rng.getrandbits(64)
 
-    def _scratch(self, rng) -> bytes:
+    @classmethod
+    def _scratch(cls, rng, seed) -> bytes:
+        mode = seed % 4
         n = SCR_SIZE // 8
-        if self.mode == 0:
+        if mode == 0:
             return bytes(SCR_SIZE)
-        if self.mode == 2:
+        if mode == 2:
             return rng.randbytes(SCR_SIZE)
         out = bytearray(SCR_SIZE)
-        if self.mode == 1:
+        if mode == 1:
             for i in range(n):
-                struct.pack_into("<Q", out, i * 8, self._qword(rng))
-        elif (self.seed // 4) % 2 == 0:
+                struct.pack_into("<Q", out, i * 8, cls._qword(rng))
+        elif (seed // 4) % 2 == 0:
             # every dword the same small value (1..8 across seeds): type tags, counts, flags
-            fav = (self.seed // 8) % 8 + 1
+            fav = (seed // 8) % 8 + 1
             out[:] = struct.pack("<I", fav) * (SCR_SIZE // 4)
         else:
             vals = (0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 16, 0xFFFFFFFF)
@@ -814,6 +1288,7 @@ class RunCtx:
         self.arg_counts = arg_counts
         self.calls = []
         self.ncalls = 0
+        self.ticks = 0
         self.traps = []
         self.written = set()
         self.end = None
@@ -821,6 +1296,52 @@ class RunCtx:
 
 # ---- prototypes ----------------------------------------------------------------------
 _COMMENT = re.compile(r"//[^\n]*|/\*.*?\*/", re.S)
+
+
+def stub_integer_result(value, callee, bool_returns):
+    """Preserve the bits actually defined on all normal return paths."""
+    if callee == 0x278fe0:  # single return after mov al, 1
+        return (value & ~0xff) | 1
+    if callee == 0x817b80:  # common exit at 0x817df1 writes EAX
+        return value & 0xffffffff
+    return bool_result(value, callee) if callee in bool_returns else value
+
+
+def sse_result(read, registers, bits):
+    if bits == 96:
+        # SysV returns a three-float aggregate in two SSE eightbytes.
+        xy = read(registers[0]) & ((1 << 64) - 1)
+        return xy | ((read(registers[1]) & 0xffffffff) << 64)
+    return read(registers[0]) & ((1 << bits) - 1)
+
+
+def bool_result(value, callee=None):
+    """A C++ bool in AL must be 0 or 1. Leave unspecified high bits alone."""
+    bit = int(bool(value & 0xff))
+    # Every exit of the dictionary erase helper writes EAX as zero or one.
+    return bit if callee == 0x158b0 else (value & ~0xff) | bit
+
+
+def declared_bool_results(directory, aliases=None):
+    """Accept unambiguous declarations of address-named callees only."""
+    from pathlib import Path
+    decl = re.compile(
+        r"^[ \t]*(?:(?:static|inline|extern|virtual)[ \t]+)*"
+        r"([a-zA-Z_][\w:]*(?:[ \t]*[*&]+)?)[ \t]+sub_([a-fA-F0-9]{6,8})\s*\(",
+        re.M)
+    types = {}
+    alias = re.compile(
+        r'\b(sub_([a-fA-F0-9]{6,8}))\s*\([^;{}()]*\)\s*'
+        r'__asm__\s*\(\s*"([a-zA-Z_]\w*)"\s*\)\s*;')
+    for path in Path(directory).rglob("*.h"):
+        text = _COMMENT.sub(" ", path.read_text(encoding="utf-8", errors="replace"))
+        if aliases is not None:
+            for name, label, symbol in alias.findall(text):
+                aliases.setdefault(int(label, 16), set()).add((name, symbol))
+        for result, label in decl.findall(text):
+            if result != "return":
+                types.setdefault(int(label, 16), set()).add(result)
+    return {a for a, kinds in types.items() if kinds == {"bool"}}
 
 
 def source_prototype(path: str, addr: int) -> str | None:
@@ -882,11 +1403,25 @@ def parse_sig(text: str):
         return None
 
 
-def make_plan(proto_text: str | None, db_sig: str, ev, expect: str = "") -> ParamPlan:
+def make_plan(proto_text: str | None, db_sig: str, ev, expect: str = "",
+              alias: str = "") -> ParamPlan:
     proto = None
     if proto_text:
-        proto = parse_sig(proto_text)
-        if proto is not None and expect and proto.name.split("::")[-1] != expect.split("::")[-1]:
+        # Parse a source-declared void constructor as its named function.
+        # This does not infer a CRT slot or change the name check below.
+        proto_text = re.sub(
+            r"^\s*__attribute__\s*\(\(\s*always_inline\s*\)\)\s+", "", proto_text)
+        proto_text = re.sub(
+            r"^\s*__attribute__\s*\(\(\s*constructor\s*\)\)\s+(?=void\s+)",
+            "", proto_text)
+        proto = parse_sig(re.sub(
+            r"^(\s*(?:static\s+)?void\s+)__attribute__\s*"
+            r"\(\(\s*constructor(?:\s*,\s*used)?\s*\)\)\s+",
+            r"\1", proto_text))
+        # A header may also expose an ordinary C++ constructor through a
+        # free function alias. Keep the qualified definition and its receiver.
+        if (proto is not None and expect and proto.name != alias
+                and proto.name.split("::")[-1] != expect.split("::")[-1]):
             proto = None                     # the text after the marker is not this function's header
     if proto is None and db_sig:
         proto = parse_sig(db_sig)
@@ -910,7 +1445,10 @@ def make_plan(proto_text: str | None, db_sig: str, ev, expect: str = "") -> Para
                 if p.bits > 64:
                     raise Unsupported("128-bit parameter")
                 signed = not re.search(r"\bunsigned\b|\b[Uu](8|16|32|64)\b|uint|size_t|\bbool\b", p.text)
-                ints.append(("int", p.bits, signed))
+                if p.bits == 8 and re.search(r"\bbool\b", p.text):
+                    ints.append(("bool",))
+                else:
+                    ints.append(("int", p.bits, signed))
             else:
                 ints.append(("int", 64, True))     # unknown class (struct by value, typedef): one eightbyte
         if proto.ret.cls == "void":
@@ -922,6 +1460,11 @@ def make_plan(proto_text: str | None, db_sig: str, ev, expect: str = "") -> Para
             if proto.ret.bits > 64:
                 raise Unsupported("vector return")
             ret = ("sse", proto.ret.bits)
+        elif proto.ret.text == "Unk_Vec3f":
+            ret = ("sse", 96)
+        elif proto.ret.text in ("Unk_Vec2", "Unk_HudVec2"):
+            # Two floats occupy the low eightbyte of XMM0 under SysV.
+            ret = ("sse", 64)
         elif not proto.ret.text:
             ret = ("void",)                          # constructor / destructor
     used_i, used_s = len(ints), len(sses)
@@ -967,6 +1510,23 @@ class Result:
     budget: int = 0              # seeds run before the time budget ran out (0: not hit)
 
 
+def startup_entry(obj, fsym, image, addr):
+    """Require both the CRT slot and a relocation to this exact object entry."""
+    from . import objdiff as od
+    if addr not in image.ctors or not fsym.name.startswith("_GLOBAL__sub_I_"):
+        return False
+    for section in obj.sections:
+        if section.name not in (".ctors", ".init_array"):
+            continue
+        for rel in obj.relocs.get(section.index, ()):
+            if rel.type != od.R_64 or rel.offset % 8 or rel.offset + 8 > section.size:
+                continue
+            sym = obj.symbols[rel.sym]
+            if sym.shndx == fsym.shndx and sym.value + rel.addend == fsym.value:
+                return True
+    return False
+
+
 class Harness:
     def __init__(self, con, elf=None, seeds: int = DEFAULT_SEEDS, verbose: bool = False):
         from . import abi
@@ -974,10 +1534,15 @@ class Harness:
         self.con = con
         self.elf = elf or SceElf(dbm.ELF_PATH)
         self.image = Image(con, self.elf)
+        self.source_aliases = {}
+        self.image.bool_returns = declared_bool_results(
+            os.path.join(dbm.ROOT, "src", "include"), self.source_aliases)
         self.image._got_like = {r[0] for r in con.execute("SELECT got_addr FROM imports")} | \
                                {r[0] for r in con.execute("SELECT addr FROM data_imports")}
         self.image._data_slot = {r[0] for r in con.execute("SELECT addr FROM data_imports")}
         self.names = Names(con)
+        self.names.constructors = complete_constructors(self.names.marker_sites, self.elf)
+        self.names.complete = complete_destructors(self.names.marker_sites, self.image.vptrs, self.names.funcs)
         self.seeds = seeds
         self.verbose = verbose
         self.abi = abi.Context(con, self.elf, depth=1)
@@ -996,6 +1561,11 @@ class Harness:
         out = None
         r = self.con.execute("SELECT signature FROM curation WHERE addr = ?", (callee,)).fetchone()
         p = parse_sig(r[0]) if r and r[0] else None
+        if p is not None and p.ret.text:
+            if not p.ret.ptr and re.fullmatch(r"(?:const\s+)?bool", p.ret.text.strip()):
+                self.image.bool_returns.add(callee)
+            else:
+                self.image.bool_returns.discard(callee)
         if p is not None and not p.variadic:
             iw = [64 if (x.ptr or x.cls != "int") else max(x.bits, 8) for x in p.params if x.cls != "sse"]
             sw = [x.bits for x in p.params if x.cls == "sse"]
@@ -1003,12 +1573,20 @@ class Harness:
                 ev = self.abi.analyze(callee, 0)
                 if ev is None or ev.int_lb > len(iw):
                     iw.insert(0, 64)
+            if callee == 0xc6e230 and p.ret.text == "Unk_Vec4" and iw == [64, 64, 8]:
+                # Hidden result in RDI, two references in RSI/RDX, keepA
+                # in CL. The wrapper saves RDI and returns it in RAX.
+                iw.insert(0, 64)
             out = (tuple(iw[:6]), tuple(sw[:8]))
         if out is None:
             ev = self.abi.analyze(callee, 0) if self.names.funcs.get(callee) not in (None, "plt") else None
             if ev is not None and not ev.variadic_callee:
                 iw = tuple(max(ev.arg_reads.get(r, {}).get("bits") or {64}) for r in INT_REGS[:ev.int_lb])
                 sw = tuple(64 for _ in range(ev.sse_lb))
+                if callee in (0x7c4da0, 0x84b610, 0x786e20) and ev.sse_lb == 1:
+                    # Spline distance, channel delta and curve parameter are floats.
+                    # Each consumes only the low dword of XMM0.
+                    sw = (32,)
                 out = (iw, sw)
             else:
                 out = ((), ())
@@ -1031,23 +1609,17 @@ class Harness:
         if not ok:
             self._objs[src_rel] = None
             raise Unsupported("does not compile: " + " ".join(l for l in err.splitlines() if "error" in l)[:200])
+        return self.index_object(src_rel, out)
+
+    def index_object(self, src_rel, out):
+        from . import build, objdiff
         obj = objdiff.ElfObject.load(out)
-        marks = build.markers(src)
+        marks = build.markers(os.path.join(dbm.ROOT, src_rel))
         fsyms = [s for s in obj.functions()]
         dm = self.names.demangle([s.name for s in fsyms])
-        bymark = {}
-        for addr, name in marks:
-            hit = None
-            if name.startswith("sym="):
-                hit = next((s for s in fsyms if s.name == name[4:]), None)
-            elif name:
-                for s in fsyms:
-                    base = dm[s.name].split("(")[0].strip()
-                    if base == name or base.endswith("::" + name) or s.name == name:
-                        hit = s
-                        break
-            if hit is not None and hit.index not in {x.index for x in bymark.values()}:
-                bymark[addr] = hit
+        self.names.demangle([s.name for s in obj.symbols if s.name and not s.shndx])
+        explicit = build.marker_map(marks, dm)
+        bymark = {explicit[s.name]: s for s in fsyms if s.name in explicit}
         self._objs[src_rel] = (obj, bymark)
         return self._objs[src_rel]
 
@@ -1060,13 +1632,13 @@ class Harness:
         insns = []
         for ins in self.md.disasm(code[:code_len], addr):
             insns.append((ins.address, ins.size, ins.mnemonic, ins.op_str))
+        from . import wide
         for a, n, m, o in insns:
             if "fs:" in o or "gs:" in o:
                 raise Unsupported("thread-local (fs:) access")
-            if m in ("syscall", "sysenter", "rdtsc", "rdtscp", "cpuid", "xgetbv", "rdrand"):
+            if m in ("syscall", "sysenter", "rdtscp", "cpuid", "xgetbv", "rdrand"):
                 raise Unsupported("%s instruction" % m)
-            if "ymm" in o:
-                raise Unsupported("256-bit AVX (not emulated by unicorn 2.1)")
+            wide.check(m, o)
             if m.startswith("lock") or m in ("xchg", "cmpxchg", "xadd", "mfence", "pause", "lfence", "sfence"):
                 pass
         cov_insns = [(a, n) for a, n, m, o in insns if m not in ("nop", "int3") and not m.startswith("nop")]
@@ -1114,26 +1686,50 @@ class Harness:
             if fsym is None:
                 raise Unsupported("marker not mapped to an object symbol")
             proto_text = source_prototype(os.path.join(dbm.ROOT, src_rel), addr)
-        loaded = load_object(obj, fsym, self.names, self.image)
+        loaded = load_object(obj, fsym, self.names, self.image,
+                             f["source_file"] if obj_override is None else None)
         if loaded.unresolved:
             raise Unsupported("unresolved symbol(s): " + ", ".join(loaded.unresolved[:4]))
         from capstone import Cs, CS_ARCH_X86, CS_MODE_64
         md = Cs(CS_ARCH_X86, CS_MODE_64)
+        from . import wide
+        obj_vectors = []
+        obj_counters = []
         for lo, hi in loaded.code:
             for ins in md.disasm(bytes(loaded.blob[lo - OBJ_BASE:hi - OBJ_BASE]), lo):
+                if ins.mnemonic == "rdtsc":
+                    obj_counters.append((ins.address, ins.size))
+                if ins.mnemonic.startswith("v"):
+                    obj_vectors.append((ins.address, ins.size, ins.mnemonic, ins.op_str))
                 if "fs:" in ins.op_str:
                     raise Unsupported("recompiled code uses fs:")
-                if "ymm" in ins.op_str:
-                    raise Unsupported("recompiled code uses 256-bit AVX")
+                wide.check(ins.mnemonic, ins.op_str)
         ev = self.abi.analyze(addr, 0)
-        expect = ""
+        expect = alias = ""
         if obj_override is None:
             dmn = self.names.demangle([fsym.name])[fsym.name]
             expect = re.sub(r"\s+", "", dmn.split("(")[0]) if "(" in dmn else dmn
-        plan = make_plan(proto_text, f["signature"], ev, expect)
+            # A free function can export an explicit class-method symbol.
+            # Require a unique header alias matching both the marker address
+            # and the object symbol. make_plan still checks the source name.
+            aliases = self.source_aliases.get(addr, ())
+            if len(aliases) == 1:
+                name, symbol = next(iter(aliases))
+                if fsym.name == symbol:
+                    alias = name
+        if startup_entry(obj, fsym, self.image, addr):
+            # The ABI of a static initializer is void(). Scratch RAX is
+            # not a result even when the last instruction happens to set it.
+            plan = make_plan("void startup()", "", ev)
+        else:
+            plan = make_plan(proto_text, f["signature"], ev, expect, alias)
         res.reason = plan.proto_text
-        orig = Side(self.image, BASE + addr, BASE + addr + size, BASE + addr + size, None, True)
-        reco = Side(self.image, loaded.lo, loaded.hi, loaded.func_end, loaded, False)
+        vectors = [(BASE+a, n, m, o) for a, n, m, o in insns if m.startswith("v")]
+        counters = [(BASE+a, n) for a, n, m, o in insns if m == "rdtsc"]
+        orig = Side(self.image, BASE + addr, BASE + addr + size, BASE + addr + size,
+                    None, True, vectors, counters)
+        reco = Side(self.image, loaded.lo, loaded.hi, loaded.func_end,
+                    loaded, False, obj_vectors, obj_counters)
         globs = self.globals_of(addr)
         res.seeds = self.seeds
         first_div = None
@@ -1224,7 +1820,7 @@ class Harness:
         for r, v in regs.items():
             uc.reg_write(R[r], v)
         for i in range(16):
-            uc.reg_write(side.XMM[i], env.sse_args[i] if i < len(env.sse_args) else 0)
+            uc.reg_write(side.YMM[i], env.sse_args[i] if i < len(env.sse_args) else 0)
         side.ctx = ctx
         try:
             uc.emu_start(entry, SENTINEL, count=INSN_LIMIT)
@@ -1263,7 +1859,7 @@ class Harness:
                 out.ret = side.canon(uc.reg_read(R["rax"]) & ((1 << k[1]) - 1)) if k[1] == 64 else \
                     uc.reg_read(R["rax"]) & ((1 << k[1]) - 1)
             elif k[0] == "sse":
-                out.ret = uc.reg_read(side.XMM[0]) & ((1 << k[1]) - 1)
+                out.ret = sse_result(uc.reg_read, side.XMM, k[1])
             elif k[0] == "unknown":
                 out.ret = side.canon(uc.reg_read(R["rax"]))
         side.ctx = None

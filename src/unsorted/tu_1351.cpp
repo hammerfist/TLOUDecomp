@@ -43,19 +43,23 @@ ND_TU_STATIC_HELPERS(sub_0ba46a0, sub_0ba4760)
 // copies) and the +0x10 entries g_179fb98.m_1a0 (depth-stencil states) [V 0xba4880].
 struct Unk_Tu1351StateSet
 {
-    Unk_Tu1351StateSet() : m_00(NULL), m_08(NULL), m_10(NULL) {}
-
     void* m_00;     // rasterizer state
     void* m_08;     // blend state
     void* m_10;     // depth-stencil state
 };
 
-// @func 0x00ba52f0 sym=_GLOBAL__sub_I_tu_1351.cpp
-// Static initialiser (init_array entry 0x1555540): zeroes the five sets (four overlapping
-// 32-byte stores over 0x78 bytes).
-// The build's modern clang folds this initialiser into .bss, so the marker stays unmapped;
-// orbis-clang emitted it as code.
 static Unk_Tu1351StateSet g_1a7bb90[5];
+static_assert(sizeof(g_1a7bb90) == 0x78, "five render-state sets");
+
+// @func 0x00ba52f0 sym=_ZL11sub_0ba52f0v
+// Startup entry 0x1555540 clears the table with four overlapping 32-byte
+// stores. Keep it explicit so Clang does not fold the constructor into .bss.
+static void __attribute__((constructor, used)) sub_0ba52f0()
+{
+    __builtin_memset(g_1a7bb90, 0, sizeof(g_1a7bb90));
+    // A compiler-only fence keeps the startup slot as well as the function.
+    __atomic_signal_fence(__ATOMIC_RELEASE);
+}
 
 static const char s_streamFile[] = ".\\ndlib/render/post/dynamic-stream-mgr.h";
 

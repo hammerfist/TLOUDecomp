@@ -119,7 +119,7 @@ void sub_08a0470(Unk_PlatformControl* self)
     self->m_navMeshes.m_pData = NULL;
     self->m_hBody.m_pBody = NULL;
     self->m_hBody.m_id = 0;
-    self->m_hBody.pad_0c = 0;
+    // The last vector store ends at +0x434, leaving the handle padding untouched.
     self->m_sig1 = kSignatureWord;
     self->m_sig2 = kSignatureWord;
 }

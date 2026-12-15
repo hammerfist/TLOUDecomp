@@ -138,7 +138,7 @@ bool sub_0239750(Unk_Zone* zone,const V* point,float tolerance)
 // @func 0x00239760
 void sub_0239760(Poi* p,Poly* poly,Poly* parent,U8 type)
 {
-    __builtin_memset(p,0,0x84);
+    __builtin_memset(p,0,sizeof(*p));  // Includes the four bytes after field80.
     p->poly=poly;
     p->parent=parent;
     p->type=type;

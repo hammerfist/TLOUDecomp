@@ -8,6 +8,7 @@
 //
 // Names with image evidence: Update (assert function name), m_frame, lastFrame, m_clip,
 // m_lastClip (assert text).  Other names are placeholders.
+#include <immintrin.h>
 #include <stddef.h>
 #include <stdint.h>
 
@@ -60,6 +61,11 @@ struct Unk_CutsceneClock
 // clip and frame indices; false when the frame was clamped.
 bool Unk_CutsceneClock::Update(bool loop)
 {
+    // The clock truncates through a signed 64-bit register, then uses its
+    // low 32 bits. In particular a non-finite frame has index zero.
+    const auto frameIndex = [](float value) {
+        return static_cast<uint32_t>(_mm_cvttss_si64(_mm_set_ss(value)));
+    };
     m_wrapped = false;
     float lastFrame = (float)m_numFrames + -1.0f;
     float frame = m_frame;
@@ -96,7 +102,7 @@ bool Unk_CutsceneClock::Update(bool loop)
     float prev = m_prevFrame;
     uint32_t prevClip;
     if (prev >= 0.0f) {
-        prevClip = (uint32_t)(prev / (float)m_framesPerClip);
+        prevClip = frameIndex(prev / (float)m_framesPerClip);
     } else {
         prevClip = 0;
         m_clipChanged = true;
@@ -106,7 +112,7 @@ bool Unk_CutsceneClock::Update(bool loop)
     float cur = m_frame;
     if (cur >= 0.0f) {
         float clipPos = cur / (float)m_framesPerClip;
-        uint32_t clip = (uint32_t)clipPos;
+        uint32_t clip = frameIndex(clipPos);
         m_clip = clip;
         m_clipFrac = clipPos - (float)clip;
         if (prev >= 0.0f)
@@ -125,11 +131,14 @@ bool Unk_CutsceneClock::Update(bool loop)
     m_clipFrac = frac;
 
     float f = m_frame;
-    uint32_t index = (uint32_t)f;
+    uint32_t index = frameIndex(f);
     m_frameIndex = index;
     float next = (float)(index + 1);
-    m_nextFrameIndex = (uint32_t)((float)index < lastFrame ? next : lastFrame);
-    m_frameFrac = f - __builtin_floorf(f);
+    m_nextFrameIndex = frameIndex((float)index < lastFrame ? next : lastFrame);
+    const __m128 curFrame = _mm_set_ss(f);
+    const __m128 whole = _mm_round_ss(curFrame, curFrame,
+                                      _MM_FROUND_TO_NEG_INF | _MM_FROUND_NO_EXC);
+    m_frameFrac = f - _mm_cvtss_f32(whole);
     return inRange;
 }
 
@@ -305,7 +314,7 @@ void sub_0754f00(U8* settings)
 {
     settings[0] = settings[1] = 1;
     __builtin_memset(settings + 2, 0, 4);
-    *(U64*)(settings + 8) = 0;
+    *(U32*)(settings + 8) = 0;
     *(const char**)(settings + 0x10) = "cutscene-captures";
     *(U64*)(settings + 0x18) = 0;
     *(U32*)(settings + 0x20) = 0;

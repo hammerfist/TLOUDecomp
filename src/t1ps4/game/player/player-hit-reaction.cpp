@@ -391,7 +391,7 @@ void sub_0541750(void* update,Character* p,U32 key,U32 id,bool resume)
 void sub_0541950(void* finish,Character* p)
 {
     auto* layer = sub_09fa100(sub_07dcc00(p),at<U32>(finish,0xc));
-    if (!layer || !sub_09c6e60((AnimLayer*)layer))
+    if (!layer || sub_09c6e60((AnimLayer*)layer))
         at<U32>(finish,8) = 1;
 }
 

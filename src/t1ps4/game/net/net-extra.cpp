@@ -1,3 +1,4 @@
+extern "C" double _Sin(double, unsigned, int); // 0x37d190 sets both integer arguments
 // net.cpp, TU394. Supplemental functions, including the shared view cone test.
 #include "unk/net-extra.h"
 
@@ -6,8 +7,8 @@ float sub_037d190(double lat1,double lon1,double lat2,double lon2)
 {
     const double radians=0.01745329238474369;
     double a=lat1*radians,b=lat2*radians;
-    double x=__builtin_sin((b-a)*0.5),y=__builtin_sin((lon2-lon1)*radians*0.5);
-    double h=x*x+__builtin_cos(a)*__builtin_cos(b)*(y*y);
+    double x=_Sin((b-a)*0.5,0,0),y=_Sin((lon2-lon1)*radians*0.5,0,0);
+    double h=x*x+_Sin(a,1,0)*_Sin(b,1,0)*(y*y);
     return float(__builtin_atan2(__builtin_sqrt(h),__builtin_sqrt(1.0-h))*12756.400390625);
 }
 
@@ -162,7 +163,7 @@ void sub_037e380(void*,U32 module)
     if (module==0xd006e7b5) sub_03380e0();
     else if (module==0x4240ef2e) {
         sub_03380e0();
-        ((Unk_NetMenuHost*)g_15d1a58)->Refresh();
+        g_15d1a58.Refresh();
         sub_0402be0(g_15dd368);
         Process* players[8];
         I32 count=sub_037dc60(players,8);

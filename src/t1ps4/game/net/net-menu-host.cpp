@@ -13,6 +13,7 @@
 #include <stdint.h>
 
 #include "unk/assert.h"
+#include "unk/net-menu-host.h"
 #include "unk/process.h"   // U8/U32/I16/I32
 
 #define NET_MENU_HOST_FILE "c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/net/net-menu-host.cpp"
@@ -75,45 +76,9 @@ struct Unk_NetMenuSelection
     U32 m_variation;
 };
 
-struct Unk_NetMenuMapInfo   // 0x18 bytes
-{
-    const U32* m_pMap;               // +0x00 [V]
-    U8         m_numVariations;      // +0x08 [V]
-    U8         m_variations[0xf];    // +0x09 [V] rows of the game table, at most 8 used
-
-    void Set(U32 gameType, U32 mapId);
-};
-
-struct Unk_NetMenuGameTypeInfo   // 0x308 bytes
-{
-    U32                m_gameType;        // +0x00 [V]
-    U8                 m_numMapInfos;     // +0x04 [V]
-    Unk_NetMenuMapInfo m_mapInfos[0x20];  // +0x08 [V]
-
-    Unk_NetMenuGameTypeInfo() : m_numMapInfos(0) {}
-    void Set(U32 gameType);
-};
-
-struct Unk_NetMenuHost
-{
-    enum { kMaxGameTypeInfos = 10, kMaxMapsPerGameType = 0x20, kMaxVariationsPerMap = 8 };
-
-    U32                     m_numGameTypeInfos;   // +0x00 [V] byte accesses; the initialiser clears a dword
-    Unk_NetMenuGameTypeInfo m_gameTypeInfos[kMaxGameTypeInfos];   // +0x08 [V]
-
-    Unk_NetMenuHost() : m_numGameTypeInfos(0) {}
-    U8& Num() { return *(U8*)&m_numGameTypeInfos; }
-
-    void Refresh();
-    I32  GetGameTypeIndex();
-    I32  GetMapIndex();
-    I32  sub_03e6a00();
-    void SelectGameType(I32 index);
-    void SelectMap(I32 index);
-    void SelectVariation(I32 index);
-};
-
-Unk_NetMenuHost g_15d1a50;
+// The dword before the host is independently reset at startup.
+U32 g_15d1a50;
+Unk_NetMenuHost g_15d1a58;
 
 // @func 0x003e6680
 // Refresh (string-evidence): rebuild the list of distinct game types.
@@ -333,4 +298,11 @@ void Unk_NetMenuMapInfo::Set(U32 gameType, U32 mapId)
 }
 
 // @func 0x003e70b0 sym=_GLOBAL__sub_I_net_menu_host.cpp
-// Static initialiser of g_15d1a50 (constructors above).
+// Each game type clears its map count. Refresh initializes the host count.
+static struct Unk_Init3e70b0 {
+    Unk_Init3e70b0() {
+        // Keep the observed startup stores out of the static data image.
+        __atomic_signal_fence(__ATOMIC_RELEASE);
+        g_15d1a50 = 0;
+    }
+} s_init3e70b0;

@@ -7,7 +7,7 @@ ND_TU_STATIC_HELPERS(sub_0c0fc70, sub_0c0fd30)
 #include "unk/water-anim.h"
 #include <math.h>
 struct WaterTrack {
-    bool active;
+    U8 active;  // Occupied for any nonzero byte.
     I32 index,arg;
     U32 anim,channel;
     float phase;
@@ -65,6 +65,7 @@ void sub_0c100b0(void* base,U32 anim,U32 channel,I32 index,I32 arg,bool flag) {
 void sub_0c10110(void* base,U32 anim,U32 channel) {
     auto mgr=(WaterTracks*)base;
     if (WaterTrack* t=reserveTrack(mgr,anim,channel,0,2)) {
+        t->arg=0;  // The clear at +4 spans both index and arg.
         t->active=true;
         ++mgr->count;
     }

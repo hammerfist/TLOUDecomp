@@ -32,8 +32,7 @@ void sub_0becb40(void**,void*);
 Process* sub_00bfa40(Character*,U32,I32,bool*);
 bool sub_0bebb00(const Unk_TypeRecord*,U32);
 
-struct Unk_InteractNotifier;
-void sub_07ad600(Unk_InteractNotifier*,Process*);
+#include "unk/nd-interactable.h"
 bool inZone119(const Unk_Zone*,const Unk_Vec4*,Unk_Vec4*,float)
     __asm__("_ZNK8Unk_Zone11sub_0860500EPK8Unk_Vec4PS0_f");
 

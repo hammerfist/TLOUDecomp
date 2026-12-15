@@ -40,7 +40,7 @@ struct Unk_6f760 {
     char names[32][128];
     U32 count;
     Scheme76 entries[2][32];
-    bool dirty;
+    U8 dirty;
 };
 static_assert(__builtin_offsetof(Unk_6f760,dirty)==0x1430,"observer flags");
 Unk_6f760 g_156aee8;
@@ -55,8 +55,13 @@ void refresh76(int offset)
 }
 void reset76(Unk_6f760* p)
 {
-    __builtin_memset(p->names,0,0x1004);
-    __builtin_memset(p->entries,0,sizeof(p->entries));
+    __builtin_memset(p->names,0,sizeof(p->names));
+    p->count=0;
+    for(auto& bank:p->entries)
+        for(auto& entry:bank) {
+            entry.name=nullptr;
+            entry.id=0;
+        }
     p->dirty=false;
 }
 }
@@ -122,9 +127,13 @@ void sub_006fd60(Unk_6f760* p,U32,U32 id)
 {
     if(p->dirty) reset76(p);
     if(p->count<31) {
-        U32 i=p->count++;
+        U32 i=p->count;
         p->names[i][0]=0;
-        p->entries[0][i]=p->entries[1][i]={p->names[i],id};
+        for(auto& bank:p->entries) {
+            bank[i].name=p->names[i];
+            bank[i].id=id;
+        }
+        ++p->count;
     } else {
         sub_0c84610(3);
         sub_0c84640("Too many joypad schemes! Ask a programmer to increase kMaxSchemes in quickmenu.cpp.\n");

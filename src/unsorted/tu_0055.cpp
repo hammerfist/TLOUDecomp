@@ -15,7 +15,7 @@ bool sub_07e65a0(NdGameObject*,U32,U64);
 U8 sub_0062a50();
 U32 sub_09fb8b0(void*);
 Unk_TypeRecord g_1569ed8;
-U64 g_1569ed0;
+U32 g_1569ed0;
 namespace {
 template<class T> T& at(void* p,int n) {return *(T*)((U8*)p+n);}
 template<class T> T option(Unk_ProcessSpawnInfo* info,int slot,U32 id,T def)

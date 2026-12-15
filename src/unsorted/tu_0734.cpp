@@ -178,7 +178,10 @@ void Unk_1635820::sub_07377b0(const Source* p)
 Unk_1635820::Unk_1635820() : field_308(0)
 {
     auto* storage=(Unk_ProcessHandle*)((U8*)this+0x318);
-    for (int i=0;i<16;i++) storage[i]={};
+    for (int i=0;i<16;i++) {
+        storage[i].m_pRec=nullptr;
+        storage[i].m_id=0;
+    }
     at<U32>(this,0x30c)=16;
     at<Unk_ProcessHandle*>(this,0x310)=storage;
 }

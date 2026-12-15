@@ -100,7 +100,7 @@ void sub_066eeb0(void* p) { next(p,g_1601838); }
 
 // @func 0x0066eed0
 bool sub_066eed0(void* p,V* out) {
-    if (at<bool>(p,0x90)) *out=at<V>(p,0x80);
+    if (at<U8>(p,0x90)) *out=at<V>(p,0x80);
     else {
         auto e=target(npc(p));
         if (!e) return false;
@@ -111,7 +111,7 @@ bool sub_066eed0(void* p,V* out) {
 
 // @func 0x0066efe0
 bool sub_066efe0(void* p) {
-    if (at<bool>(p,0x90)) return false;
+    if (at<U8>(p,0x90)) return false;
     auto e=target(npc(p));
     return e && sub_020c9f0(e,at<Unk_AiFrame>(e,0x28)).m_value>=at<int>(p,0x94)
              && age(e)>at<int>(p,0x94);
@@ -120,7 +120,7 @@ bool sub_066efe0(void* p) {
 // @func 0x0066f0f0
 bool sub_066f0f0(void* p) {
     auto n=npc(p);
-    if (at<bool>(p,0x90)) return distance3(at<V>(p,0x80),world(n).m_pos)<10;
+    if (at<U8>(p,0x90)) return distance3(at<V>(p,0x80),world(n).m_pos)<10;
     auto e=target(n);
     if (!e) return false;
     float threshold=sub_020d100(e) ? 15 : 5;

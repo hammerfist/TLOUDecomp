@@ -166,7 +166,9 @@ I32 sub_0376560(Process* p,void* arg)
     I32 result = sub_0654080(p,arg);
     if (result>0)
         return result;
-    g_164a9c8 = Unk_NetHandleOf(p);
+    const auto handle = Unk_NetHandleOf(p);
+    g_164a9c8.m_pRec = handle.m_pRec;
+    g_164a9c8.m_id = handle.m_id;
     return 0;
 }
 

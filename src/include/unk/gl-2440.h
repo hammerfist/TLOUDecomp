@@ -13,7 +13,8 @@ struct DrawState {
     I64 count;
     U32 kind, pad;
     U64 label;
-    bool flag3, flag4, newBatch;
+    bool flag3, flag4;
+    unsigned char newBatch; // Any nonzero byte triggers the reset.
 };
 static_assert(offsetof(DrawState, items) == 0x9d60, "command snapshots");
 static_assert(offsetof(DrawState, newBatch) == 0xdd82, "batch reset");

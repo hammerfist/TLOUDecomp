@@ -119,7 +119,8 @@ struct Unk_SsTextPrinter
     U8  pad_4c;
     U8  field_4d;      // +0x4d [V] = manager byte +0x32
 };
-void  sub_0ba91c0(Unk_SsTextPrinter* p, const float* rgba, const char* text);
+void  sub_0ba91c0(Unk_SsTextPrinter* p, const float* rgba, const char* text, ...)
+    asm("_ZN20Unk_T1358TextPrinter6PrintfEPKfPKcz");
 void  sub_0ba9400(Unk_SsTextPrinter* p);
 void  sub_0ba9640(Unk_SsTextPrinter* p);
 
@@ -464,7 +465,7 @@ Unk_SsManager::Unk_SsManager()
     field_20 = 0;
     field_24 = 0;
     field_28 = 1;
-    field_29 = 0;
+    // The clear starts at +0x2a, leaving field_29 unchanged.
     field_2a = 0;
     memset(pad_2b, 0, sizeof(pad_2b));
     field_32 = 0;
@@ -486,8 +487,7 @@ Unk_SsManager::Unk_SsManager()
     memset(pad_43, 0, sizeof(pad_43));
     field_46 = 0;
     field_47 = 0;
-    field_58[0] = 0;
-    field_58[1] = 0;
+    field_58 = 0;
     m_senderRec = NULL;
     m_senderPid = 0;
     __sync_lock_test_and_set(&m_regionContextLock.m_word, (int64_t)0);
@@ -1512,6 +1512,7 @@ void sub_0777d50(Unk_SsManager* pMgr)
 // Returns whether any was found.
 bool sub_0777d60(Unk_SsManager* pMgr, Unk_Vec4* pOut)
 {
+    pOut->m = _mm_setzero_ps();
     Unk_SsHandle handles[0x40];
     const U32 n = sub_0a75ae0(&pMgr->m_selection, handles, 0x40);
     bool found = false;

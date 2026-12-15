@@ -3,6 +3,20 @@
 // session member lookups and ten-second deadlines imply slot reservations.
 #include "unk/net-tu400.h"
 
+static inline bool releaseReservation(Unk_NetReservations* list,const char* name)
+{
+    for (U32 i=0; i<list->capacity; ++i) {
+        auto& slot = list->slots[i];
+        if (slot.occupied && !strcmp(slot.name,name)) {
+            Unk_ReservationLog();
+            slot.occupied = false;
+            return true;
+        }
+    }
+    Unk_ReservationLog();
+    return false;
+}
+
 // @func 0x0038c8e0
 bool sub_038c8e0(Unk_NetReservations* list,U32 capacity)
 {
@@ -23,9 +37,9 @@ void sub_038c940(Unk_NetReservations* list)
 bool sub_038c990(Unk_NetReservations* list,U32 count,const char* names)
 {
     for (U32 i=0; i<count; ++i) {
-        if (!sub_038cad0(list,names+36*i,list->group)) {
+        if (!sub_038cad0(list,names+36*size_t(i),list->group)) {
             for (U32 j=0; j<i; ++j)
-                sub_038ce80(list,names+36*j);
+                releaseReservation(list,names+36*size_t(j));
             return false;
         }
     }
@@ -70,23 +84,14 @@ bool sub_038cad0(Unk_NetReservations* list,const char* name,U32 group)
 // @func 0x0038ce80
 bool sub_038ce80(Unk_NetReservations* list,const char* name)
 {
-    for (U32 i=0; i<list->capacity; ++i) {
-        auto& slot = list->slots[i];
-        if (slot.occupied && !strcmp(slot.name,name)) {
-            Unk_ReservationLog();
-            slot.occupied = false;
-            return true;
-        }
-    }
-    Unk_ReservationLog();
-    return false;
+    return releaseReservation(list,name);
 }
 
 // @func 0x0038cf20
 bool sub_038cf20(Unk_NetReservations* list,U32 count,const char* names)
 {
     for (U32 i=0; i<count; ++i)
-        sub_038ce80(list,names+36*i);
+        releaseReservation(list,names+36*size_t(i));
     return true;
 }
 

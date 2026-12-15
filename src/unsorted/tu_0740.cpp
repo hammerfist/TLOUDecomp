@@ -23,8 +23,7 @@ struct SplineStart:Unk_CameraStartInfo {
 struct SplineSettings:Unk_CameraSettings {
     U32 mode;
     bool useDelta;
-    U8 pad[11];
-    Unk_Vec4 offset;
+    alignas(16) Unk_Vec4 offset;
 };
 class CameraControlSpline:public CameraControl {
 public:

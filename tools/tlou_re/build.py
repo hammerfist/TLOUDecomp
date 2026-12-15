@@ -158,6 +158,35 @@ def compile_one(clang: str, src: str, obj: str, flags: list[str] | None = None) 
     return r.returncode == 0, r.stderr
 
 
+def marker_map(marks, dm):
+    """Assign each compiled name to at most one marker, respecting explicit owners."""
+    explicit = {}
+    named = {n[4:] for _, n in marks if n.startswith("sym=")}
+    for addr, name in marks:
+        hit = None
+        if name.startswith("sym="):
+            raw = name[4:]
+            hit = raw if raw in dm else None
+        elif name:
+            for raw, pretty in dm.items():
+                if raw in named:        # a sym= marker owns it
+                    continue
+                base = pretty.split("(")[0].strip()
+                if base == name or base.endswith("::" + name) or raw == name:
+                    hit = raw
+                    break
+            # Without constructor aliases a constructor/destructor has C1/D1 and C2/D2 symbols
+            # with the same demangled name; a plain marker sits on the body, which is the
+            # base-object variant (C2/D2) of the same overload; C1/D1 is a tail-call thunk.
+            if hit:
+                base_var = _COMPLETE_VARIANT.sub(lambda m: m.group(1) + "2E", hit, count=1)
+                if base_var != hit and base_var in dm and base_var not in named:
+                    hit = base_var
+        if hit and hit not in explicit:
+            explicit[hit] = addr
+    return explicit
+
+
 def run(record: bool = False, only: str | None = None, verbose: bool = False, cc: str | None = None) -> int:
     """cc: path to an alternative clang++ (e.g. C:/LLVM-3.8.1/bin/clang++.exe); its objects and
     report go to build/cc-<major>.<minor>/ so they never mix with the default build/cc/."""
@@ -197,32 +226,7 @@ def run(record: bool = False, only: str | None = None, verbose: bool = False, cc
         fsyms = [s.name for s in o.symbols if s.type == 2 and s.shndx not in (0, 0xFFF1, 0xFFF2)] \
             if hasattr(o, "symbols") else []
         dm = demangle(fsyms)
-        explicit, unmatched = {}, []
-        named = {n[4:] for _, n in marks if n.startswith("sym=")}
-        for addr, name in marks:
-            hit = None
-            if name.startswith("sym="):
-                raw = name[4:]
-                hit = raw if raw in dm else None
-            elif name:
-                for raw, pretty in dm.items():
-                    if raw in named:        # a sym= marker owns it
-                        continue
-                    base = pretty.split("(")[0].strip()
-                    if base == name or base.endswith("::" + name) or raw == name:
-                        hit = raw
-                        break
-                # Without constructor aliases a constructor/destructor has C1/D1 and C2/D2 symbols
-                # with the same demangled name; a plain marker sits on the body, which is the
-                # base-object variant (C2/D2) of the same overload; C1/D1 is a tail-call thunk.
-                if hit:
-                    base_var = _COMPLETE_VARIANT.sub(lambda m: m.group(1) + "2E", hit, count=1)
-                    if base_var != hit and base_var in dm and base_var not in named:
-                        hit = base_var
-            if hit and hit not in explicit:
-                explicit[hit] = addr
-            else:
-                unmatched.append((addr, name))
+        explicit = marker_map(marks, dm)
         tot["mapped"] += len(explicit)
         results, _unmapped, _missing = objdiff.run(o, con, elf, explicit, dict(explicit), 4,
                                                    only_mapped=set(explicit))

@@ -130,9 +130,6 @@ void sub_01a1930(Traversal* c,TraversalActionPack* p)
 // @func 0x001a1d60
 void sub_01a1d60(Traversal* c,TraversalActionPack* p)
 {
-    c->field_230=1;
-    c->field_234=4;
-    c->field_238=1;
     c->sub_01629b0();
     c->m_state=10;
     ((Unk_AnimCtrl40*)sub_09f9630(anim(c->GetCharacter())))->field_fc=c->m_flags0?0xcb9918bf:0x812b8345;

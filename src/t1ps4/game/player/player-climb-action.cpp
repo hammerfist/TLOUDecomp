@@ -18,11 +18,8 @@
 // flag bytes at +0x1fe..+0x203.  Several helpers post a one-byte message block to the player's
 // move sequencer (inlined 'AllocMessage()' [N message text]).
 //
-// Reconstructed: 21 of 29.  Not reconstructed (left out, roles UNRESOLVED): 0x5719b0 (factory:
-// operator new + PlayerEdgeClimbAction), 0x571aa0 PlayerEdgeClimbAction (constructor, 752 bytes),
-// 0x571db0 (start), 0x572160 (update, 2995 bytes), 0x572d20, 0x573010, 0x5732c0, 0x5734c0,
-// 0x573a00: they need the full layout of the action and of its climb result, which the
-// reconstructed functions do not establish.
+// The +0x28 and +0x38 overrides bind to the existing free functions at 0x572160 and 0x572d20.
+// Both climb vtables use these addresses [V].
 //
 // Class and member names are placeholders.
 #include <stddef.h>
@@ -50,6 +47,9 @@ class Unk_14bf078 : public Unk_MoveAction
 public:
     virtual ~Unk_14bf078();                                                    // 0x571d90 / D0 0x571da0
     virtual void        vf_18(void* pOwner);                                   // 0x572100 stop
+    // [V] Address points 0x14bf078 and 0x14bf128 both use the update bodies below.
+    void vf_28(void* pOwner) __asm__("_Z11sub_0572160P11Unk_14bf078P9Character");
+    void vf_38(void* pOwner) __asm__("_Z11sub_0572d20P11Unk_14bf078P9Character");
     virtual void        sub_07f4930(intptr_t delta, uintptr_t lo, uintptr_t hi);   // 0x572f70 relocate
     virtual void        vf_58();                                               // 0x442350 (other TU)
     virtual bool        vf_60(Character* pPlayer, void* const* pArg);          // 0x572f80

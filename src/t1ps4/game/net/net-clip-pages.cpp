@@ -1428,7 +1428,7 @@ bool sub_03a4810(void* event,Unk_MenuDrawItem* item)
 // @func 0x003a4d10
 I32 sub_03a4d10()
 {
-    auto* host = (Unk_NetMenuHost*)g_15d1a58;
+    auto* host = &g_15d1a58;
     if (!host->Num())
         host->Refresh();
     return host->m_gameTypeInfos[host->GetGameTypeIndex()].m_numMapInfos;
@@ -1437,7 +1437,7 @@ I32 sub_03a4d10()
 // @func 0x003a4d50
 const U32* sub_03a4d50(I32 index)
 {
-    auto* host = (Unk_NetMenuHost*)g_15d1a58;
+    auto* host = &g_15d1a58;
     if (!host->Num())
         host->Refresh();
     I32 type = host->GetGameTypeIndex();

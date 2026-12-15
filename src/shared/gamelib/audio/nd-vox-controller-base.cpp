@@ -126,9 +126,9 @@ public:
 
 // @func 0x00735ea0
 // Out-of-line copy of the constructor (no callers found).
-VoxCallbackContext* sub_0735ea0(VoxCallbackContext* p)
+void sub_0735ea0(VoxCallbackContext* p)
 {
-    return new (p) VoxCallbackContext;
+    new (p) VoxCallbackContext;
 }
 
 // @func 0x00735ed0

@@ -1038,7 +1038,14 @@ void sub_015f840(TapCtrl* ctrl,TraversalActionPack* pack,U32 id)
 // @func 0x0015eca0
 void Unk_TraversalController::Enter(Unk_ActionPack* ap,const Unk_CinematicParams* params)
 {
-    at<Unk_CinematicParams>(this,0x160)=*params;
+    // BoundFrame assignment followed by the two populated ranges, excluding alignment gaps.
+    auto& saved=at<Unk_CinematicParams>(this,0x160);
+    saved.m_frame=params->m_frame;
+    saved.field_60=params->field_60;
+    saved.field_70=params->field_70;
+    saved.field_80=params->field_80;
+    saved.field_90=params->field_90;
+    __builtin_memmove((U8*)&saved+0x98,(const U8*)params+0x98,0x1d);
     m_flags1=0;
     field_234=field_230=field_22c=0;
     field_238=1;
@@ -1066,7 +1073,7 @@ void Unk_TraversalController::Enter(Unk_ActionPack* ap,const Unk_CinematicParams
     mode=0;
     auto delta=at<Unk_Vec4>(this,0x1e0).m;
     auto velocity=slot<Unk_Vec4>(p,0x660);
-    float len=__builtin_sqrtf(dot(delta,delta));
+    float len=UnkV_SafeSqrt(UnkV_Dot3(delta,delta))[0];
     float rate=len>0?dot(unit(delta,_mm_setzero_ps()),velocity.m)/len:1;
     rate=rate<.5f?.5f:rate>1.125f?1.125f:rate;
     field_228=.5f;

@@ -4,7 +4,7 @@
 
 void sub_0c84610(U32);
 void sub_0c84a70(const char*,...);
-extern bool g_1588708,g_1588709;
+extern U8 g_1588708,g_1588709;
 struct Unk_GearCurve { float start,end,low,high,target; };
 struct Unk_EngineConfig {
     const char* name;
@@ -19,9 +19,9 @@ extern Unk_EngineConfig g_151a218;
 struct Unk_EngineSound {
     void** table;
     Unk_ProcessHandle owner,voices[8];
-    bool enabled;
+    U8 enabled;
     float input,level;
-    bool first,flag,debug,manual;
+    U8 first,flag,debug,manual;
     Unk_EngineConfig* config;
     float rpm;
     U32 state;
@@ -53,11 +53,16 @@ static Unk_ProcessHandle engineVoice(Unk_EngineSound* s,U32 sound,U32 attach)
 // @func 0x00283a70
 void sub_0283a70(Unk_EngineSound* s,Process* p)
 {
-    s->owner=engineHandle(p);
+    const auto owner=engineHandle(p);
+    s->owner.m_pRec=owner.m_pRec;
+    s->owner.m_id=owner.m_id;
     s->level=0;
     s->debug=s->manual=s->flag=false;
     s->first=true;
-    for (auto& h:s->voices) h={};
+    for (auto& h:s->voices) {
+        h.m_pRec=nullptr;
+        h.m_id=0;
+    }
     s->enabled=true;
 }
 
@@ -67,7 +72,8 @@ void sub_0283b40(Unk_EngineSound* s)
     if (!s->enabled) return;
     for (auto& h:s->voices) {
         stopEngineVoice(h);
-        h={};
+        h.m_pRec=nullptr;
+        h.m_id=0;
     }
     s->enabled=false;
 }
@@ -214,7 +220,7 @@ void sub_02844f0(Unk_EngineSound* s,float accel,float bump,bool braking,bool res
         } else s->rpm=mix329(g.low,g.high,(s->level-g.start)/(g.end-g.start));
     }
     if (s->first) {
-        if (s->level<0.25f) s->flag=true;
+        if (!s->flag && s->level<0.25f) s->flag=true;
         if (s->flag&&rising) {
             transient();
             s->first=s->flag=false;
@@ -249,8 +255,9 @@ void sub_02844f0(Unk_EngineSound* s,float accel,float bump,bool braking,bool res
     }
     float tire=mix329(c.at(0x38),c.at(0x3c),fade(0x40));
     float tirePitch=mix329(c.at(0x48),c.at(0x4c),unit329(s->level));
-    s->bump=__builtin_fmaxf(0,s->bump+c.at(0x84));
-    if (s->bump<bump) s->bump=__builtin_fminf(1,bump);
+    const float decayed=s->bump+c.at(0x84);
+    s->bump=0.f>decayed ? 0.f : decayed;
+    if (s->bump<bump) s->bump=1.f<bump ? 1.f : bump;
     float suspension=mix329(c.at(0x7c),c.at(0x80),unit329(s->bump));
     for (int i=0;i<4;i++) {
         voiceParam(s->voices[i+3],0x019fe6d8,levels[i]*gain*s->input);
@@ -268,5 +275,6 @@ void sub_02844f0(Unk_EngineSound* s,float accel,float bump,bool braking,bool res
                     "tires %.2f %.2f suspension %.2f\n",c.name,demand,bump,s->gear,s->level,
                     s->rpm,s->bump,levels[0],pitches[0],levels[1],pitches[1],levels[2],
                     pitches[2],levels[3],pitches[3],tire,tirePitch,suspension);
+        s->debug=false;
     }
 }

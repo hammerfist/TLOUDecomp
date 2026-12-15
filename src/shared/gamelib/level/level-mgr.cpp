@@ -118,7 +118,7 @@ struct Unk_LevelWantHook
 // External functions and data (provisional declarations).
 // ---------------------------------------------------------------------------
 // level.cpp (TU 773)
-void        sub_0797790(Level* p, const char* name);   // Level::Level [N 'Level'] (placement on a pool slot)
+void        sub_0797790(Level* p, const char* name, U32 index);   // Level::Level [N 'Level'] (placement on a pool slot)
 void        sub_0797ab0(Level* p);                     // ~Level [I] (array delete)
 void        sub_0797ad0(Level* p, const LevelDef* pDef, const WantLoadInfo* pInfo);   // start loading a level
 void        sub_07980d0(Level* p, bool b);             // start loading an actor pack
@@ -406,7 +406,7 @@ Level* sub_079f550(Unk_LevelMgr* p, const char* name)
         return NULL;
     p->m_used[idx >> 6] |= 1ull << (idx & 63);
     Level* l = PoolAt(p, (I32)idx);
-    sub_0797790(l, name);
+    sub_0797790(l, name, idx);
     return l;
 }
 

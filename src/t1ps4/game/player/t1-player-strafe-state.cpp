@@ -1321,7 +1321,7 @@ bool sub_05016c0(MoveActionController* self, void* data)
 // @func 0x00501720
 bool sub_0501720(void* self, Vec* a, Vec* b)
 {
-    if (field<bool>(self, 0x200)) {
+    if (field<U8>(self, 0x200)) {
         *a = field<Vec>(self, 0x1b0);
         *b = field<Vec>(self, 0x1c0);
         return true;

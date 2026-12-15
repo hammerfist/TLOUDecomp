@@ -612,8 +612,8 @@ bool sub_0653f30(void*,I32 kind) {
 static Unk_TaskNode* task631(Process* p) { return at<Unk_TaskNode*>(p,0xc8); }
 static Unk_TypeRecord g_1600d80;
 static Unk_StateRecord g_1600e20,g_1600e40,g_1600e60;
-static U32 g_1600b70,g_1600b74;
-static U64 g_1600be0;
+U32 g_1600b70,g_1600b74;
+U64 g_1600be0;
 struct Slot631 { U32 name; Unk_ProcessHandle handle; };
 static Slot631 g_1600c00[16];
 static_assert(sizeof(Slot631)==24,"continue character");
@@ -720,8 +720,8 @@ void sub_0655fd0(Process* p) {
             c=at<U8>(GetPlayer(0),0x13a6);
         }
         duration=(b?1.f:0.f)+(a&&c?3.25f:2.f);
-        at<float>(p,0xf4)=duration;
     }
+    at<float>(p,0xf4)=duration;
     g_1600b78=duration;
 }
 
@@ -823,7 +823,11 @@ void sub_06570a0() {
     __atomic_exchange_n(&g_1600bd0,0,__ATOMIC_SEQ_CST);
     g_1600be0=0;
     g_1600b74=0x79e2f88d;
-    memset(g_1600c00,0,sizeof g_1600c00);
+    for (auto& slot : g_1600c00) {
+        slot.name=0;
+        slot.handle.m_pRec=nullptr;
+        slot.handle.m_id=0;
+    }
     const char* name="TaskManager";
     auto id=StringToStringId(name,true);
     sub_0beb8e0(&g_1600d80,(void*)name,id,sub_0654030,0x10000,StringToStringId("NdTaskManager",true));

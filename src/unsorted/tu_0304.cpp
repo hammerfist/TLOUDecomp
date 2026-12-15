@@ -522,13 +522,24 @@ void Unk_149b008::OnEnter() {}
 bool Unk_149b008::Eval() { return 0; }
 
 // @func 0x00275480 sym=_GLOBAL__sub_I_tu_0304.cpp
-U32 g_15884a0=0x0;
-U32 g_15884a4=0x96;
-U32 g_15884a8=0x12c;
-U32 g_15884ac=0x12c;
-U32 g_15884b0=0x258;
-U32 g_15884b4=0x12c;
-U32 g_15884b8=0x12c;
+U32 g_15884a0;
+U32 g_15884a4;
+U32 g_15884a8;
+U32 g_15884ac;
+U32 g_15884b0;
+U32 g_15884b4;
+U32 g_15884b8;
+static struct Unk_Init15884a0 {
+    Unk_Init15884a0() {
+        g_15884a0 = 0;
+        g_15884a4 = 150;
+        g_15884a8 = 300;
+        g_15884ac = 300;
+        g_15884b0 = 600;
+        g_15884b4 = 300;
+        g_15884b8 = 300;
+    }
+} s_init15884a0;
 Unk_SkillStateDesc g_1588508(sub_0274540,"Move",3);
 Unk_SkillStateDesc g_15884c0(sub_0274580,"Lurk",3);
 Unk_SkillStateDesc g_15884d8(sub_02745e0,"PeekStart",3);

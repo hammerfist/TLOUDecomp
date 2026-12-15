@@ -55,13 +55,11 @@ void   sub_09ce110(void* pLayer, U32 a);
 void   sub_09f5120(float target, float time, void* pLayer, bool b); // fade a layer
 U32    sub_09cd0d0(void* pLayer, StringId32 stateId, void* pFadeParams); // fade to state, 0xffffff = failed
 void*  sub_09cdfa0(void* pLayer, U32 fadeHandle);
-void   sub_09c6e90(void* pLayer, U32 a, U32 b);
 float  sub_09dc500(void* pAnim);                                 // duration
-bool   sub_09df9b0(void* pAnim);
 float  sub_09e2e50(void* pInstance);                             // phase
 void   sub_09e2e60(void* pInstance, float value);
 float  sub_09b6bb0(void* pInstance);
-float  sub_09e7ec0(void* pAnim, void* pQuery, U32 a);
+float  sub_09e7ec0(void* pAnim, void* pQuery, void* output);
 float  sub_09d88f0(float phase, void* pAnim, U32 a);
 void*  sub_0a06150(void* p, U32 a);
 bool   sub_07e1bc0(Process* pObj, I32 filter, StringId32 layer);
@@ -698,7 +696,7 @@ U8 SsAnimate::sub_075e4c0(Unk_SsAnimateRequest* pReq)
                     }
                     sub_075e760(3, "SsAnimate: '%s': %s (%g sec)\n", Unk_IdName(animId),
                                 pReq->m_additive ? "additive" : "normal", (double)dur);
-                    if (pReq->m_apRefChannel != 0 && !sub_09df9b0(pAnim))
+                    if (pReq->m_apRefChannel != 0 && !sub_09df9b0((const Unk_9f99e0_Entry*)pAnim, pReq->m_apRefChannel))
                         result = 8;
                 }
             }
@@ -833,7 +831,7 @@ bool SsAnimate::StartAnimation(Unk_SsAnimateRequest req)
             q.m_joints[i].m_pos = Unk_Vec4(_mm_setzero_ps());
             q.m_joints[i].m_extra = Unk_Vec4(_mm_setzero_ps());
         }
-        float r = sub_09e7ec0(pAnim, &q, 0);
+        float r = sub_09e7ec0(pAnim, &q, nullptr);
         float v = (r <= 1.0f) ? r : phase;
         phase = (0.0f <= r) ? v : phase;
         break;
@@ -988,17 +986,11 @@ bool SsAnimate::HookFadeToState(const Unk_SsAnimateRequest& req, StringId32 stat
 }
 
 // @func 0x0075f650
-// Slot +0x70: release the layer entry (sub_09c6e90(layer, 1, 1)).
+// Slot +0x70 tail-calls AnimControl with the request's fade-out time (+0x68).
 bool SsAnimate::vf_70()
 {
     void* pAc = sub_07dcc00(GetOwner());
-    if (pAc == NULL)
-        return false;
-    Unk_AnimLayerEntry* e = Unk_FindLayerEntry(pAc, m_layer);
-    if (e == NULL || e->m_pLayer == NULL)
-        return false;
-    sub_09c6e90(e->m_pLayer, 1, 1);
-    return true;
+    return pAc && sub_09fb640(pAc, m_layer, 1, m_request.m_fadeOut);
 }
 
 // @func 0x0075f690

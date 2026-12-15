@@ -71,7 +71,8 @@ AudioTty::AudioTty()
 // @func 0x0072d490 sym=_ZN8AudioTtyD2Ev
 AudioTty::~AudioTty()
 {
-    m_initialized = false;
+    // The global singleton's storage survives teardown. Keep both flag clears.
+    static_cast<volatile AudioTty*>(this)->m_initialized = false;
     g_162c042 = false;
 }
 

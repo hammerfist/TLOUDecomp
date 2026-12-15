@@ -4,6 +4,7 @@
 #include "unk/script.h"
 
 extern U8 g_16155a0[],g_1512b50[];
+extern U8 g_1520548[]; // [V] target of the relative relocation at 0x1512b50
 extern U32 g_15204e0;
 extern Unk_StateRecord g_15757f0;
 extern void* vt_14808b0[],*vt_1480f58[];
@@ -124,7 +125,7 @@ RigidBody* hitBody115(const Unk_Ray*) asm("_ZNK7Unk_Ray10GetHitBodyEv");
 void sub_0a6dec0(RigidBodyHandle*,const RigidBody*);
 void sub_076ea40(Unk_SsAction*,Unk_ProcessHandleRec*,U32,U32);
 extern float g_1121254;
-extern U64 g_1575678;
+extern U32 g_1575678;  // +0x1575678 [V] dword store in sub_00fb5d0
 extern U8 g_1575680[];
 void initPad115(void*) asm("_ZN16Unk_PlayerJoypadC1Ev");
 extern Unk_ScriptNativeRecord g_1575818[];

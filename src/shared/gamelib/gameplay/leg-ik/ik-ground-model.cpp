@@ -169,7 +169,7 @@ void sub_0966c20(Unk_IkGroundModel* model, const Unk_Vec4& start, const Unk_Vec4
     auto flat = _mm_blend_ps(end.m - start.m, zero, 10);
     auto forward = UnkV_NormalizeOr(flat, UnkV_Dot3(flat, flat), _mm_setr_ps(0, 0, 1, 0));
     auto side = _mm_blend_ps(Cross3(up, forward), zero, 8);
-    Unk_Mat44 frame = {{side, forward, up, _mm_blend_ps(start.m, _mm_set1_ps(1), 8)}};
+    Unk_Mat44 frame = {{forward, side, up, _mm_blend_ps(start.m, _mm_set1_ps(1), 8)}};
     model->m_worldToLocal = InvertGroundFrame(frame);
 
     bool firstHit = probes[0].field_30 >= 0.f;

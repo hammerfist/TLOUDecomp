@@ -2053,7 +2053,7 @@ void sub_040eb50(Unk_NetMenuEvent* e)
     case 6: e->value = int64_t(list->count) - 1; break;
     case 10: g_15dd9c0 = int(e->value); break;
     case 23: {
-        sub_03e6ad0(g_15d1a58, list->id);
+        sub_03e6ad0(&g_15d1a58, list->id);
         auto item = list->choices[e->m_64];
         if (item.alternate) {
             HandleControlClicked(g_158d680, 0x7d593924, 0);
@@ -2284,8 +2284,14 @@ void sub_0411170()
         {"|T| ",        9, 0x00c41eb3, 0x9c451af1, true},
         {"|T| ",        9, 0x8c850436, 0xd9ff5698, true}
     };
-    for (int i = 0; i < 13; ++i)
-        g_15dd7d8[i] = prompts[i];
+    for (int i = 0; i < 13; ++i) {
+        auto& dst = g_15dd7d8[i];
+        dst.button = prompts[i].button;
+        dst.index = prompts[i].index;
+        dst.id = prompts[i].id;
+        dst.label = prompts[i].label;
+        dst.enabled = prompts[i].enabled;
+    }
     const uint32_t ids[3][3] = {
         {0xbdb14168, 0xb530fe7b, 0x022b777d},
         {0x04333f76, 0xb530fe7b, 0x022b777d},

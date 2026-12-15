@@ -111,6 +111,10 @@ void sub_0acaf60(Unk_Obj180ca80* p, uint8_t* out)
 
 // @func 0x00acb130 sym=_GLOBAL__sub_I_tu_1262.cpp
 // Static initialiser: Unk_Obj180ca80::Unk_Obj180ca80() inlined on g_180ca80 [V].
-// UNMAPPED in our build: modern clang turns the all-zero stores into constant initialisation, so
-// no _GLOBAL__sub_I_ function is emitted (same as tu_1460.cpp).
 Unk_Obj180ca80 g_180ca80;
+
+// A compiler-only fence keeps the startup stores from folding into static data.
+static struct Unk_Initacb130
+{
+    Unk_Initacb130() { __atomic_signal_fence(__ATOMIC_RELEASE); }
+} s_retainStartup;

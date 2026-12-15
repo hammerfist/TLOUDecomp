@@ -4,7 +4,7 @@
 #include "unk/task-presentation.h"
 // Registration names at 0x64f330. TaskManager's inherited virtuals are
 // shared with TU851. Keep explicit vptr stores for the five derived types.
-static U32 g_1600810;
+U32 g_1600810;
 static float g_1600814;
 bool g_1600908;
 static Unk_TaskNode* node(Process* p) { return at<Unk_TaskNode*>(p,0xc8); }
@@ -126,7 +126,8 @@ static Unk_TypeRecord g_1600910;
 // @func 0x0064d800
 void* sub_064d800(void*,void* storage) {
     auto p=makeTask(storage,0x120,vt_14c8f10);
-    at<Unk_ProcessHandle>(p,0xf8)={};
+    at<Unk_ProcessHandle>(p,0xf8).m_pRec = nullptr;
+    at<Unk_ProcessHandle>(p,0xf8).m_id = 0;
     return p;
 }
 
@@ -309,7 +310,8 @@ float sub_064db90(Process*) { return 0.f; }
 I32 sub_064dbd0(Process* p,void* info) {
     I32 code=sub_0654080(p,info);
     if (code>0) return code;
-    g_164a9d8={p->m_pHandle,p->field_8c,0};
+    g_164a9d8.m_pRec=p?p->m_pHandle:nullptr;
+    g_164a9d8.m_id=p?p->field_8c:0;
     return 0;
 }
 

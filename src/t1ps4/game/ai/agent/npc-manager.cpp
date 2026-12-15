@@ -60,7 +60,7 @@ template<class R,class... Args> static R mgrCall(void* p,int offset,Args... args
 }
 static U8* limbo(Unk_NpcManager* m,I32 i)
 {
-    return (U8*)m+0x550+i*0x270;
+    return (U8*)m+0x550+I64(i)*0x270;
 }
 static I32 numLimbo(Unk_NpcManager* m)
 {
@@ -498,7 +498,8 @@ void sub_00c9ef0(Unk_NpcManager* m,bool enabled,float seconds)
 bool sub_00c9f30(Unk_NpcManager* m)
 {
     auto& count = mgrAt<I32>(m,4);
-    count = count>0 ? 1 : count+1;
+    if (count > 0) return false;
+    ++count;
     return true;
 }
 
@@ -855,8 +856,10 @@ bool sub_00d10e0(Unk_NpcManager* m,Character* n,U32 id,Process* target,const Unk
     rec.flags = 1 | (flag<<1) | ((pos!=nullptr)<<2) | ((details!=nullptr)<<3);
     if (details)
         __builtin_memcpy(rec.data,details,24);
-    if (n)
-        return ApplyAwarenessRecord(m,n,&rec);
+    if (n) {
+        ApplyAwarenessRecord(m,n,&rec);
+        return true;
+    }
     auto entry = findLimbo(m,id);
     if (!entry)
         return false;
@@ -1423,26 +1426,35 @@ static void initLimbo109(U8* r)
     mgrAt<U64>(r,0x40) = 0;
     zoneInit109(r+0x50);
     mgrAt<U64>(r,0xe8) = 0;
-    mgrAt<U64>(r,0xf0) = 0;
+    mgrAt<U32>(r,0xf0) = 0;
     frameInit109(r+0x100);
     mgrAt<U64>(r,0x160) = 0;
     mgrAt<U32>(r,0x168) = 0;
     for (int i=0; i<4; ++i)
         r[0x1a0+i*0x40] &= ~1;
 }
+inline void* operator new(size_t,void* p) noexcept {return p;}
+
+template<bool construct = false>
 static void copyLimbo109(U8* dst,const U8* src)
 {
     if (dst==src)
         return;
-    __builtin_memcpy(dst,src,13);
+    __builtin_memcpy(dst,src,construct ? 16 : 13);
     mgrAt<U32>(dst,0x10) = mgrAt<U32>(src,0x10);
     __builtin_memcpy(dst+0x20,src+0x20,0x28);
     mgrAt<U32>(dst,0x50) = mgrAt<U32>(src,0x50);
-    __builtin_memcpy(dst+0x58,src+0x58,0x14);
-    mgrAt<BoundFrame>(dst,0x70) = mgrAt<BoundFrame>(src,0x70);
+    __builtin_memcpy(dst+0x58,src+0x58,construct ? 0x18 : 0x14);
+    if (construct)
+        new(dst+0x70) BoundFrame(mgrAt<BoundFrame>(src,0x70));
+    else
+        mgrAt<BoundFrame>(dst,0x70) = mgrAt<BoundFrame>(src,0x70);
     mgrAt<U64>(dst,0xd0) = mgrAt<U64>(src,0xd0);
     __builtin_memcpy(dst+0xe0,src+0xe0,0x18);
-    mgrAt<BoundFrame>(dst,0x100) = mgrAt<BoundFrame>(src,0x100);
+    if (construct)
+        new(dst+0x100) BoundFrame(mgrAt<BoundFrame>(src,0x100));
+    else
+        mgrAt<BoundFrame>(dst,0x100) = mgrAt<BoundFrame>(src,0x100);
     __builtin_memcpy(dst+0x160,src+0x160,12);
     for (int i=0; i<4; ++i)
         __builtin_memcpy(dst+0x170+i*0x40,src+0x170+i*0x40,0x31);
@@ -3244,7 +3256,7 @@ void sub_00ce630(Unk_NpcManager* m)
 bool RestoreFromLimbo(Unk_NpcManager* m,I32 index,const Locator* loc,Process** out)
 {
     alignas(16) U8 record[0x270] = {};
-    copyLimbo109(record,limbo(m,index));
+    copyLimbo109<true>(record,limbo(m,index));
     RECON_ASSERT(out,"ppOutProc",MANAGER_FILE,"RestoreFromLimbo",0x1178);
     validateLimbo109(record,"RestoreFromLimbo",0x1179);
     *out = nullptr;
@@ -3256,7 +3268,8 @@ bool RestoreFromLimbo(Unk_NpcManager* m,I32 index,const Locator* loc,Process** o
     }
     RemoveLimboRecord(m,index);
     if (sub_0a7a3d0(&g_1769bb0,userId)) {
-        RECON_ASSERT(false,"false",MANAGER_FILE,"RestoreFromLimbo",0x1195);
+        RECON_ASSERTF(false,"false",MANAGER_FILE,"RestoreFromLimbo",0x1195,
+                      "NpcManagerNoProcessDereference::RestoreFromLimbo: trying to restore NPC '%s' that already exists!","");
         return true;
     }
     auto spawner = sub_07a0730(Unk_GetLevelMgr(),mgrAt<U32>(record,0));

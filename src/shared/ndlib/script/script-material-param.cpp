@@ -25,7 +25,7 @@ const void *LookupPointer(uint32_t sid);   // 0x0bc4c30
 
 void sub_0b63ae0(void *p);                 // 0x0b63ae0 called on patched object + 0x20; role UNRESOLVED
 
-extern int32_t            g_numMaterialPatches;   // 0x1a7ee10 (name from assert text)
+int32_t                   g_numMaterialPatches;   // 0x1a7ee10 (name from assert text)
 extern Unk_MaterialPatch  g_1a7c610[0x100];      // 0x1a7c610 patch queue
 extern Unk_SpinLock       g_181e670;             // 0x181e670 lock taken around the node lists;
                                                  // owner UNRESOLVED (render material code)

@@ -256,7 +256,7 @@ public:
     void sub_0649d50(Unk_TensionLevel level);
     void sub_0649e70();                           // per-frame update
     void sub_064a4b0();
-    void sub_064a670();
+    float sub_064a670();
     void sub_064a920(Unk_TensionLevel level, Unk_TensionLevel prev);   // this not read
     Unk_TensionLevel sub_064aa80(Unk_TensionLevel cur);                 // suggested level
     bool sub_064ab30();                           // this not read
@@ -570,15 +570,15 @@ void Unk_TensionMgr::sub_064a4b0()
 }
 
 // @func 0x0064a660
-void sub_064a660()
+float sub_064a660()
 {
-    g_16006c0.sub_064a670();
+    return g_16006c0.sub_064a670();
 }
 
 // @func 0x0064a670
 // Spring m_blendB toward 0 while g_1622210 +0x1c1d is clear and the level is below "Unaware",
 // else toward 1; constants g_1629fa8 +0x60 / +0x5c.
-void Unk_TensionMgr::sub_064a670()
+float Unk_TensionMgr::sub_064a670()
 {
     const float dt = GetProcessDeltaTime();
     const U8 flag = ((const U8*)&g_1622210)[0x1c1d];
@@ -611,6 +611,7 @@ void Unk_TensionMgr::sub_064a670()
     const float step = dt * (vel + k * diff);
     m_blendBVel.m_vel = decay * (vel - k * step);
     m_blendB = target + decay * (diff + step);
+    return m_blendB;
 }
 
 // @func 0x0064a820

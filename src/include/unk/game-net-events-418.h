@@ -20,7 +20,7 @@ void sub_03f6cc0(U8* mgr, const void* points);
 void sub_03f6d00(void* mgr, const void* times);
 void sub_03f6e50(void* mgr, const U16* flags);
 NdGameObject* sub_07eaa10(StringId32);
-bool sub_07e6480(NdGameObject*, Unk_NetPlayerTracker*);
+bool sub_07e6480(NdGameObject*, U64);
 void sub_03da7f0(NdGameObject*, U32);
 void sub_03da900(NdGameObject*, U32);
 void sub_03f74c0(void*, void*, NdGameObject*);

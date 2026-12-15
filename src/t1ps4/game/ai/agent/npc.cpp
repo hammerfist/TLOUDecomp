@@ -1,3 +1,4 @@
+#include <math.h>
 // TU 105, t1ps4/src/game/ai/agent/npc.cpp
 #include "unk/game-ai.h"
 #include "unk/facts.h"
@@ -991,9 +992,9 @@ float sub_00b9640(Character* n)
 }
 
 // @func 0x000ba300
-void sub_00ba300(Character* n,Process* target,const Unk_Vec4* pos,const void* arg,void* extra)
+float sub_00ba300(Character* n,Process* target,const Unk_Vec4* pos,const void* arg,void* extra)
 {
-    npcCall<void>(n,0xc78,target,pos,arg,extra);
+    return npcCall<float>(n,0xc78,target,pos,arg,extra);
 }
 
 // @func 0x000ba310
@@ -8327,7 +8328,7 @@ void sub_00b3560(Character* n)
     if (!cover && sub_00c81a0(sub_08688a0(nav)) && sub_086b7d0(nav) && sub_086b870(nav)<2.f)
         cover=sub_00c81a0(sub_08688a0(nav));
     Unk_Vec4 sine(_mm_setzero_ps());
-    if (auto params=npcCall<void*>(n,0xb80,0)) sine.m=_mm_set1_ps(__builtin_sinf(npcAt<float>(params,0x1a10)));
+    if (auto params=npcCall<void*>(n,0xb80,0)) sine.m=_mm_set1_ps(sinf(npcAt<float>(params,0x1a10)));
     if (cover && sub_06e02b0(n,cover,&from,&sine)) npcAt<U8>(reverse,0x5a)&=~1;
     else start(reverse,from,center);
     current=guid;
@@ -8363,7 +8364,7 @@ void sub_009af20(Character* n)
     };
     if (target && !(npcAt<U8>(target,0x1fd)&0x40)) {
         auto dir=aim();
-        float weight=UnkV_Dot3(forward,dir)[0]/__builtin_cosf(.34906585f);
+        float weight=UnkV_Dot3(forward,dir)[0]/cosf(.34906585f);
         if (!(weight>0)) weight=0;
         if (weight>1) weight=1;
         auto blend=[&](__m128 axis){return _mm_set1_ps(weight)*dir+_mm_set1_ps(1.f-weight)*axis;};

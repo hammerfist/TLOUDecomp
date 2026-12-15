@@ -42,7 +42,7 @@ void  operator delete(void* p);
 // External functions (signatures from the call sites; roles [I]).
 // ---------------------------------------------------------------------------
 class Character;                                     // player process (opaque here)
-Character* GetPlayer();                             // 0x49c630 [DB name]
+Character* GetPlayer(I32 index);                             // 0x49c630 [DB name]
 const U8*   sub_0a74fc0();                           // clock; +0x10 frame counter
 void* sub_07dcc00(Character* pObj);                 // anim control
 void* sub_09fa7a0(void* pAnimControl);
@@ -170,10 +170,10 @@ static const StringId32 kFaceLayer = 0xf574416b;
 
 // @func 0x00521540
 // Forwards a face state to the player's face controller (player +0x10f0) slot 7.
-// Caller sub_04d8a70.
-void sub_0521540(void* unused, StringId32 value)
+// sub_04d8a70 loads the index into edi at 0x4d8aba. It reaches GetPlayer unchanged.
+void sub_0521540(I32 index, StringId32 value)
 {
-    Unk_PlayerFace* pFace = UNK_AT(Unk_PlayerFace*, GetPlayer(), 0x10f0);
+    Unk_PlayerFace* pFace = UNK_AT(Unk_PlayerFace*, GetPlayer(index), 0x10f0);
     if (pFace)
         pFace->SetValue(value);
 }

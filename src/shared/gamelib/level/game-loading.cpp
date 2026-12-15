@@ -188,7 +188,7 @@ static Unk_GameLoadingLock g_1643db0; // 0x1643db0 install-speed lock
 int32_t          g_1643dd0;           // 0x1643dd0 suspend count
 uint64_t         g_1643dd8;           // 0x1643dd8 PlayGo language mask
 Unk_JobHandle*   g_1643de0;           // 0x1643de0 [N g_pCheckPlayGoStatus]
-static Unk_ChunkSet g_1643df0;        // 0x1643df0 UNRESOLVED (zeroed by the static initialiser)
+static Unk_ChunkSet g_1643df0 __attribute__((used));        // 0x1643df0 UNRESOLVED (zeroed by the static initialiser)
 int8_t           g_1643e00[100];      // 0x1643e00 locus of every chunk
 uint32_t         g_1643e64;           // 0x1643e64 to-do list count
 ScePlayGoToDo    g_1643e70[100];      // 0x1643e70 to-do list
@@ -1553,8 +1553,9 @@ int scePlayGoInitialize(Unk_PlayGoInit770*);
 int scePlayGoOpen(ScePlayGoHandle*,void*);
 int scePlayGoGetInstallSpeed(ScePlayGoHandle,int32_t*);
 }
-static void checkInit770(int err,int line) {
-    RECON_ASSERTF(err==0,"err == SCE_OK",s_file,"InitializePlayGo",line,"0x%x",err);
+static void checkInit770(int err,int line,const char* operation) {
+    RECON_ASSERTF(err==0,"err == SCE_OK",s_file,"InitializePlayGo",line,
+                  "%s failed: 0x%08X",operation,err);
 }
 
 // @func 0x00790030
@@ -1578,17 +1579,28 @@ void sub_0790030() {
     CreateThread(&attr,(Unk_ThreadEntry)CheckPlayGoStatus,nullptr);
     g_1643df0.m_bits[0]=g_1643df0.m_bits[1]=0;
     loadChunks770();
-    checkInit770(sceSysmoduleLoadModule(0x83),0x586);
-    checkInit770(scePlayGoInitialize(&init),0x589);
-    int err=scePlayGoOpen(&g_1643dac,nullptr);
+    int err=sceSysmoduleLoadModule(0x83);
+    RECON_ASSERTF(err==0,"err == SCE_OK",s_file,"InitializePlayGo",0x586,
+                  "sceSysmoduleLoadModule(SCE_SYSMODULE_PLAYGO) failed: 0x%08X",err);
+    err=scePlayGoInitialize(&init);
+    RECON_ASSERTF(err==0,"err == SCE_OK",s_file,"InitializePlayGo",0x589,
+                  "scePlayGoInitialize failed: 0x%08X",err);
+    err=scePlayGoOpen(&g_1643dac,nullptr);
     if ((uint32_t)err==0x80b20008) {
-        RECON_ASSERT(!UseArchives() || GameObj()[0x2e3e] || g_1b76710[0],"",s_file,"InitializePlayGo",0x59a);
-        g_1643dac=0;
-        return;
+        if (!UseArchives() || GameObj()[0x2e3e]) {
+            g_1643dac=0;
+            return;
+        }
+        if (!g_1b76710[0]) {
+            RECON_ASSERTF(false,"err == SCE_OK",s_file,"InitializePlayGo",0x59a,
+                          "scePlayGoOpen failed -- you forgot to add 'realuser' to your arguments.");
+            g_1643dac=0;
+            return;
+        }
     }
-    checkInit770(err,0x59e);
-    checkInit770(scePlayGoGetInstallSpeed(g_1643dac,&g_1520618),0x5a1);
-    checkInit770(scePlayGoGetLanguageMask(g_1643dac,&g_1643dd8),0x5a4);
+    checkInit770(err,0x59e,"scePlayGoOpen");
+    checkInit770(scePlayGoGetInstallSpeed(g_1643dac,&g_1520618),0x5a1,"scePlayGoGetInstallSpeed");
+    checkInit770(scePlayGoGetLanguageMask(g_1643dac,&g_1643dd8),0x5a4,"scePlayGoGetLanguageMask");
     int count=0;
     for(int i=99;i>=0;--i) {
         uint16_t id=i;

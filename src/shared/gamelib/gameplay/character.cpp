@@ -557,8 +557,8 @@ void Character::vf_340()
             if (*lock == 0 && __sync_bool_compare_and_swap(lock, 0, (U64)-1))
                 break;
             if (spins >= 0x2711) {
-                extern void Unk_ThreadSleepMs(U32 ms);   // Thread::SleepMs 0xc823f0
-                Unk_ThreadSleepMs(1);
+                extern void sub_0c823f0(U32 ms);   // Thread::SleepMs 0xc823f0
+                sub_0c823f0(1);
             }
             __builtin_ia32_pause();
         }
@@ -710,12 +710,11 @@ U64 Character::vf_470(U64 a1)
 }
 
 // @func 0x007bf8c0
-U64 Character::vf_710(U64 a1)
+void Character::vf_710(U64 a1)
 {
     Process* p = (Process*)a1;
     field_3f0.m_pRec = p ? p->m_pHandle : NULL;
     field_3f0.m_id = p ? p->field_8c : 0;
-    return 0;   // UNRESOLVED: void in the original
 }
 
 // @func 0x007bf8f0
@@ -1094,7 +1093,7 @@ void Character::vf_7a0()
 
 // @func 0x007c0720
 // vf_798: has a ragdoll.
-U32 Character::vf_798()
+bool Character::vf_798()
 {
     if (g_1525c90[1])
         return field_498 != NULL;
@@ -1370,19 +1369,17 @@ void Character::vf_648()
 }
 
 // @func 0x007c2260
-float Character::vf_770(U64 a1)
+void Character::vf_770(U64 a1)
 {
     memcpy(field_3bc, (const void*)a1, 16);
-    return 0.0f;   // UNRESOLVED: void in the original
 }
 
 // @func 0x007c2270
-U32 Character::vf_778(U64 a1)
+void Character::vf_778(U64 a1)
 {
     const float* p = (const float*)a1;
     field_3dc = p[4];
     memcpy(field_3cc, p, 16);
-    return 0;   // UNRESOLVED: void in the original
 }
 
 // @func 0x007c2290
@@ -1533,7 +1530,7 @@ float Character::vf_6e0()
 }
 
 // @func 0x007c2750
-U32 Character::vf_898(U64 a1)
+bool Character::vf_898(U64 a1)
 {
     if (a1 == 0)
         return 0;

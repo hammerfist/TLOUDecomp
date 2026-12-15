@@ -35,10 +35,10 @@ static BoundFrame playerFrame(void* snapshot) {
 }
 
 // @func 0x001b2df0
-void sub_01b2df0() { g_157dee0={}; g_151a150=kNoDeadline; }
+void sub_01b2df0() { g_157dee0.m_pRec=nullptr; g_157dee0.m_id=0; g_151a150=kNoDeadline; }
 
 // @func 0x001b2e20
-void sub_01b2e20() { g_157dee0={}; g_151a150=kNoDeadline; }
+void sub_01b2e20() { g_157dee0.m_pRec=nullptr; g_157dee0.m_id=0; g_151a150=kNoDeadline; }
 
 // @func 0x001b2e50
 void sub_01b2e50()

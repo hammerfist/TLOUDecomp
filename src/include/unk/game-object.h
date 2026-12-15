@@ -252,9 +252,9 @@ public:
     virtual bool vf_220();                                       // +0x220 0x00384d0
     virtual void vf_228();                                       // +0x228 0x07e7aa0
     virtual void vf_230();                                       // +0x230 0x07e0600 DisableAnimation
-    virtual U32 vf_238();                                        // +0x238 0x07e1110
+    virtual void vf_238();                                       // +0x238 0x07e1110
     virtual void vf_240();                                       // +0x240 0x07e1190
-    virtual U64 vf_248();                                        // +0x248 0x07e1250
+    virtual void vf_248();                                       // +0x248 0x07e1250
     virtual bool vf_250();                                       // +0x250 0x00384e0
     virtual U64 vf_258(U64 a1, U64 a2);                          // +0x258 0x07e13a0
     virtual U32 vf_260();                                        // +0x260 0x008c2b0
@@ -266,7 +266,7 @@ public:
     virtual void vf_290(struct Unk_MeshRes* pGeo);               // +0x290 0x0038510 (empty in the base); called with
                                                                  // a mesh being logged out (TU 318 0x27cc9f, opus-night)
     virtual void vf_298(U64 a1, U64 a2);                         // +0x298 0x07e44c0
-    virtual U64 vf_2a0(U64 a1, U64 a2, U64 a3, U64 a4);          // +0x2a0 0x07e4570
+    virtual void vf_2a0(U64 a1, U64 a2, U64 a3, U64 a4);         // +0x2a0 0x07e4570
     virtual void vf_2a8(float f1);                               // +0x2a8 0x0038520
     virtual void vf_2b0(U64 a1);                                 // +0x2b0 0x0038530
     virtual void vf_2b8(U64 a1);                                 // +0x2b8 0x0038540
@@ -302,7 +302,7 @@ public:
     virtual void vf_3a8();                                       // +0x3a8 0x07e51c0
     virtual U32 vf_3b0();                                        // +0x3b0 0x0038660
     virtual void vf_3b8(U64 a1);                                 // +0x3b8 0x07e62d0
-    virtual U64 vf_3c0(U64 a1, U64 a2);                          // +0x3c0 0x07eb190
+    virtual void vf_3c0(U64 a1, U64 a2);                         // +0x3c0 0x07eb190
     virtual void vf_3c8(U64 a1);                                 // +0x3c8 0x07eb240
     virtual U32 vf_3d0();                                        // +0x3d0 0x0038670
     virtual U32 vf_3d8();                                        // +0x3d8 0x0038680
@@ -519,7 +519,7 @@ public:
     virtual U32 vf_5e0(U64 a1, U64 a2);                          // +0x5e0 0x07a7560
     // --- slots introduced by NdDrawableObject (signatures: abi lower bounds over all overrides [I]) ---
     virtual U32 vf_648();                                        // +0x648 0x07a7880
-    virtual U32 vf_650(U64 a1, U64 a2);                          // +0x650 0x07a7540
+    virtual void* vf_650(U64 a1, U64 a2);                        // +0x650 0x07a7540
 
     NdDrawableObject();                                          // 0x7a7210 [N: DB name]
     Unk_SsAnimateSimple* GetAnimateCtrl(I32 index);              // 0x7a7800 [N: assert function name]
@@ -915,7 +915,7 @@ public:
     virtual float vf_6f8();                                      // +0x6f8 0x00495f0
     virtual float vf_700();                                      // +0x700 0x0049600
     virtual U32 vf_708();                                        // +0x708 0x07c2640
-    virtual U64 vf_710(U64 a1);                                  // +0x710 0x07bf8c0
+    virtual void vf_710(U64 a1);                                 // +0x710 0x07bf8c0
     virtual void* vf_718();                                      // +0x718 0x0049610 (returns 0); pointer result: tested and passed as rdi at 0x609fab / 0x624c92 (render-50; was U32)
     virtual U32 vf_720();                                        // +0x720 0x0049620
     virtual U32 vf_728();                                       // +0x728 0x0049630
@@ -927,12 +927,12 @@ public:
     virtual U32 vf_758();                                        // +0x758 0x00496b0
     virtual U32 vf_760();                                        // +0x760 0x00496c0
     virtual Unk_Vec4 vf_768();                                  // +0x768 0x00496d0
-    virtual float vf_770(U64 a1);                                // +0x770 0x07c2260
-    virtual U32 vf_778(U64 a1);                                  // +0x778 0x07c2270
+    virtual void vf_770(U64 a1);                                 // +0x770 0x07c2260
+    virtual void vf_778(U64 a1);                                 // +0x778 0x07c2270
     virtual U64 vf_780();                                        // +0x780 0x0095170
     virtual U64 vf_788();                                        // +0x788 0x0095180
     virtual U32 vf_790();                                        // +0x790 0x0049700
-    virtual U32 vf_798();                                        // +0x798 0x07c0720
+    virtual bool vf_798();                                       // +0x798 0x07c0720
     virtual void vf_7a0();                                       // +0x7a0 0x07c03f0
     virtual U32 vf_7a8();                                        // +0x7a8 0x0049710
     virtual U32 vf_7b0();                                        // +0x7b0 0x0049720
@@ -964,7 +964,7 @@ public:
     virtual U32 vf_880();                                        // +0x880 0x0049890
     virtual U32 vf_888();                                        // +0x888 0x00498a0
     virtual Unk_Vec4 vf_890();                                  // +0x890 0x00498b0
-    virtual U32 vf_898(U64 a1);                                  // +0x898 0x07c2750
+    virtual bool vf_898(U64 a1);                                 // +0x898 0x07c2750
     virtual bool vf_8a0();                                       // +0x8a0 0x00498c0
     virtual bool vf_8a8();                                       // +0x8a8 0x00498d0
     virtual float vf_8b0();                                      // +0x8b0 0x00498e0
@@ -1265,7 +1265,7 @@ public:
     virtual void vf_128();                                       // +0x128 0x07dbeb0
 
     ParticleMultiSpawner()   // inlined into the factory 0x7da7c0 [V]
-        : m_spawners(NULL), m_queryHandle(-1), pad_154(0), m_positions(NULL), m_prevHeights(NULL),
+        : m_particles(NULL), m_spawners(NULL), m_queryHandle(-1), pad_154(0), m_positions(NULL), m_prevHeights(NULL),
           m_states(NULL), m_count(0) {}
 
     // Fields (recon-obj-f, TU 816).  Names [I]; spawn-info keys are SIDs [V].  One effect per

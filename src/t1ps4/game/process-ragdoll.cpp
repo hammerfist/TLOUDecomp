@@ -335,7 +335,7 @@ void sub_00475e0(ProcessRagdoll* self, bool)
 #include <stdio.h>
 extern U8 g_1565d90[];
 class Unk_SpeakerSelector;
-void sub_001da70(void*, Character*, U32, U32, float, float);
+void sub_001da70(void*, U32, Character*, bool, float, float) __asm__("_ZN17NpcAndNearestAllyC2EjP9Characterbff");
 void sub_00173a0(void*, U32, Unk_SpeakerSelector*, const FactDictionary*, void*);
 bool sub_07c0820(Character*);
 
@@ -358,7 +358,7 @@ void ProcessRagdoll::vf_350()
         sub_0007480(&facts, &key);
         if (!Field53<bool>(this, 0x653)) {
             alignas(16) U8 selector[32];
-            sub_001da70(selector, nullptr, 0, 0, 10.f, 3.f);
+            sub_001da70(selector, 0, nullptr, false, 10.f, 3.f);
             sub_00173a0(g_1565d90, 0x3aa82c5f, (Unk_SpeakerSelector*)selector, &facts, nullptr);
         }
     }

@@ -74,7 +74,7 @@ U8 g_15ffd10[2 * 0x1d0] __attribute__((aligned(16)));
 
 // Cleared first by the static initialiser [V 0x6147b2]; written rip-relative, so internal.
 // Role UNRESOLVED.
-static uint32_t s_15ffd08;
+uint32_t g_15ffd08;
 
 // Record of the native player-teach-combo [V 0x61482a].
 Unk_ScriptNativeRecord g_16000b0;
@@ -484,14 +484,14 @@ void Unk_NdMessageManager::vf_30(void* ctx, Unk_NdMessage* pMsg)
 }
 
 // @func 0x006147a0 sym=_GLOBAL__sub_I_tu_0607.cpp
-// Static initialiser (init_array entry 0x1554c98): clears s_15ffd08, constructs both managers,
+// Static initialiser (init_array entry 0x1554c98): clears g_15ffd08, constructs both managers,
 // registers the empty sub_0613390 with __cxa_atexit and registers the native.  INFERRED: the
 // original defines the managers as objects; the placement form keeps game-net.h's U8[].
 static struct Unk_T0607Init
 {
     Unk_T0607Init()
     {
-        s_15ffd08 = 0;
+        g_15ffd08 = 0;
         new (g_15ffd10) Unk_14c7a58;
         new (g_15ffd10 + 0x1d0) Unk_14c7a58;
         __cxa_atexit(sub_0613390, NULL, g_1520448);

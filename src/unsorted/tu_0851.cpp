@@ -492,7 +492,12 @@ NdTaskManager::ErrorState::~ErrorState() {}
 // @func 0x008394b0
 void sub_08394b0()
 {
-    g_164a9c8 = g_164a9d8 = g_164a9e8 = {};
+    g_164a9c8.m_pRec = nullptr;
+    g_164a9c8.m_id = 0;
+    g_164a9d8.m_pRec = nullptr;
+    g_164a9d8.m_id = 0;
+    g_164a9e8.m_pRec = nullptr;
+    g_164a9e8.m_id = 0;
     g_164aa04 = g_164aa08 = 0;
     const char* name = "NdTaskManager";
     U32 id = StringToStringId(name, true);

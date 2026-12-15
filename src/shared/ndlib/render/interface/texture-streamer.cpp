@@ -64,8 +64,12 @@ struct Unk_StreamerPlotRing : Unk_FloatRing {
 
 static Unk_StreamerPlotRect s_plotRects[4];     // 0x1936a10, stride 0x9c [V]
 static Unk_StreamerPlotRing s_plotRings[4];     // 0x1936c80, stride 0x20 [V]
-static uint64_t s_readTsc[10];                  // 0x1936d00 [V] rdtsc per frame slot [I]
-static uint64_t s_readBytes[10];                // 0x1936d50 [V] bytes per frame slot [I]
+// [V] Adjacent ten-slot series at 0x1936d00 and 0x1936d50. The
+// second starts 80 bytes after the first, without alignment padding.
+// [I] Grouping into one array preserves that spacing in both builds.
+static uint64_t s_readStats[2][10];
+static auto& s_readTsc = s_readStats[0];
+static auto& s_readBytes = s_readStats[1];
 static float    s_plotSamples[4][0x78];         // 0x1936da0 [V] ring storage
 static uint64_t s_maxEverMib;                   // 0x1937520 [V]
 

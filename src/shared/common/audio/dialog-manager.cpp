@@ -1206,7 +1206,7 @@ int sub_0018370(void) {
     g_001565d98.field_3c = 0;
     g_001565d98.field_40 = 0;
     memset(&g_001565d98, 0, 0x10);
-    memset(reinterpret_cast<uint8_t *>(&g_001565d98) + 0x58, 0, 0x30);
+    memset(reinterpret_cast<uint8_t *>(&g_001565d98) + 0x58, 0, 0x20);
     g_001565d98.field_118[0] = 0xff;
     g_001565d98.field_118[2] = 0xff;
     g_001565d98.field_118[4] = 0xff;

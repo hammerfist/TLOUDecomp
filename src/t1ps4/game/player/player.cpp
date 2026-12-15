@@ -2419,9 +2419,10 @@ void sub_04b3850() {}
 void sub_04b3860() {}
 
 // @func 0x049e4e0
-I32 sub_049e4e0(Character* p)
+U32 sub_049e4e0(Character* p, U64 a1, U64 a2)
 {
-    I32 result = sub_0468ee0(p);
+    // 0x49e4ed forwards both incoming arguments to the base implementation.
+    U32 result = sub_0468ee0(p, a1, a2);
     auto* draw = static_cast<IDrawControl*>(sub_07e0050(p));
     if (draw && !at<U32>(&g_156aad0, 0x18) && !Unk_NetIsNetGame() && sub_049e590(p) &&
         sub_07a0260(at<const Unk_LevelMgr*>(&g_1524a70, 0x48), 0x402472ac)) {
@@ -2994,8 +2995,10 @@ void sub_04b38c0()
     g_15e1960 = 300;
     g_15e1964 = 300;
     g_15e1968 = 0x78d9050b;
-    g_15e19a0[0] = {};
-    g_15e19a0[1] = {};
+    for (auto& handle : g_15e19a0) {
+        handle.m_pRec = nullptr;
+        handle.m_id = 0;
+    }
     sub_09ada40(&g_15e19d6, "player", sub_049c530, NULL, true);
     registerType(reinterpret_cast<Unk_TypeRecord*>(g_15e19e0), "Player", "PlayerBase",
                  sub_049c8e0, 0x27d000);

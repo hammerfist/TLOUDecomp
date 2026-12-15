@@ -195,7 +195,7 @@ bool sub_04c6ee0(Character* p) { return sub_0a802a0(p,&g_15ea948); }
 Unk_PushCtrl::~Unk_PushCtrl() {}
 
 // @func 0x004c6fd0
-Process* Unk_PushCtrl::vf_e0() { return resolve(other); }
+bool Unk_PushCtrl::vf_e0() { return resolve(other) != nullptr; }
 // @func 0x004c7060
 void Unk_PushCtrl::vf_e8(Process* p) { save(other,p); }
 // @func 0x004c7090
@@ -366,7 +366,8 @@ void Unk_PushState::Enter()
     U64 settings = swim ? 0x200000258ull : 0x20000012cull;
     void* camera = swim ? &g_158afd0 : &g_158a780;
     sub_028c780(at<U32>(p,0x27d4),&camera,0,&settings,swim ? NULL : params);
-    at<U64>(p,0x1268) = at<U64>(p,0x1270) = 0;
+    at<U64>(p,0x1268) = 0;
+    at<U32>(p,0x1270) = 0;
     at<U8>(p,0x1278) = g_115ae20;
     at<I32>(p,0x127c) = -1;
     at<bool>(p,0x1260) = false;

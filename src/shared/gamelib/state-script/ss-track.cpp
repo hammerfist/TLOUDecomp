@@ -107,7 +107,7 @@ Unk_SsTrackInstance::Unk_SsTrackInstance()
 {
     m_next = NULL;
     m_prev = NULL;
-    m_pGroupDef = NULL;
+    // The constructor skips +0x10. Init binds the group later.
     m_pTrackDef = NULL;
     m_pc = -2;
     m_foreachInGroupNesting = 0;

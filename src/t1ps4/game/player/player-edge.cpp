@@ -1153,6 +1153,7 @@ void sub_0452ca0(MoveActionController* c)
 {
     field<bool>(c, 0x4cc) = true;
     field<float>(c, 0x4c4) = 0;
+    field<float>(c, 0x4c8) = 0;
     field<float>(animData(c), 0x84) = field<float>(c, 0x4c4);
 }
 
@@ -1322,13 +1323,14 @@ bool sub_0453600(MoveActionController* c, const Unk_FeatureEdgeRef* edge)
 // @func 0x000453630
 void sub_0453630(MoveActionController* c, const Unk_FeatureEdgeRef* edge)
 {
-    field<Edge>(c, 0x4a0) = Edge(edge->m_handle.ToBody(), edge->m_pSrcEdge);
+    RigidBody* body = edge->m_handle.ToBody();
+    new (&field<Edge>(c, 0x4a0)) Edge(body, edge->m_pSrcEdge);
 }
 
 // @func 0x000453660
 void sub_0453660(MoveActionController* c)
 {
-    field<Edge>(c, 0x4a0) = Edge(nullptr, nullptr);
+    new (&field<Edge>(c, 0x4a0)) Edge(nullptr, nullptr);
 }
 
 // @func 0x000453670
@@ -1661,7 +1663,10 @@ void sub_0454d00(MoveActionController* c)
     }
     auto rot = field<BoundFrame>(c->m_pOwner, 0xd0).GetLocatorWs().m_rot;
     auto pos = field<BoundFrame>(c->m_pOwner, 0xd0).GetLocatorWs().m_pos;
-    start.m = _mm_sub_ps(_mm_add_ps(pos.m, _mm_setr_ps(0, 1, 0, 1)), scale(forward(rot.m), 0.2f));
+    auto x = UnkV_Splat0(rot.m), y = UnkV_Splat1(rot.m), z = UnkV_Splat2(rot.m), w = UnkV_Splat3(rot.m);
+    auto axis = _mm_unpackhi_ps(_mm_unpackhi_ps(x*z+w*y, _mm_setzero_ps()-(x*x+y*y)), y*z-w*x);
+    auto front = axis+axis+_mm_setr_ps(0, 0, 1, 0);
+    start.m = _mm_sub_ps(_mm_add_ps(pos.m, _mm_setr_ps(0, 1, 0, 1)), scale(front, 0.2f));
     dir.m = _mm_setr_ps(0, 1.5f, 0, 1.5f);
     field<float>(c, 0xe00) = 0.1f;
     sub_0936fc0(job, 1, 1, 0, 7, nullptr, 0);

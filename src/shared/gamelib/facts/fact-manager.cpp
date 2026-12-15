@@ -67,7 +67,7 @@ struct FactManagerPriv
     U32              field_638;             // +0x638 [V] printed as 'single-frame mem high water'
     U32              field_63c;
     I64              field_640;             // +0x640 [V] set to -1 by Init
-    bool             m_initialized;         // +0x648 [N 's_priv.m_initialized']
+    U8               m_initialized;         // +0x648 [N 's_priv.m_initialized']
 };
 static FactManagerPriv s_priv;
 

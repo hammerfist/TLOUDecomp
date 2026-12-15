@@ -177,6 +177,25 @@ void sub_0229fa0(Unk_SearchKnowledge* pSk, const Unk_SkCommand* pCmd)
     }
 }
 
+static inline void Sk_CopyCommand(Unk_SkCommand& dst, const Unk_SkCommand* pCmd)
+{
+    // The first eight bytes are copied together. Later gaps are untouched.
+    dst.field_00 = pCmd->field_00;
+    __builtin_memmove(dst.pad_01, pCmd->pad_01, sizeof(dst.pad_01));
+    dst.field_04 = pCmd->field_04;
+    dst.field_08 = pCmd->field_08;
+    dst.field_0c = pCmd->field_0c;
+    dst.field_10 = pCmd->field_10;
+    dst.field_18 = pCmd->field_18;
+    dst.field_28 = pCmd->field_28;
+    dst.field_20 = pCmd->field_20;
+    dst.field_30 = pCmd->field_30;
+    dst.field_34 = pCmd->field_34;
+    dst.field_40 = pCmd->field_40;
+    dst.field_50 = pCmd->field_50;
+    dst.field_60 = pCmd->field_60;
+}
+
 // @func 0x0022a120
 // Adds a command to the front of the 4-entry history.
 void sub_022a120(Unk_SearchKnowledge* pSk, const Unk_SkCommand* pCmd)
@@ -187,14 +206,14 @@ void sub_022a120(Unk_SearchKnowledge* pSk, const Unk_SkCommand* pCmd)
         n = 4;
     Sk_NumHistory(pSk) = n;
     for (I32 i = n - 2; i >= 0; i--)
-        pHistory[i + 1] = pHistory[i];
-    pHistory[0] = *pCmd;
+        Sk_CopyCommand(pHistory[i + 1], &pHistory[i]);
+    Sk_CopyCommand(pHistory[0], pCmd);
 }
 
 // @func 0x0022a2d0
 void sub_022a2d0(Unk_SearchKnowledge* pSk, const Unk_SkCommand* pCmd)
 {
-    Sk_Current(pSk) = *pCmd;
+    Sk_CopyCommand(Sk_Current(pSk), pCmd);
     Sk_Current(pSk).field_00 = 0;
 }
 

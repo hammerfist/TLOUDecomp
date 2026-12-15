@@ -289,7 +289,7 @@ struct Mt_EffectRecord                       // 0x18 bytes [V 0xafef10 stride]
 };
 struct Mt_Table
 {
-    bool                       m_ownsEntries;    // +0x00
+    uint8_t                    m_ownsEntries;    // +0x00 raw ownership byte
     uint8_t                    pad_01;
     uint16_t                   m_numMaterials;   // +0x02 (assert text 'm_numMaterials')
     uint8_t                    pad_04[4];
@@ -466,7 +466,7 @@ void sub_0afe130(Unk_GeoBuildArgs* pArgs, Unk_GeoMaterialGroup* mats, uint32_t a
     Mt_Table* t = (Mt_Table*)pArgs;
     RECON_ASSERT(t->m_numMaterials == 0, "m_numMaterials == 0", s_file, "ConstructFromBoundMaterialTable", 0x16c);
     RECON_ASSERT(t->m_aMaterial == NULL, "m_aMaterial == NULL", s_file, "ConstructFromBoundMaterialTable", 0x16d);
-    t->m_ownsEntries = (bool)(uint8_t)a;
+    t->m_ownsEntries = (uint8_t)a;
     t->m_numMaterials = (uint16_t)mats->m_00;
     if (t->m_numMaterials)
         t->m_aMaterial = new Mt_Entry[t->m_numMaterials];

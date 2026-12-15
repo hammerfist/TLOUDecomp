@@ -28,6 +28,10 @@ const Unk_RenderCamera* sub_0ac48f0(Unk_CubeFaceCapture* p, const Unk_RenderCame
 // @func 0x00ac4940 sym=_GLOBAL__sub_I_tu_1256.cpp
 // Static initialiser [V]: m_face = -1 and the inline Unk_RenderCamera constructor on m_cam
 // (+0x260 = FLT_MAX, +0x264 = 0, the flag bytes, (1, 1, 0, 0) at +0x270, (-1, -1, 1, 1) at +0x288).
-// UNMAPPED in our build: modern clang turns these constant stores into constant initialisation, so
-// no _GLOBAL__sub_I_ function is emitted (same as tu_1262.cpp / tu_1460.cpp).
 Unk_CubeFaceCapture g_17aa770;
+
+// A compiler-only fence keeps the startup stores from folding into static data.
+static struct Unk_Initac4940
+{
+    Unk_Initac4940() { __atomic_signal_fence(__ATOMIC_RELEASE); }
+} s_retainStartup;

@@ -108,6 +108,7 @@ struct Unk_PickupAnimData
 {
     U8              pad_00[0x18];
     Unk_PickupSkel* field_18;   // +0x18 [V]
+    U8              pad_20[8];
     U8              field_28[0x48];   // +0x28 [V] joint set passed to sub_09f6ee0
     U8              field_70[0x10];   // +0x70 [V] passed by address
     U32             field_80;         // +0x80 [V]
@@ -116,6 +117,7 @@ struct Unk_PickupAnimData
     U8              pad_f8[0x140 - 0xf8];
     U8              field_140[1];     // +0x140 [V] passed by address
 };
+static_assert(__builtin_offsetof(Unk_PickupAnimData, field_140) == 0x140, "joint skip list");
 
 // Typed calls of spawn-info getter slots +0x08 / +0x18 / +0x20.
 static inline bool Unk_InfoGetBool(void* p, StringId32 key, const bool* pDef)
@@ -248,6 +250,9 @@ I32 ProcessPickup::vf_60(Unk_ProcessSpawnInfo* pInfo)
     return result;
 }
 
+struct Unk_Bounds1144;
+void sub_0a1f8d0(Unk_Bounds1144*, const Locator*, const Locator*, U32, I32, const Unk_Vec4*, const I16*);
+
 // @func 0x002d7d40
 // INFERRED: a1 is read through the spawn-info getter slot +0x08 (key 0x3a16ad41); without that
 // key the joints of the animation data are placed in world space and passed to sub_0a1f8d0.
@@ -283,7 +288,8 @@ U32 ProcessPickup::vf_5d0(U64 a1)
         pLocs[i].m_rot.m = UnkQ_Mul(loc.m_rot.m, q.m);
     }
     Unk_PickupAnimData* pAnim = (Unk_PickupAnimData*)field_158;
-    sub_0a1f8d0(pAnim->field_f0, &loc, pLocs, pAnim->field_80, pAnim->field_70, pAnim->field_140);
+    sub_0a1f8d0((Unk_Bounds1144*)pAnim->field_f0, &loc, pLocs, pJoints->m_count, pAnim->field_80,
+                 (const Unk_Vec4*)pAnim->field_70, (const I16*)pAnim->field_140);
     return 0;
 }
 

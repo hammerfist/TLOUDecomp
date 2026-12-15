@@ -517,18 +517,11 @@ bool sub_01d1560(Character* pNpc, const Unk_Vec4* pPos, StringId32 noiseId, I32 
 struct Unk_NoiseTimes
 {
     I32 a, b, c, d;
-    Unk_NoiseTimes(I32 a_, I32 b_, I32 c_, I32 d_) : a(a_), b(b_), c(c_), d(d_) {}
 };
-static Unk_NoiseTimes s_157dfd0(0, 150, 300, 300);
-static Unk_Vec4 s_157dfe0(_mm_set1_ps(4.0f));    // squared distance (2 m)
-static Unk_Vec4 s_157dff0(_mm_set1_ps(10.0f));   // age in seconds
-// Last four noises: position, w = time (frame / 300).  Start far away, at time 0.
-static Unk_Vec4 s_157e000[4] = {
-    Unk_Vec4(_mm_setr_ps(3.4028235e38f, 3.4028235e38f, 3.4028235e38f, 0.0f)),
-    Unk_Vec4(_mm_setr_ps(3.4028235e38f, 3.4028235e38f, 3.4028235e38f, 0.0f)),
-    Unk_Vec4(_mm_setr_ps(3.4028235e38f, 3.4028235e38f, 3.4028235e38f, 0.0f)),
-    Unk_Vec4(_mm_setr_ps(3.4028235e38f, 3.4028235e38f, 3.4028235e38f, 0.0f)),
-};
+Unk_NoiseTimes g_157dfd0;
+Unk_Vec4 g_157dfe0;
+Unk_Vec4 g_157dff0;
+Unk_Vec4 g_157e000[4];
 
 static inline bool Unk_AllLess(__m128 a, __m128 b)
 {
@@ -546,24 +539,40 @@ bool sub_01d18a0(StringId32 noiseId, const Unk_Vec4* pPos, Process* pSource, U8 
     cur = _mm_blend_ps(cur, _mm_set1_ps(t), 8);
 
     for (int i = 0; i < 4; i++) {
-        __m128 d = _mm_sub_ps(cur, s_157e000[i].m);
-        if (Unk_AllLess(UnkV_Splat3(d), s_157dff0.m) && Unk_AllLess(UnkV_Dot3(d, d), s_157dfe0.m))
+        __m128 d = _mm_sub_ps(cur, g_157e000[i].m);
+        if (Unk_AllLess(UnkV_Splat3(d), g_157dff0.m) && Unk_AllLess(UnkV_Dot3(d, d), g_157dfe0.m))
             return false;
     }
 
     U64 oldest = 0;
-    __m128 minT = UnkV_Splat3(s_157e000[0].m);
+    __m128 minT = UnkV_Splat3(g_157e000[0].m);
     for (U64 i = 1; i < 4; i++) {
-        __m128 ti = UnkV_Splat3(s_157e000[i].m);
+        __m128 ti = UnkV_Splat3(g_157e000[i].m);
         if (Unk_AllLess(ti, minT)) {
             oldest = i;
             minT = ti;
         }
     }
-    s_157e000[oldest] = Unk_Vec4(cur);
+    g_157e000[oldest] = Unk_Vec4(cur);
     sub_01d0bb0(noiseId, pPos, pSource, type, 1.0f);
     return true;
 }
 
 // @func 0x001d1ab0 sym=_GLOBAL__sub_I_noise.cpp
 // Static initialiser of the objects above (pointer slot 0x15547a0).
+
+static struct Unk_Init1d1ab0
+{
+    Unk_Init1d1ab0()
+    {
+        // Keep startup writes in this function on compilers that would
+        // otherwise fold the entire initializer into static storage.
+        __atomic_signal_fence(__ATOMIC_RELEASE);
+        g_157dfd0 = {0, 150, 300, 300};
+        // Positions start far away with a timestamp of zero.
+        for (auto& entry : g_157e000)
+            entry = Unk_Vec4(_mm_setr_ps(3.4028235e38f, 3.4028235e38f, 3.4028235e38f, 0.0f));
+        g_157dfe0 = Unk_Vec4(_mm_set1_ps(4.0f));   // squared distance (2 m)
+        g_157dff0 = Unk_Vec4(_mm_set1_ps(10.0f));  // age in seconds
+    }
+} s_init1d1ab0;

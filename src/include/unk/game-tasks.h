@@ -55,7 +55,7 @@ void  sub_0649b90();                         // 0x649b90 initialise the manager
 void  sub_0649d20(U32 level, bool skip);     // 0x649d20 force a level
 void  sub_0649d60();                         // 0x649d60 per-frame update + fact
 void  sub_064a4a0();                         // 0x64a4a0
-void  sub_064a660();                         // 0x64a660
+float sub_064a660();                         // 0x64a660
 I32*  sub_064a820(I32* pOut, U32 level);     // 0x64a820 frames since the level was active
 const float* sub_064a910();                  // 0x64a910 DC block 0x7076bb6a
 void  sub_064aa70();                         // 0x64aa70 empty

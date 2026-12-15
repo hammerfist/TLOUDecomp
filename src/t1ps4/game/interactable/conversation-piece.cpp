@@ -71,7 +71,8 @@ static inline bool Unk_IsConversationPiece(const Process* p)
 // INFERRED: interaction sphere (centre xyz, radius w) of pObj for the player {pRec, id}: the
 // definition's region offset rotated by the object's rotation, around the object's position or
 // the control's interaction position (vf_78), at the player's height when the definition says so.
-Unk_Vec4 sub_02e03d0(ConversationPiece* pObj, Unk_ProcessHandleRec* pRec, U32 id)
+// The caller passes the destination in rdi. The callee writes through it without returning it.
+void sub_02e03d0(Unk_Vec4* out, ConversationPiece* pObj, Unk_ProcessHandleRec* pRec, U32 id)
 {
     NdInteractControl* pCtrl = (NdInteractControl*)pObj->vf_1e8();
     const Unk_InteractDef* pDef = pCtrl->sub_07ac430();
@@ -89,7 +90,7 @@ Unk_Vec4 sub_02e03d0(ConversationPiece* pObj, Unk_ProcessHandleRec* pRec, U32 id
     }
     const __m128 offset = _mm_setr_ps(pDef->field_2c, pDef->field_30, pDef->field_34, pDef->field_30);
     const __m128 centre = _mm_add_ps(loc.m_pos.m, UnkQ_Rotate(loc.m_rot.m, offset));
-    return Unk_Vec4(_mm_blend_ps(centre, _mm_set1_ps(pDef->field_20), 8));
+    out->m = _mm_blend_ps(centre, _mm_set1_ps(pDef->field_20), 8);
 }
 
 // @func 0x002e0590
@@ -177,7 +178,8 @@ void ConversationPiece::sub_02e0880()
     for (I32 screen = 0; screen != 2; screen++) {
         const Unk_ProcessHandle h = g_1524a70.field_00->vf_68(screen);
         if (Unk_HandleProcess(h.m_pRec, h.m_id)) {
-            const Unk_Vec4 sphere = sub_02e03d0(this, h.m_pRec, h.m_id);
+            Unk_Vec4 sphere;
+            sub_02e03d0(&sphere, this, h.m_pRec, h.m_id);
             if (sub_02e0590(&sphere, h.m_pRec, h.m_id)) {
                 sub_07ace70(this, screen);
                 m_pInteractCtrl->vf_100(this, h.m_pRec, h.m_id);

@@ -16,6 +16,11 @@
 
 #include "unk/corelib-memory.h"
 
+// .bss counters owned by the sys-module registry and stacks.
+uint32_t g_numSysModuleConfigs;           // 0x1aa9f70
+uint32_t g_sysModuleStackSize;           // 0x1aaa020
+uint32_t g_persistentSysModuleStackSize; // 0x1aaa024
+
 static const char kThisFile[] =
     "c:/perforce/discbot02/t1ps4final-1.11/shared/src/corelib/memory/memory-ps4.cpp";
 

@@ -1,3 +1,4 @@
+#include <math.h>
 // TU 241, game/ai/joint-modifiers, 0x201b10..0x205910, 55 functions. pending4.
 #include "unk/ai-leg-241.h"
 
@@ -230,12 +231,12 @@ bool sub_0205360(void*,Inst* inst,V* out){
 V sub_0205450(void*,const V& a,const V& b,float,float t,float){
     float dot=UnkV_Dot3(a.m,b.m)[0];
     float angle=__builtin_acosf(dot<-1?-1:dot>1?1:dot);
-    float sine=__builtin_sinf(angle);
+    float sine=sinf(angle);
     if(sine<__FLT_MIN__){
         Vec blend=a.m*_mm_set1_ps(1-t)+b.m*_mm_set1_ps(t);
         return UnkV_Dot3(blend,blend)[0]>0?V(norm(blend)):b;
     }
-    return V((a.m*_mm_set1_ps(__builtin_sinf((1-t)*angle))+b.m*_mm_set1_ps(__builtin_sinf(t*angle)))/_mm_set1_ps(sine));
+    return V((a.m*_mm_set1_ps(sinf((1-t)*angle))+b.m*_mm_set1_ps(sinf(t*angle)))/_mm_set1_ps(sine));
 }
 
 
@@ -309,14 +310,14 @@ bool sub_02057a0(void* blender,Inst* inst,float* out){
         result=sub_0205910(blender);
         break;
     case 0x91eff8b1:case 0xb7e27e70:case 0x1dcb7e8d:case 0xe5dfb0f0:
-        if(auto n=resolve(blender,8)){
+        if(auto n=Unk_ProcessFromHandleNoMark(at<Unk_ProcessHandleRec*>(blender,8),at<U32>(blender,0x10))){
             if(auto control=at<void*>(n,0x610)){
                 if(auto modifier=slot<void*>(control,0x58))result=slot<float>(modifier,0x108);
             }
         }
         break;
     default:
-        result=(at<U32>(inst,0xf8)&0xe000000)?0.f:1.f;
+        result=(at<U32>(inst,0xf8)&0xe000000)?1.f:0.f;
     }
     *out=result;
     return true;
@@ -333,8 +334,8 @@ V sub_0201b10(const V& normal){
     if(!(len>1.e-5f))return V(up);
     float angle=__builtin_atan2f(__builtin_sqrtf((1-y)*.5f),__builtin_sqrtf((1+y)*.5f));
     if(angle>.3926990926f)angle=.3926990926f;
-    return V(up*_mm_set1_ps(__builtin_cosf(2*angle))+
-             _mm_setr_ps(normal.m[0],0,normal.m[2],0)*_mm_set1_ps(__builtin_sinf(2*angle)/len));
+    return V(up*_mm_set1_ps(cosf(2*angle))+
+             _mm_setr_ps(normal.m[0],0,normal.m[2],0)*_mm_set1_ps(sinf(2*angle)/len));
 }
 
 

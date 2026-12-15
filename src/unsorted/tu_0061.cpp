@@ -41,7 +41,7 @@ void sub_0033590(void*) __asm__("_ZN11Unk_1474d78C2Ev");
 void sub_0033770(void*) __asm__("_ZN11Unk_1474dd0C2Ev");
 void sub_0032dc0(void*) __asm__("_ZN11Unk_1474d20C2Ev");
 bool sub_0bebb00(const Unk_TypeRecord*,U32);
-void sub_006490e0(I32);
+void sub_06490e0(I32);
 void sub_03fdd00();
 void sub_03fdd10(void*,void*);
 Character* GetPlayer(I32);
@@ -283,7 +283,7 @@ void* sub_0057110()
 }
 
 // @func 0x00057150
-void sub_0057150() { sub_006490e0(2); }
+void sub_0057150() { sub_06490e0(2); }
 
 // @func 0x00057160
 bool sub_0057160(void* p) { return at<I32>(p,0x33e0)==0; }

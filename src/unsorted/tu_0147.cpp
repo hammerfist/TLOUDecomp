@@ -383,7 +383,7 @@ BehaviorSearchRegroup::RegroupDone::~RegroupDone() {}
 // Compiler-generated deleting destructor
 
 Unk_TypeRecord g_15776e0;
-static U32 g_15776d0[4];
+U32 g_15776d0[4];
 
 // @func 0x00119cf0 sym=_GLOBAL__sub_I_tu_0147.cpp
 static struct Unk_Init147 {

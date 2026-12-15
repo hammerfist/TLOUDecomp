@@ -1,0 +1,567 @@
+symbol,size,pointers,recipe,fields
+g_00108aed0,4,0,numeric,
+g_00108aed4,4,0,numeric,
+g_00108aee0,16,0,numeric,
+g_00108aef0,16,0,numeric,
+g_00108af00,16,0,numeric,
+g_00108af10,16,0,numeric,
+g_00108af20,16,0,numeric,
+g_00108af30,16,0,numeric,
+g_00108af40,16,0,numeric,
+g_00108af50,16,0,numeric,
+g_00108af60,16,0,fields,0:u32=2954625678 4:u32=2034972627 8:u32=2567606297 12:u32=2647362990
+g_00108af70,16,0,fields,0:u32=4103051513 4:u32=3823755157 8:u32=1990639887 12:u32=972138782
+g_00108af80,16,0,fields,0:u32=4031677774 4:u32=3878208034 8:u32=1919409336 12:u32=1026602153
+g_00108af90,16,0,fields,0:u32=4245529495 4:u32=3932939515 8:u32=2133129825 12:u32=812880496
+g_00108afa0,1,0,numeric,
+g_00108b5c0,64,0,numeric,
+g_108cd20,352,0,settings,
+g_108e120,4,0,numeric,
+g_108e124,12,0,string,
+g_10ac890,4,0,numeric,
+g_10ca330,16,0,fields,4:u32=1041695826 8:u32=17
+g_10ca620,32,0,fields,0:u32=1 4:u32=39887459 8:u32=571599099 12:u32=123455533 16:u32=4233863261
+g_10ca640,32,0,fields,0:u32=1 4:u32=39887459 8:u32=3001885336 12:u32=123455533 16:u32=4233863261
+g_10ca660,32,0,fields,4:u32=3326508845 8:u32=299427722 16:u32=354023997 20:u32=1466880581 24:u32=4233863261
+g_10ca680,32,0,fields,4:u32=3326508845 8:u32=299427722 16:u32=354023997 20:u32=1466880581
+g_10ca6a0,32,0,fields,4:u32=3326508845 8:u32=299427722 16:u32=354023997 20:u32=3789570218
+g_10ca6c0,32,0,fields,0:u32=1 4:u32=39887459 8:u32=299427722 12:u32=123455533 16:u32=354023997 20:u32=3613124937 24:u32=3280262510 28:u32=2761006124
+g_10ca700,32,0,fields,0:u32=831119074 12:u32=3320543837 16:u32=1 24:u32=1578306740 28:u32=2
+g_10ca840,32,0,fields,0:u32=856048278 12:u32=93085203 16:u32=1 24:u32=4167131215 28:u32=2
+g_10ca880,32,0,fields,4:u32=1794148734 8:u32=10 16:u32=2152903752 20:u32=11 28:u32=2922720597
+g_10ca940,32,0,fields,0:u32=1 4:u32=39887459 8:u32=3954130748 12:u32=123455533 16:u32=665374321
+g_10ca960,32,0,fields,0:u32=1 4:u32=39887459 8:u32=2387366110 12:u32=123455533 16:u32=665374321
+g_10ca980,32,0,fields,0:u32=1 4:u32=123455533 8:u32=299427722 12:u32=39887459 16:u32=354023997 20:u32=3613124937 24:u32=1522277960 28:u32=2901207735
+g_10cb27b,31,0,string,
+g_10cb29a,31,0,string,
+g_10cb2b9,33,0,string,
+g_10cb2da,36,0,string,
+g_10cb2fe,40,0,string,
+g_10cb326,45,0,string,
+g_10cb353,46,0,string,
+g_10cb381,39,0,string,
+g_10cb3a8,36,0,string,
+g_10cb3cc,39,0,string,
+g_10cb3f3,28,0,string,
+g_10cb40f,33,0,string,
+g_10cb430,28,0,string,
+g_10cb44c,40,0,string,
+g_10cbe10,48,0,fields,0:u32=1405 4:u32=2804330766 8:u32=3626034299 12:u32=1406 16:u32=3430388906 20:u32=619834923 24:u32=1404 28:u32=3430388906 32:u32=3898601715 36:u32=1407 40:u32=1429282910 44:u32=599319038
+g_10cc110,16,0,fields,0:f32=19 4:f32=5 8:f32=17 12:f32=8
+g_10cc260,64,0,atlas,
+g_10cc2a0,64,0,atlas,
+g_10cc3f0,192,0,numeric,
+g_10cc4b0,32,0,numeric,
+g_10d5f80,32,0,numeric,
+g_10d5fcd,13,0,string,
+g_10d7f18,21,0,string,
+g_10d7f2d,51,0,string,
+g_10efbb8,4,0,fields,0:f32=2e+01
+g_10efbbc,4,0,fields,0:f32=3.6e+04
+g_10fb538,4,0,fields,0:u32=939524096
+g_10fe8b0,16,0,fields,0:f32=1 4:f32=1 8:f32=1 12:f32=1
+g_10fe900,16,0,fields,0:f32=1 4:f32=1 8:f32=1 12:f32=1
+g_10fe9a0,8,0,fields,0:f32=1 4:f32=0.4
+g_110e2b0,164,0,phonemes,
+g_111cd80,20,0,fields,0:f32=1 4:f32=1 8:f32=1 12:f32=1 16:f32=1
+g_111ea60,16,0,fields,12:f32=1
+g_111eaa0,16,0,fields,12:f32=1
+g_111ed78,4,0,fields,0:f32=3e+02
+g_11200ec,2,0,fields,0:u16=32
+g_11200f3,2,0,fields,0:u16=10
+g_11200f5,2,0,fields,0:u16=45
+g_1120560,16,0,fields,8:u32=2139095039
+g_1120b90,16,0,fields,0:f32=1 4:f32=1 8:f32=1 12:f32=1
+g_1120ba0,16,0,fields,0:f32=1 4:f32=1 8:f32=1 12:f32=1
+g_1120bc0,16,0,fields,0:f32=1 4:f32=1 8:f32=1 12:f32=1
+g_1120ef0,16,0,fields,12:f32=1
+g_1120f70,16,0,fields,0:u32=2147483648 4:u32=2147483648 8:u32=2147483648
+g_1121080,32,0,fields,12:f32=1
+g_11210a0,16,0,fields,0:f32=0.5 4:f32=0.5 8:f32=0.5 12:f32=0.5
+g_11210b0,16,0,fields,0:u32=2139095039 4:u32=2139095039 8:u32=2139095039 12:u32=2139095039
+g_112120c,8,0,fields,0:f32=0.999 4:f32=1
+g_1121244,8,0,fields,0:u32=2139095039 4:f32=1
+g_1121254,4,0,fields,0:u32=2139095039
+g_1130100,16,0,fields,8:u32=1 12:u32=1
+g_11312f0,4,0,fields,0:f32=0.25
+g_113f750,512,0,packed_speed,
+g_114c413,28,0,string,
+g_114fb3f,65,0,string,
+g_114fb80,24,0,string,
+g_11519f0,16,0,fields,0:u32=305419896 4:u32=2557891634 8:u32=2882400136 12:u32=2309737967
+g_1151bc0,4096,0,blowfish,
+g_1152bc0,72,0,blowfish,
+g_1152d64,9,0,sender,
+g_1153221,29,0,string,
+g_1153281,25,0,string,
+g_115329a,30,0,string,
+g_11532b8,18,0,string,
+g_11532e2,32,0,string,
+g_115331c,28,0,string,
+g_1153356,25,0,string,
+g_1153383,26,0,string,
+g_11533b7,30,0,string,
+g_11533ef,28,0,string,
+g_1153421,31,0,string,
+g_1153440,27,0,string,
+g_115345b,30,0,string,
+g_11534c8,26,0,string,
+g_115351b,29,0,string,
+g_1153551,26,0,string,
+g_1153583,31,0,string,
+g_11535b8,31,0,string,
+g_1153615,27,0,string,
+g_1153630,31,0,string,
+g_1156a40,4,0,fields,0:u32=16777215
+g_115ae20,1,0,fields,0:u8=255
+g_115de80,4,0,zero,
+g_1167b88,315,0,string,
+g_1187858,48,0,fields,0:u32=24 4:f32=1.25 8:f32=0.5 12:u32=2 16:u32=26 20:u32=46 24:u32=12 28:u32=2 32:u32=20 36:u32=2 40:u32=4 44:u32=4
+g_118788c,40,0,fields,0:u32=4 4:u32=4 12:u32=20 16:u32=30 20:u32=42 24:f32=-4.23468 28:i32=-1 32:u32=4278190080 36:u32=4287399040
+g_118f330,4,0,fields,0:u32=33
+g_1194bc0,28,0,scale,
+g_11967f0,1024,0,crc,
+g_1196bf0,1024,0,crc,
+g_119bf98,8,0,zero,
+g_1495180,48,5,pointers,
+g_14960e0,184,23,pointers,
+g_1496510,48,6,pointers,
+g_1496540,56,7,pointers,
+g_14a58c0,4800,150,memory,
+g_14a6b80,4800,150,memory,
+g_14b1150,968,121,pointers,
+g_14b2530,16,2,pointers,
+g_14b2540,672,19,pointers,
+g_14c7830,168,7,category,
+g_14c8cb0,40,5,pointers,
+g_14d9d30,32,4,pointers,
+g_14db9e0,136,15,pointers,
+g_14dc490,24,3,pointers,
+g_14e08c0,24,3,pointers,
+g_14e4550,32,4,pointers,
+g_14e4570,32,3,pointers,
+g_14e4590,24,3,pointers,
+g_14e5b20,64,7,pointers,
+g_14e5b60,48,5,pointers,
+g_14e5b90,64,7,pointers,
+g_14e5bd0,48,5,pointers,
+g_14e5c00,48,6,pointers,
+g_14e7410,192,23,pointers,
+g_14e74d0,192,16,pointers,
+g_14e7890,384,41,pointers,
+g_14e80a0,64,8,pointers,
+g_14e8410,576,24,simulation,
+g_14e8790,40,5,pointers,
+g_14e94a0,80,10,pointers,
+g_14ee050,64,8,pointers,
+g_14ee090,992,41,render,
+g_14ee470,32,3,pointers,
+g_14ee490,3048,127,render,
+g_14ef350,4008,167,render,
+g_14f09c0,968,121,pointers,
+g_14f0dd0,1040,130,pointers,
+g_14f11e0,2096,131,render,
+g_14f1a10,1088,102,render,
+g_14f1f50,48,6,pointers,
+g_14f21f0,56,7,pointers,
+g_14f2ce0,216,27,pointers,
+g_14f4210,176,22,pointers,
+g_14f48b0,544,67,pointers,
+g_14f5150,16,1,pointers,
+g_14f5160,80,10,pointers,
+g_14f51b0,1016,127,pointers,
+g_14f55a8,8,1,pointers,
+g_14f55b0,64,7,pointers,
+g_14f55f0,32,4,pointers,
+g_14f5610,8,1,pointers,
+g_14f5618,8,1,pointers,
+g_14f5620,32,4,pointers,
+g_14f5640,16,1,pointers,
+g_14f5650,96,12,pointers,
+g_14f56b0,8,1,pointers,
+g_14f59f0,128,3,render,
+g_14f5a70,40,2,render,
+g_1512a10,8,1,pointers,
+g_1512a18,8,1,pointers,
+g_1512a38,8,1,pointers,
+g_001512a40,8,1,pointers,
+g_1512a58,8,1,pointers,
+g_1512a60,8,1,pointers,
+g_1512a68,8,1,pointers,
+g_1512a70,8,1,pointers,
+g_1512a80,8,1,pointers,
+g_1512a98,8,1,pointers,
+g_1512ac8,8,1,pointers,
+g_1512af0,8,1,pointers,
+g_1512b00,8,1,pointers,
+g_1512b08,8,1,pointers,
+g_1512b10,8,1,pointers,
+g_1512b18,8,1,pointers,
+g_1512b28,8,1,pointers,
+g_1512b40,8,1,pointers,
+g_1512b50,8,1,pointers,
+g_1512b58,8,1,pointers,
+g_1512b60,8,1,pointers,
+g_1512b78,8,1,pointers,
+g_1512b88,8,1,pointers,
+g_1512bd8,8,1,pointers,
+g_1512be0,8,1,pointers,
+g_1512be8,8,1,pointers,
+g_1512c00,8,1,pointers,
+g_1512c10,8,1,pointers,
+g_1512c18,8,1,pointers,
+g_1512d18,8,1,pointers,
+g_1512d20,8,1,pointers,
+g_1512d40,8,1,pointers,
+g_1512d48,8,1,pointers,
+g_1512d58,8,1,pointers,
+g_1512d60,8,1,pointers,
+g_1512d68,8,1,pointers,
+g_1512dd0,8,1,pointers,
+g_1512df0,8,1,pointers,
+g_1512e00,8,1,pointers,
+g_1512e98,8,1,pointers,
+g_1512ea8,8,1,pointers,
+g_1512ef8,8,1,pointers,
+g_1512f18,8,1,pointers,
+g_1512f20,8,1,pointers,
+g_1512f28,8,1,pointers,
+g_1512fd8,8,1,pointers,
+g_1518184,4,0,fields,0:f32=3
+g_15181c0,600,24,products,
+g_1518418,16,0,fields,0:u32=65535
+g_1518428,4,0,fields,0:f32=0.1
+g_151842c,4,0,fields,0:f32=0.4
+g_1518430,16,0,fields,0:f32=3 4:f32=1 8:f32=1
+g_1518440,16,0,fields,0:u32=4 8:f32=2.75e+03 12:f32=0.6666
+g_1518450,16,0,fields,0:u32=1 4:f32=1 8:f32=2547 12:f32=1.4
+g_1518460,16,0,fields,0:u32=1 4:f32=1 8:f32=1.95e+03 12:f32=3
+g_1518470,16,0,fields,4:f32=1 8:f32=2.5e+04 12:f32=1
+g_1518480,80,0,products,
+g_15184d0,44,0,products,
+g_0015184fc,16,1,fields,0:u32=1 12:u32=5
+g_151850c,4,0,fields,0:f32=4
+g_1518510,80,0,products,
+g_1518560,4,0,fields,0:f32=1
+g_1518564,4,0,fields,0:f32=1
+g_1518568,8,0,fields,0:f32=1
+g_1518570,464,2,products,
+g_1518740,464,2,products,
+g_1518910,464,2,products,
+g_1518ae0,464,2,products,
+g_1518cb0,464,2,products,
+g_1518e80,464,2,products,
+g_1519050,464,2,products,
+g_1519220,464,2,products,
+g_15193f0,464,2,products,
+g_15195c0,4,0,fields,0:i32=-1
+g_15195c4,4,0,fields,0:i32=-1
+g_15195c8,4,0,fields,0:i32=-1
+g_15195cc,4,0,fields,0:i32=-1
+g_15195d0,4,0,fields,0:i32=-1
+g_15195d4,4,0,fields,0:u32=8
+g_15195d8,4,0,fields,0:u32=10
+g_15195dc,8,0,fields,0:u32=1 4:f32=2
+g_15195e4,4,0,fields,0:u32=1
+g_15195e8,48,2,products,
+g_1519618,8,0,fields,0:u32=1
+g_1519620,592,73,pointers,
+g_1519870,112,6,products,
+g_15198e0,4,0,fields,0:u32=10
+g_15198e4,4,0,fields,0:u32=10
+g_15198e8,16,0,fields,0:u32=20 4:f32=5e+01 8:f32=3e+01
+g_1519a60,76,0,products,
+g_1519aac,4,0,fields,0:u32=1
+g_1519ab0,12,0,fields,0:u32=1 4:f32=3 8:f32=3
+g_1519abc,12,0,fields,0:u32=1 4:f32=3e+01 8:f32=5
+g_1519ac8,4,0,fields,0:u32=3
+g_1519acc,4,0,fields,0:f32=0.4
+g_1519ad0,4,0,fields,0:f32=0.3
+g_1519ad4,12,0,fields,0:f32=0.3 4:u32=1939128681
+g_1519ae0,320,0,products,
+g_1519c20,320,0,products,
+g_1519d60,320,0,products,
+g_1519ea0,320,0,products,
+g_1519fe0,308,0,products,
+g_151a114,4,0,fields,0:f32=1.0471976
+g_151a128,4,0,fields,0:f32=5
+g_151a12c,4,0,fields,0:f32=2
+g_151a130,8,0,fields,0:f32=5 4:f32=0.2
+g_151a138,24,0,memory,
+g_151a158,8,1,pointers,
+g_151a160,96,12,pointers,
+g_151a1c0,4,0,fields,0:f32=15
+g_151a1c4,4,0,fields,0:f32=0.9
+g_151a1c8,24,0,memory,
+g_151a218,216,3,memory,
+g_151a350,216,0,memory,
+g_151a428,4,0,fields,0:u32=1
+g_151a42c,4,0,fields,0:f32=1
+g_151a430,140,2,memory,
+g_151a4bc,4,0,fields,0:f32=8
+g_151a4c0,4,0,fields,0:f32=0.2
+g_151a4c4,12,0,fields,0:f32=1.5 4:i32=-1 8:u32=2
+g_151a4d0,4,0,fields,0:f32=0.8
+g_151a4d4,4,0,fields,0:f32=0.1
+g_151a4d8,4,0,fields,0:f32=1
+g_151a4dc,4,0,fields,0:f32=0.3
+g_151a4e0,16,0,fields,0:f32=1
+g_151a4f0,4800,150,memory,
+g_151b7b0,4,0,fields,0:f32=1
+g_151b7b4,4,0,fields,0:f32=1
+g_151b7b8,4,0,fields,0:f32=1
+g_151b7bc,4,0,fields,0:f32=2e+01
+g_151b7d4,4,0,fields,0:u32=1
+g_151b7d8,4,0,fields,0:f32=-384
+g_151b7dc,4,0,fields,0:f32=0.5
+g_151b7e0,4,0,fields,0:f32=515
+g_151b7e4,4,0,fields,0:f32=65
+g_151b7e8,4,0,fields,0:f32=2
+g_151b7ec,12,0,fields,0:i32=-1 4:i32=-1
+g_151b7f8,288,0,memory,
+g_151b918,128,0,memory,
+g_151b998,760,0,memory,
+g_151bc90,760,0,memory,
+g_151bf88,152,0,memory,
+g_151c020,4,0,fields,0:f32=-2
+g_151c024,12,0,fields,0:u32=1
+g_151c030,7040,1,pointers,
+g_151dbb0,48,2,pointers,
+g_151dbe0,24,0,memory,
+g_151dbf8,24,0,memory,
+g_151dc10,4,0,fields,0:f32=-2
+g_151dc14,4,0,fields,0:f32=1
+g_151dc18,4,0,fields,0:u32=1
+g_151dc1c,8,0,fields,0:i32=-1 4:f32=-1
+g_151dc24,8,0,fields,0:i32=-1 4:i32=-1
+g_151dc2c,4,0,fields,0:u32=7
+g_151dc30,6912,1,pointers,
+g_151f730,4,0,fields,0:u32=1
+g_151f734,248,0,simulation,
+g_151f82c,4,0,fields,0:u32=1
+g_151f838,4,0,fields,0:u32=1
+g_151f83c,4,0,fields,0:u32=5
+g_151f840,8,0,fields,0:u32=3
+g_1520050,120,1,pointers,
+g_15200c8,24,0,fields,8:i32=-1
+g_15200f0,308,0,simulation,
+g_1520224,4,0,fields,0:u32=1
+g_1520228,8,0,fields,0:f32=7 4:f32=1.2e+02
+g_1520230,1,0,fields,0:u8=1
+g_1520231,3,0,fields,0:u24=1
+g_1520234,12,0,fields,0:f32=1e+01
+g_1520260,4,0,fields,0:f32=0.1
+g_1520264,4,0,fields,0:u32=1
+g_1520268,4,0,fields,0:f32=8
+g_152026c,4,0,fields,0:f32=6
+g_1520270,4,0,fields,0:f32=0.45
+g_1520274,4,0,fields,0:f32=0.38
+g_1520278,4,0,fields,0:f32=0.5
+g_152027c,1,0,fields,0:u8=1
+g_152027f,5,0,fields,0:u32=4123168513 4:u8=60
+g_1520284,4,0,fields,0:i32=-1
+g_1520288,48,2,simulation,
+g_15202b8,4,0,fields,0:f32=0.1
+g_15202bc,4,0,fields,0:f32=0.05
+g_15202c0,28,0,simulation,
+g_15202dc,8,0,fields,0:f32=5 4:f32=4e+01
+g_15202e4,4,0,fields,0:f32=1.3
+g_15202e8,4,0,fields,0:f32=2.5
+g_15202ec,4,0,fields,0:f32=3e+01
+g_15202f0,4,0,fields,0:f32=2e+01
+g_15202f4,4,0,fields,0:u32=2139095039
+g_15202f8,4,0,fields,0:f32=1.5
+g_15202fc,5,0,fields,0:f32=1.9 4:u8=1
+g_1520301,7,0,fields,0:u32=1
+g_1520308,8,1,pointers,
+g_1520380,20,2,fields,16:u32=1
+g_1520394,4,0,fields,0:i32=-1
+g_1520398,8,1,pointers,
+g_1520400,20,2,fields,16:u32=257
+g_1520414,4,0,fields,0:u32=10
+g_1520418,4,0,fields,0:u32=20
+g_1520448,8,1,pointers,
+g_1520458,8,0,zero,
+g_1520460,16,0,fields,0:u32=10
+g_1520470,4,0,fields,0:u32=257
+g_1520474,44,0,simulation,
+g_15204a0,64,0,simulation,
+g_15204e0,4,0,fields,0:i32=-1
+g_15204e4,12,0,fields,0:f32=8 4:u32=1
+g_15204f8,4,0,fields,0:f32=1
+g_15204fc,4,0,fields,0:f32=1
+g_1520500,4,0,fields,0:u32=1
+g_1520504,36,0,simulation,
+g_1520528,4,0,fields,0:f32=-1
+g_152052c,4,0,fields,0:f32=0.8
+g_1520530,16,1,fields,0:u32=4
+g_1520540,8,0,fields,0:f32=1
+g_1520548,8,1,pointers,
+g_1520550,1,0,fields,0:u8=1
+g_1520551,3,0,fields,0:u24=1
+g_1520554,4,0,fields,0:i32=-1
+g_1520558,8,0,fields,0:f32=1.1 4:f32=6e+01
+g_1520560,48,1,settings,
+g_15205a8,40,2,settings,
+g_15205d0,4,0,fields,0:f32=2e+01
+g_15205d4,4,0,fields,0:i32=-1
+g_15205d8,8,1,pointers,
+g_15205e0,12,1,fields,8:f32=2e+01
+g_15205ec,8,0,fields,0:u32=1 4:u32=208
+g_1520618,4,0,fields,0:u32=1
+g_152061c,4,0,fields,0:u32=100
+g_1520620,72,4,settings,
+g_1520668,4,0,fields,0:u32=1
+g_152066c,4,0,fields,0:u32=1
+g_1520670,4,0,fields,0:u32=1
+g_1520674,4,0,fields,0:u32=1049135241
+g_1520678,8,0,fields,0:u32=1049135241
+g_1520680,40,2,settings,
+g_15206a8,4,0,fields,0:u32=1
+g_15206ac,4,0,fields,0:f32=0.3
+g_15206b0,4,0,fields,0:f32=0.18
+g_15206b4,4,0,fields,0:f32=0.4
+g_15206b8,4,0,fields,0:f32=3
+g_15206bc,4,0,fields,0:i32=-1
+g_15206c0,4,0,fields,0:u32=1
+g_15206c4,4,0,fields,0:f32=5
+g_15206c8,4,0,fields,0:f32=0.5
+g_15206cc,4,0,fields,0:f32=5
+g_15206d0,1,0,fields,0:u8=1
+g_15206d1,3,0,fields,0:u24=1
+g_15206d4,24,0,settings,
+g_15206f4,4,0,fields,0:f32=0.1
+g_15206f8,4,0,fields,0:f32=5
+g_15206fc,4,0,fields,0:u32=1
+g_1520710,4,0,fields,0:u32=1
+g_1520714,4,0,fields,0:u32=1
+g_1520720,8,1,pointers,
+g_1520728,40,1,settings,
+g_1520750,4,0,fields,0:u32=1
+g_1520754,76,0,settings,
+g_15207a0,192,0,settings,
+g_1520860,16,1,pointers,
+g_1520870,40,0,settings,
+g_1520898,4,0,fields,0:u32=10
+g_152089c,4,0,fields,0:f32=0.85
+g_15208a0,8,0,fields,0:f32=0.75
+g_15208a8,8,1,pointers,
+g_15208b0,4,0,fields,0:u32=1
+g_15208b4,4,0,fields,0:f32=4
+g_15208b8,12,0,fields,0:f32=2e+01 4:f32=3 8:f32=0.2
+g_15208c4,4,0,fields,0:f32=1
+g_15208c8,4,0,fields,0:f32=0.5
+g_15208cc,4,0,fields,0:f32=-1
+g_15208fc,4,0,fields,0:f32=0.03
+g_1520900,4,0,fields,0:f32=1e+01
+g_1520904,4,0,fields,0:f32=4e+01
+g_1520908,4,0,fields,0:f32=25
+g_152090c,4,0,fields,0:f32=8
+g_1520910,8,0,fields,0:f32=0.5
+g_1520918,8,1,pointers,
+g_1520920,12,1,fields,8:u32=1
+g_152092c,4,0,fields,0:f32=0.005
+g_1520930,80,0,settings,
+g_1520990,4,0,fields,0:u32=1032358025
+g_1520994,4,0,fields,0:f32=0.5
+g_1520998,4,0,fields,0:f32=0.1
+g_152099c,4,0,fields,0:f32=0.1
+g_15209a0,4,0,fields,0:f32=0.5
+g_15209a4,4,0,fields,0:f32=0.707
+g_15209a8,4,0,fields,0:f32=0.1
+g_15209ac,4,0,fields,0:f32=0.707
+g_15209b0,4,0,fields,0:f32=2
+g_15209b4,16,0,fields,0:u32=2139095039 4:u32=5 8:u32=50 12:f32=1e+01
+g_15209c4,36,0,settings,
+g_15209e8,8,0,fields,0:u32=24
+g_15209f0,8,1,pointers,
+g_15209f8,4,0,fields,0:f32=0.707
+g_15209fc,4,0,fields,0:f32=1
+g_1520a00,12,0,fields,0:f32=6 4:f32=1 8:f32=1
+g_1520a0c,4,0,fields,0:f32=3e+01
+g_1520a10,8,0,fields,0:u32=1 4:f32=1
+g_1520a18,84,0,settings,
+g_1520a6c,4,0,fields,0:u32=30
+g_1520a70,12,0,fields,0:u32=126 4:f32=0.05 8:u32=1
+g_1520aac,4,0,fields,0:f32=2e+01
+g_1520ab0,4,0,fields,0:f32=7
+g_1520ab4,4,0,fields,0:f32=25
+g_1520ab8,4,0,fields,0:f32=2e+01
+g_1520abc,4,0,fields,0:u32=1
+g_1520ac0,4,0,fields,0:f32=2.505
+g_1520ac4,1,0,fields,0:u8=1
+g_1520ac5,3,0,fields,0:u24=1
+g_1520ac8,8,0,fields,0:f32=1.75 4:f32=1
+g_1520b50,48,5,settings,
+g_1520b80,15424,5,settings,
+g_15247c0,40,5,settings,
+g_15247e8,64,5,settings,
+g_1524840,16,2,pointers,
+g_15248e0,8,1,pointers,
+g_15248e8,24,1,settings,
+g_1524a48,24,1,settings,
+g_1524a60,16,1,fields,0:u32=1
+g_1524a70,240,1,settings,
+g_1524c08,200,12,settings,
+g_1524cd0,64,6,settings,
+g_1524d10,328,7,settings,
+g_1525030,192,7,settings,
+g_15250f0,8,1,pointers,
+g_15250f8,8,1,pointers,
+g_1525100,4,0,fields,0:u32=1
+g_1525104,4,0,fields,0:f32=1.5
+g_1525108,16,1,fields,0:f32=1
+g_1525260,1936,0,defaults,
+g_15259f0,24,2,fields,0:u32=1
+g_1525c90,88,6,defaults,
+g_1525ce8,16,1,fields,0:u32=1
+g_1525cf8,104,12,fields,0:f32=3e+01
+g_1525d60,72,6,defaults,
+g_1525da8,24,0,defaults,
+g_1525dc0,24,0,defaults,
+g_1525dd8,48,3,defaults,
+g_1525e08,168,0,defaults,
+g_1525eb0,64,5,defaults,
+g_1525ef0,152,16,defaults,
+g_1525f88,40,1,defaults,
+g_1525ff0,88,10,fields,0:u32=1
+g_1526048,24,2,fields,0:f32=1e+01
+g_1526060,4,0,fields,0:i32=-1
+g_1526064,4,0,fields,0:u32=1
+g_1526068,4,0,fields,0:f32=1
+g_152606c,4,0,fields,0:f32=1
+g_1526070,4,0,fields,0:f32=1
+g_1526074,84,10,fields,0:i32=-1
+g_15260e8,56,3,fields,0:u32=5
+g_1526120,110,0,zero,
+g_1526191,4,0,zero,
+g_1526195,29,0,zero,
+g_1526220,120,14,defaults,
+g_1538320,96,11,fields,0:i32=-1
+g_1538450,8,0,zero,
+g_153bad8,80,9,fields,0:u32=17
+g_153bdd8,80,0,defaults,
+g_153be28,160,16,defaults,
+g_153d5e0,56,0,defaults,
+g_153d618,56,0,defaults,
+g_153d650,160,11,defaults,
+g_153d6f0,408,48,pointers,
+g_153d888,4,0,fields,0:u32=16807
+g_153d88c,60,7,fields,0:u32=2147483646
+g_153d900,24,0,defaults,
+g_153d918,8,1,pointers,
+g_153d920,4,0,fields,0:u32=1
+g_153d924,4,0,fields,0:u32=1
+g_153d928,8,0,defaults,
+g_153d930,24,0,defaults,
+g_153d948,8,1,pointers,
+g_153d958,120,0,defaults,
+g_153d9d0,32,0,defaults,
+g_153d9f0,48,0,defaults,
+g_153da20,8,1,pointers,
+g_153da28,8,0,fields,0:u32=1
+g_154b154,12,0,fields,0:u32=1
+g_1550120,48,0,defaults,
+g_1550968,4,0,fields,0:f32=0.05
+g_1555e18,24,1,defaults,
+g_1555e30,8,0,zero,

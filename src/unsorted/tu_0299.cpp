@@ -588,10 +588,18 @@ bool Unk_149a7c0::sub_0270990()
 }
 
 // @func 0x00270bf0 sym=_GLOBAL__sub_I_tu_0299.cpp
-U32 g_15882a8=0x0;
-U32 g_15882ac=0x96;
-U32 g_15882b0=0x12c;
-U32 g_15882b4=0x12c;
+U32 g_15882a8;
+U32 g_15882ac;
+U32 g_15882b0;
+U32 g_15882b4;
+static struct Unk_Init15882a8 {
+    Unk_Init15882a8() {
+        g_15882a8 = 0;
+        g_15882ac = 150;
+        g_15882b0 = 300;
+        g_15882b4 = 300;
+    }
+} s_init15882a8;
 Unk_SkillStateDesc g_15882b8(sub_026f660,"Enter",3);
 Unk_SkillStateDesc g_15882d0(sub_026f6a0,"Cover",3);
 Unk_SkillStateDesc g_15882e8(sub_026f6e0,"OpenCover",3);

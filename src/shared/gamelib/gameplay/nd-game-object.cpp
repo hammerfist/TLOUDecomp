@@ -48,7 +48,7 @@ static const char s_file[] =
 // as a U64 (field_270).
 void  sub_0883d70(void* pPoly, bool block);          // nav-mesh.cpp: block / unblock a poly [I]
 // sub_089a6e0, Unk_FindNavMeshParams, g_1520860 (nav-mesh-mgr.cpp): unk/nav.h.
-void  sub_0898520(U32* pList, U32 value);                 // child list head init
+void  sub_0898520(void* pList, const void* value);                 // child list head init
 Process* sub_0898540(U32* pList);                         // first child of the list (next at +0xa0)
 void  sub_078aff0(void* p) __asm__("_Z11sub_078aff0P20Unk_CatmullRomHandle");                               // catmull-rom.cpp: spline object ctor
 void  sub_0acd990(void* pDrawControl);                    // draw-control.cpp: destroy
@@ -928,7 +928,7 @@ extern U8 g_1524c08[];                                        // debug options (
 void  sub_09ff2d0(void* pPool, void* pAnimData, U32 a);       // anim-mgr.cpp [I]
 void  sub_09ff3b0(void* pPool, void* pAnimData, U32 a);       // anim-mgr.cpp [I]
 void  sub_09ff4a0(void* pPool, void* pAnimData);              // anim-mgr.cpp [I]
-U32   sub_0920650(void* pBody, U32 a);                        // composite-body.cpp [I]
+void  sub_0920650(struct Unk_CompositeBodyData* pBody, bool enable);                        // composite-body.cpp [I]
 void* sub_0bee120(U32 lookId);                                // look record (+4 skeleton name id) [I]
 void  sub_08453c0(void* p);                                   // destructor of the +0x180 object [I]
 void  sub_0764790(SsInstance* p);                             // ss-instance.cpp: destroy [I]
@@ -956,9 +956,7 @@ void sub_07e10a0(NdGameObject* pObj)
 
 // @func 0x007e1110
 // INFERRED: enable animation (counterpart of DisableAnimation, slot +0x230).
-// UNRESOLVED: the slot returns the tail call's value when there is a body (garbage
-// otherwise); 0 here.
-U32 NdGameObject::vf_238()
+void NdGameObject::vf_238()
 {
     sub_09c7650(field_158, 2);
     if (field_210)
@@ -967,8 +965,7 @@ U32 NdGameObject::vf_238()
     sub_09ff2d0(g_172ad80, field_158, 0);
     sub_09ff3b0(g_172ad80, field_158, 0);
     if (field_210)
-        return sub_0920650(field_210, 1);
-    return 0;
+        sub_0920650((Unk_CompositeBodyData*)field_210, true);
 }
 
 // @func 0x007e1190
@@ -1004,16 +1001,15 @@ void NdGameObject::vf_240()
 // @func 0x007e1250
 // INFERRED: unfreeze (flag 0x40000 -> m_flags 0x100000); re-enables animation (slot
 // +0x238) unless byte +2 of the anim data is set.
-U64 NdGameObject::vf_248()
+void NdGameObject::vf_248()
 {
     U32 f = field_144;
     if (f & 0x40000) {
         field_144 = f & 0xfffbffff;
         m_flags |= 0x100000;
     }
-    if (((U8*)field_158)[2])
-        return (U64)field_158;   // UNRESOLVED: rax at the ret is the anim-data pointer
-    return vf_238();
+    if (!((U8*)field_158)[2])
+        vf_238();
 }
 
 // @func 0x007e1290
@@ -1259,12 +1255,9 @@ void  sub_09f8c60(void* pAnimControl, StringId32 layer, U32 a, U32 b); // add la
 AnimLayer* sub_09f9c90(void* pAnimControl, StringId32 layer);               // [I]
 void* sub_09e1360(void* pLayer, U32 i);                                // [I]
 bool  sub_09d0780(void* p) __asm__("_Z11sub_09d0780PK22Unk_AnimSimpleInstance");                                            // [I]
-U64   sub_09b7080(void* p);                                            // [I]
-U64   sub_09e0ee0(void* pLayer, U64 a);                                // [I]
-U64   sub_09ce530(void* pLayer, U64 a);                                // [I]
 void  sub_0ad0930(void* pDrawControl, U32 flags);                      // draw-control.cpp set flags [I]
 void  sub_0ad09c0(void* pDrawControl, U32 flags);                      // draw-control.cpp clear flags [I]
-void  sub_07feed0(void* p, U32 a);                                     // [I]
+bool  sub_07feed0(void* p, U32 a);                                     // [I]
 extern U8 g_1647396[];                                                 // effect table [I]
 bool  sub_0804610(void* pTable, U32 id, const Unk_Vec4* pPos, U32 a, const void* pObj, float f); // spawn effect [I]
 void  sub_07fefa0(void* p, void* pLevel, NdGameObject* pObj);          // [I]
@@ -1384,12 +1377,14 @@ void NdGameObject::vf_2e0()
     U32 kind = *(U32*)(pLayer + 8);
     if (kind == 2) {
         if (sub_09fbd30(pLayer))
-            sub_09b7080(sub_09fbd30(pLayer));
+            ((const Unk_AnimStateInstance*)sub_09fbd30(pLayer))->sub_09b7080();
     } else if (kind == 1) {
         if (*(U32*)(pLayer + 0x84))
             sub_09d0780(sub_09e1360(pLayer, 0));
     }
 }
+
+bool sub_09e0ee0(const Unk_AnimSimpleLayer*, BoundFrame*);
 
 // @func 0x007e21c0
 // INFERRED: per-kind query of layer 0x7339d08c with an argument.  UNRESOLVED: returns the
@@ -1403,9 +1398,9 @@ void NdGameObject::vf_2f0(U64 a1)
         return;
     U32 kind = *(U32*)(pLayer + 8);
     if (kind == 2)
-        sub_09ce530(pLayer, a1);
+        sub_09ce530((const Unk_AnimStateLayer*)pLayer, (BoundFrame*)a1);
     else if (kind == 1)
-        sub_09e0ee0(pLayer, a1);
+        sub_09e0ee0((const Unk_AnimSimpleLayer*)pLayer, (BoundFrame*)a1);
 }
 
 // @func 0x007e2220
@@ -1488,16 +1483,15 @@ void* sub_07e29c0(NdGameObject* pObj)
 // @func 0x007e29d0
 // INFERRED: trigger `a` on the +0x2c8 object, or spawn effect (table g_1647396, id from
 // slot +0x460) at the object.
-void sub_07e29d0(NdGameObject* pObj, U32 a)
+bool sub_07e29d0(NdGameObject* pObj, U32 a)
 {
     if (pObj->field_2c8) {
-        sub_07feed0(pObj->field_2c8, a);
-        return;
+        return sub_07feed0(pObj->field_2c8, a);
     }
     U32 id = pObj->vf_460();
     Locator loc = pObj->m_boundFrame.GetLocatorWs();
     Unk_Vec4 pos = loc.m_pos;
-    sub_0804610(g_1647396, id, &pos, a, pObj, 0.0f);
+    return sub_0804610(g_1647396, id, &pos, a, pObj, 0.0f);
 }
 
 // @func 0x007e2a50
@@ -1715,7 +1709,9 @@ U32 sub_07e3ea0(NdGameObject* pObj, U8 index)
 // Shader-instance parameters (per mesh instance of the draw control)
 // ===========================================================================
 float sub_0afc9c0(void* pInst, U32 a, U32 b);                         // instance: float param [I]
-U64   sub_0afccf0(void* pInst, void* p, U32 a);                       // instance [I]
+struct Unk_FgInstance;
+struct Unk_Vec4f;
+bool sub_0afccf0(Unk_FgInstance* pInst, Unk_Vec4f* p, U32 a);
 void  AllocateShaderInstanceParams(void* pInst);                      // 0xafb640 [N: DB name]
 void  sub_0afc3d0(void* pInst, const Unk_Vec4* pA, const void* pB, const void* pC, U32 d); // instance [I]
 
@@ -1777,7 +1773,7 @@ U64 sub_07e4000(NdGameObject* pObj, void* p, U32 entry, U32 a)
         return 0;
     void* pInst = pDc->m_pEntries[entry].m_inst[0].m_pInst;
     if (pInst && sub_0afc910(pInst))
-        return sub_0afccf0(pDc->m_pEntries[entry].m_inst[0].m_pInst, p, a);
+        return sub_0afccf0((Unk_FgInstance*)pDc->m_pEntries[entry].m_inst[0].m_pInst, (Unk_Vec4f*)p, a);
     pObj->vf_640();
     return 0;
 }
@@ -1871,11 +1867,11 @@ void NdGameObject::vf_298(U64 a1, U64 a2)
 
 // @func 0x007e4570
 // INFERRED: set the three-vector parameter on every instance (sub_0afc3d0).
-U64 NdGameObject::vf_2a0(U64 a1, U64 a2, U64 a3, U64 a4)
+void NdGameObject::vf_2a0(U64 a1, U64 a2, U64 a3, U64 a4)
 {
     Unk_GoDrawControl* pDc = (Unk_GoDrawControl*)field_148;
     if (!pDc)
-        return 0;
+        return;
     I32 n = (I32)pDc->m_numEntries;
     for (I32 i = 0; i < n; i++) {
         Unk_GoMeshEntry* e = &pDc->m_pEntries[i];
@@ -1886,7 +1882,6 @@ U64 NdGameObject::vf_2a0(U64 a1, U64 a2, U64 a3, U64 a4)
             }
         }
     }
-    return 0;   // UNRESOLVED: no defined return value in the original
 }
 
 // @func 0x007e4650
@@ -1998,7 +1993,7 @@ U32   sub_08e4270();                                     // havok-base.cpp: allo
 void* sub_0933eb0(U32 id);                               // [I]
 void* sub_0933f00(U32 id);                               // [I]
 void  sub_091c500(void* pBody, U64 a);                   // composite-body.cpp [I]
-void  sub_0908d70(void* pRigidBody, U64 a);              // rigid body [I]
+bool  sub_0908d70(RigidBody* pRigidBody, U32 a);              // rigid body [I]
 void  sub_091dd60(void* pBody, U32 a);                   // composite-body.cpp [I]
 void  sub_0909670(void* pRigidBody, U32 a);              // rigid body [I]
 U32   sub_091e340(void* pBody, U32 id);                  // composite-body.cpp: body index by id [I]
@@ -2051,7 +2046,7 @@ void NdGameObject::vf_390(U64 a1)
         return;
     }
     if (void* rb = (void*)vf_388())
-        sub_0908d70(rb, (U32)a1);
+        sub_0908d70((RigidBody*)rb, (U32)a1);
 }
 
 // @func 0x007e5380
@@ -2212,7 +2207,9 @@ struct Unk_GoInfo
 };
 void  sub_0c04300(void* p, NdGameObject* pObj, U64 a);   // [I]
 bool  sub_0c04330(void* p, NdGameObject* pObj);          // [I]
-U64   sub_0c04390(void* p, NdGameObject* pObj, U64 a);   // [I]
+struct Unk_NetCtrlTarget;
+bool  sub_0c04390(void* p, NdGameObject* pObj, const Unk_NetCtrlTarget* a)
+    asm("_ZN17Unk_NetController11sub_0c04390EP12NdGameObjectPK17Unk_NetCtrlTarget");
 void  sub_0c04680(void* p, NdGameObject* pObj);          // [I]
 void  sub_0c049f0(void* p, NdGameObject* pObj);          // [I]
 void* sub_079ea80(void* pMap, StringId32 key);           // [I] tag lookup
@@ -2308,11 +2305,11 @@ bool sub_07e6460(NdGameObject* pObj)
 }
 
 // @func 0x007e6480
-U64 sub_07e6480(NdGameObject* pObj, U64 a)
+bool sub_07e6480(NdGameObject* pObj, U64 a)
 {
     if (!pObj->field_2e0)
-        return 0;
-    return sub_0c04390((void*)pObj->field_2e0, pObj, a);
+        return false;
+    return sub_0c04390((void*)pObj->field_2e0, pObj, reinterpret_cast<const Unk_NetCtrlTarget*>(a));
 }
 
 // @func 0x007e64b0
@@ -2387,7 +2384,7 @@ bool  sub_07650d0(void* pScriptInst, StringId32 key, I32* pOut);   // ss-instanc
 bool  sub_07652b0(void* pScriptInst, StringId32 key, U64* pOut);   // [I]
 bool  sub_0765430(void* pScriptInst, StringId32 key, float* pOut); // [I]
 bool  sub_0765640(void* pScriptInst, StringId32 key, I32* pOut);   // [I]
-U64   sub_0904440(void* pRigidBody);                      // [I]
+void  sub_0904440(struct Unk_RigidBodyData* pRigidBody);                      // [I]
 void  sub_0a7f140(Process* p);                            // process.cpp [I]
 void* sub_09fade0(void* pAnimControl);                    // [I]
 
@@ -2447,7 +2444,7 @@ void sub_07e7660(NdGameObject* pObj, Process* p)
         }
     }
     U32 h;
-    sub_0898520(&h, (U32)(U64)newHead);   // UNRESOLVED: helper takes the process pointer
+    sub_0898520(&h, newHead);
     pObj->field_280 = h;
 }
 
@@ -2628,7 +2625,7 @@ void NdGameObject::vf_5a0()
     U8* rb = (U8*)vf_388();
     if (rb) {
         if ((*(U32*)(rb + 0xac) & 0xe000) == 0x6000 || *(void**)(rb + 0xf8))
-            sub_0904440(rb);
+            sub_0904440((Unk_RigidBodyData*)rb);
         return;
     }
     U8* pBody = (U8*)field_210;
@@ -2707,7 +2704,7 @@ bool  sub_0aaa8a0(void* p, const Unk_Vec4* pPos);                    // [I]
 void  sub_0a802a0(Process* p, void* pState);                         // process.cpp: go to state [I]
 extern U8 g_1646488[];                                               // NdGameObject state "Active" descriptor [I]
 U32   sub_08d2850(void* p);                                          // element count [I]
-void* AllocEntry();                                                  // 0xb229c0 [N: DB name]
+void* AllocEntry(void* manager) __asm__("_ZN29Unk_ProbeTreeWeightControlMgr10AllocEntryEv"); // 0xb229c0
 extern void* g_1961b78;                                              // probe-tree weight-control allocator [I]
 void  sub_0afbf50(void* pInst, void* pControls);                     // [I]
 void  sub_0afb9e0(void* pInst, U64 a, U64 b);                        // [I]
@@ -3012,7 +3009,7 @@ void NdGameObject::vf_580(U64 a1, float f1, float f2)
     while (c && c->m_id != id)
         c = c->m_pNext;
     if (!c) {
-        c = (Unk_GoWeightControl*)AllocEntry();
+        c = (Unk_GoWeightControl*)AllocEntry(g_1961b78);
         c->m_id = id;
         c->m_pNext = (Unk_GoWeightControl*)field_2f8;
         c->m_current = 1.0f;
@@ -3314,11 +3311,11 @@ void sub_07eb060(Unk_GoAmbientOccluders* ao, U32 n, U32 nc, U32 nv)
 
 // @func 0x007eb190
 // INFERRED: create the +0x180 (0x110 bytes) and optional +0x188 (0x14a0 bytes) helpers.
-U64 NdGameObject::vf_3c0(U64 a1, U64 a2)
+void NdGameObject::vf_3c0(U64 a1, U64 a2)
 {
     U8* self = (U8*)this;
     if (!(U32)a1 || *(void**)(self + 0x180))
-        return 0;
+        return;
     *(U32*)(self + 0x190) = (U32)a1;
     *(U32*)(self + 0x194) = (U32)a2;
     void* p = operator new(0x110);
@@ -3326,13 +3323,12 @@ U64 NdGameObject::vf_3c0(U64 a1, U64 a2)
     *(void**)(self + 0x180) = p;
     sub_0845450(p, this, *(U32*)(self + 0x190));
     if (!*(U32*)(self + 0x194))
-        return 0;
+        return;
     void* q = operator new(0x14a0);
     sub_08478e0(q);
     *(void**)(self + 0x188) = q;
     sub_0847970(q, this);
     sub_0847a80(*(void**)(self + 0x188), *(U32*)(self + 0x194));
-    return 0;   // UNRESOLVED: no defined return value in the original
 }
 
 // @func 0x007eb240
@@ -3780,7 +3776,7 @@ void sub_07e7530(NdGameObject* pObj, I32 id)
             c = *pLink;
         }
         U32 tmp;
-        sub_0898520(&tmp, (U32)(uintptr_t)head);   // UNRESOLVED: passes the head pointer [V: rsi]
+        sub_0898520(&tmp, head);
         pObj->field_280 = tmp;
         return;
     }
@@ -3804,7 +3800,9 @@ void sub_07e7530(NdGameObject* pObj, I32 id)
     } while (--n);
 }
 
-void sub_0ad1a40(void* pDrawCtrl, NdGameObject* pObj, void* pOccluders);  // draw-control.cpp: add occluders [I]
+struct IDrawControl;
+struct Unk_CapsuleOccluderSet;
+void sub_0ad1a40(IDrawControl*, Process*, const Unk_CapsuleOccluderSet*, Unk_AttachSystem*);
 bool MeshesUseAmbientOccluders(void* pDrawCtrl, U32* pId);              // 0xad1260 [N: DB name]
 void InitMeshAmbientOccluders(void* pDrawCtrl);                         // 0xad18d0 [N: DB name]
 void sub_0ad11e0(void* pDrawCtrl, U32 id);                              // draw-control.cpp [I]
@@ -3834,7 +3832,8 @@ void NdGameObject::vf_610(U64 a1)
     U32 localId = id;
     bool added = false;
     if (pOccluders && field_168) {
-        sub_0ad1a40(field_148, this, pOccluders);
+        sub_0ad1a40((IDrawControl*)field_148, this, (const Unk_CapsuleOccluderSet*)pOccluders,
+                     (Unk_AttachSystem*)field_168);
         added = true;
     }
     if (MeshesUseAmbientOccluders(field_148, &localId)) {
@@ -3848,8 +3847,6 @@ void NdGameObject::vf_610(U64 a1)
 }
 
 extern void* g_1961cd8;                       // ambient-occluder manager [I]
-void sub_0b25bd0(void* pMgr);                 // cubemap occluders: unregister [I]
-void sub_0b25cf0(void* pMgr);                 // volume occluders: unregister [I]
 
 // @func 0x007eadf0
 // INFERRED: remove the cubemap occluder whose key (+0x80) is pKey: the last record
@@ -3879,7 +3876,7 @@ void sub_07eadf0(Unk_GoAmbientOccluders* ao, void* pKey)
     }
     ao->m_numCubemapItems = --n;
     if (n == 0 && ao->m_cubemapAmbientOccludersEnabled) {
-        sub_0b25bd0(g_1961cd8);
+        sub_0b25bd0(g_1961cd8, &ao->m_pCubemapItems);
         ao->m_cubemapAmbientOccludersEnabled = false;
     }
 }
@@ -3908,7 +3905,7 @@ void sub_07eaf30(Unk_GoAmbientOccluders* ao, void* pKey)
     }
     ao->m_numVolumeItems = --n;
     if (n == 0 && ao->m_volumeAmbientOccludersEnabled) {
-        sub_0b25cf0(g_1961cd8);
+        sub_0b25cf0(g_1961cd8, &ao->m_pVolumeItems);
         ao->m_volumeAmbientOccludersEnabled = false;
     }
 }
@@ -4214,7 +4211,8 @@ void sub_07ea5e0(NdGameObject* pObj, const Unk_DcMap* pMap)
     }
 }
 
-bool  InitLinkedToObject(void* pBody, NdGameObject* pObj, U32 a, void* pProto, U32 b);  // 0x905680 [N: DB name]
+struct Unk_HkShape;
+bool  InitLinkedToObject(RigidBody* pBody, NdGameObject* pObj, Unk_CompositeBodyData* a, void* pProto, Unk_HkShape* b);  // 0x905680 [N: DB name]
 void  sub_0909890(void* pBody, RigidBody* pPlatform);    // attach to the platform body [I]
 
 // @func 0x007e4760
@@ -4251,7 +4249,7 @@ I32 sub_07e4760(NdGameObject* pObj, void* pBody)
     }
     if (!pProto)
         return 0xcf60005;
-    if (!InitLinkedToObject(pBody, pObj, 0, pProto, 0))
+    if (!InitLinkedToObject(static_cast<RigidBody*>(pBody), pObj, nullptr, pProto, nullptr))
         return 0xcf60005;
     if (RigidBody* pPlatform = FindPlatformBody(pObj))
         sub_0909890(pBody, pPlatform);

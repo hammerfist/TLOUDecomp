@@ -175,7 +175,8 @@ void* sub_06471b0(void*,void* memory) {
 // @func 0x00648660
 void sub_0648660() {
     g_1600478=0;
-    g_1600480={};
+    g_1600480.m_pRec=nullptr;
+    g_1600480.m_id=0;
     const char* name="Resetter";
     auto id=StringToStringId(name,true);
     sub_0beb8e0(&g_1600490,(void*)name,id,sub_06471b0,0x10000,StringToStringId("Process",true));
@@ -223,7 +224,8 @@ I32 Resetter::vf_60(Unk_ProcessSpawnInfo* spawn) {
     m_flags&=~0x20000u;
     at<Clock>(g_156a480,0x48).sub_0a74d90();
     at<Clock>(g_156a480,0x90).sub_0a74d90();
-    g_1600480={m_pHandle,field_8c,0};
+    g_1600480.m_pRec=m_pHandle;
+    g_1600480.m_id=field_8c;
     g_180ca80=0;
     U8 setting=0;
     sub_0bc9f30(g_1a89184,&setting,1,this,1.f);

@@ -94,7 +94,7 @@ static inline Unk_PadOutput* Unk_PadOutputAt(I64 i)
 // ---- camera (TU 741) ----
 void* GetPtr(int i);                          // 0x747420 [DB name] camera manager of player i [I]
 void* sub_0748060(int i);                     // camera control object [I]
-bool  sub_0748160(int i, const Unk_Vec4* pPos); // point on screen [I]
+bool  sub_0748160(int i, const Unk_Vec4* pPos, float radius);
 void  sub_0749a90(void* p);
 void  sub_0749f00(void* p);
 void  sub_074a6b0(void* p);
@@ -105,7 +105,8 @@ bool  sub_074a4f0(void* p);                   // camera animated [I]
 void* sub_0aa82a0(int i);                     // view of player i [I]
 bool  sub_0aaa8a0(void* pView, const void* pBounds);
 bool  sub_0aad820(void* pView, float* pX, float* pY, const void* pFrame);
-void  sub_07dcbe0(void* pOut, Process* pObj); // bounding volume of an object [I] (TU 818)
+class NdGameObject;
+Unk_Vec4 sub_07dcbe0(NdGameObject* pObj); // bounding volume of an object [I] (TU 818)
 
 // ---- look-at (TU 974) ----
 void  sub_0955dc0(void* pOut, const void* pFrame);
@@ -117,7 +118,8 @@ void  sub_0956570(void* pLookAt, const void* pTarget, float f0, float f1);
 // ---- misc ----
 void  sub_096d7f0();                          // empty function (TU 992)
 bool  sub_0be1350(int i);                     // render settings underwater [I]
-void  sub_0ba29c0(void* p, int a, const char* name);
+void  sub_0ba29c0(void* p, const char* dir, const char* name)
+    asm("_ZN13ScreenShotAct11sub_0ba29c0EPKcS1_");
 void  sub_0cd17e0(const void* pQuat, float* pX, float* pY, float* pZ, int order);   // quaternion -> euler [I]
 void* sub_0c81190(size_t size, const Unk_AllocContext* context);                  // operator new (size, context)
 void* sub_0c81270(uint64_t size, const Unk_AllocContext* context, uint32_t align); // operator new (size, context, align)
@@ -1026,16 +1028,16 @@ Unk_ScriptValue sub_08139a0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::is-on-screen?
 // @func 0x00813a40
-// The float argument (a radius [I]) is read and ignored (as compiled).
+// The float returned by NextFloat reaches 0x748160 in xmm0 at 0x813ab4.
 Unk_ScriptValue sub_0813a40(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     const Unk_Vec4* pPos = (const Unk_Vec4*)it.sub_0811b90(g_1520710, g_1520714);
     bool r = false;
     if (pPos) {
-        it.NextFloat(0.0f, g_1520714);
+        float radius = it.NextFloat(0.0f, g_1520714);
         Unk_Vec4 pos = *pPos;
-        r = sub_0748160(0, &pos);
+        r = sub_0748160(0, &pos, radius);
     }
     return Unk_SV(r);
 }
@@ -1049,9 +1051,8 @@ Unk_ScriptValue sub_0813ae0(int argc, Unk_ScriptValue* argv, const void* self)
     bool r = false;
     if (pObj) {
         void* pView = sub_0aa82a0(0);
-        alignas(16) U8 bounds[0x20];
-        sub_07dcbe0(bounds, pObj);
-        r = sub_0aaa8a0(pView, bounds);
+        Unk_Vec4 bounds = sub_07dcbe0((NdGameObject*)pObj);
+        r = sub_0aaa8a0(pView, &bounds);
     }
     return Unk_SV(r);
 }
@@ -1141,7 +1142,7 @@ Unk_ScriptValue sub_0813d90(int argc, Unk_ScriptValue* argv, const void* self)
     g_181a770[0xdd] = 1;
     g_181a770[0xe5] = 0;
     if (name && name[0])
-        sub_0ba29c0(g_1a7b960, 0, name);
+        sub_0ba29c0(g_1a7b960, nullptr, name);
     return Unk_SV(0);
 }
 

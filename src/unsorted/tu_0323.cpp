@@ -4,7 +4,8 @@
 #include "unk/anim-gesture-aim.h"
 
 struct Aim323 {
-    bool snap,resetFrame;
+    U8 snap;
+    bool resetFrame;
     Unk_Vec4 previous;
     Unk_Vec2 angles,velocity;
     Unk_Vec4 correction;

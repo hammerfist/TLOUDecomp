@@ -20,18 +20,21 @@ void sub_0777390(Unk_SsManager*,U32,const Unk_BoxedValue*,const Unk_BoxedValue*,
 
 // TU145's local Params view includes 7 tail padding bytes. Here the
 // next index starts at +0xa4, four bytes before the end of that view.
+// Clang 3.8 ignores asm labels on complete constructors. Label the call instead.
+void initExploreGive(void*) asm("_ZN12BehaviorGive6ParamsC2Ev");
 struct ExploreGive {
     U32 type,item,arg,mode;
     U8 flags;
-    ExploreGive() asm("_ZN12BehaviorGive6ParamsC2Ev");
+    ExploreGive() { initExploreGive(this); }
 };
 void constructGive(Behavior*,const void*) asm("_ZN12BehaviorGiveC2EPKv");
 
 // Unk_IdGroupRef is private to id-group.cpp. Direct calls avoid
 // introducing a second definition of the group interface.
+void initExploreGroup(void*, U32) asm("_ZN14Unk_IdGroupRefC2Ej");
 struct ExploreGroup {
     U64 storage[5];
-    ExploreGroup(U32) asm("_ZN14Unk_IdGroupRefC2Ej");
+    ExploreGroup(U32 id) { initExploreGroup(this, id); }
     U32 Count() asm("_ZN14Unk_IdGroupRef5CountEv");
     U64 Get(U32) asm("_ZN14Unk_IdGroupRef3GetEj");
 };
@@ -677,7 +680,16 @@ bool Unk_1497268::Eval()
 }
 
 // @func 0x002468f0 sym=_GLOBAL__sub_I_explore_skill.cpp
-U32 g_15875f0=0x0;
+U32 g_15875f0;
+// The state descriptors are registered after the counter and visit table are reset.
+static struct Unk_Init2468f0
+{
+    Unk_Init2468f0()
+    {
+        g_15875f0=0;
+        memset(g_1587600,0,sizeof g_1587600);
+    }
+} s_init2468f0;
 Unk_SkillStateDesc g_1587698(sub_0245360,"Explore",3);
 Unk_SkillStateDesc g_15876b0(sub_02453b0,"Wait",3);
 Unk_SkillStateDesc g_15876c8(sub_0245420,"UseCap",3);

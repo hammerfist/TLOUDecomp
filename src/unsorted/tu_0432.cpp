@@ -39,7 +39,9 @@ void sub_04059d0(Unk_NetProbes* p)
 // @func 0x00405a10
 void sub_0405a10(Unk_NetProbes* p, Process* owner)
 {
-    p->owner = Unk_NetHandleOf(owner);
+    const auto handle = Unk_NetHandleOf(owner);
+    p->owner.m_pRec = handle.m_pRec;
+    p->owner.m_id = handle.m_id;
     p->last = ((BoundFrame*)((U8*)owner+0xd0))->GetLocatorWs();
     p->normal.m = (__m128){0,1,0,0};
 }

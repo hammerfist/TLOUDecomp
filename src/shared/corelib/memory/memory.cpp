@@ -19,6 +19,8 @@
 #include "unk/corelib-memory.h"
 #include "allocator-pool.h"
 
+Unk_MemoryMapEntry *g_pMemoryMap;   // .bss 0x1ae6138, assigned by SetMemoryMap
+
 static const char kThisFile[] =
     "c:/perforce/discbot02/t1ps4final-1.11/shared/src/corelib/memory/memory.cpp";
 

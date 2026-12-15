@@ -86,7 +86,7 @@ BehaviorRileyTaunt::~BehaviorRileyTaunt() {}
 // Compiler-generated deleting destructor.
 
 
-static U32 g_1577080[1];
+U32 g_1577080[1];
 Unk_TypeRecord g_1577088;
 
 

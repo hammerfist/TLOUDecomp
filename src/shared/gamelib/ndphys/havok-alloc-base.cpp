@@ -208,7 +208,7 @@ void HavokAllocInitFirstTime()
 void sub_0917a00(const char*, void*);
 
 // @func 0x00915250
-void HavokInitMainThread(uint64_t)
+static void HavokInitMainThread(uint64_t)
 {
     tls_m008 = 0;
     sub_0e2bb00(HavokField<Unk_HkMemoryRouter*>(0xe0), sub_0917a00, NULL);

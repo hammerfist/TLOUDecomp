@@ -232,7 +232,7 @@ BehaviorShootStationary::Idle::~Idle() {}
 // Compiler-generated deleting destructor
 
 Unk_TypeRecord g_15765f0;
-static U32 g_15765e0[4];
+U32 g_15765e0[4];
 
 // @func 0x0010a9e0 sym=_GLOBAL__sub_I_tu_0124.cpp
 static struct Unk_Init124 {

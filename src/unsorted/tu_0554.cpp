@@ -494,7 +494,7 @@ bool sub_056ac90(void*, Unk_AnimStateInstance* state, bool* result)
 }
 
 // @func 0x0056acd0
-bool sub_056acd0(void*, const bool* a, const bool* b) { return *a && *b; }
+bool sub_056acd0(void*, const U8* a, const U8* b) { return (*a!=0) & (*b!=0); }
 
 
 class Unk_PlayerMoveMode;

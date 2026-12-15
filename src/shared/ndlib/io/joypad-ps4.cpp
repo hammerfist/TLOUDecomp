@@ -146,7 +146,7 @@ float sub_0a4d2f0(uint32_t value)
     float m = fabsf(x) + -0.08f;
     if (!(m > 0.0f))
         m = 0.0f;
-    float r = sign * m / 0.84f;
+    float r = sign * m / 0.8400000333786011f;  // Exact divisor loaded at 0xa4d2f0.
     r = (r < 1.0f) ? r : 1.0f;      // INFERRED: a vector min/max clamp in the original
     r = (r > -1.0f) ? r : -1.0f;
     return r;

@@ -525,7 +525,7 @@ void VoxProcess::sub_001b240(const ConversationHandle* pConv)
 }
 
 // @func 0x0001b850
-// Callback used by vf_158 (0x1b250, not reconstructed): unless b, pass p+0x20 to the dialog
+// Callback used by vf_158 (0x1b250): unless b, pass p+0x20 to the dialog
 // manager.  The first argument is not read.  INFERRED roles.
 void sub_001b850(void* pUnused, bool b, U8* p)
 {
@@ -669,7 +669,7 @@ void VoxProcess::Done::Update()
 // Static initialiser (0x1bcd0)
 // ===========================================================================
 
-// Static block 0x1565f60 (0x58 bytes), read only by vf_158 (0x1b250, not reconstructed):
+// Static block 0x1565f60 (0x58 bytes), read only by vf_158 (0x1b250):
 // +0x08, +0x14, +0x24, +0x28, +0x30, +0x50.  Values from the initialiser [V]; roles UNRESOLVED.
 struct Unk_VoxProcessStatics
 {
@@ -782,7 +782,8 @@ void VoxProcess::vf_158() {
     if (auto* p=Unk_ProcessFromHandle(field_410.m_pRec,field_410.m_id))
         if (auto* vox=sub_0023ae0((Character*)p,1))
             sub_002c840(vox,field_400.m_pRec,field_400.m_id);
-    memcpy(&field_3a0,g_1565f68,0x4c);
+    static_assert(offsetof(Unk_VoxProcessStatics, field_08) == 8, "Vox reset offset");
+    memcpy(&field_3a0, reinterpret_cast<const U8*>(&g_1565f60) + 8, 0x4c);
     if (field_428&4) {
         field_12c|=2;
         field_150=0;

@@ -35,7 +35,9 @@ struct Unk_Skeleton
 };
 int16_t sub_09c78a0(Unk_Skeleton* pSkel, uint32_t jointName);              // joint index, < 0 if absent
 int32_t sub_09f6e20(Unk_JointHierarchy* pHier, int32_t joint);            // parent, < 0 at the root
-bool    sub_09f6e60(Unk_JointHierarchy* pHier, int32_t joint, __m128* pRows); // bind pose rows [I]
+struct Unk_AnimDataSub28;
+struct Unk_Mat44;
+bool sub_09f6e60(const Unk_AnimDataSub28*, Unk_Mat44*, int32_t);
 
 class Unk_IkChainSetup
 {
@@ -170,7 +172,7 @@ bool Unk_IkChainSetupA::Init(uint32_t endJoint, Unk_Skeleton* pSkel)
     m_58 = GetChainIndex(pNames[2], pSkel);
     m_dir = _mm_setr_ps(0.0f, 1.0f, 0.0f, 0.0f);
     __m128 rows[4];
-    if (sub_09f6e60(pSkel->Hierarchy(), sub_09c78a0(pSkel, pNames[0]), rows)) {
+    if (sub_09f6e60((const Unk_AnimDataSub28*)pSkel->Hierarchy(), (Unk_Mat44*)rows, sub_09c78a0(pSkel, pNames[0]))) {
         __m128i zero = _mm_setzero_si128();
         __m128 x = _mm_castsi128_ps(_mm_blend_epi16(zero, _mm_castps_si128(rows[0]), 0x3f));
         __m128 y = _mm_castsi128_ps(_mm_blend_epi16(zero, _mm_castps_si128(rows[1]), 0x3f));

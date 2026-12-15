@@ -12,6 +12,9 @@ struct Unk_SyncFrame {
     }
 };
 struct Unk_Sync {
+    // The derived curve reuses the four bytes after period at +0x14.
+    // A non-POD base permits tail padding reuse in the target ABI.
+    Unk_Sync() {}
     void* opaque;
     U32 pong;
     float offset;
@@ -25,12 +28,22 @@ struct Unk_SyncParams {
     U32 pong;
     float first,second;
 };
-struct Unk_EaseParams : Unk_SyncParams { float start,end; };
+// Four floats start at +0x14 (0x38eb0). Inheritance would insert
+// four bytes of tail padding before start.
+struct Unk_EaseParams {
+    void* opaque;
+    U32 period;
+    float offset;
+    U32 pong;
+    float first,second,start,end;
+};
+static_assert(__builtin_offsetof(Unk_EaseParams, start)==0x1c, "ease start");
 struct SyncEase : Unk_Sync {
     float accel,decel,base,ratio,total,start,end;
     float getNorm(Unk_SyncFrame*);
 };
 struct Unk_SyncLinear : Unk_Sync { float start,end; };
+static_assert(sizeof(Unk_SyncLinear)==0x20 && sizeof(SyncEase)==0x30, "curve layout");
 static float bound(float x,float low=0,float high=1) { return x<low?low:x>high?high:x; }
 
 
@@ -95,7 +108,9 @@ void sub_0038eb0(Unk_EaseParams* p,U32 period,bool pong,void* context,float offs
 // @func 0x00038ed0
 void sub_0038ed0(SyncEase* p,const Unk_EaseParams* params)
 {
-    sub_0038df0(p,params->period,params->pong!=0,params->offset);
+    p->pong=params->pong;
+    p->period=params->period;
+    p->offset=fmodf(float(p->period)*params->offset,float(p->period));
     float end=bound(params->end);
     p->start=params->period*bound(params->start,0,1-end);
     p->end=params->period*end;
@@ -147,7 +162,9 @@ void sub_00391d0(Unk_SyncParams* p,U32 period,bool pong,void* context,float offs
 // @func 0x000391f0
 void sub_00391f0(Unk_SyncLinear* p,const Unk_SyncParams* params)
 {
-    sub_0038df0(p,params->period,params->pong!=0,params->offset);
+    p->pong=params->pong;
+    p->period=params->period;
+    p->offset=fmodf(float(p->period)*params->offset,float(p->period));
     float end=bound(params->second);
     p->start=params->period*bound(params->first,0,1-end);
     p->end=params->period*end;

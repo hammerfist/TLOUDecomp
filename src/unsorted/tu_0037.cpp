@@ -53,7 +53,7 @@ public:
     public:
         ~Active() override;
         static Unk_ProcessStateObj* StateFactory(const Unk_StateRecord*,void*);
-        Unk_ProcessHandle camera={};
+        Unk_ProcessHandle camera;
         void Enter() override;
         void Exit() override;
         void Update() override;
@@ -84,6 +84,8 @@ ProcessMenuCamera::~ProcessMenuCamera() {}
 Unk_ProcessStateObj* ProcessMenuCamera::Active::StateFactory(const Unk_StateRecord* record,void*)
 {
     auto s=new Active;
+    s->camera.m_pRec=nullptr;
+    s->camera.m_id=0;  // The factory leaves the trailing padding alone.
     s->m_pRecord=record;
     return s;
 }
@@ -123,7 +125,8 @@ void ProcessMenuCamera::Active::Enter()
     Unk_CameraBlend blend;
     blend.m_curve=2;
     auto c=(Process*)sub_0749c20(sub_0748060(0),&config,&blend,&start);
-    camera={c?c->m_pHandle:nullptr,c?c->field_8c:0,0};
+    camera.m_pRec=c?c->m_pHandle:nullptr;
+    camera.m_id=c?c->field_8c:0;
     g_1568d9c=false;
 }
 

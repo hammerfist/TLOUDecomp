@@ -98,13 +98,16 @@ void sub_0c1e6d0(AnimSnapshotLayer* self, Unk_AnimCmdList* pList, const Unk_Anim
         if (pInfo[1] != self->m_pSnapshot->m_id)
             return;
     }
+    // Fetch all three payloads before writing the command header. The
+    // snapshot may overlap the command list's current output range.
     const Unk_AnimSnapshot* pSnap = self->m_pSnapshot;
+    const uint64_t first = pSnap->m_08, second = pSnap->m_10, third = pSnap->m_00;
     uint32_t n = pList->m_numWords;
     uint32_t* w = pList->m_pWords;
     AnimCmdHeader(w, n, 0xe, 8);
     w[n + 1] = 0;
-    *(uint64_t*)&w[n + 2] = pSnap->m_08;
-    *(uint64_t*)&w[n + 4] = pSnap->m_10;
-    *(uint64_t*)&w[n + 6] = pSnap->m_00;
+    __builtin_memcpy(w + (n + 2), &first, sizeof(first));
+    __builtin_memcpy(w + (n + 4), &second, sizeof(second));
+    __builtin_memcpy(w + (n + 6), &third, sizeof(third));
     pList->m_numWords = n + 8;
 }

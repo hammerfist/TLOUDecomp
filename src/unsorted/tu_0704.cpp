@@ -56,7 +56,12 @@ void sub_06df310(void* p) {
 // @func 0x006df3e0
 void sub_06df3e0(void* p) {
     auto grid=new SimpleGridHash;
+    grid->m_table.m_numBuckets=0;
+    grid->m_table.m_initialized=false;
+    grid->m_table.m_buckets=nullptr;
+    grid->m_table.m_pDeadList=nullptr;
     grid->m_usedCells.m_pWords=nullptr;
+    grid->m_usedCells.pad_14=0;
     grid->m_usedCells.m_numWords=0;
     grid->m_usedCells.m_maxBitCount=grid->m_usedCells.m_roundedBitCount=0;
     registry704(p)->grid=grid;

@@ -239,11 +239,11 @@ Process* sub_0105910(Character* n,U32 id)
     return p;
 }
 
-static void interact119(Process* item,int line)
+static void interact119(Process* item,Character* who,int line)
 {
-    auto control=slot<Unk_InteractNotifier*>(item,0x1e8);
+    auto control=slot<NdInteractControl*>(item,0x1e8);
     RECON_ASSERT(control,"pInteractCtrl",UTIL_FILE,"PickupItemImmediate",line);
-    sub_07ad600(control,item);
+    sub_07ad600(control,item,(Process*)who,0);
 }
 
 // @func 0x001059c0
@@ -253,11 +253,11 @@ void* PickupItemImmediate(Character* n,Process* item)
     Process* selected=nullptr;
     if (is119(item,0xc45de637) || is119(item,0x5a749586)) {
         auto old=slot<Process*>(n,0x718);
-        interact119(item,0x19b);
+        interact119(item,n,0x19b);
         selected=slot<Process*>(n,0x718);
         if (selected==old) selected=nullptr;
     } else if (is119(item,0x310f465e)) {
-        interact119(item,0x1a8);
+        interact119(item,n,0x1a8);
         Unk_BoxedValue result,empty[4]={};
         auto p=(Process*)n;
         sub_0a71ca0(&result,p?p->m_pHandle:nullptr,p?p->field_8c:0,0x60389c5e,

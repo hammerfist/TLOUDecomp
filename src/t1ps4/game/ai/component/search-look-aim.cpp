@@ -14,7 +14,7 @@ struct LookParameters { U8 data[0x78]; };
 struct alignas(16) LookQuery { U8 data[0x80]; };
 static float clampLook(float v) { return __builtin_fminf(1,__builtin_fmaxf(0,v)); }
 static Process* lookOwner(void* s) {
-    return Unk_ProcessFromHandle(at<Unk_ProcessHandleRec*>(s,0x3c0),at<U32>(s,0x3c8));
+    return Unk_ProcessFromHandleNoMark(at<Unk_ProcessHandleRec*>(s,0x3c0),at<U32>(s,0x3c8));
 }
 static Locator eyeTransform(Character* p) { return slot<Locator>(p,0x7f0); }
 static I32 lookTime() { return now(GetContextProcess()); }
@@ -374,10 +374,10 @@ void sub_01c1840(void* s)
     for (U32 i=0;i<9;++i) at<U32>(s,0x1c0+i*32)=0;
     at<U32>(s,0x160)=0;
     at<Unk_Vec4>(s,0x370)=at<Unk_Vec4>(s,0x3b0)=_mm_setzero_ps();
-    memset((U8*)s+0x34c,0,20);
+    memset((U8*)s+0x34c,0,24);
     resetCorridor(s);
     at<I32>(s,0x170)=0;
-    memset((U8*)s+0x180,0,36);
+    memset((U8*)s+0x180,0,40);
 }
 
 // @func 0x001c13c0
@@ -601,21 +601,26 @@ bool GetLookCorridor(void* s,LookQuery* result)
 bool sub_01c32c0(void* s)
 {
     auto* p=(Character*)lookOwner(s);
-    Unk_Vec4 point;
-    if (!p || !sub_01bfc80(s,&point)) return false;
+    Unk_Vec4 point{};
+    if (!sub_01bfc80(s,&point)) return false;
     auto& frame=at<BoundFrame>(p,0xd0);
     auto pos=frame.GetLocatorWs().m_pos;
-    if (sub_0748160(0,&pos,.5f)) return false;
+    if (!sub_0748160(0,&pos,.5f)) return false;
     auto* settings=sub_01c1620(s,0xe4891e40);
     if (!settings) return false;
     auto world=lookWorld(p,point);
     auto* vision=at<void*>(p,0xf18);
     auto* config=at<void*>(p,0xf30);
     RECON_ASSERT(config,"m_pConfiguration",".\\game/ai/agent/npc.h","GetConfiguration",0x304);
+    config=at<void*>(p,0xf30);
     if (!vision || (at<U32>(config,0)&0x100) || !sub_01a43a0(vision)) return false;
-    float distance=lookLength(world.m-frame.GetLocatorWs().m_pos.m);
-    I32 level=g_15198f8.sub_00727f0();
-    return distance<at<float>(settings,level<=1?0x68:level==3?0x70:level>=4?0x74:0x6c);
+    auto delta=world.m-frame.GetLocatorWs().m_pos.m;
+    float distance=UnkV_SafeSqrt(UnkV_Dot3(delta,delta))[0];
+    float limit=at<float>(settings,0x6c);
+    if (g_15198f8.sub_00727f0()<=1) limit=at<float>(settings,0x68);
+    else if (g_15198f8.sub_00727f0()==3) limit=at<float>(settings,0x70);
+    else if (g_15198f8.sub_00727f0()>=4) limit=at<float>(settings,0x74);
+    return distance<limit;
 }
 
 
@@ -854,7 +859,15 @@ void UpdateCurrentLookAt(void* target,Character* p,LookParameters* config,bool a
     }
 }
 
-static Unk_Vec4 defaultLook(Character* p) { return unit(axisZ(eyeTransform(p).m_rot.m),_mm_setzero_ps()); }
+static Unk_Vec4 defaultLook(Character* p)
+{
+    auto q=eyeTransform(p).m_rot.m;
+    auto x=UnkV_Splat0(q),y=UnkV_Splat1(q),z=UnkV_Splat2(q),w=UnkV_Splat3(q);
+    // Axis extraction uses packed products rather than a vector rotation.
+    auto zero=_mm_setzero_ps();
+    auto front=_mm_unpackhi_ps(_mm_unpackhi_ps(x*z+w*y,zero-(x*x+y*y)),y*z-w*x);
+    return unit(front+front+_mm_setr_ps(0,0,1,0),zero);
+}
 static bool hasLook(void* s) { return at<U8>(s,0x344) && at<U8>(s,0x40); }
 
 // @func 0x001c7530
@@ -862,11 +875,15 @@ Unk_Vec4 sub_01c7530(void* s,Character* p)
 {
     if (!hasLook(s)) return defaultLook(p);
     auto body=at<BoundFrame>(p,0xd0).GetLocatorWs();
-    return sub_01c09e0((U8*)s+0x170,&body);
+    return unit(sub_01c09e0((U8*)s+0x170,&body).m,_mm_setzero_ps());
 }
 
 // @func 0x001c76d0
-Unk_Vec4 sub_01c76d0(void* s,Character* p) { return hasLook(s)?at<Unk_Vec4>(s,0x180):defaultLook(p); }
+Unk_Vec4 sub_01c76d0(void* s,Character* p)
+{
+    if (!hasLook(s)) return defaultLook(p);
+    return unit(at<Unk_Vec4>(s,0x180).m,_mm_setzero_ps());
+}
 
 // @func 0x001c77e0
 Unk_Vec4 sub_01c77e0(void* s,Character* p)
@@ -876,14 +893,22 @@ Unk_Vec4 sub_01c77e0(void* s,Character* p)
 }
 
 // @func 0x001c5cb0
-Unk_Vec4 sub_01c5cb0(void* s,Character* p) { return unit(sub_01c77e0(s,p).m,_mm_setzero_ps()); }
+Unk_Vec4 sub_01c5cb0(void* s,Character* p)
+{
+    auto local=sub_01c77e0(s,p).m;
+    return unit(_mm_blend_ps(local,_mm_setzero_ps(),2),_mm_setzero_ps());
+}
 
 
 // @func 0x001c5eb0
 float sub_01c5eb0(const Unk_Vec4& a,const Unk_Vec4& b)
 {
-    auto q=sub_0cd1ad0(unit(a.m,_mm_setzero_ps()),unit(b.m,_mm_setzero_ps()));
-    return fabsf(2*atan2f(lookLength(q.m),q.m[3]));
+    auto zero=_mm_setzero_ps();
+    auto first=_mm_blend_ps(unit(a.m,zero),zero,8);
+    auto second=_mm_blend_ps(unit(b.m,zero),zero,8);
+    auto q=sub_0cd1ad0(first,second);
+    float len=UnkV_SafeSqrt(UnkV_Dot3(q.m,q.m))[0];
+    return fabsf(2*atan2f(len,q.m[3]));
 }
 
 // @func 0x001c6030
@@ -892,6 +917,7 @@ float sub_01c6030(void* s) { return at<float>(sub_01c1620(s,0xee73cc35),0x58)*.0
 // @func 0x001c1cb0
 void sub_01c1cb0(void* s,Character* p)
 {
+    if (!at<U8>(s,0x344)) return;
     auto dir=sub_01c5cb0(s,p);
     float dt=GetProcessDeltaTime();
     for (U32 i=0;i<9;++i) {

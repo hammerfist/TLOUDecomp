@@ -231,7 +231,7 @@ float CameraControlFollow::sub_02a99c0()
 
 // @func 0x002a9e80
 // Selects the nine settings values by the tension mode (<= 1: +0x148 set, else +0x124 set).
-// Elements 2/3 of the +0x124 set and 6/7 of the +0x148 set are swapped [V].
+// Elements 2/3 and 6/7 of the +0x124 set and 6/7 of the +0x148 set are swapped [V].
 void CameraControlFollow::sub_02a9e80()
 {
     const Unk_CameraFollowSettings& s = field_8150;
@@ -255,8 +255,8 @@ void CameraControlFollow::sub_02a9e80()
         field_82e0[1] = s.field_124[1];
         field_82e0[4] = s.field_124[4];
         field_82e0[5] = s.field_124[5];
-        field_82e0[6] = s.field_124[6];
-        field_82e0[7] = s.field_124[7];
+        field_82e0[6] = s.field_124[7];
+        field_82e0[7] = s.field_124[6];
         field_82e0[8] = s.field_124[8];
     }
 }

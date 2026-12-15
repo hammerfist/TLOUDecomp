@@ -242,8 +242,8 @@ void sub_0072550()
     __cxa_atexit((void(*)(void*))sub_0bebaa0,&g_156c338,g_1520448);
     sub_001b9a0(&g_156c3c8,"Hint","Initial",sub_0070300,StringToStringId("Initial",true),6);
     sub_001b9a0(&g_156c3e8,"Hint","WaitInitial",sub_0070340,StringToStringId("WaitInitial",true),6);
-    sub_001b9a0(&g_156c408,"Hint","On",sub_0070380,StringToStringId("On",true),6);
-    sub_001b9a0(&g_156c428,"Hint","Off",sub_00703d0,StringToStringId("Off",true),6);
+    sub_001b9a0(&g_156c408,"Hint","On",sub_0070380,StringToStringId("On",true),3);
+    sub_001b9a0(&g_156c428,"Hint","Off",sub_00703d0,StringToStringId("Off",true),3);
     Unk_ScriptNativeFn fn=sub_0070410;
     sub_0bc3b70(&g_156c448,&fn,StringToStringId("hint-set-contextual-highlight-object",true));
 }

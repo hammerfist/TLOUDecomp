@@ -85,7 +85,8 @@ struct DriverGuard725 {
 #include "unk/text.h"
 #include "unk/ndphys.h"
 extern "C" float fmodf(float,float);
-extern "C" float floorf(float);
+static inline float floorf(float x) { return __builtin_floorf(x); }
+static inline float sqrtf(float x) { return __builtin_sqrtf(x); }
 extern U8 g_16243f0[],g_16244c0[];
 extern U8 g_1520500;
 extern void* g_1bc6be8;
@@ -198,7 +199,6 @@ void sub_0d2de00(float,float);
 
 #include "unk/region.h"
 extern "C" float exp2f(float);
-extern "C" float sqrtf(float);
 extern "C" float _FLog(float,I32);
 extern float g_1520504[];
 void sub_0736b40(I32,const float*);

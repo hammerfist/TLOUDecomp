@@ -573,7 +573,7 @@ Unk_NetEventPl36::Unk_NetEventPl36()
     field_1c = 0;
     field_20 = 0;
     field_24 = 0;
-    field_30 = Unk_Vec4();
+    field_30.m = _mm_setzero_ps();
     field_40.m_value = 0;
     field_44 = false;
 }

@@ -1981,7 +1981,7 @@ struct __attribute__((packed, aligned(4))) Unk_HudTexRef
     };
     uint32_t    m_index;
 };
-static_assert(sizeof(Unk_HudTexRef) == 0x0c, "Unk_HudTexRef is 12 bytes");
+static_assert(sizeof(Unk_HudTexRef) == 0x0c && alignof(Unk_HudTexRef) == 4, "HUD texture reference");
 Unk_HudTexRef sub_0af6800(void* p);
 void*         sub_0af6920(Unk_HudTexRef ref);
 
@@ -2033,7 +2033,7 @@ struct Unk_GfxContext
     float    m_e8e0[4];                                      // +0xe8e0 [V] blend factor
     void*    m_e8f0;                                         // +0xe8f0 [V] sub_0b4b920 state
     uint32_t m_e8f8;                                         // +0xe8f8 [V] sub_0b4b920 argument
-    uint32_t m_e8fc;                                         // +0xe8fc [V] only cleared
+    uint32_t m_e8fc;                                         // +0xe8fc preserved by sub_0b4b060
     void*    m_e900;                                         // +0xe900 [V] sub_0b4b980 state
     void*    m_ahCurrentVsConstantBuffers[kMaxConstantBuffers];   // +0xe908 [N]
     void*    m_ahCurrentPsConstantBuffers[kMaxConstantBuffers];   // +0xe988 [N]
@@ -2445,7 +2445,7 @@ void            sub_0b421e0(void** ppUav);
 // pDesc: two 64-bit words packed by the caller [V 0xb853f5..0xb85453].
 uint32_t sub_0b3fae0(void** ppTex, Unk_GfxDevice* pDevice, const Unk_AllocContext* pCtx, const uint64_t* pDesc,
                      void* a, void* b);
-uint32_t sub_0b402d0(void** ppObj, Unk_GfxDevice* pDevice, const Unk_AllocContext* pCtx, const uint64_t* pDesc,
+bool sub_0b402d0(void** ppObj, Unk_GfxDevice* pDevice, const Unk_AllocContext* pCtx, const uint64_t* pDesc,
                      void* a);
 uint32_t sub_0b40af0(void** ppView, Unk_GfxDevice* pDevice, void* pTex, uint32_t mips, uint32_t a);
 // TU 1314 (src/unsorted/tu_1314.cpp) buffer wrappers into *ppBuf.  The single declaration of
@@ -3645,7 +3645,8 @@ struct Unk_ConstBuffer40 { Unk_ConstBuffer40(); uint8_t m_data[0x40]; };   // ct
 class Unk_NgenMeshPrimary {
 public:
     Unk_NgenMeshPrimary() : m_c8(NULL), m_d0(NULL) {}
-    virtual ~Unk_NgenMeshPrimary();
+    // [I] Neither base needs cleanup. The mesh destructor and its thunk return immediately [V 0xb7a610, 0xb7a630].
+    virtual ~Unk_NgenMeshPrimary() = default;
     uint8_t pad_08[8];
     Unk_Vec4f m_10[4];               // +0x10 local transform rows [V 0xb77c40, 0xb77e70] (render-3)
     Unk_Vec4f m_50[4];               // +0x50 transform rows [V 0xb7653c] (render-3)
@@ -3685,7 +3686,7 @@ struct Unk_NgenMeshE8 {
 // zero-extends cl]; it was declared with no arguments.  No other override or call site in src.
 class Unk_NgenMeshSecondary {
 public:
-    virtual ~Unk_NgenMeshSecondary();
+    virtual ~Unk_NgenMeshSecondary() = default;   // [I] See Unk_NgenMeshPrimary above.
     virtual void vf_10(Unk_GfxContext* pCtx, const void* pView, bool onlyDirty);
 };
 class Unk_NgenMesh : public Unk_NgenMeshPrimary, public Unk_NgenMeshSecondary {
@@ -3737,7 +3738,7 @@ struct Unk_GeoKeyedPtr { uint8_t pad_00[8]; void* m_08; };   // a4 of 0xb556d0 /
 
 void sub_0b54a50(Unk_GeoMaterialGroup* g);
 void sub_0b54af0(Unk_GeoMaterialGroup* g, void* unused, bool flag, Unk_GeoMatSource* src, const char* pkgName,
-                 bool jobFlag, Unk_GeoBuildArgs* args);
+                 uint8_t jobFlag, Unk_GeoBuildArgs* args);
 void sub_0b54e70(Unk_GeoMaterialGroup* g);
 void sub_0b54ec0(Unk_GeoMaterialGroup* g);
 void sub_0b55140(Unk_GeoMeshGroup* g);
@@ -3768,9 +3769,9 @@ void sub_0b65a70(void* pMgr, Unk_NgenCbSet* p);   // pMgr = &g_1a75690
 struct Unk_1a75690;               // defined in const-buffer-mgr.cpp (TU 1328)
 extern Unk_1a75690 g_1a75690;
 // material.cpp (TU 1329)
-void sub_0b68fb0(Unk_NgenMatInst* p, bool a, bool flag, Unk_GeoMatSrc* rec, Unk_GeoMatSource* src,
+void sub_0b68fb0(Unk_NgenMatInst* p, bool a, uint8_t flag, Unk_GeoMatSrc* rec, Unk_GeoMatSource* src,
                  Unk_GeoBuildArgs* args);
-void sub_0b6b770(Unk_NgenMaterial* m, void* pDevice, int32_t a, Unk_NgenMatInst* inst, bool flag,
+void sub_0b6b770(Unk_NgenMaterial* m, void* pDevice, int32_t a, Unk_NgenMatInst* inst, uint8_t flag,
                  Unk_GeoBuildArgs* args, Unk_GeoMatSrc* rec);
 void sub_0b69220(Unk_NgenMatInst* p, bool flag);
 void sub_0b6c070(Unk_NgenMaterial* m, Unk_NgenCbSet* cb);
@@ -3969,7 +3970,7 @@ struct Unk_BgGeometry {
     int32_t                m_30;   // +0x30 [V] of those, flag 0x08 at mesh +0xb0
     int32_t                m_34;   // +0x34 [V] of those, mesh +0xd8 set
     const char*            m_38;   // +0x38 [V] name
-    bool                   m_40;   // +0x40 [V] package +0x148
+    uint8_t                m_40;   // +0x40 [V] raw byte at package +0x148
     uint8_t                pad_41[3];
     uint32_t               m_44;   // +0x44 [V] id, also stored at each instance +0xb8 [I]
     int32_t                m_48;   // +0x48 [V] collection count
@@ -4557,8 +4558,8 @@ Unk_NdgiThreadContext* GetThreadContext(uint64_t threadIndex);   // 0xb3a880 [N]
 uint64_t sub_0c69540(void);    // corelib/job (job-system.cpp): current worker-thread index
 // libSceVideoOut imports (nid-hash names) used by sub_0b3a670.
 struct SceVideoOutColorSettings { float gamma[3]; uint32_t reserved; };   // 0x10 bytes [V 0xb3a68a]
-int32_t sceVideoOutColorSettingsSetGamma_(SceVideoOutColorSettings* p, float gamma, uint32_t size);
-int32_t sceVideoOutAdjustColor_(int32_t handle, const SceVideoOutColorSettings* p, uint32_t size);
+extern "C" int32_t sceVideoOutColorSettingsSetGamma_(SceVideoOutColorSettings* p, float gamma, uint32_t size);
+extern "C" int32_t sceVideoOutAdjustColor_(int32_t handle, const SceVideoOutColorSettings* p, uint32_t size);
 extern uint32_t* g_1a39180;   // array indexed by sub_0b3aa50 [V 0xb3aa57]
 // Pool set and Buffer element: defined (file-local layouts) in ndgi-orbis-device.cpp.
 struct Unk_NdgiDevicePools;
@@ -4572,10 +4573,10 @@ struct SceVideoOutResolutionStatus     // only the first two fields are read [V 
     uint32_t fullHeight;
     uint8_t  pad_08[0x28];             // INFERRED: size from the 0x30-byte stack slot
 };
-int32_t sceVideoOutOpen(int32_t userId, int32_t busType, int32_t index, const void* param);
-int32_t sceVideoOutSetFlipRate(int32_t handle, int32_t rate);
-int32_t sceVideoOutGetDeviceCapabilityInfo_(int32_t handle, SceVideoOutDeviceCapabilityInfo* p, uint32_t size);
-int32_t sceVideoOutGetResolutionStatus(int32_t handle, SceVideoOutResolutionStatus* p);
+extern "C" int32_t sceVideoOutOpen(int32_t userId, int32_t busType, int32_t index, const void* param);
+extern "C" int32_t sceVideoOutSetFlipRate(int32_t handle, int32_t rate);
+extern "C" int32_t sceVideoOutGetDeviceCapabilityInfo_(int32_t handle, SceVideoOutDeviceCapabilityInfo* p, uint32_t size);
+extern "C" int32_t sceVideoOutGetResolutionStatus(int32_t handle, SceVideoOutResolutionStatus* p);
 // Callees of TU 1313 in ndgi-orbis.cpp (TU 1311) and corelib thread-ps4.cpp (TU 1518); argument
 // registers from abi, roles UNRESOLVED.
 void  sub_0b28a30(void* p, uint32_t a);
@@ -5083,7 +5084,7 @@ void     sub_0b07a90(void* pTexMgr, const Unk_StreamingState* pState);   // 'Upd
 void     Update2(void* pTexMgr, const Unk_StreamingState* pState);       // [N]
 
 // Callees of TU 1298 in other TUs, not reconstructed.  Roles [I]; widths from the call sites.
-uint32_t sub_0b3f920(void** ppTex, Unk_GfxDevice* pDevice, const Unk_AllocContext* pCtx, const void* pData,
+bool sub_0b3f920(void** ppTex, Unk_GfxDevice* pDevice, const Unk_AllocContext* pCtx, const void* pData,
                      uint32_t size, const uint64_t* pDesc);              // ndgi: pre-tiled texture
 int64_t  sub_0b346a0(void);                                              // ndgi: free texture memory
 uint32_t sub_0b43cc0(void* const* ppView);                               // ndgi: number of mips
@@ -5964,7 +5965,7 @@ int32_t sub_0acb3d0(void);                                // TU 1263: technique 
 // Draw statistics: g_1a9d720 holds 4 blocks of 0xa30 bytes and the current block index at +0x28c0
 // (reached through the relro slot 0x1512b48); one 0x60-byte entry per stat slot [V 0xb52f51].
 extern uint8_t g_1a9d720[];
-extern bool    g_1aa0100;   // statistics enabled [I]
+extern uint8_t g_1aa0100;   // statistics enabled [I]
 
 // ---- listen-mode.cpp (TU 1235, render-10) ----
 // Listen mode.  The object lives in g_178c858 (declared uint8_t[] above for its older users; the
@@ -6867,7 +6868,7 @@ void     sub_0b2d5e0(void* p);
 void     sub_0b2d720(void);
 void     sub_0b2d7a0(void);
 // libSceVideoOut import (NID-resolved name), caller 0xb3ae90 [V 0xb3b1ad: eq, handle, NULL].
-int32_t  sceVideoOutAddFlipEvent(SceKernelEqueue eq, int32_t handle, void* pUserData);
+extern "C" int32_t  sceVideoOutAddFlipEvent(SceKernelEqueue eq, int32_t handle, void* pUserData);
 extern SceKernelEqueue g_1a39188;   // 'FLIP QUEUE' event queue, created by 0xb3ae90
 // The 256-byte GPU page allocator (vtable 0x14f08e0) next to g_19b3a00; same uint8_t[] form.
 extern uint8_t  g_19b8770[];
@@ -7211,15 +7212,15 @@ void sub_0b57680(Unk_VertexStreamSet* pSet, void** ppLayouts, Unk_ShaderWithInpu
 // share one 0x30-byte stack slot; layouts beyond the bytes written here are UNRESOLVED.
 struct SceVideoOutMode { uint8_t m_data[0x20]; };              // byte +6 written (0xc for HDR)
 struct SceVideoOutBufferAttribute { uint8_t m_data[0x40]; };
-void    sceVideoOutModeSetAny_(SceVideoOutMode* pMode, uint32_t size);
-int32_t sceVideoOutConfigureOutputMode_(int32_t handle, uint32_t reserved, const SceVideoOutMode* pMode,
+extern "C" void    sceVideoOutModeSetAny_(SceVideoOutMode* pMode, uint32_t size);
+extern "C" int32_t sceVideoOutConfigureOutputMode_(int32_t handle, uint32_t reserved, const SceVideoOutMode* pMode,
                                         const void* pOptions, uint32_t modeSize, uint32_t optionsSize);
-void    sceVideoOutSetBufferAttribute(SceVideoOutBufferAttribute* pAttr, uint32_t pixelFormat, uint32_t tilingMode,
+extern "C" void    sceVideoOutSetBufferAttribute(SceVideoOutBufferAttribute* pAttr, uint32_t pixelFormat, uint32_t tilingMode,
                                       uint32_t aspectRatio, uint32_t width, uint32_t height, uint32_t pitchInPixel);
-int32_t sceVideoOutSubmitFlip(int32_t handle, int32_t bufferIndex, uint32_t flipMode, int64_t flipArg);
-int32_t sceVideoOutIsFlipPending(int32_t handle);
-int32_t sceVideoOutUnregisterBuffers(int32_t handle, int32_t attributeIndex);
-int32_t sceVideoOutRegisterBuffers(int32_t handle, int32_t startIndex, void* const* addresses, int32_t bufferNum,
+extern "C" int32_t sceVideoOutSubmitFlip(int32_t handle, int32_t bufferIndex, uint32_t flipMode, int64_t flipArg);
+extern "C" int32_t sceVideoOutIsFlipPending(int32_t handle);
+extern "C" int32_t sceVideoOutUnregisterBuffers(int32_t handle, int32_t attributeIndex);
+extern "C" int32_t sceVideoOutRegisterBuffers(int32_t handle, int32_t startIndex, void* const* addresses, int32_t bufferNum,
                                    const SceVideoOutBufferAttribute* pAttr);
 extern int32_t g_1538320;   // registered attribute index (.data; < 0 before the first registration)
 // sub_0b495f0 (TU 1314 structured buffer, used by mesh.cpp 0xb72ab0 for the
@@ -7532,10 +7533,10 @@ public:
 
     // +0x20 *(hud +0x28), stored in the base's +0x20 padding (merge: accessor keeps the offset)
     void*& Field20() { return *(void**)&pad_20[0]; }
-    uint8_t   pad_28[8];
     float     m_40;        // +0x40 1.0
     uint8_t   pad_44[0xc];
 };
+static_assert(sizeof(Unk_NdHudElement) == 0x40 && sizeof(Unk_14c8050) == 0x50, "HUD inventory layout");
 // Unk_14c80a8: vtable 0x14c80a8 (dtor 0x639a60 empty, D0 0x639a70, +0x10 0x639a80 empty, +0x18
 // 0x637a90, the other slots the base's); 0x40 bytes, constructed inline in hud.cpp
 // [V 0x612022..0x612070: +0x1c = 0, +0x08 and +0x30 from rodata 0x10fbda0 / 0x10fbd90].

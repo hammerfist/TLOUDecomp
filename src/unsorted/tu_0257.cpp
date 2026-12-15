@@ -38,7 +38,10 @@ void sub_022b0c0(void* criterion,void* results,void*,void* posts,int,void* conte
     auto side=_mm_setr_ps(-forward[2],0,forward[0],forward[0]);
     side=UnkV_NormalizeOr(side,UnkV_Dot3(side,side),fallback);
     for (U32 i=0;i<count;i++) {
-        if (!sub_06d4490(posts,results,i)) continue;
+        if (!sub_06d4490(posts,results,i)) {
+            scores[i]=field257<float>(context,0x658);
+            continue;
+        }
         auto point=field257<Unk_Vec4>(posts,0x500+i*16).m;
         auto origin=frame.GetLocatorWs().m_pos.m;
         float base=field257<float>(context,0x658);

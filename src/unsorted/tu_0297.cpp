@@ -620,10 +620,18 @@ bool Unk_149a468::Eval()
 }
 
 // @func 0x0026ecc0 sym=_GLOBAL__sub_I_tu_0297.cpp
-U32 g_1588208=0x0;
-U32 g_158820c=0x96;
-U32 g_1588210=0x12c;
-U32 g_1588214=0x12c;
+U32 g_1588208;
+U32 g_158820c;
+U32 g_1588210;
+U32 g_1588214;
+static struct Unk_Init1588208 {
+    Unk_Init1588208() {
+        g_1588208 = 0;
+        g_158820c = 150;
+        g_1588210 = 300;
+        g_1588214 = 300;
+    }
+} s_init1588208;
 Unk_SkillStateDesc g_1588218(sub_026d8d0,"PatrolWander",3);
 Unk_SkillStateDesc g_1588230(sub_026d910,"RandomWander",3);
 Unk_SkillStateDesc g_1588248(sub_026d950,"Scavenge",3);

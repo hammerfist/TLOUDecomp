@@ -31,16 +31,24 @@ void sub_0898590(Unk_Vec4* out, const float* angles, U32 kind)
         break;
     }
     constexpr float radians = .01745329252f;
-    auto vertical = [](float angle) {
+    auto direction = [](__m128 axis, float angle) {
         float half = angle*.5f;
-        auto q = _mm_setr_ps(sinf(half),0,0,cosf(half));
-        return forward(_mm_mul_ps(q,UnkV_RsqrtNR(UnkV_Dot4(q,q))));
+        auto xyz = axis*_mm_set1_ps(sinf(half));
+        auto q = _mm_blend_ps(xyz,_mm_set1_ps(cosf(half)),8);
+        q *= UnkV_RsqrtNR(UnkV_Dot4(q,q));
+        // The forward column stores a copy of Y in its fourth lane.
+        auto x=UnkV_Splat0(q), y=UnkV_Splat1(q), z=UnkV_Splat2(q), w=UnkV_Splat3(q);
+        auto xz = _mm_unpackhi_ps(x*z+w*y,_mm_setzero_ps()-(x*x+y*y));
+        auto v = _mm_unpackhi_ps(xz,y*z-w*x);
+        return v+v+_mm_setr_ps(0,0,1,0);
     };
-    out[2] = yawDirection((right-90)*radians);
-    out[3] = yawDirection((90+left)*radians);
-    out[0] = vertical((90-pitch)*radians);
-    out[1] = vertical((-90-angles[4])*radians);
-    out[4] = yawDirection(center*radians);
+    auto yaw = _mm_setr_ps(0,1,0,0);
+    auto tilt = _mm_setr_ps(1,0,0,0);
+    out[2] = direction(yaw,(right-90)*radians);
+    out[3] = direction(yaw,(90+left)*radians);
+    out[0] = direction(tilt,(90-pitch)*radians);
+    out[1] = direction(tilt,(-90-angles[4])*radians);
+    out[4] = direction(yaw,center*radians);
 }
 
 // @func 0x000898bc0
@@ -89,6 +97,15 @@ Unk_Vec4 sub_0898fe0(const Unk_CoverActionPack* pack)
     const auto& loc = pack->m_frame.m_loc;
     int kind = pack->m_kind;
     float sign = (kind|2)==2 ? 1.f : (kind|2)==3 ? -1.f : 0;
-    auto pos = _mm_add_ps(loc.m_pos.m,mul(right(loc.m_rot.m),.25f*sign));
-    return _mm_add_ps(_mm_setr_ps(0,kind>1 ? 1.1f : 1.5f,0,0),pos);
+    const auto q = loc.m_rot.m;
+    const auto x = _mm_shuffle_ps(q,q,0);
+    const auto y = _mm_shuffle_ps(q,q,0x55);
+    const auto z = _mm_shuffle_ps(q,q,0xaa);
+    const auto w = _mm_shuffle_ps(q,q,0xff);
+    // The original unpack duplicates the Y component into W.
+    auto axis = _mm_unpackhi_ps(_mm_unpackhi_ps(_mm_setzero_ps()-(y*y+z*z),x*z-w*y),x*y+w*z);
+    axis = (axis+axis)+_mm_set_ss(1.f);
+    auto pos = mul(mul(axis,sign),.25f)+loc.m_pos.m;
+    const float height = kind>1 ? 1.1f : 1.5f;
+    return _mm_add_ps(_mm_setr_ps(0,height,0,height),pos);
 }

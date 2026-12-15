@@ -359,6 +359,11 @@ def cmd_progress(a):
     progress.cmd(a)
 
 
+def cmd_link_audit(a):
+    from . import link_audit
+    sys.exit(link_audit.run(a))
+
+
 def cmd_objdiff(a):
     from . import objdiff
     objdiff.cmd_objdiff(a)
@@ -367,6 +372,11 @@ def cmd_objdiff(a):
 def cmd_build(a):
     from . import build
     sys.exit(build.run(record=a.record, only=a.only, verbose=a.verbose, cc=a.cc))
+
+
+def cmd_emu_scan(a):
+    from . import emu_scan
+    emu_scan.cmd(a)
 
 
 def cmd_emu(a):
@@ -497,6 +507,19 @@ def main(argv=None):
     p.add_argument("--selftest", action="store_true")
     p.set_defaults(fn=cmd_progress)
 
+    p = sub.add_parser("link-audit", help="compile all sources and check ELF linking with LLD")
+    p.add_argument("--cc", help="clang++ path")
+    p.add_argument("--jobs", type=int, default=4)
+    p.add_argument("--image", help="also check relocations using this local original ELF")
+    p.add_argument("--check-components", action="store_true",
+                   help="rank dependencies and separately link independent code without startup")
+    p.add_argument("--no-runtime", action="store_true",
+                   help="omit the independent freestanding runtime when testing external providers")
+    p.add_argument("--provider", action="append", default=[], metavar="FILE.o",
+                   help="link an independently supplied x86-64 ELF provider object (repeatable)")
+    p.add_argument("--selftest", action="store_true")
+    p.set_defaults(fn=cmd_link_audit)
+
     p = sub.add_parser("objdiff", help="compare functions of a compiled ELF .o with the original bytes "
                                        "(relocation-aware)")
     p.add_argument("object", nargs="?", help="ELF64 x86-64 relocatable object")
@@ -513,6 +536,16 @@ def main(argv=None):
     p.add_argument("-o", "--output", required=True, help="output file, must be inside build/")
     p.add_argument("--function-sections", action="store_true", help="one .text.NAME section per function")
     p.set_defaults(fn=cmd_mkobj)
+
+    p = sub.add_parser("emu-scan", help="read-only differential survey of compiles-only functions")
+    p.add_argument("audit", help="directory produced by link-audit for the current sources")
+    p.add_argument("addrs", type=_addr, nargs="*", help="optional function addresses")
+    p.add_argument("--file", help="source path substring")
+    p.add_argument("--image", help="path to the local original ELF")
+    p.add_argument("--jobs", type=int, default=2)
+    p.add_argument("--seeds", type=int, default=8)
+    p.add_argument("--limit", type=int, default=0, help="cap the number of functions")
+    p.set_defaults(fn=cmd_emu_scan)
 
     p = sub.add_parser("emu", help="differential test: run original and recompiled code under unicorn on the same "
                                    "inputs and compare (see docs/emulation.md)")

@@ -77,7 +77,9 @@ Unk_Vec4 sub_0049e20(Flame54* p)
     auto rot=p->m_frame.GetLocatorWs().m_rot;
     const float* q=(const float*)&rot;
     float x=q[0],y=q[1],z=q[2],w=q[3];
-    return Unk_Vec4(_mm_setr_ps(2*(x*y-w*z),1-2*(x*x+z*z),2*(y*z+w*x),-2*(x*x+z*z)));
+    const float d=0.f-(x*x+z*z);
+    __m128 axis=_mm_setr_ps(x*y-w*z,d,y*z+w*x,d);
+    return Unk_Vec4(_mm_add_ps(_mm_add_ps(axis,axis),_mm_setr_ps(0,1,0,0)));
 }
 
 // @func 0x00049eb0

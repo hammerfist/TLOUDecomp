@@ -10,6 +10,7 @@ Two classes of tables:
 from __future__ import annotations
 
 import csv
+import errno
 import os
 import sqlite3
 import time
@@ -117,7 +118,7 @@ def connect(path: str = DB_PATH) -> sqlite3.Connection:
 
 # ---- safe file output (several agents run the tools in parallel) --------------------
 REPLACE_TIMEOUT = 10.0      # seconds to keep retrying a blocked os.replace (Windows sharing violations)
-EXPORT_LOCK_TIMEOUT = 30.0  # seconds to wait for another exporter before exporting without the lock
+EXPORT_LOCK_TIMEOUT = 120.0  # allow several complete exports when the machine is busy
 STALE_TMP_SECONDS = 3600    # leftover *.tmp files of crashed exporters older than this are swept
 
 
@@ -164,8 +165,7 @@ def write_atomic(dst: str, write) -> None:
 
 class _ExportLock:
     """Inter-process lock on <dir>/.export.lock (an OS byte-range lock, not a marker file): the OS drops
-    it when the holder exits or crashes, so a stale lock cannot block anyone.  If it cannot be taken in
-    TIMEOUT seconds the export goes ahead unlocked (still safe: every file is replaced atomically)."""
+    it when the holder exits or crashes. Fail before writing if the lock cannot be acquired."""
 
     def __init__(self, directory: str, timeout: float = EXPORT_LOCK_TIMEOUT):
         self.path = os.path.join(directory, ".export.lock")
@@ -176,18 +176,21 @@ class _ExportLock:
     def __enter__(self):
         self.fh = open(self.path, "a+b")
         deadline = time.monotonic() + self.timeout
-        while True:
-            try:
-                self._lock()
-                self.locked = True
-                break
-            except OSError:
-                if time.monotonic() >= deadline:
-                    import sys
-                    print("warning: %s is busy; exporting without the lock" % self.path, file=sys.stderr)
-                    break
-                time.sleep(0.05)
-        return self
+        try:
+            while True:
+                try:
+                    self._lock()
+                    self.locked = True
+                    return self
+                except OSError as exc:
+                    if exc.errno not in (errno.EACCES, errno.EAGAIN, errno.EDEADLK):
+                        raise
+                    if time.monotonic() >= deadline:
+                        raise TimeoutError(f"export lock busy: {self.path}. Retry the curated export.") from exc
+                    time.sleep(0.05)
+        except BaseException:
+            self.fh.close()
+            raise
 
     def _lock(self):
         if os.name == "nt":
@@ -238,34 +241,31 @@ def export_curated(con: sqlite3.Connection, out_dir: str | None = None) -> None:
     os.makedirs(out_dir, exist_ok=True)
     requested = time.time_ns()   # the caller committed before calling us
     stamp = os.path.join(out_dir, ".export.stamp")
-    with _ExportLock(out_dir) as lk:
-        if lk.locked:
-            # Coalesce: if another exporter started reading the DB after our request, its CSVs already
-            # contain our committed changes and a second export would write the same thing again.
-            try:
-                with open(stamp, encoding="ascii") as fh:
-                    if int(fh.read().strip() or 0) > requested:
-                        return
-            except (OSError, ValueError):
-                pass
-            _write_stamp(stamp, time.time_ns())   # before reading: the stamp never post-dates the read
+    with _ExportLock(out_dir):
+        # Coalesce only with completed exports that started after this request.
         try:
-            for table, cols in CURATED_TABLES.items():
-                rows = con.execute(f"SELECT {','.join(cols)} FROM {table} ORDER BY 1").fetchall()
+            with open(stamp, encoding="ascii") as fh:
+                if int(fh.read().strip() or 0) > requested:
+                    return
+        except (OSError, ValueError):
+            pass
+        if os.path.exists(stamp):
+            _write_stamp(stamp, 0)
+        started = time.time_ns()
+        for table, cols in CURATED_TABLES.items():
+            rows = con.execute(f"SELECT {','.join(cols)} FROM {table} ORDER BY 1").fetchall()
 
-                def write(fh, cols=cols, rows=rows):
-                    w = csv.writer(fh, lineterminator="\n")
-                    w.writerow(cols)
-                    for r in rows:
-                        r = list(r)
-                        if cols[0] == "addr":
-                            r[0] = f"0x{r[0]:07x}"
-                        w.writerow(r)
-                write_atomic(os.path.join(out_dir, table + ".csv"), write)
-        except BaseException:
-            if lk.locked:
-                _write_stamp(stamp, 0)   # incomplete: nobody may coalesce onto this export
-            raise
+            def write(fh, cols=cols, rows=rows):
+                w = csv.writer(fh, lineterminator="\n")
+                w.writerow(cols)
+                for r in rows:
+                    r = list(r)
+                    if cols[0] == "addr":
+                        r[0] = f"0x{r[0]:07x}"
+                    w.writerow(r)
+            write_atomic(os.path.join(out_dir, table + ".csv"), write)
+        # A writer killed mid-export must never publish a success timestamp.
+        _write_stamp(stamp, started)
         _sweep_stale_tmp(out_dir)
 
 

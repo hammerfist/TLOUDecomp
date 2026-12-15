@@ -241,5 +241,7 @@ static struct Unk_Init1532
         g_1b768c4.m_tests = 0;
         g_1b768c4.m_hits = 0;
         g_1b768c4.m_reset = false;
+        // A compiler-only fence keeps the startup stores from folding into static data.
+        __atomic_signal_fence(__ATOMIC_RELEASE);
     }
 } s_init1532;

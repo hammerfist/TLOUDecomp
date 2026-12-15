@@ -430,12 +430,21 @@ void sub_0887f80(Unk_Vec4* out, const Unk_Vec4& a, const Unk_Vec4& b, const Path
     float x = pathDot(_mm_sub_ps(a.m,portal.a.m),normal);
     float y = pathDot(_mm_sub_ps(b.m,portal.a.m),normal);
     __m128 p = a.m;
-    if (__builtin_fabsf(y-x) > __FLT_MIN__)
-        p = _mm_add_ps(a.m,pathScale(_mm_sub_ps(b.m,a.m),-x/(y-x)));
-    else if (x != 0 && y == 0) p = b.m;
-    float n = pathXZ(edge,edge);
-    float t = pathXZ(_mm_sub_ps(p,portal.a.m),edge)/(n < __FLT_MIN__ ? __FLT_MIN__ : n);
-    *out = _mm_add_ps(portal.a.m,pathScale(edge,pathClamp(t)));
+    const __m128 zero = _mm_setzero_ps();
+    const __m128 minimum = _mm_set1_ps(__FLT_MIN__);
+    if (__builtin_fabsf(y-x) > __FLT_MIN__) {
+        __m128 factor = _mm_sub_ps(zero,_mm_set1_ps(x)) * UnkV_RecipNR(_mm_set1_ps(y-x));
+        p = _mm_add_ps(a.m,_mm_mul_ps(_mm_sub_ps(b.m,a.m),factor));
+    } else if (x != 0 && y == 0) p = b.m;
+
+    // Project in XZ, retaining the reciprocal refinement and clamp order at 0x888076.
+    const __m128 xz = _mm_setr_ps(1,0,1,0);
+    const __m128 axis = _mm_mul_ps(edge,xz);
+    const __m128 offset = _mm_mul_ps(_mm_sub_ps(p,portal.a.m),xz);
+    __m128 n = _mm_max_ps(UnkV_Dot3(axis,axis),minimum);
+    __m128 t = _mm_mul_ps(UnkV_Dot3(axis,offset),UnkV_RecipNR(n));
+    t = _mm_max_ps(_mm_min_ps(t,_mm_set1_ps(1)),zero);
+    *out = _mm_add_ps(portal.a.m,_mm_mul_ps(edge,t));
 }
 
 // @func 0x000888120
@@ -487,12 +496,21 @@ void sub_0888120(Unk_PathFindResults* result, const Unk_Vec4& start, const Unk_V
 float sub_0888770(const Unk_PathFindParams* params, const Unk_Vec4& startDistance, const Unk_Vec4& a, const Unk_Vec4& b)
 {
     float nearest = __FLT_MAX__;
+    const __m128 edge = b.m-a.m;
+    const __m128 length2 = UnkV_Dot3(edge,edge);
+    const bool point = length2[0] < __FLT_EPSILON__;
+    const float inv = point ? 0.f : UnkV_RecipNR(length2)[0];
     for (unsigned i=0; i<params->field_0f0[48]; ++i) {
-        __m128 p = params->field_050[i+2].m;
-        float d = pathLength(_mm_sub_ps(p,pathClosest(a.m,b.m,p)));
+        __m128 diff = params->field_050[i+2].m - a.m;
+        if (!point) {
+            float t = pathDot(edge,diff) * inv;
+            t = !(t <= 1.f) ? 1.f : t >= 0.f ? t : 0.f;
+            diff -= pathScale(edge,t);
+        }
+        float d = pathLength(diff);
         if (d < nearest) nearest = d;
     }
-    float ratio = (startDistance.m[0]-nearest)/startDistance.m[0];
+    float ratio = (startDistance.m[0]-nearest) * UnkV_RecipNR(startDistance.m)[0];
     return ratio > 0 ? 1.f + 4.f*(ratio > .25f ? .25f : ratio) : 1.f;
 }
 

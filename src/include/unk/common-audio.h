@@ -73,7 +73,7 @@ struct Unk_VoxCharacter
 Unk_VoxCharacter* sub_001ec60(U32 characterId);   // 0x1ec60
 Unk_VoxCharacter* sub_001eb50(U32 characterId);   // locked search; the assertion name belongs to the inlined no-lock scan
 bool VoxTypesMatch(U32 a, U32 b); // [N] assert function string at 0x1edbc
-extern U32 g_sidVoxIgc[]; // [N] assert text at 0x1ef18.
+extern U32 g_sidVoxIgc[16]; // [N] assert text at 0x1ef18.
 extern int32_t g_0015678b0; // [V 0x1ef4b] signed loop bound for g_sidVoxIgc.
 const void* LookupVoxIgcInfo(U32 id); // [N] assert function string at 0x1ef26.
 extern U32 g_sidVox; // [N] assert text in LookupVoxInfo at 0x1f048.
@@ -96,9 +96,6 @@ extern U32 g_001566d44; // [V 0x1fdfc] pending-work count; owner unresolved.
 extern U32 g_001566d48; // [V 0x1fef2] queue/module-entry cursor; owner unresolved.
 extern uint64_t g_0015667d0[]; // [V 0x1fed7] queued module/entry pairs; owner unresolved.
 extern uint8_t g_0015184fc; // [V 0x1ffcb] byte gate for sub_001ffa0; owner unresolved.
-extern uint32_t g_001567860; // [V 0x203c5] vox observer string id.
-extern uint32_t g_001567864; // [V 0x203b8] vox observer string id.
-extern uint32_t g_001567870; // [V 0x203cb] vox observer string id.
 extern uint8_t g_001566770; // [V 0x2072f] first table init flag.
 extern uint8_t g_0015667b8; // [V 0x20749] second table init flag.
 extern uint8_t* g_001566730; // [V 0x20655] first initialized hash-table backing block.

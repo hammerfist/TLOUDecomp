@@ -25,7 +25,7 @@ Result321* sub_027d400(Result321* result,void* p) {
 }
 static Process* resolve321(void* p) {
     auto h=at<Unk_ProcessHandle>(p,8);
-    return Unk_ProcessFromHandle(h.m_pRec,h.m_id);
+    return Unk_ProcessFromHandleNoMark(h.m_pRec,h.m_id);
 }
 
 // @func 0x0027d420
@@ -99,8 +99,10 @@ Result321* sub_027d510(Result321* result,void* p) {
 // @func 0x0027d6b0
 Result321* sub_027d6b0(Result321* result,void* p) {
     if (auto npc=sub_0095be0(resolve321(p))) {
-        result->point=sub_086b5d0(npc);
-        result->scale=sub_00c1270(npc)*10;
+        auto point=sub_086b5d0(npc);
+        float scale=sub_00c1270(npc)*10;
+        result->point=point;
+        result->scale=scale;
     } else sub_027d3d0(result);
     return result;
 }

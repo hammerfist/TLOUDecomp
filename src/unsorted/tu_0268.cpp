@@ -206,9 +206,17 @@ bool Unk_1496d10::Eval()
 }
 
 // @func 0x00242b90 sym=_GLOBAL__sub_I_tu_0268.cpp
-U32 g_1587520=0x0;
-U32 g_1587524=0x96;
-U32 g_1587528=0x12c;
-U32 g_158752c=0x12c;
+U32 g_1587520;
+U32 g_1587524;
+U32 g_1587528;
+U32 g_158752c;
+static struct Unk_Init1587520 {
+    Unk_Init1587520() {
+        g_1587520 = 0;
+        g_1587524 = 150;
+        g_1587528 = 300;
+        g_158752c = 300;
+    }
+} s_init1587520;
 Unk_SkillStateDesc g_1587530(sub_02425c0,"MoveToSafePosition",3);
 Unk_SkillStateDesc g_1587548(sub_0242620,"React",3);

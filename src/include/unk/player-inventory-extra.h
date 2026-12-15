@@ -355,7 +355,7 @@ extern Unk_InventoryObserver g_15dfc18;
 
 #undef UNK_AT
 // The existing TU 480 constructor symbol uses bool, but 0x46751f passes the integer 2.
-void initPushUpdate(void*,U32,const BoundFrame*,int,float,float) __asm__("_ZN11Unk_14b7fe0C2EjPK10BoundFramebff");
+void initPushUpdate(void*,U32,const BoundFrame*,int,float,float) __asm__("_ZN11Unk_14b7fe0C2EjPK10BoundFrameiff");
 
 extern void* const g_1512c00;
 extern void* const g_1512c10;

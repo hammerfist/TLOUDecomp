@@ -307,17 +307,18 @@ void Unk_Shooter::sub_01b21a0(void* p) const
 
 // @func 0x001b22b0
 // NPC only: a point for pTarget (sub_00ae460) brought into the NPC's parent space, passed on to
-// sub_00ba300 (slot +0xc78).  The image loads 1.0f into xmm0 at entry and never uses it
-// (UNRESOLVED: a dropped float default argument?).
-void Unk_Shooter::sub_01b22b0(Process* pTarget, const void* a2, void* a3) const
+// sub_00ba300 (slot +0xc78).  XMM0 starts at 1.0f (0x1b22c4) and carries the result
+// of the virtual call for valid NPCs. The caller compares this float at 0x1d2bd7.
+float Unk_Shooter::sub_01b22b0(Process* pTarget, const void* a2, void* a3) const
 {
     if (Unk_ShooterHandleValid(m_hNpc)) {
         Character* pNpc = Unk_ShooterNpc(m_hNpc);
         const Locator* pParent = ((NdLocatableObject*)pNpc)->m_boundFrame.GetParentSpace();
         Unk_Vec4 posWs = sub_00ae460(pNpc, pTarget, 0, false);
         Unk_Vec4 posPs = UnkQ_InvRotate(pParent->m_rot.m, _mm_sub_ps(posWs.m, pParent->m_pos.m));
-        sub_00ba300(pNpc, pTarget, &posPs, a2, a3);
+        return sub_00ba300(pNpc, pTarget, &posPs, a2, a3);
     }
+    return 1.0f;
 }
 
 // @func 0x001b2400

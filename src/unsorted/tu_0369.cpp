@@ -58,10 +58,17 @@ void StickRotation::vf_10(Unk_Joypad* pad,int,float now)
         quadrant=current;
     }
     if (quadrant<0) return;
-    int advance=reverse?3:1;
-    int start=(quadrant+(5-steps)*advance)&3;
+    auto advance=[&](int i) {
+        if (reverse) return i>0 ? i-1 : 3;
+        return i==3 ? 0 : i+1;
+    };
+    int start=advance(quadrant);
+    if (steps!=4) {
+        start=advance(start);
+        if (steps!=3) start=advance(start);
+    }
     for (int i=start;i!=quadrant;) {
-        int next=(i+advance)&3;
+        int next=advance(i);
         float dt=times[next]-times[i];
         if (dt<0 || dt>maxDelay) return;
         i=next;

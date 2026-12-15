@@ -85,13 +85,25 @@ void sub_08a9e40(void* self, Character* character)
     }
 }
 
+// These queue lookups record access without marking the process at +0x46.
+static Process* requestProcess(const Request& req)
+{
+    if (!req.valid()) return nullptr;
+    Process* p = req.rec->m_pProcess;
+    if (g_177157b | g_177157c)
+        CheckProcessAccessConflict(p);
+    if (g_177157d)
+        RecordProcessAccess(p, "", 0, "");
+    return p;
+}
+
 // @func 0x0008aa210
 void sub_08aa210(void* self, NavPackDetail::Request* list, Character* character)
 {
     // The source of the shift is relative to the owning queue.
     auto* q = static_cast<RequestQueues*>(self);
     for (int i=15; i>=0; --i) {
-        if (Unk_ProcessFromHandle(list[i].rec,list[i].id) != reinterpret_cast<Process*>(character))
+        if (requestProcess(list[i]) != reinterpret_cast<Process*>(character))
             continue;
         if (i<15) memmove(list+i,q->normal+i+1,(15-i)*sizeof(Request));
         memset(list+15,0,sizeof(Request));
@@ -133,7 +145,7 @@ void sub_08aa5d0(void* self)
 // @func 0x0008aa5e0
 bool sub_08aa5e0(void* self, NavPackDetail::Request* list, Character* character)
 {
-    if (Unk_ProcessFromHandle(list->rec,list->id) != reinterpret_cast<Process*>(character)) return false;
+    if (requestProcess(*list) != reinterpret_cast<Process*>(character)) return false;
     sub_08a9060(self,list);
     return true;
 }

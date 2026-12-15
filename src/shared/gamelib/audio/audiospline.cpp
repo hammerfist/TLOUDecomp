@@ -119,7 +119,8 @@ AudioSplineManager::AudioSplineManager() : m_usedBits(), m_initialized(false)
 // @func 0x0072bf10
 AudioSplineManager::~AudioSplineManager()
 {
-    m_initialized = false;
+    // The global singleton's storage survives teardown. Keep both flag clears.
+    static_cast<volatile AudioSplineManager*>(this)->m_initialized = false;
     g_162bc40 = false;
 }
 

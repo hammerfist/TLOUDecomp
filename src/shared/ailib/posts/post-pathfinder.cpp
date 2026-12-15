@@ -10,6 +10,7 @@
 // placeholder.  Roles of the other functions are INFERRED.
 #include <stddef.h>
 #include <stdint.h>
+#include <string.h>
 
 #include "unk/ailib.h"
 #include "unk/assert.h"
@@ -78,7 +79,22 @@ void Unk_PostPathfinderData::sub_06dbf40(const Unk_PathFindParams& base)
         SetNullHandle(params.field_710[i]);
     params.m_numGoals = 0;
     params.field_894 = 0;
-    m_params = params;
+    // 0x6dbf40 copies the individual runs of fields, skipping alignment gaps in
+    // the base class. The goals and the two handle lists are separate block copies.
+    m_params.field_000 = params.field_000;
+    memcpy(m_params.field_010, params.field_010, sizeof(params.field_010));
+    memcpy(m_params.field_040, params.field_040, sizeof(params.field_040));
+    memcpy(m_params.field_050, params.field_050, sizeof(params.field_050));
+    memcpy(m_params.field_0f0, params.field_0f0, sizeof(params.field_0f0));
+    m_params.field_1c0 = params.field_1c0;
+    memcpy(m_params.field_1d0, params.field_1d0, sizeof(params.field_1d0));
+    m_params.field_1f4 = params.field_1f4;
+    memcpy(m_params.field_200, params.field_200, sizeof(params.field_200));
+    memcpy(m_params.field_220, params.field_220, sizeof(params.field_220));
+    m_params.field_270 = params.field_270;
+    memcpy(m_params.field_274, params.field_274, 5 * sizeof(params.field_274[0]));
+    memcpy(m_params.field_290, params.field_290, sizeof(params.field_290));
+    memcpy((uint8_t*)&m_params + 0x590, (const uint8_t*)&params + 0x590, 0x305);
     // UNRESOLVED: +0x288 lies in Unk_PathFindParams::field_274 (untyped); the image stores 200.0f.
     *(float*)&m_params.field_274[5] = 200.0f;
 }

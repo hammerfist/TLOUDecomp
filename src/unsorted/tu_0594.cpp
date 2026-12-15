@@ -282,8 +282,10 @@ Process* sub_05f7430(void*, void* memory)
     if (!memory) memory = operator new(0x1a0);
     Process* p = new (memory) Process;
     at<const uintptr_t*>(p, 0) = vt_14c6a60 + 2;
-    at<Handle>(p, 0x138) = {};
-    at<Handle>(p, 0x150) = {};
+    at<Handle>(p, 0x138).m_pRec = nullptr;
+    at<Handle>(p, 0x138).m_id = 0;
+    at<Handle>(p, 0x150).m_pRec = nullptr;
+    at<Handle>(p, 0x150).m_id = 0;
     at<uint8_t>(p, 0x160) = 0xff;
     return p;
 }
@@ -747,7 +749,7 @@ bool sub_05f5ec0(const Locator& loc, U32 id, float radius)
 void sub_05f6300(Process* p, Process* child)
 {
     U32 index = at<U32>(p, 0x410)++;
-    auto& h = at<Handle>(p, 0x418 + 16 * index);
+    auto& h = at<Handle>(p, 0x418 + sizeof(Handle) * index);
     h.m_pRec = child ? child->m_pHandle : nullptr;
     h.m_id = child ? child->field_8c : 0;
 }
@@ -781,14 +783,16 @@ void sub_05f7e70(Process* p, const Locator& old, const Locator& next)
     if (!obj)
         return;
     void* target = sub_05f8060(p);
-    sub_0f6b530(target, &old.m_pos, &old.m_rot);
-    sub_0fe1630(&next.m_pos, &next.m_rot, target, at<float>(&g_16982c0, 0x59c));
+    Vec oldPos = old.m_pos, oldRot = old.m_rot;
+    sub_0f6b530(target, &oldPos, &oldRot);
+    Vec newPos = next.m_pos, newRot = next.m_rot;
+    sub_0fe1630(&newPos, &newRot, target, at<float>(&g_16982c0, 0x59c));
     if (at<int>(p, 0x16c) != 2)
         return;
     sub_0909670(body594(p, obj), at<U32>(p, 0x180));
-    if (at<bool>(p, 0x169) && sub_0946fa0((Unk_RigidBodyData*)body594(p, obj))) {
-        Vec zero(_mm_setzero_ps());
-        sub_0947be0((Unk_RigidBodyData*)body594(p, obj), &zero, &zero, false, false, 10001.0f);
+    if (at<U8>(p, 0x169) && sub_0946fa0((Unk_RigidBodyData*)body594(p, obj))) {
+        Vec linear(_mm_setzero_ps()), angular(_mm_setzero_ps());
+        sub_0947be0((Unk_RigidBodyData*)body594(p, obj), &linear, &angular, false, false, 10001.0f);
         sub_05f70a0(obj);
     }
 }
@@ -820,7 +824,7 @@ void sub_05f6500(Process* p, bool updateBody)
     auto* parent = resolve594(p, 0x150);
     auto& previous = at<Locator>(p, 0x110);
     if (!parent || !owner) {
-        sub_05f7e70(p, previous, previous);
+        sub_05f7e70(p, Locator(previous), Locator(previous));
         sub_0a7f5b0(p);
         return;
     }
@@ -836,8 +840,8 @@ void sub_05f6500(Process* p, bool updateBody)
     }
     if (updateBody) {
         Locator current = combine594(base, offset);
-        if (at<bool>(p, 0x168)) {
-            sub_05f7e70(p, previous, current);
+        if (at<U8>(p, 0x168)) {
+            sub_05f7e70(p, Locator(previous), current);
         } else {
             previous = current;
             Locator bind = at<Locator>(p, 0xf0);
@@ -864,7 +868,7 @@ void sub_05f6500(Process* p, bool updateBody)
         auto* rows = sub_09f6910(cache) + index * 3;
         writePose594(data, index, relative(owner->m_boundFrame.GetLocatorWs(), world), rows);
     }
-    if (at<bool>(p, 0x168))
+    if (at<U8>(p, 0x168))
         sub_0a7f5b0(p);
 }
 
@@ -966,7 +970,7 @@ __attribute__((constructor)) void sub_05f8430()
 {
     register594(&g_15f8c40, "MeleeActionPackSimpleActor", "NdSimpleObject", (Unk_TypeCreateFn)sub_05f44f0);
     register594(&g_15f8cd0, "MeleeActionPackProcessGameObject", "NdGameObject", (Unk_TypeCreateFn)sub_05f4550);
-    g_15f8d60 = {};
+    g_15f8d60.next = g_15f8d60.prev = reinterpret_cast<Node*>(&g_15f8d60);
     register594(&g_15f8d78, "MeleeImprovWeapon", "NdSimpleObject", (Unk_TypeCreateFn)sub_05f5200);
     register594(&g_15f8e28, "DebrisAttachable", "Process", (Unk_TypeCreateFn)sub_05f7430);
     for (Handle& h : g_15f8ec0) {

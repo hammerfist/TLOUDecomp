@@ -136,10 +136,12 @@ void disableAnalyzer(void*) asm("_ZN15Unk_EnvAnalyzer11sub_0217e10Ev");
 SsAnimate* getScriptController(void*,U32) asm("_ZN24Unk_AnimationControllers19GetScriptControllerEj");
 void* getSimpleController(void*,U32) asm("_ZN24Unk_AnimationControllers25GetScriptControllerSimpleEj");
 
+// Clang 3.8 ignores asm labels on complete constructors. Label the call instead.
+void initScriptGive(void*) asm("_ZN12BehaviorGive6ParamsC2Ev");
 struct ScriptGive {
     U32 type,item,arg,mode;
     U8 flags,pad[7];
-    ScriptGive() asm("_ZN12BehaviorGive6ParamsC2Ev");
+    ScriptGive() { initScriptGive(this); }
 };
 void constructGive(Behavior*,const void*) asm("_ZN12BehaviorGiveC2EPKv");
 
@@ -1842,11 +1844,20 @@ bool Unk_1499470::Eval()
 Unk_14994c0::~Unk_14994c0() {}
 
 // @func 0x00261b10 sym=_GLOBAL__sub_I_scripted_skill.cpp
-U32 g_1587ca8=0x0;
-U32 g_1587cac=0x96;
-U32 g_1587cb0=0x12c;
-U32 g_1587cb4=0x12c;
-U32 g_1587cb8=0xc0000000;
+U32 g_1587ca8;
+U32 g_1587cac;
+U32 g_1587cb0;
+U32 g_1587cb4;
+U32 g_1587cb8;
+static struct Unk_Init1587ca8 {
+    Unk_Init1587ca8() {
+        g_1587ca8 = 0;
+        g_1587cac = 150;
+        g_1587cb0 = 300;
+        g_1587cb4 = 300;
+        g_1587cb8 = 0xc0000000;
+    }
+} s_init1587ca8;
 Unk_SkillStateDesc g_1587cd8(sub_025d830,"CoverIdle",3);
 Unk_SkillStateDesc g_1587cf0(sub_025d870,"PerchIdle",3);
 Unk_SkillStateDesc g_1587d08(sub_025d8b0,"Throw",3);

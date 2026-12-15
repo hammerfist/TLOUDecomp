@@ -83,7 +83,7 @@ void sub_00e5530(void* p,Character* n)
     at<float>(p,0x120)=0;
     at<float>(p,0x124)=__FLT_MAX__;
     at<U8>(p,0x184)&=0xf0;
-    at<U32>(p,0x128)=0;
+    at<U64>(p,0x128)=0;
     at<Unk_AnimTrack>(p,0x138).Set(0x791687e5);
     at<Unk_AnimTrack>(p,0x158).Set(0xe68905b4);
 }
@@ -317,7 +317,9 @@ void sub_00e9700(Desc* d,Unk_BehaviorStateFactoryFn fn,const char* name,I32 prio
 // @func 0x000e9850
 void sub_00e9850(void* p,Process* obj)
 {
-    at<Unk_ProcessHandle>(p,0xd0)={obj?obj->m_pHandle:nullptr,obj?obj->field_8c:0};
+    auto& h=at<Unk_ProcessHandle>(p,0xd0);
+    h.m_pRec=obj?obj->m_pHandle:nullptr;
+    h.m_id=obj?obj->field_8c:0;
 }
 
 // @func 0x000e9be0
@@ -463,7 +465,7 @@ void sub_00e8d80(void*) {}
 static Process* subject114(void* p)
 {
     auto h=at<Unk_ProcessHandle>(p,0x30);
-    return Unk_ProcessFromHandle(h.m_pRec,h.m_id);
+    return Unk_ProcessFromHandleNoMark(h.m_pRec,h.m_id);
 }
 static Locator relative114(const Locator& a,const Locator& b)
 {
@@ -754,8 +756,9 @@ void sub_00e6d90(void* p,const V* dir,float speed)
 void sub_00e6f00(void* p)
 {
     V f=facing114(p);
-    sub_00e5290(&at<Polar>(p,0x100),&f,0);
-    sync114(p);
+    sub_00e5290(&at<Polar>(p,0xf8),&f,0);
+    at<Polar>(p,0x100)=at<Polar>(p,0xf8);
+    at<float>(p,0x108)=at<float>(p,0x10c)=0;
 }
 
 // @func 0x000e7050
@@ -763,6 +766,7 @@ void sub_00e7050(void* p,const V* velocity)
 {
     sub_00e6930(p,velocity);
     sync114(p);
+    at<float>(p,0x10c)=0;
 }
 
 // @func 0x000e72f0

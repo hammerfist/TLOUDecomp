@@ -98,7 +98,7 @@ void* sub_0d10920(void*);
 void sub_0d37d40();
 void sub_0d37d50();
 I32 sub_0d10f80(void*);
-bool sub_0d11020(void*,I16,char*);
+I32 sub_0d11020(void*,I16,char*);   // Both callers test EAX, not AL.
 void sub_0d10d30(void*,bool);
 U32 sub_0be8610(U32,const char*,bool);
 I32 sub_0d10e80(void*);

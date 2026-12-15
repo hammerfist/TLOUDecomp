@@ -44,7 +44,7 @@ struct Unk_CompileMaterialParams
 {
     Unk_NgenMatInst*   m_00;
     Unk_NgenMaterial*  m_08;
-    bool               m_10;
+    uint8_t            m_10;    // Forward the package byte to both material builders.
     Unk_GeoMatSrc*     m_18;
     Unk_GeoMatSource*  m_20;
     Unk_GeoBuildArgs*  m_28;
@@ -93,7 +93,7 @@ static void CompileMaterialJob(uint64_t arg)
 // ids, then compiles every material that has a record (+0x18) in one job array and waits.
 // The second argument is not read.
 void sub_0b54af0(Unk_GeoMaterialGroup* g, void* unused, bool flag, Unk_GeoMatSource* src, const char* pkgName,
-                 bool jobFlag, Unk_GeoBuildArgs* args)
+                 uint8_t jobFlag, Unk_GeoBuildArgs* args)
 {
     (void)unused;
     g->m_00 = src->m_48;

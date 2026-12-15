@@ -1,3 +1,4 @@
+#include <math.h>
 // t1ps4/src/game/player/melee/melee-probes.cpp (TU 575, 0x5a89b0..0x5ae047, 26 functions;
 // reconstructed).  Reconstruction by o55-gmel-1 and player10.  Path from the assert __FILE__ string
 // in AddProbe ('m_numProbes < kMaxMeleeProbes').
@@ -578,9 +579,9 @@ void sub_05ac5a0(Unk_14c43f0::Probe* probe, int top, int bottom, bool* low, bool
     if (theta * 57.29578f > 0) {
         // [V] Interpolation is present even with the zero angular limit at 0x5acda0.
         float t = 0.0f / (theta * 57.29578f);
-        float denom = __builtin_sinf(theta);
-        facing = facing * _mm_set1_ps(__builtin_sinf(theta * t) / denom) +
-                 normal->m * _mm_set1_ps(__builtin_sinf(theta * (1 - t)) / denom);
+        float denom = sinf(theta);
+        facing = facing * _mm_set1_ps(sinf(theta * t) / denom) +
+                 normal->m * _mm_set1_ps(sinf(theta * (1 - t)) / denom);
         facing = UnkV_NormalizeOr(facing, UnkV_Dot3(facing, facing), normal->m);
     }
     __m128 delta = point.m - sub_09376d0(job, selected).m;

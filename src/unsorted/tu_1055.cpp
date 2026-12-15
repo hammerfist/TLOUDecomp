@@ -20,7 +20,7 @@ void sub_09b00b0(Unk_1700b30* p,int port,const char* name,void* cb) {
     sub_0c83080((Unk_SocketData*)p->sockets);
     sub_0c83080((Unk_SocketData*)(p->sockets+16));
     p->port=port;
-    p->active=false;
+    p->stop=false;  // +0x68, not the adjacent active byte.
 }
 // Empty in this build (one ret instruction each).
 
