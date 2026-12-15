@@ -31,7 +31,7 @@ public:
     bool drawn=false,requested=false;
     U32 mode=0;
     bool hasMode=false;
-    U32 state=0,gesture;
+    U32 state=0,gesture=0;   // the factory zeroes both with one qword store
     I32 delay=0;
 };
 static_assert(sizeof(Unk_1492db0)==0x30,"factory");

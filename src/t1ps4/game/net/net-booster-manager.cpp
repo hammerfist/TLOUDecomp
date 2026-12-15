@@ -26,8 +26,8 @@ void sub_0403a30(void* p)
 void sub_0402b90(void* p,U32 screen)
 {
     sub_0403a30(&state(p,screen));
-    manager(p).field10[screen]=-1;
-    manager(p).field08[screen]=0xc0000000;
+    manager(p).field10[(I32)screen]=-1;          // the index is sign-extended (movsxd)
+    manager(p).field08[(I32)screen]=0xc0000000;
 }
 
 // @func 0x00402b10

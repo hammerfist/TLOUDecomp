@@ -434,6 +434,7 @@ void sub_01dcde0(Group* g)
     sub_01f3470(g,true,false);
     at<U8>(g,0x6ce8)&=~64;
     at<I32>(g,0x6cd8)=1;
+    at<I32>(g,0x6cdc)=0;   // one qword store of 1 covers the delay and the mode
     at<I32>(g,0x6ccc)=tick();
 }
 
