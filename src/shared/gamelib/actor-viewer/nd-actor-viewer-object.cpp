@@ -12,6 +12,8 @@ Unk_StateRecord g_1620688;
 #include "unk/state-script.h"
 #include "unk/cutscene.h"
 #include <string.h>
+
+#define AVO_FILE "c:/perforce/discbot02/t1ps4final-1.11/shared/src/gamelib/actor-viewer/nd-actor-viewer-object.cpp"
 using Actor716=NdActorViewerObject;
 using Item716=Unk_DMenuItem;
 template<class T>static T& field716(const void* p,U32 off){return *(T*)((U8*)p+off);}
@@ -776,7 +778,7 @@ void sub_06f0a60(U32 skel,U32 arg,Unk_RetargetEntry* entry,void* context)
 Item716* sub_06f0f20(const char* label,void* control,Callback716 cb,U64 id)
 {
     auto* skel=field716<void*>(field716<void*>(control,24),24);
-    RECON_ASSERT(skel,"animData.m_pCurSkel",__FILE__,"CreateRetargetedAnimationMenu",1191);
+    RECON_ASSERT(skel,"animData.m_pCurSkel",AVO_FILE,"CreateRetargetedAnimationMenu",1191);
     U32 key=field716<U32>(skel,0x50),arg=field716<U32>(field716<void*>(skel,40),4);
     Retarget716 ctx={menu716("Select Retargeted Animation"),cb,id};
     auto* item=entry716(label,ctx.menu);
@@ -857,7 +859,7 @@ Item716* sub_06f1530(Actor716* p)
     bool first=true;
     if(data)for(U32 i=0;i<field716<U32>(data,0);i++){
         auto id=field716<U32*>(data,8)[i];
-        RECON_ASSERT(id,"weightTypeId != INVALID_STRING_ID",__FILE__,"CreatePoseMatchWeightMenu",1370);
+        RECON_ASSERT(id,"weightTypeId != INVALID_STRING_ID",AVO_FILE,"CreatePoseMatchWeightMenu",1370);
         if(sub_0bc4d50(id,0x3be1d0f0,nullptr)){
             button716(menu,"",sub_06f18b0,p->field_8c);
             if(first){field716<U32>(p,0x520)=id;first=false;}
@@ -959,24 +961,25 @@ void sub_06ef4c0(Actor716* p)
 #include <strings.h>
 #include <math.h>
 using Clip716=Unk_9f99e0_Entry;
-static const char* clipName716(const Clip716* clip)
-{
-    RECON_ASSERT(clip,"pAnim",__FILE__,__func__,__LINE__);
-    auto* name=field716<const char*>(clip,0);
-    RECON_ASSERT(name,"pAnim->name",__FILE__,__func__,__LINE__);
-    return name;
-}
+static const char* clipName716(const Clip716* clip){return field716<const char*>(clip,0);}
 
 // @func 0x006f04b0
 I32 sub_06f04b0(const Clip716* a,const Clip716* b)
 {
-    return strcasecmp(clipName716(a),clipName716(b));
+    RECON_ASSERT(a&&b,"a && b",AVO_FILE,"CompareArtItemAnims",838);
+    auto* nameA=clipName716(a);
+    auto* nameB=clipName716(b);
+    RECON_ASSERT(nameA&&nameB,"nameA && nameB",AVO_FILE,"CompareArtItemAnims",841);
+    return strcmp(nameA,nameB);
 }
 
 // @func 0x006f1010
 char* sub_06f1010(char* out,U32 width,const Clip716* clip,bool pad)
 {
-    strncpy(out,clipName716(clip),width);
+    RECON_ASSERT(clip,"pAnim",AVO_FILE,"FormatAnimNameForMenuItem",1209);
+    auto* animName=clipName716(clip);
+    RECON_ASSERT(animName,"animName",AVO_FILE,"FormatAnimNameForMenuItem",1211);
+    strncpy(out,animName,width);
     out[width]=0;
     if(pad){
         auto n=strlen(out);
@@ -987,41 +990,56 @@ char* sub_06f1010(char* out,U32 width,const Clip716* clip,bool pad)
 static void swap716(Clip716*& a,Clip716*& b){auto* t=a;a=b;b=t;}
 
 // @func 0x006f5380
-void sub_06f5380(Clip716** a,I32 count,I32(*cmp)(const Clip716*,const Clip716*),I32* stack,U32 bytes)
+// QuickSort from the inlined '.\\corelib/util/bigsort.h' template (same algorithm as the copy in msg-mem):
+// median of three, insertion sort below 7 elements, explicit stack of index pairs. The insertion sort
+// scans down to index 0, not to l, as in the original.
+void sub_06f5380(Clip716** arr,I32 n,I32(*cmp)(const Clip716*,const Clip716*),I32* istack,U32 bufferSize)
 {
-    I32 depth=0,lo=0,hi=count-1;
+    I32 ir=n-1,l=0,jstack=0;
     for(;;){
-        while(hi-lo>=7){
-            swap716(a[(lo+hi)/2],a[lo+1]);
-            if(cmp(a[lo],a[hi])>0)swap716(a[lo],a[hi]);
-            if(cmp(a[lo],a[lo+1])>0)swap716(a[lo],a[lo+1]);
-            if(cmp(a[lo+1],a[hi])>0)swap716(a[lo+1],a[hi]);
-            auto* pivot=a[lo+1];
-            I32 left=lo+1,right=hi;
+        if(ir-l<7){
+            for(I32 j=l+1;j<=ir;++j){
+                auto* a=arr[j];
+                I32 i;
+                for(i=j-1;i>=0;--i){
+                    if(cmp(arr[i],a)<=0)break;
+                    arr[i+1]=arr[i];
+                }
+                arr[i+1]=a;
+            }
+            if(jstack==0)break;
+            ir=istack[jstack];
+            l=istack[jstack-1];
+            jstack-=2;
+        }else{
+            const I32 k=(l+ir)>>1;
+            swap716(arr[k],arr[l+1]);
+            if(cmp(arr[l],arr[ir])>0)swap716(arr[l],arr[ir]);
+            if(cmp(arr[l+1],arr[ir])>0)swap716(arr[l+1],arr[ir]);
+            if(cmp(arr[l],arr[l+1])>0)swap716(arr[l],arr[l+1]);
+            I32 i=l+1,j=ir;
+            auto* a=arr[l+1];
             for(;;){
-                while(cmp(a[++left],pivot)<0){}
-                while(cmp(a[--right],pivot)>0){}
-                if(left>=right)break;
-                swap716(a[left],a[right]);
+                do ++i; while(i<=j&&cmp(arr[i],a)<0);
+                do --j; while(j>=i&&cmp(arr[j],a)>0);
+                if(j<i)break;
+                swap716(arr[i],arr[j]);
             }
-            a[lo+1]=a[right];a[right]=pivot;
-            RECON_ASSERT((depth+2)*sizeof(I32)<=bytes,"stack depth",__FILE__,"QuickSort",__LINE__);
-            if(hi-left>=right-lo){
-                stack[depth++]=left;stack[depth++]=hi;
-                hi=right-1;
+            arr[l+1]=arr[j];
+            arr[j]=a;
+            jstack+=2;
+            // The bound is compared against the buffer size in bytes, not in entries, as in the original.
+            RECON_ASSERT(jstack<=(I32)bufferSize,"jstack <= (I32)bufferSize",".\\corelib/util/bigsort.h","QuickSort",79);
+            if(ir-i+1>=j-l){
+                istack[jstack]=ir;
+                istack[jstack-1]=i;
+                ir=j-1;
             }else{
-                stack[depth++]=lo;stack[depth++]=right-1;
-                lo=left;
+                istack[jstack]=j-1;
+                istack[jstack-1]=l;
+                l=i;
             }
         }
-        for(I32 i=lo+1;i<=hi;i++){
-            auto* t=a[i];
-            I32 j=i;
-            while(j>lo&&cmp(a[j-1],t)>0){a[j]=a[j-1];j--;}
-            a[j]=t;
-        }
-        if(!depth)break;
-        hi=stack[--depth];lo=stack[--depth];
     }
 }
 extern void* g_14d7c08[],*g_14d7ca8[],*g_14d7d48[],*g_14d7de8[];
@@ -1029,27 +1047,53 @@ extern void* g_14d7c08[],*g_14d7ca8[],*g_14d7d48[],*g_14d7de8[];
 // @func 0x006f0550
 Item716* sub_06f0550(Clip716** clips,U32 kind,U32 start,U32 end,U32 width,bool pad,Callback716 cb,U64 id)
 {
-    RECON_ASSERT(start<end,"start < end",__FILE__,__func__,1236);
+    RECON_ASSERT(end>start,"iEnd > iStart",AVO_FILE,"CreateAnimationSubmenu",1236);
     if(width>30)width=30;
-    char a[31],b[31],label[70],title[70];
+    char* a=(char*)__builtin_alloca(width+1);
     sub_06f1010(a,width,clips[start],pad);
+    char* b=(char*)__builtin_alloca(width+1);
     sub_06f1010(b,width,clips[end-1],false);
-    __builtin_snprintf(label,2*width+10,"%s <TO> %s...",a,b);
-    __builtin_snprintf(title,2*width+10,"%s <TO> %s",clipName716(clips[start]),clipName716(clips[end-1]));
+    U32 size=2*width+10;
+    char* label=(char*)__builtin_alloca(size);
+    __builtin_snprintf(label,size,"%s <TO> %s...",a,b);
+    label[size-1]=0;
+    char* title=(char*)__builtin_alloca(size);
+    __builtin_snprintf(title,size,"%s <TO> %s",clipName716(clips[start]),clipName716(clips[end-1]));
+    title[size-1]=0;
     auto* menu=menu716(title);
     auto* parent=entry716(label,menu);
-    void** tables[]={g_14d7c08,g_14d7ca8,g_14d7d48,g_14d7de8};
     for(U32 i=start;i<end;i++){
-        auto* name=clipName716(clips[i]);
-        RECON_ASSERT(kind>=1&&kind<=4,"menu kind",__FILE__,__func__,1287);
-        auto* item=new Item716;
-        sub_0a29930(item,name,cb,id,U32(uintptr_t(name)));
-        field716<void**>(item,0)=tables[kind-1]+2;
-        add716(menu,item);
+        auto* pAnim=clips[i];
+        RECON_ASSERT(pAnim,"pAnim",AVO_FILE,"CreateAnimationSubmenu",1265);
+        auto* animName=clipName716(pAnim);
+        RECON_ASSERT(animName,"animName",AVO_FILE,"CreateAnimationSubmenu",1268);
+        // INFERRED: the four item classes differ only in their vtable.
+        Item716* pItemBool=nullptr;
+        void** table=nullptr;
+        switch(kind){
+        case 1:table=g_14d7c08;break;
+        case 2:table=g_14d7ca8;break;
+        case 3:table=g_14d7d48;break;
+        case 4:table=g_14d7de8;break;
+        }
+        if(table){
+            pItemBool=new Item716;
+            sub_0a29930(pItemBool,animName,cb,id,U32(uintptr_t(animName)));
+            field716<void**>(pItemBool,0)=table+2;
+        }
+        RECON_ASSERT(pItemBool,"pItemBool",AVO_FILE,"CreateAnimationSubmenu",1287);
+        sub_0a2dcc0(menu,pItemBool);   // added even when null, as in the original
     }
     return parent;
 }
-static Item716* clips716(const char* label,U32 kind,U32 skel,Callback716 cb,U64 id,Menu716* parent)
+// INFERRED: one helper for the menu builder that CreateAnimationMenu and CreateRetargetAnimationMenuForSkel
+// each contain; their asserts carry the enclosing function's name and lines, passed in here.
+// UNRESOLVED: the two original copies are not identical. CreateAnimationMenu reads the clip's type before
+// it tests the clip for null and reads the skeleton id only once the table count is non-zero (this helper
+// reads it up front, which faults differently on a bad skeleton); CreateRetargetAnimationMenuForSkel does not
+// test the clip at all. This helper follows neither copy exactly.
+static Item716* clips716(const char* label,U32 kind,U32 skel,Callback716 cb,U64 id,Menu716* parent,
+                         const char* func,U32 allocLine,U32 countLine)
 {
     U32 count=0,width=0;
     Clip716** clips=nullptr;
@@ -1077,8 +1121,8 @@ static Item716* clips716(const char* label,U32 kind,U32 skel,Callback716 cb,U64 
             count=n;
             Unk_AllocContext alloc={11};
             clips=(Clip716**)sub_0c812c0(count*sizeof(Clip716*),&alloc,4);
-            RECON_ASSERT(clips,"apArtItemAnim",__FILE__,__func__,__LINE__);
-        }else RECON_ASSERT(n==count,"iAnim == animCount",__FILE__,__func__,__LINE__);
+            RECON_ASSERT(clips,"apArtItemAnim",AVO_FILE,func,allocLine);
+        }else RECON_ASSERT(n==count,"iAnim == animCount",AVO_FILE,func,countLine);
     }
     {
         ScopedTempAllocator temp("",0,"");
@@ -1104,8 +1148,8 @@ static Item716* clips716(const char* label,U32 kind,U32 skel,Callback716 cb,U64 
 // @func 0x006effe0
 Item716* sub_06effe0(const char* label,U32 kind,void* control,Callback716 cb,U64 id)
 {
-    RECON_ASSERT(field716<void*>(field716<void*>(control,24),24),"animData.m_pCurSkel",__FILE__,"CreateAnimationMenu",854);
-    return clips716(label,kind,skeleton716(control),cb,id,nullptr);
+    RECON_ASSERT(field716<void*>(field716<void*>(control,24),24),"animData.m_pCurSkel",AVO_FILE,"CreateAnimationMenu",854);
+    return clips716(label,kind,skeleton716(control),cb,id,nullptr,"CreateAnimationMenu",904,955);
 }
 
 // @func 0x006f0a80
@@ -1113,7 +1157,7 @@ void sub_06f0a80(Menu716* menu,Unk_RetargetEntry* entry,U32,Callback716 cb,U64 i
 {
     U32 skel=field716<U32>(entry,8);
     const char* name=sub_09d1400(skel);
-    if(!field716<U16>(entry,0x22))clips716(name,1,skel,cb,id,menu);
+    if(!field716<U16>(entry,0x22))clips716(name,1,skel,cb,id,menu,"CreateRetargetAnimationMenuForSkel",1077,1124);
 }
 
 
@@ -1123,7 +1167,7 @@ void sub_06ed7d0(void* obj,Process* owner,U32 limits,U32 root,I32 count,const U3
     auto* chain=(Unk_JointChain_14eb760*)((U8*)obj+0x98);
     chain->Unk_JointChain_14eb760::vf_70(owner,root,count,ends);
     sub_0a169a0(chain,limits);
-    RECON_ASSERT(count<=16,"effector count",__FILE__,__func__,164);
+    RECON_ASSERT(count<=16,"numEndJoints <= sc_maxEndEffs",AVO_FILE,"Init",164);
     alignas(16) U8 records[16][64]={};
     for(int i=0;i<16;i++){
         field716<float>(records[i],44)=1;
@@ -1410,29 +1454,31 @@ void sub_06f4320(Actor716* p)
     auto* points=(Unk_Vec4*)((U8*)p+0x540);
     bool* dragging=(bool*)((U8*)p+0x52c);
     bool* enabled=dragging+4;
-    bool active=field716<U32>(p,0x528)&&g_16205a8.flags[1];
-    if(active){
-        auto* control=sub_07dcc00(p);
-        if(!control)return;
-        auto* layer=sub_09f9d20(control,layerId716());
-        if(!layer||!field716<U32>(layer,0x84)||!sub_09b5ef0(layer))return;
-    }
-    for(int i=0;i<4;i++){
-        auto joint=sub_07e00e0(p,ends[i]);
-        RECON_ASSERT(joint>=0,"joint index",__FILE__,"PostAnimBlending_SoftIkTest",__LINE__);
-        auto* pos=sub_09f6a80(cache,joint);
-        if(!active){
+    if(!field716<U32>(p,0x528)||!g_16205a8.flags[1]){
+        for(int i=0;i<4;i++){
+            auto jointIndex=sub_07e00e0(p,ends[i]);
+            RECON_ASSERT(jointIndex>=0,"jointIndex >= 0",AVO_FILE,"PostAnimBlending_SoftIkTest",2692);
+            auto* pos=sub_09f6a80(cache,jointIndex);
             enabled[i]=dragging[i]=false;
             points[i]=*pos;
-            continue;
         }
+        ik.sub_0a10ea0();
+        return;
+    }
+    auto* control=sub_07dcc00(p);
+    if(!control)return;
+    auto* layer=sub_09f9d20(control,layerId716());
+    if(!layer||!field716<U32>(layer,0x84)||!sub_09b5ef0(layer))return;
+    for(int i=0;i<4;i++){
+        auto jointIndex=sub_07e00e0(p,ends[i]);
+        RECON_ASSERT(jointIndex>=0,"jointIndex >= 0",AVO_FILE,"PostAnimBlending_SoftIkTest",2592);
+        sub_09f6a80(cache,jointIndex);   // the original fetches the joint position here and does not use it
         auto input=field716<void*>(&g_1524a70,24);
         if(field716<U8>(input,0x330)&1)dragging[i]=false;
         if((field716<U8>(input,0x32c)&1)&&length716(target716(input,points[i]).m-points[i].m)<.05f)
             dragging[i]=enabled[i]=true;
         if(dragging[i])points[i]=target716(input,points[i]);
     }
-    if(!active){ik.sub_0a10ea0();return;}
     bool full=g_16205a8.flags[0],any=false;
     Unk_JacobianIkGoal goals[4];
     for(int i=0;i<4;i++){
@@ -1455,10 +1501,19 @@ void AnimateJoints(const Unk_Mat44*,Unk_AnimSkelInfo*,Clip716*,const int*,int,Un
 bool sub_09edb20(const Unk_9ed470_Params*,I32*);
 float ComputeJointDifference(void*,void*,U32,const Unk_JointWeight*,U32,I16,U32,const Clip716*,U32,const Clip716*,U32,void*,void*,U32,float);
 struct Pose716 {Unk_AnimJointXform* joints;U32 count;};
-struct Sequence716 {Pose716* poses;U32 frames;};
+struct Sequence716 {
+    Pose716* poses;
+    I32 m_numFrames;
+    Pose716& GetFrameBuffer(I32 frame)
+    {
+        RECON_ASSERT(frame>=0&&frame<m_numFrames,"frame >= 0 && frame < m_numFrames",".\\ndlib/anim/pose-matching.h",
+                     "GetFrameBuffer",225);
+        return poses[frame];
+    }
+};
 static Sequence716 sample716(U32 id,Unk_AnimSkelInfo* skel,Clip716* clip,U32 frames,I32* indices,U32 count)
 {
-    Sequence716 result={new Pose716[frames](),frames};
+    Sequence716 result={new Pose716[frames](),I32(frames)};
     for(U32 i=0;i<frames;i++)result.poses[i]={new Unk_AnimJointXform[count],count};
     for(U32 i=0;i<frames;i++){
         Locator identity(_mm_setzero_ps(),_mm_setr_ps(0,0,0,1)),loc;
@@ -1470,7 +1525,7 @@ static Sequence716 sample716(U32 id,Unk_AnimSkelInfo* skel,Clip716* clip,U32 fra
         }
         loc.m_pos.m[3]=1;
         field716<Unk_Vec4>(&root,48)=loc.m_pos;
-        AnimateJoints(&root,skel,clip,indices,count,nullptr,float(i),result.poses[i].joints,nullptr,nullptr);
+        AnimateJoints(&root,skel,clip,indices,count,nullptr,float(i),result.GetFrameBuffer(I32(i)).joints,nullptr,nullptr);
     }
     return result;
 }
@@ -1494,7 +1549,7 @@ void sub_06f2820(Actor716* p)
     U32 settings=field716<U32>(p,0x520),count=0,scale=0;
     Unk_JointWeight weights[64];
     ConvertJointWeights(settings,id,&scale,weights,&count,64);
-    RECON_ASSERT(count<=64,"weight count",__FILE__,__func__,2397);
+    RECON_ASSERT(count<=64,"numJointDiffWeights <= sc_maxNumJointDiffWeights",AVO_FILE,"UpdatePoseMatchingTest",2397);
     I32 indices[64];
     for(U32 i=0;i<count;i++)indices[i]=weights[i].m_jointIndex;
     ScopedTempAllocator temp("",0,"");
@@ -1507,7 +1562,7 @@ void sub_06f2820(Actor716* p)
         for(int i=0;i<2;i++)
             ComputeJointDifference(&from,&to,0xeb87513f,weights,count,joint,id,src,g_1620598,
                 dst,frames[i],results[i],sizes+i,128,field716<float>(&scale,0));
-        RECON_ASSERT(sizes[0]==sizes[1],"matching result sizes",__FILE__,__func__,2471);
+        RECON_ASSERT(sizes[0]==sizes[1],"numFrameResults1 == numFrameResults2",AVO_FILE,"UpdatePoseMatchingTest",2471);
     }else{
         Unk_9ed470_Params args;
         sub_09ed470(&args);
