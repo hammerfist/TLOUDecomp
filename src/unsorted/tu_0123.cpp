@@ -123,8 +123,10 @@ void BehaviorFsm::vf_70(Unk_Npc* n) { m_pNpc=n; vf_50(n); }
 void BehaviorFsm::vf_78(Unk_Npc* n)
 {
     vf_58(n);
-    if (m_fsm.m_pState) m_fsm.sub_0c026f0();
-    m_fsm.m_pNextState=nullptr;
+    if (m_fsm.m_pState) {
+        m_fsm.sub_0c026f0();
+        m_fsm.m_pNextState=nullptr;
+    }
 }
 
 // @func 0x00109870

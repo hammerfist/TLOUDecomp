@@ -56,7 +56,8 @@ void sub_0736500()
         sub_07033f0(info,0x34286d00,0);
         auto* p=sub_0a80bb0((Unk_SfxSpawnInfo*)info,nullptr);
         if (!p) {g_162cdb0={};return;}
-        g_162cdb0={p->m_pHandle,p->field_8c,0};
+        g_162cdb0.m_pRec=p->m_pHandle;   // +0x0c is not written
+        g_162cdb0.m_id=p->field_8c;
         if (!active732()) return;
     }
     float t,volume;

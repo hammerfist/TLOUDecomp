@@ -300,7 +300,8 @@ bool sub_0065d90(Process* p,void* context)
     float distance=sum>=1.17549435e-38f?sqrtf(sum):0;
     if (distance>choice->distance) {
         choice->distance=distance;
-        choice->handle={p->m_pHandle,p->field_8c,0};
+        choice->handle.m_pRec=p->m_pHandle;   // +0x0c is not written
+        choice->handle.m_id=p->field_8c;
     }
     return true;
 }

@@ -638,7 +638,8 @@ I32 sub_064ece0(Process* p,void* info) {
     auto lambda=LookupPointerOrDefault(node(p)->m_pInfo->field_10,nullptr);
     if (lambda && at<U32>(lambda,-4)==0x9ed499e1) {
         auto previous=g_164a9e8;
-        g_164a9e8={p->m_pHandle,p->field_8c,0};
+        g_164a9e8.m_pRec=p->m_pHandle;   // +0x0c is not written
+        g_164a9e8.m_id=p->field_8c;
         at<void*>(p,0x128)=lambda;
         eval629(p,1);
         g_164a9e8=previous;

@@ -108,7 +108,8 @@ I32 ProcessLightEdit::vf_60(Unk_ProcessSpawnInfo* info)
 {
     ((U8*)this)[0x42]&=~2;
     index=*(I32*)info->field_28;
-    g_1569040={m_pHandle,field_8c,0};
+    g_1569040.m_pRec=m_pHandle;   // only the record and id are stored; +0x0c is left as it was
+    g_1569040.m_id=field_8c;
     return 0;
 }
 
