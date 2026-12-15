@@ -575,7 +575,7 @@ int sub_02aeba0(C* c,U8* list,int index,const V& a,const V& b)
 // @func 0x002aecb0
 float sub_02aecb0(C*,U8* list,int index,const V& a,const V& b,V* normal)
 {
-    return fraction(list+0xa0*index,a,b,normal);
+    return fraction(list+0xa0*(I64)index,a,b,normal);
 }
 
 // @func 0x002aed80
@@ -587,7 +587,7 @@ int sub_02aed80(C* c,V a,V b,U8* list,int index)
 // @func 0x002aee90
 V sub_02aee90(C*,U8* list,int index,const V& a,const V& b,V* normal)
 {
-    float t=fraction(list+0xa0*index,a,b,normal);
+    float t=fraction(list+0xa0*(I64)index,a,b,normal);
     return a.m+(b.m-a.m)*_mm_set1_ps(t<0?1:t);
 }
 

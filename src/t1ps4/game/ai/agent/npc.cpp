@@ -1375,14 +1375,16 @@ void sub_00c2350(Character* n,U32 id)
 // @func 0x000c2390
 bool sub_00c2390(Character* n,I32 selector)
 {
-    return (npcAt<U64>(n,0x29c0+(selector>>6)*8) >> (selector&63)) & 1;
+    U64 bit=(U64)(I64)selector;   // movsxd, then shr: a negative selector is a huge word index
+    return ((&npcAt<U64>(n,0x29c0))[bit>>6] >> (bit&63)) & 1;
 }
 
 // @func 0x000c23b0
 void sub_00c23b0(Character* n,I32 selector)
 {
-    npcAt<U64>(n,0x29c0+(selector>>6)*8) |= 1ull<<(selector&63);
-    npcAt<U32>(n,0x29c8+selector*4) = npcNow(n);
+    U64 bit=(U64)(I64)selector;   // movsxd, then shr
+    (&npcAt<U64>(n,0x29c0))[bit>>6] |= 1ull<<(bit&63);
+    (&npcAt<U32>(n,0x29c8))[(I64)selector] = npcNow(n);
 }
 
 // @func 0x000c25b0
@@ -3269,9 +3271,9 @@ void sub_00c2210(Character* n)
 // @func 0x000c24e0
 void ResetSelector(Character* n,I32 selector,bool abort)
 {
-    npcAt<U64>(n,0x29c0+8*(selector>>6))&=~(1ull<<(selector&63));
-    npcAt<I32>(n,0x29c8+4*selector)=0xc0000000;
-    sub_06da0e0((U8*)n+0x1340+selector*0x120);
+    (&npcAt<U64>(n,0x29c0))[(U64)(I64)selector>>6]&=~(1ull<<(selector&63));   // movsxd, shr
+    (&npcAt<I32>(n,0x29c8))[(I64)selector]=0xc0000000;   // movsxd
+    sub_06da0e0((U8*)n+0x1340+(I64)selector*0x120);
     RECON_ASSERT(selector!=1,"selector != DC::kNdPostSelectorPanic",NPC105_FILE,"ResetSelector",0x3d57);
     if (abort) {
         auto index=npcAt<I32>(AiPostAnalyzer::GetSelectorDef(selector,false),0x10);
@@ -4438,7 +4440,7 @@ Unk_AiPostRef GetAssignedPost(Character* n,I32 selector)
     auto mgr=access.m_pMgr;
     U32 count=npcAt<U32>(mgr,0);
     U32 self=sub_00cb010(mgr,n);
-    auto set=(U8*)n+0x1340+0x120*selector;
+    auto set=(U8*)n+0x1340+0x120*(I64)selector;
     for (U32 i=0;i<npcAt<U32>(set,0x110);++i) {
         auto post=sub_06da1b0(set,i);
         bool taken=false;
@@ -4462,9 +4464,9 @@ Unk_AiPostRef GetAssignedPost(Character* n,I32 selector)
 void sub_00c2820(Character* n,void* result,U32 selector)
 {
     auto& current=npcAt<Unk_AiPostRef>(n,0x1300);
-    __builtin_memcpy((U8*)n+0x1340+0x120*selector,result,0x114);
-    npcAt<U64>(n,0x29c0+8*(selector>>6))|=1ull<<(selector&63);
-    npcAt<U32>(n,0x29c8+4*selector)=npcNow(n);
+    __builtin_memcpy((U8*)n+0x1340+0x120*(I64)(I32)selector,result,0x114);
+    (&npcAt<U64>(n,0x29c0))[(U64)(I64)(I32)selector>>6]|=1ull<<(selector&63);   // movsxd, shr
+    (&npcAt<U32>(n,0x29c8))[(I64)(I32)selector]=npcNow(n);   // movsxd
     auto& chosen=npcAt<Unk_AiPostRef>(result,0x120);
     npcAt<U8>(n,0x2a18+selector)=sub_06dab00(&chosen);
     if (sub_06dab00(&current) && sub_06dab00(&chosen) && U32(current.m_3a)==selector) {

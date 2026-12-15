@@ -585,7 +585,7 @@ bool sub_02248a0(Planner* p,Character* npc,U32 index,const Unk_PathFindResults* 
 {
     if((int)index<0 || (int)index>=at<int>(p,0x8e0)) return false;
     RECON_ASSERT(result,"pathHandle != NULL",SEARCH_PATH_PLANNER_FILE,"AnalyzeSearchPostPath",0x45e);
-    auto post=(U8*)p+32+112*index;
+    auto post=(U8*)p+32+112*(I64)(I32)index;
     const auto& waypoints=at<Path>(result,0);
     int count=waypoints.m_count;
     RECON_ASSERT((U32)count<=64,"m_count >= 0 && m_count <= kMaxCount",

@@ -332,5 +332,5 @@ void* sub_003be50(Unk_NetAttack* a,I32 index)
 {
     RECON_ASSERT(index>=0 && index<sub_003be40(a),"index >= 0 && index < m_numBloodEffects",
                  ".\\game/event-attack.h","GetBloodEffectByIndex",195);
-    return (U8*)a+0x8f0+index*0x30;
+    return (U8*)a+0x8f0+(I64)index*0x30;
 }

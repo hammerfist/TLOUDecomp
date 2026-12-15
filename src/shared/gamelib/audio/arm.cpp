@@ -2298,7 +2298,7 @@ void sub_070d540(Arm725* m,U32 index,Unk_Vec4* origin,Unk_Vec4* velocity,Unk_Vec
     finite725(right,-1);
     finite725(up,0,1,0,1);
     finite725(front,0,0,-1);
-    auto* listener=(U8*)m+0xfc0+0xe0*index;
+    auto* listener=(U8*)m+0xfc0+0xe0*(I64)(I32)index;
     Unk_Vec4 adjusted=*pos;
     if (adjust) {
         float d2=distanceSquared725(origin,pos);

@@ -514,9 +514,9 @@ void sub_0653570(U32 index,void* check,Unk_SerialSaveData* serial,void* body,voi
     RECON_ASSERT(check && serial && body && clock && task && stat,"pCheck && pSerial && pBody && pClock && pTask && pStat",
                  file631,"SetCheckpointFromSaveDataNoLock",0x3c6);
     RECON_ASSERT(allocated631(),check631,file631,"SetCheckpointFromSaveDataNoLock",0x3cc);
-    memcpy(g_1600b80+index*0x58e0,check,0x58e0);
+    memcpy(g_1600b80+(U64)index*0x58e0,check,0x58e0);
     sub_06d0710(g_1600b88+index,serial);
-    memcpy(g_1600b90+index*0x2b30,body,0x2b30);
+    memcpy(g_1600b90+(U64)index*0x2b30,body,0x2b30);
     memcpy(g_1600b98+index,clock,0x238);
     memcpy(g_1600ba0+index,task,0x3204);
     memcpy(g_1600ba8+index,stat,0x2494);
@@ -547,7 +547,7 @@ void sub_06538d0(U32 index,void* check) {
     Unk_GameTaskMgrLock lock;
     RECON_ASSERT(check,"pCheck",file631,"SetCheckpointFromSaveDataForNewGamePlus",0x3da);
     RECON_ASSERT(g_1600b80,"s_checkpoint",file631,"SetCheckpointFromSaveDataForNewGamePlus",0x3db);
-    auto p=g_1600b80+0x58e0*index;
+    auto p=g_1600b80+0x58e0*(U64)index;
     memcpy(p,check,0x58e0);
     sub_0651140(p);
     if (!index) {

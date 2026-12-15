@@ -263,7 +263,7 @@ void sub_091a310(Composite939* self)
 // @func 0x0091a360
 void* sub_091a360(const Unk_CompositeBody* self, U32 index)
 {
-    return self->field_80 && index < self->field_38 ? (U8*)self->field_80 + index * 0xac0 : nullptr;
+    return self->field_80 && index < self->field_38 ? (U8*)self->field_80 + (U64)index*0xac0 : nullptr;
 }
 
 struct FxEntry939 { I32 joint; Unk_PhysFx* fx; };

@@ -1957,7 +1957,7 @@ void* sub_00d3b00(Unk_NpcManager* m,Unk_ProcessHandleRec* rec,U32 id,I32 selecto
     if (status==2) {
         auto npc = Unk_ProcessFromHandle(rec,id);
         sub_00c23b0((Character*)npc,selector);
-        sub_06da0e0((U8*)npc+0x1340+selector*0x120);
+        sub_06da0e0((U8*)npc+0x1340+(I64)selector*0x120);
         mgrAt<U8>(npc,0x2a18+selector) = 0;
     }
     return nullptr;

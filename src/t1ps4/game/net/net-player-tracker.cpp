@@ -900,8 +900,8 @@ Unk_NetWeaponLoadoutSel GetNetWeaponLoadoutSelection(I32 screenIndex,I32 slot,I3
             return sub_038a890(slot,entry->id,entry->index,false);
         return {};
     }
-    U32 id=GetLoadoutData((U8*)g_15c1f80+screenIndex*0xf170,slot,loadout);
-    int index=GetLoadoutData((U8*)g_15c1f80+screenIndex*0xf170,sub_038a870(slot),loadout);
+    U32 id=GetLoadoutData((U8*)g_15c1f80+(I64)screenIndex*0xf170,slot,loadout);
+    int index=GetLoadoutData((U8*)g_15c1f80+(I64)screenIndex*0xf170,sub_038a870(slot),loadout);
     return sub_038a890(slot,id,index,true);
 }
 

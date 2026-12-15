@@ -60,7 +60,7 @@ void sub_084af20(I32 pad, float delta)
 // @func 0x0084afb0
 void sub_084afb0(I32 pad, void* input, Motors* out, float delta)
 {
-    if (input == g_1524a70[3] + 0x830 + pad * 0x310)
+    if (input == g_1524a70[3] + 0x830 + (I64)pad*0x310)
         sub_084aff0(&g_1512c38[pad], out, delta);
 }
 

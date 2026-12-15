@@ -458,7 +458,7 @@ void sub_04351f0(I32 loadout)
 // its current entry into g_15c1f8c / g_15c1f88, copied to g_15c1f98 / g_15c1f94.
 void sub_0435490(I32 index)
 {
-    I32 v = *(I32*)((U8*)sub_03a6f50((U8*)g_15c1f80 + index * 0xf170) + 0x2d0);
+    I32 v = *(I32*)((U8*)sub_03a6f50((U8*)g_15c1f80 + (I64)index*0xf170) + 0x2d0);
     I32 list[6];
     I32 n = sub_03e5bf0(list);
     for (I32 i = 0; i < 6; i++)
@@ -533,7 +533,7 @@ void Unk_NetEventPl2c::Fill(I32 index, const Unk_NetSessionMember* pMember)
     field_70 = Unk_SessionRoomId(g_151c030);
     field_78 = sub_09a0b70(&g_151c030) ? (U8)g_151c030.sub_09a0910() : 0;
     field_79 = *((U8*)sub_03a6f50(g_15c1f80) + 0x1e40);
-    memcpy(field_44, sub_03a6fe0((U8*)g_15c1f80 + index * 0xf170), sizeof(field_44));
+    memcpy(field_44, sub_03a6fe0((U8*)g_15c1f80 + (I64)index*0xf170), sizeof(field_44));
     if (g_15dee08[0x4ad])
         memset(field_44, 0, sizeof(field_44));
 }
