@@ -142,6 +142,11 @@ declarations identical everywhere.
 the TU, its address range and the evidence for the file name; 4-space indentation; braces on the same line;
 comments that explain *why*, not *what*. `src/shared/ndlib/process/process-mgr.cpp` is a good example.
 
+**Code quality rules.** Every function follows the rules Q1-Q14 in
+[docs/code-quality.md](docs/code-quality.md): no codegen steering, no assembly, no decompiler leftovers,
+fields by name, shared types only, no model or tool names in comments, and the rest. Rules marked REFUSE
+are not accepted in a pull request; FLAG rules are accepted and counted as debt.
+
 ## 6. Compile and compare
 
 ```powershell
@@ -210,8 +215,9 @@ A reviewer:
 1. reruns `python tools/tlou.py build` and `python tools/tlou.py check --strict` on the branch;
 2. spot-checks functions against `disasm`, starting with every `INFERRED` and `UNRESOLVED` note;
 3. checks that every new name has an evidence class that the notes justify;
-4. checks that statuses match verification, and that nothing from the game was committed;
-5. after merging, runs `python tools/tlou.py progress` so `docs/PROGRESS.md` stays current; the
+4. checks the REFUSE rules of [docs/code-quality.md](docs/code-quality.md) by reading the diff;
+5. checks that statuses match verification, and that nothing from the game was committed;
+6. after merging, runs `python tools/tlou.py progress` so `docs/PROGRESS.md` stays current; the
    maintainer refreshes the README progress tables and the website from it.
 
 Reviews are about correctness, not style points. Expect questions about evidence.

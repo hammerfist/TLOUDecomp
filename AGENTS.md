@@ -125,7 +125,34 @@ python tools/tlou.py release <addr>... --agent <name>
   [CONTRIBUTING.md](CONTRIBUTING.md)); a descriptive role goes in `notes`, not in the name. Duplicate short
   names fail `check` (`E-NAME-DUP`): qualify them (`Unk_Class::Init`).
 * Every source file starts with a header comment: original path (or TU number), address range, function
-  count, the evidence for the path, and the reconstructing agent.
+  count and the evidence for the path. Do not name the agent, model or tool in comments (Q10): that
+  goes in the commit trailer.
+
+## Code quality rules (Q1-Q14)
+
+Every function also follows the rules in [docs/code-quality.md](docs/code-quality.md), with examples and
+fixes there. REFUSE means do not commit code that breaks the rule; FLAG means it is accepted but counted
+as debt.
+
+| Rule | Level | In short |
+|------|-------|----------|
+| Q1 No codegen steering | REFUSE | no optimisation pragmas/attributes, barriers or `volatile` locals to force bytes |
+| Q2 No assembly | REFUSE | no inline asm statements or `.s` files; asm labels binding a symbol name are fine |
+| Q3 No decompiler leftovers | REFUSE | no `undefinedN`, `CONCAT`, `param_N`, `uVar`, `local_1c`, `in_EAX` |
+| Q4 Fields by name | REFUSE | no offset arithmetic on a type the headers lay out; unknown fields are flagged |
+| Q5 Shared types only | REFUSE | no private copy of a shared type; file-local overlays are flagged |
+| Q6 One name, one address, one definition | REFUSE | `tlou.py check` E-NAME-DUP |
+| Q7 Matched in its real file | REFUSE | `matched` only when byte-exact in the full build of its TU file |
+| Q8 Real translation units | REFUSE | files follow the original TUs; one flag set per file |
+| Q9 Real names | FLAG | names need an evidence class; placeholders are counted |
+| Q10 Clean comments | REFUSE | no model/tool/run names, internal paths or e-mails in comments |
+| Q11 Builds clean | REFUSE | no new compiler warnings; match the file's style |
+| Q12 Third-party code stays out | REFUSE | interfaces only; public sources unmodified under `third_party/` |
+| Q13 Second-executable cross-check | FLAG | should match other builds of the same code where available |
+| Q14 Semantics-neutral shaping is counted | FLAG | byte-shaping is declared with a `// Q14:` comment |
+
+No automated lint exists yet: check these yourself before you report, and say which ones you could not
+meet.
 
 ## Modularity
 
