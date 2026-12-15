@@ -496,7 +496,7 @@ void CalculateDamageToApply(ProcessExplosion* s,Target59* t)
     if (g_156a1c4[0]) {
         resolve59(t->handle);
         char text[256];
-        snprintf(text,sizeof(text),"dmg = %.2f (%d hits, %d misses = %.2f pct)",amount,hits,misses,pct);
+        sprintf(text,"dmg = %.2f (%d hits, %d misses = %.2f pct)",amount,hits,misses,pct);
         for (int i=0;i<3;i++) sub_0c6f700();
         s->params.field_10.GetLocatorWs();
     }
@@ -787,6 +787,13 @@ void DetermineHeight(ProcessExplosion* s)
         sub_0937230(job);
         s->field2a20=s->field2a20<h?s->field2a20:h;
         s->height=h-.1f;
+        if (g_156a1c4[3]) {
+            // The text is formatted and then dropped: the debug print that consumed it is compiled out.
+            // The original also builds start+(0,height,0,height) on the stack for it, unused.
+            char text[32];   // INFERRED: size (stack slot at rbp-0x1c0)
+            sprintf(text,"Height: %1.2f\n",s->field2a20);
+            sprintf(text,"Ceiling: %1.2f\n",s->height);
+        }
     }
     destroyRay59(storage);
 }

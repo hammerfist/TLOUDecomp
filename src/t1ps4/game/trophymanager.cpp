@@ -382,7 +382,7 @@ void Unk_TrophyMgr::sub_0031740()
                 key[0]=1;
                 U32 progress=0;
                 auto dir=sub_0809680(&g_1647420);
-                snprintf(path,sizeof(path),"%s/campaign.config.txt.crypt",dir);
+                sprintf(path,"%s/campaign.config.txt.crypt",dir);
                 if(I32((uintptr_t)sub_0991aa0(path,
                      "http://t1.campaign.config.s3.amazonaws.com/campaign3.config.txt.crypt",
                      sub_0997a20(),key,&progress))>0) {
@@ -400,7 +400,7 @@ void Unk_TrophyMgr::sub_0031740()
                 Unk_9a7fb0 socket;
                 if(!socket.sub_09a8900(field_20,field_28,"single-player-server")) {
                     auto report=[&](U32 id) {
-                        snprintf(path,sizeof(path),"stat %s trophy-%x\n",key,id);
+                        sprintf(path,"stat %s trophy-%x\n",key,id);
                         if(socket.sub_09a8f60(path,strlen(path))<=0) return false;
                         socket.sub_09a8fb0(path);
                         return true;

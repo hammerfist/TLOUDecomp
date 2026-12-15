@@ -204,7 +204,7 @@ void sub_096e770(void* exception, void* stack, U32 count, void* dump)
     if (g_164b748 && *g_164b748) summary = g_164b748;
     else if (g_164b740 && *g_164b740) summary = g_164b740;
     else if (count && frames[0].symbol[0]) summary = frames[0].symbol;
-    snprintf(subject, sizeof(subject), "[%s-ps4 - final_build] [CRASH]%s%s",
+    sprintf(subject, "[%s-ps4 - final_build] [CRASH]%s%s",
              at<char*>(g_1524a70.field_00, 0x110), summary ? " " : "", summary ? summary : "");
     if (char* newline = strchr(subject, '\n')) *newline = 0;
     sub_09ade50(recipient, subject, 0, 0);

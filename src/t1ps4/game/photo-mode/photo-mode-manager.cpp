@@ -807,7 +807,7 @@ void* sub_02f44d0(void* p) {
     PushAllocator(&context,"",0,"");
     auto frame=at<Frame370*>(config370(),0xd00)+at<I32>(p,0x180);
     char path[256];
-    snprintf(path,sizeof path,"%s/vtex1/%s.dds",(char*)g_1524a70.field_00+0x1998,frame->path);
+    sprintf(path,"%s/vtex1/%s.dds",(char*)g_1524a70.field_00+0x1998,frame->path);
     at<Unk_TextureMap>(p,0x160).Create(path);
     at<U32>(p,0x184)=2;
     PopAllocator();

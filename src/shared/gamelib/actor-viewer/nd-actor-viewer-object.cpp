@@ -417,7 +417,7 @@ void sub_06eef60(Actor716* p,U32 id)
     char name[32];
     auto& current=field716<I32>(&g_1620584,0);
     auto& highest=field716<I32>(&g_1620584,4);
-    __builtin_snprintf(name,sizeof name,"layer%u",U32(current));
+    __builtin_sprintf(name,"layer%u",U32(current));
     auto* layer=sub_09f9d20(sub_07dcc00(p),StringToStringId(name,true));
     if(!layer)return;
     sub_09e1050(layer,anim,&play);
@@ -571,15 +571,18 @@ U32 NdActorViewerObject::vf_5c8(U64 arg)
 static U32 layerName716(U32 i)
 {
     char name[16];
-    __builtin_snprintf(name,sizeof name,"layer%u",i);
+    __builtin_sprintf(name,"layer%u",i);
     return StringToStringId(name,true);
 }
+// Where the original formats the name before fetching the anim control (the hash comes after it).
+struct LayerText716 { char name[16]; explicit LayerText716(U32 i) { __builtin_sprintf(name,"layer%u",i); } };
 
 // @func 0x006eeab0
 void sub_06eeab0(Actor716* p)
 {
     for(I32 i=1;i<=3;i++){
-        auto* layer=(AnimLayer*)sub_09f9d20(sub_07dcc00(p),layerName716(i));
+        LayerText716 text(i);
+        auto* layer=(AnimLayer*)sub_09f9d20(sub_07dcc00(p),StringToStringId(text.name,true));
         if(field716<I32>(&g_1620584,4)<i)sub_09f5120(layer,1,0,0);
         else if(field716<I32>(&g_1620584,0)==i)sub_09f5120(layer,1,field716<float>(&g_1620584,8),0);
     }
@@ -799,7 +802,8 @@ Item716* sub_06ef9a0(Actor716* p)
     auto* menu=menu716("Select Collision");
     if(auto* res=sub_09cb4d0(p->vf_260())){
         char text[256];
-        __builtin_snprintf(text,sizeof text,"%s(jointed %u)",field716<const char*>(res,0),field716<U32>(res,0x24));
+        __builtin_strcpy(text,field716<const char*>(res,0));
+        __builtin_sprintf(text+__builtin_strlen(text),"(jointed %u)",field716<U32>(res,0x24));
         button716(menu,text,sub_06f1100,p->field_8c,U32(uintptr_t(res)));
     }
     return entry716("Select Collision...",menu);
@@ -1087,7 +1091,7 @@ static Item716* clips716(const char* label,U32 kind,U32 skel,Callback716 cb,U64 
     if(pages>25){step=__builtin_ceilf(float(count)/(parent?pages:25));pages=25;}
     auto* menu=menu716(label);
     char text[512];
-    if(parent)__builtin_snprintf(text,sizeof text,"%s...",label);
+    if(parent)__builtin_sprintf(text,"%s...",label);
     auto* entry=entry716(parent?text:label,menu);
     if(parent)add716(parent,entry);
     for(U32 i=0;pages>0;i+=step,pages--){
@@ -1345,12 +1349,14 @@ void NdActorViewerObject::vf_340()
     Inst716* inst=nullptr;
     auto& settings=g_1620584;
     if(ctrl){
-        auto* layer=sub_09f9d20(sub_07dcc00(this),layerName716(field716<U32>(&settings,0)));
+        LayerText716 text(field716<U32>(&settings,0));
+        auto* layer=sub_09f9d20(sub_07dcc00(this),StringToStringId(text.name,true));
         if(layer)inst=sub_09b5ef0(layer);
         if(inst)align716(this,inst);
     }
     if(field716<bool>(this,0x50c)){
-        sub_09f9d20(sub_07dcc00(this),layerName716(field716<U32>(&settings,0)));
+        LayerText716 text(field716<U32>(&settings,0));
+        sub_09f9d20(sub_07dcc00(this),StringToStringId(text.name,true));
         sub_07e83e0();
     }
     auto* selection=sub_0a73e90();
@@ -1363,7 +1369,7 @@ void NdActorViewerObject::vf_340()
         field716<BoundFrame>(this,0xd0).GetLocatorWs();
         if(inst&&settings.field_11){
             char label[256];
-            __builtin_snprintf(label,sizeof label,"%s %0.2fm/s",relative?"Align (thin)":"Align",sub_06f4060(this,inst));
+            __builtin_sprintf(label,"%s %0.2fm/s",relative?"Align (thin)":"Align",sub_06f4060(this,inst));
         }
     }
     if(field716<bool>(&settings,19)&&ctrl){
@@ -1639,7 +1645,8 @@ void sub_06f1cc0(Actor716* p)
                 if(name)if(auto* level=sub_079f6c0(Unk_GetLevelMgr(),StringToStringId(name,true)))sub_0798fb0(level);
             }
         }
-        auto layer=sub_09f9d20(sub_07dcc00(p),layerName716(field716<U32>(&g_1620584,0)));
+        U32 id=layerName716(field716<U32>(&g_1620584,0));
+        auto layer=sub_09f9d20(sub_07dcc00(p),id);
         if(layer)if(auto* inst=sub_09b5ef0(layer))playback716(p,inst,state,mode?0:tick,mode?0:dial);
         if(auto id=field716<U32>(p,0x514)){
             auto* anim=sub_09f99e0(ctrl,id);

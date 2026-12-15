@@ -397,7 +397,7 @@ void sub_080c360(Worker* w) {
     if (sceNpGetNpId(at<int>(w,52),&id)) return;
     char path[256], key[48]={1};
     uint32_t progress=0;
-    snprintf(path,sizeof path,"%s/campaign.config.txt.crypt",sub_0809680(&g_1647420));
+    sprintf(path,"%s/campaign.config.txt.crypt",sub_0809680(&g_1647420));
     if (int(uintptr_t(sub_0991aa0(path,
         "http://t1.campaign.config.s3.amazonaws.com/campaign3.config.txt.crypt",
         sub_0997a20(),key,&progress)))<=0) return;
@@ -796,7 +796,7 @@ static void saveStats(Worker* w) {
         else {
             char text[0x590];
             auto sku=sub_09b0ed0(g_1524a70.field_00);
-            snprintf(text,sizeof text,"stat %s task-%x %s %s\n",(char*)&id,at<int>(w,60),
+            sprintf(text,"stat %s task-%x %s %s\n",(char*)&id,at<int>(w,60),
                      (char*)sku,at<unsigned>(&g_179f820,12)>=720?"HD":"SD");
             int n=socket.sub_09a8f60(text,strlen(text));
             if (n>0) sub_080e780(w,"SinglePlayer Stats sent %i recv %i\n",n,socket.sub_09a8fb0(text));

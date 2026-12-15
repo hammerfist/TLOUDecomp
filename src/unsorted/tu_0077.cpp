@@ -287,7 +287,7 @@ I32 Hint::vf_60(Unk_ProcessSpawnInfo* info)
         auto text=[&](U32 key) {auto v=db(key);const char* def="";return v?sub_079ebd0(v,&def):def;};
         auto task=[](const char* a,const char* b) {
             char buf[256];
-            snprintf(buf,sizeof(buf),"%s-%s",a,b);
+            sprintf(buf,"%s-%s",a,b);
             return StringToStringId(buf,true);
         };
         bool start=id(0xafbe7005)!=0;

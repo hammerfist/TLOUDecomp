@@ -36,7 +36,8 @@ static int height21() {
     return dims[0]+dims[1];
 }
 static void format21(char* text,int i,const char* fmt) {
-    int n=snprintf(text,64,fmt,i);
+    sprintf(text,fmt,i);
+    int n=strlen(text);
     I32 ticks=clock21(i)->m_frame-g_15686a0[i].start;
     sub_0a74ea0(text+n,64-n,&ticks);
 }

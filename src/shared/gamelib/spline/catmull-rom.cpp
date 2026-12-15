@@ -868,8 +868,8 @@ void sub_078add0(const Curve769* p,U32 index,const Vec769* sphere,const Vec769* 
         auto q=sub_07855e0(p,i);q.m[3]=0;
         if(!sub_0c743f0(q,*sphere)||!sub_0c743f0(q,*inner))continue;
         char buf[512];
-        if(g_1643733)__builtin_snprintf(buf,sizeof buf,"%u:%.2f m (%s)",index,i?sub_07841f0(p)[i-1]:0,"");
-        else __builtin_snprintf(buf,sizeof buf,"%u:%u (%s)",index,i,"");
+        if(g_1643733)__builtin_sprintf(buf,"%u:%.2f m (%s)",index,i?sub_07841f0(p)[i-1]:0,"");
+        else __builtin_sprintf(buf,"%u:%u (%s)",index,i,"");
         U32 size=strlen(buf);
         if(size>g_16438ac)g_16438ac=size;
         RECON_ASSERT(size<511,"point label length",__FILE__,"DrawPoints",2113);
@@ -1117,7 +1117,7 @@ void sub_0789f20(const Curve769* p,const Unk_SplineDrawParams* params)
         auto r=sub_0787200(p,nullptr,g_1520614);
         auto target=sub_0786340(p,r.m_segment,r.m_t);
         char buf[256];
-        __builtin_snprintf(buf,sizeof buf,"%.2f",len769(pos.m+dir.m-target.m));
+        __builtin_sprintf(buf,"%.2f",len769(pos.m+dir.m-target.m));
         float length=sub_0785ea0(p),delta=g_1520604*sub_0a74fe0();
         g_16438a8+=delta;
         g_1520614+=delta;
