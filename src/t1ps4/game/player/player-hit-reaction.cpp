@@ -520,6 +520,8 @@ U32 sub_053dcd0(void*,NetCharacter* p)
     return angle >= -135 && angle <= -90 ? 8 : 1;
 }
 
+#define HR_FILE "c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/player/player-hit-reaction.cpp"
+
 // @func 0x0053dec0
 U32 sub_053dec0(void*,Unk_NetAttack* a)
 {
@@ -530,11 +532,15 @@ U32 sub_053dec0(void*,Unk_NetAttack* a)
         static const U32 masks[] = {1,2,4,0x40,0x80};
         U32 idx = at<U32>(a,0x8e0)-1;
         if (idx<5) return masks[idx];
+        RECON_ASSERTF(false,"false",HR_FILE,"GetHitReactionSourceType",0xa6,
+                      "Not handling projectile type: %d\n",at<U32>(a,0x8e0));
         break;
     }
     case 1: {
         U8 idx = at<U8>(a,0x888);
         if (idx<5) return 0x100u<<idx;
+        RECON_ASSERTF(false,"false",HR_FILE,"GetHitReactionSourceType",0xb4,
+                      "Not handling melee type: %d\n",at<U8>(a,0x888));
         break;
     }
     case 2: {
@@ -543,12 +549,17 @@ U32 sub_053dec0(void*,Unk_NetAttack* a)
         if (config && config[0x18] && idx)
             return 32;
         if (idx<6) return idx<3 ? 16 : 8;
+        RECON_ASSERTF(false,"false",HR_FILE,"GetHitReactionSourceType",0x94,
+                      "Not handling explosion type: %d\n",at<U32>(a,0x8f4));
         break;
     }
     case 4: return 0x2000;
     case 5: return 0x4000;
     }
-    return 0; // invalid discriminator asserts
+    // An inner assert falls out of the switch into this one as well.
+    RECON_ASSERTF(false,"false",HR_FILE,"GetHitReactionSourceType",0xbc,
+                  "Not handling attack type: %d\n",at<U32>(a,0xa4));
+    return 0;
 }
 
 // @func 0x0053d9b0
@@ -799,17 +810,18 @@ void sub_0540a90(Ctrl* c,const U32* reaction,const Vec* dir)
 // @func 0x00540400
 void Unk_HitCtrl::vf_60(Unk_NetAttack* a)
 {
-    auto* p = (Character*)m_pOwner;
-    auto* source = Unk_ProcessFromHandle(a->m_attackerRec,a->m_attackerId);
-    slot<void>(part(p,0x1190),0x100,source,2.0f);
+    // The owner is re-read from this after every call, as in the original.
+    // UNRESOLVED: the original loads slot +0x100 of the +0x1190 controller before it resolves the
+    // attacker handle (a typed virtual call); that class is unresolved, so slot<> loads it after.
+    slot<void>(part(m_pOwner,0x1190),0x100,Unk_ProcessFromHandle(a->m_attackerRec,a->m_attackerId),2.0f);
     if ((g_15f5110[0x71] && g_15f5110[0x72]) || g_15f7611 || g_15f5110[0xb6] ||
-        sub_0a7f240(p)==0x2fd87916 || sub_05edc10(p))
+        sub_0a7f240(m_pOwner)==0x2fd87916 || sub_05edc10(m_pOwner))
         return;
-    Unk_ProcessHandle handle = {p->m_pHandle,p->field_8c,0};
+    Unk_ProcessHandle handle = {m_pOwner?m_pOwner->m_pHandle:nullptr,m_pOwner?m_pOwner->field_8c:0,0};
     float weight = g_151dbf8.sub_038d490(0x1e87dc81,handle,1,NULL);
-    bool full = sub_03ff380(g_15d5d40,p) && weight>=1;
+    bool full = sub_03ff380(g_15d5d40,m_pOwner) && weight>=1;
     alignas(16) U8 info[0x30];
-    sub_053d9b0(info,(NetCharacter*)p,a,false);
+    sub_053d9b0(info,(NetCharacter*)m_pOwner,a,false);
     if (full && a->m_kind==1)
         return;
     if (a->m_kind==4) {
@@ -822,13 +834,18 @@ void Unk_HitCtrl::vf_60(Unk_NetAttack* a)
     }
     if (auto* reaction = sub_053f170(info,a,full ? 0x1791e4fd : 0x64326fb4)) {
         const auto* entry = (const U8*)reaction;
+        // Owner slots +0x6c0 / +0x6c8 are IsDead() / IsDown() [N assert text]; the name argument is "".
+        RECON_ASSERTF((!slot<bool>(m_pOwner,0x6c0) && !slot<bool>(m_pOwner,0x6c8)) || entry[0xa]!=0,
+                      "(!m_pPlayer->IsDead() && !m_pPlayer->IsDown()) || pHitReaction->m_animType != DC::kPlayerHitReactionAnimTypeFullBody",
+                      "c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/player/player-hit-reaction.cpp","ReactToAttack",0x49f,
+                      "Full Body %s while dead or down","");
         if (!entry[0xa]) {
             __builtin_memcpy((U8*)this+0x140,info,0x27);
             sub_0540a90(this,reaction,(Vec*)info);
             mode = entry[0x28];
-            slot<void>(p,0xaf8);
+            slot<void>(m_pOwner,0xaf8);
         } else if (entry[0xa]==2) {
-            if (slot<void*>(p,0x7f8) && !full)
+            if (slot<void*>(m_pOwner,0x7f8) && !full)
                 return;
             if (entry[0xa]==2)
                 vf_90(*reaction,entry[0x20],at<float>((void*)reaction,0x18));
@@ -839,7 +856,7 @@ void Unk_HitCtrl::vf_60(Unk_NetAttack* a)
     Unk_ProcessFrames fadeTime,hold;
     fadeTime.m_value = 0;
     hold.m_value = 30;
-    sub_074f8c0(at<I32>(p,0x27d4),0xdacd1a9f,0xdacd1a9f,0x42b29605,fadeTime,hold,
+    sub_074f8c0(at<I32>(m_pOwner,0x27d4),0xdacd1a9f,0xdacd1a9f,0x42b29605,fadeTime,hold,
                 weight,0,1,false,true,false);
 }
 
@@ -885,6 +902,11 @@ void Unk_HitCtrl::vf_40(const U32* record)
     sub_053d9b0(info,(NetCharacter*)p,attack,false);
     if (auto* reaction = sub_053f170(info,attack,0x7fb0eaee)) {
         const U8* entry = (const U8*)reaction;
+        // Owner slots +0x6c0 / +0x6c8 are IsDead() / IsDown() [N assert text]; the name argument is "".
+        RECON_ASSERTF((!slot<bool>(m_pOwner,0x6c0) && !slot<bool>(m_pOwner,0x6c8)) || entry[0xa]!=0,
+                      "(!m_pPlayer->IsDead() && !m_pPlayer->IsDown()) || pHitReaction->m_animType != DC::kPlayerHitReactionAnimTypeFullBody",
+                      "c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/player/player-hit-reaction.cpp","NearMissReact",0x413,
+                      "Full Body %s while dead or down","");
         if (!entry[0xa])
             sub_0540a90(this,reaction,(Vec*)info);
         else if (entry[0xa]==2)
