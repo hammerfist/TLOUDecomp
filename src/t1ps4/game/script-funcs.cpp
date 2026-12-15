@@ -4032,8 +4032,11 @@ int sub_0083a90(U8* data,U32 id,const char* text)
         }
     }
     auto& entry=entries[i];
+    // The original assigns a default-constructed entry here: the fields below, stamp 0xc0000000
+    // (overwritten next) and an empty text; text[1..127] come from the uninitialised temporary.
     entry.a=entry.b=0;
     entry.kindA=entry.kindB=~0u;
+    entry.text[0]=0;
     entry.id=id;
     entry.stamp=at<I32>(g_156a480,0xa0);
     snprintf(entry.text,sizeof(entry.text),"%s",text);

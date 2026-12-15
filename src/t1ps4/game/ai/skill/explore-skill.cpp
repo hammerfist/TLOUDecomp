@@ -199,8 +199,9 @@ void sub_0244280(U32 id)
     if (!sp) return;
     auto v=value(sp,0xe1c43251);
     I32 def=-1;
-    auto index=v?const_cast<I32*>(sub_079ec30(v,&def)):nullptr;
-    if (!index || *index<0) { invalidSchema(); return; }
+    if (!v) { invalidSchema(); return; }
+    auto index=const_cast<I32*>(sub_079ec30(v,&def));   // not checked for NULL in the original
+    if (*index<0) { invalidSchema(); return; }
     RECON_ASSERT(*index<128,"*pRuntimeDataIndex >= 0 && *pRuntimeDataIndex < kMaxExplorePoints","c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/ai/skill/explore-skill.cpp","DecWalkSpawnerData",0x7c);
     auto& entry=g_1587600[*index];
     RECON_ASSERT(entry&127,"g_exploreData[*pRuntimeDataIndex].m_refCount > 0","c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/ai/skill/explore-skill.cpp","DecWalkSpawnerData",0x7d);
