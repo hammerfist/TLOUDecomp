@@ -3278,7 +3278,7 @@ U32 npcMpLookup(void*,U32) __asm__("_ZN19Unk_MovePerformance11sub_01cc100Ej");
 void Unk_LocomotionCtrl::ApplyDemeanor(I32 id)
 {
     auto ch=GetCharacter();
-    auto def=at<void*>(GetCharacter(),0x998+id*8);
+    auto def=(&at<void*>(GetCharacter(),0x998))[(I64)id];   // movsxd
     RECON_ASSERT(def,"pDemeanorDef",LOCO_FILE,"ApplyDemeanor",0x604);
     sub_0172890(this,def);
     if (current()!=&g_157dc48) {

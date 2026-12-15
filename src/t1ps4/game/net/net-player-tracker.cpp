@@ -183,7 +183,7 @@ void* sub_0382460(Unk_Tracker* t,I32 slot)
 {
     if (!sub_0403710(g_15dd368))
         return nullptr;
-    return sub_04034a0(g_15dd368,at<U32>(t,0xa34+4*slot));
+    return sub_04034a0(g_15dd368,(&at<U32>(t,0xa34))[(I64)slot]);
 }
 
 // @func 0x003824a0
@@ -194,10 +194,10 @@ const Unk_NetBoosterLevel* sub_03824a0(Unk_Tracker* t,U32 slot)
     void* def=sub_0382460(t,slot);
     if (!def)
         return nullptr;
-    U32 level=at<U32>(t,0x684+4*slot);
+    U32 level=(&at<U32>(t,0x684))[(I64)(I32)slot];   // movsxd: slot read as signed
     if (level>=at<U32>(def,8))
         return nullptr;
-    return (const Unk_NetBoosterLevel*)(at<U8*>(def,0x10)+0x28*level);
+    return (const Unk_NetBoosterLevel*)(at<U8*>(def,0x10)+0x28*(U64)level);
 }
 
 // @func 0x00382520

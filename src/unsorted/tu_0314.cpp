@@ -29,12 +29,13 @@ static_assert(sizeof(Manager314)==0x160,"manager size");
 
 // @func 0x00279ac0
 Unk_GestureDefHolder* sub_0279ac0(void* control,I32 index) {
-    return &at<Unk_GestureDefHolder>(sub_09f9630(control),0x12c+index*0x88);
+    // index zero-extended (mov ebx,esi), scaled in 64 bits
+    return (Unk_GestureDefHolder*)((U8*)sub_09f9630(control)+0x12c+(U64)(U32)index*0x88);
 }
 
 // @func 0x00279af0
 Unk_GestureDefHolder* sub_0279af0(void* control,I32 index) {
-    return &at<Unk_GestureDefHolder>(sub_09f9630(control),0x1c0+index*0x88);
+    return (Unk_GestureDefHolder*)((U8*)sub_09f9630(control)+0x1c0+(U64)(U32)index*0x88);
 }
 
 // @func 0x002799d0

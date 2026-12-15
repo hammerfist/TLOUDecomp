@@ -1675,7 +1675,7 @@ void sub_0a307a0(Unk_1568970* mgr,U8* host) {
 
 // @func 0x00a30650
 void sub_0a30650(Unk_1568970* mgr,U32 index) {
-    U8* host=at<U8*>(mgr,0x28+8*index);
+    U8* host=(&at<U8*>(mgr,0x28))[(U64)index];   // index zero-extended, scaled in 64 bits
     if (!host) return;
     if (host!=at<U8*>(mgr,0x20)) {
         at<bool>(rootMenu(host),0x88)=true;

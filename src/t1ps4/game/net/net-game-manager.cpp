@@ -211,7 +211,7 @@ I32 sub_03f0470(void* mgr)
 U32 GetRespawnPool(void* mgr,U32 team)
 {
     RECON_ASSERT(team<2,"team >= 0 && team < NetInfo::kMaxNetTeams",GAME_MGR_FILE,"GetRespawnPool",0x59f);
-    return field<U32>(mgr,0x59f4+team*4);
+    return (&field<U32>(mgr,0x59f4))[(I64)(I32)team];   // movsxd: team read as signed
 }
 
 // @func 0x003f0530
@@ -865,7 +865,7 @@ I32 sub_03ee150(void* mgr,I32 team)
         if (active(t) && field<I32>(t,0x214)==team && !sub_0384e30(t))
             ++count;
     }
-    return count+field<I32>(mgr,0x59f4+4*team);
+    return count+(&field<I32>(mgr,0x59f4))[(I64)team];
 }
 
 // @func 0x003ee3a0
@@ -1544,7 +1544,7 @@ const U8* sub_03fb590(void*,U32 index)
 bool sub_03fc910(void* mgr,I32 team)
 {
     auto* row=(U8*)sub_03f2950(mgr);
-    return row && row[0x30] && (!row[0x32] || field<I32>(mgr,0x59f4+team*4)>0);
+    return row && row[0x30] && (!row[0x32] || (&field<I32>(mgr,0x59f4))[(I64)team]>0);
 }
 
 // @func 0x003fd980
@@ -1666,7 +1666,7 @@ I32 sub_03ef8b0(U32 team)
 {
     if ((sub_03ed940(g_15d5d40)&~1u)==2)
         return sub_03ee150(g_15d5d40,team);
-    return field<I32>(g_15c3b60,0x23fc+team*0x24c);
+    return *(I32*)((U8*)&field<I32>(g_15c3b60,0x23fc)+(U64)team*0x24c);   // scaled in 64 bits
 }
 
 // @func 0x003ee520
@@ -2009,7 +2009,7 @@ I32* sub_03fcbb0(I32* out,void* mgr,I32 team)
     if (wave) {
         I32 seconds=(I32)((now-field<I32>(mgr,0x5754))/300.f);
         wait-=seconds%wait;
-        I32 minimum=field<I32>(mgr,0x6da0+4*team);
+        I32 minimum=(&field<I32>(mgr,0x6da0))[(I64)team];
         if (wait<minimum)
             wait=minimum;
     }
