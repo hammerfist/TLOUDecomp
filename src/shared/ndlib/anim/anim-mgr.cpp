@@ -778,6 +778,9 @@ void sub_0a00660(void* mgr,uint32_t bucket,bool paused)
         auto jobs=(Unk_JobDesc*)operator new[](sizeof(Unk_JobDesc)*3,64u);
         for(int i=0;i<3;i++) {
             groups[i]={pass[i],slots.count,16};
+            // The original zeroes +0x10..+0x3f of each descriptor (vmovups ymm0 at 0xa0144b..0xa014a3)
+            // before setting the fields; the scheduler reads all of them.
+            jobs[i]={};
             jobs[i].field_00=SpawnerJob;
             jobs[i].field_08=(uint64_t)&groups[i];
             jobs[i].field_10[0]=(uint64_t)done[i];
@@ -797,6 +800,7 @@ void sub_0a00660(void* mgr,uint32_t bucket,bool paused)
         auto jobs=(Unk_JobDesc*)(((uintptr_t)__builtin_alloca(64*workers+64)+63)&~uintptr_t(63));
         auto array=sub_0c6aa30(workers,3,0x3f);
         for(unsigned i=0;i<workers;i++) {
+            jobs[i]={};                         // +0x10..+0x3f zeroed first (0xa01700..0xa01730)
             jobs[i].field_00=AnimateDisabledObjectJob;
             jobs[i].field_08=(uint64_t)&disabled;
             jobs[i].field_10[0]=(uint64_t)disabledDone;

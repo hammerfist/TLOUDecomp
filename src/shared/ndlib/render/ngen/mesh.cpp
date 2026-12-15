@@ -5286,7 +5286,9 @@ void Unk_NgenMesh::vf_10(Unk_GfxContext* pCtx, const void* pView, bool onlyDirty
 
     Unk_NgenMeshBlock4 block4;
     block4.m_0c = 1.0f;
-    const void* blocks[7] = { NULL, pBlock, NULL, &mats, &block4, Unk_MeshAt<void*>(this, 0x1e8), NULL };
+    // Block 3 is the matrices from +0x30 on (lea rcx,[rsp+0x3e0] at 0xb793f2, the LUT being at
+    // rsp+0x3b0), not the start of the frame struct.
+    const void* blocks[7] = { NULL, pBlock, NULL, &mats.m_30, &block4, Unk_MeshAt<void*>(this, 0x1e8), NULL };
     sub_0b63030((uint8_t*)&m_160, pCtx, NULL, blocks, onlyDirty);
     sub_0b63030((uint8_t*)&m_1a0, pCtx, NULL, blocks, false);
 

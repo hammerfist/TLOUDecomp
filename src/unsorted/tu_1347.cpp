@@ -101,7 +101,7 @@ void sub_0ba0d70(uint8_t* p)
 // @func 0x00ba0d80
 // Indexed draw of the glyph batch (caller Unk_GlyphBatch::Draw, glyph.cpp, which declares the
 // same prototype).  pCmdList[0] is a {vertex shader, pixel shader} pair and pCmdList[1..2] the
-// two pixel textures [V]; samplers 2 and 0 of g_179fb98, vertex layout g_179fb98.m_238,
+// two pixel textures [V]; samplers 2 and 0 of g_179fb98, vertex layout g_179fb98.m_1d0[9] (+0x218),
 // 16-bit indices (format 0x39), primitive 5, and render states m_1a0[0] / m_108[0] / m_130[0].
 // pThis is never read.
 void sub_0ba0d80(void* pThis, Unk_GlyphRenderCtx* pCtx, void** pCmdList, uint64_t vertexAddr,
@@ -114,7 +114,7 @@ void sub_0ba0d80(void* pThis, Unk_GlyphRenderCtx* pCtx, void** pCmdList, uint64_
     void* samplers[2] = { g_179fb98.m_000[2], g_179fb98.m_000[0] };
     SetPsTextures(pGfx, 0, 2, textures);
     SetPsSamplers(pGfx, 0, 2, samplers);
-    sub_0b2f490(pGfx, g_179fb98.m_238, 0, (void*)vertexAddr, stride, 0, 0, 0xffffffff);
+    sub_0b2f490(pGfx, g_179fb98.m_1d0[9], 0, (void*)vertexAddr, stride, 0, 0, 0xffffffff);  // [r14+0x218] at 0xba0de9
     sub_0b2f670(pGfx, (void*)indexAddr, 0x39, 0);
     sub_0b2f710(pGfx, 5);
     void* const* pShaders = (void* const*)pCmdList[0];

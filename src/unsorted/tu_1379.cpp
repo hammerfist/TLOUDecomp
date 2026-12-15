@@ -17,6 +17,7 @@
 #include "unk/corelib-memory.h"   // HeapArena (unk/memory.h), sub_0c7cfe0, sub_0c7e290
 #include "unk/startup.h"          // g_1524a70, sub_0c84610/sub_0c84a70, sub_0c812c0
 #include "unk/text.h"
+#include "unk/ndlib-io.h"         // Unk_FileStat
 #include "../shared/corelib/corelib-pilot-externs.h"   // sub_0c81050 / sub_0c81070 / sub_0c810b0
 
 // @func 0x00be41d0 sym=_ZL11sub_0be41d0PcmPKcz
@@ -33,7 +34,8 @@ void *sub_0c81270(uint64_t size, const Unk_AllocContext *context, uint32_t align
 // sub_0a48010 never read it).  Roles INFERRED from use; signatures from `tlou.py abi`.
 int  sub_0a489b0(void *fs, const char *path, int32_t *pHandle, int a3, bool a4);  // open, > 0 = error
 void sub_0a48ab0(void *fs, int32_t handle);                                      // close
-void sub_0a48b00(void *fs, int32_t handle, int64_t *pSize);                      // size
+// fstat: fills a whole 0x50-byte Unk_FileStat (stores up to +0x48), the size at +0x00.
+void sub_0a48b00(void *fs, int32_t handle, Unk_FileStat *pStat);                // stat
 void sub_0a48c00(void *fs, int32_t handle, void *buf, int64_t size, int64_t a4, int64_t a5, int a6); // read
 bool sub_0a48010(void *fs, const char *path);                                    // exists
 
@@ -225,8 +227,11 @@ bool sub_0be46c0(Unk_TextDb *db)
     if (sub_0a489b0(db->field_48, path, &handle, 0, false) > 0)
         return true;
 
-    int64_t fileSize;
-    sub_0a48b00(db->field_48, handle, &fileSize);
+    // The whole stat record is on the stack (rbp-0x188 .. -0x138 in the original); the size is
+    // its first qword.
+    Unk_FileStat stat;
+    sub_0a48b00(db->field_48, handle, &stat);
+    const int64_t fileSize = stat.field_00;
     Unk_AllocContext ctx;
     ctx.field_00 = 0x1d;
     uint8_t *data = (uint8_t *)sub_0c812c0(fileSize, &ctx, 0x10);

@@ -24,6 +24,7 @@ inline void* operator new(size_t, void* p) { return p; }   // placement new (no 
 #include "unk/msg.h"        // ScopedTempAllocator
 #include "unk/ndlib-io.h"   // Unk_FileSystem, Unk_Prefetcher, PrefetchFile
 #include "unk/nav.h"        // Unk_NavMeshArray, Unk_FindNavMeshParams, sub_08859a0
+#include "unk/simd-vec.h"   // UnkV_RecipNR
 #include "unk/spline.h"     // g_1643670, sub_0782430, sub_07823c0 (catmull-rom-manager.cpp)
 
 static const char s_file[] =
@@ -1206,7 +1207,9 @@ const void* sub_0799dd0(const Level* pLevel, const Unk_Vec4* pPosWs, U32 id)
         space = (ok && info.field_38 < 0) ? f->m_locB0 : f->m_loc90;
     }
     __m128 local = UnkQ_InvRotate(space.m_rot.m, _mm_sub_ps(pPosWs->m, space.m_pos.m));
-    __m128 cell = _mm_div_ps(_mm_sub_ps(local, g->m_min.m), g->m_cellSize.m);
+    // Scaled by the Newton-refined reciprocal of the cell size (rcpps at 0x799f0f), not a
+    // division: a position on the grid's far edge then lands inside the last cell.
+    __m128 cell = _mm_mul_ps(UnkV_RecipNR(g->m_cellSize.m), _mm_sub_ps(local, g->m_min.m));
     float c[4];
     _mm_storeu_ps(c, cell);
     float fi;
@@ -1214,9 +1217,10 @@ const void* sub_0799dd0(const Level* pLevel, const Unk_Vec4* pPosWs, U32 id)
         float x = floorf(c[0] * (float)g->m_size[0]);
         float y = floorf(c[1] * (float)g->m_size[1]);
         float z = floorf(c[2] * (float)g->m_size[2]);
-        fi = z + (float)g->m_size[2] * (float)g->m_size[1] * x + (float)g->m_size[2] * y;
+        // Summed in the original's order (0x799f7d..0x799fa3).
+        fi = ((float)g->m_size[2] * ((float)g->m_size[1] * x) + (float)g->m_size[2] * y) + z;
     } else {
-        fi = (float)g->m_size[2] * (float)g->m_size[0] * (float)g->m_size[1];
+        fi = (float)g->m_size[2] * ((float)g->m_size[0] * (float)g->m_size[1]);
     }
     I32 index = (I32)fi;
     RECON_ASSERT(index >= 0 && index <= g->m_size[2] * g->m_size[0] * g->m_size[1],

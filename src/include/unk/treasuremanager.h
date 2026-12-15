@@ -69,10 +69,12 @@ struct Manager {
     U32 field16560;
     const char* field16568;
     U32 field16570;
-    U8 field16578;
+    U8 pad16574[4];                 // not touched by the code
+    U8 field16578;                  // byte store at +0x16578 (0x68000)
 };
 static_assert(__builtin_offsetof(Manager,handle)==0x16528 &&
-              __builtin_offsetof(Manager,observer)==0x16548,"treasure manager layout");
+              __builtin_offsetof(Manager,observer)==0x16548 &&
+              __builtin_offsetof(Manager,field16578)==0x16578,"treasure manager layout");
 template<typename T> struct List { I32 count; T* entries; };
 inline Manager& state(void* p) { return *(Manager*)p; }
 inline const List<Definition>* definitions() {

@@ -210,7 +210,10 @@ void FrameEndMiscJob(uint64_t)
 // @func 0x00005b10
 void LevelMgrPreUpdateJob(uint64_t)
 {
-    sub_07a2610(g_1524a70.field_48,g_15560f0[0x20]!=0);
+    // g_15560f0 holds a pointer (mov at 0x5b3d); its byte +0x20 is passed as is (movzx).
+    // The original also loads xmm0 = g_181a770[0x6df] ? 20.0f : 0.01f, which sub_07a2610 never
+    // reads: a dead third argument that the callee's prototype here does not carry.
+    sub_07a2610(g_1524a70.field_48,field<bool*>(g_15560f0,0)[0x20]);
 }
 
 // @func 0x00007280

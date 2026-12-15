@@ -450,8 +450,10 @@ void Unk_ShowGameIntro629::Exit() { g_1525f88[16]=0; }
 bool sub_064e830(Process* p,const char* name,I32,I32,bool dds,bool) {
     releaseTexture(p);
     char path[256];
-    snprintf(path,sizeof path,"%s/build/%s/boot1/%s.%s",at<const char*>(g_156a488,0xd18),
-             (char*)g_156a488+0x1558,name,dds?"dds":"tga");
+    // Both directory names are character arrays inside *g_156a488 (lea rdx,[rcx+0xd18] and
+    // add rcx,0x1558 at 0x64e88e); the original formats with unbounded sprintf (0x64e8a4).
+    sprintf(path,"%s/build/%s/boot1/%s.%s",(const char*)g_156a488+0xd18,
+            (const char*)g_156a488+0x1558,name,dds?"dds":"tga");
     Unk_AllocContext ctx={0x2e};
     PushAllocator(&ctx,"",0,"");
     auto device=(Unk_GfxDevice*)sub_0b3a610();

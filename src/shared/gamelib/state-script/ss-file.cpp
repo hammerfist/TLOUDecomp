@@ -20,6 +20,7 @@
 #include "unk/assert.h"
 #include "unk/startup.h"       // g_1524a70, sub_0c812c0, Unk_AllocContext
 #include "unk/state-script.h"
+#include "unk/ndlib-io.h"     // Unk_FileStat
 
 static const char s_file[] =
     "c:/perforce/discbot02/t1ps4final-1.11/shared/src/gamelib/state-script/ss-file.cpp";
@@ -27,7 +28,7 @@ static const char s_file[] =
 // file-system-fios2.cpp (same declarations as script-module.cpp where they exist)
 int  sub_0a489b0(void* fs, const char* path, uint32_t* handle, int mode, int a4);   // open
 int  sub_0a48ab0(void* fs, uint32_t handle);                                        // close
-int  sub_0a48b00(void* fs, uint32_t handle, uint64_t* pSize);                       // file size [I]
+int  sub_0a48b00(void* fs, uint32_t handle, Unk_FileStat* pStat);                   // fstat: 0x50-byte record, size at +0
 int  sub_0a48c00(void* fs, uint32_t handle, void* buf, uint64_t size, uint64_t* read,
                  void* a5, int a6);                                                 // read
 void sub_0c81070(void* p);                                                          // operator delete[]
@@ -91,8 +92,9 @@ bool SsSourceFile::Load(const char* name)
             sub_0a489b0(Unk_SsFileSystem(), path, &fd, 0, 0);
         }
         if (fd != 0) {
-            uint64_t size;
-            sub_0a48b00(Unk_SsFileSystem(), fd, &size);
+            Unk_FileStat stat;
+            sub_0a48b00(Unk_SsFileSystem(), fd, &stat);
+            const uint64_t size = (uint64_t)stat.field_00;
             const U32 len = (U32)strlen(name);
             Unk_AllocContext ctx = { 8 };
             m_pPath = (char*)sub_0c812c0(size + 1 + len + 1, &ctx, 1);

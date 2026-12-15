@@ -116,7 +116,9 @@ I32 ProcessMenuCamera::vf_60(Unk_ProcessSpawnInfo* info)
 void ProcessMenuCamera::Active::Enter()
 {
     auto owner=(ProcessMenuCamera*)m_pOwner;
-    Unk_CameraStartInfo start;
+    // A kCameraFixed start request: the original zeroes the dword +0x50..+0x53 (0x3e7a1), so
+    // field_51..field_53 are false; the base type would leave them uninitialised.
+    Unk_CameraFixedStartInfo start;
     start.m_spawnerId=owner->spawner;
     start.m_fov=owner->fov;
     start.m_loc=owner->pose;
