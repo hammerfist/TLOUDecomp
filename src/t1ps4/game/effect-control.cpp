@@ -19,7 +19,7 @@ I32 sub_08eb3d0(U32);
 const struct Unk_WeaponDef* sub_06bfbf0(void*);
 extern const char* g_1519620[73];
 extern float g_1520674;
-static const char file63[]="t1ps4/src/game/effect-control.cpp";
+static const char file63[]="c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/effect-control.cpp";
 template<class T> static T& at63(const void* p,size_t offset) { return *(T*)((U8*)p+offset); }
 
 struct NameTables63 {
@@ -400,7 +400,7 @@ U32 GetSoundForGrab(Effect63* s,const void* info,U32 suffixId)
     }
     if (auto* mesh=sub_0058330(s,offset)) {
         name=at63<const char*>(mesh,offset);
-        RECON_ASSERT(name&&*name,"meshGrabEffect && *meshGrabEffect",file63,"GetSoundForGrab",2480);
+        RECON_ASSERT(name&&*name,"meshGrabEffect && *meshGrabEffect != '\\0'",file63,"GetSoundForGrab",2480);
     }
     char sound[64];
     if (suffix&&*suffix) snprintf(sound,sizeof(sound),"sfx-grab-%s-%s",name,suffix);
@@ -417,7 +417,7 @@ U32 GetSoundForMeshEffect(Effect63* s,void*,U32 type,U32 suffixId)
     auto* mesh=sub_0058410(s,second?8:0);
     if (!mesh) return 0;
     auto* name=at63<const char*>(mesh->group,second?8:0);
-    RECON_ASSERT(name&&*name,"customMeshEffect && *customMeshEffect",file63,"GetSoundForMeshEffect",2544);
+    RECON_ASSERT(name&&*name,"customMeshEffect && *customMeshEffect != '\\0'",file63,"GetSoundForMeshEffect",2544);
     if (!name||!*name) return 0;
     char sound[64];
     if (suffix&&*suffix) snprintf(sound,sizeof(sound),"sfx-%s-%s",name,suffix);

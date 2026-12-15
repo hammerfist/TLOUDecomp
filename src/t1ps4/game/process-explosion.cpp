@@ -191,7 +191,7 @@ ProcessExplosion::ProcessExplosion()
     sub_003c350((Unk_NetAttack*)attack,2);
     at59<void* const*>(attack,0)=g_147a168+2;
     memset(attack+0x87c,0,20);
-    new(attack+0x890) BoundFrame;
+    sub_0a7b8e0((BoundFrame*)(attack+0x890)); // the original calls the second constructor here
     at59<U32>(attack,0x8f0)=1;
     at59<U32>(attack,0x8f4)=0;
     at59<float>(attack,0x8f8)=1;
@@ -375,7 +375,7 @@ extern U8 g_156feb0[],g_15f5110[];
 bool sub_03acf50(Process*);
 float sub_0c6f700();
 void sub_0a6dec0(RigidBodyHandle*,const RigidBody*);
-static const char file59[]="t1ps4/src/game/process-explosion.cpp";
+static const char file59[]="c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/process-explosion.cpp";
 
 struct Damage59 { float amount; I32 value; U32 kind; };
 static float lengthSq59(__m128 v)
@@ -723,7 +723,7 @@ I32 ProcessExplosion::vf_60(Unk_ProcessSpawnInfo* spawn)
             __m128 inf=_mm_set1_ps(__builtin_inff());
             return !(_mm_movemask_ps(_mm_cmpeq_ps(_mm_and_ps(v,inf),inf))&mask);
         };
-        RECON_ASSERT(valid(loc.m_pos.m,7)&&valid(loc.m_rot.m,15),"valid locator",__FILE__,__func__,191);
+        RECON_ASSERT(valid(loc.m_pos.m,7)&&valid(loc.m_rot.m,15),"IsFinite(transform)",file59,"Init",191);
         Unk_SpawnInfo_14ed1f0 info(0x5db3d1a5);
         at59<Process*>(&info,16)=g_1769bb0.field_f8;
         at59<void*>(&info,32)=data;
@@ -757,11 +757,11 @@ void DetermineHeight(ProcessExplosion* s)
     sphere59(storage);
     auto* job=(Unk_CastJob*)storage;
     auto bytes=sub_0936f90(job,1,16,0x82);
-    RECON_ASSERT(bytes,"bytes",__FILE__,__func__,339);
+    RECON_ASSERT(bytes,"bytes != 0u",file59,"DetermineHeight",339);
     {
         ScopedTempAllocator temp("",0,"");
         void* mem=sub_0c810b0(bytes,16);
-        RECON_ASSERT(mem,"mem",__FILE__,__func__,343);
+        RECON_ASSERT(mem,"pMemory && \"Out of scoped temp memory for ProcessExplosion:DetermineHeight\"",file59,"DetermineHeight",343);
         sub_0936fc0(job,1,16,0x82,1,mem,bytes);
         Unk_Vec4 start=s->params.field_10.GetLocatorWs().m_pos.m+_mm_setr_ps(0,.05f,0,.05f);
         Unk_Vec4 end=start.m+_mm_setr_ps(0,h,0,h);
@@ -809,13 +809,13 @@ void ApplyDamageToObject(ProcessExplosion* s,Target59* target)
     auto point=at59<Unk_Vec4>(target,16);
     U32 amount=at59<U32>(target,0x34);
     __m128 inf=_mm_set1_ps(__builtin_inff());
-    RECON_ASSERT(!(_mm_movemask_ps(_mm_cmpeq_ps(_mm_and_ps(point.m,inf),inf))&7),"valid point",__FILE__,__func__,1573);
+    RECON_ASSERT(!(_mm_movemask_ps(_mm_cmpeq_ps(_mm_and_ps(point.m,inf),inf))&7),"IsFinite(position)",file59,"ApplyDamageToObject",1573);
     alignas(16) U8 attack[0x910];
     auto* a=(Unk_NetAttack*)attack;
     sub_003c350(a,2);
     at59<void* const*>(attack,0)=g_147a168+2;
     memset(attack+0x87c,0,20);
-    new(attack+0x890) BoundFrame;
+    sub_0a7b8e0((BoundFrame*)(attack+0x890)); // the original calls the second constructor here
     a->m_attackerRec=args.field_108.m_pRec;
     a->m_attackerId=args.field_108.m_id;
     at59<U32>(a,0x87c)=args.field_00;
@@ -1063,7 +1063,7 @@ void ProcessExplosion::Active::Update()
             auto result=sub_0936bc0(job,probe,0);
             auto* obstacle=Unk_ProcessFromHandle((Unk_ProcessHandleRec*)result.m_rec,result.m_pid);
             auto& pair=s->indices[250*previous+j];
-            RECON_ASSERT(pair[0]<128,"target index",__FILE__,__func__,968);
+            RECON_ASSERT(pair[0]<128,"rayCast.m_targetIndex < kMaxDamagedEntities",file59,"Update",968);
             auto* t=s->targets+pair[0];
             auto* p=(NdGameObject*)resolve59(t->handle);
             if (!p) continue;
@@ -1121,7 +1121,7 @@ void ProcessExplosion::Active::Update()
             sub_003c350(a,2);
             at59<void* const*>(info,0)=g_147a168+2;
             memset(info+0x87c,0,20);
-            new(info+0x890) BoundFrame;
+            sub_0a7b8e0((BoundFrame*)(info+0x890)); // the original calls the second constructor here
             at59<U32>(info,0x8f0)=1;
             at59<U32>(info,0x8f4)=0;
             at59<float>(info,0x8f8)=1;
