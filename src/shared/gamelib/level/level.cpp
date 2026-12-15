@@ -992,7 +992,10 @@ void* sub_07995d0(void* pMem, void* pFeatureDb, Level* pLevel, I32 index)
     Unk_ActionPack* pAp = sub_08a7b30(pLevel, pCorner, pMem);
     if (pAp == NULL)
         return pMem;
-    struct { Level* m_pLevel; U32 field_08; U8 pad[8]; float field_14; U8 pad2[8]; U64 a; U64 b; } reg;
+    // 0x40 bytes: sub_0877690 clears up to +0x40 (32-byte store at +0x20), and the original
+    // frame holds it at rbp-0x70..-0x30.  A 0x30-byte local let that store zero the saved
+    // registers above it.
+    struct { Level* m_pLevel; U32 field_08; U8 pad[8]; float field_14; U8 pad2[8]; U64 a; U64 b; U8 pad3[0x10]; } reg;
     sub_0877690(&reg);
     reg.field_08 = 0;
     reg.field_14 = 1.0f;

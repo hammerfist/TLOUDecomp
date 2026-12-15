@@ -705,20 +705,21 @@ void GameFramePreRenderUpdate(uint64_t)
     call<void>(g_1520720,0x28);
     launch1(PreRenderFxWork,&fx);
     launch1(UpdateRagdollsJob,&rag,16);
-    if (!skip) {
+    // Only this call depends on `skip` (test r14b; jne 0x58be skips just the call at 0x58bb); the
+    // HUD buffer set-up and draw below run every frame.
+    if (!skip)
         call<void>(&hud1,32);
-        g_181db90.Init(sub_0c811e0(0x30000,&ctx),0x30000);
-        alignas(64) U8 state[0x78];
-        sub_0af1270(state);
-        auto* v=(Unk_RenderViewCtx*)((U8*)&g_177f750+24);
-        sub_0610670(&hud1,nullptr,(void*)sub_0abb180(v),0);
-        ((void(*)(void*,void*,const Unk_RenderCamera*))(*(void***)&hud1)[5])(&hud1,nullptr,sub_0abb180(v));
-        g_181db90.sub_0af0e90();
-        ((Unk_NdHud*)&hud1)->sub_0af4060(nullptr,0,0);
-        g_181db90.sub_0af0db0();
-        ((Unk_NdHud*)&hud1)->sub_0af41e0(nullptr,0,0);
-        sub_0af1280(state);
-    }
+    g_181db90.Init(sub_0c811e0(0x30000,&ctx),0x30000);
+    alignas(64) U8 state[0x78];
+    sub_0af1270(state);
+    auto* v=(Unk_RenderViewCtx*)((U8*)&g_177f750+24);
+    sub_0610670(&hud1,nullptr,(void*)sub_0abb180(v),0);
+    ((void(*)(void*,void*,const Unk_RenderCamera*))(*(void***)&hud1)[5])(&hud1,nullptr,sub_0abb180(v));
+    g_181db90.sub_0af0e90();
+    ((Unk_NdHud*)&hud1)->sub_0af4060(nullptr,0,0);
+    g_181db90.sub_0af0db0();
+    ((Unk_NdHud*)&hud1)->sub_0af41e0(nullptr,0,0);
+    sub_0af1280(state);
     sub_0aa56e0(g_179ca70);
     sub_0003d00();
     sub_0c6b090(npc,0,0);
