@@ -1848,7 +1848,7 @@ Unk_ScriptValue sub_007b020(int argc,Unk_ScriptValue* argv,const void* self)
     alignas(16) U8 effect[0x228];
     sub_0703250(effect,sound,from->GetLocatorWs().m_pos,0);
     sub_0a80bb0((Unk_ProcessSpawnInfo*)effect,nullptr);
-    sub_08cffe0(g_16970f0,from,at<U32>(at<void*>(def,0x78),0x7c),nullptr,0,"game/script-funcs.cpp",1310);
+    sub_08cffe0(g_16970f0,from,at<U32>(at<void*>(def,0x78),0x7c),nullptr,0,"c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/script-funcs.cpp",1310);
     return Unk_SV(0);
 }
 
@@ -2518,7 +2518,7 @@ Unk_ScriptValue sub_007dce0(int argc,Unk_ScriptValue* argv,const void* self)
 // @func 0x0007dd50
 Unk_ScriptValue sub_007dd50(int argc,Unk_ScriptValue* argv,const void* self)
 {
-    RECON_ASSERTF(false,nullptr,"game/script-funcs.cpp","DcFmaResetPartModules",2242,"fma-reset-part-modules is no longer supported!");
+    RECON_ASSERTF(false,nullptr,"c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/script-funcs.cpp","DcFmaResetPartModules",2242,"fma-reset-part-modules is no longer supported!");
     return Unk_SV(0);
 }
 
@@ -2529,7 +2529,7 @@ Unk_ScriptValue sub_007ddc0(int argc,Unk_ScriptValue* argv,const void* self)
 {
     ScriptArgIterator it(argc,argv,self,1);
     it.NextStringId(g_1520710,g_1520714);
-    RECON_ASSERTF(false,nullptr,"game/script-funcs.cpp","DcFmaRequestPartModule",2253,"fma-request-part-module is no longer supported!");
+    RECON_ASSERTF(false,nullptr,"c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/script-funcs.cpp","DcFmaRequestPartModule",2253,"fma-request-part-module is no longer supported!");
     return Unk_SV(0);
 }
 
@@ -2796,11 +2796,11 @@ Unk_ScriptValue sub_007f040(int argc,Unk_ScriptValue* argv,const void* self)
     auto def=(void*)sub_06bf230(0x18a76844);
     RECON_ASSERT(def && at<void*>(def,16) && at<U32>(at<void*>(def,16),12),
                  "pDef && pDef->m_grenadeGameplayDef && pDef->m_grenadeGameplayDef->m_droppedBulletSettings",
-                 "game/script-funcs.cpp","DcSpawnProximityMine",2619);
+                 "c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/script-funcs.cpp","DcSpawnProximityMine",2619);
     auto settings=at<U32>(at<void*>(def,16),12);
     at<U32>(args,0x170)=settings;
     auto data=(const U8*)LookupPointer(settings);
-    RECON_ASSERT(data,"pBulletSet","game/script-funcs.cpp","DcSpawnProximityMine",2622);
+    RECON_ASSERT(data,"pBulletSet","c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/script-funcs.cpp","DcSpawnProximityMine",2622);
     at<float>(args,0x194)=*(const float*)(data+0xa4);
     Unk_SpawnInfo_14ed1f0 info(0xc7730e56);
     auto loc=f->GetLocatorWs();
@@ -4028,7 +4028,7 @@ int sub_0083a90(U8* data,U32 id,const char* text)
         else {
             i=0;
             for (U32 j=1;j<count;++j) if (entries[j].stamp<entries[i].stamp) i=j;
-            RECON_ASSERT(i<16,"iOldest >= 0 && iOldest < kMaxAnnotations","game/script-funcs.cpp","FindOldest",4223);
+            RECON_ASSERT(i<16,"iOldest >= 0 && iOldest < kMaxAnnotations","c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/script-funcs.cpp","FindOldest",4223);
         }
     }
     auto& entry=entries[i];

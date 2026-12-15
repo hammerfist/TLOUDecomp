@@ -844,6 +844,7 @@ bool sub_0a7de90(const Process* p);   // 0xa7de90
 // process.cpp (same prototype as the definition): the pending state is stateId.  Appended by
 // o55-gunk-3 for tu_0591.cpp.
 bool sub_0a7f1e0(const Process* p, StringId32 stateId);   // 0xa7f1e0
+const char* sub_0a7f2a0(const Process* p);                // 0xa7f2a0 name of the pending state, NULL without (process.cpp)
 
 // TU 1205 (same prototype as the definition in tu_1205.cpp): post an event (queued when the queue
 // is idle, else sent now).  The "bucket" queue is defined in process-mgr.cpp.  Appended by

@@ -448,7 +448,7 @@ bool sub_0236290(Character* npc,Unk_NetAttack* attack,Unk_ArmorDamageList* damag
         handled=submit();
         break;
     default:
-        RECON_ASSERT(false,"false","c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/ai/reaction/hit-reaction.cpp","DoHitReaction",0x1eb);
+        RECON_ASSERTF(false,"false","c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/ai/reaction/hit-reaction.cpp","DoHitReaction",0x1eb,"Unknown attack type %d\n",Unk_At<U32>(attack,0xa4));
         if(!special) call263<void>(subController(),0x100);
     }
     I32 frame=npc->field_b0->m_frame;

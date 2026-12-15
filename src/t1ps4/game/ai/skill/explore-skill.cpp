@@ -181,13 +181,13 @@ void IncWalkSpawnerData(U32 id)
             *index=i;
             return;
         }
-        RECON_ASSERT(false,"newRuntimeDataIndex != -1","game/ai/skill/explore-skill.cpp","IncWalkSpawnerData",0x56);
+        RECON_ASSERTF(false,"newRuntimeDataIndex != -1","c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/ai/skill/explore-skill.cpp","IncWalkSpawnerData",0x56,"UNABLE TO ALLOC EXPLORE RUNTIME DATA! Use fewer explore spawners, or get a programmer to increase the limit");
         *index=-1;
     } else if (*index<0) invalidSchema();
     else {
-        RECON_ASSERT(*index<128,"*pRuntimeDataIndex >= 0 && *pRuntimeDataIndex < kMaxExplorePoints","game/ai/skill/explore-skill.cpp","IncWalkSpawnerData",0x61);
+        RECON_ASSERT(*index<128,"*pRuntimeDataIndex >= 0 && *pRuntimeDataIndex < kMaxExplorePoints","c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/ai/skill/explore-skill.cpp","IncWalkSpawnerData",0x61);
         auto& entry=g_1587600[*index];
-        RECON_ASSERT(!(entry&64),"g_exploreData[*pRuntimeDataIndex].m_refCount < (1<<6)","game/ai/skill/explore-skill.cpp","IncWalkSpawnerData",0x62);
+        RECON_ASSERT(!(entry&64),"g_exploreData[*pRuntimeDataIndex].m_refCount < (1<<6)","c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/ai/skill/explore-skill.cpp","IncWalkSpawnerData",0x62);
         entry=(entry&128)|((entry+1)&127);
     }
 }
@@ -201,9 +201,9 @@ void sub_0244280(U32 id)
     I32 def=-1;
     auto index=v?const_cast<I32*>(sub_079ec30(v,&def)):nullptr;
     if (!index || *index<0) { invalidSchema(); return; }
-    RECON_ASSERT(*index<128,"*pRuntimeDataIndex >= 0 && *pRuntimeDataIndex < kMaxExplorePoints","game/ai/skill/explore-skill.cpp","DecWalkSpawnerData",0x7c);
+    RECON_ASSERT(*index<128,"*pRuntimeDataIndex >= 0 && *pRuntimeDataIndex < kMaxExplorePoints","c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/ai/skill/explore-skill.cpp","DecWalkSpawnerData",0x7c);
     auto& entry=g_1587600[*index];
-    RECON_ASSERT(entry&127,"g_exploreData[*pRuntimeDataIndex].m_refCount > 0","game/ai/skill/explore-skill.cpp","DecWalkSpawnerData",0x7d);
+    RECON_ASSERT(entry&127,"g_exploreData[*pRuntimeDataIndex].m_refCount > 0","c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/ai/skill/explore-skill.cpp","DecWalkSpawnerData",0x7d);
     entry=(entry&128)|((entry-1)&127);
     if (!(entry&127)) *index=-1;
 }
@@ -266,7 +266,7 @@ void ExploreSkill::OnEnter(Unk_Npc* n)
     if (auto ctrl=slot<void*>(at<void*>(n,0x610),0x40)) slot<void>(ctrl,0x110);
     ExploreGroup group(walkGroup);
     auto count=group.Count();
-    RECON_ASSERT(count<=128,"walkCount <= kMaxExplorePoints","game/ai/skill/explore-skill.cpp","OnEnter",0x10b);
+    RECON_ASSERTF(count<=128,"walkCount <= kMaxExplorePoints","c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/ai/skill/explore-skill.cpp","OnEnter",0x10b,"Please provide fewer than %d walk points to explore, or talk to Max.",128);
     if (count>128) count=128;
     for (U32 i=0;i<count;++i) {
         ids[i]=group.Get(i);
@@ -368,7 +368,7 @@ bool ExploreSkill::recent(Unk_Npc* n,U32 index,const I32* period)
 I32 ChooseRandomBit(const U64* bits)
 {
     auto count=__builtin_popcountll(bits[0])+__builtin_popcountll(bits[1]);
-    RECON_ASSERT(count,"count>0","game/ai/skill/explore-skill.cpp","ChooseRandomBit",0x1e7);
+    RECON_ASSERT(count,"count>0","c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/ai/skill/explore-skill.cpp","ChooseRandomBit",0x1e7);
     auto pick=sub_0c6f800()%count;
     int word=0;
     auto mask=bits[0];
@@ -384,7 +384,7 @@ bool ExploreSkill::TryLook(Unk_Npc* n,bool wide,Unk_Vec4* out)
 {
     ExploreGroup group(sub_02387f0(at<void*>(n,0xf88))->m_0c);
     U32 count=group.Count();
-    RECON_ASSERT(count<=128,"lookCount <= kMaxExplorePoints","game/ai/skill/explore-skill.cpp","TryLook",0x1fd);
+    RECON_ASSERTF(count<=128,"lookCount <= kMaxExplorePoints","c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/ai/skill/explore-skill.cpp","TryLook",0x1fd,"Too many look points (%d > %d max), please provide fewer, or talk to Max.",count,128);
     U64 bits[2]={};
     I32 period=1500;
     for (U32 i=0;i<count;++i) {
@@ -400,7 +400,7 @@ bool ExploreSkill::TryLook(Unk_Npc* n,bool wide,Unk_Vec4* out)
     history[cursor].index=index;
     history[cursor].tick=ticks(n);
     auto sp=sub_07a0730(g_1524a70.field_48,group.Get(index));
-    RECON_ASSERT(sp,"pLookSpawner","game/ai/skill/explore-skill.cpp","TryLook",0x223);
+    RECON_ASSERT(sp,"pLookSpawner","c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/ai/skill/explore-skill.cpp","TryLook",0x223);
     *out=sub_0795d20(sp).m_pos;
     return true;
 }
@@ -490,7 +490,7 @@ bool Unk_1497160::TryMove()
     auto settings=(I32*)sub_0bc4c30(req->m_settingsId);
     ExploreGroup group(s->walkGroup);
     auto count=group.Count();
-    RECON_ASSERT(count<=128,"walkCount <= kMaxExplorePoints","game/ai/skill/explore-skill.cpp","TryMove",0x247);
+    RECON_ASSERTF(count<=128,"walkCount <= kMaxExplorePoints","c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/ai/skill/explore-skill.cpp","TryMove",0x247,"Please provide fewer than %d walk points to explore, or talk to Max.",128);
     s->syncWalkGroup();
     I32 selected=-1;
     if (*settings==1) {
@@ -526,7 +526,7 @@ bool Unk_1497160::TryMove()
             auto sp=walkSpawner(s->current);
             if (sp) {
                 auto index=runtimeIndex(sp);
-                RECON_ASSERT(index>=0,"runtimeDataIndex>=0","game/ai/skill/explore-skill.cpp","TryMove",0x2f8);
+                RECON_ASSERT(index>=0,"runtimeDataIndex>=0","c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/ai/skill/explore-skill.cpp","TryMove",0x2f8);
                 g_1587600[index]&=127;
             }
         }
@@ -542,9 +542,9 @@ bool Unk_1497160::TryMove()
         if (choices[0]|choices[1]) {
             selected=ChooseRandomBit(choices);
             auto sp=sub_07a0730(g_1524a70.field_48,group.Get(selected));
-            RECON_ASSERT(sp,"pWalkSpawner","game/ai/skill/explore-skill.cpp","TryMove",cycle?0x2c5:0x304);
+            RECON_ASSERT(sp,"pWalkSpawner","c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/ai/skill/explore-skill.cpp","TryMove",cycle?0x2c5:0x304);
             auto index=runtimeIndex(sp);
-            RECON_ASSERT(index>=0,"runtimeDataIndex>=0","game/ai/skill/explore-skill.cpp","TryMove",cycle?0x2c9:0x308);
+            RECON_ASSERT(index>=0,"runtimeDataIndex>=0","c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/ai/skill/explore-skill.cpp","TryMove",cycle?0x2c9:0x308);
             g_1587600[index]|=128;
         }
     }
@@ -630,7 +630,7 @@ void Unk_1497210::OnEnter()
 {
     auto n=GetNpc();
     auto cap=sub_00c8200(slot<const Unk_ActionPack*>(n,0x850));
-    RECON_ASSERT(cap,"pCap","game/ai/skill/explore-skill.cpp","OnEnter",0x3f6);
+    RECON_ASSERT(cap,"pCap","c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/ai/skill/explore-skill.cpp","OnEnter",0x3f6);
     runner(n)->sub_010df00(n);
     BehaviorUseCap::Params params(cap,0);
     auto b=new BehaviorUseCap(&params);

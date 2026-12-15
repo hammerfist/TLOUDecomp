@@ -451,7 +451,10 @@ void Unk_Death::Exit()
         U64 empty = 0;
         slot<void>(p,0x1c8,&empty,2);
     }
-    // Exit asserts IsProcessDead() || IsNextState(0xa6a64bf5).
+    RECON_ASSERTF((m_pOwner->m_flags&4) || sub_0a7f1e0(m_pOwner,0xa6a64bf5),
+                  "(Self().IsProcessDead() || Self().IsNextState(StringId(0xa6a64bf5U)))",
+                  "c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/player/player-death.cpp","Exit",0x25e,
+                  "Player exiting death state to %s",sub_0a7f2a0(m_pOwner));
 }
 
 // @func 0x004d9160

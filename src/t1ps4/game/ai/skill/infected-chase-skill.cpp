@@ -524,7 +524,7 @@ Unk_AiFrame InfectedChaseSkill::pauseDuration()
 // @func 0x00259c70
 bool InfectedChaseSkill::GetApproachPosPs(Unk_Vec4* out)
 {
-    RECON_ASSERT(out,"pOutPosPs","game/ai/skill/infected-chase-skill.cpp","GetApproachPosPs",0x2cf);
+    RECON_ASSERT(out,"pOutPosPs","c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/ai/skill/infected-chase-skill.cpp","GetApproachPosPs",0x2cf);
     auto n=m_pOwner;
     auto ctrl=slot<void*>(n,0xb80,1);
     if (!ctrl) return false;

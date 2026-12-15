@@ -611,7 +611,7 @@ bool ScriptSkill::vf_30(Unk_Npc* n)
         case 23: transition(this,g_1587ea0); break;
         case 24: transition(this,g_1587d08); break;
         default:
-            RECON_ASSERT(false,"false","game/ai/skill/scripted-skill.cpp","Eval",0xf2);
+            RECON_ASSERTF(false,"false","c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/ai/skill/scripted-skill.cpp","Eval",0xf2,"no dispatch for command %d",command(n)->m_type);
             chooseIdle(n);
         }
     }
@@ -1361,7 +1361,7 @@ I32 Unk_1499100::GetDesiredMotionType(Unk_Npc* n,bool* wait,float* speed)
         return 0;
     }
     auto config=(DynamicMove*)sub_0bc4c30(c->field_1200);
-    RECON_ASSERT(config,"pDcSettings","game/ai/skill/scripted-skill.cpp","GetDesiredMotionType",0x452);
+    RECON_ASSERT(config,"pDcSettings","c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/ai/skill/scripted-skill.cpp","GetDesiredMotionType",0x452);
     auto follower=position(other);
     if (!config->ignoreEnd && !(distance>at<float>(n,0x11a0)+4.f))
         return distance<limit+.5f?c->field_11b0:at<U32>(n,0x668);
