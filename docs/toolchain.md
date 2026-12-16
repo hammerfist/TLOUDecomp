@@ -402,6 +402,20 @@ clang 23 compiles the D1 of an **abstract** class as a `ud2` trap (it can never 
 original emit the real body (`ret`, or a tail call). Those 9 D1s are MISMATCH under clang 23 and
 MATCH/MATCH* under 3.8.1: a compiler-only difference, not a source problem.
 
+### Tree-wide relocation resolution (established 2026-12-16)
+
+Until now `build` checked each file's relocations with only that file's markers, so a call to a
+function reconstructed in another file, a mangled placeholder (`_Z11sub_0c86ae0v`), a constant-pool
+load, a vtable store or a `g_` placeholder the TU defines stayed unresolved (MATCH*). `build` now
+resolves those (rules in docs/verification.md, `objdiff`), and compiles files in parallel
+(`--jobs`, default CPU count; a full 3.8.1 build takes ~3.5 minutes instead of ~50).
+
+Whole tree, clang 3.8.1, same sources: MATCH 17,415 -> 21,840, MATCH* 5,773 -> 1,286, MISMATCH
+20,706 -> 20,768. The MISMATCH increase is real differences MATCH* had hidden, for example
+`NdSimpleObject::Active::~Active` tail-calls the root destructor 0xa7d4a0 where the source calls
+the intermediate `NdDrawableObject::Active` destructor, and a global array destructor in
+scoped-temp-allocator.cpp addresses different element offsets.
+
 ### Known compiler differences that source cannot fix
 
 * **Aligned vector moves.** orbis-clang emits `vmovups` for 16-byte loads/stores even when the
