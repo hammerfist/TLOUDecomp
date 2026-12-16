@@ -419,8 +419,12 @@ scoped-temp-allocator.cpp addresses different element offsets.
 ### Known compiler differences that source cannot fix
 
 * **Aligned vector moves.** orbis-clang emits `vmovups` for 16-byte loads/stores even when the
-  alignment is known; stock 3.8.1 emits `vmovaps`. Functions that copy aligned `__m128` data
-  therefore stay MISMATCH by a byte or two (e.g. black-list.cpp).
+  alignment is known; stock 3.8.1 emits `vmovaps`. In the image, `vmovups` outnumbers `vmovaps` about
+  100:1 for accesses through a pointer register (sample of 6,000 functions: 6,908 vs 22), while stack
+  slots mostly use `vmovaps`. The 3.8 build therefore passes `-fmax-type-align=8`, which caps the
+  alignment assumed for pointer dereferences: whole tree +288 matches, 0 lost (2026-12-16); caps of 4
+  and 1 lose 148 and 323. Constant-pool and global loads (`[rip+...]`) still come out as `vmovaps`
+  where the original has `vmovups`; that remainder is compiler-only.
 * **TLS access.** The original reads thread-locals as `mov rax, fs:[0]; add rax, [rip+slot]`;
   clang emits the GOTTPOFF form `mov rax, [rip+slot]; mov rcx, fs:[0]; mov rax, [rcx+rax]`.
 

@@ -55,7 +55,7 @@ public:
     void vf_28(Process*,Process*,bool,bool) override;
     void vf_30(Process*,Process*,U32) override;
     void vf_60(const void*,const void*,bool,bool) override;
-    virtual ~Unk_PushInteractControl();                                     // +0xf0 D1 0x2dfed0, +0xf8 D0 0x2dfee0
+    virtual ~Unk_PushInteractControl() {}                                  // +0xf0 D1 0x2dfed0, +0xf8 D0 0x2dfee0
 };
 
 // Settings record of a push object: LookupPointer(PushObject +0x5a8) [V 0x2da720].  Name
@@ -617,7 +617,7 @@ public:
 class OpenableObject::Closed : public NdSimpleObject::Active
 {
 public:
-    virtual ~Closed();                         // 0x2c0570 / 0x2c0580 (inline in the original)
+    virtual ~Closed() {}                      // 0x2c0570 / 0x2c0580 (inline in the original)
     static Unk_ProcessStateObj* StateFactory(const Unk_StateRecord* pRecord, void* pMem);   // 0x2beb20
     virtual void OnEvent(Unk_Event* pEvent);   // 0x2be990
     virtual void Enter();                      // 0x2be950 field_418 &= ~0x2, vf_200 [V]
@@ -626,7 +626,7 @@ public:
 class OpenableObject::Opening : public NdSimpleObject::Active
 {
 public:
-    virtual ~Opening();                        // 0x2c05a0 / 0x2c05b0 (inline in the original)
+    virtual ~Opening() {}                     // 0x2c05a0 / 0x2c05b0 (inline in the original)
     static Unk_ProcessStateObj* StateFactory(const Unk_StateRecord* pRecord, void* pMem);   // 0x2bebf0
     virtual void Enter();                      // 0x2beb60 byte +0x400 = 0, field_418 |= 0x2, vf_200 [V]
     virtual void Exit();                       // 0x2bebe0
@@ -635,7 +635,7 @@ public:
 class OpenableObject::Open : public NdSimpleObject::Active
 {
 public:
-    virtual ~Open();                           // 0x2c05d0 / 0x2c05e0 (inline in the original)
+    virtual ~Open() {}                        // 0x2c05d0 / 0x2c05e0 (inline in the original)
     static Unk_ProcessStateObj* StateFactory(const Unk_StateRecord* pRecord, void* pMem);   // 0x2bec90
     virtual void Enter();                      // 0x2bec30 field_418 |= 0x2, vf_200 [V]
     virtual void Update();                     // 0x2bec60

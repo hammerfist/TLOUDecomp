@@ -331,7 +331,8 @@ void Unk_PushInteractControl::vf_38(Process* pObj, U32 a, float b)
 // Out of line to retain D1 with the new factory and first virtual.
 // @func 0x002dfee0 sym=_ZN23Unk_PushInteractControlD0Ev
 // @func 0x002dfed0 sym=_ZN23Unk_PushInteractControlD1Ev
-Unk_PushInteractControl::~Unk_PushInteractControl() {}
+// Unk_PushInteractControl::~Unk_PushInteractControl is inline in unk/game-interactable.h (empty; the original's derived destructors call the base
+// destructor directly); emitted here with the vtable.
 
 // @func 0x002dff10 sym=_ZN10PushObject6ActiveD0Ev
 

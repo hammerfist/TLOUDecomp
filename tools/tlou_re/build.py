@@ -113,6 +113,11 @@ def flags_for(ver: tuple[int, int]) -> list[str]:
         # asm barrier and traps after unreachable code (ud2). Whole tree with 3.8.1: +101 matches, 0 lost.
         i = flags.index("-target")
         flags[i + 1] = "x86_64-scei-ps4"
+        # orbis-clang emits unaligned vector moves (vmovups) for loads and stores through pointers even
+        # when the type is 16-byte aligned; stock 3.8.1 uses vmovaps.  Capping the alignment assumed for
+        # pointer dereferences at 8 reproduces it (stack slots keep vmovaps, as in the original).
+        # Whole tree with 3.8.1: +288 matches, 0 lost; caps of 4 and 1 lose matches (docs/toolchain.md).
+        flags.append("-fmax-type-align=8")
     return flags
 
 

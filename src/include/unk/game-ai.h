@@ -570,7 +570,7 @@ class Unk_SearchLookAimMode : public Unk_LookAimMode
 {
 public:
     Unk_SearchLookAimMode();   // 0x1bf200
-    ~Unk_SearchLookAimMode() override;
+    ~Unk_SearchLookAimMode() override {}
     // Slots of vt_14950c0 (night-a, from the vtable).
     virtual void Update(Process* p);                         // 0x1bf240
     virtual Unk_BuddyLookAimResult Evaluate(Process* p);     // 0x1bfa50

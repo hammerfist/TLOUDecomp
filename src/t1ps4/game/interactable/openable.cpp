@@ -1022,23 +1022,20 @@ OpenableObject::Active::~Active()
 // @func 0x002c0580 sym=_ZN14OpenableObject6ClosedD0Ev
 
 // @func 0x002c0570 sym=_ZN14OpenableObject6ClosedD1Ev
-OpenableObject::Closed::~Closed()
-{
-}
+// OpenableObject::Closed::~Closed is inline in unk/game-interactable.h (empty; the original's derived destructors call the base
+// destructor directly); emitted here with the vtable.
 
 // @func 0x002c05b0 sym=_ZN14OpenableObject7OpeningD0Ev
 
 // @func 0x002c05a0 sym=_ZN14OpenableObject7OpeningD1Ev
-OpenableObject::Opening::~Opening()
-{
-}
+// OpenableObject::Opening::~Opening is inline in unk/game-interactable.h (empty; the original's derived destructors call the base
+// destructor directly); emitted here with the vtable.
 
 // @func 0x002c05e0 sym=_ZN14OpenableObject4OpenD0Ev
 
 // @func 0x002c05d0 sym=_ZN14OpenableObject4OpenD1Ev
-OpenableObject::Open::~Open()
-{
-}
+// OpenableObject::Open::~Open is inline in unk/game-interactable.h (empty; the original's derived destructors call the base
+// destructor directly); emitted here with the vtable.
 
 // @func 0x002c0600 sym=_GLOBAL__sub_I_openable.cpp
 // Static initialiser: type "OpenableObject" (parent NdSimpleObject, 0x10000), states Active,

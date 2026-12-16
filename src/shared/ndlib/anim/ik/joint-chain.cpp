@@ -1327,9 +1327,10 @@ void Unk_14eb7e8::vf_28()
 
 // @func 0x00a1a850 sym=_ZN11Unk_14eb7e8D0Ev
 
-// @func 0x00a1a860 sym=_ZN14Unk_JointChainD2Ev
+// @func 0x00a1a860 sym=_ZN14Unk_JointChainD1Ev
 // @func 0x00a1a870 sym=_ZN14Unk_JointChainD0Ev
-Unk_JointChain::~Unk_JointChain() = default;
+// Unk_JointChain::~Unk_JointChain is inline in unk/anim-layer.h (empty; derived destructors call the
+// base destructor directly); emitted here with the vtable.
 
 // @func 0x00a1a890
 // Slot 0 (inline in joint-chain.h:0xec): this form of Init must not be used for JointTree.
