@@ -21,6 +21,7 @@
 #include "unk/bound-frame.h"   // BoundFrame
 #include "unk/ndlib-util.h"    // StringToStringId
 #include "unk/msg.h"           // sub_0c84ff0
+#include "unk/net-character.h"  // Unk_NetCharacterState
 #include "unk/game-object.h"   // Character, IsRagdollPhysicalized, FadeOutRagdollPower, sub_07bfbe0, Unk_ProcessStateObj
 
 void* operator new(size_t size);
@@ -31,12 +32,6 @@ void* operator new(size_t size);
 // Animation (anim-control.cpp / anim-layer, provisional; as in player-face.cpp).
 // ---------------------------------------------------------------------------
 void* sub_07dcc00(Process* pObj);                                           // anim control
-U8*   sub_09fa7b0(void* pAnimControl);                                      // script info block
-void* sub_09fa650(void* pAnimControl, StringId32 layer);                    // find layer [I]
-void* sub_09fad80(void* pAnimControl);                                      // base layer [I]
-void  sub_09ce110(void* pLayer, U32 mask);                                  // [I]
-void  sub_09f5120(float target, float time, void* pLayer, bool b);         // fade layer weight [I]
-U32   sub_09cd890(void* pLayer);                                            // current state id [I]
 void* sub_09fbd50(void* pLayer);                                            // current instance
 float sub_09e2e50(void* pInstance);                                         // phase of the instance [I]
 
@@ -104,14 +99,7 @@ static inline void* Unk_Slot(void* p, U32 offset)
 void sub_07e27c0(Character* self, U32 a);
 void sub_03a8300(Character* self);
 extern U8 g_15d5d40[];                       // net game manager
-void sub_03f1850(void* pMgr, U32 playerIndex);
 
-// Base state of NetCharacter (net-character.cpp): Update 0x3ad260.
-class Unk_NetCharacterState : public Unk_ProcessStateObj
-{
-public:
-    virtual void Update();
-};
 
 // NetCharacter state records.
 Unk_StateRecord g_15dd320;   // "Dead"
@@ -243,10 +231,10 @@ void Unk_NetDeathAnimation::PlayDeathAnimation(const BoundFrame& apRef, StringId
         return;
     }
     void* pAc = sub_07dcc00(m_pOwner);
-    if (void* pLayer = sub_09fa650(pAc, 0x7efa5a21))
-        sub_09f5120(0.0f, 0.2f, pLayer, true);
-    *(StringId32*)(sub_09fa7b0(pAc) + 0x5c) = animId;
-    void* pBase = sub_09fad80(pAc);
+    if (AnimLayer* pLayer = sub_09fa650(pAc, 0x7efa5a21))
+        sub_09f5120(pLayer, true, 0.0f, 0.2f);
+    *(StringId32*)((U8*)sub_09fa7b0(pAc) + 0x5c) = animId;
+    Unk_AnimStateLayer* pBase = sub_09fad80(pAc);
     sub_09ce110(pBase, 0xff);
     Unk_FadeParams params;
     params.m_fadeIn = 0.2f;
@@ -255,7 +243,7 @@ void Unk_NetDeathAnimation::PlayDeathAnimation(const BoundFrame& apRef, StringId
     params.m_flag7 = 1;
     params.m_flag9 = 0;
     sub_09cd0d0(pBase, 0x230015b3, &params);
-    sub_09f5120(1.0f, 0.2f, pBase, true);
+    sub_09f5120((AnimLayer*)pBase, true, 1.0f, 0.2f);
 }
 
 // @func 0x004027f0 sym=_ZN17NetCharacter_DeadD2Ev
@@ -299,7 +287,7 @@ void NetCharacter_Dead::Update()
     if (p[kNcFlags] & 2)
         return;
     if (void* pAc = sub_07dcc00((Process*)self)) {
-        void* pBase = sub_09fad80(pAc);
+        Unk_AnimStateLayer* pBase = sub_09fad80(pAc);
         if (pBase && sub_09cd890(pBase) == 0x230015b3 && sub_09e2e50(sub_09fbd50(pBase)) > 0.8f)
             p[kNcWantsRagdoll] = 1;
     }
