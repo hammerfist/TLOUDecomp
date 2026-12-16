@@ -856,7 +856,7 @@ bool AddModuleRequest(uint32_t moduleId, const Unk_AllocContext *pCtx, bool flag
         SM_UNLOCK();
     }
     sub_0bbbba0("ScriptManager::AddModuleRequest: Can't allocate ModuleRequest for module '%s'!\n", "");
-    RECON_ASSERTF(false, "false", kFile, "AddModuleRequest", 0x66e,
+    RECON_ASSERTF(false, "0", kFile, "AddModuleRequest", 0x66e,
                   "ScriptManager::AddModuleRequest: Can't allocate ModuleRequest for module '%s'!\n", "");
     return false;
 }

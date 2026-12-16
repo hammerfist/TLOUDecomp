@@ -974,7 +974,7 @@ bool sub_0550550(PlayerItems::Control* c, I32 index, bool fast)
         }
         break;
     default:
-        RECON_ASSERT(false,"Invalid controller state",PLAYER_ITEM_FILE,"SwitchToWeapon",0xa00);
+        RECON_ASSERT(false,"!\"Weapon controller encountered an invalid state!\"",PLAYER_ITEM_FILE,"SwitchToWeapon",0xa00);
     }
 
     if (index>=0) selected = index;
@@ -2969,7 +2969,7 @@ void sub_055c080(PlayerItems::Control* c)
     auto& phase = at<I32>(c,0x138);
     auto& previous = at<I32>(c,0x13c);
     RECON_ASSERT(at<I32>(c,0x130)!=-2,"m_prevWeapon != DC::kWeaponSlotSwitchingWeapons",PLAYER_ITEM_FILE,"UpdateState",0x102a);
-    RECON_ASSERT(current==-1 || current==-2 || current==at<I32>(c,0x134),"current slot agrees with selection",PLAYER_ITEM_FILE,"UpdateState",0x102c);
+    RECON_ASSERT(current==-1 || current==-2 || current==at<I32>(c,0x134),"m_currentWeapon == DC::kWeaponSlotNoWeapon || m_currentWeapon == DC::kWeaponSlotSwitchingWeapons || m_currentWeapon == m_selectedWeapon",PLAYER_ITEM_FILE,"UpdateState",0x102c);
     auto resume = [c,obj]() {
         c->CreateAction(3);
         auto* next = (Unk_MoveAction*)::operator new(0x48);

@@ -79,7 +79,15 @@ static auto npcHandle109(Unk_NpcManager* m,U32 index) -> Unk_ProcessHandle
 {
     RECON_ASSERT(index<8,"index < kMaxNpcCount",MANAGER_FILE,"GetNpcHandle",0xd9f);
     RECON_ASSERT(index<m->m_numNpc,"index < GetNumNpc()",MANAGER_FILE,"GetNpcHandle",0xda0);
-    return index<m->m_numNpc ? mgrAt<Unk_ProcessHandle>(m,0xc8+index*16) : Unk_ProcessHandle{};
+    if (index>=m->m_numNpc)
+        return Unk_ProcessHandle{};
+    // The slot is indexed in 64 bits (shl rcx,4 at 0xd1414) and only m_pRec and the 32-bit m_id
+    // are read (0xd141a).
+    const auto& h = reinterpret_cast<const Unk_ProcessHandle*>(reinterpret_cast<const U8*>(m)+0xc8)[index];
+    Unk_ProcessHandle r;
+    r.m_pRec = h.m_pRec;
+    r.m_id = h.m_id;
+    return r;
 }
 static I32 npcIndex(Unk_NpcManager* m,U32 pid)
 {

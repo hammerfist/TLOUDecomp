@@ -1063,19 +1063,25 @@ bool IsVisibleCell(Unk_SearchMapGrid* pGrid, uint32_t iCellIndex)
 // Reconstruction by player8.
 #include "unk/player-tu0867-extra.h"
 
-template<class Fn>
-static void ForEachEnergyCell(Unk_SearchMapGrid* g, const __m128* values, int x0,int x1,int z0,int z1, Fn apply)
+// The area-energy functions share the same validation and walk: five live asserts at the
+// caller's own lines (base, base+1, ...), then GetCellCount (inlined, 0x554), then every
+// unblocked cell of the rectangle. The caller's extra check sits between the two (pre).
+template<class Pre, class Fn>
+static void ForEachEnergyCell(Unk_SearchMapGrid* g, const __m128* values, int x0,int x1,int z0,int z1,
+                              const char* func, int line, Pre pre, Fn apply)
 {
-    RECON_ASSERT(values && x0>=0 && x0<=x1 && unsigned(x1)<g->m_iDimX &&
-                 z0>=0 && z0<=z1 && unsigned(z1)<g->m_iDimZ, "valid cell rectangle",
-                 SEARCH_MAP_GRID_FILE,"ForEachEnergyCell",0x39b);
+    RECON_ASSERT(values,"grid != NULL",SEARCH_MAP_GRID_FILE,func,line);
+    RECON_ASSERT(x0>=0 && x0<=x1,"cellXStart >= 0 && cellXStart <= cellXEnd",SEARCH_MAP_GRID_FILE,func,line+1);
+    RECON_ASSERT(unsigned(x1)<g->m_iDimX,"cellXEnd < GetDimensionX()",SEARCH_MAP_GRID_FILE,func,line+2);
+    RECON_ASSERT(z0>=0 && z0<=z1,"cellZStart >= 0 && cellZStart <= cellZEnd",SEARCH_MAP_GRID_FILE,func,line+3);
+    RECON_ASSERT(unsigned(z1)<g->m_iDimZ,"cellZEnd < GetDimensionZ()",SEARCH_MAP_GRID_FILE,func,line+4);
+    pre();
     const auto count = sub_0852ee0(g);
     for (int x=x0; x<=x1; ++x) {
         for (int z=z0; z<=z1; ++z) {
-            unsigned i = sub_0855ae0(g,x,z);
+            int i = sub_0855ae0(g,x,z);   // signed: the bit tests sign-extend it (movsxd, 0x85779e)
             if (TestBit(GridBits(g,0)->m_pWords,i) || TestBit(GridBits(g,1)->m_pWords,i)) continue;
-            RECON_ASSERT(i<count,"iCell < cellCount",SEARCH_MAP_GRID_FILE,"ForEachEnergyCell",0x285);
-            apply(i);
+            apply(i,count);
         }
     }
 }
@@ -1168,8 +1174,8 @@ float sub_0856ce0(Unk_SearchMapGrid* g, const __m128* values, int x0, int x1, in
 {
     // GetAreaEnergySum. The optional pointer receives an accumulated count.
     float sum = 0;
-    ForEachEnergyCell(g,values,x0,x1,z0,z1,[&](unsigned i) {
-        float v = values[i/4][i%4];
+    ForEachEnergyCell(g,values,x0,x1,z0,z1,"GetAreaEnergySum",0x355,[]{},[&](unsigned i, unsigned count) {
+        float v = InternalGetProbability(values,i,count);
         RECON_ASSERT(v>=0,"probability >= 0.f",SEARCH_MAP_GRID_FILE,"GetAreaEnergySum",0x367);
         if (counter) ++*static_cast<int*>(counter);
         sum += v>0 ? v:0;
@@ -1181,8 +1187,8 @@ float sub_0856ce0(Unk_SearchMapGrid* g, const __m128* values, int x0, int x1, in
 float GetAreaEnergyPeak(Unk_SearchMapGrid* g, const __m128* values, int x0, int x1, int z0, int z1, int* counter)
 {
     float peak = -1;
-    ForEachEnergyCell(g,values,x0,x1,z0,z1,[&](unsigned i) {
-        float v = values[i/4][i%4];
+    ForEachEnergyCell(g,values,x0,x1,z0,z1,"GetAreaEnergyPeak",0x376,[]{},[&](unsigned i, unsigned count) {
+        float v = InternalGetProbability(values,i,count);
         if (counter) ++*counter;
         if (v>peak) peak = v;
     });
@@ -1192,9 +1198,10 @@ float GetAreaEnergyPeak(Unk_SearchMapGrid* g, const __m128* values, int x0, int 
 // @func 0x000857550
 void SetAreaAverageEnergy(Unk_SearchMapGrid* g, __m128* values, int x0, int x1, int z0, int z1, float energy)
 {
-    RECON_ASSERT(energy>=0,"energy >= 0",SEARCH_MAP_GRID_FILE,"SetAreaAverageEnergy",0x3a0);
-    ForEachEnergyCell(g,values,x0,x1,z0,z1,[&](unsigned i) {
-        values[i/4][i%4] = energy;
+    ForEachEnergyCell(g,values,x0,x1,z0,z1,"SetAreaAverageEnergy",0x39b,[&]{
+        RECON_ASSERT(energy>=0,"fAverageEnergy >= 0.f",SEARCH_MAP_GRID_FILE,"SetAreaAverageEnergy",0x3a0);
+    },[&](unsigned i, unsigned count) {
+        InternalSetProbability(values,i,count,energy);
     });
 }
 
@@ -1240,8 +1247,10 @@ void sub_0858f60(Unk_SearchMapGrid* g, int32_t cell, int32_t* out, int32_t* coun
         if (unsigned(u)>=g->m_iDimX || unsigned(v)>=g->m_iDimZ || !sub_085aaa0(g,from,mask)) return -1;
         int next = sub_0855ae0(g,u,v);
         if (TestBit(g->m_pBlockedBits,next)) return -1;
-        RECON_ASSERT(*count<capacity,"(*numAdj) < maxNum",SEARCH_MAP_GRID_FILE,"GetAdjacencyCells",0x567);
-        out[(*count)++] = next;
+        // Inlined SimpleAddCellIndex: store, increment, then assert (0x85911c..0x85912a).
+        out[*count] = next;
+        ++*count;
+        RECON_ASSERT(*count<=capacity,"(*numAdj) <= maxNum",SEARCH_MAP_GRID_FILE,"SimpleAddCellIndex",0x567);
         return next;
     };
     auto visit = [&](int dx,int dz,int mask) {

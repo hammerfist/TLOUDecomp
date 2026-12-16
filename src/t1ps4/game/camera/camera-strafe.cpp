@@ -375,7 +375,7 @@ void sub_0299d50(CameraControl* p,void* out,EntitySpawner* spawner)
 EntitySpawner* sub_0299ba0(CameraControl* p,void* out,U32 id,U32 spawnId)
 {
     const char* file="../../shared/src\\gamelib/camera/camera-control.h";
-    RECON_ASSERT(id,"dcSettingsId != INVALID_STRING_ID",file,"ReadSettingsFromDcAndSpawner",0x89);
+    RECON_ASSERT(id,"dcSettingsId != INVALID_STRING_ID && \"A camera must always have some kind of valid DC settings id! Make a default if you don't have one.\"",file,"ReadSettingsFromDcAndSpawner",0x89);
     void* src=sub_0bc4c30(id);
     RECON_ASSERT(src,"pSettings",file,"ReadSettingsFromDcAndSpawner",0x8b);
     memcpy(out,src,0x128);

@@ -327,7 +327,8 @@ void sub_023e9f0(Graph* g,ptrdiff_t delta,const void* lo,const void* hi)
 // @func 0x0023ea30
 I32 sub_023ea30(const U8* indices,U8 key)
 {
-    for(int i=0;i<at<int>(indices,96);++i) if(indices[i]==key) return i;
+    // The count is compared unsigned (jb at 0x23ea5e).
+    for(U32 i=0;i<at<U32>(indices,96);++i) if(indices[i]==key) return i;
     return -1;
 }
 

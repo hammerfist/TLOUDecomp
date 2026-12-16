@@ -185,7 +185,9 @@ bool sub_0163cf0(HC*,HitRequest* h,const float* range)
 {
     if (!h || !range || range[0]<0 || range[1]<0) return true;
     float value=at<float>(h,0x38);
-    return value<0 || (value>=range[0] && value<=range[1]);
+    // Written as the negated compares of 0x163d24 (jbe) and 0x163d2d (setbe): an unordered
+    // (NaN) value counts as inside the range.
+    return value<0 || (!(range[0]>value) && !(value>range[1]));
 }
 
 

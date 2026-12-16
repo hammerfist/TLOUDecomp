@@ -616,7 +616,8 @@ inline void* operator new(size_t size, Unk_AlignedNewTag tag) { return sub_0c810
 // (m_reloHeap [N], assert text 'idx < m_reloHeap.GetMaxRecordCount()'), addressed by record
 // index.  Layout [V 0x9bb3b0 / 0x9bb410 / 0x9bb4b0]; class name is a placeholder.
 #include "../../shared/ndlib/memory/relocatable-heap.h"   // RelocatableHeap (0xf8 bytes)
-class Unk_SnapshotNodeHeap
+// 16-byte aligned: allocated with operator new(0x120) at 0x49e1c2 and 0x9cca5a (fields end at +0x118).
+class alignas(16) Unk_SnapshotNodeHeap
 {
 public:
     void      Init(void* pMem, uint64_t numBytes, uint32_t maxNumItems, uint32_t heapId);   // 0x9bb3b0

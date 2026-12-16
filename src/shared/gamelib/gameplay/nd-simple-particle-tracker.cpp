@@ -163,7 +163,8 @@ static void* NdSimpleParticleTracker_Factory(void* a, void* b)
 {
     (void)a;
     if (b == NULL)
-        b = operator new(sizeof(NdSimpleParticleTracker));
+        // operator new(0x160) at 0x7c3f1e: the process is larger than sizeof(NdSimpleParticleTracker) as declared.
+        b = operator new(0x160);
     return new (b) NdSimpleParticleTracker();
 }
 

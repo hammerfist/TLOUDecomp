@@ -2912,9 +2912,14 @@ void sub_002d380(void* v,Unk_Event* event) {
 }
 
 
+// The VoxManager process is 0xe0 bytes (operator new(0xe0) at 0x2314e), 0x18 bytes past
+// Process; its own members are not touched in this TU.
+static const size_t kVoxManagerSize16=0xe0;
+
 // @func 0x00023140
 void* VoxManager_TypeFactory(void*,void* memory) {
-    auto* p=memory ? new (memory) Process : new Process;
+    if (!memory) memory=operator new(kVoxManagerSize16);
+    Process* p=new (memory) Process;
     at16<void**>(p)=vt_1474758+2;
     return p;
 }

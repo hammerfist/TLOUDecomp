@@ -601,8 +601,8 @@ I32 sub_01ee500(Group* g,Target* out,I32 cap){
     I32 count=0;
     for(U32 i=0;i<targetCount238(g);++i){
         auto& t=target238(g,i);
-        if(t.flags)continue;
-        out[count++]=t;
+        // The cap test runs for skipped entries too (jne 0x1ee591 lands on it).
+        if(!t.flags)out[count++]=t;
         if(count>=cap)break;
     }
     return count;

@@ -1089,7 +1089,8 @@ enum { kMaxIgnoreBodies = 32 };   // [N 'm_numIgnoreBodies < kMaxIgnoreBodies'] 
 // Penetration test of a composite body: each body-to-parent segment, and a segment past each leaf
 // body, is probed in both directions by a cast job (probe i + m_numProbes is the inverse of probe
 // i).  Class name UNRESOLVED; member names [N] from the assert text.
-struct Unk_CompositeBodyPenetration
+// 16-byte aligned: allocated with operator new(0x320) at 0x8fa458 (fields end at +0x314).
+struct alignas(16) Unk_CompositeBodyPenetration
 {
     Unk_CompositeBodyData* m_pBody;         // +0x00 [V]
     Unk_CompositeProbe*    m_pProbes;       // +0x08 [V]

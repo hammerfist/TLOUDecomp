@@ -226,11 +226,12 @@ void sub_0a50e30(Unk_PackageMgr *mgr, const Unk_PackageMgrConfig *pConfig)
         AllocatorHeap heap(NULL);
         heap.sub_0c7ec20(heapMem, heapSize);
         PushAllocator((Unk_Allocator *)&heap, "", 0, "");
-        // INFERRED: new Package[kMaxPackageSlots] with a 16-byte aligned
-        // operator new[] and the element count stored in the cookie.
-        uint64_t *block = (uint64_t *)sub_0c810b0(0x10 + Unk_PackageMgr::kMaxPackageSlots * sizeof(Unk_Package), 0x10);
+        // INFERRED: new Package[kMaxPackageSlots] through a 16-byte aligned operator new[];
+        // the element count sits in an 8-byte cookie and the array starts at +8
+        // (size 0x3a1b8 at 0xa50f7f, m_packages = block + 8 at 0xa50f96).
+        uint64_t *block = (uint64_t *)sub_0c810b0(8 + Unk_PackageMgr::kMaxPackageSlots * sizeof(Unk_Package), 0x10);
         block[0] = Unk_PackageMgr::kMaxPackageSlots;
-        Unk_Package *packages = (Unk_Package *)(block + 2);
+        Unk_Package *packages = (Unk_Package *)(block + 1);
         for (int i = 0; i < Unk_PackageMgr::kMaxPackageSlots; i++)
             packages[i].sub_0a5b5f0();
         mgr->m_packages = packages;

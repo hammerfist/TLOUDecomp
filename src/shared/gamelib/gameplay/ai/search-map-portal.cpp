@@ -410,7 +410,7 @@ void sub_0971840(Unk_SearchMap* map, const Unk_SearchMapMergeInfo::Level* info, 
     }
     level->m_numTapPortals = 0;
     for (int i=0; i<n; ++i) {
-        RECON_ASSERT(portals[i].m_valid,"portal.m_valid",SEARCH_MAP_PORTAL_FILE,"GenerateTapsPortals",0x1bf);
+        RECON_ASSERT(portals[i].m_valid,"arrTapPortals[ii].IsGoodPortal()",SEARCH_MAP_PORTAL_FILE,"GenerateTapsPortals",0x1bf);
         level->m_tapPortals[level->m_numTapPortals++] = Unk_SearchMapPortal(portals[i]);
         if (level->GetTapPortalsNum()>=32) break;
     }

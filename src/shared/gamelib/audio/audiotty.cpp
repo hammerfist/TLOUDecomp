@@ -62,7 +62,7 @@ AudioTty::AudioTty()
 {
     m_initialized = false;
     if (g_162c042)
-        RECON_ASSERTF(false, "", s_file, "AudioTty", 0x42,
+        RECON_ASSERTF(false, "0", s_file, "AudioTty", 0x42,
                       "Error; attempt to construct multiple AudioTty singletons!\n");
     else
         g_162c042 = true;

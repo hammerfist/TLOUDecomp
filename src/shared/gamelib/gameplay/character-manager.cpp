@@ -126,6 +126,7 @@ void Unk_CharacterManager::Register(Process* pChar)
     for (U32 i = 0; i < (U32)m_characterCount; i++) {
         if (GetCharacter(i) == pChar) {
             RECON_ASSERT(false, "false", CHARACTER_MANAGER_FILE, "Register", 0x67);
+            return;   // already registered: the assert path ends at the epilogue (0x7c97ad)
         }
     }
     I32 n = m_characterCount;

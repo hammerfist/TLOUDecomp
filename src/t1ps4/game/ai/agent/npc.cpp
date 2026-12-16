@@ -537,7 +537,9 @@ void sub_00a05b0(Character* n,U32 id)
 // @func 0x000a05e0
 void* sub_00a05e0(Character* n)
 {
-    if (npcCall<bool>(n,0x6c0) && !(npcAt<U16>(n,0x43f4)&1) && (npcAt<U8>(n,0x446c)&1))
+    // +0x4438 is taken unless the slot +0x6c0 call and bit 0 of +0x43f4 are both set
+    // (0xa05f4 / 0xa0600 jump past the +0x446c test only in that case).
+    if (!(npcCall<bool>(n,0x6c0) && (npcAt<U16>(n,0x43f4)&1)) && (npcAt<U8>(n,0x446c)&1))
         return (U8*)n+0x4438;
     return (npcAt<U16>(n,0x43f4)&1) ? (U8*)n+0x43c0 : nullptr;
 }
@@ -9771,7 +9773,7 @@ I32 sub_00969d0(Character* n,Unk_ProcessSpawnInfo* info)
         flags=(flags&~0x10ull)|(U64(enabled)<<4);
         auto spawner=npcAt<void*>(info,0x58);
         if (spawner && (npcAt<U16>(spawner,0x50)&0x1000) && sub_0418770(g_15dee08)==((npcAt<U16>(current,0x88)>>11)&1)) {
-            RECON_ASSERTF(false,"",NPC105_FILE,"Init",0x3a6,"Client trying to spawn NPC %s without Host event\n",npcAt<const char*>(spawner,0x20));
+            RECON_ASSERTF(false,"false",NPC105_FILE,"Init",0x3a6,"Client trying to spawn NPC %s without Host event\n",npcAt<const char*>(spawner,0x20));
             return 0xcf10000;
         }
     } else {

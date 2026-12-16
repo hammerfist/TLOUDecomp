@@ -164,7 +164,10 @@ void sub_0205030(Base* p,bool flag){at<bool>(p,0x1c)=flag;}
 
 // @func 0x00205040
 bool sub_0205040(Base* p){
-    return !(g_15761d0[0xbe]|at<U8>(p,0x2c))&&(at<U8>(p,0x440)>=2||at<U8>(p,0x490)>=2);
+    // Both legs must have reached state 2 (0x20505f jae, then 0x20506e seta).
+    if (g_15761d0[0xbe]|at<U8>(p,0x2c)) return false;
+    if (at<U8>(p,0x440)<2) return false;
+    return at<U8>(p,0x490)>=2;
 }
 
 

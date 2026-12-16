@@ -337,10 +337,11 @@ bool sub_0224700(Planner* p,Character* npc)
 bool ProcessPossibleSpots(Planner* p,Unk_Npc* npc)
 {
     switch(at<U32>(p,0x1744)){
-    case 0: case 2: return false;
+    case 0: return false;
     case 1:
         RECON_ASSERT(false,"0",SEARCH_PATH_PLANNER_FILE,"ProcessPossibleSpots",0x43c);
         return true;
+    case 2: return true;    // jump-table entry 2 is 0x2246b5 (mov al,1)
     case 3: return sub_0224700(p,(Character*)npc);
     case 4: return true;
     default:
@@ -943,7 +944,9 @@ void sub_0226cb0(Graph* graph,I32 depth,Unk_SearchRegion* regions,I32 regionCoun
         for(int i=0;i<size && num<64;++i){
             auto& route=current[i];
             if(route.count>=8 || (route.flags&1)) continue;
-            RECON_ASSERT(graph->m_graphId==route.id && graph->m_graphId!=g_151a1c8,"graph id",SEARCH_PATH_PLANNER_FILE,"GenerateNewSearchGraphPath",0x753);
+            // Checksum Match: both valid and equal, tested as graph valid, equal, route valid (0x22766f..0x227680).
+            RECON_ASSERT(graph->m_graphId!=g_151a1c8 && graph->m_graphId==route.id && route.id!=g_151a1c8,
+                         "searchGraph.GetChecksum().Match(inputPath.GetChecksum())",SEARCH_PATH_PLANNER_FILE,"GenerateNewSearchGraphPath",0x753);
             const auto& node=graph->GetSearchNode(route.nodes[route.count-1]);
             int before=num;
             for(int j=0;j<node.GetNumLinkNodes() && num<64;++j){

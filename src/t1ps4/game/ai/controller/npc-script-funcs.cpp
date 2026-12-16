@@ -2607,7 +2607,7 @@ Unk_ScriptValue sub_014aa80(int argc, Unk_ScriptValue* argv, const void* self)
 // @func 0x0014ab50
 Unk_ScriptValue DcNpcLowerWeapon(int, Unk_ScriptValue*, const void*)
 {
-    RECON_ASSERT(false,"false",NPC_SCRIPT_FILE,"DcNpcLowerWeapon",0x1108);
+    RECON_ASSERT(false,"!\"npc-lower-weapon is deprecated!  Talk to a programmer!\"",NPC_SCRIPT_FILE,"DcNpcLowerWeapon",0x1108);
     return {};
 }
 
@@ -2721,7 +2721,7 @@ Unk_ScriptValue sub_014b130(int argc, Unk_ScriptValue* argv, const void* self)
 // @func 0x0014b260
 Unk_ScriptValue DcNpcGroupDeadCount(int, Unk_ScriptValue*, const void*)
 {
-    RECON_ASSERT(false,"false",NPC_SCRIPT_FILE,"DcNpcGroupDeadCount",0x11cc);
+    RECON_ASSERT(false,"!\"DEPRECATED!  DON'T CALL THIS FUNCTION\"",NPC_SCRIPT_FILE,"DcNpcGroupDeadCount",0x11cc);
     return {};
 }
 
@@ -4359,10 +4359,12 @@ Unk_ScriptValue sub_01519d0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator args(argc,argv,self,1);
     auto obj=args.sub_0812890(g_1520710,g_1520714);
+    // One result merged before the destructor; the final and 1 at 0x151a6c applies to every path.
+    bool result=false;
     if (auto npc=sub_0095ba0(obj)) {
-        if (slot<bool>(npc,0x6c0)) return Unk_SV(!((field<U64>(npc,0xcd0)>>52)&1));
-    } else if (auto ragdoll=sub_0044f60(obj)) return Unk_SV(!field<U8>(ragdoll,0x6f0));
-    return {};
+        if (slot<bool>(npc,0x6c0)) result=!((field<U64>(npc,0xcd0)>>52)&1);
+    } else if (auto ragdoll=sub_0044f60(obj)) result=!field<bool>(ragdoll,0x6f0);
+    return Unk_SV(result);
 }
 
 // @func 0x00151a80
@@ -4372,7 +4374,7 @@ Unk_ScriptValue sub_0151a80(int argc, Unk_ScriptValue* argv, const void* self)
     auto obj=args.sub_0812890(g_1520710,g_1520714);
     if (auto npc=sub_0095ba0(obj)) {
         if (slot<bool>(npc,0x6c0)) return Unk_SV(((field<U64>(npc,0xcd0)>>52)&1));
-    } else if (auto ragdoll=sub_0044f60(obj)) return Unk_SV(field<U8>(ragdoll,0x6f0));
+    } else if (auto ragdoll=sub_0044f60(obj)) return Unk_SV(field<bool>(ragdoll,0x6f0));
     return {};
 }
 
