@@ -89,7 +89,12 @@ def evaluate(side, code, left, right):
     uc.reg_write(X.UC_X86_REG_XMM1, right)
     uc.reg_write(X.UC_X86_REG_MXCSR, side.uc.reg_read(X.UC_X86_REG_MXCSR))
     try:
-        uc.emu_start(address, address+len(code), count=1)
+        # Keep the stop address outside the instruction cache. Stopping at
+        # each helper's end showed steady private memory growth under
+        # Windows Unicorn 2.1.4 even with one repeated instruction. Count
+        # limits execution to one instruction and the RIP check below
+        # independently verifies the exact end of that instruction.
+        uc.emu_start(address, 0x20000, count=1)
     except U.UcError:
         del _local.uc
         return False

@@ -394,9 +394,35 @@ def runtime_objects(cc, flags, out):
     return objects
 
 
+HOST_UNITS = ("linux_host", "memory_files", "host_environment", "linux_threads",
+              "linux_sync", "linux_semaphores", "linux_events", "linux_rtc")
+
+
+def host_objects(cc, flags, out):
+    """Compile the explicit x86-64 Linux component profile, without host libc."""
+    objects = []
+    for name in HOST_UNITS:
+        path = Path(__file__).with_name(name + ".cpp")
+        obj = out / (name + ".o")
+        if name.startswith("linux_"):
+            subprocess.run([cc, "-target", "x86_64-unknown-linux-gnu", "-O2",
+                            "-std=c++11", "-ffreestanding", "-fno-exceptions",
+                            "-ffunction-sections", "-c", str(path), "-o", str(obj)], check=True)
+        else:
+            # Isolate tables from unrelated allocated data during component GC.
+            ok, err = build.compile_one(cc, str(path), str(obj), [*flags, "-fdata-sections"])
+            if not ok:
+                raise SystemExit(err)
+        objects.append(obj)
+    return objects
+
+
 def run(args):
     if args.selftest:
         return selftest()
+    host = getattr(args, "linux_components", False)
+    if host and args.no_runtime:
+        raise SystemExit("--linux-components requires the freestanding runtime")
     cc = build.find_tool(args.cc or "clang++")
     linker = build.find_tool("ld.lld")
     if not cc or not linker or args.jobs < 1:
@@ -427,5 +453,7 @@ def run(args):
     if version == (3, 8):
         legacy_math(cc, flags, objects, out)
     runtime = [] if args.no_runtime else runtime_objects(cc, flags, out)
+    if host:
+        runtime.extend(host_objects(cc, flags, out))
     return audit(objects, out, str(Path(linker).resolve()), args.image, [*args.provider, *runtime],
                  args.check_components)

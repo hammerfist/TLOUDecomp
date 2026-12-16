@@ -1,0 +1,68 @@
+{
+  "archive": {
+    "files": 29,
+    "payload_bytes": 54113459,
+    "sha256": "b596ccf9620a763e72fe1bb90b618272746d464d30c3cfb432ef5b307343b866"
+  },
+  "details": {
+    "changed_addresses": [
+      "0x523330",
+      "0x523340",
+      "0xa6e1f0"
+    ],
+    "extended": {
+      "agree-partial": 7,
+      "cutoff": 14,
+      "fail": 3,
+      "pass": 7,
+      "unsupported": 7
+    },
+    "independent": {
+      "both clear": 13037,
+      "difference": 29,
+      "held": 130,
+      "limited": 397
+    },
+    "interrupted": 16,
+    "memory_sides": 434976,
+    "observations": 175596,
+    "queue": {
+      "compare bytes": 7603,
+      "review": 208
+    },
+    "replays": 17978,
+    "reproduced": 17972,
+    "supplemental": 6179,
+    "unsupported_flags": {},
+    "viewer_rows": 43901
+  },
+  "matrix": {
+    "baseline_rows": 175596,
+    "compilers": [
+      "23",
+      "38"
+    ],
+    "effective_rows": 175596,
+    "eligible": 43899,
+    "excluded": 2,
+    "replacement_rows": 3364,
+    "replacements": 841,
+    "windows": [
+      [
+        0,
+        8
+      ],
+      [
+        200,
+        64
+      ]
+    ]
+  },
+  "status": "consistent",
+  "strongest": {
+    "addresses": 13035,
+    "linked_baseline": 5247,
+    "object_exact": 5432
+  },
+  "summary_groups": 14
+}

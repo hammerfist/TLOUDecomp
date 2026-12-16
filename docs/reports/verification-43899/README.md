@@ -1,0 +1,105 @@
+# TLOUDecomp verification report
+
+[Download the full results](results.zip) and extract them to open the offline viewer or inspect individual records. [Summary counts](verification.json)
+
+Archive SHA-256 is `b596ccf9620a763e72fe1bb90b618272746d464d30c3cfb432ef5b307343b866`.
+
+The survey refers to **9d486b3**. Later master changes are outside the measurements.
+
+## Audit the saved results
+
+The revised archive adds **6,179 Boolean test observations** in `bool-baseline.csv` and `bool-current.csv`. These support 13 review labels across 10 addresses that the first archive did not fully explain. The 27 original payload files are byte-for-byte unchanged. No grades, totals or primary observations changed.
+
+The [audit output](audit.json) accounts for all 208 flagged addresses, 38 extended retries and 16 interrupted cases. The checker compares the offline viewer with all 43,901 ledger rows, reconstructs the 175,596 primary observations after replacements, checks 14 summary groups and joins 17,978 replays to the original discrepancies. Six replays changed outcome at three addresses. The report retains the original results.
+
+Run these commands from the repository root with Python 3.13 and the standard library. No game files or compiler installations are needed.
+
+~~~sh
+python -B docs/reports/verification-43899/audit/audit_report.py
+python -B -m unittest discover -s docs/reports/verification-43899/audit
+~~~
+
+Exit code 0 means the saved evidence reconciles. Code 2 indicates missing supporting flags. Code 1 indicates an audit error. The checker verifies the pinned archive digest and internal manifest before reading the tables. It checks recorded input hashes for consistency and reads the embedded viewer data without executing scripts. It cannot independently authenticate the historical inputs or establish behavioral equivalence.
+
+## What passed
+
+Of 43,899 eligible functions and thunks, **13,035 cleared both input windows and the additional checks on both compilers**. These are candidates for review. The evidence covers specific generated inputs and simulated dependencies. It cannot prove equivalence for all inputs or successful game startup.
+
+The compiled inventory contains 43,901 distinct source addresses. The other two are startup routines tested with synthetic callback lists. There are also 14,969 database entries without a source marker, outside this comparison. No official verification labels changed.
+
+| Combined result | Addresses |
+|---|---:|
+| Every trial returned normally with full measured coverage | 13,167 |
+| Both windows passed the original screen with weaker evidence | 9,630 |
+| Partial agreement with some normal returns in every run | 10,178 |
+| At least one run never returned normally, without a reported discrepancy | 1,847 |
+| Unsupported or time limited without a reported discrepancy | 2,325 |
+| A difference appeared in either window | 6,752 |
+| Incomplete window pairs | 0 |
+| **Eligible addresses** | **43,899** |
+
+The strongest set is a subset of the first row. The count excludes known Boolean, write-hook, structured-input and replay flags. The original eight inputs were seeds 0 through 7. The wider window used seeds 200 through 263. A check can stop at the first discrepancy or instruction limit. The longer window exposed 2,063 differences among earlier agreements, including 693 earlier screen passes and 29 all-normal passes. Harness versions differ between some runs. See the strata in the independent reconciliation (`reconciliation/windows-final.json`).
+
+We replayed 17,978 first differences at 6,752 distinct addresses with isolated input state. Of these, 17,972 reproduced the same category. The 6 changed outcomes cover 3 addresses. We retained the original findings. Replay table (`replays.csv`)
+
+Two lengthy interruptions affected 16 tests. We kept the interrupted rows separately and reran those exact inputs on the same objects before tallying results. There were 83 compiler time cutoffs at 48 addresses in the primary wider window. A separate 480-second retry of 38 selected cutoffs reached a difference in 3, a screen pass in 7, partial agreement in 7, insufficient evidence in 7, and another cutoff in 14. These retries did not replace any primary result.
+
+## Independent checks
+
+* All 13,593 eight-input all-normal candidates ran again with separate memory readback. Across 434,976 side executions we found two addresses with missing write notifications. On further tests of both addresses, direct final-memory reads agreed. Mapping scratch pages separately restored the missing observations. The historical hook warnings remain visible.
+* On the same candidates a fresh 64-input run used separate scratch pages, Boolean validation and memory readback. Both compilers cleared the added checks at 13,037 addresses. Another 130 had invalid Boolean bytes, 397 had limited evidence and 29 showed differences. The headline also requires the primary results and absence of known holds.
+* Generated bytes outside 0 and 1 can make a Boolean test invalid. The checker holds these even when both sides return the same truth value. Some came directly from synthetic memory. On 65 getter controls all 1,040 tests with valid Boolean data agreed.
+* Independent final-state checks compare changed bytes in scratch, the guard page, mapped image pages, object memory, generated pages and caller-visible stack in the revised tool. The initial eight-input readback covered scratch, guard, image pages and object memory. Restored writes, private stack frames and some emulator-only regions remain outside these checks.
+* Directed tests (`structured.csv`) supplied valid data structures to 268 functions with earlier nonreturning inputs. Of these, 142 reached full measured coverage on repeated windows, 87 had partial agreement and 39 showed differences. These results remain separate. Some tests used aliased buffers, selected valid pointer cases or simulated external services. The same address can appear in both the directed and generic studies.
+
+## Byte comparison
+
+| Evidence | At least one compiler | Both compilers |
+|---|---:|---:|
+| Literal object bytes, unambiguous and free of overlapping relocation | 8,284 | 6,531 |
+| Checked comparison with relocation handling | 9,844 | 7,000 |
+| Literal linked bytes in the baseline component | 8,168 | 6,403 |
+
+The 8,284 exact object matches account for 120,023 of 12,814,894 summed reference function bytes, about 0.94%. Short functions dominate. The linked comparison measured 22,513 addresses. Another 21,388 were absent or excluded. It used the archived component build, before the 841 updated addresses were substituted. These counts overlap and must never be added.
+
+**5,432** of the strongest behavioral candidates have exact object bytes on at least one compiler. **5,160** have exact bytes on both. The 7,603 remaining strong candidates provide a focused queue for byte-level comparison.
+
+The compiler experiments (`profile-summary.csv`) used the original source snapshot without changing project defaults. Clang 3.8.1 at O3 gained nine exact matches and lost none. A separate check across 1,663 functions with changed size or match status exposed 140 new discrepancies among previous agreements, many related to inlining. A project-wide switch is premature. Clang 23 at O3 gained three and lost five. Size optimization on 3.8.1 lost 575 while gaining one.
+
+## High-priority findings
+
+| Address | Observation | Next check |
+|---|---|---|
+| 0x8d01e0 and 0x8d0530 | Insert and replacement copied 12 and 4 trailing bytes the reference preserved. All 64 single-byte probes exposed this. Duplicate rejections agreed. | Determine whether the fields are padding and check any consumers. |
+| 0xc41d50 | The reference used a pointer stored in the argument block. Both builds treated the slot as inline lock storage. | Check the field contract against the second counter path. |
+| 0xc87500 | The reference cleared 12 bytes. The rebuild cleared 16 including padding. | Preserve the prior padding pattern when testing a correction. |
+| 0x5ef670 | A secondary query was skipped when the primary result was null. | Test observable side effects of the query. |
+| 0x523330 and 0x523340 | The older harness followed a call on only one side. The scoped correction passed 64 inputs on both compilers. | Retain direct target and tail-call controls. |
+| 0xa6e1f0 | A missed write in seed 210 affected seed 211. Isolated and split-page runs agreed but only four inputs returned normally. | Keep the result partial. |
+| 0x750040 | A stored callback had two emulator addresses. The independent pointer check confirmed identity. | Verify the callback body separately. |
+| 0xcd0280 | Inlining changed a call boundary. Executing the verified reference getter restored agreement across 144 comparisons. | Keep both the strict and expanded checks. |
+
+The thirty settings-wrapper differences remain visible. Across both builds the comparator's first argument was overwritten or unused before a read in the target routine. All 512 direct tests agreed. This does not justify globally ignoring arguments.
+
+## Reproduction and scope
+
+The source reference for this survey was commit 9d486b3de435afaf8cd93432e0716e35cb586a1c. We compared the saved audit snapshot against the published checkout, rebuilt affected units and replaced the 841 addresses in nine changed units for both compiler lanes. This measures the local snapshots, without assuming the public branch stayed unchanged.
+
+The survey used Clang 23 and Clang 3.8.1. T0 denotes the historical emulator, T1 the stricter state and grading checks, T2 adds vector, tail-call and object bounds fixes, and T3 adds evidence reporting and the fixed-stop helper. The table retains each run's original grade. The subsequent Boolean and memory gates are separate. A returned result checks observables including calls, selected registers and final writes. Matching faults contribute to some historical coverage metrics. Neither matched faults nor missing trials can meet the strongest criterion.
+
+The tooling passed a clean application and reverse check, 139 automated tests and 36 image-assisted emulator checks. It adds a read-only scan of every eligible verification level, reproducible seed offsets and stricter recording requirements. Run a new scan with a local reference image and matching audit objects. The current checks are stricter than some historical runs.
+
+~~~powershell
+python tools/tlou.py emu-scan build/link-audit/DIRECTORY --all-reconstructed --seeds 64 --seed-offset 200 --verify-memory --split-scratch --jobs 2
+~~~
+
+The optional Linux component profile supplies 69 more external names than the preceding host experiment. It leaves 1,351 unresolved in each compiler lane. Strict component roots increased by 558 and 562 respectively. The default profile is unchanged. The standalone build is still blocked.
+
+
+## Reading the results
+
+Extract the archive before opening verification.html. Use verification.csv for one row per address. The 23 and 38 columns identify Clang 23 and 3.8.1. A dash in the byte comparison columns indicates no recorded match and may include untested cases.
+
+The seven raw files in runs/ correspond to the hashes in verification.json. For seeds 0 through 7 combine strict8 and supplement8. For seeds 200 through 263 combine window200, remaining64 and supplement64. Replace all rows at the 841 updated addresses with current8 and current64 respectively. Treat any nonzero budget as a cutoff, even if a historical verdict reports agreement. A full pass requires a pass verdict, every trial returning normally and a normal coverage fraction of 1. Each eligible address has four primary observations across two compilers and two windows. Follow-up tables are separate from these observations.
+
+The archive contains measurements and the offline viewer. It excludes original executable data, compiled objects, memory dumps and game source files.

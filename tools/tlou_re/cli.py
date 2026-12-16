@@ -513,6 +513,8 @@ def main(argv=None):
     p.add_argument("--image", help="also check relocations using this local original ELF")
     p.add_argument("--check-components", action="store_true",
                    help="rank dependencies and separately link independent code without startup")
+    p.add_argument("--linux-components", action="store_true",
+                   help="add isolated x86-64 Linux host services and private memory streams")
     p.add_argument("--no-runtime", action="store_true",
                    help="omit the independent freestanding runtime when testing external providers")
     p.add_argument("--provider", action="append", default=[], metavar="FILE.o",
@@ -537,7 +539,7 @@ def main(argv=None):
     p.add_argument("--function-sections", action="store_true", help="one .text.NAME section per function")
     p.set_defaults(fn=cmd_mkobj)
 
-    p = sub.add_parser("emu-scan", help="read-only differential survey of compiles-only functions")
+    p = sub.add_parser("emu-scan", help="read-only differential survey of reconstructed functions")
     p.add_argument("audit", help="directory produced by link-audit for the current sources")
     p.add_argument("addrs", type=_addr, nargs="*", help="optional function addresses")
     p.add_argument("--file", help="source path substring")
@@ -545,6 +547,13 @@ def main(argv=None):
     p.add_argument("--jobs", type=int, default=2)
     p.add_argument("--seeds", type=int, default=8)
     p.add_argument("--limit", type=int, default=0, help="cap the number of functions")
+    p.add_argument("--all-reconstructed", action="store_true",
+                   help="include functions and thunks at every verification level")
+    p.add_argument("--seed-offset", type=int, default=0, help="first input seed (default 0)")
+    p.add_argument("--verify-memory", action="store_true",
+                   help="independently check for changed bytes missing from write tracking")
+    p.add_argument("--split-scratch", action="store_true",
+                   help="map scratch one page at a time for write-hook diagnostics")
     p.set_defaults(fn=cmd_emu_scan)
 
     p = sub.add_parser("emu", help="differential test: run original and recompiled code under unicorn on the same "
@@ -556,9 +565,13 @@ def main(argv=None):
     p.add_argument("--limit", type=int, default=0, help="test at most this many functions")
     p.add_argument("--report", help="report path (default build/emu/emu-report.txt)")
     p.add_argument("--record", action="store_true",
-                   help="raise verification to 'emulation-tested' for passing functions (status is not changed)")
+                   help="record full normal coverage and agreement on at least 64 normal returns")
     p.add_argument("-v", "--verbose", action="store_true", help="one line per function")
     p.add_argument("--selftest", action="store_true", help="identity / mutation / byte-matched checks")
+    p.add_argument("--verify-memory", action="store_true",
+                   help="independently check for changed bytes missing from write tracking")
+    p.add_argument("--split-scratch", action="store_true",
+                   help="map scratch one page at a time for write-hook diagnostics")
     p.set_defaults(fn=cmd_emu)
 
     p = sub.add_parser("ghidra", help="print Ghidra's exported machine decompilation of the function containing "

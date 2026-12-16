@@ -560,7 +560,47 @@ def local_data_targets(obj, section, image, aliases=None, layout=None):
     return result
 
 
-def load_object(obj, fsym, names: Names, image: Image, source=None) -> Loaded:
+def plain_marker_targets(marks, functions, demangled, mapping):
+    """Only unambiguous, plain free-function markers in this object."""
+    from collections import Counter
+    labels = Counter(name for _, name in marks)
+    bases = {raw: pretty.split("(")[0].strip() for raw, pretty in demangled.items()}
+    names = Counter(bases[s.name].rsplit("::", 1)[-1] for s in functions)
+    markers = dict(marks)
+    result = {}
+    for symbol in functions:
+        name = bases[symbol.name]
+        addr = mapping.get(symbol.name)
+        if (symbol.bind == 1 and symbol.shndx and symbol.size and re.fullmatch(r"[a-zA-Z_]\w*", name)
+                and labels[name] == names[name] == 1 and markers.get(addr) == name):
+            result[symbol.index] = addr
+    return result
+
+
+def confirmed_tail_target(obj, wrapper, target, caller):
+    """Resolve a sole direct terminal jump when its marker and recorded edge agree."""
+    from . import objdiff as od
+    if caller is None or wrapper.shndx == target.shndx:
+        return None
+    addr = getattr(obj, "_plain_markers", {}).get(target.index)
+    relocs = obj.relocs.get(wrapper.shndx, ())
+    if addr is None or len(relocs) != 1:
+        return None
+    con, start, size = caller
+    section = obj.sections[wrapper.shndx]
+    r = relocs[0]
+    if (r.sym != target.index or r.type != od.R_PLT32 or r.addend != -4
+            or wrapper.value != 0 or wrapper.size != size or size != section.size or size < 5
+            or r.offset != size-4 or section.data[-5] != 0xe9):
+        return None
+    edges = con.execute("SELECT src_addr,dst FROM xrefs WHERE src_func=? AND kind='tail'",
+                        (start,)).fetchall()
+    if len(edges) == 1 and tuple(edges[0]) == (start+size-5, addr):
+        return addr
+    return None
+
+
+def load_object(obj, fsym, names: Names, image: Image, source=None, caller=None) -> Loaded:
     """Place the sections reachable from `fsym` at OBJ_BASE and apply their relocations."""
     from . import objdiff as od
     aliases = emu_data.aliases(obj, image, source)
@@ -579,7 +619,10 @@ def load_object(obj, fsym, names: Names, image: Image, source=None) -> Loaded:
             return aliases[s.index]
         if s.bind == 0 and s.type != od.STT_FUNC:
             return None              # local data (string tables, statics): keep the object's copy
-        return names.lookup(s.name, want_func=s.type == od.STT_FUNC or None)
+        address = names.lookup(s.name, want_func=s.type == od.STT_FUNC or None)
+        if address is None and s.type == od.STT_FUNC:
+            return confirmed_tail_target(obj, fsym, s, caller)
+        return address
 
     target_of = {}                   # symbol index -> ('orig', addr) | ('local', shndx, value) | ('unres', name)
     need = [fsym.shndx]
@@ -716,6 +759,7 @@ class Outcome:
     mem: dict = field(default_factory=dict)
     written: set = field(default_factory=set)
     timeout: bool = False
+    invalid_bool: bool = False
 
 
 def handle_output(side, destination, pack):
@@ -771,12 +815,19 @@ class Side:
         U, X, obj = self.U, self.X, self.obj
         uc = U.Uc(U.UC_ARCH_X86, U.UC_MODE_64)
         self.uc = uc
+        self.initial_flags = uc.reg_read(X.UC_X86_REG_EFLAGS)
         self.initial_mxcsr = uc.reg_read(X.UC_X86_REG_MXCSR)
         A = U.UC_PROT_ALL
         uc.mem_map(STACK_BASE, STACK_SIZE, A)
         uc.mem_map(SENTINEL, PAGE, A)
         uc.mem_write(SENTINEL, b"\xf4" * PAGE)
-        uc.mem_map(SCR_BASE, SCR_SIZE + PAGE, A)
+        if getattr(self.image, "split_scratch", False):
+            # Opt-in control for missing write hooks observed on Unicorn 2.1.4
+            # after unaligned stores. Preserve addresses and the extra tail page.
+            for page in range(SCR_BASE, SCR_BASE + SCR_SIZE + PAGE, PAGE):
+                uc.mem_map(page, PAGE, A)
+        else:
+            uc.mem_map(SCR_BASE, SCR_SIZE + PAGE, A)
         uc.mem_map(IMP_BASE, 0x10_0000, A)
         uc.mem_map(UNRES_BASE, 0x10_0000, A)
         self.obj_pages = 0
@@ -878,6 +929,7 @@ class Side:
 
     def reset(self):
         # A previous trial can set sticky exception flags or change rounding.
+        self.uc.reg_write(self.X.UC_X86_REG_EFLAGS, self.initial_flags)
         self.uc.reg_write(self.X.UC_X86_REG_MXCSR, self.initial_mxcsr)
         for p in self.auto:
             self.uc.mem_unmap(p, PAGE)
@@ -889,7 +941,10 @@ class Side:
             elif self.obj is not None and OBJ_BASE <= p < OBJ_BASE + self.obj_pages:
                 chunk = bytes(self.obj.blob[p - OBJ_BASE:p - OBJ_BASE + PAGE])
                 self.uc.mem_write(p, chunk + b"\0" * (PAGE - len(chunk)) if len(chunk) < PAGE else chunk)
-            elif STACK_BASE <= p < STACK_BASE + STACK_SIZE:
+            elif p == SENTINEL:
+                self.uc.mem_write(p, b"\xf4" * PAGE)
+            elif (STACK_BASE <= p < STACK_BASE + STACK_SIZE or p == SCR_BASE + SCR_SIZE
+                  or IMP_BASE <= p < IMP_BASE + 0x10_0000 or UNRES_BASE <= p < UNRES_BASE + 0x10_0000):
                 self.uc.mem_write(p, b"\0" * PAGE)
         self.dirty.clear()
 
@@ -1507,7 +1562,27 @@ class Result:
     uncovered: list = field(default_factory=list)
     divergence: str = ""
     category: str = ""
+    normal_coverage: float = 0.0
+    attempted: int = 0
+    first_difference: int | None = None
     budget: int = 0              # seeds run before the time budget ran out (0: not hit)
+    invalid_bool_reference: int = 0
+    invalid_bool_object: int = 0
+    memory_trials: int = 0
+    missed_reference: int = 0
+    missed_object: int = 0
+
+
+def fully_returned_with_bool_check(r: Result) -> bool:
+    """Extra evidence gate. Noncanonical AL may come from a synthetic callback."""
+    return fully_returned(r) and not (r.invalid_bool_reference or r.invalid_bool_object)
+
+
+def fully_returned(r: Result) -> bool:
+    """All requested trials returned on both sides with complete measured coverage."""
+    return (r.verdict == "pass" and not r.budget and r.first_difference is None
+            and r.seeds > 0 and r.seeds == r.attempted == r.conclusive == r.returned
+            and r.coverage == r.normal_coverage == 1.0)
 
 
 def startup_entry(obj, fsym, image, addr):
@@ -1528,6 +1603,8 @@ def startup_entry(obj, fsym, image, addr):
 
 
 class Harness:
+    seed_offset = 0
+
     def __init__(self, con, elf=None, seeds: int = DEFAULT_SEEDS, verbose: bool = False):
         from . import abi
         from .sceelf import SceElf
@@ -1619,6 +1696,7 @@ class Harness:
         dm = self.names.demangle([s.name for s in fsyms])
         self.names.demangle([s.name for s in obj.symbols if s.name and not s.shndx])
         explicit = build.marker_map(marks, dm)
+        obj._plain_markers = plain_marker_targets(marks, fsyms, dm, explicit)
         bymark = {explicit[s.name]: s for s in fsyms if s.name in explicit}
         self._objs[src_rel] = (obj, bymark)
         return self._objs[src_rel]
@@ -1687,7 +1765,8 @@ class Harness:
                 raise Unsupported("marker not mapped to an object symbol")
             proto_text = source_prototype(os.path.join(dbm.ROOT, src_rel), addr)
         loaded = load_object(obj, fsym, self.names, self.image,
-                             f["source_file"] if obj_override is None else None)
+                             f["source_file"] if obj_override is None else None,
+                             (self.con, addr, size) if obj_override is None else None)
         if loaded.unresolved:
             raise Unsupported("unresolved symbol(s): " + ", ".join(loaded.unresolved[:4]))
         from capstone import Cs, CS_ARCH_X86, CS_MODE_64
@@ -1733,14 +1812,30 @@ class Harness:
         globs = self.globals_of(addr)
         res.seeds = self.seeds
         first_div = None
-        t0 = time.time()
+        conclusive_blocks = set()
+        normal_blocks = set()
+        t0 = time.monotonic()
         for seed in range(self.seeds):
-            if time.time() - t0 > TIME_BUDGET:
+            if time.monotonic() - t0 > TIME_BUDGET and seed:
                 res.budget = seed
                 break
-            env = Env(seed, plan)
+            orig.cov.clear()
+            res.attempted += 1
+            env = Env(self.seed_offset + seed, plan)
             o1 = self.run(orig, BASE + addr, env, plan, globs)
             o2 = self.run(reco, loaded.entry, env, plan, globs)
+            if getattr(self, "verify_memory", False):
+                from .emu_memory import missed_changes
+                missed1 = missed_changes(orig, env, globs, o1.written)
+                missed2 = missed_changes(reco, env, globs, o2.written)
+                res.memory_trials += 1
+                res.missed_reference += missed1
+                res.missed_object += missed2
+                # A lost event can leave a clean-looking page modified across trials.
+                if missed1 or missed2:
+                    orig.stale = reco.stale = True
+            res.invalid_bool_reference += int(o1.invalid_bool)
+            res.invalid_bool_object += int(o2.invalid_bool)
             for o in (o1, o2):
                 if o.end and o.end[0] == "unemulated":
                     raise Unsupported("instruction %s not emulated by unicorn" % o.end[1])
@@ -1749,27 +1844,41 @@ class Harness:
                     break                                # loops forever on generated inputs: give up early
                 continue
             res.conclusive += 1
-            if o1.end == ("ret",):
+            conclusive_blocks.update(orig.cov)
+            if o1.end == o2.end == ("ret",):
                 res.returned += 1
+                normal_blocks.update(orig.cov)
             d = self.compare(o1, o2, plan, orig, reco)
             if d and first_div is None:
-                first_div = "seed %d: %s" % (seed, d)
+                res.first_difference = self.seed_offset + seed
+                first_div = "seed %d: %s" % (res.first_difference, d)
                 res.category = self.inlining(f, *self.last_calls)
                 break
         covered = set()
-        for a, n in orig.cov:
+        for a, n in conclusive_blocks:
             covered.update(range(a - BASE, a - BASE + n))
         todo = [a for a, n in cov_insns]
         hit = [a for a in todo if a in covered]
         res.coverage = len(hit) / len(todo) if todo else 1.0
         res.uncovered = [a for a in todo if a not in covered][:8]
+        if todo:
+            if normal_blocks == conclusive_blocks:
+                res.normal_coverage = res.coverage
+            else:
+                covered.clear()
+                for a, n in normal_blocks:
+                    covered.update(range(a - BASE, a - BASE + n))
+                res.normal_coverage = sum(a in covered for a in todo) / len(todo)
         if first_div:
             res.verdict, res.divergence = "fail", first_div
             res.category = res.category or categorize(first_div)
             if res.category in ("call sequence differs", "different callee", "different termination") and (
                     "trap, 0x41" in first_div or any("%#x" % x in first_div for x in self.assert_funcs)):
                 res.category = "assert path differs"
-        elif res.conclusive < max(1, self.seeds * 3 // 4):
+        elif res.budget:
+            res.verdict = "unsupported"
+            res.reason = res.divergence = "time budget reached after %d of %d seeds" % (res.budget, self.seeds)
+        elif res.conclusive < max(1, (self.seeds * 3 + 3) // 4):
             res.verdict, res.divergence = "unsupported", "only %d of %d seeds ended within %d instructions" % (
                 res.conclusive, self.seeds, INSN_LIMIT)
             res.reason = res.divergence
@@ -1854,7 +1963,9 @@ class Harness:
             out.regs = tuple(uc.reg_read(R[r]) for r in CALLEE_SAVED) + (uc.reg_read(R["rsp"]),)
             k = plan.ret
             if k[0] == "bool":
-                out.ret = int(uc.reg_read(R["rax"]) & 0xFF != 0)     # any non-zero al is `true`
+                al = uc.reg_read(R["rax"]) & 0xFF
+                out.invalid_bool = al > 1
+                out.ret = int(al != 0)     # keep the existing truth comparison
             elif k[0] == "int":
                 out.ret = side.canon(uc.reg_read(R["rax"]) & ((1 << k[1]) - 1)) if k[1] == 64 else \
                     uc.reg_read(R["rax"]) & ((1 << k[1]) - 1)
@@ -2018,12 +2129,18 @@ def area_of(con, tu, src):
     return "other"
 
 
+def eligible_for_record(r: Result) -> bool:
+    """Short surveys may measure full coverage without meeting the recording minimum."""
+    return (r.seeds >= 64 and fully_returned_with_bool_check(r)
+            and r.memory_trials == r.seeds and not (r.missed_reference or r.missed_object))
+
+
 def record(con, results, agent="emu") -> int:
     n = 0
     skipped = []
     con.execute("BEGIN IMMEDIATE")
     for r in results:
-        if r.verdict != "pass":
+        if not eligible_for_record(r):
             continue
         cur = con.execute("SELECT status, verification FROM curation WHERE addr = ?", (r.addr,)).fetchone()
         if not cur or cur["status"] in ("unanalyzed", "matched"):
@@ -2177,6 +2294,8 @@ def cmd(a) -> None:
     if a.limit:
         targets = targets[:a.limit]
     h = Harness(con, seeds=a.seeds, verbose=a.verbose)
+    h.verify_memory = a.record or a.verify_memory
+    h.image.split_scratch = a.split_scratch
     results = []
     t0 = time.time()
     for i, (addr, _src, _tu) in enumerate(targets):
@@ -2196,7 +2315,18 @@ def cmd(a) -> None:
     write_report(results, path, con)
     summarize(con, results)
     print("report: %s" % os.path.relpath(path, dbm.ROOT).replace("\\", "/"))
+    if a.record or a.verify_memory:
+        for r in results:
+            if r.missed_reference or r.missed_object:
+                print("held %#x for unobserved changes (reference %d, object %d)"
+                      % (r.addr, r.missed_reference, r.missed_object))
     if a.record:
+        held = [r for r in results if fully_returned(r) and not fully_returned_with_bool_check(r)]
+        for r in held:
+            print("held %#x for noncanonical Boolean returns (reference %d, object %d)"
+                  % (r.addr, r.invalid_bool_reference, r.invalid_bool_object))
+        if a.seeds < 64:
+            raise SystemExit("--record requires at least 64 seeds")
         n = record(con, results)
         print("recorded verification=emulation-tested for %d function(s) (status unchanged)" % n)
     sys.exit(1 if any(r.verdict == "fail" for r in results) else 0)

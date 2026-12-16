@@ -15,6 +15,7 @@ BINARY = {
     **dict.fromkeys(("vandnps", "vandnpd", "vpandn"), lambda a, b: ~a & b),
 }
 INSERT = {"vinsertf128", "vinserti128"}
+PERMUTE_HALVES = {"vperm2f128", "vperm2i128"}
 EXTRACT = {"vextractf128", "vextracti128"}
 CLEAR = {"vzeroupper", "vzeroall"}
 BROADCAST = {"vbroadcastss": 4, "vbroadcastsd": 8, "vbroadcastf128": 16}
@@ -22,7 +23,7 @@ BLEND = {"vblendvps": 32, "vblendvpd": 64, "vpblendvb": 8}
 TEST = {"vtestps": 32, "vtestpd": 64, "vptest": 1}
 CONSTANT_COMPARE = {"vcmptrueps", "vcmpfalseps"}
 BOTH_WIDTHS = BROADCAST.keys() | BLEND.keys() | TEST.keys() | CONSTANT_COMPARE | {"vpalignr"}
-SUPPORTED = MOVES | BINARY.keys() | INSERT | EXTRACT | BOTH_WIDTHS
+SUPPORTED = MOVES | BINARY.keys() | INSERT | EXTRACT | PERMUTE_HALVES | BOTH_WIDTHS
 MASK = (1 << 64) - 1
 LOW = (1 << 128) - 1
 
@@ -233,6 +234,19 @@ def apply(side, ins):
     elif name in BINARY and len(ops) == 3:
         a, b = read(ops[1]), read(ops[2])
         if a is None or b is None or not write(ops[0], BINARY[name](a, b)):
+            return False
+    elif name in PERMUTE_HALVES and len(ops) == 4 and ops[3].type == X86_OP_IMM:
+        if register(ins, ops[0], 32) is None or register(ins, ops[1], 32) is None:
+            return False
+        # Both inputs are read before any write, even if both lanes zero.
+        a, b = read(ops[1]), read(ops[2])
+        if a is None or b is None:
+            return False
+        lanes = (a & LOW, a >> 128, b & LOW, b >> 128)
+        control = ops[3].imm
+        lo = 0 if control & 8 else lanes[control & 3]
+        hi = 0 if control & 128 else lanes[(control >> 4) & 3]
+        if not write(ops[0], lo | (hi << 128)):
             return False
     elif name in INSERT and len(ops) == 4 and ops[3].type == X86_OP_IMM:
         a, b = read(ops[1]), read(ops[2], 16)

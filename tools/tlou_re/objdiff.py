@@ -381,6 +381,23 @@ class Comparer:
                 # reference into code of this object: translate through the function mapping
                 if r.type in R_PCREL:
                     # implied = original address standing for (tsec, toff); object-side position of that is toff
+                    # A direct rel32 call/jump to a section + addend may
+                    # target a later function. Map the destination itself:
+                    # original functions need not retain the object's spacing.
+                    if (sym.type == STT_SECTION and r.type in (R_PC32, R_PLT32)
+                            and any(field == off and width == 4 for _, field, width, _
+                                    in _branch_fields(self.md, ob, fsym.value))):
+                        dest = toff + r.addend + 4
+                        target = self.obj.func_at(tsec.index, dest)
+                        if target is None or target.index not in self.mapping:
+                            return RelocCheck(off, r.type, sname, r.addend, "unresolved",
+                                              "section branch target has no original mapping")
+                        want = self.mapping[target.index] + dest - target.value
+                        actual = P + v + 4
+                        return RelocCheck(off, r.type, target.name, r.addend,
+                                          "ok" if actual == want else "mismatch",
+                                          "" if actual == want else
+                                          "original goes to %#x, expected %#x" % (actual, want))
                     tf = self.obj.func_at(tsec.index, toff)
                     if tf is None:
                         # section symbol + addend: the addend selects the function
@@ -459,7 +476,13 @@ class Comparer:
                                   % (orig_addr, " (inside %#x)" % c[0] if c else ""))
             return res
         og = self.elf.read(orig_addr, osz)
-        res = FuncResult(fsym.name, orig_addr, len(ob), len(og))
+        res = FuncResult(fsym.name, orig_addr, fsym.size, osz)
+        if osz <= 0 or fsym.size <= 0 or len(ob) != fsym.size or len(og) != osz:
+            res.status = "MISMATCH"
+            res.diff_lines.append("    invalid or incomplete function extent: "
+                                  "object %d/%d, reference %d/%d"
+                                  % (len(ob), fsym.size, len(og), osz))
+            return res
         lo, hi = fsym.value, fsym.value + fsym.size
         relocs = [r for r in self.obj.relocs.get(sec.index, []) if lo <= r.offset < hi]
         mask = bytearray(len(ob))

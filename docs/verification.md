@@ -193,8 +193,12 @@ pointers fault.  The policy, tightening point 5 above:
   * 100% of the original function's instructions executed on some seed (`nop`/`int3`
     padding and jump-table data excluded; for reachable code this equals every basic
     block);
-  * at least one seed returned normally, and at least 3/4 of the seeds finished within
-    the instruction limit;
+  * every requested trial returned normally on both sides within the
+    instruction and wall clock limits. Matching faults can still qualify
+    for the broader survey pass, but cannot qualify for recording.
+  * all returned Boolean bytes for recognized Boolean results were 0 or 1.
+  * independent memory readback ran on every trial and found no missed
+    changes in the checked regions (see the limits in docs/emulation.md).
   * every symbol the recompiled function references resolved to an original address
     (otherwise `unsupported`).
 * `agree-partial` (no divergence, coverage or return condition not met) is reported
