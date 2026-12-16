@@ -308,31 +308,33 @@ void sub_070d450(Arm725* m,U32 diff) {
     if (a) a+=diff;
     if (b) b+=diff;
 }
-static float clamp725(float x) { return x>0 ? (x<1 ? x : 1) : 0; }
+// UNRESOLVED: the category accessors below test bit 0 of +0x40 with a whole-word load and
+// `and eax, 1`; `flags & 1` (also as a bitfield) compiles to `test byte`.
+static float clamp725(float x) { float t=x>0 ? x : 0; return t<1 ? t : 1; }   // vmaxss 0, then vminss 1
 
 // @func 0x0070d480
 void sub_070d480(Arm725* m,int category,float value) {
-    if ((U32)category<31 && ready725(m)) at725<float>(m,0x1284+category*4)=clamp725(value);
+    if ((U32)category<31 && ready725(m)) (&at725<float>(m,0x1284))[category]=clamp725(value);
 }
 
 // @func 0x0070d4b0
 float sub_070d4b0(Arm725* m,int category) {
-    return (U32)category<31 && ready725(m) ? at725<float>(m,0x1284+category*4) : 0;
+    return (U32)category<31 && ready725(m) ? (&at725<float>(m,0x1284))[category] : 0;
 }
 
 // @func 0x0070d4d0
 float sub_070d4d0(Arm725* m,I32 category) {
-    return (U32)category<31 && ready725(m) ? at725<float>(m,0x1300+category*4) : 0;
+    return (U32)category<31 && ready725(m) ? (&at725<float>(m,0x1300))[category] : 0;
 }
 
 // @func 0x0070d4f0
 void sub_070d4f0(Arm725* m,I32 category,float volume) {
-    if ((U32)category<16 && ready725(m)) at725<float>(m,0x137c+category*4)=clamp725(volume);
+    if ((U32)category<16 && ready725(m)) (&at725<float>(m,0x137c))[category]=clamp725(volume);
 }
 
 // @func 0x0070d520
 float sub_070d520(Arm725* m,I32 category) {
-    return (U32)category<16 && ready725(m) ? at725<float>(m,0x137c+category*4) : 0;
+    return (U32)category<16 && ready725(m) ? (&at725<float>(m,0x137c))[category] : 0;
 }
 
 // @func 0x0070dac0
