@@ -1193,7 +1193,7 @@ static Unk_ScriptValue sub_07b6380(int argc, Unk_ScriptValue* argv, const void* 
 // Name: '$script::array-set-dimensions' [string-evidence].
 static Unk_ScriptValue sub_07b63f0(int argc, Unk_ScriptValue* argv, const void* self)
 {
-    ScriptArgIterator it(argc, argv, self, 2);
+    ScriptArgIterator it(argc, argv, self, 4);   // r8d = 4 at 0x7b640b
     StringId32 id;
     Unk_IdGroupRef g(&it, &id);
     const U32 w = it.sub_0811a10(0, g_1520714);
@@ -1263,7 +1263,7 @@ static Unk_ScriptValue sub_07b6650(int argc, Unk_ScriptValue* argv, const void* 
 // Name: '$script::array-get-3d' [string-evidence].
 static Unk_ScriptValue sub_07b6700(int argc, Unk_ScriptValue* argv, const void* self)
 {
-    ScriptArgIterator it(argc, argv, self, 4);
+    ScriptArgIterator it(argc, argv, self, 3);   // r8d = 3 at 0x7b671d
     StringId32 id;
     Unk_IdGroupRef g(&it, &id);
     const U32 x = it.sub_0811a10(0, g_1520714);
@@ -1288,7 +1288,7 @@ static Unk_ScriptValue sub_07b6700(int argc, Unk_ScriptValue* argv, const void* 
 // Name: '$script::array-set-3d' [string-evidence].
 static Unk_ScriptValue sub_07b68c0(int argc, Unk_ScriptValue* argv, const void* self)
 {
-    ScriptArgIterator it(argc, argv, self, 5);
+    ScriptArgIterator it(argc, argv, self, 3);   // r8d = 3 at 0x7b68dd
     StringId32 id;
     Unk_IdGroupRef g(&it, &id);
     const U32 x = it.sub_0811a10(0, g_1520714);
