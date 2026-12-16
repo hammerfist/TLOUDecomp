@@ -30,7 +30,7 @@ template<class T> inline T& at(void* p, size_t offset)
 }
 inline Unk_ProcessHandle handle(Process* p)
 {
-    return {p ? p->m_pHandle : nullptr, p ? p->field_8c : 0, 0};
+    return {p ? p->m_pHandle : nullptr, p ? p->field_8c : 0};
 }
 inline Process* resolve(Unk_ProcessHandle h)
 {

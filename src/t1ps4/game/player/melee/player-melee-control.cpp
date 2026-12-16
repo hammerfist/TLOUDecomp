@@ -264,7 +264,7 @@ float Unk_14c4be8::vf_50()
 // @func 0x005b8c60
 Unk_ProcessHandle Unk_14c4be8::vf_58()
 {
-    return {player.m_pRec, player.m_id, 0};
+    return {player.m_pRec, player.m_id};
 }
 
 // @func 0x005b8c70

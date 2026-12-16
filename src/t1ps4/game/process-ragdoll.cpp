@@ -1209,7 +1209,7 @@ bool sub_0048f00(const Unk_NetAttack* info,ProcessRagdoll* self,const void* sett
     auto h=Field53<Unk_ProcessHandle>(info,8);
     if (auto player=sub_049c950(Unk_ProcessFromHandle(h.m_pRec,h.m_id))) {
         Unk_BoxedValue answer,args[4]={};
-        sub_0becb20((BoxedValue*)args,{self->m_pHandle,self->field_8c,0});
+        sub_0becb20((BoxedValue*)args,{self->m_pHandle,self->field_8c});
         sub_0a71ca0(&answer,nullptr,0,0xca7454ab,player->m_pHandle,player->field_8c,args,args+1,args+2,args+3);
     }
     auto dm=(Dismemberment*)self->vf_780();

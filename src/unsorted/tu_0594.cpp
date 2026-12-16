@@ -116,7 +116,7 @@ BoundFrame sub_05f5080(Node* node) { return at<BoundFrame>(node->object(), 0xd0)
 int sub_05f4620(Node* node, Process* owner, Spawn* spawn)
 {
     node->enabled = true;
-    node->owner = owner ? Handle{owner->m_pHandle, owner->field_8c, 0} : Handle{};
+    node->owner = owner ? Handle{owner->m_pHandle, owner->field_8c} : Handle{};
     uint32_t fallback = 0;
     node->id = call<uint32_t>(spawn, 0x20, 0x548efa93u, &fallback);
     void* pack = LookupPointerOrDefault(node->id, nullptr);

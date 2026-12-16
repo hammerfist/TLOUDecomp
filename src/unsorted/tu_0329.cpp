@@ -34,7 +34,7 @@ static_assert(offsetof(Unk_EngineConfig,sound)==0x94,"sound ids");
 
 static Unk_ProcessHandle engineHandle(Process* p)
 {
-    return {p?p->m_pHandle:nullptr,p?p->field_8c:0,0};
+    return {p?p->m_pHandle:nullptr,p?p->field_8c:0};
 }
 static void stopEngineVoice(Unk_ProcessHandle h)
 {

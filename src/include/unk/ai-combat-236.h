@@ -55,7 +55,7 @@ V sub_0c6e230(const V&,const V&,bool);
 bool sub_01df0c0(C*,Character*);
 bool sub_01de920(C*);
 namespace Combat236 {
-inline H handle(Process* p){return p?H{p->m_pHandle,p->field_8c,0}:H{};}
+inline H handle(Process* p){return p?H{p->m_pHandle,p->field_8c}:H{};}
 inline Character* npc(Unk_NpcGroupIterator it){
     return U32(it.m_index)<8?(Character*)resolve(it.m_pGroup,8+16*it.m_index):nullptr;
 }

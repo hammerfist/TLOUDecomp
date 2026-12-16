@@ -1519,7 +1519,7 @@ bool sub_00c2ee0(Character* n)
 Unk_ProcessHandle sub_00c3420(Character* n)
 {
     auto req = sub_02387d0(npcAt<void*>(n,0xf88));
-    return req ? Unk_ProcessHandle{req->field_40,req->field_48,0} : Unk_ProcessHandle{};
+    return req ? Unk_ProcessHandle{req->field_40,req->field_48} : Unk_ProcessHandle{};
 }
 
 // @func 0x000c3450
@@ -6951,7 +6951,7 @@ bool sub_00b0c10(Character* n)
                                        targets,32,npcAt<U8>(n,0x178),1);
     U32 total=0;
     for (U32 i=0;i<count;++i) {
-        Unk_ProcessHandle h={targets[i].m_pRec,targets[i].m_id,0};
+        Unk_ProcessHandle h={targets[i].m_pRec,targets[i].m_id};
         auto p=Unk_ProcessFromHandleUnchecked(h);
         if ((p ? h.m_id : 0)==npcAt<U32>(n,0x8c)) continue;
         auto snap=snapshot105(h,sub_00c6a30);

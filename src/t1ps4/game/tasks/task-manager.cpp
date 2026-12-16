@@ -904,7 +904,7 @@ void sub_0656620(Unk_ProcessStateObj* s,Unk_Event* event) {
         if ((flag==0xf1 && !g_15761d0[32]) || at<U8>(s->m_pOwner,flag)) break;
         auto obj=(Process*)sub_07dbfd0(Unk_ProcessFromHandle(event->m_senderRec,event->m_senderPid));
         Unk_ProcessHandle parent={};
-        if (obj) parent={obj->m_pHandle,obj->field_8c,0};
+        if (obj) parent={obj->m_pHandle,obj->field_8c};
         alignas(16) U8 info[0x220];
         sub_0702e10((Unk_SfxSpawnInfo*)info,0xfb9806bb,parent,0,0,3);
         sub_0a80bb0((Unk_ProcessSpawnInfo*)info,nullptr);
@@ -1056,7 +1056,7 @@ void sub_0652f00(I32 reset) {
     if (index) sub_0653570(0,checkpoint,g_1600b88+1,g_1600b90+0x2b30,g_1600b98+1,g_1600ba0+1,g_1600ba8+1);
 }
 static Unk_ProcessHandle handle631(Process* p) {
-    if (p) return {p->m_pHandle,p->field_8c,0};
+    if (p) return {p->m_pHandle,p->field_8c};
     return {};
 }
 static void message631(Process* player,U32 msg,Unk_BoxedValue arg={}) {

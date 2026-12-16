@@ -817,7 +817,7 @@ void Unk_HitCtrl::vf_60(Unk_NetAttack* a)
     if ((g_15f5110[0x71] && g_15f5110[0x72]) || g_15f7611 || g_15f5110[0xb6] ||
         sub_0a7f240(m_pOwner)==0x2fd87916 || sub_05edc10(m_pOwner))
         return;
-    Unk_ProcessHandle handle = {m_pOwner?m_pOwner->m_pHandle:nullptr,m_pOwner?m_pOwner->field_8c:0,0};
+    Unk_ProcessHandle handle = {m_pOwner?m_pOwner->m_pHandle:nullptr,m_pOwner?m_pOwner->field_8c:0};
     float weight = g_151dbf8.sub_038d490(0x1e87dc81,handle,1,NULL);
     bool full = sub_03ff380(g_15d5d40,m_pOwner) && weight>=1;
     alignas(16) U8 info[0x30];

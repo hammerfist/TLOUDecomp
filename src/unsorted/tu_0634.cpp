@@ -75,7 +75,7 @@ void sub_0657ff0(void* p)
         sub_09372b0(j,i,0.5f);
         sub_0937240(j,i,&start,&end);
         auto* owner=at<Process*>(p,0xe0);
-        Unk_ProcessHandle skip={owner ? owner->m_pHandle : nullptr,owner ? owner->field_8c : 0,0};
+        Unk_ProcessHandle skip={owner ? owner->m_pHandle : nullptr,owner ? owner->field_8c : 0};
         sub_09373f0(j,i,0x1000da,0,&skip);
         at<Unk_Vec4>(p,0x110+i*0x30)=start;
         at<Unk_Vec4>(p,0x120+i*0x30)=end;

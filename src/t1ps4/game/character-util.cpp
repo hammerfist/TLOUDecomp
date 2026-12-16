@@ -306,7 +306,7 @@ void sub_00367a0(NetCharacter* victim,Unk_NetAttack* a)
         if (!map) return;
         auto* spec=(U32*)sub_0bc4820(map,a->m_sourceWeaponId);
         if (!spec) return;
-        Unk_ProcessHandle parent={p->m_pHandle,p->field_8c,0};
+        Unk_ProcessHandle parent={p->m_pHandle,p->field_8c};
         alignas(16) U8 data[sizeof(Unk_SfxSpawnInfo)];
         auto* spawn=(Unk_SfxSpawnInfo*)data;
         sub_0702e10(spawn,spec[0],parent,0,0x1f67b8a5,3);
@@ -366,7 +366,7 @@ void sub_00367a0(NetCharacter* victim,Unk_NetAttack* a)
         RigidBodyHandle body;
         U8 enabled;
     } payload={};
-    payload.parent={p->m_pHandle,p->field_8c,0};
+    payload.parent={p->m_pHandle,p->field_8c};
     sub_0a6dec0(&payload.body,p->sub_07cdf20());
     payload.enabled=1;
     auto spawn=[&](U32 id,Unk_Vec4 pos,__m128 dir) {

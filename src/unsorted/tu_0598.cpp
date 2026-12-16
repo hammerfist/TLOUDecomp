@@ -1061,7 +1061,7 @@ static inline __m128 forward(__m128 q)
 }
 static inline Handle handle(Process* o)
 {
-    return o ? Handle{o->m_pHandle, o->field_8c, 0} : Handle{};
+    return o ? Handle{o->m_pHandle, o->field_8c} : Handle{};
 }
 
 // @func 0x005fd650

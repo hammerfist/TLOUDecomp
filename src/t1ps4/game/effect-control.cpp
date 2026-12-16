@@ -603,7 +603,7 @@ Process* sub_0058750(Effect63*,U32 sound,Unk_EffInfo* info,Process* target,
     auto* spawn=(Unk_SfxSpawnInfo*)storage;
     if (target) {
         U32 joint=info->field_68,point=at63<U32>(info,0x6c);
-        Unk_ProcessHandle handle={target->m_pHandle,target->field_8c,0};
+        Unk_ProcessHandle handle={target->m_pHandle,target->field_8c};
         sub_0702e10(spawn,sound,handle,flags,joint?joint:point,joint?3:point?2:1);
     } else sub_0703250(spawn,sound,pos,flags);
     auto* p=sub_0a80bb0(spawn,nullptr);
@@ -714,7 +714,7 @@ Unk_ProcessHandle sub_0058e20(Effect63* s,Unk_EffInfo* info,const Unk_Vec4& pos,
         }
     }
     auto* voice=sub_0058750(s,sound,info,p,pos,4,boost,low);
-    return {voice?voice->m_pHandle:nullptr,voice?voice->field_8c:0,0};
+    return {voice?voice->m_pHandle:nullptr,voice?voice->field_8c:0};
 }
 
 
@@ -829,7 +829,7 @@ template<class T> struct Unk_943Table;
 U32 sub_0926860(I32,const Unk_943Table<U32>*,bool);
 static Unk_ProcessHandle effHandle(Process* p)
 {
-    return {p?p->m_pHandle:nullptr,p?p->field_8c:0,0};
+    return {p?p->m_pHandle:nullptr,p?p->field_8c:0};
 }
 static U32 mirror63(U32 id)
 {
@@ -943,7 +943,7 @@ static Unk_ProcessHandle particles63(Effect63* s,Unk_EffInfo* info,NdGameObject*
     if (ref.m_p&&ref.m_gen) {
         sub_08cee40(g_16970f0,&ref,flags&32,flags&64);
         if (list) sub_08cf620(g_16970f0,&ref,list);
-        return {info->m_hTarget.m_pRec,info->m_hTarget.m_id,0};
+        return {info->m_hTarget.m_pRec,info->m_hTarget.m_id};
     }
     return result;
 }

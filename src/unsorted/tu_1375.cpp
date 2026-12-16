@@ -205,7 +205,7 @@ void sub_0bc8880(U32 view,U32 priority,const I32* ticks,U32 audio,float t) {
 // @func 0x00bc8a70
 void sub_0bc8a70(U32 p,Unk_ProcessHandleRec* rec,U32 id,bool audio,float t,float level) {
     auto fn=g_1a7f6f8[2]>g_1a7f6f8[0]?sub_0bc85c0:sub_0bc8260;
-    fn(p,{rec,id,0},audio,t,level);
+    fn(p,{rec,id},audio,t,level);
 }
 
 // @func 0x00bc8aa0
@@ -264,7 +264,7 @@ static __m128 interpolate(__m128 x,__m128 y,float t) {
 void Fader::ProcessUpdate() {
     int elapsed=field_b0->m_frame-start;
     float t=rise>0?1+((rise-elapsed)/-300.f)/(rise/300.f):1;
-    Unk_ProcessHandle h={m_pHandle,field_8c,0};
+    Unk_ProcessHandle h={m_pHandle,field_8c};
     auto amount=[&](float v){ float f=clampFade(v); return invert?1-f:f; };
     switch (mode) {
     case 0: case 3: {

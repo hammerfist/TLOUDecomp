@@ -26,7 +26,7 @@ template<class R = void, class... A> static R invoke(void* p, int slot, A... arg
 static Node*& node(Process* p) { return at<Node*>(p, 0xc8); }
 static Handle handle(Process* p)
 {
-    return p ? Handle{p->m_pHandle, p->field_8c, 0} : Handle{};
+    return p ? Handle{p->m_pHandle, p->field_8c} : Handle{};
 }
 
 static void notify(U32 id)

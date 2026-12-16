@@ -278,7 +278,7 @@ static void releaseTexture(Process* p) {
 // @func 0x0064da60
 I32 sub_064da60(Process* p,void* info) {
     p->m_flags&=~0x20000u;
-    sub_0bc8260(150,{p->m_pHandle,p->field_8c,0},1,1,3.402823466e38f);
+    sub_0bc8260(150,{p->m_pHandle,p->field_8c},1,1,3.402823466e38f);
     at<void*>(p,0xf8)=nullptr;
     return sub_0654080(p,info);
 }
@@ -348,7 +348,7 @@ void sub_064dc40(Process* p) {
     Process* script=nullptr;
     if (data && at<U32>(data,0x20))
         script=(Process*)sub_07762f0(&g_1642b90,at<U32>(data,0x20),nullptr,nullptr,false,0,nullptr);
-    at<Unk_ProcessHandle>(p,0xf8)=script?Unk_ProcessHandle{script->m_pHandle,script->field_8c,0}:Unk_ProcessHandle{};
+    at<Unk_ProcessHandle>(p,0xf8)=script?Unk_ProcessHandle{script->m_pHandle,script->field_8c}:Unk_ProcessHandle{};
     sub_001fbe0();
 }
 

@@ -2313,7 +2313,7 @@ void sub_00f7bf0(Character* n,const Unk_Event* event)
     }
     Unk_BoxedValue target,arg={at<U32>(attack,0xa4),0,3},result,empty={};
     auto p=(Process*)n;
-    sub_0becb20((BoxedValue*)&target,{p->m_pHandle,p->field_8c,0});
+    sub_0becb20((BoxedValue*)&target,{p->m_pHandle,p->field_8c});
     sub_0a71ca0(&result,nullptr,0,0x463230c3,source->m_pHandle,source->field_8c,&target,&arg,&empty,&empty);
 }
 

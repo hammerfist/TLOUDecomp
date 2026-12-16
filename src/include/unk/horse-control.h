@@ -49,7 +49,7 @@ inline void send(Process* p,U32 id,const Unk_BoxedValue& first,const Unk_BoxedVa
 }
 inline void mount(Character* p,Process* h) {
     Unk_BoxedValue value;
-    sub_0becb20((BoxedValue*)&value,{h->m_pHandle,h->field_8c,0});
+    sub_0becb20((BoxedValue*)&value,{h->m_pHandle,h->field_8c});
     send((Process*)p,0xdba74b43,value);
 }
 inline bool tagged(Unk_CatmullRom* spline) {

@@ -1134,7 +1134,7 @@ void ProjectileArrow::UpdateMovementWithCollision()
             m_548 = sub_0936970(job(),2,0);
             m_550 = sub_0936ab0(job(),2,0);
             auto obj = sub_0936bc0(job(),2,0);
-            remember(at<void*>(&obj,0x18), {(Unk_ProcessHandleRec*)obj.m_rec,obj.m_pid,0});
+            remember(at<void*>(&obj,0x18), {(Unk_ProcessHandleRec*)obj.m_rec,obj.m_pid});
             stopAtHit(at<void*>(&obj,0x10) != nullptr);
             return;
         }
@@ -1147,7 +1147,7 @@ void ProjectileArrow::UpdateMovementWithCollision()
             m_640 = hit.m_point;
             m_548 = hit.m_surface;
             m_550 = hit.m_normal;
-            Unk_ProcessHandle h{hit.m_rec,hit.m_pid,0};
+            Unk_ProcessHandle h{hit.m_rec,hit.m_pid};
             auto body = remember((void*)hit.m_38,h);
             if (!(hit.m_50 & 1)) {
                 sub_0692680(hit.m_fraction);

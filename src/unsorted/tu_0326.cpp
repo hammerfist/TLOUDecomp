@@ -20,7 +20,7 @@ static bool send326(ScriptArgIterator& it,Process* obj,U32 id,Process* target,vo
     params.status=&status;
     Unk_BoxedValue args[4]={},response;
     args[0]={id,0,3};
-    if (target) sub_0becb20(Unk_AsBoxed(args+1),{target->m_pHandle,target->field_8c,0});
+    if (target) sub_0becb20(Unk_AsBoxed(args+1),{target->m_pHandle,target->field_8c});
     else {
         args[1].m_type=10;
         sub_0becb40((void**)&args[1].m_value,point);

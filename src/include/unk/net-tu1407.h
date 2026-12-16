@@ -26,7 +26,7 @@ inline NdGameObject* resolve(const Unk_ProcessHandle& h) {
     return (NdGameObject*)Unk_ProcessFromHandle(h.m_pRec,h.m_id);
 }
 inline Unk_ProcessHandle handle(Process* p) {
-    return {p?p->m_pHandle:nullptr,p?p->field_8c:0,0};
+    return {p?p->m_pHandle:nullptr,p?p->field_8c:0};
 }
 inline void notify(Unk_ProcessHandle h,U32 id,Unk_BoxedValue* args) {
     Unk_BoxedValue result;

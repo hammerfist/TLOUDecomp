@@ -913,7 +913,7 @@ namespace {
 const char kPlayerFile[] = "c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/player/player.cpp";
 inline Unk_ProcessHandle handleOf(Process* p)
 {
-    return p ? Unk_ProcessHandle{p->m_pHandle, p->field_8c, 0} : Unk_ProcessHandle{};
+    return p ? Unk_ProcessHandle{p->m_pHandle, p->field_8c} : Unk_ProcessHandle{};
 }
 }
 

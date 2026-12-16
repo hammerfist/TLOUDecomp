@@ -3829,7 +3829,7 @@ static bool unknownToNpcs16(Process* owner) {
         auto* knowledge=at16<void*>(p,0xf40);
         Unk_AiFrame limit;
         limit.m_value=0;
-        if (knowledge && sub_021ef00(knowledge,{owner->m_pHandle,owner->field_8c,0},limit)) return false;
+        if (knowledge && sub_021ef00(knowledge,{owner->m_pHandle,owner->field_8c},limit)) return false;
     }
     return !g_1645f10.sub_07ce520(at16<U8>(owner,0x178),sub_0062b50(0)) || !g_001566d4c[17];
 }

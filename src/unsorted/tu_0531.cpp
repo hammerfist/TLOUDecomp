@@ -305,7 +305,7 @@ Unk_Vec4 sub_051f0b0(Character* player,const Unk_Vec4* input)
     U32 key=strafeSlot<bool>(player,0x950)?0xcb9c65e7:
             strafeSlot<bool>(player,0x6c8)?0xf62b927e:
             strafeSlot<bool>(player,0x668)?0xad2f0ee8:0xab2bc417;
-    Unk_ProcessHandle handle={player->m_pHandle,player->field_8c,0};
+    Unk_ProcessHandle handle={player->m_pHandle,player->field_8c};
     float factor=g_151dbf8.sub_038d490(key,handle,1,nullptr);
     low*=factor;
     high*=factor;

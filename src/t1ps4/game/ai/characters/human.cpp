@@ -577,7 +577,7 @@ static struct Init162 { Init162() { sub_0131cb0(); } } init162;
 
 static Unk_ProcessHandle handle162(Process* p)
 {
-    return p?Unk_ProcessHandle{p->m_pHandle,p->field_8c,0}:Unk_ProcessHandle{};
+    return p?Unk_ProcessHandle{p->m_pHandle,p->field_8c}:Unk_ProcessHandle{};
 }
 static void infer162(Unk_Npc* n,void* knowledge,Unk_AiInferredStimulus& stim,bool player)
 {
@@ -648,7 +648,7 @@ void sub_012f5b0(Unk_Npc* n,Unk_ProcessHandleRec* rec,U32 id)
         sub_020ae90();
         Unk_AiInferredStimulus stim;
         stim.field_70=handle162((Process*)n);
-        stim.field_10={rec,id,0};
+        stim.field_10={rec,id};
         stim.field_20=sub_01060b0(rec,id);
         infer162(n,knowledge,stim,false);
     }

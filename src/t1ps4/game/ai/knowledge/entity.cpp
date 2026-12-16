@@ -1266,7 +1266,7 @@ bool sub_020ec50(E* e){
     if(square>=__FLT_EPSILON__)delta-=segment*_mm_set1_ps(clamp(dot(delta,segment)/square));
     float distance=length(delta);
     Unk_BoxedValue result{},args[4]{};
-    sub_0becb20((BoxedValue*)args,{obj->m_pHandle,obj->field_8c,0});
+    sub_0becb20((BoxedValue*)args,{obj->m_pHandle,obj->field_8c});
     sub_0a71ca0(&result,nullptr,0,0x58a7db89,n->m_pHandle,n->field_8c,args,args+1,args+2,args+3);
     if(result.m_type&&!at<U8>(&result,0))return false;
     return !(distance>at<float>(sub_00fad40(&cached),16));

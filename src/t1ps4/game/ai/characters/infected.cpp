@@ -1215,7 +1215,7 @@ bool sub_01356c0(Character* n,Process* target)
     U64 stamp;
     ((void(*)(U64*,void*))at<void**>(state,0)[0x118/8])(&stamp,state);
     if(I32(stamp)==tick(n))return false;
-    auto entity=sub_00bab90(n,{target->m_pHandle,target->field_8c,0});
+    auto entity=sub_00bab90(n,{target->m_pHandle,target->field_8c});
     if(!entity)return false;
     auto pos=at<BoundFrame>(target,0xd0).GetLocatorWs().m_pos;
     if(sub_020fb20(entity,&pos)!=-1||sub_0135870((Unk_Npc*)n))return false;
