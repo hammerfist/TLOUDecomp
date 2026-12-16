@@ -337,10 +337,11 @@ bool sub_0224700(Planner* p,Character* npc)
 bool ProcessPossibleSpots(Planner* p,Unk_Npc* npc)
 {
     switch(at<U32>(p,0x1744)){
-    case 0: case 2: return false;
+    case 0: return false;
     case 1:
         RECON_ASSERT(false,"0",SEARCH_PATH_PLANNER_FILE,"ProcessPossibleSpots",0x43c);
         return true;
+    case 2: return true;    // jump-table entry 2 is 0x2246b5 (mov al,1)
     case 3: return sub_0224700(p,(Character*)npc);
     case 4: return true;
     default:

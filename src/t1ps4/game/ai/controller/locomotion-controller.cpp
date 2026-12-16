@@ -3,6 +3,7 @@
 // Virtual slots verified against the state tables. Signatures and roles inferred.
 #include "unk/ai-anim-controllers.h"
 #include "unk/ndlib-util.h"
+#include "unk/interaction-math.h"
 using namespace Unk_Ctrl;
 
 class Unk_LocoBase;
@@ -1450,13 +1451,11 @@ bool Unk_LocomotionCtrl::vf_240(U32 mode)
     if (controller) slot<void>(controller,0x130,0.f,mode==1?1.f:0.f);
     return true;
 }
+static float directionAngle(__m128 dir,__m128 forward);
 static U32 motionSector(Unk_NavCharacter* ch,__m128 dir)
 {
-    auto front=axisZ(at<__m128>(ch,0x120));
-    auto side=_mm_setr_ps(_mm_cvtss_f32(UnkV_Splat2(front)),0,-_mm_cvtss_f32(front),0);
-    float d=dot(front,dir);
-    float angle=acosf(d>1?1:d< -1?-1:d)*57.29578f;
-    if (dot(side,dir)<0) angle=-angle;
+    // Same inline angle computation as sub_0177d00 (0x17a09c..0x17a1a5).
+    float angle=directionAngle(dir,Unk_Interaction::axisZ(at<__m128>(ch,0x120)));
     if (fabsf(angle)<=45) return 0;
     if (fabsf(angle)>135) return 3;
     return angle< -45?2:angle>45?1:0;
@@ -1475,14 +1474,16 @@ bool Unk_LocomotionCtrl::vf_1e8(const Unk_Vec4* dir,I32 index)
     U32 sector=motionSector(ch,dir->m);
     auto d=motionDistances(types[U32(index)]);
     float limit=d?d[1+sector]+d[5]:0;
-    return limit>=_mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3(dir->m,dir->m)));
+    // The length gets FLT_EPSILON added before the compare (constant 0x34000000 at 0x17a26f).
+    return limit>=_mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3(dir->m,dir->m)))+FLT_EPSILON;
 }
 
 // @func 0x0017a290
 float sub_017a290(LocoOwner*,void* type,bool alt,U32 index)
 {
     auto d=motionDistances(type);
-    return d?d[(alt?6:1)+index]+d[5]:0;
+    // index is zero-extended and scaled in 64 bits (0x17a2a2..0x17a2ab), not added in 32 bits.
+    return d?(alt?d+6:d+1)[index]+d[5]:0;
 }
 
 // @func 0x0017a2c0
@@ -1707,7 +1708,8 @@ float Unk_LocomotionCtrl::vf_1a0(void* v,I32 i)
 float sub_0183150(LocoOwner*,void* type,bool alt,U32 index)
 {
     auto d=motionDistances(type);
-    return d?d[(alt?6:1)+index]:0;
+    // index is zero-extended and scaled in 64 bits (0x183162..0x18316b).
+    return d?(alt?d+6:d+1)[index]:0;
 }
 
 // @func 0x00183180
@@ -2181,9 +2183,15 @@ void Unk_LocoHandoff::vf_30()
 static float directionAngle(__m128 dir,__m128 forward)
 {
     float cosine=dot(dir,forward);
-    float degrees=acosf(cosine>1?1:cosine< -1?-1:cosine)*57.29578f;
-    __m128 side=_mm_setr_ps(_mm_cvtss_f32(UnkV_Splat2(forward)),0,-_mm_cvtss_f32(forward),0);
-    return dot(side,dir)<0?-degrees:degrees;
+    // vmaxss with -1, then vcmpnless against 1: a NaN cosine clamps to 1 (0x177dd8..0x177ded).
+    float degrees=acosf(cosine<=1?(cosine>-1?cosine:-1):1)*57.29578f;
+    // side = cross(up, forward), evaluated as the full SIMD cross product (0x177e58..0x177e72),
+    // so zero components keep the sign the products give them.
+    __m128 side=Unk_Interaction::cross(Unk_Interaction::up(),forward);
+    // The side test is the sign bit of the splatted dot product (vmovmskps at 0x177e22), so a
+    // dot of -0.0 also negates.
+    __m128 d=UnkV_Dot3(side,dir);
+    return _mm_movemask_ps(_mm_shuffle_ps(d,d,0))?-degrees:degrees;
 }
 static U32 currentLayerState(Unk_NavCharacter* ch)
 {
@@ -2354,7 +2362,9 @@ Unk_Vec4 sub_01778a0(Locomotion* c)
 float sub_0177d00(LocoOwner* c)
 {
     auto ch=c->GetCharacter();
-    return ch?directionAngle(at<__m128>(c,0x1510),axisZ(at<__m128>(ch,0x120))):0;
+    // The forward axis is the closed-form quaternion Z column (0x177d1e..0x177d8a), not a
+    // general rotation of (0,0,1).
+    return ch?directionAngle(at<__m128>(c,0x1510),Unk_Interaction::axisZ(at<__m128>(ch,0x120))):0;
 }
 
 // @func 0x00177e40
@@ -2448,7 +2458,9 @@ bool sub_017cfd0(LocoOwner* c)
     auto ch=c->GetCharacter();
     auto dir=at<__m128>(c,0x1e0);
     auto vel=slot<Unk_Vec4>(ch,0x660);
-    return !(dot(unit(vel.m,axisZ(at<__m128>(ch,0x120))),dir)>.85f);
+    // vucomiss 0.85, dot; setbe (0x17d0ef): true when the dot is at least 0.85 or unordered.
+    // The fallback forward is the closed-form quaternion Z column (0x17d004..0x17d069).
+    return !(.85f>dot(unit(vel.m,Unk_Interaction::axisZ(at<__m128>(ch,0x120))),dir));
 }
 
 bool sub_008e8a0(StringId32*,U32);
