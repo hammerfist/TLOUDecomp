@@ -537,7 +537,9 @@ void sub_00a05b0(Character* n,U32 id)
 // @func 0x000a05e0
 void* sub_00a05e0(Character* n)
 {
-    if (npcCall<bool>(n,0x6c0) && !(npcAt<U16>(n,0x43f4)&1) && (npcAt<U8>(n,0x446c)&1))
+    // +0x4438 is taken unless the slot +0x6c0 call and bit 0 of +0x43f4 are both set
+    // (0xa05f4 / 0xa0600 jump past the +0x446c test only in that case).
+    if (!(npcCall<bool>(n,0x6c0) && (npcAt<U16>(n,0x43f4)&1)) && (npcAt<U8>(n,0x446c)&1))
         return (U8*)n+0x4438;
     return (npcAt<U16>(n,0x43f4)&1) ? (U8*)n+0x43c0 : nullptr;
 }

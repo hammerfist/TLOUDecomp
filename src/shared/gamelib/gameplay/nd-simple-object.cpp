@@ -113,7 +113,8 @@ static void* NdSimpleObjectLarge_Factory(void* a, void* b)
 {
     (void)a;
     if (b == NULL)
-        b = operator new(sizeof(NdSimpleObjectLarge));
+        // operator new(0x420) at 0x7b934e: the process is larger than sizeof(NdSimpleObjectLarge) as declared.
+        b = operator new(0x420);
     return new (b) NdSimpleObjectLarge();
 }
 
@@ -160,7 +161,8 @@ static void* NdSimpleObject_Factory(void* a, void* b)
 {
     (void)a;
     if (b == NULL)
-        b = operator new(sizeof(NdSimpleObject));
+        // operator new(0x420) at 0x7ba0ae: the process is larger than sizeof(NdSimpleObject) as declared.
+        b = operator new(0x420);
     return new (b) NdSimpleObject();
 }
 

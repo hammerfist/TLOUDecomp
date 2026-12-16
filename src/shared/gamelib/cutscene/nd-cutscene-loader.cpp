@@ -169,7 +169,8 @@ static void* NdCutsceneLoader_Factory(void* a, void* b)
 {
     (void)a;
     if (b == NULL)
-        b = operator new(sizeof(NdCutsceneLoader));
+        // operator new(0x100) at 0x959d3e: the process is larger than sizeof(NdCutsceneLoader) as declared.
+        b = operator new(0x100);
     return new (b) NdCutsceneLoader();
 }
 
