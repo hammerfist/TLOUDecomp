@@ -389,13 +389,14 @@ void sortCandidates(Candidate* values,int n)
         auto pivot=values[lo+1];
         int i=lo+1, j=hi;
         for (;;) {
-            do { ++i; } while (i<j && values[i].cost<pivot.cost);
-            do { --j; } while (j>i && values[j].cost>pivot.cost);
+            do { ++i; } while (i<=j && values[i].cost<pivot.cost);
+            do { --j; } while (j>=i && values[j].cost>pivot.cost);
             if (j<i) break;
             swap(i,j);
         }
         swap(lo+1,j);
-        RECON_ASSERT(depth+2<=2*n,"jstack <= (I32)bufferSize",".\\corelib/util/bigsort.h","QuickSort",79);
+        // The bound is the stack size in bytes (n*8), compared against an entry index, as in the original.
+        RECON_ASSERT(depth+2<=n*8,"jstack <= (I32)bufferSize",".\\corelib/util/bigsort.h","QuickSort",79);
         if (hi-i>=j-lo-1) {
             stack[depth++]=i; stack[depth++]=hi; hi=j-1;
         } else {

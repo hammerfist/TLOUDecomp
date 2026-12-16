@@ -2,6 +2,7 @@
 #include "unk/msg.h"
 #include "unk/assert.h"
 #include <string.h>
+#include <strings.h>
 // Asset table views inferred from the three array strides and filters.
 namespace Scan18 {
 struct List18 { const U32* data; I32 count; };
@@ -29,7 +30,7 @@ void sort18(Row18* data,int n) {
             for(int i=lo+1;i<=hi;i++) {
                 auto pivot=data[i];
                 int j=i;
-                while(j>0 && strcmp(data[j-1].name,pivot.name)>0) {data[j]=data[j-1];--j;}
+                while(j>0 && strcasecmp(data[j-1].name,pivot.name)>0) {data[j]=data[j-1];--j;}
                 data[j]=pivot;
             }
             if(!depth) break;
@@ -38,20 +39,21 @@ void sort18(Row18* data,int n) {
             continue;
         }
         swap((lo+hi)/2,lo+1);
-        if(strcmp(data[lo].name,data[hi].name)>0) swap(lo,hi);
-        if(strcmp(data[lo+1].name,data[hi].name)>0) swap(lo+1,hi);
-        if(strcmp(data[lo].name,data[lo+1].name)>0) swap(lo,lo+1);
+        if(strcasecmp(data[lo].name,data[hi].name)>0) swap(lo,hi);
+        if(strcasecmp(data[lo+1].name,data[hi].name)>0) swap(lo+1,hi);
+        if(strcasecmp(data[lo].name,data[lo+1].name)>0) swap(lo,lo+1);
         int i=lo+1,j=hi;
         auto pivot=data[i];
         for(;;) {
-            do {++i;} while(strcmp(data[i].name,pivot.name)<0);
-            do {--j;} while(strcmp(data[j].name,pivot.name)>0);
+            do {++i;} while(i<=j && strcasecmp(data[i].name,pivot.name)<0);
+            do {--j;} while(j>=i && strcasecmp(data[j].name,pivot.name)>0);
             if(j<i) break;
             swap(i,j);
         }
         data[lo+1]=data[j];
         data[j]=pivot;
-        RECON_ASSERT(depth+2<=6*n,"jstack <= (I32)bufferSize","../../shared/src\\corelib/util/bigsort.h","QuickSort",0x4f);
+        // The bound is the stack size in bytes (n*24), compared against an entry index, as in the original.
+        RECON_ASSERT(depth+2<=n*24,"jstack <= (I32)bufferSize","../../shared/src\\corelib/util/bigsort.h","QuickSort",0x4f);
         if(hi-i+1>=j-lo) {stack[depth++]=i;stack[depth++]=hi;hi=j-1;}
         else {stack[depth++]=lo;stack[depth++]=j-1;lo=i;}
     }

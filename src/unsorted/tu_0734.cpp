@@ -211,22 +211,25 @@ static void swapSources(Source& a,Source& b)
 // @func 0x00737bb0
 void sub_0737bb0(Source* a,I32 count,Compare compare,I32* stack,U32 size)
 {
+    // QuickSort from '.\\corelib/util/bigsort.h' (as in msg-mem): the insertion sort scans down to index 0,
+    // and the bound is compared against the buffer size as passed, as in the original.
     int lo=0,hi=count-1,top=0;
     for (;;) {
         if (hi-lo<7) {
             for (int i=lo+1;i<=hi;i++) {
                 Source s;
                 copySource(s,a[i]);
-                int j=i;
-                while (j>lo && compare(&a[j-1],&s)>0) {
-                    copySource(a[j],a[j-1]);
-                    --j;
+                int j;
+                for (j=i-1;j>=0;--j) {
+                    if (compare(&a[j],&s)<=0) break;
+                    copySource(a[j+1],a[j]);
                 }
-                copySource(a[j],s);
+                copySource(a[j+1],s);
             }
             if (!top) return;
-            hi=stack[top--];
-            lo=stack[top--];
+            hi=stack[top];
+            lo=stack[top-1];
+            top-=2;
             continue;
         }
         swapSources(a[(hi+lo)>>1],a[lo+1]);
@@ -237,15 +240,15 @@ void sub_0737bb0(Source* a,I32 count,Compare compare,I32* stack,U32 size)
         copySource(pivot,a[lo+1]);
         int i=lo+1,j=hi;
         for (;;) {
-            do ++i; while (i<hi && compare(a+i,&pivot)<0);
-            do --j; while (j>lo && compare(a+j,&pivot)>0);
-            if (j<=i) break;
+            do ++i; while (i<=j && compare(a+i,&pivot)<0);
+            do --j; while (j>=i && compare(a+j,&pivot)>0);
+            if (j<i) break;
             swapSources(a[i],a[j]);
         }
         copySource(a[lo+1],a[j]);
         copySource(a[j],pivot);
         top+=2;
-        RECON_ASSERT(top<=(I32)size,"jstack <= (I32)bufferSize",".\\corelib/util/bigsort.h","QuickSort",0);
+        RECON_ASSERT(top<=(I32)size,"jstack <= (I32)bufferSize",".\\corelib/util/bigsort.h","QuickSort",79);
         if (hi-i+1>=j-lo) {
             stack[top]=hi; stack[top-1]=i;
             hi=j-1;

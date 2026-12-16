@@ -122,13 +122,14 @@ static void sort48(const char** names,int n)
             I32 i=lo+1,j=hi;
             auto pivot=names[i];
             for(;;) {
-                while(strcmp(names[++i],pivot)<0) {}
-                while(strcmp(names[--j],pivot)>0) {}
+                do ++i; while(i<=j && strcmp(names[i],pivot)<0);
+                do --j; while(j>=i && strcmp(names[j],pivot)>0);
                 if(j<i) break;
                 swap(names[i],names[j]);
             }
             names[lo+1]=names[j];names[j]=pivot;
-            RECON_ASSERT(top+2<=2*n,"jstack <= (I32)bufferSize","../../shared/src\\corelib/util/bigsort.h","QuickSort",79);
+            // The bound is the stack size in bytes (n*8), compared against an entry index, as in the original.
+            RECON_ASSERT(top+2<=n*8,"jstack <= (I32)bufferSize","../../shared/src\\corelib/util/bigsort.h","QuickSort",79);
             if(hi-i+1>=j-lo) {stack[top++]=i;stack[top++]=hi;hi=j-1;}
             else {stack[top++]=lo;stack[top++]=j-1;lo=i;}
         }
