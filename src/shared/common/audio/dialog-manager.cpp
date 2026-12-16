@@ -43,18 +43,19 @@ void OnSymbolImported(uint64_t, uint64_t, uint32_t nid, uint64_t, uint64_t symbo
         }
     }
 
-    if (count > 0xf) {
+    if (count < 0x10) {
+        // The append goes straight into the global's slots (lea 0x1565d98), not through
+        // the relro base pointer the search loop reads (0x1512a40).
+        g_001565d98.field_80[count] = symbol;
+        ++g_001565d98.field_100;
+    } else {
         RECON_ASSERTF(false,
                       "false",
                       "c:/perforce/discbot02/t1ps4final-1.11/shared/src/common/audio/dialog-manager.cpp",
                       "OnSymbolImported", 0x9f,
                       "Too many vox-dialog-modules loaded simultaneoulsy (max %d) -- ask the programmers to increase kMaxDialogModules.\n",
                       0x10);
-        return;
     }
-
-    slots[count] = symbol;
-    ++g_001565d98.field_100;
 }
 } // namespace Unk_0014750
 
@@ -67,8 +68,10 @@ void sub_0014820(uint64_t, uint64_t, uint32_t nid) {
     for (int32_t i = 0; i < count; ++i) {
         const uint64_t entry = slots[i];
         if (entry != 0 && *reinterpret_cast<const uint32_t *>(entry) == nid) {
-            --g_001565d98.field_100;
-            slots[i] = slots[count - 1];
+            // The count is stored before the last slot is read, and that slot is read from the
+            // global directly (lea 0x1565d98), not through the base pointer.
+            g_001565d98.field_100 = count - 1;
+            slots[i] = g_001565d98.field_80[count - 1];
             return;
         }
     }
@@ -77,12 +80,11 @@ void sub_0014820(uint64_t, uint64_t, uint32_t nid) {
 // @func 0x00014880
 void sub_0014880(uint64_t, uint64_t, uint64_t, intptr_t delta,
                  char *low, char *high) {
-    const int32_t count = g_001565d98.field_100;
-    auto *slots = reinterpret_cast<char **>(g_001565d98.field_80);
-    for (int32_t i = 0; i < count; ++i) {
-        char *q = slots[i];
+    // The count is re-read after each store (0x148c2).
+    for (int64_t i = 0; i < g_001565d98.field_100; ++i) {
+        char *q = reinterpret_cast<char *>(g_001565d98.field_80[i]);
         if (q < high && q >= low && q)
-            slots[i] = q + delta;
+            g_001565d98.field_80[i] = reinterpret_cast<uint64_t>(q + delta);
     }
 }
 
@@ -910,7 +912,8 @@ void RequestDialogInternal(void *, uint32_t flags, const FactDictionary *facts,
 void RequestDialog(void *manager, uint32_t flags, int32_t numSpeakers,
                    const uint32_t *speakerIds, const FactDictionary *initialFacts,
                    const ConversationHandle *conversation, void *context) {
-    void *releaseContext = const_cast<FactDictionary *>(initialFacts);
+    // The context released on failure is the stack-passed context (r12 = [rbp+0x10] at 0x17147).
+    void *releaseContext = context;
     {
         ScopedTempAllocator temp(g_00108afa0, 0, g_00108afa0);
 

@@ -550,12 +550,13 @@ bool IsVoxCharacterOrGroup(U32 id, bool testField08, bool testField18)
 
 // @func 0x001fda0
 // Processes queued vox entries for at most the frame's two-millisecond budget.
-U32 sub_001fda0(void)
+// Returns nothing: rax at the ret is only the lock word left by the release xchg.
+void sub_001fda0(void)
 {
     Unk_SpinLockAcquire(&g_1567840);
     if (g_001566d44 == 0) {
         Unk_SpinLockRelease(&g_1567840);
-        return 0;
+        return;
     }
 
     const float start = (float)__rdtsc();
@@ -583,7 +584,7 @@ U32 sub_001fda0(void)
                         g_001566d48 += 1;
                         if (__rdtsc() > tickLimit) {
                             Unk_SpinLockRelease(&g_1567840);
-                            return 0;
+                            return;
                         }
                     }
                 }
@@ -597,7 +598,7 @@ U32 sub_001fda0(void)
         g_001566d44 = remaining;
         if (remaining == 0) {
             Unk_SpinLockRelease(&g_1567840);
-            return 0;
+            return;
         }
         for (U32 i = 0; i < previous; ++i) {
             g_0015667d0[i] = g_0015667d0[i + 1];
@@ -716,9 +717,9 @@ void sub_0020220(U32 id, U32 characterType)
 
 // @func 0x0020280
 // Forwards the vox cache queue update from the frame post-render hook.
-U32 sub_0020280(void)
+void sub_0020280(void)
 {
-    return sub_001fda0();
+    sub_001fda0();
 }
 
 // @func 0x00202a0
