@@ -1630,8 +1630,9 @@ void sub_04b92d0(void* pEntry, NetCharacter* pTarget, bool a, bool b)
 // @func 0x004b9380
 bool Unk_TargetManager::sub_04b9380(const Unk_ProcessFrames& time) const
 {
-    const I32 now = sub_0a74fc0()->m_frame;
+    const Clock* clock = sub_0a74fc0();
     const I32 frames = time.m_value;
+    const I32 now = clock->m_frame;
     if (now < frames)
         return false;
     return now - m_438c < frames;

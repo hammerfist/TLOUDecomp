@@ -15,7 +15,7 @@ using Unk_Vehicle::job;
 inline void* operator new(size_t,void* p) noexcept { return p; }
 U32 sub_06c0f30(const void*);
 Process* sub_049c950(Process*);
-I32 sub_0402f60(void*,U32,U32);
+I32 sub_0402f60(void*,I32,I32);
 void sub_0403d90(void*,U32,U32,bool);
 void sub_0404a60(void*,U32,U32);
 Unk_TypeRecord g_16106d0;

@@ -292,11 +292,11 @@ U32 NdDrawableObject::vf_648()
 }
 
 // @func 0x007a7890
-// INFERRED: field_160 (a polymorphic object of NdGameObject) slot +0x38 with a 0x1b0-byte
+// INFERRED: field_160 (a polymorphic object of NdGameObject) slot +0x38 with a 0x190-byte
 // local built by sub_07b8050 (TU 794 nd-effect-control.cpp), then slot +0x40.
 void NdDrawableObject::vf_2f8(U64 a1)
 {
-    U8 local[0x1b0];
+    U8 local[0x190];
     sub_07b8050(local);
     void* obj = field_160;
     typedef void (*Fn38)(void*, void*, U64, NdDrawableObject*, U64*, U64*, U64*, U64, U32, U32, U32, U32);

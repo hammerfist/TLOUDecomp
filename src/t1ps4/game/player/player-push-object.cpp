@@ -58,8 +58,10 @@ void Unk_PushCtrl::vf_10(Character* p,PlayerMoveSequencer* seq)
     arms[0].Init(p,0,false,false);
     arms[1].Init(p,1,false,false);
     at<float>(this,0x648) = -1;
-    at<U32>(this,0x650) = at<U32>(this,0x64c) = 0;
-    at<bool>(this,0x658) = enabled = false;
+    at<U32>(this,0x650) = 0;
+    at<U32>(this,0x64c) = 0;
+    at<bool>(this,0x658) = false;
+    enabled = false;
 }
 
 // @func 0x004c4430

@@ -330,10 +330,17 @@ void sub_0199100(void* c) { coverSet(c,0x1f0a5d67,0x7e0b214b,0x8959056e); }
 // @func 0x00199160
 void sub_0199160(void* c) { coverSet(c,0x6f95261d,0x4bfaafac,0xf9c67e14); }
 
-static U32 coverKey(U32 kind)
+// A switch on a signed kind: the lookup table is indexed through movsxd after an unsigned
+// range check.
+static U32 coverKey(I32 kind)
 {
-    static const U32 keys[]={0x376288ac,0x70623e5d,0x9862f887,0xb972feee};
-    return kind<4?keys[kind]:0x8f9b6571;
+    switch (kind) {
+    case 0: return 0x376288ac;
+    case 1: return 0x70623e5d;
+    case 2: return 0x9862f887;
+    case 3: return 0xb972feee;
+    default: return 0x8f9b6571;
+    }
 }
 static void* coverRecord(void* c,U32 kind,int field)
 {

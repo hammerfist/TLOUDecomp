@@ -152,9 +152,10 @@ void Unk_DeathCtrl::vf_40(const char* name)
     auto* track = sub_09f99e0(control,StringToStringId(name,true));
     float value = (track ? sub_09dc500(track) : 0) - 0.1f;
     sub_04da390(this,0xee624206,0.2f);
-    active = true;
     enabled = true;
-    duration = time = value;
+    active = true;
+    duration = value;
+    time = value;
 }
 
 // @func 0x004d9580

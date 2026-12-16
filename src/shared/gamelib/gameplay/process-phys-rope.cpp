@@ -244,7 +244,9 @@ bool sub_07cd4c0(const Process* p)
 void sub_07cd4e0(float f0, float f1, ProcessPhysRope* self)
 {
     float v = 0.0f <= f0 ? f0 : 0.0f;
-    self->field_630 = f0 > 1.0f ? 1.0f : v;
+    if (!(f0 <= 1.0f)) // vcmpnless: a NaN f0 selects 1.0f
+        v = 1.0f;
+    self->field_630 = v;
     self->field_634 = f1;
 }
 

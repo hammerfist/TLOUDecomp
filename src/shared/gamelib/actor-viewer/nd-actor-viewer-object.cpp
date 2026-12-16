@@ -724,7 +724,7 @@ void sub_06edd30(void* obj)
 void sub_06edd90(void* obj,Process* p,Unk_AnimDataSub28* cache)
 {
     auto* chain=(Unk_JointChain*)((U8*)obj+0x98);
-    for(int i=1;i<field716<I16>(obj,0xb2);i++)
+    for(U32 i=1;i<(U32)field716<I16>(obj,0xb2);i++)
         sub_09f6a80(cache,sub_07e00e0(p,sub_0a16e20(chain,i)));
 }
 

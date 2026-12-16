@@ -877,12 +877,12 @@ I32 sub_03ee3a0(void* mgr,U8 flag)
 }
 
 // @func 0x003ee440
-U32 sub_03ee440(void* mgr)
+I32 sub_03ee440(void* mgr)
 {
     I32 type=sub_03ed940(mgr);
     auto* list=(const Table*)LookupPointerOrDefault(0xf985c7b6,nullptr);
     if (list && list->count>type)
-        return field<U32>(list->entries,type*40+12);
+        return field<I32>(list->entries,type*40+12);
     memset(g_15d5d08,0,40);
     return 0;
 }

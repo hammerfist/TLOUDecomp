@@ -922,7 +922,8 @@ bool sub_0765210(StringId32 objectId, StringId32 key, StringId32* pOut)
     if (sp == NULL)
         return false;
     const Unk_EntityDbValue* t = sub_079ea80(sp->m_pProps, key);
-    if (t == NULL || (t->m_type | 8) != 0xd)
+    // Q14: zero-extended read; (type | 8) == 0xd is false for any negative type either way.
+    if (t == NULL || ((U16)t->m_type | 8) != 0xd)
         return false;
     StringId32 def = 0;
     *pOut = sub_079eba0(t, &def);

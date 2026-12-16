@@ -249,10 +249,14 @@ void Unk_14a7e40::vf_a8()
 {
     uint32_t id;
     if (m_id == 0xf08d9786 || m_id == 0x85bffff6) {
-        static const uint32_t ids[] = {0x0c9b4ab6, 0xd8e3038b, 0xfa2c9871, 0xa25cebac, 0xc8d44e0b};
-        uint32_t i = at<uint32_t>(g_156a488, 0x2f30) - 1;
-        if (i >= 5) return;
-        id = ids[i];
+        switch (at<int32_t>(g_156a488, 0x2f30)) {
+        case 1: id = 0x0c9b4ab6; break;
+        case 2: id = 0xd8e3038b; break;
+        case 3: id = 0xfa2c9871; break;
+        case 4: id = 0xa25cebac; break;
+        case 5: id = 0xc8d44e0b; break;
+        default: return;
+        }
     } else {
         if (!m_f8 || !(id = at<uint32_t>(m_f8, 0x78))) return;
     }
