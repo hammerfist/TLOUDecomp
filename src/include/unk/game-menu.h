@@ -263,9 +263,15 @@ struct Unk_MenuColorAnim
     float              m_rate;   // +0x54 [V] 1 / duration [V 0x31ae8b]
     int32_t            m_curve;  // +0x58 [V] 0..5, selects the easing (switch 0x31adbe)
 
+    // Inline: both transforms constructed, then m_t = 1 before anything else (0x338190, 0x33ccb5,
+    // 0x33ccd0) [V].
+    Unk_MenuColorAnim() : m_t(1.0f) {}
+
     void sub_031ad30(float dt);                                                     // 0x31ad30 advance
     void sub_031ad50(const Unk_MenuColorXform* pTarget, int curve, float duration);  // 0x31ad50 start
-    Unk_MenuColorXform sub_031aec0() const;                                         // 0x31aec0 current [V sret]
+    // edx is never read by 0x31aec0, but every caller sets it (Control ctor 0x3381ed: 0; 0x3384d0
+    // forwards its own flag; all other callers: 1), so the source has a bool parameter.  Name UNRESOLVED.
+    Unk_MenuColorXform sub_031aec0(bool flag) const;                                // 0x31aec0 current [V sret]
     float sub_031af80(int curve) const;                                             // 0x31af80 eased m_t
 };
 

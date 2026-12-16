@@ -11,6 +11,7 @@ Unk_StateRecord g_1620688;
 #include "unk/dmenu.h"
 #include "unk/state-script.h"
 #include "unk/cutscene.h"
+#include <stdio.h>
 #include <string.h>
 
 #define AVO_FILE "c:/perforce/discbot02/t1ps4final-1.11/shared/src/gamelib/actor-viewer/nd-actor-viewer-object.cpp"
@@ -419,7 +420,7 @@ void sub_06eef60(Actor716* p,U32 id)
     char name[32];
     auto& current=field716<I32>(&g_1620584,0);
     auto& highest=field716<I32>(&g_1620584,4);
-    __builtin_sprintf(name,"layer%u",U32(current));
+    sprintf(name,"layer%u",U32(current));
     auto* layer=sub_09f9d20(sub_07dcc00(p),StringToStringId(name,true));
     if(!layer)return;
     sub_09e1050(layer,anim,&play);
@@ -573,11 +574,11 @@ U32 NdActorViewerObject::vf_5c8(U64 arg)
 static U32 layerName716(U32 i)
 {
     char name[16];
-    __builtin_sprintf(name,"layer%u",i);
+    sprintf(name,"layer%u",i);
     return StringToStringId(name,true);
 }
 // Where the original formats the name before fetching the anim control (the hash comes after it).
-struct LayerText716 { char name[16]; explicit LayerText716(U32 i) { __builtin_sprintf(name,"layer%u",i); } };
+struct LayerText716 { char name[16]; explicit LayerText716(U32 i) { sprintf(name,"layer%u",i); } };
 
 // @func 0x006eeab0
 void sub_06eeab0(Actor716* p)
@@ -805,7 +806,7 @@ Item716* sub_06ef9a0(Actor716* p)
     if(auto* res=sub_09cb4d0(p->vf_260())){
         char text[256];
         __builtin_strcpy(text,field716<const char*>(res,0));
-        __builtin_sprintf(text+__builtin_strlen(text),"(jointed %u)",field716<U32>(res,0x24));
+        sprintf(text+__builtin_strlen(text),"(jointed %u)",field716<U32>(res,0x24));
         button716(menu,text,sub_06f1100,p->field_8c,U32(uintptr_t(res)));
     }
     return entry716("Select Collision...",menu);
@@ -1135,7 +1136,7 @@ static Item716* clips716(const char* label,U32 kind,U32 skel,Callback716 cb,U64 
     if(pages>25){step=__builtin_ceilf(float(count)/(parent?pages:25));pages=25;}
     auto* menu=menu716(label);
     char text[512];
-    if(parent)__builtin_sprintf(text,"%s...",label);
+    if(parent)sprintf(text,"%s...",label);
     auto* entry=entry716(parent?text:label,menu);
     if(parent)add716(parent,entry);
     for(U32 i=0;pages>0;i+=step,pages--){
@@ -1413,7 +1414,7 @@ void NdActorViewerObject::vf_340()
         field716<BoundFrame>(this,0xd0).GetLocatorWs();
         if(inst&&settings.field_11){
             char label[256];
-            __builtin_sprintf(label,"%s %0.2fm/s",relative?"Align (thin)":"Align",sub_06f4060(this,inst));
+            sprintf(label,"%s %0.2fm/s",relative?"Align (thin)":"Align",sub_06f4060(this,inst));
         }
     }
     if(field716<bool>(&settings,19)&&ctrl){

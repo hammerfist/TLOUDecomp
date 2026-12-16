@@ -230,7 +230,10 @@ void InitControlDropdownSettings()
 // @func 0x003380e0
 void sub_03380e0()
 {
-    g_1590d59 = g_1590d58 = g_1590d5a = g_1590d5c = 0;
+    g_1590d58 = 0;
+    g_1590d59 = 0;
+    g_1590d5a = 0;
+    g_1590d5c = 0;
 }
 
 // @func 0x00338110
@@ -250,14 +253,13 @@ Unk_031cd10Params* sub_0338130()
 // @func 0x00338150
 Control::Control(uint32_t id, Unk_MenuDataSource* dataSource, int flags)
 {
-    m_anim.m_t = 1.0f;
     RECON_ASSERT(dataSource, "dataSource", CONTROL_FILE, "Control", 0x18f);
     m_id = id;
     m_pDataSource = dataSource;
     m_a8 = flags;
     // The original calls slot +0x50 before explicitly initializing +0x08.
     vf_50(false);
-    Unk_MenuColorXform current = m_anim.sub_031aec0();
+    Unk_MenuColorXform current = m_anim.sub_031aec0(false);
     m_anim.sub_031ad50(&current, 0, 0.0f);
     m_80 = nullptr;
     m_a0 = 0;
@@ -334,11 +336,12 @@ void Control::Draw(Unk_WindowContext* win, const Unk_MenuDrawCtx* ctx)
     sub_031c850(font, win, &color, text, m_90, 0, 1, 0, box, false, false, false);
 }
 
-// The settings vectors can be unaligned, unlike Unk_Vec4.
+// The settings vectors can be unaligned, unlike Unk_Vec4.  The image passes the record's
+// address straight to 0x31aac0 (lea rsi, [g_151b7f8 + off]; e.g. 0x338762, 0x3387d0), which
+// only reads it with dword loads, so no aligned copy is made here.
 static inline Unk_MenuColorXform* SetColor(Unk_MenuColorXform& dst, const Unk_Vec4f& c)
 {
-    Unk_Vec4 v(_mm_loadu_ps(c.m));
-    return sub_031aac0(&dst, &v);
+    return sub_031aac0(&dst, reinterpret_cast<const Unk_Vec4*>(&c));
 }
 
 static inline bool CheckControl(Control* c)
@@ -357,8 +360,8 @@ Unk_MenuColorXform sub_03384d0(Control* c, bool mode, bool check)
         SetColor(result, g_151b7f8.m_28);
         return result;
     }
-    // UNRESOLVED: mode is passed in edx to 0x31aec0 but never read there.
-    Unk_MenuColorXform current = c->m_anim.sub_031aec0();
+    // mode is passed in edx to 0x31aec0, which never reads it.
+    Unk_MenuColorXform current = c->m_anim.sub_031aec0(mode);
     if (overrideColor && !CheckControl(c))
         SetColor(current, g_151b7f8.m_28);
     return Unk_MenuColorXform(current);
@@ -640,7 +643,6 @@ Unk_14ad788::Unk_14ad788(void* host, uint32_t id, Unk_MenuDataSource* source, in
         target.m[4] = 0;
         target.m[8] = 100;
         auto* anim = new Unk_MenuColorAnim;
-        anim->m_t = 1;
         m_b8 = anim;
         anim->sub_031ad50(&target, 0, -1.0f);
     }
@@ -677,11 +679,10 @@ bool Unk_14ad788::vf_58()
 Unk_14ad830::Unk_14ad830(uint32_t id, Unk_MenuDataSource* source, int flags, bool mode)
     : Control(id, source, flags)
 {
-    m_b0.m_t = 1;
-    m_10c.m_t = 1;
     m_ac = mode;
     int index = sub_031e3f0(source, source->vf_000());
-    m_168 = m_16c = index;
+    m_168 = index;
+    m_16c = index;
     m_170 = false;
     m_ad = true;
 }
@@ -768,7 +769,9 @@ Unk_MenuRect sub_033e110(const Control* c, const Unk_MenuDrawCtx* ctx)
 void sub_033e1f0(const Control* c, Unk_MenuColorXform* color)
 {
     color->m[7] = 0;
-    color->m[1] = color->m[2] = color->m[3] = 1;
+    color->m[1] = 1;
+    color->m[2] = 1;
+    color->m[3] = 1;
     if (!c->m_08)
         color->m[4] = 0;
 }
@@ -1009,7 +1012,9 @@ Unk_14adce8::Unk_14adce8(void* host, uint32_t id, Unk_MenuDataSource* source, in
     m_10c.sub_031ad50(&inactive, 0, -1.0f);
     m_190 = 0;
     m_194 = 1;
-    m_1c4 = m_1c8 = m_1cc = 0;
+    m_1c4 = 0;
+    m_1c8 = 0;
+    m_1cc = 0;
     m_198.m[4] = 0;
     m_1d0 = option;
     m_18c = -1;
@@ -1288,7 +1293,9 @@ Unk_14ade60::Unk_14ade60(void* host, uint32_t id, Unk_MenuDataSource* source, in
     m_10c.sub_031ad50(&inactive, 0, -1.0f);
     m_190 = 0;
     m_194 = 1;
-    m_1c4 = m_1c8 = m_1cc = 0;
+    m_1c4 = 0;
+    m_1c8 = 0;
+    m_1cc = 0;
     m_198.m[4] = 0;
     m_1d0 = option;
     m_18c = -1;
@@ -1751,7 +1758,9 @@ void Unk_14ae0d0::vf_50(bool active)
 void Unk_14ae0d0::vf_30(void* p)
 {
     Unk_14ad830::vf_30(p);
-    m_174 = m_178 = ControlWidth(this);
+    float width = ControlWidth(this);
+    m_174 = width;
+    m_178 = width;
     if (static_cast<Unk_0339520*>(p)->m_08 == 5)
         GetDataSource()->vf_098(0);
 }
@@ -1882,7 +1891,8 @@ Unk_14ae4e8::Unk_14ae4e8(void* host, uint32_t id, Unk_MenuDataSource* source, in
 {
     m_b0 = host;
     m_a8 = flags;
-    m_b8 = m_bc = 0;
+    m_b8 = 0;
+    m_bc = 0;
 }
 
 // @func 0x0035d3a0
@@ -3094,14 +3104,14 @@ void Unk_14ad788::vf_30(void* p)
     auto u = static_cast<Unk_0339520*>(p);
     Control::vf_30(p);
     if (m_b8) {
-        float old = m_b8->sub_031aec0().m[4];
+        float old = m_b8->sub_031aec0(true).m[4];
         m_b8->sub_031ad30(u->m_0c);
         auto src = GetDataSource();
         const char* label = src->vf_058(selectorValue(GetDataSource()), 1);
         bool show = label && *label &&
             ((int32_t(g_156a480->field_130) > int32_t(m_c0 + 75) && m_08) || (m_a8 & 0x10));
         sub_033b9f0(this, show);
-        if (old < 0.1f && m_c4 && m_b8->sub_031aec0().m[4] > 0.1f) sub_030f3a0(5);
+        if (old < 0.1f && m_c4 && m_b8->sub_031aec0(true).m[4] > 0.1f) sub_030f3a0(5);
     }
     if (((m_a8 & 4) && u->m_10) || u->m_08 == 5) {
         if ((m_a8 & 0x100) && (selectorAt<uint64_t>(g_156a480, 0x910) & 0xfff7ffdf) != 0x200948)
@@ -3673,8 +3683,8 @@ void Unk_14ad900::Draw(Unk_WindowContext* win, const Unk_MenuDrawCtx* ctx)
     const char* left = m_pDataSource ? m_pDataSource->vf_058(lo, 0) : "";
     int hi = c->GetDataSource()->vf_050();
     const char* right = m_pDataSource ? m_pDataSource->vf_058(hi, 0) : "";
-    auto a = m_b0.sub_031aec0();
-    auto b = m_10c.sub_031aec0();
+    auto a = m_b0.sub_031aec0(true);
+    auto b = m_10c.sub_031aec0(true);
     int current = selectorValue(c->GetDataSource());
     bool first = current == c->GetDataSource()->vf_048();
     auto& anim = first ? a : b;
@@ -3738,11 +3748,11 @@ void Unk_14adb70::Draw(Unk_WindowContext* win, const Unk_MenuDrawCtx* ctx)
     Unk_MenuRect box(r.x, r.y, r.w - int(0.5f + style.m[8]), r.h);
     bool option = m_a8 & 0x20000000;
     void* font = copy.m_00;
-    auto color = selectorCombine(style, m_b0.sub_031aec0());
+    auto color = selectorCombine(style, m_b0.sub_031aec0(true));
     const char* text = m_pDataSource ? m_pDataSource->vf_058(current, 0) : "";
     sub_031c850(font, win, &color, text, &r.x, 0, 1, 0, &box.x, false, false, option);
     font = copy.m_00;
-    auto previous = selectorCombine(style, m_10c.sub_031aec0());
+    auto previous = selectorCombine(style, m_10c.sub_031aec0(true));
     int index = m_168;
     int lo = c->GetDataSource()->vf_048();
     hi = c->GetDataSource()->vf_050();
@@ -4312,8 +4322,8 @@ void Unk_14ad9d0::Draw(Unk_WindowContext* win, const Unk_MenuDrawCtx* ctx)
     if (c->GetDataSource()->vf_050() == 1) {
         Unk_MenuColorXform scale;
         scale.m[0] = 1 / 0.75f;
-        auto left = selectorCombine(scale, m_b0.sub_031aec0());
-        auto right = selectorCombine(scale, m_10c.sub_031aec0());
+        auto left = selectorCombine(scale, m_b0.sub_031aec0(true));
+        auto right = selectorCombine(scale, m_10c.sub_031aec0(true));
         left.m[8] = right.m[8] = 0;
         int current = selectorValue(c->GetDataSource());
         bool last = current == c->GetDataSource()->vf_050();
@@ -4406,7 +4416,7 @@ void Unk_14ad788::Draw(Unk_WindowContext* win, const Unk_MenuDrawCtx* ctx)
     if (suffix && *suffix) {
         if (m_b8) {
             auto label = sub_03382b0(this);
-            auto anim = selectorCombine(m_b8->sub_031aec0(), ctx->m_xform);
+            auto anim = selectorCombine(m_b8->sub_031aec0(true), ctx->m_xform);
             sub_0338b40(this, win, ctx, &style, label, &r.x, align, 1, &anim, suffix);
         } else draw(suffix, r, 2);
     }
@@ -5098,7 +5108,7 @@ void Unk_14ae0d0::Draw(Unk_WindowContext* win, const Unk_MenuDrawCtx* ctx)
         rect.h -= 80;
         void* font = ctx->m_00;
         Unk_MenuColorXform tint;
-        tint.m[4] = (i ? m_10c : m_b0).sub_031aec0().m[4] * 0.5f;
+        tint.m[4] = (i ? m_10c : m_b0).sub_031aec0(true).m[4] * 0.5f;
         Unk_MenuColorXform color(ctx->m_xform);
         sub_031ac90(&color, &tint);
         Unk_031cd10Params params;
@@ -5958,9 +5968,9 @@ Unk_Layout376* sub_035a0d0(Control* c)
     Unk_MenuColorXform colors[] = {base, base};
     if (widths[0] > 20 && widths[1] > 20)
     {
-        auto first = control->m_b0.sub_031aec0();
+        auto first = control->m_b0.sub_031aec0(true);
         sub_031ac90(&colors[0], &first);
-        auto second = control->m_10c.sub_031aec0();
+        auto second = control->m_10c.sub_031aec0(true);
         sub_031ac90(&colors[1], &second);
     }
     // Original builds these two temporary products but passes the unmodified colours.
@@ -6003,9 +6013,9 @@ Unk_Layout376* sub_035afe0(Control* c)
     Unk_MenuColorXform colors[] = {base, base};
     if (widths[0] > 20 && widths[1] > 20)
     {
-        auto first = control->m_b0.sub_031aec0();
+        auto first = control->m_b0.sub_031aec0(true);
         sub_031ac90(&colors[0], &first);
-        auto second = control->m_10c.sub_031aec0();
+        auto second = control->m_10c.sub_031aec0(true);
         sub_031ac90(&colors[1], &second);
         g_159b218[0x34c] = 0;
         sub_031aa60(&colors[0], GetTeamInfo(g_15d5d40, 0, 0, false).m_04);
@@ -6956,8 +6966,8 @@ static Unk_MenuColorXform ListRowColor(List* c, const Unk_MenuColorXform& base,
                                       int index, int current, int prior, int slot, int last)
 {
     auto sample = [&]() {
-        if (index == current) return c->m_b0.sub_031aec0();
-        if (index == prior) return c->m_10c.sub_031aec0();
+        if (index == current) return c->m_b0.sub_031aec0(true);
+        if (index == prior) return c->m_10c.sub_031aec0(true);
         return c->vf_08();
     };
     auto color = selectorCombine(base, sample());
@@ -8457,7 +8467,7 @@ void Unk_14ae000::Draw(Unk_WindowContext* win, const Unk_MenuDrawCtx* ctx)
         rects[i] = sub_0302d70(layout, ids[i])->rect;
         if (widths[i] > 20) {
             Unk_MenuColorXform tint;
-            tint.m[4] = (i ? m_10c : m_b0).sub_031aec0().m[4] * 0.05f;
+            tint.m[4] = (i ? m_10c : m_b0).sub_031aec0(true).m[4] * 0.05f;
             auto color = selectorCombine(ctx->m_xform, tint);
             SetParams(params, 0x1e);
             ListGraphic(win, ctx, color, params, rects[i]);

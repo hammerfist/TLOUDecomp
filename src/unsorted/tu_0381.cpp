@@ -172,7 +172,8 @@ void Unk_MenuColorAnim::sub_031ad50(const Unk_MenuColorXform* pTarget, int curve
 {
     if (duration < 0.0f)
         duration = sub_0338110();
-    m_from = sub_031aec0();
+    // UNRESOLVED: 0x31aec0 is inlined here, so the (unread) flag argument is not visible.
+    m_from = sub_031aec0(true);
     m_to = *pTarget;
     m_curve = curve;
     if (duration > 0.0001f)
@@ -189,7 +190,8 @@ void Unk_MenuColorAnim::sub_031ad50(const Unk_MenuColorXform* pTarget, int curve
 
 // @func 0x0031aec0
 // Current value: m_from before the start, m_to at the end, else the eased blend.
-Unk_MenuColorXform Unk_MenuColorAnim::sub_031aec0() const
+// The flag (edx) is never read.
+Unk_MenuColorXform Unk_MenuColorAnim::sub_031aec0(bool) const
 {
     if (m_t <= 0.0f)
         return m_from;
