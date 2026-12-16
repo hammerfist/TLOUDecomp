@@ -66,7 +66,7 @@ public:
 // Vtable 0x14998e8
 class Unk_14998e8 : public Unk_SkillState {
 public:
-    Unk_14998e8(const Unk_SkillStateDesc* d) : Unk_SkillState(d) {}
+    Unk_14998e8(const Unk_SkillStateDesc* d) { m_pDesc = d; }   // descriptor stored after the vptr [V 0x2639c0]
     ~Unk_14998e8() override;
     void OnEnter() override;
     void OnExit() override;
@@ -194,7 +194,7 @@ void Unk_14998e8::OnExit()
 bool Unk_14998e8::Eval()
 {
     auto b=child(GetNpc());
-    return b && !finished(b);
+    return b && (b->m_status|1)!=3;   // neither failed (2) nor completed (3)
 }
 
 // @func 0x00263ff0

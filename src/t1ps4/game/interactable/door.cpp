@@ -537,7 +537,10 @@ static void RegisterTypes()
     sub_001b9a0(&g_158bd40, kName, "Open", Door::Open::StateFactory,
                 StringToStringId("Open", true), 6);
 }
-static struct Unk_Init366 { Unk_Init366() { RegisterTypes(); } } s_init366;
+// Q14: internal linkage, so the constructor is inlined into the static initialiser.
+namespace {
+struct Unk_Init366 { Unk_Init366() { RegisterTypes(); } } s_init366;
+}  // namespace
 
 #include "unk/interaction-math.h"
 #include "unk/script.h"

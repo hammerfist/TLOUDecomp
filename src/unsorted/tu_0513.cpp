@@ -3,7 +3,9 @@
 // Additional reconstruction by player8.
 #include "unk/player-tu0513-more.h"
 #include "unk/player-nav-packs.h"
+#include "unk/interaction-math.h"   // Unk_Interaction::axisZ
 #include <stdio.h>
+#include <string.h>
 using namespace PlayerProbe;
 using namespace NavPackDetail;
 extern const void* g_14bbd38[];
@@ -40,7 +42,11 @@ void sub_04ee370(PlayerProbe::State* s, Process* owner, U32 id)
 {
     sub_006a340(s,owner,id);
     s->table = g_14bbd38+2;
-    s->entries = {0,8,s->storage};
+    // The list is cleared as a whole, then given its inline storage: the original's 8-byte zero
+    // store at +0x1b0 overlapped by the m_allocSize store is the trimmed 16-byte clear.
+    memset(&s->entries,0,sizeof(s->entries));
+    s->entries.m_allocSize = 8;
+    s->entries.m_pData = s->storage;
     s->index = ~0u;
     s->lastFrame = 0;
 }
@@ -254,12 +260,13 @@ void sub_04efdd0(PlayerProbe::State* s)
 void sub_04efde0(PlayerProbe::State* s, U32 id, bool reset, U8 a, U8 b)
 {
     auto& list = s->entries;
-    if (ownerFrame(s)-s->lastFrame<480) {
+    if (ownerFrame(s)-s->lastFrame>=480) {
+        if (reset && s->index!=~0u) {
+            s->index = 9;
+            return;
+        }
+    } else {
         list.m_size = 0;
-        s->index = 9;
-        return;
-    }
-    if (reset && s->index!=~0u) {
         s->index = 9;
         return;
     }
@@ -305,7 +312,7 @@ bool sub_04f0100(const PlayerProbe::Filter* test, const Locator* loc)
 // @func 0x0004f02e0
 bool sub_04f02e0(const PlayerProbe::Filter* test, const Locator* loc)
 {
-    return dot(_mm_sub_ps(loc->m_pos.m,test->point.m),test->normal.m)>0.f;
+    return UnkV_AllTrue(_mm_cmplt_ps(_mm_setzero_ps(),UnkV_Dot3(_mm_sub_ps(loc->m_pos.m,test->point.m),test->normal.m)));
 }
 
 // @func 0x0004f0320
@@ -313,15 +320,16 @@ bool sub_04f0320(const PlayerProbe::Filter* test, const Locator* loc)
 {
     auto d = sub_04f04b0(test,test->origin,test->axis,loc->m_pos);
     if (!UnkV_AllTrue(_mm_cmplt_ps(d.m,test->radius.m))) return false;
-    auto angle = UnkV_Dot3(test->axis.m,neg(forward(loc->m_rot.m)));
+    auto angle = UnkV_Dot3(test->axis.m,neg(Unk_Interaction::axisZ(loc->m_rot.m)));
     return UnkV_AllTrue(_mm_cmplt_ps(test->threshold.m,angle));
 }
 
 // @func 0x0004f04b0
 Unk_Vec4 sub_04f04b0(const PlayerProbe::Filter* test, const Unk_Vec4& origin, const Unk_Vec4& axis, const Unk_Vec4& point)
 {
+    auto lenSq = UnkV_Dot3(axis.m,axis.m);
     auto diff = _mm_sub_ps(point.m,origin.m);
-    auto t = _mm_mul_ps(UnkV_Dot3(diff,axis.m),UnkV_RecipNR(UnkV_Dot3(axis.m,axis.m)));
+    auto t = _mm_mul_ps(UnkV_Dot3(diff,axis.m),UnkV_RecipNR(lenSq));
     auto off = _mm_sub_ps(point.m,_mm_add_ps(origin.m,_mm_mul_ps(axis.m,t)));
     return Unk_Vec4(UnkV_SafeSqrt(UnkV_Dot3(off,off)));
 }
@@ -329,11 +337,13 @@ Unk_Vec4 sub_04f04b0(const PlayerProbe::Filter* test, const Unk_Vec4& origin, co
 // @func 0x0004f0590
 void sub_04f0590(PlayerProbe::Label* label, const Unk_Vec4& pos, const char* fmt, ...)
 {
-    label->table = g_14966e0+2;
     label->pos = pos;
     label->color = ~0u;
     label->scale = 1.f;
     label->flag = false;
+    // Q14: the table pointer is stored after the fields, as in the original's store order
+    // (otherwise the flag and text[0] byte stores merge into one word store).
+    label->table = g_14966e0+2;
     label->text[0] = 0;
     if (fmt) {
         va_list args;

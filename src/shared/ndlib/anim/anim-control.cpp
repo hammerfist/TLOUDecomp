@@ -1192,7 +1192,12 @@ void sub_09fae60(void* pAnimControl, float dt)
         AnimLayer* pLayer = e->m_pLayer;
         __builtin_prefetch(pLayer);
         __builtin_prefetch((char*)pLayer + 0x80);
-        ((Unk_AnimLayerSlot7Fn)AnimCtrl_VTable(pLayer)[7])(pLayer, pLayer->m_3e ? NULL : self, dt);
+        Unk_AnimCtrl* pCtrl = self;
+        Unk_AnimLayerSlot7Fn update = (Unk_AnimLayerSlot7Fn)AnimCtrl_VTable(pLayer)[7];   // read before the m_3e test [V 0x9faeb2]
+        if (pLayer->m_3e)
+            pCtrl = NULL;
+        update(pLayer, pCtrl, dt);
+
         if (pLayer->m_3d && pLayer->m_fade == 0.0f) {
             pLayer->vf_40();
             AnimCtrl_ReleaseEntry(e);
@@ -1229,12 +1234,15 @@ void* sub_09fb580(void* p)
 void sub_09fb590(void* pAnimControl, uint32_t id, uint32_t priority)
 {
     Unk_AnimCtrl* self = AnimCtrl(pAnimControl);
+    Unk_AnimCtrlLayerEntry* pFound = NULL;
     for (uint64_t i = 0; i < self->m_numLayers; i++) {
         if (self->m_pLayers[i].m_active && self->m_pLayers[i].m_id == id) {
-            self->m_pLayers[i].m_priority = priority;
-            return;
+            pFound = &self->m_pLayers[i];
+            break;
         }
     }
+    if (pFound)
+        pFound->m_priority = priority;
 }
 
 // @func 0x009fb5e0
@@ -1419,7 +1427,8 @@ static void RegisterAnimControlTypes()
                 AnimTopInfo_TypeFactory, 0x40, 0);
     __cxa_atexit((void (*)(void*))sub_0bebaa0, &g_172ac80, g_1520448);
 }
-static struct Unk_Init1114 { Unk_Init1114() { RegisterAnimControlTypes(); } } s_init1114;
+// Q14: internal linkage, so the constructor is inlined into the static initialiser.
+namespace { struct Unk_Init1114 { Unk_Init1114() { RegisterAnimControlTypes(); } } s_init1114; }
 struct Unk_AnimCmdContext;
 void beginControlStep(void*,float) __asm__("_ZN15Unk_AnimControl17BeginStepInternalEf");
 void sub_0c85090(uint32_t,uint32_t);

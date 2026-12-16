@@ -233,7 +233,8 @@ public:
 
 int32_t g_16f7600;              // .bss: request id passed to sceNpSignalingGetPeerNetInfoResult
                                 // (no writer in this TU, INFERRED owner)
-char    g_16f7610[0x20];        // .bss: sceNetInetNtop output (size 0x1f passed, INFERRED 0x20)
+static char g_16f7610[0x20];    // .bss: sceNetInetNtop output (size 0x1f passed, INFERRED 0x20);
+                                // every image reference is in this TU [V xrefs]
 
 // @func 0x009a3f80 sym=_ZL11sub_09a3f80PcmPKcz
 // @func 0x009a4040 sym=_ZL11sub_09a4040PKcibS0_z
@@ -241,9 +242,17 @@ ND_TU_STATIC_HELPERS(sub_09a3f80, sub_09a4040)
 
 // @func 0x009a4160
 // Dotted text of an IPv4 address (network order) in the static buffer g_16f7610.
+// The address goes through an in_addr-style struct local (the original keeps it at [rbp-8],
+// where a plain uint32_t parameter would sit at [rbp-4]).
+struct Unk_NetInAddr {
+    uint32_t s_addr;    // +0x0 network order
+};
+
 const char* sub_09a4160(uint32_t addr)
 {
-    return sceNetInetNtop(2, &addr, g_16f7610, 0x1f);
+    Unk_NetInAddr in;
+    in.s_addr = addr;
+    return sceNetInetNtop(2, &in, g_16f7610, 0x1f);
 }
 
 // @func 0x009a4190 sym=_ZN23Unk_SignalingConnection5vf_00Ev
@@ -528,7 +537,18 @@ static void NpSignalingCallback(uint32_t ctx_id, uint32_t subjectId, int32_t eve
                  "manager->GetSignalingContextId() == ctx_id", s_file, "NpSignalingCallback", 0x10b);
     Unk_PrintTime();
     printf("NpSignalingCallback %x  errorCode = %x   %i\n", event, errorCode, subjectId);
-    manager->AddCallback(subjectId, event, errorCode);
+    // Q14: AddCallback's body written out here: the original has it in place (spills and
+    // assert text 'AddCallback' inside this function), and clang 3.8.1 does not inline the call.
+    Unk_SpinLockAcquire(&manager->m_lock.m_word);
+    RECON_ASSERT(manager->m_pFrontCallbacksBuffer->m_numCallbacks < kMaxSignalingCallbacks,
+                 "m_pFrontCallbacksBuffer->m_numCallbacks < kMaxSignalingCallbacks", s_file,
+                 "AddCallback", 0xea);
+    Unk_SignalingCallback& cb =
+        manager->m_pFrontCallbacksBuffer->m_callbacks[manager->m_pFrontCallbacksBuffer->m_numCallbacks++];
+    cb.connId = subjectId;
+    cb.event = event;
+    cb.errorCode = errorCode;
+    Unk_SpinLockRelease(&manager->m_lock.m_word);
 }
 
 // @func 0x009a4f80 sym=_ZN20Unk_SignalingManager11sub_09a4f80Ei
@@ -850,9 +870,10 @@ Unk_SignalingConnection* Unk_SignalingManager::sub_09a5dd0(int32_t index)
 // Slot by manager id (in use or not).
 Unk_SignalingConnection* Unk_SignalingManager::sub_09a5de0(int32_t id)
 {
-    for (uint32_t i = 0; i <= 31; i++) {
-        if (m_conns[i].field_28 == id)
-            return &m_conns[i];
+    for (uint32_t i = 0; i < kMaxConnections; i++) {
+        Unk_SignalingConnection* conn = &m_conns[i];
+        if (conn->field_28 == id)
+            return conn;
     }
     return NULL;
 }

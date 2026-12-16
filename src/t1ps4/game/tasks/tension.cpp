@@ -141,6 +141,8 @@ class Unk_TensionState
 {
 public:
     Unk_TensionState(const Unk_FsmStateDesc* pDesc) : m_pDesc(pDesc), m_startTime(0) {}
+    // The state constructors store the descriptor after their vptr (0x64be7f).
+    Unk_TensionState() : m_startTime(0) {}
     virtual ~Unk_TensionState();
     virtual void vf_10(intptr_t delta, uintptr_t lo, uintptr_t hi);   // 0xea2d0 relocate m_pSelf
     virtual void vf_18();                      // +0x18 enter (base 0x10d1b0)
@@ -161,7 +163,7 @@ public:
 class Unk_TensionStateCombat : public Unk_TensionState
 {
 public:
-    Unk_TensionStateCombat(const Unk_FsmStateDesc* pDesc) : Unk_TensionState(pDesc), m_timer(0) {}
+    Unk_TensionStateCombat(const Unk_FsmStateDesc* pDesc) : m_timer(0) { m_pDesc = pDesc; }
     virtual ~Unk_TensionStateCombat();
     virtual void vf_18();
     virtual void vf_20();
@@ -172,7 +174,7 @@ public:
 class Unk_TensionStateSearch : public Unk_TensionState
 {
 public:
-    Unk_TensionStateSearch(const Unk_FsmStateDesc* pDesc) : Unk_TensionState(pDesc), m_timer(0) {}
+    Unk_TensionStateSearch(const Unk_FsmStateDesc* pDesc) : m_timer(0) { m_pDesc = pDesc; }
     virtual ~Unk_TensionStateSearch();
     virtual void vf_18();
     virtual Unk_TensionLevel vf_30();
@@ -182,7 +184,7 @@ public:
 class Unk_TensionStateUnaware : public Unk_TensionState
 {
 public:
-    Unk_TensionStateUnaware(const Unk_FsmStateDesc* pDesc) : Unk_TensionState(pDesc), m_timer(0) {}
+    Unk_TensionStateUnaware(const Unk_FsmStateDesc* pDesc) : m_timer(0) { m_pDesc = pDesc; }
     virtual ~Unk_TensionStateUnaware();
     virtual void vf_18();
     virtual Unk_TensionLevel vf_30();
@@ -193,7 +195,7 @@ public:
 class Unk_TensionStateNormal : public Unk_TensionState
 {
 public:
-    Unk_TensionStateNormal(const Unk_FsmStateDesc* pDesc) : Unk_TensionState(pDesc) {}
+    Unk_TensionStateNormal(const Unk_FsmStateDesc* pDesc) { m_pDesc = pDesc; }
     virtual ~Unk_TensionStateNormal();
     virtual void vf_18();
     virtual Unk_TensionLevel vf_30();
@@ -202,7 +204,7 @@ public:
 class Unk_TensionStateSlow : public Unk_TensionState
 {
 public:
-    Unk_TensionStateSlow(const Unk_FsmStateDesc* pDesc) : Unk_TensionState(pDesc) {}
+    Unk_TensionStateSlow(const Unk_FsmStateDesc* pDesc) { m_pDesc = pDesc; }
     virtual ~Unk_TensionStateSlow();
     virtual void vf_18();
     virtual Unk_TensionLevel vf_30();

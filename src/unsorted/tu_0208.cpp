@@ -58,6 +58,5 @@ void sub_01a9040(Unk_1a9020* p, const Unk_1a9040_src* pSrc)
     p->m_bit2 = pSrc->m_b6;
     p->m_bit3 = pSrc->m_b8;
     p->m_bit4 = pSrc->m_b7;
-    p->m_bits56 = pSrc->m_b9;
-    p->m_bits56 |= 2;
+    p->m_bits56 = pSrc->m_b9 | 2;   // Q14: one store (bit 5 from m_b9, bit 6 set); same value as assigning then OR-ing 2
 }

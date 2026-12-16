@@ -107,8 +107,7 @@ void Notify(Unk_SsAction* pAction, StringId32 eventId)
     }
 
     Unk_BoxedValue p0, p1, p2, p3, ret;
-    p0.m_value = 0;
-    *(U32*)&p0.m_value = pAction->m_arg;
+    *(U32*)&p0.m_value = pAction->m_arg;   // only the low word is written [V 0x76ec3a]
     p0.m_type = 3;
     p1.m_value = 0; p1.m_type = 0;
     p2.m_value = 0; p2.m_type = 0;

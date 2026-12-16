@@ -28,17 +28,17 @@ ND_TU_STATIC_HELPERS(sub_0a4cf00, sub_0a4cfc0)
 static const char s_file[] = "c:/perforce/discbot02/t1ps4final-1.11/shared/src/ndlib/io/joypad-ps4.cpp";
 
 // .data
-int32_t g_1525a08 = -1;                                    // pad handle (scePadOpen), -1 = closed
-int32_t g_1525a0c = -1;                                    // light bar request priority, -1 = none
-Unk_PadLightBarParam g_1525a10 = { 0xff, 0xff, 0xff, 0 };  // requested light bar colour
-int32_t g_1525a14 = -1;                                    // last seen connection counter (pad record +0x68)
+static int32_t g_1525a08 = -1;                                    // pad handle (scePadOpen), -1 = closed
+static int32_t g_1525a0c = -1;                                    // light bar request priority, -1 = none
+static Unk_PadLightBarParam g_1525a10 = { 0xff, 0xff, 0xff, 0 };  // requested light bar colour
+static int32_t g_1525a14 = -1;                                    // last seen connection counter (pad record +0x68)
 
 // .bss
-Unk_PadLightBarParam g_17543fd;   // colour used for priority 0 / 1001 (written every time)
-Unk_PadLightBarParam g_1754401;   // colour used for the other requests
-uint8_t g_1754405;                // controller information +0x0a == 1 (remaps L2/R2/L3/R3)
-uint8_t g_1754406;                // pad 0 connected (last read)
-uint8_t g_1754407;                // message dialog open (sub_0a4dcc0)
+static Unk_PadLightBarParam g_17543fd;   // colour used for priority 0 / 1001 (written every time)
+static Unk_PadLightBarParam g_1754401;   // colour used for the other requests
+static uint8_t g_1754405;                // controller information +0x0a == 1 (remaps L2/R2/L3/R3)
+static uint8_t g_1754406;                // pad 0 connected (last read)
+static uint8_t g_1754407;                // message dialog open (sub_0a4dcc0)
 
 // Key code -> key bit table (0x11625e0, codes 0x28..0x62).  [V]
 static const uint64_t s_keyBits[0x3b] = {

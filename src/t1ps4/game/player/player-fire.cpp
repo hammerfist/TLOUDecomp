@@ -305,7 +305,12 @@ void sub_04d1ce0(Character* pPlayer)
     Unk_9fa7b0_Data* pData = sub_09fa7b0(sub_07dcc00(pPlayer));
     const Unk_FireAnims* pAnims = (const Unk_FireAnims*)sub_04a0f10(pPlayer);
     UNK_AT(U32, pData, 0x114) = sub_04d1cb0(pPlayer);
-    UNK_AT(U32, pData, 0x118) = g_15f5110[0x98] && pAnims->m_0c != 0 ? pAnims->m_10 : pAnims->m_08;
+    // Q14: if/else with a store in each arm, so each arm loads its own value (a ?: selects the
+    // member address first).
+    if (g_15f5110[0x98] && pAnims->m_0c != 0)
+        UNK_AT(U32, pData, 0x118) = pAnims->m_10;
+    else
+        UNK_AT(U32, pData, 0x118) = pAnims->m_08;
 }
 
 // @func 0x004d1d60
@@ -992,7 +997,11 @@ bool Unk_14bb338::vf_110()
         return false;
     if (sub_06c1850(pWeapon))
         return vf_118();
-    return sub_07be4e0(Joypad(), sub_06c1730(pWeapon) ? 0x4f2051e6 : 0x85b15733, false);
+    // Q14: one call per button (the original tests sub_06c1730 before reading the joypad, and
+    // the two calls share one call site with the id as the only difference).
+    if (sub_06c1730(pWeapon))
+        return sub_07be4e0(Joypad(), 0x4f2051e6, false);
+    return sub_07be4e0(Joypad(), 0x85b15733, false);
 }
 
 // @func 0x004d3dd0

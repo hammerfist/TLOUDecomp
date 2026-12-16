@@ -42,13 +42,17 @@ public:
     virtual void vf_28();
     virtual void vf_30();   // 0x277990 (TU 311)
     virtual void vf_38(uint64_t unused, uint32_t skelId, uint32_t value) = 0;
+
+    // INFERRED base members: zeroed before the derived vptr store in the static initialiser [V 0x4837c8].
+    Unk_AnimObserverBase() : field_08(0), field_10(0) {}
+    uint64_t field_08;   // +0x008 [V] 0
+    uint64_t field_10;   // +0x010 [V] 0
 };
 
 class Unk_AnimUseLog : public Unk_AnimObserverBase
 {
 public:
     Unk_AnimUseLog()
-        : field_08(0), field_10(0)
     {
         m_size = 0;
         m_allocSize = 0x100;
@@ -59,8 +63,6 @@ public:
     virtual void vf_38(uint64_t unused, uint32_t skelId, uint32_t value);
     void sub_0483720();
 
-    uint64_t         field_08;          // +0x008 [V] 0
-    uint64_t         field_10;          // +0x010 [V] 0
     Unk_AnimUsePair  m_storage[0x100];  // +0x018 [V] inline storage of the list
     uint32_t         m_size;            // +0x818 [N 'm_size']
     uint32_t         m_allocSize;       // +0x81c [N 'm_allocSize']
@@ -80,16 +82,18 @@ void Unk_AnimUseLog::vf_38(uint64_t, uint32_t skelId, uint32_t value)
     const uint32_t nameId = sub_09d1470(skelId);
     if (nameId != 0x1003d654 && nameId != 0xb91c4ea3)
         return;
-    for (const Unk_AnimUsePair *it = m_pData, *end = m_pData + m_size; it != end; ++it)
+    Unk_AnimUsePair pair;
+    pair.m_nameId = nameId;
+    pair.m_value = value;
+    const Unk_AnimUsePair* end = m_pData + m_size;
+    for (const Unk_AnimUsePair* it = m_pData; it != end; ++it)
     {
-        if (it->m_nameId == nameId && it->m_value == value)
+        if (*it == pair)
             return;
     }
     RECON_ASSERTF(m_size < m_allocSize, "m_size < m_allocSize", LIST_ARRAY_H, "PushBack", 0xc4,
                   "ListArray: m_size(%u) met or exceeded m_allocSize(%u)", m_size, m_allocSize);
-    Unk_AnimUsePair& e = m_pData[m_size];
-    e.m_nameId = nameId;
-    e.m_value = value;
+    m_pData[m_size] = pair;
     m_size++;
     if (m_print)
         sub_0776d40(&g_1642b90, "Using old %s anim - %s\n", "", "");

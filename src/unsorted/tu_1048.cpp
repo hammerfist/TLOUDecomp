@@ -49,10 +49,10 @@ void sub_09ac890(const uint32_t *state, void *digest)
 // No recorded callers.
 uint32_t sub_09ac8c0(const void *buf, int32_t len)
 {
-    uint32_t state[4];
-    sub_09ac870(state);
-    sub_09ace20(state, buf, len);
-    return state[1] + state[0] + state[2] + state[3];
+    Unk_Key16 state;
+    sub_09ac870(state.w);
+    sub_09ace20(state.w, buf, len);
+    return state.w[0] + state.w[1] + state.w[2] + state.w[3];
 }
 
 // @func 0x009ac920
@@ -67,6 +67,7 @@ void sub_09ac920(const uint32_t *key, uint32_t *state)
 void sub_09ac940(const uint32_t *key, uint32_t seq, uint32_t *state)
 {
     *(Unk_Key16 *)state = *(const Unk_Key16 *)key;
-    sub_09ace20(state, &seq, 4);
+    uint32_t s = seq;
+    sub_09ace20(state, &s, 4);
     sub_09acbb0(state, state, 16);
 }

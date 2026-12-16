@@ -167,7 +167,7 @@ int32_t sub_0a4fef0(const Unk_LoadingHeap *self)
     int32_t pastStd = (int32_t)self->m_mainHeap.field_38 - g_1754d1c;
     if (pastStd <= 0)
         pastStd = 0;
-    return (g_1525a40 > 0 ? (int32_t)self->m_overflowHeap.field_38 : 0) + pastStd;
+    return (int32_t)((g_1525a40 > 0 ? self->m_overflowHeap.field_38 : 0) + pastStd);
 }
 
 // @func 0x00a4ff20
@@ -183,8 +183,7 @@ void *sub_0a4ff20(Unk_LoadingHeap *self)
                       "LoadingHeap::AllocDebug() - Out of memory in debug page heap, package won't load\n");
     }
     int32_t used = (int32_t)self->m_debugHeap.field_38;
-    if (used > g_1754d24)
-        used = g_1754d24;
+    used = used < g_1754d24 ? used : g_1754d24;
     if (used > self->field_fc)
         self->field_fc = used;
     Unlock(&g_1754d30.m);
@@ -205,14 +204,14 @@ int32_t sub_0a50000(const Unk_LoadingHeap *self)
 void sub_0a50020(Unk_LoadingHeap *self, void *p)
 {
     Lock(&g_1754d30.m, 0xffffffff);
-    FixedSizeHeap *pHeap;
+    // Q14: one Free call per branch; a selected heap pointer compiles to a cmov instead of the
+    // image's branches to a shared call.
     if (self->field_f0 && g_1525a40 > 0 && self->m_overflowHeap.sub_0c64cd0(p))
-        pHeap = &self->m_overflowHeap;
+        self->m_overflowHeap.Free(p);
     else if (self->m_debugHeap.sub_0c64cd0(p))
-        pHeap = &self->m_debugHeap;
+        self->m_debugHeap.Free(p);
     else
-        pHeap = &self->m_mainHeap;
-    pHeap->Free(p);
+        self->m_mainHeap.Free(p);
     Unlock(&g_1754d30.m);
 }
 
@@ -249,7 +248,7 @@ int32_t sub_0a50130(const Unk_LoadingHeap *self)
 // Overflow capacity: extra pages plus the overflow heap's pages.
 int32_t sub_0a50140(const Unk_LoadingHeap *self)
 {
-    return (g_1525a40 > 0 ? (int32_t)self->m_overflowHeap.m_numElements : 0) + g_1754d20;
+    return (int32_t)((g_1525a40 > 0 ? self->m_overflowHeap.m_numElements : 0) + g_1754d20);
 }
 
 // @func 0x00a50160
@@ -363,11 +362,22 @@ struct Unk_LoadingHeapBarCtx
 };
 
 // INFERRED: a colour type with a non-constexpr constructor (the static below
-// is initialised under a guard).
+// is initialised under a guard).  The page visitor builds its table with one
+// byte store per component (0xa503fe..0xa50428), hence the byte constructor.
 struct Unk_LoadingHeapColor
 {
-    uint32_t m_value;
+    union {
+        uint8_t  m_bytes[4];
+        uint32_t m_value;
+    };
     Unk_LoadingHeapColor(uint32_t v) : m_value(v) {}
+    Unk_LoadingHeapColor(uint8_t b0, uint8_t b1, uint8_t b2, uint8_t b3)
+    {
+        m_bytes[0] = b0;
+        m_bytes[1] = b1;
+        m_bytes[2] = b2;
+        m_bytes[3] = b3;
+    }
 };
 
 // @func 0x00a503d0
@@ -378,10 +388,12 @@ static void sub_0a503d0(void *pPage, void *pUserData, bool isFree)
     Unk_LoadingHeapBarCtx *ctx = (Unk_LoadingHeapBarCtx *)pUserData;
     int32_t x = (ctx->field_1c - ctx->field_14) * (int32_t)ctx->field_0c / ctx->field_08;
     if (!isFree) {
-        uint32_t colors[3] = { 0xffff00ff, 0xffff50ff, 0xffffa0ff };
+        Unk_LoadingHeapColor colors[3] = { Unk_LoadingHeapColor(0xff, 0x00, 0xff, 0xff),
+                                           Unk_LoadingHeapColor(0xff, 0x50, 0xff, 0xff),
+                                           Unk_LoadingHeapColor(0xff, 0xa0, 0xff, 0xff) };
         if (ctx->field_00 != NULL) {
             x += ctx->field_14;
-            sub_0ac50e0(ctx->field_00, colors[ctx->field_0c % 3], (float)x, (float)ctx->field_18,
+            sub_0ac50e0(ctx->field_00, colors[ctx->field_0c % 3].m_value, (float)x, (float)ctx->field_18,
                         (float)(ctx->field_10 + x), (float)ctx->field_20);
         }
     }

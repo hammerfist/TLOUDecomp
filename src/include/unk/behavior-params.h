@@ -251,7 +251,7 @@ public:
     class Idle : public Unk_BehaviorFsmState
     {
     public:
-        Idle(const Unk_FsmStateDesc* pDesc) : Unk_BehaviorFsmState(pDesc) {}
+        Idle(const Unk_FsmStateDesc* pDesc) { m_pDesc = pDesc; }
         virtual ~Idle();
         virtual void OnEnter();
         virtual bool vf_30();
@@ -262,7 +262,7 @@ public:
     class Move : public Unk_BehaviorFsmState
     {
     public:
-        Move(const Unk_FsmStateDesc* pDesc) : Unk_BehaviorFsmState(pDesc) {}
+        Move(const Unk_FsmStateDesc* pDesc) { m_pDesc = pDesc; }
         virtual ~Move();
         virtual void OnEnter();
         virtual void OnExit();
@@ -385,7 +385,7 @@ public:
     class MovingTo : public Unk_BehaviorFsmState
     {
     public:
-        MovingTo(const Unk_FsmStateDesc* pDesc) : Unk_BehaviorFsmState(pDesc) {}
+        MovingTo(const Unk_FsmStateDesc* pDesc) { m_pDesc = pDesc; }
         virtual ~MovingTo();
         virtual void OnEnter();     // 0x122a50
         virtual bool vf_30();       // 0x122ab0
@@ -395,7 +395,7 @@ public:
     class Using : public Unk_BehaviorFsmState
     {
     public:
-        Using(const Unk_FsmStateDesc* pDesc) : Unk_BehaviorFsmState(pDesc) {}
+        Using(const Unk_FsmStateDesc* pDesc) { m_pDesc = pDesc; }
         virtual ~Using();
         virtual void OnEnter();     // 0x122ba0
         virtual void OnExit();      // 0x122c40
@@ -406,7 +406,7 @@ public:
     class ExitCap : public Unk_BehaviorFsmState
     {
     public:
-        ExitCap(const Unk_FsmStateDesc* pDesc) : Unk_BehaviorFsmState(pDesc) {}
+        ExitCap(const Unk_FsmStateDesc* pDesc) { m_pDesc = pDesc; }
         virtual ~ExitCap();
         virtual void OnEnter();     // 0x122e30
         virtual bool vf_30();       // 0x122ed0
@@ -416,7 +416,7 @@ public:
     class Exit : public Unk_BehaviorFsmState
     {
     public:
-        Exit(const Unk_FsmStateDesc* pDesc) : Unk_BehaviorFsmState(pDesc) {}
+        Exit(const Unk_FsmStateDesc* pDesc) { m_pDesc = pDesc; }
         virtual ~Exit();
         virtual void OnEnter();     // 0x122f30 empty
         virtual bool vf_30();       // 0x122f40
@@ -476,7 +476,7 @@ public:
     class WaitingForNotBusy : public Unk_BehaviorFsmState
     {
     public:
-        WaitingForNotBusy(const Unk_FsmStateDesc* pDesc) : Unk_BehaviorFsmState(pDesc) {}
+        WaitingForNotBusy(const Unk_FsmStateDesc* pDesc) { m_pDesc = pDesc; }
         virtual ~WaitingForNotBusy();
         virtual void OnEnter();     // 0x128e00 empty
         virtual bool vf_30();       // 0x128e10
@@ -486,7 +486,7 @@ public:
     class WaitingToPlayInPlace : public Unk_BehaviorFsmState
     {
     public:
-        WaitingToPlayInPlace(const Unk_FsmStateDesc* pDesc) : Unk_BehaviorFsmState(pDesc) {}
+        WaitingToPlayInPlace(const Unk_FsmStateDesc* pDesc) { m_pDesc = pDesc; }
         virtual ~WaitingToPlayInPlace();
         virtual void OnEnter();     // 0x128e90 empty
         virtual bool vf_30();       // 0x128ea0
@@ -496,7 +496,7 @@ public:
     class MovingTo : public Unk_BehaviorFsmState
     {
     public:
-        MovingTo(const Unk_FsmStateDesc* pDesc) : Unk_BehaviorFsmState(pDesc), field_1c(0) {}
+        MovingTo(const Unk_FsmStateDesc* pDesc) : field_1c(0) { m_pDesc = pDesc; }
         virtual ~MovingTo();
         virtual void OnEnter();     // 0x128f70
         virtual bool vf_30();       // 0x128f90
@@ -508,7 +508,7 @@ public:
     class WaitingForMultiCapSynchronousPlay : public Unk_BehaviorFsmState
     {
     public:
-        WaitingForMultiCapSynchronousPlay(const Unk_FsmStateDesc* pDesc) : Unk_BehaviorFsmState(pDesc) {}
+        WaitingForMultiCapSynchronousPlay(const Unk_FsmStateDesc* pDesc) { m_pDesc = pDesc; }
         virtual ~WaitingForMultiCapSynchronousPlay();
         virtual void OnEnter();     // 0x1290a0
         virtual void OnExit();      // 0x129100
@@ -519,7 +519,7 @@ public:
     class Using : public Unk_BehaviorFsmState
     {
     public:
-        Using(const Unk_FsmStateDesc* pDesc) : Unk_BehaviorFsmState(pDesc) {}
+        Using(const Unk_FsmStateDesc* pDesc) { m_pDesc = pDesc; }
         virtual ~Using();
         virtual void OnEnter();     // 0x1291e0 empty
         virtual void OnExit();      // 0x1291f0
@@ -530,7 +530,7 @@ public:
     class Exit : public Unk_BehaviorFsmState
     {
     public:
-        Exit(const Unk_FsmStateDesc* pDesc) : Unk_BehaviorFsmState(pDesc) {}
+        Exit(const Unk_FsmStateDesc* pDesc) { m_pDesc = pDesc; }
         virtual ~Exit();
         virtual void OnEnter();     // 0x129420 empty
         virtual bool vf_30();       // 0x129430

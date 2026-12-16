@@ -25,7 +25,7 @@ public:
     virtual void vf_c8(Unk_Npc*);
     virtual bool vf_d0(Unk_Npc*);
     virtual bool vf_d8(Unk_Npc*);
-    virtual bool vf_e0(Unk_Npc*);
+    virtual bool vf_e0();   // no argument: vf_e8 forwards none (the slot load folds into its tail jump) [V 0x1109a3]
     virtual bool vf_e8(Unk_Npc*);
     virtual Unk_Vec4 vf_f0(Unk_Npc*);
     bool sub_0110ac0(Unk_Npc*);
@@ -43,7 +43,7 @@ Unk_1481db0::Unk_1481db0(U32 id) : Behavior(id),flags(0),index(0) {}
 const char* Unk_1481db0::vf_68() { return vf_b8(); }
 
 // @func 0x001109a0
-bool Unk_1481db0::vf_e8(Unk_Npc* n) { return vf_e0(n); }
+bool Unk_1481db0::vf_e8(Unk_Npc*) { return vf_e0(); }
 
 // @func 0x001109b0
 Unk_Vec4 Unk_1481db0::vf_f0(Unk_Npc* n)
@@ -74,10 +74,11 @@ void Unk_1481db0::vf_60(Unk_Npc* n)
 bool Unk_1481db0::sub_0110ac0(Unk_Npc* n)
 {
     auto c=slot<void*>(at<void*>(n,0x610),0x40);
-    if (!(flags&3)) return false;
+    U8 start=flags&3;   // read once: both tests use the same value [V 0x110ae1]
+    if (!(start&3)) return false;
     auto nav=(Unk_NavCharacter*)n;
     auto current=sub_08682a0(nav);
-    if (!(flags&1)) index=current;
+    if (!(start&1)) index=current;
     else if (current!=index || slot<bool>(slot<void*>(at<void*>(n,0x610),0x60),0x60)) {
         if (sub_086a2e0(nav)!=index) sub_086a1d0((Character*)n,index,-1);
     } else {
@@ -156,4 +157,4 @@ bool Unk_1481db0::vf_d0(Unk_Npc*) { return false; }
 bool Unk_1481db0::vf_d8(Unk_Npc*) { return false; }
 
 // @func 0x00110d30
-bool Unk_1481db0::vf_e0(Unk_Npc*) { return false; }
+bool Unk_1481db0::vf_e0() { return false; }

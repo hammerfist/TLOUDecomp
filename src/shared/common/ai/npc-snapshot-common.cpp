@@ -42,7 +42,9 @@ void threats7(AiThreatGroup* group,U8* s) {
     U8& count=s[0x650];
     U8& unique=s[0x651];
     U8& characters=s[0x652];
-    count=unique=characters=0;
+    count=0;
+    unique=0;
+    characters=0;
     for(U32 i=0;i<(U32)group->sub_01ffbd0();i++) {
         auto e=group->GetThreat(i);
         if(!e || !sub_020aed0(e) || !(field7<U8>(e,0x1fd)&1)) continue;

@@ -1243,4 +1243,7 @@ static void RegisterTypes()
     sub_001b9a0(&g_160e5c0, kName, "NetMove", ProjectileProcess::NetMove::StateFactory,
                 StringToStringId("NetMove", true), 6);
 }
-static struct Unk_Init661 { Unk_Init661() { RegisterTypes(); } } s_init661;
+// Q14: internal linkage, so the constructor is inlined into the static initialiser.
+namespace {
+struct Unk_Init661 { Unk_Init661() { RegisterTypes(); } } s_init661;
+}  // namespace

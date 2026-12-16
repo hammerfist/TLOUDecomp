@@ -31,10 +31,15 @@ void SpawnerJob(uint64_t arg)
 
     Unk_JobHandle* const pCounter = sub_0c6a5e0("", 0, "", (I64)pData->field_08);
 
-    Unk_JobHandle* savedCounters[pData->field_08];     // VLA (alloca of count * 8)
+    // Stack array: alloca of count * 8 plus 8 bytes, start aligned up to 8 [V 0xc68860..0xc6888e].
+    Unk_JobHandle** const savedCounters = (Unk_JobHandle**)
+        (((uintptr_t)__builtin_alloca(pData->field_08 * sizeof(Unk_JobHandle*) + 8) + 7) & ~(uintptr_t)7);
     I64 numSaved = 0;
 
-    I64 threshold = (I64)pCounter->field_20 + (I64)pData->m_jobsPerBatch;
+    // The counter value is shared with other workers (decremented atomically below); the read
+    // is not sunk past the loop guard [V 0xc68872].
+    // Q14: relaxed atomic load; only the codegen shows the read is atomic (value semantics unchanged).
+    I64 threshold = (I64)__atomic_load_n(&pCounter->field_20, __ATOMIC_RELAXED) + (I64)pData->m_jobsPerBatch;
     U64 done = 0;
     while (done < pData->field_08)
     {
@@ -44,11 +49,9 @@ void SpawnerJob(uint64_t arg)
         for (I64 j = 0; j < n; ++j)
         {
             Unk_JobDesc* const pDecl = &pData->field_00[done + j];
-            savedCounters[numSaved + j] = (Unk_JobHandle*)pDecl->field_10[0];
+            savedCounters[numSaved++] = (Unk_JobHandle*)pDecl->field_10[0];
             pDecl->field_10[0] = (uint64_t)pCounter;
         }
-        if (n > 0)
-            numSaved += n;
 
         Unk_JobArray* const pArray = sub_0c6aa30((U64)n, 3, 0x3f);
         sub_0c6abd0(pArray, &pData->field_00[done], (U64)n);

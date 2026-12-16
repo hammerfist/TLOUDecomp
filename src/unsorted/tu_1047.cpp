@@ -31,8 +31,8 @@ int sub_09abfe0() {
     if (g_16fa8f8.data) {
         memset(g_16fa8f8.data,0,g_16fa8f8.size);
         free(g_16fa8f8.data);
-        g_16fa8f8={};
     }
+    g_16fa8f8={};   // cleared even when nothing was allocated [V 0x9ac008]
     return 0;
 }
 
@@ -42,9 +42,9 @@ int sub_09ac020(void* key) {
     struct { uint64_t first; void* rest; } pair={*(uint64_t*)key,(char*)key+8};
     return sub_0ce4a00(3,&pair);
 }
+// The context is a temporary: its stack slot is reused by later locals [V 0x9ac18d/0x9ac1b5, both rsp+0x20].
 struct BlockScope {
-    Unk_AllocContext ctx;
-    BlockScope():ctx{20} { PushAllocator(&ctx,"",0,""); }
+    BlockScope() { Unk_AllocContext ctx={20}; PushAllocator(&ctx,"",0,""); }
     ~BlockScope() { PopAllocator(); }
 };
 
@@ -67,24 +67,29 @@ int sub_09ac100() {
 // @func 0x009ac160
 int sub_09ac160(const void* input,size_t n,void* output,size_t* written) {
     BlockScope scope;
+    size_t extra;   // Q14: declared first so its slot sits above src (rsp+0x60 vs +0x50)
     Unk_Block1047 src={(void*)input,n};
     Unk_Params1047 params={6};
-    size_t extra=0;
+    extra=0;
     sub_0ce1df0(&g_16fa908,&src,&params,&extra);
-    Unk_Block1047 buf={new char[src.size+extra],src.size+extra};
-    memcpy(buf.data,src.data,src.size);
-    sub_0ce20b0(&g_16fa908,&buf,&params,src.size);
+    size_t size=src.size;   // Q14: read once after sub_0ce1df0, kept in rbx for both uses
+    Unk_Block1047 buf;
+    buf.size=extra+size;   // stored before the allocation [V 0x9ac200]
+    buf.data=new char[buf.size];
+    memcpy(buf.data,src.data,size);
+    sub_0ce20b0(&g_16fa908,&buf,&params,size);
     int status=sub_0ce3500(&g_16fa908,&buf,&params);
     *written=buf.size;
-    memcpy(output,buf.data,buf.size);
-    if (buf.data) sub_0c81070(buf.data);
+    char* data=(char*)buf.data;   // Q14: read once for the copy and the free (rbx)
+    memcpy(output,data,buf.size);
+    if (data) sub_0c81070(data);
     return status;
 }
 
 // @func 0x009ac290
 int sub_09ac290(const void* input,size_t n,void* output,size_t* written) {
+    Unk_Params1047 params={6};   // Q14: declared before buf so buf takes the lower slot (rsp+0x10)
     Unk_Block1047 buf={(void*)input,n};
-    Unk_Params1047 params={6};
     int status=sub_0ce3f00(&g_16fa908,&buf,&params);
     *written=buf.size;
     memcpy(output,buf.data,buf.size);
@@ -102,9 +107,11 @@ void Unk_9ac3a0::sub_09ac3a0() { sub_09ac020(data); }
 
 // @func 0x009ac3f0
 void sub_09ac3f0(void* key,const void* input,size_t n,void* output,uint32_t* written) {
-    uint8_t copy[16];
-    memcpy(copy,key,sizeof copy);
-    sub_09ac070(copy);
+    // First word of the key, then a pointer to the rest (as sub_09ac020) [V 0x9ac401/0x9ac426].
+    struct { uint64_t first; void* rest; } pair;
+    pair.rest=(char*)key+8;   // Q14: rest before first, the original's store order
+    pair.first=*(uint64_t*)key;
+    sub_09ac070(&pair);
     size_t size;
     sub_09ac160(input,n,output,&size);
     *written=size;
@@ -113,9 +120,11 @@ void sub_09ac3f0(void* key,const void* input,size_t n,void* output,uint32_t* wri
 
 // @func 0x009ac500
 void sub_09ac500(void* key,const void* input,size_t n,void* output,uint32_t* written) {
-    uint8_t copy[16];
-    memcpy(copy,key,sizeof copy);
-    sub_09ac070(copy);
+    // First word of the key, then a pointer to the rest (as sub_09ac020) [V 0x9ac401/0x9ac426].
+    struct { uint64_t first; void* rest; } pair;
+    pair.rest=(char*)key+8;   // Q14: rest before first, the original's store order
+    pair.first=*(uint64_t*)key;
+    sub_09ac070(&pair);
     size_t size;
     sub_09ac290(input,n,output,&size);
     *written=size;

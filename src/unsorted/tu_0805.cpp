@@ -183,4 +183,7 @@ static void RegisterTypes()
     sub_001b9a0(&g_1645ae8, kName, "Active", NdRigidBodyObject::Active::StateFactory,
                 StringToStringId("Active", true), 6);
 }
-static struct Unk_Init805 { Unk_Init805() { RegisterTypes(); } } s_init805;
+// Q14: internal linkage, so the constructor is inlined into the static initialiser.
+namespace {
+struct Unk_Init805 { Unk_Init805() { RegisterTypes(); } } s_init805;
+}  // namespace

@@ -96,6 +96,13 @@ static inline Unk_NavPoly* GetPoly(const Unk_NavMesh* pMesh, U32 i)
     return &pMesh->m_pPolys[i];
 }
 
+// Inlined nav-mesh.h accessor.
+static inline const Unk_NavMesh::Unk_NavMeshLink* GetLink(const Unk_NavMesh* pMesh, U32 i)
+{
+    RECON_ASSERT(i < pMesh->m_linkCount, "i < m_linkCount", NAV_MESH_H, "GetLink", 0x125);
+    return &pMesh->m_links[i];
+}
+
 // Lane-wise |v| <= lim on x, y and z.
 static inline bool AllLe3(__m128 v, __m128 lim)
 {
@@ -281,9 +288,7 @@ Unk_NavPoly* sub_089a590(Unk_NavMeshMgr* pMgr, const Unk_NavPoly* pPoly)
     Unk_NavMesh* pMesh = sub_08990d0(&hMesh);
     if (!pMesh)
         return NULL;
-    U32 iLink = pPoly->m_iLink;
-    RECON_ASSERT(iLink < pMesh->m_linkCount, "i < m_linkCount", NAV_MESH_H, "GetLink", 0x125);
-    const Unk_NavMesh::Unk_NavMeshLink* pLink = &pMesh->m_links[iLink];
+    const Unk_NavMesh::Unk_NavMeshLink* pLink = GetLink(pMesh, pPoly->m_iLink);
     Unk_NavMeshHandle hOther = pLink->m_hMesh;
     Unk_NavMesh* pOther = sub_08990d0(&hOther);
     if (!pOther)

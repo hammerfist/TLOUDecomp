@@ -48,21 +48,31 @@ static_assert(offsetof(Unk_14bf908, choice) == 0x20, "selected jump");
 Unk_JumpChoice564* sub_057ece0(Unk_14bf908*, Unk_JumpController*, const Unk_Vec4*, bool);
 bool sub_057edd0(Unk_14bf908*, Unk_JumpController*, const Unk_Vec4*, bool, float);
 
+// Common part of the edge-search visitors (+0x08 player index, +0x0c edge collection enabled).
+// [V 0x57ecef, 0x57edea] the original stores 'enabled' before the visitor's own vtable pointer,
+// so it is set by a base-class constructor.  [I] whether that base has its own virtuals.
+struct Unk_JumpVisitorBase564
+{
+    uint32_t playerIndex;
+    bool enabled;
+
+    Unk_JumpVisitorBase564() : enabled(true) {}
+};
+
 // Stack visitor at 0x14bfa80. First slot shared with TU 572.
-struct Selector564
+struct Selector564 : Unk_JumpVisitorBase564
 {
     virtual float vf_00();
     virtual void visit(Character*, const Unk_Vec4*, const Unk_Vec4*, const void*);
     virtual bool accepts(Unk_JumpChoice564*);
 
-    uint32_t playerIndex;
-    bool enabled;
     Unk_JumpController* controller;
     Unk_14bf908* jump;
     bool flag;
     Unk_JumpChoice564* result;
 
     Selector564(Unk_JumpController* c, Unk_14bf908* j, bool f)
-        : enabled(true), controller(c), jump(j), flag(f), result(NULL) {}
+        : controller(c), jump(j), flag(f), result(NULL) {}
 };
 static_assert(offsetof(Selector564, result) == 0x28, "visitor result");
+static_assert(offsetof(Selector564, enabled) == 0x0c, "visitor enabled flag");

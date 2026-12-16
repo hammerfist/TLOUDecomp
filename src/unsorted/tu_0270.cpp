@@ -6,6 +6,7 @@ using namespace Unk_SkillDetail;
 
 class PickupFirearmSkill;
 struct Unk_243930 {
+    Unk_243930() : pos(_mm_setzero_ps()),limit(_mm_setzero_ps()),best(nullptr),distance(_mm_set1_ps(__FLT_MAX__)) {}
     Unk_Npc* npc;
     Unk_Vec4 pos,limit;
     Process* best;
@@ -35,7 +36,7 @@ public:
 // Vtable 0x1496fb8
 class Unk_1496fb8 : public Unk_SkillState {
 public:
-    Unk_1496fb8(const Unk_SkillStateDesc* d) : Unk_SkillState(d) {}
+    Unk_1496fb8(const Unk_SkillStateDesc* d) { m_pDesc = d; }
     ~Unk_1496fb8() override;
     void OnEnter() override;
     void OnExit() override;
@@ -45,7 +46,7 @@ public:
 // Vtable 0x1497000
 class Unk_1497000 : public Unk_SkillState {
 public:
-    Unk_1497000(const Unk_SkillStateDesc* d) : Unk_SkillState(d) {}
+    Unk_1497000(const Unk_SkillStateDesc* d) { m_pDesc = d; }
     ~Unk_1497000() override;
     void OnEnter() override;
     void OnExit() override {}
@@ -55,7 +56,7 @@ public:
 // Vtable 0x1497048
 class Unk_1497048 : public Unk_SkillState {
 public:
-    Unk_1497048(const Unk_SkillStateDesc* d) : Unk_SkillState(d) {}
+    Unk_1497048(const Unk_SkillStateDesc* d) { m_pDesc = d; }
     ~Unk_1497048() override;
     void OnEnter() override {}
     void OnExit() override {}
@@ -82,8 +83,11 @@ void PickupFirearmSkill::OnEnter(Unk_Npc* n)
 {
     exitRequested=false;
     if (auto p=sub_0243790(this,n,15.f)) {
-        rec=p->m_pHandle;
-        id=p->field_8c;
+        // Q14: the handle (record, id) is read whole before it is stored, as the original loads both first.
+        Unk_ProcessHandleRec* pRec=p->m_pHandle;
+        U32 handleId=p->field_8c;
+        rec=pRec;
+        id=handleId;
         transition(this,g_15875a8);
     } else transition(this,g_15875d8);
 }
@@ -93,10 +97,8 @@ Process* sub_0243790(PickupFirearmSkill*,Unk_Npc* n,float radius)
 {
     Unk_243930 query;
     query.npc=n;
-    query.pos=at<BoundFrame>(n,0xd0).GetLocatorWs().m_pos;
+    query.pos=position(n);
     query.limit.m=_mm_set1_ps(radius);
-    query.best=nullptr;
-    query.distance.m=_mm_set1_ps(__FLT_MAX__);
     sub_0a7a750(&g_1769bb0,g_1769bb0.field_c0,sub_0243930,&query);
     return query.best;
 }
@@ -134,13 +136,14 @@ bool sub_0243930(Process* p,void* context)
 {
     auto& query=*(Unk_243930*)context;
     if (!p) return true;
+    Unk_Vec4 pos(_mm_setzero_ps());
     if (sub_0bebb00(at<void*>(p,0x38),0xc45de637)) {
         if (!sub_0a7f180(p,0xff44a856) || !sub_06c1070(p) || !slot<U32>(p,0x6b8)) return true;
     } else {
         if (at<U32>(p,0x30)!=0x262e333b || (at<U8>(p,0x425)&1)) return true;
         if (!sub_06bf260(at<U32>(p,0x500))) return true;
     }
-    auto pos=at<BoundFrame>(p,0xd0).GetLocatorWs().m_pos;
+    pos=position(p);
     auto delta=pos.m-query.pos.m;
     auto sq=delta*delta;
     auto distance=UnkV_SafeSqrt(UnkV_Splat0(sq)+UnkV_Splat2(sq));
@@ -189,10 +192,10 @@ Unk_1496fb8::~Unk_1496fb8() {}
 // @func 0x00243c50
 void Unk_1496fb8::OnEnter()
 {
+    auto n=GetNpc();
     auto target=resolve(m_pOwner,0x80);
     if (!target) return;
-    auto n=GetNpc();
-    auto pos=at<BoundFrame>(target,0xd0).GetLocatorWs().m_pos;
+    auto pos=position(target);
     if (!sub_08681a0(chr(n))->sub_089f9c0(pos,&pos,1)) return;
     runner(n)->sub_010df00(n);
     BehaviorMoveTo::Params params(0);

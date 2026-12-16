@@ -41,12 +41,17 @@ float sub_0566470(void* turn, Character* player, int mode, float target, float o
     void* state = sub_04a0d90(player);
     if ((!state || !field<int>(state,0x18)) && fabsf(angle-next)/GetProcessDeltaTime() > limit) {
         float from = wrapDegrees(angle);
-        float delta = wrapDegrees(target)-from;
-        if (delta >= 180) delta -= 360;
-        else if (delta <= -180) delta += 360;
-        float step = __builtin_fmaxf(0,GetProcessDeltaTime()*limit);
-        next = wrapDegrees(from+(delta < 0 ? __builtin_fmaxf(-step,delta) : __builtin_fminf(step,delta)));
-        velocity = (velocity < 0 ? -1 : velocity == 0 ? 0 : 1)*limit;
+        float to = wrapDegrees(target);
+        float step = GetProcessDeltaTime()*limit;
+        step = step > 0 ? step : 0;
+        float d = to-from;
+        float near;   // from, moved to within half a turn of to [V 0x5665ba..0x566600]
+        if (d >= 180) near = to+(360-d);
+        else if (d <= -180) near = to-(d+360);
+        else near = to-d;
+        float delta = to-near;
+        next = wrapDegrees(from+(delta < 0 ? (delta > -step ? delta : -step) : (delta < step ? delta : step)));
+        velocity = (velocity < 0.f ? -1.f : velocity == 0.f ? 0.f : 1.f)*limit;
     }
     state = sub_04a0d90(player);
     if (state && field<int>(state,0x14)) {
@@ -61,14 +66,18 @@ float sub_0566470(void* turn, Character* player, int mode, float target, float o
 bool sub_0566720(void*, Character* player)
 {
     void* state = sub_04a0d90(player);
-    return state && field<int>(state,0x18);
+    if (state && field<int>(state,0x18))
+        return true;
+    return false;
 }
 
 // @func 0x00566740
 bool sub_0566740(void*, Character* player)
 {
     void* state = sub_04a0d90(player);
-    return state && field<int>(state,0x14);
+    if (state && field<int>(state,0x14))
+        return true;
+    return false;
 }
 
 // @func 0x00566760
@@ -103,14 +112,16 @@ void sub_0566870(void* turn, Character* player)
 
 struct Unk_Visitor553 {
     const Unk_PlayerStateInfo* fallback;
-    U8 found;
+    bool found;   // returned without normalisation [V 0x56694c]
 };
 bool sub_0566960(Unk_AnimStateInstance*, Unk_AnimStateLayer*, void*);
 
 // @func 0x00566910
 bool sub_0566910(void*, Character* player)
 {
-    Unk_Visitor553 ctx = { sub_04a0d80(), false };
+    Unk_Visitor553 ctx;
+    ctx.found = false;   // stored before the call [V 0x56691c]
+    ctx.fallback = sub_04a0d80();
     sub_09fe630(sub_09fad80(control(player)),sub_0566960,&ctx);
     return ctx.found;
 }

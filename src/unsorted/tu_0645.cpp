@@ -14,7 +14,8 @@ void* sub_06652d0()
     at<bool>(p,8)=false;
     at<void*>(p,16)=nullptr;
     at<float>(p,0x18)=1;
-    at<bool>(p,0x1c)=at<bool>(p,0x50)=false;
+    at<bool>(p,0x1c)=false;   // Q14: two statements; a chained assignment stores +0x50 first
+    at<bool>(p,0x50)=false;
     return p;
 }
 
@@ -42,14 +43,18 @@ void sub_0665340(void* p,I64 delta,uintptr_t lo,uintptr_t hi)
 void sub_0665360(void* p)
 {
     bool valid=at<U8>(p,0x1c)!=0;
-    auto& dir=at<Unk_Vec4>(p,0x40);
-    at<bool>(p,0x1c)=at<bool>(p,0x50)=false;
+    const Unk_Vec4 dir=at<Unk_Vec4>(p,0x40);   // read before the flags are cleared [V 0x665377]
+    at<bool>(p,0x1c)=false;
+    at<bool>(p,0x50)=false;
     if (!at<U8>(p,8)) return;
     auto loc=at<BoundFrame>(at<void*>(p,16),0xd0).GetLocatorWs();
-    auto near=sub_0671010(&loc.m_pos,false);
-    if (!near.spline) return;
-    auto param=sub_0786e20(near.spline,near.param);
-    auto v=sub_0786720(near.spline,param.m_segment,param.m_t).m;
+    // Q14: the image passes a fresh copy of the position [V 0x6653bc].
+    const Unk_Vec4 pos=loc.m_pos;
+    auto near=sub_0671010(&pos,false);
+    const auto spline=near.spline;
+    if (!spline) return;
+    auto param=sub_0786e20(spline,near.param);
+    auto v=sub_0786720(spline,param.m_segment,param.m_t).m;
     Unk_Vec4 tangent=UnkV_NormalizeOr(v,UnkV_Dot3(v,v),_mm_setr_ps(1,0,0,0));
     if (valid) {
         auto a=_mm_blend_ps(dir.m,_mm_setzero_ps(),8);
@@ -57,9 +62,11 @@ void sub_0665360(void* p)
         at<Unk_Vec4>(p,0x60)=sub_0cd1ad0(a,b);
         at<bool>(p,0x50)=true;
     }
+    // Q14: the frame is computed first and stored +0x20, +0x30, +0x40 after the call [V 0x66550e].
+    const Unk_Vec4 frame=sub_0c6e230(tangent,_mm_setr_ps(0,1,0,0),true);
     at<Unk_Vec4>(p,0x20)=loc.m_pos;
-    at<Unk_Vec4>(p,0x30)=sub_0c6e230(tangent,_mm_setr_ps(0,1,0,0),true);
-    dir=tangent;
+    at<Unk_Vec4>(p,0x30)=frame;
+    at<Unk_Vec4>(p,0x40)=tangent;
     at<bool>(p,0x1c)=true;
 }
 
@@ -75,8 +82,8 @@ Unk_Vec4 sub_0665540(void* p,const Unk_Vec4& input,float* reverse)
     auto d=UnkV_Splat3(q)*c+cycle(cycle(q*cross)-q*cycle(c));
     auto v=input.m+(d+d);
     float z=_mm_cvtss_f32(UnkV_Splat2(v));
-    auto result=rotate(q,_mm_setr_ps(_mm_cvtss_f32(v),0,z<0 ? 0 : z,0));
-    if (reverse) *reverse=z>0 ? 0 : -z;
+    auto result=rotate(q,_mm_setr_ps(_mm_cvtss_f32(v),0,0.0f>z ? 0.0f : z,0));
+    if (reverse) *reverse=0.0f>-z ? 0.0f : -z;   // maxss(0, -z) [V 0x66562a]
     return result;
 }
 

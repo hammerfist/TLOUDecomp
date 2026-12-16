@@ -137,7 +137,7 @@ struct Ndgi_PixelShader          // [V 0xb2aee0]
 {
     Ndgi_GnmShader* m_shader;    // +0x00
     uint32_t        m_allocContext;   // +0x08
-    uint8_t         pad_0c[1];
+    bool            m_0c;        // +0x0c shadow shader without bit 0x40 [V 0xb2b040 returns it as bool]
     uint8_t         m_0d[1];     // +0x0d [V sub_0b2af80 returns its address] (size UNRESOLVED)
 };
 
@@ -154,31 +154,45 @@ static inline bool Ndgi_UsageTypesOk(const Ndgi_GnmShader* s, uint64_t first)
         return true;
     const uint64_t n = w >> 24;
     for (uint64_t i = first; ; ++i) {
-        const uint8_t t = ((const uint8_t*)s)[i * 4];
-        if (t != 7 && t != 4)
+        switch (((const uint8_t*)s)[i * 4]) {
+        case 7:
+        case 4:
+            break;
+        default:
             return false;
+        }
         if (!(i - (first - 2) < n))
             return true;
     }
 }
 
+struct Ndgi_UsageEntry           // 4-byte usage entry [V 0xb2ab00]
+{
+    uint8_t m_type;              // +0x00
+    uint8_t pad_01[2];
+    uint8_t m_3;                 // +0x03
+};
+
 // The 4th byte of the first usage entry of type 10 at `offset`, 0 if none [V 0xb2ab00, 0xb2b000].
-static inline uint8_t Ndgi_FindUsage10(const Ndgi_GnmShader* s, uint32_t offset)
+static inline uint32_t Ndgi_FindUsage10(const Ndgi_GnmShader* s, uint32_t offset)
 {
     const uint32_t w = s->m_word0;
     if (w < 0x1000000)
         return 0;
     const uint32_t n = w >> 24;
-    for (uint32_t i = 0; i < n; ++i)
-        if (((const uint8_t*)s)[offset + i * 4] == 10)
-            return ((const uint8_t*)s)[offset + i * 4 + 3];
-    return 0;
+    const Ndgi_UsageEntry* u = (const Ndgi_UsageEntry*)((const uint8_t*)s + offset);
+    uint32_t i = 0;
+    while (u[i].m_type != 10) {
+        if (++i >= n)
+            return 0;
+    }
+    return u[i].m_3;
 }
 
 static inline bool Ndgi_HeaderFlag(const Ndgi_GnmShader* s)
 {
     const uint32_t w = s->m_word0;
-    return ((w & 0x800000) >> 23) | (w < 0x1000000);
+    return (w & 0x800000) != 0 || (w >> 24) == 0;
 }
 
 
@@ -398,6 +412,8 @@ bool sub_0b283e0(uint32_t filter, uint32_t* pA, uint32_t* pB, uint32_t* pC, bool
 // @func 0x00b284f0
 uint32_t sub_0b284f0(int32_t index)
 {
+    if (!((uint32_t)index < 0x11))
+        RECON_TRAP();   // assertion without a handler call: bare trap [V 0xb28503]
     if ((uint32_t)index < 0x11)
         return k1177340[index];
     return 4;
@@ -406,14 +422,23 @@ uint32_t sub_0b284f0(int32_t index)
 // @func 0x00b28510
 uint32_t sub_0b28510(uint32_t value)
 {
-    if (value < 4)
-        return value;
-    return 0;
+    // A four-case switch whose values map to themselves (folded to a range test) [V 0xb28510].
+    switch (value) {
+    case 0: return 0;
+    case 1: return 1;
+    case 2: return 2;
+    case 3: return 3;
+    default:
+        RECON_TRAP();   // [V 0xb28518]
+        return 0;
+    }
 }
 
 // @func 0x00b28520
 uint32_t sub_0b28520(int32_t index)
 {
+    if (!((uint32_t)index < 5))
+        RECON_TRAP();   // [V 0xb28533]
     if ((uint32_t)index < 5)
         return k1177390[index];
     return 0;
@@ -422,6 +447,8 @@ uint32_t sub_0b28520(int32_t index)
 // @func 0x00b28540
 uint32_t sub_0b28540(int32_t index)
 {
+    if (!((uint32_t)index < 6))
+        RECON_TRAP();   // [V 0xb28553]
     if ((uint32_t)index < 6)
         return k11773b0[index];
     return 0;
@@ -1478,7 +1505,7 @@ bool sub_0b2aab0(void** ppShader)
 }
 
 // @func 0x00b2ab00
-uint8_t sub_0b2ab00(void** ppShader)
+uint32_t sub_0b2ab00(void** ppShader)
 {
     return Ndgi_FindUsage10(((Ndgi_VertexShader*)*ppShader)->m_shader, 0x28);
 }
@@ -1563,7 +1590,7 @@ bool patchShaderEnableInterpolationAtSample(void** ppOut, Unk_GfxDevice* pDevice
     }
     ps = (Ndgi_PixelShader*)*ppOut;
     Ndgi_SetCodeAddress(ps->m_shader, (uint64_t)pCode);
-    ps->pad_0c[0] = bShadow ? !(((const uint8_t*)ps->m_shader)[0x30] & 0x40) : false;
+    ps->m_0c = bShadow ? !(((const uint8_t*)ps->m_shader)[0x30] & 0x40) : false;
     const size_t len = strlen(name);
     const size_t count = len > 0x71 ? 0x72 : len;
     memcpy(ps->m_0d, name + (len > 0x71 ? len - 0x72 : 0), count);
@@ -1614,7 +1641,7 @@ bool sub_0b2afb0(void** ppShader)
 }
 
 // @func 0x00b2b000
-uint8_t sub_0b2b000(void** ppShader)
+uint32_t sub_0b2b000(void** ppShader)
 {
     return Ndgi_FindUsage10(((Ndgi_PixelShader*)*ppShader)->m_shader, 0x3c);
 }
@@ -1666,7 +1693,7 @@ struct Ndgi_ComputeContext
     double             m_1b20;           // +0x1b20 seconds between the two
     Unk_JobHandle*     m_1b28;           // +0x1b28 job counter to wait on
     uint8_t            m_1b30;           // +0x1b30
-    uint8_t            m_1b31;           // +0x1b31
+    bool               m_1b31;           // +0x1b31 closed flag, read back as bool [V 0xb2d120]
     uint8_t            pad_1b32[6];
 };
 
@@ -1709,7 +1736,7 @@ static inline Unk_NdgiDeviceContext* Ndgi_View(Unk_GfxContext* pCtx)
 // @func 0x00b2b040
 bool sub_0b2b040(void** ppShader)
 {
-    return ((const uint8_t*)*ppShader)[0xc];
+    return ((const Ndgi_PixelShader*)*ppShader)->m_0c;
 }
 
 // @func 0x00b2b050
@@ -1786,7 +1813,7 @@ bool sub_0b2b340(void** ppShader)
 }
 
 // @func 0x00b2b390
-uint8_t sub_0b2b390(void** ppShader)
+uint32_t sub_0b2b390(void** ppShader)
 {
     return Ndgi_FindUsage10(((Ndgi_GeometryShader*)*ppShader)->m_08, 0x38);
 }
@@ -1848,7 +1875,7 @@ bool sub_0b2b5a0(void** ppShader)
 }
 
 // @func 0x00b2b5f0
-uint8_t sub_0b2b5f0(void** ppShader)
+uint32_t sub_0b2b5f0(void** ppShader)
 {
     return Ndgi_FindUsage10(((Ndgi_ComputeShader*)*ppShader)->m_shader, 0x28);
 }
@@ -2302,7 +2329,9 @@ void sub_0b2c660(void** ppCompute, void** ppObject)
 // @func 0x00b2c680
 void sub_0b2c680(void** ppCompute, int32_t index)
 {
-    sub_0e0cbd0(Ndgi_Dcb(Ndgi_Cmp(ppCompute)), sub_0b28540(index), 0);
+    Ndgi_ComputeContext* p = Ndgi_Cmp(ppCompute);   // Q14: loaded before the mapping, as the image does
+    const uint32_t value = sub_0b28540(index);
+    sub_0e0cbd0(Ndgi_Dcb(p), value, 0);
 }
 
 // @func 0x00b2c6b0
@@ -2456,7 +2485,7 @@ void sub_0b2ce70(void** ppCompute, void* hBuffer, uint64_t src, uint32_t size)
     void* h = hBuffer;
     sub_0b43550(&h);
     const uint32_t* d = (const uint32_t*)h;
-    sub_0b2c6d0(ppCompute, d[0] | ((uint64_t)(d[1] & 0xfff) << 32), src, size >> 2, false);
+    sub_0b2c6d0(ppCompute, (((uint64_t)d[1] & 0xfff) << 32) | d[0], src, size >> 2, false);   // Q14: operand order gives the original load order
 }
 
 // @func 0x00b2ced0
@@ -2613,7 +2642,7 @@ void Map(void** ppQueue, uint32_t pipe, uint32_t queue, uint32_t mode)
     sub_0dd0380((Unk_GnmxComputeQueue*)q);
     q = Ndgi_Queue(ppQueue);
     const bool ok = sub_0dd03a0((Unk_GnmxComputeQueue*)q, q->m_ring, q->m_ringSize >> 2, q->m_readPtr);
-    if ((mode == 0 || mode == 1) && ok) {
+    if (ok && (mode == 0 || mode == 1)) {
         sub_0e08f40(Ndgi_Queue(ppQueue)->m_id);
         q = Ndgi_Queue(ppQueue);
         const int32_t status =
@@ -3172,6 +3201,8 @@ Unk_1972cd0 g_1972cd0[32];
 uint8_t     g_1973690[sizeof(Ndgi_Obj200)] __attribute__((aligned(8)));   // [V 0xb2e443..0xb2e491]
 Unk_1973990 g_1973990;
 
+// Q14: internal linkage, so the constructor is inlined into the static initialiser.
+namespace {
 // @func 0x00b2dee0 sym=_GLOBAL__sub_I_ndgi_orbis.cpp
 // Static initialiser (no callers; its address is in the init table at 0x1555498).  In order: the
 // device pools' constructor (0xb34710), byte +5 of every format entry cleared, the first 0x18
@@ -3179,7 +3210,7 @@ Unk_1973990 g_1973990;
 // "ComputeContext" record, and the side table (slots set to 0xffff, header cleared).
 // INFERRED: written as one constructor; in the original these are the constructors of the
 // separate globals, inlined into the TU's initialiser.
-static struct Unk_InitNdgiOrbis
+struct Unk_InitNdgiOrbis
 {
     Unk_InitNdgiOrbis()
     {
@@ -3196,3 +3227,4 @@ static struct Unk_InitNdgiOrbis
         memset(g_1973990.pad_08, 0, sizeof(g_1973990.pad_08));
     }
 } s_initNdgiOrbis;
+}  // namespace

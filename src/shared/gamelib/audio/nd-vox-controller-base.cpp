@@ -17,6 +17,7 @@
 #include "unk/process.h"   // U8..U64
 #include "unk/startup.h"   // Unk_AllocContext
 #include "unk/assert.h"    // RECON_ASSERTF
+#include <string.h>
 
 void* sub_0c81190(size_t size, const Unk_AllocContext* context);   // operator new (size, context)
 inline void* operator new(size_t, void* p) noexcept { return p; }
@@ -43,9 +44,13 @@ typedef void (*Unk_VoxCallbackFn)(U32 a, bool b, VoxCallbackContext* pContext);
 class VoxCallbackContext
 {
 public:
+    // Q14: the zero stores are written as the two memsets the original compiler formed from
+    // them (+0x00..+0x1b and +0x30..+0x3f, after m_conv); the build's -ffreestanding stops
+    // clang from forming them itself.
     VoxCallbackContext()
-        : field_00(0), m_fn(NULL), field_10(0), field_18(0), field_30(0), m_pNext(NULL)
     {
+        memset(&field_00, 0, offsetof(VoxCallbackContext, pad_1c));   // field_00..field_18
+        memset(&field_30, 0, 0x10);                                  // field_30, m_pNext
     }
     ~VoxCallbackContext()
     {
@@ -146,7 +151,9 @@ VoxCallbackContext* VoxCallbackContext::Alloc()
     VoxCallbackContext* pContext = new (sub_0c81190(sizeof(VoxCallbackContext), &ctx)) VoxCallbackContext;
     RECON_ASSERTF(pContext, "pContext", s_file, "Alloc", 0x3a,
                   "Out of memory in kAllocVoxRequest while allocating a VoxCallbackContext!");
-    pContext->field_00 = *(const U64*)(g_1622008 + 0x38);
+    // The stamp is stored only for a non-NULL context: the assert path skips it (0x735f47).
+    if (pContext)
+        pContext->field_00 = *(const U64*)(g_1622008 + 0x38);
     return pContext;
 }
 

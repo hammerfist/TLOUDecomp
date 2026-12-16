@@ -71,7 +71,7 @@ public:
 // Vtable 0x149a300
 class Unk_149a300 : public Unk_SkillState {
 public:
-    Unk_149a300(const Unk_SkillStateDesc* d) : Unk_SkillState(d) {}
+    Unk_149a300(const Unk_SkillStateDesc* d) { m_pDesc = d; }
     ~Unk_149a300() override;
     void OnEnter() override;
     void OnExit() override;
@@ -81,7 +81,7 @@ public:
 // Vtable 0x149a348
 class Unk_149a348 : public Unk_SkillState {
 public:
-    Unk_149a348(const Unk_SkillStateDesc* d) : Unk_SkillState(d) {}
+    Unk_149a348(const Unk_SkillStateDesc* d) { m_pDesc = d; }
     ~Unk_149a348() override;
     void OnEnter() override;
     void OnExit() override;
@@ -91,7 +91,7 @@ public:
 // Vtable 0x149a390
 class Unk_149a390 : public Unk_SkillState {
 public:
-    Unk_149a390(const Unk_SkillStateDesc* d) : Unk_SkillState(d) {}
+    Unk_149a390(const Unk_SkillStateDesc* d) { m_pDesc = d; }
     ~Unk_149a390() override;
     void OnEnter() override;
     void OnExit() override;
@@ -101,7 +101,7 @@ public:
 // Vtable 0x149a3d8
 class Unk_149a3d8 : public Unk_SkillState {
 public:
-    Unk_149a3d8(const Unk_SkillStateDesc* d) : Unk_SkillState(d) {}
+    Unk_149a3d8(const Unk_SkillStateDesc* d) { m_pDesc = d; }
     ~Unk_149a3d8() override;
     void OnEnter() override;
     void OnExit() override;
@@ -111,7 +111,7 @@ public:
 // Vtable 0x149a420
 class Unk_149a420 : public Unk_SkillState {
 public:
-    Unk_149a420(const Unk_SkillStateDesc* d) : Unk_SkillState(d) {}
+    Unk_149a420(const Unk_SkillStateDesc* d) { m_pDesc = d; }
     ~Unk_149a420() override;
     void OnEnter() override;
     void OnExit() override;
@@ -121,7 +121,7 @@ public:
 // Vtable 0x149a468
 class Unk_149a468 : public Unk_SkillState {
 public:
-    Unk_149a468(const Unk_SkillStateDesc* d) : Unk_SkillState(d) {}
+    Unk_149a468(const Unk_SkillStateDesc* d) { m_pDesc = d; }
     ~Unk_149a468() override;
     void OnEnter() override;
     void OnExit() override;
@@ -227,8 +227,9 @@ void sub_026d250(InfectedWanderSkill* skill) { transition(skill,g_1588230); }
 // @func 0x0026d270
 bool InfectedWanderSkill::sub_026d270(const I32* elapsed)
 {
+    auto owner=m_pOwner;
     bool expired=duration>=0 && *elapsed>duration;
-    auto ctrl=slot<void*>(at<void*>(m_pOwner,0x610),0x30);
+    auto ctrl=slot<void*>(at<void*>(owner,0x610),0x30);
     return !slot<bool>(ctrl,0x1f0) && expired;
 }
 
@@ -236,8 +237,9 @@ bool InfectedWanderSkill::sub_026d270(const I32* elapsed)
 void InfectedWanderSkill::sub_026d2c0(Unk_AiEntity* e)
 {
     if (e) {
+        auto owner=chr(m_pOwner);
         at<U32>(e,0x1fc)|=0x80000;
-        sub_0132e00(0xa202f18e,chr(m_pOwner),0x54b1a290);
+        sub_0132e00(0xa202f18e,owner,0x54b1a290);
     }
 }
 
@@ -365,7 +367,7 @@ void Unk_149a300::OnEnter()
     restoreNav(n);
     sub_0137310(n,false);
     {
-        Unk_LookAimMode_1494ef8 look;
+        Unk_LookAimMode_1494ef8 look = Unk_LookAimMode_1494ef8();
         sub_00ac0f0(chr(n),"",0,"",&look,0,-1.f);
     }
     sub_0137fd0(n,0x3cf32b49,at<U32>((void*)sub_0133640(chr(n)),0x124));
@@ -491,9 +493,10 @@ void Unk_149a390::OnExit()
 // @func 0x0026e4f0
 bool Unk_149a390::Eval()
 {
-    auto n=GetNpc();
-    if (!active(n,0x4cda7455)) ((InfectedWanderSkill*)m_pOwner)->sub_026cf80();
-    else if (sub_0136ea0(n,true)) transition(m_pOwner,g_1588260);
+    auto s=(InfectedWanderSkill*)m_pOwner;
+    auto n=s->m_pOwner;
+    if (!active(n,0x4cda7455)) s->sub_026cf80();
+    else if (sub_0136ea0(n,true)) transition(s,g_1588260);
     return true;
 }
 
@@ -507,7 +510,7 @@ void Unk_149a3d8::OnEnter()
     auto n=GetNpc();
     ((InfectedWanderSkill*)m_pOwner)->flags&=~4;
     {
-        Unk_LookAimMode_1494e20 look;
+        Unk_LookAimMode_1494e20 look = Unk_LookAimMode_1494e20();
         sub_00ac0f0(chr(n),"",0,"",&look,0,-1.f);
     }
     slot<void>(sleepController(n),0xa0);
@@ -525,9 +528,12 @@ bool Unk_149a3d8::Eval()
     auto e=sub_0136ea0(n,true);
     if (slot<bool>(sleepController(n),0x60)) {
         if (e) {
-            I32 age=ticks(GetNpc())-field_18-I32(at<float>(settings,0x38)*300.f);
-            if (age>0 && sub_020c9f0(e,at<Unk_AiFrame>(e,0x28)).m_value<age) {
-                I32 code=sub_0137760(n,e,&age);
+            I32 elapsed=ticks(GetNpc())-field_18;
+            I32 wait=I32(at<float>(settings,0x38)*300.f);
+            I32 age=elapsed-wait;
+            if (elapsed>wait && sub_020c9f0(e,at<Unk_AiFrame>(e,0x28)).m_value<age) {
+                I32 arg=age;   // the image passes a stack copy; age itself stays in a register
+                I32 code=sub_0137760(n,e,&arg);
                 s->flags=(s->flags&~4)|((code|1)==3?4:0);
             }
         }

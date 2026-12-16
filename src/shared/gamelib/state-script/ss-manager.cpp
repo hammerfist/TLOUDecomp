@@ -290,10 +290,10 @@ public:
     Unk_SsTextLink  m_list;        // +0x230 shown texts
 };
 
-Unk_SsTextPool g_163b370;
-U32 g_163b5b0;   // [V] reset by the manager constructor
-U32 g_163b5b4;   // [V]
-U32 g_163b5b8;   // [V]
+static Unk_SsTextPool g_163b370;
+static U32 g_163b5b0;   // [V] reset by the manager constructor
+static U32 g_163b5b4;   // [V]
+static U32 g_163b5b8;   // [V]
 
 // Script observer for DC type 0x45c51f9f (StateScript).  vtable 0x14db590.
 class Unk_SsScriptObserver : public Unk_ScriptObserver
@@ -306,7 +306,7 @@ public:
     virtual void vf_20(uint32_t a, uint32_t b, uint32_t key, uint64_t d,
                        Unk_ScriptObserverArg arg);                      // 0x7791a0 module unloaded [I]
 };
-Unk_SsScriptObserver g_163b5c0;
+static Unk_SsScriptObserver g_163b5c0;
 
 // Loaded StateScripts: key and value are the script id (symbol id).  797 nodes.
 struct Unk_SsScriptTable : public Unk_HashTable<U32, U32>
@@ -320,8 +320,8 @@ struct Unk_SsScriptTable : public Unk_HashTable<U32, U32>
     }
 };
 typedef Unk_HashTable<U32, U32>::Iter Unk_SsScriptIter;
-Unk_SsScriptTable g_163b5f0;
-U32 g_163f638;   // [V] number of entries added to g_163b5f0 (sub_0775da0) [I]
+static Unk_SsScriptTable g_163b5f0;
+static U32 g_163f638;   // [V] number of entries added to g_163b5f0 (sub_0775da0) [I]
 
 // Audio prefetch list (methods in audio-prefetch.cpp; object constructed here).
 // 0x80 bytes; hash table at +0x00 (+0x3c buckets, +0x40 initialised).  [V]
@@ -339,7 +339,7 @@ struct Unk_SsAudioPrefetch
         field_58[0] = field_58[1] = field_58[2] = field_58[3] = 0;
     }
 };
-Unk_SsAudioPrefetch g_163f640;
+static Unk_SsAudioPrefetch g_163f640;
 
 // Audio prefetch spheres: 512 slots of (x, y, z, radius), a record pointer each
 // and an occupancy bitset.  The record is {const U32* ids; U32 count}.  [V]
@@ -350,11 +350,11 @@ struct Unk_SsAudioRegion
 };
 __m128 g_163f6c0[512];
 void*  g_16416c0[512];
-U64    g_16426c0[8];
+static U64    g_16426c0[8];
 
 // Text printer used by the overlay (set elsewhere) [I].
-Unk_SsTextPrinter* g_1642700;
-U32 g_1642708;   // [N] s_priv.m_numSsInstances (assert in CollectSsInstances)
+static Unk_SsTextPrinter* g_1642700;
+static U32 g_1642708;   // [N] s_priv.m_numSsInstances (assert in CollectSsInstances)
 
 // Ring of ProcessListNodes of processes that own an SsInstance.
 struct Unk_SsInstanceRing
@@ -364,9 +364,9 @@ struct Unk_SsInstanceRing
     Unk_SsInstanceRing() { m_pNext = Sentinel(); m_pPrev = Sentinel(); }
     ProcessListNode* Sentinel() { return (ProcessListNode*)this; }
 };
-Unk_SsInstanceRing g_1642710;
-volatile I64 g_1642720;   // [V] spin lock of the ring
-U64 g_1642730;            // [V] 0
+static Unk_SsInstanceRing g_1642710;
+static volatile I64 g_1642720;   // [V] spin lock of the ring
+static U64 g_1642730;            // [V] 0
 
 // Source files shown by the debug display (values deleted by sub_0778800 /
 // sub_0778890).  [V]
@@ -381,9 +381,9 @@ struct Unk_SsSourceTable : public Unk_HashTable<U32, SsSourceFile*>
     }
 };
 typedef Unk_HashTable<U32, SsSourceFile*>::Iter Unk_SsSourceIter;
-Unk_SsSourceTable g_1642740;
+static Unk_SsSourceTable g_1642740;
 
-char g_1642790[0x400];   // [V] message buffer of sub_07764e0 (last byte g_1642b8f)
+static char g_1642790[0x400];   // [V] message buffer of sub_07764e0 (last byte g_1642b8f)
 
 // Script observer embedded in the manager at +0xd8 (key 0x6e1f9470), vtable 0x14db540.
 class Unk_SsManagerObserver : public Unk_ScriptObserver

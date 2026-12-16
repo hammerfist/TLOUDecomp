@@ -31,26 +31,26 @@ ND_TU_STATIC_HELPERS(sub_0c213b0, sub_0c21470)
 // @func 0x00c21590
 void sub_0c21590(Unk_c21590_Rec* p, void* p68)
 {
-    p->field_00[0] = 0;
-    p->field_00[1] = 0;
     p->field_68 = p68;
     p->field_14 = 0;
     p->field_1c = 0;
     p->field_60 = false;
     p->field_70 = 0;
     p->field_78 = 0;
+    p->field_00[0] = 0;
+    p->field_00[1] = 0;
 }
 
 // @func 0x00c215c0
 void sub_0c215c0(Unk_c21590_Rec* p)
 {
-    p->field_00[0] = 0;
-    p->field_00[1] = 0;
     p->field_14 = 0;
     p->field_1c = 0;
     p->field_60 = false;
     p->field_70 = 0;
     p->field_78 = 0;
+    p->field_00[0] = 0;
+    p->field_00[1] = 0;
 }
 
 // @func 0x00c215f0

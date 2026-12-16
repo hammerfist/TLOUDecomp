@@ -41,7 +41,7 @@ void sub_0b43570(Unk_Buffer* p);              // release the memory
 
 // @func 0x00b55fe0
 // Callers sub_0a3e840, sub_0b5bbb0, sub_0b6d9f0, sub_0b72ab0.
-uint32_t Unk_Buffer::Create(void* pDesc, Unk_GpuFormat fmt, uint64_t a, uint64_t b, uint64_t c, uint64_t d)
+uint32_t Unk_Buffer::Create(void* pDesc, Unk_GpuFormat fmt, uint64_t a, uint64_t b, uint16_t c, uint64_t d)
 {
     Unk_AllocContext ctx;
     ctx.field_00 = fmt.m_value;
@@ -65,7 +65,7 @@ uint32_t Unk_Buffer::CreateRawBuffer(void* pDesc, Unk_GpuFormat fmt, uint32_t a,
 }
 
 // @func 0x00b560f0
-uint32_t Unk_Buffer::Create2(void* pDesc, Unk_GpuFormat fmt, uint64_t a, uint64_t b, uint64_t c,
+uint32_t Unk_Buffer::Create2(void* pDesc, Unk_GpuFormat fmt, uint64_t a, uint64_t b, uint16_t c,
                              uint32_t d, uint32_t viewFlags)
 {
     Unk_AllocContext ctx;
@@ -95,8 +95,8 @@ void Unk_Buffer::Destroy()
 
 // @func 0x00b561e0
 // Callers include InitComputeBuffers.
-uint32_t Unk_RwBuffer::Create(void* pDesc, Unk_GpuFormat fmt, uint64_t a, uint64_t b, uint64_t c,
-                              uint8_t rwFlag, uint64_t d)
+uint32_t Unk_RwBuffer::Create(void* pDesc, Unk_GpuFormat fmt, uint64_t a, uint64_t b, uint16_t c,
+                              bool rwFlag, uint64_t d)
 {
     Unk_AllocContext ctx;
     ctx.field_00 = fmt.m_value;

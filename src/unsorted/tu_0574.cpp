@@ -196,8 +196,15 @@ void sub_05a8940(void* p, float f) { sub_058aaf0(((DropProbes*)p)->list, p, f); 
 bool sub_05a8950(void* p, Character* player, void* best, void* previous, bool* hasPrevious, float scale)
 {
     DropProbes* self = (DropProbes*)p;
-    self->owner = player ? player->m_pHandle : NULL;
-    self->ownerId = player ? player->field_8c : 0;
+    // Q14: handle fields chosen into locals and stored once, as the original does.
+    Unk_ProcessHandleRec* owner = NULL;
+    uint32_t ownerId = 0;
+    if (player) {
+        owner = player->m_pHandle;
+        ownerId = player->field_8c;
+    }
+    self->owner = owner;
+    self->ownerId = ownerId;
     return sub_058b910(self->list, p, best, previous, hasPrevious, scale);
 }
 

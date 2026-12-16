@@ -40,7 +40,7 @@ void Unk_LoadingScreen::SetEnabled(bool enabled)
     m_enabled = enabled;
     int32_t state = 0;
     if (!enabled)
-        state = m_state ? 3 : 4;
+        state = !m_state ? 4 : 3;   // Q14: negated test orders the cmov constants as the original
     m_state = state;
     m_frame = (int32_t)0xc0000000;
 }

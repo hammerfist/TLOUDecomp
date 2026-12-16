@@ -32,7 +32,11 @@ from . import db as dbm
 CLANG_FLAGS = ["-target", "x86_64-unknown-freebsd", "-fPIE", "-fdirect-access-external-data",
                "-O2", "-march=btver2", "-std=c++11", "-fno-rtti", "-fno-exceptions",
                "-fno-omit-frame-pointer", "-momit-leaf-frame-pointer",
-               "-ffreestanding", "-nostdlibinc", "-ffunction-sections", "-fno-stack-protector", "-w"]
+               "-fno-math-errno", "-nostdlibinc", "-ffunction-sections", "-fno-stack-protector", "-w"]
+# Not -ffreestanding: the original compiler treated memset/memcpy/strcpy/sqrtf as builtins (it inlines them,
+# forms memsets from plain stores and drops dead stores before delete). Measured with clang 3.8.1 over the
+# whole tree: dropping it gives 659 more byte matches and loses 14. -nostdlibinc keeps the compat headers.
+# -fno-math-errno: the original inlines sqrtf as vsqrtss (no errno call path); +100 byte matches, 0 lost.
 SRC = os.path.join(dbm.ROOT, "src")
 OUT = os.path.join(dbm.ROOT, "build", "cc")
 _MARK = re.compile(r"^\s*//\s*@func\s+0x([0-9a-fA-F]+)(?:\s+sym=(\S+))?")
@@ -104,6 +108,11 @@ def flags_for(ver: tuple[int, int]) -> list[str]:
         # The original never emits vzeroupper after 256-bit (ymm) code; stock LLVM 3.8 does
         # unless the pass is switched off (docs/toolchain.md, "vzeroupper").
         flags += ["-mllvm", "-x86-use-vzeroupper=false"]
+        # Old clang has no direct-access flag, so the FreeBSD target buys nothing there; the PS4 target
+        # is the original's: it lowers the debug trap to `int 0x41` (RECON_TRAP, unk/assert.h) without an
+        # asm barrier and traps after unreachable code (ud2). Whole tree with 3.8.1: +101 matches, 0 lost.
+        i = flags.index("-target")
+        flags[i + 1] = "x86_64-scei-ps4"
     return flags
 
 

@@ -47,7 +47,7 @@ static inline I32 GetWaypointCount(const Unk_PathWaypoints* p)
 {
     RECON_ASSERT(p->m_count >= 0 && p->m_count <= Unk_PathWaypoints::kMaxCount,
                  "m_count >= 0 && m_count <= kMaxCount", PATH_WAYPOINTS_H_FILE, "GetWaypointCount", 0x26);
-    return (p->m_count >= 0 && p->m_count <= Unk_PathWaypoints::kMaxCount) ? p->m_count : 0;
+    return (p->m_count < 0 || p->m_count > Unk_PathWaypoints::kMaxCount) ? 0 : p->m_count;
 }
 
 // Current clock frame of the context process (1/300 s ticks).
@@ -228,12 +228,11 @@ float Unk_SpcLastVisitedTime::CalcCost(const Unk_SearchPost* pPost, void* pCtx)
 {
     const Unk_SpNodeCtx* ctx = (const Unk_SpNodeCtx*)pCtx;
     const Unk_SearchNode& node = ctx->m_pGraph->GetSearchNode(Unk_SearchPostNodeIndex(pPost));
-    float t;
-    if (node.m_lastVisitTime >= 0)
-        t = (float)(Unk_CurrentFrame() - node.m_lastVisitTime) / 300.0f;
-    else
-        t = 10000.0f;
-    return sub_0866810(Curve(), t);
+    if (node.m_lastVisitTime >= 0) {
+        float t = (float)(Unk_CurrentFrame() - node.m_lastVisitTime) / 300.0f;
+        return sub_0866810(Curve(), t);
+    }
+    return sub_0866810(Curve(), 10000.0f);
 }
 
 // ---------------------------------------------------------------------------
@@ -321,7 +320,8 @@ float Unk_SpcPathF::CalcCost(const Unk_SearchPost* pPost, void* pCtx)
     __m128 fwd = QuatAxisZ(rot);
     __m128 seg = _mm_sub_ps(pPath->m_points[1].m, pPath->m_points[0].m);
     __m128 dir = UnkV_NormalizeOr(seg, UnkV_Dot3(seg, seg), fwd);
-    return sub_0866810(Curve(), Unk_AngleDeg(fwd, dir));
+    float angle = Unk_AngleDeg(fwd, dir);
+    return sub_0866810(Curve(), angle);
 }
 
 // ---------------------------------------------------------------------------
@@ -358,7 +358,8 @@ float Unk_SpcRoughD::CalcCost(const Unk_SearchPost* pPost, void* pCtx)
     __m128 dirA = UnkV_NormalizeOr(move, UnkV_Splat0(lenSq), _mm_setzero_ps());
     __m128 span = _mm_sub_ps(pPath->m_points[(U32)(GetWaypointCount(pPath) - 1)].m, pPath->m_points[0].m);
     __m128 dirB = UnkV_NormalizeOr(span, UnkV_Dot3(span, span), _mm_setzero_ps());
-    return sub_0866810(Curve(), Unk_AngleDeg(dirA, dirB));
+    float angle = Unk_AngleDeg(dirA, dirB);
+    return sub_0866810(Curve(), angle);
 }
 
 // ---------------------------------------------------------------------------
@@ -428,8 +429,10 @@ float Unk_SpcCoorVstNode::CalcCost(const Unk_SearchPost* pPost, void* pCtx)
     const Unk_SearchNode& node = pGraph->GetSearchNode(nodeIndex);
     I32 lastVisit = pGraph->GetLastVisitTime(nodeIndex);
     float cost = 0.0f;
-    if (lastVisit > 0)
-        cost = sub_0866810(Curve(), (float)(Unk_CurrentFrame() - lastVisit) / 300.0f);
+    if (lastVisit > 0) {
+        float t = (float)(Unk_CurrentFrame() - lastVisit) / 300.0f;
+        cost = sub_0866810(Curve(), t);
+    }
     float bonus = 0.0f;
     if (node.GetNumLinkNodes() == 1 && Unk_PlannerLastPostFrame(pPlanner) > 0) {
         const Unk_SearchPost* pLast = Unk_PlannerLastPost(pPlanner);
@@ -441,11 +444,8 @@ float Unk_SpcCoorVstNode::CalcCost(const Unk_SearchPost* pPost, void* pCtx)
                          "searchRegionInfo == pSearchCoordinator->GET_SEARCH_REGION_INFO_BY_NAME_SAFE(lastSearchPost.m_searchSubGraphIndex.m_searchRegionNameId)",
                          SEARCH_PATH_CRITERION_FILE, "CalcCost", 0x12a);
             I32 link = node.FindLink(Unk_SearchRegionGetNodeIndex(pRegion, Unk_SearchPostSubGraphNode(pLast)));
-            if (link != -1) {
-                float dist = (float)node.GetLinkDist(link) * 0.0625f;
-                if (dist < 5.0f)
-                    bonus = 5.0f;
-            }
+            if (link != -1 && (float)node.GetLinkDist(link) * 0.0625f < 5.0f)
+                bonus = 5.0f;
         }
     }
     return cost + bonus;
@@ -486,19 +486,18 @@ float Unk_SpcIndiVstNode::CalcCost(const Unk_SearchPost* pPost, void* pCtx)
     const Unk_SearchNode& node = pGraph->GetSearchNode(nodeIndex);
     I32 lastVisit = pGraph->GetLastVisitTime(nodeIndex);
     float cost = 0.0f;
-    if (lastVisit > 0)
-        cost = sub_0866810(Curve(), (float)(Unk_CurrentFrame() - lastVisit) / 300.0f);
+    if (lastVisit > 0) {
+        float t = (float)(Unk_CurrentFrame() - lastVisit) / 300.0f;
+        cost = sub_0866810(Curve(), t);
+    }
     float bonus = 0.0f;
     if (node.GetNumLinkNodes() == 1 && Unk_PlannerLastPostFrame(pPlanner) > 0) {
         const Unk_SearchPost* pLast = Unk_PlannerLastPost(pPlanner);
         if (pPost->field_44.m_graphId != g_151a1c8 && pLast->field_44.m_graphId != g_151a1c8 &&
             pPost->field_44.m_graphId == pLast->field_44.m_graphId) {
             I32 link = node.FindLink(Unk_SearchPostNodeIndex(pLast));
-            if (link != -1) {
-                float dist = (float)node.GetLinkDist(link) * 0.0625f;
-                if (dist < 5.0f)
-                    bonus = 5.0f;
-            }
+            if (link != -1 && (float)node.GetLinkDist(link) * 0.0625f < 5.0f)
+                bonus = 5.0f;
         }
     }
     return cost + bonus;
@@ -668,7 +667,8 @@ float Unk_SpcDTgtDist::CalcCost(const Unk_SearchPost* pPost, void* pCtx)
         return 0.0f;
     Locator loc = pObj->m_boundFrame.GetLocatorWs();
     const Unk_PathWaypoints* pPath = ctx->m_pPath;
-    __m128 d = _mm_sub_ps(pPath->m_points[(U32)(GetWaypointCount(pPath) - 1)].m, loc.m_pos.m);
+    __m128 target = loc.m_pos.m;
+    __m128 d = _mm_sub_ps(pPath->m_points[(U32)(GetWaypointCount(pPath) - 1)].m, target);
     return sub_0866810(Curve(), Unk_Length(d));
 }
 
@@ -761,8 +761,11 @@ float Unk_SpcJRandom::CalcCost(const Unk_SearchPost* pPost, void* pCtx)
 void sub_02145a0(Unk_SpNodeCriteria* p)
 {
     p->m_criteria[0] = new Unk_SpcDistToNpc;
-    p->m_criteria[1] = new Unk_SpcLastVisitedTime;
+    // Q14: the last criterion goes through a local so that the count store precedes its
+    // pointer store, as in the original (same stores, same values).
+    Unk_SpNodeCriterion* pLast = new Unk_SpcLastVisitedTime;
     p->m_count = 2;
+    p->m_criteria[1] = pLast;
 }
 
 // @func 0x00214600
@@ -781,8 +784,10 @@ void sub_0214600(Unk_SpPathCriteria* p)
     p->m_criteria[10] = new Unk_SpcDTgtDist;
     p->m_criteria[11] = new Unk_SpcUseAp;
     p->m_criteria[12] = new Unk_SpcInZone;
-    p->m_criteria[13] = new Unk_SpcJRandom;
+    // Q14: as in sub_02145a0, the count is stored before the last pointer.
+    Unk_SpPathCriterion* pLast = new Unk_SpcJRandom;
     p->m_count = 14;
+    p->m_criteria[13] = pLast;
 }
 
 // ---------------------------------------------------------------------------

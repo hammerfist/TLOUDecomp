@@ -78,12 +78,15 @@ bool sub_0246c30(Unk_2469a0* p)
 }
 
 // @func 0x00246c60
-Unk_2469a0* sub_0246c60(Unk_2469a0* out)
+// Returns the record by value (hidden result pointer in rdi, returned in rax): the
+// reads of the static after sub_0bc4d50 are not reloaded through the record. [V]
+Unk_2469a0 sub_0246c60()
 {
     // BSS 0x15876e0, guard 0x15877c0. No payload stores between acquire and release.
     struct DefaultData { U32 words[0xe0/4]; DefaultData() {} };
     static DefaultData data;
-    sub_0246ad0(out,0xf19e22dc,data.words);
+    Unk_2469a0 out;
+    sub_0246ad0(&out,0xf19e22dc,data.words);
     return out;
 }
 

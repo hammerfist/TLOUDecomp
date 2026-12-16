@@ -18,9 +18,10 @@ AnimLayer::AnimLayer(uint32_t type, void* a, void* b)
 // @func 0x009c6db0
 void AnimLayer::Relocate(int64_t delta, uintptr_t lo, uintptr_t hi)
 {
-    uintptr_t a=(uintptr_t)m_10, b=(uintptr_t)m_18;
-    if (a && a>=lo && a<hi) m_10=(const Unk_AnimTable*)(a+delta);
-    if (b && b>=lo && b<hi) m_18=(Unk_AnimOverlay*)(b+delta);
+    const char* a=(const char*)m_10;
+    if (a<(const char*)hi && a>=(const char*)lo && a) m_10=(const Unk_AnimTable*)(a+delta);
+    char* b=(char*)m_18;
+    if (b<(char*)hi && b>=(char*)lo && b) m_18=(Unk_AnimOverlay*)(b+delta);
 }
 
 // @func 0x009c6df0

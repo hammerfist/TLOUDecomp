@@ -39,8 +39,16 @@ class Unk_JumpController : public MoveActionController
 class Unk_PlayerJump
 {
 public:
-    // Inline constructor [V 0x57f9c5..0x57f9d8]: the derived constructors store these fields.
-    Unk_PlayerJump(int32_t kind, const char* pName) : m_kind(kind), m_0c(0), m_pName(pName), m_18(true) {}
+    // Inline constructors [V 0x57f9c5..0x57f9d8, 0x57ed47..0x57ed52, 0x57ed77..0x57ed82]: every
+    // derived constructor stores m_pName and m_18 before m_kind and m_0c, so the name is set in the
+    // initialiser list and the kind and flags in the body.  The second form takes the +0x0c value
+    // (TU 564 0x57ed70 stores it before its own vtable pointer).
+    Unk_PlayerJump(int32_t kind, const char* pName) : m_pName(pName), m_18(true) { m_kind = kind; m_0c = 0; }
+    Unk_PlayerJump(int32_t kind, int32_t flags, const char* pName) : m_pName(pName), m_18(true)
+    {
+        m_kind = kind;
+        m_0c = flags;
+    }
     virtual ~Unk_PlayerJump() {}                                          // +0x00 / +0x08 (inline, empty [V 0x57fa30])
 
     virtual void     vf_10(intptr_t delta, uintptr_t lo, uintptr_t hi);  // +0x10 relocate [V 0x57eda0]

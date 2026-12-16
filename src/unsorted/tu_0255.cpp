@@ -71,6 +71,10 @@ static inline bool Unk_HandleAlive(const Unk_ProcessHandle& h)
 
 static inline Process* Unk_HandleProcess(const Unk_ProcessHandle& h)
 {
+    // Q14: the record test is repeated before the shared helper (it folds away); it gives
+    // the separate NULL returns of the image (an extra 'xor eax,eax' per test, 0x229014).
+    if (h.m_pRec == NULL)
+        return NULL;
     return Unk_ProcessFromHandle(h.m_pRec, h.m_id);
 }
 
@@ -118,22 +122,26 @@ StringId32 sub_0228350(const Unk_AiVisionStimulus* p)
 // @func 0x00228360
 Unk_AiVisionStimulus* sub_0228360(Unk_AiStimulus* p)
 {
+    Unk_AiVisionStimulus* r;
     if (p == NULL)
-        return NULL;
-    Unk_AiVisionStimulus* r = NULL;
-    if (UNK_VCALL(StringId32, p, 0x00)(p) == 0xdf63802c)
+        r = NULL;
+    else if (UNK_VCALL(StringId32, p, 0x00)(p) == 0xdf63802c)
         r = (Unk_AiVisionStimulus*)p;
+    else
+        r = NULL;
     return r;
 }
 
 // @func 0x00228390
 Unk_AiVisionStimulus* sub_0228390(const Unk_AiStimulus* p)
 {
+    Unk_AiVisionStimulus* r;
     if (p == NULL)
-        return NULL;
-    Unk_AiVisionStimulus* r = NULL;
-    if (UNK_VCALL(StringId32, p, 0x00)((void*)p) == 0xdf63802c)
+        r = NULL;
+    else if (UNK_VCALL(StringId32, p, 0x00)((void*)p) == 0xdf63802c)
         r = (Unk_AiVisionStimulus*)p;
+    else
+        r = NULL;
     return r;
 }
 
@@ -236,22 +244,26 @@ StringId32 sub_0228820(const Unk_AiInferredStimulus* p)
 // @func 0x00228830
 Unk_AiInferredStimulus* sub_0228830(Unk_AiStimulus* p)
 {
+    Unk_AiInferredStimulus* r;
     if (p == NULL)
-        return NULL;
-    Unk_AiInferredStimulus* r = NULL;
-    if (UNK_VCALL(StringId32, p, 0x00)(p) == 0xba58764)
+        r = NULL;
+    else if (UNK_VCALL(StringId32, p, 0x00)(p) == 0xba58764)
         r = (Unk_AiInferredStimulus*)p;
+    else
+        r = NULL;
     return r;
 }
 
 // @func 0x00228860
 Unk_AiInferredStimulus* sub_0228860(const Unk_AiStimulus* p)
 {
+    Unk_AiInferredStimulus* r;
     if (p == NULL)
-        return NULL;
-    Unk_AiInferredStimulus* r = NULL;
-    if (UNK_VCALL(StringId32, p, 0x00)((void*)p) == 0xba58764)
+        r = NULL;
+    else if (UNK_VCALL(StringId32, p, 0x00)((void*)p) == 0xba58764)
         r = (Unk_AiInferredStimulus*)p;
+    else
+        r = NULL;
     return r;
 }
 
@@ -323,22 +335,26 @@ StringId32 sub_0228ac0(const Unk_AiNoiseEvent* p)
 // @func 0x00228ad0
 Unk_AiNoiseEvent* sub_0228ad0(Unk_AiStimulus* p)
 {
+    Unk_AiNoiseEvent* r;
     if (p == NULL)
-        return NULL;
-    Unk_AiNoiseEvent* r = NULL;
-    if (UNK_VCALL(StringId32, p, 0x00)(p) == 0x438e9ef3)
+        r = NULL;
+    else if (UNK_VCALL(StringId32, p, 0x00)(p) == 0x438e9ef3)
         r = (Unk_AiNoiseEvent*)p;
+    else
+        r = NULL;
     return r;
 }
 
 // @func 0x00228b00
 Unk_AiNoiseEvent* sub_0228b00(const Unk_AiStimulus* p)
 {
+    Unk_AiNoiseEvent* r;
     if (p == NULL)
-        return NULL;
-    Unk_AiNoiseEvent* r = NULL;
-    if (UNK_VCALL(StringId32, p, 0x00)((void*)p) == 0x438e9ef3)
+        r = NULL;
+    else if (UNK_VCALL(StringId32, p, 0x00)((void*)p) == 0x438e9ef3)
         r = (Unk_AiNoiseEvent*)p;
+    else
+        r = NULL;
     return r;
 }
 

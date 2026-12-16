@@ -443,8 +443,10 @@ Unk_ScriptNativeRecord g_1645218;
 Unk_ScriptNativeRecord g_1645230;
 Unk_ScriptNativeRecord g_1645248;
 
+// Q14: internal linkage, so the constructor is inlined into the static initialiser.
+namespace {
 // @func 0x007b91f0 sym=_GLOBAL__sub_I_nd_effect_control.cpp
-static struct Unk_StaticInit_794
+struct Unk_StaticInit_794
 {
     Unk_StaticInit_794()
     {
@@ -455,3 +457,4 @@ static struct Unk_StaticInit_794
         RECON_REGISTER_NATIVE(g_1645248, "eff-tag-symbol", DcEffTagSymbol);
     }
 } s_staticInit794;
+}  // namespace

@@ -52,20 +52,16 @@ void sub_04f9e30(Unk_PlayerAnimRequest* p, uint32_t name, uint32_t altName)
 // @func 0x004f9e50
 uint32_t sub_04f9e50(const Unk_PlayerAnimRequest* p, NdGameObject* pPlayer)
 {
-    const uint32_t* pName = &p->m_name;
     if (p->m_useAlt && Unk_ControllerSlotD0(pPlayer))
-        pName = &p->m_altName;
-    return *pName;
+        return p->m_altName;
+    return p->m_name;
 }
 
 // @func 0x004f9e90
 void sub_04f9e90(Unk_PlayerAnimRequest* p, NdGameObject* pPlayer, const BoundFrame* pApRef)
 {
     Unk_AnimStateLayer* pLayer = sub_09fad80(sub_07dcc00(pPlayer));
-    const uint32_t* pName = &p->m_name;
-    if (p->m_useAlt && Unk_ControllerSlotD0(pPlayer))
-        pName = &p->m_altName;
-    p->m_instanceId = sub_09cd8e0(pLayer, *pName, pApRef, -1.0f);
+    p->m_instanceId = sub_09cd8e0(pLayer, sub_04f9e50(p, pPlayer), pApRef, -1.0f);   // inlined
 }
 
 // @func 0x004f9f10
@@ -77,8 +73,5 @@ void sub_04f9f10(Unk_PlayerAnimRequest* p, NdGameObject* pPlayer, const BoundFra
     if (status != 8 && status != 1)
         return;
     sub_09ce110(pLayer, 2);
-    const uint32_t* pName = &p->m_name;
-    if (p->m_useAlt && Unk_ControllerSlotD0(pPlayer))
-        pName = &p->m_altName;
-    p->m_instanceId = sub_09cd8e0(pLayer, *pName, pApRef, -1.0f);
+    p->m_instanceId = sub_09cd8e0(pLayer, sub_04f9e50(p, pPlayer), pApRef, -1.0f);   // inlined
 }

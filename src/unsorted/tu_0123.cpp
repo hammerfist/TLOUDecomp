@@ -136,13 +136,13 @@ U32 BehaviorFsm::vf_80() { return 0x20; }
 void BehaviorFsm::vf_88() {}
 
 // @func 0x00109890 sym=_ZN11BehaviorFsmD2Ev
-BehaviorFsm::~BehaviorFsm() {}
+// Inline in unk/behavior.h (emitted here with the vtable).
 
 // @func 0x001098c0 sym=_ZN11BehaviorFsmD0Ev
 // Compiler-generated deleting destructor
 
 // @func 0x00109900 sym=_ZN22Unk_BehaviorFsmMachineD2Ev
-Unk_BehaviorFsmMachine::~Unk_BehaviorFsmMachine() {}
+// Inline in unk/behavior.h (emitted here with the vtable).
 
 // @func 0x00109910 sym=_ZN22Unk_BehaviorFsmMachineD0Ev
 // Compiler-generated deleting destructor

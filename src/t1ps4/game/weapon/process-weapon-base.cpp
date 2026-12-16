@@ -2752,4 +2752,7 @@ static void RegisterTypes()
     sub_001b9a0(&g_16104a0, kName, "BrokenBase", ProcessWeaponBase::BrokenBase::StateFactory,
                 StringToStringId("BrokenBase", true), 5);
 }
-static struct Unk_Init684 { Unk_Init684() { RegisterTypes(); } } s_init684;
+// Q14: internal linkage, so the constructor is inlined into the static initialiser.
+namespace {
+struct Unk_Init684 { Unk_Init684() { RegisterTypes(); } } s_init684;
+}  // namespace

@@ -4434,7 +4434,10 @@ static void RegisterTypes818()
     sub_001b9a0((Unk_StateRecord*)g_1646488, kName, "Active",
                 (Unk_StateFactoryFn)NdGameObject_Active_StateFactory, StringToStringId("Active", true), 6);
 }
-static struct Unk_Init818 { Unk_Init818() { RegisterTypes818(); } } s_init818;
+// Q14: internal linkage, so the constructor is inlined into the static initialiser.
+namespace {
+struct Unk_Init818 { Unk_Init818() { RegisterTypes818(); } } s_init818;
+}  // namespace
 
 void  sub_0c6f650(Locator* pOut, const Unk_Mat44* pM);    // locator from a 4x4 matrix [I]
 Locator sub_090b000(void* pHkBody);                      // havok body locator [I]

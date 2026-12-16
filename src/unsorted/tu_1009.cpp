@@ -42,7 +42,10 @@ Unk_CameraBlend CameraControlCutscene::vf_188(const Unk_CameraStartInfo& info)
 bool CameraControlCutscene::vf_190(const Unk_CameraStartInfo& info)
 {
     auto& h=at<Unk_ProcessHandle>(&info,0x58);
-    return field_c8==info.m_spawnerId && source.m_pRec==h.m_pRec && source.m_id==h.m_id;
+    // Q14: if/return true gives the original's "mov al,1 ... je" tail [V 0x982f4e].
+    if (field_c8==info.m_spawnerId && source.m_pRec==h.m_pRec && source.m_id==h.m_id)
+        return true;
+    return false;
 }
 
 // @func 0x00982f60

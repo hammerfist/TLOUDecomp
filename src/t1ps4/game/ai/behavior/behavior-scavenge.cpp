@@ -87,9 +87,12 @@ static inline Unk_ActionPack* Unk_NpcCurrentAp(Unk_Npc* pNpc)
 // Cinematic pack +0xbc: use time in seconds (multiplied by 300) [V 0x122690]; the subclass is not declared.
 static inline float Unk_ApUseTime(const Unk_ActionPack* pAp) { return *(const float*)((const U8*)pAp + 0xbc); }
 
+// The default is stored before the property table is read [V 0x12203a].
 static inline StringId32 Unk_SpawnerUserId(const EntitySpawner* pSpawner)
 {
-    return Unk_GetPropStringId(pSpawner->m_pProps, kSpawnerUserIdKey);
+    StringId32 def = 0;
+    const Unk_EntityDbValue* v = sub_079ea80(pSpawner->m_pProps, kSpawnerUserIdKey);
+    return v ? sub_079eba0(v, &def) : 0;
 }
 
 // @func 0x00121ff0 sym=_ZN22BehaviorScavengeParamsC2EPK14Unk_ActionPackj
@@ -344,9 +347,10 @@ void BehaviorScavenge::MovingTo::OnEnter()
     BehaviorScavenge* pSelf = Self();
     Unk_Npc* pNpc = pSelf->m_pNpc;
     Unk_ActionPack* pAp = pSelf->sub_01226f0();
+    const U32 moveArg = pSelf->m_params.field_0c;   // Q14: read before the stores [V 0x122a72]
     Unk_NavMoveParams params;
     params.m_00 = 0.0f;
-    params.m_04 = pSelf->m_params.field_0c;
+    params.m_04 = moveArg;
     params.m_08 = 0;
     params.m_0c = 0;
     params.m_10 = 0;

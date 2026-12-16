@@ -31,7 +31,7 @@
 void* operator new(size_t size);
 inline void* operator new(size_t, void* p) noexcept { return p; }   // placement new (no <new> here)
 
-U32 g_1769ba0;   // live error processes (both classes)
+static U32 g_1769ba0;   // live error processes (both classes)
 
 // Data passed through the spawn info's field_28.  0x18 bytes on the spawner's stack.
 struct Unk_ProcessErrorData

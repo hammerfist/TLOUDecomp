@@ -38,13 +38,12 @@ void ScriptedLegIk::InitLegIk(void* arg, Unk_LegIkChain* legs, Unk_ArmIkChain* a
 void ScriptedLegIk::Relocate(ptrdiff_t delta, uintptr_t lo, uintptr_t hi)
 {
     ILegIk::Relocate(delta, lo, hi);
-    auto relocate = [=](Unk_ArmIkChain*& p) {
-        auto addr = reinterpret_cast<uintptr_t>(p);
-        if (p && addr >= lo && addr < hi)
-            p = reinterpret_cast<Unk_ArmIkChain*>(addr + delta);
-    };
-    relocate(left);
-    relocate(right);
+    char* q = reinterpret_cast<char*>(left);
+    if (q < reinterpret_cast<char*>(hi) && q >= reinterpret_cast<char*>(lo) && q)
+        left = reinterpret_cast<Unk_ArmIkChain*>(q + delta);
+    q = reinterpret_cast<char*>(right);
+    if (q < reinterpret_cast<char*>(hi) && q >= reinterpret_cast<char*>(lo) && q)
+        right = reinterpret_cast<Unk_ArmIkChain*>(q + delta);
 }
 
 // @func 0x0095f5c0

@@ -146,7 +146,7 @@ Unk_Vec4f g_1aa2ce0;       // record +0x20: curve offset of the second point
 float     g_1aa2cf0[3];    // record +0x00 xyz (only written)
 uint32_t  g_1aa2d00;       // (uint32_t)m_b0
 // The two dynamically initialised globals (static initialiser 0xc57a40 stores d60 first).
-float     g_1aa2d60 = (float)g_118f330;          // segment count as float
+static float     g_1aa2d60 = (float)g_118f330;          // segment count as float
 float     g_1aa2d04 = (float)(g_153d88c - 1);    // also rewritten by sub_0c53dd0
 float     g_1aa2d08;       // m_8c * m_98
 float     g_1aa2d0c;       // (m_8c - m_94) * m_98

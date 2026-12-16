@@ -5,8 +5,14 @@
 // @func 0x00874c40
 const char* sub_0874c40(U32 value, bool nullable)
 {
-    static const char* const names[] = {"walk", "run", "sprint"};
-    return value < 3 ? names[value] : nullable ? NULL : "<invalid>";
+    // A switch on the int value: clang's switch lookup table gives the image's unsigned range
+    // test and the sign-extended table index (movsxd).
+    switch ((int)value) {
+    case 0: return "walk";
+    case 1: return "run";
+    case 2: return "sprint";
+    }
+    return nullable ? NULL : "<invalid>";
 }
 
 // @func 0x00874c70
@@ -33,12 +39,15 @@ inline const Unk_AnimStateLayer* layer879(NdGameObject* obj)
 }
 inline U32 resolve879(Unk_NavCharAnimNotify* p, NdGameObject* obj)
 {
-    if (p->field_14 == 0xffffffff) {
-        auto* layer = layer879(obj);
-        auto* instance = layer ? sub_09cde70(layer, p->m_instanceId) : NULL;
-        if (instance)
-            p->field_14 = instance->m_164;
-    }
+    // Q14: an early return of the loaded value (the image returns that register directly and
+    // reloads +0x14 only after the lookup).
+    U32 key = p->field_14;
+    if (key != 0xffffffff)
+        return key;
+    auto* layer = layer879(obj);
+    auto* instance = layer ? sub_09cde70(layer, p->m_instanceId) : NULL;
+    if (instance)
+        p->field_14 = instance->m_164;
     return p->field_14;
 }
 }
@@ -46,15 +55,18 @@ inline U32 resolve879(Unk_NavCharAnimNotify* p, NdGameObject* obj)
 // @func 0x00874cd0
 bool sub_0874cd0(Unk_NavCharAnimNotify* p, NdGameObject* obj)
 {
-    if (p->m_instanceId == g_1156a40 && p->field_14 == 0xffffffff)
+    if (g_1156a40 == p->m_instanceId && p->field_14 == 0xffffffff)
         return false;
     auto* layer = layer879(obj);
     auto* current = layer ? sub_09fbd30(layer) : NULL;
     U32 key = resolve879(p, obj);
-    if (!current)
-        return false;
-    bool same = current->m_164 == key;
-    return same | (current->sub_09e2b40() == p->field_0c);
+    bool same = false;
+    bool sameAnim = false;
+    if (current) {
+        same = current->m_164 == key;
+        sameAnim = current->sub_09e2b40() == p->field_0c;
+    }
+    return same | sameAnim;
 }
 
 // @func 0x00874db0
@@ -94,7 +106,7 @@ bool sub_0874e60(Unk_NavCharAnimNotify* p, NdGameObject* obj, Unk_NavCharAnimNot
 {
     if (!sub_0874cd0(p, obj))
         return false;
-    if (p->m_instanceId == other->m_instanceId || p->field_0c == other->field_0c)
+    if (other->m_instanceId == p->m_instanceId || p->field_0c == other->field_0c)
         return true;
     U32 key = resolve879(p, obj);
     return key == resolve879(other, obj);
@@ -112,7 +124,9 @@ void sub_0874f40(Unk_NavController879* p)
 void sub_0874f60(Unk_NavController879*) {} // Complete destructor is a single ret.
 
 // @func 0x00874f70
-void sub_0874f70(Unk_NavController879* p) { delete p; }
+// Deleting destructor: the (empty) complete destructor, then operator delete with no NULL
+// test (0x874f70 is a single tail jump).
+void sub_0874f70(Unk_NavController879* p) { sub_0874f60(p); ::operator delete(p); }
 
 // @func 0x00874f80
 U32 sub_0874f80(const void*) { return 0; } // Default slot at 0x14e5450.

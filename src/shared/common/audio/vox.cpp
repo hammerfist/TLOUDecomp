@@ -3043,8 +3043,10 @@ void sub_0023870(Process*) {
     sub_0030230(g_001568008);
 }
 
+// Q14: internal linkage, so the constructor is inlined into the static initialiser.
+namespace {
 // @func 0x0002e9e0 sym=_GLOBAL__sub_I_vox.cpp
-static struct InitVox16 {
+struct InitVox16 {
     InitVox16() {
         g_15666e0=0;
         __sync_lock_test_and_set(&g_15666f0,0);
@@ -3078,6 +3080,7 @@ static struct InitVox16 {
         g_1567f90={};
     }
 } s_initVox16;
+}  // namespace
 
 
 // @func 0x0002d450

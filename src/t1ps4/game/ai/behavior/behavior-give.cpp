@@ -56,7 +56,7 @@ public:
     class Follow : public Unk_BehaviorFsmState
     {
     public:
-        Follow(const Unk_FsmStateDesc* pDesc) : Unk_BehaviorFsmState(pDesc) {}
+        Follow(const Unk_FsmStateDesc* pDesc) { m_pDesc = pDesc; }
         virtual ~Follow();
         virtual void OnEnter();
         virtual void OnExit();
@@ -68,7 +68,7 @@ public:
     class Stand : public Unk_BehaviorFsmState
     {
     public:
-        Stand(const Unk_FsmStateDesc* pDesc) : Unk_BehaviorFsmState(pDesc) {}
+        Stand(const Unk_FsmStateDesc* pDesc) { m_pDesc = pDesc; }
         virtual ~Stand();
         virtual void OnEnter();
         virtual bool vf_30();

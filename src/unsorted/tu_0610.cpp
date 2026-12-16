@@ -69,6 +69,13 @@ Unk_HudQuad sub_0616dc0(Unk_HudQuad quad, float s)
     return quad;
 }
 
+// Size and position of a HUD rectangle, the first 16 bytes of Unk_HudRect.
+struct Unk_HudSizePos
+{
+    float m_w, m_h;     // +0x00
+    float m_x, m_y;     // +0x08
+};
+
 // @func 0x00616ed0
 // Builds a quad from a colour rectangle with its width and x scaled by s; texcoords (0,0)-(1,1),
 // second colour white.  The order of the pointer/vector/float arguments is INFERRED (the registers
@@ -77,8 +84,13 @@ Unk_HudQuad sub_0616ed0(const Unk_Vec4f* pColor, Unk_HudVec2 offset, float s, Un
 {
     rect.m_x = s * rect.m_x;
     rect.m_w = s * rect.m_w;
-    Unk_HudVec2 uv0 = {0.0f, 0.0f};
-    Unk_HudVec2 uv1 = {1.0f, 1.0f};
+    // Q14: texcoords set one member at a time, x then y of both (the original stores the four
+    // floats separately in this order; brace-initialised they merge into two qword stores).
+    Unk_HudVec2 uv0, uv1;
+    uv0.x = 0.0f;
+    uv1.x = 1.0f;
+    uv0.y = 0.0f;
+    uv1.y = 1.0f;
     Unk_Vec4f color1 = {{1.0f, 1.0f, 1.0f, 1.0f}};
     Unk_HudQuad quad;
     sub_0af8320(&quad, &rect, &offset, pColor, &uv0, &uv1, &color1);
@@ -86,21 +98,23 @@ Unk_HudQuad sub_0616ed0(const Unk_Vec4f* pColor, Unk_HudVec2 offset, float s, Un
 }
 
 // @func 0x00616f50
-// Same with a plain rectangle given as size and position (only those 16 bytes are written; the
-// texcoord members of the rectangle are left unset as in the original, which passes the texcoords
-// separately).  Argument order INFERRED as above.
-Unk_HudQuad sub_0616f50(const Unk_Vec4f* pColor, Unk_HudVec2 size, Unk_HudVec2 pos, Unk_HudVec2 offset, float s)
+// Same with a plain rectangle (size and position, the 16 bytes sub_0af8210 reads of its rectangle)
+// passed by value in two vector registers and scaled in place; the texcoords go separately.
+// Argument order INFERRED as above.
+Unk_HudQuad sub_0616f50(const Unk_Vec4f* pColor, Unk_HudSizePos rect, Unk_HudVec2 offset, float s)
 {
-    Unk_HudRect rect;
-    rect.m_w = s * size.x;
-    rect.m_h = size.y;
-    rect.m_x = s * pos.x;
-    rect.m_y = pos.y;
-    Unk_HudVec2 uv0 = {0.0f, 0.0f};
-    Unk_HudVec2 uv1 = {1.0f, 1.0f};
+    rect.m_x = s * rect.m_x;
+    rect.m_w = s * rect.m_w;
+    // Q14: texcoords set one member at a time, x then y of both (as in sub_0616ed0).
+    Unk_HudVec2 uv0, uv1;
+    uv0.x = 0.0f;
+    uv1.x = 1.0f;
+    uv0.y = 0.0f;
+    uv1.y = 1.0f;
     Unk_Vec4f color1 = {{1.0f, 1.0f, 1.0f, 1.0f}};
     Unk_HudQuad quad;
-    sub_0af8210(&quad, &rect, &offset, pColor, &uv0, &uv1, &color1);
+    // The leading size/position part of Unk_HudRect; sub_0af8210 reads nothing past it.
+    sub_0af8210(&quad, (const Unk_HudRect*)&rect, &offset, pColor, &uv0, &uv1, &color1);
     return quad;
 }
 
@@ -118,6 +132,7 @@ Unk_HudVec2 sub_0617020(const Unk_Tu610LangOffsets* p)
 {
     switch (g_1a89630.m_languages[g_1a89630.m_current[1]].m_id)
     {
+    case 0:  return p->m_offsets[0];   // own jump-table entry (table 0..20) [V]
     case 1:  return p->m_offsets[1];
     case 2:  return p->m_offsets[2];
     case 3:  return p->m_offsets[3];
@@ -305,11 +320,9 @@ void Unk_Hud14c7b80::Draw(void* pBatch)
     const Unk_Vec4f barColor = *(const Unk_Vec4f*)(pLayout + 0xae4);
     if (sub_0af9d10(&state, (void*)(pLayout + 0xad4), NULL))
     {
-        Unk_HudQuad quad = sub_0616f50(&barColor, *(const Unk_HudVec2*)(pLayout + 0xaf4),
-                                       *(const Unk_HudVec2*)(pLayout + 0xafc), pos, s);
+        Unk_HudQuad quad = sub_0616f50(&barColor, *(const Unk_HudSizePos*)(pLayout + 0xaf4), pos, s);
         sub_0af9970(&state, &quad, 1.0f);
-        quad = sub_0616f50(&barColor, *(const Unk_HudVec2*)(pLayout + 0xb04), *(const Unk_HudVec2*)(pLayout + 0xb0c),
-                           pos, s);
+        quad = sub_0616f50(&barColor, *(const Unk_HudSizePos*)(pLayout + 0xb04), pos, s);
         sub_0af9970(&state, &quad, 1.0f);
         sub_0af9ab0(&state, false);
     }

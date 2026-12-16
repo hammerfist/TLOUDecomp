@@ -142,7 +142,7 @@ public:
 // Vtable 0x149a650
 class Unk_149a650 : public Unk_SkillState {
 public:
-    Unk_149a650(const Unk_SkillStateDesc* d) : Unk_SkillState(d) {}
+    Unk_149a650(const Unk_SkillStateDesc* d) { m_pDesc = d; }
     ~Unk_149a650() override;
     void OnEnter() override;
     void OnExit() override;
@@ -156,7 +156,7 @@ public:
 // Vtable 0x149a6a8
 class Unk_149a6a8 : public Unk_SkillState {
 public:
-    Unk_149a6a8(const Unk_SkillStateDesc* d) : Unk_SkillState(d) {}
+    Unk_149a6a8(const Unk_SkillStateDesc* d) { m_pDesc = d; }
     ~Unk_149a6a8() override;
     void OnEnter() override;
     void OnExit() override;
@@ -167,7 +167,7 @@ public:
 // Vtable 0x149a708
 class Unk_149a708 : public Unk_SkillState {
 public:
-    Unk_149a708(const Unk_SkillStateDesc* d) : Unk_SkillState(d) {}
+    Unk_149a708(const Unk_SkillStateDesc* d) { m_pDesc = d; }
     ~Unk_149a708() override;
     void OnEnter() override;
     void OnExit() override;
@@ -178,7 +178,7 @@ public:
 // Vtable 0x149a768
 class Unk_149a768 : public Unk_SkillState {
 public:
-    Unk_149a768(const Unk_SkillStateDesc* d) : Unk_SkillState(d) {}
+    Unk_149a768(const Unk_SkillStateDesc* d) { m_pDesc = d; }
     ~Unk_149a768() override;
     void OnEnter() override;
     void OnExit() override;
@@ -188,7 +188,7 @@ public:
 // Vtable 0x149a7c0
 class Unk_149a7c0 : public Unk_SkillState {
 public:
-    Unk_149a7c0(const Unk_SkillStateDesc* d) : Unk_SkillState(d) {}
+    Unk_149a7c0(const Unk_SkillStateDesc* d) { m_pDesc = d; }
     ~Unk_149a7c0() override;
     void OnEnter() override;
     void OnExit() override;
@@ -239,7 +239,8 @@ void AdvanceSkill::OnEnter(Unk_Npc* n)
     sub_06da320(&post,sub_00c2720(n));
     sub_086a1d0(chr(n),1,-1);
     bool cover=pack && at<U32>(pack,8)==0xac710200 && sub_00c2730(chr(n)) && sub_06daae0(&post)==pack;
-    transition(this,cover?g_15882d0:g_15882b8);
+    if (cover) transition(this,g_15882d0);
+    else transition(this,g_15882b8);
     if (sub_08682a0((Unk_NavCharacter*)n)!=1) sub_086a1d0(chr(n),1,-1);
     sub_00c2450(n);
 }
@@ -326,12 +327,13 @@ void Unk_149a650::OnExit()
 // @func 0x0026f8e0
 bool Unk_149a650::Eval()
 {
+    auto s=m_pOwner;
     auto n=GetNpc();
     if (sub_00ade70(n) && combatByte(n,0x16)) {
         if (auto p=slot<void*>(n,0x718)) slot<void>(p,0x6d8,0);
     } else if (started) {
-        if (finished(child(n))) transition(m_pOwner,specialPost(n)?g_15882e8:g_15882d0);
-    } else if (!sub_026f9d0()) transition(m_pOwner,g_1588318);
+        if (finished(child(n))) transition(s,specialPost(n)?g_15882e8:g_15882d0);
+    } else if (!sub_026f9d0()) transition(s,g_1588318);
     return true;
 }
 
@@ -378,8 +380,13 @@ void Unk_149a6a8::OnExit()
     auto n=GetNpc();
     auto b=child(n);
     if (b && !finished(b)) {
-        Unk_BoxedValue args[4]={};
-        sub_010e330(runner(n),(Unk_BehaviorRunner*)n,0x693a259d,args,args+1,args+2,args+3);
+        // Only the value and type words are cleared in the image (m_extra is left as is).
+        Unk_BoxedValue a0, a1, a2, a3;
+        a0.m_value = 0; a0.m_type = 0;
+        a1.m_value = 0; a1.m_type = 0;
+        a2.m_value = 0; a2.m_type = 0;
+        a3.m_value = 0; a3.m_type = 0;
+        sub_010e330(runner(n),(Unk_BehaviorRunner*)n,0x693a259d,&a0,&a1,&a2,&a3);
     }
     runner(n)->DestroyChildBehavior(n);
 }
@@ -556,8 +563,10 @@ bool Unk_149a7c0::Eval()
         return false;
     }
     if (finished(child(n))) {
-        if (specialPost(n)) transition(s,slot<bool>(n,0x740)?g_15882e8:g_1588318);
-        else transition(s,g_15882d0);
+        if (specialPost(n)) {
+            if (slot<bool>(n,0x740)) transition(s,g_15882e8);
+            else transition(s,g_1588318);
+        } else transition(s,g_15882d0);
     }
     return true;
 }

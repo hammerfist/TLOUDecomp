@@ -394,7 +394,8 @@ void sub_07be5c0(Unk_PlayerJoypad* self, U32 cmdId)
 }
 
 // @func 0x007be600
-void sub_07be600(Unk_PlayerJoypad* self)
+// The callers pass a command id (as to sub_07be5c0); this body does not read it.
+void sub_07be600(Unk_PlayerJoypad* self, U32 /*cmdId*/)
 {
     sub_07be2c0(self);
 }

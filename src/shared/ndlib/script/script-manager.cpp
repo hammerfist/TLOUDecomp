@@ -326,7 +326,9 @@ void sub_0bbba50(uint32_t moduleId)
 // Messages
 // ===========================================================================
 
-extern uint32_t g_153bad8;   // script message channel, .data initial value UNRESOLVED
+// TU-owned (.data, initial value 0x11): every access in the image is a direct rip-relative one from
+// this TU.
+static uint32_t g_153bad8 = 0x11;   // script message channel
 
 // @func 0x00bbbb70
 void sub_0bbbb70(void)
@@ -1168,7 +1170,7 @@ struct Unk_DcHeap
 {
     virtual void vf_00();
 };
-extern Unk_DcHeap *g_1a7ef40;
+static Unk_DcHeap *g_1a7ef40;   // TU-owned (.bss): only this TU accesses it, always directly
 extern ScriptModule *g_1a7efb8;   // module being reloaded (cleared afterwards)
 extern int32_t       g_1a7ee48;   // reload counter
 
@@ -1808,7 +1810,7 @@ bool sub_0bc1800(ListArray<ScriptModule *> *unloads, ListArray<Unk_ScriptModuleR
     return false;
 }
 
-extern bool g_1a7efa0;   // enables the heap-overflow report in UpdateJob
+static bool g_1a7efa0;   // enables the heap-overflow report in UpdateJob; TU-owned (.bss, direct access only)
 
 // @func 0x00bc1b50
 void sub_0bc1b50(void)

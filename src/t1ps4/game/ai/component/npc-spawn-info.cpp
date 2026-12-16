@@ -252,7 +252,7 @@ U8 NpcSpawnInfo::sub_01a7820(Unk_ProcessSpawnInfo* pSpawn)
     if (pArch != NULL && pArch->m_faction != 0)
         faction = g_1645f10.sub_07ce710(pArch->m_faction);
     U8 own = g_1645f10.sub_07ce710(Unk_SpawnSid(pSpawn, 0x38b89420));
-    return own == 0xff ? faction : own;
+    return own != 0xff ? own : faction;
 }
 
 // @func 0x001a78a0

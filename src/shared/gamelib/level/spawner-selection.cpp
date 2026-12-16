@@ -98,9 +98,11 @@ void sub_07a6c70(Unk_DMenu* pSubMenu)
     RECON_ASSERT(Memory_IsDebugMemoryAvailable(), "Memory::IsDebugMemoryAvailable()", s_file,
                  "UpdateSelectSpawnerByNameMenu", 0x92);
 
-    Unk_AllocContext debugCtx;
-    debugCtx.field_00 = 10;
-    PushAllocator(&debugCtx, "", 0, "");
+    {
+        Unk_AllocContext debugCtx;
+        debugCtx.field_00 = 10;
+        PushAllocator(&debugCtx, "", 0, "");
+    }
     sub_0a2da80(pSubMenu);
 
     if (s_pInfo == NULL) {
@@ -112,13 +114,13 @@ void sub_07a6c70(Unk_DMenu* pSubMenu)
 
     // WalkUpdateSelectSpawnerByNameMenu (inlined): one entry per named spawner.
     Unk_LevelMgr* pMgr = Unk_GetLevelMgr();
-    for (U32 l = 0; l < pMgr->m_numLevels; ++l) {
-        Level* pLevel = pMgr->m_ppLevels[l];
-        Unk_EntitySpawnerGroup* g = pLevel->m_pSpawners;
-        if (g == NULL)
+    for (Level** ppLevel = pMgr->m_ppLevels; ppLevel != pMgr->m_ppLevels + pMgr->m_numLevels; ++ppLevel) {
+        Level* pLevel = *ppLevel;
+        if (pLevel->m_pSpawners == NULL)
             continue;
-        for (I32 i = 0; i < g->m_count; ++i) {
-            EntitySpawner* pSpawner = g->m_ppSpawners[i];
+        for (EntitySpawner** ppSpawner = pLevel->m_pSpawners->m_ppSpawners;
+             ppSpawner != pLevel->m_pSpawners->m_ppSpawners + pLevel->m_pSpawners->m_count; ++ppSpawner) {
+            EntitySpawner* pSpawner = *ppSpawner;
             SelectSpawneresByNameInfo* pInfo = s_pInfo;
             RECON_ASSERT(pInfo != NULL, "pInfo", s_file, "WalkUpdateSelectSpawnerByNameMenu", 0x48);
             U32 n = pInfo->m_count;

@@ -3,7 +3,7 @@
 #include "unk/player-menu.h"
 
 inline void* operator new(size_t, void* p) noexcept { return p; }
-I32 g_15f4f30;
+static I32 g_15f4f30;
 Unk_TypeRecord g_15f4f38;
 Unk_ProcessHandle g_15f4fc8;
 
@@ -78,7 +78,7 @@ static inline void FloatSetting(Unk_DMenu* m, const char* text, U8* value, float
     sub_0a2dcc0(m, it);
 }
 
-U32 g_15f3e74;
+static U32 g_15f3e74;
 
 static inline void* PlayerSlots()
 {

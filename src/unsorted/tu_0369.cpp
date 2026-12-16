@@ -84,10 +84,15 @@ uint32_t StickRotation::vf_20()
 {
     auto settings=*(const unsigned char**)&g_1524a70;
     int index=*(const int*)(settings+0x2f4c)?1-stick:stick;
-    if (steps==4)
-        return reverse?(index?0x84333578:0x47bb5537):(index?0x7fbdebdb:0xb50c63fd);
-    if (steps==2)
-        return reverse?(index?0x898a56b3:0xa169c33f):(index?0x996f7dd3:0xecb0ef30);
+    // Q14: the index tests are written negated (the zero case is the cmov source).
+    switch (steps) {
+    case 4:
+        if (reverse) return !index?0x47bb5537:0x84333578;
+        return !index?0xb50c63fd:0x7fbdebdb;
+    case 2:
+        if (reverse) return !index?0xa169c33f:0x898a56b3;
+        return !index?0xecb0ef30:0x996f7dd3;
+    }
     return 0;
 }
 class StickStart : public Unk_JoypadAttachment {
@@ -122,7 +127,8 @@ void StickStart::vf_10(Unk_Joypad* pad,int,float now)
 float StickStart::vf_18() { return last; }
 
 // @func 0x002efc30
-uint32_t StickStart::vf_20() { return stick?0xe220b79f:0x448de053; }
+// Q14: condition written negated (the zero case is the first constant loaded).
+uint32_t StickStart::vf_20() { return !stick?0x448de053:0xe220b79f; }
 class StickDoubleTap : public Unk_JoypadAttachment {
     float last=0;
     int right;
@@ -158,10 +164,16 @@ void StickDoubleTap::vf_10(Unk_Joypad* pad,int,float now)
 float StickDoubleTap::vf_18() { return last; }
 
 // @func 0x002efd60
-uint32_t StickDoubleTap::vf_20() { return right?0xce812e8f:0xceba09fb; }
+// Q14: as StickStart::vf_20.
+uint32_t StickDoubleTap::vf_20() { return !right?0xceba09fb:0xce812e8f; }
 
 // @func 0x002efd80
-void StickDoubleTap::vf_28() { last=previous=center=0; }
+void StickDoubleTap::vf_28()
+{
+    last=0;
+    previous=0;
+    center=0;
+}
 
 class PadShake : public Unk_JoypadAttachment {
     __m128 samples[30];
@@ -229,7 +241,12 @@ float PadShake::vf_18() { return last; }
 uint32_t PadShake::vf_20() { return 0xe4def948; }
 
 // @func 0x002f0160
-void PadShake::vf_28() { memset((unsigned char*)this+0x10,0,0x25c); }
+void PadShake::vf_28()
+{
+    for (int i=0;i<30;++i) samples[i]=_mm_setzero_ps();
+    for (int i=0;i<30;++i) times[i]=0;
+    last=0;
+}
 
 // @func 0x002ef510
 void sub_02ef510(Unk_JoypadAttachment*** out,uint32_t* count)

@@ -78,8 +78,12 @@ bool sub_01a0e90(Controller203* c) {return c->grace>0 || c->primary.m_1c==1;}
 // @func 0x001a0ea0
 bool sub_01a0ea0(Controller203* c)
 {
-    auto id=sub_09cd890(sub_09fad80(c->control()));
-    return id==0x92bde9cd || id==0x6c46a0eb;
+    switch (sub_09cd890(sub_09fad80(c->control()))) {
+    case 0x92bde9cd:
+    case 0x6c46a0eb:
+        return true;
+    }
+    return false;
 }
 
 // @func 0x001a0ee0

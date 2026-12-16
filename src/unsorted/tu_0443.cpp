@@ -91,27 +91,24 @@ void sub_0416250(void* state, uint32_t id, int value)
     int32_t count = pSet->m_count;
     if (value)
     {
-        if (count > 0)
-        {
-            for (int64_t i = 0; i < count; i++)
-                if (pSet->m_ids[i] == id)
-                    return;
-            if (count > 15)
-                return;
-        }
+        if (sub_04162d0(pSet, id))
+            return;
+        if (count > 15)
+            return;
         pSet->m_count = count + 1;
         pSet->m_ids[count] = id;
         return;
     }
-    int64_t i;
-    for (i = 0; i < count; i++)
+    for (int64_t i = 0; i < count; i++)
+    {
         if (pSet->m_ids[i] == id)
-            break;
-    if (i >= count)
-        return;
-    for (int32_t j = (int32_t)i + 1; j < pSet->m_count; j++)
-        pSet->m_ids[j - 1] = pSet->m_ids[j];
-    pSet->m_count--;
+        {
+            for (int32_t j = (int32_t)i + 1; j < pSet->m_count; j++)
+                pSet->m_ids[j - 1] = pSet->m_ids[j];
+            pSet->m_count--;
+            return;
+        }
+    }
 }
 
 // @func 0x004162d0

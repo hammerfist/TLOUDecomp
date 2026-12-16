@@ -1541,8 +1541,10 @@ void ProcessWeapon::Dropped::Update() {
     }
 }
 
+// Q14: internal linkage, so the constructor is inlined into the static initialiser.
+namespace {
 // @func 0x00685bb0 sym=_GLOBAL__sub_I_processweapon.cpp
-static struct Unk_Init662 {
+struct Unk_Init662 {
     Unk_Init662() {
         static const char name[]="ProcessWeapon";
         g_160e5e0=0;
@@ -1559,6 +1561,7 @@ static struct Unk_Init662 {
         sub_001b9a0(&g_160e718,name,"Dropped",ProcessWeapon::Dropped::StateFactory,StringToStringId("Dropped",true),5);
     }
 } s_init662;
+}  // namespace
 
 // @func 0x00681940
 void ProcessWeapon::sub_0681940() {

@@ -32,7 +32,7 @@ public:
 // Vtable 0x14995e0
 class Unk_14995e0 : public Unk_SkillState {
 public:
-    Unk_14995e0(const Unk_SkillStateDesc* d) : Unk_SkillState(d) {}
+    Unk_14995e0(const Unk_SkillStateDesc* d) { m_pDesc = d; }
     ~Unk_14995e0() override;
     void OnEnter() override;
     void OnExit() override;
@@ -44,7 +44,7 @@ public:
 // Vtable 0x1499638
 class Unk_1499638 : public Unk_SkillState {
 public:
-    Unk_1499638(const Unk_SkillStateDesc* d) : Unk_SkillState(d) {}
+    Unk_1499638(const Unk_SkillStateDesc* d) { m_pDesc = d; }
     ~Unk_1499638() override;
     void OnEnter() override;
     void OnExit() override;
@@ -54,7 +54,7 @@ public:
 // Vtable 0x1499690
 class Unk_1499690 : public Unk_SkillState {
 public:
-    Unk_1499690(const Unk_SkillStateDesc* d) : Unk_SkillState(d) {}
+    Unk_1499690(const Unk_SkillStateDesc* d) { m_pDesc = d; }
     ~Unk_1499690() override;
     void OnEnter() override;
     void OnExit() override;
@@ -208,7 +208,8 @@ bool sub_02627a0(void*,Unk_Npc* n,bool force)
         allowed=sub_00d3900(access.m_pMgr,chr(n));
     }
     if (!allowed) return false;
-    if (slot<I32>(state,0x28,force?15:12)==3) slot<void>(controller48(n),0x100);
+    // Q14: the mode is narrowed to U8 (12 and 15 fit) to get the original's byte select and movzx.
+    if (slot<I32>(state,0x28,(U8)(force?15:12))==3) slot<void>(controller48(n),0x100);
     return true;
 }
 

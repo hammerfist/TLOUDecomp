@@ -13,7 +13,15 @@
 extern "C" {
 #endif
 
-float _FSin(float x, unsigned int qoff);   // libc::_FSin (nid-hash)
+// libc::_FSin (nid-hash).  Every call in the image (1465 calls, 235 TUs) passes
+// esi = 0 as a third integer argument (sin: edi 0, esi 0; cos: edi 1, esi 0).
+// UNRESOLVED: meaning of the third parameter.  It defaults to 0 in C++ so that
+// direct two-argument calls pass it as the original does.
+#ifdef __cplusplus
+float _FSin(float x, unsigned int qoff, int flag = 0);
+#else
+float _FSin(float x, unsigned int qoff, int flag);
+#endif
 float _FLog(float x, int baseoff);         // libc::_FLog (nid-hash)
 float acosf(float x);                      // libc::acosf (nid-hash)
 float asinf(float x);                      // libc::asinf (nid-hash, PLT 0x10861a0)
@@ -30,11 +38,18 @@ double fmod(double x, double y);           // libc::fmod (PLT 0x1085ea0; render-
 }
 #endif
 
-static inline float sinf(float x) { return _FSin(x, 0); }
-static inline float cosf(float x) { return _FSin(x, 1); }
+static inline float sinf(float x) { return _FSin(x, 0, 0); }
+static inline float cosf(float x) { return _FSin(x, 1, 0); }
 static inline float logf(float x) { return _FLog(x, 0); }
 static inline float sqrtf(float x) { return __builtin_sqrtf(x); }   // vsqrtss
 static inline float floorf(float x) { return __builtin_floorf(x); } // vroundss 9
 static inline float fabsf(float x) { return __builtin_fabsf(x); }   // vandps with 0x7fffffff
+
+// Library declaration only: the compiler expands it inline (vroundss mode 10, e.g. 0x84d7e6).
+#ifdef __cplusplus
+extern "C" float ceilf(float x);
+#else
+float ceilf(float x);
+#endif
 
 #endif // COMPAT_MATH_H

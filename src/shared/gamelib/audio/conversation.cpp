@@ -802,11 +802,13 @@ void sub_06ff9f0()
 {
     Unk_ConversationScopedLock lock;
     I32 n = kMaxConversations;
-    for (I64 i = kMaxConversations; i > 0; --i)
-        if (g_16207e0[i - 1].m_id == 0)
-            n = (I32)(i - 1);
+    // Q14: index from kMaxConversations - 1 and a 32-bit print loop give the original's loop
+    // counters (ecx from 0x40, lea r14d,[rcx-1]; movsxd of the count) [V 0x6ffa95, 0x6ffab9].
+    for (I64 i = kMaxConversations - 1; i >= 0; --i)
+        if (g_16207e0[i].m_id == 0)
+            n = (I32)i;
     n = n != 0 ? n : 1;
-    for (I64 i = 0; i < n; ++i) {
+    for (I32 i = 0; i < n; ++i) {
         const ConversationRecord& record = g_16207e0[i];
         sub_0c84610(2);
         sub_0c84640("[%3u] '%s (%u) ref=%u  dlg='%s vox='%s\n", (U32)i, "", record.m_id,

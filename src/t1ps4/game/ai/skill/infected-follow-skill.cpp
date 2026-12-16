@@ -97,7 +97,7 @@ public:
 class Unk_FollowLeaderState : public Unk_SkillState
 {
 public:
-    Unk_FollowLeaderState(const Unk_SkillStateDesc* pDesc) : Unk_SkillState(pDesc) {}
+    Unk_FollowLeaderState(const Unk_SkillStateDesc* pDesc) { m_pDesc = pDesc; }
     virtual ~Unk_FollowLeaderState();
     virtual void OnEnter();
     virtual void OnExit();
@@ -108,7 +108,7 @@ public:
 class Unk_ListenState : public Unk_SkillState
 {
 public:
-    Unk_ListenState(const Unk_SkillStateDesc* pDesc) : Unk_SkillState(pDesc) {}
+    Unk_ListenState(const Unk_SkillStateDesc* pDesc) { m_pDesc = pDesc; }
     virtual ~Unk_ListenState();
     virtual void OnEnter();
     virtual void OnExit();

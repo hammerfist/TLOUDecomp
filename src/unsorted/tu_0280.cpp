@@ -31,7 +31,7 @@ public:
 // Vtable 0x1497f38
 class Unk_1497f38 : public Unk_SkillState {
 public:
-    Unk_1497f38(const Unk_SkillStateDesc* d) : Unk_SkillState(d) {}
+    Unk_1497f38(const Unk_SkillStateDesc* d) { m_pDesc = d; }
     ~Unk_1497f38() override;
     void OnEnter() override;
     void OnExit() override {}
@@ -41,7 +41,7 @@ public:
 // Vtable 0x1497f80
 class Unk_1497f80 : public Unk_SkillState {
 public:
-    Unk_1497f80(const Unk_SkillStateDesc* d) : Unk_SkillState(d) {}
+    Unk_1497f80(const Unk_SkillStateDesc* d) { m_pDesc = d; }
     ~Unk_1497f80() override;
     void OnEnter() override;
     void OnExit() override;
@@ -51,7 +51,7 @@ public:
 // Vtable 0x1497fc8
 class Unk_1497fc8 : public Unk_SkillState {
 public:
-    Unk_1497fc8(const Unk_SkillStateDesc* d) : Unk_SkillState(d) {}
+    Unk_1497fc8(const Unk_SkillStateDesc* d) { m_pDesc = d; }
     ~Unk_1497fc8() override;
     void OnEnter() override;
     void OnExit() override;
@@ -61,7 +61,7 @@ public:
 // Vtable 0x1498010
 class Unk_1498010 : public Unk_SkillState {
 public:
-    Unk_1498010(const Unk_SkillStateDesc* d) : Unk_SkillState(d) {}
+    Unk_1498010(const Unk_SkillStateDesc* d) { m_pDesc = d; }
     ~Unk_1498010() override;
     void OnEnter() override;
     void OnExit() override;
@@ -77,6 +77,7 @@ extern Unk_SkillStateDesc g_1587a28;   // Listen
 InfectedSearchSkill::InfectedSearchSkill() : Unk_Skill("InfectedSearchSkill")
 {
     count=0;
+    start=0;
     flags&=~3;
 }
 
@@ -91,7 +92,8 @@ bool InfectedSearchSkill::Think(Unk_Npc* n)
 void InfectedSearchSkill::OnEnter(Unk_Npc* n)
 {
     if (sub_08682a0((Unk_NavCharacter*)n)!=1) sub_086a250((Unk_NavCharacter*)n,1,-1);
-    at<U32>(at<void*>(m_pOwner,0xf18),0x840)=(at<U16>(m_pOwner,0x452c)>>6)&1;
+    auto ctrl=at<void*>(m_pOwner,0xf18);
+    at<U32>(ctrl,0x840)=(at<U16>(m_pOwner,0x452c)>>6)&1;
     at<U8>(config(n),0)|=4;
     slot<void>(n,0xe98,1);
     count=0;
@@ -104,7 +106,8 @@ void InfectedSearchSkill::OnEnter(Unk_Npc* n)
 void sub_0250d70(InfectedSearchSkill* s,I32 mode)
 {
     auto n=s->m_pOwner;
-    at<I32>(at<void*>(n,0xf18),0x840)=(at<U16>(n,0x452c)&0x40)?1:mode;
+    auto ctrl=at<void*>(n,0xf18);
+    at<I32>(ctrl,0x840)=(at<U16>(n,0x452c)&0x40)?1:mode;
 }
 
 // @func 0x00250da0
@@ -156,10 +159,10 @@ I32 InfectedSearchSkill::vf_b8(void* a,void* b,void* c,void* d) { return 0x1; }
 float InfectedSearchSkill::sub_0250f50(void*,U32 mode)
 {
     // Slot +0x90 consumes edx. Kept separate as in InfectedFollowSkill.
-    float v=sub_0135d10(chr(m_pOwner),mode);
-    if (at<U8>(m_pOwner,0x452c)&0x40)
-        v*=at<float>((void*)sub_0133640(chr(m_pOwner)),0x24);
-    return v;
+    auto n=m_pOwner;
+    float v=sub_0135d10(chr(n),mode);
+    float scale=(at<U8>(n,0x452c)&0x40)?at<float>((void*)sub_0133640(chr(n)),0x24):1.0f;
+    return v*scale;
 }
 
 // @func 0x00250fa0
@@ -182,8 +185,9 @@ bool sub_0250fe0(Unk_Skill* s,const I32* interval)
 // @func 0x00251050
 void sub_0251050(Unk_Skill* s,Unk_AiEntity* e)
 {
+    auto n=s->m_pOwner;
     if (e) at<U8>(e,0x1fe)|=8;
-    sub_0132e00(0xa202f18e,chr(s->m_pOwner),0x6299e3f0);
+    sub_0132e00(0xa202f18e,chr(n),0x6299e3f0);
 }
 
 // @func 0x00251080
@@ -218,17 +222,19 @@ Unk_1497f38::~Unk_1497f38() {}
 // @func 0x00251240
 void Unk_1497f38::OnEnter()
 {
-    sub_0137310(GetNpc(),false);
-    sub_0869fc0(chr(GetNpc()),-1);
+    auto n=GetNpc();
+    sub_0137310(n,false);
+    sub_0869fc0(chr(n),-1);
 }
 
 // @func 0x00251270
 bool Unk_1497f38::Eval()
 {
-    auto n=GetNpc();
+    auto s=m_pOwner;
+    auto n=s->m_pOwner;
     if (sub_086b810((Unk_NavCharacter*)n)) {
         Unk_AiProcessHandle targets[8];
-        auto pos=at<BoundFrame>(n,0xd0).GetLocatorWs().m_pos;
+        auto pos=position(n);
         Unk_AiVec4 sphere(_mm_blend_ps(pos.m,_mm_set1_ps(15),8));
         RECON_ASSERT(g_161f5c0,"s_pAiPotentialTargets","../../shared/src\\ailib/util/potential-targets.h","Get",0x17);
         U32 count=g_161f5c0->sub_06e1810(sphere,targets,8,at<U8>(n,0x178));
@@ -241,10 +247,10 @@ bool Unk_1497f38::Eval()
                 if (state && state->field_10==(void*)&g_15879f8) canvass=false;
             }
         }
-        transition(m_pOwner,canvass?g_15879f8:g_1587a10);
+        transition(s,canvass?g_15879f8:g_1587a10);
     } else {
         I32 elapsed=ticks(n)-field_18;
-        if (sub_0250fe0(m_pOwner,&elapsed)) transition(m_pOwner,g_1587a28);
+        if (sub_0250fe0(s,&elapsed)) transition(s,g_1587a28);
     }
     return true;
 }
@@ -263,7 +269,9 @@ void Unk_1497f80::OnEnter()
     at<U32>(at<void*>(n,0xf18),0x840)=1;
     BehaviorInfectedCanvass::Params params;
     params.point=e?sub_020cc60(e):Unk_Vec4(_mm_setzero_ps());
-    params.flags=(params.flags&~1)|(e!=nullptr);
+    // Q14: the image updates bit 0 of the flags byte as a 1-bit field (and 0xfe, or); the
+    // header's 3-bit `flags` field would mask all three bits, so the byte is written here.
+    at<U8>(&params,0x38)=(at<U8>(&params,0x38)&~1)|(e!=nullptr);
     params.radius=at<float>(def,0xe8);
     params.duration=at<float>(def,0xe4);
     startChild<BehaviorInfectedCanvass>(n,params);
@@ -273,18 +281,20 @@ void Unk_1497f80::OnEnter()
 void Unk_1497f80::OnExit()
 {
     auto n=GetNpc();
-    at<U32>(at<void*>(n,0xf18),0x840)=(at<U16>(n,0x452c)>>6)&1;
+    auto ctrl=at<void*>(n,0xf18);
+    at<U32>(ctrl,0x840)=(at<U16>(n,0x452c)>>6)&1;
     runner(n)->DestroyChildBehavior(n);
 }
 
 // @func 0x00251710
 bool Unk_1497f80::Eval()
 {
-    auto n=GetNpc();
-    if (!active(n,0xa11a0243)) transition(m_pOwner,g_1587a10);
+    auto s=m_pOwner;
+    if (!active(s->m_pOwner,0xa11a0243)) transition(s,g_1587a10);
     else {
-        I32 elapsed=ticks(n)-field_18;
-        if (sub_0250fe0(m_pOwner,&elapsed)) transition(m_pOwner,g_1587a28);
+        I32 start=field_18;   // Q14: read before the clock, as the image orders the two loads
+        I32 elapsed=ticks(GetNpc())-start;
+        if (sub_0250fe0(s,&elapsed)) transition(s,g_1587a28);
     }
     return true;
 }
@@ -304,9 +314,9 @@ void Unk_1497fc8::OnEnter()
     float t=at<float>(def,0x108);
     sub_0138050(n,t,t);
     BehaviorSearch::Params params;
+    params.field_04_4=0;
     params.field_08=1;
     params.field_04_0=1;
-    params.field_04_4=0;
     startChild<BehaviorSearch>(n,params);
 }
 
@@ -325,19 +335,29 @@ bool Unk_1497fc8::Eval()
     auto s=(InfectedSearchSkill*)m_pOwner;
     auto n=GetNpc();
     if (active(n,0xb64f0905)) {
-        I32 elapsed=ticks(n)-field_18;
+        I32 start=field_18;   // Q14: read before the clock, as the image orders the two loads
+        I32 elapsed=ticks(GetNpc())-start;
         if (sub_0250fe0(s,&elapsed)) transition(s,g_1587a28);
     } else {
         if (!silent(n)) sub_0132e00(0x83efef50,chr(n),0x6299e3f0);
         if (sub_0137fb0(n)) sub_0137fd0(n,0,0);
         ++s->count;
-        auto def=(void*)sub_0133640(chr(n));
+        auto skill=(InfectedSearchSkill*)m_pOwner;
+        auto npc=skill->m_pOwner;
+        auto def=(void*)sub_0133640(chr(npc));
         float limit=at<float>(def,0xe0);
-        bool stop=limit==0;
-        if (!(limit<0) && !stop) {
-            int now=ticks(n);
-            stop=s->count>=at<U32>(def,0xec) &&
-                (now>=s->start+int(at<float>(def,0xdc)*300.f) || now>=s->start+int(limit*300.f));
+        bool stop;
+        if (limit==0) stop=true;
+        else if (limit<0) stop=false;
+        else {
+            // Q14: the values are read into locals in the image's load order.
+            float minTime=at<float>(def,0xdc);
+            I32 start=skill->start;
+            U32 count=skill->count;
+            int now=ticks(npc);
+            U32 minCount=at<U32>(def,0xec);
+            stop=(now>=start+int(minTime*300.f) && count>=minCount) ||
+                (now>=start+int(limit*300.f) && count>=minCount);
         }
         if (stop) {
             sub_0251050(s,UpdateCurrentEntity(n,true));
@@ -355,25 +375,28 @@ Unk_1498010::~Unk_1498010() {}
 void Unk_1498010::OnEnter()
 {
     auto s=(InfectedSearchSkill*)m_pOwner;
+    auto n=s->m_pOwner;
     BehaviorInfectedListen::Params params;
     params.field_29=(s->flags&2)!=0;
     params.m_pos=s->point;
     params.field_24=1;
-    startChild<BehaviorInfectedListen>(GetNpc(),params);
+    startChild<BehaviorInfectedListen>(n,params);
 }
 
 // @func 0x00251c10
 void Unk_1498010::OnExit()
 {
     auto s=(InfectedSearchSkill*)m_pOwner;
+    auto n=GetNpc();
     s->flags&=~2;
-    runner(GetNpc())->DestroyChildBehavior(GetNpc());
+    runner(n)->DestroyChildBehavior(n);
 }
 
 // @func 0x00251c30
 bool Unk_1498010::Eval()
 {
-    if (!active(GetNpc(),0x21aed58)) transition(m_pOwner,g_15879e0);
+    auto s=m_pOwner;
+    if (!active(s->m_pOwner,0x21aed58)) transition(s,g_15879e0);
     return true;
 }
 

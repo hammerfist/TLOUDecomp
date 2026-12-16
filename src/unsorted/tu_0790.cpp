@@ -27,9 +27,19 @@ bool   sub_0a750e0(const I32* pStamp);         // clock.cpp: stamp reached
 static inline I32 Unk_Now()
 {
     const U8* p10 = *(U8* const*)((const U8*)&g_1524a70 + 0x10);
-    const Clock* c = p10[0x32] ? &g_1524a70.field_18->field_240 : sub_0a74fc0();
+    // The switch is a bool: its load is reused across the int/float stores between
+    // two inlined copies (a U8 read would be reloaded). [V 0x7b2344]
+    const Clock* c = *(const bool*)(p10 + 0x32) ? &g_1524a70.field_18->field_240 : sub_0a74fc0();
     return c->m_frame;
 }
+
+// Health threshold and the value it clamps to: copied as one 8-byte unit by vf_10
+// [V 0x7b23a8].  INFERRED grouping (file-local).
+struct Unk_HealthThreshold
+{
+    I32 m_threshold;   // +0x00 health threshold (vf_18)
+    I32 m_clamp;       // +0x04 health the threshold clamps to
+};
 
 // Init parameters (offsets [V] from vf_10; size >= 0x50).
 struct Unk_HealthParams
@@ -50,8 +60,7 @@ struct Unk_HealthParams
     float field_30;   // +0x30 -> +0x78 / +0x7c
     float field_34;   // +0x34 -> +0x80
     float field_38;   // +0x38 -> +0x84
-    I32   field_3c;   // +0x3c -> +0xa0 (copied with +0x40 as one qword)
-    I32   field_40;   // +0x40 -> +0xa4
+    Unk_HealthThreshold field_3c;   // +0x3c -> +0xa0 (one qword copy)
     I32   field_44;   // +0x44 -> +0x88 / +0x8c
     float field_48;   // +0x48 -> +0x98
     float field_4c;   // +0x4c -> +0x90
@@ -94,8 +103,8 @@ public:
         field_8c = 0;
         field_94 = 0;
         field_9c = 0;
-        field_a0 = 0;
-        field_a4 = 0;
+        field_a0.m_threshold = 0;
+        field_a0.m_clamp = 0;
     }
     virtual ~Unk_HealthCtrl();
     virtual void  vf_10(const Unk_HealthParams* p);
@@ -186,8 +195,7 @@ public:
     I32      field_94;       // +0x94 clock stamp; vf_18 does nothing until it is reached
     float    field_98;       // +0x98 seconds armed into +0x9c
     I32      field_9c;       // +0x9c clock stamp
-    I32      field_a0;       // +0xa0 health threshold (vf_18)
-    I32      field_a4;       // +0xa4 health the threshold clamps to
+    Unk_HealthThreshold field_a0;   // +0xa0 threshold (vf_18), +0xa4 health it clamps to
     U8       pad_a8[8];
 };
 
@@ -196,9 +204,10 @@ public:
 const char* sub_07b2190(I32 mode)
 {
     static const char* const kNames[] = { "invalid", "mortal", "cannot-die", "invincible" };
-    if ((U32)(mode + 1) > 3)
-        return "???";
-    return kNames[mode + 1];
+    const I32 index = mode + 1;
+    if ((U32)index <= 3)
+        return kNames[index];
+    return "???";
 }
 
 // @func 0x007b21b0
@@ -235,7 +244,6 @@ void Unk_HealthCtrl::vf_10(const Unk_HealthParams* p)
     field_80 = p->field_34;
     field_84 = p->field_38;
     field_a0 = p->field_3c;
-    field_a4 = p->field_40;
     field_38 = p->field_10;
     m_maxLives = p->field_08;
     m_lives = p->field_08 - 1;
@@ -245,8 +253,9 @@ void Unk_HealthCtrl::vf_10(const Unk_HealthParams* p)
 }
 
 // @func 0x007b2400
-// Apply damage [I]: scaled by m_damageScale, floored at field_a4 when crossing field_a0
-// (a2), lives consumed at zero, cannot-die keeps 1 point, re-arms the two timers at zero.
+// Apply damage [I]: scaled by m_damageScale; raised to field_a0.m_clamp (a2) when health
+// starts at or above field_a0.m_threshold and ends below m_clamp [V 0x7b24cf..0x7b24e1];
+// lives consumed at zero, cannot-die keeps 1 point, re-arms the two timers at zero.
 void Unk_HealthCtrl::vf_18(U32 damage, bool a2, bool a3)
 {
     if (m_mode == 2 && (field_58 || !a3))
@@ -261,9 +270,9 @@ void Unk_HealthCtrl::vf_18(U32 damage, bool a2, bool a3)
     const I32 cur = vf_b0();
     m_lastHealth = cur;
     I32 h = cur - (I32)((float)damage * m_damageScale);
-    if (cur >= field_a0 && h < field_a0)
-        h = a2 ? field_a4 : h;
-    h = h < 0 ? 0 : h;
+    if (cur >= field_a0.m_threshold && h < field_a0.m_clamp)
+        h = a2 ? field_a0.m_clamp : h;
+    h = h > 0 ? h : 0;   // Q14: select spelled 'h > 0 ? h : 0' (cmovns into a new register)
     m_health = h;
     if (h == 0 && m_lives > 0) {
         h = m_maxPerLife;
@@ -318,7 +327,8 @@ void Unk_HealthCtrl::vf_30()
 // @func 0x007b2660
 bool Unk_HealthCtrl::vf_38()
 {
-    return field_4c > vf_108();
+    const float limit = vf_108();
+    return field_4c > limit;
 }
 
 // @func 0x007b2690
@@ -570,7 +580,10 @@ void Unk_HealthCtrl::vf_130(I32 mode, bool a2)
 {
     m_mode = mode;
     field_58 = a2;
-    vf_f8(mode == 2 && !a2 ? 0 : -1);
+    if (mode == 2 && a2)
+        vf_f8(0);
+    else
+        vf_f8(-1);
 }
 
 // @func 0x007b2cd0
@@ -595,7 +608,7 @@ float Unk_HealthCtrl::vf_148()
         const float t = (float)(Unk_Now() - field_5c) / 300.0f - field_60;
         if (t > 0.0f) {
             const float d = v - t * field_6c;
-            v = d > 0.0f ? d : 0.0f;
+            v = d < 0.0f ? 0.0f : d;
         }
     }
     return v;
@@ -653,7 +666,7 @@ float Unk_HealthCtrl::vf_180()
 void Unk_HealthCtrl::vf_188(float f)
 {
     const float v = vf_178() - f;
-    field_78 = v > 0.0f ? v : 0.0f;
+    field_78 = v < 0.0f ? 0.0f : v;
     field_74 = Unk_Now();
 }
 

@@ -299,6 +299,9 @@ static void RegisterTypes()
     __cxa_atexit((void (*)(void*))sub_0bebaa0, &g_1576880, g_1520448);
 }
 
+// Q14: internal linkage, so the constructor is inlined into the static initialiser.
+namespace {
 // @func 0x0010bba0 sym=_GLOBAL__sub_I_behavior_throw_grenade.cpp
 // Static initialiser: s_15767e8 and the two type records (parent "Behavior").
-static struct Unk_Init127 { Unk_Init127() { RegisterTypes(); } } s_init127;
+struct Unk_Init127 { Unk_Init127() { RegisterTypes(); } } s_init127;
+}  // namespace

@@ -38,7 +38,8 @@ void sub_0664df0(void* p)
 void sub_0664e30(void* p,Process* owner)
 {
     at<Process*>(p,8)=owner;
-    at<bool>(p,0x10)=at<bool>(p,0x11)=false;
+    at<bool>(p,0x10)=false;   // Q14: two statements keep two byte stores [V 0x664e38]
+    at<bool>(p,0x11)=false;
     memset((U8*)p+0x14,0,16);
 }
 
@@ -47,7 +48,6 @@ void sub_0664e30(void* p,Process* owner)
 void sub_0664e50(void* p)
 {
     auto* a=job(p,0x30);
-    auto* b=job(p,0x100);
     if (sub_0937210(a)) {
         sub_0927f80(a);
         for (int i=0;i<2;++i) {
@@ -56,6 +56,7 @@ void sub_0664e50(void* p)
             if (hit) at<float>(p,0x14+4*i)=_mm_cvtss_f32(sub_0937970(a,i,0).m);
         }
     }
+    auto* b=job(p,0x100);   // Q14: declared here; the original computes it after the first job [V 0x664ee4]
     if (sub_0937210(b)) {
         sub_0927f80(b);
         for (int i=0;i<2;++i)
@@ -83,11 +84,17 @@ void sub_0664f70(void* p)
 }
 
 
+// First probe's result: blocked flag (+0x10) and hit distance (+0x14).  The original reads it as
+// one 8-byte value returned by an inline accessor [V 0x66526b: qword load, shr 0x20].
+struct FirstProbe { U8 blocked,blocked1; float dist; };   // U8: tested as a byte [V 0x665274]
+static inline FirstProbe GetFirstProbe(void* p) { return at<FirstProbe>(p,0x10); }
+
 // @func 0x00665260
 U32 sub_0665260(void* p)
 {
     if (at<bool>(p,0x11)) return 0x5a329348;
-    if (at<bool>(p,0x10) || at<float>(p,0x14)>at<float>(p,0x18)) return 0x82e223e7;
+    FirstProbe first=GetFirstProbe(p);
+    if (first.blocked || first.dist>at<float>(p,0x18)) return 0x82e223e7;
     return 0x5a329348;
 }
 
@@ -102,5 +109,8 @@ float sub_0665290(void* p,U32 side)
 // @func 0x006652b0
 void sub_06652b0(void* p,I64 delta,uintptr_t lo,uintptr_t hi)
 {
-    relocate(at<void*>(p,8),delta,lo,hi);
+    void*& owner=at<void*>(p,8);
+    char* q=(char*)owner;
+    if (q<(char*)hi && q>=(char*)lo && q)   // tests in this order [V 0x6652b4]
+        owner=q+delta;
 }

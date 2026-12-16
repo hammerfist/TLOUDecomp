@@ -377,4 +377,7 @@ static void RegisterTypes()
     sub_001b9a0(&g_1757d80, kName, "Off", GodRayEmitter::Off::StateFactory,
                 StringToStringId("Off", true), 6);
 }
-static struct Unk_Init1191 { Unk_Init1191() { RegisterTypes(); } } s_init1191;
+// Q14: internal linkage, so the constructor is inlined into the static initialiser.
+namespace {
+struct Unk_Init1191 { Unk_Init1191() { RegisterTypes(); } } s_init1191;
+}  // namespace

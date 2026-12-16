@@ -121,8 +121,7 @@ void Unk_PackageBar_14ec488::sub_0a50990(Unk_Package *pPackage)
 // Slot +0x50: take a 0x1c-high strip from side 1 of the parent rectangle.
 void Unk_PackageBar_14ec488::vf_50(Unk_Rect_14d7f10 *pParent)
 {
-    Unk_Rect_14d7f10 rect = sub_0aef970(pParent, 1, 0x1c);
-    vf_08(rect);
+    vf_08(sub_0aef970(pParent, 1, 0x1c));
 }
 
 // @func 0x00a50a10

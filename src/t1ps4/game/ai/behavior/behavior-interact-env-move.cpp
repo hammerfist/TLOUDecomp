@@ -133,7 +133,7 @@ public:
     class MovingToCorner : public Unk_BehaviorFsmState
     {
     public:
-        MovingToCorner(const Unk_FsmStateDesc* pDesc) : Unk_BehaviorFsmState(pDesc) {}
+        MovingToCorner(const Unk_FsmStateDesc* pDesc) { m_pDesc = pDesc; }
         virtual ~MovingToCorner();
         virtual void OnEnter();
         virtual void OnExit();
@@ -146,7 +146,7 @@ public:
     class CheckCorner : public Unk_BehaviorFsmState
     {
     public:
-        CheckCorner(const Unk_FsmStateDesc* pDesc) : Unk_BehaviorFsmState(pDesc) {}
+        CheckCorner(const Unk_FsmStateDesc* pDesc) { m_pDesc = pDesc; }
         virtual ~CheckCorner();
         virtual void OnEnter();
         virtual void OnExit();
@@ -187,7 +187,7 @@ static inline BehaviorInteractWithEnvMove::Params& EnvMoveParams(BehaviorInterac
 class BehaviorInteractWithEnvMove::CornerCheckMove : public Unk_BehaviorFsmState
 {
 public:
-    CornerCheckMove(const Unk_FsmStateDesc* pDesc) : Unk_BehaviorFsmState(pDesc) {}
+    CornerCheckMove(const Unk_FsmStateDesc* pDesc) { m_pDesc = pDesc; }
     virtual ~CornerCheckMove();
     virtual void OnEnter();
     virtual void OnExit();
@@ -199,7 +199,7 @@ public:
 class BehaviorInteractWithEnvMove::IdlePerformance : public Unk_BehaviorFsmState
 {
 public:
-    IdlePerformance(const Unk_FsmStateDesc* pDesc) : Unk_BehaviorFsmState(pDesc) {}
+    IdlePerformance(const Unk_FsmStateDesc* pDesc) { m_pDesc = pDesc; }
     virtual ~IdlePerformance();
     virtual void OnEnter();
     virtual void OnExit();
@@ -211,7 +211,7 @@ public:
 class BehaviorInteractWithEnvMove::FindNextInteractable : public Unk_BehaviorFsmState
 {
 public:
-    FindNextInteractable(const Unk_FsmStateDesc* pDesc) : Unk_BehaviorFsmState(pDesc) {}
+    FindNextInteractable(const Unk_FsmStateDesc* pDesc) { m_pDesc = pDesc; }
     virtual ~FindNextInteractable();
     virtual void OnEnter();
     virtual void OnExit();

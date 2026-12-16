@@ -148,7 +148,7 @@ public:
 class Unk_FlankState : public Unk_SkillState
 {
 public:
-    Unk_FlankState(const Unk_SkillStateDesc* pDesc) : Unk_SkillState(pDesc) {}
+    Unk_FlankState() {}
     virtual void vf_38();
     virtual void vf_40();
 };
@@ -156,7 +156,7 @@ public:
 class Unk_FlankAdvanceState : public Unk_FlankState
 {
 public:
-    Unk_FlankAdvanceState(const Unk_SkillStateDesc* pDesc) : Unk_FlankState(pDesc) {}
+    Unk_FlankAdvanceState(const Unk_SkillStateDesc* pDesc) { m_pDesc = pDesc; }
     virtual ~Unk_FlankAdvanceState();
     virtual void OnEnter();
     virtual void OnExit();
@@ -170,7 +170,7 @@ public:
 class Unk_FlankCoverState : public Unk_FlankState
 {
 public:
-    Unk_FlankCoverState(const Unk_SkillStateDesc* pDesc) : Unk_FlankState(pDesc) {}
+    Unk_FlankCoverState(const Unk_SkillStateDesc* pDesc) { m_pDesc = pDesc; }
     virtual ~Unk_FlankCoverState();
     virtual void OnEnter();
     virtual void OnExit();

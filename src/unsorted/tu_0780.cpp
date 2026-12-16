@@ -17,9 +17,7 @@ void sub_07a6610(Unk_LevelHandle* h, Level* pLevel)
 Level* sub_07a6630(const Unk_LevelHandle* h)
 {
     Level* pLevel = h->m_pLevel;
-    if (pLevel == NULL)
-        return NULL;
-    if (pLevel->m_uniqueId != h->m_id)
-        return NULL;
+    if (pLevel != NULL && pLevel->m_uniqueId != h->m_id)
+        pLevel = NULL;
     return pLevel;
 }

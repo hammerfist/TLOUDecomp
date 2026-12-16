@@ -197,10 +197,10 @@ struct Unk_ProcessSpinLockInit
         m_lock.field_10 = 0;
     }
 };
-Unk_ProcessSpinLockInit g_1771520;          // dead-list lock
+static Unk_ProcessSpinLockInit g_1771520;          // dead-list lock
 Unk_ProcessContextHash  g_1771580;          // context process per job
 Unk_ProcessContextHash  g_17715e0;          // updating process per job
-U32                     g_1771560;          // user-id counter (atomic)
+static U32                     g_1771560;          // user-id counter (atomic)
 Process*                g_1771570;          // dead list head (linked through +0x98)
 U8                      g_1771578;          // set while ProcessMgr::Init builds the tree nodes
 U8                      g_177157a;          // g_cleanupDeadListInProgress [N]

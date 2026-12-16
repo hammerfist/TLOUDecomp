@@ -459,27 +459,29 @@ U32 Unk_14ea6a0::vf_20() { return 0; }
 #include <stdio.h>
 #include <string.h>
 // @func 0x009b0f50
-bool ReadProductCode(Unk_NdGameInfo* info,Unk_FileSystem* fs,char* titleId,U32 maxTitleId,char* product,int capacity) {
+int ReadProductCode(Unk_NdGameInfo* info,Unk_FileSystem* fs,char* titleId,U32 maxTitleId,char* product,int capacity) {
     char path[1024];
     snprintf(path,1023,"%s/sce_sys/nptitle.dat",info->field_118.field_d18);
     path[1023]=0;
     int fh;
-    if (fs->sub_0a489b0(path,&fh,0,0)>0) return false;
-    Unk_FileStat stat={};
-    fs->sub_0a48b00(fh,&stat);
-    int size=stat.field_00;
-    bool ok=false;
-    if (size>0) {
+    int ok=0;
+    if (fs->sub_0a489b0(path,&fh,0,0)<=0) {
         char data[1024];
-        int64_t count=0;
-        if (fs->sub_0a48c00(fh,data,size,&count,1,0)<=0 && count>=160) {
-            RECON_ASSERT(maxTitleId>=9,"s_productCodeSize <= maxNumTitleId",ND_GAME_INFO_FILE,"ReadProductCode",284);
-            strncpy(titleId,data+16,9);
-            titleId[9]=0;
-            strncpy(product,data+32,capacity);
-            ok=true;
+        Unk_FileStat stat;
+        stat.field_00=0;
+        fs->sub_0a48b00(fh,&stat);
+        int size=stat.field_00;
+        if (size>0) {
+            int64_t count=0;
+            if (fs->sub_0a48c00(fh,data,size,&count,1,0)<=0 && count>=160) {
+                RECON_ASSERT(maxTitleId>=9,"s_productCodeSize <= maxNumTitleId",ND_GAME_INFO_FILE,"ReadProductCode",284);
+                strncpy(titleId,data+16,9);
+                titleId[9]=0;
+                strncpy(product,data+32,capacity);
+                ok=1;
+            }
         }
+        fs->sub_0a48ab0(fh);
     }
-    fs->sub_0a48ab0(fh);
     return ok;
 }

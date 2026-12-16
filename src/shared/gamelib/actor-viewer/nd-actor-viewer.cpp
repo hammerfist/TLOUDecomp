@@ -642,7 +642,10 @@ static void RegisterTypes()
     sub_09ada40(&s_cmdRec[8], "getFrameNumber", (Unk_CmdHandler)cmd_getFrameNumber, NULL, true);
     sub_09ada40(&s_cmdRec[9], "getActorViewerState", cmd_getActorViewerState, NULL, true);
 }
-static struct Unk_Init718 { Unk_Init718() { RegisterTypes(); } } s_init718;
+// Q14: internal linkage, so the constructor is inlined into the static initialiser.
+namespace {
+struct Unk_Init718 { Unk_Init718() { RegisterTypes(); } } s_init718;
+}  // namespace
 
 
 #include "unk/anim-layer.h"

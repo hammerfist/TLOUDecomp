@@ -2492,10 +2492,10 @@ struct Unk_BufferRwView { uint64_t m_00; };   // +0x10 RW view
 class Unk_Buffer
 {
 public:
-    uint32_t Create(void* pDesc, Unk_GpuFormat fmt, uint64_t a, uint64_t b, uint64_t c, uint64_t d);
+    uint32_t Create(void* pDesc, Unk_GpuFormat fmt, uint64_t a, uint64_t b, uint16_t c, uint64_t d);
     uint32_t CreateRawBuffer(void* pDesc, Unk_GpuFormat fmt, uint32_t a, uint32_t b, uint32_t bindFlag,
                              uint8_t c, uint64_t d);
-    uint32_t Create2(void* pDesc, Unk_GpuFormat fmt, uint64_t a, uint64_t b, uint64_t c,
+    uint32_t Create2(void* pDesc, Unk_GpuFormat fmt, uint64_t a, uint64_t b, uint16_t c,
                      uint32_t d, uint32_t viewFlags);
     uint32_t Create3(void* pDesc, Unk_GpuFormat fmt, uint64_t a, uint64_t b, uint64_t c,
                      uint32_t d, uint32_t e, uint32_t viewFlags);
@@ -2507,8 +2507,8 @@ public:
 class Unk_RwBuffer : public Unk_Buffer
 {
 public:
-    uint32_t Create(void* pDesc, Unk_GpuFormat fmt, uint64_t a, uint64_t b, uint64_t c,
-                    uint8_t rwFlag, uint64_t d);   // 0xb561e0
+    uint32_t Create(void* pDesc, Unk_GpuFormat fmt, uint64_t a, uint64_t b, uint16_t c,
+                    bool rwFlag, uint64_t d);   // 0xb561e0
     uint32_t CreateRawBuffer(void* pDesc, Unk_GpuFormat fmt, uint32_t a, uint32_t b, uint32_t bindFlag,
                              uint8_t c, uint64_t d);
     void     Destroy();
@@ -4047,11 +4047,11 @@ uint32_t    sub_0b2a750(void** ppLayout); // element count
 void*       sub_0b2aa80(void** ppShader); // vertex shader +0x18
 bool        sub_0b2aa90(void** ppShader);
 bool        sub_0b2aab0(void** ppShader);
-uint8_t     sub_0b2ab00(void** ppShader);
+uint32_t    sub_0b2ab00(void** ppShader);
 void*       sub_0b2af80(void** ppShader); // pixel shader +0x0d
 bool        sub_0b2af90(void** ppShader);
 bool        sub_0b2afb0(void** ppShader);
-uint8_t     sub_0b2b000(void** ppShader);
+uint32_t    sub_0b2b000(void** ppShader);
 void        sub_0b27450(void);            // static initialiser of the format table
 // ndgi-orbis-device.cpp (TU 1313), not reconstructed: the ndgi object pool g_1961d20 and its
 // typed allocators (names from the DB, [N]) and frees [V call sites in ndgi-orbis.cpp].

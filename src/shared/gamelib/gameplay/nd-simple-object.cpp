@@ -581,7 +581,10 @@ static void RegisterTypes()
     sub_001b9a0(&g_1645388, kName, "Active", NdSimpleObject::Active::StateFactory,
                 StringToStringId("Active", true), 6);
 }
-static struct Unk_Init795 { Unk_Init795() { RegisterTypes(); } } s_init795;
+// Q14: internal linkage, so the constructor is inlined into the static initialiser.
+namespace {
+struct Unk_Init795 { Unk_Init795() { RegisterTypes(); } } s_init795;
+}  // namespace
 
 #include "unk/nd-simple-init.h"
 

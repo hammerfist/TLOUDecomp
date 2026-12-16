@@ -243,7 +243,7 @@ static_assert(offsetof(Unk_MeshRayCast, m_stats) == 0xd28, "Unk_MeshRayCast");
 static_assert(offsetof(Unk_MeshRayCast, m_inputRay) == 0xd50, "Unk_MeshRayCast");
 
 // The implementation (bss 0x1a53a10, read with mov [rip+g]; allocated by 0xb5b750).
-Unk_MeshRayCasterImpl* g_1a53a10;
+static Unk_MeshRayCasterImpl* g_1a53a10;
 
 // Job entry points registered by the static initialiser (job-name records).
 void CastRayAgainstPrimitiveTree(uint64_t data);       // 0xb5aee0

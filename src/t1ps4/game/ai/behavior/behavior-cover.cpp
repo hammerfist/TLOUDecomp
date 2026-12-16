@@ -754,8 +754,10 @@ BehaviorCover::Share::~Share() {}
 Unk_TypeRecord g_1577300;
 U32 g_15772f0[4];
 
+// Q14: internal linkage, so the constructor is inlined into the static initialiser.
+namespace {
 // @func 0x00115380 sym=_GLOBAL__sub_I_behavior_cover.cpp
-static struct Unk_Init143 {
+struct Unk_Init143 {
     Unk_Init143() {
         g_15772f0[0]=0;
         g_15772f0[1]=150;
@@ -774,3 +776,4 @@ static struct Unk_Init143 {
         sub_00e9700(&g_1577420,BehaviorCover::Share::StateFactory,"Share",3);
     }
 } s_init143;
+}  // namespace

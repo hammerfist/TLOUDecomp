@@ -48,7 +48,9 @@ void sub_095ea90(Unk_JointProbeSet* self, I32 index)
 {
     for (U32 i = 0; i < self->count; ++i) {
         if (self->joints[i].index == index) {
-            self->joints[i] = self->joints[--self->count];
+            // Q14: the count is stored after the copy, as in the image.
+            self->joints[i] = self->joints[self->count - 1];
+            --self->count;
             break;
         }
     }

@@ -206,9 +206,10 @@ void CutsceneTimeline::Draw(void* pCtx)
     float now = GetTime();
     if (!(range > 0.0f))
         return;
-    float width = (float)(right - left);
     float s = (0.0f - start) / range;
     float e = (now - start) / range;
+    // Q14: width after s/e, as in the image (the int-to-float conversion follows the divisions).
+    float width = (float)(right - left);
     int32_t xs = (int32_t)(width * s);
     float we = width * e;
     if (s > 0.0f)

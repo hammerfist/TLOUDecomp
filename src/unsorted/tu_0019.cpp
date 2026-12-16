@@ -46,8 +46,11 @@ void sub_0030240() {
     g_1568000=0;
     for(auto& e:g_1568008.items) {
         auto p=(U8*)&e;
-        *(U64*)(p+0x40)=*(U64*)(p+0x58)=0;
-        *(U32*)(p+0x48)=*(U32*)(p+0x60)=0;
+        // Q14: one store per statement, in the image's order +0x40, +0x48, +0x58, +0x60.
+        *(U64*)(p+0x40)=0;
+        *(U32*)(p+0x48)=0;
+        *(U64*)(p+0x58)=0;
+        *(U32*)(p+0x60)=0;
     }
     g_1568008.count=0;
 }

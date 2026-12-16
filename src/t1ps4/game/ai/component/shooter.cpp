@@ -37,9 +37,24 @@ static inline bool Unk_ShooterHandleValid(const Unk_ProcessHandle& h)
            h.m_pRec->m_pProcess->field_8c == h.m_id;
 }
 
+// Handle -> process with the access hooks (Unk_ProcessFromHandle), reading the handle in memory:
+// the id is loaded only after the record test and reloaded where the original reloads it
+// (0x1b101a, 0x1b15c0).  INFERRED helper (inlined in the image).
 static inline Process* Unk_ShooterProcess(const Unk_ProcessHandle& h)
 {
-    return Unk_ProcessFromHandle(h.m_pRec, h.m_id);
+    if (h.m_pRec == NULL || h.m_id == 0)
+        return NULL;
+    Process* p = h.m_pRec->m_pProcess;
+    if (p == NULL || p->field_8c != h.m_id)
+        return NULL;
+    if (g_177157b | g_177157c)
+        CheckProcessAccessConflict(p);
+    if (g_177157d)
+        RecordProcessAccess(p, "", 0, "");
+    __builtin_ia32_lfence();
+    p->field_46 = 1;
+    __builtin_ia32_sfence();
+    return p;
 }
 
 static inline Character* Unk_ShooterNpc(const Unk_ProcessHandle& h)
@@ -108,8 +123,10 @@ float Unk_Shooter::sub_01b10a0() const
     const Unk_AiWeaponSkill* pSkill = sub_01b12e0();
     if (sub_01b0f70() && pEntity) {
         Character* pTarget = sub_0095ba0(Unk_ProcessFromHandle(pEntity->field_38.m_pRec, pEntity->field_38.m_id));
-        if (pTarget && pSkill && (pTarget->field_494 & 2) && Unk_WeaponSkillFiringPattern(pSkill))
-            return Unk_WeaponSkillFiringPattern(pSkill)->field_40;
+        if (pTarget) {
+            if (pSkill && (pTarget->field_494 & 2) && Unk_WeaponSkillFiringPattern(pSkill))
+                return Unk_WeaponSkillFiringPattern(pSkill)->field_40;
+        }
     }
     return 0.0f;
 }
@@ -141,12 +158,13 @@ const Unk_AiWeaponSkill* Unk_Shooter::sub_01b12e0() const
 // @func 0x001b13e0
 // Firing pattern curve (+0x38) evaluated at the XZ distance from the target entity's process to
 // the entity position.  The entity process may be NULL: its frame is then read at 0xd0 (as
-// compiled).
+// compiled).  sub_01b0f70 is evaluated (inlined, 0x1b13fe) before the pointer tests.
 float Unk_Shooter::sub_01b13e0() const
 {
     Unk_AiEntity* pEntity = sub_01b11e0();
     const Unk_AiWeaponSkill* pSkill = sub_01b12e0();
-    if (pSkill && pEntity && sub_01b0f70() && Unk_WeaponSkillFiringPattern(pSkill) &&
+    bool valid = sub_01b0f70();
+    if (pSkill && pEntity && valid && Unk_WeaponSkillFiringPattern(pSkill) &&
         Unk_WeaponSkillFiringPattern(pSkill)->field_38) {
         Unk_Vec4 pos = sub_020cc60(pEntity);
         Process* p = Unk_ProcessFromHandle(pEntity->field_10.m_pRec, pEntity->field_10.m_id);
@@ -396,25 +414,29 @@ void* Unk_Shooter::sub_01b2a60() const
 
 // @func 0x001b2af0
 // Ray of the NPC's ray caster (npc.h GetRayCaster, inlined with its assert) or of the phantom
-// shooter.
-Unk_Ray* Unk_Shooter::GetRay(U32 index) const
+// shooter.  Returned by reference: neither callee is tail-called (0x1b2bc1, 0x1b2c94), as when
+// the return attributes (reference vs pointer) differ.  INFERRED.
+Unk_Ray& Unk_Shooter::GetRay(U32 index) const
 {
     if (Unk_ShooterHandleValid(m_hNpc)) {
         Character* pNpc = Unk_ShooterNpc(m_hNpc);
         RECON_ASSERT(*(Unk_RayCaster* const*)((const U8*)pNpc + 0xf38), "m_pRayCaster", NPC_H, "GetRayCaster", 0x306);
-        return (*(Unk_RayCaster* const*)((const U8*)pNpc + 0xf38))->GetRay(index);
+        return *(*(Unk_RayCaster* const*)((const U8*)pNpc + 0xf38))->GetRay(index);
     }
     RECON_ASSERT(Unk_ShooterHandleValid(m_hPhantomShooter), "m_hPhantomShooter.HandleValid()",
                  SHOOTER_FILE, "GetRay", 0x151);
-    return sub_008e0b0(Unk_ShooterPhantom(m_hPhantomShooter), index);
+    return *sub_008e0b0(Unk_ShooterPhantom(m_hPhantomShooter), index);
 }
 
 // @func 0x001b2cb0
 // NPC slot +0x9b8 asked with a stack pair {0, 1} and 1; false without an NPC.  Meaning of the
-// pair UNRESOLVED.
+// pair UNRESOLVED.  The pair is built in registers (0x1b2cb9 vmovq/vpslldq), i.e. two element
+// stores, not a constant-initialised array.
 bool Unk_Shooter::sub_01b2cb0() const
 {
-    U64 args[2] = { 0, 1 };
+    U64 args[2];
+    args[0] = 0;
+    args[1] = 1;
     if (Unk_ShooterHandleValid(m_hNpc)) {
         Character* pNpc = Unk_ShooterNpc(m_hNpc);
         return UNK_VCALL(bool, pNpc, 0x9b8, const U64*, I32)(pNpc, args, 1);
@@ -423,11 +445,13 @@ bool Unk_Shooter::sub_01b2cb0() const
 }
 
 // @func 0x001b2d60
-U64 Unk_Shooter::sub_01b2d60() const
+// bool: the slot +0x9c0 call is not tail-called (0x1b2dd2) and each false path sets eax only,
+// the shape of a zeroext bool return.
+bool Unk_Shooter::sub_01b2d60() const
 {
     if (Unk_ShooterHandleValid(m_hNpc)) {
         Character* pNpc = Unk_ShooterNpc(m_hNpc);
-        return UNK_VCALL(U64, pNpc, 0x9c0)(pNpc);
+        return UNK_VCALL(bool, pNpc, 0x9c0)(pNpc);
     }
     return 0;
 }

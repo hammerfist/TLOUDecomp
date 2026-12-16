@@ -48,7 +48,9 @@ void sub_013a8f0(Unk_Npc* n)
     auto& handle=at<Unk_ProcessHandle>(n,0x4558);
     handle.m_pRec=nullptr;
     handle.m_id=0;
-    at<U32>(n,0x4568)=at<U32>(n,0x456c)=at<U32>(n,0x4570)=0;
+    at<U32>(n,0x4568)=0;   // Q14: separate stores; a chained assignment stores +0x4570 first
+    at<U32>(n,0x456c)=0;
+    at<U32>(n,0x4570)=0;
     at<U8>(n,0x44b4)=0;
 }
 
@@ -61,7 +63,8 @@ I32 sub_013a970(Unk_Npc* n,Unk_ProcessSpawnInfo* info)
     if (result>0) return result;
     name(n,"ellie",0x14fef648);
     sub_07c1f20((Character*)n,2);
-    g_1579d40={((Process*)n)->m_pHandle,((Process*)n)->field_8c};
+    g_1579d40.m_pRec=((Process*)n)->m_pHandle;   // the pointer and id only, not the padding [V 0x13a9f9]
+    g_1579d40.m_id=((Process*)n)->field_8c;
     if (g_1579d38) sub_00c2d80(n);
     if (auto cover=at<void*>(n,0xc30)) {
         at<U32>(cover,0x1a10)=0x3e860a92;
@@ -79,7 +82,8 @@ I32 sub_013a970(Unk_Npc* n,Unk_ProcessSpawnInfo* info)
     if (auto ctrl=slot<void*>(at<void*>(n,0x610),0x30))
         slot<void>(ctrl,0x1f8,0x3bf8bc80u,0xb891fdccu);
     configure(n,0xfd95c911);
-    at<U16>(n,0x43a8)=0x101;
+    at<U8>(n,0x43a9)=1;   // two byte stores, +0x43a9 first [V 0x13aaff]
+    at<U8>(n,0x43a8)=1;
     at<Unk_Vec4>(n,0x43b0).m=_mm_setr_ps(0,.15f,0,.15f);
     return result;
 }
@@ -225,33 +229,55 @@ Unk_Vec4 sub_013b2a0(NdInteractControl* ic,Process* obj)
 // @func 0x0013b2d0
 void sub_013b2d0(NdInteractControl* ic,const void* a,Process* who,bool,bool d)
 {
-    I32 available=ic->vf_08(a,who?who->m_pHandle:nullptr,who?who->field_8c:0);
-    ic->vf_b8(a,who,d,available,false);
+    ic->vf_b8(a,who,d,ic->vf_08(a,who?who->m_pHandle:nullptr,who?who->field_8c:0),false);
 }
 
+// Event arguments built in place: the value qword and the type dword are written, +0x08 is not
+// [V 0x13b3b4, 0x13b3e6..0x13b406].
+struct BoxNone171 : Unk_BoxedValue
+{
+    BoxNone171() { m_type=0; m_value=0; }
+};
+struct BoxLocator171 : Unk_BoxedValue
+{
+    explicit BoxLocator171(Locator& loc) { m_type=12; sub_0becb40((void**)&m_value,&loc); }
+};
+
 // @func 0x0013b340
+// Both handles of obj are NULL-checked; its locator is not [V 0x13b35e, 0x13b378, 0x13b440].
 void sub_013b340(NdInteractControl*,Process* obj,Process* who)
 {
     auto loc=at<BoundFrame>(obj,0xd0).GetLocatorWs();
-    Unk_BoxedValue param={0,0,12},empty[4]={},result;
-    auto rec=obj->m_pHandle;
-    U32 id=obj->field_8c;
-    sub_0becb40((void**)&param.m_value,&loc);
-    sub_0a71ca0(&result,rec,id,0x4825a9f1,who?who->m_pHandle:nullptr,
-                who?who->field_8c:0,&param,empty,empty+1,empty+2);
-    rec=obj->m_pHandle;
-    id=obj->field_8c;
-    sub_0a71ca0(&result,rec,id,0xf83daea8,rec,id,empty,empty+1,empty+2,empty+3);
+    auto rec=obj?obj->m_pHandle:nullptr;
+    U32 id=obj?obj->field_8c:0;
+    auto whoRec=who?who->m_pHandle:nullptr;
+    U32 whoId=who?who->field_8c:0;
+    BoxLocator171 param(loc);
+    BoxNone171 a1,a2,a3;
+    Unk_BoxedValue result;
+    sub_0a71ca0(&result,rec,id,0x4825a9f1,whoRec,whoId,&param,&a1,&a2,&a3);
+    rec=obj?obj->m_pHandle:nullptr;
+    id=obj?obj->field_8c:0;
+    BoxNone171 b0,b1,b2,b3;
+    sub_0a71ca0(&result,rec,id,0xf83daea8,rec,id,&b0,&b1,&b2,&b3);
 }
 Unk_FactSetResult sub_013ced0(FactDictionary*,const FactEntry*);
+
+// An int-boxed value built in place: the type, then the low dword; the high dword and +0x08 are
+// left unwritten [V 0x13b51d, 0x13b52b].
+struct BoxInt171 : Unk_BoxedValue
+{
+    explicit BoxInt171(I32 v) { m_type=2; at<I32>(this,0)=v; }
+};
 
 // @func 0x0013b500
 I32 sub_013b500(Character* n)
 {
     I32 result=sub_009ba10(n);
     if (result>0) return result;
-    FactEntry counter(0xc9e8d056,{0,0,2});
-    sub_013ced0(&at<FactDictionary>(n,0xcb0),&counter);
+    auto facts=&at<FactDictionary>(n,0xcb0);   // Q14: address taken before the entry is built [V 0x13b524]
+    FactEntry counter(0xc9e8d056,BoxInt171(0));
+    sub_013ced0(facts,&counter);
     return 0;
 }
 
@@ -547,7 +573,7 @@ void sub_013cc90(Unk_ProcessStateObj* s)
         sub_07bfbe0(.6f,n,false,0);
         if (rag) {
             sub_0940f60(rag,false);
-            sub_09429d0(rag,at<U8>(n,0x4574)?0x8522767a:0x116ce44f,.2f);
+            sub_09429d0(rag,!at<U8>(n,0x4574)?0x116ce44f:0x8522767a,.2f);   // Q14: negated form gives the image's branch sense [V 0x13cd01]
             at<U8>(rag,0x271)=0;
             sub_0940810(rag,!at<U8>(n,0x4574));
             at<U8>(rag,0x278)=at<U8>(n,0x4574);
@@ -564,7 +590,7 @@ void sub_013cc90(Unk_ProcessStateObj* s)
                 for (auto id:ids) {
                     U32 index=sub_091e340(body,id);
                     if (index!=0xffffffff)
-                        sub_0940550(rag,at<Body962*>(at<void*>(body,0x48),index*0x120+0x40));
+                        sub_0940550(rag,*(Body962**)(at<U8*>(body,0x48)+(U64)index*0x120+0x40));
                 }
             } else {
                 U32 index=sub_091e340(body,0xb5afab6e);
@@ -606,7 +632,8 @@ Unk_FactSetResult sub_013ced0(FactDictionary* dict,const FactEntry* value)
 void sub_013d040()
 {
     g_1579480=0;
-    g_1579d40={};
+    g_1579d40.m_pRec=nullptr;   // the pointer and id only, not the padding [V 0x13d06a]
+    g_1579d40.m_id=0;
     g_1579484[0]=0xc5b45caf;
     g_1579484[1]=0x75710c12;
     static const char type[]="Ellie";

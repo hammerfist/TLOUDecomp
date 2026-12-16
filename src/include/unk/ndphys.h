@@ -2762,7 +2762,6 @@ extern __thread void* tls_m010;      // offset slot 0x1513298
 extern const char* const g_14e80a0[8];
 extern void* g_1c06a18;
 extern void* vt_14e7ee0[], *vt_14e7f50[], *vt_14e7fc0[], *vt_14e8030[], *vt_14e80e0[], *vt_14f9610[];
-extern struct Unk_JobNameRecord g_16ce968, g_16ce980, g_16ce998, g_16ce9b0;
 // Memory-system interface calls in TU 937. Middleware internals are external.
 void sub_0e25f50(Unk_HkMemoryRouter*);
 void sub_0e26270(void*);

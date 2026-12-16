@@ -151,7 +151,8 @@ Unk_AiFrame sub_0418480(void* pInfo)
 // Seconds from the g_15c2aa0 clock to m_12c, not below 0.
 float sub_0418490(void* pInfo)
 {
-    const float t = (float)(((Unk_NetInfo*)pInfo)->m_12c - Unk_NetInfoClock()) / 300.0f;
+    const I32 now = Unk_NetInfoClock();   // Q14: clock read into a temporary first (register order)
+    const float t = (float)(((Unk_NetInfo*)pInfo)->m_12c - now) / 300.0f;
     return (0.0f > t) ? 0.0f : t;
 }
 
@@ -186,7 +187,8 @@ Unk_AiFrame sub_04184f0(void* pInfo)
 // Seconds from the g_156a480 +0x130 clock to m_12c, not below 0.
 float sub_0418500(void* pInfo)
 {
-    const float t = (float)(((Unk_NetInfo*)pInfo)->m_12c - (I32)g_156a480->field_130) / 300.0f;
+    const I32 now = (I32)g_156a480->field_130;   // Q14: clock read into a temporary first (register order)
+    const float t = (float)(((Unk_NetInfo*)pInfo)->m_12c - now) / 300.0f;
     return (0.0f > t) ? 0.0f : t;
 }
 
@@ -200,11 +202,13 @@ void sub_0418530(void* pInfo)
 // Frames since m_130 on the g_156a480 +0x130 clock; an unset m_130 is first set to now.
 Unk_AiFrame sub_0418540(void* pInfo)
 {
-    Unk_NetInfo* self = (Unk_NetInfo*)pInfo;
-    if (self->m_130 == (I32)0xc0000000)
-        self->m_130 = (I32)g_156a480->field_130;
+    // Q14: m_130 is accessed through a plain I32* so the store may alias the clock field;
+    // the original reloads field_130 after the store (0x418563), the struct-member form does not.
+    I32* pStamp = &((Unk_NetInfo*)pInfo)->m_130;
+    if (*pStamp == (I32)0xc0000000)
+        *pStamp = (I32)g_156a480->field_130;
     Unk_AiFrame f;
-    f.m_value = (I32)g_156a480->field_130 - self->m_130;
+    f.m_value = (I32)g_156a480->field_130 - *pStamp;
     return f;
 }
 
@@ -298,7 +302,8 @@ bool sub_0418720(void* pInfo)
 void sub_0418730(void* pInfo, bool b)
 {
     void* pObj = g_16f12d8;
-    if (pObj && b)
+    // Q14: operand order b && pObj (both side-effect free); the image still tests pObj first.
+    if (b && pObj)
         Unk_NetVSlot<void (*)(void*)>(pObj, 0x20)(pObj);
     ((Unk_NetInfo*)pInfo)->m_124 = b;
 }

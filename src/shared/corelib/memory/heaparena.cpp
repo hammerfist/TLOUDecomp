@@ -28,9 +28,7 @@ enum { kStackHeaderMagic = 0xfeedfeed };
 // (sub ecx,esi ; add edi,esi ; sub ecx,edx ; add ecx,edi).
 static inline uint32_t UsedBytes(const HeapArena* pArena)
 {
-    return (uint32_t)(uintptr_t)pArena->m_pTop - (uint32_t)(uintptr_t)pArena->field_10
-         - (uint32_t)(uintptr_t)pArena->field_08
-         + ((uint32_t)pArena->field_18_size + (uint32_t)(uintptr_t)pArena->field_10);
+    return (uint32_t)(pArena->m_pTop - pArena->field_10) + (uint32_t)(pArena->field_10 + pArena->field_18_size - pArena->field_08);
 }
 
 static inline void UpdateHighWater(HeapArena* pArena)
@@ -112,9 +110,10 @@ void HeapArena::sub_0c7c2b0()
 // Allocate, size 0 is not bumped to 1.
 bool HeapArena::sub_0c7c2c0(uint32_t size, uint32_t align) const
 {
+    const uint64_t a = align;   // Q14: widened before the test, as the original's early mov eax,edx
     if (field_10 == NULL)
         return false;
-    const uint64_t aligned = ((uintptr_t)m_pTop + align - 1) & ((uint64_t)0 - align);
+    const uint64_t aligned = (a + (uintptr_t)m_pTop - 1) & ((uint64_t)0 - a);
     return aligned + size <= (uintptr_t)field_08;
 }
 
@@ -126,7 +125,7 @@ bool HeapArena::sub_0c7c2c0(uint32_t size, uint32_t align) const
 void* HeapArena::Allocate(uint32_t size, uint32_t align, const char* /*file*/, int /*line*/,
                           const char* /*func*/)
 {
-    const uint64_t reqSize = size != 0 ? size : 1;
+    const uint64_t reqSize = size == 0 ? 1 : size;
     Unk_SpinLockAcquire(&field_30.m_word);
 
     uint8_t* const pTop   = m_pTop;
@@ -243,7 +242,7 @@ void* HeapArena::AllocateTempStackMem(uint32_t size, uint32_t align, const char*
     const uint64_t aligned = ((uintptr_t)pStack - size) & ((uint64_t)0 - align);
     Unk_HeapArenaStackHeader* pNewTop = (Unk_HeapArenaStackHeader*)(aligned - sizeof(Unk_HeapArenaStackHeader));
 
-    if (!(m_pTop <= (uint8_t*)pNewTop)) {
+    if ((uint8_t*)pNewTop < m_pTop) {
         field_20 = field_18_size;
         RECON_ASSERT_FAIL("m_pTop <= pNewTop", s_file, "AllocateTempStackMem", "", 0x13a);
         Unk_SpinLockRelease(&field_30.m_word);
@@ -293,7 +292,7 @@ void* HeapArena::ReallocTempStackMem(void* p, uint32_t size, uint32_t align, con
     const uint64_t aligned = ((uintptr_t)pHeader->field_08 - size) & ((uint64_t)0 - align);
     Unk_HeapArenaStackHeader* pNewTop = (Unk_HeapArenaStackHeader*)(aligned - sizeof(Unk_HeapArenaStackHeader));
 
-    if (!(m_pTop <= (uint8_t*)pNewTop)) {
+    if ((uint8_t*)pNewTop < m_pTop) {
         field_20 = field_18_size;
         RECON_ASSERT_FAIL("m_pTop <= pNewTop", s_file, "ReallocTempStackMem", "", 0x184);
         Unk_SpinLockRelease(&field_30.m_word);

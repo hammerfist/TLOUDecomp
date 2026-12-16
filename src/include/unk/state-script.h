@@ -634,6 +634,9 @@ struct Unk_SsSignalId
     // Zeroes name/sid/index/hasIndex: the only fields the owner's constructor
     // and the guarded static at g_163b260 initialise.                     [V][I]
     Unk_SsSignalId() : m_name(NULL), m_sid(0), m_index(0), m_hasIndex(false) {}
+    // Named id without an index: four scalar stores in field order (state script
+    // natives signal / forget-signal / wait-for, TU 2438).                  [V]
+    Unk_SsSignalId(const char* name, StringId32 sid) : m_name(name), m_sid(sid), m_index(0), m_hasIndex(false) {}
 };
 
 // Scheduled signal (heap entry), 0x28 bytes.  Min-heap on (m_time, m_seq). [V]

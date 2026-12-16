@@ -145,9 +145,7 @@ void Unk_AiInfluence::Update(Character* pNpc)
 // Reset: no acquisition, a default stimulus, state 0.
 void AiInfluenceVision::vf_00()
 {
-    field_80 = 0.0f;
-    field_84 = 0.0f;
-    field_88 = 0.0f;
+    field_80 = field_84 = field_88 = 0.0f;
     Unk_AiVisionStimulus stim;
     Unk_CopyVision(&m_stim, &stim);
     m_stim.field_58 = 0;
@@ -344,11 +342,8 @@ void AiInfluenceVision::vf_50(const Unk_AiEntity* pEntity)
 {
     if (!m_stim.field_4e)
         return;
-    const Unk_AiFrame stamp = sub_020b3c0(pEntity, -1);
-    if (sub_020c9f0(pEntity, stamp).m_value >= 0x97) {
-        field_80 = 0.0f;
-        field_84 = 0.0f;
-        field_88 = 0.0f;
+    if (sub_020c9f0(pEntity, sub_020b3c0(pEntity, -1)).m_value >= 0x97) {
+        field_80 = field_84 = field_88 = 0.0f;
     }
 }
 

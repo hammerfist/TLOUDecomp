@@ -27,7 +27,7 @@ public:
 // Vtable 0x1498838
 class Unk_1498838 : public Unk_SkillState {
 public:
-    Unk_1498838(const Unk_SkillStateDesc* d) : Unk_SkillState(d) {}
+    Unk_1498838(const Unk_SkillStateDesc* d) { m_pDesc = d; }
     ~Unk_1498838() override;
     void OnEnter() override;
     void OnExit() override;
@@ -41,7 +41,7 @@ public:
 // Vtable 0x1498890
 class Unk_1498890 : public Unk_SkillState {
 public:
-    Unk_1498890(const Unk_SkillStateDesc* d) : Unk_SkillState(d) {}
+    Unk_1498890(const Unk_SkillStateDesc* d) { m_pDesc = d; }
     ~Unk_1498890() override;
     void OnEnter() override;
     void OnExit() override;

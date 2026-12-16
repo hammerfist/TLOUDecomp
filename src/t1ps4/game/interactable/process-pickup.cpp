@@ -986,4 +986,7 @@ static void RegisterTypes()
     sub_001b9a0(&g_158bac0, kName, "Reveal", ProcessPickup::Reveal::StateFactory,
                 StringToStringId("Reveal", true), 5);
 }
-static struct Unk_Init362 { Unk_Init362() { RegisterTypes(); } } s_init362;
+// Q14: internal linkage, so the constructor is inlined into the static initialiser.
+namespace {
+struct Unk_Init362 { Unk_Init362() { RegisterTypes(); } } s_init362;
+}  // namespace

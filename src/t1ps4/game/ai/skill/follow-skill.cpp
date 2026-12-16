@@ -193,7 +193,7 @@ public:
 class Unk_FollowSkillState : public Unk_SkillState
 {
 public:
-    Unk_FollowSkillState(const Unk_SkillStateDesc* pDesc) : Unk_SkillState(pDesc) {}
+    Unk_FollowSkillState() {}
     virtual void vf_38();
     virtual void vf_40();
     FollowSkill* Self() const { return (FollowSkill*)m_pOwner; }
@@ -202,7 +202,7 @@ public:
 class Unk_FollowState : public Unk_FollowSkillState
 {
 public:
-    Unk_FollowState(const Unk_SkillStateDesc* pDesc) : Unk_FollowSkillState(pDesc) {}
+    Unk_FollowState(const Unk_SkillStateDesc* pDesc) { m_pDesc = pDesc; }
     virtual ~Unk_FollowState();
     virtual void OnEnter();
     virtual void OnExit();
@@ -212,7 +212,7 @@ public:
 class Unk_StandState : public Unk_FollowSkillState
 {
 public:
-    Unk_StandState(const Unk_SkillStateDesc* pDesc) : Unk_FollowSkillState(pDesc), m_startFrame(0) {}
+    Unk_StandState(const Unk_SkillStateDesc* pDesc) : m_startFrame(0) { m_pDesc = pDesc; }
     virtual ~Unk_StandState();
     virtual void OnEnter();
     virtual void OnExit();
@@ -224,7 +224,7 @@ public:
 class Unk_SupplyState : public Unk_FollowSkillState
 {
 public:
-    Unk_SupplyState(const Unk_SkillStateDesc* pDesc) : Unk_FollowSkillState(pDesc) {}
+    Unk_SupplyState(const Unk_SkillStateDesc* pDesc) { m_pDesc = pDesc; }
     virtual ~Unk_SupplyState();
     virtual void OnEnter();
     virtual void OnExit();
@@ -234,7 +234,7 @@ public:
 class Unk_MoveToBodyState : public Unk_FollowSkillState
 {
 public:
-    Unk_MoveToBodyState(const Unk_SkillStateDesc* pDesc) : Unk_FollowSkillState(pDesc) {}
+    Unk_MoveToBodyState(const Unk_SkillStateDesc* pDesc) { m_pDesc = pDesc; }
     virtual ~Unk_MoveToBodyState();
     virtual void OnEnter();
     virtual void OnExit();
@@ -244,7 +244,7 @@ public:
 class Unk_InspectBodyState : public Unk_FollowSkillState
 {
 public:
-    Unk_InspectBodyState(const Unk_SkillStateDesc* pDesc) : Unk_FollowSkillState(pDesc) {}
+    Unk_InspectBodyState(const Unk_SkillStateDesc* pDesc) { m_pDesc = pDesc; }
     virtual ~Unk_InspectBodyState();
     virtual void OnEnter();
     virtual void OnExit();

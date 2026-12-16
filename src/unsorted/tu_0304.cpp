@@ -32,10 +32,12 @@ public:
     bool sub_0274530();
 };
 
+// Q14: the leaf state constructors use the default Unk_SkillState() base and assign m_pDesc
+// in the body; the image stores the vtable before m_pDesc.
 // Vtable 0x149aea0
 class Unk_149aea0 : public Unk_SkillState {
 public:
-    Unk_149aea0(const Unk_SkillStateDesc* d) : Unk_SkillState(d) {}
+    Unk_149aea0(const Unk_SkillStateDesc* d) { m_pDesc = d; }
     ~Unk_149aea0() override;
     void OnEnter() override;
     void OnExit() override;
@@ -46,7 +48,7 @@ public:
 // Vtable 0x149aee8
 class Unk_149aee8 : public Unk_SkillState {
 public:
-    Unk_149aee8(const Unk_SkillStateDesc* d) : Unk_SkillState(d) {}
+    Unk_149aee8(const Unk_SkillStateDesc* d) { m_pDesc = d; }
     ~Unk_149aee8() override;
     void OnEnter() override;
     void OnExit() override;
@@ -56,7 +58,7 @@ public:
 // Vtable 0x149af30
 class Unk_149af30 : public Unk_SkillState {
 public:
-    Unk_149af30(const Unk_SkillStateDesc* d) : Unk_SkillState(d) {}
+    Unk_149af30(const Unk_SkillStateDesc* d) { m_pDesc = d; }
     ~Unk_149af30() override;
     void OnEnter() override;
     void OnExit() override;
@@ -66,18 +68,18 @@ public:
 // Vtable 0x149af78
 class Unk_149af78 : public Unk_SkillState {
 public:
-    Unk_149af78(const Unk_SkillStateDesc* d) : Unk_SkillState(d) {}
+    Unk_149af78(const Unk_SkillStateDesc* d) { m_pDesc = d; }
     ~Unk_149af78() override;
     void OnEnter() override;
     void OnExit() override;
     bool Eval() override;
-    bool restart;
+    bool restart : 1;   // +0x1c bit 0 [V 0x2750e7 and/or, 0x27514b test 1]
 };
 
 // Vtable 0x149afc0
 class Unk_149afc0 : public Unk_SkillState {
 public:
-    Unk_149afc0(const Unk_SkillStateDesc* d) : Unk_SkillState(d) {}
+    Unk_149afc0(const Unk_SkillStateDesc* d) { m_pDesc = d; }
     ~Unk_149afc0() override;
     void OnEnter() override;
     void OnExit() override;
@@ -87,7 +89,7 @@ public:
 // Vtable 0x149b008
 class Unk_149b008 : public Unk_SkillState {
 public:
-    Unk_149b008(const Unk_SkillStateDesc* d) : Unk_SkillState(d) {}
+    Unk_149b008(const Unk_SkillStateDesc* d) { m_pDesc = d; }
     ~Unk_149b008() override;
     void OnEnter() override;
     void OnExit() override {}
@@ -348,8 +350,11 @@ bool Unk_149aea0::sub_0274a10()
     auto pack=sub_06daae0(&post);
     Unk_Vec4 offset=_mm_set1_ps(at<float>(sub_08681a0(chr(n)),0x24));
     auto target=pack?sub_0878740(pack,offset):sub_06da8a0(&post);
-    if (sub_08681a0(chr(n))->sub_089f960(target)) {
-        sub_06d1f90(n,&target,2.f);
+    // Q14: the image passes a fresh copy of target to each call (INFERRED: by-value point
+    // parameters of the original callees).
+    if (sub_08681a0(chr(n))->sub_089f960(Unk_Vec4(target))) {
+        const Unk_Vec4 copy=target;
+        sub_06d1f90(n,&copy,2.f);
         return false;
     }
     assignPost(n,post);
@@ -359,6 +364,7 @@ bool Unk_149aea0::sub_0274a10()
     params.field_4c=2;
     params.m_lookAim=Unk_LookAimMode_1494ef8();
     params.field_94=0;
+    params.field_98=0;
     params.field_b0=sub_020cc60(e);
     params.field_c0=params.field_c1=1;
     moveTo(n,params);
@@ -372,8 +378,9 @@ Unk_149aee8::~Unk_149aee8() {}
 // @func 0x00274ce0
 void Unk_149aee8::OnEnter()
 {
-    slot<void>(GetNpc(),0xe70,false);
-    ((InfectedAmbushSkill*)m_pOwner)->delay=I32(sub_0104ae0(5.f,7.f)*300.f);
+    auto s=(InfectedAmbushSkill*)m_pOwner;
+    slot<void>(s->m_pOwner,0xe70,false);
+    s->delay=I32(sub_0104ae0(5.f,7.f)*300.f);
 }
 
 // @func 0x00274d30
@@ -387,9 +394,11 @@ bool Unk_149aee8::Eval()
     if (s->sub_0274530()) {
         auto e=sub_0136ea0(n,false);
         if (e) {
-            auto pos=sub_020cc60(e);
-            auto d=pos.m-position(resolve(e,0x10)).m;
-            if (d[0]*d[0]+d[2]*d[2]<25.f) {
+            const Unk_Vec4 pos=sub_020cc60(e);
+            const Unk_Vec4 bpos=position(resolve(e,0x10));
+            const __m128 d=_mm_sub_ps(pos.m,bpos.m);
+            const __m128 d2=_mm_mul_ps(d,d);
+            if (_mm_cvtss_f32(_mm_add_ps(UnkV_Splat0(d2),UnkV_Splat2(d2)))<25.f) {
                 transition(s,g_1588520);
                 return true;
             }
@@ -409,16 +418,18 @@ Unk_149af30::~Unk_149af30() {}
 // @func 0x00274f00
 void Unk_149af30::OnEnter()
 {
-    sub_01985d0(ctrl8(GetNpc()));
-    ((InfectedAmbushSkill*)m_pOwner)->threshold=sub_0104ae0(0.3f,0.3f);
+    auto s=(InfectedAmbushSkill*)m_pOwner;
+    sub_01985d0(ctrl8(s->m_pOwner));
+    s->threshold=sub_0104ae0(0.3f,0.3f);
 }
 
 // @func 0x00274f50
 void Unk_149af30::OnExit()
 {
-    auto n=GetNpc();
+    auto s=(InfectedAmbushSkill*)m_pOwner;
+    auto n=s->m_pOwner;
     slot<void>(n,0xe70,true);
-    if (((InfectedAmbushSkill*)m_pOwner)->sub_02743a0()) slot<void>(ctrl8(n),0x78);
+    if (s->sub_02743a0()) slot<void>(ctrl8(n),0x78);
 }
 
 // @func 0x00274fa0
@@ -429,14 +440,14 @@ bool Unk_149af30::Eval()
     else {
         auto n=GetNpc();
         auto player=GetPlayer(0);
+        auto self=(InfectedAmbushSkill*)m_pOwner;
         slot<void>(n,0xe70,false);
         float amount=sub_019f670(ctrl8(n));
-        bool done=amount<0 || amount>=s->threshold;
-        if (!done && player) {
-            auto sphere=sub_07dcbe0((NdGameObject*)n);
-            done=slot<bool>(player,0xbb8,&sphere);
-        }
-        if (done) transition(s,g_15884f0);
+        // The player's slot 0xbb8 is loaded before the sphere is built: the sphere is a
+        // temporary of the call.
+        if (amount<0 || amount>=self->threshold ||
+            (player && at<bool(*)(void*,const Unk_Vec4&)>(*(void**)player,0xbb8)(player,sub_07dcbe0((NdGameObject*)n))))
+            transition(s,g_15884f0);
     }
     return true;
 }
@@ -448,10 +459,11 @@ Unk_149af78::~Unk_149af78() {}
 // @func 0x002750a0
 void Unk_149af78::OnEnter()
 {
-    auto n=GetNpc();
+    auto s=(InfectedAmbushSkill*)m_pOwner;
+    auto n=s->m_pOwner;
     slot<void>(n,0xe70,false);
     sub_019d870(ctrl8(n),0.9f);
-    restart=((InfectedAmbushSkill*)m_pOwner)->sub_02743a0();
+    restart=s->sub_02743a0();
 }
 
 // @func 0x00275100
@@ -461,8 +473,12 @@ void Unk_149af78::OnExit() { slot<void>(GetNpc(),0xe70,true); }
 bool Unk_149af78::Eval()
 {
     auto s=(InfectedAmbushSkill*)m_pOwner;
-    if (!slot<bool>(ctrl8(GetNpc()),0x60))
-        transition(s,restart?g_1588508:(s->sub_0274530()?g_1588520:g_15884c0));
+    // Q14: two transition calls; one call on a nested conditional computes &m_fsm once instead of
+    // per branch as the image does.
+    if (!slot<bool>(ctrl8(GetNpc()),0x60)) {
+        if (restart) transition(s,g_1588508);
+        else transition(s,s->sub_0274530()?g_1588520:g_15884c0);
+    }
     return true;
 }
 
@@ -478,12 +494,19 @@ void Unk_149afc0::OnEnter()
     if (!e || !at<void*>(n,0x1000)) return;
     Unk_MeleeAdvanceConfig params;
     params.m_pSettings=at<const Unk_MeleeAdvanceSettings*>(n,0x1000);
+    // Q14: the handle is built in a local and stored once (the image stores both words after the
+    // branches), and pos is copied before the call (as in sub_0274a10).
+    Unk_ProcessHandle h;
+    h.m_pRec=NULL;
+    h.m_id=0;
     if (auto p=resolve(e,0x38)) {
-        params.m_hTarget.m_pRec=p->m_pHandle;
-        params.m_hTarget.m_id=p->field_8c;
+        h.m_pRec=p->m_pHandle;
+        h.m_id=p->field_8c;
     }
+    params.m_hTarget=h;
     auto pos=position(n);
-    sub_06d1f90(n,&pos,4.f);
+    const Unk_Vec4 copy=pos;
+    sub_06d1f90(n,&copy,4.f);
     runner(n)->sub_010df00(n);
     auto b=CreateMeleeAdvanceBehavior(&params);
     runner(n)->ChangeChildBehavior(n,b);

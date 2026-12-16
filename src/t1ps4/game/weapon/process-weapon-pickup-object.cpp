@@ -518,8 +518,10 @@ void ProcessWeaponPickupObject::Active::Update() {
 // @func 0x00695ae0 sym=_ZN25ProcessWeaponPickupObject6BrokenD0Ev
 ProcessWeaponPickupObject::Broken::~Broken() {}
 
+// Q14: internal linkage, so the constructor is inlined into the static initialiser.
+namespace {
 // @func 0x00695b00 sym=_GLOBAL__sub_I_process_weapon_pickup_object.cpp
-static struct Unk_Init667 {
+struct Unk_Init667 {
     Unk_Init667() {
         static const char name[]="ProcessWeaponPickupObject";
         g_160f4f0=0;
@@ -532,3 +534,4 @@ static struct Unk_Init667 {
         sub_001b9a0(&g_160f5d0,name,"Broken",ProcessWeaponPickupObject::Broken::StateFactory,StringToStringId("Broken",true),6);
     }
 } s_init667;
+}  // namespace

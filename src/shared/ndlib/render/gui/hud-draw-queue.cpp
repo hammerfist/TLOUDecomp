@@ -28,6 +28,7 @@ static const char s_header[] = ".\\ndlib/render/gui/hud-draw-queue.h";
 // Text item (0x303d / 0x303e): parameters at +0x20, text at +0xd0 [V 0xaf0a64]; the
 // allocation is strlen + 0xe0 [V 0xaf09da].
 struct Unk_HudTextItem : Unk_HudDrawItem {
+    Unk_HudTextItem() : Unk_HudDrawItem() {}   // the header is zeroed first [V 0xaf0a60]
     Unk_HudTextParams m_params;     // +0x20 [V] (0xb0 bytes with its 16-byte alignment)
     char              m_text[1];    // +0xd0 [V] strcpy target
 };
@@ -38,18 +39,19 @@ struct Unk_HudMarkerItem : Unk_HudDrawItem {
 static inline void AppendItem(Unk_HudListNode* pList, Unk_HudListNode* pItem)
 {
     Unk_HudListNode* pLast = pList->m_prev;
-    pItem->m_next = pLast->m_next;
+    Unk_HudListNode* pNext = pLast->m_next;   // read once [V 0xaf0e5c]
+    pItem->m_next = pNext;
     pItem->m_prev = pLast;
-    pLast->m_next->m_prev = pItem;
+    pNext->m_prev = pItem;
     pItem->m_prev->m_next = pItem;
 }
 
 // INFERRED: inline PushItem of hud-draw-queue.h for a marker item.
 static inline void PushMarker(Unk_HudDrawQueue* pQueue, uint32_t type)
 {
+    Unk_HudListNode zero = { NULL, NULL };   // built before the allocation [V 0xaf0de4]
     void* itemPlace = pQueue->m_arena.Allocate(sizeof(Unk_HudMarkerItem), 0x10);
     RECON_ASSERTF(itemPlace, "itemPlace", s_header, "PushItem", 0xcc, "HudDrawQueue is out of space");
-    Unk_HudListNode zero = { NULL, NULL };
     Unk_HudMarkerItem* pItem = (Unk_HudMarkerItem*)itemPlace;
     *(Unk_HudListNode*)pItem = zero;
     pItem->m_type = type;
@@ -62,8 +64,8 @@ ND_TU_STATIC_HELPERS(sub_0af0780, sub_0af0840)
 
 // @func 0x00af0960 sym=_ZN16Unk_HudDrawQueueC2Ev
 Unk_HudDrawQueue::Unk_HudDrawQueue()
+    : m_00(0)   // stored before the arena is constructed [V 0xaf096d]
 {
-    m_00 = 0;
     m_list.m_next = &m_list;
     m_list.m_prev = &m_list;
     m_80 = NULL;
@@ -83,8 +85,6 @@ void Unk_HudDrawQueue::PushDrawGameTextItem(const Unk_HudTextParams* pParams, co
     RECON_ASSERTF(itemPlace, "itemPlace", s_file, "PushDrawGameTextItem", 0x2b,
                   "HudDrawQueue is out of space");
     Unk_HudTextItem* pItem = new (itemPlace) Unk_HudTextItem;
-    pItem->m_next = NULL;
-    pItem->m_prev = NULL;
     pItem->m_type = 0x303d;
     pItem->m_params = *pParams;
     strcpy(pItem->m_text, text);
@@ -98,8 +98,6 @@ void Unk_HudDrawQueue::PushDrawGameTextSimpleItem(const Unk_HudTextParams* pPara
     RECON_ASSERTF(itemPlace, "itemPlace", s_file, "PushDrawGameTextSimpleItem", 0x3f,
                   "HudDrawQueue is out of space");
     Unk_HudTextItem* pItem = new (itemPlace) Unk_HudTextItem;
-    pItem->m_next = NULL;
-    pItem->m_prev = NULL;
     pItem->m_type = 0x303e;
     pItem->m_params = *pParams;
     strcpy(pItem->m_text, text);

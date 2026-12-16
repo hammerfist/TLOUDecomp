@@ -27,7 +27,8 @@ struct Unk_1590a78
     void* m_08[64];
     int m_208;
 };
-extern Unk_1590a78 g_1590a78;
+// g_1590a78 is internal to menudatasource.cpp (TU 383): only that TU references it, through direct
+// rip-relative loads and stores.
 void sub_0324880(Unk_1590a78* list, int group, int index);
 
 // TU 27, unknown original path. [V] callbacks on the menu's selected item (0x324880..0x324e80).

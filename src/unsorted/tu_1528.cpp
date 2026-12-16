@@ -8,6 +8,12 @@
 
 #include "unk/startup.h"
 
+// TU-owned (.bss): no other TU accesses these, and every access is a direct rip-relative one.
+static volatile int32_t  g_1b76780;     // assert recursion depth
+static Unk_FormatHook    g_1b76788;
+static Unk_AssertHandler g_1b76790;
+static void             *g_1b76798;
+
 // @func 0x00c86aa0
 // SystemInit passes &sub_083a600.
 void sub_0c86aa0(Unk_FormatHook hook)

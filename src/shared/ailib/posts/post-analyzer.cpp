@@ -155,10 +155,13 @@ void sub_06daea0()
     int64_t count = g_1615558;
     Unk_CriterionEntry* pEntries = new (&ctx) Unk_CriterionEntry[count];
 
-    Unk_CriterionEntry* pOut = pEntries;
-    for (Unk_CriterionReg* pReg = g_1615548; pReg; pReg = pReg->m_pNext, pOut++) {
-        pOut->m_id = pReg->m_id;
-        pOut->m_fn = pReg->m_fn;
+    int32_t i = 0;
+    for (Unk_CriterionReg* pReg = g_1615548; pReg; pReg = pReg->m_pNext, i++) {
+        // Q14: both fields read before the stores (load order of the image).
+        const uint32_t id = pReg->m_id;
+        const Unk_CriterionEvaluateFn fn = pReg->m_fn;
+        pEntries[i].m_id = id;
+        pEntries[i].m_fn = fn;
     }
     qsort(pEntries, count, sizeof(Unk_CriterionEntry), sub_06daf80);
     Unk_AllocContext ctx2 = { 0x12 };

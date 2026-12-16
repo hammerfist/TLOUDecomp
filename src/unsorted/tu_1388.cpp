@@ -42,10 +42,11 @@ struct Unk_1642b90;
 extern Unk_1642b90 g_1642b90;
 void sub_0776dd0(Unk_1642b90 *self, const char *fmt, va_list args);
 
-// Object storage (.bss).  Sizes from the address gaps [I].
-alignas(16) uint8_t g_1a8af50[0x50];   // "stdcon-pauseable" log output
-alignas(16) uint8_t g_1a8afa0[0x50];   // "stdcon-nonpauseable" log output
-alignas(16) uint8_t g_1a8aff0[0x30];   // "stdcon-persistent" ring output
+// Object storage (.bss).  Sizes from the address gaps [I].  Internal: every reference in the
+// image comes from this TU, and the stores are rip-relative (no GOT) [V 0xbedcff, 0xbedd60].
+alignas(16) static uint8_t g_1a8af50[0x50];   // "stdcon-pauseable" log output
+alignas(16) static uint8_t g_1a8afa0[0x50];   // "stdcon-nonpauseable" log output
+alignas(16) static uint8_t g_1a8aff0[0x30];   // "stdcon-persistent" ring output
 
 // Buffer descriptors passed to sub_0bedad0 [V]: {buffer, length} x 3, stride 0x10.
 struct Unk_StdconBuffers {
@@ -136,26 +137,26 @@ void sub_0bedc00(const char *fmt, ...)
 
 // @func 0x00bedcf0
 // Sets byte +0x26 of the ring output (channel 3) or +0x25 of a log output (4, 5).
+// Q14: case order 4, 5, 3 reproduces the compare order 3, 5, 4 of the image [V 0xbedcf0].
 void sub_0bedcf0(uint32_t channel, bool v)
 {
-    if (channel == 3)
-        g_1a8aff0[0x26] = v;
-    else if (channel == 5)
-        g_1a8afa0[0x25] = v;
-    else if (channel == 4)
-        g_1a8af50[0x25] = v;
+    switch (channel) {
+    case 4: g_1a8af50[0x25] = v; break;
+    case 5: g_1a8afa0[0x25] = v; break;
+    case 3: g_1a8aff0[0x26] = v; break;
+    }
 }
 
 // @func 0x00bedd20
 // Clears the output of channel 3, 4 or 5.
+// Q14: case order as in sub_0bedcf0 (compares 3, 5, 4) [V 0xbedd20].
 void sub_0bedd20(uint32_t channel)
 {
-    if (channel == 3)
-        sub_0c85480(g_1a8aff0);
-    else if (channel == 5)
-        sub_0c85d90(g_1a8afa0);
-    else if (channel == 4)
-        sub_0c85d90(g_1a8af50);
+    switch (channel) {
+    case 4: sub_0c85d90(g_1a8af50); break;
+    case 5: sub_0c85d90(g_1a8afa0); break;
+    case 3: sub_0c85480(g_1a8aff0); break;
+    }
 }
 
 // @func 0x00bedd60

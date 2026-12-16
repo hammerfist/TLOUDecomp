@@ -46,8 +46,8 @@ uint32_t sub_0c687b0(uint32_t seed, const char *str)
 {
     uint32_t h = seed;
     if (str) {
-        for (uint8_t c = (uint8_t)*str; c != 0; c = (uint8_t)*++str)
-            h = (h << 8) ^ g_1196bf0[(h >> 24) ^ c];
+        for (; *str; ++str)
+            h = g_1196bf0[(h >> 24) ^ (uint8_t)*str] ^ (h << 8);   // Q14: table term first (operand order)
     }
     return h;
 }

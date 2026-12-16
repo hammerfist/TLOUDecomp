@@ -43,6 +43,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <string.h>
 
 #include "unk/nd-tu-statics.h"
 #include "unk/startup.h"       // g_1524a70, sub_0c84610, sub_0c84a70
@@ -69,6 +70,13 @@ ND_TU_STATIC_HELPERS(sub_0a338c0, sub_0a33980)
 template <typename T>
 static inline T *FxAt(U8 *pFx, uint32_t off) { return (T *)(pFx + off); }
 
+// Wet-rectangle slot i as one byte offset from the manager: the original folds +0x1ca0 into
+// each field displacement (e.g. [rdi + rcx + 0x1e0c] for +0x16c) [V 0xa361ba].
+static inline Unk_0a385b0 *FxWetRect(U8 *pFx, U32 i)
+{
+    return (Unk_0a385b0 *)(pFx + (U64)i * sizeof(Unk_0a385b0) + 0x1ca0);
+}
+
 // Material lookup in a material set (+0x178: table; +0x08 of the table: 0x28-byte entries).
 static inline void *FxFindMaterial(U8 *pSet, U32 id)
 {
@@ -86,7 +94,7 @@ static inline void *FxFindMaterial(U8 *pSet, U32 id)
 // (0, 2, 0, 2) at 0x115ecd0, (50, 2, 50, 2) at 0x115ece0, 1.0 at 0x115ee10.
 void sub_0a33aa0(U8 *p)
 {
-    __builtin_memset(p, 0, 0x90);   // 32-byte clears at +0x00 .. +0x70 [V]
+    memset(p, 0, 0x90);   // 32-byte clears at +0x00 .. +0x70 [V]
     *FxAt<float>(p, 0x28) = 1.0f;
     *FxAt<float>(p, 0x2c) = 1.0f;
     *FxAt<float>(p, 0x08) = 6.0f;
@@ -94,12 +102,10 @@ void sub_0a33aa0(U8 *p)
     p[0x16] = 0;
     p[0x17] = 1;
     p[0x38] = 0;
-    FxAt<float>(p, 0x40)[0] = 0.0f;  FxAt<float>(p, 0x40)[1] = 2.0f;
-    FxAt<float>(p, 0x40)[2] = 0.0f;  FxAt<float>(p, 0x40)[3] = 2.0f;
-    FxAt<float>(p, 0x50)[0] = 50.0f; FxAt<float>(p, 0x50)[1] = 2.0f;
-    FxAt<float>(p, 0x50)[2] = 50.0f; FxAt<float>(p, 0x50)[3] = 2.0f;
-    FxAt<float>(p, 0x60)[0] = 1.0f;  FxAt<float>(p, 0x60)[1] = 0.0f;
-    FxAt<float>(p, 0x60)[2] = 0.0f;  FxAt<float>(p, 0x60)[3] = 0.0f;
+    // +0x40, +0x50, +0x60 are vectors: one 16-byte store each [V 0xa33ae9..0xa33b03].
+    _mm_storeu_ps(FxAt<float>(p, 0x40), _mm_setr_ps(0.0f, 2.0f, 0.0f, 2.0f));
+    _mm_storeu_ps(FxAt<float>(p, 0x50), _mm_setr_ps(50.0f, 2.0f, 50.0f, 2.0f));
+    _mm_storeu_ps(FxAt<float>(p, 0x60), _mm_set_ss(1.0f));
     *FxAt<float>(p, 0x70) = 1.0f;
     *FxAt<float>(p, 0x74) = 1.0f;
     p[0x35] = 0;
@@ -248,7 +254,7 @@ float sub_0a35710(U8 *pFx)
 // belongs to another id or holds no rectangle (+0x16c <= 0).
 I32 sub_0a361a0(U8 *pFx, I32 id)
 {
-    Unk_0a385b0 *p = &FxAt<Unk_0a385b0>(pFx, 0x1ca0)[id & 7];
+    Unk_0a385b0 *p = FxWetRect(pFx, id & 7);
     if (p->field_0c == id && (I32)p->field_16c > 0)
         return (I32)p->field_04;
     return -1;
@@ -264,7 +270,7 @@ void *sub_0a362d0()
 // Requests a clear of the wet rectangles of character 'id' (same slot test as sub_0a361a0).
 void sub_0a362e0(U8 *pFx, I32 id)
 {
-    Unk_0a385b0 *p = &FxAt<Unk_0a385b0>(pFx, 0x1ca0)[id & 7];
+    Unk_0a385b0 *p = FxWetRect(pFx, id & 7);
     if (p->field_0c == id && (I32)p->field_16c > 0)
         p->field_18 = true;
 }
@@ -273,23 +279,22 @@ void sub_0a362e0(U8 *pFx, I32 id)
 // Records mask 'id' as updated this frame (at most 8, each once).
 void sub_0a36310(U8 *pFx, U32 id)
 {
-    U32 count = *FxAt<U32>(pFx, 0xf974);
-    if (count > 7) {
+    U32 *pCount = FxAt<U32>(pFx, 0xf974);
+    if (*pCount > 7) {
         sub_0c84610(6);
         sub_0c84a70("Trying to update too many fx render masks in a single frame\n");
         return;
     }
     U32 *pIds = FxAt<U32>(pFx, 0xf954);
     U32 i = 0;
-    for (; i < count; ++i) {
+    for (; i < *pCount; ++i) {
         if (pIds[i] == id) {
             sub_0c84610(6);
             sub_0c84a70("Trying to update same fx render mask twice in a single frame\n");
             return;
         }
     }
-    *FxAt<U32>(pFx, 0xf974) = i + 1;
-    pIds[i] = id;
+    pIds[(*pCount)++] = id;
 }
 
 // @func 0x00a36380
@@ -525,12 +530,13 @@ void sub_0a35b40(U8 *pFx, U32 charId, bool all, float value)
 void sub_0a35cc0(U8 *pFx, I32 index, float delta)
 {
     FxLock(pFx)->Lock();
-    if ((U32)index <= 7) {
+    U32 slot = (U32)index;   // compared and scaled unsigned (cmp; ja; mov eax) [V 0xa35d47]
+    if (slot <= 7) {
         float v = delta * *FxAt<float>(pFx, 0xc0);
         if (v > 0.0f)
-            FxMasks(pFx)[index].sub_0a39300(v);
+            FxMasks(pFx)[slot].sub_0a39300(v);
         else
-            FxMasks(pFx)[index].sub_0a39340(__builtin_fabsf(v));
+            FxMasks(pFx)[slot].sub_0a39340(fabsf(v));
     }
     FxLock(pFx)->Unlock();
 }
@@ -568,7 +574,7 @@ I32 sub_0a35f40(U8 *pFx, I32 id)
 void sub_0a360b0(U8 *pFx, I32 id)
 {
     FxLock(pFx)->Lock();
-    Unk_0a385b0 *p = &FxWetRects(pFx)[id & 7];
+    Unk_0a385b0 *p = FxWetRect(pFx, id & 7);
     if (p->field_0c == id && (I32)p->field_16c > 0)
         --p->field_16c;
     FxLock(pFx)->Unlock();
@@ -580,7 +586,7 @@ void *sub_0a361d0(U8 *pFx, I32 id)
 {
     FxLock(pFx)->Lock();
     void *p;
-    Unk_0a385b0 *pSlot = &FxWetRects(pFx)[id & 7];
+    Unk_0a385b0 *pSlot = FxWetRect(pFx, id & 7);
     if (pSlot->field_0c == id && (I32)pSlot->field_16c > 0)
         p = pSlot->sub_0a38ba0();
     else
@@ -667,16 +673,24 @@ void sub_0a34fb0(U8 *pFx)
     FxLock(pFx)->Unlock();
 }
 
+// Two dwords of g_1a85e50 into consecutive words of the block: both loads come before both
+// stores (pairs at +0x10 .. +0x24, +0x38 .. +0x4c, +0x50, +0x60) [V 0xa37427..0xa37436].
+// Q14: the per-pair locals only fix the load/store order of the image; the values are unchanged.
+static inline void FxCopyPair(U8 *pDst, U32 off, U32 srcA, U32 srcB)
+{
+    U32 a = *FxAt<U32>(g_1a85e50, srcA);
+    U32 b = *FxAt<U32>(g_1a85e50, srcB);
+    *FxAt<U32>(pDst, off) = a;
+    *FxAt<U32>(pDst, off + 4) = b;
+}
+
 // @func 0x00a37420
 // Copies 27 dwords of g_1a85e50 (+0x58c .. +0x5f8) into a parameter block, in this order [V].
 void sub_0a37420(U8 *pDst)
 {
-    *FxAt<U32>(pDst, 0x10) = *FxAt<U32>(g_1a85e50, 0x5b4);
-    *FxAt<U32>(pDst, 0x14) = *FxAt<U32>(g_1a85e50, 0x5c0);
-    *FxAt<U32>(pDst, 0x18) = *FxAt<U32>(g_1a85e50, 0x5b0);
-    *FxAt<U32>(pDst, 0x1c) = *FxAt<U32>(g_1a85e50, 0x5bc);
-    *FxAt<U32>(pDst, 0x20) = *FxAt<U32>(g_1a85e50, 0x5b8);
-    *FxAt<U32>(pDst, 0x24) = *FxAt<U32>(g_1a85e50, 0x5c4);
+    FxCopyPair(pDst, 0x10, 0x5b4, 0x5c0);
+    FxCopyPair(pDst, 0x18, 0x5b0, 0x5bc);
+    FxCopyPair(pDst, 0x20, 0x5b8, 0x5c4);
     *FxAt<U32>(pDst, 0x00) = *FxAt<U32>(g_1a85e50, 0x5ac);
     *FxAt<U32>(pDst, 0x04) = *FxAt<U32>(g_1a85e50, 0x594);
     *FxAt<U32>(pDst, 0x08) = *FxAt<U32>(g_1a85e50, 0x58c);
@@ -686,16 +700,11 @@ void sub_0a37420(U8 *pDst)
     *FxAt<U32>(pDst, 0x30) = *FxAt<U32>(g_1a85e50, 0x5a4);
     *FxAt<U32>(pDst, 0x6c) = *FxAt<U32>(g_1a85e50, 0x5a8);
     *FxAt<U32>(pDst, 0x68) = *FxAt<U32>(g_1a85e50, 0x5c8);
-    *FxAt<U32>(pDst, 0x38) = *FxAt<U32>(g_1a85e50, 0x5d0);
-    *FxAt<U32>(pDst, 0x3c) = *FxAt<U32>(g_1a85e50, 0x5e4);
-    *FxAt<U32>(pDst, 0x40) = *FxAt<U32>(g_1a85e50, 0x5d8);
-    *FxAt<U32>(pDst, 0x44) = *FxAt<U32>(g_1a85e50, 0x5f0);
-    *FxAt<U32>(pDst, 0x48) = *FxAt<U32>(g_1a85e50, 0x5d4);
-    *FxAt<U32>(pDst, 0x4c) = *FxAt<U32>(g_1a85e50, 0x5e8);
-    *FxAt<U32>(pDst, 0x60) = *FxAt<U32>(g_1a85e50, 0x5cc);
-    *FxAt<U32>(pDst, 0x64) = *FxAt<U32>(g_1a85e50, 0x5e0);
-    *FxAt<U32>(pDst, 0x50) = *FxAt<U32>(g_1a85e50, 0x5dc);
-    *FxAt<U32>(pDst, 0x54) = *FxAt<U32>(g_1a85e50, 0x5ec);
+    FxCopyPair(pDst, 0x38, 0x5d0, 0x5e4);
+    FxCopyPair(pDst, 0x40, 0x5d8, 0x5f0);
+    FxCopyPair(pDst, 0x48, 0x5d4, 0x5e8);
+    FxCopyPair(pDst, 0x60, 0x5cc, 0x5e0);
+    FxCopyPair(pDst, 0x50, 0x5dc, 0x5ec);
     *FxAt<U32>(pDst, 0x58) = *FxAt<U32>(g_1a85e50, 0x5f4);
     *FxAt<U32>(pDst, 0x5c) = *FxAt<U32>(g_1a85e50, 0x5f8);
 }
@@ -724,7 +733,7 @@ struct Unk_FxUnitHalf
     Unk_FxUnitHalf() : field_00(0), field_08(NULL), field_20(0.0f), field_24(0), field_28(0), field_2c(0)
     {
         field_10[0] = 0.0f; field_10[1] = 0.0f; field_10[2] = 0.0f; field_10[3] = 1.0f;
-        __builtin_memset(field_30, 0, sizeof(field_30));
+        memset(field_30, 0, sizeof(field_30));
     }
 };
 struct Unk_FxUnit
@@ -821,33 +830,7 @@ void sub_0a33bb0(U8 *pFx)
     FxLock(pFx)->m_count = 0;
     sub_0a3d960(pFx + 0x10fe0);   // Unk_14ec310 (tu_1166.cpp) constructor
 
-    U8 *p = pFx + 0x10;
-    __builtin_memset(p, 0, 0x90);
-    *FxAt<float>(p, 0x28) = 1.0f;
-    *FxAt<float>(p, 0x2c) = 1.0f;
-    *FxAt<float>(p, 0x08) = 6.0f;
-    p[0x15] = 0;
-    p[0x16] = 0;
-    p[0x17] = 1;
-    p[0x38] = 0;
-    FxAt<float>(p, 0x40)[0] = 0.0f;  FxAt<float>(p, 0x40)[1] = 2.0f;
-    FxAt<float>(p, 0x40)[2] = 0.0f;  FxAt<float>(p, 0x40)[3] = 2.0f;
-    FxAt<float>(p, 0x50)[0] = 50.0f; FxAt<float>(p, 0x50)[1] = 2.0f;
-    FxAt<float>(p, 0x50)[2] = 50.0f; FxAt<float>(p, 0x50)[3] = 2.0f;
-    FxAt<float>(p, 0x60)[0] = 1.0f;  FxAt<float>(p, 0x60)[1] = 0.0f;
-    FxAt<float>(p, 0x60)[2] = 0.0f;  FxAt<float>(p, 0x60)[3] = 0.0f;
-    *FxAt<float>(p, 0x70) = 1.0f;
-    *FxAt<float>(p, 0x74) = 1.0f;
-    p[0x35] = 0;
-    p[0x36] = 1;
-    p[0x37] = 0;
-    p[0x34] = 0;
-    p[0x7c] = 0;
-    *FxAt<float>(p, 0x80) = 10.0f;
-    p[0x89] = 0;
-    p[0x8a] = 0;
-    p[0x8b] = 0;
-    *FxAt<U32>(p, 0x84) = 0;
+    sub_0a33aa0(pFx + 0x10);   // inlined [V 0xa33cec..0xa33da2]
 }
 
 // @func 0x00a33dc0
@@ -930,10 +913,10 @@ void GetMaterials(U8 *pFx, I32)
         Unk_FxUnit *pUnit = &FxUnits(pFx)[i];
         pUnit->field_00.field_00 = 0;
         pUnit->field_00.field_08 = NULL;
-        __builtin_memset(&pUnit->field_00.field_20, 0, 0x30);   // +0x20 .. +0x4f
+        memset(&pUnit->field_00.field_20, 0, 0x30);   // +0x20 .. +0x4f
         pUnit->field_50.field_00 = 0;
         pUnit->field_50.field_08 = NULL;
-        __builtin_memset(&pUnit->field_50.field_20, 0, 0x30);   // +0x70 .. +0x9f
+        memset(&pUnit->field_50.field_20, 0, 0x30);   // +0x70 .. +0x9f
         pUnit->field_a0 = 0;
         pUnit->field_a8 = 0;
 
@@ -1086,8 +1069,10 @@ void sub_0a350c0(U8 *pFx)
 {
     U8 *pFrame = sub_09b1f00();
     if (*(Unk_FxFrameState **)(pFrame + 0x178)) {
+        // Q14: the owner is read before the context local is filled, as in the image [V 0xa350e8].
+        void *pOwner = *(void **)pFrame;
         Unk_AllocContext ctx = {0x32};
-        Unk_GfxContext *pCtx = sub_0b4ab00(0, (void *)"FxWork", 0xffffffffu, *(void **)pFrame, &ctx);
+        Unk_GfxContext *pCtx = sub_0b4ab00(0, (void *)"FxWork", 0xffffffffu, pOwner, &ctx);
         (*(Unk_FxFrameState **)(pFrame + 0x178))->field_00 = pCtx;
         sub_0b2b930(pCtx, 0);
         sub_0b32ad0(pCtx, "FxWork");
@@ -1113,13 +1098,13 @@ void sub_0a35270(U8 *pFx)
 {
     for (U32 i = 0; i < *FxAt<U32>(pFx, 0xf974); ++i) {
         I32 id = (I32)FxAt<U32>(pFx, 0xf954)[i];
-        Unk_0a385b0 *p = &FxWetRects(pFx)[id & 7];
+        Unk_0a385b0 *p = FxWetRect(pFx, id & 7);
         if (p->field_0c == id && (I32)p->field_16c > 0)
             p->sub_0a39820(*FxAt<float>(pFx, 0xf978));
     }
     *FxAt<U32>(pFx, 0xf974) = 0;
-    for (int i = 0; i < 8; ++i) {
-        Unk_0a385b0 *p = &FxWetRects(pFx)[i];
+    for (U32 i = 0; i < 8; ++i) {
+        Unk_0a385b0 *p = FxWetRect(pFx, i);
         if (p->field_18) {
             p->field_18 = false;
             p->sub_0a39810();

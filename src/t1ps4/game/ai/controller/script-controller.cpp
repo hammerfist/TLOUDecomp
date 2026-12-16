@@ -106,15 +106,16 @@ StringId32 Unk_ScriptControllerBase::HookGetPluggableStateId(const Unk_SsAnimate
     bool hasApRef = sub_075d1d0(&req, &apRef, GetOwner(), NULL);
     if (req.m_flags & 0x400000)
         return req.m_animId;
-    hasApRef |= (bool)((req.m_flags & 0x20) >> 5);
+    const U32 kind = req.field_3c;   // read before the flag test [V 0x1949b7]
+    hasApRef = hasApRef || (req.m_flags & 0x20);
     StringId32 id;
     if (looping) {
-        if (req.field_3c == 4 || req.field_3c == 1)
+        if (kind == 4 || kind == 1)
             id = hasApRef ? 0x92105fc2 : 0x3d93e866;
         else
             id = hasApRef ? 0x4fc83b90 : 0xefbd0734;
     } else {
-        if (req.field_3c == 4 || req.field_3c == 1)
+        if (kind == 4 || kind == 1)
             id = hasApRef ? 0xd92da6b0 : 0xc028d73f;
         else
             id = hasApRef ? 0xc16536ee : 0x75354064;

@@ -15,7 +15,7 @@ Unk_NetProbes* sub_04058c0()
         r.m_normal.m = (__m128){0,0,0,0};
         r.m_surface = 0;
         r.m_t = -1;
-        r.pad_4c = 0;
+        *(U32*)probe.pad_80 = 0;
         __builtin_memset(&r.m_hBody,0,0x1c);
     }
     sub_0936f00(p->job());
@@ -53,15 +53,21 @@ void sub_0405a80(Unk_NetProbes* p)
     if (!owner)
         return;
     auto* job = p->job();
-    U64 filter[5] = {0x10001a,0,0,0,0};
+    Unk_ProbeFilter28 filter;
+    filter.m_layers = 0x10001a;
+    filter.field_08 = 0;
+    filter.field_10 = nullptr;
+    filter.field_18 = 0;
+    filter.field_20 = 0;
     auto* q = p->probes;
     if (sub_0937210(job) && sub_0937210(job) && (p->storage[0x46] & 0x20)) {
         sub_0923d00("",0,"");
-        sub_09241b0(job,q,filter,3);
-        p->hit = q[0].m_fraction >= 0 || q[1].m_fraction >= 0;
-        __m128 normal = q[2].m_result.m_normal.m;
-        p->normal.m = q[2].m_fraction >= 0 && normal[1] > .707f ?
-            normal : (__m128){0,1,0,0};
+        sub_09241b0(job,q,&filter,3);
+        p->hit = false;
+        if (q[0].m_fraction >= 0 || q[1].m_fraction >= 0)
+            p->hit = true;
+        p->normal.m = q[2].m_fraction >= 0 && q[2].m_result.m_normal.m[1] > .707f ?
+            q[2].m_result.m_normal.m : (__m128){0,1,0,0};
     }
 
     auto* frame = (BoundFrame*)((U8*)owner+0xd0);
@@ -69,14 +75,17 @@ void sub_0405a80(Unk_NetProbes* p)
     __m128 start = lift + p->last.m_pos.m;
     __m128 delta = (lift + frame->GetLocatorWs().m_pos.m + p->offset.m) - start;
     q[0].m_start.m = start;
+    q[0].m_dir.m = delta;
+    q[0].m_radius = .5f;
     q[1].m_start.m = start + (__m128){0,.79999995f,0,.79999995f};
+    q[1].m_dir.m = delta;
+    q[1].m_radius = .5f;
     q[2].m_start.m = start + (__m128){0,.1f,0,.1f};
-    q[0].m_dir.m = q[1].m_dir.m = delta;
     q[2].m_dir.m = (__m128){0,-1,0,0};
-    q[0].m_radius = q[1].m_radius = q[2].m_radius = .5f;
+    q[2].m_radius = .5f;
     sub_0936fc0(job,3,16,0,11,nullptr,0);
     sub_0923d00("",0,"");
-    sub_0924100(job,q,filter,3);
+    sub_0924100(job,q,&filter,3);
     p->last = frame->GetLocatorWs();
 }
 

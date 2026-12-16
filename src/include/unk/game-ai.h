@@ -1097,9 +1097,9 @@ struct Unk_Shooter
     bool                       sub_01b2820(bool a1, bool a2) const;      // 0x1b2820
     const void*                GetConfiguration() const;                 // 0x1b28c0 [N]
     void*                      sub_01b2a60() const;                      // 0x1b2a60
-    Unk_Ray*                   GetRay(U32 index) const;                  // 0x1b2af0 [N]
+    Unk_Ray&                   GetRay(U32 index) const;                  // 0x1b2af0 [N]
     bool                       sub_01b2cb0() const;                      // 0x1b2cb0
-    U64                        sub_01b2d60() const;                      // 0x1b2d60
+    bool                       sub_01b2d60() const;                      // 0x1b2d60
 };
 
 // phantom-shooter TU 96 (no path), as called by shooter.cpp.  [V abi of the callees]

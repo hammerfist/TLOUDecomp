@@ -100,7 +100,7 @@ public:
 class Unk_AvoidState : public Unk_SkillState
 {
 public:
-    Unk_AvoidState(const Unk_SkillStateDesc* pDesc) : Unk_SkillState(pDesc) {}
+    Unk_AvoidState(const Unk_SkillStateDesc* pDesc) { m_pDesc = pDesc; }
     virtual ~Unk_AvoidState();
     virtual void OnEnter();
     virtual void OnExit();
@@ -219,8 +219,11 @@ bool AvoidSkill::sub_0271150(Unk_Npc* pNpc)
     if (pObj == NULL)
         return false;
     BehaviorAvoid::Params params;
-    params.m_hObjRec = pObj->m_pHandle;
-    params.m_hObjId = pObj->field_8c;
+    // Q14: the object's handle (record, id) is read whole before it is stored, as in the original.
+    Unk_ProcessHandleRec* pRec = pObj->m_pHandle;
+    U32 id = pObj->field_8c;
+    params.m_hObjRec = pRec;
+    params.m_hObjId = id;
     params.field_40 = 3.0f;
     sub_0271250(pNpc, &params);
     return true;
@@ -234,8 +237,11 @@ bool AvoidSkill::sub_02711d0(Unk_Npc* pNpc)
     if (pObj == NULL)
         return false;
     BehaviorAvoid::Params params;
-    params.m_hObjRec = pObj->m_pHandle;
-    params.m_hObjId = pObj->field_8c;
+    // Q14: the object's handle (record, id) is read whole before it is stored, as in the original.
+    Unk_ProcessHandleRec* pRec = pObj->m_pHandle;
+    U32 id = pObj->field_8c;
+    params.m_hObjRec = pRec;
+    params.m_hObjId = id;
     params.field_40 = 3.0f;
     sub_0271250(pNpc, &params);
     return true;
@@ -306,8 +312,11 @@ bool Unk_AvoidState::Eval()
     if (pObj == NULL)
         return false;
     BehaviorAvoid::Params params;
-    params.m_hObjRec = pObj->m_pHandle;
-    params.m_hObjId = pObj->field_8c;
+    // Q14: the object's handle (record, id) is read whole before it is stored, as in the original.
+    Unk_ProcessHandleRec* pRec = pObj->m_pHandle;
+    U32 id = pObj->field_8c;
+    params.m_hObjRec = pRec;
+    params.m_hObjId = id;
     params.field_40 = 3.0f;
     Self()->sub_0271250(pNpc, &params);
     return true;

@@ -177,19 +177,20 @@ static inline Character* Unk_NpcAsCharacter(Unk_Npc* pNpc) { return (Character*)
 #include "unk/simd-vec.h"     // Unk_Vec4
 
 // The state machine member (vtable 0x1481330: inline destructor 0x109900 / 0x109910 in TU 123,
-// slot +0x10 the base relocate 0xc028a0).  No members of its own [V].
+// slot +0x10 the base relocate 0xc028a0).  No members of its own [V].  Both destructors here are
+// inline: subclass destructors such as 0x11ddb0 call the Fsm base 0xc026a0 directly.
 class Unk_BehaviorFsmMachine : public Unk_Fsm_14f2948
 {
 public:
     Unk_BehaviorFsmMachine() {}
-    virtual ~Unk_BehaviorFsmMachine();
+    virtual ~Unk_BehaviorFsmMachine() {}
 };
 
 class BehaviorFsm : public Behavior
 {
 public:
     BehaviorFsm(U32 typeId) : Behavior(typeId), m_pNpc(NULL) {}
-    virtual ~BehaviorFsm();                                // 0x109890 / 0x1098c0 (TU 123)
+    virtual ~BehaviorFsm() {}                              // 0x109890 / 0x1098c0 (TU 123)
     virtual void vf_10();                                   // +0x10 0x109780 m_fsm.InitRaw(this, max(vf_80(), 0x20), 0)
     virtual void vf_18(I64 delta, char* lo, char* hi);      // +0x18 0x1097c0 relocate m_fsm and m_pNpc
     virtual void vf_40();                                   // +0x40 0x109820 empty
@@ -211,6 +212,8 @@ class Unk_BehaviorFsmState
 {
 public:
     Unk_BehaviorFsmState(const Unk_FsmStateDesc* pDesc) : m_pDesc(pDesc), m_startTime(0) {}
+    // Some derived constructors store the descriptor after their vptr [V 0x122868].
+    Unk_BehaviorFsmState() : m_startTime(0) {}
     virtual ~Unk_BehaviorFsmState() {}
     virtual void vf_10(intptr_t delta, uintptr_t lo, uintptr_t hi);   // 0xea2d0 relocate m_pSelf
     virtual void OnEnter() = 0;                                       // +0x18 [I name]

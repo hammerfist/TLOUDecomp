@@ -360,4 +360,7 @@ static void RegisterTypes()
                 sub_06c90a0, 0x10000, StringToStringId("ProjectileThrowable", true));
     __cxa_atexit((void (*)(void*))sub_0bebaa0, &g_16105d8, g_1520448);
 }
-static struct Unk_Init685 { Unk_Init685() { RegisterTypes(); } } s_init685;
+// Q14: internal linkage, so the constructor is inlined into the static initialiser.
+namespace {
+struct Unk_Init685 { Unk_Init685() { RegisterTypes(); } } s_init685;
+}  // namespace

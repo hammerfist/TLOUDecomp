@@ -921,4 +921,7 @@ static void RegisterTypes()
     sub_001b9a0(&g_1646000, kName, "NetDropped", NdAttachableObject::NetDropped::StateFactory,
                 StringToStringId("NetDropped", true), 5);
 }
-static struct Unk_Init813 { Unk_Init813() { RegisterTypes(); } } s_init813;
+// Q14: internal linkage, so the constructor is inlined into the static initialiser.
+namespace {
+struct Unk_Init813 { Unk_Init813() { RegisterTypes(); } } s_init813;
+}  // namespace

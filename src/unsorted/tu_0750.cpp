@@ -21,13 +21,24 @@ static U32 CurrentId(Controller* c)
     return p ? sub_0956d00(p) : 0;
 }
 
-static float CurrentFrame(Controller* c, bool maya)
+static float CurrentFrame(Controller* c)
 {
     Process* p = c ? c->sub_0755d30() : nullptr;
     if (!p)
         return -1.f;
     float* clock = *(float**)((U8*)p + 0x128);
-    return maya ? clock[3] + clock[4] : clock[4];
+    return clock[4];
+}
+
+// Q14: a separate helper rather than a flag on CurrentFrame; with a shared body the common
+// clock[4] load is hoisted ahead of clock[3], the original loads clock[3] first.
+static float CurrentMayaFrame(Controller* c)
+{
+    Process* p = c ? c->sub_0755d30() : nullptr;
+    if (!p)
+        return -1.f;
+    float* clock = *(float**)((U8*)p + 0x128);
+    return clock[3] + clock[4];
 }
 
 // @func 0x00759240
@@ -61,21 +72,21 @@ SV sub_07592e0(int, SV*, const void*)
 // @func 0x00759310
 float sub_0759310()
 {
-    return CurrentFrame(ActiveController(), false);
+    return CurrentFrame(ActiveController());
 }
 
 // @func 0x00759350
 SV sub_0759350(int, SV*, const void*)
 {
     Controller* c = ActiveController();
-    return Unk_SVFloat(CurrentFrame(c, false));
+    return Unk_SVFloat(CurrentFrame(c));
 }
 
 // @func 0x00759390
 SV sub_0759390(int, SV*, const void*)
 {
     Controller* c = ActiveController();
-    return Unk_SVFloat(CurrentFrame(c, true));
+    return Unk_SVFloat(CurrentMayaFrame(c));
 }
 
 // @func 0x007593e0
@@ -140,7 +151,7 @@ SV sub_07596f0(int argc, SV* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     Controller* c = NextController(it);
-    return Unk_SVFloat(CurrentFrame(c, false));
+    return Unk_SVFloat(CurrentFrame(c));
 }
 
 // @func 0x00759780
@@ -148,7 +159,7 @@ SV sub_0759780(int argc, SV* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     Controller* c = NextController(it);
-    return Unk_SVFloat(CurrentFrame(c, true));
+    return Unk_SVFloat(CurrentMayaFrame(c));
 }
 
 // @func 0x00759820

@@ -540,6 +540,8 @@ void NdCutsceneLoader::NotifyController::Update()
     sub_0a7f5b0(pLoader);
 }
 
+// Q14: internal linkage, so the constructor is inlined into the static initialiser.
+namespace {
 // @func 0x0095b220 sym=_GLOBAL__sub_I_nd_cutscene_loader.cpp
 struct Unk_Init976
 {
@@ -562,7 +564,8 @@ struct Unk_Init976
                     StringToStringId("NotifyController", true), 6);
     }
 };
-static Unk_Init976 s_init976;
+Unk_Init976 s_init976;
+}  // namespace
 
 #include "unk/gl-976.h"
 

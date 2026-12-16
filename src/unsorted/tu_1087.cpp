@@ -91,12 +91,12 @@ void AnimSnapshotNodeInstanceZero::GenerateAnimCommands(Unk_AnimStateSnapshot* s
     words[i+1]=0;
     words[i+2]=instance;
     list->m_numWords=i+3;
-    if (list->m_maxInstance<=instance) list->m_maxInstance=instance;
+    list->m_maxInstance=list->m_maxInstance>instance?list->m_maxInstance:instance;
     if (((uint8_t*)snap)[0x9c]&1) {
         AnimCmdHeader(words,i+3,10,2);
         words[i+4]=instance;
         list->m_numWords=i+5;
-        if (list->m_maxInstance<=instance) list->m_maxInstance=instance;
+        list->m_maxInstance=list->m_maxInstance>instance?list->m_maxInstance:instance;
     }
 }
 

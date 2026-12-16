@@ -4,15 +4,16 @@
 // untouched by the original stores. Field names remain unknown.
 #include "unk/game-object.h"
 #include "unk/game-player.h"
+#include <string.h>
 
 U8 g_15f5110[0x340];
 U16 g_15f5450;
 
 namespace {
-void clear(U8* p,int from,int end) {__builtin_memset(p+from,0,end-from);}
+void clear(U8* p,int from,int end) {memset(p+from,0,end-from);}
 template<int N> void values(U8* p,int offset,const float (&v)[N])
 {
-    __builtin_memcpy(p+offset,v,sizeof(v));
+    memcpy(p+offset,v,sizeof(v));
 }
 }
 
@@ -23,7 +24,8 @@ void sub_051e9b0(U8* p) {p[0]=0;}
 void sub_051e9c0(U8* p)
 {
     clear(p,0,6);
-    __builtin_memset(p+8,0xff,8);
+    memset(p+8,0xff,4);    // two 32-bit -1 fields (two dword stores) [V]
+    memset(p+12,0xff,4);
     p[16]=0;
     p[17]=1;
     values(p,20,{2.f});
@@ -33,20 +35,33 @@ void sub_051e9c0(U8* p)
 // @func 0x0051e9f0
 void sub_051e9f0(U8* p)
 {
-    p[0]=p[1]=p[2]=1;
-    values(p,4,{1.f,1.f});
-    p[12]=p[14]=p[15]=p[16]=p[19]=p[20]=1;
-    p[13]=p[17]=p[18]=0;
+    // Q14: one store per field, in address order as in the image.
+    p[0]=1;
+    p[1]=1;
+    p[2]=1;
+    values(p,4,{1.f});
+    values(p,8,{1.f});
+    p[12]=1;
+    p[13]=0;
+    p[14]=1;
+    p[15]=1;
+    p[16]=1;
+    p[17]=0;
+    p[18]=0;
+    p[19]=1;
+    p[20]=1;
     clear(p,21,25);
 }
 
 // @func 0x0051ea40
 void sub_051ea40(U8* p)
 {
-    clear(p,0,4);
+    // Q14: statement order of the image's stores (+5, +8, +0, +12, +13, +16).
     p[5]=0;
     clear(p,8,12);
-    p[12]=p[13]=1;
+    clear(p,0,4);
+    p[12]=1;
+    p[13]=1;
     values(p,16,{1.6f});
 }
 
@@ -73,7 +88,7 @@ void sub_051e390(U8* p)
     values(p,0x78,{1.f,.9f,0.f,.9f});
     clear(p,0x88,0x8e);
     values(p,0x90,{.85f});
-    __builtin_memset(p+0x94,0xff,4);
+    memset(p+0x94,0xff,4);
     p[0x98]=1;
     clear(p,0x99,0xa2);
     values(p,0xa4,{5.f});

@@ -26,7 +26,7 @@ public:
 // Vtable 0x1496cb8
 class Unk_1496cb8 : public Unk_SkillState {
 public:
-    Unk_1496cb8(const Unk_SkillStateDesc* d) : Unk_SkillState(d) {}
+    Unk_1496cb8(const Unk_SkillStateDesc* d) { m_pDesc = d; }   // descriptor stored after the vptr [V]
     ~Unk_1496cb8() override;
     void OnEnter() override;
     void OnExit() override;
@@ -40,7 +40,7 @@ public:
 // Vtable 0x1496d10
 class Unk_1496d10 : public Unk_SkillState {
 public:
-    Unk_1496d10(const Unk_SkillStateDesc* d) : Unk_SkillState(d) {}
+    Unk_1496d10(const Unk_SkillStateDesc* d) { m_pDesc = d; }   // descriptor stored after the vptr [V]
     ~Unk_1496d10() override;
     void OnEnter() override;
     void OnExit() override;

@@ -87,7 +87,7 @@ public:
 // Vtable 0x149b120
 class Unk_149b120 : public Unk_SkillState {
 public:
-    Unk_149b120(const Unk_SkillStateDesc* d) : Unk_SkillState(d) {}
+    Unk_149b120(const Unk_SkillStateDesc* d) { m_pDesc = d; }
     ~Unk_149b120() override;
     void OnEnter() override;
     void OnExit() override;
@@ -120,7 +120,14 @@ void DefendSkill::OnEnter(Unk_Npc* n)
 {
     at<U8>(config(n),0)|=4;
     U32 level=sub_0649970();
-    at<U32>(at<void*>(n,0xf18),0x840)=level<=4 && level!=3 ? 0 : 2;
+    switch (level) {
+    case 0: case 1: case 2: case 4:
+        at<U32>(at<void*>(n,0xf18),0x840)=0;
+        break;
+    default:
+        at<U32>(at<void*>(n,0xf18),0x840)=2;
+        break;
+    }
     transition(this,g_1588560);
     flags&=~1;
 }
@@ -187,8 +194,9 @@ void Unk_149b120::OnExit() { runner(GetNpc())->DestroyChildBehavior(GetNpc()); }
 // @func 0x002759a0
 bool Unk_149b120::Eval()
 {
-    auto b=child(GetNpc());
-    if (!b || finished(b)) startDefend(GetNpc());
+    Unk_Npc* n=GetNpc();
+    auto b=child(n);
+    if (!b || finished(b)) startDefend(n);
     return true;
 }
 

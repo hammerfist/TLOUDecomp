@@ -8,6 +8,7 @@
 // (assert function names), and the inlined search-map.h helpers SetLevelId, ValidateChecksum.
 #include <stddef.h>
 #include <stdint.h>
+#include <math.h>
 
 #include "unk/assert.h"
 #include "unk/search-map.h"
@@ -49,13 +50,11 @@ float sub_084d7a0(int8_t height)
 
 // @func 0x0084d7c0
 // Height to its stored byte: clamped to [-4, 4], scaled by 127/4 and rounded up.
-// The rounding is ceilf (roundss mode 10, as the compiler lowers ceilf); written with the
-// intrinsic because the freestanding build does not inline ceilf (cf. simple-grid-hash.cpp).
+// The rounding is ceilf (roundss mode 10, as the compiler lowers ceilf).
 int32_t sub_084d7c0(float height)
 {
     __m128 h = _mm_max_ps(_mm_min_ps(_mm_set1_ps(height), _mm_set1_ps(4.0f)), _mm_set1_ps(-4.0f));
-    float scaled = _mm_cvtss_f32(h) * 127.0f / 4.0f;
-    return (int8_t)_mm_cvtss_f32(_mm_round_ss(h, _mm_set_ss(scaled), 10));
+    return (int8_t)ceilf(_mm_cvtss_f32(h) * 127.0f / 4.0f);
 }
 
 // @func 0x0084d800
@@ -132,7 +131,13 @@ void Unk_SearchMapLevel::SetupLevelWithNavMeshs(int32_t newLevelId,
     m_levelId = newLevelId;
     m_numLinkedNavMeshs = iNumNavMeshs;
     for (int32_t i = 0; i < iNumNavMeshs; i++) {
-        m_entries[i] = *ppInfos[i];
+        // Q14: member by member, as in AddNavMeshInfo: the original's assignment copies the
+        // handle as its own 8-byte member [V 0x84dc56], not with the level id as one block.
+        const Unk_SearchMapNavMeshInfo& info = *ppInfos[i];
+        m_entries[i].m_hMesh = info.m_hMesh;
+        m_entries[i].m_levelId = info.m_levelId;
+        m_entries[i].m_20 = info.m_20;
+        m_entries[i].m_30 = info.m_30;
         m_entries[i].m_levelId = newLevelId;
         Unk_NavMesh* pMesh = sub_08990d0(&m_entries[i].m_hMesh);
         if (pMesh) {

@@ -31,8 +31,11 @@ bool sub_00e4f50(Unk_SimpleTarget* pTarget, NdGameObject* pObj, StringId32 joint
     I32 joint = sub_07e00e0((Process*)pObj, jointId);
     if (joint < 0)
         return false;
-    pTarget->m_pRec = ((Process*)pObj)->m_pHandle;
-    pTarget->m_id = ((Process*)pObj)->field_8c;
+    // Q14: the handle (record, id) is read whole before it is stored, as the original loads both first.
+    Unk_ProcessHandleRec* pRec = ((Process*)pObj)->m_pHandle;
+    U32 id = ((Process*)pObj)->field_8c;
+    pTarget->m_pRec = pRec;
+    pTarget->m_id = id;
     pTarget->m_joint = joint;
     return true;
 }
@@ -42,8 +45,11 @@ bool sub_00e4f90(Unk_SimpleTarget* pTarget, NdGameObject* pObj, I32 joint)
 {
     if (joint < 0)
         return false;
-    pTarget->m_pRec = ((Process*)pObj)->m_pHandle;
-    pTarget->m_id = ((Process*)pObj)->field_8c;
+    // Q14: the handle (record, id) is read whole before it is stored, as the original loads both first.
+    Unk_ProcessHandleRec* pRec = ((Process*)pObj)->m_pHandle;
+    U32 id = ((Process*)pObj)->field_8c;
+    pTarget->m_pRec = pRec;
+    pTarget->m_id = id;
     pTarget->m_joint = joint;
     return true;
 }

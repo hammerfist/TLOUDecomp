@@ -192,11 +192,15 @@ float VehicleSplineTracker::sub_06663c0() const
 // Distance of a mode; mode 2 interpolates the two trackers' distances (0 for other modes).
 float VehicleSplineTracker::sub_0666400(I32 mode) const
 {
+    // Q14: the tracker is chosen first and called once; the image tests 0, 2, then 1 and shares
+    // the call for modes 0 and 1.
+    const Unk_SplineTracker* p = &m_front;
     switch (mode) {
     case 0:
-        return m_front.sub_07c61c0();
+        break;
     case 1:
-        return m_rear.sub_07c61c0();
+        p = &m_rear;
+        break;
     case 2: {
         const float wheelbase = m_wheelOffsetRear_m + m_wheelOffsetFront_m;
         float t, s;
@@ -209,19 +213,25 @@ float VehicleSplineTracker::sub_0666400(I32 mode) const
         }
         return m_front.sub_07c61c0() * t + m_rear.sub_07c61c0() * s;
     }
+    default:
+        return 0.0f;
     }
-    return 0.0f;
+    return p->sub_07c61c0();
 }
 
 // @func 0x006664b0
 // As sub_0666400 through Unk_SplineTracker::sub_07c6370(b).
 float VehicleSplineTracker::sub_06664b0(I32 mode, bool b)
 {
+    // Q14: the tracker is chosen first and called once; the image tests 0, 2, then 1 and shares
+    // the call for modes 0 and 1.
+    Unk_SplineTracker* p = &m_front;
     switch (mode) {
     case 0:
-        return m_front.sub_07c6370(b);
+        break;
     case 1:
-        return m_rear.sub_07c6370(b);
+        p = &m_rear;
+        break;
     case 2: {
         const float wheelbase = m_wheelOffsetRear_m + m_wheelOffsetFront_m;
         float t, s;
@@ -234,8 +244,10 @@ float VehicleSplineTracker::sub_06664b0(I32 mode, bool b)
         }
         return m_front.sub_07c6370(b) * t + m_rear.sub_07c6370(b) * s;
     }
+    default:
+        return 0.0f;
     }
-    return 0.0f;
+    return p->sub_07c6370(b);
 }
 
 // @func 0x00666570

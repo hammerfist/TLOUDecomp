@@ -57,7 +57,8 @@ void sub_0289d90(Unk_ViewList* p,int index) {
     if (index==-1) index=p->current;
     if (index>63) return;
     memmove(p->views+index,p->views+index+1,(p->count-index-1)*sizeof(Unk_Mat44));
-    if (--p->count==p->current) p->current=0;
+    p->count--;
+    if (p->current==p->count) p->current=0;   // Q14: decrement, then compare current with count (operand order of the image)
 }
 
 // @func 0x00289e10

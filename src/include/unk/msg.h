@@ -34,9 +34,9 @@ struct Unk_MsgSettings {
 };
 
 extern Unk_MsgInput  *g_1b76530;            // message input object
-extern Unk_MsgOutput *g_1b76540[27];        // registered output per channel (0x1b76540)
-// g_1b76620[27] (active output per channel) and g_1b766f8 (channel remap hook)
-// are declared in unk/startup.h; g_153d948 there is the null output (vtable 0x14f4f90).
+// g_1b76540[27] (registered output per channel), g_1b76620[27] (active output per channel) and
+// g_1b766f8 (channel remap hook) are TU-owned statics of msg.cpp (only TU 1523 accesses them, always
+// rip-relative); g_153d948 in unk/startup.h is the null output (vtable 0x14f4f90).
 
 // msg.cpp
 void           sub_0c843d0(Unk_MsgSettings *p);

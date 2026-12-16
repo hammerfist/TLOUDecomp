@@ -147,7 +147,7 @@ public:
     explicit BehaviorInfectedCanvass(const void*);
     void vf_48() override;
     void sub_011dc00();
-    bool sub_011dcc0(Unk_Npc*);
+    I32 sub_011dcc0(Unk_Npc*);   // 0 or 1 in a 32-bit register (0x11dcfd)
     void sub_011dd90();
     Params params;
     U32 nearAttempts,farAttempts;

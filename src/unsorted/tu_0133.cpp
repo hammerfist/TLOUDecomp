@@ -321,8 +321,10 @@ BehaviorSolveTrafficJam::Move::~Move() {}
 Unk_TypeRecord g_1576cc8;
 U32 g_1576cb8[4];
 
+// Q14: internal linkage, so the constructor is inlined into the static initialiser.
+namespace {
 // @func 0x00110670 sym=_GLOBAL__sub_I_tu_0133.cpp
-static struct Unk_Init133 {
+struct Unk_Init133 {
     Unk_Init133() {
         g_1576cb8[0]=0;
         g_1576cb8[1]=150;
@@ -337,3 +339,4 @@ static struct Unk_Init133 {
         sub_00e9700(&g_1576d88,BehaviorSolveTrafficJam::Move::StateFactory,"Move",3);
     }
 } s_init133;
+}  // namespace

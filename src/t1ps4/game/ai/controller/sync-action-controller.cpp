@@ -108,17 +108,18 @@ static inline bool Unk_HandleLive(const Unk_ProcessHandle& h)
 
 // Send `msg` from no sender to {pRec, id} with four empty parameters; response ignored.
 // [V 0x19106b, 0x192006] (each parameter clears +0x00 and +0x0c only)
+// Q14: type word written before the value: the original stores all four type words first.
 static inline void Unk_SendEvent(StringId32 msg, Unk_ProcessHandleRec* pRec, U32 id)
 {
     Unk_BoxedValue p0, p1, p2, p3, ret;
-    p0.m_value = 0;
     p0.m_type = 0;
-    p1.m_value = 0;
+    p0.m_value = 0;
     p1.m_type = 0;
-    p2.m_value = 0;
+    p1.m_value = 0;
     p2.m_type = 0;
-    p3.m_value = 0;
+    p2.m_value = 0;
     p3.m_type = 0;
+    p3.m_value = 0;
     sub_0a71ca0(&ret, NULL, 0, msg, pRec, id, &p0, &p1, &p2, &p3);
 }
 
@@ -300,6 +301,17 @@ void Unk_SyncActionController::CtrlVf38()
     sub_05afe30(&m_80, Unk_NavCharProcess(GetCharacter()));
 }
 
+// Npc +0xcd0..+0xcd9: a block of bitfields stored as 8 + 2 bytes (npc-follow.cpp reads bits of
+// +0xcd8).  Only bit 13 is used here; the other widths are placeholders.  File-local overlay [I].
+struct Unk_NpcFlagBlockCD0
+{
+    U64 m_bits00 : 13;
+    U64 m_bit13  : 1;
+    U64 m_bits14 : 50;
+    U16 m_bitsCD8 : 16;
+    U8  pad_cda[6];      // not part of the block
+};
+
 // @func 0x00190f50
 void Unk_SyncActionController::UpdateStatus()
 {
@@ -313,12 +325,10 @@ void Unk_SyncActionController::UpdateStatus()
     if (GetB())
         Unk_SendEvent(0x226084b1, m_hB.m_pRec, m_hB.m_id);
     const Unk_AnimStateInstance* pInst = sub_09fbd50(sub_09fad80(sub_07dcc00((NdGameObject*)(void*)pChar)));
-    // Bit 13 of the NPC's flag word +0xcd0 follows bit 30 of the instance's 64-bit word +0xf8
-    // (in its snapshot).  The original also rewrites the 16-bit word +0xcd8 unchanged (a bitfield
-    // storage unit spanning +0xcd0..+0xcd9 [I]); not reproduced.
-    U64 bit = (Unk_At<U64>(pInst, 0xf8) >> 0x11) & 0x2000;
-    U64& flags = Unk_At<U64>(pChar, 0xcd0);
-    flags = (flags & ~(U64)0x2000) | bit;
+    // Bit 13 of the NPC's flag block +0xcd0 follows bit 30 of the instance's 64-bit word +0xf8
+    // (in its snapshot).  The block is one bitfield storage unit of 8 + 2 bytes: the original
+    // rewrites the 16-bit word +0xcd8 unchanged [V 0x191123].
+    Unk_At<Unk_NpcFlagBlockCD0>(pChar, 0xcd0).m_bit13 = (Unk_At<U64>(pInst, 0xf8) >> 30) & 1;
 }
 
 // @func 0x00191150

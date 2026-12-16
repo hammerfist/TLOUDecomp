@@ -101,7 +101,9 @@ void Unk_ParticleRootHeap::MoveBlock(Unk_RelocBlock* pBlock, uint8_t* pDest)
 void Unk_ParticleRootHeap::MoveBlockDown(Unk_RelocBlock* pBlock)
 {
     Unk_RelocBlock* pPrev = pBlock->m_pPrev;
-    uint8_t* pDest = pBlock->m_pData - sub_0989c40(pPrev);
+    // Q14: the predecessor's free space is read before m_pData (0xb7a9e9), as from a local.
+    size_t prevSize = sub_0989c40(pPrev);
+    uint8_t* pDest = pBlock->m_pData - prevSize;
     size_t size = sub_0989c10(pBlock);
     __builtin_memmove(pDest, pBlock->m_pData, size);
     pBlock->m_pData = pDest;
@@ -168,7 +170,9 @@ void Unk_ParticleRootData::Init(uint32_t maxRecords, uint32_t size)
 {
     m_maxRecords = maxRecords;
     m_pHeap = new (0x10) Unk_ParticleRootHeap;
-    m_pHeap->Init(sub_0c810b0(size, 0x10), size, maxRecords, 1, 0);
+    // Q14: m_pHeap is reloaded after the allocation (0xb7ac75), as when the memory is a local.
+    void* pMem = sub_0c810b0(size, 0x10);
+    m_pHeap->Init(pMem, size, maxRecords, 1, 0);
 }
 
 // @func 0x00b7aca0

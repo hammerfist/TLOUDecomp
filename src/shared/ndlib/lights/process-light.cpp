@@ -1272,4 +1272,7 @@ static void RegisterTypes()
     sub_001b9a0(&g_1757c90, kName, "On", ProcessDynLight::On::StateFactory, StringToStringId("On", true), 6);
     sub_001b9a0(&g_1757cb0, kName, "Off", ProcessDynLight::Off::StateFactory, StringToStringId("Off", true), 6);
 }
-static struct Unk_Init1189 { Unk_Init1189() { RegisterTypes(); } } s_init1189;
+// Q14: internal linkage, so the constructor is inlined into the static initialiser.
+namespace {
+struct Unk_Init1189 { Unk_Init1189() { RegisterTypes(); } } s_init1189;
+}  // namespace

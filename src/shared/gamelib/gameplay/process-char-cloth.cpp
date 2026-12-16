@@ -219,7 +219,10 @@ static void RegisterTypes()
     RECON_REGISTER_NATIVE(g_1646538, "cloth-set-world-scale", ClothSetWorldScale);
     RECON_REGISTER_NATIVE(g_1646550, "cloth-set-wind-scale", ClothSetWindScale);
 }
-static struct Unk_Init819 { Unk_Init819() { RegisterTypes(); } } s_init819;
+// Q14: internal linkage, so the constructor is inlined into the static initialiser.
+namespace {
+struct Unk_Init819 { Unk_Init819() { RegisterTypes(); } } s_init819;
+}  // namespace
 
 
 #include <stdio.h>

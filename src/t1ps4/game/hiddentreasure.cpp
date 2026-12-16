@@ -388,4 +388,7 @@ static void RegisterTypes()
     sub_001b9a0(&g_1568d58,name,"Active",HiddenTreasure::Active::Make,StringToStringId("Active",true),6);
     sub_001b9a0(&g_1568d78,name,"Frozen",HiddenTreasure::Frozen::Make,StringToStringId("Frozen",true),6);
 }
-static struct Init34 { Init34() { RegisterTypes(); } } init34;
+// Q14: internal linkage, so the constructor is inlined into the static initialiser.
+namespace {
+struct Init34 { Init34() { RegisterTypes(); } } init34;
+}  // namespace

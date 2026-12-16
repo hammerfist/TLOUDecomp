@@ -9,6 +9,8 @@
 //
 // FLOAT CAVEAT: vrsqrtps is vendor-specific (see unk/simd-vec.h).
 
+#include <math.h>
+
 #include "unk/simd-vec.h"
 
 struct Unk_Cylinder {
@@ -19,26 +21,26 @@ struct Unk_Cylinder {
 
 static inline __m128 Up() { return _mm_set_ps(0.0f, 0.0f, 1.0f, 0.0f); }
 
-static inline float AbsF(float f)
-{
-    return _mm_cvtss_f32(UnkV_Abs(_mm_set_ss(f)));
-}
-
 // @func 0x00c6efb0
 // Stores |radius| and |halfHeight|, then the centre: anchor == 1 means `p` is the
 // bottom (centre = p + up * h), anchor == 2 means `p` is the top (centre = p - up * h),
 // anything else means `p` is the centre.  INFERRED meaning of the anchor values.
 void sub_0c6efb0(Unk_Cylinder *self, const Unk_Vec4 &p, int anchor, float radius, float halfHeight)
 {
-    self->radius = AbsF(radius);
-    float h = AbsF(halfHeight);
+    self->radius = fabsf(radius);
+    float h = fabsf(halfHeight);
     self->halfHeight = h;
-    if (anchor == 2)
-        self->center.m = _mm_sub_ps(p.m, _mm_mul_ps(_mm_set1_ps(h), Up()));
-    else if (anchor == 1)
+    switch (anchor) {
+    case 1:
         self->center.m = _mm_add_ps(_mm_mul_ps(_mm_set1_ps(h), Up()), p.m);
-    else
+        break;
+    case 2:
+        self->center.m = _mm_sub_ps(p.m, _mm_mul_ps(_mm_set1_ps(h), Up()));
+        break;
+    default:
         self->center.m = p.m;
+        break;
+    }
 }
 
 // @func 0x00c6f010

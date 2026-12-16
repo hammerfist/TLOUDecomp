@@ -28,7 +28,7 @@
 // Text id of the new-item label (SID; string UNRESOLVED).
 static const uint32_t kNewItemTextId = 0xe9610985u;
 
-static volatile uint8_t g_1647b90;   // .bss 0x1647b90: dialog system initialised (accessed rip-relative: static)
+static bool g_1647b90;   // .bss 0x1647b90: dialog system initialised (accessed rip-relative: static)
 
 // Fills the optional "new item" block.  INFERRED helper boundary (the code is identical at
 // every site).
@@ -47,7 +47,7 @@ static volatile uint8_t g_1647b90;   // .bss 0x1647b90: dialog system initialise
 // Returns 0 when the dialog system is (or already was) initialised, else the error.
 int sub_0810b10()
 {
-    if (g_1647b90 & 1)
+    if (g_1647b90)
         return 0;
     int ret = sceSaveDataDialogInitialize();
     if (ret != SCE_OK && ret != SAVEGUI_ERROR_ALREADY_INITIALIZED)
@@ -59,7 +59,7 @@ int sub_0810b10()
 // @func 0x00810b40
 void sub_0810b40()
 {
-    if (g_1647b90 & 1) {
+    if (g_1647b90) {
         sceSaveDataDialogTerminate();
         g_1647b90 = false;
     }
@@ -69,7 +69,7 @@ void sub_0810b40()
 // No callers in the image.
 bool sub_0810b70()
 {
-    return (g_1647b90 & 1) != 0;
+    return g_1647b90;
 }
 
 // @func 0x00810b80

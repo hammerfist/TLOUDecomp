@@ -11,8 +11,9 @@ static float limit312(float v,float low,float high) {
 // @func 0x002779a0
 Unk_Vec2 sub_02779a0(const Bounds312& b,const Unk_Vec2& a) {
     float x=a.x;
-    if (b.left>a.x && fabsf(b.left-a.x)>fabsf(b.right-(a.x+360))) x=b.right-1;
-    if (a.x>b.right && fabsf(b.right-a.x)>fabsf(b.left-(a.x-360))) x=b.left+1;
+    // Q14: distance tests written with the wrapped distance first, the order the original pairs them in.
+    if (b.left>a.x && fabsf(b.right-(a.x+360))<fabsf(b.left-a.x)) x=b.right-1;
+    if (a.x>b.right && fabsf(b.left-(a.x-360))<fabsf(b.right-a.x)) x=b.left+1;
     return sub_0c754c0(limit312(x,b.left+1,b.right-1),limit312(a.y,b.bottom+1,b.top-1));
 }
 
@@ -38,7 +39,7 @@ Unk_Vec2 sub_0277d30(const Bounds312& b,const Unk_Vec4& from,const Unk_Vec4& to)
 
 // @func 0x00277d80
 Unk_Vec4 sub_0277d80(const Bounds312& b,const Unk_Vec4& dir) {
-    return sub_0c755d0(sub_0277a60(b,dir));
+    return sub_0c755d0(sub_02779a0(b,sub_0c754e0(dir)));   // Q14: same as sub_0277a60(b,dir), which the original inlines here
 }
 
 // @func 0x00277e70

@@ -66,7 +66,7 @@ public:
     class Idle : public Unk_BehaviorFsmState
     {
     public:
-        Idle(const Unk_FsmStateDesc* pDesc) : Unk_BehaviorFsmState(pDesc) {}
+        Idle(const Unk_FsmStateDesc* pDesc) { m_pDesc = pDesc; }
         virtual ~Idle();
         virtual void OnEnter();
         virtual void OnExit();
@@ -78,7 +78,7 @@ public:
     class SearchMove : public Unk_BehaviorFsmState
     {
     public:
-        SearchMove(const Unk_FsmStateDesc* pDesc) : Unk_BehaviorFsmState(pDesc) {}
+        SearchMove(const Unk_FsmStateDesc* pDesc) { m_pDesc = pDesc; }
         virtual ~SearchMove();
         virtual void OnEnter();
         virtual void OnExit();

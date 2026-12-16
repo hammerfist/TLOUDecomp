@@ -1173,8 +1173,10 @@ Unk_ScriptNativeRecord g_1644af0, g_1644b08, g_1644b20, g_1644b38, g_1644b50, g_
     g_1644b80, g_1644b98, g_1644bb0, g_1644bc8, g_1644be0, g_1644bf8, g_1644c10, g_1644c28,
     g_1644c40, g_1644c58;
 
+// Q14: internal linkage, so the constructor is inlined into the static initialiser.
+namespace {
 // @func 0x007b0560 sym=_GLOBAL__sub_I_nd_interactable.cpp
-static struct Unk_InteractRegistrar
+struct Unk_InteractRegistrar
 {
     Unk_InteractRegistrar()
     {
@@ -1196,6 +1198,7 @@ static struct Unk_InteractRegistrar
         RECON_REGISTER_NATIVE(g_1644c58, "interact-with", sub_07afeb0);
     }
 } s_interactRegistrar;
+}  // namespace
 
 #include "unk/nd-interact-init.h"
 

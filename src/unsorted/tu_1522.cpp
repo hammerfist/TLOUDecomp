@@ -53,9 +53,9 @@ static inline void MsgWrite(Unk_MsgOutput *self, const char *text)
 // No callers. Original name UNRESOLVED.
 const char *sub_0c84100(uint32_t color)
 {
-    if (color > 7)
-        return "\x1b[m";
-    return kFgColor[color];
+    if (color < 8)
+        return kFgColor[color];
+    return "\x1b[m";
 }
 
 // @func 0x00c84120
@@ -63,9 +63,9 @@ const char *sub_0c84100(uint32_t color)
 // either is out of range. Original name UNRESOLVED.
 const char *sub_0c84120(uint32_t fg, uint32_t bg)
 {
-    if ((fg | bg) > 7)
-        return "\x1b[m";
-    return kFgBgColor[bg][fg];
+    if ((fg | bg) < 8)
+        return kFgBgColor[bg][fg];
+    return "\x1b[m";
 }
 
 // @func 0x00c84150
@@ -132,7 +132,9 @@ void sub_0c842e0(Unk_MsgOutput *self, const float *rgb)
 // palette index 0..7 (tail call through slot +0x20).
 void sub_0c84380(Unk_MsgOutput *self, uint32_t color)
 {
-    MsgWrite(self, sub_0c84100(color));
+    // Q14: the slot is called directly (not through MsgWrite) so the vtable
+    // load precedes the inlined table lookup, as in the original.
+    ((Unk_MsgWriteFn)self->vtbl->slot_00[4])(self, sub_0c84100(color));
 }
 
 // @func 0x00c843b0
