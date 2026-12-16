@@ -1040,7 +1040,7 @@ bool StandingGroundCheckGather(Unk_NdPlayerCollision* c)
         c->m_170 = surface;
         auto p = sub_0937e10(job,i,0);
         auto n = Collision::sub_07fcd00(job,i,0);
-        RECON_ASSERT(IsFinite3(n.m),"IsFinite(normal)",ND_PLAYER_COLLISION_FILE,"StandingGroundCheckGather",0x413);
+        RECON_ASSERT(IsFinite3(n.m),"IsFinite(currentNormal)",ND_PLAYER_COLLISION_FILE,"StandingGroundCheckGather",0x413);
         float dot = UnkV_Dot3(up.m,n.m)[0];
         if (!(surface&0x400000)) {
             regular = true;

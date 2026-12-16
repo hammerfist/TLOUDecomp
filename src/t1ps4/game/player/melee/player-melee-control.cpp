@@ -825,7 +825,7 @@ void Unk_14c4be8::UpdateMovement()
     if (mode == 3) sub_05ba090(delta);
     else if (mode <= 2) sub_05b9920(this, delta, mode == 2);
     else {
-        RECON_ASSERT(false, "Unimplemented melee move mode", CONTROL_FILE, "UpdateMovement", 0);
+        RECON_ASSERT(false, "false && \"Unimplemented melee move mode\"", CONTROL_FILE, "UpdateMovement", 0x40f);
         return;
     }
     sub_05ba2e0();

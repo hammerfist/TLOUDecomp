@@ -543,8 +543,8 @@ void sub_0862490(int32_t levels, uint32_t count, Unk_SearchMapGrid** grids, int3
         auto grid = grids[i];
         float removed = 0, energy = sub_096ee50(grid,&removed);
         grid->ValidateChecksum();
-        unsigned level = grid->m_levelId;
-        RECON_ASSERT(level<3,"level < kMaxNumSearchMapLevels",SEARCH_MAP_SHARED_FILE,"InternalAllLevelsSumCulled",0x313);
+        int level = grid->m_levelId;   // sign-extended, then one unsigned compare (0x86270b)
+        RECON_ASSERT(level>=0 && level<3,"levelId >= 0 && levelId < kMaxNumSearchMapLevels",SEARCH_MAP_SHARED_FILE,"InternalAllLevelsSumCulled",0x216);
         if (energy>0) {
             sum[level] += energy;
             total += energy;

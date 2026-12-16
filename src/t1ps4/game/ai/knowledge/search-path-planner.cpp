@@ -944,7 +944,9 @@ void sub_0226cb0(Graph* graph,I32 depth,Unk_SearchRegion* regions,I32 regionCoun
         for(int i=0;i<size && num<64;++i){
             auto& route=current[i];
             if(route.count>=8 || (route.flags&1)) continue;
-            RECON_ASSERT(graph->m_graphId==route.id && graph->m_graphId!=g_151a1c8,"graph id",SEARCH_PATH_PLANNER_FILE,"GenerateNewSearchGraphPath",0x753);
+            // Checksum Match: both valid and equal, tested as graph valid, equal, route valid (0x22766f..0x227680).
+            RECON_ASSERT(graph->m_graphId!=g_151a1c8 && graph->m_graphId==route.id && route.id!=g_151a1c8,
+                         "searchGraph.GetChecksum().Match(inputPath.GetChecksum())",SEARCH_PATH_PLANNER_FILE,"GenerateNewSearchGraphPath",0x753);
             const auto& node=graph->GetSearchNode(route.nodes[route.count-1]);
             int before=num;
             for(int j=0;j<node.GetNumLinkNodes() && num<64;++j){
