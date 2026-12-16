@@ -266,8 +266,9 @@ void *sub_0c81090(size_t size, uint32_t align)
     return sub_0c7d290(size, align, "UNKNOWN", 0, "UNKNOWN");
 }
 
-// @func 0x00c810b0
-void *sub_0c810b0(size_t size, uint32_t align)
+// @func 0x00c810b0 sym=_Znamj
+// operator new[] (size, align); called as sub_0c810b0 elsewhere.
+void *operator new[](size_t size, uint32_t align)
 {
     return sub_0c7d290(size, align, "UNKNOWN", 0, "UNKNOWN");
 }
@@ -310,10 +311,11 @@ void sub_0c81170(void *p)
     sub_0c7d370(p, "UNKNOWN", 0, "UNKNOWN");
 }
 
-// @func 0x00c81190
+// @func 0x00c81190 sym=_ZnwmPK16Unk_AllocContext
+// operator new (size, context); called as sub_0c81190 elsewhere.
 // (size, context) overload: allocator of the context (passed by value), default
 // alignment 0x10, size truncated to 32 bits.  No NULL check on the allocator.
-void *sub_0c81190(size_t size, const Unk_AllocContext *context)
+void *operator new(size_t size, const Unk_AllocContext *context)
 {
     Unk_AllocContext ctx;
     ctx.field_00 = context->field_00;
@@ -321,8 +323,9 @@ void *sub_0c81190(size_t size, const Unk_AllocContext *context)
     return AllocVirt(allocator, (uint32_t)size, 0x10, "UNKNOWN", 0, "UNKNOWN");
 }
 
-// @func 0x00c811e0
-void *sub_0c811e0(size_t size, const Unk_AllocContext *context)
+// @func 0x00c811e0 sym=_ZnamPK16Unk_AllocContext
+// operator new[] (size, context); called as sub_0c811e0 elsewhere.
+void *operator new[](size_t size, const Unk_AllocContext *context)
 {
     Unk_AllocContext ctx;
     ctx.field_00 = context->field_00;
@@ -342,9 +345,10 @@ void sub_0c81250(void *p)
     sub_0c7d370(p, "UNKNOWN", 0, "UNKNOWN");
 }
 
-// @func 0x00c81270
+// @func 0x00c81270 sym=_ZnwmPK16Unk_AllocContextj
+// operator new (size, context, align); called as sub_0c81270 elsewhere.
 // (size, context, align) overload group A.
-void *sub_0c81270(uint64_t size, const Unk_AllocContext *context, uint32_t align)
+void *operator new(size_t size, const Unk_AllocContext *context, uint32_t align)
 {
     Unk_AllocContext ctx;
     ctx.field_00 = context->field_00;
@@ -352,13 +356,14 @@ void *sub_0c81270(uint64_t size, const Unk_AllocContext *context, uint32_t align
     return AllocVirt(allocator, (uint32_t)size, align, "UNKNOWN", 0, "UNKNOWN");
 }
 
-// @func 0x00c812c0
+// @func 0x00c812c0 sym=_ZnamPK16Unk_AllocContextj
+// operator new[] (size, context, align); called as sub_0c812c0 elsewhere.
 // Allocation front end (143 callers): looks up the allocator for the given
 // context and calls its virtual slot +0x48 with (size, align, "UNKNOWN", 0,
 // "UNKNOWN").  Original name UNRESOLVED.
 // The size arrives as a 64-bit register and is truncated to 32 bits for the
 // virtual call ('mov r15, rdi' ... 'mov esi, r15d').  (startup pilot, recon-a)
-void *sub_0c812c0(uint64_t size, const Unk_AllocContext *context, uint32_t align)
+void *operator new[](size_t size, const Unk_AllocContext *context, uint32_t align)
 {
     Unk_AllocContext ctx;                    // [rbp-0x20]: by-value copy of *context
     ctx.field_00 = context->field_00;
