@@ -265,7 +265,7 @@ public:
 // Vtable 0x1499de8
 class Unk_1499de8 : public Unk_SkillState {
 public:
-    Unk_1499de8(const Unk_SkillStateDesc* d) : Unk_SkillState(d) {}
+    Unk_1499de8(const Unk_SkillStateDesc* d) { m_pDesc = d; }
     ~Unk_1499de8() override;
     void OnEnter() override;
     void OnExit() override;
@@ -277,7 +277,7 @@ public:
 // Vtable 0x1499e40
 class Unk_1499e40 : public Unk_SkillState {
 public:
-    Unk_1499e40(const Unk_SkillStateDesc* d) : Unk_SkillState(d) {}
+    Unk_1499e40(const Unk_SkillStateDesc* d) { m_pDesc = d; }
     ~Unk_1499e40() override;
     void OnEnter() override;
     void OnExit() override;
@@ -289,7 +289,7 @@ public:
 // Vtable 0x1499e98
 class Unk_1499e98 : public Unk_SkillState {
 public:
-    Unk_1499e98(const Unk_SkillStateDesc* d) : Unk_SkillState(d) {}
+    Unk_1499e98(const Unk_SkillStateDesc* d) { m_pDesc = d; }
     ~Unk_1499e98() override;
     void OnEnter() override;
     void OnExit() override;
@@ -299,7 +299,7 @@ public:
 // Vtable 0x1499ef0
 class Unk_1499ef0 : public Unk_SkillState {
 public:
-    Unk_1499ef0(const Unk_SkillStateDesc* d) : Unk_SkillState(d) {}
+    Unk_1499ef0(const Unk_SkillStateDesc* d) { m_pDesc = d; }
     ~Unk_1499ef0() override;
     void OnEnter() override;
     void OnExit() override;
@@ -310,7 +310,7 @@ public:
 // Vtable 0x1499f48
 class Unk_1499f48 : public Unk_SkillState {
 public:
-    Unk_1499f48(const Unk_SkillStateDesc* d) : Unk_SkillState(d) {}
+    Unk_1499f48(const Unk_SkillStateDesc* d) { m_pDesc = d; }
     ~Unk_1499f48() override;
     void OnEnter() override;
     void OnExit() override;
@@ -321,7 +321,7 @@ public:
 // Vtable 0x1499fa0
 class Unk_1499fa0 : public Unk_SkillState {
 public:
-    Unk_1499fa0(const Unk_SkillStateDesc* d) : Unk_SkillState(d) {}
+    Unk_1499fa0(const Unk_SkillStateDesc* d) { m_pDesc = d; }
     ~Unk_1499fa0() override;
     void OnEnter() override;
     void OnExit() override;
@@ -332,7 +332,7 @@ public:
 // Vtable 0x1499ff8
 class Unk_1499ff8 : public Unk_SkillState {
 public:
-    Unk_1499ff8(const Unk_SkillStateDesc* d) : Unk_SkillState(d) {}
+    Unk_1499ff8(const Unk_SkillStateDesc* d) { m_pDesc = d; }
     ~Unk_1499ff8() override;
     void OnEnter() override;
     void OnExit() override;

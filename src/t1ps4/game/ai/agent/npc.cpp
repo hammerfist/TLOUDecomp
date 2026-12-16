@@ -5174,8 +5174,10 @@ static void registerNpcType105(Unk_TypeRecord& r,const char* name,const char* ba
 }
 
 
+// Q14: internal linkage, so the constructor is inlined into the static initialiser.
+namespace {
 // @func 0x000c48a0 sym=_GLOBAL__sub_I_npc.cpp
-static struct InitNpc105 {
+struct InitNpc105 {
     InitNpc105() {
         g_156fb10=0;
         g_156fb14=0xc0000000;
@@ -5195,6 +5197,7 @@ static struct InitNpc105 {
         __builtin_memcpy(g_156ff80,ids,sizeof(ids));
     }
 } s_initNpc105;
+}  // namespace
 
 static Unk_Vec4 aimPoint105(Character* n,I32 mode)
 {

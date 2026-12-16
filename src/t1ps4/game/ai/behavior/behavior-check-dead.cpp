@@ -69,7 +69,7 @@ public:
     class MoveToDeadBody : public Unk_BehaviorFsmState
     {
     public:
-        MoveToDeadBody(const Unk_FsmStateDesc* pDesc) : Unk_BehaviorFsmState(pDesc) {}
+        MoveToDeadBody(const Unk_FsmStateDesc* pDesc) { m_pDesc = pDesc; }
         virtual ~MoveToDeadBody();
         virtual void OnEnter();
         virtual void OnExit();
@@ -81,7 +81,7 @@ public:
     class DoCheckBody : public Unk_BehaviorFsmState
     {
     public:
-        DoCheckBody(const Unk_FsmStateDesc* pDesc) : Unk_BehaviorFsmState(pDesc) {}
+        DoCheckBody(const Unk_FsmStateDesc* pDesc) { m_pDesc = pDesc; }
         virtual ~DoCheckBody();
         virtual void OnEnter();
         virtual void OnExit();

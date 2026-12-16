@@ -242,4 +242,7 @@ static void RegisterNatives()
     RECON_REGISTER_NATIVE(g_16454f8, "character-play-additive-hit-reaction", Unk_Native_7bd2e0);
     RECON_REGISTER_NATIVE(g_1645510, "character-abort-additive-hit-reaction", Unk_Native_7bd430);
 }
-static struct Unk_Init799 { Unk_Init799() { RegisterNatives(); } } s_init799;
+// Q14: internal linkage, so the constructor is inlined into the static initialiser.
+namespace {
+struct Unk_Init799 { Unk_Init799() { RegisterNatives(); } } s_init799;
+}  // namespace

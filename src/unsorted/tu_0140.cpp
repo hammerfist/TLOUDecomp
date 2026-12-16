@@ -59,7 +59,7 @@ void BehaviorPatrol::vf_50(Unk_Npc* n)
     auto c=(Character*)n;
     sub_086a1d0(c,sub_00993e0(c),-1);
     {
-        Unk_LookAimMode_1494f88 mode;
+        Unk_LookAimMode_1494f88 mode = Unk_LookAimMode_1494f88();
         sub_00ac0f0(c,"",0,"",&mode,1,-1.f);
     }
     U32 args[]={params.route,0,0xffffffff};

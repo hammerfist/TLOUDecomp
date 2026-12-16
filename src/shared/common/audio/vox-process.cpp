@@ -718,7 +718,10 @@ static void RegisterVoxProcessTypes()
                 StringToStringId("SfxProcessSnapshot", true));
     __cxa_atexit((void (*)(void*))sub_0bebaa0, &g_15660f8, g_1520448);
 }
-static struct Unk_Init11 { Unk_Init11() { RegisterVoxProcessTypes(); } } s_init11;
+// Q14: internal linkage, so the constructor is inlined into the static initialiser.
+namespace {
+struct Unk_Init11 { Unk_Init11() { RegisterVoxProcessTypes(); } } s_init11;
+}  // namespace
 
 #include "unk/audio-11.h"
 

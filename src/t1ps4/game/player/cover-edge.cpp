@@ -63,7 +63,7 @@ static inline float Unk_AngleGrade(__m128 dir, __m128 d)
     return (120.0f < deg) ? 2.0f : ((60.0f < deg) ? 1.0f : 0.0f);
 }
 
-// @func 0x0050efa0
+// @func 0x0050efa0 sym=_ZN13Unk_CoverEdgeC2Ev
 Unk_CoverEdge::Unk_CoverEdge()
 {
     m_valid = false;

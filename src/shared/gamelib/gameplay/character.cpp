@@ -1596,4 +1596,7 @@ static void RegisterTypes()
     sub_0beb8e0(&g_1645630, (void*)kSnap, id, NULL, 0x160, StringToStringId("NdGameObjectSnapshot", true));
     __cxa_atexit((void (*)(void*))sub_0bebaa0, &g_1645630, g_1520448);
 }
-static struct Unk_Init801 { Unk_Init801() { RegisterTypes(); } } s_init801;
+// Q14: internal linkage, so the constructor is inlined into the static initialiser.
+namespace {
+struct Unk_Init801 { Unk_Init801() { RegisterTypes(); } } s_init801;
+}  // namespace

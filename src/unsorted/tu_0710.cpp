@@ -19,7 +19,9 @@
 // No callers or data references were found.  m_numActive is left alone.
 void sub_06e72a0(Unk_FeatureDbMgr* pMgr)
 {
-    memset(pMgr, 0, 0xc00);
+    // Two array clears merged into one memset call (not a tail call: the merged call is new) [V].
+    memset(pMgr->m_slots, 0, sizeof(pMgr->m_slots));
+    memset(pMgr->m_pActive, 0, sizeof(pMgr->m_pActive));
 }
 
 // @func 0x006e72c0

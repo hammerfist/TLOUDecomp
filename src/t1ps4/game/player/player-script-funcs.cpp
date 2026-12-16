@@ -19,6 +19,7 @@
 #include "unk/game-net.h"
 #include <float.h>
 #include <math.h>
+#include <string.h>
 #include "unk/player-wall-shimmy.h"
 #include "unk/movie.h"
 #include "unk/game-interactable.h"
@@ -74,13 +75,13 @@ struct ScriptMessage {
     void setId(unsigned i, StringId32 id)
     {
         params[i].m_type = 3;
-        __builtin_memcpy(&params[i].m_value, &id, sizeof(id));
+        memcpy(&params[i].m_value, &id, sizeof(id));
     }
 
     void setFloat(unsigned i, float value)
     {
         params[i].m_type = 6;
-        __builtin_memcpy(&params[i].m_value, &value, sizeof(value));
+        memcpy(&params[i].m_value, &value, sizeof(value));
     }
 
     void send(Process* player, U32 event)
@@ -89,6 +90,73 @@ struct ScriptMessage {
                     player ? player->field_8c : 0, &params[0], &params[1], &params[2], &params[3]);
     }
 };
+
+// INFERRED: boxed message parameters, each built in place as its own
+// temporary (the four parameters sit at descending stack addresses). An empty
+// parameter clears its value and type only.
+struct BoxedParam : Unk_BoxedValue {
+    BoxedParam()
+    {
+        m_type = 0;
+        m_value = 0;
+    }
+
+    explicit BoxedParam(bool flag)
+    {
+        m_type = 1;
+        *reinterpret_cast<U8*>(&m_value) = flag;
+    }
+
+    explicit BoxedParam(StringId32 id)
+    {
+        m_type = 3;
+        memcpy(&m_value, &id, sizeof(id));
+    }
+
+    explicit BoxedParam(float f)
+    {
+        m_type = 6;
+        memcpy(&m_value, &f, sizeof(f));
+    }
+
+    explicit BoxedParam(Locator* loc)
+    {
+        m_type = 12;
+        sub_0becb40(reinterpret_cast<void**>(&m_value), loc);
+    }
+};
+
+// INFERRED: the response slot is left uninitialised for the event call.
+struct BoxedResult : Unk_BoxedValue {
+    BoxedResult() {}
+};
+
+// INFERRED: the receiver's handle is taken before the parameters are built.
+struct MessageTarget {
+    Unk_ProcessHandleRec* m_rec;
+    U32 m_pid;
+
+    MessageTarget(Process* process)
+        : m_rec(process ? process->m_pHandle : nullptr), m_pid(process ? process->field_8c : 0)
+    {
+    }
+};
+
+// Q14: the ignored response is a trailing default-argument temporary so that it is created after
+// the four parameters (lowest stack slot), as in the original call.
+void sendMessage(MessageTarget target, U32 event, const Unk_BoxedValue& p0 = BoxedParam(),
+                 const Unk_BoxedValue& p1 = BoxedParam(), const Unk_BoxedValue& p2 = BoxedParam(),
+                 const Unk_BoxedValue& p3 = BoxedParam(), Unk_BoxedValue&& result = BoxedResult())
+{
+    sub_0a71ca0(&result, nullptr, 0, event, target.m_rec, target.m_pid, &p0, &p1, &p2, &p3);
+}
+
+void sendMessage(Unk_BoxedValue& result, MessageTarget target, U32 event, const Unk_BoxedValue& p0 = BoxedParam(),
+                 const Unk_BoxedValue& p1 = BoxedParam(), const Unk_BoxedValue& p2 = BoxedParam(),
+                 const Unk_BoxedValue& p3 = BoxedParam())
+{
+    sub_0a71ca0(&result, nullptr, 0, event, target.m_rec, target.m_pid, &p0, &p1, &p2, &p3);
+}
 }
 
 namespace {
@@ -307,10 +375,7 @@ Unk_ScriptValue sub_0523580(int argc, Unk_ScriptValue* argv, const void* self)
     const bool flag = args.sub_08119d0(false, g_1520714);
     const StringId32 id = args.NextStringId(g_1520710, g_1520714);
     Character* player = sub_0042ee0(&args, 0, g_1520714);
-    ScriptMessage message;
-    message.setBool(0, flag);
-    message.setId(1, id);
-    message.send(player, 0x9c136239);
+    sendMessage(player, 0x9c136239, BoxedParam(flag), BoxedParam(id));
     return Unk_SV(0);
 }
 
@@ -321,9 +386,7 @@ Unk_ScriptValue sub_05236b0(int argc, Unk_ScriptValue* argv, const void* self)
     ScriptArgIterator args(argc, argv, self, 1);
     const float time = args.NextFloat(0.0f, g_1520714);
     Character* player = sub_0042ee0(&args, 0, g_1520714);
-    ScriptMessage message;
-    message.setFloat(0, time);
-    message.send(player, 0x83d18bf4);
+    sendMessage(player, 0x83d18bf4, BoxedParam(time));
     return Unk_SV(0);
 }
 
@@ -333,17 +396,18 @@ Unk_ScriptValue sub_05238a0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator args(argc, argv, self, 1);
     const StringId32 id = args.NextStringId(g_1520710, g_1520714);
-    if (!id)
-        return Unk_SV(0);
-    Process* player = sub_04ab0c0(0);
-    ScriptMessage message;
-    message.setId(0, id);
-    message.send(player, 0x27807427);
-    if (message.result.m_type != 1)
-        return Unk_SV(0);
-    const U8 value = U8(message.result.m_value);
-    sub_0776450(&g_1642b90, 3, "player-in-state? %s", value ? "#t" : "#f");
-    return Unk_SV(value);
+    if (id) {
+        Process* player = sub_04ab0c0(0);
+        BoxedResult response;
+        sendMessage(response, player, 0x27807427, BoxedParam(id));
+        if (response.m_type == 1) {
+            // The response byte is read as a bool twice (reloaded after the log call).
+            sub_0776450(&g_1642b90, 3, "player-in-state? %s",
+                        *reinterpret_cast<bool*>(&response.m_value) ? "#t" : "#f");
+            return Unk_SV(*reinterpret_cast<bool*>(&response.m_value));
+        }
+    }
+    return Unk_SV(0);
 }
 
 // $script::player-in-cover?
@@ -352,7 +416,9 @@ Unk_ScriptValue sub_0523a40(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator args(argc, argv, self, 0);
     Character* player = sub_0042ee0(&args, 0, g_1520714);
-    return Unk_SV(player && sub_0a7f240(player) == 0x48c615d8);
+    if (player && sub_0a7f240(player) == 0x48c615d8)
+        return Unk_SV(1);
+    return Unk_SV(0);
 }
 
 // $script::disable-edge-grab
@@ -362,9 +428,7 @@ Unk_ScriptValue sub_0523ab0(int argc, Unk_ScriptValue* argv, const void* self)
     ScriptArgIterator args(argc, argv, self, 1);
     const float time = args.NextFloat(0.0f, g_1520714) + float(g_156a480->field_58) / 300.0f;
     Character* player = sub_0042ee0(&args, 0, g_1520714);
-    ScriptMessage message;
-    message.setFloat(0, time);
-    message.send(player, 0xa54dbfb5);
+    sendMessage(player, 0xa54dbfb5, BoxedParam(time));
     return Unk_SV(0);
 }
 
@@ -385,10 +449,12 @@ Unk_ScriptValue sub_0523c60(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator args(argc, argv, self, 0);
     Character* player = sub_0042ee0(&args, 0, g_1520714);
-    if (!player)
-        return Unk_SV(0);
-    const uint32_t mode = sub_0472b50(moveMode(player));
-    return Unk_SV(mode == 0xb5ed2dac || mode == 0xe944aa9f || mode == 0x25a767cf);
+    if (player) {
+        const uint32_t mode = sub_0472b50(moveMode(player));
+        if (mode == 0xb5ed2dac || mode == 0xe944aa9f || mode == 0x25a767cf)
+            return Unk_SV(1);
+    }
+    return Unk_SV(0);
 }
 
 // $script::set-move-mode
@@ -673,7 +739,9 @@ Unk_ScriptValue sub_0524d60(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator args(argc, argv, self, 0);
     Character* player = sub_0042ee0(&args, 0, g_1520714);
-    return Unk_SV(player && sub_04af020(player));
+    if (!player)
+        return Unk_SV(0);
+    return Unk_SV(sub_04af020(player));
 }
 
 // $script::player-facing-position?
@@ -733,7 +801,7 @@ Unk_ScriptValue sub_0525120(int argc, Unk_ScriptValue* argv, const void* self)
 // @func 0x005251b0
 Unk_ScriptValue sub_05251b0(int, Unk_ScriptValue*, const void*)
 {
-    return Unk_SV(g_15f5110[0xb6] | g_15f5110[0x71]);
+    return Unk_SV(g_15f5110[0x71] | g_15f5110[0xb6]);
 }
 
 // $script::kill-player
@@ -744,8 +812,7 @@ Unk_ScriptValue sub_05252f0(int argc, Unk_ScriptValue* argv, const void* self)
     if (!sub_04ab0c0(0))
         return Unk_SV(0);
     sub_0776450(&g_1642b90, 1, "kill-player");
-    ScriptMessage message;
-    message.send(sub_04ab0c0(0), 0xc8887624);
+    sendMessage(sub_04ab0c0(0), 0xc8887624);
     return Unk_SV(1);
 }
 
@@ -762,11 +829,7 @@ Unk_ScriptValue sub_0525400(int argc, Unk_ScriptValue* argv, const void* self)
         return Unk_SV(0);
     sub_0776450(&g_1642b90, 1, "kill-player-no-anim (ragdoll=%s, death-cam=%s, ragdoll-delay=%g)",
                 ragdoll ? "#t" : "#f", deathCam ? "#t" : "#f", double(delay));
-    ScriptMessage message;
-    message.setBool(0, ragdoll);
-    message.setBool(1, deathCam);
-    message.setFloat(2, delay);
-    message.send(player, 0x0797bfca);
+    sendMessage(player, 0x0797bfca, BoxedParam(ragdoll), BoxedParam(deathCam), BoxedParam(delay));
     return Unk_SV(1);
 }
 
@@ -782,11 +845,7 @@ Unk_ScriptValue sub_05255a0(int argc, Unk_ScriptValue* argv, const void* self)
         return Unk_SV(0);
     sub_0776450(&g_1642b90, 1, "kill-player-no-anim (ragdoll=%s, death-cam=%s, ragdoll-delay=%g)",
                 ragdoll ? "#t" : "#f", deathCam ? "#t" : "#f", double(delay));
-    ScriptMessage message;
-    message.setBool(0, ragdoll);
-    message.setBool(1, deathCam);
-    message.setFloat(2, delay);
-    message.send(sub_04ab0c0(0), 0x0797bfca);
+    sendMessage(sub_04ab0c0(0), 0x0797bfca, BoxedParam(ragdoll), BoxedParam(deathCam), BoxedParam(delay));
     return Unk_SV(1);
 }
 
@@ -946,7 +1005,9 @@ Unk_ScriptValue sub_0525e50(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator args(argc, argv, self, 1);
     Character* player = sub_0042ee0(&args, 0, g_1520714);
-    return Unk_SV(player && invokeSlot<bool>(field<void*>(player, 0x1138), 0x68));
+    if (!player)
+        return Unk_SV(0);
+    return Unk_SV(invokeSlot<bool>(field<void*>(player, 0x1138), 0x68));
 }
 
 // $script::player-diving?
@@ -955,7 +1016,9 @@ Unk_ScriptValue sub_0525ec0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator args(argc, argv, self, 1);
     Character* player = sub_0042ee0(&args, 0, g_1520714);
-    return Unk_SV(player && invokeSlot<bool>(field<void*>(player, 0x1138), 0x230));
+    if (!player)
+        return Unk_SV(0);
+    return Unk_SV(invokeSlot<bool>(field<void*>(player, 0x1138), 0x230));
 }
 
 // $script::player-water-over-head?
@@ -965,9 +1028,10 @@ Unk_ScriptValue sub_0525f30(int argc, Unk_ScriptValue* argv, const void* self)
     ScriptArgIterator args(argc, argv, self, 2);
     const float threshold = args.NextFloat(3.4028234663852886e+38f, g_1520714);
     Character* player = sub_0042ee0(&args, 0, g_1520714);
-    if (!player || !invokeSlot<bool>(field<void*>(player, 0x1138), 0x68))
+    if (!player)
         return Unk_SV(0);
-    return Unk_SV(invokeSlot<bool>(field<void*>(player, 0x1138), 0xc8, threshold));
+    return Unk_SV(invokeSlot<bool>(field<void*>(player, 0x1138), 0x68) &&
+                  invokeSlot<bool>(field<void*>(player, 0x1138), 0xc8, threshold));
 }
 
 // $script::player-swim-carry
@@ -1070,7 +1134,9 @@ Unk_ScriptValue sub_0526460(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator args(argc, argv, self, 1);
     Process* player = sub_049c950(args.sub_0812670(g_1647b94, g_1520714));
-    return Unk_SV(player && sub_0473060(moveMode(player)));
+    if (!player)
+        return Unk_SV(0);
+    return Unk_SV(sub_0473060(moveMode(player)));
 }
 
 // $script::create-belt-attachment
@@ -1193,7 +1259,7 @@ Unk_ScriptValue sub_0526ab0(int argc, Unk_ScriptValue* argv, const void* self)
         found = sub_0496650(field<void*>(player, 0x1e08), &joint.m_pos, &frame, &hit, nullptr, &secondUp, 0.5f);
     }
     if (found) {
-        const Unk_AllocContext context = {11};
+        Unk_AllocContext context = {11};
         auto* result = new (sub_0c81270(0x60, &context, 16)) BoundFrame(frame);
         if (result)
             return Unk_SVPtr(result);
@@ -1640,7 +1706,7 @@ Unk_ScriptValue sub_052a8a0(int argc, Unk_ScriptValue* argv, const void* self)
     Locator loc;
     loc.m_pos.m = _mm_blend_ps(pb, _mm_max_ps(UnkV_Splat1(pb), UnkV_Splat1(pa)), 2);
     loc.m_rot = sub_0c6e230(_mm_sub_ps(_mm_setzero_ps(), dir), _mm_setr_ps(0, 1, 0, 0), true);
-    const Unk_AllocContext context = {11};
+    Unk_AllocContext context = {11};
     auto* result = new (sub_0c81270(0x60, &context, 16)) BoundFrame(loc, a->sub_07cdf80());
     args.sub_0811990(result);
     return Unk_SVPtr(result);
@@ -1691,7 +1757,7 @@ Unk_ScriptValue sub_052af50(int argc, Unk_ScriptValue* argv, const void* self)
     Character* player = sub_0042ee0(&args, 0, g_1520714);
     static Unk_Vec4 zero(_mm_setzero_ps());
     if (player) {
-        const Unk_AllocContext context = {11};
+        Unk_AllocContext context = {11};
         auto* result = static_cast<Unk_Vec4*>(sub_0c81270(16, &context, 16));
         result->m = _mm_loadu_ps(&field<float>(player, 0x230));
         if (args.sub_0811990(result))
@@ -1827,12 +1893,13 @@ Unk_ScriptValue sub_052b4f0(int argc, Unk_ScriptValue* argv, const void* self)
     auto* target = static_cast<BoundFrame*>(args.sub_0811b90(g_1520710, g_1520714));
     if (!target)
         return Unk_SV(0);
-    const Unk_AllocContext context = {11};
+    Unk_AllocContext context = {11};
     auto* result = new (sub_0c81270(0x60, &context, 16)) BoundFrame();
-    if (!args.sub_0811990(result))
-        return Unk_SVPtr(target);
-    sub_07ab9f0(result, target, nullptr, nullptr);
-    return Unk_SVPtr(result);
+    if (args.sub_0811990(result)) {
+        sub_07ab9f0(result, target, nullptr, nullptr);
+        return Unk_SVPtr(result);
+    }
+    return Unk_SVPtr(target);
 }
 
 // $script::player-force-stealth
@@ -1974,8 +2041,12 @@ Unk_ScriptValue sub_052ba30(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator args(argc, argv, self, 0);
     Character* player = sub_0042ee0(&args, 0, g_1520714);
-    void* component = player ? field<void*>(player, 0x11a0) : nullptr;
-    return Unk_SV(component && invokeSlot<bool>(component, 0x170));
+    if (!player)
+        return Unk_SV(0);
+    void* component = field<void*>(player, 0x11a0);
+    if (!component)
+        return Unk_SV(0);
+    return Unk_SV(invokeSlot<bool>(component, 0x170));
 }
 
 // $script::player-force-carry-ladder-plank
@@ -2519,9 +2590,7 @@ Unk_ScriptValue sub_052dcb0(int argc, Unk_ScriptValue* argv, const void* self)
     ScriptArgIterator args(argc, argv, self, 1);
     const StringId32 id = args.NextStringId(g_1520710, g_1520714);
     Character* player = sub_0042ee0(&args, 0, g_1520714);
-    ScriptMessage message;
-    message.setId(0, id);
-    message.send(player, 0x462b9b81);
+    sendMessage(player, 0x462b9b81, BoxedParam(id));
     return Unk_SV(0);
 }
 
@@ -2534,11 +2603,7 @@ Unk_ScriptValue sub_052ddc0(int argc, Unk_ScriptValue* argv, const void* self)
     BoundFrame copy(*target);
     Locator location = copy.GetLocatorWs();
     Character* player = sub_0042ee0(&args, 0, g_1520714);
-    ScriptMessage message;
-    auto& param = message.params[0];
-    param.m_type = 12;
-    sub_0becb40(reinterpret_cast<void**>(&param.m_value), &location);
-    message.send(player, 0xd3bad2a4);
+    sendMessage(player, 0xd3bad2a4, BoxedParam(&location));
     return Unk_SV(0);
 }
 
@@ -2551,11 +2616,7 @@ Unk_ScriptValue sub_052df10(int argc, Unk_ScriptValue* argv, const void* self)
     BoundFrame copy(*target);
     Locator location = copy.GetLocatorWs();
     Character* player = sub_0042ee0(&args, 0, g_1520714);
-    ScriptMessage message;
-    auto& param = message.params[0];
-    param.m_type = 12;
-    sub_0becb40(reinterpret_cast<void**>(&param.m_value), &location);
-    message.send(player, 0x858ce930);
+    sendMessage(player, 0x858ce930, BoxedParam(&location));
     return Unk_SV(0);
 }
 
@@ -2569,12 +2630,7 @@ Unk_ScriptValue sub_052e060(int argc, Unk_ScriptValue* argv, const void* self)
     BoundFrame copy(*target);
     Locator location = copy.GetLocatorWs();
     Character* player = sub_0042ee0(&args, 0, g_1520714);
-    ScriptMessage message;
-    message.setBool(0, flag);
-    auto& param = message.params[1];
-    param.m_type = 12;
-    sub_0becb40(reinterpret_cast<void**>(&param.m_value), &location);
-    message.send(player, 0x686c98b7);
+    sendMessage(player, 0x686c98b7, BoxedParam(flag), BoxedParam(&location));
     return Unk_SV(0);
 }
 
@@ -2588,12 +2644,7 @@ Unk_ScriptValue sub_052e1d0(int argc, Unk_ScriptValue* argv, const void* self)
     BoundFrame copy(*target);
     Locator location = copy.GetLocatorWs();
     Character* player = sub_0042ee0(&args, 0, g_1520714);
-    ScriptMessage message;
-    message.setBool(0, flag);
-    auto& param = message.params[1];
-    param.m_type = 12;
-    sub_0becb40(reinterpret_cast<void**>(&param.m_value), &location);
-    message.send(player, 0xb7e56b68);
+    sendMessage(player, 0xb7e56b68, BoxedParam(flag), BoxedParam(&location));
     return Unk_SV(0);
 }
 
@@ -2712,7 +2763,7 @@ Unk_ScriptValue sub_052e8e0(int argc, Unk_ScriptValue* argv, const void* self)
     Character* player = GetPlayer(args.sub_08119f0(0, g_1520714));
     if (player) {
         auto& flags = field<uint16_t>(player, 0x1400);
-        flags = (flags & 0xfff7) | (uint16_t(enabled) << 3);
+        flags = (uint16_t(enabled) << 3) | (flags & 0xfff7);
     }
     return Unk_SV(0);
 }
@@ -2726,7 +2777,7 @@ Unk_ScriptValue sub_052e970(int argc, Unk_ScriptValue* argv, const void* self)
     Character* player = GetPlayer(args.sub_08119f0(0, g_1520714));
     if (player) {
         auto& flags = field<uint16_t>(player, 0x1400);
-        flags = (flags & 0xffef) | (uint16_t(enabled) << 4);
+        flags = (uint16_t(enabled) << 4) | (flags & 0xffef);
     }
     return Unk_SV(0);
 }
@@ -2820,11 +2871,13 @@ Unk_ScriptValue sub_052f000(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator args(argc, argv, self, 1);
     Process* object = args.sub_0812890(g_1520710, g_1520714);
-    if (!object || object->field_30 != 0x683456b5)
-        return Unk_SV(0);
-    ScriptMessage message;
-    message.send(object, 0x1d99e5bf);
-    return Unk_SV(message.result.m_type != 0 && U8(message.result.m_value) != 0);
+    bool value = false;
+    if (object && object->field_30 == 0x683456b5) {
+        BoxedResult response;
+        sendMessage(response, object, 0x1d99e5bf);
+        value = (response.m_type != 0) & (U8(response.m_value) != 0);
+    }
+    return Unk_SV(value);
 }
 
 // $script::set-player-inventory-count-by-name
@@ -3064,7 +3117,7 @@ Unk_ScriptValue sub_052fe80(int argc, Unk_ScriptValue* argv, const void* self)
     const bool enabled = args.sub_08119d0(true, g_1520714);
     if (player) {
         auto& flags = field<uint16_t>(player, 0x1400);
-        flags = (flags & 0xfdff) | (uint16_t(enabled) << 9);
+        flags = (uint16_t(enabled) << 9) | (flags & 0xfdff);
     }
     return Unk_SV(0);
 }
@@ -3136,7 +3189,7 @@ Unk_ScriptValue sub_05301b0(int argc, Unk_ScriptValue* argv, const void* self)
     Character* player = sub_0042de0(&args, g_1520710, g_1520714);
     if (!object || !player)
         return Unk_SV(0);
-    const Unk_AllocContext context = {11};
+    Unk_AllocContext context = {11};
     auto* result = new (sub_0c81270(0x60, &context, 16)) BoundFrame();
     if (!args.sub_0811990(result))
         return Unk_SV(0);
@@ -3155,7 +3208,7 @@ Unk_ScriptValue sub_05302d0(int argc, Unk_ScriptValue* argv, const void* self)
     Character* player = sub_0042de0(&args, g_1520710, g_1520714);
     if (!object || !player)
         return Unk_SV(0);
-    const Unk_AllocContext context = {11};
+    Unk_AllocContext context = {11};
     auto* result = new (sub_0c81270(0x60, &context, 16)) BoundFrame();
     if (!args.sub_0811990(result))
         return Unk_SV(0);
@@ -3175,7 +3228,7 @@ Unk_ScriptValue sub_0530430(int argc, Unk_ScriptValue* argv, const void* self)
     auto* target = static_cast<BoundFrame*>(args.sub_0811b90(g_1520710, g_1520714));
     if (!target)
         return Unk_SV(0);
-    const Unk_AllocContext context = {11};
+    Unk_AllocContext context = {11};
     auto* result = new (sub_0c81270(0x60, &context, 16)) BoundFrame();
     if (!args.sub_0811990(result))
         return Unk_SV(0);
@@ -3231,8 +3284,12 @@ Unk_ScriptValue sub_0530a50(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator args(argc, argv, self, 1);
     Process* process = static_cast<Process*>(args.sub_0812940(g_1520710, g_1520714));
-    Character* player = process ? sub_046ef40(process) : nullptr;
-    return Unk_SV(player && invokeSlot<bool>(player, 0x970));
+    if (!process)
+        return Unk_SV(0);
+    Character* player = sub_046ef40(process);
+    if (!player)
+        return Unk_SV(0);
+    return Unk_SV(invokeSlot<bool>(player, 0x970));
 }
 
 // $script::player-set-animated-backpack
@@ -3351,8 +3408,8 @@ Unk_ScriptValue sub_0531010(int argc, Unk_ScriptValue* argv, const void* self)
     void* inventory = field<void*>(player, 0x11c0);
     if (!inventory)
         return Unk_SV(0);
-    const uint32_t count = invokeSlot<uint32_t>(inventory, 0xa8, 0x21056c8bu);
-    return Unk_SV(count + sub_003fc00(inventory) != 0);
+    const uint32_t count = invokeSlot<uint32_t>(inventory, 0xa8, 0x21056c8bu) + sub_003fc00(inventory);
+    return Unk_SV(count != 0);
 }
 
 // $script::is-player-vaulting?
@@ -3591,7 +3648,7 @@ Unk_ScriptValue sub_05272f0(int argc, Unk_ScriptValue* argv, const void* self)
     auto* p = sub_0042ee0(&args, 0, g_1520714);
     if (!p)
         return Unk_SV(0);
-    const Unk_AllocContext ctx = {11};
+    Unk_AllocContext ctx = {11};
     auto* dest = new (sub_0c81270(0x60, &ctx, 16)) BoundFrame(p->m_boundFrame);
     if (!args.sub_0811990(dest))
         return Unk_SV(0);
@@ -3652,7 +3709,9 @@ Unk_ScriptValue sub_05292b0(int argc, Unk_ScriptValue* argv, const void* self)
     ScriptArgIterator args(argc, argv, self, 1);
     U32 id = args.NextStringId(g_1520710, g_1520714);
     auto* p = sub_0042ee0(&args, 0, g_1520714);
-    return Unk_SV(p && invokeSlot<void*>(field<void*>(p, 0x1088), 0x118, id));
+    if (p && invokeSlot<void*>(field<void*>(p, 0x1088), 0x118, id))
+        return Unk_SV(1);
+    return Unk_SV(0);
 }
 
 // $script::player-has-weapon-in-inventory?
@@ -3662,7 +3721,9 @@ Unk_ScriptValue sub_0529350(int argc, Unk_ScriptValue* argv, const void* self)
     ScriptArgIterator args(argc, argv, self, 1);
     U32 id = args.NextStringId(g_1520710, g_1520714);
     auto* p = sub_0042ee0(&args, 0, g_1520714);
-    auto* entry = p ? invokeSlot<U8*>(field<void*>(p, 0x1088), 0x420, id) : nullptr;
+    if (!p)
+        return Unk_SV(0);
+    auto* entry = invokeSlot<U8*>(field<void*>(p, 0x1088), 0x420, id);
     return Unk_SV(entry && entry[0x28]);
 }
 
@@ -3673,7 +3734,9 @@ Unk_ScriptValue sub_05293f0(int argc, Unk_ScriptValue* argv, const void* self)
     ScriptArgIterator args(argc, argv, self, 1);
     I32 id = args.sub_08119f0(0, g_1520714);
     auto* p = sub_0042ee0(&args, 0, g_1520714);
-    return Unk_SV(p && invokeSlot<bool>(field<void*>(p, 0x1088), 0x448, id));
+    if (!p)
+        return Unk_SV(0);
+    return Unk_SV(invokeSlot<bool>(field<void*>(p, 0x1088), 0x448, id));
 }
 
 // $script::player-get-weapon-in-slot
@@ -3825,7 +3888,7 @@ Unk_ScriptValue sub_0529f30(int argc, Unk_ScriptValue* argv, const void* self)
     U32 id = args.sub_0811a90(0, g_1520714);
     U32 type = args.sub_0811a10(0, g_1520714);
     auto* entry = p ? invokeSlot<int8_t*>(field<void*>(p, 0x1088), 0x420, id) : nullptr;
-    return Unk_SV(entry ? (U32)(I32)entry[type + 8ull] : 0);
+    return Unk_SV(entry ? (U32)(I32)(entry + 8)[type] : 0);
 }
 
 // $script::get-player-weapon-upgrade-by-name
@@ -3838,7 +3901,7 @@ Unk_ScriptValue sub_0529ff0(int argc, Unk_ScriptValue* argv, const void* self)
     U32 type = args.sub_0811a10(0, g_1520714);
     auto* p = sub_049c950(process);
     auto* entry = p ? invokeSlot<int8_t*>(field<void*>(p, 0x1088), 0x420, id) : nullptr;
-    return Unk_SV(entry ? entry[type + 8ull] : -1);
+    return Unk_SV(entry ? (entry + 8)[type] : -1);
 }
 
 // $script::get-weapon-upgrade-cost
@@ -3879,12 +3942,13 @@ Unk_ScriptValue sub_052a2a0(int argc, Unk_ScriptValue* argv, const void* self)
     ScriptArgIterator args(argc, argv, self, 0);
     auto* p = sub_0042ee0(&args, 0, g_1520714);
     U32 id = args.sub_0811a90(0, g_1520714);
-    if (!p || !id)
-        return Unk_SV(0);
-    U32 count = invokeSlot<U32>(field<void*>(p, 0x11c0), 0xa8, id);
-    if (auto* stored = invokeSlot<U32*>(field<void*>(p, 0x1088), 0x430, id))
-        count += stored[1];
-    return Unk_SV((I32)count);
+    I32 count = 0;
+    if (p && id) {
+        count = invokeSlot<U32>(field<void*>(p, 0x11c0), 0xa8, id);
+        if (auto* stored = invokeSlot<U32*>(field<void*>(p, 0x1088), 0x430, id))
+            count += stored[1];
+    }
+    return Unk_SV(count);
 }
 
 // $script::get-player-max-ammo
@@ -3909,8 +3973,9 @@ Unk_ScriptValue sub_052a3f0(int argc, Unk_ScriptValue* argv, const void* self)
     auto* entry = invokeSlot<U8*>(field<void*>(p, 0x1088), 0x420, id);
     if (!entry)
         return Unk_SV(0);
-    Unk_WeaponUpgrades upgrades = {};
-    __builtin_memcpy(&upgrades, entry + 8, 11);
+    Unk_WeaponUpgrades upgrades;
+    memcpy(upgrades.m_levels, entry + 8, sizeof(upgrades.m_levels));
+    upgrades.m_extraClip = 0;
     return Unk_SV(sub_06c47a0(id, &upgrades));
 }
 
@@ -4021,7 +4086,7 @@ Unk_ScriptValue sub_052ac00(int argc, Unk_ScriptValue* argv, const void* self)
     *(void* const**)data = g_1476240 + 2;
     sub_0a7b8e0((BoundFrame*)(data + 0x880));
     field<U32>(data, 0x8e0) = 1;
-    __builtin_memset(data + 0x8f0, 0, 0xc4);
+    memset(data + 0x8f0, 0, 0xc4);
     event->field_9b4 &= 0xfc00;
     event->m_sourceWeaponId = 0x94b0435b;
     event->m_attackerRec = target->m_pHandle;
@@ -4193,8 +4258,12 @@ Unk_ScriptValue sub_052ce40(int argc, Unk_ScriptValue* argv, const void* self)
     ScriptArgIterator args(argc, argv, self, 1);
     bool flag = args.sub_08119d0(false, g_1520714);
     auto* p = sub_0042ee0(&args, 0, g_1520714);
-    if (argc > 0 && p)
-        invokeSlot<void>(field<void*>(p, 0x1088), flag ? 0x188 : 0x180);
+    if (argc > 0 && p) {
+        if (flag)
+            invokeSlot<void>(field<void*>(p, 0x1088), 0x188);
+        else
+            invokeSlot<void>(field<void*>(p, 0x1088), 0x180);
+    }
     return Unk_SV(0);
 }
 
@@ -4217,8 +4286,12 @@ Unk_ScriptValue sub_052cf80(int argc, Unk_ScriptValue* argv, const void* self)
     ScriptArgIterator args(argc, argv, self, 1);
     bool flag = args.sub_08119d0(false, g_1520714);
     auto* p = sub_0042ee0(&args, 0, g_1520714);
-    if (argc > 0 && p)
-        invokeSlot<void>(field<void*>(p, 0x1088), flag ? 0xe0 : 0xd8, 0);
+    if (argc > 0 && p) {
+        if (flag)
+            invokeSlot<void>(field<void*>(p, 0x1088), 0xe0, 0);
+        else
+            invokeSlot<void>(field<void*>(p, 0x1088), 0xd8, 0);
+    }
     return Unk_SV(0);
 }
 
@@ -4241,7 +4314,9 @@ Unk_ScriptValue sub_052d110(int argc, Unk_ScriptValue* argv, const void* self)
     ScriptArgIterator args(argc, argv, self, 1);
     U32 id = args.NextStringId(g_1520710, g_1520714);
     auto* p = sub_0042ee0(&args, 0, g_1520714);
-    return Unk_SV(p && invokeSlot<bool>(field<void*>(p, 0x1088), 0xf8, id));
+    if (!p)
+        return Unk_SV(0);
+    return Unk_SV(invokeSlot<bool>(field<void*>(p, 0x1088), 0xf8, id));
 }
 
 // $script::player-instant-draw-weapon-by-id
@@ -4251,7 +4326,9 @@ Unk_ScriptValue sub_052d1a0(int argc, Unk_ScriptValue* argv, const void* self)
     ScriptArgIterator args(argc, argv, self, 1);
     U32 id = args.NextStringId(g_1520710, g_1520714);
     auto* p = sub_0042ee0(&args, 0, g_1520714);
-    return Unk_SV(p && invokeSlot<bool>(field<void*>(p, 0x1088), 0x100, id));
+    if (!p)
+        return Unk_SV(0);
+    return Unk_SV(invokeSlot<bool>(field<void*>(p, 0x1088), 0x100, id));
 }
 
 // $script::player-aim-time
@@ -4262,9 +4339,9 @@ Unk_ScriptValue sub_052d610(int argc, Unk_ScriptValue* argv, const void* self)
     auto* p = sub_0042ee0(&args, 0, g_1520714);
     if (!p)
         return Unk_SV(0);
-    ScriptMessage message;
-    message.send(p, 0xb5e780aa);
-    return Unk_SV((U32)message.result.m_value);
+    BoxedResult response;
+    sendMessage(response, p, 0xb5e780aa);
+    return Unk_SV((U32)response.m_value);
 }
 
 // $script::player-clip-percent-full
@@ -4329,7 +4406,9 @@ Unk_ScriptValue sub_052f690(int argc, Unk_ScriptValue* argv, const void* self)
     ScriptArgIterator args(argc, argv, self, 1);
     auto* p = sub_0042de0(&args, g_1520710, g_1520714);
     float value = args.NextFloat(1, g_1520714);
-    return Unk_SV(!p || invokeSlot<bool>(field<void*>(p, 0x11c0), 0x210, value));
+    if (!p)
+        return Unk_SV(1);
+    return Unk_SV(invokeSlot<bool>(field<void*>(p, 0x11c0), 0x210, value));
 }
 
 // $script::player-limb-is-dismembered?
@@ -4343,11 +4422,12 @@ Unk_ScriptValue sub_0530790(int argc, Unk_ScriptValue* argv, const void* self)
     if (!control)
         return Unk_SV(0);
     Unk_DismembermentHit hit;
-    hit.m_limbId = id;
     hit.m_kind = 0;
     hit.m_impulse.m = _mm_setzero_ps();
-    hit.field_20 = hit.field_21 = 1;
+    hit.field_20 = 1;
+    hit.field_21 = 1;
     hit.field_22 = 0;
+    hit.m_limbId = id;
     return Unk_SV(sub_01ad890(control, &hit));
 }
 
@@ -4362,11 +4442,12 @@ Unk_ScriptValue sub_0530860(int argc, Unk_ScriptValue* argv, const void* self)
     if (!control)
         return Unk_SV(0);
     Unk_DismembermentHit hit;
-    hit.m_limbId = id;
     hit.m_kind = 0;
     hit.m_impulse.m = _mm_setzero_ps();
-    hit.field_20 = hit.field_21 = 1;
+    hit.field_20 = 1;
+    hit.field_21 = 1;
     hit.field_22 = 0;
+    hit.m_limbId = id;
     return Unk_SV(sub_01ad8d0(control, &hit));
 }
 
@@ -4383,16 +4464,17 @@ Unk_ScriptValue sub_0530930(int argc, Unk_ScriptValue* argv, const void* self)
     if (!control)
         return Unk_SV(0);
     Unk_DismembermentHit hit;
-    hit.m_limbId = id;
     hit.m_kind = 0;
     hit.m_impulse.m = _mm_setzero_ps();
-    hit.field_20 = hit.field_21 = 1;
+    hit.field_20 = 1;
+    hit.field_21 = 1;
     hit.field_22 = 0;
-    if (impulse) {
+    hit.m_limbId = id;
+    if (impulse)
         hit.m_impulse = *impulse;
-        hit.m_kind = kind;
-        hit.field_20 = 0;
-    }
+    // The kind and field_20 are overwritten whether or not an impulse was given.
+    hit.m_kind = kind;
+    hit.field_20 = 0;
     return Unk_SV(control->sub_01adc90(&hit));
 }
 

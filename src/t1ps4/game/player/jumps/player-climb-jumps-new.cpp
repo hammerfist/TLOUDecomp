@@ -109,12 +109,13 @@ inline void startProbes(Byte* p, const Unk_Vec4& pos, void** edges)
 {
     AT(Unk_Vec4, p, 0x180) = pos;
     uint32_t count = AT(uint32_t, *edges, 0);
-    sub_058aa30(p + 0x30, p + 0x28, count < 32 ? count : 32);
+    sub_058aa30(p + 0x30, p + 0x28, count > 32 ? 32 : count);   // Q14: clamp written as in the image (cmovbe)
 }
 
 inline void runClimb(Byte* p, Unk_JumpController* ctrl)
 {
-    VF(void, p, 0x70, Unk_JumpController*, int)(p, ctrl, AT(int, p, 0x1d4));
+    int arg = AT(int, p, 0x1d4);   // Q14: argument read before the vtable, as in the image
+    VF(void, p, 0x70, Unk_JumpController*, int)(p, ctrl, arg);
 }
 
 inline void swimFlag(Unk_JumpController* ctrl, bool set)
@@ -180,9 +181,10 @@ inline void* noMove()
 
 inline void destroyChains(Byte* p)
 {
+    auto& first = AT(Unk_JointChainBase, p, 0x30);   // Q14: address of the +0x30 chain taken first, as in the image
     AT(const uintptr_t*, p, 0) = vt_14b87a0 + 2;
     AT(Unk_JointChainBase, p, 0x80).Unk_JointChainBase::~Unk_JointChainBase();
-    AT(Unk_JointChainBase, p, 0x30).Unk_JointChainBase::~Unk_JointChainBase();
+    first.Unk_JointChainBase::~Unk_JointChainBase();
 }
 
 } // namespace
@@ -1632,7 +1634,8 @@ void sub_058e6b0(Byte* p, Unk_JumpController* ctrl)
 bool sub_058ebd0(void*) { return false; }
 
 // @func 0x0058ebe0
-uint8_t sub_058ebe0(Byte* p) { return p[0x285]; }
+// +0x285 is a bool flag (stored as !far at 0x58e6b0); returned unextended [V].
+bool sub_058ebe0(Byte* p) { return AT(bool, p, 0x285); }
 
 // @func 0x0058ebf0
 int sub_058ebf0(Byte* p) { return p[0x284] ? 6 : p[0x285]; }
@@ -1654,7 +1657,7 @@ void sub_058ec30(Byte* p, Unk_JumpController* ctrl, const Unk_Vec4&, Unk_Vec4* d
         void* settings = VF(void*, ctrl, 0x190)(ctrl);
         sub_05a7dd0(p + 0x20, AT(float, settings, 0x5c));
         uint32_t count = AT(uint32_t, *edges, 0);
-        sub_05a8920(p + 0x20, count < 10 ? count : 10);
+        sub_05a8920(p + 0x20, count > 10 ? 10 : count);   // Q14: clamp written as in the image (cmovbe)
         float scale = ctrl->m_pOwner->vf_1a0();
         sub_058f740(p, ctrl, *dir, (Unk_ClimbEdges*)*edges, scale);
         sub_058fa00((Unk_CastJob*)(p + 0x140), ctrl->m_pOwner, *dir);

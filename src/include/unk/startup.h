@@ -314,14 +314,10 @@ extern uint32_t g_numSysModuleConfigs;   // 0x1aa9f70; name from assert text in 
 extern Unk_MemoryMapEntry *g_pMemoryMap; // 0x1ae6138; name from assert text in SetMemoryMap
 extern Unk_Allocator *g_1ae6150[];       // allocator table indexed by context id (also reached via relro slot 0x1512c28)
 extern Unk_1b5e380 g_1b5e380;
-extern Unk_MsgOutput *g_1b76620[27];     // per-channel output objects
-extern uint32_t (*g_1b766f8)(uint32_t);  // optional channel-remap hook
+// g_1b76620 (per-channel output objects) and g_1b766f8 (channel-remap hook): statics of msg.cpp.
 extern char     g_1b76710[];             // 'realuser' argument (asserted < kMaxRealUserNameLength = 0x20)
 extern uint64_t g_1b76778;
-extern volatile int32_t g_1b76780;       // assert recursion depth
-extern Unk_FormatHook    g_1b76788;
-extern Unk_AssertHandler g_1b76790;
-extern void    *g_1b76798;
+// g_1b76780 (assert recursion depth), g_1b76788, g_1b76790, g_1b76798: statics of tu_1528.cpp.
 
 // Thread-local variables, addressed as fs:[0] + (negative offset from a relro slot).
 extern thread_local uint64_t tls_m0a8; // tp-0xa8, offset slot 0x15132b0

@@ -40,13 +40,14 @@ float sub_0646ff0(Unk_StoryId story)
 {
     GameTaskSubnodeCollection coll;
     coll.m_id = (U32)-1;   // UNRESOLVED: only this field is set before sub_0837fb0 fills the rest
-    U32 id = story.m_id;
-    sub_0837fb0(&coll, &id, true);
+    Unk_StoryId id(story);   // a copy of the id (its own stack slot), passed by address
+    sub_0837fb0(&coll, &id.m_id, true);
     if (coll.m_numTaskSubnodes == 0)
         return 0.0f;
 
-    I32 total = 0;
+    // Q14: done is declared before total; the order only decides which register is cleared first.
     I32 done = 0;
+    I32 total = 0;
     for (U64 i = 0; i < coll.m_numTaskSubnodes; i++)
     {
         Unk_TaskNode* pNode = coll.m_subnodes[i];

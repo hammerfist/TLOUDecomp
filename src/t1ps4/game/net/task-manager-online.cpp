@@ -15,9 +15,10 @@ void* sub_03761b0(void*,void* memory)
 {
     void* p = memory ? memory : ::operator new(0x120);
     sub_0a7d550(p);
-    *(void***)p = vt_14af8a8+2;
+    // +0xdc and +0xec are set before the vtable store, as by an intermediate base constructor.
     Unk_OnlineField<I32>(p,0xdc) = 0;
     Unk_OnlineField<I32>(p,0xec) = 0;
+    *(void***)p = vt_14af8a8+2;
     Unk_OnlineField<I32>(p,0xfc) = 0;
     return p;
 }
@@ -37,8 +38,9 @@ bool sub_0376240(Process* p) { return sub_0a802a0(p,&g_1598110); }
 // @func 0x00376250
 Unk_ProcessStateObj* sub_0376250(const Unk_StateRecord* record,void*)
 {
-    auto* p = Unk_OnlineState(0x28,vt_14afb58,record);
+    auto* p = Unk_OnlineAlloc(0x28,vt_14afb58);
     Unk_OnlineField<I32>(p,0x20) = 0;
+    p->m_pRecord = record;
     return p;
 }
 
@@ -60,8 +62,9 @@ bool sub_03762d0(Process* p) { return sub_0a802a0(p,&g_1598158); }
 // @func 0x003762e0
 Unk_ProcessStateObj* sub_03762e0(const Unk_StateRecord* record,void*)
 {
-    auto* p = Unk_OnlineState(0x20,vt_14afbe8,record);
+    auto* p = Unk_OnlineAlloc(0x20,vt_14afbe8);
     Unk_OnlineField<I32>(p,0x1c) = 0;
+    p->m_pRecord = record;
     return p;
 }
 
@@ -72,9 +75,10 @@ bool sub_0376320(Process* p) { return sub_0a802a0(p,&g_1598178); }
 // @func 0x00376330
 Unk_ProcessStateObj* sub_0376330(const Unk_StateRecord* record,void*)
 {
-    auto* p = Unk_OnlineState(0x28,vt_14afc30,record);
+    auto* p = Unk_OnlineAlloc(0x28,vt_14afc30);
     Unk_OnlineField<I32>(p,0x1c) = 0;
     Unk_OnlineField<I32>(p,0x24) = 0;
+    p->m_pRecord = record;
     return p;
 }
 
@@ -96,8 +100,9 @@ bool sub_03763b0(Process* p) { return sub_0a802a0(p,&g_15981b8); }
 // @func 0x003763c0
 Unk_ProcessStateObj* sub_03763c0(const Unk_StateRecord* record,void*)
 {
-    auto* p = Unk_OnlineState(0x28,vt_14afcc0,record);
+    auto* p = Unk_OnlineAlloc(0x28,vt_14afcc0);
     Unk_OnlineField<I32>(p,0x20) = 0;
+    p->m_pRecord = record;
     return p;
 }
 
@@ -130,8 +135,9 @@ bool sub_0376480(Process* p) { return sub_0a802a0(p,&g_1598218); }
 // @func 0x00376490
 Unk_ProcessStateObj* sub_0376490(const Unk_StateRecord* record,void*)
 {
-    auto* p = Unk_OnlineState(0x20,vt_14afd98,record);
+    auto* p = Unk_OnlineAlloc(0x20,vt_14afd98);
     Unk_OnlineField<I32>(p,0x1c) = 0;
+    p->m_pRecord = record;
     return p;
 }
 
@@ -142,8 +148,9 @@ bool sub_03764d0(Process* p) { return sub_0a802a0(p,&g_1598238); }
 // @func 0x003764e0
 Unk_ProcessStateObj* sub_03764e0(const Unk_StateRecord* record,void*)
 {
-    auto* p = Unk_OnlineState(0x28,vt_14afde0,record);
+    auto* p = Unk_OnlineAlloc(0x28,vt_14afde0);
     Unk_OnlineField<I32>(p,0x1c) = 0;
+    p->m_pRecord = record;
     return p;
 }
 

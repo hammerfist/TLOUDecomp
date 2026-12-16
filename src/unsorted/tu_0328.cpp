@@ -25,7 +25,9 @@ Unk_PluginStatus sub_02839b0(void* a, void* b, void* c, const Unk_LegIkJobArgs* 
 {
     U8* pOut = pArgs->m_pOut;
     Unk_LegIkPluginData* pData = pArgs->m_pData;
-    sub_0283790(pArgs->m_pChain, pArgs->m_pXform, pData, pOut);
+    // Q14: pXform read into a local before the call; the image loads +0x10 before +0x08.
+    const Unk_Mat44* pXform = pArgs->m_pXform;
+    sub_0283790(pArgs->m_pChain, pXform, pData, pOut);
     *(uint32_t*)(pData->m_out + 0x50) = 0;   // +0x3c0
     Unk_LegIkOut* pDst = (Unk_LegIkOut*)pOut;
     const Unk_LegIkOut* pSrc = (const Unk_LegIkOut*)pData->m_out;

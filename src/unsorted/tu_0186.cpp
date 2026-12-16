@@ -87,10 +87,11 @@ void Unk_FsmOwner_1492a28::vf_28()
 }
 
 // @func 0x0016bde0
-// UNRESOLVED: the original calls the machine's relocate slot through its vtable.
+// The machine's relocate (slot +0x10) is called through its vtable [V 0x16bdff].
 void Unk_FsmOwner_1492a28::Relocate(intptr_t delta, uintptr_t lo, uintptr_t hi)
 {
-    m_fsm.sub_0c028a0(delta, (const void*)lo, (const void*)hi);
+    Unk_Fsm_14f2948* pFsm = &m_fsm;
+    pFsm->sub_0c028a0(delta, (const void*)lo, (const void*)hi);
     char* p = (char*)m_pOwner;
     if (p < (char*)hi && p >= (char*)lo && p)
         m_pOwner = (Unk_FsmOwnerTarget*)(p + delta);

@@ -124,24 +124,27 @@ void sub_0c533a0(const uint8_t* pMgr)
                 visible);
     MsgSetThreadChannel(2);
     uint32_t set = *(const uint32_t*)(pMgr + 0x638);
-    sub_0c84640("Rendering vertices: %d, indices: %d\n", *(const int32_t*)(pMgr + 0x3d10 + set * 4),
-                *(const int32_t*)(pMgr + 0x3d18 + set * 4));
+    sub_0c84640("Rendering vertices: %d, indices: %d\n", ((const int32_t*)(pMgr + 0x3d10))[set],
+                ((const int32_t*)(pMgr + 0x3d18))[set]);
     MsgSetThreadChannel(2);
     set = *(const uint32_t*)(pMgr + 0x638);
-    sub_0c84640("Memory usage. Vertices: %6d, indices: %6d\n", *(const int32_t*)(pMgr + 0x3d20 + set * 4),
-                *(const int32_t*)(pMgr + 0x3d28 + set * 4));
+    sub_0c84640("Memory usage. Vertices: %6d, indices: %6d\n", ((const int32_t*)(pMgr + 0x3d20))[set],
+                ((const int32_t*)(pMgr + 0x3d28))[set]);
     MsgSetThreadChannel(2);
     sub_0c84640("     Allowed. Vertices: %6d, indices: %6d\n", *(const int32_t*)(pMgr + 0x298),
                 *(const int32_t*)(pMgr + 0x29c));
-    if (*(const uint32_t*)(pMgr + 0x154) >= 3) {
+    // Q14: written as !(mode < 3): the original compares with 3 (jb), not 2 (jbe).
+    if (!(*(const uint32_t*)(pMgr + 0x154) < 3)) {
         MsgSetThreadChannel(2);
         sub_0c84640("Rain: %s, id: %d cells: %d quads: %d\n", g_153d6f0[0], -1, *(const int32_t*)(pRain + 0xe88),
                     *(const int32_t*)(pRain + 0xe94));
         MsgSetThreadChannel(2);
+        // Q14: the label is looked up before the two vector loads, as in the original.
+        const char* pOn = g_153d6f0[g_1aa2e10[0x1680]];
         const __m128 c = T1461_Load(g_1aa2e10 + 0x1690);
         const __m128 s = T1461_Load(g_1aa2e10 + 0x16c0);
         sub_0c84640("Shape wave %s, center %5.3f %5.3f %5.3f, scale: %5.3f %5.3f %5.3f\n",
-                    g_153d6f0[g_1aa2e10[0x1680]], (double)c[0], (double)c[1], (double)c[2], (double)s[0],
+                    pOn, (double)c[0], (double)c[1], (double)c[2], (double)s[0],
                     (double)s[1], (double)s[2]);
     }
     sub_0c85090(2, 0xff808080);
@@ -175,12 +178,11 @@ void sub_0c53600(const uint8_t* pGrid, bool enable)
     }
     if (!enable)
         return;
-    for (int row = 0; row < 0x3f; ++row) {
+    for (uint64_t row = 0; row < 0x3f; ++row) {
         const uint8_t* p = pGrid + row * 0x800;
-        for (int col = 0; col < 0x3f; ++col) {
+        for (uint64_t col = 0; col < 0x3f; ++col) {
             float x, y, z;
-            sub_0c63920(*(const uint32_t*)(p + 0xc), &x, &y, &z);
-            p += 0x20;
+            sub_0c63920(*(const uint32_t*)(p + col * 0x20 + 0xc), &x, &y, &z);
         }
     }
 }

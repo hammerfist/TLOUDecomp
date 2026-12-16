@@ -26,9 +26,6 @@
 // Balance helpers and static initializer reconstructed by playerlead.
 // The lateral steering output is stored as float bits in the caller's U32.
 //
-// Known difference: sub_07be600 (nd-player-joypad.cpp) is defined with no command argument, but
-// every call here passes one in esi (unread by the callee); the calls below omit it and say which.
-//
 // Names with evidence: Init, GetMovementSettings, GetMoveModeByOverlayName, m_numMoveModes,
 // kMaxNumberMoveModes (assert text).  Other names are placeholders.
 #include <stddef.h>
@@ -899,8 +896,8 @@ void sub_04732f0(Unk_PlayerMoveMode* self)
 // @func 0x00473330
 void sub_0473330(Unk_PlayerMoveMode* self)
 {
-    sub_07be600(Joypad(self->m_pPlayer));   // original passes 0x30765b5b
-    sub_07be600(Joypad(self->m_pPlayer));   // original passes 0xb404a69
+    sub_07be600(Joypad(self->m_pPlayer), 0x30765b5b);
+    sub_07be600(Joypad(self->m_pPlayer), 0xb404a69);
 }
 
 // @func 0x00473fb0
@@ -937,7 +934,7 @@ void sub_0474060(Unk_PlayerMoveMode* self)
 // @func 0x004740d0
 void sub_04740d0(Unk_PlayerMoveMode* self)
 {
-    sub_07be600(Joypad(self->m_pPlayer));   // original passes 0x9dd0f896
+    sub_07be600(Joypad(self->m_pPlayer), 0x9dd0f896);
 }
 
 // @func 0x004740f0
@@ -1500,9 +1497,10 @@ I32 Unk_14b77d8::vf_18()
 // @func 0x00475c50 sym=_ZN11Unk_14b77d85vf_20EP9Character
 U32 Unk_14b77d8::vf_20(Character* pPlayer)
 {
+    U32 result = 0xd0322da9;   // Q14: one result register with branches, as the original (not a cmov)
     if (sub_0649970() != 0 || sub_0474040(MoveModeOf(pPlayer)))
-        return 0x9cd84598;
-    return 0xd0322da9;
+        result = 0x9cd84598;
+    return result;
 }
 
 // @func 0x00475c90 sym=_ZN11Unk_14b77d85vf_28EP9Character
@@ -1700,12 +1698,14 @@ bool Unk_14b7958::vf_10(Character* pPlayer)
 {
     Unk_ProcessHandleRec* pRec = pPlayer != NULL ? pPlayer->m_pHandle : NULL;
     const U32 pid = pPlayer != NULL ? pPlayer->field_8c : 0;
-    Unk_BoxedValue p0, p1, p2, p3;
-    p0.m_value = 0; p0.m_type = 0;
-    p1.m_value = 0; p1.m_type = 0;
-    p2.m_value = 0; p2.m_type = 0;
-    p3.m_value = 0; p3.m_type = 0;
+    // Q14: ret declared first and the types cleared before the values give the original's frame
+    // layout and store order.
     Unk_BoxedValue ret;
+    Unk_BoxedValue p0, p1, p2, p3;
+    p0.m_type = 0; p0.m_value = 0;
+    p1.m_type = 0; p1.m_value = 0;
+    p2.m_type = 0; p2.m_value = 0;
+    p3.m_type = 0; p3.m_value = 0;
     sub_0a71ca0(&ret, NULL, 0, 0xf781b021, pRec, pid, &p0, &p1, &p2, &p3);
     return ret.m_type != 0 && *(const U8*)&ret.m_value != 0;
 }

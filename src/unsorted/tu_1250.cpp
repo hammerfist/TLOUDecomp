@@ -276,24 +276,17 @@ void sub_0abb570(Unk_RenderViewCtx* pView)
     uint8_t* pData = ViewData(pView);
     uint32_t& spots = *(uint32_t*)(pData + 0x5494);
     uint32_t& omnis = *(uint32_t*)(pData + 0x5498);
+    const uint8_t* const* const& ppLights = *(const uint8_t* const* const*)(pData + 0x5130);
     spots = 0;
-    uint32_t n = *(const uint32_t*)(pData + 0x4d10);
-    if (n == 0) {
-        omnis = 0;
-        return;
-    }
-    const uint8_t* const* ppLights = *(const uint8_t* const* const*)(pData + 0x5130);
-    uint32_t count = 0;
+    const uint32_t n = *(const uint32_t*)(pData + 0x4d10);
     for (uint64_t i = 0; i < n; ++i) {
         if ((*(const uint16_t*)(ppLights[i] + 0x60) & 0x70) == 0x10)
-            spots = ++count;
+            ++spots;
     }
     omnis = 0;
-    ppLights = *(const uint8_t* const* const*)(pData + 0x5130);
-    count = 0;
     for (uint64_t i = 0; i < n; ++i) {
         if ((*(const uint16_t*)(ppLights[i] + 0x60) & 0x70) == 0x20)
-            omnis = ++count;
+            ++omnis;
     }
 }
 

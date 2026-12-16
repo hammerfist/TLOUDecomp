@@ -43,23 +43,19 @@ static const float kWeights[24] = {
 float sub_0c6ecd0(Unk_QuadratureFn fn, void *ctx, uint32_t rule, float a, float b)
 {
     float half = (b - a) * 0.5f;
-    uint32_t i = kRuleStart[rule];
-    uint32_t end = kRuleStart[rule + 1];
+    float mid = (a + b) * 0.5f;
     float sum = 0.0f;
-    if (i < end) {
-        float mid = (a + b) * 0.5f;
-        for (; i != end; ++i) {
-            float w = kWeights[i];
-            float v;
-            if ((0x10022ull >> i) & 1) {
-                v = fn(ctx, mid);
-            } else {
-                float dx = half * kNodes[i];
-                float hi = fn(ctx, dx + mid);
-                v = fn(ctx, mid - dx) + hi;
-            }
-            sum = sum + w * v;
+    for (uint32_t i = kRuleStart[rule]; i < kRuleStart[rule + 1]; ++i) {
+        float w = kWeights[i];
+        float v;
+        if ((0x10022ull >> i) & 1) {
+            v = fn(ctx, mid);
+        } else {
+            float dx = half * kNodes[i];
+            float hi = fn(ctx, dx + mid);
+            v = fn(ctx, mid - dx) + hi;
         }
+        sum = sum + w * v;
     }
     return sum * half;
 }
@@ -78,7 +74,8 @@ static inline float SmoothStep(float x, float lo, float hi)
         return 1.0f;
     float t = Clamp01((x - lo) / (hi - lo));
     float t2 = t * t;
-    return t2 * 3.0f + t * t2 * -2.0f;
+    // Q14: cubic term written first; the image computes t * t2 before t2 * 3.
+    return t * t2 * -2.0f + t2 * 3.0f;
 }
 
 // @func 0x00c6ee00

@@ -7,7 +7,9 @@ using Vec=Unk_Vec4;
 static U32 id2438(Args& it) { return it.NextStringId(g_1520710,g_1520714); }
 static SsInstance* target2438(Args& it) { return it.sub_0813070(g_1520710,g_1520714); }
 template<class T> static T& at2438(void* p,int offset) { return *(T*)((U8*)p+offset); }
-template<class Fn> static bool variable2438(Args& it,SsInstance* inst,const char* name,Fn tryValue) {
+// fmt: the native's own "<name>: Couldn't find variable '%s'\n" message, or NULL for the shared
+// "%s: ..." one with the iterator's native name.
+template<class Fn> static bool variable2438(Args& it,SsInstance* inst,const char* fmt,Fn tryValue) {
     if (!inst) return false;
     if (tryValue(inst)) return true;
     auto script=sub_0763bc0(inst);
@@ -18,15 +20,20 @@ template<class Fn> static bool variable2438(Args& it,SsInstance* inst,const char
             if (other && tryValue(other)) return true;
         }
     }
-    it.sub_08118f0("%s: Couldn't find variable '%s'\n",name?name:it.sub_0811900(),"");
+    if (fmt)
+        it.sub_08118f0(fmt,"");
+    else
+        it.sub_08118f0("%s: Couldn't find variable '%s'\n",it.sub_0811900(),"");
     return false;
 }
 void* sub_0c81270(uint64_t,const Unk_AllocContext*,uint32_t);
-template<class T> static T* box2438(Args& it,const T& value,bool check=false) {
-    Unk_AllocContext ctx={11};
+// The allocator context is a temporary of the caller (its slot lies below the caller's locals).
+// Copies value to a new script allocation; sub_0811990 reports a NULL result.
+template<class T> static T* box2438(Args& it,const T& value,const Unk_AllocContext& ctx) {
     auto p=(T*)sub_0c81270(sizeof(T),&ctx,16);
     new (p) T(value);
-    return it.sub_0811990(p) || !check?p:nullptr;
+    it.sub_0811990(p);
+    return p;
 }
 bool sub_0764f70(U32,U32);
 bool sub_0765c20(U32,U32,Vec*);
@@ -39,8 +46,16 @@ bool sub_0766d20(SsInstance*,U32,const BoundFrame*);
 Vec* sub_10378a0(Args& it) {
     U32 key=id2438(it);
     Vec value;
-    if (sub_0765c20(id2438(it),key,&value)) return box2438(it,value,true);
-    sub_0776450(&g_1642b90,1,"%s: Couldn't find tag %s on script/spawner %s","","","");
+    if (sub_0765c20(id2438(it),key,&value)) {
+        Unk_AllocContext ctx={11};
+        auto p=(Vec*)sub_0c81270(sizeof(Vec),&ctx,16);
+        new (p) Vec(value);
+        if (it.sub_0811990(p))
+            return p;
+    } else {
+        // The format has three %s but only two arguments are passed [V].
+        sub_0776450(&g_1642b90,1,"%s: Couldn't find tag %s on script/spawner %s","","");
+    }
     return nullptr;
 }
 
@@ -50,7 +65,7 @@ Vec* sub_10384c0(Args& it) {
     Vec value;
     if (!variable2438(it,target2438(it),nullptr,[&](SsInstance* p){return sub_0766a30(p,key,&value);}))
         return nullptr;
-    return box2438(it,value);
+    return box2438(it,value,Unk_AllocContext{11});
 }
 
 // @func 0x01038630
@@ -91,8 +106,9 @@ SV sub_1037400(int argc,SV* argv,const void* self) {
 SV sub_1037490(int argc,SV* argv,const void* self) {
     Args it(argc,argv,self,1);
     auto key=id2438(it);
+    auto name=id2438(it);
     U32 value={};
-    if (!sub_0765210(id2438(it),key,&value))
+    if (!sub_0765210(name,key,&value))
         sub_0776450(&g_1642b90,1,"tag-symbol: Couldn't find tag %s on script/spawner %s","","");
     return Unk_SV(value);
 }
@@ -103,8 +119,9 @@ SV sub_1037490(int argc,SV* argv,const void* self) {
 SV sub_1037550(int argc,SV* argv,const void* self) {
     Args it(argc,argv,self,1);
     auto key=id2438(it);
+    auto name=id2438(it);
     const char* value={};
-    if (!sub_0765340(id2438(it),key,&value))
+    if (!sub_0765340(name,key,&value))
         sub_0776450(&g_1642b90,1,"tag-string: Couldn't find tag %s on script/spawner %s","","");
     return Unk_SVPtr(value);
 }
@@ -115,8 +132,9 @@ SV sub_1037550(int argc,SV* argv,const void* self) {
 SV sub_1037610(int argc,SV* argv,const void* self) {
     Args it(argc,argv,self,1);
     auto key=id2438(it);
+    auto name=id2438(it);
     float value={};
-    if (!sub_0765590(id2438(it),key,&value))
+    if (!sub_0765590(name,key,&value))
         sub_0776450(&g_1642b90,1,"tag-float: Couldn't find tag %s on script/spawner %s","","");
     return Unk_SVFloat(value);
 }
@@ -127,8 +145,9 @@ SV sub_1037610(int argc,SV* argv,const void* self) {
 SV sub_10376d0(int argc,SV* argv,const void* self) {
     Args it(argc,argv,self,1);
     auto key=id2438(it);
+    auto name=id2438(it);
     I32 value={};
-    if (!sub_0765780(id2438(it),key,&value))
+    if (!sub_0765780(name,key,&value))
         sub_0776450(&g_1642b90,1,"tag-int32: Couldn't find tag %s on script/spawner %s","","");
     return Unk_SV(value);
 }
@@ -139,8 +158,9 @@ SV sub_10376d0(int argc,SV* argv,const void* self) {
 SV sub_1037790(int argc,SV* argv,const void* self) {
     Args it(argc,argv,self,1);
     auto key=id2438(it);
+    auto name=id2438(it);
     bool value={};
-    if (!sub_07658f0(id2438(it),key,&value))
+    if (!sub_07658f0(name,key,&value))
         sub_0776450(&g_1642b90,1,"tag-boolean: Couldn't find tag %s on script/spawner %s","","");
     return Unk_SV(value);
 }
@@ -165,10 +185,10 @@ SV sub_1037960(int argc,SV* argv,const void* self) {
 
 // @func 0x010379b0
 SV sub_10379b0(int argc,SV* argv,const void* self) {
+    U32 value={};
     Args it(argc,argv,self,1);
     auto key=id2438(it);
-    U32 value={};
-    variable2438(it,target2438(it),"get-symbol",[&](SsInstance* p){return sub_0765d80(p,key,&value);});
+    variable2438(it,target2438(it),"get-symbol: Couldn't find variable '%s'\n",[&](SsInstance* p){return sub_0765d80(p,key,&value);});
     return Unk_SV(value);
 }
 
@@ -179,7 +199,7 @@ SV sub_1037ab0(int argc,SV* argv,const void* self) {
     Args it(argc,argv,self,2);
     auto key=id2438(it);
     auto value=it.NextStringId(g_1647b94,g_1520714);
-    return Unk_SV(variable2438(it,target2438(it),"set-symbol",[&](SsInstance* p){
+    return Unk_SV(variable2438(it,target2438(it),"set-symbol: Couldn't find variable '%s'\n",[&](SsInstance* p){
         return sub_0765e70(p,key,value);
     }));
 }
@@ -188,10 +208,10 @@ SV sub_1037ab0(int argc,SV* argv,const void* self) {
 
 // @func 0x01037be0
 SV sub_1037be0(int argc,SV* argv,const void* self) {
+    float value={};
     Args it(argc,argv,self,1);
     auto key=id2438(it);
-    float value={};
-    variable2438(it,target2438(it),"get-float",[&](SsInstance* p){return sub_0765f50(p,key,&value);});
+    variable2438(it,target2438(it),"get-float: Couldn't find variable '%s'\n",[&](SsInstance* p){return sub_0765f50(p,key,&value);});
     return Unk_SVFloat(value);
 }
 
@@ -202,7 +222,7 @@ SV sub_1037ce0(int argc,SV* argv,const void* self) {
     Args it(argc,argv,self,2);
     auto key=id2438(it);
     auto value=it.NextFloat(0,g_1520714);
-    return Unk_SV(variable2438(it,target2438(it),"set-float",[&](SsInstance* p){
+    return Unk_SV(variable2438(it,target2438(it),"set-float: Couldn't find variable '%s'\n",[&](SsInstance* p){
         return sub_0766040(value,p,key);
     }));
 }
@@ -211,10 +231,10 @@ SV sub_1037ce0(int argc,SV* argv,const void* self) {
 
 // @func 0x01037e00
 SV sub_1037e00(int argc,SV* argv,const void* self) {
+    I32 value={};
     Args it(argc,argv,self,1);
     auto key=id2438(it);
-    I32 value={};
-    variable2438(it,target2438(it),"get-int32",[&](SsInstance* p){return sub_0766130(p,key,&value);});
+    variable2438(it,target2438(it),"get-int32: Couldn't find variable '%s'\n",[&](SsInstance* p){return sub_0766130(p,key,&value);});
     return Unk_SV(value);
 }
 
@@ -225,7 +245,7 @@ SV sub_1037f00(int argc,SV* argv,const void* self) {
     Args it(argc,argv,self,2);
     auto key=id2438(it);
     auto value=it.sub_08119f0(0,g_1520714);
-    return Unk_SV(variable2438(it,target2438(it),"set-int32",[&](SsInstance* p){
+    return Unk_SV(variable2438(it,target2438(it),"set-int32: Couldn't find variable '%s'\n",[&](SsInstance* p){
         return sub_0766220(p,key,value);
     }));
 }
@@ -234,10 +254,10 @@ SV sub_1037f00(int argc,SV* argv,const void* self) {
 
 // @func 0x01038020
 SV sub_1038020(int argc,SV* argv,const void* self) {
+    U64 value={};
     Args it(argc,argv,self,1);
     auto key=id2438(it);
-    U64 value={};
-    variable2438(it,target2438(it),"get-int64",[&](SsInstance* p){return sub_0766580(p,key,&value);});
+    variable2438(it,target2438(it),"get-int64: Couldn't find variable '%s'\n",[&](SsInstance* p){return sub_0766580(p,key,&value);});
     return Unk_SV(value);
 }
 
@@ -248,7 +268,7 @@ SV sub_1038120(int argc,SV* argv,const void* self) {
     Args it(argc,argv,self,2);
     auto key=id2438(it);
     auto value=it.sub_0811a30(0,g_1520714);
-    return Unk_SV(variable2438(it,target2438(it),"set-int64",[&](SsInstance* p){
+    return Unk_SV(variable2438(it,target2438(it),"set-int64: Couldn't find variable '%s'\n",[&](SsInstance* p){
         return sub_0766670(p,key,value);
     }));
 }
@@ -257,10 +277,10 @@ SV sub_1038120(int argc,SV* argv,const void* self) {
 
 // @func 0x01038240
 SV sub_1038240(int argc,SV* argv,const void* self) {
+    bool value={};
     Args it(argc,argv,self,1);
     auto key=id2438(it);
-    bool value={};
-    variable2438(it,target2438(it),"get-boolean",[&](SsInstance* p){return sub_0766750(p,key,&value);});
+    variable2438(it,target2438(it),"get-boolean: Couldn't find variable '%s'\n",[&](SsInstance* p){return sub_0766750(p,key,&value);});
     return Unk_SV(value);
 }
 
@@ -271,7 +291,7 @@ SV sub_1038340(int argc,SV* argv,const void* self) {
     Args it(argc,argv,self,2);
     auto key=id2438(it);
     auto value=it.sub_08119d0(false,g_1520714);
-    return Unk_SV(variable2438(it,target2438(it),"set-boolean",[&](SsInstance* p){
+    return Unk_SV(variable2438(it,target2438(it),"set-boolean: Couldn't find variable '%s'\n",[&](SsInstance* p){
         return sub_0766840(p,key,value);
     }));
 }
@@ -335,7 +355,7 @@ SV sub_1038870(int argc,SV* argv,const void* self) {
     BoundFrame value;
     if (!variable2438(it,inst,nullptr,[&](SsInstance* p){return sub_0766c30(p,key,&value);}))
         return Unk_SV(0);
-    return Unk_SVPtr(box2438(it,value));
+    return Unk_SVPtr(box2438(it,value,Unk_AllocContext{11}));
 }
 
 // set-bound-frame
@@ -360,6 +380,8 @@ void sub_07697b0(SsInstance*);
 void sub_0bbd5a0(SV*);
 void sub_0bbd5b0(SV*);
 struct Unk_SsSpawnRequest {
+    // Clears everything but the script id (the natives' stores [V 0x1036eb5]).
+    Unk_SsSpawnRequest():field_08(),field_10(),m_typeId(),field_20(),m_pParent(),field_30() {}
     U32 m_scriptId,pad_04;
     void *field_08,*field_10;
     U8 field_18,pad_19[3];
@@ -377,11 +399,17 @@ static Process* owner2438(SsInstance* inst) {
 // @func 0x01036e80
 U32 sub_1036e80(Args& it,U32 key,const char* text,bool multiple,Process* parent) {
     if (!key) return 0;
-    Unk_SsSpawnRequest req={};
+    Unk_SsSpawnRequest req;
     req.m_scriptId=key;
+    req.field_08=nullptr;
     req.field_10=text && *text?(void*)text:nullptr;
     req.field_18=multiple;
-    req.m_pParent=parent?parent:owner2438(current2438());
+    req.m_typeId=0;
+    req.field_20=nullptr;
+    req.m_pParent=parent;
+    if (!parent) {
+        if (Process* owner=owner2438(current2438())) req.m_pParent=owner;
+    }
     if (auto proc=sub_07763a0(&g_1642b90,&req)) return at2438<U32>(proc,0xa8);
     it.sub_08118f0("%s: Unable to spawn script '%s'\n",it.sub_0811900(),"");
     return 0;
@@ -390,14 +418,6 @@ static Process* parent2438(Args& it) {
     U32 key=it.sub_0811a90(0,g_1647b98);
     Process* parent=it.sub_0812670(g_1647b94,g_1520714);
     return key==0x93137830?g_1769bb0.field_f0:parent;
-}
-static I32 tick2438(Args& it) {
-    auto inst=it.sub_0813070(g_1647b94,g_1647b98);
-    Process* p=it.sub_0812670(g_1647b94,g_1520714);
-    if (inst) p=owner2438(inst);
-    auto clock=p?at2438<void*>(p,0xb0):nullptr;
-    if (!clock) clock=at2438<U8*>(&g_1524a70,0x18)+0x48;
-    return at2438<I32>(clock,16);
 }
 
 // spawn-script
@@ -496,7 +516,12 @@ SV sub_1038e00(int argc,SV* argv,const void* self) {
 // @func 0x01038e90
 SV sub_1038e90(int argc,SV* argv,const void* self) {
     Args it(argc,argv,self,1);
-    return Unk_SVFloat(tick2438(it)/300.f);
+    auto inst=it.sub_0813070(g_1647b94,g_1647b98);
+    Process* p=it.sub_0812670(g_1647b94,g_1520714);
+    void* clock=at2438<U8*>(&g_1524a70,0x18)+0x48;
+    if (inst) p=owner2438(inst);
+    if (p && at2438<void*>(p,0xb0)) clock=at2438<void*>(p,0xb0);
+    return Unk_SVFloat(at2438<I32>(clock,16)/300.f);
 }
 
 // get-current-timeframe
@@ -504,7 +529,12 @@ SV sub_1038e90(int argc,SV* argv,const void* self) {
 // @func 0x01038fc0
 SV sub_1038fc0(int argc,SV* argv,const void* self) {
     Args it(argc,argv,self,1);
-    return Unk_SV(tick2438(it));
+    auto inst=it.sub_0813070(g_1647b94,g_1647b98);
+    Process* p=it.sub_0812670(g_1647b94,g_1520714);
+    void* clock=at2438<U8*>(&g_1524a70,0x18)+0x48;
+    if (inst) p=owner2438(inst);
+    if (p && at2438<void*>(p,0xb0)) clock=at2438<void*>(p,0xb0);
+    return Unk_SV(at2438<I32>(clock,16));
 }
 
 // offer-contextual-entity
@@ -537,8 +567,9 @@ SV sub_1039de0(int argc,SV* argv,const void* self) {
 SV sub_1039ea0(int argc,SV* argv,const void* self) {
     Args it(argc,argv,self,0);
     auto inst=it.sub_0813110(g_1520710);
-    if (inst) sub_07697b0(inst);
-    return Unk_SV(inst!=nullptr);
+    if (!inst) return Unk_SV(0);
+    sub_07697b0(inst);
+    return Unk_SV(1);
 }
 
 // force-contextual-entity
@@ -570,13 +601,6 @@ using Group2438=Unk_SsGroupInstance;
 using Track2438=Unk_SsTrackInstance;
 static Group2438* group2438() {return sub_0762560(sub_0761c10(),-1);}
 static Track2438* track2438() {return (Track2438*)sub_0762610(sub_0761c10(),-1);}
-static Unk_SsSignalId signal2438(U32 key) {Unk_SsSignalId id; id.m_name="<unknown>"; id.m_sid=key; return id;}
-static void suspend2438(SV* argv,Group2438* g,Track2438* track,float time) {
-    auto signal=sub_076dd10(&g->m_signals);
-    sub_076d9e0(&g->m_signals,1,time,signal);
-    sub_0770200(track,g,signal);
-    sub_0bbd5a0(argv);
-}
 
 // @func 0x01039510
 U64 sub_1039510(SV* argv,float delay) {
@@ -584,7 +608,11 @@ U64 sub_1039510(SV* argv,float delay) {
     auto g=group2438();
     auto track=track2438();
     if (!(delay>0) || !inst || !g || !track) return 0;
-    suspend2438(argv,g,track,sub_07745f0(g)+delay);
+    float time=sub_07745f0(g)+delay;
+    auto signal=sub_076dd10(&g->m_signals);
+    sub_076d9e0(&g->m_signals,1,time,signal);
+    sub_0770200(track,g,signal);
+    sub_0bbd5a0(argv);
     return 1;
 }
 
@@ -596,9 +624,14 @@ void sub_10398a0(int argc,SV* argv,const void* self,float time) {
     auto track=track2438();
     if (!inst || !g || !track) return;
     float now=sub_07745f0(g);
-    if (time>now) suspend2438(argv,g,track,time);
-    else sub_0776650(&g_1642b90,1,g,track,"%s: Time %0.4f has already passed (we're at %0.4f now)\n",
-                     it.sub_0811900(),time,now);
+    if (time>now) {
+        auto signal=sub_076dd10(&g->m_signals);
+        sub_076d9e0(&g->m_signals,1,time,signal);
+        sub_0770200(track,g,signal);
+        sub_0bbd5a0(argv);
+    } else
+        sub_0776650(&g_1642b90,1,g,track,"%s: Time %0.4f has already passed (we're at %0.4f now)\n",
+                    it.sub_0811900(),time,now);
 }
 
 // wait-for-event
@@ -654,11 +687,17 @@ SV sub_10390e0(int argc,SV* argv,const void* self) {
     auto inst=it.sub_0813110(g_1520710);
     auto g=group2438();
     if (!inst || !g) return Unk_SV(0);
-    sub_076d9e0(&g->m_signals,kind,sub_07745f0(g),signal2438(key));
+    sub_076d9e0(&g->m_signals,kind,sub_07745f0(g),Unk_SsSignalId("<unknown>",key));
     return Unk_SV(1);
 }
 
 // signal-remote
+
+// Q14: the signal id lives in this helper so that, once inlined, its slot lies above the iterator
+// as in the original frame.
+static void raise2438(Group2438* g,int kind,U32 key) {
+    sub_076d9e0(&g->m_signals,kind,sub_07745f0(g),Unk_SsSignalId("<unknown>",key));
+}
 
 // @func 0x010391e0
 SV sub_10391e0(int argc,SV* argv,const void* self) {
@@ -673,7 +712,7 @@ SV sub_10391e0(int argc,SV* argv,const void* self) {
             auto g=&tg->m_group;
             auto handler=sub_07749a0(g);
             if (handler && !*(const U32*)handler)
-                sub_076d9e0(&g->m_signals,kind,sub_07745f0(g),signal2438(key));
+                raise2438(g,kind,key);
         }
     }
     return Unk_SV(0);
@@ -709,7 +748,7 @@ SV sub_1039420(int argc,SV* argv,const void* self) {
     auto inst=it.sub_0813110(g_1520710);
     auto g=group2438();
     if (!inst || !g) return Unk_SV(0);
-    sub_076df80(&g->m_signals,signal2438(key));
+    sub_076df80(&g->m_signals,Unk_SsSignalId("<unknown>",key));
     return Unk_SV(1);
 }
 
@@ -734,7 +773,11 @@ SV sub_1039690(int argc,SV* argv,const void* self) {
     if (!inst || !g || !track) return Unk_SV(0);
     float delay=it.sub_08119f0(0,g_1520714)*(1.f/30);
     if (!(delay>0)) return Unk_SV(0);
-    suspend2438(argv,g,track,sub_07745f0(g)+delay);
+    float time=sub_07745f0(g)+delay;
+    auto signal=sub_076dd10(&g->m_signals);
+    sub_076d9e0(&g->m_signals,1,time,signal);
+    sub_0770200(track,g,signal);
+    sub_0bbd5a0(argv);
     return Unk_SV(1);
 }
 
@@ -787,7 +830,7 @@ SV sub_1039b70(int argc,SV* argv,const void* self) {
     auto g=group2438();
     auto track=track2438();
     if (!key || !inst || !g || !track) return Unk_SV(0);
-    sub_0770200(track,g,signal2438(key));
+    sub_0770200(track,g,Unk_SsSignalId("<unknown>",key));
     sub_0bbd5a0(argv);
     return Unk_SV(1);
 }

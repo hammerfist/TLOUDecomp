@@ -525,8 +525,10 @@ bool sub_069d0e0(AutoTurretBrain* b,U32 key,bool* out) { return sub_0765820(&b->
 bool AutoTurretBrain::vf_180(U32 key,Unk_Vec4* out) { return sub_0765af0(&m_inst,key,out); }
 
 
+// Q14: internal linkage, so the constructor is inlined into the static initialiser.
+namespace {
 // @func 0x0069d100 sym=_GLOBAL__sub_I_auto_turret_brain.cpp
-static struct Unk_Init670 {
+struct Unk_Init670 {
     Unk_Init670() {
         static const char name[]="AutoTurretBrain";
         g_160f7c0=0;
@@ -539,3 +541,4 @@ static struct Unk_Init670 {
         RECON_REGISTER_NATIVE(g_160f8a8,"auto-turret-find-best-target",sub_069cc10);
     }
 } s_init670;
+}  // namespace

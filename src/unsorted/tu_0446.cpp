@@ -107,8 +107,8 @@ const char* sub_0418ee0(Unk_NetMenuSource* self, int i, int col)
 {
     Unk_NetMenuEvent e;
     self->init(e, 2);
-    e.value = i;
     e.m_5c = col;
+    e.value = i;
     sub_040a020(&e);
     return e.text ? e.text : "";
 }
@@ -118,8 +118,8 @@ uint32_t sub_0418f60(Unk_NetMenuSource* self, int i, uint32_t key)
 {
     Unk_NetMenuEvent e;
     self->init(e, 11);
-    e.value = i;
     e.m_54 = key;
+    e.value = i;
     sub_040a020(&e);
     return e.m_40;
 }
@@ -129,8 +129,8 @@ uint32_t sub_0418fd0(Unk_NetMenuSource* self, int i, int col)
 {
     Unk_NetMenuEvent e;
     self->init(e, 21);
-    e.value = i;
     e.m_60 = col;
+    e.value = i;
     sub_040a020(&e);
     return (col | e.m_44) ? e.m_44 : 0xffffffffu;
 }

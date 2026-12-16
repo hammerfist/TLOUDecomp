@@ -47,8 +47,9 @@ Unk_LegIkRange sub_07f1860(const Unk_LegIkHeights& h)
     const float top = h.m_08 > h.m_0c ? h.m_08 : h.m_0c;
     const float root = h.m_10;
     Unk_LegIkRange r;
-    r.m_0 = (top + (root - top)) - root;
+    // Q14: m_4 before m_0; the image computes top + 0.1 before root - top.
     r.m_4 = (top + 0.1f) - root;
+    r.m_0 = (top + (root - top)) - root;
     const float v = drop > r.m_4 ? drop : r.m_4;
     r.m_8 = v < r.m_0 ? v : r.m_0;
     return r;

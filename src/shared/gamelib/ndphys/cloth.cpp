@@ -401,8 +401,10 @@ void sub_093aca0(U8* cfg)
     ClothAt<int>(cfg,0x180)=0;
 }
 
+// Q14: internal linkage, so the constructor is inlined into the static initialiser.
+namespace {
 // @func 0x0093aee0 sym=_GLOBAL__sub_I_cloth.cpp
-static struct InitCloth {
+struct InitCloth {
     InitCloth() {
         for (auto& info:g_16d9040) {
             memset(&info,0,0x214);
@@ -416,6 +418,7 @@ static struct InitCloth {
         ClothAt<U32>(g_16e1eb0,0x30)=0;
     }
 } s_initCloth;
+}  // namespace
 
 
 #include "unk/anim-layer.h"

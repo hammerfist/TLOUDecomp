@@ -33,8 +33,14 @@ void sub_064f680(void*,Unk_TaskNode* task,I32 mode) {
         sub_04f7bb0(g_15eed78,task->m_id,0,1);
     } else {
         sub_04f9770(g_15eed78);
-        if (mode==2) sub_06517a0();
-        sub_0651970(mode==2);
+        // Q14: one call per branch; the image selects the argument as edi = 1 / 0, not sete.
+        // UNRESOLVED: the image also passes task in rsi to sub_04f9770 (which never reads it).
+        if (mode==2) {
+            sub_06517a0();
+            sub_0651970(true);
+        } else {
+            sub_0651970(false);
+        }
     }
 }
 
@@ -63,8 +69,8 @@ bool sub_064fab0(Unk_TaskNode* task,void* data) {
         if (task->field_a8) {
             auto ids=task->field_a8->m_ids;
             U32 selected[]={ids[0],ids[1],ids[3],ids[4],ids[5],ids[6],ids[8],ids[9]};
-            for (auto id:selected) {
-                auto p=(void*)sub_0bc4d50(id,at<U32>(g_1524a70.field_00,0x2f8c),nullptr);
+            for (U64 k=0;k<8;++k) {
+                auto p=(void*)sub_0bc4d50(selected[k],at<U32>(g_1524a70.field_00,0x2f8c),nullptr);
                 if (!p) continue;
                 for (I32 i=0;i<at<I32>(p,0x50);++i)
                     sub_0705bd0(&g_1622210,at<const char*>(at<void*>(p,0x58),0x18*i),3,nullptr,1,0);
@@ -80,7 +86,7 @@ static NdMusicManager* music() { return at<NdMusicManager*>(&g_1524a70,0x90); }
 void sub_064f7b0(void*,Unk_TaskNode* task) {
     auto link=sub_08360e0(task);
     if (link && (link->field_3c&4)) sub_049c6d0(0);
-    U32 flags=task->m_flags88;
+    U64 flags=task->m_flags88;
     if (flags&0x10000000) sub_0649d20(3,false);
     else if (flags&0x8000000) sub_0649d20(1,false);
     else if (flags&0x4000000) sub_0649d20(0,false);
@@ -122,8 +128,7 @@ void sub_064f9b0(void*,Unk_TaskNode* task,int,bool flag,bool skip) {
     sub_0652400(false,id,flag);
     if (!skip) sub_0652400(true,id,flag);
     if (sub_08375f0()) {
-        auto story=sub_0810ac0();
-        g_saveMgr.Request(1,story,at<I32>(&g_saveMgr,0x1b4),0,0,-1,false);
+        g_saveMgr.Request(1,sub_0810ac0(),at<I32>(&g_saveMgr,0x1b4),0,0,-1,false);
         g_saveMgr.Request(1,g_1647ac0,10,0,4,-1,false);
     }
 }

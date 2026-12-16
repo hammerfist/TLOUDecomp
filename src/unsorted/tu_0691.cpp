@@ -33,18 +33,14 @@ __attribute__((used)) static void* AiCharacter_TypeFactory(void* a, void* pMem)
 // presumably the const overload (identical code); both keep Process* here.
 Process* sub_06d1e90(Process* p)
 {
-    if (p == NULL)
-        return NULL;
-    return Unk_TypeRecordIsA(p->field_38, &g_1614ff0) ? p : NULL;
+    return p != NULL && Unk_TypeRecordIsA(p->field_38, &g_1614ff0) ? p : NULL;
 }
 
 // @func 0x006d1ed0
 // Same code (caller 0x6e0de0, potential-targets.cpp).
 Process* sub_06d1ed0(Process* p)
 {
-    if (p == NULL)
-        return NULL;
-    return Unk_TypeRecordIsA(p->field_38, &g_1614ff0) ? p : NULL;
+    return p != NULL && Unk_TypeRecordIsA(p->field_38, &g_1614ff0) ? p : NULL;
 }
 
 // @func 0x006d2160 sym=_GLOBAL__sub_I_tu_0691.cpp
@@ -115,8 +111,9 @@ I32 sub_06d1f80(Character* p,Unk_ProcessSpawnInfo* spawn) {return sub_08677a0(p,
 
 // @func 0x006d1f90
 void sub_06d1f90(Unk_Npc* n,const Unk_Vec4* pos,float radius) {
-    Unk_BlackListTime until={(*(Clock**)((U8*)n+0xb0))->m_frame+3000};
+    // Q14: copy declared before until; the image's frame puts copy above until.
     Unk_Vec4 copy=*pos;
+    Unk_BlackListTime until={(*(Clock**)((U8*)n+0xb0))->m_frame+3000};
     sub_06d1fd0((Character*)n)->Add(copy,until,radius);
 }
 

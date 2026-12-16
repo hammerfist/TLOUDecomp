@@ -64,7 +64,11 @@ void sub_03e71a0()
     data.m_09 = reinterpret_cast<Unk_GameIface*>(g_156a488)->vf_30() ? 0 : Unk_LocalPlayerData()[0x300];
     data.m_19 = *(uint32_t*)(Unk_LocalPlayerData() + 0x654);
     int32_t members = g_151c030.sub_09a0c60();
-    data.m_sessionId = (g_151c030.field_c8 && members >= 2) ? g_151c030.field_18 : 0;
+    // Q14: written as a cleared default; the original compares members < 2 (cmovl), not <= 1.
+    uint64_t id = g_151c030.field_18;
+    if (!g_151c030.field_c8 || members < 2)
+        id = 0;
+    data.m_sessionId = id;
     data.m_0a = *(uint32_t*)(g_15d5d40 + 0x5742);
     g_151dc30.SetMemberData(&data, sizeof(data));
     g_151c030.SetMemberData(&data, sizeof(data));

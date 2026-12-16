@@ -45,7 +45,6 @@ void sub_0bf7400(Unk_0bf7400 *self, const char *label, int32_t a, const Unk_0bf7
     self->next = g_1a8b030;
     self->frame = 0xc0000000u;
     self->rect.flag_00 = 0;
-    self->rect.value_04 = -1.0f;
     self->rect.rect[0] = 0.0f;
     self->rect.rect[1] = 0.0f;
     self->rect.rect[2] = 1.0f;
@@ -53,6 +52,7 @@ void sub_0bf7400(Unk_0bf7400 *self, const char *label, int32_t a, const Unk_0bf7
     self->rect.value_18 = 1.0f;
     for (int i = 0; i < 0x80; ++i)
         self->rect.label[i] = 0;
+    self->rect.value_04 = -1.0f;
     self->rect.flag_01 = 1;
     self->field_d0 = 0;
     self->writeIndex = 0;
@@ -77,9 +77,9 @@ void sub_0bf7510(Unk_0bf7400 *self, intptr_t delta, uintptr_t lo, uintptr_t hi)
 
     Unk_0bf7400 **link = &g_1a8b030;
     for (Unk_0bf7400 *p = *link; p != NULL; link = &p->next, p = p->next) {
-        uintptr_t v = (uintptr_t)p;
-        if (v < hi && v >= lo && v != 0)
-            *link = (Unk_0bf7400 *)(v + delta);
+        char *q = (char *)p;
+        if (q < (char *)hi && q >= (char *)lo && q)
+            *link = (Unk_0bf7400 *)(q + delta);
     }
 }
 

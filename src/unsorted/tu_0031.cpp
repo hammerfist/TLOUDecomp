@@ -43,14 +43,26 @@ void* sub_0038270(void*,void* mem)
 // @func 0x000382f0
 void SimpleBeam::vf_78(Unk_Event* event)
 {
-    if (event->m_message==0xa712d760) {
+    switch (event->m_message) {
+    case 0xa712d760: {
         U64 handle=(event->m_numParams>0?event->m_params[0]:g_17697c0).m_value;
-        particle.m_p=handle ? sub_0b7ad50(g_16970f0+0x9a8,U32(handle)) : nullptr;
-        particle.m_gen=U32(handle>>32);
+        void** pParticle=nullptr;
+        U32 gen=0;
+        if (handle) {
+            pParticle=sub_0b7ad50(g_16970f0+0x9a8,U32(handle));
+            gen=U32(handle>>32);
+        }
+        particle.m_p=pParticle;
+        particle.m_gen=gen;
         sub_08ce1a0(g_16970f0,&particle,0x64e7249e,0.f);
-    } else if (event->m_message==0x2357e55d && sub_07dea90(this)) {
-        auto& param=event->m_numParams>0?event->m_params[0]:g_17697c0;
-        joint=sub_07e00e0(this,U32(param.m_value));
+        break;
+    }
+    case 0x2357e55d:
+        if (sub_07dea90(this)) {
+            auto& param=event->m_numParams>0?event->m_params[0]:g_17697c0;
+            joint=sub_07e00e0(this,U32(param.m_value));
+        }
+        break;
     }
     NdDrawableObject::vf_78(event);
 }
@@ -81,7 +93,7 @@ bool sub_0038440(void* p) { return (field<U8>(p,0x147) & 0x10) != 0; }
 U32 sub_0038450(void*) { return 0; }
 
 // @func 0x00038460
-Locator* sub_0038460(void* p) { auto out=(Locator*)p; out->m_pos.m=_mm_setzero_ps(); out->m_rot.m=_mm_setr_ps(0,0,0,1); return out; }
+Locator sub_0038460(void*) { return Locator(_mm_setzero_ps(),_mm_setr_ps(0,0,0,1)); }
 
 // @func 0x00038480
 void sub_0038480(void*) {  }

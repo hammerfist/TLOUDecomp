@@ -103,7 +103,7 @@ public:
 class Unk_ChargeState : public Unk_SkillState
 {
 public:
-    Unk_ChargeState(const Unk_SkillStateDesc* pDesc) : Unk_SkillState(pDesc) {}
+    Unk_ChargeState(const Unk_SkillStateDesc* pDesc) { m_pDesc = pDesc; }
     virtual ~Unk_ChargeState();
     virtual void OnEnter();
     virtual void OnExit();

@@ -198,7 +198,7 @@ public:
 class Unk_CloseInState : public Unk_SkillState
 {
 public:
-    Unk_CloseInState(const Unk_SkillStateDesc* pDesc) : Unk_SkillState(pDesc) {}
+    Unk_CloseInState(const Unk_SkillStateDesc* pDesc) { m_pDesc = pDesc; }
     virtual ~Unk_CloseInState();
     virtual void OnEnter();
     virtual void OnExit();
@@ -209,7 +209,7 @@ public:
 class Unk_ZoneState : public Unk_SkillState
 {
 public:
-    Unk_ZoneState(const Unk_SkillStateDesc* pDesc) : Unk_SkillState(pDesc) {}
+    Unk_ZoneState(const Unk_SkillStateDesc* pDesc) { m_pDesc = pDesc; }
     virtual ~Unk_ZoneState();
     virtual void OnEnter();
     virtual void OnExit();
@@ -280,7 +280,11 @@ void CloseInSkill::OnEnter(Unk_Npc* pNpc)
 {
     m_closeInFlag = 0;
     sub_086a1d0(pNpc, 1, -1);
-    m_fsm.SetupNextState((const Unk_FsmStateDesc*)(sub_009f880(pNpc) ? &g_15883f0 : &g_1588408), NULL, 0);
+    // Q14: two calls (merged by the compiler) keep the branch of 0x2726c1; a ?: operand is a cmov.
+    if (sub_009f880(pNpc))
+        m_fsm.SetupNextState((const Unk_FsmStateDesc*)&g_15883f0, NULL, 0);
+    else
+        m_fsm.SetupNextState((const Unk_FsmStateDesc*)&g_1588408, NULL, 0);
     if (Unk_TargetEntity* pTarget = sub_009c740(pNpc))
         pTarget->m_flags |= 0x4000000;
 }

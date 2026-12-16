@@ -51,9 +51,10 @@ I32 sub_008f750(Process* p,Unk_ProcessSpawnInfo* info)
     pack100(p)=pack;
     ((U8*)pack)[0xb4]|=4;
     Unk_ApRegisterParams params;
-    params.pLevel=pack->m_pLevel;
-    params.m_offset=pack->m_offset;
-    if (pack->TryRegisterSelf(params)) return 0;
+    // The pack is re-read from the process after the params constructor [V 0x8f7b0].
+    params.pLevel=pack100(p)->m_pLevel;
+    params.m_offset=pack100(p)->m_offset;
+    if (pack100(p)->TryRegisterSelf(params)) return 0;
     sub_0a7f5b0(p);
     return 0xcf10000;
 }
@@ -75,7 +76,9 @@ void* sub_008f830(void*,void* mem)
 // @func 0x0008f880
 Process* sub_008f880(Unk_CapSpawnInfo* spawn)
 {
-    Unk_SpawnInfo_14ed1f0 info(0xe5c94213,g_1769bb0.field_c0,nullptr,spawn);
+    // 2-argument constructor (0xa77a40), then +0x28 stored after sub_0a6ec60 [V 0x8f8d4].
+    Unk_SpawnInfo_14ed1f0 info(0xe5c94213,g_1769bb0.field_c0);
+    info.field_28=spawn;
     return sub_0a80bb0(&info,nullptr);
 }
 

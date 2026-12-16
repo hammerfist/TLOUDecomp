@@ -179,4 +179,7 @@ static void RegisterTypes()
     RECON_REGISTER_NATIVE(natives38[6],"net-send-event",sub_003f070);
     RECON_REGISTER_NATIVE(natives38[7],"broadcast-event-to-npcs",sub_003f210);
 }
-static struct Init38 { Init38() { RegisterTypes(); } } init38;
+// Q14: internal linkage, so the constructor is inlined into the static initialiser.
+namespace {
+struct Init38 { Init38() { RegisterTypes(); } } init38;
+}  // namespace

@@ -55,14 +55,13 @@ static inline Unk_ArchetypeInfo* Unk_ArchetypeGetInfo(Unk_Npc* pOwner)
 // base's relocate slot).  The base constructor (inlined into the skill constructor) zeroes
 // every member.  [V 0x253780]
 // ---------------------------------------------------------------------------
-// The derived skills' destructors call the base machine destructor 0xc026a0 directly, which
-// points at an inline destructor in the original [I]; it is declared out of line (defined in
-// skill.cpp) because stock clang 3.8.1 replaces an inline trivial D2 with the base's and would
-// not emit the 0x253d50 body at all.
+// The derived skills' destructors call the base machine destructor 0xc026a0 directly [V
+// 0x2662d0, 0x271390], so this destructor is inline and trivial.  skill.cpp, which emits the
+// vtable, still emits the 0x253d50 body (a tail call to 0xc026a0) under clang 3.8.1.
 class Unk_SkillFsm : public Unk_Fsm_14f2948
 {
 public:
-    virtual ~Unk_SkillFsm();   // 0x253d50 / D0 0x253d60
+    virtual ~Unk_SkillFsm() {}   // 0x253d50 / D0 0x253d60
 };
 
 // ---------------------------------------------------------------------------
@@ -151,6 +150,8 @@ class Unk_SkillState
 {
 public:
     Unk_SkillState(const Unk_SkillStateDesc* pDesc) : m_pDesc(pDesc), field_18(0) {}
+    // The descriptor is stored by the derived constructor after its vptr (CreateAvoidState 0x271350).
+    Unk_SkillState() : field_18(0) {}
     virtual ~Unk_SkillState() {}
     virtual void vf_10(intptr_t delta, uintptr_t lo, uintptr_t hi);   // +0x10 0xea2d0 relocate m_pOwner
     virtual void OnEnter() = 0;                                       // +0x18

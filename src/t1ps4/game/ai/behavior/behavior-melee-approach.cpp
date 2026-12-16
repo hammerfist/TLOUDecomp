@@ -1203,8 +1203,10 @@ void BehaviorMeleeAdvanceBloater::vf_60(Unk_Npc* n)
 U32 g_15777d0[4];
 Unk_TypeRecord g_15777e0,g_1577870,g_1577900,g_1577990,g_1577a20,g_1577ab0;
 
+// Q14: internal linkage, so the constructor is inlined into the static initialiser.
+namespace {
 // @func 0x0011d440 sym=_GLOBAL__sub_I_behavior_melee_approach.cpp
-static struct Unk_Init148 {
+struct Unk_Init148 {
     Unk_Init148()
     {
         g_15777d0[0] = 0;
@@ -1230,3 +1232,4 @@ static struct Unk_Init148 {
             sizeof(BehaviorMeleeAdvanceBloater),BehaviorMeleeAdvanceBloater::TypeFactory);
     }
 } s_init148;
+}  // namespace

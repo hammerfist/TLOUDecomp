@@ -130,7 +130,7 @@ static inline float DistSqr(const Unk_Vec4& a, const Unk_Vec4& b)
 class BehaviorSearch::WaitForToken : public Unk_BehaviorFsmState
 {
 public:
-    WaitForToken(const Unk_FsmStateDesc* pDesc) : Unk_BehaviorFsmState(pDesc) {}
+    WaitForToken(const Unk_FsmStateDesc* pDesc) { m_pDesc = pDesc; }
     virtual ~WaitForToken();
     virtual void OnEnter();
     virtual void OnExit();
@@ -142,7 +142,7 @@ public:
 class BehaviorSearch::GenerateGraph : public Unk_BehaviorFsmState
 {
 public:
-    GenerateGraph(const Unk_FsmStateDesc* pDesc) : Unk_BehaviorFsmState(pDesc) {}
+    GenerateGraph(const Unk_FsmStateDesc* pDesc) { m_pDesc = pDesc; }
     virtual ~GenerateGraph();
     virtual void OnEnter();
     virtual void OnExit();
@@ -154,7 +154,7 @@ public:
 class BehaviorSearch::PathPlanning : public Unk_BehaviorFsmState
 {
 public:
-    PathPlanning(const Unk_FsmStateDesc* pDesc) : Unk_BehaviorFsmState(pDesc) {}
+    PathPlanning(const Unk_FsmStateDesc* pDesc) { m_pDesc = pDesc; }
     virtual ~PathPlanning();
     virtual void OnEnter();
     virtual void OnExit();
@@ -167,7 +167,7 @@ public:
 class BehaviorSearch::PrepareMove : public Unk_BehaviorFsmState
 {
 public:
-    PrepareMove(const Unk_FsmStateDesc* pDesc) : Unk_BehaviorFsmState(pDesc) {}
+    PrepareMove(const Unk_FsmStateDesc* pDesc) { m_pDesc = pDesc; }
     virtual ~PrepareMove();
     virtual void OnEnter();
     virtual void OnExit();
@@ -179,7 +179,7 @@ public:
 class BehaviorSearch::SearchMove : public Unk_BehaviorFsmState
 {
 public:
-    SearchMove(const Unk_FsmStateDesc* pDesc) : Unk_BehaviorFsmState(pDesc) {}
+    SearchMove(const Unk_FsmStateDesc* pDesc) { m_pDesc = pDesc; }
     virtual ~SearchMove();
     virtual void OnEnter();
     virtual void OnExit();
@@ -191,7 +191,7 @@ public:
 class BehaviorSearch::SolveTrafficJam : public Unk_BehaviorFsmState
 {
 public:
-    SolveTrafficJam(const Unk_FsmStateDesc* pDesc) : Unk_BehaviorFsmState(pDesc) {}
+    SolveTrafficJam(const Unk_FsmStateDesc* pDesc) { m_pDesc = pDesc; }
     virtual ~SolveTrafficJam();
     virtual void OnEnter();
     virtual void OnExit();
@@ -371,7 +371,8 @@ bool BehaviorSearch::sub_0115c50(Unk_Npc* pNpc, float f)
 }
 
 // @func 0x00115c80 sym=_ZN14BehaviorSearch12WaitForToken12StateFactoryEPK16Unk_FsmStateDescPv
-// (the image names it BehaviorSearch::WaitForToken::$StateFactory).
+// (the image names it BehaviorSearch::WaitForToken::$StateFactory).  The state constructors
+// assign the descriptor after the vptr store (0x115ca8).
 Unk_BehaviorFsmState* BehaviorSearch::WaitForToken::StateFactory(const Unk_FsmStateDesc* pDesc, void* pMem)
 {
     return new WaitForToken(pDesc);
@@ -839,7 +840,10 @@ bool BehaviorSearch::SolveTrafficJam::vf_30()
 {
     BehaviorSearch* pSelf = Self();
     Behavior* pChild = pSelf->m_pChildBehavior;
-    if (pChild && (pChild->m_status == kStatusFailed || pChild->m_status == kStatusCompleted))
+    // Q14: the child's status read into a local (0 without a child) keeps the 32-bit
+    // 'and 2; or 1; cmp 3' test of 0x116f4d; the direct test folds to a byte bit test.
+    U32 status = pChild ? pChild->m_status : 0;
+    if (status == kStatusFailed || status == kStatusCompleted)
         pSelf->m_fsm.SetupNextState(&g_1577538, NULL, 0);
     return true;
 }
@@ -874,10 +878,13 @@ static void RegisterTypes()
     sub_00e9700(&g_1577550, BehaviorSearch::SolveTrafficJam::StateFactory, "SolveTrafficJam", 3);
 }
 
+// Q14: internal linkage, so the constructor is inlined into the static initialiser.
+namespace {
 // @func 0x00116f80 sym=_GLOBAL__sub_I_behavior_search.cpp
 // Static initialiser: the four integers, the type record (parent "BehaviorFsm") and the six state
 // records (priority 3).
-static struct Unk_Init144 { Unk_Init144() { RegisterTypes(); } } s_init144;
+struct Unk_Init144 { Unk_Init144() { RegisterTypes(); } } s_init144;
+}  // namespace
 
 // Layout checks against the offsets the code uses.
 static_assert(offsetof(BehaviorSearch, m_params) == 0xa0, "BehaviorSearch::m_params");

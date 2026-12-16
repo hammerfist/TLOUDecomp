@@ -313,7 +313,8 @@ void sub_0375960(void* pUnused, void* pNavChar)
 {
     (void)pUnused;
     UNK_VCALL(float, pNavChar, 0x9e0, I32)(pNavChar, 0);
-    UNK_VCALL(Unk_Vec4, pNavChar, 0x9d8, I32)(pNavChar, 0);
+    Unk_Vec4 v = UNK_VCALL(Unk_Vec4, pNavChar, 0x9d8, I32)(pNavChar, 0);
+    (void)v;   // Q14: the result held in a named local lets the slot load fold into the call
 }
 
 // @func 0x003759a0

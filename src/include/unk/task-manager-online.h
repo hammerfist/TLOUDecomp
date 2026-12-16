@@ -69,12 +69,19 @@ inline void Unk_OnlineTransition(Process* owner,size_t slot)
     Unk_NetVSlot<void(*)(Process*)>(owner,slot)(owner);
 }
 
-inline Unk_ProcessStateObj* Unk_OnlineState(size_t bytes,void** vt,const Unk_StateRecord* rec)
+inline Unk_ProcessStateObj* Unk_OnlineAlloc(size_t bytes,void** vt)
 {
     void* p = ::operator new(bytes);
     *(void***)p = vt+2;
-    Unk_OnlineField<const Unk_StateRecord*>(p,0x10) = rec;
     return (Unk_ProcessStateObj*)p;
+}
+
+// The image stores the record after the state's own members.
+inline Unk_ProcessStateObj* Unk_OnlineState(size_t bytes,void** vt,const Unk_StateRecord* rec)
+{
+    auto* p = Unk_OnlineAlloc(bytes,vt);
+    p->m_pRecord = rec;
+    return p;
 }
 
 inline float Unk_OnlineSaturate(float f)

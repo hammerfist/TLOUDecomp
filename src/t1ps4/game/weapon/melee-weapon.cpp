@@ -363,8 +363,10 @@ bool sub_06cbab0(Process* p,void* result)
     return true;
 }
 
+// Q14: internal linkage, so the constructor is inlined into the static initialiser.
+namespace {
 // @func 0x006cbc40 sym=_GLOBAL__sub_I_melee_weapon.cpp
-static struct Unk_Init686 {
+struct Unk_Init686 {
     Unk_Init686() {
         static const char name[]="MeleeWeapon";
         g_1610670=0;
@@ -376,6 +378,7 @@ static struct Unk_Init686 {
         g_16107a8=g_16107c0={nullptr,0,0,-1,-1};
     }
 } s_init686;
+}  // namespace
 
 static __m128 meleeUnit(__m128 v,__m128 fallback)
 {

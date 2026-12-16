@@ -8,6 +8,7 @@
 ND_TU_STATIC_HELPERS(sub_0a04400, sub_0a044c0)
 #include "unk/anim-layer.h"
 #include "unk/msg.h"
+#include <string.h>
 
 struct Unk_HandFixIkArg {
     uint64_t magic;
@@ -48,8 +49,10 @@ void sub_0a04680(Unk_AnimCmdList* list,uint32_t,int32_t left,int32_t right)
     words[i+1]=left;
     words[i+2]=next;
     list->m_numWords=i+3;
-    if (list->m_maxInstance<uint32_t(left)) list->m_maxInstance=left;
-    if (list->m_maxInstance<next) list->m_maxInstance=next;
+    uint32_t m=list->m_maxInstance;
+    m=m>uint32_t(left) ? m : uint32_t(left);
+    m=m>next ? m : next;
+    list->m_maxInstance=m;
 }
 
 // @func 0x00a046d0
@@ -63,16 +66,17 @@ void sub_0a046d0(Unk_AnimCmdList* list,uint32_t data,int32_t left,int32_t right,
         sub_0c84e70(10,msg);
         return;
     }
-    uint32_t* words=list->m_pWords;
     uint32_t i=list->m_numWords;
-    AnimCmdHeader(words,i,22,10);
-    words[i+1]=0x98fbc8fe;
-    words[i+2]=0;
-    words[i+5]=out;
-    words[i+6]=(left>=right ? left : right)+1;
-    words[i+7]=data;
-    words[i+8]=uint32_t(uintptr_t(arg));
-    words[i+9]=uint32_t(uintptr_t(arg)>>32);
+    AnimCmdHeader(list->m_pWords,i,22,10);
+    list->m_pWords[i+1]=0x98fbc8fe;
+    // Words +2..+3 cleared as one 8-byte block; m_pWords is reloaded after it
+    // [V 0xa04747, 0xa04752].
+    memset(&list->m_pWords[i+2],0,8);
+    list->m_pWords[i+5]=out;
+    list->m_pWords[i+6]=(left>=right ? left : right)+1;
+    list->m_pWords[i+7]=data;
+    list->m_pWords[i+8]=uint32_t(uintptr_t(arg));
+    list->m_pWords[i+9]=uint32_t(uintptr_t(arg)>>32);
     list->m_numWords=i+10;
 }
 

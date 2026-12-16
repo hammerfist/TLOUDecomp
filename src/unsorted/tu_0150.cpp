@@ -49,9 +49,10 @@ void BehaviorInfectedCanvass::vf_50(Unk_Npc* n)
             offset.m=UnkV_NormalizeOr(d,UnkV_Dot3(d,d),_mm_setzero_ps())
                      *_mm_set1_ps(params.radius)*UnkV_RecipNR(_mm_set1_ps(2.f));
         }
+        float radius=params.radius;   // Q14: read before the map copies below, as the original loads it first
         at<Unk_Vec4>(map,0xe40)=at<Unk_Vec4>(grid,0x3880);
         at<float>(map,0xe50)=at<float>(grid,0x3890);
-        if (!initMap(map,(U8*)grid+0xe20,offset,params.radius)) {
+        if (!initMap(map,(U8*)grid+0xe20,offset,radius)) {
             sub_010dd90(0xbc8ec956);
             return;
         }
@@ -79,9 +80,11 @@ void BehaviorInfectedCanvass::vf_60(Unk_Npc* n)
 }
 
 // @func 0x0011dcc0
-bool BehaviorInfectedCanvass::sub_011dcc0(Unk_Npc* n)
+I32 BehaviorInfectedCanvass::sub_011dcc0(Unk_Npc* n)
 {
-    return (params.flags&4) && params.duration*.7f>(at<I32>(at<void*>(n,0xb0),0x10)-started)/300.f;
+    I32 r=0;
+    if ((params.flags&4) && (at<I32>(at<void*>(n,0xb0),0x10)-started)/300.f<params.duration*.7f) r=1;
+    return r;
 }
 
 // @func 0x0011dd90
@@ -104,9 +107,16 @@ bool BehaviorInfectedCanvass::CanvassNear::vf_30()
     if (!at<void*>(n,0x610)) { p->sub_010dd90(0x8d8655cb); return false; }
     auto c=ctrl(n,0xa0);
     if (!c) { p->sub_010dd90(0x210ed45c); return false; }
-    if (!slot<bool>(c,0x60) && (++p->nearAttempts>=5 ||
-        !slot<bool>(c,0xb0,p->sub_011dcc0(n),(p->params.flags&2)?&p->params.other:nullptr)))
-        p->m_fsm.SetupNextState(&g_1577c88,nullptr,0);
+    if (!slot<bool>(c,0x60)) {
+        // Q14: the slot is read before its arguments are computed, as a virtual call evaluates its
+        // callee first; the flags byte is read before the attempt count is stored.
+        const Unk_Vec4* other=(p->params.flags&2)?&p->params.other:nullptr;
+        if (!(++p->nearAttempts<5)) p->m_fsm.SetupNextState(&g_1577c88,nullptr,0);
+        else {
+            auto update=at<bool(*)(void*,I32,const Unk_Vec4*)>(*(void**)c,0xb0);
+            if (!update(c,p->sub_011dcc0(n),other)) p->m_fsm.SetupNextState(&g_1577c88,nullptr,0);
+        }
+    }
     return true;
 }
 
@@ -122,9 +132,13 @@ bool BehaviorInfectedCanvass::CanvassFar::vf_30()
     auto c=ctrl(n,0xa0);
     if (!c) { p->sub_010dd90(0x210ed45c); return false; }
     if (!slot<bool>(c,0x60)) {
+        // Q14: as in CanvassNear::vf_30 (callee read before the arguments, flags before the store).
+        const Unk_Vec4* other=(p->params.flags&2)?&p->params.other:nullptr;
         if (++p->farAttempts>=3) p->m_fsm.SetupNextState(&g_1577c70,nullptr,0);
-        else if (!slot<bool>(c,0xb8,p->sub_011dcc0(n),(p->params.flags&2)?&p->params.other:nullptr))
-            p->sub_010dae0();
+        else {
+            auto update=at<bool(*)(void*,I32,const Unk_Vec4*)>(*(void**)c,0xb8);
+            if (!update(c,p->sub_011dcc0(n),other)) p->sub_010dae0();
+        }
     }
     return true;
 }

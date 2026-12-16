@@ -638,6 +638,8 @@ void NdCutscene::Idle::Update()
 {
 }
 
+// Q14: internal linkage, so the constructor is inlined into the static initialiser.
+namespace {
 // @func 0x00959c40 sym=_GLOBAL__sub_I_nd_cutscene.cpp
 struct Unk_Init975
 {
@@ -652,7 +654,8 @@ struct Unk_Init975
                     StringToStringId("Idle", true), 6);
     }
 };
-static Unk_Init975 s_init975;
+Unk_Init975 s_init975;
+}  // namespace
 
 #include "unk/gl-975.h"
 template<typename T> static T& at(const void* p, int offset)

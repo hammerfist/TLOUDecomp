@@ -197,13 +197,14 @@ void Unk_NavGrid::Init(const Unk_NavGridLevel* pLevel)
 void Unk_NavGrid::IndexToCell(U32 index, U32* pX, U32* pY)
 {
     const Unk_NavHeightmap* pMap = GetHeightmap();
-    if (pMap) {
-        *pX = index % pMap->m_width;
-        *pY = index / pMap->m_width;
-    } else {
+    // Q14: early return for the missing map (decides the order of the two zero stores).
+    if (!pMap) {
         *pX = 0;
         *pY = 0;
+        return;
     }
+    *pX = index % pMap->m_width;
+    *pY = index / pMap->m_width;
 }
 
 // @func 0x00894d10
@@ -331,5 +332,13 @@ void Unk_NavGrid::sub_08953a0()
 // @func 0x008953b0
 bool Unk_NavGrid::HasHeightmap()
 {
-    return GetHeightmap() != NULL;
+    // The GetHeightmap warning, written out: the original returns the bool directly (true kept
+    // in a register across the warning call), not a test of the returned pointer.
+    if (m_pLevel->m_pHeightmap)
+        return true;
+    if (!m_warned) {
+        sub_0bedd70("Missing heightmap data in level %s\n", "");
+        m_warned = true;
+    }
+    return false;
 }

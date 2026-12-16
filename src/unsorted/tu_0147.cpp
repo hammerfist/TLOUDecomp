@@ -385,8 +385,10 @@ BehaviorSearchRegroup::RegroupDone::~RegroupDone() {}
 Unk_TypeRecord g_15776e0;
 U32 g_15776d0[4];
 
+// Q14: internal linkage, so the constructor is inlined into the static initialiser.
+namespace {
 // @func 0x00119cf0 sym=_GLOBAL__sub_I_tu_0147.cpp
-static struct Unk_Init147 {
+struct Unk_Init147 {
     Unk_Init147() {
         g_15776d0[0]=0;
         g_15776d0[1]=150;
@@ -402,3 +404,4 @@ static struct Unk_Init147 {
         sub_00e9700(&g_15777a0,BehaviorSearchRegroup::RegroupDone::StateFactory,"RegroupDone",2);
     }
 } s_init147;
+}  // namespace

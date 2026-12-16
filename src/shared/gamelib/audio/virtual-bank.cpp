@@ -9,7 +9,7 @@
 ND_TU_STATIC_HELPERS(sub_072d7c0,sub_072d880)
 
 static const char kBankFile[]="c:/perforce/discbot02/t1ps4final-1.11/shared/src/gamelib/audio/virtual-bank.cpp";
-BankManager729 g_162c0a0;
+static BankManager729 g_162c0a0;
 static U32 g_162cd70[5];
 static U64 g_162cd90;
 

@@ -20,6 +20,9 @@
 // Evidence (sub_0bc3960 / sub_0bc3a20, TU 1373; identical everywhere):
 //  * first:  returns false when size, buf or fmt is null; vsnprintf; a negative
 //            result or one >= (int)size terminates buf[size-1] and returns false.
+//            Q14: the size test is its own `if`, ahead of `if (!buf || !fmt)`: the
+//            original tests size first, and one `!size || !buf || !fmt` condition is
+//            reordered by argument rank (buf first) in clang 3.8.
 //  * second: (file, line, result, fmt, ...): SafeSnprintf into a 0x200 stack buffer
 //            with the "An assertion fired in" format, printf("%s"); then, if fmt,
 //            vsnprintf into the same buffer and terminates at 0x1ff when the result
@@ -37,7 +40,9 @@ bool SafeSnprintf(char *buf, size_t size, const char *fmt, ...);   // 0x0704d30
     __attribute__((used)) static bool snprintfName(char *buf, size_t size,             \
                                                    const char *fmt, ...)               \
     {                                                                                   \
-        if (!size || !buf || !fmt)                                                      \
+        if (!size)                                                                      \
+            return false;                                                               \
+        if (!buf || !fmt)                                                               \
             return false;                                                               \
         va_list args;                                                                   \
         va_start(args, fmt);                                                            \

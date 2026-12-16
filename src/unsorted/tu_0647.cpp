@@ -68,8 +68,10 @@ void sub_0666b60(void* p)
         hit=sub_0936800(j,0,0);
         if (hit && !tagged(sub_0936a50(j,0,0))) hit=false;
     }
-    if (hit && !tagged(at<BoundFrame>(at<void*>(p,0xe8),0xd0).GetLocatorWs().m_pos))
-        hit=false;
+    if (hit) {
+        Unk_Vec4 pos=at<BoundFrame>(at<void*>(p,0xe8),0xd0).GetLocatorWs().m_pos;   // copied out [V 0x666c7d]
+        if (!tagged(pos)) hit=false;
+    }
 }
 
 
@@ -83,7 +85,9 @@ void sub_0666ce0(void* p,const Locator& loc)
     float reach=at<I32>(at<void*>(p,0xe8),0x3e8)>0 ? 3.0f : 1.2f;
     Unk_Vec4 from=pos-dir*_mm_set1_ps(0.3f), to=pos+dir*_mm_set1_ps(reach);
     sub_0935fd0(j,0,&from,&to);
-    Unk_ProcessHandle ignore={};
+    Unk_ProcessHandle ignore;   // only the two members are written [V 0x666df4]
+    ignore.m_pRec=nullptr;
+    ignore.m_id=0;
     sub_0936310(j,0,2,0,&ignore);
     sub_0935e50(j,"",0,"",1);
 }

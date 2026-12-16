@@ -36,7 +36,7 @@ public:
     void AddEmail();
     void RemoveEmail();
 
-    I32   m_numMessages;   // +0x00 [V][N]
+    U32   m_numMessages;   // +0x00 [V][N] unsigned: the assert tests with jne
     U32   pad_04;
     void* m_pData;         // +0x08 [V]
 };

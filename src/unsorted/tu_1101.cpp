@@ -87,12 +87,13 @@ void AnimSnapshotNodeOutOfMemory::vf_70(Unk_AnimStateSnapshot*,void*,float) {}
 // @func 0x009e6160
 void AnimSnapshotNodeOutOfMemory::GenerateAnimCommands(Unk_AnimStateSnapshot* snap,Unk_AnimCmdList* list,uint32_t instance,Unk_AnimSnapshotCmdContext*)
 {
+    uint32_t i=list->m_numWords;   // Q14: +0xc loaded before +0x0, as the original
     uint32_t* words=list->m_pWords;
-    uint32_t i=list->m_numWords;
     AnimCmdHeader(words,i,13,2);
     words[i+1]=instance;
     list->m_numWords=i+2;
-    if (list->m_maxInstance<=instance) list->m_maxInstance=instance;
+    // Q14: unconditional store of the max gives the original's cmova + store
+    list->m_maxInstance=list->m_maxInstance>instance ? list->m_maxInstance : instance;
 }
 
 // @func 0x009e6190

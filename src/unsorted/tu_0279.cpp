@@ -25,7 +25,7 @@ public:
 // Vtable 0x1497dd8
 class Unk_1497dd8 : public Unk_SkillState {
 public:
-    Unk_1497dd8(const Unk_SkillStateDesc* d) : Unk_SkillState(d) {}
+    Unk_1497dd8(const Unk_SkillStateDesc* d) { m_pDesc = d; }   // descriptor stored after the vptr [V]
     ~Unk_1497dd8() override;
     void OnEnter() override;
     void OnExit() override {}
@@ -35,7 +35,7 @@ public:
 // Vtable 0x1497e20
 class Unk_1497e20 : public Unk_SkillState {
 public:
-    Unk_1497e20(const Unk_SkillStateDesc* d) : Unk_SkillState(d) {}
+    Unk_1497e20(const Unk_SkillStateDesc* d) { m_pDesc = d; }   // descriptor stored after the vptr [V]
     ~Unk_1497e20() override;
     void OnEnter() override;
     void OnExit() override {}
@@ -117,13 +117,14 @@ void Unk_1497dd8::OnEnter() {}
 // @func 0x00250940
 bool Unk_1497dd8::Eval()
 {
-    auto n=GetNpc();
+    Unk_Skill* owner=m_pOwner;   // read once; the final call goes through this copy [V 0x25094b]
+    auto n=owner->m_pOwner;
     auto controls=at<void*>(at<void*>(n,0x610),8);
     int elapsed=ticks(n)-field_18;
     auto c=at<void*>(controls,0xa0);
     int limit=int(at<float>((void*)sub_0133640(chr(n)),0xfc)*300.f);
     if (elapsed>=limit || (!slot<bool>(c,0x60) && !slot<bool>(c,0xc0,0)))
-        m_pOwner->vf_48(n);
+        owner->vf_48(n);
     return true;
 }
 

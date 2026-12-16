@@ -206,7 +206,9 @@ bool WalkWakeRagdollsOnLine(ProcessRagdoll* self, const Unk_Vec4* work)
     return true;
 }
 
-static const void* Collision53(ProcessRagdoll* self)
+// @func 0x00046300
+// No caller in the image: every use is inlined (vf_8c8, vf_78, vf_60), the out-of-line copy is kept.
+const void* GetCharacterCollisionT1(ProcessRagdoll* self)
 {
     if (self->vf_260()) {
         auto id = sub_0be8610(self->vf_260(), "-collision-settings*", true);
@@ -223,7 +225,7 @@ U32 ProcessRagdoll::vf_8c8(U64 entity)
     if (!entity) return 0;
     auto rag = sub_07c01e0(this);
     if (!rag) return 0;
-    auto settings = Collision53(this);
+    auto settings = GetCharacterCollisionT1(this);
     if (!settings) return 0;
     auto joint = sub_08d5b20(rag, GetBodyIndex(rag, (Unk_HkRigidBody*)entity));
     auto entries = Field53<const U8*>(settings, 8);
@@ -289,11 +291,12 @@ void sub_0037250(Character*, Unk_NetAttack*, bool, bool);
 // @func 0x000475b0
 bool sub_00475b0(const Unk_NetAttack* info, ProcessRagdoll* self, const void* settings)
 {
-    switch (Field53<U32>(info, 0xa4)) {
-    case 0: return sub_0048f00(info, self, settings);
-    case 2: return sub_0048a10(info, self);
-    default: return false;
-    }
+    U32 kind = Field53<U32>(info, 0xa4);   // Q14: kind 2 is tested first here; the compiler then emits the 0 test first, as the image does
+    if (kind == 2)
+        return sub_0048a10(info, self);
+    if (kind == 0)
+        return sub_0048f00(info, self, settings);
+    return false;
 }
 
 // @func 0x00047400
@@ -305,7 +308,7 @@ void ProcessRagdoll::vf_78(Unk_Event* event)
         if (sub_07b7de0(this)) sub_07b7e10(this);
         Character::vf_78(event);
         if (vf_780()) {
-            if (auto settings = Collision53(this)) sub_00475b0(sub_003dd90(event), this, settings);
+            if (auto settings = GetCharacterCollisionT1(this)) sub_00475b0(sub_003dd90(event), this, settings);
         }
         if (auto info = sub_003dd90(event)) sub_0037250(this, info, false, true);
         return;
@@ -618,7 +621,7 @@ I32 ProcessRagdoll::vf_60(Unk_ProcessSpawnInfo* spawn)
     params[0x58] = params[0x59] = params[0x5b] = params[0x70] = 1;
     if (!previous) {
         Field53<U32>(params, 0x10) = 2;
-        Field53<const void*>(params, 0x48) = Collision53(this);
+        Field53<const void*>(params, 0x48) = GetCharacterCollisionT1(this);
     }
     vf_380((U64)params);
     auto composite = Field53<Unk_CompositeBodyData*>(this, 0x210);
@@ -730,7 +733,8 @@ void ProcessRagdoll::Active::Update()
 {
     auto self = (ProcessRagdoll*)m_pOwner;
     self->vf_7a0();
-    if (Field53<float>(sub_0acf4e0(sub_07e0050(self)), 4) < -200.f) {
+    // The height is taken as a splatted vector lane (vbroadcastss) [V 0x49ad0].
+    if (_mm_cvtss_f32(UnkV_Splat1(sub_0047a90(self).m)) < -200.f) {
         Field53<bool>(self, 0x609) = true;
         g_1575558.sub_00d9dd0(self);
         sub_0a7f5a0(self);
@@ -744,7 +748,8 @@ void ProcessRagdoll::Active::Update()
     if (auto component = Field53<void*>(self, 0x648)) ((Dismemberment*)component)->sub_01ac840();
     auto manager = sub_0201500();
     if (Slot53<bool(*)(CoordinatorManager*, U32)>(manager, 0x40)(manager, Field53<U32>(self, 0xa8))) {
-        auto pos = Field53<BoundFrame>(self, 0xd0).GetLocatorWs().m_pos;
+        Locator loc = Field53<BoundFrame>(self, 0xd0).GetLocatorWs();   // Q14: named local, gives the original stack slots
+        auto pos = loc.m_pos;
         if (sub_07c01e0(self) && sub_08d4bb0(sub_07c01e0(self), 0))
             pos = GetBodyLocator(sub_07c01e0(self), 0).m_pos;
         sub_01f7340(manager, Field53<U32>(self, 0xa8), &pos);
@@ -875,8 +880,6 @@ void sub_0046280(Process* owner,Process* source)
     }
 }
 
-// @func 0x00046300
-const void* GetCharacterCollisionT1(ProcessRagdoll* self) { return Collision53(self); }
 void sub_09f8ad0(void*,U32);
 void sub_09f8d00(void*);
 void sub_09f8e20(void*);
@@ -895,6 +898,8 @@ U32 ProcessRagdoll::vf_5d8(U64 arg)
 // @func 0x00047c40
 I32 sub_0047c40(char* text,U32 size)
 {
+    char* cur=text;
+    char* end=text+size;
     Unk_NpcManagerAccess access;
     U32 npcs=0,count=Field53<U32>(access.m_pMgr,0);
     for (U32 i=0;i<count;++i) {
@@ -902,22 +907,31 @@ I32 sub_0047c40(char* text,U32 size)
         if (p && sub_07dcc00(p)) npcs+=IsRagdollPhysicalized(p);
     }
     U32 total=npcs+g_156943c;
-    int n=snprintf(text,size,"Num Npc Ragdolls:    %u\n",npcs);
-    n+=snprintf(text+n,U32(n)<size?size-n:0,"Num ProcessRagdolls: %d\n",g_156943c);
-    n+=snprintf(text+n,U32(n)<size?size-n:0,"TOTAL RAGDOLLS:      %u\n",total);
-    return n;
+    cur+=snprintf(cur,size,"Num Npc Ragdolls:    %u\n",npcs);
+    cur+=snprintf(cur,cur<end?end-cur:0,"Num ProcessRagdolls: %d\n",g_156943c);
+    cur+=snprintf(cur,cur<end?end-cur:0,"TOTAL RAGDOLLS:      %u\n",total);
+    return I32(cur-text);
 }
 struct Unk_RagChoice { Unk_ProcessHandle handle; float score; };
+
+// Keeps the ragdoll with the highest +0x638 score.  Inlined into sub_0048320 and sub_00486a0;
+// the second reaches it without repeating the type test [V 0x486ea].  INFERRED: shared helper.
+static inline void ConsiderRagdoll(Process* p,Unk_RagChoice* choice)
+{
+    if (Field53<float>(p,0x638)>choice->score) {
+        choice->score=Field53<float>(p,0x638);
+        Unk_ProcessHandleRec* rec=p->m_pHandle;
+        U32 id=p->field_8c;
+        choice->handle.m_pRec=rec;
+        choice->handle.m_id=id;
+    }
+}
 
 // @func 0x00048320
 bool sub_0048320(Process* p,void* data)
 {
-    auto choice=(Unk_RagChoice*)data;
-    if (Field53<U32>(p,0x30)==0xf790f48c && Field53<float>(p,0x638)>choice->score) {
-        choice->score=Field53<float>(p,0x638);
-        choice->handle.m_pRec=p->m_pHandle;
-        choice->handle.m_id=p->field_8c;
-    }
+    if (Field53<U32>(p,0x30)==0xf790f48c)
+        ConsiderRagdoll(p,(Unk_RagChoice*)data);
     return true;
 }
 U8 sub_0062b50(I32);
@@ -951,7 +965,7 @@ bool sub_00486a0(Process* p,void* data)
     if (Field53<U32>(p,0x30)==0xf790f48c) {
         auto sphere=sub_0047a90(p);
         if (!sub_0aaa8a0((Unk_RenderCamera*)sub_0aa82a0(0),(const Unk_Vec4f*)&sphere))
-            sub_0048320(p,data);
+            ConsiderRagdoll(p,(Unk_RagChoice*)data);
     }
     return true;
 }
@@ -1407,7 +1421,7 @@ U32 Character::vf_838() { return 0; }
 // @func 0x00049840
 void Character::vf_840(U64 a1) {
     U8& flags=Field53<U8>(this,0x494);
-    flags=(flags&~0x20)|(U8(a1)<<5);
+    flags=(U8(a1)<<5)|(flags&~0x20);   // Q14: operand order gives the original or-register order
 }
 
 // @func 0x00049860

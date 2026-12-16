@@ -221,8 +221,10 @@ void sub_08f3700(Unk_ClothBody* p,__m128* lo,__m128* hi,const __m128* vel,const 
 }
 
 static Unk_JobNameRecord g_16bc7a0;
+// Q14: internal linkage, so the constructor is inlined into the static initialiser.
+namespace {
 // @func 0x008f3760 sym=_GLOBAL__sub_I_cloth_body.cpp
-static struct InitClothSync {
+struct InitClothSync {
     InitClothSync() {
         g_16b9760=nullptr;
         for (auto& slot : g_16b97a0) {
@@ -236,6 +238,7 @@ static struct InitClothSync {
         sub_0002570(&g_16bc7a0,"ClothBodyRunJob",ClothBodyRunJob);
     }
 } s_initClothSync;
+}  // namespace
 
 
 

@@ -26,7 +26,7 @@ void sub_0a4ed60(U32);
 void sub_0a72cb0(void*, void*, int, int);
 Process* sub_0866f30(Process*);
 int sub_006dc00(char*, const char*, ...);
-U8 sub_0917800();
+bool sub_0917800();   // 0x917800 havok-alloc-base.cpp: out-of-memory flag (mov al return)
 U32 sub_0918580(char*, U32);
 
 struct Unk_ReportFrame {

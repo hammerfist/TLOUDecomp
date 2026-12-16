@@ -64,7 +64,11 @@ void Unk_NetEventCharMove::vf_10(Unk_BitStream* bs)
 {
     bs->sub_0c00ed0(&m_time);
     field_18 = bs->sub_0bfe560(14);
-    field_1c = bs->sub_0bfe560((field_18 & 1) ? 13 : 32);
+    // Q14: two calls (merged by the compiler) keep the branch of 0x42317f; a ?: width is a cmov.
+    if (field_18 & 1)
+        field_1c = bs->sub_0bfe560(13);
+    else
+        field_1c = bs->sub_0bfe560(32);
     field_20 = bs->sub_0bfe560(5);
     if (field_20 - 1 <= 2) {
         bs->sub_0bffa00(&field_28);
@@ -94,7 +98,11 @@ void Unk_NetEventCharMove::vf_18(Unk_BitStream* bs)
 {
     bs->sub_0c00d70(m_time);
     bs->sub_0bfe4b0(field_18, 14, true);
-    bs->sub_0bfe4b0(field_1c, (field_18 & 1) ? 13 : 32, true);
+    // Q14: as in vf_10, two calls keep the branch of 0x4232cc.
+    if (field_18 & 1)
+        bs->sub_0bfe4b0(field_1c, 13, true);
+    else
+        bs->sub_0bfe4b0(field_1c, 32, true);
     bs->sub_0bfe4b0(field_20, 5, true);
     if (field_20 - 1 <= 2) {
         bs->sub_0bff020(field_28);
@@ -232,7 +240,11 @@ Process* Unk_NetEventCharMove_e::vf_50()
     const Unk_ProcessHandle* h = sub_03f5870(g_15d5d40, field_1c);
     if (!h)
         return NULL;
-    return Unk_ProcessFromHandle(h->m_pRec, h->m_id);
+    // Q14: the id is read only after the record test (0x426a79), as from the handle in memory.
+    Unk_ProcessHandleRec* pRec = h->m_pRec;
+    if (!pRec)
+        return NULL;
+    return Unk_ProcessFromHandle(pRec, h->m_id);
 }
 
 // @func 0x00426c10 sym=_ZN20Unk_NetEventCharMoveD2Ev

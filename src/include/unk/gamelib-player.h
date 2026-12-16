@@ -284,10 +284,10 @@ public:
 static_assert(offsetof(MoveActionController, m_pOwner) == 0x118, "MoveActionController layout");
 static_assert(sizeof(MoveActionController) == 0x128, "MoveActionController size");
 
-// Appended by o55-gply-12: nd-player-joypad.cpp (TU 800) 0x7be600, declared as defined there
-// (self only).  Its callers in player-move-mode.cpp pass a command id in esi, which the callee
-// (a tail jump to sub_07be2c0) never reads.  [V 0x7be600, 0x473137]
-void sub_07be600(Unk_PlayerJoypad* self);   // 0x7be600
+// nd-player-joypad.cpp (TU 800) 0x7be600.  Its callers in player-move-mode.cpp pass a command id
+// in esi; the body (a tail jump to sub_07be2c0, which reads only rdi) never reads it.
+// [V 0x7be600, 0x473339, 0x473353, 0x4740d5]
+void sub_07be600(Unk_PlayerJoypad* self, U32 cmdId);   // 0x7be600
 
 // ---------------------------------------------------------------------------
 // Appended by o55-gply-14 (t1ps4 player/player-collision.cpp, TU 473): the interface of the

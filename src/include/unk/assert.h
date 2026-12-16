@@ -33,7 +33,10 @@ void                sub_0c86ab0(Unk_AssertHandler handler);  // 0x0c86ab0 set ha
 Unk_AssertFormatter sub_0c86ad0(void);                       // 0x0c86ad0 get formatter
 Unk_AssertHandler   sub_0c86ae0(void);                       // 0x0c86ae0 get handler
 
-#if defined(__GNUC__) || defined(__clang__)
+#if defined(__PS4__)
+// The PS4 target lowers the debug trap to `int 0x41` itself (no inline asm, no scheduling barrier).
+#define RECON_TRAP() __builtin_debugtrap()
+#elif defined(__GNUC__) || defined(__clang__)
 #define RECON_TRAP() __asm__ volatile("int $0x41")
 #else
 #define RECON_TRAP() ((void)0)

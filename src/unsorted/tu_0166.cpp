@@ -14,7 +14,8 @@ void* sub_0139d40(void*,void* memory)
     sub_012e080(n);
     at<void**>(n,0)=vt_1488e78+2;
     for (int i=0;i<8;i++) at<U32>(n,0x44f4+i*8)=0;
-    at<U32>(n,0x4538)=at<U32>(n,0x453c)=0;
+    at<U32>(n,0x4538)=0;
+    at<U32>(n,0x453c)=0;
     return n;
 }
 

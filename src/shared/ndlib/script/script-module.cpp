@@ -26,6 +26,7 @@
 #include "unk/assert.h"
 #include "unk/corelib-memory.h"
 #include "unk/msg.h"
+#include "unk/nd-message-manager.h"   // Unk_ScriptObserverArg
 #include "unk/nd-tu-statics.h"
 #include "unk/script.h"
 #include "../../corelib/memory/allocator-heap.h"
@@ -40,17 +41,17 @@
 // TU 1372 script-manager.cpp
 void  sub_0bbbba0(const char *fmt, ...);                       // log (script channel)
 void  sub_0bbbc90(const char *fmt, ...);                       // log / error print
-void  sub_0bbafd0(uint32_t moduleId, uint32_t nameId, uint32_t typeId, uint64_t value, int a4,
-                  const Unk_AllocContext *ctx);                // bind one symbol
+void  sub_0bbafd0(uint32_t moduleId, uint32_t nameId, uint32_t typeId, uint64_t value, uint64_t a4,
+                  Unk_ScriptObserverArg ctx);                  // bind one symbol
 void  sub_0bbb130(uint32_t moduleId, uint32_t nameId, uint32_t typeId, uint64_t value,
                   intptr_t delta, uintptr_t lowerBound, uintptr_t upperBound,
-                  const Unk_AllocContext *ctx);                // relocate one symbol
+                  Unk_ScriptObserverArg ctx);                  // relocate one symbol
 void  sub_0bbb2f0(uint32_t moduleId, uint32_t nameId, uint32_t typeId, uint64_t value,
-                  const Unk_AllocContext *ctx);                // unbind one symbol
-void  sub_0bbb440(uint32_t moduleId, const Unk_AllocContext *ctx);
-void  sub_0bbb530(uint32_t moduleId, const Unk_AllocContext *ctx, intptr_t delta,
+                  Unk_ScriptObserverArg ctx);                  // unbind one symbol
+void  sub_0bbb440(uint32_t moduleId, Unk_ScriptObserverArg ctx);
+void  sub_0bbb530(uint32_t moduleId, Unk_ScriptObserverArg ctx, intptr_t delta,
                   uintptr_t lowerBound, uintptr_t upperBound);
-void  sub_0bbb670(uint32_t moduleId, const Unk_AllocContext *ctx);
+void  sub_0bbb670(uint32_t moduleId, Unk_ScriptObserverArg ctx);
 Unk_ScriptModuleInfo *sub_0bbb760(uint32_t moduleId);          // module info by id
 void  sub_0bbb9c0(uint32_t moduleId, ScriptModule *module);
 void  sub_0bbba50(uint32_t moduleId);
@@ -85,8 +86,9 @@ void *sub_0c811e0(uint64_t size, const Unk_AllocContext *ctx);  // operator new[
 
 inline void *operator new(size_t, void *p) throw() { return p; }   // placement new (no <new> here)
 
-extern char    *g_1a7f6e8;     // path roots at +0x1dd8 / +0x21d8; bool at +0x2e3d   [V]
-extern void    *g_1a7f6f0;     // file system used by ThreadRun                    [V]
+// TU-owned (.bss): only this TU accesses the next two, always with direct rip-relative operands.
+static char    *g_1a7f6e8;     // path roots at +0x1dd8 / +0x21d8; bool at +0x2e3d   [V]
+static void    *g_1a7f6f0;     // file system used by ThreadRun                    [V]
 extern bool     g_1a7f6e6;     // copied into module flag bit 3; disables relocation [V]
 extern Unk_SpinLock g_1a7ee60; // DC heap lock                                     [V]
 extern char     g_1642b90[];   // ss-manager object passed to sub_0775cd0           [V]
@@ -167,8 +169,22 @@ static inline bool RelocateDcFile(Unk_DcHeader *h)
 template <typename T>
 static inline void RelocatePointer(T *&p, intptr_t delta, uintptr_t lowerBound, uintptr_t upperBound)
 {
-    if ((uintptr_t)p < upperBound && (uintptr_t)p >= lowerBound && p)
-        p = (T *)((uintptr_t)p + delta);
+    char *q = (char *)p;   // pointer compares: hi, lo, NULL [V 0xbc6f3d]
+    if (q < (char *)upperBound && q >= (char *)lowerBound && q)
+        p = (T *)(q + delta);
+}
+
+// DC heap record counts at heap +0x98 (used / max) [V 0xbc5d15][I].  File-local.
+struct Unk_DcHeapRecordCounts
+{
+    uint32_t m_used;
+    uint32_t m_max;
+};
+
+// Q14: returned by value: both counts come from one 8-byte load [V 0xbc5d15].
+static inline Unk_DcHeapRecordCounts DcHeapRecordCounts(void *dcHeap)
+{
+    return *(const Unk_DcHeapRecordCounts *)((char *)dcHeap + 0x98);
 }
 
 // m_overridePath assignment (a fixed 0x400-byte string).
@@ -271,7 +287,28 @@ void ScriptModule::Loader::Start(Unk_ScriptModuleRequest *pRequest, Unk_ScriptMo
     const int32_t minSize = (int32_t)pRequest->field_28;   // INFERRED: request +0x28 minimum size
     m_fileAllocSize = (m_fileSize > (uint64_t)(int64_t)minSize) ? (int32_t)m_fileSize : minSize;
 
-    if (m_allocCtx == 0x2a) {
+    if (m_allocCtx == 0x12) {
+        m_allocSize = m_fileAllocSize + 0x80;
+        void *dcHeap = sub_0bbfaf0();
+        if (!sub_09880e0(dcHeap, m_allocSize)) {
+            sub_09899d0(dcHeap, sub_0c845c0(1), 0, 0);
+            sub_0c84610(6);
+            sub_0c84a70("ScriptModule::Loader::Start: Unable to allocate DC module %s\n"
+                        "Required %d bytes, avail %u bytes (%u/%u records used)\n",
+                        m_name, m_allocSize, sub_0988840(dcHeap), DcHeapRecordCounts(dcHeap).m_used,
+                        DcHeapRecordCounts(dcHeap).m_max);
+            RECON_ASSERTF(false, "false", SCRIPT_MODULE_CPP, "Start", 0xcb,
+                          "ScriptModule::Loader::Start: Unable to allocate DC module %s\n"
+                          "Required %d bytes, avail %u bytes (%u/%u records used)\n",
+                          m_name, m_allocSize, sub_0988840(dcHeap), DcHeapRecordCounts(dcHeap).m_used,
+                        DcHeapRecordCounts(dcHeap).m_max);
+            return;
+        }
+        void **pRecord = sub_0987c60(dcHeap, m_allocSize, 0);
+        RECON_ASSERT(pRecord, "pRecord", SCRIPT_MODULE_CPP, "Start", 0xd1);
+        m_pDcRecord = pRecord;
+        m_memory = (uint8_t *)pRecord[0];
+    } else if (m_allocCtx == 0x2a) {
         void *mem = sub_0c7cf50(0x6a, "", 0, "");
         uint64_t size = sub_0c7d010(0x6a);
         AllocatorHeap heap(NULL);
@@ -283,26 +320,6 @@ void ScriptModule::Loader::Start(Unk_ScriptModuleRequest *pRequest, Unk_ScriptMo
         m_memory = (uint8_t *)sub_0c810b0(m_allocSize < 0 ? (size_t)-1 : (size_t)m_allocSize, 0x10);
         RECON_ASSERT(m_memory, "m_memory", SCRIPT_MODULE_CPP, "Start", 0xde);
         PopAllocator();
-    } else if (m_allocCtx == 0x12) {
-        m_allocSize = m_fileAllocSize + 0x80;
-        void *dcHeap = sub_0bbfaf0();
-        if (!sub_09880e0(dcHeap, m_allocSize)) {
-            sub_09899d0(dcHeap, sub_0c845c0(1), 0, 0);
-            sub_0c84610(6);
-            const uint32_t *records = (const uint32_t *)((char *)dcHeap + 0x98);  // used / max [V][I]
-            sub_0c84a70("ScriptModule::Loader::Start: Unable to allocate DC module %s\n"
-                        "Required %d bytes, avail %u bytes (%u/%u records used)\n",
-                        m_name, m_allocSize, sub_0988840(dcHeap), records[0], records[1]);
-            RECON_ASSERTF(false, "false", SCRIPT_MODULE_CPP, "Start", 0xcb,
-                          "ScriptModule::Loader::Start: Unable to allocate DC module %s\n"
-                          "Required %d bytes, avail %u bytes (%u/%u records used)\n",
-                          m_name, m_allocSize, sub_0988840(dcHeap), records[0], records[1]);
-            return;
-        }
-        void **pRecord = sub_0987c60(dcHeap, m_allocSize, 0);
-        RECON_ASSERT(pRecord, "pRecord", SCRIPT_MODULE_CPP, "Start", 0xd1);
-        m_pDcRecord = pRecord;
-        m_memory = (uint8_t *)pRecord[0];
     } else {
         m_pDcRecord = NULL;
         m_allocSize = m_fileAllocSize + 0x80;
@@ -391,12 +408,7 @@ void sub_0bc5f90(ScriptModule *m)
     PushAllocator(&pushCtx, "", 0, "");
     Unk_AllocContext ctx;
     ctx.field_00 = 8;
-    // INFERRED: `new (ctx) U32[m->m_numEntries]`; sub_0c811e0 is the
-    // context-taking operator new[] (size overflow clamps to -1).
-    uint64_t bytes;
-    uint32_t *ids = (uint32_t *)sub_0c811e0(
-        __builtin_mul_overflow((uint64_t)(int64_t)m->m_numEntries, (uint64_t)4, &bytes) ? (uint64_t)-1 : bytes,
-        &ctx);
+    uint32_t *ids = new (&ctx) uint32_t[m->m_numEntries];   // operator new[] (size, context), 0xc811e0
     int64_t n = m->m_numEntries;
     for (int64_t i = 0; i < n; ++i)
         ids[i] = m->m_entries[i].m_nameId;
@@ -588,13 +600,15 @@ void sub_0bc6af0(ScriptModule *m)
         const Unk_DcModuleEntry &e = m->m_entries[i];
         if (e.m_nameId == kModuleInitId)
             continue;
-        Unk_AllocContext ctx;
-        ctx.field_00 = allocCtx;
-        sub_0bbafd0(m->m_nameId, e.m_nameId, e.m_typeId, e.m_value, 0, &ctx);
+        // Q14: the value is read before the module id [V 0xbc6b31]
+        const uint64_t value = e.m_value;
+        Unk_ScriptObserverArg ctx;
+        ctx.m_value = allocCtx;
+        sub_0bbafd0(m->m_nameId, e.m_nameId, e.m_typeId, value, 0, ctx);
     }
-    Unk_AllocContext ctx;
-    ctx.field_00 = allocCtx;
-    sub_0bbb440(m->m_nameId, &ctx);
+    Unk_ScriptObserverArg ctx;
+    ctx.m_value = allocCtx;
+    sub_0bbb440(m->m_nameId, ctx);
     const uint64_t *pInit = sub_0bc6bf0(m, kModuleInitId);
     if (pInit)
         EvalEx((const Unk_ScriptLambda *)*pInit, 0, NULL);
@@ -662,9 +676,12 @@ void ScriptModule::Relocate(intptr_t delta, uintptr_t lowerBound, uintptr_t uppe
         const Unk_DcModuleEntry &e = m_entries[i];
         if (e.m_nameId == kModuleInitId)
             continue;
-        Unk_AllocContext ctx;
-        ctx.field_00 = m_allocCtx;
-        sub_0bbb130(m_nameId, e.m_nameId, e.m_typeId, e.m_value, delta, lowerBound, upperBound, &ctx);
+        // Q14: the entry is read before the module fields [V 0xbc6d24]
+        const uint32_t typeId = e.m_typeId;
+        const uint64_t value = e.m_value;
+        Unk_ScriptObserverArg ctx;
+        ctx.m_value = m_allocCtx;
+        sub_0bbb130(m_nameId, e.m_nameId, typeId, value, delta, lowerBound, upperBound, ctx);
     }
 
     Unk_DcHeader *pHeader = m_pHeader;
@@ -691,9 +708,9 @@ void ScriptModule::Relocate(intptr_t delta, uintptr_t lowerBound, uintptr_t uppe
         }
     }
 
-    Unk_AllocContext ctx;
-    ctx.field_00 = m_allocCtx;
-    sub_0bbb530(m_nameId, &ctx, delta, lowerBound, upperBound);
+    Unk_ScriptObserverArg ctx;
+    ctx.m_value = m_allocCtx;
+    sub_0bbb530(m_nameId, ctx, delta, lowerBound, upperBound);
 
     RelocatePointer(m_pInfo->m_pModule, delta, lowerBound, upperBound);
     RelocatePointer(m_entries, delta, lowerBound, upperBound);
@@ -706,10 +723,9 @@ void ScriptModule::Relocate(intptr_t delta, uintptr_t lowerBound, uintptr_t uppe
         RelocatePointer(info->m_pModule, delta, lowerBound, upperBound);
     info->m_loadCount++;
 
-    ScriptModule *pNew = this;
-    if ((uintptr_t)this >= lowerBound && (uintptr_t)this < upperBound)
-        pNew = (ScriptModule *)((uintptr_t)this + delta);
-    sub_0bbb9c0(m_nameId, pNew);
+    // The offset is selected, then added to this [V 0xbc6ff5].
+    const intptr_t selfDelta = ((uintptr_t)this >= lowerBound && (uintptr_t)this < upperBound) ? delta : 0;
+    sub_0bbb9c0(m_nameId, (ScriptModule *)((char *)this + selfDelta));
 }
 
 // @func 0x00bc7030
@@ -743,13 +759,17 @@ void sub_0bc71c0(ScriptModule *m)
             continue;
         if (m->m_flags.m_registerSymbols)
             sub_0bbf810(e.m_nameId);
-        Unk_AllocContext ctx;
-        ctx.field_00 = m->m_allocCtx;
-        sub_0bbb2f0(m->m_nameId, e.m_nameId, e.m_typeId, e.m_value, &ctx);
+        // Q14: the entry is read before the module fields [V 0xbc720f]
+        const uint32_t nameId = e.m_nameId;
+        const uint32_t typeId = e.m_typeId;
+        const uint64_t value = e.m_value;
+        Unk_ScriptObserverArg ctx;
+        ctx.m_value = m->m_allocCtx;
+        sub_0bbb2f0(m->m_nameId, nameId, typeId, value, ctx);
     }
-    Unk_AllocContext ctx;
-    ctx.field_00 = m->m_allocCtx;
-    sub_0bbb670(m->m_nameId, &ctx);
+    Unk_ScriptObserverArg ctx;
+    ctx.m_value = m->m_allocCtx;
+    sub_0bbb670(m->m_nameId, ctx);
     sub_0bbba50(m->m_nameId);
 }
 

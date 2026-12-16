@@ -304,14 +304,18 @@ void Unk_0a38bc0::sub_0a38d60(bool sub, bool type1, float x0, float y0, float x1
     if (sub) {
         if (m_numSub > 9)
             return;
-        r = &m_sub[m_numSub++];
+        // Q14: the counter is bumped after the type/value are chosen, matching the
+        // image's order (index multiply before the increment).
+        r = &m_sub[m_numSub];
         type = 2;
+        m_numSub++;
     } else {
         if (m_numAdd > 19)
             return;
-        r = &m_add[m_numAdd++];
-        type = type1;
         v = type1 ? a : v;
+        r = &m_add[m_numAdd];
+        type = type1;
+        m_numAdd++;
     }
     r->m_type = type;
     r->m_v = v;
@@ -539,9 +543,12 @@ void DameMask::sub_0a39530(float x0, float y0, float x1, float y1, float v)
 // @func 0x00a39640
 U8 sub_0a39640(U8 a, U8 b)
 {
-    if (a + b > 0xff)
-        return 0xff;
-    return a + b;
+    // Q14: the truncated sum is formed first and replaced on overflow; the
+    // early-return form compiles to a cmov instead of the image's branch.
+    U8 r = a + b;
+    if ((U32)a + (U32)b > 0xff)
+        r = 0xff;
+    return r;
 }
 
 // @func 0x00a39660

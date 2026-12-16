@@ -121,7 +121,8 @@ void sub_037cf60(Unk_BitStream* bs, BoundFrame* pFrame)
         typedef const RigidBody* (*Fn388)(Process*);
         const RigidBody* pDefault = Unk_NetVSlot<Fn388>(p, 0x388)(p);
         if (pBodies) {
-            if (index < *(const U32*)(pBodies + 0x10)) {
+            // Q14: count > index (not index < count): the image compares [+0x10] against index.
+            if (*(const U32*)(pBodies + 0x10) > index) {
                 Unk_Binding b((const RigidBody*)(*(const U8* const*)(pBodies + 0x48) + index * 0x120));
                 pFrame->sub_0a7c150(b);
             }

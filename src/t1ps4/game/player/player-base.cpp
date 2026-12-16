@@ -2420,4 +2420,7 @@ static void sub_046efc0()
                 StringToStringId("Character", true));
     __cxa_atexit((void (*)(void*))sub_0bebaa0, g_15dfea8, g_1520448);
 }
-static struct Unk_Init465 { Unk_Init465() { sub_046efc0(); } } s_init465;
+// Q14: internal linkage, so the constructor is inlined into the static initialiser.
+namespace {
+struct Unk_Init465 { Unk_Init465() { sub_046efc0(); } } s_init465;
+}  // namespace

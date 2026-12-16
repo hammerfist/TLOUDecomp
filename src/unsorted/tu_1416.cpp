@@ -367,8 +367,8 @@ bool sub_0c12ec0(void* pWaterMgr)
     Unk_WaterQueryMgr* m = Wq_Mgr(pWaterMgr);
     if (!m->m_34e0)
         return false;
-    const int32_t* pCount = g_waterMgr.m_63c != 0 ? &m->m_sets[1].m_04 : &m->m_sets[0].m_04;
-    return *pCount > 0;
+    int32_t count = g_waterMgr.m_63c != 0 ? m->m_sets[1].m_04 : m->m_sets[0].m_04;
+    return count > 0;
 }
 
 // @func 0x00c12f00
@@ -378,8 +378,8 @@ bool sub_0c12f00(void* pWaterMgr)
     Unk_WaterQueryMgr* m = Wq_Mgr(pWaterMgr);
     if (!m->m_34e0)
         return false;
-    const int32_t* pCount = g_waterMgr.m_63c != 0 ? &m->m_sets[1].m_10 : &m->m_sets[0].m_10;
-    return *pCount > 0;
+    int32_t count = g_waterMgr.m_63c != 0 ? m->m_sets[1].m_10 : m->m_sets[0].m_10;
+    return count > 0;
 }
 
 // @func 0x00c12f40

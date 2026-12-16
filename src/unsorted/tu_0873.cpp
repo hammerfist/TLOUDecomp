@@ -6,34 +6,36 @@
 // Small enum helpers: index-to-name lookups in three string tables and one value table, and two
 // identical range clamps.  Callers include the script natives npc-get-motion-type and
 // npc-using-motion-type? (0x14dcf0, 0x143070), so at least one enum is a motion type [I].
-// The tables are image data (relro / rodata) and are declared, not reproduced.  All names are
-// placeholders.
+// The tables are the compiler's switch lookup tables (see below).  All names are placeholders.
 #include <stddef.h>
 #include <stdint.h>
 
-// Tables read by this TU (not reconstructed).  Sizes from the range checks [V].
-extern const char* const g_14e4550[4];   // sub_0866e80, indexed by value + 1
-extern const char* const g_14e4570[3];   // sub_0866ea0
-extern const char* const g_14e4590[3];   // sub_0866f00
-extern const uint32_t    g_1130100[4];   // sub_0866ee0
+// The four functions are switches: clang 3.8 turns each into a range check and a local lookup
+// table (relro 0x14e4550 / 0x14e4570 / 0x14e4590, rodata 0x1130100); the table at 0x14e4550 holds
+// the default string for value 1, so that value has no case [V].
 
 // @func 0x00866e80
 // Name of a value in -1..2 (table entry value + 1), "<invalid>" otherwise.
 const char* sub_0866e80(int32_t value)
 {
-    const int32_t i = value + 1;
-    if (i >= 0 && i < 4)
-        return g_14e4550[i];
-    return "<invalid>";
+    switch (value) {
+    case -1: return "Unspecified";
+    case 0:  return "Never";
+    case 2:  return "Always";
+    default: return "<invalid>";
+    }
 }
 
 // @func 0x00866ea0
 // Name of a value in 0..2, "<invalid>" otherwise.
 const char* sub_0866ea0(int32_t value)
 {
-    if (value >= 0 && value < 3)
-        return g_14e4570[value];
-    return "<invalid>";
+    switch (value) {
+    case 0:  return "Normal";
+    case 1:  return "High";
+    case 2:  return "Script";
+    default: return "<invalid>";
+    }
 }
 
 // @func 0x00866ec0
@@ -54,16 +56,23 @@ uint32_t sub_0866ed0(uint32_t value)
 // Table value for 0..3, 0 otherwise.
 uint32_t sub_0866ee0(int32_t value)
 {
-    if (value >= 0 && value < 4)
-        return g_1130100[value];
-    return 0;
+    switch (value) {
+    case 0:  return 0;
+    case 1:  return 0;
+    case 2:  return 1;
+    case 3:  return 1;
+    default: return 0;
+    }
 }
 
 // @func 0x00866f00
 // Name of a value in 0..2, "unknown" otherwise.
 const char* sub_0866f00(int32_t value)
 {
-    if (value >= 0 && value < 3)
-        return g_14e4590[value];
-    return "unknown";
+    switch (value) {
+    case 0:  return "walk";
+    case 1:  return "run";
+    case 2:  return "sprint";
+    default: return "unknown";
+    }
 }

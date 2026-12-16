@@ -56,8 +56,9 @@ static inline void RandomSeed(uint32_t *x, uint32_t seed)
 
 static inline uint32_t RandomStep(uint32_t *x)
 {
-    uint64_t sum = (uint64_t)2111111111u * x[3] + (uint64_t)1492 * x[2] +
-                   (uint64_t)1776 * x[1] + (uint64_t)5115 * x[0] + x[4];
+    // Q14: the carry x[4] is written first (the original adds it to the first product).
+    uint64_t sum = (uint64_t)x[4] + (uint64_t)2111111111u * x[3] + (uint64_t)1492 * x[2] +
+                   (uint64_t)1776 * x[1] + (uint64_t)5115 * x[0];
     x[3] = x[2];
     x[2] = x[1];
     x[1] = x[0];

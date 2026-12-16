@@ -830,8 +830,10 @@ void sub_00954f0(void* list) {
 }
 extern U32 g_156f9e4;
 
+// Q14: internal linkage, so the constructor is inlined into the static initialiser.
+namespace {
 // @func 0x00095880 sym=_GLOBAL__sub_I_game_character.cpp
-static struct Unk_Init104 {
+struct Unk_Init104 {
     Unk_Init104() {
         g_156f9e4=0;
         auto reg=[](Unk_TypeRecord& r,const char* name,const char* base,U32 bytes,Unk_TypeCreateFn create) {
@@ -843,3 +845,4 @@ static struct Unk_Init104 {
         reg(g_156fa78,"GameCharacterSnapshot","AiCharacterSnapshot",0x6e0,nullptr);
     }
 } s_init104;
+}  // namespace

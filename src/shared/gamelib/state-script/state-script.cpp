@@ -89,8 +89,10 @@ Unk_SsTrackGroupDef* sub_076ee20(Unk_SsHandlerDef* h)
 void sub_076ee40(const Unk_SsHandlerDef* h, int indent)
 {
     Unk_DumpIndent(indent);
+    // Q14: the inner indent is computed before the group calls (the image keeps it in r15).
+    const int inner = indent + 2;
     sub_0772db0(Unk_SsHandlerGroup(h));
-    sub_0772e80(Unk_SsHandlerGroup(h), indent + 2);
+    sub_0772e80(Unk_SsHandlerGroup(h), inner);
     Unk_DumpIndent(indent);
 }
 
@@ -263,12 +265,11 @@ void sub_076f3c0(StateScript* pScript, const char* unused)
     (void)unused;
     RECON_ASSERT(((const U32*)pScript)[-1] == 0x45c51f9f,
                  "ScriptManager::TypeOf(this) == StringId(0x45c51f9fU)", kStateScriptFile, "StateScript", 0x11a);
-    if ((U16)(pScript->m_stateCount - 1) >= 0x3ff) {
-        RECON_ASSERT_FAIL("m_stateCount > 0 && m_stateCount < 1024", kStateScriptFile, "StateScript", "", 0x11b);
-        if ((U16)pScript->m_stateCount > 0x400) {
-            sub_076f550(pScript, "Whacked out state count in %s\n", "");
-            return;
-        }
+    RECON_ASSERT(pScript->m_stateCount > 0 && pScript->m_stateCount < 1024,
+                 "m_stateCount > 0 && m_stateCount < 1024", kStateScriptFile, "StateScript", 0x11b);
+    if ((U16)pScript->m_stateCount > 0x400) {
+        sub_076f550(pScript, "Whacked out state count in %s\n", "");
+        return;
     }
     for (I64 i = 0; i < pScript->m_stateCount; ++i) {
         Unk_SsStateDef* st = &pScript->m_states[i];
@@ -369,11 +370,13 @@ Unk_SsStateDef* sub_076f640(const StateScript* pScript, int i)
 }
 
 // @func 0x0076f650
+// INFERRED: the loops below index through the int-index accessors sub_076f640 / sub_076ef70
+// with an unsigned counter (the image sign-extends the counter on every access).
 const Unk_SsStateDef* sub_076f650(const StateScript* pScript, StringId32 stateId)
 {
     for (U32 i = 0; i < (U32)(I32)pScript->m_stateCount; ++i)
-        if (pScript->m_states[i].m_stateId == stateId)
-            return &pScript->m_states[i];
+        if (sub_076f640(pScript, i)->m_stateId == stateId)
+            return sub_076f640(pScript, i);
     return NULL;
 }
 
@@ -382,9 +385,9 @@ const Unk_SsStateDef* sub_076f650(const StateScript* pScript, StringId32 stateId
 const Unk_SsHandlerDef* sub_076f690(const StateScript* pScript, const Unk_SsTrackGroupDef* pGroup)
 {
     for (U32 i = 0; i < (U32)(I32)pScript->m_stateCount; ++i) {
-        const Unk_SsStateDef* st = &pScript->m_states[i];
+        const Unk_SsStateDef* st = sub_076f640(pScript, i);
         for (U32 j = 0; j < (U32)st->m_numHandlers; ++j) {
-            const Unk_SsHandlerDef* h = &st->m_handlers[j];
+            const Unk_SsHandlerDef* h = sub_076ef70(st, j);
             sub_0772db0(Unk_SsHandlerGroup(h));
             if (Unk_SsHandlerGroup(h) == pGroup)
                 return h;
@@ -397,7 +400,7 @@ const Unk_SsHandlerDef* sub_076f690(const StateScript* pScript, const Unk_SsTrac
 bool sub_076f750(const StateScript* pScript, StringId32 eventId)
 {
     for (U32 i = 0; i < (U32)(I32)pScript->m_stateCount; ++i) {
-        const Unk_SsStateDef* st = &pScript->m_states[i];
+        const Unk_SsStateDef* st = sub_076f640(pScript, i);
         for (I64 j = 0; j < st->m_numHandlers; ++j)
             if (st->m_handlers[j].m_kind == kSsHandlerEvent && st->m_handlers[j].m_eventId == eventId)
                 return true;

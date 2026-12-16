@@ -28,7 +28,19 @@ void sub_0412640() {}
 
 // @func 0x00412650 sym=_GLOBAL__sub_I_tu_0440.cpp
 // Static initialiser of g_15200c8 (symbol 0x4360c988).
-static struct Unk_Init440 { Unk_Init440() { g_15200c8 = Unk_MakeScriptPointer(0x4360c988); } } s_init440;
+static struct Unk_Init440
+{
+    Unk_Init440()
+    {
+        Unk_ScriptPointer p = Unk_MakeScriptPointer(0x4360c988);
+        // Q14: member-wise copy (four scalar loads/stores, not one block copy) in the
+        // order of the original stores.
+        g_15200c8.m_ptr = p.m_ptr;
+        g_15200c8.m_id = p.m_id;
+        g_15200c8.m_pInfo = p.m_pInfo;
+        g_15200c8.m_loadCount = p.m_loadCount;
+    }
+} s_init440;
 
 // @func 0x004126b0
 U32 sub_04126b0() { return 0; }

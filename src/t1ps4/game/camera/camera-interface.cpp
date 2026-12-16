@@ -502,7 +502,10 @@ static void RegisterCameraControlStickTypes()
                 StringToStringId(kCameraControlStickName, true));
     __cxa_atexit((void (*)(void*))sub_0bebaa0, &g_158a4b0, g_1520448);
 }
-static struct Unk_Init337 { Unk_Init337() { RegisterCameraControlStickTypes(); } } s_init337;
+// Q14: internal linkage, so the constructor is inlined into the static initialiser.
+namespace {
+struct Unk_Init337 { Unk_Init337() { RegisterCameraControlStickTypes(); } } s_init337;
+}  // namespace
 
 Unk_CameraFollowStartInfo g_158a540;   // start info of "kCameraCheat" (.bss 0x158a540)
 Unk_CameraConfig          g_158a5a0("kCameraCheat", kCameraControlStickName, &g_158a540, 0x60,

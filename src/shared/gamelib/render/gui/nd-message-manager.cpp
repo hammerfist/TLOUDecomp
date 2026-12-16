@@ -1477,4 +1477,7 @@ static void RegisterNatives()
     g_1677038.m_buckets = NULL;
     g_1677038.m_pDeadList = NULL;
 }
-static struct Unk_Init856 { Unk_Init856() { RegisterNatives(); } } s_init856;
+// Q14: internal linkage, so the constructor is inlined into the static initialiser.
+namespace {
+struct Unk_Init856 { Unk_Init856() { RegisterNatives(); } } s_init856;
+}  // namespace

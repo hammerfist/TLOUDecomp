@@ -1373,4 +1373,7 @@ static void RegisterTypes()
     RECON_REGISTER_NATIVE(g_16450f8, "array-get-3d", sub_07b6700);
     RECON_REGISTER_NATIVE(g_1645110, "array-set-3d", sub_07b68c0);
 }
-static struct Unk_Init791 { Unk_Init791() { RegisterTypes(); } } s_init791;
+// Q14: internal linkage, so the constructor is inlined into the static initialiser.
+namespace {
+struct Unk_Init791 { Unk_Init791() { RegisterTypes(); } } s_init791;
+}  // namespace

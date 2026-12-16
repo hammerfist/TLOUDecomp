@@ -21,7 +21,7 @@ void* sub_0c81270(uint64_t,const Unk_AllocContext*,uint32_t);
 class Unk_GameHud;
 Character* sub_00431f0(ScriptArgIterator*, int, int, bool);
 Character* sub_0042de0(ScriptArgIterator*, int, int);
-bool sub_08147e0(int);
+int sub_08147e0(int);   // full 32-bit result: callers use eax unextended / cdqe [V 0x3d2340, 0x3d4f05]
 int sub_08147f0(int);
 void sub_0612660(Unk_GameHud*, I32, I32);
 void sub_06126d0(Unk_GameHud*, I32, I32, I32);
@@ -45,9 +45,14 @@ inline void RegisterNative(U32 i, const char* text, Unk_ScriptNativeFn fn)
 {
     sub_0bc3b70(&g_15cb9f8[i], &fn, StringToStringId(text,true));
 }
+// The record is tested before the id is loaded: each test gets its own exit edge in the
+// image (one `xor ebx, ebx` per edge, e.g. 0x3d2068..0x3d2093) [V].
 inline Process* player(Unk_NetPlayerTracker* t)
 {
-    return Unk_ProcessFromHandle(t->field_08,t->field_10);
+    Unk_ProcessHandleRec* pRec = t->field_08;
+    if (!pRec)
+        return nullptr;
+    return Unk_ProcessFromHandle(pRec,t->field_10);
 }
 }
 
@@ -103,7 +108,10 @@ inline bool awaitingSpawn(Unk_NetPlayerTracker* t)
 }
 inline Process* owner(SsInstance* inst)
 {
-    return Unk_ProcessFromHandle(inst->m_pOwnerRec,inst->m_ownerPid);
+    Unk_ProcessHandleRec* pRec = inst->m_pOwnerRec;   // tested before the id is loaded, as player() [V 0x3d3bda]
+    if (!pRec)
+        return nullptr;
+    return Unk_ProcessFromHandle(pRec,inst->m_ownerPid);
 }
 }
 

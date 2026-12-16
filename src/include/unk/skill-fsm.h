@@ -26,7 +26,11 @@ template<class R,class...A> inline R slot(void* p,int offset,A...args) {
 inline Character* chr(Unk_Npc* n) { return Unk_NpcAsCharacter(n); }
 inline Behavior* runner(Unk_Npc* n) { return at<Behavior*>(n,0xf00); }
 inline Behavior* child(Unk_Npc* n) { return runner(n)->m_pChildBehavior; }
-inline bool finished(Behavior* b) { return b && (at<U32>(b,8)&2); }
+inline bool finished(Behavior* b) {
+    if (!b) return false;
+    U32 status=at<U32>(b,8)&3;   // 2-bit status: 2 and 3 are the finished values [V 0x26e524]
+    return status==2 || status==3;
+}
 inline int ticks(Unk_Npc* n) { return at<I32>(at<void*>(n,0xb0),0x10); }
 inline int now() { return ticks((Unk_Npc*)GetContextProcess()); }
 inline void* config(Unk_Npc* n) {
@@ -176,7 +180,14 @@ inline bool inState(Unk_Skill* s,U32 id) {
     return state && at<U32>((void*)state->field_10,0x10)==id;
 }
 inline void notify(Unk_Npc* n,U32 id) {
-    Unk_BoxedValue actor={at<U32>(n,0xa8),0,3},a={},b={},c={};
+    // The boxed values are built field by field: +0x08 is never written, and the actor id
+    // is a 32-bit store to the low word of the value [V 0x272292..0x2722c6].
+    U32 actorId=at<U32>(n,0xa8);
+    Unk_BoxedValue actor,a,b,c;
+    actor.m_type=3;
+    a.m_type=0; b.m_type=0; c.m_type=0;
+    a.m_value=0; b.m_value=0; c.m_value=0;
+    at<U32>(&actor,0)=actorId;
     sub_0777390(&g_1642b90,id,&actor,&a,&b,&c);
 }
 }

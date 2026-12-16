@@ -170,9 +170,18 @@ void sub_04c0aa0(Unk_PlayerStateBase* state, Unk_Event* event)
 // @func 0x0004c0b40
 void sub_04c0b40(Unk_PlayerAnim488* s, Process* owner)
 {
-    s->owner.m_pRec = owner ? owner->m_pHandle : nullptr;
-    s->owner.m_id = owner ? owner->field_8c : 0;
-    s->lastActive = s->changed = 0;
+    // Q14: handle fields chosen into locals and stored once (the original selects the values,
+    // then stores; ?: per field stores in each arm), counters cleared in field order.
+    Unk_ProcessHandleRec* rec = nullptr;
+    U32 id = 0;
+    if (owner) {
+        rec = owner->m_pHandle;
+        id = owner->field_8c;
+    }
+    s->owner.m_pRec = rec;
+    s->owner.m_id = id;
+    s->lastActive = 0;
+    s->changed = 0;
     s->pending = false;
 }
 

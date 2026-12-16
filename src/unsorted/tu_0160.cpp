@@ -46,7 +46,9 @@ U32 sub_012ccc0(Unk_Npc*) { return 0; }
 // @func 0x0012ccd0
 U32 sub_012ccd0(Unk_Npc* n)
 {
-    return sub_0108c90("male-buddy","character",sub_0bee150(slot<U32>(n,0x260))==0x855d0054?"young-tommy":"tommy");
+    if (sub_0bee150(slot<U32>(n,0x260))==0x855d0054)
+        return sub_0108c90("male-buddy","character","young-tommy");
+    return sub_0108c90("male-buddy","character","tommy");
 }
 
 // @func 0x0012cd20

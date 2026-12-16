@@ -3720,8 +3720,10 @@ bool sub_050d120(Unk_PlayerStateBase* self)
         && sub_04b0e60(player, direction, slot<bool>(player, 0x950) ? 1.0f : amount);
 }
 
+// Q14: internal linkage, so the constructor is inlined into the static initialiser.
+namespace {
 // @func 0x0050d450 sym=_GLOBAL__sub_I_t1_player_strafe_state.cpp
-static struct Init520 {
+struct Init520 {
     Init520()
     {
         g_15f3c68 = 0;
@@ -3733,3 +3735,4 @@ static struct Init520 {
         sub_001b9a0(&g_15f3d00, "Player", "Sprint", sub_05006a0, StringToStringId("Sprint", true), 6);
     }
 } init520;
+}  // namespace

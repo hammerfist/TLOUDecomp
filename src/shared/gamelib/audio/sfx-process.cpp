@@ -1043,7 +1043,10 @@ static void RegisterSfxProcessTypes()
     sub_001b9a0(&g_16221c0, kSfxProcessName, "Done", Unk_SfxProcess::Done::StateFactory,
                 StringToStringId("Done", true), 6);
 }
-static struct Unk_Init724 { Unk_Init724() { RegisterSfxProcessTypes(); } } s_init724;
+// Q14: internal linkage, so the constructor is inlined into the static initialiser.
+namespace {
+struct Unk_Init724 { Unk_Init724() { RegisterSfxProcessTypes(); } } s_init724;
+}  // namespace
 
 #include "unk/audio-724.h"
 

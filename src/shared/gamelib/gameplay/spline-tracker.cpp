@@ -1510,4 +1510,7 @@ static void RegisterNatives()
     RECON_REGISTER_NATIVE(g_1645ce0, "set-spline-type", sub_07c8c70);
     RECON_REGISTER_NATIVE(g_1645cf8, "get-closest-spline-index", sub_07c8d90);
 }
-static struct Unk_Init806 { Unk_Init806() { RegisterNatives(); } } s_init806;
+// Q14: internal linkage, so the constructor is inlined into the static initialiser.
+namespace {
+struct Unk_Init806 { Unk_Init806() { RegisterNatives(); } } s_init806;
+}  // namespace

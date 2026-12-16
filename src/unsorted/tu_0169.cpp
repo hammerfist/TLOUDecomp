@@ -40,11 +40,13 @@ U32 sub_013a510(Unk_Npc*) { return 0x10be378c; }
 // @func 0x0013a520
 U32 sub_013a520(Unk_Npc* n)
 {
-    return sub_0108c90("male-buddy","character",g_1645f10.sub_07ce550(at<U8>(n,0x178),sub_0062a50())?"david-boss":"david");
+    if (g_1645f10.sub_07ce550(at<U8>(n,0x178),sub_0062a50()))
+        return sub_0108c90("male-buddy","character","david-boss");
+    return sub_0108c90("male-buddy","character","david");
 }
 
 // @func 0x0013a570
-U32 sub_013a570(Unk_Npc*) { return 0x1; }
+bool sub_013a570(Unk_Npc*) { return true; }   // 8-bit return (mov al, 1) [V]
 
 // @func 0x0013a580
 void sub_013a580()

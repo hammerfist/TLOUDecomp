@@ -634,8 +634,10 @@ void RailVehicle::Active::Update()
 U64 g_1600ec8;
 Unk_ScriptNativeRecord g_1600f98,g_1600fb0,g_1600fc8,g_1600fe0,g_1600ff8;
 
+// Q14: internal linkage, so the constructor is inlined into the static initialiser.
+namespace {
 // @func 0x0065e4c0 sym=_GLOBAL__sub_I_rail_vehicle.cpp
-static struct Unk_Init638 {
+struct Unk_Init638 {
     Unk_Init638() {
         static const char name[]="RailVehicle";
         g_1600ec8=0;
@@ -650,6 +652,7 @@ static struct Unk_Init638 {
         RECON_REGISTER_NATIVE(g_1600ff8,"rail-use-fixed-apref-in-igc",sub_065e340);
     }
 } s_init638;
+}  // namespace
 
 #include <stdio.h>
 #include "unk/startup.h"

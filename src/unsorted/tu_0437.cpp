@@ -68,6 +68,10 @@ const char* sub_0411d60(Unk_14b27e0* p)
 // slot +0x28.  UNRESOLVED: roles of slot +0x28 and of the last argument.
 void sub_0411d70(Unk_14b27e0* p, Process* pObj)
 {
+    // Q14: the slot is fetched before the handle is built, as in the original (the load of
+    // slot +0x28 precedes the NULL test of pObj).
+    void (*pfn)(Unk_14b27e0*, Unk_ProcessHandleRec*, U32, U32) =
+        (void (*)(Unk_14b27e0*, Unk_ProcessHandleRec*, U32, U32))p->vtable[0x28 / 8];
     Unk_ProcessHandleRec* pRec = NULL;
     U32 id = 0;
     if (pObj)
@@ -75,5 +79,5 @@ void sub_0411d70(Unk_14b27e0* p, Process* pObj)
         pRec = pObj->m_pHandle;
         id = pObj->field_8c;
     }
-    ((void (*)(Unk_14b27e0*, Unk_ProcessHandleRec*, U32, U32))p->vtable[0x28 / 8])(p, pRec, id, 0);
+    pfn(p, pRec, id, 0);
 }

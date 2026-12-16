@@ -424,4 +424,7 @@ static void RegisterTypes()
                 StringToStringId("ProcessSnapshot", true));
     __cxa_atexit((void (*)(void*))sub_0bebaa0, &g_1645e80, g_1520448);
 }
-static struct Unk_Init0809 { Unk_Init0809() { RegisterTypes(); } } s_init0809;
+// Q14: internal linkage, so the constructor is inlined into the static initialiser.
+namespace {
+struct Unk_Init0809 { Unk_Init0809() { RegisterTypes(); } } s_init0809;
+}  // namespace

@@ -40,11 +40,12 @@ void sub_09d4650(Unk_EffTag* p,uint32_t id,const char* text)
     p->id=id;
     uint32_t n=strlen(text);
     if (!n) { p->value.u=0; return; }
+    const char* last=text+n;   // Q14: end pointer formed before the strtol call, as in the original
     char* end=nullptr;
     long integer=strtol(text,&end,10);
-    if (end==text+n) { p->value.i=integer; return; }
+    if (end==last) { p->value.i=integer; return; }
     double real=strtod(text,&end);
-    if (end==text+n) p->value.f=float(real);
+    if (end==last) p->value.f=float(real);
     else p->value.u=StringToStringId(text,true);
 }
 

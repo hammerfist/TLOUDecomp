@@ -1406,4 +1406,7 @@ static void registerManager()
     sub_0beb8e0(&g_1637b50,(void*)snap,sid,CameraManagerSnapshot_TypeFactory,0x80,StringToStringId("ProcessSnapshot",true));
     __cxa_atexit((void(*)(void*))sub_0bebaa0,&g_1637b50,g_1520448);
 }
-static struct InitManager { InitManager() { registerManager(); } } s_initManager;
+// Q14: internal linkage, so the constructor is inlined into the static initialiser.
+namespace {
+struct InitManager { InitManager() { registerManager(); } } s_initManager;
+}  // namespace

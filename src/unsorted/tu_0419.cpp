@@ -34,9 +34,10 @@ I32 sub_03e3260(void*, I32 value)
     const auto* table = sub_03e31d0();
     if (!table)
         return 0;
-    for (int i=0; i<table->count-1; ++i)
+    // The index is 64-bit in the image (inc rdx; cmp rdx, count-1 sign-extended).
+    for (I64 i=0; i<table->count-1; ++i)
         if (table->values[i] <= value && table->values[i+1] > value)
-            return i;
+            return (I32)i;
     return table->count-1;
 }
 
@@ -46,11 +47,11 @@ I32 sub_03e32c0(void*, I32 index)
     const auto* table = sub_03e31d0();
     if (!table)
         return 0;
-    if (index < 0)
-        index = 0;
-    if (index >= table->count)
-        index = table->count-1;
-    return table->values[index];
+    // Q14: clamp as max-then-min with the upper bound computed first (an inlined
+    // clamp helper in the original, probably); the if-form folds count-1 into the compare.
+    I32 last = table->count-1;
+    I32 clamped = index > 0 ? index : 0;
+    return table->values[clamped < last ? clamped : last];
 }
 
 // @func 0x003e3300

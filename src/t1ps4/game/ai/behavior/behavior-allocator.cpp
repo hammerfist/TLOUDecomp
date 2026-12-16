@@ -37,8 +37,9 @@ public:
     U32 m_isOpen : 1;           //        bit 31 [V][N]
 };
 
-// The heap lent to behaviours while the allocator is open (reached through its address).
-extern AllocatorHeap g_1576e40;
+// The heap lent to behaviours while the allocator is open.  Internal: every reference in the
+// image comes from this TU, and Close reaches it rip-relative (lea, no GOT) [V 0x110ecb].
+static AllocatorHeap g_1576e40;
 
 // @func 0x00110d40 sym=_ZN17BehaviorAllocatorC2Ej
 // BehaviorAllocator (string-evidence, assert 'capacityBytes != 0' line 0x14).  Caller sub_00969d0.
@@ -105,8 +106,6 @@ void BehaviorAllocator::FreeToMarker(U32 marker)
 void sub_0110fb0()
 {
 }
-
-AllocatorHeap g_1576e40;
 
 // @func 0x00110fc0 sym=_GLOBAL__sub_I_behavior_allocator.cpp
 // Static initialiser: AllocatorHeap(NULL) for g_1576e40, destructor registered with atexit.

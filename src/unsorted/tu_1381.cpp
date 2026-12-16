@@ -28,8 +28,9 @@ typedef uint32_t (*Unk_StringIdHashFn)(uint32_t seed, const char *str, bool flag
 
 uint32_t sub_0be8620(uint32_t seed, const char *str, bool flag);
 
-// 0x153bb28 (.data), statically initialised to sub_0be8620.
-Unk_StringIdHashFn g_153bb28 = sub_0be8620;
+// 0x153bb28 (.data), statically initialised to sub_0be8620.  Internal: every reference
+// in the image comes from this TU, and the accesses are direct rip-relative.
+static Unk_StringIdHashFn g_153bb28 = sub_0be8620;
 
 // 0x1a89610 / 0x1a89620 (.bss).  g_1a89610 is written with seq_cst exchanges (an
 // atomic pointer); both are cleared by the static initialiser.  Role UNRESOLVED.
@@ -181,21 +182,22 @@ bool sub_0be8700(uint32_t id, uint32_t *list)
 // overflows and the signed remainder is negative).
 uint32_t sub_0be8750(uint32_t seed, int value, bool flag)
 {
-    char text[16];        // INFERRED size (frame slot rbp-0x50)
     char digits[32];      // INFERRED size (frame slot rbp-0x40)
+    char text[16];        // INFERRED size (frame slot rbp-0x50)
     char *out = text;
     if (value < 0) {
-        *out++ = '-';
         value = -value;
+        *out++ = '-';
     }
-    int n = 0;
+    uint32_t n = 0;
     do {
         digits[n++] = (char)('0' + value % 10);
         value /= 10;
     } while (value != 0);
-    for (int i = n; i > 0; --i)
-        out[n - i] = digits[i - 1];
-    out[n] = 0;
+    do {
+        *out++ = digits[--n];
+    } while (n != 0);
+    *out = 0;
     return g_153bb28(seed, text, flag);
 }
 

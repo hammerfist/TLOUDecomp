@@ -443,4 +443,7 @@ static void RegisterTypes()
     sub_0bebcd0(&g_1646168, alias, StringToStringId(kName, true), 0);
     __cxa_atexit((void (*)(void*))sub_0bebdf0, &g_1646168, g_1520448);
 }
-static struct Unk_Init816 { Unk_Init816() { RegisterTypes(); } } s_init816;
+// Q14: internal linkage, so the constructor is inlined into the static initialiser.
+namespace {
+struct Unk_Init816 { Unk_Init816() { RegisterTypes(); } } s_init816;
+}  // namespace

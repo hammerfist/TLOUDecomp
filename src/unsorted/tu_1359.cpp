@@ -634,10 +634,11 @@ Unk_T1359Vec sub_0baa6a0(const float* pPixel, const Unk_T1359Vec& q)
 {
     const Unk_T1359F4 dir = T1359_RayDir((const Unk_T1359View*)sub_0aa82a0(0), pPixel);
     const Unk_T1359View* pView = (const Unk_T1359View*)sub_0aa82a0(0);
+    // Q14: q is read before the position; the image loads [q] before view +0x230.
+    const Unk_T1359F4 qv = T1359_Load(q.m_v);
     const Unk_T1359F4 pos = T1359_Load(pView->m_230);
-    const Unk_T1359F4 d = (T1359_Load(q.m_v) - pos) * T1359_Load(pView->m_220);
-    const float depth = d[2] + (d[0] + d[1]);
-    const Unk_T1359F4 r = pos + T1359_Splat(depth) * dir;
+    const Unk_T1359F4 depth = UnkV_Dot3(qv - pos, T1359_Load(pView->m_220));
+    const Unk_T1359F4 r = pos + depth * dir;
     Unk_T1359Vec out;
     memcpy(out.m_v, &r, sizeof(out.m_v));
     return out;

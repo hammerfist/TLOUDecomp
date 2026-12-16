@@ -693,7 +693,10 @@ static void RegisterTypes()
     sub_001b9a0(&g_163a4a8, kName, "Active", NdCutsceneController::Active::StateFactory,
                 StringToStringId("Active", true), 6);
 }
-static struct Unk_Init749 { Unk_Init749() { RegisterTypes(); } } s_init749;
+// Q14: internal linkage, so the constructor is inlined into the static initialiser.
+namespace {
+struct Unk_Init749 { Unk_Init749() { RegisterTypes(); } } s_init749;
+}  // namespace
 
 #include "unk/gl-749.h"
 template<typename T> static T& at(const void* p, int off)

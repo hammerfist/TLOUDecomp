@@ -17,7 +17,9 @@ template<class R,class... A> inline R slot(void* p,int n,A... args) {
 }
 inline Unk_CastJob* job(void* p,int n) { return (Unk_CastJob*)((U8*)p+n); }
 inline void relocate(void*& ptr,I64 delta,uintptr_t lo,uintptr_t hi) {
-    if (ptr && (uintptr_t)ptr>=lo && (uintptr_t)ptr<hi) ptr=(U8*)ptr+delta;
+    // Order hi, lo, NULL with pointer compares, as the original tests it [V 0x666b30].
+    char* q=(char*)ptr;
+    if (q<(char*)hi && q>=(char*)lo && q) ptr=q+delta;
 }
 inline __m128 forward(__m128 q) {
     auto x=UnkV_Splat0(q),y=UnkV_Splat1(q),z=UnkV_Splat2(q),w=UnkV_Splat3(q);

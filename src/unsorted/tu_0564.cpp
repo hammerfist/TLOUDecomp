@@ -19,10 +19,7 @@ Unk_14bf908::Unk_14bf908(int32_t kind, const char* name)
 
 // @func 0x0057ed70 sym=_ZN11Unk_14bf908C2EiiPKc
 Unk_14bf908::Unk_14bf908(int32_t kind, int32_t flags, const char* name)
-    : Unk_PlayerJump(kind, name), choice(NULL)
-{
-    m_0c = flags;
-}
+    : Unk_PlayerJump(kind, flags, name), choice(NULL) {}
 
 // @func 0x0057eda0
 void Unk_14bf908::vf_10(intptr_t delta, uintptr_t lo, uintptr_t hi)

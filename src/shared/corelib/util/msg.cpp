@@ -22,6 +22,11 @@
 
 #include "unk/msg.h"
 
+// TU-owned (.bss): no other TU accesses these, and every access here is rip-relative.
+static Unk_MsgOutput *g_1b76540[27];        // registered output per channel
+static Unk_MsgOutput *g_1b76620[27];        // active output per channel
+static uint32_t (*g_1b766f8)(uint32_t);     // optional channel-remap hook
+
 static const char kThisFile[] =
     "c:/perforce/discbot02/t1ps4final-1.11/shared/src/corelib/util/msg.cpp";
 
@@ -326,12 +331,10 @@ void sub_0c84f60(uint32_t channel, int32_t depth)
     char buf[0x200];
     int32_t n = depth * 2;
     int32_t len = n < 0x200 ? n : 0x1ff;
-    char *end = buf;
-    if (len > 0) {
-        memset(buf, ' ', (size_t)(uint32_t)(len - 1) + 1);
-        end = buf + len;
-    }
-    *end = 0;
+    int32_t i;
+    for (i = 0; i < len; i++)   // the image's memset call is this loop, recognised by the compiler
+        buf[i] = ' ';
+    buf[i] = 0;
     sub_0c84c70(channel, buf);
 }
 

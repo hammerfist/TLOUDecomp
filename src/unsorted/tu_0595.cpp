@@ -48,8 +48,17 @@ static inline Handle handle(Process* o)
 }
 static inline Process* resolve(Sync* p, int off)
 {
-    Handle& h = at<Handle>(p, off);
-    return Unk_ProcessFromHandle(h.m_pRec, h.m_id);
+    // The handle is read in memory: the id only after the record test (0x5f8ade).
+    const Handle& h = at<Handle>(p, off);
+    if (h.m_pRec == nullptr || h.m_id == 0) return nullptr;
+    Process* o = h.m_pRec->m_pProcess;
+    if (o == nullptr || o->field_8c != h.m_id) return nullptr;
+    if (g_177157b | g_177157c) CheckProcessAccessConflict(o);
+    if (g_177157d) RecordProcessAccess(o, "", 0, "");
+    __builtin_ia32_lfence();
+    o->field_46 = 1;
+    __builtin_ia32_sfence();
+    return o;
 }
 static inline Process* player(Sync* p) { return resolve(p, 0x3e8); }
 static inline Process* other(Sync* p) { return resolve(p, 0x3f8); }
@@ -66,14 +75,14 @@ static inline void enqueue(Process* p)
 {
     auto& lock = at<uint64_t>(g_172ad80, 0x2a30);
     uint64_t tries = 1;
-    while (__atomic_load_n(&lock, __ATOMIC_RELAXED) || !__sync_bool_compare_and_swap(&lock, 0, ~0ull)) {
+    while (lock != 0 || !__sync_bool_compare_and_swap(&lock, 0, ~0ull)) {
         if (tries >= 10001) sub_0c823f0(1);
         _mm_pause();
         ++tries;
     }
     _mm_lfence();
     uint32_t index = at<uint32_t>(g_172ad80, 0x2a0c)++;
-    auto& entry = at<Handle>(g_172ad80, 0x2018 + 0x50 * index);
+    auto& entry = at<Handle>(g_172ad80, 0x2018 + 0x50 * (size_t)index);
     entry.m_pRec = p ? p->m_pHandle : nullptr;
     entry.m_id = p ? p->field_8c : 0;
     _mm_sfence();
@@ -385,9 +394,10 @@ void sub_05f9150(Sync* p)
 }
 
 // @func 0x005f9110
-void sub_05f9110(Sync* p, uint64_t step, uint32_t bucket)
+// step is 32-bit: kept in ebx and passed on zero-extended (mov esi, ebx at 0x5f9138).
+void sub_05f9110(Sync* p, uint32_t step, uint32_t bucket)
 {
-    if ((uint32_t)step == 4 && bucket == 1) sub_05f9150(p);
+    if (step == 4 && bucket == 1) sub_05f9150(p);
     sub_057de20(p, step, bucket);
 }
 

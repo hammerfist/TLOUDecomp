@@ -63,12 +63,12 @@ enum {
 
 // .bss of this TU (0x173f640 .. 0x1742fa0).
 Unk_SndContextReleaseFn g_173f640;            // release function while initialised
-int64_t                 g_173f650;            // UNRESOLVED role; zeroed atomically at start-up
-uint64_t                g_173f660;            // UNRESOLVED role; zeroed at start-up
-Unk_Mutex               g_173f670;            // "Sound Stream Context Mutex"
+static int64_t                 g_173f650;            // UNRESOLVED role; zeroed atomically at start-up
+static uint64_t                g_173f660;            // UNRESOLVED role; zeroed at start-up
+static Unk_Mutex               g_173f670;            // "Sound Stream Context Mutex"
 Unk_SndStreamContext    g_173f690[kNumContexts];
-bool                    g_173fe10;            // context pool initialised
-bool                    g_173fe11;            // file callbacks registered
+static bool                    g_173fe10;            // context pool initialised
+static bool                    g_173fe11;            // file callbacks registered
 Unk_SndBitstream        g_173fe20[kNumBitstreams];
 
 // Priority mapping used by every callback: Scream priority 3 or 5 -> 2, else 1.

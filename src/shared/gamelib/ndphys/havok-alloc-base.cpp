@@ -38,7 +38,7 @@ struct Unk_937Heap {
 struct Unk_937Adapter {
     void** vtable;
     uint32_t context;
-    uint32_t pad_0c;
+    uint32_t field_0c;   // +0x0c cleared by sub_0917160 [V]
     Unk_SpinLock lock;
 };
 static_assert(sizeof(Unk_937Heap) == 0x40, "game heap");
@@ -135,8 +135,8 @@ static inline void* SystemMalloc(uint32_t size, int32_t alignment)
         uint32_t full = size + 12;
         uint32_t pages = full / 0x2080 + (full % 0x2080 != 0);
         size = pages * 0x2080 - 12;
-        if (alignment < 128)
-            alignment = 128;
+        // Q14: written as a max (cmp 0x7f; cmovle), same result as "if (alignment < 128)".
+        alignment = alignment > 128 ? alignment : 128;
     }
     Unk_AllocContext context = {Context()};
     void* p = sub_0c813a0(size, &context, alignment);
@@ -182,8 +182,11 @@ static inline void InitHeap(Unk_937Heap* heap, bool buckets)
         Unk_AllocContext c = {0x1e};
         heap->m_buckets = static_cast<Unk_SmallocAllocator*>(sub_0c812c0(0x2000, &c, 4));
         RECON_ASSERT(heap->m_buckets, "m_buckets", MEM_FILE, "HavokHeapAllocator", 0x4f4);
-        for (uint32_t i = 0; i < 512; ++i)
-            sub_0986300(&heap->m_buckets[i], (8192 / (i + 1)) & 0x3ff0, 8192, 128);
+        for (uint32_t i = 0; i < 512; ++i) {
+            // Q14: element size computed before the bucket address (load order).
+            uint32_t elemBytes = (8192 / (i + 1)) & ~15u;
+            sub_0986300(&heap->m_buckets[i], elemBytes, 8192, 128);
+        }
     }
 }
 
@@ -194,7 +197,8 @@ void HavokAllocInitFirstTime()
     Unk_AllocContext c = {0x1e};
     Unk_937Heap* heap = static_cast<Unk_937Heap*>(sub_0c812c0(0x40, &c, 16));
     InitHeap(heap, true);
-    Heap() = OtherHeap() = reinterpret_cast<Unk_HkHeapAllocator*>(heap);
+    Heap() = reinterpret_cast<Unk_HkHeapAllocator*>(heap);
+    OtherHeap() = reinterpret_cast<Unk_HkHeapAllocator*>(heap);
 
     RECON_ASSERT(!System(), "!mem.m_pSystem", MEM_FILE, "HavokAllocInitFirstTime", 0x193);
     Unk_AllocContext sys = {0x1e};
@@ -216,7 +220,7 @@ static void HavokInitMainThread(uint64_t)
 }
 
 // @func 0x009152b0
-void HavokInitWorkerThread(uint64_t worker)
+static void HavokInitWorkerThread(uint64_t worker)
 {
     tls_m008 = uint32_t(worker);
     Unk_HkMemoryRouter* router = &HavokField<Unk_HkMemoryRouter>(0xe8 + uint32_t(worker-1) * size_t(0x80));
@@ -258,15 +262,25 @@ static inline void* AllocateBuffer(uint32_t size)
     return sub_0c812c0(size, &c, 16);
 }
 
+// File-local overlay: the four pointers sub_0e262e0 writes (+0x00..+0x18) and
+// sub_0e26320 copies into the system. An 8-aligned record (frame slot at
+// 0x915c60), not a 16-aligned array.
+struct Unk_937SystemSettings {
+    void* field_00;
+    Unk_HkHeapAllocator* field_08;
+    Unk_HkHeapAllocator* field_10;
+    void* field_18;
+};
+
 static inline Unk_HkMemoryRouter* InitSystem(void* system)
 {
     sub_0e26100(system);
     memset(&Field<uint8_t>(system, 0x4f8), 0, 0x44);
     void* solver = &Field<uint8_t>(system, 0x90);
     sub_0e258a0(solver, HavokField<void*>(0x3a0), HavokField<uint32_t>(0x398) << 10);
-    uint64_t settings[4];
-    sub_0e262e0(settings, Field<void*>(system, 0x4f8), Heap(), OtherHeap(), solver);
-    sub_0e26320(system, settings);
+    Unk_937SystemSettings settings;
+    sub_0e262e0(&settings, Field<void*>(system, 0x4f8), Heap(), OtherHeap(), solver);
+    sub_0e26320(system, &settings);
     uint64_t frame;
     sub_0e260f0(&frame, 0);
     typedef Unk_HkMemoryRouter* (*Init)(void*, const void*, uint32_t);
@@ -441,9 +455,10 @@ void sub_0915e20()
     if (Context() != 0x1d)
         return;
     uint32_t threshold = Limit(HavokField<float>(0x5c));
+    uint32_t warning = threshold - 0x4b000;
     uint32_t used = Allocated(Allocator(0x1d));
     Unk_Havok& h = g_16982c0;
-    h.field_58 = used > threshold - 0x4b000 ? h.field_58 + 1 : 0;
+    h.field_58 = used > warning ? h.field_58 + 1 : 0;
     if (used > threshold) {
         if (!sub_08e2a40(&h))
             ++h.field_54;
@@ -453,13 +468,13 @@ void sub_0915e20()
 }
 
 // @func 0x00915eb0
-void HavokDoneMainThread(uint64_t)
+static void HavokDoneMainThread(uint64_t)
 {
     sub_0e2bc80();
 }
 
 // @func 0x00915ec0
-void HavokDoneWorkerThread(uint64_t)
+static void HavokDoneWorkerThread(uint64_t)
 {
     Unk_HkMemoryRouter* router = tls_m018;
     sub_0e2bc30();
@@ -575,8 +590,11 @@ void sub_09164c0(void* system, Unk_HkMemoryRouter* router, const char*, uint32_t
 {
     if (flags & 1) {
         router->field_50 = NULL;
-        router->m_pHeap = Field<Unk_HkHeapAllocator*>(system, 0x4e0);
-        router->field_60 = Field<Unk_HkHeapAllocator*>(system, 0x4e8);
+        // Both allocators are read before either is stored (one 16-byte copy).
+        Unk_HkHeapAllocator* heap = Field<Unk_HkHeapAllocator*>(system, 0x4e0);
+        Unk_HkHeapAllocator* debug = Field<Unk_HkHeapAllocator*>(system, 0x4e8);
+        router->m_pHeap = heap;
+        router->field_60 = debug;
         router->field_68 = NULL;
     }
     if (flags & 2) {
@@ -586,7 +604,11 @@ void sub_09164c0(void* system, Unk_HkMemoryRouter* router, const char*, uint32_t
         sub_0e24f30(router, a, a, a);
         router->field_50 = router;
         void* solver = Field<void*>(system, 0x4f0);
-        router->field_68 = solver ? solver : &Field<uint8_t>(system, 0x90);
+        // Two stores on separate branches, as in the original.
+        if (solver)
+            router->field_68 = solver;
+        else
+            router->field_68 = &Field<uint8_t>(system, 0x90);
     }
 }
 
@@ -677,9 +699,11 @@ void* sub_0916790(Unk_937Heap* heap, uint32_t size)
         ++word;
     } while (word < pool->field_0c);
     uint32_t index = 64 * word + (bits ? __builtin_clzll(bits) : 64);
-    pool->field_38[index >> 6] &= ~(uint64_t(1) << (63 - (index & 63)));
+    uint64_t& used = pool->field_38[index >> 6];
+    used &= ~(0x8000000000000000ull >> (index & 63));
     uint8_t* p = pool->field_18 + index * stride;
-    // The aligned case does the same iteration but has no prefetch.
+    // The aligned case does the same iteration but has no prefetch (the
+    // original has the test unswitched into two loops).
     for (uint32_t off = 0; off < pool->field_14; off += 128) {
         if (stride & 127)
             __builtin_prefetch(p + off);
@@ -704,13 +728,13 @@ void sub_09168c0(Unk_SmallocAllocator* bucket, void* p, uint32_t)
     Unk_SmallocPool** link = &bucket->m_pHead;
     while (*link) {
         Unk_SmallocPool* pool = *link;
-        // The subtraction uses only the low 32 bits of each address.
-        uint32_t offset = uint32_t(uintptr_t(p)) - uint32_t(uintptr_t(pool->field_18));
+        // The pointer difference is truncated to 32 bits.
+        uint32_t offset = uint32_t(static_cast<uint8_t*>(p) - pool->field_18);
         uint32_t index = offset / stride;
         if (index < capacity) {
             RECON_ASSERT(index * stride == offset, "elemNum * elemBytes == blockOffset", SMALL_HEADER, "Free", 0x144);
             uint64_t& word = pool->field_38[index >> 6];
-            uint64_t bit = uint64_t(1) << (63 - (index & 63));
+            uint64_t bit = 0x8000000000000000ull >> (index & 63);
             RECON_ASSERT(!(word & bit), "IsUsed(elemNum)", SMALL_HEADER, "Free", 0x145);
             word |= bit;
             if (--pool->field_08 == 0) {
@@ -814,8 +838,10 @@ void sub_0917060(Unk_937Adapter* self, const Unk_AllocContext* ctx)
 
 static inline void* AdapterAlloc(Unk_937Adapter* self, int32_t size)
 {
+    // Q14: the clamped size is computed before the context copy (register order).
+    uint64_t bytes = size < 0 ? uint64_t(-1) : uint64_t(size);
     Unk_AllocContext ctx = {self->context};
-    void* p = sub_0c813a0(size < 0 ? uint64_t(-1) : uint64_t(size), &ctx, 16);
+    void* p = sub_0c813a0(bytes, &ctx, 16);
     RECON_ASSERT(p, "false", ALLOC_HEADER, "blockAllocInner", 0x1ab);
     return p;
 }
@@ -844,7 +870,8 @@ void sub_0917150(void*) {}
 void sub_0917160(Unk_937Adapter* self)
 {
     self->vtable = vt_14e7fc0 + 2;
-    memset(&self->context, 0, 8);
+    self->context = 0;
+    self->field_0c = 0;
 }
 
 // @func 0x00917180
@@ -957,7 +984,8 @@ int32_t HavokGetTopAllocationSource()
     int32_t& index = HavokField<int32_t>(0xa4);
     if (index < 0)
         return 7;
-    RECON_ASSERT(index < 4, "mem.m_iAllocSource < HavokMem::kMaxAllocSourceStack",
+    // The bound is unsigned (jb after the sign test), as an unsigned constant would make it.
+    RECON_ASSERT(index < 4u, "mem.m_iAllocSource < HavokMem::kMaxAllocSourceStack",
                  MEM_FILE, "HavokGetTopAllocationSource", 0x6e8);
     return HavokField<int32_t>(0xa8 + ptrdiff_t(index) * 4);
 }
@@ -998,9 +1026,9 @@ uint32_t sub_09177b0()
 }
 
 // @func 0x00917800
-uint8_t sub_0917800()
+bool sub_0917800()
 {
-    return HavokField<uint8_t>(0x3e5);
+    return HavokField<bool>(0x3e5);
 }
 
 // Game allocator adapters, virtual slots 0, 1, 9, 10 and 11.
@@ -1103,6 +1131,10 @@ void sub_0917a00(const char* message, void*)
         sub_0c84c70(0x16, "Rigid Body Owner: %s\n", owner);
     sub_0c84c70(0x16, "\x1b[0;30;47m");
 }
+
+// Job-name records of the four thread jobs (.bss 0x16ce968..0x16ce9c8); only
+// sub_0917a70 references them (lea_bss xrefs).
+static Unk_JobNameRecord g_16ce968, g_16ce980, g_16ce998, g_16ce9b0;
 
 // @func 0x00917a70
 void sub_0917a70()

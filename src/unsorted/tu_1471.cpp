@@ -6,23 +6,21 @@
 #include <stdint.h>
 
 #include "unk/nd-tu-statics.h"
+#include "unk/simd-vec.h"
 
-// File-local overlays.  [V 0xc64810]  Copies are unaligned 16-byte moves: plain 4-float values.
-struct Unk_c64810_Vec
-{
-    float v[4];
-};
+// File-local overlays.  [V 0xc64810]  The halves are vector values: the second is held in a
+// register across the branch and the first is the branch's result, not reloaded.
 struct Unk_c64810_Pair
 {
-    Unk_c64810_Vec m_a;   // +0x00
-    Unk_c64810_Vec m_b;   // +0x10
+    Unk_Vec4 m_a;   // +0x00
+    Unk_Vec4 m_b;   // +0x10
 };
 struct Unk_c64810_Obj
 {
     uint8_t  pad_000[0x239];
     bool     field_239;     // +0x239 [V] selects the override below
     uint8_t  pad_23a[0x35b0 - 0x23a];
-    Unk_c64810_Vec field_35b0;    // +0x35b0 [V]
+    Unk_Vec4 field_35b0;    // +0x35b0 [V]
 };
 
 // @func 0x00c64630 sym=_ZL11sub_0c64630PcmPKcz
@@ -33,13 +31,13 @@ ND_TU_STATIC_HELPERS(sub_0c64630, sub_0c646f0)
 // When the flag is set, overwrites pIn->m_a with the object's vector first; returns a copy of *pIn.
 Unk_c64810_Pair sub_0c64810(const Unk_c64810_Obj* pObj, Unk_c64810_Pair* pIn)
 {
-    Unk_c64810_Pair r;
-    r.m_b = pIn->m_b;
+    Unk_Vec4 b = pIn->m_b;
     if (pObj->field_239)
         pIn->m_a = pObj->field_35b0;
+    Unk_c64810_Pair r;
     r.m_a = pIn->m_a;
-    return r;   // INFERRED form: the image keeps both halves in registers and stores r.m_b last
-
+    r.m_b = b;
+    return r;
 }
 
 // @func 0x00c64840

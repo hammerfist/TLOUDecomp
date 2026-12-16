@@ -32,7 +32,7 @@ public:
 // Vtable 0x149aa10
 class Unk_149aa10 : public Unk_SkillState {
 public:
-    Unk_149aa10(const Unk_SkillStateDesc* d) : Unk_SkillState(d) {}
+    Unk_149aa10(const Unk_SkillStateDesc* d) { m_pDesc = d; }
     ~Unk_149aa10() override;
     void OnEnter() override;
     void OnExit() override {}
@@ -42,7 +42,7 @@ public:
 // Vtable 0x149aa58
 class Unk_149aa58 : public Unk_SkillState {
 public:
-    Unk_149aa58(const Unk_SkillStateDesc* d) : Unk_SkillState(d) {}
+    Unk_149aa58(const Unk_SkillStateDesc* d) { m_pDesc = d; }
     ~Unk_149aa58() override;
     void OnEnter() override;
     void OnExit() override;
@@ -52,7 +52,7 @@ public:
 // Vtable 0x149aaa0
 class Unk_149aaa0 : public Unk_SkillState {
 public:
-    Unk_149aaa0(const Unk_SkillStateDesc* d) : Unk_SkillState(d) {}
+    Unk_149aaa0(const Unk_SkillStateDesc* d) { m_pDesc = d; }
     ~Unk_149aaa0() override;
     void OnEnter() override;
     void OnExit() override;
@@ -62,7 +62,7 @@ public:
 // Vtable 0x149aae8
 class Unk_149aae8 : public Unk_SkillState {
 public:
-    Unk_149aae8(const Unk_SkillStateDesc* d) : Unk_SkillState(d) {}
+    Unk_149aae8(const Unk_SkillStateDesc* d) { m_pDesc = d; }
     ~Unk_149aae8() override;
     void OnEnter() override;
     void OnExit() override;
@@ -72,7 +72,7 @@ public:
 // Vtable 0x149ab30
 class Unk_149ab30 : public Unk_SkillState {
 public:
-    Unk_149ab30(const Unk_SkillStateDesc* d) : Unk_SkillState(d) {}
+    Unk_149ab30(const Unk_SkillStateDesc* d) { m_pDesc = d; }
     ~Unk_149ab30() override;
     void OnEnter() override;
     void OnExit() override;
@@ -182,8 +182,9 @@ float InfectedSleepSkill::sub_0271940(void*,U32 key)
 void InfectedSleepSkill::sub_02719b0(Unk_AiEntity* e)
 {
     if (e) {
+        auto owner=chr(m_pOwner);
         at<U32>(e,0x1fc)|=0x80000;
-        sub_0132e00(0xa202f18e,chr(m_pOwner),0xbe67ae82);
+        sub_0132e00(0xa202f18e,owner,0xbe67ae82);
     }
 }
 
@@ -241,7 +242,8 @@ bool Unk_149aa10::Eval()
     if (e) {
         I32 age=ticks(GetNpc())-field_18;
         int result=sub_0137760(n,e,&age);
-        s->flags=(s->flags&~2)|(result==2?2:0);
+        // Q14: the new bit is the left operand (flags loaded after the compare).
+        s->flags=(result==2?2:0)|(s->flags&~2);
         if (result!=1) transition(s,g_1588380);
     }
     return true;
@@ -351,7 +353,10 @@ bool Unk_149aae8::Eval()
 {
     auto s=(InfectedSleepSkill*)m_pOwner;
     auto n=GetNpc();
-    if (!active(n,0xa11a0243)) {
+    // Q14: !active(n,0xa11a0243) spelled out; with the helper the two sub_0136ea0 calls are
+    // hoisted into one, the original branches straight on the status test.
+    auto b=child(n);
+    if (!b || !sub_0bebb00(at<void*>(b,0x18),0xa11a0243) || finished(b)) {
         s->sub_02719b0(sub_0136ea0(n,true));
         transition(s,g_1588368);
     } else if (auto e=sub_0136ea0(n,true)) {

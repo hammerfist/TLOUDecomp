@@ -4,25 +4,6 @@
 #include "unk/skill-fsm.h"
 using namespace Unk_SkillDetail;
 
-static void debugAnim(Unk_Npc* n,const char* move,float fade,U32 mode)
-{
-    auto overlays=at<Unk_AnimOverlays*>(sub_07dcc00((NdGameObject*)n),0x48);
-    auto layer=sub_09fad80(sub_07dcc00((NdGameObject*)n));
-    auto prefix=slot<const char*>(n,0xa80);
-    overlays->sub_09ee180(sub_0108c90(prefix,"idle^move","idle^move-fw"),false);
-    overlays->sub_09ee180(sub_0108c90(prefix,"move",move),false);
-    overlays->sub_09ee180(sub_0108c90(prefix,"demeanor","aggressive"),false);
-    Unk_AnimFadeParams params;
-    params.m_a0=0;
-    params.m_a4=params.m_a8=fade;
-    params.m_c8=1;
-    params.m_mode=mode;
-    params.m_apRef=at<BoundFrame>(n,0xd0);
-    params.m_hasApRef=1;
-    params.m_c9_9=0;
-    sub_09cd0d0(layer,0x3daee117,&params);
-}
-
 // Vtable 0x14982d8
 class PrototypeSkill : public Unk_Skill {
 public:
@@ -40,7 +21,7 @@ public:
 // Vtable 0x14983a8
 class Unk_14983a8 : public Unk_SkillState {
 public:
-    Unk_14983a8(const Unk_SkillStateDesc* d) : Unk_SkillState(d) {}
+    Unk_14983a8(const Unk_SkillStateDesc* d) { m_pDesc = d; }
     ~Unk_14983a8() override;
     void OnEnter() override;
     void OnExit() override {}
@@ -50,7 +31,7 @@ public:
 // Vtable 0x14983f0
 class Unk_14983f0 : public Unk_SkillState {
 public:
-    Unk_14983f0(const Unk_SkillStateDesc* d) : Unk_SkillState(d) {}
+    Unk_14983f0(const Unk_SkillStateDesc* d) { m_pDesc = d; }
     ~Unk_14983f0() override;
     void OnEnter() override;
     void OnExit() override {}
@@ -60,7 +41,7 @@ public:
 // Vtable 0x1498438
 class Unk_1498438 : public Unk_SkillState {
 public:
-    Unk_1498438(const Unk_SkillStateDesc* d) : Unk_SkillState(d) {}
+    Unk_1498438(const Unk_SkillStateDesc* d) { m_pDesc = d; }
     ~Unk_1498438() override;
     void OnEnter() override;
     void OnExit() override {}
@@ -135,7 +116,28 @@ PrototypeSkill::~PrototypeSkill() {}
 Unk_14983a8::~Unk_14983a8() {}
 
 // @func 0x00254040
-void Unk_14983a8::OnEnter() { debugAnim(GetNpc(),"run",.2f,0); }
+// The overlay and fade setup is written out in both OnEnter: the original has it in place in
+// each (368 and 378 bytes), not as a shared call.
+void Unk_14983a8::OnEnter()
+{
+    Unk_Npc* n=GetNpc();
+    auto overlays=at<Unk_AnimOverlays*>(sub_07dcc00((NdGameObject*)n),0x48);
+    auto layer=sub_09fad80(sub_07dcc00((NdGameObject*)n));
+    auto prefix=slot<const char*>(n,0xa80);
+    overlays->sub_09ee180(sub_0108c90(prefix,"idle^move","idle^move-fw"),false);
+    overlays->sub_09ee180(sub_0108c90(prefix,"move","run"),false);
+    overlays->sub_09ee180(sub_0108c90(prefix,"demeanor","aggressive"),false);
+    Unk_AnimFadeParams params;
+    params.m_a0=0;
+    params.m_a4=.2f;
+    params.m_a8=.2f;
+    params.m_c8=1;
+    params.m_mode=0;
+    params.m_apRef=at<BoundFrame>(n,0xd0);
+    params.m_hasApRef=1;
+    params.m_c9_9=0;
+    sub_09cd0d0(layer,0x3daee117,&params);
+}
 
 // @func 0x002541b0
 bool Unk_14983a8::Eval()
@@ -149,7 +151,26 @@ bool Unk_14983a8::Eval()
 Unk_14983f0::~Unk_14983f0() {}
 
 // @func 0x00254210
-void Unk_14983f0::OnEnter() { debugAnim(GetNpc(),"walk",2.f,1); }
+void Unk_14983f0::OnEnter()
+{
+    Unk_Npc* n=GetNpc();
+    auto overlays=at<Unk_AnimOverlays*>(sub_07dcc00((NdGameObject*)n),0x48);
+    auto layer=sub_09fad80(sub_07dcc00((NdGameObject*)n));
+    auto prefix=slot<const char*>(n,0xa80);
+    overlays->sub_09ee180(sub_0108c90(prefix,"idle^move","idle^move-fw"),false);
+    overlays->sub_09ee180(sub_0108c90(prefix,"move","walk"),false);
+    overlays->sub_09ee180(sub_0108c90(prefix,"demeanor","aggressive"),false);
+    Unk_AnimFadeParams params;
+    params.m_a0=0;
+    params.m_a4=2.f;
+    params.m_a8=2.f;
+    params.m_c8=1;
+    params.m_mode=1;
+    params.m_apRef=at<BoundFrame>(n,0xd0);
+    params.m_hasApRef=1;
+    params.m_c9_9=0;
+    sub_09cd0d0(layer,0x3daee117,&params);
+}
 
 // @func 0x00254390
 bool Unk_14983f0::Eval() { return true; }

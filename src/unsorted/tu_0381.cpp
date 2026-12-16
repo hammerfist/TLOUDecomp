@@ -202,14 +202,14 @@ Unk_MenuColorXform Unk_MenuColorAnim::sub_031aec0(bool) const
 
 // @func 0x0031af80
 // Eased progress for an easing curve (inlined into the two functions above).
+// Q14: curve 1 (linear) takes the default m_t; the jump table covers 0..4 and curve 5 is tested after
+// it (cmp 5 in the default block) [V 0x31af82, 0x31afab].
 float Unk_MenuColorAnim::sub_031af80(int curve) const
 {
     switch (curve)
     {
     case 0:
         return m_t * (m_t * m_t);
-    case 1:
-        return m_t;
     case 2:
         return m_t * m_t;
     case 3:
@@ -218,8 +218,9 @@ float Unk_MenuColorAnim::sub_031af80(int curve) const
         return 1.0f - u * u;
     }
     case 4:
-    case 5:
         return sub_0c6ee00(m_t, 0.0f, 0.2f);
     }
+    if (curve == 5)
+        return sub_0c6ee00(m_t, 0.0f, 0.2f);
     return m_t;
 }

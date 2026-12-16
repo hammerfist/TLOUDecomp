@@ -28,6 +28,7 @@ struct Unk_01b0d50
 // @func 0x001b0d50
 void sub_01b0d50(Unk_01b0d50* p)
 {
+    // The original inlined this memset as five stores.
     memset(p, 0, sizeof(*p));
     p->m_64 = 1.0f;
     p->m_2c = 1.0f;

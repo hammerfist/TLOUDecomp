@@ -80,23 +80,27 @@ Unk_ScriptValue sub_03d16e0(int, Unk_ScriptValue*, const void*)
 // @func 0x003d16f0
 Unk_ScriptValue sub_03d16f0(int argc, Unk_ScriptValue* argv, const void* self)
 {
-    if (!Unk_NetIsNetGame() || !sub_03f3780(g_15d5d40))
-        return Unk_SV(0);
-    ScriptArgIterator args(argc, argv, self, 1);
-    U32 id = args.NextStringId(g_1520710,g_1520714);
-    return Unk_SV(id ? sub_03d9a70(id,nullptr) : 0);
+    U32 result = 0;
+    if (Unk_NetIsNetGame() && sub_03f3780(g_15d5d40)) {
+        ScriptArgIterator args(argc, argv, self, 1);
+        U32 id = args.NextStringId(g_1520710,g_1520714);
+        result = id ? sub_03d9a70(id,nullptr) : 0;
+    }
+    return Unk_SV(result);
 }
 
 // net-spawn-entity-at
 // @func 0x003d1790
 Unk_ScriptValue sub_03d1790(int argc, Unk_ScriptValue* argv, const void* self)
 {
-    if (Unk_NetIsNetGame() && !sub_03f3780(g_15d5d40))
-        return Unk_SV(0);
-    ScriptArgIterator args(argc, argv, self, 2);
-    U32 id = args.NextStringId(g_1520710,g_1520714);
-    auto* frame = (BoundFrame*)args.sub_0811b90(g_1520710,g_1520714);
-    return Unk_SV(id ? sub_03d9a70(id,frame) : 0);
+    U32 result = 0;
+    if (!Unk_NetIsNetGame() || sub_03f3780(g_15d5d40)) {
+        ScriptArgIterator args(argc, argv, self, 2);
+        U32 id = args.NextStringId(g_1520710,g_1520714);
+        auto* frame = (BoundFrame*)args.sub_0811b90(g_1520710,g_1520714);
+        result = id ? sub_03d9a70(id,frame) : 0;
+    }
+    return Unk_SV(result);
 }
 
 // net-kill-entity
@@ -106,7 +110,10 @@ Unk_ScriptValue sub_03d1840(int argc, Unk_ScriptValue* argv, const void* self)
     ScriptArgIterator args(argc, argv, self, 1);
     U32 id = args.sub_0811a90(0,g_1647b98);
     auto* entity = args.sub_0812670(g_1520710,g_1520714);
-    sub_03d9c90(entity ? field<U32>(entity,0xa8) : id);
+    if (entity)
+        sub_03d9c90(field<U32>(entity,0xa8));
+    else
+        sub_03d9c90(id);
     return Unk_SV(0);
 }
 
@@ -219,18 +226,17 @@ Unk_ScriptValue sub_03d1f00(int argc, Unk_ScriptValue* argv, const void* self)
     ScriptArgIterator args(argc, argv, self, 0);
     if (!sub_03d15c0(&args))
         return Unk_SV(0);
-    auto* t = GetMeNetPlayerTracker(g_15d5d40,0);
-    if (!t) {
-        args.sub_08118f0("net-player-coop-id - no player tracker\n");
-        return Unk_SV(0);
-    }
-    U32 index = field<U32>(t,0x2f8);
-    if (index>=3) {
+    if (auto* t = GetMeNetPlayerTracker(g_15d5d40,0)) {
+        I32 index = field<I32>(t,0x2f8);
+        if (index>=0 && index<3) {
+            static const U32 ids[] = {0x4dd89204,0x49198fb3,0x445aa96a};
+            return Unk_SV(ids[index]);
+        }
         args.sub_08118f0("net-player-coop-id - invalid spawner index\n");
-        return Unk_SV(0);
+    } else {
+        args.sub_08118f0("net-player-coop-id - no player tracker\n");
     }
-    static const U32 ids[] = {0x4dd89204,0x49198fb3,0x445aa96a};
-    return Unk_SV(ids[index]);
+    return Unk_SV(0);
 }
 
 // net-npc-confirm-coop-players-contact
@@ -275,13 +281,15 @@ Unk_ScriptValue sub_03d2130(int argc, Unk_ScriptValue* argv, const void* self)
 Unk_ScriptValue sub_03d2220(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator args(argc, argv, self, 1);
+    I32 pad = 2;
     if (sub_03d15c0(&args)) {
         Process* p = args.sub_0812670(g_1520710,g_1520714);
         if (p && p->field_30 == 0xa5a63e9b)
-            return Unk_SV(sub_08147f0(field<I32>(p,0x27d4)));
-        args.sub_08118f0("net-get-joypad-from-player - couldn't find player\n");
+            pad = sub_08147f0(field<I32>(p,0x27d4));
+        else
+            args.sub_08118f0("net-get-joypad-from-player - couldn't find player\n");
     }
-    return Unk_SV(2);
+    return Unk_SV(pad);
 }
 
 // net-get-net-id-from-joypad
@@ -924,10 +932,14 @@ Unk_ScriptValue sub_03d4bd0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator args(argc, argv, self, 1);
     args.sub_08119d0(false,g_1520714);
-    if (IsMeLateJoining())
-        return Unk_SV(0);
-    return Unk_SV(!GetMeNetPlayerTracker(g_15d5d40,0) ||
-                  !field<U8>(GetMeNetPlayerTracker(g_15d5d40,0),0x510));
+    U32 result = 0;
+    if (!IsMeLateJoining()) {
+        if (GetMeNetPlayerTracker(g_15d5d40,0) && field<U8>(GetMeNetPlayerTracker(g_15d5d40,0),0x510))
+            result = 0;
+        else
+            result = 1;
+    }
+    return Unk_SV(result);
 }
 
 // net-is-matchmaking?
@@ -941,8 +953,9 @@ Unk_ScriptValue sub_03d4c70(int, Unk_ScriptValue*, const void*)
 // @func 0x003d4c90
 Unk_ScriptValue sub_03d4c90(int, Unk_ScriptValue*, const void*)
 {
-    return Unk_SV(GetMeNetPlayerTracker(g_15d5d40,0) &&
-                  field<U8>(GetMeNetPlayerTracker(g_15d5d40,0),0x512));
+    if (GetMeNetPlayerTracker(g_15d5d40,0) && field<U8>(GetMeNetPlayerTracker(g_15d5d40,0),0x512))
+        return Unk_SV(1);
+    return Unk_SV(0);
 }
 
 // is-multi?
@@ -1019,7 +1032,10 @@ Unk_ScriptValue sub_03d4fb0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator args(argc, argv, self, 1);
     auto* actor = args.sub_0812940(g_1520710,g_1520714);
-    return Unk_SV(actor && field<U32>(actor,0x5a0)==0x13);
+    U32 result = 0;
+    if (actor)
+        result = field<U32>(actor,0x5a0)==0x13;
+    return Unk_SV(result);
 }
 
 // net-get-secured-team
@@ -1154,7 +1170,7 @@ Unk_ScriptValue sub_03d5700(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator args(argc, argv, self, 1);
     U32 team = args.sub_0811a10(0,g_1520714);
-    return Unk_SV(field<I32>(g_15c3b60,0x2404+0x24cULL*team));
+    return Unk_SV(field<I32>(g_15c3b60+0x24cULL*team,0x2404));
 }
 
 // net-player-exposed?
@@ -1163,8 +1179,12 @@ Unk_ScriptValue sub_03d5770(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator args(argc, argv, self, 1);
     auto* obj = args.sub_0812670(g_1520710,g_1520714);
-    auto* t = obj ? sub_03f4800(g_15d5d40,obj) : nullptr;
-    return Unk_SV(t && field<U8>(t,0xabe));
+    U32 result = 0;
+    if (obj) {
+        auto* t = sub_03f4800(g_15d5d40,obj);
+        result = t && field<U8>(t,0xabe);
+    }
+    return Unk_SV(result);
 }
 
 // net-set-player-spawner

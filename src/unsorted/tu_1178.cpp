@@ -41,9 +41,8 @@ ND_TU_STATIC_HELPERS(sub_0a4e610, sub_0a4e6d0)
 // assumes a '/' is present.
 int sub_0a4e7f0(const char *dst, const char *src, int chunkSize, void *buffer, bool keepTime)
 {
-    Unk_KernelStat srcStat;
-    Unk_KernelStat dstStat;   // INFERRED: the image reuses this slot for the utimes array
     char dir[0x400];
+    Unk_KernelStat srcStat;
 
     int ret = sceKernelStat(src, &srcStat);
     if (ret != 0)
@@ -51,6 +50,7 @@ int sub_0a4e7f0(const char *dst, const char *src, int chunkSize, void *buffer, b
 
     int dstErr = 0;
     if (keepTime) {
+        Unk_KernelStat dstStat;   // block-scoped: its slot is reused for the utimes array [V]
         dstErr = sceKernelStat(dst, &dstStat);
         if (dstErr < 0)
             return dstErr;
@@ -62,7 +62,9 @@ int sub_0a4e7f0(const char *dst, const char *src, int chunkSize, void *buffer, b
 
     printf("Copying '%s' -> '%s'\n", src, dst);
     strcpy(dir, dst);
-    char *p = dir + strlen(dir) - 1;
+    char *p = dir;
+    while (p[1] != 0)   // last character, found by a loop (no strlen call) [V 0xa4e8b0]
+        p++;
     while (*--p != '/')
         ;
     *p = 0;
@@ -122,7 +124,9 @@ int sub_0a4ea40(const char *dir)
     if (strchr(dir, '/') != NULL) {
         char parent[0x400];
         strcpy(parent, dir);
-        char *p = parent + strlen(parent) - 1;
+        char *p = parent;
+        while (p[1] != 0)
+            p++;
         while (*--p != '/')
             ;
         *p = 0;

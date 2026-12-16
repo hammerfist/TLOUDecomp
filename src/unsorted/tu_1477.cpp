@@ -36,8 +36,8 @@ uint32_t sub_0c68580(const void *data, int64_t len, uint32_t seed)
 uint32_t sub_0c685b0(const char *str, uint32_t seed)
 {
     uint32_t h = seed;
-    for (uint8_t c = (uint8_t)*str; c != 0; c = (uint8_t)*++str)
-        h = (h * 0x01000193u) ^ c;
+    for (; *str; ++str)
+        h = (h * 0x01000193u) ^ (uint8_t)*str;
     return h;
 }
 
@@ -87,8 +87,8 @@ uint64_t sub_0c68640(const void *data, int64_t len, uint64_t seed)
 uint64_t sub_0c68680(const char *str, uint64_t seed)
 {
     uint64_t h = seed;
-    for (uint8_t c = (uint8_t)*str; c != 0; c = (uint8_t)*++str)
-        h = (h * 0x100000001b3ull) ^ c;
+    for (; *str; ++str)
+        h = (h * 0x100000001b3ull) ^ (uint8_t)*str;
     return h;
 }
 
@@ -112,7 +112,7 @@ uint64_t sub_0c686c0(const void *data, int64_t len, uint64_t seed)
 uint64_t sub_0c68700(const char *str, uint64_t seed)
 {
     uint64_t h = seed;
-    for (uint8_t c = (uint8_t)*str; c != 0; c = (uint8_t)*++str)
-        h = (h ^ c) * 0x100000001b3ull;
+    for (; *str; ++str)
+        h = (h ^ (uint8_t)*str) * 0x100000001b3ull;
     return h;
 }

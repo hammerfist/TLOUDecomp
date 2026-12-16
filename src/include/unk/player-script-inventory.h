@@ -12,7 +12,7 @@ struct Unk_DismembermentHit;
 bool sub_01ad890(Unk_PlayerDismemberment*, const Unk_DismembermentHit*);
 bool sub_01ad8d0(Unk_PlayerDismemberment*, const Unk_DismembermentHit*);
 
-bool sub_08147e0(int);
+int sub_08147e0(int);   // full 32-bit result (net-script.h) [V 0x3d2340, 0x3d4f05]
 // [V] 0x52385a consumes AL. TU 818's older void declaration needs reconciliation.
 bool sub_07e29d0(NdGameObject*, U32);
 void sub_05e2ff0(void*);

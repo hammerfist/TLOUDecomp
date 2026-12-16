@@ -29,8 +29,9 @@ ND_TU_STATIC_HELPERS(sub_0a605a0, sub_0a60660)
 // Clears the list heads and the slots; +0x10 is left alone [V 0xa6078f, 0xa60793].
 static inline void Unk_ClearLightSet(Unk_LightSet* pSet)
 {
-    pSet->m_heads[0] = NULL;
-    pSet->m_heads[1] = NULL;
+    // Q14: the heads are cleared as one 16-byte block before the slots; two separate
+    // NULL stores get merged with the slot memset and moved after it.
+    memset(pSet->m_heads, 0, sizeof(pSet->m_heads));
     memset(pSet->m_slots, 0, sizeof(pSet->m_slots));
 }
 

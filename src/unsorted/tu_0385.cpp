@@ -55,7 +55,8 @@ static inline const char* label(U32 key)
 void sub_032a8f0(void* self, int a, uint32_t id)
 {
     auto* p = static_cast<Unk_14ad2a0*>(self);
-    p->m_08 = p->m_0c = 0;
+    p->m_08 = 0;
+    p->m_0c = 0;
     p->table = vt_14ad2a0 + 2;
     p->m_108 = a;
     p->m_10 = id;
@@ -354,7 +355,8 @@ Unk_031cd10Params* sub_032b680(Unk_031cd10Params* out, Unk_14ad2a0* p, int row, 
 void sub_032b920(void* self, int, uint32_t)
 {
     auto* p = static_cast<Unk_14ad458*>(self);
-    p->m_08 = p->m_0c = 0;
+    p->m_08 = 0;
+    p->m_0c = 0;
     p->table = vt_14ad458 + 2;
 }
 
@@ -412,7 +414,7 @@ void sub_032b970(Unk_14ad458* p)
 const char* sub_032bb30(Unk_14ad458* p)
 {
     const char* name = label(g_10cbe10[p->board][2]);
-    return sub_031e190("%s - %s", name, label(p->m_24 ? 0x6e83df53 : 0xe663a74e));
+    return sub_031e190("%s - %s", name, label(!p->m_24 ? 0xe663a74e : 0x6e83df53));
 }
 
 // @func 0x0032bba0
@@ -538,7 +540,9 @@ U32 sub_032c3d0(Unk_14ad458* p, int row, U32 key)
     if (!row || key != 0x6a9b4a0c || reinterpret_cast<Busy>(p->table[0x138 / 8])(p))
         return 0;
     const char* entry = sub_0417fc0(g_15debb0, row - 1);
-    return entry && !strcmp(entry, (const char*)g_15dee08 + 0x38);
+    if (entry && !strcmp(entry, (const char*)g_15dee08 + 0x38))
+        return 1;
+    return 0;
 }
 
 // @func 0x0032c440

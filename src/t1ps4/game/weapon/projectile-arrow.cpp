@@ -830,7 +830,10 @@ static void RegisterTypes()
                 sub_0692b50, 0x10000, StringToStringId("ProjectileProcess", true));
     __cxa_atexit((void (*)(void*))sub_0bebaa0, &g_160f460, g_1520448);
 }
-static struct Unk_Init666 { Unk_Init666() { RegisterTypes(); } } s_init666;
+// Q14: internal linkage, so the constructor is inlined into the static initialiser.
+namespace {
+struct Unk_Init666 { Unk_Init666() { RegisterTypes(); } } s_init666;
+}  // namespace
 
 extern U8 g_156feb0[], g_164a780[];
 void* sub_06bf260(U32);

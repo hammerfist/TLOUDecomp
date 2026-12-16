@@ -305,7 +305,7 @@ release), unicorn 2.1.4 (Python).
 ```
 -target x86_64-unknown-freebsd -fPIE -fdirect-access-external-data -O2 -march=btver2
 -std=c++11 -fno-rtti -fno-exceptions -fno-omit-frame-pointer -momit-leaf-frame-pointer
--ffreestanding -nostdlibinc -ffunction-sections -fno-stack-protector
+-fno-math-errno -nostdlibinc -ffunction-sections -fno-stack-protector
 ```
 
 Evidence for each choice (measured with `objdiff` on the pilot functions):
@@ -315,7 +315,10 @@ Evidence for each choice (measured with `objdiff` on the pilot functions):
 | FreeBSD target, not `x86_64-scei-ps4` | upstream clang's PS4 target forces GOT-indirect access to external globals (`mov rax,[rip+GOT]; mov rax,[rax]`); the original always addresses globals directly. The PS4 OS is FreeBSD-derived and shares the SysV ABI. |
 | `-fPIE -fdirect-access-external-data` | reproduces the original's direct RIP-relative global access |
 | `-fno-omit-frame-pointer -momit-leaf-frame-pointer` | the original keeps `rbp` frames in every non-leaf function and omits them in leaves |
-| `-ffreestanding -nostdlibinc` + `src/include/compat` | no Sony headers; the project writes its own libc declarations |
+| `-nostdlibinc` + `src/include/compat` | no Sony headers; the project writes its own libc declarations |
+| `-fno-math-errno` | the original inlines `sqrtf` as `vsqrtss` with no errno call path; with clang 3.8.1 over the whole tree it gave 100 more byte matches and lost none |
+| clang 3.8.1 only: `-target x86_64-scei-ps4` | stock 3.8.1 has no `-fdirect-access-external-data`, so the FreeBSD target gains nothing there; the PS4 target lowers `__builtin_debugtrap()` to `int 0x41` (the assert trap, `RECON_TRAP`) without an inline-asm scheduling barrier and emits `ud2` after unreachable code like the original; whole tree +101 byte matches, 0 lost |
+| no `-ffreestanding` | the original compiler treats `memset`/`memcpy`/`strcpy`/`sqrtf` as builtins (inlined, memsets formed from stores, dead stores removed before `delete`); with clang 3.8.1 over the whole tree dropping it gave 659 more byte matches and lost 14 |
 
 Result on the 106 pilot functions: all 32 files compile. 23 functions match
 byte for byte, 13 match apart from unverified relocation targets, and 69

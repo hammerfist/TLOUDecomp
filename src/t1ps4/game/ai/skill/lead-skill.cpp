@@ -104,7 +104,7 @@ public:
 class Unk_LeadState : public Unk_SkillState
 {
 public:
-    Unk_LeadState(const Unk_SkillStateDesc* pDesc) : Unk_SkillState(pDesc) {}
+    Unk_LeadState(const Unk_SkillStateDesc* pDesc) { m_pDesc = pDesc; }
     virtual ~Unk_LeadState();
     virtual void OnEnter();
     virtual void OnExit();
