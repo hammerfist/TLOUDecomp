@@ -569,7 +569,7 @@ Unk_Vec4 Unk_TargetAppraiser::RateTarget(Unk_AiEntity* e,const Unk_TaSettings* p
                                           float distFactor,float numTargeting,float flag,void* pDebugText)
 {
     RECON_ASSERT(e,"pEntity",TARGET_APPRAISER_FILE,"RateTarget",0x150);
-    RECON_ASSERT(pSettings,"pSettings",TARGET_APPRAISER_FILE,"RateTarget",0x151);
+    RECON_ASSERT(pSettings,"pParams",TARGET_APPRAISER_FILE,"RateTarget",0x151);
     auto self=Self();
     auto color=sub_0873a20(at250<U32>(self,0xa8),1);
     auto printer=(Unk_TextLinePrinter*)pDebugText;

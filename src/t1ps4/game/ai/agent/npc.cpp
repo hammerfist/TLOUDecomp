@@ -9770,7 +9770,7 @@ I32 sub_00969d0(Character* n,Unk_ProcessSpawnInfo* info)
         flags=(flags&~0x10ull)|(U64(enabled)<<4);
         auto spawner=npcAt<void*>(info,0x58);
         if (spawner && (npcAt<U16>(spawner,0x50)&0x1000) && sub_0418770(g_15dee08)==((npcAt<U16>(current,0x88)>>11)&1)) {
-            RECON_ASSERTF(false,"",NPC105_FILE,"Init",0x3a6,"Client trying to spawn NPC %s without Host event\n",npcAt<const char*>(spawner,0x20));
+            RECON_ASSERTF(false,"false",NPC105_FILE,"Init",0x3a6,"Client trying to spawn NPC %s without Host event\n",npcAt<const char*>(spawner,0x20));
             return 0xcf10000;
         }
     } else {

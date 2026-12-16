@@ -2607,7 +2607,7 @@ Unk_ScriptValue sub_014aa80(int argc, Unk_ScriptValue* argv, const void* self)
 // @func 0x0014ab50
 Unk_ScriptValue DcNpcLowerWeapon(int, Unk_ScriptValue*, const void*)
 {
-    RECON_ASSERT(false,"false",NPC_SCRIPT_FILE,"DcNpcLowerWeapon",0x1108);
+    RECON_ASSERT(false,"!\"npc-lower-weapon is deprecated!  Talk to a programmer!\"",NPC_SCRIPT_FILE,"DcNpcLowerWeapon",0x1108);
     return {};
 }
 
@@ -2721,7 +2721,7 @@ Unk_ScriptValue sub_014b130(int argc, Unk_ScriptValue* argv, const void* self)
 // @func 0x0014b260
 Unk_ScriptValue DcNpcGroupDeadCount(int, Unk_ScriptValue*, const void*)
 {
-    RECON_ASSERT(false,"false",NPC_SCRIPT_FILE,"DcNpcGroupDeadCount",0x11cc);
+    RECON_ASSERT(false,"!\"DEPRECATED!  DON'T CALL THIS FUNCTION\"",NPC_SCRIPT_FILE,"DcNpcGroupDeadCount",0x11cc);
     return {};
 }
 

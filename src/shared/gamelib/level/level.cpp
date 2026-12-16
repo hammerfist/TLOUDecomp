@@ -2403,7 +2403,7 @@ bool LoginResItem(Level* level,I32 type,void* package,void** item) {
         sub_0c84610(6);
         sub_0c84a70("ERROR: Found %s with unsupported %s. Name = %s\n",r->m_type==2?"actor":"level",
                     type==22?"sphere tree node":"PM format version 1",r->m_name);
-        if (type==23) RECON_ASSERT(false,"false",s_file,"LoginResItem",0x77b);
+        if (type==23) RECON_ASSERT(false,"0",s_file,"LoginResItem",0x77b);
         break;
     case 24: case 25: case 50:
         RECON_ASSERTF(false,"false",s_file,"LoginResItem",type==24?0x780:type==25?0x7a2:0x7a8,

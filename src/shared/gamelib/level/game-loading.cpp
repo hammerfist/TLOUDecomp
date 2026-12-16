@@ -1607,7 +1607,7 @@ void sub_0790030() {
         int8_t locus;
         if(!scePlayGoGetLocus(g_1643dac,&id,1,&locus)) { count=i+1; break; }
     }
-    RECON_ASSERT(count,"Couldn't determine number of chunks!",s_file,"CountPackageChunks",0x509);
+    RECON_ASSERT(count,"false",s_file,"CountPackageChunks",0x509);
     g_152061c=count;
     bool loaded=g_1644068.Find(0).node!=g_1644068.EndNode();
     printf("InitializePlayGo: running %s, %s pkg installed with %d chunks, chunks.txt %s\n",

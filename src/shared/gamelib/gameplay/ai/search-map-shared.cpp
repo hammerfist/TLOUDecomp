@@ -506,7 +506,12 @@ void sub_08612e0(Unk_SearchMapGrid* g, const Unk_SearchMapBitArray* mask, const 
 {
     unsigned count = g->field_17c;
     unsigned width = sub_0854d40(g), depth = sub_0854d50(g);
-    RECON_ASSERT(count && g->field_180 && !(count&3),"aligned cell count",SEARCH_MAP_SHARED_FILE,"InternalPropagateProbabilityUniformlySimd",0xc7);
+    RECON_ASSERT(count>0,"alignedCellCount > 0",SEARCH_MAP_SHARED_FILE,"InternalPropagateProbabilityUniformlySimd",0xc7);
+    RECON_ASSERT(g->field_180>0,"alignedBlockCount > 0",SEARCH_MAP_SHARED_FILE,"InternalPropagateProbabilityUniformlySimd",0xc8);
+    // Inlined CellCountToVectorCount (search-map.h).
+    RECON_ASSERT(count>0,"cellCount > 0",SEARCH_MAP_H_FILE,"CellCountToVectorCount",0x250);
+    RECON_ASSERT(((uint64_t(count)+3)&0x1fffffffcull)==count,"AlignSize(cellCount, kAlign4) == cellCount",
+                 SEARCH_MAP_H_FILE,"CellCountToVectorCount",0x251);
     memcpy(dst,src,count*sizeof(float));
     const int directions[] = {4,8,2,1};
     // Scalar version of the four-lane gather. A set mask bit excludes both
@@ -706,7 +711,7 @@ void sub_0864b80(Unk_SearchMapExposureParams* p, void* out, uint32_t count, Unk_
         return InternalLevelFindBestSearchGridWs(pos,count,grids,locs,boxes);
     };
     if (!p->field_08) {
-        RECON_ASSERT(observers<=32,"observer count <= 32",SEARCH_MAP_SHARED_FILE,
+        RECON_ASSERT(observers<=32,"params.m_numAllNpcs >= 0 && params.m_numAllNpcs <= SearchMapProcessExposureMapParams::kMaxNumNpcsPerLevel",SEARCH_MAP_SHARED_FILE,
                      "InternalProcessSingleLevelExposureMapResult",0x498);
         for (int i=0; i<observers; ++i) {
             int n = find(i);
