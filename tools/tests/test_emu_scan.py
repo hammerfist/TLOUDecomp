@@ -36,7 +36,7 @@ class Scan(unittest.TestCase):
                 with p.open("w", newline="") as fp:
                     w = csv.writer(fp)
                     w.writerow(emu_scan.FIELDS)
-                    w.writerow([hex(2-i), "src/a.cpp", 1, "pass", 8, 8, 8, 1, "", 0, "a"*64])
+                    w.writerow([hex(2-i), "src/a.cpp", 1, "pass", 8, 8, 8, 1, "", 0, "a"*64, 0, 8, 1, 1, "", 0, 0, 0, 0, 0, 0])
             out = directory / "survey.csv"
             with self.assertRaises(ValueError):
                 emu_scan.combine(parts[:1], out, {1, 2})

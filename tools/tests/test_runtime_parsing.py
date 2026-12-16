@@ -37,6 +37,43 @@ class Parsing(unittest.TestCase):
         self.probe(("format", "print", "strings", "memory", "trig"),
                    "shared/corelib/system/platform/socket-ps4.cpp", "runtime_output.cpp")
 
+    def test_memory_files(self):
+        live = {}
+        next_page = [0x800000]
+
+        def observe(cpu):
+            from unicorn import UC_HOOK_INSN
+            from unicorn.x86_const import (UC_X86_INS_SYSCALL, UC_X86_REG_RAX,
+                                           UC_X86_REG_RDI, UC_X86_REG_RSI)
+
+            def syscall(uc, _):
+                nr, first, size = map(uc.reg_read, (UC_X86_REG_RAX, UC_X86_REG_RDI, UC_X86_REG_RSI))
+                if nr == 228:
+                    self.assertEqual(first, 0)
+                    uc.mem_write(size, struct.pack("<qq", 123456, 0))
+                    result = 0
+                elif nr == 9:
+                    if size == 16 + 4 + 1777:
+                        result = -12
+                    else:
+                        self.assertLessEqual(size, 4096)
+                        result = next_page[0]
+                        next_page[0] += 4096
+                        uc.mem_map(result, 4096)
+                        live[result] = size
+                else:
+                    self.assertEqual(nr, 11)
+                    self.assertEqual(live.pop(first), size)
+                    uc.mem_unmap(first, 4096)
+                    result = 0
+                uc.reg_write(UC_X86_REG_RAX, result)
+
+            cpu.hook_add(UC_HOOK_INSN, syscall, None, 1, 0, UC_X86_INS_SYSCALL)
+
+        self.probe(("memory", "print", "strings", "format", "../memory_files"),
+                   None, "memory_files.cpp", observe)
+        self.assertFalse(live)
+
     def test_linux_exit(self):
         allocations, released, exits, waits = [], [], [], []
 
@@ -189,7 +226,7 @@ class Parsing(unittest.TestCase):
         self.assertEqual(allocations, [2049, 2050, 2051])
         self.assertEqual(released, [2049, 2051])
 
-    def probe(self, units, project_source, fixture, observe=None, expect_exit=False):
+    def probe(self, units, project_source, fixture, observe=None, expect_exit=False, linux_units=()):
         try:
             from unicorn import Uc, UC_ARCH_X86, UC_MODE_64
             from unicorn.x86_const import UC_X86_REG_RSP, UC_X86_REG_RAX, UC_X86_REG_RIP
@@ -211,14 +248,14 @@ class Parsing(unittest.TestCase):
         flags = build.flags_for(build.clang_version(cc)[1]) + ["-mno-avx"]
         objects = []
         for src in inputs:
-            obj = root / (src.stem + ".o")
+            obj = root / (str(len(objects)) + "-" + src.stem + ".o")
             ok, err = build.compile_one(cc, str(src), str(obj), flags)
             self.assertTrue(ok, err)
             objects.append(str(obj))
-        if observe:
-            host = root / "linux_host.o"
-            subprocess.run([cc, "-target", "x86_64-unknown-linux-gnu", "-O2", "-std=c++11", "-ffreestanding", "-ffunction-sections",
-                            "-c", str(runtime.parent / "linux_host.cpp"), "-o", str(host)], check=True)
+        for name in (("linux_host",) if observe else ()) + linux_units:
+            host = root / (name + ".o")
+            subprocess.run([cc, "-target", "x86_64-unknown-linux-gnu", "-O2", "-std=c++11", "-ffreestanding", "-fno-exceptions", "-ffunction-sections",
+                            "-c", str(runtime.parent / (name + ".cpp")), "-o", str(host)], check=True)
             objects.append(str(host))
         path = root / "probe.elf"
         subprocess.run([linker, "--gc-sections", "-e", "probe", "-Ttext=0x200000", *objects, "-o", str(path)],

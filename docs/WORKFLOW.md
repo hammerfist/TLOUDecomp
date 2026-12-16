@@ -264,6 +264,25 @@ the temporary probe. Multiple names can refer to one body. This confirms
 static linkage only. A complete application still needs initialization,
 a loader, runtime services, external libraries and compatible data.
 
+### Optional Linux component checks
+
+~~~powershell
+python tools/tlou.py link-audit --linux-components --check-components
+~~~
+
+The opt-in build includes host services for small Linux x86-64 component
+tests. The default audit still uses its original providers. The extra
+objects require the freestanding runtime. They cover a subset of time,
+environment, thread, synchronization, event and in-memory file interfaces.
+The file and descriptor interfaces share process-local storage. Tests do
+not depend on the host filesystem or a network service. The calendar
+uses UTC. Host errors and scheduling can differ from console behavior.
+
+Use component roots to check link dependencies. A linked root gives no
+evidence of behavioral equivalence or complete startup. Use the independent
+[emulation survey](emulation.md) for per-function comparisons and keep
+object, relocation-aware and final linked byte comparisons separate.
+
 ### Optional Linux x86-64 host services
 
 ```powershell

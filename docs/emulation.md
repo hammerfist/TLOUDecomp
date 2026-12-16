@@ -17,7 +17,7 @@ straight from the local file.  Objects and reports go to `build/emu/` (git-ignor
     python tools/tlou.py emu --tu 1386            # one TU (or --tu LO:HI)
     python tools/tlou.py emu --file ndlib/util/   # functions whose source path contains this
     python tools/tlou.py emu --seeds 128 -v       # more input sets, one line per function
-    python tools/tlou.py emu --record             # raise verification to emulation-tested for passes
+    python tools/tlou.py emu --record             # record eligible full-return results
     python tools/tlou.py emu --selftest           # harness self-test (needs the image)
 
 Each run writes `build/emu/emu-report.txt` (one line per function: verdict, original
@@ -41,13 +41,37 @@ python tools/tlou.py emu-scan build/link-audit/DIRECTORY --jobs 4 --seeds 8
 python tools/tlou.py emu-scan build/link-audit/DIRECTORY 0x9d45f0 0x111e60 --seeds 64
 ```
 
-The selection is reconstructed functions and thunks whose current
+The default selection is reconstructed functions and thunks whose current
 verification is `compiles`. Use `--file` for a source path substring or
 `--limit` to cap a trial run. A local `--image` path overrides the standard
 location. Each process reads the database in read-only mode and writes
 a distinct CSV under an automatically created `survey-*` directory. The
 combined `survey.csv` is written only after checking for duplicate and
 missing addresses. It includes a SHA-256 digest of the input object.
+
+For all marked ordinary functions and thunks, include previously tested and
+byte-matched entries. Use a separate input range to check for differences
+that did not surface during the first run.
+
+~~~powershell
+python tools/tlou.py emu-scan build/link-audit/DIRECTORY --all-reconstructed --seeds 8
+python tools/tlou.py emu-scan build/link-audit/DIRECTORY --all-reconstructed --seeds 64 --seed-offset 200
+~~~
+
+The second command uses seeds 200 through 263. The first_difference column
+identifies the absolute seed for replay. A blank entry means the harness
+reported no difference, which can include unsupported tests. The seeds
+column gives the requested count. Compare attempted, conclusive and returned
+for the actual input counts. The stopped_after column replaces the earlier
+instruction_budget_hits label and reports trials attempted before a wall
+clock cutoff. A cutoff cannot pass. Coverage uses counted instruction
+locations in reference blocks visited during conclusive trials.
+The normal_coverage column restricts that calculation to trials where
+both sides returned normally. Ignore coverage fields on unsupported rows.
+The fully_returned flag requires every requested trial to return normally
+on both sides with no observed difference and complete measured coverage.
+Even full block coverage leaves untested data values, combinations of
+branches and effects of simulated calls.
 
 A scan uses the objects you select. Rebuild whenever the checkout or
 compiler flags change. The tool cannot infer freshness from the object
@@ -60,13 +84,38 @@ individual cases with `emu` before assigning verification.
 
 | verdict | meaning |
 |---|---|
-| `pass` | no divergence on any seed; every instruction of the original function (= every basic block) executed on some seed; at least one seed returned normally; at least 3/4 of the seeds finished within the instruction limit |
+| `pass` | no divergence on any seed; all counted reference instruction locations in blocks visited on conclusive trials; at least one seed returned normally; at least 3/4 of the seeds finished within the instruction limit |
 | `agree-partial` | no divergence, but the coverage or "returned" condition is not met - the uncovered instruction addresses are listed in the report |
 | `fail` | some seed produced a different observable result; the first difference is reported |
 | `unsupported` | the harness cannot test the function (reason given), or too many seeds ran into the instruction limit |
 | `error` | harness bug (exception) - report it |
 
-Only `pass` is recorded by `--record`.
+Recording requires at least 64 inputs, a pass and the stricter fully_returned condition above.
+For a declared Boolean return, an AL byte outside 0 or 1 on either
+side also prevents recording. The general comparator still checks truth
+values. See invalid_bool_reference and invalid_bool_object for the raw
+counts and eligible_for_record for the combined evidence gate. Invalid
+bytes may come from generated memory or simulated callbacks. Review the
+input contract before concluding that the function is wrong. A survey
+never updates the database, and claim and status checks still apply to
+the separate recording command.
+
+Use --verify-memory to cross-check changed bytes against the write hooks.
+Recording enables this check automatically. A scan without this option
+leaves eligible_for_record at zero. The check compares final scratch,
+guard, mapped image, object, generated pages and caller stack bytes to
+the initial values for the same input. It cannot detect stores that were
+subsequently undone, and it excludes private stack frames, import and
+unresolved arenas. Missing observations hold the result and force fresh
+emulator instances for the next trial. memory_trials counts paired checks.
+missed_reference and missed_object count unobserved changed bytes summed
+across trials. Use --split-scratch with --verify-memory to investigate
+scratch write-hook losses on Unicorn 2.1.4. This opt-in mapping preserves
+guest addresses and costs additional setup time. Missing write notifications
+may still occur in other regions.
+
+Matching faults can contribute to the general block coverage metric.
+They cannot qualify a function for recording. Prior records are unchanged.
 
 ## How a test works
 
