@@ -25,6 +25,7 @@ public:
     I32 state,start;
     float delay;
     bool stopped;
+    void vf_b0(Unk_Npc* n) override;
     void sub_0273030(Unk_Npc*);
     bool sub_0273320(Unk_Npc*);
     bool sub_02735c0(Unk_Npc*);
@@ -69,7 +70,7 @@ void IdleSkill::OnEnter(Unk_Npc* n)
 }
 
 // @func 0x00273020
-void sub_0273020(IdleSkill* s,Unk_Npc* n) { s->sub_0273030(n); }
+void IdleSkill::vf_b0(Unk_Npc* n) { sub_0273030(n); }
 
 // @func 0x00273030
 void IdleSkill::sub_0273030(Unk_Npc* n)

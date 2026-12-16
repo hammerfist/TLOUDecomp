@@ -15,7 +15,6 @@ public:
     void OnEnter(Unk_Npc* n) override;
     void OnExit(Unk_Npc* n) override;
     void vf_48(Unk_Npc* n) override;
-    const char* GetStateName() override;
 };
 
 
@@ -88,5 +87,6 @@ KnockedDownSkill::~KnockedDownSkill() {}
 // @func 0x0024b760
 void KnockedDownSkill::vf_48(Unk_Npc* n) {}
 
-// @func 0x0024b770
-const char* KnockedDownSkill::GetStateName() { return ""; }
+// @func 0x0024b770 sym=_ZN9Unk_Skill12GetStateNameEv
+// Unk_Skill's inline default virtual (unk/game-skill.h), emitted here with this TU's skill vtable;
+// the base vtable 0x14981e0 holds the same address.

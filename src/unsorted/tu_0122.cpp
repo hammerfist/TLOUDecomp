@@ -23,12 +23,7 @@ class BehaviorTree : public Behavior
 public:
     BehaviorTree();
     virtual ~BehaviorTree();
-    virtual void vf_10();
     virtual void vf_28(Unk_BehaviorRunner* pRunner, void* arg);
-    virtual void vf_30(Unk_BehaviorRunner* pNpc, void* pEvent);   // signature: Behavior (TU 131, o55-gbeh-1)
-    virtual void vf_48();
-    virtual void vf_60(Unk_Npc* pNpc);
-    virtual const char* vf_68();
 };
 
 Unk_TypeRecord g_1576468;   // type record "BehaviorTree"
@@ -64,31 +59,13 @@ BehaviorTree::~BehaviorTree()
 {
 }
 
-// @func 0x00109110
-void BehaviorTree::vf_10()
-{
-}
-
-// @func 0x00109120
-void BehaviorTree::vf_30(Unk_BehaviorRunner* pNpc, void* pEvent)
-{
-}
-
-// @func 0x00109130
-void BehaviorTree::vf_48()
-{
-}
-
-// @func 0x00109140
-void BehaviorTree::vf_60(Unk_Npc* pNpc)
-{
-}
-
-// @func 0x00109150
-const char* BehaviorTree::vf_68()
-{
-    return "";
-}
+// @func 0x00109110 sym=_ZN8Behavior5vf_10Ev
+// @func 0x00109120 sym=_ZN8Behavior5vf_30EP18Unk_BehaviorRunnerPv
+// @func 0x00109130 sym=_ZN8Behavior5vf_48Ev
+// @func 0x00109140 sym=_ZN8Behavior5vf_60EP7Unk_Npc
+// @func 0x00109150 sym=_ZN8Behavior5vf_68Ev
+// Behavior's inline empty virtuals (unk/behavior.h), emitted here with BehaviorTree's vtable; the
+// base vtable 0x14819f8 holds the same addresses.
 
 // @func 0x00109160 sym=_GLOBAL__sub_I_tu_0122.cpp
 // Static initialiser: type "BehaviorTree" (parent Behavior, size 0x38).

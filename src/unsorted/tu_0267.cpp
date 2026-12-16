@@ -15,8 +15,6 @@ class InfectedLightReactSkill : public Unk_Skill {
 public:
     InfectedLightReactSkill();
     ~InfectedLightReactSkill() override;
-    void vf_10(Unk_Npc* n) override;
-    void vf_18() override;
     bool Think(Unk_Npc* n) override;
     bool vf_30(Unk_Npc* n) override;
     void OnEnter(Unk_Npc* n) override;
@@ -24,17 +22,8 @@ public:
     void vf_48(Unk_Npc* n) override;
     void vf_50(Unk_Npc* n,Unk_Event* event) override;
     bool vf_58() override;
-    bool vf_60() override;
-    bool vf_68(Unk_Npc* n,Unk_FollowSettings* out) override;
-    U32 vf_70() override;
     const char* GetStateName() override;
     void vf_80() override;
-    void vf_88() override;
-    float vf_90() override;
-    U32 vf_98() override;
-    void vf_a0() override;
-    void vf_a8() override;
-    void vf_b0() override;
     I32 vf_b8(void* a,void* b,void* c,void* d) override;
     I32 deadline,selector;
     U8 flags;
@@ -257,38 +246,19 @@ void sub_02411e0(InfectedLightReactSkill* skill) { transition(skill,g_15874c0); 
 // @func 0x00241220 sym=_ZN23InfectedLightReactSkillD0Ev
 InfectedLightReactSkill::~InfectedLightReactSkill() {}
 
-// @func 0x00241250
-void InfectedLightReactSkill::vf_10(Unk_Npc* n) {}
-
-// @func 0x00241260
-void InfectedLightReactSkill::vf_18() {}
-
-// @func 0x00241270
-bool InfectedLightReactSkill::vf_60() { return true; }
-
-// @func 0x00241280
-bool InfectedLightReactSkill::vf_68(Unk_Npc* n,Unk_FollowSettings* out) { return 0; }
-
-// @func 0x00241290
-U32 InfectedLightReactSkill::vf_70() { return 0x20; }
-
-// @func 0x002412a0
-void InfectedLightReactSkill::vf_88() {}
-
-// @func 0x002412b0
-float InfectedLightReactSkill::vf_90() { return 1.0f; }
-
-// @func 0x002412c0
-U32 InfectedLightReactSkill::vf_98() { return 0; }
-
-// @func 0x002412d0
-void InfectedLightReactSkill::vf_a0() {}
-
-// @func 0x002412e0
-void InfectedLightReactSkill::vf_a8() {}
-
-// @func 0x002412f0
-void InfectedLightReactSkill::vf_b0() {}
+// @func 0x00241250 sym=_ZN9Unk_Skill5vf_10EP7Unk_Npc
+// @func 0x00241260 sym=_ZN9Unk_Skill5vf_18Ev
+// @func 0x00241270 sym=_ZN9Unk_Skill5vf_60Ev
+// @func 0x00241280 sym=_ZN9Unk_Skill5vf_68EP7Unk_NpcP18Unk_FollowSettings
+// @func 0x00241290 sym=_ZN9Unk_Skill5vf_70Ev
+// @func 0x002412a0 sym=_ZN9Unk_Skill5vf_88Ev
+// @func 0x002412b0 sym=_ZN9Unk_Skill5vf_90EP7Unk_Npcj
+// @func 0x002412c0 sym=_ZN9Unk_Skill5vf_98Ev
+// @func 0x002412d0 sym=_ZN9Unk_Skill5vf_a0Ev
+// @func 0x002412e0 sym=_ZN9Unk_Skill5vf_a8Ev
+// @func 0x002412f0 sym=_ZN9Unk_Skill5vf_b0EP7Unk_Npc
+// Unk_Skill's inline default virtuals (unk/game-skill.h), emitted here with this TU's skill vtable
+// 0x14969b0; the base vtable 0x14981e0 holds the same addresses.
 
 // @func 0x00241300 sym=_ZN11Unk_1496a80D2Ev
 // @func 0x00241310 sym=_ZN11Unk_1496a80D0Ev

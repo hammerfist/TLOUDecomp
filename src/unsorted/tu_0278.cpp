@@ -119,7 +119,7 @@ public:
     U32 vf_70() override;
     const char* GetStateName() override;
     void vf_80() override;
-    float vf_90() override;
+    float vf_90(Unk_Npc* pNpc, U32 key) override;
     I32 previous;
     bool stopped;
     I32 start;
@@ -388,7 +388,7 @@ CombatSkill::~CombatSkill() {}
 U32 CombatSkill::vf_70() { return 0xa0; }
 
 // @func 0x0024fa30
-float CombatSkill::vf_90() { return 1.0f; }
+float CombatSkill::vf_90(Unk_Npc* pNpc, U32 key) { return 1.0f; }
 
 // @func 0x0024fa40 sym=_ZN11Unk_1497c58D2Ev
 // @func 0x0024fa50 sym=_ZN11Unk_1497c58D0Ev

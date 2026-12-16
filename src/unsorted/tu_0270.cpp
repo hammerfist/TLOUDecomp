@@ -26,7 +26,6 @@ public:
     void OnExit(Unk_Npc* n) override;
     void vf_48(Unk_Npc* n) override;
     const char* GetStateName() override;
-    void vf_80() override;
     Unk_ProcessHandleRec* rec;
     U32 id;
     U32 pad_8c;
@@ -182,8 +181,9 @@ Unk_SkillState* sub_0243b90(const Unk_SkillStateDesc* d,void*) { return new Unk_
 // @func 0x00243bf0 sym=_ZN18PickupFirearmSkillD0Ev
 PickupFirearmSkill::~PickupFirearmSkill() {}
 
-// @func 0x00243c20
-void PickupFirearmSkill::vf_80() {}
+// @func 0x00243c20 sym=_ZN9Unk_Skill5vf_80Ev
+// Unk_Skill's inline default virtual (unk/game-skill.h), emitted here with this TU's skill vtable;
+// the base vtable 0x14981e0 holds the same address.
 
 // @func 0x00243c30 sym=_ZN11Unk_1496fb8D2Ev
 // @func 0x00243c40 sym=_ZN11Unk_1496fb8D0Ev

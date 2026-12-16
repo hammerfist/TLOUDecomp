@@ -15,12 +15,10 @@ public:
     void OnEnter(Unk_Npc* n) override;
     void OnExit(Unk_Npc* n) override;
     void vf_48(Unk_Npc* n) override;
-    void vf_50(Unk_Npc* n,Unk_Event* event) override;
-    bool vf_58() override;
     U32 vf_70() override;
     const char* GetStateName() override;
     void vf_80() override;
-    float vf_90() override;
+    float vf_90(Unk_Npc* pNpc, U32 key) override;
 };
 
 // Vtable 0x1496cb8
@@ -114,17 +112,16 @@ Unk_SkillState* sub_0242620(const Unk_SkillStateDesc* d,void*) { return new Unk_
 // @func 0x00242680 sym=_ZN11EscapeSkillD0Ev
 EscapeSkill::~EscapeSkill() {}
 
-// @func 0x002426b0
-void EscapeSkill::vf_50(Unk_Npc* n,Unk_Event* event) {}
-
-// @func 0x002426c0
-bool EscapeSkill::vf_58() { return true; }
+// @func 0x002426b0 sym=_ZN9Unk_Skill5vf_50EP7Unk_NpcP9Unk_Event
+// @func 0x002426c0 sym=_ZN9Unk_Skill5vf_58Ev
+// Unk_Skill's inline default virtuals (unk/game-skill.h), emitted here with this TU's skill vtable;
+// the base vtable 0x14981e0 holds the same addresses.
 
 // @func 0x002426d0
 U32 EscapeSkill::vf_70() { return 0xa0; }
 
 // @func 0x002426e0
-float EscapeSkill::vf_90() { return 1.0f; }
+float EscapeSkill::vf_90(Unk_Npc* pNpc, U32 key) { return 1.0f; }
 
 // @func 0x002426f0 sym=_ZN11Unk_1496cb8D2Ev
 // @func 0x00242700 sym=_ZN11Unk_1496cb8D0Ev

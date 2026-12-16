@@ -78,7 +78,7 @@ public:
     U32 vf_70() override;
     const char* GetStateName() override;
     void vf_80() override;
-    float vf_90() override;
+    float vf_90(Unk_Npc* pNpc, U32 key) override;
     Unk_ProcessHandleRec* rec;
     U32 id,pad;
     U8 flags;
@@ -179,7 +179,7 @@ DefendSkill::~DefendSkill() {}
 U32 DefendSkill::vf_70() { return 0xa0; }
 
 // @func 0x002758d0
-float DefendSkill::vf_90() { return 1.0f; }
+float DefendSkill::vf_90(Unk_Npc* pNpc, U32 key) { return 1.0f; }
 
 // @func 0x002758e0 sym=_ZN11Unk_149b120D2Ev
 // @func 0x002758f0 sym=_ZN11Unk_149b120D0Ev

@@ -87,7 +87,7 @@ public:
     bool GetLeaderPosPs(Unk_Vec4* pOutPosPs);
     void sub_0257af0();
     void sub_0257ce0();
-    float sub_0257c90(void* a1, U32 a2);   // vtable slot +0x90 (see the function)
+    float vf_90(Unk_Npc* pNpc, U32 key) override;
 
     Unk_SMathVec4 field_80;      // +0x80 [V] point of the last event 0xc64ea670
     U8            m_stop : 1;    // +0x90 bit 0 [V] set by vf_48, cleared by OnEnter [I name]
@@ -266,13 +266,11 @@ void InfectedFollowSkill::vf_80()
 }
 
 // @func 0x00257c90
-// Vtable slot +0x90 [V relocation 0x1498988]: sub_0135d10(owner, a2), a float.  UNRESOLVED:
-// unk/game-skill.h declares the slot as `float vf_90()` (lead-skill.cpp and close-in-skill.cpp
-// override it that way), but this body reads edx, so the slot takes (rsi, edx); rsi is unused
-// and its type unknown.  Written as a non-virtual member (as charge-skill.cpp does for +0x50).
-float InfectedFollowSkill::sub_0257c90(void* a1, U32 a2)
+// Vtable slot +0x90 [V relocation 0x1498988]: sub_0135d10(owner, key), a float; the npc argument
+// is unused (the owner is read instead).
+float InfectedFollowSkill::vf_90(Unk_Npc* pNpc, U32 key)
 {
-    return sub_0135d10(Unk_NpcAsCharacter(m_pOwner), a2);
+    return sub_0135d10(Unk_NpcAsCharacter(m_pOwner), key);
 }
 
 // @func 0x00257ca0

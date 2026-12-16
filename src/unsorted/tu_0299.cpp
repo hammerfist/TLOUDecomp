@@ -134,7 +134,7 @@ public:
     U32 vf_70() override;
     const char* GetStateName() override;
     void vf_80() override;
-    float vf_90() override;
+    float vf_90(Unk_Npc* pNpc, U32 key) override;
     I32 previous;
     U8 flags;
 };
@@ -307,7 +307,7 @@ AdvanceSkill::~AdvanceSkill() {}
 U32 AdvanceSkill::vf_70() { return 0xa0; }
 
 // @func 0x0026f860
-float AdvanceSkill::vf_90() { return 1.0f; }
+float AdvanceSkill::vf_90(Unk_Npc* pNpc, U32 key) { return 1.0f; }
 
 // @func 0x0026f870 sym=_ZN11Unk_149a650D2Ev
 // @func 0x0026f880 sym=_ZN11Unk_149a650D0Ev

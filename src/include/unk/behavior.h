@@ -71,19 +71,19 @@ public:
 
     Behavior(U32 typeId);                                   // 0x10d9c0
     virtual ~Behavior();                                    // +0x00 0x10dcf0 / +0x08 0x10dd00
-    virtual void vf_10();                                   // +0x10 0x109110 empty; called on a new child before
+    virtual void vf_10() {}                                 // +0x10 0x109110 empty; called on a new child before
                                                             //       the allocator is closed (args UNRESOLVED)
     virtual void vf_18(I64 delta, char* lo, char* hi);      // +0x18 0x10dd10 relocate pointers in [lo, hi)
     virtual void vf_20(Unk_BehaviorRunner* pNpc, void* pEvent);   // +0x20 0x10e3c0 event down: child first, then vf_30
     virtual void vf_28(Unk_BehaviorRunner* pNpc, void* pEvent);   // +0x28 0x10e520 event up: vf_30, then the parent
-    virtual void vf_30(Unk_BehaviorRunner* pNpc, void* pEvent);   // +0x30 0x109120 empty: handle an event
+    virtual void vf_30(Unk_BehaviorRunner* pNpc, void* pEvent) {} // +0x30 0x109120 empty: handle an event
     virtual bool vf_38(Unk_Npc* pNpc, void* pOut);          // +0x38 0x10e290 asks the child, false without one
     virtual void vf_40();                                   // +0x40 0x10e570 empty (args UNRESOLVED)
-    virtual void vf_48();                                   // +0x48 0x109130 empty (args UNRESOLVED)
+    virtual void vf_48() {}                                 // +0x48 0x109130 empty (args UNRESOLVED)
     virtual void vf_50(Unk_Npc* pNpc);                      // +0x50 0x10db70 start (base: debug selection test only)
     virtual void vf_58(Unk_Npc* pNpc);                      // +0x58 0x10dc20 stop: stops the child (vf_78)
-    virtual void vf_60(Unk_Npc* pNpc);                      // +0x60 0x109140 empty: update
-    virtual const char* vf_68();                            // +0x68 0x109150 name ("")
+    virtual void vf_60(Unk_Npc* pNpc) {}                    // +0x60 0x109140 empty: update
+    virtual const char* vf_68() { return ""; }             // +0x68 0x109150 name ("")
     virtual void vf_70(Unk_Npc* pNpc);                      // +0x70 0x10da10 vf_50 then m_started
     virtual void vf_78(Unk_Npc* pNpc);                      // +0x78 0x10da30 running -> vf_58, completed
 

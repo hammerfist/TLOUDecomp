@@ -92,7 +92,7 @@ public:
     virtual U32  vf_70();
     virtual const char* GetStateName();
     virtual void  vf_80();
-    virtual float vf_90();
+    virtual float vf_90(Unk_Npc* pNpc, U32 key);
 
     bool     sub_0265e50(Unk_Npc* pNpc);
     Unk_Vec4 sub_0265f10(Unk_Npc* pNpc);
@@ -277,7 +277,7 @@ U32 LeadSkill::vf_70()
 }
 
 // @func 0x00266330
-float LeadSkill::vf_90()
+float LeadSkill::vf_90(Unk_Npc* pNpc, U32 key)
 {
     return 1.0f;
 }

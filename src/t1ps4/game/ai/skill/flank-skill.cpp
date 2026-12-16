@@ -125,7 +125,7 @@ public:
     virtual U32  vf_70();
     virtual const char* GetStateName();
     virtual void  vf_80();
-    virtual float vf_90();
+    virtual float vf_90(Unk_Npc* pNpc, U32 key);
 
     bool sub_024b870(Unk_Npc* pNpc);
     void GoCover();
@@ -455,7 +455,7 @@ U32 FlankSkill::vf_70()
 }
 
 // @func 0x0024c4e0
-float FlankSkill::vf_90()
+float FlankSkill::vf_90(Unk_Npc* pNpc, U32 key)
 {
     return 1.0f;
 }
