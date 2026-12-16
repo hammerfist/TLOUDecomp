@@ -422,10 +422,15 @@ inline __m128 blend(__m128 a,__m128 b,float t) { return a+(b-a)*_mm_set1_ps(t); 
 inline __m128 unit(__m128 v,__m128 fallback=_mm_setzero_ps()) {
     return UnkV_NormalizeOr(v,UnkV_Dot3(v,v),fallback);
 }
+// A zero accumulator the scaled offset is added to (0x2a54e0: zero stored first, then
+// vaddps term, acc), so a -0 term comes back as +0.
 inline V correction(void* p) {
-    if (!flag(p,0x624)) return _mm_setzero_ps();
-    float x=fl(p,0x628)-fl(p,0x610), y=fl(p,0x62c)-fl(p,0x614), z=fl(p,0x630)-fl(p,0x618);
-    return _mm_setr_ps(x,z,-y,z)*_mm_set1_ps(fl(p,0x1f80));
+    __m128 acc=_mm_setzero_ps();
+    if (flag(p,0x624)) {
+        float x=fl(p,0x628)-fl(p,0x610), y=fl(p,0x62c)-fl(p,0x614), z=fl(p,0x630)-fl(p,0x618);
+        acc=_mm_setr_ps(x,z,-y,z)*_mm_set1_ps(fl(p,0x1f80))+acc;
+    }
+    return acc;
 }
 inline Locator playerFrame(void* p,const Locator* input) {
     auto player=GetPlayer(word(p,0xf0));
@@ -503,14 +508,13 @@ Locator sub_02a51c0(void* p,const Locator* loc) { return playerFrame(p,loc); }
 V sub_02a5400(void* p) {
     float z=fl(p,0x600);
     auto d=_mm_setr_ps(-fl(p,0x5f8),z,-fl(p,0x5fc),z)-correction(p).m;
-    if (flag(p,0x6c0)) d[0]=-d[0];
+    if (flag(p,0x6c0)) d[0]=0.f-d[0];   // vsubps from zero (0x2a54c5), not a sign flip
     return d;
 }
 
 // @func 0x002a54e0
 V sub_02a54e0(void* p) {
-    // The accumulator starts at positive zero. The final addition affects signed zero.
-    return _mm_add_ps(correction(p).m, _mm_setzero_ps());
+    return correction(p);
 }
 
 // @func 0x002a5c70

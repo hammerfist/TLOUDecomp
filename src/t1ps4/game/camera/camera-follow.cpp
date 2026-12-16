@@ -530,7 +530,8 @@ inline float fraction(void* probe,V a,V b,V* normal) {
     if (normal) *normal=vec(probe,0x30);
     if (fl(probe,0x90)<0) return -1;
     auto d=b.m-a.m;
-    float t=dot(vec(probe,0x40).m-a.m,d)/dot(d,d);
+    // Divides through the refined reciprocal estimate (vrcpps + one Newton step, 0x2b07ab..0x2b07f4).
+    float t=dot(vec(probe,0x40).m-a.m,d)*_mm_cvtss_f32(UnkV_RecipNR(UnkV_Dot3(d,d)));
     return t>.999f ? -1 : t;
 }
 inline int cast(C* c,U8* list,int index,V a,V b) {
@@ -585,9 +586,10 @@ int sub_02aed80(C* c,V a,V b,U8* list,int index)
 }
 
 // @func 0x002aee90
-V sub_02aee90(C*,U8* list,int index,const V& a,const V& b,V* normal)
+// normal is always written (no null test before the store at 0x2aeeb0): a reference.
+V sub_02aee90(C*,U8* list,int index,const V& a,const V& b,V& normal)
 {
-    float t=fraction(list+0xa0*(I64)index,a,b,normal);
+    float t=fraction(list+0xa0*(I64)index,a,b,&normal);
     return a.m+(b.m-a.m)*_mm_set1_ps(t<0?1:t);
 }
 
@@ -730,7 +732,8 @@ V sub_02aa000(C* c,V a,void*,V b)
     sub_0923d00("",0,"");
     auto filter=c->vf_288();
     _SimpleProbeBatched(probes,&filter,1,0,4);
-    return sub_02aee90(c,(U8*)probes,0,a,b,nullptr);
+    V normal;   // unused: the inlined store to it is dead (0x2aa1bc..0x2aa297)
+    return sub_02aee90(c,(U8*)probes,0,a,b,normal);
 }
 
 // @func 0x002aba00
@@ -885,7 +888,7 @@ void sub_02b0980(C* c,V a,V b,V* hit,V* upper,V* lower,V* side,V* normal,float* 
     auto filter=c->vf_288();
     sub_09241b0(job,(Unk_SimpleProbe*)list,&filter,word(c,0x2e4));
     sub_0937230(job);
-    *hit=sub_02aee90(c,list,word(c,0x2e8),a,b,normal);
+    *hit=sub_02aee90(c,list,word(c,0x2e8),a,b,*normal);
     *upper=sub_02b0750(c,list,word(c,0x2ec),b,a);
     *lower=sub_02b0860(c,list,word(c,0x2ec),b,a);
     *side=sub_02af550(c,b,a,list,word(c,0x2f0));

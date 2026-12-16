@@ -21876,7 +21876,7 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x05eb900,,,,t1ps4/game/player,src/unsorted/tu_0591.cpp,matched,byte-matched,medium,o55-gunk-3,role: state slot +0x40: player +0x1170 slot +0x88; build: MATCH (both compilers),2026-12-11T01:34:54
 0x05eb920,,,,t1ps4/game/player,src/unsorted/tu_0591.cpp,matched,byte-matched,medium,o55-gunk-3,"role: state slot +0x48; build: MATCH* (clang 3.8.1); build: MATCH (clang 3.8.1, cross-file relocations resolved by @func markers)",2026-12-16T03:22:57
 0x05eb950,,,,t1ps4/game/player,src/unsorted/tu_0591.cpp,matched,byte-matched,medium,o55-gunk-3,role: state slot +0x90 (bool): neither player slot +0x6c0 nor +0x6c8; build: MATCH (clang 3.8.1),2026-12-11T01:34:54
-0x05eb990,,,,t1ps4/game/player,src/unsorted/tu_0591.cpp,reconstructed,compiles,medium,o55-gunk-3,"role: static init: g_15f8b40 = 0, register 'Player'/'Melee' priority 4; build: MATCH* (clang 3.8.1)",2026-12-11T01:34:53
+0x05eb990,,,,t1ps4/game/player,src/unsorted/tu_0591.cpp,reconstructed,emulation-tested,medium,o55-gunk-3,"role: static init: g_15f8b40 = 0, register 'Player'/'Melee' priority 4; build: MATCH* (clang 3.8.1)",2026-12-16T04:01:25
 0x05eb9e0,,,,game/player/melee,src/unsorted/tu_0592.cpp,reconstructed,compiles,medium,player10,,2026-12-13T01:14:06
 0x05ebde0,,,,t1ps4/game/player,src/unsorted/tu_0592.cpp,reconstructed,emulation-tested,medium,o55-gunk-4,role: joint 0xf273a70c before joint 0xc00a46f7 along the object local z [I]; build: MISMATCH (clang 3.8.1) (scheduling/regalloc; GOTPCREL externs),2026-12-15T13:24:08
 0x05ebf70,,,,t1ps4/game/player,src/unsorted/tu_0592.cpp,matched,byte-matched,medium,o55-gunk-4,"role: mode 2 -> b, mode 1 -> !b, else false [I]; build: MATCH (clang 3.8.1)",2026-12-11T01:45:58
