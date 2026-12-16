@@ -218,7 +218,7 @@ static bool typeBit(void* type,U32 bit)
 // @func 0x00056e80
 I32 sub_0056e80(void*,Unk_ProcessHandle h)
 {
-    auto p=Unk_ProcessFromHandleNoMark(h.m_pRec,h.m_id);
+    auto p=Unk_ProcessFromHandleUnchecked(h);
     if (!p || !((ProcessSnapshot*)p->field_80) || !sub_0a73a90(((ProcessSnapshot*)p->field_80))) return -1;
     auto bit=at<U32>(sub_04d6c80(),0x14);
     auto snap=((ProcessSnapshot*)p->field_80);

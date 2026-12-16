@@ -1869,7 +1869,7 @@ Unk_ProcessHandle sub_00d2350(Unk_NpcManager* m,U32 id)
 {
     for (U32 i=0; i<m->m_numNpc; ++i) {
         auto h = npcHandle109(m,i);
-        auto p = Unk_ProcessFromHandleNoMark(h.m_pRec,h.m_id);
+        auto p = Unk_ProcessFromHandleUnchecked(h);
         if (!p)
             continue;
         sub_0a73a90((const ProcessSnapshot*)p->field_80);
@@ -2964,7 +2964,7 @@ void sub_00cca80()
         auto h = handles[i];
         entries[i].handle = h;
         entries[i].distance = __FLT_MAX__;
-        if (Unk_ProcessFromHandleNoMark(h.m_pRec,h.m_id))
+        if (Unk_ProcessFromHandleUnchecked(h))
             entries[i].distance = distance109(origin,snapshot109(h,true));
     }
     qsort(entries,count,sizeof(*entries),sub_00d3080);
@@ -3023,7 +3023,7 @@ void sub_00cd550(Unk_NpcManager* m)
                     chance = weight109(list,mgrAt<U32>(snap,0x20))/total;
                 cumulative += chance;
                 if (cumulative>random) {
-                    if (Unk_ProcessFromHandleNoMark(h.m_pRec,h.m_id))
+                    if (Unk_ProcessFromHandleUnchecked(h))
                         postEvent109(h,0x31d8eca6,event);
                     break;
                 }
@@ -3359,7 +3359,7 @@ void sub_00d2960(Unk_NpcManager* m,I32 event,const void* source)
         h.m_id = p ? p->field_8c : 0;
         auto snap = snapshot109(h,true);
         if (sort)
-            entries[i].distance = Unk_ProcessFromHandleNoMark(h.m_pRec,h.m_id) ? distance109(origin,snap) : __FLT_MAX__;
+            entries[i].distance = Unk_ProcessFromHandleUnchecked(h) ? distance109(origin,snap) : __FLT_MAX__;
         else if (snap)
             mgrAt<BoundFrame>(snap,0x60).GetLocatorWs();
     }
@@ -3367,7 +3367,7 @@ void sub_00d2960(Unk_NpcManager* m,I32 event,const void* source)
         qsort(entries,count,sizeof(*entries),sub_00d3080);
     for (I32 i=0; i<count; ++i) {
         auto h = entries[i].handle;
-        if (!Unk_ProcessFromHandleNoMark(h.m_pRec,h.m_id))
+        if (!Unk_ProcessFromHandleUnchecked(h))
             continue;
         auto snap = snapshot109(h,true);
         U8 faction = source ? faction109(source) : sub_0062b50(0);

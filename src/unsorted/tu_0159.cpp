@@ -42,7 +42,7 @@ void BehaviorFollow::sub_012c2a0(Unk_Npc* n,Unk_FollowSettings* s)
     auto c=(Character*)n;
     auto nav=(Unk_NavCharacter*)n;
     auto dc=(void*)s->m_pDcSettings;
-    auto p=Unk_ProcessFromHandleNoMark(s->m_hLeader.m_pRec,s->m_hLeader.m_id);
+    auto p=Unk_ProcessFromHandleUnchecked(s->m_hLeader);
     ProcessSnapshot* leader=nullptr;
     if (p) {
         auto snap=at<ProcessSnapshot*>(p,0x80);

@@ -69,7 +69,7 @@ inline void put695(Unk_PostScoreSet& set,U32 i,float value) {
 
 // @func 0x006d2c80
 void sub_06d2c80(Unk_6d2c80Input* input, Unk_6d2c80Output* output) {
-    Process* process=Unk_ProcessFromHandleNoMark(input->rec,input->id);
+    Process* process=Unk_ProcessFromHandleUnchecked(input->rec,input->id);
     if (!process) return;
     auto snap=at<ProcessSnapshot*>(process,0x80);
     if (!snap || !sub_0a73a90(snap)) return;

@@ -410,7 +410,7 @@ const Unk_NpcCombatParams* GetCombatParams(Character* n)
         return id ? (const Unk_NpcCombatParams*)sub_0bc4d50(id,0x24cb07f6,nullptr) : nullptr;
     };
     auto target = sub_009c740(n);
-    if (target && sub_0095ba0(Unk_ProcessFromHandleNoMark(target->field_38.m_pRec,target->field_38.m_id)))
+    if (target && sub_0095ba0(Unk_ProcessFromHandleUnchecked(target->field_38)))
         if (auto params = lookup(npcAt<U32>(n,0xe88)))
             return params;
     if (auto params = lookup(npcAt<U32>(n,0xe84)))
@@ -1237,7 +1237,7 @@ bool sub_00bf0d0(Character* n)
 bool sub_00bf7f0(Character* n)
 {
     auto h = npcAt<Unk_ProcessHandle>(n,0x1070);
-    if (Unk_ProcessFromHandleNoMark(h.m_pRec,h.m_id))
+    if (Unk_ProcessFromHandleUnchecked(h))
         return true;
     auto p = npcAt<Unk_1495080*>(n,0xf28);
     return p && sub_01be370(p);
@@ -1675,8 +1675,8 @@ bool sub_00c4640(Character* n)
 // @func 0x000c4650
 bool sub_00c4650(Character* n)
 {
-    auto h = npcAt<Unk_ProcessHandle>(n,0x10c0);
-    return Unk_ProcessFromHandleNoMark(h.m_pRec,h.m_id) != nullptr;
+    const auto& h = npcAt<Unk_ProcessHandle>(n,0x10c0);
+    return Unk_ProcessFromHandleUnchecked(h) != nullptr;
 }
 
 // @func 0x000c4690
@@ -2265,7 +2265,7 @@ bool sub_00baab0(Character* n)
     if (!(npcAt<U8>(n,0xcd0)&0x40))
         return false;
     auto h = sub_04aac00(0);
-    return Unk_ProcessFromHandleNoMark(h.m_pRec,h.m_id) && (npcAt<U8>(n,0x494)&2) &&
+    return Unk_ProcessFromHandleUnchecked(h) && (npcAt<U8>(n,0x494)&2) &&
            g_1645f10.sub_07ce520(npcAt<U8>(n,0x178),sub_0062b50(0));
 }
 
@@ -2727,7 +2727,7 @@ bool sub_00a4b70(Character* n)
 void sub_00a6c50(Character* n)
 {
     auto h=npcAt<Unk_ProcessHandle>(g_15f3600,0xb0);
-    if (Unk_ProcessFromHandleNoMark(h.m_pRec,h.m_id)) return;
+    if (Unk_ProcessFromHandleUnchecked(h)) return;
     alignas(16) U8 info[0x220];
     Unk_ProcessHandle parent={};
     if (n) {
@@ -3368,7 +3368,7 @@ bool sub_00a4d90(Character* n,U32 id,U32 key)
     info.field_90=info.field_94=2;
     info.field_68=key;
     auto h=npcCall<Unk_ProcessHandle>(npcAt<void*>(n,0x160),0x40,&info);
-    return Unk_ProcessFromHandleNoMark(h.m_pRec,h.m_id)!=nullptr;
+    return Unk_ProcessFromHandleUnchecked(h)!=nullptr;
 }
 
 // @func 0x000a4eb0
@@ -3472,7 +3472,7 @@ const Unk_AiWeaponSkill* sub_00bf0f0(Unk_Npc* n)
 {
     if (auto target=sub_009c740((Character*)n)) {
         auto h=target->field_38;
-        U32 pid=Unk_ProcessFromHandleNoMark(h.m_pRec,h.m_id) ? h.m_id : 0;
+        U32 pid=Unk_ProcessFromHandleUnchecked(h) ? h.m_id : 0;
         I32 index=sub_00d3680(Unk_NpcManagerAccess2().m_pMgr,pid);
         if (index!=-1) return npcCall<const Unk_AiWeaponSkill*>(n,0xd38);
     }
@@ -3826,7 +3826,7 @@ Unk_Vec4 sub_00ae460(Character* n,Process* p,I32 key,bool direct)
     auto predicted=sub_02118e0(entity,sub_020b6c0(entity,sub_020cc60(entity)));
     if (npcAt<U8>(n,0x494)&2) {
         h=NpcOwner105(p).handle;
-        if (Unk_ProcessFromHandleNoMark(h.m_pRec,h.m_id)) {
+        if (Unk_ProcessFromHandleUnchecked(h)) {
             auto actual=sub_00ae5c0(h,key);
             auto d=predicted.m-actual.m;
             if (UnkV_Dot3(d,d)[0]<16.f) return actual;
@@ -3963,10 +3963,10 @@ void sub_009ce80(void* state,Unk_ProcessHandle h)
 // @func 0x0009dde0
 bool sub_009dde0(void* state,Unk_ProcessHandle h)
 {
-    if (!Unk_ProcessFromHandleNoMark(h.m_pRec,h.m_id)) return false;
+    if (!Unk_ProcessFromHandleUnchecked(h)) return false;
     auto snap=snapshot105(h,sub_00c6a30);
     auto other=npcAt<Unk_ProcessHandle>(snap,0x7a0);
-    if (!Unk_ProcessFromHandleNoMark(other.m_pRec,other.m_id)) return false;
+    if (!Unk_ProcessFromHandleUnchecked(other)) return false;
     if (distance105(state,npcAt<Unk_Vec4>(snap,0x750).m)<5.f) return false;
     I32 offset=0x20;
     if (npcCall<bool>(g_156a488,0x50)) {
@@ -4217,9 +4217,9 @@ void sub_00b8ad0(Process* n)
 void sub_00bae90(Character* n)
 {
     auto& light=npcAt<Unk_ProcessHandle>(g_15f5110,0x28);
-    if (Unk_ProcessFromHandleNoMark(light.m_pRec,light.m_id)) sub_0a7f5c0(light.m_pRec,light.m_id);
+    if (Unk_ProcessFromHandleUnchecked(light)) sub_0a7f5c0(light.m_pRec,light.m_id);
     auto h=npcAt<Unk_ProcessHandle>(g_15f3600,0xb0);
-    if (Unk_ProcessFromHandleNoMark(h.m_pRec,h.m_id)) sub_0a7f5c0(h.m_pRec,h.m_id);
+    if (Unk_ProcessFromHandleUnchecked(h)) sub_0a7f5c0(h.m_pRec,h.m_id);
     alignas(16) U8 data[0x80]={};
     npcAt<Unk_Vec4>(data,0x10).m=_mm_setr_ps(0,0,0,1);
     npcAt<Unk_Vec4>(data,0x20).m=_mm_setr_ps(.122f,-.15f,.14f,-.15f);
@@ -4345,7 +4345,7 @@ void sub_00a4040(Character* n,U32 id,bool left)
     data.m_60=1;
     data.m_7c=1;
     auto& current=npcAt<Unk_ProcessHandle>(n,0x10c0);
-    if (Unk_ProcessFromHandleNoMark(current.m_pRec,current.m_id)) sub_0a7f5c0(current.m_pRec,current.m_id);
+    if (Unk_ProcessFromHandleUnchecked(current)) sub_0a7f5c0(current.m_pRec,current.m_id);
     if (auto p=sub_06be8f0(&data)) {
         if (!npcAt<U8>(sub_06bfbf0(p),0x70)) ((ProcessWeaponBase*)p)->sub_06c0730();
         current=NpcOwner105(p).handle;
@@ -5515,11 +5515,11 @@ bool sub_009d030(void* state,Unk_ProcessHandle h)
 {
     auto snap=snapshot105(h,sub_00c6a30);
     auto other=npcAt<Unk_ProcessHandle>(snap,0x7a0);
-    if (!Unk_ProcessFromHandleNoMark(other.m_pRec,other.m_id)) return false;
+    if (!Unk_ProcessFromHandleUnchecked(other)) return false;
     snapshot105(other,objectType105);
     if (npcAt<U8>(snap,0x7ce) || (npcAt<U8>(snap,0x6d8)&4)) return false;
     auto player=sub_04aac00(0);
-    if (!Unk_ProcessFromHandleNoMark(player.m_pRec,player.m_id) ||
+    if (!Unk_ProcessFromHandleUnchecked(player) ||
         (npcAt<U8>(sub_04aac60(0),0x129)&2)) return false;
     U32 mode=npcAt<U32>(snap,0x738);
     if (npcCall<bool>(g_156a488,0x50)) {
@@ -5527,7 +5527,7 @@ bool sub_009d030(void* state,Unk_ProcessHandle h)
     } else if (player.m_pRec!=other.m_pRec || player.m_id!=other.m_id || mode!=3) return false;
     if (npcAt<U8>(snap,0x7c6) || sub_0bc8b20(0)>0) return false;
     auto owner=npcCall<Unk_ProcessHandle>((void*)snap,0x10);
-    if (Unk_ProcessFromHandleNoMark(owner.m_pRec,owner.m_id) || npcAt<U8>(snap,0x7c4)) return false;
+    if (Unk_ProcessFromHandleUnchecked(owner) || npcAt<U8>(snap,0x7c4)) return false;
     if (!npcAt<U8>(snap,0x7c0)) return true;
     if (!npcAt<U8>(snap,0x7c2) && npcAt<U8>(snap,0x7c1)) return false;
     if (npcAt<I32>(snap,0x778)>600 && npcAt<I32>(snap,0x77c)>600) return false;
@@ -6147,7 +6147,7 @@ void sub_00bd6f0(Unk_ProcessStateObj* state)
     if (ctrl && npcCall<I32>(ctrl,0xa0)) {
         if (auto props=npcAt<Unk_1495080*>(n,0xf28)) {
             auto h=sub_01be320(props);
-            if (Unk_ProcessFromHandleNoMark(h.m_pRec,h.m_id)) {
+            if (Unk_ProcessFromHandleUnchecked(h)) {
                 npcAt<U32>(n,0x4394)=npcNow(n);
                 npcAt<Unk_ProcessHandle>(n,0x4398)=h;
             }
@@ -6835,7 +6835,7 @@ void sub_00b3000(Character* n)
         bool need=!hasRequest(slot);
         if (!need) {
             auto req=sub_02387d0(slot);
-            need=req && !Unk_ProcessFromHandleNoMark(req->field_40,req->field_48);
+            need=req && !Unk_ProcessFromHandleUnchecked(req->field_40,req->field_48);
         }
         if (need) {
             Unk_02380e0 request(sub_04aac00(0),false,0,0);
@@ -6946,7 +6946,7 @@ bool sub_00b0c10(Character* n)
     U32 total=0;
     for (U32 i=0;i<count;++i) {
         Unk_ProcessHandle h={targets[i].m_pRec,targets[i].m_id,0};
-        auto p=Unk_ProcessFromHandleNoMark(h.m_pRec,h.m_id);
+        auto p=Unk_ProcessFromHandleUnchecked(h);
         if ((p ? h.m_id : 0)==npcAt<U32>(n,0x8c)) continue;
         auto snap=snapshot105(h,sub_00c6a30);
         if (!snap || npcAt<I32>(snap,0x6d0)==1 || (npcAt<U8>(snap,0x6d8)&4)) continue;
@@ -7293,7 +7293,7 @@ void sub_00be140(Unk_ProcessStateObj* state)
     npcCall<void>(n,0xaa8);
     if (IsRagdollPhysicalized(n) && !sub_07c0330(n)) {
         auto h=npcCall<Unk_ProcessHandle>(n,0x800);
-        if (!Unk_ProcessFromHandleNoMark(h.m_pRec,h.m_id)) {
+        if (!Unk_ProcessFromHandleUnchecked(h)) {
             auto pos=npcAt<Unk_Vec4>(n,0x700);
             auto normal=npcCall<Unk_Vec4>(n,0x890);
             U64 surface=0;
@@ -7560,7 +7560,7 @@ void sub_00ac2c0(Character* n,U32 kind)
     }
     if (sub_04acea0(0) || !(npcAt<U8>(n,0x494)&2) || sub_0869260((Unk_NavCharacter*)n)) return;
     auto h=npcCall<Unk_ProcessHandle>(n,0x830);
-    if (Unk_ProcessFromHandleNoMark(h.m_pRec,h.m_id)) return;
+    if (Unk_ProcessFromHandleUnchecked(h)) return;
     if (auto buddy=npcAt<void*>(n,0xf78)) {
         if (auto aim=npcAt<Unk_BuddyLookAim*>(buddy,8)) {
             Unk_AiFrame time;
@@ -8002,7 +8002,7 @@ void sub_009d310(void* state,Character* n)
     auto target=sub_009c740(n);
     if (!target) return;
     auto h=target->field_38;
-    auto p=Unk_ProcessFromHandleNoMark(h.m_pRec,h.m_id);
+    auto p=Unk_ProcessFromHandleUnchecked(h);
     if (!p || !Unk_TypeRecordIsA(p->field_38,&g_1645530)) return;
     auto controller=npcAt<void*>(n,0xec0);
     auto snap=snapshot105(h,characterType105);
@@ -8019,7 +8019,7 @@ void sub_009d310(void* state,Character* n)
         Unk_SpawnInfo_14d83b8 info(0x4019e765,0);
         sub_0a80bb0((Unk_ProcessSpawnInfo*)&info,nullptr);
     };
-    p=Unk_ProcessFromHandleNoMark(h.m_pRec,h.m_id);
+    p=Unk_ProcessFromHandleUnchecked(h);
     if (!p || !Unk_TypeRecordIsA(p->field_38,g_15e19e0) || !npcAt<U8>(snapshot105(h,playerType105),0x1ad)) {
         if (recent() && sub_0c6f700()>.5f) {
             if (sub_009c840(n) && GetPlayer(0) && !sub_0a7f180((Process*)GetPlayer(0),0x25d76468)) cue();
@@ -8050,7 +8050,7 @@ void sub_009d310(void* state,Character* n)
     Unk_NpcManagerAccess2 access;
     for (U32 i=0;i<npcAt<U32>(access.m_pMgr,0);++i) {
         auto member=sub_00d1380(access.m_pMgr,i);
-        if (!Unk_ProcessFromHandleNoMark(member.m_pRec,member.m_id)) continue;
+        if (!Unk_ProcessFromHandleUnchecked(member)) continue;
         Unk_BoxedValue empty[4]={};
         sub_0a72150(nullptr,0,&g_176fe00,0xc6144e96,h.m_pRec,h.m_id,&empty[0],&empty[1],&empty[2],&empty[3]);
         auto pos=npcAt<BoundFrame>(snap,0x60).GetLocatorWs().m_pos;
@@ -8322,7 +8322,7 @@ void sub_00b3560(Character* n)
     Unk_Vec4 center(frame.GetLocatorWs().m_pos.m+_mm_setr_ps(0,.9f,0,0));
     auto from=head;
     auto h=e->field_38;
-    if (Unk_ProcessFromHandleNoMark(h.m_pRec,h.m_id)) {
+    if (Unk_ProcessFromHandleUnchecked(h)) {
         auto snap=snapshot105(h,locatableType105);
         RECON_ASSERT(snap,"pLocatableSnapshot",NPC105_FILE,"UpdateLoSToEntities",0x3b33);
         from.m=npcAt<BoundFrame>(snap,0x60).GetLocatorWs().m_pos.m+_mm_setr_ps(0,npcAt<float>(e,0x68),0,0);

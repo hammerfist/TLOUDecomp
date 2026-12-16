@@ -712,7 +712,7 @@ bool sub_00e68a0(void* p)
 {
     action(p).GetAnimPhase(control(p));
     auto h=at<Unk_ProcessHandle>(p,0xd0);
-    return at<I32>(p,0xcc)==1 || at<I32>(p,0x17c)!=-1 || Unk_ProcessFromHandleNoMark(h.m_pRec,h.m_id);
+    return at<I32>(p,0xcc)==1 || at<I32>(p,0x17c)!=-1 || Unk_ProcessFromHandleUnchecked(h);
 }
 static V facing114(void* p)
 {
@@ -1139,7 +1139,7 @@ Locator sub_00e8d90(void* p,bool skip)
         smooth114(p,cfg,dt);
         if(g_1575574[2] || g_1575e50[0x1f]){
             auto sel=sub_0a73e90();
-            auto live=Unk_ProcessFromHandleNoMark(proc->m_pHandle,proc->field_8c);
+            auto live=Unk_ProcessFromHandleUnchecked(proc->m_pHandle,proc->field_8c);
             auto shot=live?(ProcessSnapshot*)live->field_80:nullptr;
             if(shot && sub_0a73a90(shot) && sub_0a73940(shot) && sel->sub_0bead10(shot->field_20)){
                 char label[256];

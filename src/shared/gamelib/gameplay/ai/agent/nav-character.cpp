@@ -2301,7 +2301,7 @@ Unk_Vec4 sub_086fee0(Unk_NavCharacter* p, const Unk_Vec4* from, const Unk_Vec4* 
         if (g_15207a0[0x14]) {
             result = *from;
             auto* selection = sub_0a73e90();
-            auto* owner = Unk_ProcessFromHandleNoMark(field<Unk_ProcessHandleRec*>(p, 0x78), field<U32>(p, 0x8c));
+            auto* owner = Unk_ProcessFromHandleUnchecked(field<Unk_ProcessHandleRec*>(p, 0x78), field<U32>(p, 0x8c));
             if (owner && owner->field_80 && sub_0a73a90((const ProcessSnapshot*)owner->field_80)) {
                 U32 bit = field<U32>(sub_0a73930(), 0x14);
                 auto* snapshot = owner->field_80;

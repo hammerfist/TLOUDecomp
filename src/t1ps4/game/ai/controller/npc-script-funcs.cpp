@@ -789,7 +789,7 @@ Unk_ScriptValue sub_0142980(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator args(argc,argv,self,1);
     auto handle=sub_0042f50(&args,g_1647b94,g_1520714,false);
-    auto p=Unk_ProcessFromHandleNoMark(handle.m_pRec,handle.m_id);
+    auto p=Unk_ProcessFromHandleUnchecked(handle);
     if (!p) return {};
     auto snap=field<ProcessSnapshot*>(p,0x80);
     if (!snap || !sub_0a73a90(snap)) return Unk_SV(1);
@@ -1923,7 +1923,7 @@ Unk_ScriptValue sub_0147970(int argc, Unk_ScriptValue* argv, const void* self)
     auto follower=(Process*)args.sub_0812940(g_1520710,g_1520714);
     if (follower) p.follower={follower->m_pHandle,follower->field_8c};
     p.flags=0;
-    if (!Unk_ProcessFromHandleNoMark(p.follower.m_pRec,p.follower.m_id))
+    if (!Unk_ProcessFromHandleUnchecked(p.follower))
         args.sub_08118f0("npc-move-to-dynamic-speed: Called with invalid follower\n");
     else if (!p.dynamic)
         args.sub_08118f0("npc-move-to-dynamic-speed: Called with invalid motion type settings\n");
@@ -1983,7 +1983,7 @@ Unk_ScriptValue sub_0147ec0(int argc, Unk_ScriptValue* argv, const void* self)
     auto follower=(Process*)args.sub_0812940(g_1520710,g_1520714);
     if (follower) p.follower={follower->m_pHandle,follower->field_8c};
     p.flags=1;
-    if (!Unk_ProcessFromHandleNoMark(p.follower.m_pRec,p.follower.m_id))
+    if (!Unk_ProcessFromHandleUnchecked(p.follower))
         args.sub_08118f0("wait-npc-move-to-dynamic-speed: Called with invalid follower\n");
     else if (!p.dynamic)
         args.sub_08118f0("wait-npc-move-to-dynamic-speed: Called with invalid motion type settings\n");
@@ -2004,7 +2004,7 @@ Unk_ScriptValue sub_0148030(int argc, Unk_ScriptValue* argv, const void* self)
     auto follower=(Process*)args.sub_0812940(g_1520710,g_1520714);
     if (follower) p.follower={follower->m_pHandle,follower->field_8c};
     p.flags=0;
-    if (!Unk_ProcessFromHandleNoMark(p.follower.m_pRec,p.follower.m_id))
+    if (!Unk_ProcessFromHandleUnchecked(p.follower))
         args.sub_08118f0("npc-move-to-dynamic-speed-plane: Called with invalid follower\n");
     else if (!p.dynamic)
         args.sub_08118f0("npc-move-to-dynamic-speed-plane: Called with invalid motion type settings\n");
@@ -2027,7 +2027,7 @@ Unk_ScriptValue sub_01481d0(int argc, Unk_ScriptValue* argv, const void* self)
     auto follower=(Process*)args.sub_0812940(g_1520710,g_1520714);
     if (follower) p.follower={follower->m_pHandle,follower->field_8c};
     p.flags=1;
-    if (!Unk_ProcessFromHandleNoMark(p.follower.m_pRec,p.follower.m_id))
+    if (!Unk_ProcessFromHandleUnchecked(p.follower))
         args.sub_08118f0("wait-npc-move-to-dynamic-speed-plane: Called with invalid follower\n");
     else if (!p.dynamic)
         args.sub_08118f0("wait-npc-move-to-dynamic-speed-plane: Called with invalid motion type settings\n");
@@ -2049,7 +2049,7 @@ Unk_ScriptValue sub_0148370(int argc, Unk_ScriptValue* argv, const void* self)
     auto follower=(Process*)args.sub_0812940(g_1520710,g_1520714);
     if (follower) p.follower={follower->m_pHandle,follower->field_8c};
     p.flags=4;
-    if (!Unk_ProcessFromHandleNoMark(p.follower.m_pRec,p.follower.m_id))
+    if (!Unk_ProcessFromHandleUnchecked(p.follower))
         args.sub_08118f0("npc-move-to-dynamic-speed-goal: Called with invalid follower\n");
     else if (!p.dynamic)
         args.sub_08118f0("npc-move-to-dynamic-speed-goal: Called with invalid motion type settings\n");
@@ -2069,7 +2069,7 @@ Unk_ScriptValue sub_01484e0(int argc, Unk_ScriptValue* argv, const void* self)
     auto follower=(Process*)args.sub_0812940(g_1520710,g_1520714);
     if (follower) p.follower={follower->m_pHandle,follower->field_8c};
     p.flags=5;
-    if (!Unk_ProcessFromHandleNoMark(p.follower.m_pRec,p.follower.m_id))
+    if (!Unk_ProcessFromHandleUnchecked(p.follower))
         args.sub_08118f0("wait-npc-move-to-dynamic-speed-goal: Called with invalid follower\n");
     else if (!p.dynamic)
         args.sub_08118f0("wait-npc-move-to-dynamic-speed-goal: Called with invalid motion type settings\n");

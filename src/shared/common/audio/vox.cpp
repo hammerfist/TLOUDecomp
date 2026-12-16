@@ -1217,7 +1217,8 @@ void sub_002b520(void *entry, U32 mask, U32 expectedType, U32 selector)
 
         updateMask |= 0x1f;
         updateMask ^= 0xe0;
-        if (!VoxTypesMatch(*(const U32 *)selected, selector)) {
+        // Argument order as at 0x2b5f6..0x2b615: selector in edi, the selected item's id in esi.
+        if (!VoxTypesMatch(selector, *(const U32 *)selected)) {
             return;
         }
         uint8_t *flags = *(uint8_t **)(selected + 0x10);

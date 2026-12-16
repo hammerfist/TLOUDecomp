@@ -657,7 +657,7 @@ void sub_054f5f0(PlayerItems::Control* c)
     }
     for (U32 i = 0; i < at<U32>(c,0x1e0); ++i) {
         auto& h = at<Unk_ProcessHandle*>(c,0x1d8)[i];
-        if (Unk_ProcessFromHandleNoMark(h.m_pRec,h.m_id)) sub_0a7f5c0(h.m_pRec,h.m_id);
+        if (Unk_ProcessFromHandleUnchecked(h)) sub_0a7f5c0(h.m_pRec,h.m_id);
     }
 }
 

@@ -119,7 +119,7 @@ void sub_0092f50(Character* p,I64 delta,uintptr_t lo,uintptr_t hi) {
 void sub_0093000(Character* p) {
     auto h=sub_04aac30(0);
     auto cover=sub_00c81c0(slot<const Unk_ActionPack*>(p,0x850));
-    bool active=Unk_ProcessFromHandleNoMark(h.m_pRec,h.m_id) && !sub_064c2b0();
+    bool active=Unk_ProcessFromHandleUnchecked(h) && !sub_064c2b0();
     U32 k=sub_0197c20(entry(actions(p),8))-2;
     bool ignore=active && cover && k<=5 && ((0x39>>k)&1) && sub_06078f0(h,p,cover);
     auto body=&at<RigidBodyHandle>(p,0xae0);

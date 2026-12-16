@@ -822,6 +822,40 @@ static inline Process* Unk_ProcessFromHandleNoMark(Unk_ProcessHandleRec* pRec, U
     return p;
 }
 
+// Handle lookup with neither the access hooks (no CheckProcessAccessConflict /
+// RecordProcessAccess, no read of g_177157b..d) nor the +0x46 mark: only the record, id and
+// process-id tests, as inlined in e.g. nav-character.cpp 0x870436..0x870462.  INFERRED helper.
+static inline Process* Unk_ProcessFromHandleUnchecked(Unk_ProcessHandleRec* pRec, U32 id)
+{
+    // One early return per test: the image keeps a separate "return 0" block for each
+    // (npc.cpp 0xc4679 / 0xc467c / 0xc467f).
+    if (pRec == NULL)
+        return NULL;
+    if (id == 0)
+        return NULL;
+    Process* p = pRec->m_pProcess;
+    if (p == NULL)
+        return NULL;
+    if (p->field_8c != id)
+        return NULL;
+    return p;
+}
+// Same lookup on a handle in memory: the id is read only after the record test (npc.cpp
+// 0xc4650 loads +0x10c8 after testing +0x10c0).  INFERRED helper.
+static inline Process* Unk_ProcessFromHandleUnchecked(const Unk_ProcessHandle& h)
+{
+    if (h.m_pRec == NULL)
+        return NULL;
+    if (h.m_id == 0)
+        return NULL;
+    Process* p = h.m_pRec->m_pProcess;
+    if (p == NULL)
+        return NULL;
+    if (p->field_8c != h.m_id)
+        return NULL;
+    return p;
+}
+
 // process.cpp (TU 1220): the process is in the state with id `stateId` (same prototype as the
 // definition 0xa7f180).  Declared by o55-gnet-2.
 bool sub_0a7f180(const Process* p, StringId32 stateId);
