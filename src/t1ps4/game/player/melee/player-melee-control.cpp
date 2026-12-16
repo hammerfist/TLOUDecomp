@@ -148,7 +148,7 @@ void ProcessMeleeCameraLight::On::Update()
     ProcessDynLight::On::Update();
     auto* light = static_cast<ProcessMeleeCameraLight*>(m_pOwner);
     if (light->stopping && field<float>(light, 0x414) < 0.01f)
-        KillTree(light);
+        sub_0a7f5a0(light);   // the KillTree wrapper, not KillTree itself
 }
 
 // @func 0x005b69c0

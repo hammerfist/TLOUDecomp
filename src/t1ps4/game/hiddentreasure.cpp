@@ -42,7 +42,7 @@ template<class T> static T prop34(void* p,U32 off,U32 key,T def)
 class ProcessPickup::PickedUp : public NdSimpleObject::Active
 {
 public:
-    virtual ~PickedUp();
+    virtual ~PickedUp() {}   // inline, as in process-pickup.cpp
     virtual void Enter();
     virtual void Exit();
     virtual void Update();

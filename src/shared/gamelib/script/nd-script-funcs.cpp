@@ -1446,7 +1446,7 @@ Unk_ScriptValue sub_0814b00(int argc, Unk_ScriptValue* argv, const void* self)
     I32 pad = it.sub_08119f0(0, g_1520714);
     U32 id = it.sub_0811a90(0, g_1520714);
     if (pad >= 0 && id)
-        Unk_PadOutputAt(pad)->vf_38(id, 0.35f);
+        Unk_PadOutputAt(pad)->vf_38(id, 1.0f);
     return Unk_SV(0);
 }
 

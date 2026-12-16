@@ -3243,7 +3243,8 @@ Process* sub_00bf9a0(Character* n)
 float sub_00c1270(Character* n)
 {
     for (int i=4;i>=0;--i) {
-        auto mode=npcAt<Unk_LookAimStorage>(n,0x2a30+0x40*i).Get();
+        // The const accessor (0x1ab5c0), as in the original.
+        const Unk_LookAimMode* mode=static_cast<const Unk_LookAimStorage&>(npcAt<Unk_LookAimStorage>(n,0x2a30+0x40*i)).Get();
         auto result=const_cast<Unk_LookAimMode*>(mode)->Evaluate((Process*)n);
         if (result.m_valid) return result.field_34;
     }

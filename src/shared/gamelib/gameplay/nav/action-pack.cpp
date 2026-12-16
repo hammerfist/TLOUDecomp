@@ -418,7 +418,7 @@ bool Unk_ActionPack::vf_b8(Process* pProcess)
 }
 
 // @func 0x00878550
-void Unk_ActionPack::vf_c0()
+void Unk_ActionPack::vf_c0(Process*)
 {
     m_hReserver.m_pRec = NULL;
     m_hReserver.m_id = 0;

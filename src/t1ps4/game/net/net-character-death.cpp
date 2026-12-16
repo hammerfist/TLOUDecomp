@@ -281,7 +281,7 @@ void NetCharacter_Dead::Enter()
     Character* self = (Character*)m_pOwner;
     sub_07e27c0(self, 0);
     if (!(((U8*)self)[kNcFlags] & 2))
-        sub_07bfbe0(0.8f, self, true, 0);
+        sub_07bfbe0(0.2f, self, true, 0);
     m_waitRagdoll = true;
     sub_03a8300(self);
     sub_03f1850(g_15d5d40, *(U32*)((U8*)self + kNcPlayerIndex));
@@ -300,7 +300,7 @@ void NetCharacter_Dead::Update()
         return;
     if (void* pAc = sub_07dcc00((Process*)self)) {
         void* pBase = sub_09fad80(pAc);
-        if (pBase && sub_09cd890(pBase) == 0x230015b3 && sub_09e2e50(sub_09fbd50(pBase)) > 0.1f)
+        if (pBase && sub_09cd890(pBase) == 0x230015b3 && sub_09e2e50(sub_09fbd50(pBase)) > 0.8f)
             p[kNcWantsRagdoll] = 1;
     }
     if (p[kNcWantsRagdoll] && !m_waitRagdoll) {
