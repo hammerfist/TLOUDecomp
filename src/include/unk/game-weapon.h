@@ -810,7 +810,7 @@ static_assert(sizeof(ProcessWeaponBase) == 0x760, "ProcessWeaponBase size");
 class ProcessWeaponBase::Active : public NdAttachableObject::Active   // vtable 0x14d4ec8, 0x18 bytes
 {
 public:
-    virtual ~Active();                                                // 0x6c78e0 / 0x6c78f0
+    virtual ~Active() {}                                             // 0x6c78e0 / 0x6c78f0
     virtual void Exit();                                              // 0x6c2ac0
     virtual void Update();                                            // 0x6c25a0
     static Unk_ProcessStateObj* StateFactory(const Unk_StateRecord* pRecord, void* pMem);   // 0x6c3640
@@ -818,7 +818,7 @@ public:
 class ProcessWeaponBase::Dropped : public NdAttachableObject::Dropped   // vtable 0x14d4f10, 0x20 bytes
 {
 public:
-    virtual ~Dropped();                                               // 0x6c7910 / 0x6c7920
+    virtual ~Dropped() {}                                            // 0x6c7910 / 0x6c7920
     virtual void OnEvent(Unk_Event* pEvent);                          // 0x6c2cc0
     virtual void Enter();                                             // 0x6c2b00
     virtual void Exit();                                              // 0x6c2cd0
@@ -1727,7 +1727,7 @@ static_assert(sizeof(ProcessWeapon) == 0x9c0, "ProcessWeapon size");
 class ProcessWeapon::Active : public ProcessWeaponBase::Active     // vtable 0x14cd198, 0x18 bytes
 {
 public:
-    virtual ~Active();                                             // 0x6858b0 / 0x6858c0
+    virtual ~Active() {}                                          // 0x6858b0 / 0x6858c0
     virtual void Update();                                         // 0x67b8c0
     static Unk_ProcessStateObj* StateFactory(const Unk_StateRecord* pRecord, void* pMem);   // 0x685040
 };

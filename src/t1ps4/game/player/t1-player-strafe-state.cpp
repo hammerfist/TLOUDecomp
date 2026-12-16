@@ -909,7 +909,7 @@ void sub_05005b0(const void* data, Character* player, bool enabled)
     for (void* node = field<void*>(head, 0); node != head; node = field<void*>(node, 0)) {
         // [V] Unlike Unk_ProcessFromHandle, this list assumes a live process.
         Process* p = field<Process*>(field<void*>(node, 0x10), 8);
-        if (g_177157c | g_177157b)
+        if (g_177157b | g_177157c)
             CheckProcessAccessConflict(p);
         if (g_177157d)
             RecordProcessAccess(p, "", 0, "");

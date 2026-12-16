@@ -2706,14 +2706,16 @@ void Unk_14d4db0::vf_38(Process* pObj, U32 a, float b)
 // @func 0x006c78c0 sym=_ZN11Unk_14d4db0D0Ev
 Unk_14d4db0::~Unk_14d4db0() {}
 
-// The state destructors are declared out of line here; in the original they are inline and call the
+// The empty state destructors are inline in the headers, as in the original, where they call the
 // destructor of Unk_ProcessStateObj (0xa7d4a0) directly.
 // @func 0x006c78e0 sym=_ZN17ProcessWeaponBase6ActiveD1Ev
 // @func 0x006c78f0 sym=_ZN17ProcessWeaponBase6ActiveD0Ev
-ProcessWeaponBase::Active::~Active() {}
+// ProcessWeaponBase::Active::~Active is inline in unk/game-weapon.h (empty; the original's derived destructors call the base
+// destructor directly); emitted here with the vtable.
 // @func 0x006c7910 sym=_ZN17ProcessWeaponBase7DroppedD1Ev
 // @func 0x006c7920 sym=_ZN17ProcessWeaponBase7DroppedD0Ev
-ProcessWeaponBase::Dropped::~Dropped() {}
+// ProcessWeaponBase::Dropped::~Dropped is inline in unk/game-weapon.h (empty; the original's derived destructors call the base
+// destructor directly); emitted here with the vtable.
 // @func 0x006c7940 sym=_ZN17ProcessWeaponBase10NetDroppedD1Ev
 // @func 0x006c7950 sym=_ZN17ProcessWeaponBase10NetDroppedD0Ev
 ProcessWeaponBase::NetDropped::~NetDropped() {}

@@ -1303,7 +1303,7 @@ static inline Process* Unk_ResolveForKill(Unk_ProcessHandleRec* rec, U32 id)
     Process* p = rec->m_pProcess;
     if (p == NULL || p->field_8c != id)
         return NULL;
-    if (g_177157c | g_177157b)
+    if (g_177157b | g_177157c)
         CheckProcessAccessConflict(p);
     if (g_177157d)
         sub_0a766f0(&g_1769a10, sub_0a7d230(), p, "", 0, "");

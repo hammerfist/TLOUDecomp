@@ -572,7 +572,7 @@ void ProcessPhysRope::vf_668()
     Process* p = pRec->m_pProcess;
     if (p == NULL || p->field_8c != field_5f8.m_id)
         return;
-    if (g_177157c | g_177157b)
+    if (g_177157b | g_177157c)
         CheckProcessAccessConflict(p);
     if (g_177157d)
         RecordProcessAccess(p, "", 0, "");

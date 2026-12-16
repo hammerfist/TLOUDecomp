@@ -684,7 +684,7 @@ public:
 class NdSimpleObject : public NdDrawableObject
 {
 public:
-    virtual ~NdSimpleObject();                                // +0x000 D1 0x07bae90, +0x008 D0 0x07baea0
+    virtual ~NdSimpleObject() {}                          // +0x000 D1 0x07bae90, +0x008 D0 0x07baea0
     virtual void vf_10(I64 delta, uintptr_t lo, uintptr_t hi);   // +0x010 0x07bad90
     virtual void vf_58();                                        // +0x058 0x07bae60
     virtual I32 vf_60(Unk_ProcessSpawnInfo* pInfo);              // +0x060 0x07b9480
@@ -820,7 +820,7 @@ public:
 class NdMultiAttachable : public NdAttachableObject
 {
 public:
-    virtual ~NdMultiAttachable();                             // +0x000 D1 0x07eeea0, +0x008 D0 0x07eeeb0
+    virtual ~NdMultiAttachable() {}                          // +0x000 D1 0x07eeea0, +0x008 D0 0x07eeeb0
     virtual void vf_10(I64 delta, uintptr_t lo, uintptr_t hi);   // +0x010 0x07ee940
     virtual I32 vf_60(Unk_ProcessSpawnInfo* pInfo);              // +0x060 0x07ee5d0
     virtual void vf_78(Unk_Event* pEvent);                       // +0x078 0x07eee70
@@ -1355,7 +1355,7 @@ Process* sub_0a6c2d0(const RigidBody* pBody);   // 0xa6c2d0 (TU 1198) process ow
 class NdDrawableObject::Active : public Unk_ProcessStateObj
 {
 public:
-    virtual ~Active();                                                // 0x7a7e50 / 0x7a7e60
+    virtual ~Active() {}                                          // 0x7a7e50 / 0x7a7e60
     virtual void Update();                                            // 0x7a7e30
     static Unk_ProcessStateObj* StateFactory(const Unk_StateRecord* pRecord, void* pMem);   // 0x7a71d0
 };
@@ -1366,7 +1366,7 @@ extern Unk_StateRecord g_1644460;   // NdDrawableObject "Active"
 class NdRigidBodyObject::Active : public NdDrawableObject::Active   // vtable 0x14dff70
 {
 public:
-    virtual ~Active();                                                // 0x7c4940 / 0x7c4950
+    virtual ~Active() {}                                          // 0x7c4940 / 0x7c4950
     virtual void Update();                                            // 0x7c4810
     static Unk_ProcessStateObj* StateFactory(const Unk_StateRecord* pRecord, void* pMem);   // 0x7c4560
 };
@@ -1381,7 +1381,7 @@ extern Unk_TypeRecord  g_16453a8;   // type record "SimplePhysicsObject" (parent
 class NdSimpleObject::Active : public NdDrawableObject::Active   // vtable 0x14de500; Update inherited [V]
 {
 public:
-    virtual ~Active();                                                // 0x7baef0 / 0x7baf00
+    virtual ~Active() {}                                          // 0x7baef0 / 0x7baf00
     static Unk_ProcessStateObj* StateFactory(const Unk_StateRecord* pRecord, void* pMem);   // 0x7bae30
 };
 extern U16             g_1645260;   // low byte set: NdSimpleObject::vf_350 never puts objects to sleep
@@ -1401,7 +1401,7 @@ bool sub_07ecf10(const Unk_Event* pEvent);   // 0x7ecf10 message is one of the 1
 class NdAttachableObject::Active : public NdDrawableObject::Active   // vtable 0x14e0f80
 {
 public:
-    virtual ~Active();                                                // 0x7d8580 / 0x7d8590
+    virtual ~Active() {}                                          // 0x7d8580 / 0x7d8590
     virtual void OnEvent(Unk_Event* pEvent);                          // 0x7d73e0
     // Update 0x7d7030 (not reconstructed); Enter 0x7e9990 (NdGameObject)
     static Unk_ProcessStateObj* StateFactory(const Unk_StateRecord* pRecord, void* pMem);   // 0x7d39c0
@@ -1409,7 +1409,7 @@ public:
 class NdAttachableObject::Dropped : public Unk_ProcessStateObj      // vtable 0x14e0fc8
 {
 public:
-    virtual ~Dropped();                                               // 0x7d85b0 / 0x7d85c0
+    virtual ~Dropped() {}                                            // 0x7d85b0 / 0x7d85c0
     virtual void OnEvent(Unk_Event* pEvent);                          // 0x7d7f30
     virtual void Exit();                                              // 0x7d7f00
     virtual void Update();                                            // 0x7d7cb0
@@ -1421,7 +1421,7 @@ class NdAttachableObject::NetDropped : public NetDroppedBase_     // vtable 0x14
 {
 public:
     NetDropped() { field_18 = 0; }
-    virtual ~NetDropped();                                            // 0x7d85e0 / 0x7d85f0
+    virtual ~NetDropped() {}                                         // 0x7d85e0 / 0x7d85f0
     virtual void OnEvent(Unk_Event* pEvent);                          // 0x7d80e0
     virtual void Exit();                                              // 0x7d82f0
     virtual void Enter();                                             // 0x7d80f0

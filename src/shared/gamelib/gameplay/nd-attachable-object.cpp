@@ -885,23 +885,20 @@ void NdAttachableObject::vf_428()
     sub_07eb2a0(this, false);
 }
 
-// @func 0x007d8580 sym=_ZN18NdAttachableObject6ActiveD2Ev
+// @func 0x007d8580 sym=_ZN18NdAttachableObject6ActiveD1Ev
 // @func 0x007d8590 sym=_ZN18NdAttachableObject6ActiveD0Ev
-NdAttachableObject::Active::~Active()
-{
-}
+// NdAttachableObject::Active::~Active is inline in unk/game-object.h (empty; the original's derived destructors call the base
+// destructor directly); emitted here with the vtable.
 
-// @func 0x007d85b0 sym=_ZN18NdAttachableObject7DroppedD2Ev
+// @func 0x007d85b0 sym=_ZN18NdAttachableObject7DroppedD1Ev
 // @func 0x007d85c0 sym=_ZN18NdAttachableObject7DroppedD0Ev
-NdAttachableObject::Dropped::~Dropped()
-{
-}
+// NdAttachableObject::Dropped::~Dropped is inline in unk/game-object.h (empty; the original's derived destructors call the base
+// destructor directly); emitted here with the vtable.
 
-// @func 0x007d85e0 sym=_ZN18NdAttachableObject10NetDroppedD2Ev
+// @func 0x007d85e0 sym=_ZN18NdAttachableObject10NetDroppedD1Ev
 // @func 0x007d85f0 sym=_ZN18NdAttachableObject10NetDroppedD0Ev
-NdAttachableObject::NetDropped::~NetDropped()
-{
-}
+// NdAttachableObject::NetDropped::~NetDropped is inline in unk/game-object.h (empty; the original's derived destructors call the base
+// destructor directly); emitted here with the vtable.
 
 
 // @func 0x007d8620 sym=_GLOBAL__sub_I_nd_attachable_object.cpp

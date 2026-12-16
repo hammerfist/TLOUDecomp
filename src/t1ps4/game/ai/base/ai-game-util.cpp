@@ -399,7 +399,7 @@ I32 sub_01060b0(Unk_ProcessHandleRec* rec,U32 id)
     Unk_ScopedProcessWriteLock lock("",0,"");
     Process* p=rec && id?rec->m_pProcess:nullptr;
     if (p && p->field_8c==id) {
-        if (g_177157c|g_177157b) CheckProcessAccessConflict(p);
+        if (g_177157b|g_177157c) CheckProcessAccessConflict(p);
         if (g_177157d) RecordProcessAccess(p,"",0,"");
     } else p=nullptr;
     return sub_01061e0((NdGameObject*)p);

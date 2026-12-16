@@ -3041,7 +3041,7 @@ void sub_0872d50(Locator* out, void* p, Unk_AnimStateInstance* state)
 void sub_0872ee0(void* self, void* arg)
 {
     auto* owner = field<Process*>(field<void*>(self, 0x30), 8);
-    if (g_177157c | g_177157b) CheckProcessAccessConflict(owner);
+    if (g_177157b | g_177157c) CheckProcessAccessConflict(owner);
     if (g_177157d) RecordProcessAccess(owner, "", 0, "");
     slot<void>(controller(owner, 0x38), 0x190, arg);
 }

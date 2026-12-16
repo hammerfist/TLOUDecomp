@@ -566,7 +566,7 @@ public:
 class ProcessDynLight::On : public Unk_ProcessStateObj
 {
 public:
-    virtual ~On();                                       // 0xa60260 / 0xa60270
+    virtual ~On() {}                                    // 0xa60260 / 0xa60270
     virtual void OnEvent(Unk_Event* pEvent);             // +0x10 0xa600f0
     virtual void Enter();                                // +0x18 0xa5fe60
     virtual void Exit();                                 // +0x20 0xa5ff50

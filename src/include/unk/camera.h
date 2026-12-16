@@ -855,7 +855,7 @@ class CameraControlAnimated : public CameraControl
 {
 public:
     CameraControlAnimated() {}                                                // inlined into the factories
-    virtual ~CameraControlAnimated();                                         // 0x7418e0 / 0x7418f0
+    virtual ~CameraControlAnimated() {}                                      // 0x7418e0 / 0x7418f0
     virtual I32  vf_60(Unk_ProcessSpawnInfo* pInfo);                          // 0x73e1a0
     virtual void vf_158();                                                    // 0x73e1c0 OnKillProcess
     virtual Unk_CameraBlend vf_188(const Unk_CameraStartInfo& info);          // 0x73dee0
