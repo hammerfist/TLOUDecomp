@@ -200,6 +200,16 @@ class ElfObject:
 
 # ---- symbol name -> original address -------------------------------------------
 _PLACEHOLDER = re.compile(r"^(?:sub|g|loc|vt|off|unk|str|tbl)_([0-9a-fA-F]+)$")
+# internal-linkage data keeps its source name inside the mangling: `static T g_X;` is _ZL<n>g_X, a
+# function-local `static T g_X;` is _ZZ<function>E<n>g_X (optionally _<discriminator>).
+_INTERNAL_DATA = re.compile(r"^(?:_ZL|_ZZ.*E)(\d+)((?:g|tbl|str|off|unk)_[0-9a-fA-F]+)(?:_\d+_?)?$")
+
+
+def _internal_placeholder(name: str):
+    m = _INTERNAL_DATA.match(name)
+    if m and int(m.group(1)) == len(m.group(2)):
+        return _PLACEHOLDER.match(m.group(2))
+    return None
 
 
 class Resolver:
@@ -225,7 +235,7 @@ class Resolver:
     def __call__(self, name: str) -> set | None:
         if name in self.extra:
             return self.extra[name]
-        m = _PLACEHOLDER.match(name)
+        m = _PLACEHOLDER.match(name) or _internal_placeholder(name)
         if m:
             return {int(m.group(1), 16)}
         return self.names.get(name)
@@ -1043,6 +1053,10 @@ def selftest(n_random: int = 20, seed: int = 552) -> int:
                rc == 0 and len(results) == len(addrs) and all(r.status == "MATCH" for r in results) and nok == nrel
                and not unmapped, quiet.getvalue()[-2000:])
     expect("relocations were exercised (count > 0)", nrel > 0)
+    rz = Resolver()
+    expect("internal-linkage placeholders place their data (_ZL / _ZZ forms, length-checked)",
+           rz("_ZL11g_001566c30") == {0x1566c30} and rz("_ZZ18ProcessAllRequestsPvE9g_1566df8") == {0x1566df8}
+           and rz("_ZL10g_1566728") is None and rz("_ZL7g_1234x") is None)
 
     # ---- corruptions (in memory; nothing but the two objects above is written) -----
     base, info = build_object(con, elf, addrs, function_sections=False)

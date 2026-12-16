@@ -205,6 +205,7 @@ struct Unk_PartBlockBuffer
     int64_t  m_used;      // +0x10 bytes in use (stored with xchg)
     uint64_t field_18;
     uint64_t m_capacity;  // +0x20
+    uint64_t pad_28;      // size 0x30: allocated with 0x30 bytes at 0xb83188 [V]
 };
 
 // Particle block header (particle-engine.h).  [V]

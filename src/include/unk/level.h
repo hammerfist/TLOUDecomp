@@ -67,7 +67,7 @@ static inline Unk_GameIface*   Unk_GetGameIface()   { return g_1524a70.field_00;
 // ---------------------------------------------------------------------------
 struct Unk_EntityDbValue
 {
-    U16   m_type;      // +0x00 [V]
+    I16   m_type;      // +0x00 [V] signed: movsx at 0x79ec10
     U16   pad_02[3];
     void* m_pData;     // +0x08 [V] points at the payload
 };
