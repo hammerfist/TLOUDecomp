@@ -218,14 +218,15 @@ def _global_symbols(o, explicit: dict) -> dict:
         if s.type == 2 and s.bind == 1 and (s.shndx, s.value) in where and s.name not in out:
             out[s.name] = where[(s.shndx, s.value)]
     # The build compiles without constructor aliases, so a C1/D1 symbol of its own stands beside the
-    # marked C2/D2 body; where no marker claims it, it denotes the same original function (the
-    # original's aliased complete-object variant).  A separate original C1/D1 shows up as a
-    # relocation mismatch, not as a match.
+    # marked C2/D2 body (and the other way round); where no marker claims it, it denotes the same
+    # original function (the original's aliased complete-object and base-object variants).  A
+    # separate original variant shows up as a relocation mismatch, not as a match.
     claimed = set(explicit)
     for name, addr in list(out.items()):
         if name not in explicit:
             continue
-        comp = re.sub(r"([CD])2E", lambda m: m.group(1) + "1E", name, count=1)
+        comp = re.sub(r"([CD])([12])E", lambda m: m.group(1) + ("1" if m.group(2) == "2" else "2") + "E",
+                      name, count=1)
         if comp != name and comp not in claimed and comp not in out:
             s = byname.get(comp)
             if s is not None and s.bind == 1 and s.type == 2 and s.shndx not in (0, 0xFFF1, 0xFFF2):

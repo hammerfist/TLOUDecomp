@@ -990,9 +990,8 @@ void Unk_OpenableInteractControl::EndInteraction(Process* pObj)
 // @func 0x002c0470 sym=_ZN27Unk_OpenableInteractControlD0Ev
 
 // @func 0x002c0460 sym=_ZN27Unk_OpenableInteractControlD1Ev
-Unk_OpenableInteractControl::~Unk_OpenableInteractControl()
-{
-}
+// Unk_OpenableInteractControl::~Unk_OpenableInteractControl is inline in unk/game-interactable.h (empty; the original's derived
+// destructors call the base destructor directly); emitted here with the vtable.
 
 // @func 0x002c04b0 sym=_ZN14OpenableObjectD0Ev
 

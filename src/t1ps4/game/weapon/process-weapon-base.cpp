@@ -2704,7 +2704,8 @@ void Unk_14d4db0::vf_38(Process* pObj, U32 a, float b)
 
 // @func 0x006c78b0 sym=_ZN11Unk_14d4db0D1Ev
 // @func 0x006c78c0 sym=_ZN11Unk_14d4db0D0Ev
-Unk_14d4db0::~Unk_14d4db0() {}
+// Unk_14d4db0::~Unk_14d4db0 is inline in unk/game-weapon.h (empty; the original's derived
+// destructors call the base destructor directly); emitted here with the vtable.
 
 // The empty state destructors are inline in the headers, as in the original, where they call the
 // destructor of Unk_ProcessStateObj (0xa7d4a0) directly.

@@ -849,7 +849,7 @@ public:
 class Unk_14d4db0 : public Unk_GameInteractControl
 {
 public:
-    virtual ~Unk_14d4db0();                                                        // 0x6c78b0 / 0x6c78c0
+    virtual ~Unk_14d4db0() {}                                                      // 0x6c78b0 / 0x6c78c0
     virtual I32    vf_08(const void* pSelf, Unk_ProcessHandleRec* pRec, U32 id);   // 0x6c6830 DetermineAvailability [N]
     virtual void   vf_10(Process* pSelf, Process* pWho, bool a);                   // 0x6c6f40 OnInteract [N]
     virtual void   vf_20(Process* pSelf) { vf_00(pSelf); }                         // 0x695580 (inline, emitted in TU 667)

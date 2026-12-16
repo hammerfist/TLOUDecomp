@@ -656,7 +656,7 @@ public:
     virtual void     vf_60(const void* a, const void* b, bool c, bool d);           // +0x60 0x2bff00 DrawInteractHudIcon [N]
     virtual U32      vf_68(const void* a, const void* b, const void* c, U32* pOut); // +0x68 0x2bf280 GetEntryLocation [N]; c: BoundFrame written
     virtual Unk_Vec4 vf_80(const void* a, const Unk_Vec4* p);                       // +0x80 0x2bfbd0 GetLookAtTargetWs [N]
-    virtual ~Unk_OpenableInteractControl();                                         // +0xf0 D1 0x2c0460, +0xf8 D0 0x2c0470 (inline in the original)
+    virtual ~Unk_OpenableInteractControl() {}                                       // +0xf0 D1 0x2c0460, +0xf8 D0 0x2c0470 (inline in the original)
     // Slots +0x10, +0x70, +0x88 and +0x90 [V vtable].  NdInteractControl declares them without
     // these arguments (vf_10's third one as bool), so they are plain members here until those
     // declarations are corrected (proposal in the subsystem write-up; play-6).
