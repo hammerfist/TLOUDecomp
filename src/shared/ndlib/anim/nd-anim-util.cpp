@@ -1079,7 +1079,7 @@ void sub_09dfcd0(void* owner)
 {
     auto visit = [](const Unk_AnimSkelInfo* skel) {
         auto s = (Unk_RsxSkel*)skel->m_28;
-        for (unsigned i=0; i<s->field_12; ++i) {
+        for (int i=0; i<s->field_12; ++i) {
             sub_09bb140(s,i);
             sub_09bb160(s,i);
         }

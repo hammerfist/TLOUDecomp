@@ -467,7 +467,14 @@ int Unk_HttpGet::vf_60(const char* bytes, size_t count)
 
 // @func 0x009905a0 sym=_ZN15Unk_HttpFileGetC2Ev
 Unk_HttpFileGet::Unk_HttpFileGet()
-    : Unk_HttpS3(0), used(0), fd(0), field_1518(0), progress(0), cancel(0) {}
+    : Unk_HttpS3(0)
+{
+    fd = 0;   // stored before used (+0x1514 then +0x1510)
+    used = 0;
+    field_1518 = 0;
+    progress = 0;
+    cancel = 0;
+}
 
 // @func 0x00990670 sym=_ZN15Unk_HttpFileGet5vf_60EPKcm
 int Unk_HttpFileGet::vf_60(const char* bytes, size_t count)

@@ -1253,7 +1253,7 @@ Unk_ContactListener* sub_08da690(Unk_HkRigidBody* entity)
     uint32_t jointed = (data >> 12) & 0x3f;
     RECON_ASSERT(jointed < composite->count, "data.m_jointedIndex < pCompBody->GetNumJointedBodies()",
                  JB_FILE, "HavokBodyToJointedBody", 0xb89);
-    return composite->bodies && jointed < composite->count ? composite->bodies[jointed] : NULL;
+    return composite->bodies && composite->count > jointed ? composite->bodies[jointed] : NULL;
 }
 
 // @func 0x008da760

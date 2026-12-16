@@ -219,7 +219,8 @@ void sub_0a29000(Item* p,Unk_TextLinePrinter* printer) {
 // @func 0x00a305e0 sym=_ZN11Unk_14ec2d8C2Ev
 Unk_14ec2d8::Unk_14ec2d8() {
     memset(m_08,1,4);
-    m_08[4]=m_08[5]=0;
+    m_08[4]=0;
+    m_08[5]=0;
     at<int>(this,0x10)=10;
     memset(m_08+12,0,7);
     memset(m_08+20,0,28);
@@ -343,7 +344,7 @@ static U32 fontHeight(int font) {
         PopAllocator();
     }
     U32 metrics=at<U32>(g_1a7bc10[font],28);
-    return (metrics>>16)+(metrics&65535);
+    return (metrics&65535)+(metrics>>16);
 }
 static int width(int font,const char* text) { return sub_0bacdb0(font,text,1); }
 static void measure(Item* it,int w,int h) {

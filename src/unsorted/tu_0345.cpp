@@ -68,7 +68,8 @@ void* CameraControlAnimatedAdjusted_TypeFactory(void*,void* p) {
 // @func 0x002b73a0
 Unk_CameraBlend CameraControlAnimatedAdjusted::vf_188(const Unk_CameraStartInfo& info) {
     focal=BoundFrame();
-    valid=hasLast=false;
+    valid = false;
+    hasLast = false;
     scale=1;
     return CameraControlAnimated::vf_188(info);
 }

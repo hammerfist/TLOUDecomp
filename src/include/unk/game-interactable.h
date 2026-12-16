@@ -885,8 +885,8 @@ public:
     virtual Locator vf_1f0(Unk_ProcessHandleRec* pWho, U32 whoId);   // +0x1f0 0x2d0df0 (TU 358)
     virtual void vf_340();                                       // +0x340 0x2c70f0
     virtual void vf_350();                                       // +0x350 0x2c76a0
-    virtual U32  vf_3e0();                                       // +0x3e0 0x2ca540 is a ladder (flag 0x2000)
-    virtual U32  vf_3e8();                                       // +0x3e8 0x2ca550 is a plank (flag 0x4000 or bit 17)
+    virtual bool vf_3e0();                                       // +0x3e0 0x2ca540 is a ladder (flag 0x2000)
+    virtual bool vf_3e8();                                       // +0x3e8 0x2ca550 is a plank (flag 0x4000 or bit 17)
     virtual bool vf_3f0();                                       // +0x3f0 0x2ca570
     virtual U32  vf_460();                                       // +0x460 0x2c3f10
     virtual U32  vf_480(U64 a1);                                 // +0x480 0x2ca590 true

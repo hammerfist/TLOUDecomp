@@ -306,8 +306,8 @@ public:
     virtual void vf_3c8(U64 a1);                                 // +0x3c8 0x07eb240
     virtual U32 vf_3d0();                                        // +0x3d0 0x0038670
     virtual U32 vf_3d8();                                        // +0x3d8 0x0038680
-    virtual U32 vf_3e0();                                        // +0x3e0 0x0038690
-    virtual U32 vf_3e8();                                        // +0x3e8 0x00386a0
+    virtual bool vf_3e0();                                       // +0x3e0 0x0038690 bool: callers test al [V 0x2ce927]
+    virtual bool vf_3e8();                                       // +0x3e8 0x00386a0 bool [V 0x2ce93f]
     virtual bool vf_3f0();                                       // +0x3f0 0x00386b0 (bool [V]: callers test al, PushObject 0x2e9580 sets al; o55-gint-1)
     virtual void vf_3f8();                                       // +0x3f8 0x00386c0
     virtual void vf_400();                                       // +0x400 0x00386d0

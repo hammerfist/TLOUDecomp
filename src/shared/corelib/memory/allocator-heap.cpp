@@ -82,8 +82,9 @@ void AllocatorHeap::vf_20(void* const* pCur)
     RECON_ASSERTF((m_arena.field_18 & 2) != 0, "IsExternalModificationAllowed()",
                   ".\\corelib/memory/heaparena.h", "SetHeapCurrent", 0xab,
                   "You may not call SetHeapCurrent() on a HeapArena that has not been flagged to "
-                  "allow external modification.");  // UNRESOLVED: message tail truncated in the dump
-    RECON_ASSERT(m_arena.field_10 <= newCurrent && newCurrent <= m_arena.field_08 &&
+                  "allow external modification!");
+    // Q14: the second test is written stack >= new (cmp stack, new; jb) as the original compares it.
+    RECON_ASSERT(m_arena.field_10 <= newCurrent && m_arena.field_08 >= newCurrent &&
                      m_arena.field_08 <= m_arena.field_10 + m_arena.field_18_size,
                  "m_pMemory <= newCurrent && newCurrent <= m_pStack && m_pStack <= m_pMemory + m_info.m_size",
                  ".\\corelib/memory/heaparena.h", "SetHeapCurrent", 0xac);

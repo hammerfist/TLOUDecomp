@@ -1073,7 +1073,7 @@ void Unk_PropControl::sub_07aad80(StringId32 nameId)
 {
     I32 index = sub_07a9710(nameId);
     if (index >= 0)
-        sub_07a8f30(&m_pData[index]);
+        sub_07a8f30(&m_pData[(U32)index]);   // Q14: zero-extended index (mov eax, eax)
 }
 
 // @func 0x007aadc0
@@ -1081,7 +1081,7 @@ void Unk_PropControl::sub_07aadc0(StringId32 nameId)
 {
     I32 index = sub_07a9710(nameId);
     if (index >= 0)
-        sub_07a9080(&m_pData[index]);
+        sub_07a9080(&m_pData[(U32)index]);   // Q14: zero-extended index (mov eax, eax)
 }
 
 // @func 0x007aae00
@@ -1089,7 +1089,7 @@ void Unk_PropControl::sub_07aae00(StringId32 nameId)
 {
     I32 index = sub_07a9710(nameId);
     if (index >= 0)
-        sub_07a91e0(&m_pData[index]);
+        sub_07a91e0(&m_pData[(U32)index]);   // Q14: zero-extended index (mov eax, eax)
 }
 
 // Serial of an entry, or -1.  [V]

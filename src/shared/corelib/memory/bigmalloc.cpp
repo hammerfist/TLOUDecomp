@@ -33,7 +33,7 @@ typedef Unk_BigMallocNode Node;
 // Inlined helpers (no out-of-line copy is used by the functions below).
 static inline int32_t AbsSize(int32_t v)
 {
-    return v < 0 ? -v : v;                           // mov ecx,eax ; neg ecx ; cmovl ecx,eax
+    return v > 0 ? v : -v;                           // neg; cmovl here, test; cmovg at 0xc77a1c (v > 0 form)
 }
 
 static inline Node* NextNode(Node* pNode)

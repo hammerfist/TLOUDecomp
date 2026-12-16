@@ -55,7 +55,8 @@ void sub_01d7640(Group* g)
 }
 static void reset235(Group* g,bool init)
 {
-    at<U32>(g,0x51c4)=at<U32>(g,0x5168)=0x12345678;
+    at<U32>(g,0x51c4)=0x12345678;
+    at<U32>(g,0x5168)=0x12345678;
     clear(g,0xe0);
     clear(g,0xf0);
     clear(g,0x100);

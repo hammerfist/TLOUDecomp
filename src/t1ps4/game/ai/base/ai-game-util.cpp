@@ -846,7 +846,7 @@ void sub_0108010(Unk_PathWaypoints* path,const Unk_Vec4* trim)
 {
     sub_0107970(path,trim);
     int n=count119(path);
-    if (n) at<Unk_Vec4>(path,0x450)=path->m_points[n-1];
+    if (n) at<Unk_Vec4>(path,0x450)=path->m_points[(U32)(n-1)];   // Q14: zero-extended index (mov eax, eax)
 }
 
 // @func 0x00108080

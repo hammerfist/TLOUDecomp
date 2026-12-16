@@ -473,12 +473,12 @@ void NdAttachableObject::sub_07d5f60()
     if (!field_510 || !(field_54c & 8))
         return;
     field_508 -= GetProcessDeltaTime();
-    if (field_508 > 0.0f)
-        return;
-    if (field_518)
-        field_518(this);
-    field_54c &= ~8;
-    vf_670();
+    if (field_508 <= 0.0f) {   // vucomiss 0, t; jae: a NaN timer never fires
+        if (field_518)
+            field_518(this);
+        field_54c &= ~8;
+        vf_670();
+    }
 }
 
 // @func 0x007d5fd0
