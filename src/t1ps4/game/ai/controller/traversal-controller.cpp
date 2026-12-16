@@ -789,7 +789,10 @@ bool Unk_TraversalController::vf_a0(const void* source,Unk_ActionPack* ap,Unk_Ci
 // @func 0x0015f570
 void Unk_TraversalController::sub_015f570(StringId32 msg,Unk_NavCharacter* p,TraversalActionPack* pack)
 {
-    RECON_ASSERT(pack,"pTap",TAP_FILE,"RequestDialog",0x893);
+    if (!pack) {   // the assert block ends in the epilogue (0x15f7f1..0x15f831)
+        RECON_ASSERT(false,"pTap",TAP_FILE,"RequestDialog",0x893);
+        return;
+    }
     FactEntry buffer[16];
     FactDictionary facts={buffer,16,0};
     auto set=[&](U32 key,U32 value,U32 type) {
