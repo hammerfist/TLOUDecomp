@@ -4234,7 +4234,7 @@ I32 sub_07e4760(NdGameObject* pObj, void* pBody)
         if (!n)
             return 0xcf60005;
         pProto = NULL;
-        for (U64 k = 0; k != n; ++k) {
+        for (U32 k = 0; k != n; ++k) {
             void* e = (*(void***)*(U8**)(pLook + 0x10))[k];
             if (e) {
                 void* r = sub_09cb4d0(*(U32*)((U8*)e + 4));

@@ -64,7 +64,7 @@ static inline void StateLayer_ReleaseInstance(Unk_AnimStateLayer* pLayer, Unk_An
 uint32_t sub_09fbc70(const Unk_AnimStateLayer* pLayer)
 {
     uint32_t total = 0;
-    for (uint32_t i = 0; i < pLayer->m_numTracks; i++)
+    for (uint32_t i = 0; pLayer->m_numTracks > i; i++)
         total += pLayer->m_ppTracks[pLayer->m_numTracks - 1 - i]->m_numInstances;
     return total;
 }

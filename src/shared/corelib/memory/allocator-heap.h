@@ -12,6 +12,8 @@
 
 #include "allocator-pool.h"
 
+// sizeof 0x100: the static array at 0x1aa4ee0 has a 0x100 stride and every embedding leaves
+// 8 bytes after +0xf8.  Alignment stays 8: MoveActionController (heap at +0x10) is 0x128.
 class AllocatorHeap : public Unk_Allocator_14f44d8
 {
 public:
@@ -56,7 +58,9 @@ public:
     U8        pad_d2[0x1e];
     U8        field_f0;         // +0xf0 only cleared here
     U32       m_mode;           // +0xf4 0..4
+    U64       field_f8;         // +0xf8 UNRESOLVED: never touched by TU 1510
 };
+static_assert(sizeof(AllocatorHeap) == 0x100, "AllocatorHeap size");
 
 // +0x50 is a pointer to the AllocatorHeap whose temp stack this object serves.
 class Unk_AllocatorHeapStack_14f46c0 : public Unk_Allocator_14f44d8
