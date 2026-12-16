@@ -304,7 +304,7 @@ Unk_PropControl::Unk_PropControl()
 }
 
 // @func 0x007a80f0 sym=_ZN15Unk_PropControlD0Ev
-// @func 0x007a80d0 sym=_ZN15Unk_PropControlD1Ev
+// @func 0x007a80d0 sym=_ZN15Unk_PropControlD2Ev
 Unk_PropControl::~Unk_PropControl()
 {
     m_size = 0;   // ListArray destructor [I]

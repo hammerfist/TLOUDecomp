@@ -19,8 +19,11 @@ static const I32 kError725=0xcf10000;
 static const char kArmFile[]="c:/perforce/discbot02/t1ps4final-1.11/shared/src/gamelib/audio/arm.cpp";
 extern "C" void qsort(void*,size_t,size_t,int(*)(const void*,const void*));
 struct Scores725 { void* items; I32 capacity,count; };
-struct Block725 { void* ptr; U32 size,alignment; bool used; };
-extern Block725 g_16221e0,g_16221f8;
+// Two audio memory blocks, filled in by the common allocator (sub_0008420) and handed out once each
+// (sub_0707520 / sub_0707580).  Every field is its own global: each address comes from its own GOT
+// slot [V 0x707520, 0x8420].
+extern void* g_16221e0; extern U32 g_16221e8, g_16221ec; extern bool g_16221f0;   // block 101: ptr, size, alignment, in use
+extern void* g_16221f8; extern U32 g_1622200, g_1622204; extern bool g_1622208;   // block 102
 
 extern U8 g_162a3f8;
 extern Arm725* g_1512f18;

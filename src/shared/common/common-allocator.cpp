@@ -568,8 +568,7 @@ void sub_000a790() {
     memset(g_15659c0,0,10);
     g_15659ca=g_15659cb=g_15659cc=g_15659cd=false;
 }
-struct Block725 { void* ptr; U32 size,alignment; bool used; };
-extern Block725 g_16221e0,g_16221f8;
+#include "unk/audio-725.h"   // the audio memory block globals g_16221e0.. (arm.cpp)
 extern void* g_15659b0;
 static void safe2(U32 a) { MakeThreadSafe((Unk_c7e4c0_this*)alloc2(a)); }
 
@@ -589,13 +588,13 @@ void sub_0008420(int,char**) {
     sub_00092a0();
     auto size=sub_0c7d010;
     auto mapped=[](U32 id){return (U8*)sub_0c7cf50(id,"",0,"");};
-    auto audio=[&](Block725& b,U32 id) {
-        b.size=size(id);
-        b.alignment=sub_0c7d050(id);
-        b.ptr=mapped(id);
+    auto audio=[&](void*& ptr,U32& blockSize,U32& blockAlign,U32 id) {
+        blockSize=size(id);
+        blockAlign=sub_0c7d050(id);
+        ptr=mapped(id);
     };
-    audio(g_16221e0,101);
-    audio(g_16221f8,102);
+    audio(g_16221e0,g_16221e8,g_16221ec,101);
+    audio(g_16221f8,g_1622200,g_1622204,102);
     auto cpu=(Unk_TaggedHeap*)alloc2(0x1559e80);
     auto gpu=(Unk_TaggedHeap*)alloc2(0x155e200);
     auto init=[](Unk_TaggedHeap* h,U32 id,U64 bytes) {

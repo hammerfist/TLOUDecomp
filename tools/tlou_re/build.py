@@ -204,13 +204,14 @@ def marker_map(marks, dm):
 def _global_symbols(o, explicit: dict) -> dict:
     """Externally visible function symbols of one object that its own @func markers place:
     the marker-mapped symbol plus any other STB_GLOBAL function symbol at the same place (a C1
-    alias of a C2 constructor).  Weak (inline, template) and local symbols are left out: other
-    TUs may refer to their own copies of those."""
+    alias of a C2 constructor).  A weak (inline, template) symbol counts only where a marker names
+    it: the linker keeps one copy, so the marked address is the one every TU refers to (an inline
+    destructor emitted with its class's vtable).  Unmarked weak and local symbols are left out."""
     byname = {s.name: s for s in o.symbols}
     out, where = {}, {}
     for name, addr in explicit.items():
         s = byname.get(name)
-        if s is not None and s.bind == 1 and s.shndx not in (0, 0xFFF1, 0xFFF2):
+        if s is not None and s.bind in (1, 2) and s.shndx not in (0, 0xFFF1, 0xFFF2):
             out[name] = addr
             where[(s.shndx, s.value)] = addr
     for s in o.symbols:

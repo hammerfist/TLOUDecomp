@@ -69,24 +69,24 @@ bool sub_07074d0(I32 op,I32* error,I64* count) {
     fs725()->ReleaseOp(op);
     return true;
 }
-static void* acquire725(Block725& block,U32 size,U32 alignment) {
-    if (block.used || !block.ptr || !block.alignment || (block.alignment&(block.alignment-1)) ||
-        !alignment || (alignment&(alignment-1)) || block.alignment<alignment || block.size<size) return nullptr;
-    block.used=true;
-    return block.ptr;
+static void* acquire725(bool& used,void* const& ptr,const U32& blockSize,const U32& blockAlign,U32 size,U32 alignment) {
+    if (used || !ptr || !blockAlign || (blockAlign&(blockAlign-1)) ||
+        !alignment || (alignment&(alignment-1)) || blockAlign<alignment || blockSize<size) return nullptr;
+    used=true;
+    return ptr;
 }
 
 // @func 0x00707520
-void* sub_0707520(U32 size,U32 align) { return acquire725(g_16221e0,size,align); }
+void* sub_0707520(U32 size,U32 align) { return acquire725(g_16221f0,g_16221e0,g_16221e8,g_16221ec,size,align); }
 
 // @func 0x00707580
-void* sub_0707580(U32 size,U32 align) { return acquire725(g_16221f8,size,align); }
+void* sub_0707580(U32 size,U32 align) { return acquire725(g_1622208,g_16221f8,g_1622200,g_1622204,size,align); }
 
 // @func 0x007075e0
-void sub_07075e0() { if (at725<U8>(&g_16221e0.used)) g_16221e0.used=false; }
+void sub_07075e0() { if (g_16221f0) g_16221f0=false; }
 
 // @func 0x007075f0
-void sub_07075f0() { if (at725<U8>(&g_16221f8.used)) g_16221f8.used=false; }
+void sub_07075f0() { if (g_1622208) g_1622208=false; }
 
 // @func 0x00707790
 void sub_0707790(void* event) {

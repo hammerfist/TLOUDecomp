@@ -34,7 +34,7 @@ void *sub_0c810b0(size_t size, uint32_t align);   // 0xc810b0 (memory-new-malloc
 // @func 0x00c02580 sym=_ZL11sub_0c02580PKcibS0_z
 ND_TU_STATIC_HELPERS(sub_0c024c0, sub_0c02580)
 
-// @func 0x00c026a0 sym=_ZN15Unk_Fsm_14f2948D1Ev
+// @func 0x00c026a0 sym=_ZN15Unk_Fsm_14f2948D2Ev
 // @func 0x00c02730 sym=_ZN15Unk_Fsm_14f2948D0Ev
 // D1 complete / D0 deleting destructor of vt_14f2948: destroy the current state.
 Unk_Fsm_14f2948::~Unk_Fsm_14f2948()

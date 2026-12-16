@@ -732,7 +732,7 @@ NdInteractControl::NdInteractControl()
 }
 
 // @func 0x007adaf0 sym=_ZN17NdInteractControlD0Ev
-// @func 0x007adae0 sym=_ZN17NdInteractControlD1Ev
+// @func 0x007adae0 sym=_ZN17NdInteractControlD2Ev
 NdInteractControl::~NdInteractControl()
 {
 }
