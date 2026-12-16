@@ -648,7 +648,15 @@ struct alignas(16) Request115 {
     U32 mover,flags;
     float radius;
     U64 stamp;
-    Request115():goal(zero()),kind(-1),mover(0),flags(0),radius(-1),stamp(0){}
+    Request115():goal(zero()),kind(-1),mover(0),flags(0),radius(-1),stamp(0){
+        // Every construction site then clears the transfer through one more "none" handle
+        // copied into both handles (e.g. 0xed59f..0xed5b8, 0xf8ff6..0xf901c).
+        Unk_CatmullRomHandle none;
+        sub_078b000(&none,NULL);
+        transfer.m_spline=none;
+        transfer.m_from=none;
+        transfer.m_value=0;
+    }
 };
 static_assert(sizeof(Request115)==0x50,"behavior queue entry");
 
@@ -772,7 +780,7 @@ Unk_ScriptValue sub_00f9530(int argc,Unk_ScriptValue* argv,const void* self)
 // @func 0x000f9910
 Unk_ScriptValue sub_00f9910(int argc,Unk_ScriptValue* argv,const void* self)
 {
-    ScriptArgIterator args(argc,argv,self,2);
+    ScriptArgIterator args(argc,argv,self,1);   // r8d = 1 at 0xf9930
     auto n=sub_00ed3e0(args.sub_0812670(g_1520710,g_1520714));
     auto goal=args.sub_0811a90(0,g_1520714);
     auto mask=args.sub_08119f0(0,g_1520714);
