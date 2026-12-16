@@ -334,7 +334,7 @@ public:
     virtual void vf_4a8();                                       // +0x4a8 0x0038730
     virtual U32 vf_4b0();                                        // +0x4b0 0x07e6400
     virtual U64 vf_4b8();                                        // +0x4b8 0x07e6420
-    virtual U32 vf_4c0();                                        // +0x4c0 0x0038740
+    virtual bool vf_4c0();                                       // +0x4c0 0x0038740; bool: test al (0x7e7ad3), mov al,1 (0x43f60)
     virtual U32 vf_4c8();                                        // +0x4c8 0x07deba0
     virtual U32 vf_4d0();                                        // +0x4d0 0x0038760
     virtual void vf_4d8(U64 a1);                                 // +0x4d8 0x0038770
@@ -740,7 +740,7 @@ public:
     virtual void vf_428();                                       // +0x428 0x07d8300
     virtual U64 vf_438();                                        // +0x438 0x07d52a0
     virtual bool vf_488(U64 a1);                                 // +0x488 0x0043f50
-    virtual U32 vf_4c0();                                        // +0x4c0 0x0043f60
+    virtual bool vf_4c0();                                       // +0x4c0 0x0043f60
     virtual U64 vf_500();                                        // +0x500 0x07d84b0
     // --- slots introduced by NdAttachableObject (signatures: abi lower bounds over all overrides [I]) ---
     virtual U64 vf_658();                                        // +0x658 0x0043f80

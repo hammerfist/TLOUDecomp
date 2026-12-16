@@ -7717,11 +7717,12 @@ bool     sub_0646e90(Unk_HudElem580* p, int32_t a, void* b, void* c, int32_t d, 
 class Unk_HudIdElement : public Unk_NdHudElement
 {
 public:
-    uint8_t pad_1c[0x24];
-    uint32_t m_40;                     // +0x40 id
+    uint32_t m_40;                     // +0x40 id (the base ends at +0x40)
     uint8_t pad_44[0x48];
     float    m_8c;                     // +0x8c
 };
+static_assert(__builtin_offsetof(Unk_HudIdElement, m_40) == 0x40, "Unk_HudIdElement::m_40");
+static_assert(__builtin_offsetof(Unk_HudIdElement, m_8c) == 0x8c, "Unk_HudIdElement::m_8c");
 
 class Unk_GameHud : public Unk_NdHud
 {

@@ -27,6 +27,7 @@
 #include "unk/assert.h"
 #include "unk/startup.h"
 #include "unk/hash.h"
+#include "unk/text.h"   // g_1a89630 language table
 #include "unk/hashtable.h"
 #include "unk/ndlib-io.h"
 #include "unk/ndlib-memory.h"   // g_1754d68
@@ -65,21 +66,10 @@ struct Unk_ChunkSet
 };
 static const uint64_t kChunkHighMask = 0xfffffffffull;   // chunks 64..99
 
-// Language table entry (0x40 bytes, table at 0x1a89638, defined outside this TU).
-// [V offsets; roles I]
-struct Unk_LanguageInfo
-{
-    uint32_t    m_speechLanguage;  // +0x00 language whose speech is mounted (index into this table)
-    uint32_t    pad_04[2];
-    uint32_t    m_playGoLanguage;  // +0x0c PlayGo language bit (AddToPlayGoLanguageMask)
-    uint32_t    pad_10[2];
-    const char* m_name;            // +0x18 "<name>-sp" / "<name>-mp" chunk sets, speech archives
-    uint8_t     pad_20[0x20];
-};
+// The language table is Unk_LanguageManager g_1a89630 (unk/text.h): the current language is
+// m_current[2] (+0x6b0), an entry's speech chunk name m_speechName.
 static const uint32_t kNoLanguage = 0x15;   // [V] "none"
 
-extern Unk_LanguageInfo g_1a89638[];   // language table
-extern uint32_t         g_1a89ce0;     // current language index
 
 // String-keyed tables (instances of corelib/containers/hashtable.h with a C-string
 // key: FNV-1a of the string, strcmp compare).  Node: {next, prev, key, value}.
@@ -351,9 +341,9 @@ void GameLoadingMountLanguage(uint64_t)
 
     int32_t curMode = g_1643ce0.field_00 != 0 ? 1 : (g_1643d28.field_00 != 0 ? 2 : 0);
     printf("----- Switching language: from %s-%s to %s-%s\n",
-           curLang != kNoLanguage ? g_1a89638[curLang].m_name : "none",
+           curLang != kNoLanguage ? g_1a89630.m_languages[curLang].m_speechName : "none",
            curMode == 0 ? "none" : (curMode == 2 ? "mp" : "sp"),
-           reqLang != kNoLanguage ? g_1a89638[reqLang].m_name : "none",
+           reqLang != kNoLanguage ? g_1a89630.m_languages[reqLang].m_speechName : "none",
            reqMode == 0 ? "none" : (reqMode == 2 ? "mp" : "sp"));
     if (UseArchives()) {
         if (curLang != kNoLanguage) {
@@ -362,7 +352,7 @@ void GameLoadingMountLanguage(uint64_t)
             g_1643d74 = kNoLanguage;
         }
         if (reqLang != kNoLanguage) {
-            const char* name = g_1a89638[reqLang].m_name;
+            const char* name = g_1a89630.m_languages[reqLang].m_speechName;
             Unk_ArchiveMount* pMount;
             if (reqMode == 2) {
                 snprintf(archive, 0xff, "%s/sound1/streams/speech/%s-mp.psarc", root, name);
@@ -527,7 +517,7 @@ void sub_078d9f0(const char* name)
 void sub_078db40(const char* suffix)
 {
     char name[0x20] = { 0 };
-    snprintf(name, 0x1f, "%s-%s", g_1a89638[g_1a89ce0].m_name, suffix);
+    snprintf(name, 0x1f, "%s-%s", g_1a89630.m_languages[g_1a89630.m_current[2]].m_speechName, suffix);
     sub_078d9f0(name);
 }
 
@@ -543,7 +533,7 @@ bool sub_078dba0(const char* name)
 bool sub_078dcf0(const char* suffix)
 {
     char name[0x20] = { 0 };
-    snprintf(name, 0x1f, "%s-%s", g_1a89638[g_1a89ce0].m_name, suffix);
+    snprintf(name, 0x1f, "%s-%s", g_1a89630.m_languages[g_1a89630.m_current[2]].m_speechName, suffix);
     return ChunkSetInstalled(name, g_1644010);
 }
 
@@ -552,7 +542,7 @@ bool sub_078dcf0(const char* suffix)
 bool sub_078de70()
 {
     char name[0x20] = { 0 };
-    snprintf(name, 0x1f, "%s-%s", g_1a89638[g_1a89ce0].m_name, "sp");
+    snprintf(name, 0x1f, "%s-%s", g_1a89630.m_languages[g_1a89630.m_current[2]].m_speechName, "sp");
     return ChunkSetInstalled(name, g_1644000);
 }
 
@@ -570,7 +560,7 @@ bool sub_078e150(uint32_t language, int32_t mode)
     if (mode == 0)
         return true;
     char name[0x20] = { 0 };
-    snprintf(name, 0x1f, "%s-%s", g_1a89638[language].m_name, mode == 1 ? "sp" : "mp");
+    snprintf(name, 0x1f, "%s-%s", g_1a89630.m_languages[language].m_speechName, mode == 1 ? "sp" : "mp");
     return sub_078e000(name);
 }
 
@@ -581,7 +571,7 @@ bool sub_078e1c0(uint32_t language)
     if (g_1643d98 == 0)
         return true;
     char name[0x20] = { 0 };
-    snprintf(name, 0x1f, "%s-%s", g_1a89638[language].m_name, g_1643d98 == 1 ? "sp" : "mp");
+    snprintf(name, 0x1f, "%s-%s", g_1a89630.m_languages[language].m_speechName, g_1643d98 == 1 ? "sp" : "mp");
     return sub_078e000(name);
 }
 
@@ -592,7 +582,7 @@ bool sub_078e240()
     if (g_1643d98 == 0)
         return true;
     char name[0x20] = { 0 };
-    snprintf(name, 0x1f, "%s-%s", g_1a89638[g_1a89638[g_1a89ce0].m_speechLanguage].m_name,
+    snprintf(name, 0x1f, "%s-%s", g_1a89630.m_languages[g_1a89630.m_languages[g_1a89630.m_current[2]].m_id].m_speechName,
              g_1643d98 == 1 ? "sp" : "mp");
     return sub_078e000(name);
 }
@@ -636,7 +626,7 @@ void GetProgressForMenu(const char* setName, const char* suffix, float* pProgres
     }
     Unk_StrNode<Unk_ChunkSet>* end = g_1644020.EndNode();
     char name[0x20] = { 0 };
-    snprintf(name, 0x1f, "%s-%s", g_1a89638[g_1a89ce0].m_name, suffix);
+    snprintf(name, 0x1f, "%s-%s", g_1a89630.m_languages[g_1a89630.m_current[2]].m_speechName, suffix);
     uint32_t todoCount = g_1643e64;
     Unk_StrNode<Unk_ChunkSet>* lang = g_1644020.FindNode(name);
 
@@ -703,7 +693,7 @@ void GetMovieProgressForMenu(const char* setName, float* pProgress, float* pEta)
     }
     Unk_StrNode<Unk_ChunkSet>* end = g_1644020.EndNode();
     char name[0x20] = { 0 };
-    snprintf(name, 0x1f, "%s-%s", g_1a89638[g_1a89ce0].m_name, "sp");
+    snprintf(name, 0x1f, "%s-%s", g_1a89630.m_languages[g_1a89630.m_current[2]].m_speechName, "sp");
     Unk_StrNode<Unk_ChunkSet>* lang = g_1644020.FindNode(name);
     Unk_ChunkSet movie, fast;
     if (pSet != NULL)
@@ -765,7 +755,7 @@ void sub_078ed70(float* pProgress, float* pEta)
         return;
     char name[0x20] = { 0 };
     Unk_StrNode<Unk_ChunkSet>* end = g_1644020.EndNode();
-    snprintf(name, 0x1f, "%s-%s", g_1a89638[g_1a89ce0].m_name, g_1643d98 == 2 ? "mp" : "sp");
+    snprintf(name, 0x1f, "%s-%s", g_1a89630.m_languages[g_1a89630.m_current[2]].m_speechName, g_1643d98 == 2 ? "mp" : "sp");
     Unk_StrNode<Unk_ChunkSet>* n = g_1644020.FindNode(name);
     Unk_ChunkSet set;
     if (n != end)
@@ -817,7 +807,7 @@ void GameLoadingCopyToHDD(uint64_t)
         Unk_StrNode<Unk_ChunkSet>* end = g_1644020.EndNode();
         Unk_StrNode<Unk_ChunkSet>* n = end;
         if (g_1643d9c != kNoLanguage) {
-            snprintf(name, 0x1f, "%s-%s", g_1a89638[g_1643d9c].m_name, ModeSuffix(g_1643d98));
+            snprintf(name, 0x1f, "%s-%s", g_1a89630.m_languages[g_1643d9c].m_speechName, ModeSuffix(g_1643d98));
             n = g_1644020.FindNode(name);
         }
         RECON_ASSERT(!(n == end && g_1643d9c != kNoLanguage && g_1643d98 != 0), "languageChunkSet != none",
@@ -907,7 +897,7 @@ void sub_0790f00()
     g_16440f8 = 0;
     g_1643da0[0] = g_1643da0[1] = g_1643da0[2] = 1;
     g_1643d98 = 2;
-    g_1643d9c = g_1a89638[g_1a89ce0].m_speechLanguage;
+    g_1643d9c = g_1a89630.m_languages[g_1a89630.m_current[2]].m_id;
     g_1643d80 = "mp-levels";
     g_1643d88 = "mp-common";
     RequestSwitch();
@@ -922,7 +912,7 @@ void SwitchToSPLevel(const char* pWorldLevel, const char* pNext)
     g_16440f8 = 0;
     g_1643da0[0] = g_1643da0[1] = g_1643da0[2] = 1;
     g_1643d98 = 1;
-    g_1643d9c = g_1a89638[g_1a89ce0].m_speechLanguage;
+    g_1643d9c = g_1a89630.m_languages[g_1a89630.m_current[2]].m_id;
     g_1643d88 = pNext ? pNext : "common";
     g_1643d80 = pWorldLevel;
     RequestSwitch();
@@ -948,7 +938,7 @@ void sub_0791110(const char* pMovie)
     g_16440f8 = 0;
     g_1643da0[0] = g_1643da0[1] = g_1643da0[2] = 1;
     g_1643d98 = 1;
-    g_1643d9c = g_1a89638[g_1a89ce0].m_speechLanguage;
+    g_1643d9c = g_1a89630.m_languages[g_1a89630.m_current[2]].m_id;
     g_1643d80 = "core";
     g_1643d88 = "common";
     g_1643d78[0] = 0;
@@ -963,7 +953,7 @@ void sub_0791110(const char* pMovie)
 // Requests a language change.
 void sub_07911b0(uint32_t language)
 {
-    g_1643d9c = g_1a89638[language].m_speechLanguage;
+    g_1643d9c = g_1a89630.m_languages[language].m_id;
     g_1643da0[0] = 1;
     g_1643da0[1] = 1;
     g_1643da0[2] = 1;
@@ -996,7 +986,7 @@ uint32_t sub_0791220()
         sub_0c6a740(g_1643cd8);
         g_1643cd8 = NULL;
     }
-    AddToPlayGoLanguageMask(g_1a89638[g_1a89ce0].m_playGoLanguage);
+    AddToPlayGoLanguageMask(g_1a89630.m_languages[g_1a89630.m_current[2]].m_sceLanguage);
     state = g_1643cd0->field_20;
     if ((uint32_t)state >= 8) {
         SetLoadingState(0);
@@ -1054,7 +1044,7 @@ uint32_t sub_0791220()
                 g_16440f8 = 0;
                 if (mode == 2) {
                     g_1643d98 = 2;
-                    g_1643d9c = g_1a89638[g_1a89ce0].m_speechLanguage;
+                    g_1643d9c = g_1a89630.m_languages[g_1a89630.m_current[2]].m_id;
                     g_1643d80 = "mp-levels";
                     g_1643d88 = "mp-common";
                 } else {
@@ -1416,7 +1406,7 @@ void GameLoadingPlayGoWait(uint64_t) {
     auto lang=none;
     char key[32]={};
     if (g_1643d9c!=kNoLanguage) {
-        snprintf(key,31,"%s-%s",g_1a89638[g_1643d9c].m_name,g_1643d98?ModeSuffix(g_1643d98):"none");
+        snprintf(key,31,"%s-%s",g_1a89630.m_languages[g_1643d9c].m_speechName,g_1643d98?ModeSuffix(g_1643d98):"none");
         lang=g_1644020.FindNode(key);
     }
     auto world=g_1643d80?g_1644020.FindNode(g_1643d80):none;
@@ -1427,9 +1417,9 @@ void GameLoadingPlayGoWait(uint64_t) {
     RECON_ASSERT(world!=none || movie!=none,"worldChunkSet != none || movieChunkSet != none",
                  s_file,"GameLoadingPlayGoWait",0x5dd);
     if (!g_1643d78[2]) {
-        if (lang!=none && AddToPlayGoLanguageMask(g_1a89638[g_1643d9c].m_playGoLanguage)) {
+        if (lang!=none && AddToPlayGoLanguageMask(g_1a89630.m_languages[g_1643d9c].m_sceLanguage)) {
             char alt[32]={};
-            snprintf(alt,31,"%s-%s",g_1a89638[g_1643d9c].m_name,
+            snprintf(alt,31,"%s-%s",g_1a89630.m_languages[g_1643d9c].m_speechName,
                      g_1643d98==2?"sp":g_1643d98==1?"mp":"none");
             auto other=g_1644020.FindNode(alt);
             RECON_ASSERT(other!=none,"otherLanguageChunkSet != none",s_file,"GameLoadingPlayGoWait",0x5f5);

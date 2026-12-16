@@ -61,7 +61,7 @@ void sub_0c014e0(Unk_0c01480 *h, const uint8_t *data, int len)
 void sub_0c01510(Unk_0c01480_NodeList *list, int idx)
 {
     Node *nodes = list->nodes;
-    uint32_t count = nodes[idx].count;
+    int32_t count = nodes[idx].count;
     if (count == 0)
         return;
     int prev = kListHead;

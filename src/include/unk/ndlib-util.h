@@ -537,7 +537,7 @@ struct Unk_PidController {
 // Role from the code (frequency count, sorted merge, code assignment, bit-packed
 // encode/decode); no name evidence.  Type names are placeholders.
 struct Unk_0c01480_Node {                 // 12 bytes
-    uint32_t count;                       // +0x00 [V 0xc014fa] symbol frequency / subtree weight
+    int32_t  count;                       // +0x00 [V 0xc014fa] symbol frequency / subtree weight; signed (jle 0xc0153e)
     int32_t  next;                        // +0x04 [V 0xc01540] sorted-list link (-1 end)
     int16_t  left;                        // +0x08 [V 0xc015a3] child for bit 0 (-1 none)
     int16_t  right;                       // +0x0a [V 0xc015aa] child for bit 1

@@ -50,7 +50,7 @@ enum
 {
     kTypeSsTrackGroupProcess = 0xb80f53f8,   // SID("SsTrackGroupProcess") [N assert text]
     kMsgDie                  = 0xc799f880,   // 'die  [I: "Event 'die or 'stop Received"]
-    kMsgStop                 = 0xc8877624,   // 'stop [I]
+    kMsgStop                 = 0xc8887624,   // 'stop [I]
 };
 
 static_assert(offsetof(Unk_SsGroupInstance, m_signals) == 0x70, "group layout");

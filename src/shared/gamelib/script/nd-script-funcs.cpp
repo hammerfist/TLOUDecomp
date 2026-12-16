@@ -8048,7 +8048,7 @@ Unk_ScriptValue sub_082a5b0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     Unk_TaskNode* pNode = (Unk_TaskNode*)it.sub_0811b90(g_1520710, g_1520714);
-    sub_0776450(&g_1642b90, 1, "task-disable! %s", pNode ? "" : "<unknown>");
+    sub_0776450(&g_1642b90, 1, "task-disable! %s", !pNode ? "<unknown>" : "");
     sub_0837920(pNode);
     return Unk_SV(0);
 }

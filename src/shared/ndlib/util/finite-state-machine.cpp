@@ -170,7 +170,7 @@ bool Unk_Fsm_14f2948::SetupNextState(const Unk_FsmStateDesc *desc, const void *p
     RECON_ASSERTF(argSize <= m_argBufAllocSize, "argSize <= m_argBufAllocSize", kThisFile,
                   "SetupNextState", 0x65, "argSize = %d, m_argBufAllocSize = %d", argSize,
                   m_argBufAllocSize);
-    m_nextArgSize = argSize <= m_argBufAllocSize ? argSize : m_argBufAllocSize;
+    m_nextArgSize = argSize < m_argBufAllocSize ? argSize : m_argBufAllocSize;
     if (m_nextArgSize) {
         RECON_ASSERT(pStateArg, "pStateArg", kThisFile, "SetupNextState", 0x6a);
         memset(m_pNextArg, 0, m_argBufAllocSize);

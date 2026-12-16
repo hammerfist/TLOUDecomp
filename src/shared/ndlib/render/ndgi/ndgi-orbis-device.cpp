@@ -1555,7 +1555,7 @@ template <typename T>
 static NDGI_INLINE T* Ndgi_AllocateOrbisObject(uint32_t a)
 {
     Unk_AllocContext ctx;
-    ctx.field_00 = a ? 0x2e : 0x44;
+    ctx.field_00 = !a ? 0x44 : 0x2e;
     T* ret = (T*)sub_0c81270(sizeof(T), &ctx, 0x10);
     ret->Construct();
     RECON_ASSERT(ret, "ret", NDGI_DEVICE_FILE, "AllocateOrbisObject", 0x111);
@@ -1616,7 +1616,7 @@ void sub_0b382f0(void* pPool, void* pPixelShader, uint32_t a)
 void* AllocateOrbisMemoryBuffer(void* pPool, uint32_t size, uint32_t align, uint32_t a)
 {
     Unk_AllocContext ctx;
-    ctx.field_00 = a ? 0x2e : 0x44;
+    ctx.field_00 = !a ? 0x44 : 0x2e;
     void* ret = sub_0c812c0(size, &ctx, align);
     RECON_ASSERT(ret, "ret", NDGI_DEVICE_FILE, "AllocateOrbisMemoryBuffer", 0x120);
     return ret;
