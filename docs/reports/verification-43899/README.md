@@ -2,9 +2,24 @@
 
 [Download the full results](results.zip) and extract them to open the offline viewer or inspect individual records. [Summary counts](verification.json)
 
-Archive SHA-256 is `33963271d34817f90053eba7ff36216844c2cb1c224dd50812bb4614711e58f7`.
+Archive SHA-256 is `b596ccf9620a763e72fe1bb90b618272746d464d30c3cfb432ef5b307343b866`.
 
 The survey refers to **9d486b3**. Later master changes are outside the measurements.
+
+## Audit the saved results
+
+The revised archive adds **6,179 Boolean test observations** in `bool-baseline.csv` and `bool-current.csv`. These support 13 review labels across 10 addresses that the first archive did not fully explain. The 27 original payload files are byte-for-byte unchanged. No grades, totals or primary observations changed.
+
+The [audit output](audit.json) accounts for all 208 flagged addresses, 38 extended retries and 16 interrupted cases. The checker compares the offline viewer with all 43,901 ledger rows, reconstructs the 175,596 primary observations after replacements, checks 14 summary groups and joins 17,978 replays to the original discrepancies. Six replays changed outcome at three addresses. The report retains the original results.
+
+Run these commands from the repository root with Python 3.13 and the standard library. No game files or compiler installations are needed.
+
+~~~sh
+python -B docs/reports/verification-43899/audit/audit_report.py
+python -B -m unittest discover -s docs/reports/verification-43899/audit
+~~~
+
+Exit code 0 means the saved evidence reconciles. Code 2 indicates missing supporting flags. Code 1 indicates an audit error. The checker verifies the pinned archive digest and internal manifest before reading the tables. It checks recorded input hashes for consistency and reads the embedded viewer data without executing scripts. It cannot independently authenticate the historical inputs or establish behavioral equivalence.
 
 ## What passed
 
