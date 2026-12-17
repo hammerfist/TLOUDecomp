@@ -297,7 +297,7 @@ void sub_03f3790(void* mgr,int index)
 Unk_NetPlayerTracker* sub_03f42e0(void* mgr,Process* p)
 {
     Process* actor = p ? sub_049c990(p) : nullptr;
-    return actor ? field<Unk_NetPlayerTracker*>(mgr,0x48+field<U32>(actor,0x27d4)*8) : nullptr;
+    return actor ? (&field<Unk_NetPlayerTracker*>(mgr,0x48))[field<U32>(actor,0x27d4)] : nullptr;
 }
 
 // @func 0x003f4a70
@@ -954,8 +954,8 @@ void sub_03f37d0(void* mgr)
 // @func 0x003f4a80
 Process* sub_03f4a80(void* mgr,U32 screen)
 {
-    auto* t=field<void*>(mgr,0x48+8*(I32)screen);
-    return t ? Unk_ProcessFromHandle(field<Unk_ProcessHandleRec*>(t,8),field<U32>(t,16)) : nullptr;
+    auto* t=(&field<void*>(mgr,0x48))[(I32)screen];
+    return t ? Unk_ProcessFromHandle(field<Unk_ProcessHandle>(t,8)) : nullptr;
 }
 
 // @func 0x003f5870

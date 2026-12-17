@@ -290,7 +290,7 @@ bool Unk_14ba6f0::vf_78()
 // The process of the +0x3a0 object's handle is alive (access-checked).
 bool Unk_14ba6f0::vf_80()
 {
-    return Unk_ProcessFromHandle(m_3a0.m_100.m_pRec, m_3a0.m_100.m_id) != NULL;
+    return Unk_ProcessFromHandle(m_3a0.m_100) != NULL;
 }
 
 // @func 0x004bc050
@@ -499,7 +499,7 @@ bool sub_04be400(Process* p)
 {
     for (U32 i = 0; i < g_15ea830; ++i) {
         const Unk_ProcessHandle& h = g_15ea840[i];
-        if (Unk_ProcessFromHandle(h.m_pRec, h.m_id) != p)
+        if (Unk_ProcessFromHandle(h) != p)
             continue;
         if (!UNK_VCALL(bool, p, 0x1d0)(p))
             return false;
@@ -687,7 +687,7 @@ static void QueueThrowMoves(Unk_14ba6f0* c, bool alt, bool flip)
     Unk_476f30* motion = nullptr;
     if (alt)
         c->sub_07f4e80(0, true);
-    else if (!Unk_ProcessFromHandle(c->m_3a0.m_100.m_pRec, c->m_3a0.m_100.m_id) || !c->m_3a0.m_110)
+    else if (!Unk_ProcessFromHandle(c->m_3a0.m_100) || !c->m_3a0.m_110)
         motion = &c->m_3a0;
     c->CreateAction(0);
     void* mem = operator new(0x48);
@@ -720,7 +720,7 @@ static void NotifyThrowTarget(Unk_14ba6f0* c)
     auto& src = UNK_AT(Unk_ProcessHandle, c, 0x360);
     auto& dst = UNK_AT(Unk_ProcessHandle, c, 0x340);
     auto refresh = [&]() {
-        auto* p = Unk_ProcessFromHandle(src.m_pRec, src.m_id);
+        auto* p = Unk_ProcessFromHandle(src);
         dst.m_pRec = p ? p->m_pHandle : nullptr;
         dst.m_id = p ? p->field_8c : 0;
     };
@@ -729,7 +729,7 @@ static void NotifyThrowTarget(Unk_14ba6f0* c)
     if (!dst.m_pRec || !dst.m_id || !(p = dst.m_pRec->m_pProcess) || p->field_8c != dst.m_id)
         return;
     refresh();
-    p = Unk_ProcessFromHandle(dst.m_pRec, dst.m_id);
+    p = Unk_ProcessFromHandle(dst);
     Unk_BoxedValue result, args[4] = {};
     args[0].m_type = 10;
     sub_0becb40((void**)&args[0].m_value, (U8*)c + 0x4d0);
@@ -812,15 +812,15 @@ static __m128 ThrowForward(const Unk_Vec4& rot)
 static bool SameThrowTarget(Unk_14ba6f0* c)
 {
     auto& h = c->m_3a0.m_100;
-    if (!Unk_ProcessFromHandle(h.m_pRec, h.m_id))
+    if (!Unk_ProcessFromHandle(h))
         return false;
     auto& src = UNK_AT(Unk_ProcessHandle, c, 0x360);
     auto& dst = UNK_AT(Unk_ProcessHandle, c, 0x340);
-    Process* p = Unk_ProcessFromHandle(src.m_pRec, src.m_id);
+    Process* p = Unk_ProcessFromHandle(src);
     dst.m_pRec = p ? p->m_pHandle : nullptr;
     dst.m_id = p ? p->field_8c : 0;
-    Process* target = Unk_ProcessFromHandle(dst.m_pRec, dst.m_id);
-    return target == Unk_ProcessFromHandle(h.m_pRec, h.m_id);
+    Process* target = Unk_ProcessFromHandle(dst);
+    return target == Unk_ProcessFromHandle(h);
 }
 
 static void CastThrowSegment(Unk_14ba6f0* c, Unk_Vec4 dir, Unk_Vec4 start, const Unk_Vec4& end)
@@ -926,7 +926,7 @@ void sub_04bc3c0(Unk_14ba6f0* c, bool alt)
         return;
     }
     auto& motion = c->m_3a0;
-    if (!c->m_4c1 || !Unk_ProcessFromHandle(motion.m_100.m_pRec, motion.m_100.m_id))
+    if (!c->m_4c1 || !Unk_ProcessFromHandle(motion.m_100))
         sub_04bd900(c);
     c->m_4c2 = false;
     c->m_4c3 = true;
@@ -1084,8 +1084,8 @@ bool sub_04bd900(Unk_14ba6f0* c)
         auto* mgr = manager();
         auto& h = c->m_3a0.m_100;
         Unk_Targetable* current = nullptr;
-        if (Unk_ProcessFromHandle(h.m_pRec, h.m_id))
-            current = (Unk_Targetable*)sub_07e27b0((NdGameObject*)Unk_ProcessFromHandle(h.m_pRec, h.m_id));
+        if (Unk_ProcessFromHandle(h))
+            current = (Unk_Targetable*)sub_07e27b0((NdGameObject*)Unk_ProcessFromHandle(h));
         target = mgr->sub_04b5ee0(false, false, true, current, &limits, false,
                                    [](NdGameObject* p) { return sub_04be400(p); });
     }
@@ -1176,7 +1176,7 @@ static void BindThrowTarget(Unk_14ba6f0* c, ProjectileThrowable* p)
 {
     auto& motion = c->m_3a0;
     auto target = [&]() {
-        return Unk_ProcessFromHandle(motion.m_100.m_pRec,motion.m_100.m_id);
+        return Unk_ProcessFromHandle(motion.m_100);
     };
     if (sub_0095ba0(target()))
         SendThrowEvent(g_164a9c8.m_pRec,g_164a9c8.m_id,0x1d6b5be4);

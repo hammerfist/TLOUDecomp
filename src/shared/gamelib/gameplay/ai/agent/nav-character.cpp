@@ -958,7 +958,10 @@ void sub_086a120(Unk_NavCharacter* p, U8 value)
 // @func 0x00086a140
 void sub_086a140(Unk_NavCharacter* p, const U32* v)
 {
-    if (field<U8>(p, 0x5f0) & 0x10) field<U32>(machine(p), 0x22c) = *v;
+    if (field<U8>(p, 0x5f0) & 0x10) {
+        auto* m = machine(p);   // loaded before the value [V]
+        field<U32>(m, 0x22c) = *v;
+    }
 }
 
 // @func 0x00086a160
@@ -2767,7 +2770,7 @@ bool sub_08720b0(Unk_NavCharacter* p)
     if (!legs) return false;
     if (sub_07bb780(legs, 0, -1.0f)[0x71] & 0x10) return true;
     auto* hit = sub_07bb780(legs, 1, -1.0f);
-    return ((field<U32>(p, 0x6e0) | field<U32>(hit, 0x70)) & 0x1000) || g_15207a0[0x73];
+    return ((field<U32>(hit, 0x70) | field<U32>(p, 0x6e0)) & 0x1000) || g_15207a0[0x73];
 }
 
 // @func 0x000872130

@@ -51,7 +51,7 @@ bool CameraControlCutscene::vf_190(const Unk_CameraStartInfo& info)
 // @func 0x00982f60
 void* CameraControlCutscene::sub_0982f60()
 {
-    auto* p=resolve(source);
+    auto* p=Unk_ProcessFromHandle(source);
     return p?at<void*>(p,0x140):nullptr;
 }
 

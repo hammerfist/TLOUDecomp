@@ -107,7 +107,8 @@ void sub_03c1870()
     sub_03d0850(g_15c3b60);
     g_15c34b0 = 0;
     vote()->flags[2] = vote()->flags[1] = vote()->flags[0] = 0;
-    g_15c3818 = g_15c3810 = 0;
+    g_15c3818 = 0;
+    g_15c3810 = 0;
     vote()->winner = -1;
     g_15c34f8.count = 0;
     sub_0373090(g_15965c0);
@@ -341,7 +342,8 @@ void sub_03c2ae0(Vote* v, I32 choice)
 void sub_03c2af0(I32 notify)
 {
     g_15c3810 = 1;
-    g_15c3821 = g_15c3822 = 0;
+    g_15c3821 = 0;
+    g_15c3822 = 0;
     if (sub_09a0b70(&g_151c030))
         sub_037c130(0x108,nullptr,0);
     else if (g_15c34b0&1)
@@ -831,7 +833,8 @@ void sub_03c5720(I32 choice)
     msg.choice = at<I16>(g_15d5d40,0x5740);
     auto time = sub_0418470(g_15dee08);
     msg.stamp = sub_09a28e0(&time.m_value);
-    msg.second = msg.field_20 = 0;
+    msg.second = 0;
+    msg.field_20 = 0;
     auto* desc = sub_03ee260(g_15d5d40);
     sub_03f8e80(g_15d5d40,desc && !at<U8>(desc,0x6c) ? at<I32>(desc,0x68) : 1);
     msg.count = sub_03f94f0(g_15d5d40,msg.entries);
@@ -1355,12 +1358,16 @@ void sub_03c7af0(Vote* v)
 {
     if (sub_09a0b70(&g_151dc30))
         return;
-    v->selected = v->winner = 0;
-    v->choices[0] = v->choices[1] = at<I16>(g_15d5d40,0x5740);
+    v->selected = 0;
+    v->winner = 0;
+    const I32 choice = at<I16>(g_15d5d40,0x5740);
+    v->choices[0] = choice;
+    v->choices[1] = choice;
     v->counts[0] = 1;
     v->counts[1] = 0;
     v->flags[0] = 1;
-    v->flags[1] = v->flags[2] = 0;
+    v->flags[1] = 0;
+    v->flags[2] = 0;
     I32 deadline = at<I32>(v,0x1c)+1500;
     sub_04184c0(g_15dee08,&deadline);
     sub_0418460(g_15dee08,3);
@@ -1374,8 +1381,8 @@ void sub_03c7c00(Vote* v)
 {
     if (!v->flags[1]) {
         v->flags[1] = 1;
+        g_15c3823 = 0;   // Q14: written before g_15ddb00 to reproduce the address-register order
         g_15ddb00 = 1;
-        g_15c3823 = 0;
         sub_030e8b0(g_158d680,0x394523e7,0,0);
     }
 }
@@ -1446,8 +1453,8 @@ void sub_03c7e80(Vote* v)
 {
     if (!v->flags[2]) {
         v->flags[2] = 1;
+        g_15c3823 = 0;   // Q14: written before g_15ddb00 to reproduce the address-register order
         g_15ddb00 = 1;
-        g_15c3823 = 0;
         sub_030e8b0(g_158d680,0xee2e22e7,0,0);
     }
 }

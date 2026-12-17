@@ -230,9 +230,8 @@ static inline void Unk_SendStandMessage(Process* pObj, Process* pWho)
     Unk_BoxedValue p0, p1, p2, p3;
     p0.m_type = 0xc;   // locator [I]
     sub_0becb40((void**)&p0.m_value, &loc);
-    p1.m_value = 0; p1.m_type = 0;
-    p2.m_value = 0; p2.m_type = 0;
-    p3.m_value = 0; p3.m_type = 0;
+    p1.m_type = 0; p2.m_type = 0; p3.m_type = 0;   // Q14: tags stored before the values, as in the original
+    p1.m_value = 0; p2.m_value = 0; p3.m_value = 0;
     Unk_BoxedValue ret;
     sub_0a71ca0(&ret, pObjRec, objId, 0xf10e517b, pWhoRec, (U32)whoId, &p0, &p1, &p2, &p3);
 }

@@ -40,14 +40,15 @@ int sub_09958b0(Unk_1520b80* self,void* item,int)
 }
 
 // @func 0x009958e0
-void sub_09958e0(Unk_1520b80* self)
+int sub_09958e0(Unk_1520b80* self)
 {
     auto* s=(State*)self;
     if (!s->idle && s->pending && sub_0c0e3c0(g_1a926a8,false)) s->idle=true;
+    return 0;
 }
 
 // @func 0x00995920
-void sub_0995920(void* self)
+int sub_0995920(void* self)
 {
     auto* s=(State*)self;
     if (!sub_09b32f0() && !s->idle) sub_09958e0((Unk_1520b80*)self);
@@ -55,10 +56,11 @@ void sub_0995920(void* self)
     sub_0c0e3c0(g_1a926a8,true);
     sub_0995990(self);
     s->idle=true;
+    return 0;
 }
 
 // @func 0x00995990
-void sub_0995990(void* self)
+int sub_0995990(void* self)
 {
     auto* s=(State*)self;
     begin();
@@ -73,6 +75,7 @@ void sub_0995990(void* self)
     s->count=0;
     s->ready=false;
     PopAllocator();
+    return 0;
 }
 
 // @func 0x00995a80

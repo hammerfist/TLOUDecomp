@@ -44,7 +44,11 @@ void sub_00726e0(Difficulty* d)
     d->active=false;
     d->field_d=false;
     for(auto& f:d->frames) f=never;
-    d->field_20=d->m_24=d->field_28=d->field_2c=d->field_30=I32(0xc0000000);
+    d->field_20=I32(0xc0000000);
+    d->m_24=I32(0xc0000000);
+    d->field_28=I32(0xc0000000);
+    d->field_2c=I32(0xc0000000);
+    d->field_30=I32(0xc0000000);
     d->unlocked=0;
     d->group=0;
     d->item=0;

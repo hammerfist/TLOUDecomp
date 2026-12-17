@@ -230,7 +230,7 @@ void Unk_1497000::OnEnter()
 {
     auto n=GetNpc();
     auto skill=(PickupFirearmSkill*)m_pOwner;
-    if (PickupItemImmediate(chr(n),resolve(skill,0x80))) {
+    if (PickupItemImmediate(chr(n),Unk_ProcessFromHandle(at<Unk_ProcessHandle>(skill,0x80)))) {
         int duration=450;
         Unk_Vec4 color=_mm_set1_ps(1);
         sub_0037890(n,"Picked Up Firearm.",&duration,&color);

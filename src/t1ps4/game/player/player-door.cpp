@@ -394,7 +394,7 @@ bool Unk_14bdf58::vf_48(Process* pDoor)
 // The door being opened, NULL when its handle is no longer valid.
 Process* Unk_14bdf58::vf_58()
 {
-    return Unk_ProcessFromHandle(m_door.m_pRec, m_door.m_id);
+    return Unk_ProcessFromHandle(m_door);
 }
 
 // @func 0x00545700
@@ -418,7 +418,7 @@ Process* Unk_14bdf58::GetLastOpenDoor()
         t = (duration > 0.0f) ? duration * m_animStateEndPhase + 0.1f : 1.6f;
     if (GetContextProcess()->field_b0->m_frame - m_148 >= (I32)(t * 300.0f))
         return NULL;
-    return Unk_ProcessFromHandle(m_lastDoor.m_pRec, m_lastDoor.m_id);
+    return Unk_ProcessFromHandle(m_lastDoor);
 }
 
 // @func 0x00545890
@@ -513,7 +513,7 @@ float Unk_14be000::vf_30()
 // +0x40) decides between the player's slot +0xb20 and sub_04b1590.  Roles [I].
 void Unk_14be000::vf_48(Character* pPlayer)
 {
-    Process* pDoor = Unk_ProcessFromHandle(m_hObj.m_pRec, m_hObj.m_id);
+    Process* pDoor = Unk_ProcessFromHandle(m_hObj);
     if (pDoor != NULL && !m_40) {
         void* pObj = UNK_AT(void*, pPlayer, 0x11d0);
         if (UNK_VCALL(bool, pObj, 0x40, Process*)(pObj, pDoor)) {
@@ -781,8 +781,8 @@ void Unk_14be068::vf_18(Character* player)
 {
     auto& a = UNK_AT(Unk_ProcessHandle, player, 0x1f50);
     auto& b = UNK_AT(Unk_ProcessHandle, player, 0x1f70);
-    assign(a, Unk_ProcessFromHandle(door.m_pRec, door.m_id));
-    assign(b, Unk_ProcessFromHandle(door.m_pRec, door.m_id));
+    assign(a, Unk_ProcessFromHandle(door));
+    assign(b, Unk_ProcessFromHandle(door));
     Unk_14b93e0::vf_18(player);
     assign(a, nullptr);
     assign(b, nullptr);

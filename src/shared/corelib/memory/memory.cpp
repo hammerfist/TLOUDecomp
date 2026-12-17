@@ -35,18 +35,20 @@ static inline Unk_Allocator_14f44d8 *AsBase(Unk_Allocator *a)
 }
 
 // Context -> table slot resolution, inlined into every user (see sub_0c7d170).
+// Q14: the id tests (distinct constants, no side effects) are written 0x44 first because
+// clang emits them in reverse (cmp 0x45 first) [V]; the same in the inline copies below.
 static inline Unk_Allocator **ResolveAllocatorSlot(const Unk_AllocContext *context)
 {
     uint64_t id = context->field_00;
-    if (id == 0x45) {
-        Unk_c6acc0_out info;
-        bool ok = sub_0c6acc0(&info);
-        return (info.field_38 < 0 && ok) ? &g_1ae6150[0x32] : &g_1ae6150[0x31];
-    }
     if ((uint32_t)id == 0x44) {
         Unk_c6acc0_out info;
         bool ok = sub_0c6acc0(&info);
         return (info.field_38 < 0 && ok) ? &g_1ae6150[0x34] : &g_1ae6150[0x0b];
+    }
+    if (id == 0x45) {
+        Unk_c6acc0_out info;
+        bool ok = sub_0c6acc0(&info);
+        return (info.field_38 < 0 && ok) ? &g_1ae6150[0x32] : &g_1ae6150[0x31];
     }
     return &g_1ae6150[id];
 }
@@ -319,14 +321,14 @@ Unk_Allocator *sub_0c7d170(const Unk_AllocContext *context)
     uint64_t        id = context->field_00;
     Unk_Allocator **slot;
 
-    if (id == 0x45) {
-        Unk_c6acc0_out info;                         // [rsp+0x00]
-        bool ok = sub_0c6acc0(&info);
-        slot = (info.field_38 < 0 && ok) ? &g_1ae6150[0x32] : &g_1ae6150[0x31];
-    } else if ((uint32_t)id == 0x44) {
+    if ((uint32_t)id == 0x44) {
         Unk_c6acc0_out info;                         // [rsp+0x00]
         bool ok = sub_0c6acc0(&info);
         slot = (info.field_38 < 0 && ok) ? &g_1ae6150[0x34] : &g_1ae6150[0x0b];
+    } else if (id == 0x45) {
+        Unk_c6acc0_out info;                         // [rsp+0x00]
+        bool ok = sub_0c6acc0(&info);
+        slot = (info.field_38 < 0 && ok) ? &g_1ae6150[0x32] : &g_1ae6150[0x31];
     } else {
         slot = &g_1ae6150[id];                       // table address read from relro slot 0x1512c28
     }
@@ -657,7 +659,7 @@ void FreeThreadAllocStack(void)
     sub_0c89eb0(NULL);
 }
 
-// @func 0x00c7dd30
+// @func 0x00c7dd30 sym=_Z13PushAllocatorPK16Unk_AllocContextPKciS3_
 // Name evidence: assert function-name string 'PushAllocator'; 'pAllocStack',
 // 'm_allocatorStackSize' and 'AllocStack::kMaxAllocatorStackDepth' (0x2e) are
 // from the assert texts.  348 callers.
@@ -670,14 +672,14 @@ void PushAllocator(const Unk_AllocContext *context, const char *a1, int a2, cons
     uint64_t        id = context->field_00;
     Unk_Allocator **slot;
 
-    if (id == 0x45) {
-        Unk_c6acc0_out info;                         // [rsp+0x40]
-        bool ok = sub_0c6acc0(&info);
-        slot = (info.field_38 < 0 && ok) ? &g_1ae6150[0x32] : &g_1ae6150[0x31];
-    } else if ((uint32_t)id == 0x44) {
+    if ((uint32_t)id == 0x44) {
         Unk_c6acc0_out info;                         // [rsp+0x40]
         bool ok = sub_0c6acc0(&info);
         slot = (info.field_38 < 0 && ok) ? &g_1ae6150[0x34] : &g_1ae6150[0x0b];
+    } else if (id == 0x45) {
+        Unk_c6acc0_out info;                         // [rsp+0x40]
+        bool ok = sub_0c6acc0(&info);
+        slot = (info.field_38 < 0 && ok) ? &g_1ae6150[0x32] : &g_1ae6150[0x31];
     } else {
         slot = &g_1ae6150[id];
     }

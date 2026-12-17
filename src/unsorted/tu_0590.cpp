@@ -113,7 +113,7 @@ float sub_05eaaf0(void*, Character* npc, Character* player)
     if (void* action = slot<void*>(npc, 0x7f8)) {
         Process* participants[] = {
             sub_05d51c0(action), sub_05d51e0(action),
-            Unk_ProcessFromHandle(field<Unk_ProcessHandleRec*>(action, 0x248), field<U32>(action, 0x250))
+            Unk_ProcessFromHandle(field<Unk_ProcessHandle>(action,0x248))
         };
         for (auto* p : participants)
             if (p && p != npc && p != player)

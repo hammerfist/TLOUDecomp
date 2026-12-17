@@ -275,8 +275,8 @@ void sub_042aa90(void* event)
 {
     header(event,vt_14b3d28+2,0x8,true);
     at<bool>(event,0x14) = false;
+    clear(event,0x30,16);   // Q14: cleared before +0x18, as in the original
     clear(event,0x18,16);
-    clear(event,0x30,16);
     identity(event,0x40);
     at<bool>(event,0x50) = false;
 }
@@ -769,7 +769,8 @@ void SendNetEventSpawnExplosion(Unk_BlastAttack* info,const void* source,U32 cou
 void sub_042cfc0(void* event)
 {
     header(event,vt_14b3e88+2,0xc,true);
-    clear(event,0x14,12);
+    at<U64>(event,0x14) = 0;
+    at<U32>(event,0x1c) = 0;
 }
 
 // @func 0x0042d000
@@ -1684,7 +1685,8 @@ void sub_0430e50(const BoundFrame* source,U32 a,U32 b,Process* obj)
 void sub_0430f90(void* event)
 {
     header(event,vt_14b40f0+2,0x6e,true);
-    clear(event,0x14,6);
+    at<U32>(event,0x14) = 0;
+    at<U16>(event,0x18) = 0;
 }
 
 // @func 0x00430fd0

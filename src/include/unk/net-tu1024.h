@@ -16,7 +16,7 @@ Unk_ProductConfig* productConfig(void*) __asm__("_ZN14Unk_NdGameInfo11sub_09b0ec
 // The shared declaration of this member has a void return.
 int queryCommerce(Unk_WebApi*,const char*,I32,const char*const*)
     __asm__("_ZN10Unk_WebApi11sub_0c0ab00EPKciPKS1_");
-void sub_0995990(void*);
+int sub_0995990(void*);   // returns 0 (xor eax,eax)
 namespace Unk_Catalog {
 struct Item {
     char *label,*name,*image,*extra,*price;

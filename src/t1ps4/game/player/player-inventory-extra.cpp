@@ -220,7 +220,7 @@ void Unk_14b6400::sub_0466250()
     CreateAction(4);
     void* memory = ::operator new(sizeof(Unk_InventoryCloseAction));
     auto& h = invAt<Unk_ProcessHandle>(m_pOwner, 0xff8);
-    Process* pack = Unk_ProcessFromHandle(h.m_pRec, h.m_id);
+    Process* pack = Unk_ProcessFromHandle(h);
     bool flag = vf_78();
     auto* finish = new Unk_14b8ce8(0x60c5aae9, 0xc5483e85);
     // Construct with the finish condition already installed for ValidatePointers.
@@ -426,7 +426,7 @@ void Unk_14b6400::vf_60(bool back)
     sub_0466250();
 
     auto& h = invAt<Unk_ProcessHandle>(m_pOwner, 0xff8);
-    auto* pack = Unk_ProcessFromHandle(h.m_pRec, h.m_id);
+    auto* pack = Unk_ProcessFromHandle(h);
     if (!pack) return;
     auto& ctrl = invAt<Unk_GamePropCtrl*>(m_pOwner, 0xfe0);
     I32 index = sub_07a96d0(ctrl, 2);
@@ -465,7 +465,7 @@ void Unk_14b6400::vf_50()
     if (g_17152a0) return;
     if (!sub_07f4f20(1, false)) {
         auto& handle = invAt<Unk_ProcessHandle>(m_pOwner, 0xff8);
-        if (Unk_ProcessFromHandle(handle.m_pRec, handle.m_id)) {
+        if (Unk_ProcessFromHandle(handle)) {
             static_cast<PlayerBase*>(m_pOwner)->sub_046e3d0();
             auto& ctrl = invAt<void*>(m_pOwner, 0xfe0);
             sub_07aaaf0(ctrl, 2);
@@ -552,7 +552,7 @@ void Unk_14b6400::vf_188(U8* hud)
         itemState = (obj ? invAt<I32>(obj, 0x9b0) : invAt<I32>(item, 0x24)) > 0 ? 2 : 1;
     }
     void* extra = nullptr;
-    if (auto* p = Unk_ProcessFromHandle(g_1579d40.m_pRec, g_1579d40.m_id)) {
+    if (auto* p = Unk_ProcessFromHandle(g_1579d40)) {
         void* owner = invAt<void*>(invAt<void*>(p, 0x610), 8);
         extra = invCall<void*>(invAt<void*>(owner, 0xb0), 0x108);
     }
@@ -760,7 +760,7 @@ void Unk_14b6400::vf_40()
         void* c = invAt<void*>(m_pOwner, 0x1190);
         if (auto* edge = c ? invCall<void*>(c, 0x88) : nullptr) {
             auto& handle = invAt<Unk_ProcessHandle>(edge, 0x40);
-            if (Unk_ProcessFromHandle(handle.m_pRec, handle.m_id)) {
+            if (Unk_ProcessFromHandle(handle)) {
                 __m128 d = invAt<Unk_Vec4>(edge, 0x30).m * _mm_set1_ps(invAt<float>(g_15f5110, 0x338));
                 m_apOffset = UnkQ_Rotate(m_pOwner->m_boundFrame.GetParentSpace()->m_rot.m, d);
                 m_apFrame.m_loc.m_pos.m += m_apOffset.m;
@@ -786,7 +786,7 @@ void Unk_14b6400::vf_40()
         static_cast<PlayerBase*>(m_pOwner)->sub_046de50(&loc);
     }
     auto& handle = invAt<Unk_ProcessHandle>(m_pOwner, 0xff8);
-    auto* pack = Unk_ProcessFromHandle(handle.m_pRec, handle.m_id);
+    auto* pack = Unk_ProcessFromHandle(handle);
     if (!pack) return;
     auto& ctrl = invAt<Unk_GamePropCtrl*>(m_pOwner, 0xfe0);
     I32 index = sub_07a96d0(ctrl, 2);
@@ -864,7 +864,7 @@ static void invShowPack(Unk_14b6400& self, bool showProp)
 {
     if (showProp) sub_07aaa10(invAt<void*>(self.m_pOwner, 0xfe0), 2);
     auto h = invAt<Unk_ProcessHandle>(self.m_pOwner, 0xff8);
-    if (auto* p = Unk_ProcessFromHandle(h.m_pRec, h.m_id)) sub_0ad0450(sub_07e0050(p), -1);
+    if (auto* p = Unk_ProcessFromHandle(h)) sub_0ad0450(sub_07e0050(p), -1);
     self.vf_d8();
 }
 

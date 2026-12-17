@@ -102,7 +102,7 @@ Unk_ScriptValue sub_007a3a0(int argc,Unk_ScriptValue* argv,const void* self)
     ScriptArgIterator it(argc,argv,self,0);
     U32 index=it.sub_0811a10(0,g_1520714);
     auto& h=at<Unk_ProcessHandle>(g_15f5110,8);
-    if (Process* p=Unk_ProcessFromHandle(h.m_pRec,h.m_id)) {
+    if (Process* p=Unk_ProcessFromHandle(h)) {
         alignas(16) U8 info[0x228];
         sub_0703250(info,g_156cc84,frame(p).GetLocatorWs().m_pos,0);
         sub_0a80bb0((Unk_ProcessSpawnInfo*)info,nullptr);
@@ -1767,7 +1767,7 @@ Unk_ScriptValue sub_007a250(int argc,Unk_ScriptValue* argv,const void* self)
 Unk_ScriptValue sub_007a5d0(int argc,Unk_ScriptValue* argv,const void* self)
 {
     auto& h=at<Unk_ProcessHandle>(g_15f5110,0x28);
-    if (auto p=Unk_ProcessFromHandle(h.m_pRec,h.m_id)) {
+    if (auto p=Unk_ProcessFromHandle(h)) {
         alignas(16) U8 info[0x228];
         sub_0703250(info,g_156cc84,frame(p).GetLocatorWs().m_pos,0);
         sub_0a80bb0((Unk_ProcessSpawnInfo*)info,nullptr);
@@ -1784,7 +1784,7 @@ Unk_ScriptValue sub_007a5d0(int argc,Unk_ScriptValue* argv,const void* self)
 Unk_ScriptValue sub_007a710(int argc,Unk_ScriptValue* argv,const void* self)
 {
     auto h=at<Unk_ProcessHandle>(g_15f5110,0x28);
-    auto p=(NdAttachableObject*)Unk_ProcessFromHandle(h.m_pRec,h.m_id);
+    auto p=(NdAttachableObject*)Unk_ProcessFromHandle(h);
     if (!p) return Unk_SV(0);
     p->sub_07d5010(0xc6c787fb);
     at<Locator>(p,0x3f0)=Locator(_mm_setr_ps(-.058f,.05f,-.07f,.05f),
@@ -1798,7 +1798,7 @@ Unk_ScriptValue sub_007a710(int argc,Unk_ScriptValue* argv,const void* self)
 Unk_ScriptValue sub_007a7d0(int argc,Unk_ScriptValue* argv,const void* self)
 {
     auto h=at<Unk_ProcessHandle>(g_15f5110,0x28);
-    auto p=(NdAttachableObject*)Unk_ProcessFromHandle(h.m_pRec,h.m_id);
+    auto p=(NdAttachableObject*)Unk_ProcessFromHandle(h);
     if (!p) return Unk_SV(0);
     p->sub_07d5010(0x1ec37151);
     at<Locator>(p,0x3f0)=Locator(_mm_setr_ps(.122f,-.15f,.14f,-.15f),
@@ -2202,7 +2202,7 @@ void* sub_007ca40(void*,void* mem)
 
 
 // @func 0x0007ca90
-void sub_007ca90() { for (auto& id:g_156d498.ids) id=-1; }
+void sub_007ca90() { for (int i=0;i<8;++i) g_156d498.ids[i]=-1; }
 
 
 // @func 0x0007cad0
@@ -4087,8 +4087,9 @@ Unk_ScriptValue sub_0083db0(int argc,Unk_ScriptValue* argv,const void* self)
     if (!id or !text) return Unk_SV(0);
     auto& entry=((Unk_83a90*)g_156e3a8)[sub_0083a90(g_156e3a8,id,text)];
     entry.a=a;
+    entry.kindA=0;
     entry.b=b;
-    entry.kindA=entry.kindB=0;
+    entry.kindB=0;
     return Unk_SV(0);
 }
 
@@ -4105,8 +4106,9 @@ Unk_ScriptValue sub_0083e90(int argc,Unk_ScriptValue* argv,const void* self)
     if (!id or !text) return Unk_SV(0);
     auto& entry=((Unk_83a90*)g_156e3a8)[sub_0083a90(g_156e3a8,id,text)];
     entry.a=a;
+    entry.kindA=1;
     entry.b=b;
-    entry.kindA=entry.kindB=1;
+    entry.kindB=1;
     return Unk_SV(0);
 }
 
@@ -4123,8 +4125,9 @@ Unk_ScriptValue sub_0083f70(int argc,Unk_ScriptValue* argv,const void* self)
     if (!id or !text) return Unk_SV(0);
     auto& entry=((Unk_83a90*)g_156e3a8)[sub_0083a90(g_156e3a8,id,text)];
     entry.a=a;
+    entry.kindA=2;
     entry.b=b;
-    entry.kindA=entry.kindB=2;
+    entry.kindB=2;
     return Unk_SV(0);
 }
 
@@ -4293,7 +4296,7 @@ I32 Process3dText::vf_60(Unk_ProcessSpawnInfo* base)
 // @func 0x00084df0
 Process3dText* sub_0084df0(Unk_ProcessHandle* h)
 {
-    return (Process3dText*)Unk_ProcessFromHandle(h->m_pRec,h->m_id);
+    return (Process3dText*)Unk_ProcessFromHandle(*h);
 }
 
 

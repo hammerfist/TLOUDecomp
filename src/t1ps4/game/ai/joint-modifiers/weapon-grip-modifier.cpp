@@ -102,7 +102,7 @@ static inline Unk_JointModOwnerSub* Unk_GripOwnerSub(NdGameObject* pObj)
 // Init: base Init, arm IK setup, reset value and mode, joint indices, parameter block.
 void Unk_WeaponGripModifier::Init()
 {
-    NdGameObject* pObj = (NdGameObject*)Unk_ProcessFromHandle(m_hOwner.m_pRec, m_hOwner.m_id);
+    NdGameObject* pObj = (NdGameObject*)Unk_ProcessFromHandle(m_hOwner);
     Unk_JointModifierBase::Init();
     m_armIk.sub_0a098f0(pObj);
     m_cur = 0.0f;
@@ -163,7 +163,7 @@ void Unk_WeaponGripModifier::vf_40()
 void Unk_WeaponGripModifier::vf_48()
 {
     Unk_JointModifierBase::vf_48();
-    NdGameObject* pObj = (NdGameObject*)Unk_ProcessFromHandle(m_hOwner.m_pRec, m_hOwner.m_id);
+    NdGameObject* pObj = (NdGameObject*)Unk_ProcessFromHandle(m_hOwner);
     Unk_GripOwnerSub(pObj)->m_pData->m_flags &= ~2u;
 }
 
@@ -172,7 +172,7 @@ void Unk_WeaponGripModifier::vf_48()
 // debug byte is set.
 void Unk_WeaponGripModifier::vf_28()
 {
-    NdGameObject* pObj = (NdGameObject*)Unk_ProcessFromHandle(m_hOwner.m_pRec, m_hOwner.m_id);
+    NdGameObject* pObj = (NdGameObject*)Unk_ProcessFromHandle(m_hOwner);
     Unk_JointModOwnerData* pData = Unk_GripOwnerSub(pObj)->m_pData;
     if (!vf_50())
         return;
@@ -286,7 +286,7 @@ template<class T> static T GripQuery(void* p,I32 offset){
 // @func 0x002096f0
 void Unk_WeaponGripModifierEx::vf_88()
 {
-    auto owner=(Character*)Unk_ProcessFromHandle(m_hOwner.m_pRec,m_hOwner.m_id);
+    auto owner=(Character*)Unk_ProcessFromHandle(m_hOwner);
     auto control=*(U8**)((U8*)owner+0x610);
     auto state=GripQuery<void*>(control,0x40);
     auto constraint=*(void**)(*(U8**)(control+8)+0xb8);

@@ -217,7 +217,8 @@ extern Unk_SkillStateDesc g_1587c90;   // Exit
 InfectedChaseSkill::InfectedChaseSkill() : Unk_Skill("InfectedChaseSkill")
 {
     at<U8>(this,0x7f)=0;
-    cachedPeriod=cachedTick=0;
+    cachedPeriod=0;
+    cachedTick=0;
     failedAt=unset;
     selector=-1;
     radius=0;
@@ -942,7 +943,8 @@ void Unk_1498c80::OnEnter()
     cfg.field_44=1.f;
     cfg.field_48_1=false;
     cfg.field_a0=2;
-    cfg.field_50=cfg.field_4c=-1.f;
+    cfg.field_50=-1.f;
+    cfg.field_4c=-1.f;
     cfg.m_lookAim=Unk_LookAimMode_1494eb0();
     startChild<BehaviorAvoid>(n,cfg);
 }

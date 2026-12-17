@@ -297,8 +297,9 @@ void NdAttachableObject::sub_07d4ba0(I32 a, I32 b, float f0, float f1)
 void NdAttachableObject::vf_10(I64 delta, uintptr_t lo, uintptr_t hi)
 {
     NdDrawableObject::vf_10(delta, lo, hi);
-    if ((uintptr_t)field_510 < hi && (uintptr_t)field_510 >= lo && field_510)
-        field_510 = (U8*)field_510 + delta;
+    char* q = (char*)field_510;   // pointer compares keep the null test last [V]
+    if (q < (char*)hi && q >= (char*)lo && q)
+        field_510 = q + delta;
 }
 
 // @func 0x007d4c70
@@ -536,9 +537,9 @@ void NdAttachableObject::vf_348()
     vf_668();
     if (field_210) {
         if (*(U32*)((U8*)field_210 + 0x44)) {
-            U8* anim = (U8*)sub_07dea90(this);
+            U8* animAt28 = (U8*)sub_07dea90(this) + 0x28;   // offset taken before the locator [V]
             Locator l = m_boundFrame.GetLocatorWs();
-            sub_09f75e0(anim + 0x28, &l);
+            sub_09f75e0(animAt28, &l);
         }
         NdGameObject::vf_348();
     }

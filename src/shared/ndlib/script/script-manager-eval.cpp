@@ -543,10 +543,13 @@ void sub_0bc4f00(uint32_t nameId, const uint64_t *pValue)
 // registered again.  No callers.  UNRESOLVED: original name.
 void sub_0bc4fa0(ScriptModule *m, intptr_t delta, uintptr_t lowerBound, uintptr_t upperBound)
 {
-    if ((uintptr_t)m->m_entries < upperBound && (uintptr_t)m->m_entries >= lowerBound && m->m_entries)
-        m->m_entries = (Unk_DcModuleEntry *)((uintptr_t)m->m_entries + delta);
-    if ((uintptr_t)m->m_pHeader < upperBound && (uintptr_t)m->m_pHeader >= lowerBound && m->m_pHeader)
-        m->m_pHeader = (Unk_DcHeader *)((uintptr_t)m->m_pHeader + delta);
+    // Pointer compares keep the null test last [V].
+    char *q = (char *)m->m_entries;
+    if (q < (char *)upperBound && q >= (char *)lowerBound && q)
+        m->m_entries = (Unk_DcModuleEntry *)(q + delta);
+    q = (char *)m->m_pHeader;
+    if (q < (char *)upperBound && q >= (char *)lowerBound && q)
+        m->m_pHeader = (Unk_DcHeader *)(q + delta);
 
     Unk_DcHeader *h = m->m_pHeader;
     const uint8_t *table = (const uint8_t *)h + h->m_fixupOffset;

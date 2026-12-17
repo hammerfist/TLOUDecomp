@@ -70,7 +70,7 @@ static bool stateId(BehaviorCover* b,U32 id) {
 }
 class BehaviorCover::Idle : public Unk_BehaviorFsmState {
     public:
-        using Unk_BehaviorFsmState::Unk_BehaviorFsmState;
+        Idle(const Unk_FsmStateDesc* pDesc) { m_pDesc = pDesc; }   // descriptor stored after the vptr
         ~Idle() override;
         static Unk_BehaviorFsmState* StateFactory(const Unk_FsmStateDesc*,void*);
         void OnEnter() override;
@@ -81,7 +81,7 @@ class BehaviorCover::Idle : public Unk_BehaviorFsmState {
     };
 class BehaviorCover::Hide : public Unk_BehaviorFsmState {
     public:
-        using Unk_BehaviorFsmState::Unk_BehaviorFsmState;
+        Hide(const Unk_FsmStateDesc* pDesc) { m_pDesc = pDesc; }   // descriptor stored after the vptr
         ~Hide() override;
         static Unk_BehaviorFsmState* StateFactory(const Unk_FsmStateDesc*,void*);
         void OnEnter() override;
@@ -92,7 +92,7 @@ class BehaviorCover::Hide : public Unk_BehaviorFsmState {
     };
 class BehaviorCover::BlindFire : public Unk_BehaviorFsmState {
     public:
-        using Unk_BehaviorFsmState::Unk_BehaviorFsmState;
+        BlindFire(const Unk_FsmStateDesc* pDesc) { m_pDesc = pDesc; }   // descriptor stored after the vptr
         ~BlindFire() override;
         static Unk_BehaviorFsmState* StateFactory(const Unk_FsmStateDesc*,void*);
         void OnEnter() override;
@@ -102,7 +102,7 @@ class BehaviorCover::BlindFire : public Unk_BehaviorFsmState {
     };
 class BehaviorCover::Aim : public Unk_BehaviorFsmState {
     public:
-        using Unk_BehaviorFsmState::Unk_BehaviorFsmState;
+        Aim(const Unk_FsmStateDesc* pDesc) { m_pDesc = pDesc; }   // descriptor stored after the vptr
         ~Aim() override;
         static Unk_BehaviorFsmState* StateFactory(const Unk_FsmStateDesc*,void*);
         void OnEnter() override;
@@ -112,7 +112,7 @@ class BehaviorCover::Aim : public Unk_BehaviorFsmState {
     };
 class BehaviorCover::Reload : public Unk_BehaviorFsmState {
     public:
-        using Unk_BehaviorFsmState::Unk_BehaviorFsmState;
+        Reload(const Unk_FsmStateDesc* pDesc) { m_pDesc = pDesc; }   // descriptor stored after the vptr
         ~Reload() override;
         static Unk_BehaviorFsmState* StateFactory(const Unk_FsmStateDesc*,void*);
         void OnEnter() override;
@@ -122,7 +122,7 @@ class BehaviorCover::Reload : public Unk_BehaviorFsmState {
     };
 class BehaviorCover::PickUp : public Unk_BehaviorFsmState {
     public:
-        using Unk_BehaviorFsmState::Unk_BehaviorFsmState;
+        PickUp(const Unk_FsmStateDesc* pDesc) { m_pDesc = pDesc; }   // descriptor stored after the vptr
         ~PickUp() override;
         static Unk_BehaviorFsmState* StateFactory(const Unk_FsmStateDesc*,void*);
         void OnEnter() override;
@@ -132,7 +132,7 @@ class BehaviorCover::PickUp : public Unk_BehaviorFsmState {
     };
 class BehaviorCover::Share : public Unk_BehaviorFsmState {
     public:
-        using Unk_BehaviorFsmState::Unk_BehaviorFsmState;
+        Share(const Unk_FsmStateDesc* pDesc) { m_pDesc = pDesc; }   // descriptor stored after the vptr
         ~Share() override;
         static Unk_BehaviorFsmState* StateFactory(const Unk_FsmStateDesc*,void*);
         void OnEnter() override;

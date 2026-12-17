@@ -20,7 +20,7 @@ inline void save(Unk_ProcessHandle& h,Process* p)
 }
 inline Process* resolve(Unk_ProcessHandle& h)
 {
-    return Unk_ProcessFromHandle(at<Unk_ProcessHandleRec*>(&h,0),at<U32>(&h,8));
+    return Unk_ProcessFromHandle(at<Unk_ProcessHandle>(&h,0));
 }
 inline Unk_MoveAction* action490(Ctrl* c,int id)
 {

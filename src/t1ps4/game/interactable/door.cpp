@@ -464,11 +464,11 @@ void Door::Opening::Enter()
 static inline void Unk_DoorBroadcast(Door* pSelf)
 {
     Unk_BoxedValue p0, p1, p2, p3;
-    *(U32*)&p0.m_value = pSelf->field_a8;   // only the low dword is written [V]
+    const U32 id = pSelf->field_a8;
     p0.m_type = 3;
-    p1.m_value = 0; p1.m_type = 0;
-    p2.m_value = 0; p2.m_type = 0;
-    p3.m_value = 0; p3.m_type = 0;
+    p1.m_type = 0; p2.m_type = 0; p3.m_type = 0;   // Q14: tags stored before the values, as in the original
+    p1.m_value = 0; p2.m_value = 0; p3.m_value = 0;
+    *(U32*)&p0.m_value = id;   // only the low dword is written [V]
     sub_0777390(&g_1642b90, 0x55c77d0d, &p0, &p1, &p2, &p3);
 }
 

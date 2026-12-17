@@ -903,12 +903,17 @@ void ScreenShotAct::sub_0ba3c80()
         return;
     const int32_t type = m_14;
     (void)ReadTsc();
-    if (type == 3)
-        sub_0bb8cf0(m_1c);
-    else if (type == 2)
-        sub_0ba7cf0(m_1c);
-    else if (type == 0)
+    switch (type) {   // Q14: cases written in reverse of the emitted compare order (3, 2, 0) [V]
+    case 0:
         sub_0bb8710(m_1c);
+        break;
+    case 2:
+        sub_0ba7cf0(m_1c);
+        break;
+    case 3:
+        sub_0bb8cf0(m_1c);
+        break;
+    }
     m_1e = false;
 }
 

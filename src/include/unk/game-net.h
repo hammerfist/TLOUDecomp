@@ -247,7 +247,7 @@ void  sub_03d8690(U32 memberId);    // 0x3d8690
 // net.cpp (TU 393) / flow (TU 409) / others: state machine and helpers.  The state name
 // argument of sub_03afcc0 is not read by it (debug text only).
 void  sub_037c3b0(U32 a, U32 msg, const Unk_NetSessionMember* pHost, U64 sessionId, U32 e);  // 0x37c3b0
-void  sub_037adf0(Unk_NetSession* pSession);   // 0x37adf0
+int   sub_037adf0(Unk_NetSession* pSession);   // 0x37adf0 returns 0 (xor eax,eax)
 void  sub_037c880(U32 a);                      // 0x37c880
 void  sub_03afcc0(I32 state, const char* name); // 0x3afcc0 net state = state, stamp = frame
 I32   sub_03afd20();                           // 0x3afd20 net state

@@ -385,7 +385,7 @@ U32 sub_01a3f10(void* p,Unk_CastJob* job,U32 index)
     }
     U32 count=0;
     for(U32 i=at<U16>(p,0x858);i<at<U32>(p,0x800)&&count<capacity;++i){
-        auto target=(Character*)Unk_ProcessFromHandle(at<Unk_ProcessHandleRec*>(p,i*16),at<U32>(p,i*16+8));
+        auto target=(Character*)Unk_ProcessFromHandle(at<Unk_ProcessHandle>(p,i*16));
         if(!target)continue;
         Samples samples{};
         U32 rays=sub_01a39b0(p,target,&samples);
@@ -450,7 +450,7 @@ static U32 buildUnit206(void* p,Unk_VisionUnit* unit,Unk_VisionResultEntry* resu
         if(index()<0)continue;
         auto getTarget=[&](){
             int off=index()*16;
-            return (Character*)Unk_ProcessFromHandle(at<Unk_ProcessHandleRec*>(p,off),at<U32>(p,off+8));
+            return (Character*)Unk_ProcessFromHandle(at<Unk_ProcessHandle>(p,off));
         };
         auto center=sub_01a5a10(getTarget(),false);
         center.m[3]=.4f;

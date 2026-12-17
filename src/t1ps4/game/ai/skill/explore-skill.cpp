@@ -441,9 +441,10 @@ Unk_1497160::~Unk_1497160() {}
 // @func 0x00245560
 void Unk_1497160::OnEnter()
 {
+    auto n=GetNpc();   // Q14: the npc is fetched before the two stores, as in the original
     useCap=false;
     lastLook=I32(0xc0000000);
-    start=ticks(GetNpc());
+    start=ticks(n);
     moving=TryMove();
 }
 

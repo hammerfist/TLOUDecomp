@@ -472,7 +472,7 @@ I32 sub_039eec0(I32 index)
     auto* data = sub_039ed00();
     if (index<0 || !data || index>=at<I32>(data,8))
         return 0;
-    return at<I32>(at<void*>(data,16),8*index+4);
+    return at<I32>(&at<U64*>(data,16)[index],4);   // 8-byte records, second word
 }
 
 // @func 0x0039ef00

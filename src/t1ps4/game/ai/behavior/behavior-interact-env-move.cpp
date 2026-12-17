@@ -744,9 +744,8 @@ bool BehaviorCornerCheck::CheckCorner::vf_30()
         Unk_BoxedValue p0, p1, p2, p3, ret;
         p0.m_type = 12;
         sub_0becb40((void**)&p0.m_value, &pSelf->m_entryDef.field_60);
-        p1.m_value = 0; p1.m_type = 0;
-        p2.m_value = 0; p2.m_type = 0;
-        p3.m_value = 0; p3.m_type = 0;
+        p1.m_type = 0; p2.m_type = 0; p3.m_type = 0;   // Q14: tags stored before the values, as in the original
+        p1.m_value = 0; p2.m_value = 0; p3.m_value = 0;
         sub_0a71ca0(&ret, NULL, 0, 0xb1afc8fc, pRec, pid, &p0, &p1, &p2, &p3);
         pSelf->field_101 = true;
         pSelf->sub_010dae0();

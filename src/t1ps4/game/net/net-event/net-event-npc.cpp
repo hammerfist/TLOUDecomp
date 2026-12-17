@@ -180,7 +180,8 @@ void sub_0427410(Unk_NetWorldEvent* p, Unk_NetEventConnection*)
         // NpcSpawnInfo layout is TU-local in npc-spawn-info.cpp (TU 207).
         alignas(16) U8 info[0x9e0];
         sub_0bee270((ResolvedLook*)(info+0x98));
-        *(U32*)(info+0x770) = *(U32*)(info+0x774) = 0;
+        *(U32*)(info+0x770) = 0;
+        *(U32*)(info+0x774) = 0;
         *(U32*)(info+0x778) = ~0u;
         info[0x77c] = sub_0062b40();
         *(U32*)(info+0x780) = 0;
@@ -442,7 +443,8 @@ void sub_0428660(void* storage)
 {
     auto* p = (Unk_NetWorldEvent*)storage;
     p->init(vt_14b3b18, 96, false, false);
-    p->at<U32>(0x14) = p->at<U32>(0x18) = 0;
+    p->at<U32>(0x14) = 0;
+    p->at<U32>(0x18) = 0;
     p->at<bool>(0x1c) = false;
 }
 
@@ -587,7 +589,9 @@ void sub_0428cf0(void* storage)
 {
     auto* p = (Unk_NetWorldEvent*)storage;
     p->init(vt_14b3bc8, 99, true, false);
-    p->at<U32>(0x14) = p->at<U32>(0x18) = p->at<U32>(0x1c) = 0;
+    p->at<U32>(0x14) = 0;
+    p->at<U32>(0x18) = 0;
+    p->at<U32>(0x1c) = 0;
     p->at<float>(0x20) = 1.0f;
     p->at<Unk_Vec4>(0x30).m = (__m128){0,0,0,0};
 }
@@ -597,7 +601,8 @@ void sub_0428d40(Unk_NetWorldEvent* p, U32 noiseId, const Unk_Vec4* pos, Process
 {
     p->init(vt_14b3bc8, 99, true, false);
     p->at<U32>(0x14) = noiseId;
-    p->at<U32>(0x18) = p->at<U32>(0x1c) = 0;
+    p->at<U32>(0x18) = 0;
+    p->at<U32>(0x1c) = 0;
     p->at<float>(0x20) = scale;
     p->at<Unk_Vec4>(0x30) = *pos;
     // One id variable serves both fields: with no other object, +0x1c receives the

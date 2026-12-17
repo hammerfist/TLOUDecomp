@@ -115,7 +115,7 @@ static inline Unk_AiEntity* Unk_TaEntityNext(const Unk_AiEntity* e) { return *(U
 static inline U32 Unk_TaEntityGuid(const Unk_AiEntity* e) { return *(const U32*)((const U8*)e + 0x20); }   // +0x20
 static inline Process* Unk_TaEntityProcess(const Unk_AiEntity* e)                                         // +0x38
 {
-    return Unk_ProcessFromHandle(e->field_38.m_pRec, e->field_38.m_id);
+    return Unk_ProcessFromHandle(e->field_38);
 }
 
 // |posWs(b) - posWs(a)|^2 <= radius^2, the radius read after both locators.
@@ -635,7 +635,7 @@ Unk_Vec4 Unk_TargetAppraiser::RateTarget(Unk_AiEntity* e,const Unk_TaSettings* p
             if(other==self) add(weight(0xb4),"+ %0.3f (meleeing me)");
             else {
                 bool grapple=other!=nullptr;
-                if(!other) other=(Character*)Unk_ProcessFromHandle(at250<Unk_ProcessHandleRec*>(melee,0x248),at250<U32>(melee,0x250));
+                if(!other) other=(Character*)Unk_ProcessFromHandle(at250<Unk_ProcessHandle>(melee,0x248));
                 if(other) {
                     if(is250(other,g_15e19e0))
                         add(weight(grapple?0xac:0xa8),grapple?"+ %0.3f (grappling player)":"+ %0.3f (meleeing player)");

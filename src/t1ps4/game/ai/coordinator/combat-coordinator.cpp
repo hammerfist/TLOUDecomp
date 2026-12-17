@@ -60,7 +60,8 @@ void sub_01ddf90(Track* t){
     t->flags&=~1;
     t->index=-1;
     t->lastRot.m=_mm_setr_ps(0,0,0,1);
-    t->lastPos.m=t->pos.m=_mm_setzero_ps();
+    t->lastPos.m=_mm_setzero_ps();
+    t->pos.m=_mm_setzero_ps();
     t->dir.m=_mm_setr_ps(1,0,0,0);
     for(auto& s:t->samples)s.frame=none;
 }

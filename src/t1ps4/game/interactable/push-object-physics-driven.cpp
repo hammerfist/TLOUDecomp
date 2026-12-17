@@ -718,9 +718,12 @@ void PushObject::sub_02e4af0()
 void PushObject::sub_02e4ba0()
 {
     if (!(field_5a0 >= 0.f)) {
-        field_5a0 = field_5a4 = -1.f;
-        field_560.m_pos.m = field_580.m_pos.m = _mm_setzero_ps();
-        field_560.m_rot.m = field_580.m_rot.m = _mm_setr_ps(0,0,0,1);
+        field_5a0 = -1.f;
+        field_5a4 = -1.f;
+        field_560.m_pos.m = _mm_setzero_ps();
+        field_580.m_pos.m = _mm_setzero_ps();
+        field_560.m_rot.m = _mm_setr_ps(0,0,0,1);
+        field_580.m_rot.m = _mm_setr_ps(0,0,0,1);
         return;
     }
     __m128 pos = m_boundFrame.GetLocatorWs().m_pos.m;

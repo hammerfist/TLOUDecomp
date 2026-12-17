@@ -212,13 +212,13 @@ static inline void Unk_SetProjectileProbes(ProjectileProcess* p, const Unk_Vec4*
     sub_09372b0(pJob, 0, p->m_484);
     const U64 mask = p->m_720;
     const U64 layers0 = p->m_728;
-    Unk_SetHandle(&hIgnore, Unk_ProcessFromHandle(p->m_hOwner.m_pRec, p->m_hOwner.m_id));
+    Unk_SetHandle(&hIgnore, Unk_ProcessFromHandle(p->m_hOwner));
     sub_09373f0(pJob, 0, mask, (U32)layers0, &hIgnore);
 
     sub_0937240(pJob, 1, pStart, pEnd);
     sub_09372b0(pJob, 1, g_15203c8);
     const U64 layers1 = p->m_728;
-    Unk_SetHandle(&hIgnore, Unk_ProcessFromHandle(p->m_hOwner.m_pRec, p->m_hOwner.m_id));
+    Unk_SetHandle(&hIgnore, Unk_ProcessFromHandle(p->m_hOwner));
     sub_09373f0(pJob, 1, 0xc0, (U32)layers1, &hIgnore);
 
     sub_0937240(pJob, 2, pStart, pEnd);
@@ -271,7 +271,7 @@ I32 ProjectileProcess::vf_60(Unk_ProcessSpawnInfo* pInfo)
 
     vf_1b0((U64)(uintptr_t)&pSpawn->m_frame);
 
-    Process* pOwner = Unk_ProcessFromHandle(pSpawn->m_hOwner.m_pRec, pSpawn->m_hOwner.m_id);
+    Process* pOwner = Unk_ProcessFromHandle(pSpawn->m_hOwner);
     Unk_SetHandle(&m_hOwner, pOwner);
     m_ownerPlayer = -1;
     if (Process* pPlayer = sub_049c950(pOwner))
@@ -426,7 +426,7 @@ void ProjectileProcess::vf_6b0()
 U32 ProjectileProcess::sub_0677790()
 {
     const Unk_BulletSettings* pSettings = (const Unk_BulletSettings*)LookupPointer(m_bulletSettingsId);
-    const Process* pOwner = Unk_ProcessFromHandle(m_hOwner.m_pRec, m_hOwner.m_id);
+    const Process* pOwner = Unk_ProcessFromHandle(m_hOwner);
     if (pOwner && pOwner->field_30 == SID_Player && !g_15f5110[0x200])
         return pSettings->m_84;
     if (*(const float*)&g_15f5110[0x40] > 10000.0f && pSettings->m_7c)
@@ -455,7 +455,7 @@ Process* sub_06778e0(Process* pProjectile)
     ProjectileProcess* p = (ProjectileProcess*)pProjectile;
     if (p->m_ownerPlayer >= 0)
         return GetPlayer(p->m_ownerPlayer);
-    return Unk_ProcessFromHandle(p->m_hOwner.m_pRec, p->m_hOwner.m_id);
+    return Unk_ProcessFromHandle(p->m_hOwner);
 }
 
 // @func 0x00677980
@@ -940,7 +940,7 @@ void ProjectileProcess::AddToProjectileLimit()
 
 static inline ProjectileProcess* Unk_LimitedProjectile(U32 i)
 {
-    return (ProjectileProcess*)Unk_ProcessFromHandle(g_160e1f0[i].m_pRec, g_160e1f0[i].m_id);
+    return (ProjectileProcess*)Unk_ProcessFromHandle(g_160e1f0[i]);
 }
 
 // @func 0x0067a360
@@ -1124,8 +1124,8 @@ Process* EmitProjectileProcess(StringId32 type, NdGameObject* pOwner, const Loca
         info.m_targetFrame = *pTargetFrame;
     }
 
-    if (type == SID_ProjectileGrenade && Unk_ProcessFromHandle(info.m_hOwner.m_pRec, info.m_hOwner.m_id) &&
-        Unk_ProcessFromHandle(info.m_hOwner.m_pRec, info.m_hOwner.m_id)->field_30 != SID_Player)
+    if (type == SID_ProjectileGrenade && Unk_ProcessFromHandle(info.m_hOwner) &&
+        Unk_ProcessFromHandle(info.m_hOwner)->field_30 != SID_Player)
     {
         const U8* pRecord = (const U8*)LookupPointer(0x880397e9);   // record type UNRESOLVED
         info.m_92 = *(const float*)(pRecord + 8) > sub_0c6f700();

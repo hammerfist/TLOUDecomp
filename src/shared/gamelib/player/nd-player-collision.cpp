@@ -224,8 +224,7 @@ void Unk_NdPlayerCollision::sub_07f5a10(RigidBodyHandle h)
 void Unk_NdPlayerCollision::sub_07f5a20(const Unk_Vec4& pos, const Unk_Vec4& dir)
 {
     const Unk_Vec4 flat(_mm_blend_ps(_mm_setzero_ps(), dir.m, 0xd));
-    const Unk_Vec4 up(_mm_setr_ps(0.0f, 1.0f, 0.0f, 0.0f));
-    const Unk_Vec4 rot = sub_0c6e230(flat, up, true);
+    const Unk_Vec4 rot = sub_0c6e230(flat, Unk_Vec4(_mm_setr_ps(0.0f, 1.0f, 0.0f, 0.0f)), true);   // up
     sub_07f5580(pos, rot);
 }
 

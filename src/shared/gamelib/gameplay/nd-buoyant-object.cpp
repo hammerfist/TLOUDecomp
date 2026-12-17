@@ -140,8 +140,9 @@ I32 NdBuoyantObject::vf_60(Unk_ProcessSpawnInfo* pInfo)
 // @func 0x007ee250
 void NdBuoyantObject::vf_10(I64 delta, uintptr_t lo, uintptr_t hi)
 {
-    if ((uintptr_t)field_418 < hi && (uintptr_t)field_418 >= lo && field_418)
-        field_418 = (Unk_FloatCtrl*)((U8*)field_418 + delta);
+    char* q = (char*)field_418;   // pointer compares keep the null test last [V]
+    if (q < (char*)hi && q >= (char*)lo && q)
+        field_418 = (Unk_FloatCtrl*)(q + delta);
     NdSimpleObject::vf_10(delta, lo, hi);
 }
 

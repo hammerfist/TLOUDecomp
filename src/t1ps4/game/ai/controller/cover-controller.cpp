@@ -436,7 +436,8 @@ void Unk_CoverController::CtrlVf20()
     at<U64>(this,0x3c0)=0;
     at<U32>(this,0x3c8)=0;
     at<U64>(this,0x3e0)=0;
-    at<U32>(this,0x3e8)=at<U32>(this,0x3f0)=0;
+    at<U32>(this,0x3e8) = 0;
+    at<U32>(this,0x3f0) = 0;
 }
 
 // @func 0x0019cf90
@@ -1250,7 +1251,8 @@ static U32 coverKind(Unk_NavCharacter* npc,Unk_CoverActionPack* pack)
 void Unk_CoverController::Enter(Unk_ActionPack* pack,const Unk_CinematicParams* params)
 {
     copyCoverParams(this,params);
-    at<U32>(this,0x3dc)=at<U32>(this,0x3a4)=0;
+    at<U32>(this,0x3dc) = 0;
+    at<U32>(this,0x3a4) = 0;
     auto* npc=GetCharacter();
     void* a=anim(npc);
     void* data=sub_09f9630(a);

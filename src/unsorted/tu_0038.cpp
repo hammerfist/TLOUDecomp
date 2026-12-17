@@ -43,7 +43,10 @@ Unk_ScriptValue sub_003ea70(int argc,Unk_ScriptValue* argv,const void* self)
 {
     ScriptArgIterator it(argc,argv,self,0);
     auto event=it.sub_0813170(g_1520710);
-    if (!event) it.sub_08118f0("get-event: No event available, this function can only be called inside an on event block\n");
+    if (!event) {
+        it.sub_08118f0("get-event: No event available, this function can only be called inside an on event block\n");
+        return Unk_SV(0);
+    }
     return Unk_SVPtr(event);
 }
 

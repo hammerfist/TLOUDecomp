@@ -248,8 +248,8 @@ V ProcessWeaponPickupObject::sub_0694280() {
 // @func 0x00694440
 Unk_ProcessStateObj* ProcessWeaponPickupObject::Thrown::StateFactory(const Unk_StateRecord* rec,void*) {
     auto p=new(::operator new(sizeof(Thrown))) Thrown;
+    p->start=0;   // Q14: stored before the record, as in the original
     p->m_pRecord=rec;
-    p->start=0;
     return p;
 }
 

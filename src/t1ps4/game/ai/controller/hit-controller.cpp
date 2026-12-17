@@ -125,7 +125,11 @@ void sub_01632d0(HC* c) { for (auto& f:c->timers) f=kNoHitFrame; }
 void Unk_HitController::Init(Unk_NavCharacter* p,Unk_NavControl* control)
 {
     Unk_AnimActionController::Init(p,control);
-    flags[6]=flags[7]=flags[3]=flags[1]=flags[2]=0;
+    flags[6]=0;
+    flags[7]=0;
+    flags[3]=0;
+    flags[1]=0;
+    flags[2]=0;
     seed=sub_0c6f800()&255;
     priority=0;
     last.m_value=stamp.m_value=field_10c=kNoHitFrame;
@@ -210,9 +214,14 @@ void Unk_HitController::vf_b8()
 // @func 0x00167c80
 void Unk_HitController::vf_c0()
 {
-    flags[6]=flags[7]=flags[3]=flags[1]=flags[2]=0;
+    flags[6]=0;
+    flags[7]=0;
+    flags[3]=0;
+    flags[1]=0;
+    flags[2]=0;
     a18.Reset(); a38.Reset(); a58.Reset(); a78.Reset(); a98.Reset(); aB8.Reset(); aD8.Reset();
-    record=active=nullptr;
+    record=nullptr;
+    active=nullptr;
     phase=-1;
     flags[5]=0;
     field_124=0;

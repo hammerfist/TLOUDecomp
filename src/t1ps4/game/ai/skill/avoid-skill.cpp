@@ -153,7 +153,7 @@ NdLocatableObject* AvoidSkill::FindAvoidObject(Unk_Npc* pNpc)
         RECON_ASSERT(sub_020aed0(pEntity), "pEntity->IsValid()", AVOID_SKILL_FILE, "FindAvoidObject", 0x57);
         if (sub_020c870(pEntity) != 1)
             continue;
-        if (Unk_ProcessFromHandle(pEntity->field_38.m_pRec, pEntity->field_38.m_id) == NULL)
+        if (Unk_ProcessFromHandle(pEntity->field_38) == NULL)
             continue;
         if (!sub_0bebb00(Unk_ProcessFromHandleNoCheck(pEntity->field_38.m_pRec)->field_38, kCharacterTypeId))
             continue;

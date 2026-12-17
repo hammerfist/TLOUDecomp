@@ -105,12 +105,14 @@ Unk_14c4d70* sub_05bc210()
     self->process.m_pRec = nullptr;
     self->process.m_id = 0;
     self->velocity = 0.0f;
-    self->start = self->stamp = noTime;
+    self->start = noTime;
+    self->stamp = noTime;
     self->blocked = false;
     self->first.table = vt_014c4e78 + 2;
     self->first.value = 0.0f;
     self->second = vt_014c4f38 + 2;
-    self->timeA = self->timeB = 0;
+    self->timeA = 0;
+    self->timeB = 0;
     return self;
 }
 
@@ -138,7 +140,8 @@ Unk_ProcessStateObj* sub_05bc460(const Unk_StateRecord* record, void*)
     field<void**>(self, 0) = vt_014c50d8 + 2;
     field<U32>(self, 0x18) = 0;
     sub_05355a0(&field<U8>(self, 0x30));
-    field<U32>(self, 0x340) = field<U32>(self, 0x344) = 0;
+    field<U32>(self, 0x340) = 0;
+    field<U32>(self, 0x344) = 0;
     self->m_pRecord = record;
     return self;
 }
@@ -462,7 +465,9 @@ Unk_MoveAction* sub_05bd480(void* mode, Character*, bool)
     field<void**>(action, 0) = vt_014c4ec8 + 2;
     field<void*>(action, 0x58) = mode;
     field<bool>(action, 0x54) = true;
-    field<U32>(action, 0x48) = field<U32>(action, 0x4c) = field<U32>(action, 0x50) = 0;
+    field<U32>(action, 0x48) = 0;
+    field<U32>(action, 0x4c) = 0;
+    field<U32>(action, 0x50) = 0;
     field<Unk_Vec4>(action, 0x60).m = _mm_setr_ps(0, 0, 1, 0);
     field<float>(action, 0x70) = 0.0f;
     return action;
@@ -871,7 +876,8 @@ void sub_05c0c70(Unk_ProcessStateObj* self, Unk_Event* event)
         params.m_a4 = params.m_a8 = 0.2f;
         params.m_c8 = 1;
         params.m_mode = 2;
-        params.m_hasApRef = params.m_c9_9 = 0;
+        params.m_hasApRef = 0;
+        params.m_c9_9 = 0;
         sub_09cd0d0(layer, id, &params);
         break;
     }

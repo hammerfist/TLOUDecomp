@@ -147,7 +147,10 @@ bool BehaviorInfectedCanvass::CanvassFar::vf_30()
 // @func 0x0011dd10
 Unk_BehaviorFsmState* BehaviorInfectedCanvass::CanvassNear::StateFactory(const Unk_FsmStateDesc* d,void*)
 {
-    return new CanvassNear(d);
+    // Q14: default-constructed, the descriptor stored after the vptr as the original orders it.
+    CanvassNear* s = new CanvassNear;
+    s->m_pDesc = d;
+    return s;
 }
 
 // @func 0x0011de20 sym=_ZN23BehaviorInfectedCanvass11CanvassNearD2Ev
@@ -160,7 +163,10 @@ BehaviorInfectedCanvass::CanvassNear::~CanvassNear() {}
 // @func 0x0011dd50
 Unk_BehaviorFsmState* BehaviorInfectedCanvass::CanvassFar::StateFactory(const Unk_FsmStateDesc* d,void*)
 {
-    return new CanvassFar(d);
+    // Q14: default-constructed, the descriptor stored after the vptr as the original orders it.
+    CanvassFar* s = new CanvassFar;
+    s->m_pDesc = d;
+    return s;
 }
 
 // @func 0x0011df60 sym=_ZN23BehaviorInfectedCanvass10CanvassFarD2Ev

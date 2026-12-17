@@ -1028,15 +1028,15 @@ void Unk_NdMessageManager::vf_20(Unk_HudTextParams* pOut, const Unk_NdMessage* p
     pOut->m_20[1] = 1.0f;
     pOut->m_28 = (uint32_t)(int64_t)(pMsg->m_34 * 255.0f) + 0xe0e0e000u;
     pOut->m_30 = 1;
-    switch (pMsg->m_pDef->m_3c & 7) {
-    case 4:
-        pOut->m_34 = 2;
+    switch (pMsg->m_pDef->m_3c & 7) {   // Q14: cases written in reverse of the emitted compare order [V]
+    case 1:
+        pOut->m_34 = 0;
         break;
     case 2:
         pOut->m_34 = 1;
         break;
-    case 1:
-        pOut->m_34 = 0;
+    case 4:
+        pOut->m_34 = 2;
         break;
     }
 }

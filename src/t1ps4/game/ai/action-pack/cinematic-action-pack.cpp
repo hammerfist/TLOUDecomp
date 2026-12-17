@@ -127,7 +127,7 @@ I32 sub_008fc90(const Unk_ActionPack* pAp, Process* pProcess)
 {
     const CinematicActionPack* self = static_cast<const CinematicActionPack*>(pAp);
     for (U32 i = 0; i < self->m_numUsers; i++) {
-        if (Unk_ProcessFromHandle(self->m_hUsers[i].m_pRec, self->m_hUsers[i].m_id) == pProcess)
+        if (Unk_ProcessFromHandle(self->m_hUsers[i]) == pProcess)
             return self->m_userEntry[i];
     }
 
@@ -347,7 +347,7 @@ bool CinematicActionPack::vf_a8()
 bool CinematicActionPack::vf_b0(const void* pProcess)
 {
     for (U32 i = 0; i < m_numUsers; i++) {
-        if (Unk_ProcessFromHandle(m_hUsers[i].m_pRec, m_hUsers[i].m_id) == pProcess)
+        if (Unk_ProcessFromHandle(m_hUsers[i]) == pProcess)
             return true;
     }
     return false;
@@ -392,7 +392,7 @@ bool CinematicActionPack::vf_100()
 void CinematicActionPack::vf_108(Process* pProcess)
 {
     for (U64 i = 0; i < m_numUsers; i++) {
-        if (Unk_ProcessFromHandle(m_hUsers[i].m_pRec, m_hUsers[i].m_id) == pProcess) {
+        if (Unk_ProcessFromHandle(m_hUsers[i]) == pProcess) {
             m_userDone[i] = 1;
             return;
         }
@@ -417,7 +417,7 @@ bool CinematicActionPack::vf_110()
 void CinematicActionPack::vf_118(Process* pProcess)
 {
     for (U64 i = 0; i < m_numUsers; i++) {
-        if (Unk_ProcessFromHandle(m_hUsers[i].m_pRec, m_hUsers[i].m_id) == pProcess) {
+        if (Unk_ProcessFromHandle(m_hUsers[i]) == pProcess) {
             m_userDone[i] = 0;
             return;
         }
@@ -474,7 +474,7 @@ void CinematicActionPack::vf_c0(Process* process)
 {
     for (U32 i=0;i<m_numUsers;i++) {
         auto& user=m_hUsers[i];
-        if (Unk_ProcessFromHandle(user.m_pRec,user.m_id)!=process) continue;
+        if (Unk_ProcessFromHandle(user)!=process) continue;
         U32 last=m_numUsers-1;
         user.m_id=m_hUsers[last].m_id;
         user.m_pRec=m_hUsers[last].m_pRec;

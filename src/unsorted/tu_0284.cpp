@@ -105,7 +105,7 @@ bool InfectedThrowSkill::sub_02545a0()
     auto n=m_pOwner;
     auto e=sub_009c740(chr(n));
     if (!e || (at<U32>(e,0x1fc)&0x84000)) return false;
-    auto p=resolve(e,0x38);
+    auto p=Unk_ProcessFromHandle(at<Unk_ProcessHandle>(e,0x38));
     if (!p) return false;
     auto dest=sub_0254d10(e,nullptr);
     auto settings=(void*)sub_0133640(chr(n));

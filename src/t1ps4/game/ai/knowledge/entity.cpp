@@ -368,7 +368,7 @@ bool sub_020bec0(const Unk_AiEntity* pEntity)
 // The entity is the current target entity of its own process (an NPC; sub_009c740).
 bool sub_020bed0(const Unk_AiEntity* pEntity)
 {
-    Process* p = Unk_ProcessFromHandle(pEntity->field_10.m_pRec, pEntity->field_10.m_id);
+    Process* p = Unk_ProcessFromHandle(pEntity->field_10);
     return sub_009c740(static_cast<Character*>(p)) == pEntity;
 }
 
@@ -377,7 +377,7 @@ bool sub_020bed0(const Unk_AiEntity* pEntity)
 // of +0x1fc are not all clear, else 0.
 U32 sub_020bf60(const Unk_AiEntity* pEntity)
 {
-    Process* p = Unk_ProcessFromHandle(pEntity->field_38.m_pRec, pEntity->field_38.m_id);
+    Process* p = Unk_ProcessFromHandle(pEntity->field_38);
     Character* pChar = (Character*)sub_07be670(p);
     if (pChar == NULL || EnBits(pEntity).bits_00 == 0)
         return 0;
@@ -390,7 +390,7 @@ U32 sub_020bf60(const Unk_AiEntity* pEntity)
 // +0x1fc clear.
 bool sub_020c010(const Unk_AiEntity* pEntity, Process* pObj)
 {
-    Process* p = Unk_ProcessFromHandle(pEntity->field_38.m_pRec, pEntity->field_38.m_id);
+    Process* p = Unk_ProcessFromHandle(pEntity->field_38);
     Character* pChar = (Character*)sub_07be670(p);
     void* pDrawControl = pObj ? sub_07e0050(pObj) : NULL;
     if (pDrawControl == NULL || pChar == NULL || EnBits(pEntity).bits_00 == 0)
@@ -404,7 +404,7 @@ bool sub_020c010(const Unk_AiEntity* pEntity, Process* pObj)
 // @func 0x0020c110
 bool sub_020c110(const Unk_AiEntity* pEntity)
 {
-    Process* p = Unk_ProcessFromHandle(pEntity->field_10.m_pRec, pEntity->field_10.m_id);
+    Process* p = Unk_ProcessFromHandle(pEntity->field_10);
     Unk_AiFrame limit;
     limit.m_value = 0x1194;   // 15 s
     return !sub_00bae10(static_cast<Character*>(p), limit);
@@ -463,7 +463,7 @@ void sub_020c310(Unk_AiEntity* pEntity)
 // frame at address 0xd0).
 void sub_020c350(Unk_AiEntity* pEntity)
 {
-    Process* p = Unk_ProcessFromHandle(pEntity->field_38.m_pRec, pEntity->field_38.m_id);
+    Process* p = Unk_ProcessFromHandle(pEntity->field_38);
     // The bound frame address is formed as p + 0xd0 even for NULL (the original keeps the NULL
     // result); integer arithmetic keeps the compiler from deleting the handle checks as UB.
     BoundFrame* pFrame = (BoundFrame*)((uintptr_t)p + offsetof(NdLocatableObject, m_boundFrame));
@@ -480,7 +480,7 @@ I32 sub_020c870(const Unk_AiEntity* pEntity)
 {
     if (pEntity->field_48 == 5)
         return 3;
-    if (Unk_ProcessFromHandle(pEntity->field_38.m_pRec, pEntity->field_38.m_id) == NULL)
+    if (Unk_ProcessFromHandle(pEntity->field_38) == NULL)
         return 0;
     U8 factionA = static_cast<NdGameObject*>(Unk_ProcessFromHandleNoCheck(pEntity->field_10.m_pRec))->field_178;
     U8 factionB = static_cast<NdGameObject*>(Unk_ProcessFromHandleNoCheck(pEntity->field_38.m_pRec))->field_178;
@@ -741,7 +741,7 @@ void sub_020f280(Unk_AiEntity* pEntity)
 Unk_AiFrame sub_020f2a0(const Unk_AiEntity* pEntity)
 {
     I32 frames = 0;
-    Process* p = Unk_ProcessFromHandle(pEntity->field_10.m_pRec, pEntity->field_10.m_id);
+    Process* p = Unk_ProcessFromHandle(pEntity->field_10);
     if (sub_009c740(static_cast<Character*>(p)) != pEntity)
         frames = sub_020ae90().m_value - EN_CAT(I32, pEntity, 0x1f0);
     Unk_AiFrame age;
@@ -792,7 +792,7 @@ Unk_Vec4 sub_0210d10(const Unk_AiEntity* pEntity, const Unk_Vec4& pos)
 void sub_0211760(Unk_AiEntity* pEntity, Process* pGoOld, Process* pGoNew)
 {
     RECON_ASSERT(pGoOld && pGoNew, "pGoOld && pGoNew", ENTITY_FILE, "InformOfProcessChange", 0x764);
-    if (Unk_ProcessFromHandle(pEntity->field_38.m_pRec, pEntity->field_38.m_id) != pGoOld)
+    if (Unk_ProcessFromHandle(pEntity->field_38) != pGoOld)
         return;
     RECON_ASSERT(EnBits(pEntity).m_hasGameObject, "m_hasGameObject", ENTITY_FILE, "InformOfProcessChange", 0x767);
     Unk_ProcessHandle& h = EN_AT(Unk_ProcessHandle, pEntity, 0x38);

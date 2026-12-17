@@ -406,10 +406,12 @@ extern Unk_SkillStateDesc g_1588018;   // SearchTalkToNoResponseNpc
 // @func 0x00264060
 SearchSkill::SearchSkill() : Unk_Skill("SearchSkill")
 {
+    id=0;   // Q14: the id is stored before the record, as in the original
     record=nullptr;
-    id=0;
     distance=-1.f;
-    previousNav=value=startTime=0;
+    previousNav=0;
+    value=0;
+    startTime=0;
     resetCommand(command);
     flags&=~1;
 }

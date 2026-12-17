@@ -82,8 +82,8 @@ bool sub_0261e90(TurretSkill*,Unk_Npc* n)
 {
     if (!at<void*>(n,0x1070) || !at<U32>(n,0x1078)) return false;
     resolve(n,0x1070);
-    if (!resolve(n,0x1070)) return false;
-    return sub_0898540((U8*)resolve(n,0x1070)+0xa04)!=nullptr;
+    if (!Unk_ProcessFromHandle(at<Unk_ProcessHandle>(n,0x1070))) return false;
+    return sub_0898540((U8*)Unk_ProcessFromHandle(at<Unk_ProcessHandle>(n,0x1070))+0xa04)!=nullptr;
 }
 
 // @func 0x00262040
@@ -93,7 +93,7 @@ bool TurretSkill::Think(Unk_Npc* n) { return sub_0261e90(this,n); }
 void TurretSkill::OnEnter(Unk_Npc* n)
 {
     runner(n)->DestroyChildBehavior(n);
-    auto p=resolve(n,0x1070);
+    auto p=Unk_ProcessFromHandle(at<Unk_ProcessHandle>(n,0x1070));
     {
         Unk_LookAimMode_1494eb0 look;
         sub_00ac0f0(chr(n),"",0,"",&look,0,-1.f);
@@ -180,7 +180,7 @@ void sub_02625f0(void*,Unk_Npc* n,const void* pos,const void* dir,bool flag)
     auto p=Unk_ProcessFromHandleNoCheck(at<Unk_ProcessHandleRec*>(n,0x1070));
     slot<void>(p,0x7a0,pos,dir,flag);
     auto controller=controller48(n);
-    slot<void>(controller,0x120,resolve(n,0x1070));
+    slot<void>(controller,0x120,Unk_ProcessFromHandle(at<Unk_ProcessHandle>(n,0x1070)));
 }
 
 // @func 0x00262730

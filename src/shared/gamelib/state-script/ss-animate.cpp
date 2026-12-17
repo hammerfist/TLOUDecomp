@@ -1158,11 +1158,13 @@ const char* sub_0760410(Unk_SsAnimateController* p)
 
 // @func 0x00760440
 // DcLayerToScriptControllerIndices (assert function name): DC layer -> [first, last).
+// Q14: the layer tests (distinct constants) are written 0, 1, 2; clang emits them reversed (2, 1, 0) [V].
 void sub_0760440(I32 layer, const Unk_SsAnimateIndices* pIdx, I32* pFirst, I32* pLast)
 {
-    if (layer == 2) {
-        *pFirst = pIdx->m_layer2First;
-        *pLast = pIdx->m_layer2Last;
+    if (layer == 0) {
+        I32 i = pIdx->m_fullBody;
+        *pFirst = i;
+        *pLast = i + 1;
         return;
     }
     if (layer == 1) {
@@ -1170,10 +1172,9 @@ void sub_0760440(I32 layer, const Unk_SsAnimateIndices* pIdx, I32* pFirst, I32* 
         *pLast = pIdx->m_layer1Last;
         return;
     }
-    if (layer == 0) {
-        I32 i = pIdx->m_fullBody;
-        *pFirst = i;
-        *pLast = i + 1;
+    if (layer == 2) {
+        *pFirst = pIdx->m_layer2First;
+        *pLast = pIdx->m_layer2Last;
         return;
     }
     RECON_ASSERTF(false, "false", SS_ANIMATE_FILE, "DcLayerToScriptControllerIndices", 0x46a,

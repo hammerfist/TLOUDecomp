@@ -284,7 +284,7 @@ static inline void RemoveRef(const void* p)
 void sub_08e30a0(Unk_HkRigidBody* object, uint32_t kind, Unk_HkShape* shape)
 {
     if (kind == 1 && object->m_collidable.m_shape == shape) {
-        RemoveRef(shape);
+        RemoveRef(object->m_collidable.m_shape);   // the loaded field is passed [V]
         object->m_collidable.m_shape = nullptr;
     }
 }

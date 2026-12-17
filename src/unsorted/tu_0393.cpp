@@ -52,10 +52,11 @@ I32 sub_037adb0(Unk_NetSession* s,U64 id,const U8* data)
 }
 
 // @func 0x0037adf0
-void sub_037adf0(Unk_NetSession* s)
+int sub_037adf0(Unk_NetSession* s)
 {
     g_1598280=1;
     if (s->field_18) leave(s)=1;
+    return 0;
 }
 
 // @func 0x0037ae10

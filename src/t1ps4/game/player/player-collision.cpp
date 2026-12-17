@@ -59,7 +59,7 @@ void Unk_14b8110::vf_100(Process* pOwner)
 // The owner process (handle +0x100).  No callers or table references.
 Process* Unk_14b8110::sub_0483850() const
 {
-    return Unk_ProcessFromHandle(m_hOwner.m_pRec, m_hOwner.m_id);
+    return Unk_ProcessFromHandle(m_hOwner);
 }
 
 // @func 0x004838e0
@@ -75,7 +75,7 @@ bool Unk_14b8110::vf_18()
 // owner's slot +0x1a8 with 0.
 void Unk_14b8110::sub_04838f0()
 {
-    Process* pOwner = Unk_ProcessFromHandle(m_hOwner.m_pRec, m_hOwner.m_id);
+    Process* pOwner = Unk_ProcessFromHandle(m_hOwner);
     void* pObj = sub_04af130(pOwner);
     if (pObj == NULL)
         return;
@@ -178,11 +178,11 @@ void Unk_14b8110::vf_f0(Unk_ProbeFilter28* pFilter)
 void Unk_14b8110::sub_04858f0(Unk_ProbeFilter28* pFilter)
 {
     if (!Unk_NetIsNetGame() || sub_03eb200(g_15d5d40)) {
-        if (sub_0a7f180(Unk_ProcessFromHandle(m_hOwner.m_pRec, m_hOwner.m_id), 0x6a3a8c4c))
+        if (sub_0a7f180(Unk_ProcessFromHandle(m_hOwner), 0x6a3a8c4c))
             pFilter->m_layers &= ~(uint64_t)0xc0;
-    } else if (sub_0a7f180(Unk_ProcessFromHandle(m_hOwner.m_pRec, m_hOwner.m_id), 0x6a3a8c4c) ||
-               sub_0a7f180(Unk_ProcessFromHandle(m_hOwner.m_pRec, m_hOwner.m_id), 0x5ec9a3e7) ||
-               sub_0a7f180(Unk_ProcessFromHandle(m_hOwner.m_pRec, m_hOwner.m_id), 0x9aa003f4)) {
+    } else if (sub_0a7f180(Unk_ProcessFromHandle(m_hOwner), 0x6a3a8c4c) ||
+               sub_0a7f180(Unk_ProcessFromHandle(m_hOwner), 0x5ec9a3e7) ||
+               sub_0a7f180(Unk_ProcessFromHandle(m_hOwner), 0x9aa003f4)) {
         pFilter->m_layers &= ~(uint64_t)0x40;
     }
 }
@@ -199,7 +199,7 @@ void Unk_14b8110::sub_0485b80(Process* p)
 {
     if (p == NULL)
         return;
-    if (Unk_ProcessFromHandle(m_h120.m_pRec, m_h120.m_id) == p) {
+    if (Unk_ProcessFromHandle(m_h120) == p) {
         m_h120.m_pRec = NULL;
         m_h120.m_id = 0;
     }
@@ -234,7 +234,7 @@ void Unk_14b8110::vf_68()
 // positive).  Then slot +0x48.
 void Unk_14b8110::vf_60()
 {
-    Process* pOwner = Unk_ProcessFromHandle(m_hOwner.m_pRec, m_hOwner.m_id);
+    Process* pOwner = Unk_ProcessFromHandle(m_hOwner);
     const float dt = GetProcessDeltaTime();
     Unk_Binding binding = static_cast<NdLocatableObject*>(pOwner)->sub_07cdf80();
     const RigidBody* pBody = binding.m_handle.ToBody();
@@ -280,7 +280,7 @@ void Unk_14b8110::vf_98()
     m_160 = *(const bool*)(g_15f5110 + 0x44);
     m_15c = Unk_15f5110F(0x40);
     if (GetProcessDeltaTime() > 0.0f) {
-        Process* pOwner = Unk_ProcessFromHandle(m_hOwner.m_pRec, m_hOwner.m_id);
+        Process* pOwner = Unk_ProcessFromHandle(m_hOwner);
         Unk_Binding binding = static_cast<NdLocatableObject*>(pOwner)->sub_07cdf80();
         const RigidBody* pBody = binding.m_handle.ToBody();
         if (pBody != NULL) {
@@ -318,10 +318,10 @@ float Unk_14b8110::vf_b8() const
 }
 
 // INFERRED: the base constructor is inline in the original (inlined into 0x4864d0).
-inline Unk_NdPlayerCollision::Unk_NdPlayerCollision() : m_17c(0)
+// Q14: the owner handle is initialised ahead of m_110 (whose constructor runs in member order), as
+// the original stores +0x100 before +0x110.
+inline Unk_NdPlayerCollision::Unk_NdPlayerCollision() : m_hOwner{NULL, 0}, m_17c(0)
 {
-    m_hOwner.m_pRec = NULL;
-    m_hOwner.m_id = 0;
     m_h120.m_pRec = NULL;
     m_h120.m_id = 0;
     m_h130.m_pRec = NULL;
@@ -684,7 +684,7 @@ NdGameObject* sub_0485ee0(Unk_NdPlayerCollision* pColl, Unk_Vec4 pos, float radi
         return pColl->vf_78(0)>distance;
     };
     auto h = pColl->m_hOwner;
-    auto* self = sub_03f42e0(g_15d5d40,Unk_ProcessFromHandle(h.m_pRec,h.m_id));
+    auto* self = sub_03f42e0(g_15d5d40,Unk_ProcessFromHandle(h));
     for (U32 i=0; i<8; ++i) {
         auto* tracker = sub_03ec900(g_15d5d40,i);
         if (!tracker || tracker==self) continue;

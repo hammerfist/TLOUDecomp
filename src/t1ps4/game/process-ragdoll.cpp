@@ -102,7 +102,7 @@ ProcessRagdoll::~ProcessRagdoll()
     if (h.m_pRec && h.m_id && h.m_pRec->m_pProcess && h.m_pRec->m_pProcess->field_8c == h.m_id)
         sub_0a7f5c0(h.m_pRec, h.m_id);
     for (auto& c : children)
-        if (auto process = Unk_ProcessFromHandle(c.m_pRec, c.m_id)) sub_0a7f5b0(process);
+        if (auto process = Unk_ProcessFromHandle(c)) sub_0a7f5b0(process);
     if (auto p = Field53<void*>(this, 0x640)) operator delete(p);
     --g_156943c;
 }
@@ -152,7 +152,7 @@ void ProcessRagdoll::vf_378(U64 data)
     auto info = Field53<void*>((void*)data, 0x28);
     if (info) {
         auto& h = Field53<Unk_ProcessHandle>(info, 0x438);
-        if (auto source = Unk_ProcessFromHandle(h.m_pRec, h.m_id)) {
+        if (auto source = Unk_ProcessFromHandle(h)) {
             auto a = (Unk_AttachSystem*)sub_07e05f0(this);
             auto b = (Unk_AttachSystem*)sub_07e3df0((NdGameObject*)source);
             if (a && b) {
@@ -395,7 +395,7 @@ public:
 static Process* Resolve53(void* obj, U32 offset)
 {
     auto& h = Field53<Unk_ProcessHandle>(obj, offset);
-    return Unk_ProcessFromHandle(h.m_pRec, h.m_id);
+    return Unk_ProcessFromHandle(h);
 }
 
 static void Adopt53(Process* p, Process* owner)
@@ -1004,7 +1004,7 @@ static bool remove53(bool offscreenOnly)
     Unk_RagChoice choice={};
     sub_0a7a750(&g_1769bb0,Field53<Process*>(&g_1769bb0,0xc8),
                 offscreenOnly?sub_00486a0:sub_0048320,&choice);
-    auto p=Unk_ProcessFromHandle(choice.handle.m_pRec,choice.handle.m_id);
+    auto p=Unk_ProcessFromHandle(choice.handle);
     if (p) {
         Field53<bool>(p,0x609)=true;
         g_1575558.sub_00d9ec0(p);
@@ -1074,7 +1074,7 @@ U32 ProcessRagdoll::vf_5e0(U64 a,U64 b)
     auto source=(Character*)nullptr;
     if (spawn->field_28) {
         auto& h=Field53<Unk_ProcessHandle>(spawn->field_28,0x438);
-        source=(Character*)Unk_ProcessFromHandle(h.m_pRec,h.m_id);
+        source=(Character*)Unk_ProcessFromHandle(h);
     }
     void* src=source?sub_07e0050(source):nullptr;
     if (!src) {
@@ -1208,7 +1208,7 @@ bool sub_0048f00(const Unk_NetAttack* info,ProcessRagdoll* self,const void* sett
     auto body=sub_07c01e0(self);
     if (!body || Field53<U32>(body,0x7c)!=3) return false;
     auto h=Field53<Unk_ProcessHandle>(info,8);
-    if (auto player=sub_049c950(Unk_ProcessFromHandle(h.m_pRec,h.m_id))) {
+    if (auto player=sub_049c950(Unk_ProcessFromHandle(h))) {
         Unk_BoxedValue answer,args[4]={};
         sub_0becb20((BoxedValue*)args,{self->m_pHandle,self->field_8c});
         sub_0a71ca0(&answer,nullptr,0,0xca7454ab,player->m_pHandle,player->field_8c,args,args+1,args+2,args+3);

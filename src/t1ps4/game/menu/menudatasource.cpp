@@ -2510,9 +2510,9 @@ const char* sub_03244b0(Unk_MenuDataSource* p, int index, int column)
 // @func 0x003244f0
 int sub_03244f0(Unk_MenuDataSource* p)
 {
-    using Query = uint8_t (*)(void*);
+    using Query = bool (*)(void*);
     Query query = at<Query*>(g_156a488, 0)[4];
-    return -(query(g_156a488) & 1);
+    return -(int)query(g_156a488);
 }
 
 // Slot +0x078

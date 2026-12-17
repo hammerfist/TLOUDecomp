@@ -7,6 +7,9 @@ void sub_008c400(ProcessPhantomShooter*);
 I32 sub_008c720(ProcessPhantomShooter*);
 Unk_Vec4 sub_008ca20(ProcessPhantomShooter*);
 
+// Q14: from() through the handle overload; the call sites that use it read the handle as one value.
+static inline Process* fromH(void* p,int offset) {return Unk_ProcessFromHandle(at<Unk_ProcessHandle>(p,offset));}
+
 // @func 0x0008c340
 void* sub_008c340(void*,void* memory)
 {
@@ -56,7 +59,7 @@ I32 sub_008c4b0(ProcessPhantomShooter* p,Unk_ProcessSpawnInfo* info)
         return result;
     }
     at<Unk_Vec4>(p,0x3f0)=sub_008ca20(p);
-    if (!from(p,0x3c0)) __builtin_trap();
+    if (!fromH(p,0x3c0)) __builtin_trap();
     return 0;
 }
 
@@ -139,7 +142,7 @@ void sub_008cbb0(ProcessPhantomShooter* p)
     if (!(at<U8>(p,0x4a0)&1)) return;
     at<U8>(p,0x50a)&=~2;
     sub_008d1b0(p);
-    auto focus=from(p,0x548);
+    auto focus=fromH(p,0x548);
     Unk_Vec4 point;
     if (focus) point=slot<Locator>(focus,0x258,0x3664cf97u).m_pos;
     else point=sub_008ca20(p);
@@ -166,13 +169,13 @@ void sub_008d1b0(ProcessPhantomShooter* p)
 {
     if (g_156f7b8) {
         GetPlayer(0);
-        from(p,0x548);
+        fromH(p,0x548);
     }
     from(p,0x548);
 }
 
 // @func 0x0008d2d0
-Process* sub_008d2d0(ProcessPhantomShooter* p) {return from(p,0x548);}
+Process* sub_008d2d0(ProcessPhantomShooter* p) {return fromH(p,0x548);}
 
 // @func 0x0008d360
 void sub_008d360(ProcessPhantomShooter* p,const Unk_Vec4* pos)
@@ -208,7 +211,7 @@ void sub_008d500(ProcessPhantomShooter* p,Unk_Event* event)
 }
 
 // @func 0x0008d670
-Process* sub_008d670(ProcessPhantomShooter* p) {return from(p,0x3c0);}
+Process* sub_008d670(ProcessPhantomShooter* p) {return fromH(p,0x3c0);}
 // Single ret.
 
 // @func 0x0008d700
@@ -385,7 +388,7 @@ Unk_ScriptValue sub_008e4a0(int argc,Unk_ScriptValue* argv,const void* self)
     ScriptArgIterator it(argc,argv,self,2);
     auto p=next96(it);
     bool tracking=it.sub_08119d0(true,g_1520714);
-    if (p) at<U8>(p,0x4a0)=(at<U8>(p,0x4a0)&~2)|(tracking?2:0);
+    if (p) at<U8>(p,0x4a0)=(tracking?2:0)|(at<U8>(p,0x4a0)&~2);
     return {1};
 }
 

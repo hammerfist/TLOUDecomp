@@ -14,7 +14,7 @@ template<typename R,typename... A> R slot(void* p,size_t offset,A... a)
 }
 inline Character* actor(Away* p)
 {
-    return (Character*)Unk_ProcessFromHandle(at<Unk_ProcessHandleRec*>(p,0xe8),at<U32>(p,0xf0));
+    return (Character*)Unk_ProcessFromHandle(at<Unk_ProcessHandle>(p,0xe8));
 }
 }
 

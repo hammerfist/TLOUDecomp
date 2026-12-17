@@ -118,7 +118,7 @@ const Unk_EyeSettings* Unk_EyeModifier::sub_0207ff0() const
 // Init: base Init, joint indices, look point, settings joints, parameter block.
 void Unk_EyeModifier::Init()
 {
-    NdGameObject* pObj = (NdGameObject*)Unk_ProcessFromHandle(m_hOwner.m_pRec, m_hOwner.m_id);
+    NdGameObject* pObj = (NdGameObject*)Unk_ProcessFromHandle(m_hOwner);
     Unk_JointModifierBase::Init();
     m_settingsId = 0xf19e22dc;
     Unk_AnimData* pAnim = ((Unk_JointModAnimControl*)sub_07dcc00(pObj))->m_pAnimData;
@@ -227,7 +227,7 @@ void Unk_EyeModifier::vf_48()
 // and set the active bit unless the debug byte g_15761d0[0xc1] is set.
 void Unk_EyeModifier::vf_28()
 {
-    NdGameObject* pObj = (NdGameObject*)Unk_ProcessFromHandle(m_hOwner.m_pRec, m_hOwner.m_id);
+    NdGameObject* pObj = (NdGameObject*)Unk_ProcessFromHandle(m_hOwner);
     sub_07dcc00(pObj);   // result unused [V 0x208680]
     Unk_JointModRecord* pRec = m_pRecord;
     if (Unk_JointModOwnerData* pData = Unk_EyeOwnerSub(pObj)->m_pData) {
@@ -269,7 +269,7 @@ void Unk_EyeModifier::vf_30()
 {
     if (!vf_50())
         return;
-    NdGameObject* pObj = (NdGameObject*)Unk_ProcessFromHandle(m_hOwner.m_pRec, m_hOwner.m_id);
+    NdGameObject* pObj = (NdGameObject*)Unk_ProcessFromHandle(m_hOwner);
     if (sub_0870fc0(pObj) || Unk_JmObjVf6c0(pObj))
         return;
     sub_0208940();
@@ -391,7 +391,7 @@ void Unk_EyeModifier::sub_0208df0(const I32* pJoints, float t)
 {
     if (pJoints[0] == -1 || pJoints[1] == -1 || pJoints[2] == -1 || pJoints[3] == -1)
         return;
-    NdGameObject* pObj = (NdGameObject*)Unk_ProcessFromHandle(m_hOwner.m_pRec, m_hOwner.m_id);
+    NdGameObject* pObj = (NdGameObject*)Unk_ProcessFromHandle(m_hOwner);
     Unk_AnimDataSub28* pCache = (Unk_AnimDataSub28*)sub_09f88d0(sub_07dcc00(pObj));
     Unk_AnimJointXform a = *sub_09f6c50(pCache, pJoints[0]);
     Unk_AnimJointXform b = *sub_09f6c50(pCache, pJoints[1]);

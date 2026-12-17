@@ -484,7 +484,7 @@ void BehaviorScavenge::ExitCap::OnEnter()
 {
     BehaviorScavenge* pSelf = Self();
     Unk_Npc* pNpc = pSelf->m_pNpc;
-    if (Process* pObj = Unk_ProcessFromHandle(pSelf->m_hObj.m_pRec, pSelf->m_hObj.m_id))
+    if (Process* pObj = Unk_ProcessFromHandle(pSelf->m_hObj))
         sub_0a7f5b0(pObj);
     sub_0869fc0(Unk_NpcAsCharacter(pNpc), -1.0f);
 }

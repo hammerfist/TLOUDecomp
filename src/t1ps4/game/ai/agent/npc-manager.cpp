@@ -117,32 +117,36 @@ static void releaseManager()
 
 // @func 0x000d59b0 sym=_ZN21Unk_NpcManagerAccessBC2Ev
 Unk_NpcManagerAccessB::Unk_NpcManagerAccessB()
-    : m_pLock(&g_1575510),field_08(""),field_10(""),field_18(0)
+    : m_pLock(&g_1575510),field_08(""),field_18(0)
 {
+    field_10 = "";   // Q14: assigned after field_18, as in the original store order
     acquireManager();
     m_pMgr = &g_15700c0;
 }
 
 // @func 0x000d5a50 sym=_ZN21Unk_NpcManagerAccess2C2Ev
 Unk_NpcManagerAccess2::Unk_NpcManagerAccess2()
-    : m_pLock(&g_1575510),field_08(""),field_10(""),field_18(0)
+    : m_pLock(&g_1575510),field_08(""),field_18(0)
 {
+    field_10 = "";   // Q14: assigned after field_18, as in the original store order
     acquireManager();
     m_pMgr = &g_15700c0;
 }
 
 // @func 0x000d5af0 sym=_ZN20Unk_NpcManagerAccessC2Ev
 Unk_NpcManagerAccess::Unk_NpcManagerAccess()
-    : m_pLock(&g_1575510),field_08(""),field_10(""),field_18(0)
+    : m_pLock(&g_1575510),field_08(""),field_18(0)
 {
+    field_10 = "";   // Q14: assigned after field_18, as in the original store order
     acquireManager();
     m_pMgr = &g_15700c0;
 }
 
 // @func 0x000d5b90 sym=_ZN21Unk_NpcManagerAccessCC2Ev
 Unk_NpcManagerAccessC::Unk_NpcManagerAccessC()
-    : m_pLock(&g_1575510),field_08(""),field_10(""),field_18(0)
+    : m_pLock(&g_1575510),field_08(""),field_18(0)
 {
+    field_10 = "";   // Q14: assigned after field_18, as in the original store order
     acquireManager();
     m_pMgr = &g_15700c0;
 }

@@ -980,7 +980,7 @@ I32 SsTrackGroupProcess::vf_60(Unk_ProcessSpawnInfo* pInfo)
         if (init != NULL && init->m_pDef != NULL) {
             rc = sub_0773040(&m_group, init, this);
             Process* parent = sub_0a7dce0(this);
-            m_flags = (parent->m_flags & 0x800000) + 0x200000 + (m_flags & 0xff5fffff);
+            m_flags = (m_flags & 0xff5fffff) + (parent->m_flags & 0x800000) + 0x200000;
         }
     }
     return rc;

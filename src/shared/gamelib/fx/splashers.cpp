@@ -525,8 +525,8 @@ void sub_08457e0(Unk_SplasherJoints* p)
         e.m_40 = Unk_Vec4(_mm_setzero_ps());
         e.m_50 = Unk_Vec4(_mm_setzero_ps());
         e.m_60 = Unk_Vec4(_mm_setzero_ps());
-        const Unk_Vec4 angles(_mm_mul_ps(_mm_set1_ps(0.0174532924f), Splasher_Def(p)->m_joints[i].m_10->m));
-        e.m_70 = sub_0c73ab0(angles, 0);
+        // angles in radians
+        e.m_70 = sub_0c73ab0(Unk_Vec4(_mm_mul_ps(_mm_set1_ps(0.0174532924f), Splasher_Def(p)->m_joints[i].m_10->m)), 0);
         e.m_80 = Splasher_FindJoint(p, Splasher_Def(p)->m_joints[i].m_30);
         e.m_84 = Splasher_FindJoint(p, Splasher_Def(p)->m_joints[i].m_48);
         e.m_10 = -1;

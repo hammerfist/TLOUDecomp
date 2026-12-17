@@ -554,7 +554,7 @@ bool Unk_14973e8::startMove()
     if (!sub_06dab00(&post)) return false;
     auto point=sub_06da820(&post);
     if (e && hasType(e,&g_160fad0)) {
-        point=position(resolve(e,0x38));
+        point=position(Unk_ProcessFromHandle(at<Unk_ProcessHandle>(e,0x38)));
         Unk_FindNavMeshParams q;
         q.m_pos=point;
         q.m_radius=.5f;

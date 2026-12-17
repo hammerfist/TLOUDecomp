@@ -4974,7 +4974,8 @@ Unk_NdgiBufferDesc* sub_0b43550(void* const* ph)
 // @func 0x00b43560
 void sub_0b43560(void* const* ph, const uint32_t* pValue)
 {
-    *(uint32_t*)((uint8_t*)*ph + 0x20) = *pValue;
+    uint8_t* pDesc = (uint8_t*)*ph;   // loaded before the value [V]
+    *(uint32_t*)(pDesc + 0x20) = *pValue;
 }
 
 // @func 0x00b43570

@@ -53,7 +53,11 @@ static inline void SetCarryOwner(CarryObject* object, Process* owner)
 // @func 0x0041f470 sym=_ZN25NetEventSecureCarryObjectC2Ev
 NetEventSecureCarryObject::NetEventSecureCarryObject() : Unk_InteractionEvent(31, false)
 {
-    m_14 = m_18 = m_1c = m_24 = m_28 = 0;
+    m_14 = 0;
+    m_18 = 0;
+    m_1c = 0;
+    m_24 = 0;
+    m_28 = 0;
 }
 
 // @func 0x0041f4c0 sym=_ZN25NetEventSecureCarryObjectC2Ejjjjjj

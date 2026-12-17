@@ -738,9 +738,10 @@ void sub_0922100(Composite939* self)
         auto constraint = Field939<void**>(self, 0x88)[i];
         auto data = Field939<void*>(constraint, 0x18);
         I32 type = Slot939<I32(*)(void*)>(data, 0x60)(data);
-        if (!(type == 2 ? Field939<U8>(data, 0xc2) != 0 :
+        // Q14: the type tests (distinct constants) are written in reverse of the emitted order (2, 6, 7) [V]
+        if (!(type == 7 ? sub_0f61d50(data) :
               type == 6 ? Field939<U8>(data, 0xb2) != 0 :
-              type == 7 && sub_0f61d50(data)))
+              type == 2 && Field939<U8>(data, 0xc2) != 0))
             continue;
         info[i].active = true;
         auto first = Field939<Unk_HkRigidBody*>(constraint, 0x28);

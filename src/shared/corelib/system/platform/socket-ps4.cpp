@@ -491,9 +491,10 @@ int sub_0c83b10(Unk_SocketData *sock, void *buf, size_t len, int timeoutMs)
 // UNRESOLVED: whether formatting code was compiled out in this build.
 bool sub_0c83c10(Unk_SocketData *sock, char *out, size_t outSize)
 {
+    const int32_t handle = sock->nativeHandle;   // read before len is set [V]
     Unk_SockaddrIn sa;
     uint32_t len = sizeof(sa);
-    if (getpeername(sock->nativeHandle, &sa, &len) == 0)
+    if (getpeername(handle, &sa, &len) == 0)
         return true;
     strncpy(out, "?.?.?.?", outSize);
     return false;

@@ -364,8 +364,7 @@ Locator Unk_Camera1f4::sub_0750280(I32 screen, const Unk_Vec4& pos, const Unk_Ve
                                    float blend, bool all)
 {
     __m128 p = pos.m;
-    Unk_Vec4 dir(_mm_sub_ps(target.m, p));
-    Unk_Vec4 rot = sub_0c6e230(dir, up, true);
+    Unk_Vec4 rot = sub_0c6e230(Unk_Vec4(_mm_sub_ps(target.m, p)), up, true);   // dir = target - pos
     return sub_0750310(screen, Locator(p, rot.m), blend, all);
 }
 

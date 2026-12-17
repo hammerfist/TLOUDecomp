@@ -1286,9 +1286,12 @@ void sub_039c820(void*,int index,Unk_031cd10Params* params)
     auto init = [=](U32 mode,Unk_TextureMap* texture) {
         params->m_00 = mode;
         __builtin_memcpy(params->m_08,&texture,sizeof texture);
-        params->m_08[2] = params->m_08[3] = 0;
-        params->m_18 = params->m_20 = 0;
-        params->m_1c = params->m_24 = -1;
+        params->m_08[2] = 0;
+        params->m_08[3] = 0;
+        params->m_18 = 0;
+        params->m_20 = 0;
+        params->m_1c = -1;
+        params->m_24 = -1;
         params->m_28 = 1.0f;
     };
     init(0,nullptr);

@@ -219,8 +219,8 @@ void Unk_Noise::sub_01d0380()
     if (m_pSettings == NULL)
         return;
 
-    Process* pOther = Unk_ProcessFromHandle(field_30.m_pRec, field_30.m_id);
-    NdGameObject* pSource = (NdGameObject*)Unk_ProcessFromHandle(field_20.m_pRec, field_20.m_id);
+    Process* pOther = Unk_ProcessFromHandle(field_30);
+    NdGameObject* pSource = (NdGameObject*)Unk_ProcessFromHandle(field_20);
     if (pSource == NULL)
         return;
     if (field_40 && m_pSettings->field_20)
@@ -245,7 +245,7 @@ void Unk_Noise::sub_01d0520(Character* pNpc, const Unk_NoiseSettings* pSettings)
     if (Unk_NoiseIntensity(pNpc, pSettings, m_pos, 1, field_44, &d) == 0.0f)
         return;
 
-    NdGameObject* pSource = (NdGameObject*)Unk_ProcessFromHandle(field_20.m_pRec, field_20.m_id);
+    NdGameObject* pSource = (NdGameObject*)Unk_ProcessFromHandle(field_20);
     // The source is dereferenced without a NULL test (original code).
     if (g_1645f10.sub_07ce520(pNpc->field_178, pSource->field_178) && pSettings->m_kind != 0xb)
         return;
@@ -381,7 +381,7 @@ void sub_01d0e70()
 I32 Unk_NoiseRays::GetRayCount()
 {
     I32 count = 0;
-    Process* pOwner = Unk_ProcessFromHandle(m_owner.m_pRec, m_owner.m_id);
+    Process* pOwner = Unk_ProcessFromHandle(m_owner);
     if (pOwner == NULL)
         return count;
     if (g_15761d0[2] | m_disabled)
@@ -404,7 +404,7 @@ I32 Unk_NoiseRays::GetRayCount()
 I32 Unk_NoiseRays::SetupRaycastJob(Unk_CastJob* pRayCastJob, I32 index)
 {
     RECON_ASSERT(pRayCastJob, "pRayCastJob", NOISE_FILE, "SetupRaycastJob", 0x24e);
-    Character* pOwner = (Character*)Unk_ProcessFromHandle(m_owner.m_pRec, m_owner.m_id);
+    Character* pOwner = (Character*)Unk_ProcessFromHandle(m_owner);
     if (pOwner == NULL)
         return index;
     if (g_15761d0[2] | m_disabled)
@@ -452,7 +452,7 @@ I32 Unk_NoiseRays::SetupRaycastJob(Unk_CastJob* pRayCastJob, I32 index)
 void Unk_NoiseRays::ProcessRaycastJobResults(Unk_CastJob* pRayCastJob)
 {
     RECON_ASSERT(pRayCastJob, "pRayCastJob", NOISE_FILE, "ProcessRaycastJobResults", 0x298);
-    Process* pOwner = Unk_ProcessFromHandle(m_owner.m_pRec, m_owner.m_id);
+    Process* pOwner = Unk_ProcessFromHandle(m_owner);
     if (pOwner == NULL)
         return;
     if (g_15761d0[2] | m_disabled)

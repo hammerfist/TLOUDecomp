@@ -49,7 +49,8 @@ void* CameraControlStrafe_TypeFactory(void*,void* p)
     value(p,0x3d0)=zero();
     memset(ptr(p,0x388),0,32);
     sub_029af80(ptr(p,0x570));
-    word(p,0x1c20)=word(p,0x1c24)=0;
+    word(p,0x1c20) = 0;
+    word(p,0x1c24) = 0;
     memset(ptr(p,0x1c2c),0,8);
     at<U64>(p,0x1c58)=0;
     word(p,0x1c60)=word(p,0x1c74)=word(p,0x1c78)=0;
@@ -84,10 +85,12 @@ void sub_028dc40(void* p,NdGameObject* obj)
     flag(p,0x1630)=0;
     for (int i=0x110;i<=0x148;i+=0x38) {
         word(p,i+4)=word(p,i+0x14)=word(p,i+0x10)=0;
-        word(p,i+0x18)=word(p,i+0x20)=0;
+        word(p,i+0x18) = 0;
+        word(p,i+0x20) = 0;
         at<U64>(p,i+0x30)=0;
     }
-    word(p,0x188)=word(p,0x184)=0;
+    word(p,0x188) = 0;
+    word(p,0x184) = 0;
     scalar(p,0x18c)=FLT_MAX;
     word(p,0x1628)=0xc0000000;
 }
@@ -267,9 +270,11 @@ void sub_029a8d0(void* p)
     value(p,0x10)=value(p)=axisZ();
     word(p,0x20)=0;
     word(p,0x24)=0xc0000000;
-    flag(p,0x28)=flag(p,0x29)=0;
+    flag(p,0x28) = 0;
+    flag(p,0x29) = 0;
     scalar(p,0x2c)=-1;
-    scalar(p,0x30)=scalar(p,0x34)=0;
+    scalar(p,0x30) = 0;
+    scalar(p,0x34) = 0;
     scalar(p,0x38)=10000;
 }
 
@@ -299,7 +304,8 @@ void sub_029af80(void* p)
     assign(p,0,nullptr);
     assign(p,0x10,nullptr);
     flag(p,0x94)=255;
-    word(p,0xac)=word(p,0xb4)=0;
+    word(p,0xac) = 0;
+    word(p,0xb4) = 0;
     memset(ptr(p,0x128),0,16);
     memset(ptr(p,0x160),0,16);
     sub_0936f00((Unk_CastJob*)ptr(p,0x190));
@@ -1491,7 +1497,8 @@ Unk_CameraBlend sub_0291a60(CameraControl* p,const Unk_CameraStartInfo& info)
         }
         if (scalar(dc,0x150)>=0) return blend(int(scalar(dc,0x150)*300));
     }
-    if (!g_15f5110[0x253]) word(p,0x3e0)=g_158a9a4[screen]=0;
+    if (!g_15f5110[0x253]) word(p,0x3e0) = 0;
+    g_158a9a4[screen] = 0;
     if (was(g_158a688)) {
         auto* dc=sub_0bc4cb0(word(previous,0xe4),false);
         if (dc && scalar(dc,0x154)>=0) return blend(int(scalar(dc,0x154)*300));
@@ -1679,7 +1686,8 @@ Unk_CameraConfig g_158a780("kCameraStrafe",kStrafeName,&g_158a720,0x60,
                             Unk_CameraKind(1,0),Unk_CameraPriority(2));
 static struct Unk_Natives338 {
     Unk_Natives338() {
-        g_158a870=g_158a874=0;
+        g_158a870 = 0;
+        g_158a874 = 0;
         RECON_REGISTER_NATIVE(g_158a878[0],"camera-set-strafe-idle",sub_029a910);
         RECON_REGISTER_NATIVE(g_158a878[1],"camera-set-strafe-run",sub_029ab80);
         RECON_REGISTER_NATIVE(g_158a878[2],"camera-set-strafe-sprint",sub_029abd0);

@@ -30,7 +30,7 @@
 
 static inline Process* Unk_ThreatProcess(const Unk_AiEntity* e)
 {
-    return Unk_ProcessFromHandle(e->field_38.m_pRec, e->field_38.m_id);
+    return Unk_ProcessFromHandle(e->field_38);
 }
 
 // @func 0x001ffa00
@@ -462,7 +462,7 @@ bool sub_02009d0(AiThreatGroup* group, Unk_ProcessHandle target)
         }
         if (member == -1)
             continue;
-        if (auto n = sub_0095be0(Unk_ProcessFromHandle(h.m_pRec, h.m_id)))
+        if (auto n = sub_0095be0(Unk_ProcessFromHandle(h)))
             if (auto seen = sub_00bab90(n, target))
                 if (!sub_020ec50(seen))
                     return false;

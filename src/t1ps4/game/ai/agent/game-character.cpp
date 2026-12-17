@@ -54,7 +54,8 @@ void sub_0092d10(Character* p) {
     auto flags=(Unk_1a9020*)((U8*)p+0xad8);
     sub_01a9020(flags);
     at<U64>(p,0xae0)=0;
-    at<U32>(p,0xae8)=at<U32>(p,0xaf0)=0;
+    at<U32>(p,0xae8)=0;
+    at<U32>(p,0xaf0)=0;
     speech(p)=nullptr;
     sub_01a9030(flags);
 }

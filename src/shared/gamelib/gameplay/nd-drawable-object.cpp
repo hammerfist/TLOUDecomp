@@ -229,18 +229,20 @@ void NdDrawableObject::vf_10(I64 delta, uintptr_t lo, uintptr_t hi)
 {
     if (m_pPropCtrl)
         sub_07a8670(m_pPropCtrl, delta, lo, hi);
-    if ((uintptr_t)m_pPropCtrl < hi && (uintptr_t)m_pPropCtrl >= lo && m_pPropCtrl)
-        m_pPropCtrl = (U8*)m_pPropCtrl + delta;
+    char* q = (char*)m_pPropCtrl;   // pointer compares keep the null test last [V]
+    if (q < (char*)hi && q >= (char*)lo && q)
+        m_pPropCtrl = q + delta;
     if (m_pSsAnimateCtrl) {
         for (I64 i = 0; i < 2 * m_numLayerPairs + 1; i++) {
             if (m_pSsAnimateCtrl[i])
                 m_pSsAnimateCtrl[i]->sub_0770ae0();
-            Unk_SsAnimateSimple* p = m_pSsAnimateCtrl[i];
-            if ((uintptr_t)p < hi && (uintptr_t)p >= lo && p)
-                m_pSsAnimateCtrl[i] = (Unk_SsAnimateSimple*)((U8*)p + delta);
+            char* p = (char*)m_pSsAnimateCtrl[i];
+            if (p < (char*)hi && p >= (char*)lo && p)
+                m_pSsAnimateCtrl[i] = (Unk_SsAnimateSimple*)(p + delta);
         }
-        if ((uintptr_t)m_pSsAnimateCtrl < hi && (uintptr_t)m_pSsAnimateCtrl >= lo && m_pSsAnimateCtrl)
-            m_pSsAnimateCtrl = (Unk_SsAnimateSimple**)((U8*)m_pSsAnimateCtrl + delta);
+        char* t = (char*)m_pSsAnimateCtrl;
+        if (t < (char*)hi && t >= (char*)lo && t)
+            m_pSsAnimateCtrl = (Unk_SsAnimateSimple**)(t + delta);
     }
     NdGameObject::vf_10(delta, lo, hi);
 }

@@ -2112,4 +2112,4 @@ int sub_09ab530(uint32_t* p);
 
 bool sub_0995ef0(Unk_1520b80*); // [I] 0x30db02
 
-void sub_09958e0(Unk_1520b80* self); // 0x40ee00
+int sub_09958e0(Unk_1520b80* self);  // returns 0 (xor eax,eax) // 0x40ee00

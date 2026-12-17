@@ -990,7 +990,7 @@ void PlayerBase::vf_158()
     sub_0852540(&g_1678cb0, field_610[0]);
     sub_0852540(&g_1678cb0, field_610[1]);
     sub_0852540(&g_1678cb0, field_610[2]);
-    sub_0a7f5b0(Unk_ProcessFromHandle(field_ff8.m_pRec, field_ff8.m_id));
+    sub_0a7f5b0(Unk_ProcessFromHandle(field_ff8));
     Character::vf_158();
 }
 
@@ -1551,7 +1551,7 @@ void sub_046c240()
     if (UNK_AT(float, g_1524a70.field_18, 0x60) == 0.0f)
         return;
     for (U32 i = 0; i < g_15dfea0; ++i) {
-        if (Process* p = Unk_ProcessFromHandle(g_15dfda0[i].m_pRec, g_15dfda0[i].m_id))
+        if (Process* p = Unk_ProcessFromHandle(g_15dfda0[i]))
             ((PlayerBase*)p)->sub_046c120();
     }
     g_15dfea0 = 0;

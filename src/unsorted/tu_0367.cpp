@@ -152,9 +152,9 @@ void DynamicTap::vf_10(I64 delta,uintptr_t lo,uintptr_t hi)
 void DynamicTap::vf_158()
 {
     Process::vf_158();
-    if (edge.m_pSrcEdge) {
-        at<U8>(edge.m_pSrcEdge,0x31)&=~2;
-        at<U8>(edge.m_pSrcEdge,0x3d)&=~2;
+    if (auto src=edge.m_pSrcEdge) {
+        at<U8>(src,0x31)&=~2;
+        at<U8>(src,0x3d)&=~2;
     }
 }
 

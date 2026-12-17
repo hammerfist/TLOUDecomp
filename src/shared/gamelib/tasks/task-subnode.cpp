@@ -773,10 +773,9 @@ static bool sub_0837610(Unk_TaskNode* pNode, void* pUser)
 void sub_0837650(Unk_TaskNode* pNode, U32 mode)
 {
     if (mode == 1) {
+        I32 cur = pNode->field_6a;
         I32 v = Unk_GameIface2f30();
-        if (pNode->field_6a > v)
-            v = pNode->field_6a;
-        pNode->field_6a = (I16)v;
+        pNode->field_6a = (I16)(cur > v ? cur : v);
     }
 }
 

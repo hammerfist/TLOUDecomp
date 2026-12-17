@@ -121,7 +121,7 @@ static bool canSpawn(EntitySpawner* p)
 {
     if (!p || (field<U8>(p,0x50)&8)) return false;
     auto h=field<Unk_ProcessHandle>(p,0x30);
-    return (field<U8>(p,0x51)&0x10) || !Unk_ProcessFromHandle(h.m_pRec,h.m_id);
+    return (field<U8>(p,0x51)&0x10) || !Unk_ProcessFromHandle(h);
 }
 
 static bool npcHasType(Process* obj,U8* type)
@@ -289,7 +289,7 @@ Unk_ScriptValue sub_0140570(int argc, Unk_ScriptValue* argv, const void* self)
     Process* owner=nullptr;
     if (instance) {
         auto h=field<Unk_ProcessHandle>(instance,0x28);
-        owner=Unk_ProcessFromHandle(h.m_pRec,h.m_id);
+        owner=Unk_ProcessFromHandle(h);
     }
     Unk_NpcManagerAccessB access;
     return Unk_SV(sub_00d43f0(access.m_pMgr,spawner,&loc,owner));
@@ -409,7 +409,7 @@ Unk_ScriptValue sub_0141070(int argc, Unk_ScriptValue* argv, const void* self)
     auto npc=sub_00431f0(&args,g_1520710,g_1520714,true);
     if (npc) {
         auto h=field<Unk_ProcessHandle>(npc,0xe90);
-        if (auto mgr=Unk_ProcessFromHandle(h.m_pRec,h.m_id)) return Unk_SV(field<U32>(mgr,0xe8));
+        if (auto mgr=Unk_ProcessFromHandle(h)) return Unk_SV(field<U32>(mgr,0xe8));
     }
     return {};
 }
@@ -1336,7 +1336,7 @@ Unk_ScriptValue sub_0144cd0(int argc, Unk_ScriptValue* argv, const void* self)
         Process* obj;
         if (auto spawner=sub_07a0730(g_1524a70.field_48,id)) {
             auto h=field<Unk_ProcessHandle>(spawner,0x30);
-            obj=Unk_ProcessFromHandle(h.m_pRec,h.m_id);
+            obj=Unk_ProcessFromHandle(h);
         } else obj=sub_0a7a3d0(&g_1769bb0,id);
         return obj && npcHasType(obj,g_156feb0) ? (Character*)obj : nullptr;
     };
@@ -1446,7 +1446,7 @@ Unk_ScriptValue sub_0145660(int argc, Unk_ScriptValue* argv, const void* self)
     auto spawner=args.sub_0812490(g_1520710,g_1520714);
     if (npc && spawner) {
         auto handle=field<Unk_ProcessHandle>(spawner,0x30);
-        auto obj=Unk_ProcessFromHandle(handle.m_pRec,handle.m_id);
+        auto obj=Unk_ProcessFromHandle(handle);
         Unk_BoxedValue target;
         sub_0becb20((BoxedValue*)&target,npcHandle(obj));
         npcMessage(npc,0xb53b97e0,target);
@@ -1674,8 +1674,8 @@ Unk_ScriptValue sub_01466e0(int argc, Unk_ScriptValue* argv, const void* self)
             auto entity=threats->GetThreat(i);
             if (!entity) continue;
             auto& handle=entity->field_38;
-            if (Unk_ProcessFromHandle(handle.m_pRec,handle.m_id) &&
-                Unk_ProcessFromHandle(handle.m_pRec,handle.m_id)==obj) return Unk_SV(1);
+            if (Unk_ProcessFromHandle(handle) &&
+                Unk_ProcessFromHandle(handle)==obj) return Unk_SV(1);
         }
     }
     return {};
@@ -2734,7 +2734,7 @@ Unk_ScriptValue sub_014b2a0(int argc, Unk_ScriptValue* argv, const void* self)
             auto spawner=sub_07a0730(g_1524a70.field_48,id);
             if (!spawner) continue;
             auto h=field<Unk_ProcessHandle>(spawner,0x30);
-            auto p=Unk_ProcessFromHandle(h.m_pRec,h.m_id);
+            auto p=Unk_ProcessFromHandle(h);
             if (p && npcHasType(p,(U8*)&g_1645530) && !slot<bool>(p,0x6c0)) return Unk_SV(id);
         }
     }
@@ -4604,7 +4604,9 @@ Unk_ScriptValue sub_0152700(int argc, Unk_ScriptValue* argv, const void* self)
     if (npc) {
         if (field<U32>(npc,0x11ac)!=type) {
             sub_0874c40(type,false);
-            field<U32>(npc,0x11ac)=field<U32>(npc,0x11b0)=field<U32>(npc,0x668)=type;
+            field<U32>(npc,0x11ac)=type;
+            field<U32>(npc,0x11b0)=type;
+            field<U32>(npc,0x668)=type;
         }
         return Unk_SV(1);
     }

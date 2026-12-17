@@ -473,6 +473,8 @@ static inline Process* resolve594(void* p, int off)
     auto& h = at<Handle>(p, off);
     return Unk_ProcessFromHandle(h.m_pRec, h.m_id);
 }
+// Q14: resolve594 through the handle overload; the call sites that use it read the handle as one value.
+static inline Process* resolve594H(void* p, int off) { return Unk_ProcessFromHandle(at<Handle>(p, off)); }
 static inline NdInteractControl* control594(void* p)
 {
     return &at<NdInteractControl>(p, 0x4b0);
@@ -764,7 +766,7 @@ static inline RigidBody* body594(Process* p, Process* owner)
 // @func 0x005f8060
 void* sub_05f8060(Process* p)
 {
-    auto* obj = resolve594(p, 0x138);
+    auto* obj = resolve594H(p, 0x138);
     if (!obj)
         return nullptr;
     switch (at<int>(p, 0x16c)) {
@@ -821,7 +823,7 @@ static inline void writePose594(void* data, int index, const Locator& joint, con
 // @func 0x005f6500
 void sub_05f6500(Process* p, bool updateBody)
 {
-    auto* owner = (NdGameObject*)resolve594(p, 0x138);
+    auto* owner = (NdGameObject*)resolve594H(p, 0x138);
     auto* parent = resolve594(p, 0x150);
     auto& previous = at<Locator>(p, 0x110);
     if (!parent || !owner) {

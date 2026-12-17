@@ -2399,10 +2399,10 @@ Unk_ScriptValue sub_0817430(int argc, Unk_ScriptValue* argv, const void* self)
                 if (spawners)
                     ring.vtbl->vf_28(&ring, " (spawner-count %d)", spawners);
                 sub_0c85360(&ring, ")");
-                ppLevel++;
-                if (ppLevel != *(U8***)(mgr + 0x50) + *(U32*)(mgr + 0x48))
+                ppLevel++;   // the end is count + array: the count is loaded first [V]
+                if (ppLevel != *(U32*)(mgr + 0x48) + *(U8***)(mgr + 0x50))
                     sub_0c85360(&ring, " ");
-            } while (ppLevel != *(U8***)(mgr + 0x50) + *(U32*)(mgr + 0x48));
+            } while (ppLevel != *(U32*)(mgr + 0x48) + *(U8***)(mgr + 0x50));
         }
         sub_0c85360(&ring, ")");
         Unk_TextRingTerminate(&ring, buf);
@@ -4915,8 +4915,7 @@ Unk_ScriptValue sub_0820ef0(int argc, Unk_ScriptValue* argv, const void* self)
 // Clamp to [-1, 1] as compiled: vmaxss with -1, then 1 when !(x <= 1).  [V]
 static inline float Unk_ClampUnit(float x)
 {
-    float lo = x > -1.0f ? x : -1.0f;
-    return x <= 1.0f ? lo : 1.0f;
+    return x <= 1.0f ? (x > -1.0f ? x : -1.0f) : 1.0f;
 }
 
 // $script::arcsin
@@ -5302,9 +5301,7 @@ Unk_ScriptValue sub_08222b0(int argc, Unk_ScriptValue* argv, const void* self)
         Unk_AllocContext ctx;
         ctx.field_00 = 0xb;
         p = (Unk_Vec4*)sub_0c81270(0x10, &ctx, 0x10);
-        Unk_Vec4 tv;
-        tv.m = _mm_set1_ps(t);
-        *p = sub_0cd19b0(*pA, *pB, tv);
+        *p = sub_0cd19b0(*pA, *pB, Unk_Vec4(_mm_set1_ps(t)));
     }
     return Unk_SVPtr(p);
 }
@@ -6185,12 +6182,13 @@ Unk_ScriptValue sub_0825050(int argc, Unk_ScriptValue* argv, const void* self)
     float vx = it.NextFloat(0.0f, g_1520714);
     float vz = it.NextFloat(0.0f, g_1520714);
     int mode;
-    if (wave == 0x312bb32e)
-        mode = 5;
-    else if (wave == 0x38a98840)
+    // Q14: distinct constants written in the order that emits cmp 0x312bb32e, 0x38a98840, 0x35eaae99 [V]
+    if (wave == 0x38a98840)
         mode = 3;
     else if (wave == 0x35eaae99)
         mode = 4;
+    else if (wave == 0x312bb32e)
+        mode = 5;
     else
         return Unk_SV(1);
     Unk_Vec4 vel;
@@ -6713,10 +6711,10 @@ Unk_ScriptValue sub_0826920(int argc, Unk_ScriptValue* argv, const void* self)
     U32 b = it.sub_0811a10(0, g_1520714);
     StringId32 kind = it.NextStringId(g_1520710, g_1520714);
     int mode = 2;
-    switch (kind) {
-    case 0x473fad3d: mode = 4; break;
-    case 0x01f21598: break;
+    switch (kind) {   // Q14: cases written in reverse of the emitted compare order [V]
     case 0x9d1dffdc: mode = 3; break;
+    case 0x01f21598: break;
+    case 0x473fad3d: mode = 4; break;
     default:
         return Unk_SV(1);
     }

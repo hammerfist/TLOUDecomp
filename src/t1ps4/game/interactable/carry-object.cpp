@@ -166,7 +166,7 @@ static inline U32 Unk_InfoGetU32(Unk_ProcessSpawnInfo* p, StringId32 key, const 
 // Attach point of the hand for this kind of object (DC flag 0x40).
 static inline StringId32 Unk_HandPointId(CarryObject* p)
 {
-    return (Unk_Def(p)->m_flags & 0x40) ? 0xe446a2ce : 0x61a48e01;
+    return !(Unk_Def(p)->m_flags & 0x40) ? 0x61a48e01 : 0xe446a2ce;
 }
 
 // ---------------------------------------------------------------------------

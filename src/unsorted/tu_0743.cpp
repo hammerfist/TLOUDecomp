@@ -39,7 +39,7 @@ Unk_CameraBlend CameraControlSemiFixed::vf_188(const Unk_CameraStartInfo& info)
     auto result=sub_0742b10(info);
     sub_0752080(&settings,info.m_dcSettingsId?info.m_dcSettingsId:0xac2be7c6,info.m_spawnerId);
     Locator loc=info.field_50?info.m_loc:settings.m_loc;
-    sub_0752210(resolve(info.m_hTarget),info.m_spawnerId,loc);
+    sub_0752210(Unk_ProcessFromHandle(info.m_hTarget),info.m_spawnerId,loc);
     return result;
 }
 

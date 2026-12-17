@@ -156,7 +156,10 @@ bool BehaviorPerch::Shooting::vf_30()
 // @func 0x0010d020
 Unk_BehaviorFsmState* BehaviorPerch::Idle::StateFactory(const Unk_FsmStateDesc* d,void*)
 {
-    return new Idle(d);
+    // Q14: default-constructed, the descriptor stored after the vptr as the original orders it.
+    Idle* s = new Idle;
+    s->m_pDesc = d;
+    return s;
 }
 
 // @func 0x0010d140 sym=_ZN13BehaviorPerch4IdleD2Ev
@@ -169,7 +172,10 @@ BehaviorPerch::Idle::~Idle() {}
 // @func 0x0010d060
 Unk_BehaviorFsmState* BehaviorPerch::Shooting::StateFactory(const Unk_FsmStateDesc* d,void*)
 {
-    return new Shooting(d);
+    // Q14: default-constructed, the descriptor stored after the vptr as the original orders it.
+    Shooting* s = new Shooting;
+    s->m_pDesc = d;
+    return s;
 }
 
 // @func 0x0010d1c0 sym=_ZN13BehaviorPerch8ShootingD2Ev

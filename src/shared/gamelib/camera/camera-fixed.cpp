@@ -40,9 +40,15 @@ __attribute__((used)) static void* CameraControlFixed_TypeFactory(void* a, void*
 // @func 0x0073ac40 sym=_ZN13Unk_Camera1d0C2Ev
 // Also inlined into the factory above; called by the animated / spline camera factories.
 Unk_Camera1d0::Unk_Camera1d0()
-    : field_00(_mm_setzero_ps()), field_10(_mm_setzero_ps()), field_20(true), field_40(-1.0f),
-      field_44(-1.0f), field_48(0), field_60(0)
 {
+    // Q14: assigned in the body in the original store order [V]
+    field_60 = 0;
+    field_40 = -1.0f;
+    field_44 = -1.0f;
+    field_00 = _mm_setzero_ps();
+    field_10 = _mm_setzero_ps();
+    field_20 = true;
+    field_48 = 0;
 }
 
 // @func 0x0073ac70

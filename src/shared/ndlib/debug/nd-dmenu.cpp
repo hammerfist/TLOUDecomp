@@ -851,8 +851,8 @@ void sub_0a2b040(Item* it,I32 a,I32 b) {
 
 // @func 0x00a2b0a0
 void sub_0a2b0a0(Item* it,I32 a,I32 b) {
-    at<int>(it,0xb0)=a>b?b:a;
-    at<int>(it,0xb4)=a>b?a:b;
+    at<int>(it,0xb4)=a<b?b:a;     // Q14: max stored first [V]
+    at<int>(it,0xb0)=a<=b?a:b;
 }
 
 // @func 0x00a2b0c0

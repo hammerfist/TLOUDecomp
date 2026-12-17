@@ -622,8 +622,9 @@ static_assert(sizeof(Slot631)==24,"continue character");
 void* sub_0654030(void*,void* storage) {
     if (!storage) storage=operator new(0x100);
     sub_0a7d550(storage);
-    at<U32>(storage,0xdc)=at<U32>(storage,0xec)=0;
+    at<U32>(storage,0xdc)=0;
     at<void**>(storage,0)=vt_14c98e8+2;
+    at<U32>(storage,0xec)=0;
     return storage;
 }
 

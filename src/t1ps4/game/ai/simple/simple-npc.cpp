@@ -470,8 +470,11 @@ Character* sub_00fabf0(void* p){return at<Character*>(p,8);}
 // @func 0x000fac00
 void sub_00fac00(void*,U32* out)
 {
-    out[0]=out[1]=out[3]=out[4]=0;
+    out[0]=0;
+    out[1]=0;
     out[2]=1;
+    out[3]=0;
+    out[4]=0;
 }
 
 // @func 0x000fac20

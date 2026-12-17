@@ -882,10 +882,14 @@ public:
 // @func 0x00c2f130 sym=_ZN16Unk_JmBoolTarget6OnDataEiPK13Unk_JsonValue
 Unk_JmResult Unk_JmBoolTarget::OnData(int type, const Unk_JsonValue*)
 {
-    if (type != kJmTrue && type != kJmFalse)
+    if ((type | 1) != kJmFalse)   // Q14: kJmTrue/kJmFalse tested as one (or 1; cmp 9)
         return sub_0c28fd0("expected boolean");
-    if (m_10)
-        *m_10 = m_18 ? (type == kJmTrue) : (type != kJmTrue);
+    if (m_10) {
+        bool value = (type == kJmTrue);
+        if (!m_18)
+            value = (type != kJmTrue);   // m_18 == 0 stores the negation
+        *m_10 = value;
+    }
     return sub_0c28f90();
 }
 

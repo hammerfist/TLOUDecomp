@@ -196,7 +196,7 @@ static bool is119(Process* p,U32 type)
 static Process* from119(void* p,int offset)
 {
     auto& h=at<Unk_ProcessHandle>(p,offset);
-    return Unk_ProcessFromHandle(h.m_pRec,h.m_id);
+    return Unk_ProcessFromHandle(h);
 }
 static void* inventory119(void* p)
 {

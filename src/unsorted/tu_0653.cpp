@@ -46,9 +46,9 @@ inline float distance3(V a,V b) {
 inline Locator world(void* n) { return at<BoundFrame>(n,0xd0).GetLocatorWs(); }
 inline Unk_SkillState* create(const Unk_SkillStateDesc* d,void** vt) {
     auto p=(Unk_SkillState*)::operator new(0x20);
+    at<int>(p,24)=0;
     at<void**>(p,0)=vt+2;
     at<const Unk_SkillStateDesc*>(p,16)=d;
-    at<int>(p,24)=0;
     return p;
 }
 inline void assign(RailVehicle* r,Path* path,float speed,bool reverse) {

@@ -779,8 +779,8 @@ float sub_04ffdd0(Character* player, void* data)
 Unk_BehaviorFsmState* sub_04ffe20(const Unk_FsmStateDesc* desc, void*)
 {
     auto* p = (Unk_BehaviorFsmState*)operator new(0x20);
+    field<uint32_t>(p, 0x18) = 0;   // Q14: stored before the vptr, as in the original
     *(void***)p = vt_014bc100 + 2;
-    field<uint32_t>(p, 0x18) = 0;
     field<const Unk_FsmStateDesc*>(p, 0x10) = desc;
     return p;
 }
@@ -795,8 +795,8 @@ bool sub_04ffe60(void* self)
 Unk_BehaviorFsmState* sub_04ffe80(const Unk_FsmStateDesc* desc, void*)
 {
     auto* p = (Unk_BehaviorFsmState*)operator new(0x20);
+    field<uint32_t>(p, 0x18) = 0;   // Q14: stored before the vptr, as in the original
     *(void***)p = vt_014bc180 + 2;
-    field<uint32_t>(p, 0x18) = 0;
     field<const Unk_FsmStateDesc*>(p, 0x10) = desc;
     return p;
 }
@@ -811,8 +811,8 @@ bool sub_04ffec0(void* self)
 Unk_BehaviorFsmState* sub_04ffee0(const Unk_FsmStateDesc* desc, void*)
 {
     auto* p = (Unk_BehaviorFsmState*)operator new(0x20);
+    field<uint32_t>(p, 0x18) = 0;   // Q14: stored before the vptr, as in the original
     *(void***)p = vt_014bc200 + 2;
-    field<uint32_t>(p, 0x18) = 0;
     field<const Unk_FsmStateDesc*>(p, 0x10) = desc;
     return p;
 }
@@ -827,8 +827,8 @@ bool sub_04fff20(void* self)
 Unk_BehaviorFsmState* sub_04fff40(const Unk_FsmStateDesc* desc, void*)
 {
     auto* p = (Unk_BehaviorFsmState*)operator new(0x20);
+    field<uint32_t>(p, 0x18) = 0;   // Q14: stored before the vptr, as in the original
     *(void***)p = vt_014bc280 + 2;
-    field<uint32_t>(p, 0x18) = 0;
     field<const Unk_FsmStateDesc*>(p, 0x10) = desc;
     return p;
 }

@@ -69,7 +69,8 @@ static inline void SetParams(Unk_031cd10Params& p, int kind)
 static inline void TextureParams(Unk_031cd10Params& p, Unk_HudTexRef tex)
 {
     p.m_00 = 5;
-    p.m_08[0] = p.m_08[1] = 0;
+    p.m_08[0] = 0;
+    p.m_08[1] = 0;
     p.m_08[2] = 0x100;
     p.m_08[3] = tex.m_words[0];
     p.m_18 = tex.m_words[1];
@@ -922,7 +923,8 @@ void Unk_14adb70::vf_a8(int value, int next)
 {
     Unk_MenuColorXform from;
     from.m[8] = value > next ? 0.0f : 50.0f;
-    from.m[4] = from.m[7] = 0;
+    from.m[4] = 0;
+    from.m[7] = 0;
     m_b0.sub_031ad50(&from, 0, -1);
     Unk_MenuColorXform normal;
     m_b0.sub_031ad50(&normal, 1, 0.25f);
@@ -930,7 +932,8 @@ void Unk_14adb70::vf_a8(int value, int next)
     m_10c.sub_031ad50(&reset, 0, -1);
     Unk_MenuColorXform to;
     to.m[8] = value > next ? 50.0f : 0.0f;
-    to.m[4] = to.m[7] = 0;
+    to.m[4] = 0;
+    to.m[7] = 0;
     m_10c.sub_031ad50(&to, 1, 0.25f);
     GetDataSource()->vf_090(value, next);
 }
@@ -3373,7 +3376,8 @@ static inline Unk_MenuBorder ControlLineStyle(const Unk_MenuColorXform& xform)
     Unk_MenuBorder style;
     style.m_index = 14;
     style.m_width = s.m_90;
-    style.m_u = style.m_2c = 0;
+    style.m_u = 0;
+    style.m_2c = 0;
     style.m_scale = 1;
     style.m_color.m[0] = s.m_94.m[0] * sub_031aab0(&xform).m[0];
     style.m_color.m[1] = s.m_94.m[1] * sub_031aab0(&xform).m[1];
@@ -4155,7 +4159,8 @@ Unk_14ae660::Unk_14ae660(uint32_t id, Unk_MenuDataSource* source, int flags)
     for (int i = 0; i < 4; ++i)
     {
         m_b8[i] = stamp;
-        m_c8[i] = m_d8[i] = 0;
+        m_c8[i] = 0;
+        m_d8[i] = 0;
         bool visible = center;
         if (i)
         {
@@ -4172,7 +4177,8 @@ Unk_14ae660::Unk_14ae660(uint32_t id, Unk_MenuDataSource* source, int flags)
             m_128 |= 1u << i;
         m_e8[i] = m_c8[i];
         m_f8[i] = m_d8[i];
-        m_108[i] = m_118[i] = 0;
+        m_108[i] = 0;
+        m_118[i] = 0;
     }
 }
 
@@ -4213,7 +4219,8 @@ void Unk_14ae660::vf_30(void* p)
             {
                 m_e8[i] = m_c8[i];
                 m_f8[i] = m_d8[i];
-                m_108[i] = m_118[i] = 0;
+                m_108[i] = 0;
+                m_118[i] = 0;
             }
         }
     }
@@ -4324,7 +4331,8 @@ void Unk_14ad9d0::Draw(Unk_WindowContext* win, const Unk_MenuDrawCtx* ctx)
         scale.m[0] = 1 / 0.75f;
         auto left = selectorCombine(scale, m_b0.sub_031aec0(true));
         auto right = selectorCombine(scale, m_10c.sub_031aec0(true));
-        left.m[8] = right.m[8] = 0;
+        left.m[8] = 0;
+        right.m[8] = 0;
         int current = selectorValue(c->GetDataSource());
         bool last = current == c->GetDataSource()->vf_050();
         auto focus = selectorCombine(base, last ? right : left);
@@ -6122,7 +6130,8 @@ static void scoreFrame(Unk_WindowContext* win, const Unk_MenuDrawCtx* ctx, const
     style.m_color = g_151b7f8.m_94;
     style.m_color.m[3] = sub_031aab0(&accent).m[3] * 0.9f;
     style.m_width = 20;
-    style.m_u = style.m_2c = 0;
+    style.m_u = 0;
+    style.m_2c = 0;
     style.m_scale = 0.1f;
     sub_031d7d0(ctx->m_00, win, &style, outline, 16);
 }
@@ -6166,7 +6175,8 @@ void Unk_14ae858::Draw(Unk_WindowContext* win, const Unk_MenuDrawCtx* ctx)
         style.m_color = g_151b7f8.m_94;
         style.m_color.m[3] = sub_031aab0(&accent).m[3] * 0.9f;
         style.m_width = 2;
-        style.m_u = style.m_2c = 0;
+        style.m_u = 0;
+        style.m_2c = 0;
         style.m_scale = 1;
         float y = rect.y + rect.h;
         Unk_031d7d0Point line[] = {{rect.x, y, 0, -1}, {rect.x + rect.w, y, 0, 1}};

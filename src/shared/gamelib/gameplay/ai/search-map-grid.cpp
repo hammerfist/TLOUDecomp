@@ -126,8 +126,7 @@ static inline const Unk_NavPoly* GetPoly(const Unk_NavMesh* pMesh, uint32_t i)
 // (0x8582b8..0x8582de: (0 <= x ? x : 0), then 1 when !(x <= 1)).
 static inline float ClampUnit(float x)
 {
-    const float lo = (0.0f <= x) ? x : 0.0f;
-    return !(x <= 1.0f) ? 1.0f : lo;   // NaN -> 1 (vcmpnless) [V]
+    return (x <= 1.0f) ? ((0.0f <= x) ? x : 0.0f) : 1.0f;   // NaN -> 1 (vcmpnless) [V]
 }
 
 // Functions of this TU used before their definition.

@@ -208,7 +208,8 @@ public:
     virtual bool vf_68(void* path,void* request,bool flag,const Unk_Vec4* dir);
     virtual bool vf_70();
     Unk_AnimActionEx action;
-    U8 tail[16];
+    bool field_c0;   // +0xc0 [V] set by vf_38, cleared by OnEnter
+    U8 tail[15];
 };
 
 // @func 0x0018a890 sym=_ZN26Unk_LocoStoppingLocomotionD2Ev
@@ -843,13 +844,13 @@ bool Unk_LocoPreparingToStop::vf_70() { return true; }
 bool Unk_LocoPreparingToStop::vf_78() { return true; }
 
 // @func 0x0018a8b0
-bool Unk_LocoStoppingLocomotion::vf_60() { return tail[0]!=0; }
+bool Unk_LocoStoppingLocomotion::vf_60() { return field_c0; }
 
 // @func 0x0018a8c0
-bool Unk_LocoStoppingLocomotion::vf_68(void* path,void* request,bool flag,const Unk_Vec4* dir) { return tail[0]!=0; }
+bool Unk_LocoStoppingLocomotion::vf_68(void* path,void* request,bool flag,const Unk_Vec4* dir) { return field_c0; }
 
 // @func 0x0018a8d0
-bool Unk_LocoStoppingLocomotion::vf_70() { return tail[0]!=0; }
+bool Unk_LocoStoppingLocomotion::vf_70() { return field_c0; }
 
 // @func 0x0018a900
 bool Unk_LocoChangingDemeanor::vf_78() { return at<bool>(owner,0x7c); }
@@ -1133,10 +1134,14 @@ void Unk_LocomotionCtrl::Init(Unk_NavCharacter* ch,Unk_NavControl* control)
     LocoOwner::Init(ch,control);
     at<U32>(this,0xa8)=0;
     at<U32>(this,0x94)=3;
-    at<__m128>(this,0x1e0)=at<__m128>(this,0x1f0)=_mm_setr_ps(0,0,1,0);
+    at<__m128>(this,0x1e0)=_mm_setr_ps(0,0,1,0);
+    at<__m128>(this,0x1f0)=_mm_setr_ps(0,0,1,0);
     at<U32>(this,0x78)=sub_08682a0(ch);
-    at<U32>(this,0xa4)=status=at<U32>(this,0x2a0)=0;
-    at<U32>(this,0x14e0)=at<U32>(this,0x14e4)=0;
+    at<U32>(this,0xa4)=0;
+    status=0;
+    at<U32>(this,0x2a0)=0;
+    at<U32>(this,0x14e0)=0;
+    at<U32>(this,0x14e4)=0;
     memset(requests,0,sizeof(requests));
     npcMpAllocate(performance,16);
     Unk_LocoOverlays sets(ch);
@@ -3283,7 +3288,7 @@ void Unk_LocoStoppingLocomotion::OnEnter()
         fade.m_c8=1;
         action.sub_09c7ff0(ac,0x5d2424dc,&fade,2);
     }
-    tail[0]=0;
+    field_c0=false;
 }
 
 U32 npcMpLookup(void*,U32) __asm__("_ZN19Unk_MovePerformance11sub_01cc100Ej");
@@ -5042,7 +5047,7 @@ void Unk_LocoStoppingLocomotion::vf_38()
         at<float>(c,0x208)=at<float>(c,0x200)=1;
         c->fsm.SetupNextState(&g_157dd20,nullptr,0);
     }
-    if (!dest || tail[0] || !(at<U8>(dest,0xf8)&2)) return;
+    if (!dest || field_c0 || !(at<U8>(dest,0xf8)&2)) return;
     auto entry=dest->sub_09b6a30();
     auto& cache=g_1721c50;
     cache.TryCacheAnim(entry,channel,0,1);
@@ -5051,7 +5056,7 @@ void Unk_LocoStoppingLocomotion::vf_38()
         !ReadCachedChannel(&cache,skel,entry,channel,&end,1) ||
         !(_mm_cvtss_f32(UnkV_Dot4(start.m_rot.m,end.m_rot.m))>.99f) ||
         !(locoLength(end.m_pos.m-start.m_pos.m)<.1f)) return;
-    tail[0]=1;
+    field_c0=true;
     auto actor=c->GetCharacter();
     sub_086a4d0((Character*)actor);
     bool far=false;

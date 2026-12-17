@@ -77,6 +77,10 @@ static inline void storeHandle(Handle& dst, Handle value)
 }
 static inline Process* resolve(Handle& h) { return Unk_ProcessFromHandle(h.m_pRec, h.m_id); }
 static inline Process* action(void* p) { return resolve(at<Handle>(p, 0x128)); }
+// Q14: the same lookups through the handle overload; the call sites that use these read the handle as
+// one value, the others as two fields.
+static inline Process* resolveH(Handle& h) { return Unk_ProcessFromHandle(h); }
+static inline Process* actionH(void* p) { return resolveH(at<Handle>(p, 0x128)); }
 static inline int ticks(Character* c) { return at<int>(at<void*>(c, 0xb0), 0x10); }
 static inline Unk_14c43f0*& probes(void* p) { return at<Unk_14c43f0*>(p, 0x138); }
 
@@ -223,7 +227,7 @@ void sub_05fe770(void*) {}
 // @func 0x005fe780
 bool sub_05fe780(void* p)
 {
-    Process* a = action(p);
+    Process* a = actionH(p);
     return a && sub_05d4840(a, owner(p));
 }
 
@@ -268,7 +272,7 @@ void sub_05fedb0(void* p)
 // @func 0x005fee60
 bool sub_05fee60(void* p)
 {
-    Process* a = action(p);
+    Process* a = actionH(p);
     return a && sub_05e1730(a, owner(p));
 }
 
@@ -306,7 +310,7 @@ int sub_05fff90(void* p) { return at<int>(p, 0x140); }
 // @func 0x00600360
 bool sub_0600360(void* p)
 {
-    Process* a = action(p);
+    Process* a = actionH(p);
     if (!a) return false;
     auto* rec = sub_05d4110(a);
     return rec && (rec[0x18] & 0x40) && sub_05d51c0(a) == owner(p);
@@ -315,7 +319,7 @@ bool sub_0600360(void* p)
 // @func 0x00600410
 bool sub_0600410(void* p)
 {
-    Process* a = action(p);
+    Process* a = actionH(p);
     return a && (sub_05d4110(a)[0x18] & 2);
 }
 
@@ -335,7 +339,7 @@ ProbeResult sub_0600500(void* p, NdGameObject* source, NdGameObject* target)
 }
 
 // @func 0x00600530
-Process* sub_0600530(void* p) { return action(p); }
+Process* sub_0600530(void* p) { return actionH(p); }
 
 // @func 0x006005c0
 Handle sub_06005c0(void* p) { return at<Handle>(p, 0x128); }
@@ -746,7 +750,7 @@ bool sub_0600f20(void* p)
     for (uint32_t i = 0; i < n; ++i) {
         auto* npc = sub_00c9250(access.m_pMgr, i);
         auto* a = call<Process*>(npc, 0x7f8);
-        if (a && resolve(at<Handle>(a, 0x248)) == (Process*)owner(p) &&
+        if (a && resolveH(at<Handle>(a, 0x248)) == (Process*)owner(p) &&
             (sub_05e01a0(a, 0x2f) || sub_05e01a0(a, 0x32) || sub_05e01a0(a, 0x33))) return true;
     }
     return false;
@@ -755,7 +759,7 @@ bool sub_0600f20(void* p)
 // @func 0x00601200
 bool sub_0601200(void* p)
 {
-    auto* target = resolve(at<Handle>(p, 0xa40));
+    auto* target = resolveH(at<Handle>(p, 0xa40));
     if (!target) return false;
     Unk_Action598 result;
     sub_0604930(&result, p, target, true);
@@ -1213,10 +1217,10 @@ void sub_05feb50(void* p, Process* a)
 // @func 0x005fef00
 bool sub_05fef00(void* p)
 {
-    Process* old = action(p);
+    Process* old = actionH(p);
     if (!sub_05ae280((I32*)addr(p, 0x708), (Process*)owner(p)))
         sub_05b0310((Unk_05afd30*)addr(p, 0x720), (Process*)owner(p));
-    if (!action(p) || action(p) == old) return false;
+    if (!actionH(p) || actionH(p) == old) return false;
     at<int>(p, 0x1b8) = at<int>(sub_0a74fc0(), 16);
     return true;
 }
@@ -1288,7 +1292,7 @@ int sub_05fffa0(void* p, Process* npc)
         }
     }
     if (g_15dee08[0x32]) return 1;
-    if (action(p) && ((Process*)sub_05d51e0(action(p)) == npc || resolve(at<Handle>(action(p), 0x248)) == npc))
+    if (actionH(p) && ((Process*)sub_05d51e0(actionH(p)) == npc || resolveH(at<Handle>(actionH(p), 0x248)) == npc))
         return at<int>(p, 0x140);
     if (action(p) && (Process*)sub_05d51c0(action(p)) == npc) return at<int>(p, 0x140);
     return 1;
@@ -1368,7 +1372,7 @@ bool sub_05fcfa0(void* p, const void* pack, Process* expected, Process* old, Vec
     if (old) {
         auto& actor = at<Character*>(&result, 0xc8);
         auto matches = [&](Process* c) {
-            return (Process*)sub_05d51e0(old) == c || resolve(at<Handle>(old, 0x248)) == c;
+            return (Process*)sub_05d51e0(old) == c || resolveH(at<Handle>(old, 0x248)) == c;
         };
         same = sub_05d51c0(old) == owner(p) && sub_05d51c0(old) == actor && matches(result.target) && result.target;
         reversed = actor == owner(p) && (Process*)sub_05d51c0(old) == result.target && matches((Process*)actor) && result.target;
@@ -1394,7 +1398,7 @@ bool sub_05fdb60(void* p, uint32_t id)
         auto* other = sub_03ec900(g_15d5d40, i);
         if (!other || call<int>(other, 0) == call<int>(tracker, 0) || !call<bool>(other, 0x20, false)) continue;
         Handle& h = at<Handle>(other, 8);
-        if (!resolve(h)) continue;
+        if (!resolveH(h)) continue;
         int time = at<int>(other, 0x6c4 + 4 * slot);
         if (time > latest && time != 0 && now < time) {
             partner = resolve(h);

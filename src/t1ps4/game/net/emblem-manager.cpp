@@ -124,7 +124,8 @@ void sub_037ee00(void* p)
         memset(texture(p,i),0,16);
         at<U8>(texture(p,i),16)=0;
     }
-    at<I32>(p,0x198)=at<I32>(p,0x19c)=0;
+    at<I32>(p,0x198) = 0;
+    at<I32>(p,0x19c) = 0;
     at<U8>(p,0)=1;
 }
 
@@ -293,7 +294,8 @@ void sub_037fb90(void* p,I32 screen)
     auto layers=design(p).layers;
     for (int i=0;i<4;i++) {
         auto& layer=layers[i];
-        layer.image=layer.angle=0;
+        layer.image = 0;
+        layer.angle = 0;
         layer.scale=layer.opacity=layer.field06=255;
         layer.color=(palette()->m_count*(i+1))/4-1;
     }

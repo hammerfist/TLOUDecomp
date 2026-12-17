@@ -115,7 +115,7 @@ bool sub_0242c60(ThrowGrenadeSkill*,Unk_Npc* n)
         if (slot<bool>(g_156a488,0x50) && slot<void*>(player,0x7f8)) return false;
     }
     auto pos=sub_020cc60(entity);
-    auto delta=pos.m-at<BoundFrame>(resolve(entity,0x10),0xd0).GetLocatorWs().m_pos.m;
+    auto delta=pos.m-at<BoundFrame>(Unk_ProcessFromHandle(at<Unk_ProcessHandle>(entity,0x10)),0xd0).GetLocatorWs().m_pos.m;
     auto sq=delta*delta;
     auto distance=UnkV_SafeSqrt(UnkV_Splat0(sq)+UnkV_Splat2(sq));
     if (distance[0]>at<float>((void*)GetCombatParams(chr(n)),8)) return false;

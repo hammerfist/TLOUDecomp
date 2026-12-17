@@ -281,8 +281,9 @@ void PrimTreeRayHit(void* a0, int32_t objIndex, int32_t primIndex, void* a3, voi
                      "PrimTreeRayHit", 0x69);
         RECON_ASSERT(primIndex >= 0 && primIndex < 500000, "primIndex >= 0 && primIndex < 500000", s_file,
                      "PrimTreeRayHit", 0x6a);
+        const int32_t levelId = pData->m_levelId;   // loaded before the hit array [V]
         Unk_MeshRayHit& hit = pData->m_pHits[index];
-        hit.m_levelId = pData->m_levelId;
+        hit.m_levelId = levelId;
         hit.m_objIndex = objIndex;
         hit.m_primIndex = primIndex;
     }

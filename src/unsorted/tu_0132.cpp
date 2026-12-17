@@ -59,7 +59,10 @@ void BehaviorShoot::vf_60(Unk_Npc*)
 // @func 0x0010ea20
 Unk_BehaviorFsmState* BehaviorShoot::Active::StateFactory(const Unk_FsmStateDesc* d,void*)
 {
-    return new Active(d);
+    // Q14: default-constructed, the descriptor stored after the vptr as the original orders it.
+    Active* s = new Active;
+    s->m_pDesc = d;
+    return s;
 }
 
 // @func 0x0010ea60 sym=_ZN13BehaviorShootD2Ev

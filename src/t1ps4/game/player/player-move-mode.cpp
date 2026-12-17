@@ -186,10 +186,8 @@ static inline const char* PlayerSuffix(Character* pPlayer)
 static inline void BroadcastNow(StringId32 msg)
 {
     Unk_BoxedValue p0, p1, p2, p3;
-    p0.m_value = 0; p0.m_type = 0;
-    p1.m_value = 0; p1.m_type = 0;
-    p2.m_value = 0; p2.m_type = 0;
-    p3.m_value = 0; p3.m_type = 0;
+    p0.m_type = 0; p1.m_type = 0; p2.m_type = 0; p3.m_type = 0;   // Q14: tags stored before the values, as in the original
+    p0.m_value = 0; p1.m_value = 0; p2.m_value = 0; p3.m_value = 0;
     sub_0777390(&g_1642b90, msg, &p0, &p1, &p2, &p3);
 }
 static inline bool NetFlag352e() { return ((const U8*)g_156a488)[0x352e] != 0; }

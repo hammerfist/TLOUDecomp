@@ -52,8 +52,10 @@ static_assert(sizeof(Unk_DeadInWater)==0x120,"water state size");
 Unk_ProcessStateObj* sub_04d7f40(const Unk_StateRecord* record, void*)
 {
     auto* p = new Unk_Death;
+    p->field_18 = 0;   // Q14: the three fields are stored before the record, as in the original
+    p->field_20 = 0;
+    p->field_28 = 0;
     p->m_pRecord = record;
-    p->field_18 = p->field_20 = p->field_28 = 0;
     return p;
 }
 
@@ -242,11 +244,13 @@ void* Unk_DeathCtrl::vf_120() { return data + 0x10; }
 // @func 0x004da300
 void Unk_DeathCtrl::vf_130(U32 value)
 {
-    at<U32>(this,0x160) = at<U32>(this,0x168) = value;
+    at<U32>(this,0x160) = value;
+    at<U32>(this,0x168) = value;
     if (g_15dee08[0x32]) {
         if (auto* tracker = sub_03f42e0(g_15d5d40,m_pOwner)) {
             U32 id = slot<U32>(tracker,0);
-            at<U32>(this,0x174) = at<U32>(this,0x170) = id;
+            at<U32>(this,0x174) = id;
+            at<U32>(this,0x170) = id;
         }
         sub_042e480(m_pOwner,value,0);
     }

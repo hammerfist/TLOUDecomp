@@ -122,10 +122,9 @@ void sub_066b230(void* obj,Process* h)
 void sub_066b4c0(void* obj)
 {
     auto m=(Motion*)obj;
-    if (m->turn) {
-        slot<void>(m->turn,8);
-        m->turn=nullptr;
-    }
+    // The pointer is cleared whether or not it was set [V 0x66b4d3 skips only the call].
+    if (m->turn) slot<void>(m->turn,8);
+    m->turn=nullptr;
 }
 
 // @func 0x0066b4f0

@@ -136,7 +136,7 @@ int sub_02236a0(const void* pA, const void* pB)
 // True when no live process holds the planner token.
 bool sub_0225bb0()
 {
-    return Unk_ProcessFromHandle(g_1586a90.m_pRec, g_1586a90.m_id) == NULL;
+    return Unk_ProcessFromHandle(g_1586a90) == NULL;
 }
 
 // @func 0x00225d10
@@ -184,9 +184,9 @@ using namespace Planner254;
 void sub_0220340(U8* translated,const Path* path)
 {
     translated[0]=0;
-    at<I32>(translated,12)=2;
     at<U32>(translated,16)=g_151a1c8;
     translated[20]=0;
+    at<I32>(translated,12)=2;   // Q14: stored after +0x10/+0x14, as in the original
     at<Path>(translated,32)=*path;
     translated[0x430]=1;
 }
@@ -770,7 +770,7 @@ bool sub_0226070(Planner* p,bool checkTarget)
         if(float(visited)/float(n)<.6f){
             if(checkTarget){
                 auto entity=sub_009c740(npc);
-                Process* target=entity?Unk_ProcessFromHandle(at<Unk_ProcessHandleRec*>(entity,0x38),at<U32>(entity,0x40)):nullptr;
+                Process* target=entity?Unk_ProcessFromHandle(at<Unk_ProcessHandle>(entity,0x38)):nullptr;
                 if(target && at<U32>(target,0x30)==0xa5a63e9b){
                     auto other=sub_08991d0(&at<NavPolyHandle>(sub_049c950(target),0x6c0));
                     if(other){

@@ -56,26 +56,11 @@ struct Unk_T1365Point
     float m_x, m_y;   // passed by value in one xmm register [V]
 };
 
-// Rect part (same layout as Unk_Rect_14d7f10).  Its inline constructor zeroes the object and runs
-// the rect constructor, as 0xbb6870 does before it stores the widget vtable.
-class Unk_T1365RectBase
+// Rect part: the widget derives from Unk_Rect_14d7f10.  The intermediate class has an implicit
+// constructor, so value-initialising it zeroes the object before the rect constructor runs, as
+// 0xbb6870 does before it stores the widget vtable [V 0xbb687d..0xbb6889].
+class Unk_T1365RectBase : public Unk_Rect_14d7f10
 {
-public:
-    Unk_T1365RectBase()
-    {
-        m_top = 0;
-        m_bottom = 0;
-        m_left = 0;
-        m_right = 0;
-        sub_0aef940(this);
-    }
-    virtual Unk_Rect_14d7f10 GetRect() const;            // +0x00 0x6f6680
-    virtual void SetRect(const Unk_Rect_14d7f10& rect);  // +0x08 0x6f66a0
-
-    uint32_t m_top;      // +0x08
-    uint32_t m_bottom;   // +0x0c
-    uint32_t m_left;     // +0x10
-    uint32_t m_right;    // +0x14
 };
 
 class Unk_T1365TimeBar : public Unk_T1365RectBase
@@ -106,7 +91,7 @@ public:
 };
 
 // @func 0x00bb6870
-Unk_T1365TimeBar::Unk_T1365TimeBar()
+Unk_T1365TimeBar::Unk_T1365TimeBar() : Unk_T1365RectBase()
 {
     m_mode = 0;
     m_start = 0.0f;
@@ -126,7 +111,7 @@ void Unk_T1365TimeBar::OnWheel(Unk_T1365Point p, int32_t delta)
 {
     if (!(p.m_x >= 0.0f))
         return;
-    const float w = (float)(m_right - m_left);
+    const float w = (float)(field_14 - field_10);
     if (!(w >= p.m_x) || !(p.m_y >= 0.0f) || !(24.0f >= p.m_y))
         return;
     const float length = GetLength();
@@ -158,14 +143,14 @@ void Unk_T1365TimeBar::OnWheel(Unk_T1365Point p, int32_t delta)
 // handles select modes 2 / 3 and the rest of the window mode 4.
 void Unk_T1365TimeBar::OnPress(Unk_T1365Point p)
 {
-    const uint32_t right = m_right;
-    const uint32_t left = m_left;
+    const uint32_t right = field_14;
+    const uint32_t left = field_10;
     const float s = GetLength() * m_start;
     const float length = GetLength();
     const float e = GetLength() * m_end;
     const float length2 = GetLength();
     m_mode = 0;
-    if (!(p.m_x >= 0.0f) || !((float)(m_right - m_left) >= p.m_x))
+    if (!(p.m_x >= 0.0f) || !((float)(field_14 - field_10) >= p.m_x))
         return;
     if (p.m_y >= 0.0f && 24.0f >= p.m_y) {
         m_mode = 1;
@@ -196,7 +181,7 @@ void Unk_T1365TimeBar::OnDrag(Unk_T1365Point p)
 {
     if (m_mode == 0)
         return;
-    const float w = (float)(m_right - m_left);
+    const float w = (float)(field_14 - field_10);
     const float s = GetLength() * m_start;
     const float e = GetLength() * m_end;
     const float length = GetLength();
@@ -248,7 +233,7 @@ void Unk_T1365TimeBar::OnDrag(Unk_T1365Point p)
 // (y 26..46) with its two handles, and the window start / end as text above the widget.
 void Unk_T1365TimeBar::Draw(Unk_WindowContext* ctx)
 {
-    const Unk_Rect_14d7f10 r = GetRect();
+    const Unk_Rect_14d7f10 r = vf_00();
     const int32_t w = (int32_t)(r.field_14 - r.field_10);
     const float length = GetLength();
     const float s = GetLength() * m_start;
@@ -308,7 +293,7 @@ void Unk_T1365TimeBar::Layout(Unk_Rect_14d7f10* pParent)
     cut = sub_0aef970(&r, 2, 2);
     cut = sub_0aef970(&r, 3, 2);
     (void)cut;
-    SetRect(r);
+    vf_08(r);
 }
 
 // @func 0x00bb73a0
@@ -317,7 +302,7 @@ void Unk_T1365TimeBar::DrawTicks(Unk_WindowContext* ctx)
 {
     const float s = GetLength() * m_start;
     const float e = GetLength() * m_end;
-    const uint32_t w = m_right - m_left;
+    const uint32_t w = field_14 - field_10;
     const uint32_t first = (uint32_t)(int64_t)__builtin_ceilf(s * 30.0f);
     const uint32_t last = (uint32_t)(int64_t)(e * 30.0f);
     if (first > last)

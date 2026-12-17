@@ -27,6 +27,8 @@ using Vec=__m128;
 template<class T> inline T& at(const void* p,int n) { return *(T*)((U8*)p+n); }
 template<class R> inline R slot(void* p,int n) { return at<R(*)(void*)>(*(void**)p,n)(p); }
 inline Process* resolve(const Unk_ProcessHandle& h) { return Unk_ProcessFromHandle(h.m_pRec,h.m_id); }
+// Q14: resolve through the handle overload; the call sites that use it read the handle as one value.
+inline Process* resolveH(const Unk_ProcessHandle& h) { return Unk_ProcessFromHandle(h); }
 inline void bind(Unk_ProcessHandle& h,Process* p) {
     h.m_pRec=p ? p->m_pHandle : nullptr;
     h.m_id=p ? p->field_8c : 0;
@@ -136,14 +138,14 @@ Unk_CameraBlend T1CameraControlMelee::vf_188(const Unk_CameraStartInfo& info) {
     auto target=resolve(field_d0);
     if (!target) return blend;
     first=true;
-    field_e4=sub_028d5d0(g_1588a7c[m_screenIndex],sub_049c950(resolve(field_d0)));
+    field_e4=sub_028d5d0(g_1588a7c[m_screenIndex],sub_049c950(resolveH(field_d0)));
     auto config=(V*)sub_0bc4c30(field_e4);
     sub_0287c10();
     eyeSpring.reset(.1f);
     aimSpring.reset(.15f);
     start=at<int>(g_156a480,0x1c0);
     field_290=1;
-    auto frame=world(resolve(info.m_hTarget));
+    auto frame=world(resolveH(info.m_hTarget));
     eye=frame.m_pos.m+UnkQ_Rotate(frame.m_rot.m,config[0].m);
     frame=world(target);
     V a,b;
@@ -165,10 +167,10 @@ void T1CameraControlMelee::sub_0287c10() {
     if (!a || (sub_05d4110(a)[0x1b]&0x20)) return;
     auto& h=at<Unk_ProcessHandle>(a,0x248);
     if ((Process*)sub_05d51c0(a)==target && resolve(h)) {
-        auto old=resolve(partner);
-        if (old!=resolve(h)) bind(partner,resolve(h));
+        auto old=resolveH(partner);
+        if (old!=resolveH(h)) bind(partner,resolveH(h));
     } else if ((Process*)sub_05d51c0(a)!=target) {
-        auto old=resolve(partner);
+        auto old=resolveH(partner);
         if (old!=(Process*)sub_05d51c0(a)) bind(partner,(Process*)sub_05d51c0(a));
     }
 }
@@ -197,7 +199,7 @@ void T1CameraControlMelee::sub_0287fd0(V& a,V& b) {
 
 // @func 0x002883a0
 bool T1CameraControlMelee::vf_190(const Unk_CameraStartInfo& info) {
-    auto target=resolve(info.m_hTarget);
+    auto target=resolveH(info.m_hTarget);
     return field_e4==g_1588a7c[m_screenIndex] && target==resolve(field_d0) && CameraControl::vf_190(info);
 }
 
@@ -293,15 +295,18 @@ Unk_CameraLocation T1CameraControlMelee::vf_1b8(const Unk_CameraLocation& input)
 }
 
 // @func 0x00289570
-Process* sub_0289570(Process* p,void*) {
+Process* sub_0289570(Process* p,void* fallback) {
+    // The flagged case returns the caller's second argument [V 0x28957a, 0x28972e].
+    auto candidate=(Process*)fallback;
     auto player=sub_049c950(p);
     if (!player) return nullptr;
     auto a=slot<Process*>(player,0x7f8);
-    if (!a || (sub_05d4110(a)[0x1b]&0x20)) return nullptr;
+    if (!a) return nullptr;
+    if (sub_05d4110(a)[0x1b]&0x20) return candidate;
     auto available=[&](Process* obj) {
         return obj && obj!=player && !slot<bool>(obj,0x6c0);
     };
-    auto candidate=(Process*)sub_05d51c0(a);
+    candidate=(Process*)sub_05d51c0(a);
     if (available(candidate)) return candidate;
     candidate=(Process*)sub_05d51e0(a);
     if (available(candidate)) return candidate;
@@ -316,7 +321,7 @@ bool sub_0289740(Process* p) { return sub_0289570(p,nullptr)!=nullptr; }
 
 // @func 0x00289760
 bool T1CameraControlMelee::vf_258() {
-    if (!resolve(field_d0) || !resolve(partner)) return true;
+    if (!resolveH(field_d0) || !resolveH(partner)) return true;
     auto p=partner.m_pRec->m_pProcess;
     if (g_177157b || g_177157c) CheckProcessAccessConflict(p);
     if (g_177157d) RecordProcessAccess(p,"",0,"");
@@ -331,7 +336,7 @@ void T1CameraControlMelee::vf_78(Unk_Event* event) {
     if (event->m_message!=0xf29e6405) return Process::vf_78(event);
     auto param=event->m_numParams>0 ? event->m_params : &g_17697c0;
     if (auto obj=Unk_AsBoxed(param)->GetPointer()) {
-        *(bool*)&event->m_response.m_value=obj!=resolve(partner);
+        *(bool*)&event->m_response.m_value=obj!=resolveH(partner);
         event->m_response.m_type=1;
     }
 }

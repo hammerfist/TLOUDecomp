@@ -192,7 +192,10 @@ void BehaviorSearchAutonomous::SearchMove::sub_012b2b0(Unk_Npc* n)
 // @func 0x0012af30
 Unk_BehaviorFsmState* BehaviorSearchAutonomous::Idle::StateFactory(const Unk_FsmStateDesc* d,void*)
 {
-    return new Idle(d);
+    // Q14: default-constructed, the descriptor stored after the vptr as the original orders it.
+    Idle* s = new Idle;
+    s->m_pDesc = d;
+    return s;
 }
 
 // @func 0x0012b020 sym=_ZN24BehaviorSearchAutonomous4IdleD2Ev
@@ -205,7 +208,10 @@ BehaviorSearchAutonomous::Idle::~Idle() {}
 // @func 0x0012af70
 Unk_BehaviorFsmState* BehaviorSearchAutonomous::SearchMove::StateFactory(const Unk_FsmStateDesc* d,void*)
 {
-    return new SearchMove(d);
+    // Q14: default-constructed, the descriptor stored after the vptr as the original orders it.
+    SearchMove* s = new SearchMove;
+    s->m_pDesc = d;
+    return s;
 }
 
 // @func 0x0012b130 sym=_ZN24BehaviorSearchAutonomous10SearchMoveD2Ev

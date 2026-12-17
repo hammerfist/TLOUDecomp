@@ -336,7 +336,10 @@ bool BehaviorSearchRegroup::RegroupDone::vf_30() {
 // @func 0x00119410
 Unk_BehaviorFsmState* BehaviorSearchRegroup::Idle::StateFactory(const Unk_FsmStateDesc* d,void*)
 {
-    return new Idle(d);
+    // Q14: default-constructed, the descriptor stored after the vptr as the original orders it.
+    Idle* s = new Idle;
+    s->m_pDesc = d;
+    return s;
 }
 
 // @func 0x00119530 sym=_ZN21BehaviorSearchRegroup4IdleD2Ev
@@ -349,7 +352,10 @@ BehaviorSearchRegroup::Idle::~Idle() {}
 // @func 0x00119450
 Unk_BehaviorFsmState* BehaviorSearchRegroup::MoveToRegroup::StateFactory(const Unk_FsmStateDesc* d,void*)
 {
-    return new MoveToRegroup(d);
+    // Q14: default-constructed, the descriptor stored after the vptr as the original orders it.
+    MoveToRegroup* s = new MoveToRegroup;
+    s->m_pDesc = d;
+    return s;
 }
 
 // @func 0x00119640 sym=_ZN21BehaviorSearchRegroup13MoveToRegroupD2Ev
@@ -362,7 +368,10 @@ BehaviorSearchRegroup::MoveToRegroup::~MoveToRegroup() {}
 // @func 0x001194b0
 Unk_BehaviorFsmState* BehaviorSearchRegroup::SearchAroundRegroup::StateFactory(const Unk_FsmStateDesc* d,void*)
 {
-    return new SearchAroundRegroup(d);
+    // Q14: default-constructed, the descriptor stored after the vptr as the original orders it.
+    SearchAroundRegroup* s = new SearchAroundRegroup;
+    s->m_pDesc = d;
+    return s;
 }
 
 // @func 0x001197c0 sym=_ZN21BehaviorSearchRegroup19SearchAroundRegroupD2Ev
@@ -375,7 +384,10 @@ BehaviorSearchRegroup::SearchAroundRegroup::~SearchAroundRegroup() {}
 // @func 0x001194f0
 Unk_BehaviorFsmState* BehaviorSearchRegroup::RegroupDone::StateFactory(const Unk_FsmStateDesc* d,void*)
 {
-    return new RegroupDone(d);
+    // Q14: default-constructed, the descriptor stored after the vptr as the original orders it.
+    RegroupDone* s = new RegroupDone;
+    s->m_pDesc = d;
+    return s;
 }
 
 // @func 0x001199d0 sym=_ZN21BehaviorSearchRegroup11RegroupDoneD2Ev

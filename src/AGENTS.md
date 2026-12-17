@@ -52,6 +52,18 @@ Game code (TUs 0-1584) was built by orbis-clang (LLVM 3.8 base), `x86_64-scei-ps
   (0x70b290, 0x54eb30, 0xc81730, 0x8f0db0) and `cmp C+1; cmovb` is `x <= C ? b : a`. A contiguous switch range
   (`case 2: case 3: case 4:`) is the only form that gives `lea; cmp 3; jae` (0x3b5c30). Some clamps to C or
   C±1 (0x3ee1f0 `cmp 8; cmovl` to 7, 0x927f40, 0x1c480) responded to no source form tried.
+* **Equality chains and small switches** come out in the reverse of the source order (3.8.1): write the
+  tests in the reverse of the order the original compares them (0x7cb240, 0x843b50, 0xc7d170); a 3-way chain
+  can come out rotated (0x825050). Only reorder tests that are mutually exclusive and side-effect free, and
+  mark it `// Q14:`.
+* **Process handles**: resolve through `Unk_ProcessFromHandle(const Unk_ProcessHandle&)` when the original
+  loads the id only after the record test and materialises `xor eax,eax` at each exit (0x878380); the
+  two-argument form loads both words first. Assign a whole handle (`h = Unk_ProcessHandle{rec, id}`) when the
+  original reads both words before storing either.
+* **State factories** that store the descriptor after the vptr are `X* s = new X; s->m_pDesc = d;` (0x109610),
+  not a base-constructor argument.
+* **Vtable address point**: `lea r,[vt-0x10]; add r,0x10` means the vtable symbol is declared at its start
+  and used as `vt_XXXX + 2` (0x87f690).
 * **Vtables** have no RTTI (both header words zero). A slot may point into an unrelated TU (an inline
   virtual emitted once): do not attribute it to that TU. Deleting (`D0`) destructors get their own
   `@func ... sym=` marker next to the destructor.

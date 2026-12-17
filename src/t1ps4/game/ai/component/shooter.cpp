@@ -122,7 +122,7 @@ float Unk_Shooter::sub_01b10a0() const
     Unk_AiEntity* pEntity = sub_01b11e0();
     const Unk_AiWeaponSkill* pSkill = sub_01b12e0();
     if (sub_01b0f70() && pEntity) {
-        Character* pTarget = sub_0095ba0(Unk_ProcessFromHandle(pEntity->field_38.m_pRec, pEntity->field_38.m_id));
+        Character* pTarget = sub_0095ba0(Unk_ProcessFromHandle(pEntity->field_38));
         if (pTarget) {
             if (pSkill && (pTarget->field_494 & 2) && Unk_WeaponSkillFiringPattern(pSkill))
                 return Unk_WeaponSkillFiringPattern(pSkill)->field_40;
@@ -167,7 +167,7 @@ float Unk_Shooter::sub_01b13e0() const
     if (pSkill && pEntity && valid && Unk_WeaponSkillFiringPattern(pSkill) &&
         Unk_WeaponSkillFiringPattern(pSkill)->field_38) {
         Unk_Vec4 pos = sub_020cc60(pEntity);
-        Process* p = Unk_ProcessFromHandle(pEntity->field_10.m_pRec, pEntity->field_10.m_id);
+        Process* p = Unk_ProcessFromHandle(pEntity->field_10);
         Unk_Vec4 from = ((NdLocatableObject*)p)->m_boundFrame.GetLocatorWs().m_pos;
         __m128 d = _mm_sub_ps(pos.m, from.m);
         d = _mm_mul_ps(d, d);

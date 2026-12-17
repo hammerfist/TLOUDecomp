@@ -38,7 +38,7 @@ template<class R, class... A> static inline R call(void* p, int offset, A... arg
     auto fn = (R(*)(void*, A...))at<const uintptr_t*>(p, 0)[offset / 8];
     return fn(p, args...);
 }
-static inline Process* resolve(Handle& h) { return Unk_ProcessFromHandle(h.m_pRec, h.m_id); }
+static inline Process* resolve(Handle& h) { return Unk_ProcessFromHandle(h); }
 static inline Control*& ctrl(void* p, int i) { return at<Control*>(p, 0x230 + 8*i); }
 static inline Process* actor(void* p, int i)
 {

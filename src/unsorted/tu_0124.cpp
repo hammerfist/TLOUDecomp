@@ -209,7 +209,10 @@ bool BehaviorShootStationary::Idle::vf_30()
 // @func 0x0010a630
 Unk_BehaviorFsmState* BehaviorShootStationary::TurnToFace::StateFactory(const Unk_FsmStateDesc* d,void*)
 {
-    return new TurnToFace(d);
+    // Q14: default-constructed, the descriptor stored after the vptr as the original orders it.
+    TurnToFace* s = new TurnToFace;
+    s->m_pDesc = d;
+    return s;
 }
 
 // @func 0x0010a740 sym=_ZN23BehaviorShootStationary10TurnToFaceD2Ev
@@ -222,7 +225,10 @@ BehaviorShootStationary::TurnToFace::~TurnToFace() {}
 // @func 0x0010a690
 Unk_BehaviorFsmState* BehaviorShootStationary::Idle::StateFactory(const Unk_FsmStateDesc* d,void*)
 {
-    return new Idle(d);
+    // Q14: default-constructed, the descriptor stored after the vptr as the original orders it.
+    Idle* s = new Idle;
+    s->m_pDesc = d;
+    return s;
 }
 
 // @func 0x0010a840 sym=_ZN23BehaviorShootStationary4IdleD2Ev

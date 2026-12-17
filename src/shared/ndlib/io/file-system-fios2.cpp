@@ -314,8 +314,8 @@ int Unk_FileSystem::sub_0a486f0(const char *archivePath, const char *mountPoint,
     Unk_FiosOpAttr attr = {};
     if (flag)
         attr.field_18 = 0x80000;
-    char resolvedMountPoint[0x400];
     char resolvedArchive[0x400];
+    char resolvedMountPoint[0x400];
     ResolvePath(archivePath, resolvedArchive, 0x3ff);
     ResolvePath(mountPoint, resolvedMountPoint, 0x3ff);
     Unk_FiosOpenParams params = {};

@@ -28,7 +28,7 @@ void sub_0438e00(U32);
 bool sub_038b710();
 void sub_03f2e20(void*);
 I32 sub_0995a80(void*,const U8*);
-void sub_0995990(void*);
+int sub_0995990(void*);   // returns 0 (xor eax,eax)
 void sub_0c7dc10();
 void sub_0c823c0(void*);
 namespace Unk_Flow {
@@ -131,7 +131,7 @@ namespace Unk_Matchmaking { struct Entry; struct Group; }
 Unk_Matchmaking::Entry* sub_03c8410(Unk_Matchmaking::Group*,const char*);
 void sub_0394d90(void*,I32);
 void sub_03bbc30(U64*,I32,bool);
-void sub_0995920(void*);
+int sub_0995920(void*);   // returns 0 (xor eax,eax)
 void sub_084bb00(void*);
 bool sub_0c0e5f0(void*);
 bool sub_0c0e3c0(void*,bool);

@@ -684,7 +684,7 @@ void DisableCommands(Unk_Joypad *pad, int32_t port, int32_t mode, int32_t priori
     sub_0bca5c0(StringToStringId(name, true), &list.m_mode, &value, 0x96, &duration, 1.0f);
     for (int i = 0; i < kNumTimedButtons; i++)
         list.m_ids[i] = 0;
-    for (int i = 0; i < count && i < kNumTimedButtons; i++)
+    for (int i = 0; i < kNumTimedButtons && i < count; i++)   // bound tested first [V]
         list.m_ids[i] = ids[i];
 }
 
@@ -698,7 +698,7 @@ void sub_0a45fb0(Unk_JoypadDisableList *list, uint32_t nameId, int32_t mode,
     sub_0bca5c0(nameId, &list->m_mode, &value, 0x96, &duration, 1.0f);
     for (int i = 0; i < kNumTimedButtons; i++)
         list->m_ids[i] = 0;
-    for (int i = 0; i < count && i < kNumTimedButtons; i++)
+    for (int i = 0; i < kNumTimedButtons && i < count; i++)   // bound tested first [V]
         list->m_ids[i] = ids[i];
 }
 

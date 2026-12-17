@@ -98,15 +98,15 @@ void sub_07cb230(ProcessPhysRope* self)
 void ProcessPhysRope::vf_78(Unk_Event* pEvent)
 {
     NdDrawableObject::vf_78(pEvent);
-    switch (pEvent->m_message) {
-    case 0x35b51789:
-        UNK_AT(U8, this, 0x5a2) = 1;
+    switch (pEvent->m_message) {   // Q14: cases written in reverse of the emitted compare order [V]
+    case 0x971e51ca:
+        vf_658();
         break;
     case 0x299bf93f:
         UNK_AT(U8, this, 0x5a2) = 0;
         break;
-    case 0x971e51ca:
-        vf_658();
+    case 0x35b51789:
+        UNK_AT(U8, this, 0x5a2) = 1;
         break;
     }
 }
@@ -181,7 +181,7 @@ void sub_07ccc10(float f, ProcessPhysRope* self, const Unk_Vec4* p)
 void sub_07ccd50(ProcessPhysRope* self, bool b)
 {
     U64 v = UNK_AT(U64, self, 0x430);
-    UNK_AT(U64, self, 0x430) = b ? (v | 0xe0) : (v & ~(U64)0xe0);
+    UNK_AT(U64, self, 0x430) = !b ? (v & ~(U64)0xe0) : (v | 0xe0);
 }
 
 // @func 0x007cd2a0

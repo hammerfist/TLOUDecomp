@@ -216,7 +216,7 @@ void BehaviorGive::GiveItem(Unk_Npc* pNpc)
     if (m_bCreatedItem) {
         U8* pCtrls = *(U8**)(*(U8**)((U8*)pNpc + 0x610) + 8);
         void* pPickUp = *(void**)(pCtrls + 0x98);   // npc +0x610 -> +8 -> +0x98 [V]
-        if (Process* pItem = Unk_ProcessFromHandle(m_hItem.m_pRec, m_hItem.m_id))
+        if (Process* pItem = Unk_ProcessFromHandle(m_hItem))
             sub_0a7f5b0(pItem);
         if (pPickUp) {
             typedef void (*FnSlot98)(void*);
@@ -439,7 +439,7 @@ void BehaviorGive::vf_30(Unk_BehaviorRunner* pNpc, void* pRawEvent)
         return;
     const Unk_BoxedValue* p0 = pEvent->m_numParams > 0 ? &pEvent->m_params[0] : &g_17697c0;
     void* p = Unk_AsBoxed(p0)->GetPointer();
-    if (p == Unk_ProcessFromHandle(m_hItem.m_pRec, m_hItem.m_id)) {
+    if (p == Unk_ProcessFromHandle(m_hItem)) {
         *(U32*)&pEvent->m_response.m_value = field_a8;
         pEvent->m_response.m_type = 3;
     }

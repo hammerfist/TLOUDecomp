@@ -49,7 +49,7 @@ inline Character* Unk_NpcGroupIterator::operator*() const
 {
     if ((U32)m_index < (U32)AiNpcGroup::kNpcCapacity) {
         const Unk_ProcessHandle& h = m_pGroup->m_members[m_index];
-        return static_cast<Character*>(Unk_ProcessFromHandle(h.m_pRec, h.m_id));
+        return static_cast<Character*>(Unk_ProcessFromHandle(h));
     }
     return NULL;
 }
@@ -189,7 +189,7 @@ I32 AiNpcGroup::sub_01d5c20(Process* pNpc, I32* pFreeSlot)
     if (pNpc == NULL)
         return -1;
     for (I64 i = 0; i < kNpcCapacity; i++) {
-        Process* p = Unk_ProcessFromHandle(m_members[i].m_pRec, m_members[i].m_id);
+        Process* p = Unk_ProcessFromHandle(m_members[i]);
         if (p == pNpc)
             return (I32)i;
         if (pFreeSlot && p == NULL && *pFreeSlot < 0)
@@ -246,7 +246,7 @@ void AiNpcGroup::RemoveMember(Process* pNpc)
 void AiNpcGroup::sub_01d6170()
 {
     for (I64 i = 0; i < kNpcCapacity; i++) {
-        if (Unk_ProcessFromHandle(m_members[i].m_pRec, m_members[i].m_id)) {
+        if (Unk_ProcessFromHandle(m_members[i])) {
             vf_18((I32)i);
             m_members[i].m_pRec = NULL;
             m_members[i].m_id   = 0;
@@ -278,7 +278,7 @@ Character* AiNpcGroup::sub_01d6370()
 Process* AiNpcGroup::GetMember(I32 iMember)
 {
     Unk_ProcessHandle h = GetMemberHandle(iMember);
-    return Unk_ProcessFromHandle(h.m_pRec, h.m_id);
+    return Unk_ProcessFromHandle(h);
 }
 
 // @func 0x001d6510

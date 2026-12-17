@@ -78,12 +78,10 @@ int sub_080cbf0(Worker* w) {
 // @func 0x0080e4b0
 int sub_080e4b0(Worker* w, bool flag) {
     saver(w)->Start(flag);
-    for (;;) {
-        int result = sub_0968bb0(saver(w));
-        if (result < 0) return result;
-        if (saver(w)->field_08) return saver(w)->field_18;
+    // A failed step also ends the wait; the result is still the stored status [V js to the field_18 load].
+    while (sub_0968bb0(saver(w)) >= 0 && !saver(w)->field_08)
         sub_0c823f0(1);
-    }
+    return saver(w)->field_18;
 }
 
 // @func 0x0080e780
@@ -98,12 +96,10 @@ void sub_080e780(Worker*,const char* fmt,...) {
 // @func 0x0080e830
 int sub_080e830(Worker* w, bool flag) {
     loader(w)->Start(flag,!g_saveMgr.field_1a8);
-    for (;;) {
-        int result = sub_0967de0(loader(w));
-        if (result < 0) return result;
-        if (loader(w)->field_08) return loader(w)->field_18;
+    // A failed step also ends the wait; the result is still the stored status [V js to the field_18 load].
+    while (sub_0967de0(loader(w)) >= 0 && !loader(w)->field_08)
         sub_0c823f0(1);
-    }
+    return loader(w)->field_18;
 }
 
 // @func 0x0080eb90

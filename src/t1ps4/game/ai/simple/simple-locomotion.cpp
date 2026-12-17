@@ -285,9 +285,9 @@ char* sub_00e7ea0(void* p,char* dest,size_t size)
 static State* make114(const Desc* d,size_t size,void** vt)
 {
     auto s=(State*)::operator new(size);
+    s->m_startTime=0;   // Q14: stored first, as in the original
     at<void**>(s,0)=vt+2;
     s->m_pDesc=d;
-    s->m_startTime=0;
     return s;
 }
 

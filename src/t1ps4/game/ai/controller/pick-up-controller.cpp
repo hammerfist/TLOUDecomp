@@ -28,7 +28,7 @@ inline void* operator new(size_t, void* p) noexcept { return p; }   // placement
 
 static inline Process* Unk_HandleProcess(const Unk_ProcessHandle& h)
 {
-    return Unk_ProcessFromHandle(h.m_pRec, h.m_id);
+    return Unk_ProcessFromHandle(h);
 }
 
 static inline void Unk_SetHandle(Unk_ProcessHandle& h, Process* p)

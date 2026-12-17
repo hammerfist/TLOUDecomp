@@ -595,7 +595,7 @@ bool sub_0389150(Unk_Tracker* t)
 I32 sub_0389260(Unk_Tracker* t) { return t->field_214; }
 
 // @func 0x00389270
-U8 sub_0389270(Unk_Tracker* t) { return at<U8>(t,0xab9); }
+bool sub_0389270(Unk_Tracker* t) { return at<bool>(t,0xab9); }
 
 // @func 0x00389280
 bool sub_0389280() { return sub_0403710(g_15dd368); }
@@ -711,7 +711,8 @@ void sub_03895f0(Unk_Tracker* t,U32 id,bool localOnly)
     sub_07b8330(info,0x68a84033,id,&at<BoundFrame>(a,0xd0),1,a);
     at<U32>(info,4)=0x68a84033;
     at<Unk_ProcessHandle>(info,0x20)=Unk_NetHandleOf(a);
-    info[0x58]=info[0x59]=1;
+    info[0x58]=1;
+    info[0x59]=1;
     at<Process*>(info,0x170)=a;
     at<__m128>(info,0x40)=(__m128){__FLT_MAX__,__FLT_MAX__,0,1};
     at<U64>(info,0xd8)=0;
@@ -980,7 +981,8 @@ void sub_038aec0()
 {
     g_15989b0=0;
     g_15989b4=150;
-    g_15989b8=g_15989bc=300;
+    g_15989b8=300;
+    g_15989bc=300;
     for (int i=0;i<2;++i) {
         U8* rec=g_1598a90+i*0x4c;
         at<I32>(rec,8)=-1;

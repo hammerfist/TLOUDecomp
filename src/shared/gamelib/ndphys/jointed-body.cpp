@@ -294,7 +294,9 @@ static inline void** Constraints(const Unk_JointedBodySkel* skel)
 bool sub_08d1820(const Unk_JointedBodySkel* skel, int32_t i)
 {
     void* constraint = Constraints(skel)[i];
-    return constraint && !Field<void*>(constraint, 0x30);
+    if (constraint && !Field<void*>(constraint, 0x30))
+        return true;
+    return false;
 }
 
 // @func 0x008d1840
@@ -778,10 +780,12 @@ void SetPhysicsDriven(void* body)
     RECON_ASSERT(Ragdoll(body), "m_pRagdoll", JB_FILE, "SetPhysicsDriven", 0x664);
     sub_08e3df0();
     for (uint32_t i = 0; i < sub_08d2850(body); ++i) {
-        Unk_HkRigidBody* entity = Bodies(Ragdoll(body))[i];
+        Unk_HkRigidBody* entity = Bodies(Ragdoll(body))[(int32_t)i];   // Q14: signed index (movsxd)
         if (Field<uint8_t>(entity, 0x15c) == 4)
             sub_0f6acc0(entity, 1, 1, 0);
-        RECON_ASSERT(Dynamic(entity), "!pBody->isFixedOrKeyframed()", JB_FILE, "SetPhysicsDriven", 0x66f);
+        // Tested here as (type | 1) != 5 [V 0x8d4a77].
+        RECON_ASSERT((uint8_t)(Field<uint8_t>(entity, 0x15c) | 1) != 5, "!pBody->isFixedOrKeyframed()", JB_FILE,
+                     "SetPhysicsDriven", 0x66f);
     }
     sub_08e40f0();
     MotionType(body) = 3;

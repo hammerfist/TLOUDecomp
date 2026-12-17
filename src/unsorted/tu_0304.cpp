@@ -170,7 +170,7 @@ void InfectedAmbushSkill::vf_50(Unk_Npc* n,Unk_Event* event)
     }
     case 0xa6542646: {
         auto e=sub_0136ea0(m_pOwner,false);
-        void* other=e?sub_07be670(resolve(e,0x38)):nullptr;
+        void* other=e?sub_07be670(Unk_ProcessFromHandle(at<Unk_ProcessHandle>(e,0x38))):nullptr;
         answer(event,!slot<bool>(n,0xd68,other));
         return;
     }
@@ -396,7 +396,7 @@ bool Unk_149aee8::Eval()
         auto e=sub_0136ea0(n,false);
         if (e) {
             const Unk_Vec4 pos=sub_020cc60(e);
-            const Unk_Vec4 bpos=position(resolve(e,0x10));
+            const Unk_Vec4 bpos=position(Unk_ProcessFromHandle(at<Unk_ProcessHandle>(e,0x10)));
             const __m128 d=_mm_sub_ps(pos.m,bpos.m);
             const __m128 d2=_mm_mul_ps(d,d);
             if (_mm_cvtss_f32(_mm_add_ps(UnkV_Splat0(d2),UnkV_Splat2(d2)))<25.f) {

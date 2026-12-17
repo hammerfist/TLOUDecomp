@@ -8,6 +8,8 @@
 #include <string.h>
 
 using namespace player_carry;
+// Q14: resolve through the handle overload; the call sites that use it read the handle as one value.
+static inline Process* resolveH(const Unk_ProcessHandle& h) { return Unk_ProcessFromHandle(h); }
 using V552 = Unk_Vec4;
 extern const uint32_t g_11312f0;
 extern void *vt_014b5b38[], *vt_014bed98[], *vt_014b9260[], *vt_014becb8[], *vt_014bed28[];
@@ -473,7 +475,7 @@ void sub_0566080(void* action, Character* player)
     case 5: sendEvent(0x012b7fb0); break;
     }
     if (!g_15f5110[0x2d2] || field<uint32_t>(action,0x48)!=4) return;
-    NdGameObject* obj = sub_07dbfd0(resolve(field<Unk_ProcessHandle>(action,0x50)));
+    NdGameObject* obj = sub_07dbfd0(resolveH(field<Unk_ProcessHandle>(action,0x50)));
     if (!obj) return;
     Vec q = obj->m_boundFrame.GetLocatorWs().m_rot.m;
     if (forward(q)[1] < 0) {

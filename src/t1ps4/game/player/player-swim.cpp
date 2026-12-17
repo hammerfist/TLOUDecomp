@@ -195,20 +195,24 @@ void sub_047baf0(Swim* s, Character* p, PlayerMoveSequencer* seq)
     s->move.MoveActionController::vf_10(p, seq);
     at<bool>(s, 0xa28) = at<bool>(s, 0xa29) = at<bool>(s, 0xac0) = false;
     at<bool>(s, 0xa2a) = true;
-    at<bool>(s, 0xbf9) = at<bool>(s, 0xbfa) = false;
+    at<bool>(s, 0xbf9) = false;
+    at<bool>(s, 0xbfa) = false;
     at<float>(s, 0xb30) = -0.6f;
     at<float>(s, 0xb34) = 0.6f;
-    at<int>(s, 0xb60) = at<int>(s, 0xb64) = 0;
+    at<int>(s, 0xb60) = 0;
+    at<int>(s, 0xb64) = 0;
     at<bool>(s, 0xb68) = false;
     at<float>(s, 0xbb8) = 15.0f;
     at<float>(s, 0xb6c) = 1.0f;
-    at<int>(s, 0xb74) = at<int>(s, 0xb70) = 0;
+    at<int>(s, 0xb74) = 0;
+    at<int>(s, 0xb70) = 0;
     at<uint32_t>(s, 0xb78) = 0xdc5746a6;
     at<bool>(s, 0x4e0) = false;
     memset(&at<uint8_t>(s, 0xb7c), 0, 14);
     memset(&at<uint8_t>(s, 0xb90), 0, 6);
     at<int>(s, 0xb8c) = -0x40000000;
-    at<bool>(s, 0xbe0) = at<bool>(s, 0xbe1) = false;
+    at<bool>(s, 0xbe0) = false;
+    at<bool>(s, 0xbe1) = false;
     at<int>(s, 0x69c) = -1;
     at<int>(s, 0x6a0) = 0;
     at<bool>(s, 0x6a4) = false;
@@ -284,9 +288,11 @@ void sub_047d200(Swim* s)
     slot<void>(s, 0x90);
     at<bool>(s, 0xa28) = true;
     slot<void>(s, 0x200, true);
-    at<bool>(s, 0xbf9) = at<bool>(s, 0xbfa) = false;
+    at<bool>(s, 0xbf9) = false;
+    at<bool>(s, 0xbfa) = false;
     at<int>(s, 0xc60) = 0;
-    at<bool>(s, 0xb85) = at<bool>(s, 0xb87) = false;
+    at<bool>(s, 0xb85) = false;
+    at<bool>(s, 0xb87) = false;
     assign(at<Unk_ProcessHandle>(s, 0xbc0), nullptr);
     assign(at<Unk_ProcessHandle>(s, 0xbd0), nullptr);
 }
@@ -801,7 +807,8 @@ Swim* sub_0479070()
     at<int>(s, 0xa24) = 0;
     at<Unk_WaterDetector>(s, 0xa30).sub_0948730();
     new (&at<uint8_t>(s, 0xad0)) BoundFrame;
-    at<int>(s, 0xb40) = at<int>(s, 0xb44) = 0;
+    at<int>(s, 0xb40) = 0;
+    at<int>(s, 0xb44) = 0;
     assign(at<Unk_ProcessHandle>(s, 0xb50), nullptr);
     at<int>(s, 0xb8c) = 0;
     assign(at<Unk_ProcessHandle>(s, 0xbc0), nullptr);
@@ -1391,7 +1398,8 @@ void sub_047ea10(Swim* s, float dt)
     bool locked = wasLocked;
     if (!locked && __builtin_fabsf(pos.m[1] - head.m[1]) < 0.1f) {
         at<bool>(player(s), 0x22ac) = true;
-        at<bool>(s, 0xac0) = locked = true;
+        at<bool>(s, 0xac0) = true;
+        locked = true;
     }
     float y;
     if (align && !locked) {
@@ -1515,7 +1523,8 @@ void AttachCarryObject(Swim* s, Process* object)
         params.m_a0 = 0;
         params.m_a4 = params.m_a8 = 0.4f;
         params.m_c8 = 1;
-        params.m_hasApRef = params.m_c9_9 = 0;
+        params.m_hasApRef = 0;
+        params.m_c9_9 = 0;
         sub_09cd0d0(reinterpret_cast<Unk_AnimStateLayer*>(layer), 0x3a84174a, &params);
         sub_09f5120(layer, 1, 1.0f, 0.4f);
     }
@@ -1720,7 +1729,8 @@ void sub_047ff00(Swim* s)
     auto& distance = at<float>(s, 0xbb4);
     if (!at<bool>(s, 0xb91)) {
         ready = pending = flag = false;
-        distance = at<float>(s, 0xac4) = 0;
+        distance = 0;
+        at<float>(s, 0xac4) = 0;
         return;
     }
     auto* ray = &at<Unk_CastJob>(s, 0x2a0);
@@ -1740,7 +1750,8 @@ void sub_047ff00(Swim* s)
         t = _SimpleProbe(&start, &dir, &hit, &filter, 0, false, 0, 0);
         ready = true;
     } else {
-        ready = flag = false;
+        ready = false;
+        flag = false;
     }
     auto* sphere = &at<Unk_CastJob>(s, 0x410);
     if (sub_0937210(sphere)) {

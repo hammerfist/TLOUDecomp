@@ -216,7 +216,7 @@ void sub_057e290(ProcessCharacterSync* self, NdGameObject* pProcess)
 void ProcessCharacterSync::vf_158()
 {
     for (U32 i = 0; i < m_numChars; i++) {
-        NdGameObject* p = (NdGameObject*)Unk_ProcessFromHandle(m_hChars[i].m_pRec, m_hChars[i].m_id);
+        NdGameObject* p = (NdGameObject*)Unk_ProcessFromHandle(m_hChars[i]);
         if (p == NULL)
             continue;
         sub_057e2a0(this, p, field_3d8[i], field_3dc[i]);
@@ -233,7 +233,7 @@ void ProcessCharacterSync::vf_158()
 void ProcessCharacterSync::vf_648()
 {
     for (U32 i = 0; i < m_numChars; i++) {
-        NdGameObject* p = (NdGameObject*)Unk_ProcessFromHandle(m_hChars[i].m_pRec, m_hChars[i].m_id);
+        NdGameObject* p = (NdGameObject*)Unk_ProcessFromHandle(m_hChars[i]);
         if (p == NULL)
             continue;
         sub_0a7e220(p, "", 0, "");
@@ -251,7 +251,7 @@ void ProcessCharacterSync::vf_648()
 void ProcessCharacterSync::vf_650()
 {
     for (U32 i = 0; i < m_numChars; i++) {
-        NdGameObject* p = (NdGameObject*)Unk_ProcessFromHandle(m_hChars[i].m_pRec, m_hChars[i].m_id);
+        NdGameObject* p = (NdGameObject*)Unk_ProcessFromHandle(m_hChars[i]);
         if (p == NULL)
             continue;
         sub_0a7e220(p, "", 0, "");
@@ -267,7 +267,7 @@ void ProcessCharacterSync::vf_650()
 void ProcessCharacterSync::vf_658()
 {
     for (U32 i = 0; i < m_numChars; i++) {
-        NdGameObject* p = (NdGameObject*)Unk_ProcessFromHandle(m_hChars[i].m_pRec, m_hChars[i].m_id);
+        NdGameObject* p = (NdGameObject*)Unk_ProcessFromHandle(m_hChars[i]);
         if (p == NULL)
             continue;
         sub_0a7e220(p, "", 0, "");
@@ -297,8 +297,7 @@ void ProcessCharacterSync::Active::Update()
     ProcessCharacterSync* self = (ProcessCharacterSync*)m_pOwner;
     sub_04b9670(g_172ad80, self, 0x1c);
     for (U32 i = 0; i < self->m_numChars; i++) {
-        NdGameObject* p = (NdGameObject*)Unk_ProcessFromHandle(self->m_hChars[i].m_pRec,
-                                                              self->m_hChars[i].m_id);
+        NdGameObject* p = (NdGameObject*)Unk_ProcessFromHandle(self->m_hChars[i]);
         if (p == NULL) {
             sub_0a7f5a0(self);
             return;
