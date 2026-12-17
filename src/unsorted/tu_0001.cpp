@@ -475,7 +475,7 @@ void sub_0acf4f0();
 static NdGameObject* object1(void* ref)
 {
     auto& h=field<Unk_ProcessHandle>(ref,0xa0);
-    return (NdGameObject*)sub_07dc010((const Process*)Unk_ProcessFromHandleNoMark(h.m_pRec,h.m_id));
+    return (NdGameObject*)sub_07dc010((const Process*)Unk_ProcessFromHandleNoMark(h));
 }
 
 // @func 0x00007a40

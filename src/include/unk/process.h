@@ -841,6 +841,22 @@ static inline Process* Unk_ProcessFromHandleNoMark(Unk_ProcessHandleRec* pRec, U
     return p;
 }
 
+// Same as above, read through the handle: the id is loaded only after the record test
+// (tu_0001 0x7a40, 0x7b90).  INFERRED helper.
+static inline Process* Unk_ProcessFromHandleNoMark(const Unk_ProcessHandle& h)
+{
+    if (h.m_pRec == NULL || h.m_id == 0)
+        return NULL;
+    Process* p = h.m_pRec->m_pProcess;
+    if (p == NULL || p->field_8c != h.m_id)
+        return NULL;
+    if (g_177157b | g_177157c)
+        CheckProcessAccessConflict(p);
+    if (g_177157d)
+        RecordProcessAccess(p, "", 0, "");
+    return p;
+}
+
 // Handle lookup with neither the access hooks (no CheckProcessAccessConflict /
 // RecordProcessAccess, no read of g_177157b..d) nor the +0x46 mark: only the record, id and
 // process-id tests, as inlined in e.g. nav-character.cpp 0x870436..0x870462.  INFERRED helper.

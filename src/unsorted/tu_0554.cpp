@@ -233,7 +233,7 @@ const void* LookupPointer(uint32_t);
 extern int g_158a9a4[];
 extern const float g_10efbb8, g_10efbbc;
 extern void *vt_014bef48[], *vt_014befc8[], *vt_014beec8[], *vt_014b8fc8[];
-bool sub_06c14d0(void*) __asm__("_ZN17ProcessWeaponBase11sub_06c14d0Ev");
+bool sub_06c14d0(void*, bool = false) __asm__("_ZN17ProcessWeaponBase11sub_06c14d0Eb");
 class Unk_14bda88;
 class Unk_14bdb10;
 class Unk_0539780;

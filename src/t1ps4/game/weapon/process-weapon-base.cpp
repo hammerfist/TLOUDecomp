@@ -1060,7 +1060,7 @@ bool sub_06c1450(U32 id)
 }
 
 // @func 0x006c14d0
-bool ProcessWeaponBase::sub_06c14d0()
+bool ProcessWeaponBase::sub_06c14d0(bool /*unused*/)
 {
     const Unk_WeaponGameplayDef* pDef = GetGameplay(m_weaponId);
     return pDef && pDef->m_10 != NULL;

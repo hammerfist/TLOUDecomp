@@ -739,7 +739,7 @@ public:
     const I32* sub_06c1130();                            // its +0x18
     const Unk_WeaponBreakInfo* sub_06c1170();            // its +0x30
     bool  sub_06c1390();                                 // gameplay +0x08 set, +0x00 not
-    bool  sub_06c14d0();                                 // gameplay +0x10 set
+    bool  sub_06c14d0(bool unused = false);              // gameplay +0x10 set; every caller zeroes esi, the callee never reads it
     bool  sub_06c1630();                                 // definition +0x78 or gameplay +0x10 set
     bool  sub_06c16e0();                                 // firearm +0x94
     bool  sub_06c1a20();                                 // aims through the player's camera

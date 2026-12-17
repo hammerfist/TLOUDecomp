@@ -1742,7 +1742,7 @@ void sub_003c7e0(Unk_NetAttack*);
 void sub_0438130(Unk_NetPlayerTracker*, const void*, U32, I32);
 bool sub_06c1390(void*) __asm__("_ZN17ProcessWeaponBase11sub_06c1390Ev");
 bool sub_06c13d0(void*);
-bool sub_06c14d0(void*) __asm__("_ZN17ProcessWeaponBase11sub_06c14d0Ev");
+bool sub_06c14d0(void*, bool = false) __asm__("_ZN17ProcessWeaponBase11sub_06c14d0Eb");
 const void* LookupPointer(uint32_t);
 
 static inline void message588(Process* receiver, uint32_t id)

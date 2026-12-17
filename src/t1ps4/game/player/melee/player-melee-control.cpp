@@ -1177,7 +1177,7 @@ extern const uintptr_t vt_14b9008[];
 extern U8 g_15d5d40[];
 bool sub_06c1390(void*) __asm__("_ZN17ProcessWeaponBase11sub_06c1390Ev");
 bool sub_06c13d0(void*);
-bool sub_06c14d0(void*) __asm__("_ZN17ProcessWeaponBase11sub_06c14d0Ev");
+bool sub_06c14d0(void*, bool = false) __asm__("_ZN17ProcessWeaponBase11sub_06c14d0Eb");
 void sub_04db5d0(Character*);
 void sub_04b0b80(Character*);
 void sub_0498530(void*, U32, float, float, const BoundFrame*, int);
