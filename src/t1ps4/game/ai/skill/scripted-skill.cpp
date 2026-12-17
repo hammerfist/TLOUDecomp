@@ -198,7 +198,7 @@ static void sendCommand(Unk_Npc* n,U32 id) {
     sub_0777390(&g_1642b90,id,&actor,&empty,&empty,&empty);
 }
 template<class T> static void lookMode(Unk_Npc* n) {
-    T mode;
+    T mode = T();
     sub_00ac0f0(chr(n),"",0,"",&mode,0,-1.f);
 }
 static Locator toLocal(const Locator* parent,const Locator& target) {

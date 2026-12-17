@@ -1277,7 +1277,12 @@ void Character::vf_10(I64 delta, uintptr_t lo, uintptr_t hi)
     RELOC(field_3e8);
     RELOC(field_470);
     if (Unk_HandleList* l = field_488) {
-        RELOC(l->m_data);
+        // Q14: stored through a pointer reference (not the uintptr_t RELOC), so the store may
+        // alias field_488 and the original reloads it afterwards.
+        Unk_ProcessHandle*& data = l->m_data;
+        uintptr_t v = (uintptr_t)data;
+        if (v < hi && v >= lo && v)
+            data = (Unk_ProcessHandle*)(v + delta);
     }
     RELOC(field_488);
     if (field_498) {

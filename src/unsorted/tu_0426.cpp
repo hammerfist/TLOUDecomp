@@ -31,7 +31,7 @@ void sub_0400a40(void* obj)
 void sub_0400a50(void* obj,I32 index,I32 enabled,I32)
 {
     auto* p=(Overlay*)obj;
-    auto& c=p->channel[index];
+    auto& c=p->channel[(U32)index];   // zero-extended index [V mov eax,esi]; INFERRED: unsigned in the original
     if (c.on!=(U8)enabled) {
         if ((U8)enabled) {
             p->timer=0;

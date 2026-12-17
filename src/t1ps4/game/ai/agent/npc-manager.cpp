@@ -1529,8 +1529,7 @@ void GatherPostAnalyzers(Unk_NpcManager* m)
     auto& count = mgrAt<U32>(m,0x508);
     for (U32 i=0; i<count; ++i) {
         auto result = mgrAt<void*>(m,0x488+i*8);
-        auto& h = mgrAt<Unk_ProcessHandle>(result,8);
-        auto n = sub_0095ba0(Unk_ProcessFromHandle(h.m_pRec,h.m_id));
+        auto n = sub_0095ba0(Unk_ProcessFromHandle(mgrAt<Unk_ProcessHandle>(result,8)));
         if (n && !mgrCall<bool>(n,0x6c0))
             sub_00c2820(n,mgrAt<void*>(mgrAt<void*>(result,0),0x18),mgrAt<U32>(result,0x18));
     }

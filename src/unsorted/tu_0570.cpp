@@ -152,7 +152,11 @@ bool sub_05945b0(Probe*, Ctrl* c, const Vec& start, const Vec& end, const Vec& d
 }
 
 // @func 0x00594cf0
-bool sub_0594cf0(Probe*, Ctrl* c) { return !(at<float>(c->m_pOwner, 0x1e94) > 0.0f); }
+// The value is splatted (vbroadcastss) and compared as a vector lane: a vector-scalar compare.
+bool sub_0594cf0(Probe*, Ctrl* c)
+{
+    return !_mm_ucomigt_ss(_mm_set1_ps(at<float>(c->m_pOwner, 0x1e94)), _mm_setzero_ps());
+}
 // @func 0x00594d10
 bool sub_0594d10(Probe*) { return true; }
 

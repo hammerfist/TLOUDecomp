@@ -1007,10 +1007,7 @@ void sub_0b82460(uint64_t* pData)
     Unk_PartRenderRecord* p = (Unk_PartRenderRecord*)pData;
     SetDeleteContext(0x2f);
     if (p) {
-        Unk_AllocContext ctx = { 0x2f };
-        PushAllocator(&ctx, "", 0, "");
-        ReleaseRecordMesh(p);
-        PopAllocator();
+        sub_0b824f0(pData);
         operator delete(p);
     }
 }

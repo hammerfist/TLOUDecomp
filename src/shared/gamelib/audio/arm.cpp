@@ -741,20 +741,24 @@ void sub_0719f60(Arm725* m,Sound725* p,float gain,float duration) {
 // @func 0x00719fb0
 void sub_0719fb0(Arm725* m,Sound725* p) {
     if (!ready725(m)) return;
-    if (p->state==1) p->flags|=4;
-    else if (p->state==2) {
+    switch (p->state) {
+    case 1: p->flags|=4; break;
+    case 2:
         if (p->voice) sub_0d113f0(p->voice);
         p->state=3;
+        break;
     }
 }
 
 // @func 0x00719ff0
 void sub_0719ff0(Arm725* m,Sound725* p) {
     if (!ready725(m)) return;
-    if (p->state==1) p->flags&=~4ull;
-    else if (p->state==3) {
+    switch (p->state) {
+    case 1: p->flags&=~4ull; break;
+    case 3:
         if (p->voice) sub_0d11350(p->voice);
         p->state=2;
+        break;
     }
 }
 
@@ -1311,6 +1315,7 @@ void sub_07070b0() {
 I32 sub_0707100(I32* op,I32* fh,const char* name) {
     if (!op || !fh) return 22;
     char path[1024];
+    path[0]=0;
     I32 code=sub_0707190(&g_1622210,path,sizeof(path),name,1,"",nullptr);
     return code>0 ? code : fs725()->OpenAsync(path,fh,op,0,0);
 }

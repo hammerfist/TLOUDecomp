@@ -317,7 +317,8 @@ void sub_0792f20(Unk_LoadRegistry* r)
     r->m_actors.m_size = 0;
     r->m_actors.m_allocSize = 0;
     r->m_actors.m_pData = NULL;
-    Unk_SpinLockRelease(&r->m_lock.m_word);
+    // Lock constructor: the word is cleared with xchg, without the release fence.
+    __sync_lock_test_and_set(&r->m_lock.m_word, (int64_t)0);
     r->m_lock.field_10 = 0;
     r->field_46 = 0;
     r->field_44 = 0;

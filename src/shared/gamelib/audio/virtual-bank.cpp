@@ -832,7 +832,7 @@ I32 sub_0730e10(BankManager729* m,U64* ticket,const char* name) {
 
 // @func 0x007355d0
 U64 sub_07355d0(const char* name) {
-    U64 ticket=0;
+    U64 ticket;
     sub_0730e10(&g_162c0a0,&ticket,name);
     return ticket;
 }

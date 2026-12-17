@@ -337,7 +337,13 @@ void* sub_05e3250(void* p)
 const void* sub_05e3330() { return &g_15f8aa8; }
 
 // @func 0x005e3340
-void* sub_05e3340(void* p) { return sub_05e3250(p); }
+void* sub_05e3340(void* p)
+{
+    void* result = nullptr;
+    if (p && Unk_TypeRecordIsA(at<void*>(p, 8), &g_15f8aa8))
+        result = p;
+    return result;
+}
 
 // @func 0x005e3380
 void sub_05e3380(Process* p)

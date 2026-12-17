@@ -174,13 +174,19 @@ static inline StringId32 Unk_HandPointId(CarryObject* p)
 // @func 0x002c1ad0
 CarryObject* sub_02c1ad0(Process* p)
 {
-    return Unk_ToCarryObject(p);
+    CarryObject* pResult = NULL;
+    if (p != NULL && Unk_TypeRecordIsA(p->field_38, g_158b818))
+        pResult = (CarryObject*)p;
+    return pResult;
 }
 
 // @func 0x002c1b10
 const CarryObject* sub_02c1b10(const Process* p)
 {
-    return Unk_ToCarryObject(p);
+    const CarryObject* pResult = NULL;
+    if (p != NULL && Unk_TypeRecordIsA(p->field_38, g_158b818))
+        pResult = (const CarryObject*)p;
+    return pResult;
 }
 
 // @func 0x002c1b50

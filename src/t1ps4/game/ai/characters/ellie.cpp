@@ -36,7 +36,13 @@ Unk_Npc* sub_013a870(Process* p)
 }
 
 // @func 0x0013a8b0
-const Unk_Npc* sub_013a8b0(const Process* p) {return sub_013a870((Process*)p);}
+const Unk_Npc* sub_013a8b0(const Process* p)
+{
+    const Unk_Npc* result=nullptr;
+    if (p && Unk_TypeRecordIsA(p->field_38,&g_1579d50))
+        result=(const Unk_Npc*)p;
+    return result;
+}
 
 // @func 0x0013a8f0
 void sub_013a8f0(Unk_Npc* n)

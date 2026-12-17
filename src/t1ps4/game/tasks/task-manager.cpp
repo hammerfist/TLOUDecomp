@@ -146,6 +146,9 @@ struct Times631 { I32 game,photo; };
 
 // @func 0x00653f60
 void sub_0653f60(Times631* out) {
+    // The original clears the record (one qword store) before filling it.
+    out->game=0;
+    out->photo=0;
     out->game=at<I32>(g_156a480,0xa0);
     out->photo=at<I32>(g_156a480,0x1c0);
 }

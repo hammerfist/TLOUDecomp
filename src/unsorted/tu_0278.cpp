@@ -292,7 +292,9 @@ void CombatSkill::vf_48(Unk_Npc* n) { stopped=true; }
 // @func 0x0024f320
 void CombatSkill::OnExit(Unk_Npc* n)
 {
-    mode(n,previous);
+    // Q14: the slot is formed before the value is read (controller load first).
+    U32& slot=at<U32>(at<void*>(n,0xf18),0x840);
+    slot=previous;
     sub_00c0e30(chr(n));
     if (auto g=groupOf(n)) {
         g->sub_01e3170(chr(n),7);

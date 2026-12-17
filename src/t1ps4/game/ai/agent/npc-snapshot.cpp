@@ -364,7 +364,10 @@ void sub_00c5e20(Character* self, ProcessSnapshot* pSnapshot)
 // INFERRED: checked downcast ProcessSnapshot* -> NpcSnapshot* (no references in the image).
 NpcSnapshot* sub_00c67a0(ProcessSnapshot* p)
 {
-    return Unk_AsNpcSnapshot(p);
+    NpcSnapshot* pResult = NULL;
+    if (p != NULL && Unk_TypeRecordIsA(p->m_pTypeRecord, &g_156ffc0))
+        pResult = (NpcSnapshot*)p;
+    return pResult;
 }
 
 // @func 0x000c67e0
@@ -403,9 +406,10 @@ const void* sub_00c6a30()
 // INFERRED: const twin of sub_00c67a0 (4 callers in npc-follow.cpp and npc.cpp).
 const NpcSnapshot* sub_00c6a40(const ProcessSnapshot* p)
 {
-    if (p == NULL)
-        return NULL;
-    return Unk_TypeRecordIsA(p->m_pTypeRecord, &g_156ffc0) ? (const NpcSnapshot*)p : NULL;
+    const NpcSnapshot* pResult = NULL;
+    if (p != NULL && Unk_TypeRecordIsA(p->m_pTypeRecord, &g_156ffc0))
+        pResult = (const NpcSnapshot*)p;
+    return pResult;
 }
 
 // @func 0x000c6a80 sym=_ZN11NpcSnapshotC2EP7Processj

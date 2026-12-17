@@ -153,7 +153,9 @@ Unk_Bitmap2d128Row sub_0bf8860(const Unk_Bitmap2d128 *b, uint32_t row)
 // Stores grid row `row`.  No bounds check.
 void sub_0bf8870(Unk_Bitmap2d128 *b, uint32_t row, const Unk_Bitmap2d128Row *src)
 {
-    b->words[row * 2] = src->w[0];
+    // Q14: the first slot address is formed before the word is loaded (register order).
+    uint64_t *dst = &b->words[row * 2];
+    dst[0] = src->w[0];
     b->words[row * 2 + 1] = src->w[1];
 }
 

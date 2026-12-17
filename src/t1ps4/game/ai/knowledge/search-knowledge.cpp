@@ -592,8 +592,7 @@ bool sub_022aa40(Unk_SearchKnowledge* sk,Character*,Unk_ActionPack* pack,float s
 bool sub_022ab60(void* record,Character* npc)
 {
     for(U32 i=0;i<SK_AT(U32,record,0);++i) {
-        auto& h=SK_AT(Unk_ProcessHandle,record,0xd0+16*i);
-        if(Unk_ProcessFromHandle(h.m_pRec,h.m_id)==npc) return !SK_AT(U8,record,4+i);
+        if(Unk_ProcessFromHandle(SK_AT(Unk_ProcessHandle,record,0xd0+16*i))==npc) return !SK_AT(U8,record,4+i);
     }
     return false;
 }

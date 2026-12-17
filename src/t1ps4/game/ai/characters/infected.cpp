@@ -812,18 +812,20 @@ static void* Infected_Factory(void* a, void* b)
 // copy is the const overload.
 Character* sub_0139a00(Process* pProcess)
 {
-    if (pProcess == NULL)
-        return NULL;
-    return Unk_TypeRecordIsA(pProcess->field_38, &g_15790d0) ? (Character*)pProcess : NULL;
+    Character* pResult = NULL;
+    if (pProcess != NULL && Unk_TypeRecordIsA(pProcess->field_38, &g_15790d0))
+        pResult = (Character*)pProcess;
+    return pResult;
 }
 
 // @func 0x00139a40
 // Second copy of the downcast (caller 0x1b6c70).
 const Character* sub_0139a40(const Process* pProcess)
 {
-    if (pProcess == NULL)
-        return NULL;
-    return Unk_TypeRecordIsA(pProcess->field_38, &g_15790d0) ? (const Character*)pProcess : NULL;
+    const Character* pResult = NULL;
+    if (pProcess != NULL && Unk_TypeRecordIsA(pProcess->field_38, &g_15790d0))
+        pResult = (const Character*)pProcess;
+    return pResult;
 }
 
 // @func 0x00139a80

@@ -213,8 +213,10 @@ Unk_PushState::~Unk_PushState() {}
 // @func 0x004c7100
 void Unk_PushState::OnEvent(Unk_Event* event)
 {
-    if (at<U32>(event,0)==0x6a2005f0)
+    if (at<U32>(event,0)==0x6a2005f0) {
         signalled = true;
+        return;
+    }
     Unk_PlayerStateBase::OnEvent(event);
 }
 // @func 0x004c7340

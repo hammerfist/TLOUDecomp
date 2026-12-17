@@ -104,7 +104,8 @@ bool sub_066eed0(void* p,V* out) {
     else {
         auto e=target(npc(p));
         if (!e) return false;
-        *out=sub_020b6c0(e,sub_020cc60(e));
+        auto pos=sub_020cc60(e);
+        *out=sub_020b6c0(e,pos);
     }
     return true;
 }

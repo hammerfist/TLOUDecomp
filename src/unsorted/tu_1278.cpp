@@ -30,8 +30,8 @@ void sub_0ae52b0(int32_t* p)
 {
     p[0] = 5;
     p[3] = 0;
-    p[1] = 0;
-    p[2] = 0;
+    // Q14: the middle two words are cleared as one 8-byte block (a single qword store at +4).
+    __builtin_memset(&p[1], 0, 8);
 }
 
 // The post-processing pass mask of modes 1..6 [V rodata 0x1171350].

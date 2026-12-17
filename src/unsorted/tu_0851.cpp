@@ -354,7 +354,7 @@ void NdTaskManager::Fail::OnEvent(Unk_Event* event)
     float amount = sub_0bc8b20(0);
     if (event->m_message != 0x17ee2ac8)
         invoke(p, 0x78, event);
-    else if (!(amount > 0.f))
+    else if (amount <= 0.f)
         setDelays(p, event);
 }
 

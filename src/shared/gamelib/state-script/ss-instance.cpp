@@ -2181,6 +2181,15 @@ I32 SsProcess::vf_60(Unk_ProcessSpawnInfo* pInfo)
     return rc;
 }
 
+// File-local: the default name that vf_68 passes by address sits in an 8-byte stack slot
+// (rbp-0x30, with rbp-0x2c unused), so it is an 8-byte object; only its first dword is set.
+// UNRESOLVED: the type of that object and its second dword (never touched here).
+struct SsProcess_NameArg
+{
+    StringId32 m_default;
+    U32        m_unk04;
+};
+
 // @func 0x007699b0
 // Init: SsInstance Init (0x763720) with the watch array from spawn info +0x28; on
 // success the process update kind (0x200000) and options bit 7 -> 0x800000, then
@@ -2200,12 +2209,14 @@ I32 SsProcess::vf_68(Unk_ProcessSpawnInfo* pInfo)
             if (s->m_pOptions)
                 b = (Unk_SsScript(&m_inst)->m_pOptions->m_flags >> 7) & 1;
         }
-        m_flags = (m_flags & 0xff5fffff) + 0x200000 + ((U32)b << 23);
+        // Q14: operand order gives the original lea [flags + bit + 0x200000].
+        m_flags = ((U32)b << 23) + (m_flags & 0xff5fffff) + 0x200000;
     }
     if (rc == 0xcf60004) {
-        StringId32 def = *(const StringId32*)(info + 0x3c);
+        SsProcess_NameArg def;
+        def.m_default = *(const StringId32*)(info + 0x3c);
         typedef StringId32 (*Fn)(Unk_ProcessSpawnInfo*, StringId32, const StringId32*);
-        (*(Fn*)(*(U8**)pInfo + 0x20))(pInfo, 0x45c51f9f, &def);   // name for the message (DevKitOnly)
+        (*(Fn*)(*(U8**)pInfo + 0x20))(pInfo, 0x45c51f9f, &def.m_default);   // name for the message (DevKitOnly)
         sub_0a7f2f0(this, "state script \"%s\" missing/error", "");
         return 0xcf60007;
     }

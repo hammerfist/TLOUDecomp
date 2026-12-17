@@ -61,7 +61,8 @@ static inline void Unk_CopyErrorMessage(char* dst, const char* src)
 
 static inline void Unk_SetFlag40000(Process* p, bool on)
 {
-    p->m_flags = (p->m_flags & 0xfffbffff) | ((U32)on << 18);
+    // Q14: the shifted bit is the left operand of the or (register order of the original).
+    p->m_flags = ((U32)on << 18) | (p->m_flags & 0xfffbffff);
 }
 
 class ProcessError : public Process

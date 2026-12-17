@@ -2276,7 +2276,8 @@ const char* sub_079ea40(U32 state)
 // Static initialiser of the node pool lock g_16442f0 (pointer slot 0x1554f30).
 void sub_079ea60()
 {
-    Unk_SpinLockRelease(&g_16442f0.m_word);
+    // Lock constructor: the word is cleared with xchg, without the release fence.
+    __sync_lock_test_and_set(&g_16442f0.m_word, (int64_t)0);
     g_16442f0.field_10 = 0;
 }
 

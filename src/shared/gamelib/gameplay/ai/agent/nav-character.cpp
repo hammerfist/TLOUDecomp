@@ -2115,7 +2115,7 @@ void sub_086f1b0(Character* p)
 // @func 0x00086f5f0
 Process* sub_086f5f0(Unk_NavCharacter* p)
 {
-    return Unk_ProcessFromHandle(field<Unk_ProcessHandleRec*>(p, 0x760), field<U32>(p, 0x768));
+    return Unk_ProcessFromHandle(field<Unk_ProcessHandle>(p, 0x760));
 }
 
 // @func 0x00086f680
@@ -2627,11 +2627,10 @@ void sub_0871c30(Unk_NavCharacter* p, Process* rope)
 // @func 0x000871cf0
 void sub_0871cf0(Unk_NavCharacter* p)
 {
-    if (auto* old = sub_086f5f0(p)) {
+    if (auto* old = sub_086f5f0(p))
         sub_07ccbe0(reinterpret_cast<ProcessPhysRope*>(old));
-        field<void*>(p, 0x760) = nullptr;
-        field<U32>(p, 0x768) = 0;
-    }
+    field<void*>(p, 0x760) = nullptr;
+    field<U32>(p, 0x768) = 0;
 }
 
 // @func 0x000871d90

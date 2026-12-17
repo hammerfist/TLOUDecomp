@@ -448,10 +448,16 @@ static inline Unk_0819fe0* Unk_JointOverrides(Process* pObj)
 // Declarations first needed by part 3 of the natives.
 // ---------------------------------------------------------------------------
 
-static inline void* Unk_ScriptTempAlloc(uint64_t size)
+// The context (0xb) is a temporary of the caller (a default argument), so it takes its place
+// among the caller's own locals in the frame instead of ahead of them as an inlined local would.
+static inline Unk_AllocContext Unk_ScriptAllocContext()
 {
     Unk_AllocContext ctx;
     ctx.field_00 = 0xb;
+    return ctx;
+}
+static inline void* Unk_ScriptTempAlloc(uint64_t size, const Unk_AllocContext& ctx = Unk_ScriptAllocContext())
+{
     return sub_0c81270(size, &ctx, 0x10);
 }
 static inline BoundFrame* Unk_DefaultFrame() { return (BoundFrame*)g_1647cb0; }
@@ -1000,6 +1006,21 @@ static Unk_ScriptValue sub_0813840(int argc, Unk_ScriptValue* argv, const void* 
 }
 
 // $script::override-fov
+// File-local stack objects with 8-byte slots (rbp-0x50 rather than rbp-0x4c), of which only the
+// first dword is used.  UNRESOLVED: their types and second dwords (never touched here).
+// Nsf_SettingArg: the fifth argument of the setting overrides sub_0bca420 / sub_0bca690.
+// Nsf_IdSlot: a level id remapped in place by g_1644c70->vf_30.
+struct Nsf_SettingArg
+{
+    int m_value;
+    int m_unk04;
+};
+struct Nsf_IdSlot
+{
+    StringId32 m_id;
+    U32        m_unk04;
+};
+
 // @func 0x008138f0
 // Stores the fov (default 75) directly; the override registered for this frame
 // is the blend field +0x3c, set to 1.
@@ -1012,8 +1033,9 @@ static Unk_ScriptValue sub_08138f0(int argc, Unk_ScriptValue* argv, const void* 
     float def = 0.0f;
     sub_0bcbaa0(pBlend, &def);
     float one = 1.0f;
-    int arg = 0;
-    sub_0bca690(0x4d95edb1, pBlend, &one, 100, &arg, 1.0f);
+    Nsf_SettingArg arg;
+    arg.m_value = 0;
+    sub_0bca690(0x4d95edb1, pBlend, &one, 100, &arg.m_value, 1.0f);
     return Unk_SV(0);
 }
 
@@ -1173,8 +1195,9 @@ static Unk_ScriptValue sub_0813fe0(int argc, Unk_ScriptValue* argv, const void* 
     float dist = it.NextFloat(0.0f, g_1520714);
     float def = 0.0f;
     sub_0bcbaa0((float*)(Unk_GameIfaceRaw() + 0x2ea4), &def);
-    int arg = 0;
-    sub_0bca690(0xbe56006c, (float*)(Unk_GameIfaceRaw() + 0x2ea4), &dist, 100, &arg, 1.0f);
+    Nsf_SettingArg arg;
+    arg.m_value = 0;
+    sub_0bca690(0xbe56006c, (float*)(Unk_GameIfaceRaw() + 0x2ea4), &dist, 100, &arg.m_value, 1.0f);
     return Unk_SV(0);
 }
 
@@ -1973,12 +1996,15 @@ static Unk_ScriptValue sub_0816520(int argc, Unk_ScriptValue* argv, const void* 
         float fdef1 = 0.0f;
         sub_0bcbaa0((float*)(Unk_GameIfaceRaw() + 0x31c0), &fdef1);
         bool on = true;
-        int arg0 = 0;
-        sub_0bca420(0x1465dfc1, (bool*)(Unk_GameIfaceRaw() + 0x31b9), &on, 0xa0, &arg0, 1.0f);
-        int arg1 = 0;
-        sub_0bca690(0x1465dfc1, (float*)(Unk_GameIfaceRaw() + 0x31bc), &a, 0xa0, &arg1, 1.0f);
-        int arg2 = 0;
-        sub_0bca690(0x1465dfc1, (float*)(Unk_GameIfaceRaw() + 0x31c0), &b, 0xa0, &arg2, 1.0f);
+        Nsf_SettingArg arg0;
+        arg0.m_value = 0;
+        sub_0bca420(0x1465dfc1, (bool*)(Unk_GameIfaceRaw() + 0x31b9), &on, 0xa0, &arg0.m_value, 1.0f);
+        Nsf_SettingArg arg1;
+        arg1.m_value = 0;
+        sub_0bca690(0x1465dfc1, (float*)(Unk_GameIfaceRaw() + 0x31bc), &a, 0xa0, &arg1.m_value, 1.0f);
+        Nsf_SettingArg arg2;
+        arg2.m_value = 0;
+        sub_0bca690(0x1465dfc1, (float*)(Unk_GameIfaceRaw() + 0x31c0), &b, 0xa0, &arg2.m_value, 1.0f);
     }
     return Unk_SV(0);
 }
@@ -2017,12 +2043,13 @@ Unk_ScriptValue sub_08167c0(int argc, Unk_ScriptValue* argv, const void* self)
     if (argc != 0) {
         U32 i = 0;
         do {
-            StringId32 id = it.NextStringId(g_1520710, g_1647b98);
+            Nsf_IdSlot id;
+            id.m_id = it.NextStringId(g_1520710, g_1647b98);
             if (g_1644c70) {
                 U64 arg = 0;
-                g_1644c70->vf_30(&id, &arg);
+                g_1644c70->vf_30(&id.m_id, &arg);
             }
-            void* pLevel = sub_079f680(g_1524a70.field_48, id);
+            void* pLevel = sub_079f680(g_1524a70.field_48, id.m_id);
             if (!pLevel || !sub_079a090(pLevel))
                 return Unk_SV(0);
             i++;
@@ -2416,12 +2443,13 @@ static Unk_ScriptValue sub_0817430(int argc, Unk_ScriptValue* argv, const void* 
 static Unk_ScriptValue sub_0817660(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
-    StringId32 id = it.NextStringId(g_1520710, g_1647b98);
+    Nsf_IdSlot id;
+    id.m_id = it.NextStringId(g_1520710, g_1647b98);
     if (g_1644c70) {
         U64 arg = 0;
-        g_1644c70->vf_30(&id, &arg);
+        g_1644c70->vf_30(&id.m_id, &arg);
     }
-    return Unk_SV(sub_07a0370(g_1524a70.field_48, id));
+    return Unk_SV(sub_07a0370(g_1524a70.field_48, id.m_id));
 }
 
 // $script::is-level-fully-spawned?
@@ -2429,12 +2457,13 @@ static Unk_ScriptValue sub_0817660(int argc, Unk_ScriptValue* argv, const void* 
 static Unk_ScriptValue sub_0817700(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
-    StringId32 id = it.NextStringId(g_1520710, g_1647b98);
+    Nsf_IdSlot id;
+    id.m_id = it.NextStringId(g_1520710, g_1647b98);
     if (g_1644c70) {
         U64 arg = 0;
-        g_1644c70->vf_30(&id, &arg);
+        g_1644c70->vf_30(&id.m_id, &arg);
     }
-    return Unk_SV(sub_07a03b0(g_1524a70.field_48, id));
+    return Unk_SV(sub_07a03b0(g_1524a70.field_48, id.m_id));
 }
 
 // $script::entity-info->string
@@ -3684,7 +3713,11 @@ static Unk_ScriptValue sub_081c870(int argc, Unk_ScriptValue* argv, const void* 
     Process* pObj = (Process*)it.sub_0812720(g_1520710, g_1520714);
     void* pResult = g_1647cb0;
     if (pObj && pObj->vf_138()) {
-        void* pMem = Unk_ScriptAlloc(0x60);
+        // The context is a local of this function (rbp-0x48, below the iterator), not the
+        // inlined Unk_ScriptAlloc's.
+        Unk_AllocContext ctx;
+        ctx.field_00 = 0xb;
+        void* pMem = sub_0c81270(0x60, &ctx, 0x10);
         pResult = new (pMem) BoundFrame(sub_0796fb0((const EntitySpawner*)pObj->vf_138()));
     }
     return Unk_SVPtr(pResult);
@@ -3972,6 +4005,15 @@ static Unk_ScriptValue sub_081d770(int argc, Unk_ScriptValue* argv, const void* 
 }
 
 // $script::has-attach-point?
+// File-local: the attach-point index out-parameter sits in an 8-byte stack slot (rbp-0x58,
+// not rbp-0x51), so it is an 8-byte object whose first byte is the index.
+// UNRESOLVED: the type of that object and its other bytes (never touched here).
+struct Nsf_AttachIndexSlot
+{
+    U8 m_index;
+    U8 m_unk01[7];
+};
+
 // @func 0x0081d830
 static Unk_ScriptValue sub_081d830(int argc, Unk_ScriptValue* argv, const void* self)
 {
@@ -3981,8 +4023,9 @@ static Unk_ScriptValue sub_081d830(int argc, Unk_ScriptValue* argv, const void* 
     Unk_ScriptValue sv = Unk_SV(false);
     if (pObj) {
         if (void* pAttach = sub_07e05f0(pObj)) {
-            U8 index = 0xff;   // INFERRED: attach-point index out
-            sv = Unk_SV(sub_0a053b0(pAttach, &index, id));
+            Nsf_AttachIndexSlot index;   // INFERRED: attach-point index out
+            index.m_index = 0xff;
+            sv = Unk_SV(sub_0a053b0(pAttach, &index.m_index, id));
         }
     }
     return sv;

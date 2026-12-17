@@ -853,16 +853,26 @@ void sub_0b31100(Unk_GfxContext* pCtx, void* pBuffer, void* p)
     sub_0b2ee70(pCtx, sub_0b43d40((const uint64_t*)&h), p, n);
 }
 
+// File-local: the Gnm register words built through the sub_0df5xxx helpers sit in 8-byte stack
+// slots (rbp-0x18 with rbp-0x14 unused, rbp-0x20 for a second one), so each is an 8-byte object
+// whose first dword is the register value.
+// UNRESOLVED: the type of that object and its second dword (never touched here).
+struct Ndgi_RegSlot
+{
+    uint32_t m_reg;
+    uint32_t m_unk04;
+};
+
 // @func 0x00b311e0
 void sub_0b311e0(Unk_GfxContext* pCtx, bool keep)
 {
-    uint32_t reg;
-    sub_0df5330(&reg);
+    Ndgi_RegSlot reg;
+    sub_0df5330(&reg.m_reg);
     if (!keep) {
-        sub_0df5390(&reg, 1);
-        sub_0df5380(&reg, 1);
+        sub_0df5390(&reg.m_reg, 1);
+        sub_0df5380(&reg.m_reg, 1);
     }
-    sub_0dfc270(Gnmx(pCtx), reg);
+    sub_0dfc270(Gnmx(pCtx), reg.m_reg);
 }
 
 // @func 0x00b31230
@@ -870,11 +880,11 @@ void sub_0b311e0(Unk_GfxContext* pCtx, bool keep)
 void sub_0b31230(Unk_GfxContext* pCtx, void* const*)
 {
     sub_0dfbb30(Gnmx(pCtx), 0x2c);
-    uint32_t reg;
-    sub_0df5330(&reg);
-    sub_0df5390(&reg, 1);
-    sub_0df5380(&reg, 1);
-    sub_0dfc270(Gnmx(pCtx), reg);
+    Ndgi_RegSlot reg;
+    sub_0df5330(&reg.m_reg);
+    sub_0df5390(&reg.m_reg, 1);
+    sub_0df5380(&reg.m_reg, 1);
+    sub_0dfc270(Gnmx(pCtx), reg.m_reg);
     sub_0df9f70(Gnmx(pCtx), 0, 0xcc);
 }
 
@@ -882,17 +892,17 @@ void sub_0b31230(Unk_GfxContext* pCtx, void* const*)
 void sub_0b313d0(Unk_GfxContext* pCtx)
 {
     sub_0dfbb30(Gnmx(pCtx), 0x2e);
-    uint32_t blend;
-    sub_0df5090(&blend);
-    sub_0df50a0(&blend, false);
-    sub_0df9e90(Gnmx(pCtx), 0, blend);
+    Ndgi_RegSlot blend;
+    sub_0df5090(&blend.m_reg);
+    sub_0df50a0(&blend.m_reg, false);
+    sub_0df9e90(Gnmx(pCtx), 0, blend.m_reg);
     sub_0df9e50(Gnmx(pCtx), 0xf);
     sub_0df9f70(Gnmx(pCtx), 5, 0xcc);
-    uint32_t depth;
-    sub_0df58a0(&depth);
-    sub_0df58b0(&depth, false, 7);
-    sub_0df5910(&depth, true);
-    sub_0df9fa0(Gnmx(pCtx), depth);
+    Ndgi_RegSlot depth;
+    sub_0df58a0(&depth.m_reg);
+    sub_0df58b0(&depth.m_reg, false, 7);
+    sub_0df5910(&depth.m_reg, true);
+    sub_0df9fa0(Gnmx(pCtx), depth.m_reg);
 }
 
 // @func 0x00b31740
@@ -993,10 +1003,10 @@ void sub_0b32a80(Unk_GfxContext* pCtx, void* p)
 void sub_0b32b00(Unk_GfxContext* pCtx, bool enable)
 {
     sub_0dfd270(Gnmx(pCtx), 0, 0);
-    uint32_t reg;
-    sub_0df66a0(&reg);
-    sub_0df66b0(&reg, enable);
-    sub_0dfd210(Gnmx(pCtx), reg);
+    Ndgi_RegSlot reg;
+    sub_0df66a0(&reg.m_reg);
+    sub_0df66b0(&reg.m_reg, enable);
+    sub_0dfd210(Gnmx(pCtx), reg.m_reg);
 }
 
 // @func 0x00b32c90
@@ -1605,6 +1615,8 @@ void sub_0b30060(Unk_GfxContext* pCtx, float x, float y, float w, float h, float
     sub_0dfc150(Gnmx(pCtx), l, t, r, b, 0);
 }
 
+static inline uint32_t DepthPitchBytes(const uint32_t* t);   // defined below
+
 // @func 0x00b312a0
 // Wait for the GPU, reset the depth-render control, then flush the depth target's memory range.
 // The second argument is read as a pointer to the depth-target handle.
@@ -1615,14 +1627,12 @@ void sub_0b312a0(Unk_GfxContext* pCtx, void* const* ppDepth)
     sub_0dfc9a0(Gnmx(pCtx), 4, 0, label, 1, 1, 0, 0);
     sub_0dfcaf0(Gnmx(pCtx), label, 0xffffffff, 3, 1);
     sub_0df9f70(Gnmx(pCtx), 1, 0xcc);
-    uint32_t reg;
-    sub_0df5330(&reg);
-    sub_0dfc270(Gnmx(pCtx), reg);
+    Ndgi_RegSlot reg;
+    sub_0df5330(&reg.m_reg);
+    sub_0dfc270(Gnmx(pCtx), reg.m_reg);
     const uint32_t addr = sub_0de11a0(*ppDepth);
     const uint32_t* t = (const uint32_t*)*ppDepth;
-    uint32_t fmt = sub_0ddf410(t[0] & 3);
-    const uint32_t bpp = sub_0ddf5d0(&fmt);
-    const uint32_t pitch = ((((t[7] << 6) & 0xfffffc0) + 0x40) * bpp) << ((t[0] >> 2) & 3);
+    const uint32_t pitch = DepthPitchBytes(t);
     const uint32_t* t2 = (const uint32_t*)*ppDepth;
     const uint32_t size = ((((t2[8] >> 13) & 0x7ff) + 1) * pitch) >> 8;
     sub_0dfbb60(Gnmx(pCtx), addr, size, 0x4000, 0x38, 0x4000000, 1);
@@ -1766,18 +1776,19 @@ void sub_0b32b60(Unk_GfxContext* pCtx, uint32_t flip)
     sub_0df5fb0(locations, 3, 1, d, 0);
     sub_0dfc600(Gnmx(pCtx), locations);
     sub_0dfc5d0(Gnmx(pCtx), 1, 4);
-    uint32_t reg;
-    sub_0df5b40(&reg);
-    sub_0df5b60(&reg, 1);
-    sub_0dfa000(Gnmx(pCtx), reg);
+    Ndgi_RegSlot reg;
+    sub_0df5b40(&reg.m_reg);
+    sub_0df5b60(&reg.m_reg, 1);
+    sub_0dfa000(Gnmx(pCtx), reg.m_reg);
 }
 
 // Byte size of a depth target's Z surface (pitch from +0x1c, tiling shift from bits 2..3 of +0x00,
 // rows from bits 13..23 of +0x20), as the flushes of 0xb30a70 / 0xb312a0 / 0xb314a0 compute it.
 static inline uint32_t DepthPitchBytes(const uint32_t* t)
 {
-    uint32_t fmt = sub_0ddf410(t[0] & 3);
-    const uint32_t bpp = sub_0ddf5d0(&fmt);
+    Ndgi_RegSlot fmt;
+    fmt.m_reg = sub_0ddf410(t[0] & 3);
+    const uint32_t bpp = sub_0ddf5d0(&fmt.m_reg);
     return ((((t[7] << 6) & 0xfffffc0) + 0x40) * bpp) << ((t[0] >> 2) & 3);
 }
 

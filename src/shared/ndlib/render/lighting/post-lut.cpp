@@ -615,17 +615,28 @@ void sub_0b21230(Unk_LutTableMgr* self, Unk_LutEntry* pEntry)
     }
 }
 
+// File-local: the error out-parameter of the two polls below sits in an 8-byte stack slot
+// (rbp-0x18, with rbp-0x14 unused), so it is an 8-byte object, not a bare int; only its first
+// dword is initialised (mov dword 0) and written by sub_0a495b0.
+// UNRESOLVED: the type of that object and its second dword (never touched here).
+struct Plut_PollErr
+{
+    int m_code;
+    int m_unk04;
+};
+
 // @func 0x00b214d0
 // Opening: when the open finishes, start the read (or mark the entry failed).
 void sub_0b214d0(Unk_LutTableMgr* self, Unk_LutEntry* pEntry)
 {
     (void)self;
-    int err = 0;
-    if (!Plut_Fs()->sub_0a495b0(pEntry->m_openOp, &err, NULL))
+    Plut_PollErr err;
+    err.m_code = 0;
+    if (!Plut_Fs()->sub_0a495b0(pEntry->m_openOp, &err.m_code, NULL))
         return;
     Plut_Fs()->ReleaseOp(pEntry->m_openOp);
     pEntry->m_openOp = 0;
-    if (err <= 0 && pEntry->m_fh == 0) {
+    if (err.m_code <= 0 && pEntry->m_fh == 0) {
         pEntry->m_status = kLutFailed;
         return;
     }
@@ -638,9 +649,10 @@ void sub_0b214d0(Unk_LutTableMgr* self, Unk_LutEntry* pEntry)
 void sub_0b21570(Unk_LutTableMgr* self, Unk_LutEntry* pEntry)
 {
     (void)self;
-    int err = 0;
+    Plut_PollErr err;
+    err.m_code = 0;
     int64_t count = 0;
-    if (!Plut_Fs()->sub_0a495b0(pEntry->m_readOp, &err, &count))
+    if (!Plut_Fs()->sub_0a495b0(pEntry->m_readOp, &err.m_code, &count))
         return;
     pEntry->m_data.m_size = count;
     Plut_Fs()->ReleaseOp(pEntry->m_readOp);

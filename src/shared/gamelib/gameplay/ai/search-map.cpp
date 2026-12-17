@@ -393,15 +393,18 @@ Unk_Vec4 sub_085cb40(const Unk_SearchMap* pMap, const Unk_SearchMapRegionBasicIn
 // @func 0x0085cb90
 int32_t FindNavMeshLevelId(const Unk_SearchMap* pMap, const Unk_NavMesh* pNavMesh)
 {
+    int32_t id = -1;
     if (pNavMesh) {
         for (int32_t i = 0; i < pMap->m_numLevels; i++) {
-            if (sub_085e510(&pMap->m_levels[i], pNavMesh))
-                return i;
+            if (sub_085e510(&pMap->m_levels[i], pNavMesh)) {
+                id = i;
+                break;
+            }
         }
-        return -1;
+    } else {
+        RECON_ASSERT_FAIL("pNavMesh != NULL", SEARCH_MAP_FILE, "FindNavMeshLevelId", "", 0x1d0);
     }
-    RECON_ASSERT_FAIL("pNavMesh != NULL", SEARCH_MAP_FILE, "FindNavMeshLevelId", "", 0x1d0);
-    return -1;
+    return id;
 }
 
 // @func 0x0085cc40

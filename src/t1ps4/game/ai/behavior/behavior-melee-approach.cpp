@@ -407,7 +407,7 @@ void BehaviorMeleeAdvanceSimple::vf_60(Unk_Npc* pNpc)
         return;
 
     if (sub_011abe0(pNpc, NULL, NULL)) {
-        void* pMagnet = sub_05b1b60(Unk_ProcessFromHandle(m_config.m_hTarget.m_pRec, m_config.m_hTarget.m_id));
+        void* pMagnet = sub_05b1b60(Unk_ProcessFromHandle(m_config.m_hTarget));
         if (pMagnet)
             sub_05b2d60(pMagnet, m_config.m_pSettings->m_id, Unk_NpcAsProcess(pNpc));
         sub_010dd90(0x7407ef45);

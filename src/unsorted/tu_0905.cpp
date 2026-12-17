@@ -633,9 +633,9 @@ Process* sub_08a8a80(Unk_ActionPack* base)
     if (!rec || !pack->field_168) return nullptr;
     auto* p = rec->m_pProcess;
     if (!p || p->field_8c != pack->field_168) return nullptr;
-    if (g_177157c | g_177157b) CheckProcessAccessConflict(p);
+    if (g_177157b | g_177157c) CheckProcessAccessConflict(p);
     if (g_177157d) RecordProcessAccess(p,"",0,"");
-    return I32(frame(p) - pack->field_170) <= 74 ? p : nullptr;
+    return I32(frame(p) - pack->field_170) > 74 ? nullptr : p;
 }
 
 // @func 0x0008a8b20

@@ -304,13 +304,19 @@ static inline ProcessWeaponBase* AsWeapon(const void* p)
 // @func 0x006be870
 ProcessWeaponBase* sub_06be870(Process* p)
 {
-    return AsWeapon(p);
+    ProcessWeaponBase* pResult = NULL;
+    if (p != NULL && Unk_TypeRecordIsA(p->field_38, &g_16103b0))
+        pResult = (ProcessWeaponBase*)p;
+    return pResult;
 }
 
 // @func 0x006be8b0
 const ProcessWeaponBase* sub_06be8b0(const Process* p)
 {
-    return AsWeapon(p);
+    const ProcessWeaponBase* pResult = NULL;
+    if (p != NULL && Unk_TypeRecordIsA(p->field_38, &g_16103b0))
+        pResult = (const ProcessWeaponBase*)p;
+    return pResult;
 }
 
 // @func 0x006be8f0
@@ -1691,7 +1697,7 @@ I32 sub_06c3760(Unk_CastJob* pJob)
 {
     if (!sub_0936800(pJob, 0, 0))
         return -1;
-    const U8 surface = (U8)sub_0936970(pJob, 0, 0);
+    const U32 surface = (U8)sub_0936970(pJob, 0, 0);
     const U32 id = StringToStringId(surface <= 0x48 ? g_1519620[surface] : "invalid-data", true);
     const Unk_DcMap* pMap = (const Unk_DcMap*)LookupPointerOrDefault(0xcfea95b3, NULL);
     const I32* pValue = pMap ? (const I32*)sub_0bc4820(pMap, id) : NULL;

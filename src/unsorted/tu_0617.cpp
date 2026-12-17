@@ -940,7 +940,9 @@ uint32_t sub_0624bb0(uint32_t screen, bool b)
         Unk_NetPlayerTracker* pOther = sub_0388fc0(pMe);
         if (pOther == NULL)
             return 0;
-        pPlayer = sub_046ef40(Unk_ProcessFromHandle(pOther->field_08, pOther->field_10));
+        // field_08/field_10 are one Unk_ProcessHandle: the id is loaded after the record test and
+        // each exit materialises its own NULL (the handle form of the lookup).
+        pPlayer = sub_046ef40(Unk_ProcessFromHandle(*reinterpret_cast<const Unk_ProcessHandle*>(&pOther->field_08)));
         if (pPlayer == NULL)
             return 0;
     }

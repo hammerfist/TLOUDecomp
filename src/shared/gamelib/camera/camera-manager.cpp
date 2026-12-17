@@ -62,7 +62,7 @@ inline Pool*& requests(Mgr* m) { return at<Pool*>(m,0x2c0); }
 inline I32 screen(Mgr* m) { return at<I32>(m,0xec); }
 inline Loc& location(Mgr* m) { return at<Loc>(m,0x120); }
 inline Request* current(Mgr* m) { return &at<Request>(m,0x1e0); }
-inline CameraControl* camera(Link* node) { return (CameraControl*)resolve(at<Handle>(node,0x10)); }
+inline CameraControl* camera(Link* node) { return (CameraControl*)Unk_ProcessFromHandle(at<Handle>(node,0x10)); }
 inline Start& start(Request* p) { return at<Start>(p,0x40); }
 inline Blend& blend(Request* p) { return at<Blend>(p,0x1c); }
 inline void detach(Link* p) {
@@ -122,7 +122,7 @@ inline CameraManagerSnapshot* checked(ProcessSnapshot* p) {
     U64 word=at<U64>(at<void*>(p,8),0x20+(bit>>6)*8);
     return word&(1ull<<(bit&63))?(CameraManagerSnapshot*)p:nullptr;
 }
-const char file[]=".\\gamelib/camera/camera-manager.cpp";
+const char file[]="c:/perforce/discbot02/t1ps4final-1.11/shared/src/gamelib/camera/camera-manager.cpp";
 }
 using namespace ManagerInternals;
 void sub_074f0d0(Pool*,I64,uintptr_t,uintptr_t);
@@ -249,7 +249,7 @@ void sub_07473a0()
 Mgr* GetPtr(I32 index)
 {
     RECON_ASSERT((U32)index<2,"index >= 0 && index < kNumScreens",file,"GetPtr",0x153);
-    return (Mgr*)resolve(g_1637a80[index]);
+    return (Mgr*)Unk_ProcessFromHandle(g_1637a80[index]);
 }
 
 // @func 0x007474f0
@@ -623,7 +623,7 @@ bool sub_0749f10(Mgr* m)
 }
 
 // @func 0x00749f90
-Process* sub_0749f90(Mgr* m) { return resolve(at<Handle>(m,0x1d0)); }
+Process* sub_0749f90(Mgr* m) { return Unk_ProcessFromHandle(at<Handle>(m,0x1d0)); }
 
 // @func 0x0074a020
 Locator sub_074a020(I32 index)

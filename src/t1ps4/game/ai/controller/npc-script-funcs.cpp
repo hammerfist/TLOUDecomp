@@ -417,8 +417,7 @@ Unk_ScriptValue sub_0141070(int argc, Unk_ScriptValue* argv, const void* self)
     ScriptArgIterator args(argc,argv,self,1);
     auto npc=sub_00431f0(&args,g_1520710,g_1520714,true);
     if (npc) {
-        auto h=field<Unk_ProcessHandle>(npc,0xe90);
-        if (auto mgr=Unk_ProcessFromHandle(h)) return Unk_SV(field<U32>(mgr,0xe8));
+        if (auto mgr=Unk_ProcessFromHandle(field<Unk_ProcessHandle>(npc,0xe90))) return Unk_SV(field<U32>(mgr,0xe8));
     }
     return {};
 }

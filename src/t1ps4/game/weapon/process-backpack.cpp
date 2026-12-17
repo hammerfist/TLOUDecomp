@@ -219,8 +219,10 @@ I32 ProcessBackPack::vf_60(Unk_ProcessSpawnInfo* info)
 // @func 0x006abf50
 void ProcessBackPack::vf_78(Unk_Event* event)
 {
-    if (event->m_message == 0xc67dabf7)
+    if (event->m_message == 0xc67dabf7) {
         field_6cc = 0.f;
+        return;
+    }
     NdMultiAttachable::vf_78(event);
 }
 

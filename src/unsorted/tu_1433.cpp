@@ -76,7 +76,7 @@ bool sub_0c1ed20(Unk_FileData* pOut, const char* path)
         return false;
     }
     sub_0c7d340();
-    const Unk_AllocContext ctx = { 5 };
+    Unk_AllocContext ctx = { 5 };
     sub_0c7d170(&ctx);
     const uint64_t size = (uint64_t)stat.field_00;   // unsigned: no negative-count clamp before new[] [V 0xc1ed89]
     uint8_t* pData = new uint8_t[size];

@@ -31,7 +31,7 @@ void sub_038f060(void* self)
     __builtin_memset(art,0,0x40);
     for (U32 i=0; i<8; ++i)
         art[i] = GetAnimArtGroup(at<U32>(self,0x80),i);
-    auto* data = sub_07dea90(owner(self));
+    auto* data = sub_07dea90(Unk_ProcessFromHandle(at<Unk_ProcessHandle>(self,0x68)));
     void* selected = at<void*>(data,0x98);
     sub_038f1e0(self,selected ? selected : at<void*>(data,0x18));
 }

@@ -98,9 +98,9 @@ Unk_T1358TextPrinter::~Unk_T1358TextPrinter()
 {
     if (m_pBuf != NULL) {
         delete[] m_pBuf;
-        // The destructor clears the pointer after the delete [V 0xba90a0].
-        char* volatile& slot = m_pBuf;
-        slot = NULL;
+        // The destructor clears the pointer after the delete [V 0xba90a0]; the deleting
+        // destructor drops the store before operator delete [V 0xba90e0].
+        m_pBuf = NULL;
     }
 }
 

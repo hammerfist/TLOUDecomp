@@ -40,7 +40,11 @@ void* BehaviorCoverPeek::TypeFactory(void* raw,void* mem)
 // @func 0x0010ab70 sym=_ZN17BehaviorCoverPeekC2EPKv
 BehaviorCoverPeek::BehaviorCoverPeek(const void* raw) : Behavior(kTypeId)
 {
-    if (auto p=BehaviorPunOptional<Params>(raw,m_typeId)) params=*p;
+    // Q14: copied member by member (two dword moves, not one qword).
+    if (auto p=BehaviorPunOptional<Params>(raw,m_typeId)) {
+        params.m_typeId=p->m_typeId;
+        params.side=p->side;
+    }
 }
 
 

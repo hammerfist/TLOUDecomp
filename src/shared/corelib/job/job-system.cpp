@@ -58,9 +58,9 @@ static inline U64 FindFirstClearBit(const U64* bits, U32 numWords)
 }
 
 // Pair index of `id` in a JLS slot, or -1.
-static inline int FindJlsPair(const Unk_JlsSlot* pSlot, U64 id)
+static inline I64 FindJlsPair(const Unk_JlsSlot* pSlot, U64 id)
 {
-    for (int i = 0; i < 3; ++i)
+    for (I64 i = 0; i < 3; ++i)
     {
         if (pSlot->field_00[i].field_00 == id)
             return i;
@@ -140,7 +140,7 @@ bool sub_0c68ce0(U64 id)
         return false;
 
     const Unk_JlsSlot* const pSlot = &pJs->field_0d70[slot];
-    const int i = FindJlsPair(pSlot, id);
+    const I64 i = FindJlsPair(pSlot, id);
     if (i < 0)
         return false;
     return (pSlot->field_30 & (1u << i)) != 0;
@@ -206,7 +206,7 @@ bool sub_0c68f80(U64 id, U64* pValue)
         return false;
 
     const Unk_JlsSlot* const pSlot = &pJs->field_0d70[slot];
-    const int i = FindJlsPair(pSlot, id);
+    const I64 i = FindJlsPair(pSlot, id);
     if (i < 0)
         return false;
     if ((pSlot->field_30 & (1u << i)) == 0)
@@ -232,7 +232,7 @@ bool sub_0c69030(U64 id, U64 value)
         return false;
 
     Unk_JlsSlot* const pSlot = &pJs->field_0d70[slot];
-    const int i = FindJlsPair(pSlot, id);
+    const I64 i = FindJlsPair(pSlot, id);
     if (i >= 0 && (pSlot->field_30 & (1u << i)) != 0)
     {
         pSlot->field_00[i].field_00 = id;

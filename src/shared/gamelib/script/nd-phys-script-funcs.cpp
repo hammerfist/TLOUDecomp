@@ -725,6 +725,15 @@ Unk_ScriptValue sub_096b4c0(int argc, Unk_ScriptValue* argv, const void* self)
 }
 
 // $script::set-phys-fx-water-plane
+// File-local: the fifth argument of the setting override (sub_0bca690) points at an 8-byte stack
+// object (rbp-0x50, with rbp-0x4c unused); only its first dword is set.
+// UNRESOLVED: the type of that object and its second dword (never touched here).
+struct Npsf_SettingArg
+{
+    int m_value;
+    int m_unk04;
+};
+
 // @func 0x0096b570
 // Height (default FLT_MAX) as a priority-100 override of the setting g_15209b4.
 Unk_ScriptValue sub_096b570(int argc, Unk_ScriptValue* argv, const void* self)
@@ -733,8 +742,9 @@ Unk_ScriptValue sub_096b570(int argc, Unk_ScriptValue* argv, const void* self)
     float height = it.NextFloat(3.4028234663852886e+38f, g_1520714);
     float def = 3.4028234663852886e+38f;
     sub_0bcbaa0(&g_15209b4, &def);
-    int arg = 0;
-    sub_0bca690(0x063b8566, &g_15209b4, &height, 100, &arg, 1.0f);
+    Npsf_SettingArg arg;
+    arg.m_value = 0;
+    sub_0bca690(0x063b8566, &g_15209b4, &height, 100, &arg.m_value, 1.0f);
     return Unk_SV(0);
 }
 

@@ -818,7 +818,7 @@ void sub_0436630(Process* pPlayer, void* p)
     if (p) {
         Unk_NetPlayerTracker* pOther = NULL;
         const Unk_ProcessHandle* h = (const Unk_ProcessHandle*)((U8*)p + 8);
-        Process* q = Unk_ProcessFromHandle(h->m_pRec, h->m_id);
+        Process* q = Unk_ProcessFromHandle(*h);
         if (q) {
             pOther = t;
             U32 type = *(U32*)((U8*)q + 0x30);

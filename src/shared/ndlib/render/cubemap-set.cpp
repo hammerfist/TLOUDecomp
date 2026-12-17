@@ -218,6 +218,15 @@ void sub_0ac62f0(Unk_CubemapDraw* pDraw, Unk_GfxContext* pCtx, const Unk_RenderV
     sub_0b301c0(pCtx, pDraw->m_38[idx], 0, 0);
 }
 
+// File-local: the memory-type argument of sub_0b49490 sits in an 8-byte stack slot
+// (rbp-0x28 and rbp-0x30 here), so it is an 8-byte object whose first dword is the type.
+// UNRESOLVED: the type of that object and its second dword (never touched here).
+struct Cms_MemTypeSlot
+{
+    uint32_t m_type;
+    uint32_t m_unk04;
+};
+
 // @func 0x00ac66f0
 // Init: probe sphere, the three shader pairs (by name) and the two constant buffers.
 void sub_0ac66f0(Unk_CubemapSet* pSet, Unk_GfxDevice* pDevice)
@@ -238,10 +247,12 @@ void sub_0ac66f0(Unk_CubemapSet* pSet, Unk_GfxDevice* pDevice)
     pSet->m_6038.m_vs = vs;
     pSet->m_6038.m_ps = ps;
     pSet->m_6038.m_10 = NULL;
-    uint32_t memType0 = 0xf;
-    pSet->m_6010 = sub_0b49490(pDevice, &memType0, 0x100, 2, NULL);
-    uint32_t memType1 = 0xf;
-    pSet->m_6018 = sub_0b49490(pDevice, &memType1, 0x10, 2, NULL);
+    Cms_MemTypeSlot memType0;
+    memType0.m_type = 0xf;
+    pSet->m_6010 = sub_0b49490(pDevice, &memType0.m_type, 0x100, 2, NULL);
+    Cms_MemTypeSlot memType1;
+    memType1.m_type = 0xf;
+    pSet->m_6018 = sub_0b49490(pDevice, &memType1.m_type, 0x10, 2, NULL);
 }
 
 // @func 0x00ac6830

@@ -123,8 +123,14 @@ U32 sub_0403780(void* p,I32 i)
 // @func 0x004037a0
 void* sub_04037a0(void* p,I32 i)
 {
+    if (i<0)
+        return nullptr;
     auto map=manager(p).map;
-    return i>=0 && map && i<map->m_count ? (void*)map->m_values[i] : nullptr;
+    if (!map)
+        return nullptr;
+    if (i>=map->m_count)
+        return nullptr;
+    return (void*)map->m_values[i];
 }
 
 // @func 0x00403800

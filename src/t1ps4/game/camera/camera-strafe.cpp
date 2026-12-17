@@ -149,17 +149,24 @@ void sub_0291040() {}
 I32 sub_0291330(void* p,void*,I32 def)
 {
     if (g_15f5110[0x253]) {
-        if (word(p,0x15c)==1) return 1;
-        if (word(p,0x15c)==2) return 0;
+        switch (word(p,0x15c)) {
+        case 1: return 1;
+        case 2: return 0;
+        }
     }
-    return g_15f5110[0x56] ? 1 : def;
+    if (g_15f5110[0x56])
+        def=1;
+    return def;
 }
 
 // @func 0x00291370
 void* sub_0291370(void* p)
 {
     auto* owner=control(p);
-    return owner && (flag(owner,0x147)&2) ? owner : nullptr;
+    void* result=nullptr;
+    if (owner && (flag(owner,0x147)&2))
+        result=owner;
+    return result;
 }
 
 // @func 0x002917c0

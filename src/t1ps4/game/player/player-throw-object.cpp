@@ -498,8 +498,7 @@ static bool ThrowTypeTest(Process* p)
 bool sub_04be400(Process* p)
 {
     for (U32 i = 0; i < g_15ea830; ++i) {
-        const Unk_ProcessHandle& h = g_15ea840[i];
-        if (Unk_ProcessFromHandle(h) != p)
+        if (Unk_ProcessFromHandle(g_15ea840[i]) != p)
             continue;
         if (!UNK_VCALL(bool, p, 0x1d0)(p))
             return false;

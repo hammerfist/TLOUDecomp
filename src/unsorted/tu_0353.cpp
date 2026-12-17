@@ -68,8 +68,9 @@ I32 BreakableWindow::vf_60(Unk_ProcessSpawnInfo* pInfo)
     const I32 result = NdSimpleObject::vf_60(pInfo);
     if (result > 0)
         return result;
-    const U32 defId = 0;
-    field_40c = Unk_InfoGetU32(pInfo, 0x3dd6db05, &defId);
+    // Q14: the default sits in an object, which takes the 8-aligned slot the original uses.
+    struct { U32 m_value; } defId = { 0 };
+    field_40c = Unk_InfoGetU32(pInfo, 0x3dd6db05, &defId.m_value);
     const float defBase = 0.0f;
     field_440 = Unk_InfoGetF32(pInfo, 0x04a015e0, &defBase);
     const float defExtra = 0.0f;
@@ -88,9 +89,9 @@ I32 BreakableWindow::vf_60(Unk_ProcessSpawnInfo* pInfo)
             pOther->m_hUser.m_pRec = m_pHandle;
             pOther->m_hUser.m_id = field_8c;
         }
-        U32 hAp;
-        sub_0898520(&hAp, pAp);
-        m_hAp = hAp;
+        struct { U32 m_value; } hAp;   // Q14: as defId
+        sub_0898520(&hAp.m_value, pAp);
+        m_hAp = hAp.m_value;
     }
     field_420 = m_boundFrame.GetLocatorWs();
     return result;

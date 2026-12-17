@@ -2387,17 +2387,19 @@ static void* PlayerBase_TypeFactory()
 // @func 0x0046ef40
 Character* sub_046ef40(Process* p)
 {
-    if (!p)
-        return NULL;
-    return Unk_TypeRecordIsA(p->field_38, g_15dfea8) ? (Character*)p : NULL;
+    Character* pResult = NULL;
+    if (p != NULL && Unk_TypeRecordIsA(p->field_38, g_15dfea8))
+        pResult = (Character*)p;
+    return pResult;
 }
 
 // @func 0x0046ef80
 const PlayerBase* sub_046ef80(const Process* p)
 {
-    if (!p)
-        return NULL;
-    return Unk_TypeRecordIsA(p->field_38, g_15dfea8) ? (const PlayerBase*)p : NULL;
+    const PlayerBase* pResult = NULL;
+    if (p != NULL && Unk_TypeRecordIsA(p->field_38, g_15dfea8))
+        pResult = (const PlayerBase*)p;
+    return pResult;
 }
 
 // Static initialiser of the TU: four words (0x15dfd60..0x15dfd6c), the mesh id 0x15dfd70, the empty swap

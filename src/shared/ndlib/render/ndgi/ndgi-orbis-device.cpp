@@ -4830,6 +4830,18 @@ bool sub_0b42c70(void** ppSurface, Unk_GfxDevice* pDevice, const Unk_AllocContex
     return true;
 }
 
+// INFERRED: the delete-with-context macro (the two calls before a delete), inlined.  In
+// sub_0b43050 the final delete's context sits above the first one in the frame, as an
+// inlined helper's local does; the first one reads its id only after sub_0c7cfe0, so it is
+// written out in place.
+static inline void Ndgi_SetDeleteContext(uint32_t id)
+{
+    sub_0c7cfe0("", 0, "");
+    Unk_AllocContext ctx;
+    ctx.field_00 = id;
+    sub_0c7e290(&ctx);
+}
+
 // @func 0x00b43050
 // Releases a depth surface (heap object, context 0x2e).  When the byte at +0x38 is set and the
 // dword at +0x24 (GPU address >> 8) is non-zero, that memory is freed first with operator
@@ -4849,10 +4861,7 @@ void sub_0b43050(void** ppSurface)
             sub_0c81070((void*)(addr << 8));
         pObj = (uint8_t*)*ppSurface;
     }
-    sub_0c7cfe0("", 0, "");
-    Unk_AllocContext ctx;
-    ctx.field_00 = 0x2e;
-    sub_0c7e290(&ctx);
+    Ndgi_SetDeleteContext(0x2e);
     if (pObj)
         operator delete(pObj);
     *ppSurface = NULL;

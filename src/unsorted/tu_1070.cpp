@@ -100,7 +100,8 @@ const Unk_AnimStateInstance* Unk_AnimStateInstanceTrack::sub_09b7370() const
 // @func 0x009b7380
 Unk_AnimStateInstance* Unk_AnimStateInstanceTrack::sub_09b7380(uint32_t index) const
 {
-    return m_ppInstanceList[index];
+    // Q14: pointer arithmetic, so the list is loaded before the index is widened.
+    return *(m_ppInstanceList + index);
 }
 
 // @func 0x009b7390
@@ -112,7 +113,7 @@ Unk_AnimStateInstance* Unk_AnimStateInstanceTrack::sub_09b7390()
 // @func 0x009b73a0
 Unk_AnimStateInstance* Unk_AnimStateInstanceTrack::sub_09b73a0(uint32_t index)
 {
-    return m_ppInstanceList[index];
+    return *(m_ppInstanceList + index);   // Q14: as sub_09b7380
 }
 
 // @func 0x009b73b0
@@ -274,7 +275,7 @@ bool Unk_AnimStateInstanceTrack::sub_09b77f0(Unk_AnimInstanceVisitor pFn, Unk_An
         return false;
     uint64_t count = m_numInstances;
     for (uint64_t i = 0; count > i; i++) {
-        Unk_AnimStateInstance* pInst = m_ppInstanceList[(uint32_t)(count - 1 - i)];
+        Unk_AnimStateInstance* pInst = *(m_ppInstanceList + (uint32_t)(count - 1 - i));   // Q14: as sub_09b7380
         if (pInst && !pFn(pInst, pLayer, pCtx))
             return false;
     }
@@ -289,7 +290,7 @@ bool Unk_AnimStateInstanceTrack::sub_09b7880(Unk_AnimInstanceVisitor pFn, Unk_An
         return false;
     uint64_t count = m_numInstances;
     for (uint64_t i = 0; count > i; i++) {
-        Unk_AnimStateInstance* pInst = m_ppInstanceList[(uint32_t)(count - 1 - i)];
+        Unk_AnimStateInstance* pInst = *(m_ppInstanceList + (uint32_t)(count - 1 - i));   // Q14: as sub_09b7380
         if (pInst && !pFn(pInst, pLayer, pCtx))
             return false;
     }

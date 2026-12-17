@@ -885,19 +885,32 @@ bool CreateDdsTextureFromMemory(Unk_GfxDevice* pDevice, void** ppView, const uin
     return result;
 }
 
+// File-local: the copied memory type passed by address sits in an 8-byte stack slot
+// (rbp-0x48 in sub_0b01ff0), so it is an 8-byte object whose first dword is the type.
+// UNRESOLVED: the type of that object and its second dword (never touched here).
+struct Tmb_MemTypeSlot
+{
+    uint32_t m_type;
+    uint32_t m_unk04;
+};
+
 // @func 0x00b01ff0
 // Load a DDS file into a view (allocation context 0x2e).
 bool sub_0b01ff0(Unk_GfxDevice* pDevice, void** ppView, const uint32_t* pMemType, const char* path,
                  uint32_t* pOutFormat, uint32_t* pOutWidth, uint32_t* pOutHeight, void** ppTexture,
                  void** ppVolume)
 {
-    Unk_AllocContext ctx = { 0x2e };
-    PushAllocator(&ctx, "", 0, "");
+    {
+        // The context's slot is reused for the file data below (rbp-0x40): its lifetime ends here.
+        Unk_AllocContext ctx = { 0x2e };
+        PushAllocator(&ctx, "", 0, "");
+    }
     bool result = false;
     Unk_FileData file = {};
     if (sub_0c1ed20(&file, path)) {
-        const uint32_t memType = *pMemType;
-        result = CreateDdsTextureFromMemory(pDevice, ppView, &memType, file.m_00, (int64_t)file.m_08, 0, pOutFormat,
+        Tmb_MemTypeSlot memType;
+        memType.m_type = *pMemType;
+        result = CreateDdsTextureFromMemory(pDevice, ppView, &memType.m_type, file.m_00, (int64_t)file.m_08, 0, pOutFormat,
                                             pOutWidth, pOutHeight, ppTexture, ppVolume, false);
         if (result)
             sub_0b2ddd0(ppView, path);

@@ -511,34 +511,38 @@ void sub_00c8190() {}
 // @func 0x00c81a0
 Unk_CoverActionPack* sub_00c81a0(Unk_ActionPack* pAp)
 {
-    if (!pAp)
-        return NULL;
-    return pAp->m_type == Unk_ActionPack::kCoverActionPack ? static_cast<Unk_CoverActionPack*>(pAp) : NULL;
+    Unk_CoverActionPack* pResult = NULL;
+    if (pAp && pAp->m_type == Unk_ActionPack::kCoverActionPack)
+        pResult = static_cast<Unk_CoverActionPack*>(pAp);
+    return pResult;
 }
 
 // @func 0x00c81c0
 const Unk_CoverActionPack* sub_00c81c0(const Unk_ActionPack* pAp)
 {
-    if (!pAp)
-        return NULL;
-    return pAp->m_type == Unk_ActionPack::kCoverActionPack ? static_cast<const Unk_CoverActionPack*>(pAp) : NULL;
+    const Unk_CoverActionPack* pResult = NULL;
+    if (pAp && pAp->m_type == Unk_ActionPack::kCoverActionPack)
+        pResult = static_cast<const Unk_CoverActionPack*>(pAp);
+    return pResult;
 }
 
 // Cinematic packs have no declared class: the result keeps the base type.
 // @func 0x00c81e0
 Unk_ActionPack* sub_00c81e0(Unk_ActionPack* pAp)
 {
-    if (!pAp)
-        return NULL;
-    return pAp->m_type == Unk_ActionPack::kCinematicActionPack ? pAp : NULL;
+    Unk_ActionPack* pResult = NULL;
+    if (pAp && pAp->m_type == Unk_ActionPack::kCinematicActionPack)
+        pResult = pAp;
+    return pResult;
 }
 
 // @func 0x00c8200
 const Unk_ActionPack* sub_00c8200(const Unk_ActionPack* pAp)
 {
-    if (!pAp)
-        return NULL;
-    return pAp->m_type == Unk_ActionPack::kCinematicActionPack ? pAp : NULL;
+    const Unk_ActionPack* pResult = NULL;
+    if (pAp && pAp->m_type == Unk_ActionPack::kCinematicActionPack)
+        pResult = pAp;
+    return pResult;
 }
 
 // Looks the cover pack's poly up (y threshold 1.0, no level) and moves along the pack's forward

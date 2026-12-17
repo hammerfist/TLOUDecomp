@@ -2580,7 +2580,8 @@ bool SpawnFields(Unk_ParticleMgr* m, Unk_PartDef* pDef, uint16_t slot)
         seed = m->m_seed;
     pFields[n].m_seed = seed;
     m->m_pSlotUse[slot] = 1;
-    m->m_slotMask[slot >> 6] |= (uint64_t)1 << (slot & 63);
+    // Q14: the word index is shifted as 64 bits (shr r15, 6).
+    m->m_slotMask[(uint64_t)slot >> 6] |= (uint64_t)1 << (slot & 63);
     uint16_t next = m->m_seed;
     if (*(const uint16_t*)(pRaw + 0x4a) == 0)
         next = (uint16_t)(next * 0x6255 + 0x3619);

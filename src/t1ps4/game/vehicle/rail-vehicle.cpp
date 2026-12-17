@@ -54,17 +54,19 @@ __attribute__((used)) static void* RailVehicle_Factory(void* a, void* b)
 // @func 0x0065a030
 RailVehicle* sub_065a030(Process* p)
 {
-    if (p == NULL)
-        return NULL;
-    return Unk_TypeRecordIsA(p->field_38, &g_1600ee8) ? (RailVehicle*)p : NULL;
+    RailVehicle* pResult = NULL;
+    if (p != NULL && Unk_TypeRecordIsA(p->field_38, &g_1600ee8))
+        pResult = (RailVehicle*)p;
+    return pResult;
 }
 
 // @func 0x0065a070
 const RailVehicle* sub_065a070(const Process* p)
 {
-    if (p == NULL)
-        return NULL;
-    return Unk_TypeRecordIsA(p->field_38, &g_1600ee8) ? (const RailVehicle*)p : NULL;
+    const RailVehicle* pResult = NULL;
+    if (p != NULL && Unk_TypeRecordIsA(p->field_38, &g_1600ee8))
+        pResult = (const RailVehicle*)p;
+    return pResult;
 }
 
 // @func 0x0065a0b0 sym=_ZN11RailVehicleC2Ev

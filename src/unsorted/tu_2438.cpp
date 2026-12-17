@@ -392,8 +392,10 @@ struct Unk_SsSpawnRequest {
 };
 SsProcess* sub_07763a0(Unk_SsManager*,const Unk_SsSpawnRequest*);
 static SsInstance* current2438() {return sub_07624b0(sub_0761c10(),-1);}
+// The owner record and id are read as one handle: the id is loaded after the record test and
+// each exit materialises its own NULL (0x1037090).
 static Process* owner2438(SsInstance* inst) {
-    return inst?Unk_ProcessFromHandle(inst->m_pOwnerRec,inst->m_ownerPid):nullptr;
+    return inst?Unk_ProcessFromHandle(*reinterpret_cast<const Unk_ProcessHandle*>(&inst->m_pOwnerRec)):nullptr;
 }
 
 // @func 0x01036e80

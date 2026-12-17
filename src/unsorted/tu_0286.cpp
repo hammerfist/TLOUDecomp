@@ -126,7 +126,9 @@ void PanicSkill::vf_48(Unk_Npc* n) { flags|=1; }
 // @func 0x00256f20
 void PanicSkill::OnExit(Unk_Npc* n)
 {
-    at<I32>(at<void*>(n,0xf18),0x840)=previous;
+    // Q14: the slot is formed before the value is read (controller load first).
+    I32& slot=at<I32>(at<void*>(n,0xf18),0x840);
+    slot=previous;
     sub_00c0e30(chr(n));
     flags&=~1;
 }

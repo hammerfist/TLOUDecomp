@@ -398,12 +398,40 @@ void sub_091dd10(Composite939* self, I32 value)
         sub_09076a0(self->m_pBodies[i].AsBody(), value);
 }
 
-static inline void SetLayers939(Composite939* self, U32 layer, bool skip13)
+// @func 0x0091dd60
+void sub_091dd60(void* pSelf, U32 layer)
+{
+    Composite939* self = (Composite939*)pSelf;
+    U32 count = self->m_numBodies;
+    for (U32 i = 0; i < count; ++i) {
+        auto body = self->m_pBodies[i].AsBody();
+        U32 target = layer;
+        if ((layer == 3 || layer == 4) && sub_09096c0(body) == 9) {
+            if (layer == 3)
+                return;
+            target = 11;
+        }
+        sub_0909670(body, target);
+    }
+    if (auto p = Field939<void*>(self, 0x108))
+        sub_08fab80(p, layer);
+    for (U32 i = 0; i < Field939<U32>(self, 0x2c); ++i) {
+        auto jointed = Jointed939(self, i);
+        if (!jointed)
+            continue;
+        if (!i || !(Field939<U16>(self, 0) & 1))
+            sub_08d4b90(jointed, layer);
+    }
+}
+
+// @func 0x0091deb0
+// As 0x91dd60, skipping bodies and jointed bodies of layer 13.
+void sub_091deb0(Composite939* self, U32 layer)
 {
     U32 count = self->m_numBodies;
     for (U32 i = 0; i < count; ++i) {
         auto body = self->m_pBodies[i].AsBody();
-        if (skip13 && Field939<U16>(body, 0xf0) == 13)
+        if (Field939<U16>(body, 0xf0) == 13)
             continue;
         U32 target = layer;
         if ((layer == 3 || layer == 4) && sub_09096c0(body) == 9) {
@@ -417,23 +445,11 @@ static inline void SetLayers939(Composite939* self, U32 layer, bool skip13)
         sub_08fab80(p, layer);
     for (U32 i = 0; i < Field939<U32>(self, 0x2c); ++i) {
         auto jointed = Jointed939(self, i);
-        if (!jointed || (skip13 && Field939<U32>(jointed, 0x84) == 13))
+        if (!jointed || Field939<U32>(jointed, 0x84) == 13)
             continue;
         if (!i || !(Field939<U16>(self, 0) & 1))
             sub_08d4b90(jointed, layer);
     }
-}
-
-// @func 0x0091dd60
-void sub_091dd60(void* self, U32 layer)
-{
-    SetLayers939((Composite939*)self, layer, false);
-}
-
-// @func 0x0091deb0
-void sub_091deb0(Composite939* self, U32 layer)
-{
-    SetLayers939(self, layer, true);
 }
 
 // @func 0x0091e040

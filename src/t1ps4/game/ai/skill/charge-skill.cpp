@@ -181,10 +181,10 @@ bool ChargeSkill::Think(Unk_Npc* pNpc)
         return false;
     if (GetCombatParams(pChar)->field_17 && Unk_NpcClockFrame(pNpc) - Unk_NpcFac(pNpc) < 1500)
         return true;
-    if (Unk_ProcessFromHandle(pTarget->field_38.m_pRec, pTarget->field_38.m_id) == NULL)
+    if (Unk_ProcessFromHandle(pTarget->field_38) == NULL)
         return false;
     Unk_Vec4 targetPos = sub_020cc60(pTarget);
-    Process* pProc = Unk_ProcessFromHandle(pTarget->field_10.m_pRec, pTarget->field_10.m_id);
+    Process* pProc = Unk_ProcessFromHandle(pTarget->field_10);
     // No NULL check on pProc in the original.
     __m128 d = _mm_sub_ps(targetPos.m, static_cast<NdLocatableObject*>(pProc)->m_boundFrame.GetLocatorWs().m_pos.m);
     d = _mm_mul_ps(d, d);

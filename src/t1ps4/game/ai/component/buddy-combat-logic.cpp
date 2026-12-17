@@ -166,11 +166,11 @@ void sub_01b65b0(void* logic,Character* p)
     if (g_15198f8.active) {
         sub_0072b90(&g_15198f8);
         sub_04f4bd0(g_15eed78,1,0xd13ae61,0);
-        if (at<float>(&g_15198f8,0x48)<=0 || at<float>(&g_15198f8,0x4c)<=0) {
-            sub_0072cd0(&g_15198f8);
-            sub_0072d00(&g_15198f8);
-            sub_04f4bd0(g_15eed78,1,0x2e42d4fc,0);
-        }
+    }
+    if (at<float>(&g_15198f8,0x48)<=0 || at<float>(&g_15198f8,0x4c)<=0) {
+        sub_0072cd0(&g_15198f8);
+        sub_0072d00(&g_15198f8);
+        sub_04f4bd0(g_15eed78,1,0x2e42d4fc,0);
     }
 }
 

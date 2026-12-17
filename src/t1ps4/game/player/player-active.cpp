@@ -126,7 +126,7 @@ void sub_054b880(Character* p)
 {
     float range=float(slot<int>(at<void*>(p,0x3e8),0xb8))-1;
     float wave=sinf(at<I32>(sub_0a74fc0(),0x10)/300.f)*.5f+.5f;
-    slot<void>(at<void*>(p,0x3e8),0x50,int(range*wave)+1);
+    slot<void>(at<void*>(p,0x3e8),0x50,U32(range*wave)+1);
 }
 
 // @func 0x0054b900

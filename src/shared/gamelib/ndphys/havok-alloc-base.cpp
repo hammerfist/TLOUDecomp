@@ -57,6 +57,15 @@ static inline Unk_Allocator_14f44d8* BaseAllocator(uint32_t context)
     return reinterpret_cast<Unk_Allocator_14f44d8*>(Allocator(context));
 }
 static inline uint32_t Context() { return HavokField<uint32_t>(0x40); }
+static inline Unk_AllocContext MemContext()
+{
+    Unk_AllocContext c = {Context()};
+    return c;
+}
+static inline Unk_Allocator_14f44d8* GetAllocator(const Unk_AllocContext& c)
+{
+    return reinterpret_cast<Unk_Allocator_14f44d8*>(sub_0c7d170(&c));
+}
 static inline Unk_HkHeapAllocator*& Heap() { return HavokField<Unk_HkHeapAllocator*>(0xd0); }
 static inline Unk_HkHeapAllocator*& OtherHeap() { return HavokField<Unk_HkHeapAllocator*>(0xd8); }
 static inline void*& System() { return HavokField<void*>(0xc0); }
@@ -159,10 +168,13 @@ void HavokSystemFree(void* p)
 {
     if (!p)
         return;
-    if (BaseAllocator(Context())->vf_70(p)) {
-        RECON_ASSERT(BaseAllocator(Context())->vf_68(p),
+    // INFERRED: the three context copies are this function's own temporaries, in source order in the
+    // frame (rbp-0x18, -0x20, -0x28), as the assert text's Memory::GetAllocator(mem.m_context)
+    // implies.
+    if (GetAllocator(MemContext())->vf_70(p)) {
+        RECON_ASSERT(GetAllocator(MemContext())->vf_68(p),
                      "Memory::GetAllocator(mem.m_context)->IsValidPtr(pActual)", MEM_FILE, "HavokSystemFree", 0x128);
-        BaseAllocator(Context())->vf_58(p, "", 0, "");
+        GetAllocator(MemContext())->vf_58(p, "", 0, "");
     } else {
         RECON_ASSERTF(false, "false", MEM_FILE, "HavokSystemFree", 0x133,
                       "Trying to free havok memory that is not in physics allocator");

@@ -119,13 +119,17 @@ bool sub_0567040(Character* player)
 // @func 0x00567220
 void sub_0567220(void*) {}
 
+// INFERRED: a two-byte pair of flags returned in ax (no zero extension of the packed value). File-local.
+struct Unk_CastFlags554 { bool first; bool last; };
+
 // @func 0x005676f0
-uint16_t sub_05676f0(Unk_CastJob* job)
+Unk_CastFlags554 sub_05676f0(Unk_CastJob* job)
 {
     if (sub_0937210(job)) sub_0927f80(job);
-    bool first = sub_0937810(job,0,0);
-    bool last = !sub_0937810(job,1,0) && sub_0937810(job,2,0);
-    return first | (last << 8);
+    Unk_CastFlags554 r;
+    r.first = sub_0937810(job,0,0);
+    r.last = !sub_0937810(job,1,0) && sub_0937810(job,2,0);
+    return r;
 }
 
 // @func 0x005681b0
@@ -665,10 +669,10 @@ Vec cameraDir(Character* p) { return forward(sub_074a020(field<int>(p,0x27d4)).m
 // @func 0x00567230
 void sub_0567230(void* state, Character* player)
 {
-    U16 result = sub_05676f0((Unk_CastJob*)((U8*)state+0x10));
+    Unk_CastFlags554 result = sub_05676f0((Unk_CastJob*)((U8*)state+0x10));
     bool& secondary = field<bool>(state,0x131);
-    bool primary = (result & 1)!=0;
-    if ((result>>8) && slot<bool>(player,0x668)) {
+    bool primary = result.first;
+    if (result.last && slot<bool>(player,0x668)) {
         float y = cameraDir(player)[1];
         float upper = secondary ? (slot<bool>(g_156a488,0x50) ? 0.1f : 0.05f) : 0.f;
         secondary = y>=-2 && y<=upper;

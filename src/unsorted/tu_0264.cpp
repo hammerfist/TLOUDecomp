@@ -77,8 +77,9 @@ DeathHint::~DeathHint()
 // Init: read the parameters, register, then the base init; returns 0 (the base result is dropped).
 I32 DeathHint::vf_60(Unk_ProcessSpawnInfo* pInfo)
 {
-    U32 defU = 0;
-    field_13c = Unk_SpawnGetU32(pInfo, 0xf8f32d4e, &defU);
+    // Q14: the default sits in an object, which takes the 8-aligned slot the original uses.
+    struct { U32 m_value; } defU = { 0 };
+    field_13c = Unk_SpawnGetU32(pInfo, 0xf8f32d4e, &defU.m_value);
     float defF = 0.0f;
     field_140 = Unk_SpawnGetFloat(pInfo, 0x0e8f7c14, &defF);
     sub_02356e0(this);

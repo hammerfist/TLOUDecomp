@@ -19,7 +19,7 @@ void* sub_0405e40(void* mgr,U32 index)
     auto* p=&((Manager*)mgr)->symbol;
     if (index>=((List<Entry>*)sub_00fad40(p))->count)
         return nullptr;
-    return ((List<Entry>*)sub_00fad40(p))->rows+index;
+    return &((List<Entry>*)sub_00fad40(p))->rows[index];
 }
 
 // @func 0x00405e90

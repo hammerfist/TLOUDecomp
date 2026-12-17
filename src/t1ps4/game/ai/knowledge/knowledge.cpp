@@ -259,7 +259,7 @@ void sub_021c1d0(void* pKnowledge)
 bool sub_021c6b0(void* pKnowledge, const Unk_Vec4* pPos)
 {
     Unk_AiKnowledge* k = Unk_Knowledge(pKnowledge);
-    Process* pOwner = Unk_ProcessFromHandle(k->m_hOwner.m_pRec, k->m_hOwner.m_id);
+    Process* pOwner = Unk_ProcessFromHandle(k->m_hOwner);
     Unk_Vec4 from = *pPos;
     Locator loc = static_cast<NdGameObject*>(pOwner)->m_boundFrame.GetLocatorWs();
     Unk_Vec4 to = loc.m_pos;

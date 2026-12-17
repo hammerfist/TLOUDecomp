@@ -877,9 +877,8 @@ void *AllocRequest(void) {
                                          threadOwnerTag);
         }
         if (*reinterpret_cast<volatile uint64_t *>(lock) == static_cast<uint64_t>(owner)) {
-            auto *depth = reinterpret_cast<volatile uint32_t *>(lock + 0x10);
-            --*depth;
-            if (*depth == 0)
+            auto *depth = reinterpret_cast<uint32_t *>(const_cast<uint8_t *>(lock) + 0x10);
+            if (--*depth == 0)
                 __atomic_exchange_n(reinterpret_cast<volatile uint64_t *>(lock), 0,
                                     __ATOMIC_SEQ_CST);
         }
@@ -1088,9 +1087,8 @@ void *sub_0017420(void) {
                                          threadOwnerTag);
         }
         if (*reinterpret_cast<volatile uint64_t *>(lock) == static_cast<uint64_t>(owner)) {
-            auto *depth = reinterpret_cast<volatile uint32_t *>(lock + 0x10);
-            --*depth;
-            if (*depth == 0)
+            auto *depth = reinterpret_cast<uint32_t *>(const_cast<uint8_t *>(lock) + 0x10);
+            if (--*depth == 0)
                 __atomic_exchange_n(reinterpret_cast<volatile uint64_t *>(lock), 0,
                                     __ATOMIC_SEQ_CST);
         }

@@ -205,6 +205,9 @@ class Unk_IdGroupRef : public Unk_IdList
 {
 public:
     Unk_IdGroupRef(StringId32 id);
+    // The script natives pass pIdOut pointing at an 8-byte, 8-aligned local that is never
+    // read back (rbp-0x40 style slots, not rbp-0x3c); only its low dword is written here.
+    // UNRESOLVED: the type of that local (written as U64 at the call sites).
     Unk_IdGroupRef(ScriptArgIterator* pIter, StringId32* pIdOut);
     virtual ~Unk_IdGroupRef();
     virtual U32 Count();
@@ -916,8 +919,8 @@ static Unk_ScriptValue sub_07b4e80(int argc, Unk_ScriptValue* argv, const void* 
 static Unk_ScriptValue sub_07b4eb0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
-    StringId32 id;
-    Unk_IdGroupRef g(&it, &id);
+    U64 id;   // 8-byte slot, see Unk_IdGroupRef
+    Unk_IdGroupRef g(&it, (StringId32*)&id);
     const I32 index = it.sub_08119f0(-1, g_1520714);
     U64 r = 0;
     if (g.IsValid()) {
@@ -934,8 +937,8 @@ static Unk_ScriptValue sub_07b4eb0(int argc, Unk_ScriptValue* argv, const void* 
 static Unk_ScriptValue sub_07b5050(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
-    StringId32 id;
-    Unk_IdGroupRef g(&it, &id);
+    U64 id;   // 8-byte slot, see Unk_IdGroupRef
+    Unk_IdGroupRef g(&it, (StringId32*)&id);
     const I32 index = it.sub_08119f0(-1, g_1520714);
     U64 r = 0;
     if (g.IsValid()) {
@@ -952,8 +955,8 @@ static Unk_ScriptValue sub_07b5050(int argc, Unk_ScriptValue* argv, const void* 
 static Unk_ScriptValue sub_07b5200(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
-    StringId32 id;
-    Unk_IdGroupRef g(&it, &id);
+    U64 id;   // 8-byte slot, see Unk_IdGroupRef
+    Unk_IdGroupRef g(&it, (StringId32*)&id);
     return Unk_SV((I64)(I32)g.InlineCount());
 }
 
@@ -963,8 +966,8 @@ static Unk_ScriptValue sub_07b5200(int argc, Unk_ScriptValue* argv, const void* 
 static Unk_ScriptValue sub_07b52a0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
-    StringId32 id;
-    Unk_IdGroupRef g(&it, &id);
+    U64 id;   // 8-byte slot, see Unk_IdGroupRef
+    Unk_IdGroupRef g(&it, (StringId32*)&id);
     I32 n = 0;
     if (g.IsValid()) {
         const U32 count = g.InlineCount();
@@ -983,8 +986,8 @@ static Unk_ScriptValue sub_07b52a0(int argc, Unk_ScriptValue* argv, const void* 
 static Unk_ScriptValue sub_07b5510(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
-    StringId32 id;
-    Unk_IdGroupRef g(&it, &id);
+    U64 id;   // 8-byte slot, see Unk_IdGroupRef
+    Unk_IdGroupRef g(&it, (StringId32*)&id);
     const StringId32 sym = it.NextStringId(g_1520710, g_1520714);
     bool r = false;
     if (g.IsValid()) {
@@ -1004,8 +1007,8 @@ static Unk_ScriptValue sub_07b5510(int argc, Unk_ScriptValue* argv, const void* 
 static Unk_ScriptValue sub_07b5780(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
-    StringId32 id;
-    Unk_IdGroupRef g(&it, &id);
+    U64 id;   // 8-byte slot, see Unk_IdGroupRef
+    Unk_IdGroupRef g(&it, (StringId32*)&id);
     const U64 v = it.sub_0811a50(0, g_1520714);
     bool r = false;
     if (g.IsValid()) {
@@ -1025,8 +1028,8 @@ static Unk_ScriptValue sub_07b5780(int argc, Unk_ScriptValue* argv, const void* 
 static Unk_ScriptValue sub_07b59e0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
-    StringId32 id;
-    Unk_IdGroupRef g(&it, &id);
+    U64 id;   // 8-byte slot, see Unk_IdGroupRef
+    Unk_IdGroupRef g(&it, (StringId32*)&id);
     const StringId32 sym = it.NextStringId(g_1520710, g_1520714);
     bool r = false;
     if (g.IsValid())
@@ -1039,8 +1042,8 @@ static Unk_ScriptValue sub_07b59e0(int argc, Unk_ScriptValue* argv, const void* 
 static Unk_ScriptValue sub_07b5b60(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
-    StringId32 id;
-    Unk_IdGroupRef g(&it, &id);
+    U64 id;   // 8-byte slot, see Unk_IdGroupRef
+    Unk_IdGroupRef g(&it, (StringId32*)&id);
     const U64 v = it.sub_0811a50(0, g_1520714);
     bool r = false;
     if (g.IsValid())
@@ -1053,8 +1056,8 @@ static Unk_ScriptValue sub_07b5b60(int argc, Unk_ScriptValue* argv, const void* 
 static Unk_ScriptValue sub_07b5cd0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 3);
-    StringId32 id;
-    Unk_IdGroupRef g(&it, &id);
+    U64 id;   // 8-byte slot, see Unk_IdGroupRef
+    Unk_IdGroupRef g(&it, (StringId32*)&id);
     const StringId32 sym = it.NextStringId(g_1520710, g_1520714);
     const I32 index = it.sub_08119f0(0, g_1520714);
     bool r = false;
@@ -1068,8 +1071,8 @@ static Unk_ScriptValue sub_07b5cd0(int argc, Unk_ScriptValue* argv, const void* 
 static Unk_ScriptValue sub_07b5d80(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 3);
-    StringId32 id;
-    Unk_IdGroupRef g(&it, &id);
+    U64 id;   // 8-byte slot, see Unk_IdGroupRef
+    Unk_IdGroupRef g(&it, (StringId32*)&id);
     const U64 v = it.sub_0811a50(0, g_1520714);
     const I32 index = it.sub_08119f0(0, g_1520714);
     bool r = false;
@@ -1083,8 +1086,8 @@ static Unk_ScriptValue sub_07b5d80(int argc, Unk_ScriptValue* argv, const void* 
 static Unk_ScriptValue sub_07b5e30(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
-    StringId32 id;
-    Unk_IdGroupRef g(&it, &id);
+    U64 id;   // 8-byte slot, see Unk_IdGroupRef
+    Unk_IdGroupRef g(&it, (StringId32*)&id);
     const StringId32 sym = it.NextStringId(g_1520710, g_1520714);
     bool r = false;
     if (g.IsValid())
@@ -1097,8 +1100,8 @@ static Unk_ScriptValue sub_07b5e30(int argc, Unk_ScriptValue* argv, const void* 
 static Unk_ScriptValue sub_07b5ec0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
-    StringId32 id;
-    Unk_IdGroupRef g(&it, &id);
+    U64 id;   // 8-byte slot, see Unk_IdGroupRef
+    Unk_IdGroupRef g(&it, (StringId32*)&id);
     const U64 v = it.sub_0811a50(0, g_1520714);
     bool r = false;
     if (g.IsValid())
@@ -1111,8 +1114,8 @@ static Unk_ScriptValue sub_07b5ec0(int argc, Unk_ScriptValue* argv, const void* 
 static Unk_ScriptValue sub_07b5f50(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
-    StringId32 id;
-    Unk_IdGroupRef g(&it, &id);
+    U64 id;   // 8-byte slot, see Unk_IdGroupRef
+    Unk_IdGroupRef g(&it, (StringId32*)&id);
     const U32 index = it.sub_0811a10(0xffffffff, g_1520714);
     bool r = false;
     if (g.IsValid())
@@ -1125,8 +1128,8 @@ static Unk_ScriptValue sub_07b5f50(int argc, Unk_ScriptValue* argv, const void* 
 static Unk_ScriptValue sub_07b5fe0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
-    StringId32 id;
-    Unk_IdGroupRef g(&it, &id);
+    U64 id;   // 8-byte slot, see Unk_IdGroupRef
+    Unk_IdGroupRef g(&it, (StringId32*)&id);
     if (g.IsValid())
         g.sub_07b4b10();
     return Unk_SV(0);
@@ -1137,8 +1140,8 @@ static Unk_ScriptValue sub_07b5fe0(int argc, Unk_ScriptValue* argv, const void* 
 static Unk_ScriptValue sub_07b6080(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
-    StringId32 id;
-    Unk_IdGroupRef g(&it, &id);
+    U64 id;   // 8-byte slot, see Unk_IdGroupRef
+    Unk_IdGroupRef g(&it, (StringId32*)&id);
     if (g.IsValid())
         g.sub_07b4b60();
     return Unk_SV(0);
@@ -1182,8 +1185,8 @@ static Unk_ScriptValue sub_07b6230(int argc, Unk_ScriptValue* argv, const void* 
 static Unk_ScriptValue sub_07b6380(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
-    StringId32 id;
-    Unk_IdGroupRef g(&it, &id);
+    U64 id;   // 8-byte slot, see Unk_IdGroupRef
+    Unk_IdGroupRef g(&it, (StringId32*)&id);
     if (g.m_pGroup)
         g.m_pGroup->Kill();
     return Unk_SV(0);
@@ -1194,8 +1197,8 @@ static Unk_ScriptValue sub_07b6380(int argc, Unk_ScriptValue* argv, const void* 
 static Unk_ScriptValue sub_07b63f0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 4);   // r8d = 4 at 0x7b640b
-    StringId32 id;
-    Unk_IdGroupRef g(&it, &id);
+    U64 id;   // 8-byte slot, see Unk_IdGroupRef
+    Unk_IdGroupRef g(&it, (StringId32*)&id);
     const U32 w = it.sub_0811a10(0, g_1520714);
     const U32 h = it.sub_0811a10(0, g_1520714);
     const U32 d = it.sub_0811a10(0, g_1520714);
@@ -1213,8 +1216,8 @@ static Unk_ScriptValue sub_07b63f0(int argc, Unk_ScriptValue* argv, const void* 
 static Unk_ScriptValue sub_07b64f0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
-    StringId32 id;
-    Unk_IdGroupRef g(&it, &id);
+    U64 id;   // 8-byte slot, see Unk_IdGroupRef
+    Unk_IdGroupRef g(&it, (StringId32*)&id);
     U64 r = 0;
     if (g.IsValid()) {
         if (OrphanedIdGroup* a = g.Array())
@@ -1230,8 +1233,8 @@ static Unk_ScriptValue sub_07b64f0(int argc, Unk_ScriptValue* argv, const void* 
 static Unk_ScriptValue sub_07b65a0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
-    StringId32 id;
-    Unk_IdGroupRef g(&it, &id);
+    U64 id;   // 8-byte slot, see Unk_IdGroupRef
+    Unk_IdGroupRef g(&it, (StringId32*)&id);
     U64 r = 0;
     if (g.IsValid()) {
         if (OrphanedIdGroup* a = g.Array())
@@ -1247,8 +1250,8 @@ static Unk_ScriptValue sub_07b65a0(int argc, Unk_ScriptValue* argv, const void* 
 static Unk_ScriptValue sub_07b6650(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
-    StringId32 id;
-    Unk_IdGroupRef g(&it, &id);
+    U64 id;   // 8-byte slot, see Unk_IdGroupRef
+    Unk_IdGroupRef g(&it, (StringId32*)&id);
     U64 r = 0;
     if (g.IsValid()) {
         if (OrphanedIdGroup* a = g.Array())
@@ -1264,8 +1267,8 @@ static Unk_ScriptValue sub_07b6650(int argc, Unk_ScriptValue* argv, const void* 
 static Unk_ScriptValue sub_07b6700(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 3);   // r8d = 3 at 0x7b671d
-    StringId32 id;
-    Unk_IdGroupRef g(&it, &id);
+    U64 id;   // 8-byte slot, see Unk_IdGroupRef
+    Unk_IdGroupRef g(&it, (StringId32*)&id);
     const U32 x = it.sub_0811a10(0, g_1520714);
     const U32 y = it.sub_0811a10(0, g_1520714);
     const U32 z = it.sub_0811a10(0, g_1520714);
@@ -1289,8 +1292,8 @@ static Unk_ScriptValue sub_07b6700(int argc, Unk_ScriptValue* argv, const void* 
 static Unk_ScriptValue sub_07b68c0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 3);   // r8d = 3 at 0x7b68dd
-    StringId32 id;
-    Unk_IdGroupRef g(&it, &id);
+    U64 id;   // 8-byte slot, see Unk_IdGroupRef
+    Unk_IdGroupRef g(&it, (StringId32*)&id);
     const U32 x = it.sub_0811a10(0, g_1520714);
     const U32 y = it.sub_0811a10(0, g_1520714);
     const U32 z = it.sub_0811a10(0, g_1520714);

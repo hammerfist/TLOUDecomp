@@ -103,7 +103,10 @@ void ProcessLimb::vf_10(I64 delta,uintptr_t lo,uintptr_t hi)
 // @func 0x00065b00
 void ProcessLimb::vf_78(Unk_Event* event)
 {
-    if (*(U32*)event==0xa51f87ea) flags|=2;
+    if (*(U32*)event==0xa51f87ea) {
+        flags|=2;
+        return;
+    }
     NdDrawableObject::vf_78(event);
 }
 

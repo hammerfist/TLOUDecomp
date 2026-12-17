@@ -486,16 +486,26 @@ void NdSimpleObject::vf_350()
     }
 }
 
+// File-local: the id that vf_260 passes to the registry by address sits in an 8-byte stack
+// slot (rbp-0x10, not rbp-0xc), so it is an 8-byte object; only its first dword is used.
+// UNRESOLVED: the type of that object and its second dword (never touched here).
+struct NdSimpleObject_IdSlot
+{
+    U32 m_id;
+    U32 m_unk04;
+};
+
 // @func 0x007bad50
 // INFERRED: id from NdDrawableObject, optionally remapped by the registry g_1644c70.
 U32 NdSimpleObject::vf_260()
 {
-    U32 id = NdDrawableObject::vf_260();
+    NdSimpleObject_IdSlot id;
+    id.m_id = NdDrawableObject::vf_260();
     if (void* reg = g_1644c70) {
         typedef void (*Fn)(void*, U32*, NdSimpleObject*);
-        ((Fn)(*(void***)reg)[7])(reg, &id, this);
+        ((Fn)(*(void***)reg)[7])(reg, &id.m_id, this);
     }
-    return id;
+    return id.m_id;
 }
 
 // @func 0x007bad90

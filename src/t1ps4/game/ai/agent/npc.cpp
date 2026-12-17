@@ -270,7 +270,10 @@ Character* sub_0095ba0(Process* p)
 // @func 0x00095be0
 Character* sub_0095be0(Process* p)
 {
-    return sub_0095ba0(p);
+    Character* result=nullptr;
+    if (p && Unk_TypeRecordIsA(p->field_38,g_156feb0))
+        result=(Character*)p;
+    return result;
 }
 
 // @func 0x000969a0
@@ -3077,8 +3080,7 @@ bool sub_00a0670(Character* n,const Unk_NavMask* allowed,bool ignore)
 void* sub_00a0930(Character* n)
 {
     if (auto target=sub_009c740(n)) {
-        auto h=target->field_38;
-        if (auto magnet=sub_05b1b60(Unk_ProcessFromHandle(h))) return magnet;
+        if (auto magnet=sub_05b1b60(Unk_ProcessFromHandle(target->field_38))) return magnet;
     }
     return (npcAt<U8>(n,0x494)&2) ? nullptr : sub_05b1b60((Process*)GetPlayer(0));
 }
@@ -3238,8 +3240,7 @@ void sub_00be050(Unk_ProcessStateObj* state)
 Process* sub_00bf9a0(Character* n)
 {
     if (I32(npcNow(n)-npcAt<U32>(n,0x4394))>39) return nullptr;
-    auto h=npcAt<Unk_ProcessHandle>(n,0x4398);
-    return Unk_ProcessFromHandle(h);
+    return Unk_ProcessFromHandle(npcAt<Unk_ProcessHandle>(n,0x4398));
 }
 
 // @func 0x000c1270
@@ -3446,8 +3447,7 @@ bool sub_00add70(Character* n)
 {
     auto target=sub_009c740(n);
     if (!target) return false;
-    auto h=target->field_38;
-    auto p=Unk_ProcessFromHandle(h);
+    auto p=Unk_ProcessFromHandle(target->field_38);
     return p && Unk_TypeRecordIsA(p->field_38,&g_1645530) && (npcAt<U32>(target,0x1fc)&15)==2;
 }
 

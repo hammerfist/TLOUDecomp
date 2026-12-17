@@ -42,17 +42,19 @@ Unk_StateRecord g_158bb78;   // PushObject "Active", priority 6 (registered by 0
 // @func 0x002da010
 PushObject* sub_02da010(Process* p)
 {
-    if (!p)
-        return NULL;
-    return Unk_TypeRecordIsA(p->field_38, &g_158bae8) ? (PushObject*)p : NULL;
+    PushObject* pResult = NULL;
+    if (p != NULL && Unk_TypeRecordIsA(p->field_38, &g_158bae8))
+        pResult = (PushObject*)p;
+    return pResult;
 }
 
 // @func 0x002da050
 const PushObject* sub_02da050(const Process* p)
 {
-    if (!p)
-        return NULL;
-    return Unk_TypeRecordIsA(p->field_38, &g_158bae8) ? (const PushObject*)p : NULL;
+    const PushObject* pResult = NULL;
+    if (p != NULL && Unk_TypeRecordIsA(p->field_38, &g_158bae8))
+        pResult = (const PushObject*)p;
+    return pResult;
 }
 
 // @func 0x002da720
@@ -431,7 +433,7 @@ void* PushObject::sub_02dcdc0()
     if (!(at<U8>(this,0x145)&0x20)) return nullptr;
     auto* list=ptr(this,0x278);
     if (!list) return nullptr;
-    for (int i=0;i<64;i++) {
+    for (U32 i=0;i<64;i++) {
         auto* p=resolve(list,0x18+16*i);
         if (p && Unk_TypeRecordIsA(p->field_38,(Unk_TypeRecord*)g_156feb0)) return p;
     }
