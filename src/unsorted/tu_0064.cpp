@@ -25,7 +25,9 @@ Unk_5dc00::Unk_5dc00()
         slot.m_pRec = nullptr;
         slot.m_id = 0;  // +0xc padding is preserved.
     }
-    first=next=count=0;
+    first=0;
+    next=0;
+    count=0;
     entries=slots;
     capacity=64;
 }

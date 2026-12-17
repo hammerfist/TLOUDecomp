@@ -52,7 +52,7 @@ public:
     Unk_PickupInteractControl* vf_6a0() override;
 };
 static_assert(sizeof(WeaponPickup)==0x540,"WeaponPickup");
-class WeaponPickup::Active : public NdSimpleObject::Active {
+class WeaponPickup::Active : public ProcessPickup::Active {   // OnEvent, Enter, Exit inherited (vtable 0x14cc200)
 public:
     ~Active() override;
     void Update() override;

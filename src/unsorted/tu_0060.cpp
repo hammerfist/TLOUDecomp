@@ -154,7 +154,7 @@ void Unk_GameFrameState::vf_20()
             if (exponent!=1 && value<=1) value=__builtin_powf(value,exponent);
         }
         auto apply=[&](float* ptr) {
-            sub_0bca190(ptr,done?&target:&value,230,Unk_ProcessFromHandle(owner.m_pRec,owner.m_id),1.f);
+            sub_0bca190(ptr,done?&target:&value,230,Unk_ProcessFromHandle(owner),1.f);
         };
         apply(&at<float>(this,0x90));
         apply(&at<float>(this,0x48));

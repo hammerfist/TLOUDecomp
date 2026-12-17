@@ -83,7 +83,7 @@ void AllocatorHeap::vf_20(void* const* pCur)
                   ".\\corelib/memory/heaparena.h", "SetHeapCurrent", 0xab,
                   "You may not call SetHeapCurrent() on a HeapArena that has not been flagged to "
                   "allow external modification!");
-    // Q14: the second test is written stack-first, the operand order of the image [V 0xc7eb54].
+    // Q14: the second test is written stack >= new (cmp stack, new; jb) as the original compares it.
     RECON_ASSERT(m_arena.field_10 <= newCurrent && m_arena.field_08 >= newCurrent &&
                      m_arena.field_08 <= m_arena.field_10 + m_arena.field_18_size,
                  "m_pMemory <= newCurrent && newCurrent <= m_pStack && m_pStack <= m_pMemory + m_info.m_size",

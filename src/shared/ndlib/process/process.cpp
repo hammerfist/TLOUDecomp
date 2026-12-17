@@ -1311,7 +1311,7 @@ static inline Process* Unk_ResolveForKill(Unk_ProcessHandleRec* rec, U32 id)
     Process* p = rec->m_pProcess;
     if (p == NULL || p->field_8c != id)
         return NULL;
-    if (g_177157c | g_177157b)
+    if (g_177157b | g_177157c)
         CheckProcessAccessConflict(p);
     if (g_177157d)
         sub_0a766f0(&g_1769a10, sub_0a7d230(), p, "", 0, "");
@@ -1630,7 +1630,7 @@ void CheckProcessAccessConflict(Process* pProcess)
     Process* cur = sub_0a7d230();
     if (cur == NULL || cur == pProcess)
         return;
-    if (sub_0a7a0e0(&g_1769bb0, cur) != sub_0a7a0e0(&g_1769bb0, pProcess))
+    if (sub_0a7a0e0(&g_1769bb0, pProcess) != sub_0a7a0e0(&g_1769bb0, cur))
         return;
     if (!(cur->m_flags & 0x2000000) && !(pProcess->m_flags & 0x2000000))
         return;

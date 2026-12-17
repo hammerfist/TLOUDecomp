@@ -89,7 +89,8 @@ public:
     virtual bool vf_a8();                         // +0xa8 0x8782a0 reserver handle valid
     virtual bool vf_b0(const void* pProcess);     // +0xb0 0x8782e0 reserved by this process
     virtual bool vf_b8(Process* pProcess);        // +0xb8 0x878500 INFERRED: reserve
-    virtual void vf_c0();                         // +0xc0 0x878550 clear the reserver
+    virtual void vf_c0(Process* pProcess);        // +0xc0 0x878550 clear the reserver (pProcess unread here;
+                                                  // overrides 0x8f520, 0x894a00, 0x90550 use or pass it on)
     virtual void vf_c8(bool enable);              // +0xc8 0x878570 m_disabled = !enable
     virtual void vf_d0();                         // +0xd0 0x878280 set bit 1
     virtual void vf_d8();                         // +0xd8 0x878290 clear bit 1
@@ -1058,7 +1059,7 @@ public:
     virtual bool vf_98(bool checkBlocked);                // +0x98 0x8944a0
     virtual bool vf_a0(Process* pProcess);                // +0xa0 0x8946a0
     virtual bool vf_b8(Process* pProcess);                // +0xb8 0x8948b0
-    virtual void vf_c0();                                 // +0xc0 0x894a00
+    virtual void vf_c0(Process* pProcess);                // +0xc0 0x894a00
     virtual void vf_c8(bool enable);                      // +0xc8 0x893dc0
     virtual void vf_d0();                                 // +0xd0 0x894080
     virtual void vf_d8();                                 // +0xd8 0x8940a0
@@ -1455,7 +1456,7 @@ public:
     virtual ~Unk_TurretActionPack();              // +0x00 0x8f5c0, +0x08 deleting 0x8f5d0
     virtual void vf_20();                         // +0x20 0x8f510 empty
     virtual Unk_Vec4 vf_70() const;               // +0x70 0x8f630 frame position + (0, 2, 0, 2)
-    virtual void vf_c0();                         // +0xc0 0x8f520 release the turret, then the base vf_c0
+    virtual void vf_c0(Process* pProcess);        // +0xc0 0x8f520 release the turret, then the base vf_c0
     virtual void vf_e0(const uint32_t* p);        // +0xe0 0x8f660 empty (the base asserts)
 
     Unk_ProcessHandle m_hTurret;                  // +0xb8 [V] in the base's tail padding; the turret
@@ -1489,9 +1490,6 @@ void sub_08841c0(const Unk_NavPoly* pPoly, const Unk_Vec4& colour0, const Unk_Ve
 // Overrides: destructor 0x8fba0 / D0 0x8fbf0, vf_18 0x90090, vf_20 0x90060, vf_30 0x90070,
 // vf_38 0x8fff0, vf_40 0x909b0, vf_48 0x909c0, vf_50 0x900b0, RegisterSelfToNavPoly 0x90980,
 // vf_a0 0x90910, vf_a8 0x903c0, vf_b0 0x903d0, vf_b8 0x904c0, vf_c0 0x90550, vf_e0 0x900e0.
-// UNRESOLVED: vf_c0 (0x90550) uses its second argument (rsi, the process to release) while the
-// base declares `vf_c0()`; it is not declared (nor reconstructed) here until the base slot gets
-// the parameter (TU 99 0x8f520 and TraversalActionPack 0x894a00 also pass rsi on).
 struct Unk_CapDef;   // unk/game-ai.h
 
 // Spawn parameters of a cinematic pack (constructor argument).  [V offsets 0x8f982..0x8fa28]
@@ -1530,6 +1528,7 @@ public:
     virtual bool vf_a8();                                 // +0xa8 0x903c0 any user
     virtual bool vf_b0(const void* pProcess);             // +0xb0 0x903d0 pProcess is a user
     virtual bool vf_b8(Process* pProcess);                // +0xb8 0x904c0 add pProcess as a user
+    virtual void vf_c0(Process* pProcess);                // +0xc0 0x90550 remove pProcess from the users
     virtual void vf_e0(const uint32_t* p);                // +0xe0 0x900e0 AdjustGameTime: m_timer += *p
     virtual bool vf_f8() const;                           // +0xf8 0x909d0 bit 4 of +0xc8
     virtual bool vf_100();                                // +0x100 0x906a0

@@ -542,7 +542,7 @@ StringId32 SsAnimate::HookGetPluggableStateId(const Unk_SsAnimateRequest&, bool 
 // @func 0x0075dd30
 void SsAnimate::sub_075dd30(bool b)
 {
-    m_flags = (m_flags & ~4) | (b << 2);
+    m_flags = (b << 2) | (m_flags & ~4);
 }
 
 // @func 0x0075dd50
@@ -1490,9 +1490,7 @@ void sub_0761480(int level, const char* fmt, va_list args)
             return;
     } else {
         bool selected = sub_001b080(sub_0a73e90(), pCtx->m_pHandle, pCtx->field_8c);
-        if (maxLevel < level)
-            return;
-        if (!selected)
+        if (maxLevel < level || !selected)
             return;
     }
     Unk_MsgOutput* pOut = sub_0c845c0(0x11);

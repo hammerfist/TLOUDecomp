@@ -200,6 +200,16 @@ class ElfObject:
 
 # ---- symbol name -> original address -------------------------------------------
 _PLACEHOLDER = re.compile(r"^(?:sub|g|loc|vt|off|unk|str|tbl)_([0-9a-fA-F]+)$")
+# internal-linkage data keeps its source name inside the mangling: `static T g_X;` is _ZL<n>g_X, a
+# function-local `static T g_X;` is _ZZ<function>E<n>g_X (optionally _<discriminator>).
+_INTERNAL_DATA = re.compile(r"^(?:_ZL|_ZZ.*E)(\d+)((?:g|tbl|str|off|unk)_[0-9a-fA-F]+)(?:_\d+_?)?$")
+
+
+def _internal_placeholder(name: str):
+    m = _INTERNAL_DATA.match(name)
+    if m and int(m.group(1)) == len(m.group(2)):
+        return _PLACEHOLDER.match(m.group(2))
+    return None
 
 
 class Resolver:
@@ -225,7 +235,7 @@ class Resolver:
     def __call__(self, name: str) -> set | None:
         if name in self.extra:
             return self.extra[name]
-        m = _PLACEHOLDER.match(name)
+        m = _PLACEHOLDER.match(name) or _internal_placeholder(name)
         if m:
             return {int(m.group(1), 16)}
         return self.names.get(name)
@@ -291,6 +301,8 @@ class Comparer:
         self.funcs = obj.functions()
         self.mapping: dict[int, int] = {}       # symbol index -> original address
         self._orig_funcs = None
+        self._vtables: dict = {}                # (object, symbol index, original address) -> (verdict, detail)
+        self.vtable_defs: dict = {}             # vtable symbol -> path of an object that defines it
 
     # -- helpers
     def orig_size(self, addr: int) -> int | None:
@@ -433,9 +445,67 @@ class Comparer:
                 return RelocCheck(off, r.type, "%s+%#x" % (sname, want_off), r.addend, "ok" if ok else "mismatch",
                                   "" if ok else "string literal differs: object %r, original %r at %#x"
                                   % (lit[:40], got[:40].split(b"\0")[0], oaddr))
+            if (sym.type == STT_SECTION and not (tsec.flags & SHF_STRINGS)
+                    and (r.type in R_PCREL | R_ABS or (r.type in R_GOT and relaxed))):
+                # section symbol + addend into data: `implied` is the original address of the section start
+                # (exact, whatever the instruction encoding), so a symbol at sym.value + k sits at implied + k.
+                # Which symbol the instruction addresses depends on the field-to-end distance; take it only
+                # when every plausible distance lands in the same symbol.
+                biases = (0,) if r.type in R_ABS else (4, 5, 6, 8)
+                hits = {t.index: t for b in biases for t in [self._data_sym_at(sym.shndx, r.addend + b)]
+                        if t is not None}
+                if len(hits) == 1:
+                    t = next(iter(hits.values()))
+                    v_, why = self._data_symbol_check(t, tsec, implied + t.value)
+                    if v_:
+                        return RelocCheck(off, r.type, "%s(%s)" % (sname, t.name), r.addend, v_, why)
+            if sym.type not in (STT_SECTION,) and not sym.name.startswith("_ZTV") and not self.res(sym.name) \
+                    and not (tsec.flags & SHF_STRINGS) and (r.type not in R_GOT or relaxed):
+                v_, why = self._data_symbol_check(sym, tsec, implied)
+                if v_:
+                    return RelocCheck(off, r.type, sname, r.addend, v_, why)
+            if sym.type != STT_SECTION and not sym.name.startswith("_ZTV") and not (tsec.flags & SHF_STRINGS):
+                # data this object defines under a name that places it (g_XXXXXXX placeholder, a database
+                # name, or a name passed in): the original must refer to that address
+                cands = self.res(sym.name)
+                if cands:
+                    ok = implied in cands
+                    if not ok and r.type in R_GOT and not relaxed and self.con is not None:
+                        row = self.con.execute("SELECT target FROM relptrs WHERE addr = ?", (implied,)).fetchone()
+                        ok = bool(row and row[0] in cands)
+                    return RelocCheck(off, r.type, sname, r.addend, "ok" if ok else "mismatch",
+                                      "" if ok else "object refers to %s (%s), original to %s (%#x)"
+                                      % (sname, "/".join("%#x" % c for c in sorted(cands)), self.namer(implied), implied))
+            if (sym.name.startswith("_ZTV") and sym.type == STT_OBJECT and sym.size
+                    and (r.type in R_PCREL | R_ABS or (r.type in R_GOT and relaxed))):
+                # a vtable this object emits: `implied` is the original address of the symbol itself (exact for
+                # a named symbol, whatever the instruction's field-to-end distance); accept it when the
+                # vtable's contents verify there, slot by slot.
+                verdict, why = self._vtable_at(self.obj, sym, implied)
+                return RelocCheck(off, r.type, sname, r.addend, verdict,
+                                  why if verdict != "ok" else "")
+            if (tsec.name.startswith(".rodata.cst") and tsec.entsize in (4, 8, 16, 32) and sym.type != STT_SECTION
+                    and r.type in R_PCREL | R_ABS and 0 <= sym.value and sym.value + tsec.entsize <= tsec.size):
+                # constant-pool entry (.LCPI label): the instruction addresses the label itself, so `implied`
+                # is the original constant; the code uses only the constant's bytes, so compare them.
+                want = tsec.data[sym.value:sym.value + tsec.entsize]
+                got = self.elf.read(implied, tsec.entsize)
+                ok = got == want
+                return RelocCheck(off, r.type, sname, r.addend, "ok" if ok else "mismatch",
+                                  "" if ok else "constant differs: object %s, original %s at %#x"
+                                  % (want.hex(), (got or b"").hex(), implied))
             return RelocCheck(off, r.type, sname, r.addend, "unresolved",
                               "local data in %s; original refers to %s" % (tsec.name, self.namer(implied)))
         cands = self._sym_targets(sym)
+        if (not cands and sym.shndx == 0 and sym.name in self.vtable_defs
+                and (r.type in R_PCREL | R_ABS or (r.type in R_GOT and relaxed))):
+            # a vtable another source file emits: verify its contents at the address the original uses
+            other = _load_obj(self.vtable_defs[sym.name])
+            osym = next((t for t in other.symbols if t.name == sym.name and t.shndx not in (0, 0xFFF1, 0xFFF2)
+                         and t.type == STT_OBJECT and t.size), None) if other else None
+            if osym is not None:
+                verdict, why = self._vtable_at(other, osym, implied)
+                return RelocCheck(off, r.type, sname, r.addend, verdict, why if verdict != "ok" else "")
         if not cands:
             return RelocCheck(off, r.type, sname, r.addend, "unresolved",
                               "no address known for %r; original refers to %s (%#x)" % (sname, self.namer(implied), implied))
@@ -450,6 +520,87 @@ class Comparer:
         return RelocCheck(off, r.type, sname, r.addend, "ok" if ok else "mismatch",
                           "" if ok else "object refers to %s (%s), original to %s (%#x)"
                           % (sname, "/".join("%#x" % c for c in sorted(cands)), self.namer(implied), implied))
+
+    def _data_sym_at(self, shndx: int, off: int):
+        """The named data symbol of this object's section `shndx` that contains offset `off`."""
+        best = None
+        for t in self.obj.symbols:
+            if (t.shndx == shndx and t.type in (STT_OBJECT, STT_NOTYPE) and t.name and not t.name.startswith(".L")
+                    and t.value <= off < t.value + max(t.size, 1)):
+                if best is None or t.size < best.size:
+                    best = t
+        return best
+
+    def _data_symbol_check(self, t: Sym, tsec, addr: int):
+        """(verdict, detail) for data symbol `t` of this object placed at original `addr`, or (None, "")
+        when nothing can be said: a name that places it must name `addr`; read-only data without
+        relocations must hold the same bytes there."""
+        cands = self.res(t.name)
+        if cands:
+            ok = addr in cands
+            return ("ok" if ok else "mismatch",
+                    "" if ok else "%s is %s, original refers to %#x" % (t.name, "/".join("%#x" % c for c in sorted(cands)), addr))
+        if tsec.flags & 0x1 or tsec.type == SHT_NOBITS or not t.size:        # SHF_WRITE / .bss: identity unknown
+            return None, ""
+        if any(t.value <= rr.offset < t.value + t.size for rr in self.obj.relocs.get(t.shndx, [])):
+            return None, ""
+        want = tsec.data[t.value:t.value + t.size]
+        got = self.elf.read(addr, t.size)
+        ok = got == want
+        return ("ok" if ok else "mismatch",
+                "" if ok else "read-only data %s differs from the original at %#x" % (t.name, addr))
+
+    def _vtable_at(self, obj, sym: Sym, addr: int):
+        """Verify the object's vtable `sym` against original memory at `addr`: every relocated slot must
+        resolve to the address the original slot points to, every other byte must be equal.  An
+        original vtable may be longer than the object's (fewer virtuals declared): the object's
+        vtable is checked as a prefix."""
+        key = (id(obj), sym.index, addr)
+        if key in self._vtables:
+            return self._vtables[key]
+        own = obj is self.obj
+        tsec = obj.sections[sym.shndx]
+        lo, size = sym.value, sym.size
+        body = tsec.data[lo:lo + size]
+        orig = self.elf.read(addr, size)
+        res = None
+        if not body or len(orig) != size:
+            res = ("unresolved", "vtable %s: original %#x is not readable" % (sym.name, addr))
+        covered = set()
+        for rr in obj.relocs.get(sym.shndx, []) if res is None else []:
+            if not lo <= rr.offset < lo + size:
+                continue
+            o = rr.offset - lo
+            ts = obj.symbols[rr.sym] if rr.sym < len(obj.symbols) else None
+            if rr.type != R_64 or ts is None or o + 8 > size:
+                res = ("unresolved", "vtable %s +%#x: relocation not modelled" % (sym.name, o))
+                break
+            covered.update(range(o, o + 8))
+            row = self.con.execute("SELECT target FROM relptrs WHERE addr = ?", (addr + o,)).fetchone() \
+                if self.con is not None else None
+            have = row[0] if row else struct.unpack_from("<q", orig, o)[0]
+            if own and ts.index in self.mapping:
+                cands = {self.mapping[ts.index]}
+            elif ts.shndx not in (0, 0xFFF1, 0xFFF2) and ts.type != STT_FUNC:
+                cands = None             # local data or a section: not modelled
+            else:
+                cands = self.res(ts.name)
+            if not cands:
+                res = ("unresolved", "vtable %s +%#x: no address known for %r; original slot holds %s"
+                       % (sym.name, o, ts.name, self.namer(have)))
+                break
+            if have - rr.addend not in cands:
+                res = ("mismatch", "vtable %s +%#x: object slot %s (%s), original %s (%#x)"
+                       % (sym.name, o, ts.name, "/".join("%#x" % c for c in sorted(cands)), self.namer(have), have))
+                break
+        if res is None:
+            for i in range(size):
+                if i not in covered and body[i] != orig[i]:
+                    res = ("mismatch", "vtable %s: byte +%#x differs from the original at %#x" % (sym.name, i, addr))
+                    break
+        res = res or ("ok", "")
+        self._vtables[key] = res
+        return res
 
     def _section_code_ref(self, tsec, sym, r, og, off, P, sname):
         v = struct.unpack_from("<i", og, off)[0]
@@ -606,10 +757,25 @@ class Comparer:
         return lines
 
 
-def run(obj: ElfObject, con, elf, explicit: dict, extra_syms: dict, max_diffs: int = 8, only_mapped=None):
+_obj_cache: dict = {}
+
+
+def _load_obj(path: str):
+    if path not in _obj_cache:
+        try:
+            _obj_cache[path] = ElfObject.load(path)
+        except (OSError, ObjError):
+            _obj_cache[path] = None
+    return _obj_cache[path]
+
+
+def run(obj: ElfObject, con, elf, explicit: dict, extra_syms: dict, max_diffs: int = 8, only_mapped=None,
+        vtable_defs: dict | None = None):
+    """vtable_defs: vtable symbol -> object file that defines it, to verify vtables of other files."""
     from . import cli
     nm = cli.Namer(con)
     cmp_ = Comparer(obj, elf, Resolver(con, extra_syms), con, nm, max_diffs)
+    cmp_.vtable_defs = vtable_defs or {}
     unmapped = cmp_.map_symbols(explicit)
     missing = [n for n in explicit if not any(s.name == n for s in cmp_.funcs)]
     results = []
@@ -887,6 +1053,10 @@ def selftest(n_random: int = 20, seed: int = 552) -> int:
                rc == 0 and len(results) == len(addrs) and all(r.status == "MATCH" for r in results) and nok == nrel
                and not unmapped, quiet.getvalue()[-2000:])
     expect("relocations were exercised (count > 0)", nrel > 0)
+    rz = Resolver()
+    expect("internal-linkage placeholders place their data (_ZL / _ZZ forms, length-checked)",
+           rz("_ZL11g_001566c30") == {0x1566c30} and rz("_ZZ18ProcessAllRequestsPvE9g_1566df8") == {0x1566df8}
+           and rz("_ZL10g_1566728") is None and rz("_ZL7g_1234x") is None)
 
     # ---- corruptions (in memory; nothing but the two objects above is written) -----
     base, info = build_object(con, elf, addrs, function_sections=False)

@@ -89,9 +89,9 @@ const Ray* sub_02045a0(const Base* p){return (const Ray*)((const U8*)p+0x40);}
 
 
 // @func 0x002045b0
-const char* sub_02045b0(Base*,U32 state){
+const char* sub_02045b0(Base*,I32 state){
     static const char* names[]={"disabled","stopped","moving","melee"};
-    return state<4?names[state]:"<unknown>";
+    return state>=0&&state<4?names[state]:"<unknown>";
 }
 
 
@@ -165,7 +165,7 @@ void sub_0205030(Base* p,bool flag){at<bool>(p,0x1c)=flag;}
 // @func 0x00205040
 bool sub_0205040(Base* p){
     // Both legs must have reached state 2 (0x20505f jae, then 0x20506e seta).
-    if (g_15761d0[0xbe]|at<U8>(p,0x2c)) return false;
+    if (at<U8>(p,0x2c)|g_15761d0[0xbe]) return false;
     if (at<U8>(p,0x440)<2) return false;
     return at<U8>(p,0x490)>=2;
 }

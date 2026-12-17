@@ -55,7 +55,7 @@ public:
     void vf_28(Process*,Process*,bool,bool) override;
     void vf_30(Process*,Process*,U32) override;
     void vf_60(const void*,const void*,bool,bool) override;
-    virtual ~Unk_PushInteractControl();                                     // +0xf0 D1 0x2dfed0, +0xf8 D0 0x2dfee0
+    virtual ~Unk_PushInteractControl() {}                                  // +0xf0 D1 0x2dfed0, +0xf8 D0 0x2dfee0
 };
 
 // Settings record of a push object: LookupPointer(PushObject +0x5a8) [V 0x2da720].  Name
@@ -617,7 +617,7 @@ public:
 class OpenableObject::Closed : public NdSimpleObject::Active
 {
 public:
-    virtual ~Closed();                         // 0x2c0570 / 0x2c0580 (inline in the original)
+    virtual ~Closed() {}                      // 0x2c0570 / 0x2c0580 (inline in the original)
     static Unk_ProcessStateObj* StateFactory(const Unk_StateRecord* pRecord, void* pMem);   // 0x2beb20
     virtual void OnEvent(Unk_Event* pEvent);   // 0x2be990
     virtual void Enter();                      // 0x2be950 field_418 &= ~0x2, vf_200 [V]
@@ -626,7 +626,7 @@ public:
 class OpenableObject::Opening : public NdSimpleObject::Active
 {
 public:
-    virtual ~Opening();                        // 0x2c05a0 / 0x2c05b0 (inline in the original)
+    virtual ~Opening() {}                     // 0x2c05a0 / 0x2c05b0 (inline in the original)
     static Unk_ProcessStateObj* StateFactory(const Unk_StateRecord* pRecord, void* pMem);   // 0x2bebf0
     virtual void Enter();                      // 0x2beb60 byte +0x400 = 0, field_418 |= 0x2, vf_200 [V]
     virtual void Exit();                       // 0x2bebe0
@@ -635,7 +635,7 @@ public:
 class OpenableObject::Open : public NdSimpleObject::Active
 {
 public:
-    virtual ~Open();                           // 0x2c05d0 / 0x2c05e0 (inline in the original)
+    virtual ~Open() {}                        // 0x2c05d0 / 0x2c05e0 (inline in the original)
     static Unk_ProcessStateObj* StateFactory(const Unk_StateRecord* pRecord, void* pMem);   // 0x2bec90
     virtual void Enter();                      // 0x2bec30 field_418 |= 0x2, vf_200 [V]
     virtual void Update();                     // 0x2bec60
@@ -656,7 +656,7 @@ public:
     virtual void     vf_60(const void* a, const void* b, bool c, bool d);           // +0x60 0x2bff00 DrawInteractHudIcon [N]
     virtual U32      vf_68(const void* a, const void* b, const void* c, U32* pOut); // +0x68 0x2bf280 GetEntryLocation [N]; c: BoundFrame written
     virtual Unk_Vec4 vf_80(const void* a, const Unk_Vec4* p);                       // +0x80 0x2bfbd0 GetLookAtTargetWs [N]
-    virtual ~Unk_OpenableInteractControl();                                         // +0xf0 D1 0x2c0460, +0xf8 D0 0x2c0470 (inline in the original)
+    virtual ~Unk_OpenableInteractControl() {}                                       // +0xf0 D1 0x2c0460, +0xf8 D0 0x2c0470 (inline in the original)
     // Slots +0x10, +0x70, +0x88 and +0x90 [V vtable].  NdInteractControl declares them without
     // these arguments (vf_10's third one as bool), so they are plain members here until those
     // declarations are corrected (proposal in the subsystem write-up; play-6).
@@ -885,8 +885,8 @@ public:
     virtual Locator vf_1f0(Unk_ProcessHandleRec* pWho, U32 whoId);   // +0x1f0 0x2d0df0 (TU 358)
     virtual void vf_340();                                       // +0x340 0x2c70f0
     virtual void vf_350();                                       // +0x350 0x2c76a0
-    virtual U32  vf_3e0();                                       // +0x3e0 0x2ca540 is a ladder (flag 0x2000)
-    virtual U32  vf_3e8();                                       // +0x3e8 0x2ca550 is a plank (flag 0x4000 or bit 17)
+    virtual bool vf_3e0();                                       // +0x3e0 0x2ca540 is a ladder (flag 0x2000)
+    virtual bool vf_3e8();                                       // +0x3e8 0x2ca550 is a plank (flag 0x4000 or bit 17)
     virtual bool vf_3f0();                                       // +0x3f0 0x2ca570
     virtual U32  vf_460();                                       // +0x460 0x2c3f10
     virtual bool vf_480(U64 a1);                                 // +0x480 0x2ca590 true

@@ -325,9 +325,9 @@ void sub_02f01a0(void* p) {
 
 // @func 0x002f01b0
 void sub_02f01b0(void* p,float value) {
-    Slider370& s=*(Slider370*)p;
-    s.value=s.target=s.initial=value;   // Q14: chained form stores +8, +4, +0 as the image does
-    s.velocity=0;
+    auto& slider=*(Slider370*)p;
+    slider.value=slider.target=slider.initial=value;
+    slider.velocity=0;
 }
 
 // @func 0x002f01d0

@@ -130,7 +130,8 @@ void sub_08e2ba0(void* settings)
     Set919<uint32_t>(settings, 0x2c, 8);
     Set919<float>(settings, 0x30, .6f);
     Set919<float>(settings, 0x34, 1);
-    Set919<uint16_t>(settings, 0x38, 0);
+    Set919<uint8_t>(settings, 0x38, 0);
+    Set919<uint8_t>(settings, 0x39, 0);
     Set919<uint32_t>(settings, 0x3c, 0);
 }
 
@@ -740,8 +741,9 @@ void sub_08e42f0(int32_t iterations)
 {
     const float reciprocal = 1.0f / float(iterations);
     Set919(&g_16982c0, 0x2c, iterations);
-    Set919(g_16982c0.m_pWorld, 0x3dc, iterations);
-    Set919(g_16982c0.m_pWorld, 0x3e8, reciprocal);
+    Unk_HkWorld* world = g_16982c0.m_pWorld;
+    Set919(world, 0x3dc, iterations);
+    Set919(world, 0x3e8, reciprocal);
 }
 
 // @func 0x008e4320

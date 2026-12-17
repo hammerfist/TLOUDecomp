@@ -16,6 +16,7 @@ struct Unk_ProcessHandle
 {
     Unk_ProcessHandleRec* m_pRec;       // +0x00 [V]
     uint32_t              m_id;         // +0x08 [V] Process+0x8c
-    // +0x0c: alignment padding only, not a member.  Passed by value, the second eightbyte
-    // is a 32-bit value (edx; e.g. 0x32633 `mov r15d, edx`).  [V]
+    // +0x0c is tail padding, not a member: by value the id travels as a 32-bit eightbyte
+    // (edx at 0xbecb20, 0x6078be).
 };
+static_assert(sizeof(Unk_ProcessHandle) == 0x10, "Unk_ProcessHandle size");

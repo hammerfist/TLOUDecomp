@@ -64,6 +64,8 @@ void UpdateHavokWind()
 {
     RECON_ASSERT(g_1759280 < kMaxMovingSphereWinds, "g_numSphereWindsMoved < kMaxMovingSphereWinds", WIND_FILE,
                  "UpdateHavokWind", 0x1f);
+    if (g_1759280 == 0)
+        return;
     for (U32 i = 0; i < g_1759280; i++) {
         Unk_SphereWind* pWind = g_1759200[i];
         if (pWind) {

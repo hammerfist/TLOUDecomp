@@ -64,8 +64,8 @@ U32 sub_0514b70(Character* p)
 Unk_ProcessStateObj* sub_0514be0(const Unk_StateRecord* record,void*)
 {
     auto* state=new Unk_MeleeSwarmed;
-    state->m_pRecord=record;
     state->frame=0;
+    state->m_pRecord=record;
     return state;
 }
 

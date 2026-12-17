@@ -163,8 +163,10 @@ bool sub_0874b10(Unk_NavActions* p, const Unk_NavMask* skip)
 // @func 0x00874be0
 U32 sub_0874be0(Unk_NavActions* p)
 {
+    // Q14: the counter is declared before the result (register order).
+    U32 i = 0;
     U32 flags = 0;
-    for (U32 i = 0; i < p->count; ++i)
+    for (; i < p->count; ++i)
         if (p->entries[i])
             flags |= p->entries[i]->CtrlVf80();
     return flags;

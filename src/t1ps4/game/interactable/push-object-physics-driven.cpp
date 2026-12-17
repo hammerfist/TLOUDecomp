@@ -330,8 +330,7 @@ float PushObject::sub_02e2270(float t, const float* p0, const float* p1, const f
 {
     const float s = 1.0f - t;
     const float s2 = s * s;
-    const float t2 = t * t;
-    return s * s2 * p0[1] + s2 * 3.0f * t * p1[1] + t2 * (s * 3.0f) * p2[1] + t2 * t * p3[1];
+    return s * s2 * p0[1] + s2 * 3.0f * t * p1[1] + t * t * (s * 3.0f) * p2[1] + t * t * t * p3[1];
 }
 
 // @func 0x002e22d0
@@ -341,8 +340,7 @@ float PushObject::sub_02e22d0(float t, const float* p)
 {
     const float s = 1.0f - t;
     const float s2 = s * s;
-    const float t2 = t * t;
-    return s * s2 * p[1] + s2 * 3.0f * t * p[3] + t2 * (s * 3.0f) * p[5] + t2 * t * p[7];
+    return s * s2 * p[1] + s2 * 3.0f * t * p[3] + t * t * (s * 3.0f) * p[5] + t * t * t * p[7];
 }
 
 template<class Fn> static inline Fn Slot365(void* p, U32 offset)

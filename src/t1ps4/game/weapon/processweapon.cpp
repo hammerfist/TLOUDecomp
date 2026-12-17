@@ -1512,9 +1512,10 @@ void Unk_FlameBalls::sub_0685670() { m_numTargets=0; }
 // @func 0x00685880
 I32 ProcessWeapon::vf_770() { return m_attachIndex==g_115ae20 ? m_flags&1 : 2; }
 
-// @func 0x006858b0 sym=_ZN13ProcessWeapon6ActiveD2Ev
+// @func 0x006858b0 sym=_ZN13ProcessWeapon6ActiveD1Ev
 // @func 0x006858c0 sym=_ZN13ProcessWeapon6ActiveD0Ev
-ProcessWeapon::Active::~Active() {}
+// ProcessWeapon::Active::~Active is inline in unk/game-weapon.h (empty; the original's derived destructors call the base
+// destructor directly); emitted here with the vtable.
 
 // @func 0x006858e0 sym=_ZN13ProcessWeapon7DroppedD2Ev
 // @func 0x006858f0 sym=_ZN13ProcessWeapon7DroppedD0Ev

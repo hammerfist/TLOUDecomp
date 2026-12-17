@@ -10,7 +10,7 @@
 
 #include "unk/startup.h"
 
-char     g_1b76730[0x40];          // override name (size INFERRED: next object 0x1b76770)
+static char     g_1b76730[0x40];          // override name (size INFERRED: next object 0x1b76770)
 static int32_t  g_153d950 = -1;           // override slot; -1 = no override (initial value in .data)
 static const char *g_1b76770;             // cached fallback pointer (to g_1b76710)
 

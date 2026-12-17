@@ -544,11 +544,10 @@ Unk_SimpleObjectListener::~Unk_SimpleObjectListener()
 {
 }
 
-// @func 0x007bae90
+// @func 0x007bae90 sym=_ZN14NdSimpleObjectD1Ev
 // @func 0x007baea0 sym=_ZN14NdSimpleObjectD0Ev
-NdSimpleObject::~NdSimpleObject()
-{
-}
+// NdSimpleObject::~NdSimpleObject is inline in unk/game-object.h (empty; the original's derived destructors call the base
+// destructor directly); emitted here with the vtable.
 
 // @func 0x007baec0 sym=_ZN19NdSimpleObjectLargeD1Ev
 // @func 0x007baed0 sym=_ZN19NdSimpleObjectLargeD0Ev
@@ -556,10 +555,10 @@ NdSimpleObjectLarge::~NdSimpleObjectLarge()
 {
 }
 
-// @func 0x007baef0 sym=_ZN14NdSimpleObject6ActiveD2Ev
+// @func 0x007baef0 sym=_ZN14NdSimpleObject6ActiveD1Ev
 // @func 0x007baf00 sym=_ZN14NdSimpleObject6ActiveD0Ev
-// NdSimpleObject::Active::~Active is inline in unk/game-object.h [V: it and every derived state
-// destructor call 0xa7d4a0 directly]; the copies are emitted here with the vtable (StateFactory).
+// NdSimpleObject::Active::~Active is inline in unk/game-object.h (empty; the original's derived destructors call the base
+// destructor directly); emitted here with the vtable.
 
 // @func 0x007baf20 sym=_GLOBAL__sub_I_nd_simple_object.cpp
 // Static initialiser: g_1645260 = 0, types "NdSimpleObjectLarge" (parent NdSimpleObject,

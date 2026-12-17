@@ -104,7 +104,7 @@ void sub_0ab0600(Unk_179f820* p, uint32_t mode)
     static const uint32_t s_widths[8]  = { 0xe60, 0xdc0, 0xd20, 0xc80, 0xb40, 0xa00, 0x8c0, 0x780 };
     static const uint32_t s_heights[8] = { 0x816, 0x7bc, 0x762, 0x708, 0x654, 0x5a0, 0x4ec, 0x438 };
     Unk_ScreenInfoView* s = ScreenInfo(p);
-    uint32_t w, h;
+    uint32_t h, w;  // Q14: declaration order (register order)
     int32_t index = (int32_t)mode - 1;
     if ((uint32_t)index <= 7) {
         w = s_widths[index];

@@ -125,7 +125,7 @@ public:
     virtual U32  vf_70();
     virtual const char* GetStateName();
     virtual void  vf_80();
-    virtual float vf_90();
+    virtual float vf_90(Unk_Npc* pNpc, U32 key);
 
     bool sub_024b870(Unk_Npc* pNpc);
     void GoCover();
@@ -336,7 +336,8 @@ void FlankSkill::OnExit(Unk_Npc* pNpc)
 {
     Character* pChar = Unk_NpcAsCharacter(pNpc);
     sub_08681a0(pChar)->field_38 = 0;
-    *(I32*)(Unk_NpcF18(pNpc) + 0x840) = m_savedF18_840;
+    I32* pF18_840 = (I32*)(Unk_NpcF18(pNpc) + 0x840);
+    *pF18_840 = m_savedF18_840;
     sub_00c0e30(pChar);
     m_flag0 = 0;
     m_bCombatVectorValid = 0;
@@ -455,7 +456,7 @@ U32 FlankSkill::vf_70()
 }
 
 // @func 0x0024c4e0
-float FlankSkill::vf_90()
+float FlankSkill::vf_90(Unk_Npc* pNpc, U32 key)
 {
     return 1.0f;
 }

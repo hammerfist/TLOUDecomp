@@ -1073,11 +1073,11 @@ void sub_0b65710(Unk_1a75690* pList, void* pDevice, Unk_MaterialTable* pTable)
 }
 
 // @func 0x00b65820
-void sub_0b65820(Unk_CBufferRefList* pList)
+Unk_CBufferRefList::Unk_CBufferRefList()
 {
-    pList->m_count = 0;
-    pList->m_pEntries = NULL;
-    pList->m_capacity = 0;
+    m_count = 0;
+    m_pEntries = NULL;
+    m_capacity = 0;
 }
 
 // @func 0x00b65840

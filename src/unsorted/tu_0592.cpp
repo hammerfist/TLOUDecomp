@@ -183,7 +183,7 @@ bool sub_05ec6e0(Process* p)
 
 // @func 0x005ec7c0
 // 0..4 -> 1, 2, 4, 8, 16; anything else 1.
-uint8_t sub_05ec7c0(uint32_t kind)
+uint8_t sub_05ec7c0(uint8_t kind)
 {
     switch (kind) {
     case 0: return 1;

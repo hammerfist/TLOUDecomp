@@ -41,10 +41,15 @@ void sub_00726e0(Difficulty* d)
 {
     d->table=g_147bdc8+2;
     d->count=0;
-    d->active=d->field_d=false;
+    d->active=false;
+    d->field_d=false;
     for(auto& f:d->frames) f=never;
     d->field_20=d->m_24=d->field_28=d->field_2c=d->field_30=I32(0xc0000000);
-    d->unlocked=d->group=d->item=d->overrideGroup=d->overrideItem=0;
+    d->unlocked=0;
+    d->group=0;
+    d->item=0;
+    d->overrideGroup=0;
+    d->overrideItem=0;
     d->timers[0]=120;
     d->timers[1]=180;
     d->timers[2]=60;
@@ -52,7 +57,9 @@ void sub_00726e0(Difficulty* d)
     d->task=0;
     d->field_5c=0;
     d->allowed=true;
-    d->crafted=d->overrideActive=d->restricted=false;
+    d->crafted=false;
+    d->overrideActive=false;
+    d->restricted=false;
     __builtin_memset(d->shown,0,256);
 }
 
@@ -115,7 +122,8 @@ void sub_0072890(Difficulty* d)
 // @func 0x00072ad0
 void sub_0072ad0(Difficulty* d)
 {
-    d->active=d->field_d=false;
+    d->active=false;
+    d->field_d=false;
     for(auto& f:d->frames) f=never;
     d->count=0;
 }
@@ -247,7 +255,8 @@ void sub_0072f20(Difficulty* d,U32 task)
     }
     auto groups=(const Groups*)LookupPointer(0x39459791);
     U32 old=d->unlocked;
-    d->unlocked=d->task=0;
+    d->unlocked=0;
+    d->task=0;
     auto graph=sub_0834f10(&g_164a780_obj);
     if(graph && groups->n>0) {
         Visit visit={&d->unlocked,&task,groups,&d->task};

@@ -133,7 +133,8 @@ void Unk_DeathCtrl::vf_18(intptr_t delta, uintptr_t lo, uintptr_t hi)
 void Unk_DeathCtrl::vf_30()
 {
     sub_04da390(this,0x8c8b683f,0.2f);
-    enabled = flags[5] = true;
+    enabled = true;
+    flags[5] = true;
     duration = 1;
     time = 0.3f;
     if (at<U8>(m_pOwner,0x13a7))
@@ -151,8 +152,10 @@ void Unk_DeathCtrl::vf_40(const char* name)
     auto* track = sub_09f99e0(control,StringToStringId(name,true));
     float value = (track ? sub_09dc500(track) : 0) - 0.1f;
     sub_04da390(this,0xee624206,0.2f);
-    active = enabled = true;
-    duration = time = value;
+    enabled = true;
+    active = true;
+    duration = value;
+    time = value;
 }
 
 // @func 0x004d9580
@@ -254,7 +257,7 @@ void Unk_DeathCtrl::vf_138(U32 a, U32 b, bool flag)
 {
     at<U32>(this,0x174) = a;
     at<U32>(this,0x168) = b;
-    data[0x38] = (data[0x38] & 0xdf) | (flag << 5);
+    data[0x38] = (flag << 5) | (data[0x38] & 0xdf);
 }
 
 U32 g_15eab68, g_15eab6c;
@@ -630,7 +633,8 @@ void Unk_DeathCtrl::vf_78()
     sub_07f4cd0(0,action);
     sub_04da4b0(this,anim);
     at<Vec>(this,0x140) = at<Vec>(m_pOwner,0x1e90);
-    flags[4] = enabled = true;
+    flags[4] = true;
+    enabled = true;
     active = false;
     if (at<U8>(m_pOwner,0x13a7))
         flags[3] = true;

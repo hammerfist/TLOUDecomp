@@ -592,12 +592,14 @@ int32_t Unk_WebApi::sub_0c09cb0(const char* pOnlineId, const char* pTitleName)
              pOnlineId);
     int32_t ret = sub_0c09520("userProfile", path, NULL, 0, &g_153bf10, 0, 0);
     int32_t totalResults = g_153bf10.field_520;
-    for (int32_t offset = 100; offset < totalResults; offset += 100) {
-        snprintf(path, sizeof(path),
-                 "/v1/users/%s/friendList?friendStatus=friend&fields=onlineId,npId,avatarUrl"
-                 "&avatarSize=m&presenceType=incontext&sort=onlineStatus&offset=%d",
-                 pOnlineId, offset);
-        sub_0c09520("userProfile", path, NULL, 0, &g_153bf10, 0, 0);
+    if (totalResults > 100) {
+        for (int32_t offset = 100; offset < totalResults; offset += 100) {
+            snprintf(path, sizeof(path),
+                     "/v1/users/%s/friendList?friendStatus=friend&fields=onlineId,npId,avatarUrl"
+                     "&avatarSize=m&presenceType=incontext&sort=onlineStatus&offset=%d",
+                     pOnlineId, offset);
+            sub_0c09520("userProfile", path, NULL, 0, &g_153bf10, 0, 0);
+        }
     }
     field_f0 = true;
     return ret;

@@ -1281,7 +1281,7 @@ Unk_04057e0_Entry* sub_04057e0(); // TU 431, menu action label at 0x2fab1a
 
 // [V] Network statistics and tracker queries called by TU 385 (0x32a9d0..0x32b91f).
 int sub_03cc490(void* list, int index);
-U32 sub_03ee440(void* manager);
+I32 sub_03ee440(void* manager); // signed count: callers cdqe and jl
 int sub_03d06c0(void* record, U32 key);
 bool sub_0388bc0(Unk_NetPlayerTracker* t);
 bool sub_0388c10(Unk_NetPlayerTracker* t);

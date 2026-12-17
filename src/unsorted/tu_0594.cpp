@@ -57,8 +57,9 @@ static inline Locator relative(const Locator& parent, const Locator& world)
 }
 template<class T> static inline void relocate(T*& value, intptr_t delta, uintptr_t lo, uintptr_t hi)
 {
-    if (value && (uintptr_t)value >= lo && (uintptr_t)value < hi)
-        value = (T*)((uintptr_t)value + delta);
+    char* q = (char*)value;
+    if (q < (char*)hi && q >= (char*)lo && q)
+        value = (T*)(q + delta);
 }
 static inline void unlinkNode(Node* node)
 {

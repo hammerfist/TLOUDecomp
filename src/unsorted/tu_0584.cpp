@@ -296,7 +296,7 @@ Unk_ScriptValue sub_05c8600(int argc, Unk_ScriptValue* argv, const void* self)
     if (dir > 2)
         return Unk_SV(0);
     const auto& handle = field<Unk_ProcessHandle>(data, 0x200 + 16 * dir);
-    auto* target = Unk_ProcessFromHandle(handle.m_pRec, handle.m_id);
+    auto* target = Unk_ProcessFromHandle(handle);
     return Unk_SV(target ? target->field_a8 : 0);
 }
 
@@ -937,7 +937,7 @@ Process* sub_05ce620(Character* actor)
     auto* a = sub_05d51c0(action);
     auto* b = sub_05d51e0(action);
     const auto& handle = field<Unk_ProcessHandle>(action, 0x248);
-    auto* other = Unk_ProcessFromHandle(handle.m_pRec, handle.m_id);
+    auto* other = Unk_ProcessFromHandle(handle);
     if (a && a != actor)
         return a;
     if (b && b != actor)
@@ -1018,7 +1018,7 @@ Unk_ScriptValue sub_05cfca0(int argc, Unk_ScriptValue* argv, const void* self)
         auto* action = slot<Process*>(npc, 0x7f8);
         if (action) {
             const auto& handle = field<Unk_ProcessHandle>(action, 0x248);
-            if (Unk_ProcessFromHandle(handle.m_pRec, handle.m_id) == player || sub_05d51e0(action) == player)
+            if (Unk_ProcessFromHandle(handle) == player || sub_05d51e0(action) == player)
                 return Unk_SV(1);
         } else if (sub_05ae050(npc)) {
             // This path exits even if the comparison is false (0x5cfee6).
@@ -1943,7 +1943,7 @@ Unk_ScriptValue sub_05c8ed0(int argc, Unk_ScriptValue* argv, const void* self)
         if (!action) return false;
         if (sub_05d4840(action, (Character*)other)) return true;
         auto& h = field<Unk_ProcessHandle>(action, 0x248);
-        return Unk_ProcessFromHandle(h.m_pRec, h.m_id) == other;
+        return Unk_ProcessFromHandle(h) == other;
     };
     return Unk_SV(a && b && (paired(a,b) || paired(b,a)));
 }

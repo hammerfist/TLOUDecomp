@@ -1134,7 +1134,9 @@ void sub_09223b0(Composite939* self, I32 joint)
             sub_0f69180(entity);
             c->sub_0e26d90();
         }
-        count = active = limit = 0;
+        count = 0;
+        active = 0;
+        limit = 0;
     } else {
         for (U32 i = 0; i < count; ++i) {
             auto c = list[i];

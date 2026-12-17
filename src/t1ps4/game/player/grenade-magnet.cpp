@@ -419,7 +419,7 @@ Unk_Vec4 Unk_04d4e60::LocalPos(Character* p)
     __m128 v = _mm_setzero_ps();
     if (p) {
         const Locator* pSpace = p->m_boundFrame.GetParentSpace();
-        Unk_Vec4 posWs = UNK_VCALL(Unk_Vec4, p, 0x258, U32)(p, 0xb7483642);
+        Unk_Vec4 posWs = UNK_VCALL(Locator, p, 0x258, U32)(p, 0xb7483642).m_pos;   // slot +0x258 returns a Locator
         v = UnkQ_InvRotate(pSpace->m_rot.m, _mm_sub_ps(posWs.m, pSpace->m_pos.m));
     }
     return Unk_Vec4(v);

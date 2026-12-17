@@ -379,17 +379,15 @@ void NdParticleTracker::vf_58()
     sub_0a802a0(this, &g_1645750);
 }
 
-// @func 0x007c3940 sym=_ZN17NdParticleTrackerD2Ev
+// @func 0x007c3940 sym=_ZN17NdParticleTrackerD1Ev
 // @func 0x007c3950 sym=_ZN17NdParticleTrackerD0Ev
-NdParticleTracker::~NdParticleTracker()
-{
-}
+// NdParticleTracker::~NdParticleTracker is inline in unk/particle-tracker.h (empty; the original's derived destructors call the base
+// destructor directly); emitted here with the vtable.
 
-// @func 0x007c3970 sym=_ZN17NdParticleTracker6ActiveD2Ev
+// @func 0x007c3970 sym=_ZN17NdParticleTracker6ActiveD1Ev
 // @func 0x007c3980 sym=_ZN17NdParticleTracker6ActiveD0Ev
-NdParticleTracker::Active::~Active()
-{
-}
+// NdParticleTracker::Active::~Active is inline in unk/particle-tracker.h (empty; the original's derived destructors call the base
+// destructor directly); emitted here with the vtable.
 
 // @func 0x007c39a0 sym=_GLOBAL__sub_I_nd_particle_tracker.cpp
 static void RegisterTypes()

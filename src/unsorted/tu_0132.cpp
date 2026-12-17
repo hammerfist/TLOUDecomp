@@ -119,7 +119,7 @@ bool BehaviorShoot::Active::sub_010ec10()
         if (_mm_cvtss_f32(UnkV_Dot3(forward,delta))>0.f) {
             auto pos=sub_020cc60(target);
             auto& handle=target->field_10;
-            auto p=Unk_ProcessFromHandle(handle.m_pRec,handle.m_id);
+            auto p=Unk_ProcessFromHandle(handle);
             auto diff=pos.m-at<BoundFrame>(p,0xd0).GetLocatorWs().m_pos.m;
             if (__builtin_sqrtf(diff[0]*diff[0]+diff[2]*diff[2])>8.f) return false;
         }

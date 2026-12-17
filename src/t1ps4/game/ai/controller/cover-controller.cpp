@@ -73,10 +73,10 @@ U32 sub_01973b0(Character* npc,U32 mode)
 }
 
 // @func 0x00197460
-const char* sub_0197460(U32 kind)
+const char* sub_0197460(I32 kind)
 {
     static const char* const names[]={"standing-cover-left","standing-cover-right","low-cover-left","low-cover-right","low-cover-over"};
-    return kind<5?names[kind]:"<unknown>";
+    return kind>=0&&kind<5?names[kind]:"<unknown>";
 }
 
 // @func 0x00197480
@@ -330,10 +330,17 @@ void sub_0199100(void* c) { coverSet(c,0x1f0a5d67,0x7e0b214b,0x8959056e); }
 // @func 0x00199160
 void sub_0199160(void* c) { coverSet(c,0x6f95261d,0x4bfaafac,0xf9c67e14); }
 
-static U32 coverKey(U32 kind)
+// A switch on a signed kind: the lookup table is indexed through movsxd after an unsigned
+// range check.
+static U32 coverKey(I32 kind)
 {
-    static const U32 keys[]={0x376288ac,0x70623e5d,0x9862f887,0xb972feee};
-    return kind<4?keys[kind]:0x8f9b6571;
+    switch (kind) {
+    case 0: return 0x376288ac;
+    case 1: return 0x70623e5d;
+    case 2: return 0x9862f887;
+    case 3: return 0xb972feee;
+    default: return 0x8f9b6571;
+    }
 }
 static void* coverRecord(void* c,U32 kind,int field)
 {
@@ -375,7 +382,7 @@ void sub_01990f0(void* c) { sub_019c920(c,at<U32>(c,0x384)); }
 // @func 0x0019be60
 void sub_019be60(void* c,bool enabled)
 {
-    if (at<bool>(c,0x3da)==enabled) return;
+    if (enabled==at<bool>(c,0x3da)) return;
     owner(c);
     at<bool>(c,0x3da)=enabled;
     sub_01990f0(c);

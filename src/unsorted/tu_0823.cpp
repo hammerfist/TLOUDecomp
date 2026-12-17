@@ -159,7 +159,8 @@ void NdMultiAttachable::vf_78(Unk_Event* event)
 
 // @func 0x007eeea0 sym=_ZN17NdMultiAttachableD1Ev
 // @func 0x007eeeb0 sym=_ZN17NdMultiAttachableD0Ev
-NdMultiAttachable::~NdMultiAttachable() {}
+// NdMultiAttachable::~NdMultiAttachable is inline in unk/game-object.h (empty; the original's derived destructors call the base
+// destructor directly); emitted here with the vtable.
 
 // @func 0x007eeed0
 void sub_07eeed0()

@@ -410,7 +410,7 @@ void* PlayerMoveSequencer::AllocAction()
 {
     void* p = m_actionHeap.sub_0c648e0();
     const int64_t used = m_actionHeap.field_38;
-    m_peakActions = (m_peakActions >= used) ? m_peakActions : used;
+    m_peakActions = (m_peakActions > used) ? m_peakActions : used;
     if (p == NULL) {
         for (int64_t i = 0; i < m_numChannels; ++i) {
             if (m_pChannels[i].m_pNext == Unk_MoveListEnd(&m_pChannels[i]))

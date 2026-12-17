@@ -10,7 +10,7 @@
 // Names with image evidence: ChargeSkill (name passed to the base constructor 0x253780),
 // Charge (state name), MoveTo (assert function name, expression 'pTargetEntity', line 0xd2).
 // The state class name is a placeholder.  The skill slot layout is the same as
-// close-in-skill.cpp's and lead-skill.cpp's, except slot +0x50 (see sub_0263350).
+// close-in-skill.cpp's and lead-skill.cpp's, except slot +0x50 (0x263350, an override of vf_50).
 #include <stddef.h>
 #include <stdint.h>
 
@@ -95,7 +95,7 @@ public:
 
     bool sub_0262e10(Unk_Npc* pNpc);
     void sub_02632a0();
-    void sub_0263350(Unk_Npc* pNpc, void* pEvent);
+    void vf_50(Unk_Npc* pNpc, Unk_Event* pEvent) override;
 
     U8 m_flag : 1;   // +0x7f bit 0 (the base's tail padding) [V] set by vf_48, cleared by OnExit
 };
@@ -256,11 +256,9 @@ void ChargeSkill::OnExit(Unk_Npc* pNpc)
 // @func 0x00263350
 // Vtable slot +0x50 of ChargeSkill [V relocation 0x1499748]: pass an event to the NPC's current
 // child behaviour (Behavior::vf_20) and then to the current state (slot +0x38 with the NPC, the
-// skill and the event).  UNRESOLVED: unk/game-skill.h declares Unk_Skill::vf_50 and
-// Unk_SkillState::vf_38 without parameters (their base bodies are empty), so this is written as
-// a non-virtual member and the state slot is called through the vtable; giving both slots these
-// parameters in the shared header is proposed to its owner.
-void ChargeSkill::sub_0263350(Unk_Npc* pNpc, void* pEvent)
+// skill and the event).  UNRESOLVED: unk/game-skill.h declares Unk_SkillState::vf_38 without
+// parameters (its base body is empty), so the state slot is called through the vtable.
+void ChargeSkill::vf_50(Unk_Npc* pNpc, Unk_Event* pEvent)
 {
     if (Behavior* pChild = Unk_NpcBehavior(pNpc)->m_pChildBehavior)
         pChild->vf_20((Unk_BehaviorRunner*)(void*)pNpc, pEvent);

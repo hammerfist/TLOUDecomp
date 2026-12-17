@@ -23,7 +23,7 @@ U32 g_1620598;
 struct Blend716 {U32 count;float values[4];bool flags[2];};
 Blend716 g_16205a8;
 Process* sub_0a7a300(Unk_ProcessMgr*,U32);
-Item716* sub_0a2de60(Unk_DMenu*,const char*,U64);
+Item716* sub_0a2de60(Unk_DMenu*,const char*,int);
 void sub_0a2dd70(Unk_DMenu*,Item716*);
 const char* sub_0a28cd0(const Item716*);
 void sub_06eef60(Actor716*,U32);
@@ -724,7 +724,7 @@ void sub_06edd30(void* obj)
 void sub_06edd90(void* obj,Process* p,Unk_AnimDataSub28* cache)
 {
     auto* chain=(Unk_JointChain*)((U8*)obj+0x98);
-    for(int i=1;i<field716<I16>(obj,0xb2);i++)
+    for(U32 i=1;i<(U32)field716<I16>(obj,0xb2);i++)
         sub_09f6a80(cache,sub_07e00e0(p,sub_0a16e20(chain,i)));
 }
 

@@ -50,11 +50,18 @@ struct Unk_05afd30;
 void sub_05af170(Unk_05afd30*);
 void sub_04e0a70(void*);
 
-struct NetCharacter_Active : Unk_ProcessStateObj
+// Base of the NetCharacter states: Update 0x3ad260 is the slot +0x38 of Active and Script (vtables
+// 0x14b0ee0, 0x14b0fe0); NetMove, NetMelee, FrontEnd and net-character-death.cpp's Dead and Ragdoll
+// call it from their own Update.  [I] name.
+struct Unk_NetCharacterState : Unk_ProcessStateObj
+{
+    void Update() override;   // 0x3ad260
+};
+
+struct NetCharacter_Active : Unk_NetCharacterState
 {
     ~NetCharacter_Active() override;
     void Enter() override { sub_07e9990(this); }
-    void Update() override;
 };
 extern Unk_StateRecord g_15c2278;
 
@@ -68,7 +75,7 @@ struct NetCharacter_Idle : Unk_ProcessStateObj
 };
 extern Unk_StateRecord g_15c2298;
 
-struct NetCharacter_NetMove : Unk_ProcessStateObj
+struct NetCharacter_NetMove : Unk_NetCharacterState
 {
     ~NetCharacter_NetMove() override;
     void Enter() override;
@@ -76,17 +83,16 @@ struct NetCharacter_NetMove : Unk_ProcessStateObj
 };
 extern Unk_StateRecord g_15c22b8;
 
-struct NetCharacter_Script : Unk_ProcessStateObj
+struct NetCharacter_Script : Unk_NetCharacterState
 {
     ~NetCharacter_Script() override;
     void OnEvent(Unk_Event*) override;
     void Enter() override;
     void Exit() override;
-    void Update() override;
 };
 extern Unk_StateRecord g_15c22d8;
 
-struct NetCharacter_NetMelee : Unk_ProcessStateObj
+struct NetCharacter_NetMelee : Unk_NetCharacterState
 {
     ~NetCharacter_NetMelee() override;
     void Enter() override;
@@ -96,7 +102,7 @@ struct NetCharacter_NetMelee : Unk_ProcessStateObj
 };
 extern Unk_StateRecord g_15c22f8;
 
-struct NetCharacter_FrontEnd : Unk_ProcessStateObj
+struct NetCharacter_FrontEnd : Unk_NetCharacterState
 {
     ~NetCharacter_FrontEnd() override;
     void Enter() override;
@@ -115,7 +121,6 @@ void sub_0390650(void*, I32*, float*);
 void sub_03d9990(U32);
 Character* GetPlayer(I32);
 void sub_03aecc0(Unk_ProcessStateObj*);
-void sub_03ad260(Unk_ProcessStateObj*);
 
 extern U8 g_1524d10[];
 void sub_09de680(void*);

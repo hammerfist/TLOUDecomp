@@ -213,7 +213,7 @@ I32 sub_0382520(Unk_Tracker* t,U32 id)
 // @func 0x003825f0
 I32 sub_03825f0(Unk_Tracker* t,I32 slot)
 {
-    return sub_0403710(g_15dd368) ? at<I32>(t,0x684+4*slot) : -1;
+    return sub_0403710(g_15dd368) ? (&at<I32>(t,0x684))[slot] : -1;
 }
 
 // @func 0x00382630
@@ -368,7 +368,7 @@ void sub_03882b0(Unk_Tracker* t,const U8* p)
 void sub_03882f0(Unk_Tracker* t,I32 index,U64 value)
 {
     sub_037e670(g_1598730,index,t);
-    at<U64>(t,0x6b0+8*index)=value;
+    (&at<U64>(t,0x6b0))[index]=value;
 }
 
 // @func 0x00388330
@@ -416,7 +416,7 @@ Unk_Vec4 sub_0388900(Unk_Tracker* t)
 }
 
 // @func 0x00388930
-bool sub_0388930(Unk_Tracker* t,I32 index) { return at<bool>(t,0x304+index); }
+bool sub_0388930(Unk_Tracker* t,I32 index) { return ((bool*)((U8*)t+0x304))[index]; }
 
 // @func 0x00388940
 bool sub_0388940(Unk_Tracker* t)
@@ -798,7 +798,7 @@ I32 sub_0389f90(Unk_Tracker* t,U32 id)
 }
 
 // @func 0x00389ff0
-void sub_0389ff0(Unk_Tracker* t,U64 index,U8 value) { ((U8*)t)[0xa24+index]=value; }
+void sub_0389ff0(Unk_Tracker* t,U64 index,U8 value) { ((U8*)t+0xa24)[index]=value; }
 
 // @func 0x0038a000
 I32 sub_038a000() { return 0; }

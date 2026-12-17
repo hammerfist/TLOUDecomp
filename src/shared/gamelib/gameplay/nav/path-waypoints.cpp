@@ -72,7 +72,7 @@ static inline U32 GetWaypointCount(const Unk_PathWaypoints* self)
     RECON_ASSERT(self->m_count >= 0 && self->m_count <= Unk_PathWaypoints::kMaxCount,
                  "m_count >= 0 && m_count <= kMaxCount", ".\\gamelib/gameplay/nav/path-waypoints.h",
                  "GetWaypointCount", 0x26);
-    return (self->m_count >= 0 && self->m_count <= Unk_PathWaypoints::kMaxCount) ? self->m_count : 0;
+    return ((U32)self->m_count > Unk_PathWaypoints::kMaxCount) ? 0 : self->m_count;
 }
 
 // @func 0x00897210

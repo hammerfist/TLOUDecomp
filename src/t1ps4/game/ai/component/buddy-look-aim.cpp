@@ -483,11 +483,10 @@ void Unk_BuddyLookAim::sub_01d4710(Character* pNpc)
     field_30 = UnkQ_Rotate(UnkQ_Mul(qx, qy), field_20.m);
 }
 
-// @func 0x001d4a00 sym=_ZN20Unk_BuddyLookAimModeD2Ev
+// @func 0x001d4a00 sym=_ZN20Unk_BuddyLookAimModeD1Ev
 // @func 0x001d4a10 sym=_ZN20Unk_BuddyLookAimModeD0Ev
-Unk_BuddyLookAimMode::~Unk_BuddyLookAimMode()
-{
-}
+// Unk_BuddyLookAimMode::~Unk_BuddyLookAimMode is inline in unk/game-ai.h (empty; the original's derived destructors call the base
+// destructor directly); emitted here with the vtable.
 
 // @func 0x001d4a30
 Unk_LookAimMode* Unk_BuddyLookAimMode::vf_20(void* pMem) const

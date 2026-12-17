@@ -441,7 +441,7 @@ void Unk_AnimOverlays::sub_09eec20() const
     sub_0c84640("Overlays:\n");
     for (uint32_t i = 0; i < m_pOverlaySnapshot->m_numOverlayLayers; ++i) {
         sub_0c84610(2);
-        sub_0c84640("%2d: %s\n", i, m_pOverlaySnapshot->m_ppLayers[i] == NULL ? "(none)" : "");
+        sub_0c84640("%2d: %s\n", i, !m_pOverlaySnapshot->m_ppLayers[i] ? "(none)" : "");
     }
 }
 

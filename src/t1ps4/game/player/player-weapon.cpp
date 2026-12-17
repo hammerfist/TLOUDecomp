@@ -475,7 +475,7 @@ PlayerItems::Entry* sub_054eaf0(U32 id, PlayerItems::List* list)
 // @func 0x00054eb30
 PlayerItems::Entry* sub_054eb30(I32 index, PlayerItems::List* list)
 {
-    return U32(index)<15 ? &list->entries[index] : nullptr;
+    return U32(index)>14 ? nullptr : &list->entries[index];
 }
 
 // @func 0x00054eb50
@@ -487,7 +487,7 @@ const PlayerItems::Entry* sub_054eb50(U32 id, const PlayerItems::List* list)
 // @func 0x00054eb90
 const PlayerItems::Entry* sub_054eb90(I32 index, const PlayerItems::List* list)
 {
-    return U32(index)<15 ? &list->entries[index] : nullptr;
+    return U32(index)>14 ? nullptr : &list->entries[index];
 }
 
 // @func 0x00054ebb0
@@ -1645,7 +1645,9 @@ void sub_0555190(PlayerItems::Control* c, bool clear)
         for (I32 i=0; i<15; ++i) active(copy.entries[i]) = false;
         slot<void>(c,0x418,&copy);
     }
-    at<I32>(c,0x134) = at<I32>(c,0x128) = at<I32>(c,0x130) = -1;
+    at<I32>(c,0x134) = -1;
+    at<I32>(c,0x128) = -1;
+    at<I32>(c,0x130) = -1;
 }
 
 // @func 0x0005552f0
@@ -2033,7 +2035,7 @@ void sub_0556b30(PlayerItems::Control* c, float blend)
     auto* obj = slot<Process*>(c,0x110);
     if (obj) {
         U32 kind = sub_06c11b0(obj);
-        if ((kind|1)!=9 && (kind|1)!=7 &&
+        if (kind!=8 && kind!=9 && kind!=6 && kind!=7 &&
             ((kind!=1 && kind!=4) || sub_0a7f240(c->m_pOwner)==0x12d842c0 || sub_0a7f240(c->m_pOwner)==0x48c615d8)
             && sub_0a7f240(c->m_pOwner)!=0xd69dcc37) {
             sub_05610c0(c,itemHandle(obj),blend);
@@ -3762,7 +3764,10 @@ void sub_055fd30(Unk_MoveAction* a, Character* p)
     if (sub_049dc80(p)->sub_07f4490(0x2541940e)) {
         sub_049dc80(p)->sub_07f4680(0x2541940e);
         if (slot<U32>(itemAnim(p),0x78)==0x9b716335)
-            at<bool>(a,0x45) = at<bool>(a,0x4c) = true;
+        {
+            at<bool>(a,0x45) = true;
+            at<bool>(a,0x4c) = true;
+        }
     }
     if (sub_07be4e0(&at<Unk_PlayerJoypad>(p,0x1cb0),0xa0c81788,false)) {
         if (at<bool>(a,0x4e)) at<bool>(a,0x4e) = false;

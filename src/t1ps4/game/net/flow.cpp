@@ -468,11 +468,16 @@ void sub_03b5c20()
 // @func 0x003b5c30
 void sub_03b5c30(const I32* state)
 {
-    if (U32(*state)-2<3)
+    switch (*state) {
+    case 2: case 3: case 4:
         sub_0c0e200(g_1a926a8);
-    else if (*state==6 && g_1a92110.sub_0c0a7b0()) {
-        sub_0c0e200(g_1a926a8);
-        sub_030fcc0(g_158d680,false);
+        break;
+    case 6:
+        if (g_1a92110.sub_0c0a7b0()) {
+            sub_0c0e200(g_1a926a8);
+            sub_030fcc0(g_158d680,false);
+        }
+        break;
     }
 }
 
@@ -1220,7 +1225,9 @@ void sub_03b6930()
         }
     } else {
         g_15d1a08 = g_15c1f94[g_1590210];
-        g_15d1a0c = g_15d1a10 = g_15d1a14 = 0;
+        g_15d1a0c = 0;
+        g_15d1a10 = 0;
+        g_15d1a14 = 0;
     }
 }
 

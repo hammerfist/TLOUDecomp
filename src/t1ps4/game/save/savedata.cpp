@@ -219,7 +219,7 @@ void sub_06ce2b0(void*,Session687 s,U32 tag) {
 bool sub_06cf340(void*,Session687 s,Chunk687* h,Log687* log) {
     log->sub_0a4ce10("kTrophyStatus (%i)\n",h->m_elemSize);
     memset(g_15686f0.m_awarded,0,sizeof g_15686f0.m_awarded);
-    for (U32 i=0;i<h->m_elemSize;++i) {
+    for (I32 i=0;i<h->m_elemSize;++i) {
         I32 index;
         if (!(*s)->Read(&index,4)) return false;
         g_15686f0.sub_0031660(index);

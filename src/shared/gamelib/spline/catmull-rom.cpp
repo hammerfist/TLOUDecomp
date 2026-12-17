@@ -182,7 +182,7 @@ void sub_078b000(Handle769* h,const Curve769* p)
     sub_078aff0(h);
     if (!p) return;
     auto* data=p->m_pData;
-    for (U32 i=0;i<300;i++)
+    for (I32 i=0;i<300;i++)   // signed: jl at 0x78b06f
         if (sub_0782cd0(&g_1643670)[i].m_pSplineData&&sub_0782cd0(&g_1643670)[i].m_spline.m_pData==data) {
             h->m_index=i;
             h->m_pData=data;

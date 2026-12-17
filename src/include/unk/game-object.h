@@ -306,8 +306,8 @@ public:
     virtual void vf_3c8(U64 a1);                                 // +0x3c8 0x07eb240
     virtual U32 vf_3d0();                                        // +0x3d0 0x0038670
     virtual U32 vf_3d8();                                        // +0x3d8 0x0038680
-    virtual U32 vf_3e0();                                        // +0x3e0 0x0038690
-    virtual U32 vf_3e8();                                        // +0x3e8 0x00386a0
+    virtual bool vf_3e0();                                       // +0x3e0 0x0038690 bool: callers test al [V 0x2ce927]
+    virtual bool vf_3e8();                                       // +0x3e8 0x00386a0 bool [V 0x2ce93f]
     virtual bool vf_3f0();                                       // +0x3f0 0x00386b0 (bool [V]: callers test al, PushObject 0x2e9580 sets al; o55-gint-1)
     virtual void vf_3f8();                                       // +0x3f8 0x00386c0
     virtual void vf_400();                                       // +0x400 0x00386d0
@@ -334,7 +334,7 @@ public:
     virtual void vf_4a8();                                       // +0x4a8 0x0038730
     virtual U32 vf_4b0();                                        // +0x4b0 0x07e6400
     virtual U64 vf_4b8();                                        // +0x4b8 0x07e6420
-    virtual U32 vf_4c0();                                        // +0x4c0 0x0038740
+    virtual bool vf_4c0();                                       // +0x4c0 0x0038740; bool: test al (0x7e7ad3), mov al,1 (0x43f60)
     virtual U32 vf_4c8();                                        // +0x4c8 0x07deba0
     virtual U32 vf_4d0();                                        // +0x4d0 0x0038760
     virtual void vf_4d8(U64 a1);                                 // +0x4d8 0x0038770
@@ -684,7 +684,7 @@ public:
 class NdSimpleObject : public NdDrawableObject
 {
 public:
-    virtual ~NdSimpleObject();                                // +0x000 D1 0x07bae90, +0x008 D0 0x07baea0
+    virtual ~NdSimpleObject() {}                          // +0x000 D1 0x07bae90, +0x008 D0 0x07baea0
     virtual void vf_10(I64 delta, uintptr_t lo, uintptr_t hi);   // +0x010 0x07bad90
     virtual void vf_58();                                        // +0x058 0x07bae60
     virtual I32 vf_60(Unk_ProcessSpawnInfo* pInfo);              // +0x060 0x07b9480
@@ -740,7 +740,7 @@ public:
     virtual void vf_428();                                       // +0x428 0x07d8300
     virtual U64 vf_438();                                        // +0x438 0x07d52a0
     virtual bool vf_488(U64 a1);                                 // +0x488 0x0043f50
-    virtual U32 vf_4c0();                                        // +0x4c0 0x0043f60
+    virtual bool vf_4c0();                                       // +0x4c0 0x0043f60
     virtual U64 vf_500();                                        // +0x500 0x07d84b0
     // --- slots introduced by NdAttachableObject (signatures: abi lower bounds over all overrides [I]) ---
     virtual U64 vf_658();                                        // +0x658 0x0043f80
@@ -820,7 +820,7 @@ public:
 class NdMultiAttachable : public NdAttachableObject
 {
 public:
-    virtual ~NdMultiAttachable();                             // +0x000 D1 0x07eeea0, +0x008 D0 0x07eeeb0
+    virtual ~NdMultiAttachable() {}                          // +0x000 D1 0x07eeea0, +0x008 D0 0x07eeeb0
     virtual void vf_10(I64 delta, uintptr_t lo, uintptr_t hi);   // +0x010 0x07ee940
     virtual I32 vf_60(Unk_ProcessSpawnInfo* pInfo);              // +0x060 0x07ee5d0
     virtual void vf_78(Unk_Event* pEvent);                       // +0x078 0x07eee70
@@ -1355,10 +1355,7 @@ Process* sub_0a6c2d0(const RigidBody* pBody);   // 0xa6c2d0 (TU 1198) process ow
 class NdDrawableObject::Active : public Unk_ProcessStateObj
 {
 public:
-    // Inline [V]: every derived state destructor (0x7baef0, 0x7c4940, 0x7d8580, 0x6858b0, ...)
-    // calls Unk_ProcessStateObj::~Unk_ProcessStateObj (0xa7d4a0) directly; 0x7a7e50 / 0x7a7e60
-    // are the copies emitted with this vtable.
-    virtual ~Active() {}
+    virtual ~Active() {}                                          // 0x7a7e50 / 0x7a7e60
     virtual void Update();                                            // 0x7a7e30
     static Unk_ProcessStateObj* StateFactory(const Unk_StateRecord* pRecord, void* pMem);   // 0x7a71d0
 };
@@ -1369,7 +1366,7 @@ extern Unk_StateRecord g_1644460;   // NdDrawableObject "Active"
 class NdRigidBodyObject::Active : public NdDrawableObject::Active   // vtable 0x14dff70
 {
 public:
-    virtual ~Active() {}                                              // 0x7c4940 / 0x7c4950 inline [V: derived dtors call 0xa7d4a0]
+    virtual ~Active() {}                                          // 0x7c4940 / 0x7c4950
     virtual void Update();                                            // 0x7c4810
     static Unk_ProcessStateObj* StateFactory(const Unk_StateRecord* pRecord, void* pMem);   // 0x7c4560
 };
@@ -1384,7 +1381,7 @@ extern Unk_TypeRecord  g_16453a8;   // type record "SimplePhysicsObject" (parent
 class NdSimpleObject::Active : public NdDrawableObject::Active   // vtable 0x14de500; Update inherited [V]
 {
 public:
-    virtual ~Active() {}                                              // 0x7baef0 / 0x7baf00 inline [V: derived dtors call 0xa7d4a0]
+    virtual ~Active() {}                                          // 0x7baef0 / 0x7baf00
     static Unk_ProcessStateObj* StateFactory(const Unk_StateRecord* pRecord, void* pMem);   // 0x7bae30
 };
 extern U16             g_1645260;   // low byte set: NdSimpleObject::vf_350 never puts objects to sleep
@@ -1404,7 +1401,7 @@ bool sub_07ecf10(const Unk_Event* pEvent);   // 0x7ecf10 message is one of the 1
 class NdAttachableObject::Active : public NdDrawableObject::Active   // vtable 0x14e0f80
 {
 public:
-    virtual ~Active() {}                                              // 0x7d8580 / 0x7d8590 inline [V: derived dtors call 0xa7d4a0]
+    virtual ~Active() {}                                          // 0x7d8580 / 0x7d8590
     virtual void OnEvent(Unk_Event* pEvent);                          // 0x7d73e0
     // Update 0x7d7030 (not reconstructed); Enter 0x7e9990 (NdGameObject)
     static Unk_ProcessStateObj* StateFactory(const Unk_StateRecord* pRecord, void* pMem);   // 0x7d39c0
@@ -1412,7 +1409,7 @@ public:
 class NdAttachableObject::Dropped : public Unk_ProcessStateObj      // vtable 0x14e0fc8
 {
 public:
-    virtual ~Dropped() {}                                             // 0x7d85b0 / 0x7d85c0 inline [V: derived dtors call 0xa7d4a0]
+    virtual ~Dropped() {}                                            // 0x7d85b0 / 0x7d85c0
     virtual void OnEvent(Unk_Event* pEvent);                          // 0x7d7f30
     virtual void Exit();                                              // 0x7d7f00
     virtual void Update();                                            // 0x7d7cb0
@@ -1424,7 +1421,7 @@ class NdAttachableObject::NetDropped : public NetDroppedBase_     // vtable 0x14
 {
 public:
     NetDropped() { field_18 = 0; }
-    virtual ~NetDropped() {}                                          // 0x7d85e0 / 0x7d85f0 inline [V: derived dtors call 0xa7d4a0]
+    virtual ~NetDropped() {}                                         // 0x7d85e0 / 0x7d85f0
     virtual void OnEvent(Unk_Event* pEvent);                          // 0x7d80e0
     virtual void Exit();                                              // 0x7d82f0
     virtual void Enter();                                             // 0x7d80f0

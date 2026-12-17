@@ -206,8 +206,7 @@ void Unk_PickUpController::vf_90(Process* pItem)
     const bool busy = CtrlVf60();
     if (pItem && !busy) {
         vf_98();
-        m_hD0.m_pRec = pItem->m_pHandle;
-        m_hD0.m_id = pItem->field_8c;
+        m_hD0 = Unk_ProcessHandle{pItem->m_pHandle, pItem->field_8c};
         sub_016f1f0();
     }
 }

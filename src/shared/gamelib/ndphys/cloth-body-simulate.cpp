@@ -547,7 +547,7 @@ float sub_092c980(Unk_ClothBody* body, __m128* scratch)
 void sub_092c450(Unk_ClothBody* body)
 {
     ScopedTempAllocator temp("", 0, "");
-    auto* scratch = new __m128[4 * Count(body)];
+    auto* scratch = (__m128*)new U8[Count(body) * 64];   // size computed in 32 bits (shl edi, 6)
     bool skip = Field<U8>(body, 0x4f7) != 0;
     sub_092c4d0(body, scratch);
     Field<float>(body, 0x16c) = skip ? 0.f : sub_092c980(body, scratch);

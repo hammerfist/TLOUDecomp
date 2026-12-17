@@ -54,18 +54,23 @@ static void change(Pattern* p,U32 next)
 static void restart(Pattern* p)
 {
     change(p,1);
-    p->limit=p->batch=0;
+    p->limit=0;
+    p->batch=0;
     p->pause=0;
     p->alternate=false;
-    p->completed=p->attempts=0;
+    p->completed=0;
+    p->attempts=0;
 }
 static void clearPattern(Pattern* p)
 {
-    p->enabled=p->acted=p->special=false;
+    p->enabled=false;
+    p->acted=false;
+    p->special=false;
     p->delay=0;
     p->fixed=false;
     p->duration=0;
-    p->previous=p->state=0;
+    p->previous=0;
+    p->state=0;
     p->stateAt=0;
     restart(p);
 }
@@ -172,7 +177,7 @@ void sub_01a2440(Pattern* p)
         if (slot<bool>(p,0x90)) ++p->completed;
         auto entity=s->sub_01b11e0();
         Process* target=nullptr;
-        if (entity) target=Unk_ProcessFromHandle(entity->field_38.m_pRec,entity->field_38.m_id);
+        if (entity) target=Unk_ProcessFromHandle(entity->field_38);
         if (target && p->special) s->sub_01b21a0(nullptr);
         else {
             auto faction=at<U8>(s->sub_01b15c0(),0x178);
@@ -241,7 +246,9 @@ void sub_01a2850(Pattern* p)
     p->special=false;
     p->delay=0;
     p->duration=0;
-    p->previous=p->state=p->stateAt=0;
+    p->previous=0;
+    p->state=0;
+    p->stateAt=0;
 }
 
 // @func 0x001a2880
@@ -305,10 +312,14 @@ void sub_01a2a70(Pattern* p) { change(p,4); }
 // @func 0x001a2ab0
 void sub_01a2ab0(Pattern* p)
 {
-    p->completed=p->attempts=p->limit=0;
+    p->completed=0;
+    p->attempts=0;
+    p->limit=0;
     auto s=shooter(p);
     auto skill=s ? s->sub_01b12e0() : nullptr;
-    if (skill) p->limit=sub_01a2a40(p,(const U32*)Unk_WeaponSkillFiringPattern(skill),1);
+    if (!skill) return;
+    // The original stores nothing when the skill has no firing pattern (limit stays 0).
+    if (auto range=(const U32*)Unk_WeaponSkillFiringPattern(skill)) p->limit=sub_01a2a40(p,range,1);
 }
 
 // @func 0x001a2b10

@@ -47,8 +47,9 @@ void sub_01c7a70() {}
 // @func 0x001c7a80
 void sub_01c7a80() {}
 
-// @func 0x001c7ad0 sym=_ZN21Unk_SearchLookAimModeD2Ev
-Unk_SearchLookAimMode::~Unk_SearchLookAimMode() {}
+// @func 0x001c7ad0 sym=_ZN21Unk_SearchLookAimModeD1Ev
+// Unk_SearchLookAimMode::~Unk_SearchLookAimMode is inline in unk/game-ai.h (empty; derived destructors
+// call the base destructor directly); emitted here with the vtable.
 
 // @func 0x001c7ae0 sym=_ZN21Unk_SearchLookAimModeD0Ev
 

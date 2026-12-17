@@ -309,7 +309,7 @@ void Unk_NavControl::sub_089f1f0(void* p1)
     Unk_NavMeshHandle h;
     sub_08990b0(&h, NULL);
     sub_089ebd0(p1, NULL, NULL, NULL, 0, &h);
-    m_flags.m_bits = (m_flags.m_bits & 0xbfff) | (saved & 0x4000);
+    m_flags.m_bits = (saved & 0x4000) | (m_flags.m_bits & 0xbfff);
     m_pNavMap->sub_0886c60();
 }
 

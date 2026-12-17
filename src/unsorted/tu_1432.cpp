@@ -49,7 +49,7 @@ struct Unk_T1432LaserList
 // Appends one laser unless the list is full.  The count is sign-extended and compared unsigned
 // with 69 (`movsxd; cmp 0x45; ja`), so a negative count is also rejected [V].
 void sub_0c1e940(void* pObj, U32 index, const void* a, const void* b, const void* c, const void* d,
-                 float f, I32 e)
+                 float f, U8 e)
 {
     Unk_T1432LaserList* p = (Unk_T1432LaserList*)pObj;
     int64_t n = p->m_count;
@@ -63,7 +63,7 @@ void sub_0c1e940(void* pObj, U32 index, const void* a, const void* b, const void
     __builtin_memcpy(l->m_10, c, 16);
     __builtin_memcpy(l->m_30, d, 16);
     l->m_40 = f;
-    l->m_48 = (U8)e;
+    l->m_48 = e;
 }
 
 // @func 0x00c1e9a0

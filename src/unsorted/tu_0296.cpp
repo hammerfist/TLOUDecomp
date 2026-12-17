@@ -34,7 +34,7 @@ public:
     U32 vf_70() override;
     const char* GetStateName() override;
     void vf_80() override;
-    float vf_90() override;
+    float vf_90(Unk_Npc* pNpc, U32 key) override;
     I32 previous;
     U8 pad[28];
     U8 flags;
@@ -241,7 +241,7 @@ MeleeSkill::~MeleeSkill() {}
 U32 MeleeSkill::vf_70() { return 0xa0; }
 
 // @func 0x0026c020
-float MeleeSkill::vf_90() { return 1.0f; }
+float MeleeSkill::vf_90(Unk_Npc* pNpc, U32 key) { return 1.0f; }
 
 // @func 0x0026c030 sym=_ZN11Unk_149a128D2Ev
 // @func 0x0026c040 sym=_ZN11Unk_149a128D0Ev

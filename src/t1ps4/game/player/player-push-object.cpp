@@ -58,8 +58,10 @@ void Unk_PushCtrl::vf_10(Character* p,PlayerMoveSequencer* seq)
     arms[0].Init(p,0,false,false);
     arms[1].Init(p,1,false,false);
     at<float>(this,0x648) = -1;
-    at<U32>(this,0x650) = at<U32>(this,0x64c) = 0;
-    at<bool>(this,0x658) = enabled = false;
+    at<U32>(this,0x650) = 0;
+    at<U32>(this,0x64c) = 0;
+    at<bool>(this,0x658) = false;
+    enabled = false;
 }
 
 // @func 0x004c4430
@@ -220,8 +222,9 @@ void Unk_PushState::Exit() { ctrl(m_pOwner)->vf_60(); }
 // @func 0x004c79b0
 void Unk_PushState::Relocate(I64 delta,uintptr_t lo,uintptr_t hi)
 {
-    if (helper && (uintptr_t)helper>=lo && (uintptr_t)helper<hi)
-        helper = (U8*)helper+delta;
+    char* q = (char*)helper;
+    if (q < (char*)hi && q >= (char*)lo && q)
+        helper = q + delta;
     Unk_ProcessStateObj::Relocate(delta,lo,hi);
 }
 // @func 0x004c79d0

@@ -1902,7 +1902,7 @@ void Unk_14ae4e8::vf_30(void* p)
     auto* timing = static_cast<const float*>(sub_0bc4d50(0xe22974f4, 0x4240ef2e, nullptr));
     float hold = timing ? timing[3] : 3.0f;
     float period = hold + (timing ? timing[4] : 0.3f);
-    float cycle = period * (sub_039bfc0(g_159b218) ? 3.0f : 2.0f);
+    float cycle = period * (!sub_039bfc0(g_159b218) ? 2.0f : 3.0f);
     float elapsed = float(int32_t(g_156a480->field_130 - m_b8)) / 300.0f;
     float phase = fmodf(elapsed, cycle);
     m_bc = floorf(phase / period);

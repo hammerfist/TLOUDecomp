@@ -13,7 +13,7 @@
 //     emitted once here; the base vtable (vt_14e5548) and other pack vtables point at them.
 //
 // Byte matching (clang 3.8.1): the remaining differences are vmovaps vs vmovups, lea vs GOTPCREL
-// for the vtable / globals, one redundant `xor eax, eax` in the handle getters, and vf_c0's kept rsi.
+// for the vtable / globals and one redundant `xor eax, eax` in the handle getters.
 //
 // UNRESOLVED: the role of vf_70 (+ (0, 2, 0, 2): two units up, and w also gets 2 from the constant
 // vector at 0x1095b40) and the object size.
@@ -73,14 +73,11 @@ void Unk_TurretActionPack::vf_20()
 // @func 0x0008f520
 // The turret process (when still alive) releases its user, then the base clears the reserver.
 // m_hTurret itself is not cleared.
-// UNRESOLVED: as in TraversalActionPack::vf_c0 (0x894a00), the image keeps rsi in r14 and passes it
-// on to the base slot (0x878550 ignores it): the slot may take an argument the base declaration
-// (unk/nav.h) does not have.
-void Unk_TurretActionPack::vf_c0()
+void Unk_TurretActionPack::vf_c0(Process* pProcess)
 {
     if (Process* pTurret = Unk_ProcessFromHandle(m_hTurret))
         sub_06b0740(pTurret, NULL);
-    Unk_ActionPack::vf_c0();
+    Unk_ActionPack::vf_c0(pProcess);
 }
 
 // @func 0x0008f5c0 sym=_ZN20Unk_TurretActionPackD2Ev

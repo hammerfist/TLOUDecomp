@@ -13,10 +13,12 @@ void sub_03013e0(Unk_Node376* n,Unk_Layout376* p)
 {
     n->owner=p;
     n->kind=2;
-    n->count=n->id=0;
+    n->count = 0;
+    n->id = 0;
     n->background=nullptr;
     n->inset=Unk_MenuRect(0,0,0,0);
-    n->size.x=n->size.y=0;
+    n->size.x = 0;
+    n->size.y = 0;
     n->text=nullptr;
     n->image=nullptr;
 }
@@ -28,7 +30,8 @@ void sub_0301350(Unk_Layout376* p,int kind)
     sub_03013e0(p->nodes,p);
     p->nodes->kind=kind;
     p->nodes->inset=Unk_MenuRect(10,10,10,10);
-    p->used=p->length=0;
+    p->used = 0;
+    p->length = 0;
     p->inset=Unk_MenuRect(8,8,8,8);
     p->clip=Unk_MenuRect(0,0,0,0);
 }
@@ -218,7 +221,8 @@ void sub_0301450(Unk_Node376* n,const Unk_MenuDrawCtx* ctx,const Unk_MenuSize* p
     float autos=0,share=0,width=0,height=0;
     for(int pass=0;pass<2;pass++){
         Unk_MenuSize cursor(origin);
-        width=height=0;
+        width = 0;
+        height = 0;
         for(int i=0;i<n->count;i++){
             if(!row && n->kind!=2)continue;
             auto* child=n->children[i];

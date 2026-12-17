@@ -49,11 +49,11 @@ void sub_0a72c20(void)
 Unk_RelocBlock* sub_0a72c30(Unk_RelocBlockList* self)
 {
     Unk_RelocBlock* end = &self->m_sentinel;
-    U32 i = 0;
+    U32 n = 0;
     for (Unk_RelocBlock* b = self->m_pFirst; b != end; b = b->m_pNext) {
-        if (i == self->field_e4)
+        if (n == self->field_e4)
             return b;
-        ++i;
+        ++n;
     }
     return NULL;
 }

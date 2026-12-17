@@ -25,7 +25,7 @@ public:
     I32 start;
     alignas(16) Unk_SMathVec4 point;
     U8 flags;
-    float sub_0250f50(void*,U32);
+    float vf_90(Unk_Npc* pNpc,U32 key) override;
 };
 
 // Vtable 0x1497f38
@@ -156,9 +156,8 @@ void sub_0250f20(InfectedSearchSkill* skill) { transition(skill,g_1587a28); }
 I32 InfectedSearchSkill::vf_b8(void* a,void* b,void* c,void* d) { return 0x1; }
 
 // @func 0x00250f50
-float InfectedSearchSkill::sub_0250f50(void*,U32 mode)
+float InfectedSearchSkill::vf_90(Unk_Npc* pNpc,U32 mode)
 {
-    // Slot +0x90 consumes edx. Kept separate as in InfectedFollowSkill.
     auto n=m_pOwner;
     float v=sub_0135d10(chr(n),mode);
     float scale=(at<U8>(n,0x452c)&0x40)?at<float>((void*)sub_0133640(chr(n)),0x24):1.0f;

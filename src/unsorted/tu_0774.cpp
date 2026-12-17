@@ -118,11 +118,12 @@ const char* sub_079ebd0(const Unk_EntityDbValue* v, const char* const* pDef)
 // else *pDef.
 float sub_079ebe0(const Unk_EntityDbValue* v, const float* pDef)
 {
-    if (v->m_type == 4)
-        return *(const float*)v->m_pData;
-    if (v->m_type == 1)
-        return (float)*(const I32*)v->m_pData;
-    return *pDef;
+    if (v->m_type != 1) {
+        if (v->m_type == 4)
+            return *(const float*)v->m_pData;
+        return *pDef;
+    }
+    return (float)*(const I32*)v->m_pData;
 }
 
 // @func 0x0079ec10

@@ -236,8 +236,8 @@ void sub_0a5b5c0(void)
 void sub_0a5b5d0(Unk_PkgItemFn fn0, Unk_PkgItemFn fn1, Unk_PkgItemFn fn2)
 {
     g_1757b20 = fn0;
-    g_1757b30 = fn2;
     g_1757b28 = fn1;
+    g_1757b30 = fn2;
 }
 
 // @func 0x00a5b5f0

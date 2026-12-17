@@ -1042,7 +1042,7 @@ void sub_03dafb0(U32 memberId)
             count = 0;
         }
     }
-    if (count)
+    if (count > 0)   // signed: jle 0x3db02e
         sub_03daeb0(count, batch, memberId);
 }
 

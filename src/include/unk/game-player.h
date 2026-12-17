@@ -915,7 +915,7 @@ public:
 struct Unk_ScriptedMoveSlot
 {
     uint8_t               m_buffer[0x100];   // +0x000 [N]
-    AllocatorHeap         m_heap;            // +0x100 [V] bound to m_buffer
+    AllocatorHeap         m_heap;            // +0x100 [V] bound to m_buffer (0x100 bytes)
     Unk_ScriptedMoveBase* m_pMove;           // +0x200 [V]
 
     void sub_0520330();                                            // destroy the move, rebind and push m_heap

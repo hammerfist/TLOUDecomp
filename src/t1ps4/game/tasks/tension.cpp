@@ -1208,7 +1208,7 @@ void Unk_TensionStateCombat::vf_18()
 // Exit "Combat": clear byte +0xb8 of the first NPC's +0xec0 block.
 void Unk_TensionStateCombat::vf_20()
 {
-    Unk_NpcManagerAccess access;
+    Unk_NpcManagerAccessC access;   // constructor 0xd5b90
     for (U32 i = 0; i < access.m_pMgr->m_numNpc; i++) {
         Process* pNpc = sub_00c9250(access.m_pMgr, i);
         if (pNpc && UNK_AT(U8*, pNpc, 0xec0)) {

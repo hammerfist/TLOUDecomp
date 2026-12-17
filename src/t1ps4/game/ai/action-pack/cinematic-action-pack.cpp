@@ -468,20 +468,18 @@ bool CinematicActionPack::vf_f8() const
     return field_c8_4;
 }
 
-// The binary passes a process to this slot. Use a free function until
-// vf_c0's declaration is reconciled across all action pack classes.
-
 // @func 0x00090550
-void sub_0090550(CinematicActionPack* pack,Process* process)
+// Removes process from the users (the last entry moves into its place).
+void CinematicActionPack::vf_c0(Process* process)
 {
-    for (U32 i=0;i<pack->m_numUsers;i++) {
-        auto& user=pack->m_hUsers[i];
-        if (Unk_ProcessFromHandle(user)!=process) continue;
-        U32 last=pack->m_numUsers-1;
-        user.m_id=pack->m_hUsers[last].m_id;
-        user.m_pRec=pack->m_hUsers[last].m_pRec;
-        pack->m_userEntry[i]=pack->m_userEntry[last];
-        pack->m_userDone[i]=pack->m_userDone[last];
-        pack->m_numUsers=last;
+    for (U32 i=0;i<m_numUsers;i++) {
+        auto& user=m_hUsers[i];
+        if (Unk_ProcessFromHandle(user.m_pRec,user.m_id)!=process) continue;
+        U32 last=m_numUsers-1;
+        user.m_id=m_hUsers[last].m_id;
+        user.m_pRec=m_hUsers[last].m_pRec;
+        m_userEntry[i]=m_userEntry[last];
+        m_userDone[i]=m_userDone[last];
+        m_numUsers=last;
     }
 }

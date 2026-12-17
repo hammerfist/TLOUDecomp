@@ -32,7 +32,8 @@ public:
     CameraControlAnimatedAdjusted() : index(255),field_7a0(0),field_7a4(1),field_7a8(true) {
         field_760.m_pos=_mm_setzero_ps();
         field_760.m_rot=_mm_setr_ps(0,0,0,1);
-        field_780=field_790=_mm_setzero_ps();
+        field_780=_mm_setzero_ps();
+        field_790=_mm_setzero_ps();
         sub_0936f00((Unk_CastJob*)job);
         field_7a0=0;
     }
@@ -68,7 +69,8 @@ void* CameraControlAnimatedAdjusted_TypeFactory(void*,void* p) {
 // @func 0x002b73a0
 Unk_CameraBlend CameraControlAnimatedAdjusted::vf_188(const Unk_CameraStartInfo& info) {
     focal=BoundFrame();
-    valid=hasLast=false;
+    valid = false;
+    hasLast = false;
     scale=1;
     return CameraControlAnimated::vf_188(info);
 }
@@ -151,7 +153,7 @@ void CameraControlAnimatedAdjusted::vf_78(Unk_Event* event) {
     if (!obj) return;
     bool accept=true;
     for (auto& h:ignored) {
-        if (obj==Unk_ProcessFromHandle(h.m_pRec,h.m_id)) { accept=false; break; }
+        if (obj==Unk_ProcessFromHandle(h)) { accept=false; break; }
     }
     // Only the low byte of the payload is meaningful for this boolean response.
     *(bool*)&event->m_response.m_value=accept;
@@ -171,7 +173,10 @@ CameraControlAnimatedAdjusted::~CameraControlAnimatedAdjusted() {
 Unk_CameraAnimSourceList::Unk_CameraAnimSourceList() {
     for (auto& s:m_sources) {
         s.m_pRec=nullptr;
-        s.m_pid=s.m_instanceId=s.field_1c=s.field_2c=0;
+        s.m_pid=0;
+        s.m_instanceId=0;
+        s.field_1c=0;
+        s.field_2c=0;
         s.field_18=false;
         s.field_20=true;
         s.field_28=-1;

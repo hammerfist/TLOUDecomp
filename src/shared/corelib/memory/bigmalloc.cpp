@@ -33,7 +33,7 @@ typedef Unk_BigMallocNode Node;
 // Inlined helpers (no out-of-line copy is used by the functions below).
 static inline int32_t AbsSize(int32_t v)
 {
-    return v < 0 ? -v : v;                           // mov ecx,eax ; neg ecx ; cmovl ecx,eax
+    return v > 0 ? v : -v;                           // neg; cmovl here, test; cmovg at 0xc77a1c (v > 0 form)
 }
 
 static inline Node* NextNode(Node* pNode)
@@ -43,7 +43,7 @@ static inline Node* NextNode(Node* pNode)
 
 static inline Node* PrevNode(Node* pNode)
 {
-    return (Node*)((uint8_t*)pNode - AbsSize(pNode->m_header.field_00));
+    return (Node*)((uint8_t*)pNode + -AbsSize(pNode->m_header.field_00));  // Q14: 32-bit negate, then movsxd + add
 }
 
 static inline Node* NodeFromPtr(void* p)
@@ -682,7 +682,8 @@ void sub_0c78c40(bool ok, const char* msg, const void* pNode)
     if (ok)
         return;
 
-    Unk_AllocContext ctx;
+    // Three context locals (three stack slots in the original).
+    Unk_AllocContext ctx, ctx2, ctx3;
     const uint32_t savedHook = g_1aa4ed8;
     g_1aa4ed8 = 0;
 
@@ -695,15 +696,15 @@ void sub_0c78c40(bool ok, const char* msg, const void* pNode)
         if (h != NULL)
             h->vtbl->slot_48(h);
     }
-    ctx.field_00 = 5;
-    a = sub_0c7d170(&ctx);
+    ctx2.field_00 = 5;
+    a = sub_0c7d170(&ctx2);
     if (a != NULL) {
         Unk_AllocatorDebugHook* h = *(Unk_AllocatorDebugHook**)((uint8_t*)a + 0x38);
         if (h != NULL)
             h->vtbl->slot_48(h);
     }
-    ctx.field_00 = 0xe;
-    a = sub_0c7d170(&ctx);
+    ctx3.field_00 = 0xe;
+    a = sub_0c7d170(&ctx3);
     if (a != NULL) {
         Unk_AllocatorDebugHook* h = *(Unk_AllocatorDebugHook**)((uint8_t*)a + 0x38);
         if (h != NULL)

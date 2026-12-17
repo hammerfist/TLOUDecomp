@@ -3085,14 +3085,11 @@ uint32_t sub_03256b0(Unk_MenuDataSource* p, int index, uint32_t key)
 {
     float progress, eta;
     readProgress(progress, eta);
-    float value;
+    if (key == 0xea80b480)
+        return uint32_t(int64_t(progress * 1000.0f));
     if (key == 0x11e72dd1)
-        value = eta;
-    else if (key == 0xea80b480)
-        value = progress;
-    else
-        return 0;
-    return uint32_t(int64_t(value * 1000.0f));
+        return uint32_t(int64_t(eta * 1000.0f));
+    return 0;
 }
 
 // Slot +0x058

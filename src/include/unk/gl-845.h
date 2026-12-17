@@ -24,7 +24,7 @@ const char* sub_0a28cd0(const Item*);
 void sub_0a29040(Item*, const char*, U64);
 void sub_0a29600(Item*, const char*(*)(const Item*), U32, const char*);
 void sub_0a2ce30(Item*);
-Item* sub_0a2de60(Menu*, const char*, U64);
+Item* sub_0a2de60(Menu*, const char*, int);
 I32 sub_0a2e5c0(Menu*, Item*);
 void sub_0a2f2a0(Menu*, U32);
 Item* sub_0a2f3e0(Menu*);

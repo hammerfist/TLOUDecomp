@@ -508,7 +508,7 @@ static inline Unk_ScriptValue Unk_ScriptEvalChecked(const Unk_ScriptLambda *lamb
     if (lambda) {
         uint32_t id = ((const uint32_t *)lambda)[6];
         if (id != 0 && id != scriptId) {
-            RECON_ASSERTF(false, "false", ".\ndlib/script/script-manager.h", "Eval", 0x22c,
+            RECON_ASSERTF(false, "false", ".\\ndlib/script/script-manager.h", "Eval", 0x22c,
                           "Script ID mismatch ( desired: '%s' / actual: '%s' )", "", "");
             Unk_ScriptValue zero;
             zero.m_u64 = 0;

@@ -54,8 +54,8 @@ Unk_LedgeDropCtrl* sub_046f190()
 Unk_ProcessStateObj* sub_046f1d0(const Unk_StateRecord* record, void*)
 {
     auto* state = new Unk_LedgeDrop;
-    state->m_pRecord = record;
     state->start = 0;
+    state->m_pRecord = record;
     return state;
 }
 

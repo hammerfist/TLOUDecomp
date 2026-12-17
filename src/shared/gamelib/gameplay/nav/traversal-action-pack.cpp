@@ -1025,13 +1025,11 @@ bool TraversalActionPack::sub_08949e0()
 
 // @func 0x00894a00
 // Release: unblock path node 0, then the base.
-// UNRESOLVED: the image keeps rsi and passes it on to the base slot (0x878550 ignores it), so
-// the slot may take an argument the base declaration does not have.
-void TraversalActionPack::vf_c0()
+void TraversalActionPack::vf_c0(Process* pProcess)
 {
     if (m_pathNodeIds[0] != kInvalidNodeId)
         GetNode(m_pathNodeIds[0])->m_flags &= ~1;
-    Unk_ActionPack::vf_c0();
+    Unk_ActionPack::vf_c0(pProcess);
 }
 
 // @func 0x00894a90

@@ -52,7 +52,8 @@ void ProcessWeaponFlashlight::vf_158()
     field_780.m_p=nullptr;
     field_780.m_gen=0;
     auto& s=g_15f3600[field_760];
-    s.field_51=s.field_52=0;
+    s.field_51 = 0;
+    s.field_52 = 0;
     ProcessWeaponBase::vf_158();
 }
 // @func 0x00696aa0
@@ -238,7 +239,8 @@ I32 ProcessWeaponFlashlight::vf_60(Unk_ProcessSpawnInfo* info)
     field_780.m_gen=0;
     field_790.m=field_7a0.m=_mm_setzero_ps();
     field_7b0=0xc0000000;
-    field_7ec=field_7ed=0;
+    field_7ec = 0;
+    field_7ed = 0;
     I32 result=ProcessWeaponBase::vf_60(info);
     if (result>0) return result;
     auto error=[](const char* msg) {

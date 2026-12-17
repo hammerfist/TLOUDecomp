@@ -20,7 +20,7 @@ public:
     U32 vf_70() override;
     const char* GetStateName() override;
     void vf_80() override;
-    float vf_90() override;
+    float vf_90(Unk_Npc* pNpc, U32 key) override;
 };
 
 // Vtable 0x149b268
@@ -89,7 +89,7 @@ void SurpriseSkill::vf_48(Unk_Npc* n) {}
 U32 SurpriseSkill::vf_70() { return 0xa0; }
 
 // @func 0x00276960
-float SurpriseSkill::vf_90() { return 1.0f; }
+float SurpriseSkill::vf_90(Unk_Npc* pNpc, U32 key) { return 1.0f; }
 
 // @func 0x00276970 sym=_ZN11Unk_149b268D2Ev
 // @func 0x00276980 sym=_ZN11Unk_149b268D0Ev

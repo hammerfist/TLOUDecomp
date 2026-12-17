@@ -253,7 +253,7 @@ public:
     U32 vf_70() override;
     const char* GetStateName() override;
     void vf_80() override;
-    float vf_90() override;
+    float vf_90(Unk_Npc* pNpc, U32 key) override;
     U32 vf_98() override;
     Unk_Vec4 visited;
     BehaviorGive::Params give;
@@ -734,7 +734,7 @@ CombatFollowSkill::~CombatFollowSkill() {}
 U32 CombatFollowSkill::vf_70() { return 0xa0; }
 
 // @func 0x00269150
-float CombatFollowSkill::vf_90() { return 1.0f; }
+float CombatFollowSkill::vf_90(Unk_Npc* pNpc, U32 key) { return 1.0f; }
 
 // @func 0x00269160 sym=_ZN11Unk_1499de8D2Ev
 // @func 0x00269170 sym=_ZN11Unk_1499de8D0Ev

@@ -1265,10 +1265,10 @@ void sub_03ad240(Process* p)
 }
 
 // @func 0x003ad260
-void sub_03ad260(Unk_ProcessStateObj* state)
+void Unk_NetCharacterState::Update()
 {
-    sub_07e99a0((U8*)state);
-    auto* p = (PlayerBase*)state->m_pOwner;
+    sub_07e99a0((U8*)this);
+    auto* p = (PlayerBase*)m_pOwner;
     void* snapshot = &field<U8>(p, 0x1030);
     sub_0392ca0(snapshot, p);
     sub_0391e70(snapshot, &field<U8>(p, 0xfa0));
@@ -1374,8 +1374,6 @@ void sub_03ad260(Unk_ProcessStateObj* state)
     }
 }
 
-void NetCharacter_Active::Update() { sub_03ad260(this); }
-void NetCharacter_Script::Update() { sub_03ad260(this); }
 
 Unk_StateRecord g_15c2278;
 
@@ -1450,15 +1448,10 @@ bool sub_03adba0(Process* p)
 void sub_03adbb0(Process* p, Process* action)
 {
     sub_03ace20(p);
-    auto& h = field<Unk_ProcessHandle>(p, 0xc380);
-    Unk_ProcessHandleRec* rec = nullptr;
-    U32 id = 0;
-    if (action) {
-        rec = field<Unk_ProcessHandleRec*>(action, 0x78);
-        id = field<U32>(action, 0x8c);
-    }
-    h.m_pRec = rec;
-    h.m_id = id;
+    Unk_ProcessHandle h;
+    h.m_pRec = action ? field<Unk_ProcessHandleRec*>(action, 0x78) : nullptr;
+    h.m_id = action ? field<U32>(action, 0x8c) : 0;
+    field<Unk_ProcessHandle>(p, 0xc380) = h;
     dispatch<void>(p, 0x9f8);
 }
 
@@ -1545,7 +1538,6 @@ void sub_03adcd0(Process* p) // FrontEndHide [N]
 void sub_03addf0(Process* p, float seconds)
 {
     I32& stamp = field<I32>(p, 0xc2d8);
-    // Unordered (NaN) also takes the call: the image branches on jbe of (x > 0).
     if (!(float(stamp) / 300.0f > 0.0f))
         sub_0a750c0(&stamp, seconds);
 }
@@ -1883,7 +1875,7 @@ void NetCharacter_NetMove::Update()
         field<U32>(p, 0xc3a8) = 0;
     }
     updateMagnet(p);
-    sub_03ad260(this);
+    Unk_NetCharacterState::Update();
     if (auto* layer = sub_09f9d20(sub_07dcc00(p), 0x2dcf3713))
     {
         if (field<U32>(p, 0x5a0) != 11 && (!field<U32>(layer, 0x84) ||
@@ -2035,7 +2027,7 @@ void NetCharacter_NetMelee::Update()
     {
         updateMagnet(p);
         field_18[0] = sub_05ed970(p);
-        sub_03ad260(this);
+        Unk_NetCharacterState::Update();
     }
     else
         dispatch<void>(p, field_18[0] ? 0x648 : 0x9f0);
@@ -2095,7 +2087,7 @@ void NetCharacter_FrontEnd::Update()
         RequestTransitionByFinalState(sub_09fad80(sub_07dcc00(p)), anim, &ref, nullptr);
         field_18[0] |= 2;
     }
-    sub_03ad260(this);
+    Unk_NetCharacterState::Update();
 }
 
 // @func 0x003af610

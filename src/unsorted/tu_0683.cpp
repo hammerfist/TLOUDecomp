@@ -59,9 +59,7 @@ static void* FireExtinguisher_Factory(void* a, void* b)
 // Checked downcast.
 const FireExtinguisher* sub_06be4c0(const Process* p)
 {
-    if (p == NULL)
-        return NULL;
-    return Unk_TypeRecordIsA(p->field_38, &g_16102b0) ? (const FireExtinguisher*)p : NULL;
+    return p != NULL && Unk_TypeRecordIsA(p->field_38, &g_16102b0) ? (const FireExtinguisher*)p : NULL;
 }
 
 // @func 0x006be500
@@ -69,9 +67,7 @@ const FireExtinguisher* sub_06be4c0(const Process* p)
 // which is unknown.
 FireExtinguisher* sub_06be500(Process* p)
 {
-    if (p == NULL)
-        return NULL;
-    return Unk_TypeRecordIsA(p->field_38, &g_16102b0) ? (FireExtinguisher*)p : NULL;
+    return p != NULL && Unk_TypeRecordIsA(p->field_38, &g_16102b0) ? (FireExtinguisher*)p : NULL;
 }
 
 // @func 0x006be540

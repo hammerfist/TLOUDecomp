@@ -50,7 +50,7 @@ enum
 {
     kTypeSsTrackGroupProcess = 0xb80f53f8,   // SID("SsTrackGroupProcess") [N assert text]
     kMsgDie                  = 0xc799f880,   // 'die  [I: "Event 'die or 'stop Received"]
-    kMsgStop                 = 0xc8877624,   // 'stop [I]
+    kMsgStop                 = 0xc8887624,   // 'stop [I]
 };
 
 static_assert(offsetof(Unk_SsGroupInstance, m_signals) == 0x70, "group layout");
@@ -555,13 +555,13 @@ void sub_0773d20(Unk_SsGroupInstance* p, I64 delta, uintptr_t lo, uintptr_t hi)
 
 // @func 0x00773db0
 // Before a script reload: remember the current script (for sub_0773f30) and kill
-// the owner process (KillTree inlined).
+// the owner process (through the NULL-checking wrapper sub_0a7f5b0).
 void sub_0773db0(Unk_SsGroupInstance* p)
 {
     p->m_pOldScript = (const StateScript*)Unk_ScriptPointerGet(&p->m_script);
     Process* owner = Unk_Owner(p);
     if (owner != NULL)
-        KillTree(owner);
+        sub_0a7f5b0(owner);
 }
 
 // @func 0x00773e70
@@ -956,7 +956,7 @@ void sub_0774e30(const Unk_SsTrackGroupDef* pDef, const Unk_Event* pEvent, Proce
 void SsTrackGroupProcess::vf_98()
 {
     if (m_bDone) {
-        KillTree(this);
+        sub_0a7f5b0(this);
         return;
     }
     sub_0773420(&m_group);

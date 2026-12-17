@@ -104,7 +104,7 @@ I32 sub_01de010(C* c,Character* n,I32 role){
            ||sub_020c9f0(entity,sub_020ca10(entity,-1)).m_value<1501||sub_020ec50(entity))return 1;
     }else return 1;
     I32 count=group(c).sub_01d4ff0();
-    return count<5?count:5;
+    return count<=5?count:5;
 }
 
 
@@ -349,7 +349,8 @@ bool sub_01e0740(C* c){
         auto n=(Character*)members.GetMember(i);
         if(!n||slot<bool>(n,0x6c0)||sub_009cde0(n))continue;
         if(auto e=sub_009c740(n)){
-            V pos=sub_020b6c0(e,sub_020cc60(e));
+            V cur=sub_020cc60(e);
+            V pos=sub_020b6c0(e,cur);
             if(sub_0860500(sub_00b8630(n),&pos,nullptr,.5f))return true;
         }
     }

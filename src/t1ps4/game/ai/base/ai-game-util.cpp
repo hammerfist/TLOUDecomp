@@ -379,10 +379,10 @@ void sub_0106030() {}
 
 
 // @func 0x00106040
-const char* sub_0106040(U32 i)
+const char* sub_0106040(I32 i)
 {
     static const char* const names[]={"Unknown","Harmless","Fist","Melee","Firearm","Creature"};
-    return i<6?names[i]:"<unknown>";
+    return i>=0&&i<6?names[i]:"<unknown>";
 }
 
 // @func 0x00106060
@@ -399,7 +399,7 @@ I32 sub_01060b0(Unk_ProcessHandleRec* rec,U32 id)
     Unk_ScopedProcessWriteLock lock("",0,"");
     Process* p=rec && id?rec->m_pProcess:nullptr;
     if (p && p->field_8c==id) {
-        if (g_177157c|g_177157b) CheckProcessAccessConflict(p);
+        if (g_177157b|g_177157c) CheckProcessAccessConflict(p);
         if (g_177157d) RecordProcessAccess(p,"",0,"");
     } else p=nullptr;
     return sub_01061e0((NdGameObject*)p);
@@ -846,7 +846,7 @@ void sub_0108010(Unk_PathWaypoints* path,const Unk_Vec4* trim)
 {
     sub_0107970(path,trim);
     int n=count119(path);
-    if (n) at<Unk_Vec4>(path,0x450)=path->m_points[n-1];
+    if (n) at<Unk_Vec4>(path,0x450)=path->m_points[(U32)(n-1)];   // Q14: zero-extended index (mov eax, eax)
 }
 
 // @func 0x00108080

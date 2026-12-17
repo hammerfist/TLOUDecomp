@@ -251,7 +251,7 @@ void Unk_MovePerformance::sub_01cb6c0(NdGameObject* pObj)
 // Refill when the object's anim-set id changed.  Caller 0x17ae90 (tail).
 void Unk_MovePerformance::sub_01cbe50(NdGameObject* pObj)
 {
-    if (pObj != NULL && Unk_MpAnimSetId(pObj) != m_animSetId)
+    if (pObj != NULL && m_animSetId != Unk_MpAnimSetId(pObj))
         sub_01cb6c0(pObj);
 }
 

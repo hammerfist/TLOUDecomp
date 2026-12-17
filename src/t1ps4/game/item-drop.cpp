@@ -215,11 +215,7 @@ bool sub_004d570(Process* p, void* pCtx)
             if (group != 0 && (*pGroupId == 0xe0692bd3 || *pGroupId == group)) {
                 U32 n = *pCount;
                 if (n <= 0x3f) {
-                    // Q14: both fields read before the stores.
-                    Unk_ProcessHandleRec* pRec = p->m_pHandle;
-                    U32 id = p->field_8c;
-                    handles[n].m_pRec = pRec;
-                    handles[n].m_id = id;
+                    handles[n] = Unk_ProcessHandle{p->m_pHandle, p->field_8c};
                     (*pCount)++;
                 }
             }

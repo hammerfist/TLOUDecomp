@@ -22,7 +22,7 @@ public:
     U32 vf_70() override;
     const char* GetStateName() override;
     void vf_80() override;
-    float vf_90() override;
+    float vf_90(Unk_Npc* pNpc, U32 key) override;
     Unk_ProcessHandleRec* rec;
     U32 id,pad;
     U8 flags;
@@ -178,7 +178,7 @@ PickupWeaponSkill::~PickupWeaponSkill() {}
 U32 PickupWeaponSkill::vf_70() { return 0xa0; }
 
 // @func 0x002561c0
-float PickupWeaponSkill::vf_90() { return 1.0f; }
+float PickupWeaponSkill::vf_90(Unk_Npc* pNpc, U32 key) { return 1.0f; }
 
 // @func 0x002561d0 sym=_ZN11Unk_14986b0D2Ev
 // @func 0x002561e0 sym=_ZN11Unk_14986b0D0Ev

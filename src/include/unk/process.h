@@ -556,14 +556,23 @@ static inline Process* Unk_ProcessFromHandle(Unk_ProcessHandleRec* pRec, U32 id)
     return p;
 }
 
-// The same from a handle object: the id is read only once the record is known to be
-// non-NULL, as the original does (0x878386..0x878394, 0x8782e0, 0x8789f0).
-// Q14: the record test is repeated by the helper above; the compiler folds it.
+// The same resolution taken through the handle itself: the id is loaded only after the record
+// test, and every early exit materialises its own NULL (0x878380, 0x26d10, 0x747420). [I]
 static inline Process* Unk_ProcessFromHandle(const Unk_ProcessHandle& h)
 {
-    if (h.m_pRec == NULL)
+    if (h.m_pRec == NULL || h.m_id == 0)
         return NULL;
-    return Unk_ProcessFromHandle(h.m_pRec, h.m_id);
+    Process* p = h.m_pRec->m_pProcess;
+    if (p == NULL || p->field_8c != h.m_id)
+        return NULL;
+    if (g_177157b | g_177157c)   // operand order reproduces the original load order
+        CheckProcessAccessConflict(p);
+    if (g_177157d)
+        RecordProcessAccess(p, "", 0, "");
+    __builtin_ia32_lfence();
+    p->field_46 = 1;
+    __builtin_ia32_sfence();
+    return p;
 }
 
 Process* GetContextProcess();                                                // 0xa7d160 [curated]

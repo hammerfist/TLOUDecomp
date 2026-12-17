@@ -321,7 +321,7 @@ Unk_ScriptValue sub_096a0e0(int argc, Unk_ScriptValue* argv, const void* self)
             sub_090b4b0(b, &l);
         } else {
             it.sub_08118f0("set-body-locator has no effect if body is not physics driven (object %s, joint %s)\n",
-                           obj->vf_30(), !joint ? "<none>" : "");   // Q14: negated form gives the image's cmove [V 0x96a1c7]
+                           obj->vf_30(), !joint ? "<none>" : "");
         }
     }
     return Unk_SV(0);

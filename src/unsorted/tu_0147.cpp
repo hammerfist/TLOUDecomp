@@ -271,8 +271,9 @@ inline void BehaviorSearchRegroup::search(Unk_Npc* n) {
 // @func 0x001197e0
 void BehaviorSearchRegroup::SearchAroundRegroup::OnEnter() {
     auto b=(BehaviorSearchRegroup*)m_pSelf;
+    auto n=b->m_pNpc;
     b->flags|=4;
-    b->search(b->m_pNpc);
+    b->search(n);
 }
 
 // @func 0x001198c0
@@ -310,8 +311,9 @@ void BehaviorSearchRegroup::RegroupDone::OnEnter() {
 // @func 0x00119c40
 void BehaviorSearchRegroup::RegroupDone::OnExit() {
     auto b=(BehaviorSearchRegroup*)m_pSelf;
+    auto n=b->m_pNpc;
     b->flags&=~8;
-    sub_086a760((Unk_NavCharacter*)b->m_pNpc);
+    sub_086a760((Unk_NavCharacter*)n);
 }
 
 // @func 0x00119c60

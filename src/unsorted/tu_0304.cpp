@@ -23,6 +23,7 @@ public:
     U32 vf_70() override;
     const char* GetStateName() override;
     void vf_80() override;
+    float vf_90(Unk_Npc* n,U32 key) override;
     I32 vf_b8(void* a,void* b,void* c,void* d) override;
     I32 selector,delay;
     float threshold;
@@ -200,7 +201,7 @@ bool InfectedAmbushSkill::vf_58() { return true; }
 I32 InfectedAmbushSkill::vf_b8(void* a,void* b,void* c,void* d) { return -1; }
 
 // @func 0x00274300
-float sub_0274300(InfectedAmbushSkill*,Character* n,U32 key) { return sub_0135d10(n,key); }
+float InfectedAmbushSkill::vf_90(Unk_Npc* n,U32 key) { return sub_0135d10(chr(n),key); }
 
 // @func 0x00274310
 const char* InfectedAmbushSkill::GetStateName() { return stateName(this,"<no-state>"); }

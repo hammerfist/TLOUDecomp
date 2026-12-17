@@ -277,7 +277,7 @@ U8 NdAttachableObject::sub_07d4ae0(U32 id)
 // INFERRED: byte +0x74 of the object at a1 +0x28.
 bool NdAttachableObject::vf_688(U64 a1)
 {
-    return *(*(U8**)((U8*)a1 + 0x28) + 0x74);
+    return *(bool*)(*(U8**)((U8*)a1 + 0x28) + 0x74);
 }
 
 // @func 0x007d4ba0
@@ -473,12 +473,12 @@ void NdAttachableObject::sub_07d5f60()
     if (!field_510 || !(field_54c & 8))
         return;
     field_508 -= GetProcessDeltaTime();
-    if (field_508 > 0.0f)
-        return;
-    if (field_518)
-        field_518(this);
-    field_54c &= ~8;
-    vf_670();
+    if (field_508 <= 0.0f) {   // vucomiss 0, t; jae: a NaN timer never fires
+        if (field_518)
+            field_518(this);
+        field_54c &= ~8;
+        vf_670();
+    }
 }
 
 // @func 0x007d5fd0
@@ -885,14 +885,20 @@ void NdAttachableObject::vf_428()
     sub_07eb2a0(this, false);
 }
 
-// @func 0x007d8580 sym=_ZN18NdAttachableObject6ActiveD2Ev
+// @func 0x007d8580 sym=_ZN18NdAttachableObject6ActiveD1Ev
 // @func 0x007d8590 sym=_ZN18NdAttachableObject6ActiveD0Ev
-// @func 0x007d85b0 sym=_ZN18NdAttachableObject7DroppedD2Ev
+// NdAttachableObject::Active::~Active is inline in unk/game-object.h (empty; the original's derived destructors call the base
+// destructor directly); emitted here with the vtable.
+
+// @func 0x007d85b0 sym=_ZN18NdAttachableObject7DroppedD1Ev
 // @func 0x007d85c0 sym=_ZN18NdAttachableObject7DroppedD0Ev
-// @func 0x007d85e0 sym=_ZN18NdAttachableObject10NetDroppedD2Ev
+// NdAttachableObject::Dropped::~Dropped is inline in unk/game-object.h (empty; the original's derived destructors call the base
+// destructor directly); emitted here with the vtable.
+
+// @func 0x007d85e0 sym=_ZN18NdAttachableObject10NetDroppedD1Ev
 // @func 0x007d85f0 sym=_ZN18NdAttachableObject10NetDroppedD0Ev
-// The three state destructors are inline in unk/game-object.h [V: they and the derived state
-// destructors call 0xa7d4a0 directly]; the copies are emitted here with the vtables.
+// NdAttachableObject::NetDropped::~NetDropped is inline in unk/game-object.h (empty; the original's derived destructors call the base
+// destructor directly); emitted here with the vtable.
 
 
 // @func 0x007d8620 sym=_GLOBAL__sub_I_nd_attachable_object.cpp

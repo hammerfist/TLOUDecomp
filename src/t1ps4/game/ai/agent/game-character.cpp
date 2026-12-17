@@ -106,13 +106,16 @@ void sub_0092f20(Character* p) {
 
 // @func 0x00092f50
 void sub_0092f50(Character* p,I64 delta,uintptr_t lo,uintptr_t hi) {
-    auto relocate=[&](void*& obj,int off) {
-        if (!obj) return;
-        slot<void>(obj,off,delta,lo,hi);
-        if (obj && uintptr_t(obj)>=lo && uintptr_t(obj)<hi) obj=(U8*)obj+delta;
-    };
-    relocate(speech(p),0x30);
-    relocate(gestures(p),0x18);
+    void*& s=speech(p);
+    if (s) slot<void>(s,0x30,delta,lo,hi);
+    char* q=(char*)s;
+    if (q<(char*)hi && q>=(char*)lo && q) s=q+delta;
+    void*& g=gestures(p);
+    if (g) {
+        slot<void>(g,0x18,delta,lo,hi);
+        q=(char*)g;
+        if (q<(char*)hi && q>=(char*)lo && q) g=q+delta;
+    }
     sub_06d1fe0(p,delta,lo,hi);
 }
 

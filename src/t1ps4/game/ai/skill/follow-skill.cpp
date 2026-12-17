@@ -168,7 +168,7 @@ public:
     virtual uint32_t vf_70();
     virtual const char* GetStateName();
     virtual void vf_80();
-    virtual float vf_90();
+    virtual float vf_90(Unk_Npc* pNpc, U32 key);
 
     Unk_ProcessHandle sub_024cf00(Unk_Npc* pNpc);
     bool sub_024cf50(Unk_Npc* pNpc);
@@ -578,7 +578,7 @@ uint32_t FollowSkill::vf_70()
 }
 
 // @func 0x0024da20
-float FollowSkill::vf_90()
+float FollowSkill::vf_90(Unk_Npc* pNpc, U32 key)
 {
     return 1.0f;
 }
@@ -861,8 +861,10 @@ void Unk_InspectBodyState::OnEnter()
     Unk_Npc* pNpc = pSkill->m_pOwner;
     Character* pChar = Unk_NpcAsCharacter(pNpc);
     sub_0869fc0(pChar, 1.0f);
-    Unk_LookAimAtPoint mode(pSkill->m_bodyPos, false);
-    sub_00ac0f0(pChar, "", 0, "", &mode, 0, -1.0f);
+    {
+        Unk_LookAimAtPoint mode(pSkill->m_bodyPos, false);
+        sub_00ac0f0(pChar, "", 0, "", &mode, 0, -1.0f);
+    }
     m_waiting = sub_024e5e0();
 }
 

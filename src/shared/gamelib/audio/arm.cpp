@@ -22,8 +22,8 @@ I32 sub_07050a0(const void* a,const void* b) {
 
 // @func 0x00705060
 void sub_0705060(Scores725* scores) {
-    if (scores->items && scores->capacity>=2 && scores->count>=2)
-        qsort(scores->items,scores->count,16,sub_07050a0);
+    if (!scores->items || scores->capacity<2 || scores->count<2) return;
+    qsort(scores->items,scores->count,16,sub_07050a0);
 }
 
 // @func 0x00705100
@@ -37,8 +37,8 @@ I32 sub_0707080(const void* a,const void* b) { return sub_0705100(a,b); }
 
 // @func 0x007050c0
 void sub_07050c0(Scores725* scores) {
-    if (scores->items && scores->capacity>=2 && scores->count>=2)
-        qsort(scores->items,scores->count,16,sub_0705100);
+    if (!scores->items || scores->capacity<2 || scores->count<2) return;
+    qsort(scores->items,scores->count,16,sub_0705100);
 }
 static Unk_FileSystem* fs725() { return at725<Unk_FileSystem*>(&g_1524a70,0x28); }
 
@@ -69,24 +69,24 @@ bool sub_07074d0(I32 op,I32* error,I64* count) {
     fs725()->ReleaseOp(op);
     return true;
 }
-static void* acquire725(Block725& block,U32 size,U32 alignment) {
-    if (block.used || !block.ptr || !block.alignment || (block.alignment&(block.alignment-1)) ||
-        !alignment || (alignment&(alignment-1)) || block.alignment<alignment || block.size<size) return nullptr;
-    block.used=true;
-    return block.ptr;
+static void* acquire725(bool& used,void* const& ptr,const U32& blockSize,const U32& blockAlign,U32 size,U32 alignment) {
+    if (used || !ptr || !blockAlign || (blockAlign&(blockAlign-1)) ||
+        !alignment || (alignment&(alignment-1)) || blockAlign<alignment || blockSize<size) return nullptr;
+    used=true;
+    return ptr;
 }
 
 // @func 0x00707520
-void* sub_0707520(U32 size,U32 align) { return acquire725(g_16221e0,size,align); }
+void* sub_0707520(U32 size,U32 align) { return acquire725(g_16221f0,g_16221e0,g_16221e8,g_16221ec,size,align); }
 
 // @func 0x00707580
-void* sub_0707580(U32 size,U32 align) { return acquire725(g_16221f8,size,align); }
+void* sub_0707580(U32 size,U32 align) { return acquire725(g_1622208,g_16221f8,g_1622200,g_1622204,size,align); }
 
 // @func 0x007075e0
-void sub_07075e0() { if (at725<U8>(&g_16221e0.used)) g_16221e0.used=false; }
+void sub_07075e0() { if (g_16221f0) g_16221f0=false; }
 
 // @func 0x007075f0
-void sub_07075f0() { if (at725<U8>(&g_16221f8.used)) g_16221f8.used=false; }
+void sub_07075f0() { if (g_1622208) g_1622208=false; }
 
 // @func 0x00707790
 void sub_0707790(void* event) {
@@ -110,7 +110,7 @@ void sub_0707820(void* data,bool lip) {
 }
 
 // @func 0x00707a80
-void sub_0707a80() { if (ready725(&g_1622210)) sub_0707aa0(&g_1622210); }
+void sub_0707a80() { if (!ready725(&g_1622210)) sub_0707aa0(&g_1622210); }
 
 // @func 0x00707e30
 void sub_0707e30() {
@@ -166,12 +166,12 @@ void sub_070b220(Arm725* m,I32 mode) {
 
 // @func 0x0070b290
 void sub_070b290(Arm725* m,I32 mode) {
-    if (ready725(m)) at725<I32>(m,0x98)=(U32)mode<=3 ? mode : 0;
+    if (ready725(m)) at725<I32>(m,0x98)=(U32)mode>3 ? 0 : mode;
 }
 
 // @func 0x0070b2b0
 void sub_070b2b0(Arm725* m,I32 mode) {
-    if (ready725(m)) at725<I32>(m,0x9c)=(U32)mode<=5 ? mode : 0;
+    if (ready725(m)) at725<I32>(m,0x9c)=(U32)mode>5 ? 0 : mode;
 }
 
 // @func 0x0070b2d0
@@ -233,38 +233,44 @@ void sub_070c080(Arm725* m,int* a,int* b,int* c,int mode) {
 
 // @func 0x0070c0d0
 const char* sub_070c0d0(Arm725*,I32 index) {
-    static const char* const names[]={"Auto","Television","Home Theater","Studio Reference","Stereo Headphones","Surround Headphones"};
-    return names[(U32)index<6 ? index : 0];
+    // Built on the stack on every call.
+    const char* names[]={"Auto","Television","Home Theater","Studio Reference","Stereo Headphones","Surround Headphones"};
+    return names[(U32)index>5 ? 0 : (U32)index];
 }
 
 // @func 0x0070c160
 const char* sub_070c160(Arm725*,I32 index) {
     static const char* const names[]={"Auto","2.0 Ch.","5.1 Ch.","7.1 Ch."};
-    return names[(U32)index<4 ? index : 0];
+    return names[(U32)index>3 ? 0 : (U32)index];
 }
 
 // @func 0x0070c180
 const char* sub_070c180(Arm725*,I32 index) {
     static const char* const names[]={"Auto","Dialog","Dialog And Effects","Disabled"};
-    return names[(U32)index<4 ? index : 0];
+    return names[(U32)index>3 ? 0 : (U32)index];
 }
 
 // @func 0x0070c1a0
 const char* sub_070c1a0(Arm725*,I32 index) {
-    static const char* const names[]={"Auto","Maximum","Wide","Medium","Narrow","Midnight"};
-    return names[(U32)index<6 ? index : 0];
+    // Built on the stack on every call.
+    const char* names[]={"Auto","Maximum","Wide","Medium","Narrow","Midnight"};
+    return names[(U32)index>5 ? 0 : (U32)index];
 }
 
 // @func 0x0070c230
 const char* sub_070c230(Arm725*,I32 index) {
     static const char* const names[]={"Auto","Enabled","Disabled"};
-    return names[(U32)index<3 ? index : 0];
+    return names[(U32)index>2 ? 0 : (U32)index];
 }
 
 
 // @func 0x0070c450
 U32 sub_070c450(Arm725*,U32 mode,U32 channels) {
-    return channels==2 ? 3 : channels==3 ? 4 : mode==4;
+    switch (channels) {
+    case 2: return 3;
+    case 3: return 4;
+    default: return mode==4;
+    }
 }
 
 
@@ -308,36 +314,38 @@ void sub_070d450(Arm725* m,U32 diff) {
     if (a) a+=diff;
     if (b) b+=diff;
 }
-static float clamp725(float x) { return x>0 ? (x<1 ? x : 1) : 0; }
+// UNRESOLVED: the category accessors below test bit 0 of +0x40 with a whole-word load and
+// `and eax, 1`; `flags & 1` (also as a bitfield) compiles to `test byte`.
+static float clamp725(float x) { float t=x>0 ? x : 0; return t<1 ? t : 1; }   // vmaxss 0, then vminss 1
 
 // @func 0x0070d480
 void sub_070d480(Arm725* m,int category,float value) {
-    if ((U32)category<31 && ready725(m)) at725<float>(m,0x1284+category*4)=clamp725(value);
+    if ((U32)category<31 && ready725(m)) (&at725<float>(m,0x1284))[category]=clamp725(value);
 }
 
 // @func 0x0070d4b0
 float sub_070d4b0(Arm725* m,int category) {
-    return (U32)category<31 && ready725(m) ? at725<float>(m,0x1284+category*4) : 0;
+    return (U32)category<31 && ready725(m) ? (&at725<float>(m,0x1284))[category] : 0;
 }
 
 // @func 0x0070d4d0
 float sub_070d4d0(Arm725* m,I32 category) {
-    return (U32)category<31 && ready725(m) ? at725<float>(m,0x1300+category*4) : 0;
+    return (U32)category<31 && ready725(m) ? (&at725<float>(m,0x1300))[category] : 0;
 }
 
 // @func 0x0070d4f0
 void sub_070d4f0(Arm725* m,I32 category,float volume) {
-    if ((U32)category<16 && ready725(m)) at725<float>(m,0x137c+category*4)=clamp725(volume);
+    if ((U32)category<16 && ready725(m)) (&at725<float>(m,0x137c))[category]=clamp725(volume);
 }
 
 // @func 0x0070d520
 float sub_070d520(Arm725* m,I32 category) {
-    return (U32)category<16 && ready725(m) ? at725<float>(m,0x137c+category*4) : 0;
+    return (U32)category<16 && ready725(m) ? (&at725<float>(m,0x137c))[category] : 0;
 }
 
 // @func 0x0070dac0
-void sub_070dac0(Arm725* m,U32 index,U8 enabled) {
-    if (index<2) at725<U8>(m,0x1262+index)=enabled;
+void sub_070dac0(Arm725* m,I32 index,U8 enabled) {
+    if ((U32)index<2) (&at725<U8>(m,0x1262))[index]=enabled;
 }
 
 // @func 0x0070db80
@@ -421,7 +429,7 @@ void sub_07219b0(void* m,U32 mask) { if (ready725(m)) at725<U32>(m,60)&=~mask; }
 // @func 0x007219c0
 void sub_07219c0(Arm725* m,bool enabled) {
     if (!ready725(m)) return;
-    flags725(m)=(flags725(m)&~256u)|(enabled ? 256 : 0);
+    flags725(m)=(enabled ? 256 : 0)|(flags725(m)&~256u);
     sub_0d0fe00(enabled ? 0xffff3ffd : 0);
 }
 
@@ -513,7 +521,14 @@ void sub_0724920(Arm725* m) {
 // @func 0x00724960
 const char* sub_0724960(Arm725* m,U32 type) {
     if (!ready725(m)) return "";
-    return type==1 ? ".bnk" : type==2 || type==3 ? ".xvag" : "";
+    // Q14: the switch result is selected by a separate range test (dec; cmp 3; cmovb).
+    const char* ext=nullptr;
+    switch (type) {
+    case 1: ext=".bnk"; break;
+    case 2:
+    case 3: ext=".xvag"; break;
+    }
+    return type-1<3 ? ext : "";
 }
 // Five distinct xor eax,eax / ret functions.
 
@@ -642,7 +657,7 @@ bool sub_07060e0(Unk_SoundParams* dst,const Unk_SoundParams* src,bool keep,bool 
 }
 
 static Sound725* slots725(Arm725* m) { return at725<Sound725*>(m,0xfa0); }
-static U32 mode725(Sound725* sound) { return *sound->params.m_88|sound->local; }
+static U32 mode725(Sound725* sound) { return sound->local|*sound->params.m_88; }
 static bool valid725(Sound725* p) {
     return p && p->params.m_88 && p->params.m_90 && (I32)mode725(p)>=0;
 }
@@ -820,7 +835,7 @@ U32 sub_0721fc0(Arm725* m,U32 handle,const void* value) {
 U32 sub_0722050(Arm725* m,U32 handle,bool enable) {
     auto* p=sound725(m,handle);
     if (!p) return 0;
-    p->flags=(p->flags&~0x800000ull)|(enable ? 0x800000 : 0);
+    p->flags=!enable ? (p->flags&~0x800000ull) : (p->flags|0x800000);
     return handle;
 }
 
@@ -1198,10 +1213,9 @@ void sub_0705db0() {
 
 // @func 0x00705e00
 void BrbDriverPumpJob(U64 arg) {
-    if (arg) {
-        auto* p=(U64*)arg;
-        ((void(*)(U64,U64,U64,U32,U64))p[0])(p[1],p[2],p[3],p[4],p[5]);
-    }
+    if (!arg) return;
+    auto* p=(U64*)arg;
+    ((void(*)(U64,U64,U64,U32,U64))p[0])(p[1],p[2],p[3],p[4],p[5]);
     sub_0705db0();
 }
 

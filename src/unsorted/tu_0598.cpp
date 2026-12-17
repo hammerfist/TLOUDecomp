@@ -89,7 +89,9 @@ void* sub_05fc550()
     at<Handle>(p, 0x128) = {};
     probes(p) = nullptr;
     new (p + 0x150) BoundFrame;
-    __builtin_memset(p + 0x1b0, 0, 12);
+    // Q14: the 12-byte clear is written as two stores (store order).
+    at<uint64_t>(p, 0x1b0) = 0;
+    at<uint32_t>(p, 0x1b8) = 0;
     __builtin_memset(p + 0x2c0, 0, 0x308);
     at<int>(p, 0x5d0) = 0;
     p[0x5d4] = 0;
@@ -352,7 +354,9 @@ Character* sub_06005f0(void* p)
     Character* actor = sub_05d51c0(a);
     Character* c = owner(p);
     Character* other = sub_05d51e0(a);
-    return actor != c && other == owner(p) ? sub_05d51c0(a) : nullptr;
+    // The partner of the owner: the second participant when the owner is the first.
+    if (actor == c) return other;
+    return other == owner(p) ? sub_05d51c0(a) : nullptr;
 }
 
 // @func 0x00600660

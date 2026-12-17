@@ -25,11 +25,13 @@ void* sub_0510da0()
         if (i == 4 || i == 6) sub_0935bc0(a->job(i));
         else sub_0936f00(a->job(i));
     }
-    a->field_700 = a->field_701 = false;
+    a->field_700 = false;
+    a->field_701 = false;
     _mm_storeu_ps(a->field_704, _mm_setr_ps(0,1,0,1));
     a->elapsed = 0;
     a->field_75c = false;
-    a->field_760 = a->field_764 = 0;
+    a->field_760 = 0;
+    a->field_764 = 0;
     a->field_714 = 0;
     for (float& weight : a->weights) weight = 0;
     a->index = 0;
@@ -136,7 +138,8 @@ void Unk_PlayerAim::vf_70(float value)
 void Unk_PlayerAim::vf_78()
 {
     field_75c = false;
-    field_760 = field_764 = 0;
+    field_760 = 0;
+    field_764 = 0;
     elapsed = 0;
     slot<void>(field<void*>(m_pOwner, 0x1088), 0x200);
 }
@@ -228,7 +231,8 @@ void Unk_PlayerAim::SetLayerGoal(int i, U32 state, int priority, float weight)
     Unk_AnimFadeParams fade;
     fade.m_a0 = fade.m_a4 = fade.m_a8 = 0;
     fade.m_c8 = 1;
-    fade.m_hasApRef = fade.m_c9_9 = 0;
+    fade.m_hasApRef = 0;
+    fade.m_c9_9 = 0;
     sub_09cd0d0((Unk_AnimStateLayer*)created, state, &fade);
 }
 

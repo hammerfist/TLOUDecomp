@@ -430,7 +430,8 @@ using namespace PlayerIkDetail;
 Unk_14e36d0::Unk_14e36d0()
 {
     m_ik0e0.m_40 = 0;
-    m_ik0e0.m_44 = m_ik0e0.m_45 = false;
+    m_ik0e0.m_44 = false;
+    m_ik0e0.m_45 = false;
     at<void**>(m_ik140,0) = vt_14e8ea0+2;
     at<void**>(m_ik170,0) = vt_14e9140+2;
     at<void**>(m_ik1c0,0) = vt_14e91f8+2;
@@ -441,7 +442,8 @@ Unk_14e36d0::Unk_14e36d0()
     for (auto& arm : m_13c0) {
         arm.m_00 = arm.m_20 = _mm_setzero_ps();
         arm.m_10 = arm.m_30 = _mm_setr_ps(0,0,0,1);
-        arm.m_40 = arm.m_44 = 0;
+        arm.m_40 = 0;
+        arm.m_44 = 0;
         arm.m_48 = 100;
         arm.m_4c = false;
     }
@@ -451,7 +453,8 @@ Unk_14e36d0::Unk_14e36d0()
     m_e60 = m_1460 = m_1464 = 0;
     m_1468 = 5;
     m_1311 = true;
-    m_146c = m_1470 = 0;
+    m_146c = 0;
+    m_1470 = 0;
 }
 
 // @func 0x0007ef1c0
@@ -473,7 +476,8 @@ void Unk_14e36d0::sub_07ef1c0(Character* pCharacter, bool flag)
     m_1310 = flag;
     sub_07bb1f0(rays);
     m_pCharacter = pCharacter;
-    m_mode = m_e6c = 0;
+    m_mode = 0;
+    m_e6c = 0;
     sub_07ef350(this);
     sub_07ef510();
 }
@@ -558,7 +562,8 @@ void Unk_14e36d0::sub_07ef8f0(void* pArg)
                     slot<void>(m_pCurrent,0x38,m_pCharacter);
                     m_pCurrent = nullptr;
                 }
-                m_e59 = m_e5a = true;
+                m_e59 = true;
+                m_e5a = true;
             }
         }
     }

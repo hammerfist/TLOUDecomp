@@ -244,7 +244,7 @@ void  ClearRenderSurface(Unk_GfxContext* pCtx, void* pSurface, const void* pColo
 // in unk/render.h (moved by o55-rnd-5).
 // SetVsConstantBuffers: declared in unk/render.h.
 void* RequestBlendState(void* pCache, bool a, bool b, U32 c, U32 d, U32 e, U32 f, U32 g, U32 h, I32 i);
-void* sub_0b436b0(void** pAlloc, uint32_t size, void** ppGpu);
+void* sub_0b436b0(void** pAlloc, uint64_t size, void** ppGpu);
 void  sub_0b437d0(void** pAlloc, Unk_GfxContext* pCtx, void* p, uint32_t size);
 // sub_0b4b840 (pFactor: const float*; o55-rnd-4: was uint32_t, the callee reads the full rdx):
 // declared in unk/render.h with the other cached-device-context.cpp functions (moved by o55-rnd-5).
@@ -566,7 +566,7 @@ public:
 class ProcessDynLight::On : public Unk_ProcessStateObj
 {
 public:
-    virtual ~On();                                       // 0xa60260 / 0xa60270
+    virtual ~On() {}                                    // 0xa60260 / 0xa60270
     virtual void OnEvent(Unk_Event* pEvent);             // +0x10 0xa600f0
     virtual void Enter();                                // +0x18 0xa5fe60
     virtual void Exit();                                 // +0x20 0xa5ff50
@@ -812,7 +812,7 @@ void sub_0a3d940();                   // reload materials when g_172e520[0] is s
 // TU 1432 (not reconstructed): called on g_172e520 + 0xf980 by sub_0a34e10 with the caller's
 // rdx..r9 and xmm0 passed through and 1 on the stack [abi: six integer args, xmm0].  Roles [I].
 void sub_0c1e940(void* pObj, U32 index, const void* a, const void* b, const void* c, const void* d,
-                 float f, I32 e);
+                 float f, U8 e);   // e: byte stack argument [V 0xc1e94d]
 // ---- end render-42 (TU 1162) ----
 
 // ---- render-57 (fxmgr.cpp, TU 1162) ----

@@ -64,7 +64,7 @@ static inline void StateLayer_ReleaseInstance(Unk_AnimStateLayer* pLayer, Unk_An
 uint32_t sub_09fbc70(const Unk_AnimStateLayer* pLayer)
 {
     uint32_t total = 0;
-    for (uint32_t i = 0; i < pLayer->m_numTracks; i++)
+    for (uint32_t i = 0; pLayer->m_numTracks > i; i++)
         total += pLayer->m_ppTracks[pLayer->m_numTracks - 1 - i]->m_numInstances;
     return total;
 }
@@ -360,7 +360,7 @@ void sub_09fe530(Unk_AnimStateLayer* pLayer, Unk_AnimInstanceVisitor pFn, void* 
 {
     if (!pFn)
         return;
-    for (uint32_t i = 0; i < pLayer->m_numTracks; i++) {
+    for (uint32_t i = 0; pLayer->m_numTracks > i; i++) {
         if (!pLayer->m_ppTracks[pLayer->m_numTracks - 1 - i]->sub_09b77f0(pFn, pLayer, pCtx))
             return;
     }
@@ -371,7 +371,7 @@ void sub_09fe5b0(Unk_AnimStateLayer* pLayer, Unk_AnimInstanceVisitor pFn, void* 
 {
     if (!pFn)
         return;
-    for (uint32_t i = 0; i < pLayer->m_numTracks; i++) {
+    for (uint32_t i = 0; pLayer->m_numTracks > i; i++) {
         if (!pLayer->m_ppTracks[pLayer->m_numTracks - 1 - i]->sub_09b7880(pFn, pLayer, pCtx))
             return;
     }

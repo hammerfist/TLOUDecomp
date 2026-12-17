@@ -29,7 +29,8 @@ void sub_03039f0(const Unk_MenuStrip* strip, Unk_HudTextParams* p)
     p->m_00[1] = strip->y;
     p->m_94[0] = strip->width;
     p->m_94[1] = strip->height;
-    p->m_20[0] = p->m_20[1] = 0.6f;
+    p->m_20[0]=0.6f;
+    p->m_20[1]=0.6f;
     p->m_08[2] = p->m_00[0];
     p->m_08[3] = p->m_00[0] + p->m_94[0];
     p->m_18 = p->m_00[1];

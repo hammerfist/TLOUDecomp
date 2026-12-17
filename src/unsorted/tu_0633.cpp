@@ -17,8 +17,8 @@ void* sub_06573f0()
 {
     auto* p=::operator new(0x100);
     at<void**>(p,0)=vt_014c9bd8+2;
-    at<U32>(p,8)=0;
     at<bool>(p,12)=false;
+    at<U32>(p,8)=0;
     at<float>(p,16)=-1;
     sub_0936f00(job(p,0x20));
     at<U32>(p,0xf0)=g_1156a40;

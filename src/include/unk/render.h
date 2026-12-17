@@ -2868,6 +2868,7 @@ struct Unk_CBufferRefEntry
 };
 struct Unk_CBufferRefList
 {
+    Unk_CBufferRefList();                 // 0xb65820 clears it [V]
     Unk_CBufferRefEntry* m_pEntries;      // +0x00
     uint64_t             m_capacity;      // +0x08
     uint64_t             m_count;         // +0x10
@@ -2915,7 +2916,6 @@ void  sub_0b62760(Unk_CBufferPool* pPool, Unk_GfxContext* pCtx, const Unk_CBuffe
 void  sub_0b62e50(void);                                                        // 0xb62e50
 void  sub_0b63aa0(Unk_CBufferPool* pPool, uint32_t keyHi);                      // 0xb63aa0
 void  sub_0b63ae0(Unk_CBufferPool* pPool);                                      // 0xb63ae0
-void  sub_0b65820(Unk_CBufferRefList* pList);                                   // 0xb65820
 void  sub_0b65840(Unk_CBufferRefList* pList);                                   // 0xb65840
 void  sub_0b658a0(Unk_CBufferRefList* pList, const Unk_CBufferInfo* pInfo);     // 0xb658a0
 void  sub_0b659c0(Unk_CBufferRefList* pList, Unk_CBufferPool* pPool);           // 0xb659c0
@@ -3761,8 +3761,8 @@ void sub_0b55d60(Unk_GeoMeshInstGroup* g);
 
 // Callees of geo-group.cpp in other TUs.  Roles [I]; argument widths from the call sites.
 // FindTextureById (0xb016f0): texture-mgr-base.cpp section above.
-// const-buffer-mgr.cpp (TU 1328): 0x18-byte object, constructor 0xb65820 (clears it) [V].
-struct Unk_NgenCbSet { Unk_NgenCbSet(); uint64_t m_00[3]; };
+// const-buffer-mgr.cpp (TU 1328): the 0x18-byte Unk_CBufferRefList, constructor 0xb65820 [V].
+typedef Unk_CBufferRefList Unk_NgenCbSet;
 void sub_0b65840(Unk_NgenCbSet* p);
 void sub_0b65a10(Unk_NgenCbSet* p);
 void sub_0b65a70(void* pMgr, Unk_NgenCbSet* p);   // pMgr = &g_1a75690
@@ -7069,7 +7069,7 @@ void sub_0af8100(Unk_HudQuad* pQuad, const Unk_HudRect* pRect, const Unk_HudVec2
 bool sub_04b2da0(Character* pPlayer);   // 0x4b2da0; tested as a bool at 0x63b027 [V], role unknown
 // TU 1338 (src/unsorted/tu_1338.cpp): dynamic streams.  sub_0b436b0 / sub_0b437d0 are the same
 // prototypes as unk/ndlib-fx.h (map / unmap a buffer).
-void* sub_0b436b0(void** pAlloc, uint32_t size, void** ppGpu);
+void* sub_0b436b0(void** pAlloc, uint64_t size, void** ppGpu);
 void  sub_0b437d0(void** pAlloc, Unk_GfxContext* pCtx, void* p, uint32_t size);
 void  sub_0b8f4e0(Unk_DynamicStream* pStream);          // 0xb8f4e0 release (no callers)
 void  sub_0b8fc70(void* pObj, int64_t frame);            // 0xb8fc70 unmap frame & 3 (RenderFrameJob)
@@ -7717,10 +7717,12 @@ bool     sub_0646e90(Unk_HudElem580* p, int32_t a, void* b, void* c, int32_t d, 
 class Unk_HudIdElement : public Unk_NdHudElement
 {
 public:
-    uint32_t m_40;                     // +0x40 id (directly after the 0x40-byte base)
+    uint32_t m_40;                     // +0x40 id (the base ends at +0x40)
     uint8_t pad_44[0x48];
     float    m_8c;                     // +0x8c [V 0x612cc9]
 };
+static_assert(__builtin_offsetof(Unk_HudIdElement, m_40) == 0x40, "Unk_HudIdElement::m_40");
+static_assert(__builtin_offsetof(Unk_HudIdElement, m_8c) == 0x8c, "Unk_HudIdElement::m_8c");
 
 class Unk_GameHud : public Unk_NdHud
 {

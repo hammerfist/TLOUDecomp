@@ -1499,19 +1499,19 @@ void Unk_TargetManager::sub_04b8ca0()
 // @func 0x004b8cc0
 void Unk_TargetManager::sub_04b8cc0(bool on)
 {
-    m_4350 = on ? m_4350 | 8 : m_4350 & ~8u;
+    m_4350 = !on ? m_4350 & ~8u : m_4350 | 8;
 }
 
 // @func 0x004b8ce0
 void Unk_TargetManager::sub_04b8ce0(bool on)
 {
-    m_4350 = on ? m_4350 | 0x10 : m_4350 & ~0x10u;
+    m_4350 = !on ? m_4350 & ~0x10u : m_4350 | 0x10;
 }
 
 // @func 0x004b8d00
 void Unk_TargetManager::sub_04b8d00(bool on)
 {
-    m_4350 = on ? m_4350 | 0x20 : m_4350 & ~0x20u;
+    m_4350 = !on ? m_4350 & ~0x20u : m_4350 | 0x20;
 }
 
 // @func 0x004b8d20
@@ -1630,8 +1630,9 @@ void sub_04b92d0(void* pEntry, NetCharacter* pTarget, bool a, bool b)
 // @func 0x004b9380
 bool Unk_TargetManager::sub_04b9380(const Unk_ProcessFrames& time) const
 {
-    const I32 now = sub_0a74fc0()->m_frame;
+    const Clock* clock = sub_0a74fc0();
     const I32 frames = time.m_value;
+    const I32 now = clock->m_frame;
     if (now < frames)
         return false;
     return now - m_438c < frames;

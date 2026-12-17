@@ -2279,7 +2279,7 @@ void Enqueue(Queue16* q,const PreRoll16* request) {
 
 static Process* access16(void* v,U32 offset) {
     auto& h=at16<Unk_ProcessHandle>(v,offset);
-    return Unk_ProcessFromHandle(h.m_pRec,h.m_id);
+    return Unk_ProcessFromHandle(h);
 }
 static void clearHandle16(void* v,U32 offset) {
     auto& h=at16<Unk_ProcessHandle>(v,offset);
@@ -2343,7 +2343,7 @@ void sub_0027700(void* v) {
 }
 static void setFlag16(void* v,U8 mask,bool state) {
     auto& flags=at16<U8>(v,0x320);
-    flags=(flags&~mask)|(state ? mask : 0);
+    flags=(state ? mask : 0)|(flags&~mask);
 }
 
 // @func 0x000277a0

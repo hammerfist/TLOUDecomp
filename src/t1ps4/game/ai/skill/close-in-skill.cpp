@@ -186,7 +186,7 @@ public:
     virtual U32  vf_70();
     virtual const char* GetStateName();
     virtual void  vf_80();
-    virtual float vf_90();
+    virtual float vf_90(Unk_Npc* pNpc, U32 key);
 
     bool sub_02725c0(Unk_Npc* pNpc);
     void GoCloseIn();
@@ -356,7 +356,7 @@ U32 CloseInSkill::vf_70()
 }
 
 // @func 0x002728b0
-float CloseInSkill::vf_90()
+float CloseInSkill::vf_90(Unk_Npc* pNpc, U32 key)
 {
     return 1.0f;
 }

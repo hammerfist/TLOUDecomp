@@ -100,11 +100,16 @@ public:
     virtual const char* GetStateName() { return ""; }                  // +0x78 0x24b770 [I name]
     virtual void vf_80() {}                                            // +0x80 0x243c20
     virtual void vf_88() {}                                            // +0x88 0x2412a0
-    virtual float vf_90() { return 1.0f; }                             // +0x90 0x2412b0
+    // +0x90 0x2412b0: parameters (npc, key) [V overrides 0x274300 (passes rsi and edx to
+    // sub_0135d10(Character*, U32)), 0x257c90, 0x250f50, 0x271940 (pass edx)]; no other override
+    // reads them.  Was `float vf_90()`.
+    virtual float vf_90(Unk_Npc* pNpc, uint32_t key) { return 1.0f; }
     virtual uint32_t vf_98() { return 0; }                             // +0x98 0x2412c0 (xor eax; type [I])
     virtual void vf_a0() {}                                            // +0xa0 0x2412d0
     virtual void vf_a8() {}                                            // +0xa8 0x2412e0
-    virtual void vf_b0() {}                                            // +0xb0 0x2412f0
+    // +0xb0 0x2412f0: parameter (npc) [V IdleSkill's override 0x273020 passes rsi on to 0x273030,
+    // which reads it]; was `void vf_b0()`.
+    virtual void vf_b0(Unk_Npc* pNpc) {}
     // +0xb8 0x253ab0 (skill.cpp, not reconstructed): a target test returning an int (-1 when the
     // first argument is NULL).  Argument types UNRESOLVED (four integer registers).
     virtual int32_t vf_b8(void* a1, void* a2, void* a3, void* a4);

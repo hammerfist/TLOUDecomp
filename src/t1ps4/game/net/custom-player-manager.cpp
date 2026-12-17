@@ -283,7 +283,7 @@ const Entry* sub_03e8800(void* p,I32,I32 index)
 {
     auto table=types();
     if (!table || index>=at<U8>(p,0x23bb)) return nullptr;
-    I32 type=at<U8>(p,0x233b+index);
+    I32 type=((U8*)p+0x233b)[index];
     return type<table->m_count ? table->m_items+type : nullptr;
 }
 
@@ -405,7 +405,7 @@ void sub_03ea4a0(void* p,const void* source)
 }
 
 // @func 0x003ea4c0
-void sub_03ea4c0(void* p,I32 index,U32 value) { at<U8>(p,0x2310+index)=value; }
+void sub_03ea4c0(void* p,I32 index,U32 value) { ((U8*)p+0x2310)[index]=value; }
 
 // @func 0x003ea4d0
 U32 sub_03ea4d0(void* p,I32 index) { return currentDesc(p).index[index]; }

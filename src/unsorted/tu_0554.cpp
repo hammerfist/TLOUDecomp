@@ -53,10 +53,12 @@ void* sub_0566990()
     field<float>(p,0x164) = 0;
     field<float>(p,0x168) = 1;
     sub_05355a0(p+0x170);
-    field<uint32_t>(p,0x480) = field<uint32_t>(p,0x488) = 0;
+    field<uint32_t>(p,0x480)=0;
+    field<uint32_t>(p,0x488)=0;
     sub_0566aa0(p+0x490);
     sub_051c8e0(p+0x5d0);
-    field<Vec>(p,0x910) = field<Vec>(p,0x920) = _mm_setzero_ps();
+    field<Vec>(p,0x910)=_mm_setzero_ps();
+    field<Vec>(p,0x920)=_mm_setzero_ps();
     field<int>(p,0x930) = 0;
     sub_0a7b8e0((BoundFrame*)(p+0x940));
     p[0x9a0] = 0;
@@ -69,8 +71,10 @@ void* sub_0566990()
 void sub_0566b00(void* state, Character* player)
 {
     auto anim = data(player);
-    field<float>(anim,0xe0) = field<float>(state,4) = 0;
-    field<float>(anim,0xdc) = field<float>(state,0) = 0;
+    field<float>(anim,0xe0)=0;
+    field<float>(state,4)=0;
+    field<float>(anim,0xdc)=0;
+    field<float>(state,0)=0;
     field<uint16_t>(state,0x130) = 0;
 }
 
@@ -326,7 +330,8 @@ void sub_0569720(Controller554* c, int mode)
         field<Vec>(p,0x50) = _mm_setzero_ps();
         field<Vec>(p,0x60) = Vec{0,0,1,0};
         field<float>(p,0x70) = 15;
-        p[0x74] = p[0x90] = 0;
+        p[0x74]=0;
+        p[0x90]=0;
     } else {
         float fade = response.m_type ? field<float>(&response,0) : 0.4f;
         void* p = operator new(0x48);
@@ -406,7 +411,8 @@ void sub_056a3c0(void*, Character* player, float speed)
     sub_09ce110(states,255);
     Unk_AnimFadeParams fade;
     fade.m_a0 = 0;
-    fade.m_a4 = fade.m_a8 = 0.2f;
+    fade.m_a4=0.2f;
+    fade.m_a8=0.2f;
     fade.m_c8 = 1;
     fade.m_mode = 2;
     sub_09cd0d0(states,id,&fade);
@@ -494,7 +500,7 @@ bool sub_056ac90(void*, Unk_AnimStateInstance* state, bool* result)
 }
 
 // @func 0x0056acd0
-bool sub_056acd0(void*, const U8* a, const U8* b) { return (*a!=0) & (*b!=0); }
+bool sub_056acd0(void*, const U8* a, const U8* b) { return (*b!=0) & (*a!=0); }
 
 
 class Unk_PlayerMoveMode;

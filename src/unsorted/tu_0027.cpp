@@ -53,8 +53,12 @@ using namespace extras27;
 void sub_0033920(void* ptr)
 {
     State& s=state(ptr);
-    s.field00=s.buying=s.changing=s.preset=0;
-    s.bought=s.changed=false;
+    s.field00=0;
+    s.buying=0;
+    s.changing=0;
+    s.preset=0;
+    s.bought=false;
+    s.changed=false;
     for (auto& mask:s.owned) mask=0;
     for (auto& value:s.selected) value=-1;
 }

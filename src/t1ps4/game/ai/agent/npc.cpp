@@ -118,8 +118,8 @@ static void* npcInfo(const void* n)
 static bool npcHasThreat(Character* n,I32 kind)
 {
     auto group = sub_021de90(npcAt<void*>(n,0xf40));
-    I32 count = group->sub_01ffbd0();
-    for (I32 i=0; i<count; ++i)
+    U32 count = group->sub_01ffbd0();   // je / jb: compared unsigned
+    for (U32 i=0; i<count; ++i)
         if (group->GetThreat(i)->field_48 == kind)
             return true;
     return false;
@@ -855,9 +855,9 @@ Unk_AiFrame sub_00b1630(Unk_Npc* n)
 }
 
 // @func 0x000b1650
-U8 sub_00b1650(Character* n)
+bool sub_00b1650(Character* n)
 {
-    return npcAt<U8>(npcAt<void*>(n,0xf40),0xe0);
+    return npcAt<bool>(npcAt<void*>(n,0xf40),0xe0);
 }
 
 // @func 0x000b19d0
@@ -1392,7 +1392,7 @@ void sub_00c23b0(Character* n,I32 selector)
 // @func 0x000c25b0
 void sub_00c25b0(Character* n,I32 i)
 {
-    if (auto p = npcAt<PostGenerator*>(n,0xc30+i*8))
+    if (auto p = (&npcAt<PostGenerator*>(n,0xc30))[i])
         p->sub_06d3f10();
 }
 
@@ -1632,9 +1632,9 @@ bool sub_00c4530(Process* n)
 }
 
 // @func 0x000c4540
-U8 sub_00c4540(Character* n)
+bool sub_00c4540(Character* n)
 {
-    return npcAt<U8>(npcInfo(n),0xb8);
+    return npcAt<bool>(npcInfo(n),0xb8);
 }
 
 // @func 0x000c45a0
@@ -1702,7 +1702,7 @@ void sub_00c4700(Character* n,void* p,U8 mode)
 // @func 0x000c4710
 PostGenerator* sub_00c4710(Character* n,I32 i)
 {
-    return npcAt<PostGenerator*>(n,0xc30+8*i);
+    return (&npcAt<PostGenerator*>(n,0xc30))[i];
 }
 
 // @func 0x000c4720
@@ -2442,7 +2442,8 @@ bool sub_00c2190(Character* n,void* out,I32 a,I32 b)
     auto e = sub_009c740(n);
     if (!e)
         return false;
-    auto pos = sub_020b6c0(e,sub_020cc60(e));
+    auto cur = sub_020cc60(e);
+    auto pos = sub_020b6c0(e,cur);
     return sub_00c1e90(n,out,&pos,a,b);
 }
 
@@ -2882,7 +2883,7 @@ void sub_00c2450(Unk_Npc* n)
         npcAt<I32>(n,0x29c8+4*i)=0xc0000000;
         sub_06da0e0((U8*)n+0x1340+i*0x120);
         auto selector=npcAt<I32>(AiPostAnalyzer::GetSelectorDef(i,false),0x10);
-        if (auto gen=npcAt<PostGenerator*>(n,0xc30+selector*8)) gen->sub_06d3f10();
+        if (auto gen=(&npcAt<PostGenerator*>(n,0xc30))[selector]) gen->sub_06d3f10();
     }
 }
 
@@ -3243,7 +3244,8 @@ Process* sub_00bf9a0(Character* n)
 float sub_00c1270(Character* n)
 {
     for (int i=4;i>=0;--i) {
-        auto mode=npcAt<Unk_LookAimStorage>(n,0x2a30+0x40*i).Get();
+        // The const accessor (0x1ab5c0), as in the original.
+        const Unk_LookAimMode* mode=static_cast<const Unk_LookAimStorage&>(npcAt<Unk_LookAimStorage>(n,0x2a30+0x40*i)).Get();
         auto result=const_cast<Unk_LookAimMode*>(mode)->Evaluate((Process*)n);
         if (result.m_valid) return result.field_34;
     }
@@ -3265,7 +3267,9 @@ void sub_00c2210(Character* n)
 {
     auto target=sub_009c740(n);
     if (!target) return;
-    auto pos=sub_02118a0(target,sub_020b6c0(target,sub_020cc60(target)));
+    auto cur=sub_020cc60(target);
+    auto ahead=sub_020b6c0(target,cur);
+    auto pos=sub_02118a0(target,ahead);
     sub_086a6b0(n,&pos);
     sub_086b4c0(n,"",0,"",&pos,0);
     sub_086aa70((Unk_NavCharacter*)n,&pos,0);

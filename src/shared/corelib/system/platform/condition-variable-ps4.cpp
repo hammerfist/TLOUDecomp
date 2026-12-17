@@ -32,7 +32,7 @@ void sub_0c81bc0(Unk_CondVarDesc* pDesc, const char* name)
     if (name != NULL)
     {
         const I32 len = (I32)strlen(name);                 // only eax is used
-        const I64 n = (len <= 0x1f) ? (I64)len : 0x1f;     // cmp eax,0x1f ; cdqe ; cmovle
+        const I64 n = (len > 0x1f) ? 0x1f : (I64)len;     // cmp eax,0x1f ; cdqe ; cmovle
         strncpy(pDesc->field_00, name, (size_t)n);
         pDesc->field_00[n] = 0;
     }

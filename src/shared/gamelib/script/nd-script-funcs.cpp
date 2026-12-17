@@ -350,8 +350,7 @@ static inline EntitySpawner* Unk_SpawnerParent(const EntitySpawner* p)     // +0
 }
 static inline Process* Unk_SpawnerProcess(const EntitySpawner* p)          // +0x30 m_hProcess, +0x38 m_processId
 {
-    return Unk_ProcessFromHandle(*(Unk_ProcessHandleRec* const*)((const U8*)p + 0x30),
-                                 *(const U32*)((const U8*)p + 0x38));
+    return Unk_ProcessFromHandle(*(const Unk_ProcessHandle*)((const U8*)p + 0x30));
 }
 // Name id of a level object / spawner / region (+0x28).  [V]
 static inline StringId32 Unk_LevelObjectId(const void* p)
@@ -1446,7 +1445,7 @@ static Unk_ScriptValue sub_0814b00(int argc, Unk_ScriptValue* argv, const void* 
     I32 pad = it.sub_08119f0(0, g_1520714);
     U32 id = it.sub_0811a90(0, g_1520714);
     if (pad >= 0 && id)
-        Unk_PadOutputAt(pad)->vf_38(id, 0.35f);
+        Unk_PadOutputAt(pad)->vf_38(id, 1.0f);
     return Unk_SV(0);
 }
 
@@ -8048,7 +8047,7 @@ static Unk_ScriptValue sub_082a5b0(int argc, Unk_ScriptValue* argv, const void* 
 {
     ScriptArgIterator it(argc, argv, self, 1);
     Unk_TaskNode* pNode = (Unk_TaskNode*)it.sub_0811b90(g_1520710, g_1520714);
-    sub_0776450(&g_1642b90, 1, "task-disable! %s", pNode ? "" : "<unknown>");
+    sub_0776450(&g_1642b90, 1, "task-disable! %s", !pNode ? "<unknown>" : "");
     sub_0837920(pNode);
     return Unk_SV(0);
 }

@@ -52,18 +52,14 @@ static void* NdLocatableObject_Factory(void* a, void* b)
 // INFERRED: checked downcast Process* -> NdLocatableObject* (is-a test against g_1645df0).
 NdLocatableObject* sub_07cd6c0(Process* p)
 {
-    if (p == NULL)
-        return NULL;
-    return Unk_TypeRecordIsA(p->field_38, &g_1645df0) ? (NdLocatableObject*)p : NULL;
+    return p != NULL && Unk_TypeRecordIsA(p->field_38, &g_1645df0) ? (NdLocatableObject*)p : NULL;
 }
 
 // @func 0x007cd700
 // INFERRED: const overload of sub_07cd6c0 (identical code, no direct callers).
 const NdLocatableObject* sub_07cd700(const Process* p)
 {
-    if (p == NULL)
-        return NULL;
-    return Unk_TypeRecordIsA(p->field_38, &g_1645df0) ? (const NdLocatableObject*)p : NULL;
+    return p != NULL && Unk_TypeRecordIsA(p->field_38, &g_1645df0) ? (const NdLocatableObject*)p : NULL;
 }
 
 // @func 0x007cd740
@@ -104,9 +100,7 @@ void NdLocatableObject::RefreshSnapshot(ProcessSnapshot* pSnapshot)
 // INFERRED: checked downcast ProcessSnapshot* -> NdLocatableSnapshot*.
 NdLocatableSnapshot* sub_07cd860(ProcessSnapshot* p)
 {
-    if (p == NULL)
-        return NULL;
-    return Unk_TypeRecordIsA(p->m_pTypeRecord, &g_1645e80) ? (NdLocatableSnapshot*)p : NULL;
+    return p != NULL && Unk_TypeRecordIsA(p->m_pTypeRecord, &g_1645e80) ? (NdLocatableSnapshot*)p : NULL;
 }
 
 // @func 0x007cd8a0
@@ -399,9 +393,7 @@ Unk_TypeRecord* sub_07ce090()
 // INFERRED: second copy of sub_07cd860 (const overload).
 const NdLocatableSnapshot* sub_07ce0a0(const ProcessSnapshot* p)
 {
-    if (p == NULL)
-        return NULL;
-    return Unk_TypeRecordIsA(p->m_pTypeRecord, &g_1645e80) ? (const NdLocatableSnapshot*)p : NULL;
+    return p != NULL && Unk_TypeRecordIsA(p->m_pTypeRecord, &g_1645e80) ? (const NdLocatableSnapshot*)p : NULL;
 }
 
 // @func 0x007ce0e0

@@ -38,7 +38,8 @@ void sub_09ada40(void*,const char* name,Unk_CmdHandler handler,void* arg,bool fl
 void sub_09adb00(Unk_16fa920* rec) {
     __atomic_exchange_n(&rec->current,nullptr,__ATOMIC_SEQ_CST);
     rec->data=nullptr;
-    rec->index=rec->size=0;
+    rec->index = 0;
+    rec->size = 0;
     rec->flag=false;
 }
 // All four original entry points consist of a single return.

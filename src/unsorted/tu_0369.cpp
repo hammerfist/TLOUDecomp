@@ -154,7 +154,7 @@ void StickDoubleTap::vf_10(Unk_Joypad* pad,int,float now)
     Unk_JoypadVec2 v;
     sub_0a457c0(pad,&v,0,0.5f,1);
     if (sqrtf(v.x*v.x+v.y*v.y)==0) center=now;
-    if (now-center<0.5f && center>previous && (right?v.x>0:v.x<0)) {
+    if (now-center<0.5f && center>previous && (!right?v.x<0:v.x>0)) {
         if (now-previous<1) last=now;
         previous=now;
     }

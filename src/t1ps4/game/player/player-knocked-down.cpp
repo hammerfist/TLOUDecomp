@@ -920,11 +920,11 @@ void sub_04de6f0(void* self, Process* candidate)
     player_carry::save(handle, NULL);
     Process* other = (Process*)sub_07be670(candidate);
     if (other && slot<bool>(self, 0x70, other)) {
-        // Q14: both handle fields are read before either is stored, as in the original
-        Unk_ProcessHandleRec* rec = other->m_pHandle;
-        uint32_t id = other->field_8c;
-        handle.m_pRec = rec;
-        handle.m_id = id;
+        // Both handle words are read before either is stored: built as a value, then copied.
+        Unk_ProcessHandle value;
+        value.m_pRec = other->m_pHandle;
+        value.m_id = other->field_8c;
+        handle = value;
     }
 }
 

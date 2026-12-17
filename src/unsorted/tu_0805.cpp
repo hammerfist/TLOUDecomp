@@ -122,8 +122,9 @@ I32 NdRigidBodyObject::vf_60(Unk_ProcessSpawnInfo* pInfo)
 void NdRigidBodyObject::vf_10(I64 delta, uintptr_t lo, uintptr_t hi)
 {
     sub_0907570((RigidBody*)m_body, delta, (const void*)lo, (const void*)hi);
-    if ((uintptr_t)field_500 < hi && (uintptr_t)field_500 >= lo && field_500)
-        field_500 = (U8*)field_500 + delta;
+    char* q = (char*)field_500;
+    if (q < (char*)hi && q >= (char*)lo && q)
+        field_500 = q + delta;
     NdDrawableObject::vf_10(delta, lo, hi);
 }
 
@@ -161,10 +162,10 @@ NdRigidBodyObject::~NdRigidBodyObject()
     sub_0904430(m_body);
 }
 
-// @func 0x007c4940 sym=_ZN17NdRigidBodyObject6ActiveD2Ev
+// @func 0x007c4940 sym=_ZN17NdRigidBodyObject6ActiveD1Ev
 // @func 0x007c4950 sym=_ZN17NdRigidBodyObject6ActiveD0Ev
-// NdRigidBodyObject::Active::~Active is inline in unk/game-object.h [V: derived state destructors
-// call 0xa7d4a0 directly]; the copies are emitted here with the vtable (key function Update).
+// NdRigidBodyObject::Active::~Active is inline in unk/game-object.h (empty; the original's derived destructors call the base
+// destructor directly); emitted here with the vtable.
 
 // @func 0x007c4970 sym=_GLOBAL__sub_I_tu_0805.cpp
 // Static initialiser: type "NdRigidBodyObject" (parent NdDrawableObject, 0x10000), alias

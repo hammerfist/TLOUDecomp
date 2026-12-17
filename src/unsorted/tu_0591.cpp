@@ -103,7 +103,7 @@ void Unk_PlayerMelee::OnEvent(Unk_Event* pEvent)
                                                              UNK_AT(U32, pAction, 0x250));
             (void)pOpponent;
         }
-        Unk_Vec4 point = UNK_VCALL(Unk_Vec4, pPlayer, 0x258, StringId32)(pPlayer, 0x3664cf97);
+        Unk_Vec4 point = UNK_VCALL(Locator, pPlayer, 0x258, StringId32)(pPlayer, 0x3664cf97).m_pos;
         (void)point;
         // Inlined Event::SetResponse for a Point: always fails (the response is not written).
         RECON_ASSERTF(false, "false", EVENT_H_FILE, "SetResponse", 0xe2,

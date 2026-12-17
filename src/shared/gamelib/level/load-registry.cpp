@@ -54,7 +54,7 @@ struct Unk_LoadRegistry
     ListArray<WantLoadInfo> m_levels;   // +0x00 level want-loads
     ListArray<WantLoadInfo> m_actors;   // +0x10 actor-pack want-loads
     Unk_SpinLock            m_lock;     // +0x20
-    U8  field_40;    // +0x40 print the load-region scan (sub_0793b20, sub_0793f50)
+    bool field_40;   // +0x40 print the load-region scan (sub_0793b20, sub_0793f50)
     U8  field_41;    // +0x41 ignore load regions (sub_0793f50 keeps the current want-loads)
     U8  field_42;    // +0x42 debug print: level want-loads (sub_0795260)
     U8  field_43;    // +0x43 debug print: actor want-loads
@@ -545,7 +545,7 @@ void sub_0793700(Unk_LoadRegistry* r, const Unk_LoadRegionQuery* q, Unk_WantLoad
 void sub_0793b20(Unk_LoadRegistry* r, const Unk_LoadRegionQuery* q, Unk_WantLoadList* pList, I32 maxOut,
                  const Unk_Region** pOut)
 {
-    sub_0793700(r, q, pList, maxOut, pOut, NULL, r->field_40 != 0);
+    sub_0793700(r, q, pList, maxOut, pOut, NULL, r->field_40);
 }
 
 // @func 0x00793b40

@@ -67,7 +67,7 @@ public:
     U32 vf_70() override;
     const char* GetStateName() override;
     void vf_80() override;
-    float vf_90() override;
+    float vf_90(Unk_Npc* pNpc, U32 key) override;
 };
 
 // Vtable 0x1496e38
@@ -184,7 +184,7 @@ ThrowGrenadeSkill::~ThrowGrenadeSkill() {}
 U32 ThrowGrenadeSkill::vf_70() { return 0xa0; }
 
 // @func 0x00243340
-float ThrowGrenadeSkill::vf_90() { return 1.0f; }
+float ThrowGrenadeSkill::vf_90(Unk_Npc* pNpc, U32 key) { return 1.0f; }
 
 // @func 0x00243350 sym=_ZN11Unk_1496e38D2Ev
 // @func 0x00243360 sym=_ZN11Unk_1496e38D0Ev

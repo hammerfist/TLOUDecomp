@@ -140,7 +140,7 @@ void* Unk_AllocatorLevelMem_14e97c8::vf_88()
 // Slot +0x90: size = page count * page stride of the standard heap (32-bit).
 U32 Unk_AllocatorLevelMem_14e97c8::vf_90()
 {
-    return (U32)m_pLoadingHeap->m_mainHeap.m_numElements * (U32)m_pLoadingHeap->m_mainHeap.field_30;
+    return (U32)m_pLoadingHeap->m_mainHeap.field_30 * (U32)m_pLoadingHeap->m_mainHeap.m_numElements;
 }
 
 // @func 0x00986ec0

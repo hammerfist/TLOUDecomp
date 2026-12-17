@@ -113,6 +113,11 @@ def flags_for(ver: tuple[int, int]) -> list[str]:
         # asm barrier and traps after unreachable code (ud2). Whole tree with 3.8.1: +101 matches, 0 lost.
         i = flags.index("-target")
         flags[i + 1] = "x86_64-scei-ps4"
+        # orbis-clang emits unaligned vector moves (vmovups) for loads and stores through pointers even
+        # when the type is 16-byte aligned; stock 3.8.1 uses vmovaps.  Capping the alignment assumed for
+        # pointer dereferences at 8 reproduces it (stack slots keep vmovaps, as in the original).
+        # Whole tree with 3.8.1: +288 matches, 0 lost; caps of 4 and 1 lose matches (docs/toolchain.md).
+        flags.append("-fmax-type-align=8")
     return flags
 
 
@@ -196,9 +201,121 @@ def marker_map(marks, dm):
     return explicit
 
 
-def run(record: bool = False, only: str | None = None, verbose: bool = False, cc: str | None = None) -> int:
+def _global_symbols(o, explicit: dict) -> dict:
+    """Externally visible function symbols of one object that its own @func markers place:
+    the marker-mapped symbol plus any other STB_GLOBAL function symbol at the same place (a C1
+    alias of a C2 constructor).  A weak (inline, template) symbol counts only where a marker names
+    it: the linker keeps one copy, so the marked address is the one every TU refers to (an inline
+    destructor emitted with its class's vtable).  Unmarked weak and local symbols are left out."""
+    byname = {s.name: s for s in o.symbols}
+    out, where = {}, {}
+    for name, addr in explicit.items():
+        s = byname.get(name)
+        if s is not None and s.bind in (1, 2) and s.shndx not in (0, 0xFFF1, 0xFFF2):
+            out[name] = addr
+            where[(s.shndx, s.value)] = addr
+    for s in o.symbols:
+        if s.type == 2 and s.bind == 1 and (s.shndx, s.value) in where and s.name not in out:
+            out[s.name] = where[(s.shndx, s.value)]
+    # The build compiles without constructor aliases, so a C1/D1 symbol of its own stands beside the
+    # marked C2/D2 body (and the other way round); where no marker claims it, it denotes the same
+    # original function (the original's aliased complete-object and base-object variants).  A
+    # separate original variant shows up as a relocation mismatch, not as a match.
+    claimed = set(explicit)
+    for name, addr in list(out.items()):
+        if name not in explicit:
+            continue
+        comp = re.sub(r"([CD])([12])E", lambda m: m.group(1) + ("1" if m.group(2) == "2" else "2") + "E",
+                      name, count=1)
+        if comp != name and comp not in claimed and comp not in out:
+            s = byname.get(comp)
+            if s is not None and s.bind == 1 and s.type == 2 and s.shndx not in (0, 0xFFF1, 0xFFF2):
+                out[comp] = addr
+    return out
+
+
+def tree_symbol_map(out_dir: str, files: list[str], fresh: dict) -> dict:
+    """name -> original address for global functions defined anywhere in the tree (see
+    _global_symbols).  `fresh` holds per-file maps computed in this run; other files use their
+    existing object when it is newer than the source.  Names placed at two addresses are dropped."""
+    from . import objdiff
+    seen: dict[str, set] = {}
+    for src in files:
+        rel = os.path.relpath(src, dbm.ROOT).replace("\\", "/")
+        g = fresh.get(rel)
+        if g is None:
+            obj = os.path.join(out_dir, os.path.relpath(src, SRC)[:-4] + ".o")
+            if not os.path.exists(obj) or os.path.getmtime(obj) < os.path.getmtime(src):
+                continue
+            try:
+                o = objdiff.ElfObject.load(obj)
+            except Exception:
+                continue
+            fsyms = [s.name for s in o.symbols if s.type == 2 and s.shndx not in (0, 0xFFF1, 0xFFF2)]
+            g = _global_symbols(o, marker_map(markers(src), demangle(fsyms)))
+        for k, v in g.items():
+            seen.setdefault(k, set()).add(v)
+    return {k: next(iter(v)) for k, v in seen.items() if len(v) == 1}
+
+
+def vtable_definitions(out_dir: str, files: list[str]) -> dict:
+    """vtable symbol -> an up-to-date object that defines it (global or weak), for objdiff to verify
+    references to vtables of other files by content."""
+    from . import objdiff
+    out = {}
+    for src in files:
+        obj = os.path.join(out_dir, os.path.relpath(src, SRC)[:-4] + ".o")
+        if not os.path.exists(obj) or os.path.getmtime(obj) < os.path.getmtime(src):
+            continue
+        o = objdiff._load_obj(obj)
+        for s in o.symbols if o else ():
+            if (s.name.startswith("_ZTV") and s.type == 1 and s.bind in (1, 2) and s.size
+                    and s.shndx not in (0, 0xFFF1, 0xFFF2)):
+                out.setdefault(s.name, obj)
+    return out
+
+
+_PH_BASE = re.compile(r"(?:^|::)(?:sub|g|vt)_([0-9a-fA-F]{6,8})$")
+
+
+def demangled_symbol_map(objs, base, known: dict) -> dict:
+    """name -> original address for undefined symbols that neither the resolver nor `known`
+    place, by their demangled name (as the emulator harness does): a placeholder component
+    (`Class::sub_0c64d30(...)` -> 0xc64d30) or a database name that is held by one address only.
+    The differ still checks every resolved target against the original's."""
+    todo = set()
+    for o in objs:
+        for s in o.symbols:
+            if (s.name and s.name.startswith("_Z") and s.name not in known and not base(s.name)
+                    and (s.shndx == 0 or s.type == 1)):     # undefined, or data this object defines
+                todo.add(s.name)
+    out = {}
+    for raw, pretty in demangle(sorted(todo)).items():
+        if pretty == raw or "." in raw:
+            continue        # `g.2`: a piece of a global the optimiser split, not the global itself
+        tail = re.sub(r"\s+(const|volatile|&&|&)$", "", pretty.strip())
+        if "(" in tail and not tail.endswith(")"):
+            continue        # an entity local to a function (`f()::s_x`, `f()::Local::g()`)
+        b = re.sub(r"\s+", "", pretty.split("(")[0]) if "(" in pretty else pretty
+        m = _PH_BASE.search(b)
+        if m:
+            out[raw] = int(m.group(1), 16)
+            continue
+        c = base.names.get(b)
+        if c and len(c) == 1:
+            out[raw] = next(iter(c))
+    return out
+
+
+def run(record: bool = False, only: str | None = None, verbose: bool = False, cc: str | None = None,
+        jobs: int | None = None) -> int:
     """cc: path to an alternative clang++ (e.g. C:/LLVM-3.8.1/bin/clang++.exe); its objects and
-    report go to build/cc-<major>.<minor>/ so they never mix with the default build/cc/."""
+    report go to build/cc-<major>.<minor>/ so they never mix with the default build/cc/.
+
+    Relocations to functions of other source files are verified through a tree-wide map of the
+    global function symbols that @func markers place (tree_symbol_map); a name the map cannot
+    place still leaves its relocation unresolved (MATCH*)."""
+    from concurrent.futures import ThreadPoolExecutor
     from . import cli, objdiff
     from .sceelf import SceElf
     clang = cc or find_tool("clang++")
@@ -209,17 +326,29 @@ def run(record: bool = False, only: str | None = None, verbose: bool = False, cc
     out_dir = OUT if not cc else os.path.join(dbm.ROOT, "build", "cc-%d.%d" % ver)
     con = cli._con()
     elf = SceElf(dbm.ELF_PATH)
-    files = sorted(glob.glob(os.path.join(SRC, "**", "*.cpp"), recursive=True))
+    all_files = sorted(glob.glob(os.path.join(SRC, "**", "*.cpp"), recursive=True))
+    files = all_files
     if only:
         files = [f for f in files if only.replace("\\", "/") in f.replace("\\", "/")]
     report = {"clang": ver_line, "flags": flags, "files": {}}
     tot = {"files": 0, "compiled": 0, "funcs": 0, "mapped": 0, "match": 0, "match_rel": 0, "mismatch": 0,
            "bytes": 0, "match_bytes": 0}
     compiled_addrs = []
-    for src in files:
-        rel = os.path.relpath(src, dbm.ROOT).replace("\\", "/")
+
+    def _compile(src):
         obj = os.path.join(out_dir, os.path.relpath(src, SRC)[:-4] + ".o")
         ok, err = compile_one(clang, src, obj, flags)
+        return src, obj, ok, err
+
+    if not CTOR_ALIASES:
+        _cc1_template(clang, flags)          # fill the cache once before the worker threads start
+    with ThreadPoolExecutor(max_workers=jobs or os.cpu_count() or 4) as pool:
+        compiled = list(pool.map(_compile, files))
+
+    loaded = []
+    fresh = {}
+    for src, obj, ok, err in compiled:
+        rel = os.path.relpath(src, dbm.ROOT).replace("\\", "/")
         marks = markers(src)
         tot["files"] += 1
         tot["funcs"] += len(marks)
@@ -236,10 +365,22 @@ def run(record: bool = False, only: str | None = None, verbose: bool = False, cc
             if hasattr(o, "symbols") else []
         dm = demangle(fsyms)
         explicit = marker_map(marks, dm)
+        fresh[rel] = _global_symbols(o, explicit)
+        loaded.append((rel, o, marks, explicit, entry))
+
+    tree = tree_symbol_map(out_dir, all_files, fresh)
+    base = objdiff.Resolver(con)             # the map only fills names nothing else resolves
+    tree = {k: v for k, v in tree.items() if not base(k)}
+    tree.update(demangled_symbol_map([o for _r, o, _m, _e, _n in loaded], base, tree))
+    objdiff._obj_cache.clear()               # objects of this run were rewritten
+    vtables = vtable_definitions(out_dir, all_files)
+    for rel, o, marks, explicit, entry in loaded:
         tot["mapped"] += len(explicit)
-        results, _unmapped, _missing = objdiff.run(o, con, elf, explicit, dict(explicit), 4,
-                                                   only_mapped=set(explicit))
-        byaddr = {r.addr: r for r in results}
+        extra = dict(tree)
+        extra.update(explicit)
+        results, _unmapped, _missing = objdiff.run(o, con, elf, explicit, extra, 4,
+                                                   only_mapped=set(explicit), vtable_defs=vtables)
+        byaddr = {r.addr: r for r in results if r.name in explicit}    # not the C1 twins the map adds
         for addr, name in marks:
             r = byaddr.get(addr)
             if r is None:

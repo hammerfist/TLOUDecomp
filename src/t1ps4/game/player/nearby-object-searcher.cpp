@@ -16,8 +16,10 @@ void sub_04e3c10(void*)
 // @func 0x0004e3c20
 void sub_04e3c20(EdgeDetail::NearbyCandidate* candidate, Process* obj, int priority, void* jobs, U32 index)
 {
-    candidate->rec = obj ? obj->m_pHandle : nullptr;
-    candidate->id = obj ? obj->field_8c : 0;
+    Unk_ProcessHandleRec* const handleRec = obj ? obj->m_pHandle : nullptr;
+    const U32 handleId = obj ? obj->field_8c : 0;
+    candidate->rec = handleRec;
+    candidate->id = handleId;
     candidate->job = index;
     for (U32 bank = 0; bank != 2; ++bank) {
         auto* job = &field<Unk_CastJob>(jobs, (candidate->job + 32*bank)*0xd0);
@@ -31,8 +33,10 @@ void sub_04e3c20(EdgeDetail::NearbyCandidate* candidate, Process* obj, int prior
 // @func 0x0004e3cc0
 void sub_04e3cc0(EdgeDetail::NearbyCandidate* candidate, Process* obj, int priority)
 {
-    candidate->rec = obj ? obj->m_pHandle : nullptr;
-    candidate->id = obj ? obj->field_8c : 0;
+    Unk_ProcessHandleRec* const handleRec = obj ? obj->m_pHandle : nullptr;
+    const U32 handleId = obj ? obj->field_8c : 0;
+    candidate->rec = handleRec;
+    candidate->id = handleId;
     candidate->job = ~0u;
     candidate->visible = true;
     candidate->priority = priority;
@@ -658,8 +662,10 @@ bool sub_04e7530(void* self, Unk_NearbySearchRequest* request, bool command)
     };
     if (index >= 0) {
         obj = search->candidates[index].resolve();
-        search->selected = obj ? obj->m_pHandle : nullptr;
-        search->selectedId = obj ? obj->field_8c : 0;
+        Unk_ProcessHandleRec* const handleRec = obj ? obj->m_pHandle : nullptr;
+        const U32 handleId = obj ? obj->field_8c : 0;
+        search->selected = handleRec;
+        search->selectedId = handleId;
         search->field_3a68 = g_156a480->field_a0;
     } else {
         auto* ctrl = obj ? interaction(obj) : nullptr;

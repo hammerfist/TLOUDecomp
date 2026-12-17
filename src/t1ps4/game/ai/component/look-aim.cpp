@@ -179,7 +179,7 @@ Unk_LookAimMode::Unk_LookAimMode()
 {
 }
 
-// @func 0x001a90a0 sym=_ZN15Unk_LookAimModeD1Ev
+// @func 0x001a90a0 sym=_ZN15Unk_LookAimModeD2Ev
 // @func 0x001a90b0 sym=_ZN15Unk_LookAimModeD0Ev
 Unk_LookAimMode::~Unk_LookAimMode()
 {

@@ -219,7 +219,8 @@ void sub_0a29000(Item* p,Unk_TextLinePrinter* printer) {
 // @func 0x00a305e0 sym=_ZN11Unk_14ec2d8C2Ev
 Unk_14ec2d8::Unk_14ec2d8() {
     memset(m_08,1,4);
-    m_08[4]=m_08[5]=0;
+    m_08[4]=0;
+    m_08[5]=0;
     at<int>(this,0x10)=10;
     memset(m_08+12,0,7);
     memset(m_08+20,0,28);
@@ -343,7 +344,7 @@ static U32 fontHeight(int font) {
         PopAllocator();
     }
     U32 metrics=at<U32>(g_1a7bc10[font],28);
-    return (metrics>>16)+(metrics&65535);
+    return (metrics&65535)+(metrics>>16);
 }
 static int width(int font,const char* text) { return sub_0bacdb0(font,text,1); }
 static void measure(Item* it,int w,int h) {
@@ -596,11 +597,11 @@ void sub_0a29f10(Item* it,int mode) {
     if (auto c=at<const Choice1158*>(it,0xb8)) {
         for (;c->text;++c) {
             U32 n=width(f,c->text);
-            if (n>longest) longest=n;
+            longest=longest>n?longest:n;
         }
     } else for (U32 i=0;i<at<U32>(it,0xa8);++i) {
         U32 n=width(f,at<EnumName>(it,0xa0)(i));
-        if (n>longest) longest=n;
+        longest=longest>n?longest:n;
     }
     measure(it,w+longest+44,h);
 }
@@ -1287,8 +1288,10 @@ void sub_0a2d8a0(Item* it) {
     // Everything, the sub-menu step included, is inside the flag test (all exits go to 0xa2d8f5).
     if (!(node(it)->m_cfgFlags&1)) return;
     node(it)->m_cfgFlags&=~1;
-    if (auto cb=at<void(*)(Item*)>(it,0x68)) cb(it);
-    call<void>(it,0x48,(const char*)nullptr);
+    if (auto cb=at<void(*)(Item*)>(it,0x68)) {
+        cb(it);
+        call<void>(it,0x48,(const char*)nullptr);
+    }
     Menu* m=it->m_pSubMenu;
     if (m && (node(m)->m_cfgFlags&1) && at<bool>(m,0x94)) call<void>(m,0x38);
 }
@@ -1397,7 +1400,7 @@ void sub_0a2dd70(Menu* m,Item* it) {
 }
 
 // @func 0x00a2de60
-Item* sub_0a2de60(Menu* m,const char* name,U64 skip) {
+Item* sub_0a2de60(Menu* m,const char* name,int skip) {
     int n=skip;
     for (Item* p=first(m);p;p=nextItem(p))
         if (node(p)->m_name && !strcmp(node(p)->m_name,name) && n--<=0) return p;
@@ -1467,8 +1470,10 @@ void sub_0a2e1c0(Menu* m) {
     // The item loop is inside the flag test too (the test exits to 0xa2e218, the ret).
     if (!(node(m)->m_cfgFlags&1)) return;
     node(m)->m_cfgFlags&=~1;
-    if (auto cb=at<void(*)(Menu*)>(m,0x68)) cb(m);
-    call<void>(m,0x48,(const char*)nullptr);
+    if (auto cb=at<void(*)(Menu*)>(m,0x68)) {
+        cb(m);
+        call<void>(m,0x48,(const char*)nullptr);
+    }
     for (Item* p=first(m);p;) {
         Item* next=nextItem(p);
         if (node(p)->m_cfgFlags&1) call<void>(p,0x38);
@@ -1640,8 +1645,10 @@ void sub_0a30560(U8* host) {
     Node* n=node(host);
     if (!(n->m_cfgFlags&1) || host[0xa8]) return;
     n->m_cfgFlags&=~1;
-    if (auto cb=at<void(*)(U8*)>(host,0x68)) cb(host);
-    call<void>(host,0x48,(const char*)nullptr);
+    if (auto cb=at<void(*)(U8*)>(host,0x68)) {
+        cb(host);
+        call<void>(host,0x48,(const char*)nullptr);
+    }
     Menu* m=rootMenu(host);
     if (m && (node(m)->m_cfgFlags&1) && at<bool>(m,0x94)) call<void>(m,0x38);
 }

@@ -347,7 +347,7 @@ const Unk_AnimSimpleInstance* sub_09e1360(const Unk_AnimSimpleLayer* self, uint3
 // Active instance whose key (low byte of the play counter) is `key`, or NULL.
 Unk_AnimSimpleInstance* sub_09e1370(Unk_AnimSimpleLayer* self, uint8_t key)
 {
-    for (uint32_t i = 0; i < self->m_numActive; i++) {
+    for (uint64_t i = 0; i < self->m_numActive; i++) {
         if (self->m_active[i]->m_key == key)
             return self->m_active[i];
     }

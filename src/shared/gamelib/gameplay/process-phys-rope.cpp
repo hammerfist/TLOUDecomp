@@ -244,7 +244,9 @@ bool sub_07cd4c0(const Process* p)
 void sub_07cd4e0(float f0, float f1, ProcessPhysRope* self)
 {
     float v = 0.0f <= f0 ? f0 : 0.0f;
-    self->field_630 = f0 > 1.0f ? 1.0f : v;
+    if (!(f0 <= 1.0f)) // vcmpnless: a NaN f0 selects 1.0f
+        v = 1.0f;
+    self->field_630 = v;
     self->field_634 = f1;
 }
 
@@ -572,7 +574,7 @@ void ProcessPhysRope::vf_668()
     Process* p = pRec->m_pProcess;
     if (p == NULL || p->field_8c != field_5f8.m_id)
         return;
-    if (g_177157c | g_177157b)
+    if (g_177157b | g_177157c)
         CheckProcessAccessConflict(p);
     if (g_177157d)
         RecordProcessAccess(p, "", 0, "");
@@ -602,7 +604,9 @@ void sub_07ccb40(ProcessPhysRope* self, Process* pTarget, const Unk_Vec4* a, con
     self->vf_658();
     __m128 va = _mm_loadu_ps((const float*)a);
     __m128 vb = _mm_loadu_ps((const float*)b);
-    bool aHigher = UnkV_AllTrue(_mm_cmplt_ps(UnkV_Splat1(vb), UnkV_Splat1(va)));
+    __m128 ya = UnkV_Splat1(va);
+    __m128 yb = UnkV_Splat1(vb);
+    bool aHigher = UnkV_AllTrue(_mm_cmplt_ps(yb, ya));
     _mm_storeu_ps((float*)((U8*)self + 0x5b0), aHigher ? va : vb);
     _mm_storeu_ps((float*)((U8*)self + 0x5c0), _mm_loadu_ps((const float*)(aHigher ? b : a)));
     self->field_638 |= 1;

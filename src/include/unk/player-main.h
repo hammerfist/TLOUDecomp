@@ -108,7 +108,7 @@ U32 sub_0472b50(Unk_PlayerMoveMode*);
 void sub_0017270(void*, StringId32, Character*, const void*, const ConversationHandle*, const void*);
 void sub_0bca190(float*, const float*, U32, void*, float);
 void* sub_09f9630(void*);
-I32 sub_0402f60(void*, U32, U32);
+I32 sub_0402f60(void*, I32, I32); // screen and icon index are signed (movsxd)
 
 void sub_0403d90(void*, U32, U32, bool);
 void sub_0404a60(void*, U32, U32);

@@ -2403,13 +2403,13 @@ U64 NdRigidBodyObject::vf_388()
 }
 
 // @func 0x002ca540
-U32 CarryObject::vf_3e0()
+bool CarryObject::vf_3e0()
 {
     return (Unk_Flags() & 0x2000) != 0;
 }
 
 // @func 0x002ca550
-U32 CarryObject::vf_3e8()
+bool CarryObject::vf_3e8()
 {
     return (Unk_Flags() & 0x4000) ? true : m_f17;
 }

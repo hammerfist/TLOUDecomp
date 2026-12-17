@@ -99,6 +99,27 @@ the `sub_XXXXXXX` placeholder.  For each one:
 
 Exit status 1 if anything mismatched or nothing was compared.
 
+Further relocation checks (2026-12-16), used by `objdiff` and by `tlou.py build`:
+
+* **Constant-pool entries** (`.LCPI` labels in `.rodata.cstN`): the constant's bytes must
+  equal the bytes at the address the original instruction uses.
+* **Vtables** (`_ZTV...`): the vtable is verified at the original address slot by slot (each
+  relocated slot must resolve to the function the original slot points to, through
+  `relptrs`; other bytes equal; the object's vtable may be a prefix of a longer original).
+  A vtable of another source file is checked in that file's object.
+* **Data the object defines** under a name that places it (`g_XXXXXXX`, a database name):
+  the original must refer to that address; through a section symbol the containing data
+  symbol is used when every plausible instruction encoding lands in the same one.
+  Read-only data without relocations and without such a name is compared by content.
+
+`tlou.py build` also resolves, for relocations no other rule places: (1) the global
+function symbols that `@func` markers place in *other* source files of the tree (plus the
+C1/D1 twin of a marked C2/D2 body, since the build compiles without constructor aliases);
+(2) mangled names whose demangled form ends in a placeholder (`Class::sub_0c64d30(...)`)
+or equals a database name held by one address.  Function-local entities and optimiser
+pieces of globals (`g.2`) are never placed this way.  Every resolved target is still
+checked against the original's, so a wrong resolution can only produce a MISMATCH.
+
 Proves (on `MATCH`): the function's code is what the original compiler emitted, up to
 link-time addresses, and all its references go to the same places.
 Does not prove: that referenced data (constants, vtables, `.rodata` jump tables, string

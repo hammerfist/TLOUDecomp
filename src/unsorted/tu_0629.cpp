@@ -188,7 +188,6 @@ static Unk_TypeRecord g_1600a50;
 void* sub_064d900(void*,void* storage) {
     auto p=makeTask(storage,0x140,vt_14c9470);
     auto& pool=at<Pool629>(p,0xf8);
-    // Q14: next is stored before prev, as in the original (0x64d950).
     pool.active.next=&pool.active;
     pool.active.prev=&pool.active;
     pool.memory=nullptr;
@@ -322,8 +321,8 @@ I32 sub_064dbd0(Process* p,void* info) {
 
 // @func 0x0064dc20
 void sub_064dc20(Process* p,Unk_Event* event) {
-    if (at<U32>(event,0)==0xb217b1fa) at<U8>(p,0x10a)=1;
-    else sub_0838a40(p,event);
+    if (at<U32>(event,0)==0xb217b1fa) { at<U8>(p,0x10a)=1; return; }
+    sub_0838a40(p,event);
 }
 static void* movieData(U32 id) {
     return id?(void*)sub_0bc4d50(id,at<U32>(g_1524a70.field_00,0x2f94),nullptr):nullptr;
@@ -588,27 +587,29 @@ void sub_064eba0(Process* p) {
     else sub_0a7f2f0(p,"Can't find game task node %s","");
 }
 static void relocate629(Links629*& link,I64 delta,uintptr_t lo,uintptr_t hi) {
-    auto address=(uintptr_t)link;
-    if (link && address>=lo && address<hi) link=(Links629*)(address+delta);
+    char* q=(char*)link;
+    if (q<(char*)hi && q>=(char*)lo && q) link=(Links629*)(q+delta);
+}
+
+static void relocateList629(Links629* root,I64 delta,uintptr_t lo,uintptr_t hi) {
+    auto link=root->next;
+    if (!link) return;
+    while (link!=root) {
+        auto cur=link;
+        link=link->next;
+        relocate629(cur->next,delta,lo,hi);
+        relocate629(cur->prev,delta,lo,hi);
+    }
+    relocate629(root->next,delta,lo,hi);
+    relocate629(root->prev,delta,lo,hi);
 }
 
 // @func 0x0064f0e0
 void sub_064f0e0(Pool629* pool,I64 delta,uintptr_t lo,uintptr_t hi) {
-    Links629* roots[]={&pool->active,&pool->free};
-    for (auto root:roots) {
-        auto link=root->next;
-        if (!link) continue;
-        while (link!=root) {
-            auto next=link->next;
-            relocate629(link->next,delta,lo,hi);
-            relocate629(link->prev,delta,lo,hi);
-            link=next;
-        }
-        relocate629(root->next,delta,lo,hi);
-        relocate629(root->prev,delta,lo,hi);
-    }
-    auto address=(uintptr_t)pool->memory;
-    if (address && address>=lo && address<hi) pool->memory=(Element629*)(address+delta);
+    relocateList629(&pool->active,delta,lo,hi);
+    relocateList629(&pool->free,delta,lo,hi);
+    char* q=(char*)pool->memory;
+    if (q<(char*)hi && q>=(char*)lo && q) pool->memory=(Element629*)(q+delta);
 }
 
 // @func 0x0064eca0

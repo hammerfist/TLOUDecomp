@@ -1185,11 +1185,10 @@ void ProcessDynLight::vf_650()
     sub_0a802a0(this, &g_1757cb0);
 }
 
-// @func 0x00a60260
+// @func 0x00a60260 sym=_ZN15ProcessDynLight2OnD1Ev
 // @func 0x00a60270 sym=_ZN15ProcessDynLight2OnD0Ev
-ProcessDynLight::On::~On()
-{
-}
+// ProcessDynLight::On::~On is inline in unk/ndlib-fx.h (empty; the original's derived destructors call the base
+// destructor directly); emitted here with the vtable.
 
 // @func 0x00a60290
 // @func 0x00a602a0 sym=_ZN15ProcessDynLight3OffD0Ev

@@ -444,7 +444,7 @@ void Unk_TraversalController::sub_01629b0()
     if (ctrl) {
         U32 current=sub_08682a0(p);
         U32 wanted=sub_086a2e0(p);
-        if (current!=(special?2:wanted)) slot<void>(ctrl,0x220,special?2:wanted);
+        if ((special?2:wanted)!=current) slot<void>(ctrl,0x220,special?2:wanted);
     }
 }
 

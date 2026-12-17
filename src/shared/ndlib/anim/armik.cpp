@@ -305,7 +305,7 @@ void Unk_ArmIk_14eb548::sub_0a09930(intptr_t delta, uintptr_t lo, uintptr_t hi)
 // @func 0x00a0a8c0 sym=_ZN9Unk_ArmIkD0Ev
 // @func 0x00a0a900 sym=_ZN17Unk_ArmIk_14eb548D2Ev
 // @func 0x00a0a930 sym=_ZN17Unk_ArmIk_14eb548D0Ev
-// @func 0x00a0a9f0 sym=_ZN14Unk_ArmIkChainD2Ev
+// @func 0x00a0a9f0 sym=_ZN14Unk_ArmIkChainD1Ev
 // @func 0x00a0aa00 sym=_ZN14Unk_ArmIkChainD0Ev
 #include "unk/msg.h"
 
@@ -453,7 +453,8 @@ bool sub_0a0a580(Unk_ArmIk_14eb548* self,void* context,uint32_t arm,bool skip,
     return true;
 }
 
-Unk_ArmIkChain::~Unk_ArmIkChain() = default;
+// Unk_ArmIkChain::~Unk_ArmIkChain is inline in unk/anim-layer.h (derived destructors call the base
+// destructor directly).
 
 Unk_ArmIk_14eb548::~Unk_ArmIk_14eb548() = default;
 

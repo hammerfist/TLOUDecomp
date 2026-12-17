@@ -292,11 +292,11 @@ U32 NdDrawableObject::vf_648()
 }
 
 // @func 0x007a7890
-// INFERRED: field_160 (a polymorphic object of NdGameObject) slot +0x38 with a 0x1b0-byte
+// INFERRED: field_160 (a polymorphic object of NdGameObject) slot +0x38 with a 0x190-byte
 // local built by sub_07b8050 (TU 794 nd-effect-control.cpp), then slot +0x40.
 void NdDrawableObject::vf_2f8(U64 a1)
 {
-    U8 local[0x1b0];
+    U8 local[0x190];
     sub_07b8050(local);
     void* obj = field_160;
     typedef void (*Fn38)(void*, void*, U64, NdDrawableObject*, U64*, U64*, U64*, U64, U32, U32, U32, U32);
@@ -399,10 +399,10 @@ void NdDrawableObject::Active::Update()
     sub_07e8f60((NdGameObject*)owner);
 }
 
-// @func 0x007a7e50 sym=_ZN16NdDrawableObject6ActiveD2Ev
+// @func 0x007a7e50 sym=_ZN16NdDrawableObject6ActiveD1Ev
 // @func 0x007a7e60 sym=_ZN16NdDrawableObject6ActiveD0Ev
-// NdDrawableObject::Active::~Active is inline in unk/game-object.h [V]; both copies are emitted
-// here with the vtable (key function Update above).
+// NdDrawableObject::Active::~Active is inline in unk/game-object.h (empty; the original's derived destructors call the base
+// destructor directly); emitted here with the vtable.
 
 // @func 0x007a7e80
 // INFERRED: deleting form of the empty destructor slot.

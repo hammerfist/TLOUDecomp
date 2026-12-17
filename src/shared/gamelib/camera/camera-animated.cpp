@@ -946,11 +946,10 @@ Unk_CameraAnimFrame::Unk_CameraAnimFrame()
     field_c9 = false;
 }
 
-// @func 0x007418e0 sym=_ZN21CameraControlAnimatedD2Ev
+// @func 0x007418e0 sym=_ZN21CameraControlAnimatedD1Ev
 // @func 0x007418f0 sym=_ZN21CameraControlAnimatedD0Ev
-CameraControlAnimated::~CameraControlAnimated()
-{
-}
+// CameraControlAnimated::~CameraControlAnimated is inline in unk/camera.h (empty; the original's derived destructors call the base
+// destructor directly); emitted here with the vtable.
 
 // @func 0x00741910 sym=_ZN29CameraControlAnimatedOverrideD2Ev
 // @func 0x00741920 sym=_ZN29CameraControlAnimatedOverrideD0Ev

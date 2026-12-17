@@ -3,7 +3,7 @@
 using namespace Unk_Booster;
 
 #define BOOSTER_FILE "c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/net/net-booster-manager.cpp"
-#define CHECK_SCREEN(fn,line) RECON_ASSERT(screen<2,"screenId >= 0 && screenId < 2",BOOSTER_FILE,fn,line)
+#define CHECK_SCREEN(fn,line) RECON_ASSERT((U32)screen<2,"screenId >= 0 && screenId < 2",BOOSTER_FILE,fn,line)
 #define CHECK_STORE(fn,line) do { \
     RECON_ASSERT((U32)icon<3,"storeMenuIconIndex >= 0 && storeMenuIconIndex < kMaxNetUpgradeBoosters",BOOSTER_FILE,fn,line); \
     CHECK_SCREEN(fn,(line)+1); \
@@ -195,7 +195,7 @@ static U32 loadoutId(U32 screen,I32 field,I32 num)
 }
 
 // @func 0x00402f60
-I32 sub_0402f60(void* p,U32 screen,U32 icon)
+I32 sub_0402f60(void* p,I32 screen,I32 icon)
 {
     if (!Unk_NetIsNetGame()) return -1;
     CHECK_STORE("GetInGameStoreBoosterLevelPurchased",0x25b);

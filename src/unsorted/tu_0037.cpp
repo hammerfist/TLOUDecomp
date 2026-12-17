@@ -157,7 +157,8 @@ void* sub_003ddd0(void*,void* mem)
 {
     if (!mem) mem=::operator new(0x100);
     sub_0a7d550(mem);
-    at37<U32>(mem,0xdc)=at37<U32>(mem,0xec)=0;
+    at37<U32>(mem,0xdc)=0;
+    at37<U32>(mem,0xec)=0;
     *(void***)mem=vt_1476468+2;
     return mem;
 }

@@ -455,7 +455,7 @@ U32 sub_013c8a0(Unk_Npc* n)
         auto row=(void*)LookupPointer(id);
         auto list=at<List*>(row,0x18);
         for (I32 i=0;i<list->count;i++) {
-            if (list->data[i]!=base) continue;
+            if (base!=list->data[i]) continue;
             auto replacements=at<List*>(row,0x28);
             I32 selected=at<I32>(&g_156aad0,0x10);
             return selected<replacements->count?replacements->data[selected]:base;

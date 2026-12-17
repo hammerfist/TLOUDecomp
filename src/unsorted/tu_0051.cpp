@@ -76,7 +76,7 @@ U32 SimpleVoxActorAttachable::vf_338() { return 0; }
 bool NdAttachableObject::vf_488(U64) { return true; }
 
 // @func 0x00043f60
-U32 NdAttachableObject::vf_4c0() { return 1; }
+bool NdAttachableObject::vf_4c0() { return true; }
 
 // @func 0x00043f70
 U32 SimpleVoxActorAttachable::vf_508() { return 0; }

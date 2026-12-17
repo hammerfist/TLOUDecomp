@@ -31,9 +31,11 @@ const void* sub_03eb400(U32 id)
 // @func 0x003eb450
 void sub_03eb450(void* p)
 {
-    field<U32>(p,0) = field<U32>(p,0x48) = 0;
+    field<U32>(p,0) = 0;
+    field<U32>(p,0x48) = 0;
     field<U64>(p,0x50) = 0;
-    field<U32>(p,0x58) = field<U32>(p,0x60) = 0;
+    field<U32>(p,0x58) = 0;
+    field<U32>(p,0x60) = 0;
     memset((U8*)p+0x10,0,0x37);
 }
 
@@ -218,7 +220,7 @@ U32 GetRespawnPool(void* mgr,U32 team)
 void SetRespawnPool(void* mgr,I32 team,I32 pool)
 {
     RECON_ASSERT((U32)team<2,"team >= 0 && team < NetInfo::kMaxNetTeams",GAME_MGR_FILE,"SetRespawnPool",0x5a5);
-    field<I32>(mgr,0x59f4+team*4) = pool;
+    (&field<I32>(mgr,0x59f4))[team] = pool;
 }
 
 // @func 0x003f0590
@@ -285,7 +287,8 @@ bool sub_03f3780(void*) { return sub_09a0b70(&g_151dc30); }
 // @func 0x003f3790
 void sub_03f3790(void* mgr,int index)
 {
-    auto* t = tracker(mgr,index);
+    // The signed index scales in 64 bits here (movsxd; imul), unlike tracker()'s U32 index.
+    auto* t = (Unk_NetPlayerTracker*)((U8*)mgr+0x60+index*0xad0);
     sub_0381680(t);
     field<I32>(t,0x500) = index;
 }
@@ -344,21 +347,21 @@ void sub_03f6d00(void* mgr,const void* in) { memcpy((U8*)mgr+0x6da0,in,8); }
 void sub_03f6d10(void* mgr,I32 wait,I32 team)
 {
     RECON_ASSERT((U32)team<2,"team < NetInfo::kMaxNetTeams && team >= 0",GAME_MGR_FILE,"SetScriptMinRespawnWaitTime",0xc48);
-    field<I32>(mgr,0x6da0+4*team)=wait;
+    (&field<I32>(mgr,0x6da0))[team]=wait;
 }
 
 // @func 0x003f6d80
 bool sub_03f6d80(void* mgr,I32 team)
 {
     RECON_ASSERT((U32)team<2,"team < NetInfo::kMaxNetTeams && team >= 0",GAME_MGR_FILE,"IsWipeRespawnDisabled",0xc53);
-    return field<bool>(mgr,0x6da8+team);
+    return (&field<bool>(mgr,0x6da8))[team];
 }
 
 // @func 0x003f6de0
 void sub_03f6de0(void* mgr,bool disable,I32 team)
 {
     RECON_ASSERT((U32)team<2,"team < NetInfo::kMaxNetTeams && team >= 0",GAME_MGR_FILE,"SetDisableWipeRespawn",0xc59);
-    field<bool>(mgr,0x6da8+team)=disable;
+    (&field<bool>(mgr,0x6da8))[team]=disable;
 }
 // @func 0x003f6d70
 void sub_03f6d70(void* mgr) { field<U16>(mgr,0x6da8)=0; }
@@ -834,7 +837,7 @@ Unk_NetPlayerTracker* sub_03ecb60(void* mgr,I32 screen)
 {
     RECON_ASSERT(screen>=0,"screenIndex > -1",GAME_MGR_FILE,"GetMeNetPlayerTracker",0x8be);
     RECON_ASSERT(screen<2,"screenIndex < 2",GAME_MGR_FILE,"GetMeNetPlayerTracker",0x8bf);
-    return field<Unk_NetPlayerTracker*>(mgr,0x48+8*screen);
+    return (&field<Unk_NetPlayerTracker*>(mgr,0x48))[screen];
 }
 
 // @func 0x003ecc20
@@ -877,12 +880,12 @@ I32 sub_03ee3a0(void* mgr,U8 flag)
 }
 
 // @func 0x003ee440
-U32 sub_03ee440(void* mgr)
+I32 sub_03ee440(void* mgr)
 {
     I32 type=sub_03ed940(mgr);
     auto* list=(const Table*)LookupPointerOrDefault(0xf985c7b6,nullptr);
     if (list && list->count>type)
-        return field<U32>(list->entries,type*40+12);
+        return field<I32>(list->entries,type*40+12);
     memset(g_15d5d08,0,40);
     return 0;
 }

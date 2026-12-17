@@ -59,7 +59,7 @@ Unk_StateRecord g_158bac0;   // ProcessPickup "Reveal", priority 5
 class ProcessPickup::PickedUp : public NdSimpleObject::Active
 {
 public:
-    virtual ~PickedUp();
+    virtual ~PickedUp() {}
     virtual void Enter();
     virtual void Exit();
     virtual void Update();
@@ -948,9 +948,8 @@ Unk_PickupInteractControl* ProcessPickup::vf_6a0()
 // @func 0x002d9cc0 sym=_ZN13ProcessPickup8PickedUpD0Ev
 
 // @func 0x002d9cb0 sym=_ZN13ProcessPickup8PickedUpD1Ev
-ProcessPickup::PickedUp::~PickedUp()
-{
-}
+// ProcessPickup::PickedUp::~PickedUp is inline in the class (empty; derived destructors call the base
+// destructor directly); emitted here with the vtable.
 
 // @func 0x002d9cf0 sym=_ZN13ProcessPickup12SnapToGroundD0Ev
 

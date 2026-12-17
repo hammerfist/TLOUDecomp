@@ -131,7 +131,9 @@ bool sub_06d4370(V697* out,U32 kind,void* context) {
 // @func 0x006d4490
 bool sub_06d4490(void* set,void* scores,U32 i) {
     if (at<U32>(set,0x1044)==~0u) return false;
-    return (at<U64>(scores,0xf8+8*(i>>6))>>(i&63))&1;
+    const U64* words=&at<U64>(scores,0xf8);
+    const U64 bit=i;
+    return (words[bit>>6] & (1ull<<(bit&63)))!=0;
 }
 static inline bool valid697(const Unk_AiPostSet* p,Scores697* s,U32 i) {
     return sub_06d4490((void*)p,s,i);

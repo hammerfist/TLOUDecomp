@@ -1124,7 +1124,7 @@ void sub_0b2a090(void** pp)
 void sub_0b2a0c0(void** ppSampler, float value)
 {
     uint32_t* s = (uint32_t*)*ppSampler;
-    s[2] = (s[2] & 0xfff00000) | ((int32_t)(value * 256.0f) & 0x3fff);
+    s[2] = ((int32_t)(value * 256.0f) & 0x3fff) | (s[2] & 0xfff00000);
 }
 
 // @func 0x00b2a0f0
@@ -1155,7 +1155,7 @@ void sub_0b2a0f0(void** ppSampler, uint32_t value)
     uint32_t b = hi ? hi << 22 : 0x800000;
     b = hi == 1 ? 0xc00000 : b;
     s[2] = a | rest | b;
-    s[0] = ((value & 7) << 9) | (w0 & 0xfffff1ff);
+    s[0] = (w0 & 0xfffff1ff) | ((value & 7) << 9);
 }
 
 // @func 0x00b2a1b0

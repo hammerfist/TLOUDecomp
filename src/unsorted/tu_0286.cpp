@@ -18,7 +18,7 @@ public:
     U32 vf_70() override;
     const char* GetStateName() override;
     void vf_80() override;
-    float vf_90() override;
+    float vf_90(Unk_Npc* pNpc, U32 key) override;
     I32 previous;
     U8 flags;
     virtual I32 vf_c0(Unk_Npc*);
@@ -159,7 +159,7 @@ PanicSkill::~PanicSkill() {}
 U32 PanicSkill::vf_70() { return 0xa0; }
 
 // @func 0x00257110
-float PanicSkill::vf_90() { return 1.0f; }
+float PanicSkill::vf_90(Unk_Npc* pNpc, U32 key) { return 1.0f; }
 
 // @func 0x00257120 sym=_ZN11Unk_1498838D2Ev
 // @func 0x00257130 sym=_ZN11Unk_1498838D0Ev

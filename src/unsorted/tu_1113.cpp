@@ -147,7 +147,7 @@ const void* sub_09f6b10(const Cache* c) { return count(c,0x20) ? names(c,0x18) :
 float sub_09f6b30(void* p,int32_t i)
 {
     auto* c=(Cache*)p;
-    return uint32_t(i)<count(c,0x22) ? ((float*)c->m_20)[i] : 0;
+    return uint32_t(i)<count(c,0x22) ? ((float*)c->m_20)[uint32_t(i)] : 0;
 }
 
 // @func 0x009f6ba0

@@ -19,7 +19,7 @@ static Process* resolve(const Setting* key) {
     if (!key->handle || !key->processId) return nullptr;
     Process* p=key->handle->m_pProcess;
     if (!p || p->field_8c!=key->processId) return nullptr;
-    if (g_177157c|g_177157b) CheckProcessAccessConflict(p);
+    if (g_177157b|g_177157c) CheckProcessAccessConflict(p);
     if (g_177157d) RecordProcessAccess(p,"",0,"");
     return p;
 }

@@ -24,7 +24,7 @@ public:
     U8 flags;
     bool sub_0271850();
     // Original slot 0x90 uses edx. Kept separate from the no-argument base declaration.
-    float sub_0271940(void*,U32);
+    float vf_90(Unk_Npc* pNpc,U32 key) override;
     void sub_02719b0(Unk_AiEntity*);
     void sub_02719e0(Unk_AiEntity*);
 };
@@ -171,7 +171,7 @@ const char* InfectedSleepSkill::GetStateName() { return stateName(this,"<no-stat
 void InfectedSleepSkill::vf_80() {}
 
 // @func 0x00271940
-float InfectedSleepSkill::sub_0271940(void*,U32 key)
+float InfectedSleepSkill::vf_90(Unk_Npc* pNpc,U32 key)
 {
     auto actor=chr(m_pOwner);
     float value=sub_0135d10(actor,key);

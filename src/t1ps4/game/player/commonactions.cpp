@@ -793,10 +793,10 @@ void Unk_CommonAction::vf_28(void* pOwner)
     if ((m_state | 1) != 3 && m_pFinishCondition) {   // neither failed nor complete
         m_pFinishCondition->vf_08(pPlayer);
         const int32_t state = m_pFinishCondition->m_state;
-        if (state == 2)
-            m_state = kMoveActionFailed;
-        else if (state == 1)
+        if (state == 1)
             m_state = kMoveActionComplete;
+        else if (state == 2)
+            m_state = kMoveActionFailed;
     }
     if (m_pUpdate)
         m_pUpdate->vf_08(pPlayer);
@@ -1005,10 +1005,10 @@ void Unk_14b8d38::vf_28(void* pOwner)
     if ((m_state | 1) != 3 && m_pFinishCondition) {
         m_pFinishCondition->vf_08(pPlayer);
         const int32_t state = m_pFinishCondition->m_state;
-        if (state == 2)
-            m_state = kMoveActionFailed;
-        else if (state == 1)
+        if (state == 1)
             m_state = kMoveActionComplete;
+        else if (state == 2)
+            m_state = kMoveActionFailed;
     }
     if (m_pUpdate)
         m_pUpdate->vf_08(pPlayer);

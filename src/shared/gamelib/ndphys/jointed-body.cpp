@@ -310,7 +310,7 @@ bool sub_08d1840(const Unk_JointedBodySkel* skel)
 void sub_08d1ef0(const Unk_JointedBodySkel* skel, uint32_t layer)
 {
     for (uint32_t i = 0; i < skel->m_numBodies; ++i)
-        sub_08e9800(Bodies(skel)[i], layer, false);
+        sub_08e9800(Bodies(skel)[(int32_t)i], layer, false);   // Q14: signed index (movsxd each pass)
 }
 
 
@@ -705,9 +705,8 @@ Locator sub_08d2e90(const void* body, uint32_t index)
 // @func 0x008d2f20
 void sub_08d2f20(void* body, const Locator* locators, uint32_t count)
 {
-    if (count > sub_08d2850(body))
-        count = sub_08d2850(body);
-    for (uint32_t i = 0; i < count; ++i) {
+    const uint32_t n = sub_08d2850(body) > count ? count : sub_08d2850(body);
+    for (uint32_t i = 0; i < n; ++i) {
         Pose(body)[i].m_translation = locators[i].m_pos.m;
         Pose(body)[i].m_rotation = locators[i].m_rot.m;
     }
@@ -1253,7 +1252,7 @@ Unk_ContactListener* sub_08da690(Unk_HkRigidBody* entity)
     uint32_t jointed = (data >> 12) & 0x3f;
     RECON_ASSERT(jointed < composite->count, "data.m_jointedIndex < pCompBody->GetNumJointedBodies()",
                  JB_FILE, "HavokBodyToJointedBody", 0xb89);
-    return composite->bodies && jointed < composite->count ? composite->bodies[jointed] : NULL;
+    return composite->bodies && composite->count > jointed ? composite->bodies[jointed] : NULL;
 }
 
 // @func 0x008da760
@@ -1550,7 +1549,7 @@ void sub_08dba90()
 // @func 0x008d6830
 bool sub_08d6830(void* body)
 {
-    return Field<uint8_t>(body, 0xb6);
+    return Field<bool>(body, 0xb6);
 }
 
 // @func 0x008d75e0

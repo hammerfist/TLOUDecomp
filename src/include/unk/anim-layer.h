@@ -2355,7 +2355,7 @@ public:
 class Unk_JointChain : public Unk_JointChainBase   // vtable 0x14eb6e0, 14 slots [V 0xa19b50]
 {
 public:
-    ~Unk_JointChain() override;
+    ~Unk_JointChain() override {}
     Unk_JointChain();                                                   // 0xa19b50
     virtual bool Init(Process* pObj);                                   // 0  0xa19ba0
     virtual int  vf_20(int joint);                                      // 4  0xa19d30
@@ -2445,7 +2445,7 @@ class Unk_ArmIkChain : public Unk_JointChain   // vtable 0x14eb4a0 [V 0xa098b1];
 {
 public:
     Unk_ArmIkChain();                                                   // 0xa08a60
-    virtual ~Unk_ArmIkChain();                                        // 0xa0a9f0 / 0xa0aa00 (armik.h)
+    virtual ~Unk_ArmIkChain() {}                                      // 0xa0a9f0 / 0xa0aa00 (armik.h)
     virtual bool Init(Process* pObj);   // 0xa0a970
     virtual bool Init(Process* pObj, uint32_t startJoint, uint32_t endJoint);   // 0xa0aa20
     bool Init(Process* pObj, int8_t armIndex, bool fromRoot, bool toProp);   // 0xa08a90

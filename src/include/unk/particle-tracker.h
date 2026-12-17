@@ -7,7 +7,7 @@ class NdParticleTracker : public Process
 {
 public:
     NdParticleTracker() { sub_076e9c0(&m_action); }   // inlined into the factory 0x7c36d0 [V]
-    virtual ~NdParticleTracker();                                 // 0x7c3940 / 0x7c3950
+    virtual ~NdParticleTracker() {}                              // 0x7c3940 / 0x7c3950
     virtual void vf_58();                                         // +0x058 0x7c3930 request "Active"
     virtual I32  vf_60(Unk_ProcessSpawnInfo* pInfo);              // +0x060 0x7c2b80 Init
     virtual void vf_78(Unk_Event* pEvent);                        // +0x078 0x7c3600
@@ -51,7 +51,7 @@ public:
 class NdParticleTracker::Active : public Unk_ProcessStateObj
 {
 public:
-    virtual ~Active();                                            // 0x7c3970 / 0x7c3980
+    virtual ~Active() {}                                         // 0x7c3970 / 0x7c3980
     virtual void OnEvent(Unk_Event* pEvent);                      // +0x10 0x7c3790
     virtual void Update();                                        // +0x28 0x7c3840
     static Unk_ProcessStateObj* StateFactory(const Unk_StateRecord* pRecord, void* pMem);

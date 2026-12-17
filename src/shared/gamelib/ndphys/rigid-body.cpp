@@ -486,7 +486,7 @@ void sub_0909270(RigidBody* body, bool enable)
 {
     sub_08e9780(body);
     uint32_t& flags = Field<uint32_t>(body, 0xac);
-    flags = (flags & ~0x800000u) | (enable << 23);
+    flags = (enable << 23) | (flags & ~0x800000u);
     if (Unk_PhysFx* fx = Field<Unk_PhysFx*>(body, 0x48))
         sub_0931150(fx, enable);
     sub_08e9790(body);
@@ -559,7 +559,7 @@ uint32_t sub_09096c0(const RigidBody* body)
 void sub_0909710(RigidBody* body, bool enable)
 {
     uint32_t& flags = Field<uint32_t>(body, 0xac);
-    flags = (flags & ~0x40u) | (enable << 6);
+    flags = (enable << 6) | (flags & ~0x40u);
 }
 
 // @func 0x00909730
@@ -1363,7 +1363,7 @@ void sub_0904430(void* body)
 void sub_0904800(RigidBody* body, bool enable)
 {
     uint16_t& bits = Field<uint16_t>(body, 0x104);
-    bits = (bits & ~4) | (enable << 2);
+    bits = (enable << 2) | (bits & ~4);
 }
 
 // @func 0x00904820

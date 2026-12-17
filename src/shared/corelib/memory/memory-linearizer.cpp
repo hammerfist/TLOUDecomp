@@ -28,6 +28,7 @@ static inline bool IsSizeAligned(int64_t size, uint32_t alignment)
     return (size & ((uint64_t)alignment - 1)) == 0;
 }
 static const uint32_t kAlign1M = 0x100000;
+static const uint64_t kMaxNumBlocks = 0x400;   // unsigned: the assert compares with jb (0xc808e2)
 
 // @func 0x00c80520
 // Constructor: clears every member up to and including the active flag.
@@ -100,7 +101,7 @@ void Activate(Unk_MemoryLinearizer *self)
         int64_t offsetToDmStart = ((uint8_t *)pBlock - (uint8_t *)queryInfo.start) + queryInfo.offset;
         RECON_ASSERT(!(offsetToDmStart & (self->m_alignment - 1)),
                      "!(offsetToDmStart & (m_alignment - 1))", kThisFile, "Activate", 0x53);
-        RECON_ASSERT(i < 0x400, "i < kMaxNumBlocks", kThisFile, "Activate", 0x56);
+        RECON_ASSERT(i < kMaxNumBlocks, "i < kMaxNumBlocks", kThisFile, "Activate", 0x56);
 
         self->field_38[i] = pBlock;
         self->field_2038[i] = offsetToDmStart;

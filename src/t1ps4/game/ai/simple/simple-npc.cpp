@@ -380,8 +380,13 @@ I32 sub_00f8ca0()
 // @func 0x000fa460
 I32 sub_00fa460(const float* a,const float* b)
 {
-    float delta=*a-*b;
-    return (delta>0)-(delta<0);
+    // Sign of the first lane of the 16-byte difference, computed with vector compares.
+    __m128 delta=_mm_sub_ps(_mm_loadu_ps(a),_mm_loadu_ps(b));
+    __m128 zero=_mm_setzero_ps();
+    __m128 isPos=_mm_cmplt_ps(zero,delta);
+    __m128 isNeg=_mm_cmplt_ps(delta,zero);
+    __m128 pos=_mm_and_ps(isPos,_mm_set_ss(1.0f));
+    return (I32)_mm_cvtss_f32(_mm_or_ps(_mm_and_ps(isNeg,_mm_set_ss(-1.0f)),pos));
 }
 
 // @func 0x000fa610

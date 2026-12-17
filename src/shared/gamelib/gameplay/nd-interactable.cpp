@@ -732,7 +732,7 @@ NdInteractControl::NdInteractControl()
 }
 
 // @func 0x007adaf0 sym=_ZN17NdInteractControlD0Ev
-// @func 0x007adae0 sym=_ZN17NdInteractControlD1Ev
+// @func 0x007adae0 sym=_ZN17NdInteractControlD2Ev
 NdInteractControl::~NdInteractControl()
 {
 }
@@ -942,7 +942,7 @@ static Unk_ScriptValue sub_07af5e0(int argc, Unk_ScriptValue* argv, const void* 
     if (pObj)
     {
         if (NdInteractControl* pCtrl = Unk_InteractOf(pObj))
-            pCtrl->m_flags = (b << 4) | (pCtrl->m_flags & ~0x10);   // Q14: operand order gives the original register use
+            pCtrl->m_flags = (b << 4) | (pCtrl->m_flags & ~0x10);
         else
             Unk_NotInteractable(it, pObj);
     }
@@ -985,7 +985,7 @@ static Unk_ScriptValue sub_07af810(int argc, Unk_ScriptValue* argv, const void* 
     bool b = it.sub_08119d0(true, g_1520714);
     if (pObj)
         if (NdInteractControl* pCtrl = Unk_InteractOf(pObj))
-            pCtrl->m_flags = (b << 5) | (pCtrl->m_flags & ~0x20);   // Q14: operand order gives the original register use
+            pCtrl->m_flags = (b << 5) | (pCtrl->m_flags & ~0x20);
     return Unk_SV(0);
 }
 
@@ -1021,7 +1021,7 @@ static Unk_ScriptValue sub_07af9f0(int argc, Unk_ScriptValue* argv, const void* 
     bool b = it.sub_08119d0(true, g_1520714);
     if (pObj)
         if (NdInteractControl* pCtrl = Unk_InteractOf(pObj))
-            pCtrl->m_flags = (b << 7) | (pCtrl->m_flags & ~0x80);   // Q14: operand order gives the original register use
+            pCtrl->m_flags = (b << 7) | (pCtrl->m_flags & ~0x80);
     return Unk_SV(0);
 }
 

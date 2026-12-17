@@ -231,8 +231,9 @@ void ProcessExplosion::Active::Enter()
 {
     auto* p=(ProcessExplosion*)m_pOwner;
     p->phase=0;
-    p->count=p->total=0;
+    p->count=0;
     p->field2a18=false;
+    p->total=0;
     memset(p->stateData,0,16);
     if (p->field2a38) DetermineHeight(p);
     p->frame=sub_0903a50();

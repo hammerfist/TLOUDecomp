@@ -49,7 +49,9 @@ template<class T> inline void Relocate(T*& p, intptr_t delta, uintptr_t lo, uint
 // @func 0x0094a1d0
 void sub_094a1d0(Unk_Rope2* r)
 {
-    r->active = r->field_49 = r->asleep = false;
+    r->active = false;
+    r->field_49 = false;
+    r->asleep = false;
     r->mask = 0xfffffe;
 }
 
@@ -127,7 +129,8 @@ void sub_094a1f0(Unk_Rope2* r, Process* owner, float length, float radius, float
     r->field_180 = _mm_setzero_ps();
     r->idleFrames = 0;
     r->mask = 0xfffffe;
-    r->asleep = r->field_4b = false;
+    r->asleep = false;
+    r->field_4b = false;
 
     auto resolve = [r]() { return Unk_ProcessFromHandle(r->owner.m_pRec,r->owner.m_id); };
     if (resolve() && sub_07cd6c0(resolve()))
@@ -146,7 +149,8 @@ void sub_094a1f0(Unk_Rope2* r, Process* owner, float length, float radius, float
     memset(r->velocities,0,r->capacity*sizeof(__m128));
     memset(r->field_b8,0,r->capacity*sizeof(__m128));
     memset(r->contacts,0,r->capacity*sizeof(Unk_RopeContacts));
-    r->keyCount = r->edgeCount = 0;
+    r->keyCount = 0;
+    r->edgeCount = 0;
     r->prevStep = r->prevInverseStep = _mm_setzero_ps();
     sub_094aa30(r);
     r->field_58 = "";
@@ -247,7 +251,7 @@ void SetKeyframedPosWithFlags(Unk_Rope2* r, float d, const __m128* pos, const __
 }
 
 // @func 0x0094b320
-void sub_094b320(float d, void* p, const void* a, const void* b, uint32_t flags)
+void sub_094b320(float d, void* p, const void* a, const void* b, uint8_t flags)
 {
     SetKeyframedPosWithFlags((Unk_Rope2*)p,d,(const __m128*)a,(const __m128*)b,flags|8);
 }
