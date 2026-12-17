@@ -296,14 +296,16 @@ void sub_01a29e0(Pattern* p,U32 state) { change(p,state); }
 // @func 0x001a2a20
 float sub_01a2a20(Pattern* p,const float* range,I32 high)
 {
-    return patternFlag(p->fixed) ? range[high!=0] : sub_0104c60(range);
+    // Q14: Match the branch order at the return.
+    return patternFlag(p->fixed) ? *(high ? range + 1 : range) : sub_0104c60(range);
 }
 
 // @func 0x001a2a40
 U32 sub_01a2a40(Pattern* p,const U32* range,I32 high)
 {
     if (!range) return 0;
-    return patternFlag(p->fixed) ? range[high!=0] : sub_0104ce0(range);
+    // Q14: Match the branch order at the return.
+    return patternFlag(p->fixed) ? *(high ? range + 1 : range) : sub_0104ce0(range);
 }
 
 // @func 0x001a2a70

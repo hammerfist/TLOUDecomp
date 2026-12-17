@@ -117,7 +117,9 @@ bool sub_01a75b0(void* p,U32 id)
 {
     at<U32>(p,0x860)=id;
     sub_01a3250(p);
-    return bool(id)==bool(at<void*>(p,0x848));
+    // Q14: Match the branch order at the return.
+    auto current = at<void*>(p,0x848);
+    return id ? current != nullptr : current == nullptr;
 }
 
 // @func 0x001a75f0

@@ -93,25 +93,37 @@ void sub_0a6ef30(Process* p, const char* name)
 // Link setters: store the other process's handle record, or NULL.  INFERRED names.
 void sub_0a6efc0(Process* p, Process* parent)
 {
-    p->field_50 = parent ? parent->m_pHandle : NULL;
+    if (parent)
+        p->field_50 = parent->m_pHandle;
+    else
+        p->field_50 = NULL;
 }
 
 // @func 0x00a6efe0
 void sub_0a6efe0(Process* p, Process* firstChild)
 {
-    p->field_58 = firstChild ? firstChild->m_pHandle : NULL;
+    if (firstChild)
+        p->field_58 = firstChild->m_pHandle;
+    else
+        p->field_58 = NULL;
 }
 
 // @func 0x00a6f000
 void sub_0a6f000(Process* p, Process* next)
 {
-    p->field_60 = next ? next->m_pHandle : NULL;
+    if (next)
+        p->field_60 = next->m_pHandle;
+    else
+        p->field_60 = NULL;
 }
 
 // @func 0x00a6f020
 void sub_0a6f020(Process* p, Process* prev)
 {
-    p->field_68 = prev ? prev->m_pHandle : NULL;
+    if (prev)
+        p->field_68 = prev->m_pHandle;
+    else
+        p->field_68 = NULL;
 }
 
 // @func 0x00a6f040
@@ -145,8 +157,12 @@ void sub_0a6f0a0(Process* parent, Process* child)
         return;
     }
     Process* last = first;
-    for (Process* n; (n = sub_0a7dd20(last)) != NULL; )
-        last = n;
+    // Q14: Use this loop form to match the index and address calculation.
+    for (;;) {
+        Process* next = sub_0a7dd20(last);
+        if (next) last = next;
+        else break;
+    }
     child->field_60 = NULL;
     sub_0a6f020(child, last);   // INFERRED: the original keeps the NULL test of the setter
     last->field_60 = child->m_pHandle;

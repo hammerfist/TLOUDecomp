@@ -122,9 +122,9 @@ Unk_SearchMapExposureParams::Unk_SearchMapExposureParams()
 // The exposure job runs only for a valid level index and an intact checksum.
 bool sub_0860d30(const Unk_SearchMapExposureParams* pParams)
 {
-    if (pParams->m_iLevel < 0 || pParams->m_iLevel >= kMaxNumSearchMapLevels)
-        return false;
-    return pParams->m_checkSum == 0x12345678;
+    if ((unsigned)pParams->m_iLevel < kMaxNumSearchMapLevels) // Q14: The valid range falls through to the checksum test.
+        return pParams->m_checkSum == 0x12345678;
+    return false;
 }
 
 // @func 0x00860d50

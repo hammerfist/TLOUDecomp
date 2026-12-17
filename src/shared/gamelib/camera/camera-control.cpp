@@ -460,8 +460,9 @@ void CameraControl::sub_07435a0(float scale)
 // @func 0x007439c0
 void CameraControl::vf_1e0(Process* pTarget)
 {
-    Unk_ProcessHandleRec* pRec = NULL;
+    // Q14: Declare the zeroed local first to match register allocation.
     U32 id = 0;
+    Unk_ProcessHandleRec* pRec = NULL;
     if (pTarget != NULL) {
         pRec = pTarget->m_pHandle;
         id = pTarget->field_8c;

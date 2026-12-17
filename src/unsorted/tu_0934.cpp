@@ -114,7 +114,13 @@ void sub_08fe690(const __m128*, const __m128* p, const __m128* v, __m128* f, con
 // @func 0x008fe870
 void sub_08fe870(const __m128*, const __m128* v, __m128* f, uint32_t count, const __m128* drag)
 {
-    for (uint32_t i = 0; i < count; ++i) f[i] -= *drag*v[i];
+    // Q14: Use this loop form to match the index and address calculation.
+    if (!count) return;
+    const auto coefficient = _mm_loadu_ps((const float*)drag);
+    for (; count; --count, ++v, ++f) {
+        const auto resistance = coefficient * _mm_loadu_ps((const float*)v);
+        _mm_storeu_ps((float*)f, _mm_loadu_ps((const float*)f) - resistance);
+    }
 }
 
 // @func 0x00902fd0
@@ -133,7 +139,13 @@ void sub_0902fd0(const __m128* dt, const __m128* p, __m128* v, const float* invM
 // @func 0x00903370
 void sub_0903370(const __m128* dt, __m128* p, const __m128* v, uint32_t count)
 {
-    for (uint32_t i = 0; i < count; ++i) p[i] += *dt*v[i];
+    // Q14: Use this loop form to match the index and address calculation.
+    if (!count) return;
+    const auto step = _mm_loadu_ps((const float*)dt);
+    for (; count; --count, ++v, ++p) {
+        const auto offset = step * _mm_loadu_ps((const float*)v);
+        _mm_storeu_ps((float*)p, offset + _mm_loadu_ps((const float*)p));
+    }
 }
 
 void sub_0927060(Unk_946Matrix*, uint32_t, const Unk_946Influence*, uint32_t, Unk_Vec4*, Unk_Vec4*, uint32_t);

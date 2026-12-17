@@ -224,7 +224,8 @@ void sub_03cc510(void* list)
 // @func 0x003cc580
 I32 sub_03cc580(void* list,U32 id)
 {
-    for (U32 i=0;i<at<U32>(list,0);++i)
+    // Q14: Use this loop form to match the index and address calculation.
+    for (size_t i = 0; i < at<U32>(list,0); ++i)
         if (at<U32>(row(list,i),0)==id)
             return i;
     return -1;

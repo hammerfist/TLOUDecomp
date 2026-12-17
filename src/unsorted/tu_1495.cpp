@@ -30,9 +30,10 @@ void sub_0c73470(Unk_Mat33 *self)
     for (int r = 0; r < 3; ++r)
         for (int c = 0; c < 3; ++c)
             self->m[r][c] = 0.0f;
-    self->m[0][0] = 1.0f;
-    self->m[1][1] = 1.0f;
+    // Q14: Set the diagonal from the last row back to the first.
     self->m[2][2] = 1.0f;
+    self->m[1][1] = 1.0f;
+    self->m[0][0] = 1.0f;
 }
 
 // @func 0x00c73490

@@ -161,7 +161,7 @@ void Clock::sub_0a74d90()
 void Clock::sub_0a74da0()
 {
     const I32 v = field_20 - 1;
-    field_20 = v < 0 ? 0 : (I16)v;
+    field_20 = (I16)(v < 0 ? 0 : v);
 }
 
 // @func 0x00a74dc0
@@ -259,7 +259,7 @@ void sub_0a75080(I32* pOut, float seconds)
 // INFERRED: time stamp `seconds` from now on the global clock at timing+0x120.
 void sub_0a750c0(I32* pOut, float seconds)
 {
-    *pOut = (I32)(seconds * kTicksPerSecond) + g_1524a70.field_18->field_120.m_frame;
+    *pOut = g_1524a70.field_18->field_120.m_frame + (I32)(seconds * kTicksPerSecond);
 }
 
 // @func 0x00a750e0
@@ -293,7 +293,7 @@ float sub_0a75130(const I32* pStamp)
 // INFERRED: time stamp `seconds` from now on the global clock at timing+0x240.
 void sub_0a75180(I32* pOut, float seconds)
 {
-    *pOut = (I32)(seconds * kTicksPerSecond) + g_1524a70.field_18->field_240.m_frame;
+    *pOut = g_1524a70.field_18->field_240.m_frame + (I32)(seconds * kTicksPerSecond);
 }
 
 // @func 0x00a751a0

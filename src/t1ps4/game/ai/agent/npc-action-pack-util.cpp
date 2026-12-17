@@ -511,17 +511,17 @@ void sub_00c8190() {}
 // @func 0x00c81a0
 Unk_CoverActionPack* sub_00c81a0(Unk_ActionPack* pAp)
 {
-    if (!pAp)
-        return NULL;
-    return pAp->m_type == Unk_ActionPack::kCoverActionPack ? static_cast<Unk_CoverActionPack*>(pAp) : NULL;
+    // Q14: Branch on the type test before returning the cast pointer.
+    if (pAp && pAp->m_type == Unk_ActionPack::kCoverActionPack) return static_cast<Unk_CoverActionPack*>(pAp);
+    return nullptr;
 }
 
 // @func 0x00c81c0
 const Unk_CoverActionPack* sub_00c81c0(const Unk_ActionPack* pAp)
 {
-    if (!pAp)
-        return NULL;
-    return pAp->m_type == Unk_ActionPack::kCoverActionPack ? static_cast<const Unk_CoverActionPack*>(pAp) : NULL;
+    // Q14: Branch on the type test before returning the cast pointer.
+    if (pAp && pAp->m_type == Unk_ActionPack::kCoverActionPack) return static_cast<const Unk_CoverActionPack*>(pAp);
+    return nullptr;
 }
 
 // Cinematic packs have no declared class: the result keeps the base type.

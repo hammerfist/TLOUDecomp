@@ -320,7 +320,9 @@ I32 sub_03f5bc0(void*,void*,void*,I32 index,I32 current,const I32* values,bool f
 {
     if (index==-1)
         return 0;
-    return index==current || flag ? values[2] : values[3];
+    // Q14: Match the branch order at the return.
+    if (index==current || flag) return values[2];
+    return values[3];
 }
 
 // @func 0x003f6960
@@ -587,7 +589,9 @@ bool sub_03fbe30()
 bool sub_03fbed0()
 {
     auto* p=sub_03f9400();
-    return p && field<U32>(p,0x24)==0;
+    // Q14: Match the branch order at the return.
+    if (p && field<U32>(p,0x24)==0) return true;
+    return false;
 }
 
 // @func 0x003fbef0
@@ -2109,7 +2113,7 @@ void sub_03f74c0(void* mgr,void* event,NdGameObject* obj)
         return;
     for (int i=0;i<8;++i) {
         auto* t=tracker(mgr,i);
-        if (getTracker(obj)!=t)
+        if (t != getTracker(obj))
             continue;
         if (local(t))
             sub_03b02a0((Unk_NetEvent*)event,-0.05f);

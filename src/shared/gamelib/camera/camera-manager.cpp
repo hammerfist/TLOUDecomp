@@ -346,7 +346,12 @@ void CameraManager::RefreshSnapshot(ProcessSnapshot* p)
 }
 
 // @func 0x00747fb0
-CameraManagerSnapshot* sub_0747fb0(ProcessSnapshot* p) { return checked(p); }
+// Q14: Spell out the type check to match the return sequence.
+CameraManagerSnapshot* sub_0747fb0(ProcessSnapshot* p)
+{
+    if (!p || !Unk_TypeRecordIsA(p->m_pTypeRecord, &g_1637b50)) return nullptr;
+    return (CameraManagerSnapshot*)p;
+}
 
 // @func 0x00747ff0
 void sub_0747ff0(Unk_149c610* cb) { g_1637a70=cb; }
@@ -556,7 +561,7 @@ void sub_0749aa0(Mgr* m,I32 mode)
 }
 
 // @func 0x00749b10
-I32 sub_0749b10(Mgr* m) { return screen(m)+(at<I32>(m,0xf0)?4:2); }
+I32 sub_0749b10(Mgr* m) { return screen(m)+(at<I32>(m,0xf0)==0 ? 2 : 4); } // Q14: Test the zero case first.
 
 // @func 0x00749b30
 void sub_0749b30(Mgr* m)
@@ -832,7 +837,8 @@ void sub_074b1a0(Mgr* m)
 }
 
 // @func 0x0074b2f0
-bool sub_074b2f0(Mgr* m) { return m->field_e8&1; }
+// Q14: Match the evaluation order of the return expression.
+U32 sub_074b2f0(Mgr* m) { return at<U32>(m,0xe8) & 1; }
 
 static void runPhase(Mgr* m,int slot)
 {
@@ -1343,7 +1349,9 @@ Unk_TypeRecord* sub_074ee50() { return &g_1637b50; }
 // @func 0x0074ee60
 const CameraManagerSnapshot* sub_074ee60(const ProcessSnapshot* p)
 {
-    return checked((ProcessSnapshot*)p);
+    // Q14: Spell out the type check to match the return sequence.
+    if (!p || !Unk_TypeRecordIsA(p->m_pTypeRecord, &g_1637b50)) return nullptr;
+    return (const CameraManagerSnapshot*)p;
 }
 
 // @func 0x0074eea0 sym=_ZN13CameraManager6ActiveD2Ev

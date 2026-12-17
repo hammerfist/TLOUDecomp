@@ -166,9 +166,17 @@ void sub_042a0c0(void* context,void* data,const void* hint)
 {
     if (g_15dee08[0x32]) {
         push();
-        auto* event = allocate(0x120,16);
+        Unk_AllocContext releaseContext;
+        Unk_AllocContext allocationContext = {0x14};
+        auto* event = ::operator new(0x120, &allocationContext, 16);
         NetEventEmitProjectileBullet(event,context,data,hint);
-        broadcast(event);
+        sub_03f6e70(g_15d5d40,event);
+        if (!--at<U8>(event,10)) {
+            sub_0c7cfe0("",0,"");
+            releaseContext.field_00 = 0x14;
+            sub_0c7e290(&releaseContext);
+            invoke<void>(event,8);
+        }
         PopAllocator();
     }
 }
@@ -263,9 +271,17 @@ void sub_042a9d0(void* context,void* data,const void* hint)
 {
     if (g_15dee08[0x32]) {
         push();
-        auto* event = allocate(0x60,16);
+        Unk_AllocContext releaseContext;
+        Unk_AllocContext allocationContext = {0x14};
+        auto* event = ::operator new(0x60, &allocationContext, 16);
         NetEventEmitArrow(event,context,data,hint);
-        broadcast(event);
+        sub_03f6e70(g_15d5d40,event);
+        if (!--at<U8>(event,10)) {
+            sub_0c7cfe0("",0,"");
+            releaseContext.field_00 = 0x14;
+            sub_0c7e290(&releaseContext);
+            invoke<void>(event,8);
+        }
         PopAllocator();
     }
 }
@@ -758,7 +774,8 @@ void SendNetEventSpawnExplosion(Unk_BlastAttack* info,const void* source,U32 cou
     RECON_ASSERT(info,"pInfo",EVENT453_FILE,"SendNetEventSpawnExplosion",0x541);
     if (info) {
         push();
-        auto* event = allocate(0x140,16);
+        Unk_AllocContext allocationContext = {0x14};
+        auto* event = ::operator new(0x140, &allocationContext, 16);
         sub_042be50(event,info,source,count,records);
         broadcast(event);
         PopAllocator();
@@ -835,7 +852,8 @@ void sub_042d390(Process* obj,float value)
 {
     if (obj) {
         push();
-        auto* event = allocate(0x20,8);
+        Unk_AllocContext allocationContext = {0x14};
+        auto* event = ::operator new(0x20, &allocationContext, 8);
         sub_042d000(event,obj,value);
         broadcast(event,true);
         PopAllocator();
@@ -1494,7 +1512,8 @@ void sub_0430420(void* event)
 void sub_0430450(void* event,Unk_BitStream* stream)
 {
     at<U32>(event,0x14) = stream->sub_0bfe560(7);
-    for (U32 i=0; i<at<U32>(event,0x14); ++i) {
+    // Q14: Use this loop form to match the index and address calculation.
+    for (size_t i=0; i<at<U32>(event,0x14); ++i) {
         stream->sub_0c00d50(&at<U32>(event,0x18+i*8));
         stream->sub_0bffa00(&at<float>(event,0x1c+i*8));
     }
@@ -1504,7 +1523,8 @@ void sub_0430450(void* event,Unk_BitStream* stream)
 void sub_04304b0(void* event,Unk_BitStream* stream)
 {
     stream->sub_0bfe4b0(at<U32>(event,0x14),7,true);
-    for (U32 i=0; i<at<U32>(event,0x14); ++i) {
+    // Q14: Use this loop form to match the index and address calculation.
+    for (size_t i=0; i<at<U32>(event,0x14); ++i) {
         stream->sub_0c00d40(at<U32>(event,0x18+i*8));
         stream->sub_0bff020(at<float>(event,0x1c+i*8));
     }

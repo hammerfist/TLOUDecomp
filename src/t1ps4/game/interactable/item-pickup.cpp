@@ -228,7 +228,16 @@ I32 ItemPickup::vf_60(Unk_ProcessSpawnInfo* pInfo)
 // @func 0x002c0c90
 const Unk_ItemPickupEntry* ItemPickup::sub_02c0c90() const
 {
-    return Unk_FindItemPickupEntry(this);
+    // Q14: Use this loop form to match the index and address calculation.
+    const Unk_ItemPickupList* pList = sub_02c07f0();
+    if (pList) {
+        auto entry = pList->m_entries;
+        for (U32 i = 0; i < pList->m_count; ++i, ++entry) {
+            if (entry->m_id == m_itemId)
+                return entry;
+        }
+    }
+    return NULL;
 }
 
 // @func 0x002c0d10

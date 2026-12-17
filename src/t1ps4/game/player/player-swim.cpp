@@ -371,7 +371,9 @@ bool sub_047e010(Swim* s, const Vec& p)
         return false;
     float d = depth(s);
     auto pos = surface(s);
-    return d > -0.15f && p.m[1] - pos.m[1] < 0.45f;
+    // Q14: Match the branch order at the return.
+    if (d > -0.15f && p.m[1] - pos.m[1] < 0.45f) return true;
+    return false;
 }
 
 // @func 0x0047e090

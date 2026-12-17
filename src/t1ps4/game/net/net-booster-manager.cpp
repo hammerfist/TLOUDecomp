@@ -526,7 +526,8 @@ const char* sub_04052b0(void* p,void* b,U32 level)
 // @func 0x00405440
 void sub_0405440(void* p,U32 screen,U32 slot,U32 count)
 {
-    state(p,screen).ammo[slot]=count;
+    // Q14: Match the width of the index calculation.
+    state(p,screen).ammo[static_cast<I32>(slot)] = count;
 }
 
 // @func 0x00405460

@@ -57,7 +57,9 @@ void* sub_080cb30(void*) {
 
 // @func 0x0080cb60
 bool sub_080cb60(Worker* w) {
-    return (loader(w) && loader(w)->IsBusy()) || (saver(w) && saver(w)->IsBusy());
+    if (loader(w) && loader(w)->IsBusy()) return true; // Q14: Keep separate early returns for both workers.
+    if (saver(w) && saver(w)->IsBusy()) return true;
+    return false;
 }
 
 // @func 0x0080cbb0
@@ -167,7 +169,8 @@ char* sub_080f610(Worker* w,char* dst,size_t size,unsigned slot,const Story& sto
 // @func 0x0080f680
 bool sub_080f680(Worker* w,const char* name) {
     int count=at<int>(w,0x53c);
-    for (int i=0;i<count;++i)
+    // Q14: Use this loop form to match the index and address calculation.
+    for (ptrdiff_t i=0;i<count;++i)
         if (!strcasecmp((char*)w+0x298+32*i,name)) return true;
     return false;
 }

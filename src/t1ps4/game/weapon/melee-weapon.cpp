@@ -148,7 +148,9 @@ void sub_06c9de0(MeleeWeapon* p,U32 amount)
         p->SetNetPowerWeaponCanRepurchase();
     }
 }
-static inline void updateBooster(MeleeWeapon* p,bool allow)
+// Q14: Specialize on the constant argument to inline the helper.
+template<bool allow>
+static void updateBooster(MeleeWeapon* p)
 {
     if (!Unk_NetIsNetGame()) return;
     auto owner=p->sub_06c65f0();
@@ -175,10 +177,10 @@ static inline void updateBooster(MeleeWeapon* p,bool allow)
 }
 
 // @func 0x006c9e30
-void MeleeWeapon::ResetNetPowerWeapon() { updateBooster(this,false); }
+void MeleeWeapon::ResetNetPowerWeapon() { updateBooster<false>(this); }
 
 // @func 0x006c9f90
-void MeleeWeapon::SetNetPowerWeaponCanRepurchase() { updateBooster(this,true); }
+void MeleeWeapon::SetNetPowerWeaponCanRepurchase() { updateBooster<true>(this); }
 
 // @func 0x006ca0f0 sym=_ZN11MeleeWeapon6Active12StateFactoryEPK15Unk_StateRecordPv
 Unk_ProcessStateObj* MeleeWeapon::Active::StateFactory(const Unk_StateRecord* rec,void*)

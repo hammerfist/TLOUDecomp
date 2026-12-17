@@ -86,7 +86,9 @@ const Process* sub_0675600(const Process* p) {
 // @func 0x00675640
 bool sub_0675640(U32 id) {
     auto def=sub_06be9d0(id);
-    return def && at<U32>(def)==0xc8e0c46;
+    // Q14: Match the branch order at the return.
+    if (def && at<U32>(def)==0xc8e0c46) return true;
+    return false;
 }
 
 // @func 0x00675660

@@ -264,7 +264,9 @@ struct Awareness109 {
 bool ApplyAwarenessRecord(Unk_NpcManager*,Character*,const Awareness109*);
 void sub_00d0e90(void*,const Awareness109*);
 
-static void validateLimbo109(U8* p,const char* fn,int line)
+// Q14: Specialize on the constant argument to inline the helper.
+template<int line>
+static void validateLimbo109(U8* p, const char* fn)
 {
     RECON_ASSERT(mgrAt<Unk_Binding>(p,0x100).sub_0a7b770(),
                  "limboRecord.m_defendPoint.GetBinding().IsSignatureValid()",MANAGER_FILE,fn,line);
@@ -927,7 +929,7 @@ void RemoveDeadLimboNpcsBySpawner(Unk_NpcManager* m,U32 id)
         return;
     for (I32 i=0; i<numLimbo(m); ++i) {
         auto p = limbo(m,i);
-        validateLimbo109(p,"RemoveDeadLimboNpcsBySpawner",0x107d);
+        validateLimbo109<0x107d>(p, "RemoveDeadLimboNpcsBySpawner");
         if (mgrAt<U32>(p,0)==id && (p[0x44]&1))
             RemoveLimboRecord(m,i--);
     }
@@ -1176,7 +1178,7 @@ void RemoveLimboNpcsByUserId(Unk_NpcManager* m,U32 id)
         return;
     for (I32 i=0; i<numLimbo(m); ++i) {
         auto p = limbo(m,i);
-        validateLimbo109(p,"RemoveLimboNpcsByUserId",0x1069);
+        validateLimbo109<0x1069>(p, "RemoveLimboNpcsByUserId");
         if (mgrAt<U32>(p,4)==id)
             RemoveLimboRecord(m,i--);
     }
@@ -1236,7 +1238,7 @@ bool sub_00d4bd0(Unk_NpcManager* m,U32 id,Process** out)
     *out = nullptr;
     for (I32 i=numLimbo(m)-1; i>=0; --i) {
         auto p = limbo(m,i);
-        validateLimbo109(p,"TryRestoreNpcFromLimbo",0x11f1);
+        validateLimbo109<0x11f1>(p, "TryRestoreNpcFromLimbo");
         if (mgrAt<U32>(p,4)==id)
             return RestoreFromLimbo(m,i,nullptr,out);
     }
@@ -1249,7 +1251,7 @@ bool sub_00d4d10(Unk_NpcManager* m,U32 id,const Locator* loc,Process** out)
     *out = nullptr;
     for (I32 i=numLimbo(m)-1; i>=0; --i) {
         auto p = limbo(m,i);
-        validateLimbo109(p,"TryRestoreSpawnerFromLimbo",0x1205);
+        validateLimbo109<0x1205>(p, "TryRestoreSpawnerFromLimbo");
         if (mgrAt<U32>(p,0)==id)
             return RestoreFromLimbo(m,i,loc,out);
     }
@@ -1261,7 +1263,7 @@ bool sub_00d4e50(Unk_NpcManager* m,U32 id,bool dead)
 {
     for (I32 i=0; i<numLimbo(m); ++i) {
         auto p = limbo(m,i);
-        validateLimbo109(p,"IsAliveOrDeadInLimbo",0x1217);
+        validateLimbo109<0x1217>(p, "IsAliveOrDeadInLimbo");
         if (mgrAt<U32>(p,0)==id)
             return (p[0x44]&1)==dead;
     }
@@ -1273,7 +1275,7 @@ void LogoutSpawner(Unk_NpcManager* m,EntitySpawner* spawner)
 {
     for (I32 i=numLimbo(m)-1; i>=0; --i) {
         auto p = limbo(m,i);
-        validateLimbo109(p,"LogoutSpawner",0x122a);
+        validateLimbo109<0x122a>(p, "LogoutSpawner");
         if (mgrAt<U32>(p,0)==spawner->m_nameId)
             RemoveLimboRecord(m,i);
     }
@@ -1286,7 +1288,7 @@ void RestoreCheckpoint(Unk_NpcManager* m,const void* data)
     for (I32 i=0; i<numLimbo(m); ++i) {
         auto p = limbo(m,i);
         mgrAt<void*>(p,0x58) = nullptr;
-        validateLimbo109(p,"RestoreCheckpoint",0x1277);
+        validateLimbo109<0x1277>(p, "RestoreCheckpoint");
         if (!sub_07a0730(Unk_GetLevelMgr(),mgrAt<U32>(p,0)))
             RemoveLimboRecord(m,i--);
         else if ((p[0x44]&0x11)==0x11) {
@@ -1842,7 +1844,7 @@ void OnDeath(Unk_NpcManager* m,Process* n)
     mgrAt<U32>(record,0) = mgrCall<U32>(n,0x190);
     mgrAt<Locator>(record,0x20) = mgrAt<BoundFrame>(n,0xd0).GetLocatorWs();
     record[0x44] |= 1;
-    validateLimbo109(record,"OnDeath",0xaba);
+    validateLimbo109<0xaba>(record, "OnDeath");
     AddLimboRecord(m,record);
 }
 
@@ -3273,7 +3275,7 @@ bool RestoreFromLimbo(Unk_NpcManager* m,I32 index,const Locator* loc,Process** o
     alignas(16) U8 record[0x270] = {};
     copyLimbo109<true>(record,limbo(m,index));
     RECON_ASSERT(out,"ppOutProc",MANAGER_FILE,"RestoreFromLimbo",0x1178);
-    validateLimbo109(record,"RestoreFromLimbo",0x1179);
+    validateLimbo109<0x1179>(record, "RestoreFromLimbo");
     *out = nullptr;
     auto userId = mgrAt<U32>(record,4);
     if (record[0x44]&1) {

@@ -56,7 +56,10 @@ RailVehicle* sub_065a030(Process* p)
 {
     if (p == NULL)
         return NULL;
-    return Unk_TypeRecordIsA(p->field_38, &g_1600ee8) ? (RailVehicle*)p : NULL;
+    // Q14: Spell out the type check to match the return sequence.
+    if (Unk_TypeRecordIsA(p->field_38, &g_1600ee8))
+        return (RailVehicle*)p;
+    return NULL;
 }
 
 // @func 0x0065a070
@@ -64,7 +67,10 @@ const RailVehicle* sub_065a070(const Process* p)
 {
     if (p == NULL)
         return NULL;
-    return Unk_TypeRecordIsA(p->field_38, &g_1600ee8) ? (const RailVehicle*)p : NULL;
+    // Q14: Spell out the type check to match the return sequence.
+    if (Unk_TypeRecordIsA(p->field_38, &g_1600ee8))
+        return (const RailVehicle*)p;
+    return NULL;
 }
 
 // @func 0x0065a0b0 sym=_ZN11RailVehicleC2Ev

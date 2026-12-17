@@ -452,7 +452,8 @@ void sub_0914b70(void* p)
 // @func 0x00914bb0
 uint32_t sub_0914bb0(void*, void*, const uint8_t* v)
 {
-    return 2u | !((0xe0ull >> (v[0x4c] & 63)) & 1);
+    // Q14: Order the bit operations to match register allocation.
+    return 2u | ((0xe0ull & (1ull << (v[0x4c] & 63))) == 0);
 }
 
 static inline Unk_HkRigidBody* Entity936(const Unk_HkBreakableBody* body)

@@ -255,7 +255,9 @@ bool Unk_HitController::vf_108()
 {
     if (a38.m_1c==1 || a58.m_1c==1 || a78.m_1c==1) return true;
     auto* ac=hitAnim(this);
-    return hitLayer(ac,0xa9e90e01) || hitLayer(ac,0xdc01ed50);
+    // Q14: Match the branch order at the return.
+    if (hitLayer(ac,0xa9e90e01) || hitLayer(ac,0xdc01ed50)) return true;
+    return false;
 }
 
 // @func 0x00168b30
@@ -308,7 +310,9 @@ void Unk_HitController::vf_168(const BoundFrame* ref)
     if (auto* p=GetCharacter()) aD8.sub_09c80f0(anim(p),0xfb0ce100,ref,false,false,0,.6f,.6f,2,2,0);
 }
 
-static void hitRequestState(HC* c,U32 id)
+// Q14: Specialize on the constant argument to inline the helper.
+template<U32 id>
+static void hitRequestState(HC* c)
 {
     auto* p=c->GetCharacter();
     if (p && sub_09cd010(sub_09fa100(anim(p),0x7339d08c),id))
@@ -316,26 +320,28 @@ static void hitRequestState(HC* c,U32 id)
 }
 
 // @func 0x0016a6e0
-void Unk_HitController::vf_170() { hitRequestState(this,0x7ac0a82e); }
+void Unk_HitController::vf_170() { hitRequestState<0x7ac0a82e>(this); }
 
 // @func 0x0016a760
-void Unk_HitController::vf_178() { hitRequestState(this,0x46f9c993); }
+void Unk_HitController::vf_178() { hitRequestState<0x46f9c993>(this); }
 
 // @func 0x0016a7e0
-void Unk_HitController::vf_180() { hitRequestState(this,0x5d3953aa); }
+void Unk_HitController::vf_180() { hitRequestState<0x5d3953aa>(this); }
 
 // @func 0x0016a860
-void Unk_HitController::vf_188() { hitRequestState(this,0x22f6344d); }
+void Unk_HitController::vf_188() { hitRequestState<0x22f6344d>(this); }
 
 // @func 0x0016a8e0
-void Unk_HitController::vf_190() { hitRequestState(this,0xfe2b7d2a); }
+void Unk_HitController::vf_190() { hitRequestState<0xfe2b7d2a>(this); }
 
 
 // @func 0x0016a960
 bool Unk_HitController::vf_198()
 {
     U32 id=sub_09cd890((Unk_AnimStateLayer*)sub_09fade0(hitAnim(this)));
-    return id==0x57037f5f || id==0x70fa84db || id==0x6b3a1ee2 || id==0xfb0ce100 || id==0xf35e33c;
+    // Q14: Match the branch order at the return.
+    if (!(id==0x57037f5f || id==0x70fa84db || id==0x6b3a1ee2 || id==0xfb0ce100 || id==0xf35e33c)) return false;
+    return true;
 }
 
 // @func 0x0016ad80

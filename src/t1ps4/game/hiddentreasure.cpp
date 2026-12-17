@@ -163,7 +163,11 @@ const HiddenTreasure* sub_003a030(const Process* p)
 }
 
 // @func 0x0003a5a0
-HiddenTreasure* sub_003a5a0(Process* p) { return (HiddenTreasure*)sub_003a030(p); }
+// Q14: Spell out the type check to match the return sequence.
+HiddenTreasure* sub_003a5a0(Process* p)
+{
+    return p && Unk_TypeRecordIsA(p->field_38, &g_1568ca8) ? (HiddenTreasure*)p : nullptr;
+}
 #define TREASURE_FILE "c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/hiddentreasure.cpp"
 
 // @func 0x00039f80

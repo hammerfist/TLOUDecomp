@@ -17,7 +17,8 @@ bool SafeSnprintf(char* buf,size_t size,const char* fmt,...) {
 // @func 0x007050a0
 I32 sub_07050a0(const void* a,const void* b) {
     I64 x=at725<I64>(a),y=at725<I64>(b);
-    return x>y ? -1 : x==y ? 0 : 1;
+    // Q14: Match the branch order at the return.
+    return x==y ? 0 : x>y ? -1 : 1;
 }
 
 // @func 0x00705060

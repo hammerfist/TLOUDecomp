@@ -83,7 +83,8 @@ ParticleSpawner* sub_07aaf00(Process* p)
 {
     if (p == NULL)
         return NULL;
-    return Unk_TypeRecordIsA(p->field_38, &g_1644488) ? (ParticleSpawner*)p : NULL;
+    if (Unk_TypeRecordIsA(p->field_38, &g_1644488)) return (ParticleSpawner*)p; // Q14: Return the downcast directly on success.
+    return NULL;
 }
 
 // @func 0x007aaf40
@@ -91,7 +92,8 @@ const ParticleSpawner* sub_07aaf40(const Process* p)
 {
     if (p == NULL)
         return NULL;
-    return Unk_TypeRecordIsA(p->field_38, &g_1644488) ? (const ParticleSpawner*)p : NULL;
+    if (Unk_TypeRecordIsA(p->field_38, &g_1644488)) return (const ParticleSpawner*)p; // Q14: Return the downcast directly on success.
+    return NULL;
 }
 
 // @func 0x007aaf80

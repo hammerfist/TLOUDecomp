@@ -187,7 +187,9 @@ void Unk_HitCtrl::vf_38() {} // ret
 bool Unk_HitCtrl::vf_48()
 {
     auto* layer = sub_09fad80(sub_07dcc00(m_pOwner));
-    return layer && (sub_09cd890(layer)==0x16a1bfe8 || sub_09cd890(layer)==0x16a1bfe8);
+    // Q14: Match the branch order at the return.
+    if (layer && (sub_09cd890(layer)==0x16a1bfe8 || sub_09cd890(layer)==0x16a1bfe8)) return true;
+    return false;
 }
 
 // @func 0x00540340

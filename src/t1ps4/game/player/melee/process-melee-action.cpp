@@ -275,7 +275,9 @@ uint32_t sub_05deac0(uint32_t level)
 bool sub_05e00a0(void* p)
 {
     auto data = at<uint8_t*>(p, 0);
-    return data && data[4] == 10 && !at<uint16_t>(data, 0);
+    // Q14: Match the branch order at the return.
+    if (data && data[4] == 10 && !at<uint16_t>(data, 0)) return true;
+    return false;
 }
 
 // @func 0x005e0ef0
@@ -337,7 +339,11 @@ void* sub_05e3250(void* p)
 const void* sub_05e3330() { return &g_15f8aa8; }
 
 // @func 0x005e3340
-void* sub_05e3340(void* p) { return sub_05e3250(p); }
+// Q14: Spell out the type check to match the return sequence.
+void* sub_05e3340(void* p)
+{
+    return p && Unk_TypeRecordIsA(at<void*>(p, 8), &g_15f8aa8) ? p : nullptr;
+}
 
 // @func 0x005e3380
 void sub_05e3380(Process* p)

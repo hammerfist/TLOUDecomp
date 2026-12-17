@@ -445,7 +445,8 @@ void sub_0b52080(Unk_StructuredBuffer* self, void* pDevice, const uint32_t* pMem
 {
     self->m_stride = stride;
     self->m_count  = count;
-    uint32_t memType = *pMemType;
+    // Q14: Match the stack alignment of this argument.
+    alignas(8) uint32_t memType = *pMemType;
     self->m_hBuffer = sub_0b49580(pDevice, &memType, (uint32_t)stride, (uint32_t)count, a, pInit);
     RECON_ASSERT(self->m_hBuffer != NULL, "m_hBuffer.Valid()", SB_FILE, "Create", 0x16);
     self->m_hTexture = sub_0b43970(pDevice, self->m_hBuffer, 0);

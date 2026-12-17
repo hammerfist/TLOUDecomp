@@ -184,7 +184,10 @@ Unk_AnimSnapshotNodeBlend* sub_09c9b00(const Unk_AnimSnapshotNode* pNode)
 {
     if (!pNode)
         return NULL;
-    return Unk_TypeRecordIsA(pNode->m_pType, &g_1716438) ? (Unk_AnimSnapshotNodeBlend*)pNode : NULL;
+    // Q14: Spell out the type check to match the return sequence.
+    if (Unk_TypeRecordIsA(pNode->m_pType, &g_1716438))
+        return (Unk_AnimSnapshotNodeBlend*)pNode;
+    return NULL;
 }
 
 // @func 0x009c9b40
@@ -193,7 +196,10 @@ Unk_AnimSnapshotNodeBlend* sub_09c9b40(const Unk_AnimSnapshotNode* pNode)
 {
     if (!pNode)
         return NULL;
-    return Unk_TypeRecordIsA(pNode->m_pType, &g_1716438) ? (Unk_AnimSnapshotNodeBlend*)pNode : NULL;
+    // Q14: Spell out the type check to match the return sequence.
+    if (Unk_TypeRecordIsA(pNode->m_pType, &g_1716438))
+        return (Unk_AnimSnapshotNodeBlend*)pNode;
+    return NULL;
 }
 
 // @func 0x009c9b80 sym=_ZN25Unk_AnimSnapshotNodeBlendC2Ejjj

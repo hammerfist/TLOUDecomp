@@ -83,7 +83,8 @@ void sub_0573e80(void* state)
     sub_0575230(state);
     assign((U8*)state+0x18,nullptr);
     at<I32>(state,0x28) = 0;
-    I32 delay = 2400;
+    // Q14: The frame counter starts at an eight-byte stack boundary.
+    alignas(8) I32 delay = 2400;
     void* tracker = (U8*)state+0x30;
     sub_01ab070(tracker,&delay);
     sub_01ab550(tracker);

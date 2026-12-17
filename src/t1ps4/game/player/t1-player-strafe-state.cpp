@@ -1265,7 +1265,11 @@ bool sub_05015d0(void* self)
 {
     void* owner = field<void*>(self, 0x118);
     void* target = field<void*>(owner, 0x2640);
-    return target && slot<bool>(target, 0x40, field<void*>(owner, 0x2530));
+    // Q14: Match the branch order at the return.
+    if (!target) return false;
+    using Check = bool (*)(void*, void*);
+    auto check = field<Check>(field<void*>(target, 0), 0x40);
+    return check(target, field<void*>(owner, 0x2530));
 }
 
 // @func 0x00501600

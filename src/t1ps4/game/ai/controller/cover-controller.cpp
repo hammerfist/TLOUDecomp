@@ -226,7 +226,8 @@ U32 Unk_CoverController::CtrlVf80()
 }
 
 enum CoverDelay { IgnoreDelay, CheckDelay, ClearDelay };
-static void requestCover(void* c,U32 id,CoverDelay delay,int action=0x20,bool checkState=true)
+// Q14: Inline this helper to match its callers.
+static inline void requestCover(void* c,U32 id,CoverDelay delay,int action=0x20,bool checkState=true)
 {
     if (checkState && sub_0197c20(c)==11) return;
     auto* npc=owner(c);
@@ -456,7 +457,8 @@ void Unk_CoverController::vf_b8()
     at<float>(this,0x3b0)=0;
     sub_019ceb0(this);
 }
-static void seekCover(void* c,int off,U32 id,float phase)
+// Q14: Inline this helper to match its callers.
+static inline void seekCover(void* c,int off,U32 id,float phase)
 {
     owner(c);
     if (!running(c,off)) return;
@@ -1479,7 +1481,8 @@ void sub_019aa00(void* c,const void* source,Unk_ActionPack* pack,Unk_CoverQuery*
 }
 
 static bool pairedCover(Unk_ActionPack* pack) { return (at<U8>(pack,0xb4)&0x12)==2; }
-static bool partnerFrame(Unk_NavCharacter* npc,Unk_ActionPack* pack,BoundFrame& frame,Process*& partner,U32& overlay)
+// Q14: Inline this helper to match its callers.
+static inline bool partnerFrame(Unk_NavCharacter* npc,Unk_ActionPack* pack,BoundFrame& frame,Process*& partner,U32& overlay)
 {
     overlay=sub_0199450((Process*)npc,pack,&partner);
     if (!overlay || !partner || !sub_0bebb00(at<const void*>(partner,0x38),0xa5a63e9b)) return false;

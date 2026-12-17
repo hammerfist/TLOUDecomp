@@ -2056,7 +2056,8 @@ bool PlayerBase::vf_9b8(I32 slot)
 // @func 0x0046dd40
 I32 PlayerBase::sub_046dd40(U32 slot) const
 {
-    return ArmorOfSlot(slot);
+    // Q14: Match the branch order at the return.
+    return slot == 1 ? 0 : (slot == 0 ? 1 : -1);
 }
 
 // Removes the armor of look slot 0 / 1.  m_pArmor is not tested.
@@ -2389,7 +2390,9 @@ Character* sub_046ef40(Process* p)
 {
     if (!p)
         return NULL;
-    return Unk_TypeRecordIsA(p->field_38, g_15dfea8) ? (Character*)p : NULL;
+    // Q14: Spell out the type check to match the return sequence.
+    if (Unk_TypeRecordIsA(p->field_38, g_15dfea8)) return (Character*)p;
+    return NULL;
 }
 
 // @func 0x0046ef80
@@ -2397,7 +2400,9 @@ const PlayerBase* sub_046ef80(const Process* p)
 {
     if (!p)
         return NULL;
-    return Unk_TypeRecordIsA(p->field_38, g_15dfea8) ? (const PlayerBase*)p : NULL;
+    // Q14: Spell out the type check to match the return sequence.
+    if (Unk_TypeRecordIsA(p->field_38, g_15dfea8)) return (const PlayerBase*)p;
+    return NULL;
 }
 
 // Static initialiser of the TU: four words (0x15dfd60..0x15dfd6c), the mesh id 0x15dfd70, the empty swap

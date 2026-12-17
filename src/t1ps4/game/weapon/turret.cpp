@@ -189,10 +189,11 @@ void Turret::vf_7a0(const Unk_Vec4* pos,const Unk_Vec4* vel,bool flag)
 // @func 0x006b0b30
 void Turret::vf_7a8(float pitch,float yaw)
 {
-    if (field_9f8&4) {
-        field_9f8&=~0x10;
-        m_desiredPitch=pitch;
-        m_desiredYaw=yaw;
+    auto& flags = *reinterpret_cast<U8*>(&field_9f8);
+    if (flags & 4) {
+        m_desiredPitch = pitch;
+        m_desiredYaw = yaw;
+        flags &= ~0x10;
     }
 }
 

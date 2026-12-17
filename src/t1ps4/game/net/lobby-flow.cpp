@@ -147,7 +147,8 @@ void sub_03bed90()
 {
     at<I32>(g_15dee08,0x4a8)=2;
     if (sub_09a0b70(&g_151c030)) {
-        I32 mode=2;
+        // Q14: The mode argument is aligned on the stack.
+        alignas(8) I32 mode=2;
         sub_037c130(0x110,&mode,4);
     }
     lobbyPage();
@@ -418,7 +419,8 @@ void sub_03be190(U32 game,U32 choice)
     at<I32>(g_151f734,0xc0)=index==-1?0:index;
     at<I32>(g_15dee08,0x4a8)=2;
     if (sub_09a0b70(&g_151c030)) {
-        I32 mode=2;
+        // Q14: The mode argument is aligned on the stack.
+        alignas(8) I32 mode=2;
         sub_037c130(0x110,&mode,4);
     }
 }

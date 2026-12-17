@@ -69,7 +69,8 @@ ND_TU_STATIC_HELPERS(sub_09f0be0, sub_09f0ca0)
 // @func 0x009f0dc0
 void Unk_AnimStateInstanceTrack::Allocate(uint32_t maxInstances, const Unk_AnimTrackInit* pInit)
 {
-    m_ppInstanceList = (Unk_AnimStateInstance**)sub_0c810b0(((uint64_t)maxInstances * 8 + 31) & ~(uint64_t)31, 16);
+    const uint64_t slots = (uint64_t(maxInstances) + 3) & ~uint64_t(3);
+    m_ppInstanceList = (Unk_AnimStateInstance**)sub_0c810b0(slots * sizeof(*m_ppInstanceList), 16);
     RECON_ASSERT(m_ppInstanceList, "m_ppInstanceList", ANIM_STATE_INSTANCE_TRACK_FILE, "Allocate", 0x17);
     m_capacity = maxInstances;
     if (pInit) {

@@ -1671,7 +1671,7 @@ const char* Unk_JmStreamParser::vf_30(const char*, Unk_JmParser* parser)
     } else {
         if (!m_350)
             return "Shouldn't happen";
-        m_468.m_20 = (int64_t)*m_350 * m_330.m_02;
+        m_468.m_20 = m_330.m_02 * (int64_t)*m_350;
     }
     return NULL;
 }

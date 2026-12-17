@@ -202,7 +202,9 @@ NdAttachableObject* sub_07d3a90(Process* p)
 {
     if (p == NULL)
         return NULL;
-    return Unk_TypeRecordIsA(p->field_38, &g_1645f30) ? (NdAttachableObject*)p : NULL;
+    // Q14: Spell out the type check to match the return sequence.
+    if (Unk_TypeRecordIsA(p->field_38, &g_1645f30)) return (NdAttachableObject*)p;
+    return NULL;
 }
 
 // @func 0x007d3ad0
@@ -210,7 +212,9 @@ const NdAttachableObject* sub_07d3ad0(const Process* p)
 {
     if (p == NULL)
         return NULL;
-    return Unk_TypeRecordIsA(p->field_38, &g_1645f30) ? (const NdAttachableObject*)p : NULL;
+    // Q14: Spell out the type check to match the return sequence.
+    if (Unk_TypeRecordIsA(p->field_38, &g_1645f30)) return (const NdAttachableObject*)p;
+    return NULL;
 }
 
 // @func 0x007d3bd0

@@ -231,9 +231,13 @@ static inline Level* PoolAt(const Unk_LevelMgr* p, I32 i) { return (Level*)((U8*
 
 static inline Level* FindIn(const ListArray<Level*>& list, StringId32 id)
 {
-    for (U32 i = 0; i < list.m_size; ++i)
-        if (list.m_pData[i]->m_nameId == id)
-            return list.m_pData[i];
+    // Q14: Use this loop form to match the index and address calculation.
+    if (!list.m_size) return NULL;
+    auto first = list.m_pData;
+    auto last = first + list.m_size;
+    for (; first != last; ++first)
+        if ((*first)->m_nameId == id)
+            return *first;
     return NULL;
 }
 

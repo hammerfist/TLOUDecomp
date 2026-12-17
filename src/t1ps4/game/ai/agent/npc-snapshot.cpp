@@ -405,7 +405,10 @@ const NpcSnapshot* sub_00c6a40(const ProcessSnapshot* p)
 {
     if (p == NULL)
         return NULL;
-    return Unk_TypeRecordIsA(p->m_pTypeRecord, &g_156ffc0) ? (const NpcSnapshot*)p : NULL;
+    // Q14: Spell out the type check to match the return sequence.
+    if (Unk_TypeRecordIsA(p->m_pTypeRecord, &g_156ffc0))
+        return (const NpcSnapshot*)p;
+    return NULL;
 }
 
 // @func 0x000c6a80 sym=_ZN11NpcSnapshotC2EP7Processj

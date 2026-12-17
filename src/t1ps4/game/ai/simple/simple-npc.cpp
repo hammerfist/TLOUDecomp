@@ -48,14 +48,18 @@ bool sub_00ed3d0(Process* proc){return sub_0a802a0(proc,&g_15757f0);}
 // @func 0x000ed3e0
 Character* sub_00ed3e0(Process* proc)
 {
-    if(!proc)return nullptr;
-    auto id=at<U32>(g_1575760,0x14);
-    auto bits=at<void*>(proc,0x38);
-    return at<U64>(bits,0x20+8*(id>>6))&(1ull<<(id&63))?(Character*)proc:nullptr;
+    // Q14: Spell out the type check to match the return sequence.
+    if (!proc || !Unk_TypeRecordIsA(proc->field_38, g_1575760)) return nullptr;
+    return (Character*)proc;
 }
 
 // @func 0x000ed420
-Character* sub_00ed420(Process* proc){return sub_00ed3e0(proc);}
+// Q14: Spell out the type check to match the return sequence.
+Character* sub_00ed420(Process* proc)
+{
+    if (!proc || !Unk_TypeRecordIsA(proc->field_38, g_1575760)) return nullptr;
+    return (Character*)proc;
+}
 static void unregister115(Character* n)
 {
     auto& index=at<U32>(n,0x3bc);

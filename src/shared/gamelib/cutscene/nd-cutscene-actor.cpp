@@ -127,7 +127,10 @@ NdCutsceneActor* sub_0759c30(Process* p)
 {
     if (p == NULL)
         return NULL;
-    return Unk_TypeRecordIsA(p->field_38, &g_163a648) ? (NdCutsceneActor*)p : NULL;
+    // Q14: Spell out the type check to match the return sequence.
+    if (Unk_TypeRecordIsA(p->field_38, &g_163a648))
+        return (NdCutsceneActor*)p;
+    return NULL;
 }
 
 // @func 0x00759c70
@@ -136,7 +139,10 @@ const NdCutsceneActor* sub_0759c70(const Process* p)
 {
     if (p == NULL)
         return NULL;
-    return Unk_TypeRecordIsA(p->field_38, &g_163a648) ? (const NdCutsceneActor*)p : NULL;
+    // Q14: Spell out the type check to match the return sequence.
+    if (Unk_TypeRecordIsA(p->field_38, &g_163a648))
+        return (const NdCutsceneActor*)p;
+    return NULL;
 }
 
 // @func 0x00759cb0

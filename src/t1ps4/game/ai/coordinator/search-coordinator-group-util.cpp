@@ -117,7 +117,9 @@ Character* sub_01e3d40(Pair238* p,Character* n){
 Character* sub_01e3eb0(Pair238* p,Character* n){
     auto a=read238(p->leader),b=read238(p->member);
     if(a==n&&b&&!slot<bool>(b,0x6c0))return b;
-    return b==n&&a&&!slot<bool>(a,0x6c0)?a:nullptr;
+    // Q14: Match the branch order at the return.
+    if (b==n&&a&&!slot<bool>(a,0x6c0)) return a;
+    return nullptr;
 }
 
 
@@ -125,7 +127,9 @@ Character* sub_01e3eb0(Pair238* p,Character* n){
 Character* sub_01e3fe0(Pair238* p,Character* n){
     auto a=read238(p->leader),b=read238(p->member);
     if(a==n&&b&&sub_00a4b70(b))return b;
-    return b==n&&a&&sub_00a4b70(a)?a:nullptr;
+    // Q14: Match the branch order at the return.
+    if (b==n&&a&&sub_00a4b70(a)) return a;
+    return nullptr;
 }
 
 
@@ -197,7 +201,8 @@ void sub_01e49c0(Pair238* p,I32 a,I32 b,Unk_AiFrame frame){
 
 
 // @func 0x001e49e0
-void sub_01e49e0(Pair238* p,bool flag){p->flags=(p->flags&~16)|(flag<<4);}
+// Q14: Order the bit operations to match register allocation.
+void sub_01e49e0(Pair238* p,bool flag){p->flags = (flag << 4) | (p->flags & 0xef);}
 
 // @func 0x001e49f0
 void sub_01e49f0(Pair238* p){
@@ -2925,7 +2930,9 @@ Unk_SearchRegion* sub_01ec590(Group* g,U32 id){return sub_01f5320(g,id);}
 
 // @func 0x001ed710
 bool sub_01ed710(Group* g){
-    return at<I32>(g,0x51a0)>0&&tick()-at<I32>(g,0x51a0)<9000;
+    // Q14: Match the branch order at the return.
+    if (at<I32>(g,0x51a0)>0&&tick()-at<I32>(g,0x51a0)<9000) return true;
+    return false;
 }
 
 

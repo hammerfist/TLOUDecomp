@@ -219,8 +219,9 @@ static inline void* T1351_Allocator(uint32_t off)
 // 0x40 bytes: the matrix (allocator +0x60).
 void* sub_0ba4cf0(Unk_GfxContext* pCtx, const Unk_Mat44* pMat)
 {
-    void* pAlloc = T1351_Allocator(0x60);
+    // Q14: Declare the zeroed local first to match register allocation.
     void* pGpu = NULL;
+    void* pAlloc = T1351_Allocator(0x60);
     float* p = (float*)sub_0b436b0(&pAlloc, 0x40, &pGpu);
     const float* pSrc = (const float*)pMat;
     for (int i = 0; i < 4; ++i)
@@ -233,8 +234,9 @@ void* sub_0ba4cf0(Unk_GfxContext* pCtx, const Unk_Mat44* pMat)
 // One vector (allocator +0x70).
 void* sub_0ba4d80(Unk_GfxContext* pCtx, const Unk_Vec4f* pData)
 {
-    void* pAlloc = T1351_Allocator(0x70);
+    // Q14: Declare the zeroed local first to match register allocation.
     void* pGpu = NULL;
+    void* pAlloc = T1351_Allocator(0x70);
     Unk_Vec4f* p = (Unk_Vec4f*)sub_0b436b0(&pAlloc, 0x10, &pGpu);
     UnkR_Store(*p, UnkR_Load(*pData));
     sub_0b437d0(&pAlloc, pCtx, p, 0x10);
@@ -264,8 +266,9 @@ void* sub_0ba4df0(Unk_GfxContext* pCtx, float width, float height)
 // One vector (allocator +0x80).
 void* sub_0ba4eb0(Unk_GfxContext* pCtx, const Unk_Vec4f* pData)
 {
-    void* pAlloc = T1351_Allocator(0x80);
+    // Q14: Declare the zeroed local first to match register allocation.
     void* pGpu = NULL;
+    void* pAlloc = T1351_Allocator(0x80);
     Unk_Vec4f* p = (Unk_Vec4f*)sub_0b436b0(&pAlloc, 0x10, &pGpu);
     UnkR_Store(*p, UnkR_Load(*pData));
     sub_0b437d0(&pAlloc, pCtx, p, 0x10);
@@ -285,8 +288,9 @@ struct Unk_Tu1351PackedVecs
 void* sub_0ba4f20(Unk_GfxContext* pCtx, const void* pRec, float f)
 {
     const Unk_Tu1351PackedVecs* pSrc = (const Unk_Tu1351PackedVecs*)pRec;
-    void* pAlloc = T1351_Allocator(0x88);
+    // Q14: Declare the zeroed local first to match register allocation.
     void* pGpu = NULL;
+    void* pAlloc = T1351_Allocator(0x88);
     Unk_Vec4f* p = (Unk_Vec4f*)sub_0b436b0(&pAlloc, 0x90, &pGpu);
     const __m128 vf = _mm_set1_ps(f);
     const float scale = pSrc->m_scale;
@@ -307,8 +311,9 @@ void* sub_0ba5000(Unk_GfxContext* pCtx, const void* pSrcData, float unused)
 {
     (void)unused;
     const Unk_Vec4f* pSrc = (const Unk_Vec4f*)pSrcData;
-    void* pAlloc = T1351_Allocator(0x88);
+    // Q14: Declare the zeroed local first to match register allocation.
     void* pGpu = NULL;
+    void* pAlloc = T1351_Allocator(0x88);
     Unk_Vec4f* p = (Unk_Vec4f*)sub_0b436b0(&pAlloc, 0x90, &pGpu);
     for (int i = 0; i < 9; ++i)
         UnkR_Store(p[i], UnkR_Load(pSrc[i]));

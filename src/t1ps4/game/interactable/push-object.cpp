@@ -44,7 +44,8 @@ PushObject* sub_02da010(Process* p)
 {
     if (!p)
         return NULL;
-    return Unk_TypeRecordIsA(p->field_38, &g_158bae8) ? (PushObject*)p : NULL;
+    if (Unk_TypeRecordIsA(p->field_38, &g_158bae8)) return (PushObject*)p; // Q14: Return the downcast directly on success.
+    return NULL;
 }
 
 // @func 0x002da050
@@ -52,7 +53,8 @@ const PushObject* sub_02da050(const Process* p)
 {
     if (!p)
         return NULL;
-    return Unk_TypeRecordIsA(p->field_38, &g_158bae8) ? (const PushObject*)p : NULL;
+    if (Unk_TypeRecordIsA(p->field_38, &g_158bae8)) return (const PushObject*)p; // Q14: Return the downcast directly on success.
+    return NULL;
 }
 
 // @func 0x002da720
@@ -431,7 +433,7 @@ void* PushObject::sub_02dcdc0()
     if (!(at<U8>(this,0x145)&0x20)) return nullptr;
     auto* list=ptr(this,0x278);
     if (!list) return nullptr;
-    for (int i=0;i<64;i++) {
+    for (U32 i=0;i<64;i++) { // Q14: Match index extension for this fixed-size array.
         auto* p=resolve(list,0x18+16*i);
         if (p && Unk_TypeRecordIsA(p->field_38,(Unk_TypeRecord*)g_156feb0)) return p;
     }
@@ -573,7 +575,9 @@ I32 Unk_PushInteractControl::vf_08(const void* obj,Unk_ProcessHandleRec* rec,U32
     if (self->m_flags&2) return 0;
     auto* def=self->sub_02da720();
     auto* list=def ? ptr(def,0xc0) : nullptr;
-    return list && at<I32>(list)>0 && self->sub_02df530(user) ? -1 : 1;
+    // Q14: Match the branch order at the return.
+    if (list && at<I32>(list)>0 && self->sub_02df530(user)) return -1;
+    return 1;
 }
 
 // @func 0x002dfa20

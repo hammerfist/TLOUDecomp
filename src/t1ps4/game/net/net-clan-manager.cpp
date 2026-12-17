@@ -49,7 +49,9 @@ void sub_0394ce0(void* mgr)
     at<U8>(mgr,0x128) = 0;
     at<I32>(mgr,0x3b0) = 0;
     at<U8>(mgr,0x34c) = 0;
-    __builtin_memset((U8*)mgr+0x2b4,0,3);
+    at<U8>(mgr,0x2b4) = 0;
+    at<U8>(mgr,0x2b5) = 0;
+    at<U8>(mgr,0x2b6) = 0;
     at<I32>(mgr,0x3b4) = 0;
     __builtin_memset((U8*)mgr+4,0,0x3c);
 }
@@ -120,7 +122,9 @@ void sub_0394d90(void* mgr,I32 useFriends)
     sub_03a5e30(g_15c1f80);
     at<I32>(mgr,0x124) = 0;
     at<I32>(mgr,0x11c) = 0;
-    __builtin_memset((U8*)mgr+0x2b4,0,3);
+    at<U8>(mgr,0x2b4) = 0;
+    at<U8>(mgr,0x2b5) = 0;
+    at<U8>(mgr,0x2b6) = 0;
 }
 
 // @func 0x00395170

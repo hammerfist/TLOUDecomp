@@ -109,14 +109,18 @@ __attribute__((used)) static void* NdGameObject_TypeFactory(void* a, void* b)
 // Checked downcast to NdGameObject (type record g_1646278).
 NdGameObject* sub_07dbfd0(Process* p)
 {
-    return AsGameObject(p);
+    // Q14: Spell out the type check to match the return sequence.
+    if (!p || !Unk_TypeRecordIsA(p->field_38, g_1646278)) return nullptr;
+    return (NdGameObject*)p;
 }
 
 // @func 0x007dc010
 // Same body as 0x7dbfd0 (INFERRED: the const overload).
 const NdGameObject* sub_07dc010(const Process* p)
 {
-    return AsGameObject(const_cast<Process*>(p));
+    // Q14: Spell out the type check to match the return sequence.
+    if (!p || !Unk_TypeRecordIsA(p->field_38, g_1646278)) return nullptr;
+    return (const NdGameObject*)p;
 }
 
 // ===========================================================================
@@ -355,14 +359,18 @@ void* sub_07dc960()
 // Checked downcast to NdGameObjectSnapshot.
 NdGameObjectSnapshot* sub_07dc970(ProcessSnapshot* p)
 {
-    return AsGameObjectSnapshot(p);
+    // Q14: Spell out the type check to match the return sequence.
+    if (!p || !Unk_TypeRecordIsA(p->m_pTypeRecord, g_1646308)) return nullptr;
+    return (NdGameObjectSnapshot*)p;
 }
 
 // @func 0x007dc9b0
 // Same body (INFERRED: const overload).
 const NdGameObjectSnapshot* sub_07dc9b0(const ProcessSnapshot* p)
 {
-    return AsGameObjectSnapshot(const_cast<ProcessSnapshot*>(p));
+    // Q14: Spell out the type check to match the return sequence.
+    if (!p || !Unk_TypeRecordIsA(p->m_pTypeRecord, g_1646308)) return nullptr;
+    return (const NdGameObjectSnapshot*)p;
 }
 
 // @func 0x007dc9f0
@@ -2737,7 +2745,8 @@ void sub_07e94c0(U8* pAnim)
 {
     sub_09ff2d0(g_172ad80, pAnim, 0);
     U64 size = (U64)*(U16*)(*(U8**)(pAnim + 0x28) + 0xc) * 0x30;
-    U32 align = 0x31;
+    // Q14: Align the local to match its stack slot.
+    alignas(16) U32 align = 0x31;
     void* p = sub_0c812c0(size, &align, 0x10);
     memcpy(p, *(void**)(pAnim + 0x108), size);
     *(void**)(pAnim + 0x110) = *(void**)(pAnim + 0x108);

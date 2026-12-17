@@ -946,7 +946,8 @@ static Unk_ScriptValue sub_07c73c0(int argc, Unk_ScriptValue* argv, const void* 
     if (pSpline) {
         sub_0776450(&g_1642b90, 1, "spline-activate '%s' -> %s", sub_0784d80(pSpline), active ? "#t" : "#f");
         r = 1;
-        pSpline->m_flags = ((pSpline->m_flags & ~4) | (active << 2)) ^ 4;
+        // Q14: Order the bit operations to match register allocation.
+        pSpline->m_flags = ((active << 2) | (pSpline->m_flags & ~4)) ^ 4;
     }
     return Unk_SV(r);
 }

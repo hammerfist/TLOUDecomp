@@ -4027,8 +4027,8 @@ void sub_06367c0(void* a0, void* pBatch, const Hinv_BuffInfo* pInfo, float alpha
 Unk_Vec4f sub_0636790(const Unk_Vec4f* pA, const Unk_Vec4f* pB, float t)
 {
     Unk_Vec4f r;
-    r.m[0] = pB->m[0] + t * (pA->m[0] - pB->m[0]);
-    r.m[1] = pB->m[1] + t * (pA->m[1] - pB->m[1]);
+    r.m[0] = t * (pA->m[0] - pB->m[0]) + pB->m[0]; // Q14: Keep the product on the left in both lanes.
+    r.m[1] = t * (pA->m[1] - pB->m[1]) + pB->m[1];
     r.m[2] = t * pA->m[2];
     r.m[3] = t * pA->m[3];
     return r;

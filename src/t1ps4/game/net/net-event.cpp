@@ -1603,7 +1603,8 @@ void NetEventLoadLevel::vf_10(Unk_BitStream* bs)
     bs->sub_0bffb70(&field<U32>(0x38));
     bs->sub_0bffb70(&field<U32>(0x3c));
     bs->sub_0bff9e0(&field<I32>(0x40));
-    for (I32 i = 0; i < field<I32>(0x40); ++i) {
+    // Q14: Use this loop form to match the index and address calculation.
+    for (ptrdiff_t i = 0; i < field<I32>(0x40); ++i) {
         bs->sub_0bff9e0(&field<I32>(0x44 + i * 4));
     }
 }
@@ -1625,7 +1626,8 @@ void NetEventLoadLevel::vf_18(Unk_BitStream* bs)
     bs->sub_0bff910((const I32*)&field<U32>(0x38));
     bs->sub_0bff910((const I32*)&field<U32>(0x3c));
     bs->sub_0bfedb0(field<I32>(0x40));
-    for (I32 i = 0; i < field<I32>(0x40); ++i) {
+    // Q14: Use this loop form to match the index and address calculation.
+    for (ptrdiff_t i = 0; i < field<I32>(0x40); ++i) {
         bs->sub_0bfedb0(field<I32>(0x44 + i * 4));
     }
 }
@@ -3022,7 +3024,8 @@ void NetEventNetSetMulti::vf_10(Unk_BitStream* bs)
 void NetEventNetSetMulti::vf_18(Unk_BitStream* bs)
 {
     bs->sub_0bfedb0(field<I32>(0x14));
-    for (I32 i = 0; i < field<I32>(0x14); ++i) {
+    // Q14: Use this loop form to match the index and address calculation.
+    for (ptrdiff_t i = 0; i < field<I32>(0x14); ++i) {
         bs->sub_0bfe770(field<U8>(0x18 + i));
         bs->sub_0c00d40(field<U32>(0x68 + i * 4));
         bs->sub_0bfeb40(field<U32>(0xa8 + i * 4));

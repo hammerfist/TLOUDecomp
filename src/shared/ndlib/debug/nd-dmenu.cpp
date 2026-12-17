@@ -760,7 +760,10 @@ void sub_0a2ac90(Ramp1158<int>* r) { r->start=0; r->step=0; }
 
 // @func 0x00a2aca0
 void sub_0a2aca0(Ramp1158<int>* r,int step,int base,const int* frame) {
-    *r={step,base,*frame};
+    // Q14: Store the ramp fields in the original order.
+    r->step = step;
+    r->base = base;
+    r->start = *frame;
 }
 
 // @func 0x00a2acb0
@@ -776,7 +779,10 @@ void sub_0a2ad10(Ramp1158<float>* r) { r->start=0; r->step=0.f; }
 
 // @func 0x00a2ad20
 void sub_0a2ad20(Ramp1158<float>* r,float step,float base,const int* frame) {
-    *r={step,base,*frame};
+    // Q14: Store the ramp fields in the original order.
+    r->step = step;
+    r->base = base;
+    r->start = *frame;
 }
 
 // @func 0x00a2ad30

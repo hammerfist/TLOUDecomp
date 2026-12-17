@@ -1567,7 +1567,9 @@ RenderSettingProcess* sub_0be0000(Process* p)
 {
     if (p == NULL)
         return NULL;
-    return Unk_TypeRecordIsA(p->field_38, &g_1a891d0) ? (RenderSettingProcess*)p : NULL;
+    // Q14: Spell out the type check to match the return sequence.
+    if (Unk_TypeRecordIsA(p->field_38, &g_1a891d0)) return (RenderSettingProcess*)p;
+    return NULL;
 }
 
 // @func 0x00be0040
@@ -1576,7 +1578,9 @@ const RenderSettingProcess* sub_0be0040(const Process* p)
 {
     if (p == NULL)
         return NULL;
-    return Unk_TypeRecordIsA(p->field_38, &g_1a891d0) ? (const RenderSettingProcess*)p : NULL;
+    // Q14: Spell out the type check to match the return sequence.
+    if (Unk_TypeRecordIsA(p->field_38, &g_1a891d0)) return (const RenderSettingProcess*)p;
+    return NULL;
 }
 
 // @func 0x00be0080

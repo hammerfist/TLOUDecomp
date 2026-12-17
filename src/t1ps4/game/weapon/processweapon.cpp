@@ -1237,8 +1237,8 @@ void ProcessWeapon::vf_348()
         return;
     const Locator magazine = sub_067f370(true);
     const I32 joint = m_magazineJoint;
-    const Locator own = m_boundFrame.GetLocatorWs();
     Unk_AnimJointSqt sqt;
+    const Locator own = m_boundFrame.GetLocatorWs();
     sub_09dd2d0(pJoints, &sqt, joint, &magazine, &own);
     sub_09f7160(pJoints, m_magazineJoint, (const Unk_AnimJointXform*)&sqt);
     pAnimControl->m_pAnimData->SetStateA(1, 2);
@@ -1502,7 +1502,8 @@ void ProcessWeapon::vf_670() { sub_0a802a0(this,&g_160e718); }
 I32 sub_06850c0(const Unk_AmmoDropList* list) {
     ScopedTempAllocator temp("",0,"");
     auto weights=new float[list->m_count];
-    for (int i=0;i<list->m_count;++i) weights[i]=list->m_pEntries[i].m_weight;
+    // Q14: Use this loop form to match the index and address calculation.
+    for (U32 i=0;i < U32(list->m_count);++i) weights[i]=list->m_pEntries[i].m_weight;
     return list->m_pEntries[sub_0104b50(0,list->m_count-1,weights,-1)].m_count;
 }
 

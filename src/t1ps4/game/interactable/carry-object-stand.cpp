@@ -118,13 +118,17 @@ static inline CarryObjectStand* Unk_ToCarryObjectStand(const void* p)
 // @func 0x002eec50
 CarryObjectStand* sub_02eec50(Process* p)
 {
-    return Unk_ToCarryObjectStand(p);
+    // Q14: Spell out the type check to match the return sequence.
+    if (!p || !Unk_TypeRecordIsA(p->field_38, &g_158be18)) return nullptr;
+    return (CarryObjectStand*)p;
 }
 
 // @func 0x002eec90
 const CarryObjectStand* sub_02eec90(const Process* p)
 {
-    return Unk_ToCarryObjectStand(p);
+    // Q14: Spell out the type check to match the return sequence.
+    if (!p || !Unk_TypeRecordIsA(p->field_38, &g_158be18)) return nullptr;
+    return (const CarryObjectStand*)p;
 }
 
 // @func 0x002eecd0

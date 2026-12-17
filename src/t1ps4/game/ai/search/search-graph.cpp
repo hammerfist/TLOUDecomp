@@ -29,8 +29,10 @@ int sub_0238a40(Poly* a,Poly* b)
 // @func 0x00238bd0
 void sub_0238bd0(Poly** list,I32 count)
 {
-    for(int i=1;i<count;++i)
-        RECON_ASSERT(sub_0238a40(list[i-1],list[i])<0,"CompareNavPolys(polyI0, polyI1) < 0",
+    // Q14: Use this loop form to match the index and address calculation.
+    if (count < 2) return;
+    for (int i = 0; i < count - 1; ++i)
+        RECON_ASSERT(sub_0238a40(list[i],list[i+1])<0,"CompareNavPolys(polyI0, polyI1) < 0",
                      SEARCH_GRAPH_FILE,"ValidateBinaryNavPolyArray",0x12f);
 }
 

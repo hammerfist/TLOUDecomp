@@ -15,8 +15,11 @@ template<class R,class... A> R slot(void* p,size_t offset,A... args)
 inline Ctrl* ctrl(Process* p) { return at<Ctrl*>(p,0x11a8); }
 inline void save(Unk_ProcessHandle& h,Process* p)
 {
-    at<void*>(&h,0) = p ? p->m_pHandle : NULL;
-    at<U32>(&h,8) = p ? p->field_8c : 0;
+    // Q14: Select the handle before the ID to match the load order.
+    auto* rec = p ? p->m_pHandle : nullptr;
+    auto id = p ? p->field_8c : 0;
+    at<void*>(&h,0) = rec;
+    at<U32>(&h,8) = id;
 }
 inline Process* resolve(Unk_ProcessHandle& h)
 {
@@ -73,11 +76,29 @@ void Unk_PushCtrl::vf_18(intptr_t delta,uintptr_t lo,uintptr_t hi)
 }
 
 // @func 0x004c4490
-Unk_MoveAction* sub_04c4490(Ctrl* c) { return action490(c,0); }
+// Q14: Match the branch order at the return.
+Unk_MoveAction* sub_04c4490(Ctrl* c)
+{
+    auto* a = c->sub_07f4f20(0,false);
+    if (!a || a->m_id != 0) return nullptr;
+    return a;
+}
 // @func 0x004c44b0
-Unk_MoveAction* Unk_PushCtrl::vf_b0() { return action490(this,1); }
+// Q14: Match the branch order at the return.
+Unk_MoveAction* Unk_PushCtrl::vf_b0()
+{
+    auto* a = this->sub_07f4f20(0,false);
+    if (a && a->m_id == 1) return a;
+    return nullptr;
+}
 // @func 0x004c44d0
-Unk_MoveAction* Unk_PushCtrl::vf_b8() { return action490(this,2); }
+// Q14: Match the branch order at the return.
+Unk_MoveAction* Unk_PushCtrl::vf_b8()
+{
+    auto* a = this->sub_07f4f20(0,false);
+    if (a && a->m_id == 2) return a;
+    return nullptr;
+}
 // @func 0x004c44f0
 void Unk_PushCtrl::vf_30(Process* p) { save(object,p); }
 

@@ -1331,13 +1331,19 @@ Unk_MenuRect* sub_03145d0(Unk_MenuRect* out)
 // @func 0x003145e0
 bool sub_03145e0(const void* host)
 {
-    return at<int>(host, 8) != 0 && at<int>(host, 0xc) == 1;
+    // Q14: Read both fields together for a single load.
+    uint64_t state;
+    __builtin_memcpy(&state, (const char*)host + 8, sizeof(state));
+    return ((state >> 32) == 1) & (uint32_t(state) != 0);
 }
 
 // @func 0x00314600
 bool sub_0314600(const void* host)
 {
-    return at<int>(host, 8) != 0 && at<int>(host, 0xc) == 0;
+    // Q14: Read both fields together for a single load.
+    uint64_t state;
+    __builtin_memcpy(&state, (const char*)host + 8, sizeof(state));
+    return ((state >> 32) == 0) & (uint32_t(state) != 0);
 }
 
 // @func 0x00314620

@@ -344,7 +344,9 @@ static inline bool HasRows(const Control* c)
 // @func 0x003370e0
 bool Unk_14ad610::vf_58()
 {
-    return HasRows(this);
+    // Q14: Preserve the separate success and failure exits.
+    if (HasRows(this)) return true;
+    return false;
 }
 
 // @func 0x003371e0

@@ -352,7 +352,9 @@ DynamicIdGroup* sub_07b30d0(Process* p)
 {
     if (p == NULL)
         return NULL;
-    return Unk_TypeRecordIsA(p->field_38, &g_1644d98) ? (DynamicIdGroup*)p : NULL;
+    // Q14: Spell out the type check to match the return sequence.
+    if (Unk_TypeRecordIsA(p->field_38, &g_1644d98)) return (DynamicIdGroup*)p;
+    return NULL;
 }
 
 // @func 0x007b3110 sym=_Z11sub_07b3110PK7Process
@@ -361,7 +363,9 @@ const DynamicIdGroup* sub_07b3110(const Process* p)
 {
     if (p == NULL)
         return NULL;
-    return Unk_TypeRecordIsA(p->field_38, &g_1644d98) ? (const DynamicIdGroup*)p : NULL;
+    // Q14: Spell out the type check to match the return sequence.
+    if (Unk_TypeRecordIsA(p->field_38, &g_1644d98)) return (const DynamicIdGroup*)p;
+    return NULL;
 }
 
 // @func 0x007b3150 sym=_ZN14DynamicIdGroupC2Ev
@@ -934,7 +938,7 @@ static Unk_ScriptValue sub_07b4eb0(int argc, Unk_ScriptValue* argv, const void* 
 static Unk_ScriptValue sub_07b5050(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
-    StringId32 id;
+    alignas(8) StringId32 id;  // Q14: The ID occupies an eight-byte-aligned stack slot.
     Unk_IdGroupRef g(&it, &id);
     const I32 index = it.sub_08119f0(-1, g_1520714);
     U64 r = 0;
@@ -1053,7 +1057,7 @@ static Unk_ScriptValue sub_07b5b60(int argc, Unk_ScriptValue* argv, const void* 
 static Unk_ScriptValue sub_07b5cd0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 3);
-    StringId32 id;
+    alignas(8) StringId32 id;  // Q14: The ID occupies an eight-byte-aligned stack slot.
     Unk_IdGroupRef g(&it, &id);
     const StringId32 sym = it.NextStringId(g_1520710, g_1520714);
     const I32 index = it.sub_08119f0(0, g_1520714);
@@ -1068,7 +1072,7 @@ static Unk_ScriptValue sub_07b5cd0(int argc, Unk_ScriptValue* argv, const void* 
 static Unk_ScriptValue sub_07b5d80(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 3);
-    StringId32 id;
+    alignas(8) StringId32 id;  // Q14: The ID occupies an eight-byte-aligned stack slot.
     Unk_IdGroupRef g(&it, &id);
     const U64 v = it.sub_0811a50(0, g_1520714);
     const I32 index = it.sub_08119f0(0, g_1520714);
@@ -1083,7 +1087,7 @@ static Unk_ScriptValue sub_07b5d80(int argc, Unk_ScriptValue* argv, const void* 
 static Unk_ScriptValue sub_07b5e30(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
-    StringId32 id;
+    alignas(8) StringId32 id;  // Q14: The ID occupies an eight-byte-aligned stack slot.
     Unk_IdGroupRef g(&it, &id);
     const StringId32 sym = it.NextStringId(g_1520710, g_1520714);
     bool r = false;
@@ -1097,7 +1101,7 @@ static Unk_ScriptValue sub_07b5e30(int argc, Unk_ScriptValue* argv, const void* 
 static Unk_ScriptValue sub_07b5ec0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
-    StringId32 id;
+    alignas(8) StringId32 id;  // Q14: The ID occupies an eight-byte-aligned stack slot.
     Unk_IdGroupRef g(&it, &id);
     const U64 v = it.sub_0811a50(0, g_1520714);
     bool r = false;
@@ -1111,7 +1115,7 @@ static Unk_ScriptValue sub_07b5ec0(int argc, Unk_ScriptValue* argv, const void* 
 static Unk_ScriptValue sub_07b5f50(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
-    StringId32 id;
+    alignas(8) StringId32 id;  // Q14: The ID occupies an eight-byte-aligned stack slot.
     Unk_IdGroupRef g(&it, &id);
     const U32 index = it.sub_0811a10(0xffffffff, g_1520714);
     bool r = false;
@@ -1194,7 +1198,7 @@ static Unk_ScriptValue sub_07b6380(int argc, Unk_ScriptValue* argv, const void* 
 static Unk_ScriptValue sub_07b63f0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 4);   // r8d = 4 at 0x7b640b
-    StringId32 id;
+    alignas(8) StringId32 id;  // Q14: The ID occupies an eight-byte-aligned stack slot.
     Unk_IdGroupRef g(&it, &id);
     const U32 w = it.sub_0811a10(0, g_1520714);
     const U32 h = it.sub_0811a10(0, g_1520714);
@@ -1213,7 +1217,7 @@ static Unk_ScriptValue sub_07b63f0(int argc, Unk_ScriptValue* argv, const void* 
 static Unk_ScriptValue sub_07b64f0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
-    StringId32 id;
+    alignas(8) StringId32 id;  // Q14: The ID occupies an eight-byte-aligned stack slot.
     Unk_IdGroupRef g(&it, &id);
     U64 r = 0;
     if (g.IsValid()) {
@@ -1230,7 +1234,7 @@ static Unk_ScriptValue sub_07b64f0(int argc, Unk_ScriptValue* argv, const void* 
 static Unk_ScriptValue sub_07b65a0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
-    StringId32 id;
+    alignas(8) StringId32 id;  // Q14: The ID occupies an eight-byte-aligned stack slot.
     Unk_IdGroupRef g(&it, &id);
     U64 r = 0;
     if (g.IsValid()) {
@@ -1247,7 +1251,7 @@ static Unk_ScriptValue sub_07b65a0(int argc, Unk_ScriptValue* argv, const void* 
 static Unk_ScriptValue sub_07b6650(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
-    StringId32 id;
+    alignas(8) StringId32 id;  // Q14: The ID occupies an eight-byte-aligned stack slot.
     Unk_IdGroupRef g(&it, &id);
     U64 r = 0;
     if (g.IsValid()) {
@@ -1264,7 +1268,7 @@ static Unk_ScriptValue sub_07b6650(int argc, Unk_ScriptValue* argv, const void* 
 static Unk_ScriptValue sub_07b6700(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 3);   // r8d = 3 at 0x7b671d
-    StringId32 id;
+    alignas(8) StringId32 id;  // Q14: The ID occupies an eight-byte-aligned stack slot.
     Unk_IdGroupRef g(&it, &id);
     const U32 x = it.sub_0811a10(0, g_1520714);
     const U32 y = it.sub_0811a10(0, g_1520714);
@@ -1289,7 +1293,7 @@ static Unk_ScriptValue sub_07b6700(int argc, Unk_ScriptValue* argv, const void* 
 static Unk_ScriptValue sub_07b68c0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 3);   // r8d = 3 at 0x7b68dd
-    StringId32 id;
+    alignas(8) StringId32 id;  // Q14: The ID occupies an eight-byte-aligned stack slot.
     Unk_IdGroupRef g(&it, &id);
     const U32 x = it.sub_0811a10(0, g_1520714);
     const U32 y = it.sub_0811a10(0, g_1520714);

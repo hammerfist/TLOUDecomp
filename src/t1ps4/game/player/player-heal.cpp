@@ -660,7 +660,10 @@ float Unk_14b52e0::vf_d8()
         return 1.0f;
     float t = ((float)(g_156a480->field_250 - m_15c) / 300.0f) / duration;
     float r = 0.0f <= t ? t : 0.0f;
-    return !(t <= 1.0f) ? 1.0f : r;
+    // Q14: Match the branch order at the return.
+    if (!(t <= 1.0f))
+        return 1.0f;
+    return r;
 }
 
 // @func 0x004474d0

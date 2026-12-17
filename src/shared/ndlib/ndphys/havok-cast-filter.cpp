@@ -78,7 +78,10 @@ bool Unk_CastCollisionFilter::sub_0a6ba20(U32 filterInfo) const
     if (!sub_0a6ba10(filterInfo))
         return false;
     U32 group = m_params.field_10;
-    return !(group != 0 && (filterInfo >> 20) == group);
+    // Q14: Match the branch order at the return.
+    if (group != 0 && (filterInfo >> 20) == group)
+        return false;
+    return true;
 }
 
 // @func 0x00a6ba50

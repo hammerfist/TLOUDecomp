@@ -56,8 +56,11 @@ public:
 static_assert(sizeof(CameraControlAnimatedAdjusted)==0x880,"factory size");
 static_assert(__builtin_offsetof(CameraControlAnimatedAdjusted,source)==0x748,"attach source");
 static inline void setTarget(Unk_CameraHandle& h,Process* obj) {
-    h.m_pRec=obj ? obj->m_pHandle : nullptr;
-    h.m_id=obj ? obj->field_8c : 0;
+    // Q14: Select the handle before the ID to match the load order.
+    auto* rec = obj ? obj->m_pHandle : nullptr;
+    auto id = obj ? obj->field_8c : 0;
+    h.m_pRec = rec;
+    h.m_id = id;
 }
 
 // @func 0x002b7270

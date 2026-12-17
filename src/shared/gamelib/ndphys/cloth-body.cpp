@@ -406,7 +406,8 @@ Locator sub_08eedd0(Unk_ClothBody* p)
 // @func 0x008ebae0
 void sub_08ebae0(Unk_ClothBody* p)
 {
-    CB<U64>(p,0x518)=CB<U64>(p,0x528)=0;
+    CB<U64>(p,0x518) = 0;
+    CB<U64>(p,0x528) = 0;
     sub_0b2bc30(&CB<U64>(p,0x530),"Cloth Compute Context");
     for (U32 i=0x540;i<0x8e0;i+=32) memset((U8*)p+i,0,24);
     memset((U8*)p+0x8e0,0,0x110);

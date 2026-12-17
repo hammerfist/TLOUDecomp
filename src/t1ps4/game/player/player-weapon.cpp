@@ -1049,7 +1049,10 @@ I32 sub_0552350(PlayerItems::Control* c)
 // @func 0x0005523a0
 I32 sub_05523a0(PlayerItems::Control* c)
 {
-    return at<I32>(c,0x128)==-2 ? at<I32>(c,0x130) : at<I32>(c,0x128);
+    // Q14: Match the branch order at the return.
+    I32 id = at<I32>(c,0x128);
+    if (id == -2) id = at<I32>(c,0x130);
+    return id;
 }
 
 // @func 0x0005523c0
@@ -1824,7 +1827,9 @@ void sub_0556080(PlayerItems::Control* c)
 // @func 0x0005560d0
 bool sub_05560d0(PlayerItems::Control* c)
 {
-    return at<I32>(c,0x138)==9 && c->sub_07f4f50(1,false)!=10;
+    // Q14: Match the branch order at the return.
+    if (at<I32>(c,0x138)==9 && c->sub_07f4f50(1,false)!=10) return true;
+    return false;
 }
 
 // @func 0x000556100
@@ -1952,7 +1957,9 @@ bool sub_0556520(PlayerItems::Control* c)
 bool sub_0556570(PlayerItems::Control* c)
 {
     I32 phase = at<I32>(c,0x138);
-    return phase!=4 && phase!=5 && phase!=12;
+    // Q14: Match the branch order at the return.
+    if (phase!=4 && phase!=5 && phase!=12) return true;
+    return false;
 }
 
 // @func 0x000556590
@@ -3586,7 +3593,8 @@ void sub_055f050(PlayerItems::Control* c, U32 id)
         auto* data = sub_0403800(g_15dd368,booster,level);
         if (!data) continue;
         auto* list = at<U8*>(data,0x10);
-        for (U32 j=0; j<at<U32>(data,8); ++j) {
+        // Q14: Use this loop form to match the index and address calculation.
+        for (size_t j = 0; j < at<U32>(data,8); ++j) {
             if (at<U32>(list,j*12)!=0x47a25f2c || at<U32>(list,j*12+8)!=id) continue;
             g_15f769d = 1;
             sub_0404e70(g_15dd368,player,i);

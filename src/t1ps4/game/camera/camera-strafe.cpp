@@ -159,7 +159,9 @@ I32 sub_0291330(void* p,void*,I32 def)
 void* sub_0291370(void* p)
 {
     auto* owner=control(p);
-    return owner && (flag(owner,0x147)&2) ? owner : nullptr;
+    // Q14: Match the branch order at the return.
+    if (!(owner && (flag(owner,0x147)&2))) return nullptr;
+    return owner;
 }
 
 // @func 0x002917c0
@@ -435,7 +437,8 @@ ProbeFilter sub_02916c0(void* p)
         if (slot<Process*>(player,0x9b0)) attachment=slot<Process*>(player,0x9b0);
         if (sub_04a0870((Process*)player) && ref(player,0x1180)) target=slot<Process*>(ref(player,0x1180),0x88);
     }
-    ProbeFilter f;
+    // Q14: Match the stack alignment of this argument.
+    alignas(16) ProbeFilter f;
     f.mask=mask;
     f.flags=0x2000;
     assign(&f,0x10,attachment ? attachment : target);
@@ -1624,10 +1627,13 @@ __attribute__((used)) static Unk_ScriptValue sub_029acc0(int argc, Unk_ScriptVal
 __attribute__((used)) static Unk_ScriptValue sub_029ad10(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
-    U32 id = it.NextStringId(g_1520710, g_1520714);
-    U32 def = 0;
+    // Q14: Match the stack alignment of this argument.
+    alignas(8) U32 id = it.NextStringId(g_1520710, g_1520714);
+    // Q14: Match the stack alignment of this argument.
+    alignas(8) U32 def = 0;
     sub_0bcbce0(&g_158a874, &def);
-    I32 duration = 0x1e;
+    // Q14: Match the stack alignment of this argument.
+    alignas(8) I32 duration = 0x1e;
     sub_0bca830(0x7c2f7800, &g_158a874, &id, 100, &duration, 1.0f);
     return Unk_SV(0);
 }
@@ -1656,8 +1662,10 @@ __attribute__((used)) static Unk_ScriptValue sub_029ae00(int argc, Unk_ScriptVal
 __attribute__((used)) static Unk_ScriptValue sub_029ae50(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
-    U32 id = it.NextStringId(g_1520710, g_1520714);
-    I32 duration = 0x1e;
+    // Q14: Match the stack alignment of this argument.
+    alignas(8) U32 id = it.NextStringId(g_1520710, g_1520714);
+    // Q14: Match the stack alignment of this argument.
+    alignas(8) I32 duration = 0x1e;
     sub_0bca830(0x2a22de17, &g_158a870, &id, 100, &duration, 1.0f);
     return Unk_SV(0);
 }

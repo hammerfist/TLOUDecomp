@@ -128,8 +128,9 @@ void EnableCameraCutCompensate(U32 screenIndex)
 {
     RECON_ASSERT(screenIndex < 2, "screenIndex < kMaxPlayers", ND_PLAYER_JOYPAD_FILE, "EnableCameraCutCompensate",
                  0x56);
-    U8* pSetting = &g_1645528[screenIndex];
+    // Q14: Select the ID before the call to match the condition order.
     StringId32 id = screenIndex == 0 ? 0x7a14f8b5 : 0x7757de6c;
+    U8* pSetting = &g_1645528[screenIndex];
     U8 def = 0;
     sub_0bcb980(pSetting, &def);
     U8 on = 1;
@@ -144,8 +145,9 @@ void ForceCameraCutCompensate(U32 screenIndex)
 {
     RECON_ASSERT(screenIndex < 2, "screenIndex < kMaxPlayers", ND_PLAYER_JOYPAD_FILE, "ForceCameraCutCompensate",
                  0x61);
-    U8* pSetting = &g_164552a[screenIndex];
+    // Q14: Select the ID before the call to match the condition order.
     StringId32 id = screenIndex == 0 ? 0x553bd2c2 : 0x5878f41b;
+    U8* pSetting = &g_164552a[screenIndex];
     U8 def = 0;
     sub_0bcb980(pSetting, &def);
     U8 on = 1;

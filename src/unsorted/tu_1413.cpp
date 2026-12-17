@@ -118,7 +118,11 @@ void sub_0c10360(void* base,I32 index) {
 
 // @func 0x00c103d0
 void sub_0c103d0(WaterTracks* mgr,bool keep) {
-    if (!keep) for (U32 i=0;i<mgr->count;++i) mgr->tracks[i].active=false;
+    if (!keep) {
+        // Q14: A signed index matches the original addressing of the 30 track slots.
+        for (int i = 0; i < mgr->count; ++i)
+            mgr->tracks[i].active = false;
+    }
 }
 template<class T> static T readAt(const void* p,size_t offset) { return *(const T*)((const U8*)p+offset); }
 static __m128 yzx(__m128 v) { return _mm_shuffle_ps(v,v,9); }

@@ -100,7 +100,8 @@ public:
     // The out-of-line Find (0x411b70) is also inlined everywhere else.
     Unk_NetInteractableEntry* FindInline(uint32_t userId)
     {
-        for (size_t i = 0; i <= kMaxNetInteractables - 1; i++) {
+        // Q14: Use this loop form to match the index and address calculation.
+        for (I32 i = 0; i <= kMaxNetInteractables - 1; i++) {
             if (m_pUserIds[i] == userId)
                 return &m_pEntries[i];
         }
@@ -255,7 +256,8 @@ found:
 void NetInteractableManager::RemoveNetInteractable(uint32_t userId, bool kill)
 {
     Unk_NetMsgMark();
-    for (size_t i = 0; i <= kMaxNetInteractables - 1; i++) {
+    // Q14: Use this loop form to match the index and address calculation.
+    for (I32 i = 0; i <= kMaxNetInteractables - 1; i++) {
         if (m_pUserIds[i] == userId) {
             if (kill)
                 sub_0a7f5c0(m_pEntries[i].m_pRec, m_pEntries[i].m_objId);

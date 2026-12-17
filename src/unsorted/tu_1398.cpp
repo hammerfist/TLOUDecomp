@@ -249,43 +249,72 @@ int sub_0bf8a50(const Unk_Bitmap2d128 *b, int start)
 }
 
 // @func 0x00bf8af0
+// Each pass handles one 128-bit row as two consecutive 64-bit words.
 // dst = a | b.
 void sub_0bf8af0(Unk_Bitmap2d128 *dst, const Unk_Bitmap2d128 *a, const Unk_Bitmap2d128 *b)
 {
-    for (int i = 0; i < kNumWords; ++i)
-        dst->words[i] = b->words[i] | a->words[i];
+    // Q14: Use this loop form to match the index and address calculation.
+    auto out = dst->words;
+    auto left = a->words;
+    auto right = b->words;
+    for (int remaining = kNumWords; remaining > 0; remaining -= 2) {
+        *out++ = *left++ | *right++;
+        *out++ = *left++ | *right++;
+    }
 }
 
 // @func 0x00bf8b30
 // dst = a & b.
 void sub_0bf8b30(Unk_Bitmap2d128 *dst, const Unk_Bitmap2d128 *a, const Unk_Bitmap2d128 *b)
 {
-    for (int i = 0; i < kNumWords; ++i)
-        dst->words[i] = b->words[i] & a->words[i];
+    // Q14: Use this loop form to match the index and address calculation.
+    auto out = dst->words;
+    auto left = a->words;
+    auto right = b->words;
+    for (int remaining = kNumWords; remaining > 0; remaining -= 2) {
+        *out++ = *left++ & *right++;
+        *out++ = *left++ & *right++;
+    }
 }
 
 // @func 0x00bf8b70
 // dst = a & ~b.
 void sub_0bf8b70(Unk_Bitmap2d128 *dst, const Unk_Bitmap2d128 *a, const Unk_Bitmap2d128 *b)
 {
-    for (int i = 0; i < kNumWords; ++i)
-        dst->words[i] = a->words[i] & ~b->words[i];
+    // Q14: Use this loop form to match the index and address calculation.
+    auto out = dst->words;
+    auto left = a->words;
+    auto right = b->words;
+    for (int remaining = kNumWords; remaining > 0; remaining -= 2) {
+        *out++ = *left++ & ~*right++;
+        *out++ = *left++ & ~*right++;
+    }
 }
 
 // @func 0x00bf8bb0
 // dst = ~src.
 void sub_0bf8bb0(Unk_Bitmap2d128 *dst, const Unk_Bitmap2d128 *src)
 {
-    for (int i = 0; i < kNumWords; ++i)
-        dst->words[i] = ~src->words[i];
+    // Q14: Use this loop form to match the index and address calculation.
+    auto out = dst->words;
+    auto in = src->words;
+    for (int remaining = kNumWords; remaining > 0; remaining -= 2) {
+        *out++ = ~*in++;
+        *out++ = ~*in++;
+    }
 }
 
 // @func 0x00bf8bf0
 // dst = src.
 void sub_0bf8bf0(Unk_Bitmap2d128 *dst, const Unk_Bitmap2d128 *src)
 {
-    for (int i = 0; i < kNumWords; ++i)
-        dst->words[i] = src->words[i];
+    // Q14: Use this loop form to match the index and address calculation.
+    auto out = dst->words;
+    auto in = src->words;
+    for (int remaining = kNumWords; remaining > 0; remaining -= 2) {
+        *out++ = *in++;
+        *out++ = *in++;
+    }
 }
 
 // @func 0x00bf8c20
@@ -293,9 +322,16 @@ void sub_0bf8bf0(Unk_Bitmap2d128 *dst, const Unk_Bitmap2d128 *src)
 void sub_0bf8c20(Unk_Bitmap2d128 *dst, const Unk_Bitmap2d128 *a, const Unk_Bitmap2d128 *b,
                  const Unk_Bitmap2d128 *mask)
 {
-    for (int i = 0; i < kNumWords; ++i) {
-        uint64_t m = mask->words[i];
-        dst->words[i] = (m & b->words[i]) | (a->words[i] & ~m);
+    // Q14: Use this loop form to match the index and address calculation.
+    auto out = dst->words;
+    auto left = a->words;
+    auto right = b->words;
+    auto select = mask->words;
+    for (int remaining = kNumWords; remaining > 0; remaining -= 2) {
+        const auto bits0 = *select++;
+        *out++ = (*left++ & ~bits0) | (*right++ & bits0);
+        const auto bits1 = *select++;
+        *out++ = (*left++ & ~bits1) | (*right++ & bits1);
     }
 }
 

@@ -24,12 +24,8 @@ struct Unk_PtrPair_1210
 template <typename T>
 static inline void Unk_RelocatePointer(T& ptr, int64_t delta, uintptr_t lo, uintptr_t hi)
 {
-    if (ptr < hi) {
-        if (ptr >= lo) {
-            if (ptr)
-                ptr += delta;
-        }
-    }
+    if (ptr && ptr >= lo && ptr < hi)
+        ptr += delta;
 }
 
 // @func 0x00a74940

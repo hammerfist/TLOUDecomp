@@ -588,7 +588,8 @@ int ResolveAddressByName(Unk_NetAddress *out, const char *host, uint16_t port)
     int rid = sceNetResolverCreate("ResolveAddressByName", pool, 0);
     ret = -1;
     if (rid >= 0) {
-        uint32_t inAddr;
+        // Q14: Match the stack alignment of this argument.
+        alignas(8) uint32_t inAddr;
         ret = 0;
         if (sceNetResolverStartNtoa(rid, host, &inAddr, 0, 0, 0) >= 0) {
             out->ip = (int64_t)(int32_t)__builtin_bswap32(inAddr);

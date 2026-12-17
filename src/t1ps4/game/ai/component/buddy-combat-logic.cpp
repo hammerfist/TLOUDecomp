@@ -105,7 +105,8 @@ void sub_01b4e20(void* logic,Character* p)
     auto* settings=sub_01b50e0(logic,(Unk_Npc*)p);
     bool active=sub_01b52a0(logic,p,false);
     auto& flags=at<U32>(logic,0);
-    flags=(flags&~0x40000u)|(active<<18);
+    // Q14: Order the bit operations to match register allocation.
+    flags = (U32(active) << 18) | (flags & ~0x40000u);
     if (!active) {
         if (was) at<I32>(logic,0x64)=now(p)+(settings?(I32)(at<float>(settings,4)*300):1500);
         at<I32>(logic,0x5c)=at<I32>(logic,0x60)=kNeverBuddy;

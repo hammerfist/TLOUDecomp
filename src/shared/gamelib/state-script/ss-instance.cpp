@@ -656,9 +656,9 @@ void sub_07643d0(SsInstance* self)
 // INFERRED: checked cast to SsProcess (type record g_163b198).
 Process* sub_0764630(Process* p)
 {
-    if (p == NULL)
-        return NULL;
-    return Unk_TypeRecordIsA(p->field_38, g_163b198) ? p : NULL;
+    // Q14: Spell out the type check to match the return sequence.
+    if (!p || !Unk_TypeRecordIsA(p->field_38, g_163b198)) return NULL;
+    return p;
 }
 
 // @func 0x00764670
@@ -1219,7 +1219,16 @@ static inline const Unk_SsVarDecl* Unk_SsFindInstVar(SsInstance* self, StringId3
 // INFERRED: instance variable declaration by name.
 const Unk_SsVarDecl* sub_0765ce0(SsInstance* self, StringId32 name)
 {
-    return Unk_SsFindInstVar(self, name);
+    // Q14: Use this loop form to match the index and address calculation.
+    StateScript* s = Unk_SsScript(self);
+    if (s == NULL || (self->m_flags & 2) || s->m_pVars == NULL)
+        return NULL;
+    const Unk_SsVarTable* t = s->m_pVars;
+    auto entry = t->m_entries;
+    for (U32 i = 0; i < t->m_count; ++i, ++entry)
+        if (entry->m_name == name && (entry->m_flags & 1))
+            return entry;
+    return NULL;
 }
 
 // @func 0x00765d80
@@ -2319,9 +2328,9 @@ static void* SsProcess_TypeFactory(void* a, void* b)
 // INFERRED: checked cast to SsProcess (identical to 0x764630).
 Process* sub_0769f00(Process* p)
 {
-    if (p == NULL)
-        return NULL;
-    return Unk_TypeRecordIsA(p->field_38, g_163b198) ? p : NULL;
+    // Q14: Spell out the type check to match the return sequence.
+    if (!p || !Unk_TypeRecordIsA(p->field_38, g_163b198)) return NULL;
+    return p;
 }
 
 // @func 0x00769f40

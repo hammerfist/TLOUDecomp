@@ -236,7 +236,9 @@ Unk_Vec4 Unk_14bde30::vf_50()
 bool Unk_14bde30::vf_60()
 {
     const Unk_ProneSettings* pSettings = Unk_GetProneSettings(m_pOwner);
-    return pSettings == NULL || pSettings->field_68 == 0;
+    // Q14: Match the branch order at the return.
+    if (pSettings == NULL || pSettings->field_68 == 0) return true;
+    return false;
 }
 
 // @func 0x00543080

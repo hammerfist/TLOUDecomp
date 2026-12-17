@@ -176,10 +176,12 @@ void TaggedHeapAllocator::sub_0c7b010()
         Unk_TaggedHeapPerThreadData* d = &m_perThread[i];
         if (i == 6) {
             Unk_SpinLockAcquire(&m_perThread[6].field_30.m_word);
-            ClearCursor(d);
+            // Q14: Clear the cursor as bytes for the unaligned store.
+            __builtin_memset((U8*)d, 0, __builtin_offsetof(Unk_TaggedHeapPerThreadData, pad_28));
             Unk_SpinLockRelease(&m_perThread[6].field_30.m_word);
         } else {
-            ClearCursor(d);
+            // Q14: Clear the cursor as bytes for the unaligned store.
+            __builtin_memset((U8*)d, 0, __builtin_offsetof(Unk_TaggedHeapPerThreadData, pad_28));
         }
     }
 }

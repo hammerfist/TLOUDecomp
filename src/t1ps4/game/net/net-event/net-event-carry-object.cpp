@@ -383,7 +383,8 @@ void NetEventSpawnCarryObject::vf_20(Unk_NetEventConnection*)
 void sub_0420560(U32 a, U32 b)
 {
     Push();
-    auto* event = Create<NetEventSpawnCarryObject>(a,b);
+    Unk_AllocContext allocationContext = {0x14};
+    auto* event = new (&allocationContext, 16) NetEventSpawnCarryObject(a,b);
     sub_03f6e70(g_15d5d40,event);
     event->vf_20(nullptr);
     Release(event);
@@ -579,7 +580,8 @@ void NetEventSyncCarryObjects::vf_10(Unk_BitStream* stream)
 void NetEventSyncCarryObjects::vf_18(Unk_BitStream* stream)
 {
     stream->sub_0bfe4b0(m_14,5,true);
-    for (U32 i=0; i<m_14; ++i) {
+    // Q14: Use this loop form to match the index and address calculation.
+    for (size_t i=0; i<m_14; ++i) {
         auto& e = m_entries[i];
         stream->sub_0c00d40(e.m_00);
         stream->sub_0c00d40(e.m_04);
@@ -705,7 +707,8 @@ void sub_0422170(U32 member)
 {
     Mark();
     Push();
-    auto* event = Create<NetEventSyncCarryObjects>();
+    Unk_AllocContext allocationContext = {0x14};
+    auto* event = new (&allocationContext, alignof(NetEventSyncCarryObjects)) NetEventSyncCarryObjects();
     sub_0421e90(event);
     sub_03f72e0(g_15d5d40,event,member);
     Release(event);
@@ -774,7 +777,8 @@ void sub_04224a0(U32 member)
 {
     Mark();
     Push();
-    auto* event = Create<NetEventSyncCarryObjectStands>();
+    Unk_AllocContext allocationContext = {0x14};
+    auto* event = new (&allocationContext, alignof(NetEventSyncCarryObjectStands)) NetEventSyncCarryObjectStands();
     sub_04223b0(event);
     sub_03f72e0(g_15d5d40,event,member);
     Release(event);

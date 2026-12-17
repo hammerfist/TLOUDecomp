@@ -291,7 +291,7 @@ void sub_03845b0(Unk_Tracker* t,I32 id)
 void sub_0384940(Unk_Tracker* t,bool flag)
 {
     if (!at<U8>(t,0x2f0)) {
-        I32 frame;
+        alignas(8) I32 frame;  // Q14: Match the eight-byte-aligned stack slot.
         sub_03fcbb0(&frame,g_15d5d40,t->field_214);
         sub_0434850(t,flag,&frame);
         at<bool>(t,0x2f0)=true;

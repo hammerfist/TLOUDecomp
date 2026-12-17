@@ -155,8 +155,11 @@ void sub_07cc8a0()
 void ProcessPhysRope::vf_660(U64 a1)
 {
     Process* p = (Process*)a1;
-    field_5f8.m_pRec = p ? p->m_pHandle : NULL;
-    field_5f8.m_id = p ? p->field_8c : 0;
+    // Q14: Select the handle before the ID to match the load order.
+    auto* rec = p ? p->m_pHandle : nullptr;
+    auto id = p ? p->field_8c : 0;
+    field_5f8.m_pRec = rec;
+    field_5f8.m_id = id;
     sub_07cc8e0(this, p);
 }
 

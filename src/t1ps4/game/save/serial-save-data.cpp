@@ -410,7 +410,8 @@ void Unk_SerialSaveData::DeleteRecordData(Unk_SerialSaveRecordInfo* pInfo)
         memmove(&m_data[offset], &m_data[nextOffset], bytesToMove);
     }
     pInfo->m_dataOffset = kInvalidOffset;
-    for (U32 j = 0; j < m_numRecords; ++j) {
+    // Q14: Use this loop form to match the index and address calculation.
+    for (size_t j = 0; j < m_numRecords; ++j) {
         Unk_SerialSaveRecordInfo* pRecord = &m_records[j];
         if (pRecord->m_dataOffset >= nextOffset && pRecord->m_dataOffset != kInvalidOffset)
             pRecord->m_dataOffset += offset - nextOffset;

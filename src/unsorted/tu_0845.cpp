@@ -117,7 +117,8 @@ bool sub_0830990(Item*, I32 msg)
 // @func 0x00830a10
 bool sub_0830a10(Item*, I32) { return false; }
 
-static bool sendTask(U32 message)
+// Q14: Inline this helper to match its callers.
+static inline bool sendTask(U32 message)
 {
     Process* p = Unk_ProcessFromHandle(g_164a9c8.m_pRec, g_164a9c8.m_id);
     if (!p)
@@ -354,7 +355,8 @@ void sub_0831610(bool refresh)
 // @func 0x00831670
 Unk_ScriptValue sub_0831670(int, Unk_ScriptValue*, const void*) { return Unk_SV(0); }
 
-static bool addTask(void* graph, U32 id, Menu* m, bool check)
+// Q14: Inline this helper to match its callers.
+static inline bool addTask(void* graph, U32 id, Menu* m, bool check)
 {
     if (id == 0x9cab8bc3 || id == 0xb02f292d)
         return true;
@@ -405,7 +407,8 @@ U32 sub_0831880()
 
 static Node* task(Item* i) { return at<Node*>(i, 0xa0); }
 static char* label(Item* i) { return (char*)i + 0xa8; }
-static void addEntry(Menu* parent, Node* n, const char* text, U32 id, Menu* sub = nullptr)
+// Q14: Inline this helper to match its callers.
+static inline void addEntry(Menu* parent, Node* n, const char* text, U32 id, Menu* sub = nullptr)
 {
     Item* i = (Item*)::operator new(sub ? 0xe8 : 0xf0);
     if (sub) {
@@ -468,7 +471,8 @@ void sub_0831e20(Item* i)
     ::operator delete(i);
 }
 
-static void measure(Item* item, I32 mode)
+// Q14: Inline this helper to match its callers.
+static inline void measure(Item* item, I32 mode)
 {
     U32 font = mode != 0;
     I32 width = sub_0bacdb0(font, label(item), 1.f);
@@ -519,7 +523,8 @@ void sub_0831fb0(Item* item, const char* prefix)
 }
 
 // The submenu and leaf renderers use different offsets for active and unavailable tasks.
-static U32 textColor(Item* item, bool leaf, I32& shift)
+// Q14: Inline this helper to match its callers.
+static inline U32 textColor(Item* item, bool leaf, I32& shift)
 {
     Node* n = task(item);
     shift = 0;

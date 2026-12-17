@@ -89,7 +89,8 @@ Unk_MovieEntry *Unk_MoviePlayer::sub_083a990(uint32_t sid)
         return NULL;
     for (uint32_t i = 0; i < (uint32_t)m_numMovies; i++) {
         if (m_movies[i].m_sid == sid)
-            return &m_movies[i];
+            // Q14: Match the evaluation order of the return expression.
+            return i + m_movies;
     }
     return NULL;
 }

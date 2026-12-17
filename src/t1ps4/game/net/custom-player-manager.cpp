@@ -753,8 +753,10 @@ void sub_03e9390(void* p)
 // @func 0x003e9e90
 void sub_03e9e90(void* p,Process* player)
 {
-    at<void*>(p,0x22f0)=player ? at<void*>(player,0x78) : nullptr;
-    at<U32>(p,0x22f8)=player ? at<U32>(player,0x8c) : 0;
+    void* record = player ? at<void*>(player,0x78) : nullptr;
+    U32 id = player ? at<U32>(player,0x8c) : 0;
+    at<void*>(p,0x22f0) = record;
+    at<U32>(p,0x22f8) = id;
 }
 
 // @func 0x003e9ec0

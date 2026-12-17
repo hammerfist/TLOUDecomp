@@ -523,10 +523,12 @@ BoundFrame sub_0796fb0(const EntitySpawner* p)
 void sub_0797000(EntitySpawner* p)
 {
     const Unk_EntityDbTable* pProps = p->m_pProps;
-    StringId32 def1 = 0;
+    // Q14: Match the stack alignment of this argument.
+    alignas(8) StringId32 def1 = 0;
     const Unk_EntityDbValue* v = sub_079ea80(pProps, 0xe1a8c886);
     StringId32 a = v ? sub_079eba0(v, &def1) : 0;
-    StringId32 def2 = 0;
+    // Q14: Match the stack alignment of this argument.
+    alignas(8) StringId32 def2 = 0;
     v = sub_079ea80(pProps, 0x27d44dac);
     if (v == NULL)
         return;

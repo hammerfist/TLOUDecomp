@@ -69,7 +69,8 @@ NdBuoyantObject* sub_07ede40(Process* p)
 {
     if (p == NULL)
         return NULL;
-    return Unk_TypeRecordIsA(p->field_38, &g_1647238) ? (NdBuoyantObject*)p : NULL;
+    if (Unk_TypeRecordIsA(p->field_38, &g_1647238)) return (NdBuoyantObject*)p; // Q14: Return the downcast directly on success.
+    return NULL;
 }
 
 // @func 0x007ede80
@@ -77,7 +78,8 @@ const NdBuoyantObject* sub_07ede80(const Process* p)
 {
     if (p == NULL)
         return NULL;
-    return Unk_TypeRecordIsA(p->field_38, &g_1647238) ? (const NdBuoyantObject*)p : NULL;
+    if (Unk_TypeRecordIsA(p->field_38, &g_1647238)) return (const NdBuoyantObject*)p; // Q14: Return the downcast directly on success.
+    return NULL;
 }
 
 // @func 0x007edec0

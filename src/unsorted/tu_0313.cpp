@@ -161,7 +161,8 @@ float sub_02784a0(Gesture313* p,U32 id) {
 void sub_0278900(Gesture313*) {}
 
 // @func 0x00278910
-U32 sub_0278910(Gesture313* p) {return p->id?p->id:p->last;}
+// Q14: Match the branch order at the return.
+U32 sub_0278910(Gesture313* p) {return *(p->id ? &p->id : &p->last);}
 
 // @func 0x00278fe0
 bool sub_0278fe0(Gesture313* p,void* control,bool instant,Params313* args) {

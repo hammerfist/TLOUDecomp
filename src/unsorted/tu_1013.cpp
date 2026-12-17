@@ -21,8 +21,9 @@ typedef uint32_t (*Unk_AllocSizeFn)(Unk_Allocator* self);
 // is copied (it is a 4-byte class passed by address).
 void sub_0986950(Unk_AllocContextRange* self, const Unk_AllocContext* context)
 {
-    Unk_AllocContext ctx = *context;
-    self->field_10 = ctx.field_00;
+    self->field_10 = context->field_00;
+    Unk_AllocContext ctx;
+    ctx.field_00 = self->field_10;
     Unk_Allocator* pAllocator = sub_0c7d170(&ctx);
     if (pAllocator) {
         uint8_t* base = ((Unk_AllocBaseFn)pAllocator->vtbl->slot_50[7])(pAllocator);

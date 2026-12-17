@@ -389,7 +389,9 @@ const char* sub_0106040(I32 i)
 I32 sub_0106060(void* item)
 {
     if (item && sub_06c1070(item)) return 4;
-    return item && ((ProcessWeaponBase*)item)->sub_06c1390()?3:2;
+    // Q14: Match the branch order at the return.
+    if (item && ((ProcessWeaponBase*)item)->sub_06c1390()) return 3;
+    return 2;
 }
 I32 sub_01061e0(NdGameObject*);
 

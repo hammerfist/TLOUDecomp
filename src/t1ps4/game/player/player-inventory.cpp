@@ -2549,7 +2549,9 @@ bool Unk_14b6400::vf_250()
     if (!sub_0a7f180((Process*)m_pOwner, 0x3494d726))
         return false;
     U32 state = sub_09cd890(sub_09fad80(sub_07dcc00((NdGameObject*)m_pOwner)));
-    return state == 0xfd8a8902 || state == 0x2ab1f677;
+    // Q14: Match the branch order at the return.
+    if (state == 0xfd8a8902 || state == 0x2ab1f677) return true;
+    return false;
 }
 
 // @func 0x00462d20

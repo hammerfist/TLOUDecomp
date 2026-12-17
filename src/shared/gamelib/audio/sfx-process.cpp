@@ -135,7 +135,8 @@ Unk_SfxProcess* sub_06fff20(Process* p)
 {
     if (p == NULL)
         return NULL;
-    return Unk_TypeRecordIsA(p->field_38, g_1622050) ? (Unk_SfxProcess*)p : NULL;
+    if (Unk_TypeRecordIsA(p->field_38, g_1622050)) return (Unk_SfxProcess*)p; // Q14: Return the downcast directly on success.
+    return NULL;
 }
 
 // @func 0x006fff60
@@ -144,7 +145,8 @@ const Unk_SfxProcess* sub_06fff60(const Process* p)
 {
     if (p == NULL)
         return NULL;
-    return Unk_TypeRecordIsA(p->field_38, g_1622050) ? (const Unk_SfxProcess*)p : NULL;
+    if (Unk_TypeRecordIsA(p->field_38, g_1622050)) return (const Unk_SfxProcess*)p; // Q14: Return the downcast directly on success.
+    return NULL;
 }
 
 // @func 0x006fffa0 sym=_ZL30SfxProcessSnapshot_TypeFactoryPvS_
@@ -175,7 +177,8 @@ Unk_SfxProcessSnapshot* sub_0700030(ProcessSnapshot* p)
 {
     if (p == NULL)
         return NULL;
-    return Unk_TypeRecordIsA(p->m_pTypeRecord, &g_16220f0) ? (Unk_SfxProcessSnapshot*)p : NULL;
+    if (Unk_TypeRecordIsA(p->m_pTypeRecord, &g_16220f0)) return (Unk_SfxProcessSnapshot*)p; // Q14: Return the downcast directly on success.
+    return NULL;
 }
 
 // @func 0x00700070
@@ -183,7 +186,8 @@ const Unk_SfxProcessSnapshot* sub_0700070(const ProcessSnapshot* p)
 {
     if (p == NULL)
         return NULL;
-    return Unk_TypeRecordIsA(p->m_pTypeRecord, &g_16220f0) ? (const Unk_SfxProcessSnapshot*)p : NULL;
+    if (Unk_TypeRecordIsA(p->m_pTypeRecord, &g_16220f0)) return (const Unk_SfxProcessSnapshot*)p; // Q14: Return the downcast directly on success.
+    return NULL;
 }
 
 // @func 0x007000b0

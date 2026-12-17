@@ -287,7 +287,8 @@ void Unk_1a92210::sub_0c0cc20(const char* id,int)
     if (!id) return;
     State* s=(State*)this;
     Lock(&s->entryLock,~0u);
-    for (unsigned i=0;i<s->count;i++)
+    // Q14: The friend array uses a sign-extended index.
+    for (int i = 0; i < s->count; ++i)
         if (!strcmp(id,s->friends[i].friendData))
             s->friends[i].dirty=true;
     Unlock(&s->entryLock);

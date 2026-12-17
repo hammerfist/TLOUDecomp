@@ -359,7 +359,7 @@ int sub_0565b60(void* storage)
     if (flags&1) return 1;
     if (flags&4) return 2;
     if (flags&8) return 3;
-    return (flags&0x10) ? 5 : 0;
+    return (flags & 0x1d) == 0x10 ? 5 : 0; // Q14: Test the complete flag mask after handling each higher-priority bit.
 }
 
 // @func 0x00565ba0
@@ -397,7 +397,11 @@ void sub_0565c60(void* move, Character* player)
 void sub_0565d40(void* action, Character* player)
 {
     sub_049a390(action,player);
-    slot<void>(field<void*>(player,0x11a0),field<int>(action,0x48)==5 ? 0xc0 : 0xb8);
+    auto* target = field<void*>(player,0x11a0);
+    if (field<int>(action,0x48) == 5)
+        slot<void>(target,0xc0);
+    else
+        slot<void>(target,0xb8);
 }
 
 static void* carryMove(Process* obj)

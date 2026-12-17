@@ -253,7 +253,8 @@ static inline void* Jointed939(Composite939* self, U32 i)
 // @func 0x0091a310
 void sub_091a310(Composite939* self)
 {
-    for (U32 i = 0; i < Field939<U32>(self, 0x2c); ++i) {
+    // Q14: Use this loop form to match the index and address calculation.
+    for (size_t i = 0; i < Field939<U32>(self, 0x2c); ++i) {
         auto p = Field939<void**>(self, 0x78)[i];
         if (p)
             Slot939<void(*)(void*)>(p, 8)(p);
@@ -277,7 +278,8 @@ void sub_091a390(Composite939* self, RigidBody* body, I32 joint)
         fx = nullptr;
     }
     auto entries = Field939<FxEntry939*>(self, 0xc0);
-    for (U32 i = 0; i < Field939<U32>(self, 0xb8); ++i) {
+    // Q14: Use this loop form to match the index and address calculation.
+    for (size_t i = 0; i < Field939<U32>(self, 0xb8); ++i) {
         if (entries[i].joint == joint) {
             sub_0930d10(entries[i].fx, body);
             fx = entries[i].fx;
@@ -394,7 +396,8 @@ void sub_091dcd0(Unk_ProcessHandleRec* rec, U32 pid)
 // @func 0x0091dd10
 void sub_091dd10(Composite939* self, I32 value)
 {
-    for (U32 i = 0; i < self->m_numBodies; ++i)
+    // Q14: Use this loop form to match the index and address calculation.
+    for (size_t i = 0; i < self->m_numBodies; ++i)
         sub_09076a0(self->m_pBodies[i].AsBody(), value);
 }
 

@@ -129,7 +129,12 @@ float sub_09f6a90(const Cache* c,uint32_t i) { return ((float*)c->m_18)[i]; }
 // @func 0x009f6af0
 uint32_t sub_09f6af0(const Cache* c,uint32_t i)
 {
-    return i<count(c,0x20) ? ((const uint32_t*)names(c,0xc))[i] : 0;
+    // Q14: Match the branch order at the return.
+    auto* sk = (const uint8_t*)c->m_00;
+    auto* table = sk + *(const uint32_t*)(sk + 0x4c);
+    if (uint32_t(i) >= count(c,0x20)) return 0;
+    auto* ids = (const uint32_t*)(table + *(const uint32_t*)(table + 0xc));
+    return ids[uint32_t(i)];
 }
 
 // @func 0x009f6aa0
@@ -154,7 +159,12 @@ float sub_09f6b30(void* p,int32_t i)
 int32_t sub_09f6ba0(void* p,int32_t i)
 {
     auto* c=(Cache*)p;
-    return uint32_t(i)<count(c,0x22) ? ((const int32_t*)names(c,0x10))[i] : 0;
+    // Q14: Match the branch order at the return.
+    auto* sk = (const uint8_t*)c->m_00;
+    auto* table = sk + *(const uint32_t*)(sk + 0x4c);
+    if (uint32_t(i) >= count(c,0x22)) return 0;
+    auto* ids = (const int32_t*)(table + *(const uint32_t*)(table + 0x10));
+    return ids[uint32_t(i)];
 }
 
 // @func 0x009f6b50

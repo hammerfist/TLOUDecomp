@@ -211,7 +211,9 @@ bool AnimSnapshotNodeAnimation::vf_98(Snap*) {return entry && (entry->field_28->
 bool AnimSnapshotNodeAnimation::HasLoopingAnim(Snap*)
 {
     auto* e=sub_09d7100(key.m_a,key.m_b,key.m_name,true);
-    return e && (e->field_24&1);
+    // Q14: Match the branch order at the return.
+    if (e && (e->field_24&1)) return true;
+    return false;
 }
 
 // @func 0x009d9d60
@@ -431,7 +433,8 @@ void sub_09daa70()
     sub_0beb8e0(&g_1725500,(void*)name,id,sub_09d9520,0x60,parent);
     __cxa_atexit((void (*)(void*))sub_0bebaa0,&g_1725500,g_1520448);
     id=StringToStringId(name,true);
-    uint32_t key;
+    // Q14: Align the local to match its stack slot.
+    alignas(8) uint32_t key;
     sub_09c9810(&key,0xef949d7d);
     sub_09f4a40(g_1725590,id,key,(void*)sub_09d9580);
 }

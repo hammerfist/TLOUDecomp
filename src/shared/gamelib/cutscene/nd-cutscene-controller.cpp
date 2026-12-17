@@ -128,17 +128,17 @@ static void* NdCutsceneController_Factory(void* a, void* b)
 // @func 0x00755730
 Process* sub_0755730(Process* p)
 {
-    if (p == NULL)
-        return NULL;
-    return Unk_TypeRecordIsA(p->field_38, &g_163a3f8) ? p : NULL;
+    // Q14: Spell out the type check to match the return sequence.
+    if (!p || !Unk_TypeRecordIsA(p->field_38, &g_163a3f8)) return NULL;
+    return p;
 }
 
 // @func 0x00755770
 const Process* sub_0755770(const Process* p)
 {
-    if (p == NULL)
-        return NULL;
-    return Unk_TypeRecordIsA(p->field_38, &g_163a3f8) ? p : NULL;
+    // Q14: Spell out the type check to match the return sequence.
+    if (!p || !Unk_TypeRecordIsA(p->field_38, &g_163a3f8)) return NULL;
+    return p;
 }
 
 // @func 0x007557b0

@@ -84,7 +84,10 @@ void sub_0220a30(Unk_SearchPathPlanner* p)
 // @func 0x00220ad0
 bool sub_0220ad0(const Unk_SearchPathPlanner* p)
 {
-    return Unk_PlannerHasBestSearchPost(p);
+    // Q14: Match the branch order at the return.
+    if (SP_CAT(I32, p, 0x8e0) > 0 && SP_CAT(U8, p, 0x1741))
+        return true;
+    return false;
 }
 
 // @func 0x00220af0

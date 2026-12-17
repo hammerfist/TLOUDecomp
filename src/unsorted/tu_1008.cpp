@@ -74,7 +74,8 @@ Unk_1008Receiver::Unk_1008Receiver()
 void sub_0982480(Unk_1008Receiver* self, Unk_Rope2* rope, const Unk_HkAabb* bounds)
 {
     self->rope = rope;
-    self->bounds = *bounds;
+    _mm_storeu_ps((float*)&self->bounds.m_min, _mm_loadu_ps((const float*)&bounds->m_min));
+    _mm_storeu_ps((float*)&self->bounds.m_max, _mm_loadu_ps((const float*)&bounds->m_max));
 }
 
 // @func 0x009824a0

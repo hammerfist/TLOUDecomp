@@ -216,13 +216,13 @@ void ProcessExplosion::vf_70() { vf_58(); }
 // @func 0x00052290
 void ProcessExplosion::vf_78(Unk_Event* event)
 {
-    if (*(U32*)event==0x68a37889) field2a38=true;
-    else if (*(U32*)event==0x36048cf8) {
+    if (*(U32*)event==0x36048cf8) {
         if (at59<I16>(event,0x428)>0) {
             field2a20=at59<float>(event,0x28);
             if (field2a20<0) field2a20=1.75f;
         }
-    } else Process::vf_78(event);
+    } else if (*(U32*)event==0x68a37889) field2a38=true;
+    else Process::vf_78(event);
 }
 void DetermineHeight(ProcessExplosion*);
 

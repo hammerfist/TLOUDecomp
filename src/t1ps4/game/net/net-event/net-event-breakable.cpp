@@ -14,7 +14,8 @@ void sub_0431b70(Unk_BreakableSync* data, Unk_BitStream* bs)
         return;
     }
     data->m_numBrokenJoints = bs->sub_0bfe560(6);
-    for (U32 i=0; i<data->m_numBrokenJoints; ++i)
+    // Q14: Use this loop form to match the index and address calculation.
+    for (int i = 0; i < data->m_numBrokenJoints; ++i)
         data->joints[i] = bs->sub_0bfe560(8);
 }
 
@@ -27,7 +28,8 @@ void WriteBreakableSyncData(const Unk_BreakableSync* data, Unk_BitStream* bs)
     RECON_ASSERT(data->m_numBrokenJoints<64,"data.m_numBrokenJoints < 64",BREAK_FILE,
                  "WriteBreakableSyncData",47);
     bs->sub_0bfe4b0(data->m_numBrokenJoints,6,true);
-    for (U32 i=0; i<data->m_numBrokenJoints; ++i)
+    // Q14: Use this loop form to match the index and address calculation.
+    for (int i = 0; i < data->m_numBrokenJoints; ++i)
         bs->sub_0bfe4b0(data->joints[i],8,true);
 }
 

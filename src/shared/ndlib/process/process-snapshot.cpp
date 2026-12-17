@@ -76,18 +76,18 @@ void* sub_0a73930()
 // INFERRED: checked downcast (NULL unless the object's type derives from ProcessSnapshot).
 ProcessSnapshot* sub_0a73940(ProcessSnapshot* p)
 {
-    if (p == NULL)
-        return NULL;
-    return Unk_TypeRecordIsA(p->m_pTypeRecord, g_1769890) ? p : NULL;
+    // Q14: Spell out the type check to match the return sequence.
+    if (!p || !Unk_TypeRecordIsA(p->m_pTypeRecord, g_1769890)) return NULL;
+    return p;
 }
 
 // @func 0x00a73980 sym=_Z11sub_0a73980PK15ProcessSnapshot
 // INFERRED: const overload of sub_0a73940 (identical code).
 const ProcessSnapshot* sub_0a73980(const ProcessSnapshot* p)
 {
-    if (p == NULL)
-        return NULL;
-    return Unk_TypeRecordIsA(p->m_pTypeRecord, g_1769890) ? p : NULL;
+    // Q14: Spell out the type check to match the return sequence.
+    if (!p || !Unk_TypeRecordIsA(p->m_pTypeRecord, g_1769890)) return NULL;
+    return p;
 }
 
 // @func 0x00a73a90
