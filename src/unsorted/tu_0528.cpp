@@ -34,9 +34,9 @@ public:
     void vf_58() override;
     I32 vf_60(Unk_ProcessSpawnInfo*) override;
     void vf_378(U64) override;
-    U32 vf_6e8() override;
-    U32 vf_708() override;
-    U32 vf_718() override;
+    bool vf_6e8() override;
+    bool vf_708() override;
+    bool vf_718() override;
     void GetLocators(Locator*);
     Unk_AttachSystem* attachments() {return (Unk_AttachSystem*)sub_07e05f0(this);}
     U8 indices[2]={0xff,0xff};
@@ -104,13 +104,13 @@ void ProcessMountedWeapon::vf_58() {sub_0a802a0(this,&g_15f50f0);}
 ProcessMountedWeapon::~ProcessMountedWeapon() {}
 
 // @func 0x0051e100
-U32 ProcessMountedWeapon::vf_6e8() {return sub_06c17c0(this) && m_fireStart!=0;}
+bool ProcessMountedWeapon::vf_6e8() {return sub_06c17c0(this) && m_fireStart!=0;}
 
 // @func 0x0051e130
-U32 ProcessMountedWeapon::vf_708() {return 1;}
+bool ProcessMountedWeapon::vf_708() {return true;}
 
 // @func 0x0051e140
-U32 ProcessMountedWeapon::vf_718() {return (m_flags>>7)&1;}
+bool ProcessMountedWeapon::vf_718() {return (m_flags>>7)&1;}
 
 // @func 0x0051e1f0 sym=_ZN20ProcessMountedWeapon6ActiveD1Ev
 // @func 0x0051e200 sym=_ZN20ProcessMountedWeapon6ActiveD0Ev

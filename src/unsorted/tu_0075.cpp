@@ -47,8 +47,8 @@ void sub_006edd0(void* p, I32 bit, bool value)
 {
     if (bit < 64) {
         uint64_t* pBits = (uint64_t*)p;
-        uint64_t mask = (uint64_t)1 << bit;
         uint64_t word = (uint64_t)(int64_t)bit;
+        uint64_t mask = (uint64_t)1 << bit;
         if (value)
             pBits[word >> 6] |= mask;
         else

@@ -67,7 +67,7 @@ void reset76(Unk_6f760* p)
 }
 
 // @func 0x0006ef80
-bool sub_006ef80(Unk_DMenuItem*,I32 msg)
+static bool sub_006ef80(Unk_DMenuItem*,I32 msg)
 {
     if(msg==4) {
         bool on=g_156aee1=!g_156aee1;
@@ -91,7 +91,7 @@ void sub_006f030(Unk_6f760*) {} // observer non-deleting destructor, ret
 void sub_006f040() {sub_0bba720((Unk_ScriptObserver*)&g_156aee8);}
 
 // @func 0x0006f050
-bool sub_006f050(Unk_DMenuItem*,I32 msg)
+static bool sub_006f050(Unk_DMenuItem*,I32 msg)
 {
     auto& on=g_181a770[0x74b];
     if(msg==4) on^=1;
@@ -150,7 +150,7 @@ void sub_006fe50(Unk_6f760* p,U32 id)
 }
 
 // @func 0x0006fe80
-bool sub_006fe80(Unk_DMenuItem*,I32 msg)
+static bool sub_006fe80(Unk_DMenuItem*,I32 msg)
 {
     auto saved=g_156c320;
     if(msg!=4) return *saved!=0;
@@ -176,7 +176,7 @@ bool sub_006fe80(Unk_DMenuItem*,I32 msg)
 }
 
 // @func 0x00070020
-U32 sub_0070020(Unk_DMenuItem*,I32 msg,U32 id)
+static U32 sub_0070020(Unk_DMenuItem*,I32 msg,U32 id)
 {
     if(msg==4)
         for(int i=0;i<3;i++) sub_0a44510((Unk_Joypad*)((U8*)g_156a480+0x830+0x620*i),id);
@@ -184,7 +184,7 @@ U32 sub_0070020(Unk_DMenuItem*,I32 msg,U32 id)
 }
 
 // @func 0x00070080
-U32 sub_0070080(Unk_DMenuItem*,I32 msg,U32 id)
+static U32 sub_0070080(Unk_DMenuItem*,I32 msg,U32 id)
 {
     if(msg==4)
         for(int i=0;i<3;i++) sub_0a44510((Unk_Joypad*)((U8*)g_156a480+0xb40+0x620*i),id);
@@ -192,7 +192,7 @@ U32 sub_0070080(Unk_DMenuItem*,I32 msg,U32 id)
 }
 
 // @func 0x000700e0
-bool sub_00700e0(Unk_DMenuItem*,I32 msg)
+static bool sub_00700e0(Unk_DMenuItem*,I32 msg)
 {
     if(msg==4) if(auto node=sub_0646f90()) sub_0836c10(node);
     return false;
@@ -202,7 +202,7 @@ bool sub_00700e0(Unk_DMenuItem*,I32 msg)
 void sub_0070100() {sub_006f760(&g_156aee8);g_156c320[0]=0;}
 
 // @func 0x0006f220
-void sub_006f220(Unk_DMenu* m)
+static void sub_006f220(Unk_DMenu* m)
 {
     sub_051abd0(m);
     auto make=[](int size) {return (Unk_DMenuItem*)operator new(size);};

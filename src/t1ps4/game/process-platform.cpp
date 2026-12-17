@@ -11,6 +11,7 @@
 //
 // Names with image evidence: ProcessPlatform, ProcessPlatform::Active (type and state
 // records), Init (assert function name, expressions 'GetTargetable()', 'GetDrawControl()').
+#include <math.h>
 #include <stddef.h>
 #include <stdint.h>
 
@@ -37,7 +38,6 @@ bool  sub_0062a30();                                          // UNRESOLVED (gam
 bool  sub_08a0420(void* p);                                   // spawn-info +0x58 test (TU 900 area)
 void  sub_091dd60(void* pBody, U32 a);                        // composite body
 void  InitPlatformControl(NdGameObject* pObj, bool a, bool b, U32 jointId);   // nd-game-object.cpp
-extern "C" float _FSin(float x, unsigned int quadrant);       // libc: sin (0) / cos (1)
 
 class ProcessPlatform : public NdDrawableObject
 {
@@ -177,8 +177,8 @@ void ProcessPlatform::sub_0074280()
         const Locator spawn = sub_0795d20((const EntitySpawner*)vf_138());
         const __m128 rot = spawn.m_rot.m;
         const float halfAngle = m_phase * 3.14159265f * 2.0f * 0.5f;
-        const __m128 axis = _mm_mul_ps(_mm_set1_ps(_FSin(halfAngle, 0)), _mm_setr_ps(0.0f, 1.0f, 0.0f, 0.0f));
-        __m128 q = _mm_blend_ps(_mm_permute_ps(_mm_set_ss(_FSin(halfAngle, 1)), 0x24), axis, 7);
+        const __m128 axis = _mm_mul_ps(_mm_set1_ps(sinf(halfAngle)), _mm_setr_ps(0.0f, 1.0f, 0.0f, 0.0f));
+        __m128 q = _mm_blend_ps(_mm_permute_ps(_mm_set_ss(cosf(halfAngle)), 0x24), axis, 7);
         q = _mm_mul_ps(q, UnkV_RsqrtNR(UnkV_Dot4(q, q)));
         const Unk_Vec4 rotWs(Unk_QuatMul(rot, q));
         sub_07cded0(rotWs);

@@ -65,9 +65,13 @@ static inline const char* text(uint32_t id)
 
 static inline int audioMode()
 {
-    bool active = (at<int>(&g_1622210, 0x40) & 1) != 0;
-    return sub_070c310(&g_1622210, active ? at<int>(&g_1622210, 0xa4) : 1,
-                      active ? at<int>(&g_1622210, 0xa8) : 1);
+    int a4 = 1;
+    if (g_1622210.m_40)
+        a4 = g_1622210.m_a4;
+    int a8 = 1;
+    if (g_1622210.m_40)
+        a8 = g_1622210.m_a8;
+    return sub_070c310(&g_1622210, a4, a8);
 }
 
 static inline void* lookupGroup(int index)
@@ -107,7 +111,11 @@ static inline void* menuImage(void* out, void* texture)
 {
     at<int>(out, 0) = texture ? 3 : 0;
     at<void*>(out, 8) = texture;
-    memset((char*)out + 0x10, 0, 12);
+    // Q14: three scalar zero stores instead of a 12-byte memset; with the -1 at +0x1c they form the
+    // original's single 16-byte constant store.
+    at<uint32_t>(out, 0x10) = 0;
+    at<uint32_t>(out, 0x14) = 0;
+    at<uint32_t>(out, 0x18) = 0;
     at<uint32_t>(out, 0x1c) = 0xffffffff;
     // INFERRED: float. The original keeps this zero a separate dword store; an integer zero would be
     // merged with the -1 at +0x1c.
@@ -642,15 +650,24 @@ const char* sub_031f3d0(Unk_MenuDataSource* p, int index, int column)
 {
     if (column)
         return "";
-    static const uint32_t ids[] = {0x66a379ad, 0x3b87932c, 0x68fee0c4, 0xd256f576, 0xac417e81};
-    int value = index;
-    if (value >= 1 && value <= 5)
-        return text(ids[value - 1]);
-    int current = (at<int>(&g_1622210, 0x40) & 1) ? at<int>(&g_1622210, 0xa4) : 0;
-    if (current < 1 || current > 5)
-        current = 1;
+    switch (index) {
+    case 1: return text(0x66a379ad);
+    case 2: return text(0x3b87932c);
+    case 3: return text(0x68fee0c4);
+    case 4: return text(0xd256f576);
+    case 5: return text(0xac417e81);
+    }
+    uint32_t id = 0x66a379ad;
+    if (g_1622210.m_40) {
+        switch (g_1622210.m_a4) {
+        case 2: id = 0x3b87932c; break;
+        case 3: id = 0x68fee0c4; break;
+        case 4: id = 0xd256f576; break;
+        case 5: id = 0xac417e81; break;
+        }
+    }
     const char* label = text(0x4dc3b8c0);
-    return sub_031e250("%s (%s)", label, text(ids[current - 1]));
+    return sub_031e250("%s (%s)", label, text(id));
 }
 
 // Slot +0x048
@@ -671,7 +688,9 @@ int sub_031f4e0(Unk_MenuDataSource* p)
 // @func 0x0031f4f0
 int sub_031f4f0(Unk_MenuDataSource* p)
 {
-    return (at<int>(&g_1622210, 0x40) & 1) ? at<int>(&g_1622210, 0x90) : 0;
+    if (g_1622210.m_40)
+        return g_1622210.m_90;
+    return 0;
 }
 
 // Slot +0x008
@@ -700,15 +719,20 @@ const char* sub_031f5f0(Unk_MenuDataSource* p, int index, int column)
 {
     if (column)
         return "";
-    static const uint32_t ids[] = {0xa0e966b7, 0x93e7057a, 0x33159b75};
-    int value = at<int>(p, 0x10 + ptrdiff_t(index) * 4);
-    if (value >= 1 && value <= 3)
-        return text(ids[value - 1]);
-    int current = (at<int>(&g_1622210, 0x40) & 1) ? at<int>(&g_1622210, 0xa8) : 0;
-    if (current < 1 || current > 3)
-        current = 1;
+    switch (at<int>(p, 0x10 + ptrdiff_t(index) * 4)) {
+    case 1: return text(0xa0e966b7);
+    case 2: return text(0x93e7057a);
+    case 3: return text(0x33159b75);
+    }
+    uint32_t id = 0xa0e966b7;
+    if (g_1622210.m_40) {
+        switch (g_1622210.m_a8) {
+        case 3: id = 0x33159b75; break;
+        case 2: id = 0x93e7057a; break;
+        }
+    }
     const char* label = text(0x4dc3b8c0);
-    return sub_031e250("%s (%s)", label, text(ids[current - 1]));
+    return sub_031e250("%s (%s)", label, text(id));
 }
 
 // Slot +0x000
@@ -718,7 +742,9 @@ int sub_031f6d0(Unk_MenuDataSource* p)
     int count = at<int>(p, 0x20);
     if (count <= 0)
         return -1;
-    int value = (at<int>(&g_1622210, 0x40) & 1) ? at<int>(&g_1622210, 0x94) : 0;
+    int value = 0;
+    if (g_1622210.m_40)
+        value = g_1622210.m_94;
     for (int i = 0; i < count; ++i)
         if (at<int>(p, 0x10 + ptrdiff_t(i) * 4) == value)
             return i;
@@ -739,15 +765,20 @@ const char* sub_031f750(Unk_MenuDataSource* p, int index, int column)
 {
     if (column)
         return "";
-    static const uint32_t ids[] = {0xb12ab8a6, 0xf4f2a72a, 0x634eb213};
-    int value = index;
-    if (value >= 1 && value <= 3)
-        return text(ids[value - 1]);
-    int current = (at<int>(&g_1622210, 0x40) & 1) ? at<int>(&g_1622210, 0xac) : 0;
-    if (current < 1 || current > 3)
-        current = 1;
+    switch (index) {
+    case 1: return text(0xb12ab8a6);
+    case 2: return text(0xf4f2a72a);
+    case 3: return text(0x634eb213);
+    }
+    uint32_t id = 0xb12ab8a6;
+    if (g_1622210.m_40) {
+        switch (g_1622210.m_ac) {
+        case 3: id = 0x634eb213; break;
+        case 2: id = 0xf4f2a72a; break;
+        }
+    }
     const char* label = text(0x4dc3b8c0);
-    return sub_031e250("%s (%s)", label, text(ids[current - 1]));
+    return sub_031e250("%s (%s)", label, text(id));
 }
 
 // Slot +0x048
@@ -768,7 +799,9 @@ int sub_031f840(Unk_MenuDataSource* p)
 // @func 0x0031f850
 int sub_031f850(Unk_MenuDataSource* p)
 {
-    return (at<int>(&g_1622210, 0x40) & 1) ? at<int>(&g_1622210, 0x98) : 0;
+    if (g_1622210.m_40)
+        return g_1622210.m_98;
+    return 0;
 }
 
 // Slot +0x008
@@ -785,15 +818,25 @@ const char* sub_031f8a0(Unk_MenuDataSource* p, int index, int column)
 {
     if (column)
         return "";
-    static const uint32_t ids[] = {0xccc2ee05, 0xbe52b652, 0xe82d1118, 0x9a0cde45, 0xbf732acd};
-    int value = index;
-    if (value >= 1 && value <= 5)
-        return text(ids[value - 1]);
-    int current = (at<int>(&g_1622210, 0x40) & 1) ? at<int>(&g_1622210, 0xb0) : 0;
-    if (current < 1 || current > 5)
-        current = 4;
+    switch (index) {
+    case 1: return text(0xccc2ee05);
+    case 2: return text(0xbe52b652);
+    case 3: return text(0xe82d1118);
+    case 4: return text(0x9a0cde45);
+    case 5: return text(0xbf732acd);
+    }
+    uint32_t id = 0x9a0cde45;
+    if (g_1622210.m_40) {
+        switch (g_1622210.m_b0) {
+        case 1: id = 0xccc2ee05; break;
+        case 2: id = 0xbe52b652; break;
+        case 3: id = 0xe82d1118; break;
+        case 4: id = 0x9a0cde45; break;
+        case 5: id = 0xbf732acd; break;
+        }
+    }
     const char* label = text(0x4dc3b8c0);
-    return sub_031e250("%s (%s)", label, text(ids[current - 1]));
+    return sub_031e250("%s (%s)", label, text(id));
 }
 
 // Slot +0x048
@@ -814,7 +857,9 @@ int sub_031f9b0(Unk_MenuDataSource* p)
 // @func 0x0031f9c0
 int sub_031f9c0(Unk_MenuDataSource* p)
 {
-    return (at<int>(&g_1622210, 0x40) & 1) ? at<int>(&g_1622210, 0x9c) : 0;
+    if (g_1622210.m_40)
+        return g_1622210.m_9c;
+    return 0;
 }
 
 // Slot +0x008
@@ -840,22 +885,24 @@ const char* sub_031fa30(Unk_MenuDataSource* p, int index, int column)
 {
     if (column)
         return "";
-    static const uint32_t ids[] = {0xce40bad4, 0x0affb6d7};
-    int value = at<int>(p, 0x10 + ptrdiff_t(index) * 4);
-    if (value >= 1 && value <= 2)
-        return text(ids[value - 1]);
-    int current = (at<int>(&g_1622210, 0x40) & 1) ? at<int>(&g_1622210, 0xb4) : 0;
-    if (current < 1 || current > 2)
-        current = 1;
+    switch (at<int>(p, 0x10 + ptrdiff_t(index) * 4)) {
+    case 1: return text(0xce40bad4);
+    case 2: return text(0x0affb6d7);
+    }
+    uint32_t id = 0xce40bad4;
+    if (g_1622210.m_40 && g_1622210.m_b4 == 2)
+        id = 0x0affb6d7;
     const char* label = text(0x4dc3b8c0);
-    return sub_031e250("%s (%s)", label, text(ids[current - 1]));
+    return sub_031e250("%s (%s)", label, text(id));
 }
 
 // Slot +0x000
 // @func 0x0031faf0
 int sub_031faf0(Unk_MenuDataSource* p)
 {
-    int value = (at<int>(&g_1622210, 0x40) & 1) ? at<int>(&g_1622210, 0xa0) : 0;
+    int value = 0;
+    if (g_1622210.m_40)
+        value = g_1622210.m_a0;
     return value == 0 ? 0 : value == 2 ? 1 : -1;
 }
 
@@ -884,7 +931,9 @@ const char* sub_031fb50(Unk_MenuDataSource* p)
 // @func 0x0031fbf0
 void sub_031fbf0(Unk_MenuDataSource* p)
 {
-    int value = (at<int>(&g_1622210, 0x40) & 1) ? at<int>(&g_1622210, 0xa8) : 1;
+    int value = 1;
+    if (g_1622210.m_40)
+        value = g_1622210.m_a8;
     at<bool>(p, 0x15) = false;
     switch (at<int>(p, 0x10)) {
     case 1: at<bool>(p, 0x15) = value == 1; break;
@@ -898,13 +947,15 @@ const char* sub_031fc30(Unk_MenuDataSource* p)
 {
     if (at<bool>(p, 0x15))
         return "";
-    int current = (at<int>(&g_1622210, 0x40) & 1) ? at<int>(&g_1622210, 0xa8) : 1;
+    int current = 1;
+    if (g_1622210.m_40)
+        current = g_1622210.m_a8;
     switch (at<int>(p, 0x10)) {
     case 0: return text(0x809e21e8);
     case 1:
-        if (current == 3)
-            return text(0xb80096fc);
-        return current == 2 ? text(0x96fd9ba0) : "";
+        if (current == 2)
+            return text(0x96fd9ba0);
+        return current == 3 ? text(0xb80096fc) : "";
     case 2: return current == 3 ? text(0x96fd9ba0) : "";
     default: return "";
     }
@@ -941,8 +992,9 @@ int sub_031fd40(Unk_MenuDataSource* p)
 // @func 0x0031fda0
 int sub_031fda0(Unk_MenuDataSource* p)
 {
+    int mode = audioMode();
     int angles[3];
-    sub_070c080(&g_1622210, &angles[0], &angles[1], &angles[2], audioMode());
+    sub_070c080(&g_1622210, &angles[0], &angles[1], &angles[2], mode);
     int value = angles[at<uint32_t>(p, 0x10)];
     return value > 0 ? value / 5 : value;
 }
@@ -1634,10 +1686,22 @@ uint32_t sub_0321fd0(Unk_MenuDataSource* p, int index, int column)
 // @func 0x00321fe0
 void* sub_0321fe0(void* out, Unk_MenuDataSource* p, int index, uint32_t key)
 {
-    uint32_t id = key == 0x2138a9b2 ? uint32_t(index) + at<uint32_t>(p, 0x8e8) + 0x38 : 0;
-    menuImage(out, nullptr);
+    uint32_t id;
+    float scale;
+    if (key == 0x2138a9b2) {
+        id = uint32_t(index) + at<uint32_t>(p, 0x8e8) + 0x38;
+        scale = 1.25f;
+    } else {
+        id = 0;
+        scale = 1.0f;
+    }
     at<uint32_t>(out, 0) = id;
-    at<float>(out, 0x28) = key == 0x2138a9b2 ? 1.25f : 1.0f;
+    // Bytes 4..7 are untouched in the original.
+    memset((char*)out + 8, 0, 0x14);
+    at<uint32_t>(out, 0x1c) = 0xffffffff;
+    at<float>(out, 0x20) = 0.0f; // INFERRED: float, as in the other +0x070 slots
+    at<uint32_t>(out, 0x24) = 0xffffffff;
+    at<float>(out, 0x28) = scale;
     return out;
 }
 
@@ -1836,11 +1900,22 @@ const char* sub_0322750(Unk_MenuDataSource* p, int index, int column)
 // @func 0x00322810
 void* sub_0322810(void* out, Unk_MenuDataSource* p, int index, uint32_t key)
 {
-    bool active = key == 0x2138a9b2;
-    uint32_t id = active ? at<uint32_t>(p, 0x24 + ptrdiff_t(index) * 0x18) + 0x420 : 0;
-    menuImage(out, nullptr);
+    uint32_t id;
+    float scale;
+    if (key == 0x2138a9b2) {
+        id = at<uint32_t>(p, 0x24 + ptrdiff_t(index) * 0x18) + 0x420;
+        scale = 1.25f;
+    } else {
+        id = 0;
+        scale = 1.0f;
+    }
     at<uint32_t>(out, 0) = id;
-    at<float>(out, 0x28) = active ? 1.25f : 1.0f;
+    // Bytes 4..7 are untouched in the original.
+    memset((char*)out + 8, 0, 0x14);
+    at<uint32_t>(out, 0x1c) = 0xffffffff;
+    at<float>(out, 0x20) = 0.0f; // INFERRED: float, as in the other +0x070 slots
+    at<uint32_t>(out, 0x24) = 0xffffffff;
+    at<float>(out, 0x28) = scale;
     return out;
 }
 
@@ -2023,14 +2098,23 @@ const char* sub_0322da0(Unk_MenuDataSource* p, int index, int column)
 // @func 0x00322f00
 void* sub_0322f00(void* out, Unk_MenuDataSource* p, int index, uint32_t key)
 {
-    uint32_t id = 0;
+    uint32_t id;
+    float scale;
     if (key == 0x2138a9b2) {
         uint32_t value = at<uint32_t>(p, 0x10);
         id = value ? value + 0x426 : 0x425;
+        scale = 1.25f;
+    } else {
+        id = 0;
+        scale = 1.0f;
     }
-    menuImage(out, nullptr);
     at<uint32_t>(out, 0) = id;
-    at<float>(out, 0x28) = key == 0x2138a9b2 ? 1.25f : 1.0f;
+    // Bytes 4..7 are untouched in the original.
+    memset((char*)out + 8, 0, 0x14);
+    at<uint32_t>(out, 0x1c) = 0xffffffff;
+    at<float>(out, 0x20) = 0.0f; // INFERRED: float, as in the other +0x070 slots
+    at<uint32_t>(out, 0x24) = 0xffffffff;
+    at<float>(out, 0x28) = scale;
     return out;
 }
 
@@ -2130,6 +2214,18 @@ void sub_03233e0(void* p, int index)
     at<uint64_t>(p, 0x210) = 0;
 }
 
+// INFERRED: 0x20-byte rows of the table LookupPointer(0x8833f04) (count at +0, rows at +8), read by
+// 0x323410..0x3235b0. File-local overlay: only this TU reads the rows.
+struct Unk_8833f04Row
+{
+    uint32_t m_00, m_04;
+    uint32_t m_08;   // text id
+    uint32_t m_0c;
+    int      m_10;   // entry count
+    uint32_t m_14;
+    char*    m_18;   // 0x20-byte entries
+};
+
 // @func 0x00323410
 const void* sub_0323410(Unk_MenuDataSource* p)
 {
@@ -2140,7 +2236,7 @@ const void* sub_0323410(Unk_MenuDataSource* p)
     // Original checks only the upper bound.
     if (index >= *(const int*)table)
         return nullptr;
-    return *(const char* const*)((const char*)table + 8) + ptrdiff_t(index) * 32;
+    return &(*(Unk_8833f04Row* const*)((const char*)table + 8))[index];
 }
 
 // Slot +0x028
@@ -2149,13 +2245,13 @@ void sub_0323450(Unk_MenuDataSource* p)
 {
     int& count = at<int>(p, 0x210);
     count = 0;
-    void* table = (void*)sub_0323410(p);
+    const Unk_8833f04Row* table = (const Unk_8833f04Row*)sub_0323410(p);
     if (!table)
         return;
-    for (int i = 0; i < at<int>(table, 0x10) && count <= 63; ++i) {
+    for (int i = 0; i < table->m_10 && count <= 63; ++i) {
         using Query = bool (*)(void*);
         bool filter = at<Query*>(g_156a488, 0)[7](g_156a488);
-        char* row = at<char*>(table, 0x18) + ptrdiff_t(i) * 0x20;
+        char* row = table->m_18 + ptrdiff_t(i) * 0x20;
         if (!filter || row[0x18])
             at<void*>(p, 0x10 + ptrdiff_t(count++) * 8) = row;
     }
@@ -2165,8 +2261,8 @@ void sub_0323450(Unk_MenuDataSource* p)
 // @func 0x00323530
 const char* sub_0323530(Unk_MenuDataSource* p)
 {
-    void* table = (void*)sub_0323410(p);
-    return table && p->vf_150() ? text(at<uint32_t>(table, 8)) : "";
+    const Unk_8833f04Row* row = (const Unk_8833f04Row*)sub_0323410(p);
+    return row && p->vf_150() ? text(row->m_08) : "";
 }
 
 // Slot +0x058
@@ -2398,7 +2494,9 @@ const char* sub_0324120(Unk_MenuDataSource* p)
 // @func 0x00324170
 const char* sub_0324170(Unk_MenuDataSource* p)
 {
-    if (!at<bool>(p, 0x2c) && at<uint32_t>(p, 0x28) - 1 < 6)
+    if (at<bool>(p, 0x2c))
+        return sub_031e350(p);
+    if (at<uint32_t>(p, 0x28) - 1 < 6)
         return "";
     return sub_031e350(p);
 }
@@ -2862,20 +2960,30 @@ const char* sub_0324e80(void* item, bool brief)
     return description[0] ? sub_031e190("%s\n%s", description, extra) : sub_031e190("%s", extra);
 }
 
+// Icon entry for slot +0x070 (0x325140): kind at +0, colour at +0x24.
+static inline void* iconItem(void* out, int kind, uint32_t colour)
+{
+    at<int>(out, 0) = kind;
+    // Bytes 4..7 are untouched in the original.
+    memset((char*)out + 8, 0, 0x14);
+    at<uint32_t>(out, 0x1c) = 0xffffffff;
+    at<float>(out, 0x20) = 0.0f; // INFERRED: float, as in the other +0x070 slots
+    at<uint32_t>(out, 0x24) = colour;
+    at<float>(out, 0x28) = 1.0f;
+    return out;
+}
+
 // Slot +0x070
 // @func 0x00325140
 void* sub_0325140(void* out, Unk_MenuDataSource* p, int index, uint32_t key)
 {
-    int kind = 0;
     if (key == 0xf5a294f3) {
         void* item = visibleItem(index);
-        kind = item && (sub_0033f90(g_1518510, item).m_00 & 0x1000000) ? 54 : 30;
+        if (item && (sub_0033f90(g_1518510, item).m_00 & 0x1000000))
+            return iconItem(out, 54, 0xffffffff);
+        return iconItem(out, 30, 0);
     }
-    menuImage(out, nullptr);
-    at<int>(out, 0) = kind;
-    if (kind == 30)
-        at<uint32_t>(out, 0x24) = 0;
-    return out;
+    return iconItem(out, 0, 0xffffffff);
 }
 
 // Slot +0x0f8
@@ -3013,21 +3121,35 @@ int sub_03257d0(Unk_MenuDataSource* p)
 }
 
 // Slot +0x058
+// INFERRED: 0x60-byte rows of the module table LookupPointerInModule(0x9353ed16, 0x863652c5)
+// (rows at +0x48). File-local overlay: only 0x325810 reads them.
+struct Unk_9353ed16Row
+{
+    uint8_t         m_00[0x30];
+    const uint32_t* m_30;   // points to the text id
+    uint8_t         m_38[0x28];
+};
+
 // @func 0x00325810
 const char* sub_0325810(Unk_MenuDataSource* p, int index, int column)
 {
-    if (column == 1) {
-        uint8_t value = at<uint8_t>(p, 0x14 + ptrdiff_t(index));
+    const uint8_t* values = reinterpret_cast<const uint8_t*>(p) + 0x14;
+    switch (column) {
+    case 0: {
+        if (index >= at<int8_t>(p, 0x94))
+            return "";
+        void* table = (void*)LookupPointerInModule(0x9353ed16, 0x863652c5);
+        if (!table)
+            return "";
+        return text(*at<Unk_9353ed16Row*>(table, 0x48)[values[index]].m_30);
+    }
+    case 1: {
+        uint8_t value = values[index];
         uint32_t stat = sub_0be8750(0xf14ce6d1, value >> 5, true);
         return GetStatBit(g_15eed78, value & 31, stat) ? "" : text(0x09e55b5a);
     }
-    if (column || index >= at<int8_t>(p, 0x94))
-        return "";
-    void* table = (void*)LookupPointerInModule(0x9353ed16, 0x863652c5);
-    if (!table)
-        return "";
-    uint8_t value = at<uint8_t>(p, 0x14 + ptrdiff_t(index));
-    return text(*at<uint32_t*>(at<void*>(table, 0x48), value * 0x60 + 0x30));
+    }
+    return "";
 }
 
 // Slot +0x028

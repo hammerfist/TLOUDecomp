@@ -26,7 +26,7 @@ void sub_06d2c80(Unk_6d2c80Input*,Unk_6d2c80Output*);
 void sub_06d3810(Unk_6d2c80Input*,Unk_ProcessHandleRec*,U32,I32,bool);
 
 // @func 0x006d2bb0
-void sub_06d2bb0(U64 addr) {
+static void sub_06d2bb0(U64 addr) {
     sub_06d2c80(at<Unk_6d2c80Input*>((void*)addr,0),at<Unk_6d2c80Output*>((void*)addr,0x40));
 }
 

@@ -311,7 +311,7 @@ public:
 
     class Listen : public Unk_BehaviorFsmState {
     public:
-        using Unk_BehaviorFsmState::Unk_BehaviorFsmState;
+        Listen(const Unk_FsmStateDesc* pDesc) { m_pDesc = pDesc; }   // descriptor stored after the vptr [V 0x109638]
         ~Listen() override;
         static Unk_BehaviorFsmState* StateFactory(const Unk_FsmStateDesc*,void*);
         void OnEnter() override;
@@ -321,7 +321,7 @@ public:
     };
     class Move : public Unk_BehaviorFsmState {
     public:
-        using Unk_BehaviorFsmState::Unk_BehaviorFsmState;
+        Move(const Unk_FsmStateDesc* pDesc) { m_pDesc = pDesc; }     // descriptor stored after the vptr [V 0x109650]
         ~Move() override;
         static Unk_BehaviorFsmState* StateFactory(const Unk_FsmStateDesc*,void*);
         void OnEnter() override;
@@ -331,7 +331,7 @@ public:
     };
     class Pause : public Unk_BehaviorFsmState {
     public:
-        using Unk_BehaviorFsmState::Unk_BehaviorFsmState;
+        Pause(const Unk_FsmStateDesc* pDesc) { m_pDesc = pDesc; }    // descriptor stored after the vptr [V 0x1096b0]
         ~Pause() override;
         static Unk_BehaviorFsmState* StateFactory(const Unk_FsmStateDesc*,void*);
         void OnEnter() override;

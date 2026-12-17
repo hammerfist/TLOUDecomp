@@ -158,7 +158,9 @@ void Unk_Hud14c7ac8::vf_48()
             m_60[i].m_a = sub_0af54e0(((Unk_Tu608Def*)sub_00fad40(&m_48))->m_frames[i].m_a, 0);
         if (((Unk_Tu608Def*)sub_00fad40(&m_48))->m_frames[i].m_b != 0)
             m_60[i].m_b = sub_0af54e0(((Unk_Tu608Def*)sub_00fad40(&m_48))->m_frames[i].m_b, 0);
-        m_60[i].m_18 = ((Unk_Tu608Def*)sub_00fad40(&m_48))->m_frames[i].m_08;
+        // The frame slot is addressed before the definition is fetched [V 0x614afd].
+        auto& frame = m_60[i];
+        frame.m_18 = ((Unk_Tu608Def*)sub_00fad40(&m_48))->m_frames[i].m_08;
     }
 }
 

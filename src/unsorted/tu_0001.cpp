@@ -12,7 +12,7 @@ void sub_059e370();
 void sub_05fc790();
 
 // @func 0x00005a50
-void PlayerProbesJob(uint64_t)
+static void PlayerProbesJob(uint64_t)
 {
     sub_059e370();
     sub_05fc790();
@@ -97,7 +97,7 @@ void sub_09b9f00();
 void sub_068d460();
 void HavokStep();
 bool sub_09b33b0();
-void GameLoopUpdate(uint64_t);
+static void GameLoopUpdate(uint64_t);
 extern U8 g_1575e50[],g_1647397,g_1556120,g_1556121,g_1556122,g_1556123;
 extern U8 g_153d900[],g_181a770[],g_172e520[],g_15560f0[];
 extern Unk_ProcessHandle g_164a9e8;
@@ -116,7 +116,7 @@ using namespace loop1;
 void sub_00024d0() {}
 
 // @func 0x000024e0
-void NpcPostRenderUpdate(uint64_t)
+static void NpcPostRenderUpdate(uint64_t)
 {
     sub_0649d60();
     sub_0851810(&g_1678cb0);
@@ -135,14 +135,14 @@ void sub_0002570(Unk_JobNameRecord* rec,const char* name,void (*fn)(uint64_t))
 }
 
 // @func 0x00002590
-void NpcPostRenderUpdateAfterHavokStep(uint64_t)
+static void NpcPostRenderUpdateAfterHavokStep(uint64_t)
 {
     Unk_NpcManagerAccessC access;
     sub_00cf230(access.m_pMgr);
 }
 
 // @func 0x00002860
-void NpcManagerPostProcessUpdate(uint64_t)
+static void NpcManagerPostProcessUpdate(uint64_t)
 {
     sub_00cae20(sub_00d5900());
     {
@@ -153,7 +153,7 @@ void NpcManagerPostProcessUpdate(uint64_t)
 }
 
 // @func 0x000028e0
-void CharacterSetupLegIk(uint64_t)
+static void CharacterSetupLegIk(uint64_t)
 {
     sub_07c9d70((Unk_CharacterManager*)g_1645d10);
 }
@@ -192,13 +192,13 @@ bool sub_0002a80(Unk_Region* region)
 }
 
 // @func 0x00005480
-void UpdateRagdollsJob(uint64_t) { sub_0047da0(); }
+static void UpdateRagdollsJob(uint64_t) { sub_0047da0(); }
 
 // @func 0x000054e0
-void SimpleNpcManagerPreRenderUpdateJob(uint64_t) { sub_00fda30(g_1575e50); }
+static void SimpleNpcManagerPreRenderUpdateJob(uint64_t) { sub_00fda30(g_1575e50); }
 
 // @func 0x00005a60
-void FrameEndMiscJob(uint64_t)
+static void FrameEndMiscJob(uint64_t)
 {
     sub_04b0890();
     sub_03afd30();
@@ -208,7 +208,7 @@ void FrameEndMiscJob(uint64_t)
 }
 
 // @func 0x00005b10
-void LevelMgrPreUpdateJob(uint64_t)
+static void LevelMgrPreUpdateJob(uint64_t)
 {
     // g_15560f0 holds a pointer (mov at 0x5b3d); its byte +0x20 is passed as is (movzx).
     // The original also loads xmm0 = g_181a770[0x6df] ? 20.0f : 0.01f, which sub_07a2610 never
@@ -346,7 +346,7 @@ Unk_FactSetResult sub_0007480(FactDictionary* dict,const FactEntry* value)
 }
 
 // @func 0x00002600
-void PreProcessUpdate(uint64_t)
+static void PreProcessUpdate(uint64_t)
 {
     sub_09b44f0((Unk_NdFrameState*)g_1524a70.field_18);
     if (auto* facts=GetDictionary(g_1643645,0x27e5a0d9)) {
@@ -394,7 +394,7 @@ void PreProcessUpdate(uint64_t)
 }
 
 // @func 0x00005490
-void PreRenderFxWork(uint64_t)
+static void PreRenderFxWork(uint64_t)
 {
     sub_0a34ac0(g_172e520,g_1520720->vtbl->slot_38(g_1520720));
     sub_0c11ac0(&ripple1);
@@ -403,7 +403,7 @@ void PreRenderFxWork(uint64_t)
 }
 
 // @func 0x00005a30
-void PhysicsUpdate(uint64_t)
+static void PhysicsUpdate(uint64_t)
 {
     ((Unk_DebrisWind*)g_158b530)->sub_02bbf60();
     HavokStep();
@@ -450,7 +450,7 @@ void sub_00075e0(U32 bucket,bool join)
 }
 
 // @func 0x000028f0
-void UpdateProcesses(uint64_t)
+static void UpdateProcesses(uint64_t)
 {
     auto check=[](){
         RECON_ASSERT(g_161f5c0,"s_pAiPotentialTargets","../../shared/src\\ailib/util/potential-targets.h","Get",23);
@@ -479,7 +479,7 @@ static NdGameObject* object1(void* ref)
 }
 
 // @func 0x00007a40
-void sub_0007a40(Unk_AnimData* ref,void* context)
+static void sub_0007a40(Unk_AnimData* ref,void* context)
 {
     auto* p=object1(ref);
     if (p&&sub_07e0050(p)) {
@@ -491,7 +491,7 @@ void sub_0007a40(Unk_AnimData* ref,void* context)
 }
 
 // @func 0x00007b90
-void sub_0007b90(Unk_AnimData* ref,void*)
+static void sub_0007b90(Unk_AnimData* ref,void*)
 {
     if (auto* p=object1(ref))
         if (auto* dc=(IDrawControl*)sub_07e0050(p)) Relink(dc);
@@ -501,9 +501,9 @@ extern U32 g_1555f08,g_1555f0c;
 extern U8 g_1556130[],g_15562e0[];
 extern Unk_JobNameRecord g_1555f18[19];
 void PostProcessUpdate(uint64_t);
-void PostRenderCameraFinalized(uint64_t);
-void GameFramePreRenderUpdate(uint64_t);
-void GameFramePostRenderUpdate(uint64_t);
+static void PostRenderCameraFinalized(uint64_t);
+static void GameFramePreRenderUpdate(uint64_t);
+static void GameFramePostRenderUpdate(uint64_t);
 
 // @func 0x00007c40
 void sub_0007c40()

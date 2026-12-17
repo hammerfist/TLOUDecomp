@@ -114,7 +114,7 @@ class BehaviorInfectedCanvass : public BehaviorFsm {
 public:
     class CanvassNear : public Unk_BehaviorFsmState {
     public:
-        using Unk_BehaviorFsmState::Unk_BehaviorFsmState;
+        explicit CanvassNear(const Unk_FsmStateDesc* d) { m_pDesc=d; }   // descriptor stored after the vptr [V]
         ~CanvassNear() override;
         static Unk_BehaviorFsmState* StateFactory(const Unk_FsmStateDesc*,void*);
         void OnEnter() override;
@@ -124,7 +124,7 @@ public:
     };
     class CanvassFar : public Unk_BehaviorFsmState {
     public:
-        using Unk_BehaviorFsmState::Unk_BehaviorFsmState;
+        explicit CanvassFar(const Unk_FsmStateDesc* d) { m_pDesc=d; }   // descriptor stored after the vptr [V]
         ~CanvassFar() override;
         static Unk_BehaviorFsmState* StateFactory(const Unk_FsmStateDesc*,void*);
         void OnEnter() override;

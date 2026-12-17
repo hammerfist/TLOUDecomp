@@ -25,7 +25,9 @@ void sub_0672650(Unk_672250*);
 // @func 0x00672250
 void sub_0672250(Unk_672250* p)
 {
-    p->depth=p->first=p->count=0;
+    p->depth=0;
+    p->count=0;
+    p->first=0;
     p->cursor=p->end=0;
     p->file=nullptr;
 }

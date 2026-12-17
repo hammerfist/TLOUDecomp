@@ -11,7 +11,7 @@ static Unk_0bf7400*& plot(Process* p) { return at<Unk_0bf7400*>(p, 0x148); }
 void sub_096d7f0() {}
 
 // @func 0x0096d800
-void* sub_096d800(void*, void* storage)
+static void* sub_096d800(void*, void* storage)
 {
     if (!storage)
         storage = ::operator new(0x1a0);
@@ -26,7 +26,7 @@ void* sub_096d800(void*, void* storage)
 }
 
 // @func 0x0096d860
-Unk_ScriptValue sub_096d860(int, Unk_ScriptValue*, const void*) { return Unk_SV(0); }
+static Unk_ScriptValue sub_096d860(int, Unk_ScriptValue*, const void*) { return Unk_SV(0); }
 
 // @func 0x0096d870
 void sub_096d870(Process* p)

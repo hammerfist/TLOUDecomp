@@ -621,8 +621,11 @@ void Unk_FollowState::OnExit()
 bool Unk_FollowState::Eval()
 {
     Behavior* pChild = Unk_NpcBehavior(GetNpc())->m_pChildBehavior;
-    if (pChild == NULL || !sub_0bebb00(pChild->field_18, kBehaviorFollowTypeId) ||
-        pChild->m_status == Behavior::kStatusFailed || pChild->m_status == Behavior::kStatusCompleted)
+    // No (BehaviorFollow) child counts as completed; the status test is (status & 2) | 1 == 3
+    // at 0x24db44.
+    const U32 status = (pChild != NULL && sub_0bebb00(pChild->field_18, kBehaviorFollowTypeId))
+                       ? pChild->m_status : Behavior::kStatusCompleted;
+    if (status == Behavior::kStatusFailed || status == Behavior::kStatusCompleted)
         Self()->m_fsm.SetupNextState((const Unk_FsmStateDesc*)&g_1587940, NULL, 0);
     return true;
 }
@@ -759,8 +762,9 @@ bool Unk_SupplyState::Eval()
     FollowSkill* pSkill = Self();
     Unk_Npc* pNpc = pSkill->m_pOwner;
     Behavior* pChild = Unk_NpcBehavior(pNpc)->m_pChildBehavior;
-    if (pChild == NULL || pChild->m_status == Behavior::kStatusFailed ||
-        pChild->m_status == Behavior::kStatusCompleted) {
+    // No child counts as completed; the status test is (status & 2) | 1 == 3 at 0x24e04e.
+    const U32 status = pChild != NULL ? pChild->m_status : Behavior::kStatusCompleted;
+    if (status == Behavior::kStatusFailed || status == Behavior::kStatusCompleted) {
         if (pSkill->ShouldFollow(pNpc))
             pSkill->m_fsm.SetupNextState((const Unk_FsmStateDesc*)&g_1587928, NULL, 0);
         else

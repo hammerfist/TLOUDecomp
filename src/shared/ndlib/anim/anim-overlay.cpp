@@ -47,9 +47,19 @@ static inline bool RemapCacheEnabled() { return g_1524d10[0xd0] != 0; }
 static inline uint32_t VariantRandomOffset() { return *(const uint32_t*)(g_1524d10 + 0xf0); }
 
 // Layer pointer array size: n pointers rounded up to 32 bytes.  [V 0x9ede16, 0x9eede3]
+// Relocates one pointer member in place when it lies in [lo, hi).  The writes go through a
+// plain reference, so the caller reloads its own members afterwards [V 0x9eebbc].
+template <typename T>
+static inline void Unk_RelocatePtr(T*& p, intptr_t delta, uintptr_t lo, uintptr_t hi)
+{
+    char* q = (char*)p;
+    if (q < (char*)hi && q >= (char*)lo && q)
+        p = (T*)(q + delta);
+}
+
 static inline size_t LayerArraySize(size_t numLayers)
 {
-    return (numLayers * sizeof(void*) + 0x1f) & ~(size_t)0x1f;
+    return ((numLayers + 3) & ~(size_t)3) * sizeof(void*);   // whole groups of four pointers [V 0x9ede16]
 }
 
 // @func 0x009edd10
@@ -75,10 +85,10 @@ void Unk_AnimOverlays::Init(uint32_t prioritiesId, bool flag)
 
 // Snapshot initialisation: layer array, cleared variant table, hash, random seed.
 // @func 0x009edde0
-uint8_t Unk_AnimOverlay::sub_09edde0(uint32_t a, bool b)
+bool Unk_AnimOverlay::sub_09edde0(uint32_t a, bool b)
 {
     m_numOverlayLayers = (uint8_t)a;
-    m_1a = (uint16_t)((m_1a & 0xfffe) | b);
+    m_1a = (uint16_t)(b | (m_1a & 0xfffe));
     if (a != 0) {
         size_t size = LayerArraySize(a);
         m_ppLayers = (const Unk_DcAnimOverlaySet**)sub_0c810b0(size, 0x10);
@@ -90,7 +100,7 @@ uint8_t Unk_AnimOverlay::sub_09edde0(uint32_t a, bool b)
     memset(m_pVariants, 0, 0x20);
     sub_09eece0();
     sub_09eed50();
-    return 1;
+    return true;
 }
 
 // @func 0x009edef0
@@ -106,9 +116,8 @@ uint32_t Unk_AnimOverlays::GetLayerName(int32_t layerIndex) const
 {
     RECON_ASSERT(m_pPriorities, "m_pPriorities", ANIM_OVERLAY_FILE, "GetLayerName", 0x44);
     const Unk_DcMap* pMap = m_pPriorities->m_pMap;
-    const int32_t* const* ppValues = (const int32_t* const*)pMap->m_values;
     for (uint32_t i = 0; i < (uint32_t)pMap->m_count; ++i) {
-        if (*ppValues[i] == layerIndex)
+        if (*((const int32_t* const*)pMap->m_values)[i] == layerIndex)
             return pMap->m_keys[i];
     }
     return 0;
@@ -169,7 +178,8 @@ bool Unk_AnimOverlays::SetOverlaySet(const Unk_DcAnimOverlaySet* pOverlaySet, bo
     if (index < 0)
         return false;
     m_pOverlaySnapshot->sub_09ee4d0(index, pOverlaySet);
-    m_pSetIds[index] = pOverlaySet->m_id;
+    uint32_t* pSlot = &m_pSetIds[index];   // Q14: slot address formed before the id is read [V 0x9ee37c]
+    *pSlot = pOverlaySet->m_id;
     return true;
 }
 
@@ -183,9 +193,12 @@ bool Unk_AnimOverlays::IsOverlaySet(uint32_t setId) const
     if (pSet == NULL)
         return false;
     int32_t index = GetLayerIndex(pSet->m_layerName);
-    if (index >= 0)
-        return m_pOverlaySnapshot->m_ppLayers[index] == pSet;
-    RECON_ASSERT_FAIL("index >= 0", ANIM_OVERLAY_FILE, "IsOverlaySet", "", 0x72);
+    if (index >= 0) {
+        if (m_pOverlaySnapshot->m_ppLayers[index] == pSet)
+            return true;
+    } else {
+        RECON_ASSERT_FAIL("index >= 0", ANIM_OVERLAY_FILE, "IsOverlaySet", "", 0x72);
+    }
     return false;
 }
 
@@ -255,22 +268,25 @@ void Unk_AnimOverlays::NotifyDcUpdated()
 }
 
 // @func 0x009ee880
-uint8_t Unk_AnimOverlays::sub_09ee880(uint32_t id) const
+uint32_t Unk_AnimOverlays::sub_09ee880(uint32_t id) const
 {
     return m_pOverlaySnapshot->sub_09ee8c0(id);
 }
 
 // @func 0x009ee8c0
-uint8_t Unk_AnimOverlay::sub_09ee8c0(uint32_t id) const
+uint32_t Unk_AnimOverlay::sub_09ee8c0(uint32_t id) const
 {
     const Unk_AnimOverlayVariant* pVariants = m_pVariants;
     if (pVariants == NULL)
         return 0;
-    for (uint32_t i = 0; i < 4; ++i) {
+    uint32_t i;
+    for (i = 0; i < 4; ++i) {
         if (pVariants[i].m_id == id)
-            return pVariants[i].m_value;
+            break;
     }
-    return 0;
+    if (i == 4)
+        return 0;
+    return pVariants[i].m_value;
 }
 
 // @func 0x009ee900
@@ -349,12 +365,8 @@ void Unk_AnimOverlays::sub_09eeb80(intptr_t delta, uintptr_t lo, uintptr_t hi)
 {
     if (m_pOverlaySnapshot)
         m_pOverlaySnapshot->Relocate(delta, lo, hi);
-    char* q = (char*)m_pOverlaySnapshot;
-    if (q < (char*)hi && q >= (char*)lo && q)
-        m_pOverlaySnapshot = (Unk_AnimOverlay*)(q + delta);
-    q = (char*)m_pSetIds;
-    if (q < (char*)hi && q >= (char*)lo && q)
-        m_pSetIds = (uint32_t*)(q + delta);
+    Unk_RelocatePtr(m_pOverlaySnapshot, delta, lo, hi);
+    Unk_RelocatePtr(m_pSetIds, delta, lo, hi);
 }
 
 // ---------------------------------------------------------------------------
@@ -469,14 +481,14 @@ void Unk_AnimOverlay::sub_09eed50()
 // @func 0x009eed80
 void Unk_AnimOverlay::sub_09eed80(uint32_t seed)
 {
-    m_1a = (uint16_t)((m_1a & 1) | ((seed >> 7) & 0xfffe));
+    m_1a = (uint16_t)(((seed >> 7) & 0xfffe) | (m_1a & 1));
     m_seedLo = (uint8_t)seed;
 }
 
 // @func 0x009eeda0
 uint32_t Unk_AnimOverlay::sub_09eeda0() const
 {
-    return (((uint32_t)m_1a << 7) & 0x7fff00) | m_seedLo;
+    return m_seedLo | (((uint32_t)m_1a << 7) & 0x7fff00);
 }
 
 // @func 0x009eedc0
@@ -484,9 +496,14 @@ void Unk_AnimOverlay::sub_09eedc0(const Unk_AnimOverlay* pOther)
 {
     if (pOther == NULL)
         return;
-    memcpy(m_ppLayers, pOther->m_ppLayers, LayerArraySize(m_numOverlayLayers));
-    m_hash = pOther->m_hash;
-    memcpy(m_pVariants, pOther->m_pVariants, 0x20);
+    // Q14: source pointers read before destination pointers [V 0x9eedd7, 0x9eedf3].
+    const void* pSrcLayers = pOther->m_ppLayers;
+    memcpy(m_ppLayers, pSrcLayers, LayerArraySize(m_numOverlayLayers));
+    const void* pSrc = pOther->m_pVariants;
+    void* pDst = m_pVariants;
+    uint32_t hash = pOther->m_hash;
+    m_hash = hash;
+    memcpy(pDst, pSrc, 0x20);
     m_hash = pOther->m_hash;   // stored twice [V 0x9eedfb, 0x9eee08]
 }
 
@@ -495,19 +512,19 @@ void Unk_AnimOverlay::sub_09eee10(const Unk_AnimOverlay* pOther)
 {
     if (pOther == NULL)
         return;
-    m_hash = pOther->m_hash;
-    memcpy(m_pVariants, pOther->m_pVariants, 0x20);
+    // Q14: both variant pointers and the hash are read before the store [V 0x9eee15..0x9eee1f].
+    const void* pSrc = pOther->m_pVariants;
+    void* pDst = m_pVariants;
+    uint32_t hash = pOther->m_hash;
+    m_hash = hash;
+    memcpy(pDst, pSrc, 0x20);
 }
 
 // @func 0x009eee30
 void Unk_AnimOverlay::Relocate(int64_t delta, uintptr_t lo, uintptr_t hi)
 {
-    char* q = (char*)m_ppLayers;
-    if (q < (char*)hi && q >= (char*)lo && q)
-        m_ppLayers = (const Unk_DcAnimOverlaySet**)(q + delta);
-    q = (char*)m_pVariants;
-    if (q < (char*)hi && q >= (char*)lo && q)
-        m_pVariants = (Unk_AnimOverlayVariant*)(q + delta);
+    Unk_RelocatePtr(m_ppLayers, delta, lo, hi);
+    Unk_RelocatePtr(m_pVariants, delta, lo, hi);
 }
 
 // Next overlay entry for prev.m_name after (prev.m_group, prev.m_index) whose flag bit 1 equals

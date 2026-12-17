@@ -330,8 +330,8 @@ static inline uint32_t   Unk_MeshKeyCount(Unk_HkShape* p) { return *(uint32_t*)(
 // @func 0x008f84b0
 void HavokLoginShape(Unk_HkShape* pShape, const char* name, Unk_HavokProtoBody* pProtoBody)
 {
-    uint32_t type = pShape->m_type;
-    if (type == 8) {
+    switch (pShape->m_type) {
+    case 8: {
         uint8_t buffer[0x200] __attribute__((aligned(16)));
         for (uint32_t key = ((Unk_ShapeFirstKeyFn)Unk_ShapeVtbl(pShape)[0xc0 / 8])(pShape); key != 0xffffffffu;
              key = ((Unk_ShapeNextKeyFn)Unk_ShapeVtbl(pShape)[0xc8 / 8])(pShape, key)) {
@@ -339,7 +339,9 @@ void HavokLoginShape(Unk_HkShape* pShape, const char* name, Unk_HavokProtoBody* 
             HavokLoginShape(pChild, name, NULL);
             sub_0f3d790(pShape, key, Unk_PatMaterial(pChild->m_userData, 0));
         }
-    } else if (type == 0x11) {
+        break;
+    }
+    case 0x11: {
         if (pShape->field_2e == 0)
             return;
 
@@ -356,6 +358,8 @@ void HavokLoginShape(Unk_HkShape* pShape, const char* name, Unk_HavokProtoBody* 
         for (uint32_t n = Unk_MeshKeyCount(pShape); n != 0; n--, pKeys++)
             *pKeys = Unk_PatMaterial(pPalette[*pKeys], 0);
         pShape->m_pKeyUserData = pPalette;
+        break;
+    }
     }
 }
 

@@ -47,7 +47,7 @@ inline Unk_14c7450::Unk_14c7450()
 
 // @func 0x005faa20
 // Factory.
-Unk_14c7450* sub_05faa20()
+Unk_14c4430* sub_05faa20()
 {
     return new Unk_14c7450;
 }

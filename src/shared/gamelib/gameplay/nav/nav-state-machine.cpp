@@ -126,13 +126,12 @@ void sub_08792a0(NavDetail::Machine* m, float distance)
 // @func 0x0008793b0
 void sub_08793b0(NavDetail::Machine* m, intptr_t delta, const void* lo, const void* hi)
 {
-    auto relocate = [=](size_t offset) {
-        auto*& q = field<char*>(m, offset);
-        if (q < (const char*)hi && q >= (const char*)lo && q) q += delta;
-    };
-    relocate(0x1c8);
-    relocate(0x1d0);
-    relocate(0x3b8);
+    char* q = field<char*>(m, 0x1c8);
+    if (q < (char*)hi && q >= (char*)lo && q) field<char*>(m, 0x1c8) = q + delta;
+    q = field<char*>(m, 0x1d0);
+    if (q < (char*)hi && q >= (char*)lo && q) field<char*>(m, 0x1d0) = q + delta;
+    q = field<char*>(m, 0x3b8);
+    if (q < (char*)hi && q >= (char*)lo && q) field<char*>(m, 0x3b8) = q + delta;
     m->sub_0c028a0(delta, lo, hi);
 }
 
@@ -986,9 +985,12 @@ void sub_087c530(NavDetail::Machine* m)
         m->sub_0c02960();
         return;
     }
-    bool hasTarget = resolve(m, 0x230) != nullptr;
-    if (hasTarget) field<U32>(m, 0x2d8) = field<U32>(m, 0x230);
-    sub_08795a0(m, hasTarget ? 0 : 5, &field<Unk_Vec4>(m, 0x2a0));
+    U32 mode = 5;
+    if (resolve(m, 0x230)) {
+        field<U32>(m, 0x2d8) = field<U32>(m, 0x230);
+        mode = 0;
+    }
+    sub_08795a0(m, mode, &field<Unk_Vec4>(m, 0x2a0));
     m->SetupNextState(&g_167b270, nullptr, 0);
     m->sub_0c02960();
     field<U8>(m, 0x3c8) |= 1;
@@ -1659,7 +1661,8 @@ void sub_087f250(void*)
 // @func 0x00087f260
 Unk_ActionPack* sub_087f260(NavDetail::Machine* m)
 {
-    return resolve(m, field<U32>(m, 0x80) ? 0x110 : 0x230);
+    if (field<U32>(m, 0x80)) return resolve(m, 0x110);
+    return resolve(m, 0x230);
 }
 
 // @func 0x00087f290

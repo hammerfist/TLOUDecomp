@@ -75,7 +75,7 @@ static inline void storeHandle(Handle& dst, Handle value)
     dst.m_pRec = value.m_pRec;
     dst.m_id = value.m_id;
 }
-static inline Process* resolve(Handle& h) { return Unk_ProcessFromHandle(h.m_pRec, h.m_id); }
+static inline Process* resolve(Handle& h) { return Unk_ProcessFromHandle(h); }
 static inline Process* action(void* p) { return resolve(at<Handle>(p, 0x128)); }
 // Q14: the same lookups through the handle overload; the call sites that use these read the handle as
 // one value, the others as two fields.

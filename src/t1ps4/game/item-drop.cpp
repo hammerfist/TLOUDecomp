@@ -344,12 +344,15 @@ __attribute__((always_inline)) float sub_004d9c0()
         for (I32 i = 0; i < 11; i++) {
             for (I32 j = 0; j < 10 - i; j++) {
                 if (keys[j + 1] > keys[j]) {
+                    // Q14: upper element written first, as in the original store order.
                     float k = keys[j];
-                    keys[j] = keys[j + 1];
+                    float kNext = keys[j + 1];
                     keys[j + 1] = k;
+                    keys[j] = kNext;
                     float v = s_shuffleValues[j];
-                    s_shuffleValues[j] = s_shuffleValues[j + 1];
+                    float vNext = s_shuffleValues[j + 1];
                     s_shuffleValues[j + 1] = v;
+                    s_shuffleValues[j] = vNext;
                 }
             }
         }
@@ -456,11 +459,17 @@ const Unk_ItemDropEntry* sub_004dea0(const Unk_ItemDropList* pList)
 // Player 0's handle, or none in network games [V 0x4e0de..0x4e0fc].
 static inline Unk_ProcessHandle Unk_DropPlayerHandle()
 {
+    // Q14: record and id kept as separate locals so the NULL/0 defaults live in rax/ecx.
+    Unk_ProcessHandleRec* pRec = NULL;
+    U32 id = 0;
+    if (!g_15dee08[0x32]) {
+        const Unk_ProcessHandle player = sub_04aac00(0);
+        pRec = player.m_pRec;
+        id = player.m_id;
+    }
     Unk_ProcessHandle h;
-    h.m_pRec = NULL;
-    h.m_id = 0;
-    if (!g_15dee08[0x32])
-        h = sub_04aac00(0);
+    h.m_pRec = pRec;
+    h.m_id = id;
     return h;
 }
 
@@ -489,7 +498,10 @@ I32 sub_004e110(StringId32 itemId)
 // Maximum amount of an item-pickup entry (+0x18, or the minimum +0x14 when negative).
 I32 sub_004e1b0(const Unk_ItemPickupEntry* e)
 {
-    return e->field_18 < 0 ? e->field_14 : e->field_18;
+    // Q14: both fields read up front so the select folds the +0x14 load into a cmov.
+    const I32 minAmount = e->field_14;
+    const I32 maxAmount = e->field_18;
+    return maxAmount < 0 ? minAmount : maxAmount;
 }
 
 // @func 0x0004e1c0

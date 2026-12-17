@@ -93,14 +93,14 @@ void Unk_SnapshotNodeHeap::Update()
 // @func 0x009bb530
 // Name: GetNodeByIndex [string-evidence: assert function name, expression
 // 'idx < m_reloHeap.GetMaxRecordCount()'].
-void* Unk_SnapshotNodeHeap::GetNodeByIndex(uint32_t idx) const
+Unk_AnimSnapshotNode* Unk_SnapshotNodeHeap::GetNodeByIndex(uint32_t idx) const
 {
     if (idx == 0xffffffff)
         return &g_1725780;
     RECON_ASSERT(idx < m_reloHeap.GetMaxRecordCount(), "idx < m_reloHeap.GetMaxRecordCount()",
                  SNAPSHOT_NODE_HEAP_FILE, "GetNodeByIndex", 0x53);
     const RelocatableHeapRecord* pRec = m_reloHeap.GetRecord(idx);
-    return pRec ? pRec->m_pMem : NULL;
+    return pRec ? (Unk_AnimSnapshotNode*)pRec->m_pMem : NULL;
 }
 
 // @func 0x009bb5f0

@@ -4336,13 +4336,8 @@ void sub_00a4040(Character* n,U32 id,bool left)
 {
     auto& flags=npcAt<U64>(n,0xcd0);
     flags=(flags&~(1ull<<34)) | (U64(left)<<34);
-    Unk_WeaponSpawnData data={};
-    npcAt<Unk_Vec4>(&data,0x10).m=_mm_setr_ps(0,0,0,1);
-    data.m_30=data.m_10;
-    data.m_65=0xff;
+    Unk_WeaponSpawnData data;
     data.m_78=id ? id : 0xb2a7bceb;
-    data.m_a2=0xff;
-    data.m_a4[0]=data.m_a4[1]=0xffffffff;
     auto owner=NpcOwner105((Process*)n).handle;
     data.m_40=(U64)owner.m_pRec;
     data.m_48=owner.m_id;
@@ -7199,15 +7194,10 @@ void sub_00bd0e0(Character* n,bool immediate)
         }
     }
     if (count && (!g_15dee08[0x32] || sub_0418770(g_15dee08))) {
-        Unk_WeaponSpawnData data={};
-        npcAt<Unk_Vec4>(&data,0x10).m=_mm_setr_ps(0,0,0,1);
-        data.m_30=data.m_10;
-        data.m_65=g_115ae20;
-        data.m_a2=0xff;
-        data.m_a4[0]=data.m_a4[1]=0xffffffff;
+        Unk_WeaponSpawnData data;
         data.m_78=0x0b8bd6d6;
         data.m_50=0x836d013e;
-        data.m_60=0x10000;
+        data.m_62=1;
         auto owner=NpcOwner105((Process*)n).handle;
         data.m_40=(U64)owner.m_pRec;
         data.m_48=owner.m_id;
@@ -7427,13 +7417,8 @@ Process* sub_00bfa40(Character* n,U32 id,I32 count,bool* existing)
                         if (auto item=spawnProp105(props,*def)) giveProp105(props,item,*def);
                 }
             } else {
-                Unk_WeaponSpawnData data={};
-                npcAt<Unk_Vec4>(&data,0x10).m=_mm_setr_ps(0,0,0,1);
-                data.m_30=data.m_10;
-                data.m_65=g_115ae20;
+                Unk_WeaponSpawnData data;
                 data.m_78=id;
-                data.m_a2=0xff;
-                data.m_a4[0]=data.m_a4[1]=0xffffffff;
                 auto owner=NpcOwner105((Process*)n).handle;
                 data.m_40=(U64)owner.m_pRec;
                 data.m_48=owner.m_id;

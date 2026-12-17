@@ -380,9 +380,7 @@ bool Unk_ActionPack::vf_98(bool checkBlocked)
     bool ok = true;
     if (checkBlocked)
         ok = !IsPlayerBlocked(this);
-    if (vf_a8())
-        return false;
-    return !m_disabled && ok;
+    return !vf_a8() && !m_disabled && ok;
 }
 
 // @func 0x00878460
@@ -395,8 +393,10 @@ bool Unk_ActionPack::vf_a0(Process* pProcess)
         const U8 faction = pObj->field_178;   // faction index
         checkBlocked = !g_1645f10.sub_07ce550(faction, g_1645f10.sub_07ce710(0xcde4b742));
     }
-    if (vf_b0(pProcess))
-        return (!checkBlocked || !IsPlayerBlocked(this)) && !m_disabled;
+    if (vf_b0(pProcess)) {
+        bool ok = !checkBlocked || !IsPlayerBlocked(this);
+        return !m_disabled && ok;
+    }
     return vf_98(checkBlocked);
 }
 

@@ -1676,7 +1676,7 @@ void sub_00220d0(uint8_t unused)
 bool sub_0022310(Process *process, void *pData)
 {
     if (*(const uint32_t *)((const uint8_t *)process + 0x30) == 0x06981cdd) {
-        const uint32_t characterType = sub_0be8910((uint32_t)(uintptr_t)pData);
+        const uint32_t characterType = sub_0be8910((uintptr_t)pData);
         sub_001f170((uint8_t *)process + 0x3a0, characterType);
     }
     return true;

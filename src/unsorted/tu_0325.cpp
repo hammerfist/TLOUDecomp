@@ -19,7 +19,9 @@ static_assert(sizeof(Gesture325)==0x60,"gesture controller size");
 struct Wait325 { Unk_SsGroupInstance* group; U32 arg; };
 static bool hasGesture325(void* p,U32 type) {
     auto def=sub_027ec80(vf<U32>(p,0x60));
-    return def && at<U32>((void*)def,0x80)==type;
+    // Q14: early-return form keeps the "mov al,1" before the compare's branch.
+    if (def && at<U32>((void*)def,0x80)==type) return true;
+    return false;
 }
 
 // @func 0x0027fb30
@@ -59,13 +61,9 @@ float sub_027fc60(Gesture325* p,void* control) {
     auto a=p->controller(25);
     auto b=p->controller(26);
     if (!a || !b) return -1;
-    auto selected=active325(a)?a:active325(b)?b:nullptr;
-    if (!selected) return -1;
-    // The existing TU 763 returns raw phase bits as U32. The original tail call uses xmm0.
-    U32 bits=selected->sub_0772d10(control);
-    float phase;
-    memcpy(&phase,&bits,4);
-    return phase;
+    if (active325(a)) return a->sub_0772d10(control);
+    if (active325(b)) return b->sub_0772d10(control);
+    return -1;
 }
 
 // @func 0x0027fd10

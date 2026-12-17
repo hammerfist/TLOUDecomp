@@ -207,12 +207,13 @@ void Unk_NetSession::sub_099f600(const char* pTo, const char* pMessage)
     FreeThreadAllocStack();
 }
 
-void* sub_099f6e0(void* arg);
-void* sub_099f7b0(void* arg);
-void* sub_099f8a0(void* arg);
-void* sub_099f9c0(void* arg);
-void* sub_099fa90(void* arg);
-void* sub_099fb80(void* arg);
+// Thread entries: static, each referenced only by its starter in this TU [V xrefs].
+static void* sub_099f6e0(void* arg);
+static void* sub_099f7b0(void* arg);
+static void* sub_099f8a0(void* arg);
+static void* sub_099f9c0(void* arg);
+static void* sub_099fa90(void* arg);
+static void* sub_099fb80(void* arg);
 
 // @func 0x0099f660
 void Unk_NetSession::sub_099f660()

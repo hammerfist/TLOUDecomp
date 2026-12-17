@@ -50,7 +50,7 @@ struct Unk_VertexStreamLock
 
 bool                 g_1a51308;   // error stream built
 Unk_VertexStream     g_1a51310;   // the error stream
-Unk_VertexStreamLock g_1a51340;   // guards g_1a51308 / g_1a51310
+static Unk_VertexStreamLock g_1a51340;   // guards g_1a51308 / g_1a51310
 
 static inline bool Unk_IsValid(const Unk_Buffer& buf)
 {
@@ -260,9 +260,9 @@ void CreateErrorStream(Unk_VertexStreamSet* pSet, void* pUnused, uint32_t numVer
     RECON_ASSERT(numVertexes < 65536, "numVertexes < 65536", s_file, "CreateErrorStream", 0xa9);
     RECON_ASSERT(pSet->m_streamCount < 32, "m_streamCount < kMaxVertexStreams", s_file,
                  "CreateErrorStream", 0xaa);
-    const int32_t index = pSet->m_streamCount++;
+    Unk_VertexStream* pDst = &pSet->m_streams[pSet->m_streamCount++];
     const Unk_VertexStream* pError = sub_0b56530();
-    Unk_VertexStreamCopy(&pSet->m_streams[index], pError, false);
+    Unk_VertexStreamCopy(pDst, pError, false);
 }
 
 // @func 0x00b56f50

@@ -1132,13 +1132,16 @@ bool sub_076d390(Process* pProcess, void* pData)
         return true;
     sub_07e3d70(pObj);
     const char* name = "";
-    for (U32 i = 0; i < pList->m_count; ++i)
+    U32 count = pList->m_count;   // Q14: count read once and the append written last, as the image lays it out
+    for (U32 i = 0; i < count; ++i)
         if (strcmp(pList->m_names[i], name) == 0)
             return true;
-    if (pList->m_count >= 0x400)
-        return false;
-    pList->m_names[pList->m_count++] = name;
-    return true;
+    if (count < 0x400) {
+        pList->m_names[count] = name;
+        pList->m_count = count + 1;
+        return true;
+    }
+    return false;
 }
 
 // INFERRED inlines of the IGC selection (bodies inlined in 0x76d420).

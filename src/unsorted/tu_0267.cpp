@@ -212,7 +212,15 @@ bool sub_0240f20(Unk_Skill* s)
     auto n=s->m_pOwner;
     if (!at<void*>(n,0x1000)) return false;
     auto e=UpdateCurrentEntity(n,false);
-    return e && resolve(e,0x38) && distanceSq(n,sub_020cc60(e))<25.f;
+    if (!e) return false;
+    // Q14: the handle tests return directly (0x240f61..0x240f87), as in sub_02418c0.
+    auto rec=at<Unk_ProcessHandleRec*>(e,0x38);
+    if (!rec) return false;
+    U32 id=at<U32>(e,0x40);
+    if (!id) return false;
+    if (!rec->m_pProcess || rec->m_pProcess->field_8c!=id) return false;
+    if (!Unk_ProcessFromHandle(rec,id)) return false;
+    return distanceSq(n,sub_020cc60(e))<25.f;
 }
 
 // @func 0x00241040
@@ -306,7 +314,10 @@ void Unk_SkillState::LatchStartTime()
 // @func 0x00241570
 bool Unk_1496a80::Eval()
 {
-    transition(m_pOwner,sub_0240f20(m_pOwner)?g_15874f0:g_1587508);
+    // Q14: two calls (merged by the compiler) keep the separate address loads of 0x241674/0x24166e.
+    auto s=m_pOwner;
+    if (sub_0240f20(s)) transition(s,g_15874f0);
+    else transition(s,g_1587508);
     return true;
 }
 
@@ -344,12 +355,22 @@ bool Unk_1496ac8::Eval()
 bool Unk_1496ac8::sub_02418c0(Unk_AiEntity* e)
 {
     if (!e) return false;
-    auto target=resolve(e,0x38);
-    if (!target) return false;
+    // Q14: the handle tests return directly (0x2418db..0x2418ff), as when written out here; the
+    // process test repeats the one in Unk_ProcessFromHandle, which then folds away.
+    auto rec=at<Unk_ProcessHandleRec*>(e,0x38);
+    if (!rec) return false;
+    U32 id=at<U32>(e,0x40);
+    if (!id) return false;
+    if (!rec->m_pProcess || rec->m_pProcess->field_8c!=id) return false;
     auto n=GetNpc();
+    auto target=Unk_ProcessFromHandle(rec,id);
     Unk_MeleeAdvanceConfig params;
     params.m_pSettings=at<Unk_MeleeAdvanceSettings*>(n,0x1000);
-    params.m_hTarget={target->m_pHandle,target->field_8c};
+    // Q14: a handle copied whole leaves its padding unwritten (no store at +0x1c of the config).
+    Unk_ProcessHandle h;
+    h.m_pRec=target->m_pHandle;
+    h.m_id=target->field_8c;
+    params.m_hTarget=h;
     runner(n)->sub_010df00(n);
     auto b=CreateMeleeAdvanceBehavior(&params);
     runner(n)->ChangeChildBehavior(n,b);

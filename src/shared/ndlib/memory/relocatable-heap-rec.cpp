@@ -72,10 +72,12 @@ uint8_t* RelocatableHeapRecord::sub_0989c80() const
 // Unlinks the record from its list and clears both links.
 void RelocatableHeapRecord::sub_0989cb0()
 {
-    if (m_pPrev)
-        m_pPrev->m_pNext = m_pNext;
-    if (m_pNext)
-        m_pNext->m_pPrev = m_pPrev;
+    RelocatableHeapRecord* pPrev = m_pPrev;
+    RelocatableHeapRecord* pNext = m_pNext;
+    if (pPrev)
+        pPrev->m_pNext = pNext;
+    if (pNext)
+        pNext->m_pPrev = pPrev;
     m_pNext = NULL;
     m_pPrev = NULL;
 }

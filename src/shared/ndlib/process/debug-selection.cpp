@@ -54,8 +54,8 @@ static inline StringIdSelection* Unk_Selection()
 {
     return (StringIdSelection*)g_1769920;
 }
-bool g_1769950;     // s_debugSelectionInited [N]
-U32  g_1769954[2];  // menu mode words (+0x50 of the menu points at one)
+static bool g_1769950;     // s_debugSelectionInited [N]
+static U32  g_1769954[2];  // menu mode words (+0x50 of the menu points at one)
 
 static const U32 kMaxSelectedProcesses = 0x200;
 

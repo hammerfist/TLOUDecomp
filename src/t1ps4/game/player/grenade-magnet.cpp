@@ -438,6 +438,13 @@ void Unk_04d4e60::FindHints(Character* p)
     }
 }
 
+// Q14: world position through an inlined helper: both locator temporaries of 0x4d5ae0 share
+// one slot at the top of the frame (rbp-0x50), as allocas of inlined calls do.
+static inline __m128 PositionWs(NdGameObject* p)
+{
+    return p->m_boundFrame.GetLocatorWs().m_pos.m;
+}
+
 // @func 0x004d5ae0
 // Collects, in random order, up to maxNpcs non-friendly NPCs between 9 and 25 m from the
 // character whose slot 0xb98 names it as their target [I].
@@ -445,14 +452,15 @@ U32 Unk_04d4e60::sub_04d5ae0(Unk_ProcessHandle hChar, Character** ppNpcs, U32 ma
 {
     Unk_NpcManagerAccess access;
     const U32 total = *(const U32*)access.m_pMgr;
-    const U32 count = total < 0x40 ? total : 0x40;
+    const U32 count = total > 0x40 ? 0x40 : total;
     I32 order[0x40];
     for (U32 i = 0; i < count; ++i)
         order[i] = (I32)i;
-    for (I32 i = (I32)count; i > 1; --i) {
-        const I32 j = (I32)(sub_0c6f800() % (U32)i);
-        const I32 t = order[i - 1];
-        order[i - 1] = order[j];
+    // Q14: the index runs from count - 1 (0x4d5c40 keeps i and i + 1 in separate registers).
+    for (I32 i = (I32)count - 1; i > 0; --i) {
+        const I32 j = (I32)(sub_0c6f800() % (U32)(i + 1));
+        const I32 t = order[i];
+        order[i] = order[j];
         order[j] = t;
     }
 
@@ -461,7 +469,7 @@ U32 Unk_04d4e60::sub_04d5ae0(Unk_ProcessHandle hChar, Character** ppNpcs, U32 ma
         Unk_ScopedProcessWriteLock lock("", 0, "");
         // Original bug: a stale handle gives NULL, which is used all the same [V 0x4d5d0d].
         NdGameObject* pChar = (NdGameObject*)Unk_ProcessFromHandleNoMark(hChar.m_pRec, hChar.m_id);
-        posWs = pChar->m_boundFrame.GetLocatorWs().m_pos.m;
+        posWs = PositionWs(pChar);
     }
 
     U32 numNpcs = 0;
@@ -472,7 +480,7 @@ U32 Unk_04d4e60::sub_04d5ae0(Unk_ProcessHandle hChar, Character** ppNpcs, U32 ma
         const U8 faction = pNpc->field_178;
         if (g_1645f10.sub_07ce520(faction, sub_0062b50(0)))
             continue;
-        const __m128 d = _mm_sub_ps(pNpc->m_boundFrame.GetLocatorWs().m_pos.m, posWs);
+        const __m128 d = _mm_sub_ps(PositionWs(pNpc), posWs);
         const __m128 distSq = UnkV_Splat0(UnkV_HSum3(_mm_mul_ps(d, d)));
         if (UnkV_AllTrue(_mm_cmplt_ps(distSq, _mm_set1_ps(81.0f))))
             continue;

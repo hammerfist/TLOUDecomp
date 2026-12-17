@@ -1128,7 +1128,7 @@ public:
     bool sub_07725f0(Process* pOwner);
     void sub_0772640(Process* pOwner);                                    // per-frame update
     void sub_0772cc0(float speed, void* pAnimControl);
-    U32  sub_0772d10(void* pAnimControl);
+    float sub_0772d10(void* pAnimControl);                                // phase; 0.0f [V 0x772d48 vxorps]
     void sub_0772d50();
     bool sub_0772d60(Process* pOwner);
 

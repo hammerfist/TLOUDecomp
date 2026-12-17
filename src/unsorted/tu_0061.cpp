@@ -298,22 +298,35 @@ char* sub_0057180(void* p) { return (char*)p+0x518; }
 void sub_0057190() {}
 
 // @func 0x000571a0
-U32* sub_00571a0(void* p,const I32* group) { return &at<U32>(p,*group==1?0x34d8:0x34d4); }
+U32* sub_00571a0(void* p,const I32* group)
+{
+    // Q14: separate returns per group, as the original's two add/ret paths
+    if (*group==1) return &at<U32>(p,0x34d8);
+    return &at<U32>(p,0x34d4);
+}
 
 // @func 0x000571c0
 bool sub_00571c0(void* p,U32 index,U8 groups)
 {
-    U32 bit=1u<<(index&31);
-    return ((groups&1) && (at<U32>(p,0x34d4)&bit)) || ((groups&2) && (at<U32>(p,0x34d8)&bit));
+    // Q14: per-group bit extracted and ORed, as the original
+    U32 r=0;
+    if (groups&1) r=(at<U32>(p,0x34d4)>>(index&31))&1;
+    if (groups&2) r|=(at<U32>(p,0x34d8)>>(index&31))&1;
+    return r;
 }
 
 // @func 0x000571f0
 void sub_00571f0(void* p,U32 index,bool set,const I32* group)
 {
     U32 bit=1u<<(index&31);
-    auto& mask=at<U32>(p,*group==1?0x34d8:0x34d4);
-    if (set) mask|=bit;
-    else mask&=~bit;
+    // Q14: one set/clear path per group, as the original
+    if (*group==1) {
+        if (set) at<U32>(p,0x34d8)|=bit;
+        else at<U32>(p,0x34d8)&=~bit;
+    } else {
+        if (set) at<U32>(p,0x34d4)|=bit;
+        else at<U32>(p,0x34d4)&=~bit;
+    }
 }
 
 // @func 0x00057230
@@ -381,8 +394,22 @@ void sub_00574a0(void* p)
 {
     at<U32>(p,0)=0;
     at<float>(p,4)=1.f;
-    const U8 defaults[]={1,1,0,0,0,1,0,0,0,1,1,0,0,1,1};
-    memcpy((U8*)p+8,defaults,sizeof(defaults));
+    // Q14: one byte store per flag, as the original
+    at<U8>(p,0x8)=1;
+    at<U8>(p,0x9)=1;
+    at<U8>(p,0xa)=0;
+    at<U8>(p,0xb)=0;
+    at<U8>(p,0xc)=0;
+    at<U8>(p,0xd)=1;
+    at<U8>(p,0xe)=0;
+    at<U8>(p,0xf)=0;
+    at<U8>(p,0x10)=0;
+    at<U8>(p,0x11)=1;
+    at<U8>(p,0x12)=1;
+    at<U8>(p,0x13)=0;
+    at<U8>(p,0x14)=0;
+    at<U8>(p,0x15)=1;
+    at<U8>(p,0x16)=1;
     at<float>(p,0x18)=5.f;
 }
 

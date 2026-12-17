@@ -71,22 +71,18 @@ I32 sub_008c720(ProcessPhantomShooter* p)
         sub_0776d40(&g_1642b90,"Weapon skill \"%s\" not found for phantom shooter \"%s.\"\n","",slot<const char*>(p,0x30));
         return 0xcf10002;
     }
-    Unk_WeaponSpawnData data={};
-    at<Unk_Vec4>(&data,0x30).m=_mm_setr_ps(0,0,0,1);
-    data.m_65=g_115ae20;
-    data.m_a2=0xff;
-    data.m_a4[0]=data.m_a4[1]=0xffffffff;
+    Unk_WeaponSpawnData data;
     auto loc=at<BoundFrame>(p,0xd0).GetLocatorWs();
     at<Unk_Vec4>(&data,0)=loc.m_pos;
     at<Unk_Vec4>(&data,0x10)=loc.m_rot;
     data.m_40=(U64)((Process*)p)->m_pHandle;
     data.m_48=((Process*)p)->field_8c;
     data.m_5c=0x19d64d2a;
-    at<U8>(&data,0x62)=1;
+    data.m_62=1;
     data.m_78=at<U32>(skill,0);
     data.m_7c=-1;
     data.m_80=at<U64>(skill,0x28);
-    at<U8>(&data,0x8a)=1;
+    data.m_8a=1;
     if (auto def=sub_06bf260(data.m_78)) data.m_7c=at<I32>(def,0x74);
     auto spawned=sub_06be8f0(&data);
     auto& h=at<Unk_ProcessHandle>(p,0x3c0);

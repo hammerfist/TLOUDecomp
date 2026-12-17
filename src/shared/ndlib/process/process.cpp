@@ -89,8 +89,10 @@ struct Unk_BitStream
 extern const char g_1167b88[];
 // Previous/current value pair copied before each process update [V]; role UNRESOLVED.
 extern U64 g_17697a0[2];
-// Bucket names (8 entries), indexed by ProcessBucket.
-extern const char* const g_14ee050[8];
+// Bucket names (8 entries), indexed by ProcessBucket (relro 0x14ee050; only 0xa7cad0 reads it).
+static const char* const g_14ee050[8] = {
+    "Task", "MainDriver", "Platform", "Default", "Character", "Attach", "SubAttach", "Effect",
+};
 // g_assertWhenSelectedProcessKilled [N: assert text in KillTree]
 extern U8 g_17699f0;
 
@@ -218,9 +220,9 @@ U32                     g_1771768;          // g_currentBucket [N]
 // INFERRED: ProcessBucket -> name, "<unknown>" outside 0..7.
 const char* sub_0a7cad0(int bucket)
 {
-    if ((U32)bucket > 7)
-        return "<unknown>";
-    return g_14ee050[bucket];
+    if ((U32)bucket <= 7)
+        return g_14ee050[bucket];
+    return "<unknown>";
 }
 
 // @func 0x00a7cb10
@@ -313,10 +315,12 @@ void Unk_ProcessStateObj::OnEvent(Unk_Event* pEvent)
     m_pOwner->vf_78(pEvent);
 }
 
+// Q14: the pointer is read once into a local, so the range tests come before the null test as in the original.
 #define UNK_RELOCATE(ptr, delta, lo, hi)                                              \
     do {                                                                              \
-        if ((uintptr_t)(ptr) < (hi) && (uintptr_t)(ptr) >= (lo) && (ptr) != NULL)      \
-            *(uintptr_t*)&(ptr) = (uintptr_t)(ptr) + (delta);                         \
+        uintptr_t value_ = (uintptr_t)(ptr);                                          \
+        if (value_ < (hi) && value_ >= (lo) && value_ != 0)                           \
+            *(uintptr_t*)&(ptr) = value_ + (delta);                                   \
     } while (0)
 
 // @func 0x00a7d4d0
@@ -592,39 +596,43 @@ void Process::vf_48()
 {
 }
 
-static inline Process* Unk_TreeLink(const Process* p, Unk_ProcessHandleRec* rec)
+// The link field is read only after the handle test, so it is passed as a member pointer.
+static inline Process* Unk_TreeLink(const Process* p, Unk_ProcessHandleRec* Process::*link)
 {
-    return p->m_pHandle != NULL && rec != NULL ? rec->m_pProcess : NULL;
+    if (p->m_pHandle == NULL)
+        return NULL;
+    Unk_ProcessHandleRec* rec = p->*link;
+    return rec != NULL ? rec->m_pProcess : NULL;
 }
 
 // @func 0x00a7dcc0
 Process* sub_0a7dcc0(const Process* p)
 {
-    return Unk_TreeLink(p, p->field_50);
+    return Unk_TreeLink(p, &Process::field_50);
 }
 
 // @func 0x00a7dce0
 Process* sub_0a7dce0(const Process* p)
 {
-    return Unk_TreeLink(p, p->field_50);
+    return Unk_TreeLink(p, &Process::field_50);
 }
 
 // @func 0x00a7dd00
 Process* sub_0a7dd00(const Process* p)
 {
-    return Unk_TreeLink(p, p->field_58);
+    return Unk_TreeLink(p, &Process::field_58);
 }
 
 // @func 0x00a7dd20
 Process* sub_0a7dd20(const Process* p)
 {
-    return Unk_TreeLink(p, p->field_60);
+    return Unk_TreeLink(p, &Process::field_60);
 }
 
 // @func 0x00a7dd40
 Process* sub_0a7dd40(const Process* p)
 {
-    return Unk_TreeLink(p, p->field_68);
+    return Unk_TreeLink(p, &Process::field_68);
 }
 
 // @func 0x00a7dd60
@@ -1505,8 +1513,8 @@ void sub_0a80000(Process* p)
 // INFERRED: unlink and free p and its subtree (children first).
 void sub_0a80010(Process* p)
 {
-    while (p->m_pHandle != NULL && p->field_58 != NULL)
-        sub_0a80010(p->field_58->m_pProcess);
+    while (Process* child = Unk_TreeLink(p, &Process::field_58))
+        sub_0a80010(child);
     sub_0a6f140(p);
     if (p->m_flags & 1)
         sub_09881a0((void*)p->field_70, p->m_pHandle);
@@ -1559,8 +1567,10 @@ bool sub_0a802a0(Process* p, const Unk_StateRecord* pState)
 {
     if (p->field_90 == NULL || !p->vf_160(pState))
         return false;
+    // Q14: the state block is read before the flag update, as in the original (keeps the 32-bit or).
+    Unk_ProcessState* fsm = p->field_90;
     p->m_flags |= 0x1000;
-    p->field_90->m_pPending = pState;
+    fsm->m_pPending = pState;
     return true;
 }
 

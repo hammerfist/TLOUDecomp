@@ -200,9 +200,9 @@ const Unk_DcAnimTransition* sub_09f6000(const Unk_DcAnimState* pState, uint32_t 
     if (!pState)
         return NULL;
     const Unk_DcAnimTransitionGroup* pOwn = pState->m_pTransitions;
-    const Unk_DcAnimTransitionGroup* pGroup =
-        (pOwn && sub_09f5840(pOwn, name, pCtx->m_pTable, pCtx->m_pOverlay)) ? pOwn : pState->m_pDefaultTransitions;
-    return sub_09f5d60(pGroup, name, pCtx);
+    if (pOwn && sub_09f5840(pOwn, name, pCtx->m_pTable, pCtx->m_pOverlay))
+        return sub_09f5d60(pOwn, name, pCtx);
+    return sub_09f5d60(pState->m_pDefaultTransitions, name, pCtx);
 }
 
 // @func 0x009f6060
@@ -213,9 +213,9 @@ const Unk_DcAnimTransition* sub_09f6060(const Unk_DcAnimState* pState, uint32_t 
     if (!pState)
         return NULL;
     const Unk_DcAnimTransitionGroup* pOwn = pState->m_pTransitions;
-    const Unk_DcAnimTransitionGroup* pGroup =
-        (pOwn && sub_09f5840(pOwn, name, pCtx->m_pTable, pCtx->m_pOverlay)) ? pOwn : pState->m_pDefaultTransitions;
-    return sub_09f5d60(pGroup, name, pCtx);
+    if (pOwn && sub_09f5840(pOwn, name, pCtx->m_pTable, pCtx->m_pOverlay))
+        return sub_09f5d60(pOwn, name, pCtx);
+    return sub_09f5d60(pState->m_pDefaultTransitions, name, pCtx);
 }
 
 // @func 0x009f60c0

@@ -218,7 +218,8 @@ struct Unk_LevelSet {
     void    *primary;      // +0x00 [V] 0xbef090 / 0xbef0f0; [I] level object
     void    *levels[16];   // +0x08 [V] 0xbef0c0; [I] size from the 0x88 count offset
     uint32_t count;        // +0x88 [V] 0xbef0d3
-    uint8_t  dirty;        // +0x8c [V] set by Add, read and cleared by sub_0bef0f0
+    bool     dirty;        // +0x8c [V] set by Add, read and cleared by sub_0bef0f0 (bool: loaded
+                           // without a compare, `and 1` at 0xbef17b)
 };
 // Material table hanging off a level at +0x178 (ndlib/render material-table.cpp TU 1294).
 struct Unk_MaterialTableEntry;   // 0x28 bytes, u32 id at +0x08 [V] 0xafe110

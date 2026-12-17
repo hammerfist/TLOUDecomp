@@ -31,7 +31,7 @@ ND_TU_STATIC_HELPERS(sub_0bc9490, sub_0bc9550)
 // @func 0x00bc9670
 // "update-render-setting <item path ...> <value>": the arguments between the command name and
 // the value extend the menu path; the float value is stored in the item and its variable.
-void cmdUpdateRenderSettingCallback(int argc, const char** argv)
+static void cmdUpdateRenderSettingCallback(int argc, const char** argv)
 {
     if (argc < 3)
         return;
@@ -59,7 +59,7 @@ void cmdUpdateRenderSettingCallback(int argc, const char** argv)
 // @func 0x00bc97c0
 // "get-render-settings": serialises the render-settings menu into a temporary 512000-byte
 // buffer and passes the text to the (empty) tools connection.
-void cmdGetRenderSettingsCallback(int argc, const char** argv)
+static void cmdGetRenderSettingsCallback(int argc, const char** argv)
 {
     char path[1024];
     strcpy(path, "Rendering|Render Settings|Target Render Settings");

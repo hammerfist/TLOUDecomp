@@ -288,7 +288,7 @@ float sub_0a4d2f0(uint32_t value);                                         // st
 struct Unk_PadData;
 void  sub_0a4d360(Unk_PadState *out, const Unk_PadData *state, const Unk_PadData *history,
                   int32_t count, uint8_t *pFlag);
-bool  sub_0a4db80(void);                                                   // read pad 0
+int32_t sub_0a4db80(int32_t port);   // read pad 0; callers pass 0 in edi and use eax unextended [V 0x9b4305, 0x9b4322]
 void  sub_0a4dcc0(bool close);
 
 // --- TU 1186 (mouse) ---
@@ -618,7 +618,7 @@ struct Unk_Prefetcher {             // g_1525260, 0x790 bytes [V]
     uint8_t            field_738;   // +0x738 [V] Init argument 5
     bool               m_prefetchMutexInitialized;  // +0x739 [N]
     uint8_t            pad_73a[6];
-    alignas(16) uint64_t field_740[4];  // +0x740 [V] Unk_Mutex (corelib mutex-ps4.h)
+    uint64_t           field_740[4];  // +0x740 [V] Unk_Mutex (corelib mutex-ps4.h); 16-byte alignment checked at run time [V 0xa4b62d]
     uint32_t           m_numFolders;      // +0x760 [N]
     uint32_t           m_maxFolders;      // +0x764 [N]
     char             (*field_768)[128];   // +0x768 [V] folder names

@@ -219,8 +219,9 @@ float sub_0838a30(Process* p) { return invoke<float>(p, 0x1d0); }
 static void setDelays(Process* p, Unk_Event* event)
 {
     if (event->m_numParams == 2) {
-        float a = at<float>(event, 0x28), b = at<float>(event, 0x38);
+        float a = at<float>(event, 0x28);
         if (a >= 0.f) at<float>(p, 0xe4) = a;
+        float b = at<float>(event, 0x38);
         if (b >= 0.f) at<float>(p, 0xe8) = b;
     }
 }

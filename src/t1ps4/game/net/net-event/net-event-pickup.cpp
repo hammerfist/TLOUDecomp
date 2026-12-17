@@ -513,24 +513,12 @@ void NetEventAddDroppedInteractable::vf_20(Unk_NetEventConnection*)
     switch (m_24) {
     case 0: {
         Unk_WeaponSpawnData data;
-        __builtin_memcpy(&data.m_00,&m_40,sizeof(m_40));
-        data.m_20 = {{0,0,0,0}};
-        data.m_30 = {{0,0,0,1}};
-        data.m_40 = data.m_48 = 0;
-        data.m_50 = data.m_58 = data.m_5c = 0;
-        data.m_60 = 0x100;
-        data.m_64 = 0;
-        data.m_65 = 0xff;
-        data.m_68 = data.m_70 = data.m_74 = 0;
         data.m_78 = m_2c;
         data.m_7c = m_30;
-        data.m_80 = data.m_88 = data.m_8c = 0;
-        data.m_90 = {{0,0,0,0}};
+        __builtin_memcpy(&data.m_00,&m_40,sizeof(m_40));
+        data.m_61 = 1;
         data.m_a0 = m_6a;
         data.m_a2 = m_31;
-        data.m_a4[0] = data.m_a4[1] = ~0u;
-        data.m_a4[2] = data.m_a4[3] = 0;
-        data.m_b4 = 0;
         created = sub_06be8f0(&data);
         break;
     }

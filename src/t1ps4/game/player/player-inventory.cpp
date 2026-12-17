@@ -100,7 +100,7 @@ public:
     virtual I32  vf_60(Unk_ProcessSpawnInfo* pInfo);  // +0x060 'Init' [N]
     virtual void vf_78(Unk_Event* pEvent);            // +0x078
     virtual U32  vf_260();                            // +0x260
-    virtual U32  vf_480(U64 a1);                      // +0x480
+    virtual bool vf_480(U64 a1);                      // +0x480
     virtual bool vf_490(U64 a1);                      // +0x490
     virtual U32  vf_4a0();                            // +0x4a0
     virtual void vf_680();                            // +0x680 request "Net"
@@ -1492,7 +1492,7 @@ U32 ProcessInventoryBackPack::vf_260()
 
 // @func 0x0045bcc0
 // Returns 1 in al only (a bool in the original; the base declaration is U32).
-U32 ProcessInventoryBackPack::vf_480(U64 a1)
+bool ProcessInventoryBackPack::vf_480(U64 a1)
 {
     (void)a1;
     return 1;

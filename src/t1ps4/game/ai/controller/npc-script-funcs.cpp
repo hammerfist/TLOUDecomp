@@ -28,12 +28,21 @@ static void* npcConfig(Character* npc)
 }
 
 struct Unk_MoveRequest {
-    BoundFrame *dest=nullptr,*plane=nullptr;
-    I32 speed=1,end=0;
-    U32 dynamic=0;
-    Unk_ProcessHandle follower={};
-    float threshold=-1;
-    U8 flags=0;
+    BoundFrame *dest,*plane;
+    I32 speed,end;
+    U32 dynamic;
+    Unk_ProcessHandle follower;
+    float threshold;
+    U8 flags;
+    // Fields are set in layout order; the handle's padding word is left unset.
+    Unk_MoveRequest() {
+        dest=nullptr; plane=nullptr;
+        speed=1; end=0;
+        dynamic=0;
+        follower.m_pRec=nullptr; follower.m_id=0;
+        threshold=-1;
+        flags=0;
+    }
 };
 static_assert(offsetof(Unk_MoveRequest,flags)==0x34,"request flags");
 static Unk_ScriptValue sub_0147ae0(ScriptArgIterator*,Character*,Unk_MoveRequest*);
@@ -599,10 +608,12 @@ Unk_ScriptValue sub_0141e00(int argc, Unk_ScriptValue* argv, const void* self)
     ScriptArgIterator args(argc,argv,self,2);
     auto npc=sub_00431f0(&args,g_1520710,g_1520714,true);
     if (npc) {
-        auto frustum=_mm_loadu_ps(&field<float>(npc,0x3bc));
+        float frustum[4];
+        memcpy(frustum,&field<float>(npc,0x3bc),sizeof(frustum));
         float angle=args.NextFloat(frustum[1],g_1520714);
-        frustum[1]=__builtin_fmaxf(frustum[0],__builtin_fminf(60.f,angle));
-        slot<void>(npc,0x770,&frustum);
+        float outer=angle<60.f ? angle : 60.f;
+        frustum[1]=outer>frustum[0] ? outer : frustum[0];
+        slot<void>(npc,0x770,frustum);
     }
     return {};
 }
@@ -613,10 +624,12 @@ Unk_ScriptValue sub_0141eb0(int argc, Unk_ScriptValue* argv, const void* self)
     ScriptArgIterator args(argc,argv,self,2);
     auto npc=sub_00431f0(&args,g_1520710,g_1520714,true);
     if (npc) {
-        auto frustum=_mm_loadu_ps(&field<float>(npc,0x3bc));
+        float frustum[4];
+        memcpy(frustum,&field<float>(npc,0x3bc),sizeof(frustum));
         float angle=args.NextFloat(frustum[0],g_1520714);
-        frustum[0]=__builtin_fminf(frustum[1],__builtin_fmaxf(-60.f,angle));
-        slot<void>(npc,0x770,&frustum);
+        float inner=angle>-60.f ? angle : -60.f;
+        frustum[0]=inner<frustum[1] ? inner : frustum[1];
+        slot<void>(npc,0x770,frustum);
     }
     return {};
 }
@@ -804,7 +817,9 @@ Unk_ScriptValue sub_0142a80(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator args(argc,argv,self,1);
     auto npc=sub_00431f0(&args,g_1647b94,g_1520714,false);
-    return Unk_SV(npc && sub_00a0820(npc));
+    U64 result=0;   // Q14: the result is defaulted before the test, as the original zeroes it first
+    if (npc) result=sub_00a0820(npc);
+    return Unk_SV(result);
 }
 
 // @func 0x00142af0
@@ -812,7 +827,9 @@ Unk_ScriptValue sub_0142af0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator args(argc,argv,self,1);
     auto npc=sub_00431f0(&args,g_1647b94,g_1520714,false);
-    return Unk_SV(npc && sub_00ad9b0(npc));
+    U64 result=0;   // Q14: the result is defaulted before the test, as the original zeroes it first
+    if (npc) result=sub_00ad9b0(npc);
+    return Unk_SV(result);
 }
 
 // @func 0x00142b60
@@ -1002,7 +1019,9 @@ Unk_ScriptValue sub_01436b0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator args(argc,argv,self,1);
     auto npc=sub_00431f0(&args,g_1520710,g_1520714,true);
-    return Unk_SV(npc && sub_00a14a0(npc));
+    U64 result=0;   // Q14: the result is defaulted before the test, as the original zeroes it first
+    if (npc) result=sub_00a14a0(npc);
+    return Unk_SV(result);
 }
 
 // @func 0x00143720
@@ -1324,7 +1343,9 @@ Unk_ScriptValue sub_0144c30(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator args(argc,argv,self,1);
     auto npc=sub_00431f0(&args,g_1520710,g_1520714,true);
-    return Unk_SV(!npc || slot<bool>(npc,0x6c0) || sub_009cde0(npc));
+    U64 result=1;   // Q14: the result is defaulted before the tests, as the original sets it first
+    if (npc && !slot<bool>(npc,0x6c0)) result=sub_009cde0(npc);
+    return Unk_SV(result);
 }
 
 // @func 0x00144cd0
@@ -1378,7 +1399,9 @@ Unk_ScriptValue sub_01451e0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator args(argc,argv,self,1);
     auto npc=sub_00431f0(&args,g_1520710,g_1520714,true);
-    return Unk_SV(npc && slot<bool>(npc,0xd20));
+    U64 result=0;   // Q14: the result is defaulted before the test, as the original zeroes it first
+    if (npc) result=slot<bool>(npc,0xd20);
+    return Unk_SV(result);
 }
 
 // @func 0x00145260
@@ -1386,7 +1409,9 @@ Unk_ScriptValue sub_0145260(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator args(argc,argv,self,1);
     auto npc=sub_00431f0(&args,g_1520710,g_1520714,true);
-    return Unk_SV(npc && sub_009c740(npc));
+    U64 result=0;   // Q14: the result is defaulted before the test, as the original zeroes it first
+    if (npc) result=sub_009c740(npc)!=nullptr;
+    return Unk_SV(result);
 }
 
 // @func 0x001452e0
@@ -1912,13 +1937,18 @@ Unk_ScriptValue sub_0147800(int argc, Unk_ScriptValue* argv, const void* self)
 Unk_ScriptValue sub_0147970(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator args(argc,argv,self,3);
-    auto npc=sub_00431f0(&args,g_1520710,g_1520714,true);
     Unk_MoveRequest p;
+    auto npc=sub_00431f0(&args,g_1520710,g_1520714,true);
     p.dest=(BoundFrame*)args.sub_0811b90(g_1520710,g_1520714);
     p.end=args.sub_08119f0(0,g_1520714);
     p.dynamic=args.sub_0811a90(0,g_1520714);
     auto follower=(Process*)args.sub_0812940(g_1520710,g_1520714);
-    if (follower) p.follower={follower->m_pHandle,follower->field_8c};
+    if (follower) {
+        // Q14: both handle fields are read before either is stored, as in the original
+        auto rec=follower->m_pHandle;
+        U32 id=follower->field_8c;
+        p.follower.m_pRec=rec; p.follower.m_id=id;
+    } else { p.follower.m_pRec=nullptr; p.follower.m_id=0; }
     p.flags=0;
     if (!Unk_ProcessFromHandleUnchecked(p.follower))
         args.sub_08118f0("npc-move-to-dynamic-speed: Called with invalid follower\n");
@@ -1972,13 +2002,18 @@ static Unk_ScriptValue sub_0147ae0(ScriptArgIterator* args,Character* npc,Unk_Mo
 Unk_ScriptValue sub_0147ec0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator args(argc,argv,self,3);
-    auto npc=sub_00431f0(&args,g_1520710,g_1520714,true);
     Unk_MoveRequest p;
+    auto npc=sub_00431f0(&args,g_1520710,g_1520714,true);
     p.dest=(BoundFrame*)args.sub_0811b90(g_1520710,g_1520714);
     p.end=args.sub_08119f0(0,g_1520714);
     p.dynamic=args.sub_0811a90(0,g_1520714);
     auto follower=(Process*)args.sub_0812940(g_1520710,g_1520714);
-    if (follower) p.follower={follower->m_pHandle,follower->field_8c};
+    if (follower) {
+        // Q14: both handle fields are read before either is stored, as in the original
+        auto rec=follower->m_pHandle;
+        U32 id=follower->field_8c;
+        p.follower.m_pRec=rec; p.follower.m_id=id;
+    } else { p.follower.m_pRec=nullptr; p.follower.m_id=0; }
     p.flags=1;
     if (!Unk_ProcessFromHandleUnchecked(p.follower))
         args.sub_08118f0("wait-npc-move-to-dynamic-speed: Called with invalid follower\n");
@@ -1992,14 +2027,19 @@ Unk_ScriptValue sub_0147ec0(int argc, Unk_ScriptValue* argv, const void* self)
 Unk_ScriptValue sub_0148030(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator args(argc,argv,self,4);
-    auto npc=sub_00431f0(&args,g_1520710,g_1520714,true);
     Unk_MoveRequest p;
+    auto npc=sub_00431f0(&args,g_1520710,g_1520714,true);
     p.dest=(BoundFrame*)args.sub_0811b90(g_1520710,g_1520714);
     p.plane=(BoundFrame*)args.sub_0811b90(g_1520710,g_1520714);
     p.end=args.sub_08119f0(0,g_1520714);
     p.dynamic=args.sub_0811a90(0,g_1520714);
     auto follower=(Process*)args.sub_0812940(g_1520710,g_1520714);
-    if (follower) p.follower={follower->m_pHandle,follower->field_8c};
+    if (follower) {
+        // Q14: both handle fields are read before either is stored, as in the original
+        auto rec=follower->m_pHandle;
+        U32 id=follower->field_8c;
+        p.follower.m_pRec=rec; p.follower.m_id=id;
+    } else { p.follower.m_pRec=nullptr; p.follower.m_id=0; }
     p.flags=0;
     if (!Unk_ProcessFromHandleUnchecked(p.follower))
         args.sub_08118f0("npc-move-to-dynamic-speed-plane: Called with invalid follower\n");
@@ -2015,14 +2055,19 @@ Unk_ScriptValue sub_0148030(int argc, Unk_ScriptValue* argv, const void* self)
 Unk_ScriptValue sub_01481d0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator args(argc,argv,self,4);
-    auto npc=sub_00431f0(&args,g_1520710,g_1520714,true);
     Unk_MoveRequest p;
+    auto npc=sub_00431f0(&args,g_1520710,g_1520714,true);
     p.dest=(BoundFrame*)args.sub_0811b90(g_1520710,g_1520714);
     p.plane=(BoundFrame*)args.sub_0811b90(g_1520710,g_1520714);
     p.end=args.sub_08119f0(0,g_1520714);
     p.dynamic=args.sub_0811a90(0,g_1520714);
     auto follower=(Process*)args.sub_0812940(g_1520710,g_1520714);
-    if (follower) p.follower={follower->m_pHandle,follower->field_8c};
+    if (follower) {
+        // Q14: both handle fields are read before either is stored, as in the original
+        auto rec=follower->m_pHandle;
+        U32 id=follower->field_8c;
+        p.follower.m_pRec=rec; p.follower.m_id=id;
+    } else { p.follower.m_pRec=nullptr; p.follower.m_id=0; }
     p.flags=1;
     if (!Unk_ProcessFromHandleUnchecked(p.follower))
         args.sub_08118f0("wait-npc-move-to-dynamic-speed-plane: Called with invalid follower\n");
@@ -2038,13 +2083,18 @@ Unk_ScriptValue sub_01481d0(int argc, Unk_ScriptValue* argv, const void* self)
 Unk_ScriptValue sub_0148370(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator args(argc,argv,self,4);
-    auto npc=sub_00431f0(&args,g_1520710,g_1520714,true);
     Unk_MoveRequest p;
+    auto npc=sub_00431f0(&args,g_1520710,g_1520714,true);
     p.dest=(BoundFrame*)args.sub_0811b90(g_1520710,g_1520714);
     p.end=args.sub_08119f0(0,g_1520714);
     p.dynamic=args.sub_0811a90(0,g_1520714);
     auto follower=(Process*)args.sub_0812940(g_1520710,g_1520714);
-    if (follower) p.follower={follower->m_pHandle,follower->field_8c};
+    if (follower) {
+        // Q14: both handle fields are read before either is stored, as in the original
+        auto rec=follower->m_pHandle;
+        U32 id=follower->field_8c;
+        p.follower.m_pRec=rec; p.follower.m_id=id;
+    } else { p.follower.m_pRec=nullptr; p.follower.m_id=0; }
     p.flags=4;
     if (!Unk_ProcessFromHandleUnchecked(p.follower))
         args.sub_08118f0("npc-move-to-dynamic-speed-goal: Called with invalid follower\n");
@@ -2058,13 +2108,18 @@ Unk_ScriptValue sub_0148370(int argc, Unk_ScriptValue* argv, const void* self)
 Unk_ScriptValue sub_01484e0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator args(argc,argv,self,4);
-    auto npc=sub_00431f0(&args,g_1520710,g_1520714,true);
     Unk_MoveRequest p;
+    auto npc=sub_00431f0(&args,g_1520710,g_1520714,true);
     p.dest=(BoundFrame*)args.sub_0811b90(g_1520710,g_1520714);
     p.end=args.sub_08119f0(0,g_1520714);
     p.dynamic=args.sub_0811a90(0,g_1520714);
     auto follower=(Process*)args.sub_0812940(g_1520710,g_1520714);
-    if (follower) p.follower={follower->m_pHandle,follower->field_8c};
+    if (follower) {
+        // Q14: both handle fields are read before either is stored, as in the original
+        auto rec=follower->m_pHandle;
+        U32 id=follower->field_8c;
+        p.follower.m_pRec=rec; p.follower.m_id=id;
+    } else { p.follower.m_pRec=nullptr; p.follower.m_id=0; }
     p.flags=5;
     if (!Unk_ProcessFromHandleUnchecked(p.follower))
         args.sub_08118f0("wait-npc-move-to-dynamic-speed-goal: Called with invalid follower\n");
@@ -2078,8 +2133,8 @@ Unk_ScriptValue sub_01484e0(int argc, Unk_ScriptValue* argv, const void* self)
 Unk_ScriptValue sub_0148650(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator args(argc,argv,self,2);
-    auto npc=sub_00431f0(&args,g_1520710,g_1520714,true);
     Unk_MoveRequest p;
+    auto npc=sub_00431f0(&args,g_1520710,g_1520714,true);
     p.dest=(BoundFrame*)args.sub_0811b90(g_1520710,g_1520714);
     p.speed=args.sub_08119f0(1,g_1520714);
     p.end=args.sub_08119f0(0,g_1520714);
@@ -2118,8 +2173,8 @@ Unk_ScriptValue sub_01487c0(int argc, Unk_ScriptValue* argv, const void* self)
 Unk_ScriptValue sub_01488e0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator args(argc,argv,self,2);
-    auto npc=sub_00431f0(&args,g_1520710,g_1520714,true);
     Unk_MoveRequest p;
+    auto npc=sub_00431f0(&args,g_1520710,g_1520714,true);
     p.dest=(BoundFrame*)args.sub_0811b90(g_1520710,g_1520714);
     p.speed=args.sub_08119f0(1,g_1520714);
     p.end=args.sub_08119f0(0,g_1520714);
@@ -2132,8 +2187,8 @@ Unk_ScriptValue sub_01488e0(int argc, Unk_ScriptValue* argv, const void* self)
 Unk_ScriptValue sub_01489e0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator args(argc,argv,self,2);
-    auto npc=sub_00431f0(&args,g_1520710,g_1520714,true);
     Unk_MoveRequest p;
+    auto npc=sub_00431f0(&args,g_1520710,g_1520714,true);
     p.dest=(BoundFrame*)args.sub_0811b90(g_1520710,g_1520714);
     p.speed=args.sub_08119f0(1,g_1520714);
     p.end=args.sub_08119f0(0,g_1520714);
@@ -2145,8 +2200,8 @@ Unk_ScriptValue sub_01489e0(int argc, Unk_ScriptValue* argv, const void* self)
 Unk_ScriptValue sub_0148ad0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator args(argc,argv,self,2);
-    auto npc=sub_00431f0(&args,g_1520710,g_1520714,true);
     Unk_MoveRequest p;
+    auto npc=sub_00431f0(&args,g_1520710,g_1520714,true);
     p.dest=(BoundFrame*)args.sub_0811b90(g_1520710,g_1520714);
     p.speed=args.sub_08119f0(1,g_1520714);
     p.end=args.sub_08119f0(0,g_1520714);
@@ -2812,7 +2867,9 @@ Unk_ScriptValue sub_014b860(int argc, Unk_ScriptValue* argv, const void* self)
 Unk_ScriptValue sub_014b8c0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator args(argc,argv,self,1);
-    field<float>(g_1520754,12)=__builtin_fminf(9,__builtin_fmaxf(1,args.NextFloat(5,g_1520714)));
+    float value=args.NextFloat(5,g_1520714);
+    value=value>1.f ? value : 1.f;
+    field<float>(g_1520754,12)=value<9.f ? value : 9.f;
     return {};
 }
 
@@ -2971,7 +3028,9 @@ Unk_ScriptValue sub_014c1d0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator args(argc,argv,self,1);
     auto npc=sub_00431f0(&args,g_1520710,g_1520714,true);
-    return Unk_SV(npc && sub_00b74e0(npc));
+    U64 result=0;   // Q14: the result is defaulted before the test, as the original zeroes it first
+    if (npc) result=sub_00b74e0(npc);
+    return Unk_SV(result);
 }
 
 // @func 0x0014c240
@@ -3075,7 +3134,9 @@ Unk_ScriptValue sub_014c7c0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator args(argc,argv,self,1);
     auto npc=sub_00431f0(&args,g_1520710,g_1520714,true);
-    return Unk_SV(npc && slot<void*>(npc,0x850));
+    U64 result=0;   // Q14: the result is defaulted before the test, as the original zeroes it first
+    if (npc) result=slot<void*>(npc,0x850)!=nullptr;
+    return Unk_SV(result);
 }
 
 // @func 0x0014c840
@@ -3180,7 +3241,9 @@ Unk_ScriptValue sub_014cdd0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator args(argc,argv,self,1);
     auto npc=sub_00431f0(&args,g_1520710,g_1520714,true);
-    return Unk_SV(npc && sub_08990d0((Unk_NavMeshHandle*)sub_08681a0(npc)));
+    U64 result=0;   // Q14: the result is defaulted before the test, as the original zeroes it first
+    if (npc) result=sub_08990d0((Unk_NavMeshHandle*)sub_08681a0(npc))!=nullptr;
+    return Unk_SV(result);
 }
 
 // @func 0x0014ce50
@@ -3308,7 +3371,9 @@ Unk_ScriptValue sub_014d610(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator args(argc,argv,self,1);
     auto npc=sub_00431f0(&args,g_1520710,g_1520714,true);
-    return Unk_SV(npc && sub_0870fc0(npc));
+    U64 result=0;   // Q14: the result is defaulted before the test, as the original zeroes it first
+    if (npc) result=sub_0870fc0(npc);
+    return Unk_SV(result);
 }
 
 // @func 0x0014d680
@@ -3316,7 +3381,9 @@ Unk_ScriptValue sub_014d680(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator args(argc,argv,self,1);
     auto npc=sub_00431f0(&args,g_1520710,g_1520714,true);
-    return Unk_SV(npc && now(npc)-field<I32>(npc,0x5b0)<75);
+    U64 result=0;   // Q14: the result is defaulted before the test, as the original zeroes it first
+    if (npc) result=now(npc)-field<I32>(npc,0x5b0)<75;
+    return Unk_SV(result);
 }
 
 // @func 0x0014d700
@@ -3324,7 +3391,9 @@ Unk_ScriptValue sub_014d700(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator args(argc,argv,self,1);
     auto npc=sub_00431f0(&args,g_1520710,g_1520714,true);
-    return Unk_SV(npc && sub_0870fc0(npc));
+    U64 result=0;   // Q14: the result is defaulted before the test, as the original zeroes it first
+    if (npc) result=sub_0870fc0(npc);
+    return Unk_SV(result);
 }
 
 // @func 0x0014d770
@@ -3548,7 +3617,9 @@ Unk_ScriptValue sub_014e470(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator args(argc,argv,self,1);
     auto npc=sub_00431f0(&args,g_1520710,g_1520714,true);
-    return Unk_SV(npc && sub_0136bf0(npc));
+    U64 result=0;   // Q14: the result is defaulted before the test, as the original zeroes it first
+    if (npc) result=sub_0136bf0(npc);
+    return Unk_SV(result);
 }
 
 // @func 0x0014e4e0
@@ -3556,7 +3627,9 @@ Unk_ScriptValue sub_014e4e0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator args(argc,argv,self,1);
     auto npc=sub_00431f0(&args,g_1520710,g_1520714,true);
-    return Unk_SV(npc && (field<U16>(npc,0x452c)&64));
+    U64 result=0;   // Q14: the result is defaulted before the test, as the original zeroes it first
+    if (npc) result=(field<U16>(npc,0x452c)&64)!=0;
+    return Unk_SV(result);
 }
 
 // @func 0x0014e560
@@ -3564,7 +3637,9 @@ Unk_ScriptValue sub_014e560(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator args(argc,argv,self,1);
     auto npc=sub_00431f0(&args,g_1520710,g_1520714,true);
-    return Unk_SV(npc && sub_0136b50(npc));
+    U64 result=0;   // Q14: the result is defaulted before the test, as the original zeroes it first
+    if (npc) result=sub_0136b50(npc);
+    return Unk_SV(result);
 }
 
 // @func 0x0014e5d0
@@ -4142,7 +4217,9 @@ Unk_ScriptValue sub_0150d00(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator args(argc,argv,self,1);
     auto npc=sub_00431f0(&args,g_1520710,g_1520714,true);
-    return Unk_SV(npc && sub_0105ee0(npc));
+    U64 result=0;   // Q14: the result is defaulted before the test, as the original zeroes it first
+    if (npc) result=sub_0105ee0(npc);
+    return Unk_SV(result);
 }
 
 // @func 0x00150d70
@@ -4714,7 +4791,9 @@ Unk_ScriptValue sub_0152c70(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator args(argc,argv,self,1);
     auto npc=sub_00431f0(&args,g_1520710,g_1520714,true);
-    return Unk_SV(npc && sub_086b7d0((Unk_NavCharacter*)npc));
+    U64 result=0;   // Q14: the result is defaulted before the test, as the original zeroes it first
+    if (npc) result=sub_086b7d0((Unk_NavCharacter*)npc);
+    return Unk_SV(result);
 }
 
 // @func 0x00152ce0

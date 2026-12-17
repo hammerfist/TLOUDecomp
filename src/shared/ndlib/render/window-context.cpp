@@ -126,7 +126,9 @@ void sub_0ac4db0(Unk_WindowContext* pWin)
 void* Unk_WindowContext::GetGlyphBuffer(int32_t fontIndex)
 {
     RECON_ASSERT(fontIndex < 4, "fontIndex < 4", kFile, "GetGlyphBuffer", 0x9c);
-    return sub_09b1f00() + 0x8a0 + (int64_t)fontIndex * 16;
+    // Q14: the index is widened before the call, as the image does (movsxd first).
+    int64_t index = fontIndex;
+    return sub_09b1f00() + 0x8a0 + index * 16;
 }
 
 // Vertex constant buffer (2/1280, -2/720, -1, 1) and the common state set-up of the drawing

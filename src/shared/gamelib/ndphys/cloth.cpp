@@ -195,7 +195,7 @@ void sub_09395f0()
 
 static bool g_16e18ec;
 // @func 0x00939f90
-bool sub_0939f90(Unk_DMenuItem*,I32 message)
+static bool sub_0939f90(Unk_DMenuItem*,I32 message)
 {
     if (message==4) {
         g_16e18ec=!g_16e18ec;

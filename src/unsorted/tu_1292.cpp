@@ -36,7 +36,7 @@ struct Unk_T1292Geometry {
     Unk_JobHandle*        m_38;   // +0x38 job counter
 };
 
-void CreateForegroundJob(uint64_t pGeometry);
+static void CreateForegroundJob(uint64_t pGeometry);
 void sub_0afac50(Unk_T1292Geometry* self);
 
 // @func 0x00afa9a0 sym=_ZL11sub_0afa9a0PcmPKcz
@@ -161,8 +161,8 @@ void sub_0afad80(void* p)
 // @func 0x00afae20
 // Prototype lookup by name (callers AddMesh, sub_0afb220): the geometry's section-B entry, or
 // NULL with a message on channel 6 when the mesh group is gone.  Declared in unk/render.h
-// with void* types; the result is sub_0b60b90's Unk_GeoDescGeom*.
-void* sub_0afae20(void* pMeshData, const char* prototypeName)
+// returning sub_0b60b90's Unk_GeoDescGeom* (same type, so the lookup is a tail call).
+Unk_GeoDescGeom* sub_0afae20(void* pMeshData, const char* prototypeName)
 {
     Unk_T1292Geometry* self = (Unk_T1292Geometry*)pMeshData;
     if (self->m_08 != NULL)

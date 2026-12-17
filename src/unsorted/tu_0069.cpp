@@ -154,7 +154,7 @@ bool sub_0064320(Unk_DMenuItem*,I32 msg)
 }
 
 // @func 0x00064420
-bool sub_0064420(Unk_DMenuItem*,I32) {return false;}
+static bool sub_0064420(Unk_DMenuItem*,I32) {return false;}
 
 // @func 0x00064430
 bool sub_0064430(Unk_DMenuItem*,I32) {return true;}
@@ -191,7 +191,7 @@ void sub_0064440(Unk_DMenu* m,void* settings)
 }
 
 // @func 0x00064a60
-bool sub_0064a60(Unk_DMenuItem*,I32 msg)
+static bool sub_0064a60(Unk_DMenuItem*,I32 msg)
 {
     if(msg!=4) return false;
     auto p=GetPlayer(0);

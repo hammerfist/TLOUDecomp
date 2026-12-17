@@ -503,7 +503,10 @@ bool Unk_TargetAppraiser::sub_0217ad0()
     Character* pSelf = Self();
     if (m_pSettings == NULL)
         return false;
-    if (g_1645f10.sub_07ce750(g_15761d0[0x70]) && g_15761d0[0x70] != pSelf->field_178)
+    // INFERRED: the debug faction is a 32-bit setting: it is passed as a dword load [V 0x217b05]
+    // and only its low byte is compared [V 0x217b1b].
+    const U32* pDebugFaction = (const U32*)&g_15761d0[0x70];
+    if (g_1645f10.sub_07ce750((U8)*pDebugFaction) && (U8)*pDebugFaction != pSelf->field_178)
         return false;
     Process* pSel = sub_0a75a60(sub_0a73e90());
     if (pSel == NULL || pSel == pSelf)

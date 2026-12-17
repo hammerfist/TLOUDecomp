@@ -330,7 +330,7 @@ bool Unk_AnimStateInstanceTrack::sub_09b7980(Unk_AnimInstanceVisitor pFn, Unk_An
 bool Unk_AnimStateInstanceTrack::sub_09b79f0(const Unk_AnimStateInstance* pInst) const
 {
     for (uint32_t i = 0; i < m_numInstances; i++) {
-        if (m_ppInstanceList[i] == pInst)
+        if (sub_09b7380(i) == pInst)   // the indexed accessor, inlined [V 0x9b7a14]
             return true;
     }
     return false;

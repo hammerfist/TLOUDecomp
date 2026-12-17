@@ -258,7 +258,9 @@ void sub_0a4d360(Unk_PadState *out, const Unk_PadData *state, const Unk_PadData 
 // @func 0x00a4db80
 // Reads pad 0 (called by PadJob): opens it when closed, reads up to 64 buffered
 // records and the current state into the port-0 Unk_PadState.  Returns connected.
-bool sub_0a4db80(void)
+// The port argument (0 at both call sites) is never read: the body always uses port 0
+// and clears edi itself before sub_09b38d0 [V 0xa4dbb4].
+int32_t sub_0a4db80(int32_t /*port*/)
 {
     Unk_PadControllerInfo info;
     Unk_PadData records[64];

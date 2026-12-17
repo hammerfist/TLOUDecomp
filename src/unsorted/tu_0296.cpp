@@ -9,7 +9,8 @@ using namespace Unk_SkillDetail;
 Unk_05b12c0 sub_05b12c0(Unk_05afd30*,Process*);
 void* sub_0bc4cb0(U32,bool);
 
-static float approachDistance(Unk_Npc* n,Unk_AiEntity* e) {
+// Q14: inline, so it is expanded into both callers as in the original.
+static inline float approachDistance(Unk_Npc* n,Unk_AiEntity* e) {
     float distance=lengthFromSq(horizontalSq(e));
     auto magnet=(Unk_05afd30*)sub_00a0930(chr(n));
     if (magnet && sub_05afd30(magnet)) {
@@ -166,10 +167,13 @@ void MeleeSkill::vf_48(Unk_Npc* n) { flags|=1; }
 // @func 0x0026b860
 void MeleeSkill::OnExit(Unk_Npc* n)
 {
-    mode(n,previous);
+    void* modes=at<void*>(n,0xf18);
+    at<U32>(modes,0x840)=previous;
     sub_00c0e30(chr(n));
     at<void*>(n,0x1000)=nullptr;
-    overlay(n,"melee-movement","no-change");
+    // The overlay set is fetched before the id here (unlike overlay()) [V 0x26b89a].
+    auto overlays=at<Unk_AnimOverlays*>(sub_07dcc00((NdGameObject*)n),0x48);
+    overlays->sub_09ee180(sub_0108c90(slot<const char*>(n,0xa80),"melee-movement","no-change"),false);
     flags&=~1;
     if (auto g=groupOf(n)) g->sub_01e3100(chr(n),10);
 }
@@ -249,10 +253,16 @@ void Unk_149a128::OnEnter()
     auto n=GetNpc();
     Unk_MeleeAdvanceConfig params;
     params.m_pSettings=at<const Unk_MeleeAdvanceSettings*>(n,0x1000);
+    // Q14: the target handle is gathered in a local (null by default) and stored once [V 0x26c093].
+    Unk_ProcessHandle hTarget;
+    hTarget.m_pRec=nullptr;
+    hTarget.m_id=0;
     if (auto target=slot<void*>(n,0xb90)) {
-        params.m_hTarget.m_pRec=at<Unk_ProcessHandleRec*>(target,0x78);
-        params.m_hTarget.m_id=at<U32>(target,0x8c);
+        hTarget.m_pRec=at<Unk_ProcessHandleRec*>(target,0x78);
+        hTarget.m_id=at<U32>(target,0x8c);
     }
+    params.m_hTarget.m_pRec=hTarget.m_pRec;
+    params.m_hTarget.m_id=hTarget.m_id;
     runner(n)->sub_010df00(n);
     auto b=CreateMeleeAdvanceBehavior(&params);
     runner(n)->ChangeChildBehavior(n,b);

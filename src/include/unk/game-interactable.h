@@ -120,7 +120,7 @@ public:
     virtual void vf_510(U64 a1);       // +0x510 0x2de130 a1: const Locator* (world) [V]
     virtual void vf_518(U64 a1, float f1, float f2);   // +0x518 0x2de1a0 a1: const Locator* [V]
     virtual void vf_520(U64 a1, U64 a2);   // +0x520 0x2de230 a1, a2: const Unk_Vec4* [V]
-    virtual U32  vf_480(U64 a1) { return true; }                  // +0x480 0x2e9590 (al = 1; base declared U32)
+    virtual bool vf_480(U64 a1) { return true; }                  // +0x480 0x2e9590 (al = 1)
     virtual U32  vf_548() { return true; }                        // +0x548 0x2e95a0 (al = 1)
     virtual U32  vf_550() { return (m_flags & 0x200) != 0; }      // +0x550 0x2e95b0 (al)
     virtual U32  vf_588() { return (m_flags & 0x200) == 0; }      // +0x588 0x2e95c0 (al)
@@ -889,7 +889,7 @@ public:
     virtual bool vf_3e8();                                       // +0x3e8 0x2ca550 is a plank (flag 0x4000 or bit 17)
     virtual bool vf_3f0();                                       // +0x3f0 0x2ca570
     virtual U32  vf_460();                                       // +0x460 0x2c3f10
-    virtual U32  vf_480(U64 a1);                                 // +0x480 0x2ca590 true
+    virtual bool vf_480(U64 a1);                                 // +0x480 0x2ca590 true
     virtual U32  vf_570(U64 a1, U64 a2, U64 a3);                 // +0x570 0x2cd5f0 (TU 358) (pPlayer, Unk_Vec4* pOut0, Unk_Vec4* pOut1) [V]
     virtual U32  vf_588();                                       // +0x588 0x2ca5a0
     // --- slots introduced by CarryObject ---

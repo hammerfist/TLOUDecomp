@@ -57,7 +57,8 @@ struct HudRec25b4                  // four at +0x25b4 (0x10 bytes) [V 0x6129a0]
     uint8_t  pad_0d[3];
 };
 
-// INFERRED: 32-byte value copied whole by sub_0612a30 (one ymm load / store).
+// INFERRED: 32-byte value copied whole by sub_0612a30 (one ymm load / store).  4-byte aligned:
+// it sits at HudGameState +0x25fc [V 0x612aa3] and is read from layout records at +0x1c.
 struct HudMsg32
 {
     uint32_t m[8];   // 4-byte aligned: HudGameState keeps one at +0x25fc [V 0x612f50 BoundFrame at +0x2650]
@@ -157,6 +158,7 @@ struct HudGameState
 
     HudGameState();                        // 0x612f50
 };
+static_assert(sizeof(HudGameState) == 0x26d0, "HudGameState size");   // two in a static array [V 0x60f630]
 
 
 // ---------------------------------------------------------------------------

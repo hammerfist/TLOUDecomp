@@ -1412,11 +1412,8 @@ Process* sub_0553740(PlayerItems::Control* c, const PlayerItems::Entry* e, I32 i
         sub_0c84a70("CreateWeaponProcess - no player-weapon-art-def for %s\n","");
         return nullptr;
     }
-    Unk_WeaponSpawnData data{};
-    data.m_10.m[3] = data.m_30.m[3] = 1.f;
-    data.m_65 = g_115ae20;
+    Unk_WeaponSpawnData data;
     data.m_78 = id;
-    data.m_a2 = 0xff;
     data.m_58 = handId(!at<bool>(anim,0));
     data.m_a4[0] = at<U32>(e,0x18);
     data.m_a4[1] = at<U32>(e,0x1c);
@@ -1426,7 +1423,7 @@ Process* sub_0553740(PlayerItems::Control* c, const PlayerItems::Entry* e, I32 i
     assign(at<Unk_ProcessHandle>(&data,0x40),c->m_pOwner);
     data.m_5c = at<U32>(anim,0x68);
     data.m_7c = e->m_ammo;
-    at<U16>(&data,0x88) = 0x100;
+    data.m_89 = 1;
     data.m_a0 = at<U16>(e,0x14);
     __builtin_memcpy(&data.m_90,e->pad_08,11);
     data.m_a4[3] = at<U32>(e,0x24);

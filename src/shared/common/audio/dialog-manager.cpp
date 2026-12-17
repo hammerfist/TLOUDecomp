@@ -1440,7 +1440,7 @@ void PlayNextDialog(void* self,ConversationHandle* h,const U32* selector,FactDic
             if (h->sub_06fdbb0(sid) || !closed10(*h)) {
                 auto* obj=sub_07eaa10(sid);
                 auto* ch=(Character*)sub_07be670(obj);
-                if (obj && (!ch || (U8)ch->vf_6d0())) {
+                if (obj && (!ch || ch->vf_6d0())) {
                     sub_0016b00(self,selector[3],next,h,context);
                     return;
                 }

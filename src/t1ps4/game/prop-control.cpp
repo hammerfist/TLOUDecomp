@@ -119,11 +119,7 @@ Process* Unk_GamePropControl::vf_28(const Unk_PropDef* def,const Unk_PropSpawnAr
                  "SpawnPropInternal",33);
     Process* result=nullptr;
     if(def->m_type==4) {
-        Unk_WeaponSpawnData spawn={};
-        spawn.m_10.m[3]=spawn.m_30.m[3]=1;
-        spawn.m_65=spawn.m_a2=0xff;
-        spawn.m_7c=-1;
-        spawn.m_a4[0]=spawn.m_a4[1]=~0u;
+        Unk_WeaponSpawnData spawn;
         U32 name=StringToStringId(def->m_name,true);
         U32 overrideId=*(const U32*)((const U8*)def+0x48);
         spawn.m_78=overrideId?overrideId:name;

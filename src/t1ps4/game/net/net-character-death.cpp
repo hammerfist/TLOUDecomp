@@ -333,7 +333,7 @@ void NetCharacter_Ragdoll::Update()
 }
 
 struct Unk_Init15dd31c { Unk_Init15dd31c() : m_value(0) {} U32 m_value; };
-Unk_Init15dd31c g_15dd31c;   // cleared first by the static initialiser [V]; role unknown
+static Unk_Init15dd31c g_15dd31c;   // cleared first by the static initialiser [V]; role unknown
 
 // @func 0x00402a80 sym=_GLOBAL__sub_I_net_character_death.cpp
 static void RegisterStates()

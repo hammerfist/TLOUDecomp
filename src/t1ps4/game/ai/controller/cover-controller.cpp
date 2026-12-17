@@ -1028,17 +1028,12 @@ void sub_019ee20(AnimAction* action,void* a,Process* npc)
             sub_0a7f5b0(obj);
         }
         if (id) {
-            Unk_WeaponSpawnData spawn={};
-            at<float>(&spawn,0x1c)=at<float>(&spawn,0x3c)=1;
+            Unk_WeaponSpawnData spawn;
             spawn.m_40=npc?(U64)npc->m_pHandle:0;
             spawn.m_48=npc?npc->field_8c:0;
             spawn.m_58=0x61a48e01;
             spawn.m_5c=0x19d64d2a;
-            spawn.m_65=g_115ae20;
             spawn.m_78=id;
-            spawn.m_7c=-1;
-            spawn.m_a2=0xff;
-            spawn.m_a4[0]=spawn.m_a4[1]=0xffffffff;
             auto* spawned=sub_06be8f0(&spawn);
             held.m_pRec=spawned?spawned->m_pHandle:nullptr;
             held.m_id=spawned?spawned->field_8c:0;

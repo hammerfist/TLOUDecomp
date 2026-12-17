@@ -171,12 +171,12 @@ Unk_1525fb0 g_1525fb0;
 // UNRESOLVED: who sets it (no code writes it).
 bool g_179fb90;
 
-void SceneRenderingUpdateFgJob(uint64_t arg);
-void SceneRenderingUpdateBgJob(uint64_t arg);
-void SceneRenderingUpdateConstantsJob(uint64_t arg);
-void DeformEntriesJob(uint64_t arg);
-void CollectVertexStreamJob(uint64_t arg);
-void RenderDrawablesJob(uint64_t arg);
+static void SceneRenderingUpdateFgJob(uint64_t arg);
+static void SceneRenderingUpdateBgJob(uint64_t arg);
+static void SceneRenderingUpdateConstantsJob(uint64_t arg);
+static void DeformEntriesJob(uint64_t arg);
+static void CollectVertexStreamJob(uint64_t arg);
+static void RenderDrawablesJob(uint64_t arg);
 
 // Functions of this TU used before their definition.
 void ForegroundCalcInfluences(Unk_FgSceneView* pFgSceneView, uint32_t iStart, uint32_t iEnd);
@@ -184,8 +184,8 @@ void ForegroundLodUpdate(Unk_FgSceneView* pFgSceneView, uint32_t iStart, uint32_
 void ForegroundBonesUpdate(Unk_FgSceneView* pFgSceneView, uint32_t iStart, uint32_t iEnd);
 void ForegroundBoundingBoxUpdate(void* pCtx, Unk_FgSceneView* pFgSceneView, uint32_t iStart, uint32_t iEnd);
 void ForegroundLightEnvUpdate(Unk_FgSceneView* pFgSceneView, uint32_t iStart, uint32_t iEnd);
-bool sub_0ab2ef0(const Unk_DeformEntry& a, const Unk_DeformEntry& b);
-bool sub_0ab5030(const Unk_CubemapRef& a, const Unk_CubemapRef& b);
+static bool sub_0ab2ef0(const Unk_DeformEntry& a, const Unk_DeformEntry& b);
+static bool sub_0ab5030(const Unk_CubemapRef& a, const Unk_CubemapRef& b);
 void sub_0ab5090(Unk_DeformJobParams* p);
 void sub_0ab49a0(Unk_1525fb0* self, Unk_GfxContext* pCtx, uint32_t pass, uint32_t a3, uint32_t mode,
                  uint32_t a5, bool b6, bool b7, const Unk_DrawItem* pItems, int32_t start, int32_t end,

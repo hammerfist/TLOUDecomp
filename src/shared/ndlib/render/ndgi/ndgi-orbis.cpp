@@ -50,7 +50,7 @@ struct Unk_NdgiFormatInfo
     const char* m_name;          // +0x08 [N 'GetFormatString']
 };
 static const uint32_t kNumFormats = 0x67;   // [N 'format < kNumFormats']
-Unk_NdgiFormatInfo g_1972250[kNumFormats];
+static Unk_NdgiFormatInfo g_1972250[kNumFormats];
 
 static inline void Ndgi_SetFormat(uint32_t i, uint32_t dataFormat, uint8_t a, uint8_t bits, const char* name)
 {
@@ -118,7 +118,14 @@ struct Ndgi_InputLayout
 // count (bits 24..31); the code address is (+0x0c << 40) | (+0x08 << 8).
 struct Ndgi_GnmShader
 {
-    uint32_t m_word0;            // +0x00
+    union {
+        uint32_t m_word0;        // +0x00
+        struct {
+            uint32_t m_low:23;
+            uint32_t m_flag:1;         // bit 23
+            uint32_t m_usageCount:8;   // bits 24..31: number of 4-byte usage entries
+        } m_bits;
+    };
     uint8_t  pad_04[4];
     uint32_t m_08;               // +0x08
     uint32_t m_0c;               // +0x0c
@@ -166,33 +173,33 @@ static inline bool Ndgi_UsageTypesOk(const Ndgi_GnmShader* s, uint64_t first)
     }
 }
 
-struct Ndgi_UsageEntry           // 4-byte usage entry [V 0xb2ab00]
+struct Ndgi_UsageEntry           // 4-byte usage entry [V 0xb2ab00, 0xb2c120]
 {
     uint8_t m_type;              // +0x00
-    uint8_t pad_01[2];
-    uint8_t m_3;                 // +0x03
+    uint8_t m_slot;              // +0x01 api slot
+    uint8_t m_reg;               // +0x02 user-data register
+    union {
+        uint8_t m_3;             // +0x03
+        struct {
+            uint8_t m_wide:1;    // bit 0: 32-byte descriptor, else 16 [V 0xb2c1b0]
+            uint8_t m_rest:7;
+        } m_3bits;
+    };
 };
 
 // The 4th byte of the first usage entry of type 10 at `offset`, 0 if none [V 0xb2ab00, 0xb2b000].
 static inline uint32_t Ndgi_FindUsage10(const Ndgi_GnmShader* s, uint32_t offset)
 {
-    const uint32_t w = s->m_word0;
-    if (w < 0x1000000)
-        return 0;
-    const uint32_t n = w >> 24;
     const Ndgi_UsageEntry* u = (const Ndgi_UsageEntry*)((const uint8_t*)s + offset);
-    uint32_t i = 0;
-    while (u[i].m_type != 10) {
-        if (++i >= n)
-            return 0;
-    }
-    return u[i].m_3;
+    for (uint32_t i = 0; i < s->m_bits.m_usageCount; ++i)
+        if (u[i].m_type == 10)
+            return u[i].m_3;
+    return 0;
 }
 
 static inline bool Ndgi_HeaderFlag(const Ndgi_GnmShader* s)
 {
-    const uint32_t w = s->m_word0;
-    return (w & 0x800000) != 0 || (w >> 24) == 0;
+    return s->m_bits.m_flag || s->m_bits.m_usageCount == 0;
 }
 
 
@@ -570,7 +577,7 @@ struct Ndgi_PendingSubmit
 
 // Id of the last pending submission seen by 0xb28a30 (-1 after a dummy context was inserted).
 // INFERRED: defined in this TU (.data, initial value -1 [V 0x1538308]).
-int64_t g_1538308 = -1;
+static int64_t g_1538308 = -1;
 
 static inline void Ndgi_CopySubmit(Unk_SubmitEntry* e, const Ndgi_PendingSubmit* s)
 {
@@ -2143,31 +2150,32 @@ void SetCsShader(void** ppCompute, void** ppShader)
     p->m_shader = ppShader;
     p->m_extUserData = NULL;
     sub_0e0c290(Ndgi_Dcb(p), (const uint8_t*)((Ndgi_ComputeShader*)*ppShader)->m_shader + 8, 0);
-    const uint8_t* hdr = (const uint8_t*)((Ndgi_ComputeShader*)*Ndgi_Cmp(ppCompute)->m_shader)->m_shader;
+    const Ndgi_GnmShader* s = ((Ndgi_ComputeShader*)*Ndgi_Cmp(ppCompute)->m_shader)->m_shader;
+    const Ndgi_UsageEntry* u = (const Ndgi_UsageEntry*)((const uint8_t*)s + 0x28);
     int32_t extendedUserDataStartRegister = -1;
     int32_t numExtendedRegisterSlots = -1;
-    for (int64_t i = 0; i < hdr[3]; ++i) {
-        const uint8_t* e = hdr + 0x28 + i * 4;
-        switch (e[0]) {
+    for (int64_t i = 0; i < s->m_bits.m_usageCount; ++i) {
+        const Ndgi_UsageEntry* e = &u[i];
+        switch (e->m_type) {
+        case 0x1b:
+            extendedUserDataStartRegister = e->m_reg;
+            break;
         case 0:
         case 2:
         case 4:
-            if ((int32_t)(e[2] - 0x10) >= 0) {
-                const int32_t slots = e[2] + (e[3] & 1) * 4 - 0xc;
+            if ((int32_t)(e->m_reg - 0x10) >= 0) {
+                const int32_t slots = e->m_reg + e->m_3bits.m_wide * 4 - 0xc;
                 if (numExtendedRegisterSlots < slots)
                     numExtendedRegisterSlots = slots;
             }
             break;
         case 0xa:
-            Ndgi_Cmp(ppCompute)->m_srtStart = e[2];
-            Ndgi_Cmp(ppCompute)->m_srtDataCount = e[3] + 1;
-            break;
-        case 0x1b:
-            extendedUserDataStartRegister = e[2];
+            Ndgi_Cmp(ppCompute)->m_srtStart = e->m_reg;
+            Ndgi_Cmp(ppCompute)->m_srtDataCount = e->m_3 + 1;
             break;
         default:
             RECON_ASSERTF(false, "false", NDGI_FILE, "SetCsShader", 0xc0c, "Unknown/unsupported usage type: %d.\n",
-                          e[0]);
+                          e->m_type);
             break;
         }
     }
@@ -2191,21 +2199,23 @@ void SetCsShader(void** ppCompute, void** ppShader)
 static inline void Ndgi_SetCsDescs(void** ppCompute, uint32_t type, uint32_t start, uint32_t count,
                                    const void* const* ppDescs)
 {
-    const uint8_t* hdr = (const uint8_t*)((Ndgi_ComputeShader*)*Ndgi_Cmp(ppCompute)->m_shader)->m_shader;
-    for (int64_t i = 0; i < hdr[3]; ++i) {
-        const uint8_t* e = hdr + 0x28 + i * 4;
-        if (e[0] != type)
+    const Ndgi_GnmShader* s = ((Ndgi_ComputeShader*)*Ndgi_Cmp(ppCompute)->m_shader)->m_shader;
+    const uint8_t* hdr = (const uint8_t*)s;
+    const Ndgi_UsageEntry* u = (const Ndgi_UsageEntry*)(hdr + 0x28);
+    for (int64_t i = 0; i < s->m_bits.m_usageCount; ++i) {
+        const Ndgi_UsageEntry* e = &u[i];
+        if (e->m_type != type)
             continue;
-        const uint32_t slot = e[1];
+        const uint32_t slot = e->m_slot;
         if (slot < start || slot >= start + count)
             continue;
-        const uint32_t reg = e[2];
+        const uint32_t reg = e->m_reg;
         const int32_t index = (int32_t)(slot - start);
         Ndgi_ComputeContext* p = Ndgi_Cmp(ppCompute);
         if (reg <= 0xf)
             sub_0e0c3a0(Ndgi_Dcb(p), reg, ppDescs[index]);
         else
-            memcpy(p->m_extUserData + reg - 0x10, ppDescs[index], (e[3] & 1) * 16 + 16);
+            memcpy(p->m_extUserData + reg - 0x10, ppDescs[index], e->m_3bits.m_wide * 16 + 16);
     }
 }
 

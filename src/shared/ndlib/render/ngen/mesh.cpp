@@ -403,13 +403,13 @@ Unk_MeshDeformStats g_1a75768;   // per-frame deformer statistics
 // Compute shaders, looked up once by 0xb6d9f0: skinning (3 kernels x 16 modes, '%s-mode%d'),
 // 'Cs_CalcBounds' (g_1a75920) and 'Cs_BlendShape-attr1..4' (g_1a759f0..g_1a75a08; sub_0b6eb30
 // binds attr4).  The original reads g_1a75a08 rip-relative (internal linkage).
-bool   g_1a75790;                // the shaders were looked up (render-41)
+static bool   g_1a75790;                // the shaders were looked up (render-41)
 void** g_1a757a0[3][16];
-void** g_1a75920;                // 'Cs_CalcBounds' (render-41)
-void** g_1a759f0;                // 'Cs_BlendShape-attr1' (render-41)
-void** g_1a759f8;                // 'Cs_BlendShape-attr2' (render-41)
-void** g_1a75a00;                // 'Cs_BlendShape-attr3' (render-41)
-void** g_1a75a08;
+static void** g_1a75920;                // 'Cs_CalcBounds' (render-41)
+static void** g_1a759f0;                // 'Cs_BlendShape-attr1' (render-41)
+static void** g_1a759f8;                // 'Cs_BlendShape-attr2' (render-41)
+static void** g_1a75a00;                // 'Cs_BlendShape-attr3' (render-41)
+static void** g_1a75a08;
 bool   g_1a75a13;                // print the statistics (sub_0b6ea40)
 bool   g_1a75a14;                // selects the small-model skinning modes (0xb771e0) (render-25)
 

@@ -31,7 +31,7 @@ static_assert(offsetof(Unk_940QueueData, queues[25].count) == 0x2ac, "last queue
 void sub_0923850(Unk_940Queue* queue);
 
 // @func 0x00923830
-void HavokWorkerNdiJobEntry(uint64_t)
+static void HavokWorkerNdiJobEntry(uint64_t)
 {
     sub_0923850(g_16982c0.field_4d8);
 }

@@ -348,12 +348,12 @@ bool sub_0805ff0(Unk_Region* pRegion, U32 key, U32* pOut)
     const Unk_ParamEntry* e = sub_07a3700(key, pRegion->m_numTags, pRegion->m_pTags);
     if (e == NULL)
         return false;
-    if (e->m_type == 4) {
-        *pOut = e->m_value.sid;
-        return true;
-    }
-    if (e->m_type == 3) {
+    switch (e->m_type) {   // Q14: switch with case 3 first gives the original block order
+    case 3:
         *pOut = StringToStringId(e->m_value.s, true);
+        return true;
+    case 4:
+        *pOut = e->m_value.sid;
         return true;
     }
     return false;
@@ -413,10 +413,10 @@ void LoginRegion(Unk_RegionTagTable* t, Unk_Region* pRegion)
 // handle is not updated (original behaviour).
 void sub_08062c0(Unk_RegionTagTable* t, Unk_Region* pRegion)
 {
-    for (U32 i = 0; i < t->m_numTableEntries; ++i) {
+    for (U64 i = 0; i < t->m_numTableEntries; ++i) {   // Q14: 64-bit indices, as the original
         if (t->m_regions[i] == pRegion) {
             t->m_regions[i] = t->m_regions[t->m_numTableEntries - 1];
-            for (U32 j = 0; j < t->m_numHandles; ++j)
+            for (U64 j = 0; j < t->m_numHandles; ++j)
                 if (t->m_handles[j].m_ref.m_index == t->m_numTableEntries - 1)
                     t->m_handles[j].m_ref.m_index = i;
             t->m_numTableEntries--;
@@ -466,9 +466,14 @@ bool sub_0806430(Unk_Region* pRegion, U32 value)
 int sub_0806470(Unk_Region* pRegion, const Unk_ParamEntry** out, int max, uint32_t key)
 {
     int n = 0;
-    for (I32 i = 0; n < max && i < pRegion->m_numTags; ++i)
+    if (max <= 0)   // Q14: count checked before the loop and after each match, as the original
+        return n;
+    for (I32 i = 0; i < pRegion->m_numTags; ++i) {
         if (pRegion->m_pTags[i].m_key == key)
             out[n++] = &pRegion->m_pTags[i];
+        if (n >= max)
+            break;
+    }
     return n;
 }
 
@@ -749,10 +754,12 @@ U32 sub_0807430(Unk_Region* pRegion)
     const Unk_ParamEntry* e = sub_07a3700(0x990eb6f7, pRegion->m_numTags, pRegion->m_pTags);
     if (e == NULL)
         return 0;
-    if (e->m_type == 4)
-        return e->m_value.sid;
-    if (e->m_type == 3)
+    switch (e->m_type) {   // Q14: switch with case 3 first gives the original block order
+    case 3:
         return StringToStringId(e->m_value.s, true);
+    case 4:
+        return e->m_value.sid;
+    }
     (void)id;
     return 0;
 }

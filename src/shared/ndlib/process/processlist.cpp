@@ -203,8 +203,15 @@ bool ProcessListNode::IsValidNode() const
 // @func 0x00a6e680
 void ProcessListNode::SetProcess(const Process* p)
 {
-    m_hProcess.m_pRec = p ? p->m_pHandle : NULL;
-    m_hProcess.m_id = p ? p->field_8c : 0;
+    // Q14: one if filling both locals keeps the two zero constants before the test.
+    Unk_ProcessHandleRec* pRec = NULL;
+    U32 id = 0;
+    if (p) {
+        pRec = p->m_pHandle;
+        id = p->field_8c;
+    }
+    m_hProcess.m_pRec = pRec;
+    m_hProcess.m_id = id;
 }
 
 // @func 0x00a6e6a0
@@ -224,9 +231,12 @@ void ProcessListNode::Free()
     m_pPrev->m_pNext = m_pNext;
     m_pNext = NULL;
     m_pPrev = NULL;
-    m_pPrev = pool->m_free.m_pPrev;
-    m_pNext = FreeSentinel(pool);
-    pool->m_free.m_pPrev = this;
+    // The free-list head is used as a node (sentinel): its accesses may alias this node's
+    // links, so the NULL stores stay and m_pPrev is reloaded [V 0xa6e7ee, 0xa6e806].
+    ProcessListNode* head = FreeSentinel(pool);
+    m_pPrev = head->m_pPrev;
+    m_pNext = head;
+    head->m_pPrev = this;
     m_pPrev->m_pNext = this;
     Unk_SpinLockRelease(&g_1769510.m_word);
 }

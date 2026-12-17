@@ -142,6 +142,7 @@ void sub_0a4b5d0(void)
 void sub_0a4b5e0(Unk_Prefetcher *self)
 {
     self->field_000 = -1;
+    uint64_t *bits = self->field_028;   // Q14: address taken before the first memset [V 0xa4b5fe]
     memset(&self->field_018, 0, 0x304);   // +0x18 .. +0x31c
     self->field_320 = NULL;
     self->field_328 = NULL;
@@ -150,7 +151,7 @@ void sub_0a4b5e0(Unk_Prefetcher *self)
     self->m_prefetchMutexInitialized = false;
     RECON_ASSERT(((uintptr_t)self->field_740 & 0xf) == 0, "IsPointerAligned(this, kAlign16)",
                  ".\\corelib/system/platform/mutex.h", "Mutex", 0x47);
-    memset(self->field_028, 0, sizeof(self->field_028));
+    memset(bits, 0, sizeof(self->field_028));
     self->field_334[0] = 0;
     memset(self->field_740, 0, sizeof(self->field_740));
 }
@@ -174,9 +175,10 @@ void sub_0a4b690(Unk_Prefetcher *self, Unk_FileSystem *fs, Unk_PackageMgr *pkgMg
 
     uint32_t heapSize = (uint32_t)sub_0c7d010(0x20);
     void *heapMem = sub_0c7cf50(0x20, "", 0, "");
+    uint64_t heapBytes = heapSize;   // Q14: widened once, before the heap is constructed [V 0xa4b765]
     {
         AllocatorHeap heap(NULL);
-        heap.sub_0c7ec20(heapMem, heapSize);
+        heap.sub_0c7ec20(heapMem, heapBytes);
         PushAllocator((Unk_Allocator *)&heap, "", 0, "");
         self->m_numFolders = 0;
         self->m_maxFolders = kMaxFolders;
@@ -185,7 +187,7 @@ void sub_0a4b690(Unk_Prefetcher *self, Unk_FileSystem *fs, Unk_PackageMgr *pkgMg
         self->m_offsetFilenames = 0;
         self->field_780 = 0;
         self->field_770 = new char[kFilenameBytes];
-        uint32_t n = (uint32_t)(((uint64_t)heapSize - kMaxFolders * kFolderLen) / 20);
+        uint32_t n = (uint32_t)((heapBytes - kMaxFolders * kFolderLen) / 20);
         if (n > kMaxEntries)
             n = kMaxEntries;
         self->field_318 = n;
@@ -346,9 +348,10 @@ done:
 // Priority name ("<unknown>" outside kVeryLow..kNow).
 const char *sub_0a4bf30(int priority)
 {
-    if ((uint32_t)priority > Unk_PrefetchPriority::kNow)
-        return "<unknown>";
-    return g_14ec420[priority];
+    // Q14: in-range test first [V 0xa4bf33].
+    if ((uint32_t)priority <= Unk_PrefetchPriority::kNow)
+        return g_14ec420[priority];
+    return "<unknown>";
 }
 
 // @func 0x00a4bf50
@@ -461,7 +464,8 @@ void sub_0a4c370(Unk_Prefetcher *self, uint32_t index)
     if (index < self->field_318) {
         self->field_018[index].field_08 = NULL;
         self->field_020[index] = 0;
-        self->field_028[index >> 6] &= ~(1ull << (index & 63));
+        // Q14: word index taken from the zero-extended index [V 0xa4c3a3].
+        self->field_028[(uint64_t)index >> 6] &= ~(1ull << (index & 63));
     }
 }
 

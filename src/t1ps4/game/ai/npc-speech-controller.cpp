@@ -187,7 +187,7 @@ void Unk_NpcSpeechController::Init(Process* pNavChar, U32 arg)
 // 0.1 s).  False without a character, anim control or layer.
 bool Unk_NpcSpeechController::vf_160(StringId32 anim)
 {
-    Process* pNavChar = Unk_ProcessFromHandle(m_hNavChar.m_pRec, m_hNavChar.m_id);
+    Process* pNavChar = Unk_ProcessFromHandle(m_hNavChar);
     if (pNavChar == NULL)
         return false;
     if (sub_07dcc00(pNavChar) == NULL)

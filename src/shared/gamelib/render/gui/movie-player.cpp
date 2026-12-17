@@ -72,7 +72,7 @@ static inline Unk_NdMessageManager *MovieMessageMgr()   // g_1524a70 +0x78 [V 0x
 
 // @func 0x0083cec0
 // Job that re-queues itself every millisecond while the movie player (g_1520720) is busy.
-void MovieEmptyJob(uint64_t arg)
+static void MovieEmptyJob(uint64_t arg)
 {
     if (g_1520720->vtbl->slot_38(g_1520720)) {
         sub_0c823f0(1);   // Thread::SleepMs

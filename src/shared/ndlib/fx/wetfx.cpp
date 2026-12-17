@@ -54,8 +54,7 @@ ND_TU_STATIC_HELPERS(sub_0a39860, sub_0a39920)
 void Unk_0a39a40::sub_0a39a40()
 {
     sub_0936f00(Job());
-    for (I32 i = 0; i < kNumProbes; ++i) {
-        Unk_CastProbe90& p = field_e0[i];
+    for (Unk_CastProbe90& p : field_e0) {   // [V 0xa39a9c] pointer walk to the array end
         p.m_start  = Unk_Vec4(_mm_setzero_ps());
         p.m_dir    = Unk_Vec4(_mm_setzero_ps());
         p.m_radius = 0.0f;
@@ -135,15 +134,24 @@ void Unk_0a39a40::sub_0a39f60()
     field_d02c = false;
     if (field_d010 > 0) {
         sub_0929d40("", 0, "");
+        // Q14: the probe array address is formed before the call and kept live [V 0xa39fb1].
+        Unk_CastProbe90* pProbes = field_e0;
         const I32 count = field_d010;
         Process* pPlayer = Unk_GetGameIface()->vf_60(0);
+        // [V 0xa39fc1] the handle and id are read before the filter is filled.
+        void* pHandle = NULL;
+        uint32_t id = 0;
+        if (pPlayer) {
+            pHandle = (void*)pPlayer->m_pHandle;
+            id = pPlayer->field_8c;
+        }
         Unk_ProbeFilter28 filter;
         filter.m_layers = 0x10001a;
         filter.field_08 = 0;
-        filter.field_10 = pPlayer ? (void*)pPlayer->m_pHandle : NULL;
-        filter.field_18 = pPlayer ? pPlayer->field_8c : 0;
+        filter.field_10 = pHandle;
+        filter.field_18 = id;
         filter.field_20 = 0;
-        sub_092a4f0(Job(), field_e0, count, &filter, 0, 7);
+        sub_092a4f0(Job(), pProbes, count, &filter, 0, 7);
         field_d0 = 1;
     }
 }

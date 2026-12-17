@@ -996,7 +996,10 @@ static void RegisterTypes()
                 3);
 }
 
+// Q14: internal linkage, so the constructor is inlined into the static initialiser.
+namespace {
 // @func 0x001281e0 sym=_GLOBAL__sub_I_behavior_interact_env_move.cpp
 // Static initialiser: g_1577e80, the two type records (parents "Behavior" and "BehaviorFsm") and
 // the five state records (priority 3).
-static struct Unk_Init154 { Unk_Init154() { RegisterTypes(); } } s_init154;
+struct Unk_Init154 { Unk_Init154() { RegisterTypes(); } } s_init154;
+}  // namespace

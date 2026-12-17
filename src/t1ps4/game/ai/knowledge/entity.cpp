@@ -268,7 +268,7 @@ Unk_AiFrame sub_020b3c0(const Unk_AiEntity* pEntity, I32 index)
 // parent space's rotation and translation); unchanged without the process.
 Unk_Vec4 sub_020b6c0(const Unk_AiEntity* pEntity, const Unk_Vec4& pos)
 {
-    Process* p = Unk_ProcessFromHandle(pEntity->field_10.m_pRec, pEntity->field_10.m_id);
+    Process* p = Unk_ProcessFromHandle(pEntity->field_10);
     if (p == NULL)
         return pos;
     const Locator* pSpace = static_cast<NdLocatableObject*>(p)->m_boundFrame.GetParentSpace();
@@ -279,7 +279,7 @@ Unk_Vec4 sub_020b6c0(const Unk_AiEntity* pEntity, const Unk_Vec4& pos)
 // The same for a direction (rotation only).
 Unk_Vec4 sub_020b7e0(const Unk_AiEntity* pEntity, const Unk_Vec4& dir)
 {
-    Process* p = Unk_ProcessFromHandle(pEntity->field_10.m_pRec, pEntity->field_10.m_id);
+    Process* p = Unk_ProcessFromHandle(pEntity->field_10);
     if (p == NULL)
         return dir;
     const Locator* pSpace = static_cast<NdLocatableObject*>(p)->m_boundFrame.GetParentSpace();
@@ -767,7 +767,7 @@ Unk_AiFrame sub_020fd00(const Unk_AiEntity* pEntity)
 // process (+0x10): the inverse rotation of sub_020b7e0; unchanged without the process.
 Unk_Vec4 sub_0210c00(const Unk_AiEntity* pEntity, const Unk_Vec4& dir)
 {
-    Process* p = Unk_ProcessFromHandle(pEntity->field_10.m_pRec, pEntity->field_10.m_id);
+    Process* p = Unk_ProcessFromHandle(pEntity->field_10);
     if (p == NULL)
         return dir;
     const Locator* pSpace = static_cast<NdLocatableObject*>(p)->m_boundFrame.GetParentSpace();
@@ -779,7 +779,7 @@ Unk_Vec4 sub_0210c00(const Unk_AiEntity* pEntity, const Unk_Vec4& dir)
 // parent space).
 Unk_Vec4 sub_0210d10(const Unk_AiEntity* pEntity, const Unk_Vec4& pos)
 {
-    Process* p = Unk_ProcessFromHandle(pEntity->field_10.m_pRec, pEntity->field_10.m_id);
+    Process* p = Unk_ProcessFromHandle(pEntity->field_10);
     if (p == NULL)
         return pos;
     const Locator* pSpace = static_cast<NdLocatableObject*>(p)->m_boundFrame.GetParentSpace();

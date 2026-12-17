@@ -59,7 +59,14 @@ Unk_ScriptValue sub_0663040(int argc,Unk_ScriptValue* argv,const void* self)
     auto* p=sub_00431f0(&it,g_1520710,g_1520714,true);
     auto* h=sub_0666fd0(it.sub_0812670(g_1520710,g_1520714));
     if (!p || !h) return Unk_SV(0);
-    mount(p,h);
+    const Unk_ProcessHandle target={h->m_pHandle,h->field_8c};
+    Unk_ProcessHandleRec* rec=((Process*)p)->m_pHandle;
+    const U32 pid=((Process*)p)->field_8c;
+    Unk_BoxedValue value,none,third,fourth,out;
+    sub_0becb20((BoxedValue*)&value,target);
+    none.m_type=3;
+    at<U32>(&none,0)=0;   // [V] second argument: 32-bit 0, type 3 (0x663101)
+    send(rec,pid,0xdba74b43,value,none,third,fourth,out);
     return Unk_SV(1);
 }
 
@@ -71,7 +78,14 @@ Unk_ScriptValue sub_0663180(int argc,Unk_ScriptValue* argv,const void* self)
     auto* h=sub_0666fd0(it.sub_0812670(g_1520710,g_1520714));
     U32 side=it.NextStringId(g_1520710,g_1520714);
     if (p && h && (side==0x5a329348 || side==0x82e223e7)) {
-        mount(p,h);
+        const Unk_ProcessHandle target={h->m_pHandle,h->field_8c};
+        Unk_ProcessHandleRec* rec=((Process*)p)->m_pHandle;
+        const U32 pid=((Process*)p)->field_8c;
+        Unk_BoxedValue value,none,third,fourth,out;
+        sub_0becb20((BoxedValue*)&value,target);
+        none.m_type=3;
+        at<U32>(&none,0)=0;   // [V] second argument: 32-bit 0, type 3 (0x663272)
+        send(rec,pid,0xdba74b43,value,none,third,fourth,out);
         if (at<void*>(p,0x610))
             if (auto* c=riding(p)) slot<void>(c,0xa8,side==0x82e223e7);
     }
@@ -96,12 +110,14 @@ Unk_ScriptValue sub_06633b0(int argc,Unk_ScriptValue* argv,const void* self)
     void* a=it.sub_0811b90(g_1520710,g_1520714);
     void* b=it.sub_0811b90(g_1520710,g_1520714);
     if (!h || !a || !b) return Unk_SV(0);
-    Unk_BoxedValue x,y;
+    Unk_ProcessHandleRec* rec=h->m_pHandle;
+    const U32 pid=h->field_8c;
+    Unk_BoxedValue x,y,third,fourth,out;
     x.m_type=10;
     sub_0becb40((void**)&x,a);
     y.m_type=9;
     sub_0becb40((void**)&y,b);
-    send(h,0x21354d29,x,y);
+    send(rec,pid,0x21354d29,x,y,third,fourth,out);
     return Unk_SV(1);
 }
 
@@ -113,12 +129,14 @@ Unk_ScriptValue sub_0663520(int argc,Unk_ScriptValue* argv,const void* self)
     U32 id=it.NextStringId(g_1520710,g_1520714);
     void* data=it.sub_0811b90(g_1520710,g_1520714);
     if (h && id && data) {
-        Unk_BoxedValue x,y;
+        Unk_ProcessHandleRec* rec=h->m_pHandle;
+        const U32 pid=h->field_8c;
+        Unk_BoxedValue x,y,third,fourth,out;
         x.m_type=3;
         at<U32>(&x,0)=id;
         y.m_type=9;
         sub_0becb40((void**)&y,data);
-        send(h,0x66cfa72c,x,y);
+        send(rec,pid,0x66cfa72c,x,y,third,fourth,out);
     }
     return Unk_SV(0);
 }
@@ -130,8 +148,9 @@ Unk_ScriptValue sub_0663670(int argc,Unk_ScriptValue* argv,const void* self)
     U32 id=it.sub_0811a90(0,g_1520714);
     bool enable=it.sub_08119d0(false,g_1520714);
     auto* spline=sub_07824a0(&g_1643670,id,1);
-    if (spline && tagged(spline))
-        at<U8>(spline,0)=(at<U8>(spline,0)&~4)|(enable ? 0 : 4);
+    I32 def;   // Q14: tagged() default slot owned here (frame order); flag bit 2 = !enable
+    if (spline && tagged(spline,def))
+        at<U8>(spline,0)=(U8(!enable)<<2)|(at<U8>(spline,0)&~4);
     return Unk_SV(0);
 }
 
@@ -155,13 +174,21 @@ Unk_ScriptValue sub_06637c0(int argc, Unk_ScriptValue* argv, const void* self)
     Process* horse = sub_0666fd0(it.sub_0812670(g_1520710, g_1520714));
     if (!horse)
         return Unk_SV(0);
-    Unk_BoxedValue result, args[4];
-    for (auto& arg : args) {
-        arg.m_value = 0;
-        arg.m_type = 0;
-    }
-    sub_0a71ca0(&result, nullptr, 0, 0xe5ba6c56, horse->m_pHandle, horse->field_8c,
-                args, args+1, args+2, args+3);
+    // Q14: four separate empty values (not an array) and type-before-value clears, as in the
+    // original frame (0x66383d..0x663871); the handle is read first.
+    Unk_ProcessHandleRec* rec = horse->m_pHandle;
+    const U32 pid = horse->field_8c;
+    Unk_BoxedValue first, second, third, fourth, result;
+    first.m_type = 0;
+    first.m_value = 0;
+    second.m_type = 0;
+    second.m_value = 0;
+    third.m_type = 0;
+    third.m_value = 0;
+    fourth.m_type = 0;
+    fourth.m_value = 0;
+    sub_0a71ca0(&result, nullptr, 0, 0xe5ba6c56, rec, pid,
+                &first, &second, &third, &fourth);
     return Unk_SV(1);
 }
 

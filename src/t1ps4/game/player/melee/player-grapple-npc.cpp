@@ -262,7 +262,9 @@ bool sub_05bc870(Unk_14c4d70* self)
     if (!active && now > I32(U32(self->timeB) + 600))
         return true;
     const I32 stamp = field<I32>(player, 0x2520);
-    return now > I32(U32(stamp) + 300) && stamp > self->timeA;
+    if (now > I32(U32(stamp) + 300) && stamp > self->timeA)   // Q14: branch form gives the original's mov al,1 / jg
+        return true;
+    return false;
 }
 
 // @func 0x005bc8d0
@@ -1345,9 +1347,11 @@ void sub_05bcd20(Unk_14c4d70* self)
 {
     if (slot<bool>(self->mode, 0x28)) sub_05bfaf0(self);
     if (!slot<bool>(self->mode, 0x10)) return;
-    float step = __builtin_fmaxf(GetProcessDeltaTime() * 2.5f, 0);
-    float diff = 1 - self->field_17c;
-    self->field_17c += diff < 0 ? __builtin_fmaxf(diff, -step) : __builtin_fminf(diff, step);
+    const float v = GetProcessDeltaTime() * 2.5f;
+    float step = v > 0 ? v : 0;   // Q14: compare-selects (maxss/minss) rather than fmaxf/fminf, as the original
+    const float cur = self->field_17c;
+    float diff = 1 - cur;
+    self->field_17c = cur + (diff < 0 ? (diff > -step ? diff : -step) : (diff < step ? diff : step));
     auto target = slot<Process*>(self, 0x78);
     auto player = self->m_pOwner;
     if (!player || !target) return;

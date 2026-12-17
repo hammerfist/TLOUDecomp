@@ -70,7 +70,7 @@ void NdiMotionDestructorCalled()
 }
 
 // @func 0x00934120
-uint8_t sub_0934120()
+bool sub_0934120()
 {
     return g_16982c0.field_5d5;
 }
