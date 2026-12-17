@@ -2977,10 +2977,10 @@ uint32_t sub_03256b0(Unk_MenuDataSource* p, int index, uint32_t key)
 {
     float progress, eta;
     readProgress(progress, eta);
-    if (key == 0x11e72dd1)
-        return uint32_t(int64_t(eta * 1000.0f));
     if (key == 0xea80b480)
         return uint32_t(int64_t(progress * 1000.0f));
+    if (key == 0x11e72dd1)
+        return uint32_t(int64_t(eta * 1000.0f));
     return 0;
 }
 

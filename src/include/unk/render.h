@@ -7069,7 +7069,7 @@ void sub_0af8100(Unk_HudQuad* pQuad, const Unk_HudRect* pRect, const Unk_HudVec2
 bool sub_04b2da0(Character* pPlayer);   // 0x4b2da0; tested as a bool at 0x63b027 [V], role unknown
 // TU 1338 (src/unsorted/tu_1338.cpp): dynamic streams.  sub_0b436b0 / sub_0b437d0 are the same
 // prototypes as unk/ndlib-fx.h (map / unmap a buffer).
-void* sub_0b436b0(void** pAlloc, uint32_t size, void** ppGpu);
+void* sub_0b436b0(void** pAlloc, uint64_t size, void** ppGpu);
 void  sub_0b437d0(void** pAlloc, Unk_GfxContext* pCtx, void* p, uint32_t size);
 void  sub_0b8f4e0(Unk_DynamicStream* pStream);          // 0xb8f4e0 release (no callers)
 void  sub_0b8fc70(void* pObj, int64_t frame);            // 0xb8fc70 unmap frame & 3 (RenderFrameJob)

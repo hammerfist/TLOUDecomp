@@ -68,7 +68,8 @@ void sub_012eff0(Unk_Npc* n,I64 delta,uintptr_t lo,uintptr_t hi)
     auto& p=at<void*>(n,0x44c8);
     if (p) {
         slot<void>(p,0x40,delta,lo,hi);
-        if (p && uintptr_t(p)>=lo && uintptr_t(p)<hi) p=(U8*)p+delta;
+        char* q=(char*)p;
+        if (q<(char*)hi && q>=(char*)lo && q) p=q+delta;
     }
 }
 

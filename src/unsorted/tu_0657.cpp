@@ -36,8 +36,11 @@ bool sub_0672280(Unk_672250* p,const char* name)
     sub_0672310(p);
     p->file=fopen(name,"w+b");
     if (!p->file) return false;
-    p->depth=p->first=p->count=0;
-    p->cursor=p->end=0;
+    p->depth=0;
+    p->count=0;
+    p->first=0;
+    p->cursor=0;
+    p->end=0;
     return true;
 }
 
@@ -103,7 +106,7 @@ void sub_06725a0(Unk_672250* p,uint32_t tag)
 // @func 0x00672650
 void sub_0672650(Unk_672250* p)
 {
-    if (p->cursor!=p->end) {
+    if (p->end!=p->cursor) {
         fseek(p->file,0,2);
         p->cursor=p->end;
     }

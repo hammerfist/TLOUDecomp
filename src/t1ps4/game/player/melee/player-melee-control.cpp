@@ -573,8 +573,10 @@ void Unk_14c4be8::vf_b8()
 {
     auto ch = (Process*)sub_05d51c0(m_pAction);
     if (!ch) return;
-    other.m_pRec = ch->m_pHandle;
-    other.m_id = ch->field_8c;
+    Unk_ProcessHandleRec* const pRec = ch->m_pHandle;
+    const U32 id = ch->field_8c;
+    other.m_pRec = pRec;
+    other.m_id = id;
     if (auto obj = call579<void*>(ch, 0x720)) field_2c0 = sub_06c0f30(obj);
 }
 

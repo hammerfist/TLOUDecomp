@@ -772,7 +772,7 @@ void sub_07a05b0(Unk_LevelMgr* p, const char* name, bool b)
 {
     Unk_LoadRegistry* r = Registry();
     WantLoadInfo info(name);
-    info.m_flags = (U8)((info.m_flags & 0xfd) | (b << 1));
+    info.m_flags = (U8)((b << 1) | (info.m_flags & 0xfd));
     AddActorWantLoad(r, &info);
     sub_07a0610(p, false);
 }

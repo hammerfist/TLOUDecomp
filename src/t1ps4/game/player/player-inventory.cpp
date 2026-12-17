@@ -2501,9 +2501,10 @@ bool Unk_14b6400::vf_218()
 // Set the backpack process.
 void Unk_14b6400::vf_220(Process* p)
 {
+    U8* pOwner = (U8*)m_pOwner;
     Unk_ProcessHandle h = Unk_NetHandleOf(p);
-    UNK_AT(Unk_ProcessHandleRec*, m_pOwner, 0xff8) = h.m_pRec;
-    UNK_AT(U32, m_pOwner, 0x1000) = h.m_id;
+    UNK_AT(Unk_ProcessHandleRec*, pOwner, 0xff8) = h.m_pRec;
+    UNK_AT(U32, pOwner, 0x1000) = h.m_id;
     vf_d8();
 }
 

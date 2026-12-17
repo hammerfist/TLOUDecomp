@@ -99,8 +99,10 @@ void Unk_NpcAccuracy::sub_01d1b80(Process* pOwner)
 {
     if (pOwner == NULL)
         return;
-    m_pOwnerRec = pOwner->m_pHandle;
-    m_ownerId = pOwner->field_8c;
+    Unk_ProcessHandleRec* const pRec = pOwner->m_pHandle;
+    const U32 id = pOwner->field_8c;
+    m_pOwnerRec = pRec;
+    m_ownerId = id;
     __m128 q = _mm_loadu_ps((const float*)((const U8*)pOwner + 0x120));
     _mm_storeu_ps((float*)&m_dir, Unk_QuatLocalZ(q));
 }

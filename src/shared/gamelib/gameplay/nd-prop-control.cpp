@@ -799,8 +799,8 @@ Process* Unk_PropControl::sub_07a9990(I32 index) const
 {
     if (index < 0 || (U32)index >= m_size)
         return NULL;
-    const Unk_PropEntry* e = &m_pData[index];
-    return Unk_ProcessFromHandle(e->m_hProp.m_pRec, e->m_hProp.m_id);
+    const Unk_PropEntry* e = &m_pData[(U32)index];
+    return Unk_ProcessFromHandle(e->m_hProp);
 }
 
 // @func 0x007a9a30
@@ -817,7 +817,7 @@ Unk_ProcessHandle Unk_PropControl::sub_07a9a30(I32 index) const
 U32 Unk_PropControl::sub_07a9a60(I32 index) const
 {
     if (index >= 0 && m_size > (U32)index)
-        return m_pData[index].m_type;
+        return m_pData[(U32)index].m_type;
     return 0;
 }
 
@@ -825,7 +825,7 @@ U32 Unk_PropControl::sub_07a9a60(I32 index) const
 const Unk_PropDef* Unk_PropControl::sub_07a9a80(I32 index) const
 {
     if (index >= 0 && m_size > (U32)index)
-        return m_pData[index].m_pDef;
+        return m_pData[(U32)index].m_pDef;
     return NULL;
 }
 
@@ -1097,7 +1097,7 @@ void Unk_PropControl::sub_07aae00(StringId32 nameId)
 I32 Unk_PropControl::sub_07aae40(I32 index) const
 {
     if (index >= 0 && m_size > (U32)index)
-        return m_pData[index].m_serial;
+        return m_pData[(U32)index].m_serial;
     return -1;
 }
 

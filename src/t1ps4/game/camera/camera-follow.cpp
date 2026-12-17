@@ -145,7 +145,7 @@ bool CameraControlFollow::vf_190(const Unk_CameraStartInfo& info)
         if (field_e4 != dcId)
             return false;
     }
-    else if (vf_2b0() != field_e4)
+    else if (field_e4 != vf_2b0())
         return false;
     return info.m_spawnerId == field_c8;
 }

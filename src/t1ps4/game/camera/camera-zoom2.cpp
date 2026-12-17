@@ -470,7 +470,7 @@ float sub_02a3db0(void* p) {
     float value=fl(p,0x544);
     if (!flag(p,0x549)) return value;
     float w=fl(p,0x550);
-    return w*value+(1-w)*fl(p,0x54c);
+    return (1-w)*fl(p,0x54c)+w*value;
 }
 
 // @func 0x002a40d0
@@ -548,7 +548,7 @@ void sub_02a6790(CameraControl* p,I64 delta,uintptr_t lo,uintptr_t hi) {
 }
 
 // @func 0x002a67e0
-bool sub_02a67e0(void* p) { return flag(p,0x1ed4); }
+bool sub_02a67e0(void* p) { return at<bool>(p,0x1ed4); }
 
 // @func 0x002a67f0
 float sub_02a67f0(void* p) { return fl(p,0x544); }

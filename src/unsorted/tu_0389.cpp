@@ -38,7 +38,7 @@ Unk_ProcessHandle& handle(void* p, int offset)
 
 Process* resolve(const Unk_ProcessHandle& h)
 {
-    return Unk_ProcessFromHandle(h.m_pRec, h.m_id);
+    return Unk_ProcessFromHandle(h);
 }
 
 bool valid(const Unk_ProcessHandle& h)

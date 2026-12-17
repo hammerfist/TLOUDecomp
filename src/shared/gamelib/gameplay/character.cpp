@@ -721,7 +721,7 @@ void Character::vf_710(U64 a1)
 // INFERRED: process of the handle at +0x3f0.
 Process* sub_07bf8f0(Character* self)
 {
-    return Unk_ProcessFromHandle(self->field_3f0.m_pRec, self->field_3f0.m_id);
+    return Unk_ProcessFromHandle(self->field_3f0);
 }
 
 // @func 0x007bf980

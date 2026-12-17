@@ -942,7 +942,7 @@ static Unk_ScriptValue sub_07af5e0(int argc, Unk_ScriptValue* argv, const void* 
     if (pObj)
     {
         if (NdInteractControl* pCtrl = Unk_InteractOf(pObj))
-            pCtrl->m_flags = (pCtrl->m_flags & ~0x10) | (b << 4);
+            pCtrl->m_flags = (b << 4) | (pCtrl->m_flags & ~0x10);
         else
             Unk_NotInteractable(it, pObj);
     }
@@ -985,7 +985,7 @@ static Unk_ScriptValue sub_07af810(int argc, Unk_ScriptValue* argv, const void* 
     bool b = it.sub_08119d0(true, g_1520714);
     if (pObj)
         if (NdInteractControl* pCtrl = Unk_InteractOf(pObj))
-            pCtrl->m_flags = (pCtrl->m_flags & ~0x20) | (b << 5);
+            pCtrl->m_flags = (b << 5) | (pCtrl->m_flags & ~0x20);
     return Unk_SV(0);
 }
 
@@ -1021,7 +1021,7 @@ static Unk_ScriptValue sub_07af9f0(int argc, Unk_ScriptValue* argv, const void* 
     bool b = it.sub_08119d0(true, g_1520714);
     if (pObj)
         if (NdInteractControl* pCtrl = Unk_InteractOf(pObj))
-            pCtrl->m_flags = (pCtrl->m_flags & ~0x80) | (b << 7);
+            pCtrl->m_flags = (b << 7) | (pCtrl->m_flags & ~0x80);
     return Unk_SV(0);
 }
 

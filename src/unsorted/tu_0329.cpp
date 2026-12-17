@@ -57,8 +57,10 @@ void sub_0283a70(Unk_EngineSound* s,Process* p)
     s->owner.m_pRec=owner.m_pRec;
     s->owner.m_id=owner.m_id;
     s->level=0;
-    s->debug=s->manual=s->flag=false;
+    s->debug=false;
+    s->manual=false;
     s->first=true;
+    s->flag=false;
     for (auto& h:s->voices) {
         h.m_pRec=nullptr;
         h.m_id=0;
@@ -109,7 +111,8 @@ void sub_0283c70(Unk_EngineSound* s,Process* p)
     s->rpm=s->config->initial;
     s->state=0;
     s->gear=0;
-    s->bump=s->previous=0;
+    s->bump=0;
+    s->previous=0;
 }
 
 // @func 0x00283da0
@@ -171,7 +174,9 @@ void sub_02844f0(Unk_EngineSound* s,float accel,float bump,bool braking,bool res
     if (s->manual) {
         accel=unit329(-*(float*)(frame+0x87c));
         bump=(frame[0x900]&16)?sub_0c6f700()*0.6f+0.4f:0;
-        s->manual=reset=braking=false;
+        s->manual=false;
+        reset=false;
+        braking=false;
     }
     if (braking) s->previous*=0.1f;
     if (reset) {
@@ -223,7 +228,8 @@ void sub_02844f0(Unk_EngineSound* s,float accel,float bump,bool braking,bool res
         if (!s->flag && s->level<0.25f) s->flag=true;
         if (s->flag&&rising) {
             transient();
-            s->first=s->flag=false;
+            s->first=false;
+            s->flag=false;
         }
     }
     float gain=c.at(nearDemand?0x64:0x68);

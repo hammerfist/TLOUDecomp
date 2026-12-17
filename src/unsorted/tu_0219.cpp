@@ -93,11 +93,12 @@ U32 Unk_1495080::vf_18(const Unk_SpawnInfo_14ed1f0* info)
 // @func 0x001bdfd0
 U32 sub_01bdfd0(U32 kind)
 {
-    static const U32 slots[]={
-        0x8a0249b5,0x80e37582,0x80e37582,0x8a0249b5,0,0xff2b9f33,0xff2b9f33,
-        0,0,0,0x80e37582,0,0x80e37582
-    };
-    return kind-1<13 ? slots[kind-1] : 0;
+    switch (kind) {
+    case 1: case 4: return 0x8a0249b5;
+    case 2: case 3: case 11: case 13: return 0x80e37582;
+    case 6: case 7: return 0xff2b9f33;
+    default: return 0;
+    }
 }
 
 // @func 0x001bdff0

@@ -104,7 +104,10 @@ static inline bool canLean(Process* p)
 // @func 0x0043e0a0
 void PickupObject(Carry* c, Process* p, bool lean)
 {
-    save(c->primary, p);
+    Unk_ProcessHandle h;
+    h.m_pRec = p ? p->m_pHandle : NULL;
+    h.m_id = p ? p->field_8c : 0;
+    c->primary = h;
     c->lean = lean;
     RECON_ASSERT(!lean || canLean(p), "pObject->CanBeLeaned()", CARRY_FILE, "PickupObject", 0x210);
 }

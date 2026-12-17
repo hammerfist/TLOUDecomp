@@ -59,18 +59,20 @@ PlayerSnapshot::PlayerSnapshot(Process* owner, StringId32 id)
     sub_06e3960(bodies, g_15dee08[0x32] ? 256 : 512);
 }
 
+// Pointer relocation through a reference: the store may alias the owner's field.
+template<class T> static inline void relocate502(T*& ptr, I64 delta, uintptr_t lo, uintptr_t hi)
+{
+    char* q = (char*)ptr;
+    if (q < (char*)hi && q >= (char*)lo && q)
+        ptr = (T*)(q + delta);
+}
+
 // @func 0x004d6e90
 void PlayerSnapshot::vf_08(I64 delta, uintptr_t lo, uintptr_t hi)
 {
     ProcessSnapshot::vf_08(delta, lo, hi);
-    if (bodies) {
-        uintptr_t h = (uintptr_t)bodies->m_pHandles;
-        if (h && h >= lo && h < hi)
-            bodies->m_pHandles = (RigidBodyHandle*)(h + delta);
-    }
-    uintptr_t p = (uintptr_t)bodies;
-    if (p && p >= lo && p < hi)
-        bodies = (Unk_FeatureBodyList*)(p + delta);
+    if (bodies) relocate502(bodies->m_pHandles, delta, lo, hi);
+    relocate502(bodies, delta, lo, hi);
 }
 
 namespace {

@@ -364,13 +364,13 @@ bool Unk_ActionPack::vf_b0(const void* pProcess)
 {
     if (!pProcess)
         return false;
-    return Unk_ProcessFromHandle(m_hReserver.m_pRec, m_hReserver.m_id) == pProcess;
+    return Unk_ProcessFromHandle(m_hReserver) == pProcess;
 }
 
 // @func 0x00878380
 Process* sub_0878380(const Unk_ActionPack* pAp)
 {
-    return Unk_ProcessFromHandle(pAp->m_hReserver.m_pRec, pAp->m_hReserver.m_id);
+    return Unk_ProcessFromHandle(pAp->m_hReserver);
 }
 
 // @func 0x00878410

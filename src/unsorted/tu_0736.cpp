@@ -35,7 +35,8 @@ __attribute__((used)) static void* CameraControlManual_TypeFactory(void*,void* m
 // @func 0x00739000
 CameraControlManual::CameraControlManual()
 {
-    at<U32>(this,0x1f0)=at<U32>(this,0x1f8)=0;
+    at<U32>(this,0x1f0)=0;
+    at<U32>(this,0x1f8)=0;
     at<Unk_ProcessHandle>(this,0x280).m_pRec = nullptr;
     at<Unk_ProcessHandle>(this,0x280).m_id = 0;
     vec(this,0x200)=_mm_setzero_ps();

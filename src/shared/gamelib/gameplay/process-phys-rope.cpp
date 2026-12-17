@@ -604,7 +604,9 @@ void sub_07ccb40(ProcessPhysRope* self, Process* pTarget, const Unk_Vec4* a, con
     self->vf_658();
     __m128 va = _mm_loadu_ps((const float*)a);
     __m128 vb = _mm_loadu_ps((const float*)b);
-    bool aHigher = UnkV_AllTrue(_mm_cmplt_ps(UnkV_Splat1(vb), UnkV_Splat1(va)));
+    __m128 ya = UnkV_Splat1(va);
+    __m128 yb = UnkV_Splat1(vb);
+    bool aHigher = UnkV_AllTrue(_mm_cmplt_ps(yb, ya));
     _mm_storeu_ps((float*)((U8*)self + 0x5b0), aHigher ? va : vb);
     _mm_storeu_ps((float*)((U8*)self + 0x5c0), _mm_loadu_ps((const float*)(aHigher ? b : a)));
     self->field_638 |= 1;

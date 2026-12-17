@@ -277,7 +277,7 @@ U8 NdAttachableObject::sub_07d4ae0(U32 id)
 // INFERRED: byte +0x74 of the object at a1 +0x28.
 bool NdAttachableObject::vf_688(U64 a1)
 {
-    return *(*(U8**)((U8*)a1 + 0x28) + 0x74);
+    return *(bool*)(*(U8**)((U8*)a1 + 0x28) + 0x74);
 }
 
 // @func 0x007d4ba0

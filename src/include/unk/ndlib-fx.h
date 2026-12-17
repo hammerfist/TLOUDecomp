@@ -244,7 +244,7 @@ void  ClearRenderSurface(Unk_GfxContext* pCtx, void* pSurface, const void* pColo
 // in unk/render.h (moved by o55-rnd-5).
 // SetVsConstantBuffers: declared in unk/render.h.
 void* RequestBlendState(void* pCache, bool a, bool b, U32 c, U32 d, U32 e, U32 f, U32 g, U32 h, I32 i);
-void* sub_0b436b0(void** pAlloc, uint32_t size, void** ppGpu);
+void* sub_0b436b0(void** pAlloc, uint64_t size, void** ppGpu);
 void  sub_0b437d0(void** pAlloc, Unk_GfxContext* pCtx, void* p, uint32_t size);
 // sub_0b4b840 (pFactor: const float*; o55-rnd-4: was uint32_t, the callee reads the full rdx):
 // declared in unk/render.h with the other cached-device-context.cpp functions (moved by o55-rnd-5).

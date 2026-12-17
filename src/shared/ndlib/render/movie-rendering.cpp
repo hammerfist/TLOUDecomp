@@ -78,7 +78,6 @@ void  sub_0b32230(Unk_GfxContext* pCtx, uint32_t slot, uint32_t count, void* con
 void  sub_0b327b0(Unk_GfxContext* pCtx, void* pShader);
 void  sub_0b30340(Unk_GfxContext* pCtx, uint32_t x, uint32_t y, uint32_t z, void** ppOut);
 void  sub_0b30710(Unk_GfxContext* pCtx, void* p);
-void* sub_0b436b0(void** pAlloc, uint32_t size, void** ppGpu);
 void  sub_0b437d0(void** pAlloc, Unk_GfxContext* pCtx, void* p, uint32_t size);
 void  sub_0b90ea0(void* pQuad, Unk_GfxContext* pCtx, uint32_t a, uint8_t b, uint8_t c,
                   float x0, float y0, float x1, float y1);

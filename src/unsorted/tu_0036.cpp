@@ -200,7 +200,7 @@ Unk_NetAttack* sub_003dd90(const Unk_Event* ev)
 }
 
 // @func 0x0003ddb0
-const char* sub_003ddb0(U32 direction)
+const char* sub_003ddb0(U8 direction)
 {
     static const char* const names[]={"Generic","Left","Right","Up","Down"};
     return direction<5?names[direction]:"Unknown";

@@ -154,7 +154,10 @@ void sub_069b420(AutoTurretBrain* b,float duration)
 // @func 0x0069be70
 void sub_069be70(AutoTurretBrain* b,Process* target)
 {
-    set(b,0x388,target);
+    Unk_ProcessHandle h;
+    h.m_pRec=target ? target->m_pHandle : nullptr;
+    h.m_id=target ? target->field_8c : 0;
+    at<Unk_ProcessHandle>(b,0x388)=h;
     b->field_380=1;
     b->field_400=false;
 }
@@ -178,7 +181,7 @@ void sub_069bf00(AutoTurretBrain* b)
 // @func 0x0069bf20
 void sub_069bf20(AutoTurretBrain* b,bool v)
 {
-    if (b->field_45e!=v) b->field_45e=v;
+    if (v!=b->field_45e) b->field_45e=v;
 }
 
 // @func 0x0069c1d0

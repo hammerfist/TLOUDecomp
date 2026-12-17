@@ -130,9 +130,12 @@ void sub_080edf0(Worker*,const char* fmt,...) {
 
 // @func 0x0080f3a0
 const char* sub_080f3a0(const Story& story) {
-    static const char* const names[]={"INVALID","MAIN","SPDLC1"};
-    unsigned i=unsigned(story.m_value)+1;
-    return i<3 ? names[i] : "???";
+    switch (int(story.m_value)) {
+    case -1: return "INVALID";
+    case 0: return "MAIN";
+    case 1: return "SPDLC1";
+    default: return "???";
+    }
 }
 struct Unk_SavePayload { Byte* data; uint32_t size; };
 

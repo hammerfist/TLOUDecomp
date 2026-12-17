@@ -224,8 +224,7 @@ Unk_AiEntity* sub_021ac70(void* pKnowledge)
 void sub_021ac80(void* pKnowledge, const Unk_AiEntity* pEntity, Process* pProcess)
 {
     Unk_AiInferredStimulus stim;
-    stim.field_70.m_pRec = pProcess->m_pHandle;
-    stim.field_70.m_id = pProcess->field_8c;
+    stim.field_70 = Unk_ProcessHandle{pProcess->m_pHandle, pProcess->field_8c};
     ((U8*)&stim.field_80)[2] = 1;
     sub_020b400(pEntity, &stim.field_10);
     sub_021aeb0(pKnowledge, &stim);

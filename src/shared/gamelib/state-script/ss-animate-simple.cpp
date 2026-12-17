@@ -695,7 +695,7 @@ bool sub_0772560(void* pAnimControl, const BoundFrame* pFrame)
 // @func 0x007725a0
 void Unk_SsAnimateSimple::sub_07725a0(bool b)
 {
-    m_flags = (m_flags & 0xf7) | (b << 3);
+    m_flags = (b << 3) | (m_flags & 0xf7);
 }
 
 // @func 0x007725b0
@@ -872,7 +872,7 @@ U32 Unk_SsAnimateSimple::sub_0772d10(void* pAnimControl)
 void Unk_SsAnimateSimple::sub_0772d50()
 {
     m_flags &= 0x7c;
-    *(U32*)&Unk_ActionFlags(m_action) = 0;
+    sub_076e9f0(&m_action);
 }
 
 // @func 0x00772d60

@@ -143,12 +143,13 @@ void sub_00e5e40(void* p,U32 id,bool keep)
 float sub_00e5f90(void* p,U32 id)
 {
     auto obj=Unk_ScriptPointerGet(&at<Unk_ScriptPointer>(p,0xe0));
-    if(obj) switch(id){
-    case 0x82129f67:return at<float>(obj,0x28);
-    case 0xfbe30bd8:return at<float>(obj,0x24);
-    case 0x2b4b4e4e:return at<float>(obj,0x20);
+    float value=1;
+    if(obj){
+        if(id==0x2b4b4e4e)value=at<float>(obj,0x20);
+        else if(id==0xfbe30bd8)value=at<float>(obj,0x24);
+        else if(id==0x82129f67)value=at<float>(obj,0x28);
     }
-    return 1;
+    return value;
 }
 
 // @func 0x000e6020
@@ -318,8 +319,10 @@ void sub_00e9700(Desc* d,Unk_BehaviorStateFactoryFn fn,const char* name,I32 prio
 void sub_00e9850(void* p,Process* obj)
 {
     auto& h=at<Unk_ProcessHandle>(p,0xd0);
-    h.m_pRec=obj?obj->m_pHandle:nullptr;
-    h.m_id=obj?obj->field_8c:0;
+    Unk_ProcessHandleRec* const handleRec = obj ? obj->m_pHandle : nullptr;
+    const U32 handleId = obj ? obj->field_8c : 0;
+    h.m_pRec = handleRec;
+    h.m_id = handleId;
 }
 
 // @func 0x000e9be0

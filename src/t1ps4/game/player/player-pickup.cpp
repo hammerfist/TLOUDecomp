@@ -204,18 +204,18 @@ void Unk_14b54b0::vf_30(Process* pPickup)
 // frames ago.
 bool Unk_14b54b0::vf_38()
 {
-    if (!m_128 && Frame() - m_23c > 0x4a)
-        return false;
-    return m_129;
+    if (m_128 || Frame() - m_23c <= 0x4a)
+        return m_129;
+    return false;
 }
 
 // @func 0x00449010
 // As vf_38 with m_12a.
 bool Unk_14b54b0::vf_40()
 {
-    if (!m_128 && Frame() - m_23c > 0x4a)
-        return false;
-    return m_12a;
+    if (m_128 || Frame() - m_23c <= 0x4a)
+        return m_12a;
+    return false;
 }
 
 // @func 0x00449050

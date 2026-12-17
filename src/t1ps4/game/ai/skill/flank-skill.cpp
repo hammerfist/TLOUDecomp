@@ -336,7 +336,8 @@ void FlankSkill::OnExit(Unk_Npc* pNpc)
 {
     Character* pChar = Unk_NpcAsCharacter(pNpc);
     sub_08681a0(pChar)->field_38 = 0;
-    *(I32*)(Unk_NpcF18(pNpc) + 0x840) = m_savedF18_840;
+    I32* pF18_840 = (I32*)(Unk_NpcF18(pNpc) + 0x840);
+    *pF18_840 = m_savedF18_840;
     sub_00c0e30(pChar);
     m_flag0 = 0;
     m_bCombatVectorValid = 0;

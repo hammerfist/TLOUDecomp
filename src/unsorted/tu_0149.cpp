@@ -90,7 +90,7 @@ BehaviorStopAndStand::~BehaviorStopAndStand()
 
 // 0x1577b40: a dword zeroed by the static initialiser, not otherwise used here (UNRESOLVED).
 struct Unk_1577b40 { U32 m_value; Unk_1577b40() : m_value(0) {} };
-Unk_1577b40 g_1577b40;
+static Unk_1577b40 g_1577b40;
 extern Unk_TypeRecord g_1577b48;   // BehaviorStopAndStand type record
 
 static void RegisterTypes()

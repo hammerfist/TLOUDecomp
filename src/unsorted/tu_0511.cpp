@@ -59,8 +59,8 @@ static_assert(sizeof(Unk_DebugFly) == 0x20, "state size");
 Unk_ProcessStateObj* sub_04e96b0(const Unk_StateRecord* record, void*)
 {
     auto* state = new Unk_DebugFly;
-    state->m_pRecord = record;
     state->start = 0;
+    state->m_pRecord = record;
     return state;
 }
 

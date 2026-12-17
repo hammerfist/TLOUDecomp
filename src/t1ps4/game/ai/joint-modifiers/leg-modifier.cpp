@@ -89,9 +89,9 @@ const Ray* sub_02045a0(const Base* p){return (const Ray*)((const U8*)p+0x40);}
 
 
 // @func 0x002045b0
-const char* sub_02045b0(Base*,U32 state){
+const char* sub_02045b0(Base*,I32 state){
     static const char* names[]={"disabled","stopped","moving","melee"};
-    return state<4?names[state]:"<unknown>";
+    return state>=0&&state<4?names[state]:"<unknown>";
 }
 
 

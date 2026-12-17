@@ -556,6 +556,25 @@ static inline Process* Unk_ProcessFromHandle(Unk_ProcessHandleRec* pRec, U32 id)
     return p;
 }
 
+// The same resolution taken through the handle itself: the id is loaded only after the record
+// test, and every early exit materialises its own NULL (0x878380, 0x26d10, 0x747420). [I]
+static inline Process* Unk_ProcessFromHandle(const Unk_ProcessHandle& h)
+{
+    if (h.m_pRec == NULL || h.m_id == 0)
+        return NULL;
+    Process* p = h.m_pRec->m_pProcess;
+    if (p == NULL || p->field_8c != h.m_id)
+        return NULL;
+    if (g_177157b | g_177157c)   // operand order reproduces the original load order
+        CheckProcessAccessConflict(p);
+    if (g_177157d)
+        RecordProcessAccess(p, "", 0, "");
+    __builtin_ia32_lfence();
+    p->field_46 = 1;
+    __builtin_ia32_sfence();
+    return p;
+}
+
 Process* GetContextProcess();                                                // 0xa7d160 [curated]
 Process* sub_0a7a3d0(Unk_ProcessMgr* pMgr, StringId32 userId);               // 0xa7a3d0 lookup by user id
 U32      sub_0a7a0e0(Unk_ProcessMgr* pMgr, Process* pProcess);               // 0xa7a0e0

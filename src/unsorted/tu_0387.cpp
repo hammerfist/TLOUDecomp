@@ -14,9 +14,10 @@ static_assert(sizeof(Unk_14ad610) == 0x190, "control size");
 
 // @func 0x003350c0 sym=_ZN11Unk_14ad610C2EPvjP18Unk_MenuDataSourceib
 Unk_14ad610::Unk_14ad610(void* host, uint32_t id, Unk_MenuDataSource* source, int flags, bool mode)
-    : Unk_14ad830(id, source, flags, false), m_178(host), m_184(mode)
+    : Unk_14ad830(id, source, flags, false), m_178(host)
 {
     m_a8 = flags;
+    m_184 = mode;
     m_180 = -1;
     m_188 = 0;
     m_18c = 0;

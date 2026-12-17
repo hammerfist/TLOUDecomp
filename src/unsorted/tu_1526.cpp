@@ -10,9 +10,9 @@
 
 #include "unk/startup.h"
 
-char     g_1b76730[0x40];          // override name (size INFERRED: next object 0x1b76770)
-int32_t  g_153d950 = -1;           // override slot; -1 = no override (initial value in .data)
-const char *g_1b76770;             // cached fallback pointer (to g_1b76710)
+static char     g_1b76730[0x40];          // override name (size INFERRED: next object 0x1b76770)
+static int32_t  g_153d950 = -1;           // override slot; -1 = no override (initial value in .data)
+static const char *g_1b76770;             // cached fallback pointer (to g_1b76710)
 
 // @func 0x00c869a0
 // Returns 0. No callers. Original name and signature UNRESOLVED.

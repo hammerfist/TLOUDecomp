@@ -114,7 +114,9 @@ void sub_041bd20(void* data)
 {
     auto* p = (Unk_MeleePacket*)data;
     p->init(vt_14b3060,0x52,true);
-    p->at<U32>(0x14) = p->at<U32>(0x18) = p->at<U32>(0x1c) = 0;
+    p->at<U32>(0x14)=0;
+    p->at<U32>(0x18)=0;
+    p->at<U32>(0x1c)=0;
 }
 
 // @func 0x0041bd60
@@ -353,7 +355,7 @@ void sub_041ba30(Unk_MeleePacket* p, Unk_NetEventConnection*)
         }
     } else if (auto* h = sub_03f5870(g_15d5d40,id)) {
         found = true;
-        actor = Unk_ProcessFromHandle(h->m_pRec,h->m_id);
+        actor = Unk_ProcessFromHandle(*h);
     }
     if (found && g_151f734[0x22])
         Unk_MeleeTrace(6);
@@ -418,7 +420,8 @@ void sub_04199c0(void* data)
 {
     auto* p = (Unk_MeleePacket*)data;
     p->init(vt_14b2ea8,0x4f,true);
-    p->at<U32>(0x14) = p->at<U32>(0x28) = 0;
+    p->at<U32>(0x14)=0;
+    p->at<U32>(0x28)=0;
     sub_05e2ff0(&p->at<U32>(0x34));
 }
 
@@ -427,7 +430,8 @@ void sub_0419a00(Unk_MeleePacket* p, Unk_NetAttack* info, Process* a, Process* b
 {
     p->init(vt_14b2ea8,0x4f,true);
     p->flagC = false;
-    p->at<U32>(0x14) = p->at<U32>(0x28) = 0;
+    p->at<U32>(0x14)=0;
+    p->at<U32>(0x28)=0;
     sub_05e2ff0(&p->at<U32>(0x34));
     if (auto* t = sub_03f4800(g_15d5d40,a)) {
         p->at<U32>(0x14) |= 1;
@@ -589,7 +593,8 @@ void sub_041ab70(void* data)
     new ((U8*)p+0x80) BoundFrame;
     p->at<U32>(0x104) = 0;
     sub_05e2ff0(&p->at<U32>(0x10c));
-    p->at<bool>(0xed) = p->at<bool>(0xf4) = false;
+    p->at<bool>(0xed)=false;
+    p->at<bool>(0xf4)=false;
     p->at<U32>(0xe4) = 0;
 }
 
@@ -670,7 +675,7 @@ Process* sub_041b0a0(Unk_MeleePacket*, bool player, U32 id)
             return Unk_ProcessFromHandle(t->field_08,t->field_10);
     } else if (id) {
         if (auto* h = sub_03f5870(g_15d5d40,id))
-            return (Process*)sub_07be670(Unk_ProcessFromHandle(h->m_pRec,h->m_id));
+            return (Process*)sub_07be670(Unk_ProcessFromHandle(*h));
     }
     return nullptr;
 }

@@ -107,7 +107,7 @@ static inline Process* Unk_CsCurrent(NdCutsceneController* o)
     const I32 i = o->m_current;
     if (i < 0 || (U32)i >= o->m_count)
         return NULL;
-    return Unk_ProcessFromHandle(o->m_handles[i].m_pRec, o->m_handles[i].m_id);
+    return Unk_ProcessFromHandle(o->m_handles[i]);
 }
 
 static inline const Unk_BoxedValue* Unk_CsEventParam(const Unk_Event* pEvent, I32 i)
@@ -406,7 +406,7 @@ Process* sub_0756e40(Process* pController, U32 actorId)
     Unk_CsActorRecord* recs = o->m_actors;
     for (U64 i = 0; (U32)i < n; ++i) {
         if (recs[i].m_id == actorId)
-            return Unk_ProcessFromHandle(recs[i].m_handle.m_pRec, recs[i].m_handle.m_id);
+            return Unk_ProcessFromHandle(recs[i].m_handle);
     }
     return NULL;
 }

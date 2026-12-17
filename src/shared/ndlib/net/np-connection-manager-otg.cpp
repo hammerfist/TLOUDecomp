@@ -894,13 +894,11 @@ int32_t Unk_OtgConnectionManager::sub_0c07e80(const Unk_NpId* npId)
             return m_conns[i].field_28;
         }
     }
-    uint64_t slot;
-    for (slot = 0; slot <= 31; slot++) {
-        if (!m_conns[slot].vf_18())
-            break;
+    uint64_t slot = 0;
+    while (m_conns[slot].vf_18()) {
+        if (++slot >= kMaxConnections)
+            return -1;
     }
-    if (slot > 31)
-        return -1;
 
     Unk_OtgConnection* conn = &m_conns[slot];
     conn->vf_08();
@@ -1058,7 +1056,7 @@ void Unk_OtgConnectionManager::sub_0c08420(const Unk_NpId* npId)
 bool Unk_OtgConnectionManager::sub_0c08450(const Unk_NpId* npId)
 {
     uint32_t n = field_5410 < 32 ? field_5410 : 32;
-    for (uint64_t i = 0; i < n; i++) {
+    for (uint32_t i = 0; i < n; i++) {
         if (strcmp(field_5414[i].data, npId->data) == 0)
             return true;
     }

@@ -918,8 +918,13 @@ void sub_04de6f0(void* self, Process* candidate)
     auto& handle = field<Unk_ProcessHandle>(self, 0x1f0);
     player_carry::save(handle, NULL);
     Process* other = (Process*)sub_07be670(candidate);
-    if (other && slot<bool>(self, 0x70, other))
-        player_carry::save(handle, other);
+    if (other && slot<bool>(self, 0x70, other)) {
+        // Both handle words are read before either is stored: built as a value, then copied.
+        Unk_ProcessHandle value;
+        value.m_pRec = other->m_pHandle;
+        value.m_id = other->field_8c;
+        handle = value;
+    }
 }
 
 // @func 0x004de750

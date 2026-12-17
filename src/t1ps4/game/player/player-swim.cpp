@@ -43,8 +43,10 @@ inline Vec surface(Swim* s) { return slot<Vec>(s, 0x138); }
 inline float threshold() { return at<float>(g_15f5110, 0x1f4); }
 inline void assign(Unk_ProcessHandle& h, Process* p)
 {
-    h.m_pRec = p ? p->m_pHandle : nullptr;
-    h.m_id = p ? p->field_8c : 0;
+    Unk_ProcessHandleRec* const handleRec = p ? p->m_pHandle : nullptr;
+    const U32 handleId = p ? p->field_8c : 0;
+    h.m_pRec = handleRec;
+    h.m_id = handleId;
 }
 inline Process* resolve(const Unk_ProcessHandle& h)
 {
@@ -1051,7 +1053,9 @@ void sub_047d340(Swim* s)
     at<Vec>(p, 0x1ec0) = _mm_setzero_ps();
     at<int>(p, 0x22a8) = at<int>(p, 0x22bc);
     sub_04826e0(s);
-    at<bool>(s, 0xa28) = at<bool>(s, 0xbf9) = at<bool>(s, 0xbfa) = false;
+    at<bool>(s, 0xa28) = false;
+    at<bool>(s, 0xbf9) = false;
+    at<bool>(s, 0xbfa) = false;
 }
 
 // @func 0x0047de70

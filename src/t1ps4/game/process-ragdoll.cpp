@@ -124,7 +124,8 @@ void ProcessRagdoll::vf_10(I64 delta, uintptr_t lo, uintptr_t hi)
     };
     fix(0x640);
     Slot53<void(*)(void*, I64, uintptr_t, uintptr_t)>(&control, 0x18)(&control, delta, lo, hi);
-    fix(0x648);
+    uintptr_t& address = Field53<uintptr_t>(this, 0x648);
+    if (address < hi && address >= lo && address) address += delta;
     NdProcessRagdoll::vf_10(delta, lo, hi);
 }
 

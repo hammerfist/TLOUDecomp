@@ -73,7 +73,7 @@ static inline const Unk_ProcessHandle* OwnerHandle(const RigidBody* body)
 Process* sub_0a6c2d0(const RigidBody* body)
 {
     const Unk_ProcessHandle* h = OwnerHandle(body);
-    return h ? Unk_ProcessFromHandle(h->m_pRec, h->m_id) : NULL;
+    return h ? Unk_ProcessFromHandle(*h) : NULL;
 }
 
 // @func 0x00a6c3a0

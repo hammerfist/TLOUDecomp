@@ -238,13 +238,15 @@ void SetJoint(Unk_AttachSystem* pSys, Unk_AttachIndex index, int32_t jointIndex)
 // @func 0x00a05370
 bool sub_0a05370(const Unk_AttachSystem* pSys, uint8_t* pOut, int32_t jointIndex)
 {
+    bool found = false;
     for (uint32_t i = 0; i < pSys->m_pointCount; ++i) {
         if (pSys->m_pPoints[i].m_jointIndex == jointIndex) {
             *pOut = (uint8_t)i;
-            return true;
+            found = true;
+            break;
         }
     }
-    return false;
+    return found;
 }
 
 // Declared in unk/gamelib-script.h as (void*, void*, StringId32); pOut receives a u8 index.
@@ -252,13 +254,15 @@ bool sub_0a05370(const Unk_AttachSystem* pSys, uint8_t* pOut, int32_t jointIndex
 bool sub_0a053b0(void* p, void* pOut, StringId32 id)
 {
     const Unk_AttachSystem* pSys = (const Unk_AttachSystem*)p;
+    bool found = false;
     for (uint32_t i = 0; i < pSys->m_pointCount; ++i) {
         if (pSys->m_pPoints[i].m_id == id) {
             *(uint8_t*)pOut = (uint8_t)i;
-            return true;
+            found = true;
+            break;
         }
     }
-    return false;
+    return found;
 }
 
 // @func 0x00a053f0

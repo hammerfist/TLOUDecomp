@@ -322,8 +322,9 @@ void sub_0c1a3e0(void* pMgr, uint32_t unit, uint32_t material)
 void sub_0c1a450(void* pWaterMgr, uint32_t a, uint32_t b, uint32_t mode)
 {
     Unk_WaterMgr* pMgr = (Unk_WaterMgr*)pWaterMgr;
-    Unk_WaterBody* pA = NULL;
+    // Q14: pB is declared first (register order).
     Unk_WaterBody* pB = NULL;
+    Unk_WaterBody* pA = NULL;
     for (Unk_WaterListLink* p = pMgr->m_used.m_next; p != &pMgr->m_used; p = p->m_next)
     {
         Unk_WaterBody* pBody = static_cast<Unk_WaterBody*>(p);

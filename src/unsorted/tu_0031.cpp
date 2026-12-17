@@ -34,8 +34,6 @@ void* sub_0038270(void*,void* mem)
 {
     if (!mem) mem=operator new(0x440);
     auto p=new(mem) SimpleBeam;
-    p->particle.m_p=nullptr;
-    p->particle.m_gen=0;
     p->joint=-1;
     return p;
 }

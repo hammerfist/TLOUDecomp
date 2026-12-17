@@ -23,7 +23,7 @@ U32 g_1620598;
 struct Blend716 {U32 count;float values[4];bool flags[2];};
 Blend716 g_16205a8;
 Process* sub_0a7a300(Unk_ProcessMgr*,U32);
-Item716* sub_0a2de60(Unk_DMenu*,const char*,U64);
+Item716* sub_0a2de60(Unk_DMenu*,const char*,int);
 void sub_0a2dd70(Unk_DMenu*,Item716*);
 const char* sub_0a28cd0(const Item716*);
 void sub_06eef60(Actor716*,U32);

@@ -80,7 +80,7 @@ public:
     HitRecord *record,*active;
     U64 pad_138;
     Unk_Vec4 point;
-    U8 flags[8];
+    bool flags[8];
     I32 timers[16];
 };
 static_assert(sizeof(Unk_HitController)==0x1a0,"factory allocation");
@@ -137,11 +137,10 @@ void Unk_HitController::Init(Unk_NavCharacter* p,Unk_NavControl* control)
 // @func 0x001633b0
 void Unk_HitController::vf_a0(I64 delta,uintptr_t lo,uintptr_t hi)
 {
-    auto relocate=[&](HitRecord*& p) {
-        if (p && (uintptr_t)p>=lo && (uintptr_t)p<hi) p=(HitRecord*)((U8*)p+delta);
-    };
-    relocate(active);
-    relocate(record);
+    char* q=(char*)active;
+    if (q<(char*)hi && q>=(char*)lo && q) active=(HitRecord*)(q+delta);
+    q=(char*)record;
+    if (q<(char*)hi && q>=(char*)lo && q) record=(HitRecord*)(q+delta);
 }
 
 

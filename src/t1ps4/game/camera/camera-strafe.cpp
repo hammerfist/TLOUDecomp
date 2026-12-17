@@ -251,7 +251,7 @@ bool sub_029a0d0(void*,I32 mode)
 void sub_029a0f0() {}
 
 // @func 0x0029a890
-bool sub_029a890(void* p) { return flag(p,0x1f8); }
+bool sub_029a890(void* p) { return at<bool>(p,0x1f8); }
 // @func 0x0029a8a0
 V sub_029a8a0(void* p) { return value(p,0x1e0); }
 // @func 0x0029a8b0
@@ -289,7 +289,7 @@ void sub_029af20(CameraControl* p)
 }
 
 // @func 0x0029af60
-bool sub_029af60(void* p) { return flag(p,0x1c68); }
+bool sub_029af60(void* p) { return at<bool>(p,0x1c68); }
 // @func 0x0029af70
 void* sub_029af70(void* p) { return ptr(p,0x3f0); }
 

@@ -1450,9 +1450,10 @@ bool sub_03adba0(Process* p)
 void sub_03adbb0(Process* p, Process* action)
 {
     sub_03ace20(p);
-    auto& h = field<Unk_ProcessHandle>(p, 0xc380);
+    Unk_ProcessHandle h;
     h.m_pRec = action ? field<Unk_ProcessHandleRec*>(action, 0x78) : nullptr;
     h.m_id = action ? field<U32>(action, 0x8c) : 0;
+    field<Unk_ProcessHandle>(p, 0xc380) = h;
     dispatch<void>(p, 0x9f8);
 }
 
@@ -1537,7 +1538,7 @@ void sub_03adcd0(Process* p) // FrontEndHide [N]
 void sub_03addf0(Process* p, float seconds)
 {
     I32& stamp = field<I32>(p, 0xc2d8);
-    if (float(stamp) / 300.0f <= 0.0f)
+    if (!(float(stamp) / 300.0f > 0.0f))
         sub_0a750c0(&stamp, seconds);
 }
 

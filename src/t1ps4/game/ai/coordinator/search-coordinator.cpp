@@ -379,10 +379,10 @@ void sub_01dcb70(Group* g,I32 state)
 }
 
 // @func 0x001dcba0
-const char* sub_01dcba0(U32 state)
+const char* sub_01dcba0(I32 state)
 {
     static const char* const names[]={"none","start","check-graph-and-regroup","random-search","count"};
-    return state<5?names[state]:"???";
+    return state>=0&&state<5?names[state]:"???";
 }
 
 // @func 0x001dcbc0
@@ -511,8 +511,10 @@ bool sub_01dcef0(Group* g,const V* point,float seconds,float radius,float height
 // @func 0x001dd320
 void sub_01dd320(Group* g,Character* n,Unk_AiFrame frame)
 {
-    at<Unk_ProcessHandleRec*>(g,0x100)=n?n->m_pHandle:nullptr;
-    at<U32>(g,0x108)=n?n->field_8c:0;
+    Unk_ProcessHandle h;
+    h.m_pRec=n?n->m_pHandle:nullptr;
+    h.m_id=n?n->field_8c:0;
+    at<Unk_ProcessHandle>(g,0x100)=h;
     at<I32>(g,0x110)=frame.m_value;
 }
 

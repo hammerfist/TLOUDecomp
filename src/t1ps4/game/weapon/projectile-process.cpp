@@ -148,8 +148,10 @@ static inline bool Unk_IsNegative(__m128 v) { return _mm_movemask_ps(v) != 0; }
 
 static inline void Unk_SetHandle(Unk_ProcessHandle* pOut, const Process* p)
 {
-    pOut->m_pRec = p ? p->m_pHandle : NULL;
-    pOut->m_id = p ? p->field_8c : 0;
+    Unk_ProcessHandleRec* const handleRec = p ? p->m_pHandle : NULL;
+    const U32 handleId = p ? p->field_8c : 0;
+    pOut->m_pRec = handleRec;
+    pOut->m_id = handleId;
 }
 
 // Owner process of a body (+0x88 handle record, +0x90 id).

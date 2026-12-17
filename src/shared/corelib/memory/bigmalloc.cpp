@@ -43,7 +43,7 @@ static inline Node* NextNode(Node* pNode)
 
 static inline Node* PrevNode(Node* pNode)
 {
-    return (Node*)((uint8_t*)pNode - AbsSize(pNode->m_header.field_00));
+    return (Node*)((uint8_t*)pNode + -AbsSize(pNode->m_header.field_00));  // Q14: 32-bit negate, then movsxd + add
 }
 
 static inline Node* NodeFromPtr(void* p)

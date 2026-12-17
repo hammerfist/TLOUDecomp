@@ -42,7 +42,7 @@ extern Unk_Vec4 g_1645d20;                                 // sort origin of sub
 
 static inline Process* Unk_HandleProcess(const Unk_ProcessHandle& h)
 {
-    return Unk_ProcessFromHandle(h.m_pRec, h.m_id);
+    return Unk_ProcessFromHandle(h);
 }
 
 // ===========================================================================
@@ -266,7 +266,7 @@ I32 sub_07c9cb0(void* pMgr, U8 team, Process** pOut, U32 max)
         if (p == NULL || UNK_VCALL(bool, p, 0x6c0)(p))
             continue;
         bool ok = g_1645f10.sub_07ce520(((NdGameObject*)p)->field_178, team);
-        if (n < max && ok)
+        if (ok && n < max)
             pOut[n++] = p;
     }
     return (I32)n;

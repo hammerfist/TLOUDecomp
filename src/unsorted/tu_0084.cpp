@@ -20,7 +20,7 @@ Unk_ScriptNativeRecord g_156cb70,g_156cb88;
 U32 g_156c660;
 Unk_FacebookPost g_156c668,g_156c8a0;
 char g_156c7a0[256];
-U8 g_156cad8;
+static U8 g_156cad8;
 void* sub_00757d0(void*);
 class FacebookPostAction : public Process {
 public:

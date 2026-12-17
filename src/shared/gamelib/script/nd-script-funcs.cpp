@@ -350,8 +350,7 @@ static inline EntitySpawner* Unk_SpawnerParent(const EntitySpawner* p)     // +0
 }
 static inline Process* Unk_SpawnerProcess(const EntitySpawner* p)          // +0x30 m_hProcess, +0x38 m_processId
 {
-    return Unk_ProcessFromHandle(*(Unk_ProcessHandleRec* const*)((const U8*)p + 0x30),
-                                 *(const U32*)((const U8*)p + 0x38));
+    return Unk_ProcessFromHandle(*(const Unk_ProcessHandle*)((const U8*)p + 0x30));
 }
 // Name id of a level object / spawner / region (+0x28).  [V]
 static inline StringId32 Unk_LevelObjectId(const void* p)

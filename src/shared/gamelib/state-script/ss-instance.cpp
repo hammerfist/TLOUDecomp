@@ -2068,7 +2068,7 @@ static inline void* Unk_SsContextTable()
 // INFERRED: '$script::offer-contextual-entity': context kind 1 with the entity id.
 void sub_0769700(SsInstance* self, StringId32 id)
 {
-    if (self->m_flags & 2)
+    if (*(U8*)&self->m_flags & 2)
         return;
     self->m_contextKind = 1;
     self->m_contextId = id;

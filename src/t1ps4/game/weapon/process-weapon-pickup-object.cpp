@@ -360,7 +360,8 @@ void* ProcessWeaponPickupObject::sub_0694ce0() {
 
 // @func 0x00694d10
 void ProcessWeaponPickupObject::vf_10(I64 delta,uintptr_t lo,uintptr_t hi) {
-    relocate((void*&)listener.contacts,delta,lo,hi);
+    char* q=(char*)listener.contacts;
+    if (q<(char*)hi && q>=(char*)lo && q) listener.contacts=(decltype(listener.contacts))(q+delta);
     ProcessWeaponBase::vf_10(delta,lo,hi);
 }
 

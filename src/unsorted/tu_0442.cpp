@@ -207,7 +207,8 @@ void sub_0415290(void* data)
     auto* p = (Unk_RevivePacket*)data;
     p->init(vt_14b2b28,47);
     p->state = {false,false};
-    p->id = p->other = 0;
+    p->id=0;
+    p->other=0;
 }
 
 // @func 0x004152d0
@@ -263,7 +264,8 @@ void sub_0415950(void* data)
 {
     auto* p = (Unk_RevivePacket*)data;
     p->init(vt_14b2b80,48);
-    p->id = p->other = 0;
+    p->id=0;
+    p->other=0;
     p->flag = false;
 }
 
@@ -307,7 +309,9 @@ void sub_0415e10(void* data)
 {
     auto* p = (Unk_RevivePacket*)data;
     p->init(vt_14b2bd8,49);
-    p->completed = p->id = p->other = 0;
+    p->completed=0;
+    p->id=0;
+    p->other=0;
     p->frame = 0;
     p->flag = false;
 }
@@ -348,7 +352,7 @@ void sub_0415f50(Unk_RevivePacket* p)
 {
     p->frame = Unk_ReviveFrame();
     if (auto* t = sub_03f1850(g_15d5d40,p->id))
-        p->flag = ((U8*)t)[0xabe];
+        p->flag = ((bool*)t)[0xabe];
 }
 
 // Complete destructors are single ret instructions, deleting slots tail-call delete.

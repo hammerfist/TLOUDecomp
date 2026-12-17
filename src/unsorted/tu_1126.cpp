@@ -203,8 +203,8 @@ void sub_0a0cbf0(Unk_Tu1126Array* p,U32 capacity)
 // @func 0x00a0cc40
 void sub_0a0cc40(Unk_Tu1126Array* p,I64 delta,uintptr_t lo,uintptr_t hi)
 {
-    auto addr=(uintptr_t)p->m_data;
-    if (addr && addr>=lo && addr<hi) p->m_data+=delta;
+    char* q=(char*)p->m_data;
+    if (q<(char*)hi && q>=(char*)lo && q) p->m_data=(U8*)(q+delta);
 }
 
 // @func 0x00a0cc60

@@ -147,7 +147,8 @@ void sub_01a1e40(Traversal* c,TraversalActionPack* p)
     U32 id=c->m_pAnimSet->m_animId;
     BoundFrame ref(p->m_frame);
     c->sub_01622e0(p,id,&ref,0x91eff8b1,2,nullptr,nullptr,false);
-    c->field_22c=c->field_230=1;
+    c->field_22c=1;
+    c->field_230=1;
     c->field_234=0;
     c->field_238=1;
     c->m_exitIndex=~0u;

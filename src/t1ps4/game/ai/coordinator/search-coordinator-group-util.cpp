@@ -18,9 +18,9 @@ const void* sub_01e3240(){
 
 
 // @func 0x001e32a0
-const char* sub_01e32a0(U32 state){
+const char* sub_01e32a0(I32 state){
     static const char* const names[]={"None","CheckGraph","Regroup","CheckDead"};
-    return state<4?names[state]:"???";
+    return state>=0&&state<4?names[state]:"???";
 }
 
 
@@ -44,14 +44,21 @@ void sub_01e33f0(Pair238* p,Pair238* other){
 
 // @func 0x001e36d0
 void sub_01e36d0(Pair238* p,Character* n){
-    assign238(p->leader,n);
+    // Both handle words are read before either is stored: built as a value, then copied.
+    Unk_ProcessHandle h;
+    h.m_pRec=n?n->m_pHandle:nullptr;
+    h.m_id=n?n->field_8c:0;
+    p->leader=h;
     p->leaderId=n?at<U32>(n,0xa8):0;
 }
 
 
 // @func 0x001e3710
 void sub_01e3710(Pair238* p,Character* n){
-    assign238(p->member,n);
+    Unk_ProcessHandle h;
+    h.m_pRec=n?n->m_pHandle:nullptr;
+    h.m_id=n?n->field_8c:0;
+    p->member=h;
     p->memberId=n?at<U32>(n,0xa8):0;
 }
 
@@ -64,8 +71,11 @@ bool sub_01e3750(Pair238* p,U32 id){
 
 // @func 0x001e3770
 bool sub_01e3770(Pair238* p,Character* n){
-    return n&&((p->leader.m_pRec==n->m_pHandle&&p->leader.m_id==n->field_8c)
-            ||(p->member.m_pRec==n->m_pHandle&&p->member.m_id==n->field_8c));
+    if(!n)return false;
+    Unk_ProcessHandleRec* rec=n->m_pHandle;
+    U32 id=n->field_8c;
+    return (rec==p->leader.m_pRec&&id==p->leader.m_id)
+         ||(rec==p->member.m_pRec&&id==p->member.m_id);
 }
 
 
@@ -193,7 +203,8 @@ void sub_01e49e0(Pair238* p,bool flag){p->flags=(p->flags&~16)|(flag<<4);}
 void sub_01e49f0(Pair238* p){
     p->state=0;
     p->field38=-1;
-    p->frame44=p->frame48=none;
+    p->frame44=none;
+    p->frame48=none;
     p->flags&=~0x60;
 }
 
@@ -280,7 +291,10 @@ void sub_01e4f80(Pair238* p){p->state=0;p->flags&=~3;}
 
 // @func 0x001e4f90
 void sub_01e4f90(Pair238* p,Process* n,U32 id,Unk_AiFrame frame){
-    assign238(p->target,n);
+    Unk_ProcessHandle h;
+    h.m_pRec=n?n->m_pHandle:nullptr;
+    h.m_id=n?n->field_8c:0;
+    p->target=h;
     p->targetId=id;
     p->frame64=frame.m_value;
 }
@@ -2899,7 +2913,7 @@ Character* sub_01e9930(){return GetPlayer(0);}
 // @func 0x001e9940
 I32 sub_01e9940(const void* a,const void* b){
     float x=at<float>(a,8),y=at<float>(b,8);
-    return (x>y)-(x<y);
+    return x<y ? -1 : x>y;
 }
 
 
@@ -2918,7 +2932,7 @@ bool sub_01ed710(Group* g){
 // @func 0x001ed750
 I32 sub_01ed750(const void* a,const void* b){
     float x=at<float>(a,0x20),y=at<float>(b,0x20);
-    return (x>y)-(x<y);
+    return x<y ? -1 : x>y;
 }
 
 
@@ -3068,14 +3082,14 @@ Unk_SearchRegion* sub_01f5320(Group* g,U32 id){
 // @func 0x001f55a0
 I32 sub_01f55a0(const void* a,const void* b){
     float x=at<float>(a,0x120),y=at<float>(b,0x120);
-    return (x>y)-(x<y);
+    return x<y ? -1 : x>y;
 }
 
 
 // @func 0x001f55d0
 I32 sub_01f55d0(const void* a,const void* b){
     float x=at<float>(a,0x20),y=at<float>(b,0x20);
-    return (x>y)-(x<y);
+    return x<y ? -1 : x>y;
 }
 
 

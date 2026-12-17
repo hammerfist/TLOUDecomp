@@ -775,13 +775,11 @@ int32_t Unk_SignalingManager::sub_09a58e0(const Unk_NpId* npId)
         }
     }
 
-    uint64_t slot;
-    for (slot = 0; slot <= 31; slot++) {
-        if (!m_conns[slot].vf_18())
-            break;
+    uint64_t slot = 0;
+    while (m_conns[slot].vf_18()) {
+        if (++slot >= kMaxConnections)
+            return -1;
     }
-    if (slot > 31)
-        return -1;
 
     Unk_SignalingConnection* conn = &m_conns[slot];
     conn->vf_08();
@@ -1035,7 +1033,7 @@ void Unk_SignalingManager::sub_09a64c0(const Unk_NpId* npId)
 bool Unk_SignalingManager::sub_09a64f0(const Unk_NpId* npId)
 {
     uint32_t n = field_4c10 < 32 ? field_4c10 : 32;
-    for (uint64_t i = 0; i < n; i++) {
+    for (uint32_t i = 0; i < n; i++) {
         if (strcmp(field_4c14[i].data, npId->data) == 0)
             return true;
     }

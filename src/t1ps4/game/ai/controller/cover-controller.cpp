@@ -73,10 +73,10 @@ U32 sub_01973b0(Character* npc,U32 mode)
 }
 
 // @func 0x00197460
-const char* sub_0197460(U32 kind)
+const char* sub_0197460(I32 kind)
 {
     static const char* const names[]={"standing-cover-left","standing-cover-right","low-cover-left","low-cover-right","low-cover-over"};
-    return kind<5?names[kind]:"<unknown>";
+    return kind>=0&&kind<5?names[kind]:"<unknown>";
 }
 
 // @func 0x00197480
@@ -382,7 +382,7 @@ void sub_01990f0(void* c) { sub_019c920(c,at<U32>(c,0x384)); }
 // @func 0x0019be60
 void sub_019be60(void* c,bool enabled)
 {
-    if (at<bool>(c,0x3da)==enabled) return;
+    if (enabled==at<bool>(c,0x3da)) return;
     owner(c);
     at<bool>(c,0x3da)=enabled;
     sub_01990f0(c);

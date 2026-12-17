@@ -37,8 +37,7 @@ struct ProcessListNode
 {
     ProcessListNode*      m_pNext;   // +0x00 [V]
     ProcessListNode*      m_pPrev;   // +0x08 [V]
-    Unk_ProcessHandleRec* m_pRec;    // +0x10 [V] process handle record
-    U32                   m_id;      // +0x18 [V] Process+0x8c at Alloc time
+    Unk_ProcessHandle     m_hProcess;   // +0x10 [V] process handle record, id (Process+0x8c at Alloc time) at +0x18
 
     ProcessListNode();
     ~ProcessListNode();
@@ -97,7 +96,7 @@ static inline bool IsValidNodeUnlocked(const ProcessListNode* node)
 
 // @func 0x00a6e3c0
 ProcessListNode::ProcessListNode()
-    : m_pNext(NULL), m_pPrev(NULL), m_pRec(NULL), m_id(0)
+    : m_pNext(NULL), m_pPrev(NULL), m_hProcess{NULL, 0}
 {
 }
 
@@ -204,15 +203,15 @@ bool ProcessListNode::IsValidNode() const
 // @func 0x00a6e680
 void ProcessListNode::SetProcess(const Process* p)
 {
-    m_pRec = p ? p->m_pHandle : NULL;
-    m_id = p ? p->field_8c : 0;
+    m_hProcess.m_pRec = p ? p->m_pHandle : NULL;
+    m_hProcess.m_id = p ? p->field_8c : 0;
 }
 
 // @func 0x00a6e6a0
 void ProcessListNode::Free()
 {
-    m_pRec = NULL;
-    m_id = 0;
+    m_hProcess.m_pRec = NULL;
+    m_hProcess.m_id = 0;
 
     Unk_SpinLockAcquire(&g_1769510.m_word);
     bool valid = IsValidNodeUnlocked(this);
@@ -237,7 +236,7 @@ void ProcessListNode::Free()
 // the access hooks).
 Process* ProcessListNode::GetProcess() const
 {
-    return Unk_ProcessFromHandle(m_pRec, m_id);
+    return Unk_ProcessFromHandle(m_hProcess);
 }
 
 // @func 0x00a6e8a0

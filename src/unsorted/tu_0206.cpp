@@ -10,8 +10,8 @@ void sub_01a3030(void* p)
     at<Unk_ProcessHandleRec*>(p,0x808)=nullptr;
     at<U32>(p,0x810)=0;
     at<U16>(p,0x858)=0;
-    at<U16>(p,0x85a)=at<U16>(g_15761d0,0x13c);
     at<U32>(p,0x85c)=0;
+    at<U16>(p,0x85a)=at<U16>(g_15761d0,0x13c);
     at<U32>(p,0x800)=0;
     for(int i=0;i<128;++i){
         at<Unk_ProcessHandleRec*>(p,i*16)=nullptr;

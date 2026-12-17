@@ -1620,7 +1620,7 @@ void CheckProcessAccessConflict(Process* pProcess)
     Process* cur = sub_0a7d230();
     if (cur == NULL || cur == pProcess)
         return;
-    if (sub_0a7a0e0(&g_1769bb0, cur) != sub_0a7a0e0(&g_1769bb0, pProcess))
+    if (sub_0a7a0e0(&g_1769bb0, pProcess) != sub_0a7a0e0(&g_1769bb0, cur))
         return;
     if (!(cur->m_flags & 0x2000000) && !(pProcess->m_flags & 0x2000000))
         return;

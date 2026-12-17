@@ -269,8 +269,7 @@ bool Unk_14bb070::vf_38()
         pHorse = sub_0a80bb0(&info, NULL);
         if (pHorse == NULL)
             return false;
-        m_hHorse.m_pRec = pHorse->m_pHandle;
-        m_hHorse.m_id = pHorse->field_8c;
+        m_hHorse = Unk_ProcessHandle{pHorse->m_pHandle, pHorse->field_8c};
     }
     m_144 = 0;
     sub_0669710(pHorse, m_pOwner, 0);
@@ -302,8 +301,7 @@ bool Unk_14bb070::vf_40()
     axis = _mm_add_ps(_mm_add_ps(axis, axis), _mm_set_ss(1.0f));
     const float dot = _mm_cvtss_f32(UnkV_HSum3(_mm_mul_ps(axis, dir)));
     const I32 mode = (dot <= 0.0f) ? 1 : 2;
-    m_hHorse.m_pRec = pHorse->m_pHandle;
-    m_hHorse.m_id = pHorse->field_8c;
+    m_hHorse = Unk_ProcessHandle{pHorse->m_pHandle, pHorse->field_8c};
     m_144 = 0;
     sub_0669710(pHorse, m_pOwner, 0);
     return sub_04cb5e0(mode);
@@ -332,8 +330,7 @@ bool Unk_14bb070::vf_50(Process* pHorse, I32 mode)
         mode = 0;
     if (pHorse == NULL)
         return false;
-    m_hHorse.m_pRec = pHorse->m_pHandle;
-    m_hHorse.m_id = pHorse->field_8c;
+    m_hHorse = Unk_ProcessHandle{pHorse->m_pHandle, pHorse->field_8c};
     m_144 = mode;
     sub_0669710(pHorse, m_pOwner, mode);
     return sub_04cb5e0(0);

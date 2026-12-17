@@ -234,24 +234,23 @@ bool HavokLoginProtoConstraint(Unk_HavokProtoConstraint* pProto, const char* nam
                                Unk_HavokProtoCollection* pColl)
 {
     bool ok = true;
-    if (!sub_08e4250() || pProto == NULL || pProto->m_pRoot != NULL)
-        return ok;
+    if (sub_08e4250() && pProto != NULL && pProto->m_pRoot == NULL) {
+        RECON_ASSERT(pProto->m_size < 512 * 1024, "pProto->m_size < 512 * 1024", HAVOK_DATA_FILE,
+                     "HavokLoginProtoConstraint", 0x578);
+        RECON_ASSERT(((uintptr_t)pProto & 0xFu) == 0u, "((uintptr_t)pProto & 0xFu) == 0u", HAVOK_DATA_FILE,
+                     "HavokLoginProtoConstraint", 0x579);
+        RECON_ASSERT(((uintptr_t)pProto->m_data & 0xFu) == 0u, "((uintptr_t)pProto->m_data & 0xFu) == 0u",
+                     HAVOK_DATA_FILE, "HavokLoginProtoConstraint", 0x57a);
 
-    RECON_ASSERT(pProto->m_size < 512 * 1024, "pProto->m_size < 512 * 1024", HAVOK_DATA_FILE,
-                 "HavokLoginProtoConstraint", 0x578);
-    RECON_ASSERT(((uintptr_t)pProto & 0xFu) == 0u, "((uintptr_t)pProto & 0xFu) == 0u", HAVOK_DATA_FILE,
-                 "HavokLoginProtoConstraint", 0x579);
-    RECON_ASSERT(((uintptr_t)pProto->m_data & 0xFu) == 0u, "((uintptr_t)pProto->m_data & 0xFu) == 0u",
-                 HAVOK_DATA_FILE, "HavokLoginProtoConstraint", 0x57a);
-
-    if (sub_0ff9b70(pProto->m_data, 0) != 0) {
-        g_15208e8(name);
-        ok = false;
-    } else {
-        pProto->m_pRoot = sub_0ffa010(pProto->m_data, pProto->m_size, 0, 0);
-        // UNRESOLVED: the original does not set rsi for this call (the callee never reads its
-        // second argument); passing name is INFERRED.
-        sub_08f9290(pProto, name, pColl);
+        if (sub_0ff9b70(pProto->m_data, 0) != 0) {
+            g_15208e8(name);
+            ok = false;
+        } else {
+            pProto->m_pRoot = sub_0ffa010(pProto->m_data, pProto->m_size, 0, 0);
+            // UNRESOLVED: the original does not set rsi for this call (the callee never reads its
+            // second argument); passing name is INFERRED.
+            sub_08f9290(pProto, name, pColl);
+        }
     }
     return ok;
 }

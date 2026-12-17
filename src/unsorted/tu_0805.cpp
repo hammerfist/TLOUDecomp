@@ -122,8 +122,9 @@ I32 NdRigidBodyObject::vf_60(Unk_ProcessSpawnInfo* pInfo)
 void NdRigidBodyObject::vf_10(I64 delta, uintptr_t lo, uintptr_t hi)
 {
     sub_0907570((RigidBody*)m_body, delta, (const void*)lo, (const void*)hi);
-    if ((uintptr_t)field_500 < hi && (uintptr_t)field_500 >= lo && field_500)
-        field_500 = (U8*)field_500 + delta;
+    char* q = (char*)field_500;
+    if (q < (char*)hi && q >= (char*)lo && q)
+        field_500 = q + delta;
     NdDrawableObject::vf_10(delta, lo, hi);
 }
 

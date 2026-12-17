@@ -109,7 +109,9 @@ I32 ProcessLightningController::vf_60(Unk_ProcessSpawnInfo* raw)
     source=read(0x4907ce5c);
     modifier=read(0xfcdeaa5a);
     ChangeParentProcess(g_1769bb0.field_110);
-    target=current=rate=0;
+    target=0;
+    current=0;
+    rate=0;
     index=info->field_80;
     overrideId=0;
     return Process::vf_60(raw);

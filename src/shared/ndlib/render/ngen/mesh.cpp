@@ -921,7 +921,7 @@ void sub_0b6e6f0(Unk_NgenShapeStream* pStream, Unk_GfxContext* pCtx)
     void* pGpu = NULL;
     const uint64_t size = (uint64_t)numVertexes * 12;
     void* hBuffer = pStream->m_20.m_pMemory;
-    void* pDst = sub_0b436b0(&hBuffer, (uint32_t)size, &pGpu);
+    void* pDst = sub_0b436b0(&hBuffer, size, &pGpu);
     int64_t numRead = 0;
     pFs->sub_0a48c00(pStream->m_30, pDst, size, &numRead, 1, 0);
     void* hBuffer2 = pStream->m_20.m_pMemory;

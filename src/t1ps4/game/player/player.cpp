@@ -441,16 +441,16 @@ bool sub_04a5120(Character* p)
 // @func 0x04a5130
 bool sub_04a5130(Character* p)
 {
-    Unk_04a4fb0Out result;
     Locator loc = at<BoundFrame>(p, 0xd0).GetLocatorWs();
+    Unk_04a4fb0Out result;
     return sub_04a4fb0(&result, &loc.m_pos);
 }
 
 // @func 0x04a5160
 bool sub_04a5160(Character* p)
 {
-    Unk_04a4fb0Out result;
     Locator loc = at<BoundFrame>(p, 0xd0).GetLocatorWs();
+    Unk_04a4fb0Out result;
     return sub_04a4fb0(&result, &loc.m_pos) && result.m_2c;
 }
 
@@ -572,8 +572,11 @@ Locator sub_04ad290(Character* p)
 // @func 0x04ad4d0
 void sub_04ad4d0(Character* p, Process* target)
 {
-    at<Unk_ProcessHandleRec*>(p, 0x1840) = target->m_pHandle;
-    at<U32>(p, 0x1848) = target->field_8c;
+    // Both handle words are read before either is stored: built as a value, then copied.
+    Unk_ProcessHandle handle;
+    handle.m_pRec = target->m_pHandle;
+    handle.m_id = target->field_8c;
+    at<Unk_ProcessHandle>(p, 0x1840) = handle;
 }
 
 // @func 0x04ad660
@@ -815,7 +818,7 @@ void* sub_04b2a80(Character* p)
 bool sub_04b2a90(Character* p)
 {
     const I32* stamp = &at<I32>(p, 0x2dc8);
-    return float(*stamp) / 300.0f <= 0.0f || sub_0a750e0(stamp);
+    return !(float(*stamp) / 300.0f > 0.0f) || sub_0a750e0(stamp);
 }
 
 // @func 0x04b2ac0
@@ -1078,7 +1081,7 @@ float sub_04a4df0(Character* p)
     float t = (float(elapsed) / 300.0f) / at<float>(settings, 0x28);
     t = t > 0.0f ? t : 0.0f;
     t = t < 1.0f ? t : 1.0f;
-    return 1.0f - (t * 0.0f + (1.0f - t) * at<float>(settings, 0x2c));
+    return 1.0f - ((1.0f - t) * at<float>(settings, 0x2c) + t * 0.0f);
 }
 
 // @func 0x04a52d0

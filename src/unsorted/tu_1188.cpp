@@ -31,7 +31,7 @@ void* sub_0a5c8c0(const void* ptr,uint32_t id) {
 // @func 0x00a5c960
 void* sub_0a5c960(const void* ptr,uint32_t i) {
     auto t=(const Table1188*)ptr;
-    return i<t->count?*t->sorted[i].value:nullptr;
+    return i<t->count?*t->sorted[int32_t(i)].value:nullptr;
 }
 
 // @func 0x00a5c980

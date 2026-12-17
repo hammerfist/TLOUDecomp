@@ -26,7 +26,7 @@ struct Unk_PackNode594
     bool enabled;
     uint8_t pad_25[3];
     Locator* local;
-    Process* object() const { return Unk_ProcessFromHandle(owner.m_pRec, owner.m_id); }
+    Process* object() const { return Unk_ProcessFromHandle(owner); }
 };
 using Node = Unk_PackNode594;
 #include "unk/player-pack-search.h"
@@ -57,8 +57,9 @@ static inline Locator relative(const Locator& parent, const Locator& world)
 }
 template<class T> static inline void relocate(T*& value, intptr_t delta, uintptr_t lo, uintptr_t hi)
 {
-    if (value && (uintptr_t)value >= lo && (uintptr_t)value < hi)
-        value = (T*)((uintptr_t)value + delta);
+    char* q = (char*)value;
+    if (q < (char*)hi && q >= (char*)lo && q)
+        value = (T*)(q + delta);
 }
 static inline void unlinkNode(Node* node)
 {
@@ -297,7 +298,7 @@ void sub_05f7980(Process* p, uint32_t count, const int32_t* indices, const Locat
     auto& joints = at<Joint*>(p, 0x178);
     joints = new Joint[count];
     auto& h = at<Handle>(p, 0x138);
-    auto* owner = (NdGameObject*)Unk_ProcessFromHandle(h.m_pRec, h.m_id);
+    auto* owner = (NdGameObject*)Unk_ProcessFromHandle(h);
     auto* cache = (Unk_AnimDataSub28*)sub_09f88d0(sub_07dcc00(owner));
     for (uint32_t i = 0; i < at<uint32_t>(p, 0x170); ++i) {
         auto* loc = (const Locator*)sub_09f6a80(cache, indices[i]);

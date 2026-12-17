@@ -87,7 +87,7 @@ BehaviorCoverReload::~BehaviorCoverReload()
 
 // 0x1576da0: a dword zeroed by the static initialiser, not otherwise used here (UNRESOLVED).
 struct Unk_1576da0 { U32 m_value; Unk_1576da0() : m_value(0) {} };
-Unk_1576da0 g_1576da0;
+static Unk_1576da0 g_1576da0;
 extern Unk_TypeRecord g_1576da8;   // BehaviorCoverReload type record
 
 static void RegisterTypes()

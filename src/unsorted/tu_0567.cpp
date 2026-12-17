@@ -335,7 +335,7 @@ static inline Unk_CastJob* castJob(Jump* jump)
 static inline Process* resolve(Jump* jump, int offset)
 {
     auto& h = at<Unk_ProcessHandle>(jump, offset);
-    return Unk_ProcessFromHandle(h.m_pRec, h.m_id);
+    return Unk_ProcessFromHandle(h);
 }
 
 // @func 0x00586720

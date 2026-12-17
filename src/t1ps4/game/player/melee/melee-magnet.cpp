@@ -18,9 +18,9 @@ T invoke(void* p, U32 offset)
 template<class T>
 void relocate(T*& ptr, I64 delta, uintptr_t lo, uintptr_t hi)
 {
-    const uintptr_t address = reinterpret_cast<uintptr_t>(ptr);
-    if (ptr && address >= lo && address < hi)
-        ptr = reinterpret_cast<T*>(address + delta);
+    char* q = reinterpret_cast<char*>(ptr);
+    if (q < reinterpret_cast<char*>(hi) && q >= reinterpret_cast<char*>(lo) && q)
+        ptr = reinterpret_cast<T*>(q + delta);
 }
 U64 frame()
 {
@@ -92,8 +92,13 @@ void sub_05aeca0(I32* stamp, Character* npc)
 // @func 0x005aed20
 void sub_05aed20(Unk_05b2d60* slot, Process* npc)
 {
-    if (npc)
-        setNpc(slot->npc, npc);
+    if (npc) {
+        // Both handle words are read before either is stored: built as a value, then copied.
+        Unk_ProcessHandle value;
+        value.m_pRec = npc->m_pHandle;
+        value.m_id = npc->field_8c;
+        slot->npc = value;
+    }
 }
 
 // @func 0x005aed40

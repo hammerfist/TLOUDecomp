@@ -146,7 +146,7 @@ class Unk_ScriptObserver
 {
 public:
     Unk_ScriptObserver(const char *file, uint32_t line, const char *func, uint32_t key);
-    virtual ~Unk_ScriptObserver();
+    virtual ~Unk_ScriptObserver() {}
     virtual void vf_10(uint32_t a, uint32_t b, uint32_t key, uint64_t d, uint64_t e,
                        Unk_ScriptObserverArg arg);
     virtual void vf_18(uint32_t a, uint32_t b, uint32_t key, uint64_t d, uint64_t e, uint64_t f,

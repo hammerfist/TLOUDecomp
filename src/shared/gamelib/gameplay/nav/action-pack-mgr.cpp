@@ -231,7 +231,7 @@ void sub_08957c0(Unk_ActionPackMutex* pMutex, Process* pProcess)
 {
     pMutex->m_numUsers++;
     for (U32 i = 0; i < 8; i++) {
-        Process* pUser = Unk_ProcessFromHandle(pMutex->m_users[i].m_pRec, pMutex->m_users[i].m_id);
+        Process* pUser = Unk_ProcessFromHandle(pMutex->m_users[i]);
         if (!pUser || pUser == pProcess) {
             Unk_ProcessHandle h = MakeProcessHandle(pProcess);
             pMutex->m_users[i].m_pRec = h.m_pRec;
@@ -248,7 +248,7 @@ void sub_08958a0(Unk_ActionPackMutex* pMutex, Process* pProcess)
 {
     pMutex->m_numUsers--;
     for (U32 i = 0; i < 8; i++) {
-        if (Unk_ProcessFromHandle(pMutex->m_users[i].m_pRec, pMutex->m_users[i].m_id) == pProcess) {
+        if (Unk_ProcessFromHandle(pMutex->m_users[i]) == pProcess) {
             pMutex->m_users[i].m_pRec = NULL;
             pMutex->m_users[i].m_id = 0;
             return;

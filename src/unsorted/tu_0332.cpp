@@ -97,7 +97,7 @@ Unk_CameraBlend CameraControlNetFollow::vf_188(const Unk_CameraStartInfo& info) 
 Unk_CameraLocation CameraControlNetFollow::vf_1b8(const Unk_CameraLocation& in) {
     float fov=in.GetFov();
     BoundFrame frame(in.m_loc,Unk_Binding());
-    auto t=sub_03aded0(Unk_ProcessFromHandle(field_d0.m_pRec,field_d0.m_id));
+    auto t=sub_03aded0(Unk_ProcessFromHandle(field_d0));
     if (t) sub_03919c0((U8*)t+0x1030,&frame,&fov);
     return Unk_CameraLocation(frame.GetLocatorWs(),fov);
 }

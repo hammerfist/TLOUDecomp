@@ -8,7 +8,7 @@ static I64 g_162cdc0, g_162cdc8, g_162cdd0;
 static bool g_162cdd8;
 static float clamp732(float f) {return f>0 ? (f<1 ? f : 1) : 0;}
 static bool active732() {
-    return Unk_ProcessFromHandle(g_162cdb0.m_pRec,g_162cdb0.m_id)!=nullptr;
+    return Unk_ProcessFromHandle(g_162cdb0)!=nullptr;
 }
 static void stop732() {
     sub_0a7f5c0(g_162cdb0.m_pRec,g_162cdb0.m_id);

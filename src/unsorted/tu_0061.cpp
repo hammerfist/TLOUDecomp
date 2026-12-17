@@ -399,7 +399,7 @@ void sub_0057520(void* p) { operator delete(p); }
 U32 sub_0057530() { return 0; }
 
 // @func 0x00057540
-U8 sub_0057540(void* p) { return at<U8>(p,0x2e96); }
+bool sub_0057540(void* p) { return at<bool>(p,0x2e96); }
 
 // @func 0x00057550
 const char* Unk_ProcessSpawnInfo::vf_00(const char* def) { return def; }

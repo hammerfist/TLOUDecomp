@@ -857,8 +857,10 @@ void Unk_InspectBodyState::OnEnter()
     Unk_Npc* pNpc = pSkill->m_pOwner;
     Character* pChar = Unk_NpcAsCharacter(pNpc);
     sub_0869fc0(pChar, 1.0f);
-    Unk_LookAimAtPoint mode(pSkill->m_bodyPos, false);
-    sub_00ac0f0(pChar, "", 0, "", &mode, 0, -1.0f);
+    {
+        Unk_LookAimAtPoint mode(pSkill->m_bodyPos, false);
+        sub_00ac0f0(pChar, "", 0, "", &mode, 0, -1.0f);
+    }
     m_waiting = sub_024e5e0();
 }
 

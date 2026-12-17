@@ -215,8 +215,7 @@ bool sub_004d570(Process* p, void* pCtx)
             if (group != 0 && (*pGroupId == 0xe0692bd3 || *pGroupId == group)) {
                 U32 n = *pCount;
                 if (n <= 0x3f) {
-                    handles[n].m_pRec = p->m_pHandle;
-                    handles[n].m_id = p->field_8c;
+                    handles[n] = Unk_ProcessHandle{p->m_pHandle, p->field_8c};
                     (*pCount)++;
                 }
             }

@@ -17,8 +17,9 @@ Unk_FsmStateDesc g_15f3c98, g_15f3cb0, g_15f3cc8, g_15f3ce0;
 bool sub_04fdd60(Unk_AnimStateInstance*, Unk_AnimStateLayer*, void*);
 static inline void relocate(char*& ptr, int64_t delta, uintptr_t lo, uintptr_t hi)
 {
-    if (ptr < (char*)hi && ptr >= (char*)lo && ptr)
-        ptr += delta;
+    char* q = ptr;
+    if (q < (char*)hi && q >= (char*)lo && q)
+        ptr = q + delta;
 }
 
 // @func 0x004fcef0
@@ -1607,7 +1608,10 @@ void sub_0501c30(MoveActionController* self, void* source)
 // @func 0x00502ca0
 void sub_0502ca0(void* self, Process* player, float seconds)
 {
-    player_carry::save(field<Unk_ProcessHandle>(self, 0x158), player);
+    Unk_ProcessHandle h;
+    h.m_pRec = player ? player->m_pHandle : NULL;
+    h.m_id = player ? player->field_8c : 0;
+    field<Unk_ProcessHandle>(self, 0x158) = h;
     sub_0a75080(&field<int32_t>(self, 0x168), seconds);
 }
 

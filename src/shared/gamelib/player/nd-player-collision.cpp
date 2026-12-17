@@ -406,7 +406,7 @@ void Unk_NdPlayerCollision::vf_38()
 // NULL-checked before sub_07cdf20).
 Process* Unk_NdPlayerCollision::sub_07fbf60() const
 {
-    Process* p = Unk_ProcessFromHandle(m_hOwner.m_pRec, m_hOwner.m_id);
+    Process* p = Unk_ProcessFromHandle(m_hOwner);
     RigidBody* pBody = static_cast<NdLocatableObject*>(p)->sub_07cdf20();
     if (pBody != NULL)
         return sub_0a6c2d0(pBody);
@@ -465,7 +465,7 @@ Unk_ProcessHandle Unk_NdPlayerCollision::vf_e0(const Unk_Vec4& pos) const
 void Unk_NdPlayerCollision::vf_f0(Unk_ProbeFilter28* pFilter)
 {
     pFilter->m_layers |= 0xe0;
-    Process* p = Unk_ProcessFromHandle(m_hOwner.m_pRec, m_hOwner.m_id);
+    Process* p = Unk_ProcessFromHandle(m_hOwner);
     Unk_ProcessHandleRec* pRec = NULL;
     U32 id = 0;
     if (p != NULL) {

@@ -71,7 +71,9 @@ BehaviorSearchAutonomous::BehaviorSearchAutonomous(const void* raw) : BehaviorFs
 void BehaviorSearchAutonomous::vf_50(Unk_Npc* n)
 {
     Behavior::vf_50(n);
-    idle=moving=first=false;
+    idle=false;
+    moving=false;
+    first=false;
     attempts=0;
     elapsed=0;
     if (params.flags&1) {
@@ -142,9 +144,10 @@ bool BehaviorSearchAutonomous::Idle::vf_30()
 void BehaviorSearchAutonomous::SearchMove::OnEnter()
 {
     auto p=(BehaviorSearchAutonomous*)m_pSelf;
+    auto n=p->m_pNpc;
     p->moving=true;
     p->attempts=10000;
-    sub_012b2b0(p->m_pNpc);
+    sub_012b2b0(n);
     p->first=false;
 }
 

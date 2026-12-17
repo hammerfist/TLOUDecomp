@@ -757,7 +757,7 @@ I32 sub_07e00e0(Process* pObj, StringId32 jointId)
 void sub_07e0100(NdGameObject* pObj, bool b)
 {
     U16 w = *(U16*)&pObj->field_2f0;
-    w = (w & 0xffdf) | ((U16)b << 5);
+    w = ((U16)b << 5) | (w & 0xffdf);
     *(U16*)&pObj->field_2f0 = w;
     if (b && !pObj->field_260)
         return;
@@ -1471,7 +1471,7 @@ void sub_07e27c0(NdGameObject* pObj, bool b)
         sub_0ad0930(pObj->field_148, 0x4000);
     else
         sub_0ad09c0(pObj->field_148, 0x4000);
-    pObj->field_144 = (pObj->field_144 & 0xffffffdf) | ((U32)b << 5);
+    pObj->field_144 = ((U32)b << 5) | (pObj->field_144 & 0xffffffdf);
 }
 
 // @func 0x007e29c0
@@ -2221,7 +2221,7 @@ void  sub_07e2fb0(NdGameObject* pObj);                   // nav blocker: update 
 void sub_07e62b0(NdGameObject* pObj, bool b)
 {
     U16* w = (U16*)&pObj->field_2f0;
-    *w = (*w & 0xffef) | ((U16)b << 4);
+    *w = ((U16)b << 4) | (*w & 0xffef);
 }
 
 // @func 0x007e62d0

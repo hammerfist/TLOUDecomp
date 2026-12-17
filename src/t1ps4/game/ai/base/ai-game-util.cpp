@@ -379,10 +379,10 @@ void sub_0106030() {}
 
 
 // @func 0x00106040
-const char* sub_0106040(U32 i)
+const char* sub_0106040(I32 i)
 {
     static const char* const names[]={"Unknown","Harmless","Fist","Melee","Firearm","Creature"};
-    return i<6?names[i]:"<unknown>";
+    return i>=0&&i<6?names[i]:"<unknown>";
 }
 
 // @func 0x00106060

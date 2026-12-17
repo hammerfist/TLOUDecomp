@@ -952,7 +952,7 @@ void sub_086a100(Unk_NavCharacter* p, U8 value)
 void sub_086a120(Unk_NavCharacter* p, U8 value)
 {
     auto& flags = field<U8>(machine(p), 0x3c8);
-    flags = (flags & 0xef) | (value << 4);
+    flags = (value << 4) | (flags & 0xef);
 }
 
 // @func 0x00086a140
@@ -2790,8 +2790,8 @@ void sub_08721b0(Character* p, U32 mode, U32 priority)
     if (value != mode) {
         sub_0866e80(I32(mode));
         sub_0866ea0(I32(priority));
-        value = mode;
     }
+    value = mode;
 }
 
 // @func 0x000872260

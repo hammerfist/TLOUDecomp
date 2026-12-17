@@ -3,7 +3,11 @@
 #include "unk/simple-steering.h"
 using namespace Steering118;
 U32 g_1575ff0,g_1576010;
-__m128 g_1576000;
+// TU-private: the original addresses it with direct [rip] operands.
+static __m128 g_1576000;
+namespace Steering118 {
+inline bool valid(Vec v){return _mm_movemask_ps(_mm_cmpeq_ps(v,g_1576000))!=15;}
+}
 
 
 // @func 0x000ff3d0

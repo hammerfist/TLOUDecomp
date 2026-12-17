@@ -20,7 +20,9 @@ static Options712 g_1620234;
 void sub_06ea8a0(Options712* options) {
     memset(options->bytes,0,18);
     memset(&options->mask,0,16);
-    options->bytes[13]=options->bytes[9]=options->bytes[16]=1;
+    options->bytes[13]=1;
+    options->bytes[9]=1;
+    options->bytes[16]=1;
 }
 
 // @func 0x006ea8c0

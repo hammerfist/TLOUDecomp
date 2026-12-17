@@ -88,13 +88,6 @@ public:
 };
 static_assert(sizeof(RenderSettingProcess) == 0x4600, "RenderSettingProcess size");
 
-// Handles of the two processes {record, id}, 0x10 apart [V 0xbe0086].
-struct Unk_RsHandle
-{
-    Unk_ProcessHandleRec* m_pRec;
-    U32                   m_id;
-    U32                   pad_0c;
-};
 // Two 0x2580-byte scratch buffers and their in-use flags [V 0xbdfeb0].
 struct Unk_RsBuffers
 {
@@ -122,7 +115,7 @@ struct Unk_RsBlendRef
 float                 g_1a89180;      // registered default -1.0 (sub_0be0320)
 bool                  g_1a89184;      // registered default 1 (sub_0be0320)
 U32                   g_1a89188;      // name id of the current settings (0xe7a808ee)
-Unk_RsHandle          g_1a89190[2];
+Unk_ProcessHandle     g_1a89190[2];   // handles of the two processes, 0x10 apart [V 0xbe0086]
 bool                  g_1a891b0;      // skipFirst of the last sub_0bcffd0 call [V 0xbd0007] (render-49)
 Unk_RsBuffers         g_1a891b8;
 Unk_TypeRecord        g_1a891d0;      // "RenderSettingProcess"
@@ -1662,7 +1655,7 @@ void sub_0be05f0()
 {
     for (int i = 0; i < 2; i++) {
         RenderSettingProcess* p =
-            (RenderSettingProcess*)Unk_ProcessFromHandle(g_1a89190[i].m_pRec, g_1a89190[i].m_id);
+            (RenderSettingProcess*)Unk_ProcessFromHandle(g_1a89190[i]);
         if (p)
             sub_0be06f0(p);
     }
@@ -1914,14 +1907,14 @@ done:
 // Process i is alive.
 bool sub_0be1170(int32_t i)
 {
-    return Unk_ProcessFromHandle(g_1a89190[i].m_pRec, g_1a89190[i].m_id) != NULL;
+    return Unk_ProcessFromHandle(g_1a89190[i]) != NULL;
 }
 
 // @func 0x00be1210
 // Process i (no type check).
 Process* sub_0be1210(int32_t i)
 {
-    return Unk_ProcessFromHandle(g_1a89190[i].m_pRec, g_1a89190[i].m_id);
+    return Unk_ProcessFromHandle(g_1a89190[i]);
 }
 
 // @func 0x00be12a0
@@ -1941,7 +1934,7 @@ void sub_0be12a0(int32_t i, bool b)
 bool sub_0be1350(int i)
 {
     RenderSettingProcess* p =
-        (RenderSettingProcess*)Unk_ProcessFromHandle(g_1a89190[i].m_pRec, g_1a89190[i].m_id);
+        (RenderSettingProcess*)Unk_ProcessFromHandle(g_1a89190[i]);
     if (p == NULL)
         return false;
     return p->field_1200;

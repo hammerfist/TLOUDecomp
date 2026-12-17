@@ -78,7 +78,7 @@ const char* label(void* entry,Display74& state,const char* fmt,const char* name)
 }
 
 // @func 0x0006b120
-void sub_006b120(U8* flags) { flags[2]=flags[1]=flags[0]=0; }
+void sub_006b120(U8* flags) { flags[0]=flags[1]=flags[2]=0; }
 
 // @func 0x0006b130
 bool sub_006b130(void*,I32 msg) { if (msg==4) sub_0723d40(&g_1622210); return true; }

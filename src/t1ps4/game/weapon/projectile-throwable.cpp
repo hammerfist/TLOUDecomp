@@ -108,8 +108,10 @@ static inline Unk_ProcessHandle HandleOf(const Process* p)
 // Members: the padding behind the id is not written.
 static inline void SetHandle(Unk_ProcessHandle* pOut, const Process* p)
 {
-    pOut->m_pRec = p ? p->m_pHandle : NULL;
-    pOut->m_id = p ? p->field_8c : 0;
+    Unk_ProcessHandle h;
+    h.m_pRec = p ? p->m_pHandle : NULL;
+    h.m_id = p ? p->field_8c : 0;
+    *pOut = h;
 }
 static inline Process* FromHandle(const Unk_ProcessHandle& h) { return Unk_ProcessFromHandle(h.m_pRec, h.m_id); }
 

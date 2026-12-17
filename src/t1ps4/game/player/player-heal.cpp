@@ -445,7 +445,8 @@ bool Unk_14b52e0::vf_58()
     Unk_MoveAction* pAction = sub_07f4f20(1, false);
     if (pAction == NULL)
         return false;
-    return !(pAction->m_state == kMoveActionComplete || pAction->m_state == kMoveActionFailed);
+    // Q14: the bit form of "neither failed (2) nor complete (3)"; the two compares fold to and/cmp 2.
+    return (pAction->m_state | 1) != 3;
 }
 
 // @func 0x004468f0

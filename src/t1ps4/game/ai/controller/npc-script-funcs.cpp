@@ -1585,8 +1585,7 @@ Unk_ScriptValue sub_0146190(int argc, Unk_ScriptValue* argv, const void* self)
     auto obj=args.sub_0812890(g_1520710,g_1520714);
     if (!npc) return {};
     if (obj && sub_0bebb00(obj->field_38,0xdc984a89)) {
-        field<Unk_ProcessHandleRec*>(npc,0x1090)=obj->m_pHandle;
-        field<U32>(npc,0x1098)=obj->field_8c;
+        field<Unk_ProcessHandle>(npc,0x1090)=Unk_ProcessHandle{obj->m_pHandle,obj->field_8c};
     }
     return {};
 }
@@ -1599,8 +1598,7 @@ Unk_ScriptValue sub_0146240(int argc, Unk_ScriptValue* argv, const void* self)
     auto obj=args.sub_0812890(g_1520710,g_1520714);
     if (!npc) return {};
     if (obj && sub_0bebb00(obj->field_38,0xc3792632)) {
-        field<Unk_ProcessHandleRec*>(npc,0x1070)=obj->m_pHandle;
-        field<U32>(npc,0x1078)=obj->field_8c;
+        field<Unk_ProcessHandle>(npc,0x1070)=Unk_ProcessHandle{obj->m_pHandle,obj->field_8c};
     } else {
         field<Unk_ProcessHandleRec*>(npc,0x1070)=nullptr;
         field<U32>(npc,0x1078)=0;
@@ -1618,8 +1616,7 @@ Unk_ScriptValue sub_0146320(int argc, Unk_ScriptValue* argv, const void* self)
     auto obj=args.sub_0812890(g_1520710,g_1520714);
     if (!npc) return {};
     if (obj && sub_0bebb00(obj->field_38,0xac6f8fdd)) {
-        field<Unk_ProcessHandleRec*>(npc,0x1080)=obj->m_pHandle;
-        field<U32>(npc,0x1088)=obj->field_8c;
+        field<Unk_ProcessHandle>(npc,0x1080)=Unk_ProcessHandle{obj->m_pHandle,obj->field_8c};
     }
     return {};
 }

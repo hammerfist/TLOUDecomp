@@ -317,10 +317,12 @@ void sub_023e7e0(Graph* g,const Graph* other)
 // @func 0x0023e9f0
 void sub_023e9f0(Graph* g,ptrdiff_t delta,const void* lo,const void* hi)
 {
-    if(g->m_pNodes && g->m_pNodes>=lo && g->m_pNodes<hi)
-        g->m_pNodes=(Node*)((U8*)g->m_pNodes+delta);
+    char* q=(char*)g->m_pNodes;
+    if(q<(char*)hi && q>=(char*)lo && q)
+        g->m_pNodes=(Node*)(q+delta);
     auto& ptr=secondary(g).nodes;
-    if(ptr && ptr>=lo && ptr<hi) ptr=(U64*)((U8*)ptr+delta);
+    q=(char*)ptr;
+    if(q<(char*)hi && q>=(char*)lo && q) ptr=(U64*)(q+delta);
 }
 
 

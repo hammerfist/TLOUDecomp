@@ -706,7 +706,7 @@ struct Unk_NdgiPool
     }
 
     // Lines 0x1b1 / 0x1b6 [N 'Free'], with tracking.
-    NDGI_INLINE void Free(T* pData, uint32_t size, uint64_t addr)
+    NDGI_INLINE void Free(T* pData, uint64_t size, uint64_t addr)
     {
         RECON_ASSERT(IsValid(pData), "IsValid(pData)", NDGI_DEVICE_FILE, "Free", 0x1b1);
         Lock();
@@ -1250,7 +1250,7 @@ Unk_NdgiTexture2dObj* sub_0b36100(Unk_NdgiPool<Unk_NdgiTexture2dObj>* pPool, con
 }
 
 // @func 0x00b36470
-void sub_0b36470(Unk_NdgiPool<Unk_NdgiTexture2dObj>* pPool, Unk_NdgiTexture2dObj* pData, uint32_t size,
+void sub_0b36470(Unk_NdgiPool<Unk_NdgiTexture2dObj>* pPool, Unk_NdgiTexture2dObj* pData, uint64_t size,
                  uint64_t addr)
 {
     pPool->Free(pData, size, addr);
@@ -5011,7 +5011,7 @@ void sub_0b43570(void** ppBuffer)
 // copy of the buffer object (context 0x45) named 'Unique Copy' is made over that memory, with
 // Gnm memory type 0x10 (read-only), descriptor type 1 and bit 63 set, and stored in
 // *ppUniqueCopy.
-void* sub_0b436b0(void** pAlloc, uint32_t size, void** ppUniqueCopy)
+void* sub_0b436b0(void** pAlloc, uint64_t size, void** ppUniqueCopy)
 {
     Unk_NdgiBufferObj* pBuf = (Unk_NdgiBufferObj*)*pAlloc;
     Unk_AllocContext ctx;

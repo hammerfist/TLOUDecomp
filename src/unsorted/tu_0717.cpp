@@ -40,7 +40,7 @@ void sub_06f5860(void* obj)
 }
 static NdActorViewer* viewer717()
 {
-    return (NdActorViewer*)Unk_ProcessFromHandle(g_16206a8.m_pRec,g_16206a8.m_id);
+    return (NdActorViewer*)Unk_ProcessFromHandle(g_16206a8);
 }
 
 // @func 0x006f63b0
