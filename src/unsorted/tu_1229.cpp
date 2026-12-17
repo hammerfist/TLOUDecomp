@@ -17,7 +17,11 @@ void sub_0a85ce0(ProfileQueryName* p,int id,const char* name) {
 
 // @func 0x00a85d10
 void sub_0a85d10(List* list,uint32_t capacity,Pair* storage) {
-    *list={storage,storage,storage+capacity,capacity};
+    // Q14: fields stored one by one, capacity first, in the original's store order.
+    list->capacity=capacity;
+    list->base=storage;
+    list->next=storage;
+    list->end=storage+capacity;
     memset(storage,0,capacity*sizeof(Pair));
     auto device=(Unk_GfxDevice*)sub_0b3a610();
     for (uint32_t i=0;i<list->capacity;++i) {
@@ -36,10 +40,10 @@ void sub_0a85e50(List* list) {
 // @func 0x00a85e70
 void sub_0a85e70(List* list) {
     for (uint32_t i=0;i<list->capacity;++i) {
-        Pair& p=list->base[i];
-        sub_0b2d8b0(&p.start);
-        sub_0b2d8b0(&p.end);
-        p.frame=0;
+        // The list is re-read after each call, as the original does.
+        sub_0b2d8b0(&list->base[i].start);
+        sub_0b2d8b0(&list->base[i].end);
+        list->base[i].frame=0;
     }
 }
 

@@ -175,7 +175,7 @@ struct Unk_DebugAnimChannelsLock : Unk_SpinLock
     }
 };
 
-void BuildChannelFrame(uint64_t arg);
+static void BuildChannelFrame(uint64_t arg);
 
 // @func 0x009c6b40 sym=_GLOBAL__sub_I_debug_anim_channels.cpp
 // Static initialiser: registers the BuildChannelFrame job name (record g_17163f0), then constructs

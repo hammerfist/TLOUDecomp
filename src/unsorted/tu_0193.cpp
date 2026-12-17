@@ -10,7 +10,7 @@ using namespace Unk_Ctrl;
 Locator sub_0667200(Process*,I32);
 void sub_0667880(Process*,Process*);
 float sub_0667ad0(Process*);
-U32 sub_0667b60(Process*);
+bool sub_0667b60(Process*);
 Process* sub_06682d0(void*,U32);
 U32 sub_06685a0(Process*);
 Character* sub_06691a0(Process*,I32);
@@ -94,7 +94,7 @@ void Unk_RiderCtrl::CtrlVf38()
     auto base=sub_09fad80(ac);
     if (!base) return;
     auto simple=sub_09f9d20(ac,0xb759b8a4);
-    if (U8(sub_0667b60(h)) && vf_c0()) {
+    if (sub_0667b60(h) && vf_c0()) {
         if (simple) sub_09f5120((AnimLayer*)simple,1,0,1);
     } else {
         if (!simple) {

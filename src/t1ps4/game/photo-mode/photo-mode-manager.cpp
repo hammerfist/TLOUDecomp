@@ -276,8 +276,8 @@ Unk_ScriptValue sub_02f47d0(int,Unk_ScriptValue*,const void*) {
 
 // @func 0x002f3f30
 void sub_02f3f30(void* p,float value) {
-    I32 duration=0;
     at<float>(p,0x140)=value;
+    I32 duration=0;   // Q14: declared after the store, which places its zeroing just before the call
     sub_0bca690(0xcadda697,&at<float>(p,0x140),&value,0x66,&duration,1.f);
 }
 
@@ -357,7 +357,8 @@ void sub_02f0280(void* p,void* clock,float target,float speed) {
 
 // @func 0x002f07e0
 void sub_02f07e0(void* p,U8 enabled,bool primary) {
-    memset((U8*)p+(primary?0x7c:0x85),enabled,9);
+    if (primary) memset((U8*)p+0x7c,enabled,9);
+    else memset((U8*)p+0x85,enabled,9);
 }
 
 // @func 0x002f0810
@@ -413,7 +414,10 @@ bool sub_02f0b40(void* p) { return !at<U8>(p,0x1f8); }
 
 // @func 0x002f0b50
 void sub_02f0b50(void* p,U32 mode,bool enabled,bool primary) {
-    if (mode<9) at<U8>(p,(primary?0x7c:0x85)+mode)=enabled;
+    if (mode<9) {
+        if (primary) ((U8*)p+0x7c)[mode]=enabled;
+        else ((U8*)p+0x85)[mode]=enabled;
+    }
 }
 
 // @func 0x002f0b70

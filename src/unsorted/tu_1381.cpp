@@ -34,8 +34,8 @@ static Unk_StringIdHashFn g_153bb28 = sub_0be8620;
 
 // 0x1a89610 / 0x1a89620 (.bss).  g_1a89610 is written with seq_cst exchanges (an
 // atomic pointer); both are cleared by the static initialiser.  Role UNRESOLVED.
-void    *g_1a89610;
-uint64_t g_1a89620;
+static void    *g_1a89610;
+static uint64_t g_1a89620;
 
 // @func 0x00be83d0 sym=_ZL11sub_0be83d0PcmPKcz
 
@@ -202,11 +202,11 @@ uint32_t sub_0be8750(uint32_t seed, int value, bool flag)
 }
 
 // @func 0x00be8910
-// Identity on a 32-bit value (12 callers).  UNRESOLVED: types; a caller passes a
-// 64-bit register and uses the 32-bit result.
-uint32_t sub_0be8910(uint32_t v)
+// Narrows the 64-bit menu data to a 32-bit value (12 callers): callers pass the whole
+// 64-bit field [V 0x76a387] and use the 32-bit result.
+uint32_t sub_0be8910(uint64_t v)
 {
-    return v;
+    return (uint32_t)v;
 }
 
 // @func 0x00be8920

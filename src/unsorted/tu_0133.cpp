@@ -20,7 +20,8 @@ static __m128 cross(__m128 a,__m128 b) {
 }
 class BehaviorSolveTrafficJam::Idle : public Unk_BehaviorFsmState {
     public:
-        using Unk_BehaviorFsmState::Unk_BehaviorFsmState;
+        // Descriptor stored after the vptr [V 0x10f9c8].
+        explicit Idle(const Unk_FsmStateDesc* d) { m_pDesc=d; }
         ~Idle() override;
         static Unk_BehaviorFsmState* StateFactory(const Unk_FsmStateDesc*,void*);
         void OnEnter() override;
@@ -30,7 +31,8 @@ class BehaviorSolveTrafficJam::Idle : public Unk_BehaviorFsmState {
     };
 class BehaviorSolveTrafficJam::FindAvoidDirection : public Unk_BehaviorFsmState {
     public:
-        using Unk_BehaviorFsmState::Unk_BehaviorFsmState;
+        // Descriptor stored after the vptr [V 0x10f9c8].
+        explicit FindAvoidDirection(const Unk_FsmStateDesc* d) { m_pDesc=d; }
         ~FindAvoidDirection() override;
         static Unk_BehaviorFsmState* StateFactory(const Unk_FsmStateDesc*,void*);
         void OnEnter() override;
@@ -40,7 +42,8 @@ class BehaviorSolveTrafficJam::FindAvoidDirection : public Unk_BehaviorFsmState 
     };
 class BehaviorSolveTrafficJam::Move : public Unk_BehaviorFsmState {
     public:
-        using Unk_BehaviorFsmState::Unk_BehaviorFsmState;
+        // Descriptor stored after the vptr [V 0x10f9c8].
+        explicit Move(const Unk_FsmStateDesc* d) { m_pDesc=d; }
         ~Move() override;
         static Unk_BehaviorFsmState* StateFactory(const Unk_FsmStateDesc*,void*);
         void OnEnter() override;
@@ -148,7 +151,7 @@ void BehaviorSolveTrafficJam::Idle::OnEnter() {
     auto b=(BehaviorSolveTrafficJam*)m_pSelf;
     b->flags|=1;
     b->started=now().m_value;
-    auto n=b->m_pNpc;
+    auto n=((BehaviorSolveTrafficJam*)m_pSelf)->m_pNpc;   // [V] m_pSelf reloaded (0x10faf6)
     sub_0869fc0((Character*)n,-1);
     sub_0229e70(knowledge(n),2,now());
 }

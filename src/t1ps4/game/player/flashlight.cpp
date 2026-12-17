@@ -70,6 +70,9 @@ public:
         field_130 = 1.0f;
         m_hOwner.m_pRec = NULL;
         m_hOwner.m_id = 0;
+        // Q14: the particle reference is reset again here so that its stores follow the handle,
+        // in member order as in the original (the member constructor's stores become dead).
+        field_168 = Unk_ParticleRef();
         field_19c = 0;
     }
     virtual ~Flashlight();

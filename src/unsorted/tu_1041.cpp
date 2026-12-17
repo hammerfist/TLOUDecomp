@@ -163,7 +163,12 @@ int32_t Unk_9a7fb0::sub_09a82f0()
         sub_098ee60(field_28.data);
     if (field_38.data != NULL)
         sub_098ee60(field_38.data);
-    __builtin_memset(&field_28, 0, 2 * sizeof(Unk_9a7fb0Buffer));
+    field_28.capacity = 0;
+    field_28.size = 0;
+    field_28.data = NULL;
+    field_38.capacity = 0;
+    field_38.size = 0;
+    field_38.data = NULL;
     sub_0c83620(&m_sock.data, 2);
     sub_0c83e40(&m_sock.data);
     return 0;

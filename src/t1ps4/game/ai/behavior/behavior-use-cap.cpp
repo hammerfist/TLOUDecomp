@@ -46,7 +46,7 @@ struct Unk_1578028
     I32 field_00;
     Unk_1578028() : field_00(0) {}
 };
-Unk_1578028 g_1578028;
+static Unk_1578028 g_1578028;
 
 extern Unk_TypeRecord   g_1578030;   // BehaviorUseCap type record
 extern Unk_FsmStateDesc g_15780c0;   // "WaitingForNotBusy"
@@ -651,7 +651,10 @@ static void RegisterTypes()
     sub_00e9700(&g_1578138, BehaviorUseCap::Exit::StateFactory, "Exit", 3);
 }
 
+// Q14: internal linkage, so the constructor is inlined into the static initialiser.
+namespace {
 // @func 0x00129470 sym=_GLOBAL__sub_I_behavior_use_cap.cpp
 // Static initialiser: g_1578028, the BehaviorUseCap type record (parent "BehaviorFsm") and the
 // six state records (priority 3).
-static struct Unk_Init155 { Unk_Init155() { RegisterTypes(); } } s_init155;
+struct Unk_Init155 { Unk_Init155() { RegisterTypes(); } } s_init155;
+}  // namespace

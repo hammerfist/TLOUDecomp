@@ -166,7 +166,7 @@ ProcessWeaponFlashlight::~ProcessWeaponFlashlight() {}
 // @func 0x00699630
 I32 ProcessWeaponFlashlight::vf_6b8() { return 0; }
 // @func 0x00699640
-U32 ProcessWeaponFlashlight::vf_708() { return 0; }
+bool ProcessWeaponFlashlight::vf_708() { return false; }
 
 struct Unk_14cf2c0 : Unk_AnimLayerLocatorVisitor {
     U32 field_08;

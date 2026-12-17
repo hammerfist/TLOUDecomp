@@ -674,7 +674,7 @@ struct Unk_ScriptUpdateJobArgs
     bool                 m_sleep;     // sleep 1 ms while the loader thread is busy
 };
 
-void GenerateLoadsJob(uint64_t arg);          // 0x0bc1680
+static void GenerateLoadsJob(uint64_t arg);          // 0x0bc1680
 void ScriptManagerUpdateJob(uint64_t arg);    // 0x0bc1b60
 
 // One synchronous pass of the loader: both jobs run to completion with temp

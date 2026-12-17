@@ -201,9 +201,9 @@ U8 Unk_FactionTable::sub_07ce710(StringId32 id) const
 }
 
 // @func 0x007ce750
-bool Unk_FactionTable::sub_07ce750(U8 i) const
+bool Unk_FactionTable::sub_07ce750(Unk_FactionArg i) const
 {
-    return i < m_count;
+    return i.m_index < m_count;
 }
 
 // @func 0x007ce760

@@ -177,17 +177,13 @@ static void* NdCutsceneLoader_Factory(void* a, void* b)
 // @func 0x00959d90
 Process* sub_0959d90(Process* p)
 {
-    if (p == NULL)
-        return NULL;
-    return Unk_TypeRecordIsA(p->field_38, &g_16e2bc0) ? p : NULL;
+    return p && Unk_TypeRecordIsA(p->field_38, &g_16e2bc0) ? p : NULL;
 }
 
 // @func 0x00959dd0
 const Process* sub_0959dd0(const Process* p)
 {
-    if (p == NULL)
-        return NULL;
-    return Unk_TypeRecordIsA(p->field_38, &g_16e2bc0) ? p : NULL;
+    return p && Unk_TypeRecordIsA(p->field_38, &g_16e2bc0) ? p : NULL;
 }
 
 // @func 0x00959e10

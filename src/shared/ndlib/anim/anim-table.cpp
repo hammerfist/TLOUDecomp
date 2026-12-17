@@ -118,7 +118,10 @@ static void sub_09d7280(uint32_t skelId, uint32_t arg, Unk_RetargetEntry* pEntry
         return;
     if (pList->m_count > 15)
         return;
-    pList->m_ids[pList->m_count++] = pEntry->m_srcId;
+    // The count is stored before the source id is read [V 0x9d72a8].
+    int32_t index = pList->m_count;
+    pList->m_count = index + 1;
+    pList->m_ids[index] = pEntry->m_srcId;
 }
 
 // @func 0x009d7100

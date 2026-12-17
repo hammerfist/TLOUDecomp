@@ -6,7 +6,7 @@
 // Checkpoint snapshots. Offsets and widths follow each save/restore pair.
 static const char file631[]="c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/tasks/task-manager.cpp";
 static volatile I64 g_1600bd0;
-float g_1600b78;
+static float g_1600b78;
 void* g_1600e10;
 
 

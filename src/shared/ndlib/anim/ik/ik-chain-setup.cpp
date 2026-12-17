@@ -23,7 +23,8 @@ ND_TU_STATIC_HELPERS(sub_0a1a930, sub_0a1a9f0)
 
 struct IkChainSetupData
 {
-    enum { kMaxJointIndices = 15 };   // [V: assert compares numJoints < 16]
+    // [V: the assert compares a signed count unsigned (jb 16), so the constant is unsigned]
+    static const uint32_t kMaxJointIndices = 15;
 };
 
 // Skeleton (other TU): joint lookup by name, hierarchy at +0x28.
@@ -90,7 +91,7 @@ bool Unk_IkChainSetup::Init(uint32_t endJoint, Unk_Skeleton* pSkel)
     if (end < 0)
         return false;
     int32_t joint = end;
-    uint32_t numJoints = 0;
+    int32_t numJoints = 0;
     int32_t parent = joint;
     do {
         parent = sub_09f6e20(pSkel->Hierarchy(), parent);

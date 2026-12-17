@@ -179,9 +179,12 @@ void Unk_NetFireAnimation::PlayFire(StringId32 anim)
 I32 Unk_NetFireAnimation::FindFreeLayer()
 {
     void* pAc = sub_07dcc00(m_pOwner);
-    for (I32 i = 0; i < kNumFireLayers; i++)
-        if (!sub_09fa100(pAc, m_layerIds[i]))
+    for (I32 i = 0; i < kNumFireLayers; i++) {
+        // Q14: the in-use test kept as a bool, which gives the original's sete for layer 1.
+        bool used = sub_09fa100(pAc, m_layerIds[i]) != NULL;
+        if (!used)
             return i;
+    }
     return -1;
 }
 

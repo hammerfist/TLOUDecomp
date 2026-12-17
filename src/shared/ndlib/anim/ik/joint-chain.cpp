@@ -225,9 +225,16 @@ void sub_0a16680()
 
 // @func 0x00a16690
 // Inlined into every derived constructor; this out-of-line copy has no caller.
+// Q14: assigning the owner id and handle in the body (in this order) reproduces the store order
+// of the inlined copies (0xa19b50); a full initialiser list stores them in member order.
 Unk_JointChainBase::Unk_JointChainBase()
-    : m_08(NULL), m_10(0), m_type(0), m_numJoints(0), m_20(NULL), m_jointData(NULL), m_30(NULL)
+    : m_type(0), m_numJoints(0)
 {
+    m_10 = 0;
+    m_08 = NULL;
+    m_20 = NULL;
+    m_jointData = NULL;
+    m_30 = NULL;
 }
 
 // @func 0x00a166d0 sym=_ZN18Unk_JointChainBaseD2Ev
@@ -342,11 +349,21 @@ void sub_0a169a0(Unk_JointChainBase* pChain, uint32_t limitsName)
     sub_0a16ed0(pChain, true);
 }
 
+// INFERRED helper (inlined in the image): the owner process of the chain.
+// Q14: the id is read only after the record test (0xa16d6f), as from the handle in memory.
+static inline Process* JointChain_Owner(const Unk_JointChainBase* pChain)
+{
+    Unk_ProcessHandleRec* pRec = pChain->m_08;
+    if (!pRec)
+        return NULL;
+    return Unk_ProcessFromHandle(pRec, pChain->m_10);
+}
+
 // @func 0x00a16d50
 // Bind-pose (skeleton default) locator of chain joint `joint`.
 Locator sub_0a16d50(Unk_JointChainBase* pChain, int joint)
 {
-    Process* pObj = Unk_ProcessFromHandle(pChain->m_08, pChain->m_10);
+    Process* pObj = JointChain_Owner(pChain);
     Unk_AnimData* pAnim = (Unk_AnimData*)sub_07dea90(pObj);
     const Unk_JointParams* pBind = sub_09bb0b0((const Unk_RsxSkel*)pAnim->m_20);
     const Unk_JointParams& j = pBind[pChain->m_20[joint]];
@@ -357,7 +374,7 @@ Locator sub_0a16d50(Unk_JointChainBase* pChain, int joint)
 // Name id of the skeleton joint of chain joint `joint`.
 uint32_t sub_0a16e20(Unk_JointChainBase* pChain, int joint)
 {
-    Process* pObj = Unk_ProcessFromHandle(pChain->m_08, pChain->m_10);
+    Process* pObj = JointChain_Owner(pChain);
     Unk_AnimData* pAnim = (Unk_AnimData*)sub_07dea90(pObj);
     return ((const Unk_JointIdEntry*)pAnim->m_58)[pChain->m_20[joint]].m_id;
 }
@@ -394,7 +411,7 @@ void* sub_0a170e0(Unk_JointChainBase* pChain)
 // Owner process (handle m_08 / id m_10), with the process access hooks.
 Process* sub_0a17130(Unk_JointChainBase* pChain)
 {
-    return Unk_ProcessFromHandle(pChain->m_08, pChain->m_10);
+    return JointChain_Owner(pChain);
 }
 
 // @func 0x00a171b0
@@ -477,7 +494,7 @@ Locator sub_0a174b0(Unk_JointChainBase* pChain, int joint)
 {
     pChain->vf_40(joint);
     Locator locWs = pChain->m_jointData->m_jointLocWs[joint];
-    Process* pObj = Unk_ProcessFromHandle(pChain->m_08, pChain->m_10);
+    Process* pObj = JointChain_Owner(pChain);
     Locator objWs = static_cast<NdLocatableObject*>(pObj)->m_boundFrame.GetLocatorWs();
     __m128 q = objWs.m_rot.m;
     __m128 pos = UnkQ_InvRotate(q, _mm_sub_ps(locWs.m_pos.m, objWs.m_pos.m));
@@ -622,7 +639,7 @@ void sub_0a17c00(Unk_JointChainBase* pChain, Unk_AnimJointXform* pXforms, int fi
 // the uniform scale is joint 0's x scale; every joint valid.
 void sub_0a17d80(Unk_JointChain* pChain)
 {
-    Process* pObj = Unk_ProcessFromHandle(pChain->m_08, pChain->m_10);
+    Process* pObj = JointChain_Owner(pChain);
     Unk_AnimData* pAnim = (Unk_AnimData*)sub_07dea90(pObj);
     Unk_JointChainData* pData = new Unk_JointChainData;
     pChain->m_jointData = pData;
@@ -669,7 +686,7 @@ void sub_0a17d80(Unk_JointChain* pChain)
 // 1 to sub_09f7310.  Then frees the joint data (slot 5).
 void sub_0a180d0(Unk_JointChain* pChain, bool setRoot)
 {
-    Process* pObj = Unk_ProcessFromHandle(pChain->m_08, pChain->m_10);
+    Process* pObj = JointChain_Owner(pChain);
     Unk_AnimData* pAnim = (Unk_AnimData*)sub_07dea90(pObj);
     for (uint32_t i = 1; i < (uint32_t)pChain->m_numJoints; i++) {
         if (pChain->m_jointData->m_jointValid[i]) {
@@ -692,7 +709,7 @@ void sub_0a180d0(Unk_JointChain* pChain, bool setRoot)
 // sub_0a180d0 with the cache transforms blended towards the chain by `t`.
 void sub_0a182a0(Unk_JointChain* pChain, bool setRoot, float t)
 {
-    Process* pObj = Unk_ProcessFromHandle(pChain->m_08, pChain->m_10);
+    Process* pObj = JointChain_Owner(pChain);
     Unk_AnimData* pAnim = (Unk_AnimData*)sub_07dea90(pObj);
     __m128 tv = _mm_set1_ps(t);
     for (uint32_t i = 1; i < (uint32_t)pChain->m_numJoints; i++) {
@@ -939,7 +956,7 @@ Locator sub_0a196a0(Unk_JointChainBase* pChain, int joint)
 // 4x4 matrix of chain joint `joint` from the owner's joint cache.
 void sub_0a19730(Unk_JointChainBase* pChain, int joint, Unk_Mat44* pOut)
 {
-    Process* pObj = Unk_ProcessFromHandle(pChain->m_08, pChain->m_10);
+    Process* pObj = JointChain_Owner(pChain);
     Unk_AnimData* pAnim = (Unk_AnimData*)sub_07dcab0(static_cast<NdGameObject*>(pObj));
     sub_09f6e60(&pAnim->m_28, pOut, pChain->m_20[joint]);
 }
@@ -1137,10 +1154,12 @@ void sub_0a1a000(Unk_JointChain* pChain)
 // ---- Unk_JointChain_14eb760 (vtable 0x14eb760) ----
 
 // @func 0x00a1a010
+// Q14: the members are assigned after the type, as the stores at 0xa1a044 order them.
 Unk_JointChain_14eb760::Unk_JointChain_14eb760()
-    : m_parents(NULL), m_valid(NULL)
 {
     m_type = 1;
+    m_parents = NULL;
+    m_valid = NULL;
 }
 
 // @func 0x00a1a050 sym=_ZN22Unk_JointChain_14eb760D2Ev

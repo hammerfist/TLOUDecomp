@@ -1069,16 +1069,13 @@ Process* sub_00f8610(Character* n,U32 id)
         if(auto record=propRecord115(n))
             sub_01bdff0((Unk_1495080*)control,record,0x7fffffff,false);
         else{
-            Unk_WeaponSpawnData spawn={};
-            at<float>(&spawn,0x1c)=at<float>(&spawn,0x3c)=1;
+            Unk_WeaponSpawnData spawn;
             spawn.m_40=at<U64>(n,0x78);
             spawn.m_48=at<U32>(n,0x8c);
             spawn.m_58=0x61a48e01;
             spawn.m_5c=0x19d64d2a;
-            spawn.m_65=spawn.m_a2=0xff;
             spawn.m_78=id;
             spawn.m_7c=0x7fffffff;
-            spawn.m_a4[0]=spawn.m_a4[1]=-1;
             result=sub_06be8f0(&spawn);
             if(result)giveProp115(control,result,4);
         }

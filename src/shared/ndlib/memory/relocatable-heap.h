@@ -43,8 +43,10 @@ public:
 template <typename T>
 static inline void Unk_RelocatePointer(T*& p, int64_t delta, uintptr_t lo, uintptr_t hi)
 {
-    if ((uintptr_t)p < hi && (uintptr_t)p >= lo && p != NULL)
-        p = (T*)((uintptr_t)p + delta);
+    // Q14: compared as char* rather than uintptr_t; same result, original test order [V 0x989df0].
+    char* q = (char*)p;
+    if (q < (char*)hi && q >= (char*)lo && q)
+        p = (T*)(q + delta);
 }
 
 // 0x28 bytes (sizeof from 'maxNumItems * sizeof(RelocatableHeapRecord)' = count * 0x28).

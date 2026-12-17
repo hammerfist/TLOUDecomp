@@ -513,8 +513,9 @@ void* sub_04dcd10(void* self) { return at(self, 0x128); }
 void sub_04dcd20(void* self)
 {
     Character* player = field<Character*>(self, 0x118);
+    void* controller = at(self, 0x180);   // Q14: address taken before the calls, as in the original
     Vec normal = sub_07f9960(at(player, 0x1e30));
-    sub_04e0ab0(at(self, 0x180), player, &normal, GetProcessDeltaTime());
+    sub_04e0ab0(controller, player, &normal, GetProcessDeltaTime());
 }
 
 // @func 0x004dcd70

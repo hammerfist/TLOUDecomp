@@ -1,5 +1,5 @@
 // shared/src/gamelib/gameplay/nav/nav-map.cpp (TU 887, 0x886b80..0x88780f, 17 functions).
-// Reconstruction by o55-nav-2.  Path from the assert strings.
+// Path from the assert strings.
 //
 // NavMap: a 169 x 169 local grid (local space = (world - m_origin) * m_invCellSize, the
 // grid itself is built by nav-map-core.cpp, TU 909) that is filled and path-searched on a

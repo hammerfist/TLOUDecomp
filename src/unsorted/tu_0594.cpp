@@ -324,7 +324,7 @@ int sub_05f74a0(Process* p, Spawn* spawn)
     at<Joint*>(p, 0x178) = nullptr;
     auto& h = at<Handle>(p, 0x138);
     __builtin_memcpy(&h, at<void*>(spawn, 0x28), 0x29);
-    Process* owner = Unk_ProcessFromHandle(h.m_pRec, h.m_id);
+    Process* owner = Unk_ProcessFromHandle(h);
     void*& physics = at<void*>(owner, 0x210);
     void** bodies = at<void**>(physics, 0x78);
     void* skel = bodies && at<int>(physics, 0x2c) ? bodies[0] : nullptr;
@@ -377,7 +377,7 @@ void sub_05f7c00(Process* p)
 {
     for (uint32_t i = 0; i < g_15f8eb8; ++i) {
         Handle& h = g_15f8ec0[i];
-        if (Unk_ProcessFromHandle(h.m_pRec, h.m_id) == p) {
+        if (Unk_ProcessFromHandle(h) == p) {
             Handle& last = g_15f8ec0[--g_15f8eb8];
             h.m_id = last.m_id;
             h.m_pRec = last.m_pRec;
@@ -471,7 +471,7 @@ static inline void* skeleton594(void* physics)
 static inline Process* resolve594(void* p, int off)
 {
     auto& h = at<Handle>(p, off);
-    return Unk_ProcessFromHandle(h.m_pRec, h.m_id);
+    return Unk_ProcessFromHandle(h);
 }
 // Q14: resolve594 through the handle overload; the call sites that use it read the handle as one value.
 static inline Process* resolve594H(void* p, int off) { return Unk_ProcessFromHandle(at<Handle>(p, off)); }
@@ -902,7 +902,7 @@ void sub_05f7d80()
     sub_08e3df0();
     for (U32 i = 0; i < g_15f8eb8; ++i) {
         Handle& h = g_15f8ec0[i];
-        if (Process* child = Unk_ProcessFromHandle(h.m_pRec, h.m_id))
+        if (Process* child = Unk_ProcessFromHandle(h))
             sub_05f6500(child, true);
     }
     sub_08e40f0();

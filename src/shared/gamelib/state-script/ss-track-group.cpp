@@ -241,14 +241,15 @@ void sub_0772e80(const Unk_SsTrackGroupDef* p, int indent)
 {
     Unk_MsgOutput* out = sub_0c845c0(0x11);
     ((Unk_MsgIndentFn)out->vtbl->slot_38)(out, indent);
+    int inner = indent + 2;   // Q14: computed once, before the second output call [V 0x772eaf]
     out = sub_0c845c0(0x11);
-    ((Unk_MsgIndentFn)out->vtbl->slot_38)(out, indent + 2);
+    ((Unk_MsgIndentFn)out->vtbl->slot_38)(out, inner);
     out = sub_0c845c0(0x11);
-    ((Unk_MsgIndentFn)out->vtbl->slot_38)(out, indent + 2);
+    ((Unk_MsgIndentFn)out->vtbl->slot_38)(out, inner);
     for (U32 i = 0; i < (U32)(I32)p->m_numTracks; ++i)
         sub_076f8e0(&p->m_tracks[i], indent + 4);
     out = sub_0c845c0(0x11);
-    ((Unk_MsgIndentFn)out->vtbl->slot_38)(out, indent + 2);
+    ((Unk_MsgIndentFn)out->vtbl->slot_38)(out, inner);
     out = sub_0c845c0(0x11);
     ((Unk_MsgIndentFn)out->vtbl->slot_38)(out, indent);
 }
@@ -617,7 +618,7 @@ void sub_0773f30(Unk_SsGroupInstance* p, const StateScript* pNewScript, U32 modu
 StringId32 sub_07740d0(Unk_SsGroupInstance* p)
 {
     const StateScript* s = (const StateScript*)Unk_ScriptPointerGet(&p->m_script);
-    return s != NULL ? s->m_nameId : 0;
+    return s != NULL ? sub_076f610(s) : 0;   // accessor call, not inlined [V 0x774110]
 }
 
 // @func 0x00774120
@@ -746,7 +747,7 @@ const char* sub_07746f0(const Unk_SsGroupInstance* p)
     if (r == NULL) {
         SsInstance* inst = sub_0774510(p);
         if (inst != NULL)
-            return inst->field_70;
+            return sub_07643c0(inst);   // accessor call, not inlined [V 0x774713]
         r = NULL;
     }
     return r;
@@ -817,16 +818,7 @@ const Unk_SsHandlerDef* sub_07749a0(Unk_SsGroupInstance* p)
     const StateScript* s = (const StateScript*)Unk_ScriptPointerGet(&p->m_script);
     if (s == NULL || p->m_pDef == NULL)
         return NULL;
-    for (U32 i = 0; i < (U32)(I32)s->m_stateCount; ++i) {
-        const Unk_SsStateDef& state = s->m_states[(I32)i];
-        for (U32 j = 0; j < (U32)state.m_numHandlers; ++j) {
-            const Unk_SsTrackGroupDef* def = (const Unk_SsTrackGroupDef*)state.m_handlers[(I32)j].m_trackGroup;
-            sub_0772db0(def);
-            if (def == p->m_pDef)
-                return &state.m_handlers[(I32)j];
-        }
-    }
-    return NULL;
+    return sub_076f690(s, p->m_pDef);   // tail call, not inlined [V 0x7749eb]
 }
 
 // @func 0x00774a00
@@ -947,7 +939,11 @@ void sub_0774e30(const Unk_SsTrackGroupDef* pDef, const Unk_Event* pEvent, Proce
                  Unk_ScriptPointer script)
 {
     Unk_SsTrackGroupInit init;
-    init.m_script = script;
+    // Q14: member-wise copy in this order; the original moves the four fields one by one [V 0x774e3c].
+    init.m_script.m_ptr = script.m_ptr;
+    init.m_script.m_id = script.m_id;
+    init.m_script.m_pInfo = script.m_pInfo;
+    init.m_script.m_loadCount = script.m_loadCount;
     init.m_pDef = pDef;
     init.m_pEvent = pEvent;
     Unk_SpawnInfo_14ed1f0 info(kTypeSsTrackGroupProcess, pParent, NULL, &init);

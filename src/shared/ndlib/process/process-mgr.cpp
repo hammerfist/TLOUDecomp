@@ -150,7 +150,9 @@ static inline void Unk_ProcessMgrUnlock(Unk_ProcessMgr* mgr)
 // Globals defined by this TU.
 // ---------------------------------------------------------------------------
 Unk_ProcessMgr g_1769bb0;                       // g_processMgr [N]
+namespace {   // internal: every reference in the image comes from this TU
 extern Unk_ProcessMgrInitParams g_176fe60;      // defined (and constructed) at the end of the TU
+}
 
 // @func 0x00a77f60 sym=_ZN24Unk_ProcessMgrInitParamsC2Ev
 // INFERRED: constructor of the settings block (also inlined for g_176fe60).
@@ -989,7 +991,9 @@ struct Unk_EventQueueInit
 static Unk_EventQueueInit s_scriptQueueInit(&g_176fdb0, "script", 0x3f);
 static Unk_EventQueueInit s_bucketQueueInit(&g_176fe00, "bucket", 0x40);
 
+namespace {
 Unk_ProcessMgrInitParams g_176fe60;             // settings copied by Init
+}
 
 // Job-name registration for ProcessAsyncScriptExecuteUpdateJob.  INFERRED stand-in.
 Unk_JobNameRecord g_1771508;

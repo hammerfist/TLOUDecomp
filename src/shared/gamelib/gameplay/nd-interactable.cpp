@@ -72,7 +72,7 @@ struct Unk_InteractLock
 };
 
 InteractableActiveSet g_1644540;
-Unk_InteractLock      g_1644940;
+static Unk_InteractLock      g_1644940;
 Unk_InteractSettings  g_1644ad0;
 extern const char* const g_14dc490[3];   // availability names, index avail + 1 [V]
 

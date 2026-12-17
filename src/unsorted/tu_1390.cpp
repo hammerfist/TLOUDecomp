@@ -55,15 +55,13 @@ void sub_0bef090(Unk_LevelSet *set, void *level, bool primary)
         if (set->primary != level)
             set->primary = level;
     } else {
-        uint32_t i = 0;
-        for (; i < set->count; ++i) {
+        for (uint32_t i = 0; i < set->count; ++i) {
             if (set->levels[i] == level)
                 return;
         }
-        set->count = i + 1;
-        set->levels[i] = level;
+        set->levels[set->count++] = level;
     }
-    set->dirty = 1;
+    set->dirty = true;
 }
 
 // @func 0x00bef0f0
@@ -72,7 +70,7 @@ void sub_0bef090(Unk_LevelSet *set, void *level, bool primary)
 bool sub_0bef0f0(Unk_LevelSet *set)
 {
     bool changed = set->dirty;
-    set->dirty = 0;
+    set->dirty = false;
     if (set->primary != NULL && !sub_079bb70(set->primary)) {
         changed = true;
         set->primary = NULL;
@@ -165,9 +163,9 @@ void sub_0bef3d0(Unk_LevelSet *set, void (*fn)(void *, Unk_MaterialTableEntry *,
         for (uint32_t j = 0; j < ((Unk_Level1390 *)level)->materials->count; ++j)
             fn(level, EntryAt(((Unk_Level1390 *)level)->materials, j), ctx);
     }
-    void *level = set->primary;
-    if (level != NULL) {
-        for (uint32_t j = 0; j < ((Unk_Level1390 *)level)->materials->count; ++j)
-            fn(level, EntryAt(((Unk_Level1390 *)level)->materials, j), ctx);
+    // set->primary is re-read on every iteration (0xbef494).
+    if (set->primary != NULL) {
+        for (uint32_t j = 0; j < ((Unk_Level1390 *)set->primary)->materials->count; ++j)
+            fn(set->primary, EntryAt(((Unk_Level1390 *)set->primary)->materials, j), ctx);
     }
 }

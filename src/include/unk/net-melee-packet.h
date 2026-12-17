@@ -26,20 +26,23 @@ struct Unk_MeleePacket {
     U32 owner;
     template<class T> T& at(size_t n) { return *(T*)((U8*)this+n); }
     void init(void** vt, U8 kind, bool flags) {
-        table = vt+2;
-        type = kind;
+        // Q14: store order of the image (0x41a4c0): delivery, type, refs, flags, owned, then the vptr.
         delivery = 0;
+        type = kind;
         refs = 1;
-        flagB = flagC = flags;
+        flagB = flags;
+        flagC = flags;
         owned = 0;
+        table = vt+2;
     }
     void setSource(Process* p) {
-        bool player = *(U32*)((U8*)p+0x30)==0xa5a63e9b;
-        at<bool>(0x14) = player;
-        if (player) {
+        // Q14: one constant store of +0x14 per branch, as in the image (0x41a550, 0x41a568).
+        if (*(U32*)((U8*)p+0x30)==0xa5a63e9b) {
+            at<bool>(0x14) = true;
             if (auto* t = sub_03f4800(g_15d5d40,p))
                 at<U32>(0x18) = t->vf_00();
         } else {
+            at<bool>(0x14) = false;
             at<U32>(0x18) = *(U32*)((U8*)p+0xa8);
         }
     }
@@ -56,7 +59,8 @@ inline Unk_MeleePacket* Unk_NewMeleePacket(U32 size, U32 align=8)
 {
     Unk_AllocContext context = {0x14};
     PushAllocator(&context,"",0,"");
-    return (Unk_MeleePacket*)sub_0c81270(size,&context,align);
+    Unk_AllocContext allocContext = {0x14};   // a second context object for the allocation [V 0x41a772]
+    return (Unk_MeleePacket*)sub_0c81270(size,&allocContext,align);
 }
 inline void Unk_ReleaseMeleePacket(Unk_MeleePacket* p, bool pop=true)
 {
@@ -96,7 +100,7 @@ inline void Unk_ReadActionPair(Unk_BitStream* bs, U32* data)
 }
 inline bool Unk_IsNetPlayerBase(Process* actor)
 {
-    U32 bit = *(U32*)(g_15dfea8+0x14);
+    U64 bit = *(U32*)(g_15dfea8+0x14);   // used as a 64-bit index (shr rdx,3 at 0x41bbae) [V]
     U8* type = *(U8**)((U8*)actor+0x38);
     return (((U64*)(type+0x20))[bit >> 6] >> (bit & 63)) & 1;
 }

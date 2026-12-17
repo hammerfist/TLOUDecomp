@@ -86,7 +86,9 @@ void BehaviorTurnToFace::vf_60(Unk_Npc* n)
         if (auto c=slot<void*>(at<void*>(n,0x610),0x40)) slot<void>(c,0x110);
     bool active=sub_086b7d0((Unk_NavCharacter*)n);
     bool blocked=slot<bool>(n,0x9b0,0);
-    if (sub_086b8b0((Character*)n).m_value>300 || !(active || blocked))
+    // Q14: the condition is held in a bool before the branch, as in the image.
+    bool done=sub_086b8b0((Character*)n).m_value>300 || !(active || blocked);
+    if (done)
         sub_010dae0();
 }
 

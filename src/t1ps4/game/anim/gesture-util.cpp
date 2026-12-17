@@ -214,13 +214,12 @@ const Unk_GestureDef* sub_027ec80(U32 gestureId)
 // 0x63d128db); an empty track when cur has no id.
 Unk_GestureAnimTrack sub_027ecc0(const Unk_AnimTrack& cur, void* pAnimControl)
 {
-    if (cur.a != 0) {
-        Unk_GestureAnimTrack t;
-        t.m_track = sub_09f9790(pAnimControl, cur);
-        t.m_20 = t.m_track.d != 0x63d128db ? t.m_track.d : 0;
-        return t;
-    }
-    return Unk_GestureAnimTrack();
+    if (cur.a == 0)   // Q14: early return gives the original's in-place empty result
+        return Unk_GestureAnimTrack();
+    Unk_GestureAnimTrack t;
+    t.m_track = sub_09f9790(pAnimControl, cur);
+    t.m_20 = t.m_track.d != 0x63d128db ? t.m_track.d : 0;
+    return t;
 }
 
 // @func 0x0027eda0

@@ -18,7 +18,7 @@
 // @func 0x00a5a830 sym=_ZL11sub_0a5a830PKcibS0_z
 ND_TU_STATIC_HELPERS(sub_0a5a770, sub_0a5a830)
 
-int32_t g_1525bd8 = -1;   // .data: mouse handle (or the last error code), < 0 = not open
+static int32_t g_1525bd8 = -1;   // .data: mouse handle (or the last error code), < 0 = not open
 
 // @func 0x00a5a950
 // Opens the mouse of the initial user; on success sets state->m_open = 1.

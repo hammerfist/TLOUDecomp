@@ -6660,7 +6660,7 @@ bool   sub_0afcdb0(Unk_FgInstance* pInst, uint32_t row, const Unk_Vec4f* pValue)
 void   sub_0afcee0(Unk_FgInstance* pInst, Unk_FgMeshInstData* pDst);                 // per-frame snapshot
 void   sub_0afd010(Unk_FgInstance* pInst, const Unk_FgMeshInstData* pData);          // apply to the mesh
 // Callees of fg-instance.cpp in other TUs (prototypes from `abi` and the call sites).
-void*  sub_0afae20(void* pMeshData, const char* prototypeName);   // TU 1292: prototype lookup ("Prototype '%s' does not exist")
+Unk_GeoDescGeom* sub_0afae20(void* pMeshData, const char* prototypeName);   // TU 1292: prototype lookup ("Prototype '%s' does not exist"); returns sub_0b60b90's entry (tail call [V 0xafae3c])
 float  sub_09f6b30(void* pAnim, int32_t index);                   // TU 1113 [V abi: rdi deref, esi, xmm0 return]
 void   sub_0b720a0(Unk_NgenMeshArrays* p, uint32_t count, const float* pWeights, void* pParams90,
                    bool flag);                                    // mesh.cpp (not reconstructed)
@@ -7719,7 +7719,7 @@ class Unk_HudIdElement : public Unk_NdHudElement
 public:
     uint32_t m_40;                     // +0x40 id (the base ends at +0x40)
     uint8_t pad_44[0x48];
-    float    m_8c;                     // +0x8c
+    float    m_8c;                     // +0x8c [V 0x612cc9]
 };
 static_assert(__builtin_offsetof(Unk_HudIdElement, m_40) == 0x40, "Unk_HudIdElement::m_40");
 static_assert(__builtin_offsetof(Unk_HudIdElement, m_8c) == 0x8c, "Unk_HudIdElement::m_8c");

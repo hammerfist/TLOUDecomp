@@ -119,7 +119,7 @@ struct Unk_1577568
     U32 m_itemId;
     Unk_1577568() : field_00(0), m_itemId(0x4e753073) {}
 };
-Unk_1577568 g_1577568;
+static Unk_1577568 g_1577568;
 
 // @func 0x001170e0 sym=_ZN12BehaviorGive6ParamsC2Ev
 // 12 callers (script functions and AI skills).

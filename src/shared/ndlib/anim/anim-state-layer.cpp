@@ -296,7 +296,7 @@ const Unk_AnimStateInstance* sub_09cde70(const Unk_AnimStateLayer* pLayer, uint3
 // Used instance with key `key`, or NULL.
 Unk_AnimStateInstance* sub_09cdf30(Unk_AnimStateLayer* pLayer, uint32_t key)
 {
-    for (uint32_t i = 0; i < pLayer->m_numInstances; i++)
+    for (uint64_t i = 0; (uint32_t)i < pLayer->m_numInstances; i++)
         if (((pLayer->m_used[i >> 6] >> (i & 63)) & 1) && pLayer->m_pInstances[i].m_164 == key)
             return &pLayer->m_pInstances[i];
     return NULL;
@@ -338,11 +338,11 @@ uint32_t RequestTransitionByFinalState(Unk_AnimStateLayer* pLayer, uint32_t dest
 // @func 0x009ce110
 // Removes (sub_09fc5b0) every pending request whose flags meet `mask`, except those with
 // status bit 6.  The count is taken once; a removal keeps the index.
-void sub_09ce110(Unk_AnimStateLayer* pLayer, uint32_t mask)
+void sub_09ce110(Unk_AnimStateLayer* pLayer, uint8_t mask)
 {
     int32_t count = (int32_t)pLayer->m_numRequests;
     int32_t i = 0;
-    for (int32_t n = 0; n < count; n++) {
+    for (; count > 0; count--) {
         if ((pLayer->m_requests[i].m_dc & mask) && !(pLayer->m_requests[i].m_dd & 0x40))
             sub_09fc5b0(pLayer, i);
         else
@@ -693,6 +693,9 @@ Request sub_09cd450(const Layer* p)
     return out;
 }
 
+// Q14: the helper has one caller (0x9cdb60), so it is expanded there; 0x9cd8e0 spells the same
+// body out, as both are full-size functions in the original (637 bytes each) and 0x9ce060
+// tail-calls 0x9cd8e0 rather than expanding it.
 static uint32_t enqueueState(Layer* p,uint32_t name,const BoundFrame* ref,float fade,uint8_t status)
 {
     BoundFrame frame=ref ? BoundFrame(*ref) : BoundFrame();
@@ -716,7 +719,22 @@ static uint32_t enqueueState(Layer* p,uint32_t name,const BoundFrame* ref,float 
 // @func 0x009cd8e0
 uint32_t sub_09cd8e0(Layer* p,uint32_t name,const BoundFrame* ref,float fade)
 {
-    return enqueueState(p,name,ref,fade,8);
+    BoundFrame frame=ref ? BoundFrame(*ref) : BoundFrame();
+    if (p->m_numRequests>=4) return 2;
+    auto& r=p->m_requests[p->m_numRequests++];
+    uint32_t id=p->m_490++;
+    r.m_id=id;
+    r.m_dc=2;
+    setTarget(r,name);
+    r.m_dd=8;
+    stamp(r);
+    Unk_AnimFadeParams defaults;
+    defaultFade(defaults);
+    copyFade(r.m_params,defaults);
+    r.m_params.m_apRef=frame;
+    r.m_de=(r.m_de&~1)|!ref;
+    r.m_params.m_a0=fade;
+    return id;
 }
 
 // @func 0x009cdb60

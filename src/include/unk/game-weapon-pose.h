@@ -105,7 +105,7 @@ public:
     void vf_158() override;
     void vf_350() override;
     I32 vf_6b8() override;
-    U32 vf_708() override;
+    bool vf_708() override;
     virtual void vf_768(bool*,float*,float*);
     I32 field_760;
     Unk_Vec4 field_770;

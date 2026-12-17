@@ -31,10 +31,15 @@ Carry* sub_043d980()
     sub_0563520(c->probe);
     BoundFrame* frame = new (c->frame_bc0) BoundFrame;
     c->m_c48 = 0;
-    c->m_271 = c->m_314 = c->lean = c->m_28c = c->m_bb0 = false;
+    c->m_271 = false;
+    c->m_314 = false;
+    c->lean = false;
+    c->m_28c = false;
+    c->m_bb0 = false;
     BoundFrame tmp;
     *frame = tmp;
-    c->m_c20 = c->m_315 = false;
+    c->m_c20 = false;
+    c->m_315 = false;
     memset(&c->direction, 0, 0x1c);
     return c;
 }
@@ -78,8 +83,14 @@ bool sub_043db70(Process* p) { return sub_0a802a0(p, &g_15df358); }
 void sub_043db80(Carry* c)
 {
     *(void***)c = vt_014b4b68 + 2;
-    for (int i = 6; i >= 0; --i)
-        sub_0927c10((Unk_CastJob*)((uint8_t*)c + 0x530 + 0xf0 * i));
+    // Q14: the seven cast jobs (0xf0 apart, last first) are written out; a loop hoists the base
+    sub_0927c10(&field<Unk_CastJob>(c, 0xad0));
+    sub_0927c10(&field<Unk_CastJob>(c, 0x9e0));
+    sub_0927c10(&field<Unk_CastJob>(c, 0x8f0));
+    sub_0927c10(&field<Unk_CastJob>(c, 0x800));
+    sub_0927c10(&field<Unk_CastJob>(c, 0x710));
+    sub_0927c10(&field<Unk_CastJob>(c, 0x620));
+    sub_0927c10(&field<Unk_CastJob>(c, 0x530));
     c->MoveActionController::~MoveActionController();
 }
 

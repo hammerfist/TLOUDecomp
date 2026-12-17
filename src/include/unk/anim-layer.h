@@ -616,6 +616,7 @@ inline void* operator new(size_t size, Unk_AlignedNewTag tag) { return sub_0c810
 // (m_reloHeap [N], assert text 'idx < m_reloHeap.GetMaxRecordCount()'), addressed by record
 // index.  Layout [V 0x9bb3b0 / 0x9bb410 / 0x9bb4b0]; class name is a placeholder.
 #include "../../shared/ndlib/memory/relocatable-heap.h"   // RelocatableHeap (0xf8 bytes)
+class Unk_AnimSnapshotNode;   // below
 // 16-byte aligned: allocated with operator new(0x120) at 0x49e1c2 and 0x9cca5a (fields end at +0x118).
 class alignas(16) Unk_SnapshotNodeHeap
 {
@@ -625,7 +626,8 @@ public:
     void      sub_09bb400(void* a, void* b);                                               // 0x9bb400
     void      Print(uint32_t channel) const;                                               // 0x9bb410
     void      Update();                                                                    // 0x9bb4b0
-    void*     GetNodeByIndex(uint32_t idx) const;   // 0x9bb530 [N]; &g_1725780 for idx -1
+    // Returns a node pointer: the inlined callers in 0xa06170 / 0xa06610 test it without a cast.
+    Unk_AnimSnapshotNode* GetNodeByIndex(uint32_t idx) const;   // 0x9bb530 [N]; &g_1725780 for idx -1
     uint8_t*  AllocNode(uint32_t type, uint32_t* pIndex);                                  // 0x9bb5f0
     void      ReleaseNode(uint32_t idx);                                                   // 0x9bb6b0 [N]
     uint32_t  GetMaxNodeCount() const;                                                     // 0x9bb760
@@ -875,13 +877,13 @@ struct Unk_AnimStateSnapshot
 struct Unk_AnimOverlay
 {
     Unk_AnimOverlay();                                              // 0x9eecc0
-    uint8_t sub_09edde0(uint32_t a, bool b);                        // 0x9edde0
+    bool    sub_09edde0(uint32_t a, bool b);                        // 0x9edde0 returns true [V 0x9edee6]
     void    Relocate(int64_t delta, uintptr_t lo, uintptr_t hi);    // 0x9eee30
     // Remaining members and the field layout: o55-ndanim-6 (anim-overlay.cpp); see the
     // anim-overlay section at the end of this header.  Bitfield packing of +0x19/+0x1a INFERRED.
     void    ClearLayer(int32_t layerIndex);                                        // 0x9ee0b0 [N]
     void    sub_09ee4d0(uint32_t layerIndex, const struct Unk_DcAnimOverlaySet* pSet); // 0x9ee4d0 set a layer
-    uint8_t sub_09ee8c0(uint32_t id) const;                                        // 0x9ee8c0 variant of id or 0
+    uint32_t sub_09ee8c0(uint32_t id) const;                                       // 0x9ee8c0 variant of id or 0
     void    sub_09ee910(uint32_t id, uint32_t count, bool random);                 // 0x9ee910 advance variant of id
     struct Unk_AnimRemapCache sub_09eeb30(const struct Unk_AnimRemapCache& cache); // 0x9eeb30 cached remap
     void    sub_09eece0();                                                         // 0x9eece0 update m_hash
@@ -1092,8 +1094,8 @@ struct Unk_9f99e0_Entry {
     uint32_t         field_18;   // +0x18 [V 0x9e14bb] id passed to the stream queries (o55-ndanim-4)
     uint8_t          pad_1c[4];
     int32_t          m_versionNumber;   // +0x20 [N 'pAnim->m_versionNumber < 1000'] [V 0x9d734a] (o55-ndanim-7)
-    uint8_t          field_24;   // +0x24 [V 0x9e1446] flags; bit 2: streamed (o55-ndanim-4), bit 0: loops
-    uint8_t          pad_25[3];
+    uint16_t         field_24;   // +0x24 [V 0x9e1446] flags; bit 2: streamed (o55-ndanim-4), bit 0: loops; 16-bit [V 0x9d03dd word load]
+    uint8_t          pad_26[2];
     Unk_9f99e0_Clip *field_28;   // +0x28 [V]
     const struct Unk_AnimChannelList* m_pChannels;   // +0x30 [V 0x9df9b5] channel ids (o55-ndanim-11)
     uint8_t          pad_38[8];
@@ -1560,7 +1562,7 @@ uint32_t sub_09cd0d0(Unk_AnimStateLayer* pLayer, uint32_t name, const Unk_AnimFa
 uint32_t sub_09cd8e0(Unk_AnimStateLayer* pLayer, uint32_t name, const BoundFrame* pApRef, float f);  // 0x9cd8e0 instance id
 uint8_t  sub_09cdde0(Unk_AnimStateLayer* pLayer, uint32_t instanceId);                 // 0x9cdde0 status of an instance
 bool     sub_09ccfd0(Unk_AnimStateLayer* pLayer, uint32_t name);                       // 0x9ccfd0
-void     sub_09ce110(Unk_AnimStateLayer* pLayer, uint32_t a);                          // 0x9ce110
+void     sub_09ce110(Unk_AnimStateLayer* pLayer, uint8_t mask);                        // 0x9ce110 [V byte test 0x9ce14a]
 Unk_AnimStateInstance*       sub_09cdfa0(Unk_AnimStateLayer* pLayer, uint32_t instanceId);         // 0x9cdfa0
 const Unk_AnimStateInstance* sub_09cde70(const Unk_AnimStateLayer* pLayer, uint32_t instanceId);   // 0x9cde70
 bool     sub_09cd870(Unk_AnimStateLayer* pLayer);                                      // 0x9cd870
@@ -2115,7 +2117,7 @@ struct Unk_AnimOverlays
     uint32_t    sub_09ee550(uint32_t layerName) const;                      // 0x9ee550 current set id or 0
     const Unk_DcAnimOverlaySet* GetCurrentOverlaySet(uint32_t layerName) const; // 0x9ee570 [N]
     void        NotifyDcUpdated();                                          // 0x9ee670 [N]
-    uint8_t     sub_09ee880(uint32_t id) const;                             // 0x9ee880 variant of id
+    uint32_t    sub_09ee880(uint32_t id) const;                            // 0x9ee880 variant of id
     void        sub_09ee900(uint32_t id, uint32_t count, bool random);      // 0x9ee900
     uint32_t    sub_09eea90(uint32_t name) const;                           // 0x9eea90 remapped name
     Unk_AnimRemapCache sub_09eeae0(const Unk_AnimRemapCache& cache) const;  // 0x9eeae0 cached remap

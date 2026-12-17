@@ -580,7 +580,6 @@ I32 sub_07d8740(NdGameObject**,I32);
 void sub_09b01a0(U32,const char*);
 const char* sub_0a28cd0(const Unk_DMenuItem*);
 void* sub_07dcc00(NdGameObject*);
-U32 sub_0be8910(U32);
 U32 sub_0be8930(U32);
 void* LookupPointerOrDefault(U32,void*);
 Process* sub_0a75a60(StringIdSelection*);
@@ -679,7 +678,7 @@ bool sub_006d7f0(void*,I32 msg)
 // @func 0x0006d8e0
 bool sub_006d8e0(Unk_DMenuItem* entry,I32 msg)
 {
-    U32 user=sub_0be8910(field74<U32>(entry,0x50));
+    U32 user=sub_0be8910(field74<U64>(entry,0x50));
     auto o=overlays(sub_07dbfd0(sub_0a7a3d0(&g_1769bb0,user)));
     if (!o) return false;
     U32 set=StringToStringId(sub_0a28cd0(entry),true);

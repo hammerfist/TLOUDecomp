@@ -148,13 +148,14 @@ U32 sub_0237800(Character* pNpc)
             const Unk_ActionPack* pAp = Unk_Slot<const Unk_ActionPack* (*)(Character*)>(pNpc, 0x850)(pNpc);
             bits = 1;
             if (pAp) {
+                // Q14: 0xac710200 tested first: its body is laid out right after the compare chain (0x237923).
                 U32 type = pAp->m_type;
-                if (type == 0xac710204) {
+                if (type == 0xac710200) {
+                    bits = Unk_CtrlStateBits(Unk_At<void*>(Unk_At<void*>(pCtrls, 8), 8));
+                } else if (type == 0xac710204) {
                     bits = Unk_Slot<bool (*)(Character*)>(pNpc, 0x6c0)(pNpc) * 3 + 1;
                 } else if (type == 0xac710203) {
                     bits = 0x100000;
-                } else if (type == 0xac710200) {
-                    bits = Unk_CtrlStateBits(Unk_At<void*>(Unk_At<void*>(pCtrls, 8), 8));
                 } else if (type == 0xac710202) {
                     bits = 1;
                     if (Unk_At<U8>(((const CinematicActionPack*)pAp)->GetDef(), 0x18))

@@ -123,7 +123,7 @@ void sub_0a42ba0(Unk_SndStreamContext *ctx)
     ctx->field_08 = NULL;
 }
 
-void sub_0a42cb0(int key);
+static void sub_0a42cb0(int key);
 
 // @func 0x00a42c40
 // Initialises the context pool (once: mutex and release hook).
@@ -264,21 +264,21 @@ void sub_0a43050(int key)
     sub_0a42da0();
 }
 
-int     sub_0a43240(const char *path, int64_t *outHandle, uint64_t a2, uint64_t a3, int64_t priority);
-int64_t sub_0a43370(int64_t handle, int64_t offset, int whence);
-int     sub_0a433d0(int64_t handle, void *buf, uint32_t size, uint32_t *outRead, uint64_t a4,
+static int     sub_0a43240(const char *path, int64_t *outHandle, uint64_t a2, uint64_t a3, int64_t priority);
+static int64_t sub_0a43370(int64_t handle, int64_t offset, int whence);
+static int     sub_0a433d0(int64_t handle, void *buf, uint32_t size, uint32_t *outRead, uint64_t a4,
                     uint64_t a5, int64_t priority);
-int     sub_0a43470(int64_t handle);
-int     sub_0a434b0(const char *path, Unk_SndBitstream **outHandle, uint64_t a2, uint64_t a3,
+static int     sub_0a43470(int64_t handle);
+static int     sub_0a434b0(const char *path, Unk_SndBitstream **outHandle, uint64_t a2, uint64_t a3,
                     int64_t priority, int bitstreamId);
-int     sub_0a43610(Unk_SndBitstream *h, uint64_t a1, int bitstreamId);
-int     sub_0a43750(Unk_SndBitstream *h, uint64_t a1, int bitstreamId);
-int     fiosSndStreamFileAsyncReadFunction(Unk_SndBitstream *h, void *buf, uint32_t size,
+static int     sub_0a43610(Unk_SndBitstream *h, uint64_t a1, int bitstreamId);
+static int     sub_0a43750(Unk_SndBitstream *h, uint64_t a1, int bitstreamId);
+static int     fiosSndStreamFileAsyncReadFunction(Unk_SndBitstream *h, void *buf, uint32_t size,
                                            int64_t offset, uint64_t a4, uint64_t a5,
                                            int64_t priority, int bitstreamId, int bufferId);
-int     sub_0a43a40(Unk_SndBitstream *h, uint64_t a1, int bitstreamId, int bufferId);
-int     sub_0a43bd0(Unk_SndBitstream *h, uint64_t a1, int bitstreamId);
-int     sub_0a43d10(Unk_SndBitstream *h, uint64_t a1, int bitstreamId);
+static int     sub_0a43a40(Unk_SndBitstream *h, uint64_t a1, int bitstreamId, int bufferId);
+static int     sub_0a43bd0(Unk_SndBitstream *h, uint64_t a1, int bitstreamId);
+static int     sub_0a43d10(Unk_SndBitstream *h, uint64_t a1, int bitstreamId);
 
 // @func 0x00a43130
 // Registers the file callbacks with Scream (once).  Slot roles INFERRED from

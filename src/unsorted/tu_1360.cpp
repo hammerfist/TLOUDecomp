@@ -79,7 +79,7 @@ static inline uint16_t T1360_FloatToHalf(float f)
 // with a 0x80-byte header and the six 512x512 faces '<m_dir>/<face name>.raw', each mirrored in x
 // and y, box-filtered down by 2^m_04, and (m_00 && m_01) re-encoded from half floats to 8-bit
 // with a shared scale in alpha.  Format roles from the DDS header values [I].
-void StitchCubemapJob(uint64_t arg)
+static void StitchCubemapJob(uint64_t arg)
 {
     Unk_T1360StitchJob* pArg = (Unk_T1360StitchJob*)(uintptr_t)arg;
     Unk_T1360StitchJob job;

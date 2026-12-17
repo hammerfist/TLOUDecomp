@@ -326,7 +326,7 @@ public:
     virtual U32 vf_468();                                        // +0x468 0x0038700
     virtual U64 vf_470(U64 a1);                                  // +0x470 0x07e62e0
     virtual U32 vf_478(U64 a1);                                  // +0x478 0x07e6310
-    virtual U32 vf_480(U64 a1);                                  // +0x480 0x07e6340
+    virtual bool vf_480(U64 a1);                                 // +0x480 0x07e6340 (bool: every override returns in al [BOOLVF])
     virtual bool vf_488(U64 a1);                                 // +0x488 0x07e63a0
     virtual bool vf_490(U64 a1);                                 // +0x490 0x07e63d0
     virtual U32 vf_498();                                        // +0x498 0x0038710
@@ -884,7 +884,7 @@ public:
     virtual void vf_3a8();                                       // +0x3a8 0x07bf280
     virtual void vf_408(U64 a1);                                 // +0x408 0x07bf670
     virtual U64 vf_470(U64 a1);                                  // +0x470 0x07bf8a0
-    virtual U32 vf_480(U64 a1);                                  // +0x480 0x0049480
+    virtual bool vf_480(U64 a1);                                 // +0x480 0x0049480
     virtual U32 vf_4d0();                                        // +0x4d0 0x00494a0
     virtual void vf_4d8(U64 a1);                                 // +0x4d8 0x00494b0
     virtual void vf_590();                                       // +0x590 0x00494c0
@@ -911,7 +911,7 @@ public:
     virtual void vf_6b8();                                       // +0x6b8 0x07bf880
     virtual bool vf_6c0();                                       // +0x6c0 0x0049590
     virtual bool vf_6c8();                                       // +0x6c8 0x00495b0
-    virtual U32 vf_6d0();                                        // +0x6d0 0x0095150
+    virtual bool vf_6d0();                                       // +0x6d0 0x0095150
     virtual float vf_6d8();                                      // +0x6d8 0x07c2730
     virtual float vf_6e0();                                      // +0x6e0 0x07c2740
     virtual float vf_6e8();                                      // +0x6e8 0x00495d0
@@ -1785,6 +1785,14 @@ struct Unk_FactionEntry      // 0x10 bytes [V]
     StringId32  m_id;        // +0x08 [V] SID(m_name)
     StringId32  m_id2;       // +0x0c [V] SID of the optional second name, else 0
 };
+// INFERRED: a one-byte faction index passed by value as a one-member struct.  The callee
+// zero-extends sil itself [V 0x7ce753] and a caller passes a plain dword load [V 0x217b05], so
+// the argument carries no zero-extension guarantee, which no plain 8-bit integer type gives.
+struct Unk_FactionArg
+{
+    U8 m_index;
+    Unk_FactionArg(U8 index) : m_index(index) {}
+};
 struct Unk_FactionTable
 {
     U8                m_count;        // +0x00 [V] at most 0x100 names are read
@@ -1804,7 +1812,7 @@ struct Unk_FactionTable
     bool        sub_07ce550(U8 i, U8 j) const;                             // enemy
     void        sub_07ce580(U8 i, U8 j, I32 rel);                          // set both directions
     U8          sub_07ce710(StringId32 id) const;                          // index of id, 0xff if absent
-    bool        sub_07ce750(U8 i) const;                                   // i < count
+    bool        sub_07ce750(Unk_FactionArg i) const;                       // i < count
     void        sub_07ce780(void* pStream) const;                          // print the matrix (stream: +0x20 puts, +0x28 printf)
 };
 extern Unk_FactionTable g_1645f10;

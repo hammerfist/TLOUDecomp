@@ -209,10 +209,10 @@ void Coordinator::sub_01e2000(Character* pNpc, Unk_TextLinePrinter* pPrinter)
 // pNpc's member index is among the role's members.
 bool Coordinator::sub_01e2480(Character* pNpc, I32 role)
 {
-    Unk_CoordinatorRole* pRoles = m_pRoles;
+    const Unk_CoordinatorRole& r = m_pRoles[role];
     I32 iMember = m_group.sub_01d5c20(pNpc, NULL);
-    for (I64 i = 0; i < pRoles[role].m_numMembers; i++) {
-        if (pRoles[role].m_members[i] == iMember)
+    for (I64 i = 0; i < r.m_numMembers; i++) {
+        if (r.m_members[i] == iMember)
             return true;
     }
     return false;
@@ -306,11 +306,11 @@ bool Coordinator::sub_01e2fc0(Character* pNpc, I32 role)
 // Appends pNpc's member index while the role has room (vf_58).  Not checked for duplicates.
 void Coordinator::sub_01e3080(Character* pNpc, I32 role)
 {
-    Unk_CoordinatorRole* pRoles = m_pRoles;
+    Unk_CoordinatorRole& r = m_pRoles[role];
     I32 iMember = m_group.sub_01d5c20(pNpc, NULL);
-    if (pRoles[role].m_numMembers < vf_58(pNpc, role)) {
-        pRoles[role].m_members[pRoles[role].m_numMembers] = iMember;
-        pRoles[role].m_numMembers++;
+    if (r.m_numMembers < vf_58(pNpc, role)) {
+        r.m_members[r.m_numMembers] = iMember;
+        r.m_numMembers++;
     }
 }
 
@@ -319,9 +319,8 @@ void Coordinator::sub_01e3080(Character* pNpc, I32 role)
 // re-examined).
 void Coordinator::sub_01e3100(Character* pNpc, I32 role)
 {
-    Unk_CoordinatorRole* pRoles = m_pRoles;
+    Unk_CoordinatorRole& r = m_pRoles[role];
     I32 iMember = m_group.sub_01d5c20(pNpc, NULL);
-    Unk_CoordinatorRole& r = pRoles[role];
     for (I64 i = 0; i < r.m_numMembers; i++) {
         if (r.m_members[i] == iMember) {
             r.m_members[i] = r.m_members[r.m_numMembers - 1];
@@ -335,9 +334,8 @@ void Coordinator::sub_01e3100(Character* pNpc, I32 role)
 // stamp is cleared.
 void Coordinator::sub_01e3170(Character* pNpc, I32 role)
 {
-    Unk_CoordinatorRole* pRoles = m_pRoles;
+    Unk_CoordinatorRole& r = m_pRoles[role];
     I32 iMember = m_group.sub_01d5c20(pNpc, NULL);
-    Unk_CoordinatorRole& r = pRoles[role];
     for (I64 i = 0; i < r.m_numMembers; i++) {
         if (r.m_members[i] == iMember) {
             if (r.m_pRatingInfo)

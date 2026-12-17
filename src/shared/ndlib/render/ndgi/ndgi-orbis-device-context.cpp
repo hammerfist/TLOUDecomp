@@ -125,20 +125,18 @@ void sub_0b2f730(Unk_GfxContext* pCtx, void* pBlendState, const float* pBlendFac
     const uint32_t* pMask = (const uint32_t*)pMaskArg;
     const uint32_t* state = (const uint32_t*)pBlendState;
     uint32_t disabled;
-    for (uint32_t i = 0; i != 8; i++) {
-        uint32_t control;
+    // Q14: one call per branch (the image keeps the loop rolled, 0xb2f760-0xb2f78f).
+    for (uint32_t i = 0; i < 8; i++) {
         if ((targetMask >> i) & 1) {
-            control = state[0];
+            sub_0df9e90(Gnmx(pCtx), i, state[0]);
         } else {
             sub_0df50a0(&disabled, false);
-            control = disabled;
+            sub_0df9e90(Gnmx(pCtx), i, disabled);
         }
-        sub_0df9e90(Gnmx(pCtx), i, control);
     }
     if (pBlendFactor)
         sub_0df9ec0(Gnmx(pCtx), pBlendFactor[0], pBlendFactor[1], pBlendFactor[2], pBlendFactor[3]);
-    uint32_t mask = pMask ? *pMask : 0xffffffffu;
-    sub_0df9e50(Gnmx(pCtx), mask & state[1]);
+    sub_0df9e50(Gnmx(pCtx), state[1] & (pMask ? *pMask : 0xffffffffu));
 }
 
 // @func 0x00b2f7f0
@@ -484,7 +482,7 @@ void sub_0b32ef0(void)
 static inline uint64_t BufferAddress(const void* p)
 {
     const uint32_t* w = (const uint32_t*)p;
-    return w[0] | ((uint64_t)(w[1] & 0xfff) << 32);
+    return (((uint64_t)w[1] & 0xfff) << 32) | w[0];
 }
 
 // @func 0x00b2f670
@@ -1114,8 +1112,15 @@ void sub_0b32740(Unk_GfxContext* pCtx, void* pShader)
 {
     (void)pCtx;
     if (pShader)
-        RECON_ASSERTF(false, "false", "", "SetGsShader", 0x75b, "GS shader types are not supported yet!\n");
+        RECON_ASSERTF(false, "false", s_file, "SetGsShader", 0x75b, "GS shader types are not supported yet!\n");
 }
+
+// Byte of two 4-bit counts in a bound shader record (+0x19 or +0x27), read as bit-fields
+// (byte shift, 0xb32e8c) [V].
+struct Unk_NdgiNibblePair {
+    uint8_t m_lo : 4;
+    uint8_t m_hi : 4;
+};
 
 // @func 0x00b32e20
 // Draw tail: issue sub_0dfacd0 with the user-data layout of the bound shader for the current
@@ -1124,24 +1129,23 @@ void sub_0b32e20(Unk_GfxContext* pCtx, uint32_t a, uint32_t b)
 {
     Unk_NdgiDeviceContext* v = View(pCtx);
     sub_0dd7460(Gnmx1824(pCtx));
-    const uint8_t* s;
-    uint32_t stage;
-    uint8_t bits;
     switch (v->field_030c) {
-    case 0x45: case 0xad: case 0x145: case 0x1ad:
-        s = v->field_e700; stage = 6; bits = s[0x19];
+    case 0x45: case 0xad: case 0x145: case 0x1ad: {
+        const Unk_NdgiNibblePair* n = (const Unk_NdgiNibblePair*)(v->field_e700 + 0x19);
+        sub_0dfacd0(Gnmx(pCtx), a, 6, n->m_lo, n->m_hi, b);
         break;
-    case 0:
-        s = v->field_e6e8; stage = 2; bits = s[0x27];
-        break;
-    case 0xb0:
-        s = v->field_e710; stage = 4; bits = s[0x19];
-        break;
-    default:
-        sub_0dd7780(Gnmx1824(pCtx));
-        return;
     }
-    sub_0dfacd0(Gnmx(pCtx), a, stage, bits & 0xf, bits >> 4, b);
+    case 0: {
+        const Unk_NdgiNibblePair* n = (const Unk_NdgiNibblePair*)(v->field_e6e8 + 0x27);
+        sub_0dfacd0(Gnmx(pCtx), a, 2, n->m_lo, n->m_hi, b);
+        break;
+    }
+    case 0xb0: {
+        const Unk_NdgiNibblePair* n = (const Unk_NdgiNibblePair*)(v->field_e710 + 0x19);
+        sub_0dfacd0(Gnmx(pCtx), a, 4, n->m_lo, n->m_hi, b);
+        break;
+    }
+    }
     sub_0dd7780(Gnmx1824(pCtx));
 }
 
@@ -1223,14 +1227,14 @@ void sub_0b2f3d0(Unk_GfxContext* pCtx, const Ndgi_VertexLayout* pLayout, void*, 
 // @func 0x00b32950
 void BeginQuery(Unk_GfxContext* pCtx, void* hQuery)
 {
-    RECON_ASSERT(hQuery, "hQuery.Get()", "", "BeginQuery", 0x789);
+    RECON_ASSERT(hQuery, "hQuery.Get()", s_file, "BeginQuery", 0x789);
     sub_0dfc9a0(Gnmx(pCtx), 0x28, 0, hQuery, 4, 0, 0, 0);
 }
 
 // @func 0x00b329d0
 void EndQuery(Unk_GfxContext* pCtx, void* hQuery)
 {
-    RECON_ASSERT(hQuery, "hQuery.Get()", "", "EndQuery", 0x792);
+    RECON_ASSERT(hQuery, "hQuery.Get()", s_file, "EndQuery", 0x792);
     sub_0dfc9a0(Gnmx(pCtx), 0x28, 0, hQuery, 4, 0, 0, 0);
 }
 
@@ -1369,7 +1373,7 @@ void sub_0b2ea40(Unk_GfxContext* pCtx, void* pTex, void* src, uint32_t width, ui
     if ((r->m_00 & 3) == 2)
         memcpy(cb + 0x10, r->m_08, 0x20);
     else
-        RECON_ASSERTF(false, NULL, "", "MemCpyToTextureCompute", 0x163, "Unsupported RwBuffer type!");
+        RECON_ASSERTF(false, NULL, s_file, "MemCpyToTextureCompute", 0x163, "Unsupported RwBuffer type!");
     void* udata[1] = { cb };
     sub_0dd3670(Gnmx1824(pCtx), 0, udata, 2);
     sub_0dd7790(Gnmx1824(pCtx));
@@ -1398,7 +1402,7 @@ void MemSetCompute(Unk_GfxContext* pCtx, uint64_t addr, const void* pPattern, ui
     sub_0dd3670(Gnmx1824(pCtx), 0, &udata, 8);
     uint32_t* label = (uint32_t*)sub_0dfbcb0(Gnmx(pCtx), 8, 3);
     label[0] = 0;
-    RECON_ASSERT((numElements & 0x3f) == 0, "(numElements & 0x3f) == 0", "", "MemSetCompute", 0x192);
+    RECON_ASSERT((numElements & 0x3f) == 0, "(numElements & 0x3f) == 0", s_file, "MemSetCompute", 0x192);
     sub_0dd7790(Gnmx1824(pCtx));
     sub_0dfb0f0(Gnmx(pCtx), numElements >> 6, 1, 1, View(pCtx)->field_e855);
     sub_0dd7870(Gnmx1824(pCtx));
@@ -1476,7 +1480,7 @@ void PrepareVertexStreams(void** ppOut, const void* hLayoutArg, void*, void* con
     const Ndgi_VertexLayout* hLayout = (const Ndgi_VertexLayout*)hLayoutArg;
     if (!hLayout)
         return;
-    RECON_ASSERT(hLayout->m_numInputElements < 16, "hLayout.Get()->m_numInputElements < 16", "",
+    RECON_ASSERT(hLayout->m_numInputElements < 16, "hLayout.Get()->m_numInputElements < 16", s_file,
                  "PrepareVertexStreams", 0x223);
     if (hLayout->m_numInputElements == 0)
         return;
@@ -1888,7 +1892,7 @@ void ClearRenderSurface(Unk_GfxContext* pCtx, void* pSurface, const void* pColor
         clear[1] = hi;
         break;
     default:
-        RECON_ASSERTF(false, "false", "", "ClearRenderSurface", 0x506,
+        RECON_ASSERTF(false, "false", s_file, "ClearRenderSurface", 0x506,
                       "Unsupported render-surface format in ClearRenderSurface()");
         lo = hi = 0;
         break;
@@ -1896,7 +1900,7 @@ void ClearRenderSurface(Unk_GfxContext* pCtx, void* pSurface, const void* pColor
     bytes >>= 3;
     if (bFastClear) {
         RECON_ASSERT(((const uint8_t*)*view)[0x11] & 0x20,
-                     "!bFastClear || view->Get()->m_renderTarget.getCmaskFastClearEnable()", "",
+                     "!bFastClear || view->Get()->m_renderTarget.getCmaskFastClearEnable()", s_file,
                      "ClearRenderSurface", 0x509);
         uint32_t* rt = (uint32_t*)*view;
         MemSetCompute(pCtx, (uint64_t)rt[7] << 8, s_fastClearPattern, bytes);

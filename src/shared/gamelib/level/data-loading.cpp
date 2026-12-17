@@ -46,12 +46,12 @@ void*  sub_0c81090(size_t size, U32 align);
 void   sub_0afdd40(Unk_MaterialTable* t, void* data);
 bool   sub_0afdd50(Unk_MaterialTable* t, const char* name);
 void   LoginMaterialTable(Unk_MaterialTable* t, U32 a);                     // 0xafefd0
-void*  PackageLoginResItem(void* pPackage, Unk_ResItem* pItem);
-void*  sub_07a5b90(void* pPackage, Unk_ResItem* pItem);
-U64    sub_07a5610(void* a, void* pList);
-U32    sub_07a5dc0();
-U32    sub_07a5de0();
-void   sub_07a5170(void* pPackage);
+static void*  PackageLoginResItem(void* pPackage, Unk_ResItem* pItem);
+static void*  sub_07a5b90(void* pPackage, Unk_ResItem* pItem);
+static U64    sub_07a5610(void* a, void* pList);
+static U32    sub_07a5dc0();
+static U32    sub_07a5de0();
+static void   sub_07a5170(void* pPackage);
 struct Unk_LoadRegistry;
 void   sub_0792f20(Unk_LoadRegistry* r);
 void   sub_0792f50(Unk_LoadRegistry* r, I32 maxLevels, I32 maxActors);
@@ -84,7 +84,7 @@ static inline U8* G(U32 off) { return (U8*)&g_1524a70 + off; }
 // @func 0x007a5060
 // $cmd::loadpackage: requests packages argv[1..argc-1], then warns that the command is
 // for programmers only.
-void sub_07a5060(int argc, const char** argv)
+static void sub_07a5060(int argc, const char** argv)
 {
     for (int i = 1; i < argc; ++i)
         RequestPackage(&g_1754d68, argv[i], 0);
@@ -94,7 +94,7 @@ void sub_07a5060(int argc, const char** argv)
 // @func 0x007a50e0
 // $cmd::unloadpackage: releases packages argv[1..argc-1] that exist; prints the same
 // warning (the loadpackage text, as compiled).
-void sub_07a50e0(int argc, const char** argv)
+static void sub_07a50e0(int argc, const char** argv)
 {
     for (int i = 1; i < argc; ++i) {
         void* pPackage = sub_0a577b0(&g_1754d68, argv[i]);
@@ -367,7 +367,7 @@ I32 sub_07a6020(StringId32 type)
 
 // @func 0x007a65a0
 // Three-way compare of two U32 (qsort-style: -1 / 0 / 1).
-int sub_07a65a0(const U32* a, const U32* b)
+static int sub_07a65a0(const U32* a, const U32* b)
 {
     if (*a > *b)
         return 1;

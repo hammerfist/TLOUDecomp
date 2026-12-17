@@ -204,7 +204,7 @@ void Unk_WeaponGripModifier::vf_80(I32 mode, float value)
 // 1 when the joints 0x05fc3888 and 0xa7479ec2 are within 0.2 of each other, falling to 0 at 0.35.
 float Unk_WeaponGripModifier::sub_0209570()
 {
-    NdGameObject* pObj = (NdGameObject*)Unk_ProcessFromHandle(m_hOwner.m_pRec, m_hOwner.m_id);
+    NdGameObject* pObj = (NdGameObject*)Unk_ProcessFromHandle(m_hOwner);
     Unk_JointModAnimControl* pAc = (Unk_JointModAnimControl*)sub_07dcc00(pObj);
     const Unk_AnimDataSub28* pCache = (const Unk_AnimDataSub28*)sub_09f8930(pAc);
     Unk_AnimData* pAnim = pAc->m_pAnimData;

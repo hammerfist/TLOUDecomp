@@ -233,7 +233,18 @@ I32 sub_0667730(Process* h)
 void sub_0667880(Process* h,Process* owner)
 {
     if (!owner) owner=h;
-    if (horseResolve(h,0x598)!=owner) horseSet(h,0x598,owner);
+    // Q14: the handle form (record tested first, the store selected once) gives 0x6678a0..0x667934.
+    if (owner!=Unk_ProcessFromHandle(at<Unk_ProcessHandle>(h,0x598))) {
+        Unk_ProcessHandleRec* rec=nullptr;
+        U32 id=0;
+        if (owner) {
+            rec=owner->m_pHandle;
+            id=owner->field_8c;
+        }
+        auto& ref=at<Unk_ProcessHandle>(h,0x598);
+        ref.m_pRec=rec;
+        ref.m_id=id;
+    }
 }
 
 // @func 0x00667950
@@ -279,10 +290,12 @@ float sub_0667b10(Process* h) { return sub_09df4d0(sub_09fad80(horseAnim(h)),0x4
 void sub_0667b40(Process* h) { at<SsAnimate*>(h,0x588)->sub_075f690(1); }
 
 // @func 0x00667b60
-U32 sub_0667b60(Process* h)
+// Returns bool (callers test al; player-ride-horse.cpp declares it bool); the slot returns bool
+// too: the call is not a tail call [V 0x667b73].
+bool sub_0667b60(Process* h)
 {
     auto c=at<void*>(h,0x6c0);
-    return c ? slot<U32>(c,0x30) : 0;
+    return c ? slot<bool>(c,0x30) : false;
 }
 
 Process* sub_06682d0(void*,U32);
@@ -366,8 +379,11 @@ void sub_0667b80(NdGameObject* h)
 // @func 0x006682d0
 Process* sub_06682d0(void* h,U32 i)
 {
-    auto p=horseRider(h,i);
-    return p && Unk_TypeRecordIsA(p->field_38,g_156feb0) ? p : nullptr;
+    // Q14: a result variable gives the shared NULL return of the original (0x66837f).
+    Process* p=horseRider(h,i);
+    Process* r=nullptr;
+    if (p && Unk_TypeRecordIsA(p->field_38,g_156feb0)) r=p;
+    return r;
 }
 
 // @func 0x00668390
@@ -665,9 +681,12 @@ I32 sub_0669f00(Process*,void* ac)
     sub_09f8590(&params);
     params.m_08=1;
     params.m_0c=5;
-    params.m_10=0x2000000000040ULL;
-    at<U64>(&params,0x28)=(U64)ids;
+    // Q14: m_10 written as two dwords (one 16-byte constant store with m_08/m_0c at 0x669f56),
+    // and the count stored before the pointer (0x669f5b).
+    at<U32>(&params,0x10)=0x40;
+    at<U32>(&params,0x14)=0x20000;
     at<U32>(&params,0x30)=2;
+    at<U64>(&params,0x28)=(U64)ids;
     at<U8>(&params,0x34)=1;
     sub_09f8b50(ac,0x7339d08c,&params);
     sub_09f8a20(ac,0xf21d91d2,1,15,2);
@@ -707,7 +726,7 @@ float sub_066a0a0(Process* h)
 }
 
 // @func 0x0066a0c0
-void* sub_066a0c0(Process* h) { return at<void*>(h,at<U32>(h,0x6d8)<3 ? 0x6d0 : 0x6c8); }
+void* sub_066a0c0(Process* h) { return at<U32>(h,0x6d8)<3 ? at<void*>(h,0x6d0) : at<void*>(h,0x6c8); }
 
 // @func 0x0066a0e0
 void sub_066a0e0(Process* h,U32 id)

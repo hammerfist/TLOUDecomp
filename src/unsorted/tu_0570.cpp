@@ -61,8 +61,10 @@ void sub_0593dc0(Unk_Landing* p) { sub_0c81050(p); }
 bool sub_0593dd0(Unk_Landing*, Ctrl* c, Input*)
 {
     auto* owner = c->m_pOwner;
-    int mask = _mm_movemask_ps(_mm_set1_ps(at<float>(owner, 0x1e94)));
-    return sub_07f9950(&at<Unk_NdPlayerCollision>(owner, 0x1e30)) && mask != 0;
+    // Q14: both tests are evaluated (no short circuit; the mask test has no side effects), as the
+    // original keeps the splat across the call and ANDs the two results.
+    Vec value(_mm_set1_ps(at<float>(owner, 0x1e94)));
+    return sub_07f9950(&at<Unk_NdPlayerCollision>(owner, 0x1e30)) & (_mm_movemask_ps(value.m) != 0);
 }
 
 // @func 0x00593e10
@@ -162,7 +164,7 @@ void sub_0594d20(Probe* probe, Ctrl* c, Input* input)
     probe->valid = false;
     float best = 100000.0f;
     Unk_FeatureEdgeRef* selected = NULL;
-    for (uint32_t i = 0; i < list()->count; ++i) {
+    for (uint64_t i = 0; i < list()->count; ++i) {
         BoundFrame frame;
         Unk_FeatureEdgeRef scratch(NULL, NULL);
         Vec origin = input->origin;
@@ -184,7 +186,11 @@ void sub_0594d20(Probe* probe, Ctrl* c, Input* input)
 }
 
 // @func 0x00594ef0
-Unk_FeatureEdgeRef* sub_0594ef0(Probe* p) { return p->valid ? &p->edge : NULL; }
+Unk_FeatureEdgeRef* sub_0594ef0(Probe* p)
+{
+    if (!p->valid) return NULL;
+    return &p->edge;
+}
 // @func 0x00594f10
 BoundFrame sub_0594f10(Probe* p) { return p->frame; }
 

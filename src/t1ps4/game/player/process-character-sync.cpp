@@ -182,7 +182,7 @@ void ProcessCharacterSync::RemoveCharacter(NdGameObject* pProcess, bool notify)
 {
     RECON_ASSERT(pProcess, "pProcess", PROCESS_CHARACTER_SYNC_FILE, "RemoveCharacter", 0x73);
     for (U32 i = 0; i < m_numChars; i++) {
-        if (Unk_ProcessFromHandle(m_hChars[i].m_pRec, m_hChars[i].m_id) != pProcess)
+        if (Unk_ProcessFromHandle(m_hChars[i]) != pProcess)
             continue;
         sub_057e2a0(this, pProcess, field_3d8[i], field_3dc[i]);
         m_hChars[i].m_pRec = NULL;

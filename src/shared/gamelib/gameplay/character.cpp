@@ -430,7 +430,7 @@ bool IsRagdollPhysicalized(Character* self)
 U64 Character::vf_300()
 {
     Unk_ProcessHandle h = UNK_VCALL(Unk_ProcessHandle, this, 0x830)(this);
-    return (U64)Unk_ProcessFromHandle(h.m_pRec, h.m_id);
+    return (U64)Unk_ProcessFromHandle(h);
 }
 
 // @func 0x007bef60
@@ -674,6 +674,11 @@ void Character::vf_408(U64 a1)
 struct Unk_CharTuning
 {
     float f[6];
+    Unk_CharTuning() {}
+    Unk_CharTuning(float a, float b, float c, float d, float e, float g)
+    {
+        f[0] = a; f[1] = b; f[2] = c; f[3] = d; f[4] = e; f[5] = g;
+    }
 };
 
 // @func 0x007bf7d0
@@ -681,7 +686,7 @@ struct Unk_CharTuning
 // else a function-static default {0.3, 0.05, 0.3, 0.05, 0.3, 1.0}.
 Unk_CharTuning* sub_07bf7d0(Unk_CharTuning* pOut)
 {
-    static Unk_CharTuning s_default = { { 0.3f, 0.05f, 0.3f, 0.05f, 0.3f, 1.0f } };
+    static Unk_CharTuning s_default(0.3f, 0.05f, 0.3f, 0.05f, 0.3f, 1.0f);   // guarded run-time init [V 0x7bf7ea]
     if (g_1647380)
         *pOut = *(const Unk_CharTuning*)g_15206d4;
     else
@@ -713,8 +718,15 @@ U64 Character::vf_470(U64 a1)
 void Character::vf_710(U64 a1)
 {
     Process* p = (Process*)a1;
-    field_3f0.m_pRec = p ? p->m_pHandle : NULL;
-    field_3f0.m_id = p ? p->field_8c : 0;
+    // Q14: handle fields chosen into locals and stored once, as the original does.
+    Unk_ProcessHandleRec* rec = NULL;
+    U32 id = 0;
+    if (p) {
+        rec = p->m_pHandle;
+        id = p->field_8c;
+    }
+    field_3f0.m_pRec = rec;
+    field_3f0.m_id = id;
 }
 
 // @func 0x007bf8f0
@@ -1296,7 +1308,7 @@ U32 sub_07c1f30(Character* self, U32 max, Process** pOut)
         if (n == 0)
             return 0;
         for (U64 i = 0; i < n; i++)
-            pOut[i] = Unk_ProcessFromHandle(self->field_488->m_data[i].m_pRec, self->field_488->m_data[i].m_id);
+            pOut[i] = Unk_ProcessFromHandle(self->field_488->m_data[i]);
         return n;
     }
     list->m_frame = frame;
@@ -1505,16 +1517,15 @@ U32 Character::vf_868()
 }
 
 // @func 0x007c26b0
-// vf_7f0: the locator of joint 0x12249e7c, else the object's world locator (sret).
-Locator* sub_07c26b0(Locator* pOut, Character* self)
+// vf_7f0: the locator of joint 0x12249e7c, else the object's world locator.  Returned by
+// value: GetLocatorWs writes straight into the sret slot [V 0x7c2709].
+Locator sub_07c26b0(Character* self)
 {
     U8* skel = (U8*)sub_07dcab0(self);
     I16 j = sub_09c78a0(skel, 0x12249e7c);
     if (j >= 0)
-        *pOut = *sub_09f6a80(skel + 0x28, j);
-    else
-        *pOut = self->m_boundFrame.GetLocatorWs();
-    return pOut;
+        return *sub_09f6a80(skel + 0x28, j);
+    return self->m_boundFrame.GetLocatorWs();
 }
 
 // @func 0x007c2730

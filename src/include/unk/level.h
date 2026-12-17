@@ -271,6 +271,10 @@ public:
 
     Process* GetProcess() const           // inline everywhere (see Unk_ProcessFromHandle)
     {
+        // The id is read only once the record is known to be non-NULL [V 0x8789f0].
+        // Q14: the record test is repeated by Unk_ProcessFromHandle; the compiler folds it.
+        if (m_hProcess == NULL)
+            return NULL;
         return Unk_ProcessFromHandle(m_hProcess, m_processId);
     }
 };

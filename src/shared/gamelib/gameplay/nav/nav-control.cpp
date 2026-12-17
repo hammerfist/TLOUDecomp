@@ -141,10 +141,12 @@ void sub_089e130()
 // INFERRED: true when the segment from-to crosses map grid 3 without a hit (ray result 4).
 bool Unk_NavControl::sub_089e140(const Unk_Vec4& from, const Unk_Vec4& to) const
 {
+    // Q14: the map pointer is read before the ray is filled, as in the original
+    const NavMap* pMap = m_pNavMap;
     Unk_Bitmap2dRay ray;
     _mm_storeu_ps(ray.origin, from.m);
     _mm_storeu_ps(ray.dir, _mm_sub_ps(to.m, from.m));
-    m_pNavMap->sub_08aba30(MapBits(m_pNavMap, 3), &ray, false);
+    pMap->sub_08aba30(MapBits(pMap, 3), &ray, false);
     return (ray.result & 0x7f) == 4;
 }
 
@@ -436,10 +438,12 @@ void sub_089f660()
 // INFERRED: true when the segment crosses map grid 1 without a hit.
 bool Unk_NavControl::sub_089f670(const Unk_Vec4& from, const Unk_Vec4& to) const
 {
+    // Q14: the map pointer is read before the ray is filled, as in the original
+    const NavMap* pMap = m_pNavMap;
     Unk_Bitmap2dRay ray;
     _mm_storeu_ps(ray.origin, from.m);
     _mm_storeu_ps(ray.dir, _mm_sub_ps(to.m, from.m));
-    m_pNavMap->sub_08aba30(MapBits(m_pNavMap, 1), &ray, false);
+    pMap->sub_08aba30(MapBits(pMap, 1), &ray, false);
     return (ray.result & 0x7f) == 4;
 }
 
@@ -447,10 +451,12 @@ bool Unk_NavControl::sub_089f670(const Unk_Vec4& from, const Unk_Vec4& to) const
 // INFERRED: true when the segment crosses map grid 0 without a hit.
 bool Unk_NavControl::sub_089f6c0(const Unk_Vec4& from, const Unk_Vec4& to) const
 {
+    // Q14: the map pointer is read before the ray is filled, as in the original
+    const NavMap* pMap = m_pNavMap;
     Unk_Bitmap2dRay ray;
     _mm_storeu_ps(ray.origin, from.m);
     _mm_storeu_ps(ray.dir, _mm_sub_ps(to.m, from.m));
-    m_pNavMap->sub_08aba30(MapBits(m_pNavMap, 0), &ray, false);
+    pMap->sub_08aba30(MapBits(pMap, 0), &ray, false);
     return (ray.result & 0x7f) == 4;
 }
 

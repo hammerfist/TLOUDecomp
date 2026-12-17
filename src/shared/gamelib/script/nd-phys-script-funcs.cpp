@@ -289,20 +289,18 @@ RigidBody* sub_0969ff0(ScriptArgIterator* it, Process* obj, StringId32 joint, co
                 return NULL;
             }
             b = Unk_BodyAt(c, (U32)i);
-            if (b)
-                return b;
         } else {
             U32 n = c->m_numBodies;
             if (n == 1) {
                 b = (RigidBody*)c->m_pBodies;
-                if (b)
-                    return b;
             } else if (n >= 2) {
                 it->sub_08118f0("%s: Actor %s has more than 1 rigid body. You need to specify the joint\n",
                                 nativeName, "");
                 return NULL;
             }
         }
+        if (b)   // one test for both paths [V 0x96a06d]
+            return b;
     }
     it->sub_08118f0("%s: Object %s has no collision\n", nativeName, "");
     return NULL;

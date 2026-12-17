@@ -311,8 +311,11 @@ float sub_064db90(Process*) { return 0.f; }
 I32 sub_064dbd0(Process* p,void* info) {
     I32 code=sub_0654080(p,info);
     if (code>0) return code;
-    g_164a9d8.m_pRec=p?p->m_pHandle:nullptr;
-    g_164a9d8.m_id=p?p->field_8c:0;
+    // Q14: both values are selected before either store, as in the original (0x64dbe2).
+    auto rec=p?p->m_pHandle:nullptr;
+    U32 id=p?p->field_8c:0;
+    g_164a9d8.m_pRec=rec;
+    g_164a9d8.m_id=id;
     return 0;
 }
 
@@ -562,8 +565,10 @@ void Unk_WarningScreens629::Exit() { g_1525f88[16]=0; }
 
 // @func 0x0064eab0
 void Unk_WarningScreens629::Update() {
+    // Q14: the owner is read before the timer update, as in the original (0x64eaba).
+    auto owner=m_pOwner;
     elapsed+=at<float>(g_156a480,0x138);
-    if (elapsed>10) vf<void>(m_pOwner,0x210);
+    if (elapsed>10) vf<void>(owner,0x210);
 }
 
 // @func 0x0064eb20
@@ -673,7 +678,10 @@ void sub_064f230(Process* p) {
 void sub_064f270(Process* p) {
     sub_0655e00(p);
     I32 frames=at<I32>(p,0xf8);
-    if (sub_0a7ddf0(p,&frames)) vf<void>(p,(node(p)->m_pInfo->field_08&2)?0x180:0x188);
+    if (sub_0a7ddf0(p,&frames)) {
+        if (node(p)->m_pInfo->field_08&2) vf<void>(p,0x180);
+        else vf<void>(p,0x188);
+    }
 }
 
 // @func 0x0064f2d0

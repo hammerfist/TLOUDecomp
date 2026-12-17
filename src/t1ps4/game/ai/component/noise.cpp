@@ -303,7 +303,7 @@ void sub_01d0bb0(StringId32 noiseId, const Unk_Vec4* pPos, Process* pSource, I32
             pOwner = pSource;
             if (Unk_TypeRecordIsA(pSource->field_38, g_158b818)) {
                 const Unk_ProcessHandle* pH = (const Unk_ProcessHandle*)((U8*)pSource + 0x610);
-                pOwner = Unk_ProcessFromHandle(pH->m_pRec, pH->m_id);
+                pOwner = Unk_ProcessFromHandle(*pH);
             }
         }
     }

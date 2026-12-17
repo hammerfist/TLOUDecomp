@@ -201,13 +201,15 @@ bool sub_04012e0(Unk_DMenuItem* p,I32 msg)
     int data=at<I32>(p,0x50);
     auto* config=g_15d38c0;
     U8 old=config[0x2338];
+    // Q14: the index is computed before the first call [V 0x40134b].
+    int index=data%128;
     sub_03eab30(config,1);
-    at<I32>(config,0x2308)=data%128;
+    at<I32>(config,0x2308)=index;
     sub_03ea8d0(config);
     sub_03ea4c0(config,(data/128)%8,data/1024);
     sub_03ea9a0(config);
     Unk_NetPlRecord28 record;
-    sub_03e8200(&record,config,data%128,at<U32>(config,0x2304));
+    sub_03e8200(&record,config,index,at<U32>(config,0x2304));
     sub_04393f0(id(player),&record);
     sub_03eab30(config,old);
     return true;
@@ -328,8 +330,7 @@ bool sub_0402440(Unk_DMenuItem* p,I32 msg)
         sub_0a28a30(&g_172e1b0,value);
     else if (msg==4 || (msg==6 && sub_0be7470(g_172e3b8))) {
         value=msg==4 ? !value : sub_0be7bb0(g_172e3b8)!=0;
-        // The target is a single ret in this build. The original passes index and value.
-        sub_03bbf60();
+        sub_03bbf60(index,value);   // the target is a single ret in this build
     }
     return value;
 }

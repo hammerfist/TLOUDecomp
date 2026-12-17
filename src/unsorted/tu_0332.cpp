@@ -41,7 +41,7 @@ void* CameraControlNetDeath_TypeFactory(void*,void* p) {
 // @func 0x00286c70
 Unk_CameraBlend CameraControlNetDeath::vf_188(const Unk_CameraStartInfo& info) {
     sub_0742b10(info);
-    auto target=Unk_ProcessFromHandle(info.m_hTarget.m_pRec,info.m_hTarget.m_id);
+    auto target=Unk_ProcessFromHandle(info.m_hTarget);
     field_d0.m_pRec=target ? target->m_pHandle : nullptr;
     field_d0.m_id=target ? target->field_8c : 0;
     field_e8.b3=1;
@@ -57,7 +57,7 @@ Unk_CameraBlend CameraControlNetDeath::vf_188(const Unk_CameraStartInfo& info) {
 // @func 0x00286d70
 Unk_CameraLocation CameraControlNetDeath::vf_198(const Unk_CameraLocation& input) {
     Locator loc=input.m_loc;
-    if (auto t=Unk_ProcessFromHandle(focus.m_pRec,focus.m_id)) {
+    if (auto t=Unk_ProcessFromHandle(focus)) {
         auto get=(*(Locator(***)(Process*,U32))t)[0x258/8];
         auto delta=get(t,0x0fb430ff).m_pos.m-loc.m_pos.m;
         auto dir=UnkV_NormalizeOr(delta,UnkV_Dot3(delta,delta),_mm_setr_ps(0,0,1,0));
@@ -84,7 +84,7 @@ void* CameraControlNetFollow_TypeFactory(void*,void* p) {
 
 // @func 0x00286f80
 Unk_CameraBlend CameraControlNetFollow::vf_188(const Unk_CameraStartInfo& info) {
-    auto t=Unk_ProcessFromHandle(info.m_hTarget.m_pRec,info.m_hTarget.m_id);
+    auto t=Unk_ProcessFromHandle(info.m_hTarget);
     field_d0.m_pRec=t ? t->m_pHandle : nullptr;
     field_d0.m_id=t ? t->field_8c : 0;
     Unk_CameraBlend blend;

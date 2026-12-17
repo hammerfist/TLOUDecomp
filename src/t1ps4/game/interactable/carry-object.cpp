@@ -2421,7 +2421,7 @@ bool CarryObject::vf_3f0()
 }
 
 // @func 0x002ca590
-U32 CarryObject::vf_480(U64)
+bool CarryObject::vf_480(U64)
 {
     return true;
 }
@@ -3163,7 +3163,10 @@ void CarryObject::ProbeForPlaceAcrossGap::Update()
 // @func 0x002ccc00 sym=_GLOBAL__sub_I_carry_object.cpp
 // Static initialiser: the script native, type "CarryObject" (parent NdRigidBodyObject, 0x10000)
 // and its seven states.
-static struct Unk_158b810 { U32 m_value; Unk_158b810() : m_value(0) {} } s_158b810;   // UNRESOLVED
+// Q14: internal linkage, so the constructor is inlined into the static initialiser.
+namespace {
+struct Unk_158b810 { U32 m_value; Unk_158b810() : m_value(0) {} } s_158b810;   // UNRESOLVED
+}  // namespace
 static Unk_ScriptNativeRecord g_158b8a8;
 static void RegisterTypes()
 {
@@ -3184,4 +3187,7 @@ static void RegisterTypes()
     sub_001b9a0(&g_158b980, kName, "ProbeForPlaceAcrossGap", CarryObject::ProbeForPlaceAcrossGap::StateFactory,
                 StringToStringId("ProbeForPlaceAcrossGap", true), 4);
 }
-static struct Unk_Init356 { Unk_Init356() { RegisterTypes(); } } s_init356;
+// Q14: internal linkage, so the constructor is inlined into the static initialiser.
+namespace {
+struct Unk_Init356 { Unk_Init356() { RegisterTypes(); } } s_init356;
+}  // namespace

@@ -576,6 +576,16 @@ void Unk_14e36d0::sub_07ef8f0(void* pArg)
     if (m_pCurrent) sub_07f06c0();
 }
 
+// change() for the mode switches below: a solver is always current there, and the original
+// calls it without the NULL test of change() [V 0x7f00a1].
+static inline void changeSet(Unk_14e36d0* self, ILegIk* next) {
+    float blend = scale(self);
+    slot<void>(self->m_pCurrent,0x38,self->m_pCharacter);
+    self->m_pCurrent = next;
+    slot<void>(next,0x20,self->m_pCharacter);
+    self->m_pCurrent->sub_095ffc0(blend);
+}
+
 // @func 0x0007f0020
 void Unk_14e36d0::sub_07f0020(float time)
 {
@@ -583,7 +593,7 @@ void Unk_14e36d0::sub_07f0020(float time)
     m_e54 = RateFromTime(time);
     sub_07ef350(this);
     ILegIk* next = &m_ik010;
-    if (m_pCurrent != next) change(this,next);
+    if (m_pCurrent != next) changeSet(this,next);
     m_e50 = true;
 }
 
@@ -595,7 +605,8 @@ void Unk_14e36d0::sub_07f0120(float time)
     sub_07ef350(this);
     sub_07f0110();
     ILegIk* next = g_1524a48[12] ? solver(m_ik1f0) : &m_ik0a0;
-    if (m_pCurrent != next) change(this,next);
+    if (m_pCurrent != next) changeSet(this,next);
+    // Q14: two statements keep the original store order (+0xe59 first).
     m_e59 = true;
     m_e5a = true;
     m_e50 = true;
@@ -609,7 +620,8 @@ void Unk_14e36d0::sub_07f0220(float time)
     sub_07ef350(this);
     sub_07f0110();
     ILegIk* next = &m_ik0e0;
-    if (m_pCurrent != next) change(this,next);
+    if (m_pCurrent != next) changeSet(this,next);
+    // Q14: two statements keep the original store order (+0xe59 first).
     m_e59 = true;
     m_e5a = true;
     m_e50 = true;
@@ -623,7 +635,8 @@ void Unk_14e36d0::sub_07f0320(float time)
     sub_07ef350(this);
     sub_07f0110();
     ILegIk* next = solver(m_ik140);
-    if (m_pCurrent != next) change(this,next);
+    if (m_pCurrent != next) changeSet(this,next);
+    // Q14: two statements keep the original store order (+0xe59 first).
     m_e59 = true;
     m_e5a = true;
     m_e50 = true;
@@ -636,9 +649,17 @@ void Unk_14e36d0::sub_07f0420(float time)
     m_e54 = RateFromTime(time);
     sub_07ef350(this);
     sub_07f0110();
-    ILegIk* next = solver(m_ik170);
-    // This variant compares against the scripted solver but selects the move solver.
-    if (m_pCurrent != solver(m_ik140)) change(this,next);
+    // This variant compares against the scripted solver but selects the move solver.  The
+    // switch is written out: the original takes the move solver's address only after the old
+    // solver is stopped (0x7f04c8).
+    if (m_pCurrent != solver(m_ik140)) {
+        float blend = scale(this);
+        slot<void>(m_pCurrent,0x38,m_pCharacter);
+        m_pCurrent = solver(m_ik170);
+        slot<void>(m_pCurrent,0x20,m_pCharacter);
+        m_pCurrent->sub_095ffc0(blend);
+    }
+    // Q14: two statements keep the original store order (+0xe59 first).
     m_e59 = true;
     m_e5a = true;
     m_e50 = true;

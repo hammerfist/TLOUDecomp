@@ -81,7 +81,12 @@ void Unk_1494798::CtrlVf38()
 }
 
 // @func 0x001955a0
-void Unk_1494798::UpdateStatus() { action.Update(anim(GetCharacter())); }
+void Unk_1494798::UpdateStatus()
+{
+    // Q14: the anim control is taken into a local before the member call, as in the image.
+    auto ac=anim(GetCharacter());
+    action.Update(ac);
+}
 
 // @func 0x001955d0
 bool Unk_1494798::CtrlVf60() const { return action.m_1c==1; }

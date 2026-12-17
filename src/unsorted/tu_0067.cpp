@@ -76,8 +76,9 @@ void sub_0062410(Unk_156aad0* b,void* loader)
 {
     if(b->m_18>=0 && b->m_hatRequested) {
         using Load=void(*)(void*,const char**,U32);
+        Load load=(Load)(**(void***)loader);   // Q14: slot loaded before the name, as the image does
         const char* name="ellie-bonus-hat-a";
-        ((Load)(**(void***)loader))(loader,&name,0x402472ac);
+        load(loader,&name,0x402472ac);
     }
 }
 
@@ -94,9 +95,13 @@ void sub_0062470(Unk_156aad0* b,U32* id)
 // @func 0x000625d0
 bool sub_00625d0(Unk_156aad0* b)
 {
-    if(b->m_18<0 || !b->m_hatRequested || !enabled()) return true;
-    auto level=sub_079f6c0(Unk_GetLevelMgr(),0x402472ac);
-    return level && (sub_079bb70(level) || level->m_state==13);
+    bool ready=true;   // Q14: single result variable gives the image's shared exit
+    if(b->m_18>=0 && b->m_hatRequested && enabled()) {
+        auto level=sub_079f6c0(Unk_GetLevelMgr(),0x402472ac);
+        if (!level || (!sub_079bb70(level) && level->m_state!=13))
+            ready=false;
+    }
+    return ready;
 }
 
 // @func 0x00062650
@@ -117,23 +122,31 @@ void sub_0062650(Unk_156aad0* b,U32* id,const char** name)
     }
 }
 
+// The first entry of the set's second list equal to *id whose variant index is in range
+// replaces *id; the index is read at each matching entry [V 0x62955..0x6295f].
+static inline bool remapSecond(U32* id,U32 key,const I32* pIndex)
+{
+    auto set=(const Set*)LookupPointer(key);
+    for(I64 k=0;k<set->second->n;k++) {
+        if(*id==set->second->data[k] && *pIndex<set->secondVariants->n) {
+            *id=set->secondVariants->data[*pIndex].id;
+            return true;
+        }
+    }
+    return false;
+}
+
 // @func 0x000628a0
 void sub_00628a0(Unk_156aad0* b,U32* id,NdGameObject* obj)
 {
     if(!obj || !obj->vf_138()) return;
-    auto table=*(Unk_EntityDbTable**)(obj->vf_138()+0x68);
-    auto value=sub_079ea80(table,0x47f1e8c3);
+    auto data=obj->vf_138();
     bool def=false;
+    auto value=sub_079ea80(*(Unk_EntityDbTable**)(data+0x68),0x47f1e8c3);
     if(!value || !sub_079eb50(value,&def)) return;
-    for(int i=0;i<2;i++) {
-        I32 index=i?b->m_14:b->m_0c;
-        if(index<0 || !enabled()) continue;
-        auto set=(const Set*)LookupPointer(i?0xecf46f98:0x9cb6ad64);
-        if(contains(set->second,*id) && index<set->secondVariants->n) {
-            *id=set->secondVariants->data[index].id;
-            return;
-        }
-    }
+    // Q14: enabled() written out here so its temporaries sit below def in the frame
+    if(b->m_0c>=0 && sub_0810ac0().m_value!=g_1647ac4.m_value && remapSecond(id,0x9cb6ad64,&b->m_0c)) return;
+    if(b->m_14>=0 && sub_0810ac0().m_value!=g_1647ac4.m_value && remapSecond(id,0xecf46f98,&b->m_14)) return;
 }
 
 // @func 0x000629f0

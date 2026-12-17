@@ -24,9 +24,11 @@ ND_TU_STATIC_HELPERS(sub_098ec20, sub_098ece0)
 static const char s_file[] = "c:/perforce/discbot02/t1ps4final-1.11/shared/src/ndlib/net/http.cpp";
 
 // @func 0x009923f0 sym=_GLOBAL__sub_I_http.cpp
-Unk_AllocatorPool_14f47b0 g_16e6100(0);
-Unk_AllocatorPool_14f47b0 g_16e61d0(0);
-void *g_16e62a0, *g_16e62a8;
+static Unk_AllocatorPool_14f47b0 g_16e6100(0);
+static Unk_AllocatorPool_14f47b0 g_16e61d0(0);
+
+// Internal: every reference in the image comes from this TU and is rip-relative [V 0x98ee69].
+static void *g_16e62a0, *g_16e62a8;
 Unk_Mutex g_16e62b0;
 Unk_Semaphore g_16e62d0;
 int g_16e62f0, g_16e62f4, g_16e62f8, g_16e62fc;
@@ -37,18 +39,22 @@ void sub_098ee00() {} // [V] single ret
 // @func 0x0098ee10
 void* sub_098ee10(size_t size)
 {
-    if (size == 0x10014) return g_16e62a8;
+    // Q14: source order of the two equality tests is the reverse of the image's compare order;
+    // clang 3.8.1 swaps them [V 0x98ee13].
     if (size == 0x10fe9) return g_16e62a0;
-    auto& pool = size == 0x508 ? g_16e61d0 : g_16e6100;
-    return pool.Unk_AllocatorPool_14f47b0::vf_48(size, 8, 0, 0, 0);
+    if (size == 0x10014) return g_16e62a8;
+    if (size == 0x508) return g_16e61d0.Unk_AllocatorPool_14f47b0::vf_48(size, 8, 0, 0, 0);
+    return g_16e6100.Unk_AllocatorPool_14f47b0::vf_48(size, 8, 0, 0, 0);
 }
 
 // @func 0x0098ee60
 void sub_098ee60(void* p)
 {
     if (p == g_16e62a0 || p == g_16e62a8) return;
-    auto& pool = g_16e6100.Unk_AllocatorPool_14f47b0::vf_70(p) ? g_16e6100 : g_16e61d0;
-    pool.Unk_AllocatorPool_14f47b0::vf_58(p, 0, 0, 0);
+    if (g_16e6100.Unk_AllocatorPool_14f47b0::vf_70(p))
+        g_16e6100.Unk_AllocatorPool_14f47b0::vf_58(p, 0, 0, 0);
+    else
+        g_16e61d0.Unk_AllocatorPool_14f47b0::vf_58(p, 0, 0, 0);
 }
 
 // @func 0x0098eec0
@@ -93,7 +99,11 @@ bool HttpInit_Step0()
     mutex.field_00 = 0;
     sub_0c81730(&mutex, "https");
     CreateMutex(&mutex, &g_16e62b0);
-    Unk_SemaphoreDesc sem = {2, 2, "NdiSemaphore"};
+    // [V 0x98f0dd] only the counts and the 13 name bytes are stored (no zero fill).
+    Unk_SemaphoreDesc sem;
+    sem.field_00 = 2;
+    sem.field_04 = 2;
+    strcpy(sem.field_08, "NdiSemaphore");
     CreateSemaphore(&sem, &g_16e62d0);
     id = sceHttpCreateTemplate(g_16e62f4, "DNTG-HTTPC/1.00", 2, 1);
     if (id < 0) {
@@ -145,7 +155,9 @@ int sub_098f2a0(char* date)
     return sceRtcFormatRFC2822(date, &tick, 0);
 }
 
-static inline bool Unk_HttpModified(const char* name, const char* value, int64_t* out)
+// Q14: out is taken by reference so a member pointer is read where it is used, after the
+// calls, as in the image [V 0x991290].
+static inline bool Unk_HttpModified(const char* name, const char* value, int64_t* const& out)
 {
     uint64_t tick;
     if (strcmp("Last-Modified", name) || sceRtcParseDateTime(&tick, value)) return false;
@@ -260,6 +272,7 @@ struct Unk_HttpFileGet : Unk_HttpS3 {
 // Vtable 0x14e9c30 [V]
 struct Unk_HttpDelete : Unk_HttpS3 {
     Unk_HttpDelete();
+    uint8_t field_1510[0x18];   // INFERRED: tail not touched here; size from the frame of sub_09907f0 [V 0x9907f5]
 };
 
 // Vtable 0x14e9cb0 [V]
@@ -365,6 +378,7 @@ struct Unk_HttpPost : Unk_HttpRequest {
     char scheme[32], host[128], path[768];
     int port;
     Unk_HttpUploadSource* source;
+    uint8_t field_13c0[8];   // INFERRED: tail not touched here; size from the frame of sub_0991d50 [V 0x991d55]
 };
 
 // Vtable 0x14e9f30 [V]
@@ -384,6 +398,7 @@ struct Unk_HttpDevice : Unk_HttpRequest {
     char scheme[32], host[128], path[768];
     int port;
     Unk_HttpDeviceSink* source;
+    uint8_t field_13c0[0x18];   // INFERRED: tail not touched here; size from the frame of sub_0991fc0 [V 0x991fc5]
 };
 
 // @func 0x0098f2d0 sym=_ZN15Unk_HttpRequestC2Ei
@@ -425,7 +440,11 @@ int Unk_HttpPut::vf_48() { return size; }
 // @func 0x009900c0 sym=_ZN11Unk_HttpPut5vf_50EiPm
 const char* Unk_HttpPut::vf_50(int offset, uint64_t* count)
 {
-    if (*count > size - offset) *count = size - offset;
+    // [V 0x9900d7] the clamped count is stored back unconditionally.
+    uint64_t total = size;
+    uint64_t want = *count;   // Q14: read before the offset is widened [V 0x9900c7]
+    uint64_t left = total - offset;
+    *count = want < left ? want : left;
     return data + offset;
 }
 
@@ -497,7 +516,13 @@ Unk_HttpStream::Unk_HttpStream()
     : Unk_HttpRequest(0) {}
 
 // @func 0x00990a10 sym=_ZN14Unk_HttpStream5vf_68EPv
-int Unk_HttpStream::vf_68(void* poll) { return waitFn ? waitFn(context, &poll) : 0; }
+int Unk_HttpStream::vf_68(void* poll)
+{
+    if (!waitFn) return 0;
+    // Q14: the argument is spilled only on the call path, after the null test [V 0x990a26].
+    void* arg = poll;
+    return waitFn(context, &arg);
+}
 
 // @func 0x00990a40 sym=_ZN14Unk_HttpStream5vf_60EPKcm
 int Unk_HttpStream::vf_60(const char* bytes, size_t count) { return dataFn(context, bytes, count); }
@@ -570,13 +595,14 @@ int Unk_HttpDownload::vf_60(const char* bytes, size_t count)
     received += count;
     if (!haveHeader) {
         if (pending < 25) return count;
-        memcpy(&payloadSize, chunk, 4);
-        memcpy(digest, chunk + 4, 20);
+        // [V 0x9916b8] size and digest are taken with one 24-byte copy (payloadSize at
+        // +0x54d8 and digest at +0x54dc are contiguous).
+        memcpy(&payloadSize, chunk, sizeof(payloadSize) + sizeof(digest));
         for (int i = 0; i < pending - 24; ++i) chunk[i] = chunk[i + 24];
         pending -= 24;
         payloadSize = __builtin_bswap32(payloadSize);
         haveHeader = true;
-        __asm__ volatile ("rdtsc" ::: "eax", "edx");
+        __builtin_ia32_rdtsc();   // [V] an rdtsc whose result is unused
     }
     if (progress) *progress = (uint64_t)received * 100 / responseLength;
 
@@ -1116,8 +1142,8 @@ int sub_09907f0(const char* bucket, const char* key)
 template<class Request>
 static inline void Unk_HttpParse(Request* p, const char* url)
 {
-    size_t size = 0;
     Unk_HttpUri uri;
+    size_t size = 0;   // Q14: declared after uri, the image's frame order [V 0x9908aa]
     sceHttpUriParse(&uri, url, 0, &size, 0);
     void* mem = sub_098ee10(size);
     sceHttpUriParse(&uri, url, mem, &size, size);
@@ -1164,7 +1190,7 @@ int32_t sub_0990a90(const char* url, const void* wait, Unk_HttpDataFn fn, void* 
 int sub_0990b20(void* poll) { return sceHttpAbortWaitRequest(poll); }
 
 // @func 0x00990b70
-int sub_0990b70(Unk_HttpCache* p, const char* url, char* data, int capacity, bool cache, bool* hit)
+int sub_0990b70(Unk_HttpCache* p, const char* url, char* data, uint64_t capacity, bool cache, bool* hit)
 {
     p->data = data;
     p->capacity = capacity;
@@ -1204,7 +1230,8 @@ int sub_0990ea0(Unk_HttpCache* p)
 }
 
 // @func 0x00991000
-int sub_0991000(const char* url, char* data, int capacity, bool cache, bool* hit)
+// [V 0x99103d] capacity is forwarded as a full 64-bit register.
+int sub_0991000(const char* url, char* data, uint64_t capacity, bool cache, bool* hit)
 {
     Unk_HttpCache get;
     sub_0990b70(&get, url, data, capacity, cache, hit);
@@ -1276,7 +1303,12 @@ int sub_0991960(Unk_HttpDownload* p)
         sceKernelUnlink(p->temp);
         return rc;
     }
-    Unk_KernelTimeval times[2] = {{p->modified, 0}, {p->modified, 0}};
+    // Q14: element-wise stores in the image's order (times[1] first) [V 0x991a29].
+    Unk_KernelTimeval times[2];
+    times[1].tv_sec = p->modified;
+    times[0].tv_sec = p->modified;
+    times[1].tv_usec = 0;
+    times[0].tv_usec = 0;
     rc = sceKernelUtimes(p->local, times);
     if (rc < 0) {
         sceKernelUnlink(p->local);
@@ -1367,5 +1399,6 @@ static_assert(sizeof(Unk_HttpFileGet) == 0x1530, "file GET");
 static_assert(sizeof(Unk_HttpStream) == 0x13d0, "stream");
 static_assert(sizeof(Unk_HttpCache) == 0x13e0, "cache");
 static_assert(sizeof(Unk_HttpDownload) == 0x55b8, "download");
-static_assert(sizeof(Unk_HttpPost) == 0x13c0, "POST");
-static_assert(sizeof(Unk_HttpDevice) == 0x13c0, "device GET");
+static_assert(sizeof(Unk_HttpDelete) == 0x1528, "DELETE");
+static_assert(sizeof(Unk_HttpPost) == 0x13c8, "POST");
+static_assert(sizeof(Unk_HttpDevice) == 0x13d8, "device GET");

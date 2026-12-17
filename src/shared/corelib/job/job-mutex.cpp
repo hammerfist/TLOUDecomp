@@ -58,7 +58,11 @@ static inline void SharedAcquire(volatile I64* pWord)
     for (;;)
     {
         const I64 expected = *pWord & 0x7fffffffffffffffll;
-        if (__sync_val_compare_and_swap(pWord, expected, expected + 1) == expected)
+        // A compare-exchange that writes the observed value back (cmpxchg; cmove; cmp at
+        // 0xc6d09a) [V].
+        I64 seen = expected;
+        __atomic_compare_exchange_n(pWord, &seen, expected + 1, false, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST);
+        if (seen == expected)
             break;
     }
     __builtin_ia32_lfence();
@@ -330,7 +334,9 @@ bool sub_0c6d490(const Unk_JobRwLock* pLock)
 bool sub_0c6d4b0(Unk_JobRwLock* pLock)
 {
     SharedAcquire(&pLock->field_20);
-    const bool isOwner = pLock->field_10 == GetLockOwnerId();
+    // Q14: the owner id is fetched before field_10 is read (0xc6d51e).
+    const auto ownerId = GetLockOwnerId();
+    const bool isOwner = pLock->field_10 == ownerId;
     SharedRelease(&pLock->field_20);
     return isOwner;
 }

@@ -247,6 +247,7 @@ void sub_08ea8f0(Unk_RigidBodyData* pBody, const Unk_HavokWorldSpace* pWs, Unk_H
     Unk_HkRigidBody* hk = pBody->m_pHkBody;
     if (HkMotionType(hk) == 5)
         return;
+    void* pMotion = HkMotion(hk);
 
     __m128 lin = LoadVec3(pBody->field_bc);
     __m128 ang = LoadVec3(pBody->field_b0);
@@ -261,16 +262,13 @@ void sub_08ea8f0(Unk_RigidBodyData* pBody, const Unk_HavokWorldSpace* pWs, Unk_H
     __m128 w = pWs->field_70;
     __m128 c = _mm_sub_ps(_mm_mul_ps(_mm_permute_ps(w, 0xc9), _mm_permute_ps(r, 0xd2)),
                           _mm_mul_ps(_mm_permute_ps(w, 0xd2), _mm_permute_ps(r, 0xc9)));
-    // UNRESOLVED: 0xe24cf0 reads a quaternion (rsi) and a vector (rdx) and writes a vector (rdi);
-    // unk/ndphys.h declares it as an Unk_HkQTransform member, so it is called through casts.
-    Unk_HkQTransform linV;
-    linV.m_rotation = _mm_sub_ps(_mm_sub_ps(lin, c), pWs->field_60);
-    linV.sub_0e24cf0(pWs->m_qTrans, linV);
-    Unk_HkQTransform angV;
-    angV.m_rotation = _mm_sub_ps(ang, pWs->field_70);
-    angV.sub_0e24cf0(pWs->m_qTrans, angV);
-    sub_0f6d5d0(HkMotion(hk), &linV.m_rotation);
-    sub_0f6d5e0(HkMotion(hk), &angV.m_rotation);
+    // 0xe24cf0, single-vector form: the vector in the inverse world-space rotation [I].
+    __m128 linV = _mm_sub_ps(_mm_sub_ps(lin, c), pWs->field_60);
+    sub_0e24cf0(&linV, &pWs->m_qTrans.m_rotation, &linV);
+    __m128 angV = _mm_sub_ps(ang, pWs->field_70);
+    sub_0e24cf0(&angV, &pWs->m_qTrans.m_rotation, &angV);
+    sub_0f6d5d0(pMotion, &linV);
+    sub_0f6d5e0(pMotion, &angV);
     ActivateEntity(pBody->m_pHkBody, pItem);
 }
 

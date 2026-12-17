@@ -8,7 +8,7 @@
 
 #include <stddef.h>
 
-char g_1b764b0[0x80];   // static result buffer of sub_0c840c0
+static char g_1b764b0[0x80];   // static result buffer of sub_0c840c0
 
 // @func 0x00c84080
 // Copies at most n bytes of src into dst and forces dst[n-1] = 0; a NULL src

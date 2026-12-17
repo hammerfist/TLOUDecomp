@@ -161,7 +161,7 @@ void sub_0c27f80(void* pMaterial, void* pQuery)
 // @func 0x00c280e0
 // sub_0aff200 callback: until q has a result, tries every material of the table (inlined
 // GetMaterial, material-table.h line 0xa6, with its assert) [V].
-void sub_0c280e0(void* pTable, void* pQuery)
+static void sub_0c280e0(void* pTable, void* pQuery)
 {
     const Unk_MaterialTable* t = (const Unk_MaterialTable*)pTable;
     Unk_T1441Query* q = (Unk_T1441Query*)pQuery;

@@ -6,7 +6,8 @@ using namespace Unk_Flow;
 using namespace Unk_LobbyFlow;
 
 // @func 0x003bbf60
-void sub_03bbf60() {}
+// Callers pass an index and a flag [V 0x4024a7]; the body ignores both.
+void sub_03bbf60(U32, bool) {}
 
 // @func 0x003bbf70
 bool sub_03bbf70(U32)

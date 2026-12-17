@@ -541,7 +541,10 @@ static void RegisterTypes()
     sub_00e9700(&g_1577d80, BehaviorScavenge::Exit::StateFactory, "Exit", 3);
 }
 
+// Q14: internal linkage, so the constructor is inlined into the static initialiser.
+namespace {
 // @func 0x00122f80 sym=_GLOBAL__sub_I_behavior_scavenge.cpp
 // Static initialiser: g_1577ca0, the BehaviorScavenge type record (parent "BehaviorFsm") and the
 // four state records (priority 3).
-static struct Unk_Init152 { Unk_Init152() { RegisterTypes(); } } s_init152;
+struct Unk_Init152 { Unk_Init152() { RegisterTypes(); } } s_init152;
+}  // namespace

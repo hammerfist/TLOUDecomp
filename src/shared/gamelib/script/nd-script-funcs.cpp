@@ -293,10 +293,10 @@ static inline void Unk_TextRingTerminate(Unk_TextRing* r, char* buf)
 }
 
 Unk_JoypadVec2 sub_0815b80(int argc, Unk_ScriptValue* argv, const void* self);
-Unk_ScriptValue sub_08167c0(int argc, Unk_ScriptValue* argv, const void* self);
+static Unk_ScriptValue sub_08167c0(int argc, Unk_ScriptValue* argv, const void* self);
 Unk_ScriptValue sub_0816900(int argc, Unk_ScriptValue* argv, const void* self, bool stopCaller);
-bool sub_0816a50(Process* p, void* pData);
-void sub_0817a60(SsInstance* p, void* pData);
+static bool sub_0816a50(Process* p, void* pData);
+static void sub_0817a60(SsInstance* p, void* pData);
 U64  sub_0817b80(ScriptArgIterator* it, StringId32 id, const BoundFrame* pFrame, bool wait, bool clearKilled);
 
 // ---------------------------------------------------------------------------
@@ -931,7 +931,7 @@ void sub_0813560()
 // $script::round
 // @func 0x00813570
 // floor(x + 0.5); the 64-bit conversion is truncated to 32 bits (as compiled).
-Unk_ScriptValue sub_0813570(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0813570(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     float f = it.NextFloat(0.0f, g_1520714);
@@ -940,7 +940,7 @@ Unk_ScriptValue sub_0813570(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::floor
 // @func 0x008135e0
-Unk_ScriptValue sub_08135e0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_08135e0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     float f = it.NextFloat(0.0f, g_1520714);
@@ -949,7 +949,7 @@ Unk_ScriptValue sub_08135e0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::ceiling
 // @func 0x00813650
-Unk_ScriptValue sub_0813650(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0813650(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     float f = it.NextFloat(0.0f, g_1520714);
@@ -960,7 +960,7 @@ Unk_ScriptValue sub_0813650(int argc, Unk_ScriptValue* argv, const void* self)
 // @func 0x008136c0
 // asin of the horizontal length of the quaternion's rotated Y axis, wrapped
 // into [-pi, pi].  0 without a quaternion.
-Unk_ScriptValue sub_08136c0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_08136c0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     const Unk_Vec4* pQuat = (const Unk_Vec4*)it.sub_0811b90(g_1520710, g_1520714);
@@ -984,7 +984,7 @@ Unk_ScriptValue sub_08136c0(int argc, Unk_ScriptValue* argv, const void* self)
 // $script::quat->euler
 // @func 0x00813840
 // Returns a new float[3] (allocator context 0xb), zero without a quaternion.
-Unk_ScriptValue sub_0813840(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0813840(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     const void* pQuat = it.sub_0811b90(g_1520710, g_1520714);
@@ -1003,7 +1003,7 @@ Unk_ScriptValue sub_0813840(int argc, Unk_ScriptValue* argv, const void* self)
 // @func 0x008138f0
 // Stores the fov (default 75) directly; the override registered for this frame
 // is the blend field +0x3c, set to 1.
-Unk_ScriptValue sub_08138f0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_08138f0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     float fov = it.NextFloat(75.0f, g_1520714);
@@ -1020,7 +1020,7 @@ Unk_ScriptValue sub_08138f0(int argc, Unk_ScriptValue* argv, const void* self)
 // $script::signal-camera-cut
 // @func 0x008139a0
 // Cut type (default 2): 0, 1, 3, anything else.  UNRESOLVED: meaning of the types.
-Unk_ScriptValue sub_08139a0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_08139a0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 0);
     I32 type = it.sub_08119f0(2, g_1520714);
@@ -1036,7 +1036,7 @@ Unk_ScriptValue sub_08139a0(int argc, Unk_ScriptValue* argv, const void* self)
 // $script::is-on-screen?
 // @func 0x00813a40
 // The float returned by NextFloat reaches 0x748160 in xmm0 at 0x813ab4.
-Unk_ScriptValue sub_0813a40(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0813a40(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     const Unk_Vec4* pPos = (const Unk_Vec4*)it.sub_0811b90(g_1520710, g_1520714);
@@ -1051,7 +1051,7 @@ Unk_ScriptValue sub_0813a40(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::is-object-on-screen?
 // @func 0x00813ae0
-Unk_ScriptValue sub_0813ae0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0813ae0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     Process* pObj = it.sub_0812890(g_1520710, g_1520714);
@@ -1066,7 +1066,7 @@ Unk_ScriptValue sub_0813ae0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::allow-camera-cut-from-zoom
 // @func 0x00813b80
-Unk_ScriptValue sub_0813b80(int, Unk_ScriptValue*, const void*)
+static Unk_ScriptValue sub_0813b80(int, Unk_ScriptValue*, const void*)
 {
     bool* pField = (bool*)(g_1525030 + 0x20);
     bool def = false;
@@ -1082,7 +1082,7 @@ Unk_ScriptValue sub_0813b80(int, Unk_ScriptValue*, const void*)
 // @func 0x00813be0
 // Projects the frame into the 1280x720 view of a player and tests the distance
 // from the screen centre (640, 360) against the radius.
-Unk_ScriptValue sub_0813be0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0813be0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     const void* pFrame = it.sub_0811b90(g_1520710, g_1520714);
@@ -1102,7 +1102,7 @@ Unk_ScriptValue sub_0813be0(int argc, Unk_ScriptValue* argv, const void* self)
 // $script::camera-locator
 // @func 0x00813cd0
 // New BoundFrame (allocator context 0xb, align 16) of the camera locator g_172db10.
-Unk_ScriptValue sub_0813cd0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0813cd0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 0);
     Unk_AllocContext ctx;
@@ -1116,7 +1116,7 @@ Unk_ScriptValue sub_0813cd0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::is-camera-animated?
 // @func 0x00813d60
-Unk_ScriptValue sub_0813d60(int, Unk_ScriptValue*, const void*)
+static Unk_ScriptValue sub_0813d60(int, Unk_ScriptValue*, const void*)
 {
     Unk_ScriptValue sv = Unk_SV(false);
     void* pCam = GetPtr(0);
@@ -1129,7 +1129,7 @@ Unk_ScriptValue sub_0813d60(int, Unk_ScriptValue*, const void*)
 // @func 0x00813d90
 // (file name = "", format id = 0).  Each format has two accepted ids.
 // UNRESOLVED: the strings behind the ids.
-Unk_ScriptValue sub_0813d90(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0813d90(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     const char* name = (const char*)it.sub_0811b70("", g_1520714);
@@ -1154,7 +1154,7 @@ Unk_ScriptValue sub_0813d90(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::force-fixed-rotate-around-y
 // @func 0x00813f80
-Unk_ScriptValue sub_0813f80(int, Unk_ScriptValue*, const void*)
+static Unk_ScriptValue sub_0813f80(int, Unk_ScriptValue*, const void*)
 {
     bool* pField = (bool*)(g_1525030 + 5);
     bool def = false;
@@ -1167,7 +1167,7 @@ Unk_ScriptValue sub_0813f80(int, Unk_ScriptValue*, const void*)
 
 // $script::avoid-water-plane-dist
 // @func 0x00813fe0
-Unk_ScriptValue sub_0813fe0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0813fe0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     float dist = it.NextFloat(0.0f, g_1520714);
@@ -1180,7 +1180,7 @@ Unk_ScriptValue sub_0813fe0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::force-render-settings-underwater
 // @func 0x00814090
-Unk_ScriptValue sub_0814090(int, Unk_ScriptValue*, const void*)
+static Unk_ScriptValue sub_0814090(int, Unk_ScriptValue*, const void*)
 {
     bool def = false;
     sub_0bcb980((bool*)(Unk_GameIfaceRaw() + 0x2ea3), &def);
@@ -1192,7 +1192,7 @@ Unk_ScriptValue sub_0814090(int, Unk_ScriptValue*, const void*)
 
 // $script::render-settings-is-underwater?
 // @func 0x00814100
-Unk_ScriptValue sub_0814100(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0814100(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 0);
     I32 i = it.sub_08119f0(0, g_1520714);
@@ -1201,7 +1201,7 @@ Unk_ScriptValue sub_0814100(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::debug-set-camera-position
 // @func 0x00814160
-Unk_ScriptValue sub_0814160(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0814160(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     BoundFrame* pFrame = (BoundFrame*)it.sub_0811b90(g_1520710, g_1520714);
@@ -1219,7 +1219,7 @@ Unk_ScriptValue sub_0814160(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::camera-override-near-clip
 // @func 0x00814250
-Unk_ScriptValue sub_0814250(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0814250(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     float nearClip = it.NextFloat(0.0f, g_1520714);
@@ -1246,7 +1246,7 @@ static inline void* Unk_CameraLookAt(void* pCam)
 // $script::camera-look-at-locator
 // @func 0x008142f0
 // (frame, f0 = 1, f1 = -1, camera = 0).  UNRESOLVED: roles of f0 / f1.
-Unk_ScriptValue sub_08142f0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_08142f0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 4);
     const void* pFrame = it.sub_0811b90(g_1520710, g_1520714);
@@ -1268,7 +1268,7 @@ Unk_ScriptValue sub_08142f0(int argc, Unk_ScriptValue* argv, const void* self)
 // $script::camera-look-at-object
 // @func 0x008143e0
 // (object, joint id, f0 = 1, f1 = -1, camera = 0).
-Unk_ScriptValue sub_08143e0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_08143e0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 4);
     Process* pObj = it.sub_0812890(g_1520710, g_1520714);
@@ -1292,7 +1292,7 @@ Unk_ScriptValue sub_08143e0(int argc, Unk_ScriptValue* argv, const void* self)
 // $script::camera-look-at-dir
 // @func 0x00814500
 // The direction is the frame's forward (Z) axis.
-Unk_ScriptValue sub_0814500(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0814500(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 4);
     BoundFrame* pFrame = (BoundFrame*)it.sub_0811b90(g_1520710, g_1520714);
@@ -1315,7 +1315,7 @@ Unk_ScriptValue sub_0814500(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::camera-look-at-dir-vec
 // @func 0x00814680
-Unk_ScriptValue sub_0814680(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0814680(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 4);
     const void* pDir = it.sub_0811b90(g_1520710, g_1520714);
@@ -1336,7 +1336,7 @@ Unk_ScriptValue sub_0814680(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::disable-camera-look-at
 // @func 0x00814770
-Unk_ScriptValue sub_0814770(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0814770(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     I32 cam = it.sub_08119f0(0, g_1520714);
@@ -1370,7 +1370,7 @@ int sub_08147f0(int a)
 // $script::joypad-command-clear
 // @func 0x00814800
 // (pad, command).  As compiled, an invalid pad (-1) still indexes the joypads.
-Unk_ScriptValue sub_0814800(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0814800(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     I32 pad = it.sub_0811b10(g_1520710, g_1520714);
@@ -1386,7 +1386,7 @@ Unk_ScriptValue sub_0814800(int argc, Unk_ScriptValue* argv, const void* self)
 // state-script instance is told about it (unless b3), except for six command
 // ids.  The result is sub_0a44b40(joypad, command, 1).
 // UNRESOLVED: roles of b1/b2/b3 and of the excluded ids.
-Unk_ScriptValue sub_08148a0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_08148a0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     I32 pad = it.sub_0811b10(g_1520710, g_1520714);
@@ -1439,7 +1439,7 @@ Unk_ScriptValue sub_08148a0(int argc, Unk_ScriptValue* argv, const void* self)
 // $script::show-button
 // @func 0x00814b00
 // (pad, button id): shows the prompt on the pad's output object.
-Unk_ScriptValue sub_0814b00(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0814b00(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     I32 pad = it.sub_08119f0(0, g_1520714);
@@ -1451,7 +1451,7 @@ Unk_ScriptValue sub_0814b00(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::joypad-disable-commands
 // @func 0x00814b90
-Unk_ScriptValue sub_0814b90(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0814b90(int argc, Unk_ScriptValue* argv, const void* self)
 {
     sub_0814bb0(argc, argv, self, 2);
     return Unk_SV(0);
@@ -1500,7 +1500,7 @@ void sub_0814bb0(int argc, Unk_ScriptValue* argv, const void* self, int mode)
 
 // $script::joypad-disable-all-commands-except
 // @func 0x00814dd0
-Unk_ScriptValue sub_0814dd0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0814dd0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     sub_0814bb0(argc, argv, self, 1);
     return Unk_SV(0);
@@ -1509,7 +1509,7 @@ Unk_ScriptValue sub_0814dd0(int argc, Unk_ScriptValue* argv, const void* self)
 // $script::joypad-disable-commands-timed
 // @func 0x00814df0
 // (pad, time, command ids...).  The id list is a variable-length stack array.
-Unk_ScriptValue sub_0814df0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0814df0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     I32 pad = it.sub_0811b10(g_1520710, g_1520714);
@@ -1535,7 +1535,7 @@ Unk_ScriptValue sub_0814df0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::joypad-any-button-pressed?
 // @func 0x00814f70
-Unk_ScriptValue sub_0814f70(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0814f70(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     I32 pad = it.sub_0811b10(g_1520710, g_1520714);
@@ -1547,7 +1547,7 @@ Unk_ScriptValue sub_0814f70(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::joypad-any-button-held?
 // @func 0x00815000
-Unk_ScriptValue sub_0815000(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0815000(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     I32 pad = it.sub_0811b10(g_1520710, g_1520714);
@@ -1564,7 +1564,7 @@ Unk_ScriptValue sub_0815000(int argc, Unk_ScriptValue* argv, const void* self)
 // the camera heading, points within acos(0.7) of the target as seen in the
 // reference frame's horizontal plane.  The g_1648058 branch is a compiled-out
 // debug draw (only the locator / sin / cos calls remain).
-Unk_ScriptValue sub_0815090(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0815090(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 3);
     I32 pad = it.sub_0811b10(g_1520710, g_1520714);
@@ -1631,7 +1631,7 @@ Unk_ScriptValue sub_0815090(int argc, Unk_ScriptValue* argv, const void* self)
 // (negated), and the target is projected onto the plane facing the camera.
 // The fallback direction of a degenerate projection is the camera up axis.
 // The error strings are those of joypad-stick-pressed-towards? (as compiled).
-Unk_ScriptValue sub_08155f0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_08155f0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 3);
     I32 pad = it.sub_0811b10(g_1520710, g_1520714);
@@ -1684,7 +1684,7 @@ Unk_ScriptValue sub_08155f0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::get-joypad-stick-intensity
 // @func 0x00815b50
-Unk_ScriptValue sub_0815b50(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0815b50(int argc, Unk_ScriptValue* argv, const void* self)
 {
     Unk_JoypadVec2 v = sub_0815b80(argc, argv, self);
     Unk_ScriptValue sv;
@@ -1719,21 +1719,21 @@ Unk_JoypadVec2 sub_0815b80(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::get-joypad-stick-x
 // @func 0x00815c80
-Unk_ScriptValue sub_0815c80(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0815c80(int argc, Unk_ScriptValue* argv, const void* self)
 {
     return Unk_SVFloat(sub_0815b80(argc, argv, self).x);
 }
 
 // $script::get-joypad-stick-y
 // @func 0x00815ca0
-Unk_ScriptValue sub_0815ca0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0815ca0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     return Unk_SVFloat(sub_0815b80(argc, argv, self).y);
 }
 
 // $script::get-joypad-analog-l2
 // @func 0x00815cc0
-Unk_ScriptValue sub_0815cc0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0815cc0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     I32 pad = it.sub_0811b10(g_1520710, g_1520714);
@@ -1745,7 +1745,7 @@ Unk_ScriptValue sub_0815cc0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::get-joypad-analog-r2
 // @func 0x00815d40
-Unk_ScriptValue sub_0815d40(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0815d40(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     I32 pad = it.sub_0811b10(g_1520710, g_1520714);
@@ -1757,7 +1757,7 @@ Unk_ScriptValue sub_0815d40(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::disable-debug-fly
 // @func 0x00815dc0
-Unk_ScriptValue sub_0815dc0(int, Unk_ScriptValue*, const void*)
+static Unk_ScriptValue sub_0815dc0(int, Unk_ScriptValue*, const void*)
 {
     bool def = false;
     sub_0bcb980((bool*)(Unk_GameIfaceRaw() + 0x2e82), &def);
@@ -1771,7 +1771,7 @@ Unk_ScriptValue sub_0815dc0(int, Unk_ScriptValue*, const void*)
 // @func 0x00815e30
 // New vector (context 0xb, align 16) of the smoothed acceleration; lane 3
 // repeats y (as compiled).
-Unk_ScriptValue sub_0815e30(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0815e30(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     I32 pad = it.sub_0811b10(g_1520710, g_1520714);
@@ -1789,7 +1789,7 @@ Unk_ScriptValue sub_0815e30(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::get-joypad-touch-count
 // @func 0x00815f00
-Unk_ScriptValue sub_0815f00(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0815f00(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     I32 pad = it.sub_0811b10(g_1520710, g_1520714);
@@ -1802,7 +1802,7 @@ Unk_ScriptValue sub_0815f00(int argc, Unk_ScriptValue* argv, const void* self)
 // $script::get-joypad-touch-id
 // @func 0x00815f80
 // (pad, touch index = -1) -> touch id, -1 when absent.
-Unk_ScriptValue sub_0815f80(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0815f80(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     I32 pad = it.sub_0811b10(g_1520710, g_1520714);
@@ -1820,7 +1820,7 @@ Unk_ScriptValue sub_0815f80(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::get-joypad-touch-x
 // @func 0x00816050
-Unk_ScriptValue sub_0816050(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0816050(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     I32 pad = it.sub_0811b10(g_1520710, g_1520714);
@@ -1843,7 +1843,7 @@ Unk_ScriptValue sub_0816050(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::get-joypad-touch-y
 // @func 0x00816120
-Unk_ScriptValue sub_0816120(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0816120(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     I32 pad = it.sub_0811b10(g_1520710, g_1520714);
@@ -1866,7 +1866,7 @@ Unk_ScriptValue sub_0816120(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::get-joypad-angular-x
 // @func 0x008161f0
-Unk_ScriptValue sub_08161f0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_08161f0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     I32 pad = it.sub_0811b10(g_1520710, g_1520714);
@@ -1878,7 +1878,7 @@ Unk_ScriptValue sub_08161f0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::get-joypad-angular-y
 // @func 0x00816270
-Unk_ScriptValue sub_0816270(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0816270(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     I32 pad = it.sub_0811b10(g_1520710, g_1520714);
@@ -1890,7 +1890,7 @@ Unk_ScriptValue sub_0816270(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::get-joypad-angular-z
 // @func 0x008162f0
-Unk_ScriptValue sub_08162f0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_08162f0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     I32 pad = it.sub_0811b10(g_1520710, g_1520714);
@@ -1904,7 +1904,7 @@ Unk_ScriptValue sub_08162f0(int argc, Unk_ScriptValue* argv, const void* self)
 // @func 0x00816370
 // New quaternion (context 0xb, align 16) of the pad; without a pad the constant
 // at g_1647cb0+0x80 (UNRESOLVED: identity [I]).
-Unk_ScriptValue sub_0816370(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0816370(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     I32 pad = it.sub_0811b10(g_1520710, g_1520714);
@@ -1925,7 +1925,7 @@ Unk_ScriptValue sub_0816370(int argc, Unk_ScriptValue* argv, const void* self)
 // $script::set-joypad-light-bar
 // @func 0x00816430
 // (pad, r, g, b): each channel clamped to [0, 255]; request priority 1000.
-Unk_ScriptValue sub_0816430(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0816430(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 4);
     I32 pad = it.sub_0811b10(g_1520710, g_1520714);
@@ -1955,7 +1955,7 @@ Unk_ScriptValue sub_0816430(int argc, Unk_ScriptValue* argv, const void* self)
 // (pad, strength 0, strength 1): both clamped to [0, 1] and applied as frame
 // overrides (owner 0x1465dfc1, priority 0xa0) when g_1520750 is set.  The pad is
 // read and ignored (as compiled).
-Unk_ScriptValue sub_0816520(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0816520(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 3);
     it.sub_0811b10(g_1520710, g_1520714);
@@ -1985,7 +1985,7 @@ Unk_ScriptValue sub_0816520(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::get-joypad-roll-angle
 // @func 0x008166c0
-Unk_ScriptValue sub_08166c0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_08166c0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     I32 pad = it.sub_0811b10(g_1520710, g_1520714);
@@ -1997,7 +1997,7 @@ Unk_ScriptValue sub_08166c0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::get-joypad-pitch-angle
 // @func 0x00816740
-Unk_ScriptValue sub_0816740(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0816740(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     I32 pad = it.sub_0811b10(g_1520710, g_1520714);
@@ -2035,7 +2035,7 @@ Unk_ScriptValue sub_08167c0(int argc, Unk_ScriptValue* argv, const void* self)
 // @func 0x008168a0
 // As levels-fully-spawned-ignore-player?, false until the player exists and has
 // a state.
-Unk_ScriptValue sub_08168a0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_08168a0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     U8* pPlayer = Unk_GamePlayer();
     if (pPlayer && sub_0a7dd80((Process*)pPlayer))
@@ -2074,7 +2074,7 @@ Unk_ScriptValue sub_0816900(int argc, Unk_ScriptValue* argv, const void* self, b
 
 // $script::kill-entity
 // @func 0x008169f0
-Unk_ScriptValue sub_08169f0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_08169f0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     return sub_0816900(argc, argv, self, true);
 }
@@ -2110,7 +2110,7 @@ bool sub_0816a50(Process* p, void*)
 
 // $script::entity-exists?
 // @func 0x00816af0
-Unk_ScriptValue sub_0816af0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0816af0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     Process* p = it.sub_0812670(g_1647b94, g_1520714);
@@ -2120,7 +2120,7 @@ Unk_ScriptValue sub_0816af0(int argc, Unk_ScriptValue* argv, const void* self)
 // $script::entity-name
 // @func 0x00816b60
 // Name id (+0x28) of the object.
-Unk_ScriptValue sub_0816b60(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0816b60(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     U8* p = (U8*)it.sub_0812560(g_1647b94, g_1520714);
@@ -2133,7 +2133,7 @@ Unk_ScriptValue sub_0816b60(int argc, Unk_ScriptValue* argv, const void* self)
 // $script::get-art-group
 // @func 0x00816bd0
 // Game-object slot +0x260.  [V]
-Unk_ScriptValue sub_0816bd0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0816bd0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     Process* pObj = it.sub_0812890(g_1520710, g_1520714);
@@ -2145,7 +2145,7 @@ Unk_ScriptValue sub_0816bd0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::get-object-skeleton
 // @func 0x00816c40
-Unk_ScriptValue sub_0816c40(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0816c40(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     Process* pObj = it.sub_0812890(g_1520710, g_1520714);
@@ -2157,7 +2157,7 @@ Unk_ScriptValue sub_0816c40(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::get-object-id
 // @func 0x00816cc0
-Unk_ScriptValue sub_0816cc0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0816cc0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     Process* p = it.sub_0812670(g_1520710, g_1520714);
@@ -2171,7 +2171,7 @@ Unk_ScriptValue sub_0816cc0(int argc, Unk_ScriptValue* argv, const void* self)
 // @func 0x00816d30
 // (object, clear = true): adds the object's snapshot user id to the selection
 // (sub_0a73e90), clearing it first.
-Unk_ScriptValue sub_0816d30(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0816d30(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     Process* p = it.sub_0812670(g_1520710, g_1520714);
@@ -2202,7 +2202,7 @@ Unk_ScriptValue sub_0816d30(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::get-object-spawner
 // @func 0x00816e50
-Unk_ScriptValue sub_0816e50(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0816e50(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     Process* p = it.sub_0812670(g_1520710, g_1520714);
@@ -2214,7 +2214,7 @@ Unk_ScriptValue sub_0816e50(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::get-spawner
 // @func 0x00816ec0
-Unk_ScriptValue sub_0816ec0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0816ec0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     EntitySpawner* pSpawner = it.sub_0812490(g_1520710, g_1520714);
@@ -2223,7 +2223,7 @@ Unk_ScriptValue sub_0816ec0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::spawner-exists?
 // @func 0x00816f20
-Unk_ScriptValue sub_0816f20(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0816f20(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     EntitySpawner* pSpawner = it.sub_0812490(g_1647b94, g_1520714);
@@ -2233,7 +2233,7 @@ Unk_ScriptValue sub_0816f20(int argc, Unk_ScriptValue* argv, const void* self)
 // $script::get-spawner-level
 // @func 0x00816f90
 // Name id of the spawner's level (EntitySpawner +0x58 -> Level +0x74).
-Unk_ScriptValue sub_0816f90(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0816f90(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     U8* pSpawner = (U8*)it.sub_0812490(g_1647b94, g_1520714);
@@ -2251,7 +2251,7 @@ Unk_ScriptValue sub_0816f90(int argc, Unk_ScriptValue* argv, const void* self)
 // @func 0x00817000
 // Process type (+0x40) of the spawner; the id 0xcde4b742 (peeked, not consumed)
 // answers 0xa5a63e9b.  UNRESOLVED: the strings behind both ids.
-Unk_ScriptValue sub_0817000(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0817000(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     U32 r = 0xa5a63e9b;
@@ -2267,7 +2267,7 @@ Unk_ScriptValue sub_0817000(int argc, Unk_ScriptValue* argv, const void* self)
 // $script::audio-clear-gas-mask-flag
 // @func 0x00817090
 // Game-object slot +0x400.  [V]
-Unk_ScriptValue sub_0817090(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0817090(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     Process* pObj = it.sub_0812890(g_1520710, g_1520714);
@@ -2279,7 +2279,7 @@ Unk_ScriptValue sub_0817090(int argc, Unk_ScriptValue* argv, const void* self)
 // $script::audio-set-gas-mask-flag
 // @func 0x00817100
 // Game-object slot +0x3f8.  [V]
-Unk_ScriptValue sub_0817100(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0817100(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     Process* pObj = it.sub_0812890(g_1520710, g_1520714);
@@ -2290,7 +2290,7 @@ Unk_ScriptValue sub_0817100(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::object-contains-mesh?
 // @func 0x00817170
-Unk_ScriptValue sub_0817170(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0817170(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     Process* pObj = it.sub_0812890(g_1520710, g_1520714);
@@ -2302,7 +2302,7 @@ Unk_ScriptValue sub_0817170(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::object-spawned?
 // @func 0x00817220
-Unk_ScriptValue sub_0817220(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0817220(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     Process* p = it.sub_0812670(g_1647b94, g_1520714);
@@ -2312,7 +2312,7 @@ Unk_ScriptValue sub_0817220(int argc, Unk_ScriptValue* argv, const void* self)
 // $script::rename-object
 // @func 0x00817290
 // (object, new name id).  The log's second %s is the compiled-out id name "".
-Unk_ScriptValue sub_0817290(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0817290(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     Process* p = it.sub_0812670(g_1520710, g_1520714);
@@ -2329,7 +2329,7 @@ Unk_ScriptValue sub_0817290(int argc, Unk_ScriptValue* argv, const void* self)
 // $script::get-object-state
 // @func 0x00817350
 // (object, quiet = false): id of the object's current state, 0 when absent.
-Unk_ScriptValue sub_0817350(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0817350(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     it.sub_0811a90(0, g_1647b98);
@@ -2350,7 +2350,7 @@ Unk_ScriptValue sub_0817350(int argc, Unk_ScriptValue* argv, const void* self)
 // $script::get-self-id
 // @func 0x00817400
 // User id of the process named 0xffb75566 ("self" [I]).
-Unk_ScriptValue sub_0817400(int, Unk_ScriptValue*, const void*)
+static Unk_ScriptValue sub_0817400(int, Unk_ScriptValue*, const void*)
 {
     Process* p = sub_0a7a3d0(&g_1769bb0, 0xffb75566);
     U32 r = 0;
@@ -2363,7 +2363,7 @@ Unk_ScriptValue sub_0817400(int, Unk_ScriptValue*, const void*)
 // @func 0x00817430
 // "((level (name N) (nav-mesh-count n) (region-count n) (spawner-count n)) ...)"
 // in a new 0x1000-byte buffer (context 0xb).
-Unk_ScriptValue sub_0817430(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0817430(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 0);
     Unk_AllocContext ctx;
@@ -2413,7 +2413,7 @@ Unk_ScriptValue sub_0817430(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::is-level-loaded?
 // @func 0x00817660
-Unk_ScriptValue sub_0817660(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0817660(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     StringId32 id = it.NextStringId(g_1520710, g_1647b98);
@@ -2426,7 +2426,7 @@ Unk_ScriptValue sub_0817660(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::is-level-fully-spawned?
 // @func 0x00817700
-Unk_ScriptValue sub_0817700(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0817700(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     StringId32 id = it.NextStringId(g_1520710, g_1647b98);
@@ -2440,7 +2440,7 @@ Unk_ScriptValue sub_0817700(int argc, Unk_ScriptValue* argv, const void* self)
 // $script::entity-info->string
 // @func 0x008177a0
 // Spawner dump (sub_07972d0) in a new 0x400-byte buffer (context 0xb).
-Unk_ScriptValue sub_08177a0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_08177a0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     EntitySpawner* pSpawner = (EntitySpawner*)it.sub_0812490(g_1520710, g_1520714);
@@ -2463,7 +2463,7 @@ Unk_ScriptValue sub_08177a0(int argc, Unk_ScriptValue* argv, const void* self)
 // @func 0x00817880
 // Description of the object's state-script instance in a new 0x1000-byte
 // buffer (context 0xb); "()" without one.
-Unk_ScriptValue sub_0817880(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0817880(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     Process* p = it.sub_0812670(g_1647b94, g_1520714);
@@ -2490,7 +2490,7 @@ Unk_ScriptValue sub_0817880(int argc, Unk_ScriptValue* argv, const void* self)
 // $script::state-script-list
 // @func 0x00817980
 // "(id id ...)" of every state-script instance, new 0x1000-byte buffer (context 8).
-Unk_ScriptValue sub_0817980(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0817980(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 0);
     Unk_AllocContext ctx;
@@ -2520,7 +2520,7 @@ void sub_0817a60(SsInstance* p, void* pData)
 // @func 0x00817a80
 // "(name name ...)" of the loaded script modules, new 0x4000-byte buffer
 // (context 8).  No argument iterator.
-Unk_ScriptValue sub_0817a80(int, Unk_ScriptValue*, const void*)
+static Unk_ScriptValue sub_0817a80(int, Unk_ScriptValue*, const void*)
 {
     Unk_AllocContext ctx;
     ctx.field_00 = 8;
@@ -2585,7 +2585,7 @@ U64 sub_0817b80(ScriptArgIterator* it, StringId32 id, const BoundFrame* pFrame, 
 // $script::spawn-entity
 // @func 0x00817e10
 // (spawner name, clear killed = false) -> user id.
-Unk_ScriptValue sub_0817e10(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0817e10(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     StringId32 id = it.NextStringId(g_1520710, g_1520714);
@@ -2595,7 +2595,7 @@ Unk_ScriptValue sub_0817e10(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::spawn-entity-at
 // @func 0x00817ea0
-Unk_ScriptValue sub_0817ea0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0817ea0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     StringId32 id = it.NextStringId(g_1520710, g_1520714);
@@ -2606,7 +2606,7 @@ Unk_ScriptValue sub_0817ea0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::wait-spawn-entity
 // @func 0x00817f40
-Unk_ScriptValue sub_0817f40(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0817f40(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     StringId32 id = it.NextStringId(g_1520710, g_1520714);
@@ -2616,7 +2616,7 @@ Unk_ScriptValue sub_0817f40(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::wait-spawn-entity-at
 // @func 0x00817fd0
-Unk_ScriptValue sub_0817fd0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0817fd0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     StringId32 id = it.NextStringId(g_1520710, g_1520714);
@@ -2628,7 +2628,7 @@ Unk_ScriptValue sub_0817fd0(int argc, Unk_ScriptValue* argv, const void* self)
 // $script::spawn-entity-type
 // @func 0x00818080
 // Spawns every spawner (all levels) whose process type is the argument.
-Unk_ScriptValue sub_0818080(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0818080(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     StringId32 type = it.NextStringId(g_1520710, g_1520714);
@@ -2659,7 +2659,7 @@ Unk_ScriptValue sub_0818080(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::entity-auto-spawn-once
 // @func 0x008181b0
-Unk_ScriptValue sub_08181b0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_08181b0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     EntitySpawner* pSpawner = (EntitySpawner*)it.sub_0812490(g_1520710, g_1520714);
@@ -2675,7 +2675,7 @@ Unk_ScriptValue sub_08181b0(int argc, Unk_ScriptValue* argv, const void* self)
 // @func 0x00818220
 // (object, spawner): spawns the (not yet spawned) spawner and, when the new
 // process has an attach object, kills the old object and marks its spawner killed.
-Unk_ScriptValue sub_0818220(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0818220(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     Process* pObj = it.sub_0812890(g_1520710, g_1520714);
@@ -2700,7 +2700,7 @@ Unk_ScriptValue sub_0818220(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::set-visible
 // @func 0x00818410
-Unk_ScriptValue sub_0818410(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0818410(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     Process* pObj = it.sub_0812890(g_1520710, g_1520714);
@@ -2718,7 +2718,7 @@ Unk_ScriptValue sub_0818410(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::set-mesh-visible
 // @func 0x00818600
-Unk_ScriptValue sub_0818600(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0818600(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 3);
     Process* pObj = it.sub_0812890(g_1520710, g_1520714);
@@ -2739,7 +2739,7 @@ Unk_ScriptValue sub_0818600(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::sticky-spawner
 // @func 0x00818700
-Unk_ScriptValue sub_0818700(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0818700(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     EntitySpawner* pSpawner = (EntitySpawner*)it.sub_0812490(g_1520710, g_1520714);
@@ -2755,7 +2755,7 @@ Unk_ScriptValue sub_0818700(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::unsticky-spawner
 // @func 0x00818880
-Unk_ScriptValue sub_0818880(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0818880(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     EntitySpawner* pSpawner = (EntitySpawner*)it.sub_0812490(g_1520710, g_1520714);
@@ -2771,7 +2771,7 @@ Unk_ScriptValue sub_0818880(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::disable-background-edges-in-region
 // @func 0x00818a00
-Unk_ScriptValue sub_0818a00(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0818a00(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     StringId32 id = it.NextStringId(g_1520710, g_1520714);
@@ -2803,7 +2803,7 @@ Unk_ScriptValue sub_0818a00(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::enable-background-edges-in-region
 // @func 0x00818b80
-Unk_ScriptValue sub_0818b80(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0818b80(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     StringId32 id = it.NextStringId(g_1520710, g_1520714);
@@ -2833,7 +2833,7 @@ Unk_ScriptValue sub_0818b80(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::disable-foreground-edges-in-region
 // @func 0x00818cc0
-Unk_ScriptValue sub_0818cc0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0818cc0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     StringId32 id = it.NextStringId(g_1520710, g_1520714);
@@ -2872,7 +2872,7 @@ Unk_ScriptValue sub_0818cc0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::enable-foreground-edges-in-region
 // @func 0x00818f40
-Unk_ScriptValue sub_0818f40(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0818f40(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     StringId32 id = it.NextStringId(g_1520710, g_1520714);
@@ -2909,7 +2909,7 @@ Unk_ScriptValue sub_0818f40(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::disable-background-covers-in-region
 // @func 0x00819190
-Unk_ScriptValue sub_0819190(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0819190(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     StringId32 id = it.NextStringId(g_1520710, g_1520714);
@@ -2938,7 +2938,7 @@ Unk_ScriptValue sub_0819190(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::enable-background-covers-in-region
 // @func 0x008192f0
-Unk_ScriptValue sub_08192f0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_08192f0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     StringId32 id = it.NextStringId(g_1520710, g_1520714);
@@ -2965,7 +2965,7 @@ Unk_ScriptValue sub_08192f0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::disable-foreground-covers-in-region
 // @func 0x00819420
-Unk_ScriptValue sub_0819420(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0819420(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     StringId32 id = it.NextStringId(g_1520710, g_1520714);
@@ -3001,7 +3001,7 @@ Unk_ScriptValue sub_0819420(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::reset-animation-stream-phase
 // @func 0x008196a0
-Unk_ScriptValue sub_08196a0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_08196a0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     Process* pObj = it.sub_0812890(g_1520710, g_1520714);
@@ -3013,7 +3013,7 @@ Unk_ScriptValue sub_08196a0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::enable-foreground-covers-in-region
 // @func 0x00819740
-Unk_ScriptValue sub_0819740(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0819740(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     StringId32 id = it.NextStringId(g_1520710, g_1520714);
@@ -3047,7 +3047,7 @@ Unk_ScriptValue sub_0819740(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::get-locator-position
 // @func 0x00819990
-Unk_ScriptValue sub_0819990(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0819990(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     BoundFrame* pFrame = (BoundFrame*)it.sub_0811b90(g_1520710, g_1520714);
@@ -3062,7 +3062,7 @@ Unk_ScriptValue sub_0819990(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::get-locator-rotation
 // @func 0x00819a50
-Unk_ScriptValue sub_0819a50(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0819a50(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     BoundFrame* pFrame = (BoundFrame*)it.sub_0811b90(g_1520710, g_1520714);
@@ -3077,7 +3077,7 @@ Unk_ScriptValue sub_0819a50(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::set-locator-position
 // @func 0x00819b10
-Unk_ScriptValue sub_0819b10(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0819b10(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     BoundFrame* pFrame = (BoundFrame*)it.sub_0811b90(g_1520710, g_1520714);
@@ -3089,7 +3089,7 @@ Unk_ScriptValue sub_0819b10(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::set-locator-rotation
 // @func 0x00819ba0
-Unk_ScriptValue sub_0819ba0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0819ba0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     BoundFrame* pFrame = (BoundFrame*)it.sub_0811b90(g_1520710, g_1520714);
@@ -3101,7 +3101,7 @@ Unk_ScriptValue sub_0819ba0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::get-spawner-position
 // @func 0x00819c30
-Unk_ScriptValue sub_0819c30(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0819c30(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     EntitySpawner* pSpawner = (EntitySpawner*)it.sub_0812490(g_1520710, g_1520714);
@@ -3116,7 +3116,7 @@ Unk_ScriptValue sub_0819c30(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::get-locator-distance
 // @func 0x00819cf0
-Unk_ScriptValue sub_0819cf0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0819cf0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     BoundFrame* pA = (BoundFrame*)it.sub_0811b90(g_1520710, g_1520714);
@@ -3132,7 +3132,7 @@ Unk_ScriptValue sub_0819cf0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::dist-sq-between-points
 // @func 0x00819e10
-Unk_ScriptValue sub_0819e10(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0819e10(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     const Unk_Vec4* pA = (const Unk_Vec4*)it.sub_0811b90(g_1520710, g_1520714);
@@ -3147,7 +3147,7 @@ Unk_ScriptValue sub_0819e10(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::get-locator-distance-xz
 // @func 0x00819ec0
-Unk_ScriptValue sub_0819ec0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0819ec0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     BoundFrame* pA = (BoundFrame*)it.sub_0811b90(g_1520710, g_1520714);
@@ -3165,7 +3165,7 @@ Unk_ScriptValue sub_0819ec0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::set-joint-locator-override
 // @func 0x00819fe0
-Unk_ScriptValue sub_0819fe0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0819fe0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 3);
     Process* pObj = it.sub_0812890(g_1520710, g_1520714);
@@ -3215,7 +3215,7 @@ Unk_ScriptValue sub_0819fe0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::disable-joint-override
 // @func 0x0081a560
-Unk_ScriptValue sub_081a560(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_081a560(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     Process* pObj = it.sub_0812890(g_1520710, g_1520714);
@@ -3257,14 +3257,14 @@ Unk_ScriptValue sub_081a560(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::is-3d?
 // @func 0x0081a950
-Unk_ScriptValue sub_081a950(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_081a950(int argc, Unk_ScriptValue* argv, const void* self)
 {
     return Unk_SV(sub_0aebcc0(g_181a770) == 4);
 }
 
 // $script::set-sound-register
 // @func 0x0081a970
-Unk_ScriptValue sub_081a970(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_081a970(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     I32 reg = it.sub_08119f0(-1, g_1520714);
@@ -3279,7 +3279,7 @@ Unk_ScriptValue sub_081a970(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::get-sound-register
 // @func 0x0081aa20
-Unk_ScriptValue sub_081aa20(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_081aa20(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     I32 reg = it.sub_08119f0(-1, g_1520714);
@@ -3290,7 +3290,7 @@ Unk_ScriptValue sub_081aa20(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::get-spawner-locator
 // @func 0x0081aaa0
-Unk_ScriptValue sub_081aaa0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_081aaa0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     EntitySpawner* pSpawner = (EntitySpawner*)it.sub_0812490(g_1520710, g_1520714);
@@ -3319,7 +3319,7 @@ Unk_ScriptValue sub_081aaa0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::set-spawner-locator
 // @func 0x0081ac30
-Unk_ScriptValue sub_081ac30(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_081ac30(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     EntitySpawner* pSpawner = (EntitySpawner*)it.sub_0812490(g_1520710, g_1520714);
@@ -3337,7 +3337,7 @@ Unk_ScriptValue sub_081ac30(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::set-spawner-locator-keep-parent
 // @func 0x0081ad50
-Unk_ScriptValue sub_081ad50(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_081ad50(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     EntitySpawner* pSpawner = (EntitySpawner*)it.sub_0812490(g_1520710, g_1520714);
@@ -3358,7 +3358,7 @@ Unk_ScriptValue sub_081ad50(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::get-spawner-locator-default-rotation
 // @func 0x0081aea0
-Unk_ScriptValue sub_081aea0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_081aea0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     EntitySpawner* pSpawner = (EntitySpawner*)it.sub_0812490(g_1520710, g_1520714);
@@ -3384,7 +3384,7 @@ Unk_ScriptValue sub_081aea0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::get-spawner-locator-radial
 // @func 0x0081b010
-Unk_ScriptValue sub_081b010(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_081b010(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 3);
     EntitySpawner* pSpawner = (EntitySpawner*)it.sub_0812490(g_1520710, g_1520714);
@@ -3427,7 +3427,7 @@ Unk_ScriptValue sub_081b010(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::get-spawner-locator-projected
 // @func 0x0081b2c0
-Unk_ScriptValue sub_081b2c0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_081b2c0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     EntitySpawner* pSpawner = (EntitySpawner*)it.sub_0812490(g_1520710, g_1520714);
@@ -3461,7 +3461,7 @@ Unk_ScriptValue sub_081b2c0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::rotate-locator-angle
 // @func 0x0081b600
-Unk_ScriptValue sub_081b600(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_081b600(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 3);
     BoundFrame* pFrame = (BoundFrame*)it.sub_0811b90(g_1520710, g_1520714);
@@ -3494,7 +3494,7 @@ Unk_ScriptValue sub_081b600(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::rotate-locator-axis-angle
 // @func 0x0081b980
-Unk_ScriptValue sub_081b980(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_081b980(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 3);
     BoundFrame* pFrame = (BoundFrame*)it.sub_0811b90(g_1520710, g_1520714);
@@ -3520,7 +3520,7 @@ Unk_ScriptValue sub_081b980(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::rotate-vector
 // @func 0x0081bca0
-Unk_ScriptValue sub_081bca0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_081bca0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     const float* pVec = (const float*)it.sub_0811b90(g_1520710, g_1520714);
@@ -3539,7 +3539,7 @@ Unk_ScriptValue sub_081bca0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::rotate-quat-toward
 // @func 0x0081bdd0
-Unk_ScriptValue sub_081bdd0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_081bdd0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 4);
     const Unk_Vec4* pFrom = (const Unk_Vec4*)it.sub_0811b90(g_1520710, g_1520714);
@@ -3581,7 +3581,7 @@ Unk_ScriptValue sub_081bdd0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::get-angle-between-quats
 // @func 0x0081c170
-Unk_ScriptValue sub_081c170(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_081c170(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     const float* pA = (const float*)it.sub_0811b90(g_1520710, g_1520714);
@@ -3597,7 +3597,7 @@ Unk_ScriptValue sub_081c170(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::rotate-locator-lookat
 // @func 0x0081c300
-Unk_ScriptValue sub_081c300(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_081c300(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 4);
     BoundFrame* pFrame = (BoundFrame*)it.sub_0811b90(g_1520710, g_1520714);
@@ -3633,7 +3633,7 @@ Unk_ScriptValue sub_081c300(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::get-spawner-parent
 // @func 0x0081c6d0
-Unk_ScriptValue sub_081c6d0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_081c6d0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     EntitySpawner* pSpawner = (EntitySpawner*)it.sub_0812490(g_1520710, g_1520714);
@@ -3645,7 +3645,7 @@ Unk_ScriptValue sub_081c6d0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::get-region-parent
 // @func 0x0081c740
-Unk_ScriptValue sub_081c740(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_081c740(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     StringId32 regionId = it.sub_0811bf0(g_1520710, g_1520714);
@@ -3658,7 +3658,7 @@ Unk_ScriptValue sub_081c740(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::get-parent
 // @func 0x0081c7c0
-Unk_ScriptValue sub_081c7c0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_081c7c0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     // The same argument is read as a spawner and as a region id.  [V]
@@ -3678,7 +3678,7 @@ Unk_ScriptValue sub_081c7c0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::get-object-spawn-locator
 // @func 0x0081c870
-Unk_ScriptValue sub_081c870(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_081c870(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     Process* pObj = (Process*)it.sub_0812720(g_1520710, g_1520714);
@@ -3692,7 +3692,7 @@ Unk_ScriptValue sub_081c870(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::get-object-locator
 // @func 0x0081c920
-Unk_ScriptValue sub_081c920(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_081c920(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     Process* pObj = (Process*)it.sub_0812720(g_1520710, g_1520714);
@@ -3712,7 +3712,7 @@ Unk_ScriptValue sub_081c920(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::get-object-lookat
 // @func 0x0081ca30
-Unk_ScriptValue sub_081ca30(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_081ca30(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     Process* pObj = it.sub_0812890(g_1647b94, g_1520714);
@@ -3733,7 +3733,7 @@ Unk_ScriptValue sub_081ca30(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::set-object-locator
 // @func 0x0081cb60
-Unk_ScriptValue sub_081cb60(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_081cb60(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     void* pObj = it.sub_0812720(g_1647b94, g_1520714);
@@ -3749,7 +3749,7 @@ Unk_ScriptValue sub_081cb60(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::set-object-locator-keep-parent
 // @func 0x0081cc00
-Unk_ScriptValue sub_081cc00(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_081cc00(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     void* pObj = it.sub_0812720(g_1520710, g_1520714);
@@ -3766,7 +3766,7 @@ Unk_ScriptValue sub_081cc00(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::get-object-locator-default-rotation
 // @func 0x0081ccb0
-Unk_ScriptValue sub_081ccb0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_081ccb0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     Process* pObj = (Process*)it.sub_0812720(g_1520710, g_1520714);
@@ -3790,7 +3790,7 @@ Unk_ScriptValue sub_081ccb0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::get-object-position
 // @func 0x0081cde0
-Unk_ScriptValue sub_081cde0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_081cde0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     // Optional object, not advanced: the same argument is then read as a spawner.  [V]
@@ -3816,7 +3816,7 @@ Unk_ScriptValue sub_081cde0(int argc, Unk_ScriptValue* argv, const void* self)
 // $script::get-object-offset-position
 // @func 0x0081cf00
 // World position of an offset given in the object's space.
-Unk_ScriptValue sub_081cf00(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_081cf00(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     Process* pObj = (Process*)it.sub_0812720(g_1520710, g_1520714);
@@ -3835,7 +3835,7 @@ Unk_ScriptValue sub_081cf00(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::get-object-offset-locator
 // @func 0x0081d040
-Unk_ScriptValue sub_081d040(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_081d040(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     Process* pObj = (Process*)it.sub_0812720(g_1520710, g_1520714);
@@ -3854,7 +3854,7 @@ Unk_ScriptValue sub_081d040(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::offset-locator
 // @func 0x0081d190
-Unk_ScriptValue sub_081d190(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_081d190(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     const BoundFrame* pFrame = (const BoundFrame*)it.sub_0811b90(g_1520710, g_1520714);
@@ -3875,7 +3875,7 @@ Unk_ScriptValue sub_081d190(int argc, Unk_ScriptValue* argv, const void* self)
 // @func 0x0081d2d0
 // Locator at object 1 facing horizontally away from object 2 (towards it when
 // the third argument is true), bound like object 1.
-Unk_ScriptValue sub_081d2d0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_081d2d0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     Process* pObj = it.sub_0812890(g_1520710, g_1520714);
@@ -3910,7 +3910,7 @@ Unk_ScriptValue sub_081d2d0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::get-object-linear-velocity
 // @func 0x0081d560
-Unk_ScriptValue sub_081d560(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_081d560(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     Unk_Vec4* p = (Unk_Vec4*)Unk_ScriptTempAlloc(0x10);
@@ -3926,7 +3926,7 @@ Unk_ScriptValue sub_081d560(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::get-object-angular-velocity
 // @func 0x0081d610
-Unk_ScriptValue sub_081d610(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_081d610(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     Unk_Vec4* p = (Unk_Vec4*)Unk_ScriptTempAlloc(0x10);
@@ -3942,7 +3942,7 @@ Unk_ScriptValue sub_081d610(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::has-joint?
 // @func 0x0081d6c0
-Unk_ScriptValue sub_081d6c0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_081d6c0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     Process* pObj = it.sub_0812890(g_1520710, g_1520714);
@@ -3955,7 +3955,7 @@ Unk_ScriptValue sub_081d6c0(int argc, Unk_ScriptValue* argv, const void* self)
 // @func 0x0081d770
 // Name string of a joint: entry +8 of the 16-byte joint-name table at
 // skeleton+0x58.  [V]
-Unk_ScriptValue sub_081d770(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_081d770(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     Process* pObj = it.sub_0812890(g_1520710, g_1520714);
@@ -3973,7 +3973,7 @@ Unk_ScriptValue sub_081d770(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::has-attach-point?
 // @func 0x0081d830
-Unk_ScriptValue sub_081d830(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_081d830(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     Process* pObj = it.sub_0812890(g_1520710, g_1520714);
@@ -3991,7 +3991,7 @@ Unk_ScriptValue sub_081d830(int argc, Unk_ScriptValue* argv, const void* self)
 // $script::get-joint-locator
 // @func 0x0081d8e0
 // World locator of a joint, bound to the joint's rigid body when it has one.
-Unk_ScriptValue sub_081d8e0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_081d8e0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     Process* pObj = it.sub_0812890(g_1520710, g_1520714);
@@ -4019,7 +4019,7 @@ Unk_ScriptValue sub_081d8e0(int argc, Unk_ScriptValue* argv, const void* self)
 // $script::get-joint-position
 // @func 0x0081da70
 // Calls the get-joint-locator native with the same arguments.
-Unk_ScriptValue sub_081da70(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_081da70(int argc, Unk_ScriptValue* argv, const void* self)
 {
     BoundFrame* bf = (BoundFrame*)sub_081d8e0(argc, argv, self).m_ptr;
     Unk_Vec4* p;
@@ -4036,7 +4036,7 @@ Unk_ScriptValue sub_081da70(int argc, Unk_ScriptValue* argv, const void* self)
 // @func 0x0081dae0
 // World locator of an apReference channel of the object's animation
 // (optionally at the current phase).
-Unk_ScriptValue sub_081dae0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_081dae0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 3);
     Process* pObj = it.sub_0812890(g_1520710, g_1520714);
@@ -4065,7 +4065,7 @@ Unk_ScriptValue sub_081dae0(int argc, Unk_ScriptValue* argv, const void* self)
 // @func 0x0081dd90
 // apReference locator placed relative to a given align, bound like the align.
 // Expected count 4; three arguments are read.
-Unk_ScriptValue sub_081dd90(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_081dd90(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 4);
     Process* pObj = it.sub_0812890(g_1520710, g_1520714);
@@ -4095,7 +4095,7 @@ Unk_ScriptValue sub_081dd90(int argc, Unk_ScriptValue* argv, const void* self)
 // @func 0x0081e010
 // Inverse of get-ap-ref-from-align: the align that puts the apReference at the
 // given locator.
-Unk_ScriptValue sub_081e010(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_081e010(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 4);
     Process* pObj = it.sub_0812890(g_1520710, g_1520714);
@@ -4126,7 +4126,7 @@ Unk_ScriptValue sub_081e010(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::get-origin-locator
 // @func 0x0081e2e0
-Unk_ScriptValue sub_081e2e0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_081e2e0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 0);
     BoundFrame* bf = (BoundFrame*)Unk_ScriptTempAlloc(0x60);
@@ -4141,7 +4141,7 @@ Unk_ScriptValue sub_081e2e0(int argc, Unk_ScriptValue* argv, const void* self)
 // @func 0x0081e350
 // Align of a spawner's object such that the object's apReference lands on the
 // spawner's locator; bound like the spawner.
-Unk_ScriptValue sub_081e350(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_081e350(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 3);
     EntitySpawner* pSpawner = it.sub_0812490(g_1520710, g_1520714);
@@ -4173,7 +4173,7 @@ Unk_ScriptValue sub_081e350(int argc, Unk_ScriptValue* argv, const void* self)
 // @func 0x0081e680
 // Angle in degrees between a joint's current rotation (relative to the
 // object) and its bind pose.
-Unk_ScriptValue sub_081e680(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_081e680(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     Process* pObj = it.sub_0812890(g_1520710, g_1520714);
@@ -4210,7 +4210,7 @@ Unk_ScriptValue sub_081e680(int argc, Unk_ScriptValue* argv, const void* self)
 // @func 0x0081e910
 // get-joint-locator, but a joint without a rigid body is bound to the body of
 // joint 0x19d64d2a (INFERRED: the root joint).  The locator stays the joint's.
-Unk_ScriptValue sub_081e910(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_081e910(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     Process* pObj = it.sub_0812890(g_1520710, g_1520714);
@@ -4245,7 +4245,7 @@ Unk_ScriptValue sub_081e910(int argc, Unk_ScriptValue* argv, const void* self)
 // @func 0x0081eae0
 // apReference of an effect: the channel id is hash(0xe6d89ad0, index); the
 // phase comes from the object's answer to event 0x5516acb.
-Unk_ScriptValue sub_081eae0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_081eae0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     Process* pObj = it.sub_0812890(g_1520710, g_1520714);
@@ -4281,7 +4281,7 @@ Unk_ScriptValue sub_081eae0(int argc, Unk_ScriptValue* argv, const void* self)
 // $script::get-ap-ref-locator-radial
 // @func 0x0081edf0
 // apReference locator turned to face horizontally away from a target object.
-Unk_ScriptValue sub_081edf0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_081edf0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 3);
     Process* pObj = it.sub_0812890(g_1520710, g_1520714);
@@ -4332,7 +4332,7 @@ Unk_ScriptValue sub_081edf0(int argc, Unk_ScriptValue* argv, const void* self)
 // $script::reverse-locator
 // @func 0x0081f1f0
 // Copy of a locator turned 180 degrees about its own Y axis.  NULL on failure.
-Unk_ScriptValue sub_081f1f0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_081f1f0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     const BoundFrame* pFrame = (const BoundFrame*)it.sub_0811b90(g_1520710, g_1520714);
@@ -4357,7 +4357,7 @@ Unk_ScriptValue sub_081f1f0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::block-nav-poly-under-object
 // @func 0x0081f360
-Unk_ScriptValue sub_081f360(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_081f360(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     if (Process* p = it.sub_0812670(g_1520710, g_1520714)) {
@@ -4373,7 +4373,7 @@ Unk_ScriptValue sub_081f360(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::unblock-nav-poly-under-object
 // @func 0x0081f430
-Unk_ScriptValue sub_081f430(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_081f430(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     if (Process* p = it.sub_0812670(g_1520710, g_1520714)) {
@@ -4389,7 +4389,7 @@ Unk_ScriptValue sub_081f430(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::enable-nav-blocker-object
 // @func 0x0081f4f0
-Unk_ScriptValue sub_081f4f0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_081f4f0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     if (Process* p = it.sub_0812670(g_1520710, g_1520714)) {
@@ -4405,7 +4405,7 @@ Unk_ScriptValue sub_081f4f0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::disable-nav-blocker-object
 // @func 0x0081f5c0
-Unk_ScriptValue sub_081f5c0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_081f5c0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     if (Process* p = it.sub_0812670(g_1520710, g_1520714)) {
@@ -4421,7 +4421,7 @@ Unk_ScriptValue sub_081f5c0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::disable-platform-control-on-object
 // @func 0x0081f680
-Unk_ScriptValue sub_081f680(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_081f680(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     if (Process* pObj = it.sub_0812890(g_1520710, g_1520714))
@@ -4431,7 +4431,7 @@ Unk_ScriptValue sub_081f680(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::platform-control-force-register-taps
 // @func 0x0081f6f0
-Unk_ScriptValue sub_081f6f0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_081f6f0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     if (Process* pObj = it.sub_0812890(g_1520710, g_1520714))
@@ -4441,7 +4441,7 @@ Unk_ScriptValue sub_081f6f0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::regenerate-cover-action-packs-from-object
 // @func 0x0081f760
-Unk_ScriptValue sub_081f760(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_081f760(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     if (Process* pObj = it.sub_0812890(g_1520710, g_1520714))
@@ -4451,7 +4451,7 @@ Unk_ScriptValue sub_081f760(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::remove-cover-action-packs-from-object
 // @func 0x0081f7d0
-Unk_ScriptValue sub_081f7d0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_081f7d0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     if (Process* pObj = it.sub_0812890(g_1520710, g_1520714))
@@ -4463,7 +4463,7 @@ Unk_ScriptValue sub_081f7d0(int argc, Unk_ScriptValue* argv, const void* self)
 // @func 0x0081f840
 // Copy of the action pack's BoundFrame (+0x20).  The copy is returned even when
 // the check fails; NULL without an action pack.
-Unk_ScriptValue sub_081f840(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_081f840(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     U8* pAp = (U8*)it.sub_0812c40(g_1520710, g_1520714);
@@ -4477,7 +4477,7 @@ Unk_ScriptValue sub_081f840(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::enable-action-pack
 // @func 0x0081f8e0
-Unk_ScriptValue sub_081f8e0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_081f8e0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     void* pAp = it.sub_0812c40(g_1520710, g_1520714);
@@ -4490,7 +4490,7 @@ Unk_ScriptValue sub_081f8e0(int argc, Unk_ScriptValue* argv, const void* self)
 // $script::action-pack-enabled?
 // @func 0x0081f970
 // Bit 0 of byte +0xb4 is the "disabled" flag [I].
-Unk_ScriptValue sub_081f970(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_081f970(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     U8* pAp = (U8*)it.sub_0812c40(g_1520710, g_1520714);
@@ -4502,7 +4502,7 @@ Unk_ScriptValue sub_081f970(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::set-nav-mesh-enable-by-name
 // @func 0x0081f9e0
-Unk_ScriptValue sub_081f9e0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_081f9e0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     StringId32 id = it.NextStringId(g_1520710, g_1520714);
@@ -4521,7 +4521,7 @@ Unk_ScriptValue sub_081f9e0(int argc, Unk_ScriptValue* argv, const void* self)
 // $script::set-nav-mesh-enable-by-level
 // @func 0x0081faa0
 // Every loaded nav mesh whose level id (+0x30) matches.  Up to 0x400 meshes.
-Unk_ScriptValue sub_081faa0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_081faa0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     StringId32 level = it.NextStringId(g_1520710, g_1520714);
@@ -4544,7 +4544,7 @@ Unk_ScriptValue sub_081faa0(int argc, Unk_ScriptValue* argv, const void* self)
 // $script::find-closest-point-on-nav-mesh
 // @func 0x0081fb90
 // Copy of the locator moved to the closest nav-mesh point (unchanged when none).
-Unk_ScriptValue sub_081fb90(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_081fb90(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     BoundFrame* pFrame = (BoundFrame*)it.sub_0811b90(g_1520710, g_1520714);
@@ -4568,7 +4568,7 @@ Unk_ScriptValue sub_081fb90(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::object-in-region?
 // @func 0x0081fcf0
-Unk_ScriptValue sub_081fcf0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_081fcf0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     Process* pObj = it.sub_0812890(g_1520710, g_1520714);
@@ -4581,7 +4581,7 @@ Unk_ScriptValue sub_081fcf0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::locator-in-region?
 // @func 0x0081fd80
-Unk_ScriptValue sub_081fd80(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_081fd80(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     BoundFrame* pFrame = (BoundFrame*)it.sub_0811b90(g_1520710, g_1520714);
@@ -4596,7 +4596,7 @@ Unk_ScriptValue sub_081fd80(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::set-shimmer-intensity
 // @func 0x0081fe40
-Unk_ScriptValue sub_081fe40(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_081fe40(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     Process* pObj = it.sub_0812890(g_1520710, g_1520714);
@@ -4608,7 +4608,7 @@ Unk_ScriptValue sub_081fe40(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::object-highlight
 // @func 0x0081fed0
-Unk_ScriptValue sub_081fed0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_081fed0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     Process* pObj = it.sub_0812890(g_1520710, g_1520714);
@@ -4623,7 +4623,7 @@ Unk_ScriptValue sub_081fed0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::set-root-joint-rigid-body-locator
 // @func 0x0081ff70
-Unk_ScriptValue sub_081ff70(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_081ff70(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     if (Process* pObj = it.sub_0812890(g_1520710, g_1520714)) {
@@ -4638,7 +4638,7 @@ Unk_ScriptValue sub_081ff70(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::force-push-object-move-to
 // @func 0x00820010
-Unk_ScriptValue sub_0820010(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0820010(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 4);
     if (Process* pObj = it.sub_0812890(g_1520710, g_1520714)) {
@@ -4656,7 +4656,7 @@ Unk_ScriptValue sub_0820010(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::force-set-push-object-velocity
 // @func 0x00820100
-Unk_ScriptValue sub_0820100(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0820100(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 3);
     if (Process* pObj = it.sub_0812890(g_1520710, g_1520714)) {
@@ -4672,7 +4672,7 @@ Unk_ScriptValue sub_0820100(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::object-start-slide
 // @func 0x008201c0
-Unk_ScriptValue sub_08201c0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_08201c0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 4);
     Process* pObj = it.sub_0812890(g_1520710, g_1520714);
@@ -4695,7 +4695,7 @@ Unk_ScriptValue sub_08201c0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::object-stop-slide
 // @func 0x00820330
-Unk_ScriptValue sub_0820330(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0820330(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     if (Process* pObj = it.sub_0812890(g_1520710, g_1520714)) {
@@ -4726,7 +4726,7 @@ static inline void Unk_SendPushObjectBool(ScriptArgIterator& it, StringId32 msg)
 
 // $script::push-object-set-no-push-fwd
 // @func 0x00820420
-Unk_ScriptValue sub_0820420(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0820420(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     Unk_SendPushObjectBool(it, 0x9cb080af);
@@ -4735,7 +4735,7 @@ Unk_ScriptValue sub_0820420(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::push-object-set-no-pull-bkwd
 // @func 0x00820520
-Unk_ScriptValue sub_0820520(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0820520(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     Unk_SendPushObjectBool(it, 0x4dc952a);
@@ -4744,7 +4744,7 @@ Unk_ScriptValue sub_0820520(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::push-object-set-no-rotation
 // @func 0x00820620
-Unk_ScriptValue sub_0820620(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0820620(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     Unk_SendPushObjectBool(it, 0xd4f7b5a1);
@@ -4753,7 +4753,7 @@ Unk_ScriptValue sub_0820620(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::push-object-set-game-driven
 // @func 0x00820720
-Unk_ScriptValue sub_0820720(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0820720(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     if (Process* pObj = it.sub_0812890(g_1520710, g_1520714)) {
@@ -4769,7 +4769,7 @@ Unk_ScriptValue sub_0820720(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::enable-push-object-dynamic-tap-registration
 // @func 0x00820810
-Unk_ScriptValue sub_0820810(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0820810(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 6);
     Process* pObj = it.sub_0812890(g_1520710, g_1520714);
@@ -4785,7 +4785,7 @@ Unk_ScriptValue sub_0820810(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::disable-push-object-dynamic-tap-registration
 // @func 0x00820910
-Unk_ScriptValue sub_0820910(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0820910(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     if (Process* pObj = it.sub_0812890(g_1520710, g_1520714)) {
@@ -4802,7 +4802,7 @@ Unk_ScriptValue sub_0820910(int argc, Unk_ScriptValue* argv, const void* self)
 // $script::push-object-apply-force
 // @func 0x00820a00
 // Force along the locator's local Z axis (only when the magnitude is > 0).
-Unk_ScriptValue sub_0820a00(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0820a00(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 3);
     Process* pObj = it.sub_0812890(g_1520710, g_1520714);
@@ -4819,7 +4819,7 @@ Unk_ScriptValue sub_0820a00(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::get-push-object-linear-delta
 // @func 0x00820b40
-Unk_ScriptValue sub_0820b40(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0820b40(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     float result = 0.0f;
@@ -4839,7 +4839,7 @@ Unk_ScriptValue sub_0820b40(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::get-push-object-rotation-delta-deg
 // @func 0x00820c50
-Unk_ScriptValue sub_0820c50(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0820c50(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     float result = 0.0f;
@@ -4861,7 +4861,7 @@ Unk_ScriptValue sub_0820c50(int argc, Unk_ScriptValue* argv, const void* self)
 // @func 0x00820d60
 // Collision layer 0xc on the object's rigid body (vtable +0x388), else on its
 // composite body.
-Unk_ScriptValue sub_0820d60(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0820d60(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     if (Process* pObj = it.sub_0812890(g_1520710, g_1520714)) {
@@ -4879,7 +4879,7 @@ Unk_ScriptValue sub_0820d60(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::sin
 // @func 0x00820e10
-Unk_ScriptValue sub_0820e10(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0820e10(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     float r = sinf(it.NextFloat(0.0f, g_1520714));
@@ -4891,7 +4891,7 @@ Unk_ScriptValue sub_0820e10(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::cos
 // @func 0x00820e80
-Unk_ScriptValue sub_0820e80(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0820e80(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     float r = cosf(it.NextFloat(0.0f, g_1520714));
@@ -4903,7 +4903,7 @@ Unk_ScriptValue sub_0820e80(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::tan
 // @func 0x00820ef0
-Unk_ScriptValue sub_0820ef0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0820ef0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     Unk_ScriptValue r;
@@ -4920,7 +4920,7 @@ static inline float Unk_ClampUnit(float x)
 
 // $script::arcsin
 // @func 0x00820f60
-Unk_ScriptValue sub_0820f60(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0820f60(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     float r = asinf(Unk_ClampUnit(it.NextFloat(0.0f, g_1520714)));
@@ -4932,7 +4932,7 @@ Unk_ScriptValue sub_0820f60(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::arccos
 // @func 0x00820ff0
-Unk_ScriptValue sub_0820ff0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0820ff0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     float r = acosf(Unk_ClampUnit(it.NextFloat(0.0f, g_1520714)));
@@ -4944,7 +4944,7 @@ Unk_ScriptValue sub_0820ff0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::arctan
 // @func 0x00821080
-Unk_ScriptValue sub_0821080(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0821080(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     float r = atanf(it.NextFloat(0.0f, g_1520714));
@@ -4956,7 +4956,7 @@ Unk_ScriptValue sub_0821080(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::arctan2
 // @func 0x008210f0
-Unk_ScriptValue sub_08210f0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_08210f0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     float y = it.NextFloat(0.0f, g_1520714);
@@ -4970,7 +4970,7 @@ Unk_ScriptValue sub_08210f0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::vector-magnitude
 // @func 0x00821180
-Unk_ScriptValue sub_0821180(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0821180(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     const Unk_Vec4* v = (const Unk_Vec4*)it.sub_0811b90(g_1647b94, g_1520714);
@@ -4982,7 +4982,7 @@ Unk_ScriptValue sub_0821180(int argc, Unk_ScriptValue* argv, const void* self)
 // $script::vector-normalize
 // @func 0x00821250
 // With a second argument, that vector is returned when the length is ~0.
-Unk_ScriptValue sub_0821250(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0821250(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     const Unk_Vec4* v = (const Unk_Vec4*)it.sub_0811b90(g_1647b94, g_1520714);
@@ -5010,7 +5010,7 @@ Unk_ScriptValue sub_0821250(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::vector-add
 // @func 0x008213f0
-Unk_ScriptValue sub_08213f0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_08213f0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     const Unk_Vec4* a = (const Unk_Vec4*)it.sub_0811b90(g_1647b94, g_1520714);
@@ -5028,7 +5028,7 @@ Unk_ScriptValue sub_08213f0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::vector-sub
 // @func 0x008214c0
-Unk_ScriptValue sub_08214c0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_08214c0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     const Unk_Vec4* a = (const Unk_Vec4*)it.sub_0811b90(g_1647b94, g_1520714);
@@ -5046,7 +5046,7 @@ Unk_ScriptValue sub_08214c0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::vector-dot
 // @func 0x00821590
-Unk_ScriptValue sub_0821590(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0821590(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     const Unk_Vec4* a = (const Unk_Vec4*)it.sub_0811b90(g_1647b94, g_1520714);
@@ -5058,7 +5058,7 @@ Unk_ScriptValue sub_0821590(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::vector-cross
 // @func 0x00821640
-Unk_ScriptValue sub_0821640(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0821640(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     const Unk_Vec4* a = (const Unk_Vec4*)it.sub_0811b90(g_1647b94, g_1520714);
@@ -5079,7 +5079,7 @@ Unk_ScriptValue sub_0821640(int argc, Unk_ScriptValue* argv, const void* self)
 // $script::cross-product
 // @func 0x00821730
 // Three-float version of vector-cross (required arguments, 12-byte result).
-Unk_ScriptValue sub_0821730(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0821730(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     const Unk_Vec3f* a = (const Unk_Vec3f*)it.sub_0811b90(g_1520710, g_1520714);
@@ -5099,7 +5099,7 @@ Unk_ScriptValue sub_0821730(int argc, Unk_ScriptValue* argv, const void* self)
 // $script::get-local-x
 // @func 0x00821840
 // X axis of a rotation quaternion, as three floats.
-Unk_ScriptValue sub_0821840(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0821840(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     const Unk_Vec4* q = (const Unk_Vec4*)it.sub_0811b90(g_1520710, g_1520714);
@@ -5118,7 +5118,7 @@ Unk_ScriptValue sub_0821840(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::get-local-y
 // @func 0x00821960
-Unk_ScriptValue sub_0821960(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0821960(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     const Unk_Vec4* q = (const Unk_Vec4*)it.sub_0811b90(g_1520710, g_1520714);
@@ -5138,7 +5138,7 @@ Unk_ScriptValue sub_0821960(int argc, Unk_ScriptValue* argv, const void* self)
 // $script::get-local-z
 // @func 0x00821a80
 // Z axis of a quaternion as a new 12-byte point.
-Unk_ScriptValue sub_0821a80(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0821a80(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     const Unk_Vec4* pRot = (const Unk_Vec4*)it.sub_0811b90(g_1520710, g_1520714);
@@ -5161,7 +5161,7 @@ Unk_ScriptValue sub_0821a80(int argc, Unk_ScriptValue* argv, const void* self)
 // $script::transform-vector-local-to-world
 // @func 0x00821ba0
 // Quirk kept: the result is returned even when sub_0811990 reports an error.
-Unk_ScriptValue sub_0821ba0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0821ba0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     const Unk_Vec4* pVec = (const Unk_Vec4*)it.sub_0811b90(g_1520710, g_1520714);
@@ -5178,7 +5178,7 @@ Unk_ScriptValue sub_0821ba0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::transform-vector-world-to-local
 // @func 0x00821cc0
-Unk_ScriptValue sub_0821cc0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0821cc0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     const Unk_Vec4* pVec = (const Unk_Vec4*)it.sub_0811b90(g_1520710, g_1520714);
@@ -5195,7 +5195,7 @@ Unk_ScriptValue sub_0821cc0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::transform-point-local-to-world
 // @func 0x00821de0
-Unk_ScriptValue sub_0821de0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0821de0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     const Unk_Vec4* pPt = (const Unk_Vec4*)it.sub_0811b90(g_1520710, g_1520714);
@@ -5212,7 +5212,7 @@ Unk_ScriptValue sub_0821de0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::transform-point-world-to-local
 // @func 0x00821f00
-Unk_ScriptValue sub_0821f00(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0821f00(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     const Unk_Vec4* pPt = (const Unk_Vec4*)it.sub_0811b90(g_1520710, g_1520714);
@@ -5231,7 +5231,7 @@ Unk_ScriptValue sub_0821f00(int argc, Unk_ScriptValue* argv, const void* self)
 // @func 0x00822020
 // point + offset.  Quirk kept: the offset is loaded as (x, y, z, y), so lane 3
 // of the result is point.w + offset.y.
-Unk_ScriptValue sub_0822020(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0822020(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     const Unk_Vec4* pPt = (const Unk_Vec4*)it.sub_0811b90(g_1520710, g_1520714);
@@ -5252,7 +5252,7 @@ Unk_ScriptValue sub_0822020(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::perlin-noise
 // @func 0x00822100
-Unk_ScriptValue sub_0822100(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0822100(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     float x = it.NextFloat(0.0f, g_1520714);
@@ -5269,7 +5269,7 @@ Unk_ScriptValue sub_0822100(int argc, Unk_ScriptValue* argv, const void* self)
 // $script::blend-position
 // @func 0x008221c0
 // a + clamp(t, 0, 1) * (b - a); no sub_0811990 check on the new point.
-Unk_ScriptValue sub_08221c0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_08221c0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 3);
     const Unk_Vec4* pA = (const Unk_Vec4*)it.sub_0811b90(g_1520710, g_1520714);
@@ -5289,7 +5289,7 @@ Unk_ScriptValue sub_08221c0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::blend-rotation
 // @func 0x008222b0
-Unk_ScriptValue sub_08222b0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_08222b0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 3);
     const Unk_Vec4* pA = (const Unk_Vec4*)it.sub_0811b90(g_1520710, g_1520714);
@@ -5309,7 +5309,7 @@ Unk_ScriptValue sub_08222b0(int argc, Unk_ScriptValue* argv, const void* self)
 // $script::blend-locator
 // @func 0x008223b0
 // New BoundFrame: position lerp and rotation slerp of the two world locators.
-Unk_ScriptValue sub_08223b0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_08223b0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 3);
     BoundFrame* pA = (BoundFrame*)it.sub_0811b90(g_1520710, g_1520714);
@@ -5340,7 +5340,7 @@ Unk_ScriptValue sub_08223b0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::freeze-binding-when-non-physical
 // @func 0x00822570
-Unk_ScriptValue sub_0822570(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0822570(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     Process* pObj = it.sub_0812890(g_1520710, g_1520714);
@@ -5353,7 +5353,7 @@ Unk_ScriptValue sub_0822570(int argc, Unk_ScriptValue* argv, const void* self)
 // $script::current-time
 // @func 0x00822600
 // Frame count of a clock in seconds (300 ticks per second).
-Unk_ScriptValue sub_0822600(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0822600(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     U32 clock = (U32)it.sub_0812000(Unk_DefaultClock(), g_1520714);
@@ -5367,7 +5367,7 @@ Unk_ScriptValue sub_0822600(int argc, Unk_ScriptValue* argv, const void* self)
 // $script::elapsed-time
 // @func 0x008226a0
 // Frame delta of a clock (the float bits are returned as loaded).
-Unk_ScriptValue sub_08226a0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_08226a0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     U32 clock = (U32)it.sub_0812000(Unk_DefaultClock(), g_1520714);
@@ -5377,7 +5377,7 @@ Unk_ScriptValue sub_08226a0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::units-per-frame
 // @func 0x00822720
-Unk_ScriptValue sub_0822720(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0822720(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     float units = it.NextFloat(0.0f, g_1520714);
@@ -5392,7 +5392,7 @@ Unk_ScriptValue sub_0822720(int argc, Unk_ScriptValue* argv, const void* self)
 // $script::units-per-second
 // @func 0x008227d0
 // units / dt, 0 when dt <= 0.001.
-Unk_ScriptValue sub_08227d0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_08227d0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     float units = it.NextFloat(0.0f, g_1520714);
@@ -5408,7 +5408,7 @@ Unk_ScriptValue sub_08227d0(int argc, Unk_ScriptValue* argv, const void* self)
 // @func 0x00822880
 // Spawns a particle effect owned by a process (by user id); returns the U64
 // particle handle, 0 on failure.
-Unk_ScriptValue sub_0822880(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0822880(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     StringId32 effect = it.NextStringId(g_1520710, g_1520714);
@@ -5433,7 +5433,7 @@ Unk_ScriptValue sub_0822880(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::part-module-loaded?
 // @func 0x00822970
-Unk_ScriptValue sub_0822970(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0822970(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     StringId32 name = it.NextStringId(g_1520710, g_1520714);
@@ -5443,7 +5443,7 @@ Unk_ScriptValue sub_0822970(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::spawn-particles-at-attach
 // @func 0x008229e0
-Unk_ScriptValue sub_08229e0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_08229e0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     return sub_08229f0(argc, argv, self, 1);
 }
@@ -5508,14 +5508,14 @@ Unk_ScriptValue sub_08229f0(int argc, Unk_ScriptValue* argv, const void* self, i
 
 // $script::spawn-particles-at-joint
 // @func 0x00822cc0
-Unk_ScriptValue sub_0822cc0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0822cc0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     return sub_08229f0(argc, argv, self, 2);
 }
 
 // $script::spawn-particles-at-bound-frame
 // @func 0x00822cd0
-Unk_ScriptValue sub_0822cd0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0822cd0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     StringId32 effect = it.NextStringId(g_1520710, g_1520714);
@@ -5541,7 +5541,7 @@ Unk_ScriptValue sub_0822cd0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::kill-particles
 // @func 0x00822de0
-Unk_ScriptValue sub_0822de0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0822de0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     U64 h = it.sub_0811a50(0, g_1520714);
@@ -5557,7 +5557,7 @@ Unk_ScriptValue sub_0822de0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::set-effect-bound-frame
 // @func 0x00822ec0
-Unk_ScriptValue sub_0822ec0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0822ec0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     U64 h = it.sub_0811a50(0, g_1520714);
@@ -5571,7 +5571,7 @@ Unk_ScriptValue sub_0822ec0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::set-effect-color-vec
 // @func 0x00822fa0
-Unk_ScriptValue sub_0822fa0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0822fa0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     U64 h = it.sub_0811a50(0, g_1520714);
@@ -5585,7 +5585,7 @@ Unk_ScriptValue sub_0822fa0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::set-effect-alpha
 // @func 0x00823070
-Unk_ScriptValue sub_0823070(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0823070(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     U64 h = it.sub_0811a50(0, g_1520714);
@@ -5597,7 +5597,7 @@ Unk_ScriptValue sub_0823070(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::set-effect-time-scale
 // @func 0x00823130
-Unk_ScriptValue sub_0823130(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0823130(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     U64 h = it.sub_0811a50(0, g_1520714);
@@ -5609,7 +5609,7 @@ Unk_ScriptValue sub_0823130(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::set-effect-camera-attached
 // @func 0x008231f0
-Unk_ScriptValue sub_08231f0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_08231f0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 3);
     U64 h = it.sub_0811a50(0, g_1520714);
@@ -5622,7 +5622,7 @@ Unk_ScriptValue sub_08231f0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::set-effect-float
 // @func 0x008232c0
-Unk_ScriptValue sub_08232c0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_08232c0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 3);
     U64 h = it.sub_0811a50(0, g_1520714);
@@ -5635,7 +5635,7 @@ Unk_ScriptValue sub_08232c0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::set-effect-vector
 // @func 0x00823390
-Unk_ScriptValue sub_0823390(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0823390(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 3);
     U64 h = it.sub_0811a50(0, g_1520714);
@@ -5650,7 +5650,7 @@ Unk_ScriptValue sub_0823390(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::kill-all-particles
 // @func 0x00823470
-Unk_ScriptValue sub_0823470(int, Unk_ScriptValue*, const void*)
+static Unk_ScriptValue sub_0823470(int, Unk_ScriptValue*, const void*)
 {
     sub_08cd610(g_16970f0, 0);
     return Unk_SV(0);
@@ -5661,7 +5661,7 @@ Unk_ScriptValue sub_0823470(int, Unk_ScriptValue*, const void*)
 // Sends event 0x188467cc (bool param) to a part spawner process, then sets bit 2
 // of byte +0x50 of the object returned by its vtable slot +0x138.  The first
 // argument (spawner name) is peeked for the error message only.
-Unk_ScriptValue sub_0823490(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0823490(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     it.sub_0811a90(0, g_1647b98);
@@ -5687,7 +5687,7 @@ Unk_ScriptValue sub_0823490(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::set-part-spawner-color-vec
 // @func 0x00823630
-Unk_ScriptValue sub_0823630(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0823630(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     it.sub_0811a90(0, g_1647b98);
@@ -5713,7 +5713,7 @@ Unk_ScriptValue sub_0823630(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::set-part-spawner-alpha
 // @func 0x008237f0
-Unk_ScriptValue sub_08237f0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_08237f0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     it.sub_0811a90(0, g_1647b98);
@@ -5735,7 +5735,7 @@ Unk_ScriptValue sub_08237f0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::set-part-spawner-time-scale
 // @func 0x00823980
-Unk_ScriptValue sub_0823980(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0823980(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     it.sub_0811a90(0, g_1647b98);
@@ -5757,7 +5757,7 @@ Unk_ScriptValue sub_0823980(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::set-part-spawner-camera-attached
 // @func 0x00823b10
-Unk_ScriptValue sub_0823b10(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0823b10(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 3);
     it.sub_0811a90(0, g_1647b98);
@@ -5781,7 +5781,7 @@ Unk_ScriptValue sub_0823b10(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::set-part-spawner-float
 // @func 0x00823cb0
-Unk_ScriptValue sub_0823cb0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0823cb0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 3);
     it.sub_0811a90(0, g_1647b98);
@@ -5805,7 +5805,7 @@ Unk_ScriptValue sub_0823cb0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::set-part-spawner-vector
 // @func 0x00823e50
-Unk_ScriptValue sub_0823e50(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0823e50(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 3);
     it.sub_0811a90(0, g_1647b98);
@@ -5833,7 +5833,7 @@ Unk_ScriptValue sub_0823e50(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::start-rumble
 // @func 0x00824020
-Unk_ScriptValue sub_0824020(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0824020(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     StringId32 id = it.NextStringId(g_1520710, g_1520714);
@@ -5845,7 +5845,7 @@ Unk_ScriptValue sub_0824020(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::do-rumble-ptr
 // @func 0x008240c0
-Unk_ScriptValue sub_08240c0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_08240c0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     const void* pRumble = it.sub_0811b90(g_1520710, g_1520714);
@@ -5857,7 +5857,7 @@ Unk_ScriptValue sub_08240c0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::stop-script-rumbles
 // @func 0x00824160
-Unk_ScriptValue sub_0824160(int, Unk_ScriptValue*, const void*)
+static Unk_ScriptValue sub_0824160(int, Unk_ScriptValue*, const void*)
 {
     sub_084b400();
     return Unk_SV(0);
@@ -5865,7 +5865,7 @@ Unk_ScriptValue sub_0824160(int, Unk_ScriptValue*, const void*)
 
 // $script::stop-rumble
 // @func 0x00824170
-Unk_ScriptValue sub_0824170(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0824170(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     StringId32 id = it.NextStringId(g_1520710, g_1520714);
@@ -5879,7 +5879,7 @@ Unk_ScriptValue sub_0824170(int argc, Unk_ScriptValue* argv, const void* self)
 // @func 0x008241f0
 // Overrides the bool setting at water+0x38dc with false for 60 ticks
 // (owner 0x4d95edb1, priority 100).  No argument iterator.
-Unk_ScriptValue sub_08241f0(int, Unk_ScriptValue*, const void*)
+static Unk_ScriptValue sub_08241f0(int, Unk_ScriptValue*, const void*)
 {
     bool* pField = (bool*)(g_1a999a0 + 0x38dc);
     bool def = true;
@@ -5892,7 +5892,7 @@ Unk_ScriptValue sub_08241f0(int, Unk_ScriptValue*, const void*)
 
 // $script::set-water-clipmap-parameters
 // @func 0x00824250
-Unk_ScriptValue sub_0824250(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0824250(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     StringId32 param = it.NextStringId(g_1520710, g_1520714);
@@ -5926,7 +5926,7 @@ Unk_ScriptValue sub_0824250(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::set-water-clipmap-direction-distances
 // @func 0x008244f0
-Unk_ScriptValue sub_08244f0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_08244f0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 3);
     float f0 = it.NextFloat(0.0f, g_1520714);
@@ -5938,7 +5938,7 @@ Unk_ScriptValue sub_08244f0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::set-water-flow-direction
 // @func 0x00824590
-Unk_ScriptValue sub_0824590(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0824590(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 3);
     Unk_Vec3f dir;
@@ -5951,7 +5951,7 @@ Unk_ScriptValue sub_0824590(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::enable-water-portal-culling
 // @func 0x00824630
-Unk_ScriptValue sub_0824630(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0824630(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     I32 index = it.sub_08119f0(0, g_1520714);
@@ -5964,7 +5964,7 @@ Unk_ScriptValue sub_0824630(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::add-water-portal
 // @func 0x008246c0
-Unk_ScriptValue sub_08246c0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_08246c0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     I32 index = it.sub_08119f0(0, g_1520714);
@@ -5978,7 +5978,7 @@ Unk_ScriptValue sub_08246c0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::remove-water-portal
 // @func 0x00824770
-Unk_ScriptValue sub_0824770(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0824770(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     I32 index = it.sub_08119f0(0, g_1520714);
@@ -5991,7 +5991,7 @@ Unk_ScriptValue sub_0824770(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::enable-water-exclusion-boxes
 // @func 0x00824800
-Unk_ScriptValue sub_0824800(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0824800(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     I32 index = it.sub_08119f0(0, g_1520714);
@@ -6004,7 +6004,7 @@ Unk_ScriptValue sub_0824800(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::add-water-exclusion-box
 // @func 0x00824890
-Unk_ScriptValue sub_0824890(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0824890(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     I32 index = it.sub_08119f0(0, g_1520714);
@@ -6018,7 +6018,7 @@ Unk_ScriptValue sub_0824890(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::remove-water-exclusion-box
 // @func 0x00824940
-Unk_ScriptValue sub_0824940(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0824940(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     I32 index = it.sub_08119f0(0, g_1520714);
@@ -6031,7 +6031,7 @@ Unk_ScriptValue sub_0824940(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::start-water-anim
 // @func 0x008249d0
-Unk_ScriptValue sub_08249d0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_08249d0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 5);
     StringId32 a = it.NextStringId(g_1520710, g_1520714);
@@ -6045,7 +6045,7 @@ Unk_ScriptValue sub_08249d0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::start-water-anim-with-spawner
 // @func 0x00824aa0
-Unk_ScriptValue sub_0824aa0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0824aa0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 4);
     StringId32 a = it.NextStringId(g_1520710, g_1520714);
@@ -6061,7 +6061,7 @@ Unk_ScriptValue sub_0824aa0(int argc, Unk_ScriptValue* argv, const void* self)
 // As start-water-anim-with-spawner, plus the owner of the current state-script
 // instance and a 16-bit value of the current track (+0x18 -> +4); when that
 // owner is alive the calling script is suspended (sub_0bbd5a0(argv)).
-Unk_ScriptValue sub_0824b70(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0824b70(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 4);
     StringId32 a = it.NextStringId(g_1520710, g_1520714);
@@ -6088,7 +6088,7 @@ Unk_ScriptValue sub_0824b70(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::stop-water-anim-water-id
 // @func 0x00824cc0
-Unk_ScriptValue sub_0824cc0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0824cc0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     StringId32 id = it.NextStringId(g_1520710, g_1520714);
@@ -6098,7 +6098,7 @@ Unk_ScriptValue sub_0824cc0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::stop-water-anim-channel-id
 // @func 0x00824d30
-Unk_ScriptValue sub_0824d30(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0824d30(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     StringId32 id = it.NextStringId(g_1520710, g_1520714);
@@ -6108,7 +6108,7 @@ Unk_ScriptValue sub_0824d30(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::reset-water-animated-grid
 // @func 0x00824da0
-Unk_ScriptValue sub_0824da0(int, Unk_ScriptValue*, const void*)
+static Unk_ScriptValue sub_0824da0(int, Unk_ScriptValue*, const void*)
 {
     sub_0c1a750(g_1a999a0);
     return Unk_SV(1);
@@ -6116,7 +6116,7 @@ Unk_ScriptValue sub_0824da0(int, Unk_ScriptValue*, const void*)
 
 // $script::stop-water-anim-water
 // @func 0x00824dc0
-Unk_ScriptValue sub_0824dc0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0824dc0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     I32 id = it.sub_08119f0(0, g_1520714);
@@ -6126,7 +6126,7 @@ Unk_ScriptValue sub_0824dc0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::set-water-joint-grid-active-state
 // @func 0x00824e20
-Unk_ScriptValue sub_0824e20(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0824e20(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     bool b = it.sub_08119d0(false, g_1520714);
@@ -6136,7 +6136,7 @@ Unk_ScriptValue sub_0824e20(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::set-water-relative-time
 // @func 0x00824e90
-Unk_ScriptValue sub_0824e90(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0824e90(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     float t = it.NextFloat(0.0f, g_1520714);
@@ -6147,7 +6147,7 @@ Unk_ScriptValue sub_0824e90(int argc, Unk_ScriptValue* argv, const void* self)
 // $script::set-water-waves-amplitude
 // @func 0x00824ef0
 // One id (0xd4eddca7) sets modes 3, 4 and 5 and then 0x63.
-Unk_ScriptValue sub_0824ef0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0824ef0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     StringId32 wave = it.NextStringId(g_1520710, g_1520714);
@@ -6174,7 +6174,7 @@ Unk_ScriptValue sub_0824ef0(int argc, Unk_ScriptValue* argv, const void* self)
 // $script::set-water-waves-velocity
 // @func 0x00825050
 // Unknown ids are ignored.  The velocity vector is (vx, 0, vz, 0).
-Unk_ScriptValue sub_0825050(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0825050(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     StringId32 wave = it.NextStringId(g_1520710, g_1520714);
@@ -6199,7 +6199,7 @@ Unk_ScriptValue sub_0825050(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::use-rain-intensity-values
 // @func 0x00825150
-Unk_ScriptValue sub_0825150(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0825150(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 8);
     float f0 = it.NextFloat(0.0f, g_1520714);
@@ -6218,7 +6218,7 @@ Unk_ScriptValue sub_0825150(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::use-wind-intensity-values
 // @func 0x00825280
-Unk_ScriptValue sub_0825280(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0825280(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 10);
     float f0 = it.NextFloat(0.0f, g_1520714);
@@ -6237,7 +6237,7 @@ Unk_ScriptValue sub_0825280(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::use-rain-abstract-intensity-value
 // @func 0x008253f0
-Unk_ScriptValue sub_08253f0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_08253f0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     float f = it.NextFloat(0.0f, g_1520714);
@@ -6248,7 +6248,7 @@ Unk_ScriptValue sub_08253f0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::reset-rain-abstract-intensity
 // @func 0x00825460
-Unk_ScriptValue sub_0825460(int, Unk_ScriptValue*, const void*)
+static Unk_ScriptValue sub_0825460(int, Unk_ScriptValue*, const void*)
 {
     g_1a94480[0x548c] = 0;
     return Unk_SV(0);
@@ -6256,7 +6256,7 @@ Unk_ScriptValue sub_0825460(int, Unk_ScriptValue*, const void*)
 
 // $script::get-wind-direction
 // @func 0x00825480
-Unk_ScriptValue sub_0825480(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0825480(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 0);
     Unk_AllocContext ctx;
@@ -6272,7 +6272,7 @@ Unk_ScriptValue sub_0825480(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::get-wind-speed
 // @func 0x00825510
-Unk_ScriptValue sub_0825510(int, Unk_ScriptValue*, const void*)
+static Unk_ScriptValue sub_0825510(int, Unk_ScriptValue*, const void*)
 {
     return Unk_SVFloat(sub_0a33890(g_172e520));
 }
@@ -6281,7 +6281,7 @@ Unk_ScriptValue sub_0825510(int, Unk_ScriptValue*, const void*)
 // @func 0x00825530
 // Quirks kept: the third (float) argument is forwarded in xmm0; the offset is
 // loaded as (x, y, z, y).
-Unk_ScriptValue sub_0825530(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0825530(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 3);
     U32 index = it.sub_0811a10(0, g_1520714);
@@ -6299,7 +6299,7 @@ Unk_ScriptValue sub_0825530(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::get-water-time
 // @func 0x00825600
-Unk_ScriptValue sub_0825600(int, Unk_ScriptValue*, const void*)
+static Unk_ScriptValue sub_0825600(int, Unk_ScriptValue*, const void*)
 {
     return Unk_SVFloat(*(const float*)(g_1a999a0 + 0x5e8) + *(const float*)(g_1a999a0 + 0x5f0));
 }
@@ -6307,7 +6307,7 @@ Unk_ScriptValue sub_0825600(int, Unk_ScriptValue*, const void*)
 // $script::set-water-waves-velocity-timed
 // @func 0x00825620
 // Velocity (vx, 0, vz, 0) blended over `seconds` (converted to 300 Hz ticks).
-Unk_ScriptValue sub_0825620(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0825620(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 3);
     float vx = it.NextFloat(0.0f, g_1520714);
@@ -6322,7 +6322,7 @@ Unk_ScriptValue sub_0825620(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::clear-water-waves-velocity
 // @func 0x008256e0
-Unk_ScriptValue sub_08256e0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_08256e0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 0);
     sub_0bc76f0();
@@ -6331,7 +6331,7 @@ Unk_ScriptValue sub_08256e0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::set-water-grid-influence
 // @func 0x00825720
-Unk_ScriptValue sub_0825720(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0825720(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 3);
     float f0 = it.NextFloat(0.0f, g_1520714);
@@ -6344,7 +6344,7 @@ Unk_ScriptValue sub_0825720(int argc, Unk_ScriptValue* argv, const void* self)
 // $script::get-water-offset
 // @func 0x008257c0
 // Quirk kept: the new point is returned even when sub_0811990 fails.
-Unk_ScriptValue sub_08257c0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_08257c0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     I32 index = it.sub_08119f0(0, g_1520714);
@@ -6358,7 +6358,7 @@ Unk_ScriptValue sub_08257c0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::set-water-state
 // @func 0x00825860
-Unk_ScriptValue sub_0825860(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0825860(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     U32 index = it.sub_0811a10(0, g_1520714);
@@ -6369,7 +6369,7 @@ Unk_ScriptValue sub_0825860(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::get-water-state
 // @func 0x008258e0
-Unk_ScriptValue sub_08258e0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_08258e0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     I32 index = it.sub_08119f0(0, g_1520714);
@@ -6380,7 +6380,7 @@ Unk_ScriptValue sub_08258e0(int argc, Unk_ScriptValue* argv, const void* self)
 // $script::set-deformation-of-water-unit
 // @func 0x00825950
 // Reads its six arguments and does nothing with them (compiled-out body).
-Unk_ScriptValue sub_0825950(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0825950(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 5);
     it.sub_08119f0(0, g_1520714);
@@ -6394,7 +6394,7 @@ Unk_ScriptValue sub_0825950(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::use-reflections
 // @func 0x00825a10
-Unk_ScriptValue sub_0825a10(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0825a10(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     U32 on = it.sub_0811a10(0, g_1520714);
@@ -6404,7 +6404,7 @@ Unk_ScriptValue sub_0825a10(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::use-reflection-plane
 // @func 0x00825a80
-Unk_ScriptValue sub_0825a80(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0825a80(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 4);
     float a = it.NextFloat(0.0f, g_1520714);
@@ -6421,7 +6421,7 @@ Unk_ScriptValue sub_0825a80(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::use-reflection-plane-with-bbox
 // @func 0x00825b70
-Unk_ScriptValue sub_0825b70(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0825b70(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 3);
     const Unk_Vec4* pPlane = (const Unk_Vec4*)it.sub_0811b90(g_1520710, g_1520714);
@@ -6440,7 +6440,7 @@ Unk_ScriptValue sub_0825b70(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::use-reflection-plane-with-corners
 // @func 0x00825c90
-Unk_ScriptValue sub_0825c90(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0825c90(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 5);
     const Unk_Vec4* pPlane = (const Unk_Vec4*)it.sub_0811b90(g_1520710, g_1520714);
@@ -6463,7 +6463,7 @@ Unk_ScriptValue sub_0825c90(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::set-reflection-plane-info
 // @func 0x00825e20
-Unk_ScriptValue sub_0825e20(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0825e20(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 4);
     U32 a = it.sub_0811a90(0, g_1520714);
@@ -6480,7 +6480,7 @@ Unk_ScriptValue sub_0825e20(int argc, Unk_ScriptValue* argv, const void* self)
 // $script::force-reflections
 // @func 0x00825f00
 // Same flag as use-reflections (+0xee0), read as I32.
-Unk_ScriptValue sub_0825f00(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0825f00(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     I32 on = it.sub_08119f0(0, g_1520714);
@@ -6490,7 +6490,7 @@ Unk_ScriptValue sub_0825f00(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::set-rain-state
 // @func 0x00825f70
-Unk_ScriptValue sub_0825f70(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0825f70(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     bool on = it.sub_08119f0(0, g_1520714) != 0;
@@ -6501,7 +6501,7 @@ Unk_ScriptValue sub_0825f70(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::set-rain-ripples-state
 // @func 0x00826000
-Unk_ScriptValue sub_0826000(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0826000(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     I32 on = it.sub_08119f0(0, g_1520714);
@@ -6512,7 +6512,7 @@ Unk_ScriptValue sub_0826000(int argc, Unk_ScriptValue* argv, const void* self)
 // $script::add-ripple
 // @func 0x00826070
 // Position (x, 0, z); the third argument is passed after a constant 1.0.
-Unk_ScriptValue sub_0826070(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0826070(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 3);
     float x = it.NextFloat(0.0f, g_1520714);
@@ -6528,7 +6528,7 @@ Unk_ScriptValue sub_0826070(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::add-line-ripple
 // @func 0x00826130
-Unk_ScriptValue sub_0826130(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0826130(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 5);
     float x0 = it.NextFloat(0.0f, g_1520714);
@@ -6550,7 +6550,7 @@ Unk_ScriptValue sub_0826130(int argc, Unk_ScriptValue* argv, const void* self)
 // $script::set-ripples-center-and-scale
 // @func 0x00826230
 // The scale goes to two members (+0x1154, +0x948) before the center is set.
-Unk_ScriptValue sub_0826230(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0826230(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 3);
     float x = it.NextFloat(0.0f, g_1520714);
@@ -6570,7 +6570,7 @@ Unk_ScriptValue sub_0826230(int argc, Unk_ScriptValue* argv, const void* self)
 // @func 0x008262f0
 // Defaults 0.96, 0.8, 10, 0.8, 0.8.  The rest of the 0x810-byte block is left
 // uninitialised except the zeroed members (INFERRED: a partial constructor).
-Unk_ScriptValue sub_08262f0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_08262f0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 5);
     Unk_RippleValues v;
@@ -6592,7 +6592,7 @@ Unk_ScriptValue sub_08262f0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::set-time-to-dry-period
 // @func 0x00826410
-Unk_ScriptValue sub_0826410(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0826410(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     float t = it.NextFloat(0.0f, g_1520714);
@@ -6602,7 +6602,7 @@ Unk_ScriptValue sub_0826410(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::set-character-wet-mask-value
 // @func 0x00826470
-Unk_ScriptValue sub_0826470(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0826470(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     I32 id = it.sub_08119f0(0, g_1520714);
@@ -6613,7 +6613,7 @@ Unk_ScriptValue sub_0826470(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::set-character-wet-mask-state
 // @func 0x008264f0
-Unk_ScriptValue sub_08264f0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_08264f0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     I32 id = it.sub_08119f0(0, g_1520714);
@@ -6625,7 +6625,7 @@ Unk_ScriptValue sub_08264f0(int argc, Unk_ScriptValue* argv, const void* self)
 // $script::set-character-wet-mask
 // @func 0x00826580
 // The first float argument is passed last (xmm4).
-Unk_ScriptValue sub_0826580(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0826580(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     I32 id = it.sub_08119f0(0, g_1520714);
@@ -6640,7 +6640,7 @@ Unk_ScriptValue sub_0826580(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::set-max-character-wetness
 // @func 0x00826670
-Unk_ScriptValue sub_0826670(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0826670(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     float f = it.NextFloat(0.0f, g_1520714);
@@ -6650,7 +6650,7 @@ Unk_ScriptValue sub_0826670(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::make-character-more-wet
 // @func 0x008266e0
-Unk_ScriptValue sub_08266e0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_08266e0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     I32 id = it.sub_08119f0(0, g_1520714);
@@ -6661,7 +6661,7 @@ Unk_ScriptValue sub_08266e0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::set-dry-iterations
 // @func 0x00826760
-Unk_ScriptValue sub_0826760(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0826760(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     *(U32*)(g_172e520 + 0xf950) = it.sub_0811a10(1, g_1520714);
@@ -6671,7 +6671,7 @@ Unk_ScriptValue sub_0826760(int argc, Unk_ScriptValue* argv, const void* self)
 // $script::is-water-pat?
 // @func 0x008267c0
 // Bit 14 of a pat (surface) value.
-Unk_ScriptValue sub_08267c0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_08267c0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     U32 pat = it.sub_0811a10(0, g_1520714);
@@ -6680,7 +6680,7 @@ Unk_ScriptValue sub_08267c0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::use-material-from-water-unit
 // @func 0x00826820
-Unk_ScriptValue sub_0826820(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0826820(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     U32 a = it.sub_0811a10(0, g_1520714);
@@ -6691,7 +6691,7 @@ Unk_ScriptValue sub_0826820(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::set-parameter-id-for-water-unit
 // @func 0x008268a0
-Unk_ScriptValue sub_08268a0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_08268a0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     U32 a = it.sub_0811a10(0, g_1520714);
@@ -6704,7 +6704,7 @@ Unk_ScriptValue sub_08268a0(int argc, Unk_ScriptValue* argv, const void* self)
 // @func 0x00826920
 // Mode from a symbol: 0x473fad3d -> 4, 0x1f21598 -> 2, 0x9d1dffdc -> 3; any other
 // symbol skips the call.
-Unk_ScriptValue sub_0826920(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0826920(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     U32 a = it.sub_0811a10(0, g_1520714);
@@ -6724,7 +6724,7 @@ Unk_ScriptValue sub_0826920(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::set-state-character-accumulates-snow-from-ground
 // @func 0x008269f0
-Unk_ScriptValue sub_08269f0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_08269f0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     I32 on = it.sub_08119f0(0, g_1520714);
@@ -6734,7 +6734,7 @@ Unk_ScriptValue sub_08269f0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::set-state-character-accumulates-snow-from-sky
 // @func 0x00826a60
-Unk_ScriptValue sub_0826a60(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0826a60(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     I32 on = it.sub_08119f0(0, g_1520714);
@@ -6746,7 +6746,7 @@ Unk_ScriptValue sub_0826a60(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::set-state-character-accumulates-from-water
 // @func 0x00826b00
-Unk_ScriptValue sub_0826b00(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0826b00(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     I32 on = it.sub_08119f0(0, g_1520714);
@@ -6757,7 +6757,7 @@ Unk_ScriptValue sub_0826b00(int argc, Unk_ScriptValue* argv, const void* self)
 // $script::set-ground-prints-type
 // @func 0x00826b70
 // Unconditional assert ("0"): ground prints are not supported in this build.
-Unk_ScriptValue DcGroundPrintsType(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue DcGroundPrintsType(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     it.sub_08119f0(0, g_1520714);
@@ -6767,7 +6767,7 @@ Unk_ScriptValue DcGroundPrintsType(int argc, Unk_ScriptValue* argv, const void* 
 
 // $script::ground-prints-enable
 // @func 0x00826c00
-Unk_ScriptValue DcGroundPrintsEnable(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue DcGroundPrintsEnable(int argc, Unk_ScriptValue* argv, const void* self)
 {
     RECON_ASSERT(false, "0", UNK_NDSF_FILE, "DcGroundPrintsEnable", 0x17d4);
     return Unk_SV(1);
@@ -6775,7 +6775,7 @@ Unk_ScriptValue DcGroundPrintsEnable(int argc, Unk_ScriptValue* argv, const void
 
 // $script::ground-prints-disable
 // @func 0x00826c40
-Unk_ScriptValue DcGroundPrintsDisable(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue DcGroundPrintsDisable(int argc, Unk_ScriptValue* argv, const void* self)
 {
     RECON_ASSERT(false, "0", UNK_NDSF_FILE, "DcGroundPrintsDisable", 0x17db);
     return Unk_SV(1);
@@ -6786,7 +6786,7 @@ Unk_ScriptValue DcGroundPrintsDisable(int argc, Unk_ScriptValue* argv, const voi
 // Reads the frame and a float, then computes a random direction (sin / cos of
 // 2*pi*rand) whose consumer is compiled out: nothing is spawned in this build.
 // UNRESOLVED: the spawn call (removed by the compiler / build config).
-Unk_ScriptValue DcSpawnSnowDisturb(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue DcSpawnSnowDisturb(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     BoundFrame* boundFrame = (BoundFrame*)it.sub_0811b90(g_1520710, g_1520714);
@@ -6808,7 +6808,7 @@ Unk_ScriptValue DcSpawnSnowDisturb(int argc, Unk_ScriptValue* argv, const void* 
 // @func 0x00826d70
 // Reads (object name, parameter name, values...) and always reports failure:
 // material parameters cannot be set in this build.
-Unk_ScriptValue sub_0826d70(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0826d70(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 3);
     const char* objName = (const char*)it.sub_0811b90(g_1520710, g_1520714);
@@ -6823,7 +6823,7 @@ Unk_ScriptValue sub_0826d70(int argc, Unk_ScriptValue* argv, const void* self)
 // @func 0x00826e40
 // Parameter symbol -> (row, col) of the object's 4x4 shader-instance parameter
 // block (16 symbols; row 0 uv/blend, 1 diffuse colour, 2 anim, 3 lighting).
-Unk_ScriptValue sub_0826e40(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0826e40(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 3);
     Process* pObj = it.sub_0812890(g_1520710, g_1520714);
@@ -6863,7 +6863,7 @@ fail:
 // @func 0x008270c0
 // Sets a whole row (four floats); the four setters all run before the results
 // are tested.
-Unk_ScriptValue sub_08270c0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_08270c0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 6);
     Process* pObj = it.sub_0812890(g_1520710, g_1520714);
@@ -6898,7 +6898,7 @@ fail:
 
 // $script::set-shader-instance-uv-offset
 // @func 0x00827380
-Unk_ScriptValue sub_0827380(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0827380(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 3);
     Process* pObj = it.sub_0812890(g_1520710, g_1520714);
@@ -6932,7 +6932,7 @@ static inline Unk_ScriptValue Unk_SetShaderInstanceFloat(int argc, Unk_ScriptVal
 
 // $script::set-shader-instance-blend-offset
 // @func 0x00827480
-Unk_ScriptValue sub_0827480(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0827480(int argc, Unk_ScriptValue* argv, const void* self)
 {
     return Unk_SetShaderInstanceFloat(argc, argv, self, 0, 0,
         "set-shader-instance-param - failed to set blend-offset in %s\n");
@@ -6940,7 +6940,7 @@ Unk_ScriptValue sub_0827480(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::set-shader-instance-ao-brightness
 // @func 0x00827540
-Unk_ScriptValue sub_0827540(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0827540(int argc, Unk_ScriptValue* argv, const void* self)
 {
     return Unk_SetShaderInstanceFloat(argc, argv, self, 0, 1,
         "set-shader-instance-param - failed to set ao-brightness in %s\n");
@@ -6948,7 +6948,7 @@ Unk_ScriptValue sub_0827540(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::set-shader-instance-diffuse-color
 // @func 0x00827600
-Unk_ScriptValue sub_0827600(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0827600(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 5);
     Process* pObj = it.sub_0812890(g_1520710, g_1520714);
@@ -6969,7 +6969,7 @@ Unk_ScriptValue sub_0827600(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::set-shader-instance-anim-period
 // @func 0x00827760
-Unk_ScriptValue sub_0827760(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0827760(int argc, Unk_ScriptValue* argv, const void* self)
 {
     return Unk_SetShaderInstanceFloat(argc, argv, self, 2, 0,
         "set-shader-instance-param - failed to set anim-period in %s\n");
@@ -6977,7 +6977,7 @@ Unk_ScriptValue sub_0827760(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::set-shader-instance-anim-phase
 // @func 0x00827820
-Unk_ScriptValue sub_0827820(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0827820(int argc, Unk_ScriptValue* argv, const void* self)
 {
     return Unk_SetShaderInstanceFloat(argc, argv, self, 2, 1,
         "set-shader-instance-param - failed to set anim-phase in %s\n");
@@ -6985,7 +6985,7 @@ Unk_ScriptValue sub_0827820(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::set-shader-instance-anim-amplitude
 // @func 0x008278e0
-Unk_ScriptValue sub_08278e0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_08278e0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     return Unk_SetShaderInstanceFloat(argc, argv, self, 2, 2,
         "set-shader-instance-param - failed to set anim-amplitude in %s\n");
@@ -6993,7 +6993,7 @@ Unk_ScriptValue sub_08278e0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::set-shader-instance-anim-offset
 // @func 0x008279a0
-Unk_ScriptValue sub_08279a0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_08279a0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     return Unk_SetShaderInstanceFloat(argc, argv, self, 2, 3,
         "set-shader-instance-param - failed to set anim-offset in %s\n");
@@ -7001,7 +7001,7 @@ Unk_ScriptValue sub_08279a0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::set-shader-instance-spec-brightness
 // @func 0x00827a60
-Unk_ScriptValue sub_0827a60(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0827a60(int argc, Unk_ScriptValue* argv, const void* self)
 {
     return Unk_SetShaderInstanceFloat(argc, argv, self, 3, 0,
         "set-shader-instance-param - failed to set spec-brightness in %s\n");
@@ -7009,7 +7009,7 @@ Unk_ScriptValue sub_0827a60(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::set-shader-instance-env-strength
 // @func 0x00827b20
-Unk_ScriptValue sub_0827b20(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0827b20(int argc, Unk_ScriptValue* argv, const void* self)
 {
     return Unk_SetShaderInstanceFloat(argc, argv, self, 3, 1,
         "set-shader-instance-param - failed to set env-strength in %s\n");
@@ -7017,7 +7017,7 @@ Unk_ScriptValue sub_0827b20(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::set-shader-instance-incandescence-strength
 // @func 0x00827be0
-Unk_ScriptValue sub_0827be0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0827be0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     return Unk_SetShaderInstanceFloat(argc, argv, self, 3, 2,
         "set-shader-instance-param - failed to set incandescence-strength in %s\n");
@@ -7025,7 +7025,7 @@ Unk_ScriptValue sub_0827be0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::set-shader-instance-fg-vertex-lighting-blend
 // @func 0x00827ca0
-Unk_ScriptValue sub_0827ca0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0827ca0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     return Unk_SetShaderInstanceFloat(argc, argv, self, 3, 3,
         "set-shader-instance-param - failed to set fg-vertex-lighting-blend in %s\n");
@@ -7033,7 +7033,7 @@ Unk_ScriptValue sub_0827ca0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::change-object-material
 // @func 0x00827d60
-Unk_ScriptValue sub_0827d60(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0827d60(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 3);
     Process* pObj = it.sub_0812890(g_1520710, g_1520714);
@@ -7047,7 +7047,7 @@ Unk_ScriptValue sub_0827d60(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::reset-object-materials
 // @func 0x00827e10
-Unk_ScriptValue sub_0827e10(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0827e10(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     Process* pObj = it.sub_0812890(g_1520710, g_1520714);
@@ -7060,77 +7060,77 @@ Unk_ScriptValue sub_0827e10(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::debug-draw-line
 // @func 0x00827e80
-Unk_ScriptValue sub_0827e80(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0827e80(int argc, Unk_ScriptValue* argv, const void* self)
 {
     return Unk_SV(0);
 }
 
 // $script::debug-draw-line-2d
 // @func 0x00827e90
-Unk_ScriptValue sub_0827e90(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0827e90(int argc, Unk_ScriptValue* argv, const void* self)
 {
     return Unk_SV(0);
 }
 
 // $script::debug-draw-box-2d
 // @func 0x00827ea0
-Unk_ScriptValue sub_0827ea0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0827ea0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     return Unk_SV(0);
 }
 
 // $script::debug-draw-cross
 // @func 0x00827eb0
-Unk_ScriptValue sub_0827eb0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0827eb0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     return Unk_SV(0);
 }
 
 // $script::debug-draw-triangle
 // @func 0x00827ec0
-Unk_ScriptValue sub_0827ec0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0827ec0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     return Unk_SV(0);
 }
 
 // $script::debug-draw-locator
 // @func 0x00827ed0
-Unk_ScriptValue sub_0827ed0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0827ed0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     return Unk_SV(0);
 }
 
 // $script::debug-draw-circle
 // @func 0x00827ee0
-Unk_ScriptValue sub_0827ee0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0827ee0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     return Unk_SV(0);
 }
 
 // $script::debug-draw-sphere
 // @func 0x00827ef0
-Unk_ScriptValue sub_0827ef0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0827ef0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     return Unk_SV(0);
 }
 
 // $script::debug-draw-string
 // @func 0x00827f00
-Unk_ScriptValue sub_0827f00(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0827f00(int argc, Unk_ScriptValue* argv, const void* self)
 {
     return Unk_SV(0);
 }
 
 // $script::debug-draw-string-2d
 // @func 0x00827f10
-Unk_ScriptValue sub_0827f10(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0827f10(int argc, Unk_ScriptValue* argv, const void* self)
 {
     return Unk_SV(0);
 }
 
 // $script::debug-draw-ngon
 // @func 0x00827f20
-Unk_ScriptValue sub_0827f20(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0827f20(int argc, Unk_ScriptValue* argv, const void* self)
 {
     return Unk_SV(0);
 }
@@ -7141,7 +7141,7 @@ Unk_ScriptValue sub_0827f20(int argc, Unk_ScriptValue* argv, const void* self)
 // vector (context 0xb, 16-byte aligned) or NULL without a point.
 // INFERRED: lane 3 = y and the projected point's w = y are what the compiler
 // left in the undefined lanes; the (x, y) result order is as stored.
-Unk_ScriptValue sub_0827f30(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0827f30(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     I32 window = it.sub_08119f0(0, g_1520714);
@@ -7163,7 +7163,7 @@ Unk_ScriptValue sub_0827f30(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::debug-draw-clear-all
 // @func 0x00828040
-Unk_ScriptValue sub_0828040(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0828040(int argc, Unk_ScriptValue* argv, const void* self)
 {
     return Unk_SV(0);
 }
@@ -7172,7 +7172,7 @@ Unk_ScriptValue sub_0828040(int argc, Unk_ScriptValue* argv, const void* self)
 // @func 0x00828050
 // Unconditional assert with the message; the assert names the function
 // 'DcDebugBreak' [N] (the native's C++ name in the original).
-Unk_ScriptValue sub_0828050(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0828050(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 0);
     const char* msg = (const char*)it.sub_0811b90(g_1520710, g_1520714);
@@ -7183,7 +7183,7 @@ Unk_ScriptValue sub_0828050(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::debug-pause
 // @func 0x00828120
-Unk_ScriptValue sub_0828120(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0828120(int argc, Unk_ScriptValue* argv, const void* self)
 {
     return Unk_SV(0);
 }
@@ -7193,7 +7193,7 @@ Unk_ScriptValue sub_0828120(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::box-int
 // @func 0x00828130
-Unk_ScriptValue sub_0828130(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0828130(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     I32 v = it.sub_08119f0(0, g_1520714);
@@ -7208,7 +7208,7 @@ Unk_ScriptValue sub_0828130(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::box-float
 // @func 0x008281c0
-Unk_ScriptValue sub_08281c0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_08281c0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     float v = it.NextFloat(0.0f, g_1520714);
@@ -7223,7 +7223,7 @@ Unk_ScriptValue sub_08281c0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::box-symbol
 // @func 0x00828250
-Unk_ScriptValue sub_0828250(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0828250(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     U32 v = it.sub_0811a90(0, g_1520714);
@@ -7238,7 +7238,7 @@ Unk_ScriptValue sub_0828250(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::box-bool
 // @func 0x008282e0
-Unk_ScriptValue sub_08282e0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_08282e0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     bool v = it.sub_08119d0(false, g_1520714);
@@ -7253,7 +7253,7 @@ Unk_ScriptValue sub_08282e0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::print-call-stack
 // @func 0x00828370
-Unk_ScriptValue sub_0828370(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0828370(int argc, Unk_ScriptValue* argv, const void* self)
 {
     sub_0762080(sub_0761c10());
     return Unk_SV(0);
@@ -7263,21 +7263,21 @@ Unk_ScriptValue sub_0828370(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::print-vector3
 // @func 0x00828390
-Unk_ScriptValue sub_0828390(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0828390(int argc, Unk_ScriptValue* argv, const void* self)
 {
     return Unk_SV(0);
 }
 
 // $script::print-vector
 // @func 0x008283a0
-Unk_ScriptValue sub_08283a0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_08283a0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     return Unk_SV(0);
 }
 
 // $script::print-point
 // @func 0x008283b0
-Unk_ScriptValue sub_08283b0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_08283b0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     return Unk_SV(0);
 }
@@ -7285,7 +7285,7 @@ Unk_ScriptValue sub_08283b0(int argc, Unk_ScriptValue* argv, const void* self)
 // $script::string<-float
 // @func 0x008283c0
 // "%g" into one static buffer (each call overwrites the previous result).
-Unk_ScriptValue sub_08283c0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_08283c0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     float f = it.NextFloat(0.0f, g_1520714);
@@ -7295,35 +7295,35 @@ Unk_ScriptValue sub_08283c0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::print-float
 // @func 0x00828440
-Unk_ScriptValue sub_0828440(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0828440(int argc, Unk_ScriptValue* argv, const void* self)
 {
     return Unk_SV(0);
 }
 
 // $script::print-integer
 // @func 0x00828450
-Unk_ScriptValue sub_0828450(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0828450(int argc, Unk_ScriptValue* argv, const void* self)
 {
     return Unk_SV(0);
 }
 
 // $script::print-symbol
 // @func 0x00828460
-Unk_ScriptValue sub_0828460(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0828460(int argc, Unk_ScriptValue* argv, const void* self)
 {
     return Unk_SV(0);
 }
 
 // $script::display
 // @func 0x00828470
-Unk_ScriptValue sub_0828470(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0828470(int argc, Unk_ScriptValue* argv, const void* self)
 {
     return Unk_SV(0);
 }
 
 // $script::string-length
 // @func 0x00828480
-Unk_ScriptValue sub_0828480(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0828480(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     const char* s = (const char*)it.sub_0811b90(g_1520710, g_1520714);
@@ -7412,7 +7412,7 @@ char* sub_08284f0(char* out, int outSize, const char* fmt, ScriptArgIterator* it
 // @func 0x008287a0
 // Formats into a 0x800 stack buffer and returns a heap copy (context 0xb), or ""
 // without a format string or when the allocation fails.
-Unk_ScriptValue sub_08287a0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_08287a0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     const char* fmt = (const char*)it.sub_0811b90(g_1520710, g_1520714);
@@ -7433,7 +7433,7 @@ Unk_ScriptValue sub_08287a0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::invalid-string-id
 // @func 0x00828870
-Unk_ScriptValue sub_0828870(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0828870(int argc, Unk_ScriptValue* argv, const void* self)
 {
     return Unk_SV(0);
 }
@@ -7441,7 +7441,7 @@ Unk_ScriptValue sub_0828870(int argc, Unk_ScriptValue* argv, const void* self)
 // $script::debug-string<-string-id
 // @func 0x00828880
 // The string-id -> text lookup is compiled out: always "".
-Unk_ScriptValue sub_0828880(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0828880(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     it.NextStringId(g_1520710, g_1520714);
@@ -7450,7 +7450,7 @@ Unk_ScriptValue sub_0828880(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::string-id<-string
 // @func 0x008288e0
-Unk_ScriptValue sub_08288e0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_08288e0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     const char* s = (const char*)it.sub_0811b90(g_1520710, g_1520714);
@@ -7462,7 +7462,7 @@ Unk_ScriptValue sub_08288e0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::string-id-concat-string
 // @func 0x00828950
-Unk_ScriptValue sub_0828950(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0828950(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     StringId32 id = it.NextStringId(g_1520710, g_1520714);
@@ -7474,7 +7474,7 @@ Unk_ScriptValue sub_0828950(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::string-id-concat-int32
 // @func 0x008289e0
-Unk_ScriptValue sub_08289e0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_08289e0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     StringId32 id = it.NextStringId(g_1520710, g_1520714);
@@ -7484,7 +7484,7 @@ Unk_ScriptValue sub_08289e0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::cypher-get-text
 // @func 0x00828a60
-Unk_ScriptValue sub_0828a60(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0828a60(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     StringId32 id = it.NextStringId(g_1520710, g_1520714);
@@ -7497,7 +7497,7 @@ Unk_ScriptValue sub_0828a60(int argc, Unk_ScriptValue* argv, const void* self)
 // $script::alloc-color
 // @func 0x00828af0
 // Four floats (default 1), 16 bytes aligned 4, context 0xb.
-Unk_ScriptValue sub_0828af0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0828af0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 3);
     float r = it.NextFloat(1.0f, g_1520714);
@@ -7517,7 +7517,7 @@ Unk_ScriptValue sub_0828af0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::alloc-vector
 // @func 0x00828bf0
-Unk_ScriptValue sub_0828bf0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0828bf0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 4);
     float x = it.NextFloat(0.0f, g_1520714);
@@ -7536,7 +7536,7 @@ Unk_ScriptValue sub_0828bf0(int argc, Unk_ScriptValue* argv, const void* self)
 // @func 0x00828ce0
 // INFERRED: lane 3 holds y, the value the compiler left in the point's
 // undefined w lane.
-Unk_ScriptValue sub_0828ce0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0828ce0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 3);
     float x = it.NextFloat(0.0f, g_1520714);
@@ -7553,7 +7553,7 @@ Unk_ScriptValue sub_0828ce0(int argc, Unk_ScriptValue* argv, const void* self)
 // $script::alloc-quat
 // @func 0x00828db0
 // Normalised (four-component length) once the allocation is accepted.
-Unk_ScriptValue sub_0828db0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0828db0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 4);
     float x = it.NextFloat(0.0f, g_1520714);
@@ -7575,7 +7575,7 @@ Unk_ScriptValue sub_0828db0(int argc, Unk_ScriptValue* argv, const void* self)
 // @func 0x00828f00
 // (point, [quat], [object]): world locator bound to the object's rigid body
 // (game-object slot +0x418 with joint 0).  Identity rotation without a quat.
-Unk_ScriptValue sub_0828f00(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0828f00(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 3);
     const Unk_Vec4* pPos = (const Unk_Vec4*)it.sub_0811b90(g_1520710, g_1520714);
@@ -7601,7 +7601,7 @@ Unk_ScriptValue sub_0828f00(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::alloc-vector3
 // @func 0x00829040
-Unk_ScriptValue sub_0829040(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0829040(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 3);
     float x = it.NextFloat(0.0f, g_1520714);
@@ -7621,7 +7621,7 @@ Unk_ScriptValue sub_0829040(int argc, Unk_ScriptValue* argv, const void* self)
 // @func 0x00829110
 // Is frame 2 within the cone (full angle in degrees, clamped to [0, 180]) around
 // frame 1's forward (Z) axis?  Direction fallback (1, 0, 0).
-Unk_ScriptValue DcFacingPointP(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue DcFacingPointP(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     BoundFrame* boundFrame1 = (BoundFrame*)it.sub_0811b90(g_1520710, g_1520714);
@@ -7643,7 +7643,7 @@ Unk_ScriptValue DcFacingPointP(int argc, Unk_ScriptValue* argv, const void* self
 // $script::facing-point-xz?
 // @func 0x008293c0
 // Same test in the XZ plane (forward fallback (0, 1, 0)).
-Unk_ScriptValue DcFacingPointXZP(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue DcFacingPointXZP(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     BoundFrame* boundFrame1 = (BoundFrame*)it.sub_0811b90(g_1520710, g_1520714);
@@ -7668,7 +7668,7 @@ Unk_ScriptValue DcFacingPointXZP(int argc, Unk_ScriptValue* argv, const void* se
 
 // $script::pow-float
 // @func 0x008296e0
-Unk_ScriptValue sub_08296e0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_08296e0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     float x = it.NextFloat(0.0f, g_1520714);
@@ -7681,7 +7681,7 @@ Unk_ScriptValue sub_08296e0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::random-float
 // @func 0x00829770
-Unk_ScriptValue sub_0829770(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0829770(int argc, Unk_ScriptValue* argv, const void* self)
 {
     return Unk_SVFloat(sub_0c6f700());
 }
@@ -7689,7 +7689,7 @@ Unk_ScriptValue sub_0829770(int argc, Unk_ScriptValue* argv, const void* self)
 // $script::random-integer
 // @func 0x00829780
 // floor(rand * (a - b) + b); 0 without arguments.
-Unk_ScriptValue sub_0829780(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0829780(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     I32 a = it.sub_08119f0(0, g_1520714);
@@ -7705,7 +7705,7 @@ Unk_ScriptValue sub_0829780(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::uint64-upper-half
 // @func 0x00829830
-Unk_ScriptValue sub_0829830(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0829830(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     U64 v = (U64)it.sub_0811a30(0, g_1520714);
@@ -7714,7 +7714,7 @@ Unk_ScriptValue sub_0829830(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::disc?
 // @func 0x00829890
-Unk_ScriptValue sub_0829890(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0829890(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     StringId32 id = it.NextStringId(g_1520710, g_1520714);
@@ -7723,42 +7723,42 @@ Unk_ScriptValue sub_0829890(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::is-japan?
 // @func 0x00829910
-Unk_ScriptValue sub_0829910(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0829910(int argc, Unk_ScriptValue* argv, const void* self)
 {
     return Unk_SV(Unk_GameIfaceVf38());
 }
 
 // $script::is-final-build?
 // @func 0x00829930
-Unk_ScriptValue sub_0829930(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0829930(int argc, Unk_ScriptValue* argv, const void* self)
 {
     return Unk_SV(1);
 }
 
 // $script::is-locked-at-30fps?
 // @func 0x00829940
-Unk_ScriptValue sub_0829940(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0829940(int argc, Unk_ScriptValue* argv, const void* self)
 {
     return Unk_SV(*(I32*)(Unk_GameIfaceRaw() + 0x2f64) != 0);
 }
 
 // $script::platform-windows?
 // @func 0x00829960
-Unk_ScriptValue sub_0829960(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0829960(int argc, Unk_ScriptValue* argv, const void* self)
 {
     return Unk_SV(0);
 }
 
 // $script::replay-active?
 // @func 0x00829970
-Unk_ScriptValue sub_0829970(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0829970(int argc, Unk_ScriptValue* argv, const void* self)
 {
     return Unk_SV(*(I32*)(g_1773ad0 + 0x100) != 0);
 }
 
 // $script::get-delta-time
 // @func 0x00829990
-Unk_ScriptValue sub_0829990(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0829990(int argc, Unk_ScriptValue* argv, const void* self)
 {
     return Unk_SVFloat(GetProcessDeltaTime());
 }
@@ -7766,7 +7766,7 @@ Unk_ScriptValue sub_0829990(int argc, Unk_ScriptValue* argv, const void* self)
 // $script::from-ups-no-dt
 // @func 0x008299a0
 // Units per second -> units this frame.
-Unk_ScriptValue sub_08299a0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_08299a0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     float ups = it.NextFloat(0.0f, g_1520714);
@@ -7780,7 +7780,7 @@ Unk_ScriptValue sub_08299a0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::int32-array-count
 // @func 0x00829a10
-Unk_ScriptValue sub_0829a10(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0829a10(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     const I32* pArray = (const I32*)it.sub_0811b70(NULL, g_1520714);
@@ -7792,7 +7792,7 @@ Unk_ScriptValue sub_0829a10(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::int32-array-at
 // @func 0x00829a70
-Unk_ScriptValue sub_0829a70(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0829a70(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     const U8* pArray = (const U8*)it.sub_0811b70(NULL, g_1520714);
@@ -7805,14 +7805,14 @@ Unk_ScriptValue sub_0829a70(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::auto-save-in-progress
 // @func 0x00829b00
-Unk_ScriptValue sub_0829b00(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0829b00(int argc, Unk_ScriptValue* argv, const void* self)
 {
     return Unk_SV(sub_080ad00(g_16477d0));
 }
 
 // $script::hash-lookup
 // @func 0x00829b20
-Unk_ScriptValue sub_0829b20(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0829b20(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     const Unk_DcHashTable* pTable = (const Unk_DcHashTable*)it.sub_0811b90(g_1520710, g_1520714);
@@ -7824,7 +7824,7 @@ Unk_ScriptValue sub_0829b20(int argc, Unk_ScriptValue* argv, const void* self)
 // @func 0x00829bb0
 // (name, type): the DC symbol, asserting that it exists and has the type
 // (ScriptManager::TypeOf(ptr) = the dword before the object).
-Unk_ScriptValue DcLookupSymbol(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue DcLookupSymbol(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     StringId32 name = it.NextStringId(g_1520710, g_1520714);
@@ -7842,7 +7842,7 @@ Unk_ScriptValue DcLookupSymbol(int argc, Unk_ScriptValue* argv, const void* self
 // $script::add-import-module
 // @func 0x00829cb0
 // (module, [heap = 0x4d95edb1]); refused when the heap maps to context 8 (debug).
-Unk_ScriptValue sub_0829cb0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0829cb0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     StringId32 module = it.NextStringId(g_1520710, g_1520714);
@@ -7859,7 +7859,7 @@ Unk_ScriptValue sub_0829cb0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::add-load-module
 // @func 0x00829d50
-Unk_ScriptValue sub_0829d50(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0829d50(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     StringId32 module = it.NextStringId(g_1520710, g_1520714);
@@ -7876,7 +7876,7 @@ Unk_ScriptValue sub_0829d50(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::is-fma
 // @func 0x00829df0
-Unk_ScriptValue sub_0829df0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0829df0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     return Unk_SV(*(U8*)(Unk_GameIfaceRaw() + 0x2e7d));
 }
@@ -7884,7 +7884,7 @@ Unk_ScriptValue sub_0829df0(int argc, Unk_ScriptValue* argv, const void* self)
 // $script::parent
 // @func 0x00829e10
 // (child, parent, [joint]): binds the child to the parent's rigid body.
-Unk_ScriptValue sub_0829e10(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0829e10(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     void* pChild = it.sub_0812720(g_1520710, g_1520714);
@@ -7908,7 +7908,7 @@ Unk_ScriptValue sub_0829e10(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::unparent
 // @func 0x00829f10
-Unk_ScriptValue sub_0829f10(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0829f10(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     void* pChild = it.sub_0812720(g_1520710, g_1520714);
@@ -7921,7 +7921,7 @@ Unk_ScriptValue sub_0829f10(int argc, Unk_ScriptValue* argv, const void* self)
 // @func 0x00829f80
 // Bit 29 of the object's flags at +0x144 is a "no player parenting" bit [I]:
 // it is set to !enable.
-Unk_ScriptValue sub_0829f80(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_0829f80(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     Process* pObj = it.sub_0812890(g_1520710, g_1520714);
@@ -7938,7 +7938,7 @@ Unk_ScriptValue sub_0829f80(int argc, Unk_ScriptValue* argv, const void* self)
 // Sends 0x2061c32f to the subnode's process when it has a state, otherwise
 // completes the subnode directly; nothing when the second (+0x50) process is
 // alive.  Bug kept: the subnode is dereferenced without a NULL check.
-Unk_ScriptValue sub_082a020(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_082a020(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     Unk_TaskNode* pNode = (Unk_TaskNode*)it.sub_0811b90(g_1520710, g_1520714);
@@ -7963,7 +7963,7 @@ Unk_ScriptValue sub_082a020(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::task-subnode-active?
 // @func 0x0082a210
-Unk_ScriptValue sub_082a210(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_082a210(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     Unk_TaskNode* pNode = (Unk_TaskNode*)it.sub_0811b90(g_1520710, g_1520714);
@@ -7973,7 +7973,7 @@ Unk_ScriptValue sub_082a210(int argc, Unk_ScriptValue* argv, const void* self)
 // $script::task-subnode-get-active-continue
 // @func 0x0082a280
 // 0xf19e22dc when the active subnode has no continue set.
-Unk_ScriptValue sub_082a280(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_082a280(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     Unk_TaskNode* pNode = (Unk_TaskNode*)it.sub_0811b90(g_1520710, g_1520714);
@@ -7988,7 +7988,7 @@ Unk_ScriptValue sub_082a280(int argc, Unk_ScriptValue* argv, const void* self)
 // $script::task-subnode-set-active-continue
 // @func 0x0082a310
 // Bugs kept: the messages contain a bare '%' and print "" for the names.
-Unk_ScriptValue sub_082a310(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_082a310(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     Unk_TaskNode* pNode = (Unk_TaskNode*)it.sub_0811b90(g_1520710, g_1520714);
@@ -8021,7 +8021,7 @@ Unk_ScriptValue sub_082a310(int argc, Unk_ScriptValue* argv, const void* self)
 // $script::task-subnode-play
 // @func 0x0082a4c0
 // (subnode, [time s], [flag]): mode 8 with the flag, else 2; time in 1/300 s ticks.
-Unk_ScriptValue sub_082a4c0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_082a4c0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     Unk_TaskNode* pNode = (Unk_TaskNode*)it.sub_0811b90(g_1520710, g_1520714);
@@ -8041,7 +8041,7 @@ Unk_ScriptValue sub_082a4c0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::task-subnode-disable
 // @func 0x0082a5b0
-Unk_ScriptValue sub_082a5b0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_082a5b0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     Unk_TaskNode* pNode = (Unk_TaskNode*)it.sub_0811b90(g_1520710, g_1520714);
@@ -8052,7 +8052,7 @@ Unk_ScriptValue sub_082a5b0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::task-node-active?
 // @func 0x0082a650
-Unk_ScriptValue sub_082a650(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_082a650(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     StringId32 id = it.NextStringId(g_1520710, g_1520714);
@@ -8061,7 +8061,7 @@ Unk_ScriptValue sub_082a650(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::task-find
 // @func 0x0082a6c0
-Unk_ScriptValue sub_082a6c0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_082a6c0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     StringId32 a = it.NextStringId(g_1520710, g_1520714);
@@ -8074,7 +8074,7 @@ Unk_ScriptValue sub_082a6c0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::task-get-current
 // @func 0x0082a780
-Unk_ScriptValue sub_082a780(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_082a780(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 0);
     Unk_TaskNode* pNode = sub_0835960(g_164a780, 0);
@@ -8086,7 +8086,7 @@ Unk_ScriptValue sub_082a780(int argc, Unk_ScriptValue* argv, const void* self)
 // $script::task-want-load-levels-fully-spawned?
 // @func 0x0082a7e0
 // True while the task graph's process (handle at g_164a9c8) is alive.
-Unk_ScriptValue sub_082a7e0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_082a7e0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 0);
     return Unk_SV(Unk_ProcessFromHandle(Unk_TaskGraphRec(), Unk_TaskGraphPid()) != NULL);
@@ -8094,7 +8094,7 @@ Unk_ScriptValue sub_082a7e0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::task-attempt-count
 // @func 0x0082a8a0
-Unk_ScriptValue sub_082a8a0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_082a8a0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     StringId32 a = it.NextStringId(g_1520710, g_1520714);
@@ -8111,7 +8111,7 @@ Unk_ScriptValue sub_082a8a0(int argc, Unk_ScriptValue* argv, const void* self)
 // $script::task-fail!
 // @func 0x0082a960
 // Sends 0x17ee2ac8 with two floats (default -1) to the task graph's process.
-Unk_ScriptValue sub_082a960(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_082a960(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     float f0 = it.NextFloat(-1.0f, g_1520714);
@@ -8130,7 +8130,7 @@ Unk_ScriptValue sub_082a960(int argc, Unk_ScriptValue* argv, const void* self)
 // $script::task-fail-if-active!
 // @func 0x0082aa90
 // Expected-argument count 1 although two ids are read (as compiled).
-Unk_ScriptValue sub_082aa90(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_082aa90(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     StringId32 a = it.NextStringId(g_1520710, g_1520714);
@@ -8156,7 +8156,7 @@ Unk_ScriptValue sub_082aa90(int argc, Unk_ScriptValue* argv, const void* self)
 // $script::task-elapsed-time
 // @func 0x0082ac10
 // Seconds since the node started (clock ticks / 300).
-Unk_ScriptValue sub_082ac10(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_082ac10(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     StringId32 a = it.NextStringId(g_1520710, g_1520714);
@@ -8172,14 +8172,14 @@ Unk_ScriptValue sub_082ac10(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::game-task-graph-login
 // @func 0x0082ace0
-Unk_ScriptValue sub_082ace0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_082ace0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     return Unk_SV(0);
 }
 
 // $script::get-process-user-id
 // @func 0x0082acf0
-Unk_ScriptValue sub_082acf0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_082acf0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     const Process* p = (const Process*)it.sub_0811b70(NULL, g_1520714);
@@ -8193,7 +8193,7 @@ Unk_ScriptValue sub_082acf0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::get-parent-process-user-id
 // @func 0x0082ad70
-Unk_ScriptValue sub_082ad70(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_082ad70(int argc, Unk_ScriptValue* argv, const void* self)
 {
     Process* p = GetContextProcess();
     if (!p)
@@ -8207,7 +8207,7 @@ Unk_ScriptValue sub_082ad70(int argc, Unk_ScriptValue* argv, const void* self)
 // $script::force-exposure-value
 // @func 0x0082ada0
 // Bug kept: the message says "<1" but windows 0 and 1 are accepted.
-Unk_ScriptValue sub_082ada0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_082ada0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     float value = it.NextFloat(0.0f, g_1520714);
@@ -8224,7 +8224,7 @@ Unk_ScriptValue sub_082ada0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::get-current-frame-count
 // @func 0x0082ae50
-Unk_ScriptValue sub_082ae50(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_082ae50(int argc, Unk_ScriptValue* argv, const void* self)
 {
     return Unk_SV((U64)(I64)*(I32*)(Unk_FrameTimingRaw() + 0x28));
 }
@@ -8233,7 +8233,7 @@ Unk_ScriptValue sub_082ae50(int argc, Unk_ScriptValue* argv, const void* self)
 // @func 0x0082ae60
 // (point, origin, lineStart, lineEnd): (point - origin) projected on the XZ
 // direction of the line (x and z terms only); 0 when any argument is missing.
-Unk_ScriptValue sub_082ae60(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_082ae60(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 4);
     const Unk_Vec4* pA = (const Unk_Vec4*)it.sub_0811b90(g_1520710, g_1520714);
@@ -8257,7 +8257,7 @@ Unk_ScriptValue sub_082ae60(int argc, Unk_ScriptValue* argv, const void* self)
 // $script::mark-actor-textures-for-load
 // @func 0x0082afc0
 // Reads the actor id; the request is compiled out.
-Unk_ScriptValue sub_082afc0(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_082afc0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     it.NextStringId(g_1520710, g_1520714);
@@ -8266,7 +8266,7 @@ Unk_ScriptValue sub_082afc0(int argc, Unk_ScriptValue* argv, const void* self)
 
 // $script::mark-level-textures-for-load
 // @func 0x0082b020
-Unk_ScriptValue sub_082b020(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_082b020(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     StringId32 id = it.NextStringId(g_1520710, g_1520714);
@@ -8296,7 +8296,7 @@ StringId32 GetDcEnumNameId(StringId32 enumId, int index)
 
 // $script::force-stall-for-level-load
 // @func 0x0082b160
-Unk_ScriptValue sub_082b160(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_082b160(int argc, Unk_ScriptValue* argv, const void* self)
 {
     return Unk_SV(0);
 }
@@ -8305,7 +8305,7 @@ Unk_ScriptValue sub_082b160(int argc, Unk_ScriptValue* argv, const void* self)
 // @func 0x0082b170
 // When the actor is not loaded: remember it in the level manager (+0x108) and
 // send 0xbaa90914 to the object at g_1524a70+0x78; returns whether it stalled.
-Unk_ScriptValue sub_082b170(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_082b170(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     StringId32 id = it.NextStringId(g_1520710, g_1520714);
@@ -8327,7 +8327,7 @@ Unk_ScriptValue sub_082b170(int argc, Unk_ScriptValue* argv, const void* self)
 // the terminator of the last line) before the inserted '\n'; on the last line
 // the source pointer steps past the terminator.  The compiler duplicated the
 // loop for a negative width (unreachable).
-Unk_ScriptValue sub_082b210(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_082b210(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 2);
     const char* src = (const char*)it.sub_0811b70("", g_1520714);
@@ -8374,7 +8374,7 @@ Unk_ScriptValue sub_082b210(int argc, Unk_ScriptValue* argv, const void* self)
 // $script::line-count?
 // @func 0x0082b520
 // Lines counted by '\n', plus one for trailing text that is not only spaces.
-Unk_ScriptValue sub_082b520(int argc, Unk_ScriptValue* argv, const void* self)
+static Unk_ScriptValue sub_082b520(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
     const char* s = (const char*)it.sub_0811b70(NULL, g_1520714);

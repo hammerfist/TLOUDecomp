@@ -84,10 +84,9 @@ Unk_AiEntity* AiThreatGroup::sub_01ffb10() const
 // Removes the first occurrence; the last threat takes its slot.
 void AiThreatGroup::sub_01ffb60(Unk_AiEntity* pEntity)
 {
-    I64 n = m_numThreats;
-    for (I64 i = 0; i < n; i++) {
+    for (I64 i = 0; i < m_numThreats; i++) {
         if (m_threats[i] == pEntity) {
-            m_threats[i] = m_threats[n - 1];
+            m_threats[i] = m_threats[m_numThreats - 1];
             m_numThreats--;
             return;
         }

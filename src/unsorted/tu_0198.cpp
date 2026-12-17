@@ -339,7 +339,11 @@ void Unk_14942b0::vf_e0(const BoundFrame* frame)
 }
 
 // @func 0x00193a90
-bool Unk_14942b0::vf_e8() { return a.Request(anim(GetCharacter()),0xaf443dc1,1,nullptr,-1); }
+bool Unk_14942b0::vf_e8()
+{
+    auto ac=anim(GetCharacter());   // Q14: the controller is fetched before the action's address is formed
+    return a.Request(ac,0xaf443dc1,1,nullptr,-1);
+}
 
 // @func 0x00193ad0
 float Unk_14942b0::vf_f0()

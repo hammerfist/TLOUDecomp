@@ -633,7 +633,10 @@ void sub_06109b0(Unk_GameHud* pHud, uint32_t i, uint8_t value)
 {
     Hud_SetCurrent(pHud);
     if (i <= 7)
-        pHud->m_518[(uint8_t)i]->m_0c = value;
+    {
+        Unk_HudGrenadeIndicator* g = pHud->m_518[(uint8_t)i];   // Q14: the indicator is loaded before the value
+        g->m_0c = value;
+    }
 }
 
 // Slot +0x50 of the game interface object at g_156a488 (no arguments, returns bool; role
@@ -780,9 +783,9 @@ void sub_0610df0(Unk_GameHud* pHud)
 // @func 0x00610e00
 bool sub_0610e00(Unk_GameHud* pHud, uint32_t i)
 {
-    if (i > 7)
-        return false;
-    return sub_0621d70(pHud->m_518[(uint8_t)i]);
+    if (i <= 7)
+        return sub_0621d70(pHud->m_518[(uint8_t)i]);
+    return false;
 }
 
 // @func 0x00610e20
@@ -811,11 +814,18 @@ void sub_0610e60(Unk_GameHud* pHud, float f)
     pHud->m_gameState->m_5d0 = v < 1.0f ? v : 1.0f;
 }
 
+// The process of a record's handle: the id is read only once the record is known to be non-NULL
+// [V 0x610ebc, 0x611a67].  Q14: the record test is repeated by the helper; the compiler folds it.
+static inline Process* Hud_RecordProcess(const Unk_HudInteractRecord& r)
+{
+    return r.m_pRec != NULL ? Unk_ProcessFromHandle(r.m_pRec, r.m_id) : NULL;
+}
+
 // The two process handles resolve to the same process (NULL == NULL counts) [V 0x610e9b..0x610fa4].
 static inline bool Hud_SameTarget(const Unk_HudInteractRecord& a, const Unk_HudInteractRecord& b)
 {
-    Process* pA = Unk_ProcessFromHandle(a.m_pRec, a.m_id);
-    return pA == Unk_ProcessFromHandle(b.m_pRec, b.m_id);
+    Process* pA = Hud_RecordProcess(a);
+    return pA == Hud_RecordProcess(b);
 }
 
 // The record assignment skips alignment gaps around the handle,
@@ -916,11 +926,11 @@ void sub_06115d0(void* pHud, const Unk_HudInteractRecord* pRec)
     Unk_GameHud* hud = Hud_Get(pHud);
     HudGameState* gs = hud->m_gameState;
     Unk_HudInteractRecord* pSlot = &gs->m_records[6 + gs->m_1070];
-    Process* pTarget = Unk_ProcessFromHandle(pRec->m_pRec, pRec->m_id);
+    Process* pTarget = Hud_RecordProcess(*pRec);
     for (uint32_t i = 0; i < 8; ++i)
     {
         Unk_HudInteractRecord& rec = hud->m_gameState->m_records[6 + i];
-        if (Unk_ProcessFromHandle(rec.m_pRec, rec.m_id) != pTarget)
+        if (Hud_RecordProcess(rec) != pTarget)
             continue;
         HudGameState* s = hud->m_gameState;
         float b4 = s->m_records[6 + i].field_b4;
@@ -952,12 +962,13 @@ void sub_06115d0(void* pHud, const Unk_HudInteractRecord* pRec)
 // handle resolves to pProcess.  [V]
 void sub_0611a30(Unk_GameHud* pHud, Process* pProcess)
 {
+    // Indexed in 64 bits from record 6, as in sub_0611b30.
     for (uint32_t i = 0; i <= 7; ++i)
     {
-        Unk_HudInteractRecord& rec = pHud->m_gameState->m_records[6 + i];
-        if (Unk_ProcessFromHandle(rec.m_pRec, rec.m_id) == pProcess)
+        Unk_HudInteractRecord& rec = (&pHud->m_gameState->m_records[6])[(U64)i];
+        if (Hud_RecordProcess(rec) == pProcess)
         {
-            Unk_HudInteractRecord& hit = pHud->m_gameState->m_records[6 + i];
+            Unk_HudInteractRecord& hit = (&pHud->m_gameState->m_records[6])[(U64)i];
             hit.field_b0 = 0;
             hit.field_b4 = 0;
             return;
@@ -988,10 +999,9 @@ HudEventRec* sub_0611b80(Unk_GameHud* pHud)
     HudGameState* gs = pHud->m_gameState;
     if (gs->m_numEvents == 0)
         return NULL;
-    HudEventRec* e = &gs->m_events[0];
-    if (e->m_30 != 6 || e->m_2d || e->m_2c)
-        return e;
-    return NULL;
+    if (gs->m_events[0].m_30 == 6 && !gs->m_events[0].m_2d && !gs->m_events[0].m_2c)
+        return NULL;
+    return &gs->m_events[0];
 }
 
 // @func 0x00611bc0
@@ -1287,7 +1297,8 @@ void sub_0612850(Unk_GameHud* pHud, const Unk_HudQueueRec* pRec)
 void sub_0612880(Unk_GameHud* pHud, const int32_t* pFrames)
 {
     Hud_SetCurrent(pHud);
-    pHud->m_578->m_40 = *pFrames;
+    Unk_HudElem578* pElem = pHud->m_578;   // Q14: the element is loaded before the count
+    pElem->m_40 = *pFrames;
     float t = (float)*pFrames / 300.0f;
     if (t > 0.0f)
         pHud->m_08 |= 0x1000;
@@ -1327,7 +1338,8 @@ bool sub_0612930(Unk_GameHud* pHud)
 // @func 0x00612950
 void sub_0612950(Unk_GameHud* pHud, const int32_t* p)
 {
-    pHud->m_580->m_fc0 = *p;
+    Unk_HudElem580* pElem = pHud->m_580;   // Q14: the element is loaded before the value
+    pElem->m_fc0 = *p;
 }
 
 // @func 0x00612960
@@ -1382,7 +1394,7 @@ void sub_0612a30(Unk_GameHud* pHud, uint16_t a, int32_t b, int32_t c, const HudM
     if (gs->m_25f8 != 0)
         return;
     float now = Hud_Seconds();
-    if (*pLayout->m_5c8 > now - gs->m_261c)
+    if (now - gs->m_261c < *pLayout->m_5c8)
         return;
     gs->m_25f8 = c;
     gs->m_25fc = *pMsg;
@@ -1398,8 +1410,9 @@ void sub_0612ae0(Unk_GameHud* pHud, uint16_t a, uint16_t b, uint16_t c, int32_t 
 {
     HudGameState* gs = pHud->m_gameState;
     LookupPointer(0x9353ed16);
+    float now = Hud_Seconds();
     gs->m_2628 = a;
-    gs->m_2630 = Hud_Seconds();
+    gs->m_2630 = now;
     gs->m_2634 = d;
     gs->m_2638 = e;
     gs->m_262a = b;

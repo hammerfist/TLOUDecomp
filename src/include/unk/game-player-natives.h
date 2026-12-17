@@ -33,7 +33,10 @@ template<typename R,typename... A> inline R slot(void* p,int offset,A... args) {
 inline BoundFrame& frame(void* p) { return at<BoundFrame>(p,0xd0); }
 inline void timed(U8* dst,U32 key,U8 initial,U8 value,I32 duration) {
     sub_0bcb980(dst,&initial);
-    sub_0bca420(key,dst,&value,100,&duration,1.0f);
+    // Q14: value and duration are stored after the first call, as in the image (0x77aca).
+    U8 v=value;
+    I32 d=duration;
+    sub_0bca420(key,dst,&v,100,&d,1.0f);
 }
 inline Unk_ScriptValue spawn(ScriptArgIterator& it,bool wait) {
     U32 id=it.NextStringId(g_1520710,g_1520714);

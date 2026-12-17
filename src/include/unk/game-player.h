@@ -574,7 +574,7 @@ float sub_05d23c0(void* p, float f);        // 0x5d23c0 [V abi: rdi, xmm0 in, xm
 // TU 1126 (no path, not reconstructed): called with an anim entry's +0x48 and the melee control's
 // +0x108 object; argument roles UNRESOLVED.  [V abi: 6 integer, 3 float]
 void sub_0a0cac0(void* p, bool a, bool b, bool c, bool d, void* pList, float f0, float f1, float f2);   // 0xa0cac0
-Unk_14c7450* sub_05faa20();        // 0x5faa20 factory
+Unk_14c4430* sub_05faa20();        // 0x5faa20 factory (returns the base pointer [V 0x5b3131 tail call])
 
 // ---------------------------------------------------------------------------
 // Appended by o55-gply-6 for player/player-prone.cpp (TU 546).
