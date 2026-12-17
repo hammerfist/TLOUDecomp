@@ -249,7 +249,7 @@ void sub_091a260(Composite939* self)
     Field939<U16>(p, 0) = 0x4080;
 }
 
-static inline void* Jointed939(Composite939* self, U32 i)
+static inline void* Jointed939(Composite939* self, U64 i)
 {
     auto array = Field939<void**>(self, 0x78);
     return array ? array[i] : nullptr;
@@ -258,7 +258,7 @@ static inline void* Jointed939(Composite939* self, U32 i)
 // @func 0x0091a310
 void sub_091a310(Composite939* self)
 {
-    for (U32 i = 0; i < Field939<U32>(self, 0x2c); ++i) {
+    for (U64 i = 0; i < Field939<U32>(self, 0x2c); ++i) {
         auto p = Field939<void**>(self, 0x78)[i];
         if (p)
             Slot939<void(*)(void*)>(p, 8)(p);
@@ -379,7 +379,7 @@ void sub_091dc40(Composite939* self, U32 value)
 // @func 0x0091dc70
 void sub_091dc70(Composite939* self, U32 index)
 {
-    for (U32 i = 0; i < Field939<U32>(self, 0x2c); ++i)
+    for (U64 i = 0; i < Field939<U32>(self, 0x2c); ++i)
         if (auto jointed = Jointed939(self, i))
             sub_08d59b0(jointed, index);
     Field939<U32>(self, 0x30) = index;
@@ -400,7 +400,7 @@ void sub_091dcd0(Unk_ProcessHandleRec* rec, U32 pid)
 // @func 0x0091dd10
 void sub_091dd10(Composite939* self, I32 value)
 {
-    for (U32 i = 0; i < self->m_numBodies; ++i)
+    for (U64 i = 0; i < self->m_numBodies; ++i)
         sub_09076a0(self->m_pBodies[i].AsBody(), value);
 }
 
@@ -461,7 +461,7 @@ void sub_091deb0(Composite939* self, U32 layer)
 // @func 0x0091e040
 void sub_091e040(Composite939* self, U32 layer)
 {
-    for (U32 i = 1; i < Field939<U32>(self, 0x2c); ++i)
+    for (U64 i = 1; i < Field939<U32>(self, 0x2c); ++i)
         if (auto p = Jointed939(self, i))
             sub_08d4b90(p, layer);
 }

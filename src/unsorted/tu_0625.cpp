@@ -452,7 +452,7 @@ void Resetter::sub_0648290() {
 
 // @func 0x006483e0
 void Resetter::HoldOnBlack::Enter() {
-    end=tick625()+I32(at<float>(((Resetter*)m_pOwner)->task,0x94)*300);
+    end=I32(at<float>(((Resetter*)m_pOwner)->task,0x94)*300)+tick625();
 }
 
 // @func 0x00648420

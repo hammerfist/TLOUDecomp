@@ -304,18 +304,20 @@ Unk_GestureOptDir sub_027ee60(const Unk_GestureTargetInfo* pInfo, Process* pObj,
 Unk_GestureJointLoc sub_027f190(const Unk_GestureTargetInfo* pInfo, const Unk_AnimStateInstance* pInst)
 {
     Unk_GestureJointLoc r;
-    U32 jointId;
-    if (pInfo->m_80 == 0xa399fa92)
-        jointId = 0xada8e344;
-    else if (pInfo->m_80 == 0xe83a8507)
-        jointId = 0xe21b3ec8;
-    else {
-        r.m_valid = false;
-        return r;
+    // UNRESOLVED: the type of the second word; the joint id sits in an 8-byte slot [V 0x27f1c1].
+    struct { U32 value; U32 unk; } jointId;
+    U32 id = 0xada8e344;
+    if (pInfo->m_80 != 0xa399fa92) {
+        id = 0xe21b3ec8;
+        if (pInfo->m_80 != 0xe83a8507) {
+            r.m_valid = false;
+            return r;
+        }
     }
+    jointId.value = id;
     Unk_AnimJointSqt sqt;
     bool ok = false;
-    if (sub_09b6a50(pInst, &jointId, 1, &sqt, false, NULL, false)) {
+    if (sub_09b6a50(pInst, &jointId.value, 1, &sqt, false, NULL, false)) {
         r.m_loc.m_pos = sqt.m_trans;
         r.m_loc.m_rot = sqt.m_rot;
         ok = true;
@@ -331,15 +333,17 @@ Unk_GestureOptLocator sub_027f220(const Unk_GestureTargetInfo* pInfo, const Unk_
     Unk_GestureOptLocator r;
     const Unk_AnimStateInstance* pInst = sub_09fbd30(pLayer);
     if (pInst) {
-        U32 jointId;
-        if (pInfo->m_80 == 0xa399fa92)
-            jointId = 0xada8e344;
-        else if (pInfo->m_80 == 0xe83a8507)
-            jointId = 0xe21b3ec8;
-        else
-            goto none;
+        // UNRESOLVED: the type of the second word; the joint id sits in an 8-byte slot [V 0x27f25e].
+        struct { U32 value; U32 unk; } jointId;
+        U32 id = 0xada8e344;
+        if (pInfo->m_80 != 0xa399fa92) {
+            id = 0xe21b3ec8;
+            if (pInfo->m_80 != 0xe83a8507)
+                goto none;
+        }
+        jointId.value = id;
         Unk_AnimJointSqt sqt;
-        if (sub_09b6a50(pInst, &jointId, 1, &sqt, false, NULL, false)) {
+        if (sub_09b6a50(pInst, &jointId.value, 1, &sqt, false, NULL, false)) {
             r.m_valid = true;
             r.m_loc.m_pos = sqt.m_trans;
             r.m_loc.m_rot = sqt.m_rot;

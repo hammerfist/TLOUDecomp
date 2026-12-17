@@ -247,7 +247,7 @@ void sub_07a5e00()
     sub_079f420(g_1524a70.field_48);
     U8* m = (U8*)g_1524a70.field_48;
     if (m != NULL) {
-        ((AllocatorHeap*)(m + 0x85160))->~AllocatorHeap();
+        ((AllocatorHeap*)(m + 0x85160))->AllocatorHeap::~AllocatorHeap();
         operator delete(m);
     }
     g_1524a70.field_48 = NULL;

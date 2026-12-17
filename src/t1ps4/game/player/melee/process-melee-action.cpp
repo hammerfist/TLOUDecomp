@@ -135,7 +135,14 @@ bool sub_05d4220(void* p) { return at<int>(p, 0) != 0; }
 uint64_t sub_05d4230(Process* p)
 {
     auto tracker = GetMeNetPlayerTracker(g_15d5d40, 0);
-    return call<uint32_t>(tracker, 0) | (uint64_t(at<uint32_t>(p, 0x8c)) << 32);
+    // INFERRED: the key is built as two 32-bit halves in memory (tracker index low, process id
+    // high), which gives the original's load order.
+    uint32_t halves[2];
+    halves[0] = call<uint32_t>(tracker, 0);
+    halves[1] = at<uint32_t>(p, 0x8c);
+    uint64_t key;
+    __builtin_memcpy(&key, halves, sizeof(key));
+    return key;
 }
 
 // @func 0x005d4620
@@ -170,9 +177,10 @@ void sub_05d4760(Process* p)
 // @func 0x005d4840
 bool sub_05d4840(Process* p, Character* other)
 {
-    for (int i = 0; i < 3; ++i)
+    // Q14: the last slot's compare is the result (sete in the original), the first two return early.
+    for (int i = 0; i < 2; ++i)
         if (ctrl(p, i) && ctrl(p, i)->vf_60() == (Process*)other) return true;
-    return false;
+    return ctrl(p, 2) && ctrl(p, 2)->vf_60() == (Process*)other;
 }
 
 // @func 0x005d51a0

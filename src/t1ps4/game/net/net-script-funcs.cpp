@@ -121,8 +121,10 @@ Unk_ScriptValue sub_03d1840(int argc, Unk_ScriptValue* argv, const void* self)
 // @func 0x003d18d0
 Unk_ScriptValue sub_03d18d0(int, Unk_ScriptValue*, const void*)
 {
-    I32 count = 0;
-    return Unk_SV(sub_03ed9b0(g_15d5d40,&count));
+    // UNRESOLVED: the type of the second word; the frame count sits in an 8-byte slot [V 0x3d18e3].
+    struct { I32 value; U32 unk; } count;
+    count.value = 0;
+    return Unk_SV(sub_03ed9b0(g_15d5d40,&count.value));
 }
 
 // get-team-color
@@ -1203,9 +1205,10 @@ Unk_ScriptValue sub_03d5800(int argc, Unk_ScriptValue* argv, const void* self)
 // @func 0x003d5890
 Unk_ScriptValue sub_03d5890(int, Unk_ScriptValue*, const void*)
 {
-    I32 time;
-    sub_03edb40(&time,g_15d5d40);
-    return Unk_SV(time < 901 ? -1 : sub_03edf70(g_15d5d40,0));
+    // UNRESOLVED: the type of the second word; the frame count sits in an 8-byte slot [V 0x3d589f].
+    struct { I32 value; U32 unk; } time;
+    sub_03edb40(&time.value,g_15d5d40);
+    return Unk_SV(time.value < 901 ? -1 : sub_03edf70(g_15d5d40,0));
 }
 
 // net-get-team-count
@@ -1213,9 +1216,10 @@ Unk_ScriptValue sub_03d5890(int, Unk_ScriptValue*, const void*)
 Unk_ScriptValue sub_03d58d0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator args(argc, argv, self, 1);
-    I32 time;
-    sub_03edb40(&time,g_15d5d40);
-    if (time < 901)
+    // UNRESOLVED: the type of the second word; the frame count sits in an 8-byte slot [V 0x3d58ff].
+    struct { I32 value; U32 unk; } time;
+    sub_03edb40(&time.value,g_15d5d40);
+    if (time.value < 901)
         return Unk_SV(-1);
     U32 team = args.sub_0811a10(~0u,g_1520714);
     return Unk_SV(team > 1 ? -1 : sub_03ee150(g_15d5d40,team));

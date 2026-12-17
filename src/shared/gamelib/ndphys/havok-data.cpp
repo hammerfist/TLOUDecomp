@@ -510,16 +510,14 @@ bool sub_08f9a40(const Level* pLevel)
 
 static inline void AssignConstraintEntity(void* constraint,int bodyIndex,Unk_HavokProtoCollection* pColl)
 {
-    Unk_HkRigidBody* body;
     if ((uint32_t)bodyIndex < pColl->m_numPieces)
-        body = pColl->field_28[bodyIndex]->field_30->m_pRoot;
+        sub_0f5eff0(constraint,0,pColl->field_28[bodyIndex]->field_30->m_pRoot);
     else {
         RECON_ASSERT(bodyIndex - pColl->m_numPieces < pColl->m_numBreakableBodies,
                      "bodyIndex - pColl->m_numPieces < pColl->m_numBreakableBodies",
                      HAVOK_DATA_FILE,"AssignConstraintEntity",0x5a2);
-        body = pColl->field_38[bodyIndex-pColl->m_numPieces]->m_pRoot->field_30;
+        sub_0f5eff0(constraint,0,pColl->field_38[bodyIndex-pColl->m_numPieces]->m_pRoot->field_30);
     }
-    sub_0f5eff0(constraint,0,body);
 }
 
 // @func 0x008f9290

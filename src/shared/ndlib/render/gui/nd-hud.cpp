@@ -172,17 +172,17 @@ void Unk_NdHud::sub_0af3e20()
 }
 
 // @func 0x00af3ea0
-// True when the rectangles overlap (touching counts).  Each test is written as "greater than,
-// then false" [V setbe on the last compare].
+// True when the rectangles overlap (touching counts).  Each test is written as "end < start,
+// then false" [V setbe on the last compare; the far edge is computed first].
 bool sub_0af3ea0(const Unk_NdHudRect4* a, const Unk_NdHudRect4* b)
 {
-    if (b->m_x > a->m_x + a->m_w)
+    if (a->m_x + a->m_w < b->m_x)
         return false;
-    if (b->m_y > a->m_y + a->m_h)
+    if (a->m_y + a->m_h < b->m_y)
         return false;
-    if (a->m_x > b->m_x + b->m_w)
+    if (b->m_x + b->m_w < a->m_x)
         return false;
-    if (a->m_y > b->m_y + b->m_h)
+    if (b->m_y + b->m_h < a->m_y)
         return false;
     return true;
 }
@@ -196,7 +196,7 @@ void Unk_NdHud::sub_0af3ef0()
     if (g_1524a70.field_20->field_17) {
         m_08 = m_0c;
     } else {
-        m_08 = (m_08 | 1) & m_18 & m_1c;
+        m_08 = m_18 & (m_08 | 1) & m_1c;   // Q14: operand order (pure commutation)
         if (g_1520720->vtbl->slot_38(g_1520720)) {
             m_08 = 0;
             m_0c = 0;
@@ -252,8 +252,7 @@ void Unk_NdHud::sub_0af4060(void* p, uint32_t b, uint32_t c)
         return;
     }
     sub_0af4250(p, 0);
-    const uint32_t n = m_40;   // INFERRED: loaded once [V 0xaf4080]
-    for (uint32_t i = 0; i < n; i++) {
+    for (uint32_t i = 0; i < m_40; i++) {
         Unk_NdHudManagedElement* pElem = m_48[i];
         if (pElem) {
             if (pElem->m_08 & m_100)
@@ -288,8 +287,7 @@ void Unk_NdHud::sub_0af41e0(void* p, uint32_t b, uint32_t c)
 {
     if (m_21 && m_14) {
         sub_0af40e0(p, 0);
-        const uint32_t n = m_40;   // INFERRED: loaded once [V 0xaf4200]
-        for (uint32_t i = 0; i < n; i++) {
+        for (uint32_t i = 0; i < m_40; i++) {
             Unk_NdHudManagedElement* pElem = m_48[i];
             if (pElem) {
                 if (pElem->m_08 & m_100)
@@ -995,11 +993,11 @@ Unk_HudTexRef sub_0af6720(const char* name, uint32_t kind)
 {
     char lower[0x100];
     uint32_t i;
-    for (i = 0; i < sizeof(lower); i++) {
+    for (i = 0; i != sizeof(lower); i++) {
         const char c = name[i];
         if (!c)
             break;
-        lower[i] = (uint8_t)(c - 'A') < 26 ? (char)(c + 0x20) : c;
+        lower[i] = (char)(c + ((uint8_t)(c - 'A') < 26 ? 0x20 : 0));
     }
     if (i == sizeof(lower))
         lower[sizeof(lower) - 1] = 0;
@@ -1043,8 +1041,16 @@ void* sub_0af6920(Unk_HudTexRef ref)
 {
     Unk_MaterialTable* pTable;
     uint32_t index = ref.m_index;
-    if (ref.m_words[1] == 1 || ref.m_words[1] == 2) {
-        pTable = ref.m_words[1] == 1 ? NdHud_MaterialTables()->m_30 : NdHud_MaterialTables()->m_38;
+    // Q14: the kind 1 and kind 2 paths are written out separately; the original branches to
+    // each table load (no select) and shares the tail.
+    if (ref.m_words[1] == 1) {
+        pTable = NdHud_MaterialTables()->m_30;
+        if (!pTable)
+            return NULL;
+        if ((int32_t)index < 0)
+            index = sub_0afe0f0(pTable, ref.m_words[0]);
+    } else if (ref.m_words[1] == 2) {
+        pTable = NdHud_MaterialTables()->m_38;
         if (!pTable)
             return NULL;
         if ((int32_t)index < 0)
@@ -1054,7 +1060,8 @@ void* sub_0af6920(Unk_HudTexRef ref)
     }
     if (index == 0xffffffffu)
         return NULL;
-    RECON_ASSERT(index < pTable->count, "index < m_numMaterials",
+    // Q14: operands swapped against the assert text; the original compares count > index.
+    RECON_ASSERT(pTable->count > index, "index < m_numMaterials",
                  ".\\ndlib/render/interface/material-table.h", "GetMaterial", 0xa6);
     return (char*)pTable->entries + (size_t)index * 0x28;   // entry stride 0x28 [V 0xaf69bd]
 }

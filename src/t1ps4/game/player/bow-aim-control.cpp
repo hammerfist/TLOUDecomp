@@ -204,9 +204,9 @@ Unk_AnimSimpleLayer* Unk_51c8e0::GetChargeAddLayer(Character* pPlayer, bool crea
         sub_09e1050(pLayer, 0xb01cbc92, &params);
         sub_09f5190(pLayer, 0.001f);
     }
-    if (pLayer && sub_09b5ef0(pLayer))
-        return pLayer;
-    return NULL;
+    if (!pLayer)
+        return NULL;
+    return sub_09b5ef0(pLayer) ? pLayer : NULL;
 }
 
 // @func 0x0051cdf0

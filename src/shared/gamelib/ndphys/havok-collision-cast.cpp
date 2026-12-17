@@ -47,9 +47,13 @@ static inline __m128 Fraction(const Unk_958Ray& ray, uint32_t j)
 void sub_0936630(Unk_CastJob* job, const Unk_CastFilter* filter)
 {
     Unk_958RayJob* r = RayJob(job);
-    const uint32_t count = (r->field_44 & 0x200) ? 1 : r->field_50;
-    for (uint32_t i = 0; i < count; ++i)
-        r->filters[i] = *filter;
+    if (!(r->field_44 & 0x200)) {
+        const uint32_t count = r->field_50;
+        for (uint32_t i = 0; i < count; ++i)
+            r->filters[i] = *filter;
+    } else {
+        r->filters[0] = *filter;
+    }
 }
 
 // @func 0x00936670
@@ -530,7 +534,8 @@ void Unk_958RayJob::vf_00()
 // @func 0x00935c30
 uint32_t sub_0935c30(uint32_t count)
 {
-    return (count >> 4) + ((count & 15) != 0);
+    uint32_t blocks = count / 16;
+    return blocks + (blocks * 16 < count);
 }
 
 // @func 0x00935c40

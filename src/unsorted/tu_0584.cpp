@@ -367,7 +367,9 @@ Unk_ScriptValue sub_05c8ab0(int argc, Unk_ScriptValue* argv, const void* self)
     if (!attacker || !defender || field<U32>(attacker, 0x30) != 0xa5a63e9b)
         return Unk_SV(0);
     auto* action = slot<Process*>(history(defender), 0x20);
-    return Unk_SV(action && sub_05d4840(action, attacker) && (sub_05d4110(action)[0x18] & 2));
+    if (action && sub_05d4840(action, attacker) && (sub_05d4110(action)[0x18] & 2))
+        return Unk_SV(1);
+    return Unk_SV(0);
 }
 
 // $script::on-slope-up?

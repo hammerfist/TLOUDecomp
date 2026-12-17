@@ -1238,8 +1238,8 @@ void ProcessWeapon::vf_348()
         return;
     const Locator magazine = sub_067f370(true);
     const I32 joint = m_magazineJoint;
+    Unk_AnimJointSqt sqt;   // frame order: sqt above own [V 0x67fa2a, 0x67fa41]
     const Locator own = m_boundFrame.GetLocatorWs();
-    Unk_AnimJointSqt sqt;
     sub_09dd2d0(pJoints, &sqt, joint, &magazine, &own);
     sub_09f7160(pJoints, m_magazineJoint, (const Unk_AnimJointXform*)&sqt);
     pAnimControl->m_pAnimData->SetStateA(1, 2);

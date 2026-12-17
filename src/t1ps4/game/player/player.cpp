@@ -220,7 +220,9 @@ bool sub_04a0d30(Character* p)
 // @func 0x04a0d50
 void sub_04a0d50(Character* p, bool b)
 {
-    at<I32>(sub_09fa7a0(sub_07dcc00(p)), 0x20) = b;
+    void* layer = sub_09fa7a0(sub_07dcc00(p));
+    // Q14: the flag is widened at the store (the original keeps the raw argument until then).
+    at<I32>(layer, 0x20) = b ? 1 : 0;
 }
 
 // @func 0x04a0d80
@@ -1095,8 +1097,8 @@ float sub_04a4df0(Character* p)
 // @func 0x04a52d0
 Unk_Vec4 sub_04a52d0(Character* p)
 {
-    Unk_04a4fb0Out result;
     Locator loc = at<BoundFrame>(p, 0xd0).GetLocatorWs();
+    Unk_04a4fb0Out result;
     return sub_04a4fb0(&result, &loc.m_pos) ? sub_04a5190(&result) : Unk_Vec4(_mm_setzero_ps());
 }
 
@@ -1226,7 +1228,9 @@ bool sub_04a9cd0(const Unk_Vec4* pos)
 U32 sub_04ab770(const void* object)
 {
     U32 fallback = g_15e196c;
-    U32 id = object ? StringToStringId(at<const char*>(object, 0x48), true) : 0;
+    if (!object)
+        return fallback;
+    U32 id = StringToStringId(at<const char*>(object, 0x48), true);
     return id ? id : fallback;
 }
 
@@ -1302,8 +1306,11 @@ bool sub_04b0a50(Character* p, const Unk_Vec4& v, float scale)
 {
     if (!(scale > 0.0f))
         return false;
+    void* target = at<void*>(p, 0x1150);
+    // INFERRED: the virtual is loaded before the argument copy is made.
+    auto fn = (bool (*)(void*, Unk_Vec4*))(*(void***)target)[0x30 / 8];
     Unk_Vec4 copy = v;
-    if (!slot<bool>(at<void*>(p, 0x1150), 0x30, &copy))
+    if (!fn(target, &copy))
         return false;
     slot<void>(p, 0xa80);
     return true;
@@ -1870,7 +1877,9 @@ Unk_Vec4 GetIdealAlignFromHeels(Character* p)
     __m128 a = sub_09f6a80(joints, U32(left))->m;
     __m128 b = sub_09f6a80(joints, U32(right))->m;
     __m128 center = _mm_mul_ps(_mm_add_ps(a, b), UnkV_RecipNR(_mm_set1_ps(2.0f)));
-    return _mm_blend_ps(center, p->m_boundFrame.GetLocatorWs().m_pos.m, 0xd);
+    // INFERRED: integer-domain blend (vpblendw 0xf3): the position with the centre's y.
+    return _mm_castsi128_ps(_mm_blend_epi16(_mm_castps_si128(center),
+                                            _mm_castps_si128(p->m_boundFrame.GetLocatorWs().m_pos.m), 0xf3));
 }
 
 // @func 0x04a4e70

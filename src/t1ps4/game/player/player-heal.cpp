@@ -535,7 +535,8 @@ void Unk_14b52e0::ApplyBandage(I32 bandageSlot)
     RECON_ASSERT(bandageSlot > kBandageSlotInvalid && bandageSlot < kNumBandageSlots,
                  "bandageSlot > kBandageSlotInvalid && bandageSlot < kNumBandageSlots",
                  PLAYER_HEAL_FILE, "ApplyBandage", 0x2ea);
-    m_144[bandageSlot] = sub_0a74fc0()->m_frame;
+    auto& start = m_144[bandageSlot];
+    start = sub_0a74fc0()->m_frame;
 }
 
 // @func 0x00446ca0
@@ -660,7 +661,9 @@ float Unk_14b52e0::vf_d8()
         return 1.0f;
     float t = ((float)(g_156a480->field_250 - m_15c) / 300.0f) / duration;
     float r = 0.0f <= t ? t : 0.0f;
-    return !(t <= 1.0f) ? 1.0f : r;
+    if (!(t <= 1.0f))
+        return 1.0f;
+    return r;
 }
 
 // @func 0x004474d0

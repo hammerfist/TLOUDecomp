@@ -10,6 +10,13 @@ using namespace NavDetail;
 
 #define NAV_CHAR_FILE "c:/perforce/discbot02/t1ps4final-1.11/shared/src/gamelib/gameplay/ai/agent/nav-character.cpp"
 
+// INFERRED: an inlined world-translation accessor; its Locator temporary shares one stack slot
+// between calls (0x86c220).
+static inline Unk_Vec4 TranslationWs(BoundFrame& frame)
+{
+    return frame.GetLocatorWs().m_pos;
+}
+
 // @func 0x000866f20
 void* sub_0866f20(void*, void*)
 {
@@ -61,8 +68,11 @@ void* sub_0866fb0(void* out, Unk_NavCharacter* p)
         }
     }
     if (field<void*>(p, 0x610)) {
-        if (auto* c = controller(p, 0x38))
-            field<U32>(out, 0x80) = slot<U32>(c, 0x198, field<U32>(out, 0x70), &field<U8>(out, 0x90), 4);
+        if (auto* c = controller(p, 0x38)) {
+            using Fn = U32 (*)(void*, U32, U8*, int);
+            auto fn = field<Fn>(field<void*>(c, 0), 0x198);
+            field<U32>(out, 0x80) = fn(c, field<U32>(out, 0x70), &field<U8>(out, 0x90), 4);
+        }
     }
     return out;
 }
@@ -428,7 +438,10 @@ U32 sub_08682e0(Unk_NavCharacter* p)
     const I32 status = slot<I32>(p, 0x950, 0);
     if (status > 0)
         return status;
-    slot<void>(controller(p, 0x30), 0x128, field<U32>(p, 0x940));
+    auto* c = controller(p, 0x30);
+    using Fn = void (*)(void*, U32);
+    auto fn = field<Fn>(field<void*>(c, 0), 0x128);
+    fn(c, field<U32>(p, 0x940));
     return 0;
 }
 
@@ -582,7 +595,9 @@ bool sub_08688f0(const Unk_NavCharacter* p, const Unk_ActionPack* pack)
 // @func 0x000868930
 bool sub_0868930(const Unk_NavCharacter* p)
 {
-    auto* desc = current(machine(p));
+    auto* state = machine(p)->m_pState;
+    if (!state) return false;
+    auto* desc = state->field_10;
     return desc == &g_167b258 || desc == reinterpret_cast<Unk_FsmStateDesc*>(g_167b300);
 }
 
@@ -743,7 +758,9 @@ bool sub_08692c0(const Unk_NavCharacter* p)
 // @func 0x0008692f0
 bool sub_08692f0(const Unk_NavCharacter* p)
 {
-    const auto* desc = current(machine(p));
+    auto* state = machine(p)->m_pState;
+    if (!state) return false;
+    const auto* desc = state->field_10;
     return desc == reinterpret_cast<Unk_FsmStateDesc*>(g_167b300) || desc == &g_167b258 ||
            desc == &g_167b2d0 || desc == &g_167b2a0 || desc == &g_167b2e8;
 }
@@ -1016,18 +1033,24 @@ void sub_086a3b0(Character* p, U32 mode)
     if (auto* anim = sub_07dcc00(static_cast<NdGameObject*>(p))) {
         auto* table = static_cast<Unk_AnimTreeTable*>(sub_09f9660(anim));
         I32 i = table->FindLayer(0x991e63ee);
-        if (i >= 0 && mode <= 1) table->SetLayerEnabledAt(i, mode != 0);
+        if (i >= 0) {
+            if (mode == 1) table->SetLayerEnabledAt(i, true);
+            else if (mode == 0) table->SetLayerEnabledAt(i, false);
+        }
     }
 }
 
 // @func 0x00086a420
 bool sub_086a420(NdGameObject* p)
 {
+    bool result = false;
     auto* anim = sub_07dcc00(p);
-    if (!anim) return false;
-    auto* table = static_cast<Unk_AnimTreeTable*>(sub_09f9660(anim));
-    I32 i = table->FindLayer(0x991e63ee);
-    return i >= 0 && table->IsLayerEnabledAt(i);
+    if (anim) {
+        auto* table = static_cast<Unk_AnimTreeTable*>(sub_09f9660(anim));
+        I32 i = table->FindLayer(0x991e63ee);
+        if (i >= 0) result = table->IsLayerEnabledAt(i);
+    }
+    return result;
 }
 
 // @func 0x00086a470
@@ -1205,15 +1228,18 @@ bool sub_086ae70(Process* p, U32 i)
 U32 sub_086aeb0(const Unk_NavCharacter* p)
 {
     auto* entries = field<U8*>(p, 0x620);
-    return entries[0xc8] ? 1 : entries[0x58] ? 0 : 2;
+    if (entries[0xc8]) return 1;
+    if (entries[0x58]) return 0;
+    return 2;
 }
 
 // @func 0x00086aee0
 Unk_Vec4 sub_086aee0(Character* p)
 {
-    auto* entries = field<U8*>(p, 0x620);
-    if (entries[0xc8]) return _mm_loadu_ps(reinterpret_cast<float*>(entries + 0xd0));
-    if (entries[0x58]) return _mm_loadu_ps(reinterpret_cast<float*>(entries + 0x60));
+    using Entry = U8[0x70];   // INFERRED: look-at entries of 0x70 bytes
+    auto* entries = field<Entry*>(p, 0x620);
+    U32 i = sub_086aeb0(reinterpret_cast<Unk_NavCharacter*>(p));   // inlined [V]
+    if (i < 2) return _mm_loadu_ps(reinterpret_cast<float*>(&entries[i][0x60]));
     auto pos = sub_086afb0(p);
     auto* parent = field<BoundFrame>(p, 0xd0).GetParentSpace();
     return UnkQ_InvRotate(parent->m_rot.m, _mm_sub_ps(pos.m, parent->m_pos.m));
@@ -1494,8 +1520,8 @@ U32 sub_086c220(Unk_NavCharacter* p)
         BoundFrame ref;
         float distance = 1000000.0f;
         if (slot<bool>(g_1524a70.field_00, 0x70, 0, &ref)) {
-            auto other = ref.GetLocatorWs().m_pos;
-            auto pos = field<BoundFrame>(p, 0xd0).GetLocatorWs().m_pos;
+            auto other = TranslationWs(ref);
+            auto pos = TranslationWs(field<BoundFrame>(p, 0xd0));
             auto delta = _mm_sub_ps(pos.m, other.m);
             distance = _mm_cvtss_f32(UnkV_SafeSqrt(UnkV_Dot3(delta, delta)));
         }
@@ -2756,17 +2782,18 @@ void sub_0872010(void*)
 // @func 0x000872020
 Unk_Vec4 sub_0872020(const Unk_NavCharacter* p)
 {
-    __m128 sum = _mm_setzero_ps();
+    Unk_Vec4 result(_mm_setzero_ps());   // stored to the sret slot first [V]
     I32 count = field<I32>(p, 0x900);
-    if (count <= 0) return sum;
+    if (count <= 0) return result;
     I32 capacity = field<I32>(p, 0x910);
     auto* data = field<U8*>(p, 0x908);
     U32 start = field<U32>(p, 0x8f8);
-    for (I32 i = 0; i < count; ++i) {
+    for (I32 i = 0; i < field<I32>(p, 0x900); ++i) {   // the bound is re-read (signed jl) [V]
         I32 index = I32(start + i) % capacity;
-        sum = _mm_add_ps(sum, _mm_loadu_ps(&field<float>(data, I64(index) * 16)));
+        result.m = _mm_add_ps(result.m, _mm_loadu_ps(&field<float>(data, I64(index) * 16)));
     }
-    return _mm_mul_ps(sum, UnkV_RecipNR(_mm_set1_ps(float(count))));
+    result.m = _mm_mul_ps(result.m, UnkV_RecipNR(_mm_set1_ps(float(count))));
+    return result;
 }
 
 // @func 0x0008720b0
@@ -2820,8 +2847,10 @@ void sub_0872260(Character* p, U32 priority)
 U32 sub_0872360(const Unk_NavCharacter* p)
 {
     U32 id = field<U32>(p, 0x7fc);
-    if (id == ~0u) id = field<U32>(p, 0x7f8);
-    if (id == ~0u) id = field<U32>(p, 0x7f4);
+    if (id != ~0u) return id;
+    id = field<U32>(p, 0x7f8);
+    if (id != ~0u) return id;
+    id = field<U32>(p, 0x7f4);
     return id == ~0u ? 0 : id;
 }
 

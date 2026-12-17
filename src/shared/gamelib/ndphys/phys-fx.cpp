@@ -95,8 +95,15 @@ void sub_0930d10(Unk_PhysFx* pFx, const RigidBody* pBody)
 void sub_0930f40(Unk_PhysFx* pDst, const RigidBody* pBody, Unk_PhysFx* pSrc)
 {
     memcpy(pDst, pSrc, sizeof(Unk_PhysFx));
-    AssignHandle(pDst->m_hBody, pBody);
-    AssignHandle(pSrc->m_hBody, NULL);
+    // Q14: AssignHandle written out: the original keeps two frame slots (0x28, 0x38) for the handles
+    Unk_RawHandle hDst;
+    sub_0a6dec0((RigidBodyHandle*)&hDst, pBody);
+    pDst->m_hBody.m_id = hDst.m_id;
+    pDst->m_hBody.m_pBody = hDst.m_pBody;
+    Unk_RawHandle hSrc;
+    sub_0a6dec0((RigidBodyHandle*)&hSrc, NULL);
+    pSrc->m_hBody.m_id = hSrc.m_id;
+    pSrc->m_hBody.m_pBody = hSrc.m_pBody;
     for (I32 i = 0; i < 5; i++) {
         pSrc->m_processes[i].m_pRec = NULL;
         pSrc->m_processes[i].m_id = 0;

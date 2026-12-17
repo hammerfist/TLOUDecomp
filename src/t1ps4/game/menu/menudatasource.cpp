@@ -3097,7 +3097,7 @@ uint32_t sub_03256b0(Unk_MenuDataSource* p, int index, uint32_t key)
 const char* sub_0325700(Unk_MenuDataSource* p, int index, int column)
 {
     float progress, eta;
-    readProgress(progress, eta);
+    sub_0791780((uint32_t*)&progress, (uint32_t*)&eta);
     char buf[256];
     switch (uint32_t(index)) {
     case 0x5c3cf28f: return text(0x01ce1b2b);

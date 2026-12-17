@@ -498,11 +498,11 @@ int32_t Unk_9a3a00::sub_09a3c30()
 // voice port; restarts the talk timer (10) and stamps the receive time.
 void Unk_9a3a00::sub_09a3cd0(Unk_BitStream *bs)
 {
+    uint8_t buf[kVoiceRingSize] __attribute__((aligned(0x80)));   // above `has` in the frame [V 0x9a3cec]
     bool has;
     bs->sub_0bff920(&has);
     if (!has)
         return;
-    uint8_t buf[kVoiceRingSize] __attribute__((aligned(0x80)));
     __builtin_memset(buf, 0, sizeof(buf));
     uint32_t n = bs->sub_0bfe560(16);
     if (n > kVoiceRingSize) {

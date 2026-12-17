@@ -461,7 +461,8 @@ float Unk_14d9d60::vf_08(const float& value, float x)
 // @func 0x00750d20
 bool Unk_14d9d60::vf_10()
 {
-    return Unk_Now() - m_startTime >= m_duration;
+    const I32 duration = m_duration;   // Q14: loaded first (keeps the two dword loads separate)
+    return Unk_Now() - m_startTime >= duration;
 }
 
 // @func 0x00750d40

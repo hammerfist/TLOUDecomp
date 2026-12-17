@@ -99,9 +99,9 @@ I32 NdBgAnimObject::vf_60(Unk_ProcessSpawnInfo* pInfo)
     for (I32 i = 0; i < kMaxNumMappings; i++) {
         field_418[i] = NULL;
         field_1b88[i] = NULL;
-        field_32f8[i] = -1;
-        field_13b8[i] = 0;
         field_2b28[i] = -1;
+        field_13b8[i] = 0;
+        field_32f8[i] = -1;
     }
     ChangeParentProcess(g_1769bb0.field_b8);
     return rc;

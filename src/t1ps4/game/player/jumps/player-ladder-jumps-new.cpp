@@ -1312,8 +1312,11 @@ bool sub_0599a80(Unk_14c21e0* self, Unk_CastJob* job, int index)
     if (sub_0937810(job, index, 0)) {
         if (g_15f5110[0x1e0]) {
             sub_0937710(job, index);
-            sub_0937b40(job, index, 0);
-            sub_0937a60(job, index, 0);
+            // Both results are kept in locals and never read (their slots stay distinct).
+            const Unk_ProbeHitObject hit = sub_0937b40(job, index, 0);
+            const Unk_Vec4 point = sub_0937a60(job, index, 0);
+            (void)hit;
+            (void)point;
         }
         return false;
     }

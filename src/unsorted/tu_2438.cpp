@@ -183,13 +183,21 @@ SV sub_1037960(int argc,SV* argv,const void* self) {
 
 // get-symbol
 
+// INFERRED: the result sits in an 8-byte slot at rbp-0x28 (get-float's at rbp-0x24), so it is a
+// small object, not a bare U32 [V 0x10379d1]; only its first word is touched.
+struct Unk_SymbolResult2438 {
+    U32 value;
+    U32 unused;   // UNRESOLVED: never accessed
+};
+
 // @func 0x010379b0
 SV sub_10379b0(int argc,SV* argv,const void* self) {
-    U32 value={};
+    Unk_SymbolResult2438 result;
+    result.value=0;
     Args it(argc,argv,self,1);
     auto key=id2438(it);
-    variable2438(it,target2438(it),"get-symbol: Couldn't find variable '%s'\n",[&](SsInstance* p){return sub_0765d80(p,key,&value);});
-    return Unk_SV(value);
+    variable2438(it,target2438(it),"get-symbol: Couldn't find variable '%s'\n",[&](SsInstance* p){return sub_0765d80(p,key,&result.value);});
+    return Unk_SV(result.value);
 }
 
 // set-symbol

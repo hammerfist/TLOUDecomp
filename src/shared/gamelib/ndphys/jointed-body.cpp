@@ -197,14 +197,18 @@ uint32_t sub_08d1380(void* resource)
 // @func 0x008d13e0
 uint32_t sub_08d13e0(const Unk_JointedBodySkel* skel)
 {
-    uint32_t keyframed = 0, other = 0;
+    uint32_t other = 0, keyframed = 0;
     for (uint32_t i = 0; i < skel->m_numBodies; ++i) {
-        if (Field<uint8_t>(Bodies(skel)[i], 0x15c) == 4)
+        if (Field<uint8_t>(Bodies(skel)[int32_t(i)], 0x15c) == 4)   // int index (movsxd)
             ++keyframed;
         else
             ++other;
     }
-    return other ? 2 | (keyframed != 0) : 1;
+    if (!other)
+        return 1;
+    if (!keyframed)
+        return 2;
+    return 3;
 }
 
 // @func 0x008d1440
@@ -406,13 +410,15 @@ void SetMotionTypePhysical(const Unk_JointedBodySkel* skel, int32_t quality, int
             continue;
         if (Field<uint8_t>(body, 0x15c) == 4)
             sub_0f6acc0(body, 1, 1, 0);
-        RECON_ASSERT(Dynamic(body), "!pBody->isFixedOrKeyframed()", JB_FILE, "SetMotionTypePhysical", 0x22f);
+        // Q14: motion type 4 or 5 tested as (type | 1) == 5, the form the original compares
+        RECON_ASSERT(uint8_t(Field<uint8_t>(body, 0x15c) | 1) != 5,
+                     "!pBody->isFixedOrKeyframed()", JB_FILE, "SetMotionTypePhysical", 0x22f);
         int8_t& value = Field<int8_t>(body, 0x4a);
         if (value >= 2 && value < quality)
             value = quality;
     }
     for (uint32_t i = 0; i < Field<uint32_t>(skel, 0x28); ++i) {
-        void* constraint = Constraints(skel)[i];
+        void* constraint = Constraints(skel)[int32_t(i)];   // int index (movsxd)
         if (constraint && Field<uint8_t>(constraint, 0x38) && Field<uint8_t>(constraint, 0x38) < priority)
             sub_0f5e390(constraint, priority);
     }
@@ -650,8 +656,10 @@ static inline void SetBodyNames(void* body)
                   ((Field<uint8_t>(body, 0xa8) & 0x3f) << 12) | (uint32_t(Field<uint8_t>(body, 0xb8)) << 26);
     const char* name = sub_08d14c0(Field<Unk_ProcessHandle>(body, 0x30));
     for (uint32_t i = 0; i < skel->m_numBodies; ++i) {
-        Unk_HkRigidBody* entity = Bodies(skel)[i];
-        Field<uint64_t>(entity, 0x18) = id | ((i & 0xff) << 18);
+        // The 8-bit field at bit 18 is replaced in the running id each pass (and 0xfc03ffff, or).
+        id = ((i & 0xff) << 18) | (id & ~(0xffu << 18));
+        Unk_HkRigidBody* entity = Bodies(skel)[int32_t(i)];   // int index (movsxd)
+        Field<uint64_t>(entity, 0x18) = id;
         sub_0e1ddf0(&Field<uint8_t>(entity, 0xb0), name);
     }
 }
@@ -800,8 +808,8 @@ void SetGameDriven(void* body)
         return;
     sub_08e3df0();
     for (uint32_t i = 0; i < sub_08d2850(body); ++i) {
-        uint8_t motion = Field<uint8_t>(Bodies(Prototype(body))[i], 0x15c);
-        sub_0f6acc0(Bodies(Ragdoll(body))[i], motion, 1, 0);
+        uint8_t motion = Field<uint8_t>(Bodies(Prototype(body))[int32_t(i)], 0x15c);   // int index (movsxd)
+        sub_0f6acc0(Bodies(Ragdoll(body))[int32_t(i)], motion, 1, 0);
     }
     sub_08e40f0();
     MotionType(body) = 2;
@@ -1067,7 +1075,7 @@ bool sub_08d5aa0(void* body)
     uint32_t count = sub_08d2850(body);
     sub_08e4320();
     for (uint32_t i = 0; i < count; ++i) {
-        void* island = Field<void*>(Bodies(Ragdoll(body))[i], 0x128);
+        void* island = Field<void*>(Bodies(Ragdoll(body))[int32_t(i)], 0x128);   // int index (movsxd)
         if (island && (Field<uint8_t>(island, 0x32) & 1)) {
             sub_08e43c0();
             return false;
@@ -1186,7 +1194,7 @@ void sub_08d86a0(Unk_ContactListener* body)
         return;
     uint32_t count = Field<uint32_t>(Ragdoll(body), 0x28);
     for (uint32_t i = 0; i < count; ++i) {
-        void* constraint = Constraints(Ragdoll(body))[i];
+        void* constraint = Constraints(Ragdoll(body))[int32_t(i)];   // int index (movsxd)
         if (constraint && Field<void*>(constraint, 0x10))
             sub_0f75700(g_16982c0.m_pWorld, constraint);
     }

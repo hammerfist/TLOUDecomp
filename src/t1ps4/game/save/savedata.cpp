@@ -200,8 +200,9 @@ bool sub_06d05a0(void*,Session687 s) {
     if (!(*s)->FindChunk(280,&h)) return true;
     sub_08441f0(mgr687(),true);
     for (U32 i=0;i<h.m_elemSize;++i) {
-        U32 id,flags;
+        U32 id;
         I32 count;
+        U32 flags;
         if (!(*s)->Read(&id,4) || !(*s)->Read(&count,4) || !(*s)->Read(&flags,4)) return false;
         sub_08444c0(mgr687(),id,count,flags);
     }

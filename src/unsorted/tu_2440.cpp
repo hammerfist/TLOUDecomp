@@ -97,8 +97,17 @@ void sub_103b1a0(Unk_DrawReplayState* p, void* item)
 void sub_103b4b0(void*, const U32* item, U64* counts)
 {
     U32 op = (*item >> 8) & 255;
-    if (draw(op)) ++counts[0];
-    if (dispatch(op)) ++counts[1];
+    // One switch over the draw() and dispatch() sets (two bit-test masks, 0x616ab000000000 and
+    // 0x600000) [V 0x103b4bf, 0x103b4d3].
+    switch (op) {
+    case 0x24: case 0x25: case 0x27: case 0x29: case 0x2b:
+    case 0x2d: case 0x2e: case 0x30: case 0x35: case 0x36:
+        ++counts[0];
+        break;
+    case 0x15: case 0x16:
+        ++counts[1];
+        break;
+    }
 }
 
 // @func 0x0103b4f0

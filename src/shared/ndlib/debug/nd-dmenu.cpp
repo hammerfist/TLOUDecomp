@@ -160,7 +160,7 @@ Node* sub_0a28d90(Node*,int) { return nullptr; }
 Node* sub_0a28da0(Node* root,const char* name) {
     Unk_DMenuIter it;
     sub_0a32a70(&it,root);
-    for (Node* p=it.m_pCur;p;p=sub_0a32bd0(&it))
+    for (Node* p=it.m_pCur;p;sub_0a32bd0(&it),p=it.m_pCur)   // the advance's return value is not used [V 0xa28df2]
         if (p->m_name && strcmp(name,p->m_name)==0) return p;
     return nullptr;
 }
@@ -489,7 +489,10 @@ void sub_0a29830(Item* it,const char* name,bool* value) {
 bool sub_0a298a0(Item* it,I32 msg) {
     bool& value=*(bool*)it->m_data;
     if (msg==4) value=!value;
-    else if (msg==6 && sub_0be7470(g_172e3b8)) value=sub_0be7bb0(g_172e3b8)!=0;
+    else if (msg==6) {
+        Unk_ParserNode* node=g_172e3b8;   // loaded once for both calls [V]
+        if (sub_0be7470(node)) value=sub_0be7bb0(node)!=0;
+    }
     else if (msg==7) sub_0a28a30(&g_172e1b0,value);
     return value;
 }
@@ -578,7 +581,10 @@ struct Choice1158 { const char* text; int value; };
 I32 sub_0a29e90(Item* it,I32 msg,I32 next,I32) {
     I32& value=*(I32*)it->m_data;
     if (msg==4) value=next;
-    else if (msg==6 && sub_0be7470(g_172e3b8)) value=sub_0be7bb0(g_172e3b8);
+    else if (msg==6) {
+        Unk_ParserNode* node=g_172e3b8;   // loaded once for both calls [V]
+        if (sub_0be7470(node)) value=sub_0be7bb0(node);
+    }
     else if (msg==7) sub_0a28a30(&g_172e1b0,value);
     return value;
 }
@@ -951,7 +957,10 @@ void sub_0a2ba30(Item* it,const char* name,float* value,const Unk_DMenuFloatPair
 float sub_0a2bbd0(Item* it,I32 msg,float next) {
     float& value=*(float*)it->m_data;
     if (msg==4) value=next;
-    else if (msg==6 && sub_0be7a40(g_172e3b8)) value=float(sub_0be7d00(g_172e3b8));
+    else if (msg==6) {
+        Unk_ParserNode* node=g_172e3b8;   // loaded once for both calls [V]
+        if (sub_0be7a40(node)) value=float(sub_0be7d00(node));
+    }
     else if (msg==7) sub_0a28840(&g_172e1b0,value);
     return value;
 }
@@ -1339,7 +1348,8 @@ void sub_0a2d8a0(Item* it) {
 void sub_0a2d900(Menu* m,const char* name,U64 a,U64 b) {
     Component(item(m),name);
     at<void**>(m,0)=vt_14ec1f8+2;
-    at<int>(m,0x80)=at<int>(m,0x84)=0;
+    at<int>(m,0x80)=0;
+    at<int>(m,0x84)=0;
     at<bool>(m,0x88)=true;
     at<int>(m,0x8c)=b;
     at<int>(m,0x90)=a;
@@ -1608,7 +1618,8 @@ void sub_0a2f440(void* host,const char* name,U64 mode,U64 flags) {
     at<bool>(host,0xa9)=true;
     memset((U8*)host+0xac,0,21);  // Overlapping clears end at +0xc0 inclusive.
     at<int>(host,0xc4)=mode;
-    at<int>(host,0x2d0)=at<int>(host,0x2d4)=0;
+    at<int>(host,0x2d0)=0;
+    at<int>(host,0x2d4)=0;
 }
 static void destroyRoot(U8* host) {
     if (rootMenu(host)) {
@@ -1755,8 +1766,8 @@ void sub_0a31570(Unk_1568970* mgr,bool flag) {
 // @func 0x00a31720
 bool sub_0a31720(Item*,int msg) {
     auto mgr=(Unk_1568970*)g_1524a70.field_20;
-    bool& flag=at<bool>(mgr,8);
-    if (msg==4) { flag=!flag; sub_0a30870(mgr,flag); }
+    bool flag=at<bool>(mgr,8);
+    if (msg==4) { flag=!flag; at<bool>(mgr,8)=flag; sub_0a30870(mgr,flag); }
     return flag;
 }
 
@@ -1777,26 +1788,39 @@ bool sub_0a317c0(Item* it,int msg) {
 bool sub_0a317e0(Item* it,int msg) {
     int& value=*(int*)it->m_data;
     if (msg==4) value=!value;
-    else if (msg==6 && sub_0be7470(g_172e3b8)) value=sub_0be7bb0(g_172e3b8)!=0;
+    else if (msg==6) {
+        Unk_ParserNode* node=g_172e3b8;   // loaded once for both calls [V]
+        if (sub_0be7470(node)) value=sub_0be7bb0(node)!=0;
+    }
     else if (msg==7) sub_0a28a30(&g_172e1b0,value!=0);
     return value!=0;
 }
 
 // @func 0x00a31880
 bool sub_0a31880(Item* it,int msg) {
-    U8* value=(U8*)it->m_data;
+    bool* value=(bool*)it->m_data;   // returned as loaded, without a 0/1 test [V 0xa3190a]
     if (msg==4) *value^=1;
-    else if (msg==6 && sub_0be7470(g_172e3b8)) {
-        *value=sub_0be7bb0(g_172e3b8)!=0;
-        sub_0bcb980(value,value);
+    else if (msg==6) {
+        Unk_ParserNode* node=g_172e3b8;   // loaded once for both calls [V]
+        if (sub_0be7470(node)) *value=sub_0be7bb0(node)!=0;
     } else if (msg==7) sub_0a28a30(&g_172e1b0,*value);
+    sub_0bcb980((U8*)value,(U8*)value);   // on every message [V 0xa318ff]
     return *value;
 }
 template<class T> static bool bitMessage(T& word,T mask,int msg) {
     bool value=(word&mask)!=0;
-    if (msg==4 || (msg==6 && sub_0be7470(g_172e3b8) && (sub_0be7bb0(g_172e3b8)!=0)!=value)) {
+    if (msg==4) {
         value=!value;
         word^=mask;
+    } else if (msg==6) {
+        Unk_ParserNode* node=g_172e3b8;   // loaded once for both calls [V]
+        if (sub_0be7470(node)) {
+            bool loaded=sub_0be7bb0(node)!=0;
+            if (loaded!=value) {
+                value=loaded;
+                word^=mask;
+            }
+        }
     } else if (msg==7) sub_0a28a30(&g_172e1b0,value);
     return value;
 }
@@ -1818,10 +1842,11 @@ bool sub_0a31b00(Item* it,int msg) { return bitMessage(*(U32*)it->m_data,at<U32>
 static bool radioMessage(Item* it,int msg,bool updateDefault) {
     U32& value=*(U32*)it->m_data;
     if (msg==4) value=at<U32>(it,0x48);
-    else if (msg==6 && sub_0be7470(g_172e3b8)) {
-        value=sub_0be7bb0(g_172e3b8);
-        if (updateDefault) sub_0bcba40((int*)&value,(int*)&value);
+    else if (msg==6) {
+        Unk_ParserNode* node=g_172e3b8;   // loaded once for both calls [V]
+        if (sub_0be7470(node)) value=sub_0be7bb0(node);
     } else if (msg==7) sub_0a28a30(&g_172e1b0,value);
+    if (updateDefault) sub_0bcba40((int*)&value,(int*)&value);   // on every message [V 0xa31d03]
     return value==at<U32>(it,0x48);
 }
 
@@ -1836,7 +1861,10 @@ int sub_0a31d30(Item* it,int msg,int next) {
     int& value=*(int*)it->m_data;
     int mask=at<int>(it,0x48);
     if (msg==4) value=(value&~mask)|(next&mask);
-    else if (msg==6 && sub_0be7470(g_172e3b8)) value=(value&~mask)|(sub_0be7bb0(g_172e3b8)&mask);
+    else if (msg==6) {
+        Unk_ParserNode* node=g_172e3b8;   // loaded once for both calls [V]
+        if (sub_0be7470(node)) value=(value&~mask)|(sub_0be7bb0(node)&mask);
+    }
     else if (msg==7) sub_0a28a30(&g_172e1b0,value);
     return value&mask;
 }
@@ -1845,7 +1873,10 @@ int sub_0a31d30(Item* it,int msg,int next) {
 double sub_0a31de0(Item* it,int msg,double next) {
     double& value=*(double*)it->m_data;
     if (msg==4) value=next;
-    else if (msg==6 && sub_0be7a40(g_172e3b8)) value=sub_0be7d00(g_172e3b8);
+    else if (msg==6) {
+        Unk_ParserNode* node=g_172e3b8;   // loaded once for both calls [V]
+        if (sub_0be7a40(node)) value=sub_0be7d00(node);
+    }
     else if (msg==7) sub_0a28840(&g_172e1b0,value);
     return value;
 }

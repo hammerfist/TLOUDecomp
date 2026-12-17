@@ -3,8 +3,8 @@
 #include "unk/gl-860.h"
 #include "unk/simd-vec.h"
 
-static Bank g_1677da0[2];
-static Bank* const g_1512c38 = g_1677da0;
+// [V 0x84b1bc] reached through its GOT slot 0x1512c38 (add rdi, [slot]): external linkage.
+Bank g_1677da0[2];
 static Observer g_16786a0;
 
 // @func 0x0084ade0
@@ -19,8 +19,12 @@ void sub_084ade0(Channel* c, const Wave* wave)
 void sub_084ae00(Slot* slot, const Settings* s)
 {
     if (s) {
-        sub_084ade0(&slot->channel[0], s->first);
-        sub_084ade0(&slot->channel[1], s->separate ? s->second : s->first);
+        const Wave* first = s->first;   // [V 0x84ae2d] loaded once, reused for channel 1
+        sub_084ade0(&slot->channel[0], first);
+        if (s->separate)
+            sub_084ade0(&slot->channel[1], s->second);
+        else
+            sub_084ade0(&slot->channel[1], first);
         slot->settings = s;
         slot->active = true;
     }
@@ -31,7 +35,7 @@ void sub_084ae50(I32 pad, U32 fallback, U32 key)
 {
     if (!g_1520750)
         return;
-    Bank* bank = &g_1512c38[pad];
+    Bank* bank = &g_1677da0[pad];
     for (Slot& slot : bank->slots)
         if (slot.active && slot.key)
             slot.active = false;
@@ -49,7 +53,7 @@ void sub_084ae50(I32 pad, U32 fallback, U32 key)
 void sub_084af20(I32 pad, float delta)
 {
     Motors value;
-    sub_084aff0(&g_1512c38[pad], &value, delta);
+    sub_084aff0(&g_1677da0[pad], &value, delta);
     if (GetProcessDeltaTime() <= 0.f)
         value = {};
     else if (g_1524a70[0][0x31b9])
@@ -61,7 +65,7 @@ void sub_084af20(I32 pad, float delta)
 void sub_084afb0(I32 pad, void* input, Motors* out, float delta)
 {
     if (input == g_1524a70[3] + 0x830 + (I64)pad*0x310)
-        sub_084aff0(&g_1512c38[pad], out, delta);
+        sub_084aff0(&g_1677da0[pad], out, delta);
 }
 
 // @func 0x0084aff0
@@ -82,8 +86,9 @@ void sub_084aff0(Bank* bank, Motors* out, float delta)
         slot.active = slot.channel[0].active || slot.channel[1].active;
         if (slot.duration > 0.f && slot.elapsed > slot.duration)
             slot.active = false;
-        if (slot.value.left > out->left) out->left = slot.value.left;
-        if (slot.value.right > out->right) out->right = slot.value.right;
+        // [V 0x84b0d7] unconditional stores of the maximum (vmaxss)
+        out->left = slot.value.left > out->left ? slot.value.left : out->left;
+        out->right = slot.value.right > out->right ? slot.value.right : out->right;
     }
 }
 
@@ -94,7 +99,7 @@ void sub_084b110(I32 pad, U32 id, bool flag, float scale, float delay)
         return;
     auto* s = (Settings*)LookupPointerOrDefault(id, nullptr);
     if (s)
-        sub_084b1d0(&g_1512c38[pad], s, flag, 0, scale, delay);
+        sub_084b1d0(&g_1677da0[pad], s, flag, 0, scale, delay);
     else
         sub_0bedd70("Unknown rumble settings: %s\n", "");
 }
@@ -103,7 +108,7 @@ void sub_084b110(I32 pad, U32 id, bool flag, float scale, float delay)
 void sub_084b1a0(I32 pad, const void* s, int flag, float scale, float delay)
 {
     if (g_1520750)
-        sub_084b1d0(&g_1512c38[pad], (const Settings*)s, U8(flag), 0, scale, delay);
+        sub_084b1d0(&g_1677da0[pad], (const Settings*)s, U8(flag), 0, scale, delay);
 }
 
 // @func 0x0084b1d0
@@ -126,7 +131,7 @@ void sub_084b1d0(Bank* bank, const Settings* s, U8 flag, U32 key, float scale, f
 static inline void stopSettings(I32 pad, const void* s)
 {
     if (s)
-        for (Slot& slot : g_1512c38[pad].slots)
+        for (Slot& slot : g_1677da0[pad].slots)
             if (slot.active && slot.settings == s)
                 slot.active = false;
 }

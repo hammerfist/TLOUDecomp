@@ -194,8 +194,15 @@ void BehaviorSearchRegroup::sub_0119280() { m_fsm.SetupNextState(&g_15777b8,null
 
 // @func 0x001192a0
 void BehaviorSearchRegroup::sub_01192a0(Process* other) {
-    target.m_pRec=other ? other->m_pHandle : nullptr;
-    target.m_id=other ? other->field_8c : 0;
+    // Q14: both handle words are chosen first and stored once [V 0x1192a0: xor eax; mov ecx, 0].
+    decltype(target.m_pRec) rec=nullptr;
+    U32 id=0;
+    if (other) {
+        rec=other->m_pHandle;
+        id=other->field_8c;
+    }
+    target.m_pRec=rec;
+    target.m_id=id;
     sub_01192e0();
 }
 
@@ -282,7 +289,13 @@ void BehaviorSearchRegroup::SearchAroundRegroup::OnExit() { ((BehaviorSearchRegr
 // @func 0x001198d0
 bool BehaviorSearchRegroup::SearchAroundRegroup::vf_30() {
     auto b=(BehaviorSearchRegroup*)m_pSelf;
-    if (!b->m_pChildBehavior || (b->m_pChildBehavior->m_status&2)) b->search(b->m_pNpc);
+    auto n=b->m_pNpc;
+    // The child's state is (status & 3), done when 2 or 3 [V 0x1198fb: and 2, or 1, cmp 3].
+    if (!b->m_pChildBehavior) b->search(n);
+    else {
+        const U32 state=b->m_pChildBehavior->m_status&3;
+        if (state==2 || state==3) b->search(n);
+    }
     return true;
 }
 

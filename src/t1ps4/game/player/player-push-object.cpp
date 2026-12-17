@@ -132,7 +132,11 @@ float sub_04c63c0(float angle) { return (angle-90)*0.4f/20; }
 float sub_04c63e0(float angle) { return (angle-90)*0.4f/20; }
 
 // @func 0x004c6a90
-void sub_04c6a90(Ctrl* c,void* visitor) { slot<void>(visitor,0,c->m_pOwner); }
+void sub_04c6a90(Ctrl* c,void* visitor)
+{
+    auto fn = (void(*)(void*,Character*))(*(void***)visitor)[0];
+    fn(visitor,c->m_pOwner);
+}
 // @func 0x004c6ab0
 U32 Unk_PushCtrl::vf_70()
 {

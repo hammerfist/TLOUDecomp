@@ -113,7 +113,10 @@ void sub_0c10310(void* base,U32 channel) {
 // @func 0x00c10360
 void sub_0c10360(void* base,I32 index) {
     auto mgr=(WaterTracks*)base;
-    for (auto& t:mgr->tracks) if (t.active && t.index==index) { releaseTrack(t); --mgr->count; }
+    for (U32 i=0;i<sizeof mgr->tracks/sizeof mgr->tracks[0];++i) {
+        WaterTrack& t=mgr->tracks[i];
+        if (t.active && t.index==index) { releaseTrack(t); --mgr->count; }
+    }
 }
 
 // @func 0x00c103d0

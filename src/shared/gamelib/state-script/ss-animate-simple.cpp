@@ -708,7 +708,7 @@ void Unk_SsAnimateSimple::sub_07725b0(void* pAnimControl)
         if (pLayer) {
             char* pInst = (char*)sub_09b5ef0(pLayer);
             if (pInst)
-                *(float*)(pInst + 0x88) = 0.0f;
+                sub_09d0710(0.0f, pInst);
         }
     }
 }
@@ -849,7 +849,7 @@ void Unk_SsAnimateSimple::sub_0772cc0(float speed, void* pAnimControl)
         if (pLayer) {
             char* pInst = (char*)sub_09b5ef0(pLayer);
             if (pInst)
-                *(float*)(pInst + 0x88) = speed;
+                sub_09d0710(speed, pInst);
         }
     }
 }

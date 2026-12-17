@@ -7,7 +7,8 @@ using namespace Unk_Ctrl;
 // local to that TU, so reuse the entry points by ABI without restating the class.
 struct Unk_PatternLogic {
     U8 base[0x2c];
-    U8 flags;
+    // INFERRED: one-bit fields; bit 1 is stored as a bit-field (and 0xfd, or into the old byte [V 0x1a276d]).
+    U8 flag0:1,flag1:1,:6;
     bool enabled;
     bool special,acted;
     I32 enabledAt;
@@ -171,7 +172,7 @@ void sub_01a2440(Pattern* p)
     auto ctrl=slot<void*>(s->sub_01b19a0(),0x40);
     if (p->state==1) { slot<void>(p,0x80); return; }
     if (p->state!=5 || !slot<bool>(ctrl,0x138)) return;
-    if ((p->flags&1) || patternTest(p,0,1)) {
+    if (p->flag0 || patternTest(p,0,1)) {
         p->acted=true;
         ++p->attempts;
         if (slot<bool>(p,0x90)) ++p->completed;
@@ -210,7 +211,8 @@ Unk_AiFrame sub_01a26a0(Pattern* p)
 bool sub_01a26e0(Pattern* p) { return p->state-1<4; }
 
 // @func 0x001a26f0
-U32 sub_01a26f0(Pattern* p,U32 flags)
+// Only the low byte of flags is read (mov cl, r14b; test r14b, 1): a U8 parameter.
+U32 sub_01a26f0(Pattern* p,U8 flags)
 {
     auto s=shooter(p);
     if (!s) return 10;
@@ -219,7 +221,7 @@ U32 sub_01a26f0(Pattern* p,U32 flags)
     if (!obj || !skill) return 10;
     if (!slot<bool>(obj,0x708)) return 1;
     if (p->state==1) {
-        p->flags=(p->flags&~2u)|(flags&2);
+        p->flag1=(flags>>1)&1;
         slot<void>(p,0x80);
     }
     if (slot<bool>(p,0x38)) return 2;
@@ -252,7 +254,8 @@ void sub_01a2850(Pattern* p)
 }
 
 // @func 0x001a2880
-bool sub_01a2880(Pattern* p,bool special,float duration)
+// The prologue saves the bool before spilling the float: the float parameter comes first.
+bool sub_01a2880(Pattern* p,float duration,bool special)
 {
     auto s=shooter(p);
     if (!s) return false;

@@ -1319,7 +1319,7 @@ void sub_059de20(Unk_JumpMotion* p, const Unk_Vec4& rotation)
 Unk_Vec4 sub_059def0(Unk_JumpMotion* p)
 {
     float t = elapsed(p);
-    return _mm_blend_ps(p->velocity.m, _mm_set1_ps(laneY(p->velocity.m) - t * p->gravity), 2);
+    return _mm_blend_ps(p->velocity.m, _mm_sub_ps(_mm_permute_ps(p->velocity.m, 0x55), _mm_set1_ps(t * p->gravity)), 2);
 }
 
 // @func 0x0059df50

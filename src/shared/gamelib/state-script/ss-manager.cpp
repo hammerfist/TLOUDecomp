@@ -2127,9 +2127,9 @@ void sub_0779db0(Unk_SsIgcEntry** arr, int n, Unk_SsIgcCompare cmp, int* istack,
 // @func 0x0077a190
 void Unk_SsTextPool::vf_00(Unk_SsTextNode* pNode)
 {
-    pNode->m_pPrev = m_free.m_pPrev;
+    pNode->m_pPrev = FreeSentinel()->m_pPrev;
     pNode->m_pNext = FreeSentinel();
-    m_free.m_pPrev = pNode;
+    FreeSentinel()->m_pPrev = pNode;
     pNode->m_pPrev->m_pNext = pNode;
 }
 

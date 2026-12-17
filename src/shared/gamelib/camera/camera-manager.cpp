@@ -182,7 +182,7 @@ void sub_0746ef0(Request* p)
 {
     p->m_pConfig=&g_16378d0;
     at<U32>(p,0x18)=0;
-    blend(p)=Blend();
+    new(&blend(p)) Blend;
     at<Handle>(p,0x28).m_pRec=nullptr;
     at<Handle>(p,0x28).m_id=0;
     at<U16>(p,0x38)=0;

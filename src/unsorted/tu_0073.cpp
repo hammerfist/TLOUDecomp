@@ -39,8 +39,12 @@ template<class R,class... A> R slot(void* p,int n,A... args)
 Process* get(Unk_ProcessHandle h) {return Unk_ProcessFromHandle(h.m_pRec,h.m_id);}
 void assign(Unk_ProcessHandle& h,Process* p)
 {
-    h.m_pRec=p?p->m_pHandle:nullptr;
-    h.m_id=p?p->field_8c:0;
+    // Q14: built in a temporary and copied: both handle words are chosen first and stored
+    // once [V 0x6a3a2: xor eax; mov ecx, 0].
+    Unk_ProcessHandle t;
+    t.m_pRec=p?p->m_pHandle:nullptr;
+    t.m_id=p?p->field_8c:0;
+    h=t;
 }
 }
 

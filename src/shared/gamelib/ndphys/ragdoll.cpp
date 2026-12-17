@@ -33,6 +33,11 @@ static inline Body962* Entity962(const Skel962* skel, U32 index)
 {
     return Field962<Body962**>(skel, 0x10)[index];
 }
+// Same lookup with a signed index: the callers that sign-extend the index (movsxd) use this one.
+static inline Body962* EntityS962(const Skel962* skel, I32 index)
+{
+    return Field962<Body962**>(skel, 0x10)[index];
+}
 static inline U16 Pack962(float value)
 {
     return U32(_mm_cvtsi128_si32(_mm_castps_si128(_mm_set_ss(value)))) >> 16;
@@ -70,7 +75,7 @@ void sub_093b940(Skel962* skel, float scale, float multiplier, float offset)
 {
     U32 n = skel->m_numBodies;
     for (U32 i = 0; i < n; ++i) {
-        auto body = Entity962(skel, i);
+        auto body = EntityS962(skel, i);
         auto& value = Field962<U16>(body, 0x216);
         value = Pack962(Unpack962(value) * multiplier + offset);
         if (Field962<U8>(body, 0x15c) == 4) continue;
@@ -92,7 +97,7 @@ void sub_093ba30(Skel962* skel, const __m128* transform, U32 upDampingMul)
                  RAGDOLL_FILE, "RagdollSetParentTransform", 0xc8);
     auto packed = uintptr_t(transform) | (upDampingMul >> 1);
     for (U32 i = 0; i < n; ++i) {
-        auto body = Entity962(skel, i);
+        auto body = EntityS962(skel, i);
         if ((Field962<U8>(body, 0x15c) | 1) != 5)
             Field962<uintptr_t>(body, 0x278) = packed;
     }
@@ -102,14 +107,14 @@ void sub_093ba30(Skel962* skel, const __m128* transform, U32 upDampingMul)
 void sub_093bb10(Skel962* skel, float value)
 {
     for (U32 i = 0, n = skel->m_numBodies; i < n; ++i)
-        Field962<U16>(Entity962(skel, i), 0x214) = Pack962(value);
+        Field962<U16>(EntityS962(skel, i), 0x214) = Pack962(value);
 }
 
 // @func 0x0093bb50
 void sub_093bb50(Skel962* skel, float value)
 {
     for (U32 i = 0, n = skel->m_numBodies; i < n; ++i)
-        Field962<U16>(Entity962(skel, i), 0x282) = Pack962(value);
+        Field962<U16>(EntityS962(skel, i), 0x282) = Pack962(value);
 }
 
 // @func 0x0093bb90
@@ -205,7 +210,7 @@ I32 AddRagdollToWorld(Skel962* skel, Unk_HkWorld* world, U8* complete, bool mode
 {
     if (sub_0e15780(skel)) return 1;
     for (U32 i = 0, n = skel->m_numBodies; i < n; ++i) {
-        auto body = Entity962(skel, i);
+        auto body = EntityS962(skel, i);
         auto q = Field962<__m128>(body, 0x1e0);
         auto quat = _mm_mul_ps(q, Rsqrt962(_mm_dp_ps(q, q, 0xff)));
         sub_0f6b500(body, &quat);
@@ -226,7 +231,7 @@ I32 AddRagdollToWorld(Skel962* skel, Unk_HkWorld* world, U8* complete, bool mode
         else sub_0f752f0(world, constraint);
     }
     for (I32 i = 0, n = skel->m_numBodies; i < n; ++i) {
-        auto body = Entity962(skel, i);
+        auto body = EntityS962(skel, i);
         if (InWorld962(body)) sub_0f73d00(world, body, 1, 0);
     }
     return 0;
@@ -304,9 +309,10 @@ void sub_09406c0(Rag962* self, Unk_CompositeBodyData* other)
         auto body = other->m_pBodies + i;
         if (!body || !body->m_pHkBody) continue;
         auto entity = body->m_pHkBody;
-        U32 k = 0;
-        while (k < count && bodies[k] != entity) ++k;
-        if (k < count) continue;
+        bool found = false;
+        for (U32 k = 0; k < count; ++k)
+            if (bodies[k] == entity) { found = true; break; }
+        if (found) continue;
         RECON_ASSERT(count < 32, "m_numIgnoreOtherBodies < kMaxIgnoreBodies",
                      RAGDOLL_FILE, "DisregardCollisionsWith", 0x638);
         bodies[count++] = entity;
@@ -1614,7 +1620,7 @@ void Unk_14e87b8::vf_b0()
     sub_093e730(skel, (U8*)sub_07dea90((Process*)owner) + 0x28,
                 Field962<void*>(this, 0x18), owner, Field962<bool>(this, 0xae));
     for (U32 i = 0, n = sub_08d2850(this); i < n; ++i) {
-        auto body = Entity962(skel, i);
+        auto body = EntityS962(skel, i);
         auto constraint = i ? Field962<void**>(skel, 0x20)[i-1] : nullptr;
         if (constraint) sub_0f6a610(body, 0);
         sub_0940ec0(field_c8 + i, body, constraint);
@@ -1678,7 +1684,7 @@ void Unk_14e87b8::vf_c0()
     for (U32 i = 0; i < skel->field_40->m_count; ++i) {
         I32 index = skel->field_30[i];
         if (index < 0) continue;
-        auto body = Entity962(skel, index);
+        auto body = EntityS962(skel, index);
         if (!body) continue;
         auto vel = ParentVelocity962(this, joints[i].m_translation);
         RECON_ASSERT(!(_mm_movemask_ps(_mm_cmpunord_ps(vel, vel)) & 7), "parentVel.isOk3()", RAGDOLL_FILE, "InitRagdollPose", 0x70e);
@@ -1990,11 +1996,11 @@ static void Penetration962(Rag962* self, Skel962* skel)
     for (U32 j = 1; j < sub_08d26c0(self); ++j) {
         I32 index = skel->field_30[j];
         if (index < 0) continue;
-        auto entity = Entity962(skel, index);
+        auto entity = EntityS962(skel, index);
         if (!entity) continue;
         U32 layer = 0;
         for (U32 i = 0; i < skel->m_numBodies; ++i) {
-            if (Entity962(skel, i) == entity) {
+            if (EntityS962(skel, i) == entity) {
                 layer = Field962<U32>(self->field_c8 + i, 0x40);
                 break;
             }
@@ -2021,12 +2027,12 @@ static void CheckControl962(Rag962* self, Skel962* skel, Pose962* prev, U32 coun
 {
     Pose962 offset = {_mm_setzero_ps(), g_1c06690[29], g_1c06690[2]};
     if (g_16e1f02) {
-        auto body = Entity962(skel, 0);
+        auto body = EntityS962(skel, 0);
         offset = Relative962(prev[0], {Field962<__m128>(body, 0x1a0), Field962<__m128>(body, 0x1e0), g_1c06690[2]});
     }
     for (U32 i = 0; i < count; ++i) {
         if (Field962<U8*>(self, 0xf0)[i]) continue;
-        auto body = Entity962(skel, i);
+        auto body = EntityS962(skel, i);
         __m128 transformed;
         sub_0e24a50(&transformed, &offset, &prev[i].m_translation);
         auto diff = Field962<__m128>(body, 0x1a0) - prev[i].m_translation;
@@ -2065,7 +2071,7 @@ static void UpdatePose962(Rag962* self, NdGameObject* owner, Pose962* pose, Skel
     CopyToRagdollKeyframedOnly(pose, skel);
     if (!Field962<bool>(self, 0x276)) return;
     for (U32 i = 0; i < n; ++i) {
-        auto body = Entity962(skel, i);
+        auto body = EntityS962(skel, i);
         auto p = pose[i];
         p.m_rotation = Unit962(p.m_rotation);
         RECON_ASSERT(sub_0e214a0(&p), "rbTransform.isOk()", RAGDOLL_FILE, "RagdollRebootSingleBody", 0x394);

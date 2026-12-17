@@ -1373,8 +1373,8 @@ bool sub_0553380(PlayerItems::Control* c)
 Process* sub_0553390(PlayerItems::Control* c)
 {
     auto* obj = static_cast<ProcessWeaponBase*>(item(c,4));
-    if (!obj || at<U16>(obj,0x710)!=0) return nullptr;
-    return at<bool>(obj->sub_06c10b0(),0x28) ? obj : nullptr;
+    if (obj && at<U16>(obj,0x710)==0 && at<bool>(obj->sub_06c10b0(),0x28)) return obj;
+    return nullptr;
 }
 
 // @func 0x0005533d0
@@ -2610,8 +2610,10 @@ void sub_0559df0(PlayerItems::Control* c, U32 id, I32 index, signed char level)
 {
     auto* e = entry(c,id);
     if (!e || !active(*e)) return;
-    at<signed char>(e,8+index) = level;
-    auto* obj = static_cast<ProcessWeaponBase*>(item(c,e->m_slot));
+    e->pad_08[index] = level;
+    // INFERRED: the item slot is read before its argument (vtable load first).
+    auto getItem = (Process* (*)(PlayerItems::Control*,I32))(*(void***)c)[0x108/8];
+    auto* obj = static_cast<ProcessWeaponBase*>(getItem(c,e->m_slot));
     if (!obj) return;
     I32 extra = 0;
     if (at<I32>(sub_06bfbf0(obj),0xc)==1)

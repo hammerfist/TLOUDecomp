@@ -202,8 +202,9 @@ void sub_0b8ba60(Unk_GfxContext* pCtx)
 {
     Unk_RenderTargetMgr* rt = Tu1337_Rt();
     Tu1337_BindSet85(pCtx);
+    Tu1337_Srt44* pSrt;   // Q14: declared first, its slot is above ctx [V 0xb8bae5]
     Unk_AllocContext ctx = { 0x45 };
-    Tu1337_Srt44* pSrt = (Tu1337_Srt44*)sub_0c81190(0x44, &ctx);
+    pSrt = (Tu1337_Srt44*)sub_0c81190(0x44, &ctx);
     void* view = rt->m_colors[28].m_view;
     pSrt->m_00 = sub_0b43be0((const uint64_t*)&view);
     pSrt->m_20 = sub_0b43be0((const uint64_t*)&rt->m_7a30[sub_0b3a620()]);

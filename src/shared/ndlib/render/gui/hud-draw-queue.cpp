@@ -170,12 +170,16 @@ void sub_0af0f70(Unk_WindowContext* pWin, Unk_HudListNode* pFirst)
         case 0x3045:
             sub_0bac140(pWin);
             break;
-        case 0x3046:
+        case 0x3046: {
+            // Q14: the floats are read before the two words [V 0xaf1129].
+            const float x = *(const float*)(pItem + 0x14);
+            const float y = *(const float*)(pItem + 0x18);
+            const float c = *(const float*)(pItem + 0x1c);
+            const float d = *(const float*)(pItem + 0x20);
             sub_0bada70(pWin, *(const uint32_t*)(pItem + 0x24), *(const uint32_t*)(pItem + 0x28), "%s",
-                        *(const float*)(pItem + 0x14), *(const float*)(pItem + 0x18),
-                        *(const float*)(pItem + 0x1c), *(const float*)(pItem + 0x20),
-                        *(const char* const*)(pItem + 0x30));
+                        x, y, c, d, *(const char* const*)(pItem + 0x30));
             break;
+        }
         default:
             RECON_ASSERTF(false, "false", s_file, "Draw", 0xc6, "Unknown HudDrawQueue::Item encountered");
             break;
@@ -210,13 +214,14 @@ void sub_0af11e0(Unk_WindowContext* pWin, const Unk_HudDrawList* pList)
 // Hands the current list out (NULL-terminating it at the tail) if it is not empty.
 Unk_HudDrawList Unk_HudDrawQueue::sub_0af1200()
 {
+    Unk_HudListNode* pFirst = m_list.m_next;   // read before the result is cleared [V 0xaf1200]
     Unk_HudDrawList list;
     list.m_first = NULL;
     list.m_08 = NULL;
     list.m_10 = NULL;
     list.m_18 = 0;
-    if (m_list.m_next != &m_list) {
-        list.m_first = m_list.m_next;
+    if (pFirst != &m_list) {
+        list.m_first = pFirst;
         list.m_08 = m_80;
         list.m_10 = m_88;
         m_list.m_prev->m_next = NULL;

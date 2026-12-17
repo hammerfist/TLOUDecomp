@@ -1705,7 +1705,7 @@ bool Unk_14b7958::vf_10(Character* pPlayer)
     p2.m_type = 0; p2.m_value = 0;
     p3.m_type = 0; p3.m_value = 0;
     sub_0a71ca0(&ret, NULL, 0, 0xf781b021, pRec, pid, &p0, &p1, &p2, &p3);
-    return ret.m_type != 0 && *(const U8*)&ret.m_value != 0;
+    return ret.m_type != 0 && *(const U8*)&ret.m_value;
 }
 
 // @func 0x004767c0 sym=_ZN11Unk_14b79585vf_18Ev

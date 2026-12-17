@@ -7,6 +7,25 @@ static U32 g_15c33c8;
 using namespace Unk_Flow;
 using namespace Unk_LobbyFlow;
 
+namespace {
+// The deadline and mode words go to their callees from 8-byte stack slots (one word below where a
+// lone I32 would sit [V 0x3bcf34, 0x3bedc7]); the callees read only the first word.  UNRESOLVED: the
+// type of the second word.  File-local: only this TU builds these objects.
+struct Unk_LobbySlot { I32 value; U32 unk; };
+inline void resetDeadlineSlot()
+{
+    Unk_LobbySlot t;
+    t.value=I32(0xc0000000);
+    sub_0418580(g_15dee08,&t.value);
+}
+inline void sendModeSlot(I32 mode)
+{
+    Unk_LobbySlot t;
+    t.value=mode;
+    sub_037c130(0x110,&t.value,4);
+}
+}
+
 // @func 0x003bbf60
 // Callers pass an index and a flag [V 0x4024a7]; the body ignores both.
 void sub_03bbf60(U32, bool) {}
@@ -41,7 +60,7 @@ void sub_03bc740()
 // @func 0x003bcf20
 void sub_03bcf20()
 {
-    resetDeadline();
+    resetDeadlineSlot();
     leaveMatch(0xb594781f,true);
 }
 
@@ -49,7 +68,7 @@ void sub_03bcf20()
 void sub_03bcfa0()
 {
     leaveMatch(0x5deee0d0,true);
-    resetDeadline();
+    resetDeadlineSlot();
 }
 
 // @func 0x003bd020
@@ -149,8 +168,7 @@ void sub_03bed90()
 {
     at<I32>(g_15dee08,0x4a8)=2;
     if (sub_09a0b70(&g_151c030)) {
-        I32 mode=2;
-        sub_037c130(0x110,&mode,4);
+        sendModeSlot(2);
     }
     lobbyPage();
 }
@@ -159,7 +177,7 @@ void sub_03bed90()
 void sub_03bf160()
 {
     leaveMatch(0xb594781f,false,0xa8cda6e0);
-    resetDeadline();
+    resetDeadlineSlot();
     pulse();
     sub_03afcc0(19,"NET_SM_CHOOSE_HOST_JOIN");
 }
@@ -203,9 +221,13 @@ void sub_03bff80()
 // @func 0x003c0a40
 void sub_03c0a40()
 {
+    // Q14: the deadline slot is declared at function scope (resetDeadlineSlot() written out) so it
+    // is not shared with the inlined message, as in sub_03bf9e0.
+    Unk_LobbySlot deadline;
     sendSession(at<U64>(g_15dee08,0x160),false);
     leaveMatch(0xd8ef2e80);
-    resetDeadline();
+    deadline.value=I32(0xc0000000);
+    sub_0418580(g_15dee08,&deadline.value);
 }
 
 // @func 0x003c0ae0
@@ -406,8 +428,7 @@ void sub_03bdb70(U32)
     sub_03e71a0();
     at<I32>(g_15dee08,0x4a8)=0;
     if (sub_09a0b70(&g_151c030)) {
-        I32 mode=0;
-        sub_037c130(0x110,&mode,4);
+        sendModeSlot(0);
     }
 }
 
@@ -420,8 +441,7 @@ void sub_03be190(U32 game,U32 choice)
     at<I32>(g_151f734,0xc0)=index==-1?0:index;
     at<I32>(g_15dee08,0x4a8)=2;
     if (sub_09a0b70(&g_151c030)) {
-        I32 mode=2;
-        sub_037c130(0x110,&mode,4);
+        sendModeSlot(2);
     }
 }
 
@@ -711,18 +731,27 @@ void sub_03c0c40()
         sub_030fcc0(g_158d680,false);
         return;
     }
-    U32 index,size=8;
-    I32 tag;
+    // Frame order index, id, tag, size [V 0x3c0c80..0x3c0ca3]; size is set just before its call.
+    // Q14: the two deadline slots are declared here (resetDeadlineSlot() written out): the original
+    // keeps a separate 8-byte slot for each [V 0x3c0d44, 0x3c0dc4].
+    U32 index;
     U64 id;
-    if (!sub_0996470(0x103,&index,false) && !sub_0996500(index,&tag,&id,&size) && id==at<U64>(g_15dee08,0x160)) {
-        g_151dc30.sub_099f420();
-        sub_030fcc0(g_158d680,false);
-        lobbyPage(0xb808d03c);
+    I32 tag;
+    U32 size;
+    Unk_LobbySlot deadline1,deadline2;
+    if (!sub_0996470(0x103,&index,false)) {
+        size=8;
+        if (!sub_0996500(index,&tag,&id,&size) && id==at<U64>(g_15dee08,0x160)) {
+            g_151dc30.sub_099f420();
+            sub_030fcc0(g_158d680,false);
+            lobbyPage(0xb808d03c);
+        }
     }
     if (sub_03afcf0(15) || (sub_03f4a70(g_15d5d40) && at<U8>(sub_03f4a70(g_15d5d40),0x504))) {
         g_151dc30.sub_099f420();
         sub_037adf0(&g_151c030);
-        resetDeadline();
+        deadline1.value=I32(0xc0000000);
+        sub_0418580(g_15dee08,&deadline1.value);
         lobbyPage();
         sub_0309890(g_158d680,0xb731b7e4,0xc6467f2d,0,0,0,0);
     }
@@ -730,7 +759,8 @@ void sub_03c0c40()
         g_15c2e40=0;
         g_151dc30.sub_099f420();
         lobbyPage(0xb808d03c);
-        resetDeadline();
+        deadline2.value=I32(0xc0000000);
+        sub_0418580(g_15dee08,&deadline2.value);
     }
     if (Unk_MatchSession1af4()) {
         Unk_MatchSession1af4()=0;

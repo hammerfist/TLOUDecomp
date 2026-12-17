@@ -848,13 +848,16 @@ void sub_0903d50(RigidBody* body)
     sub_090a7b0(body);
     if (!Entity(body))
         return;
-    RigidBody* lists[2][256];
+    RigidBody* listA[256];
+    RigidBody* listB[256];
     uint32_t count = 0;
-    GetRefTouched(body, lists[0], &count);
+    GetRefTouched(body, listA, &count);
     for (uint32_t pass = 0; count; ++pass) {
+        RigidBody** src = (pass & 1) == 0 ? listA : listB;
+        RigidBody** dst = (pass & 1) == 0 ? listB : listA;
         uint32_t next = 0;
         for (uint32_t i = 0; i < count; ++i)
-            GetRefTouched(lists[pass & 1][i], lists[(pass + 1) & 1], &next);
+            GetRefTouched(src[i], dst, &next);
         count = next;
     }
 }

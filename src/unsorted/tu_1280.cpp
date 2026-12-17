@@ -331,9 +331,11 @@ bool sub_0aecb80(Unk_SurferProbe* pThis, const char* material, const char* param
 // Ray-cast result: records the hit material's names and a description; a new name resets m_258.
 void sub_0aecc50(Unk_SurferProbe* pThis, const Unk_SurferCastResult* pResult)
 {
-    char name[0xc0];
-    char name2[0xc0];
-    char desc[0xc0];
+    // The buffers are 0x100 bytes apart in the frame [V 0xaecc6f..0xaecc7d], but only 0xc0 bytes
+    // of each are used (size 0xc0, terminator at +0xbf) [V 0xaeccbc, 0xaecce1, 0xaecd71].
+    char name[0x100];
+    char name2[0x100];
+    char desc[0x100];
     pThis->m_valid = false;
     name[0] = 0;
     name2[0] = 0;
@@ -343,10 +345,10 @@ void sub_0aecc50(Unk_SurferProbe* pThis, const Unk_SurferCastResult* pResult)
         const Unk_NgenMaterial* pMat = *(const Unk_NgenMaterial* const*)(pResult->m_pSubMesh + 0x38);
         if (pMat != NULL) {
             pThis->m_valid = true;
-            snprintf(name, sizeof(name), "%s", (const char*)sub_0b6bdd0(pMat));
-            name[sizeof(name) - 1] = 0;
-            snprintf(name2, sizeof(name2), "%s", (const char*)sub_0b6be80(pMat));
-            name2[sizeof(name2) - 1] = 0;
+            snprintf(name, 0xc0, "%s", (const char*)sub_0b6bdd0(pMat));
+            name[0xc0 - 1] = 0;
+            snprintf(name2, 0xc0, "%s", (const char*)sub_0b6be80(pMat));
+            name2[0xc0 - 1] = 0;
             if (pResult->m_pMesh != NULL) {
                 const char* owner;
                 if (pResult->m_pLevel != NULL) {
@@ -362,8 +364,8 @@ void sub_0aecc50(Unk_SurferProbe* pThis, const Unk_SurferCastResult* pResult)
                 const char* meshName = (const char*)sub_0b75b80(pResult->m_pMesh);
                 const char* kind = pResult->m_pLevel != NULL ? "level"
                                  : pResult->m_pActor != NULL ? "actor" : "";
-                snprintf(desc, sizeof(desc), "%s %s<%s>", meshName, kind, owner);
-                desc[sizeof(desc) - 1] = 0;
+                snprintf(desc, 0xc0, "%s %s<%s>", meshName, kind, owner);
+                desc[0xc0 - 1] = 0;
                 strncpy(pThis->m_desc, desc, 0xc0);
                 pThis->m_desc[0xbf] = 0;
             }

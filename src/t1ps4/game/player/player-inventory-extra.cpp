@@ -44,7 +44,7 @@ void Unk_InventoryCloseAction::vf_18(void* owner)
     auto* layer = sub_09fa100(sub_07dcc00(player), 0xc5483e85);
     if (layer) sub_09c6e90((AnimLayer*)layer, 1, .2f);
     U32 screen = invAt<U32>(owner, 0x27d4);
-    invAt<U32>(invAt<void*>(g_15ff120 + screen * 0x5f0, 0x568), 0x1180) = 0;
+    invAt<U32>(invAt<void*>(g_15ff120 + size_t(screen) * 0x5f0, 0x568), 0x1180) = 0;
 }
 
 // @func 0x004664a0

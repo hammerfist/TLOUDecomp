@@ -3744,9 +3744,9 @@ Unk_ScriptValue sub_014ec00(int argc, Unk_ScriptValue* argv, const void* self)
         auto& flags=field<U8>(p,0x38);
         bool active=args.sub_08119d0(flags&4,g_1520714);
         auto point=(Unk_Vec4*)args.sub_0811b90(g_1520710,g_1520714);
-        flags=(flags&~2u)|((point!=nullptr)<<1);
+        flags=((point!=nullptr)<<1)|(flags&~2u);
         if (point) field<Unk_Vec4>(p,0x20)=*point;
-        flags=(flags&~4u)|(U8(active)<<2);
+        flags=(U8(active)<<2)|(flags&~4u);
     }
     return Unk_SVPtr(p);
 }

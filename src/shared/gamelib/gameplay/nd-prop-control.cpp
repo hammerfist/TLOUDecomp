@@ -176,7 +176,8 @@ public:
     I32       sub_07aae60(I32 serial) const;
 
     Unk_PropEntry* Begin() const { return m_pData; }
-    Unk_PropEntry* End() const   { return m_pData + m_size; }
+    // Q14: the size is loaded before the data pointer wherever End() is re-read (0x7a8eb0).
+    Unk_PropEntry* End() const   { return m_size + m_pData; }
     bool IsFull() const          { return m_size == m_allocSize; }     // 'm_storedProps.IsFull()' [N]
     void PushBack(const Unk_PropEntry& e)                              // list-array.h line 0xc4 [N]
     {
@@ -544,8 +545,7 @@ void Unk_PropControl::sub_07a8840()
                 continue;
             }
             p->m_flags = (p->m_flags & ~0x40000u) | (ownerBit << 18);
-            e->m_hProp.m_pRec = p->m_pHandle;
-            e->m_hProp.m_id = p->field_8c;
+            e->m_hProp = Unk_HandleOf(p);
         }
         e = next;
     }
@@ -643,8 +643,7 @@ void Unk_PropControl::sub_07a8d80(StringId32 nameId)
             {
                 if (Process* p = SpawnPropFromDefinition(e->m_pDef))
                 {
-                    e->m_hProp.m_pRec = p->m_pHandle;
-                    e->m_hProp.m_id = p->field_8c;
+                    e->m_hProp = Unk_HandleOf(p);
                 }
             }
             return;
@@ -659,8 +658,7 @@ void Unk_PropControl::sub_07a8e50(Unk_PropEntry* e)
     {
         if (Process* p = SpawnPropFromDefinition(e->m_pDef))
         {
-            e->m_hProp.m_pRec = p->m_pHandle;
-            e->m_hProp.m_id = p->field_8c;
+            e->m_hProp = Unk_HandleOf(p);
         }
     }
 }
@@ -1106,7 +1104,7 @@ I32 Unk_PropControl::sub_07aae40(I32 index) const
 I32 Unk_PropControl::sub_07aae60(I32 serial) const
 {
     I32 i = 0;
-    for (Unk_PropEntry* e = Begin(); e != End(); ++e, ++i)
+    for (Unk_PropEntry* e = Begin(); e != End(); ++i, ++e)
     {
         if (e->m_serial == serial)
             return i;

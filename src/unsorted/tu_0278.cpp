@@ -272,8 +272,9 @@ void CombatSkill::OnEnter(Unk_Npc* n)
     stopped=false;
     start=ticks(n);
     auto pack=slot<void*>(n,0x850);
-    bool stay=(pack && at<U32>(pack,8)==0xac710204) || at<I32>(e,0x48)==4;
-    transition(this,stay?g_1587968:g_1587980);
+    if (pack && at<U32>(pack,8)==0xac710204) transition(this,g_1587968);
+    else if (at<I32>(e,0x48)==4) transition(this,g_1587968);
+    else transition(this,g_1587980);
     if (sub_08682a0((Unk_NavCharacter*)n)!=1) {
         sub_0869fc0(chr(n),-1.f);
         sub_086a1d0(chr(n),1,-1);

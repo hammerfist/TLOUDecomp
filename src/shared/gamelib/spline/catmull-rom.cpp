@@ -66,12 +66,12 @@ void sub_07835b0(Curve769* p,const Data769* data) {InitCommon(p,data,nullptr);}
 void sub_07841a0(Curve769* p)
 {
     auto* data=p->m_pData;
-    bool inactive=!data;
+    bool inactive=true;
     if (data) {
         auto* e=sub_07a3700(0xf57d425d,data->m_numTags,data->m_tags);
         inactive=e&&at769<U32>(e,8)==1;
     }
-    p->m_flags=(p->m_flags&~4)|(inactive?4:0);
+    p->m_flags=(inactive<<2)|(p->m_flags&~4);
 }
 
 // @func 0x007841f0

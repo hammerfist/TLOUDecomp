@@ -453,6 +453,8 @@ struct Unk_InvTotalCtx
     int32_t*    m_pTotal;   // +0x00
     const U32*  m_pId;      // +0x08
     const void* m_pOwner;   // +0x10 object with a virtual at +0x428
+    const void* m_18;       // +0x18 UNRESOLVED: never written here; the context takes 0x20 bytes
+                            // of the frame [V 0x89f9c]
 };
 // File-local views: the weapon-list entry (pointer to a definition with the item id at +0x70) and
 // the record returned by the owner's virtual +0x428 [V 0x89fd4, 0x89ff2, 0x89ff8].
@@ -489,11 +491,14 @@ static bool sub_0089fc0(U32 id, void* pEntry, void* pCtx)
 // @func 0x0089f40
 U32 sub_0089f40(const void* pInv, StringId32 itemId, const void* pOwnerInv)
 {
-    int32_t total = sub_0089540((const Unk_InvStore*)pInv, itemId);
+    // UNRESOLVED: the type of the second word; the id is copied to an 8-byte slot [V 0x89f4d].
+    struct { StringId32 value; U32 unk; } id;
+    id.value = itemId;
+    int32_t total = sub_0089540((const Unk_InvStore*)pInv, id.value);
     if (pOwnerInv) {
         Unk_InvTotalCtx ctx;
         ctx.m_pTotal = &total;
-        ctx.m_pId = &itemId;
+        ctx.m_pId = &id.value;
         ctx.m_pOwner = pOwnerInv;
         sub_06bf030(sub_0089fc0, &ctx);
     }

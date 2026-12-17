@@ -9,9 +9,9 @@ static const char file115[]="c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/gam
 void sub_00ecc70(Character* n)
 {
     if(auto info=slot<void*>(n,0x138)){
-        U32 value=0;
+        StringId32 def=0;
         auto found=sub_079ea80(at<Unk_EntityDbTable*>(info,0x68),0xcb46d523);
-        if(found)value=sub_079eba0(found,&value);
+        U32 value=found?sub_079eba0(found,&def):0;
         if(auto obj=at<void*>(n,0x410))slot<void>(obj,0x98,value);
     }
 }
@@ -51,7 +51,10 @@ Character* sub_00ed3e0(Process* proc)
     if(!proc)return nullptr;
     auto id=at<U32>(g_1575760,0x14);
     auto bits=at<void*>(proc,0x38);
-    return at<U64>(bits,0x20+8*(id>>6))&(1ull<<(id&63))?(Character*)proc:nullptr;
+    // The word offset is formed in 64 bits ((id>>3)&~7, 0xed3f6), not as a 32-bit offset.
+    // Q14: mask written first; fixes the bt operand registers (0xf8e0e).
+    auto word=*(U64*)((U8*)bits+0x20+8*(U64(id)>>6));
+    return (1ull<<(id&63))&word?(Character*)proc:nullptr;
 }
 
 // @func 0x000ed420
@@ -480,9 +483,8 @@ void sub_00fac00(void*,U32* out)
 // @func 0x000fac20
 SsAnimate* sub_00fac20(void* p,I32 index)
 {
-    auto n=at<Character*>(p,8);
-    RECON_ASSERT(n,"m_pSNpc",file115,"GetController",0x128);
-    return index?nullptr:at<SsAnimate*>(n,0x6e8);
+    RECON_ASSERT(at<Character*>(p,8),"m_pSNpc",file115,"GetController",0x128);
+    return index?nullptr:at<SsAnimate*>(at<Character*>(p,8),0x6e8);
 }
 
 // @func 0x000fac80

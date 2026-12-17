@@ -47,8 +47,15 @@ bool sub_01a30c0(void* p,Character* n)
 {
     sub_01a3030(p);
     at<U32>(p,0x840)=0;
-    at<Unk_ProcessHandleRec*>(p,0x808)=n?at<Unk_ProcessHandleRec*>(n,0x78):nullptr;
-    at<U32>(p,0x810)=n?at<U32>(n,0x8c):0;
+    // Q14: both handle words are chosen first and stored once [V 0x1a314a: xor eax; mov ecx, 0].
+    U32 handleId=0;
+    Unk_ProcessHandleRec* rec=nullptr;
+    if(n){
+        rec=at<Unk_ProcessHandleRec*>(n,0x78);
+        handleId=at<U32>(n,0x8c);
+    }
+    at<Unk_ProcessHandleRec*>(p,0x808)=rec;
+    at<U32>(p,0x810)=handleId;
     at<void*>(p,0x838)=nullptr;
     RECON_ASSERT(at<void*>(n,0xec8),"m_pSpawnInfo",".\\game/ai/agent/npc.h","GetSpawnInfo",0x300);
     U32 id=at<U32>(at<void*>(n,0xec8),0x20);

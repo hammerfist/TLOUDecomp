@@ -169,7 +169,7 @@ void sub_0948e20(Unk_966Cache* cache, const Unk_HkShape* shape)
     sub_0fa54a0(shape, cache->geometry, 0, 0);
     cache->triangles = cache->geometry->triangles.count;
     cache->count = cache->triangles * 3;
-    const Unk_AllocContext ctx = {8};
+    Unk_AllocContext ctx = {8};
     cache->indices = (uint32_t*)sub_0c811e0(size_t(cache->count) * 4, &ctx);
     cache->vertices = (Unk_966Vertex*)sub_0c811e0(size_t(cache->count) * 16, &ctx);
     cache->normals = (__m128*)sub_0c811e0(size_t(cache->triangles) * 16, &ctx);
@@ -279,7 +279,7 @@ bool sub_0948f40(Unk_966Cache* cache, const Unk_HkShape* shape,
 // @func 0x00949730
 Unk_966Cache* sub_0949730()
 {
-    const Unk_AllocContext ctx = {8};
+    Unk_AllocContext ctx = {8};
     auto* cache = (Unk_966Cache*)sub_0c81190(0x70, &ctx);
     sub_0948c80(cache);
     return cache;
@@ -289,7 +289,7 @@ Unk_966Cache* sub_0949730()
 void sub_0949760(Unk_966Cache* cache)
 {
     sub_0c7cfe0("", 0, "");
-    const Unk_AllocContext ctx = {8};
+    Unk_AllocContext ctx = {8};
     sub_0c7e290(&ctx);
     if (cache) {
         sub_0948c90(cache);
@@ -405,7 +405,7 @@ static inline Unk_HkTransform GameTransform(__m128 q, __m128 position)
 
 static inline Unk_Allocator_14f44d8* DebugAllocator()
 {
-    const Unk_AllocContext ctx = {0x17};
+    Unk_AllocContext ctx = {0x17};
     return (Unk_Allocator_14f44d8*)sub_0c7d170(&ctx);
 }
 

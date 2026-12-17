@@ -80,40 +80,36 @@ int SystemConfig(int aArgc, char **aArgv)
     g_1b76710[0] = 0;
     g_16018a0[0] = 0;
 
-    if (aArgc > 1) {
-        int i = 1;
-        do {
-            const char *arg = aArgv[i];
-            if (strcasecmp(arg, "realuser") == 0) {
-                ++i;
-                if (i >= aArgc) {
-                    sub_0c84610(6);
-                    sub_0c84a70("No real user specified\n");
-                    exit(1);
-                }
-                const char *value = aArgv[i];
-                if (!(strlen(value) < 0x20)) {   // kMaxRealUserNameLength == 0x20 (constant in the compare)
-                    RECON_ASSERT_FAIL("strlen(aArgv[i]) < kMaxRealUserNameLength", kThisFile,
-                                      "SystemConfig", "", 0x189);
-                    value = aArgv[i];            // reloaded after the trap
-                }
-                strcpy(g_1b76710, value);
-            } else if (strcasecmp(arg, "redisuser") == 0) {
-                ++i;
-                if (i >= aArgc) {
-                    sub_0c84610(6);
-                    sub_0c84a70("No redis user specified\n");
-                    exit(1);
-                }
-                const char *value = aArgv[i];
-                if (!(strlen(value) < 0x40)) {
-                    RECON_ASSERT_FAIL("strlen(aArgv[i]) < 64", kThisFile, "SystemConfig", "", 0x195);
-                    value = aArgv[i];            // reloaded after the trap
-                }
-                strcpy(g_16018a0, value);
-            }
+    for (int i = 1; i < aArgc; ++i) {
+        const char *arg = aArgv[i];
+        if (strcasecmp(arg, "realuser") == 0) {
             ++i;
-        } while (i < aArgc);
+            if (i >= aArgc) {
+                sub_0c84610(6);
+                sub_0c84a70("No real user specified\n");
+                exit(1);
+            }
+            const char *value = aArgv[i];
+            if (!(strlen(value) < 0x20)) {   // kMaxRealUserNameLength == 0x20 (constant in the compare)
+                RECON_ASSERT_FAIL("strlen(aArgv[i]) < kMaxRealUserNameLength", kThisFile,
+                                  "SystemConfig", "", 0x189);
+                value = aArgv[i];            // reloaded after the trap
+            }
+            strcpy(g_1b76710, value);
+        } else if (strcasecmp(arg, "redisuser") == 0) {
+            ++i;
+            if (i >= aArgc) {
+                sub_0c84610(6);
+                sub_0c84a70("No redis user specified\n");
+                exit(1);
+            }
+            const char *value = aArgv[i];
+            if (!(strlen(value) < 0x40)) {
+                RECON_ASSERT_FAIL("strlen(aArgv[i]) < 64", kThisFile, "SystemConfig", "", 0x195);
+                value = aArgv[i];            // reloaded after the trap
+            }
+            strcpy(g_16018a0, value);
+        }
     }
     return 0;
 }

@@ -592,8 +592,9 @@ void Unk_LocoBase::OnEnter() {  }
 // @func 0x00183de0
 void Unk_LocoBase::vf_50()
 {
-    change(&g_157dd08);
-    machine(owner).sub_0c02960();
+    auto& m=machine(owner);
+    m.SetupNextState(&g_157dd08,nullptr,0);
+    m.sub_0c02960();
 }
 
 // @func 0x00183e10
@@ -601,9 +602,11 @@ bool Unk_LocoStopped::vf_60()
 {
     auto ch=owner->GetCharacter();
     auto inst=sub_09fbd30((Unk_AnimStateLayer*)sub_09fade0(anim(ch)));
-    bool mask=inst && (at<U8>((void*)inst,0xfc)&0x20);
-    U64 filter[]={0,0x20};
-    return !slot<bool>(ch,0x9b8,filter,1) && mask;
+    bool noMask=!inst || !(at<U8>((void*)inst,0xfc)&0x20);
+    U64 filter[2];
+    filter[0]=0;
+    filter[1]=0x20;
+    return !(slot<bool>(ch,0x9b8,filter,1) || noMask);
 }
 
 // @func 0x00183e90
@@ -626,9 +629,10 @@ bool Unk_LocoStartingLocomotion::vf_70() { return at<U32>(owner,0xe0)==1; }
 // @func 0x00184c80
 void Unk_LocoCustomStartAnim::vf_38()
 {
-    auto ac=anim(owner->GetCharacter());
+    auto o=owner;
+    auto ac=anim(o->GetCharacter());
     custom.Update(ac);
-    if (custom.m_1c!=1 && custom.sub_09c94e0(ac)) change(&g_157dd80);
+    if (custom.m_1c!=1 && custom.sub_09c94e0(ac)) machine(o).SetupNextState(&g_157dd80,nullptr,0);
 }
 
 // @func 0x00185150
@@ -640,11 +644,13 @@ void Unk_LocoLocomotingBlind::vf_30() { sub_017a5a0(owner); }
 // @func 0x00185540
 void Unk_LocoPreparingToStop::vf_40()
 {
-    auto ch=owner->GetCharacter();
-    action.Request(anim(ch),0xb7ad9b2,0,&at<BoundFrame>(ch,0xd0),-1);
+    auto o=owner;
+    auto ch=o->GetCharacter();
+    auto ac=anim(ch);
+    action.Request(ac,0xb7ad9b2,0,&at<BoundFrame>(ch,0xd0),-1);
     action.sub_09c9120();
-    at<bool>(owner,0x7c)=true;
-    change(&g_157dd80);
+    at<bool>(o,0x7c)=true;
+    machine(o).SetupNextState(&g_157dd80,nullptr,0);
 }
 
 // @func 0x001855c0
@@ -666,8 +672,9 @@ void Unk_LocoStoppingLocomotion::vf_40() { change(&g_157dd20); }
 // @func 0x00185fd0
 void Unk_LocoStoppingLocomotion::vf_30()
 {
-    if (at<bool>(owner,0x88)) sub_017a5a0(owner);
-    auto ch=owner->GetCharacter();
+    auto o=owner;
+    if (at<bool>(o,0x88)) sub_017a5a0(o);
+    auto ch=o->GetCharacter();
     auto& value=at<float>(sub_09f9630(anim(ch)),0xf8);
     value=sub_0107390(ch,value,1,.5f);
 }
@@ -675,9 +682,11 @@ void Unk_LocoStoppingLocomotion::vf_30()
 // @func 0x00187470
 void Unk_LocoChangingDemeanor::OnEnter()
 {
-    auto ac=anim(owner->GetCharacter());
-    simple.Request(ac,*stateArg<U32>(owner),1,nullptr,-1);
-    at<bool>(owner,0xa1)=true;
+    auto o=owner;
+    auto ac=anim(o->GetCharacter());
+    auto id=*stateArg<U32>(o);
+    simple.Request(ac,id,1,nullptr,-1);
+    at<bool>(o,0xa1)=true;
 }
 
 // @func 0x00187540
@@ -714,9 +723,11 @@ void Unk_LocoChangingDemeanor::vf_88() { simple.Reset(); }
 // @func 0x00189340
 void Unk_LocoMoveToMove::vf_40()
 {
-    auto ch=owner->GetCharacter();
-    action.Request(anim(ch),0xddd0db46,0,&at<BoundFrame>(ch,0xd0),-1);
-    change(&g_157dd80);
+    auto o=owner;
+    auto ch=o->GetCharacter();
+    auto ac=anim(ch);
+    action.Request(ac,0xddd0db46,0,&at<BoundFrame>(ch,0xd0),-1);
+    machine(o).SetupNextState(&g_157dd80,nullptr,0);
 }
 
 // @func 0x001893b0
@@ -725,8 +736,10 @@ bool Unk_LocoMoveToMove::vf_68(void* path,void* request,bool flag,const Unk_Vec4
 // @func 0x001895c0
 void Unk_LocoMoveToMove::vf_38()
 {
-    action.Update(anim(owner->GetCharacter()));
-    if (action.m_1c!=1) change(&g_157dd80);
+    auto o=owner;
+    auto ac=anim(o->GetCharacter());
+    action.Update(ac);
+    if (action.m_1c!=1) machine(o).SetupNextState(&g_157dd80,nullptr,0);
 }
 
 // @func 0x001896c0
@@ -738,10 +751,11 @@ void Unk_LocoInterrupted::vf_48() { sub_01896d0(this); }
 // @func 0x00189ba0
 void Unk_LocoInterrupted::vf_30()
 {
-    owner->GetCharacter();
-    if (!sub_017a2c0(owner)) {
-        auto mode=slot<U32>(owner,0x238,true);
-        slot<void>(owner,0x240,mode);
+    auto o=owner;
+    o->GetCharacter();
+    if (!sub_017a2c0(o)) {
+        auto mode=slot<U32>(o,0x238,true);
+        slot<void>(o,0x240,mode);
     }
 }
 
@@ -763,11 +777,12 @@ bool Unk_LocoHandoff::vf_80(Unk_AnimStateInstance* inst)
 // @func 0x0018a1c0
 bool Unk_LocoHandoff::vf_88(Unk_AnimStateInstance* inst)
 {
-    auto args=stateArg<Unk_NavCharAnimNotify>(owner);
+    auto o=owner;
+    auto args=stateArg<Unk_NavCharAnimNotify>(o);
     if (inst && inst->sub_09e2e50()>=args->field_08) return true;
-    auto prod=at<__m128>(owner,0x1e0)*at<__m128>(owner,0x1510);
-    auto d=_mm_cvtss_f32(prod+UnkV_Splat2(prod));
-    return acosf(d>1?1:d< -1?-1:d)*57.29578f>15;
+    auto prod=at<__m128>(o,0x1e0)*at<__m128>(o,0x1510);
+    auto d=_mm_cvtss_f32(UnkV_Splat0(prod)+UnkV_Splat2(prod));
+    return acosf(d<=1?(d>-1?d:-1):1)*57.29578f>15;
 }
 
 // @func 0x0018a310
@@ -914,7 +929,8 @@ bool Unk_LocoRefreshingDistInfo::vf_60() { return false; }
 // @func 0x0018ab80
 float Unk_LocoChangingWeaponUpDown::vf_58()
 {
-    auto inst=simple.GetTransitionDestInstance((const void*)anim(owner->GetCharacter()));
+    auto ac=anim(owner->GetCharacter());
+    auto inst=simple.GetTransitionDestInstance((const void*)ac);
     return inst?at<float>((void*)inst,0x148):1;
 }
 #include <float.h>
@@ -1376,7 +1392,7 @@ void Unk_LocomotionCtrl::vf_d8(const Unk_Vec4& point)
     if (status!=2) return;
     auto points=&at<Unk_PathWaypoints>(this,0x2a0);
     auto count=locoPointCount(points);
-    if (count>=2 && count<=64) points->sub_0897210(point);
+    if (count>=2 && count<=64u) points->sub_0897210(point);
 }
 
 // @func 0x00176100
@@ -1800,7 +1816,11 @@ bool sub_0189ae0(Unk_LocoBase* s)
 {
     auto layer=(Unk_AnimStateLayer*)sub_09fade0(anim(s->owner->GetCharacter()));
     auto id=sub_09cd890(layer);
-    return id==0x85510166 || id==0xa2a8fae2 || id==0xdd679d05 || id==0xc07520cf;
+    bool r=false;
+    switch (id) {
+    case 0x85510166: case 0xa2a8fae2: case 0xdd679d05: case 0xc07520cf: r=true; break;
+    }
+    return r;
 }
 
 // @func 0x00189b40
@@ -1808,7 +1828,11 @@ bool sub_0189b40(Unk_LocoBase* s)
 {
     auto layer=(Unk_AnimStateLayer*)sub_09fade0(anim(s->owner->GetCharacter()));
     auto id=sub_09cd890(layer);
-    return id==0xcc4fba57 || id==0x5d2424dc || id==0x1f824c34 || id==0x8b3c0a12 || id==0xb2e7b0b5;
+    bool r=false;
+    switch (id) {
+    case 0xcc4fba57: case 0x5d2424dc: case 0x1f824c34: case 0x8b3c0a12: case 0xb2e7b0b5: r=true; break;
+    }
+    return r;
 }
 
 // @func 0x0018a3e0
@@ -2145,10 +2169,11 @@ void sub_01896d0(Unk_LocoBase* s)
     else if (sub_0189ae0(s)) {
         at<bool>(c,0x7c)=true;
         auto count=locoPointCount((U8*)c+0x2a0);
-        s->change(count>=2 && count<=64?&g_157dd80:&g_157dc60);
+        if (count>=2 && count<=64u) machine(c).SetupNextState(&g_157dd80,nullptr,0);
+        else machine(c).SetupNextState(&g_157dc60,nullptr,0);
     } else {
         sub_0189b40(s);
-        s->change(&g_157dd20);
+        machine(c).SetupNextState(&g_157dd20,nullptr,0);
     }
 }
 
@@ -2156,9 +2181,10 @@ void sub_01896d0(Unk_LocoBase* s)
 void Unk_LocoHandoff::OnEnter()
 {
     auto ch=(NdGameObject*)owner->GetCharacter();
-    auto args=stateArg<Unk_NavCharAnimNotify>(owner);
+    auto o=owner;
+    auto args=stateArg<Unk_NavCharAnimNotify>(o);
     RECON_ASSERT(sub_0874cd0(args,ch),"handoffDesc.IsValid(pNavChar)",LOCO_FILE,"OnEnter",0x2369);
-    if (!sub_0874cd0(args,ch)) change(&g_157dd20);
+    if (!sub_0874cd0(args,ch)) machine(o).SetupNextState(&g_157dd20,nullptr,0);
 }
 
 // @func 0x00189d60
@@ -2432,11 +2458,16 @@ void sub_01781a0(Locomotion* c,const Unk_LocoMode* mode)
 // @func 0x0017a4a0
 bool sub_017a4a0(Locomotion* c)
 {
-    if (!sub_0171ad0(c) || c->current()==&g_157dc30) return true;
-    auto mt=at<I32>(c,0x80);
-    if (mt!=at<I32>(c,0x8c)) return false;
-    if (mt>2) return true;
-    return at<I32>(c,0x90)<=2 && at<bool>(c,0x89)==(at<I32>(c,0xa4)==2);
+    bool r=true;
+    if (sub_0171ad0(c) && c->current()!=&g_157dc30) {
+        auto mt=at<I32>(c,0x80);
+        if (mt!=at<I32>(c,0x8c)) r=false;
+        else if (mt<=2) {
+            bool moving=at<I32>(c,0xa4)==2;   // Q14: plain load hoisted; fixes the compare's register order
+            if (at<I32>(c,0x90)>2 || at<bool>(c,0x89)!=moving) r=false;
+        }
+    }
+    return r;
 }
 
 // @func 0x0017ce60

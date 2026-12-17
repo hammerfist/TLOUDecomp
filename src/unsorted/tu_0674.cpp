@@ -54,8 +54,8 @@ I32 ProcessWeaponBow::vf_60(Unk_ProcessSpawnInfo* info)
 // @func 0x006a0630
 void ProcessWeaponBow::vf_78(Unk_Event* event)
 {
-    if (event->m_message==0x3e1b51c0) field_9c0=0;
-    else if (event->m_message==0xb101e4f1) field_9c0=1;
+    if (event->m_message==0xb101e4f1) field_9c0=1;
+    else if (event->m_message==0x3e1b51c0) field_9c0=0;
     ProcessWeapon::vf_78(event);
 }
 // @func 0x006a13b0

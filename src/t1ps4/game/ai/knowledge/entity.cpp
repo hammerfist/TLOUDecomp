@@ -88,7 +88,7 @@ static inline Unk_AiFrame Unk_FrameNever()
 // Latest of two stamps; ties keep the first operand. [V cmovg / cmovge order]
 static inline I32 Unk_FrameMax(I32 a, I32 b)
 {
-    return b <= a ? a : b;
+    return a < b ? b : a;   // Q14: this spelling gives the original cmov operand order (0x20d564)
 }
 
 // Noise slots: eight at +0xc0 (0x10 bytes each). [V 0x20ba50, 0x20bc70, 0x20a960]

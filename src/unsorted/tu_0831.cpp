@@ -135,7 +135,8 @@ void sub_07fe750(Unk_RegionNode* pNode, Unk_07fde00* p, Unk_Region* pRegion, NdG
     const uint32_t* pId = pOwner ? &pOwner->field_a8 : &p->m_id;
     sub_0806f50(pNode->m_pRegion, 0x1157c38c, *pId, 0);
     sub_0a780a0(&g_1769bb0, true);
-    sub_07fed80(0x26919b57, pNode->m_pRegion, *pId);
+    uint32_t id = *pId;   // Q14: the id is loaded before the region [V 0x7fe7fa]
+    sub_07fed80(0x26919b57, pNode->m_pRegion, id);
     sub_0a780a0(&g_1769bb0, false);
     RegionEntered(pRegion);
 }

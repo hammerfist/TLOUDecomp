@@ -3138,9 +3138,7 @@ void sub_07ea930(NdGameObject* pObj, float a, float b)
 NdGameObject* sub_07eaa10(StringId32 id)
 {
     Process* p = sub_0a7a3d0(&g_1769bb0, id);
-    if (p && Unk_TypeRecordIsA(p->field_38, g_1646278))
-        return (NdGameObject*)p;
-    return NULL;
+    return sub_07dbfd0(p);   // inlined [V]
 }
 
 // @func 0x007eaa60
@@ -3154,9 +3152,7 @@ Process* sub_07eaa60(StringId32 id)
 NdGameObject* sub_07eaa70(const char* name)
 {
     Process* p = sub_0a7a3d0(&g_1769bb0, StringToStringId(name, true));
-    if (p && Unk_TypeRecordIsA(p->field_38, g_1646278))
-        return (NdGameObject*)p;
-    return NULL;
+    return sub_07dbfd0(p);   // inlined [V]
 }
 
 // Ambient-occluder lists of an object (three kinds); the enabled flags are named by the

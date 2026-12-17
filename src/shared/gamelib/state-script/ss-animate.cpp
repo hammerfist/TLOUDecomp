@@ -34,6 +34,7 @@
 #include "unk/state-script.h"
 #include "unk/anim-layer.h"     // GetLocator (attach-system.cpp)
 #include "unk/simd-vec.h"       // sub_0c6e5d0
+#include "unk/anim-gesture-layers.h"   // sub_09e2e60
 
 #define SS_ANIMATE_FILE "c:/perforce/discbot02/t1ps4final-1.11/shared/src/gamelib/state-script/ss-animate.cpp"
 
@@ -558,7 +559,7 @@ void SsAnimate::sub_075dd80(float f)
     if (pLayer) {
         void* pInst = sub_09fbd50(pLayer);
         if (pInst)
-            *(float*)((char*)pInst + 0x158) = f;
+            sub_09e2e60((Unk_AnimStateInstance*)pInst, f);
     }
 }
 

@@ -185,7 +185,8 @@ bool Unk_CoverEdgeSpline::sub_04914b0(const Unk_CoverRef& ref) const
 {
     if (m_edges.m_size == 0)
         return false;
-    for (const Unk_CoverEdge* p = m_edges.m_pData; p != m_edges.m_pData + m_edges.m_size; p++) {
+    // Q14: end written size-first; the original reloads the size before the data pointer.
+    for (const Unk_CoverEdge* p = m_edges.m_pData; p != m_edges.m_size + m_edges.m_pData; p++) {
         if (p->m_ref.m_pCover == ref.m_pCover && p->m_ref.m_handle.ToBody() == ref.m_handle.ToBody())
             return true;
     }

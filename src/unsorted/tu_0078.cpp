@@ -120,8 +120,8 @@ void sub_0072890(Difficulty* d)
     }
     if(crossed(8)) {
         d->active=true;
-        float t=read<float>(cfg,0x70);
-        d->frames[2]=t>0?now()+I32(t*sub_0c6f700()*300):never;
+        // +0x70 is read again after now() [V 0x729dc].
+        d->frames[2]=read<float>(cfg,0x70)>0?now()+I32(read<float>(cfg,0x70)*sub_0c6f700()*300):never;
         bump(0x187d8572);
         if(d->sub_00727f0()<=1) d->frames[3]=now()+900;
     }

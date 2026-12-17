@@ -788,6 +788,13 @@ void MakeDiff(Unk_PublishStats* out, const Unk_PublishStats* left, const Unk_Pub
 }
 
 // $script::post-locator-stat
+namespace {
+void locatorWs(BoundFrame* frame)
+{
+    frame->GetLocatorWs();
+}
+}
+
 // @func 0x004f80b0
 Unk_ScriptValue sub_04f80b0(int argc, Unk_ScriptValue* argv, const void* self)
 {
@@ -798,8 +805,9 @@ Unk_ScriptValue sub_04f80b0(int argc, Unk_ScriptValue* argv, const void* self)
     args.sub_0811a90(0, g_1520714);
     if (id && frame) {
         // Both calls are present although neither result is consumed.
-        frame->GetLocatorWs();
-        frame->GetLocatorWs();
+        // INFERRED: an inlined helper per call (its temporary sits above the iterator).
+        locatorWs(frame);
+        locatorWs(frame);
     }
     return Unk_SV(0);
 }

@@ -1592,7 +1592,8 @@ Unk_DMenu *sub_0a421e0()
 bool sub_0a42560(Unk_DMenuItem *pItem, I32 msg)
 {
     if (msg == 4) {
-        Level *pLevel = sub_079f680(g_1524a70.field_48, (StringId32)pItem->m_data);
+        StringId32 levelId = (StringId32)pItem->m_data;   // read before the manager [V 0xa42570]
+        Level *pLevel = sub_079f680(g_1524a70.field_48, levelId);
         if (pLevel)
             sub_0798fb0(pLevel);
     }

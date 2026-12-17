@@ -136,8 +136,10 @@ I32 SimpleExplosive::vf_60(Unk_ProcessSpawnInfo* pInfo)
     field_410 = true;
     const U32 def418 = 0x63fe3e1d;
     field_418 = Unk_InfoGetU32(pInfo, 0x476803d5, &def418);
-    const U32 def414 = 0x1324bf40;
-    field_414 = Unk_InfoGetU32(pInfo, 0x620fff49, &def414);
+    // UNRESOLVED: the type of the second word; this default sits in an 8-byte slot [V 0x4c050].
+    struct { U32 value; U32 unk; } def414;
+    def414.value = 0x1324bf40;
+    field_414 = Unk_InfoGetU32(pInfo, 0x620fff49, &def414.value);
     return 0;
 }
 

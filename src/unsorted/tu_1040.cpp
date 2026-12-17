@@ -436,8 +436,8 @@ void Unk_1524850::vf_58(bool *pOut1, bool *pOut2)
         printf("Create Request Failed %x\n", req);
         return;
     }
-    int8_t age;
     Unk_NpParentalControlInfo info;
+    int8_t age;
     int r = sceNpGetParentalControlInfo(req, &Unk_NetInfo()->m_npId, &age, &info);
     if (r < 0) {
         printf("sceNpGetParentalControlInfo Failed %x\n", r);

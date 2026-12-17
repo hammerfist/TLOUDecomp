@@ -180,7 +180,8 @@ void Unk_14c43f0::AddProbe(NdGameObject* pSelf, NdGameObject* pTarget, const Unk
                  0x404);
 
     Probe& back = m_probes[m_numProbes];
-    Unk_Vec4 targetPos = pTarget->m_boundFrame.GetLocatorWs().m_pos;
+    const Locator targetLoc = pTarget->m_boundFrame.GetLocatorWs();
+    Unk_Vec4 targetPos = targetLoc.m_pos;
     back.Init(pTarget, pSelf, &targetPos, pTargets, numTargets);
     sub_09370e0((Unk_CastJob*)back.m_job.m_job, "", 0, "", 0);
     m_numProbes++;

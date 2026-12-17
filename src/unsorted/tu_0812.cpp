@@ -198,11 +198,10 @@ void sub_07d37c0(Unk_MoveCandidate* p)
     memset(p, 0, sizeof(*p));
 }
 
-extern const Unk_Vec4 g_1120560;
 // @func 0x007d3810
 // INFERRED: constructor of the 0xe4-byte request record used with the candidates:
 // frame (second BoundFrame constructor), then defaults (+0x80 = 3, +0x88 constant
-// vector g_1120560, +0x9c = 0.25f).
+// vector (0, 0, FLT_MAX, 0) from the constant pool at 0x1120560, +0x9c = 0.25f).
 void sub_07d3810(U8* p)
 {
     sub_0a7b8e0((BoundFrame*)p);
@@ -210,7 +209,7 @@ void sub_07d3810(U8* p)
     *(Unk_Vec4*)(p + 0x70) = _mm_setzero_ps();
     *(U32*)(p + 0x80) = 3;
     *(U32*)(p + 0x84) = 0;
-    *(Unk_Vec4*)(p + 0x88) = g_1120560;
+    *(Unk_Vec4*)(p + 0x88) = _mm_setr_ps(0.0f, 0.0f, __FLT_MAX__, 0.0f);
     *(U64*)(p + 0x98) = 0x3e80000000000000ULL;
     *(Unk_Vec4*)(p + 0xa0) = _mm_setzero_ps();
     *(U32*)(p + 0xb0) = 0;

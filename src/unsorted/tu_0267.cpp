@@ -305,8 +305,9 @@ void Unk_1496a80::OnExit()
 void Unk_SkillState::LatchStartTime()
 {
     const char* path="../../shared/src\\ndlib/util/finite-state-machine.h";
-    RECON_ASSERT(m_pOwner,"pSelf",path,"LatchStartTime",0x61);
-    auto clock=at<void*>(GetNpc(),0xb0);
+    Unk_Skill* self=m_pOwner;   // read once [V 0x2414da]
+    RECON_ASSERT(self,"pSelf",path,"LatchStartTime",0x61);
+    auto clock=at<void*>(self->m_pOwner,0xb0);
     RECON_ASSERT(clock,"pClock",path,"LatchStartTime",0x63);
     field_18=at<I32>(clock,0x10);
 }

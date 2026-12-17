@@ -106,7 +106,7 @@ const Pickup* sub_0693460(const Process* p) {
     return p && Unk_TypeRecordIsA(p->field_38,&g_160f4f8) ? (const Pickup*)p : nullptr;
 }
 static inline void SendPickup(Process* from,Process* to,bool flag,BoundFrame* frame,V* vel,V* origin) {
-    Unk_BoxedValue result,a,b,c,d;
+    Unk_BoxedValue a,b,c,d,result;   // frame order a..d, then the result [V 0x69355a, 0x69355e]
     auto r=from ? from->m_pHandle : nullptr;
     auto id=from ? from->field_8c : 0;
     auto receiver=to ? to->m_pHandle : nullptr;

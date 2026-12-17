@@ -389,10 +389,9 @@ void CameraControl::vf_230()
 // INFERRED: name of field_c8 (lookup compiled to "" in this build), NULL when none.
 const char* CameraControl::sub_0743580() const
 {
-    const char* pName = NULL;
-    if (field_c8 != 0)
-        pName = "";
-    return pName;
+    if (field_c8 == 0)
+        return NULL;
+    return "";
 }
 
 // @func 0x007435a0

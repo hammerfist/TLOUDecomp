@@ -449,12 +449,11 @@ bool TraversalActionPack::sub_0892400() const
 // INFERRED: the usage timer has run out (m_usageTime seconds of 300 ticks since the last use).
 bool TraversalActionPack::sub_0892470() const
 {
-    const int32_t limit = (int32_t)(m_usageTime * 300.0f);
     const int32_t now = FrameTick();
     int32_t last = m_lastUseTick;
     if (now <= last)
         last = now;
-    return now - last >= limit;
+    return now - last >= (int32_t)(m_usageTime * 300.0f);
 }
 
 // @func 0x00892680

@@ -107,8 +107,10 @@ void TaskPlayStartMenu(float seconds)
     sub_0794cd0(g_1524a70.field_40);
     Unk_TaskNode* pSubnode = sub_0646f90();
     RECON_ASSERTF(pSubnode, "pSubnode", TASK_FILE, "TaskPlayStartMenu", 0x49, "Missing menu task node!");
-    const I32 frames = (I32)(seconds * 300.0f);
-    sub_0836bb0(pSubnode, 0, &frames);
+    // UNRESOLVED: the type of the second word; the frame count sits in an 8-byte slot [V 0x648915].
+    struct { I32 value; U32 unk; } frames;
+    frames.value = (I32)(seconds * 300.0f);
+    sub_0836bb0(pSubnode, 0, &frames.value);
 }
 
 // @func 0x00648930

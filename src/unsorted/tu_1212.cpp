@@ -112,7 +112,7 @@ void PersistentEvent::vf_10(I64 delta, uintptr_t lo, uintptr_t hi)
 void PersistentEvent::vf_130(char* buf, int size)
 {
     const I32 n = m_event.m_numParams;
-    snprintf(buf, size, "%s %d param%s", "", n, n == 1 ? "" : "s");
+    snprintf(buf, size, "%s %d param%s", "", n, n != 1 ? "s" : "");
 }
 
 // @func 0x00a75670

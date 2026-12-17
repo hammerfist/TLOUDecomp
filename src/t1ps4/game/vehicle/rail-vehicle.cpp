@@ -94,9 +94,12 @@ RailVehicle::~RailVehicle()
 // Vehicle class id: spawner property 0x3e76fedd, default 0x39bad0f3 (inlined in Init).
 StringId32 RailVehicle::sub_065a9b0(const Unk_SpawnInfo_14ed1f0* pInfo)
 {
-    StringId32 def = 0x39bad0f3;
-    const Unk_EntityDbValue* v = sub_079ea80(((const EntitySpawner*)pInfo->field_58)->m_pProps, 0x3e76fedd);
-    return v ? sub_079eba0(v, &def) : 0x39bad0f3;
+    // UNRESOLVED: the type of the second word; the default id sits in an 8-byte slot [V 0x65a9bc].
+    struct { StringId32 id; U32 unk; } def;
+    const EntitySpawner* sp = (const EntitySpawner*)pInfo->field_58;
+    def.id = 0x39bad0f3;
+    const Unk_EntityDbValue* v = sub_079ea80(sp->m_pProps, 0x3e76fedd);
+    return v ? sub_079eba0(v, &def.id) : 0x39bad0f3;
 }
 
 // @func 0x0065aa00

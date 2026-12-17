@@ -77,7 +77,14 @@ static inline const Clock *Unk_GetClock(int32_t idx)
     return reinterpret_cast<const Clock *>(reinterpret_cast<const uint8_t *>(g_1524a70.field_18) + 0x48) + idx;
 }
 static inline float Unk_ClockNow(int32_t idx)      { return (float)Unk_GetClock(idx)->m_frame / 300.0f; }
-static inline float Unk_ClockPrevNow(int32_t idx)  { return (float)Unk_GetClock(idx)->field_2c / 300.0f; }
+// INFERRED: file-local view of the same block as a Clock array at +0x48 (Unk_1524a70_18 lays the
+// clocks out as separate fields).  Q14: the auto-repeat tests (0xa47160, 0xa47960) index the array
+// through this view, which keeps the +0x48 in the load displacement [V 0xa471d6, 0xa47a5b].
+struct Unk_ClockArrayView { U8 pad_00[0x48]; Clock m_clocks[1]; };
+static inline float Unk_ClockPrevNow(int32_t idx)
+{
+    return (float)reinterpret_cast<const Unk_ClockArrayView *>(g_1524a70.field_18)->m_clocks[idx].field_2c / 300.0f;
+}
 static inline const uint8_t *Unk_Game()            { return reinterpret_cast<const uint8_t *>(g_1524a70.field_00); }
 
 // Index of a single-bit mask (bits 0..21), or -1.  Inlined in the original.

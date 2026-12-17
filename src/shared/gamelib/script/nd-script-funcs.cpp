@@ -483,6 +483,18 @@ static inline Locator Unk_TransformLocator(const Locator& parent, const Locator&
     return r;
 }
 
+// INFERRED: frame accessors kept as inlined helpers; their locator temporary sits above
+// the native's own locals in the frame [V 0x81fd80, 0x820a00].
+static inline Unk_Vec4 Unk_FramePosWs(BoundFrame* pFrame)
+{
+    return pFrame->GetLocatorWs().m_pos;
+}
+static inline Unk_Vec4 Unk_FrameAxisZWs(BoundFrame* pFrame)
+{
+    Locator loc = pFrame->GetLocatorWs();
+    return Unk_Vec4(Unk_QuatAxisZ(loc.m_rot.m));
+}
+
 // ---- callees (declared provisionally; roles [I]) ----
 // nd-game-object.cpp (TU 818)
 void  sub_0884840(Process* p);                     // refresh nav blocking (flag byte +0x13c changed) [I]
@@ -1930,14 +1942,14 @@ static Unk_ScriptValue sub_08162f0(int argc, Unk_ScriptValue* argv, const void* 
 static Unk_ScriptValue sub_0816370(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
-    I32 pad = it.sub_0811b10(g_1520710, g_1520714);
+    I64 pad = it.sub_0811b10(g_1520710, g_1520714);
     void* r;
     if (pad >= 0) {
         U8* joypads = (U8*)g_1524a70.field_18;
         Unk_AllocContext ctx;
         ctx.field_00 = 0xb;
         __m128* pOut = (__m128*)sub_0c81270(0x10, &ctx, 0x10);
-        _mm_storeu_ps((float*)pOut, _mm_loadu_ps(((Unk_Joypad*)(joypads + (I64)pad * 0x310 + 0x830))->field_70));
+        _mm_storeu_ps((float*)pOut, _mm_loadu_ps(((Unk_Joypad*)(joypads + pad * 0x310 + 0x830))->field_70));
         r = pOut;
     } else {
         r = g_1647cb0 + 0x80;
@@ -3995,10 +4007,10 @@ static Unk_ScriptValue sub_081d770(int argc, Unk_ScriptValue* argv, const void* 
     StringId32 joint = it.NextStringId(g_1520710, g_1520714);
     const char* result = NULL;
     if (pObj && sub_07dea90(pObj)) {
-        I32 idx = sub_07e00e0(pObj, joint);
+        I64 idx = sub_07e00e0(pObj, joint);
         if (idx >= 0) {
             const U8* pNames = *(const U8**)((U8*)sub_07dea90(pObj) + 0x58);
-            result = *(const char* const*)(pNames + (I64)idx * 16 + 8);
+            result = *(const char* const*)(pNames + idx * 16 + 8);
         }
     }
     return Unk_SVPtr(result);
@@ -4631,7 +4643,7 @@ static Unk_ScriptValue sub_081fd80(int argc, Unk_ScriptValue* argv, const void* 
     StringId32 region = it.sub_0811bf0(g_1520710, g_1520714);
     Unk_ScriptValue sv = Unk_SV(false);
     if (pFrame && region) {
-        Unk_Vec4 pos = pFrame->GetLocatorWs().m_pos;
+        Unk_Vec4 pos = Unk_FramePosWs(pFrame);
         sv = Unk_SV(sub_0804610(g_1647396, 0xcde4b742, &pos, region, NULL, 0.01f));
     }
     return sv;
@@ -4853,8 +4865,7 @@ static Unk_ScriptValue sub_0820a00(int argc, Unk_ScriptValue* argv, const void* 
     float force = it.NextFloat(0.0f, g_1520714);
     if (pObj && pFrame && force > 0.0f) {
         Unk_FnApplyForce fn = UNK_VCALL(pObj, 0x5b0, Unk_FnApplyForce);
-        Locator loc = pFrame->GetLocatorWs();
-        Unk_Vec4 dir(Unk_QuatAxisZ(loc.m_rot.m));
+        Unk_Vec4 dir = Unk_FrameAxisZWs(pFrame);
         fn(pObj, &dir, 0, force);
     }
     return Unk_SV(0);
@@ -7892,7 +7903,7 @@ static Unk_ScriptValue sub_0829cb0(int argc, Unk_ScriptValue* argv, const void* 
     U32 heap = it.sub_0811a90(0x4d95edb1, g_1520714);
     Unk_AllocContext ctx;
     sub_0bc2320(&ctx, heap);
-    bool ok = false;
+    U32 ok = 0;
     if (ctx.field_00 != 8) {
         Unk_AllocContext c = ctx;
         ok = sub_0bbe000(module, &c);
@@ -7909,7 +7920,7 @@ static Unk_ScriptValue sub_0829d50(int argc, Unk_ScriptValue* argv, const void* 
     U32 heap = it.sub_0811a90(0x4d95edb1, g_1520714);
     Unk_AllocContext ctx;
     sub_0bc2320(&ctx, heap);
-    bool ok = false;
+    U32 ok = 0;
     if (ctx.field_00 != 8) {
         Unk_AllocContext c = ctx;
         ok = sub_0bbdd90(module, &c);
@@ -7971,7 +7982,7 @@ static Unk_ScriptValue sub_0829f80(int argc, Unk_ScriptValue* argv, const void* 
     if (pObj) {
         bool enable = it.sub_08119d0(true, g_1520714);
         U32* pFlags = (U32*)((U8*)pObj + 0x144);
-        *pFlags = ((*pFlags & ~0x20000000u) | ((U32)enable << 29)) ^ 0x20000000u;
+        *pFlags = (((U32)enable << 29) | (*pFlags & ~0x20000000u)) ^ 0x20000000u;
     }
     return Unk_SV(0);
 }

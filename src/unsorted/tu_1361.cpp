@@ -826,7 +826,7 @@ void sub_0bada70(Unk_WindowContext* pWin, uint32_t a, uint32_t b, const char* fm
             Unk_HudListNode* pLast = g_181db90.m_list.m_prev;
             pItem->m_next = pLast->m_next;
             pItem->m_prev = pLast;
-            pLast->m_next->m_prev = pItem;
+            pItem->m_next->m_prev = pItem;
             pItem->m_prev->m_next = pItem;
         }
     }

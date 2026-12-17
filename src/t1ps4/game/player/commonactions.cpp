@@ -223,7 +223,7 @@ void Unk_14b8d10::vf_08(Character* pPlayer)
 {
     if (m_state != 0)
         return;
-    Unk_AnimStateLayer* pLayer = Unk_Layer(pPlayer, m_layerId);
+    Unk_AnimStateLayer* pLayer = sub_09fa100(sub_07dcc00(pPlayer), m_layerId);
     if (sub_09cd890(pLayer) == m_stateId && sub_09fbd50(pLayer)->sub_09e2e50() >= m_phase)
         m_state = 1;
 }
@@ -289,7 +289,7 @@ void Unk_14b8da8::vf_00(Character* pPlayer)
 // Fade the layer in first; when it was fully out, the state itself starts without a fade.
 void Unk_14b91e0::vf_00(Character* pPlayer)
 {
-    Unk_AnimStateLayer* pLayer = Unk_Layer(pPlayer, m_layerId);
+    Unk_AnimStateLayer* pLayer = sub_09fa100(sub_07dcc00(pPlayer), m_layerId);
     sub_09c6ed0(pLayer);
     UNK_AT(bool, pLayer, 0x4e8) = true;
     sub_09f5120(pLayer, 1, m_94, m_10);
@@ -302,7 +302,7 @@ void Unk_14b91e0::vf_00(Character* pPlayer)
 // @func 0x00497f20
 void Unk_14b9228::vf_00(Character* pPlayer)
 {
-    Unk_AnimStateLayer* pLayer = Unk_Layer(pPlayer, m_layerId);
+    Unk_AnimStateLayer* pLayer = sub_09fa100(sub_07dcc00(pPlayer), m_layerId);
     const uint32_t transition = sub_09cd080(pLayer, m_stateId);
     if (transition != 0) {
         sub_09ce110(pLayer, 0xff);
@@ -372,21 +372,26 @@ void PlayerUpdateRequestAliasUntilTaken::RequestDesiredState(Character* pPlayer)
 {
     if (m_taken)
         return;
-    if (sub_09cd890(Unk_Layer(pPlayer, m_layerId)) == m_desiredState) {
+    if (sub_09cd890(sub_09fa100(sub_07dcc00(pPlayer), m_layerId)) == m_desiredState) {
         m_taken = true;
         return;
     }
-    sub_09ce110(Unk_Layer(pPlayer, m_layerId), 2);
+    sub_09ce110(sub_09fa100(sub_07dcc00(pPlayer), m_layerId), 2);
     RECON_ASSERT(m_desiredState != 0, "m_desiredState != INVALID_STRING_ID", COMMONACTIONS_FILE,
                  "RequestDesiredState", 0x145);
     ScopedTempAllocator tempAllocator("", 0, "");
-    Unk_AnimStateLayer* pLayer = Unk_Layer(pPlayer, m_layerId);
+    Unk_AnimStateLayer* pLayer = sub_09fa100(sub_07dcc00(pPlayer), m_layerId);
     const uint32_t desiredState = m_desiredState;
-    const BoundFrame* pFrame = m_hasApRef ? &m_apRef : &pPlayer->m_boundFrame;
+    const BoundFrame* pFrame = &pPlayer->m_boundFrame;
+    if (m_hasApRef)
+        pFrame = &m_apRef;
     m_instanceId = RequestTransitionByFinalState(pLayer, desiredState, pFrame, vf_40());
     if (g_1156a40 == m_instanceId) {
-        pLayer = Unk_Layer(pPlayer, m_layerId);
-        m_instanceId = sub_09cd8e0(pLayer, 0x11e3b022, m_hasApRef ? &m_apRef : &pPlayer->m_boundFrame, -1.0f);
+        pLayer = sub_09fa100(sub_07dcc00(pPlayer), m_layerId);
+        pFrame = &pPlayer->m_boundFrame;
+        if (m_hasApRef)
+            pFrame = &m_apRef;
+        m_instanceId = sub_09cd8e0(pLayer, 0x11e3b022, pFrame, -1.0f);
     }
 }
 
@@ -1082,9 +1087,9 @@ void Unk_14b8f30::vf_08(Character* pPlayer)
 // @func 0x0049ae40
 void Unk_14b8ea0::RequestDesiredState(Character* pPlayer)
 {
-    sub_09ce110(Unk_Layer(pPlayer, m_layerId), 2);
+    sub_09ce110(sub_09fa100(sub_07dcc00(pPlayer), m_layerId), 2);
     RECON_ASSERT(m_transitionName != 0, "m_transitionName != INVALID_STRING_ID", COMMONACTIONS_H,
                  "RequestDesiredState", 0x17c);
-    Unk_AnimStateLayer* pLayer = Unk_Layer(pPlayer, m_layerId);
+    Unk_AnimStateLayer* pLayer = sub_09fa100(sub_07dcc00(pPlayer), m_layerId);
     sub_09cd8e0(pLayer, m_transitionName, m_hasApRef ? &m_apRef : NULL, -1.0f);
 }

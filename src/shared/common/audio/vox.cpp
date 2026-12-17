@@ -1302,10 +1302,9 @@ void sub_0021780(void)
 const void *sub_0021800(U32 id)
 {
     const void *module = LookupVoxInfo(id);
-    if (module == 0 || *(const U32 *)((const uint8_t *)module - 4) != 0xe3825e8d) {
-        return 0;
-    }
-    return module;
+    if (module != 0 && *(const U32 *)((const uint8_t *)module - 4) == 0xe3825e8d)
+        return module;
+    return 0;
 }
 
 void CacheCharacterDeathSounds(void *metadata, U32 id);
