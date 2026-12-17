@@ -118,8 +118,8 @@ static void* npcInfo(const void* n)
 static bool npcHasThreat(Character* n,I32 kind)
 {
     auto group = sub_021de90(npcAt<void*>(n,0xf40));
-    I32 count = group->sub_01ffbd0();
-    for (I32 i=0; i<count; ++i)
+    U32 count = group->sub_01ffbd0();   // je / jb: compared unsigned
+    for (U32 i=0; i<count; ++i)
         if (group->GetThreat(i)->field_48 == kind)
             return true;
     return false;

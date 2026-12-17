@@ -54,7 +54,7 @@ static inline bool Unk_TestBit(const U8* bits, U32 i) { return (bits[i >> 3] >> 
 // @func 0x007ce1e0
 const char* sub_07ce1e0(const U8* pFaction)
 {
-    return *pFaction < g_1645f10.m_count ? g_1645f10.m_entries[*pFaction].m_name : kUnknown;
+    return g_1645f10.m_count > *pFaction ? g_1645f10.m_entries[*pFaction].m_name : kUnknown;
 }
 
 // @func 0x007ce210
@@ -66,7 +66,7 @@ const char* Unk_FactionTable::sub_07ce210(U8 i) const
 // @func 0x007ce230
 StringId32 sub_07ce230(const U8* pFaction)
 {
-    return *pFaction < g_1645f10.m_count ? g_1645f10.m_entries[*pFaction].m_id : 0;
+    return g_1645f10.m_count > *pFaction ? g_1645f10.m_entries[*pFaction].m_id : 0;
 }
 
 // @func 0x007ce250

@@ -166,12 +166,12 @@ void sub_070b220(Arm725* m,I32 mode) {
 
 // @func 0x0070b290
 void sub_070b290(Arm725* m,I32 mode) {
-    if (ready725(m)) at725<I32>(m,0x98)=(U32)mode<=3 ? mode : 0;
+    if (ready725(m)) at725<I32>(m,0x98)=(U32)mode>3 ? 0 : mode;
 }
 
 // @func 0x0070b2b0
 void sub_070b2b0(Arm725* m,I32 mode) {
-    if (ready725(m)) at725<I32>(m,0x9c)=(U32)mode<=5 ? mode : 0;
+    if (ready725(m)) at725<I32>(m,0x9c)=(U32)mode>5 ? 0 : mode;
 }
 
 // @func 0x0070b2d0

@@ -257,7 +257,7 @@ void Unk_DeathCtrl::vf_138(U32 a, U32 b, bool flag)
 {
     at<U32>(this,0x174) = a;
     at<U32>(this,0x168) = b;
-    data[0x38] = (data[0x38] & 0xdf) | (flag << 5);
+    data[0x38] = (flag << 5) | (data[0x38] & 0xdf);
 }
 
 U32 g_15eab68, g_15eab6c;

@@ -125,7 +125,7 @@ void SetColliderEdgeEnabled(Unk_ClothBody* p,U32 name,bool enabled)
 U32 sub_08f0db0()
 {
     int n=(int)(GetProcessDeltaTime()/CB<float>(g_16e18f0,0x48))+1;
-    return 0x800+0x1400u*(n<10?n:10);
+    return 0x800+0x1400u*(n>10?10:n);
 }
 
 // @func 0x008f0df0

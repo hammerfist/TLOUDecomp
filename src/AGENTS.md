@@ -47,6 +47,11 @@ Game code (TUs 0-1584) was built by orbis-clang (LLVM 3.8 base), `x86_64-scei-ps
   `cmp rax,-2; cmovg` before a new thunk is clang's clamp for a signed count.
 * **Error-code sets** compile to `lea; cmp span; bt mask`: decode the mask back to the constants.
 * **Signedness** comes from the instruction (`test; jne` on a `> 0` assert means unsigned), not the text.
+* **Compare constants give the source operator.** LLVM rewrites `x <= C` / `x >= C` into `x < C+1` / `x > C-1`
+  but keeps `<` and `>`. In a select with a different value, `cmp C; cmovbe`/`cmovle` is written `x > C ? a : b`
+  (0x70b290, 0x54eb30, 0xc81730, 0x8f0db0) and `cmp C+1; cmovb` is `x <= C ? b : a`. A contiguous switch range
+  (`case 2: case 3: case 4:`) is the only form that gives `lea; cmp 3; jae` (0x3b5c30). Some clamps to C or
+  C±1 (0x3ee1f0 `cmp 8; cmovl` to 7, 0x927f40, 0x1c480) responded to no source form tried.
 * **Vtables** have no RTTI (both header words zero). A slot may point into an unrelated TU (an inline
   virtual emitted once): do not attribute it to that TU. Deleting (`D0`) destructors get their own
   `@func ... sym=` marker next to the destructor.

@@ -475,7 +475,7 @@ PlayerItems::Entry* sub_054eaf0(U32 id, PlayerItems::List* list)
 // @func 0x00054eb30
 PlayerItems::Entry* sub_054eb30(I32 index, PlayerItems::List* list)
 {
-    return U32(index)<15 ? &list->entries[index] : nullptr;
+    return U32(index)>14 ? nullptr : &list->entries[index];
 }
 
 // @func 0x00054eb50
@@ -487,7 +487,7 @@ const PlayerItems::Entry* sub_054eb50(U32 id, const PlayerItems::List* list)
 // @func 0x00054eb90
 const PlayerItems::Entry* sub_054eb90(I32 index, const PlayerItems::List* list)
 {
-    return U32(index)<15 ? &list->entries[index] : nullptr;
+    return U32(index)>14 ? nullptr : &list->entries[index];
 }
 
 // @func 0x00054ebb0

@@ -1547,7 +1547,7 @@ const char* Unk_Jm14f32c0::vf_10()
 // @func 0x00c2ff20 sym=_ZN13Unk_Jm14f32c05vf_18EiiPK13Unk_JsonValue
 const char* Unk_Jm14f32c0::vf_18(int32_t index, int, const Unk_JsonValue*)
 {
-    return index >= 16 ? "More than 16 formats" : NULL;
+    return index < 16 ? NULL : "More than 16 formats";
 }
 
 // @func 0x00c2ff40 sym=_ZN13Unk_Jm14f32c015ArrayElementEndEi
