@@ -79,14 +79,14 @@ void sub_0c01510(Unk_0c01480_NodeList *list, int idx)
 // sub_0c015e0 when no symbol has a count; that writes codes[-1] as in the image.
 void sub_0c01570(Unk_0c01480 *h, int node, int length, uint32_t bits)
 {
-    while (node > 0x100) {
-        sub_0c01570(h, h->list.nodes[node].left, length + 1, bits * 2);
-        node = h->list.nodes[node].right;
-        length++;
-        bits = bits * 2 + 1;
+    // Both children recurse; the compiler turns the second call into the loop.
+    if (node <= 0x100) {
+        h->codes[node].length = length;
+        h->codes[node].bits = bits;
+        return;
     }
-    h->codes[node].length = length;
-    h->codes[node].bits = bits;
+    sub_0c01570(h, h->list.nodes[node].left, length + 1, bits * 2);
+    sub_0c01570(h, h->list.nodes[node].right, length + 1, bits * 2 + 1);
 }
 
 // @func 0x00c015e0

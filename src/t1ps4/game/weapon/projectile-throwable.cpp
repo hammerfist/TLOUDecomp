@@ -503,7 +503,7 @@ void ProjectileThrowable::UpdateMovement(float dt)
                 // An NPC aims at the target point it chose; otherwise slot +0x258 gives the joint.
                 const U32 joint = m_d50;
                 const Unk_Vec4 aim = pNpc ? sub_00ae460(pNpc, pTarget, (I32)joint, true)
-                                          : UNK_VCALL(Unk_Vec4, pTarget, 0x258, U32)(pTarget, joint);
+                                          : UNK_VCALL(Locator, pTarget, 0x258, U32)(pTarget, joint).m_pos;
                 const Locator targetLoc = ((NdGameObject*)pTarget)->m_boundFrame.GetLocatorWs();
                 const __m128 to = _mm_add_ps(UnkQ_Rotate(targetLoc.m_rot.m, m_d00.m), aim.m);
                 const Locator spawnLoc = m_spawnFrame.GetLocatorWs();

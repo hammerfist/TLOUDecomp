@@ -90,10 +90,12 @@ static inline bool TensionModeAbove1()
 }
 
 // Virtual slots of game objects not declared with these prototypes in the shared headers.
-typedef Unk_Vec4 (*Unk_JointPosFn)(Process* pObj, StringId32 id);
+// Slot +0x258 returns a Locator through the hidden pointer (NdGameObject::vf_258 at 0x7e13a0
+// writes 0x20 bytes; the callers reserve a 0x20-byte slot) and the callers keep its position.
+typedef Locator (*Unk_JointPosFn)(Process* pObj, StringId32 id);
 static inline Unk_Vec4 ObjectPoint(Process* pObj, StringId32 id)   // slot +0x258, sret [V 0x2ab873]
 {
-    return (*(Unk_JointPosFn* const*)pObj)[0x258 / 8](pObj, id);
+    return (*(Unk_JointPosFn* const*)pObj)[0x258 / 8](pObj, id).m_pos;
 }
 typedef bool (*Unk_BoolSlotFn)(void* p);
 static inline bool CallBoolSlot(void* p, size_t offset)

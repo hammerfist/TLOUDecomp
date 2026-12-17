@@ -55,7 +55,7 @@ Unk_Vec4 sub_069a870(AutoTurretBrain* b)
             auto pos=sub_069c320(b).m_pos;
             return sub_04ad590(t,&pos);
         }
-        return slot<Unk_Vec4>(t,0x258,0x3664cf97);
+        return slot<Locator>(t,0x258,0x3664cf97).m_pos;   // slot +0x258 returns a Locator
     }
     if (b->field_400) return b->field_3a0.GetLocatorWs().m_pos;
     auto loc=sub_069c320(b);
