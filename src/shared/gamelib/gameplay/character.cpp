@@ -220,18 +220,20 @@ __attribute__((used)) static void* Character_TypeFactory(void* a, void* b)
 // INFERRED: checked cast to Character (type record g_1645530).
 void* sub_07be670(Process* p)
 {
-    if (p == NULL)
-        return NULL;
-    return Unk_IsA(p->field_38, &g_1645530) ? p : NULL;
+    void* r = NULL;
+    if (p && Unk_IsA(p->field_38, &g_1645530))
+        r = p;
+    return r;
 }
 
 // @func 0x007be6b0
 // INFERRED: const twin of sub_07be670.
 const Process* sub_07be6b0(const Process* p)
 {
-    if (p == NULL)
-        return NULL;
-    return Unk_IsA(p->field_38, &g_1645530) ? p : NULL;
+    const Process* r = NULL;
+    if (p && Unk_IsA(p->field_38, &g_1645530))
+        r = p;
+    return r;
 }
 
 // @func 0x007be6f0
@@ -400,9 +402,10 @@ void Character::RefreshSnapshot(ProcessSnapshot* pSnapshot)
 // INFERRED: checked cast of a snapshot to CharacterSnapshot (type record +0x08).
 ProcessSnapshot* sub_07bee30(ProcessSnapshot* p)
 {
-    if (p == NULL)
-        return NULL;
-    return Unk_IsA(p->m_pTypeRecord, &g_1645630) ? p : NULL;
+    ProcessSnapshot* r = NULL;
+    if (p && Unk_IsA(p->m_pTypeRecord, &g_1645630))
+        r = p;
+    return r;
 }
 
 // @func 0x007bee70
@@ -1573,9 +1576,10 @@ Unk_TypeRecord* sub_07c27b0()
 // INFERRED: checked cast to CharacterSnapshot (duplicate of sub_07bee30).
 ProcessSnapshot* sub_07c27c0(ProcessSnapshot* p)
 {
-    if (p == NULL)
-        return NULL;
-    return Unk_IsA(p->m_pTypeRecord, &g_1645630) ? p : NULL;
+    ProcessSnapshot* r = NULL;
+    if (p && Unk_IsA(p->m_pTypeRecord, &g_1645630))
+        r = p;
+    return r;
 }
 
 // @func 0x007c2800 sym=_ZN9Character6ActiveD2Ev

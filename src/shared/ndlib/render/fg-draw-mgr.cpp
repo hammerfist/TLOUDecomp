@@ -266,7 +266,7 @@ bool Unk_FgDrawMgr::sub_0ac1060(const void* p, Unk_AnimData* pAnimData, Unk_FgIn
     if (!p || !pAnimData)
         return false;
     Fgdm_DrivenInstances* pDriven = Fgdm_Driven(pAnimData);
-    for (uint64_t i = 0; i < pDriven->m_numDrivenInstances; ++i) {
+    for (uint32_t i = 0; i < pDriven->m_numDrivenInstances; ++i) {
         Unk_FgInstance* pInst = &m_head.m_pInstances[pDriven->m_pDrivenInstances[i]];
         if ((const char*)pInst + 0x1a0 == (const char*)p) {
             if (ppOut)

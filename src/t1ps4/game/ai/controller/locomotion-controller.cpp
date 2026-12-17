@@ -776,15 +776,17 @@ void Unk_LocoRefreshingDistInfo::OnEnter() { interrupted=false; }
 // @func 0x0018a320
 void Unk_LocoRefreshingDistInfo::vf_30()
 {
-    if (sub_0174120(owner,sub_0bc8b20(0)>.5f))
-        change(interrupted?&g_157dd08:&g_157dd20);
+    auto self=owner;   // read once, before the call [V 0x18a32c]
+    if (sub_0174120(self,sub_0bc8b20(0)>.5f))
+        machine(self).SetupNextState(interrupted?&g_157dd08:&g_157dd20,nullptr,0);
 }
 
 // @func 0x0018a610
 void Unk_LocoBase::LatchStartTime()
 {
-    RECON_ASSERT(owner,"pSelf",LOCO_MACHINE_FILE,"LatchStartTime",0x61);
-    auto clock=at<void*>(owner->GetCharacter(),0xb0);
+    auto self=owner;   // read once [V 0x18a61a]
+    RECON_ASSERT(self,"pSelf",LOCO_MACHINE_FILE,"LatchStartTime",0x61);
+    auto clock=at<void*>(self->GetCharacter(),0xb0);
     RECON_ASSERT(clock,"pClock",LOCO_MACHINE_FILE,"LatchStartTime",0x63);
     started=at<I32>(clock,0x10);
 }

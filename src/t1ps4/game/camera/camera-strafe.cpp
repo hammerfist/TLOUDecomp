@@ -1625,17 +1625,25 @@ __attribute__((used)) static Unk_ScriptValue sub_029acc0(int argc, Unk_ScriptVal
     return Unk_SV(0);
 }
 
+// File-local overlay: the id, default and duration locals of 0x29ad10 and 0x29ae50 each sit in
+// an 8-aligned slot (rbp-0x48/-0x50/-0x58 [V 0x29ad62]), the stack placement of a class object,
+// not of a scalar.  INFERRED: a 4-byte wrapper; UNRESOLVED: the original types.
+struct Unk_StrafeSettingWord { U32 m_value; };
+
 // @func 0x0029ad10 sym=_ZL11sub_029ad10iP15Unk_ScriptValuePKv
 // Name: '$script::camera-set-push-pull-override' [string-evidence].  Timed value g_158a874
 // (key 0x7c2f7800, default 0, priority 100, 30 frames).
 __attribute__((used)) static Unk_ScriptValue sub_029ad10(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
-    U32 id = it.NextStringId(g_1520710, g_1520714);
-    U32 def = 0;
-    sub_0bcbce0(&g_158a874, &def);
-    I32 duration = 0x1e;
-    sub_0bca830(0x7c2f7800, &g_158a874, &id, 100, &duration, 1.0f);
+    Unk_StrafeSettingWord id;
+    id.m_value = it.NextStringId(g_1520710, g_1520714);
+    Unk_StrafeSettingWord def;
+    def.m_value = 0;
+    sub_0bcbce0(&g_158a874, &def.m_value);
+    Unk_StrafeSettingWord duration;
+    duration.m_value = 0x1e;
+    sub_0bca830(0x7c2f7800, &g_158a874, &id.m_value, 100, (const I32*)&duration.m_value, 1.0f);
     return Unk_SV(0);
 }
 
@@ -1663,9 +1671,11 @@ __attribute__((used)) static Unk_ScriptValue sub_029ae00(int argc, Unk_ScriptVal
 __attribute__((used)) static Unk_ScriptValue sub_029ae50(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator it(argc, argv, self, 1);
-    U32 id = it.NextStringId(g_1520710, g_1520714);
-    I32 duration = 0x1e;
-    sub_0bca830(0x2a22de17, &g_158a870, &id, 100, &duration, 1.0f);
+    Unk_StrafeSettingWord id;
+    id.m_value = it.NextStringId(g_1520710, g_1520714);
+    Unk_StrafeSettingWord duration;
+    duration.m_value = 0x1e;
+    sub_0bca830(0x2a22de17, &g_158a870, &id.m_value, 100, (const I32*)&duration.m_value, 1.0f);
     return Unk_SV(0);
 }
 

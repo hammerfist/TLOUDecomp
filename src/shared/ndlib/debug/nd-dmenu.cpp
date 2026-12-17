@@ -334,6 +334,15 @@ static inline void init(Item* it,void** vt,int kind,U64 data) {
     at<int>(it,0x88)=kind;
     it->m_data=data;
 }
+// Q14: as init, with the vtable stored last; the derived-item constructors store it after
+// the fields (0xa296ad/0xa296b5).
+static inline void initVtLast(Item* it,void** vt,int kind,U64 data) {
+    at<int>(it,0x80)=0;
+    at<int>(it,0x84)=0;
+    at<int>(it,0x88)=kind;
+    it->m_data=data;
+    at<void**>(it,0)=vt+2;
+}
 static U32 fontHeight(int font) {
     if (!g_1a7bc10[font]) {
         Unk_AllocContext ctx={19};
@@ -432,7 +441,7 @@ using LabelFn=const char*(*)(const Item*);
 // @func 0x00a29600
 void sub_0a29600(Item* it,LabelFn fn,U32 color,const char* text) {
     Component(it,"");
-    init(it,vt_14ebb18,0,U64(text));
+    initVtLast(it,vt_14ebb18,0,U64(text));
     at<LabelFn>(it,0x90)=fn;
     at<U32>(it,0x58)=color;
 }
@@ -440,7 +449,7 @@ void sub_0a29600(Item* it,LabelFn fn,U32 color,const char* text) {
 // @func 0x00a29670
 void sub_0a29670(Item* it,const char* text,U32 color,void* arg) {
     Component(it,text);
-    init(it,vt_14ebb18,0,U64(arg));
+    initVtLast(it,vt_14ebb18,0,U64(arg));
     at<LabelFn>(it,0x90)=nullptr;
     at<U32>(it,0x58)=color;
 }
@@ -464,9 +473,14 @@ void sub_0a297b0(Item* it,void* ctx,U32 x,U32 y) {
 // @func 0x00a29830
 void sub_0a29830(Item* it,const char* name,bool* value) {
     Component(it,name);
-    init(it,vt_14ebbb8,3,U64(value));
+    // init() written out: the data pointer is stored after the value is read (0xa2987b).
+    at<int>(it,0x80)=0;
+    at<int>(it,0x84)=0;
+    at<int>(it,0x88)=3;
+    at<void**>(it,0)=vt_14ebbb8+2;
     at<Callback>(it,0x90)=sub_0a298a0;
     at<bool>(it,0x98)=*value;
+    it->m_data=U64(value);
     at<int>(it,0x48)=0;
     at<int>(it,0x80)=1;
 }
@@ -483,9 +497,14 @@ bool sub_0a298a0(Item* it,I32 msg) {
 // @func 0x00a29930
 void sub_0a29930(Item* it,const char* name,Callback cb,U64 data,U64 arg) {
     Component(it,name);
-    init(it,vt_14ebbb8,3,data);
+    // init() written out: the data word is stored after the item fields (0xa2997c).
+    at<int>(it,0x80)=0;
+    at<int>(it,0x84)=0;
+    at<int>(it,0x88)=3;
+    at<void**>(it,0)=vt_14ebbb8+2;
     at<Callback>(it,0x90)=cb;
     at<bool>(it,0x98)=false;
+    it->m_data=data;
     at<U32>(it,0x48)=arg;
     at<int>(it,0x80)=1;
 }
@@ -567,24 +586,38 @@ I32 sub_0a29e90(Item* it,I32 msg,I32 next,I32) {
 // @func 0x00a29d30
 void sub_0a29d30(Item* it,const char* name,const void* choices,Callback cb,U64 data,U32 arg,U64 step) {
     Component(it,name);
-    init(it,vt_14ebcf8,4,data);
+    // init() written out: the data word is stored after the item fields (0xa29dad).
+    at<int>(it,0x80)=0;
+    at<int>(it,0x84)=0;
+    at<int>(it,0x88)=4;
+    at<void**>(it,0)=vt_14ebcf8+2;
     at<Callback>(it,0x90)=cb;
     at<U64>(it,0x98)=step;
     memset((U8*)it+0xa0,0,20);
     at<const void*>(it,0xb8)=choices;
+    it->m_data=data;
     at<U32>(it,0x48)=arg;
 }
 
 // @func 0x00a29dd0
 void sub_0a29dd0(Item* it,const char* name,int* value,EnumName fn,U32 count,IntFn cb,EnumStep step) {
     Component(it,name);
-    init(it,vt_14ebcf8,4,U64(value));
-    at<IntFn>(it,0x90)=cb?cb:static_cast<IntFn>(sub_0a29e90);
-    at<EnumStep>(it,0x98)=step;
+    // init() written out, in the original store order (0xa29dfd..0xa29e6d): the callback
+    // is stored, then replaced by the default when NULL.
+    at<int>(it,0x80)=0;
+    at<int>(it,0x84)=0;
+    at<int>(it,0x88)=4;
+    at<void**>(it,0)=vt_14ebcf8+2;
+    at<int>(it,0xac)=0;
+    at<int>(it,0xb0)=0;
+    it->m_data=U64(value);
     at<EnumName>(it,0xa0)=fn;
-    at<U32>(it,0xa8)=count;
-    at<int>(it,0xac)=at<int>(it,0xb0)=0;
     at<void*>(it,0xb8)=nullptr;
+    at<U32>(it,0xa8)=count;
+    at<IntFn>(it,0x90)=cb;
+    at<EnumStep>(it,0x98)=step;
+    if (!cb)
+        at<IntFn>(it,0x90)=static_cast<IntFn>(sub_0a29e90);
 }
 
 // @func 0x00a29f10
@@ -760,7 +793,9 @@ void sub_0a2ac90(Ramp1158<int>* r) { r->start=0; r->step=0; }
 
 // @func 0x00a2aca0
 void sub_0a2aca0(Ramp1158<int>* r,int step,int base,const int* frame) {
-    *r={step,base,*frame};
+    r->step=step;
+    r->base=base;
+    r->start=*frame;
 }
 
 // @func 0x00a2acb0
@@ -776,7 +811,9 @@ void sub_0a2ad10(Ramp1158<float>* r) { r->start=0; r->step=0.f; }
 
 // @func 0x00a2ad20
 void sub_0a2ad20(Ramp1158<float>* r,float step,float base,const int* frame) {
-    *r={step,base,*frame};
+    r->step=step;
+    r->base=base;
+    r->start=*frame;
 }
 
 // @func 0x00a2ad30
@@ -790,7 +827,7 @@ float sub_0a2ad30(Ramp1158<float>* r,const int* frame) {
 // @func 0x00a2ad90
 void sub_0a2ad90(Item* it,int kind,const char* name,int digits,const char* fmt) {
     Component(it,name);
-    init(it,vt_14ebd98,kind,0);
+    initVtLast(it,vt_14ebd98,kind,0);
     at<bool>(it,0x8c)=false;
     at<U8>(it,0x8d)=digits;
     at<const char*>(it,0x90)=fmt;
@@ -1059,7 +1096,7 @@ void sub_0a2c730(Item* it,const char* prefix) {
 // @func 0x00a2c830
 void sub_0a2c830(Item* it,const char* name,Callback cb,U64 data,U64 flag) {
     Component(it,name);
-    init(it,vt_14ebf78,5,data);
+    initVtLast(it,vt_14ebf78,5,data);
     at<Callback>(it,0x90)=cb;
     at<int>(it,0x98)=0;
     at<bool>(it,0x9c)=false;
@@ -1152,7 +1189,7 @@ void sub_0a2cd40(Item* it,int msg) {
 // @func 0x00a2cdc0
 void sub_0a2cdc0(Item* it,const char* name,Menu* sub,Callback cb,U64 data) {
     Component(it,name);
-    init(it,vt_14ec158,0,data);
+    initVtLast(it,vt_14ec158,0,data);
     at<Callback>(it,0x90)=cb;
     it->m_pSubMenu=sub;
     at<int>(it,0x80)=1;
@@ -1351,9 +1388,16 @@ void sub_0a2dc50(Menu* m,Item* it) {
 
 // @func 0x00a2dd20
 void sub_0a2dd20(Menu* m,Item* it,Item* after) {
-    Item*& link=after?nextItem(after):first(m);
-    nextItem(it)=link;
-    link=it;
+    // The old link is read and replaced before the item's own next pointer is set.
+    Item* old;
+    if (after) {
+        old=nextItem(after);
+        nextItem(after)=it;
+    } else {
+        old=first(m);
+        first(m)=it;
+    }
+    nextItem(it)=old;
     at<Menu*>(it,0x30)=m;
     sub_0a2dc50(m,it);
 }
@@ -1369,7 +1413,13 @@ void sub_0a2db80(Menu* m,Item* it) {
 }
 
 // @func 0x00a2dc80
-void sub_0a2dc80(Menu* m,Item* it) { sub_0a2dd20(m,it,nullptr); }
+// Prepend: the item's links are set before the head is replaced.
+void sub_0a2dc80(Menu* m,Item* it) {
+    nextItem(it)=first(m);
+    at<Menu*>(it,0x30)=m;
+    first(m)=it;
+    sub_0a2dc50(m,it);
+}
 
 // @func 0x00a2dcc0
 // Append.  Links the item after the tail first and only then clears its next pointer

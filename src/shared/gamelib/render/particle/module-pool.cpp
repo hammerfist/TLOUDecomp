@@ -408,7 +408,7 @@ void ModulePool::sub_08c2ed0(bool print)
     for (uint32_t i = 0; i < m_numModules + 1; ++i) {
         const Unk_ModulePoolSlot& slot = m_slots[i];
         sub_0c84640("%sName: %40s Start: %010llX End: %010llX Size: %8X\n", "",
-                    slot.m_moduleId != 0xffffffffu ? "" : "<<< Empty >>>", slot.m_pStart,
+                    slot.m_moduleId == 0xffffffffu ? "<<< Empty >>>" : "", slot.m_pStart,
                     slot.m_pEnd, slot.m_pEnd - slot.m_pStart);
     }
 }
@@ -722,8 +722,8 @@ Unk_ParticleSymbolC* ModulePool::sub_08c42e0(uint32_t name) const
 void Unk_ModulePoolObserverA::vf_10(uint32_t a, uint32_t b, uint32_t key, uint64_t d, uint64_t e,
                                     Unk_ScriptObserverArg arg)
 {
-    ModulePool* pPool = m_pPool;
     Unk_ParticleEffectDesc* desc = (Unk_ParticleEffectDesc*)d;
+    ModulePool* pPool = m_pPool;
     RECON_ASSERTF(desc->m_version == 0x14, "desc->m_version == DC::kParticleDefVersion",
                   MODULE_POOL_FILE, "OnSymbolImported", 0x32b,
                   "You are running with the wrong particle data. Executable Version %d, Data Version %d",
@@ -813,8 +813,7 @@ void Unk_ModulePoolObserverB::vf_10(uint32_t a, uint32_t b, uint32_t key, uint64
 void Unk_ModulePoolObserverC::vf_10(uint32_t a, uint32_t b, uint32_t key, uint64_t d, uint64_t e,
                                     Unk_ScriptObserverArg arg)
 {
-    Unk_ParticleSymbolC* sym = (Unk_ParticleSymbolC*)d;
-    m_pPool->m_symbolsC.Insert(b, sym, 0);
+    m_pPool->m_symbolsC.Insert(b, (Unk_ParticleSymbolC*)d, 0);
 }
 
 // @func 0x008c46e0

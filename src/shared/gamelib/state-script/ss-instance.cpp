@@ -656,9 +656,10 @@ void sub_07643d0(SsInstance* self)
 // INFERRED: checked cast to SsProcess (type record g_163b198).
 Process* sub_0764630(Process* p)
 {
-    if (p == NULL)
-        return NULL;
-    return Unk_TypeRecordIsA(p->field_38, g_163b198) ? p : NULL;
+    Process* r = NULL;
+    if (p && Unk_TypeRecordIsA(p->field_38, g_163b198))
+        r = p;
+    return r;
 }
 
 // @func 0x00764670
@@ -2330,9 +2331,10 @@ static void* SsProcess_TypeFactory(void* a, void* b)
 // INFERRED: checked cast to SsProcess (identical to 0x764630).
 Process* sub_0769f00(Process* p)
 {
-    if (p == NULL)
-        return NULL;
-    return Unk_TypeRecordIsA(p->field_38, g_163b198) ? p : NULL;
+    Process* r = NULL;
+    if (p && Unk_TypeRecordIsA(p->field_38, g_163b198))
+        r = p;
+    return r;
 }
 
 // @func 0x00769f40

@@ -339,8 +339,9 @@ bool sub_0c82840(const Unk_Fiber* a, const Unk_Fiber* b)
 // Runs the fiber on the calling thread (sceFiberRun) until it returns control.
 void StartFiberExecution(const Unk_Fiber* pFiber)
 {
+    SceFiber* pNativeFiberContext = pFiber->field_00;
     U64 argOnReturn = 0;                                   // [rbp-8]
-    const int retval = sceFiberRun(pFiber->field_00, 0, &argOnReturn);
+    const int retval = sceFiberRun(pNativeFiberContext, 0, &argOnReturn);
     RECON_ASSERT(retval == SCE_OK, "retval == SCE_OK", s_file, "StartFiberExecution", 0x188);
 }
 

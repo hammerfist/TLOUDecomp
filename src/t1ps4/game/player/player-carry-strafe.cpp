@@ -673,7 +673,10 @@ static struct Init458
 } s_init458;
 
 
-static inline void clearAlternate(Carry* c, uint32_t message)
+// Q14: the message is a template argument so that each caller gets its own copy of the body,
+// as the originals do (0x43e2c0, 0x43f660 and 0x43f810 each hold the full body).
+template<uint32_t message>
+static inline void clearAlternate(Carry* c)
 {
     Unk_ProcessHandle owner, target;
     save(owner, c->m_pOwner);
@@ -692,14 +695,14 @@ void sub_043e2c0(Carry* c)
 {
     c->m_315 = false;
     slot<void>(c, 0x1d8);
-    clearAlternate(c, 0x28dcc05a);
+    clearAlternate<0x28dcc05a>(c);
 }
 
 // @func 0x0043f660
-void sub_043f660(Carry* c) { clearAlternate(c, 0x5b61a893); }
+void sub_043f660(Carry* c) { clearAlternate<0x5b61a893>(c); }
 
 // @func 0x0043f810
-void sub_043f810(Carry* c) { clearAlternate(c, 0x8d35b4a5); }
+void sub_043f810(Carry* c) { clearAlternate<0x8d35b4a5>(c); }
 
 // @func 0x0043e490
 void sub_043e490(Carry* c)

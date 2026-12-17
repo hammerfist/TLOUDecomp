@@ -130,8 +130,8 @@ void SetBanPopup()
     auto* reports = (const uint8_t*)LookupPointer(0xffac56f2);
     RECON_ASSERT(reports, "pReportArray", "c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/net/net-menu.cpp",
                  "SetBanPopup", 0x66);
-    auto* entries = *(const uint8_t* const*)(reports + 8);
     int index = *(int*)(g_15dee08 + 0x4d4);
+    auto* entries = *(const uint8_t* const*)(reports + 8);
     auto* reason = sub_0be50f0(&g_1a89460, *(const uint32_t*)(entries + index * 16 + 4));
     strcpy(g_15dda00, sub_031e190("%s\n%s", reason, time));
 }

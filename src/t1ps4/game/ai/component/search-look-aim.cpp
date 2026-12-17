@@ -499,7 +499,10 @@ Unk_Vec4 GenerateLookAimResultFromPostIndex(void* s,I32 i,LookParameters* config
     return unit(dir,_mm_setzero_ps());
 }
 
-static bool lookDirection(void* s,I32 mode,bool fixed,I32 index,LookQuery* result)
+// Q14: `mode` is a template argument so that each caller gets its own copy of the body, as the
+// originals do (0x1c6090 and 0x1c63c0 each hold the full body).
+template<I32 mode>
+static bool lookDirection(void* s,bool fixed,I32 index,LookQuery* result)
 {
     at<bool>(result,0)=true;
     at<I32>(result,4)=mode;
@@ -513,10 +516,10 @@ static bool lookDirection(void* s,I32 mode,bool fixed,I32 index,LookQuery* resul
 }
 
 // @func 0x001c6090
-bool sub_01c6090(void* s,Character*,bool fixed,I32 index,LookQuery* q) { return lookDirection(s,0,fixed,index,q); }
+bool sub_01c6090(void* s,Character*,bool fixed,I32 index,LookQuery* q) { return lookDirection<0>(s,fixed,index,q); }
 
 // @func 0x001c63c0
-bool sub_01c63c0(void* s,Character*,bool fixed,I32 index,LookQuery* q) { return lookDirection(s,3,fixed,index,q); }
+bool sub_01c63c0(void* s,Character*,bool fixed,I32 index,LookQuery* q) { return lookDirection<3>(s,fixed,index,q); }
 
 
 // @func 0x001c6230

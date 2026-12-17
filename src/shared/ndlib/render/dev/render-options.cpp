@@ -68,16 +68,24 @@ bool sub_0aebbb0(const Unk_RenderOptions* p) { return p->field_000 == 5; }
 // @func 0x00aebbc0
 bool sub_0aebbc0(const Unk_RenderOptions* p)
 {
+    // Q14: cases 2 and 3 are separate bodies and the result is returned once: the original
+    // tests 2 and 3 as two equalities (not a range) and shares the flag's ret with case 4/5.
+    bool result;
     switch (p->field_000) {
     case 4:
     case 5:
-        return true;
+        result = true;
+        break;
     case 2:
+        result = p->field_69e != 0;
+        break;
     case 3:
-        return p->field_69e != 0;
+        result = p->field_69e != 0;
+        break;
     default:
         return false;
     }
+    return result;
 }
 
 // @func 0x00aebbf0

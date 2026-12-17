@@ -64,11 +64,12 @@ namespace {
 // [V] Inline construction before the two action vtables are installed.
 void initAction(void* action, void* move)
 {
-    field<void*>(action, 8) = field<void*>(action, 0x10) = action;
     field<I32>(action, 0x18) = 0;
     field<I32>(action, 0x1c) = -1;
     field<I32>(action, 0x20) = 0;
     field<void*>(action, 0x28) = nullptr;
+    field<void*>(action, 8) = action;
+    field<void*>(action, 0x10) = action;
     field<void**>(action, 0) = vt_014b9260 + 2;
     field<void*>(action, 0x30) = move;
     field<void*>(action, 0x38) = field<void*>(action, 0x40) = nullptr;
@@ -293,8 +294,10 @@ Process* sub_05bc940(Unk_14c4d70* self)
 // @func 0x005bccf0
 bool sub_05bccf0(Unk_14c4d70* self)
 {
+    // The slot pointer is loaded before the up vector is built (call through a register).
+    const auto request = reinterpret_cast<bool (*)(void*, U32, Unk_Vec4*)>((*(void***)self)[0x80 / 8]);
     Unk_Vec4 up(_mm_setr_ps(0, 1, 0, 0));
-    return slot<bool>(self, 0x80, 0xdd6f36feu, &up);
+    return request(self, 0xdd6f36feu, &up);
 }
 
 // @func 0x005bcf90
@@ -369,8 +372,9 @@ void sub_05bd260(Unk_14c4d70* self, U8 flag)
 void sub_05bd270(Unk_14c4d70* self)
 {
     if (live(self->process)) {
+        const auto request = reinterpret_cast<bool (*)(void*, U32, Unk_Vec4*)>((*(void***)self)[0x80 / 8]);
         Unk_Vec4 up(_mm_setr_ps(0, 1, 0, 0));
-        slot<bool>(self, 0x80, 0x8091cfa4u, &up);
+        request(self, 0x8091cfa4u, &up);
     }
 }
 
@@ -381,8 +385,9 @@ void sub_05bd2d0(Unk_14c4d70* self, const Unk_Vec4* value)
         return;
     self->sub_07f4e80(0, true);
     self->CreateAction(3);
+    Character* const owner = self->m_pOwner;
     const Unk_Vec4 copy = *value;
-    self->sub_07f4cd0(0, sub_0534ef0(self->m_pOwner, &copy));
+    self->sub_07f4cd0(0, sub_0534ef0(owner, &copy));
     self->CreateAction(0);
     self->sub_07f4cd0(0, slot<Unk_MoveAction*>(self->mode, 0x38, self->m_pOwner, true));
 }
@@ -468,8 +473,8 @@ Unk_MoveAction* sub_05bd480(void* mode, Character*, bool)
     field<void*>(action, 0x58) = mode;
     field<bool>(action, 0x54) = true;
     field<U32>(action, 0x48) = 0;
-    field<U32>(action, 0x4c) = 0;
     field<U32>(action, 0x50) = 0;
+    field<U32>(action, 0x4c) = 0;
     field<Unk_Vec4>(action, 0x60).m = _mm_setr_ps(0, 0, 1, 0);
     field<float>(action, 0x70) = 0.0f;
     return action;
@@ -697,10 +702,11 @@ Unk_05c02f0* sub_05c02f0(Unk_05c02f0* out)
 bool sub_05c0310(void* self, Unk_AnimStateInstance* state, Unk_05c02f0* out)
 {
     Unk_AnimEvalResult result;
-    const bool valid = state->sub_09b6a50(&field<U32>(self, 0xc), 1, &result, false, nullptr, false) != 0;
-    if (valid) {
+    bool valid = false;
+    if (state->sub_09b6a50(&field<U32>(self, 0xc), 1, &result, false, nullptr, false) != 0) {
         __builtin_memcpy(&out->locator.m_pos, result.m_bytes + 0x20, 16);
         __builtin_memcpy(&out->locator.m_rot, result.m_bytes + 0x10, 16);
+        valid = true;
         field<bool>(self, 8) = true;
     }
     out->valid = valid;
@@ -1054,7 +1060,7 @@ StringId32 sub_05c1b50(void*)
 // @func 0x005c1b60
 StringId32 sub_05c1b60(void*)
 {
-    return g_15f7d68 ? 0xf9532f93 : 0x4d22c4b1;
+    return !g_15f7d68 ? 0x4d22c4b1 : 0xf9532f93;
 }
 
 // @func 0x005c1b80
@@ -1176,7 +1182,10 @@ bool sub_05bd0c0(Unk_14c4d70* self, const Unk_Vec4& dir)
     return false;
 }
 
-static void begin580(void* action, Character* player, U32 offset)
+// Q14: `offset` is a template argument so that each caller gets its own copy of the body, as the
+// originals do (0x5bd560 and 0x5be540 each hold the full body).
+template<U32 offset>
+static void begin580(void* action, Character* player)
 {
     sub_049a220(action, player);
     auto data = sub_09f9630(anim580(player));
@@ -1206,14 +1215,14 @@ static void begin580(void* action, Character* player, U32 offset)
 // @func 0x005bd560
 void sub_05bd560(void* action, Character* player)
 {
-    begin580(action, player, 0x58);
+    begin580<0x58>(action, player);
 }
 
 // @func 0x005be540
 void sub_05be540(void* action, Character* player)
 {
     field<float>(player, 0x22a4) = .3f;
-    begin580(action, player, 0x60);
+    begin580<0x60>(action, player);
 }
 
 // @func 0x005bd740
@@ -1383,7 +1392,10 @@ static float damp580(float value, float target, float& velocity, float speed)
     return target + (value - target + step) * scale;
 }
 
-static void turn580(void* action, Character* player, U32 mode, U32 strength)
+// Q14: `mode` and `strength` are template arguments so that each caller gets its own copy of the
+// body, as the originals do (0x5bdb50 and 0x5bedb0 each hold the full body).
+template<U32 mode, U32 strength>
+static void turn580(void* action, Character* player)
 {
     common580(action, player);
     auto camera = sub_074a020(field<I32>(player, 0x27d4));
@@ -1417,13 +1429,13 @@ static void turn580(void* action, Character* player, U32 mode, U32 strength)
 // @func 0x005bdb50
 void sub_05bdb50(void* action, Character* player)
 {
-    turn580(action, player, 0x58, 0x70);
+    turn580<0x58, 0x70>(action, player);
 }
 
 // @func 0x005bedb0
 void sub_05bedb0(void* action, Character* player)
 {
-    turn580(action, player, 0x60, 0x80);
+    turn580<0x60, 0x80>(action, player);
 }
 
 // @func 0x005be740

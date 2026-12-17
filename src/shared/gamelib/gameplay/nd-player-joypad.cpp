@@ -403,7 +403,8 @@ void sub_07be600(Unk_PlayerJoypad* self, U32 /*cmdId*/)
 // @func 0x007be610
 Unk_JoypadAttachment* sub_07be610(Unk_PlayerJoypad* self, U32 id)
 {
-    return sub_0a458a0((Unk_Joypad*)((U8*)g_1524a70.field_18 + 0x830 + (U64)(U32)self->m_padIndex * 0x310), id);
+    const U64 offset = (U64)(U32)self->m_padIndex * 0x310;   // Q14: computed first, matching the register order
+    return sub_0a458a0((Unk_Joypad*)((U8*)g_1524a70.field_18 + 0x830 + offset), id);
 }
 
 // @func 0x007be640

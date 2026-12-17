@@ -168,10 +168,14 @@ void sub_0568280(Controller554* c)
 // @func 0x00568320
 void sub_0568320(Controller554* c)
 {
-    alignas(16) U8 tmp[0x60];
-    sub_0a7b8e0((BoundFrame*)tmp);
-    field<BoundFrame>(c,0x940) = *(BoundFrame*)tmp;
-    field<bool>(c,0x9a0) = false;
+    // File-local: the frame at +0x940 and the flag at +0x9a0 are assigned as one 0x70-byte value;
+    // the flag is stored before BoundFrame::operator= and copied after it [V 0x568346, 0x56834f].
+    struct FrameAndFlag { BoundFrame frame; bool flag; };
+    alignas(16) U8 raw[sizeof(FrameAndFlag)];
+    auto& tmp = *(FrameAndFlag*)raw;
+    sub_0a7b8e0(&tmp.frame);
+    tmp.flag = false;
+    field<FrameAndFlag>(c,0x940) = tmp;
     c->sub_07f4f50(0,false);
 }
 

@@ -133,18 +133,20 @@ __attribute__((used)) static void* SfxProcess_TypeFactory(void* a, void* pMem)
 // Checked downcast Process* -> sound process.
 Unk_SfxProcess* sub_06fff20(Process* p)
 {
-    if (p == NULL)
-        return NULL;
-    return Unk_TypeRecordIsA(p->field_38, g_1622050) ? (Unk_SfxProcess*)p : NULL;
+    Unk_SfxProcess* r = NULL;
+    if (p && Unk_TypeRecordIsA(p->field_38, g_1622050))
+        r = (Unk_SfxProcess*)p;
+    return r;
 }
 
 // @func 0x006fff60
 // Const overload of sub_06fff20 (identical code).
 const Unk_SfxProcess* sub_06fff60(const Process* p)
 {
-    if (p == NULL)
-        return NULL;
-    return Unk_TypeRecordIsA(p->field_38, g_1622050) ? (const Unk_SfxProcess*)p : NULL;
+    const Unk_SfxProcess* r = NULL;
+    if (p && Unk_TypeRecordIsA(p->field_38, g_1622050))
+        r = (const Unk_SfxProcess*)p;
+    return r;
 }
 
 // @func 0x006fffa0 sym=_ZL30SfxProcessSnapshot_TypeFactoryPvS_
@@ -173,17 +175,19 @@ void* sub_0700020()
 // Checked downcast ProcessSnapshot* -> sound snapshot.
 Unk_SfxProcessSnapshot* sub_0700030(ProcessSnapshot* p)
 {
-    if (p == NULL)
-        return NULL;
-    return Unk_TypeRecordIsA(p->m_pTypeRecord, &g_16220f0) ? (Unk_SfxProcessSnapshot*)p : NULL;
+    Unk_SfxProcessSnapshot* r = NULL;
+    if (p && Unk_TypeRecordIsA(p->m_pTypeRecord, &g_16220f0))
+        r = (Unk_SfxProcessSnapshot*)p;
+    return r;
 }
 
 // @func 0x00700070
 const Unk_SfxProcessSnapshot* sub_0700070(const ProcessSnapshot* p)
 {
-    if (p == NULL)
-        return NULL;
-    return Unk_TypeRecordIsA(p->m_pTypeRecord, &g_16220f0) ? (const Unk_SfxProcessSnapshot*)p : NULL;
+    const Unk_SfxProcessSnapshot* r = NULL;
+    if (p && Unk_TypeRecordIsA(p->m_pTypeRecord, &g_16220f0))
+        r = (const Unk_SfxProcessSnapshot*)p;
+    return r;
 }
 
 // @func 0x007000b0

@@ -253,6 +253,7 @@ bool sub_09dc5f0(uint32_t skelId, const Unk_9f99e0_Entry* pAnim, uint32_t channe
 {
     if (pAnim == NULL || pOut == NULL)
         return false;
+    Unk_AnimJointSqt sqt;
     Unk_AnimChannelRequest req;
     req.m_pAnim = (Unk_9f99e0_Entry*)pAnim;
     req.m_channel = channelId;
@@ -260,10 +261,8 @@ bool sub_09dc5f0(uint32_t skelId, const Unk_9f99e0_Entry* pAnim, uint32_t channe
     req.field_20 = b20;
     req.field_21 = b21;
     req.field_18 = f18;
-    Unk_AnimJointSqt sqt;
     bool ok = sub_09f3640(skelId, &req, &sqt);
-    pOut->m_pos = sqt.m_trans;
-    pOut->m_rot = sqt.m_rot;
+    *pOut = Locator(sqt.m_trans.m, sqt.m_rot.m);
     return ok;
 }
 

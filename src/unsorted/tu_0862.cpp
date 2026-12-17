@@ -30,22 +30,24 @@ struct Unk_084bbb0
 // @func 0x0084bbb0
 void sub_084bbb0(Unk_084bbb0* p)
 {
+    // Statement order follows the image's store order [V 0x84bbc0..0x84bc06].
     for (int i = 0; i < 7; ++i)
         p->m_flags1[i] = false;
     p->m_08 = -1;
+    p->m_flags2[0] = false;   // stored ahead of the other flags [V 0x84bbd8]
     p->m_0c[0] = 5.0f;
     p->m_0c[1] = 0.9f;
     p->m_0c[2] = 20.0f;
     p->m_0c[3] = 7.0f;
-    p->m_1c = 3.5f;
     p->m_20 = 7.0f;
+    p->m_1c = 3.5f;
     p->m_24 = 40;
+    for (int i = 1; i < 6; ++i)
+        p->m_flags2[i] = false;
     p->m_28[0] = 800.0f;
     p->m_28[1] = 6000.0f;
     p->m_28[2] = 3.0f;
     p->m_28[3] = 8.0f;
-    for (int i = 0; i < 6; ++i)
-        p->m_flags2[i] = false;
     p->m_40 = 0;
 }
 

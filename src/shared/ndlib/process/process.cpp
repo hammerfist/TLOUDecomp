@@ -578,8 +578,8 @@ void Process::vf_10(I64 delta, uintptr_t lo, uintptr_t hi)
         if (fsm->m_pCurrent != NULL)
             fsm->m_pCurrent->Relocate(delta, lo, hi);
         UNK_RELOCATE(fsm->m_pCurrent, delta, lo, hi);
+        UNK_RELOCATE(field_90, delta, lo, hi);
     }
-    UNK_RELOCATE(field_90, delta, lo, hi);
     m_flags |= 0x400;
 }
 

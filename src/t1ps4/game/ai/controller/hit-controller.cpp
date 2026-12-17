@@ -308,7 +308,10 @@ void Unk_HitController::vf_168(const BoundFrame* ref)
     if (auto* p=GetCharacter()) aD8.sub_09c80f0(anim(p),0xfb0ce100,ref,false,false,0,.6f,.6f,2,2,0);
 }
 
-static void hitRequestState(HC* c,U32 id)
+// Q14: the state id is a template argument so that each caller gets its own copy of the
+// body, as the originals do (0x16a6e0..0x16a8e0 each hold the full 114-byte body).
+template<U32 id>
+static void hitRequestState(HC* c)
 {
     auto* p=c->GetCharacter();
     if (p && sub_09cd010(sub_09fa100(anim(p),0x7339d08c),id))
@@ -316,19 +319,19 @@ static void hitRequestState(HC* c,U32 id)
 }
 
 // @func 0x0016a6e0
-void Unk_HitController::vf_170() { hitRequestState(this,0x7ac0a82e); }
+void Unk_HitController::vf_170() { hitRequestState<0x7ac0a82e>(this); }
 
 // @func 0x0016a760
-void Unk_HitController::vf_178() { hitRequestState(this,0x46f9c993); }
+void Unk_HitController::vf_178() { hitRequestState<0x46f9c993>(this); }
 
 // @func 0x0016a7e0
-void Unk_HitController::vf_180() { hitRequestState(this,0x5d3953aa); }
+void Unk_HitController::vf_180() { hitRequestState<0x5d3953aa>(this); }
 
 // @func 0x0016a860
-void Unk_HitController::vf_188() { hitRequestState(this,0x22f6344d); }
+void Unk_HitController::vf_188() { hitRequestState<0x22f6344d>(this); }
 
 // @func 0x0016a8e0
-void Unk_HitController::vf_190() { hitRequestState(this,0xfe2b7d2a); }
+void Unk_HitController::vf_190() { hitRequestState<0xfe2b7d2a>(this); }
 
 
 // @func 0x0016a960

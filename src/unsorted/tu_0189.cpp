@@ -127,7 +127,8 @@ bool Unk_1492cd0::vf_b0(int side,const Unk_Vec4* direction)
     auto c=(Character*)GetCharacter();
     if (!c || at<U32>(c,0x30)!=0x72294e11) return false;
     auto params=(void*)sub_0133640(c);
-    return params && sub_016fac0(at<U32>(params,side==1 ? 0x138 : 0x140),direction,false);
+    // The field address is selected, then read [V 0x16f90a].
+    return params && sub_016fac0(*(side==1 ? &at<U32>(params,0x138) : &at<U32>(params,0x140)),direction,false);
 }
 
 // @func 0x0016f930
@@ -136,7 +137,8 @@ bool Unk_1492cd0::vf_b8(int side,const Unk_Vec4* direction)
     auto c=(Character*)GetCharacter();
     if (!c || at<U32>(c,0x30)!=0x72294e11) return false;
     auto params=(void*)sub_0133640(c);
-    return params && sub_016fac0(at<U32>(params,side==1 ? 0x13c : 0x144),direction,false);
+    // The field address is selected, then read [V 0x16f97a].
+    return params && sub_016fac0(*(side==1 ? &at<U32>(params,0x13c) : &at<U32>(params,0x144)),direction,false);
 }
 
 // @func 0x0016f9a0

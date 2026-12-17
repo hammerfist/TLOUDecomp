@@ -1583,8 +1583,8 @@ void sub_0b5f550(Unk_MeshRayHit* arr, uint32_t n, Unk_MeshRayHitCompareFn cmp, i
                  uint32_t bufferSize)
 {
     int32_t ir = (int32_t)n - 1;
+    int32_t jstack = 0; // Q14: declared before l, matching the zeroing order
     int32_t l = 0;
-    int32_t jstack = 0;
     Unk_MeshRayHit a;
     for (;;) {
         if (ir - l < 7) {

@@ -321,8 +321,8 @@ void HiddenTreasure::Active::Update()
         I32(at34<U32>(g_156a480,0x250)-U32(self->startTick))/300.0f>60.0f) {
         sub_041da90((Process*)GetPlayer(0),self->field_a8,-1.0f);
         g_15deb40.RemoveNetInteractable(self->field_a8,true);
-        sub_07e8f60(self);
     }
+    sub_07e8f60(self);
     if (!self->falling || !at34<void*>(self,0x210)) return;
     float y=at34<BoundFrame>(self,0xd0).GetLocatorWs().m_pos.m[1];
     auto frame=sub_0796fb0((EntitySpawner*)self->vf_138());

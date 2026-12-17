@@ -213,7 +213,9 @@ Process* sub_08795e0(NavDetail::Machine* m)
     auto* pack = resolve(m, 0x2d8);
     if (!pack || pack->m_type != 0xac710200u) return nullptr;
     auto* owner = sub_08a8a80(pack);
-    return owner != character(m) ? owner : nullptr;
+    if (owner == field<Process*>(m, 0x1d0))   // Q14: character(m) read through the non-const field (branch, not cmov)
+        return nullptr;
+    return owner;
 }
 
 // @func 0x000879630

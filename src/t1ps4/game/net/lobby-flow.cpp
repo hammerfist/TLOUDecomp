@@ -636,13 +636,18 @@ void sub_03c0020()
 // @func 0x003bf9e0
 void sub_03bf9e0()
 {
+    // 8-byte slot at rbp-0x20 below the inlined message [V 0x3bfa89].  UNRESOLVED: the type of
+    // the second word.  Q14: declared at function scope (resetDeadline() written out) so the
+    // slot is not shared with the message.
+    struct { I32 value; U32 unk; } deadline;
     sendSession(at<U8>(&g_151dc30,0xc8)?at<U64>(&g_151dc30,0x18):0,false);
     g_151dc30.sub_099f420();
     pulse();
     sub_03095f0(g_158d680);
     lobbyPage();
     sub_0309890(g_158d680,0xd8ef2e80,0xc6467f2d,0,0,0,0);
-    resetDeadline();
+    deadline.value=I32(0xc0000000);
+    sub_0418580(g_15dee08,&deadline.value);
 }
 
 // @func 0x003bfb60

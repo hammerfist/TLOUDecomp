@@ -331,9 +331,13 @@ Unk_FeatureEdgeRef sub_044cfd0(Character* p)
 // @func 0x00044d000
 void sub_044d000(Character* p, const Unk_FeatureEdgeRef& edge, const Locator& loc)
 {
+    // The slot is loaded before the arguments are copied (call through a register).
+    void* c = control(p);
+    const auto set = reinterpret_cast<void (*)(void*, Unk_FeatureEdgeRef*, Locator*)>(
+        (*static_cast<void***>(c))[0x198 / 8]);
     auto copy = edge;
     auto target = loc;
-    slot<void>(control(p), 0x198, &copy, &target);
+    set(c, &copy, &target);
 }
 
 // @func 0x00044d050
@@ -1738,7 +1742,7 @@ void sub_0455030(MoveActionController* c, U32 value)
 // @func 0x000455040
 void* sub_0455040(MoveActionController* c, U32 index)
 {
-    return &field<U8>(c, 0xb50 + size_t(index) * 0xe0);
+    return (U8*)c + 0xb50 + size_t(index) * 0xe0;
 }
 
 // @func 0x000455060

@@ -117,7 +117,8 @@ bool sub_01a75b0(void* p,U32 id)
 {
     at<U32>(p,0x860)=id;
     sub_01a3250(p);
-    return bool(id)==bool(at<void*>(p,0x848));
+    // Selected on the id rather than compared [V 0x1a75da].
+    return id ? at<void*>(p,0x848)!=nullptr : at<void*>(p,0x848)==nullptr;
 }
 
 // @func 0x001a75f0
@@ -136,7 +137,8 @@ bool sub_01a75f0(Character* n)
 // @func 0x001a7690
 bool sub_01a7690(Character* n)
 {
-    return sub_0bebb00((Unk_TypeRecord*)n->field_38,0xf7eda26f)&&slot<bool>(n,0x750)&&slot<bool>(n,0x740);
+    if(sub_0bebb00((Unk_TypeRecord*)n->field_38,0xf7eda26f)&&slot<bool>(n,0x750)&&slot<bool>(n,0x740))return true;
+    return false;
 }
 
 // @func 0x001a76e0

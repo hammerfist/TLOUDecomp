@@ -580,7 +580,7 @@ bool sub_059f0a0(Unk_JumpController* ctrl, const Unk_Vec4& dir, float stick)
 // @func 0x0059f0f0
 bool sub_059f0f0(Unk_JumpController* ctrl, void* edges, const Unk_Vec4& dir, float stick)
 {
-    if (g_15f5110[0x13d] | g_15f5110[0x4d])
+    if (g_15f5110[0x4d] | g_15f5110[0x13d])
         return false;
     return sub_05a0180(ctrl, edges, dir, 1, 0, stick);
 }
@@ -1002,7 +1002,10 @@ void sub_05a00f0(Unk_JumpController* ctrl, const Unk_FeatureEdgeRef* edge, const
 // @func 0x005a0140
 Unk_FeatureEdgeRef* sub_05a0140(Unk_FeatureEdgeRef* out, Unk_JumpController* ctrl)
 {
-    *out = at<Unk_FeatureEdgeRef>(ctrl, 0x1888);
+    // Copied member by member (edge pointer, then the 16-byte handle), not as one 24-byte block.
+    const Unk_FeatureEdgeRef& src = at<Unk_FeatureEdgeRef>(ctrl, 0x1888);
+    out->m_pSrcEdge = src.m_pSrcEdge;
+    out->m_handle = src.m_handle;
     return out;
 }
 

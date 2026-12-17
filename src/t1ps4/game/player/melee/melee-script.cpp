@@ -420,7 +420,9 @@ bool sub_05f0c30(void*, U32 command)
 {
     if (command != 4)
         return false;
-    U8 writer;
+    // The object passed as `self` occupies an 8-byte slot at rbp-8 [V 0x5f0c44]; its contents
+    // are never written here.  UNRESOLVED: its type.
+    struct { U64 unk; } writer;
     sub_05f0c60(&writer, &g_15f8ba0.table);
     return true;
 }
@@ -450,7 +452,8 @@ void sub_05f0c60(void* self, Unk_05ee770* table)
 // @func 0x005f0df0
 void sub_05f0df0()
 {
-    U8 report;
+    // 8-byte slot at rbp-8 [V 0x5f0dff], never written here.  UNRESOLVED: its type.
+    struct { U64 unk; } report;
     sub_05f0e20(&report, &g_15f8ba0.table);
 }
 

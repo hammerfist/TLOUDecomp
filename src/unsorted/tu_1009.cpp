@@ -22,7 +22,7 @@ public:
     Unk_ProcessHandle source;
     float previous;
     Unk_CameraLocation last;
-    CameraControlCutscene() { source.m_pRec=nullptr; source.m_id=0; }
+    CameraControlCutscene() : source{nullptr,0} {}
 };
 static_assert(sizeof(CameraControlCutscene)==0x240,"cutscene camera");
 static_assert(__builtin_offsetof(Unk_CutsceneInfo,source)==0x58,"source handle");

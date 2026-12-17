@@ -63,7 +63,10 @@ void NetEventApprovedInteract::vf_20(Unk_NetEventConnection*)
 void sub_041c890(U32 member, U32 who, U32 object)
 {
     Push();
-    auto* event = Create<NetEventApprovedInteract>(member,who,object);
+    // Q14: the allocation context is this function's own local, below the inlined
+    // Push/Release contexts in the frame [V].
+    Unk_AllocContext context = {0x14};
+    auto* event = new (&context, alignof(NetEventApprovedInteract)) NetEventApprovedInteract(member,who,object);
     auto* t = sub_03f1850(g_15d5d40,member);
     if (g_151f734[0x1e])
         Mark();
@@ -286,7 +289,10 @@ void sub_041d5e0(Process* who, U32 id)
     U32 member = t->vf_00();
     U32 actor = ActorId(who);
     Push();
-    auto* event = Create<NetEventAbortInteract>(member,actor,id);
+    // Q14: the allocation context is this function's own local, below the inlined
+    // Push/Release contexts in the frame [V].
+    Unk_AllocContext context = {0x14};
+    auto* event = new (&context, alignof(NetEventAbortInteract)) NetEventAbortInteract(member,actor,id);
     if (auto* e = sub_0411b70(&g_15deb40,id))
         e->m_frame20 = 0;
     if (owner->vf_18()) {
@@ -368,7 +374,10 @@ void sub_041da90(Process* who, StringId32 id, float delay)
     if (!obj || !owner || !t)
         return;
     Push();
-    auto* event = Create<NetEventOnInteract>();
+    // Q14: the allocation context is this function's own local, below the inlined
+    // Push/Release contexts in the frame [V].
+    Unk_AllocContext context = {0x14};
+    auto* event = new (&context, alignof(NetEventOnInteract)) NetEventOnInteract();
     U32 actor = ActorId(who);
     U32 member = owner->vf_00();
     sub_041da50(event,member,t->vf_00(),actor,id,delay);
@@ -436,7 +445,10 @@ void sub_041df00(Character*, U32 id, I32 value)
     if (!owner)
         return;
     Push();
-    auto* event = Create<NetEventEndInteract>();
+    // Q14: the allocation context is this function's own local, below the inlined
+    // Push/Release contexts in the frame [V].
+    Unk_AllocContext context = {0x14};
+    auto* event = new (&context, alignof(NetEventEndInteract)) NetEventEndInteract();
     sub_041def0(event,owner->vf_00(),id,value);
     if (sub_07e6460(obj))
         event->vf_20(nullptr);
@@ -783,7 +795,10 @@ void NetEventSetInteractableAmmo::vf_20(Unk_NetEventConnection*)
 void sub_041f280(U32 id, I32 ammo)
 {
     Push();
-    auto* event = Create<NetEventSetInteractableAmmo>(id,ammo);
+    // Q14: the allocation context is this function's own local, below the inlined
+    // Push/Release contexts in the frame [V].
+    Unk_AllocContext context = {0x14};
+    auto* event = new (&context, alignof(NetEventSetInteractableAmmo)) NetEventSetInteractableAmmo(id,ammo);
     sub_03f6e70(g_15d5d40,event);
     Release(event);
     PopAllocator();

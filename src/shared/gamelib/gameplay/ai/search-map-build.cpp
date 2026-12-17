@@ -344,7 +344,7 @@ bool sub_085e510(const Unk_SearchMapLevel* pLevel, const Unk_NavMesh* pNavMesh)
 // pNavMesh is in the array.
 bool sub_085e620(const Unk_NavMesh* pNavMesh, const Unk_NavMesh* const* arrNavMeshs, int32_t numNavMeshs)
 {
-    for (int64_t i = 0; i < numNavMeshs; ++i) {
+    for (int32_t i = 0; i < numNavMeshs; ++i) {
         if (arrNavMeshs[i] == pNavMesh)
             return true;
     }
@@ -646,8 +646,8 @@ void sub_085fc00(Info** arr, uint32_t n, int32_t (*cmp)(const Info*, const Info*
                  uint32_t bufferSize)
 {
     int32_t ir = (int32_t)n - 1;
+    int32_t jstack = 0; // Q14: declared before l, matching the zeroing order
     int32_t l = 0;
-    int32_t jstack = 0;
     for (;;) {
         if (ir - l < 7) {
             for (int32_t j = l + 1; j <= ir; ++j) {

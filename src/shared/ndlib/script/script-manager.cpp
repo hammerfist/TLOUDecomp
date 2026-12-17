@@ -2072,9 +2072,10 @@ Unk_NamedId sub_0bc2900(const char *const *p)
 // $script::reload-module (registered name): reload with context 0x12.
 Unk_ScriptValue sub_0bc2930(int, Unk_ScriptValue *argv, const void *)
 {
+    uint32_t id = argv[0].m_u32;
     Unk_AllocContext ctx = { 0x12 };
     Unk_ScriptValue r;
-    r.m_i64 = sub_0bbf200(argv[0].m_u32, &ctx);
+    r.m_i64 = sub_0bbf200(id, &ctx);
     return r;
 }
 
@@ -2082,9 +2083,10 @@ Unk_ScriptValue sub_0bc2930(int, Unk_ScriptValue *argv, const void *)
 // $script::reload-demand-loaded: 0x0bbf670 with context 0x12.
 Unk_ScriptValue sub_0bc2960(int, Unk_ScriptValue *argv, const void *)
 {
+    const Unk_ScriptIdPtrArray *ids = (const Unk_ScriptIdPtrArray *)argv[0].m_ptr;
     Unk_AllocContext ctx = { 0x12 };
     Unk_ScriptValue r;
-    r.m_i64 = sub_0bbf670((const Unk_ScriptIdPtrArray *)argv[0].m_ptr, &ctx);
+    r.m_i64 = sub_0bbf670(ids, &ctx);
     return r;
 }
 

@@ -137,7 +137,11 @@ void MeleeWeapon::vf_348() { NdAttachableObject::vf_348(); }
 void sub_06c9de0(MeleeWeapon* p,U32 amount)
 {
     if (p->field_868) {
-        p->field_868=p->field_868>amount ? p->field_868-amount : 0;
+        if (p->field_868>amount) {
+            p->field_868-=amount;
+            return;
+        }
+        p->field_868=0;
         return;
     }
     if (p->field_864<amount) {
@@ -148,7 +152,10 @@ void sub_06c9de0(MeleeWeapon* p,U32 amount)
         p->SetNetPowerWeaponCanRepurchase();
     }
 }
-static inline void updateBooster(MeleeWeapon* p,bool allow)
+// Q14: `allow` is a template argument so that each caller gets its own copy of the body, as
+// the originals do (0x6c9e30 and 0x6c9f90 each hold a full 340-byte body).
+template<bool allow>
+static inline void updateBooster(MeleeWeapon* p)
 {
     if (!Unk_NetIsNetGame()) return;
     auto owner=p->sub_06c65f0();
@@ -175,10 +182,10 @@ static inline void updateBooster(MeleeWeapon* p,bool allow)
 }
 
 // @func 0x006c9e30
-void MeleeWeapon::ResetNetPowerWeapon() { updateBooster(this,false); }
+void MeleeWeapon::ResetNetPowerWeapon() { updateBooster<false>(this); }
 
 // @func 0x006c9f90
-void MeleeWeapon::SetNetPowerWeaponCanRepurchase() { updateBooster(this,true); }
+void MeleeWeapon::SetNetPowerWeaponCanRepurchase() { updateBooster<true>(this); }
 
 // @func 0x006ca0f0 sym=_ZN11MeleeWeapon6Active12StateFactoryEPK15Unk_StateRecordPv
 Unk_ProcessStateObj* MeleeWeapon::Active::StateFactory(const Unk_StateRecord* rec,void*)

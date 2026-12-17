@@ -80,8 +80,9 @@ void NavMap::sub_08ab6f0(const Unk_Vec4& center)
 // bytes cleared).
 void NavMap::sub_08ab780()
 {
+    uint8_t* pSecond = pad_0000 + 0x1c40;   // Q14: address taken before the first call (lea before it)
     memset(pad_0000, 0xff, 0x1c40);
-    memset(pad_0000 + 0x1c40, 0, 0xe20);
+    memset(pSecond, 0, 0xe20);
 }
 
 // @func 0x008ab7c0
@@ -89,17 +90,13 @@ void NavMap::sub_08ab780()
 bool NavMap::sub_08ab7c0(const Unk_Vec4& pos, int32_t* pX, int32_t* pZ) const
 {
     const __m128 l = ToLocal(this, pos);
-    bool ok = false;
     const int32_t iZ = (int32_t)Lane2(l);
-    if ((uint32_t)iZ <= 169) {
-        const int32_t iX = (int32_t)Lane0(l);
-        if ((uint32_t)iX <= 169) {
-            ok = true;
-            *pX = iX;
-            *pZ = iZ;
-        }
-    }
-    return ok;
+    const int32_t iX = (int32_t)Lane0(l);
+    if ((uint32_t)iZ > 169 || (uint32_t)iX > 169)
+        return false;
+    *pX = iX;
+    *pZ = iZ;
+    return true;
 }
 
 // @func 0x008ab800
@@ -130,15 +127,12 @@ bool NavMap::sub_08ab8a0(const Unk_Vec4& pos, int32_t* pCell) const
 {
     const __m128 l = ToLocal(this, pos);
     const int32_t iZ = (int32_t)Lane2(l);
-    bool ok = false;
-    if ((uint32_t)iZ <= 169) {
-        const int32_t iX = (int32_t)Lane0(l);
-        if ((uint32_t)iX <= 169) {
-            *pCell = iZ * kBitmap2dXDim + iX;
-            ok = true;
-        }
+    const int32_t iX = (int32_t)Lane0(l);
+    if ((uint32_t)iZ <= 169 && (uint32_t)iX <= 169) {
+        *pCell = iZ * kBitmap2dXDim + iX;
+        return true;
     }
-    return ok;
+    return false;
 }
 
 // @func 0x008ab9d0

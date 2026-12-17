@@ -20,7 +20,7 @@ template<class T> static inline T& CB(void* p,unsigned offset)
 U32 g_16b9680;  // [V] Store at 0x8eb897. Keep visible outside this TU.
 static Unk_AllocatorPool_14f47b0 g_16b9690("Cloth Compute Mem");
 static void* g_16b9760;
-static int g_16b9770[4];
+int g_16b9770[4];  // [V] Accessed through its address (lea), so not static.
 static Unk_SpinLock g_16b9780;
 struct ClothSync {
     int64_t frame;
@@ -211,7 +211,7 @@ void sub_08f20d0(void* p)
 }
 
 // @func 0x008f36e0
-void sub_08f36e0(Unk_ClothBody* p,U32 i,const __m128* v) { CB<__m128*>(p,0xf0)[i]=*v; }
+void sub_08f36e0(Unk_ClothBody* p,U32 i,const __m128* v) { __m128* a=CB<__m128*>(p,0xf0); a[i]=*v; }
 
 // @func 0x008f3700
 void sub_08f3700(Unk_ClothBody* p,__m128* lo,__m128* hi,const __m128* vel,const __m128* dt,const __m128* pad)
@@ -406,7 +406,8 @@ Locator sub_08eedd0(Unk_ClothBody* p)
 // @func 0x008ebae0
 void sub_08ebae0(Unk_ClothBody* p)
 {
-    CB<U64>(p,0x518)=CB<U64>(p,0x528)=0;
+    CB<U64>(p,0x518)=0;
+    CB<U64>(p,0x528)=0;
     sub_0b2bc30(&CB<U64>(p,0x530),"Cloth Compute Context");
     for (U32 i=0x540;i<0x8e0;i+=32) memset((U8*)p+i,0,24);
     memset((U8*)p+0x8e0,0,0x110);

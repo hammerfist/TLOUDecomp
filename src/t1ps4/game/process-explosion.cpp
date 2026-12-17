@@ -329,8 +329,8 @@ void sub_004edd0(ProcessExplosion* s,Unk_NetAttack* a,Target59* target,bool calc
 // @func 0x0004ed70
 void sub_004ed70(ProcessExplosion* s)
 {
-    if (!at59<U32>(s->attack,0xb4)) return;
-    sub_004edd0(s,(Unk_NetAttack*)s->attack,s->current,at59<U32>(s->current,0x3c)>1||s->field2a39);
+    if (at59<U32>(s->attack,0xb4))
+        sub_004edd0(s,(Unk_NetAttack*)s->attack,s->current,at59<U32>(s->current,0x3c)>1||s->field2a39);
     s->current=nullptr;
     at59<U64>(s->attack,0xb0)=0;
 }

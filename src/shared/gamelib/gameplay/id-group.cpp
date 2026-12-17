@@ -353,18 +353,20 @@ static void* DynamicIdGroup_Factory(void* a, void* b)
 // Checked downcast.
 DynamicIdGroup* sub_07b30d0(Process* p)
 {
-    if (p == NULL)
-        return NULL;
-    return Unk_TypeRecordIsA(p->field_38, &g_1644d98) ? (DynamicIdGroup*)p : NULL;
+    DynamicIdGroup* r = NULL;
+    if (p && Unk_TypeRecordIsA(p->field_38, &g_1644d98))
+        r = (DynamicIdGroup*)p;
+    return r;
 }
 
 // @func 0x007b3110 sym=_Z11sub_07b3110PK7Process
 // Const overload of sub_07b30d0.
 const DynamicIdGroup* sub_07b3110(const Process* p)
 {
-    if (p == NULL)
-        return NULL;
-    return Unk_TypeRecordIsA(p->field_38, &g_1644d98) ? (const DynamicIdGroup*)p : NULL;
+    const DynamicIdGroup* r = NULL;
+    if (p && Unk_TypeRecordIsA(p->field_38, &g_1644d98))
+        r = (const DynamicIdGroup*)p;
+    return r;
 }
 
 // @func 0x007b3150 sym=_ZN14DynamicIdGroupC2Ev

@@ -109,14 +109,20 @@ __attribute__((used)) static void* NdGameObject_TypeFactory(void* a, void* b)
 // Checked downcast to NdGameObject (type record g_1646278).
 NdGameObject* sub_07dbfd0(Process* p)
 {
-    return AsGameObject(p);
+    NdGameObject* r = NULL;
+    if (p && Unk_TypeRecordIsA(p->field_38, g_1646278))
+        r = (NdGameObject*)p;
+    return r;
 }
 
 // @func 0x007dc010
 // Same body as 0x7dbfd0 (INFERRED: the const overload).
 const NdGameObject* sub_07dc010(const Process* p)
 {
-    return AsGameObject(const_cast<Process*>(p));
+    const NdGameObject* r = NULL;
+    if (p && Unk_TypeRecordIsA(p->field_38, g_1646278))
+        r = (const NdGameObject*)p;
+    return r;
 }
 
 // ===========================================================================
@@ -355,14 +361,20 @@ void* sub_07dc960()
 // Checked downcast to NdGameObjectSnapshot.
 NdGameObjectSnapshot* sub_07dc970(ProcessSnapshot* p)
 {
-    return AsGameObjectSnapshot(p);
+    NdGameObjectSnapshot* r = NULL;
+    if (p && Unk_TypeRecordIsA(p->m_pTypeRecord, g_1646308))
+        r = (NdGameObjectSnapshot*)p;
+    return r;
 }
 
 // @func 0x007dc9b0
 // Same body (INFERRED: const overload).
 const NdGameObjectSnapshot* sub_07dc9b0(const ProcessSnapshot* p)
 {
-    return AsGameObjectSnapshot(const_cast<ProcessSnapshot*>(p));
+    const NdGameObjectSnapshot* r = NULL;
+    if (p && Unk_TypeRecordIsA(p->m_pTypeRecord, g_1646308))
+        r = (const NdGameObjectSnapshot*)p;
+    return r;
 }
 
 // @func 0x007dc9f0
@@ -882,8 +894,7 @@ void NdGameObject::vf_168(const char* pMessage)
     sprintf(buf, "%s%s%s%s: %s\n", vf_30(), " pkg '", "", "'", pMessage);
     sub_0c84610(6);
     sub_0c84a70(buf);
-    Locator loc = m_boundFrame.GetLocatorWs();
-    Unk_Vec4 pos = _mm_add_ps(loc.m_pos.m, _mm_set_ps(0.1f, 0.0f, 0.1f, 0.0f));
+    Unk_Vec4 pos = _mm_add_ps(m_boundFrame.GetLocatorWs().m_pos.m, _mm_set_ps(0.1f, 0.0f, 0.1f, 0.0f));
     if (!sub_0a77060(this, &pos, buf, 0.0f)) {
         sub_0c84610(6);
         sub_0c84a70("NdGameObject::ProcessDispatchError: (type %s) unable to spawn ProcessError.\n", field_28);
@@ -945,7 +956,7 @@ void* sub_09d96f0(void* p);                                   // anim (+0x2c id)
 // anim manager.
 void sub_07e10a0(NdGameObject* pObj)
 {
-    if (!g_1524c08[1] && !(pObj->field_144b[2] & 0x80) && pObj->vf_338()) {
+    if (!g_1524c08[1] && !(pObj->field_144 & 0x800000) && pObj->vf_338()) {
         U16* pAnim = (U16*)pObj->field_158;
         *pAnim |= 0x100;
         sub_09ff2d0(g_172ad80, pAnim, 0);
@@ -2191,7 +2202,7 @@ struct Unk_GoListener
 {
     virtual void v_00();
     virtual void v_08();
-    virtual U64  vf_10(NdGameObject* pObj);
+    virtual U32  vf_10(NdGameObject* pObj);   // U32: vf_4b0 tail-calls it [V]
     virtual U64  vf_18(NdGameObject* pObj);
     virtual void v_20();
     virtual void v_28();
@@ -2277,7 +2288,7 @@ bool NdGameObject::vf_490(U64 a1)
 U32 NdGameObject::vf_4b0()
 {
     if (field_2e0)
-        return (U32)((Unk_GoListener*)field_2e0)->vf_10(this);
+        return ((Unk_GoListener*)field_2e0)->vf_10(this);
     return 0;
 }
 

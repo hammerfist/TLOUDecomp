@@ -67,17 +67,19 @@ static void* NdBuoyantObject_Factory(void* a, void* b)
 // INFERRED: checked downcast to NdBuoyantObject.
 NdBuoyantObject* sub_07ede40(Process* p)
 {
-    if (p == NULL)
-        return NULL;
-    return Unk_TypeRecordIsA(p->field_38, &g_1647238) ? (NdBuoyantObject*)p : NULL;
+    NdBuoyantObject* r = NULL;
+    if (p && Unk_TypeRecordIsA(p->field_38, &g_1647238))
+        r = (NdBuoyantObject*)p;
+    return r;
 }
 
 // @func 0x007ede80
 const NdBuoyantObject* sub_07ede80(const Process* p)
 {
-    if (p == NULL)
-        return NULL;
-    return Unk_TypeRecordIsA(p->field_38, &g_1647238) ? (const NdBuoyantObject*)p : NULL;
+    const NdBuoyantObject* r = NULL;
+    if (p && Unk_TypeRecordIsA(p->field_38, &g_1647238))
+        r = (const NdBuoyantObject*)p;
+    return r;
 }
 
 // @func 0x007edec0

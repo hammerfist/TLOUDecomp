@@ -460,8 +460,8 @@ void CameraControl::sub_07435a0(float scale)
 // @func 0x007439c0
 void CameraControl::vf_1e0(Process* pTarget)
 {
+    U32 id = 0;   // Q14: declared before pRec, matching the register order
     Unk_ProcessHandleRec* pRec = NULL;
-    U32 id = 0;
     if (pTarget != NULL) {
         pRec = pTarget->m_pHandle;
         id = pTarget->field_8c;

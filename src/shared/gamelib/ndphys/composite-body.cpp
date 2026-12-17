@@ -44,8 +44,12 @@ using Compare939 = I32(*)(const Joint939*, const Joint939*);
 // @func 0x00919e10
 void sub_0919e10(JointMap939* map, U32 capacity)
 {
-    map->entries = capacity ? (Joint939*)sub_0c810b0(sizeof(Joint939) * capacity, 16) : nullptr;
-    map->count = map->range = 0;
+    if (capacity)
+        map->entries = (Joint939*)sub_0c810b0(sizeof(Joint939) * capacity, 16);
+    else
+        map->entries = nullptr;
+    map->count = 0;
+    map->range = 0;
     map->capacity = capacity;
 }
 
@@ -236,7 +240,8 @@ void sub_091a260(Composite939* self)
         Field939<void*>(p, i + 8) = nullptr;
     }
     __builtin_memset(p + 0x70, 0, 32);
-    Field939<I32>(p, 0xec) = Field939<I32>(p, 0xf0) = -1;
+    Field939<I32>(p, 0xec) = -1;
+    Field939<I32>(p, 0xf0) = -1;
     __builtin_memset(p + 0x98, 0, 32);
     __builtin_memset(p + 0xf8, 0, 0x2c);
     __builtin_memset(p + 0x128, 0, 16);
@@ -276,8 +281,9 @@ void sub_091a390(Composite939* self, RigidBody* body, I32 joint)
         sub_0930d10(fx, nullptr);
         fx = nullptr;
     }
+    const U32 count = Field939<U32>(self, 0xb8);
     auto entries = Field939<FxEntry939*>(self, 0xc0);
-    for (U32 i = 0; i < Field939<U32>(self, 0xb8); ++i) {
+    for (U64 i = 0; i < count; ++i) {
         if (entries[i].joint == joint) {
             sub_0930d10(entries[i].fx, body);
             fx = entries[i].fx;
@@ -981,7 +987,7 @@ void sub_0920e90(Composite939* self)
     if (!skel)
         skel = Field939<void*>(anim, 0x18);
     U16 n = Field939<U16>(Field939<void*>(skel, 0x28), 0x18);
-    for (U16 i = 0; i < n; ++i)
+    for (I32 i = 0; i < n; ++i)
         Field939<__m128*>(self, 0x98)[i] = _mm_setzero_ps();
 }
 

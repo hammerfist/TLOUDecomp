@@ -922,7 +922,7 @@ void* sub_03f2950(void* mgr)
         return nullptr;
     auto& index=field<I32>(mgr,0x575c);
     RECON_ASSERT(index>=0 && index<list->count,"m_subtaskIndex >= 0 && m_subtaskIndex < pSubtasks->m_count",GAME_MGR_FILE,"GetCurrentNetSubtask",0xeda);
-    return index>=0 && index<list->count ? list->entries+128*index : nullptr;
+    return index>=0 && index<list->count ? list->entries+ptrdiff_t(index)*128 : nullptr;   // index widened first [V 0x3f29bc]
 }
 
 // @func 0x003f2a10

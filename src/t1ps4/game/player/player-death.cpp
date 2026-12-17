@@ -455,8 +455,14 @@ void Unk_DeathCtrl::vf_a0()
 void Unk_Death::Exit()
 {
     if (auto* p = Unk_ProcessFromHandle((Unk_ProcessHandleRec*)field_20,(U32)field_28)) {
-        U64 empty = 0;
-        slot<void>(p,0x1c8,&empty,2);
+        // The slot is loaded before its argument object is built (a class object passed by value
+        // through a hidden reference).  Only its first 4 bytes are written; the rest is UNRESOLVED.
+        // File-local: the 8-byte argument object of slot +0x1c8.
+        struct Arg { U32 m_00; U32 m_04; /* UNRESOLVED: not written here */ };
+        auto fn=reinterpret_cast<void(*)(void*,Arg*,int)>((*reinterpret_cast<void***>(p))[0x1c8/8]);
+        Arg empty;
+        empty.m_00 = 0;
+        fn(p,&empty,2);
     }
     RECON_ASSERTF((m_pOwner->m_flags&4) || sub_0a7f1e0(m_pOwner,0xa6a64bf5),
                   "(Self().IsProcessDead() || Self().IsNextState(StringId(0xa6a64bf5U)))",

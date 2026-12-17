@@ -375,8 +375,9 @@ void sub_094e700(Unk_Rope2* r, const __m128* a, const __m128* b)
     r->bounds.m_max = _mm_max_ps(r->bounds.m_max,*a);
     r->bounds.m_min = _mm_min_ps(r->bounds.m_min,*b);
     __m128 margin = _mm_set1_ps(r->radius+0.001f);
-    r->bounds.m_max = _mm_max_ps(r->bounds.m_max,*b)+margin;
+    __m128 hi = _mm_max_ps(r->bounds.m_max,*b);
     r->bounds.m_min -= margin;
+    r->bounds.m_max = hi+margin;
 }
 
 // @func 0x0094e780
@@ -391,10 +392,11 @@ Unk_Vec4 sub_094e780(Unk_Rope2* r)
 // @func 0x0094e7e0
 Unk_Vec4 sub_094e7e0(Unk_Rope2* r)
 {
-    __m128 g = _mm_blend_ps(sub_08e41d0().m,_mm_setzero_ps(),8);
+    __m128 g = sub_08e41d0().m;
     __m128 sum = _mm_setzero_ps();
     for (uint32_t i = 0; i < r->count; ++i)
-        sum -= g*_mm_blend_ps(r->positions[i],_mm_set1_ps(1),8);
+        sum -= _mm_castsi128_ps(_mm_and_si128(_mm_castps_si128(g),_mm_set_epi32(0,-1,-1,-1)))*
+               _mm_blend_ps(r->positions[i],_mm_set1_ps(1),8);
     return UnkV_Splat1(sum);
 }
 

@@ -3456,7 +3456,8 @@ Unk_ScriptValue sub_014db00(int argc, Unk_ScriptValue* argv, const void* self)
     bool enable = args.sub_08119d0(true, g_1520714);
     if (npc) {
         U16& flags = field<U16>(npc, 0x5f0);
-        flags = ((flags & 0xdfff) | (U16(enable) << 13)) ^ 0x2000;
+        // Q14: or operands in this order give the original `or ecx, eax` [V 0x14db7a].
+        flags = ((U16(enable) << 13) | (flags & 0xdfff)) ^ 0x2000;
     }
     return {};
 }
@@ -4032,7 +4033,8 @@ Unk_ScriptValue sub_014fe10(int argc, Unk_ScriptValue* argv, const void* self)
     if (npc) {
         if (auto req=followRequest(npc,args)) {
             auto& flags=field<U8>(req,0x50);
-            flags=(flags&~4u)|(U8(loose)<<2);
+            // Q14: shifted flag written first, as in the original `or cl, r14b` [V 0x14fea3].
+            flags=(U8(loose)<<2)|(flags&~4u);
             return Unk_SV(1);
         }
     }

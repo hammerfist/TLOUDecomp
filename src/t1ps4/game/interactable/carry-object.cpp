@@ -1755,7 +1755,16 @@ bool CarryObject::sub_02c8480(NdLocatableObject* pFrom, const Unk_Vec4* pTo)
 U32 CarryObject::sub_02c85a0()
 {
     EntitySpawner* pSpawner = Unk_SpawnerOf(this);
-    return pSpawner ? Unk_PropertyId(pSpawner, 0x1d50437f) : 0;
+    U32 result = 0;
+    if (pSpawner) {
+        // The default sits in an 8-byte slot at rbp-0x10 [V 0x2c85d4].  UNRESOLVED: its type.
+        struct { StringId32 id; U32 unk; } def;
+        def.id = 0;
+        const Unk_EntityDbValue* v = sub_079ea80(pSpawner->m_pProps, 0x1d50437f);
+        if (v)
+            result = sub_079eba0(v, &def.id);
+    }
+    return result;
 }
 
 // @func 0x002c8610
@@ -2002,9 +2011,12 @@ void CarryObject::vf_78(Unk_Event* pEvent)
 // Float property 0x4d180379 of the spawner, 0 without it.
 float CarryObject::sub_02c9430()
 {
-    EntitySpawner* pSpawner = Unk_SpawnerOf(this);
-    if (!pSpawner)
-        return 0.0f;
+    EntitySpawner* pSpawner = (EntitySpawner*)vf_138();
+    if (!pSpawner) {
+        pSpawner = sub_07a0730(g_1524a70.field_48, field_608);
+        if (!pSpawner)
+            return 0.0f;
+    }
     const float def = 0.0f;
     const Unk_EntityDbValue* v = sub_079ea80(pSpawner->m_pProps, 0x4d180379);
     return v ? sub_079ebe0(v, &def) : 0.0f;

@@ -736,7 +736,10 @@ static void NotifyThrowTarget(Unk_14ba6f0* c)
                 p ? p->field_8c : 0, args, args+1, args+2, args+3);
 }
 
-static bool StartThrow(Unk_14ba6f0* c, bool alt)
+// Q14: `alt` is a template argument so that each caller gets its own copy of the body, as the
+// originals do (0x4baa20 and 0x4bb360 each hold the full body).
+template<bool alt>
+static bool StartThrow(Unk_14ba6f0* c)
 {
     if (alt)
         g_15f3d20 = 0;
@@ -793,10 +796,10 @@ static bool StartThrow(Unk_14ba6f0* c, bool alt)
 }
 
 // @func 0x004baa20
-bool Unk_14ba6f0::vf_40() { return StartThrow(this, false); }
+bool Unk_14ba6f0::vf_40() { return StartThrow<false>(this); }
 
 // @func 0x004bb360
-bool Unk_14ba6f0::vf_48() { return StartThrow(this, true); }
+bool Unk_14ba6f0::vf_48() { return StartThrow<true>(this); }
 
 
 

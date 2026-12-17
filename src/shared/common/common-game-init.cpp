@@ -89,7 +89,10 @@ bool sub_0a31b00(Unk_DMenuItem*,int);
 void sub_000b700() { if(g_1524a60) g_1524a60=false; }
 
 // @func 0x0000b710
-void sub_000b710(const char* disc) { printf("new disc %s\n",disc); }
+// The string goes to printf in rsi untouched, so it is the second argument; rdi is
+// never read.  INFERRED: a callback with an unused first parameter (no callers or
+// references are known).
+void sub_000b710(void*, const char* disc) { printf("new disc %s\n",disc); }
 
 // @func 0x0000b720
 void sub_000b720() {

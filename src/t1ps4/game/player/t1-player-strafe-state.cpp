@@ -47,8 +47,12 @@ void sub_04fcf80(void* self, Character* player, const Vec* dir, float speed)
     field<bool>(self, 0x398) = false;
     Vec initial = *dir;
     sub_0537430(at(self, 0x10), player, initial, speed);
+    // The slot is loaded before the vector argument is copied (call through a register).
+    const auto apply = reinterpret_cast<void (*)(void*, Character*, Vec*, float)>(
+        (*static_cast<void***>(self))[0x40 / 8]);
+    const float weight = field<float>(self, 0x90);
     Vec result = field<Vec>(self, 0x80);
-    slot<void>(self, 0x40, player, &result, field<float>(self, 0x90));
+    apply(self, player, &result, weight);
     field<bool>(self, 0x390) = true;
     field<BoundFrame>(self, 0x330) = field<BoundFrame>(player, 0xd0);
 }
@@ -377,7 +381,11 @@ void sub_04fe5b0(void* self, int64_t delta, uintptr_t lo, uintptr_t hi)
 // @func 0x004fe5d0
 void sub_04fe5d0(void* self)
 {
-    slot<void>(field<void*>(field<void*>(self, 8), 0x10b0), g_15f5110[0x2f4] ? 0x58 : 0x98, 0.2f);
+    void* move = field<void*>(field<void*>(self, 8), 0x10b0);
+    if (g_15f5110[0x2f4])
+        slot<void>(move, 0x58, 0.2f);
+    else
+        slot<void>(move, 0x98, 0.2f);
 }
 
 // @func 0x004fe610

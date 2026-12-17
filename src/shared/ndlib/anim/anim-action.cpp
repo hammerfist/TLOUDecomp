@@ -425,20 +425,20 @@ bool AnimAction::sub_09c8e80(const void* pAnimControl, BoundFrame* pOut) const
     const AnimLayer* pLayer = sub_09fab20(pAnimControl, m_layerId);
     if (!pLayer)
         return false;
-    if (pLayer->m_type == 1)
-    {
-        const Unk_AnimSimpleInstance* pInst = sub_09b5ee0(static_cast<const Unk_AnimSimpleLayer*>(pLayer));
-        if (!pInst)
-            return false;
-        *pOut = sub_09d07a0(pInst);
-        return true;
-    }
     if (pLayer->m_type == 2)
     {
         const Unk_AnimStateInstance* pInst = sub_09fbd30(static_cast<const Unk_AnimStateLayer*>(pLayer));
         if (!pInst)
             return false;
         *pOut = pInst->sub_09e2d40();
+        return true;
+    }
+    if (pLayer->m_type == 1)
+    {
+        const Unk_AnimSimpleInstance* pInst = sub_09b5ee0(static_cast<const Unk_AnimSimpleLayer*>(pLayer));
+        if (!pInst)
+            return false;
+        *pOut = sub_09d07a0(pInst);
         return true;
     }
     return false;
@@ -453,20 +453,20 @@ bool AnimAction::sub_09c8f10(void* pAnimControl, const BoundFrame& frame)
     AnimLayer* pLayer = sub_09fa9e0(pAnimControl, m_layerId);
     if (!pLayer)
         return false;
-    if (pLayer->m_type == 1)
-    {
-        Unk_AnimSimpleInstance* pInst = sub_09b5ef0(static_cast<Unk_AnimSimpleLayer*>(pLayer));
-        if (!pInst)
-            return false;
-        sub_09d0790(pInst, frame);
-        return true;
-    }
     if (pLayer->m_type == 2)
     {
         Unk_AnimStateInstance* pInst = sub_09fbd50(static_cast<Unk_AnimStateLayer*>(pLayer));
         if (!pInst)
             return false;
         pInst->sub_09e2cc0(frame);
+        return true;
+    }
+    if (pLayer->m_type == 1)
+    {
+        Unk_AnimSimpleInstance* pInst = sub_09b5ef0(static_cast<Unk_AnimSimpleLayer*>(pLayer));
+        if (!pInst)
+            return false;
+        sub_09d0790(pInst, frame);
         return true;
     }
     return false;

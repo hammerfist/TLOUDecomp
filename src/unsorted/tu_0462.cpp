@@ -236,7 +236,7 @@ void Unk_WallShimmy::Enter()
 // @func 0x00458c80
 void Unk_WallShimmy::Exit()
 {
-    sub_04ba4c0((Unk_AimSettings*)(g_1512e00 + size_t(0x50) * at<U32>(m_pOwner,0x27d4)));
+    sub_04ba4c0((Unk_AimSettings*)(g_15ea780 + size_t(0x50) * at<U32>(m_pOwner,0x27d4)));
 }
 
 // @func 0x004596d0
@@ -277,7 +277,8 @@ void sub_04582c0(void* move, Character* player)
 void sub_0458300(Unk_ShimmyAction*) {} // Complete destructor, single ret.
 
 // @func 0x00458310
-void sub_0458310(Unk_ShimmyAction* action) { delete action; }
+// Deleting destructor: the complete destructor is empty, so only the free remains [V 0x458310].
+void sub_0458310(Unk_ShimmyAction* action) { ::operator delete(action); }
 
 namespace {
 void fadeShimmy(Unk_AnimStateLayer* current, const BoundFrame& frame, float phase)

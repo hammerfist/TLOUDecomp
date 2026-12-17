@@ -734,9 +734,10 @@ static inline void Unk_RelocatePtr(T*& p, I64 delta, uintptr_t lo, uintptr_t hi)
 void ProcessWeapon::vf_10(I64 delta, uintptr_t lo, uintptr_t hi)
 {
     ProcessWeaponBase::vf_10(delta, lo, hi);
-    if (m_pFlameBalls)
+    if (m_pFlameBalls) {
         m_pFlameBalls->sub_067d1a0(delta, lo, hi);
-    Unk_RelocatePtr(m_pFlameBalls, delta, lo, hi);
+        Unk_RelocatePtr(m_pFlameBalls, delta, lo, hi);
+    }
 }
 
 // @func 0x0067d1a0

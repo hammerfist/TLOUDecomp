@@ -1876,7 +1876,7 @@ void ProcessWeaponBase::vf_340()
                 field_144 |= 0x800000;
                 const U8 n = pData[0x2bf];
                 pData[0x2bf] = n + 1;
-                pData[0x2a0 + n] = (U8)joint;
+                (pData + 0x2a0)[n] = (U8)joint;
             }
         }
     }

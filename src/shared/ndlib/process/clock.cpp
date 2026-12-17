@@ -64,8 +64,7 @@ Clock::Clock(const I32& startFrame, bool noSetting)
     field_20 = 0;
     field_24 = 0.0f;
     field_28 = 0.0f;
-    field_2c = startFrame;
-    m_frame = startFrame;
+    m_frame = field_2c = startFrame;
     field_1c = 0;
     field_30 = 0;
     field_14 = 0;

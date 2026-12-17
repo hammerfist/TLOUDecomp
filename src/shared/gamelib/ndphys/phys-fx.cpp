@@ -172,8 +172,8 @@ void sub_0931270(Unk_PhysFx* pFx, __m128* pA)
         return;
     }
     const __m128 t = _mm_set1_ps(g_1520994);
-    const __m128 kept = _mm_mul_ps(_mm_sub_ps(g_1aa4940, t), pFx->field_70);   // computed first [V]
-    pFx->field_70 = _mm_add_ps(_mm_mul_ps(t, *pA), kept);
+    const __m128 s = _mm_sub_ps(g_1aa4940, t);
+    pFx->field_70 = _mm_add_ps(_mm_mul_ps(t, *pA), _mm_mul_ps(s, pFx->field_70));
     *pA = pFx->field_70;
 }
 

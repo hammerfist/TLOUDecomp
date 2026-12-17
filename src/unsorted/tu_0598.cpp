@@ -457,8 +457,7 @@ void sub_0601180(void* p, Process* process)
     h.m_id = 0;
     auto* other = (Process*)sub_07be670(process);
     if (other && g_1645f10.sub_07ce550(at<uint8_t>(owner(p), 0x178), at<uint8_t>(other, 0x178))) {
-        h.m_pRec = other->m_pHandle;
-        h.m_id = other->field_8c;
+        storeHandle(h, Handle{other->m_pHandle, other->field_8c});   // both words read first [V 0x6011d5]
     }
 }
 

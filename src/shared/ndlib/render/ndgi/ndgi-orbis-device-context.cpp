@@ -146,7 +146,7 @@ void sub_0b2f7f0(Unk_GfxContext* pCtx, void* pDepthState, uint32_t stencilRef)
 {
     const uint8_t* state = (const uint8_t*)pDepthState;
     sub_0df9fa0(Gnmx(pCtx), *(const uint32_t*)state);
-    uint32_t bits = (stencilRef & 0xff) | (stencilRef << 24) | ((uint32_t)*(const uint16_t*)(state + 5) << 8);
+    uint32_t bits = ((uint32_t)*(const uint16_t*)(state + 5) << 8) | (stencilRef & 0xff) | (stencilRef << 24);
     sub_0df9ef0(Gnmx(pCtx), bits);
     sub_0df9fd0(Gnmx(pCtx), *(const uint32_t*)(state + 8));
 }
@@ -523,7 +523,7 @@ void sub_0b30010(void* pCmd, const uint32_t* pBuffer, uint32_t offset, const int
 {
     if (p[1] < 0)
         return;
-    const uint64_t addr = offset + BufferAddress(pBuffer);
+    const uint64_t addr = BufferAddress(pBuffer) + offset;
     sub_0ddbc20(pCmd, addr, sub_0b3aa50(p[1]), 4, 1);
 }
 
@@ -829,10 +829,10 @@ void sub_0b30fa0(Unk_GfxContext* pCtx, void* const* ppTarget, uint32_t flags, ui
 // @func 0x00b31050
 void sub_0b31050(Unk_GfxContext* pCtx, void* pBuffer, void* p)
 {
+    // The buffer handle is read through the parameter's own slot [V store at 0xb3105f, before the call].
     sub_0dfbb30(Gnmx(pCtx), 0x31);
-    void* h = pBuffer;
-    const uint32_t n = sub_0b43d90((const uint64_t*)&h) >> 4;
-    sub_0b2ee70(pCtx, sub_0b43d40((const uint64_t*)&h), p, n);
+    const uint32_t n = sub_0b43d90((const uint64_t*)&pBuffer) >> 4;
+    sub_0b2ee70(pCtx, sub_0b43d40((const uint64_t*)&pBuffer), p, n);
 }
 
 // @func 0x00b310b0
@@ -847,10 +847,10 @@ void sub_0b310b0(Unk_GfxContext* pCtx, const uint32_t* pTarget)
 // Same code as 0xb31050.
 void sub_0b31100(Unk_GfxContext* pCtx, void* pBuffer, void* p)
 {
+    // The buffer handle is read through the parameter's own slot [V store at 0xb3105f, before the call].
     sub_0dfbb30(Gnmx(pCtx), 0x31);
-    void* h = pBuffer;
-    const uint32_t n = sub_0b43d90((const uint64_t*)&h) >> 4;
-    sub_0b2ee70(pCtx, sub_0b43d40((const uint64_t*)&h), p, n);
+    const uint32_t n = sub_0b43d90((const uint64_t*)&pBuffer) >> 4;
+    sub_0b2ee70(pCtx, sub_0b43d40((const uint64_t*)&pBuffer), p, n);
 }
 
 // File-local: the Gnm register words built through the sub_0df5xxx helpers sit in 8-byte stack
@@ -1082,7 +1082,7 @@ void sub_0b2fbd0(Unk_GfxContext* pCtx, uint32_t eop, uint32_t slot, uint32_t cou
         sub_0dfcf40(Gnmx(pCtx), 0x2f, label, 1);
         sub_0dfcaf0(Gnmx(pCtx), label, 0xffffffff, 3, 1);
     }
-    for (; count != 0; --count, ++slot, ++pp) {
+    for (; count != 0; ++pp, ++slot, --count) {
         const Ndgi_BindRes* p = *pp;
         if (p && p->m_04 >= 0)
             sub_0ddc250(Gnmx(pCtx), sub_0b3aa50(p->m_04), 0x400, slot, 1);
@@ -1227,10 +1227,10 @@ void sub_0b2f3d0(Unk_GfxContext* pCtx, const Ndgi_VertexLayout* pLayout, void*, 
     if (!pLayout || pLayout->m_numInputElements == 0)
         return;
     for (uint64_t i = 0; i < pLayout->m_numInputElements; ++i) {
-        uint8_t vsharp[16];
+        Unk_VSharp vsharp;
         const Ndgi_VertexElement* e = &pLayout->m_elements[i];
-        sub_0b2f2d0(vsharp, NULL, e, ppBuf, pStrides, pOffsets, count);
-        sub_0dd2ea0(Gnmx1824(pCtx), 2, e->m_0c, 1, vsharp);
+        sub_0b2f2d0(&vsharp, NULL, e, ppBuf, pStrides, pOffsets, count);
+        sub_0dd2ea0(Gnmx1824(pCtx), 2, e->m_0c, 1, &vsharp);
     }
 }
 

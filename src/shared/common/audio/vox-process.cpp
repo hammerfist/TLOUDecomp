@@ -650,7 +650,7 @@ void VoxProcess::Done::Enter()
         sub_0a7f5a0(pOwner);
         return;
     }
-    m_endFrame = (I32)(t * 300.0f) + pOwner->field_b0->m_frame;
+    m_endFrame = pOwner->field_b0->m_frame + (I32)(t * 300.0f);
 }
 
 // @func 0x0001bca0

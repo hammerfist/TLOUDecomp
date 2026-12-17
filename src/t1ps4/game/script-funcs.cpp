@@ -4,6 +4,11 @@ U32 g_156cc80,g_156cc84;
 
 using namespace Unk_PlayerNatives;
 
+// File-local overlay: some 4-byte locals whose address is passed on sit in 8-aligned slots
+// (0x846ca rbp-0x58; 0x820f0 id/default/duration), the stack placement of a class object, not of
+// a scalar.  INFERRED: a 4-byte wrapper; UNRESOLVED: the original types.
+struct Unk_ScriptWord { U32 m_value; };
+
 // $script::player-disable-meat-shield-struggle
 // @func 0x00077af0
 Unk_ScriptValue sub_0077af0(int argc,Unk_ScriptValue* argv,const void* self)
@@ -524,12 +529,13 @@ Unk_ScriptValue sub_00845c0(int argc,Unk_ScriptValue* argv,const void* self)
 Unk_ScriptValue sub_0084670(int argc,Unk_ScriptValue* argv,const void* self)
 {
     ScriptArgIterator it(argc,argv,self,2);
-    U32 id=it.NextStringId(g_1520710,g_1520714);
+    Unk_ScriptWord id;
+    id.m_value=it.NextStringId(g_1520710,g_1520714);
     auto* v=(float*)it.sub_0811b90(g_1520710,g_1520714);
-    if (v && id) {
+    if (v && id.m_value) {
         Unk_Vec4 pos=_mm_setr_ps(v[0],v[1],v[2],v[1]);
         Unk_Vec4 rot=_mm_setr_ps(0,0,0,1);
-        ((Unk_ListenMode*)g_178c858)->sub_0a9d6a0(pos,rot,&id);
+        ((Unk_ListenMode*)g_178c858)->sub_0a9d6a0(pos,rot,&id.m_value);
     }
     return Unk_SV(0);
 }
@@ -1461,13 +1467,18 @@ Unk_ScriptValue sub_0079200(int argc,Unk_ScriptValue* argv,const void* self)
 
 // $script::camera-aim-override-point
 
+// The world position is read through an inlined helper: its Locator temporary sits above the
+// argument iterator in the frame [V 0x7926c rbp-0x30, iterator rbp-0x60] (0x79220, 0x7db10, 0x80ec0,
+// 0x836e0).  INFERRED: file-local stand-in for that helper.
+static inline Unk_Vec4 PositionWs89(BoundFrame& f) { return f.GetLocatorWs().m_pos; }
+
 // @func 0x00079220
 Unk_ScriptValue sub_0079220(int argc,Unk_ScriptValue* argv,const void* self)
 {
     ScriptArgIterator it(argc,argv,self,1);
     auto p=(BoundFrame*)it.sub_0811b90(g_1520710,g_1520714);
     if (!p) return Unk_SV(0);
-    auto pos=p->GetLocatorWs().m_pos;
+    Unk_Vec4 pos=PositionWs89(*p);
     sub_028ca10(0,&pos);
     return Unk_SV(1);
 }
@@ -2004,7 +2015,7 @@ Unk_ScriptValue sub_007bb10(int argc,Unk_ScriptValue* argv,const void* self)
     int b=it.sub_08119f0(0,g_1520714);
     if (!p) return Unk_SV(0);
     if (f) {
-        auto pos=f->GetLocatorWs().m_pos;
+        Unk_Vec4 pos=PositionWs89(*f);
         sub_007b400(&it,p,&pos,nullptr,0,a,b,true);
     } else if (id) {
         auto target=sub_07eaa10(id);
@@ -2481,7 +2492,7 @@ Unk_ScriptValue sub_007db10(int argc,Unk_ScriptValue* argv,const void* self)
     float level=it.NextFloat(1,g_1520714);
     float pan=it.NextFloat(0,g_1520714);
     if (!id or !f) return Unk_SV(0);
-    auto pos=f->GetLocatorWs().m_pos;
+    Unk_Vec4 pos=PositionWs89(*f);
     return Unk_SV(sub_007d620(id,nullptr,0,0,&pos,level,pan));
 }
 
@@ -3243,7 +3254,7 @@ Unk_ScriptValue sub_0080ec0(int argc,Unk_ScriptValue* argv,const void* self)
     auto id=it.NextStringId(g_1520710,g_1520714);
     auto p=it.sub_0812890(g_1520710,g_1520714);
     if (!id or !p) return Unk_SV(0);
-    auto pos=frame(p).GetLocatorWs().m_pos;
+    Unk_Vec4 pos=PositionWs89(frame(p));
     sub_01d0bb0(id,&pos,p,0,1);
     return Unk_SV(0);
 }
@@ -3638,12 +3649,15 @@ Unk_ScriptValue sub_00820d0(int argc,Unk_ScriptValue* argv,const void* self)
 Unk_ScriptValue sub_00820f0(int argc,Unk_ScriptValue* argv,const void* self)
 {
     ScriptArgIterator it(argc,argv,self,1);
-    U32 id=it.NextStringId(g_1520710,g_1520714);
+    Unk_ScriptWord id;
+    id.m_value=it.NextStringId(g_1520710,g_1520714);
     auto dst=(U32*)(g_15f5110+0xc4);
-    U32 zero=0;
-    sub_0bcbce0(dst,&zero);
-    I32 duration=30;
-    sub_0bca830(0x4d95edb1,dst,&id,100,&duration,1);
+    Unk_ScriptWord zero;
+    zero.m_value=0;
+    sub_0bcbce0(dst,&zero.m_value);
+    Unk_ScriptWord duration;
+    duration.m_value=30;
+    sub_0bca830(0x4d95edb1,dst,&id.m_value,100,(const I32*)&duration.m_value,1);
     return Unk_SV(0);
 }
 
@@ -3946,7 +3960,7 @@ Unk_ScriptValue sub_00836e0(int argc,Unk_ScriptValue* argv,const void* self)
     ScriptArgIterator it(argc,argv,self,1);
     auto f=(BoundFrame*)it.sub_0811b90(g_1520710,g_1520714);
     if (!f) return Unk_SV(0);
-    auto pos=f->GetLocatorWs().m_pos;
+    Unk_Vec4 pos=PositionWs89(*f);
     sub_01d0bb0(0xc6fe7863,&pos,nullptr,0,1);
     return Unk_SV(0);
 }

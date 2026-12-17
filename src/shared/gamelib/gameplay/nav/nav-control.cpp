@@ -500,8 +500,9 @@ bool Unk_NavControl::sub_089f900(const Unk_Vec4& pos) const
         return false;
     if (!m_pNavMap->sub_08ab8a0(pos, &cell))
         return false;
+    const U64* pBits = MapBits(m_pNavMap, 1);   // Q14: grid first, matching the register order
     const U64 c = (U32)cell;
-    return (MapBits(m_pNavMap, 1)[c >> 6] >> (c & 63)) & 1;
+    return (pBits[c >> 6] >> (c & 63)) & 1;
 }
 
 // @func 0x0089f960
@@ -513,8 +514,9 @@ bool Unk_NavControl::sub_089f960(const Unk_Vec4& pos) const
         return false;
     if (!m_pNavMap->sub_08ab8a0(pos, &cell))
         return false;
+    const U64* pBits = MapBits(m_pNavMap, 0);   // Q14: grid first, matching the register order
     const U64 c = (U32)cell;
-    return (MapBits(m_pNavMap, 0)[c >> 6] >> (c & 63)) & 1;
+    return (pBits[c >> 6] >> (c & 63)) & 1;
 }
 
 // @func 0x0089f9c0

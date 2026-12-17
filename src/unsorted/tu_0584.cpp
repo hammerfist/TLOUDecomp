@@ -305,7 +305,8 @@ Unk_ScriptValue sub_05c8600(int argc, Unk_ScriptValue* argv, const void* self)
     const U32 dir = args.sub_0811a10(0, g_1520714);
     if (dir > 2)
         return Unk_SV(0);
-    const auto& handle = field<Unk_ProcessHandle>(data, 0x200 + 16 * dir);
+    // One handle per direction from +0x200, indexed in 64 bits [V 0x5c8671].
+    const auto& handle = *(const Unk_ProcessHandle*)((U8*)data + 0x200 + 16 * (size_t)dir);
     auto* target = Unk_ProcessFromHandle(handle);
     return Unk_SV(target ? target->field_a8 : 0);
 }
@@ -1112,10 +1113,12 @@ Unk_ScriptValue sub_05d05e0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator args(argc, argv, self, 1);
     auto* actor = static_cast<Character*>(args.sub_0812940(g_1520710, g_1520714));
-    if (!actor)
-        return Unk_SV(0);
-    const auto normal = slot<Unk_Vec4>(actor, 0x890);
-    return Unk_SV(_mm_cvtss_f32(UnkV_Splat1(normal.m)) < 0.94f);
+    bool steep = false;   // one boxed bool for both paths [V 0x5d0657]
+    if (actor) {
+        const auto normal = slot<Unk_Vec4>(actor, 0x890);
+        steep = _mm_cvtss_f32(UnkV_Splat1(normal.m)) < 0.94f;
+    }
+    return Unk_SV(steep);
 }
 
 // $script::is-local-player?
@@ -1387,7 +1390,8 @@ Unk_ScriptValue sub_05cb130(int argc, Unk_ScriptValue* argv, const void* self)
 static ProcessWeaponBase* selected584(Process* player)
 {
     auto inventory = field<void*>(player, 0x1088);
-    return slot<ProcessWeaponBase*>(inventory, 0x108, slot<I32>(inventory, 0x90));
+    // The 0x108 slot is loaded before the 0x90 call that supplies its argument [V 0x5cb329].
+    return field<ProcessWeaponBase*(*)(void*,I32)>(field<void*>(inventory, 0), 0x108)(inventory, slot<I32>(inventory, 0x90));
 }
 
 // $script::get-player-weapon-locator
@@ -1401,7 +1405,7 @@ Unk_ScriptValue sub_05cb2c0(int argc, Unk_ScriptValue* argv, const void* self)
     auto joints = anim ? sub_09f88d0(anim) : nullptr;
     if (!joints || !field<U16>(field<void*>(joints, 0), 0xc)) return Unk_SV(0);
     auto loc = sub_09f6a80(joints, 0);
-    const Unk_AllocContext context = {11};
+    Unk_AllocContext context = {11};
     return Unk_SVPtr(new (sub_0c81270(0x60, &context, 16)) BoundFrame(*loc, Unk_Binding()));
 }
 

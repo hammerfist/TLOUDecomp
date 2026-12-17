@@ -872,12 +872,14 @@ SsInstance* ScriptArgIterator::sub_0813070(int required, int advance)
     StringId32 id = 0;
     RECON_ARG_READ(m_u32, id, advance);
     SsInstance* inst;
-    if (id && id != 0xffb75566)
+    if (!id || id == 0xffb75566) {
+        if (sub_0761d60())
+            inst = sub_07624b0(sub_0761c10(), -1);
+        else
+            inst = NULL;
+    } else {
         inst = sub_0764c10(sub_0a7a3d0(&g_1769bb0, id));
-    else if (sub_0761d60())
-        inst = sub_07624b0(sub_0761c10(), -1);
-    else
-        inst = NULL;
+    }
     // Q14: a result found is returned at once; the error path returns NULL itself (original layout).
     if (inst)
         return inst;

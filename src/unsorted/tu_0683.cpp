@@ -79,7 +79,9 @@ I32 FireExtinguisher::vf_60(Unk_ProcessSpawnInfo* pInfo)
     if (field_210 != NULL) {
         const char def = 0;
         const bool b = pInfo->vf_08(0xc6cc3582, &def) != 0;   // UNRESOLVED: key
-        sub_091dd60(field_210, b ? 0xb : 4);
+        // Q14: two calls (tail-merged), not one call with a selected argument [V 0x6be588].
+        if (b) sub_091dd60(field_210, 0xb);
+        else sub_091dd60(field_210, 4);
     }
     return r;
 }

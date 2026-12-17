@@ -835,7 +835,9 @@ bool sub_0858030(Unk_SearchMapGrid* pGrid, const Unk_Vec4& posLs)
     sub_0855b00(pGrid, posLs, &iCell);
     if (iCell < 0 || (uint32_t)iCell >= cellCount)
         return true;
-    return TestBit(GridBits(pGrid, 0)->m_pWords, (int64_t)iCell);
+    // Q14: TestBit written out with the index taken first, matching the register order.
+    const uint64_t i = (uint64_t)(int64_t)iCell;
+    return (GridBits(pGrid, 0)->m_pWords[i >> 6] >> (i & 63)) & 1;
 }
 
 // @func 0x008580f0

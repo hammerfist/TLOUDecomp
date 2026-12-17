@@ -628,7 +628,8 @@ void sub_09164c0(void* system, Unk_HkMemoryRouter* router, const char*, uint32_t
 void sub_0916540(void*, Unk_HkMemoryRouter* router, uint32_t flags)
 {
     if (flags & 2) {
-        router->field_68 = router->field_50 = NULL;
+        router->field_68 = NULL;
+        router->field_50 = NULL;
         sub_0e24fc0(router);
     }
     if (flags & 1)

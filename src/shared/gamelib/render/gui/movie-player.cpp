@@ -96,11 +96,11 @@ void *Unk_MoviePlayer::sub_083cf50(void *arg)
     Unk_MoviePlayer *self = (Unk_MoviePlayer *)arg;
     InitializeThreadAllocStack();
     while (self->m_state != kState_StoppingPlayback && !self->m_quit) {
-        if (self->m_state == 3 || self->m_state == 5) {
+        if (self->m_state != 3 && self->m_state != 5) {
+            sub_0c823f0(1);
+        } else {
             self->sub_083cff0();
             self->sub_083d1a0();
-        } else {
-            sub_0c823f0(1);
         }
     }
     self->sub_083d970();

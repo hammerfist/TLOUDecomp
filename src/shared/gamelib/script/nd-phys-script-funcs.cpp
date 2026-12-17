@@ -50,7 +50,8 @@ static inline U8* Unk_BodyRaw(const RigidBody* b) { return (U8*)b; }
 static inline U8* Unk_BodyHk(const RigidBody* b) { return *(U8**)(Unk_BodyRaw(b) + 0x40); }
 static inline RigidBody* Unk_BodyAt(const Unk_PhysComposite* c, U32 i)
 {
-    return (RigidBody*)(c->m_pBodies + (U64)i * 0x120);
+    const U64 offset = (U64)i * 0x120;   // Q14: offset first, matching the register order
+    return (RigidBody*)(c->m_pBodies + offset);
 }
 static inline Unk_PhysComposite* Unk_Composite(Process* obj)
 {

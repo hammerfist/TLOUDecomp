@@ -414,7 +414,10 @@ void sub_08fac40(float time, void* ptr, uint32_t id)
 {
     auto c = (Controller*)ptr;
     if (c->id == id) return;
-    c->settings = id ? (Settings*)LookupPointerOrDefault(id,nullptr) : nullptr;
+    if (id)
+        c->settings = (Settings*)LookupPointerOrDefault(id,nullptr);
+    else
+        c->settings = nullptr;
     c->id = id;
     sub_08faca0(c,time);
 }

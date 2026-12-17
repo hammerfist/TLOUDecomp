@@ -151,10 +151,13 @@ I32 sub_0278490(Gesture313* p) {return p->id?p->args.priority:-1;}
 
 // @func 0x002784a0
 float sub_02784a0(Gesture313* p,U32 id) {
+    // Q14: source test order picked so the emitted order (0xe14bb062 first) matches [V 0x2784a0].
+    if (id==0x5b3c7c02) {
+        float t=p->first.value;
+        return t*(t*(3-2*t));
+    }
     if (id==0xe14bb062) return p->second.value;
-    if (id!=0x5b3c7c02) return 0;
-    float t=p->first.value;
-    return t*(t*(3-2*t));
+    return 0;
 }
 
 // @func 0x00278900

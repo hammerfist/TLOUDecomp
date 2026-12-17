@@ -486,8 +486,11 @@ const char* BgGeometryPrimitiveProxy::sub_0a9bb50() const
 const char* BgGeometryPrimitiveProxy::sub_0a9bb60(int32_t iMesh, int32_t iSub) const
 {
     const Unk_NgenMesh* m = GetMeshInstance(m_pBgGeometry->m_10, iMesh);
-    const uint8_t* sm = GetSubMeshInstance(m, iSub);
-    const uint8_t* p = *(const uint8_t* const*)(sm + 0x320);
+    // Q14: GetSubMeshInstance supplies the bounds assert; the field address is formed as
+    // (array + 0x320) + iSub * 0x390, the association the original's addressing shows.
+    (void)GetSubMeshInstance(m, iSub);
+    const uint8_t* subs = *(const uint8_t* const*)(MeshBytes(m) + 0x158);
+    const uint8_t* p = *(const uint8_t* const*)(subs + 0x320 + (int64_t)iSub * 0x390);
     return p != NULL ? *(const char* const*)(p + 8) : "<unknown>";
 }
 

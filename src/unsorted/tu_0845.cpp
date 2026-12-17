@@ -242,8 +242,10 @@ bool sub_0831320(Item*, I32 msg)
 bool sub_0831340(Item*, I32 msg)
 {
     if (msg == 4) {
-        g_164a760 = g_164a761 = false;
-        sub_0832fb0(sub_0834f10(g_164a780), 0xa4576adb, 0x8bd6e756, sub_0832740, nullptr, false);
+        auto* graph = sub_0834f10(g_164a780);
+        g_164a760 = false;
+        g_164a761 = false;
+        sub_0832fb0(graph, 0xa4576adb, 0x8bd6e756, sub_0832740, nullptr, false);
     }
     return false;
 }
@@ -307,7 +309,7 @@ void sub_0831420(Node* n)
     auto* dlc = sub_0834ea0(g_164a780, 0xd45f3154);
     if (main && d->m_pGraph == main)
         sub_08314e0(g_164a750, d, n);
-    else if (dlc && (!other || d->m_pGraph != other) && d->m_pGraph == dlc)
+    else if ((!other || d->m_pGraph != other) && dlc && d->m_pGraph == dlc)
         sub_08314e0(g_164a758, d, n);
 }
 

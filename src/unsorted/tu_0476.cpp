@@ -721,9 +721,10 @@ void sub_048ef70(void* self, Character* p)
 // @func 0x00048f1f0
 void sub_048f1f0(void* self)
 {
+    Unk_JointChainBase* first = &field<Unk_JointChainBase>(self, 0x30);   // taken before the vptr store [V 0x48f1fd, 0x48f29d]
     field<void**>(self, 0) = vt_14b87a0 + 2;
     field<Unk_JointChainBase>(self, 0x80).Unk_JointChainBase::~Unk_JointChainBase();
-    field<Unk_JointChainBase>(self, 0x30).Unk_JointChainBase::~Unk_JointChainBase();
+    first->Unk_JointChainBase::~Unk_JointChainBase();
 }
 
 // @func 0x00048f220
@@ -754,9 +755,10 @@ void sub_048f280(void*)
 // @func 0x00048f290
 void sub_048f290(void* self)
 {
+    Unk_JointChainBase* first = &field<Unk_JointChainBase>(self, 0x30);   // taken before the vptr store [V 0x48f1fd, 0x48f29d]
     field<void**>(self, 0) = vt_14b87a0 + 2;
     field<Unk_JointChainBase>(self, 0x80).Unk_JointChainBase::~Unk_JointChainBase();
-    field<Unk_JointChainBase>(self, 0x30).Unk_JointChainBase::~Unk_JointChainBase();
+    first->Unk_JointChainBase::~Unk_JointChainBase();
 }
 
 // @func 0x00048f2c0

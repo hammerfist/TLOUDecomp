@@ -21,8 +21,15 @@ float sub_09e0340(const Simple*);
 // @func 0x009d0320 sym=_ZN22Unk_AnimSimpleInstanceC2Ev
 Unk_AnimSimpleInstance::Unk_AnimSimpleInstance()
     : m_pAnim(nullptr),m_name(0),m_pTable(nullptr),m_frame(0),m_phase(0),m_80(0),m_84(0),
-      m_88(1),m_8c(0),m_90(1),m_blend(1),m_f0(0),m_f1(0),m_hasApRef(0),m_f4(0),m_f5(0),m_9a(2)
-{}
+      m_88(1),m_8c(0),m_90(1),m_blend(1),m_9a(2)
+{
+    // Q14: the flag bits are cleared after the mode byte is stored [V 0x9d036a].
+    m_f0=0;
+    m_f1=0;
+    m_hasApRef=0;
+    m_f4=0;
+    m_f5=0;
+}
 static inline void start(Simple* p,uint32_t key,const Unk_AnimTable* table,Entry* entry,uint8_t mode,
                          float phase,float speed,float blend)
 {

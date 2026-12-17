@@ -43,9 +43,16 @@ int32_t g_1a8af44;   // 0x1a8af44 (.bss): log file descriptor, 0 = not open
 
 // 0x1a8af20 / 0x1a8af30 (.bss): same shape as g_1a89610/g_1a89620 in tu_1381.cpp (an
 // atomic pointer and a qword 0x10 bytes later, both cleared by the static initialiser);
-// compared by address in sub_0bed3e0.  Role UNRESOLVED.
-void    *g_1a8af20;
-uint64_t g_1a8af30;
+// compared by address in sub_0bed3e0.  Role UNRESOLVED.  One object: the static initialiser
+// reaches the qword through the pointer's address (+0x10) [V 0xbed8dc].
+// File-local layout: no other TU touches it.
+struct Unk_T1387Object
+{
+    void*    m_00;   // +0x00 written with seq_cst exchanges
+    uint64_t m_08;   // +0x08 INFERRED: not accessed
+    uint64_t m_10;   // +0x10 (0x1a8af30)
+};
+Unk_T1387Object g_1a8af20;
 
 // Byte flags in the settings block g_153d930 (startup.h declares only +0x15).
 static inline uint8_t Settings(int off)
@@ -268,9 +275,9 @@ void Unk_MsgTty_14f2800::vf_78()
 
 // @func 0x00bed8d0
 // Static initialiser of the TU (last function).  INFERRED: compiler-generated from the
-// definitions of g_1a8af20 / g_1a8af30.
+// definition of g_1a8af20.
 void sub_0bed8d0(void)
 {
-    __atomic_store_n(&g_1a8af20, (void *)NULL, __ATOMIC_SEQ_CST);
-    g_1a8af30 = 0;
+    __atomic_store_n(&g_1a8af20.m_00, (void *)NULL, __ATOMIC_SEQ_CST);
+    g_1a8af20.m_10 = 0;
 }

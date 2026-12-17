@@ -48,12 +48,12 @@ static inline Process* actor(void* p, int i)
 static inline bool player(Process* p) { return p && at<uint32_t>(p, 0x30) == 0xa5a63e9b; }
 static inline bool npc(Process* p) { return p && Unk_TypeRecordIsA(at<void*>(p, 0x38), g_156feb0); }
 static inline float roundTime(float f) { return floorf(f * 100 + .5f) / 100; }
-static inline float unpack(uint16_t h)
+static inline float unpack(int16_t h)
 {
-    uint32_t m = h & 0x7fff;
-    uint32_t bits = m ? (m << 13) + 0x38000000 : 0;
-    if (m > 0x7bff) bits |= 0x7f800000;
-    bits |= (h & 0x8000u) << 16;
+    const uint32_t m = h & 0x7fff;
+    const uint32_t mant = m ? (m << 13) + 0x38000000 : 0;
+    const uint32_t inf = m > 0x7bff ? 0x7f800000 : 0;
+    const uint32_t bits = ((uint32_t)h << 16 & 0x80000000u) | inf | mant;
     float f;
     __builtin_memcpy(&f, &bits, sizeof(f));
     return f;
@@ -68,20 +68,32 @@ float sub_05d2300(void* p) { return at<float>(p, 0x74) * at<float>(g_15f8988, 4)
 // @func 0x005d2320
 float sub_05d2320(float f) { return roundTime(f); }
 
+// File-local view of the flag byte +4 of a frame range (start half at +0, end half at +2).
+// Bits 0..3 are tested one at a time [V 0x5d2343, 0x5d2394, 0x5d23c3]; the byte is read with
+// mov al, as a bit-field unit is.  Names INFERRED from the getters below; bits 4..7 UNRESOLVED.
+struct RangeFlags
+{
+    uint8_t hasEnd : 1;
+    uint8_t hasStart : 1;
+    uint8_t endRelative : 1;
+    uint8_t startRelative : 1;
+    uint8_t rest : 4;
+};
+
 // @func 0x005d2340
 float sub_05d2340(void* p, float f)
 {
-    uint8_t flags = at<uint8_t>(p, 4);
-    float start = flags & 2 ? unpack(at<uint16_t>(p, 0)) : -FLT_MAX;
-    return roundTime(flags & 8 ? f - start : start);
+    const RangeFlags flags = at<RangeFlags>(p, 4);
+    float start = flags.hasStart ? unpack(at<int16_t>(p, 0)) : -FLT_MAX;
+    return roundTime(flags.startRelative ? f - start : start);
 }
 
 // @func 0x005d23c0
 float sub_05d23c0(void* p, float f)
 {
-    uint8_t flags = at<uint8_t>(p, 4);
-    float end = flags & 1 ? unpack(at<uint16_t>(p, 2)) : FLT_MAX;
-    return roundTime(flags & 4 ? f - end : end);
+    const RangeFlags flags = at<RangeFlags>(p, 4);
+    float end = flags.hasEnd ? unpack(at<int16_t>(p, 2)) : FLT_MAX;
+    return roundTime(flags.endRelative ? f - end : end);
 }
 
 // @func 0x005d2770
@@ -723,7 +735,7 @@ float sub_05e1140(const uint8_t* rec, void* anim, float time)
         float start = now;
         if (range[4] & 2) {
             if (sub_05d2340(range, frames) > frames) continue;
-            float frame = unpack(at<uint16_t>(range, 0));
+            float frame = unpack(at<int16_t>(range, 0));
             start = frame > now ? frame : now;
         }
         float wait = (start - now) / sub_05d2300((void*)rec) / 30;

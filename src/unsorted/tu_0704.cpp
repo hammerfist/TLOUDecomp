@@ -26,7 +26,7 @@ struct Write704 {
         __atomic_exchange_n(&g_161f5b0,0,__ATOMIC_SEQ_CST);
     }
 };
-static void reset704(Member704& e) {e.rec=nullptr;e.id=e.flags=0;}
+static void reset704(Member704& e) {e.rec=nullptr;e.id=0;e.flags=0;}
 static Unk_Vec4 position704(Character* n) {
     return ((BoundFrame*)((U8*)n+0xd0))->GetLocatorWs().m_pos;
 }
@@ -121,10 +121,11 @@ U32 sub_06df500(void* p,Character* n,float a,float b) {
 // @func 0x006df7b0
 void sub_06df7b0(void* p,Character* n,U32 index) {
     Write704 lock;
-    auto proc=sub_06df720(p,index);
-    if(!proc || proc!=(Process*)n) return;
+    // Looked up with a signed index here, not through sub_06df720 [V 0x6df7e9].
     auto r=registry704(p);
-    auto& e=r->entries[index];
+    auto& e=r->entries[(I32)index];
+    auto proc=Unk_ProcessFromHandle(e.rec,e.id);
+    if(!proc || proc!=(Process*)n) return;
     r->grid->RemoveMember(index,e.key);
     reset704(e);
 }

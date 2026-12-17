@@ -57,7 +57,9 @@ void* sub_080cb30(void*) {
 
 // @func 0x0080cb60
 bool sub_080cb60(Worker* w) {
-    return (loader(w) && loader(w)->IsBusy()) || (saver(w) && saver(w)->IsBusy());
+    if (loader(w) && loader(w)->IsBusy()) return true;
+    if (saver(w) && saver(w)->IsBusy()) return true;
+    return false;
 }
 
 // @func 0x0080cbb0

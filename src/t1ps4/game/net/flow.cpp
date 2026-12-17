@@ -714,7 +714,8 @@ void sub_03b2b40()
         return;
     sub_0c84610(2);
     sub_0c84640("Net Clock = %f\n",at<I32>(g_15c2aa0,0x10)/300.0f);
-    alignas(16) U8 temp[0x60];
+    // Window context: 0x58 bytes (its constructor 0xac4b90 writes up to +0x50), 8-aligned.
+    U64 temp[11];
     sub_0ac4b90(temp,0,0);
     sub_09aa170(g_15c2618,temp);
     sub_0ac4d90(temp);

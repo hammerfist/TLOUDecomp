@@ -185,7 +185,8 @@ Unk_MoveAction* PlayerMoveSequencer::sub_07f3b90(int channel)
 int32_t PlayerMoveSequencer::sub_07f3bb0(int channel)
 {
     int32_t n = 0;
-    for (Unk_MoveAction* p = sub_07f3b40(channel); p != sub_07f3b90(channel); p = p->m_pNext)
+    Unk_MoveAction* pEnd = sub_07f3b90(channel);   // Q14: end taken first (loop-invariant)
+    for (Unk_MoveAction* p = sub_07f3b40(channel); p != pEnd; p = p->m_pNext)
         ++n;
     return n;
 }

@@ -23,6 +23,12 @@ template<class R, class... A> inline R slot(void* p, size_t offset, A... args)
     using F = R (*)(void*, A...);
     return reinterpret_cast<F>((*static_cast<void***>(p))[offset / 8])(p, args...);
 }
+// The slot pointer itself, for calls whose vector argument is copied only after the slot has been
+// loaded (the original passes it by value as a class object, through a hidden reference).
+template<class F> inline F slotFn(void* p, size_t offset)
+{
+    return reinterpret_cast<F>((*static_cast<void***>(p))[offset / 8]);
+}
 inline bool isType(const void* record, const void* type)
 {
     U32 bit = static_cast<const Unk_TypeRecord*>(type)->m_index;
@@ -723,9 +729,11 @@ U32 sub_04b0050(const char* name)
 // @func 0x04b0070
 U32 sub_04b0070(const char* name, const void* suffix)
 {
-    char buffer[64];
-    sprintf(buffer, "%s-%s", name, static_cast<const char*>(suffix));
-    return sub_0be8610(0x634ee4de, buffer, true);
+    // The 64-byte buffer sits 8-aligned at rbp-0x48 [V 0x4b0079]: a plain char array would be
+    // 16-aligned, so it is the member of a small object.  UNRESOLVED: that object's type.
+    struct { char m_text[64]; } buffer;
+    sprintf(buffer.m_text, "%s-%s", name, static_cast<const char*>(suffix));
+    return sub_0be8610(0x634ee4de, buffer.m_text, true);
 }
 
 // @func 0x04b0510
@@ -1344,8 +1352,10 @@ bool sub_04b0d60(Character* p, float value)
 // @func 0x04b0e60
 bool sub_04b0e60(Character* p, const Unk_Vec4& v, float value)
 {
+    void* aim = at<void*>(p, 0x10c8);
+    const auto request = slotFn<bool (*)(void*, Unk_Vec4*, float)>(aim, 0x50);
     Unk_Vec4 copy = v;
-    if (!slot<bool>(at<void*>(p, 0x10c8), 0x50, &copy, value))
+    if (!request(aim, &copy, value))
         return false;
     slot<void>(p, 0xa48);
     return true;
@@ -4648,7 +4658,9 @@ void* sub_04a11a0(Character* p)
     if (void* item = equipped(p, 8))
         return item;
     void* slots = playerSlots(p);
-    return slot<void*>(slots, 0x108, slot<I32>(slots, 0x90));
+    // The slot +0x108 pointer is loaded before slot +0x90 is called.
+    const auto get = slotFn<void* (*)(void*, I32)>(slots, 0x108);
+    return get(slots, slot<I32>(slots, 0x90));
 }
 
 // @func 0x004a12a0
@@ -5358,8 +5370,13 @@ void sub_04a9b30(Character* p)
     } else if (at<void*>(p, 0x1180) && slot<bool>(at<void*>(p, 0x1180), 0x80)) {
         result = at<Unk_Vec4>(p, 0xfa0);
     } else {
-        float height = slot<bool>(p, 0x668) ? 0.9f : 1.4f;
-        result.m = _mm_add_ps(slot<Unk_Vec4>(p, 0xb90).m, _mm_setr_ps(0, height, 0, height));
+        // The slot +0xb90 pointer is loaded once, before the test; each branch calls it.
+        const bool low = slot<bool>(p, 0x668);
+        const auto position = slotFn<Unk_Vec4 (*)(void*)>(p, 0xb90);
+        if (!low)
+            result.m = _mm_add_ps(position(p).m, _mm_setr_ps(0, 1.4f, 0, 1.4f));
+        else
+            result.m = _mm_add_ps(position(p).m, _mm_setr_ps(0, 0.9f, 0, 0.9f));
     }
 }
 
@@ -5730,8 +5747,10 @@ bool sub_04b0dc0(Character* p, const Unk_Vec4& direction, float scale)
 {
     if (!slot<bool>(at<void*>(p, 0x10c8), 0x1c8))
         return false;
+    void* aim = at<void*>(p, 0x10c8);
+    const auto request = slotFn<bool (*)(void*, Unk_Vec4*, float)>(aim, 0x30);
     Unk_Vec4 copy = direction;
-    if (!slot<bool>(at<void*>(p, 0x10c8), 0x30, &copy, scale))
+    if (!request(aim, &copy, scale))
         return false;
     if (!slot<bool>(at<void*>(p, 0x10c8), 0xe8))
         slot<void>(playerSlots(p), 0x270);

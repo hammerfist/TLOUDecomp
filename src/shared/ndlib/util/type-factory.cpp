@@ -220,11 +220,12 @@ Unk_TypeRange *sub_0bebc80(Unk_TypeRecord *rec, uint32_t value)
 // factory if needed).  8 callers.
 void sub_0bebcd0(Unk_TypeAlias *a, uint32_t id, uint32_t field14, uint64_t field18)
 {
-    a->link.next = NULL;
-    a->link.prev = NULL;
+    // Q14: the link is cleared after the fields are stored (0xbebce5).
     a->id = id;
     a->field_14 = field14;
     a->field_18 = field18;
+    a->link.next = NULL;
+    a->link.prev = NULL;
     if (!g_1a89ce8.m_init)
         FactoryInit(&g_1a89ce8);
     ListPushBack(&g_1a89ce8.aliases, &a->link);

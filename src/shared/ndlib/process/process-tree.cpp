@@ -93,25 +93,37 @@ void sub_0a6ef30(Process* p, const char* name)
 // Link setters: store the other process's handle record, or NULL.  INFERRED names.
 void sub_0a6efc0(Process* p, Process* parent)
 {
-    p->field_50 = parent ? parent->m_pHandle : NULL;
+    if (parent)
+        p->field_50 = parent->m_pHandle;
+    else
+        p->field_50 = NULL;
 }
 
 // @func 0x00a6efe0
 void sub_0a6efe0(Process* p, Process* firstChild)
 {
-    p->field_58 = firstChild ? firstChild->m_pHandle : NULL;
+    if (firstChild)
+        p->field_58 = firstChild->m_pHandle;
+    else
+        p->field_58 = NULL;
 }
 
 // @func 0x00a6f000
 void sub_0a6f000(Process* p, Process* next)
 {
-    p->field_60 = next ? next->m_pHandle : NULL;
+    if (next)
+        p->field_60 = next->m_pHandle;
+    else
+        p->field_60 = NULL;
 }
 
 // @func 0x00a6f020
 void sub_0a6f020(Process* p, Process* prev)
 {
-    p->field_68 = prev ? prev->m_pHandle : NULL;
+    if (prev)
+        p->field_68 = prev->m_pHandle;
+    else
+        p->field_68 = NULL;
 }
 
 // @func 0x00a6f040

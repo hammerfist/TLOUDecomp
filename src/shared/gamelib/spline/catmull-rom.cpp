@@ -170,7 +170,7 @@ Vec769 sub_07865b0(const Curve769* p,I32 index,float t)
     Segment769 seg;
     sub_0785ab0(p,index,&seg);
     auto a=seg.m_p[1].m;
-    return a+(seg.m_p[2].m-a)*_mm_set1_ps(t);
+    return a+_mm_set1_ps(t)*(seg.m_p[2].m-a);
 }
 
 // @func 0x0078aff0

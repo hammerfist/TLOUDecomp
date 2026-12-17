@@ -28,11 +28,14 @@ struct Unk_ParamSidHolder
 // Linear search of `count` entries for `key`; NULL when absent.
 const Unk_ParamEntry* sub_07a3700(StringId32 key, I32 count, const Unk_ParamEntry* pEntries)
 {
-    for (I64 i = 0; i < count; ++i, ++pEntries) {
-        if (pEntries->m_key == key)
-            return pEntries;
+    const Unk_ParamEntry* pResult = NULL;
+    for (I32 i = 0; i < count; ++i) {
+        if (pEntries[i].m_key == key) {
+            pResult = &pEntries[i];
+            break;
+        }
     }
-    return NULL;
+    return pResult;
 }
 
 // @func 0x007a3730

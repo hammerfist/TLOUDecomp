@@ -122,18 +122,20 @@ static void* NdSimpleObjectLarge_Factory(void* a, void* b)
 // INFERRED: checked downcast to NdSimpleObjectLarge.
 NdSimpleObjectLarge* sub_07b93b0(Process* p)
 {
-    if (p == NULL)
-        return NULL;
-    return Unk_TypeRecordIsA(p->field_38, &g_1645268) ? (NdSimpleObjectLarge*)p : NULL;
+    NdSimpleObjectLarge* r = NULL;
+    if (p && Unk_TypeRecordIsA(p->field_38, &g_1645268))
+        r = (NdSimpleObjectLarge*)p;
+    return r;
 }
 
 // @func 0x007b93f0
 // INFERRED: const overload of sub_07b93b0.
 const NdSimpleObjectLarge* sub_07b93f0(const Process* p)
 {
-    if (p == NULL)
-        return NULL;
-    return Unk_TypeRecordIsA(p->field_38, &g_1645268) ? (const NdSimpleObjectLarge*)p : NULL;
+    const NdSimpleObjectLarge* r = NULL;
+    if (p && Unk_TypeRecordIsA(p->field_38, &g_1645268))
+        r = (const NdSimpleObjectLarge*)p;
+    return r;
 }
 
 // @func 0x007b9430
@@ -170,18 +172,20 @@ static void* NdSimpleObject_Factory(void* a, void* b)
 // INFERRED: checked downcast to NdSimpleObject (3 callers).
 NdSimpleObject* sub_07ba100(Process* p)
 {
-    if (p == NULL)
-        return NULL;
-    return Unk_TypeRecordIsA(p->field_38, &g_16452f8) ? (NdSimpleObject*)p : NULL;
+    NdSimpleObject* r = NULL;
+    if (p && Unk_TypeRecordIsA(p->field_38, &g_16452f8))
+        r = (NdSimpleObject*)p;
+    return r;
 }
 
 // @func 0x007ba140
 // INFERRED: const overload of sub_07ba100.
 const NdSimpleObject* sub_07ba140(const Process* p)
 {
-    if (p == NULL)
-        return NULL;
-    return Unk_TypeRecordIsA(p->field_38, &g_16452f8) ? (const NdSimpleObject*)p : NULL;
+    const NdSimpleObject* r = NULL;
+    if (p && Unk_TypeRecordIsA(p->field_38, &g_16452f8))
+        r = (const NdSimpleObject*)p;
+    return r;
 }
 
 // @func 0x007ba180

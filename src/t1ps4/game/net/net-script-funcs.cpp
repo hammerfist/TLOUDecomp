@@ -1287,9 +1287,11 @@ Unk_ScriptValue sub_03d5cd0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator args(argc, argv, self, 5);
     U32 key = args.NextStringId(g_1520710,g_1520714);
+    // Q14: pos is declared before the default point: its slot is the higher one [V 0x3d5d40].
+    Unk_Vec4 pos;
     Unk_Vec4 zero;
     zero.m = (__m128){0,0,0,0};
-    Unk_Vec4 pos = *(const Unk_Vec4*)args.sub_0812400(&zero,g_1520714);
+    pos = *(const Unk_Vec4*)args.sub_0812400(&zero,g_1520714);
     float radius = args.NextFloat(0,g_1520714);
     float weight = args.NextFloat(0,g_1520714);
     I32 a = args.sub_08119f0(0,g_1520714);

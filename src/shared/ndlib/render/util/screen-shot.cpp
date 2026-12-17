@@ -640,9 +640,7 @@ void ScreenShotAct::sub_0ba3070()
     }
     else if (m_11)
     {
-        uint32_t renderTarget = 0x6e;
-        if (!SettingB(0x1fd) && !m_10)
-            renderTarget = 0x6f;
+        const uint32_t renderTarget = (SettingB(0x1fd) || m_10) ? 0x6e : 0x6f;
         if (sub_0ba2d00(&buffer, renderTarget))
         {
             Unk_ScreenShotSize size = { 0x200, 0x200 };
@@ -843,7 +841,7 @@ void ScreenShotAct::DumpFrameRaw(const char* dir, const char* name, const Unk_Sc
         pRow = PixelAddress(srcBuffer, srcX, srcY);
         step = (int32_t)srcBuffer.m_stride;
     }
-    for (uint32_t rows = outputSize.m_h; rows != 0; --rows)
+    for (uint32_t y = 0; y < outputSize.m_h; ++y)
     {
         g_1524a70.field_28->sub_0a48d30(fh, pRow, (uint32_t)(PixelByteSizeOf(srcBuffer.m_format) * outputSize.m_w), 0);
         pRow += step;

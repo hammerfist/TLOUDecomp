@@ -556,7 +556,7 @@ void sub_0749aa0(Mgr* m,I32 mode)
 }
 
 // @func 0x00749b10
-I32 sub_0749b10(Mgr* m) { return screen(m)+(at<I32>(m,0xf0)?4:2); }
+I32 sub_0749b10(Mgr* m) { return screen(m)+(!at<I32>(m,0xf0)?2:4); }
 
 // @func 0x00749b30
 void sub_0749b30(Mgr* m)
@@ -1151,7 +1151,7 @@ CameraControl* sub_074e010(Mgr* m,Ref config)
     auto* root=cameras(m);
     for (Link* p=root->prev;p!=root;p=p->prev) {
         auto* c=camera(p);
-        if (c && c->field_118==config.m_p) return c;
+        if (c && config.m_p==c->field_118) return c;
     }
     return nullptr;
 }

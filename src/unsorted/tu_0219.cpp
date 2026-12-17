@@ -77,8 +77,8 @@ U32 Unk_1495080::vf_18(const Unk_SpawnInfo_14ed1f0* info)
     if (auto spawner=at<void*>((void*)info,0x58)) {
         auto table=at<Unk_EntityDbTable*>(spawner,0x68);
         if (!table) return 0;
-        auto value=sub_079ea80(table,0x2a34f70a);
         const char* def=nullptr;
+        auto value=sub_079ea80(table,0x2a34f70a);
         auto name=value ? sub_079ebd0(value,&def) : nullptr;
         return name ? StringToStringId(name,true) : 0;
     }

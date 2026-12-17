@@ -197,10 +197,11 @@ static inline char GetRaw(Unk_Parser *p)
 // Next character, counting lines.
 int sub_0be62b0(Unk_Parser *p)
 {
-    char c = GetRaw(p);
+    // The newline test is on the unsigned byte (movzx), the result is sign-extended.
+    uint8_t c = GetRaw(p);
     if (c == '\n')
         p->m_line++;
-    return c;
+    return (char)c;
 }
 
 // @func 0x00be62f0

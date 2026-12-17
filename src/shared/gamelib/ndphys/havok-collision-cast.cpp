@@ -40,7 +40,7 @@ static inline const Unk_958Ray& Ray(Unk_CastJob* job, int32_t i)
 
 static inline __m128 Fraction(const Unk_958Ray& ray, uint32_t j)
 {
-    return _mm_set1_ps(j < ray.count ? ray.hits[j].fraction : -1.0f);
+    return j < ray.count ? _mm_set1_ps(ray.hits[j].fraction) : _mm_set1_ps(-1.0f);
 }
 
 // @func 0x00936630
@@ -125,8 +125,11 @@ Unk_Vec4 sub_0936870(Unk_CastJob* job, int32_t i, int32_t j)
 Unk_Vec4 sub_09368b0(Unk_CastJob* job, int32_t i, int32_t j)
 {
     const Unk_958Ray& ray = Ray(job, i);
-    const __m128 d = _mm_sub_ps(ray.to, ray.from);
-    return _mm_mul_ps(Fraction(ray, j), UnkV_SafeSqrt(UnkV_Dot3(d, d)));
+    const __m128 from = ray.from;
+    const __m128 to = ray.to;
+    const __m128 t = Fraction(ray, j);
+    const __m128 d = _mm_sub_ps(to, from);
+    return _mm_mul_ps(t, UnkV_SafeSqrt(UnkV_Dot3(d, d)));
 }
 
 // @func 0x00936970
@@ -159,7 +162,10 @@ uint32_t sub_09369e0(Unk_CastJob* job, int32_t i, int32_t j)
 Unk_Vec4 sub_0936a50(Unk_CastJob* job, int32_t i, int32_t j)
 {
     const Unk_958Ray& ray = Ray(job, i);
-    return _mm_add_ps(ray.from, _mm_mul_ps(_mm_sub_ps(ray.to, ray.from), Fraction(ray, j)));
+    const __m128 from = ray.from;
+    const __m128 to = ray.to;
+    const __m128 t = Fraction(ray, j);
+    return _mm_add_ps(from, _mm_mul_ps(_mm_sub_ps(to, from), t));
 }
 
 // @func 0x00936ab0
@@ -669,7 +675,8 @@ void Unk_958SphereJob::vf_00()
 // @func 0x00936f70
 uint32_t sub_0936f70(uint32_t count)
 {
-    return (count >> 3) + ((count & 7) != 0);
+    const uint32_t n = count / 8;
+    return n * 8 < count ? n + 1 : n;
 }
 
 // @func 0x00936f90
@@ -945,7 +952,9 @@ struct Unk_958Visitor {
 // @func 0x00938080
 void sub_0938080(const Unk_Vec4* lo, const Unk_Vec4* hi, Unk_958Receiver* receiver, uint64_t mask)
 {
-    const Unk_Aabb bounds = {*lo, *hi};
+    const Unk_Vec4 vLo = *lo;
+    const Unk_Vec4 vHi = *hi;
+    const Unk_Aabb bounds = {vLo, vHi};
     sub_08e4320();
     auto* world = g_16982c0.m_pWorld;
     Unk_CastCollisionFilter filter;

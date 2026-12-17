@@ -326,7 +326,9 @@ void Unk_GunMoveCarry::vf_a8() { slot<void>(player(), 0xad8); }
 void Unk_GunMoveGrappleNpc::OnEvent(Unk_Event* ev)
 {
     if (ev->m_message == 0xcf850945) return;
-    if (ev->m_message == 0x53ab0a47) return slot<void>(at<void*>(player(), 0x1178), 0xa8, ev);
+    // The event is not passed on: the slot load is folded into the tail jump, which clang 3.8 does
+    // only when the tail call forwards no argument besides the object.
+    if (ev->m_message == 0x53ab0a47) return slot<void>(at<void*>(player(), 0x1178), 0xa8);
     Unk_GunMove::OnEvent(ev);
 }
 

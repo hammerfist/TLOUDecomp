@@ -81,17 +81,19 @@ static void* ParticleSpawner_Factory(void* a, void* b)
 // INFERRED: checked downcast to ParticleSpawner.
 ParticleSpawner* sub_07aaf00(Process* p)
 {
-    if (p == NULL)
-        return NULL;
-    return Unk_TypeRecordIsA(p->field_38, &g_1644488) ? (ParticleSpawner*)p : NULL;
+    ParticleSpawner* r = NULL;
+    if (p && Unk_TypeRecordIsA(p->field_38, &g_1644488))
+        r = (ParticleSpawner*)p;
+    return r;
 }
 
 // @func 0x007aaf40
 const ParticleSpawner* sub_07aaf40(const Process* p)
 {
-    if (p == NULL)
-        return NULL;
-    return Unk_TypeRecordIsA(p->field_38, &g_1644488) ? (const ParticleSpawner*)p : NULL;
+    const ParticleSpawner* r = NULL;
+    if (p && Unk_TypeRecordIsA(p->field_38, &g_1644488))
+        r = (const ParticleSpawner*)p;
+    return r;
 }
 
 // @func 0x007aaf80

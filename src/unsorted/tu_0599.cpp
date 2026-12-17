@@ -24,7 +24,8 @@ template<class T> struct Unk_List599
         RECON_ASSERTF(count < capacity, "m_size < m_allocSize",
                       "../../shared/src\\corelib/containers/list-array.h", "PushBack", 196,
                       "ListArray: m_size(%u) met or exceeded m_allocSize(%u)", count, capacity);
-        data[count++] = value;
+        data[count] = value;   // stored before the size is bumped [V 0x606a79, 0x606a7d]
+        ++count;
     }
 };
 struct Unk_Tracks599

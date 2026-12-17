@@ -128,17 +128,19 @@ static void* NdCutsceneController_Factory(void* a, void* b)
 // @func 0x00755730
 Process* sub_0755730(Process* p)
 {
-    if (p == NULL)
-        return NULL;
-    return Unk_TypeRecordIsA(p->field_38, &g_163a3f8) ? p : NULL;
+    Process* r = NULL;
+    if (p && Unk_TypeRecordIsA(p->field_38, &g_163a3f8))
+        r = p;
+    return r;
 }
 
 // @func 0x00755770
 const Process* sub_0755770(const Process* p)
 {
-    if (p == NULL)
-        return NULL;
-    return Unk_TypeRecordIsA(p->field_38, &g_163a3f8) ? p : NULL;
+    const Process* r = NULL;
+    if (p && Unk_TypeRecordIsA(p->field_38, &g_163a3f8))
+        r = p;
+    return r;
 }
 
 // @func 0x007557b0
@@ -526,7 +528,7 @@ void NdCutsceneController::Idle::OnEvent(Unk_Event* pEvent)
     NdCutsceneController* o = (NdCutsceneController*)m_pOwner;
     switch (pEvent->m_message) {
     case 0xc02fc362: {
-        Process* pLoader = sub_0959d90(Unk_ProcessFromHandle(pEvent->m_senderRec, pEvent->m_senderPid));
+        Process* pLoader = sub_0959d90(Unk_ProcessFromHandle(*(const Unk_ProcessHandle*)&pEvent->m_senderRec));   // handle form [V]
         if (pLoader == NULL || sub_095a2f0(pLoader) != o->m_sequenceId)
             return;
         const I32 index = sub_0becf70(Unk_AsBoxed(Unk_CsEventParam(pEvent, 0)), -1);

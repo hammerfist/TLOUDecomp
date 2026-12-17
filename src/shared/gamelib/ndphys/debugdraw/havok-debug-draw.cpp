@@ -470,9 +470,9 @@ void sub_0949f20() {}
 void sub_0949f30(const Unk_Vec4* data)
 {
     const auto* camera = (const Unk_RenderCamera*)sub_0aa82a0(0);
-    const __m128 a = data[1].m, b = _mm_loadu_ps(camera->m_220.m);
-    const __m128 cross = _mm_sub_ps(_mm_mul_ps(_mm_permute_ps(b, 0xd2), _mm_permute_ps(a, 0xc9)),
-                                    _mm_mul_ps(_mm_permute_ps(b, 0xc9), _mm_permute_ps(a, 0xd2)));
+    const __m128 b = _mm_loadu_ps(camera->m_220.m), a = data[1].m;
+    const __m128 cross = _mm_sub_ps(_mm_mul_ps(_mm_permute_ps(a, 0xc9), _mm_permute_ps(b, 0xd2)),
+                                    _mm_mul_ps(_mm_permute_ps(a, 0xd2), _mm_permute_ps(b, 0xc9)));
     const __m128 negative = _mm_sub_ps(_mm_setzero_ps(), _mm_dp_ps(cross, cross, 0x7f));
     if (!_mm_movemask_ps(_mm_cmplt_ps(negative, _mm_setzero_ps())))
         sub_0aa82a0(0);

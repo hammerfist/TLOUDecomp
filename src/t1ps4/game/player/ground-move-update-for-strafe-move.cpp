@@ -184,7 +184,7 @@ struct Unk_AlignTarget
 class Unk_0539780
 {
 public:
-    virtual void vf_00();
+    virtual void vf_00(void* arg);
     virtual void vf_08(intptr_t delta, uintptr_t lo, uintptr_t hi);
 };
 
@@ -210,7 +210,7 @@ public:
 
     virtual void            vf_00();                                                    // 0x49a620 (TU 480)
     virtual void            vf_08();                                                    // 0x4582a0 (TU 462)
-    virtual void            vf_10();                                                    // 0x539780
+    virtual void            vf_10(void* arg);                                           // 0x539780
     virtual void            vf_18(Character* pPlayer);                                  // 0x5397a0 update
     virtual void            vf_20();                                                    // 0x4582d0 (TU 462)
     virtual void            vf_28(intptr_t delta, uintptr_t lo, uintptr_t hi);          // 0x53a3d0 relocate
@@ -376,10 +376,13 @@ bool sub_0539720(Character* pPlayer)
 }
 
 // @func 0x00539780
-void Unk_14bda88::vf_10()
+// INFERRED: one argument is passed through unchanged. The slot load is not folded into the tail
+// jump, which clang 3.8 does only when the tail call forwards arguments. UNRESOLVED: its type and
+// register (a pointer-sized integer argument is assumed).
+void Unk_14bda88::vf_10(void* arg)
 {
     if (m_28 != NULL)
-        m_28->vf_00();
+        m_28->vf_00(arg);
 }
 
 // @func 0x005397a0

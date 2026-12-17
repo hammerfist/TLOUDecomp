@@ -30,7 +30,11 @@ void Unk_1492308::sub_0158dd0(U32 id,const I32& duration)
 {
     auto c=GetCharacter();
     overrideId=id;
-    expiry=id && c && duration>0 ? now(c)+duration : (I32)0xc0000000;
+    // Separate stores on each failing path, merged into one block only at the end [V 0x158e05, 0x158e0b].
+    if (id && c) {
+        if (duration>0) expiry=now(c)+duration;
+        else expiry=(I32)0xc0000000;
+    } else expiry=(I32)0xc0000000;
 }
 static void refreshTrack(void* ac,Unk_AnimSimpleLayer* layer,Unk_AnimTrack& track,Unk_1492308* owner)
 {

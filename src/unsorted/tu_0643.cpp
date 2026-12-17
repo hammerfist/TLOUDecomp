@@ -8,7 +8,7 @@ float sub_1085fb0(float,I32,I32);
 namespace Unk_VehicleTurn {
 using Layer=Unk_AnimStateLayer;
 using V=Unk_Vec4;
-struct Phase { float value; bool active; };
+struct Phase { float value; U8 active; };   // active read as a byte, tested != 0 [V 0x664330]
 inline __m128 identity() { return _mm_setr_ps(0,0,0,1); }
 inline __m128 axis() { return _mm_setr_ps(1,0,0,0); }
 inline __m128 horizontal(__m128 v) {

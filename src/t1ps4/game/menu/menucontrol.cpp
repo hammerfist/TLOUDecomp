@@ -3458,7 +3458,7 @@ void Unk_14aeb20::vf_80()
     if (sub_0317300(g_158d680) == 0xe29a2554 || sub_0317300(g_158d680) == 0x7a20df41)
         return;
     auto& state = g_16786d0;
-    sub_084bae0(&state, state.m_3a8 + int64_t(state.m_4cc) * 0x104 + 0xc0, 0x6299e3f0, 0);
+    sub_084bae0(&state, &state.m_3a8[0xc0 + int64_t(state.m_4cc) * 0x104], 0x6299e3f0, 0);
 }
 
 // @func 0x0035edc0

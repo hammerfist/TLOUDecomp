@@ -86,9 +86,17 @@ void sub_0072820() {} // ret
 // @func 0x00072830
 const U8* Unk_15198f8::sub_0072830()
 {
-    static const U32 ids[]={0x68b35c58,0x017e4c07,0x37bea42b,0x35d5ce9e,0xfeb28300,0x783ba44a};
-    U32 level=sub_00727f0();
-    return (const U8*)LookupPointer(ids[level<6?level:2]);
+    // A switch over the level, lowered to a table with the level-2 id as default [V 0x72860].
+    U32 id;
+    switch (sub_00727f0()) {
+    case 0: id=0x68b35c58; break;
+    case 1: id=0x017e4c07; break;
+    case 3: id=0x35d5ce9e; break;
+    case 4: id=0xfeb28300; break;
+    case 5: id=0x783ba44a; break;
+    default: id=0x37bea42b; break;
+    }
+    return (const U8*)LookupPointer(id);
 }
 
 // @func 0x00072880
@@ -215,9 +223,10 @@ struct Visit {U32* count; const U32* task; const Groups* groups; U32* last;};
 bool sub_0073130(void*,U32 id,void* context)
 {
     auto& c=*(Gate*)context;
-    if(id==*c.task) *c.allowed=false;
-    else if(id==*c.gate) *c.allowed=true;
-    else return true;
+    bool* allowed=c.allowed;   // read once, before either test [V 0x73133]
+    if(id==*c.task) {*allowed=false; return false;}
+    if(id!=*c.gate) return true;
+    *allowed=true;
     return false;
 }
 

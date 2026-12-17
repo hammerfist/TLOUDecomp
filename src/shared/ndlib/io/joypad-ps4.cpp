@@ -93,8 +93,8 @@ void sub_0a4d160(int32_t port, uint8_t r, uint8_t g, uint8_t b, int32_t priority
 // pending request once and clears it.  Priority 0 and 1001 select a fixed colour.
 void UpdatePadLightBar(void)
 {
+    int32_t handle = g_1525a08;     // Q14: declared before priority, matching the register order
     int32_t priority = g_1525a0c;
-    int32_t handle = g_1525a08;
     if ((priority | handle) >= 0) {
         if (priority == 1001 || priority == 0) {
             g_17543fd.field_00 = 0x00;

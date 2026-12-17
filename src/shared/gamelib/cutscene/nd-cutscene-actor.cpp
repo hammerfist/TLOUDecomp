@@ -125,18 +125,20 @@ static void* NdCutsceneActor_Factory(void* a, void* b)
 // INFERRED: checked downcast to NdCutsceneActor.
 NdCutsceneActor* sub_0759c30(Process* p)
 {
-    if (p == NULL)
-        return NULL;
-    return Unk_TypeRecordIsA(p->field_38, &g_163a648) ? (NdCutsceneActor*)p : NULL;
+    NdCutsceneActor* r = NULL;
+    if (p && Unk_TypeRecordIsA(p->field_38, &g_163a648))
+        r = (NdCutsceneActor*)p;
+    return r;
 }
 
 // @func 0x00759c70
 // INFERRED: const overload of sub_0759c30.
 const NdCutsceneActor* sub_0759c70(const Process* p)
 {
-    if (p == NULL)
-        return NULL;
-    return Unk_TypeRecordIsA(p->field_38, &g_163a648) ? (const NdCutsceneActor*)p : NULL;
+    const NdCutsceneActor* r = NULL;
+    if (p && Unk_TypeRecordIsA(p->field_38, &g_163a648))
+        r = (const NdCutsceneActor*)p;
+    return r;
 }
 
 // @func 0x00759cb0

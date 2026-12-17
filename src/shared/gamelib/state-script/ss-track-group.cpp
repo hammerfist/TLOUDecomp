@@ -76,7 +76,8 @@ static inline bool Unk_OwnerValid(const Unk_SsGroupInstance* p)
 
 static inline Process* Unk_Owner(const Unk_SsGroupInstance* p)
 {
-    return Unk_ProcessFromHandle(p->m_pOwnerRec, p->m_ownerPid);
+    // The {record, id} pair at +0 is a process handle: the id is loaded after the record test.
+    return Unk_ProcessFromHandle(*(const Unk_ProcessHandle*)&p->m_pOwnerRec);
 }
 
 // Current time of the group's clock in 1/300 s ticks: the net clock of the script
@@ -784,7 +785,8 @@ Process* sub_07747b0(const Unk_SsGroupInstance* p)
 // The PersistentEvent process holding the triggering event.
 Process* sub_0774840(const Unk_SsGroupInstance* p)
 {
-    return Unk_ProcessFromHandle(p->m_pEventProcRec, p->m_eventProcId);
+    // The {record, id} pair is a process handle: the id is loaded after the record test.
+    return Unk_ProcessFromHandle(*(const Unk_ProcessHandle*)&p->m_pEventProcRec);
 }
 
 // @func 0x007748d0
@@ -908,18 +910,20 @@ Process* sub_0774bd0()
 // Checked cast to SsTrackGroupProcess (type-record is-a, class index g_163b2ec).
 SsTrackGroupProcess* sub_0774ca0(Process* p)
 {
-    if (p == NULL)
-        return NULL;
-    return Unk_TypeRecordIsA(p->field_38, g_163b2d8) ? (SsTrackGroupProcess*)p : NULL;
+    SsTrackGroupProcess* r = NULL;
+    if (p && Unk_TypeRecordIsA(p->field_38, g_163b2d8))
+        r = (SsTrackGroupProcess*)p;
+    return r;
 }
 
 // @func 0x00774ce0
 // Identical copy of sub_0774ca0.
 SsTrackGroupProcess* sub_0774ce0(Process* p)
 {
-    if (p == NULL)
-        return NULL;
-    return Unk_TypeRecordIsA(p->field_38, g_163b2d8) ? (SsTrackGroupProcess*)p : NULL;
+    SsTrackGroupProcess* r = NULL;
+    if (p && Unk_TypeRecordIsA(p->field_38, g_163b2d8))
+        r = (SsTrackGroupProcess*)p;
+    return r;
 }
 
 // ---------------------------------------------------------------------------

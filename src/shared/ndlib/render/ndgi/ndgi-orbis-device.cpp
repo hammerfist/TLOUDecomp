@@ -325,8 +325,7 @@ void Unk_SortedIndexArray::Remove(uint64_t index, uint64_t val)
             return;
         }
     }
-    int32_t end = m_firstUnsortedElemIndex + m_numUnsortedElems;
-    for (int64_t j = m_firstUnsortedElemIndex; (int32_t)j < end; j++) {
+    for (int32_t j = m_firstUnsortedElemIndex; j < m_firstUnsortedElemIndex + m_numUnsortedElems; j++) {
         if (m_elems[j].m_index == index) {
             m_elems[j].m_index = (uint64_t)-1;
             RECON_ASSERT(m_elems[j].m_value == val, "m_elems[j].m_value == val", SORTED_INDEX_ARRAY_FILE,
@@ -4011,10 +4010,12 @@ void* sub_0b406d0(void* pTex, uint32_t format)
     return pResource;
 }
 
-// The ndgi format of a texture object (+0x26) ('textureMap.GetDesc().m_format' [N]).
-static inline uint32_t Ndgi_TextureFormat(const void* pTex)
+// The ndgi format of a texture object (+0x26) ('textureMap.GetDesc().m_format' [N]): bits 48..63
+// of the description's first word, compared with kNumFormats as a 64-bit value [V movzx word
+// +0x26; cmp rax, 0x67 at 0xb40bc6, like the 3D form below].
+static inline uint64_t Ndgi_TextureFormat(const void* pTex)
 {
-    return *(const uint16_t*)((const uint8_t*)pTex + 0x26);
+    return *(const uint64_t*)((const uint8_t*)pTex + 0x20) >> 48;
 }
 
 // 0xb406d0 (view creation): parameter list also from the call [V 0xb40b8e].

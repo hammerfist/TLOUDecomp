@@ -196,8 +196,9 @@ void sub_01e49c0(Pair238* p,I32 a,I32 b,Unk_AiFrame frame){
 }
 
 
+// Q14: shifted flag written first, as in the original `or al, sil` [V 0x1e49e9].
 // @func 0x001e49e0
-void sub_01e49e0(Pair238* p,bool flag){p->flags=(p->flags&~16)|(flag<<4);}
+void sub_01e49e0(Pair238* p,bool flag){p->flags=(flag<<4)|(p->flags&~16);}
 
 // @func 0x001e49f0
 void sub_01e49f0(Pair238* p){
@@ -325,11 +326,13 @@ bool sub_01e50a0(Pair238* p){return p->flags&4;}
 bool sub_01e50b0(Pair238* p){return p->flags&8;}
 
 
+// Q14: in the second update the shifted flag is written first, as in the original
+// `or al, r14b` [V 0x1e51d0].  UNRESOLVED: the first update still gives `or cl, al` [V 0x1e5153].
 // @func 0x001e50c0
 void sub_01e50c0(Pair238* p,Character* n,bool flag){
     sub_01e32c0(p);
     if(read238(p->leader)==n)p->flags=(p->flags&~4)|(flag<<2);
-    if(read238(p->member)==n)p->flags=(p->flags&~8)|(flag<<3);
+    if(read238(p->member)==n)p->flags=(flag<<3)|(p->flags&~8);
 }
 
 

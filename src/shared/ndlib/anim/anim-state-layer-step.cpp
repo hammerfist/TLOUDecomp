@@ -63,8 +63,9 @@ static inline void StateLayer_ReleaseInstance(Unk_AnimStateLayer* pLayer, Unk_An
 // @func 0x009fbc70
 uint32_t sub_09fbc70(const Unk_AnimStateLayer* pLayer)
 {
+    uint32_t i = 0; // Q14: declared before total, matching the zeroing order
     uint32_t total = 0;
-    for (uint32_t i = 0; pLayer->m_numTracks > i; i++)
+    for (; pLayer->m_numTracks > i; i++)
         total += pLayer->m_ppTracks[pLayer->m_numTracks - 1 - i]->m_numInstances;
     return total;
 }
@@ -202,8 +203,10 @@ void sub_09fc250(Unk_AnimStateLayer* pLayer)
 // @func 0x009fc280
 void sub_09fc280(Unk_AnimStateLayer* pLayer)
 {
-    if (pLayer->m_numTracks != 0 && pLayer->m_ppTracks[0])
-        pLayer->m_18->sub_09eee10(pLayer->m_ppTracks[0]->m_pOverlay);
+    if (pLayer->m_numTracks != 0 && pLayer->m_ppTracks[0]) {
+        auto* pOverlay = pLayer->m_ppTracks[0]->m_pOverlay;
+        pLayer->m_18->sub_09eee10(pOverlay);
+    }
 }
 
 // @func 0x009fc5b0

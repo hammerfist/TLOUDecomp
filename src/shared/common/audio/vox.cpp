@@ -1913,7 +1913,9 @@ bool WalkRelocateMeshAudioConfig(Process* p,void* relocation) {
         RECON_ASSERT(relocation,"pReloInfo",kVoxFile16,"WalkRelocateMeshAudioConfig",0xb27);
         if (auto* config=at16<void*>(object,0x160)) {
             auto* values=(U64*)relocation;
-            call16<void>(config,8,values[0],values[1],values[2]);
+            // Slot +8 is loaded before the arguments (0x2df4b).
+            auto fn=(void(*)(void*,U64,U64,U64))at16<void**>(config)[1];
+            fn(config,values[0],values[1],values[2]);
         }
     }
     return true;

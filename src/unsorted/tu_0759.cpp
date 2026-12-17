@@ -176,10 +176,9 @@ Unk_SsSignalId sub_076dd10(Unk_SsSignals *p)
 Unk_SsSignalId sub_076ddd0(const void *pTrack)
 {
     const U8 *p18 = *(const U8 *const *)((const U8 *)pTrack + 0x18);
-    Unk_SsSignalId id;
-    id.m_name = g_15205e0;
-    id.m_sid = 0x111b579e;
-    id.m_index = *(const I16 *)(p18 + 4);
+    const I32 index = *(const I16 *)(p18 + 4);
+    Unk_SsSignalId id(g_15205e0, 0x111b579e);
+    id.m_index = index;
     id.m_hasIndex = true;
     return id;
 }

@@ -320,7 +320,11 @@ void BehaviorSearchRegroup::RegroupDone::OnExit() {
 bool BehaviorSearchRegroup::RegroupDone::vf_30() {
     auto b=(BehaviorSearchRegroup*)m_pSelf;
     auto n=b->m_pNpc;
-    if (b->m_pChildBehavior && !(b->m_pChildBehavior->m_status&2)) return true;
+    // 2-bit child status: 2 and 3 are the finished values (as finished() in skill-fsm.h) [V 0x119c7e].
+    if (b->m_pChildBehavior) {
+        U32 status=b->m_pChildBehavior->m_status&3;
+        if (!(status==2 || status==3)) return true;
+    }
     if (b->finished<0) b->finished=now().m_value;
     if (!(b->flags&16) && now().m_value-b->finished>150) {
         if (auto group=at<Unk_SearchCoordGroup*>(n,0xeb8)) {

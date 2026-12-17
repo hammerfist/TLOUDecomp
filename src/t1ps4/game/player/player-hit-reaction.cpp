@@ -112,7 +112,9 @@ Unk_14bda88* sub_053f5b0(const BoundFrame* frame)
 Ctrl* sub_053f5f0()
 {
     auto* p = new Ctrl();
-    p->stamp = p->last = 0;
+    p->stamp = 0;   // +0x128 and +0x12c by one 8-byte store [V 0x53f670]
+    p->start = 0;
+    p->last = 0;
     return p;
 }
 
@@ -734,7 +736,10 @@ void Unk_HitCtrl::vf_90(U32 key,bool flag,float value)
 }
 
 namespace {
-inline void startFlinch(Ctrl* c,int id,U32 first,U32 second)
+// Q14: the action id and animations are template arguments so that each caller gets its own copy
+// of the body, as the originals do (0x540e00 and 0x540f70 each hold the full body).
+template<int id,U32 first,U32 second>
+inline void startFlinch(Ctrl* c)
 {
     auto* p = (Character*)c->m_pOwner;
     if (slot<void*>(p,0x7f8) || sub_0a7f180(p,0x7de422f3) || ticks(p)-c->last<75 ||
@@ -757,9 +762,9 @@ inline void startFlinch(Ctrl* c,int id,U32 first,U32 second)
 }
 
 // @func 0x00540e00
-void sub_0540e00(Ctrl* c) { startFlinch(c,2,0xb402ad6c,0xfc23422d); }
+void sub_0540e00(Ctrl* c) { startFlinch<2,0xb402ad6c,0xfc23422d>(c); }
 // @func 0x00540f70
-void sub_0540f70(Ctrl* c) { startFlinch(c,1,0xfc3e950f,0xa026e525); }
+void sub_0540f70(Ctrl* c) { startFlinch<1,0xfc3e950f,0xa026e525>(c); }
 
 char g_15f7310[256];
 // @func 0x0053ecd0

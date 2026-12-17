@@ -200,17 +200,19 @@ void NdAttachableObject::vf_678()
 // @func 0x007d3a90
 NdAttachableObject* sub_07d3a90(Process* p)
 {
-    if (p == NULL)
-        return NULL;
-    return Unk_TypeRecordIsA(p->field_38, &g_1645f30) ? (NdAttachableObject*)p : NULL;
+    NdAttachableObject* r = NULL;
+    if (p && Unk_TypeRecordIsA(p->field_38, &g_1645f30))
+        r = (NdAttachableObject*)p;
+    return r;
 }
 
 // @func 0x007d3ad0
 const NdAttachableObject* sub_07d3ad0(const Process* p)
 {
-    if (p == NULL)
-        return NULL;
-    return Unk_TypeRecordIsA(p->field_38, &g_1645f30) ? (const NdAttachableObject*)p : NULL;
+    const NdAttachableObject* r = NULL;
+    if (p && Unk_TypeRecordIsA(p->field_38, &g_1645f30))
+        r = (const NdAttachableObject*)p;
+    return r;
 }
 
 // @func 0x007d3bd0

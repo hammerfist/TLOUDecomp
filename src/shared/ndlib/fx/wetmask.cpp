@@ -279,7 +279,7 @@ bool Unk_0a38bc0::sub_0a38cc0()
     if (!field_1c)
         return false;
     const float now = Unk_FrameTime();
-    if (!(field_10 > now - field_0c)) {
+    if (!(now - field_0c < field_10)) {
         field_0c = now;
         if (m_numSub <= 9) {
             Unk_FxRect& r = m_sub[m_numSub++];

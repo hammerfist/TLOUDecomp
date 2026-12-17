@@ -184,8 +184,10 @@ void sub_05a6400(List*, void*, uint32_t);
 void sub_05a6db0(List*, const Entry*);
 void sub_05a6ee0(List*, void*, float);
 
-static inline bool selectVault(Vault* v, Ctrl* ctrl, const Vec& position, const Vec* dir,
-                               float stick, bool tall)
+// Q14: `tall` is a template argument so that each caller gets its own copy of the body, as the
+// originals do (0x5a1b40 and 0x5a71c0 each hold a full, constant-folded body).
+template<bool tall>
+static inline bool selectVault(Vault* v, Ctrl* ctrl, const Vec& position, const Vec* dir, float stick)
 {
     if (stick == 0)
         return false;
@@ -328,7 +330,7 @@ void sub_05a1b30(Vault*, Ctrl*) {}
 // @func 0x005a1b40
 bool sub_05a1b40(Vault* v, Ctrl* ctrl, const Vec& position, Vec* dir, void**, float stick)
 {
-    return selectVault(v, ctrl, position, dir, stick, false);
+    return selectVault<false>(v, ctrl, position, dir, stick);
 }
 
 // @func 0x005a1e50
@@ -554,7 +556,10 @@ static inline void addCast(Job* job, uint32_t* index, const Vec& start, const Ve
     ++*index;
 }
 
-static inline void prepareCasts(Vault* v, Entry* entry, Job* job, uint32_t* index, float s, bool tall)
+// Q14: `tall` is a template argument so that each caller gets its own copy of the body, as
+// the originals do (0x5a3140 and 0x5a7530 each hold a full, constant-folded body).
+template<bool tall>
+static inline void prepareCasts(Vault* v, Entry* entry, Job* job, uint32_t* index, float s)
 {
     __m128 factor = _mm_set1_ps(s);
     __m128 end = entry->second.GetLocatorWs().m_pos.m;
@@ -617,7 +622,7 @@ uint32_t sub_05a3130(void*, int)
 // @func 0x005a3140
 void sub_05a3140(Vault* v, Entry* entry, Job* job, uint32_t* index, float s)
 {
-    prepareCasts(v, entry, job, index, s, false);
+    prepareCasts<false>(v, entry, job, index, s);
 }
 
 // @func 0x005a3680
@@ -1360,7 +1365,7 @@ void sub_05a71b0(Vault*, Ctrl*) {}
 // @func 0x005a71c0
 bool sub_05a71c0(Vault* v, Ctrl* ctrl, const Vec& position, Vec* dir, void**, float stick)
 {
-    return selectVault(v, ctrl, position, dir, stick, true);
+    return selectVault<true>(v, ctrl, position, dir, stick);
 }
 
 // @func 0x005a7420
@@ -1406,7 +1411,7 @@ uint32_t sub_05a7520(void*, int)
 // @func 0x005a7530
 void sub_05a7530(Vault* v, Entry* entry, Job* job, uint32_t* index, float s)
 {
-    prepareCasts(v, entry, job, index, s, true);
+    prepareCasts<true>(v, entry, job, index, s);
 }
 
 // @func 0x005a7b30

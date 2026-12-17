@@ -2440,8 +2440,11 @@ void sub_0b2cb40(void** ppCompute, void** ppA, void** ppB)
     const uint64_t b24 = b[9];
     if (b24) {
         const uint64_t a24 = a[9];
-        if (a24)
-            sub_0b2c6d0(ppCompute, a24 << 8, b24 << 8, sub_0de1c30(b) * levels >> 2, false);
+        if (a24) {
+            const uint64_t s24 = b24 << 8;
+            const uint64_t d24 = a24 << 8;
+            sub_0b2c6d0(ppCompute, d24, s24, sub_0de1c30(b) * levels >> 2, false);
+        }
     }
     if (sub_0de1730(b) && sub_0de1a30(a)) {
         const uint64_t d = (uint64_t)sub_0de1a30(a) << 8;
@@ -2886,7 +2889,9 @@ static inline int16_t* Ndgi_SlotOf(const void* p)
     int64_t i = ((const uint8_t*)p - g_1961d20.m_1a0) >> 4;
     if (!((uint64_t)i < g_1961d20.m_1c8))
         i = -1;
-    return &g_1973990.m_10[i + 1];
+    // Q14: indexed from the second element (slot -1 is the first), not as [i + 1]: the +1 stays
+    // in the address instead of being folded into the out-of-range select.
+    return &(&g_1973990.m_10[1])[i];
 }
 
 // @func 0x00b2de00

@@ -237,7 +237,8 @@ void sub_06ef3c0(Actor716* p)
 // @func 0x006ef3f0
 void sub_06ef3f0(Actor716* p)
 {
-    field716<U32>(p,0x51c)=field716<U32>(p,0x518)=0;
+    field716<U32>(p,0x51c)=0;
+    field716<U32>(p,0x518)=0;
     g_1620598=0;
     field716<U32>(p,0x524)=0;
 }
@@ -996,7 +997,7 @@ static void swap716(Clip716*& a,Clip716*& b){auto* t=a;a=b;b=t;}
 // scans down to index 0, not to l, as in the original.
 void sub_06f5380(Clip716** arr,I32 n,I32(*cmp)(const Clip716*,const Clip716*),I32* istack,U32 bufferSize)
 {
-    I32 ir=n-1,l=0,jstack=0;
+    I32 ir=n-1,jstack=0,l=0; // Q14: jstack before l, matching the zeroing order
     for(;;){
         if(ir-l<7){
             for(I32 j=l+1;j<=ir;++j){

@@ -93,9 +93,10 @@ void sub_076f8e0(const Unk_SsTrackDef* p, int indent)
     (void)p;
     Unk_MsgOutput* out = sub_0c845c0(0x11);
     ((Unk_MsgIndentFn)out->vtbl->slot_38)(out, indent);
+    const int inner = indent + 2;
     for (int i = 0; i < 5; ++i) {
         out = sub_0c845c0(0x11);
-        ((Unk_MsgIndentFn)out->vtbl->slot_38)(out, indent + 2);
+        ((Unk_MsgIndentFn)out->vtbl->slot_38)(out, inner);
     }
     out = sub_0c845c0(0x11);
     ((Unk_MsgIndentFn)out->vtbl->slot_38)(out, indent);

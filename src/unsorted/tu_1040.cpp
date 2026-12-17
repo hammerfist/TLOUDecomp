@@ -252,7 +252,8 @@ bool Unk_1524850::vf_00()
     Unk_NetInfo()->m_npId = npId;
     uint64_t accountId;
     sceNpGetAccountIdA(m_userId, &accountId);
-    Unk_NetInfo()->m_accountId = accountId;
+    Unk_1040NetInfo *pInfo = Unk_NetInfo();   // pointer read before the account id [V 0x9a6ed5]
+    pInfo->m_accountId = accountId;
 
     vf_30(true);
     sub_0c0e1f0(g_1a926a8);

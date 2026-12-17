@@ -4,7 +4,7 @@
 
 // @func 0x00704d30
 bool SafeSnprintf(char* buf,size_t size,const char* fmt,...) {
-    if (!size || !buf || !fmt) return false;
+    if (!buf || !fmt || !size) return false;
     va_list ap;
     va_start(ap,fmt);
     int count=vsnprintf(buf,size,fmt,ap);

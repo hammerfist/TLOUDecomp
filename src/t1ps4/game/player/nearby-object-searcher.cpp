@@ -254,7 +254,8 @@ void sub_04e6040(EdgeDetail::NearbySearch* search)
 {
     search->count = 0;
     search->scale = 1.f;
-    search->loc = Locator(_mm_setzero_ps(), _mm_setr_ps(0,0,0,1));
+    search->loc.m_rot.m = _mm_setr_ps(0,0,0,1);
+    search->loc.m_pos.m = _mm_setzero_ps();
     search->field_3a68 = 0;
     search->selected = nullptr;
     search->selectedId = 0;
@@ -402,7 +403,12 @@ void sub_04e8860(uint64_t arg)
 void sub_04e8870(EdgeDetail::NearbySearch* search)
 {
     RECON_ASSERT(!search->pending, "!m_pKickJobCounter", PLAYER_FILE, "KickKickJob", 0x5d4);
-    Unk_JobDesc desc{sub_04e8860, reinterpret_cast<uint64_t>(search), {}, 0x10};
+    Unk_JobDesc desc;
+    desc.field_00 = sub_04e8860;
+    desc.field_08 = reinterpret_cast<uint64_t>(search);
+    // field_10..field_38 are cleared as one 0x30-byte block before the flags are set.
+    __builtin_memset(desc.field_10, 0, sizeof(desc.field_10) + sizeof(desc.field_38));
+    desc.field_38 = 0x10;
     sub_0c6ad30(&desc, 1, &search->pending, "", 0, "", 3, 0x3f);
 }
 

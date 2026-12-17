@@ -963,8 +963,8 @@ void sub_03c61e0()
     U32 index;
     if (sub_0996470(0x113,&index,false))
         return;
-    I32 tag;
     alignas(8) U8 data[0x30];
+    I32 tag;
     U32 size = sizeof(data);
     if (sub_0996500(index,&tag,data,&size))
         return;

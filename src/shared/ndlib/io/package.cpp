@@ -523,8 +523,9 @@ Unk_ResItem *Unk_Package::sub_0a5c560(uint32_t typeId) const
 // the package manager's TEMP counters.
 void Unk_Package::sub_0a5c5d0()
 {
+    uint32_t i = 0; // Q14: declared before freed, matching the zeroing order
     bool freed = false;
-    for (uint32_t i = 0; i < m_currentPage; i++) {
+    for (; i < m_currentPage; i++) {
         Unk_PakPageHdr *pageHdr = field_008[i];
         if (pageHdr == NULL || pageHdr->field_10 != 4)
             continue;

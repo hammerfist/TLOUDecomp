@@ -1193,9 +1193,12 @@ void sub_086adc0(Unk_NavCharacter* p, U32 priority)
 // @func 0x00086ae70
 bool sub_086ae70(Process* p, U32 i)
 {
-    auto* entries = field<U8*>(p, 0x620);
-    if (i < 2) return entries[i * 0x70 + 0x58] != 0;
-    return entries[0xc8] || entries[0x58];
+    if (i >= 2) {
+        auto* entries = field<U8*>(p, 0x620);
+        return entries[0xc8] || entries[0x58];
+    }
+    U64 off = (U64)i * 0x70;
+    return (field<U8*>(p, 0x620) + off)[0x58] != 0;
 }
 
 // @func 0x00086aeb0

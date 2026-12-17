@@ -353,7 +353,10 @@ void Unk_Patrol::sub_01c8b80(Character* p,const Unk_CatmullRom* route)
     }
 }
 
-static void patrolEvent(Unk_Patrol* patrol,Character* p,bool departing)
+// Q14: `departing` is a template argument so that each caller gets its own copy of the body, as the
+// originals do (0x1c9f30 and 0x1ca2b0 each hold the full body).
+template<bool departing>
+static void patrolEvent(Unk_Patrol* patrol,Character* p)
 {
     auto* route=patrol->GetRoute();
     if (!route || !route->m_pData) return;
@@ -380,10 +383,10 @@ static void patrolEvent(Unk_Patrol* patrol,Character* p,bool departing)
 
 
 // @func 0x001c9f30
-void Unk_Patrol::sub_01c9f30(Character* p) { patrolEvent(this,p,false); }
+void Unk_Patrol::sub_01c9f30(Character* p) { patrolEvent<false>(this,p); }
 
 // @func 0x001ca2b0
-void Unk_Patrol::sub_01ca2b0(Character* p) { patrolEvent(this,p,true); }
+void Unk_Patrol::sub_01ca2b0(Character* p) { patrolEvent<true>(this,p); }
 
 
 // @func 0x001ca600

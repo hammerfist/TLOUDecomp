@@ -383,7 +383,12 @@ void NetEventSpawnCarryObject::vf_20(Unk_NetEventConnection*)
 void sub_0420560(U32 a, U32 b)
 {
     Push();
-    auto* event = Create<NetEventSpawnCarryObject>(a,b);
+    // Q14: the allocation context is this function's own local, below the inlined
+    // Push/Release contexts in the frame [V].
+    Unk_AllocContext context = {0x14};
+    // The allocation asks for 16-byte alignment [V 0x420598]; the header layout of
+    // NetEventSpawnCarryObject is only 8-aligned.  UNRESOLVED: the 16-aligned member.
+    auto* event = new (&context, 16) NetEventSpawnCarryObject(a,b);
     sub_03f6e70(g_15d5d40,event);
     event->vf_20(nullptr);
     Release(event);
@@ -539,7 +544,10 @@ void sub_0421570(CarryObject* object)
     frame->GetLocatorWs();
     frame->GetLocatorWs();
     Push();
-    auto* event = Create<NetEventCarryObjectStopMove>();
+    // The allocation is written here: its context sits below the inlined Push() context
+    // [V 0x4215c6].
+    Unk_AllocContext context = {0x14};
+    auto* event = new (&context, alignof(NetEventCarryObjectStopMove)) NetEventCarryObjectStopMove();
     event->m_14 = ((Process*)object)->field_a8;
     event->m_20 = *frame;
     sub_03f6e70(g_15d5d40,event);
@@ -705,7 +713,10 @@ void sub_0422170(U32 member)
 {
     Mark();
     Push();
-    auto* event = Create<NetEventSyncCarryObjects>();
+    // Q14: the allocation context is this function's own local, below the inlined Push and
+    // Release contexts [V 0x4221b5 rbp-0x28 vs 0x4221a0 rbp-0x20].
+    Unk_AllocContext context = {0x14};
+    auto* event = new (&context, alignof(NetEventSyncCarryObjects)) NetEventSyncCarryObjects();
     sub_0421e90(event);
     sub_03f72e0(g_15d5d40,event,member);
     Release(event);
@@ -774,7 +785,10 @@ void sub_04224a0(U32 member)
 {
     Mark();
     Push();
-    auto* event = Create<NetEventSyncCarryObjectStands>();
+    // Q14: the allocation context is this function's own local, below the inlined
+    // Push/Release contexts in the frame [V].
+    Unk_AllocContext context = {0x14};
+    auto* event = new (&context, alignof(NetEventSyncCarryObjectStands)) NetEventSyncCarryObjectStands();
     sub_04223b0(event);
     sub_03f72e0(g_15d5d40,event,member);
     Release(event);

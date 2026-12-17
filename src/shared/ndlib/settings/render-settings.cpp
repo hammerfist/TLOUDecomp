@@ -1923,7 +1923,7 @@ void sub_0be12a0(int32_t i, bool b)
 {
     RenderSettingProcess* p =
         (RenderSettingProcess*)Unk_ProcessFromHandle(g_1a89190[i].m_pRec, g_1a89190[i].m_id);
-    if (p == NULL || p->field_1200 == b)
+    if (p == NULL || b == p->field_1200)
         return;
     p->field_1200 = b;
     p->ProcessUpdate();

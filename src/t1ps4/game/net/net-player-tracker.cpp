@@ -291,9 +291,11 @@ void sub_03845b0(Unk_Tracker* t,I32 id)
 void sub_0384940(Unk_Tracker* t,bool flag)
 {
     if (!at<U8>(t,0x2f0)) {
-        I32 frame;
-        sub_03fcbb0(&frame,g_15d5d40,t->field_214);
-        sub_0434850(t,flag,&frame);
+        // 8-byte slot at rbp-0x20 [V 0x384966]; sub_03fcbb0 writes the first word.
+        // UNRESOLVED: the type of the second word.
+        struct { I32 frame; U32 unk; } slot;
+        sub_03fcbb0(&slot.frame,g_15d5d40,t->field_214);
+        sub_0434850(t,flag,&slot.frame);
         at<bool>(t,0x2f0)=true;
     }
 }
@@ -348,9 +350,12 @@ bool sub_0385fc0(Unk_Tracker* t)
 // @func 0x00387820
 I32 sub_0387820(U32 index,U32 id)
 {
-    if (GetNetWeaponLoadoutSelection(index,0,-1).m_weaponId==id)
+    // One record slot serves both lookups [V 0x387832, 0x38784d].
+    Unk_NetWeaponLoadoutSel sel = GetNetWeaponLoadoutSelection(index,0,-1);
+    if (sel.m_weaponId==id)
         return 0;
-    return GetNetWeaponLoadoutSelection(index,1,-1).m_weaponId==id ? 1 : -1;
+    sel = GetNetWeaponLoadoutSelection(index,1,-1);
+    return sel.m_weaponId==id ? 1 : -1;
 }
 
 // @func 0x003880e0

@@ -96,7 +96,8 @@ void Unk_PlayerTaunt::OnEvent(Unk_Event* pEvent)
     }
     Process* pPlayer = m_pOwner;
     const Unk_BoxedValue* pParam = pEvent->m_numParams > 0 ? &pEvent->m_params[0] : &g_17697c0;
-    Unk_TauntMove(pPlayer)->vf_58(*(const U32*)pParam);
+    U32 id = *(const U32*)pParam;   // read before the move object is fetched [V 0x48a07e]
+    Unk_TauntMove(pPlayer)->vf_58(id);
     Unk_TauntMove(pPlayer)->vf_38();
 }
 

@@ -185,10 +185,10 @@ void SaveManager::sub_0809f90(Unk_StreamingState* pState)
 // @func 0x00809fd0
 void SaveManager::sub_0809fd0(int32_t kind, int32_t dataId)
 {
-    if (kind == 3)
-        field_1b0 = true;
-    else if (kind == 2)
+    if (kind == 2)
         field_1ac = dataId;
+    else if (kind == 3)
+        field_1b0 = true;
 }
 
 // @func 0x00809ff0

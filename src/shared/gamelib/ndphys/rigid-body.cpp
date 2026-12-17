@@ -718,7 +718,7 @@ void sub_090f040(RigidBody* body)
 // @func 0x0090f070
 bool sub_090f070(void* p)
 {
-    uint16_t index = static_cast<RigidBody*>(p)->m_handleIndex;
+    const uint64_t index = static_cast<RigidBody*>(p)->m_handleIndex;
     return index && (g_16cd700[index >> 6] & HandleMask(index));
 }
 
@@ -812,7 +812,7 @@ void GetRefTouched(RigidBody* body, RigidBody** touched, uint32_t* numRefTouched
         Unk_HkRigidBody* other = reinterpret_cast<Unk_HkRigidBody*>(
             Field<uintptr_t>(c, 0x28) ^ Field<uintptr_t>(c, 0x30) ^ reinterpret_cast<uintptr_t>(Entity(body)));
         RigidBody* next = NULL;
-        if (other && (Field<uint8_t>(other, 0x15c) | 1) != 5)
+        if (other && uint8_t(Field<uint8_t>(other, 0x15c) | 1) != 5)
             next = TaggedBody(other);
         bool contact = false;
         if (next && RefFlag(next)) {
@@ -908,7 +908,7 @@ static inline bool Moving(Unk_HkRigidBody* entity)
 // @func 0x00909ef0
 void sub_0909ef0(RigidBody* body, Unk_HkRigidBody* self, Unk_HkRigidBody* other, const void* point)
 {
-    if (!RefFlag(body) || (Field<uint8_t>(self, 0x15c) | 1) == 5)
+    if (!RefFlag(body) || uint8_t(Field<uint8_t>(self, 0x15c) | 1) == 5)
         return;
     if (Moving(other) && Field<float>(point, 0x1c) <= 0.01f) {
         sub_0903d50(body);
@@ -939,7 +939,7 @@ void sub_090a100(RigidBody* body, Unk_HkRigidBody*, Unk_HkRigidBody*, const Unk_
 void sub_090a120(RigidBody* body, Unk_HkRigidBody* self, Unk_HkRigidBody* other, const Unk_ContactCallbackInfo& info)
 {
     sub_0909ef0(body, self, other, Field<void*>(info.m_pEvent, 0x20));
-    if (!RefFlag(body) || (Field<uint8_t>(self, 0x15c) | 1) == 5) {
+    if (!RefFlag(body) || uint8_t(Field<uint8_t>(self, 0x15c) | 1) == 5) {
         if (void* listener = Listener(body))
             Slot<ContactFn>(listener, 0x18)(listener, body, self, other, info);
     }
@@ -2329,7 +2329,7 @@ static inline void ReplayContact(RigidBody* body, Unk_HkRigidBody* self, Unk_HkR
 // @func 0x0090a1d0
 void sub_090a1d0(RigidBody* body, Unk_HkRigidBody* self, Unk_HkRigidBody* other, const Unk_ContactCallbackInfo& info)
 {
-    if (RefFlag(body) && (Field<uint8_t>(self, 0x15c) | 1) != 5 && Moving(other)) {
+    if (RefFlag(body) && uint8_t(Field<uint8_t>(self, 0x15c) | 1) != 5 && Moving(other)) {
         uint8_t* points = Field<uint8_t*>(info.m_pEvent, 0x18);
         uint32_t count = (Field<uint8_t*>(points, 0) - (points + 16)) / 0x30;
         for (uint32_t i = 0; i < count; ++i) {
@@ -2753,12 +2753,12 @@ static inline void MakeDynamic(RigidBody* body, int32_t previous)
             "m_requestedQualityType <= HK_COLLIDABLE_QUALITY_MOVING || m_requestedQualityType == HK_COLLIDABLE_QUALITY_USER",
             RB_FILE, "ApplyMotionType", 0xeb3);
         Field<int16_t>(Entity(body), 0x280) = Data(body)->field_ac_18;
-        if ((Field<uint8_t>(Entity(body), 0x15c) | 1) != 5)
+        if (uint8_t(Field<uint8_t>(Entity(body), 0x15c) | 1) != 5)
             Field<int8_t>(Entity(body), 0x4a) = Data(body)->field_ac_18;
         Data(body)->field_ac_b5 = 0;
     }
     sub_0f6acc0(Entity(body), 1, 1, 0);
-    RECON_ASSERT((Field<uint8_t>(Entity(body), 0x15c) | 1) != 5,
+    RECON_ASSERT(uint8_t(Field<uint8_t>(Entity(body), 0x15c) | 1) != 5,
         "!m_pHkBody->isFixedOrKeyframed()", RB_FILE, "ApplyMotionType", 0xec1);
     if (Field<uint8_t>(&g_16982c0, 0x60c) && !(Field<uint8_t>(body, 0xaf) & 1) &&
         Field<uint8_t>(Entity(body), 0x4a) != 2) {

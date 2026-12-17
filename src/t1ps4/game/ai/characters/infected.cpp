@@ -462,9 +462,11 @@ U32 Infected::sub_0133730()
 I32 Infected::SetupAnimOverlays(void* pAnimControl)
 {
     const char* prefix = UNK_VCALL(const char*, this, 0xa80)(this);
-    char name[0x80];
-    sub_01316e0(name, "*%s-anim-overlay-priorities*", prefix);
-    AllocateOverlays(pAnimControl, StringToStringId(name, true), true);
+    // The 128-byte buffer sits 8-aligned at rbp-0xa8 [V 0x133806]: a plain char array would be
+    // 16-aligned, so it is the member of a small object.  UNRESOLVED: that object's type.
+    struct { char m_text[0x80]; } name;
+    sub_01316e0(name.m_text, "*%s-anim-overlay-priorities*", prefix);
+    AllocateOverlays(pAnimControl, StringToStringId(name.m_text, true), true);
     Unk_AnimOverlays* pOverlays = UNK_AT(Unk_AnimOverlays*, pAnimControl, 0x48);
     if (pOverlays == NULL) {
         RECON_ASSERT_FAIL("pOverlays", INFECTED_FILE, "SetupAnimOverlays", "", 0x108);

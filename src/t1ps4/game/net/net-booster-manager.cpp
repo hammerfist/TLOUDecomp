@@ -546,7 +546,8 @@ I32 GetBoosterInventory(void*,U32 index)
 {
     if (g_151f734[0xe9]) return 10;
     RECON_ASSERT(index<64,"boosterIndex >= 0 && boosterIndex < 64",BOOSTER_FILE,"GetBoosterInventory",0x4bd);
-    return at<I32>(sub_03a6f50(g_15c1f80),0x1cf4+4LL*index);
+    // Element index+0x73b of an I32 array at +8, the sum formed in 32 bits [V 0x4054dc, 0x4054ea].
+    return ((I32*)((U8*)sub_03a6f50(g_15c1f80)+8))[index+0x73b];
 }
 
 // @func 0x00405500

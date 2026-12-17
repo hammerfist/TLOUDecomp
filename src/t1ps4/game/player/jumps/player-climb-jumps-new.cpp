@@ -795,7 +795,9 @@ bool sub_058a7c0(Byte* p, Entry* edge, Unk_CastJob* job, int index, float scale)
 }
 
 // @func 0x0058a7d0
-int sub_058a7d0(void* p, int i) { return VF(int, p, 0x28, int)(p, i); }
+// `i` is not passed on: the slot load is folded into the tail jump, which clang 3.8 does only when
+// the tail call forwards no argument besides the object.
+int sub_058a7d0(void* p, int) { return VF(int, p, 0x28)(p); }
 
 // @func 0x0058a7e0
 void sub_058a7e0(Byte* p, Entry* edge, const Locator& loc, Unk_CastJob* job, int* index, float scale)

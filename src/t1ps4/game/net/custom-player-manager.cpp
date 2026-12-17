@@ -517,7 +517,7 @@ void sub_03eae70(void* p)
     count=0;
     auto list=types();
     for (U32 i=0;i<(U32)list->m_count;i++)
-        if (list->m_items[i].team==teamId()) at<U8>(p,0x233b+count++)=i;
+        if (list->m_items[i].team==teamId()) ((U8*)p+0x233b)[count++]=i;
 }
 
 // @func 0x003eaf10

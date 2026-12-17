@@ -118,11 +118,13 @@ void sub_0a85f70(List* list,GpuSummary* out,Context* ctx,double scale) {
 
 // @func 0x00a86300
 void sub_0a86300(Pair** out,Context* ctx,ProfileQueryName* label) {
-    *out=(Pair*)sub_0a82200(sub_0a81b60());
-    if (ctx && *out) {
-        (*out)->label=label;
-        if (!(*out)->complete) {
-            sub_0b32ab0(ctx,(uint64_t*)(*out)->start);
+    Pair* p=(Pair*)sub_0a82200(sub_0a81b60());
+    *out=p;
+    // The label store and the flag test use the new pair; after each call it is read back from *out.
+    if (ctx && p) {
+        p->label=label;
+        if (!p->complete) {
+            sub_0b32ab0(ctx,(uint64_t*)p->start);
             sub_0b32ab0(ctx,(uint64_t*)(*out)->end);
         }
         EndQuery(ctx,(*out)->start);

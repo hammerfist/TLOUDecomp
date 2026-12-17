@@ -765,9 +765,12 @@ bool sub_030f880(void* host, Unk_TaskNode* task)
 {
     if (!task)
         return false;
+    // 8-byte slot at rbp-0x78 below the inlined context [V 0x30f91b].  UNRESOLVED: the type of
+    // the second word.  Q14: declared before the inlined call so the slots stay apart.
+    struct { int value; uint32_t unk; } frames;
     sub_030ff20(host);
-    int frames = 0.1f > at<float>(g_1a85e50, 0xc50) ? 0 : 300;
-    sub_0836bb0(task, 0, &frames);
+    frames.value = 0.1f > at<float>(g_1a85e50, 0xc50) ? 0 : 300;
+    sub_0836bb0(task, 0, &frames.value);
     return true;
 }
 

@@ -413,17 +413,18 @@ void sub_0929c00(Unk_HkRigidBody* entity, Unk_ImpulseRequest* request, const Unk
 {
     RigidBody* body = sub_0904fa0(entity);
     Unk_ContactListener* listener = sub_08da690(entity);
+    Unk_Vec4 impulse;   // INFERRED: function scope (its slot is not shared with the else branch's locals)
     if (body) {
         __m128 original = request->field_20.m;
         request->field_20.m = _mm_mul_ps(original, scale->m);
         if (!sub_09477b0(reinterpret_cast<Unk_RigidBodyData*>(body), request)) {
-            Unk_Vec4 impulse(_mm_mul_ps(UnkV_Splat0(original), request->field_10.m));
+            impulse.m = _mm_mul_ps(UnkV_Splat0(original), request->field_10.m);
             sub_090c2c0(body, &request->m_point, &impulse);
         }
     } else if (listener) {
         Unk_Vec4 point = request->m_point;
-        Unk_Vec4 impulse(_mm_mul_ps(request->field_20.m, request->field_10.m));
-        sub_08d5100(listener, entity, &point, &impulse);
+        Unk_Vec4 impulse2(_mm_mul_ps(request->field_20.m, request->field_10.m));
+        sub_08d5100(listener, entity, &point, &impulse2);
     }
 }
 

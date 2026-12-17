@@ -29,9 +29,14 @@ void AnimLayer::Setup(uint32_t a, uint32_t b)
 {
     m_20=a;
     m_24=b;
-    m_fade=m_2c=m_30=m_38=0;
+    // Q14: statement order chosen to reproduce the store order (+0x3d first, +0x3c and
+    // +0x3d not merged) [V 0x9c6dfe].
+    m_3d=0;
+    m_fade=m_2c=m_30=0;
     m_34=1;
-    m_3c=m_3d=m_3e=0;
+    m_38=0;
+    m_3c=0;
+    m_3e=0;
 }
 
 // @func 0x009c6e20

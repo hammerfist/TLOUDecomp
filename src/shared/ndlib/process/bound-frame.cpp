@@ -32,11 +32,11 @@ Unk_Binding::Unk_Binding()
 
 // @func 0x00a7b680 sym=_ZN11Unk_BindingC2E15RigidBodyHandle
 Unk_Binding::Unk_Binding(RigidBodyHandle handle)
-    : field_00(0x7fcccccc), field_04(0x7fcccccc),
-      m_parentSpace(_mm_setzero_ps(), UnkQ_Identity())
+    : field_00(0x7fcccccc), field_04(0x7fcccccc)
 {
     m_handle.m_pBody = handle.m_pBody;
     m_handle.m_id = handle.m_id;
+    m_parentSpace = Locator(_mm_setzero_ps(), UnkQ_Identity());
 }
 
 // @func 0x00a7b6b0 sym=_ZN11Unk_BindingC2EPK9RigidBody

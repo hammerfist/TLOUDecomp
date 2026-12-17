@@ -262,7 +262,9 @@ bool sub_0093670(Character* p) {
 }
 
 // @func 0x000936d0
-bool sub_00936d0(Character* p) {
+// Virtual (slot 0x147f398); the Npc override 0xa1650 forwards its Process* argument in rsi [V 0xa16bd],
+// unused here.
+bool sub_00936d0(Character* p, Process*) {
     if (g_15dee08[0x32] || (at<U8>(p,0x5f1)&0x20)) return false;
     auto a=actions(p);
     if (!a || slot<bool>(p,0xa58)) return false;

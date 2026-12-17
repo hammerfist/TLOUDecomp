@@ -1105,8 +1105,8 @@ static inline void Unk_SwapEntries(FactEntry& a, FactEntry& b)
 void sub_077eec0(FactEntry* arr, U32 n, Unk_FactEntryCompareFn cmp, I32* istack, U32 bufferSize)
 {
     I32 ir = (I32)n - 1;
+    I32 jstack = 0; // Q14: declared before l, matching the zeroing order
     I32 l = 0;
-    I32 jstack = 0;
     FactEntry a;
     for (;;) {
         if (ir - l < 7) {

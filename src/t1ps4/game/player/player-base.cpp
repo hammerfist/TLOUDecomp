@@ -1001,9 +1001,10 @@ void PlayerBase::vf_980(Unk_ExposureMapObserver* pOut, Unk_NavMeshHandle hMesh)
     pOut->field_28 = 0.0f;
     pOut->field_2c = 50.0f;
     Locator loc = m_boundFrame.GetLocatorWs();
+    const __m128 pos = _mm_add_ps(loc.m_pos.m, _mm_setr_ps(0.0f, 1.7f, 0.0f, 1.7f));
     pOut->m_rot = loc.m_rot;
     pOut->m_hMesh = hMesh;
-    pOut->m_pos = _mm_add_ps(loc.m_pos.m, _mm_setr_ps(0.0f, 1.7f, 0.0f, 1.7f));
+    pOut->m_pos = pos;
 }
 
 // @func 0x0046a6a0
@@ -1027,9 +1028,8 @@ bool PlayerBase::vf_6c8()
     if (!pDown)
         return false;
     bool down = pDown->vf_28();
-    if (!pHealth || down)
-        return false;
-    return pHealth->vf_28();
+    bool ok = pHealth && !down;
+    return ok ? pHealth->vf_28() : false;
 }
 
 // Slot +0x6c0: both health controllers are empty (a missing one counts as empty).
@@ -2218,8 +2218,10 @@ struct Unk_AttackHit
 
 // Gives every hit on a limb's rigid body to a Dismemberment member; true when one of the calls was.  The
 // attack kind 0x6c1ec28e is excluded.  (The same code twice in the original, with different members.)
-static inline bool HitLimbs(PlayerBase* p, const Unk_NetAttack* pAttack,
-                            bool (Unk_PlayerDismemberment::*pfnHit)(const Unk_DismembermentHit*))
+// Q14: the member is a template argument so that each caller gets its own copy of the body, as the
+// originals do (0x46e430 and 0x46e630 each hold the full 501-byte body).
+template<bool (Unk_PlayerDismemberment::*pfnHit)(const Unk_DismembermentHit*)>
+static inline bool HitLimbs(PlayerBase* p, const Unk_NetAttack* pAttack)
 {
     if (pAttack->m_sourceWeaponId == 0x6c1ec28e)
         return false;
@@ -2258,13 +2260,13 @@ static inline bool HitLimbs(PlayerBase* p, const Unk_NetAttack* pAttack,
 // @func 0x0046e430
 bool PlayerBase::sub_046e430(const Unk_NetAttack* pAttack)
 {
-    return HitLimbs(this, pAttack, &Unk_PlayerDismemberment::sub_01ad100);
+    return HitLimbs<&Unk_PlayerDismemberment::sub_01ad100>(this, pAttack);
 }
 
 // @func 0x0046e630
 bool PlayerBase::sub_046e630(const Unk_NetAttack* pAttack)
 {
-    return HitLimbs(this, pAttack, &Unk_PlayerDismemberment::sub_01adc90);
+    return HitLimbs<&Unk_PlayerDismemberment::sub_01adc90>(this, pAttack);
 }
 
 // INFERRED inline: whether mesh i is to be shown: a mesh of the custom look with its hidden byte set only when

@@ -33,9 +33,10 @@ void sub_098e010(Unk_HttpForm *pForm, const char *name, const char *value)
     }
 }
 
-// @func 0x0098e030 sym=_ZL11sub_098e030PKvS0_
-// qsort comparator: by field name.
-static int sub_098e030(const void *a, const void *b)
+// @func 0x0098e030
+// qsort comparator: by field name.  External linkage: the image loads its address through
+// the GOT before the other arguments [V 0x98e040].
+int sub_098e030(const void *a, const void *b)
 {
     return strcmp(((const Unk_HttpFormField *)a)->name, ((const Unk_HttpFormField *)b)->name);
 }

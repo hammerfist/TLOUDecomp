@@ -150,7 +150,8 @@ void sub_041be30(Unk_MeleePacket* p, Unk_NetEventConnection*)
     auto* a = sub_03f1850(g_15d5d40,p->at<U32>(0x14));
     auto* b = sub_03f1850(g_15d5d40,p->at<U32>(0x18));
     if (a && b) {
-        Process* actor = sub_049c950(Unk_ProcessFromHandle(a->field_08,a->field_10));
+        // The tracker's handle is resolved by reference [V 0x41be85].
+        Process* actor = sub_049c950(Unk_ProcessFromHandle(*(const Unk_ProcessHandle*)&a->field_08));
         if (actor) {
             U32 index = *(U32*)((U8*)actor+0x27d4);
             ((U32*)((U8*)b+0x6c4))[index] = p->at<U32>(0x1c);
@@ -678,14 +679,17 @@ void sub_041af50(Unk_MeleePacket* p, Unk_BitStream* bs)
 }
 
 // @func 0x0041b0a0
-Process* sub_041b0a0(Unk_MeleePacket*, bool player, U32 id)
+// INFERRED: returns void* like the checked downcast it tail-calls [V 0x41b1eb].
+void* sub_041b0a0(Unk_MeleePacket*, bool player, U32 id)
 {
     if (player) {
-        if (auto* t = sub_03f1850(g_15d5d40,id))
-            return Unk_ProcessFromHandle(t->field_08,t->field_10);
+        if (auto* t = sub_03f1850(g_15d5d40,id)) {
+            // field_08/field_10 form the tracker's handle; resolved by reference [V 0x41b0dd].
+            return Unk_ProcessFromHandle(*(const Unk_ProcessHandle*)&t->field_08);
+        }
     } else if (id) {
         if (auto* h = sub_03f5870(g_15d5d40,id))
-            return (Process*)sub_07be670(Unk_ProcessFromHandle(*h));
+            return sub_07be670(Unk_ProcessFromHandle(*h));
     }
     return nullptr;
 }
@@ -711,7 +715,7 @@ void sub_041b200(Unk_MeleePacket* p, Unk_NetEventConnection*)
     *(U32*)(data+0x120) = p->at<U32>(0x108);
     auto** actors = (Process**)(data+0xc8);
     for (int i=0; i<3; ++i)
-        actors[i] = sub_041b0a0(p,p->at<bool>(i ? 0xec+8*i : 0xed),p->at<U32>(0xf0+8*i));
+        actors[i] = (Process*)sub_041b0a0(p,p->at<bool>(i ? 0xec+8*i : 0xed),p->at<U32>(0xf0+8*i));
     Unk_NormalizeNetFrame(frames);
     Unk_NormalizeNetFrame(frames+1);
     __builtin_memcpy(data+0x128,&p->at<U32>(0x10c),8);

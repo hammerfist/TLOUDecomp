@@ -1013,7 +1013,7 @@ void sub_00d28f0(Unk_NpcManager* m)
 I32 sub_00d3080(const void* a,const void* b)
 {
     float d = mgrAt<float>(a,0x10)-mgrAt<float>(b,0x10);
-    return d>0 ? 1 : d==0 ? 0 : -1;
+    return d==0 ? 0 : d>0 ? 1 : -1;
 }
 
 // @func 0x000d30b0
@@ -1134,18 +1134,21 @@ void sub_00d3a60(Unk_NpcManager* m,Character* n)
 {
     if (!n)
         return;
-    auto& count = mgrAt<U32>(m,0x537c);
+    U32 count = mgrAt<U32>(m,0x537c);
     auto limit = mgrAt<U32>(m,0x5380);
     auto& enabled = mgrAt<U32>(n,0x44c8);
     if (enabled == 1) {
-        if (count > limit) {
-            enabled = 0;
-            --count;
-        }
-    } else if (count < limit) {
-        enabled = 1;
+        if (count <= limit)
+            return;
+        enabled = 0;
+        --count;
+    } else {
+        if (count >= limit)
+            return;
         ++count;
+        enabled = 1;
     }
+    mgrAt<U32>(m,0x537c) = count;
 }
 
 // @func 0x000d3ab0
@@ -1155,10 +1158,19 @@ I32 sub_00d3ab0(const void* a,const void* b)
         return mgrAt<U32>(b,0x18) ? -1 : 0;
     if (!mgrAt<U32>(b,0x18))
         return 1;
-    if (!!mgrAt<U8>(a,0) != !!mgrAt<U8>(b,0))
-        return mgrAt<U8>(a,0) ? 1 : -1;
-    auto x = mgrAt<I32>(a,4), y = mgrAt<I32>(b,4);
-    return x<y ? -1 : x>y;
+    // The head of each element is read as one 8-byte word: the flag is its low byte (+0), the
+    // value its high dword (+4) [V 0xd3ac2, shr 0x20].
+    // UNRESOLVED: the original type of the 8-byte head.
+    U64 x = mgrAt<U64>(a,0), y = mgrAt<U64>(b,0);
+    if ((U8)x) {
+        if (!(U8)y)
+            return 1;
+    } else if ((U8)y) {
+        return -1;
+    }
+    if ((I32)(x>>32) < (I32)(y>>32))
+        return -1;
+    return (I32)(x>>32) > (I32)(y>>32);
 }
 
 // @func 0x000d3d00
@@ -1305,10 +1317,15 @@ Unk_NpcManager* sub_00d5900()
 // @func 0x000d5910
 I32 sub_00d5910(const void* a,const void* b)
 {
-    if (!!mgrAt<U8>(a,0x50) != !!mgrAt<U8>(b,0x50))
-        return mgrAt<U8>(a,0x50) ? -1 : 1;
-    auto x = mgrAt<U32>(a,0), y = mgrAt<U32>(b,0);
-    return x<y ? -1 : x>y;
+    if (mgrAt<U8>(a,0x50)) {
+        if (!mgrAt<U8>(b,0x50))
+            return -1;
+    } else if (mgrAt<U8>(b,0x50)) {
+        return 1;
+    }
+    if (mgrAt<U32>(a,0) < mgrAt<U32>(b,0))
+        return -1;
+    return mgrAt<U32>(b,0) < mgrAt<U32>(a,0);
 }
 
 // @func 0x000d5950

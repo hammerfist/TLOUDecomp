@@ -13,7 +13,8 @@ static float clamp(float x, float limit)
 void sub_0955b60(Filter* f)
 {
     new (f) Filter;
-    f->velocity = f->value = {};
+    f->velocity = {};
+    f->value = {};
     f->initialized = false;
 }
 

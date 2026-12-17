@@ -1197,7 +1197,8 @@ const char* sub_08d8710(const Unk_ArtSkel* info, uint32_t index)
 {
     if (index >= Field<uint32_t>(info, 0x24))
         return NULL;
-    return Field<const char*>(info->field_38, size_t(index) * 16 + 8);
+    // Q14: the name pointer at +8 of each 16-byte record, indexed as a pointer array.
+    return ((const char* const*)(info->field_38 + 8))[size_t(index) * 2];
 }
 
 // @func 0x008d8730

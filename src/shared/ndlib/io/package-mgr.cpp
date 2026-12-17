@@ -277,8 +277,8 @@ void sub_0a511a0(Unk_PackageMgr *mgr, Unk_PackageMgrListener *pNode)
 void sub_0a511d0(Unk_PackageMgr *mgr, Unk_PackageMgrListener *pNode)
 {
     (void)mgr;
-    pNode->m_prev->m_next = pNode->m_next;
     pNode->m_next->m_prev = pNode->m_prev;
+    pNode->m_prev->m_next = pNode->m_next;
     pNode->m_next = NULL;
     pNode->m_prev = NULL;
 }
@@ -2435,8 +2435,8 @@ int sub_0a596c0(const Unk_Package *a, const Unk_Package *b)
 void sub_0a596d0(Unk_Package **arr, uint32_t n, Unk_PkgCompareFn cmp, int32_t *istack, uint32_t bufferSize)
 {
     int32_t ir = (int32_t)n - 1;
+    int32_t jstack = 0; // Q14: declared before l, matching the zeroing order
     int32_t l = 0;
-    int32_t jstack = 0;
     Unk_Package *t;
     for (;;) {
         if (ir - l < 7) {

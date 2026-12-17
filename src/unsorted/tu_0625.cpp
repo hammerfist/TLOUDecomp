@@ -266,9 +266,9 @@ void Resetter::WaitForPlayGo::Enter() {
         world="mp";
         sub_0790f00();
     } else {
-        auto def=((Resetter*)m_pOwner)->task->m_pDef;
-        next=sub_0833d90(def).m_string;
-        world=def->field_10;
+        auto task=((Resetter*)m_pOwner)->task;   // the definition is re-read after the call [V 0x647703]
+        next=sub_0833d90(task->m_pDef).m_string;
+        world=task->m_pDef->field_10;
         if (world) SwitchToSPLevel(world,next);
         else sub_0791080();
     }
@@ -346,8 +346,9 @@ void Resetter::WaitForLevels::Enter() {
 
 // @func 0x00647bb0
 void Resetter::WaitForLevels::Exit() {
+    auto r=(Resetter*)m_pOwner;
     sub_030ff20(g_158d680);
-    ((Resetter*)m_pOwner)->popup=false;
+    r->popup=false;
 }
 static I32 tick625() { return at<I32>(g_1524a70.field_18,0x130); }
 
@@ -410,7 +411,8 @@ void Resetter::Reset::OnEvent(Unk_Event* event) {
 
 // @func 0x006480e0
 void Resetter::Reset::Enter() {
-    sub_0bca9e0((U8*)g_1524a70.field_48+0x85261,m_pOwner);
+    auto owner=m_pOwner;
+    sub_0bca9e0((U8*)g_1524a70.field_48+0x85261,owner);
     sub_0bccc20(true);
 }
 

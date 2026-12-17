@@ -59,7 +59,9 @@ void sub_0394d40(void* mgr)
 {
     stat(0x1bd0) = 0;
     stat(0x1bd4) = 0;
-    __builtin_memset((U8*)mgr+0xf8,0xff,12);
+    at<I32>(mgr,0xf8) = -1;
+    // +0xfc is cleared as one 8-byte block (qword store at 0x394d7f).  INFERRED: an 8-byte member.
+    __builtin_memset((U8*)mgr+0xfc,0xff,8);
 }
 
 // @func 0x00394d90

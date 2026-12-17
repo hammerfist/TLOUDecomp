@@ -195,7 +195,8 @@ void Unk_FallController::vf_30()
     height = yPos(m_pOwner);
     if (g_15f5110[0x44])
         sub_07fd5f0(collision(m_pOwner));
-    m_130 = m_128 = false;
+    m_130 = false;
+    m_128 = false;
 }
 
 // @func 0x004c2be0
