@@ -104,7 +104,7 @@ I32 sub_01de010(C* c,Character* n,I32 role){
            ||sub_020c9f0(entity,sub_020ca10(entity,-1)).m_value<1501||sub_020ec50(entity))return 1;
     }else return 1;
     I32 count=group(c).sub_01d4ff0();
-    return count<5?count:5;
+    return count<=5?count:5;
 }
 
 

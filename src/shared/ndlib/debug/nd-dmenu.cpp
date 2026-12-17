@@ -597,11 +597,11 @@ void sub_0a29f10(Item* it,int mode) {
     if (auto c=at<const Choice1158*>(it,0xb8)) {
         for (;c->text;++c) {
             U32 n=width(f,c->text);
-            if (n>longest) longest=n;
+            longest=longest>n?longest:n;
         }
     } else for (U32 i=0;i<at<U32>(it,0xa8);++i) {
         U32 n=width(f,at<EnumName>(it,0xa0)(i));
-        if (n>longest) longest=n;
+        longest=longest>n?longest:n;
     }
     measure(it,w+longest+44,h);
 }

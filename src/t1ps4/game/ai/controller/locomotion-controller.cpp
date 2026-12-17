@@ -1605,10 +1605,12 @@ void* sub_017b360(void* list)
 // @func 0x0017e770
 bool Unk_LocomotionCtrl::CtrlVf60() const
 {
-    auto d=current();
+    auto s=state();
+    if (!s) return true;
+    auto d=s->desc;
     if (d==&g_157dd20 || d==&g_157dd80 || d==&g_157dd08 || d==&g_157dc60 ||
         d==&g_157dd68 || d==&g_157dd38 || d==&g_157dd50) return false;
-    return d!=&g_157dca8 || !state()->vf_60();
+    return d!=&g_157dca8 || !s->vf_60();
 }
 
 // @func 0x0017e7e0

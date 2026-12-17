@@ -85,7 +85,7 @@ void PreupdateJob::sub_0c40140()
     uint64_t ticks = __rdtsc();
     m_startTicks = ticks;
     uint32_t lo = (uint32_t)ticks;
-    field_a4 = (uint16_t)(((lo << 4) & 0xf0f0) | ((lo >> 4) & 0x0f0f));
+    field_a4 = (uint16_t)(((lo >> 4) & 0x0f0f) | ((lo << 4) & 0xf0f0));
     field_70 = (Unk_PartBlock*)sub_0c810b0(0x20000, 0x10);
     field_78 = (char*)sub_0c810b0(0x8000, 0x10);
     field_88 = 0x8000;

@@ -908,7 +908,9 @@ void sub_0b4fd90(uint32_t* p)
 // length 3 (masked 0x3fffff00 == 0x31000) followed by 0xdeadcaab.
 bool sub_0b4fda0(const uint32_t* p)
 {
-    return (p[0] & 0x3fffff00) == 0x31000 && p[1] == 0xdeadcaab;
+    if ((p[0] & 0x3fffff00) == 0x31000 && p[1] == 0xdeadcaab)
+        return true;
+    return false;
 }
 
 // @func 0x00b4fdc0
