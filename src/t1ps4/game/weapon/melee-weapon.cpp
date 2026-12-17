@@ -295,13 +295,8 @@ bool sub_06cb760(MeleeWeapon* p)
 void sub_06cb7a0(StringId32 levelId,const U8* pData)
 {
     RECON_ASSERT(pData,"pData",MELEE_FILE,"SpawnFromSaveNoLock",0x38c);
-    Unk_WeaponSpawnData spawn={};
+    Unk_WeaponSpawnData spawn;
     memcpy(&spawn,pData,0x20);
-    at<float>(&spawn,0x3c)=1;
-    spawn.m_65=g_115ae20;
-    spawn.m_7c=-1;
-    spawn.m_a2=0xff;
-    spawn.m_a4[0]=spawn.m_a4[1]=~0u;
     spawn.m_50=at<U32>((void*)pData,0x24);
     at<U32>(&spawn,0x54)=at<U32>((void*)pData,0x20);
     spawn.m_78=at<U32>((void*)pData,0x2c);

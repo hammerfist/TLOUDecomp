@@ -930,7 +930,9 @@ float sub_03ab6b0(Process* p)
     float t = float(frames) / 300.0f / settings[10];
     t = t > 0.0f ? t : 0.0f;
     t = t < 1.0f ? t : 1.0f;
-    return 1.0f - (t * 0.0f + (1.0f - t) * settings[11]);
+    // Q14: the (1 - t) product is formed first, as in the image.
+    float a = (1.0f - t) * settings[11];
+    return 1.0f - (t * 0.0f + a);
 }
 
 // @func 0x003ab740
@@ -1077,18 +1079,14 @@ void sub_03abd70(NetCharacter* p, void* data)
         }
         else
         {
-            Unk_WeaponSpawnData spawn = {};
-            field<float>(&spawn, 0x1c) = field<float>(&spawn, 0x3c) = 1.0f;
+            Unk_WeaponSpawnData spawn;
             spawn.m_40 = (U64)field<Unk_ProcessHandleRec*>(p, 0x78);
             spawn.m_48 = field<U32>(p, 0x8c);
             spawn.m_58 = 0x61a48e01;
             spawn.m_5c = 0x19d64d2a;
-            spawn.m_65 = g_115ae20;
             spawn.m_78 = id;
-            spawn.m_7c = -1;
             spawn.m_a0 = field<U16>(data, 0x30 + 2 * i);
             spawn.m_a2 = field<U8>(data, 0x40 + i);
-            spawn.m_a4[0] = spawn.m_a4[1] = 0xffffffff;
             if (auto* replacement = (ProcessWeaponBase*)sub_06be8f0(&spawn))
             {
                 assignHandle(handle, replacement);
@@ -1453,8 +1451,14 @@ void sub_03adbb0(Process* p, Process* action)
 {
     sub_03ace20(p);
     auto& h = field<Unk_ProcessHandle>(p, 0xc380);
-    h.m_pRec = action ? field<Unk_ProcessHandleRec*>(action, 0x78) : nullptr;
-    h.m_id = action ? field<U32>(action, 0x8c) : 0;
+    Unk_ProcessHandleRec* rec = nullptr;
+    U32 id = 0;
+    if (action) {
+        rec = field<Unk_ProcessHandleRec*>(action, 0x78);
+        id = field<U32>(action, 0x8c);
+    }
+    h.m_pRec = rec;
+    h.m_id = id;
     dispatch<void>(p, 0x9f8);
 }
 
@@ -1520,7 +1524,9 @@ float sub_03adca0(Process* p)
 // @func 0x003adcb0
 void* sub_03adcb0(Process* p)
 {
-    return dispatch<void*>(p, field<U8>(p, 0x5f0) & 2 ? 0xa10 : 0x9e8);
+    if (field<U8>(p, 0x5f0) & 2)
+        return dispatch<void*>(p, 0xa10);
+    return dispatch<void*>(p, 0x9e8);
 }
 
 // @func 0x003adcd0
@@ -1539,7 +1545,8 @@ void sub_03adcd0(Process* p) // FrontEndHide [N]
 void sub_03addf0(Process* p, float seconds)
 {
     I32& stamp = field<I32>(p, 0xc2d8);
-    if (float(stamp) / 300.0f <= 0.0f)
+    // Unordered (NaN) also takes the call: the image branches on jbe of (x > 0).
+    if (!(float(stamp) / 300.0f > 0.0f))
         sub_0a750c0(&stamp, seconds);
 }
 
@@ -1697,7 +1704,12 @@ Process* sub_03ae1b0(Process* p)
 // @func 0x003ae240
 Unk_ProcessHandle sub_03ae240(Process* p)
 {
-    return field<Unk_ProcessHandle>(p, 0xc380);
+    // Only the record and id are copied (32-bit id load in the image; pad_0c is not read).
+    const Unk_ProcessHandle& src = field<Unk_ProcessHandle>(p, 0xc380);
+    Unk_ProcessHandle h;
+    h.m_pRec = src.m_pRec;
+    h.m_id = src.m_id;
+    return h;
 }
 
 // @func 0x003ae250
@@ -1769,7 +1781,12 @@ static_assert(__has_virtual_destructor(NetCharacter_Active), "deleting destructo
 // @func 0x003ae320
 Unk_ProcessHandle sub_03ae320(void* snapshot)
 {
-    return field<Unk_ProcessHandle>(snapshot, 0x160);
+    // Only the record and id are copied (32-bit id load in the image; pad_0c is not read).
+    const Unk_ProcessHandle& src = field<Unk_ProcessHandle>(snapshot, 0x160);
+    Unk_ProcessHandle h;
+    h.m_pRec = src.m_pRec;
+    h.m_id = src.m_id;
+    return h;
 }
 
 // @func 0x003ae330 sym=_ZN17NetCharacter_IdleD2Ev

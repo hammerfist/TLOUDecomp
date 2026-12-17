@@ -102,7 +102,7 @@ void Unk_149b268::OnEnter()
     sub_0869fc0(chr(n),-1.f);
     started=false;
     auto t=ticks(n);
-    deadline=t+I32(sub_0c6f700()*0.5f*300.f);
+    deadline=t+I32((0.f+sub_0c6f700()*0.5f)*300.f);   // a random value in [0, 0.5): the +0 is kept [V 0x2769d2]
 }
 
 // @func 0x002769f0

@@ -12,11 +12,13 @@
 #include "unk/process.h"   // Process, U8..U64
 #include "unk/render.h"    // Unk_Vec4f
 
+extern const U8 g_115ae20;   // .rodata 0xff "no attach slot" (also declared in game-object.h)
+
 // Spawn data handed to sub_06be8f0, which stores its address as the spawn info's user data
 // (+0x28 of the Unk_ProcessSpawnInfo it builds) and reads +0x50 and +0x78 itself [V 0x6be913,
 // 0x6be9ae].  Field offsets are the ones tu_0377.cpp writes (0x30379b..0x30384e); the field
 // widths inside 0x50..0x8c are [I] (the image writes them with merged, partly overlapping
-// stores).  Roles UNRESOLVED.  Size >= 0xb5.
+// stores).  Roles UNRESOLVED.  Size 0xc0.
 struct Unk_WeaponSpawnData
 {
     Unk_Vec4f m_00;     // +0x00 [V] 0
@@ -29,7 +31,10 @@ struct Unk_WeaponSpawnData
     U64       m_50;     // +0x50 [V] 0 (read by sub_06be8f0 as a dword)
     U32       m_58;     // +0x58 [V] 0
     U32       m_5c;     // +0x5c [V] string id [I]
-    U32       m_60;     // +0x60 [V] 0
+    U8        m_60;     // +0x60 [V] 0  (0x60..0x63 written as single bytes [V 0x254c71,
+    U8        m_61;     // +0x61 [V] 0   0x41e3aa]; widths [I])
+    U8        m_62;     // +0x62 [V] 0
+    U8        m_63;     // +0x63 [V] 0
     U8        m_64;     // +0x64 [V] 0
     U8        m_65;     // +0x65 [V] attach slot, g_115ae20 (0xff) [I]
     U8        pad_66[2];
@@ -40,7 +45,10 @@ struct Unk_WeaponSpawnData
     U32       m_78;     // +0x78 [V] weapon id [I] (read by sub_06be8f0, looked up by sub_0bbdbf0)
     I32       m_7c;     // +0x7c [V] -1
     U64       m_80;     // +0x80 [V] 0
-    U32       m_88;     // +0x88 [V] 0
+    U8        m_88;     // +0x88 [V] 0  (byte store at +0x8a [V 0x254c75]; 0x80..0x8c cleared
+    U8        m_89;     // +0x89 [V] 0   by two overlapping qword stores [V 0x6bf659]; widths [I])
+    U8        m_8a;     // +0x8a [V] 0
+    U8        m_8b;     // +0x8b [V] 0
     U8        m_8c;     // +0x8c [V] 0
     U8        pad_8d[3];
     Unk_Vec4f m_90;     // +0x90 [V] 0
@@ -49,6 +57,50 @@ struct Unk_WeaponSpawnData
     U8        pad_a3;
     U32       m_a4[4];  // +0xa4 [V] {0xffffffff, 0xffffffff, 0, 0}
     U8        m_b4;     // +0xb4 [V] 0
+    U8        pad_b5[0xb];  // size 0xc0 [V 0x6bf5c0: the heap copy is allocated with 0xc0 bytes]
+
+    // INFERRED inline default constructor: every image user builds the object with the same
+    // store sequence (g_115ae20 byte read, +0x7c = -1, {0,0,0,1} at +0x10/+0x30, +0xa4 =
+    // {-1,-1,0,0}) before its own field writes [V 0x254bc8, 0x885b1].
+    Unk_WeaponSpawnData()
+    {
+        const Unk_Vec4f zero = {};
+        const Unk_Vec4f identity = {{0.0f, 0.0f, 0.0f, 1.0f}};
+        m_00 = zero;
+        m_10 = identity;
+        m_20 = zero;
+        m_30 = identity;
+        m_40 = 0;
+        m_48 = 0;
+        m_50 = 0;
+        m_58 = 0;
+        m_5c = 0;
+        m_60 = 0;
+        m_61 = 0;
+        m_62 = 0;
+        m_63 = 0;
+        m_64 = 0;
+        m_65 = g_115ae20;
+        m_68 = 0;
+        m_70 = 0;
+        m_74 = 0;
+        m_78 = 0;
+        m_7c = -1;
+        m_80 = 0;
+        m_88 = 0;
+        m_89 = 0;
+        m_8a = 0;
+        m_8b = 0;
+        m_8c = 0;
+        m_90 = zero;
+        m_a0 = 0;
+        m_a2 = 0xff;
+        m_a4[0] = 0xffffffff;
+        m_a4[1] = 0xffffffff;
+        m_a4[2] = 0;
+        m_a4[3] = 0;
+        m_b4 = 0;
+    }
 };
 
 // process-weapon-base.cpp (TU 684)
@@ -679,7 +731,7 @@ public:
     virtual U64  vf_310() { return (U64)(uintptr_t)m_pJointModifiers; }    // +0x310 0x51e0c0 (inline, TU 528)
     virtual void vf_340();                                       // +0x340 0x6c3e50 PostAnimUpdate_Async [N]
     virtual void vf_350();                                       // +0x350 0x6c3b20
-    virtual U32  vf_480(U64) { return 1; }                       // +0x480 0x51e0d0 (inline, TU 528; sets al only: bool [I])
+    virtual bool vf_480(U64) { return true; }                    // +0x480 0x51e0d0 (inline, TU 528; sets al only)
     virtual U32  vf_660();                                       // +0x660 0x6c22e0 ammo left and not broken (sets al: bool [I])
     virtual void vf_670();                                       // +0x670 0x6c36b0 go to "Dropped"
     virtual void vf_678();                                       // +0x678 0x6c3700 go to "NetDropped"
@@ -696,13 +748,13 @@ public:
     virtual void  vf_6d0() {}                                    // +0x6d0 0x695680
     virtual void  vf_6d8() {}                                    // +0x6d8 0x695690
     virtual void  vf_6e0() {}                                    // +0x6e0 0x6956a0
-    virtual U32   vf_6e8() { return 0; }                         // +0x6e8 0x6956b0
+    virtual bool  vf_6e8() { return false; }                     // +0x6e8 0x6956b0
     virtual U32   vf_6f0() { return 0; }                         // +0x6f0 0x6956c0
     virtual void  vf_6f8() {}                                    // +0x6f8 0x6956d0
     virtual void  vf_700() {}                                    // +0x700 0x6956e0
-    virtual U32   vf_708() { return 0; }                         // +0x708 0x699640
+    virtual bool  vf_708() { return false; }                     // +0x708 0x699640
     virtual U32   vf_710() { return 0; }                         // +0x710 0x695700
-    virtual U32   vf_718() { return 0; }                         // +0x718 0x695710
+    virtual bool  vf_718() { return false; }                     // +0x718 0x695710
     virtual float vf_720();                                      // +0x720 0x6c1920 fire rate
     virtual Locator vf_728();                                    // +0x728 0x6c1b60 aim / muzzle locator (sret) [I]
     virtual void  vf_730(U16 a, U32) { field_710 = a; }          // +0x730 0x51e150 (Init passes spawn +0xa0, +0xac)
@@ -810,7 +862,7 @@ static_assert(sizeof(ProcessWeaponBase) == 0x760, "ProcessWeaponBase size");
 class ProcessWeaponBase::Active : public NdAttachableObject::Active   // vtable 0x14d4ec8, 0x18 bytes
 {
 public:
-    virtual ~Active();                                                // 0x6c78e0 / 0x6c78f0
+    virtual ~Active() {}                                              // 0x6c78e0 / 0x6c78f0 inline [V: derived dtors call 0xa7d4a0]
     virtual void Exit();                                              // 0x6c2ac0
     virtual void Update();                                            // 0x6c25a0
     static Unk_ProcessStateObj* StateFactory(const Unk_StateRecord* pRecord, void* pMem);   // 0x6c3640
@@ -818,7 +870,7 @@ public:
 class ProcessWeaponBase::Dropped : public NdAttachableObject::Dropped   // vtable 0x14d4f10, 0x20 bytes
 {
 public:
-    virtual ~Dropped();                                               // 0x6c7910 / 0x6c7920
+    virtual ~Dropped() {}                                             // 0x6c7910 / 0x6c7920 inline [V: derived dtors call 0xa7d4a0]
     virtual void OnEvent(Unk_Event* pEvent);                          // 0x6c2cc0
     virtual void Enter();                                             // 0x6c2b00
     virtual void Exit();                                              // 0x6c2cd0
@@ -829,7 +881,7 @@ public:
 class ProcessWeaponBase::NetDropped : public NdAttachableObject::NetDropped   // vtable 0x14d4f58, 0x20 bytes
 {
 public:
-    virtual ~NetDropped();                                            // 0x6c7940 / 0x6c7950
+    virtual ~NetDropped() {}                                          // 0x6c7940 / 0x6c7950 inline [V: derived dtors call 0xa7d4a0]
     virtual void Enter();                                             // 0x6c2d40
     virtual void Exit();                                              // 0x6c2da0
     virtual void Update();                                            // 0x6c2d70

@@ -187,7 +187,7 @@ void Unk_NpcSpeechController::Init(Process* pNavChar, U32 arg)
 // 0.1 s).  False without a character, anim control or layer.
 bool Unk_NpcSpeechController::vf_160(StringId32 anim)
 {
-    Process* pNavChar = Unk_ProcessFromHandle(m_hNavChar.m_pRec, m_hNavChar.m_id);
+    Process* pNavChar = Unk_ProcessFromHandle(m_hNavChar);
     if (pNavChar == NULL)
         return false;
     if (sub_07dcc00(pNavChar) == NULL)
@@ -206,7 +206,7 @@ bool Unk_NpcSpeechController::vf_160(StringId32 anim)
 // Slot 0x168: fade the layer 0x5a3d445e out over 0.2 s.
 void Unk_NpcSpeechController::vf_168()
 {
-    Process* pNavChar = Unk_ProcessFromHandle(m_hNavChar.m_pRec, m_hNavChar.m_id);
+    Process* pNavChar = Unk_ProcessFromHandle(m_hNavChar);
     if (pNavChar == NULL)
         return;
     if (sub_07dcc00(pNavChar) == NULL)
@@ -243,7 +243,7 @@ bool Unk_NpcSpeechController::vf_150(U32 id, bool b1, bool b2, void* p, const Un
     Unk_VoxRequest req;
     if (b1) {
         vf_170();
-        Process* pNavChar = Unk_ProcessFromHandle(m_hNavChar.m_pRec, m_hNavChar.m_id);
+        Process* pNavChar = Unk_ProcessFromHandle(m_hNavChar);
         if (pNavChar && UNK_VCALL(bool, pNavChar, 0x6c0)(pNavChar)) {
             if (pReq)
                 req = *pReq;

@@ -234,24 +234,23 @@ bool HavokLoginProtoConstraint(Unk_HavokProtoConstraint* pProto, const char* nam
                                Unk_HavokProtoCollection* pColl)
 {
     bool ok = true;
-    if (!sub_08e4250() || pProto == NULL || pProto->m_pRoot != NULL)
-        return ok;
+    if (sub_08e4250() && pProto != NULL && pProto->m_pRoot == NULL) {
+        RECON_ASSERT(pProto->m_size < 512 * 1024, "pProto->m_size < 512 * 1024", HAVOK_DATA_FILE,
+                     "HavokLoginProtoConstraint", 0x578);
+        RECON_ASSERT(((uintptr_t)pProto & 0xFu) == 0u, "((uintptr_t)pProto & 0xFu) == 0u", HAVOK_DATA_FILE,
+                     "HavokLoginProtoConstraint", 0x579);
+        RECON_ASSERT(((uintptr_t)pProto->m_data & 0xFu) == 0u, "((uintptr_t)pProto->m_data & 0xFu) == 0u",
+                     HAVOK_DATA_FILE, "HavokLoginProtoConstraint", 0x57a);
 
-    RECON_ASSERT(pProto->m_size < 512 * 1024, "pProto->m_size < 512 * 1024", HAVOK_DATA_FILE,
-                 "HavokLoginProtoConstraint", 0x578);
-    RECON_ASSERT(((uintptr_t)pProto & 0xFu) == 0u, "((uintptr_t)pProto & 0xFu) == 0u", HAVOK_DATA_FILE,
-                 "HavokLoginProtoConstraint", 0x579);
-    RECON_ASSERT(((uintptr_t)pProto->m_data & 0xFu) == 0u, "((uintptr_t)pProto->m_data & 0xFu) == 0u",
-                 HAVOK_DATA_FILE, "HavokLoginProtoConstraint", 0x57a);
-
-    if (sub_0ff9b70(pProto->m_data, 0) != 0) {
-        g_15208e8(name);
-        ok = false;
-    } else {
-        pProto->m_pRoot = sub_0ffa010(pProto->m_data, pProto->m_size, 0, 0);
-        // UNRESOLVED: the original does not set rsi for this call (the callee never reads its
-        // second argument); passing name is INFERRED.
-        sub_08f9290(pProto, name, pColl);
+        if (sub_0ff9b70(pProto->m_data, 0) != 0) {
+            g_15208e8(name);
+            ok = false;
+        } else {
+            pProto->m_pRoot = sub_0ffa010(pProto->m_data, pProto->m_size, 0, 0);
+            // UNRESOLVED: the original does not set rsi for this call (the callee never reads its
+            // second argument); passing name is INFERRED.
+            sub_08f9290(pProto, name, pColl);
+        }
     }
     return ok;
 }
@@ -331,8 +330,8 @@ static inline uint32_t   Unk_MeshKeyCount(Unk_HkShape* p) { return *(uint32_t*)(
 // @func 0x008f84b0
 void HavokLoginShape(Unk_HkShape* pShape, const char* name, Unk_HavokProtoBody* pProtoBody)
 {
-    uint32_t type = pShape->m_type;
-    if (type == 8) {
+    switch (pShape->m_type) {
+    case 8: {
         uint8_t buffer[0x200] __attribute__((aligned(16)));
         for (uint32_t key = ((Unk_ShapeFirstKeyFn)Unk_ShapeVtbl(pShape)[0xc0 / 8])(pShape); key != 0xffffffffu;
              key = ((Unk_ShapeNextKeyFn)Unk_ShapeVtbl(pShape)[0xc8 / 8])(pShape, key)) {
@@ -340,7 +339,9 @@ void HavokLoginShape(Unk_HkShape* pShape, const char* name, Unk_HavokProtoBody* 
             HavokLoginShape(pChild, name, NULL);
             sub_0f3d790(pShape, key, Unk_PatMaterial(pChild->m_userData, 0));
         }
-    } else if (type == 0x11) {
+        break;
+    }
+    case 0x11: {
         if (pShape->field_2e == 0)
             return;
 
@@ -357,6 +358,8 @@ void HavokLoginShape(Unk_HkShape* pShape, const char* name, Unk_HavokProtoBody* 
         for (uint32_t n = Unk_MeshKeyCount(pShape); n != 0; n--, pKeys++)
             *pKeys = Unk_PatMaterial(pPalette[*pKeys], 0);
         pShape->m_pKeyUserData = pPalette;
+        break;
+    }
     }
 }
 

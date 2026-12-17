@@ -55,14 +55,14 @@ void sub_008f3c0(Unk_TurretActionPack* pAp, Process* pTurret)
 Process* sub_008f3f0(Unk_ActionPack* pAp)
 {
     Unk_TurretActionPack* pTap = static_cast<Unk_TurretActionPack*>(pAp);
-    return Unk_ProcessFromHandle(pTap->m_hTurret.m_pRec, pTap->m_hTurret.m_id);
+    return Unk_ProcessFromHandle(pTap->m_hTurret);
 }
 
 // @func 0x0008f480
 Process* sub_008f480(const Unk_ActionPack* pAp)
 {
     const Unk_TurretActionPack* pTap = static_cast<const Unk_TurretActionPack*>(pAp);
-    return Unk_ProcessFromHandle(pTap->m_hTurret.m_pRec, pTap->m_hTurret.m_id);
+    return Unk_ProcessFromHandle(pTap->m_hTurret);
 }
 
 // @func 0x0008f510
@@ -78,7 +78,7 @@ void Unk_TurretActionPack::vf_20()
 // (unk/nav.h) does not have.
 void Unk_TurretActionPack::vf_c0()
 {
-    if (Process* pTurret = Unk_ProcessFromHandle(m_hTurret.m_pRec, m_hTurret.m_id))
+    if (Process* pTurret = Unk_ProcessFromHandle(m_hTurret))
         sub_06b0740(pTurret, NULL);
     Unk_ActionPack::vf_c0();
 }

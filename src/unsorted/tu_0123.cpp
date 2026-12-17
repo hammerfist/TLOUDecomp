@@ -12,9 +12,18 @@ Unk_FsmStateDesc g_15765c8;
 
 // @func 0x001091e0 sym=_ZN22BehaviorInfectedListen6ParamsC2Ev
 BehaviorInfectedListen::Params::Params()
-    : m_typeId(0x21aed58),field_20(0),field_24(0),field_28(0),field_29(false)
+    : m_typeId(0x21aed58)
 {
-    _mm_storeu_ps(m_pos.v,_mm_setzero_ps());
+    // Q14: the zero stores run in address order, so +0x10..+0x29 merge into one 26-byte clear
+    // (two overlapping vmovups at 0x1091ea / 0x1091ef).
+    m_pos.v[0]=0.0f;
+    m_pos.v[1]=0.0f;
+    m_pos.v[2]=0.0f;
+    m_pos.v[3]=0.0f;
+    field_20=0;
+    field_24=0;
+    field_28=false;
+    field_29=false;
 }
 
 // @func 0x00109200
@@ -168,10 +177,11 @@ void BehaviorInfectedListen::Listen::OnEnter()
 // @func 0x00109a20
 void BehaviorInfectedListen::Listen::OnExit()
 {
-    auto n=m_pSelf->m_pNpc;
+    auto self=m_pSelf;   // read once: not reloaded after the call (0x109a4a)
+    auto n=self->m_pNpc;
     at<U16>(n,0x452c)&=0xff7f;
     sub_0135bc0(n,"no-change");
-    m_pSelf->DestroyChildBehavior(n);
+    self->DestroyChildBehavior(n);
 }
 
 // @func 0x00109a60
@@ -190,7 +200,9 @@ bool BehaviorInfectedListen::Listen::vf_30()
 {
     auto p=(BehaviorInfectedListen*)m_pSelf;
     auto child=p->m_pChildBehavior;
-    if (!child || (child->m_status&2)) {
+    // No child counts as complete (3); failed (2) or complete (3) ends the state (0x109b18-0x109b21).
+    const U32 status=child ? child->m_status : 3;
+    if (status==3 || status==2) {
         if (p->flags&2) p->sub_0109690();
         else p->sub_010dae0();
     } else {
@@ -238,7 +250,11 @@ bool BehaviorInfectedListen::Move::vf_30()
         auto settings=(void*)sub_0133640((Character*)n);
         p->wait=I32(sub_0104ae0(at<float>(settings,0x58),at<float>(settings,0x5c))*300.f);
         p->sub_01096f0();
-    } else if (!child || (child->m_status&2)) p->sub_0109570();
+    } else {
+        // No child counts as complete (3); failed (2) or complete (3) (0x109dd0-0x109dda).
+        const U32 status=child ? child->m_status : 3;
+        if (status==3 || status==2) p->sub_0109570();
+    }
     return true;
 }
 
@@ -262,7 +278,10 @@ void BehaviorInfectedListen::Pause::OnExit() { m_pSelf->DestroyChildBehavior(m_p
 bool BehaviorInfectedListen::Pause::vf_30()
 {
     auto child=m_pSelf->m_pChildBehavior;
-    if (!child || (child->m_status&2)) m_pSelf->m_fsm.SetupNextState(&g_15765b0,nullptr,0);
+    // No child counts as complete (3); the status is then tested for failed (2) or complete (3):
+    // 0x109f0d-0x109f19 computes (status & 2) | 1 == 3.
+    const U32 status=child ? child->m_status : 3;
+    if (status==3 || status==2) m_pSelf->m_fsm.SetupNextState(&g_15765b0,nullptr,0);
     return true;
 }
 
@@ -308,8 +327,10 @@ BehaviorInfectedListen::Pause::~Pause() {}
 Unk_TypeRecord g_1576508;
 U32 g_15764f8[4];
 
+// Q14: internal linkage, so the constructor is inlined into the static initialiser.
+namespace {
 // @func 0x00109f40 sym=_GLOBAL__sub_I_tu_0123.cpp
-static struct Unk_Init123 {
+struct Unk_Init123 {
     Unk_Init123() {
         g_15764f8[0]=0;
         g_15764f8[1]=150;
@@ -324,3 +345,4 @@ static struct Unk_Init123 {
         sub_00e9700(&g_15765c8,BehaviorInfectedListen::Pause::StateFactory,"Pause",3);
     }
 } s_init123;
+}  // namespace

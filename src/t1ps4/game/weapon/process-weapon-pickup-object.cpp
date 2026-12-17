@@ -42,7 +42,7 @@ public:
     void vf_158() override;
     void vf_350() override;
     I32 vf_6b8() override;
-    U32 vf_708() override;
+    bool vf_708() override;
     float vf_738() override;
     NdInteractControl* vf_760() override;
     virtual void vf_768();
@@ -449,7 +449,7 @@ ProcessWeaponPickupObject::~ProcessWeaponPickupObject() { listener.count=0; }
 I32 ProcessWeaponPickupObject::vf_6b8() { return 1; }
 
 // @func 0x006956f0
-U32 ProcessWeaponPickupObject::vf_708() { return 1; }
+bool ProcessWeaponPickupObject::vf_708() { return true; }
 
 // @func 0x00695720
 float ProcessWeaponPickupObject::vf_738() { return 20; }

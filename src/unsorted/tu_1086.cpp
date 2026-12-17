@@ -29,14 +29,20 @@ static inline void start(Simple* p,uint32_t key,const Unk_AnimTable* table,Entry
     p->m_key=key;
     p->m_pTable=table;
     if (!entry) return;
+    uint32_t name=entry->field_18;
     p->m_pAnim=entry;
-    p->m_name=entry->field_18 ? entry->field_18 : StringToStringId(entry->field_00,true);
+    p->m_name=name ? name : StringToStringId(entry->field_00,true);
     p->m_f1=entry->field_24&1;
-    p->m_phase=p->m_80=phase;
-    p->m_frame=(float(sub_09e01d0(p))-1)*phase;
+    p->m_phase=phase;
+    p->m_80=phase;
+    // The frame is scaled by the stored phase (reloaded after the call), as in the image.
+    p->m_frame=(float(sub_09e01d0(p))-1)*p->m_phase;
     p->m_88=speed;
-    p->m_blend=blend>0 ? 0 : 1;
-    p->m_8c=p->m_90=blend;
+    // Q14: the blend is set to 1 and cleared for a positive blend, as in the image.
+    p->m_blend=1;
+    if (blend>0) p->m_blend=0;
+    p->m_8c=blend;
+    p->m_90=blend;
     p->m_9a=mode;
     p->m_f2=p->m_f6=p->m_f7=p->m_f8=0;
 }
@@ -52,7 +58,10 @@ void sub_09d0380(Simple* p,uint32_t key,const Unk_AnimTable* table,Entry* entry,
 void sub_09d0490(Simple* p,Entry* entry,uint32_t name)
 {
     p->m_pAnim=entry;
-    p->m_name=name ? name : (entry ? StringToStringId(entry->field_00,true) : 0);
+    if (name)
+        p->m_name=name;
+    else
+        p->m_name=entry ? StringToStringId(entry->field_00,true) : 0;
     // The following load is unconditional even when the name fallback accepted null.
     p->m_f1=entry->field_24&1;
 }
@@ -72,8 +81,10 @@ float sub_09d0620(const Simple* p,float* frameOut,float* ceilOut)
     float frame=sub_09e0140(p)*span;
     float next=__builtin_ceilf(frame);
     if (frameOut) *frameOut=frame;
+    // Q14: the quotient is taken before the ceiling is stored, as in the image.
+    float r=next/span;
     if (ceilOut) *ceilOut=next;
-    return next/span;
+    return r;
 }
 
 // @func 0x009d0690
@@ -124,13 +135,15 @@ uint32_t sub_09d07b0(const Simple* p,const uint32_t* ids,uint32_t count,Unk_Anim
         sqt->m_rot=_mm_set_ps(1,0,0,0);
         sqt->m_trans=_mm_setzero_ps();
         Unk_AnimChannelRequest req;
+        // Q14: the request is filled in the image's store order.
+        uint32_t id=ids[i];
         req.m_pAnim=p->m_pAnim;
-        req.m_channel=ids[i];
+        req.m_channel=id;
         req.m_phase=phase;
-        req.field_18=(uintptr_t)arg;
         req.field_20=a;
         req.field_21=b;
-        if (sub_09f3640(Unk_AnimTableSkelId(p->m_pTable),&req,sqt)) mask|=1u<<(i&31);
+        req.field_18=(uintptr_t)arg;
+        mask|=sub_09f3640(Unk_AnimTableSkelId(p->m_pTable),&req,sqt) ? 1u<<(i&31) : 0;
     }
     return mask;
 }

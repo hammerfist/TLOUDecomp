@@ -85,7 +85,7 @@ public:
     virtual void vf_10(I64 delta, uintptr_t lo, uintptr_t hi);   // +0x010 0x2eed90 relocate
     virtual I32  vf_60(Unk_ProcessSpawnInfo* pInfo);             // +0x060 0x2eecd0 Init
     virtual U64  vf_1e8();                                       // +0x1e8 0x2ef410 interact control
-    virtual U32  vf_480(U64 a1);                                 // +0x480 0x2ef420 true
+    virtual bool vf_480(U64 a1);                                 // +0x480 0x2ef420 true
     virtual U32  vf_498();                                       // +0x498 0x2ef430 true
 
     // field_40c: m_carryType, spawn key 0x1d50437f (0)
@@ -284,7 +284,7 @@ U64 CarryObjectStand::vf_1e8()
 
 // @func 0x002ef420
 // UNRESOLVED: returns true (U32 slot type kept from the base declaration).
-U32 CarryObjectStand::vf_480(U64 a1)
+bool CarryObjectStand::vf_480(U64 a1)
 {
     return true;
 }

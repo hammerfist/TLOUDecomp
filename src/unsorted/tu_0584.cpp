@@ -214,7 +214,14 @@ Unk_ScriptValue sub_05c82a0(int argc, Unk_ScriptValue* argv, const void* self)
     ScriptArgIterator args(argc, argv, self, 2);
     void* data = args.sub_0811b90(g_1520710, g_1520714);
     const U32 dir = args.sub_0811a10(0, g_1520714);
-    return Unk_SV(dir <= 2 && (field<U16>(data, 0x390) & (1u << (2 + 2 * dir))));
+    U16 result = 0;   // a U16 flag per direction (bits 2, 4, 6) [V 0x5c833c]
+    switch (dir)
+    {
+    case 0: result = (field<U16>(data, 0x390) >> 2) & 1; break;
+    case 1: result = (field<U16>(data, 0x390) >> 4) & 1; break;
+    case 2: result = (field<U16>(data, 0x390) >> 6) & 1; break;
+    }
+    return Unk_SV(result);
 }
 
 // $script::against-wall-dir?
@@ -224,7 +231,14 @@ Unk_ScriptValue sub_05c8360(int argc, Unk_ScriptValue* argv, const void* self)
     ScriptArgIterator args(argc, argv, self, 2);
     void* data = args.sub_0811b90(g_1520710, g_1520714);
     const U32 dir = args.sub_0811a10(0, g_1520714);
-    return Unk_SV(dir <= 2 && (field<U16>(data, 0x390) & (1u << (3 + 2 * dir))));
+    U32 result = 0;   // a flag per direction (bits 3, 5, 7), chosen by a switch [V 0x5c83ba]
+    switch (dir)
+    {
+    case 0: result = (field<U16>(data, 0x390) >> 3) & 1; break;
+    case 1: result = (field<U16>(data, 0x390) >> 5) & 1; break;
+    case 2: result = (field<U16>(data, 0x390) >> 7) & 1; break;
+    }
+    return Unk_SV(result);
 }
 
 // $script::collision-between-attacker-and-target?
@@ -243,7 +257,14 @@ Unk_ScriptValue sub_05c8490(int argc, Unk_ScriptValue* argv, const void* self)
     ScriptArgIterator args(argc, argv, self, 2);
     void* data = args.sub_0811b90(g_1520710, g_1520714);
     const U32 dir = args.sub_0811a10(0, g_1520714);
-    return Unk_SVFloat(dir <= 2 ? field<float>(data, 0x1e0 + 4 * dir) : 0.0f);
+    float result = 0.0f;   // one field per direction, chosen by a switch [V 0x5c84e8]
+    switch (dir)
+    {
+    case 0: result = field<float>(data, 0x1e0); break;
+    case 1: result = field<float>(data, 0x1e4); break;
+    case 2: result = field<float>(data, 0x1e8); break;
+    }
+    return Unk_SVFloat(result);
 }
 
 // $script::get-wall-impact-distance
@@ -253,7 +274,14 @@ Unk_ScriptValue sub_05c8540(int argc, Unk_ScriptValue* argv, const void* self)
     ScriptArgIterator args(argc, argv, self, 2);
     void* data = args.sub_0811b90(g_1520710, g_1520714);
     const U32 dir = args.sub_0811a10(0, g_1520714);
-    return Unk_SVFloat(dir <= 2 ? field<float>(data, 0x1f0 + 4 * dir) : -1.0f);
+    float result = -1.0f;   // one field per direction, chosen by a switch [V 0x5c8598]
+    switch (dir)
+    {
+    case 0: result = field<float>(data, 0x1f0); break;
+    case 1: result = field<float>(data, 0x1f4); break;
+    case 2: result = field<float>(data, 0x1f8); break;
+    }
+    return Unk_SVFloat(result);
 }
 
 // $script::get-wall-object-dir
@@ -406,6 +434,7 @@ Unk_ScriptValue sub_05c9d10(int argc, Unk_ScriptValue* argv, const void* self)
     Character* player = sub_0042de0(&args, g_1520710, g_1520714);
     if (!player)
         return Unk_SV(0);
+    U64 result = 0;   // cleared before the switch, set to 1 by the cases [V 0x5c9d7d, 0x5c9dfe]
     switch (sub_09cd890(sub_09fa100(sub_07dcc00(player), 0x7339d08c))) {
     case 0xfd739138:
     case 0x18b42c6c:
@@ -420,9 +449,10 @@ Unk_ScriptValue sub_05c9d10(int argc, Unk_ScriptValue* argv, const void* self)
     case 0xc9312371:
     case 0x5c0ed202:
     case 0x5b13eea7:
-        return Unk_SV(1);
+        result = 1;
+        break;
     }
-    return Unk_SV(0);
+    return Unk_SV(result);
 }
 
 // $script::set-player-anim-rate-multiplier
@@ -572,7 +602,9 @@ Unk_ScriptValue sub_05cb0b0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator args(argc, argv, self, 1);
     Character* npc = sub_00431f0(&args, g_1520710, g_1520714, true);
-    return Unk_SV(npc && slot<bool>(reaction(npc), 0xd8));
+    U64 result=0;   // Q14: the result is defaulted before the test, as the original zeroes it first
+    if (npc) result=slot<bool>(reaction(npc), 0xd8);
+    return Unk_SV(result);
 }
 
 // $script::t1-swap-head
@@ -672,8 +704,9 @@ Unk_ScriptValue sub_05ccc70(int argc, Unk_ScriptValue* argv, const void* self)
     Character* player = sub_0042de0(&args, g_1647b94, g_1520714);
     if (player) {
         auto* control = field<void*>(player, 0x1170);
-        const auto* duration = static_cast<const float*>(LookupPointer(0xa084d0d1));
-        slot<void>(control, 0x1f0, *duration);
+        // The slot is read before the duration is looked up [V 0x5ccccb].
+        auto fn = field<void (*)(void*, float)>(*(void**)control, 0x1f0);
+        fn(control, *static_cast<const float*>(LookupPointer(0xa084d0d1)));
     }
     return Unk_SV(0);
 }
@@ -1113,7 +1146,7 @@ Process* character584(ScriptArgIterator& args, int required = g_1520710)
 bool npc584(void* ch)
 {
     if (!ch) return false;
-    auto bit = field<U32>(g_156feb0, 0x14);
+    const U64 bit = field<U32>(g_156feb0, 0x14);   // a 64-bit index: (bit >> 3) & ~7, then bt [V 0x5ccb7b]
     return (field<U64>(field<void*>(ch, 0x38), 0x20 + (bit >> 6)*8) >> (bit & 63)) & 1;
 }
 bool recent584(void* ch)
@@ -1286,7 +1319,9 @@ Unk_ScriptValue sub_05cad00(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator args(argc, argv, self, 1);
     auto item = sub_05ca630(character584(args));
-    return Unk_SV(item && sub_06c1220(item) == 1);
+    U64 result=0;   // Q14: the result is defaulted before the test, as the original zeroes it first
+    if (item) result=sub_06c1220(item) == 1;
+    return Unk_SV(result);
 }
 
 
@@ -1413,9 +1448,9 @@ Unk_ScriptValue sub_05cb5a0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     auto p = GetPlayer(0);
     if (!p) return Unk_SV(0);
-    auto inv = field<void*>(p, 0x11c0);
-    auto count = slot<I32>(inv, 0xa8, 0x2ce414c0);
-    auto unit = slot<I32>(inv, 0xc0, 0x2ce414c0);
+    // +0x11c0 is read again for the second call [V 0x5cb5ce].
+    auto count = slot<I32>(field<void*>(p, 0x11c0), 0xa8, 0x2ce414c0);
+    auto unit = slot<I32>(field<void*>(p, 0x11c0), 0xc0, 0x2ce414c0);
     return Unk_SV((count - 1) % unit == 0);
 }
 
@@ -1426,8 +1461,13 @@ Unk_ScriptValue sub_05cb700(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator args(argc, argv, self, 1);
     auto ch = character584(args);
-    if (auto p = sub_049c950(ch))
-        slot<void>(field<void*>(p, 0x1088), 0x220, selected584(p), 0);
+    if (auto p = sub_049c950(ch)) {
+        // The inventory's slots +0x108 and +0x220 are both read before the calls [V 0x5cb766].
+        auto inventory = field<void*>(p, 0x1088);
+        auto getItem = field<ProcessWeaponBase* (*)(void*, I32)>(*(void**)inventory, 0x108);
+        auto kill = field<void (*)(void*, ProcessWeaponBase*, int)>(*(void**)inventory, 0x220);
+        kill(inventory, getItem(inventory, slot<I32>(inventory, 0x90)), 0);
+    }
     else if (auto npc = sub_0095ba0(ch)) sub_00c08a0(npc);
     return Unk_SV(0);
 }
@@ -1587,9 +1627,12 @@ Unk_ScriptValue sub_05cc3b0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator args(argc, argv, self, 1);
     auto ch = character584(args);
-    if (!ch) return Unk_SV(0);
-    auto state = sub_09fbd50(sub_09fad80(sub_07dcc00((NdGameObject*)ch)));
-    return Unk_SV(field<U8>(state, 0x12c) & 1);
+    bool result = false;   // one return of a bool [V 0x5cc422]
+    if (ch) {
+        auto state = sub_09fbd50(sub_09fad80(sub_07dcc00((NdGameObject*)ch)));
+        result = field<U8>(state, 0x12c) & 1;
+    }
+    return Unk_SV(result);
 }
 
 
@@ -1746,7 +1789,7 @@ Unk_ScriptValue sub_05cd4c0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator args(argc, argv, self, 1);
     auto ch = character584(args);
-    const Unk_AllocContext context = {11};
+    Unk_AllocContext context = {11};   // built on the stack [V 0x5cd515]
     auto status = (Unk_MeleeStatus*)sub_0c81190(16, &context);
     sub_05ed1d0(ch, status);
     return Unk_SVPtr(status);
@@ -2084,11 +2127,8 @@ Unk_ScriptValue sub_05cf710(int argc, Unk_ScriptValue* argv, const void* self)
         args.sub_08118f0("embed-weapon-in-target: No weapon present.");
         return Unk_SV(0);
     }
-    Unk_WeaponSpawnData data = {};
+    Unk_WeaponSpawnData data;
     data.m_78 = sub_06c0f30(item);
-    data.m_65 = g_115ae20;
-    data.m_a2 = 0xff;
-    data.m_a4[1] = ~0u;
     auto world = field<BoundFrame>(item, 0xd0).GetLocatorWs();
     __builtin_memcpy(&data.m_00, &world, sizeof(Locator));
     __builtin_memcpy(&data.m_90, (U8*)item+0x700, 11);
@@ -2106,7 +2146,7 @@ Unk_ScriptValue sub_05cf710(int argc, Unk_ScriptValue* argv, const void* self)
     data.m_40 = uintptr_t(target->m_pHandle);
     data.m_48 = target->field_8c;
     data.m_5c = 0x19d64d2a;
-    data.m_88 = 0x100;
+    data.m_89 = 1;
     auto notify = [](Process* p, U32 value) {
         Unk_BoxedValue reply, event[4] = {};
         event[0].m_type = 3;

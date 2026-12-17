@@ -1,5 +1,5 @@
 // t1ps4/src/game/net/net-character-animate.cpp (TU 439, 0x411f20..0x41263a, 18 functions; 17 reconstructed).
-// Reconstruction by opus55-speech-1.  Path and the names HookGetScriptInfo /
+// Path and the names HookGetScriptInfo /
 // GetLookatScriptInfo from the assert strings.
 //
 // Two SsAnimate subclasses (unk/state-script.h): an abstract intermediate class (vtable
@@ -37,14 +37,18 @@ bool sub_0a7f180(const Process* p, StringId32 stateId); // process.cpp: in state
 // Send a parameterless event to the owner, with no sender.
 static inline void Unk_SendToOwner(Process* pOwner, StringId32 msg)
 {
+    // Q14: the target handle is read before the parameters are built, and each parameter
+    // clears its type before its value; same values, the original's store order.
+    Unk_ProcessHandleRec* pRec = pOwner->m_pHandle;
+    U32 pid = pOwner->field_8c;
     // Empty parameters: the BoxedValue constructor clears the value and the type only.
     Unk_BoxedValue p0, p1, p2, p3;
-    p0.m_value = 0; p0.m_type = 0;
-    p1.m_value = 0; p1.m_type = 0;
-    p2.m_value = 0; p2.m_type = 0;
-    p3.m_value = 0; p3.m_type = 0;
+    p0.m_type = 0; p0.m_value = 0;
+    p1.m_type = 0; p1.m_value = 0;
+    p2.m_type = 0; p2.m_value = 0;
+    p3.m_type = 0; p3.m_value = 0;
     Unk_BoxedValue ret;
-    sub_0a71ca0(&ret, NULL, 0, msg, pOwner->m_pHandle, pOwner->field_8c, &p0, &p1, &p2, &p3);
+    sub_0a71ca0(&ret, NULL, 0, msg, pRec, pid, &p0, &p1, &p2, &p3);
 }
 
 class Unk_NetAnimateBase : public SsAnimate
@@ -180,14 +184,13 @@ bool Unk_NetCharacterAnimate::vf_80()
 // Clamp a value by the request mode (low word of params +0x48; meaning UNRESOLVED).
 I32 Unk_NetCharacterAnimate::vf_88(I32 value)
 {
+    // Q14: the 0 and 2 cases are selects (cmp 2; cmovae), not if-assignments (cmp 1; cmova).
     switch ((U32)m_request.field_48) {
     case 0:
-        if ((U32)value >= 2)
-            value = -1;
+        value = (U32)value < 2 ? value : -1;
         break;
     case 2:
-        if ((U32)value >= 2)
-            value = 0;
+        value = (U32)value < 2 ? value : 0;
         break;
     case 4:
     case 5:

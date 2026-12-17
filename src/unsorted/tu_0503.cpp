@@ -154,7 +154,12 @@ void Unk_14bb4a0::vf_60()
 // @func 0x004d7990
 bool Unk_14bb4a0::vf_68()
 {
-    return sub_07f4f20(0, false) && (sub_07f4f20(0, false)->m_state | 1) != 3;
+    // Q14: nested test with the true return inside, as the original's branch layout.
+    if (sub_07f4f20(0, false)) {
+        if ((sub_07f4f20(0, false)->m_state | 1) != 3)
+            return true;
+    }
+    return false;
 }
 
 // @func 0x004d79d0

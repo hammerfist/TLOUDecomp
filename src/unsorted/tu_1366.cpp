@@ -42,9 +42,10 @@ uint32_t* sub_0bb76a0(Unk_T1366NoiseImage* pImage)
     return pImage->m_pData;
 }
 
-static inline uint32_t Ni_Byte(float n)
+// Q14: converted straight to a byte (cvttss2si + movzx in the original, zero-extended before each shift).
+static inline uint8_t Ni_Byte(float n)
 {
-    return (uint32_t)(int32_t)((0.5f * n + 0.5f) * 255.0f);
+    return (uint8_t)((0.5f * n + 0.5f) * 255.0f);
 }
 
 // @func 0x00bb76b0
@@ -68,8 +69,9 @@ void sub_0bb76b0(Unk_T1366NoiseImage* pImage, uint32_t size, uint32_t octaves, f
             const float n1 = sub_0c72650(noise, (float)(x + 1), (float)y, persistence, octaves);
             const float n2 = sub_0c72650(noise, (float)(x + 2), (float)y, persistence, octaves);
             const float n3 = sub_0c72650(noise, (float)(x + 3), (float)y, persistence, octaves);
-            *p++ = (Ni_Byte(n3) << 24) | ((Ni_Byte(n2) & 0xff) << 16) | ((Ni_Byte(n1) & 0xff) << 8) |
-                   (Ni_Byte(n0) & 0xff);
+            // Q14: bytes combined from byte 0 upwards, the original's order.
+            *p++ = (uint32_t)Ni_Byte(n0) | ((uint32_t)Ni_Byte(n1) << 8) | ((uint32_t)Ni_Byte(n2) << 16) |
+                   ((uint32_t)Ni_Byte(n3) << 24);
         }
     }
 }

@@ -30,7 +30,7 @@
 
 static inline Process* Unk_ThreatProcess(const Unk_AiEntity* e)
 {
-    return Unk_ProcessFromHandle(e->field_38.m_pRec, e->field_38.m_id);
+    return Unk_ProcessFromHandle(e->field_38);
 }
 
 // @func 0x001ffa00
@@ -84,10 +84,9 @@ Unk_AiEntity* AiThreatGroup::sub_01ffb10() const
 // Removes the first occurrence; the last threat takes its slot.
 void AiThreatGroup::sub_01ffb60(Unk_AiEntity* pEntity)
 {
-    I64 n = m_numThreats;
-    for (I64 i = 0; i < n; i++) {
+    for (I64 i = 0; i < m_numThreats; i++) {
         if (m_threats[i] == pEntity) {
-            m_threats[i] = m_threats[n - 1];
+            m_threats[i] = m_threats[m_numThreats - 1];
             m_numThreats--;
             return;
         }
@@ -462,7 +461,7 @@ bool sub_02009d0(AiThreatGroup* group, Unk_ProcessHandle target)
         }
         if (member == -1)
             continue;
-        if (auto n = sub_0095be0(Unk_ProcessFromHandle(h.m_pRec, h.m_id)))
+        if (auto n = sub_0095be0(Unk_ProcessFromHandle(h)))
             if (auto seen = sub_00bab90(n, target))
                 if (!sub_020ec50(seen))
                     return false;

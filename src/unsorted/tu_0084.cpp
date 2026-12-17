@@ -17,10 +17,11 @@ extern void* g_15c1f80;
 void* sub_03a6f50(void*);
 void sub_0bbd5a0(Unk_ScriptValue*);
 Unk_ScriptNativeRecord g_156cb70,g_156cb88;
-U32 g_156c660;
-Unk_FacebookPost g_156c668,g_156c8a0;
+static U32 g_156c660;
+static Unk_FacebookPost g_156c668;   // .bss 0x156c668: the image references it only from this TU
+static Unk_FacebookPost g_156c8a0;   // .bss 0x156c8a0: the image references it only from this TU
 char g_156c7a0[256];
-U8 g_156cad8;
+static U8 g_156cad8;
 void* sub_00757d0(void*);
 class FacebookPostAction : public Process {
 public:

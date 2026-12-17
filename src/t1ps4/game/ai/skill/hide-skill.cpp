@@ -227,9 +227,7 @@ void HideSkill::vf_50(Unk_Npc* n,Unk_Event* event)
     forward(n,event);
     auto state=m_fsm.m_pState;
     if (!state) return;
-    if ((const void*)state->field_10==&g_1587a68)
-        ((Unk_1498188*)state)->sub_02535e0(n,this,event);
-    else slot<void>(state,0x38,n,this,event);
+    slot<void>(state,0x38,n,this,event);   // virtual call only (0x252ca4), no type test
 }
 
 // @func 0x00252cc0
@@ -265,10 +263,11 @@ void Unk_1498130::OnEnter()
 // @func 0x00252e10
 void Unk_1498130::OnExit()
 {
-    auto n=GetNpc();
+    auto skill=m_pOwner;   // read once: not reloaded after the calls (0x252e40)
+    auto n=skill->m_pOwner;
     runner(n)->DestroyChildBehavior(n);
     sub_086a1d0(chr(n),1,-1);
-    at<U8>(m_pOwner,0x7f)&=~4;
+    at<U8>(skill,0x7f)&=~4;
 }
 
 // @func 0x00252e50

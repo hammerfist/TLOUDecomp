@@ -8,7 +8,7 @@ class BehaviorShootStationary : public BehaviorFsm {
 public:
     class TurnToFace : public Unk_BehaviorFsmState {
     public:
-        using Unk_BehaviorFsmState::Unk_BehaviorFsmState;
+        TurnToFace(const Unk_FsmStateDesc* pDesc) { m_pDesc = pDesc; }   // descriptor after the vptr [V 0x10a655]
         ~TurnToFace() override;
         static Unk_BehaviorFsmState* StateFactory(const Unk_FsmStateDesc*,void*);
         void OnEnter() override;
@@ -18,7 +18,7 @@ public:
     };
     class Idle : public Unk_BehaviorFsmState {
     public:
-        using Unk_BehaviorFsmState::Unk_BehaviorFsmState;
+        Idle(const Unk_FsmStateDesc* pDesc) { m_pDesc = pDesc; }   // descriptor after the vptr [V 0x10a6b5]
         ~Idle() override;
         static Unk_BehaviorFsmState* StateFactory(const Unk_FsmStateDesc*,void*);
         void OnEnter() override;
@@ -64,8 +64,9 @@ BehaviorShootStationary::Params::Params(I32 m,I32,I32 l,bool flag)
 // @func 0x0010a070
 void* BehaviorShootStationary::TypeFactory(void* raw,void* mem)
 {
-    if (!mem) mem=operator new(sizeof(BehaviorShootStationary));
-    return new(mem) BehaviorShootStationary(raw);
+    // Q14: one construction per branch; the original inlines the constructor twice [V 0x10a089, 0x10a143].
+    if (mem) return new(mem) BehaviorShootStationary(raw);
+    return new BehaviorShootStationary(raw);
 }
 
 // @func 0x0010a250 sym=_ZN23BehaviorShootStationaryC2EPKv
@@ -106,7 +107,10 @@ void BehaviorShootStationary::sub_010a4b0(Unk_Npc* n)
 {
     auto c=(Character*)n;
     if (auto entity=sub_009c740(c)) {
-        auto pos=sub_02118a0(entity,sub_020b6c0(entity,sub_020cc60(entity)));
+        // Q14: the two intermediate results are named so they take the upper stack slots, as in the original [V 0x10a4d7].
+        auto ref=sub_020cc60(entity);
+        auto loc=sub_020b6c0(entity,ref);
+        auto pos=sub_02118a0(entity,loc);
         sub_086b4c0(c,"",0,"",&pos,0);
         if (sub_00b1200(c,pos)) last=at<I32>(at<void*>(n,0xb0),0x10);
     }
@@ -169,7 +173,9 @@ void Unk_BehaviorFsmState::OnExit() {}
 // @func 0x0010a800
 bool BehaviorShootStationary::TurnToFace::vf_30()
 {
-    if (m_pSelf->m_pChildBehavior->m_status&2) m_pSelf->m_fsm.SetupNextState(&g_1576698,nullptr,0);
+    // Q14: child failed (2) or completed (3); for the 2-bit field this equals m_status&2, written
+    // in the original's ((s&2)|1)==3 form [V 0x10a808].
+    if ((m_pSelf->m_pChildBehavior->m_status|1)==3) m_pSelf->m_fsm.SetupNextState(&g_1576698,nullptr,0);
     return true;
 }
 

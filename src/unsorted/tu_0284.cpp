@@ -86,10 +86,12 @@ bool InfectedThrowSkill::Think(Unk_Npc* n)
 {
     if (sub_00ac0e0((Process*)n)==this) return true;
     if (now()<g_1587af8) {
-        if (g_1587af8==0x70000000 || g_1587af8-now()<601) return false;
+        if (g_1587af8==0x70000000) return false;
+        I32 t=now();   // the image reads the global again after the clock call
+        if (g_1587af8-t<601) return false;
         g_1587af8=0xc0000000;
     }
-    if (now()<at<I32>(n,0x450c)+at<I32>(n,0x4510)) return false;
+    if (now()<at<I32>(n,0x4510)+at<I32>(n,0x450c)) return false;
     I32 stamp=at<I32>(n,0xc94);
     if (stamp!=I32(0xc0000000) && now()-stamp<I32(g_1587af4)) return false;
     sub_00c2d90(n);
@@ -176,11 +178,7 @@ bool InfectedThrowSkill::sub_0254b60(U32 point)
     auto n=m_pOwner;
     auto item=at<U32>((void*)sub_0133640(chr(n)),0xc8);
     if (!item) return false;
-    Unk_WeaponSpawnData data={};
-    at<float>(&data,0x1c)=at<float>(&data,0x3c)=1;
-    data.m_65=0xff;
-    data.m_a2=0xff;
-    data.m_a4[0]=data.m_a4[1]=0xffffffff;
+    Unk_WeaponSpawnData data;
     data.m_78=item;
     if (n) {
         data.m_40=at<U64>(n,0x78);
@@ -207,7 +205,8 @@ Unk_Vec4 InfectedThrowSkill::sub_0254d10(Unk_AiEntity* e,float* out)
     auto here=position(n);
     Unk_Vec4 speed=_mm_set1_ps(sub_0255400(&here,&target));
     if (sub_020c9f0(e,at<Unk_AiFrame>(e,0x28)).m_value<=299) {
-        Unk_Vec4 velocity=sub_020b7e0(e,at<Unk_Vec4>(e,0xb0)).m*_mm_set1_ps(0.5f);
+        // [V 0x254e42: divided by 2 through the refined reciprocal, not multiplied by 0.5]
+        Unk_Vec4 velocity=_mm_mul_ps(sub_020b7e0(e,at<Unk_Vec4>(e,0xb0)).m,UnkV_RecipNR(_mm_set1_ps(2.0f)));
         Unk_Vec4 limit=_mm_set1_ps(at<float>((void*)sub_0133640(chr(n)),0xbc));
         bool ok=false;
         target=sub_0985cd0(&target,&velocity,&here,&speed,&limit,&ok,false);
@@ -291,18 +290,18 @@ bool InfectedThrowSkill::sub_02554a0(const Unk_Vec4* a,const Unk_Vec4* b)
     auto n=m_pOwner;
     auto offset=sub_08725d0((Unk_NavCharacter*)n);
     auto team=at<U8>(n,0x178);
-    auto start=a->m+offset.m*_mm_setr_ps(0,1,0,0);
+    auto from=a->m;
     auto end=b->m;
     auto margin=g_1587ae0;
     Unk_NpcManagerAccess access;
     auto count=access.m_pMgr->m_numNpc;
     if (!count) return false;
+    auto start=from+offset.m*_mm_setr_ps(0,1,0,0);
     auto delta=end-start;
     start+=UnkV_NormalizeOr(delta,UnkV_Dot3(delta,delta),_mm_setzero_ps())*margin;
     delta=end-start;
     auto sq=UnkV_Dot3(delta,delta);
-    auto inv=_mm_rcp_ps(sq);
-    inv+=inv*(_mm_set1_ps(1)-sq*inv);
+    auto inv=UnkV_RecipNR(sq);
     for (U32 i=0;i<count;++i) {
         auto p=sub_00c9250(access.m_pMgr,i);
         if (!p || slot<bool>(p,0x6c0) || g_1645f10.sub_07ce550(at<U8>(p,0x178),team)) continue;
@@ -332,9 +331,10 @@ Unk_1498550::~Unk_1498550() {}
 // @func 0x002558b0
 void Unk_1498550::OnEnter()
 {
+    auto s=(InfectedThrowSkill*)m_pOwner;
     auto n=GetNpc();
     if (auto e=sub_009c740(chr(n))) {
-        auto point=((InfectedThrowSkill*)m_pOwner)->sub_0254d10(e,nullptr);
+        auto point=s->sub_0254d10(e,nullptr);
         sub_086a6b0(chr(n),&point);
     }
     sub_0869fc0(chr(n),-1.f);

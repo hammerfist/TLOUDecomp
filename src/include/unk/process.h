@@ -556,6 +556,16 @@ static inline Process* Unk_ProcessFromHandle(Unk_ProcessHandleRec* pRec, U32 id)
     return p;
 }
 
+// The same from a handle object: the id is read only once the record is known to be
+// non-NULL, as the original does (0x878386..0x878394, 0x8782e0, 0x8789f0).
+// Q14: the record test is repeated by the helper above; the compiler folds it.
+static inline Process* Unk_ProcessFromHandle(const Unk_ProcessHandle& h)
+{
+    if (h.m_pRec == NULL)
+        return NULL;
+    return Unk_ProcessFromHandle(h.m_pRec, h.m_id);
+}
+
 Process* GetContextProcess();                                                // 0xa7d160 [curated]
 Process* sub_0a7a3d0(Unk_ProcessMgr* pMgr, StringId32 userId);               // 0xa7a3d0 lookup by user id
 U32      sub_0a7a0e0(Unk_ProcessMgr* pMgr, Process* pProcess);               // 0xa7a0e0

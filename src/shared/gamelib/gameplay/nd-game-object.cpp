@@ -2248,7 +2248,7 @@ U32 NdGameObject::vf_478(U64 a1)
 
 // @func 0x007e6340
 // INFERRED: slot +0x498 or +0x488, else the bool key 0xbaa50d5b of the info object.
-U32 NdGameObject::vf_480(U64 a1)
+bool NdGameObject::vf_480(U64 a1)
 {
     if (vf_498())
         return 1;

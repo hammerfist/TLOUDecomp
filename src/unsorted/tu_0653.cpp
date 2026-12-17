@@ -26,7 +26,7 @@ inline void* owner(void* state) { return at<void*>(state,8); }
 inline void* npc(void* skill) { return at<void*>(skill,0x68); }
 inline Process* resolve(void* actor,int offset) {
     auto& h=at<Unk_ProcessHandle>(actor,offset);
-    return Unk_ProcessFromHandle(h.m_pRec,h.m_id);
+    return Unk_ProcessFromHandle(h);
 }
 inline RailVehicle* rail(void* actor) { return (RailVehicle*)resolve(actor,0x1090); }
 inline Unk_AiEntity* target(void* actor) {

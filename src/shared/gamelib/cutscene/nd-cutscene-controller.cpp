@@ -107,7 +107,7 @@ static inline Process* Unk_CsCurrent(NdCutsceneController* o)
     const I32 i = o->m_current;
     if (i < 0 || (U32)i >= o->m_count)
         return NULL;
-    return Unk_ProcessFromHandle(o->m_handles[i].m_pRec, o->m_handles[i].m_id);
+    return Unk_ProcessFromHandle(o->m_handles[i]);
 }
 
 static inline const Unk_BoxedValue* Unk_CsEventParam(const Unk_Event* pEvent, I32 i)
@@ -406,7 +406,7 @@ Process* sub_0756e40(Process* pController, U32 actorId)
     Unk_CsActorRecord* recs = o->m_actors;
     for (U64 i = 0; (U32)i < n; ++i) {
         if (recs[i].m_id == actorId)
-            return Unk_ProcessFromHandle(recs[i].m_handle.m_pRec, recs[i].m_handle.m_id);
+            return Unk_ProcessFromHandle(recs[i].m_handle);
     }
     return NULL;
 }
@@ -788,7 +788,7 @@ static U32 actorIndex(NdCutsceneController* c, Process* actor)
 {
     for (U32 i = 0; i < c->m_numActors; ++i) {
         auto& h = c->m_actors[i].m_handle;
-        if (Unk_ProcessFromHandle(h.m_pRec, h.m_id) == actor) return i;
+        if (Unk_ProcessFromHandle(h) == actor) return i;
     }
     return c->m_numActors;
 }
@@ -878,7 +878,7 @@ void NdCutsceneController::BeginPlayingActiveCutscene(float start, float speed)
                  "m_activeSequenceIndex >= 0 && m_activeSequenceIndex < m_numCutscenes",
                  ND_CUTSCENE_CONTROLLER_FILE, "BeginPlayingActiveCutscene", 621);
     auto h = m_handles[m_current];
-    auto* p = (NdCutscene*)Unk_ProcessFromHandle(h.m_pRec, h.m_id);
+    auto* p = (NdCutscene*)Unk_ProcessFromHandle(h);
     auto* scene = p->m_pCutscene;
     if (m_40c) {
         for (I32 i = 0; i < scene->m_numActors; ++i)
@@ -931,7 +931,7 @@ void NdCutsceneController::sub_0757710(bool forward)
     for (U32 i = 0; i < m_numActors;) {
         auto& rec = m_actors[i];
         if (rec.pad_110[0]) {
-            sub_0a7f5b0(Unk_ProcessFromHandle(rec.m_handle.m_pRec, rec.m_handle.m_id));
+            sub_0a7f5b0(Unk_ProcessFromHandle(rec.m_handle));
             removeBinding(this, i);
         } else ++i;
     }

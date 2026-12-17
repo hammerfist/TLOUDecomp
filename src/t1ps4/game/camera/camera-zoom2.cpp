@@ -352,7 +352,7 @@ void PrePlayerAnimUpdate(CameraControl* c, void* params)
         if (at<float>(c, 0x538) > 0) goal = at<float>(c, 0x538);
         if (!zoom && id) {
             Process* object = (Process*)player;
-            Unk_ProcessHandle handle = {object->m_pHandle, object->field_8c, 0};
+            Unk_ProcessHandle handle = {object->m_pHandle, object->field_8c};
             float adjustedGoal = g_151dbf8.sub_038d730(0xe21c421c, id, handle, goal, nullptr);
             if (__builtin_fabsf(adjustedGoal - goal) > 0.1f) {
                 auto* scale = (float*)LookupPointerOrDefault(0x75533ecb, nullptr);
@@ -1065,7 +1065,7 @@ inline __m128 rotation(float x,float y) {
 }
 inline float strength(Character* player) {
     auto p=(Process*)player;
-    Unk_ProcessHandle handle={p?p->m_pHandle:nullptr,p?p->field_8c:0,0};
+    Unk_ProcessHandle handle={p?p->m_pHandle:nullptr,p?p->field_8c:0};
     return g_151dbf8.sub_038d490(0x6ed94885,handle,1,nullptr);
 }
 inline Unk_ZoomPair sample(void* params,float t,float scale) {
@@ -1411,7 +1411,7 @@ Unk_CameraBlend sub_02a41f0(CameraControl* p,void* info) {
         if (sub_0a7f180((Process*)player,0x2fd87916)) duration=.5f;
         else if (sub_04b07a0(player)) {
             auto h=(Process*)player;
-            duration*=g_151dbf8.sub_038d490(0x5e8b3e7b,{h->m_pHandle,h->field_8c,0},1,nullptr);
+            duration*=g_151dbf8.sub_038d490(0x5e8b3e7b,{h->m_pHandle,h->field_8c},1,nullptr);
         }
     }
     if (fl(p,0x6b0)>=0) duration=fl(p,0x6b0);

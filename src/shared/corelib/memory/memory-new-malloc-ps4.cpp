@@ -424,8 +424,11 @@ void *sub_0c81430(size_t bytes, uint32_t id)
     Unk_AllocContext ctx;
     ctx.field_00 = pEntry->field_04;
     Unk_Allocator *allocator = sub_0c7d170(&ctx);
-    return AllocVirt(allocator, (uint32_t)pEntry->field_08, (uint32_t)pEntry->field_10,
-                     "UNKNOWN", 0, "UNKNOWN");
+    // Q14: the slot is read before the arguments, as for a virtual call (vtable load first).
+    void *(*alloc)(Unk_Allocator *, uint32_t, uint32_t, const char *, uint32_t, const char *) =
+        allocator->vtbl->slot_48;
+    return alloc(allocator, (uint32_t)pEntry->field_08, (uint32_t)pEntry->field_10, "UNKNOWN", 0,
+                 "UNKNOWN");
 }
 
 // @func 0x00c814f0
@@ -439,8 +442,11 @@ void *sub_0c814f0(size_t bytes, uint32_t id)
     Unk_AllocContext ctx;
     ctx.field_00 = pEntry->field_04;
     Unk_Allocator *allocator = sub_0c7d170(&ctx);
-    return AllocVirt(allocator, (uint32_t)pEntry->field_08, (uint32_t)pEntry->field_10,
-                     "UNKNOWN", 0, "UNKNOWN");
+    // Q14: the slot is read before the arguments, as for a virtual call (vtable load first).
+    void *(*alloc)(Unk_Allocator *, uint32_t, uint32_t, const char *, uint32_t, const char *) =
+        allocator->vtbl->slot_48;
+    return alloc(allocator, (uint32_t)pEntry->field_08, (uint32_t)pEntry->field_10, "UNKNOWN", 0,
+                 "UNKNOWN");
 }
 
 // @func 0x00c815b0

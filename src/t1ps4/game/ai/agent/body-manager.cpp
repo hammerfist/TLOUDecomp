@@ -149,7 +149,7 @@ static inline float Unk_DistSqr3(__m128 a, __m128 b)
 // The process of a slot's handle, with the access hooks (inlined everywhere).
 static inline Process* Unk_SlotProcess(const Unk_StoredBody& s)
 {
-    return Unk_ProcessFromHandle(s.m_hProcess.m_pRec, s.m_hProcess.m_id);
+    return Unk_ProcessFromHandle(s.m_hProcess);
 }
 
 // ===========================================================================

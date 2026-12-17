@@ -274,8 +274,7 @@ public:
     int             sub_07f4f50(int channel, bool anyOwner);               // id of the first action, or -1
 
     uint64_t             field_08;      // +0x008 UNRESOLVED: not touched by TU 829
-    AllocatorHeap        m_heap;        // +0x010 [V 0x7f4ad0] (0xf8 bytes as reconstructed)
-    uint64_t             pad_108;       // UNRESOLVED: tail of the heap or a field of this class
+    AllocatorHeap        m_heap;        // +0x010 [V 0x7f4ad0] (0x100 bytes)
     int32_t              m_pendingId;   // +0x110 [V 0x7f4b40] -2: no allocator pushed [I name]
     uint32_t             pad_114;
     Character*           m_pOwner;      // +0x118 [V 0x7f4b10] the player (type [I] from the users)

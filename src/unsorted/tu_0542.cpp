@@ -158,7 +158,7 @@ struct Unk_PushApproach : Unk_14bae70 {
 Unk_PushApproach::Unk_PushApproach(Character* p,const Locator& target,Process* obj)
     : Unk_14bae70(p,target,obj)
 {
-    m_hObj = obj ? Unk_ProcessHandle{obj->m_pHandle,obj->field_8c,0} : Unk_ProcessHandle{};
+    m_hObj = obj ? Unk_ProcessHandle{obj->m_pHandle,obj->field_8c} : Unk_ProcessHandle{};
     m_target = target;
     m_40 = false;
     at<I32>(this,0x44) = 0xc0000000;

@@ -159,7 +159,7 @@ void sub_0658a60(void* p) {
         V end=hit.start.m+hit.delta.m;
         sub_0937240(j,i,&hit.start,&end);
         auto h=horse(p);
-        Unk_ProcessHandle skip={h ? h->m_pHandle : nullptr,h ? h->field_8c : 0,0};
+        Unk_ProcessHandle skip={h ? h->m_pHandle : nullptr,h ? h->field_8c : 0};
         sub_09373f0(j,i,mask,0,&skip);
     }
     sub_09370e0(j,"",0,"",10);

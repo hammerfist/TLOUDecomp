@@ -7,7 +7,8 @@
 #include <string.h>
 extern "C" int sprintf(char*,const char*,...);
 void sub_09a2760(uint64_t*);
-int sub_0991000(const char*,char*,int,bool,bool*);
+int sub_0991000(const char*,char*,uint64_t,bool,bool*);   // capacity is passed as 64 bits [V 0x98ea88, 0x99103d]
+
 struct Unk_HttpCacheEntry {
     U64 key[2], digest[2];
     I32 length;

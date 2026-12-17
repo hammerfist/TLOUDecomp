@@ -56,6 +56,7 @@ public:
     U8        pad_d2[0x1e];
     U8        field_f0;         // +0xf0 only cleared here
     U32       m_mode;           // +0xf4 0..4
+    U8        pad_f8[8];        // +0xf8 sizeof 0x100: static array stride [V 0x1aa4ee0]
 };
 
 // +0x50 is a pointer to the AllocatorHeap whose temp stack this object serves.

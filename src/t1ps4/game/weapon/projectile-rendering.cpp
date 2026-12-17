@@ -25,7 +25,7 @@
     "c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/weapon/projectile-rendering.cpp"
 
 // Vertex buffer of the arc (sub_069f840; cleared by the static initialiser).
-void* g_160fa00;
+static void* g_160fa00;
 // g_1520400 (.data word copied to g_160f960 +0x88; it holds 0x110618c, a rodata address) is
 // declared in unk/game-player.h as the default effect name (merge).
 

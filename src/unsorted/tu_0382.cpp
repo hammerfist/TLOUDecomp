@@ -192,9 +192,10 @@ void sub_031bb80(void* p)
 {
     int& state = field<int>(p, 0x140);
     if (state == 2) return;
-    char* current = &field<char>(p, 0x188);
     char* pending = &field<char>(p, 0x288);
     if (field<int>(p, 0x388)-- <= 1) *pending = 0;
+    // Q14: the current-name address is formed after the pending reset (0x31bbba).
+    char* current = &field<char>(p, 0x188);
     if (!strcmp(pending, current)) return;
     auto& texture = field<Unk_TextureMap>(p, 0x148);
     if (texture.m_valid) sub_0afa960(&texture, 1);
@@ -705,7 +706,8 @@ void sub_031d6a0(void* p, void* batch, void* texture, const Unk_HudQuad* quad)
 {
     if (!texture) return;
     unsigned index = field<uint32_t>(texture, 0x1c) == 0x47 ? 11 : 10;
-    void* tex = field<void*>(p, 0x68 + index * 8);
+    // Q14: indexed as an array of pointers (index * 8 kept at 0x31d6c8).
+    void* tex = (&field<void*>(p, 0x68))[index];
     if (tex) submit(batch, tex, texture, quad);
 }
 

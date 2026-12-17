@@ -155,11 +155,11 @@ void HudT1DamageSprites::Draw(void* p)
         if (TestBit((uint32_t)i)) {
             const Unk_HudDamageEntry& e = m_entries[i];
             float alpha = 1.0f;
-            const int32_t t = now - e.m_start - e.m_hold;
-            if (t > 0) {
+            const int32_t elapsed = now - e.m_start;
+            if (elapsed > e.m_hold) {
                 alpha = 0.0f;
                 if (e.m_fade > 0)
-                    alpha = 1.0f - (float)t / (float)e.m_fade;
+                    alpha = 1.0f - (float)(elapsed - e.m_hold) / (float)e.m_fade;
             }
             Unk_HudVec2 offset = { 0.0f, 0.0f };
             sub_0af69d0(NULL, pNode, &offset, alpha);
@@ -278,9 +278,9 @@ void Unk_Hud14c8148::Draw(void* p)
 
 // @func 0x0063a930 sym=_ZN14Unk_Hud14c81a0C2Ev
 Unk_Hud14c81a0::Unk_Hud14c81a0()
+    : m_40(0x12345678)
 {
     m_08 = 0x1000000;
-    m_40 = 0x12345678;
 }
 
 // @func 0x0063d160 sym=_ZN14Unk_Hud14c81a0D0Ev
@@ -1050,11 +1050,12 @@ void Unk_Hud14c8258::vf_10()
 // @func 0x0063c770 sym=_ZN14Unk_Hud14c82b8C2EPKh
 Unk_Hud14c82b8::Unk_Hud14c82b8(const uint8_t* pLayout)
 {
-    m_08 = 0x4000000;
-    m_0c = 0;
+    // Q14: m_40 is cleared before the element words, as the image stores +0x40.. before +0x08.
     m_40.m_words[0] = 0;
     m_40.m_words[1] = 0;
     m_40.m_index = 0xffffffffu;
+    m_08 = 0x4000000;
+    m_0c = 0;
     m_50 = 0.0f;
     m_54 = 0;
     m_40 = sub_0af6800((void*)(pLayout + 0x98));

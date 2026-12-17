@@ -574,7 +574,7 @@ float sub_05d23c0(void* p, float f);        // 0x5d23c0 [V abi: rdi, xmm0 in, xm
 // TU 1126 (no path, not reconstructed): called with an anim entry's +0x48 and the melee control's
 // +0x108 object; argument roles UNRESOLVED.  [V abi: 6 integer, 3 float]
 void sub_0a0cac0(void* p, bool a, bool b, bool c, bool d, void* pList, float f0, float f1, float f2);   // 0xa0cac0
-Unk_14c7450* sub_05faa20();        // 0x5faa20 factory
+Unk_14c4430* sub_05faa20();        // 0x5faa20 factory (returns the base pointer [V 0x5b3131 tail call])
 
 // ---------------------------------------------------------------------------
 // Appended by o55-gply-6 for player/player-prone.cpp (TU 546).
@@ -916,7 +916,6 @@ struct Unk_ScriptedMoveSlot
 {
     uint8_t               m_buffer[0x100];   // +0x000 [N]
     AllocatorHeap         m_heap;            // +0x100 [V] bound to m_buffer
-    uint8_t               pad_1f8[8];
     Unk_ScriptedMoveBase* m_pMove;           // +0x200 [V]
 
     void sub_0520330();                                            // destroy the move, rebind and push m_heap
@@ -2462,7 +2461,6 @@ public:
     void*              m_pHeapMem;       // +0xe70 [V] 0x30000 bytes in network games, else 0x20000
     U64                pad_e78;
     AllocatorHeap      m_heap;           // +0xe80 [V] over m_pHeapMem; pushed around the model set-up
-    U64                pad_f78;
     FactDictionary     m_facts;          // +0xf80 [V] 16 entries
     I32                field_f98;        // +0xf98 [V] frame of the last refresh
     U32                pad_f9c;

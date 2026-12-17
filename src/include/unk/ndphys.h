@@ -465,7 +465,9 @@ struct Unk_Havok
     uint8_t            pad_5b4[0x5c0 - 0x5b4];
     __m128             field_5c0;            // gravity [I 0x93442e]
     uint32_t           field_5d0;
-    uint8_t            pad_5d4, field_5d5, pad_5d6[0x5f5 - 0x5d6], field_5f5;
+    uint8_t            pad_5d4;
+    bool               field_5d5;            // +0x5d5 [V 0x934127] returned as a bool (byte load, no extend)
+    uint8_t            pad_5d6[0x5f5 - 0x5d6], field_5f5;
     uint8_t            pad_5f6[0x601 - 0x5f6];
     bool               field_601;            // +0x601 [V 0x8ea6a2] compare with the world space body (o55-gphys-3)
     // Appended by o55-gphys-7 (havok-data.cpp, TU 931):

@@ -1011,7 +1011,7 @@ void sub_054c180(Character* p)
     if(!times) return;
     auto* target=slot<NdGameObject*>(camera,0x2f8);
     if(!target) return;
-    auto handle=[](Process* obj){return Unk_ProcessHandle{obj->m_pHandle,obj->field_8c,0};};
+    auto handle=[](Process* obj){return Unk_ProcessHandle{obj->m_pHandle,obj->field_8c};};
     if(g_151dbf8.sub_038d380(0xb077386f,handle(target),nullptr)) {
         auto* tracker=sub_03f4800(g_15d5d40,target);
         if(!tracker) return;

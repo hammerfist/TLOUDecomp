@@ -27,7 +27,9 @@
 
 // @func 0x006d3960
 // Job entry point, registered under the name 'PostGenerator' by sub_06d4340.
-static void PostGeneratorJob(uint64_t arg)
+// External linkage: the address loads at 0x6d4340 and 0x6d4101 are scheduled as for a global
+// function (a static one is materialised after the other arguments).
+void PostGeneratorJob(uint64_t arg)
 {
     PostGenerator::JobArgs* pJobArgs = (PostGenerator::JobArgs*)arg;
     pJobArgs->m_pGenerator->UpdateJob(pJobArgs);
@@ -281,8 +283,10 @@ void Unk_PostDebugList::Add(I32 value, const Unk_PostDebugPoint& pos, I32 reason
 {
     if (m_count < kMaxRecords) {
         Unk_PostDebugRecord& rec = m_records[m_count++];
-        rec.m_pos = pos;
+        // Q14: the position is loaded before the value is stored (0x6d41bb).
+        const __m128 p = _mm_loadu_ps(pos.m_v);
         rec.m_value = value;
+        _mm_storeu_ps(rec.m_pos.m_v, p);
         rec.m_reason = reason;
     }
 }

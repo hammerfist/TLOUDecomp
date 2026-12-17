@@ -48,7 +48,7 @@ inline void assign(Unk_ProcessHandle& h, Process* p)
 }
 inline Process* resolve(const Unk_ProcessHandle& h)
 {
-    return Unk_ProcessFromHandle(h.m_pRec, h.m_id);
+    return Unk_ProcessFromHandle(h);
 }
 } // namespace
 

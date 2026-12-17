@@ -136,7 +136,7 @@ void ProcessLightEdit::Active::Enter()
     Unk_CameraBlend blend;
     blend.m_curve=2;
     auto c=(Process*)sub_0749c20(sub_0748060(0),&config,&blend,nullptr);
-    camera={c?c->m_pHandle:nullptr,c?c->field_8c:0,0};
+    camera={c?c->m_pHandle:nullptr,c?c->field_8c:0};
 }
 
 // @func 0x0003f8c0

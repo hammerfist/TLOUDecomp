@@ -774,11 +774,16 @@ void sub_0378700(Unk_ProcessStateObj* s)
 // @func 0x00378860
 void sub_0378860(Unk_ProcessStateObj* s)
 {
-    if (!sub_0376e40(s->m_pOwner)) {
-        sub_03ee6c0(g_15d5d40);
-        if (!Unk_OnlineField<U32>(g_15d5d40,0x5a2c) || s->m_pOwner->vf_b0().m_value>300)
-            Unk_OnlineTransition(s->m_pOwner,0x230);
+    if (sub_0376e40(s->m_pOwner)) {
+        sub_0656330(s);
+        return;
     }
+    sub_03ee6c0(g_15d5d40);
+    Process* owner = s->m_pOwner;
+    if (!Unk_OnlineField<U32>(g_15d5d40,0x5a2c))
+        Unk_OnlineTransition(owner,0x230);
+    else if (owner->vf_b0().m_value>300)
+        Unk_OnlineTransition(s->m_pOwner,0x230);
     sub_0656330(s);
 }
 

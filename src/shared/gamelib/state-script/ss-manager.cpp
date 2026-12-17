@@ -223,10 +223,10 @@ void sub_0c741f0(Unk_Vec4* s, const Unk_Vec4& p);                             //
 struct Unk_SsIgcList;
 struct Unk_SsUnloadList;
 void sub_0775820(Unk_SsManager* pMgr, const char* text, bool truncate);
-bool sub_0775d10(Process* p, void* pData);
-bool sub_0775d60(Process* p, void* pData);
-bool sub_0779320(Process* p, void* pData);
-bool sub_0779370(Process* p, void* pData);
+static bool sub_0775d10(Process* p, void* pData);
+static bool sub_0775d60(Process* p, void* pData);
+static bool sub_0779320(Process* p, void* pData);
+static bool sub_0779370(Process* p, void* pData);
 bool WalkForUnload(Process* p, void* pData);
 U32  CollectSsInstances(Unk_SsHandle** pOut);
 void sub_0776b20(Unk_SsManager* pMgr, int level, bool toScriptLog, const char* fmt, ...);
@@ -1018,7 +1018,7 @@ void sub_0776940()
 // @func 0x00776950
 // Walk callback of sub_0776a80: append active game objects (max 0x80; returning
 // false stops the walk when full).
-bool sub_0776950(Process* p, void* pData)
+static bool sub_0776950(Process* p, void* pData)
 {
     Unk_SsIgcList* list = (Unk_SsIgcList*)pData;
     Process* go = sub_07dbfd0(p);
@@ -1038,7 +1038,7 @@ bool sub_0776950(Process* p, void* pData)
 }
 
 // @func 0x007769e0
-int CompareGos(const Unk_SsIgcEntry* pGoA, const Unk_SsIgcEntry* pGoB)
+static int CompareGos(const Unk_SsIgcEntry* pGoA, const Unk_SsIgcEntry* pGoB)
 {
     RECON_ASSERT(pGoA, "pGoA", s_file, "CompareGos", 0x4dd);
     RECON_ASSERT(pGoB, "pGoB", s_file, "CompareGos", 0x4de);
@@ -1359,7 +1359,7 @@ SsBroadcastFutureEvent::SsBroadcastFutureEvent()
 // @func 0x007776d0
 // Type factory (DB name 'SsBroadcastFutureEvent::$TypeFactory').  b = memory
 // (operator new(0x500) when NULL).
-void* SsBroadcastFutureEvent_TypeFactory(void* a, void* b)
+static void* SsBroadcastFutureEvent_TypeFactory(void* a, void* b)
 {
     (void)a;
     if (b == NULL)
@@ -1791,7 +1791,7 @@ ScriptFailDelay::ScriptFailDelay()
 
 // @func 0x00778f20
 // Type factory (DB name 'ScriptFailDelay::$TypeFactory').
-void* ScriptFailDelay_TypeFactory(void* a, void* b)
+static void* ScriptFailDelay_TypeFactory(void* a, void* b)
 {
     (void)a;
     if (b == NULL)

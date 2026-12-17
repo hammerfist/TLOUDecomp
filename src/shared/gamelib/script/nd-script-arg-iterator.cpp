@@ -143,13 +143,18 @@ U32 ScriptArgIterator::sub_0811a90(U32 def, int advance)
 // instance is fetched for the message and not used otherwise.
 StringId32 ScriptArgIterator::NextStringId(int required, int advance)
 {
-    StringId32 id = 0;
-    RECON_ARG_READ(m_u32, id, advance);
-    if (id)
-        return id;
-    if (required) {
-        sub_07624b0(sub_0761c10(), -1);
-        sub_08118f0(NULL, Unk_Name());
+    // Past the last argument 0 is returned without the error [V 0x811abe].
+    U32 i = m_index;
+    if (i < m_argc) {
+        StringId32 id = m_argv[i].m_u32;
+        if (advance)
+            m_index = i + 1;
+        if (id)
+            return id;
+        if (required) {
+            sub_07624b0(sub_0761c10(), -1);
+            sub_08118f0(NULL, Unk_Name());
+        }
     }
     return 0;
 }
@@ -180,11 +185,18 @@ const void* ScriptArgIterator::sub_0811b70(const void* def, int advance)
 // @func 0x00811b90
 void* ScriptArgIterator::sub_0811b90(int required, int advance)
 {
-    void* p = NULL;
-    RECON_ARG_READ(m_ptr, p, advance);
-    if (!p && required)
-        sub_08118f0(NULL, Unk_Name());
-    return p;
+    // Past the last argument NULL is returned without the error [V 0x811ba0].
+    U32 i = m_index;
+    if (i < m_argc) {
+        void* p = m_argv[i].m_ptr;
+        if (advance)
+            m_index = i + 1;
+        if (p)
+            return p;
+        if (required)
+            sub_08118f0(NULL, Unk_Name());
+    }
+    return NULL;
 }
 
 // @func 0x00811bf0
@@ -192,35 +204,38 @@ void* ScriptArgIterator::sub_0811b90(int required, int advance)
 // at instance->+0x50->+0) is hashed.  UNRESOLVED: the string behind 0xffb75566.
 StringId32 ScriptArgIterator::sub_0811bf0(int required, int advance)
 {
-    StringId32 id = 0;
-    if (m_index >= m_argc)
+    // Q14: the instance case last (the original tests 0xffb75566 first, then id == 0).
+    U32 i = m_index;
+    if (i >= m_argc)
         return 0;
-    RECON_ARG_READ(m_u32, id, advance);
-    if (id == 0xffb75566) {
-        void* inst = sub_07624b0(sub_0761c10(), -1);
-        if (inst) {
-            const char* const* pName = *(const char* const* const*)((const U8*)inst + 0x50);
-            if (pName)
-                return StringToStringId(*pName, true);
-        }
-        if (required)
+    StringId32 id = m_argv[i].m_u32;
+    if (advance)
+        m_index = i + 1;
+    if (id != 0xffb75566) {
+        if (id)
+            return id;
+        if (required) {
+            sub_07624b0(sub_0761c10(), -1);
             sub_08118f0(NULL, Unk_Name());
+        }
         return 0;
     }
-    if (id)
-        return id;
-    if (required) {
-        sub_07624b0(sub_0761c10(), -1);
-        sub_08118f0(NULL, Unk_Name());
+    void* inst = sub_07624b0(sub_0761c10(), -1);
+    if (inst) {
+        const char* const* pName = *(const char* const* const*)((const U8*)inst + 0x50);
+        if (pName)
+            return StringToStringId(*pName, true);
     }
+    if (required)
+        sub_08118f0(NULL, Unk_Name());
     return 0;
 }
 
 // ---------------------------------------------------------------------------
 // Entity-spawner cache: 32 slots filled round-robin.
 // ---------------------------------------------------------------------------
-EntitySpawner* g_1647ba0[32];
-I32                    g_1647ca0;
+static EntitySpawner* g_1647ba0[32];   // static: all 11 image references are from TU 841 [V xrefs]
+static I32            g_1647ca0;
 
 static inline U32 Unk_LevelObjectId(const EntitySpawner* p)
 {
@@ -328,9 +343,11 @@ I32 ScriptArgIterator::sub_0812000(I32 def, int advance)
         I32 v = m_argv[i].m_i32;
         if (advance)
             m_index = i + 1;
+        // Q14: invalid values return def first (the original keeps the table load out of line).
         I32 r;
-        if (Unk_ValidColorEnum(v, &r))
-            return r;
+        if (!Unk_ValidColorEnum(v, &r))
+            return def;
+        return r;
     }
     return def;
 }
@@ -442,9 +459,16 @@ bool ScriptArgIterator::GetDebugColor(Unk_Color* pOut, int required, int advance
 // @func 0x00812360
 Unk_Vec4 ScriptArgIterator::sub_0812360(const Unk_Vec4& def, int advance)
 {
-    const void* p = NULL;
-    RECON_ARG_READ(m_ptr, p, advance);
-    return p ? *(const Unk_Vec4*)p : def;
+    // Q14: the missing-argument path returns def directly, as in the original.
+    U32 i = m_index;
+    if (i < m_argc) {
+        const Unk_Vec4* p = (const Unk_Vec4*)m_argv[i].m_ptr;
+        if (advance)
+            m_index = i + 1;
+        if (p)
+            return *p;
+    }
+    return def;
 }
 
 // @func 0x008123a0
@@ -466,33 +490,61 @@ Unk_Vec3f ScriptArgIterator::sub_08123a0(int advance)
 // @func 0x008123d0
 const void* ScriptArgIterator::sub_08123d0(const void* def, int advance)
 {
-    const void* p = NULL;
-    RECON_ARG_READ(m_ptr, p, advance);
-    return p ? p : def;
+    // Q14: the missing-argument path returns def directly, as in the original.
+    U32 i = m_index;
+    if (i < m_argc) {
+        const void* p = m_argv[i].m_ptr;
+        if (advance)
+            m_index = i + 1;
+        if (p)
+            return p;
+    }
+    return def;
 }
 
 // @func 0x00812400
 const void* ScriptArgIterator::sub_0812400(const void* def, int advance)
 {
-    const void* p = NULL;
-    RECON_ARG_READ(m_ptr, p, advance);
-    return p ? p : def;
+    // Q14: the missing-argument path returns def directly, as in the original.
+    U32 i = m_index;
+    if (i < m_argc) {
+        const void* p = m_argv[i].m_ptr;
+        if (advance)
+            m_index = i + 1;
+        if (p)
+            return p;
+    }
+    return def;
 }
 
 // @func 0x00812430
 const void* ScriptArgIterator::sub_0812430(const void* def, int advance)
 {
-    const void* p = NULL;
-    RECON_ARG_READ(m_ptr, p, advance);
-    return p ? p : def;
+    // Q14: the missing-argument path returns def directly, as in the original.
+    U32 i = m_index;
+    if (i < m_argc) {
+        const void* p = m_argv[i].m_ptr;
+        if (advance)
+            m_index = i + 1;
+        if (p)
+            return p;
+    }
+    return def;
 }
 
 // @func 0x00812460
 const void* ScriptArgIterator::sub_0812460(const void* def, int advance)
 {
-    const void* p = NULL;
-    RECON_ARG_READ(m_ptr, p, advance);
-    return p ? p : def;
+    // Q14: the missing-argument path returns def directly, as in the original.
+    U32 i = m_index;
+    if (i < m_argc) {
+        const void* p = m_argv[i].m_ptr;
+        if (advance)
+            m_index = i + 1;
+        if (p)
+            return p;
+    }
+    return def;
 }
 
 // @func 0x00812490
@@ -517,11 +569,18 @@ EntitySpawner* ScriptArgIterator::sub_0812490(int required, int advance)
 // @func 0x00812560
 void* ScriptArgIterator::sub_0812560(int required, int advance)
 {
-    void* p = NULL;
-    RECON_ARG_READ(m_ptr, p, advance);
-    if (!p && required)
-        sub_08118f0(NULL, Unk_Name());
-    return p;
+    // Past the last argument NULL is returned without the error [V 0x811ba0].
+    U32 i = m_index;
+    if (i < m_argc) {
+        void* p = m_argv[i].m_ptr;
+        if (advance)
+            m_index = i + 1;
+        if (p)
+            return p;
+        if (required)
+            sub_08118f0(NULL, Unk_Name());
+    }
+    return NULL;
 }
 
 // @func 0x008125c0
@@ -533,9 +592,12 @@ Process* ScriptArgIterator::sub_08125c0(StringId32 defId, int required, int adva
     if (!id)
         id = defId;
     Process* p = sub_0a7a3d0(&g_1769bb0, id);
-    if (!p && required)
+    // Q14: a result found is returned at once; the error path returns NULL itself (original layout).
+    if (p)
+        return p;
+    if (required)
         sub_08118f0(NULL, Unk_Name());
-    return p;
+    return NULL;
 }
 
 // @func 0x00812670
@@ -592,9 +654,12 @@ Process* ScriptArgIterator::sub_08127e0(StringId32 defId, int required, int adva
     if (!id)
         id = defId;
     Process* p = sub_07eaa10(id);
-    if (!p && required)
+    // Q14: a result found is returned at once; the error path returns NULL itself (original layout).
+    if (p)
+        return p;
+    if (required)
         sub_08118f0(NULL, Unk_Name());
-    return p;
+    return NULL;
 }
 
 // @func 0x00812890
@@ -813,9 +878,12 @@ SsInstance* ScriptArgIterator::sub_0813070(int required, int advance)
         inst = sub_07624b0(sub_0761c10(), -1);
     else
         inst = NULL;
-    if (!inst && required)
+    // Q14: a result found is returned at once; the error path returns NULL itself (original layout).
+    if (inst)
+        return inst;
+    if (required)
         sub_08118f0(NULL, Unk_Name());
-    return inst;
+    return NULL;
 }
 
 // @func 0x00813110

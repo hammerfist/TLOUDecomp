@@ -81,7 +81,7 @@ Unk_ProcessHandle sub_0a6c3a0(const RigidBody* body)
 {
     const Unk_ProcessHandle* h = OwnerHandle(body);
     if (h)
-        return {h->m_pRec, h->m_id, 0};
+        return {h->m_pRec, h->m_id};
     return {};
 }
 

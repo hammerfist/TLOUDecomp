@@ -266,7 +266,7 @@ void Unk_14cc0e8::vf_10(Process* a,Process* who,bool flag) {
         data.mask=pSelf->mask;
         data.field_524=pSelf->field_524;
         data.field_520=pSelf->field_520;
-        Unk_ProcessHandle handle={player->m_pHandle,player->field_8c,0};
+        Unk_ProcessHandle handle={player->m_pHandle,player->field_8c};
         data.buff=g_151dbf8.sub_038d710(0xa92deceb,handle,0,nullptr);
         auto loc=pSelf->m_boundFrame.GetLocatorWs();
         Unk_Event e;
@@ -338,7 +338,7 @@ void WeaponPickup::Active::Update() {
         if (auto player=GetPlayer(i)) {
             auto cam=sub_074a020(i);
             V range=_mm_set1_ps(15);
-            Unk_ProcessHandle h={player->m_pHandle,player->field_8c,0};
+            Unk_ProcessHandle h={player->m_pHandle,player->field_8c};
             if (g_151dbf8.sub_038d380(0x23032cbb,h,nullptr))
                 range=_mm_set1_ps(g_151dbf8.sub_038d490(0x23032cbb,h,0,nullptr));
             else if (auto f=(float*)LookupPointerOrDefault(0xaf0c0e33,nullptr)) range=_mm_set1_ps(*f);

@@ -497,7 +497,7 @@ Unk_ScriptValue sub_0084300(int argc,Unk_ScriptValue* argv,const void* self)
     ScriptArgIterator it(argc,argv,self,2);
     U32 id=it.NextStringId(g_1520710,g_1520714);
     auto* p=(Process*)GetPlayer(it.sub_08119f0(0,g_1520714));
-    Unk_ProcessHandle h={p ? p->m_pHandle : nullptr,p ? p->field_8c : 0,0};
+    Unk_ProcessHandle h={p ? p->m_pHandle : nullptr,p ? p->field_8c : 0};
     return Unk_SVFloat(g_151dbf8.sub_038d490(id,h,0.0f,nullptr));
 }
 
@@ -539,7 +539,7 @@ Unk_ScriptValue sub_0084670(int argc,Unk_ScriptValue* argv,const void* self)
 Unk_ScriptValue sub_0084740(int argc,Unk_ScriptValue* argv,const void* self)
 {
     auto* p=GetPlayer(0);
-    return Unk_SV(p ? slot<U8>(at<void*>(p,0x11c8),0x38) : 0);
+    return Unk_SV(p ? slot<bool>(at<void*>(p,0x11c8),0x38) : false);
 }
 
 // $script::is-listen-mode-enabled?
@@ -785,8 +785,7 @@ bool sub_0807b90(Unk_Region*,const Unk_Vec4*,bool*,bool,bool,Unk_Vec4*,float);
 void* sub_07a0120(const Unk_LevelMgr*,U32);
 Process* sub_07d3b70(void*);
 extern U8 g_16477d0[];
-int save89(void*,U32) asm("_ZN11SaveManager11sub_080b1e0Ej");
-void sub_0810ac0(U32*) asm("_Z11sub_0810ac0v");
+#include "unk/save.h"
 
 bool sub_003fea0(EntitySpawner*);
 bool sub_003fcb0(EntitySpawner*);
@@ -1190,11 +1189,12 @@ Unk_ScriptValue sub_0078050(int argc,Unk_ScriptValue* argv,const void* self)
 // @func 0x000780b0
 Unk_ScriptValue sub_00780b0(int argc,Unk_ScriptValue* argv,const void* self)
 {
-    I32 duration=30;
     float value=100000000.f;
+    I32 duration=30;
     sub_0bca690(0xbd729fa7,(float*)(g_15f5110+0x40),&value,100,&duration,1);
     U8 on=1;
-    sub_0bca420(0x06f08ee3,g_15f5110+0x135,&on,100,&duration,1);
+    I32 onDuration=30;   // separate local per call [V 0x78116]
+    sub_0bca420(0x06f08ee3,g_15f5110+0x135,&on,100,&onDuration,1);
     timed(g_15f5110+0x44,0x42b39af3,1,0,30);
     return Unk_SV(0);
 }
@@ -1204,8 +1204,8 @@ Unk_ScriptValue sub_00780b0(int argc,Unk_ScriptValue* argv,const void* self)
 // @func 0x00078170
 Unk_ScriptValue sub_0078170(int argc,Unk_ScriptValue* argv,const void* self)
 {
-    I32 duration=0;
     U8 on=1;
+    I32 duration=0;
     sub_0bca420(0x92950534,g_1512af0+0x175,&on,100,&duration,1);
     return Unk_SV(0);
 }
@@ -1695,7 +1695,7 @@ Unk_ScriptValue sub_0079e90(int argc,Unk_ScriptValue* argv,const void* self)
     auto rope=(ProcessPhysRope*)it.sub_0812af0(0xe35da4e7,g_1520710,g_1520714);
     if (!p or !rope) return Unk_SV(0);
     Unk_BoxedValue out,args[4]{};
-    sub_0becb20((BoxedValue*)args,{rope->m_pHandle,rope->field_8c,0});
+    sub_0becb20((BoxedValue*)args,{rope->m_pHandle,rope->field_8c});
     sub_0a71ca0(&out,nullptr,0,0x37ddf093,p->m_pHandle,p->field_8c,args,args+1,args+2,args+3);
     return Unk_SV(1);
 }
@@ -2202,7 +2202,7 @@ void* sub_007ca40(void*,void* mem)
 
 
 // @func 0x0007ca90
-void sub_007ca90() { for (auto& id:g_156d498.ids) id=-1; }
+void sub_007ca90() { for (int i=0;i<8;i++) g_156d498.ids[i]=-1; }
 
 
 // @func 0x0007cad0
@@ -2384,7 +2384,7 @@ Unk_ScriptValue sub_007d3e0(int argc,Unk_ScriptValue* argv,const void* self)
     auto id=it.NextStringId(g_1520710,g_1520714);
     auto second=it.NextStringId(g_1520710,g_1520714);
     auto p=GetContextProcess();
-    sub_00556f0(clock,a,b,c,id,second,{p?p->m_pHandle:nullptr,p?p->field_8c:0,0});
+    sub_00556f0(clock,a,b,c,id,second,{p?p->m_pHandle:nullptr,p?p->field_8c:0});
     return Unk_SV(0);
 }
 
@@ -2417,7 +2417,7 @@ Unk_ScriptValue sub_007d570(int argc,Unk_ScriptValue* argv,const void* self)
 U32 sub_007d620(U32 id,Process* parent,U32 joint,U32 mode,const Unk_Vec4* pos,float level,float pan)
 {
     alignas(16) U8 info[0x228];
-    if (parent) sub_0702e10((Unk_SfxSpawnInfo*)info,id,{parent->m_pHandle,parent->field_8c,0},0,joint,mode);
+    if (parent) sub_0702e10((Unk_SfxSpawnInfo*)info,id,{parent->m_pHandle,parent->field_8c},0,joint,mode);
     else if (pos) sub_0703250(info,id,*pos,0);
     else sub_07033f0(info,id,0);
     Process* p=sub_0a80bb0((Unk_ProcessSpawnInfo*)info,nullptr);
@@ -3749,9 +3749,8 @@ Unk_ScriptValue sub_0082780(int argc,Unk_ScriptValue* argv,const void* self)
 // @func 0x000827a0
 Unk_ScriptValue sub_00827a0(int argc,Unk_ScriptValue* argv,const void* self)
 {
-    U32 index;
-    sub_0810ac0(&index);
-    return Unk_SV(save89(g_16477d0,1u<<(index&31))!=0);
+    Unk_SaveStoryId story=sub_0810ac0();
+    return Unk_SV(((SaveManager*)g_16477d0)->sub_080b1e0(1u<<(story.m_value&31))!=0);
 }
 
 // $script::set-focusable-ignore
@@ -3901,7 +3900,7 @@ Unk_ScriptValue sub_0083330(int argc,Unk_ScriptValue* argv,const void* self)
         atPoint.index=0xff;
         if (!obj || !it.sub_0812ee0(&atPoint,obj,id,g_1520710)) return Unk_SV(0);
         Unk_BoxedValue args[4]{};
-        sub_0becb20((BoxedValue*)args,{obj->m_pHandle,obj->field_8c,0});
+        sub_0becb20((BoxedValue*)args,{obj->m_pHandle,obj->field_8c});
         args[1].m_type=3;
         args[1].m_value=atPoint.index;
         args[2].m_type=2;
@@ -4252,7 +4251,7 @@ Unk_ScriptValue sub_0084c50(int argc,Unk_ScriptValue* argv,const void* self)
 // @func 0x00084cb0
 Unk_ScriptValue sub_0084cb0(int argc,Unk_ScriptValue* argv,const void* self)
 {
-    return Unk_SV(at<U32>(&g_1a89630,8+64*at<U32>(&g_1a89630,0x6ac))==0);
+    return Unk_SV(g_1a89630.m_languages[g_1a89630.m_current[1]].m_id==0);
 }
 
 // $script::force-bloom-radius

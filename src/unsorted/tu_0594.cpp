@@ -26,7 +26,7 @@ struct Unk_PackNode594
     bool enabled;
     uint8_t pad_25[3];
     Locator* local;
-    Process* object() const { return Unk_ProcessFromHandle(owner.m_pRec, owner.m_id); }
+    Process* object() const { return Unk_ProcessFromHandle(owner); }
 };
 using Node = Unk_PackNode594;
 #include "unk/player-pack-search.h"
@@ -116,7 +116,7 @@ BoundFrame sub_05f5080(Node* node) { return at<BoundFrame>(node->object(), 0xd0)
 int sub_05f4620(Node* node, Process* owner, Spawn* spawn)
 {
     node->enabled = true;
-    node->owner = owner ? Handle{owner->m_pHandle, owner->field_8c, 0} : Handle{};
+    node->owner = owner ? Handle{owner->m_pHandle, owner->field_8c} : Handle{};
     uint32_t fallback = 0;
     node->id = call<uint32_t>(spawn, 0x20, 0x548efa93u, &fallback);
     void* pack = LookupPointerOrDefault(node->id, nullptr);
@@ -297,7 +297,7 @@ void sub_05f7980(Process* p, uint32_t count, const int32_t* indices, const Locat
     auto& joints = at<Joint*>(p, 0x178);
     joints = new Joint[count];
     auto& h = at<Handle>(p, 0x138);
-    auto* owner = (NdGameObject*)Unk_ProcessFromHandle(h.m_pRec, h.m_id);
+    auto* owner = (NdGameObject*)Unk_ProcessFromHandle(h);
     auto* cache = (Unk_AnimDataSub28*)sub_09f88d0(sub_07dcc00(owner));
     for (uint32_t i = 0; i < at<uint32_t>(p, 0x170); ++i) {
         auto* loc = (const Locator*)sub_09f6a80(cache, indices[i]);
@@ -323,7 +323,7 @@ int sub_05f74a0(Process* p, Spawn* spawn)
     at<Joint*>(p, 0x178) = nullptr;
     auto& h = at<Handle>(p, 0x138);
     __builtin_memcpy(&h, at<void*>(spawn, 0x28), 0x29);
-    Process* owner = Unk_ProcessFromHandle(h.m_pRec, h.m_id);
+    Process* owner = Unk_ProcessFromHandle(h);
     void*& physics = at<void*>(owner, 0x210);
     void** bodies = at<void**>(physics, 0x78);
     void* skel = bodies && at<int>(physics, 0x2c) ? bodies[0] : nullptr;
@@ -376,7 +376,7 @@ void sub_05f7c00(Process* p)
 {
     for (uint32_t i = 0; i < g_15f8eb8; ++i) {
         Handle& h = g_15f8ec0[i];
-        if (Unk_ProcessFromHandle(h.m_pRec, h.m_id) == p) {
+        if (Unk_ProcessFromHandle(h) == p) {
             Handle& last = g_15f8ec0[--g_15f8eb8];
             h.m_id = last.m_id;
             h.m_pRec = last.m_pRec;
@@ -470,7 +470,7 @@ static inline void* skeleton594(void* physics)
 static inline Process* resolve594(void* p, int off)
 {
     auto& h = at<Handle>(p, off);
-    return Unk_ProcessFromHandle(h.m_pRec, h.m_id);
+    return Unk_ProcessFromHandle(h);
 }
 static inline NdInteractControl* control594(void* p)
 {
@@ -899,7 +899,7 @@ void sub_05f7d80()
     sub_08e3df0();
     for (U32 i = 0; i < g_15f8eb8; ++i) {
         Handle& h = g_15f8ec0[i];
-        if (Process* child = Unk_ProcessFromHandle(h.m_pRec, h.m_id))
+        if (Process* child = Unk_ProcessFromHandle(h))
             sub_05f6500(child, true);
     }
     sub_08e40f0();

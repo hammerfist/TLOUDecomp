@@ -414,7 +414,10 @@ ConversationPiece::Active::~Active()
 // @func 0x002e1110 sym=_GLOBAL__sub_I_conversation_piece.cpp
 // Static initialiser: type "ConversationPiece" (parent NdSimpleObject, 0x10000), alias
 // "ConversationPieceLarge" (0x30000), state "Active" (6).
-static struct Unk_158bb98 { U32 m_value; Unk_158bb98() : m_value(0) {} } s_158bb98;   // UNRESOLVED
+// Q14: internal linkage, so the constructor is inlined into the static initialiser.
+namespace {
+struct Unk_158bb98 { U32 m_value; Unk_158bb98() : m_value(0) {} } s_158bb98;   // UNRESOLVED
+}  // namespace
 static void RegisterTypes()
 {
     static const char kName[] = "ConversationPiece";
@@ -428,4 +431,7 @@ static void RegisterTypes()
     sub_001b9a0(&g_158bc50, kName, "Active", ConversationPiece::Active::StateFactory,
                 StringToStringId("Active", true), 6);
 }
-static struct Unk_Init364 { Unk_Init364() { RegisterTypes(); } } s_init364;
+// Q14: internal linkage, so the constructor is inlined into the static initialiser.
+namespace {
+struct Unk_Init364 { Unk_Init364() { RegisterTypes(); } } s_init364;
+}  // namespace

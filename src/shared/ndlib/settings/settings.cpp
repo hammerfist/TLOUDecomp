@@ -223,28 +223,28 @@ Setting* sub_0bcdb10(Control* c,U32 id,void* addr,const void* src,U32 size,Blend
 
 
 // @func 0x00bce540
-void sub_0bce540(void* out,const void* in,U32 n,float) { memcpy(out,in,n); }
+static void sub_0bce540(void* out,const void* in,U32 n,float) { memcpy(out,in,n); }
 
 // @func 0x00bc9fe0
-void sub_0bc9fe0(void* out,const void* in,U32,float) { *(U8*)out=*(const U8*)in; }
+static void sub_0bc9fe0(void* out,const void* in,U32,float) { *(U8*)out=*(const U8*)in; }
 
 // @func 0x00bca0a0
-void sub_0bca0a0(void* out,const void* in,U32,float t) {
+static void sub_0bca0a0(void* out,const void* in,U32,float t) {
     I32& value=*(I32*)out;
     value=I32((1-t)*value+t*(*(const I32*)in)+.5f);
 }
 
 // @func 0x00bca180
-void sub_0bca180(void* out,const void* in,U32,float) { memcpy(out,in,4); }
+static void sub_0bca180(void* out,const void* in,U32,float) { memcpy(out,in,4); }
 
 // @func 0x00bca240
-void sub_0bca240(void* out,const void* in,U32,float t) {
+static void sub_0bca240(void* out,const void* in,U32,float t) {
     float& value=*(float*)out;
     value=(1-t)*value+t*(*(const float*)in);
 }
 
 // @func 0x00bca310
-void sub_0bca310(void* out,const void* in,U32,float t) {
+static void sub_0bca310(void* out,const void* in,U32,float t) {
     struct Value { U8 flag; int first,second; float factor; };
     auto& dst=*(Value*)out;
     auto& src=*(const Value*)in;
@@ -260,7 +260,7 @@ void sub_0bca310(void* out,const void* in,U32,float t) {
 }
 
 // @func 0x00bca9d0
-void sub_0bca9d0(void* out,const void* in,U32,float) { memcpy(out,in,16); }
+static void sub_0bca9d0(void* out,const void* in,U32,float) { memcpy(out,in,16); }
 static I32 currentFrame() { return *(I32*)((U8*)g_1524a70.field_18+0xa0); }
 static void addProcess(void* addr,const void* src,U32 size,Blend fn,U32 priority,void* owner,float t) {
     RECON_ASSERT(priority<=32000,"inPriority <= kMaxSettingPriority",SETTINGS_FILE,"AddProcessSetting",414);

@@ -187,8 +187,9 @@ static void sub_0c7f700(void* pNode, U32 size, U32 unk3, U32 unk4, bool isFree,
     const U32 payload = (pCtx->size + unk4 >= unk3) ? pCtx->size : (unk3 - unk4);
 
     const U32 nodeEnd = (U32)(uintptr_t)pNode + size;            // add edi,esi
+    const U32 limit   = unk4 + nodeEnd;                          // add ecx,edi (Q14: formed before start, as the original orders it)
     const U32 start   = (nodeEnd - payload) & (0u - pCtx->align); // sub edi,eax ; neg ; and
-    const U32 needed  = (unk4 + nodeEnd) - start;                // add ecx,edi ; sub ecx,eax
+    const U32 needed  = limit - start;                           // sub ecx,eax
 
     if (needed > size)                                           // ja
         return;

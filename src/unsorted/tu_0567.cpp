@@ -69,6 +69,21 @@ static inline Jump* allocateJump(size_t size, int kind, const char* name, const 
     return jump;
 }
 
+// Same allocation for the jumps whose table is stored after the members (WillGrab, Dive,
+// Melee, Truck), as their image does [V 0x5889d0, 0x588af0].
+static inline Jump* allocateJumpTableLast(size_t size, int kind, const char* name, const uintptr_t* table)
+{
+    Jump* jump = (Jump*)operator new(size);
+    sub_057ed40(jump, kind, name);
+    jump->motion.vptr = (void*)(vt_14c3720 + 2);
+    jump->motion.start = 0;
+    jump->motion.rate = 0;
+    jump->body.m_pBody = NULL;
+    jump->body.m_id = 0;
+    jump->table = table + 2;
+    return jump;
+}
+
 static inline void addAction(Ctrl* ctrl, bool flag, uint32_t id, const BoundFrame* ref, float in, float out)
 {
     void* memory = operator new(sizeof(Unk_14b9260));
@@ -273,9 +288,16 @@ bool sub_0586330(Jump*) { return false; }
 // @func 0x00586340
 bool sub_0586340(Jump* jump, void** out)
 {
+    // Q14: result and flag set in the branch, as the image keeps a separate flag register.
     RigidBody* body = jump->body.ToBody();
-    *out = body ? sub_0a6c2d0(body) : NULL;
-    return body != NULL;
+    void* p = NULL;
+    bool ok = false;
+    if (body) {
+        p = sub_0a6c2d0(body);
+        ok = true;
+    }
+    *out = p;
+    return ok;
 }
 
 // @func 0x00586380
@@ -335,13 +357,13 @@ static inline Unk_CastJob* castJob(Jump* jump)
 static inline Process* resolve(Jump* jump, int offset)
 {
     auto& h = at<Unk_ProcessHandle>(jump, offset);
-    return Unk_ProcessFromHandle(h.m_pRec, h.m_id);
+    return Unk_ProcessFromHandle(h);
 }
 
 // @func 0x00586720
 Unk_PlayerJump* sub_0586720()
 {
-    auto* p = allocateJump(0x250, 7, "MeleeJump", vt_14bfed8);
+    auto* p = allocateJumpTableLast(0x250, 7, "MeleeJump", vt_14bfed8);
     for (int offset = 0xf8; offset <= 0x108; offset += 0x10) {
         auto& handle = at<Unk_ProcessHandle>(p, offset);
         handle.m_pRec = NULL;
@@ -590,7 +612,7 @@ Vec sub_0587f20(Jump* jump, Ctrl* ctrl, const Vec* from, const Vec* to)
 // @func 0x005880d0
 Unk_PlayerJump* sub_05880d0()
 {
-    auto* p = allocateJump(0x130, 0x15, "TruckJump", vt_14c0068);
+    auto* p = allocateJumpTableLast(0x130, 0x15, "TruckJump", vt_14c0068);
     new (&at<Unk_FeatureEdgeRef>(p, 0x100)) Unk_FeatureEdgeRef(NULL, NULL);
     return g_15f7868 = (Unk_PlayerJump*)p;
 }
@@ -715,7 +737,7 @@ float sub_0588750(Jump*, const Unk_588350* a, const Unk_588350* b)
 // @func 0x005889d0
 Unk_PlayerJump* sub_05889d0()
 {
-    return g_15f7870 = (Unk_PlayerJump*)allocateJump(0x100, 5, "WillGrabJump", vt_14c0200);
+    return g_15f7870 = (Unk_PlayerJump*)allocateJumpTableLast(0x100, 5, "WillGrabJump", vt_14c0200);
 }
 
 // @func 0x00588a60
@@ -746,7 +768,7 @@ bool sub_0588ae0(Jump*) { return true; }
 // @func 0x00588af0
 Unk_PlayerJump* sub_0588af0()
 {
-    return g_15f7878 = (Unk_PlayerJump*)allocateJump(0x100, 3, "DiveJump", vt_14c0388);
+    return g_15f7878 = (Unk_PlayerJump*)allocateJumpTableLast(0x100, 3, "DiveJump", vt_14c0388);
 }
 
 // @func 0x00588b80

@@ -161,11 +161,10 @@ NdRigidBodyObject::~NdRigidBodyObject()
     sub_0904430(m_body);
 }
 
-// @func 0x007c4940
+// @func 0x007c4940 sym=_ZN17NdRigidBodyObject6ActiveD2Ev
 // @func 0x007c4950 sym=_ZN17NdRigidBodyObject6ActiveD0Ev
-NdRigidBodyObject::Active::~Active()
-{
-}
+// NdRigidBodyObject::Active::~Active is inline in unk/game-object.h [V: derived state destructors
+// call 0xa7d4a0 directly]; the copies are emitted here with the vtable (key function Update).
 
 // @func 0x007c4970 sym=_GLOBAL__sub_I_tu_0805.cpp
 // Static initialiser: type "NdRigidBodyObject" (parent NdDrawableObject, 0x10000), alias

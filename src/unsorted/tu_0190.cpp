@@ -94,7 +94,10 @@ void Unk_1492db0::UpdateStatus()
         auto owner=sub_0095ba0(Unk_NavCharProcess(GetCharacter()));
         if (!owner) return;
         auto ctrl=at<void*>(owner,0xad0);
-        if (!ctrl || slot<I32>(ctrl,0x78,gesture)>=0) return;
+        if (!ctrl) return;
+        // Q14: the slot is fetched before the argument is read, as at 0x170585.
+        auto fn=at<I32(*)(void*,U32)>(at<void*>(ctrl,0),0x78);
+        if (fn(ctrl,gesture)>=0) return;
     }
     sub_0170640(npc,true);
     state=0;
@@ -110,8 +113,15 @@ void Unk_1492db0::CtrlVf78() {}
 void Unk_1492db0::vf_90(bool draw,const U32* value)
 {
     requested=draw;
-    mode=value ? *value : 0;
-    hasMode=value!=nullptr;
+    // Q14: if-form keeps the two selects as one branch (mov ecx,0; je), as at 0x1705de.
+    U32 m=0;
+    bool has=false;
+    if (value) {
+        m=*value;
+        has=true;
+    }
+    mode=m;
+    hasMode=has;
 }
 
 // @func 0x001705f0

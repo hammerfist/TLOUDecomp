@@ -568,8 +568,11 @@ void ScriptSkill::OnEnter(Unk_Npc* n)
 void ScriptSkill::chooseIdle(Unk_Npc* n)
 {
     auto pack=slot<void*>(n,0x850);
-    auto type=pack?at<U32>(pack,8):0;
-    transition(this,type==0xac710200?g_1587cd8:type==0xac710204?g_1587cf0:g_1587d20);
+    switch (pack?at<U32>(pack,8):0) {
+    case 0xac710200: transition(this,g_1587cd8); break;
+    case 0xac710204: transition(this,g_1587cf0); break;
+    default: transition(this,g_1587d20); break;
+    }
 }
 
 // @func 0x0025cc80
@@ -1196,10 +1199,11 @@ void Unk_14990b0::OnExit()
 // @func 0x0025f070
 bool Unk_14990b0::Eval()
 {
+    auto s=(ScriptSkill*)m_pOwner;
     auto n=GetNpc();
     if (!child(n) || finished(child(n))) {
         sub_0869fc0(chr(n),-1.f);
-        ((ScriptSkill*)m_pOwner)->complete(n);
+        s->complete(n);
     }
     return true;
 }
@@ -1528,7 +1532,7 @@ bool Unk_14991f0::Eval()
 {
     auto n=GetNpc();
     auto b=child(n);
-    at<U8>(n,0x5f1)|=16;
+    at<U16>(n,0x5f0)|=0x1000;   // 16-bit flags word in the image (or word ptr [+0x5f0])
     if (!b || finished(b)) ((ScriptSkill*)m_pOwner)->complete(n);
     return true;
 }
@@ -1634,7 +1638,8 @@ void Unk_1499290::OnEnter()
 bool Unk_1499290::Eval()
 {
     auto n=GetNpc();
-    if (sub_086b7c0(chr(n))-3<=1) ((ScriptSkill*)m_pOwner)->complete(n);
+    auto s=(ScriptSkill*)m_pOwner;
+    if (U32(sub_086b7c0(chr(n))-3)<=1) s->complete(n);
     return true;
 }
 

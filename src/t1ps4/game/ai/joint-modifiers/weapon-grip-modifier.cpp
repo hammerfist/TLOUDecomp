@@ -102,7 +102,7 @@ static inline Unk_JointModOwnerSub* Unk_GripOwnerSub(NdGameObject* pObj)
 // Init: base Init, arm IK setup, reset value and mode, joint indices, parameter block.
 void Unk_WeaponGripModifier::Init()
 {
-    NdGameObject* pObj = (NdGameObject*)Unk_ProcessFromHandle(m_hOwner.m_pRec, m_hOwner.m_id);
+    NdGameObject* pObj = (NdGameObject*)Unk_ProcessFromHandle(m_hOwner);
     Unk_JointModifierBase::Init();
     m_armIk.sub_0a098f0(pObj);
     m_cur = 0.0f;
@@ -163,7 +163,7 @@ void Unk_WeaponGripModifier::vf_40()
 void Unk_WeaponGripModifier::vf_48()
 {
     Unk_JointModifierBase::vf_48();
-    NdGameObject* pObj = (NdGameObject*)Unk_ProcessFromHandle(m_hOwner.m_pRec, m_hOwner.m_id);
+    NdGameObject* pObj = (NdGameObject*)Unk_ProcessFromHandle(m_hOwner);
     Unk_GripOwnerSub(pObj)->m_pData->m_flags &= ~2u;
 }
 
@@ -172,7 +172,7 @@ void Unk_WeaponGripModifier::vf_48()
 // debug byte is set.
 void Unk_WeaponGripModifier::vf_28()
 {
-    NdGameObject* pObj = (NdGameObject*)Unk_ProcessFromHandle(m_hOwner.m_pRec, m_hOwner.m_id);
+    NdGameObject* pObj = (NdGameObject*)Unk_ProcessFromHandle(m_hOwner);
     Unk_JointModOwnerData* pData = Unk_GripOwnerSub(pObj)->m_pData;
     if (!vf_50())
         return;
@@ -204,7 +204,7 @@ void Unk_WeaponGripModifier::vf_80(I32 mode, float value)
 // 1 when the joints 0x05fc3888 and 0xa7479ec2 are within 0.2 of each other, falling to 0 at 0.35.
 float Unk_WeaponGripModifier::sub_0209570()
 {
-    NdGameObject* pObj = (NdGameObject*)Unk_ProcessFromHandle(m_hOwner.m_pRec, m_hOwner.m_id);
+    NdGameObject* pObj = (NdGameObject*)Unk_ProcessFromHandle(m_hOwner);
     Unk_JointModAnimControl* pAc = (Unk_JointModAnimControl*)sub_07dcc00(pObj);
     const Unk_AnimDataSub28* pCache = (const Unk_AnimDataSub28*)sub_09f8930(pAc);
     Unk_AnimData* pAnim = pAc->m_pAnimData;
@@ -286,7 +286,7 @@ template<class T> static T GripQuery(void* p,I32 offset){
 // @func 0x002096f0
 void Unk_WeaponGripModifierEx::vf_88()
 {
-    auto owner=(Character*)Unk_ProcessFromHandle(m_hOwner.m_pRec,m_hOwner.m_id);
+    auto owner=(Character*)Unk_ProcessFromHandle(m_hOwner);
     auto control=*(U8**)((U8*)owner+0x610);
     auto state=GripQuery<void*>(control,0x40);
     auto constraint=*(void**)(*(U8**)(control+8)+0xb8);

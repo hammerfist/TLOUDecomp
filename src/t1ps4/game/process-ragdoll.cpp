@@ -53,7 +53,7 @@ public:
     virtual U32 vf_260();
     virtual U32 vf_498();
     virtual void vf_650();
-    virtual U32 vf_6d0();
+    virtual bool vf_6d0();
     virtual U64 vf_780();
     virtual U64 vf_788();
     virtual U32 vf_928();
@@ -1209,7 +1209,7 @@ bool sub_0048f00(const Unk_NetAttack* info,ProcessRagdoll* self,const void* sett
     auto h=Field53<Unk_ProcessHandle>(info,8);
     if (auto player=sub_049c950(Unk_ProcessFromHandle(h.m_pRec,h.m_id))) {
         Unk_BoxedValue answer,args[4]={};
-        sub_0becb20((BoxedValue*)args,{self->m_pHandle,self->field_8c,0});
+        sub_0becb20((BoxedValue*)args,{self->m_pHandle,self->field_8c});
         sub_0a71ca0(&answer,nullptr,0,0xca7454ab,player->m_pHandle,player->field_8c,args,args+1,args+2,args+3);
     }
     auto dm=(Dismemberment*)self->vf_780();
@@ -1259,7 +1259,7 @@ bool Character::vf_368() { return !vf_6c0(); }
 U32 Character::vf_398() { return 0; }
 
 // @func 0x00049480
-U32 Character::vf_480(U64 a1) { return 0; }
+bool Character::vf_480(U64 a1) { return false; }
 
 // @func 0x00049490
 U32 ProcessRagdoll::vf_498() { return true; }
@@ -1310,7 +1310,7 @@ bool Character::vf_6c0() {
 bool Character::vf_6c8() { return (field_480&1)!=0; }
 
 // @func 0x000495c0
-U32 ProcessRagdoll::vf_6d0() { return 0; }
+bool ProcessRagdoll::vf_6d0() { return false; }
 
 // @func 0x000495d0
 float Character::vf_6e8() { return 1.0f; }

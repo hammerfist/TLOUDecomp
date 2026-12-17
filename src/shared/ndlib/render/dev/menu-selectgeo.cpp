@@ -338,7 +338,11 @@ static inline void SelGeo_ReadLock(volatile int64_t* p)
 {
     for (;;) {
         const int64_t v = *p & 0x7fffffffffffffffLL;
-        if (__sync_val_compare_and_swap(p, v, v + 1) == v)
+        // Q14: [V 0xae3daa] compare-exchange that writes the observed value back (cmove), then the
+        // observed value is compared with the expected one.
+        int64_t observed = v;
+        __atomic_compare_exchange_n(p, &observed, v + 1, false, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST);
+        if (observed == v)
             break;
     }
     __builtin_ia32_lfence();

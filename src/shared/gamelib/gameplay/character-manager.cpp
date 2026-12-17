@@ -42,7 +42,7 @@ extern Unk_Vec4 g_1645d20;                                 // sort origin of sub
 
 static inline Process* Unk_HandleProcess(const Unk_ProcessHandle& h)
 {
-    return Unk_ProcessFromHandle(h.m_pRec, h.m_id);
+    return Unk_ProcessFromHandle(h);
 }
 
 // ===========================================================================

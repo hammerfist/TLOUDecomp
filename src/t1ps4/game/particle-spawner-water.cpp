@@ -96,7 +96,8 @@ I32 ParticleSpawnerWater::vf_60(Unk_ProcessSpawnInfo* pInfo)
     if (rc > 0 && rc != 0xcf10002)
         return rc;
     bool def = false;
-    m_waterFlags = (m_waterFlags & ~1) | Unk_InfoGetBool(pInfo, 0x66cc89e3, &def);
+    const bool follow = Unk_InfoGetBool(pInfo, 0x66cc89e3, &def);
+    m_waterFlags = (m_waterFlags & ~1) | follow;
     U32 defRise = 0;
     m_riseEffect = Unk_InfoGetU32(pInfo, 0x9374b24d, &defRise);
     U32 defFall = 0;

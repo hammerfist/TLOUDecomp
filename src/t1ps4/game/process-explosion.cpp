@@ -17,7 +17,7 @@ struct Target59 {
     Unk_ProcessHandle handle;
     U8 data[64];
 };
-static Unk_ProcessHandle handle59(Process* p) {return {p?p->m_pHandle:nullptr,p?p->field_8c:0,0};}
+static Unk_ProcessHandle handle59(Process* p) {return {p?p->m_pHandle:nullptr,p?p->field_8c:0};}
 static Process* resolve59(Unk_ProcessHandle h) {return Unk_ProcessFromHandle(h.m_pRec,h.m_id);}
 extern void* const g_147a168[];
 void sub_0032b70(void*,const void*);

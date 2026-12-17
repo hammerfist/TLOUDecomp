@@ -91,8 +91,15 @@ void PickupWeaponSkill::OnEnter(Unk_Npc* n)
     at<I32>(at<void*>(n,0xf18),0x840)=2;
     transition(this,g_1587b40);
     auto target=sub_0255cf0(n);
-    rec=target?target->m_pHandle:nullptr;
-    id=target?target->field_8c:0;
+    // Q14: both handle fields chosen in one branch [V 0x255ca3].
+    Unk_ProcessHandleRec* h=nullptr;
+    U32 i=0;
+    if (target) {
+        h=target->m_pHandle;
+        i=target->field_8c;
+    }
+    rec=h;
+    id=i;
     flags&=~1;
 }
 
@@ -146,8 +153,9 @@ void PickupWeaponSkill::OnExit(Unk_Npc* n)
 // @func 0x00256070
 void PickupWeaponSkill::vf_50(Unk_Npc* n,Unk_Event* event)
 {
-    if (event->m_message==0x91a4997d) vf_48(n);
-    else if (event->m_message==0x4825a9f1) transition(this,g_1587b58);
+    // Q14: the two message ids are compared in this order [V 0x256072].
+    if (event->m_message==0x4825a9f1) transition(this,g_1587b58);
+    else if (event->m_message==0x91a4997d) vf_48(n);
 }
 
 // @func 0x002560a0
@@ -179,9 +187,11 @@ Unk_14986b0::~Unk_14986b0() {}
 // @func 0x002561f0
 void Unk_14986b0::OnEnter()
 {
-    if (!resolve(m_pOwner,0x80)) return;
+    // Q14: owner and NPC held in locals; the original reads both once [V 0x256207, 0x256251].
+    auto owner=m_pOwner;
     auto n=GetNpc();
-    auto pos=at<BoundFrame>(resolve(m_pOwner,0x80),0xd0).GetLocatorWs().m_pos;
+    if (!resolve(owner,0x80)) return;
+    auto pos=at<BoundFrame>(resolve(owner,0x80),0xd0).GetLocatorWs().m_pos;
     auto frame=at<BoundFrame>(n,0xd0).GetParentSpace();
     auto local=UnkQ_InvRotate(frame->m_rot.m,pos.m-frame->m_pos.m);
     BehaviorMoveTo::Params params(0);
@@ -198,19 +208,33 @@ void Unk_14986b0::OnEnter()
 // @func 0x00256490
 bool Unk_14986b0::Eval()
 {
+    // Q14: the NPC is read before the handle's access check [V 0x2564e2].
+    auto n=GetNpc();
     auto p=resolve(m_pOwner,0x80);
     if (!p) return false;
-    auto n=GetNpc();
     auto b=child(n);
     at<BoundFrame>(p,0xd0).GetLocatorWs();
     at<BoundFrame>(n,0xd0).GetLocatorWs();
-    if (b && !finished(b)) return true;
-    if (sent) return ticks(n)-sent<=1500;
-    auto owner=(Process*)n;
-    Unk_BoxedValue result,params[4]={};
-    sub_0a71ca0(&result,owner->m_pHandle,owner->field_8c,0x67a8a308,p->m_pHandle,p->field_8c,
-                 params,params+1,params+2,params+3);
-    sent=ticks(n);
+    if (!b || finished(b)) {
+        if (!sent) {
+            auto owner=(Process*)n;
+            // Q14: handle fields read before the parameter stores [V 0x256597].
+            auto senderRec=owner->m_pHandle;
+            auto senderId=owner->field_8c;
+            auto targetRec=p->m_pHandle;
+            auto targetId=p->field_8c;
+            Unk_BoxedValue result,p0,p1,p2,p3;
+            p0.m_type=0; p0.m_value=0;
+            p1.m_type=0; p1.m_value=0;
+            p2.m_type=0; p2.m_value=0;
+            p3.m_type=0; p3.m_value=0;
+            sub_0a71ca0(&result,senderRec,senderId,0x67a8a308,targetRec,targetId,
+                         &p0,&p1,&p2,&p3);
+            sent=ticks(n);
+        } else if (ticks(n)-sent>1500) {
+            return false;
+        }
+    }
     return true;
 }
 
@@ -232,8 +256,15 @@ void Unk_1498708::OnEnter()
     runner(n)->DestroyChildBehavior(n);
     runner(n)->sub_010df00(n);
     BehaviorPickUp::Params params;
-    params.m_hObjRec=p?p->m_pHandle:nullptr;
-    params.m_hObjId=p?p->field_8c:0;
+    // Q14: both handle fields chosen in one branch [V 0x256746].
+    Unk_ProcessHandleRec* hRec=nullptr;
+    U32 hId=0;
+    if (p) {
+        hRec=p->m_pHandle;
+        hId=p->field_8c;
+    }
+    params.m_hObjRec=hRec;
+    params.m_hObjId=hId;
     params.m_heldItem=false;
     auto b=new BehaviorPickUp(&params);
     runner(n)->ChangeChildBehavior(n,b);
@@ -251,9 +282,12 @@ void Unk_1498708::OnExit()
 // @func 0x002567e0
 bool Unk_1498708::Eval()
 {
+    // Q14: the NPC is read before the handle's access check [V 0x25681d].
+    auto n=GetNpc();
     if (!resolve(m_pOwner,0x80)) return false;
-    auto b=child(GetNpc());
-    return b && !finished(b);
+    auto b=child(n);
+    if (!b || finished(b)) return false;
+    return true;
 }
 
 // @func 0x00256890 sym=_GLOBAL__sub_I_tu_0285.cpp

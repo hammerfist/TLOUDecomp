@@ -82,8 +82,9 @@ void AllocatorHeap::vf_20(void* const* pCur)
     RECON_ASSERTF((m_arena.field_18 & 2) != 0, "IsExternalModificationAllowed()",
                   ".\\corelib/memory/heaparena.h", "SetHeapCurrent", 0xab,
                   "You may not call SetHeapCurrent() on a HeapArena that has not been flagged to "
-                  "allow external modification.");  // UNRESOLVED: message tail truncated in the dump
-    RECON_ASSERT(m_arena.field_10 <= newCurrent && newCurrent <= m_arena.field_08 &&
+                  "allow external modification!");
+    // Q14: the second test is written stack-first, the operand order of the image [V 0xc7eb54].
+    RECON_ASSERT(m_arena.field_10 <= newCurrent && m_arena.field_08 >= newCurrent &&
                      m_arena.field_08 <= m_arena.field_10 + m_arena.field_18_size,
                  "m_pMemory <= newCurrent && newCurrent <= m_pStack && m_pStack <= m_pMemory + m_info.m_size",
                  ".\\corelib/memory/heaparena.h", "SetHeapCurrent", 0xac);
@@ -210,7 +211,6 @@ void AllocatorHeap::vf_58(void* p, const char* file, int line, const char* func)
 void AllocatorHeap::vf_38(bool keep, U64 a2)
 {
     (void)a2;
-    U8* mem;
     switch (m_mode)
     {
     case 0:
@@ -220,7 +220,8 @@ void AllocatorHeap::vf_38(bool keep, U64 a2)
             return;
         // fall through
     case 1:
-        mem = m_buffers[0];
+        // Q14: the rewind call is written per case; the image sinks it with the load in each case [V 0xc7ef4e, 0xc7efb3].
+        m_arena.sub_0c7c200(m_buffers[0], (U32)m_bufferSize);
         break;
     case 4:
         if (keep)
@@ -228,13 +229,12 @@ void AllocatorHeap::vf_38(bool keep, U64 a2)
         // fall through
     case 3:
         m_curBuffer = (U8)((U32)(m_curBuffer + 1) % (U32)m_numBuffers);
-        mem = m_buffers[m_curBuffer];
+        m_arena.sub_0c7c200(m_buffers[m_curBuffer], (U32)m_bufferSize);
         break;
     default:
         RECON_ASSERT_FAIL("0", kThisFile, "Reset", "", 0xe1);
         return;
     }
-    m_arena.sub_0c7c200(mem, (U32)m_bufferSize);
     if (field_38)
         field_38->vf_10();
 }
@@ -258,10 +258,10 @@ U32 AllocatorHeap::vf_90()
 // 32-bit arithmetic.
 U32 AllocatorHeap::vf_98()
 {
+    // Each part is a 64-bit difference truncated to 32 bits [V 0xc7f01e, 0xc7f022].
     const U32 size = (U32)m_arena.field_18_size;
-    const U32 base = (U32)(uintptr_t)m_arena.field_10;
-    const U32 usedBottom = (U32)(uintptr_t)m_arena.m_pTop - base;
-    const U32 usedTop = base + size - (U32)(uintptr_t)m_arena.field_08;
+    const U32 usedBottom = (U32)((uintptr_t)m_arena.m_pTop - (uintptr_t)m_arena.field_10);
+    const U32 usedTop = (U32)((uintptr_t)m_arena.field_10 + m_arena.field_18_size - (uintptr_t)m_arena.field_08);
     return size - usedBottom - usedTop;
 }
 

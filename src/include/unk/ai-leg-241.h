@@ -65,7 +65,7 @@ namespace Leg241 {
 struct Blender {
     U8* table;
     Unk_ProcessHandle owner;
-    Blender(U8* vt,Process* p):table(vt+16),owner{p?p->m_pHandle:nullptr,p?p->field_8c:0,0}{}
+    Blender(U8* vt,Process* p):table(vt+16),owner{p?p->m_pHandle:nullptr,p?p->field_8c:0}{}
 };
 template<class T> inline T blend(void* blender,const Layer* layer,T init){
     if(!layer)return init;

@@ -20,8 +20,9 @@ Unk_EntityDbValue* sub_079ea80(const Unk_EntityDbTable* pTable, StringId32 key)
     I32 n = pTable->m_count;
     while (n > 0) {
         I32 half = n / 2;
-        if (recs[lo + half].m_key < key) {
-            lo += half + 1;
+        I32 mid = half + lo;
+        if (recs[mid].m_key < key) {
+            lo = mid + 1;
             n = n - 1 - half;
         } else {
             n = half;
@@ -38,18 +39,20 @@ Unk_EntityDbValue* sub_079ea80(const Unk_EntityDbTable* pTable, StringId32 key)
 // Lower bound: first record whose key is not below `key` (may be the end).
 Unk_EntityDbRecord* sub_079eae0(const Unk_EntityDbTable* pTable, StringId32 key)
 {
+    Unk_EntityDbRecord* recs = pTable->m_pRecords;
     I32 lo = 0;
     I32 n = pTable->m_count;
     while (n > 0) {
         I32 half = n / 2;
-        if (pTable->m_pRecords[lo + half].m_key < key) {
-            lo += half + 1;
+        I32 mid = half + lo;
+        if (recs[mid].m_key < key) {
+            lo = mid + 1;
             n = n - 1 - half;
         } else {
             n = half;
         }
     }
-    return &pTable->m_pRecords[lo];
+    return &recs[lo];
 }
 
 // @func 0x0079eb30
@@ -79,32 +82,26 @@ bool sub_079eb50(const Unk_EntityDbValue* v, const bool* pDef)
 
 // @func 0x0079eb70
 // String id: type 0xd is stored directly; a string (type 5) is hashed with
-// StringToStringId(str, true), an empty or NULL string gives 0; else *pDef.
+// StringToStringId(str, true) (which gives 0 for an empty or NULL string); else *pDef.
 // Byte-identical to 0x79eba0 (this copy has no callers).
 StringId32 sub_079eb70(const Unk_EntityDbValue* v, const StringId32* pDef)
 {
+    if (v->m_type == 5)
+        return StringToStringId(*(const char* const*)v->m_pData, true);
     if (v->m_type == 0xd)
         return *(const StringId32*)v->m_pData;
-    if (v->m_type != 5)
-        return *pDef;
-    const char* str = *(const char* const*)v->m_pData;
-    if (str == NULL || *str == '\0')
-        return 0;
-    return StringToStringId(str, true);
+    return *pDef;
 }
 
 // @func 0x0079eba0
 // Same as 0x79eb70 (75 callers).
 StringId32 sub_079eba0(const Unk_EntityDbValue* v, const StringId32* pDef)
 {
+    if (v->m_type == 5)
+        return StringToStringId(*(const char* const*)v->m_pData, true);
     if (v->m_type == 0xd)
         return *(const StringId32*)v->m_pData;
-    if (v->m_type != 5)
-        return *pDef;
-    const char* str = *(const char* const*)v->m_pData;
-    if (str == NULL || *str == '\0')
-        return 0;
-    return StringToStringId(str, true);
+    return *pDef;
 }
 
 // @func 0x0079ebd0
@@ -121,10 +118,10 @@ const char* sub_079ebd0(const Unk_EntityDbValue* v, const char* const* pDef)
 // else *pDef.
 float sub_079ebe0(const Unk_EntityDbValue* v, const float* pDef)
 {
-    if (v->m_type == 1)
-        return (float)*(const I32*)v->m_pData;
     if (v->m_type == 4)
         return *(const float*)v->m_pData;
+    if (v->m_type == 1)
+        return (float)*(const I32*)v->m_pData;
     return *pDef;
 }
 

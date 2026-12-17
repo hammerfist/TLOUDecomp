@@ -628,12 +628,7 @@ I32 Turret::vf_60(Unk_ProcessSpawnInfo* info)
     field_a00=spawn->sub_0a6ecf0();
     if (!field_a00) return 0xcf60003;
     Unk_SpawnInfo_14ed1f0 copy=*spawn;
-    Unk_WeaponSpawnData data={};
-    at<Unk_Vec4>(&data,0x10)=at<Unk_Vec4>(&data,0x30)=axis(3);
-    data.m_65=g_115ae20;
-    data.m_7c=-1;
-    data.m_a2=0xff;
-    data.m_a4[0]=data.m_a4[1]=~0u;
+    Unk_WeaponSpawnData data;
     auto sid=[&](U32 key,U32 fallback=0){return slot<U32>(info,0x20,key,&fallback);};
     auto val=[&](U32 key,float def){return slot<float>(info,0x18,key,&def);};
     auto flag=[&](U32 key,U32 bit) {

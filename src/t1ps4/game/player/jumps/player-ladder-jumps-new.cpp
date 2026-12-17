@@ -118,10 +118,20 @@ static inline Unk_AnimOverlays* overlays(NdGameObject* player)
     return at<Unk_AnimOverlays*>(sub_07dcc00(player), 0x48);
 }
 
+// Owner flags word at +0x1400: bits 5 and 6 are the two jump requests cleared here.  Bitfield
+// stores, so the owner pointer is read again for the second one, as in the original [V 0x59658f].
+struct Unk_JumpOwnerFlags1400
+{
+    uint16_t m_bits0 : 5;
+    uint16_t m_jump5 : 1;
+    uint16_t m_jump6 : 1;
+    uint16_t m_bits7 : 9;
+};
+
 static inline void clearJump(Unk_JumpController* ctrl)
 {
-    at<uint16_t>(ctrl->m_pOwner, 0x1400) &= ~0x20;
-    at<uint16_t>(ctrl->m_pOwner, 0x1400) &= ~0x40;
+    at<Unk_JumpOwnerFlags1400>(ctrl->m_pOwner, 0x1400).m_jump5 = 0;
+    at<Unk_JumpOwnerFlags1400>(ctrl->m_pOwner, 0x1400).m_jump6 = 0;
 }
 
 static inline void prepareProbes(Unk_14c21e0* self, Unk_JumpController* ctrl, const Unk_Vec4& pos,

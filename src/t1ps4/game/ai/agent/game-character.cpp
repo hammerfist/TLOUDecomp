@@ -54,7 +54,8 @@ void sub_0092d10(Character* p) {
     auto flags=(Unk_1a9020*)((U8*)p+0xad8);
     sub_01a9020(flags);
     at<U64>(p,0xae0)=0;
-    at<U32>(p,0xae8)=at<U32>(p,0xaf0)=0;
+    at<U32>(p,0xae8)=0;
+    at<U32>(p,0xaf0)=0;
     speech(p)=nullptr;
     sub_01a9030(flags);
 }
@@ -145,7 +146,8 @@ void sub_0093180(Character* p,ProcessSnapshot* snap) {
     for (int i=0;i<2;++i) {
         auto obj=slot<void*>(p,0x718+8*i);
         bool has=obj && sub_06c13d0(obj);
-        bits=(bits&~(1<<i))|(int(has)<<i);
+        // Q14: new bit on the left of the |, as the image orders the or operands.
+        bits=(int(has)<<i)|(bits&~(1<<i));
     }
 }
 
@@ -184,9 +186,14 @@ Unk_ProcessFrames sub_0093340(Character* p) {
 // @func 0x00093380
 void sub_0093380(Character* p) {
     slot<void>(gestures(p),0x50);
-    bool active=slot<bool>(p,0x750);
-    if (active && !at<U8>(p,0xaf4)) at<I32>(p,0xaf0)=frame(p);
-    at<U8>(p,0xaf4)=active;
+    if (slot<bool>(p,0x750)) {
+        if (!at<U8>(p,0xaf4)) {
+            at<U8>(p,0xaf4)=1;
+            at<I32>(p,0xaf0)=frame(p);
+        }
+    } else {
+        at<U8>(p,0xaf4)=0;
+    }
 }
 
 // @func 0x000933e0
@@ -230,12 +237,18 @@ bool sub_00935d0(Character*) { return false; }
 // @func 0x000935e0
 bool sub_00935e0(Character* p) {
     auto c=entry(actions(p),0x30);
-    return c && slot<bool>(c,0x118) && slot<bool>(c,0x120);
+    // Q14: nested if; the && chain compiles to a branch-free tail.
+    if (c && slot<bool>(c,0x118)) {
+        if (slot<bool>(c,0x120)) return true;
+    }
+    return false;
 }
 
 // @func 0x00093630
 bool sub_0093630(Character* p) {
-    Unk_NavMask mask={{0,0x21}};
+    Unk_NavMask mask{};   // built with set() at run time in the image (vmovq/vpslldq)
+    mask.set(0);
+    mask.set(5);
     return !sub_0874b10(actions(p),&mask);
 }
 
@@ -397,8 +410,9 @@ bool sub_0094030(Character* p) { return at<U8>(p,0xad9)&2; }
 bool sub_0094040(Character* p) { return at<U8>(p,0xad9)&1; }
 
 // @func 0x00094050
-void* sub_0094050(Character* p) {
-    return speech(p) ? speech(p) : (void*)p->NdGameObject::vf_370();
+// The image tail-calls vf_370, so the result is the same U64 type.
+U64 sub_0094050(Character* p) {
+    return speech(p) ? (U64)speech(p) : p->NdGameObject::vf_370();
 }
 
 // @func 0x00094070
@@ -674,7 +688,7 @@ void* sub_0095130(Character* p) { return (U8*)p+0x6f8; }
 void* sub_0095140(Character* p) { return at<void*>(p,0x6e0); }
 
 // @func 0x00095150
-U32 Character::vf_6d0() { return !slot<bool>(this,0x6c0); }
+bool Character::vf_6d0() { return !slot<bool>(this,0x6c0); }
 
 // @func 0x00095170
 U64 Character::vf_780() { return 0; }

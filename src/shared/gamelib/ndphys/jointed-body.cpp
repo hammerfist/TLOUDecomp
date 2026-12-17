@@ -1479,7 +1479,7 @@ static inline void ReloadRagdoll(void* body, void* root)
 }
 
 // @func 0x008db830
-bool sub_08db830(Process* process, void* data)
+static bool sub_08db830(Process* process, void* data)
 {
     Unk_915Reload* reload = static_cast<Unk_915Reload*>(data);
     Unk_955Owner* composite = CompositeWithRagdoll(process);
@@ -1492,7 +1492,7 @@ bool sub_08db830(Process* process, void* data)
 }
 
 // @func 0x008db920
-bool sub_08db920(Process* process, void* data)
+static bool sub_08db920(Process* process, void* data)
 {
     Unk_915Reload* reload = static_cast<Unk_915Reload*>(data);
     char path[256];
@@ -1509,7 +1509,7 @@ bool sub_08db920(Process* process, void* data)
 }
 
 // @func 0x008db300
-void ReloadJointedBody(int32_t argc, char** argv)
+static void ReloadJointedBody(int32_t argc, char** argv)
 {
     if (argc < 2 || !sub_08e4250())
         return;

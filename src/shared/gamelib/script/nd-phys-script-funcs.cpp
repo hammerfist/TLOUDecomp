@@ -289,20 +289,18 @@ RigidBody* sub_0969ff0(ScriptArgIterator* it, Process* obj, StringId32 joint, co
                 return NULL;
             }
             b = Unk_BodyAt(c, (U32)i);
-            if (b)
-                return b;
         } else {
             U32 n = c->m_numBodies;
             if (n == 1) {
                 b = (RigidBody*)c->m_pBodies;
-                if (b)
-                    return b;
             } else if (n >= 2) {
                 it->sub_08118f0("%s: Actor %s has more than 1 rigid body. You need to specify the joint\n",
                                 nativeName, "");
                 return NULL;
             }
         }
+        if (b)   // one test for both paths [V 0x96a06d]
+            return b;
     }
     it->sub_08118f0("%s: Object %s has no collision\n", nativeName, "");
     return NULL;
@@ -323,7 +321,7 @@ Unk_ScriptValue sub_096a0e0(int argc, Unk_ScriptValue* argv, const void* self)
             sub_090b4b0(b, &l);
         } else {
             it.sub_08118f0("set-body-locator has no effect if body is not physics driven (object %s, joint %s)\n",
-                           obj->vf_30(), joint ? "" : "<none>");
+                           obj->vf_30(), !joint ? "<none>" : "");   // Q14: negated form gives the image's cmove [V 0x96a1c7]
         }
     }
     return Unk_SV(0);

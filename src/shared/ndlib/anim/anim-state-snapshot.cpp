@@ -64,7 +64,7 @@ void Unk_AnimStateSnapshot::GenerateAnimCommands(Unk_AnimCmdList* pList, uint32_
 Unk_AnimSnapshotNode* Unk_AnimStateSnapshot::GetNodeByIndex(uint32_t idx)
 {
     if (idx != (uint32_t)-1)
-        return (Unk_AnimSnapshotNode*)m_pHeap->GetNodeByIndex(idx);
+        return m_pHeap->GetNodeByIndex(idx);
     return &g_1725780;
 }
 
@@ -142,7 +142,7 @@ void Unk_AnimStateSnapshot::DebugPrint(uint32_t channel, void* p08, Unk_AnimStat
 const Unk_AnimSnapshotNode* Unk_AnimStateSnapshot::GetNodeByIndex(uint32_t idx) const
 {
     if (idx != (uint32_t)-1)
-        return (const Unk_AnimSnapshotNode*)m_pHeap->GetNodeByIndex(idx);
+        return m_pHeap->GetNodeByIndex(idx);
     return &g_1725780;
 }
 

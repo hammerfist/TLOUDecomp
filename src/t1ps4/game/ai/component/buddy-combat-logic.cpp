@@ -255,7 +255,7 @@ bool sub_01b8870(void* logic,Character* p)
 
 bool sub_01b6e30(void*,Process*);
 static Unk_ProcessHandle buddyHandle(Process* p) {
-    return p?Unk_ProcessHandle{p->m_pHandle,p->field_8c,0}:Unk_ProcessHandle{};
+    return p?Unk_ProcessHandle{p->m_pHandle,p->field_8c}:Unk_ProcessHandle{};
 }
 static auto knowledge(void* p) -> void* { return at<void*>(p,0xf40); }
 static auto threats(void* p) -> AiThreatGroup* { return sub_021de90(knowledge(p)); }

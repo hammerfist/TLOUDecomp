@@ -343,9 +343,9 @@ bool sub_0933300(Unk_PhysFx* fx, const __m128* position, const __m128* normal,
                                                 _mm_setr_ps(0,1,0,0), true);
                 Locator loc(*position, rotation.m);
                 ::new (payload) BoundFrame(loc, Unk_Binding(owner));
-                Unk_ProcessHandle receiver = {target->m_pHandle, target->field_8c, 0};
+                Unk_ProcessHandle receiver = {target->m_pHandle, target->field_8c};
                 Unk_BoxedValue ret, from, amount, data, end = {};
-                sub_0becb20((BoxedValue*)&from, {source->m_pHandle, source->field_8c, 0});
+                sub_0becb20((BoxedValue*)&from, {source->m_pHandle, source->field_8c});
                 amount.m_type = 6;
                 __builtin_memcpy(&amount.m_value, &strength, 4);
                 data.m_type = 13;

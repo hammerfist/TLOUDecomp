@@ -79,7 +79,7 @@ void           sub_0a2f2a0(Unk_DMenu* m, U32 saved);                            
 // ---------------------------------------------------------------------------
 // Other callees (owners in brackets; provisional).
 // ---------------------------------------------------------------------------
-uint32_t sub_0be8910(uint32_t v);                  // TU 1381 identity (menu data -> string id)
+uint32_t sub_0be8910(uint64_t v);                  // TU 1381 (menu data -> string id); declared in unk/level.h, which this file cannot include yet (private DMenu overlay)
 uint32_t sub_0be8930(uint32_t v);                  // TU 1381 identity (string id -> menu data)
 uint32_t StringToStringId(const char* str, bool flag);   // 0xbe85e0
 struct Unk_NamedId { const char* m_name; StringId32 m_id; };
@@ -365,7 +365,7 @@ bool sub_076a340(U32 igcId)
 // Toggle item of one process in "Select State Script" (data = process user id).
 bool sub_076a380(Unk_DMenuItem* pItem, I32 msg)
 {
-    U32 id = sub_0be8910((uint32_t)pItem->m_data);
+    U32 id = sub_0be8910(pItem->m_data);
     if (msg == 4)
         sub_0777b20(&g_1642b90, id);
     return sub_0777ab0(&g_1642b90, id);
@@ -385,7 +385,7 @@ bool sub_076a3c0(Unk_DMenuItem* pItem, I32 msg)
             Unk_DMenuItem* it = sub_0a2d410(pMenu, i);
             if (it == NULL || it->m_data == 0)
                 continue;
-            if (!sub_0777ab0(&g_1642b90, sub_0be8910((uint32_t)it->m_data)))
+            if (!sub_0777ab0(&g_1642b90, sub_0be8910(it->m_data)))
                 all = false;
         }
     }
@@ -397,7 +397,7 @@ bool sub_076a3c0(Unk_DMenuItem* pItem, I32 msg)
                 Unk_DMenuItem* it = sub_0a2d410(pMenu, i);
                 if (it == NULL || it->m_data == 0)
                     continue;
-                sub_0777ac0(&g_1642b90, sub_0be8910((uint32_t)it->m_data), true);
+                sub_0777ac0(&g_1642b90, sub_0be8910(it->m_data), true);
             }
         }
         all = result;
@@ -1132,13 +1132,16 @@ bool sub_076d390(Process* pProcess, void* pData)
         return true;
     sub_07e3d70(pObj);
     const char* name = "";
-    for (U32 i = 0; i < pList->m_count; ++i)
+    U32 count = pList->m_count;   // Q14: count read once and the append written last, as the image lays it out
+    for (U32 i = 0; i < count; ++i)
         if (strcmp(pList->m_names[i], name) == 0)
             return true;
-    if (pList->m_count >= 0x400)
-        return false;
-    pList->m_names[pList->m_count++] = name;
-    return true;
+    if (count < 0x400) {
+        pList->m_names[count] = name;
+        pList->m_count = count + 1;
+        return true;
+    }
+    return false;
 }
 
 // INFERRED inlines of the IGC selection (bodies inlined in 0x76d420).
@@ -1180,10 +1183,10 @@ static inline void Unk_DeselectIgc(U32 id)
 // Toggle item of one IGC name (data = name id).
 bool sub_076d420(Unk_DMenuItem* pItem, I32 msg)
 {
-    bool selected = sub_076a340(sub_0be8910((uint32_t)pItem->m_data));
+    bool selected = sub_076a340(sub_0be8910(pItem->m_data));
     if (msg == 4) {
         selected = !selected;
-        U32 id = sub_0be8910((uint32_t)pItem->m_data);
+        U32 id = sub_0be8910(pItem->m_data);
         if (selected)
             Unk_SelectIgc(id);
         else

@@ -86,7 +86,7 @@ U32 sub_04ee440(void* ctx, U32 id)
 // @func 0x0004ee460
 float sub_04ee460(PlayerProbe::State* s)
 {
-    auto* actor = static_cast<Character*>(Unk_ProcessFromHandle(s->owner.m_pRec,s->owner.m_id));
+    auto* actor = static_cast<Character*>(Unk_ProcessFromHandle(s->owner));
     const void* info = sub_04a0dd0(actor,0);
     return info ? at<float>(info,0) : 0.f;
 }
@@ -282,7 +282,7 @@ void sub_04efde0(PlayerProbe::State* s, U32 id, bool reset, U8 a, U8 b)
 // @func 0x0004f0030
 void sub_04f0030(PlayerProbe::State* s)
 {
-    Unk_ProcessFromHandle(s->owner.m_pRec,s->owner.m_id);
+    Unk_ProcessFromHandle(s->owner);
     U32 mode = at<U32>(g_15f8988,0x58);
     s->mode = mode==~0u ? 255 : mode;
     s->entries.m_size = 0;

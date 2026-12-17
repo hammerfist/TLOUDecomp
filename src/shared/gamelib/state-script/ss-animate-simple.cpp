@@ -855,17 +855,18 @@ void Unk_SsAnimateSimple::sub_0772cc0(float speed, void* pAnimControl)
 }
 
 // @func 0x00772d10
-U32 Unk_SsAnimateSimple::sub_0772d10(void* pAnimControl)
+// Phase of the layer's current instance (tail call to sub_09e0140), 0.0f without one.
+float Unk_SsAnimateSimple::sub_0772d10(void* pAnimControl)
 {
     if (pAnimControl) {
         void* pLayer = sub_09fab70(pAnimControl, m_layer);
         if (pLayer) {
             char* pInst = (char*)sub_09b5ee0(pLayer);
             if (pInst && *(void**)(pInst + 0x60) != NULL)
-                return *(U32*)(pInst + 0x7c);
+                return sub_09e0140(pInst);
         }
     }
-    return 0;
+    return 0.0f;
 }
 
 // @func 0x00772d50

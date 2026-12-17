@@ -1676,7 +1676,7 @@ void sub_00220d0(uint8_t unused)
 bool sub_0022310(Process *process, void *pData)
 {
     if (*(const uint32_t *)((const uint8_t *)process + 0x30) == 0x06981cdd) {
-        const uint32_t characterType = sub_0be8910((uint32_t)(uintptr_t)pData);
+        const uint32_t characterType = sub_0be8910((uintptr_t)pData);
         sub_001f170((uint8_t *)process + 0x3a0, characterType);
     }
     return true;
@@ -2035,7 +2035,7 @@ void sub_002e230(void* ctx,U32 id,U32 type,U64 value) {
 // @func 0x0002e3f0
 void sub_002e3f0(void* ctx,U32 id,U32 type,U64 value) {
     if (type==0xe3825e8d && value && (at16<U8>((void*)value,13)&1))
-        sub_001ffa0(id,sub_0be8910((U32)(U64)ctx),3);
+        sub_001ffa0(id,sub_0be8910((U64)ctx),3);
 }
 
 // @func 0x00021b30
@@ -3829,7 +3829,7 @@ static bool unknownToNpcs16(Process* owner) {
         auto* knowledge=at16<void*>(p,0xf40);
         Unk_AiFrame limit;
         limit.m_value=0;
-        if (knowledge && sub_021ef00(knowledge,{owner->m_pHandle,owner->field_8c,0},limit)) return false;
+        if (knowledge && sub_021ef00(knowledge,{owner->m_pHandle,owner->field_8c},limit)) return false;
     }
     return !g_1645f10.sub_07ce520(at16<U8>(owner,0x178),sub_0062b50(0)) || !g_001566d4c[17];
 }

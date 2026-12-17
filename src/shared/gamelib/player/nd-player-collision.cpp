@@ -696,7 +696,7 @@ struct MovementLock {
 };
 static Unk_ProcessHandle Handle(void* rec, uint32_t id)
 {
-    return {static_cast<Unk_ProcessHandleRec*>(rec),id,0};
+    return {static_cast<Unk_ProcessHandleRec*>(rec),id};
 }
 static void QuerySurface(Collision* c,Unk_ProcessHandle h,bool checkAccess)
 {

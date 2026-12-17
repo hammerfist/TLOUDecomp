@@ -69,7 +69,7 @@ void sub_003c7e0(Unk_NetAttack*) {}
 void sub_003c7f0(Unk_NetAttack* a) { operator delete(a); }
 static Handle36 handle36(Process* p)
 {
-    return {p?p->m_pHandle:nullptr,p?p->field_8c:0,0};
+    return {p?p->m_pHandle:nullptr,p?p->field_8c:0};
 }
 static Process* resolve36(Handle36 h)
 {
@@ -106,7 +106,7 @@ static void notify36(Tracker36* victim,Tracker36* source)
 }
 static void trackers36(Unk_NetAttack* a,Handle36 target,const float* settings)
 {
-    Handle36 source{a->m_attackerRec,a->m_attackerId,0};
+    Handle36 source{a->m_attackerRec,a->m_attackerId};
     auto victim=snapshot36(target,true);
     auto attacker=snapshot36(source,false);
     bool tracked=tracked36(target);
@@ -145,14 +145,14 @@ static void trackers36(Unk_NetAttack* a,Handle36 target,const float* settings)
 }
 static Handle36 sender36(Unk_NetAttack* a)
 {
-    Handle36 h{a->m_attackerRec,a->m_attackerId,0};
+    Handle36 h{a->m_attackerRec,a->m_attackerId};
     return resolve36(h)?h:handle36(GetContextProcess());
 }
 
 // @func 0x0003c800
 void sub_003c800(Unk_NetAttack* a,Unk_ProcessHandleRec* rec,U32 id)
 {
-    auto target=Unk_ProcessHandle{rec,id,0};
+    auto target=Unk_ProcessHandle{rec,id};
     if (Unk_NetIsNetGame()) {
         auto p=resolve36(target);
         if (p && sub_0bebb00((Unk_TypeRecord*)p->field_38,0x32f2d823))

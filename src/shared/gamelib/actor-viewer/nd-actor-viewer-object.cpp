@@ -93,7 +93,7 @@ void* sub_06ed5a0(void*,void* mem)
 // @func 0x006eef20 sym=_ZN19NdActorViewerObjectD0Ev
 NdActorViewerObject::~NdActorViewerObject()
 {
-    for(auto& h:props)if(auto* p=Unk_ProcessFromHandle(h.m_pRec,h.m_id))sub_0a7f5b0(p);
+    for(auto& h:props)if(auto* p=Unk_ProcessFromHandle(h))sub_0a7f5b0(p);
     auto* menu=(Unk_DMenu*)sub_0a28da0(g_172e1a0,"Actor Viewer");
     if(vf_260()&&menu){
         char text[128];

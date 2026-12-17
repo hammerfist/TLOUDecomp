@@ -114,7 +114,9 @@ void sub_041bd20(void* data)
 {
     auto* p = (Unk_MeleePacket*)data;
     p->init(vt_14b3060,0x52,true);
-    p->at<U32>(0x14) = p->at<U32>(0x18) = p->at<U32>(0x1c) = 0;
+    p->at<U32>(0x14) = 0;
+    p->at<U32>(0x18) = 0;
+    p->at<U32>(0x1c) = 0;
 }
 
 // @func 0x0041bd60
@@ -240,7 +242,11 @@ void sub_041c2f0(Unk_NetPlayerTracker* t, const I32* frame)
         Unk_MeleeTrace(2);
     auto* p = Unk_NewMeleePacket(0x20);
     sub_041c1c0(p);
-    sub_041c2e0(p,t->vf_00(),frame);
+    // Q14: *frame is read before the id is stored (0x41c3a3), so this is not sub_041c2e0 inlined.
+    U32 id = t->vf_00();
+    I32 value = *frame;
+    p->at<U32>(0x14) = id;
+    p->at<I32>(0x18) = value;
     *(I32*)((U8*)t+0x6c0) = *frame;
     sub_03f6e70(g_15d5d40,p);
     Unk_ReleaseMeleePacket(p);
@@ -371,9 +377,15 @@ void sub_041ba30(Unk_MeleePacket* p, Unk_NetEventConnection*)
 // @func 0x0041bb90
 void sub_041bb90(Unk_MeleePacket* p, Process* actor, const void* pair)
 {
+    // Q14: one constant store of +0x14 per branch, as in the image (0x41bbca, 0x41bbe2).
     bool player = Unk_IsNetPlayerBase(actor);
-    p->at<bool>(0x14) = player;
-    auto* t = player ? sub_03f4800(g_15d5d40,actor) : nullptr;
+    decltype(sub_03f4800(g_15d5d40,actor)) t = nullptr;
+    if (player) {
+        p->at<bool>(0x14) = true;
+        t = sub_03f4800(g_15d5d40,actor);
+    } else {
+        p->at<bool>(0x14) = false;
+    }
     if (!player || t) {
         p->at<U32>(0x18) = player ? t->vf_00() : *(U32*)((U8*)actor+0xa8);
         if (g_151f734[0x22])
@@ -418,7 +430,8 @@ void sub_04199c0(void* data)
 {
     auto* p = (Unk_MeleePacket*)data;
     p->init(vt_14b2ea8,0x4f,true);
-    p->at<U32>(0x14) = p->at<U32>(0x28) = 0;
+    p->at<U32>(0x14) = 0;
+    p->at<U32>(0x28) = 0;
     sub_05e2ff0(&p->at<U32>(0x34));
 }
 
@@ -589,7 +602,8 @@ void sub_041ab70(void* data)
     new ((U8*)p+0x80) BoundFrame;
     p->at<U32>(0x104) = 0;
     sub_05e2ff0(&p->at<U32>(0x10c));
-    p->at<bool>(0xed) = p->at<bool>(0xf4) = false;
+    p->at<bool>(0xed) = false;
+    p->at<bool>(0xf4) = false;
     p->at<U32>(0xe4) = 0;
 }
 

@@ -18,13 +18,20 @@ template<class... A> void invoke(void* p, size_t offset, A... args)
 U32 now511() { return field<U32>(sub_0a74fc0(), 0x10); }
 void message511(Process* p, U32 msg)
 {
-    Unk_BoxedValue result, args[4];
-    for (auto& a : args) {
-        a.m_type = 0;
-        a.m_value = 0;
-    }
-    sub_0a71ca0(&result, NULL, 0, msg, p->m_pHandle, p->field_8c,
-                &args[3], &args[2], &args[1], &args[0]);
+    // The target's handle is read before the arguments are cleared [V 0x4e9a3e].  Q14: locals.
+    auto* pHandle = p->m_pHandle;
+    U32 id = p->field_8c;
+    // Four separate empty arguments (8-byte aligned, not one 16-aligned array) [V 0x4e9a49].
+    Unk_BoxedValue a0, a1, a2, a3, result;
+    a0.m_type = 0;
+    a0.m_value = 0;
+    a1.m_type = 0;
+    a1.m_value = 0;
+    a2.m_type = 0;
+    a2.m_value = 0;
+    a3.m_type = 0;
+    a3.m_value = 0;
+    sub_0a71ca0(&result, NULL, 0, msg, pHandle, id, &a0, &a1, &a2, &a3);
 }
 __m128 forward511(__m128 v)
 {
@@ -59,8 +66,8 @@ static_assert(sizeof(Unk_DebugFly) == 0x20, "state size");
 Unk_ProcessStateObj* sub_04e96b0(const Unk_StateRecord* record, void*)
 {
     auto* state = new Unk_DebugFly;
-    state->m_pRecord = record;
     state->start = 0;
+    state->m_pRecord = record;
     return state;
 }
 
@@ -83,7 +90,7 @@ void Unk_DebugFly::Enter()
 {
     auto* p = (Character*)m_pOwner;
     invoke(field<void*>(p, 0x1190), 0x48);
-    U64 empty = 0;
+    U32 empty = 0;   // a 32-bit zero [V 0x4e9784]
     invoke(field<void*>(p, 0x1170), 0xc8, &empty);
     SetVelocity(&field<Unk_NdPlayerCollision>(p, 0x1e30), _mm_setzero_ps());
     start = now511();

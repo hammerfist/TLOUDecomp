@@ -60,24 +60,15 @@ void sub_0873a10(void* obj)
 // @func 0x000873a20
 Unk_Vec4 sub_0873a20(uint32_t index, float alpha)
 {
-    // Debug palette. Only the first call writes alpha (guard at 0x167b110).
-    static const float opacity = alpha;
-    if (index%17 < 5) {
-        switch (index%17) {
-        case 0: return _mm_setr_ps(.8f,.6f,.8f,opacity);
-        case 1: return _mm_setr_ps(0,1,.3f,opacity);
-        case 2: return _mm_setr_ps(1,.5f,0,opacity);
-        case 3: return _mm_setr_ps(1,.3f,.3f,opacity);
-        default: return _mm_setr_ps(.6f,.6f,1,opacity);
-        }
-    }
-    unsigned variant = index%17-5;
-    float high = variant>=8 ? .7f : 1.f;
-    float low = variant>=4 && variant<8 ? .6f : 0.f;
-    switch (variant%4) {
-    case 0: return _mm_setr_ps(low,high,low,opacity);
-    case 1: return _mm_setr_ps(low,high,high,opacity);
-    case 2: return _mm_setr_ps(high,low,high,opacity);
-    default: return _mm_setr_ps(high,high,low,opacity);
-    }
+    // Debug palette: a function-local table of 17 colours (0x167b000, guard 0x167b110),
+    // built on the first call with that call's alpha in every w; later alphas are ignored.
+    static const float palette[17][4] = {
+        { .8f, .6f, .8f, alpha }, { 0.f, 1.f, .3f, alpha }, { 1.f, .5f, 0.f, alpha },
+        { 1.f, .3f, .3f, alpha }, { .6f, .6f, 1.f, alpha }, { 0.f, 1.f, 0.f, alpha },
+        { 0.f, 1.f, 1.f, alpha }, { 1.f, 0.f, 1.f, alpha }, { 1.f, 1.f, 0.f, alpha },
+        { .6f, 1.f, .6f, alpha }, { .6f, 1.f, 1.f, alpha }, { 1.f, .6f, 1.f, alpha },
+        { 1.f, 1.f, .6f, alpha }, { 0.f, .7f, 0.f, alpha }, { 0.f, .7f, .7f, alpha },
+        { .7f, 0.f, .7f, alpha }, { .7f, .7f, 0.f, alpha },
+    };
+    return Unk_Vec4(_mm_loadu_ps(palette[index % 17]));
 }

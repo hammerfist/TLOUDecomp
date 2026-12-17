@@ -259,7 +259,7 @@ void Unk_14bb070::vf_30()
 // when the handle is dead, then mounts the player with mode 0 at the player's locator.
 bool Unk_14bb070::vf_38()
 {
-    Process* pHorse = Unk_ProcessFromHandle(m_hHorse.m_pRec, m_hHorse.m_id);
+    Process* pHorse = Unk_ProcessFromHandle(m_hHorse);
     if (pHorse == NULL) {
         Unk_SpawnInfo_14ed1f0 info(0x728ba795);
         info.field_58 = NULL;
@@ -283,7 +283,7 @@ bool Unk_14bb070::vf_38()
 // the horse's X axis, else 1.
 bool Unk_14bb070::vf_40()
 {
-    Process* pHorse = Unk_ProcessFromHandle(m_hHorse.m_pRec, m_hHorse.m_id);
+    Process* pHorse = Unk_ProcessFromHandle(m_hHorse);
     if (pHorse == NULL)
         return false;
     NdLocatableObject* pHorseObj = static_cast<NdLocatableObject*>(pHorse);
@@ -315,7 +315,7 @@ bool Unk_14bb070::vf_48(Process* pHorse, I32 mode)
 {
     const I32 m = mode != 2 ? mode : 0;
     if (pHorse == NULL) {
-        pHorse = Unk_ProcessFromHandle(m_hHorse.m_pRec, m_hHorse.m_id);
+        pHorse = Unk_ProcessFromHandle(m_hHorse);
         if (pHorse == NULL)
             return false;
     }
@@ -344,7 +344,7 @@ bool Unk_14bb070::vf_50(Process* pHorse, I32 mode)
 // a fixed offset in the joint's frame, relative to the horse's saddle joint.
 void Unk_14bb070::vf_60()
 {
-    Process* pHorse = Unk_ProcessFromHandle(m_hHorse.m_pRec, m_hHorse.m_id);
+    Process* pHorse = Unk_ProcessFromHandle(m_hHorse);
     if (pHorse == NULL)
         return;
     Unk_AnimData* pData = UNK_AT(Unk_AnimData*, sub_07dcc00(m_pOwner), 0x18);
@@ -410,7 +410,7 @@ bool Unk_14bb070::vf_80()
 // @func 0x004caf80
 Process* Unk_14bb070::vf_88()
 {
-    return Unk_ProcessFromHandle(m_hHorse.m_pRec, m_hHorse.m_id);
+    return Unk_ProcessFromHandle(m_hHorse);
 }
 
 // @func 0x004cb010
@@ -419,7 +419,7 @@ bool Unk_14bb070::vf_90()
 {
     if (m_160)
         return false;
-    if (Unk_ProcessFromHandle(m_hHorse.m_pRec, m_hHorse.m_id) == NULL)
+    if (Unk_ProcessFromHandle(m_hHorse) == NULL)
         return false;
     if (m_138 == 2)
         return true;
@@ -468,7 +468,7 @@ I32 Unk_14bb070::vf_b0()
 // blended from m_180 / m_190 by the base layer's blend while m_1a0 is set (cleared below 0.01).
 void Unk_14bb070::vf_b8(bool keepRot)
 {
-    Process* pHorse = Unk_ProcessFromHandle(m_hHorse.m_pRec, m_hHorse.m_id);
+    Process* pHorse = Unk_ProcessFromHandle(m_hHorse);
     if (pHorse == NULL)
         return;
     Locator loc = sub_0667200(pHorse, m_144);
@@ -536,7 +536,7 @@ void Unk_14bb070::vf_e8(Process* pHorse)
 // later, or (without such a state) in phase 5.
 U32 Unk_14bb070::vf_f0()
 {
-    Process* pHorse = Unk_ProcessFromHandle(m_hHorse.m_pRec, m_hHorse.m_id);
+    Process* pHorse = Unk_ProcessFromHandle(m_hHorse);
     if (pHorse == NULL)
         return 0;
     const Unk_AnimStateInstance* pInst = Unk_CurrentInstance(m_pOwner);
@@ -566,7 +566,7 @@ Unk_Vec4 Unk_14bb070::vf_f8()
 // The process of a handle (access-checked), NULL when dead.
 Process* sub_04cb560(const Unk_ProcessHandle* pHandle)
 {
-    return Unk_ProcessFromHandle(pHandle->m_pRec, pHandle->m_id);
+    return Unk_ProcessFromHandle(*pHandle);
 }
 
 // @func 0x004cbd90 sym=_ZN19Unk_PlayerRideHorseD1Ev
@@ -694,7 +694,7 @@ namespace {
 NdGameObject* resolveHorse(Unk_14bb070* c)
 {
     auto& h = c->m_hHorse;
-    return static_cast<NdGameObject*>(Unk_ProcessFromHandle(h.m_pRec,h.m_id));
+    return static_cast<NdGameObject*>(Unk_ProcessFromHandle(h));
 }
 
 void rideEvent(U32 event)
@@ -724,7 +724,7 @@ void disableRideCommands(const U32* ids, I32 count)
 
 bool suppressDuck()
 {
-    auto* p = Unk_ProcessFromHandle(g_1579d40.m_pRec,g_1579d40.m_id);
+    auto* p = Unk_ProcessFromHandle(g_1579d40);
     if (!p) return false;
     auto* block = UNK_AT(void*,p,0x610);
     if (!block) return false;

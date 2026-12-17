@@ -1740,7 +1740,7 @@ void sub_08caf90(Unk_ParticleMgr* m)
         }
         const Unk_Vec4 to(_mm_add_ps(_mm_mul_ps(dir, time4), ct->m_pos));
         sub_0935fd0(pJob, (int32_t)i, (const Unk_Vec4*)&ct->m_pos, &to);
-        const Unk_ProcessHandle none = {NULL, 0, 0};
+        const Unk_ProcessHandle none = {NULL, 0};
         sub_0936310(pJob, (int32_t)i, ct->m_mask, ct->m_layers, &none);
     }
     sub_0935e50(pJob, "", 0, "", 0);

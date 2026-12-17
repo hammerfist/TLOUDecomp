@@ -773,10 +773,9 @@ static bool sub_0837610(Unk_TaskNode* pNode, void* pUser)
 void sub_0837650(Unk_TaskNode* pNode, U32 mode)
 {
     if (mode == 1) {
-        I32 v = Unk_GameIface2f30();
-        if (pNode->field_6a > v)
-            v = pNode->field_6a;
-        pNode->field_6a = (I16)v;
+        const I32 cur = pNode->field_6a;
+        const I32 floorV = Unk_GameIface2f30();
+        pNode->field_6a = (I16)(cur > floorV ? cur : floorV);
     }
 }
 
@@ -919,9 +918,14 @@ bool sub_0837a50(Unk_TaskNode* pNode)
 bool sub_0837a60(Unk_TaskNode* pNode)
 {
     U32 state = pNode->m_state;
-    if (state == 1 || state == 4)
-        return false;
-    return state == 3 || sub_08379a0(pNode);
+    // Q14: result variable, so state 3 is tested after state 4 as in the original.
+    bool result = false;
+    if (state != 1 && state != 4) {
+        result = true;
+        if (state != 3)
+            result = sub_08379a0(pNode);
+    }
+    return result;
 }
 
 // @func 0x00837ac0
@@ -1041,8 +1045,9 @@ void PreResetter::Active::Update()
     float t = (float)frames.m_value / 300.0f;
     float delay = pOwner->m_params.m_delay;
     float fade;
+    const bool instant = Unk_GetGameIface()->vf_30();
     float start = delay + -0.1f;
-    if (Unk_GetGameIface()->vf_30()) {
+    if (instant) {
         fade = 1.0f;
     } else {
         float x = t / start;

@@ -28,8 +28,8 @@
 #include "unk/render.h"    // Unk_PostLut, sub_0b1f970, sub_0b209c0, sub_0aae3xx declarations
 #include "unk/nd-tu-statics.h"
 
-uint8_t     g_179e7f0[3 * 0x460];   // 0x179e7f0 per-screen post blocks [V size from the layout]
-Unk_PostLut g_179f510[3];           // 0x179f510
+static uint8_t     g_179e7f0[3 * 0x460];   // 0x179e7f0 per-screen post blocks [V size from the layout]
+static Unk_PostLut g_179f510[3];           // 0x179f510
 
 static inline Unk_PostLut*& PostBlock_Lut(uint8_t* pBlock)
 {

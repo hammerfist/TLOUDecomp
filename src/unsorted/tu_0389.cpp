@@ -38,7 +38,7 @@ Unk_ProcessHandle& handle(void* p, int offset)
 
 Process* resolve(const Unk_ProcessHandle& h)
 {
-    return Unk_ProcessFromHandle(h.m_pRec, h.m_id);
+    return Unk_ProcessFromHandle(h);
 }
 
 bool valid(const Unk_ProcessHandle& h)
@@ -180,7 +180,7 @@ Unk_ProcessHandle sub_0371250(void* owner, const void* src, U32 a, U32 b, U32 c)
     field<U32>(data, 52) = c;
     info.field_28 = data;
     if (Process* obj = sub_0a80bb0(&info, nullptr))
-        return {obj->m_pHandle, obj->field_8c, 0};
+        return {obj->m_pHandle, obj->field_8c};
     return {};
 }
 
@@ -209,23 +209,14 @@ void sub_0371430(void* p)
     field<float>(p, 0x15e8) = 1.57079637f;
     field<float>(p, 0x15ec) = 0;
     Unk_WeaponSpawnData data;
-    data.m_00 = data.m_20 = data.m_90 = {};
-    data.m_10 = data.m_30 = {0,0,0,1};
-    data.m_40 = data.m_48 = data.m_50 = data.m_58 = 0;
-    data.m_5c = 0x19d64d2a;
-    data.m_60 = data.m_64 = 0;
-    data.m_65 = g_115ae20;
-    data.m_68 = data.m_70 = data.m_74 = 0;
     data.m_78 = field<U32>(p, 0x15e4);
-    data.m_7c = -1;
-    data.m_80 = data.m_88 = data.m_8c = data.m_a0 = 0;
-    data.m_a2 = 0xff;
-    data.m_a4[0] = data.m_a4[1] = ~0u;
-    data.m_a4[2] = data.m_a4[3] = data.m_b4 = 0;
+    data.m_40 = 0;
+    data.m_48 = 0;
+    data.m_5c = 0x19d64d2a;
     auto loc = sub_0371820(p);
     __builtin_memcpy(&data, &loc, 32);
     Process* model = sub_06be8f0(&data);
-    storeHandle(handle(p, 0x14d0), {model ? model->m_pHandle : nullptr, model ? model->field_8c : 0, 0});
+    storeHandle(handle(p, 0x14d0), {model ? model->m_pHandle : nullptr, model ? model->field_8c : 0});
 }
 
 // @func 0x00371600
@@ -349,7 +340,7 @@ void sub_0372650(void* p)
     info.field_30 = const_cast<char*>("loading-cloth");
     auto* created = sub_0a80bb0(&info, nullptr);
     auto& h = handle(p, 0x14c0);
-    storeHandle(h, {created ? created->m_pHandle : nullptr, created ? created->field_8c : 0, 0});
+    storeHandle(h, {created ? created->m_pHandle : nullptr, created ? created->field_8c : 0});
     Process* obj = resolve(h);
     Unk_SsAnimateParams params;
     params.m_animId = 0x73fd4b71;

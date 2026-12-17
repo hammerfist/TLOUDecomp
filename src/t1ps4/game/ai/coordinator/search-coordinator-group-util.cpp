@@ -2873,7 +2873,7 @@ void sub_01f9270(Group* g,void* record,bool* clean){
     }
     auto send=[](Character* to,Character* from){
         Unk_BoxedValue out{},args[4]{};
-        sub_0becb20((BoxedValue*)args,{from->m_pHandle,from->field_8c,0});
+        sub_0becb20((BoxedValue*)args,{from->m_pHandle,from->field_8c});
         sub_0a71ca0(&out,nullptr,0,0x3a42de3f,to->m_pHandle,to->field_8c,args,args+1,args+2,args+3);
     };
     send(a,b);

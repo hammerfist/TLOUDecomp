@@ -251,7 +251,7 @@ float Unk_14c5220::vf_50()
 // @func 0x005c3f60
 Unk_ProcessHandle Unk_14c5220::vf_58()
 {
-    return {npc.m_pRec, npc.m_id, 0};
+    return {npc.m_pRec, npc.m_id};
 }
 
 // @func 0x005c3f70

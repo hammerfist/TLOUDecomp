@@ -58,27 +58,27 @@ Process* sub_08a8a80(Unk_ActionPack*);
 extern const char* const g_14e5b20[];
 
 extern Unk_FsmStateDesc g_167b330;   // [N] Stopped, registration 0x883bf0
-extern void* vt_14e56e0[];   // [V] 9 slots, factory 0x87f690
+extern void* vt_14e56d0[];   // [V] vtable object: 9 slots from +0x10 (the factory loads the base, then adds 0x10), factory 0x87f690
 extern Unk_FsmStateDesc g_167b270;   // [N] Starting, registration 0x883bf0
-extern void* vt_14e5738[];   // [V] 9 slots, factory 0x87fab0
-extern void* vt_14e5790[];   // [V] 9 slots, factory 0x8806d0
+extern void* vt_14e5728[];   // [V] vtable object: 9 slots from +0x10 (the factory loads the base, then adds 0x10), factory 0x87fab0
+extern void* vt_14e5780[];   // [V] vtable object: 9 slots from +0x10 (the factory loads the base, then adds 0x10), factory 0x8806d0
 extern Unk_FsmStateDesc g_167b348;   // [N] Stopping, registration 0x883bf0
-extern void* vt_14e57e8[];   // [V] 9 slots, factory 0x882590
-extern void* vt_14e5840[];   // [V] 9 slots, factory 0x8826d0
+extern void* vt_14e57d8[];   // [V] vtable object: 9 slots from +0x10 (the factory loads the base, then adds 0x10), factory 0x882590
+extern void* vt_14e5830[];   // [V] vtable object: 9 slots from +0x10 (the factory loads the base, then adds 0x10), factory 0x8826d0
 extern Unk_FsmStateDesc g_167b2d0;   // [N] PlayingEnterAnimation, registration 0x883bf0
-extern void* vt_14e5898[];   // [V] 9 slots, factory 0x8827f0
+extern void* vt_14e5888[];   // [V] vtable object: 9 slots from +0x10 (the factory loads the base, then adds 0x10), factory 0x8827f0
 extern Unk_FsmStateDesc g_167b360;   // [N] PlayingGivenAnimation, registration 0x883bf0
-extern void* vt_14e58f0[];   // [V] 9 slots, factory 0x882eb0
+extern void* vt_14e58e0[];   // [V] vtable object: 9 slots from +0x10 (the factory loads the base, then adds 0x10), factory 0x882eb0
 extern Unk_FsmStateDesc g_167b2b8;   // [N] Interrupted, registration 0x883bf0
-extern void* vt_14e5a78[];   // [V] 9 slots, factory 0x883050
+extern void* vt_14e5a68[];   // [V] vtable object: 9 slots from +0x10 (the factory loads the base, then adds 0x10), factory 0x883050
 extern Unk_FsmStateDesc g_167b258;   // [N] UsingActionPack, registration 0x883bf0
-extern void* vt_14e5948[];   // [V] 9 slots, factory 0x883090
+extern void* vt_14e5938[];   // [V] vtable object: 9 slots from +0x10 (the factory loads the base, then adds 0x10), factory 0x883090
 extern Unk_FsmStateDesc g_167b2a0;   // [N] StartingToExitActionPack, registration 0x883bf0
-extern void* vt_14e59a0[];   // [V] 9 slots, factory 0x883150
+extern void* vt_14e5990[];   // [V] vtable object: 9 slots from +0x10 (the factory loads the base, then adds 0x10), factory 0x883150
 extern Unk_FsmStateDesc g_167b2e8;   // [N] ExitingActionPack, registration 0x883bf0
-extern void* vt_14e59f8[];   // [V] 9 slots, factory 0x8833c0
+extern void* vt_14e59e8[];   // [V] vtable object: 9 slots from +0x10 (the factory loads the base, then adds 0x10), factory 0x8833c0
 extern Unk_FsmStateDesc g_167b318;   // [N] BlindMoving, registration 0x883bf0
-extern void* vt_14e5ad0[];   // [V] 9 slots, factory 0x883870
+extern void* vt_14e5ac0[];   // [V] vtable object: 9 slots from +0x10 (the factory loads the base, then adds 0x10), factory 0x883870
 
 #include "unk/leg-ik.h"
 #include "unk/region.h"

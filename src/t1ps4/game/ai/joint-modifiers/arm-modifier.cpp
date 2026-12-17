@@ -65,7 +65,7 @@ static inline Unk_JointModOwnerSub* Unk_ArmOwnerSub(NdGameObject* pObj)
 // Init: base Init, reset the value, look up the end-effector joints, build the parameter block.
 void Unk_ArmModifier::Init()
 {
-    NdGameObject* pObj = (NdGameObject*)Unk_ProcessFromHandle(m_hOwner.m_pRec, m_hOwner.m_id);
+    NdGameObject* pObj = (NdGameObject*)Unk_ProcessFromHandle(m_hOwner);
     Unk_JointModifierBase::Init();
     m_vel = 0.0f;
     m_cur = 0.0f;
@@ -134,7 +134,7 @@ void Unk_ArmModifier::vf_48()
 // While enabled: run the update and publish the current value to the owner data.
 void Unk_ArmModifier::vf_28()
 {
-    NdGameObject* pObj = (NdGameObject*)Unk_ProcessFromHandle(m_hOwner.m_pRec, m_hOwner.m_id);
+    NdGameObject* pObj = (NdGameObject*)Unk_ProcessFromHandle(m_hOwner);
     Unk_JointModOwnerData* pData = Unk_ArmOwnerSub(pObj)->m_pData;
     if (vf_50()) {
         vf_80();
@@ -147,7 +147,7 @@ void Unk_ArmModifier::vf_28()
 // them in the owner data, then advance the damped value toward the target (omega 20).
 void Unk_ArmModifier::vf_80()
 {
-    NdGameObject* pObj = (NdGameObject*)Unk_ProcessFromHandle(m_hOwner.m_pRec, m_hOwner.m_id);
+    NdGameObject* pObj = (NdGameObject*)Unk_ProcessFromHandle(m_hOwner);
     if (Unk_JmObjVf6c0(pObj))
         vf_68();
     float target = m_target;

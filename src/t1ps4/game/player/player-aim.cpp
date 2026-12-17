@@ -562,7 +562,7 @@ void Unk_PlayerAim::vf_a8()
 
 static Unk_ProcessHandle handle523(Process* p)
 {
-    return {p ? p->m_pHandle : nullptr, p ? p->field_8c : 0, 0};
+    return {p ? p->m_pHandle : nullptr, p ? p->field_8c : 0};
 }
 
 static bool valid523(const Unk_ProcessHandle& h)

@@ -134,34 +134,10 @@ void Unk_WeaponViewer::sub_0303760()
         sub_0a7f5c0(m_hWeaponRec, m_hWeaponId);
 
     Unk_WeaponSpawnData data;
-    data.m_00.m[0] = 0.0f; data.m_00.m[1] = 0.0f; data.m_00.m[2] = 0.0f; data.m_00.m[3] = 0.0f;
-    data.m_10.m[0] = 0.0f; data.m_10.m[1] = 0.0f; data.m_10.m[2] = 0.0f; data.m_10.m[3] = 1.0f;
-    data.m_20.m[0] = 0.0f; data.m_20.m[1] = 0.0f; data.m_20.m[2] = 0.0f; data.m_20.m[3] = 0.0f;
-    data.m_30.m[0] = 0.0f; data.m_30.m[1] = 0.0f; data.m_30.m[2] = 0.0f; data.m_30.m[3] = 1.0f;
+    data.m_78 = m_14ec;
     data.m_40 = 0;
     data.m_48 = 0;
-    data.m_50 = 0;
-    data.m_58 = 0;
     data.m_5c = 0x19d64d2a;
-    data.m_60 = 0;
-    data.m_64 = 0;
-    data.m_65 = g_115ae20;
-    data.m_68 = 0;
-    data.m_70 = 0;
-    data.m_74 = 0;
-    data.m_78 = m_14ec;
-    data.m_7c = -1;
-    data.m_80 = 0;
-    data.m_88 = 0;
-    data.m_8c = 0;
-    data.m_90.m[0] = 0.0f; data.m_90.m[1] = 0.0f; data.m_90.m[2] = 0.0f; data.m_90.m[3] = 0.0f;
-    data.m_a0 = 0;
-    data.m_a2 = 0xff;
-    data.m_a4[0] = 0xffffffff;
-    data.m_a4[1] = 0xffffffff;
-    data.m_a4[2] = 0;
-    data.m_a4[3] = 0;
-    data.m_b4 = 0;
 
     Process* p = sub_06be8f0(&data);
     Unk_ProcessHandleRec* rec = NULL;

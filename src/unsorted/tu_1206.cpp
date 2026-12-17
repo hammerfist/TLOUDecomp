@@ -49,11 +49,11 @@ void sub_0a72c20(void)
 Unk_RelocBlock* sub_0a72c30(Unk_RelocBlockList* self)
 {
     Unk_RelocBlock* end = &self->m_sentinel;
-    U32 i = self->field_e4;
+    U32 i = 0;
     for (Unk_RelocBlock* b = self->m_pFirst; b != end; b = b->m_pNext) {
-        if (i == 0)
+        if (i == self->field_e4)
             return b;
-        --i;
+        ++i;
     }
     return NULL;
 }
@@ -93,9 +93,9 @@ void sub_0a72cb0(void* heap, void* msgOutput, int mode, int flags)
 
 // @func 0x00a72cc0
 // Finds the block containing `addr`: on success stores the block and the offset
-// into it and returns false; returns true when no block contains it (the
-// inverted sense is as compiled; INFERRED "error" result).
-bool sub_0a72cc0(Unk_RelocBlockList* self, uintptr_t addr, Unk_RelocBlock** outBlock, U64* outOffset)
+// into it and returns 0; returns 1 when no block contains it (a 32-bit result,
+// [V 0xa72d37]; INFERRED "error" result).
+I32 sub_0a72cc0(Unk_RelocBlockList* self, uintptr_t addr, Unk_RelocBlock** outBlock, U64* outOffset)
 {
     Unk_RelocBlock* end = &self->m_sentinel;
     for (Unk_RelocBlock* b = self->m_pFirst; b != end; b = b->m_pNext) {
@@ -104,8 +104,8 @@ bool sub_0a72cc0(Unk_RelocBlockList* self, uintptr_t addr, Unk_RelocBlock** outB
         if (base <= addr && addr < base + size) {
             *outBlock = b;
             *outOffset = addr - base;
-            return false;
+            return 0;
         }
     }
-    return true;
+    return 1;
 }

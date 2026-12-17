@@ -1043,7 +1043,10 @@ OpenableObject::Open::~Open()
 // @func 0x002c0600 sym=_GLOBAL__sub_I_openable.cpp
 // Static initialiser: type "OpenableObject" (parent NdSimpleObject, 0x10000), states Active,
 // Closed, Opening, Open (priority 6).
-static struct Unk_158b640 { U32 m_value; Unk_158b640() : m_value(0) {} } s_158b640;   // UNRESOLVED
+// Q14: internal linkage, so the constructor is inlined into the static initialiser.
+namespace {
+struct Unk_158b640 { U32 m_value; Unk_158b640() : m_value(0) {} } s_158b640;   // UNRESOLVED
+}  // namespace
 static void RegisterTypes()
 {
     static const char kName[] = "OpenableObject";
@@ -1060,4 +1063,7 @@ static void RegisterTypes()
     sub_001b9a0(&g_158b738, kName, "Open", OpenableObject::Open::StateFactory,
                 StringToStringId("Open", true), 6);
 }
-static struct Unk_Init354 { Unk_Init354() { RegisterTypes(); } } s_init354;
+// Q14: internal linkage, so the constructor is inlined into the static initialiser.
+namespace {
+struct Unk_Init354 { Unk_Init354() { RegisterTypes(); } } s_init354;
+}  // namespace

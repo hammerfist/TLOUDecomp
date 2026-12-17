@@ -399,11 +399,10 @@ void NdDrawableObject::Active::Update()
     sub_07e8f60((NdGameObject*)owner);
 }
 
-// @func 0x007a7e50
+// @func 0x007a7e50 sym=_ZN16NdDrawableObject6ActiveD2Ev
 // @func 0x007a7e60 sym=_ZN16NdDrawableObject6ActiveD0Ev
-NdDrawableObject::Active::~Active()
-{
-}
+// NdDrawableObject::Active::~Active is inline in unk/game-object.h [V]; both copies are emitted
+// here with the vtable (key function Update above).
 
 // @func 0x007a7e80
 // INFERRED: deleting form of the empty destructor slot.

@@ -57,16 +57,18 @@ static inline bool Dmi_Disabled(Unk_DMenuItem* it)
 int32_t sub_0ae1f60(Unk_DMenuItem* it, int32_t msg, int32_t value)
 {
     int32_t* p = (int32_t*)it->m_data;
-    if (msg == 7) {
-        sub_0a28a30(&g_172e1b0, (int64_t)*p);
+    if (msg == 4) {
+        if (*(const int32_t*)(g_181a770 + 0xc) == -1) {
+            const uint16_t w = *(const uint16_t*)(g_181a770 + 0x10);
+            if (w <= 0xff && (uint8_t)w == 0)
+                *p = value;
+        }
     } else if (msg == 6) {
         Unk_ParserNode* pNode = g_172e3b8;
         if (sub_0be7470(pNode))
             *p = (int32_t)sub_0be7bb0(pNode);
-    } else if (msg == 4) {
-        const uint16_t w = *(const uint16_t*)(g_181a770 + 0x10);
-        if (*(const int32_t*)(g_181a770 + 0xc) == -1 && w <= 0xff && (uint8_t)w == 0)
-            *p = value;
+    } else if (msg == 7) {
+        sub_0a28a30(&g_172e1b0, (int64_t)*p);
     }
     return *p;
 }
@@ -76,16 +78,16 @@ int32_t sub_0ae1f60(Unk_DMenuItem* it, int32_t msg, int32_t value)
 // the byte only while the int at +0xa0 (two-colour fog) is 1.
 bool sub_0ae1fe0(Unk_DMenuItem* it, int32_t msg)
 {
-    uint8_t* p = (uint8_t*)it->m_data;
-    if (msg == 7) {
-        sub_0a28a30(&g_172e1b0, *p);
+    bool* p = (bool*)it->m_data;   // a bool: returned with a plain byte load (0xae2040)
+    if (msg == 4) {
+        if (*DMI_FIELD(it, const int32_t*, 0xa0) == 1)
+            *p ^= 1;
     } else if (msg == 6) {
         Unk_ParserNode* pNode = g_172e3b8;
         if (sub_0be7470(pNode))
             *p = sub_0be7bb0(pNode) != 0;
-    } else if (msg == 4) {
-        if (*DMI_FIELD(it, const int32_t*, 0xa0) == 1)
-            *p ^= 1;
+    } else if (msg == 7) {
+        sub_0a28a30(&g_172e1b0, *p);
     }
     return *p;
 }
@@ -96,15 +98,15 @@ bool sub_0ae1fe0(Unk_DMenuItem* it, int32_t msg)
 float sub_0ae2050(Unk_DMenuItem* it, int32_t msg, float value)
 {
     float* p = (float*)it->m_data;
-    if (msg == 7) {
-        sub_0a28840(&g_172e1b0, (double)*p);
+    if (msg == 4) {
+        if (!Dmi_Disabled(it))
+            *p = value;
     } else if (msg == 6) {
         Unk_ParserNode* pNode = g_172e3b8;
         if (sub_0be7a40(pNode))
             *p = (float)sub_0be7d00(pNode);
-    } else if (msg == 4) {
-        if (!Dmi_Disabled(it))
-            *p = value;
+    } else if (msg == 7) {
+        sub_0a28840(&g_172e1b0, (double)*p);
     }
     return *p;
 }
@@ -390,8 +392,11 @@ void sub_0ae2be0(Unk_DMenuItem* it)
 // true.
 bool sub_0ae2c00(Unk_DMenuItem* it, int32_t msg)
 {
-    if (msg == 4)
-        *(uint32_t*)(DMI_FIELD(it, uint8_t*, 0xa0) + 4) = DMI_FIELD(it, uint32_t, 0xa8);
+    if (msg == 4) {
+        // Q14: the target pointer is loaded before the id (0xae2c05).
+        uint8_t* target = DMI_FIELD(it, uint8_t*, 0xa0);
+        *(uint32_t*)(target + 4) = DMI_FIELD(it, uint32_t, 0xa8);
+    }
     return true;
 }
 

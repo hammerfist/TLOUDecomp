@@ -82,8 +82,9 @@ bool Unk_AnimTreeTable::SetLayerEnabled(uint32_t id, bool enabled)
         return false;
     if ((uint32_t)index > m_numLayers)
         return false;
-    if ((uint32_t)index < m_numLayers)
-        m_pLayers[index].m_enabled = enabled;
+    // Q14: compare written count-first, store indexed by the unsigned value.
+    if (m_numLayers > (uint32_t)index)
+        m_pLayers[(uint32_t)index].m_enabled = enabled;
     return true;
 }
 

@@ -46,7 +46,7 @@ Control*            g_158d360;
 void sub_0304880(const Unk_MenuDrawItem* pItem, const Unk_MenuDrawCtx* pCtx, Unk_WindowContext* pWin);
 
 // .data of this TU, initial value 4 [V 0x151b7c8]; set to 4 by vf_88, read by sub_0304880.
-int32_t g_151b7c8 = 4;
+static int32_t g_151b7c8 = 4;
 
 // @func 0x00304270
 Control* sub_0304270()

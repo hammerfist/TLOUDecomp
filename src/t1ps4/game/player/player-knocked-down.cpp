@@ -513,8 +513,9 @@ void* sub_04dcd10(void* self) { return at(self, 0x128); }
 void sub_04dcd20(void* self)
 {
     Character* player = field<Character*>(self, 0x118);
+    void* controller = at(self, 0x180);   // Q14: address taken before the calls, as in the original
     Vec normal = sub_07f9960(at(player, 0x1e30));
-    sub_04e0ab0(at(self, 0x180), player, &normal, GetProcessDeltaTime());
+    sub_04e0ab0(controller, player, &normal, GetProcessDeltaTime());
 }
 
 // @func 0x004dcd70
@@ -918,8 +919,13 @@ void sub_04de6f0(void* self, Process* candidate)
     auto& handle = field<Unk_ProcessHandle>(self, 0x1f0);
     player_carry::save(handle, NULL);
     Process* other = (Process*)sub_07be670(candidate);
-    if (other && slot<bool>(self, 0x70, other))
-        player_carry::save(handle, other);
+    if (other && slot<bool>(self, 0x70, other)) {
+        // Q14: both handle fields are read before either is stored, as in the original
+        Unk_ProcessHandleRec* rec = other->m_pHandle;
+        uint32_t id = other->field_8c;
+        handle.m_pRec = rec;
+        handle.m_id = id;
+    }
 }
 
 // @func 0x004de750

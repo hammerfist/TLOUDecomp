@@ -75,7 +75,7 @@ static inline void storeHandle(Handle& dst, Handle value)
     dst.m_pRec = value.m_pRec;
     dst.m_id = value.m_id;
 }
-static inline Process* resolve(Handle& h) { return Unk_ProcessFromHandle(h.m_pRec, h.m_id); }
+static inline Process* resolve(Handle& h) { return Unk_ProcessFromHandle(h); }
 static inline Process* action(void* p) { return resolve(at<Handle>(p, 0x128)); }
 static inline int ticks(Character* c) { return at<int>(at<void*>(c, 0xb0), 0x10); }
 static inline Unk_14c43f0*& probes(void* p) { return at<Unk_14c43f0*>(p, 0x138); }
@@ -1061,7 +1061,7 @@ static inline __m128 forward(__m128 q)
 }
 static inline Handle handle(Process* o)
 {
-    return o ? Handle{o->m_pHandle, o->field_8c, 0} : Handle{};
+    return o ? Handle{o->m_pHandle, o->field_8c} : Handle{};
 }
 
 // @func 0x005fd650

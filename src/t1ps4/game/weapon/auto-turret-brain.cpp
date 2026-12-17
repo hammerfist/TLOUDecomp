@@ -6,8 +6,8 @@
 using namespace Unk_Turret;
 
 Unk_TypeRecord g_160f7d0;
-U64 g_160f7c0;
-AutoTurretBrain* g_160f7c8;
+static U64 g_160f7c0;
+static AutoTurretBrain* g_160f7c8;
 Unk_ScriptNativeRecord g_160f860,g_160f878,g_160f890,g_160f8a8;
 static Unk_CastJob* casts(AutoTurretBrain* b) { return (Unk_CastJob*)b->field_2a0; }
 

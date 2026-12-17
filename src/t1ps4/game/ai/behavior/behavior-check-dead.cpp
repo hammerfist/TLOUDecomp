@@ -13,6 +13,7 @@
 //
 // The class is a file-local overlay: the only other user is the caller of the constructor and
 // Params (0x2656e0); move it to unk/behavior.h when that TU is reconstructed.
+#include <math.h>
 #include <stddef.h>
 #include <stdint.h>
 
@@ -430,8 +431,6 @@ bool BehaviorCheckDead::DoCheckBody::vf_30()
     return true;
 }
 
-extern "C" float _FSin(float, unsigned int);
-
 // @func 0x0012a5b0
 // Try the requested orientation, then both signs of successive 15 degree turns.
 // The animation probe supplies the other end of the navigation ray. The result
@@ -457,8 +456,8 @@ bool BehaviorCheckDead::DoCheckBody::sub_012a5b0(Locator* pApLoc, const Unk_Vec4
         float angle = step * 0.261799395f;
         for (int sign = 1; sign >= -1; sign -= 2) {
             float half = angle * (sign * 0.5f);
-            float s = _FSin(half, 0);
-            __m128 q = _mm_setr_ps(0, s, 0, _FSin(half, 1));
+            float s = sinf(half);
+            __m128 q = _mm_setr_ps(0, s, 0, cosf(half));
             q = _mm_mul_ps(q, UnkV_RsqrtNR(UnkV_Dot4(q, q)));
             Locator candidate(pApLoc->m_pos.m, UnkQ_Mul(pApLoc->m_rot.m, q));
             if (sub_09dcbd0(Unk_NpcAnimControl(npc), self->m_params.field_70, &candidate, &probe,
@@ -473,7 +472,7 @@ bool BehaviorCheckDead::DoCheckBody::sub_012a5b0(Locator* pApLoc, const Unk_Vec4
 
 // 0x1578150: a dword zeroed by the static initialiser, not otherwise used here (UNRESOLVED).
 struct Unk_1578150 { U32 m_value; Unk_1578150() : m_value(0) {} };
-Unk_1578150 g_1578150;
+static Unk_1578150 g_1578150;
 
 Unk_FsmStateDesc g_15781e8;
 Unk_FsmStateDesc g_1578200;

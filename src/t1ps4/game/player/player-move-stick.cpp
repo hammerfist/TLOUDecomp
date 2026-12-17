@@ -428,7 +428,7 @@ void Unk_14bd870::sub_0536b20(Character* p, float*, Unk_Vec4* direction)
         void* pack = UNK_VCALL(void*, npc, 0x850)(npc);
         if (!pack || UNK_AT(U32, pack, 8) != 0xac710200)
             continue;
-        Unk_ProcessHandle owner = {p->m_pHandle, p->field_8c, 0};
+        Unk_ProcessHandle owner = {p->m_pHandle, p->field_8c};
         if (sub_06078f0(owner, npc, pack))
             continue;
         auto pos = UNK_AT(BoundFrame, pack, 0x20).GetLocatorWs().m_pos;

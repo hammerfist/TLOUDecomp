@@ -747,4 +747,16 @@ void sub_070be20(Unk_1622210* self, int mode, int a, int b, int c, int index) __
 
 
 void sub_070b1c0(Unk_1622210* self); // TU 725
+// Complete type of the ARM object g_1622210: only the audio-option words menudatasource.cpp (TU 383,
+// 0x31f3d0..0x31fe20) reads [V]. Layout outside these offsets and the size are UNRESOLVED.
+struct Unk_1622210
+{
+    uint8_t m_00[0x40];
+    int     m_40 : 1;    // [I] signed one-bit flag (shl 31; sar 31 at 0x31f4f0): the option words are valid
+    int     m_40b : 31;  // [I] rest of the word, not read by TU 383
+    uint8_t m_44[0x4c];
+    int     m_90, m_94, m_98, m_9c, m_a0;   // [V] option values read by TU 383
+    int     m_a4, m_a8, m_ac, m_b0, m_b4;   // [V] option values read by TU 383 (0xa4/0xa8 also by sub_070c310's callers)
+};
+
 #endif // UNK_SFX_PROCESS_H

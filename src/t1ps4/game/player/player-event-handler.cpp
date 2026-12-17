@@ -505,7 +505,7 @@ U32 pad(Character* p) { return evAt<U32>(p,0x27d4); }
 I32 ticks(Character* p) { return evAt<I32>(component(p,0xb0),0x10); }
 Unk_ProcessHandle eventHandle(Process* p)
 {
-    return {p ? p->m_pHandle : nullptr,p ? p->field_8c : 0,0};
+    return {p ? p->m_pHandle : nullptr,p ? p->field_8c : 0};
 }
 Unk_BoxedValue boxId(U32 id) { return {id,0,3}; }
 void postEvent(Unk_ProcessHandle target, U32 msg,Unk_BoxedValue a={},Unk_BoxedValue b={},

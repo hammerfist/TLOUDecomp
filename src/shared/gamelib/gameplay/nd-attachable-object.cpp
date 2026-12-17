@@ -887,21 +887,12 @@ void NdAttachableObject::vf_428()
 
 // @func 0x007d8580 sym=_ZN18NdAttachableObject6ActiveD2Ev
 // @func 0x007d8590 sym=_ZN18NdAttachableObject6ActiveD0Ev
-NdAttachableObject::Active::~Active()
-{
-}
-
 // @func 0x007d85b0 sym=_ZN18NdAttachableObject7DroppedD2Ev
 // @func 0x007d85c0 sym=_ZN18NdAttachableObject7DroppedD0Ev
-NdAttachableObject::Dropped::~Dropped()
-{
-}
-
 // @func 0x007d85e0 sym=_ZN18NdAttachableObject10NetDroppedD2Ev
 // @func 0x007d85f0 sym=_ZN18NdAttachableObject10NetDroppedD0Ev
-NdAttachableObject::NetDropped::~NetDropped()
-{
-}
+// The three state destructors are inline in unk/game-object.h [V: they and the derived state
+// destructors call 0xa7d4a0 directly]; the copies are emitted here with the vtables.
 
 
 // @func 0x007d8620 sym=_GLOBAL__sub_I_nd_attachable_object.cpp

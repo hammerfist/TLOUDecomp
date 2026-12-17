@@ -202,7 +202,7 @@ static inline void SetWantLoads(Unk_LoadRegistry* r, const Unk_WantLoadList* pLi
 
 // @func 0x007928a0
 // $cmd::loadlevel: wants level argv[1], displayed and persistent.
-void sub_07928a0(int argc, const char** argv)
+static void sub_07928a0(int argc, const char** argv)
 {
     if (argc > 1) {
         const char* name = Unk_GetNameCache()->Cache(argv[1]);
@@ -215,7 +215,7 @@ void sub_07928a0(int argc, const char** argv)
 
 // @func 0x007928f0
 // $cmd::unloadlevel: drops level want-load argv[1] (persistent or not).
-void sub_07928f0(int argc, const char** argv)
+static void sub_07928f0(int argc, const char** argv)
 {
     if (argc < 2)
         return;
@@ -229,7 +229,7 @@ void sub_07928f0(int argc, const char** argv)
 // @func 0x00792a10
 // $cmd::wantload: replaces the transient want-loads by argv[1..].  Bug kept: the loop
 // runs i = 1 .. argc inclusive, so argv[argc] is read too.  Not locked.
-void sub_0792a10(int argc, const char** argv)
+static void sub_0792a10(int argc, const char** argv)
 {
     Unk_WantLoadList list;
     list.m_count = 0;
@@ -247,7 +247,7 @@ void sub_0792a10(int argc, const char** argv)
 
 // @func 0x00792be0
 // $cmd::loadactor: wants actor packs argv[1..argc-1] (persistent), then sub_09d66e0.
-void sub_0792be0(int argc, const char** argv)
+static void sub_0792be0(int argc, const char** argv)
 {
     for (int i = 1; i < argc; ++i) {
         const char* name = Unk_GetNameCache()->Cache(argv[i]);
@@ -262,7 +262,7 @@ void sub_0792be0(int argc, const char** argv)
 // @func 0x00792c60
 // $cmd::unloadactor: drops actor want-load argv[1] and requests the unload of the
 // loaded pack; then sub_09d66e0 (inlined in the original).
-void sub_0792c60(int argc, const char** argv)
+static void sub_0792c60(int argc, const char** argv)
 {
     if (argc > 1) {
         StringId32 id = StringToStringId(argv[1], false);
@@ -279,7 +279,7 @@ void sub_0792c60(int argc, const char** argv)
 
 // @func 0x00792db0
 // $cmd::loadlevelset: replaces the transient want-loads by level set argv[1] (TU 775).
-void sub_0792db0(int argc, const char** argv)
+static void sub_0792db0(int argc, const char** argv)
 {
     if (argc < 2)
         return;
@@ -296,7 +296,7 @@ void sub_0794cd0(Unk_LoadRegistry* r);
 
 // @func 0x00792f10
 // $cmd::clearwantloads (sub_0794cd0 inlined).
-void sub_0792f10(int argc, const char** argv)
+static void sub_0792f10(int argc, const char** argv)
 {
     (void)argc;
     (void)argv;

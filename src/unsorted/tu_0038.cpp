@@ -102,7 +102,9 @@ Unk_ScriptValue sub_003ee40(int argc,Unk_ScriptValue* argv,const void* self)
     ScriptArgIterator it(argc,argv,self,1);
     U32 weapon=it.sub_0811a90(0,g_1520714);
     auto data=current38(it);
-    return Unk_SV(data && field38<U32>(data,0xa0)==weapon);
+    U64 result=0;   // Q14: the result is defaulted before the test, as the original zeroes it first
+    if (data) result=field38<U32>(data,0xa0)==weapon;
+    return Unk_SV(result);
 }
 
 // @func 0x0003eee0

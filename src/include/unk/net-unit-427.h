@@ -42,7 +42,7 @@ void sub_03ea8d0(void*);
 void sub_03ea4c0(void*,I32,U32);
 void sub_03ea9a0(void*);
 void* sub_03e8200(void*,void*,U32,U32);
-void sub_03bbf60();
+void sub_03bbf60(U32,bool);
 bool sub_03bbf70(U32);
 const char* sub_03bbf80(U32);
 Unk_DMenuItem* sub_0a2d410(Unk_DMenu*,I32);

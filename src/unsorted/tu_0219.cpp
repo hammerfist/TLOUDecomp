@@ -112,12 +112,7 @@ void sub_01bdff0(Unk_1495080* self,void* record,I32 count,bool byKind)
             if (kind-1<13 && (0x146f>>(kind-1)&1)) attach=sub_01bdfd0(kind);
         }
     }
-    Unk_WeaponSpawnData spawn={};
-    spawn.m_10.m[3]=spawn.m_30.m[3]=1;
-    spawn.m_65=g_115ae20;
-    spawn.m_7c=-1;
-    spawn.m_a2=0xff;
-    spawn.m_a4[0]=spawn.m_a4[1]=~0u;
+    Unk_WeaponSpawnData spawn;
     spawn.m_78=at<U32>(record,0);
     if (auto owner=Unk_ProcessFromHandle(self->owner,self->ownerId)) {
         spawn.m_40=(U64)owner->m_pHandle;
@@ -125,7 +120,7 @@ void sub_01bdff0(Unk_1495080* self,void* record,I32 count,bool byKind)
     }
     spawn.m_5c=0x19d64d2a;
     spawn.m_58=attach;
-    at<U8>(&spawn,0x8a)=1;
+    spawn.m_8a=1;
     spawn.m_80=at<U64>(record,0x28);
     if (count<0) count=sub_0104ce0(&at<U32>(record,0x60));
     spawn.m_7c=count;

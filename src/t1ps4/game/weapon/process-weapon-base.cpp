@@ -493,41 +493,6 @@ ProcessWeaponBase::~ProcessWeaponBase()
     }
 }
 
-// Default spawn data (INFERRED: inline constructor; tu_0617.cpp fills the same values).
-static inline void InitSpawnData(Unk_WeaponSpawnData* p)
-{
-    const __m128 zero = _mm_setzero_ps();
-    const __m128 identity = _mm_setr_ps(0.0f, 0.0f, 0.0f, 1.0f);
-    _mm_storeu_ps((float*)&p->m_00, zero);
-    _mm_storeu_ps((float*)&p->m_10, identity);
-    _mm_storeu_ps((float*)&p->m_20, zero);
-    _mm_storeu_ps((float*)&p->m_30, identity);
-    p->m_40 = 0;
-    p->m_48 = 0;
-    p->m_50 = 0;
-    p->m_58 = 0;
-    p->m_5c = 0;
-    p->m_60 = 0;
-    p->m_64 = 0;
-    p->m_65 = g_115ae20;
-    p->m_68 = 0;
-    p->m_70 = 0;
-    p->m_74 = 0;
-    p->m_78 = 0;
-    p->m_7c = -1;
-    p->m_80 = 0;
-    p->m_88 = 0;
-    p->m_8c = 0;
-    _mm_storeu_ps((float*)&p->m_90, zero);
-    p->m_a0 = 0;
-    p->m_a2 = 0xff;
-    p->m_a4[0] = 0xffffffff;
-    p->m_a4[1] = 0xffffffff;
-    p->m_a4[2] = 0;
-    p->m_a4[3] = 0;
-    p->m_b4 = 0;
-}
-
 // @func 0x006bf510
 // Init.  With spawn data (a weapon given to a character) the fields come from it; a weapon placed by a
 // level spawner gets its own spawn data, the weapon id from the spawner (key 0xd862a057), its type id or
@@ -555,8 +520,7 @@ I32 ProcessWeaponBase::vf_60(Unk_ProcessSpawnInfo* pInfoBase)
             return 0xcf10002;
         Unk_AllocContext context;
         context.field_00 = 0xb;
-        pSpawn = (Unk_WeaponSpawnData*)sub_0c81190(0xc0, &context);
-        InitSpawnData(pSpawn);
+        pSpawn = new (sub_0c81190(0xc0, &context)) Unk_WeaponSpawnData;
 
         const I32 defCount = -1;
         pSpawn->m_7c = UNK_VCALL(I32, pInfo, 0x10, StringId32, const I32*)(pInfo, 0x28d45312, &defCount);
@@ -2706,17 +2670,15 @@ void Unk_14d4db0::vf_38(Process* pObj, U32 a, float b)
 // @func 0x006c78c0 sym=_ZN11Unk_14d4db0D0Ev
 Unk_14d4db0::~Unk_14d4db0() {}
 
-// The state destructors are declared out of line here; in the original they are inline and call the
-// destructor of Unk_ProcessStateObj (0xa7d4a0) directly.
-// @func 0x006c78e0 sym=_ZN17ProcessWeaponBase6ActiveD1Ev
+// The Active, Dropped and NetDropped state destructors are inline in unk/game-weapon.h (as are their
+// bases'), so each calls the destructor of Unk_ProcessStateObj (0xa7d4a0) directly [V]; the copies
+// are emitted here with the vtables.
+// @func 0x006c78e0 sym=_ZN17ProcessWeaponBase6ActiveD2Ev
 // @func 0x006c78f0 sym=_ZN17ProcessWeaponBase6ActiveD0Ev
-ProcessWeaponBase::Active::~Active() {}
-// @func 0x006c7910 sym=_ZN17ProcessWeaponBase7DroppedD1Ev
+// @func 0x006c7910 sym=_ZN17ProcessWeaponBase7DroppedD2Ev
 // @func 0x006c7920 sym=_ZN17ProcessWeaponBase7DroppedD0Ev
-ProcessWeaponBase::Dropped::~Dropped() {}
-// @func 0x006c7940 sym=_ZN17ProcessWeaponBase10NetDroppedD1Ev
+// @func 0x006c7940 sym=_ZN17ProcessWeaponBase10NetDroppedD2Ev
 // @func 0x006c7950 sym=_ZN17ProcessWeaponBase10NetDroppedD0Ev
-ProcessWeaponBase::NetDropped::~NetDropped() {}
 // @func 0x006c7970 sym=_ZN17ProcessWeaponBase10BrokenBaseD1Ev
 // @func 0x006c7980 sym=_ZN17ProcessWeaponBase10BrokenBaseD0Ev
 ProcessWeaponBase::BrokenBase::~BrokenBase() {}

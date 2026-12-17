@@ -70,7 +70,7 @@ void NdiMotionDestructorCalled()
 }
 
 // @func 0x00934120
-uint8_t sub_0934120()
+bool sub_0934120()
 {
     return g_16982c0.field_5d5;
 }
@@ -118,7 +118,7 @@ void sub_09341c0()
     h.field_59c = 1.0f / dt;
     if (h.field_691 && !h.field_692) {
         g_15209c4 = 1;
-        if (!(g_1525c90[0x17] | g_1525c90[0x15] | g_1525c90[0x16]))
+        if (!(g_1525c90[0x15] | g_1525c90[0x17] | g_1525c90[0x16]))   // Q14: operand order gives the load order
             g_1525c90[0x15] = 1;
     }
     h.field_692 = h.field_691;

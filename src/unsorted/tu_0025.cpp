@@ -36,7 +36,8 @@ void sub_00325d0(Unk_325d0* p)
 // @func 0x000325f0
 bool sub_00325f0(Unk_325d0* p)
 {
-    return p->stamp/300.f<=0 || sub_0a750e0(&p->stamp);
+    // !(x > 0): the original branch is also taken for an unordered compare (jbe).
+    return !(p->stamp/300.f>0) || sub_0a750e0(&p->stamp);
 }
 
 // @func 0x00032620

@@ -136,7 +136,7 @@ int sub_02236a0(const void* pA, const void* pB)
 // True when no live process holds the planner token.
 bool sub_0225bb0()
 {
-    return Unk_ProcessFromHandle(g_1586a90.m_pRec, g_1586a90.m_id) == NULL;
+    return Unk_ProcessFromHandle(g_1586a90) == NULL;
 }
 
 // @func 0x00225d10

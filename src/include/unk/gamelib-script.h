@@ -192,8 +192,8 @@ public:
 // Entity-spawner cache of TU 841: 32 slots, ring index g_1647ca0.          [V]
 void                   sub_0811ca0(const void* pObj);   // clear every slot holding pObj
 EntitySpawner* sub_0811cd0(StringId32 id);      // cached lookup (no caller in the image)
-extern EntitySpawner* g_1647ba0[32];
-extern I32                    g_1647ca0;
+// The cache arrays g_1647ba0 / g_1647ca0 are static in nd-script-arg-iterator.cpp (every image
+// reference is from TU 841).
 
 // ---------------------------------------------------------------------------
 // Callees outside gamelib/script (declared provisionally; owners noted).

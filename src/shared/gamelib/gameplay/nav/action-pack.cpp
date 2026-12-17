@@ -118,7 +118,7 @@ void Unk_ActionPack::vf_10()
     if (field_b4_2 && m_pLevel && m_type == kCoverActionPack) {
         Level* pLevel = m_pLevel;
         m_pLevel = NULL;
-        sub_0799b60(pLevel, (I32)(intptr_t)this);   // the pointer is passed as a 32-bit value (callee signature)
+        sub_0799b60(pLevel, this);
     }
 }
 
@@ -364,13 +364,13 @@ bool Unk_ActionPack::vf_b0(const void* pProcess)
 {
     if (!pProcess)
         return false;
-    return Unk_ProcessFromHandle(m_hReserver.m_pRec, m_hReserver.m_id) == pProcess;
+    return Unk_ProcessFromHandle(m_hReserver) == pProcess;
 }
 
 // @func 0x00878380
 Process* sub_0878380(const Unk_ActionPack* pAp)
 {
-    return Unk_ProcessFromHandle(pAp->m_hReserver.m_pRec, pAp->m_hReserver.m_id);
+    return Unk_ProcessFromHandle(pAp->m_hReserver);
 }
 
 // @func 0x00878410
@@ -380,9 +380,7 @@ bool Unk_ActionPack::vf_98(bool checkBlocked)
     bool ok = true;
     if (checkBlocked)
         ok = !IsPlayerBlocked(this);
-    if (vf_a8())
-        return false;
-    return !m_disabled && ok;
+    return !vf_a8() && !m_disabled && ok;
 }
 
 // @func 0x00878460
@@ -395,8 +393,10 @@ bool Unk_ActionPack::vf_a0(Process* pProcess)
         const U8 faction = pObj->field_178;   // faction index
         checkBlocked = !g_1645f10.sub_07ce550(faction, g_1645f10.sub_07ce710(0xcde4b742));
     }
-    if (vf_b0(pProcess))
-        return (!checkBlocked || !IsPlayerBlocked(this)) && !m_disabled;
+    if (vf_b0(pProcess)) {
+        bool ok = !checkBlocked || !IsPlayerBlocked(this);
+        return !m_disabled && ok;
+    }
     return vf_98(checkBlocked);
 }
 

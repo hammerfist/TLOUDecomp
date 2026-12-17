@@ -29,10 +29,10 @@ inline void* operator new(size_t, void* p) noexcept { return p; }
 float sub_0c6f700(void);   // 0x0c6f700 random float in [0, 1) [I]
 
 // Job entry points of this TU (named by the lead from the registration strings).
-void KeyboardJob(uint64_t arg);     // 0x09b4250
-void MouseJob(uint64_t arg);        // 0x09b4270
-void JogShuttleJob(uint64_t arg);   // 0x09b4290
-void PadJob(uint64_t arg);          // 0x09b42f0
+static void KeyboardJob(uint64_t arg);     // 0x09b4250
+static void MouseJob(uint64_t arg);        // 0x09b4270
+static void JogShuttleJob(uint64_t arg);   // 0x09b4290
+static void PadJob(uint64_t arg);          // 0x09b42f0
 
 // @func 0x009b36f0 sym=_ZL11sub_09b36f0PcmPKcz
 // @func 0x009b37b0 sym=_ZL11sub_09b37b0PKcibS0_z
@@ -57,8 +57,8 @@ static_assert(offsetof(Unk_NdFrameState, field_1b48) == 0x1b48, "field_1b48");
 
 // Pausable clock lists (indices into m_clocks): 5 entries normally, 4 when the object at
 // g_1524a70 +0x08 says so.  .data, defined in this TU.
-I32 g_1524b60[5] = { 1, 0, 5, 6, 2 };
-I32 g_1524b80[4] = { 1, 0, 6, 2 };
+static I32 g_1524b60[5] = { 1, 0, 5, 6, 2 };
+static I32 g_1524b80[4] = { 1, 0, 6, 2 };
 
 static Unk_JobNameRecord s_keyboardJobRec;     // .bss 0x1715d10
 static Unk_JobNameRecord s_mouseJobRec;        // .bss 0x1715d28
@@ -178,13 +178,17 @@ I32 Unk_NdFrameState::sub_09b3ed0(I32 index) const
 
 // @func 0x009b3ee0
 // Pause (or unpause) the listed clocks.  The original has the loop unswitched on `pause`
-// (count test first); stock clang 3.8.1 keeps one loop.
+// (count test first).
 void Unk_NdFrameState::sub_09b3ee0(bool pause, const I32* pClocks, I32 count)
 {
-    for (I32 i = 0; i < count; i++) {
-        if (pause)
+    // Q14: written as the two loops of the unswitched original (count test first).
+    if (count <= 0)
+        return;
+    if (pause) {
+        for (I32 i = 0; i < count; i++)
             m_clocks[pClocks[i]].m_clock.sub_0a74d90();
-        else
+    } else {
+        for (I32 i = 0; i < count; i++)
             m_clocks[pClocks[i]].m_clock.sub_0a74da0();
     }
 }
@@ -244,9 +248,7 @@ void Unk_NdFrameState::sub_09b43c0()
 // Same body as PadJob (inlined there on g_1524a70.field_18).
 void Unk_NdFrameState::sub_09b4420()
 {
-    // UNRESOLVED: the original passes 0 in edi (sub_0a4db80 is declared without
-    // parameters in unk/ndlib-io.h; the callee ignores the register).
-    field_1b28 = sub_0a4db80();
+    field_1b28 = sub_0a4db80(0);
     for (int i = 0; i < 6; i++) {
         Unk_Joypad* pPad = &m_pads[i];
         pPad->m_pressed = 0;
@@ -324,16 +326,21 @@ void MouseJob(uint64_t) { sub_0a47310(&inputFrame()->m_mouse); }
 void JogShuttleJob(uint64_t) {
     auto f=inputFrame();
     sub_0a476c0(&f->m_jog[0]);
-    if (f->m_clocks[0].m_clock.m_deltaTime!=0) {
+    // The second device is read only while the clock runs; otherwise its jog / shuttle words
+    // are cleared [V 0x9b42ba: equal -> 0x9b42d3 clears +0x10..+0x1b].
+    if (f->m_clocks[0].m_clock.m_deltaTime!=0)
+        sub_0a476c0(&f->m_jog[1]);
+    else {
         f->m_jog[1].field_10=0;
+        f->m_jog[1].field_14=0;
         f->m_jog[1].field_18=0;
-    } else sub_0a476c0(&f->m_jog[1]);
+    }
 }
 
 // @func 0x009b42f0
 void PadJob(uint64_t) {
     auto f=inputFrame();
-    f->field_1b28=sub_0a4db80();
+    f->field_1b28=sub_0a4db80(0);
     for (int i=0;i<6;++i) {
         auto& pad=f->m_pads[i];
         pad.m_pressed=pad.m_released=0;
@@ -343,6 +350,16 @@ void PadJob(uint64_t) {
     }
 }
 
+// The entry point, then every other word cleared (one memset of +0x08..+0x3f [V 0x9b4595]).
+static inline void SetJobDesc(Unk_JobDesc& desc, void (*entry)(uint64_t))
+{
+    desc.field_00=entry;
+    desc.field_08=0;
+    for (int i=0;i<5;++i)
+        desc.field_10[i]=0;
+    desc.field_38=0;
+}
+
 // @func 0x009b44f0
 void sub_09b44f0(Unk_NdFrameState* f) {
     RECON_ASSERT(!f->field_1b40,"!m_pInputDevicesCounter",
@@ -350,16 +367,20 @@ void sub_09b44f0(Unk_NdFrameState* f) {
                  "KickInputDevices",364);
     f->field_1b40=sub_0c6a5e0("",0,"",0);
     auto jobs=sub_0c6aa30(4,2,63);
-    auto submit=[&](void (*entry)(uint64_t)) {
-        Unk_JobDesc desc={};
-        desc.field_00=entry;
-        desc.field_10[0]=U64(f->field_1b40);
-        return U32(sub_0c6abd0(jobs,&desc,1));
-    };
-    U32 count=submit(PadJob);
+    // One descriptor per job, each in its own stack slot [V 0x9b4580, 0x9b45d6, 0x9b4612].
+    Unk_JobDesc pad;
+    SetJobDesc(pad,PadJob);
+    pad.field_10[0]=U64(f->field_1b40);
+    U32 count=U32(sub_0c6abd0(jobs,&pad,1));
     if (f->field_318) {
-        count+=submit(MouseJob);
-        count+=submit(KeyboardJob);
+        Unk_JobDesc mouse;
+        SetJobDesc(mouse,MouseJob);
+        mouse.field_10[0]=U64(f->field_1b40);
+        count+=U32(sub_0c6abd0(jobs,&mouse,1));
+        Unk_JobDesc keyboard;
+        SetJobDesc(keyboard,KeyboardJob);
+        keyboard.field_10[0]=U64(f->field_1b40);
+        count+=U32(sub_0c6abd0(jobs,&keyboard,1));
     }
     __atomic_exchange_n(&f->field_1b40->field_20,count,__ATOMIC_SEQ_CST);
     sub_0c6a820(f->field_1b40,count);

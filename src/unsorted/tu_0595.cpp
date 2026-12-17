@@ -44,7 +44,7 @@ template<class R, class... A> static inline R call(void* p, int off, A... args)
 }
 static inline Handle handle(Process* o)
 {
-    return o ? Handle{o->m_pHandle, o->field_8c, 0} : Handle{};
+    return o ? Handle{o->m_pHandle, o->field_8c} : Handle{};
 }
 static inline Process* resolve(Sync* p, int off)
 {

@@ -216,7 +216,9 @@ void Unk_1474d78::OnEvent(Process* p,Unk_Event* event)
 {
     if (event->m_message!=0x539335e) return;
     auto a=sub_003dd90(event);
-    at<float>(a,0x86c)*=a->m_kind==2 ? alternate : factor;
+    // Q14: one multiply per branch, as the image loads the factor in each arm
+    if (a->m_kind==2) at<float>(a,0x86c)*=alternate;
+    else at<float>(a,0x86c)*=factor;
     at<float>(a,0x870)=scale;
     Unk_1474d20::OnEvent(p,event);
 }

@@ -121,7 +121,7 @@ struct Unk_RsBlendRef
 
 float                 g_1a89180;      // registered default -1.0 (sub_0be0320)
 bool                  g_1a89184;      // registered default 1 (sub_0be0320)
-U32                   g_1a89188;      // name id of the current settings (0xe7a808ee)
+static U32                   g_1a89188;      // name id of the current settings (0xe7a808ee)
 Unk_RsHandle          g_1a89190[2];
 bool                  g_1a891b0;      // skipFirst of the last sub_0bcffd0 call [V 0xbd0007] (render-49)
 Unk_RsBuffers         g_1a891b8;
