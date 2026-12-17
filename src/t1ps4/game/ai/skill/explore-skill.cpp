@@ -39,7 +39,9 @@ struct ExploreGroup {
     U64 Get(U32) asm("_ZN14Unk_IdGroupRef3GetEj");
 };
 
-static U8 g_1587600[128]; // bit 7 visited, low seven bits reference count
+// Bit 7 visited, low seven bits reference count.  External linkage: the original takes its
+// address with a relaxed GOT load (lea, then indexed) [V 0x244090].
+U8 g_1587600[128];
 static EntitySpawner* walkSpawner(U32 id) {
     auto sp=sub_07a0730(g_1524a70.field_48,id);
     if (!sp) sub_0bedc00("Explore Skill failed to find walk spawner \"%s\"\n","");
@@ -235,9 +237,9 @@ void ExploreSkill::syncWalkGroup()
 }
 
 // @func 0x002445a0
-ExploreSkill::ExploreSkill() : Unk_Skill("ExploreSkill")
+// start and field_84 are cleared together (one qword store) before give is constructed [V 0x2445ca].
+ExploreSkill::ExploreSkill() : Unk_Skill("ExploreSkill"),start(0),field_84(0)
 {
-    start=0;
     for (auto& visit:history) visit.tick=0;
 }
 
@@ -360,8 +362,9 @@ void ExploreSkill::vf_80() {}
 // @func 0x00244ec0
 bool ExploreSkill::recent(Unk_Npc* n,U32 index,const I32* period)
 {
-    for (auto& visit:history)
-        if (visit.index==index) return ticks(n)-visit.tick<*period;
+    // Q14: indexed loop, so the unrolled compares share one indexed tail as in the original [V 0x244efb].
+    for (int i=0;i<4;++i)
+        if (history[i].index==index) return ticks(n)-history[i].tick<*period;
     return false;
 }
 
@@ -453,7 +456,8 @@ void Unk_1497160::OnExit()
 {
     auto n=GetNpc();
     runner(n)->DestroyChildBehavior(n);
-    if (useCap) sub_0869fc0(chr(n),1.f);
+    // Restores the speed scale only when no CAP was used (byte +0x25 tested with je) [V 0x2455c6].
+    if (!useCap) sub_0869fc0(chr(n),1.f);
 }
 
 // @func 0x002455f0
@@ -466,12 +470,16 @@ bool Unk_1497160::Eval()
     if (s->tryGive(n,&s->give)) transition(s,g_1587680);
     else if (!moving) moving=TryMove();
     else if (!b || finished(b)) {
-        if (b && (at<U32>(b,8)&1) && useCap && sub_00c8200(slot<const Unk_ActionPack*>(n,0x850)))
+        // Q14: completed (status 3) written as the 2-bit compare the original makes; after
+        // finished() this equals testing bit 0 [V 0x245678].
+        if (b && (at<U32>(b,8)&3)==3 && useCap &&sub_00c8200(slot<const Unk_ActionPack*>(n,0x850)))
             transition(s,g_15876c8);
         else transition(s,g_15876b0);
     } else {
-        auto holder=at<void**>(n,0xf78);
-        if (ticks(n)-start>300 && holder && *holder) sub_01b7180(*holder,chr(n));
+        if (ticks(n)-start>300) {
+            auto holder=at<void**>(n,0xf78);   // read only after the time test [V 0x2456fb]
+            if (holder && *holder) sub_01b7180(*holder,chr(n));
+        }
         s->updateLook(n,lastLook,450);
     }
     return true;
@@ -669,8 +677,11 @@ void Unk_1497268::OnEnter()
 // @func 0x00246870
 void Unk_1497268::OnExit()
 {
-    runner(GetNpc())->DestroyChildBehavior(GetNpc());
-    at<U8>(m_pOwner,0x7f)|=2;
+    // Q14: owner kept in a local; the original does not reload it after the call [V 0x24688a].
+    auto s=m_pOwner;
+    auto n=s->m_pOwner;
+    runner(n)->DestroyChildBehavior(n);
+    at<U8>(s,0x7f)|=2;
 }
 
 // @func 0x002468a0

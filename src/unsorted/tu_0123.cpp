@@ -289,10 +289,7 @@ bool BehaviorInfectedListen::Pause::vf_30()
 // @func 0x00109610
 Unk_BehaviorFsmState* BehaviorInfectedListen::Listen::StateFactory(const Unk_FsmStateDesc* d,void*)
 {
-    // Q14: default-constructed, the descriptor stored after the vptr as the original orders it.
-    Listen* s = new Listen;
-    s->m_pDesc = d;
-    return s;
+    return new Listen(d);
 }
 
 // @func 0x00109930 sym=_ZN22BehaviorInfectedListen6ListenD2Ev
@@ -305,10 +302,7 @@ BehaviorInfectedListen::Listen::~Listen() {}
 // @func 0x00109650
 Unk_BehaviorFsmState* BehaviorInfectedListen::Move::StateFactory(const Unk_FsmStateDesc* d,void*)
 {
-    // Q14: default-constructed, the descriptor stored after the vptr as the original orders it.
-    Move* s = new Move;
-    s->m_pDesc = d;
-    return s;
+    return new Move(d);
 }
 
 // @func 0x00109bc0 sym=_ZN22BehaviorInfectedListen4MoveD2Ev
@@ -321,10 +315,7 @@ BehaviorInfectedListen::Move::~Move() {}
 // @func 0x001096b0
 Unk_BehaviorFsmState* BehaviorInfectedListen::Pause::StateFactory(const Unk_FsmStateDesc* d,void*)
 {
-    // Q14: default-constructed, the descriptor stored after the vptr as the original orders it.
-    Pause* s = new Pause;
-    s->m_pDesc = d;
-    return s;
+    return new Pause(d);
 }
 
 // @func 0x00109e40 sym=_ZN22BehaviorInfectedListen5PauseD2Ev

@@ -539,7 +539,7 @@ Unk_ScriptValue sub_0084670(int argc,Unk_ScriptValue* argv,const void* self)
 Unk_ScriptValue sub_0084740(int argc,Unk_ScriptValue* argv,const void* self)
 {
     auto* p=GetPlayer(0);
-    return Unk_SV(p ? slot<U8>(at<void*>(p,0x11c8),0x38) : 0);
+    return Unk_SV(p ? slot<bool>(at<void*>(p,0x11c8),0x38) : false);
 }
 
 // $script::is-listen-mode-enabled?
@@ -785,8 +785,7 @@ bool sub_0807b90(Unk_Region*,const Unk_Vec4*,bool*,bool,bool,Unk_Vec4*,float);
 void* sub_07a0120(const Unk_LevelMgr*,U32);
 Process* sub_07d3b70(void*);
 extern U8 g_16477d0[];
-int save89(void*,U32) asm("_ZN11SaveManager11sub_080b1e0Ej");
-void sub_0810ac0(U32*) asm("_Z11sub_0810ac0v");
+#include "unk/save.h"
 
 bool sub_003fea0(EntitySpawner*);
 bool sub_003fcb0(EntitySpawner*);
@@ -1190,11 +1189,12 @@ Unk_ScriptValue sub_0078050(int argc,Unk_ScriptValue* argv,const void* self)
 // @func 0x000780b0
 Unk_ScriptValue sub_00780b0(int argc,Unk_ScriptValue* argv,const void* self)
 {
-    I32 duration=30;
     float value=100000000.f;
+    I32 duration=30;
     sub_0bca690(0xbd729fa7,(float*)(g_15f5110+0x40),&value,100,&duration,1);
     U8 on=1;
-    sub_0bca420(0x06f08ee3,g_15f5110+0x135,&on,100,&duration,1);
+    I32 onDuration=30;   // separate local per call [V 0x78116]
+    sub_0bca420(0x06f08ee3,g_15f5110+0x135,&on,100,&onDuration,1);
     timed(g_15f5110+0x44,0x42b39af3,1,0,30);
     return Unk_SV(0);
 }
@@ -1204,8 +1204,8 @@ Unk_ScriptValue sub_00780b0(int argc,Unk_ScriptValue* argv,const void* self)
 // @func 0x00078170
 Unk_ScriptValue sub_0078170(int argc,Unk_ScriptValue* argv,const void* self)
 {
-    I32 duration=0;
     U8 on=1;
+    I32 duration=0;
     sub_0bca420(0x92950534,g_1512af0+0x175,&on,100,&duration,1);
     return Unk_SV(0);
 }
@@ -3749,9 +3749,8 @@ Unk_ScriptValue sub_0082780(int argc,Unk_ScriptValue* argv,const void* self)
 // @func 0x000827a0
 Unk_ScriptValue sub_00827a0(int argc,Unk_ScriptValue* argv,const void* self)
 {
-    U32 index;
-    sub_0810ac0(&index);
-    return Unk_SV(save89(g_16477d0,1u<<(index&31))!=0);
+    Unk_SaveStoryId story=sub_0810ac0();
+    return Unk_SV(((SaveManager*)g_16477d0)->sub_080b1e0(1u<<(story.m_value&31))!=0);
 }
 
 // $script::set-focusable-ignore
@@ -4255,7 +4254,7 @@ Unk_ScriptValue sub_0084c50(int argc,Unk_ScriptValue* argv,const void* self)
 // @func 0x00084cb0
 Unk_ScriptValue sub_0084cb0(int argc,Unk_ScriptValue* argv,const void* self)
 {
-    return Unk_SV(at<U32>(&g_1a89630,8+64*at<U32>(&g_1a89630,0x6ac))==0);
+    return Unk_SV(g_1a89630.m_languages[g_1a89630.m_current[1]].m_id==0);
 }
 
 // $script::force-bloom-radius

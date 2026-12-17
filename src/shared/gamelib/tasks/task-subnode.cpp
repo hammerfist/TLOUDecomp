@@ -918,9 +918,14 @@ bool sub_0837a50(Unk_TaskNode* pNode)
 bool sub_0837a60(Unk_TaskNode* pNode)
 {
     U32 state = pNode->m_state;
-    if (state == 1 || state == 4)
-        return false;
-    return state == 3 || sub_08379a0(pNode);
+    // Q14: result variable, so state 3 is tested after state 4 as in the original.
+    bool result = false;
+    if (state != 1 && state != 4) {
+        result = true;
+        if (state != 3)
+            result = sub_08379a0(pNode);
+    }
+    return result;
 }
 
 // @func 0x00837ac0
@@ -1040,8 +1045,9 @@ void PreResetter::Active::Update()
     float t = (float)frames.m_value / 300.0f;
     float delay = pOwner->m_params.m_delay;
     float fade;
+    const bool instant = Unk_GetGameIface()->vf_30();
     float start = delay + -0.1f;
-    if (Unk_GetGameIface()->vf_30()) {
+    if (instant) {
         fade = 1.0f;
     } else {
         float x = t / start;

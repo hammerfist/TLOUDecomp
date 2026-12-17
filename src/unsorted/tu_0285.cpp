@@ -116,7 +116,7 @@ Process* PickupWeaponSkill::sub_0255cf0(Unk_Npc* n)
     float best=__FLT_MAX__;
     for (I32 i=0;i<group.sub_01ffbd0();++i) {
         auto e=group.GetThreat(i);
-        auto p=Unk_ProcessFromHandle(at<Unk_ProcessHandle>(e,0x38));
+        auto p=resolve(e,0x38);
         // The original assumes that the entity resolves here.
         if (sub_0bebb00(at<void*>(p,0x38),0x262e333b)) {
             if (sub_0a7f180(p,0x8eb432dc)) continue;
@@ -252,7 +252,7 @@ Unk_1498708::~Unk_1498708() {}
 void Unk_1498708::OnEnter()
 {
     auto n=GetNpc();
-    auto p=Unk_ProcessFromHandle(at<Unk_ProcessHandle>(m_pOwner,0x80));
+    auto p=resolve(m_pOwner,0x80);
     runner(n)->DestroyChildBehavior(n);
     runner(n)->sub_010df00(n);
     BehaviorPickUp::Params params;

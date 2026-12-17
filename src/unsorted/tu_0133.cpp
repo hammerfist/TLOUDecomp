@@ -286,10 +286,7 @@ bool BehaviorSolveTrafficJam::Move::vf_30() {
 // @func 0x0010f9a0
 Unk_BehaviorFsmState* BehaviorSolveTrafficJam::Idle::StateFactory(const Unk_FsmStateDesc* d,void*)
 {
-    // Q14: default-constructed, the descriptor stored after the vptr as the original orders it.
-    Idle* s = new Idle;
-    s->m_pDesc = d;
-    return s;
+    return new Idle(d);
 }
 
 // @func 0x0010faa0 sym=_ZN23BehaviorSolveTrafficJam4IdleD2Ev
@@ -302,10 +299,7 @@ BehaviorSolveTrafficJam::Idle::~Idle() {}
 // @func 0x0010f9e0
 Unk_BehaviorFsmState* BehaviorSolveTrafficJam::FindAvoidDirection::StateFactory(const Unk_FsmStateDesc* d,void*)
 {
-    // Q14: default-constructed, the descriptor stored after the vptr as the original orders it.
-    FindAvoidDirection* s = new FindAvoidDirection;
-    s->m_pDesc = d;
-    return s;
+    return new FindAvoidDirection(d);
 }
 
 // @func 0x0010fbb0 sym=_ZN23BehaviorSolveTrafficJam18FindAvoidDirectionD2Ev
@@ -318,10 +312,7 @@ BehaviorSolveTrafficJam::FindAvoidDirection::~FindAvoidDirection() {}
 // @func 0x0010fa40
 Unk_BehaviorFsmState* BehaviorSolveTrafficJam::Move::StateFactory(const Unk_FsmStateDesc* d,void*)
 {
-    // Q14: default-constructed, the descriptor stored after the vptr as the original orders it.
-    Move* s = new Move;
-    s->m_pDesc = d;
-    return s;
+    return new Move(d);
 }
 
 // @func 0x00110090 sym=_ZN23BehaviorSolveTrafficJam4MoveD2Ev
