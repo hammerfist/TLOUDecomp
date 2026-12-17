@@ -2073,7 +2073,7 @@ public:
 };
 // jointed-body.cpp (TU 915).  Same prototypes as the private copies in character.cpp.
 uint32_t sub_08d2850(void* pBody);             // 0x8d2850 [V] m_pSkel->m_numBodies
-void*    sub_08d4bb0(void* pBody, uint32_t i); // 0x8d4bb0 [V] body i of field_50 (+0x10 table) or NULL
+void*    sub_08d4bb0(void* pBody, int32_t i);  // 0x8d4bb0 [V] body i of field_50 (+0x10 table) or NULL
 uint32_t GetBodyIndex(void* pBody, const Unk_HkRigidBody* pHkBody);   // 0x8d4c30 [N assert text]
 // ragdoll.cpp (TU 962): set the body bound at +0x258 and refresh (0x940830) when it changes [V].
 void     sub_0940a60(Unk_14e87b8* pRagdoll, const RigidBody* pBody);
@@ -2716,7 +2716,7 @@ void sub_0917660();
 void sub_0918c10();
 uint32_t sub_0921c70();
 Unk_955Owner* GetJointedBodyOwner(uint32_t, bool);
-void* sub_08d4be0(void*, uint32_t);
+void* sub_08d4be0(void*, int32_t);
 void sub_0922d60();
 void sub_0922ec0();
 void sub_0927050(void*); // +0x20 passed at 0x9352f4 as in havok-alloc.cpp

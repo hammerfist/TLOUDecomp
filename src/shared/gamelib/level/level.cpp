@@ -1095,15 +1095,15 @@ void* sub_0799a70(Unk_CoverPool* pPool)
 }
 
 // @func 0x00799b60
-// Returns a cover slot to the pool (the offset into the pool is taken as 32 bits, as compiled).
-void sub_0799b60(Level* pLevel, void* p)
+// Returns a cover slot to the pool (the index arithmetic uses the low 32 bits of the pointer).
+void sub_0799b60(Level* pLevel, const void* p)
 {
     Unk_CoverPool* pPool = R(pLevel)->m_pCoverPool;
     if (pPool == NULL)
         return;
     Unk_SpinLockAcquire(&pPool->m_lock.m_word);
-    U32 index = (U32)((U8*)p - (U8*)pPool->m_pData) / pPool->m_elemSize;
-    if (index < pPool->m_capacity) {
+    U64 index = (U64)(U32)((I32)(intptr_t)p - (I32)(intptr_t)pPool->m_pData) / pPool->m_elemSize;
+    if ((U32)index < pPool->m_capacity) {
         U8 bit = (U8)index & 7;
         pPool->m_pUsed[index >> 3] &= (U8)((-2 << bit) | (0xfffffffeu >> (32 - bit)));
         pPool->m_numUsed--;

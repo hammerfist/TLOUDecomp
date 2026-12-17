@@ -304,7 +304,7 @@ public:
         Unk_SMathVec4 m_pos;             // +0x10 [V] point to listen at (from the skill's event) [I]
         U32           field_20;          // +0x20 [V copied]
         I32           field_24;          // +0x24 [V] 1 from InfectedFollowSkill
-        bool          field_28;          // +0x28 [V copied] (bool: copied without a compare into BehaviorSurprise's bool at 0x1099d1)
+        bool          field_28;          // +0x28 [V copied into a bool, 0x109950]
         bool          field_29;          // +0x29 [V] the skill's "point received" bit
     };
     BehaviorInfectedListen(const void* pRawParams);   // 0x109240 [N type record]

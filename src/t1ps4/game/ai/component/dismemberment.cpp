@@ -840,7 +840,7 @@ bool IsRagdollPhysicalized(Character*);
 void sub_08e4320();
 void sub_08e43c0();
 I32 sub_08d5cb0(void*,U32);
-void* sub_08d4be0(void*,U32);
+void* sub_08d4be0(void*,I32);
 Unk_Vec4 sub_0909b20(const RigidBody*);
 struct Composite939;
 bool sub_091c500(Composite939*,U32);

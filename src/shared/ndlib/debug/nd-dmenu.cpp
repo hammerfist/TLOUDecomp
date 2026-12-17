@@ -797,7 +797,7 @@ void sub_0a2ad90(Item* it,int kind,const char* name,int digits,const char* fmt) 
 }
 
 // @func 0x00a2ae00
-void sub_0a2ae00(Item* it,const char* name,Callback cb,I32 digits,const char* fmt,I32* addr,U64 arg) {
+void sub_0a2ae00(Item* it,const char* name,Callback cb,I32 digits,const char* fmt,I32* addr,U32 arg) {
     sub_0a2ad90(it,2,name,digits,fmt?fmt:"%d");
     at<void**>(it,0)=vt_14ebe38+2;
     at<Callback>(it,0x98)=cb;

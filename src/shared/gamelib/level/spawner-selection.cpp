@@ -192,7 +192,7 @@ static bool sub_07a7080(Unk_DMenuItem* pItem, I32 msg)
 static bool sub_07a70b0(Unk_DMenuItem* pItem, I32 msg)
 {
     StringIdSelection* pSel = &Unk_GetLevelMgr()->m_selectedSpawners;
-    StringId32 id = sub_0be8910(pItem->m_data);
+    StringId32 id = sub_0be8910((U64)pItem->m_data);
     EntitySpawner* pSpawner = sub_07a0730(Unk_GetLevelMgr(), id);
     bool selected = pSpawner ? pSel->sub_0bead10(pSpawner->m_nameId) : false;
     bool result = selected;

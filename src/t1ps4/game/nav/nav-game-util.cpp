@@ -236,7 +236,7 @@ void sub_0375390(Unk_DMenu* pMenu)
 // (item data = its name id); returns whether it is selected.  Roles of the manager calls [I].
 bool sub_0375710(Unk_DMenuItem* pItem, I32 msg)
 {
-    uint32_t nameId = sub_0be8910(pItem->m_data);
+    uint32_t nameId = sub_0be8910((U64)pItem->m_data);
     if (msg == 4)
         sub_089aff0(g_1520860, nameId);
     return sub_089b030(g_1520860, nameId);
