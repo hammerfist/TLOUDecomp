@@ -573,7 +573,7 @@ int sub_0a4ca30(Unk_Prefetcher *self, const char *path)
     Lock(PfMutex(self), 0xffffffff);
     uint32_t id = StringToStringId(path, false);
     for (uint32_t i = 0; i < self->field_318; ++i) {
-        if (self->field_020[i] == id) {
+        if (id == self->field_020[i]) {
             result = self->field_018[i].field_05;
             break;
         }

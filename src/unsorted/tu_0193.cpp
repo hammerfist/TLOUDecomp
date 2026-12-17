@@ -57,6 +57,7 @@ public:
     bool first=true;
     Locator previous;
     bool blend=false;
+    U8 m_61[0xf];   // INFERRED: not touched in this TU; the action sits at +0x70 [V ctor 0x18d9b3, m_1c at +0x8c]
     AnimAction action;
 };
 static_assert(sizeof(Unk_RiderCtrl)==0x90,"rider layout");

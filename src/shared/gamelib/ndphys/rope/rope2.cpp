@@ -251,7 +251,7 @@ void SetKeyframedPosWithFlags(Unk_Rope2* r, float d, const __m128* pos, const __
 }
 
 // @func 0x0094b320
-void sub_094b320(float d, void* p, const void* a, const void* b, uint32_t flags)
+void sub_094b320(float d, void* p, const void* a, const void* b, uint8_t flags)
 {
     SetKeyframedPosWithFlags((Unk_Rope2*)p,d,(const __m128*)a,(const __m128*)b,flags|8);
 }

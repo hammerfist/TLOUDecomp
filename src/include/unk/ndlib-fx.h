@@ -812,7 +812,7 @@ void sub_0a3d940();                   // reload materials when g_172e520[0] is s
 // TU 1432 (not reconstructed): called on g_172e520 + 0xf980 by sub_0a34e10 with the caller's
 // rdx..r9 and xmm0 passed through and 1 on the stack [abi: six integer args, xmm0].  Roles [I].
 void sub_0c1e940(void* pObj, U32 index, const void* a, const void* b, const void* c, const void* d,
-                 float f, I32 e);
+                 float f, U8 e);   // e: byte stack argument [V 0xc1e94d]
 // ---- end render-42 (TU 1162) ----
 
 // ---- render-57 (fxmgr.cpp, TU 1162) ----

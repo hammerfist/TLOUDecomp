@@ -699,7 +699,7 @@ Process *sub_0015b20(const uint8_t *entry, const uint8_t *array) {
     const uint64_t count = *reinterpret_cast<const uint64_t *>(array + 0x10);
     const auto *entries = *reinterpret_cast<const uint8_t *const *>(array);
     const uintptr_t end = reinterpret_cast<uintptr_t>(entries) + count * 0x18;
-    if (reinterpret_cast<uintptr_t>(entry) == end)
+    if (end == reinterpret_cast<uintptr_t>(entry))
         return nullptr;
 
     const int32_t id = sub_0bed100(reinterpret_cast<const BoxedValue *>(entry + 8), 0);

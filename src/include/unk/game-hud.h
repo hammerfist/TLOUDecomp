@@ -60,7 +60,7 @@ struct HudRec25b4                  // four at +0x25b4 (0x10 bytes) [V 0x6129a0]
 // INFERRED: 32-byte value copied whole by sub_0612a30 (one ymm load / store).
 struct HudMsg32
 {
-    uint64_t m[4];
+    uint32_t m[8];   // 4-byte aligned: HudGameState keeps one at +0x25fc [V 0x612f50 BoundFrame at +0x2650]
 };
 
 struct HudGameState
@@ -150,6 +150,7 @@ struct HudGameState
     uint8_t               m_2640;          // +0x2640
     uint8_t               pad_2641[0x2650 - 0x2641];
     BoundFrame            m_2650;          // +0x2650
+    uint8_t               pad_26b0[0x10];
     int32_t               m_26c0;          // +0x26c0
     int32_t               m_tutorial;      // +0x26c4 index of the last unlocked tutorial message [V 0x610b02]
     uint8_t               pad_26c8[8];

@@ -1741,7 +1741,7 @@ void Tick(Unk_PackageMgr *mgr, float seconds)
         Unk_Package *pPackage = &mgr->m_packages[i];
         if (pPackage->m_status != kPackageStatusWanted)
             continue;
-        if (pPackage == mgr->field_2680)
+        if (mgr->field_2680 == pPackage)
             return;
         for (uint32_t j = 0; j < (uint32_t)mgr->field_2678; j++) {
             if (mgr->field_05a8[j] == pPackage)

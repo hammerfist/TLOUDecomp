@@ -3726,7 +3726,7 @@ void sub_094e0e0(Unk_Rope2*);
 void sub_094b920(Unk_Rope2*);
 void sub_094a160(void*);
 void sub_094c050(void*);
-void sub_094b320(float, void*, const void*, const void*, uint32_t);
+void sub_094b320(float, void*, const void*, const void*, uint8_t);   // flags: or cl, 8 [V]
 void sub_094ac40(void*, int64_t, uintptr_t, uintptr_t);
 void sub_094f050(void*, void*);
 void sub_094f2f0(void*, void*);
