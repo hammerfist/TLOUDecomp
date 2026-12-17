@@ -18,7 +18,7 @@ using Vec = Unk_Vec4;
 extern bool g_164aa00, g_1600bf0, g_1600bf1;
 extern U8 g_14e3c38[], g_14e3cd8[], g_172db10[];
 extern SaveManager g_16477d0;
-void sub_0a28820();
+void sub_0a28820(int a, int b);   // empty; callers pass (0, 1) in edi/esi [V 0x830804]
 void sub_0a28c60(Item*);
 const char* sub_0a28cd0(const Item*);
 void sub_0a29040(Item*, const char*, U64);

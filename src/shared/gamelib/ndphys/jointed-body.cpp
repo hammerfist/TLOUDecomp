@@ -1174,7 +1174,7 @@ uint32_t sub_08d8680(void*)
 }
 
 // @func 0x008d8690
-uint8_t sub_08d8690(void*)
+bool sub_08d8690(void*)
 {
     return g_16980f0;
 }

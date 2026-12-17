@@ -2276,7 +2276,7 @@ void     sub_0c51160(Unk_T1459RippleGrid* p);
 void     sub_0c51210(Unk_T1459RippleGrid* p, uint32_t count, uint8_t* pBlock);
 void     sub_0c51390(Unk_T1459RippleGrid* p, const float* pos, bool skip, float unused, float value);
 void     sub_0c51760(Unk_T1459RippleGrid* p, const float* a, const float* b, float value);
-void     sub_0c51800();
+void     sub_0c51800(Unk_T1459RippleGrid* p);   // empty; 0xc122c0 passes pMgr+0x30
 Unk_Vec4 sub_0c51810();
 void     sub_0c518b0(Unk_T1459RippleGrid* p, const float* pos);
 void     sub_0c52a30(Unk_T1459RippleGrid* p, uint8_t* pOut);

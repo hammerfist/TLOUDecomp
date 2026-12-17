@@ -302,7 +302,8 @@ extern Unk_ProductConfig *g_1700bb0[];
 extern uint64_t g_17151f8;
 extern uint8_t  g_1715200;
 extern uint64_t g_1715208;
-extern uint8_t  g_1715210, g_1715211, g_1715212, g_1715220;
+extern uint8_t  g_1715210, g_1715212, g_1715220;
+extern bool     g_1715211;   // returned with mov al [V 0x9b32f0]
 extern uint8_t  g_17152a0, g_17152a1, g_17152a2, g_17152a3, g_17152a4, g_17152a5,
                 g_17152a6, g_17152a7, g_17152a8, g_17152a9;
 extern Unk_177f750 g_177f750;

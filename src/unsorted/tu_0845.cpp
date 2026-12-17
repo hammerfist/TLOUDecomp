@@ -57,7 +57,7 @@ void sub_08307d0(Menu* m)
 {
     sub_0a2da80(m);
     sub_0832c30(sub_0834f10(g_164a780), 0x9cab8bc3, sub_0831680, m, false);
-    sub_0a28820();
+    sub_0a28820(0, 1);
 }
 
 // @func 0x00830820
@@ -66,7 +66,7 @@ void sub_0830820(Menu* m)
     sub_0a2da80(m);
     if (auto* g = sub_0834ea0(g_164a780, 0xd45f3154))
         sub_0832c30(g, 0x9cab8bc3, sub_0831680, m, false);
-    sub_0a28820();
+    sub_0a28820(0, 1);
 }
 
 // @func 0x00830870
@@ -75,7 +75,7 @@ void sub_0830870(Menu* m)
     sub_0a2da80(m);
     if (auto* g = sub_0834ea0(g_164a780, 0xf0f3d6c8))
         sub_0832c30(g, 0x9cab8bc3, sub_0831680, m, false);
-    sub_0a28820();
+    sub_0a28820(0, 1);
 }
 
 // @func 0x008308c0

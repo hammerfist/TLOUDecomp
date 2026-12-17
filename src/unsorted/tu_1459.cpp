@@ -345,7 +345,7 @@ void sub_0c51760(Unk_T1459RippleGrid* p, const float* a, const float* b, float v
 
 // @func 0x00c51800
 // Empty (called by 0xc122c0).
-void sub_0c51800() {}
+void sub_0c51800(Unk_T1459RippleGrid* /*p*/) {}
 
 // @func 0x00c51810
 // The frame block's corner vector (+0x820), or (0, 0, 0, 15) without a block.

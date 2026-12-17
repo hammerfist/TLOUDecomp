@@ -343,7 +343,7 @@ void sub_0c122b0(Unk_RippleMgr* pMgr)
 // Tail call of an empty function (the image passes the grid).
 void sub_0c122c0(Unk_RippleMgr* pMgr)
 {
-    sub_0c51800();
+    sub_0c51800((Unk_T1459RippleGrid*)pMgr->m_0030);
 }
 
 // @func 0x00c122d0

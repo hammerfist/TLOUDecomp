@@ -42,7 +42,7 @@ void sub_0a287e0(void* ctx,U32 color,U32,const char* text,float x,float y,float 
 }
 
 // @func 0x00a28820
-void sub_0a28820() {}
+void sub_0a28820(int /*a*/, int /*b*/) {}
 
 // @func 0x00a28830
 void sub_0a28830() {}

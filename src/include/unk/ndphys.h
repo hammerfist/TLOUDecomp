@@ -3415,7 +3415,8 @@ void sub_0e20c80(Unk_HkTransform*, const Unk_HkTransform*, const Unk_HkTransform
 void sub_0f752f0(Unk_HkWorld*, void*);
 
 extern uint32_t g_15208f8;
-extern uint8_t g_16980f0, g_169811f;
+extern bool    g_16980f0;   // returned with mov al [V 0x8d8690]
+extern uint8_t g_169811f;
 void RelocateHandle(RigidBody&, ptrdiff_t, const void*, const void*);
 void sub_0e22a40(__m128*, const __m128*, const __m128*, const __m128*);
 struct Unk_931Instance;
