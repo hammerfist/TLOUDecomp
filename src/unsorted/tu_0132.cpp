@@ -28,7 +28,7 @@ void BehaviorShoot::vf_50(Unk_Npc* n)
 {
     Behavior::vf_50(n);
     {
-        Unk_LookAimMode_1494eb0 mode;
+        Unk_LookAimMode_1494eb0 mode{};   // value-initialized: the object is zeroed before the constructor runs
         sub_00ac0f0((Character*)n,"",0,"",&mode,2,-1.f);
     }
     sub_00b4de0((Character*)n);

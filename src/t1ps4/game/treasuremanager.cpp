@@ -172,14 +172,14 @@ void sub_0068af0(void* p)
 // @func 0x00068c60
 void sub_0068c60(void* p,U32 id)
 {
-    if (void* obj=resolve(state(p)))
+    if (void* obj=sub_0077100(Unk_ProcessFromHandle(state(p).handle)))
         slot<void>(slot<void*>(obj,0x370),0xb8,id,~U64(0),0);
 }
 
 // @func 0x00068d20
 void sub_0068d20(void* p)
 {
-    if (void* obj=resolve(state(p))) slot<void>(slot<void*>(obj,0x370),0xc8);
+    if (void* obj=sub_0077100(Unk_ProcessFromHandle(state(p).handle))) slot<void>(slot<void*>(obj,0x370),0xc8);
 }
 
 // @func 0x00068dd0

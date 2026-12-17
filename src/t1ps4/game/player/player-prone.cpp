@@ -509,8 +509,8 @@ void Unk_PlayerProne::Update()
     auto* p = (Character*)m_pOwner;
     U8 on = 1, off = 0;
     I32 duration = 30;
-    sub_0bcb980(g_1512af0 + 0x170, &on);
-    sub_0bca420(0x056246cc, g_1512af0 + 0x170, &off, 100, &duration, 1.0f);
+    sub_0bcb980(g_15f5110 + 0x170, &on);
+    sub_0bca420(0x056246cc, g_15f5110 + 0x170, &off, 100, &duration, 1.0f);
     auto* s = Unk_GetProneSettings(p);
     if (!s)
         return;

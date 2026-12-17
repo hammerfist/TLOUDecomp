@@ -1006,13 +1006,13 @@ Process* sub_03ab9a0(Process* p, I32 index)
 // @func 0x003aba30
 Process* sub_03aba30(Process* p)
 {
-    return resolve(p, 0xc2e0);
+    return Unk_ProcessFromHandle(field<Unk_ProcessHandle>(p, 0xc2e0));
 }
 
 // @func 0x003abac0
 Process* sub_03abac0(Process* p)
 {
-    return resolve(p, 0xc2f0);
+    return Unk_ProcessFromHandle(field<Unk_ProcessHandle>(p, 0xc2f0));
 }
 
 // @func 0x003abb50
@@ -1690,7 +1690,7 @@ Locator sub_03ae190(Process* p)
 // @func 0x003ae1b0
 Process* sub_03ae1b0(Process* p)
 {
-    return resolve(p, 0xc380);
+    return Unk_ProcessFromHandle(field<Unk_ProcessHandle>(p, 0xc380));
 }
 
 // @func 0x003ae240

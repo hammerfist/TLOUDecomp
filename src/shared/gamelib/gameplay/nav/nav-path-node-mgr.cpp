@@ -116,9 +116,9 @@ void Unk_NavPathNode::sub_08aa800(const Unk_NavPoly* pPoly, const Unk_Vec4& pos)
 {
     // UNRESOLVED: a poly handle is constructed and not used (its constructor asserts that
     // the poly's mesh is logged in).
+    Unk_NavMeshHandle hPolyMesh;
     NavPolyHandle hPoly(pPoly);
     (void)hPoly;
-    Unk_NavMeshHandle hPolyMesh;
     hPolyMesh.m_id = pPoly->m_meshId;
     Unk_NavMeshHandle hMesh;
     sub_08990b0(&hMesh, sub_08990d0(&hPolyMesh));

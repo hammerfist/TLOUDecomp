@@ -865,7 +865,7 @@ void Unk_14bb338::vf_88()
         return;
     const U32 value = 0;
     const I32 duration = 0x78;
-    sub_0bca830(0x4fe0b510, (U32*)(g_1512af0 + 0x228), &value, 0xc8, &duration, 1.0f);
+    sub_0bca830(0x4fe0b510, (U32*)(g_15f5110 + 0x228), &value, 0xc8, &duration, 1.0f);
     m_layers.PushFireAnim(false, sub_07dcc00(m_pOwner), m_pOwner);
     Character* pOwner = m_pOwner;
     pOwner->field_5b0 = pOwner->field_b0->m_frame;

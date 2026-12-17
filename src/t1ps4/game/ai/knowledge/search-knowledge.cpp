@@ -239,17 +239,32 @@ void sub_022a3c0(Unk_SearchKnowledge* pSk)
 // @func 0x0022a400
 const char* sub_022a400(I32 kind)
 {
-    if ((U32)kind > 5)
-        return "???";
-    return g_1496510[kind];
+    // The switch is lowered to the relro name table g_1496510.
+    switch (kind) {
+    case 0: return "none";
+    case 1: return "normal-search";
+    case 2: return "assign-graph";
+    case 3: return "search-regroup";
+    case 4: return "check-dead-body";
+    case 5: return "talk-to-no-response-npc";
+    default: return "???";
+    }
 }
 
 // @func 0x0022a620
 const char* sub_022a620(I32 kind)
 {
-    if ((U32)kind > 6)
-        return "???";
-    return g_1496540[kind];
+    // The switch is lowered to the relro name table g_1496540.
+    switch (kind) {
+    case 0: return "None";
+    case 1: return "BigTurn";
+    case 2: return "SolveTrafficJamIdle";
+    case 3: return "AutonomousIdle";
+    case 4: return "ClearGraphIdle";
+    case 5: return "DetectDynamicPathChanged";
+    case 6: return "RegroupIdle";
+    default: return "???";
+    }
 }
 
 // @func 0x0022a640

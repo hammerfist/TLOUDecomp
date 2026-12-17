@@ -31,13 +31,16 @@ enum { kNumMemoryMapIds = 0x9c };   // INFERRED name
 // Size (field_08) of the first entry with allocation id `id`, or 0.
 uint64_t sub_0c7a680(Unk_MemoryMapEntry* map, uint32_t id)
 {
+    uint64_t size = 0;
     if (map == NULL)
-        return 0;
+        return size;
     for (Unk_MemoryMapEntry* e = map; e->field_00 != 0; ++e) {
-        if (e->field_00 == id)
-            return e->field_08;
+        if (e->field_00 == id) {
+            size = e->field_08;
+            break;
+        }
     }
-    return 0;
+    return size;
 }
 
 // @func 0x00c7a6c0

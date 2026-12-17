@@ -567,9 +567,12 @@ uint32_t sub_047e7e0(Swim* s)
 {
     if (slot<bool>(player(s), 0xb70))
         return 0x94538e6f;
-    static const uint32_t ids[] = {0x727ede40, 0x8d09aa12, 0x9f746485};
-    unsigned index = at<unsigned>(s, 0xb60);
-    return ids[index < 3 ? index : 0];
+    switch (at<int>(s, 0xb60)) {
+    case 0: return 0x727ede40;
+    case 1: return 0x8d09aa12;
+    case 2: return 0x9f746485;
+    default: return 0x727ede40;
+    }
 }
 
 // @func 0x0047e830

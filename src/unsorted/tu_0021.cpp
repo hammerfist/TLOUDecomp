@@ -4,7 +4,7 @@
 #include <stdio.h>
 inline void* operator new(size_t,void* p) noexcept {return p;}
 struct Timer21 { bool visible; I32 start; };
-extern Timer21 g_15686a0[2];
+static Timer21 g_15686a0[2];  // file-local: the original addresses it rip-relative, not through the GOT
 extern bool g_156abe8;
 extern void* g_1a7bc10[];
 extern U8 screen21[] __asm__("g_179f820");
@@ -20,7 +20,8 @@ void sub_0030500() {
     for(int i=0;i<2;++i) {
         auto c=new(clock21(i)) Clock;
         c->sub_0a74d90();
-        g_15686a0[i]={false,c->m_frame};
+        g_15686a0[i].visible=false;
+        g_15686a0[i].start=c->m_frame;
     }
 }
 static int height21() {
@@ -94,4 +95,4 @@ bool sub_0030a50(void*) { return true; }
 U32 sub_0030a60(void*) { return 0; }
 
 // @func 0x00030a70
-void sub_0030a70() { g_15686a0[0].start=g_15686a0[1].start=0; }
+void sub_0030a70() { g_15686a0[0].start=0; g_15686a0[1].start=0; }

@@ -81,8 +81,17 @@ void sub_00fd100(void* p)
 // @func 0x000fd170
 const char* sub_00fd170(U32 behavior)
 {
-    static const char* const names[]={"idle","spline-move","spline-flock","flock-to-goal","chase","animate"};
-    return behavior<6?names[behavior]:"<unknown behavior>";
+    // Q14: the original switches on a signed enum (cmp 5; ja; movsxd), so the
+    // U32 parameter of the shared declaration is switched on as int.
+    switch (I32(behavior)) {
+    case 0: return "idle";
+    case 1: return "spline-move";
+    case 2: return "spline-flock";
+    case 3: return "flock-to-goal";
+    case 4: return "chase";
+    case 5: return "animate";
+    default: return "<unknown behavior>";
+    }
 }
 
 // @func 0x000fd190

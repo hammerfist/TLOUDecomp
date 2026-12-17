@@ -306,7 +306,10 @@ void AnimSnapshotNodeAnimation::vf_e0() {}
 void AnimSnapshotNodeAnimation::vf_100(Snap*,void* data,float weight)
 {
     auto* ids=(uint32_t*)data;
-    if (weight>0.001f && ids[128]<128) ids[ids[128]++]=key.m_name;
+    if (weight>0.001f && ids[128]<128) {
+        ids[ids[128]]=key.m_name;
+        ids[128]++;
+    }
 }
 
 static inline Iter fromName(uint32_t id)

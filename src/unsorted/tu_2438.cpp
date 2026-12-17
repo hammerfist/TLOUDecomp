@@ -515,13 +515,19 @@ SV sub_1038e00(int argc,SV* argv,const void* self) {
 
 // @func 0x01038e90
 SV sub_1038e90(int argc,SV* argv,const void* self) {
-    Args it(argc,argv,self,1);
-    auto inst=it.sub_0813070(g_1647b94,g_1647b98);
-    Process* p=it.sub_0812670(g_1647b94,g_1520714);
-    void* clock=at2438<U8*>(&g_1524a70,0x18)+0x48;
-    if (inst) p=owner2438(inst);
-    if (p && at2438<void*>(p,0xb0)) clock=at2438<void*>(p,0xb0);
-    return Unk_SVFloat(at2438<I32>(clock,16)/300.f);
+    float seconds;
+    {
+        // Q14: the argument iterator is scoped so that it is destroyed before the value is
+        // boxed (the original keeps the float across the destructor call, 0x1038f98).
+        Args it(argc,argv,self,1);
+        auto inst=it.sub_0813070(g_1647b94,g_1647b98);
+        Process* p=it.sub_0812670(g_1647b94,g_1520714);
+        void* clock=at2438<U8*>(&g_1524a70,0x18)+0x48;
+        if (inst) p=owner2438(inst);
+        if (p && at2438<void*>(p,0xb0)) clock=at2438<void*>(p,0xb0);
+        seconds=at2438<I32>(clock,16)/300.f;
+    }
+    return Unk_SVFloat(seconds);
 }
 
 // get-current-timeframe

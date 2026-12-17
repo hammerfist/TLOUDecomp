@@ -49,6 +49,8 @@ int32_t sub_09a1090(const Unk_NetSessionSortEntry* a, const Unk_NetSessionSortEn
 
 // Starts a detached thread (stack 0x8000, priority 0x2bb, all CPUs) [V 0x99f67b].  A macro so
 // that the name is a literal (the original copies it with immediate stores; stock clang 3.8.1 calls strcpy).
+// The original stores the characters first and the terminator as a separate byte [V 0x99fa71,
+// 0x99fb6f]: the copy is strlen(name) bytes followed by the NUL.
 #define Unk_StartSessionThread(name, entry, arg)    \
     do {                                            \
         Unk_ThreadAttr attr_;                       \
@@ -56,7 +58,9 @@ int32_t sub_09a1090(const Unk_NetSessionSortEntry* a, const Unk_NetSessionSortEn
         attr_.field_08 = 0x2bb;                     \
         attr_.m_cpuAffinity = 0xffffffff;           \
         attr_.field_10 = 0;                         \
-        strcpy(attr_.field_14, (name));             \
+        const size_t len_ = strlen(name);           \
+        memcpy(attr_.field_14, (name), len_);       \
+        attr_.field_14[len_] = 0;                   \
         CreateThread(&attr_, (entry), (arg));       \
     } while (0)
 

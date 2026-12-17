@@ -316,7 +316,8 @@ float sub_027b210(Manager314* p) {
 
 // @func 0x0027b260
 void sub_027b260(Manager314* p,U32 id) {
-    U32 ids[2]={id,0};
+    U32 ids[2]={};   // the pair is zeroed as a whole before the id is stored
+    ids[0]=id;
     vf<void>(p,0xa0,ids);
 }
 

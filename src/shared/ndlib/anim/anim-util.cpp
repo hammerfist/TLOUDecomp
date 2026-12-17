@@ -365,9 +365,7 @@ bool sub_09e53c0(Unk_AnimStateInstance* pInst, Unk_AnimStateLayer* pLayer, void*
 {
     if (pInst) {
         BoundFrame frame(pInst->sub_09e2d40());
-        Locator locWs = frame.GetLocatorWs();
-        Unk_Binding binding;
-        BoundFrame frameWs(locWs, binding);
+        BoundFrame frameWs(frame.GetLocatorWs(), Unk_Binding());
         pInst->sub_09e2cc0(frameWs);
     }
     return true;

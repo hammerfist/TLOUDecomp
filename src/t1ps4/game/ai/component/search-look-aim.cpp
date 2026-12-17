@@ -99,8 +99,15 @@ bool sub_01bfc80(void* s,Unk_Vec4* pos)
 // @func 0x001bfdd0
 U32 sub_01bfdd0(I32 mode)
 {
-    static const U32 ids[]={0x2b3b1bbc,0x9be7ea69,0xe4891e40,0xc12eaae7,0xee73cc35,0xd71fc5f0};
-    return (U32)(mode+1)<6?ids[mode+1]:0;
+    switch (mode) {
+    case -1: return 0x2b3b1bbc;
+    case 0: return 0x9be7ea69;
+    case 1: return 0xe4891e40;
+    case 2: return 0xc12eaae7;
+    case 3: return 0xee73cc35;
+    case 4: return 0xd71fc5f0;
+    default: return 0;
+    }
 }
 
 // @func 0x001bfdf0

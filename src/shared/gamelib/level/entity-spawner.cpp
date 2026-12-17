@@ -22,7 +22,7 @@
 // ---- globals (bss) ----
 U8 g_16442bd;                          // 0x16442bd [V] cleared by entity-spawner-group.cpp
 U8 g_16442be;                          // 0x16442be [V]
-static Unk_SpawnerHooks g_16442c0;     // 0x16442c0 hook block
+Unk_SpawnerHooks g_16442c0;            // 0x16442c0 hook block (external: addressed through lea)
 
 static const char s_file[] =
     "c:/perforce/discbot02/t1ps4final-1.11/shared/src/gamelib/level/entity-spawner.cpp";

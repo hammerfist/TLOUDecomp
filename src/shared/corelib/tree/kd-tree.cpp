@@ -190,7 +190,12 @@ I32 Unk_KdTree::CastRayInternalEx(I32 iNode, const Unk_KdBox* pBox, const Unk_Kd
 // (maxima of the counters, exponential average of the time in ms).
 I32 Unk_KdTree::CastRay(const Unk_KdRay* pRay, Unk_KdHitFn fn, void* pUser)
 {
-    Unk_KdStats stats = {};
+    Unk_KdStats stats;   // fields zeroed one by one: the padding after m_reset is not written [V 0xc8717e]
+    stats.m_timeMs = 0.0f;
+    stats.m_nodes = 0;
+    stats.m_tests = 0;
+    stats.m_hits = 0;
+    stats.m_reset = false;
     const U64 start = __builtin_ia32_rdtsc();
     I32 hits = 0;
     if (m_totalNodes)

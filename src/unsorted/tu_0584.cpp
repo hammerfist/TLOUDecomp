@@ -231,11 +231,13 @@ Unk_ScriptValue sub_05c8360(int argc, Unk_ScriptValue* argv, const void* self)
     ScriptArgIterator args(argc, argv, self, 2);
     void* data = args.sub_0811b90(g_1520710, g_1520714);
     const U32 dir = args.sub_0811a10(0, g_1520714);
-    U32 result = 0;   // a flag per direction (bits 3, 5, 7), chosen by a switch [V 0x5c83ba]
+    U64 result = 0;   // a flag per direction (bits 3, 5, 7), chosen by a switch [V 0x5c83ba]
+    // Q14: bits 3 and 5 are tested as booleans and bit 7 is shifted out, the forms that give
+    // the original's 32-bit (0x5c83d5, 0x5c83fd) and 64-bit (0x5c83e9) bit extracts.
     switch (dir)
     {
-    case 0: result = (field<U16>(data, 0x390) >> 3) & 1; break;
-    case 1: result = (field<U16>(data, 0x390) >> 5) & 1; break;
+    case 0: result = (field<U16>(data, 0x390) & 8) != 0; break;
+    case 1: result = (field<U16>(data, 0x390) & 0x20) != 0; break;
     case 2: result = (field<U16>(data, 0x390) >> 7) & 1; break;
     }
     return Unk_SV(result);
@@ -254,15 +256,19 @@ Unk_ScriptValue sub_05c8420(int argc, Unk_ScriptValue* argv, const void* self)
 // @func 0x005c8490
 Unk_ScriptValue sub_05c8490(int argc, Unk_ScriptValue* argv, const void* self)
 {
-    ScriptArgIterator args(argc, argv, self, 2);
-    void* data = args.sub_0811b90(g_1520710, g_1520714);
-    const U32 dir = args.sub_0811a10(0, g_1520714);
     float result = 0.0f;   // one field per direction, chosen by a switch [V 0x5c84e8]
-    switch (dir)
     {
-    case 0: result = field<float>(data, 0x1e0); break;
-    case 1: result = field<float>(data, 0x1e4); break;
-    case 2: result = field<float>(data, 0x1e8); break;
+        // Q14: the argument iterator is scoped so that it is destroyed before the value is
+        // boxed (the original keeps the float across the destructor call, 0x5c851d).
+        ScriptArgIterator args(argc, argv, self, 2);
+        void* data = args.sub_0811b90(g_1520710, g_1520714);
+        const U32 dir = args.sub_0811a10(0, g_1520714);
+        switch (dir)
+        {
+        case 0: result = field<float>(data, 0x1e0); break;
+        case 1: result = field<float>(data, 0x1e4); break;
+        case 2: result = field<float>(data, 0x1e8); break;
+        }
     }
     return Unk_SVFloat(result);
 }
@@ -271,15 +277,19 @@ Unk_ScriptValue sub_05c8490(int argc, Unk_ScriptValue* argv, const void* self)
 // @func 0x005c8540
 Unk_ScriptValue sub_05c8540(int argc, Unk_ScriptValue* argv, const void* self)
 {
-    ScriptArgIterator args(argc, argv, self, 2);
-    void* data = args.sub_0811b90(g_1520710, g_1520714);
-    const U32 dir = args.sub_0811a10(0, g_1520714);
     float result = -1.0f;   // one field per direction, chosen by a switch [V 0x5c8598]
-    switch (dir)
     {
-    case 0: result = field<float>(data, 0x1f0); break;
-    case 1: result = field<float>(data, 0x1f4); break;
-    case 2: result = field<float>(data, 0x1f8); break;
+        // Q14: the argument iterator is scoped so that it is destroyed before the value is
+        // boxed (the original keeps the float across the destructor call, 0x5c85d3).
+        ScriptArgIterator args(argc, argv, self, 2);
+        void* data = args.sub_0811b90(g_1520710, g_1520714);
+        const U32 dir = args.sub_0811a10(0, g_1520714);
+        switch (dir)
+        {
+        case 0: result = field<float>(data, 0x1f0); break;
+        case 1: result = field<float>(data, 0x1f4); break;
+        case 2: result = field<float>(data, 0x1f8); break;
+        }
     }
     return Unk_SVFloat(result);
 }
@@ -343,7 +353,7 @@ Unk_ScriptValue sub_05c8a40(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator args(argc, argv, self, 1);
     void* data = args.sub_0811b90(g_1520710, g_1520714);
-    return Unk_SV((field<U16>(data, 0x390) >> 1) & 1);
+    return Unk_SV((field<U16>(data, 0x390) & 2) != 0);
 }
 
 // $script::attacker-blocking-defender?
@@ -1911,9 +1921,12 @@ Unk_ScriptValue sub_05cec50(int argc, Unk_ScriptValue* argv, const void* self)
     auto b = character584(args, g_1647b94);
     auto breaker = [](Process* ch) {
         auto action = ch ? slot<Process*>(ch, 0x7f8) : nullptr;
-        return action && (sub_05d4110(action)[0x1a] & 0x10);
+        if (action && (sub_05d4110(action)[0x1a] & 0x10)) return true;
+        return false;
     };
-    return Unk_SV(breaker(a) || breaker(b));
+    bool result = breaker(a);
+    if (!result && b) result = breaker(b);
+    return Unk_SV(result);
 }
 
 

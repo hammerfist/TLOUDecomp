@@ -515,7 +515,7 @@ bool IsGpuDebuggerPrxLoaded(void)
     return false;
 }
 
-static uint32_t g_19734d4;   // [V 0xb28d20]
+uint32_t g_19734d4;          // [V 0xb28d20] external: addressed through lea
 
 // @func 0x00b28810
 // Flip: build a small "Flip" context for this frame, make it write the frame's three labels
@@ -656,17 +656,14 @@ void sub_0b28a30(void* pDummy, uint32_t force)
 // @func 0x00b28d20
 void sub_0b28d20(uint32_t value)
 {
-    *(volatile uint32_t*)&g_19734d4 = value;
+    g_19734d4 = value;
 }
 
 // @func 0x00b28d30
 // Post-increment of g_19734d4 (not atomic).
 uint32_t sub_0b28d30(void)
 {
-    volatile uint32_t* p = &g_19734d4;
-    const uint32_t value = *p;
-    *p = value + 1;
-    return value;
+    return g_19734d4++;
 }
 
 // File-local views of three objects whose constructors are here (types UNRESOLVED).

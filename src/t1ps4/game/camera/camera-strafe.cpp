@@ -98,7 +98,7 @@ void sub_028dc40(void* p,NdGameObject* obj)
 // @func 0x0028dd50
 void sub_028dd50(void* p,float amount)
 {
-    auto* player=resolve(p);
+    auto* player=Unk_ProcessFromHandle(at<Unk_ProcessHandle>(p,0));
     word(p,0x98)=0;
     at<U64>(p,0xa8)=0;
     word(p,0xb8)=word(slot<void*>(player,0x258),0x168);
@@ -339,21 +339,21 @@ V sub_0293a70(void* p,const V& base,const V& dir,float t,float scale)
 // @func 0x002951b0
 bool sub_02951b0(void* p)
 {
-    Process* obj=sub_049c950(resolve(p,0xd0));
+    Process* obj=sub_049c950(Unk_ProcessFromHandle(at<Unk_ProcessHandle>(p,0xd0)));
     return obj && (sub_0472b10(ptr(obj,0x2528))[0x88] || sub_0a7f180(obj,0x9a3985af) || sub_0a7f180(obj,0x492861a1));
 }
 
 // @func 0x00295350
 U32 sub_0295350(void* p)
 {
-    Process* obj=sub_049c950(resolve(p,0xd0));
+    Process* obj=sub_049c950(Unk_ProcessFromHandle(at<Unk_ProcessHandle>(p,0xd0)));
     return obj ? sub_09cd890(sub_09fad80(sub_07dcc00((NdGameObject*)obj))) : 0;
 }
 
 // @func 0x00295290
 bool sub_0295290(void* p)
 {
-    Process* obj=sub_049c950(resolve(p,0xd0));
+    Process* obj=sub_049c950(Unk_ProcessFromHandle(at<Unk_ProcessHandle>(p,0xd0)));
     return obj && slot<bool>(obj,0x950) && sub_0295350(p)==0x9c07ca40;
 }
 

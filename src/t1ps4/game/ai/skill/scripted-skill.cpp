@@ -1041,6 +1041,7 @@ void Unk_1498f20::OnEnter() { sub_0869fc0(chr(GetNpc()),-1.f); }
 // @func 0x0025e8d0
 bool Unk_1498f20::Eval()
 {
+    auto s=(ScriptSkill*)m_pOwner;
     auto n=GetNpc();
     switch (sub_086b7c0(chr(n))) {
     case 0: case 4:
@@ -1048,7 +1049,7 @@ bool Unk_1498f20::Eval()
         sub_0c84a70("Stop command failed?!");
         return false;
     case 1: case 2: return true;
-    case 3: ((ScriptSkill*)m_pOwner)->complete(n); return true;
+    case 3: s->complete(n); return true;
     default: return false;
     }
 }

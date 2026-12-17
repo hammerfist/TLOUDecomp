@@ -42,7 +42,7 @@ Unk_Vec4 CameraControlStick::vf_300() { return vf_2f0().m+field_8320.m; }
 
 // @func 0x002b5810
 Unk_Vec4 CameraControlStick::vf_2f0() {
-    auto target=Unk_ProcessFromHandle(field_d0.m_pRec,field_d0.m_id);
+    auto target=Unk_ProcessFromHandle(field_d0);
     field_86e0=((BoundFrame*)((U8*)target+0xd0))->GetLocatorWs().m_pos;
     return field_86e0;
 }

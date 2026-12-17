@@ -54,9 +54,10 @@ void Unk_CutsceneCapture::InitializePasses(const Unk_DcMap* pPassMap)
     sub_0c7e290(&ctx);
     if (m_passes)
         sub_0c81070(m_passes);
+    const I32 count = m_pPassMap->m_count;
     Unk_AllocContext ctx2;
     ctx2.field_00 = 8;
-    m_passes = new (&ctx2) Unk_CapturePass[m_pPassMap->m_count];
+    m_passes = new (&ctx2) Unk_CapturePass[count];
     for (U64 i = 0; i < m_numPasses; i++) {
         m_passes[i].m_id = m_pPassMap->m_keys[i];
         m_passes[i].m_enabled = false;

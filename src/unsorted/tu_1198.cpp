@@ -227,7 +227,7 @@ void* sub_0a6c780(const RigidBody* body)
 void sub_0a6c7a0(RigidBody* body, const RigidBody* other)
 {
     Unk_HkRigidBody* e = Entity(body);
-    if (e && (ReadAt<uint8_t>(e, 0x15c) | 1) != 5)
+    if (e && uint8_t(ReadAt<uint8_t>(e, 0x15c) | 1) != 5)
         *(void**)((uint8_t*)e + 0x278) = other ? sub_0a6c780(other) : NULL;
 }
 

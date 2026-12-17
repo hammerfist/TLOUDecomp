@@ -856,8 +856,9 @@ void sub_020abb0(E* e,Character* n,U32 guid){
 
 
 // @func 0x0020aee0
+// The handle form: the original loads the id only after the record test (src/AGENTS.md).
 bool sub_020aee0(const E* e){
-    auto obj=sub_07be670(target(e));
+    auto obj=sub_07be670(Unk_ProcessFromHandle(at<H>(e,0x38)));
     return obj&&slot<bool>(obj,0x6c0);
 }
 
@@ -1055,7 +1056,7 @@ I32 sub_0211920(const void* a,const void* b){
 
 // @func 0x00211940
 bool sub_0211940(const E* e){
-    auto obj=sub_07be670(target(e));
+    auto obj=sub_07be670(Unk_ProcessFromHandle(at<H>(e,0x38)));
     return obj&&slot<bool>(obj,0x848);
 }
 

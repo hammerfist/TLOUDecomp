@@ -96,8 +96,7 @@ void NdParticleTracker::sub_07c2ab0(const Locator& loc)
         m_particle.m_gen = 0;
         return;
     }
-    Unk_Binding bind;
-    BoundFrame frame(loc, bind);
+    BoundFrame frame(loc, Unk_Binding());
     vf_180(&frame);
     if (!m_particle.m_p || !m_particle.m_gen) {
         sub_0a7f2f0(this, "NdParticleTracker: Unable to find particle group '%s'.\n", "");

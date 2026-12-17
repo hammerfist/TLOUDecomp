@@ -7,15 +7,24 @@ using namespace Unk_Custom;
 // @func 0x003e72e0
 I32 sub_03e72e0(I32 slot)
 {
-    static const I32 map[]={4,1,2,3};
-    return (U32)slot<4 ? map[slot] : 1;
+    switch (slot) {
+    case 0: return 4;
+    case 1: return 1;
+    case 2: return 2;
+    case 3: return 3;
+    default: return 1;
+    }
 }
 
 // @func 0x003e7300
 I32 sub_03e7300(I32 category)
 {
-    static const I32 map[]={2,3,0};
-    return (U32)(category-2)<3 ? map[category-2] : 4;
+    switch (category) {
+    case 2: return 2;
+    case 3: return 3;
+    case 4: return 0;
+    default: return 4;
+    }
 }
 
 // @func 0x003e7320

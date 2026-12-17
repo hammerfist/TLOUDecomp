@@ -69,7 +69,7 @@ static inline Unk_JointModOwnerSub* Unk_StrideOwnerSub(NdGameObject* pObj)
 // Init: base Init, reset the owner's stride transform to identity, build the parameter block.
 void Unk_StrideModifier::Init()
 {
-    NdGameObject* pObj = (NdGameObject*)Unk_ProcessFromHandle(m_hOwner.m_pRec, m_hOwner.m_id);
+    NdGameObject* pObj = (NdGameObject*)Unk_ProcessFromHandle(m_hOwner);
     Unk_JointModifierBase::Init();
     Unk_AnimData* pAnimData = ((Unk_JointModAnimControl*)sub_07dcc00(pObj))->m_pAnimData;
     sub_09f6900((Unk_AnimDataSub28*)sub_09f88d0(sub_07dcc00(pObj)));   // result unused [V 0x206d84]

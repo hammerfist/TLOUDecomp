@@ -100,8 +100,7 @@ I32 NdSimpleParticleTracker::vf_60(Unk_ProcessSpawnInfo* pSpawn)
     if (m_bound) {
         m_particle = sub_08cffe0(g_16970f0, &m_frame, pInfo->m_groupId, NULL, 0, kFile, 0x30);
     } else {
-        Unk_Binding none;
-        BoundFrame frame(pInfo->m_loc, none);
+        BoundFrame frame(pInfo->m_loc, Unk_Binding());
         m_particle = sub_08cffe0(g_16970f0, &frame, pInfo->m_groupId, NULL, 0, kFile, 0x35);
     }
     if (m_particle.m_p && m_particle.m_gen)

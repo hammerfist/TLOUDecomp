@@ -62,7 +62,7 @@ void IdleSkill::OnEnter(Unk_Npc* n)
         Unk_BuddyLookAimMode look;
         sub_00ac0f0(chr(n),"",0,"",&look,0,-1.f);
     } else {
-        Unk_LookAimMode_1494eb0 look;
+        Unk_LookAimMode_1494eb0 look{};   // value-initialized: the object is zeroed before the constructor runs
         sub_00ac0f0(chr(n),"",0,"",&look,0,-1.f);
     }
     at<U8>(config(n),0)|=4;

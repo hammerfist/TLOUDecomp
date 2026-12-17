@@ -279,7 +279,7 @@ float sub_0b7bd50(const Unk_PartSystemDef* pDef, const Unk_PartEvalOperand* pOp,
         r = value;
         break;
     case 2:
-        r = pParams[4 + index];
+        r = (pParams + 4)[index];   // index zero-extended, then displacement 0x10 [V 0xb7bd8a]
         break;
     case 3:
         r = UnkP_EvalCurve(&pTables->m_pCurves[pOp->m_base + index], pTables->m_pKeys, pParams, t1);

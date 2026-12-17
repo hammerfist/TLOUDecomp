@@ -126,12 +126,12 @@ void PickupObject(Carry* c, Process* p, bool lean)
 // @func 0x0043e130
 Process* sub_043e130(Carry* c)
 {
-    Process* p = resolve(c->alternate);
-    return p ? p : resolve(c->primary);
+    Process* p = Unk_ProcessFromHandle(c->alternate);
+    return p ? p : Unk_ProcessFromHandle(c->primary);
 }
 
 // @func 0x0043e230
-Process* sub_043e230(Carry* c) { return resolve(c->other); }
+Process* sub_043e230(Carry* c) { return Unk_ProcessFromHandle(c->other); }
 
 // @func 0x0043e470
 void sub_043e470(Carry* c) { save(c->alternate, NULL); }

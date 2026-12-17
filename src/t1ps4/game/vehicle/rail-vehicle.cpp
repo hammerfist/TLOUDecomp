@@ -541,8 +541,15 @@ void RailVehicle::vf_350() { NdSimpleObject::vf_350(); }
 // @func 0x0065db00
 float sub_065db00(RailVehicle*,U32 mode)
 {
-    static const float times[]={0.5f,0.5f,0,0,0.5f};
-    return mode<5 ? times[mode] : 0;
+    // Q14: the original switches on a signed value (cmp 4; ja; movsxd); the shared declaration takes U32.
+    switch (I32(mode)) {
+    case 0: return 0.5f;
+    case 1: return 0.5f;
+    case 2: return 0.0f;
+    case 3: return 0.0f;
+    case 4: return 0.5f;
+    default: return 0.0f;
+    }
 }
 
 // @func 0x0065db20

@@ -65,7 +65,7 @@ BehaviorShootMoving::BehaviorShootMoving(const void* raw) : BehaviorMoveTo(kType
 void BehaviorShootMoving::vf_50(Unk_Npc* n)
 {
     {
-        Unk_LookAimMode_1494eb0 mode;
+        Unk_LookAimMode_1494eb0 mode{};   // value-initialized: the object is zeroed before the constructor runs
         sub_00ac0f0((Character*)n,"",0,"",&mode,1,-1.f);
     }
     sub_00c0b60((Character*)n,0xace80b52,1);

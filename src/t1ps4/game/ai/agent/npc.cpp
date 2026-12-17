@@ -380,9 +380,12 @@ Unk_AiEntity* sub_009c740(Character* n)
 // @func 0x0009c760
 U32 sub_009c760(Character* n)
 {
-    static const U32 ids[] = {0x15530b25,0x612706e8,0xad8bab};
-    auto index = npcAt<U32>(n,0x42ac);
-    return index <= 2 ? ids[index] : 0;
+    switch (npcAt<I32>(n,0x42ac)) {
+    case 0: return 0x15530b25;
+    case 1: return 0x612706e8;
+    case 2: return 0xad8bab;
+    default: return 0;
+    }
 }
 
 // @func 0x0009c830

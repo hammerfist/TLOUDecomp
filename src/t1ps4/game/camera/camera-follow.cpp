@@ -346,7 +346,7 @@ Unk_Vec4 CameraControlFollow::vf_2f8()
 // Aim point of the target's player (sub_049c950), else zero.
 Unk_Vec4 CameraControlFollow::vf_270()
 {
-    Process* pTarget = Unk_ProcessFromHandle(field_d0.m_pRec, field_d0.m_id);
+    Process* pTarget = Unk_ProcessFromHandle(field_d0);
     Process* pPlayer = sub_049c950(pTarget);
     if (pPlayer != NULL)
         return sub_0510f10(UNK_AT(void*, pPlayer, 0x1090));

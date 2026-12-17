@@ -151,7 +151,7 @@ void sub_054b940(Character* p)
 void sub_054b990(Character* p)
 {
     auto xy=sub_028cd40(at<U32>(p,0x27d4));
-    sub_0610e40((Unk_GameHud*)(g_1512a10+U64(at<U32>(p,0x27d4))*0x5f0),xy.x,xy.y);
+    sub_0610e40((Unk_GameHud*)(g_15ff120+U64(at<U32>(p,0x27d4))*0x5f0),xy.x,xy.y);
 }
 
 // @func 0x0054bf80
@@ -1175,7 +1175,7 @@ void sub_054ca70(Unk_PlayerStateBase* state)
     if(at<float>(g_15f5110,0x40)>10000) {
         U8 on=1;
         I32 duration=0;
-        sub_0bca420(0x3385fa01,g_1512af0+0x16e,&on,100,&duration,1);
+        sub_0bca420(0x3385fa01,g_15f5110+0x16e,&on,100,&duration,1);
     }
     if(at<U64>(p,0x2ad0) &&
        ((sub_0534fe0(p)==1 && (sub_0a7f180(p,0xe1939f43) || sub_0a7f180(p,0xf60bc7de))) ||

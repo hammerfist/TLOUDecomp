@@ -1568,7 +1568,7 @@ void ProcessInventoryBackPack::Net::Update()
 // The backpack process (player +0xff8) when it is alive.
 static inline Process* BackpackOf(Character* pPlayer)
 {
-    return Unk_ProcessFromHandle(UNK_AT(Unk_ProcessHandleRec*, pPlayer, 0xff8), UNK_AT(U32, pPlayer, 0x1000));
+    return Unk_ProcessFromHandle(UNK_AT(Unk_ProcessHandle, pPlayer, 0xff8));
 }
 // Flags of the current move mode (player +0x2528).
 static inline const U8* MoveModeOf(Character* pPlayer)
@@ -2207,7 +2207,7 @@ Process* Unk_14b6400::vf_170()
     const void* pRecord = sub_03fea40(g_15d5d40, PlayerIndexOf(m_pOwner));
     if (!pRecord)
         return NULL;
-    return Unk_ProcessFromHandle(UNK_AT(Unk_ProcessHandleRec*, pRecord, 8), UNK_AT(U32, pRecord, 0x10));
+    return Unk_ProcessFromHandle(UNK_AT(Unk_ProcessHandle, pRecord, 8));
 }
 
 // @func 0x00461890
@@ -2485,7 +2485,7 @@ bool Unk_14b6400::vf_210(float f)
     UNK_AT(float, UNK_AT(U8*, pHud, 0x568), 0x1180) = f;
     uint32_t value = 0x85a17ade;
     int32_t duration = 0;
-    sub_0bca830(0xde27d166, (uint32_t*)(g_1512af0 + 0x32c), &value, 100, &duration, 1.0f);
+    sub_0bca830(0xde27d166, (uint32_t*)(g_15f5110 + 0x32c), &value, 100, &duration, 1.0f);
     Unk_Joypad* pPad = JoypadOf(m_pOwner);
     sub_0af4740(pHud, 0x40);
     return sub_0464f90(pPad, &m_sel);

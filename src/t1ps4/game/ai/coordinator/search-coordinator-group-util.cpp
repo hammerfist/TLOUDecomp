@@ -301,7 +301,7 @@ void sub_01e4f90(Pair238* p,Process* n,U32 id,Unk_AiFrame frame){
 
 
 // @func 0x001e4fc0
-Process* sub_01e4fc0(Pair238* p){return resolve(p,0x50);}
+Process* sub_01e4fc0(Pair238* p){return Unk_ProcessFromHandle(at<Unk_ProcessHandle>(p,0x50));}
 
 // @func 0x001e5040
 U32 sub_01e5040(Pair238* p){return p->targetId;}

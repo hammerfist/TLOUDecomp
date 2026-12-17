@@ -382,10 +382,10 @@ void Unk_ScreenShotBuffer::DisposeBuffer()
     if (!m_owned)
         return;
     uint8_t* const pCharBuf = m_pBuffer;
+    Unk_AllocContext context;   // Q14: one slot shared by both branches, as in the original frame
     if (pCharBuf != NULL)
     {
         sub_0c7cfe0("", 0, "");
-        Unk_AllocContext context;
         context.field_00 = 8;
         sub_0c7e290(&context);
         sub_0c81070(pCharBuf);
@@ -395,7 +395,6 @@ void Unk_ScreenShotBuffer::DisposeBuffer()
         // The assert sits in the NULL branch; the allocator calls still run.
         RECON_ASSERT(pCharBuf != NULL, "pCharBuf != NULL", s_file, "DisposeBuffer", 0x148);
         sub_0c7cfe0("", 0, "");
-        Unk_AllocContext context;
         context.field_00 = 8;
         sub_0c7e290(&context);
     }

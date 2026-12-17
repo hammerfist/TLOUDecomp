@@ -1206,7 +1206,7 @@ Unk_ScriptValue sub_0078170(int argc,Unk_ScriptValue* argv,const void* self)
 {
     U8 on=1;
     I32 duration=0;
-    sub_0bca420(0x92950534,g_1512af0+0x175,&on,100,&duration,1);
+    sub_0bca420(0x92950534,g_15f5110+0x175,&on,100,&duration,1);
     return Unk_SV(0);
 }
 
@@ -1542,7 +1542,7 @@ Unk_ScriptValue sub_0079520(int argc,Unk_ScriptValue* argv,const void* self)
 Unk_ScriptValue sub_00795b0(int argc,Unk_ScriptValue* argv,const void* self)
 {
     U8 on=1;
-    sub_0bc9f30(g_1512af0+0xdd,&on,150,GetContextProcess(),1);
+    sub_0bc9f30(g_15f5110+0xdd,&on,150,GetContextProcess(),1);
     return Unk_SV(0);
 }
 
@@ -2822,7 +2822,7 @@ void sub_007f330()
 {
     U8 on=1;
     I32 duration=0;
-    sub_0bca420(0x70b2732a,g_1512af0+0xb7,&on,100,&duration,1);
+    sub_0bca420(0x70b2732a,g_15f5110+0xb7,&on,100,&duration,1);
 }
 
 // $script::disable-proximity-mines
@@ -3638,10 +3638,11 @@ Unk_ScriptValue sub_00820d0(int argc,Unk_ScriptValue* argv,const void* self)
 Unk_ScriptValue sub_00820f0(int argc,Unk_ScriptValue* argv,const void* self)
 {
     ScriptArgIterator it(argc,argv,self,1);
-    U32 id=it.NextStringId(g_1520710,g_1520714),zero=0;
-    I32 duration=30;
-    auto dst=(U32*)(g_1512af0+0xc4);
+    U32 id=it.NextStringId(g_1520710,g_1520714);
+    auto dst=(U32*)(g_15f5110+0xc4);
+    U32 zero=0;
     sub_0bcbce0(dst,&zero);
+    I32 duration=30;
     sub_0bca830(0x4d95edb1,dst,&id,100,&duration,1);
     return Unk_SV(0);
 }

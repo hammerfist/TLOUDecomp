@@ -921,7 +921,7 @@ bool sub_02f35e0(Process* p,void* context) {
 bool sub_02f3aa0(Process* p,void*) {
     if (auto obj=(Process*)sub_07d3a90(p)) {
         auto draw=(IDrawControl*)sub_07e0050(obj);
-        auto parent=resolve370(obj,0x3e0);
+        auto parent=Unk_ProcessFromHandle(at<Unk_ProcessHandle>(obj,0x3e0));
         auto source=parent?(IDrawControl*)sub_07e0050(parent):nullptr;
         if (draw) sub_0ad0680(draw,source);
     }

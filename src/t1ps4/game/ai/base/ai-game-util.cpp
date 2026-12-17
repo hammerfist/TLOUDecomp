@@ -428,23 +428,47 @@ U32 sub_0106270(void* item)
 // @func 0x001062e0
 StringId32 sub_01062e0(I32 i)
 {
-    static const U32 ids[]={0xfa6c3b52,0xc6fe7863,0x54b4d6f4,0x4ea61eea,0x2d591c30,
-                            0x6cc50261,0xd4c25ac0,0xaf661882,0xa2459fab,0x8fed4799};
-    return (U32)i<10?ids[i]:0;
+    switch (i) {
+    case 0: return 0xfa6c3b52;
+    case 1: return 0xc6fe7863;
+    case 2: return 0x54b4d6f4;
+    case 3: return 0x4ea61eea;
+    case 4: return 0x2d591c30;
+    case 5: return 0x6cc50261;
+    case 6: return 0xd4c25ac0;
+    case 7: return 0xaf661882;
+    case 8: return 0xa2459fab;
+    case 9: return 0x8fed4799;
+    default: return 0;
+    }
 }
 
 // @func 0x00106300
 U32 sub_0106300(U32 i)
 {
-    static const U32 ids[]={0xfa6c3b52,0xf114b39d,0xbffc9108,0xefc5ba0,0x37ff0408};
-    return i<5?ids[i]:0;
+    // Q14: switched on as int (cmp 4; ja; movsxd), see sub_0106320.
+    switch (I32(i)) {
+    case 0: return 0xfa6c3b52;
+    case 1: return 0xf114b39d;
+    case 2: return 0xbffc9108;
+    case 3: return 0xefc5ba0;
+    case 4: return 0x37ff0408;
+    default: return 0;
+    }
 }
 
 // @func 0x00106320
 const char* sub_0106320(U32 i)
 {
-    static const char* const names[]={"unknown","friend","neutral","enemy"};
-    return i<4?names[i]:"<error>";
+    // Q14: the original switches on a signed enum (cmp 3; ja; movsxd), so the
+    // U32 parameter of the shared declaration is switched on as int.
+    switch (I32(i)) {
+    case 0: return "unknown";
+    case 1: return "friend";
+    case 2: return "neutral";
+    case 3: return "enemy";
+    default: return "<error>";
+    }
 }
 
 // @func 0x00106340
@@ -955,10 +979,27 @@ void sub_0108a70(Character* p) {sub_01089a0(p,1);}
 // @func 0x00108aa0
 U32 sub_0108aa0(U32 i)
 {
-    static const U32 ids[]={0xcf60b89d,0x4f849d14,0xf0b04201,0x6bb2ae88,0x58f3fc46,0xc4b361f0,
-                            0xa36cd4e0,0x4a25d546,0x560edf3e,0xbc1c6da4,0x30d634fe,0xde420f16,
-                            0x67c9a71e,0x5e87d215,0x53c4f4cc,0x5705e97b,0x4942b97e};
-    return i<17?ids[i]:0;
+    // Q14: switched on as int (cmp 0x10; ja; movsxd), see sub_0106320.
+    switch (I32(i)) {
+    case 0: return 0xcf60b89d;
+    case 1: return 0x4f849d14;
+    case 2: return 0xf0b04201;
+    case 3: return 0x6bb2ae88;
+    case 4: return 0x58f3fc46;
+    case 5: return 0xc4b361f0;
+    case 6: return 0xa36cd4e0;
+    case 7: return 0x4a25d546;
+    case 8: return 0x560edf3e;
+    case 9: return 0xbc1c6da4;
+    case 10: return 0x30d634fe;
+    case 11: return 0xde420f16;
+    case 12: return 0x67c9a71e;
+    case 13: return 0x5e87d215;
+    case 14: return 0x53c4f4cc;
+    case 15: return 0x5705e97b;
+    case 16: return 0x4942b97e;
+    default: return 0;
+    }
 }
 
 // @func 0x00108ac0
@@ -997,6 +1038,12 @@ U32 sub_0108c90(const char* prefix,const char* a,const char* b)
 // @func 0x00108ce0
 const char* sub_0108ce0(U32 i)
 {
-    static const char* const names[]={"stop","walk","run","sprint"};
-    return i<4?names[i]:"<unknown entry reached type>";
+    // Q14: switched on as int, see sub_0106320.
+    switch (I32(i)) {
+    case 0: return "stop";
+    case 1: return "walk";
+    case 2: return "run";
+    case 3: return "sprint";
+    default: return "<unknown entry reached type>";
+    }
 }

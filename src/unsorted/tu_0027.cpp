@@ -239,7 +239,8 @@ bool sub_00342c0(void* ptr,void* p)
     I32& points=g_15686f0.field_180;
     points-=it.price;
     if (points<0) points=0;
-    s.owned[it.bit>>6]|=U64(1)<<(it.bit&63);
+    const U64 bit=it.bit;
+    s.owned[bit>>6]|=U64(1)<<(bit&63);
     save();
     s.buying=0;
     s.bought=true;

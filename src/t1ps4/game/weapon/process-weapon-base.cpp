@@ -107,13 +107,22 @@ enum UnkWeaponUpgradeType   // names: table 0x14d4ff0
 };
 
 // Table 0x14d4ff0 [N].
-static const char* const s_upgradeNames[10] = {
-    "relod-speed", "fire-rate", "clip-capacity", "recoil", "spread-mult",
-    "scope", "armor-piercing", "range", "power-mult", "draw-speed-mult"
-};
+// The switch is lowered to a relro name table (cmp 9; ja; movsxd).
 static inline const char* UpgradeName(I32 type)
 {
-    return (U32)type > 9 ? "<unknown>" : s_upgradeNames[type];
+    switch (type) {
+    case 0: return "relod-speed";
+    case 1: return "fire-rate";
+    case 2: return "clip-capacity";
+    case 3: return "recoil";
+    case 4: return "spread-mult";
+    case 5: return "scope";
+    case 6: return "armor-piercing";
+    case 7: return "range";
+    case 8: return "power-mult";
+    case 9: return "draw-speed-mult";
+    default: return "<unknown>";
+    }
 }
 
 static inline bool IsNetGame() { return g_15dee08[0x32] != 0; }

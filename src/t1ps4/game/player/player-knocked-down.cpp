@@ -826,7 +826,7 @@ bool sub_04dde50(void* self)
 // @func 0x004ddf70
 Process* sub_04ddf70(void* self)
 {
-    return player_carry::resolve(field<Unk_ProcessHandle>(self, 0x200));
+    return Unk_ProcessFromHandle(field<Unk_ProcessHandle>(self, 0x200));
 }
 
 // @func 0x004de000

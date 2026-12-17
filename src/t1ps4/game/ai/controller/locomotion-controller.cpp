@@ -1222,8 +1222,12 @@ U32 Unk_LocomotionCtrl::CtrlVf80()
 {
     if (!vf_130() && current()!=&g_157dc60) return 4;
     if (vf_138()) return 4;
-    U32 mt=at<U32>(this,0x84);
-    return mt<=2?16u<<mt:8;
+    switch (at<I32>(this,0x84)) {
+    case 0: return 16;
+    case 1: return 32;
+    case 2: return 64;
+    default: return 8;
+    }
 }
 
 // @func 0x00171ad0

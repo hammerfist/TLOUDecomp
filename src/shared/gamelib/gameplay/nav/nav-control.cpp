@@ -43,11 +43,14 @@ static inline const U64* MapBits(const NavMap* pMap, U32 index)
 // Radius class of a radius in cells: the last table entry not above it, 8 when none.
 static inline U32 RadiusClass(float cells)
 {
+    U32 result = 8;
     for (int64_t i = 1; i < g_1520898; i++) {
-        if (g_1520870[i] > cells)
-            return (U32)(i - 1);
+        if (g_1520870[i] > cells) {
+            result = (U32)(i - 1);
+            break;
+        }
     }
-    return 8;
+    return result;
 }
 
 // Mesh use count (+0x10c, capped by +0x10e).
@@ -223,15 +226,17 @@ float Unk_NavControl::sub_089e410(float radius, I32 down) const
 {
     const float cellSize = m_pNavMap->m_cellSize;
     const float cells = radius / cellSize;
+    float result = radius;
     for (I32 i = 1; i < g_1520898; i++) {
         if (g_1520870[i] > cells) {
             I32 j = i - down;
             if (j < 0)
                 j = 0;
-            return cellSize * g_1520870[j];
+            result = cellSize * g_1520870[j];
+            break;
         }
     }
-    return radius;
+    return result;
 }
 
 // @func 0x0089e470

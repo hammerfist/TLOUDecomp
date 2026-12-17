@@ -1443,7 +1443,7 @@ const U32* sub_03a4d50(I32 index)
     I32 type = host->GetGameTypeIndex();
     if (index<0 || index>=host->m_gameTypeInfos[type].m_numMapInfos)
         return nullptr;
-    return g_1512dd0->m_gameTypeInfos[type].m_mapInfos[index].m_pMap;
+    return host->m_gameTypeInfos[type].m_mapInfos[index].m_pMap;
 }
 
 // @func 0x003a4dc0

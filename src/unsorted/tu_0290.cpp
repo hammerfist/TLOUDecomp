@@ -95,7 +95,7 @@ void TurretSkill::OnEnter(Unk_Npc* n)
     runner(n)->DestroyChildBehavior(n);
     auto p=Unk_ProcessFromHandle(at<Unk_ProcessHandle>(n,0x1070));
     {
-        Unk_LookAimMode_1494eb0 look;
+        Unk_LookAimMode_1494eb0 look{};   // value-initialized: the object is zeroed before the constructor runs
         sub_00ac0f0(chr(n),"",0,"",&look,0,-1.f);
     }
     alignas(16) U8 params[0xc0]={};

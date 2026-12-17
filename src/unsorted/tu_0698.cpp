@@ -55,7 +55,8 @@ I32 sub_06da290(const Unk_6da000* history,const U64* excluded) {
     I32 index=-1;
     float best=FLT_MAX;
     for(I32 i=0;i<history->count;i++) {
-        if((excluded[i>>6]>>(i&63))&1) continue;
+        const U64 bit=i;
+        if((excluded[bit>>6]>>(bit&63))&1) continue;
         float cost=sub_06da250(history,i);
         if(best>cost) { best=cost; index=i; }
     }

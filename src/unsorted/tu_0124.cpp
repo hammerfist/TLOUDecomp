@@ -82,7 +82,7 @@ void BehaviorShootStationary::vf_50(Unk_Npc* n)
     initial=at<U32>(n,0x5ac);
     if (auto entity=sub_009c740((Character*)n)) sub_086a680((Unk_NavCharacter*)n,sub_020cc60(entity));
     {
-        Unk_LookAimMode_1494eb0 mode;
+        Unk_LookAimMode_1494eb0 mode{};   // value-initialized: the object is zeroed before the constructor runs
         sub_00ac0f0((Character*)n,"",0,"",&mode,1,-1.f);
     }
     sub_086a1d0((Character*)n,params.mode,-1);

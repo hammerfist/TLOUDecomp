@@ -449,10 +449,12 @@ void NdCutsceneController::sub_07585b0()
 // m_fadeIn is clear) sent as value 0x309 for this process.  True when the fade is over.
 bool NdCutsceneController::sub_07586a0()
 {
-    const I32 elapsed = field_b0->m_frame - m_fadeStart;
+    const I32 frame = field_b0->m_frame;
+    const I32 frames = m_fadeFrames;   // read before the start frame [V 0x7586c1]
+    const I32 elapsed = frame - m_fadeStart;
     float f = 1.0f;
-    if (elapsed <= m_fadeFrames)
-        f = ((float)elapsed / 300.0f) / ((float)m_fadeFrames / 300.0f);
+    if (elapsed <= frames)
+        f = ((float)elapsed / 300.0f) / ((float)frames / 300.0f);
     if (!m_fadeIn)
         f = 1.0f - f;
     Unk_ProcessHandle h;
@@ -662,8 +664,8 @@ void NdCutsceneController::Active::Update()
 {
     NdCutsceneController* o = (NdCutsceneController*)m_pOwner;
     switch (o->m_mode) {
-    case 4:
-        o->sub_0758740();
+    case 2:
+        o->sub_0757b20();
         break;
     case 3:
         if (o->sub_07586a0()) {
@@ -671,8 +673,8 @@ void NdCutsceneController::Active::Update()
             o->sub_0755cc0();
         }
         break;
-    case 2:
-        o->sub_0757b20();
+    case 4:
+        o->sub_0758740();
         break;
     }
     Unk_CsMusicMgr()->sub_0727c90(2);

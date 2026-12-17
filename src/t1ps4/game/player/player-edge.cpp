@@ -1236,7 +1236,7 @@ bool sub_0453250(MoveActionController* c)
     auto* dynamicBody = sub_0a6c290(body);
     if (!dynamicBody || sub_08e97a0(reinterpret_cast<Unk_RigidBodyData*>(dynamicBody)) != 3) return false;
     I32 value = 2, duration = 0;
-    sub_0bca5c0(0xcd146ccf, &field<I32>(g_1512af0, 0x110), &value, 150, &duration, 1.f);
+    sub_0bca5c0(0xcd146ccf, &field<I32>(g_15f5110, 0x110), &value, 150, &duration, 1.f);
     return true;
 }
 

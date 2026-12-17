@@ -323,7 +323,7 @@ bool TaggedHeapAllocator::vf_80(U32 size, U32 align)
 // the behaviour.  UNRESOLVED: vtable slot +0x00 (complete destructor) holds 0x80f0.
 void sub_0c7b760(TaggedHeapAllocator* pThis)   // external linkage so the unreferenced stub is emitted
 {
-    pThis->~TaggedHeapAllocator();
+    pThis->TaggedHeapAllocator::~TaggedHeapAllocator();
     sub_0c81050(pThis);
 }
 

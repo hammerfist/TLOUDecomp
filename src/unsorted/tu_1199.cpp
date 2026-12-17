@@ -60,7 +60,7 @@ U32 sub_0a6d100()
 // @func 0x00a6d1a0
 void sub_0a6d1a0(U32 group)
 {
-    U32 word = group >> 6;
+    U64 word = group >> 6;
     g_1759290[word] &= ~(U64(1) << (group - word * 64));
 }
 

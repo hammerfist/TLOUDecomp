@@ -164,9 +164,8 @@ int32_t sub_0a4fed0(const Unk_LoadingHeap *self)
 // Overflow pages in use: standard-heap pages past g_1754d1c plus the overflow heap.
 int32_t sub_0a4fef0(const Unk_LoadingHeap *self)
 {
-    int32_t pastStd = (int32_t)self->m_mainHeap.field_38 - g_1754d1c;
-    if (pastStd <= 0)
-        pastStd = 0;
+    const int32_t diff = (int32_t)self->m_mainHeap.field_38 - g_1754d1c;
+    const uint64_t pastStd = diff <= 0 ? 0 : (uint64_t)(uint32_t)diff;   // 64-bit select [V 0xa4ff05 cmovle rcx]
     return (int32_t)((g_1525a40 > 0 ? self->m_overflowHeap.field_38 : 0) + pastStd);
 }
 

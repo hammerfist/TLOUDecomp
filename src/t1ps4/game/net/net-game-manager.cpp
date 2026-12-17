@@ -622,9 +622,14 @@ const void* sub_03fc630(void*,const void* p)
         return nullptr;
     if (auto* ptr=field<const void*>(p,0x38))
         return ptr;
-    static const U32 ids[]={0xba92e9ef,0x6b5bc3da,0x92f97080,0x9a88b13d,0x8b8dc308};
-    U32 index=field<U32>(p,12);
-    return index<5 ? LookupPointer(ids[index]) : nullptr;
+    switch (field<U32>(p,12)) {
+    case 0: return LookupPointer(0xba92e9ef);
+    case 1: return LookupPointer(0x6b5bc3da);
+    case 2: return LookupPointer(0x92f97080);
+    case 3: return LookupPointer(0x9a88b13d);
+    case 4: return LookupPointer(0x8b8dc308);
+    default: return nullptr;
+    }
 }
 
 // @func 0x003fc690
@@ -1016,8 +1021,11 @@ U32 sub_03fb280(void* mgr)
     auto* entry=rules(mgr);
     if (!entry)
         return 1;
-    U32 type=field<U32>(entry,12);
-    return type<=1 ? 2 : type<=4 ? 8 : 1;
+    switch (field<I32>(entry,12)) {
+    case 0: case 1: return 2;
+    case 2: case 3: case 4: return 8;
+    default: return 1;
+    }
 }
 
 // Same lookup and table at 0x10d5ea0 as 0x3fb280.

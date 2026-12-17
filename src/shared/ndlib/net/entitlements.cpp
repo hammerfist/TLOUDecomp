@@ -126,9 +126,8 @@ Unk_DlcMount* Unk_Entitlements::sub_09aba30(const Unk_AddcontLabel* label)
     m_mounted[m_numMounted].label = *label;
     if (sceAppContentAddcontMount(serviceLabel, label, m_mounted[m_numMounted].mountPoint) != 0)
         return NULL;
-    // UNRESOLVED: the original zero-extends the count for this index (sign-extends it
-    // for the copy above); this source sign-extends both.
-    Unk_DlcMount* pMount = &m_mounted[m_numMounted++];
+    // The count is zero-extended for this index and sign-extended for the copy above [V 0x9aba95].
+    Unk_DlcMount* pMount = &m_mounted[(U32)m_numMounted++];
     MountDLCArchives(pMount->mountPoint);
     return pMount;
 }

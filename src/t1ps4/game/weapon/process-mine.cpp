@@ -165,7 +165,7 @@ Process* ProcessMine::sub_06a2480()
     auto owner = sub_06778e0(this);
     if (g_15dee08[0x32] && member())
         if (auto t = sub_03f1850(g_15d5d40, member()))
-            return resolve(at<Unk_ProcessHandle>(t, 8));
+            return Unk_ProcessFromHandle(at<Unk_ProcessHandle>(t, 8));
     return owner;
 }
 

@@ -193,7 +193,7 @@ bool sub_0444e10(Character* pPlayer, NdGameObject* pOther)
     void* pTargetable = sub_07e27b0(pOther);
     if (pTargetable == NULL)
         return false;
-    const U8* pRec = sub_04b4140(g_1512a18 + (U64)UNK_AT(U32, pPlayer, 0x27d4) * 0x43a0, pTargetable, false);
+    const U8* pRec = sub_04b4140((U8*)g_15e1f70 + (U64)UNK_AT(U32, pPlayer, 0x27d4) * 0x43a0, pTargetable, false);
     if (pRec == NULL)
         return false;
     if (pRec[0x8c] & 0x10)

@@ -630,7 +630,7 @@ U64 sub_02a6a60(void* p) {
 // @func 0x002a6a80
 Process* sub_02a6a80(void* p) {
     auto& h=at<Unk_ProcessHandle>(p,0x520);
-    return Unk_ProcessFromHandleNoMark(h.m_pRec,h.m_id);
+    return Unk_ProcessFromHandleNoMark(h);
 }
 
 // @func 0x002a6b00

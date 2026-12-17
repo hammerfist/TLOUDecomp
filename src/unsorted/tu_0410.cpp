@@ -15,11 +15,12 @@ void sub_03bbc30(U64* bits, int id, bool enabled)
 {
     if (id > 167)
         return;
-    U64 mask = U64(1) << (id & 63);
+    const U64 bit = id;
+    U64 mask = U64(1) << (bit & 63);
     if (enabled)
-        bits[(U64)id >> 6] |= mask;
+        bits[bit >> 6] |= mask;
     else
-        bits[(U64)id >> 6] &= ~mask;
+        bits[bit >> 6] &= ~mask;
 }
 
 // @func 0x003bbc60

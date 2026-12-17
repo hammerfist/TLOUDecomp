@@ -4,7 +4,7 @@
 #include "unk/task-reload.h"
 
 I32 g_16005e0;
-static I32 g_16005e4;
+I32 g_16005e4;   // not static: the original loads its address first (0x6490d0)
 static Unk_TypeRecord g_16005e8;
 static Unk_StateRecord g_1600678;
 bool g_1600698;

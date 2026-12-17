@@ -1366,7 +1366,7 @@ void sub_07077e0(U8* data,bool lip) {
 
 
 // @func 0x00704df0
-U8 sub_0704df0(const char* file,I32 line,U8 result,const char* fmt,...) {
+bool sub_0704df0(const char* file,I32 line,bool result,const char* fmt,...) {   // bool: returned with a byte move [V 0x704efc]
     char text[512];
     SafeSnprintf(text,sizeof(text),"An assertion fired in: %s @ line: %d\n",file,line);
     printf("%s",text);

@@ -319,12 +319,18 @@ Unk_FsmStateDesc g_16007f8;   // "Slow"
 // ---------------------------------------------------------------------------
 
 // @func 0x006498e0
-// Name of a level (table 0x14c8cb0), "INVALID" outside 0..4.
+// Name of a level, "INVALID" outside 0..4. The switch is lowered to the relro
+// name table 0x14c8cb0.
 const char* sub_06498e0(I32 level)
 {
-    if ((U32)level <= 4)
-        return g_14c8cb0[level];
-    return "INVALID";
+    switch (level) {
+    case 0: return "slow";
+    case 1: return "normal";
+    case 2: return "unaware";
+    case 3: return "combat";
+    case 4: return "search";
+    default: return "INVALID";
+    }
 }
 
 // @func 0x00649900 sym=_ZN14Unk_TensionMgrD2Ev

@@ -3733,7 +3733,7 @@ Unk_ProcessHandle sub_04ab7e0(I32 screen, const void* request, const void* saved
     }
     U8 setting = 1;
     I32 duration = 150;
-    sub_0bca420(0x4330e22d, g_1512af0 + 0x11b, &setting, 101, &duration, 1.f);
+    sub_0bca420(0x4330e22d, g_15f5110 + 0x11b, &setting, 101, &duration, 1.f);
     if (spawned) {
         at<U8>(spawned, 0x183c) = 0;
         if (parent && isType(parent->field_38, g_1601758)) {
@@ -4716,7 +4716,7 @@ void sub_04a1490(Character* p, I32 mode)
 I32 sub_04a2350(Character* p, Unk_ProcessSpawnInfo* info)
 {
     float defaultValue = Unk_NetIsNetGame() ? 100000.0f : 5.6f;
-    sub_0bcbaa0(&at<float>(g_1512af0, 0x144), &defaultValue);
+    sub_0bcbaa0(&at<float>(g_15f5110, 0x144), &defaultValue);
     const U32 unset = 0xc0000000;
     at<U32>(p, 0x11ec) = unset;
     at<Unk_ProcessHandle>(p, 0x11f0) = {};

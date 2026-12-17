@@ -17,7 +17,7 @@ struct CommandTable {
     } entries[128];
     CommandTable() : count(0) {}
 };
-static CommandTable& commands() {
+inline CommandTable& commands() {   // not static: the original reaches the table and its guard through their addresses
     static CommandTable table;
     return table;
 }

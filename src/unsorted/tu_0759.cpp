@@ -137,7 +137,7 @@ void sub_076d9e0(Unk_SsSignals *p, I32 kind, float time, Unk_SsSignalId id)
             i = parent;
         }
     }
-    __sync_lock_test_and_set(&p->m_lock, (I64)0);
+    Unk_SpinLockRelease(&p->m_lock);
 }
 
 // @func 0x0076dc60
@@ -228,7 +228,7 @@ void sub_076df80(Unk_SsSignals *p, Unk_SsSignalId id)
             set.m_ids[i].m_index = set.m_ids[i + 1].m_index;
         }
     }
-    __sync_lock_test_and_set(&p->m_lock, (I64)0);
+    Unk_SpinLockRelease(&p->m_lock);
 }
 
 // @func 0x0076e080
@@ -249,7 +249,7 @@ void sub_076e180(Unk_SsSignals *p)
 {
     Unk_SpinLockAcquire(&p->m_lock);
     p->m_raised.m_count = 0;
-    __sync_lock_test_and_set(&p->m_lock, (I64)0);
+    Unk_SpinLockRelease(&p->m_lock);
 }
 
 // @func 0x0076e200
@@ -258,7 +258,7 @@ void sub_076e200(Unk_SsSignals *p)
     Unk_SpinLockAcquire(&p->m_lock);
     p->m_nextSeq = 0;
     p->m_raisedOnce.m_count = 0;
-    __sync_lock_test_and_set(&p->m_lock, (I64)0);
+    Unk_SpinLockRelease(&p->m_lock);
 }
 
 // @func 0x0076e290
@@ -349,7 +349,7 @@ bool sub_076e450(Unk_SsSignals *p, float now, Unk_SsSignalId *pOut)
             result = false;
         }
     }
-    __sync_lock_test_and_set(&p->m_lock, (I64)0);
+    Unk_SpinLockRelease(&p->m_lock);
     return result;
 }
 

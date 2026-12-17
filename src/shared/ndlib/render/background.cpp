@@ -179,7 +179,7 @@ void sub_0a9ace0(Unk_Background* pBg, uint32_t id, const char* name, void* pMatT
     pBg->m_11c.m_b7 = (*pFlags & 1) ? true : strstr(name, "-wide") != NULL;
     pBg->m_11c.m_b8 = (*pFlags >> 5) & 1;
     pBg->m_11c.m_b4 = (*pFlags >> 6) & 1;
-    pBg->m_11c.m_b5 = (*pFlags >> 7) & 1;
+    pBg->m_11c.m_b5 = (*pFlags & 0x80) != 0;   // masked test: 16-bit load [V 0xa9ad86]
 }
 
 // @func 0x00a9adb0

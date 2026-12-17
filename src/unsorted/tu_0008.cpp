@@ -280,7 +280,8 @@ Unk_ScriptValue sub_00132e0(int argc,Unk_ScriptValue* argv,const void* self)
 {
     ScriptArgIterator it(argc,argv,self,1);
     U32 id=it.sub_0811a90(0,g_1520714);
-    return Unk_SV(!id||sub_0014fb0(g_1565d90,id));
+    if (!id) return Unk_SV(true);
+    return Unk_SV(sub_0014fb0(g_1565d90,id));
 }
 
 // @func 0x00013350

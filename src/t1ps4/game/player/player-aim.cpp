@@ -63,14 +63,13 @@ Process* sub_0510f50(void* aim, Unk_Vec4* out, bool flag)
 {
     auto value = static_cast<Unk_PlayerAim*>(aim)->vf_b8(0x1000000 | U32(flag));
     *out = value.point;
-    return Unk_ProcessFromHandle(value.object.m_pRec, value.object.m_id);
+    return Unk_ProcessFromHandle(value.object);
 }
 
 // @func 0x00511000
 Process* sub_0511000(void* aim)
 {
-    auto h = static_cast<Unk_PlayerAim*>(aim)->vf_b8(0x1000000).object;
-    return Unk_ProcessFromHandle(h.m_pRec, h.m_id);
+    return Unk_ProcessFromHandle(static_cast<Unk_PlayerAim*>(aim)->vf_b8(0x1000000).object);
 }
 
 // @func 0x005110a0 sym=_ZN13Unk_PlayerAimD1Ev

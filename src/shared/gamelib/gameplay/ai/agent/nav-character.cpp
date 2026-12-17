@@ -1239,13 +1239,17 @@ Unk_Vec4 sub_086afb0(Character* p)
     return _mm_add_ps(UnkQ_Rotate(parent->m_rot.m, flat), loc.m_pos.m);
 }
 
+// Per-mode table of NavCharacter: 3 vectors at +0x850 with valid bytes at +0x880, indexed by
+// the zero-extended mode [V 0x86b39b].
+typedef float Unk_NavF4[4];
+
 // @func 0x00086b390
 void sub_086b390(Character* p, const char*, U32, const char*, const Unk_Vec4* pos, I32 mode)
 {
     if (U32(mode) > 2) return;
     __m128 local = pos->m;
-    _mm_storeu_ps(&field<float>(p, 0x850 + mode * 16), local);
-    field<U8>(p, 0x880 + mode) = 1;
+    _mm_storeu_ps((&field<Unk_NavF4>(p, 0x850))[U32(mode)], local);
+    (&field<U8>(p, 0x880))[U32(mode)] = 1;
 }
 
 // @func 0x00086b3c0
@@ -1282,7 +1286,7 @@ void sub_086b4c0(Character* p, const char*, U32, const char*, const Unk_Vec4* po
 // @func 0x00086b570
 void sub_086b570(Unk_NavCharacter* p, U32 mode)
 {
-    if (mode == 1 || mode == 2) field<U8>(p, 0x880 + mode) = 0;
+    if (mode == 1 || mode == 2) (&field<U8>(p, 0x880))[mode] = 0;
 }
 
 // @func 0x00086b590

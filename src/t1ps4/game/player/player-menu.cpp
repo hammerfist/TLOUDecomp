@@ -280,7 +280,7 @@ void sub_0518e60(Unk_DMenu* m)
 {
     Toggle(m, "Enable Leg IK", &g_15206d1);
     Toggle(m, "Enable Leg Mesh Raycasts", &g_15206d0);
-    Toggle(m, "Enable screenshot ik", g_1512af0 + 0x2f4);
+    Toggle(m, "Enable screenshot ik", g_15f5110 + 0x2f4);
 }
 
 // @func 0x00518f00

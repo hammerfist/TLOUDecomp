@@ -158,10 +158,15 @@ void Unk_Patrol::sub_01c9620(Character* pNpc)
 // Name of the state ('<unknown>' out of range).  No callers found (debug).
 const char* Unk_Patrol::sub_01c9700() const
 {
-    I64 state = m_state;
-    if ((U64)state > 4)
-        return "<unknown>";
-    return g_1495180[state];
+    // The switch is lowered to the relro name table g_1495180.
+    switch (m_state) {
+    case 0: return "kStateMovingToCtrlPoint";
+    case 1: return "kStateMovingToInterpPoint";
+    case 2: return "kStateCheckingCorner";
+    case 3: return "kStateWait";
+    case 4: return "kStateDone";
+    default: return "<unknown>";
+    }
 }
 
 // @func 0x001c9720
