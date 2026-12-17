@@ -402,7 +402,7 @@ extern U32 g_1773bd0;  // [V] non-zero: no time limit in entity-spawner-group Up
 // ---------------------------------------------------------------------------
 // Callees in other subsystems (provisional declarations; owners in brackets).
 // ---------------------------------------------------------------------------
-uint32_t sub_0be8910(uint32_t v);   // TU 1381, identity (menu data -> string id) [I]
+uint32_t sub_0be8910(uint64_t v);   // TU 1381, identity (menu data -> string id) [I]
 uint32_t sub_0be8930(uint32_t v);   // TU 1381, identity (string id -> menu data) [I]
 // Debug menu (TU 1158, ndlib/debug menus).  Item callbacks get (item, message); 4 = activate [I].
 typedef bool (*Unk_DMenuCallback)(Unk_DMenuItem* pItem, I32 msg);
@@ -423,7 +423,7 @@ void sub_0a2db80(Unk_DMenu* m, Unk_DMenuItem* it);  // append item [I]
 // Appended for catmull-rom-manager.cpp (o55-gspl-1); prototypes as in ss-menu.cpp's local copies.
 void sub_0a2dcc0(Unk_DMenu* m, Unk_DMenuItem* it);  // append item
 void sub_0a2ae00(Unk_DMenuItem* it, const char* name, Unk_DMenuCallback cb, I32 width,
-                 const char* fmt, I32* pValue, U64 a);              // int item (0xc8 bytes)
+                 const char* fmt, I32* pValue, U32 a);              // int item (0xc8 bytes)
 void sub_0a2b960(Unk_DMenuItem* it, const char* name, Unk_DMenuCallback cb, I32 width,
                  const char* fmt, float* pValue);                   // float item (0xc8 bytes)
 void sub_0a2bc70(Unk_DMenuItem* it, float lo, float hi);           // float range
@@ -559,7 +559,7 @@ bool sub_07935f0(Unk_NameSet* s, const char* name, bool display);
 
 // level.cpp, declared by o55-nav-6 (action-pack.cpp destructor returns cover packs to the level's
 // cover pool); same prototype as the definition (the pointer travels as a 32-bit value).
-void sub_0799b60(Level* pLevel, I32 p);
+void sub_0799b60(Level* pLevel, const void* p);
 
 // game-loading.cpp, load-registry.cpp and level-mgr.cpp functions called by task-subnode.cpp
 // (TU 849); declared by o55-gtask-1 with the same prototypes as the definitions.

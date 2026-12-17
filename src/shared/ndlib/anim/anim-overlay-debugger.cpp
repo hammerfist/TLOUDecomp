@@ -509,7 +509,7 @@ bool sub_09c0200(Unk_DMenuItem* pItem, int32_t msg)
         return false;
     if (!pItem->m_data)
         return false;
-    pDebugger->m_animName = sub_0be8910((uint32_t)pItem->m_data);
+    pDebugger->m_animName = sub_0be8910(pItem->m_data);
     pDebugger->Update();
     return true;
 }

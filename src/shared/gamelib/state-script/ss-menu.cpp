@@ -66,7 +66,7 @@ void           sub_0a2b960(Unk_DMenuItem* it, const char* name, Unk_DMenuCallbac
 void           sub_0a2bc70(Unk_DMenuItem* it, float lo, float hi);                                // float range
 void           sub_0a2bce0(Unk_DMenuItem* it, float step, float fineStep);                        // float steps [I]
 void           sub_0a2ae00(Unk_DMenuItem* it, const char* name, Unk_DMenuCallback cb, I32 width,
-                           const char* fmt, I32* pValue, U64 a);                                  // int item (200 bytes)
+                           const char* fmt, I32* pValue, U32 a);                                  // int item (200 bytes)
 void           sub_0a2b040(Unk_DMenuItem* it, I32 lo, I32 hi);                                    // int range
 float          sub_0a2bbd0(Unk_DMenuItem* it, I32 msg, float next);                                           // float item handler
 I32            sub_0a29e90(Unk_DMenuItem* it, I32 msg, I32 next, I32);                                           // int item handler
@@ -79,7 +79,7 @@ void           sub_0a2f2a0(Unk_DMenu* m, U32 saved);                            
 // ---------------------------------------------------------------------------
 // Other callees (owners in brackets; provisional).
 // ---------------------------------------------------------------------------
-uint32_t sub_0be8910(uint32_t v);                  // TU 1381 identity (menu data -> string id)
+uint32_t sub_0be8910(uint64_t v);                  // TU 1381 identity (menu data -> string id)
 uint32_t sub_0be8930(uint32_t v);                  // TU 1381 identity (string id -> menu data)
 uint32_t StringToStringId(const char* str, bool flag);   // 0xbe85e0
 struct Unk_NamedId { const char* m_name; StringId32 m_id; };
@@ -365,7 +365,7 @@ bool sub_076a340(U32 igcId)
 // Toggle item of one process in "Select State Script" (data = process user id).
 bool sub_076a380(Unk_DMenuItem* pItem, I32 msg)
 {
-    U32 id = sub_0be8910((uint32_t)pItem->m_data);
+    U32 id = sub_0be8910((U64)pItem->m_data);
     if (msg == 4)
         sub_0777b20(&g_1642b90, id);
     return sub_0777ab0(&g_1642b90, id);
@@ -385,7 +385,7 @@ bool sub_076a3c0(Unk_DMenuItem* pItem, I32 msg)
             Unk_DMenuItem* it = sub_0a2d410(pMenu, i);
             if (it == NULL || it->m_data == 0)
                 continue;
-            if (!sub_0777ab0(&g_1642b90, sub_0be8910((uint32_t)it->m_data)))
+            if (!sub_0777ab0(&g_1642b90, sub_0be8910((U64)it->m_data)))
                 all = false;
         }
     }
@@ -397,7 +397,7 @@ bool sub_076a3c0(Unk_DMenuItem* pItem, I32 msg)
                 Unk_DMenuItem* it = sub_0a2d410(pMenu, i);
                 if (it == NULL || it->m_data == 0)
                     continue;
-                sub_0777ac0(&g_1642b90, sub_0be8910((uint32_t)it->m_data), true);
+                sub_0777ac0(&g_1642b90, sub_0be8910((U64)it->m_data), true);
             }
         }
         all = result;
@@ -1180,10 +1180,10 @@ static inline void Unk_DeselectIgc(U32 id)
 // Toggle item of one IGC name (data = name id).
 bool sub_076d420(Unk_DMenuItem* pItem, I32 msg)
 {
-    bool selected = sub_076a340(sub_0be8910((uint32_t)pItem->m_data));
+    bool selected = sub_076a340(sub_0be8910((U64)pItem->m_data));
     if (msg == 4) {
         selected = !selected;
-        U32 id = sub_0be8910((uint32_t)pItem->m_data);
+        U32 id = sub_0be8910((U64)pItem->m_data);
         if (selected)
             Unk_SelectIgc(id);
         else

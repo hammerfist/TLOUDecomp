@@ -118,7 +118,7 @@ void Unk_ActionPack::vf_10()
     if (field_b4_2 && m_pLevel && m_type == kCoverActionPack) {
         Level* pLevel = m_pLevel;
         m_pLevel = NULL;
-        sub_0799b60(pLevel, (I32)(intptr_t)this);   // the pointer is passed as a 32-bit value (callee signature)
+        sub_0799b60(pLevel, this);
     }
 }
 

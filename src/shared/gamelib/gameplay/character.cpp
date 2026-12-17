@@ -110,7 +110,7 @@ void   sub_0945580(void* pRagdoll);
 bool   sub_0945860(void* pRagdoll);
 bool   sub_08d5aa0(void* pRagdoll);
 U32    sub_08d2850(void* pRagdoll);
-void*  sub_08d4bb0(void* pRagdoll, U32 i);
+void*  sub_08d4bb0(void* pRagdoll, I32 i);
 void   sub_0f692f0(void* p);
 void   sub_090b000(Locator* pOut, void* pBody);
 void   sub_090b570(void* pBody, const Locator* pLoc);

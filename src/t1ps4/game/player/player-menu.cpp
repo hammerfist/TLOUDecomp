@@ -185,7 +185,7 @@ bool sub_0518330(Unk_DMenuItem* item, I32 msg)
 {
     if (msg != 4)
         return false;
-    U32 id = sub_0be8910((U32)item->m_data);
+    U32 id = sub_0be8910((U64)item->m_data);
     if (id && GetPlayer(0))
         sub_0043600(GetPlayer(0), id);
     return true;
@@ -327,7 +327,7 @@ bool sub_0519250(Unk_DMenuItem* item, I32 msg)
 {
     if (msg != 4 || !GetPlayer(0) || sub_037cd90())
         return true;
-    U32 id = sub_0be8910((U32)item->m_data);
+    U32 id = sub_0be8910((U64)item->m_data);
     auto* def = (const U8*)sub_06be9d0(id);
     if (!def)
         return true;

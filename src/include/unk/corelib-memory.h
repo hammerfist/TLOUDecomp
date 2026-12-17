@@ -66,7 +66,7 @@ struct Unk_1b5e3d0 {
 };
 
 extern Unk_1b5e3d0 g_1b5e3d0;
-extern uint8_t     g_1ae6141;
+extern bool        g_1ae6141;
 // System memory figures printed by Init (memory-ps4.cpp); fields 0x00..0x0c are
 // written elsewhere through sub_0c7cc50 (UNRESOLVED where).
 struct Unk_1aaa028 {

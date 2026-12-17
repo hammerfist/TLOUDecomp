@@ -1743,7 +1743,7 @@ Unk_BehaviorFsmState* sub_087f690(const Unk_FsmStateDesc* desc, void*)
     // [V] Stopped. The supplied state buffer is ignored. The machine installs the owner later.
     auto* state = static_cast<Unk_BehaviorFsmState*>(::operator new(0x20));
     field<U32>(state, 0x18) = 0;
-    field<void**>(state, 0) = vt_14e56e0;
+    field<void**>(state, 0) = vt_14e56d0 + 2;
     field<const Unk_FsmStateDesc*>(state, 0x10) = desc;
     return state;
 }
@@ -1823,7 +1823,7 @@ Unk_BehaviorFsmState* sub_087fab0(const Unk_FsmStateDesc* desc, void*)
     // [V] Starting. The supplied state buffer is ignored. The machine installs the owner later.
     auto* state = static_cast<Unk_BehaviorFsmState*>(::operator new(0x20));
     field<U32>(state, 0x18) = 0;
-    field<void**>(state, 0) = vt_14e5738;
+    field<void**>(state, 0) = vt_14e5728 + 2;
     field<const Unk_FsmStateDesc*>(state, 0x10) = desc;
     return state;
 }
@@ -1946,7 +1946,7 @@ Unk_BehaviorFsmState* sub_08806d0(const Unk_FsmStateDesc* desc, void*)
     // [V] Moving. The supplied state buffer is ignored. The machine installs the owner later.
     auto* state = static_cast<Unk_BehaviorFsmState*>(::operator new(0x20));
     field<U32>(state, 0x18) = 0;
-    field<void**>(state, 0) = vt_14e5790;
+    field<void**>(state, 0) = vt_14e5780 + 2;
     field<const Unk_FsmStateDesc*>(state, 0x10) = desc;
     return state;
 }
@@ -2265,7 +2265,7 @@ Unk_BehaviorFsmState* sub_0882590(const Unk_FsmStateDesc* desc, void*)
     // [V] Stopping. The supplied state buffer is ignored. The machine installs the owner later.
     auto* state = static_cast<Unk_BehaviorFsmState*>(::operator new(0x20));
     field<U32>(state, 0x18) = 0;
-    field<void**>(state, 0) = vt_14e57e8;
+    field<void**>(state, 0) = vt_14e57d8 + 2;
     field<const Unk_FsmStateDesc*>(state, 0x10) = desc;
     return state;
 }
@@ -2298,7 +2298,7 @@ Unk_BehaviorFsmState* sub_08826d0(const Unk_FsmStateDesc* desc, void*)
     // [V] UsingTraversalActionPack. The supplied state buffer is ignored. The machine installs the owner later.
     auto* state = static_cast<Unk_BehaviorFsmState*>(::operator new(0x20));
     field<U32>(state, 0x18) = 0;
-    field<void**>(state, 0) = vt_14e5840;
+    field<void**>(state, 0) = vt_14e5830 + 2;
     field<const Unk_FsmStateDesc*>(state, 0x10) = desc;
     return state;
 }
@@ -2328,7 +2328,7 @@ Unk_BehaviorFsmState* sub_08827f0(const Unk_FsmStateDesc* desc, void*)
     // [V] PlayingEnterAnimation. The supplied state buffer is ignored. The machine installs the owner later.
     auto* state = static_cast<Unk_BehaviorFsmState*>(::operator new(0x20));
     field<U32>(state, 0x18) = 0;
-    field<void**>(state, 0) = vt_14e5898;
+    field<void**>(state, 0) = vt_14e5888 + 2;
     field<const Unk_FsmStateDesc*>(state, 0x10) = desc;
     return state;
 }
@@ -2408,7 +2408,7 @@ Unk_BehaviorFsmState* sub_0882eb0(const Unk_FsmStateDesc* desc, void*)
     // [V] PlayingGivenAnimation. The supplied state buffer is ignored. The machine installs the owner later.
     auto* state = static_cast<Unk_BehaviorFsmState*>(::operator new(0x20));
     field<U32>(state, 0x18) = 0;
-    field<void**>(state, 0) = vt_14e58f0;
+    field<void**>(state, 0) = vt_14e58e0 + 2;
     field<const Unk_FsmStateDesc*>(state, 0x10) = desc;
     return state;
 }
@@ -2445,7 +2445,7 @@ Unk_BehaviorFsmState* sub_0883050(const Unk_FsmStateDesc* desc, void*)
     // [V] Interrupted. The supplied state buffer is ignored. The machine installs the owner later.
     auto* state = static_cast<Unk_BehaviorFsmState*>(::operator new(0x20));
     field<U32>(state, 0x18) = 0;
-    field<void**>(state, 0) = vt_14e5a78;
+    field<void**>(state, 0) = vt_14e5a68 + 2;
     field<const Unk_FsmStateDesc*>(state, 0x10) = desc;
     return state;
 }
@@ -2456,7 +2456,7 @@ Unk_BehaviorFsmState* sub_0883090(const Unk_FsmStateDesc* desc, void*)
     // [V] UsingActionPack. The supplied state buffer is ignored. The machine installs the owner later.
     auto* state = static_cast<Unk_BehaviorFsmState*>(::operator new(0x20));
     field<U32>(state, 0x18) = 0;
-    field<void**>(state, 0) = vt_14e5948;
+    field<void**>(state, 0) = vt_14e5938 + 2;
     field<const Unk_FsmStateDesc*>(state, 0x10) = desc;
     return state;
 }
@@ -2478,7 +2478,7 @@ Unk_BehaviorFsmState* sub_0883150(const Unk_FsmStateDesc* desc, void*)
     // [V] StartingToExitActionPack. The supplied state buffer is ignored. The machine installs the owner later.
     auto* state = static_cast<Unk_BehaviorFsmState*>(::operator new(0x20));
     field<U32>(state, 0x18) = 0;
-    field<void**>(state, 0) = vt_14e59a0;
+    field<void**>(state, 0) = vt_14e5990 + 2;
     field<const Unk_FsmStateDesc*>(state, 0x10) = desc;
     return state;
 }
@@ -2527,7 +2527,7 @@ Unk_BehaviorFsmState* sub_08833c0(const Unk_FsmStateDesc* desc, void*)
     // [V] ExitingActionPack. The supplied state buffer is ignored. The machine installs the owner later.
     auto* state = static_cast<Unk_BehaviorFsmState*>(::operator new(0x20));
     field<U32>(state, 0x18) = 0;
-    field<void**>(state, 0) = vt_14e59f8;
+    field<void**>(state, 0) = vt_14e59e8 + 2;
     field<const Unk_FsmStateDesc*>(state, 0x10) = desc;
     return state;
 }
@@ -2589,7 +2589,7 @@ Unk_BehaviorFsmState* sub_0883870(const Unk_FsmStateDesc* desc, void*)
     // [V] BlindMoving. The supplied state buffer is ignored. The machine installs the owner later.
     auto* state = static_cast<Unk_BehaviorFsmState*>(::operator new(0x20));
     field<U32>(state, 0x18) = 0;
-    field<void**>(state, 0) = vt_14e5ad0;
+    field<void**>(state, 0) = vt_14e5ac0 + 2;
     field<const Unk_FsmStateDesc*>(state, 0x10) = desc;
     return state;
 }

@@ -396,7 +396,7 @@ public:
     int  sub_0a48c00(int32_t fh, void *buf, int64_t size, int64_t *pRead,
                      uint64_t unused, uint8_t priority);                      // read (sync)
     int  sub_0a48c90(int32_t fh, void *buf, int64_t offset, int64_t size,
-                     int64_t *pRead, uint64_t unused, uint8_t priority);      // pread (sync)
+                     int64_t *pRead, uint32_t unused, uint8_t priority);      // pread (sync)
     int  sub_0a48d30(int32_t fh, const void *buf, int64_t size, uint8_t priority);   // write (sync)
     int  sub_0a48d90(int32_t fh, const void *buf, int64_t offset, int64_t size,
                      uint8_t priority);                                       // pwrite (sync)
@@ -409,7 +409,7 @@ public:
     int  ReadAsync(int32_t fh, void *buf, int64_t size, int32_t *pOp,
                    uint64_t unused, uint8_t priority);                        // [N]
     int  PreadAsync(int32_t fh, void *buf, int64_t offset, int64_t size,
-                    int32_t *pOp, uint64_t unused, uint8_t priority);         // [N]
+                    int32_t *pOp, uint32_t unused, uint8_t priority);         // [N]
     int  WriteAsync(int32_t fh, const void *buf, int64_t size, int32_t *pOp,
                     uint8_t priority);                                        // [N]
     int  PwriteAsync(int32_t fh, const void *buf, int64_t offset, int64_t size,

@@ -472,7 +472,7 @@ int Unk_FileSystem::sub_0a48c00(int32_t fh, void *buf, int64_t size, int64_t *pR
 // @func 0x00a48c90
 // Synchronous positioned read (note the engine order offset, size).
 int Unk_FileSystem::sub_0a48c90(int32_t fh, void *buf, int64_t offset, int64_t size,
-                                int64_t *pRead, uint64_t unused, uint8_t priority)
+                                int64_t *pRead, uint32_t unused, uint8_t priority)
 {
     (void)unused;
     if (!fh)
@@ -619,7 +619,7 @@ int Unk_FileSystem::ReadAsync(int32_t fh, void *buf, int64_t size, int32_t *pOp,
 
 // @func 0x00a49320
 int Unk_FileSystem::PreadAsync(int32_t fh, void *buf, int64_t offset, int64_t size,
-                               int32_t *pOp, uint64_t unused, uint8_t priority)
+                               int32_t *pOp, uint32_t unused, uint8_t priority)
 {
     (void)unused;
     Unk_FiosOpAttr attr = {};

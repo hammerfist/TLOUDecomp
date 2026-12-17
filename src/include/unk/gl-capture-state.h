@@ -69,7 +69,7 @@ struct Unk_CaptureSaveJob
     U8            pad_410[8];
     Unk_JobHandle* m_pJob;       // +0x418 [V] waited for with sub_0c6b090
     U8            field_420;     // +0x420 [V]
-    U8            field_421;     // +0x421 [V] returned by 0x75b430
+    bool          field_421;     // +0x421 [V] returned by 0x75b430 as a bool (mov al)
 };
 
 // "SAVING PNG" debug-text state.  [V 0x75bfd0]

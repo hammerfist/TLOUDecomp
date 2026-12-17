@@ -862,7 +862,7 @@ void sub_08d4b90(void* body, uint32_t layer)
 }
 
 // @func 0x008d4bb0
-void* sub_08d4bb0(void* body, uint32_t i)
+void* sub_08d4bb0(void* body, int32_t i)
 {
     if (i >= sub_08d2850(body) || !Ragdoll(body))
         return NULL;
@@ -870,7 +870,7 @@ void* sub_08d4bb0(void* body, uint32_t i)
 }
 
 // @func 0x008d4be0
-void* sub_08d4be0(void* body, uint32_t i)
+void* sub_08d4be0(void* body, int32_t i)
 {
     return sub_08d4bb0(body, i);
 }

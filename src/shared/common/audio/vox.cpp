@@ -2035,7 +2035,7 @@ void sub_002e230(void* ctx,U32 id,U32 type,U64 value) {
 // @func 0x0002e3f0
 void sub_002e3f0(void* ctx,U32 id,U32 type,U64 value) {
     if (type==0xe3825e8d && value && (at16<U8>((void*)value,13)&1))
-        sub_001ffa0(id,sub_0be8910((U32)(U64)ctx),3);
+        sub_001ffa0(id,sub_0be8910((U64)ctx),3);
 }
 
 // @func 0x00021b30
