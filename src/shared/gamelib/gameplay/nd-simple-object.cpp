@@ -417,7 +417,7 @@ bool NdSimpleObject::sub_07ba9a0()
 // @func 0x007baa90
 // INFERRED: may the object go to sleep (all partial layers idle and the base layer
 // finished)?
-U32 NdSimpleObject::vf_338()
+bool NdSimpleObject::vf_338()
 {
     void* g = sub_07dcab0(this);
     if (!g)

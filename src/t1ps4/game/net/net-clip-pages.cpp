@@ -2,6 +2,8 @@
 // Reconstructed by net8. Path and names from assertions including
 // GetCustomLoadoutChoiceAsWeapon and GetCustomLoadoutSlotLevel.
 #include "unk/net-clip-pages.h"
+// File-local: the original addresses it directly (mov [rip+g]), not through the GOT.
+static I32 g_159b6c0;
 
 using namespace Unk_Clip;
 

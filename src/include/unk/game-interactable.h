@@ -122,8 +122,8 @@ public:
     virtual void vf_520(U64 a1, U64 a2);   // +0x520 0x2de230 a1, a2: const Unk_Vec4* [V]
     virtual bool vf_480(U64 a1) { return true; }                  // +0x480 0x2e9590 (al = 1)
     virtual U32  vf_548() { return true; }                        // +0x548 0x2e95a0 (al = 1)
-    virtual U32  vf_550() { return (m_flags & 0x200) != 0; }      // +0x550 0x2e95b0 (al)
-    virtual U32  vf_588() { return (m_flags & 0x200) == 0; }      // +0x588 0x2e95c0 (al)
+    virtual bool vf_550() { return (m_flags & 0x200) != 0; }      // +0x550 0x2e95b0 (al)
+    virtual bool vf_588() { return (m_flags & 0x200) == 0; }      // +0x588 0x2e95c0 (al)
     // vtable slot overrides defined in TU 361 (slot offsets from the address point) [V].
     virtual bool vf_558();             // +0x558 0x2d6b60
     virtual bool vf_560(U64 a1);       // +0x560 0x2d6bd0 a1: a process (the player) [V]
@@ -702,7 +702,7 @@ public:
     virtual void vf_1f8();                                       // +0x1f8 0x2ea1f0 load the saved lock state [I]
     virtual void vf_200();                                       // +0x200 0x2ea260 save it [I]
     virtual U32  vf_540() { return 1; }                          // +0x540 0x2ebcc0 (mov al, 1)
-    virtual U32  vf_588() { return 0; }                          // +0x588 0x2ebcd0
+    virtual bool vf_588() { return 0; }                          // +0x588 0x2ebcd0
     virtual float vf_668() { return field_41c; }                 // +0x668 0x2ebce0
     virtual void vf_680();                                       // +0x680 0x2eb970 go to Door::Closed
     virtual void vf_688();                                       // +0x688 0x2ebc40 go to Door::Opening
@@ -891,7 +891,7 @@ public:
     virtual U32  vf_460();                                       // +0x460 0x2c3f10
     virtual bool vf_480(U64 a1);                                 // +0x480 0x2ca590 true
     virtual U32  vf_570(U64 a1, U64 a2, U64 a3);                 // +0x570 0x2cd5f0 (TU 358) (pPlayer, Unk_Vec4* pOut0, Unk_Vec4* pOut1) [V]
-    virtual U32  vf_588();                                       // +0x588 0x2ca5a0
+    virtual bool vf_588();                                       // +0x588 0x2ca5a0
     // --- slots introduced by CarryObject ---
     virtual void vf_658();                                       // +0x658 0x2ca190 go Carried
     virtual void vf_660();                                       // +0x660 0x2ca200 go PhysicsMove

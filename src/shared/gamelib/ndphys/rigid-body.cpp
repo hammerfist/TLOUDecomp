@@ -15,6 +15,8 @@
 #include "unk/gamelib-script.h"
 #include "unk/anim-layer.h"
 #include "../../corelib/memory/allocator-heap.h"
+// File-local: the original addresses it directly (mov [rip+g]), not through the GOT.
+static uint32_t g_16cca68;
 
 #define RB_FILE "c:/perforce/discbot02/t1ps4final-1.11/shared/src/gamelib/ndphys/rigid-body.cpp"
 

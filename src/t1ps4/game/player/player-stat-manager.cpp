@@ -13,6 +13,8 @@
 #include <math.h>
 #include "unk/sce-pad.h"
 #include "unk/game-ai.h"
+// File-local: the original addresses it directly (mov [rip+g]), not through the GOT.
+static U32 g_15eed28;
 
 #define STAT_FILE "c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/player/player-stat-manager.cpp"
 
@@ -1037,7 +1039,7 @@ bool sub_04f99b0(U32 id, U32* ids, U32* count)
 // [V] The global manager is referenced as both g_0015eed78 and g_15eed78.
 U8 g_15eed78[0x47c0];
 extern U8 g_0015eed78[0x47c0] __attribute__((alias("g_15eed78")));
-U32 g_15eec70, g_15eed28, g_15eed2c_block[9], g_15eed50[9], g_15eed74;
+U32 g_15eec70, g_15eed2c_block[9], g_15eed50[9], g_15eed74;
 Unk_StatTimeName g_15eec80[7];
 Unk_ScriptNativeRecord g_15f3538[8];
 U32* sub_04f4f90(void*, U32);

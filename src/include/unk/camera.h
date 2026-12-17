@@ -1043,7 +1043,6 @@ struct Unk_CameraScreenState
     {
     }
 };
-extern Unk_CameraScreenState g_158a370[2];   // defined in camera-interface.cpp
 
 // Ray of a screen's camera (sret, 0x20 bytes) returned by 0x28cdd0:
 // 0x28cd40 adds the two vectors.  INFERRED layout and roles.

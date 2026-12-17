@@ -58,7 +58,7 @@ static_assert(sizeof(T1109_VolumeDef) == 0x30, "volume");
 
 Unk_MeshAoRecord g_1725830[512];
 int32_t          g_172a830;
-Unk_MeshAoTableListener g_172a838;
+static Unk_MeshAoTableListener g_172a838;
 
 static inline T1109_Record* Record(int64_t i) { return (T1109_Record*)&g_1725830[i]; }
 

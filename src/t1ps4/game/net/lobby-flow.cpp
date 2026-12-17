@@ -1,6 +1,8 @@
 // t1ps4/src/game/net/lobby-flow.cpp, TU 411. State handler names and
 // signatures inferred from the callers. Empty callbacks are RET bodies.
 #include "unk/net-lobby-flow.h"
+// File-local: the original addresses it directly (mov [rip+g]), not through the GOT.
+static U32 g_15c33c8;
 
 using namespace Unk_Flow;
 using namespace Unk_LobbyFlow;

@@ -3396,7 +3396,7 @@ void NdGameObject::vf_430()
 // @func 0x007eb320
 // INFERRED: false for type ids 0x129e4c10 / 0x775bef07 (+0x30), else true unless flag
 // 0x20000000 of +0x144 is set.
-U32 NdGameObject::vf_588()
+bool NdGameObject::vf_588()
 {
     U32 t = *(U32*)((U8*)this + 0x30);
     if (t == 0x129e4c10 || t == 0x775bef07)

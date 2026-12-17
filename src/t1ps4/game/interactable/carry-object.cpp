@@ -2445,7 +2445,7 @@ bool CarryObject::vf_480(U64)
 }
 
 // @func 0x002ca5a0
-U32 CarryObject::vf_588()
+bool CarryObject::vf_588()
 {
     return Unk_IsLadderOrPlank(this) ? !m_f21 : false;
 }

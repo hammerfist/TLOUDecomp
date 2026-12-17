@@ -2447,7 +2447,7 @@ uint32_t sub_0b3fae0(void** ppTex, Unk_GfxDevice* pDevice, const Unk_AllocContex
                      void* a, void* b);
 bool sub_0b402d0(void** ppObj, Unk_GfxDevice* pDevice, const Unk_AllocContext* pCtx, const uint64_t* pDesc,
                      void* a);
-uint32_t sub_0b40af0(void** ppView, Unk_GfxDevice* pDevice, void* pTex, uint32_t mips, uint32_t a);
+bool sub_0b40af0(void** ppView, Unk_GfxDevice* pDevice, void* pTex, uint32_t mips, uint32_t a);
 // TU 1314 (src/unsorted/tu_1314.cpp) buffer wrappers into *ppBuf.  The single declaration of
 // sub_0b492c0, sub_0b493f0, sub_0b495f0, sub_0b496e0, sub_0b497f0 and sub_0b49900 (render-64
 // declaration fix; identical to the definitions).  Evidence [V abi + disasm]: the result is the
@@ -4538,9 +4538,6 @@ extern void* g_1a39230;       // fallback texture [I]
 extern uint64_t g_19b3a50;
 extern uint8_t  g_19b3a00[];   // passed to sub_0b398a0 by sub_0b39880 [V 0xb39883]; layout UNRESOLVED
 // TU 1313 globals (0x1a38da0..) [V accessors 0xb3a5f0..0xb3a940].
-extern void*    g_1a38da0;     // object whose first qword is the pool set (sub_0b3ae10 creates it)
-extern void*    g_1a38da8;     // returned by sub_0b3a610
-extern uint32_t g_1a38db0;     // video-out handle (sceVideoOutAdjustColor_ argument)
 extern void*    g_1a38db8;     // 0xc0 bytes, context 0x2e, created by sub_0b3a700
 extern void*    g_1a38dc0;     // 0x16800000 bytes, context 0xf, created by sub_0b3a740
 extern void*    g_1a38dc8;     // 0x3a8000 bytes, context 0xf, created by sub_0b3a790
@@ -8767,7 +8764,6 @@ public:
 };
 extern Unk_MeshAoRecord        g_1725830[512];   // records [V size: up to the count at 0x172a830]
 extern int32_t                 g_172a830;        // number of records
-extern Unk_MeshAoTableListener g_172a838;        // listener list head
 void              sub_09f4150();                                        // reset the listener list
 void              sub_09f4170(Unk_MeshAoTableListener* pListener);      // add a listener
 void              sub_09f41a0(Unk_MeshAoTableListener* pListener);      // remove it

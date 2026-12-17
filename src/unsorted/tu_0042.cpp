@@ -14,7 +14,7 @@ public:
     ~Giraffe() override;
 
     I32 vf_60(Unk_ProcessSpawnInfo*) override;
-    U32 vf_338() override;
+    bool vf_338() override;
     void vf_340() override;
     I32 joints[2];
 };
@@ -69,7 +69,7 @@ void Giraffe::vf_340()
 }
 
 // @func 0x000403c0
-U32 Giraffe::vf_338() { return 0; }
+bool Giraffe::vf_338() { return 0; }
 
 // @func 0x000403d0
 void sub_00403d0()

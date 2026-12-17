@@ -13,7 +13,7 @@ Character* GetPlayer(I32 index);
 void sub_04ad2c0(Character*);
 Character* sub_0042de0(ScriptArgIterator*,int,int);
 int sub_08147f0(int);
-I32 sub_0817b80(ScriptArgIterator*,StringId32,const BoundFrame*,bool,bool);
+U64 sub_0817b80(ScriptArgIterator*,StringId32,const BoundFrame*,bool,bool);
 void sub_0069020(void*,U32,bool,bool,bool);
 void sub_0069bc0(void*,U32);
 void sub_006a060(void*);

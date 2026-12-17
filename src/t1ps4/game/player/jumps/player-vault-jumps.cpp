@@ -21,7 +21,7 @@ void* operator new(size_t);
 void* operator new[](size_t);
 inline void* operator new(size_t, void* p) { return p; }
 
-uint32_t g_15f7c38;
+static uint32_t g_15f7c38;
 Unk_PlayerJump *g_15f7c40, *g_15f7c48;
 
 using Vec = Unk_Vec4;

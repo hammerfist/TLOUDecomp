@@ -3,6 +3,8 @@
 // The other callbacks use the vtable addresses as evidence of their receiver.
 // [I] Their unused arguments are unresolved. Keep separate thunks for each slot.
 #include "unk/player-grapple-npc.h"
+// File-local: the original addresses it directly (mov [rip+g]), not through the GOT.
+static U32 g_15f7d40;
 
 namespace {
 using player_carry::field;

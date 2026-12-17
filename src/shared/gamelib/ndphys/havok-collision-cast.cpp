@@ -992,6 +992,9 @@ float Unk_958Visitor::vf_10(const uint8_t* child)
 #include "unk/assert.h"
 #include "unk/particle-ngen.h"
 #include <stdio.h>
+// File-local: the original addresses it directly (mov [rip+g]), not through the GOT.
+static Unk_958Client* g_15209f0;
+static uint32_t g_15209e8;
 #define CAST_FILE "c:/perforce/discbot02/t1ps4final-1.11/shared/src/gamelib/ndphys/havok-collision-cast.cpp"
 
 struct Unk_958Client {

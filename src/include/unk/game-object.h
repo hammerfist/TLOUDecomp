@@ -285,7 +285,7 @@ public:
     virtual U64 vf_320();                                        // +0x320 0x00385c0
     virtual U64 vf_328();                                        // +0x328 0x00385f0
     virtual U32 vf_330(U64 a1);                                  // +0x330 0x0038620
-    virtual U32 vf_338();                                        // +0x338 0x0043f40
+    virtual bool vf_338();                                        // +0x338 0x0043f40
     virtual void vf_340();                                          // +0x340 0x07e2ac0
     virtual void vf_348();                                          // +0x348 0x07e2ad0
     virtual void vf_350();                                          // +0x350 0x07e2b10
@@ -352,14 +352,14 @@ public:
     virtual void vf_538();                                       // +0x538 0x0038820
     virtual U32 vf_540();                                        // +0x540 0x0038830
     virtual U32 vf_548();                                        // +0x548 0x0038840
-    virtual U32 vf_550();                                        // +0x550 0x0038850
+    virtual bool vf_550();                                        // +0x550 0x0038850
     virtual bool vf_558();                                       // +0x558 0x0038860 (bool [V]: PushObject 0x2d6b60 sets al; o55-gint-1)
     virtual bool vf_560(U64 a1);                                 // +0x560 0x0038870 (bool [V]: PushObject 0x2d6bd0; o55-gint-1)
     virtual bool vf_568();                                       // +0x568 0x0038880 (bool [V]: PushObject 0x2d6e40; o55-gint-1)
     virtual U32 vf_570(U64 a1, U64 a2, U64 a3);                  // +0x570 0x0038890
     virtual U64 vf_578();                                        // +0x578 0x00388a0
     virtual void vf_580(U64 a1, float f1, float f2);             // +0x580 0x07ea3c0
-    virtual U32 vf_588();                                        // +0x588 0x07eb320
+    virtual bool vf_588();                                        // +0x588 0x07eb320
     virtual void vf_590();                                       // +0x590 0x07e8060
     virtual void vf_598();                                       // +0x598 0x07e9870
     virtual void vf_5a0();                                       // +0x5a0 0x07e7e50
@@ -690,7 +690,7 @@ public:
     virtual I32 vf_60(Unk_ProcessSpawnInfo* pInfo);              // +0x060 0x07b9480
     virtual I32 vf_68(Unk_ProcessSpawnInfo* pInfo);              // +0x068 0x07ba7c0
     virtual U32 vf_260();                                        // +0x260 0x07bad50
-    virtual U32 vf_338();                                        // +0x338 0x07baa90
+    virtual bool vf_338();                                        // +0x338 0x07baa90
     virtual void vf_350();                                          // +0x350 0x07bac00
     virtual void vf_378(U64 a1);                                 // +0x378 0x07ba8f0
     virtual U32 vf_4c8();                                        // +0x4c8 0x0038750

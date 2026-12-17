@@ -1,6 +1,9 @@
 // t1ps4/src/game/net/flow.cpp, TU 409. Offsets and slot signatures inferred
 // from the retail callers. Empty callbacks correspond to standalone RET bodies.
 #include "unk/net-flow.h"
+// File-local: the original addresses it directly (mov [rip+g]), not through the GOT.
+static U8 g_15c23ec;
+static float g_15c2480;
 
 using namespace Unk_Flow;
 

@@ -3,7 +3,7 @@
 #define NET_LOBBY_PATH "c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/net/lobby-flow.cpp"
 
 extern U8 g_15deb5c[],g_15c33e8[];
-extern U32 g_15ddb00,g_15c33c8;
+extern U32 g_15ddb00;
 void sub_0416250(void*,U32,int);
 void sub_0416230(void*);
 bool sub_0416300(const void*,Unk_NetSession*);

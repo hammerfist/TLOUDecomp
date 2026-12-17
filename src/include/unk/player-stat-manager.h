@@ -38,7 +38,6 @@ bool sub_04f6120(void*, U32);
 
 // [V] Counter blocks cleared at 0x4f6990. g_15eed2c is also declared
 // as its first U32 by the death state, so use a separate array view.
-extern U32 g_15eed28;
 extern U32 g_15eed2c_block[9] __asm__("g_15eed2c");
 extern U32 g_15eed50[9];
 extern U32 g_15eed74;

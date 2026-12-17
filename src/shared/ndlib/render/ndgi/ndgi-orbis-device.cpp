@@ -55,6 +55,10 @@
 #include "../../../corelib/system/platform/condition-variable-ps4.h"   // Lock, Unlock, Wait
 #include <x86intrin.h>
 #include <stdio.h>
+// File-local: the original addresses it directly (mov [rip+g]), not through the GOT.
+static uint32_t g_1a38db0;
+static void* g_1a38da8;
+static void* g_1a38da0;
 
 #define NDGI_DEVICE_FILE "c:/perforce/discbot02/t1ps4final-1.11/shared/src/ndlib/render/ndgi/ndgi-orbis-device.cpp"
 #define SORTED_INDEX_ARRAY_FILE ".\\corelib/containers/sorted-index-array.h"
@@ -4024,8 +4028,8 @@ void* sub_0b406d0(void* pTex, uint32_t mips);
 // @func 0x00b40af0
 // View Create (assert function 'Create', lines 0xd5e / 0xd5f): only when the handle is still
 // empty.  pDevice and the last argument are not read.
-// UNRESOLVED: the original returns a bool in al [V 0xb40b96]; unk/render.h declares uint32_t.
-uint32_t sub_0b40af0(void** ppView, Unk_GfxDevice* pDevice, void* pTex, uint32_t mips, uint32_t a)
+// Returns a bool in al [V 0xb40b96].
+bool sub_0b40af0(void** ppView, Unk_GfxDevice* pDevice, void* pTex, uint32_t mips, uint32_t a)
 {
     (void)pDevice;
     (void)a;
