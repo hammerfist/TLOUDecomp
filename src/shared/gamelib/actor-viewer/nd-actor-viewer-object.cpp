@@ -61,7 +61,7 @@ public:
     void vf_378(U64) override;
     U32 vf_5c8(U64) override;
     U32 vf_5d8(U64) override;
-    U32 vf_620() override;
+    bool vf_620() override;
     void* vf_650(U64,U64) override;
     virtual Item716* vf_658();
     U8 beforeParams[0x410-sizeof(NdDrawableObject)];
@@ -172,7 +172,7 @@ void NdActorViewerObject::Active::Update()
 void NdActorViewerObject::Active::OnEvent(Unk_Event* event){m_pOwner->vf_78(event);}
 
 // @func 0x006f4ee0
-U32 NdActorViewerObject::vf_620(){return 1;}
+bool NdActorViewerObject::vf_620(){return 1;}
 
 // @func 0x006f4d00
 void NdActorViewerObject::vf_350(){NdGameObject::vf_350();sub_06f4d20(this);}

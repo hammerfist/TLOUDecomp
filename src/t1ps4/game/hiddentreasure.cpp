@@ -64,7 +64,7 @@ public:
     void vf_158() override;
     U64 vf_1e8() override;
     U32 vf_468() override;
-    U32 vf_498() override;
+    bool vf_498() override;
     U32 vf_638() override;
     void vf_680() override;
     Unk_PickupInteractControl* vf_6a0() override;
@@ -142,7 +142,7 @@ U64 HiddenTreasure::vf_1e8() { return U64(m_pInteractCtrl); }
 U32 HiddenTreasure::vf_468() { return 0; }
 
 // @func 0x0003a8a0
-U32 HiddenTreasure::vf_498() { return field_424_2; }
+bool HiddenTreasure::vf_498() { return field_424_2; }
 
 // @func 0x0003a8b0
 U32 HiddenTreasure::vf_638() { return 0; }

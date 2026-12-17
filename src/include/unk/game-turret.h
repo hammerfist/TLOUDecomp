@@ -120,7 +120,7 @@ public:
     void vf_348() override;
     void vf_378(U64) override;
     U32 vf_418(U64) override;
-    U32 vf_498() override;
+    bool vf_498() override;
     I32 vf_6c0() override;
     NdInteractControl* vf_760() override;
     Unk_Binding vf_768() override;

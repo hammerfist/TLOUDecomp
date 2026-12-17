@@ -51,7 +51,7 @@ public:
     virtual U32 vf_80();
     virtual U64 vf_1e8();
     virtual U32 vf_260();
-    virtual U32 vf_498();
+    virtual bool vf_498();
     virtual void vf_650();
     virtual bool vf_6d0();
     virtual U64 vf_780();
@@ -1263,13 +1263,13 @@ U32 Character::vf_398() { return 0; }
 bool Character::vf_480(U64 a1) { return false; }
 
 // @func 0x00049490
-U32 ProcessRagdoll::vf_498() { return true; }
+bool ProcessRagdoll::vf_498() { return true; }
 
 // @func 0x000494c0
 void Character::vf_590() { NdGameObject::vf_590(); }
 
 // @func 0x000494d0
-U32 Character::vf_620() { return true; }
+bool Character::vf_620() { return true; }
 
 // @func 0x000494e0
 void ProcessRagdoll::vf_650() {}

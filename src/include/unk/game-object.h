@@ -329,7 +329,7 @@ public:
     virtual bool vf_480(U64 a1);                                 // +0x480 0x07e6340 (bool: every override returns in al [BOOLVF])
     virtual bool vf_488(U64 a1);                                 // +0x488 0x07e63a0
     virtual bool vf_490(U64 a1);                                 // +0x490 0x07e63d0
-    virtual U32 vf_498();                                        // +0x498 0x0038710
+    virtual bool vf_498();                                        // +0x498 0x0038710
     virtual U32 vf_4a0();                                        // +0x4a0 0x0038720
     virtual void vf_4a8();                                       // +0x4a8 0x0038730
     virtual U32 vf_4b0();                                        // +0x4b0 0x07e6400
@@ -378,7 +378,7 @@ public:
     virtual void vf_608(U64 a1);                                 // +0x608 0x07e7130
     virtual void vf_610(U64 a1);                                 // +0x610 0x07ea270 AddAmbientOccludersToDrawControl
     virtual Locator vf_618();                                    // +0x618 0x07ea3a0 sret Locator (also 0x2ddc00) [V]
-    virtual U32 vf_620();                                        // +0x620 0x00388e0
+    virtual bool vf_620();                                        // +0x620 0x00388e0
     virtual U64 vf_628();                                        // +0x628 0x00388f0
     virtual bool vf_630();                                       // +0x630 0x0038900
     virtual U32 vf_638();                                        // +0x638 0x0038910
@@ -888,7 +888,7 @@ public:
     virtual U32 vf_4d0();                                        // +0x4d0 0x00494a0
     virtual void vf_4d8(U64 a1);                                 // +0x4d8 0x00494b0
     virtual void vf_590();                                       // +0x590 0x00494c0
-    virtual U32 vf_620();                                        // +0x620 0x00494d0
+    virtual bool vf_620();                                        // +0x620 0x00494d0
     // --- slots introduced by Character (signatures: abi lower bounds over all overrides [I]) ---
     // Character is abstract: +0x660 is __cxa_pure_virtual (data import NID zr094EQ39Ww), so the
     // vtable has 293 slots (0x000..0x920), not 204 as a scan that stops at the first

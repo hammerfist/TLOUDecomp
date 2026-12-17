@@ -163,6 +163,6 @@ public:
     Locator sub_0a7c690();                            // same motion expressed in the previous frame's space
 };
 
-void sub_0a7b8e0(BoundFrame* pFrame);   // 0xa7b8e0 same body as BoundFrame() (second constructor, UNRESOLVED)
+void sub_0a7b8e0(BoundFrame* pFrame, int unused = 0);   // 0xa7b8e0 same body as BoundFrame() (second constructor, UNRESOLVED); every caller passes 0 in esi, never read [V 0x85ffe0, 0x16c170, 0x7ce010]
 
 #endif // UNK_BOUND_FRAME_H

@@ -106,7 +106,7 @@ BoundFrame::BoundFrame()
 // @func 0x00a7b8e0
 // Byte-identical to BoundFrame() (a second constructor whose arguments are
 // unused; which one is UNRESOLVED).
-void sub_0a7b8e0(BoundFrame* pFrame)
+void sub_0a7b8e0(BoundFrame* pFrame, int /*unused*/)
 {
     pFrame->field_00 = 0x7fcccccc;
     pFrame->field_04 = 0x7fcccccc;

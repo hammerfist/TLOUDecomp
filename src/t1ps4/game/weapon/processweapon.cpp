@@ -573,7 +573,7 @@ void sub_067cac0(void* p)
 
 // @func 0x0067cad0
 // In state 0xff44a856.
-U32 ProcessWeapon::vf_498()
+bool ProcessWeapon::vf_498()
 {
     return sub_0a7f180(this, 0xff44a856);
 }

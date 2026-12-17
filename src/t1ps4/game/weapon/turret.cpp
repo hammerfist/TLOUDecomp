@@ -242,7 +242,7 @@ I32 Unk_14d3368::vf_08(const void*,Unk_ProcessHandleRec*,U32) { return -1; }
 Unk_14d3368::~Unk_14d3368() {}
 
 // @func 0x006b3930
-U32 Turret::vf_498() { return 1; }
+bool Turret::vf_498() { return 1; }
 
 // @func 0x006b3940
 I32 Turret::vf_6c0() { return field_9fc; }

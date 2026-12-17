@@ -17,7 +17,6 @@ void sub_0bcac50(void*,void*);
 void sub_0bca690(U32,float*,const float*,U32,const I32*,float);
 void sub_070d390(Unk_1622210*,I32,int8_t);
 bool sub_0bebb00(const Unk_TypeRecord*,U32);
-void sub_0a7b8e0(BoundFrame*);
 Process* sub_05d53b0(Process*);
 namespace {
 struct Probe {

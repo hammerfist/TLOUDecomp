@@ -11,7 +11,6 @@ U32 sub_069f740(U32,U32);
 U32 sub_0907650(const RigidBody*);
 void sub_0032b70(void*,const void*);
 void sub_003c7e0(Unk_NetAttack*);
-void sub_0a7b8e0(BoundFrame*);
 inline void* operator new(size_t,void* p) noexcept {return p;}
 extern void* const g_1476240[];
 
