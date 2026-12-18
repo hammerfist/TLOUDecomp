@@ -379,7 +379,7 @@ void sub_03c9a40(void*);
 void sub_037ad90(void*);
 void sub_0c7cfe0(const char*,U32,const char*);
 void sub_0c7e290(const Unk_AllocContext*);
-void sub_09a9d10(void*);
+int  sub_09a9d10(void*);   // returns 0 [V 0x9a9d19]
 void sub_0c0c320(void*);
 void sub_0310640(void*);
 void sub_0022c70(void*,I32);

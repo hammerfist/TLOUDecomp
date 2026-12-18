@@ -330,7 +330,7 @@ public:
 
 extern Unk_MeshTableEntry    g_17164d0[600];   // entries
 extern int32_t               g_171fad0;        // m_numEntries [N]
-extern Unk_MeshTableListener g_171fad8;        // listener list head
+// g_171fad8 (listener list head) is file-static in mesh-table.cpp [V rip-relative].
 
 void                sub_09cb260();                                        // reset listener list
 void                sub_09cb280(Unk_MeshTableListener* pListener);        // add listener
@@ -2207,7 +2207,7 @@ extern uint32_t           g_1721c04;        // generation, bumped (never 0) on l
                                             // read by 0x9baf70.. and 0xa07ba0 [V]
 extern uint64_t           g_1721c10[2];     // set to all ones by sub_09d1280; role UNRESOLVED
 extern uint64_t           g_1721c20[2];
-extern Unk_SkelTableListener g_1721c30;     // listener list head
+// g_1721c30 (listener list head) is file-static in skel-table.cpp [V rip-relative].
 
 typedef void (*Unk_SkelRetargetFn)(uint32_t skelId, uint32_t arg, Unk_RetargetEntry* pEntry, void* pCtx);
 

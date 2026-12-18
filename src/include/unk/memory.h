@@ -264,7 +264,8 @@ void  sub_0c76f30(Unk_MemoryArea_8018* area);                          // walk p
 bool  sub_0c76f80(const void* p);                                      // p in a memory area / linearizer range
 void  sub_0c770d0(void);                                               // walk page ids of four areas
 bool  sub_0c771e0(void* pMem, uint64_t count);                         // memory test, count = 16-byte units
-extern void* g_1aa4e50;   // last bad block found by ScanAlignedMemoryForBadSignature
+// g_1aa4e50 (last bad block found by ScanAlignedMemoryForBadSignature) is file-static in
+// memory-util.cpp: the original stores it rip-relative [V 0xc76f17].
 
 // Object at +0x38 of the allocator base class (same object as
 // Unk_AllocatorField38 in src/shared/corelib/memory/allocator-pool.h; this is a

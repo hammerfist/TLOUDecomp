@@ -29,7 +29,7 @@ static_assert(sizeof(Unk_MeshTableEntry) == 0x40, "size");
 ND_TU_STATIC_HELPERS(sub_09cb080, sub_09cb140)
 
 // Listener list head (vt_14eacd8); constructed by this TU's static initialiser.
-Unk_MeshTableListener g_171fad8;
+static Unk_MeshTableListener g_171fad8;
 
 // Last entry with this mesh name id.  Unless anyPackage, the entry's package must be
 // found and have flag 0x10 set; the package is looked up in both cases.
