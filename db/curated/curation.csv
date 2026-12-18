@@ -37435,8 +37435,8 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0a7b6f0,Unk_Binding::operator==,inferred,bool Unk_Binding::operator==(const Unk_Binding& o) const,,src/shared/ndlib/process/bound-frame.cpp,matched,byte-matched,medium,recon-proc,"Same ToBody(); when both NULL, true iff THIS parent space is identity (other's not compared, faithful).; build: MATCH (clang 3.8.1)",2026-12-16T13:20:01
 0x0a7b770,,,bool Unk_Binding::sub_0a7b770() const,,src/shared/ndlib/process/bound-frame.cpp,matched,byte-matched,low,recon-proc,First qword == 0x7fcccccc7fcccccc (marker words untouched). Meaning UNRESOLVED. build: MATCH (clang version 23.1.7 (https://github.com/llvm/llvm-project 6532c21545b74e8dbc62183785d397da73e2442e)),2026-12-09T00:45:27
 0x0a7b790,Unk_Binding::IsValid,string-evidence,bool Unk_Binding::IsValid() const,,src/shared/ndlib/process/bound-frame.cpp,matched,byte-matched,high,recon-proc,"ToBody() != NULL; name from '!IsValid()' assert in SetParentSpace.; build: MATCH (clang 3.8.1, cross-file relocations resolved by @func markers)",2026-12-16T03:22:57
-0x0a7b7b0,BoundFrame::GetParentSpace,inferred,const Locator* BoundFrame::GetParentSpace(),,src/shared/ndlib/process/bound-frame.cpp,reconstructed,emulation-tested,medium,recon-proc,"Refresh parent space from body+0..0x1f, return &this+0x20.",2026-12-15T13:29:02
-0x0a7b7f0,,,void Unk_Binding::sub_0a7b7f0(),,src/shared/ndlib/process/bound-frame.cpp,reconstructed,emulation-tested,medium,recon-proc,Refresh parent space only.,2026-12-15T13:29:02
+0x0a7b7b0,BoundFrame::GetParentSpace,inferred,const Locator* BoundFrame::GetParentSpace(),,src/shared/ndlib/process/bound-frame.cpp,matched,byte-matched,medium,recon-proc,"Refresh parent space from body+0..0x1f, return &this+0x20.; build: MATCH (clang 3.8.1)",2026-12-18T03:50:02
+0x0a7b7f0,,,void Unk_Binding::sub_0a7b7f0(),,src/shared/ndlib/process/bound-frame.cpp,matched,byte-matched,medium,recon-proc,Refresh parent space only.; build: MATCH (clang 3.8.1),2026-12-18T03:50:02
 0x0a7b830,Unk_Binding::SetParentSpace,string-evidence,void Unk_Binding::SetParentSpace(const Locator& l),,src/shared/ndlib/process/bound-frame.cpp,matched,byte-matched,high,recon-proc,"Assert '!IsValid()' line 0x5c, copy locator to +0x20.; build: MATCH (clang 3.8.1)",2026-12-16T13:20:01
 0x0a7b8a0,BoundFrame::BoundFrame,inferred,BoundFrame::BoundFrame(),,src/shared/ndlib/process/bound-frame.cpp,reconstructed,emulation-tested,high,recon-proc,Identity binding and identity local locator.,2026-12-15T13:29:02
 0x0a7b8e0,,,void sub_0a7b8e0(BoundFrame* pFrame),,src/shared/ndlib/process/bound-frame.cpp,reconstructed,emulation-tested,low,recon-proc,"Byte-identical body to BoundFrame(); which second ctor it is is UNRESOLVED, written as a free function.",2026-12-15T13:29:02
@@ -39635,9 +39635,9 @@ addr,name,name_source,signature,module,source_file,status,verification,confidenc
 0x0b3a650,,,,,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,matched,byte-matched,,render-2,"build: MATCH (clang 3.8.1, cross-file relocations resolved by @func markers)",2026-12-16T03:22:57
 0x0b3a660,,,,,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,matched,byte-matched,,render-2,build: MATCH (clang 23.1.7),2026-12-16T12:46:32
 0x0b3a670,,,,,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,matched,byte-matched,,render-2,role: sets display gamma via sceVideoOutColorSettingsSetGamma_/sceVideoOutAdjustColor_; build: MATCH (clang 3.8.1),2026-12-17T14:17:22
-0x0b3a700,,,,,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,emulation-tested,,render-2,,2026-12-15T13:29:02
-0x0b3a740,,,,,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,emulation-tested,,render-2,,2026-12-15T13:29:02
-0x0b3a790,,,,,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,reconstructed,emulation-tested,,render-2,,2026-12-15T13:29:02
+0x0b3a700,,,,,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,matched,byte-matched,,render-2,build: MATCH (clang 3.8.1),2026-12-18T03:50:02
+0x0b3a740,,,,,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,matched,byte-matched,,render-2,build: MATCH (clang 3.8.1),2026-12-18T03:50:02
+0x0b3a790,,,,,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,matched,byte-matched,,render-2,build: MATCH (clang 3.8.1),2026-12-18T03:50:02
 0x0b3a7e0,,,,,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,matched,byte-matched,,render-2,build: MATCH (clang 3.8.1),2026-12-16T03:16:38
 0x0b3a7f0,,,,,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,matched,byte-matched,,render-2,build: MATCH (clang 3.8.1),2026-12-16T03:16:38
 0x0b3a800,,,,,src/shared/ndlib/render/ndgi/ndgi-orbis-device.cpp,matched,byte-matched,,render-2,build: MATCH (clang 23.1.7),2026-12-16T12:46:32

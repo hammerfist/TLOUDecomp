@@ -17,6 +17,10 @@
 #include "../../corelib/memory/allocator-heap.h"
 // File-local: the original addresses it directly (mov [rip+g]), not through the GOT.
 static uint32_t g_16cca68;
+// File-local, as above [V 0x90fd24, 0x90fd85, 0x90f9f2]; the asserts name them
+// s_rigidBodyQuadTreeNodesUsed and s_quadTreeLLNodesUsed.
+static uint64_t g_16cca70;
+static uint32_t g_16cca78;
 
 #define RB_FILE "c:/perforce/discbot02/t1ps4final-1.11/shared/src/gamelib/ndphys/rigid-body.cpp"
 

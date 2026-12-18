@@ -133,7 +133,7 @@ struct Unk_Binding
     const Locator& RefreshParentSpace()
     {
         if (const RigidBody* pBody = m_handle.ToBody())
-            m_parentSpace = pBody->m_loc;
+            m_parentSpace = Locator(pBody->m_loc.m_pos.m, pBody->m_loc.m_rot.m);   // both halves loaded first [V 0xa7b7b0]
         return m_parentSpace;
     }
 };

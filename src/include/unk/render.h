@@ -4539,9 +4539,7 @@ extern void* g_1a39230;       // fallback texture [I]
 extern uint64_t g_19b3a50;
 extern uint8_t  g_19b3a00[];   // passed to sub_0b398a0 by sub_0b39880 [V 0xb39883]; layout UNRESOLVED
 // TU 1313 globals (0x1a38da0..) [V accessors 0xb3a5f0..0xb3a940].
-extern void*    g_1a38db8;     // 0xc0 bytes, context 0x2e, created by sub_0b3a700
-extern void*    g_1a38dc0;     // 0x16800000 bytes, context 0xf, created by sub_0b3a740
-extern void*    g_1a38dc8;     // 0x3a8000 bytes, context 0xf, created by sub_0b3a790
+// g_1a38db8, g_1a38dc0, g_1a38dc8 are file-static in ndgi-orbis-device.cpp (rip-direct access).
 extern uint8_t  g_1a38dd0[0x10];
 extern uint8_t  g_1a38de0[0x10];
 extern void*    g_1a38df0[2];  // indexed by sub_0b3a800

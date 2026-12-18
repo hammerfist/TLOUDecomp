@@ -3012,8 +3012,8 @@ extern ActivatedEntityList g_16bc980;
 extern MotionChangeList g_16c4980;
 extern Unk_CastNode g_16cca10[];
 extern Unk_CastBlock g_16cc980[];
-extern uint64_t g_16cca70;
-extern uint32_t g_16cca78;
+// g_16cca70 / g_16cca78 (s_rigidBodyQuadTreeNodesUsed, s_quadTreeLLNodesUsed) are file-static in
+// rigid-body.cpp: the original reads them rip-direct [V 0x90fd24, 0x90f9f2].
 float sub_0f77200(Unk_HkWorld*);
 void sub_0930f40(Unk_PhysFx*, const RigidBody*, Unk_PhysFx*);
 extern uint32_t g_16cca6c;

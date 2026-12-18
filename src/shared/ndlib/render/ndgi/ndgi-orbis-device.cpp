@@ -2211,6 +2211,11 @@ void sub_0b3a670(float value)
     *(float*)(g_181a770 + 0x7f0) = value / 100.0f * 200.0f + 200.0f;
 }
 
+// File-local: the original reads and writes them rip-direct [V 0xb3a700, 0xb3a740, 0xb3a790].
+static void* g_1a38db8;     // 0xc0 bytes, context 0x2e, created by sub_0b3a700
+static void* g_1a38dc0;     // 0x16800000 bytes, context 0xf, created by sub_0b3a740
+static void* g_1a38dc8;     // 0x3a8000 bytes, context 0xf, created by sub_0b3a790
+
 // @func 0x00b3a700
 // INFERRED: the return value (rax holds the pointer on both paths).
 void* sub_0b3a700(void)
