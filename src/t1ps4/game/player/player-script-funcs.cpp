@@ -53,6 +53,17 @@ Unk_PlayerMoveMode* moveMode(void* player)
 } // namespace
 
 namespace {
+// A 4-byte argument of a timed setting that sits in an 8-byte stack slot in some
+// callers (the duration, or a string id value).
+template <typename T>
+struct SettingSlot {
+    T value;
+    uint32_t unk; // UNRESOLVED: second word never written or read
+};
+using TimedDuration = SettingSlot<int32_t>;
+}
+
+namespace {
 // INFERRED: the script messages use four boxed parameters. Only the active
 // bytes of each payload and its type are set before the process call.
 struct ScriptMessage {
@@ -931,11 +942,13 @@ Unk_ScriptValue sub_0525c90(int argc, Unk_ScriptValue* argv, const void* self)
     const float distance = args.NextFloat(0.0f, g_1520714);
     if (argc > 0) {
         const uint8_t enabled = 1;
-        const int32_t first = 0;
-        sub_0bca420(0x4a6311f5, g_15f5110 + 0xc8, &enabled, 100, &first, 1.0f);
-        const int32_t second = 0;
+        TimedDuration first;
+        first.value = 0;
+        sub_0bca420(0x4a6311f5, g_15f5110 + 0xc8, &enabled, 100, &first.value, 1.0f);
+        TimedDuration second;
+        second.value = 0;
         sub_0bca690(0xf80436e1, reinterpret_cast<float*>(g_15f5110 + 0xcc),
-                    &distance, 100, &second, 1.0f);
+                    &distance, 100, &second.value, 1.0f);
     }
     return Unk_SV(0);
 }
@@ -1113,8 +1126,9 @@ Unk_ScriptValue sub_0526300(int argc, Unk_ScriptValue* argv, const void* self)
     auto* setting = reinterpret_cast<float*>(g_1524a48 + 8);
     const float initial = 10.0f;
     sub_0bcbaa0(setting, &initial);
-    const int32_t duration = int32_t(time * 300.0f);
-    sub_0bca690(0x1f0e45cc, setting, &depth, 100, &duration, 1.0f);
+    TimedDuration duration;
+    duration.value = int32_t(time * 300.0f);
+    sub_0bca690(0x1f0e45cc, setting, &depth, 100, &duration.value, 1.0f);
     return Unk_SV(0);
 }
 
@@ -1473,8 +1487,9 @@ Unk_ScriptValue sub_0527460(int argc, Unk_ScriptValue* argv, const void* self)
     const int32_t initial = -1;
     sub_0bcb9e0(setting, &initial);
     const int32_t value = args.sub_08119f0(-1, g_1520714);
-    const int32_t duration = 0;
-    sub_0bca4f0(0x2d1d9544, setting, &value, 100, &duration, 1.0f);
+    TimedDuration duration;
+    duration.value = 0;
+    sub_0bca4f0(0x2d1d9544, setting, &value, 100, &duration.value, 1.0f);
     return Unk_SV(0);
 }
 
@@ -1487,8 +1502,9 @@ Unk_ScriptValue sub_0527510(int argc, Unk_ScriptValue* argv, const void* self)
     const int32_t initial = -1;
     sub_0bcb9e0(setting, &initial);
     const int32_t value = args.sub_08119f0(-1, g_1520714);
-    const int32_t duration = 0;
-    sub_0bca4f0(0x39c8ba14, setting, &value, 100, &duration, 1.0f);
+    TimedDuration duration;
+    duration.value = 0;
+    sub_0bca4f0(0x39c8ba14, setting, &value, 100, &duration.value, 1.0f);
     return Unk_SV(0);
 }
 
@@ -1779,8 +1795,9 @@ Unk_ScriptValue sub_052b040(int argc, Unk_ScriptValue* argv, const void* self)
     const float initial = 40.1070442199707f;
     sub_0bcbaa0(setting, &initial);
     const float value = args.NextFloat(0.0f, g_1520714);
-    const int32_t duration = 0;
-    sub_0bca690(0x174c4f7e, setting, &value, 100, &duration, 1.0f);
+    TimedDuration duration;
+    duration.value = 0;
+    sub_0bca690(0x174c4f7e, setting, &value, 100, &duration.value, 1.0f);
     return Unk_SV(0);
 }
 
@@ -1845,8 +1862,9 @@ Unk_ScriptValue sub_052b270(int argc, Unk_ScriptValue* argv, const void* self)
     int32_t* setting = reinterpret_cast<int32_t*>(g_15f5110 + 0x2d8);
     const int32_t initial = 0;
     sub_0bcba40(setting, &initial);
-    const int32_t duration = 0;
-    sub_0bca5c0(0xdba15993, setting, &value, 100, &duration, 1.0f);
+    TimedDuration duration;
+    duration.value = 0;
+    sub_0bca5c0(0xdba15993, setting, &value, 100, &duration.value, 1.0f);
     return Unk_SV(0);
 }
 
@@ -1875,13 +1893,16 @@ Unk_ScriptValue sub_052b3d0(int argc, Unk_ScriptValue* argv, const void* self)
     const float value = args.NextFloat(0.0f, g_1520714);
     if (spawner) {
         const U32 defaultId = 0;
-        const float defaultValue = 0.0f;
         sub_0bcbce0(&field<U32>(g_1524a70.field_00, 0x3200), &defaultId);
+        const float defaultValue = 0.0f;
         sub_0bcbaa0(&field<float>(g_1524a70.field_00, 0x3204), &defaultValue);
         const U32 id = spawner->m_nameId;
-        const I32 first = 0, second = 0;
-        sub_0bca830(0x94dd59cc, &field<U32>(g_1524a70.field_00, 0x3200), &id, 100, &first, 1.0f);
-        sub_0bca690(0x5a688a62, &field<float>(g_1524a70.field_00, 0x3204), &value, 100, &second, 1.0f);
+        TimedDuration first;
+        first.value = 0;
+        sub_0bca830(0x94dd59cc, &field<U32>(g_1524a70.field_00, 0x3200), &id, 100, &first.value, 1.0f);
+        TimedDuration second;
+        second.value = 0;
+        sub_0bca690(0x5a688a62, &field<float>(g_1524a70.field_00, 0x3204), &value, 100, &second.value, 1.0f);
     }
     return Unk_SV(0);
 }
@@ -2146,9 +2167,11 @@ Unk_ScriptValue sub_052bd30(int argc, Unk_ScriptValue* argv, const void* self)
 Unk_ScriptValue sub_052bdc0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator args(argc, argv, self, 1);
-    const uint32_t value = args.NextStringId(g_1520710, g_1520714);
-    const int32_t duration = 0;
-    sub_0bca830(0x152d3e69, reinterpret_cast<uint32_t*>(g_15f5110 + 0x14c), &value, 100, &duration, 1.0f);
+    SettingSlot<uint32_t> value;
+    value.value = args.NextStringId(g_1520710, g_1520714);
+    TimedDuration duration;
+    duration.value = 0;
+    sub_0bca830(0x152d3e69, reinterpret_cast<uint32_t*>(g_15f5110 + 0x14c), &value.value, 100, &duration.value, 1.0f);
     return Unk_SV(0);
 }
 
@@ -2200,9 +2223,11 @@ Unk_ScriptValue sub_052c070(int, Unk_ScriptValue*, const void*)
 Unk_ScriptValue sub_052c0d0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator args(argc, argv, self, 1);
-    const uint32_t value = args.NextStringId(g_1520710, g_1520714);
-    const int32_t duration = 0;
-    sub_0bca830(0xec27d02a, reinterpret_cast<uint32_t*>(g_15f5110 + 0x184), &value, 100, &duration, 1.0f);
+    SettingSlot<uint32_t> value;
+    value.value = args.NextStringId(g_1520710, g_1520714);
+    TimedDuration duration;
+    duration.value = 0;
+    sub_0bca830(0xec27d02a, reinterpret_cast<uint32_t*>(g_15f5110 + 0x184), &value.value, 100, &duration.value, 1.0f);
     return Unk_SV(0);
 }
 
@@ -2293,9 +2318,11 @@ Unk_ScriptValue sub_052c740(int argc, Unk_ScriptValue* argv, const void* self)
 Unk_ScriptValue sub_052c7b0(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator args(argc, argv, self, 1);
-    const uint32_t value = args.NextStringId(g_1520710, g_1520714);
-    const int32_t duration = 0;
-    sub_0bca830(0x4e41ebc, reinterpret_cast<uint32_t*>(g_15f5110 + 0x188), &value, 100, &duration, 1.0f);
+    SettingSlot<uint32_t> value;
+    value.value = args.NextStringId(g_1520710, g_1520714);
+    TimedDuration duration;
+    duration.value = 0;
+    sub_0bca830(0x4e41ebc, reinterpret_cast<uint32_t*>(g_15f5110 + 0x188), &value.value, 100, &duration.value, 1.0f);
     return Unk_SV(0);
 }
 
@@ -2402,9 +2429,11 @@ Unk_ScriptValue sub_052ccd0(int argc, Unk_ScriptValue* argv, const void* self)
 Unk_ScriptValue sub_052cd60(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator args(argc, argv, self, 1);
-    const uint32_t value = args.NextStringId(g_1520710, g_1520714);
-    const int32_t duration = 0;
-    sub_0bca830(0x325747fc, reinterpret_cast<uint32_t*>(g_15f5110 + 0x32c), &value, 100, &duration, 1.0f);
+    SettingSlot<uint32_t> value;
+    value.value = args.NextStringId(g_1520710, g_1520714);
+    TimedDuration duration;
+    duration.value = 0;
+    sub_0bca830(0x325747fc, reinterpret_cast<uint32_t*>(g_15f5110 + 0x32c), &value.value, 100, &duration.value, 1.0f);
     return Unk_SV(0);
 }
 
@@ -2674,9 +2703,11 @@ Unk_ScriptValue sub_052e390(int, Unk_ScriptValue*, const void*)
 Unk_ScriptValue sub_052e490(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator args(argc, argv, self, 1);
-    const uint32_t value = args.NextStringId(g_1520710, g_1520714);
-    const int32_t duration = 0;
-    sub_0bca830(0xb0a56cad, reinterpret_cast<uint32_t*>(g_15f5110 + 0x1fc), &value, 100, &duration, 1.0f);
+    SettingSlot<uint32_t> value;
+    value.value = args.NextStringId(g_1520710, g_1520714);
+    TimedDuration duration;
+    duration.value = 0;
+    sub_0bca830(0xb0a56cad, reinterpret_cast<uint32_t*>(g_15f5110 + 0x1fc), &value.value, 100, &duration.value, 1.0f);
     return Unk_SV(0);
 }
 
@@ -3392,9 +3423,11 @@ Unk_ScriptValue sub_0530ea0(int argc, Unk_ScriptValue* argv, const void* self)
 Unk_ScriptValue sub_0530f80(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator args(argc, argv, self, 1);
-    const uint32_t value = args.NextStringId(g_1520710, g_1520714);
-    const int32_t duration = 30;
-    sub_0bca830(0x1452cfd3, reinterpret_cast<uint32_t*>(g_15f5110 + 0x33c), &value, 100, &duration, 1.0f);
+    SettingSlot<uint32_t> value;
+    value.value = args.NextStringId(g_1520710, g_1520714);
+    TimedDuration duration;
+    duration.value = 30;
+    sub_0bca830(0x1452cfd3, reinterpret_cast<uint32_t*>(g_15f5110 + 0x33c), &value.value, 100, &duration.value, 1.0f);
     return Unk_SV(0);
 }
 

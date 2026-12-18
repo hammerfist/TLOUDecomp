@@ -527,9 +527,10 @@ bool sub_01dd350(Group* g,Character*,Unk_AiFrame frame)
 // @func 0x001dd360
 bool sub_01dd360(Group* g,Character* n,Unk_AiFrame frame,float seconds)
 {
-    if(resolve(g,0x100)!=n)return false;
+    if(Unk_ProcessFromHandle(at<Unk_ProcessHandle>(g,0x100))!=n)return false;
     I32 stamp=at<I32>(g,0x110);
-    return stamp>0&&frame.m_value-stamp<I32(seconds*300);
+    if(stamp>0&&frame.m_value-stamp<I32(seconds*300))return true;
+    return false;
 }
 
 // @func 0x001dd910
@@ -553,7 +554,7 @@ void sub_01dd910(Group* g,Character* n)
 void sub_01dd9d0(Group* g,bool enabled)
 {
     auto& flags=at<U16>(g,0x6ce8);
-    if(bool(flags&2)!=enabled)flags=(flags&~2)|(enabled<<1);
+    if(bool(flags&2)!=enabled){flags&=~2;flags|=enabled<<1;}
 }
 
 // @func 0x001dda00

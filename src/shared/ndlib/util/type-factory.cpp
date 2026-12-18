@@ -304,11 +304,14 @@ Unk_TypeAlias *sub_0bebfe0(TypeFactory *f, uint32_t id)
 {
     if (!f->m_init)
         return NULL;
-    for (Unk_DLink *n = f->aliases.next; n != &f->aliases; n = n->next) {
-        if (((Unk_TypeAlias *)n)->id == id)
-            return (Unk_TypeAlias *)n;
-    }
-    return NULL;
+    // Q14: walk typed as the alias (the head is cast too); a do/while with the end test first.
+    Unk_TypeAlias *a = (Unk_TypeAlias *)&f->aliases;
+    do {
+        a = (Unk_TypeAlias *)a->link.next;
+        if (a == (Unk_TypeAlias *)&f->aliases)
+            return NULL;
+    } while (a->id != id);
+    return a;
 }
 
 // @func 0x00bec020

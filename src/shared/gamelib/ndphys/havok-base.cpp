@@ -261,18 +261,24 @@ static inline uint32_t Frame919() { return Read919<uint32_t>(g_1524a70.field_18,
 // @func 0x008e3000
 void sub_08e3000(Unk_HkRigidBody* object, uint8_t kind)
 {
-    for (uint32_t i = 0; i < 128; ++i) {
+    // Lowest clear bit over the whole mask, -1 when every slot is taken.
+    uint64_t found = ~0ull;
+    for (uint64_t i = 0; i < 128; ++i) {
         uint64_t bits = g_1698da0.occupied[i];
         uint64_t available = ~bits & (bits + 1);
-        if (!available) continue;
-        unsigned bit = 63 - __builtin_clzll(available);
-        g_1698da0.occupied[i] |= uint64_t(1) << bit;
-        auto& e = g_1698da0.entries[i * 64 + bit];
-        e.object = object;
-        e.kind = kind;
-        e.due = Frame919() + 2;
-        return;
+        if (available) {
+            found = (i << 6 | 63) - _lzcnt_u64(available);
+            break;
+        }
     }
+    uint32_t index = (uint32_t)found;
+    if (index >= 8192)
+        return;
+    g_1698da0.occupied[index / 64] |= uint64_t(1) << (index & 63);
+    auto& e = g_1698da0.entries[index];
+    e.object = object;
+    e.kind = kind;
+    e.due = Frame919() + 2;
 }
 
 static inline void RemoveRef(const void* p)
@@ -731,8 +737,10 @@ void sub_08e4280(uint32_t group)
 // @func 0x008e4290
 void sub_08e4290(const Unk_Vec4& gravity)
 {
-    const uint32_t field = 30;
-    sub_0bca900(0x3f336bec, &g_16982c0.field_5c0, &gravity.m, 100, &field, 1.0f);
+    // UNRESOLVED: the type of the second word; the duration sits in an 8-byte slot [V 0x8e42bb].
+    struct { uint32_t value; uint32_t unk; } duration;
+    duration.value = 30;
+    sub_0bca900(0x3f336bec, &g_16982c0.field_5c0, &gravity.m, 100, &duration.value, 1.0f);
     g_16982c0.field_5c0 = gravity.m;
 }
 

@@ -102,8 +102,10 @@ void Unk_LedgeDropCtrl::vf_38()
 void Unk_LedgeDropCtrl::vf_48(Character* p, const Vec* direction, float a, float b)
 {
     BoundFrame target;
+    // Q14: the slot is fetched before the direction is copied, as the image does.
+    auto fn = (bool(*)(Unk_LedgeDropCtrl*, Character*, Vec*, BoundFrame*, float, float))(*(void***)this)[0x40/8];
     Vec v = *direction;
-    if (vf_40(p, &v, &target, a, b))
+    if (fn(this, p, &v, &target, a, b))
         vf_58(p, &target);
 }
 

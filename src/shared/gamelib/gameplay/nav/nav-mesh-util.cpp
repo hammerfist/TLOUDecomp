@@ -94,8 +94,12 @@ Unk_Vec4 sub_0884f00(const Unk_Vec4& a, const Unk_Vec4& b, const Unk_Vec4& c)
 {
     const __m128 ab = _mm_sub_ps(b.m, a.m);
     const __m128 ac = _mm_sub_ps(c.m, a.m);
-    const __m128 cross = _mm_sub_ps(_mm_mul_ps(UnkV_Splat0(ab), UnkV_Splat2(ac)),
-                                    _mm_mul_ps(UnkV_Splat2(ab), UnkV_Splat0(ac)));
+    // Q14: the splats are named in the order the original computes them.
+    const __m128 abx = UnkV_Splat0(ab);
+    const __m128 acz = UnkV_Splat2(ac);
+    const __m128 acx = UnkV_Splat0(ac);
+    const __m128 abz = UnkV_Splat2(ab);
+    const __m128 cross = _mm_sub_ps(_mm_mul_ps(abx, acz), _mm_mul_ps(abz, acx));
     return Unk_Vec4(_mm_mul_ps(UnkV_Abs(cross), _mm_set1_ps(0.5f)));
 }
 

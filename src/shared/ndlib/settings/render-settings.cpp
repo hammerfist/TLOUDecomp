@@ -33,7 +33,7 @@
 #include "unk/corelib-memory.h"   // sub_0c811e0, sub_0c81070
 #include "unk/ndlib-io.h"         // sub_0bcb980, sub_0bccc20
 #include "unk/ndphys.h"           // Unk_WaterDetector
-#include "unk/render.h"           // g_1a88070, g_1512ac8, sub_0bcbaa0
+#include "unk/render.h"           // g_1a88070, sub_0bcbaa0
 #include "unk/ndlib-util.h"       // Unk_TypeRecord
 #include "unk/level.h"            // Level, Unk_ParamEntry, sub_0799dd0
 #include "unk/spline.h"           // Unk_CatmullRom, g_1643670, sub_07824a0, sub_0787b80
@@ -42,6 +42,7 @@
 #include "unk/region.h"           // Unk_Region, sub_0807b90, sub_0806ee0, sub_0807170, sub_0806410
 #include "unk/assert.h"           // RECON_ASSERT (render-49)
 #include "unk/camera.h"           // g_172db10 (render-49)
+#include "unk/ndlib-fx.h"         // g_1a85e50
 
 void* operator new(size_t size);
 void  operator delete(void* p) noexcept;
@@ -227,10 +228,11 @@ bool sub_0bcfea0(uint32_t a)
 }
 
 // @func 0x00bcfef0
-// Copies block i of the array behind g_1512ac8 into g_1a88070 and applies it.
+// Copies block i of the settings array g_1a85e50 into g_1a88070 and applies it.  The
+// original's `add rsi, [0x1512ac8]` is an unrelaxed GOT load: the relro word holds 0x1a85e50.
 bool sub_0bcfef0(int32_t i)
 {
-    memcpy(&g_1a88070, g_1512ac8 + (int64_t)i * 0x1110, 0x1110);
+    memcpy(&g_1a88070, g_1a85e50 + (int64_t)i * 0x1110, 0x1110);
     sub_0bce930(i);
     return true;
 }

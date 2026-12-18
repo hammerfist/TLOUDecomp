@@ -2280,8 +2280,7 @@ void sub_08cd2e0(uint8_t* pParticleMgr, uint32_t numViews, Unk_RenderViewCtx* pV
     Unk_JobDesc desc;
     desc.field_00 = ParticleManagerUpdateRenderJobEntryPoint;
     desc.field_08 = (uint64_t)pArgs;
-    for (int i = 0; i < 5; ++i)
-        desc.field_10[i] = 0;
+    memset(desc.field_10, 0, 0x30);   // +0x10..+0x40, field_38 included (two 32-byte stores)
     desc.field_38 = 0x10;
     desc.field_10[0] = (uint64_t)InputCounter(pInput, 0x1e0);
     sub_0c6ad30(&desc, 1, NULL, "", 0, "", 3, 0x3f);

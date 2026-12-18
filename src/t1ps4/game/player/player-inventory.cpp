@@ -1912,8 +1912,8 @@ I32 Unk_14b6400::vf_98(U32 id, I32 count)
         const Unk_InvItem* pItem = sub_0088ed0(&m_store, id);
         if (pItem && pItem->m_kind == 2) {
             void* pWeapons = WeaponsOf(m_pOwner);
-            void* pWeapon = UNK_VCALL(void*, pWeapons, 0x118, U32)(pWeapons, id);
-            UNK_VCALL(void, pWeapons, 0x220, void*, bool)(pWeapons, pWeapon, false);
+            UNK_VCALL(void, pWeapons, 0x220, void*, bool)(pWeapons,
+                UNK_VCALL(void*, pWeapons, 0x118, U32)(pWeapons, id), false);
         }
     }
     return left;

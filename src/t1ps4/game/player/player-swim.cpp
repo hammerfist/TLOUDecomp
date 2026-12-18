@@ -33,6 +33,15 @@ inline bool mode(Swim* s, int index)
     const auto* flags = sub_04a0fd0(player(s));
     return flags && flags[index];
 }
+// Q14: the same test written as an if-statement; some callers in the original
+// branch to the result (mov al,1 / jne) instead of materialising it with setne.
+inline bool modeIf(Swim* s, int index)
+{
+    const auto* flags = sub_04a0fd0(player(s));
+    if (flags && flags[index])
+        return true;
+    return false;
+}
 inline uint32_t stateId(Swim* s)
 {
     return sub_09cd890(sub_09fad80(sub_07dcc00(player(s))));
@@ -676,13 +685,13 @@ bool sub_047eda0(Swim* s)
 // @func 0x0047edf0
 bool sub_047edf0(Swim* s)
 {
-    return mode(s, 0xb);
+    return modeIf(s, 0xb);
 }
 
 // @func 0x0047ee20
 bool sub_047ee20(Swim* s)
 {
-    return mode(s, 0xc);
+    return modeIf(s, 0xc);
 }
 
 // @func 0x0047ee50
@@ -743,7 +752,7 @@ bool sub_047f000(Swim* s)
 // @func 0x0047f030
 bool sub_047f030(Swim* s)
 {
-    return mode(s, 0x10) || mode(s, 0x11);
+    return modeIf(s, 0x10) || modeIf(s, 0x11);
 }
 
 // @func 0x0047f080

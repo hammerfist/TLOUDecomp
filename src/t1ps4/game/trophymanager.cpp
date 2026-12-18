@@ -98,8 +98,9 @@ void Unk_TrophyMgr::sub_0030be0()
     if (!pTable)
         return;
     field_184 = 0;
+    I64 i = 0;   // Q14: index declared before the running maximum (register assignment)
     U32 maxId = 0;
-    for (I64 i = 0; i < pTable->m_count; i++) {
+    for (; i < pTable->m_count; i++) {
         const U32 id = (U32)pTable->m_entries[i].m_trophyId;
         if (id > maxId) {
             maxId = id;

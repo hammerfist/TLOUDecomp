@@ -51,7 +51,8 @@ void* HavokAllocBackgroundRigidBody()
     Unk_HavokMem& mem = g_16982c0;
     const U64 used = mem.m_bgRigidBodyUsed[0];
     const U64 freeBit = ~used & (used + 1);   // lowest clear bit
-    const U64 iBlock = freeBit ? 63 - (U64)__builtin_clzll(freeBit) : (U64)-1;
+    const U64 highest = 63 - _lzcnt_u64(freeBit);
+    const U64 iBlock = freeBit ? highest : (U64)-1;
     RECON_ASSERT(iBlock < kMaxBgRigidBodies,
                  "iBlock < HavokMem::kMaxBgRigidBodies && \"Please increase HavokMem::kMaxBgRigidBodies\"",
                  s_file, "HavokAllocBackgroundRigidBody", 0x17);

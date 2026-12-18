@@ -464,8 +464,9 @@ void sub_0415f90(Unk_RevivePacket* p, Unk_NetEventConnection*)
         U32 member = p->id;
         I32 booster = sub_0403760(g_15dd368,0x19852be9);
         sub_0404fe0(g_15dd368,member,booster,p->completed,10);
-        I32 frame = p->frame;
-        IncrementDcNetStat(g_15c3b60+0x68,t,nullptr,p->other,1,(Unk_ProcessFrames*)&frame,p->flag);
+        Unk_ProcessFrames frame;
+        frame.m_value = p->frame;
+        IncrementDcNetStat(g_15c3b60+0x68,t,nullptr,p->other,1,&frame,p->flag);
     }
     if (t->vf_18() && sub_0418450(g_15dee08)) {
         I32 slot = *(I32*)((U8*)t+0x1e4);

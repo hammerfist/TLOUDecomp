@@ -433,7 +433,7 @@ void sub_06eef60(Actor716* p,U32 id)
 static U32 menuId716(Item716* item){return StringToStringId(field716<const char*>(item,0x28),true);}
 
 // @func 0x006f0420
-bool sub_06f0420(Item716* item,I32 msg)
+static bool sub_06f0420(Item716* item,I32 msg)
 {
     if(msg==4)if(auto* p=actor716(item)){
         sub_06ef3f0(p);
@@ -797,7 +797,8 @@ Item716* sub_06ef920(Actor716* p)
 // @func 0x006ef960
 Item716* sub_06ef960(Actor716* p)
 {
-    return sub_06f0f20("Select Retargeted Animation...",sub_07dcc00(p),sub_06f0420,p->field_8c);
+    U32 id=p->field_8c;   // read before the sub_07dcc00 call [V 0x6ef966]
+    return sub_06f0f20("Select Retargeted Animation...",sub_07dcc00(p),sub_06f0420,id);
 }
 
 // @func 0x006ef9a0

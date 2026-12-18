@@ -1383,7 +1383,7 @@ bool sub_0766750(SsInstance* self, StringId32 name, bool* pOut)
     const Unk_SsVarDecl* e = Unk_SsFindInstVar(self, name);
     if (e == NULL || self->m_pVarData == NULL || e->m_type != kSsTypeBool)
         return false;
-    *pOut = *(const bool*)(self->m_pVarData + e->m_offset);
+    *pOut = *(const U8*)(self->m_pVarData + e->m_offset) != 0;
     return true;
 }
 

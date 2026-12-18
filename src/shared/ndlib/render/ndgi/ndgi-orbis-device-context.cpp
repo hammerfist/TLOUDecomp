@@ -632,6 +632,8 @@ void sub_0b2fa20(Unk_GfxContext* pCtx, uint32_t stage, uint32_t slot, uint32_t c
 }
 
 // @func 0x00b2fae0
+// Q14: the loop increments are listed in the order the original updates the induction registers,
+// and the byte count is a local computed before the tail call's context argument.
 void sub_0b2fae0(Unk_GfxContext* pCtx, uint32_t stage, uint32_t slot, uint32_t count,
                  Ndgi_BindRes* const* pp, const int32_t* pIndex)
 {
@@ -639,20 +641,21 @@ void sub_0b2fae0(Unk_GfxContext* pCtx, uint32_t stage, uint32_t slot, uint32_t c
     const uint32_t end = count + slot;
     if (count != 0) {
         if (pIndex) {
-            for (; count != 0; --count, ++slot, ++pp, ++pIndex) {
+            for (; count != 0; --count, ++pIndex, ++pp, ++slot) {
                 const Ndgi_BindRes* p = *pp;
                 if (p && p->m_04 >= 0 && *pIndex != -1)
                     sub_0ddc1b0(Gnmx(pCtx), base, slot, 1, *pIndex);
             }
         } else {
-            for (; count != 0; --count, ++slot, ++pp) {
+            for (; count != 0; --count, ++pp, ++slot) {
                 const Ndgi_BindRes* p = *pp;
                 if (p && p->m_04 >= 0)
                     sub_0ddc1b0(Gnmx(pCtx), base, slot, 1, 0);
             }
         }
     }
-    sub_0dd34c0(Gnmx1824(pCtx), stage, base, end * 4);
+    const uint32_t endBytes = end * 4;
+    sub_0dd34c0(Gnmx1824(pCtx), stage, base, endBytes);
 }
 
 // @func 0x00b2fd60
@@ -1758,23 +1761,31 @@ void sub_0b327b0(Unk_GfxContext* pCtx, void* pShader)
     ShaderExtraSetup(pCtx, s);
 }
 
+// File-local: the Gnm sample-locations object of sub_0b32b60.  It sits directly below the saved
+// registers at rbp-0x68 [V 0xb32b6f], an 8-aligned slot, so it is an object rather than a 16-aligned
+// byte array.  INFERRED: size from the frame; the layout is the SDK's (not reconstructed).
+struct Ndgi_SampleLocations
+{
+    uint8_t m_bytes[0x48];
+};
+
 // @func 0x00b32b60
 // Program a fixed 4-sample pattern (offsets of +-4, sign flipped by `flip`) for all four pixels,
 // sample count 4, and the AA control word.
 void sub_0b32b60(Unk_GfxContext* pCtx, uint32_t flip)
 {
-    const int32_t d = flip != 0 ? 4 : -4;
-    uint8_t locations[0x48];   // INFERRED: Gnm sample-locations object; size from the frame [V 0xb32b6f]
-    sub_0df5f20(locations);
-    sub_0df5fb0(locations, 0, 0, d, 0);
-    sub_0df5fb0(locations, 0, 1, -d, 0);
-    sub_0df5fb0(locations, 1, 0, d, 0);
-    sub_0df5fb0(locations, 1, 1, -d, 0);
-    sub_0df5fb0(locations, 2, 0, -d, 0);
-    sub_0df5fb0(locations, 2, 1, d, 0);
-    sub_0df5fb0(locations, 3, 0, -d, 0);
-    sub_0df5fb0(locations, 3, 1, d, 0);
-    sub_0dfc600(Gnmx(pCtx), locations);
+    const int32_t d = flip == 0 ? -4 : 4;
+    Ndgi_SampleLocations locations;
+    sub_0df5f20(&locations);
+    sub_0df5fb0(&locations, 0, 0, d, 0);
+    sub_0df5fb0(&locations, 0, 1, -d, 0);
+    sub_0df5fb0(&locations, 1, 0, d, 0);
+    sub_0df5fb0(&locations, 1, 1, -d, 0);
+    sub_0df5fb0(&locations, 2, 0, -d, 0);
+    sub_0df5fb0(&locations, 2, 1, d, 0);
+    sub_0df5fb0(&locations, 3, 0, -d, 0);
+    sub_0df5fb0(&locations, 3, 1, d, 0);
+    sub_0dfc600(Gnmx(pCtx), &locations);
     sub_0dfc5d0(Gnmx(pCtx), 1, 4);
     Ndgi_RegSlot reg;
     sub_0df5b40(&reg.m_reg);
@@ -1805,8 +1816,9 @@ static inline void FlushDepth(Unk_GfxContext* pCtx, const uint32_t* t)
 // data, then HTILE (+0x24, when both have one) and stencil (when both have one), and wait.
 void sub_0b314a0(Unk_GfxContext* pCtx, void* const* ppA, void* const* ppB)
 {
-    const uint32_t* dst = (const uint32_t*)*ppA;
+    // Q14: the source handle is read before the destination, as the original loads them [V 0xb314b1].
     const uint32_t* src = (const uint32_t*)*ppB;
+    const uint32_t* dst = (const uint32_t*)*ppA;
     const uint32_t hDst = (dst[8] >> 13) & 0x7ff;
     uint32_t rows = (src[8] >> 13) & 0x7ff;
     if (hDst < rows)

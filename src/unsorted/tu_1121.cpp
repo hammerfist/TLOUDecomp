@@ -114,7 +114,7 @@ void sub_0a072f0(Unk_AnimStateResolver*,const Unk_DcAnimTransition*,Unk_SearchNo
 void sub_0a07090(Unk_AnimStateResolver* p,const Unk_DcAnimTransitionGroup* group,Unk_SearchNode* parent)
 {
     auto* transition=group->m_pTransitions;
-    for (uint32_t count=group->m_count;count;--count) sub_0a072f0(p,transition++,parent);
+    for (uint32_t count=group->m_count;count;--count,++transition) sub_0a072f0(p,transition,parent);
 }
 
 // @func 0x00a072f0

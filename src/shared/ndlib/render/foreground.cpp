@@ -56,7 +56,8 @@ void Unk_Foreground::Init(U32 maxInstances)
     m_head.m_pInstances = new Unk_FgInstance[m_maxInstances];
 
     U32 size = heap.vf_98();
-    m_pool.vf_e0(new U8[size], size);
+    U8* pPoolMem = new U8[size];
+    m_pool.vf_e0(pPoolMem, size);
     MakeThreadSafe((Unk_c7e4c0_this*)&m_pool);
     sub_0afb870(&m_pool);
     PopAllocator();

@@ -105,14 +105,14 @@ void Unk_147b9b8::Update()
     float step = GetProcessDeltaTime() * rate;
     step = step > 0.0f ? step : 0.0f;
     const float diff = target - field_250;
-    float d;
+    float cur = field_250;
     if (0.0f > diff) {
         const float lo = -step;
-        d = diff > lo ? diff : lo;
+        cur += diff > lo ? diff : lo;
     } else {
-        d = diff < step ? diff : step;
+        cur += diff < step ? diff : step;
     }
-    field_250 = field_250 + d;
+    field_250 = cur;
     if (IsActive()) {
         ScopedTempAllocator alloc("", 0, "");
         sub_0a17d80(&m_chain[0]);

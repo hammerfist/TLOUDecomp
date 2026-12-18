@@ -858,9 +858,10 @@ void sub_0b25490(Unk_LightEnvMgr* pMgr, void* a, uint32_t b)
         const Unk_LightEnvRec& rec = pMgr->m_4028[0][i];
         if (rec.m_38 >= 0x30000000) {
             const uint32_t flags = rec.m_18->m_30;
+            const float scale = (float)(flags & 0xff) * 0.015625f;
+            const float fraction = (float)((flags >> 8) & 0xff) / 255.0f;
             char buf[0x28];
-            sprintf(buf, "%.3f [%.3f]", (double)((float)(flags & 0xff) * 0.015625f),
-                    (double)((float)((flags >> 8) & 0xff) / 255.0f));
+            sprintf(buf, "%.3f [%.3f]", (double)scale, (double)fraction);
         }
     }
 }
@@ -873,9 +874,10 @@ void sub_0b25560(Unk_LightEnvMgr* pMgr)
         const Unk_LightEnvRec& rec = pMgr->m_4028[0][i];
         if (rec.m_38 >= 0x30000000) {
             const uint32_t flags = rec.m_18->m_30;
+            const float scale = (float)(flags & 0xff) * 0.015625f;
+            const float fraction = (float)((flags >> 8) & 0xff) / 255.0f;
             char buf[0x28];
-            sprintf(buf, "%.3f [%.3f]", (double)((float)(flags & 0xff) * 0.015625f),
-                    (double)((float)((flags >> 8) & 0xff) / 255.0f));
+            sprintf(buf, "%.3f [%.3f]", (double)scale, (double)fraction);
         }
     }
 }

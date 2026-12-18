@@ -2114,15 +2114,23 @@ done:
     alloc->sub_0c7e5e0();
 }
 
+// File-local: the path buffer of sub_0b3a3d0 sits directly below the saved registers at
+// rbp-0x428 [V 0xb3a435], an 8-aligned slot, so it is an object rather than a 16-aligned char
+// array.  INFERRED: a fixed-size path string; only its characters are used here.
+struct Ndgi_PathBuffer
+{
+    char m_str[0x400];
+};
+
 // @func 0x00b3a3d0
 // Writes "<dir>/vram-bufs.csv": name, size and memory context of every Buffer slot below the
 // used count (free slots in that range are printed too, as zeroed entries).
 void sub_0b3a3d0(Unk_NdgiDevicePools* pPools)
 {
     pPools->m_buffers.Lock();
-    char path[0x400];
-    sub_037d320(path, "%s/vram-bufs.csv", (const char*)g_1524a70.field_00 + 0x918);
-    FILE* f = fopen(path, "w");
+    Ndgi_PathBuffer path;
+    sub_037d320(path.m_str, "%s/vram-bufs.csv", (const char*)g_1524a70.field_00 + 0x918);
+    FILE* f = fopen(path.m_str, "w");
     if (f == NULL)
         return;   // Original bug: returns with the Buffer pool still locked [V 0xb3a469].
     fwrite("Name,Size\n", 10, 1, f);
@@ -2400,7 +2408,14 @@ public:
 };
 static inline Unk_SubmitQueue* Ndgi_SubmitQueue() { return (Unk_SubmitQueue*)(void*)&g_1a392d0; }
 
-struct Unk_NdgiCtxRegCache;
+// Context-register cache of 0xb3d300: last value of eleven registers and a 'valid' bit each.
+// The caller 0xb3ac80 starts every value at 0xfffffffe with no bit set [V 0xb3adad..0xb3adc7].
+struct Unk_NdgiCtxRegCache
+{
+    uint32_t m_values[11];   // +0x00
+    uint32_t pad_2c;
+    uint64_t m_valid;        // +0x30 bit i: m_values[i] holds a value
+};
 void sub_0b3d300(uint32_t* pPacket, Unk_NdgiCtxRegCache* pCache);   // packet filter, defined below
 
 // @func 0x00b3ac80
@@ -2422,13 +2437,14 @@ void sub_0b3ac80(Unk_GfxContext* pGfx)
     RECON_ASSERTF(pCtx->field_e88a, "pDeferredContext->ReadyForSubmit()", NDGI_DEVICE_FILE, "EnqueueContext", 0x84d,
                   "Did you forget to call pDeferredContext->Begin()?\n");
     if (g_181a770[0xd6]) {
-        uint32_t cache[0x38 / 4];
+        Unk_NdgiCtxRegCache cache;   // 8-aligned at rbp-0x48 [V 0xb3ada9]
         for (uint32_t i = 0; i < 11; i++)
-            cache[i] = 0xfffffffe;
-        *(uint64_t*)&cache[0xc] = 0;
+            cache.m_values[i] = 0xfffffffe;
+        cache.m_valid = 0;
+        const uint32_t end = (uint32_t)(uintptr_t)pCtx->field_0010;
         const uint32_t* pBegin = *(const uint32_t**)(void*)pCtx;
-        sub_0b4eea0(pBegin, (uint32_t)(uintptr_t)pCtx->field_0010 - (uint32_t)(uintptr_t)pBegin,
-                    (void (*)(const uint32_t*, void*))(void*)sub_0b3d300, cache);
+        sub_0b4eea0(pBegin, end - (uint32_t)(uintptr_t)pBegin,
+                    (void (*)(const uint32_t*, void*))(void*)sub_0b3d300, &cache);
     }
     Ndgi_SubmitQueue()->Add((Unk_GfxCmdBuffers*)(void*)pCtx, (int64_t)pCtx->field_e87c, pCtx->field_e890);
 }
@@ -3477,15 +3493,6 @@ bool InitSwapChain(uint32_t a, uint32_t width, uint32_t height, uint32_t format,
 }
 
 // ---- submission ------------------------------------------------------------------------------
-
-// Context-register cache of 0xb3d300: last value of eleven registers and a 'valid' bit each.
-// The caller 0xb3ac80 starts every value at 0xfffffffe with no bit set [V 0xb3adad..0xb3adc7].
-struct Unk_NdgiCtxRegCache
-{
-    uint32_t m_values[11];   // +0x00
-    uint32_t pad_2c;
-    uint64_t m_valid;        // +0x30 bit i: m_values[i] holds a value
-};
 
 // @func 0x00b3d300
 // Packet filter (function pointer passed by 0xb3ac80).  For a SET_CONTEXT_REG packet

@@ -35,14 +35,7 @@ void sub_00ff410(void* p,const V* goal,U32 id,float a,float b)
 // @func 0x000ff570
 Process* sub_00ff570(void* p)
 {
-    auto h=at<Unk_ProcessHandle>(p,0);
-    auto proc=Unk_ProcessFromHandle(h.m_pRec,h.m_id);
-    if(proc){
-        _mm_lfence();
-        at<U8>(proc,0x46)=1;
-        _mm_sfence();
-    }
-    return proc;
+    return Unk_ProcessFromHandle(at<Unk_ProcessHandle>(p,0));
 }
 
 // @func 0x000ff430

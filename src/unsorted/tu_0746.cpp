@@ -222,7 +222,7 @@ Vec sub_0754c20(void* self, const Vec& origin, const Vec& x, const Vec& y, float
 void sub_0754d70(CameraCurve* curve)
 {
     if (curve->field_08)
-        __builtin_memmove(curve->field_08, curve->field_00, 0x6c);
+        __builtin_memcpy(curve->field_08, curve->field_00, 0x6c);
     curve->sub_0753eb0();
 }
 

@@ -330,8 +330,10 @@ void sub_08abd20(const NavMap* map, const Unk_Bitmap2d* bits, Unk_Bitmap2dRay* r
 // @func 0x0008abe00
 bool sub_08abe00(const NavMap* map, const Unk_Bitmap2d* bits, const Unk_Vec4& pos, int* cell, float radius)
 {
-    Unk_Vec4 range = _mm_set1_ps(radius*map->m_invCellSize);
-    return sub_0bf6370(bits,false,ToLocal(map,pos),range,cell);
+    const __m128 scale = _mm_set1_ps(map->m_invCellSize);
+    Unk_Vec4 local = _mm_mul_ps(_mm_sub_ps(pos.m, map->m_origin.m), scale);
+    Unk_Vec4 range = _mm_mul_ps(_mm_set1_ps(radius), scale);
+    return sub_0bf6370(bits,false,local,range,cell);
 }
 
 // @func 0x0008abe60
@@ -350,8 +352,10 @@ bool NavMap::sub_08abe60(const uint64_t* grid, const Unk_Vec4& pos, Unk_Vec4* ou
 // @func 0x0008abf70
 bool sub_08abf70(const NavMap* map, const Unk_Bitmap2d* bits, const Unk_Vec4& pos, int* cell, float radius)
 {
-    Unk_Vec4 range = _mm_set1_ps(radius*map->m_invCellSize);
-    return sub_0bf6370(bits,true,ToLocal(map,pos),range,cell);
+    const __m128 scale = _mm_set1_ps(map->m_invCellSize);
+    Unk_Vec4 local = _mm_mul_ps(_mm_sub_ps(pos.m, map->m_origin.m), scale);
+    Unk_Vec4 range = _mm_mul_ps(_mm_set1_ps(radius), scale);
+    return sub_0bf6370(bits,true,local,range,cell);
 }
 
 // @func 0x0008abfd0

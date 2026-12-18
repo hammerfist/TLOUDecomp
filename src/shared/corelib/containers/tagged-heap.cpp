@@ -325,24 +325,26 @@ void sub_0c68360(Unk_TaggedHeap* heap)
 }
 
 // Index of the block containing p, or -1 when p is outside the heap.
-static inline int64_t BlockIndexOf(const Unk_TaggedHeap* heap, const void* p)
+// False when p is outside the heap range; the index is not range-checked further.
+static inline bool BlockIndexOf(const Unk_TaggedHeap* heap, const void* p, uint64_t* pIndex)
 {
     const uint8_t* q = (const uint8_t*)p;
     if (heap->field_20 > q)
-        return -1;
+        return false;
     if (heap->field_20 + heap->field_30 * heap->field_28 <= q)
-        return -1;
-    return (int64_t)(q - heap->field_20) / heap->field_28;
+        return false;
+    *pIndex = (uint64_t)((int64_t)(q - heap->field_20) / heap->field_28);
+    return true;
 }
 
 // @func 0x00c68370
 // INFERRED: is p inside an allocated block (any tag)?
 bool sub_0c68370(const Unk_TaggedHeap* heap, const void* p)
 {
-    const int64_t b = BlockIndexOf(heap, p);
-    if (b < 0)
+    uint64_t b;
+    if (!BlockIndexOf(heap, p, &b))
         return false;
-    return TestBit(heap->field_40, (uint64_t)b);
+    return TestBit(heap->field_40, b);
 }
 
 // @func 0x00c683c0
@@ -352,10 +354,10 @@ bool sub_0c683c0(const Unk_TaggedHeap* heap, const void* p, uint64_t tag)
     const uint64_t slot = FindTagSlot(heap, tag);
     if (slot == kNone)
         return false;
-    const int64_t b = BlockIndexOf(heap, p);
-    if (b < 0)
+    uint64_t b;
+    if (!BlockIndexOf(heap, p, &b))
         return false;
-    return TestBit(heap->field_40, (uint64_t)b) & TestBit(heap->field_240[slot], (uint64_t)b);
+    return TestBit(heap->field_40, b) & TestBit(heap->field_240[slot], b);
 }
 
 // @func 0x00c684b0

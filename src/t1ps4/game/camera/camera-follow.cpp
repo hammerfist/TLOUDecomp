@@ -305,7 +305,7 @@ void CameraControlFollow::sub_02aa320()
     float change = field_835c - target;
     float temp = (field_8358 + 2.0f * change) * dt;
     field_8358 = (field_8358 - 2.0f * temp) * decay;
-    field_835c = target + (change + temp) * decay;
+    field_835c = target + decay * (change + temp);
 }
 
 // @func 0x002aa440

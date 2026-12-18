@@ -59,8 +59,11 @@ void sub_072dbd0(BankManager729* m) { memset(m,0,sizeof(*m)); }
 static struct Init729 {
     Init729() {
         memset(&g_162c0a0,0,sizeof g_162c0a0);
-        const U32 seed[]={3564182914u,2316329965u,466907400u,3118929912u,0x5bdc4053u};
-        memcpy(g_162cd70,seed,sizeof seed);
+        g_162cd70[4]=0x5bdc4053u;   // Q14: the last word is stored first, as in the original
+        g_162cd70[0]=3564182914u;
+        g_162cd70[1]=2316329965u;
+        g_162cd70[2]=466907400u;
+        g_162cd70[3]=3118929912u;
         __atomic_exchange_n(&g_162cd90,0,__ATOMIC_SEQ_CST);
     }
 } init729;

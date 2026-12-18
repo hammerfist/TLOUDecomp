@@ -486,20 +486,20 @@ void Unk_PropControl::sub_07a8670(intptr_t delta, uintptr_t lo, uintptr_t hi)
 // @func 0x007a8690
 StringId32 Unk_PropControl::vf_18(const Unk_SpawnInfo_14ed1f0* pInfo)
 {
-    StringId32 id = 0;
     EntitySpawner* pSpawner = (EntitySpawner*)pInfo->field_58;
-    if (pSpawner && pSpawner->m_pProps)
+    if (pSpawner)
     {
-        const char* def = NULL;
-        const Unk_EntityDbValue* v = sub_079ea80(pSpawner->m_pProps, 0x2a34f70a);
-        if (v)
+        if (const Unk_EntityDbTable* pProps = pSpawner->m_pProps)
         {
-            const char* s = sub_079ebd0(v, &def);
-            if (s)
-                id = StringToStringId(s, true);
+            const char* def = NULL;
+            if (const Unk_EntityDbValue* v = sub_079ea80(pProps, 0x2a34f70a))
+            {
+                if (const char* s = sub_079ebd0(v, &def))
+                    return StringToStringId(s, true);
+            }
         }
     }
-    return id;
+    return 0;
 }
 
 // @func 0x007a86f0

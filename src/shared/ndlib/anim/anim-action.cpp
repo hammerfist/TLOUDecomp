@@ -343,16 +343,16 @@ uint32_t AnimAction::GetPhaseAnimNameId(const void* pAnimControl) const
         return 0;
     const AnimLayer* pLayer = sub_09fab20(pAnimControl, m_layerId);
     RECON_ASSERT(pLayer, "pLayer", ANIM_ACTION_FILE, "GetPhaseAnimNameId", 0x184);
-    if (pLayer->m_type == 1)
-    {
-        // No NULL check on the instance [V 0x9c8aa9].
-        const Unk_AnimSimpleInstance* pInst = sub_09b5ee0(static_cast<const Unk_AnimSimpleLayer*>(pLayer));
-        return *(const uint32_t*)((const char*)pInst + 0x68);   // UNRESOLVED: instance +0x68 (anim name id [I])
-    }
     if (pLayer->m_type == 2)
     {
         if (const Unk_AnimStateInstance* pInst = GetTransitionDestInstance(pAnimControl))
             return sub_09b6a20(pInst);
+    }
+    else if (pLayer->m_type == 1)
+    {
+        // No NULL check on the instance [V 0x9c8aa9].
+        const Unk_AnimSimpleInstance* pInst = sub_09b5ee0(static_cast<const Unk_AnimSimpleLayer*>(pLayer));
+        return *(const uint32_t*)((const char*)pInst + 0x68);   // UNRESOLVED: instance +0x68 (anim name id [I])
     }
     return 0;
 }
@@ -587,7 +587,7 @@ void Unk_AnimActionEx::Update(void* pAnimControl)
 // destination's blend (min of +0x154/+0x148) reached 1; otherwise when m_1c != 1.
 bool Unk_AnimActionEx::sub_09c94e0(const void* pAnimControl) const
 {
-    if (m_90 && 0.0f < m_98 && m_status == 0x10)
+    if (m_90 && !(m_98 <= 0.0f) && m_status == 0x10)
     {
         if (const Unk_AnimStateInstance* pDest = GetTransitionDestInstance(pAnimControl))
         {

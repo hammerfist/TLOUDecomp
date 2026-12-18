@@ -74,8 +74,10 @@ void sub_09d0490(Simple* p,Entry* entry,uint32_t name)
 }
 
 // @func 0x009d04f0
-void sub_09d04f0(Simple* p,uint32_t key,const Unk_AnimTable* table,uint32_t id,uint8_t mode,
-                        float phase,float speed,float blend)
+// The mode byte (r8) follows the three floats in the parameter list: its incoming copy is made
+// before the float spills [V 0x9d050c].  INFERRED order; the registers are the same either way.
+void sub_09d04f0(Simple* p,uint32_t key,const Unk_AnimTable* table,uint32_t id,
+                        float phase,float speed,float blend,uint8_t mode)
 {
     p->m_pTable=table;
     if (auto* entry=(Entry*)sub_09d8120(table,id)) start(p,key,table,entry,mode,phase,speed,blend);

@@ -2430,6 +2430,13 @@ void sub_07e7520(NdGameObject* pObj)
     pObj->field_2f0 |= 0x80;
 }
 
+// File-local: the handle built by 0x7e7660 sits in an 8-byte stack slot.
+struct Unk_GoApHandleSlot
+{
+    U32 m_value;
+    U32 m_unk;          // UNRESOLVED: never written here
+};
+
 // @func 0x007e7660
 // INFERRED: append a process to the child list (+0x280, next link at +0xa0) unless it is
 // already there.
@@ -2438,8 +2445,8 @@ void sub_07e7660(NdGameObject* pObj, Process* p)
     Process* head = sub_0898540(&pObj->field_280);
     Process* newHead = p;
     if (head != p) {
-        Process** link = &head;
         Process* cur = head;
+        Process** link = &head;
         for (;;) {
             if (!cur) {
                 *link = p;
@@ -2454,9 +2461,9 @@ void sub_07e7660(NdGameObject* pObj, Process* p)
             }
         }
     }
-    U32 h;
-    sub_0898520(&h, newHead);
-    pObj->field_280 = h;
+    Unk_GoApHandleSlot h;
+    sub_0898520(&h.m_value, newHead);
+    pObj->field_280 = h.m_value;
 }
 
 // @func 0x007e76d0
@@ -2510,9 +2517,10 @@ void NdGameObject::vf_228()
 void NdGameObject::vf_a0()
 {
     void* p = field_2c8;
+    const void* pBox = &field_220;
     Locator loc = m_boundFrame.GetLocatorWs();
     Unk_Vec4 pos = loc.m_pos;
-    sub_07fe830(p, &field_220, &pos, this, 0, 0.0f, 0.0f);
+    sub_07fe830(p, pBox, &pos, this, 0, 0.0f, 0.0f);
 }
 
 // Slots +0xf0 .. +0x110 are typed lookups (key, out) -> found: spawner tag first, then
@@ -2689,16 +2697,16 @@ void NdGameObject::vf_590()
 // +0x180 is set.
 const char* sub_07e8070(NdGameObject* pObj)
 {
+    const char* pName = "apReference";
     if (pObj && pObj->field_150) {
         if (void* l = sub_09fade0(pObj->field_150)) {
             if (U8* s = (U8*)sub_09fbd30(l)) {
                 if (*(U32*)(s + 0x180))
-                    return "";
-                return "apReference";
+                    pName = "";
             }
         }
     }
-    return "apReference";
+    return pName;
 }
 
 // ===========================================================================
@@ -2984,11 +2992,13 @@ void* sub_07ea140(Unk_GoBodyIter* it)
 // INFERRED: current composite sub-object.
 void* sub_07ea240(Unk_GoBodyIter* it)
 {
+    U32 idx = it->m_sub;
     U8* pBody = (U8*)it->m_pObj->field_210;
+    void* pResult = NULL;
     void** arr = *(void***)(pBody + 0x78);
-    if (!arr || *(U32*)(pBody + 0x2c) <= it->m_sub)
-        return NULL;
-    return arr[it->m_sub];
+    if (arr && *(U32*)(pBody + 0x2c) > idx)
+        pResult = arr[idx];
+    return pResult;
 }
 
 // @func 0x007ea3a0

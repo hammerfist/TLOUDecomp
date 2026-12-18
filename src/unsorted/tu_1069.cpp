@@ -167,8 +167,8 @@ uint32_t Unk_AnimStateInstance::sub_09b6ad0(const uint32_t* pIds, uint32_t count
         flip = m_12c & 1;
     else
         flip = flipMode == 1;
-    return GetSnapshot()->Evaluate((const Unk_AnimEvalKey*)sub_09e2ce0(), pIds, count, pResults, flip, b,
-                                   pArg, b1d, m_158);
+    const Unk_AnimEvalKey* pKey = (const Unk_AnimEvalKey*)sub_09e2ce0();
+    return GetSnapshot()->Evaluate(pKey, pIds, count, pResults, flip, b, pArg, b1d, m_158);
 }
 
 // @func 0x009b6b70

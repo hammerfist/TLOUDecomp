@@ -31,7 +31,7 @@ template<class F> inline F slotFn(void* p, size_t offset)
 }
 inline bool isType(const void* record, const void* type)
 {
-    U32 bit = static_cast<const Unk_TypeRecord*>(type)->m_index;
+    U64 bit = static_cast<const Unk_TypeRecord*>(type)->m_index;
     return (static_cast<const Unk_TypeRecord*>(record)->m_parents[bit >> 6] >> (bit & 63)) & 1;
 }
 inline U32 frame(const Process* p) { return at<U32>(p->field_b0, 0x10); }
@@ -1130,16 +1130,25 @@ U32 sub_04a5620(Character* p)
         ? at<U32>(tag, 8) : 0;
 }
 
+namespace {
+// A 4-byte frame count that sits in an 8-byte stack slot (returned through a pointer).
+template <typename T>
+struct FrameSlot {
+    T value;
+    U32 unk; // UNRESOLVED: second word never written or read
+};
+}
+
 // @func 0x04a59d0
 I32* sub_04a59d0(I32* out, Character* p)
 {
     I32 a = I32(at<U32>(sub_0a74fc0(), 0x10) - at<U32>(p, 0x1060));
     auto* clock = sub_0a74fc0();
-    U32 stamp;
+    FrameSlot<U32> stamp;
     void* ctrl = at<void*>(p, 0x3e8);
     using Query = U32* (*)(U32*, void*);
-    at<Query>(*static_cast<void***>(ctrl), 0x80)(&stamp, ctrl);
-    I32 b = I32(at<U32>(clock, 0x10) - stamp);
+    at<Query>(*static_cast<void***>(ctrl), 0x80)(&stamp.value, ctrl);
+    I32 b = I32(at<U32>(clock, 0x10) - stamp.value);
     *out = a <= b ? a : b;
     return out;
 }
@@ -1625,9 +1634,9 @@ float sub_04a4c20(Character* p)
 bool sub_04a5a40(Character* p)
 {
     const void* settings = LookupPointer(0xbc6ec1e8);
-    I32 elapsed;
-    sub_04a59d0(&elapsed, p);
-    return !at<U8>(p, 0x1e1c) || float(elapsed) / 300.0f > at<float>(settings, 8);
+    FrameSlot<I32> elapsed;
+    sub_04a59d0(&elapsed.value, p);
+    return !at<U8>(p, 0x1e1c) || float(elapsed.value) / 300.0f > at<float>(settings, 8);
 }
 
 // @func 0x04a5bb0
@@ -2397,7 +2406,9 @@ void sub_04aea40(Character* p, const Unk_Vec4* from, const Unk_Vec4* delta, cons
     Unk_Vec4 to = _mm_add_ps(from->m, delta->m);
     sub_0937240(job, 0, from, &to);
     sub_09372b0(job, 0, *radius);
-    Unk_ProcessHandle ignore = {};
+    Unk_ProcessHandle ignore;
+    ignore.m_pRec = NULL;
+    ignore.m_id = 0;
     sub_09373f0(job, 0, 0xc2, 0, &ignore);
     sub_09370e0(job, "", 0, "", 0);
 }

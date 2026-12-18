@@ -194,8 +194,9 @@ void ProcessLightningController::Active::Update()
     if (GetProcessDeltaTime()==0) return;
     auto p=(ProcessLightningController*)m_pOwner;
     if (GetPlayer(0)) {
-        auto pos=((BoundFrame*)((U8*)GetPlayer(0)+0xd0))->GetLocatorWs().m_pos;
+        Locator loc=((BoundFrame*)((U8*)GetPlayer(0)+0xd0))->GetLocatorWs();
         const Unk_ParamEntry* entry;
+        auto pos=loc.m_pos;
         if (sub_07ff760(g_1647396,&entry,1,&pos,0xcde4b742,0xe5e708ab,.1f)) {
             p->target=0;
             p->rate=-1;

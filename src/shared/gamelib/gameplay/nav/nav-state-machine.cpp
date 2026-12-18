@@ -178,13 +178,17 @@ Unk_Vec4 sub_0879470(NavDetail::Machine* m)
 const char* sub_0879520(NavDetail::Machine* m)
 {
     auto* pack = resolve(m, 0x2d8);
-    if (!m->m_pState) return "<none>";
-    auto* desc = m->m_pState->field_10;
-    if (pack && desc == &g_167b258) {
-        U32 kind = pack->m_type - 0xac710200u;
-        if (kind < 7 && (0x6f & (1u << kind))) return g_14e5b20[kind];
+    const char* name = NULL;
+    if (m->m_pState) {
+        auto* desc = m->m_pState->field_10;
+        if (pack && desc == &g_167b258) {
+            const I32 kind = I32(pack->m_type - 0xac710200u);
+            // UNRESOLVED: the original range test is `cmp 7; jae` (no source form found yet).
+            if (U32(kind) < 7 && ((0x6f >> kind) & 1))
+                return g_14e5b20[kind];
+        }
+        name = field<const char*>(desc, 8);
     }
-    auto* name = field<const char*>(desc, 8);
     return name ? name : "<none>";
 }
 
@@ -228,8 +232,10 @@ bool sub_0879630(NavDetail::Machine* m)
 // @func 0x000879660
 bool sub_0879660(NavDetail::Machine* m)
 {
-    if (current(m) == &g_167b270) return (field<U8>(m, 0x3c8) & 0x20) != 0;
-    return sub_08795c0(m);
+    bool b;
+    if (current(m) == &g_167b270) b = (field<U8>(m, 0x3c8) >> 5) & 1;
+    else b = sub_08795c0(m);
+    return b;
 }
 
 // @func 0x0008796a0
@@ -1006,8 +1012,10 @@ bool sub_087c600(NavDetail::Machine* m, const Unk_Vec4* pos)
     auto* map = sub_08681a0(character(m))->m_pNavMap;
     I32 cell = 0;
     if (!map->sub_08ab8a0(*pos, &cell)) return false;
-    U64 bits = field<U64>(map, 0xe20 + 8 * (U32(cell) >> 6));
-    return !(bits & (U64(1) << (cell & 63)));
+    const U64 index = U32(cell);
+    const U64* words = &field<U64>(map, 0xe20);
+    U64 bits = words[index >> 6];
+    return !(bits & (U64(1) << (index & 63)));
 }
 
 // @func 0x00087c670

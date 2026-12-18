@@ -414,7 +414,7 @@ bool sub_05198d0(Unk_DMenuItem* item, I32 msg)
     I32 slot = (I32)item->m_data;
     I32 kind = sub_054f530(slot);
     auto* entry = SlotCall<0x410, const U8*>();
-    for (I32 i = 0; i < 15; ++i, entry += 0x30) {
+    for (U64 i = 0; i < 15; ++i, entry += 0x30) {
         if (!entry[0x2c] || !*(const U32*)(entry + 4))
             continue;
         auto* def = sub_06be9d0(*(const U32*)(entry + 4));
@@ -489,7 +489,7 @@ bool sub_0519cf0(Unk_DMenuItem* item, I32 msg)
     sub_0a2da80(m);
     if (GetPlayer(0) && PlayerSlots()) {
         auto* entry = SlotCall<0x410, const U8*>();
-        for (I32 i = 0; i < 15; ++i, entry += 0x30) {
+        for (U64 i = 0; i < 15; ++i, entry += 0x30) {
             if (entry[0x2c]) {
                 U32 id = *(const U32*)(entry + 4);
                 auto* sub = PlayerMenu("");

@@ -71,7 +71,7 @@ Unk_SpawnInfo_14ed1f0* sub_0056690(void*,void* def,void*,void*,void* arena,const
     cursor=mem+0x90;
     RECON_ASSERT(cursor<=at<uintptr_t>(arena,16),"m_current <= m_last","../../shared/src\\ndlib/memory/arena.h","AllocateLocal",42);
     auto info=new((void*)mem) Unk_SpawnInfo_14ed1f0(*source);
-    info->Init(0xb95beddb);
+    if (info) info->Init(0xb95beddb);
     return info;
 }
 

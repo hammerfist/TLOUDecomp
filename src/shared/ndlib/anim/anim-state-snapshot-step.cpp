@@ -72,7 +72,7 @@ ND_TU_STATIC_HELPERS(sub_09cedc0, sub_09cee80)
 // bit 4 is set, otherwise 4.
 uint8_t sub_09cefa0(uint8_t flags)
 {
-    return (flags & 8) | ((flags & 0x10) ? 1 : 4);
+    return (!(flags & 0x10) ? 4 : 1) | (flags & 8);
 }
 
 // @func 0x009cefc0

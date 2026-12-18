@@ -674,8 +674,9 @@ void Infected::sub_0134000()
         field_44f4[4] = field_b0->m_frame;
     } else {
         Unk_AiFrame frame = UNK_VCALL(Unk_AiFrame, pAction, 0x118)(pAction);
-        if (frame.m_value == field_b0->m_frame)
-            field_44f4[4] = field_b0->m_frame;
+        I32 now = field_b0->m_frame;
+        if (frame.m_value == now)
+            field_44f4[4] = now;
     }
 
     bool b = true;
@@ -706,7 +707,8 @@ void Infected::UpdateStunned()
     if (UNK_VCALL(bool, pAction, 0x60)(pAction))
         return;
     Unk_AiFrame frame = UNK_VCALL(Unk_AiFrame, pAction, 0x118)(pAction);
-    if (frame.m_value == field_b0->m_frame)
+    const Clock* pClock = field_b0;
+    if (frame.m_value == pClock->m_frame)
         return;
 
     void* pKnowledge = UNK_AT(void*, this, 0xf40);
@@ -997,7 +999,11 @@ bool sub_0135370(Character* n)
 
 
 // @func 0x00135600
-bool sub_0135600(Unk_Npc* n){return at<I32>(n,0x44b4)>tick(n);}
+bool sub_0135600(Unk_Npc* n)
+{
+    const Clock* clock=at<Clock*>(n,0xb0);
+    return at<I32>(n,0x44b4)>clock->m_frame;
+}
 
 
 // @func 0x00135620
@@ -1212,13 +1218,13 @@ bool sub_01356c0(Character* n,Process* target)
     if(!target||(at<U8>(target,0x144)&2))return false;
     auto p=(Process*)n;
     if(slot<bool>(n,0x6c0)||slot<bool>(n,0x9c0)||sub_0870fc0(p)||sub_00a0ca0(n)||slot<bool>(n,0xa58))return false;
-    auto ctrl=at<void*>(n,0x610);
-    if(slot<bool>(at<void*>(at<void*>(ctrl,8),0x18),0x60))return false;
-    auto state=slot<void*>(ctrl,0x68);
+    if(slot<bool>(at<void*>(at<void*>(at<void*>(n,0x610),8),0x18),0x60))return false;
+    auto state=slot<void*>(at<void*>(n,0x610),0x68);
     if(slot<bool>(state,0x60))return false;
     U64 stamp;
     ((void(*)(U64*,void*))at<void**>(state,0)[0x118/8])(&stamp,state);
-    if(I32(stamp)==tick(n))return false;
+    const Clock* clock=at<Clock*>(n,0xb0);
+    if(I32(stamp)==clock->m_frame)return false;
     auto entity=sub_00bab90(n,{target->m_pHandle,target->field_8c});
     if(!entity)return false;
     auto pos=at<BoundFrame>(target,0xd0).GetLocatorWs().m_pos;

@@ -386,8 +386,10 @@ void sub_0964a50(Unk_14e9008* self, void* state)
 void MoveLegIkNewUpdateFeetPlantedJob(uint64_t arg)
 {
     auto* a = reinterpret_cast<UpdateFeetArgs*>(arg);
+    void* state = a->state;
+    Unk_14e9008* self = a->self;
     Locator left = a->ankle[0], right = a->ankle[1];
-    sub_09631f0(a->self, a->state, false, left, right);
+    sub_09631f0(self, state, false, left, right);
 }
 
 // @func 0x00964be0

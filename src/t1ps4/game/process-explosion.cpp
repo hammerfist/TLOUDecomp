@@ -99,7 +99,9 @@ void* sub_0054ea0(const void* source)
     auto* dst=(U8*)operator new(0x910);
     sub_0032b70(dst,source);
     at59<void* const*>(dst,0)=g_147a168+2;
-    memcpy(dst+0x87c,(const U8*)source+0x87c,20);
+    // Member-wise copy: a 4-byte member at +0x87c, then 16 bytes at +0x880.
+    memcpy(dst+0x87c,(const U8*)source+0x87c,4);
+    memcpy(dst+0x880,(const U8*)source+0x880,16);
     new(dst+0x890) BoundFrame(at59<BoundFrame>(source,0x890));
     memcpy(dst+0x8f0,(const U8*)source+0x8f0,24);
     return dst;

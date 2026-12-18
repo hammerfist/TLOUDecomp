@@ -256,11 +256,10 @@ bool sub_09fd3d0(Unk_AnimStateLayer* pLayer, Unk_AnimStateInstance* pInst, const
         return false;
     if (pInst->sub_09e2e50() != 1.0f)
         return false;
-    if (pB->m_a4 != 0.0f)
-        return false;
-    if (pB->m_a8 != 0.0f)
-        return false;
-    return true;
+    bool result = false;
+    if (pB->m_a4 == 0.0f && pB->m_a8 == 0.0f)
+        result = true;
+    return result;
 }
 
 // @func 0x009fda20

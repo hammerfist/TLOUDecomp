@@ -121,12 +121,14 @@ void sub_006a790(void* p)
 {
     auto s=(Probe*)p;
     auto mgr=sub_0748060(s->screen);
-    auto camera=(CameraControl*)get(s->camera);
+    auto camera=(CameraControl*)Unk_ProcessFromHandle(s->camera);
     sub_0bcac50((U8*)g_156a480+0x90,camera);
     if(camera) {
+        // Q14: the slot is fetched before the time is stored, as the image does.
+        auto blendOut=(void(*)(CameraControl*,const Unk_ProcessFrames&,I32))(*(void***)camera)[0x1c8/8];
         Unk_ProcessFrames frames;
         frames.m_value=300;
-        camera->vf_1c8(frames,3);
+        blendOut(camera,frames,3);
         sub_074a6b0(mgr);
     } else s->valid=false;
     assign(s->camera,nullptr);

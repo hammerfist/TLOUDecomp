@@ -596,12 +596,13 @@ Unk_ScriptValue sub_05cadf0(int argc, Unk_ScriptValue* argv, const void* self)
     if (!action || !(sub_05d4110(action)[0x18] & 0x20))
         return Unk_SV(0);
     const auto& target = field<Unk_ProcessHandle>(action, 0x248);
-    if (Unk_ProcessFromHandle(target.m_pRec, target.m_id) != b)
+    if (Unk_ProcessFromHandle(target) != b)
         return Unk_SV(0);
     if (time > 0) {
         auto* track = sub_05d5290(action, a);
         if (track) {
-            const float phase = float(time) + slot<float>(track, 0x48);
+            const float current = slot<float>(track, 0x48);
+            const float phase = float(time) + current;
             if (phase > slot<float>(track, 0x50))
                 return Unk_SV(0);
         }

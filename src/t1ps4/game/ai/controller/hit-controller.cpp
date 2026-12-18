@@ -155,20 +155,32 @@ U32 sub_0163400(HC*,HitRequest* h) { return at<U8>(h,0x44)?0xb1cfbb99:at<U32>(h,
 // @func 0x00163ab0
 bool sub_0163ab0(HC*,HitRequest* h,HitRecord* entry)
 {
-    if (!h || !entry) return false;
-    auto* r=at<I32*>(entry,0x58);
-    auto value=at<U32>(h,0x4c);
-    return !r || ((r[0]<0 || value>=(U32)r[0]) && (r[1]<0 || value<=(U32)r[1]));
+    bool result=false;
+    if (h && entry) {
+        auto* r=at<I32*>(entry,0x58);
+        result=true;
+        if (r) {
+            if (r[0]>=0 && at<U32>(h,0x4c)<(U32)r[0]) return false;
+            if (r[1]>=0 && at<U32>(h,0x4c)>(U32)r[1]) return false;
+        }
+    }
+    return result;
 }
 
 
 // @func 0x00163af0
 bool sub_0163af0(HC*,HitRequest* h,HitRecord* entry)
 {
-    if (!h || !entry) return false;
-    auto* r=at<float*>(entry,0x60);
-    auto value=at<float>(h,0x50);
-    return !r || !((r[0]>=0 && value<r[0]) || (r[1]>=0 && value>r[1]));
+    bool result=false;
+    if (h && entry) {
+        auto* r=at<float*>(entry,0x60);
+        result=true;
+        if (r) {
+            if (r[0]>=0 && at<float>(h,0x50)<r[0]) return false;
+            if (r[1]>=0 && at<float>(h,0x50)>r[1]) return false;
+        }
+    }
+    return result;
 }
 
 

@@ -34,13 +34,24 @@ static inline void SetSsrPass(Unk_SsrPass* pPass, void** pVs, void** pPs)
     pPass->m_10 = NULL;
 }
 
+// File-local: the memory-type argument of sub_0b49490 sits in an 8-byte stack slot (rbp-0x20 in
+// sub_0b11020), so it is an 8-byte object whose first dword is the type.
+// UNRESOLVED: the type of that object and its second dword (never touched here).
+struct Ssr_MemTypeSlot
+{
+    uint32_t m_type;
+    uint32_t m_unk04;
+};
+
 // @func 0x00b11020
 // pDevice is passed by the caller (0xa86de3) and never read.  Memory type 0xf, 0x140 bytes,
 // 2, no initial data.  Every pass uses vertex shader 0x566b0a3.
 void sub_0b11020(Unk_Ssr* pSsr, void* pDevice)
 {
-    uint32_t memType = 0xf;
-    pSsr->m_cb = sub_0b49490(sub_0b3a610(), &memType, 0x140, 2, NULL);
+    void* pGfxDevice = sub_0b3a610();
+    Ssr_MemTypeSlot memType;
+    memType.m_type = 0xf;
+    pSsr->m_cb = sub_0b49490(pGfxDevice, &memType.m_type, 0x140, 2, NULL);
     SetSsrPass(&pSsr->m_pass[0], sub_0a9a3c0(g_178c798, 0x566b0a3), sub_0a9a520(g_178c798, 0xe0b00f05));
     SetSsrPass(&pSsr->m_pass[1], sub_0a9a3c0(g_178c798, 0x566b0a3), sub_0a9a520(g_178c798, 0xdb6b8f66));
     SetSsrPass(&pSsr->m_pass[2], sub_0a9a3c0(g_178c798, 0x566b0a3), sub_0a9a520(g_178c798, 0x607c9f58));

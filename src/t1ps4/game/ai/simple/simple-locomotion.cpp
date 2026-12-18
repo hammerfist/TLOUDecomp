@@ -633,10 +633,18 @@ void sub_00ec240(State* s)
 }
 
 // @func 0x000eb2b0
-void sub_00eb2b0(State* s) {action(s->m_pSelf).Update(control(s->m_pSelf));}
+void sub_00eb2b0(State* s)
+{
+    auto anim=control(s->m_pSelf);
+    action(s->m_pSelf).Update(anim);
+}
 
 // @func 0x000ec1e0
-void sub_00ec1e0(State* s) {action(s->m_pSelf).Update(control(s->m_pSelf));}
+void sub_00ec1e0(State* s)
+{
+    auto anim=control(s->m_pSelf);
+    action(s->m_pSelf).Update(anim);
+}
 
 // @func 0x000ea8a0
 void sub_00ea8a0(State* s)

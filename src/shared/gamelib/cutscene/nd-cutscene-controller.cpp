@@ -243,8 +243,9 @@ void NdCutsceneController::CacheCutsceneFrameCounts()
         const Unk_Cutscene* pCutsceneData = sub_075cfb0(m_entries[i]->m_id);
         RECON_ASSERT(pCutsceneData, "pCutsceneData", ND_CUTSCENE_CONTROLLER_FILE,
                      "CacheCutsceneFrameCounts", 0x96);
-        m_frameCounts[i] = pCutsceneData->m_20;
-        m_totalFrames += pCutsceneData->m_20;
+        const I32 frames = pCutsceneData->m_20;   // read once [V 0x755b30]
+        m_frameCounts[i] = frames;
+        m_totalFrames += frames;
     }
 }
 

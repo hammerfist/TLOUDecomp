@@ -230,7 +230,9 @@ static void npcAimIds(Character* n,U64 ids)
 static bool npcCheckSkill(Character* n,U32 index)
 {
     auto active = npcAt<Unk_Skill*>(n,0xf58);
-    return active && active == sub_0276670(npcAt<void*>(n,0xf10),index);
+    if (active && active == sub_0276670(npcAt<void*>(n,0xf10),index))
+        return true;
+    return false;
 }
 static bool npcActivityType(U32 id)
 {
@@ -3215,7 +3217,9 @@ bool sub_00b9670(Character* n)
 {
     auto a=ray105(n,3);
     auto b=ray105(n,4);
-    return (npcAt<U8>(a,0x5a)&6)==6 && (npcAt<U8>(b,0x5a)&6)==2;
+    if ((npcAt<U8>(a,0x5a)&6)==6 && (npcAt<U8>(b,0x5a)&6)==2)
+        return true;
+    return false;
 }
 
 // @func 0x000ba700
@@ -4601,7 +4605,10 @@ bool sub_00a0a50(Unk_Npc* n,void* arg,bool ignoreOwner)
     if (npcCall<bool>(n,0x868) || npcCall<bool>(n,0xa58)) return false;
     auto& actions=npcAt<void*>(n,0x610);
     auto ctrl=npcCall<void*>(actions,0x68);
-    if (npcCall<bool>(ctrl,0x60) || U32(npcCall<Unk_AiFrame>(ctrl,0x118).m_value)==npcNow(n)) return false;
+    if (npcCall<bool>(ctrl,0x60)) return false;
+    Unk_AiFrame stamp=npcCall<Unk_AiFrame>(ctrl,0x118);
+    const Clock* clock=npcAt<Clock*>(n,0xb0);
+    if (stamp.m_value==clock->m_frame) return false;
     if (npcCall<bool>(npcAt<void*>(npcAt<void*>(actions,8),0x18),0x60)) return false;
     if (skill && !npcCall<bool>(skill,0x58,arg)) return false;
     if (ignoreOwner) return true;

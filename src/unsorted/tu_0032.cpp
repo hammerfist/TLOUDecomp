@@ -50,7 +50,9 @@ static float bound(float x,float low=0,float high=1) { return x<low?low:x>high?h
 // @func 0x00038c30
 float sub_0038c30(Unk_Sync* p,Unk_SyncFrame* clock)
 {
-    return p->phase(clock->get())/float(p->period);
+    auto t=clock->get();
+    float n=float(p->period);
+    return p->phase(t)/n;
 }
 
 // @func 0x00038c90

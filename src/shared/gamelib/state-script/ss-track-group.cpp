@@ -30,7 +30,7 @@ void* operator new[](size_t size);
 inline void* operator new(size_t, void* p) noexcept { return p; }   // placement new (no <new> here)
 
 void     sub_0bedd70(const char* fmt, ...);              // script error print
-void*    sub_0764c10(Process* p);                        // TU 757: SsInstance of a process (event 0xdbb01bf4); see unk/gamelib-script.h
+SsInstance* sub_0764c10(Process* p);                     // TU 757: SsInstance of a process (event 0xdbb01bf4); see unk/gamelib-script.h
 Process* sub_07dbfd0(Process* p);                        // nd-game-object.cpp (TU 818) [I: game object of a process]
 void     sub_079df80(void* pLevel, Process* p);          // level.cpp (TU 773): detach process from its level
 ScriptModule* sub_0bbb8e0(uint32_t moduleId);            // TU 1372: module by id
@@ -694,7 +694,7 @@ SsInstance* sub_0774510(const Unk_SsGroupInstance* p)
     Process* owner = Unk_Owner(p);
     if (owner != NULL)
         parent = sub_0a7dce0(owner);
-    return (SsInstance*)sub_0764c10(parent);
+    return sub_0764c10(parent);
 }
 
 // @func 0x007745b0

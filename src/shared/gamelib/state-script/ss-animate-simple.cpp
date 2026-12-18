@@ -192,8 +192,11 @@ U64 Unk_SsAnimateSimple::sub_0770a60(Process* pOwner, StringId32 layer, bool add
         m_layer = layer;
         m_additive = additive;
         field_48 = 0;
-        m_action.m_pProcessRec = pOwner->m_pHandle;
-        m_action.m_processId = pOwner->field_8c;
+        // Owner handle: both words are read before either is stored [V 0x770a98].
+        Unk_ProcessHandleRec* pRec = pOwner->m_pHandle;
+        U32 id = pOwner->field_8c;
+        m_action.m_pProcessRec = pRec;
+        m_action.m_processId = id;
         m_phase = 0.0f;
         m_endFraction = 0.0f;
         m_flags = 0;

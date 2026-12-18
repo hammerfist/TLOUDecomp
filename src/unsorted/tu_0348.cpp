@@ -55,7 +55,7 @@ I32 WindTest::vf_60(Unk_ProcessSpawnInfo* info)
     auto result=NdDrawableObject::vf_60(info);
     origin=m_boundFrame.GetLocatorWs().m_pos;
     phase=0;
-    wind.Init(origin.m,60,25);
+    wind.Init(__m128(origin.m),60,25);   // the image passes a copy of the origin
     wind.sub_0a6ac00(20,15);
     return result;
 }

@@ -114,7 +114,7 @@ void sub_0707a80() { if (!ready725(&g_1622210)) sub_0707aa0(&g_1622210); }
 
 // @func 0x00707e30
 void sub_0707e30() {
-    if (at725<U8>(&g_1622210,0x100)) Lock(&at725<Unk_Mutex>(g_1512f18,0xe0),~0u);
+    if (at725<U8>(&g_1622210,0x100)) Lock(&at725<Unk_Mutex>(&g_1622210,0xe0),~0u);
 }
 
 // @func 0x00707e60
@@ -124,7 +124,7 @@ void sub_0707e60(Arm725* m) {
 
 // @func 0x00707e80
 void sub_0707e80() {
-    if (at725<U8>(&g_1622210,0x100)) Unlock(&at725<Unk_Mutex>(g_1512f18,0xe0));
+    if (at725<U8>(&g_1622210,0x100)) Unlock(&at725<Unk_Mutex>(&g_1622210,0xe0));
 }
 
 // @func 0x00707eb0
@@ -586,7 +586,9 @@ U32 sub_0705650(U32 voice) {
     return sub_0705520(voice);
 }
 static I32 increment725(I32 value) { return value<127 ? value+1 : 127; }
-static U32 updateRegisters725(U32 voice,I32* out,I32 index,bool increment,I32 value) {
+// Q14: increment is a template parameter so that each caller keeps its own inlined copy, as the
+// original has (0x7056c0 and 0x705890 are both full bodies).
+template<bool increment> static U32 updateRegisters725(U32 voice,I32* out,I32 index,I32 value) {
     DriverGuard725 guard;
     U32 child=sub_0705650(voice);
     *out=0;
@@ -610,12 +612,12 @@ static U32 updateRegisters725(U32 voice,I32* out,I32 index,bool increment,I32 va
 
 // @func 0x007056c0
 U32 sub_07056c0(U32 voice,I32* out,I32 index,I32 value) {
-    return updateRegisters725(voice,out,index,false,value);
+    return updateRegisters725<false>(voice,out,index,value);
 }
 
 // @func 0x00705890
 U32 sub_0705890(U32 voice,I32* out,I32 index) {
-    return updateRegisters725(voice,out,index,true,0);
+    return updateRegisters725<true>(voice,out,index,0);
 }
 
 
@@ -975,7 +977,10 @@ const char* sub_0722c70(Arm725* m,Sound725* p) {
 }
 
 // @func 0x00722be0
-const char* sub_0722be0(Arm725* m,U32 handle) { return sub_0722c70(m,sound725(m,handle)); }
+const char* sub_0722be0(Arm725* m,U32 handle) {
+    if (!ready725(m)) return "";   // returns "" itself [V 0x722be6]
+    return sub_0722c70(m,sub_0705d20(handle));
+}
 
 // @func 0x00722db0
 I32 sub_0722db0(Arm725* m,U32 handle) {
@@ -1199,6 +1204,7 @@ U32 sub_0705c60(U32 voice,I32 index) {
 
 // @func 0x00705cc0
 bool sub_0705cc0(Sound725* p) {
+    if (!p) return false;
     auto* slots=slots725(&g_1622210);
     return p>=slots && p<=slots+384 && valid725(p);
 }
@@ -1226,7 +1232,11 @@ void BrbDriverPumpJob(U64 arg) {
 // @func 0x00705e70
 void sub_0705e70(U64 arg) {
     if (!arg) return;
-    Unk_JobDesc desc={BrbDriverPumpJob,arg,{},0x200};
+    Unk_JobDesc desc;
+    desc.field_00=BrbDriverPumpJob;
+    desc.field_08=arg;
+    memset(desc.field_10,0,0x30);   // +0x10..+0x40: two 32-byte zero stores, field_38 included
+    desc.field_38=0x200;
     Unk_JobHandle* job=nullptr;
     sub_0c6ad30(&desc,1,&job,"",0,"",0,0x30);
     sub_0c6b090(job,0,0);
@@ -1581,7 +1591,11 @@ void sub_0710f50(Arm725* m) {
     sub_0d69590();
 }
 static void schedule725(Arm725* m,void(*fn)(Arm725*),U32 offset) {
-    Unk_JobDesc desc={(void(*)(U64))fn,(U64)m,{},16};
+    Unk_JobDesc desc;
+    desc.field_00=(void(*)(U64))fn;
+    desc.field_08=(U64)m;
+    memset(desc.field_10,0,0x30);   // +0x10..+0x40: two 32-byte zero stores, field_38 included
+    desc.field_38=16;
     sub_0c6ad30(&desc,1,&at725<Unk_JobHandle*>(m,offset),"",0,"",3,63);
 }
 static void warn725(const char* fmt,float value) {
@@ -2619,7 +2633,9 @@ static void probeHistory725(Sound725* p,bool clear) {
     gain=gain*(1-rate)+ratio*rate;
     at725<U8>(p,0x280)|=2;
 }
-static void finishProbes725(Arm725* m,U32 phase) {
+// Q14: phase is a template parameter so that each caller keeps its own inlined copy with the
+// phase folded in, as the original has (0x7130d0, 437 bytes; 0x713580, 933 bytes).
+template<U32 phase> static void finishProbes725(Arm725* m) {
     auto* group=phase?g_16244c0:g_16243f0;
     if (sub_0935fa0((Unk_CastJob*)group)) {
         auto* base=(ICollCastJob*)group;
@@ -2652,10 +2668,10 @@ static void finishProbes725(Arm725* m,U32 phase) {
 }
 
 // @func 0x007130d0
-void sub_07130d0(Arm725* m) { finishProbes725(m,0); }
+void sub_07130d0(Arm725* m) { finishProbes725<0>(m); }
 
 // @func 0x00713580
-void sub_0713580(Arm725* m) { finishProbes725(m,1); }
+void sub_0713580(Arm725* m) { finishProbes725<1>(m); }
 
 static Regions725 regions725(const Unk_Vec4* position) {
     Regions725 r={};

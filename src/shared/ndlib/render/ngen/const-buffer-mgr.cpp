@@ -423,9 +423,12 @@ void sub_0b62040(Unk_CBufferPool* pPool, uint32_t scope, uint32_t capacity)
     if (pCurrent != sub_0c7d170(&context5)) {
         pEntries = capacity != 0 ? new Unk_CBufferEntry[capacity] : NULL;
     } else {
-        Unk_AllocContext context;
-        context.field_00 = 0x37;   // [V 0xb620c3]
-        pEntries = capacity != 0 ? new (&context, 16u) Unk_CBufferEntry[capacity] : NULL;
+        pEntries = NULL;
+        if (capacity != 0) {
+            Unk_AllocContext context;
+            context.field_00 = 0x37;   // [V 0xb620c3]
+            pEntries = new (&context, 16u) Unk_CBufferEntry[capacity];
+        }
     }
     pPool->m_pEntries = pEntries;
 }

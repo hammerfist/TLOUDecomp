@@ -422,11 +422,17 @@ void sub_0a29510(Item* it) {
     init(it,vt_14eba78,0,0);
 }
 
+// Node box at +0x40, copied whole (one 8-byte load) where the original reads it by value.
+// File-local overlay; field roles from boxX/boxY/boxW/boxH below.
+struct DMenuBox { I16 x; I16 y; U16 w; U16 h; };
+static DMenuBox nodeBox(void* p) { return at<DMenuBox>(p,0x40); }
+
 // @func 0x00a29590
 void sub_0a29590(Item* it,Unk_WindowContext* ctx,int,int y) {
     if (Node* p=node(it)->m_pParent) {
-        int x=at<I16>(p,0x40);
-        sub_0ac4e40(ctx,0xff808080,x+3,y+3,x+at<U16>(p,0x44)-4,y+3);
+        DMenuBox box=nodeBox(p);
+        int x=box.x;
+        sub_0ac4e40(ctx,0xff808080,x+3,y+3,box.w+x-4,y+3); // Q14: operand order of box.w+x
     }
 }
 
@@ -1598,7 +1604,8 @@ U32 sub_0a2f3d0(Menu* m) { return at<U32>(m,0x80); }
 // @func 0x00a2f3e0
 Item* sub_0a2f3e0(Menu* m) {
     Item* parent=at<Item*>(m,0x30);
-    return parent && call<bool>(parent,0x40)?parent:nullptr;
+    if (!parent || !call<bool>(parent,0x40)) parent=nullptr;
+    return parent;
 }
 
 // @func 0x00a2f410

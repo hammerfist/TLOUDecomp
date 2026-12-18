@@ -37,8 +37,9 @@ I32 audioChoice(int off) { return audioField(0x40)&1?audioField(off):0; }
 bool updateInt(I32 msg,I32& value,bool save,bool signExtend=false)
 {
     if (msg==6) {
-        if (!sub_0be7470(g_172e3b8)) return false;
-        value=I32(sub_0be7bb0(g_172e3b8));
+        Unk_ParserNode* node=g_172e3b8;
+        if (!sub_0be7470(node)) return false;
+        value=I32(sub_0be7bb0(node));
     } else if (msg==7) {
         if (save) sub_0a28a30(&g_172e1b0,signExtend?I64(value):I64(U32(value)));
     } else if (msg!=0 && msg!=4) return false;
@@ -46,7 +47,9 @@ bool updateInt(I32 msg,I32& value,bool save,bool signExtend=false)
 }
 I32 menuInt(void* entry,I32 msg,I32 value,I32& setting)
 {
-    if (msg==0 || msg==7) value=setting;
+    I32 current=setting;
+    value=msg==0?current:value;
+    value=msg==7?current:value;
     if (updateInt(msg,value,true,true)) {
         setting=value;
         changed(entry);
@@ -134,7 +137,9 @@ bool sub_006b730(void* e,I32 msg) { return choice(e,msg,0xa0,sub_070b2d0); }
 I32 sub_006b820(void* entry,I32 msg,I32 value)
 {
     bool active=sub_07077d0(&g_1622210);
-    if (!msg || msg==7) value=audioField(0x1c20);
+    I32 current=audioField(0x1c20);
+    value=!msg?current:value;
+    value=msg==7?current:value;
     if (updateInt(msg,value,true)) {
         if (active) audioField(0x1c20)=value;
         changed(entry);
@@ -202,7 +207,8 @@ float sub_006bbf0(void* entry,I32 msg,float value,float fallback)
         value=active?sub_070d4b0(arm,category):fallback;
         if (msg==7) sub_0a28840(&g_172e1b0,value);
     } else {
-        if (msg==6 && sub_0be7a40(g_172e3b8)) value=float(sub_0be7d00(g_172e3b8));
+        Unk_ParserNode* node=g_172e3b8;
+        if (msg==6 && sub_0be7a40(node)) value=float(sub_0be7d00(node));
         else if (msg!=4) return value;
         if (active) {
             sub_070d480(arm,category,value);
@@ -260,11 +266,24 @@ void sub_006bdb0(Unk_DMenu* parent)
 I32 sub_006c140(void* entry,I32 msg,I32 mode)
 {
     bool active=sub_0014f90();
-    if (!msg || msg==7) mode=g_1622008[2]?2:g_1622008[1]?1:0;
+    // Mode from the two flags: 0 while +1 is clear, else 2 when +2 is set, else 1.
+    if (!msg || msg==7) {
+        bool on=g_1622008[1];
+        I32 current=g_1622008[2]?2:1;
+        mode=on?current:0;
+    }
     if (updateInt(msg,mode,true,true)) {
         if (active) {
-            g_1622008[1]=mode==1 || mode==2;
-            g_1622008[2]=mode==2;
+            g_1622008[1]=false;
+            g_1622008[2]=false;
+            switch (mode) {
+            case 2:
+                g_1622008[2]=true;
+                // fall through
+            case 1:
+                g_1622008[1]=true;
+                break;
+            }
         }
         changed(entry);
     }
@@ -437,9 +456,12 @@ bool sub_006ced0(void* entry,I32 msg)
     bool& on=*field74<bool*>(entry,0x50);
     if (msg==4) {
         on=!on;
-        g_1526120[0xa7]=g_1646234[0x10]|g_1646234[0xf];
+        g_1526120[0xa7]=g_1646234[0xf]|g_1646234[0x10];
     } else if (msg==7) sub_0a28a30(&g_172e1b0,on);
-    else if (msg==6 && sub_0be7470(g_172e3b8)) on=sub_0be7bb0(g_172e3b8)!=0;
+    else if (msg==6) {
+        Unk_ParserNode* node=g_172e3b8;
+        if (sub_0be7470(node)) on=sub_0be7bb0(node)!=0;
+    }
     return on;
 }
 
@@ -474,7 +496,8 @@ float sub_006dde0(void* entry,I32 msg,float value)
     float& rate=*field74<float*>(entry,0x50);
     if (msg==7) sub_0a28840(&g_172e1b0,rate);
     else {
-        if (msg==6 && sub_0be7a40(g_172e3b8)) value=float(sub_0be7d00(g_172e3b8));
+        Unk_ParserNode* node=g_172e3b8;
+        if (msg==6 && sub_0be7a40(node)) value=float(sub_0be7d00(node));
         else if (msg!=4 || !(value>0)) return rate;
         rate=value;
         field74<float>(g_156a480,0x14)=300.0f/value;

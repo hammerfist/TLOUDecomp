@@ -28,10 +28,9 @@ struct ClothSync {
     U32 flags;
 };
 static_assert(sizeof(ClothSync)==48,"sync stride");
-// The relocated pointer at +0x1512fc0 addresses the same 0x3000 bytes
-// initialized by the TU startup loop at 0x8f37c0.
-static ClothSync g_16b97a0[4][64];
-ClothSync (*g_1512fc0)[64] = g_16b97a0;
+// [V] Indexed through the unrelaxed GOT word at 0x1512fc0 (add reg,[rip+GOT]), so not static;
+// the TU startup loop at 0x8f37c0 initialises the same 0x3000 bytes.
+ClothSync g_16b97a0[4][64];
 
 // @func 0x008eb890
 void sub_08eb890() { g_16b9680=0; }
@@ -59,7 +58,7 @@ void AddSyncData(int frame,U64 a,U64 b,U64 c,U64 d,U32 flags)
     int n=g_16b9770[slot];
     RECON_ASSERT(n<64,"numLabels < kMaxSyncLabels",CB_FILE,"AddSyncData",0x5d);
     g_16b9770[slot]=n+1;
-    ClothSync& record = g_1512fc0[slot][n];
+    ClothSync& record = g_16b97a0[slot][n];
     record.frame = frame;
     record.a = a;
     record.b = b;
@@ -75,8 +74,9 @@ int sub_08eba80(int frame) { return g_16b9770[frame&3]; }
 // @func 0x008eba90
 void* sub_08eba90(int frame,int index)
 {
-    ClothSync* entry=&g_1512fc0[frame&3][index];
-    return entry->frame==frame ? entry : nullptr;
+    const int64_t f=frame;
+    ClothSync* entry=&g_16b97a0[f&3][index];
+    return entry->frame==f ? entry : nullptr;
 }
 
 // @func 0x008ebac0

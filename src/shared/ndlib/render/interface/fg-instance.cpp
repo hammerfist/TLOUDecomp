@@ -466,17 +466,15 @@ static inline Unk_FgMaterialSwap* AllocSwaps()
 void sub_0afb9e0(Unk_FgInstance* pInst, const char* from, const char* to)
 {
     Unk_FgMeshInstData* pMeshInstData = GetMeshInstanceData(View(pInst));
-    Unk_FgMaterialSwap* pSwaps = pMeshInstData->m_pMaterialSwaps;
-    if (pSwaps) {
+    if (pMeshInstData->m_pMaterialSwaps) {
         RECON_ASSERT(pMeshInstData->m_numMaterialSwaps < kMaxMaterialSwaps,
                      "pMeshInstData->m_numMaterialSwaps < kMaxMaterialSwaps", s_file, "ChangeMaterialByName", 0xec);
-        pSwaps = pMeshInstData->m_pMaterialSwaps;
     } else {
-        pSwaps = AllocSwaps();
-        pMeshInstData->m_pMaterialSwaps = pSwaps;
+        pMeshInstData->m_pMaterialSwaps = AllocSwaps();
         pMeshInstData->m_numMaterialSwaps = 0;
     }
     uint32_t n = pMeshInstData->m_numMaterialSwaps;
+    Unk_FgMaterialSwap* pSwaps = pMeshInstData->m_pMaterialSwaps;
     pSwaps[n].m_from.m_name = from;
     pSwaps[n].m_to.m_name = to;
     pMeshInstData->m_numMaterialSwaps = n + 1;
@@ -489,17 +487,15 @@ void sub_0afb9e0(Unk_FgInstance* pInst, const char* from, const char* to)
 void sub_0afbb40(Unk_FgInstance* pInst, uint32_t from, uint32_t to)
 {
     Unk_FgMeshInstData* pMeshInstData = GetMeshInstanceData(View(pInst));
-    Unk_FgMaterialSwap* pSwaps = pMeshInstData->m_pMaterialSwaps;
-    if (pSwaps) {
+    if (pMeshInstData->m_pMaterialSwaps) {
         RECON_ASSERT(pMeshInstData->m_numMaterialSwaps < kMaxMaterialSwaps,
                      "pMeshInstData->m_numMaterialSwaps < kMaxMaterialSwaps", s_file, "ChangeMaterialByName", 0xfd);
-        pSwaps = pMeshInstData->m_pMaterialSwaps;
     } else {
-        pSwaps = AllocSwaps();
-        pMeshInstData->m_pMaterialSwaps = pSwaps;
+        pMeshInstData->m_pMaterialSwaps = AllocSwaps();
         pMeshInstData->m_numMaterialSwaps = 0;
     }
     uint32_t n = pMeshInstData->m_numMaterialSwaps;
+    Unk_FgMaterialSwap* pSwaps = pMeshInstData->m_pMaterialSwaps;
     pSwaps[n].m_from.m_id[0] = from;
     pSwaps[n].m_from.m_id[1] = 0;
     pSwaps[n].m_to.m_id[0] = to;
@@ -824,8 +820,9 @@ void sub_0afcee0(Unk_FgInstance* pInst, Unk_FgMeshInstData* pDst)
         *p = *v->m_data.m_130;
     }
     if ((v->m_data.m_dirty & 2) && v->m_data.m_pMaterialSwaps) {
+        const uint64_t size = (uint64_t)v->m_data.m_numMaterialSwaps * 16;
         Unk_AllocContext ctx = { 0x31 };
-        pDst->m_pMaterialSwaps = (Unk_FgMaterialSwap*)sub_0c811e0((uint64_t)v->m_data.m_numMaterialSwaps * 16, &ctx);
+        pDst->m_pMaterialSwaps = (Unk_FgMaterialSwap*)sub_0c811e0(size, &ctx);
         memcpy(pDst->m_pMaterialSwaps, v->m_data.m_pMaterialSwaps, (uint64_t)v->m_data.m_numMaterialSwaps * 16);
     }
     v->m_data.m_dirty = 0;

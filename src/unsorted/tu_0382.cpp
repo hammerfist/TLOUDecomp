@@ -417,9 +417,11 @@ void sub_031c0d0(void*)
 // @func 0x0031c0e0
 void sub_031c0e0(void* p, float x, float y)
 {
-    void* temp[2];
-    sub_03266f0(temp, p);
-    sub_0326700(temp, x, y);
+    // File-local: the 16-byte object sub_03266f0 fills (owner, then a zero word); a struct,
+    // not an array, as its 8-byte stack alignment shows.
+    struct { void* owner; void* unk; } temp;
+    sub_03266f0(&temp, p);
+    sub_0326700(&temp, x, y);
 }
 
 static inline Unk_Vec4f unpack(uint32_t c)

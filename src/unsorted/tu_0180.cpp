@@ -134,7 +134,9 @@ bool Unk_1492458::vf_f8()
     auto choices=(void*)sub_0bc4820(item,id);
     if (!choices || !at<U32>(choices,0)) return false;
     U32 index=g_15761d0[0xfc]?0:sub_0c6f800()%at<U32>(choices,0);
-    return sub_0159fd0(at<U8*>(choices,8)+index*24);
+    // File-local view of the 24-byte choice entries (fields read by sub_0159fd0).
+    struct Choice { U8 bytes[24]; };
+    return sub_0159fd0(&at<Choice*>(choices,8)[index]);
 }
 
 // @func 0x00159df0

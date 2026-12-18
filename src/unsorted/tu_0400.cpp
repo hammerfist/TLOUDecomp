@@ -129,14 +129,14 @@ void sub_038d1e0(void* session)
 {
     U32 index;
     while (!sub_0996470(0x100,&index,false)) {
-        I32 tag;
         alignas(8) U8 request[0x1c0];
+        I32 tag;
         U32 size = sizeof(request);
         if (!sub_0996500(index,&tag,request,&size)) {
             // Only these fields of the 56-byte response are written.
             alignas(8) U8 reply[0x38];
-            reply[0] = 0;
             *(void**)(reply+0x28) = session;
+            reply[0] = 0;
             reply[0x30] = *(I32*)(g_15d5d40+0x57a8)==3;
             if (*(void**)request==session) {
                 U32 count = *(U32*)(request+8);

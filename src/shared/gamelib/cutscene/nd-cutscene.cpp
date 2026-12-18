@@ -145,8 +145,11 @@ I32 NdCutscene::vf_60(Unk_ProcessSpawnInfo* pInfo)
     }
     m_c8 = pSpawn->m_0c;
     m_13d = pSpawn->m_0d;
-    m_ctrlRec = pController->m_pHandle;
-    m_ctrlId = pController->field_8c;
+    // Handle of the controller: both words are read before either is stored [V 0x95685d].
+    Unk_ProcessHandleRec* pCtrlRec = pController->m_pHandle;
+    U32 ctrlId = pController->field_8c;
+    m_ctrlRec = pCtrlRec;
+    m_ctrlId = ctrlId;
     m_e0 = pSpawn->m_10;
     m_f0 = pSpawn->m_20;
     m_pSpawner = pSpawn->m_pSpawner;

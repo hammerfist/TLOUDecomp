@@ -1273,7 +1273,8 @@ bool sub_05015d0(void* self)
 {
     void* owner = field<void*>(self, 0x118);
     void* target = field<void*>(owner, 0x2640);
-    return target && slot<bool>(target, 0x40, field<void*>(owner, 0x2530));
+    using Query = bool (*)(void*, void*);
+    return target && (*static_cast<Query**>(target))[0x40 / 8](target, field<void*>(owner, 0x2530));
 }
 
 // @func 0x00501600

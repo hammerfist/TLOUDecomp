@@ -301,9 +301,8 @@ bool sub_0a44910(const Unk_Joypad *pad)
 // or the setting is removed when the pad clock is not 1 and field_90 is paused.
 void sub_0a44aa0(Unk_Joypad *pad, bool value, uint32_t priority)
 {
-    uint8_t v = value;
     if (priority == 0) {
-        sub_0bcb980(&pad->m_suspended, &v);
+        sub_0bcb980(&pad->m_suspended, (const uint8_t *)&value);
         return;
     }
     if (pad->m_clockIndex != 1 && g_1524a70.field_18->field_90.m_deltaTime == 0.0f) {
@@ -311,7 +310,7 @@ void sub_0a44aa0(Unk_Joypad *pad, bool value, uint32_t priority)
         return;
     }
     int32_t duration = 0x1e;
-    sub_0bca420(kSuspendSetting, &pad->m_suspended, &v, priority, &duration, 1.0f);
+    sub_0bca420(kSuspendSetting, &pad->m_suspended, (const uint8_t *)&value, priority, &duration, 1.0f);
 }
 
 static inline bool Unk_StickTest(const Unk_Joypad *pad, const Unk_JoypadCommand *cmd)
@@ -637,8 +636,9 @@ float sub_0a45cb0(const Unk_Joypad *pad)
 // @func 0x00a45ce0
 void sub_0a45ce0(Unk_Joypad *pad, uint64_t mask, float time)
 {
-    for (int b = 0; b < kNumTimedButtons; b++)
-        if (mask & (1ull << b))
+    uint64_t bit = 1;
+    for (int b = 0; b < kNumTimedButtons; b++, bit <<= 1)
+        if (mask & bit)
             pad->m_pressTime[b] = time;
 }
 
@@ -1258,8 +1258,10 @@ int32_t Unk_Keyboard::sub_0a47aa0(int32_t key, uint64_t *bits) const
         if (bits) bits[2] |= 0x1800;
         return 0x8c;
     default:
-        if (bits)
-            bits[key >> 6] |= 1ull << (key & 63);
+        if (bits) {
+            const uint64_t bit = (uint64_t)(int64_t)key;   // INFERRED: bit index widened to 64 bits
+            bits[bit >> 6] |= 1ull << (bit & 63);
+        }
         return key;
     }
 }

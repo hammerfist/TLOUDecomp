@@ -2513,9 +2513,11 @@ void sub_0028d10(void* v,Unk_ProcessHandleRec* rec,U32 id) {
 // @func 0x00028e00
 void sub_0028e00(void* v,U32 id) {
     U32 character=VoxPickCharacterVariation(id);
-    if (at16<U32>(v,0x29c)==character) return;
-    at16<U32>(v,0x29c)=character;
-    at16<U64>(v,0x38)=0;
+    if (at16<U32>(v,0x29c)!=character) {
+        at16<U32>(v,0x29c)=character;
+        at16<U32>(v,0x3c)=0;   // UNRESOLVED: two dword stores in the original; ours merge into one qword
+        at16<U32>(v,0x38)=0;
+    }
     at16<U32>(v,0x298)=0;
     setFlag16(v,8,false);
     CacheCharacterDeathSounds(g_001567a00,character);
@@ -2581,8 +2583,10 @@ static void initializeOptions16(void* options) {
     clearHandle16(options,0);
     new ((U8*)options+16) ConversationHandle();
     memset((U8*)options+32,0,16);
-    at16<U32>(options,0x30)=at16<U32>(options,0x34)=0x7f7fffff;
-    at16<U64>(options,0x38)=~0ull;
+    at16<float>(options,0x30)=3.402823466e+38f;   // FLT_MAX
+    at16<float>(options,0x34)=3.402823466e+38f;
+    at16<I32>(options,0x38)=-1;
+    at16<I32>(options,0x3c)=-1;
     at16<U8>(options,0x40)=0;
 }
 
@@ -2705,8 +2709,7 @@ bool sub_002bf40(void* v) {
 // @func 0x00029700
 void* sub_0029700(void*) {
     Guard16 lock;
-    Unk_AllocContext ctx={};
-    at16<U64>(&ctx)=0x41;
+    Unk_AllocContext ctx={0x41};
     auto* request=sub_0c81190(128,&ctx);
     sub_0023f50(request);
     RECON_ASSERTF(request,"pRequest","../../shared/src\\common/audio/vox.h","AllocRequest",0xfa,

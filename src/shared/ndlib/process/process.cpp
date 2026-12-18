@@ -838,19 +838,18 @@ void sub_0a7e3a0(Process* p)
 }
 
 // @func 0x00a7e430
-// Debug flag letters: U/T (update; T when field_0b and not 0x2000000), S, R.
+// Debug flag letters: U/T (update; T when field_0b and 0x2000000), S, R.
 void Process::vf_148(char* flagsOut)
 {
-    const U32 f = m_flags;
-    if (f & 0x100000) {
+    if (m_flags & 0x100000) {
         char c = 'U';
         if (g_1769bb0.field_0b)
-            c = (char)('T' | ((f & 0x2000000) == 0));
+            c = (m_flags & 0x2000000) ? 'T' : 'U';
         flagsOut[0] = c;
     }
-    if (f & 0x200000)
+    if (m_flags & 0x200000)
         flagsOut[1] = 'S';
-    if (f & 0x400000)
+    if (m_flags & 0x400000)
         flagsOut[2] = 'R';
 }
 
@@ -1396,14 +1395,11 @@ void KillTree(Process* pRoot)
 }
 
 // @func 0x00a7fa90
-// INFERRED: like sub_0a7f5c0, but reports whether the handle resolved.
+// INFERRED: resolves a handle {record, id} with the access hooks and sets field_46,
+// like sub_0a7f5c0 but without the KillTree call; reports whether it resolved.
 bool sub_0a7fa90(Unk_ProcessHandleRec* rec, U32 id)
 {
-    Process* p = Unk_ResolveForKill(rec, id);
-    if (p == NULL)
-        return false;
-    KillTree(p);
-    return true;
+    return Unk_ResolveForKill(rec, id) != NULL;
 }
 
 // @func 0x00a7fb20
@@ -1430,8 +1426,9 @@ bool sub_0a7fbc0(Process** ppOut)
     Unk_SpinLockAcquire(&g_1771520.m_lock.m_word);
     *ppOut = g_1771570;
     g_1771570 = NULL;
+    bool any = *ppOut != NULL;
     Unk_SpinLockRelease(&g_1771520.m_lock.m_word);
-    return *ppOut != NULL;
+    return any;
 }
 
 // @func 0x00a7fc50
