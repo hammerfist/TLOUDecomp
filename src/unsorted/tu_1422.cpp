@@ -300,8 +300,9 @@ bool sub_0c1a3d0(void* pWaterMgr, float y)
 void sub_0c1a3e0(void* pMgr, uint32_t unit, uint32_t material)
 {
     Unk_WaterMgr* pWater = (Unk_WaterMgr*)pMgr;
-    Unk_WaterBody* pA = NULL;
+    // Q14: pB is declared first; its zero is materialised before the empty-list test.
     Unk_WaterBody* pB = NULL;
+    Unk_WaterBody* pA = NULL;
     for (Unk_WaterListLink* p = pWater->m_used.m_next; p != &pWater->m_used; p = p->m_next)
     {
         Unk_WaterBody* pBody = static_cast<Unk_WaterBody*>(p);

@@ -412,8 +412,7 @@ Unk_Vec4 sub_01b0160()
     StringId32 id = *(const StringId32*)((const U8*)Unk_GetGameIface() + 0x3200);
     if (id != 0) {
         if (const EntitySpawner* pSpawner = sub_07a0730(Unk_GetLevelMgr(), id)) {
-            BoundFrame frame = sub_0796fb0(pSpawner);
-            rot = frame.GetLocatorWs().m_rot;
+            rot = sub_0796fb0(pSpawner).GetLocatorWs().m_rot;
         }
     }
     return rot;

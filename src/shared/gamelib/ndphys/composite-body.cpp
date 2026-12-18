@@ -551,7 +551,7 @@ U32 sub_091e340(const Composite939* self, U32 id)
 // @func 0x0091e380
 U32 sub_091e380(Composite939* self)
 {
-    if (self->m_numBodies >= Field939<U32>(self, 0x14))
+    if (Field939<U32>(self, 0x14) <= self->m_numBodies)
         return ~0u;
     return self->m_numBodies++;
 }

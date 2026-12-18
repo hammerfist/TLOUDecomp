@@ -94,6 +94,17 @@ void sub_01ddd60(C* c){
 }
 
 
+// Ages of the entity's +0x78 stamp and of its sub_020ca10 stamp.  Their temporaries share one
+// slot above the caller's locals in 0x1de010 (inlined helpers' slots) [V rbp-0x28].
+static inline Unk_AiFrame Unk_EntityStamp78Age(Unk_AiEntity* entity)
+{
+    return sub_020c9f0(entity,at<Unk_AiFrame>(entity,0x78));
+}
+static inline Unk_AiFrame Unk_EntityCa10Age(Unk_AiEntity* entity)
+{
+    return sub_020c9f0(entity,sub_020ca10(entity,-1));
+}
+
 // @func 0x001de010
 I32 sub_01de010(C* c,Character* n,I32 role){
     if(role==7){
@@ -101,8 +112,8 @@ I32 sub_01de010(C* c,Character* n,I32 role){
     }else if(!role){
         auto entity=sub_009c740(n);
         if(!entity||!at<bool>(sub_00c4330(),0)
-           ||sub_020c9f0(entity,at<Unk_AiFrame>(entity,0x78)).m_value<150
-           ||sub_020c9f0(entity,sub_020ca10(entity,-1)).m_value<1501||sub_020ec50(entity))return 1;
+           ||Unk_EntityStamp78Age(entity).m_value<150
+           ||Unk_EntityCa10Age(entity).m_value<1501||sub_020ec50(entity))return 1;
     }else return 1;
     I32 count=group(c).sub_01d4ff0();
     return count<=5?count:5;

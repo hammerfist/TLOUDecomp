@@ -530,7 +530,9 @@ bool sub_047e500(Swim* s)
 // @func 0x0047e510
 const void* sub_047e510(Swim*)
 {
-    return LookupPointer(g_15dee08[0x32] ? 0x268f2c2a : 0xbb9ed00b);
+    if (g_15dee08[0x32])
+        return LookupPointer(0x268f2c2a);
+    return LookupPointer(0xbb9ed00b);
 }
 
 // @func 0x0047e540

@@ -317,7 +317,8 @@ void sub_011f3c0(const Unk_ActionPack* pAp, Unk_Vec4* pOut)
 void BehaviorInteractWithEnvMove::sub_011f410(Unk_Npc* pNpc, const Unk_Vec4* pPosDir)
 {
     Unk_SearchKnowledge* pSk = Unk_NpcSearchKnowledge(Unk_NpcAsCharacter(pNpc));
-    Unk_Vec4 npcPos = Unk_NpcLocatable(pNpc)->m_boundFrame.GetLocatorWs().m_pos;
+    Locator loc = Unk_NpcLocatable(pNpc)->m_boundFrame.GetLocatorWs();
+    Unk_Vec4 npcPos = loc.m_pos;
     sub_0229a60(pSk, pPosDir, &npcPos);
 }
 

@@ -1327,8 +1327,7 @@ bool sub_0453600(MoveActionController* c, const Unk_FeatureEdgeRef* edge)
 // @func 0x000453630
 void sub_0453630(MoveActionController* c, const Unk_FeatureEdgeRef* edge)
 {
-    RigidBody* body = edge->m_handle.ToBody();
-    new (&field<Edge>(c, 0x4a0)) Edge(body, edge->m_pSrcEdge);
+    new (&field<Edge>(c, 0x4a0)) Edge(edge->m_handle.ToBody(), edge->m_pSrcEdge);
 }
 
 // @func 0x000453660

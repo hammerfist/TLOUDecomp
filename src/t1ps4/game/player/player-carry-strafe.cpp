@@ -280,7 +280,8 @@ bool sub_0440a90(Carry* c)
 // @func 0x00440b70
 void sub_0440b70(Carry* c, bool b, const Vec& dir)
 {
-    if (c->m_c20 != b || _mm_cvtss_f32(UnkV_Dot3(dir.m, c->direction.m)) < 0.9f) {
+    // Q14: swapped-pair add order
+    if (b != c->m_c20 || _mm_cvtss_f32(UnkV_Dot3P(c->direction.m, dir.m)) < 0.9f) {
         c->m_c20 = b;
         c->direction = dir;
     }
@@ -318,15 +319,16 @@ bool sub_043ffb0(Carry* c)
 // @func 0x00440ad0
 void sub_0440ad0(Carry* c, bool b, BoundFrame& frame)
 {
-    auto& current = *(BoundFrame*)c->frame_bc0;
     if (b == c->m_bb0) {
-        Vec old = current.GetLocatorWs().m_pos;
-        __m128 d = _mm_sub_ps(frame.GetLocatorWs().m_pos.m, old.m);
-        if (!(_mm_cvtss_f32(UnkV_Dot3(d, d)) > 0.001f))
+        // Both locator reads share one slot: they go through this small helper.
+        auto posWs = [](BoundFrame& f) { return f.GetLocatorWs().m_pos; };
+        Vec old = posWs(*(BoundFrame*)c->frame_bc0);
+        __m128 d = _mm_sub_ps(posWs(frame).m, old.m);
+        if (!(_mm_cvtss_f32(UnkV_Dot3P(d, d)) > 0.001f))   // Q14: swapped-pair add order
             return;
     }
     c->m_bb0 = b;
-    current = frame;
+    *(BoundFrame*)c->frame_bc0 = frame;
 }
 
 // @func 0x004413c0
@@ -385,11 +387,14 @@ void sub_0442f60(void* p) { sub_0c81050(p); }
 
 static inline bool reachedXZ(void* move, Character* player, float limit)
 {
+    // Both locator reads share one slot: they go through this small helper.
+    auto posWs = [player]() { return player->m_boundFrame.GetLocatorWs().m_pos.m; };
     Vec pos = field<Vec>(move, 0x10);
-    __m128 delta = _mm_sub_ps(pos.m, player->m_boundFrame.GetLocatorWs().m_pos.m);
+    __m128 delta = _mm_sub_ps(pos.m, posWs());
     delta = _mm_blend_ps(delta, _mm_setzero_ps(), 0xa);
-    player->m_boundFrame.GetLocatorWs(); // second cache refresh survives in both bodies
-    return _mm_movemask_ps(_mm_cmple_ps(UnkV_SafeSqrt(UnkV_Dot3(delta, delta)), _mm_set1_ps(limit))) == 15;
+    posWs(); // second cache refresh survives in both bodies
+    // Q14: swapped-pair add order
+    return _mm_movemask_ps(_mm_cmple_ps(UnkV_SafeSqrt(UnkV_Dot3P(delta, delta)), _mm_set1_ps(limit))) == 15;
 }
 
 static inline void notify(uint32_t message, uint32_t value = 0, uint32_t type = 0)
@@ -712,7 +717,8 @@ void sub_043e490(Carry* c)
         return;
     slot<void>(c, 0x50);
     save(c->primary, NULL);
-    save(c->alternate, p);
+    Unk_ProcessHandle handle = {p->m_pHandle, p->field_8c};   // both words read before either store
+    c->alternate = handle;
     c->m_289 = c->m_28a = 0;
     slot<void>(field<void*>(c->m_pOwner, 0x1088), 0x298, true);
     c->radius = slot<float>(c, 0x130);
@@ -720,7 +726,7 @@ void sub_043e490(Carry* c)
     if (canLean(p))
         c->m_315 = true;
     else if (field<int32_t>(p, 0x634) >= 0)
-        sub_04416c0(c, p, resolve(field<Unk_ProcessHandle>(p, 0x640)));
+        sub_04416c0(c, p, Unk_ProcessFromHandle(field<Unk_ProcessHandle>(p, 0x640)));
     else
         StartPickup(c, p);
 }
@@ -897,7 +903,7 @@ void sub_0444840(void* probe, uint32_t* blocked)
 Vec sub_0444920(void* action)
 {
     Vec motion = sub_04fd9f0(action);
-    __m128 n = UnkV_Dot3(motion.m, motion.m);
+    __m128 n = UnkV_Dot3P(motion.m, motion.m);   // Q14: swapped-pair add order
     if (_mm_cvtss_f32(n) > 0.01f) {
         Vec dir(UnkV_NormalizeOr(motion.m, n, _mm_setzero_ps()));
         if (field<bool>(action, 0x3e0))
@@ -1094,10 +1100,17 @@ void sub_04423d0(Carry*, uint32_t message, Process* p, Character* player, uint32
 // @func 0x004427b0
 void StartForceCarryLadderPlank(Carry* c, Process* p)
 {
-    uint32_t a = 0, type = 0, b = 0, d = 0, e = 0, f = 0;
+    // The last four outputs sit in 8-byte slots with only their low word cleared.
+    struct OutWord { uint32_t value; uint32_t unk; };   // UNRESOLVED: the high word is never written here
+    uint32_t a = 0, type = 0;
+    OutWord b, d, e, f;
+    b.value = 0;
+    d.value = 0;
+    e.value = 0;
+    f.value = 0;
     Locator first(_mm_setzero_ps(), _mm_setr_ps(0, 0, 0, 1)), second = first;
     slot<void>(c, 0x1b8, p, c->m_pOwner, 0, &a, &type, &b, &d, &e, &f, &first, &second);
-    field<uint32_t>(p, 0xd38) = f;
+    field<uint32_t>(p, 0xd38) = f.value;
     field<uint32_t>(p, 0xd48) = type;
     auto* interact = slot<NdInteractControl*>(p, 0x1e8);
     RECON_ASSERT(interact, "pInteractCtrl", CARRY_FILE, "StartForceCarryLadderPlank", 0x445);
@@ -1318,7 +1331,14 @@ bool sub_0440c20(Carry* c, uint32_t* type)
 // @func 0x00440e30
 BoundFrame sub_0440e30(Carry* c, Process* p)
 {
-    uint32_t a = 0, type = 0, b = 0, d = 0, e = 0, f = 0;
+    // The last four outputs sit in 8-byte slots with only their low word cleared.
+    struct OutWord { uint32_t value; uint32_t unk; };   // UNRESOLVED: the high word is never written here
+    uint32_t a = 0, type = 0;
+    OutWord b, d, e, f;
+    b.value = 0;
+    d.value = 0;
+    e.value = 0;
+    f.value = 0;
     Locator first(_mm_setzero_ps(), _mm_setr_ps(0, 0, 0, 1)), second = first;
     slot<void>(c, 0x1b8, p, c->m_pOwner, 0, &a, &type, &b, &d, &e, &f, &first, &second);
     BoundFrame frame(second, Unk_Binding());

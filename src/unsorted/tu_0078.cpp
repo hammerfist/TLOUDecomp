@@ -142,8 +142,8 @@ void sub_0072ad0(Difficulty* d)
 static void resetFrame(Difficulty* d,int index)
 {
     if(auto cfg=d->sub_0072830()) {
-        float t=read<float>(cfg,0x68+4*index);
-        d->frames[index]=t>0?now()+I32(t*300):never;
+        // The time is read again after now() [V 0x72b61].
+        d->frames[index]=read<float>(cfg,0x68+4*index)>0?now()+I32(read<float>(cfg,0x68+4*index)*300):never;
     }
 }
 

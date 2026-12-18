@@ -21,7 +21,8 @@ static inline uint32_t CurrentFrameNumber(void)
 {
     Unk_c6acc0_out info;
     const uint32_t *p;
-    if (sub_0c6acc0(&info) && info.field_38 < 0)
+    const bool isRender = sub_0c6acc0(&info) ? info.field_38 < 0 : false;
+    if (isRender)
         p = (const uint32_t *)(sub_09b1f00() + 0x18);
     else
         p = (const uint32_t *)(*(uint8_t **)((uint8_t *)&g_1524a70 + 0x18) + 0x58);

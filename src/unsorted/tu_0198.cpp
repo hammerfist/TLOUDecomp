@@ -97,13 +97,15 @@ static void refreshTrack(Unk_AnimTrack& track,void* ac,U32 id)
     track=next;
 }
 
-static void stopLayer(void* ac,AnimAction& action,U32 id)
+// Q14: the action is named by member pointer so its address is formed after the fade call,
+// where the original computes it [V 0x193fef lea rdi,[r14+0x58]].
+static void stopLayer(void* ac,Unk_14942b0* self,AnimAction Unk_14942b0::* action,U32 id)
 {
     auto layer=sub_09f9d20(ac,id);
     if (layer) {
         if (auto inst=sub_09b5ef0(layer)) at<U8>(inst,0x98)|=4;
         sub_09f5120((AnimLayer*)layer, 0, .1f, 1);
-        action.Reset();
+        (self->*action).Reset();
     }
 }
 
@@ -283,7 +285,7 @@ void Unk_14942b0::vf_b0()
 bool Unk_14942b0::vf_b8() { return playing && visible; }
 
 // @func 0x00193600
-void Unk_14942b0::vf_c0() { stopLayer(anim(GetCharacter()),left,leftId); }
+void Unk_14942b0::vf_c0() { stopLayer(anim(GetCharacter()),this,&Unk_14942b0::left,leftId); }
 
 // @func 0x00193670
 void Unk_14942b0::vf_c8()
@@ -387,7 +389,8 @@ bool Unk_14942b0::vf_120() { return phase>.9f; }
 bool Unk_14942b0::vf_128()
 {
     if (changed) return false;
-    return direction<=1.17549435e-38f ? phase<.9f : phase>=.9f;
+    if (direction<=1.17549435e-38f) return phase<.9f;
+    return phase>=.9f;
 }
 
 // @func 0x00193c30
@@ -432,8 +435,8 @@ void Unk_14942b0::vf_150()
 void Unk_14942b0::vf_158()
 {
     auto ac=anim(GetCharacter());
-    stopLayer(ac,left,leftId);
-    stopLayer(ac,right,rightId);
+    stopLayer(ac,this,&Unk_14942b0::left,leftId);
+    stopLayer(ac,this,&Unk_14942b0::right,rightId);
     pending=2;
 }
 

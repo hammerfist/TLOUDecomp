@@ -1824,8 +1824,12 @@ void Unk_14ae248::Draw(Unk_WindowContext* win, const Unk_MenuDrawCtx* ctx)
 Unk_MenuSize Unk_14ae248::vf_48(const Unk_MenuDrawCtx* ctx)
 {
     auto* layout = sub_035c530(this);
-    Unk_MenuSize origin(0, 0);
-    Unk_MenuSize available(ControlWidth(this), 0);
+    const float width = ControlWidth(this);
+    Unk_MenuSize origin, available;
+    origin.x = 0;
+    available.x = width;
+    origin.y = 0;
+    available.y = 0;
     sub_0301430(layout, ctx, &origin, &available);
     const auto& rect = layout->nodes[0].rect;
     return Unk_MenuSize(rect.w, rect.h);
@@ -1851,8 +1855,12 @@ void Unk_14ae2f0::Draw(Unk_WindowContext* win, const Unk_MenuDrawCtx* ctx)
 Unk_MenuSize Unk_14ae2f0::vf_48(const Unk_MenuDrawCtx* ctx)
 {
     auto* layout = sub_035cab0(this);
-    Unk_MenuSize origin(0, 0);
-    Unk_MenuSize available(ControlWidth(this), 0);
+    const float width = ControlWidth(this);
+    Unk_MenuSize origin, available;
+    origin.x = 0;
+    available.x = width;
+    origin.y = 0;
+    available.y = 0;
     sub_0301430(layout, ctx, &origin, &available);
     const auto& rect = layout->nodes[0].rect;
     return Unk_MenuSize(rect.w, rect.h);

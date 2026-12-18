@@ -578,7 +578,7 @@ void sub_0945890(Rag962* self)
 {
     if (!self->field_f8) return;
     for (U32 i = 0, n = sub_08d2850(self); i < n; ++i)
-        Field962<U8>(self->field_f8 + i, 0x184) = 0;
+        Field962<bool>(self->field_f8 + i, 0x184) = false;
 }
 
 // @func 0x00945d50

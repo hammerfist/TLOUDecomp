@@ -26,9 +26,14 @@ U64 frame()
 {
     return field<U64>(g_156a480, 0x30);
 }
+// File-local view: per-mode records of 0x48 bytes, the frame word at +0x58 of the first one.
+// The image indexes the record array with the selected mode (lea *9, *8), not a folded offset.
+struct ModeRecord576 { I32 frame; U8 unk[0x44]; };   // UNRESOLVED: the rest of each record
 I32 modeFrame()
 {
-    return field<I32>(g_156a480, 0x58 + (Unk_NetIsNetGame() ? 7 : 1) * 0x48);
+    auto* clock = g_156a480;   // read before the mode test
+    U32 mode = Unk_NetIsNetGame() ? 7 : 1;
+    return (&field<ModeRecord576>(clock, 0x58))[mode].frame;
 }
 void setNpc(Unk_ProcessHandle& h, Process* npc)
 {

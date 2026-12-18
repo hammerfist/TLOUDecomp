@@ -268,9 +268,10 @@ void Unk_Package::sub_0a5b610(int32_t numPages, Unk_PackageField30 *p30)
 // Reset the record, keeping (and clearing) the page table and field_030.
 void Unk_Package::sub_0a5b660()
 {
+    // Q14: the count is read first in the source; the image still loads it last (register choice only).
+    int32_t numPages = m_loadingHeapNumPages;
     Unk_PakPageHdr **pages = field_008;
     Unk_PackageField30 *p30 = field_030;
-    int32_t numPages = m_loadingHeapNumPages;
     memset(this, 0, sizeof(*this));
     m_loadingHeapNumPages = numPages;
     field_008 = pages;

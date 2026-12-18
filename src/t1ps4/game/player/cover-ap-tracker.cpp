@@ -976,7 +976,7 @@ void Unk_CoverApCollector::AddCover(const Unk_CoverApRef& cover)
                       "../../shared/src\\corelib/containers/list-array.h", "PushBack", 0xc4,
                       "ListArray: m_size(%u) met or exceeded m_allocSize(%u)", list.m_size, list.m_allocSize);
         // The three overlapping vector stores copy all 0x50 bytes, including the handle's tail.
-        __builtin_memmove((U8*)&list.m_pData[list.m_size], (const U8*)&cover, sizeof(cover));
+        __builtin_memcpy((U8*)&list.m_pData[list.m_size], (const U8*)&cover, sizeof(cover));
         ++list.m_size;
     }
 }

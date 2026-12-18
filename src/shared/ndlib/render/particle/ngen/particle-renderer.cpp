@@ -710,9 +710,9 @@ void sub_0b810f0(Unk_ParticleRenderer* pThis, const Unk_EnvXform* pXform)
     p->m_row[0] = pXform->m_row[0];
     p->m_row[1] = pXform->m_row[1];
     p->m_row[2] = pXform->m_row[2];
-    p->m_t[2] = pXform->m_t[2];
-    p->m_t[0] = pXform->m_t[0];
-    p->m_t[1] = pXform->m_t[1];
+    // Q14: the translation is copied as one 12-byte block (dword +0x38, then qword +0x30)
+    // [V 0xb81132].
+    memcpy(p->m_t, pXform->m_t, sizeof(p->m_t));
     View(pThis)->m_pEnvXform = p;
 }
 

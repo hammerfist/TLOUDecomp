@@ -419,6 +419,10 @@ void sub_019ceb0(void* c)
     }
 }
 
+// File-local: the handle sits in an 8-aligned slot (rbp-0x10 [V 0x19ce1b]), the placement of a
+// class object.  INFERRED: a 4-byte wrapper; UNRESOLVED: the original type.
+struct Unk_CoverApHandleWord { U32 m_value; };
+
 // @func 0x0019cdb0
 void Unk_CoverController::CtrlVf20()
 {
@@ -426,11 +430,14 @@ void Unk_CoverController::CtrlVf20()
     for (auto& action:actions) action.Reset();
     for (auto& action:plain) action.Reset();
     // Two 12-byte clears at +0x2a0 and +0x2b0, each in a 16-byte slot.
-    __builtin_memset(extra,0,12);
-    __builtin_memset(extra+2,0,12);
-    U32 handle;
-    sub_0898520(&handle,nullptr);
-    at<U32>(this,0x380)=handle;
+    // Q14: written as 8- and 4-byte stores (the original's store order) instead of memset.
+    extra[0]=0;
+    *(U32*)&extra[1]=0;
+    extra[2]=0;
+    *(U32*)&extra[3]=0;
+    Unk_CoverApHandleWord handle;
+    sub_0898520(&handle.m_value,nullptr);
+    at<U32>(this,0x380)=handle.m_value;
     sub_019ceb0(this);
     at<float>(this,0x3b0)=0;
     at<U64>(this,0x3c0)=0;

@@ -1016,14 +1016,22 @@ I32 sub_00d3080(const void* a,const void* b)
     return d==0 ? 0 : d>0 ? 1 : -1;
 }
 
+// File-local: the setting value and duration sit in 8-aligned slots (rbp-8, rbp-0x10 [V 0xd30bf]),
+// the stack placement of a class object, as in camera-strafe.cpp.  INFERRED: a 4-byte wrapper;
+// UNRESOLVED: the original types.
+struct Unk_NpcMgrSettingWord { U32 m_value; };
+
 // @func 0x000d30b0
 void sub_00d30b0(Unk_NpcManager* m,U32 id)
 {
+    Unk_NpcMgrSettingWord idWord;
+    idWord.m_value = id;
     auto& value = mgrAt<U32>(m,0x536c);
     value = id;
     mgrAt<U32>(m,0x5378) = mgrAt<U32>(g_156a480,0x38)-1;
-    I32 duration = 0;
-    sub_0bca830(0x088721b3,&value,&id,100,&duration,1.f);
+    Unk_NpcMgrSettingWord duration;
+    duration.m_value = 0;
+    sub_0bca830(0x088721b3,&value,&idWord.m_value,100,(const I32*)&duration.m_value,1.f);
 }
 
 // @func 0x000d3110
@@ -1045,8 +1053,7 @@ bool sub_00d3140()
     if (!p)
         return false;
     Unk_AiProcessHandle out = {};
-    auto loc = mgrAt<BoundFrame>(p,0xd0).GetLocatorWs();
-    Unk_AiVec4 sphere(_mm_blend_ps(loc.m_pos.m,_mm_set1_ps(20.f),8));
+    Unk_AiVec4 sphere(_mm_blend_ps(mgrAt<BoundFrame>(p,0xd0).GetLocatorWs().m_pos.m,_mm_set1_ps(20.f),8));
     RECON_ASSERT(g_161f5c0,"s_pAiPotentialTargets","../../shared/src\\ailib/util/potential-targets.h","Get",0x17);
     return g_161f5c0->sub_06e1810(sphere,&out,1,faction109(p))!=0;
 }

@@ -44,13 +44,14 @@ const I32* sub_07a3730(const Unk_ParamEntry* e, const I32* pDef)
 {
     static I32 s_fromInt;     // 0x1644390
     static I32 s_fromFloat;   // 0x1644394
-    if (e->m_type == 2) {
-        s_fromFloat = (I32)e->m_value.f;
-        return &s_fromFloat;
-    }
+    // Q14: the exclusive type tests are written in the reverse of the order the original compares them.
     if (e->m_type == 1) {
         s_fromInt = e->m_value.i;
         return &s_fromInt;
+    }
+    if (e->m_type == 2) {
+        s_fromFloat = (I32)e->m_value.f;
+        return &s_fromFloat;
     }
     return pDef;
 }
@@ -73,12 +74,13 @@ const bool* sub_07a3770(const Unk_ParamEntry* e, const bool* pDef)
 const float* sub_07a3790(const Unk_ParamEntry* e, const float* pDef)
 {
     static float s_value;     // 0x164439c
+    // Q14: the exclusive type tests are written in the reverse of the order the original compares them.
+    if (e->m_type == 2)
+        return &e->m_value.f;
     if (e->m_type == 1) {
         s_value = (float)(U32)e->m_value.i;
         return &s_value;
     }
-    if (e->m_type == 2)
-        return &e->m_value.f;
     return pDef;
 }
 
@@ -100,10 +102,11 @@ const char* const* sub_07a37d0(const Unk_ParamEntry* e, const char* const* pDef)
 const StringId32* sub_07a3830(const Unk_ParamEntry* e, const StringId32* pDef)
 {
     static Unk_ParamSidHolder s_value;          // 0x16443b0, guard 0x16443b8
-    if (e->m_type == 3)
-        s_value.m_value = StringToStringId(e->m_value.s, true);
-    else if (e->m_type == 4)
+    // Q14: the exclusive type tests are written in the reverse of the order the original compares them.
+    if (e->m_type == 4)
         s_value.m_value = e->m_value.sid;
+    else if (e->m_type == 3)
+        s_value.m_value = StringToStringId(e->m_value.s, true);
     else
         return pDef;
     return &s_value.m_value;

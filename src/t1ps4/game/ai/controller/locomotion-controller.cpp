@@ -3108,6 +3108,13 @@ bool sub_01799c0(Locomotion* c,U32 oldId,U32 newId,bool keepOverlay)
     return true;
 }
 
+// File-local: the 4-byte state argument sits in an 8-byte slot [V rbp-0x28 at 0x179f90].
+// The placement of a class object: INFERRED a 4-byte wrapper; UNRESOLVED: the original type.
+struct Unk_LocoStateArgSlot
+{
+    U32 m_value;
+};
+
 // @func 0x00179f00
 bool sub_0179f00(Locomotion* c)
 {
@@ -3117,13 +3124,14 @@ bool sub_0179f00(Locomotion* c)
     if (!layer || sub_09cd840(layer)) return false;
     if (!slot<void*>(at<void*>(ch,0x610),0x40)) return true;
     auto mode=c->vf_238(true);
-    U32 state=0xddd0db46;
+    Unk_LocoStateArgSlot state;
+    state.m_value=0xddd0db46;
     if (slot<void*>(ch,0x850)) return c->vf_240(mode);
-    if (!sub_09ccfd0(layer,state))
+    if (!sub_09ccfd0(layer,state.m_value))
         return sub_0870fc0((Process*)ch) && c->vf_240(mode);
     if (!c->vf_240(mode)) return false;
     if (at<bool>(c,0x98)) at<bool>(c,0x98)=false;
-    sub_017a040(c,&state);
+    sub_017a040(c,&state.m_value);
     return true;
 }
 

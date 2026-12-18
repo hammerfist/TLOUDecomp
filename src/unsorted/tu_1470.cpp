@@ -198,7 +198,8 @@ static inline uint16_t Tu1470_Half(uint32_t bits)
     const uint32_t exponent = bits >> 23;   // with the sign in bit 8
     if ((exponent & 0xf0) < 0x70)
         return 0;
-    return (uint16_t)(((bits >> 13) & 0x3ff) | ((bits >> 16) & 0x8000) | (((exponent << 10) + 0x4000) & 0x7c00));
+    // Q14: sign term first (operand order only; keeps the original's instruction sequence).
+    return (uint16_t)(((bits >> 16) & 0x8000) | ((bits >> 13) & 0x3ff) | (((exponent << 10) + 0x4000) & 0x7c00));
 }
 
 // ---------------------------------------------------------------------------------------------

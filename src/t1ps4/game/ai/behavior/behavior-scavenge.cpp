@@ -87,12 +87,20 @@ static inline Unk_ActionPack* Unk_NpcCurrentAp(Unk_Npc* pNpc)
 // Cinematic pack +0xbc: use time in seconds (multiplied by 300) [V 0x122690]; the subclass is not declared.
 static inline float Unk_ApUseTime(const Unk_ActionPack* pAp) { return *(const float*)((const U8*)pAp + 0xbc); }
 
+// The default sits in an 8-byte slot of the original frames [V rbp-0x20 at 0x12203a].
+// The placement of a class object: INFERRED a 4-byte wrapper; UNRESOLVED: the original type.
+struct Unk_SpawnerUserIdDefault
+{
+    StringId32 m_value;
+};
+
 // The default is stored before the property table is read [V 0x12203a].
 static inline StringId32 Unk_SpawnerUserId(const EntitySpawner* pSpawner)
 {
-    StringId32 def = 0;
+    Unk_SpawnerUserIdDefault def;
+    def.m_value = 0;
     const Unk_EntityDbValue* v = sub_079ea80(pSpawner->m_pProps, kSpawnerUserIdKey);
-    return v ? sub_079eba0(v, &def) : 0;
+    return v ? sub_079eba0(v, &def.m_value) : 0;
 }
 
 // @func 0x00121ff0 sym=_ZN22BehaviorScavengeParamsC2EPK14Unk_ActionPackj
@@ -167,7 +175,8 @@ BehaviorScavenge::BehaviorScavenge(const void* pRawParams)
 // for it (slot +0x80); look/aim mode "at point", given priority.  Caller vf_50.
 void sub_0122450(Unk_Npc* pNpc, Unk_ActionPack* pAp, U32 priority)
 {
-    Unk_Vec4 pos = pAp->m_frame.GetLocatorWs().m_pos;
+    Locator loc = pAp->m_frame.GetLocatorWs();
+    Unk_Vec4 pos = loc.m_pos;
     if (NdGameObject* pObj = sub_07dbfd0(sub_08789f0(pAp))) {
         NdInteractControl* pCtrl = (NdInteractControl*)pObj->vf_1e8();
         pos = pCtrl->vf_80(pObj, &pos);

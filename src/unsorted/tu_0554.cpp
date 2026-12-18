@@ -502,8 +502,9 @@ bool sub_056ac80(void*) { return true; }
 // @func 0x0056ac90
 bool sub_056ac90(void*, Unk_AnimStateInstance* state, bool* result)
 {
+    *result = false;
     U32 id = state->sub_09e2b40();
-    *result = id==0xa6415b44 || id==0x5c0ed202 || id==0xd09ce775;
+    if (id==0xa6415b44 || id==0x5c0ed202 || id==0xd09ce775) *result = true;
     return true;
 }
 

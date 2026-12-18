@@ -451,8 +451,8 @@ void SearchSkill::OnEnter(Unk_Npc* n)
     else {
         transition(this,g_1587fd0);
         at<U8>(k,5)|=0x60;
+        sub_086a760((Unk_NavCharacter*)n);
     }
-    sub_086a760((Unk_NavCharacter*)n);
     previousNav=sub_08682a0((Unk_NavCharacter*)n);
     if (previousNav!=4 && !sub_086a1d0(chr(n),4,-1)) at<U8>(k,5)|=0x20;
     sub_00c2a70(n);

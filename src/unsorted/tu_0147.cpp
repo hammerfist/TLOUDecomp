@@ -4,7 +4,6 @@
 #include "unk/ai-controller.h"
 using namespace Unk_BehaviorCtrl;
 #include "unk/behavior-params.h"
-extern U64 g_1512a68,g_1512be0,g_1512be8;
 extern U32 g_151a1c8;
 struct Unk_SearchCoordGroup;
 bool sub_01f5ad0(Unk_SearchCoordGroup*,Character*);
@@ -89,7 +88,7 @@ public:
     void sub_01192e0();
     void sub_0119490();
     void search(Unk_Npc*);
-    bool state(U64 id) { return m_fsm.m_pState && at<U64>(m_fsm.m_pState,0x10)==id; }
+    bool state(const Unk_FsmStateDesc* desc) { return m_fsm.m_pState && at<const Unk_FsmStateDesc*>(m_fsm.m_pState,0x10)==desc; }
     Params params;
     U8 flags;
     Unk_ProcessHandle target;
@@ -150,7 +149,7 @@ void BehaviorSearchRegroup::vf_60(Unk_Npc* n) {
     m_fsm.sub_0c02960();
     if (m_fsm.m_pState) slot<bool>(m_fsm.m_pState,0x30);
     auto group=at<Unk_SearchCoordGroup*>(n,0xeb8);
-    if (!state(g_1512a68) && !state(g_1512be0)) return;
+    if (!state(&g_1577770) && !state(&g_1577788)) return;
     Character* other=nullptr;
     if (!group || sub_01f5ad0(group,(Character*)n) || !sub_0118f30(n,params.center,&other)) return;
     bool around=sub_01f5ba0(group,(Character*)n);
@@ -162,7 +161,7 @@ void BehaviorSearchRegroup::vf_60(Unk_Npc* n) {
 // @func 0x00118f30
 bool BehaviorSearchRegroup::sub_0118f30(Unk_Npc* n,const Unk_Vec4& center,Character** out) {
     *out=nullptr;
-    if (state(g_1512be0) && m_pChildBehavior && (m_pChildBehavior->m_status&2)) return true;
+    if (state(&g_1577788) && m_pChildBehavior && (m_pChildBehavior->m_status&2)) return true;
     auto group=at<Unk_SearchCoordGroup*>(n,0xeb8);
     if (!group) return false;
     auto& frame=at<BoundFrame>(n,0xd0);
@@ -211,7 +210,7 @@ void BehaviorSearchRegroup::sub_01192e0() { m_fsm.SetupNextState(&g_15777a0,null
 
 // @func 0x00119300
 void BehaviorSearchRegroup::vf_30(Unk_BehaviorRunner*,void* event) {
-    if (at<U32>(event,0)!=0x3a42de3f || state(g_1512be8)) return;
+    if (at<U32>(event,0)!=0x3a42de3f || state(&g_15777a0)) return;
     auto& h=at<I16>(event,0x428)>0 ? at<Unk_ProcessHandle>(event,0x28) : at<Unk_ProcessHandle>(&g_17697c0,0);
     sub_01192a0(Unk_ProcessFromHandle(h.m_pRec,h.m_id));
 }

@@ -650,9 +650,11 @@ float sub_0855950(Unk_SearchMapGrid* pGrid, int32_t iCell)
 // Number of cells that are not blocked.
 int32_t sub_0855a10(Unk_SearchMapGrid* pGrid)
 {
+    // Q14: index declared before the count and TestBit written out, matching the registers.
+    uint64_t i = 0;
     int32_t count = 0;
-    for (uint64_t i = 0; i < sub_0852ee0(pGrid); i++) {
-        if (!TestBit(GridBits(pGrid, 0)->m_pWords, i))
+    for (; i < sub_0852ee0(pGrid); i++) {
+        if (!((GridBits(pGrid, 0)->m_pWords[i >> 6] >> (i & 63)) & 1))
             count++;
     }
     return count;
@@ -712,12 +714,14 @@ void SetBlockedCell(Unk_SearchMapGrid* pGrid, uint32_t iCellIndex, bool bBlocked
 {
     RECON_ASSERT(iCellIndex < sub_0852ee0(pGrid), "iCellIndex < GetCellCount()", SEARCH_MAP_GRID_FILE,
                  "SetBlockedCell", 0x232);
-    const uint64_t bit = (uint64_t)1 << (iCellIndex & 63);
+    // Q14: the bit operations written out on a 64-bit index, matching the register order.
+    const uint64_t i = iCellIndex;
+    const uint64_t bit = (uint64_t)1 << (i & 63);
     uint64_t* pWords = GridBits(pGrid, 0)->m_pWords;
     if (bBlocked)
-        pWords[iCellIndex >> 6] |= bit;
+        pWords[i >> 6] |= bit;
     else
-        pWords[iCellIndex >> 6] &= ~bit;
+        pWords[i >> 6] &= ~bit;
 }
 
 // @func 0x00856040
@@ -729,15 +733,17 @@ uint8_t GetCell2NavPolyId(Unk_SearchMapGrid* pGrid, uint32_t iCellIndex)
 }
 
 // @func 0x00856100
-void SetCellAdjacency(Unk_SearchMapGrid* pGrid, uint32_t iCellIndex, bool bSet, uint8_t mask)
+// The mask is a 32-bit argument: the original combines it with the zero-extended byte in 32-bit
+// registers (or edx, r14d / andn edx, r14d, edx) [V 0x8561be].
+void SetCellAdjacency(Unk_SearchMapGrid* pGrid, uint32_t iCellIndex, bool bSet, uint32_t mask)
 {
     RECON_ASSERT(iCellIndex < sub_0852ee0(pGrid), "iCellIndex < GetCellCount()", SEARCH_MAP_GRID_FILE,
                  "SetCellAdjacency", 0x247);
     uint8_t* pAdjacency = pGrid->m_probs.field_48;
     if (bSet)
-        pAdjacency[iCellIndex] = pAdjacency[iCellIndex] | mask;
+        pAdjacency[iCellIndex] |= mask;
     else
-        pAdjacency[iCellIndex] = pAdjacency[iCellIndex] & ~mask;
+        pAdjacency[iCellIndex] &= ~mask;
 }
 
 // @func 0x008561e0
@@ -745,7 +751,9 @@ bool IsBlockedCell(Unk_SearchMapGrid* pGrid, uint32_t iCellIndex)
 {
     RECON_ASSERT(iCellIndex < sub_0852ee0(pGrid), "iCellIndex < GetCellCount()", SEARCH_MAP_GRID_FILE,
                  "IsBlockedCell", 0x542);
-    return TestBit(GridBits(pGrid, 0)->m_pWords, iCellIndex);
+    // Q14: TestBit written out with the index taken first, matching the register order.
+    const uint64_t i = iCellIndex;
+    return (GridBits(pGrid, 0)->m_pWords[i >> 6] >> (i & 63)) & 1;
 }
 
 // @func 0x00856b40
@@ -763,7 +771,8 @@ void CheckPolyAdjacencyRecursively(const Unk_NavPoly* curPoly, uint32_t targetPo
     const Unk_NavMesh* pNavMesh = sub_08990d0(&hMesh);
     RECON_ASSERT(pNavMesh != NULL, "pNavMesh != NULL", SEARCH_MAP_GRID_FILE, "CheckPolyAdjacencyRecursively", 0x2d1);
     depth++;
-    for (uint32_t i = 0; i < curPoly->m_numAdjacent; i++) {
+    const uint32_t numAdjacent = curPoly->m_numAdjacent;
+    for (uint32_t i = 0; i < numAdjacent; i++) {
         const uint32_t adjId = curPoly->m_adjacent[i];
         if (adjId == targetPolyId)
             *pFound = 1;
@@ -845,9 +854,11 @@ void ClearVisibleCellBit(Unk_SearchMapGrid* pGrid, uint32_t cellIndex)
 {
     RECON_ASSERT(cellIndex < sub_0852ee0(pGrid), "cellIndex < GetCellCount()", SEARCH_MAP_GRID_FILE,
                  "ClearVisibleCellBit", 0x434);
+    // Q14: the bit operations written out on a 64-bit index, matching the register order.
+    const uint64_t i = cellIndex;
     uint64_t* pWords = GridBits(pGrid, 1)->m_pWords;
-    if (TestBit(pWords, cellIndex))
-        pWords[cellIndex >> 6] &= ~((uint64_t)1 << (cellIndex & 63));
+    if ((pWords[i >> 6] >> (i & 63)) & 1)
+        pWords[i >> 6] &= ~((uint64_t)1 << (i & 63));
 }
 
 // @func 0x008581d0
@@ -1058,7 +1069,9 @@ bool IsVisibleCell(Unk_SearchMapGrid* pGrid, uint32_t iCellIndex)
 {
     RECON_ASSERT(iCellIndex < sub_0852ee0(pGrid), "iCellIndex < GetCellCount()", SEARCH_MAP_GRID_FILE,
                  "IsVisibleCell", 0x54b);
-    return TestBit(GridBits(pGrid, 1)->m_pWords, iCellIndex);
+    // Q14: TestBit written out with the index taken first, matching the register order.
+    const uint64_t i = iCellIndex;
+    return (GridBits(pGrid, 1)->m_pWords[i >> 6] >> (i & 63)) & 1;
 }
 
 // Reconstruction by player8.

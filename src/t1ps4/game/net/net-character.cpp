@@ -993,8 +993,9 @@ Process* sub_03ab8e0(Process* p)
     float a, b;
     if (Process* target = sub_0391f40(&field<U8>(p, 0x1030), &a, &b))
         return target;
-    U32 index = field<U32>(p, 0xc3a0);
-    return index <= 8 ? resolve(p, 0xc300 + index * 16) : nullptr;
+    // Sign-extended, then compared unsigned (movsxd; cmp 8; ja).
+    const size_t index = field<I32>(p, 0xc3a0);
+    return index <= 8 ? Unk_ProcessFromHandle(field<Unk_ProcessHandle>(p, 0xc300 + index * 16)) : nullptr;
 }
 
 // @func 0x003ab9a0
@@ -1221,7 +1222,7 @@ Locator sub_03acf80(Process* p, U32 index)
 void sub_03acfd0(Process* p, const Locator* value, U32 index)
 {
     if (index < 4)
-        field<Locator>(p, 0xc450 + index * 32) = *value;
+        (&field<Locator>(p, 0xc450))[index] = *value;
 }
 
 // @func 0x003ad000

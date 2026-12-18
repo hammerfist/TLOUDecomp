@@ -1281,6 +1281,20 @@ Unk_ScriptValue sub_0144660(int argc, Unk_ScriptValue* argv, const void* self)
     return {};
 }
 
+// World position of a bound frame.  Its Locator temporary sits above the caller's locals in
+// 0x14a3d0 (an inlined helper's slot) [V rbp-0x40].
+static inline Unk_Vec4 Unk_FramePosWs(BoundFrame* pFrame)
+{
+    return pFrame->GetLocatorWs().m_pos;
+}
+
+// Age of the entity's latest stamp.  Its stamp temporary sits above the caller's locals in
+// 0x1448a0 (an inlined helper's slot) [V rbp-0x30].
+static inline Unk_AiFrame Unk_EntityLatestAge(const Unk_AiEntity* pEntity)
+{
+    return sub_020c9f0(pEntity, sub_020b3c0(pEntity, -1));
+}
+
 // @func 0x001448a0
 Unk_ScriptValue sub_01448a0(int argc, Unk_ScriptValue* argv, const void* self)
 {
@@ -1289,7 +1303,7 @@ Unk_ScriptValue sub_01448a0(int argc, Unk_ScriptValue* argv, const void* self)
     auto id=args.NextStringId(g_1520710,g_1520714);
     if (npc) {
         if (auto entity=sub_021cc50(field<void*>(npc,0xf40),id))
-            return Unk_SVFloat(sub_020c9f0(entity,sub_020b3c0(entity,-1)).m_value/300.0f);
+            return Unk_SVFloat(Unk_EntityLatestAge(entity).m_value/300.0f);
     }
     return Unk_SVFloat(-1);
 }
@@ -2553,7 +2567,7 @@ Unk_ScriptValue sub_014a3d0(int argc, Unk_ScriptValue* argv, const void* self)
     if (!npc || !target) return {};
     auto group=sub_0762560(sub_0761c10(),-1);
     auto track=sub_0762610(sub_0761c10(),-1);
-    auto pos=target->GetLocatorWs().m_pos;
+    auto pos=Unk_FramePosWs(target);
     sub_086b4c0(npc,"",0,"",&pos,2);
     return {};
 }
@@ -3089,7 +3103,7 @@ Unk_ScriptValue sub_014c5b0(int argc, Unk_ScriptValue* argv, const void* self)
     auto npc=sub_00431f0(&args,g_1520710,g_1520714,true);
     auto frame=(BoundFrame*)args.sub_0811b90(g_1520710,g_1520714);
     if (npc && frame) {
-        auto point=frame->GetLocatorWs().m_pos;
+        auto point=Unk_FramePosWs(frame);
         sub_0869620(npc,&point);
     }
     return {};
@@ -3138,13 +3152,21 @@ Unk_ScriptValue sub_014c7c0(int argc, Unk_ScriptValue* argv, const void* self)
     return Unk_SV(result);
 }
 
+// File-local: the duration sits in an 8-byte slot [V rbp-0x40 at 0x14c896].
+// The placement of a class object: INFERRED a 4-byte wrapper; UNRESOLVED: the original type.
+struct Unk_DurationSlot
+{
+    I32 m_value;
+};
+
 // @func 0x0014c840
 Unk_ScriptValue sub_014c840(int argc, Unk_ScriptValue* argv, const void* self)
 {
     ScriptArgIterator args(argc,argv,self,1);
     if (auto obj=args.sub_0812890(g_1520710,g_1520714)) {
-        I32 duration=450;
-        sub_0070120(0x9f92a95e,obj,&duration);
+        Unk_DurationSlot duration;
+        duration.m_value=450;
+        sub_0070120(0x9f92a95e,obj,&duration.m_value);
     }
     return {};
 }

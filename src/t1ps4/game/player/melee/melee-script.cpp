@@ -985,7 +985,7 @@ void sub_05f0e20(void* self, Unk_05ee770* table)
 
 
 #include <string.h>
-bool sub_005c800(void*, const void*);
+bool sub_005c800(U32 id, const void* list);
 
 static Unk_9f99e0_Entry* find593(const char* name)
 {
@@ -1058,7 +1058,7 @@ bool sub_05ef980(void*, U32 command)
         if (events) {
             for (U32 j = 0; j < read593<U32>(events, 4); ++j) {
                 auto record = read593<const U8*>(events, 8) + 24*j;
-                if (sub_005c800(nullptr, record)) found[1] = true;
+                if (sub_005c800(0, record)) found[1] = true;
                 else {
                     U32 type = sub_0a0c2a0(record);
                     found[type == 0x9f893922 || type == 0x64e30aa2 ? 2 : 0] = true;

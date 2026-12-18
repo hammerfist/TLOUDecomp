@@ -438,16 +438,21 @@ void sub_06eef60(Actor716* p,U32 id)
     sub_09f5120((AnimLayer*)layer, 1, 0, 1);
     if(current>highest)highest=current;
 }
-static U32 menuId716(Item716* item){return StringToStringId(field716<const char*>(item,0x28),true);}
+// The item's name is read before the actor lookup in every caller.
+static const char* name716(Item716* item){return field716<const char*>(item,0x28);}
+static U32 menuId716(const char* name){return StringToStringId(name,true);}
 
 // @func 0x006f0420
 static bool sub_06f0420(Item716* item,I32 msg)
 {
-    if(msg==4)if(auto* p=actor716(item)){
-        sub_06ef3f0(p);
-        sub_06ef3b0(p);
-        sub_06eef40(p,true);
-        sub_06eef60(p,menuId716(item));
+    if(msg==4){
+        const char* name=name716(item);
+        if(auto* p=actor716(item)){
+            sub_06ef3f0(p);
+            sub_06ef3b0(p);
+            sub_06eef40(p,true);
+            sub_06eef60(p,menuId716(name));
+        }
     }
     return false;
 }
@@ -456,21 +461,23 @@ static bool sub_06f0420(Item716* item,I32 msg)
 bool sub_06f11b0(Item716* item,I32 msg)
 {
     if(msg!=4)return false;
+    const char* name=name716(item);
     if(auto* p=actor716(item)){
         sub_06ef3f0(p);
         sub_06ef4a0(p);
-        sub_06ef390(p,menuId716(item));
+        sub_06ef390(p,menuId716(name));
     }
     return true;
 }
 static bool slot716(Item716* item,I32 msg,U32 offset)
 {
     if(msg!=4)return false;
+    const char* name=name716(item);
     auto* p=actor716(item);
     if(!p)return false;
     sub_06ef3b0(p);
     sub_06ef4a0(p);
-    field716<U32>(p,offset)=menuId716(item);
+    field716<U32>(p,offset)=menuId716(name);
     if(offset!=0x520&&field716<U32>(p,0x518)&&field716<U32>(p,0x51c))sub_06ef3c0(p);
     return true;
 }
@@ -498,11 +505,12 @@ bool sub_06f1820(Item716* item,I32 msg)
 bool sub_06f1ba0(Item716* item,I32 msg)
 {
     if(msg!=4)return false;
+    const char* name=name716(item);
     auto* p=actor716(item);
     if(!p)return false;
     sub_06ef3b0(p);
     sub_06ef3f0(p);
-    field716<U32>(p,0x528)=menuId716(item);
+    field716<U32>(p,0x528)=menuId716(name);
     sub_06ef480(p);
     return true;
 }

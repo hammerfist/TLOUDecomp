@@ -154,7 +154,7 @@ void sub_04c0a70(Unk_PlayerStateBase* state)
 void sub_04c0aa0(Unk_PlayerStateBase* state, Unk_Event* event)
 {
     U32 type = field<U32>(event,0);
-    if (type==0x53c09e85) field<bool>(state,0x18) = true;
+    // Q14: the two exclusive event tests are written in the reverse of the order the original compares them.
     if (type==0x4825a9f1) {
         auto* p = field<Unk_ProcessHandleRec*>(event,8)->m_pProcess;
         if (g_177157b | g_177157c) CheckProcessAccessConflict(p);
@@ -164,6 +164,7 @@ void sub_04c0aa0(Unk_PlayerStateBase* state, Unk_Event* event)
         __builtin_ia32_sfence();
         if (p->field_30!=0x310f465e) field<bool>(state,0x18) = true;
     }
+    if (type==0x53c09e85) field<bool>(state,0x18) = true;
     state->Unk_PlayerStateBase::OnEvent(event);
 }
 

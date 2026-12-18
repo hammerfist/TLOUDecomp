@@ -124,8 +124,11 @@ void sub_0ba7ef0(Unk_GlyphScreenScale* pOut, const Unk_GlyphTexture* pTex, float
 // The scale part only.  Callers PrepareNewRenderFrame, sub_09b2970.
 void sub_0ba7f60(Unk_GlyphScreenScale* pOut, float w, float h, float aspect)
 {
-    pOut->m_scaleX = 2.0f * (w / 1280.0f) / w;
-    pOut->m_scaleY = 2.0f * (h / 720.0f * aspect) / h;
+    // Q14: both scales are computed before either store, as the image does.
+    const float scaleX = 2.0f * (w / 1280.0f) / w;
+    const float scaleY = 2.0f * (h / 720.0f * aspect) / h;
+    pOut->m_scaleX = scaleX;
+    pOut->m_scaleY = scaleY;
 }
 
 // @func 0x00ba7f90

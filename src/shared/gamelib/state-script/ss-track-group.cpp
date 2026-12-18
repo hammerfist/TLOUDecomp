@@ -230,9 +230,13 @@ const Unk_SsTrackDef* sub_0772e30(const Unk_SsTrackGroupDef* p, U32 i)
 // Track definition by id.
 const Unk_SsTrackDef* sub_0772e40(const Unk_SsTrackGroupDef* p, StringId32 id)
 {
-    for (U32 i = 0; i < (U32)(I32)p->m_numTracks; ++i)
+    U32 n = (U32)(I32)p->m_numTracks;
+    U32 i;
+    for (i = 0; i < n; ++i)
         if (p->m_tracks[i].m_id == id)
-            return &p->m_tracks[i];
+            break;
+    if (i < n)
+        return &p->m_tracks[i];
     return NULL;
 }
 

@@ -65,9 +65,9 @@ void sub_0930c00(Unk_PhysFx* pFx)
     pFx->field_38 = 0;
     AssignHandle(pFx->field_10, NULL);
     pFx->field_40 = _mm_setr_ps(0.0f, 1.0f, 0.0f, 0.0f);
-    pFx->field_a0 = 0;
-    pFx->field_3a_b4 = 0;   // UNRESOLVED: the bits are cleared after the 32-bit store above
-    pFx->field_3a_b6 = 0;
+    pFx->field_3a_b4 = 0;
+    pFx->field_a0 = 0;      // between the bit clears: the +0x3a word is read before this store
+    pFx->field_3a_b6 = 0;   // and written after it [V 0x930bbd-0x930bcf]
     pFx->field_3a_b7 = 0;
     pFx->field_3a_b8 = 0;
     pFx->field_35 = 0;

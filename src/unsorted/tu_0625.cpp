@@ -199,8 +199,12 @@ void Resetter::vf_1a8(const char* name) {
 
 // @func 0x006473d0
 bool sub_06473d0() {
-    auto h=g_1600480;
-    return h.m_pRec && h.m_id && h.m_pRec->m_pProcess && h.m_pRec->m_pProcess->field_8c==h.m_id;
+    auto& h=g_1600480;
+    if (!h.m_pRec) return false;
+    if (!h.m_id) return false;
+    auto p=h.m_pRec->m_pProcess;
+    if (!p) return false;
+    return p->field_8c==h.m_id;
 }
 
 // @func 0x00647410 sym=_ZN8ResetterD2Ev

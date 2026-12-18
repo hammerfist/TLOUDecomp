@@ -447,8 +447,7 @@ void ProcessPickup::sub_02d83e0()
     ignore.field_00 = 0;
     ignore.field_08 = 0;
     sub_0936160(pJob, 0x10001a, 0, &ignore);
-    const Locator loc = m_boundFrame.GetLocatorWs();
-    const Unk_Vec4 start(_mm_add_ps(loc.m_pos.m, _mm_setr_ps(0.0f, 0.25f, 0.0f, 0.25f)));
+    const Unk_Vec4 start(_mm_add_ps(Unk_PositionWs(m_boundFrame), _mm_setr_ps(0.0f, 0.25f, 0.0f, 0.25f)));
     const Unk_Vec4 dir(_mm_setr_ps(0.0f, -1.0f, 0.0f, -1.0f));
     sub_0936090(pJob, 0, &start, &dir, 10.0f);
     sub_0935e50(pJob, "", 0, "", 1);

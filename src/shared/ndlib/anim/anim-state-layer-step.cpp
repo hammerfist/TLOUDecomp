@@ -172,7 +172,17 @@ void sub_09fc040(Unk_AnimStateLayer* pLayer, Unk_AnimStateInstanceTrack* pTrack)
 // @func 0x009fc150
 void sub_09fc150(Unk_AnimStateLayer* pLayer, Unk_AnimStateInstance* pInst)
 {
-    StateLayer_ReleaseInstance(pLayer, pInst);
+    // StateLayer_ReleaseInstance with the instance subscripted by the 64-bit index: the original
+    // walks (pInst - m_pInstances) down by 0x190 [V 0x9fc167-0x9fc18e], while the copy inlined in
+    // sub_09fdab0 keeps the 32-bit subscript.
+    // Q14: written out here instead of calling the shared helper.
+    uint64_t index = 0;
+    for (; (uint32_t)index < pLayer->m_numInstances; index++) {
+        if (&pLayer->m_pInstances[index] == pInst)
+            break;
+    }
+    pInst->sub_09e2d70();
+    pLayer->m_used[index >> 6] &= ~(1ull << (index & 63));
 }
 
 // @func 0x009fc1c0

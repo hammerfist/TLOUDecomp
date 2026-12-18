@@ -39,6 +39,13 @@ struct Unk_915Chain {
     int16_t sourceStart, sourceEnd, targetStart, targetEnd;
     uint8_t pad_08[0x68];
 };
+// Joint group record, 8 bytes [V stride 8 at 0x8d08f9]: only the joint count at +0 is read.
+// A record rather than a byte array: the count load is hoisted past the u64 mask stores in
+// sub_08d0920 [V 0x8d0928], which a char access would forbid.  INFERRED layout.
+struct Unk_915JointGroup {
+    uint8_t count;
+    uint8_t pad_01[7];
+};
 struct Unk_915Mapper {
     uint8_t pad_00[16];
     Unk_915Mapping* mappings;
@@ -55,18 +62,18 @@ static inline const Unk_915Joint* JointTable(const uint8_t* skeleton)
 }
 
 // @func 0x008d08e0
-void sub_08d08e0(int32_t joint, uint64_t* mask, const uint8_t* groups)
+void sub_08d08e0(int32_t joint, uint64_t* mask, const Unk_915JointGroup* groups)
 {
-    while (joint >= *groups) {
-        joint -= *groups;
-        groups += 8;
+    while (joint >= groups->count) {
+        joint -= groups->count;
+        groups++;
         mask += 2;
     }
     mask[uint32_t(joint) >> 6] |= 0x8000000000000000ull >> (joint & 63);
 }
 
 // @func 0x008d0920
-void sub_08d0920(int32_t joint, uint64_t* mask, const Unk_915Joint* joints, const uint8_t* groups)
+void sub_08d0920(int32_t joint, uint64_t* mask, const Unk_915Joint* joints, const Unk_915JointGroup* groups)
 {
     for (; joint >= 0; joint = joints[joint].parent)
         sub_08d08e0(joint, mask, groups);
@@ -75,7 +82,7 @@ void sub_08d0920(int32_t joint, uint64_t* mask, const Unk_915Joint* joints, cons
 // @func 0x008d0980
 void sub_08d0980(const Unk_JointedBodySkel*, const Unk_915Mapper* map, const uint8_t* skeleton, uint64_t* mask)
 {
-    const uint8_t* groups = skeleton + Field<uint32_t>(skeleton, 0x38);
+    const Unk_915JointGroup* groups = (const Unk_915JointGroup*)(skeleton + Field<uint32_t>(skeleton, 0x38));
     const Unk_915Joint* joints = JointTable(skeleton);
     for (int32_t i = 0; i < map->count; ++i)
         sub_08d0920(map->mappings[i].target, mask, joints, groups);
@@ -98,7 +105,7 @@ static inline bool Dynamic(const Unk_HkRigidBody* body)
 }
 
 static inline void MarkMapping(int32_t source, int32_t target, const Unk_915Joint* joints,
-                               const uint8_t* groups, uint64_t* mask, bool parents)
+                               const Unk_915JointGroup* groups, uint64_t* mask, bool parents)
 {
     if (parents) {
         int32_t ancestor = target;
@@ -115,7 +122,7 @@ static inline void MarkMapping(int32_t source, int32_t target, const Unk_915Join
 // @func 0x008d0ad0
 void sub_08d0ad0(const Unk_JointedBodySkel* skel, const Unk_915Mapper* map, const uint8_t* skeleton, uint64_t* mask, bool parents)
 {
-    const uint8_t* groups = skeleton + Field<uint32_t>(skeleton, 0x38);
+    const Unk_915JointGroup* groups = (const Unk_915JointGroup*)(skeleton + Field<uint32_t>(skeleton, 0x38));
     const Unk_915Joint* joints = JointTable(skeleton);
     for (int32_t i = 0; i < map->count; ++i) {
         const Unk_915Mapping& entry = map->mappings[i];
@@ -433,9 +440,9 @@ void sub_08d2070()
 void sub_08d2080(void* body)
 {
     Field<void**>(body, 0) = vt_14e72f0 + 2;
-    memset(&Field<uint8_t>(body, 8), 0, 0x20);
     Field<Unk_ProcessHandleRec*>(body, 0x30) = NULL;
     Field<uint32_t>(body, 0x38) = 0;
+    memset(&Field<uint8_t>(body, 8), 0, 0x20);
     memset(&Field<uint8_t>(body, 0x40), 0, 0x18);
     Field<int32_t>(body, 0x7c) = -1;
     Field<int32_t>(body, 0x80) = 0;

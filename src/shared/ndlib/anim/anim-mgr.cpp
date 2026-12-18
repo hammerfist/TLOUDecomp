@@ -88,7 +88,9 @@ ND_TU_STATIC_HELPERS(sub_09fe6a0, sub_09fe760)
 void sub_09fe880(int32_t kind, Unk_AnimData* pAnim)
 {
     sub_0a769c0(&g_1769a10, "", 0, "");
-    Process* pProcess = Unk_ProcessFromHandle((Unk_ProcessHandleRec*)pAnim->m_hOwnerRec, pAnim->m_hOwnerId);
+    // Q14: +0xa0/+0xa8 read as one Unk_ProcessHandle (id loaded after the record test, NULL
+    // materialised at each exit [V 0x9fe8a5-0x9fe8d3]); the header still splits the pair.
+    Process* pProcess = Unk_ProcessFromHandle(*(const Unk_ProcessHandle*)&pAnim->m_hOwnerRec);
     NdGameObject* pObj = sub_07dbfd0(pProcess);
     if (pObj && !(pObj->m_flags & 4)) {
         switch (kind) {

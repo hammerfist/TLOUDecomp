@@ -61,8 +61,8 @@ static const uint64_t kTopBit = 0x8000000000000000ull;
 static inline int CellIndex(const Unk_Vec4 &pos, int &iX, int &iZ)
 {
     float fx = _mm_cvtss_f32(pos.m);
-    float fz = _mm_cvtss_f32(_mm_castpd_ps(_mm_permute_pd(_mm_castps_pd(pos.m), 1)));
     iX = (int)fx;
+    float fz = _mm_cvtss_f32(_mm_castpd_ps(_mm_permute_pd(_mm_castps_pd(pos.m), 1)));
     iZ = (int)fz;
     RECON_ASSERT(iX >= 0 && iX < kXDim, "iX >= 0 && iX < kXDim", kBitmapHeader, "GetCellIndex", 0xd4);
     RECON_ASSERT(iZ >= 0 && iZ < kZDim, "iZ >= 0 && iZ < kZDim", kBitmapHeader, "GetCellIndex", 0xd5);

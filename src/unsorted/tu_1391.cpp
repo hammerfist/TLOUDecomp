@@ -87,20 +87,23 @@ void sub_0bef780(Unk_DoutJobData *d)
 {
     if (d == NULL)
         return;
-    Unk_AllocContext ctx;
+    // One context per delete, each in its own frame slot [V rbp-0x10, -0x18, -0x20].
+    Unk_AllocContext ctxTarget;
     sub_0c7cfe0("", 0, "");
-    ctx.field_00 = 8;
-    sub_0c7e290(&ctx);
+    ctxTarget.field_00 = 8;
+    sub_0c7e290(&ctxTarget);
     if (d->target != NULL)
         ((Unk_MsgDeleteFn)((void *const *)d->target->vtbl)[1])(d->target);
+    Unk_AllocContext ctxBuffer;
     sub_0c7cfe0("", 0, "");
-    ctx.field_00 = 8;
-    sub_0c7e290(&ctx);
+    ctxBuffer.field_00 = 8;
+    sub_0c7e290(&ctxBuffer);
     if (d->buffer != NULL)
         operator delete[](d->buffer);
+    Unk_AllocContext ctxRecord;
     sub_0c7cfe0("", 0, "");
-    ctx.field_00 = 8;
-    sub_0c7e290(&ctx);
+    ctxRecord.field_00 = 8;
+    sub_0c7e290(&ctxRecord);
     operator delete(d);
 }
 

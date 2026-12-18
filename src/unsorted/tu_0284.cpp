@@ -88,8 +88,8 @@ bool InfectedThrowSkill::Think(Unk_Npc* n)
     if (now()<g_1587af8) {
         if (g_1587af8==0x70000000) return false;
         I32 t=now();   // the image reads the global again after the clock call
-        if (g_1587af8-t<601) return false;
-        g_1587af8=0xc0000000;
+        if (g_1587af8-t>600) g_1587af8=0xc0000000;
+        else return false;
     }
     if (now()<at<I32>(n,0x4510)+at<I32>(n,0x450c)) return false;
     I32 stamp=at<I32>(n,0xc94);

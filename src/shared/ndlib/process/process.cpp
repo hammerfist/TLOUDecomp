@@ -1277,11 +1277,19 @@ void Process::vf_b8()
 // @func 0x00a7f570
 bool Process::vf_e8(U32 kind)
 {
-    if (kind == 7)
+    switch (kind) {
+    case 7:
         return true;
-    if (kind == 6)
-        return (m_flags & 0x1000000) ? (m_flags >> 1) & 1 : true;
-    return (m_flags & 0x40000) ? (m_flags >> 1) & 1 : true;
+    case 6:
+        if (!(m_flags & 0x1000000))
+            return true;
+        break;
+    default:
+        if (!(m_flags & 0x40000))
+            return true;
+        break;
+    }
+    return (m_flags >> 1) & 1;
 }
 
 // ---------------------------------------------------------------------------

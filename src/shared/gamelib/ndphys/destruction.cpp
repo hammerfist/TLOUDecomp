@@ -54,8 +54,10 @@ void sub_0910410(const Unk_HkBreakableShape* shape, int32_t* count, int32_t* ext
 // @func 0x009104d0
 void sub_09104d0(const Unk_HkBreakableShape* shape, int32_t* count)
 {
-    if (!shape->m_numChildren)
+    if (!shape->m_numChildren) {
         ++*count;
+        return;
+    }
     for (int32_t i = 0; i < shape->m_numChildren; ++i)
         sub_09104d0(shape->m_children[i].m_pShape, count);
 }

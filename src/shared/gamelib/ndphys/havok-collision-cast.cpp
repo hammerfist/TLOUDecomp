@@ -281,8 +281,8 @@ void sub_0937240(Unk_CastJob* job, uint32_t i, const Unk_Vec4* start, const Unk_
 // @func 0x00937270
 void sub_0937270(Unk_CastJob* job, int32_t i, const Unk_Vec4* start, const Unk_Vec4* dir, float length)
 {
-    auto& sphere = Sphere(job, i);
     const __m128 end = _mm_add_ps(start->m, _mm_mul_ps(_mm_set1_ps(length), dir->m));
+    auto& sphere = Sphere(job, i);
     sphere.from = _mm_blend_ps(start->m, sphere.from, 8);
     sphere.to = end;
 }

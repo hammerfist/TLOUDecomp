@@ -13,7 +13,7 @@ void sub_0c0e1f0(void*) { sceCommonDialogInitialize(); }
 // @func 0x00c0e200
 void sub_0c0e200(void*) {
     if (sceInvitationDialogTerminate()<0) report();
-    if (sceNpCommerceDialogTerminate()>=0) report();
+    if (sceNpCommerceDialogTerminate()<0) report();
 }
 
 // @func 0x00c0e250

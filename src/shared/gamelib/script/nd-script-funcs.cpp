@@ -179,6 +179,22 @@ static inline __m128 Unk_QuatAxisZ(__m128 q)
     return _mm_add_ps(v, _mm_setr_ps(0.0f, 0.0f, 1.0f, 0.0f));
 }
 
+// v rotated by conj(q) as the transform-*-world-to-local natives inline it: the
+// same sequence as UnkQ_InvRotate with v.yzx taken before q.yzx.
+// Q14: evaluation order only (UnkQ_InvRotate keeps other callers).
+static inline __m128 Unk_InvRotateVQ(__m128 q, __m128 v)
+{
+    __m128 vp = _mm_permute_ps(v, 9);
+    __m128 qp = _mm_permute_ps(q, 9);
+    __m128 t = _mm_sub_ps(_mm_mul_ps(v, qp), _mm_mul_ps(q, vp));
+    __m128 u = _mm_permute_ps(t, 9);
+    __m128 c = _mm_mul_ps(q, t);
+    __m128 wu = _mm_mul_ps(UnkV_Splat3(q), u);
+    __m128 f = _mm_sub_ps(_mm_permute_ps(c, 9), _mm_mul_ps(q, _mm_permute_ps(u, 9)));
+    __m128 g = _mm_add_ps(wu, _mm_permute_ps(f, 9));
+    return _mm_add_ps(v, _mm_add_ps(g, g));
+}
+
 // Virtual call through slot `off` of a polymorphic object whose class this file
 // does not declare (or declares only up to an earlier slot).  INFERRED helper.
 template <typename R, typename... A>
@@ -5239,7 +5255,7 @@ static Unk_ScriptValue sub_0821cc0(int argc, Unk_ScriptValue* argv, const void* 
     const Unk_Vec4* pVec = (const Unk_Vec4*)it.sub_0811b90(g_1520710, g_1520714);
     BoundFrame* pFrame = (BoundFrame*)it.sub_0811b90(g_1520710, g_1520714);
     Locator loc = pFrame->GetLocatorWs();
-    __m128 v = UnkQ_InvRotate(loc.m_rot.m, pVec->m);
+    __m128 v = Unk_InvRotateVQ(loc.m_rot.m, pVec->m);
     Unk_AllocContext ctx;
     ctx.field_00 = 0xb;
     Unk_Vec4* p = (Unk_Vec4*)sub_0c81270(0x10, &ctx, 0x10);
@@ -5273,7 +5289,8 @@ static Unk_ScriptValue sub_0821f00(int argc, Unk_ScriptValue* argv, const void* 
     const Unk_Vec4* pPt = (const Unk_Vec4*)it.sub_0811b90(g_1520710, g_1520714);
     BoundFrame* pFrame = (BoundFrame*)it.sub_0811b90(g_1520710, g_1520714);
     Locator loc = pFrame->GetLocatorWs();
-    __m128 v = UnkQ_InvRotate(loc.m_rot.m, _mm_sub_ps(pPt->m, loc.m_pos.m));
+    __m128 d = _mm_sub_ps(pPt->m, loc.m_pos.m);
+    __m128 v = Unk_InvRotateVQ(loc.m_rot.m, d);
     Unk_AllocContext ctx;
     ctx.field_00 = 0xb;
     Unk_Vec4* p = (Unk_Vec4*)sub_0c81270(0x10, &ctx, 0x10);
@@ -6370,8 +6387,10 @@ static Unk_ScriptValue sub_0825620(int argc, Unk_ScriptValue* argv, const void* 
     float seconds = it.NextFloat(0.0f, g_1520714);
     Unk_Vec4 vel;
     vel.m = _mm_setr_ps(vx, 0.0f, vz, 0.0f);
-    int ticks = (int)(seconds * 300.0f);
-    sub_0bc7620(&vel, &ticks);
+    // INFERRED: the tick count sits in its own 8-aligned slot (a small object)
+    struct { I32 value; U32 unk; } ticks; // UNRESOLVED: second word never touched
+    ticks.value = (int)(seconds * 300.0f);
+    sub_0bc7620(&vel, &ticks.value);
     return Unk_SV(0);
 }
 

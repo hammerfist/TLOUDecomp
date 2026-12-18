@@ -387,14 +387,12 @@ ProcessSnapshot* NdGameObject::vf_170()
 U32 NdGameObjectSnapshot::vf_00(Process* pOwner)
 {
     if (NdGameObject* pObj = AsGameObject(pOwner)) {
-        field_104 = pObj->vf_260();
+        // Slots +0x270, +0x260 and +0x4b8 [V: call [rax+0x270] / [rax+0x260] / [rax+0x4b8]].
+        field_104 = pObj->vf_270();
         field_108 = pObj->field_260;
         field_118 = pObj->field_158;
-        field_e0 = pObj->vf_250();
-        // UNRESOLVED: slot +0x4a8 is declared void in game-object.h but its value is stored
-        // here [V: rax at 0x7dca96]; called through the vtable with the observed type.
-        typedef U64 (*Fn4a8)(NdGameObject*);
-        field_120 = ((Fn4a8)(*(void***)pObj)[0x4a8 / 8])(pObj);
+        field_e0 = pObj->vf_260();
+        field_120 = pObj->vf_4b8();
     }
     return ProcessSnapshot::vf_00(pOwner);
 }
@@ -5341,7 +5339,7 @@ void NdGameObject::vf_230()
         return;
 
     field_144 &= ~0x800000;
-    I32 joints = *(U16*)(*(U8**)((U8*)field_158 + 0x28) + 12);
+    U32 joints = *(U16*)(*(U8**)((U8*)field_158 + 0x28) + 12);
     I32 hidden[16];
     I32 count = (I32)vf_330((U64)hidden);
     if (count > 0) {
@@ -5349,7 +5347,7 @@ void NdGameObject::vf_230()
         field_144 |= 0x800000;
         for (I32 i = 0; i < count; ++i) {
             I32 index = hidden[i];
-            RECON_ASSERT(index >= 0 && index < joints, "hiddenIndex >= 0 && hiddenIndex < numJoints",
+            RECON_ASSERT(index >= 0 && (U32)index < joints, "hiddenIndex >= 0 && hiddenIndex < numJoints",
                          file, "DisableAnimation", 0x568);
             memset(matrices + index * 0x30, 0, 0x30);
         }

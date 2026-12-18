@@ -95,7 +95,7 @@ void AllocateHandles(RigidBody* pBody, uint32_t count)
             "pBody->m_bucket != RigidBody::kBucketInvalid", RB_FILE, "AllocateHandles", 0xd2);
         RECON_ASSERT(!Probes()[pBody->m_handleIndex].m_pHkBody,
             "g_rigidBodyProbeInfo[pBody->m_handleIndex].m_pHkBody == NULL", RB_FILE, "AllocateHandles", 0xd3);
-        uint16_t index = pBody->m_handleIndex;
+        uint64_t index = pBody->m_handleIndex;
         g_16ccb00[Field<uint8_t>(pBody, 0x57)][index >> 6] |= HandleMask(index);
         if (!--count)
             break;

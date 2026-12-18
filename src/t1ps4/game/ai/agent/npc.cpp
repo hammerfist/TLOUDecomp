@@ -493,7 +493,8 @@ Unk_Vec4 sub_009f600(Character* n)
 // @func 0x0009f640
 bool sub_009f640(Character* n)
 {
-    Unk_Vec4 pos(npcAt<BoundFrame>(n,0xd0).GetLocatorWs().m_pos.m + _mm_setr_ps(0,1,0,0));
+    Locator loc = npcAt<BoundFrame>(n,0xd0).GetLocatorWs();
+    Unk_Vec4 pos(loc.m_pos.m + _mm_setr_ps(0,1,0,0));
     return !sub_0748160(0,&pos,.5f);
 }
 
@@ -2687,12 +2688,20 @@ static __m128 cross105(__m128 a,__m128 b)
     return _mm_permute_ps(a*_mm_permute_ps(b,9)-b*_mm_permute_ps(a,9),9);
 }
 
+// File-local: the demeanor index sits in an 8-byte slot [V rbp-0x18 at 0x993f7].
+// The placement of a class object: INFERRED a 4-byte wrapper; UNRESOLVED: the original type.
+struct Unk_DemeanorIndexSlot
+{
+    U32 m_value;
+};
+
 // @func 0x000993e0
 I32 sub_00993e0(Character* n)
 {
     I32 fallback=npcCall<I32>(n,0xbf8);
-    U32 index=0;
-    return sub_008e840(&index,npcAt<U32>(spawn105(n),4)) ? (I32)index : fallback;
+    Unk_DemeanorIndexSlot index;
+    index.m_value=0;
+    return sub_008e840(&index.m_value,npcAt<U32>(spawn105(n),4)) ? (I32)index.m_value : fallback;
 }
 
 // @func 0x0009a020

@@ -1781,7 +1781,7 @@ void sub_0777220(Unk_SsManager* pMgr, I32 index);   // ss-manager.cpp: ++field_4
 // INFERRED: set flag 0x4 and count it in the manager ('$script::joypad-command-active?').
 void sub_0768600(SsInstance* self, bool value, I32 index)
 {
-    *(U8*)&self->m_flags = (U8)((*(U8*)&self->m_flags & 0xfb) | (value << 2));
+    *(U8*)&self->m_flags = (U8)((value << 2) | (*(U8*)&self->m_flags & 0xfb));
     sub_0777220(&g_1642b90, index);
 }
 

@@ -71,7 +71,9 @@ ND_TU_STATIC_HELPERS(sub_0c49380, sub_0c49440)
 static inline __m128 UnkP_PlaneDist(const float* p, __m128 s)
 {
     __m128 plane = _mm_loadu_ps(p);
-    return _mm_add_ps(UnkV_Splat3(plane), UnkV_Dot3(plane, s));
+    // Q14: the dot product before the w splat, with the swapped-pair sum order [V 0xc49591].
+    __m128 dot = UnkV_Dot3P(plane, s);
+    return _mm_add_ps(UnkV_Splat3(plane), dot);
 }
 
 // @func 0x00c49560
@@ -96,8 +98,12 @@ bool sub_0c49560(const float (*pPlanes)[4], const float* pSphere)
 // True when the sphere is not entirely in front of plane 4 (d - r has a sign bit set).
 bool sub_0c49680(const float (*pPlanes)[4], const float* pSphere)
 {
+    // Q14: the plane is loaded before the sphere and the dot product is taken before the w
+    // splat, with the swapped-pair sum order [V 0xc496a9].
+    __m128 plane = _mm_loadu_ps(pPlanes[4]);
     __m128 s = _mm_loadu_ps(pSphere);
-    __m128 d = UnkP_PlaneDist(pPlanes[4], s);
+    __m128 dot = UnkV_Dot3P(plane, s);
+    __m128 d = _mm_add_ps(UnkV_Splat3(plane), dot);
     return _mm_movemask_ps(_mm_sub_ps(d, UnkV_Splat3(s))) != 0;
 }
 

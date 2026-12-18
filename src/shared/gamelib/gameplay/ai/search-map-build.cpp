@@ -363,9 +363,9 @@ bool sub_085e650(const Unk_NavMesh* pNavMesh, const Info* arrNavMeshInfos, int32
 int32_t sub_085e6c0(const Unk_NavMesh* pNavMesh, const Info* arrNavMeshInfos, int32_t numInfos)
 {
     const Unk_NavMeshHandle h = MakeHandle(pNavMesh);
-    for (int64_t i = 0; i < numInfos; ++i) {
+    for (int32_t i = 0; i < numInfos; ++i) {
         if (SameHandle(arrNavMeshInfos[i].m_basicInfo.m_hMesh, h))
-            return (int32_t)i;
+            return i;
     }
     return -1;
 }

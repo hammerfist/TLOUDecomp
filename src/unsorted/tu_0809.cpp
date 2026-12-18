@@ -343,7 +343,8 @@ void NdLocatableObject::vf_1c0(U64 a1, U64 a2, U64 a3)
 // INFERRED: bind to the body of another binding (a1 = const Unk_Binding*).
 void NdLocatableObject::vf_1b0(U64 a1)
 {
-    vf_1a8((U64)((const Unk_Binding*)a1)->m_handle.ToBody());
+    const U64 body = (U64)((const Unk_Binding*)a1)->m_handle.ToBody();
+    vf_1a8(body);
 }
 
 // @func 0x007cdf80

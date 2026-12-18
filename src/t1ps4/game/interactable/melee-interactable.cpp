@@ -265,16 +265,17 @@ U32 Unk_MeleeInteractControl2::vf_108(Process* pObj)
 // @func 0x002d3820
 U32 Unk_MeleeInteractControl2::vf_98(const void* a, Process* pWho)
 {
-    if (m_state == 2)
-        return 0x35a09934;
-    if (m_state == 1) {
-        I32 index = Unk_LocalNetIndex();
-        I32 limit = g_15ff120.m_limit[index];
-        if (limit > 0 && g_15ff120.m_count[index] < limit)
-            return 0x88b90611;
-        return 0xe4ff28e6;
+    if (m_state != 2) {
+        if (m_state == 1) {
+            I32 index = Unk_LocalNetIndex();
+            I32 limit = g_15ff120.m_limit[index];
+            if (limit > 0 && g_15ff120.m_count[index] < limit)
+                return 0x88b90611;
+            return 0xe4ff28e6;
+        }
+        return 0xa5e3a55a;
     }
-    return 0xa5e3a55a;
+    return 0x35a09934;
 }
 
 // @func 0x002d3890
@@ -310,16 +311,17 @@ __m128 Unk_MeleeInteractControl2::vf_58(const void* a, const void* b)
 // @func 0x002d39d0
 StringId32 Unk_MeleeInteractControl2::vf_110()
 {
-    if (m_state == 2)
-        return 0x2d0583ca;
-    if (m_state == 1) {
-        I32 index = Unk_LocalNetIndex();
-        I32 limit = g_15ff120.m_limit[index];
-        if (limit > 0 && g_15ff120.m_count[index] < limit)
-            return 0x414d3c4d;
-        return 0x93c7770b;
+    if (m_state != 2) {
+        if (m_state == 1) {
+            I32 index = Unk_LocalNetIndex();
+            I32 limit = g_15ff120.m_limit[index];
+            if (limit > 0 && g_15ff120.m_count[index] < limit)
+                return 0x414d3c4d;
+            return 0x93c7770b;
+        }
+        return 0xd1116350;
     }
-    return 0xd1116350;
+    return 0x2d0583ca;
 }
 
 // @func 0x002d3a40 sym=_ZN24Unk_MeleeInteractControlD1Ev

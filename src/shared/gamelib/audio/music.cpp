@@ -852,7 +852,9 @@ void NdMusicManager::vf_18(U32 mode)
 void NdMusicManager::vf_20()
 {
     Unk_1524a70_98* p = *(Unk_1524a70_98**)((U8*)&g_1524a70 + 0x98);
-    vf_30(p->vf_00());
+    // The argument is computed before this object's vtable slot is loaded.
+    auto arg = p->vf_00();
+    vf_30(arg);
 }
 
 // @func 0x0072b3f0

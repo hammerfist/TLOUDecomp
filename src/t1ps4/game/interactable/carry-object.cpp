@@ -1783,10 +1783,11 @@ static bool sub_02c8610(Process* pProcess, void* pData)
     const U32 userId = pProcess->field_a8;
     if (!sub_0411a30(&g_15deb40, userId, pTracker->vf_00(), 0))
         return true;
-    const U32 icon = *(const U32*)(pStand + 0x414);
     const U32 id = pProcess->field_a8;
+    const U32 icon = *(const U32*)(pStand + 0x414);
     void* pHud = Unk_Hud(pArgs->m_screen);
-    const Unk_Vec4 pos = ((NdLocatableObject*)pProcess)->m_boundFrame.GetLocatorWs().m_pos;
+    const Locator loc = ((NdLocatableObject*)pProcess)->m_boundFrame.GetLocatorWs();
+    const Unk_Vec4 pos = loc.m_pos;
     sub_06127b0(pHud, id, icon, &pos, 0, 0, -1.0f);
     return true;
 }
@@ -3126,8 +3127,8 @@ void CarryObject::ProbeForPlaceAcrossGap::OnEvent(Unk_Event* pEvent)
 void CarryObject::ProbeForPlaceAcrossGap::Enter()
 {
     Active::Enter();
-    field_114 = 0;
     CarryObject* p = Owner();
+    field_114 = 0;
     Unk_ClearProbe(&p->field_bd0, 0);
     p->m_f9 = 0;
 }

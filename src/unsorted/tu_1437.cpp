@@ -50,9 +50,12 @@ void sub_0c22dc0(Unk_Obj1aa0110* p, const float* pIn)
     const __m128 b = UnkV_RecipNR(_mm_set1_ps(pIn[1]));
     v = _mm_blend_ps(v, b, 2);
     UnkR_Store(p->m_10, v);
-    v = _mm_blend_ps(v, _mm_mul_ps(UnkV_Splat0(a), _mm_sub_ps(_mm_setzero_ps(), _mm_set1_ps(pIn[2]))), 4);
+    // Lanes 2 and 3 are set with the two-shufps lane insert (shufps 0xf6/0x84, 0xe7/0x24 [V]).
+    const __m128 c = _mm_mul_ps(UnkV_Splat0(a), _mm_sub_ps(_mm_setzero_ps(), _mm_set1_ps(pIn[2])));
+    v = _mm_shuffle_ps(v, _mm_shuffle_ps(c, v, 0xf6), 0x84);
     UnkR_Store(p->m_10, v);
-    v = _mm_blend_ps(v, _mm_mul_ps(_mm_sub_ps(_mm_setzero_ps(), _mm_set1_ps(pIn[3])), UnkV_Splat1(b)), 8);
+    const __m128 d = _mm_mul_ps(_mm_sub_ps(_mm_setzero_ps(), _mm_set1_ps(pIn[3])), UnkV_Splat1(b));
+    v = _mm_shuffle_ps(v, _mm_shuffle_ps(d, v, 0xe7), 0x24);
     UnkR_Store(p->m_10, v);
 }
 

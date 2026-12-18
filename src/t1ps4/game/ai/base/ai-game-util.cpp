@@ -1012,7 +1012,8 @@ void sub_01089a0(Character* p,float rate)
 // @func 0x001089e0
 void sub_01089e0(Character* p)
 {
-    auto pos=at<BoundFrame>(p,0xd0).GetLocatorWs().m_pos;
+    Locator loc=at<BoundFrame>(p,0xd0).GetLocatorWs();
+    auto pos=loc.m_pos;
     Unk_Vec4 angle(_mm_set1_ps(80));
     sub_01089a0(p,sub_037e1a0(&pos,(const float*)&angle)?1:1.2f);
 }

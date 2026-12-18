@@ -49,7 +49,9 @@ void sub_0394ce0(void* mgr)
     at<U8>(mgr,0x128) = 0;
     at<I32>(mgr,0x3b0) = 0;
     at<U8>(mgr,0x34c) = 0;
-    __builtin_memset((U8*)mgr+0x2b4,0,3);
+    at<U8>(mgr,0x2b4) = 0;
+    at<U8>(mgr,0x2b5) = 0;
+    at<U8>(mgr,0x2b6) = 0;
     at<I32>(mgr,0x3b4) = 0;
     __builtin_memset((U8*)mgr+4,0,0x3c);
 }

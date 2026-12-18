@@ -1283,7 +1283,7 @@ static Item*& first(Menu* m) { return at<Item*>(m,0x98); }
 Item* sub_0a2d410(Menu* menu,int index) {
     if (index<0) return nullptr;
     Item* it=first(menu);
-    while (it && index-->0) it=nextItem(it);
+    for (;index>0 && it;--index) it=nextItem(it);
     return it;
 }
 
@@ -1694,7 +1694,7 @@ void sub_0a30440(Node* n) {
 Menu* sub_0a304b0(U8* host,int index) {
     if (index<0) return nullptr;
     Menu* m=rootMenu(host);
-    while (m && index-->0) m=nextMenu(m);
+    for (;index>0 && m;--index) m=nextMenu(m);
     return m;
 }
 
@@ -2043,7 +2043,8 @@ void sub_0a2e9f0(Menu* m,Win* ctx,int x,int y) {
 bool sub_0a2e990(Menu* m,Win* ctx,int x,int y,bool force) {
     bool update=force||at<bool>(m,0x88);
     if (update) sub_0a2e840(m,ctx,x,y);
-    sub_0a2e9f0(m,ctx,boxX(m),boxY(m));
+    DMenuBox box=nodeBox(m);
+    sub_0a2e9f0(m,ctx,box.x,box.y);
     return update;
 }
 

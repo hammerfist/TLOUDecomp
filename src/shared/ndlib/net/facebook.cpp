@@ -655,9 +655,10 @@ bool Unk_Facebook::sub_098c130(uint64_t id)
 // @func 0x0098c170
 Unk_FacebookFriend *Unk_Facebook::sub_098c170(uint64_t id)
 {
-    for (int32_t i = 0; i < m_numFriends; ++i) {
-        if (m_friends[i].m_id == id)
-            return &m_friends[i];
+    Unk_FacebookFriend *pFriend = m_friends;
+    for (int32_t i = 0; i < m_numFriends; ++i, ++pFriend) {
+        if (pFriend->m_id == id)
+            return pFriend;
     }
     return NULL;
 }
@@ -681,8 +682,9 @@ Unk_FacebookFriend *Unk_Facebook::sub_098c1b0(uint32_t sid)
 int32_t Unk_Facebook::sub_098c240()
 {
     int32_t i = 0;
-    for (; i < m_numFriends; ++i) {
-        if (m_friends[i].m_pNpId == NULL)
+    Unk_FacebookFriend *pFriend = m_friends;
+    for (; i < m_numFriends; ++i, ++pFriend) {
+        if (pFriend->m_pNpId == NULL)
             break;
     }
     return i;
@@ -694,8 +696,9 @@ int32_t Unk_Facebook::sub_098c280()
 {
     int32_t i = 0;
     if (sub_03b9ee0()) {
-        for (; i < m_numFriends; ++i) {
-            if (m_friends[i].m_pNpId == NULL || m_friends[i].field_20)
+        Unk_FacebookFriend *pFriend = m_friends;
+        for (; i < m_numFriends; ++i, ++pFriend) {
+            if (pFriend->m_pNpId == NULL || pFriend->field_20)
                 break;
         }
     }

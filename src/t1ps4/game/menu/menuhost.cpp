@@ -2063,7 +2063,8 @@ void sub_0317e40()
 // @func 0x00317e50
 void sub_0317e50(void* host, bool first)
 {
-    at<uint32_t>(host, 0xd70) = at<uint32_t>(host, first ? 0xd68 : 0xd6c);
+    uint32_t* pSrc = first ? &at<uint32_t>(host, 0xd68) : &at<uint32_t>(host, 0xd6c);
+    at<uint32_t>(host, 0xd70) = *pSrc;
 }
 
 // @func 0x00317e70

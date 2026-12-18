@@ -20,7 +20,7 @@
 // @func 0x0032c590
 uint32_t sub_032c590(uint32_t low, uint32_t high)
 {
-    return (high > 9 ? 9 : high) * 1000 + (low > 999 ? 999 : low);
+    return (low > 999 ? 999 : low) + (high > 9 ? 9 : high) * 1000;
 }
 
 // @func 0x0032c5c0

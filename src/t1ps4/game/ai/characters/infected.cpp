@@ -734,7 +734,8 @@ void Infected::UpdateStunned()
 void Infected::UpdateSmokeBomb()
 {
     SmokeBombList* pList = sub_07c4000();
-    Unk_Vec4 pos = m_boundFrame.GetLocatorWs().m_pos;
+    Locator loc = m_boundFrame.GetLocatorWs();
+    Unk_Vec4 pos = loc.m_pos;
     if (!pList->sub_07c4260(pos))
         return;
     if (field_b0->m_frame - field_44f4[3] < (I32)g_15790a0.m_value)
@@ -1060,7 +1061,8 @@ void sub_0135c20(Unk_Npc* n,const char* mode)
 
 
 // @func 0x00135c80
-bool sub_0135c80(Unk_Npc* n){return slot<void*>(n,0x7f8)||g_15790c8;}
+// Q14: the slot result is taken first and tested after the flag (the original tests the flag first).
+bool sub_0135c80(Unk_Npc* n){void* p=slot<void*>(n,0x7f8);return g_15790c8||p;}
 
 
 // @func 0x00135cb0
@@ -1392,7 +1394,8 @@ void sub_0136010(Character* n,Process* other)
 {
     if(!other||!g_1645f10.sub_07ce550(at<U8>(n,0x178),at<U8>(other,0x178)))return;
     if(sub_0649970()!=3&&sub_0095be0(other)&&(at<U8>(other,0x494)&2))return;
-    V position=at<BoundFrame>(other,0xd0).GetLocatorWs().m_pos;
+    Locator loc=at<BoundFrame>(other,0xd0).GetLocatorWs();
+    V position=loc.m_pos;
     sub_01d0bb0(0x760e442c,&position,other,I32(slot<U8>(other,0x6a8)),1);
     at<I32>(n,0x4500)=tick(n);
 }
@@ -1434,6 +1437,13 @@ bool sub_01362d0(Unk_Npc* n,void* source)
 }
 
 
+// Age of the entity's +0x28 stamp.  The stamp copy sits above the caller's locals in 0x136d60
+// (an inlined helper's slot) [V rbp-0x30].
+static inline Unk_AiFrame Unk_EntityStampAge(Unk_AiEntity* entity)
+{
+    return sub_020c9f0(entity,at<Unk_AiFrame>(entity,0x28));
+}
+
 // @func 0x00136d60
 Unk_AiEntity* sub_0136d60(Unk_Npc* n)
 {
@@ -1441,21 +1451,26 @@ Unk_AiEntity* sub_0136d60(Unk_Npc* n)
     group.sub_01ffa00();
     Unk_AiEntity* best=nullptr;
     I32 minAge=3000000;
-    auto scan=[&](){
-        for(I32 i=0;i<group.sub_01ffbd0();i++){
-            if(auto entity=group.GetThreat(i)){
-                auto age=sub_020c9f0(entity,at<Unk_AiFrame>(entity,0x28)).m_value;
-                if(age<minAge){
-                    best=entity;
-                    minAge=age;
-                }
+    sub_021e600(at<void*>(n,0xf40),&group);
+    for(U32 i=0;i<group.sub_01ffbd0();i++){
+        if(auto entity=group.GetThreat(i)){
+            Unk_AiFrame age=Unk_EntityStampAge(entity);
+            if(age.m_value<minAge){
+                best=entity;
+                minAge=age.m_value;
             }
         }
-    };
-    sub_021e600(at<void*>(n,0xf40),&group);
-    scan();
+    }
     sub_021eef0(at<void*>(n,0xf40),&group);
-    scan();
+    for(U32 i=0;i<group.sub_01ffbd0();i++){
+        if(auto entity=group.GetThreat(i)){
+            Unk_AiFrame age=Unk_EntityStampAge(entity);
+            if(age.m_value<minAge){
+                best=entity;
+                minAge=age.m_value;
+            }
+        }
+    }
     return best;
 }
 

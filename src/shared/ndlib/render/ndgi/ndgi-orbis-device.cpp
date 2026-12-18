@@ -741,7 +741,8 @@ struct Unk_NdgiBufferObj
     uint64_t m_28;             // (+0x24 is padding: never copied [V 0xb36aab])
 
     Unk_NdgiBufferObj() : m_1c_bit31(0), m_20(0) {}
-    uint64_t GetBaseAddress() const { return (uint64_t)m_00 | ((uint64_t)(m_04 & 0xfff) << 32); }
+    // Q14: high word first in the OR, masked after widening [V 0xb36cd3].
+    uint64_t GetBaseAddress() const { return (((uint64_t)m_04 & 0xfff) << 32) | (uint64_t)m_00; }
 };
 
 // 'Texture2d', 0x50 bytes.  +0x00 Gnm texture descriptor (sub_0e08a60 reads it).
@@ -5089,7 +5090,8 @@ void sub_0b43810(void* const* ph, uint64_t addr)
 uint64_t sub_0b43830(void* const* ppGpu)
 {
     const uint32_t* p = (const uint32_t*)*ppGpu;
-    return (uint64_t)p[0] | ((uint64_t)(p[1] & 0xfff) << 32);
+    // Q14: high word first in the OR, masked after widening, as the image does [V 0xb43838].
+    return (((uint64_t)p[1] & 0xfff) << 32) | (uint64_t)p[0];
 }
 
 // @func 0x00b43850
@@ -5133,7 +5135,8 @@ Unk_VSharp sub_0b43900(const uint64_t* pBuffer, uint32_t offset, uint32_t stride
                        uint32_t numElements)
 {
     const uint32_t* p = (const uint32_t*)*pBuffer;
-    uint64_t addr = (uint64_t)offset + ((uint64_t)p[0] | ((uint64_t)(p[1] & 0xfff) << 32));
+    // Q14: operand order as sub_0b43830, base before offset [V 0xb4392c].
+    uint64_t addr = ((((uint64_t)p[1] & 0xfff) << 32) | (uint64_t)p[0]) + (uint64_t)offset;
     Unk_VSharp v;
     sub_0dde540(&v, addr, GetFormat(format), stride, numElements);
     return v;
@@ -5209,7 +5212,8 @@ Unk_VSharp sub_0b43b60(const uint64_t* pView, uint32_t offset, uint32_t stride, 
                        uint32_t numElements)
 {
     const uint32_t* p = *(const uint32_t* const*)((const uint8_t*)*pView + 8);
-    uint64_t addr = (uint64_t)offset + ((uint64_t)p[0] | ((uint64_t)(p[1] & 0xfff) << 32));
+    // Q14: operand order as sub_0b43830, base before offset [V 0xb4392c].
+    uint64_t addr = ((((uint64_t)p[1] & 0xfff) << 32) | (uint64_t)p[0]) + (uint64_t)offset;
     Unk_VSharp v;
     sub_0dde540(&v, addr, GetFormat(format), stride, numElements);
     sub_0dde5d0(&v, 0x10);
@@ -5317,7 +5321,8 @@ void* sub_0b43d40(const uint64_t* pView)
     } else {
         pDesc = *(const uint32_t* const*)(pObj + 8);
     }
-    return (void*)((uint64_t)pDesc[0] | ((uint64_t)(pDesc[1] & 0xfff) << 32));
+    // Q14: as sub_0b43830 [V 0xb43d75].
+    return (void*)((((uint64_t)pDesc[1] & 0xfff) << 32) | (uint64_t)pDesc[0]);
 }
 
 // @func 0x00b43d90
@@ -5364,7 +5369,8 @@ Unk_TSharp32 sub_0b43e40(const uint64_t* pView)
 // True when the 44-bit base address of a buffer descriptor is non-zero.
 bool sub_0b43eb0(const uint32_t* pDesc)
 {
-    return ((uint64_t)pDesc[0] | ((uint64_t)(pDesc[1] & 0xfff) << 32)) != 0;
+    // Q14: as sub_0b43830 [V 0xb43eb5].
+    return ((((uint64_t)pDesc[1] & 0xfff) << 32) | (uint64_t)pDesc[0]) != 0;
 }
 
 // @func 0x00b43ed0

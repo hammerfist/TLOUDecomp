@@ -990,7 +990,9 @@ bool sub_08436f0(Unk_NdMessageManager* self, Unk_NdMessage* pMsg)
 void* sub_0843ae0(Unk_NdMessageManager* self, const Unk_NdMessageDef* def)
 {
     (void)self;
-    return (char*)g_1524a70.field_18 + 0x830 + (uint64_t)((def->m_flags & 3) == 0) * 0x620;
+    // Indexed as an array of 0x620-byte records (movzx + imul, not a select).  INFERRED type.
+    const bool second = (def->m_flags & 3) == 0;
+    return ((U8(*)[0x620])((char*)g_1524a70.field_18 + 0x830))[second];
 }
 
 // @func 0x00843b10

@@ -1439,7 +1439,7 @@ void sub_058d7a0(Byte* p, Unk_JumpController* ctrl, const Unk_Vec4& pos, Unk_Vec
 {
     AT(Unk_Vec4, p, 0x180) = pos;
     uint32_t count = AT(uint32_t, *edges, 0);
-    sub_058aa30(p + 0x30, p + 0x20, count < 10 ? count : 10);
+    sub_058aa30(p + 0x30, p + 0x20, count > 10 ? 10 : count);   // Q14: clamp written as in the image (cmovbe)
     float scale = ctrl->m_pOwner->vf_1a0();
     sub_058dbf0(p, ctrl, (Unk_ClimbEdges*)*edges, dir, scale);
 }

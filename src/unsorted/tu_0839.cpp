@@ -139,12 +139,14 @@ struct Unk_SavePayload { Byte* data; uint32_t size; };
 
 // @func 0x0080f550
 bool sub_080f550(Unk_SavePayload* p) {
-    if (p->size+0x24<0x3a000) {
-        int len=NetCryptAndSign(p->data+8,size_t(p->size)-8);
+    if (p->size+0x24>=0x3a000) at<int>(p->data,0)=0xea83;
+    else {
+        size_t n=size_t(p->size)-8;
+        int len=NetCryptAndSign(p->data+8,n);
         if (len<0) return false;
         at<int>(p->data+p->size,0x20)=len;
         at<int>(p->data,0)=0xea82;
-    } else at<int>(p->data,0)=0xea83;
+    }
     return true;
 }
 
@@ -152,8 +154,9 @@ bool sub_080f550(Unk_SavePayload* p) {
 bool sub_080f5b0(Unk_SavePayload* p) {
     int tag=at<int>(p->data,0);
     if (tag!=0xea82 && tag!=0x157d) return true;
-    unsigned len=at<unsigned>(p->data+p->size,0x20);
-    if (len>=0x3a000 || NetDecryptAndVerify(p->data+8,len)<0) return false;
+    // Signed length: a sign test, then an unsigned 32-bit bound [V 0x80f5da, 0x80f5df].
+    int len=at<int>(p->data+p->size,0x20);
+    if (len<0 || unsigned(len)>=0x3a000 || NetDecryptAndVerify(p->data+8,len)<0) return false;
     at<int>(p->data,0)=0xea83;
     return true;
 }

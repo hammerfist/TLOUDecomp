@@ -46,9 +46,10 @@ void sub_0beb0e0(Tree* tree,uint32_t) {
 void sub_0beb3b0(void* obj,uint32_t channel) {
     sub_0c84610(channel);
     Tree* tree=(Tree*)obj;
-    if (tree->supported() && tree->child(0)) {
+    if (!tree->supported()) return;
+    if (Node* root=tree->child(0)) {
         sub_0c84640("<kdtree>\n");
-        sub_0beb420(tree,tree->nodes,tree->bounds,0);
+        sub_0beb420(tree,root,tree->bounds,0);
         sub_0c84640("</kdtree>\n");
     }
 }

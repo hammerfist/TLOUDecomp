@@ -501,8 +501,9 @@ void DameMask::InitMemory(U16 cols, U16 rows)
 // One cell = v * 255, in the grid selected by g_172e520 +0xa0.
 void DameMask::sub_0a394f0(U32 x, U32 y, float v)
 {
-    const U32 i = m_cols * y + x;
+    // Q14: value before index; the order of these two independent locals sets the register choice.
     const U8 value = (I32)(v * 255.0f);
+    const U32 i = m_cols * y + x;
     if (*(const U32*)(g_172e520 + 0xa0))
         field_30[i] = value;
     else

@@ -108,15 +108,16 @@ Unk_T1358TextPrinter::~Unk_T1358TextPrinter()
 void Unk_T1358TextPrinter::Begin(const float* pRect, uint32_t size)
 {
     m_active = true;
+    const uint32_t cap = size - 1;
     memcpy(m_10, pRect, sizeof(m_10));
     memset(m_color, 0, sizeof(m_color));
-    if (m_pBuf == NULL || size - 1 > m_cap) {
+    if (m_pBuf == NULL || cap > m_cap) {
         Unk_AllocContext ctx = { 8 };
         PushAllocator(&ctx, "", 0, "");
         if (m_pBuf != NULL)
             delete[] m_pBuf;
         m_pBuf = new char[size];
-        m_cap = size - 1;
+        m_cap = cap;
         PopAllocator();
     }
     if (m_pBuf != NULL)

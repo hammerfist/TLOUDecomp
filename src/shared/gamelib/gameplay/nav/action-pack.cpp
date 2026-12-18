@@ -65,13 +65,11 @@ Unk_ApRegisterParams::Unk_ApRegisterParams()
 
 // @func 0x008776c0 sym=_ZN14Unk_ActionPackC2Ej
 Unk_ActionPack::Unk_ActionPack(uint32_t type)
-    : m_type(type), m_mgrId(0xffffffff), m_offset(_mm_setzero_ps()), m_frame(), m_hRegisteredPoly(NULL)
+    : m_type(type), m_mgrId(0xffffffff), m_offset(_mm_setzero_ps()), m_frame(), m_hReserver{NULL, 0},
+      m_hRegisteredPoly(NULL)
 {
-    // UNRESOLVED: the image stores the reserver handle (+0x80) before constructing the poly
-    // handle, and clears +0x98..+0xb3 as one block (two overlapping 16-byte stores, as for a
-    // value-initialised member group); written here as body statements.
-    m_hReserver.m_pRec = NULL;
-    m_hReserver.m_id = 0;
+    // UNRESOLVED: the image clears +0x98..+0xb3 as one block (two overlapping 16-byte stores,
+    // as for a value-initialised member group); written here as a body statement.
     __builtin_memset(&m_pNextRegistered, 0, offsetof(Unk_ActionPack, field_b0) + 4 - offsetof(Unk_ActionPack, m_pNextRegistered));
     m_disabled = 0;
     field_b4_1 = 0;
@@ -83,10 +81,9 @@ Unk_ActionPack::Unk_ActionPack(uint32_t type)
 // @func 0x00877740 sym=_ZN14Unk_ActionPackC2EjRK8Unk_Vec4RK10BoundFrameP5Levelj
 Unk_ActionPack::Unk_ActionPack(uint32_t type, const Unk_Vec4& offset, const BoundFrame& frame, Level* pLevel,
                                uint32_t spawnerId)
-    : m_type(type), m_mgrId(0xffffffff), m_offset(offset), m_frame(frame), m_hRegisteredPoly(NULL)
+    : m_type(type), m_mgrId(0xffffffff), m_offset(offset), m_frame(frame), m_hReserver{NULL, 0},
+      m_hRegisteredPoly(NULL)
 {
-    m_hReserver.m_pRec = NULL;   // UNRESOLVED order, as in the first constructor
-    m_hReserver.m_id = 0;
     __builtin_memset(&m_pNextRegistered, 0, offsetof(Unk_ActionPack, field_b0) + 4 - offsetof(Unk_ActionPack, m_pNextRegistered));
     m_pLevel = pLevel;
     field_b0 = spawnerId;
