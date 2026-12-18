@@ -51,7 +51,7 @@ static void refreshTrack(void* ac,Unk_AnimSimpleLayer* layer,Unk_AnimTrack& trac
             params.m_00=3;
             played=sub_09e1050(layer,resolved.d,&params);
         }
-        sub_09f5120(layer,3,played?1.f:0.f,.2f);
+        sub_09f5120(layer, played?1.f:0.f, .2f, 3);
     }
     track=resolved;
 }

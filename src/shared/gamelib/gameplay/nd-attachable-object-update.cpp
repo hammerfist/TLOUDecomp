@@ -442,7 +442,7 @@ void sub_07d7030(NdAttachableObject::Active* state)
                     sub_09e01f0(inst, source->sub_09e2e50(), false);
                 }
             } else {
-                sub_09f5120((AnimLayer*)layer, 1, 0, 0.3f);
+                sub_09f5120((AnimLayer*)layer, 0, 0.3f, 1);
             }
         } else if (!(o->field_54c & 0x10)) {
             auto* inst = sub_09b5ef0(layer);

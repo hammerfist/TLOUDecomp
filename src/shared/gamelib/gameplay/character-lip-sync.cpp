@@ -17,6 +17,10 @@
 #include "unk/ndlib-io.h"     // sub_09ada40, Unk_CmdHandler
 #include "unk/startup.h"      // g_1524a70
 
+// 0x9f5120 (tu_1111), as declared in unk/anim-layer.h.
+class AnimLayer;
+void sub_09f5120(AnimLayer* pLayer, float target, float time, uint8_t mode);
+
 #define LIP_SYNC_FILE "c:/perforce/discbot02/t1ps4final-1.11/shared/src/gamelib/gameplay/character-lip-sync.cpp"
 
 // ---------------------------------------------------------------------------
@@ -25,7 +29,6 @@
 void* sub_09f9d20(void* pAnimControl, StringId32 layer);
 void* sub_09f9460(void* pAnimControl, StringId32 layer, U32 a, U32 b);
 void* sub_09b5ef0(void* pLayer);
-void  sub_09f5120(float target, float time, void* pLayer, bool b);
 float GetProcessDeltaTime();
 void  sub_0becb40(void** p, void* v);                 // boxedvalue.cpp: store pointer
 Unk_BoxedValue* sub_0a71ca0(Unk_BoxedValue* ret, Unk_ProcessHandleRec* senderRec, U32 senderPid,
@@ -160,7 +163,7 @@ void Unk_LipSyncWeight::Update(float level, void* pAnimControl)
     else
         step = delta < rate ? delta : rate;
     m_weight += step;
-    sub_09f5120(m_weight, 0.0f, pLayer, true);
+    sub_09f5120((AnimLayer*)pLayer, m_weight, 0.0f, true);
     m_last = level;
 }
 

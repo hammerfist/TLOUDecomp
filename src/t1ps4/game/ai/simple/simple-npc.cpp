@@ -1179,7 +1179,7 @@ void sub_00f0730(Character* n,void* anim)
         auto ctrl=::operator new(0x2c8);
         sub_0a07670(ctrl,n);
         at<void*>(n,0x700)=ctrl;
-        sub_09f5120(sub_09fa580(anim,0x388a0699,ctrl),1,1,0);
+        sub_09f5120(sub_09fa580(anim,0x388a0699,ctrl), 1, 0, 1);
     }
 }
 
@@ -1223,7 +1223,7 @@ void sub_00f4cd0(Character* n,U32 id)
     }
     if(auto body=at<Composite939*>(n,0x210))sub_091c500(body,0);
     if(auto layer=sub_09f9d20(sub_07dcc00((NdGameObject*)n),0x2dcf3713))
-        sub_09f5120((AnimLayer*)layer,1,0,0.1f);
+        sub_09f5120((AnimLayer*)layer, 0, 0.1f, 1);
     Unk_BoxedValue actor={at<U32>(n,0xa8),0,3},arg={id,0,3},empty={};
     sub_0777390(&g_1642b90,0xb4fddda5,&actor,&arg,&empty,&empty);
 }

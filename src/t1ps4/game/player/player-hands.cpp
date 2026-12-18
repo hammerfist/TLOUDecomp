@@ -125,6 +125,6 @@ void Unk_PlayerHands::Enable()
     m_enabled = true;
     auto* layer = sub_09f9540(sub_07dcc00(m_pOwner),0x2eaa36bc,1,1);
     RECON_ASSERT(layer,"pLayer","c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/player/player-hands.cpp","Enable",0x45);
-    sub_09f5120(layer,1,1.f,.2f);
+    sub_09f5120(layer, 1.f, .2f, 1);
     if (hasPose(m_pOwner,id)) playPose(static_cast<Unk_AnimStateLayer*>(layer),id,0.f);
 }

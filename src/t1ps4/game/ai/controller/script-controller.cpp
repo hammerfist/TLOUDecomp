@@ -193,7 +193,7 @@ bool Unk_ScriptController::HookFadeToState(const Unk_SsAnimateRequest& req, Stri
     }
     Unk_AnimSimpleLayer* pLayer = sub_09f9d20(pAnimControl, 0x1c72996e);
     if (ok && pLayer)
-        sub_09f5120(pLayer, 1, 0.0f, req.m_fadeIn);
+        sub_09f5120(pLayer, 0.0f, req.m_fadeIn, 1);
     return ok;
 }
 

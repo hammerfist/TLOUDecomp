@@ -33,7 +33,7 @@ void AnimLayer::vf_30(void*,float dt)
 void AnimLayer::vf_38() {}
 
 // @func 0x009f5120
-void sub_09f5120(AnimLayer* p,uint8_t mode,float target,float time)
+void sub_09f5120(AnimLayer* p,float target,float time,uint8_t mode)
 {
     if (target>0 && p->m_3d) return;
     if (target==p->m_2c && time==p->m_34) return;

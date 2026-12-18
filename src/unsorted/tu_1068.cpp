@@ -65,7 +65,7 @@ void sub_09b6050(AnimLayer* layer,void* control,float dt)
     if (p->m_b5 && p->m_numActive) {
         auto* current=p->m_active[0];
         if (current && !sub_09e03a0(current) && sub_09e0140(current)==1) {
-            sub_09f5120(layer,p->m_b4,0,p->m_b0);
+            sub_09f5120(layer, 0, p->m_b0, p->m_b4);
             p->m_b5=0;
         }
     }

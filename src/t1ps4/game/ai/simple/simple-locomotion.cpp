@@ -692,7 +692,7 @@ static void layer114(void* anim,Unk_AnimTrack& track,bool secondary)
             if(secondary){params.m_14=1;params.m_00=3;}
             played=sub_09e1050(layer,next.d,&params);
         }
-        sub_09f5120((AnimLayer*)layer,secondary?3:1,played?1.f:0.f,duration);
+        sub_09f5120((AnimLayer*)layer, played?1.f:0.f, duration, secondary?3:1);
     }
     track=next;
 }

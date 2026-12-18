@@ -1164,7 +1164,7 @@ void Unk_14b53f8::vf_18(void* owner)
     const U32 layers[] = {0x41fc9ada, 0x2a34fd91};
     for (U32 layer : layers) {
         if (auto* p = sub_09fa100(sub_07dcc00(player), layer))
-            sub_09f5120((AnimLayer*)p, 1, 0.0f, 0.4f);
+            sub_09f5120((AnimLayer*)p, 0.0f, 0.4f, 1);
     }
     if (m_state == 2 && m_slot != kBandageSlotInvalid)
         Unk_HealOf(player)->CancelBandage(m_slot);

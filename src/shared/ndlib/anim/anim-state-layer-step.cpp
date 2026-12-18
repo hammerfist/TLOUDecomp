@@ -521,7 +521,7 @@ Instance* sub_09fcb20(Layer* p,Track* track,Instance* prev,const Transition* t,
     auto v=(const float*)t->pad_30;
     auto curve=t->pad_30[12];
     if(flags&16) {
-        sub_09f5120(p,curve,0,v[0]);
+        sub_09f5120(p, 0, v[0], curve);
         p->m_4e8=0;
         return nullptr;
     }

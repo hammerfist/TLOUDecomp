@@ -2317,7 +2317,7 @@ void sub_0505ac0(Character* player)
             field<void*>(created, 0x520) = g_1512c00;
             field<void*>(created, 0x528) = g_1512c10;
         }
-        sub_09f5120(created, 1, 1.0f, 0.2f);
+        sub_09f5120(created, 1.0f, 0.2f, 1);
         return;
     }
     field<bool>(layer, 0x4e8) = true;
@@ -2329,7 +2329,7 @@ void sub_0505ac0(Character* player)
     params.m_hasApRef = 0;
     params.m_c9_9 = 0;
     sub_09cd0d0(layer, 0x64815209, &params);
-    sub_09f5120(layer, 1, 1.0f, 0.2f);
+    sub_09f5120(layer, 1.0f, 0.2f, 1);
 }
 
 // @func 0x00505ca0

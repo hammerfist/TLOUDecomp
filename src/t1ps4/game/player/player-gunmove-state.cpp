@@ -260,7 +260,7 @@ void Unk_GunMoveCarry::Enter()
         Unk_AnimSimplePlayParams params;
         params.m_00 = 4;
         params.m_08 = .2f;
-        sub_09f5120(layer, 4, 1, .2f);
+        sub_09f5120(layer, 1, .2f, 4);
         sub_09e1050(layer, 0x746c9515, &params);
     }
     Unk_GunMove::Enter();

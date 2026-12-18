@@ -727,7 +727,7 @@ void sub_04c35b0(Unk_FallController* c, BoundFrame frame, bool clear)
         if (layer) {
             sub_09c6ed0(layer);
             at<uint8_t>(layer, 0x4e8) = 1;
-            sub_09f5120(layer, 1, 1, g_1520260 * 2);
+            sub_09f5120(layer, 1, g_1520260 * 2, 1);
             fadeLanding(layer, 0, g_1520260);
         } else {
             layer = sub_09f9540(control, 0xa79e226a, 1, 15);
@@ -735,7 +735,7 @@ void sub_04c35b0(Unk_FallController* c, BoundFrame frame, bool clear)
             at<void(*)()>(layer, 0x520) = sub_0a1bcc0;
             at<void(*)()>(layer, 0x528) = sub_0a1bd10;
             fadeLanding(layer, 1, 0);
-            sub_09f5120(layer, 1, 1, g_1520260 * 2);
+            sub_09f5120(layer, 1, g_1520260 * 2, 1);
         }
     }
     float y = yPos(c->m_pOwner);

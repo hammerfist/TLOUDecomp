@@ -311,7 +311,7 @@ void Unk_14c7450::Start(void* a, uint8_t b, void* c, uint32_t d, float f)
     }
     uint8_t mode = rec[0x18];
     vf_50();
-    sub_09f5120((AnimLayer*)layer, 1, 1, 0);
+    sub_09f5120((AnimLayer*)layer, 1, 0, 1);
     sub_09ce110(layer, 0xff);
 
     Unk_AnimFadeParams params;

@@ -370,7 +370,7 @@ void Unk_TurretController::vf_f8(Process* pTurret)
 void Unk_TurretController::vf_100()
 {
     Unk_AnimSimpleLayer* pLayer = sub_09f9d20(sub_07dcc00(Unk_NavCharProcess(GetCharacter())), 0xf39e5c5f);
-    sub_09f5120(pLayer, 1, 1.0f, 0.0f);
+    sub_09f5120(pLayer, 1.0f, 0.0f, 1);
     Unk_AnimSimplePlayParams params;
     sub_09e1050(pLayer, 0x2f4d5cc0, &params);
 }

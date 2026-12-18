@@ -22,7 +22,7 @@ inline bool running(Unk_MoveAction* action) { return action && (action->m_state|
 inline void fade(Character* p,U32 id,float time)
 {
     if (auto* layer = sub_09fa100(sub_07dcc00(p),id))
-        sub_09f5120((AnimLayer*)layer,1,0,time);
+        sub_09f5120((AnimLayer*)layer, 0, time, 1);
 }
 }
 
@@ -291,7 +291,7 @@ inline void stopLayer(Character* p,U32 id)
 {
     if (auto* layer = sub_09fa100(sub_07dcc00(p),id)) {
         at<U8>(layer,0x4e8) = 0;
-        sub_09f5120((AnimLayer*)layer,2,0,0.5f);
+        sub_09f5120((AnimLayer*)layer, 0, 0.5f, 2);
     }
 }
 inline float targetWeight(Character* p)
@@ -316,7 +316,7 @@ inline void weightLayer(Character* p,U32 id,float weight)
 {
     auto* layer = (AnimLayer*)sub_09fa100(sub_07dcc00(p),id);
     if (layer && sub_09c6e50(layer)>0)
-        sub_09f5120(layer,2,weight,0.2f);
+        sub_09f5120(layer, weight, 0.2f, 2);
 }
 }
 
@@ -375,7 +375,7 @@ void sub_0541750(void* update,Character* p,U32 key,U32 id,bool resume)
     if (!layer)
         layer = (Unk_AnimStateLayer*)sub_09f9540(sub_07dcc00(p),id,secondary?1:2,secondary?301:300);
     float phase = resume && sub_09fbd50(layer) ? sub_09fbd50(layer)->sub_09e2e50() : 0;
-    sub_09f5120((AnimLayer*)layer,1,targetWeight(p),0.2f);
+    sub_09f5120((AnimLayer*)layer, targetWeight(p), 0.2f, 1);
     void* info = sub_09f9630(sub_07dcc00(p));
     at<U32>(info,secondary?0x11c:0x120) = key;
     at<U32>(info,0x124) = 0;

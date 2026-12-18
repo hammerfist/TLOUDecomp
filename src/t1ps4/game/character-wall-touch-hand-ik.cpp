@@ -243,7 +243,7 @@ static inline void PlayWallAnim(void* pAc, Unk_AnimSimpleLayer* pLayer, StringId
         pLayer = (Unk_AnimSimpleLayer*)sub_09f9460(pAc, layerId, kind, 0xf);
     if (!sub_09e10a0(pLayer, (Unk_9f99e0_Entry*)track.m_10, &params))
         sub_0776d40(&g_1642b90, "Couldn't find wall anim %s\n", "");
-    sub_09f5120(pLayer, 1, 0.01f, 0.0f);
+    sub_09f5120(pLayer, 0.01f, 0.0f, 1);
 }
 
 // @func 0x0005ed50
@@ -467,7 +467,7 @@ void sub_00602b0(Unk_147b138* ik)
                 sub_0c84610(2);
                 sub_0c84640("layer fade = %f\n",blend);
             }
-            sub_09f5120((AnimLayer*)layers[j],1,blend,0);
+            sub_09f5120((AnimLayer*)layers[j], blend, 0, 1);
             if (auto* instance=sub_09b5ef0(layers[j])) sub_09e01f0(instance,phase,false);
         }
     }

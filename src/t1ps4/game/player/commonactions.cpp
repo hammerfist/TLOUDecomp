@@ -292,7 +292,7 @@ void Unk_14b91e0::vf_00(Character* pPlayer)
     Unk_AnimStateLayer* pLayer = sub_09fa100(sub_07dcc00(pPlayer), m_layerId);
     sub_09c6ed0(pLayer);
     UNK_AT(bool, pLayer, 0x4e8) = true;
-    sub_09f5120(pLayer, 1, m_94, m_10);
+    sub_09f5120(pLayer, m_94, m_10, 1);
     const float fade = sub_09c6e60(pLayer) ? 0.0f : m_10;
     m_10 = fade;
     m_14 = fade;

@@ -156,7 +156,7 @@ void Unk_1492cd0::vf_c8()
     U32 ids[]={0x18b92640,0x35d63c99};
     for (U32 id:ids) {
         auto layer=(AnimLayer*)sub_09f9d20(ac,id);
-        if (!sub_09c6e60(layer)) sub_09f5120(layer,1,0,.1f);
+        if (!sub_09c6e60(layer)) sub_09f5120(layer, 0, .1f, 1);
     }
     if (CtrlVf60()) {
         sub_09ce110(sub_09fad80(ac),2);

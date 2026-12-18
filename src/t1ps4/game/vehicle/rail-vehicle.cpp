@@ -412,9 +412,9 @@ U32 RailVehicle::vf_5d8(U64 a1)
     sub_09f8a20(control,0x7339d08c,1,0,2);
     sub_09f8a20(control,0xa778e922,1,1,2);
     auto layer=sub_09f9c90(control,0x7339d08c);
-    sub_09f5120(layer,1,1,0);
+    sub_09f5120(layer, 1, 0, 1);
     sub_09f9c90(control,0xa778e922);
-    sub_09f5120(layer,1,0,0);
+    sub_09f5120(layer, 0, 0, 1);
     return 0;
 }
 
@@ -795,7 +795,7 @@ void sub_065c3f0(RailVehicle* r)
                     amount=(mode==3 ? -turn : turn)*g_15203a8;
                 }
             }
-            sub_09f5120((AnimLayer*)layer,1,amount,0);
+            sub_09f5120((AnimLayer*)layer, amount, 0, 1);
             at<int>(r,0x7fc)=mode;
         }
     }

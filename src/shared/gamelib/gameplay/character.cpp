@@ -31,6 +31,10 @@ class AnimLayer;
 #include "unk/msg.h"          // ScopedTempAllocator
 #include "unk/startup.h"      // g_1524a70, sub_0c84610, sub_0c84a70
 
+// 0x9f5120 (tu_1111), as declared in unk/anim-layer.h.
+class AnimLayer;
+void sub_09f5120(AnimLayer* pLayer, float target, float time, uint8_t mode);
+
 void* operator new(size_t size);
 void* operator new[](size_t size);
 void  operator delete(void* p) noexcept;
@@ -126,7 +130,6 @@ I32    sub_09fbc70(void* pLayer);
 void*  sub_09fbd30(void* pLayer);
 float  sub_09e2e50(void* pInst) __asm__("_ZNK21Unk_AnimStateInstance11sub_09e2e50Ev");
 void   sub_09c6e90(AnimLayer* pLayer, U8 a, float t);
-void   sub_09f5120(AnimLayer* pLayer, U8 b, float target, float time);
 void   sub_0933eb0(StringId32 id);
 float  GetProcessDeltaTime();
 
@@ -940,7 +943,7 @@ void sub_07c0020(float t, Character* self)
     if (l == NULL)
         return;
     self->field_47c = t;
-    sub_09f5120((AnimLayer*)l, 1, 0.0f, t);
+    sub_09f5120((AnimLayer*)l, 0.0f, t, 1);
 }
 
 // @func 0x007c00b0
@@ -1075,7 +1078,7 @@ void Character::vf_7a0()
             field_47c = -1.0f;
         } else if (l == NULL) {
             void* nl = sub_09fa290(ac, 0x4f0cff90, 1, 0x1f6, body + 0x98);
-            sub_09f5120((AnimLayer*)nl, 1, 1.0f, field_478);
+            sub_09f5120((AnimLayer*)nl, 1.0f, field_478, 1);
         }
     } else if (void* l = sub_09fa230(ac, 0x4f0cff90)) {
         sub_09c6e90((AnimLayer*)l, 1, 0.0f);

@@ -205,7 +205,7 @@ bool Unk_1492db0::transition(Character* npc,void* settings,bool draw)
                     params.m_08=fade;
                     sub_09e1050(layer,layerAnim,&params);
                 }
-                sub_09f5120((AnimLayer*)layer,1,draw ? 1.f : 0.f,fade);
+                sub_09f5120((AnimLayer*)layer, draw ? 1.f : 0.f, fade, 1);
             }
         }
     }

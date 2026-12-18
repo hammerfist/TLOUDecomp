@@ -6018,7 +6018,7 @@ I32 sub_009ab30(Character* n,Unk_ProcessSpawnInfo* info)
                 auto clip=npcAt<void*>(entry,0x28);
                 duration=.5f*(npcAt<float>(clip,0x28)/npcAt<float>(clip,0x1c));
             }
-            sub_09f5120(sub_09fa650(sub_07dcc00((NdGameObject*)n),0x7efa5a21),1,1.f,duration);
+            sub_09f5120(sub_09fa650(sub_07dcc00((NdGameObject*)n),0x7efa5a21), 1.f, duration, 1);
         }
         npcAt<U8>(n,0xcd0)|=8;
     }
@@ -9202,7 +9202,7 @@ void sub_00bc1a0(Unk_Npc* npc)
         if (auto c=getController105(controllers,i)) npcCall<void>(c,0x30);
     sub_076ec60((Unk_SsAction*)((U8*)n+0x1298));
     if (auto layer=sub_09f9d20(sub_07dcc00((NdGameObject*)n),0x2dcf3713))
-        sub_09f5120(layer,1,0.f,.1f);
+        sub_09f5120(layer, 0.f, .1f, 1);
     sub_0871fc0(nav);
     if (npcAt<void*>(sub_09f88d0(sub_07dcc00((NdGameObject*)n)),8)) {
         auto value=((Unk_AnimData*)sub_07dea90(self))->GetStateB(0);

@@ -202,7 +202,7 @@ void sub_0065a10(ProcessLimb* limb)
 {
     auto* data=*(U8**)((U8*)limb+0x210);
     auto* layer=sub_09fa290(sub_07dcc00(limb),g_156ab24,1,502,data+0x98);
-    if (layer) sub_09f5120(layer,1,1,0);
+    if (layer) sub_09f5120(layer, 1, 0, 1);
 }
 
 // @func 0x00065f10
@@ -271,7 +271,7 @@ void sub_0065850(ProcessLimb* limb,const void* source)
     if (groups<count) memset(mask+groups*2,0,(count-groups)*16);
     limb->pointers[0]=(uintptr_t)mask;
     auto* layer=sub_09fa290(ctrl,0xb65365ad,1,501,limb->pointers);
-    if (layer) sub_09f5120(layer,1,1,0);
+    if (layer) sub_09f5120(layer, 1, 0, 1);
 }
 
 extern U8 g_15761d0[];
@@ -480,10 +480,10 @@ void ProcessLimb::Active::Update()
     auto* layer=sub_09fa230(sub_07dcc00(p),g_156ab24);
     auto* body=limbAt<Unk_CompositeBodyData*>(p,0x210);
     if (body&&sub_0920e40(body)) {
-        if (layer) sub_09f5120(layer,1,1,0);
+        if (layer) sub_09f5120(layer, 1, 0, 1);
         sub_0920fd0(body);
     } else if (layer&&sub_09c6e50(layer)!=0&&layer->GetCurrentFade()<.001f)
-        sub_09f5120(layer,1,0,0);
+        sub_09f5120(layer, 0, 0, 1);
     if (sub_0066550(this)) sub_00666d0(this);
 }
 

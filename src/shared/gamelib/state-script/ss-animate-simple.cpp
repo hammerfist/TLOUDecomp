@@ -18,6 +18,10 @@
 #include "unk/process.h"
 #include "unk/state-script.h"
 
+// 0x9f5120 (tu_1111), as declared in unk/anim-layer.h.
+class AnimLayer;
+void sub_09f5120(AnimLayer* pLayer, float target, float time, uint8_t mode);
+
 #define SS_ANIMATE_SIMPLE_FILE "c:/perforce/discbot02/t1ps4final-1.11/shared/src/gamelib/state-script/ss-animate-simple.cpp"
 #define SS_BASE_LAYER 0x7339d08c   // "base"
 
@@ -35,7 +39,6 @@ void*  sub_09b5ee0(void* pLayer);                                // const varian
 void*  sub_09f99e0(void* pAnimControl, StringId32 animId);       // animation by id
 float  sub_09dc500(void* pAnim);                                 // duration
 void   sub_09f5190(float a, void* pLayer);
-void   sub_09f5120(float target, float time, void* pLayer, bool b); // fade a layer
 bool   sub_09e1050(void* pLayer, StringId32 animId, const void* pPlayParams);
 void*  sub_09e1350(void* pLayer, U32 a);
 void   sub_09e0380(void* p, U32 a);
@@ -550,7 +553,7 @@ bool sub_07721b0(Unk_Event* pEvent, Unk_SsAnimateController* pCtrl)
         void* pLayer = sub_09f9d20(pAc, s->m_layer);
         any = true;
         if (pLayer)
-            sub_09f5120(target, time, pLayer, true);
+            sub_09f5120((AnimLayer*)pLayer, target, time, true);
     }
     Unk_RespondBool(pEvent, any);
     return any;
@@ -805,7 +808,7 @@ camera:
             a3.m_value = 0; a3.m_type = 0;
             sub_0777390(&g_1642b90, 0x8506334e, &a0, &a1, &a2, &a3);
             if (m_layer != SS_BASE_LAYER && (m_flags & 0x10) == 0)
-                sub_09f5120(0.0f, m_fadeOut, pLayer, field_44);
+                sub_09f5120((AnimLayer*)pLayer, 0.0f, m_fadeOut, field_44);
             if ((m_flags & 1) == 0) {
                 sub_076e9f0(&m_action);
             } else {

@@ -22,6 +22,10 @@
 #include "unk/bound-frame.h"
 #include "unk/gamelib-player.h"   // MoveActionController (moveactioncontroller.cpp, TU 829)
 
+// 0x9f5120 (tu_1111), as declared in unk/anim-layer.h.
+class AnimLayer;
+void sub_09f5120(AnimLayer* pLayer, float target, float time, uint8_t mode);
+
 typedef uint8_t  U8;
 typedef uint16_t U16;
 typedef uint32_t U32;
@@ -50,7 +54,6 @@ void* sub_09fa100(void* pAnimControl, StringId32 layer);   // find layer
 void* sub_09f9540(void* pAnimControl, StringId32 layer, I32 blendMode, U32 priority);   // create layer
 void* sub_09fad80(void* pAnimControl);
 void  sub_09fb640(void* pAnimControl, StringId32 layer, I32 a, float fadeTime);   // fade layer out [I]
-void  sub_09f5120(float target, float time, void* pLayer, bool b);
 U32   sub_09cd890(void* pLayer);                     // current state id [I]
 void* sub_09fbd50(void* pLayer);                     // current instance of a layer
 void* sub_09e2cf0(void* pInstance);
@@ -258,7 +261,7 @@ void Unk_PlayerFace::Enable()
         m_enabled = true;
         void* pLayer = sub_09f9540(sub_07dcc00(m_pOwner), kFaceLayer, 1, 0);
         RECON_ASSERT(pLayer, "pLayer", PLAYER_FACE_FILE, "Enable", 0x75);
-        sub_09f5120(1.0f, 0.2f, pLayer, true);
+        sub_09f5120((AnimLayer*)pLayer, 1.0f, 0.2f, true);
     }
     if (cur == state)
         return;

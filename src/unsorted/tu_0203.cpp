@@ -125,7 +125,7 @@ bool sub_01a10c0(Controller203*) {return false;}
 void sub_01a10d0(Controller203* c)
 {
     if (auto layer=sub_09f9d20(c->control(),c->secondary.m_layerId))
-        sub_09f5120((AnimLayer*)layer,1,0,.2f);
+        sub_09f5120((AnimLayer*)layer, 0, .2f, 1);
 }
 
 // @func 0x001a1120

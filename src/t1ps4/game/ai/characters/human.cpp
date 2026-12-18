@@ -146,9 +146,9 @@ void sub_012f8b0(Unk_Npc* n,void* anim)
         auto data=::operator new(0x38);
         sub_0040500(data,(Character*)n);
         at<void*>(n,0x44c8)=data;
-        if (auto l=sub_09fa580(anim,0x8a35ce0e,data)) sub_09f5120(l,1,1,0);
-        if (auto l=sub_09f9c90(anim,0x8cb06980)) sub_09f5120(l,1,0,0);
-        if (auto l=sub_09f9c90(anim,0x8f0728e2)) sub_09f5120(l,1,0,0);
+        if (auto l=sub_09fa580(anim,0x8a35ce0e,data)) sub_09f5120(l, 1, 0, 1);
+        if (auto l=sub_09f9c90(anim,0x8cb06980)) sub_09f5120(l, 0, 0, 1);
+        if (auto l=sub_09f9c90(anim,0x8f0728e2)) sub_09f5120(l, 0, 0, 1);
     } else {
         sub_09f9c90(anim,0x35727510);
         auto l=sub_09f9c90(anim,0x59809ba6);

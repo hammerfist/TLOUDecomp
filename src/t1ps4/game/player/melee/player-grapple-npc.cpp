@@ -658,7 +658,7 @@ void sub_05bf8e0(Character* player)
         Unk_AnimSimplePlayParams params;
         sub_09e1050(layer, 0x36f5ef1e, &params);
     }
-    sub_09f5120(layer, 1, 1.0f, 0.2f);
+    sub_09f5120(layer, 1.0f, 0.2f, 1);
 }
 
 // @func 0x005bf9d0
@@ -675,7 +675,7 @@ void sub_05bf9d0(Character* player, float amount)
         const float target = double(amount) > 0.9 ? 1.0f : 0.001f;
         sub_074f8c0(field<I32>(player, 0x27d4), 0xc6535f81, 0xc6535f81, 0xfb71595,
                     fade, hold, target, 0.0f, 1.0f, false, true, false);
-        sub_09f5120(layer, 1, amount > 0.001f ? amount : 0.001f, 0.2f);
+        sub_09f5120(layer, amount > 0.001f ? amount : 0.001f, 0.2f, 1);
         field<float>(sub_09f9630(control), 0xd8) = amount;
     }
 }

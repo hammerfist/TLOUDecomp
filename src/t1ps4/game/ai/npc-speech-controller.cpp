@@ -24,6 +24,10 @@
 #include "unk/game-object.h"
 #include "unk/process.h"
 
+// 0x9f5120 (tu_1111), as declared in unk/anim-layer.h.
+class AnimLayer;
+void sub_09f5120(AnimLayer* pLayer, float target, float time, uint8_t mode);
+
 #define NPC_SPEECH_FILE "c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/ai/npc-speech-controller.cpp"
 
 #define UNK_VCALL(R, obj, off, ...) \
@@ -34,7 +38,6 @@
 // ---------------------------------------------------------------------------
 void* sub_09f9d20(void* pAnimControl, StringId32 layer);   // find layer (as character-lip-sync.cpp)
 void* sub_09fa9e0(void* pAnimControl, StringId32 layer);   // find layer, second variant (as character.cpp)
-void  sub_09f5120(float target, float time, void* pLayer, bool b);
 Unk_TypeRecord* sub_07c27b0();                             // &g_1645630 "CharacterSnapshot" (character.cpp)
 void* sub_07dcc00(Process* pObj);                          // anim control (as gamelib-script.h)
 
@@ -195,7 +198,7 @@ bool Unk_NpcSpeechController::vf_160(StringId32 anim)
     void* pLayer = sub_09f9d20(sub_07dcc00(pNavChar), 0x5a3d445e);
     if (pLayer == NULL)
         return false;
-    sub_09f5120(1.0f, 0.0f, pLayer, true);
+    sub_09f5120((AnimLayer*)pLayer, 1.0f, 0.0f, true);
     Unk_SimplePlayParams params;
     params.m_fadeIn = 0.1f;
     sub_09e1050(pLayer, anim, &params);
@@ -214,7 +217,7 @@ void Unk_NpcSpeechController::vf_168()
     void* pLayer = sub_09fa9e0(sub_07dcc00(pNavChar), 0x5a3d445e);
     if (pLayer == NULL)
         return;
-    sub_09f5120(0.0f, 0.2f, pLayer, true);
+    sub_09f5120((AnimLayer*)pLayer, 0.0f, 0.2f, true);
 }
 
 // @func 0x0008f100

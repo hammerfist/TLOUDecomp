@@ -427,7 +427,7 @@ void Unk_14bf1c8::CatchOnFire()
     if (!sub_09fa100(AnimControl(), 0x7f24f808)) {
         AnimLayer* pAddLayer = sub_09f9540(AnimControl(), 0x7f24f808, 2, 0x80);
         RECON_ASSERT(pAddLayer, "pAddLayer", PLAYER_FLAME_FILE, "CatchOnFire", 0x162);
-        sub_09f5120(pAddLayer, 1, 1.0f, 0.2f);
+        sub_09f5120(pAddLayer, 1.0f, 0.2f, 1);
         Unk_AnimFadeParams params;
         InitPlainFade(params, 2);
         sub_09cd0d0(static_cast<Unk_AnimStateLayer*>(pAddLayer), 0x498a36d6, &params);
@@ -435,7 +435,7 @@ void Unk_14bf1c8::CatchOnFire()
     if (!sub_09fa100(AnimControl(), 0xd7f74e5b)) {
         AnimLayer* pPartLayer = sub_09f9540(AnimControl(), 0xd7f74e5b, 1, 0x80);
         RECON_ASSERT(pPartLayer, "pPartLayer", PLAYER_FLAME_FILE, "CatchOnFire", 0x16b);
-        sub_09f5120(pPartLayer, 1, 1.0f, 0.2f);
+        sub_09f5120(pPartLayer, 1.0f, 0.2f, 1);
         Unk_AnimFadeParams params;
         InitPlainFade(params, 2);
         sub_09cd0d0(static_cast<Unk_AnimStateLayer*>(pPartLayer), 0xb78db079, &params);
@@ -598,7 +598,7 @@ void Unk_14bf1c8::PlayFlameAnims(StringId32 addLayer, StringId32 partLayer, Stri
     if (!sub_09fa100(AnimControl(), addLayer)) {
         AnimLayer* pAddLayer = sub_09f9540(AnimControl(), addLayer, 2, 0x80);
         RECON_ASSERT(pAddLayer, "pAddLayer", PLAYER_FLAME_FILE, "PlayFlameAnims", 0xb6);
-        sub_09f5120(pAddLayer, 1, 1.0f, fadeTime);
+        sub_09f5120(pAddLayer, 1.0f, fadeTime, 1);
         Unk_AnimFadeParams params;
         InitPlainFade(params, 5);
         sub_09cd0d0(static_cast<Unk_AnimStateLayer*>(pAddLayer), addAnim, &params);
@@ -606,7 +606,7 @@ void Unk_14bf1c8::PlayFlameAnims(StringId32 addLayer, StringId32 partLayer, Stri
     if (!sub_09fa100(AnimControl(), partLayer)) {
         AnimLayer* pPartLayer = sub_09f9540(AnimControl(), partLayer, 1, 0x80);
         RECON_ASSERT(pPartLayer, "pPartLayer", PLAYER_FLAME_FILE, "PlayFlameAnims", 0xbf);
-        sub_09f5120(pPartLayer, 1, 1.0f, fadeTime);
+        sub_09f5120(pPartLayer, 1.0f, fadeTime, 1);
         Unk_AnimFadeParams params;
         InitPlainFade(params, 5);
         sub_09cd0d0(static_cast<Unk_AnimStateLayer*>(pPartLayer), partAnim, &params);

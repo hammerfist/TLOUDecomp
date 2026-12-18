@@ -154,7 +154,7 @@ void Unk_1492458::vf_108()
     p.m_84=.2f;
     p.m_88=4;
     p.m_89=1;
-    if (sub_09e1050(layer,name,&p)) sub_09f5120(layer,1,1,0);
+    if (sub_09e1050(layer,name,&p)) sub_09f5120(layer, 1, 0, 1);
 }
 
 // @func 0x00159ee0

@@ -170,7 +170,7 @@ void Unk_CinematicController::vf_110(Unk_ActionPack* pAp, const Unk_CapAnimSimpl
     Unk_AnimSimplePlayParams params;
     params.m_89 = 1;
     sub_09e1050(pLayer, pAnim->m_animId, &params);
-    sub_09f5120((AnimLayer*)pLayer, 1, 1.0f, 1.0f);
+    sub_09f5120((AnimLayer*)pLayer, 1.0f, 1.0f, 1);
     sub_0090330(pAp);
 }
 

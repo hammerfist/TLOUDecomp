@@ -738,7 +738,7 @@ void updateDuck(Character* p, Process* horse)
             layer = (Unk_AnimStateLayer*)sub_09f9540(anim,0x65ab6922,2,127);
             RECON_ASSERT(layer, "pDuckLayer", RIDE_HORSE_FILE, "Update", 0x166);
         }
-        sub_09f5120((AnimLayer*)layer,1,.8f,.4f);
+        sub_09f5120((AnimLayer*)layer, .8f, .4f, 1);
         if (!sub_09fbd50(layer)) {
             Unk_AnimFadeParams fade;
             fade.m_a0 = 0.f;

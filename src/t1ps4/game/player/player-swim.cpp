@@ -1538,7 +1538,7 @@ void AttachCarryObject(Swim* s, Process* object)
         params.m_hasApRef = 0;
         params.m_c9_9 = 0;
         sub_09cd0d0(reinterpret_cast<Unk_AnimStateLayer*>(layer), 0x3a84174a, &params);
-        sub_09f5120(layer, 1, 1.0f, 0.4f);
+        sub_09f5120(layer, 1.0f, 0.4f, 1);
     }
 }
 

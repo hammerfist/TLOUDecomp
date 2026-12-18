@@ -15,6 +15,10 @@
 #include "unk/bound-frame.h"   // BoundFrame
 #include "unk/process.h"
 
+// 0x9f5120 (tu_1111), as declared in unk/anim-layer.h.
+class AnimLayer;
+void sub_09f5120(AnimLayer* pLayer, float target, float time, uint8_t mode);
+
 #define NET_CHARACTER_FIRE_ANIMATION_FILE "c:/perforce/discbot02/t1ps4final-1.11/t1ps4/src/game/net/net-character-fire-animation.cpp"
 
 static const I32 kNumFireLayers = 5;
@@ -29,7 +33,6 @@ U8*   sub_09fa7b0(void* pAnimControl);                                      // s
 void* sub_09fa100(void* pAnimControl, StringId32 layer);                    // find layer
 void* sub_09f9540(void* pAnimControl, StringId32 layer, I32 blendMode, U32 priority);   // create layer
 void  sub_09fb640(void* pAnimControl, StringId32 layer, I32 a, float fadeTime);         // fade layer out [I]
-void  sub_09f5120(float target, float time, void* pLayer, bool b);         // fade layer weight [I]
 void* sub_09fbd50(void* pLayer);                                            // current instance
 float sub_09e2e50(void* pInstance);                                         // phase of the instance [I]
 
@@ -202,7 +205,7 @@ void Unk_NetFireAnimation::PushLayer(StringId32 anim, StringId32 layerId, I32 bl
         }
     }
     *(StringId32*)(sub_09fa7b0(pAc) + 0x58) = anim;
-    sub_09f5120(weight > 1.0f ? weight : 1.0f, fadeTime, pLayer, true);
+    sub_09f5120((AnimLayer*)pLayer, weight > 1.0f ? weight : 1.0f, fadeTime, true);
     Unk_FadeParams params;
     sub_09cd0d0(pLayer, 0x583d9c04, &params);
 }

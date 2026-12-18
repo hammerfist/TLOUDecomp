@@ -182,7 +182,7 @@ void Unk_14bb2b0::sub_04d0470(U32 mask)
                 Unk_AnimFadeParams params;
                 InitFade(params, time);
                 sub_09cd0d0(pLayer, animId, &params);
-                sub_09f5120(pLayer, 1, pRec ? pRec->m_08 : 1.0f, 0.4f);
+                sub_09f5120(pLayer, pRec ? pRec->m_08 : 1.0f, 0.4f, 1);
             }
         }
     }
@@ -199,7 +199,7 @@ void Unk_14bb2b0::sub_04d0470(U32 mask)
                 Unk_AnimFadeParams params;
                 InitFade(params, time);
                 sub_09cd0d0(pLayer, animId, &params);
-                sub_09f5120(pLayer, 1, pRec ? pRec->m_10 : 1.0f, 0.4f);
+                sub_09f5120(pLayer, pRec ? pRec->m_10 : 1.0f, 0.4f, 1);
             }
         }
     }

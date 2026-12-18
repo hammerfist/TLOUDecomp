@@ -282,7 +282,7 @@ static bool playCoverLayer(Unk_AnimSimpleLayer* layer,U32 id)
     params.m_88=4;
     params.m_89=1;
     if (!sub_09e1050(layer,id,&params)) return false;
-    sub_09f5120((AnimLayer*)layer,1,1,0);
+    sub_09f5120((AnimLayer*)layer, 1, 0, 1);
     return true;
 }
 

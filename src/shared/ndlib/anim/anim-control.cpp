@@ -559,9 +559,9 @@ uint32_t sub_09f9160(void* pAnimControl, uint32_t stateId)
     AnimLayer* pA = AnimCtrl_SimpleLayer(self, 0x2dcf3713, 1, 5);
     AnimLayer* pB = AnimCtrl_SimpleLayer(self, 0xd7d78739, 1, 6);
     if (pA)
-        sub_09f5120(pA, 1, 0.0f, 0.0f);
+        sub_09f5120(pA, 0.0f, 0.0f, 1);
     if (pB)
-        sub_09f5120(pB, 1, 0.0f, 0.0f);
+        sub_09f5120(pB, 0.0f, 0.0f, 1);
     Unk_AnimStateLayer* pBase = (Unk_AnimStateLayer*)sub_09f9540(self, 0x7339d08c, 1, 0xe);
     const uint32_t* pState = stateId != 0 ? &stateId : &self->m_pActor->m_defaultState;
     uint32_t state = *pState;
@@ -573,7 +573,7 @@ uint32_t sub_09f9160(void* pAnimControl, uint32_t stateId)
     params.m_hasApRef = 0;
     params.m_c9_9 = 0;
     sub_09cd0d0(pBase, state, &params);
-    sub_09f5120(pBase, 1, 1.0f, 0.0f);
+    sub_09f5120(pBase, 1.0f, 0.0f, 1);
     AnimCtrl_RandomizeInfo(self);
     return 0;
 }
@@ -1252,7 +1252,7 @@ bool sub_09fb5e0(void* pAnimControl, uint32_t id, uint8_t mode, float target, fl
     AnimLayer* pLayer = AnimCtrl_GetLayer(AnimCtrl(pAnimControl), id);
     if (pLayer == NULL)
         return false;
-    sub_09f5120(pLayer, mode, target, time);
+    sub_09f5120(pLayer, target, time, mode);
     return true;
 }
 

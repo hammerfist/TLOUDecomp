@@ -45,7 +45,6 @@ void  sub_09f8a20(U64 a1, StringId32 layer, I32 a3, I32 a4, I32 a5);
 void* GetArtItemSkel(void* pAnimControl);            // 0x9f8990 [DB name]
 void  sub_09f8d00(U64 a1);
 void* sub_09f9c90(U64 a1, StringId32 layer);
-void  sub_09f5120(void* pLayer, I32 a2, float a3, float a4);
 U32   sub_09fb8b0(void* pAnimControl);
 void* sub_09faa30(void* pAnimControl, U32 index);
 void* sub_09e1350(void* pLayer, I32 index);
@@ -240,7 +239,7 @@ U32 NdSimpleObject::vf_5d8(U64 a1)
     }
     if (*(void**)((U8*)GetArtItemSkel(pAnimControl) + 0x48))
         sub_09f8d00(a1);
-    sub_09f5120(sub_09f9c90(a1, 0x7339d08c), 1, 1.0f, 0.0f);
+    sub_09f5120((AnimLayer*)(sub_09f9c90(a1, 0x7339d08c)), 1.0f, 0.0f, 1);
     return 0;
 }
 

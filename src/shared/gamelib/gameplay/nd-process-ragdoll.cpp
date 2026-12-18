@@ -15,6 +15,10 @@
 #include "unk/assert.h"
 #include "unk/game-object.h"
 
+// 0x9f5120 (tu_1111), as declared in unk/anim-layer.h.
+class AnimLayer;
+void sub_09f5120(AnimLayer* pLayer, float target, float time, uint8_t mode);
+
 void operator delete(void* p) noexcept;
 
 #define ND_PROCESS_RAGDOLL_FILE "c:/perforce/discbot02/t1ps4final-1.11/shared/src/gamelib/gameplay/nd-process-ragdoll.cpp"
@@ -32,7 +36,6 @@ void* sub_09fa290(void* pAnimControl, StringId32 layer, U32 a, U32 b, void* p);
 void* sub_09f9460(void* pAnimControl, StringId32 layer, U32 a, U32 b);
 void* sub_09fab70(void* pAnimControl, StringId32 layer);
 void* sub_09f9d20(void* pAnimControl, StringId32 layer);
-void  sub_09f5120(float target, float time, void* pLayer, bool b);
 void  sub_09c6e90(float t, void* pLayer, U32 a);
 void* sub_09b5ef0(void* pLayer);
 void  sub_09e0380(void* pInst, U32 b);
@@ -134,7 +137,7 @@ void sub_07b7a60(NdProcessRagdoll* self, const void* pInit)
     self->field_5e8 = mask;
     void* layer = sub_09fa290(ac, 0xb65365ad, 1, 0x1f5, &self->field_5e8);
     if (layer)
-        sub_09f5120(1.0f, 0.0f, layer, true);
+        sub_09f5120((AnimLayer*)layer, 1.0f, 0.0f, true);
 }
 
 // @func 0x007b7c20
@@ -146,7 +149,7 @@ void CreateRagdollPoseNode(Character* self)
     void* ac = sub_07dcc00(self);
     void* pRagdollLayer = sub_09fa290(ac, 0x4f0cff90, 1, 0x1f6, (U8*)self->field_210 + 0x98);
     RECON_ASSERT(pRagdollLayer, "pRagdollLayer", ND_PROCESS_RAGDOLL_FILE, "CreateRagdollPoseNode", 0x53);
-    sub_09f5120(1.0f, 0.0f, pRagdollLayer, true);
+    sub_09f5120((AnimLayer*)pRagdollLayer, 1.0f, 0.0f, true);
 }
 
 // @func 0x007b7cd0
@@ -173,7 +176,7 @@ bool sub_07b7cd0(NdProcessRagdoll* self, StringId32 anim, bool b)
     *(U16*)&params.field_88 = 2;
     if (!sub_09e1050(layer, anim, &params))
         return false;
-    sub_09f5120(1.0f, 0.0f, layer, true);
+    sub_09f5120((AnimLayer*)layer, 1.0f, 0.0f, true);
     void* inst = sub_09b5ef0(layer);
     if (inst) {
         sub_09e0380(inst, b);

@@ -269,7 +269,7 @@ void Unk_InventoryCloseAction::sub_0466660(Character* player, float fade)
     if (existing) {
         sub_09c6ed0(layer);
         invAt<U8>(layer, 0x4e8) = 1;
-        sub_09f5120(layer, 1, 1, fade);
+        sub_09f5120(layer, 1, fade, 1);
     } else {
         layer = sub_09f9540(anim, 0xc5483e85, 1, 15);
         invAt<void*>(layer, 0x520) = g_1512c00;
@@ -281,7 +281,7 @@ void Unk_InventoryCloseAction::sub_0466660(Character* player, float fade)
     params.m_c8 = 1;
     params.m_hasApRef = params.m_c9_9 = 0;
     sub_09cd0d0((Unk_AnimStateLayer*)layer, 0x60c5aae9, &params);
-    if (!existing) sub_09f5120(layer, 1, 1, fade);
+    if (!existing) sub_09f5120(layer, 1, fade, 1);
 }
 
 // @func 0x00466870

@@ -220,7 +220,7 @@ void Unk_HitController::vf_b8()
 {
     auto* ac=hitAnim(this);
     const U32 ids[]={0xf39e5c5f,0xa0e45840,0xdc01ed50,0xa9e90e01};
-    for (auto id:ids) if (auto* layer=sub_09fa9e0(ac,id)) sub_09f5120(layer,1,0,.1f);
+    for (auto id:ids) if (auto* layer=sub_09fa9e0(ac,id)) sub_09f5120(layer, 0, .1f, 1);
 }
 
 // @func 0x00167c80
@@ -364,7 +364,7 @@ bool Unk_HitController::vf_1a0(U32 id,float target)
 {
     auto* ac=hitAnim(this);
     bool started=a78.FadeToAnim(ac,id,2,false,false,0,.1f);
-    sub_09f5120((AnimLayer*)sub_09f9d20(ac,0xdc01ed50),1,target,0);
+    sub_09f5120((AnimLayer*)sub_09f9d20(ac,0xdc01ed50), target, 0, 1);
     return started;
 }
 
@@ -527,7 +527,7 @@ bool Unk_HitController::vf_c8()
         if (!sub_09f99e0(ac,clip)) return false;
         auto* layer=sub_09f9d20(ac,layerId);
         if (!layer) return false;
-        sub_09f5120((AnimLayer*)layer,1,1,0);
+        sub_09f5120((AnimLayer*)layer, 1, 0, 1);
         Unk_AnimSimplePlayParams params;
         params.m_89=1;
         return sub_09e1050(layer,clip,&params);
@@ -746,7 +746,7 @@ void Unk_HitController::UpdateStatus()
     if ((CtrlVf60() || a78.m_1c==1 || a98.m_1c==1) && !vf_d8()) start=at<I32>(sub_0a74fc0(),0x10);
     auto fade=[&](AnimAction& action,U32 id) {
         if (action.m_1c>=2) {
-            sub_09f5120((AnimLayer*)sub_09f9d20(ac,id),1,0,.1f);
+            sub_09f5120((AnimLayer*)sub_09f9d20(ac,id), 0, .1f, 1);
             action.Reset();
         }
     };
@@ -1344,7 +1344,7 @@ U32 Unk_HitController::CtrlVf88(void* context)
         }
     } else if (layer==1 || layer==2) {
         (layer==1?a58:a78).FadeToAnim(ac,at<U32>(record,0),2,false,false,0,.1f);
-        sub_09f5120((AnimLayer*)sub_09f9d20(ac,layer==1?0xa9e90e01:0xdc01ed50),1,1,0);
+        sub_09f5120((AnimLayer*)sub_09f9d20(ac,layer==1?0xa9e90e01:0xdc01ed50), 1, 0, 1);
     }
     field_10c=now(p);
     if (at<U8>(record,0x34)&0x10) sub_01632d0(this);

@@ -3491,7 +3491,7 @@ void sub_017c490(Locomotion* c)
         float step=GetProcessDeltaTime()/.2f;
         step=step>0?step:0;
         float delta=-current;
-        sub_09f5120((AnimLayer*)simple,1,current+(delta< -step?-step:delta>step?step:delta),0);
+        sub_09f5120((AnimLayer*)simple, current+(delta< -step?-step:delta>step?step:delta), 0, 1);
     };
     if (!entry || !(at<U8>(entry,0x24)&2)) {
         fade();
@@ -3503,7 +3503,7 @@ void sub_017c490(Locomotion* c)
         Unk_AnimSimplePlayParams params;
         params.m_14=1;
         sub_09e10a0(simple,entry,&params);
-        sub_09f5120((AnimLayer*)simple,1,weight,0);
+        sub_09f5120((AnimLayer*)simple, weight, 0, 1);
     }
 }
 static void smoothLoco(float& value,float& velocity,float target,float rate,float dt)
@@ -4830,14 +4830,14 @@ void sub_017ba10(Locomotion* c)
             auto main=ac?sub_09fad80(ac):nullptr;
             if (auto active=main?sub_09fbd50(main):nullptr) sub_09e2e60(active,phase);
         }
-        sub_09f5120((AnimLayer*)simple,1,weight,0);
+        sub_09f5120((AnimLayer*)simple, weight, 0, 1);
     }
     if (entry && ((start && weight==0) || change)) {
         Unk_AnimSimplePlayParams params;
         params.m_14=1;
         if (change) params.m_08=.5f;
         sub_09e1050(simple,id,&params);
-        if (start) sub_09f5120((AnimLayer*)simple,1,0,0);
+        if (start) sub_09f5120((AnimLayer*)simple, 0, 0, 1);
     }
 }
 

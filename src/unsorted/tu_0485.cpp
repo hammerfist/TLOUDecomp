@@ -58,7 +58,7 @@ bool sub_04ba1c0(Unk_14ba508* p, uint32_t anim)
     params.m_hasApRef = 0;
     params.m_c9_9 = 0;
     sub_09cd0d0((Unk_AnimStateLayer*)layer, 0x642107b5, &params);
-    sub_09f5120(layer, 4, 1.0f, 0.2f);
+    sub_09f5120(layer, 1.0f, 0.2f, 4);
     return true;
 }
 
@@ -67,7 +67,7 @@ void sub_04ba2f0(Unk_14ba508* p)
 {
     auto* layer = sub_09fa100(sub_07dcc00(p->move.m_pOwner), 0x5a3d445e);
     if (layer)
-        sub_09f5120((AnimLayer*)layer, 1, 0.0f, 0.0f);
+        sub_09f5120((AnimLayer*)layer, 0.0f, 0.0f, 1);
 }
 
 // @func 0x004ba330

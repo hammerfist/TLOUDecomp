@@ -232,7 +232,7 @@ void Unk_NetDeathAnimation::PlayDeathAnimation(const BoundFrame& apRef, StringId
     }
     void* pAc = sub_07dcc00(m_pOwner);
     if (AnimLayer* pLayer = sub_09fa650(pAc, 0x7efa5a21))
-        sub_09f5120(pLayer, true, 0.0f, 0.2f);
+        sub_09f5120(pLayer, 0.0f, 0.2f, true);
     *(StringId32*)((U8*)sub_09fa7b0(pAc) + 0x5c) = animId;
     Unk_AnimStateLayer* pBase = sub_09fad80(pAc);
     sub_09ce110(pBase, 0xff);
@@ -243,7 +243,7 @@ void Unk_NetDeathAnimation::PlayDeathAnimation(const BoundFrame& apRef, StringId
     params.m_flag7 = 1;
     params.m_flag9 = 0;
     sub_09cd0d0(pBase, 0x230015b3, &params);
-    sub_09f5120((AnimLayer*)pBase, true, 1.0f, 0.2f);
+    sub_09f5120((AnimLayer*)pBase, 1.0f, 0.2f, true);
 }
 
 // @func 0x004027f0 sym=_ZN17NetCharacter_DeadD2Ev

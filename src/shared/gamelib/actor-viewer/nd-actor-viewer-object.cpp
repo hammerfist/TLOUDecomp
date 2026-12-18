@@ -435,7 +435,7 @@ void sub_06eef60(Actor716* p,U32 id)
     sub_09e1050(layer,anim,&play);
     auto* data=sub_09d8120(field716<const Unk_AnimTable*>(layer,16),anim);
     field716<U32>(layer,0x24)=data&&(field716<U8>(data,0x24)&2)?2:1;
-    sub_09f5120((AnimLayer*)layer,1,1,0);
+    sub_09f5120((AnimLayer*)layer, 1, 0, 1);
     if(current>highest)highest=current;
 }
 static U32 menuId716(Item716* item){return StringToStringId(field716<const char*>(item,0x28),true);}
@@ -595,8 +595,8 @@ void sub_06eeab0(Actor716* p)
     for(I32 i=1;i<=3;i++){
         LayerText716 text(i);
         auto* layer=(AnimLayer*)sub_09f9d20(sub_07dcc00(p),StringToStringId(text.name,true));
-        if(field716<I32>(&g_1620584,4)<i)sub_09f5120(layer,1,0,0);
-        else if(field716<I32>(&g_1620584,0)==i)sub_09f5120(layer,1,field716<float>(&g_1620584,8),0);
+        if(field716<I32>(&g_1620584,4)<i)sub_09f5120(layer, 0, 0, 1);
+        else if(field716<I32>(&g_1620584,0)==i)sub_09f5120(layer, field716<float>(&g_1620584,8), 0, 1);
     }
 }
 
@@ -609,7 +609,7 @@ U32 NdActorViewerObject::vf_5d8(U64 arg)
     auto* layer=sub_09f9d20(control,0xe2ddd867);
     Unk_AnimSimplePlayParams play;
     sub_09e1050(layer,0x41c84248,&play);
-    sub_09f5120((AnimLayer*)layer,1,1,0);
+    sub_09f5120((AnimLayer*)layer, 1, 0, 1);
     sub_06eeab0(this);
     field716<U32>(field716<void*>(control,24),8)=0;
     return 0;

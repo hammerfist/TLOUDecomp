@@ -1844,7 +1844,7 @@ void NetCharacter_NetMove::Enter()
     if (layer)
     {
         bool immediate = sub_0a7f280(p) == 0xab2104b9 || !sub_0a7f280(p);
-        sub_09f5120(layer, 1, 1.0f, immediate ? 0.0f : 0.2f);
+        sub_09f5120(layer, 1.0f, immediate ? 0.0f : 0.2f, 1);
     }
     else
         RECON_ASSERT_FAIL("pNetLayer", kSource, "Enter", "", 1842);
@@ -1859,7 +1859,7 @@ void NetCharacter_NetMove::Enter()
             params.m_hasApRef = params.m_c9_9 = 0;
             sub_09cd0d0(base, 0x41c84248, &params);
         }
-        sub_09f5120(base, 1, 0.0f, 0.2f);
+        sub_09f5120(base, 0.0f, 0.2f, 1);
     }
 }
 
@@ -1885,7 +1885,7 @@ void NetCharacter_NetMove::Update()
             params.m_08 = 0.1f;
             sub_09e1050(layer, 0x7fb80cc8, &params);
         }
-        sub_09f5120(layer, 1, 1.0f, 0.1f);
+        sub_09f5120(layer, 1.0f, 0.1f, 1);
     }
     if (field<U32>(p, 0x5a0) == 11)
     {
@@ -1925,10 +1925,10 @@ void NetCharacter_Script::Enter()
     auto* p = (NdGameObject*)m_pOwner;
     void* control = sub_07dcc00(p);
     if (auto* layer = sub_09fa650(control, 0x7efa5a21))
-        sub_09f5120(layer, 1, 0.0f, field<float>(field<void*>(p, 0xc3b8), 0x5c));
+        sub_09f5120(layer, 0.0f, field<float>(field<void*>(p, 0xc3b8), 0x5c), 1);
     if (auto* layer = sub_09f9d20(control, 0xd7d78739))
     {
-        sub_09f5120(layer, 1, 1.0f, 0.1f);
+        sub_09f5120(layer, 1.0f, 0.1f, 1);
         U32 anim = field<U32>(p, 0xc788);
         Unk_AnimSimplePlayParams params;
         sub_09e1050(layer, anim, &params);
@@ -1949,11 +1949,11 @@ void NetCharacter_Script::Exit()
     else
     {
         if (auto* layer = sub_09fa650(sub_07dcc00(p), 0x7efa5a21))
-            sub_09f5120(layer, 1, 1.0f, 0.2f);
+            sub_09f5120(layer, 1.0f, 0.2f, 1);
         field<SsAnimate*>(p, 0xc3b8)->sub_075fea0();
     }
     if (auto* layer = sub_09f9d20(sub_07dcc00(p), 0xd7d78739))
-        sub_09f5120(layer, 1, 0.0f, 0.1f);
+        sub_09f5120(layer, 0.0f, 0.1f, 1);
     field<U32>(p, 0xc788) = 0;
 }
 
@@ -1996,7 +1996,7 @@ void NetCharacter_NetMelee::Enter()
     field_18[0] = 0;
     auto* p = (NdGameObject*)m_pOwner;
     if (auto* layer = sub_09fa650(sub_07dcc00(p), 0x7efa5a21))
-        sub_09f5120(layer, 1, 0.0f, 0.2f);
+        sub_09f5120(layer, 0.0f, 0.2f, 1);
     sub_0a7f5b0(resolve(p, 0xc2e0));
     auto& h = field<Unk_ProcessHandle>(p, 0xc2e0);
     h.m_pRec = nullptr;
@@ -2016,7 +2016,7 @@ void NetCharacter_NetMelee::Exit()
         h.m_id = 0;
     }
     if (auto* layer = sub_09f9d20(sub_07dcc00(p), 0xd7d78739))
-        sub_09f5120(layer, 1, 0.0f, 0.1f);
+        sub_09f5120(layer, 0.0f, 0.1f, 1);
 }
 
 // @func 0x003af180

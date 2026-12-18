@@ -520,7 +520,7 @@ void Infected::sub_0133af0(void* pAnimControl)
     }
     AnimLayer* pLayer = sub_09fa9e0(pAnimControl, 0x388a0699);
     if (pLayer != NULL)
-        sub_09f5120(pLayer, 1, 0.0f, 0.0f);
+        sub_09f5120(pLayer, 0.0f, 0.0f, 1);
     sub_09f9c90(pAnimControl, 0x8a0d59ee);
 }
 

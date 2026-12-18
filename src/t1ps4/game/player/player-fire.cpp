@@ -408,12 +408,12 @@ void Unk_FireLayers::PushFireAnim(bool dry, void* pAnimControl, Character* pPlay
     if (sub_04a12f0(pPlayer) == 5) {
         AnimLayer* pFireLayer = sub_09f9540(pAnimControl, m_fireLayer[index], 1, 0x80);
         RECON_ASSERT(pFireLayer, "pFireLayer", PLAYER_FIRE_FILE, "PushFireAnim", 0x105);
-        sub_09f5120(pFireLayer, 1, 1.0f, 0.2f);
+        sub_09f5120(pFireLayer, 1.0f, 0.2f, 1);
         LowerOthers(index, pAnimControl);
         if (UNK_AT(U32, sub_09fa7b0(sub_07dcc00(pPlayer)), 0x118) != 0) {
             AnimLayer* pGrenLayer = sub_09f9540(pAnimControl, m_grenLayer[index], 2, 0x81);
             RECON_ASSERT(pGrenLayer, "pGrenLayer", PLAYER_FIRE_FILE, "PushFireAnim", 0x117);
-            sub_09f5120(pGrenLayer, 1, 1.0f, 0.2f);
+            sub_09f5120(pGrenLayer, 1.0f, 0.2f, 1);
             Unk_AnimFadeParams params;
             InitPushParams(params);
             sub_09cd0d0((Unk_AnimStateLayer*)pGrenLayer, 0xee5237a0, &params);
@@ -425,7 +425,7 @@ void Unk_FireLayers::PushFireAnim(bool dry, void* pAnimControl, Character* pPlay
         AnimLayer* pFireLayer = sub_09f9540(pAnimControl, m_fireLayer[index], 2, 0x80);
         RECON_ASSERT(pFireLayer, "pFireLayer", PLAYER_FIRE_FILE, "PushFireAnim", 0x122);
         const float target = sub_09fa7b0(pAnimControl)->m_dc > 0.2f ? 0.5f : 1.0f;
-        sub_09f5120(pFireLayer, 1, target, fadeTime);
+        sub_09f5120(pFireLayer, target, fadeTime, 1);
         m_kind5[index] = false;
         LowerOthers(index, pAnimControl);
     }

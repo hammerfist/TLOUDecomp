@@ -401,7 +401,7 @@ I32 PlayerBase::vf_60(Unk_ProcessSpawnInfo* pSpawnInfo)
     field_6f0 = new Unk_14eb448(this);
     sub_07dcc00(this);   // result not used
     AnimLayer* pLayer = sub_09fa6b0(sub_07dcc00(this), 0x3553a206, 1, 0xd, field_6f0);
-    sub_09f5120(pLayer, 1, 1.0f, 0.0f);
+    sub_09f5120(pLayer, 1.0f, 0.0f, 1);
     return rc;
 }
 

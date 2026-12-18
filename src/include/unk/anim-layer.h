@@ -63,7 +63,7 @@ public:
 // AnimLayer non-virtual members in TUs 1078 / 1111 (not reconstructed; o55-ndanim-4).
 int32_t                     sub_09c6e20(const AnimLayer* pLayer);   // 0x9c6e20 returns m_24 (blend mode)
 const struct Unk_AnimTable* sub_09c6e30(const AnimLayer* pLayer);   // 0x9c6e30 returns m_10
-void sub_09f5120(AnimLayer* pLayer, uint8_t mode, float target, float time);   // 0x9f5120 start a fade [I]
+void sub_09f5120(AnimLayer* pLayer, float target, float time, uint8_t mode);   // 0x9f5120 start a fade [I]; callers set the floats up first [V 0x540360, 0x5415c0, 0x49c350]
 
 // Pose layer (type 4, vt_14f2c18): plays a fixed pose.
 struct Unk_AnimPose

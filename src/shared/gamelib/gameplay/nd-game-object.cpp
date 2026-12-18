@@ -6081,7 +6081,7 @@ void NdGameObject::vf_5b8()
             if (!layer) {
                 layer = sub_09fa160(anim, 0xdf446d1d, (U8*)body + 0x98);
                 if (layer)
-                    sub_09f5120(layer, 1, 1, 0);
+                    sub_09f5120(layer, 1, 0, 1);
             }
             sub_0920fd0(body);
         } else if (layer)

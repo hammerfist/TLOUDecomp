@@ -53,7 +53,6 @@ U64    sub_09fa790(void* pAnimControl);
 void*  sub_09f9540(void* pAnimControl, StringId32 layer, I32 blendMode, U32 priority); // create layer
 I32    sub_09c6e20(void* pLayer);                                // blend mode
 void   sub_09ce110(void* pLayer, U32 a);
-void   sub_09f5120(float target, float time, void* pLayer, bool b); // fade a layer
 U32    sub_09cd0d0(void* pLayer, StringId32 stateId, void* pFadeParams); // fade to state, 0xffffff = failed
 void*  sub_09cdfa0(void* pLayer, U32 fadeHandle);
 float  sub_09dc500(void* pAnim);                                 // duration
@@ -957,7 +956,7 @@ bool SsAnimate::HookFadeToState(const Unk_SsAnimateRequest& req, StringId32 stat
                      SS_ANIMATE_FILE, "HookFadeToState", 0x375);
     }
     sub_09ce110(pLayer, 0xff);
-    sub_09f5120(req.field_60, req.m_fadeIn, pLayer, true);
+    sub_09f5120((AnimLayer*)pLayer, req.field_60, req.m_fadeIn, true);
 
     Unk_FadeToStateParams fp;
     const U32 one = 0x3f800000;
@@ -1397,7 +1396,7 @@ void sub_0761030(Unk_Event* pEvent, Unk_SsAnimateController* pCtrl)
         if (pAc) {
             void* pLayer = sub_09fa100(pAc, a->m_layer);
             if (pLayer)
-                sub_09f5120(target, time, pLayer, true);
+                sub_09f5120((AnimLayer*)pLayer, target, time, true);
         }
     }
 }
